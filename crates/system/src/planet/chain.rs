@@ -8,7 +8,7 @@
 //! once here as values and passed down, and the spin `class_of` draws.
 //! So the same trial gives the same answer on both paths.
 
-use super::bare::{Ground, formed};
+use super::bare::{Formed, Ground, formed};
 use super::classify::classify;
 use super::climate::Rotation;
 use super::climate::record::{Climate, sea_share};
@@ -68,6 +68,44 @@ pub(super) fn chain(
     chain_with(trial, &drawn, spun, snowball, life, trace)
 }
 
+/// The ground of a trial ([`formed`]), the first step of the chain: a
+/// planet that kept an envelope is chained to its class there, with no
+/// spin and no surface; a planet with a surface waits for its climate.
+pub(super) enum Grounded {
+    /// The whole chain of a planet that kept an envelope.
+    Enveloped(Box<Chained>),
+    /// The formed ground of a planet with a surface.
+    Formed(Box<Formed>),
+}
+
+/// The ground of `trial` of composition `drawn`: [`formed`], and for a
+/// planet that kept an envelope its settled envelope and class.
+///
+/// # Errors
+///
+/// As [`chain`].
+pub(super) fn grounded(
+    trial: &Trial,
+    drawn: &Drawn,
+    trace: &mut Trace,
+) -> Result<Grounded, SystemError> {
+    Ok(match formed(trial, drawn, trace)? {
+        Ground::Enveloped(bare) => {
+            let settled = enveloped(*bare);
+            let class = classify(trial, &settled, trace)?;
+            Grounded::Enveloped(Box::new(Chained {
+                living: Living {
+                    settled,
+                    life: None,
+                },
+                class,
+                rotation: None,
+            }))
+        }
+        Ground::Formed(f) => Grounded::Formed(f),
+    })
+}
+
 /// The chain of `trial` of composition `drawn`, with the snowball draw
 /// `snowball` and the life draw `life` (values):
 ///
@@ -92,20 +130,9 @@ pub(super) fn chain_with(
     life: f64,
     trace: &mut Trace,
 ) -> Result<Chained, SystemError> {
-    let f = match formed(trial, drawn, trace)? {
-        Ground::Enveloped(bare) => {
-            let settled = enveloped(*bare);
-            let class = classify(trial, &settled, trace)?;
-            return Ok(Chained {
-                living: Living {
-                    settled,
-                    life: None,
-                },
-                class,
-                rotation: None,
-            });
-        }
-        Ground::Formed(f) => f,
+    let f = match grounded(trial, drawn, trace)? {
+        Grounded::Enveloped(chained) => return Ok(*chained),
+        Grounded::Formed(f) => f,
     };
     let obliquity = match spun {
         Spun::Trial => spin::obliquity(

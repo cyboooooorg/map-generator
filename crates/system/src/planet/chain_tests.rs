@@ -10,8 +10,10 @@ use super::chain::{Chained, Spun, chain_with, state_of};
 use super::climate::fixture::rotation;
 use super::draws::{Drawn, draw};
 use super::tests::{HOT_ORBIT_AU, VENUS, jupiter_at, neptune_at, reference_trial, trial};
-use super::{InteriorError, KeptChain, class_of, class_read, classified, model};
+use super::{Chain, InteriorError, KeptChain, class_of, class_read, classified, group_of, model};
+use crate::Classify;
 use crate::archetype::{self, ArchetypeId};
+use crate::draw::same_group;
 use crate::sources::{light, sources};
 use crate::spin;
 use crate::star::star;
@@ -664,4 +666,60 @@ fn class_read_is_classified_without_its_chain() {
         chain.obliquity().map(|o| o.value().0.to_bits())
     );
     assert_eq!(class_of(&t, &trace).unwrap(), read.outcome);
+}
+
+/// `group_of` reads, before any climate, what the draw needs of a trial:
+/// the group of the class the full chain gives, and the same radius and
+/// density (a planet that is not a steam world keeps its formed body); a
+/// planet that kept an envelope gets its class itself.
+#[test]
+fn group_of_agrees_with_class_of_on_the_group_and_bulk() {
+    let trials = [
+        (GIANT_SEED, 300.0, 0.05),
+        (GIANT_SEED, 300.0, 5.0),
+        (GIANT_SEED, 8.0, 1.0),
+        (COLD_SEED, COLD_MASS, COLD_AU),
+    ];
+    for (seed, mass, au) in trials {
+        let mut trace = Trace::new();
+        let t = trial(&mut trace, seed, mass, au, 0.0);
+        let group = group_of(&t, &trace).unwrap();
+        let full = class_of(&t, &trace).unwrap();
+        let name = format!("{mass} M⊕ at {au} au: {group:?} / {full:?}");
+        assert_ne!(full.class, PlanetClass::SteamWorld, "{name}");
+        assert!(same_group(group.class, full.class), "{name}");
+        assert_eq!(group.radius.0.to_bits(), full.radius.0.to_bits(), "{name}");
+        assert_eq!(
+            group.mean_density.0.to_bits(),
+            full.mean_density.0.to_bits(),
+            "{name}"
+        );
+        if group.class != PlanetClass::Rocky {
+            assert_eq!(group.class, full.class, "{name}");
+        }
+    }
+}
+
+#[test]
+fn group_of_leaves_the_trace_as_it_was() {
+    let mut trace = Trace::new();
+    let t = trial(&mut trace, COLD_SEED, ROCKY_MASS, 1.0, 0.0);
+    let len = trace.len();
+    group_of(&t, &trace).unwrap();
+    assert_eq!(trace.len(), len);
+}
+
+/// `planet::Chain` is the two steps: `group_of`, then `classified` with
+/// its chain.
+#[test]
+fn the_planet_chain_classifies_in_two_steps() {
+    let mut trace = Trace::new();
+    let t = trial(&mut trace, COLD_SEED, COLD_MASS, COLD_AU, 0.0);
+    assert_eq!(
+        Chain.group(&t, &trace).unwrap(),
+        group_of(&t, &trace).unwrap()
+    );
+    let classified = Chain.classify(&t, &trace).unwrap();
+    assert_eq!(classified.outcome, class_of(&t, &trace).unwrap());
+    assert!(classified.chain.is_some());
 }

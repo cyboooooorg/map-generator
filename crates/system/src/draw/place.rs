@@ -596,6 +596,23 @@ pub(super) fn probe_mass(mass: EarthMass) -> Option<EarthMass> {
     }
 }
 
+/// Whether two classes draw their eccentricity from the same law
+/// (`families::laws::eccentricity`): hot Jupiters, the other giants (gas
+/// and ice), and every other class. The draw spends a try whose eccentric
+/// read leaves the group its circular read drew the eccentricity from.
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "the draw reads it from #771's next step")
+)]
+pub(crate) fn same_group(one: PlanetClass, other: PlanetClass) -> bool {
+    let group = |class: PlanetClass| match class {
+        PlanetClass::HotJupiter => 0,
+        PlanetClass::GasGiant | PlanetClass::IceGiant => 1,
+        _ => 2,
+    };
+    group(one) == group(other)
+}
+
 /// Whether a pair faces K50 (when the system counts 3 or more planets):
 /// both planets small (neither a gas giant, a hot Jupiter nor an ice
 /// giant) and at least one drawn. Each side is its class and whether it

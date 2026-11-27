@@ -113,11 +113,12 @@ pub use crate::spin::is_giant;
 pub use climate::ALBEDO_TOLERANCE_K;
 pub use interior::InteriorError;
 
-use crate::{Classified, Placement, SystemError, Trial, TrialOutcome};
-use chain::{Chained, Spun, chain, obliquity_of, state_of};
+use crate::{Classified, Classify, Placement, SystemError, Trial, TrialOutcome};
+use chain::{Chained, Grounded, Spun, chain, grounded, obliquity_of, state_of};
+use draws::draw;
 use science::units::Degree;
 use std::sync::Arc;
-use timeline::{ContractError, PlanetState, Trace, Traced};
+use timeline::{ContractError, PlanetClass, PlanetState, Trace, Traced};
 
 /// What [`class_of`] read of a trial (D2): the outcome, and the obliquity
 /// the climate read, `None` for a planet without a surface (one that kept
@@ -212,12 +213,7 @@ impl KeptChain {
 pub(crate) fn classified(trial: &Trial, trace: &Trace) -> Result<Classified, SystemError> {
     let mut scratch = trace.clone();
     let chained = chain(trial, Spun::Trial, &mut scratch)?;
-    let bulk = chained.living.settled.bare.body.bulk();
-    let outcome = TrialOutcome {
-        class: *chained.class.value(),
-        radius: *bulk.radius.value(),
-        mean_density: *bulk.mean_density.value(),
-    };
+    let outcome = outcome_of(&chained);
     Ok(Classified {
         outcome,
         chain: Some(KeptChain {
@@ -240,6 +236,58 @@ pub fn class_read(trial: &Trial, trace: &Trace) -> Result<ClassRead, SystemError
         outcome,
         obliquity: chain.and_then(|chain| obliquity_of(&chain.chained)),
     })
+}
+
+/// The group read of `trial` (the draw's first step, [`Chain`]): the
+/// chain's ground on a scratch copy of `trace`, before any climate. A
+/// planet that kept an envelope gets its class, radius and density, the
+/// whole chain's; a planet with a surface gets `Rocky`, whose group (that
+/// of every class with a surface) is all the draw reads, and its formed
+/// body's radius and density. `trace` is left as it was.
+///
+/// # Errors
+///
+/// As [`classified`].
+pub fn group_of(trial: &Trial, trace: &Trace) -> Result<TrialOutcome, SystemError> {
+    let mut scratch = trace.clone();
+    let drawn = draw(trial.seed, trial, &mut scratch)?;
+    Ok(match grounded(trial, &drawn, &mut scratch)? {
+        Grounded::Enveloped(chained) => outcome_of(&chained),
+        Grounded::Formed(formed) => {
+            let bulk = formed.body.bulk();
+            TrialOutcome {
+                class: PlanetClass::Rocky,
+                radius: *bulk.radius.value(),
+                mean_density: *bulk.mean_density.value(),
+            }
+        }
+    })
+}
+
+/// The planet model's classifier of the draw, in two steps
+/// ([`Classify`]): [`group_of`] on the circular trial, then
+/// [`classified`] on the eccentric one, its chain carried to [`model`].
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Chain;
+
+impl Classify for Chain {
+    fn group(&self, trial: &Trial, trace: &Trace) -> Result<TrialOutcome, SystemError> {
+        group_of(trial, trace)
+    }
+
+    fn classify(&self, trial: &Trial, trace: &Trace) -> Result<Classified, SystemError> {
+        classified(trial, trace)
+    }
+}
+
+/// The class, radius and density the chain `chained` gives.
+fn outcome_of(chained: &Chained) -> TrialOutcome {
+    let bulk = chained.living.settled.bare.body.bulk();
+    TrialOutcome {
+        class: *chained.class.value(),
+        radius: *bulk.radius.value(),
+        mean_density: *bulk.mean_density.value(),
+    }
 }
 
 /// The classifier of the draw: [`class_read`]'s outcome.

@@ -19,6 +19,9 @@ use crate::star;
 use science::units::Gyr;
 
 mod place;
+
+#[cfg(test)]
+pub(crate) use place::same_group;
 #[cfg(test)]
 mod tests;
 

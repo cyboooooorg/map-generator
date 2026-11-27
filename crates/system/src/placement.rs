@@ -25,9 +25,10 @@
 //! Neither type is serialised.
 
 use science::units::{AstronomicalUnit, Dex, EarthMass, EarthRadius, Gyr, KilogramPerCubicMetre};
-use timeline::{Designation, Orbit, PlanetClass, Seed, Spin, StellarSources, Traced};
+use timeline::{Designation, Orbit, PlanetClass, Seed, Spin, StellarSources, Trace, Traced};
 
 use crate::ArchetypeId;
+use crate::SystemError;
 use crate::planet::KeptChain;
 
 /// A candidate body, before designations.
@@ -78,4 +79,45 @@ pub struct TrialOutcome {
     pub class: PlanetClass,
     pub radius: EarthRadius,
     pub mean_density: KilogramPerCubicMetre,
+}
+
+/// The draw's classifier, in two steps (#771): `group`, the read of a
+/// circular trial before its climate, whose class group draws the
+/// eccentricity and runs the placement checks; then `classify`, the full
+/// read of the eccentric trial the draw keeps, which may carry the chain
+/// it ran to `planet::model`. `planet::Chain` is the planet model's.
+pub trait Classify {
+    /// The class (at least its group), radius and density of a circular
+    /// trial.
+    ///
+    /// # Errors
+    ///
+    /// The classifier's: the draw spends the try of a drawn slot.
+    fn group(&self, trial: &Trial, trace: &Trace) -> Result<TrialOutcome, SystemError>;
+
+    /// The outcome of the eccentric trial the draw places, and the chain
+    /// it ran, if any.
+    ///
+    /// # Errors
+    ///
+    /// As [`Classify::group`].
+    fn classify(&self, trial: &Trial, trace: &Trace) -> Result<Classified, SystemError>;
+}
+
+/// A plain classifier (the stand-in, the draw's test closures) answers
+/// both steps with the same function and carries no chain.
+impl<F> Classify for F
+where
+    F: Fn(&Trial, &Trace) -> Result<TrialOutcome, SystemError>,
+{
+    fn group(&self, trial: &Trial, trace: &Trace) -> Result<TrialOutcome, SystemError> {
+        self(trial, trace)
+    }
+
+    fn classify(&self, trial: &Trial, trace: &Trace) -> Result<Classified, SystemError> {
+        Ok(Classified {
+            outcome: self(trial, trace)?,
+            chain: None,
+        })
+    }
 }

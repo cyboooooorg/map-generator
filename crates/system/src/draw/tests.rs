@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 use super::place::{Filled, MAX_PLANETS, Rules, System, fill_family, place, probe_mass, recheck};
 use super::*;
 use crate::ArchetypeId;
+use crate::Classify;
 use crate::families::table::SLOT_TRIES;
 use crate::families::tests::placed as test_planet;
 use crate::families::{COMPACT_OUTER_EDGE, Counts, FamilyContext, Placed};
@@ -818,4 +819,29 @@ fn asked_planets_ignore_the_compact_edge() {
         placed.iter().any(|p| p.asked.is_none()),
         "a drawn planet is placed beside the asked one"
     );
+}
+
+/// The groups of the eccentricity law (`families::laws::eccentricity`).
+#[test]
+fn same_group_follows_the_eccentricity_law() {
+    use PlanetClass::*;
+    assert!(same_group(GasGiant, IceGiant));
+    assert!(!same_group(HotJupiter, GasGiant));
+    assert!(same_group(Rocky, RunawayGreenhouse));
+    assert!(same_group(Rocky, HotNeptune));
+    assert!(!same_group(Rocky, GasGiant));
+}
+
+/// A closure classifies both steps: its `group` and its `classify` give
+/// the same outcome, and it carries no chain.
+#[test]
+fn a_closure_classifies_both_steps() {
+    let drawn = draw_with(&system_inputs(1), &mut Trace::new(), model).unwrap();
+    let trace = Trace::new();
+    let trial = drawn.placements[0].trial.clone();
+    let classify = model;
+    let group = Classify::group(&classify, &trial, &trace).unwrap();
+    let classified = Classify::classify(&classify, &trial, &trace).unwrap();
+    assert_eq!(classified.outcome, group);
+    assert_eq!(classified.chain, None);
 }
