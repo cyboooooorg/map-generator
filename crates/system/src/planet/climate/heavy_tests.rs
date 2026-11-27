@@ -2408,6 +2408,7 @@ fn frozen_state(
         seed: t.seed,
         spin,
         trial: t,
+        chain: None,
     };
     let mut state = state_of(&placement, chained.clone(), trace).unwrap();
     let graph = trace.freeze(&mut state).unwrap();

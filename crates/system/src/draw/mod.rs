@@ -83,6 +83,7 @@ pub fn draw_with(
             seed,
             spin,
             trial: planet.trial,
+            chain: None,
         });
     }
     Ok(drawn)

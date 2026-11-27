@@ -28,6 +28,7 @@ use science::units::{AstronomicalUnit, Dex, EarthMass, EarthRadius, Gyr, Kilogra
 use timeline::{Designation, Orbit, PlanetClass, Seed, Spin, StellarSources, Traced};
 
 use crate::ArchetypeId;
+use crate::planet::KeptChain;
 
 /// A candidate body, before designations.
 #[derive(Clone, Debug, PartialEq)]
@@ -49,6 +50,20 @@ pub struct Placement {
     pub seed: Seed,
     pub spin: Spin,
     pub trial: Trial,
+    /// The planet chain the draw ran on this trial, its nodes adopted into
+    /// the draw's trace, for `planet::model` to reuse; `None` when the
+    /// classifier carried none (a plain closure, a placement built by
+    /// hand), and `model` then runs the chain itself.
+    pub chain: Option<KeptChain>,
+}
+
+/// What the draw's classifying step gives: the outcome it places, and the
+/// planet chain it ran, carried to `planet::model` (`None` for a
+/// classifier that keeps no chain).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Classified {
+    pub outcome: TrialOutcome,
+    pub chain: Option<KeptChain>,
 }
 
 /// What `class_of` reads from a trial: the class and the bulk values the
