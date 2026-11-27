@@ -86,11 +86,13 @@ giants and hot Neptunes they differ by up to 1.4e-3 relative.
   `the_draw_is_pure_within_a_run` compares the timelines of
   `generate_with(ref 1, class_of)` with those of the references, which
   are built through the regression's logging classifier. Every real
-  caller (CLI, engine, regression) goes through `planet::Chain`. The
-  regression's logging wraps `planet::Chain` rather than a closure, so
-  both give the same trace node for node. A draw driven by a plain
-  closure (the stand-in and the draw's own tests) may lay out its trace
-  differently; no test compares the two (my call).
+  caller (CLI, engine, regression) goes through `planet::Chain`.
+  `class_of` and `class_read` return the kept chain too, so a draw that
+  passes them as closures adopts the same nodes in the same place. Its
+  `group` step is the full chain on a scratch copy, which is discarded.
+  So it gives the same trace node for node, only slower. A closure that
+  carries no chain (the stand-in and the draw's own tests) lays out its
+  trace differently. No test compares the two (my call).
 
 ## Approaches considered
 
@@ -156,8 +158,8 @@ that implements both steps.
   mapgen3's `system::generate` is merged, and the regression's
   `references()`. A caller that still passes the `class_of` closure gets
   correct values but runs the chain on the circular trial too, three
-  chains in all. The plan adds a test that the real callers use
-  `planet::Chain`.
+  chains in all, with the same values and the same trace. The
+  measurements show whether a caller still passes it.
 
 ### One try, in order
 
@@ -231,27 +233,38 @@ values move:
 
 ### One spin and one class per planet
 
-- **Spin.** On the full step's chain (`Spun::Trial`), a planet with a
-  surface draws its spin from the trial seed with the rocky law, and
-  records the spin's nodes. Today the chain keeps only the obliquity,
-  and `draw_with` draws the placement's spin again, recording a second
-  set of nodes for the same values. With the chain carried, the chain
-  keeps the whole `Spin`. `draw_with` uses it as the placement's spin
-  for a planet with a surface, and draws a spin only for a planet that
-  kept an envelope (giants and hot Neptunes), with the eccentric
-  outcome's radius.
+- **Spin.** Today the chain (`Spun::Trial`) calls `spin::spin` with
+  the rocky law and the formed radius, and keeps only the obliquity.
+  `draw_with` then calls `spin::spin` again for the placement, with the
+  outcome's class and radius. Once the chain's nodes are adopted, that
+  would leave two obliquity nodes for one value.
 
-  The values do not change. The rocky law reads neither the class nor
-  anything the climate changes. The obliquity is a function of the seed
-  alone, and the rotation period reads the mass and the formed radius,
-  which is the state's radius. The plan adds a test pinning that the
-  chain's spin equals the one `spin::spin` gives the placement, bit for
-  bit.
+  The placement cannot take the chain's whole `Spin` either. The
+  rotation period reads the radius. A steam world's final radius (its
+  Turbet et al. 2020 envelope) is not its formed radius, so its period
+  would change.
+
+  So the rocky draw of `spin.rs` is split, which is a change in
+  mapgen3's module, announced to mapgen3:
+
+  - **The chain** records only the obliquity leaf, with
+    `spin::obliquity(archetype, seed, trace)`. It is the same draw from
+    `seed.derive("spin")`, and an asked obliquity is an `Input` leaf as
+    today.
+  - **`draw_with`** passes that node to `spin::spin`, which records the
+    break-up fraction and the period from the outcome's radius as
+    today, and reuses the given obliquity node instead of recording a
+    second one.
+  - **Giants**, and a placement without a carried chain, draw their spin
+    as today.
+
+  No value changes. A test pins that the obliquity `spin::obliquity`
+  gives is bit for bit the one `spin::spin` draws.
 - **Class.** The chain records `planet.class`. The draw's
   `system.draw.class` stays: the CLI's `causes` and the tests read it.
   - For a planet with a carried chain, it becomes a node derived from
     the chain's class node alone.
-  - Without a chain (a plain closure), it is recorded as today, from the
+  - Without a chain (the stand-in), it is recorded as today, from the
     mass, the axis and the flux, now the eccentric trial's.
   - The value is the class of the state.
   - The regression check `class_changes_between_draw_and_model_are_pinned`
@@ -312,7 +325,8 @@ trials. It calls `group`, not `classify`. The probes run no climate.
     (code, value, provenance, and sources named by their code and value);
     the ids may differ, since the two paths record in a different order
     (my call).
-  - The chain's spin equals `spin::spin`'s for the placement.
+  - `spin::obliquity` equals the obliquity `spin::spin` draws, bit for
+    bit (asked and drawn).
 - **`draw/`, tier 1, with closures:**
   - A classifier that fails only when e > 0 spends the try instead of
     failing the draw.
@@ -324,7 +338,6 @@ trials. It calls `group`, not `classify`. The probes run no climate.
   - The digests are repinned.
   - The draw is pure, with `generate_with(…, planet::Chain)` against the
     references.
-  - The real callers pass `planet::Chain`.
 
 ## Sequencing
 
