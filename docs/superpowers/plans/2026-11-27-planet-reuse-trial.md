@@ -427,7 +427,10 @@ Then:
   `planet::Chain`). Its bound becomes `impl Classify` if it names
   `Fn(&Trial, &Trace)`.
 - Modify: `crates/regression/src/lib.rs`:
-  - `LoggedRead` drops `Copy`;
+  - `LoggedRead` keeps only the plain values it logs (class, radius,
+    density, obliquity) and stays `Copy`; the logging classifier returns
+    the outcome itself, with its chain, rather than a copy (mapgen3's
+    note: the closure pushes `read` and then returns `read.outcome`);
   - the logging classifier becomes a struct implementing `Classify`,
     whose `group` is `group_of` and whose `classify` logs
     `class_read`.
