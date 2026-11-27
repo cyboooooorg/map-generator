@@ -84,15 +84,12 @@ giants and hot Neptunes they differ by up to 1.4e-3 relative.
   one spin node set and one class node per kept planet.
 - A trace layout that depends on which real caller ran the draw. mapgen3's
   `the_draw_is_pure_within_a_run` compares the timelines of
-  `generate_with(ref 1, class_of)` with those of the references, which
-  are built through the regression's logging classifier. Every real
-  caller (CLI, engine, regression) goes through `planet::Chain`.
-  `class_of` and `class_read` return the kept chain too, so a draw that
-  passes them as closures adopts the same nodes in the same place. Its
-  `group` step is the full chain on a scratch copy, which is discarded.
-  So it gives the same trace node for node, only slower. A closure that
-  carries no chain (the stand-in and the draw's own tests) lays out its
-  trace differently. No test compares the two (my call).
+  `generate_with(ref 1, …)` with those of the references, which are built
+  through the regression's logging classifier. Both go through
+  `planet::Chain` after the switch (the regression's logging wraps it), so
+  they give the same trace node for node. A plain closure carries no
+  chain (below) and lays out its trace differently; no test compares a
+  closure draw with a `Chain` draw (my call).
 
 ## Approaches considered
 
@@ -139,45 +136,51 @@ SteamWorld…) is read by the draw only to record `system.draw.class`.
   class (exact for an enveloped planet, `Rocky` for one with a surface,
   whose group is all the draw reads), the radius and the density. It
   carries no chain.
-- **`classify(&Trial, &Trace) -> Result<TrialOutcome, SystemError>`:**
+- **`classify(&Trial, &Trace) -> Result<Classified, SystemError>`:**
   the full chain on the eccentric trial, run on a scratch copy of the
-  trace as today. The outcome carries the kept chain (below).
+  trace as today. `Classified` holds the `TrialOutcome` and an optional
+  kept chain (below).
 
 The call sites stay source-compatible. A `Classify` trait has those two
 methods and a blanket impl for every
 `Fn(&Trial, &Trace) -> Result<TrialOutcome, SystemError>`. The blanket
-impl's `group` and `classify` both call the closure, so the stand-in
-classifier and the draw's test closures keep working unchanged.
-`system::planet` gives a type, called `Chain` here (the plan names it),
-that implements both steps.
+impl's `group` calls the closure, and its `classify` calls it and
+carries no chain. So the stand-in classifier and the draw's test
+closures keep working unchanged. `system::planet` gives a type, called
+`Chain` here, that implements both steps and carries the chain.
 
-- `class_of` and `class_read` keep their signatures. They are the
-  `classify` step: the full chain on the trial they are given.
-- Every real caller switches from passing `class_of` to `planet::Chain`.
-  That is the CLI's `report.rs`, the engine's `generate_with` once
-  mapgen3's `system::generate` is merged, and the regression's
-  `references()`. A caller that still passes the `class_of` closure gets
-  correct values but runs the chain on the circular trial too, three
-  chains in all, with the same values and the same trace. The
-  measurements show whether a caller still passes it.
+- `class_of`, `class_read`, `TrialOutcome` and `ClassRead` do not
+  change: plain values, the scratch discarded. They and `Chain`'s
+  `classify` share one internal function that runs the chain and keeps
+  the scratch; `class_read` drops it. So `regression/src/lib.rs` keeps
+  compiling untouched until the rebase.
+- Every real caller switches from passing `class_of` to `planet::Chain`:
+  the CLI's `report.rs`, the engine's `generate_with` once mapgen3's
+  `system::generate` is merged, and the regression's `references()`. A
+  caller that still passes the `class_of` closure gets the same values,
+  with no reuse: its `group` is a full chain on the circular trial, its
+  `classify` one on the eccentric trial, and `model` runs a third. It is
+  slower than engine 4 until the switch, and the PR is opened only after
+  it.
 
 ### One try, in order
 
-`Rules::attempt` (`draw/place.rs:299`) becomes:
+`Rules::attempt` (`draw/place.rs:299`) becomes as follows. `spaced`
+reads the eccentric orbit (`Rules::holds` takes `e`), so the eccentric
+trial is built before the spacing checks, as today.
 
 1. Propose the mass and the axis, and build the circular trial. Its
    nodes go into the trace, as today.
 2. **`group` on the circular trial.** On an error, an asked slot
-   returns it and a drawn slot is `Spent`, as `classify` does today.
-3. Draw the eccentricity from the group's class and the perihelion
-   longitude, exactly as today: same law, same stream, same order. Record
-   their leaves.
-4. **Cheap checks before the climate:** `clear_of_the_star` with the
-   group's density, `spaced` and `cleared` with the group's class. A
-   failure is `Spent`. They need the eccentric orbit only through `a`
-   and `e`, which are known.
-5. Build the eccentric trial's sources and the eccentric trial, as
-   today.
+   returns it and a drawn slot is `Spent`, as the classifier does today.
+3. Draw the eccentricity from the group's class (or the archetype's
+   range) and the perihelion longitude, exactly as today: same law, same
+   stream, same order.
+4. `clear_of_the_star` with the group's density, as today before the
+   leaves. Record the e and perihelion leaves, then build the eccentric
+   sources and trial, as today.
+5. **Cheap checks before the climate:** `spaced` and `cleared` with the
+   group's class. A failure is `Spent`.
 6. **`classify` on the eccentric trial.** An error spends the try (an
    asked slot returns it). This closes the error gap.
 7. If the group of the eccentric outcome differs from the group read in
@@ -187,16 +190,15 @@ that implements both steps.
 8. Run the three checks again with the eccentric outcome's density and
    class. A giant's density moves by up to 1.4e-3, so a try at the edge
    of the Roche floor can flip. A failure is `Spent`.
-9. **Adopt the chain's nodes into the trace** (below), then record the
-   kept class and return `Kept`.
+9. **Adopt the chain's nodes into the trace** (below), when there is a
+   chain. Then record the kept class and return `Kept`.
 
-Nothing recorded between step 6's scratch copy and step 9 may go into
-the real trace. Steps 7 and 8 record nothing.
+Steps 6 to 8 record nothing in the real trace.
 
-The draw's random streams are consumed as today, since `group` and
-`classify` draw nothing from the slot's stream. On the references, the
-same tries are kept, unless a giant's density flips a Roche check. Two
-values move:
+The draw's random streams are consumed within a try as today, since
+`group` and `classify` draw nothing from the slot's stream. On the
+references, the same tries are kept, unless a giant's density flips a
+Roche check or a chain fails on one orbit only. Two things move:
 
 - the radius a giant's spin reads, now the eccentric chain's, which is
   also the radius of the giant's state;
@@ -204,29 +206,20 @@ values move:
 
 ### Carrying the chain
 
-- The full step runs the chain on `scratch = trace.clone()`, as
-  `class_read` does today. It returns the outcome with a kept chain:
-  - the trace's length when the copy was made;
-  - the nodes the chain appended, or the scratch trace itself;
-  - the chain's values (`Chained`), whose node ids are valid in the
-    scratch.
-- Step 9 checks that the real trace still has that length, then adopts
-  the appended nodes. The ids in `Chained` then mean the same in the
-  real trace. If the length changed, adoption is a contract error, never
-  a silent renumbering.
-- Whether the adoption goes through a new `Trace` method in `timeline`
-  (taking a base length and the tail), or replaces the trace with the
-  scratch, is the builder's choice. Either way it must refuse a trace
-  that grew.
-- After adoption, the outcome keeps only the chain's values. `Placed`
-  holds them, and `draw_with` puts them in a new field of `Placement`
-  (mapgen3 agreed to a field on `TrialOutcome` or `Placement`). An
-  `Arc` keeps clones cheap.
-- `TrialOutcome` stops being `Copy`. So do `ClassRead` and the
-  regression's `LoggedRead`, which is a one-line change in
-  `regression/src/lib.rs` after the rebase on `system::generate`.
+- `Chain`'s `classify` runs the chain on `scratch = trace.clone()`, as
+  `class_read` does today, and returns the outcome with a kept chain:
+  the chain's values (`Chained`, behind an `Arc`), whose node ids are
+  valid in the scratch, and the scratch itself until it is adopted.
+- Step 9 adopts the scratch with a new `Trace::adopt` in `timeline`. It
+  takes the scratch when the real trace is a prefix of it, node for node.
+  The ids in `Chained` then mean the same in the real trace. A trace that
+  grew or differs is a contract error, never a silent renumbering.
+- After adoption, the kept chain holds only the chain's values. `Placed`
+  holds it, and `draw_with` puts it in a new field of `Placement`
+  (mapgen3 agreed to a field on `TrialOutcome` or `Placement`).
 - `model(&Placement, &mut Trace)` keeps its signature:
-  - With a carried chain, it runs only `state_of` and `validate`.
+  - With an adopted chain, it runs only `state_of` and `validate`.
+  - With a chain never adopted, it is a contract error.
   - Without one (a placement built by hand in a test, or a draw run with
     a plain closure), it runs the chain as today. It is the same
     function: no second computation of any value.
@@ -287,8 +280,8 @@ trials. It calls `group`, not `classify`. The probes run no climate.
   hits it.
 - **The trace layout:** changes. The chain's nodes now sit in the draw,
   and the duplicate spin nodes are gone.
-- `ENGINE_VERSION` goes from 4 to 5, or one past whatever main holds at
-  the rebase. mapgen3 leaves the bump to this branch.
+- `ENGINE_VERSION` goes from 4 to 5 with the draw change, or one past
+  whatever main holds at the rebase. mapgen3 leaves the bump to this branch.
 - The branch changes what the engines produce, so the PR pastes
   `mise run test:heavy`.
 
@@ -329,12 +322,17 @@ trials. It calls `group`, not `classify`. The probes run no climate.
     bit (asked and drawn).
 - **`draw/`, tier 1, with closures:**
   - A classifier that fails only when e > 0 spends the try instead of
-    failing the draw.
+    failing the draw, and an asked slot returns the error.
   - A group change between the two steps spends the try.
-  - Adoption refuses a trace that grew.
-  - The slope calls only `group`.
+  - The Roche re-check reads the classified density.
+  - `group` sees only circular trials (the slope probes included), and
+    `classify` only eccentric ones.
+- **`timeline`, tier 1:** adoption refuses a trace that grew.
 - **Regression, tier 2:**
-  - The draw class equals the state class.
+  - The draw class equals the state class, and cites the chain's class
+    node alone.
+  - Every placement carries its chain, and a surface planet has one
+    obliquity node.
   - The digests are repinned.
   - The draw is pure, with `generate_with(…, planet::Chain)` against the
     references.
@@ -351,19 +349,17 @@ before mapgen3's `system::generate` lands:
 - the spin and the class nodes;
 - the tier-1 tests.
 
-Until the rebase, the CLI still passes the `class_of` closure. Through
-the blanket impl it runs a full chain for `group` and one for
-`classify`, and `model` reuses the second. That is no slower than
-engine 4, and the values are the ones the branch targets.
+Until the rebase, the CLI and the regression still pass closures. They
+carry no chain, so the values are those the branch targets but with no
+reuse (three chains per kept planet). The engine version goes to 5 in
+part 1, with the commit that changes the draw.
 
 Part 2 comes after the rebase on `system::generate`:
 
 - switch `report.rs`, `generate_with` and the regression's
-  `references()` to `planet::Chain`;
-- `LoggedRead` stops being `Copy`;
+  `references()` to `planet::Chain` (its logging wraps `Chain`;
+  `LoggedRead` stays `Copy`);
 - the tier-2 checks;
-- the repinned digests;
-- the engine bump;
 - the measurements.
 
 The PR is opened only after part 2.
