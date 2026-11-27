@@ -30,8 +30,8 @@ use timeline::{
 /// Where the chain's obliquity comes from (B3).
 #[derive(Clone, Copy, Debug)]
 pub(super) enum Spun<'a> {
-    /// `class_of`: the spin is drawn from the trial seed ([`spin::spin`]),
-    /// as the draw draws the placement's.
+    /// `class_of`: the obliquity is drawn from the trial seed
+    /// ([`spin::obliquity`]), the one the draw gives the placement.
     Trial,
     /// `model`: the placement's spin, whose obliquity node the climate
     /// reads itself.
@@ -74,8 +74,8 @@ pub(super) fn chain(
 /// 1. the ground ([`formed`]); a planet that kept an envelope has no
 ///    rotation, and is classified as it is;
 /// 2. the rotation: the obliquity drawn from the trial seed with the
-///    rocky law (`Spun::Trial`: every class a body with a surface can get
-///    takes it; the formed body's radius, the trial's archetype, whose
+///    rocky law (`Spun::Trial`, [`spin::obliquity`]: every class a body
+///    with a surface can get takes it; the trial's archetype, whose
 ///    asked obliquity is an input) or the placement's node
 ///    (`Spun::Placed`), and `locked` an imposed `false` (#604);
 /// 3. the climate and its boil loop ([`settled_on`]), life and the
@@ -108,17 +108,11 @@ pub(super) fn chain_with(
         Ground::Formed(f) => f,
     };
     let obliquity = match spun {
-        Spun::Trial => {
-            spin::spin(
-                PlanetClass::Rocky,
-                &trial.mass,
-                *f.body.bulk().radius.value(),
-                trial.archetype.as_ref().and_then(archetype::placement),
-                trial.seed,
-                trace,
-            )?
-            .obliquity
-        }
+        Spun::Trial => spin::obliquity(
+            trial.archetype.as_ref().and_then(archetype::placement),
+            trial.seed,
+            trace,
+        )?,
         Spun::Placed(spin) => spin.obliquity,
     };
     let locked = trace.leaf(Code::of(codes::SPIN_LOCKED), false, Provenance::Imposed)?;

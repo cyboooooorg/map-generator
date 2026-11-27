@@ -75,6 +75,7 @@ pub fn draw_with(
             planet.outcome.radius,
             archetype,
             planet.trial.seed,
+            None,
             trace,
         )?;
         drawn.placements.push(Placement {

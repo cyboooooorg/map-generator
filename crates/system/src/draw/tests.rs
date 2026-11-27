@@ -727,6 +727,7 @@ fn a_planet_spin_comes_from_its_trial_seed() {
         outcome.radius,
         crate::archetype::placement(&id("earth-like")),
         planet.trial.seed,
+        None,
         &mut trace,
     )
     .unwrap();

@@ -70,6 +70,7 @@ fn placed(trial: &Trial, outcome: &TrialOutcome, trace: &mut Trace) -> Placement
         outcome.radius,
         archetype,
         trial.seed,
+        None,
         trace,
     )
     .unwrap();
