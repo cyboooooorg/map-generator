@@ -300,6 +300,25 @@ impl Trace {
         self.nodes.len()
     }
 
+    /// Takes the nodes a scratch copy of this trace appended: `scratch`
+    /// replaces this trace when this trace's nodes are a prefix of its
+    /// own, node for node, so every id issued by either means the same
+    /// node afterwards. A scratch copy is how a computation that may be
+    /// thrown away records its causes; adopting it keeps them.
+    ///
+    /// # Errors
+    ///
+    /// `ContractError::NotAPrefix` when this trace grew since the copy, or
+    /// the scratch was not copied from it; this trace is left unchanged.
+    pub fn adopt(&mut self, scratch: Trace) -> Result<(), ContractError> {
+        let len = self.nodes.len();
+        if scratch.nodes.len() < len || scratch.nodes[..len] != self.nodes[..] {
+            return Err(ContractError::NotAPrefix { len });
+        }
+        *self = scratch;
+        Ok(())
+    }
+
     /// Whether nothing was recorded yet.
     pub fn is_empty(&self) -> bool {
         self.nodes.is_empty()

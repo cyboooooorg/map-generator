@@ -222,3 +222,64 @@ fn numbers_round_trip_through_json_bit_for_bit() {
         assert_eq!(back.to_bits(), x.to_bits(), "{x:e}");
     }
 }
+
+fn two_leaves() -> Trace {
+    let mut trace = Trace::new();
+    trace
+        .leaf(Code::of("draw.flux"), EarthFlux(1.0), Provenance::Drawn)
+        .unwrap();
+    trace
+        .leaf(Code::of("draw.flux"), EarthFlux(2.0), Provenance::Drawn)
+        .unwrap();
+    trace
+}
+
+#[test]
+fn adopt_takes_the_nodes_a_scratch_copy_appended() {
+    let mut trace = two_leaves();
+    let mut scratch = trace.clone();
+    let first = scratch
+        .record(Code::of("climate.t"), Kelvin(255.0), &[NodeId(0)])
+        .unwrap();
+    let second = scratch
+        .record(Code::of("climate.t"), Kelvin(288.0), &[first.node()])
+        .unwrap();
+    let expected = scratch.node(second.node()).unwrap().clone();
+    trace.adopt(scratch).unwrap();
+    assert_eq!(trace.len(), 4);
+    assert_eq!(trace.node(NodeId(3)), Some(&expected));
+}
+
+#[test]
+fn adopt_refuses_a_trace_that_grew() {
+    let mut trace = two_leaves();
+    let mut scratch = trace.clone();
+    trace
+        .leaf(Code::of("draw.flux"), EarthFlux(3.0), Provenance::Drawn)
+        .unwrap();
+    scratch
+        .leaf(Code::of("draw.flux"), EarthFlux(4.0), Provenance::Drawn)
+        .unwrap();
+    let own = trace.node(NodeId(2)).unwrap().clone();
+    assert_eq!(
+        trace.adopt(scratch),
+        Err(ContractError::NotAPrefix { len: 3 })
+    );
+    assert_eq!(trace.len(), 3);
+    assert_eq!(trace.node(NodeId(2)), Some(&own));
+}
+
+#[test]
+fn adopt_refuses_a_foreign_trace() {
+    let mut trace = two_leaves();
+    let mut foreign = Trace::new();
+    for flux in [5.0, 6.0] {
+        foreign
+            .leaf(Code::of("draw.flux"), EarthFlux(flux), Provenance::Drawn)
+            .unwrap();
+    }
+    assert_eq!(
+        trace.adopt(foreign),
+        Err(ContractError::NotAPrefix { len: 2 })
+    );
+}
