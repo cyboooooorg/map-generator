@@ -242,8 +242,10 @@ engine version is 2.
 In the trace, what was drawn or asked is a leaf and the rest is recorded
 from it: an asked insolation band's flux (`system.draw.insolation`) is the
 leaf its axis comes from, with the star's luminosity; the class
-(`system.draw.class`) cites the mass, the axis and the flux of the
-circular trial it was classified on; and the spin's rate as a fraction of
+(`system.draw.class`) cites the planet chain's class node when the
+planet model classified the eccentric trial the draw keeps (#771), and
+the mass, the axis and the flux of that trial for a classifier that
+keeps no chain; and the spin's rate as a fraction of
 break-up (`system.draw.break-up-fraction`) is the leaf its period comes
 from, with the mass.
 

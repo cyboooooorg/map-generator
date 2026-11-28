@@ -168,6 +168,7 @@ pub(crate) fn placed(trace: &mut Trace, mass: f64, au: f64, e: f64, asked: bool)
     };
     Placed {
         trial,
+        chain: None,
         outcome: TrialOutcome {
             class: if mass < 30.0 {
                 PlanetClass::SuperEarth

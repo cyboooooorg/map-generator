@@ -3,24 +3,31 @@
 //! ```text
 //! pub fn class_of(trial: &Trial, trace: &Trace) -> Result<TrialOutcome, SystemError>
 //! pub fn class_read(trial: &Trial, trace: &Trace) -> Result<ClassRead, SystemError>
+//! pub fn group_of(trial: &Trial, trace: &Trace) -> Result<TrialOutcome, SystemError>
+//! pub struct Chain; // impl Classify: group_of, then the chain kept
 //! pub fn model(placement: &Placement, trace: &mut Trace) -> Result<PlanetState, SystemError>
 //! ```
 //!
-//! All three run one private chain (`chain`), from the trial seed: the
+//! All of them run one private chain (`chain`), from the trial seed: the
 //! composition, the snowball draw and the life draw derive from
 //! `trial.seed` (`placement.trial.seed` in `model`), never from the trace,
-//! so the same trial gives the same answer. [`class_read`] clones `trace`
-//! into a scratch trace (so the `Traced` ids the trial holds stay valid),
-//! runs the chain with the spin drawn from the trial seed
-//! (`spin::spin`, the rocky law, as the draw draws the placement's), and
+//! so the same trial gives the same answer. The chain runs on a scratch
+//! copy of `trace` (so the `Traced` ids the trial holds stay valid), with
+//! the obliquity drawn from the trial seed (`spin::obliquity`, the rocky
+//! law, the node the draw then gives the placement's spin). [`class_read`]
 //! returns the class, the radius, the density and the obliquity the
-//! climate read; [`class_of`] keeps the outcome. Legacy's `trial_class`
-//! (`legacy-final:crates/mapgen/src/system.rs:896`) ran without a spin.
-//! [`model`] runs the chain on the placement's trial with the placement's
-//! spin (the climate reads its obliquity node itself) and builds the
-//! [`PlanetState`] from what the chain recorded. The draw classifies the
-//! circular trial and `model` runs on the eccentric one (its higher mean
-//! flux), so their classes may differ; at `e = 0` they agree.
+//! climate read, and [`class_of`] the outcome, both dropping the chain.
+//! Legacy's `trial_class` (`legacy-final:crates/mapgen/src/system.rs:896`)
+//! ran without a spin.
+//!
+//! The draw classifies with [`Chain`] (#771): [`group_of`] reads the
+//! circular trial's ground before any climate (the class group draws the
+//! eccentricity), then the chain runs once on the eccentric trial the draw
+//! keeps; the draw adopts its scratch nodes and [`Placement::chain`]
+//! carries it to [`model`], which builds the [`PlanetState`] from it
+//! without running the chain again. A placement with no carried chain (a
+//! plain classifier, a test) is modelled by running the chain on its
+//! trial with the placement's spin.
 //!
 //! The errors of the chain are [`InteriorError`]s, reaching the caller as
 //! `SystemError::Planet`; the spin's are the system's own.
@@ -163,13 +170,6 @@ impl KeptChain {
     /// `SystemError::Contract(NotAPrefix)` when `trace` grew since the
     /// scratch copy, is not the trace it was copied from, or the chain was
     /// already adopted; `trace` is left as it was.
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "the draw adopts and reads it from #771's next step"
-        )
-    )]
     pub(crate) fn adopt_into(&mut self, trace: &mut Trace) -> Result<(), SystemError> {
         let not_a_prefix = || ContractError::NotAPrefix { len: trace.len() };
         let scratch = self.scratch.as_ref().ok_or_else(not_a_prefix)?;
@@ -180,15 +180,13 @@ impl KeptChain {
 
     /// The obliquity node the chain's climate read, `None` for a planet
     /// that kept an envelope.
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "the draw adopts and reads it from #771's next step"
-        )
-    )]
     pub(crate) fn obliquity(&self) -> Option<Traced<Degree>> {
         self.chained.rotation.map(|rotation| rotation.obliquity)
+    }
+
+    /// The chain's class node.
+    pub(crate) fn class(&self) -> Traced<PlanetClass> {
+        self.chained.class
     }
 
     /// The chain's values once adopted.

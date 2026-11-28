@@ -39,4 +39,7 @@ use timeline::EngineVersion;
 /// their far planets.
 /// 4: the planet model classifies the draw (class, radius, density from the
 /// chain), and spins are drawn from the trial seed.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(4);
+/// 5: the draw classifies the eccentric trial it keeps, after a group
+/// read of the circular one, and carries the planet chain to the model
+/// (#771), so a giant's spin reads its eccentric radius.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(5);

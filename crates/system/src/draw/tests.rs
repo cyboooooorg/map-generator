@@ -1,10 +1,9 @@
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 
 use super::place::{Filled, MAX_PLANETS, Rules, System, fill_family, place, probe_mass, recheck};
 use super::*;
 use crate::ArchetypeId;
-use crate::Classify;
 use crate::families::table::SLOT_TRIES;
 use crate::families::tests::placed as test_planet;
 use crate::families::{COMPACT_OUTER_EDGE, Counts, FamilyContext, Placed};
@@ -12,10 +11,11 @@ use crate::inputs::{BodyRequest, INPUTS_SCHEMA, SystemRequest};
 use crate::sources::{Light, light};
 use crate::spin;
 use crate::star::Star;
+use crate::{Classified, Classify, Trial, TrialOutcome};
 use rand_chacha::ChaCha8Rng;
 use rand_core::SeedableRng;
 use science::orbit::{self, Pair, TWO_PLANET_FLOOR};
-use science::units::{Dex, EarthMass, EarthRadius, SolarMass};
+use science::units::{Dex, EarthMass, EarthRadius, KilogramPerCubicMetre, SolarMass};
 use timeline::{Code, ContractError, Origin, PlanetClass, Provenance, Trace};
 
 const FAMILIES: [Family; 5] = [
@@ -135,7 +135,7 @@ fn run(
     seed: u64,
     (star, light, ctx, trace): &(Star, Light, FamilyContext, Trace),
     asked: &BTreeMap<ArchetypeId, u32>,
-    classify: &impl Fn(&Trial, &Trace) -> Result<TrialOutcome, SystemError>,
+    classify: &impl Classify,
 ) -> Result<Vec<Placed>, SystemError> {
     let system = System {
         star,
@@ -429,7 +429,7 @@ fn an_asked_eccentricity_is_an_input_only_when_the_archetype_gives_one() {
 }
 
 #[test]
-fn an_insolation_band_traces_its_flux_and_the_class_its_circular_trial() {
+fn an_insolation_band_traces_its_flux_and_the_class_its_eccentric_trial() {
     let mut trace = Trace::new();
     let (_, placed) = draw_system(&asking(2, &[("earth-like", 1)]), &mut trace, model).unwrap();
     let earth = placed.iter().find(|p| p.asked.is_some()).unwrap();
@@ -445,7 +445,8 @@ fn an_insolation_band_traces_its_flux_and_the_class_its_circular_trial() {
         trace.node(axis_causes[0]).unwrap().origin,
         Origin::Leaf(Provenance::Input)
     );
-    // The class cites the circular trial's flux, not the eccentric orbit's.
+    // The class cites the eccentric trial's flux, the one it was read on
+    // (a classifier without a chain, #771).
     let class = (0..trace.len())
         .map(|i| serde_json::from_value(serde_json::json!(i)).unwrap())
         .find(|&node| {
@@ -455,12 +456,7 @@ fn an_insolation_band_traces_its_flux_and_the_class_its_circular_trial() {
         .expect("the class node of the earth-like");
     let causes = from(class);
     let final_flux = earth.trial.sources.primary().flux.node();
-    assert!(!causes.contains(&final_flux));
-    assert!(
-        causes
-            .iter()
-            .any(|&node| code(node) == Code::of("system.draw.flux"))
-    );
+    assert!(causes.contains(&final_flux));
 }
 
 #[test]
@@ -844,4 +840,153 @@ fn a_closure_classifies_both_steps() {
     let classified = Classify::classify(&classify, &trial, &trace).unwrap();
     assert_eq!(classified.outcome, group);
     assert_eq!(classified.chain, None);
+}
+
+/// A stand-in error for the classifiers below that fail.
+fn failure() -> SystemError {
+    SystemError::BodyRequestNotDrawn
+}
+
+/// The stand-in, failing on every eccentric trial.
+fn failing_off_circle(trial: &Trial, trace: &Trace) -> Result<TrialOutcome, SystemError> {
+    if trial.orbit.eccentricity.value().get() > 0.0 {
+        Err(failure())
+    } else {
+        model(trial, trace)
+    }
+}
+
+/// A drawn slot whose eccentric read fails spends the try: drawn
+/// eccentricities are never exactly 0, so every drawn slot stays empty,
+/// and the draw still succeeds (#771's error gap).
+#[test]
+fn an_eccentric_failure_spends_the_try() {
+    for seed in 0..5 {
+        let drawn = draw_with(&system_inputs(seed), &mut Trace::new(), failing_off_circle).unwrap();
+        assert!(drawn.placements.is_empty(), "seed {seed}");
+    }
+}
+
+/// An asked slot returns its eccentric read's error, as it returns any
+/// classifier error.
+#[test]
+fn an_asked_slot_returns_an_eccentric_failure() {
+    let error = draw_with(
+        &asking(5, &[("earth-like", 1)]),
+        &mut Trace::new(),
+        failing_off_circle,
+    )
+    .unwrap_err();
+    assert_eq!(error, failure());
+}
+
+/// The stand-in's group, then a full read that turns every rocky planet
+/// into a gas giant: the eccentricity was drawn from the wrong law.
+struct GroupChange;
+
+impl Classify for GroupChange {
+    fn group(&self, trial: &Trial, trace: &Trace) -> Result<TrialOutcome, SystemError> {
+        model(trial, trace)
+    }
+
+    fn classify(&self, trial: &Trial, trace: &Trace) -> Result<Classified, SystemError> {
+        let mut outcome = model(trial, trace)?;
+        if outcome.class == PlanetClass::Rocky {
+            outcome.class = PlanetClass::GasGiant;
+        }
+        Ok(Classified {
+            outcome,
+            chain: None,
+        })
+    }
+}
+
+#[test]
+fn a_group_change_spends_the_try() {
+    for seed in 0..10 {
+        let drawn = draw_with(&system_inputs(seed), &mut Trace::new(), GroupChange).unwrap();
+        assert!(
+            drawn
+                .placements
+                .iter()
+                .all(|p| p.trial.mass.value().0 >= 2.0),
+            "seed {seed}: a stand-in rocky planet was kept"
+        );
+    }
+}
+
+/// Definition: a density so low that its Roche floor lies beyond every
+/// orbit the draw proposes, 1e-18 kg/m³ (a floor beyond 10⁴ au).
+const DILUTE: KilogramPerCubicMetre = KilogramPerCubicMetre(1e-18);
+
+/// The stand-in's group, then a full read whose density is [`DILUTE`].
+struct Dilute;
+
+impl Classify for Dilute {
+    fn group(&self, trial: &Trial, trace: &Trace) -> Result<TrialOutcome, SystemError> {
+        model(trial, trace)
+    }
+
+    fn classify(&self, trial: &Trial, trace: &Trace) -> Result<Classified, SystemError> {
+        Ok(Classified {
+            outcome: TrialOutcome {
+                mean_density: DILUTE,
+                ..model(trial, trace)?
+            },
+            chain: None,
+        })
+    }
+}
+
+/// The Roche check runs again on the classified density: a try the
+/// group's density let through is spent on the eccentric read's.
+#[test]
+fn the_roche_recheck_reads_the_classified_density() {
+    let floor = orbit::semi_major_axis(orbit::roche_period(DILUTE), SolarMass(0.08));
+    assert!(floor.0 > 1e4, "the floor {floor:?} lies beyond every orbit");
+    for seed in 0..5 {
+        let drawn = draw_with(&system_inputs(seed), &mut Trace::new(), Dilute).unwrap();
+        assert!(drawn.placements.is_empty(), "seed {seed}");
+    }
+}
+
+/// A classifier that logs the eccentricity of every trial each step sees.
+#[derive(Default)]
+struct Steps {
+    group: RefCell<Vec<f64>>,
+    classify: RefCell<Vec<f64>>,
+}
+
+impl Classify for Steps {
+    fn group(&self, trial: &Trial, trace: &Trace) -> Result<TrialOutcome, SystemError> {
+        self.group
+            .borrow_mut()
+            .push(trial.orbit.eccentricity.value().get());
+        model(trial, trace)
+    }
+
+    fn classify(&self, trial: &Trial, trace: &Trace) -> Result<Classified, SystemError> {
+        self.classify
+            .borrow_mut()
+            .push(trial.orbit.eccentricity.value().get());
+        Classify::classify(&model, trial, trace)
+    }
+}
+
+/// `group` reads only circular trials, the compact slope's probes
+/// included; `classify` only the eccentric trials of the tries that
+/// passed the checks.
+#[test]
+fn the_steps_see_the_right_orbits() {
+    let parts = parts(SEED, 1.0, Family::Compact);
+    let steps = Steps::default();
+    run(SEED, &parts, &BTreeMap::new(), &steps).unwrap();
+    let (group, classify) = (steps.group.into_inner(), steps.classify.into_inner());
+    assert!(!group.is_empty() && !classify.is_empty());
+    assert!(group.iter().all(|&e| e == 0.0), "{group:?}");
+    assert!(classify.iter().all(|&e| e > 0.0), "{classify:?}");
+    assert!(
+        classify.len() < group.len(),
+        "the probes and the spent tries"
+    );
 }

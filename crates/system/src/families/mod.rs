@@ -4,7 +4,7 @@
 //! type for an engine enum. [`Drawn`](crate::Drawn) carries it.
 
 use crate::random::uniform;
-use crate::{ArchetypeId, Trial, TrialOutcome};
+use crate::{ArchetypeId, KeptChain, Trial, TrialOutcome};
 use rand_chacha::ChaCha8Rng;
 use science::classes::HOT_GIANT_MAX_PERIOD;
 use science::constants::{ASTRONOMICAL_UNIT, SOLAR_RADIUS};
@@ -152,6 +152,9 @@ pub(crate) struct Proposal {
 pub(crate) struct Placed {
     pub trial: Trial,
     pub outcome: TrialOutcome,
+    /// The planet chain the classifier ran on `trial`, adopted into the
+    /// draw's trace (`None` for a classifier that keeps none).
+    pub chain: Option<KeptChain>,
     pub label: String,
     pub asked: Option<ArchetypeId>,
 }

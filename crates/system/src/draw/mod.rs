@@ -12,7 +12,8 @@ use crate::archetype::{self, asked_host};
 use crate::error::SystemError;
 use crate::families::{Family, FamilyContext, Placed, pick_family, possible};
 use crate::inputs::{Inputs, Request};
-use crate::placement::{Placement, Trial, TrialOutcome};
+use crate::placement::{Classify, Placement};
+use crate::planet::KeptChain;
 use crate::sources::light;
 use crate::spin;
 use crate::star;
@@ -64,7 +65,7 @@ pub struct Drawn {
 pub fn draw_with(
     inputs: &Inputs,
     trace: &mut Trace,
-    classify: impl Fn(&Trial, &Trace) -> Result<TrialOutcome, SystemError>,
+    classify: impl Classify,
 ) -> Result<Drawn, SystemError> {
     let (mut drawn, placed) = draw_system(inputs, trace, classify)?;
     let system = drawn.designation.system;
@@ -72,13 +73,16 @@ pub fn draw_with(
         let designation = Designation::planet(system, rank)?;
         let seed = inputs.seed.derive(&designation.to_string());
         let archetype = planet.asked.as_ref().and_then(archetype::placement);
+        // A planet with a surface whose chain was carried reuses the
+        // obliquity node its climate read; the rest is drawn here, the
+        // period from the planet's final radius.
         let spin = spin::spin(
             planet.outcome.class,
             &planet.trial.mass,
             planet.outcome.radius,
             archetype,
             planet.trial.seed,
-            None,
+            planet.chain.as_ref().and_then(KeptChain::obliquity),
             trace,
         )?;
         drawn.placements.push(Placement {
@@ -86,7 +90,7 @@ pub fn draw_with(
             seed,
             spin,
             trial: planet.trial,
-            chain: None,
+            chain: planet.chain,
         });
     }
     Ok(drawn)
@@ -97,7 +101,7 @@ pub fn draw_with(
 pub(crate) fn draw_system(
     inputs: &Inputs,
     trace: &mut Trace,
-    classify: impl Fn(&Trial, &Trace) -> Result<TrialOutcome, SystemError>,
+    classify: impl Classify,
 ) -> Result<(Drawn, Vec<Placed>), SystemError> {
     let request = match &inputs.request {
         Request::System(request) => request,

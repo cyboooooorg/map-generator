@@ -87,20 +87,23 @@ fn the_reference_planets() {
 }
 
 /// The pinned digests of the reference systems, drawn with the planet
-/// model's `class_of` (engine 4; before it, the stand-in classifier and
-/// spins from the body seed). Pinned from a local macOS run: CI runs on
+/// model's classifier (engine 5, #771: the draw classifies the eccentric
+/// trial it keeps, so only the spin periods of the planets that kept an
+/// envelope moved, by up to 2e-3, read from their eccentric radius;
+/// engine 4 classified the circular trial; before it, the stand-in
+/// classifier and spins from the body seed). Pinned from a local macOS run: CI runs on
 /// Linux only on pull requests. macOS and Linux gave the same values for
 /// the stand-in digests (PR #629); if their libm differs by an ulp and
 /// flips a threshold of the draw, split this table per `target_os`.
 const EXPECTED: [u64; 8] = [
-    7717621872393268112,
-    13277582001339794335,
-    4485924109708704685,
-    15676482809518794994,
-    10643121030845601339,
+    7626336777444637389,
+    8737319115274722860,
+    7124112249129409937,
+    7803782532846774245,
+    1034108344726036484,
     6233997479138571296,
-    7398689851432714755,
-    3500269132337718553,
+    1667836057336647156,
+    9542087416338336941,
 ];
 
 /// The digests of the reference systems match the table. A change means
