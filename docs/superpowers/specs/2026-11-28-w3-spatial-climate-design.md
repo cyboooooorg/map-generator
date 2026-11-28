@@ -145,16 +145,34 @@ parallel.
 - **The solver's mean wins.** The model gives the shape of the profile,
   an anomaly of zero area mean, added to the solver's mean (in a
   diffusive model with outgoing radiation linear in temperature, the
-  shape does not depend on the mean, North et al. 1981). The ice line is
-  where the profile crosses the ice-edge temperature; the ice share feeds
-  the albedo; the fixed point iterates as today. Whether the shape is a
-  closed form (the two-mode `P₂` solution) or a short relaxation (needed
-  once land and sea differ, or for the seasons) is the study's to say,
-  under the cost constraint.
+  shape does not depend on the mean, North et al. 1981). With ice the
+  shape depends on the ice edge, so the anomaly is solved with the albedo
+  of the current iteration's ice edge (the two-mode solution with an ice
+  edge, North 1975, not the bare `P₂` form). The radiative damping `B` is
+  the solver's own `dOLR/dT` at its mean, not a Budyko constant (one code
+  path per value). The ice line is where the profile crosses the ice-edge
+  temperature; the ice share feeds the albedo; the fixed point iterates
+  as today (mapgen1's review, 2026-11-28).
+- **Cost** (mapgen1): the annual-mean shape with an ice edge inside the
+  fixed point, re-solved only when the ice edge has moved past a
+  tolerance; the seasonal profile solved once, after convergence, for
+  publication. Whether a relaxation is needed (land and sea apart, the
+  seasons) is the study's to say.
+- **Eccentric orbits:** the seasonal insolation, averaged over the
+  equal-time steps, equals the orbit-mean flux the solver already uses
+  (eccentricity factor, plus tidal heat as the solver counts it). A test
+  pins it; "the solver's mean wins" is never a renormalisation hiding a
+  mismatch.
+- **Synchronous and very slow rotators:** a zonal profile is wrong there
+  (substellar against antistellar, not latitude). The study gives a
+  validity guard (rotation against orbital period, or a Rossby-radius
+  criterion) and what is published past it; until #604 brings the lock
+  flag, such planets keep today's behaviour.
 - **What changes in the engine's output.** Earth's contrast should come
   out near the 42 K it replaces; the study checks it, and
-  `ICE_LINE_TEMPERATURE` (a calibration fitted with 42 K) is refitted if
-  not. Away from Earth's tilt, pressure and rotation the ice share moves:
+  `ICE_LINE_TEMPERATURE` (a calibration fitted with 42 K, `cover.rs`
+  102-107, study 24 §6) is refitted if not, with its doc comment and the
+  study's section. Away from Earth's tilt, pressure and rotation the ice share moves:
   that is the point of A2. The 2d-3 validations (Earth, Venus, Titan,
   snowball thresholds) are re-run, not re-tuned; any that moves is shown
   to the user.
@@ -169,9 +187,12 @@ parallel.
   to the grid's discreteness.
 - **Season steps are equal in time** (equal steps of mean anomaly), as
   calendar months are, starting at the northern spring equinox, with the
-  perihelion longitude the `Orbit` already carries. The profile
-  published is the one of the keyframe's state (the planet the map
-  draws), not of the draw's trial or probes.
+  perihelion longitude the `Orbit` already carries (a test with
+  `e > 0` pins the convention). The profile is computed once, inside the
+  planet's chain: since #771 the published planet is the kept eccentric
+  trial's chain, which `model` reuses, so no second computation is added
+  in `model`. The compact slope's probes run it too (the cost above) and
+  their result is dropped.
 - **Contract fields are mandatory.** Cached timelines are invalidated by
   the engine version, never migrated (CLAUDE.md).
 
