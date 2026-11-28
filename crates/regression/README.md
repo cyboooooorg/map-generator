@@ -13,14 +13,16 @@ sub-checks share one generation of the references (`system::generate_with`;
 nextest runs each test in its own process, and each process that calls
 `references()` draws and models the eight systems again): the pinned
 digests of the reference systems and the purity of the generation
-(reference 1 generated again with `class_of`, same digest and
+(reference 1 generated again with `planet::Chain`, same digest and
 timelines; a failure names the first differing body and field, as a
 JSON pointer), `generate`'s timelines as `world::run` reads them (one per
 body, star first, body seeds, one keyframe at the present), every
 placement modelled with a
 valid state, unique trial seeds, reference 7's asked `earth-like` placed
-with a surface (the archetype's promise), the obliquity `class_of` read
-equal to the placement's, the class changes between draw and model and
+with a surface (the archetype's promise), the obliquity the chain read
+equal to the placement's, the draw's class equal to the state's (the
+chain carried by every placement, the draw's class node citing the
+chain's, one obliquity node per planet with a surface) and
 the planets' class, liquid, biosphere and temperature pinned, the
 living planets' stage, and the boil-off leaving references 6 and 8's
 stripped planets bare. The digests were pinned on macOS; macOS and

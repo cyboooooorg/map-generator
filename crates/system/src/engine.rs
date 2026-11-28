@@ -10,8 +10,8 @@
 
 use timeline::{BodyState, Keyframe, Timeline, Trace};
 
-use crate::planet::{class_of, model};
-use crate::{Drawn, ENGINE_VERSION, Inputs, SystemError, Trial, TrialOutcome, draw_with};
+use crate::planet::{Chain, model};
+use crate::{Classify, Drawn, ENGINE_VERSION, Inputs, SystemError, draw_with};
 
 /// What one generation produced.
 #[derive(Debug)]
@@ -37,20 +37,19 @@ pub struct Generated {
 /// `BodyRequestNotDrawn` for a body request), of the planet model, and a
 /// contract error if a state fails its keyframe's checks.
 pub fn generate(inputs: &Inputs) -> Result<Vec<Timeline>, SystemError> {
-    generate_with(inputs, class_of).map(|generated| generated.timelines)
+    generate_with(inputs, Chain).map(|generated| generated.timelines)
 }
 
 /// [`generate`] with the draw's classifier injected, keeping the draw and
 /// the trace. The classifier is called by the draw only; the planet model
-/// runs exactly once per placement.
+/// runs once per placement, reusing the chain the classifier carried
+/// ([`Chain`] carries it, #771; a plain closure does not, and the model
+/// then runs the chain itself).
 ///
 /// # Errors
 ///
 /// As [`generate`], plus those of `classify`.
-pub fn generate_with(
-    inputs: &Inputs,
-    classify: impl Fn(&Trial, &Trace) -> Result<TrialOutcome, SystemError>,
-) -> Result<Generated, SystemError> {
+pub fn generate_with(inputs: &Inputs, classify: impl Classify) -> Result<Generated, SystemError> {
     let mut trace = Trace::new();
     let drawn = draw_with(inputs, &mut trace, classify)?;
     let states = drawn

@@ -14,7 +14,7 @@ use regression::{LoggedRead, Reference, digest, reference_requests, references};
 use science::escape::MIN_ENVELOPE;
 use science::units::Gyr;
 use serde_json::{Value, json};
-use system::planet::{ALBEDO_TOLERANCE_K, class_of, is_giant};
+use system::planet::{ALBEDO_TOLERANCE_K, Chain, is_giant};
 use system::{ArchetypeId, ENGINE_VERSION, Placement, generate_with};
 use timeline::fixtures::earth_like_fixture;
 use timeline::{
@@ -80,7 +80,10 @@ fn the_reference_planets() {
     every_trial_seed_is_unique();
     the_earth_like_reference_has_a_surface();
     the_obliquity_class_of_read_is_the_placements();
-    class_changes_between_draw_and_model_are_pinned();
+    the_draw_class_is_the_state_class();
+    every_reference_placement_carries_its_chain();
+    the_draw_class_cites_the_chain_class();
+    one_obliquity_node_per_surface_planet();
     the_reference_planets_are_pinned();
     living_planets_keep_their_stage();
     boiled_off_placements_end_bare();
@@ -115,12 +118,13 @@ fn golden_digests() {
 }
 
 /// Generation is a pure function of its inputs: generating the first
-/// reference request again, with the planet model's `class_of` instead of
-/// the logging classifier, gives the digest and the timelines of the
-/// shared build. A failure names the first differing body and field.
+/// reference request again, with the planet model's `Chain` instead of
+/// the logging classifier around it, gives the digest and the timelines
+/// of the shared build. A failure names the first differing body and
+/// field.
 fn generation_is_pure_within_a_run() {
     let request = &reference_requests()[0];
-    let again = generate_with(request, class_of).unwrap();
+    let again = generate_with(request, Chain).unwrap();
     assert_eq!(
         digest(&again.drawn),
         digest(&references()[0].drawn),
@@ -352,7 +356,7 @@ fn the_obliquity_class_of_read_is_the_placements() {
 }
 
 /// The draw's class of `placement`: what the planet model read of its
-/// circular trial.
+/// trial.
 fn draw_class(reference: &Reference, placement: &Placement) -> PlanetClass {
     let reads = reads_of(reference, placement);
     let first = reads.first().expect("the draw classified the trial");
@@ -366,48 +370,72 @@ fn draw_class(reference: &Reference, placement: &Placement) -> PlanetClass {
     first.read.outcome.class
 }
 
-/// Pin (first run, 2026-11-27, macOS): the placements whose class changes
-/// between the draw (circular trial) and the model (drawn eccentric
-/// orbit, higher mean flux, K1): system, designation, eccentricity, draw
-/// class, model class. Empty, so the check is vacuous until a reference
-/// planet changes class.
-const CLASS_CHANGES: &[(&str, &str, f64, &str, &str)] = &[];
-
-fn class_changes_between_draw_and_model_are_pinned() {
-    let mut changes = Vec::new();
+/// The draw classifies the eccentric trial it keeps (#771, K1): every
+/// placement's draw class is its state's.
+fn the_draw_class_is_the_state_class() {
     for (_, r, placement, state, _) in planets() {
-        let drawn_class = draw_class(r, placement);
-        let e = placement.trial.orbit.eccentricity.value().get();
-        if drawn_class != *state.class.value() {
-            assert!(
-                e > 0.0,
-                "{}: a circular trial changed class",
-                name(r, placement)
-            );
-            changes.push((
-                r.drawn.designation.to_string(),
-                placement.designation.to_string(),
-                e,
-                drawn_class.code(),
-                state.class.value().code(),
-            ));
+        assert_eq!(
+            draw_class(r, placement),
+            *state.class.value(),
+            "{}",
+            name(r, placement)
+        );
+    }
+}
+
+/// Every reference placement carries the chain the draw ran (#771), so
+/// the model does not run it again.
+fn every_reference_placement_carries_its_chain() {
+    for (_, r, placement, _, _) in planets() {
+        assert!(placement.chain.is_some(), "{}", name(r, placement));
+    }
+}
+
+/// The draw's class node of a kept try cites the chain's class node
+/// alone, of the same value (one class node per planet, #771).
+fn the_draw_class_cites_the_chain_class() {
+    let mut checked = 0;
+    for r in references() {
+        for node in (0..r.trace.len()).filter_map(|i| r.trace.node(node_id(i))) {
+            if node.code != Code::of("system.draw.class") {
+                continue;
+            }
+            let Origin::Derived { from } = &node.origin else {
+                panic!("{}: a class leaf", r.drawn.designation);
+            };
+            assert_eq!(from.len(), 1, "{}: {from:?}", r.drawn.designation);
+            let source = r.trace.node(from[0]).unwrap();
+            assert_eq!(source.code, Code::of("planet.class"));
+            assert_eq!(source.value, node.value);
+            checked += 1;
         }
     }
-    let actual: Vec<String> = changes
-        .iter()
-        .map(|(s, d, e, a, b)| format!("({s:?}, {d:?}, {e:.6}, {a:?}, {b:?}),"))
-        .collect();
-    let expected: Vec<String> = CLASS_CHANGES
-        .iter()
-        .map(|(s, d, e, a, b)| format!("({s:?}, {d:?}, {e:.6}, {a:?}, {b:?}),"))
-        .collect();
-    assert_eq!(
-        actual,
-        expected,
-        "class changes ({}):\n{}",
-        changes.len(),
-        actual.join("\n")
-    );
+    assert!(checked > 0);
+}
+
+/// A planet with a surface has one obliquity node: its spin's is the one
+/// its chain's climate read.
+fn one_obliquity_node_per_surface_planet() {
+    for (_, r, placement, state, _) in planets() {
+        let chain = placement.chain.as_ref().unwrap();
+        match chain.obliquity() {
+            Some(obliquity) => {
+                assert!(state.surface.is_some(), "{}", name(r, placement));
+                assert_eq!(
+                    obliquity.node(),
+                    placement.spin.obliquity.node(),
+                    "{}",
+                    name(r, placement)
+                );
+            }
+            None => assert!(state.surface.is_none(), "{}", name(r, placement)),
+        }
+    }
+}
+
+/// The id of the `i`-th node of a trace.
+fn node_id(i: usize) -> NodeId {
+    serde_json::from_value(serde_json::json!(i)).unwrap()
 }
 
 /// Pin (first run, 2026-11-27, macOS; a regression net, not a source):

@@ -179,8 +179,10 @@ impl KeptChain {
     }
 
     /// The obliquity node the chain's climate read, `None` for a planet
-    /// that kept an envelope.
-    pub(crate) fn obliquity(&self) -> Option<Traced<Degree>> {
+    /// that kept an envelope. Once the chain is adopted it is the
+    /// placement's spin obliquity.
+    #[must_use]
+    pub fn obliquity(&self) -> Option<Traced<Degree>> {
         self.chained.rotation.map(|rotation| rotation.obliquity)
     }
 

@@ -3,7 +3,7 @@
 
 use science::units::EarthMass;
 use serde::Serialize;
-use system::planet::class_of;
+use system::planet::Chain;
 use system::{ArchetypeId, ENGINE_VERSION, Generated, Inputs, generate_with};
 use timeline::{CauseGraph, Designation, EngineVersion, NodeId, Timeline, Traced, TracedFields};
 
@@ -57,7 +57,7 @@ pub fn report(inputs: &Inputs) -> Result<SystemReport, CliError> {
         drawn,
         trace,
         timelines,
-    } = generate_with(inputs, class_of)?;
+    } = generate_with(inputs, Chain)?;
     let mut planets: Vec<PlanetDraw> = drawn
         .placements
         .into_iter()

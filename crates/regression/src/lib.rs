@@ -10,9 +10,10 @@ use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
 use science::units::{Dex, SolarMass};
-use system::planet::{ClassRead, class_read};
+use system::planet::{Chain, ClassRead};
 use system::{
-    ArchetypeId, Drawn, Generated, INPUTS_SCHEMA, Inputs, Request, SystemRequest, generate_with,
+    ArchetypeId, Classified, Classify, Drawn, Generated, INPUTS_SCHEMA, Inputs, KeptChain, Request,
+    SystemError, SystemRequest, Trial, TrialOutcome, generate_with,
 };
 use timeline::{BodyState, CauseGraph, Code, PlanetState, Seed, Timeline, Trace, fnv1a64};
 
@@ -52,10 +53,11 @@ pub fn reference_requests() -> Vec<Inputs> {
     ]
 }
 
-/// One call of the draw's classifier: the circular trial it classified
-/// (its seed, and the bits of its mass and semi-major axis, which tell
-/// the tries of a slot apart: they share the slot's seed) and what the
-/// planet model read of it.
+/// One full read of the draw's classifier: the eccentric trial it
+/// classified (its seed, and the bits of its mass and semi-major axis,
+/// which tell the tries of a slot apart: they share the slot's seed) and
+/// what the planet model read of it. Group reads of circular trials are
+/// not logged.
 #[derive(Clone, Copy, Debug)]
 pub struct LoggedRead {
     pub seed: Seed,
@@ -98,6 +100,36 @@ impl Reference {
     }
 }
 
+/// The planet model's classifier ([`Chain`]), each full read logged.
+struct Logging<'a> {
+    reads: &'a RefCell<Vec<LoggedRead>>,
+}
+
+impl Classify for Logging<'_> {
+    fn group(&self, trial: &Trial, trace: &Trace) -> Result<TrialOutcome, SystemError> {
+        Chain.group(trial, trace)
+    }
+
+    fn classify(&self, trial: &Trial, trace: &Trace) -> Result<Classified, SystemError> {
+        let classified = Chain.classify(trial, trace)?;
+        let obliquity = classified
+            .chain
+            .as_ref()
+            .and_then(KeptChain::obliquity)
+            .map(|obliquity| *obliquity.value());
+        self.reads.borrow_mut().push(LoggedRead {
+            seed: trial.seed,
+            mass_bits: trial.mass.value().0.to_bits(),
+            axis_bits: trial.orbit.semi_major_axis.value().0.to_bits(),
+            read: ClassRead {
+                outcome: classified.outcome,
+                obliquity,
+            },
+        });
+        Ok(classified)
+    }
+}
+
 /// The reference systems, generated once per process by
 /// `system::generate_with` with the planet model's classifier (every read
 /// logged). Nextest runs each test in its own process: a test that calls
@@ -117,17 +149,7 @@ pub fn references() -> &'static [Reference] {
                     drawn,
                     trace,
                     timelines,
-                } = generate_with(&inputs, |trial, trace| {
-                    let read = class_read(trial, trace)?;
-                    reads.borrow_mut().push(LoggedRead {
-                        seed: trial.seed,
-                        mass_bits: trial.mass.value().0.to_bits(),
-                        axis_bits: trial.orbit.semi_major_axis.value().0.to_bits(),
-                        read,
-                    });
-                    Ok(read.outcome)
-                })
-                .unwrap();
+                } = generate_with(&inputs, Logging { reads: &reads }).unwrap();
                 Reference {
                     inputs,
                     drawn,

@@ -1237,8 +1237,9 @@ reducing node only. Legacy solved the air without CO₂, then solved it
 again with CO₂ when the climate did not leave a Titan's air. The
 rewrite does the same in `system::planet::settled`: the test on the
 climate's result (the fallback to the air with CO₂, `titan_like_air`)
-is wired into generation since planet PR 2d-4 (#659): `class_of` and
-`model` run `settled` on every trial. The frozen CO₂ is
+is wired into generation since planet PR 2d-4 (#659): the planet chain
+runs `settled` on every trial the draw keeps (once since engine 5,
+#771, `model` reusing it). The frozen CO₂ is
 booked as legacy does, a frost of what the cold trap removes, which
 gives Callisto 5 bar of it (#590).
 
