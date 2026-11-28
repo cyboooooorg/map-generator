@@ -7,9 +7,12 @@
 //! perihelion longitudes `seed.derive("orbit/<label>")`; the label is the
 //! archetype id for its first copy, `<id>/<k>` for copy k ≥ 2, and
 //! `slot-<n>` for family slot n. A try proposes a mass and an axis,
-//! classifies a circular trial, draws the eccentricity from the class,
-//! then checks the star, the Roche floor, the spacing to every placed
-//! planet and a hot Jupiter's clearing. A drawn slot that spends its
+//! reads the group of a circular trial before its climate, draws the
+//! eccentricity from that group, then checks the star, the Roche floor,
+//! the spacing to every placed planet and a hot Jupiter's clearing; then
+//! it classifies the eccentric trial (#771), spends the try when that
+//! fails or leaves the group, and checks again on that outcome. A drawn
+//! slot that spends its
 //! [`SLOT_TRIES`] stays empty; an asked one is refused with `NoRoom`. A
 //! compact chain ends at its first proposal beyond 1071 d (Weiss et al.
 //! 2018): that slot and every later family slot stay empty, with no
@@ -35,7 +38,8 @@ use timeline::{Code, Orbit, PlanetClass, Provenance, Seed, Trace, Traced};
 use crate::archetype::{self, ArchetypePlacement, Band};
 use crate::error::SystemError;
 use crate::families::laws::{
-    COMPANION_AXIS, SMALL_MASS_MAX, SMALL_MASS_MIN, eccentricity, ice_scale, k50_sigma_e,
+    COMPANION_AXIS, SMALL_MASS_MAX, SMALL_MASS_MIN, eccentricity, eccentricity_group, ice_scale,
+    k50_sigma_e,
 };
 use crate::families::table::SLOT_TRIES;
 use crate::families::{
@@ -492,7 +496,15 @@ impl<C: Classify> Placer<'_, '_, C> {
                 flux: None,
             };
             let trial = self.circular(seed, &proposed, Provenance::Drawn, None, trace)?;
-            Ok::<_, SystemError>(self.classify.group(&trial, trace).ok().map(|o| o.radius.0))
+            // The final radius (a steam world's envelope included): the
+            // scatter is in observed radius (He et al. 2019). The probe's
+            // chain is dropped, never adopted.
+            Ok::<_, SystemError>(
+                self.classify
+                    .classify(&trial, trace)
+                    .ok()
+                    .map(|classified| classified.outcome.radius.0),
+            )
         };
         let (Some(at), Some(beside)) = (radius(mass, trace)?, radius(other, trace)?) else {
             return Ok(None);
@@ -620,12 +632,7 @@ pub(super) fn probe_mass(mass: EarthMass) -> Option<EarthMass> {
 /// and ice), and every other class. The draw spends a try whose eccentric
 /// read leaves the group its circular read drew the eccentricity from.
 pub(crate) fn same_group(one: PlanetClass, other: PlanetClass) -> bool {
-    let group = |class: PlanetClass| match class {
-        PlanetClass::HotJupiter => 0,
-        PlanetClass::GasGiant | PlanetClass::IceGiant => 1,
-        _ => 2,
-    };
-    group(one) == group(other)
+    eccentricity_group(one) == eccentricity_group(other)
 }
 
 /// Whether a pair faces K50 (when the system counts 3 or more planets):

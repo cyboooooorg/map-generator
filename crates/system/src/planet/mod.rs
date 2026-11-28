@@ -172,9 +172,8 @@ impl KeptChain {
     /// already adopted; `trace` is left as it was.
     pub(crate) fn adopt_into(&mut self, trace: &mut Trace) -> Result<(), SystemError> {
         let not_a_prefix = || ContractError::NotAPrefix { len: trace.len() };
-        let scratch = self.scratch.as_ref().ok_or_else(not_a_prefix)?;
-        trace.adopt(Trace::clone(scratch))?;
-        self.scratch = None;
+        let scratch = self.scratch.take().ok_or_else(not_a_prefix)?;
+        trace.adopt(Arc::unwrap_or_clone(scratch))?;
         Ok(())
     }
 

@@ -444,6 +444,8 @@ mod tests {
         (spin, trace)
     }
 
+    /// Invariant: `obliquity` draws the value and the node `spin` draws
+    /// for a rocky planet from the same seed.
     #[test]
     fn obliquity_is_the_one_spin_draws() {
         let id = ArchetypeId(Code::new("earth-like".to_string()).unwrap());
@@ -463,6 +465,7 @@ mod tests {
         }
     }
 
+    /// Invariant: a given obliquity node is the spin's, not a new one.
     #[test]
     fn spin_reuses_a_given_obliquity_node() {
         let mut trace = Trace::new();
@@ -488,6 +491,8 @@ mod tests {
         );
     }
 
+    /// Invariant: a given obliquity leaves the period to the radius given
+    /// (a steam world's final radius, not its formed one).
     #[test]
     fn a_given_obliquity_keeps_the_period_of_the_radius_given() {
         let period = |radius: f64| {

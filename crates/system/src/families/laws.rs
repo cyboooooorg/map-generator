@@ -385,14 +385,34 @@ pub(crate) fn sparse_axis(
 ///   0.32 (Van Eylen 2019, S 4).
 pub(crate) fn eccentricity(ctx: &FamilyContext, class: PlanetClass, rng: &mut ChaCha8Rng) -> f64 {
     loop {
-        let e = match class {
-            PlanetClass::HotJupiter => HOT_JUPITER_MAX_ECCENTRICITY * uniform(rng),
-            PlanetClass::GasGiant | PlanetClass::IceGiant => giant_eccentricity(ctx, rng),
-            _ => small_eccentricity(ctx, rng),
+        let e = match eccentricity_group(class) {
+            EccentricityGroup::HotJupiter => HOT_JUPITER_MAX_ECCENTRICITY * uniform(rng),
+            EccentricityGroup::Giant => giant_eccentricity(ctx, rng),
+            EccentricityGroup::Small => small_eccentricity(ctx, rng),
         };
         if e < 1.0 {
             return e;
         }
+    }
+}
+
+/// Which eccentricity law of [`eccentricity`] a class draws from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum EccentricityGroup {
+    /// Hot Jupiters.
+    HotJupiter,
+    /// The other giants, gas and ice.
+    Giant,
+    /// Every other class.
+    Small,
+}
+
+/// The eccentricity law `class` draws from.
+pub(crate) fn eccentricity_group(class: PlanetClass) -> EccentricityGroup {
+    match class {
+        PlanetClass::HotJupiter => EccentricityGroup::HotJupiter,
+        PlanetClass::GasGiant | PlanetClass::IceGiant => EccentricityGroup::Giant,
+        _ => EccentricityGroup::Small,
     }
 }
 

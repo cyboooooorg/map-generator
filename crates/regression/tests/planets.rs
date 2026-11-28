@@ -89,15 +89,16 @@ fn the_reference_planets() {
     boiled_off_placements_end_bare();
 }
 
-/// The pinned digests of the reference systems, drawn with the planet
-/// model's classifier (engine 5, #771: the draw classifies the eccentric
-/// trial it keeps, so only the spin periods of the planets that kept an
-/// envelope moved, by up to 2e-3, read from their eccentric radius;
-/// engine 4 classified the circular trial; before it, the stand-in
-/// classifier and spins from the body seed). Pinned from a local macOS run: CI runs on
-/// Linux only on pull requests. macOS and Linux gave the same values for
-/// the stand-in digests (PR #629); if their libm differs by an ulp and
-/// flips a threshold of the draw, split this table per `target_os`.
+/// The pinned digests of the reference systems (a regression net, not a
+/// source), drawn with the planet model's classifier (engine 5, #771: the
+/// draw classifies the eccentric trial it keeps, so only spin periods
+/// moved, read from the final radius of that trial: giants, hot Jupiters
+/// and hot Neptunes by up to 2e-3; engine 4 classified the circular
+/// trial; before it, the stand-in classifier and spins from the body
+/// seed). Pinned from a local macOS run: CI runs on Linux only on pull
+/// requests. macOS and Linux gave the same values for the stand-in
+/// digests (PR #629); if their libm differs by an ulp and flips a
+/// threshold of the draw, split this table per `target_os`.
 const EXPECTED: [u64; 8] = [
     7626336777444637389,
     8737319115274722860,

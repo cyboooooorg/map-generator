@@ -41,5 +41,5 @@ use timeline::EngineVersion;
 /// chain), and spins are drawn from the trial seed.
 /// 5: the draw classifies the eccentric trial it keeps, after a group
 /// read of the circular one, and carries the planet chain to the model
-/// (#771), so a giant's spin reads its eccentric radius.
+/// (#771), so a spin reads the final radius of the eccentric trial.
 pub const ENGINE_VERSION: EngineVersion = EngineVersion(5);

@@ -267,14 +267,21 @@ Roche check or a chain fails on one orbit only. Two things move:
 ### The slope probe
 
 `slope` (`place.rs:~461`) reads only the radius of two circular probe
-trials. It calls `group`, not `classify`. The probes run no climate.
+trials. It calls `classify` and drops the chains, never adopted: the
+final radius, as engine 4 read it. Decided at the end-of-branch review
+(2026-11-28): `group` would give a steam world's formed radius instead
+of its steam envelope's, and He et al. 2019's σ_R is a scatter in
+observed radius. It costs two chains per compact system.
 
 ## Effect on the worlds and the engine version
 
 - **Climate, interior, air, life and class of every kept planet:**
   unchanged where the same tries are kept.
-- **A giant's spin period:** moves with its radius, by up to about 1e-3
-  relative. The tier-2 digests are repinned.
+- **A spin period:** moves with the planet's final radius where that
+  reads the eccentric orbit: on the references, giants, hot Jupiters and
+  hot Neptunes by up to 2.1e-3 relative (rocky planets by about 1e-16);
+  a steam world's envelope reads the eccentric flux too. The tier-2
+  digests are repinned.
 - **A seed whose circular chain failed but whose eccentric chain
   succeeds, or the reverse:** now keeps a different try. No reference
   hits it.
@@ -325,8 +332,8 @@ trials. It calls `group`, not `classify`. The probes run no climate.
     failing the draw, and an asked slot returns the error.
   - A group change between the two steps spends the try.
   - The Roche re-check reads the classified density.
-  - `group` sees only circular trials (the slope probes included), and
-    `classify` only eccentric ones.
+  - `group` sees only circular trials, and `classify` the two circular
+    slope probes of a compact system, then only eccentric ones.
 - **`timeline`, tier 1:** adoption refuses a trace that grew.
 - **Regression, tier 2:**
   - The draw class equals the state class, and cites the chain's class

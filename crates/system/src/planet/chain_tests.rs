@@ -579,7 +579,17 @@ fn graph_of(trace: &Trace, state: &PlanetState) -> Vec<String> {
         .iter()
         .map(|node| {
             let origin = match &node.origin {
-                Origin::Derived { from } => format!("derived from {}", from.len()),
+                Origin::Derived { from } => {
+                    let mut sources: Vec<String> = from
+                        .iter()
+                        .map(|&id| {
+                            let source = graph.node(id).unwrap();
+                            format!("{:?} {:?}", source.code, source.value)
+                        })
+                        .collect();
+                    sources.sort();
+                    format!("derived from {sources:?}")
+                }
                 leaf => format!("{leaf:?}"),
             };
             format!("{:?} {:?} {origin}", node.code, node.value)
@@ -653,12 +663,18 @@ fn adopting_twice_is_refused() {
     assert_eq!(trace.len(), len);
 }
 
+/// `planet::Chain` is the two steps, `group_of` then `classified` with
+/// its chain; `class_read` and `class_of` are `classified` without it.
 #[test]
 fn class_read_is_classified_without_its_chain() {
     let mut trace = Trace::new();
     let t = trial(&mut trace, HOT_SEED, ROCKY_MASS, HOT_ORBIT_AU, 0.0);
+    assert_eq!(
+        Chain.group(&t, &trace).unwrap(),
+        group_of(&t, &trace).unwrap()
+    );
     let read = class_read(&t, &trace).unwrap();
-    let classified = classified(&t, &trace).unwrap();
+    let classified = Chain.classify(&t, &trace).unwrap();
     let chain = classified.chain.unwrap();
     assert_eq!(read.outcome, classified.outcome);
     assert_eq!(
@@ -707,19 +723,4 @@ fn group_of_leaves_the_trace_as_it_was() {
     let len = trace.len();
     group_of(&t, &trace).unwrap();
     assert_eq!(trace.len(), len);
-}
-
-/// `planet::Chain` is the two steps: `group_of`, then `classified` with
-/// its chain.
-#[test]
-fn the_planet_chain_classifies_in_two_steps() {
-    let mut trace = Trace::new();
-    let t = trial(&mut trace, COLD_SEED, COLD_MASS, COLD_AU, 0.0);
-    assert_eq!(
-        Chain.group(&t, &trace).unwrap(),
-        group_of(&t, &trace).unwrap()
-    );
-    let classified = Chain.classify(&t, &trace).unwrap();
-    assert_eq!(classified.outcome, class_of(&t, &trace).unwrap());
-    assert!(classified.chain.is_some());
 }
