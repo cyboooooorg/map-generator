@@ -25,9 +25,11 @@
 //! Neither type is serialised.
 
 use science::units::{AstronomicalUnit, Dex, EarthMass, EarthRadius, Gyr, KilogramPerCubicMetre};
-use timeline::{Designation, Orbit, PlanetClass, Seed, Spin, StellarSources, Traced};
+use timeline::{Designation, Orbit, PlanetClass, Seed, Spin, StellarSources, Trace, Traced};
 
 use crate::ArchetypeId;
+use crate::SystemError;
+use crate::planet::KeptChain;
 
 /// A candidate body, before designations.
 #[derive(Clone, Debug, PartialEq)]
@@ -49,6 +51,20 @@ pub struct Placement {
     pub seed: Seed,
     pub spin: Spin,
     pub trial: Trial,
+    /// The planet chain the draw ran on this trial, its nodes adopted into
+    /// the draw's trace, for `planet::model` to reuse; `None` when the
+    /// classifier carried none (a plain closure, a placement built by
+    /// hand), and `model` then runs the chain itself.
+    pub chain: Option<KeptChain>,
+}
+
+/// What the draw's classifying step gives: the outcome it places, and the
+/// planet chain it ran, carried to `planet::model` (`None` for a
+/// classifier that keeps no chain).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Classified {
+    pub outcome: TrialOutcome,
+    pub chain: Option<KeptChain>,
 }
 
 /// What `class_of` reads from a trial: the class and the bulk values the
@@ -63,4 +79,45 @@ pub struct TrialOutcome {
     pub class: PlanetClass,
     pub radius: EarthRadius,
     pub mean_density: KilogramPerCubicMetre,
+}
+
+/// The draw's classifier, in two steps (#771): `group`, the read of a
+/// circular trial before its climate, whose class group draws the
+/// eccentricity and runs the placement checks; then `classify`, the full
+/// read of the eccentric trial the draw keeps, which may carry the chain
+/// it ran to `planet::model`. `planet::Chain` is the planet model's.
+pub trait Classify {
+    /// The class (at least its group), radius and density of a circular
+    /// trial.
+    ///
+    /// # Errors
+    ///
+    /// The classifier's: the draw spends the try of a drawn slot.
+    fn group(&self, trial: &Trial, trace: &Trace) -> Result<TrialOutcome, SystemError>;
+
+    /// The outcome of the eccentric trial the draw places, and the chain
+    /// it ran, if any.
+    ///
+    /// # Errors
+    ///
+    /// As [`Classify::group`].
+    fn classify(&self, trial: &Trial, trace: &Trace) -> Result<Classified, SystemError>;
+}
+
+/// A plain classifier (the stand-in, the draw's test closures) answers
+/// both steps with the same function and carries no chain.
+impl<F> Classify for F
+where
+    F: Fn(&Trial, &Trace) -> Result<TrialOutcome, SystemError>,
+{
+    fn group(&self, trial: &Trial, trace: &Trace) -> Result<TrialOutcome, SystemError> {
+        self(trial, trace)
+    }
+
+    fn classify(&self, trial: &Trial, trace: &Trace) -> Result<Classified, SystemError> {
+        Ok(Classified {
+            outcome: self(trial, trace)?,
+            chain: None,
+        })
+    }
 }

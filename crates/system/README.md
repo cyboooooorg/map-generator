@@ -11,14 +11,14 @@ request, the archetype targets, the present date.
 | --- | --- | --- |
 | `inputs` | shared | `Inputs`, `Request`, `SystemRequest`, `BodyRequest` |
 | `archetype` | mapgen3, mapgen1 | `ArchetypeId`; placement half (draw), composition half (`composition(id)`, read by the planet chain: the values an archetype imposes replace the draws as input leaves; `earth-like` only so far, #695), targets half (planet model) |
-| `placement` | shared | `Trial`, `Placement`, `TrialOutcome`: the seam (the outcome holds plain values, since `class_of` runs on a scratch trace) |
-| `draw` | mapgen3 | `draw_with(inputs, trace, classify) -> Drawn`: the star, its system number, the family and one `Placement` per planet; a body request is `BodyRequestNotDrawn` |
+| `placement` | shared | `Trial`, `Placement`, `TrialOutcome`, `Classified`, `Classify`: the seam (the outcome holds plain values, since the chain runs on a scratch trace; `Classified` adds the kept chain, `Placement::chain` carries it to `planet::model`) |
+| `draw` | mapgen3 | `draw_with(inputs, trace, classify: impl Classify) -> Drawn`: the star, its system number, the family and one `Placement` per planet; a body request is `BodyRequestNotDrawn` |
 | `families` | mapgen3 | `Family`: the five system architectures, untraced engine data carried by `Drawn`; `families::table` holds every count range |
-| `spin` | mapgen3 | the primordial spin of a planet (period, obliquity), drawn from its trial seed |
-| `stand_in` | mapgen3 | `classify`: a provisional classifier for `draw_with` (mass steps, one radius law), kept for the draw's own tests only: the CLI and the regression tests classify with `planet::class_of` |
+| `spin` | mapgen3 | the primordial spin of a planet (period, obliquity), drawn from its trial seed; `obliquity` draws the rocky obliquity alone, the node the planet chain's climate reads and the placement's spin then reuses |
+| `stand_in` | mapgen3 | `classify`: a provisional classifier for `draw_with` (mass steps, one radius law), kept for the draw's own tests only: the CLI and the regression tests classify with `planet::Chain` |
 | `star` | mapgen3 | `star(...) -> Star`: the asked or drawn host, its values and its interior, traced |
-| `planet` | mapgen1 | `class_of`, `class_read`, `model`: wired since engine 4, `class_of` classifies the draw (class, radius and density from the chain) and `engine::generate_with` runs `model` once on each placement; `draws`, `envelope`, `enveloped`, `interior`, `boil_off`, `heat`, `escape`, `water`, `regime`, `core`, `air`, `bare`, `climate`, `settled`, `codes`: `bare::bare` chains a trial in legacy's order from its draws, structure (rocky, mini-Neptune, giant), the boil-off of a mini-Neptune's envelope down to Tang et al. 2024's ceiling, its XUV escape and heat to, once the envelope is gone, its water, regime, core and bare air (the radiogenic argon of its mantle included), which runs to the photochemistry (outgassed, shoreline, methane photolysis, reducing air, cold trap, photochemistry); `climate` is the climate solver (the body it settles, its albedo, the carbonate thermostat, the state branches, the snowball chance, `record` for its causes) and `settled::settled` chains it after `bare` with the reducing-air fallback (the air made again with its CO₂ when the climate leaves no Titan-like air) and the boil loop (a wet planet with no wet balance boils: run again from the forced steam, its leftover condensed again when that run does not boil) and the steam world (a runaway past the steam world line gets a Turbet et al. 2020 steam envelope, `interior::steam_interior`, on which one more pass reads its steam loss and cosmic shoreline, without a climate; the line is read again on the water kept); `life` then gives a planet with liquid water its biosphere (`Lifeless`, `Anoxic`, `Oxidising` or `Modern`, from the planet's own life draw and its age), oxygenates its air and solves the climate a second time on that air, so the surface and the class read the climate under the air life left (no boil verdict in that second solve); `settled` and `life` are reached through `class_of` and `model` (laws, sources and limits: [interiors](../../docs/science/planet-interiors.md), [atmospheres](../../docs/science/planet-atmospheres.md#the-chain-and-the-surface-classes)) |
-| `engine` | shared | `generate(inputs) -> Vec<Timeline>`: the draw with `planet::class_of`, `model` once per placement, then one timeline per body (the star first, then the planets closest first), each with one keyframe at the present; `generate_with(inputs, classify) -> Generated` is the same with the classifier injected and keeps the draw and its trace (`Generated { drawn, trace, timelines }`), for the CLI report and the regression references |
+| `planet` | mapgen1 | `class_of`, `class_read`, `group_of`, `Chain`, `KeptChain`, `model`: wired since engine 4; since engine 5 `Chain` classifies the draw in two steps (`group_of` on the circular trial before its climate, then the chain once on the eccentric trial, kept) and `engine::generate_with` runs `model` once on each placement, reusing the carried chain (#771); `draws`, `envelope`, `enveloped`, `interior`, `boil_off`, `heat`, `escape`, `water`, `regime`, `core`, `air`, `bare`, `climate`, `settled`, `codes`: `bare::bare` chains a trial in legacy's order from its draws, structure (rocky, mini-Neptune, giant), the boil-off of a mini-Neptune's envelope down to Tang et al. 2024's ceiling, its XUV escape and heat to, once the envelope is gone, its water, regime, core and bare air (the radiogenic argon of its mantle included), which runs to the photochemistry (outgassed, shoreline, methane photolysis, reducing air, cold trap, photochemistry); `climate` is the climate solver (the body it settles, its albedo, the carbonate thermostat, the state branches, the snowball chance, `record` for its causes) and `settled::settled` chains it after `bare` with the reducing-air fallback (the air made again with its CO₂ when the climate leaves no Titan-like air) and the boil loop (a wet planet with no wet balance boils: run again from the forced steam, its leftover condensed again when that run does not boil) and the steam world (a runaway past the steam world line gets a Turbet et al. 2020 steam envelope, `interior::steam_interior`, on which one more pass reads its steam loss and cosmic shoreline, without a climate; the line is read again on the water kept); `life` then gives a planet with liquid water its biosphere (`Lifeless`, `Anoxic`, `Oxidising` or `Modern`, from the planet's own life draw and its age), oxygenates its air and solves the climate a second time on that air, so the surface and the class read the climate under the air life left (no boil verdict in that second solve); `settled` and `life` are reached through `Chain`, `class_of` and `model` (laws, sources and limits: [interiors](../../docs/science/planet-interiors.md), [atmospheres](../../docs/science/planet-atmospheres.md#the-chain-and-the-surface-classes)) |
+| `engine` | shared | `generate(inputs) -> Vec<Timeline>`: the draw with `planet::Chain`, `model` once per placement (reusing the chain the draw carried), then one timeline per body (the star first, then the planets closest first), each with one keyframe at the present; `generate_with(inputs, classify: impl Classify) -> Generated` is the same with the classifier injected and keeps the draw and its trace (`Generated { drawn, trace, timelines }`), for the CLI report and the regression references |
 
 `SystemError`, the engine's error type, lives in `src/error.rs`.
 
@@ -27,16 +27,25 @@ request, the archetype targets, the present date.
 `draw_with` draws the star, then the family on `seed.derive("family")`
 (compact, solar-like, hot Jupiter, eccentric giants, sparse, evenly), then
 the planets, sorted by distance (`b` the closest). `classify` is a
-parameter (the planet model's `class_of`, a closure in tests): it returns
-a `TrialOutcome` of plain values (class, radius, mean density), since it
-runs on a scratch trace.
+parameter implementing `Classify` (the planet model's `planet::Chain`, a
+closure in tests, which answers both steps and carries no chain), in two
+steps: `group` reads a circular trial before its climate (class, radius,
+mean density; for a planet with a surface the class is `Rocky`, whose
+group is all the draw reads), and `classify` reads the eccentric trial
+the draw keeps, returning a `Classified`: the outcome and, for
+`planet::Chain`, the chain it ran on a scratch trace, whose nodes the
+draw adopts (`Trace::adopt`) so `planet::model` reuses the chain instead
+of running it again (#771).
 
 - **Slots.** Asked archetypes first, never moved, then the family's slots.
   Each reads its own stream: `trial/<id>` (copy `k` of an asked archetype:
   `trial/<id>/<k>`), `trial/slot-<n>` for family slot `n`. A try proposes a
-  mass and an axis, classifies a circular trial, draws the eccentricity
-  from the class, and checks the star, the Roche floor, the spacing to
-  every placed planet and the hot Jupiters' cleared zone. 20 tries per
+  mass and an axis, reads the group of a circular trial, draws the
+  eccentricity from that group, and checks the star, the Roche floor, the
+  spacing to every placed planet and the hot Jupiters' cleared zone; then
+  it classifies the eccentric trial (its failure spends the try, an asked
+  slot returns it), spends the try when the group changed, and runs the
+  checks again on that outcome. 20 tries per
   slot: a drawn slot stays empty, an asked one fails with `NoRoom`. A
   compact try past 1071 d ends the chain: its slot and the later ones
   stay empty, with no retry. More
@@ -98,7 +107,8 @@ The draw places orbits and produces a `Trial` per candidate body, with
 its own seed. Once every orbit is placed and the letters assigned, a
 trial becomes a `Placement` (designation, body seed, spin). The planet
 model runs on the placement and draws from the trial seed, as `class_of`
-does, and so does the spin (one obliquity for both). The orbit's period
+does, and so does the spin (one obliquity node for both: the chain's,
+reused by the placement's spin). The orbit's period
 is the draw's, never recomputed.
 
 `SystemError` (`error.rs`) is the error type of the engine, `non_exhaustive`;

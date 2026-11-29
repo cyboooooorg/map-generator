@@ -3,24 +3,31 @@
 //! ```text
 //! pub fn class_of(trial: &Trial, trace: &Trace) -> Result<TrialOutcome, SystemError>
 //! pub fn class_read(trial: &Trial, trace: &Trace) -> Result<ClassRead, SystemError>
+//! pub fn group_of(trial: &Trial, trace: &Trace) -> Result<TrialOutcome, SystemError>
+//! pub struct Chain; // impl Classify: group_of, then the chain kept
 //! pub fn model(placement: &Placement, trace: &mut Trace) -> Result<PlanetState, SystemError>
 //! ```
 //!
-//! All three run one private chain (`chain`), from the trial seed: the
+//! All of them run one private chain (`chain`), from the trial seed: the
 //! composition, the snowball draw and the life draw derive from
 //! `trial.seed` (`placement.trial.seed` in `model`), never from the trace,
-//! so the same trial gives the same answer. [`class_read`] clones `trace`
-//! into a scratch trace (so the `Traced` ids the trial holds stay valid),
-//! runs the chain with the spin drawn from the trial seed
-//! (`spin::spin`, the rocky law, as the draw draws the placement's), and
+//! so the same trial gives the same answer. The chain runs on a scratch
+//! copy of `trace` (so the `Traced` ids the trial holds stay valid), with
+//! the obliquity drawn from the trial seed (`spin::obliquity`, the rocky
+//! law, the node the draw then gives the placement's spin). [`class_read`]
 //! returns the class, the radius, the density and the obliquity the
-//! climate read; [`class_of`] keeps the outcome. Legacy's `trial_class`
-//! (`legacy-final:crates/mapgen/src/system.rs:896`) ran without a spin.
-//! [`model`] runs the chain on the placement's trial with the placement's
-//! spin (the climate reads its obliquity node itself) and builds the
-//! [`PlanetState`] from what the chain recorded. The draw classifies the
-//! circular trial and `model` runs on the eccentric one (its higher mean
-//! flux), so their classes may differ; at `e = 0` they agree.
+//! climate read, and [`class_of`] the outcome, both dropping the chain.
+//! Legacy's `trial_class` (`legacy-final:crates/mapgen/src/system.rs:896`)
+//! ran without a spin.
+//!
+//! The draw classifies with [`Chain`] (#771): [`group_of`] reads the
+//! circular trial's ground before any climate (the class group draws the
+//! eccentricity), then the chain runs once on the eccentric trial the draw
+//! keeps; the draw adopts its scratch nodes and [`Placement::chain`]
+//! carries it to [`model`], which builds the [`PlanetState`] from it
+//! without running the chain again. A placement with no carried chain (a
+//! plain classifier, a test) is modelled by running the chain on its
+//! trial with the placement's spin.
 //!
 //! The errors of the chain are [`InteriorError`]s, reaching the caller as
 //! `SystemError::Planet`; the spin's are the system's own.
@@ -113,10 +120,12 @@ pub use crate::spin::is_giant;
 pub use climate::ALBEDO_TOLERANCE_K;
 pub use interior::InteriorError;
 
-use crate::{Placement, SystemError, Trial, TrialOutcome};
-use chain::{Spun, chain, obliquity_of, state_of};
+use crate::{Classified, Classify, Placement, SystemError, Trial, TrialOutcome};
+use chain::{Chained, Grounded, Spun, chain, grounded, obliquity_of, state_of};
+use draws::draw;
 use science::units::Degree;
-use timeline::{PlanetState, Trace};
+use std::sync::Arc;
+use timeline::{ContractError, PlanetClass, PlanetState, Trace, Traced};
 
 /// What [`class_of`] read of a trial (D2): the outcome, and the obliquity
 /// the climate read, `None` for a planet without a surface (one that kept
@@ -133,26 +142,151 @@ pub struct ClassRead {
     pub obliquity: Option<Degree>,
 }
 
-/// The class, radius and density of `trial`, and the obliquity its
-/// climate read: the chain run on a scratch copy of `trace`, with the spin
-/// drawn from the trial seed. `trace` is left as it was.
+/// The chain the draw ran on a trial, carried to [`model`] so it is not
+/// run again (#771): the chain's values, whose node ids were issued by a
+/// scratch copy of the draw's trace, and that scratch until the draw
+/// adopts it ([`KeptChain::adopt_into`]), after which the ids mean the
+/// same in the draw's trace.
+#[derive(Clone, Debug)]
+pub struct KeptChain {
+    chained: Arc<Chained>,
+    scratch: Option<Arc<Trace>>,
+}
+
+impl PartialEq for KeptChain {
+    /// The same chain, both adopted or both not: a scratch trace is the
+    /// draw's trace plus the chain's nodes, which `chained` holds.
+    fn eq(&self, other: &KeptChain) -> bool {
+        self.chained == other.chained && self.scratch.is_some() == other.scratch.is_some()
+    }
+}
+
+impl KeptChain {
+    /// Adopts the chain's scratch trace into `trace` ([`Trace::adopt`]):
+    /// afterwards the chain's node ids are `trace`'s.
+    ///
+    /// # Errors
+    ///
+    /// `SystemError::Contract(NotAPrefix)` when `trace` grew since the
+    /// scratch copy, is not the trace it was copied from, or the chain was
+    /// already adopted; `trace` is left as it was.
+    pub(crate) fn adopt_into(&mut self, trace: &mut Trace) -> Result<(), SystemError> {
+        let not_a_prefix = || ContractError::NotAPrefix { len: trace.len() };
+        let scratch = self.scratch.take().ok_or_else(not_a_prefix)?;
+        trace.adopt(Arc::unwrap_or_clone(scratch))?;
+        Ok(())
+    }
+
+    /// The obliquity node the chain's climate read, `None` for a planet
+    /// that kept an envelope. Once the chain is adopted it is the
+    /// placement's spin obliquity.
+    #[must_use]
+    pub fn obliquity(&self) -> Option<Traced<Degree>> {
+        self.chained.rotation.map(|rotation| rotation.obliquity)
+    }
+
+    /// The chain's class node.
+    pub(crate) fn class(&self) -> Traced<PlanetClass> {
+        self.chained.class
+    }
+
+    /// The chain's values once adopted.
+    fn adopted(&self, trace: &Trace) -> Result<&Chained, SystemError> {
+        match self.scratch {
+            None => Ok(&self.chained),
+            Some(_) => Err(ContractError::NotAPrefix { len: trace.len() }.into()),
+        }
+    }
+}
+
+/// The chain of `trial` run on a scratch copy of `trace`, with the
+/// obliquity drawn from the trial seed, kept: the class, radius and
+/// density it gives, and the chain itself, to adopt and carry to
+/// [`model`]. `trace` is left as it was. [`class_read`] and [`class_of`]
+/// are this, the chain dropped.
 ///
 /// # Errors
 ///
 /// `SystemError::Planet` when the chain fails (an interior, an envelope,
 /// a trace error), and the spin's errors.
-pub fn class_read(trial: &Trial, trace: &Trace) -> Result<ClassRead, SystemError> {
+pub(crate) fn classified(trial: &Trial, trace: &Trace) -> Result<Classified, SystemError> {
     let mut scratch = trace.clone();
     let chained = chain(trial, Spun::Trial, &mut scratch)?;
-    let bulk = chained.living.settled.bare.body.bulk();
-    Ok(ClassRead {
-        outcome: TrialOutcome {
-            class: *chained.class.value(),
-            radius: *bulk.radius.value(),
-            mean_density: *bulk.mean_density.value(),
-        },
-        obliquity: obliquity_of(&chained),
+    let outcome = outcome_of(&chained);
+    Ok(Classified {
+        outcome,
+        chain: Some(KeptChain {
+            chained: Arc::new(chained),
+            scratch: Some(Arc::new(scratch)),
+        }),
     })
+}
+
+/// The class, radius and density of `trial`, and the obliquity its
+/// climate read: [`classified`], the chain dropped. `trace` is left as it
+/// was.
+///
+/// # Errors
+///
+/// As [`classified`].
+pub fn class_read(trial: &Trial, trace: &Trace) -> Result<ClassRead, SystemError> {
+    let Classified { outcome, chain } = classified(trial, trace)?;
+    Ok(ClassRead {
+        outcome,
+        obliquity: chain.and_then(|chain| obliquity_of(&chain.chained)),
+    })
+}
+
+/// The group read of `trial` (the draw's first step, [`Chain`]): the
+/// chain's ground on a scratch copy of `trace`, before any climate. A
+/// planet that kept an envelope gets its class, radius and density, the
+/// whole chain's; a planet with a surface gets `Rocky`, whose group (that
+/// of every class with a surface) is all the draw reads, and its formed
+/// body's radius and density. `trace` is left as it was.
+///
+/// # Errors
+///
+/// As [`classified`].
+pub fn group_of(trial: &Trial, trace: &Trace) -> Result<TrialOutcome, SystemError> {
+    let mut scratch = trace.clone();
+    let drawn = draw(trial.seed, trial, &mut scratch)?;
+    Ok(match grounded(trial, &drawn, &mut scratch)? {
+        Grounded::Enveloped(chained) => outcome_of(&chained),
+        Grounded::Formed(formed) => {
+            let bulk = formed.body.bulk();
+            TrialOutcome {
+                class: PlanetClass::Rocky,
+                radius: *bulk.radius.value(),
+                mean_density: *bulk.mean_density.value(),
+            }
+        }
+    })
+}
+
+/// The planet model's classifier of the draw, in two steps
+/// ([`Classify`]): [`group_of`] on the circular trial, then
+/// [`classified`] on the eccentric one, its chain carried to [`model`].
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Chain;
+
+impl Classify for Chain {
+    fn group(&self, trial: &Trial, trace: &Trace) -> Result<TrialOutcome, SystemError> {
+        group_of(trial, trace)
+    }
+
+    fn classify(&self, trial: &Trial, trace: &Trace) -> Result<Classified, SystemError> {
+        classified(trial, trace)
+    }
+}
+
+/// The class, radius and density the chain `chained` gives.
+fn outcome_of(chained: &Chained) -> TrialOutcome {
+    let bulk = chained.living.settled.bare.body.bulk();
+    TrialOutcome {
+        class: *chained.class.value(),
+        radius: *bulk.radius.value(),
+        mean_density: *bulk.mean_density.value(),
+    }
 }
 
 /// The classifier of the draw: [`class_read`]'s outcome.
@@ -164,16 +298,21 @@ pub fn class_of(trial: &Trial, trace: &Trace) -> Result<TrialOutcome, SystemErro
     class_read(trial, trace).map(|read| read.outcome)
 }
 
-/// The state of the planet `placement`: the chain run on its trial (the
+/// The state of the planet `placement`: the chain on its trial (the
 /// drawn, possibly eccentric, orbit and its sources) from the trial seed,
-/// with the placement's spin, recorded in `trace`. The state validates.
+/// with the placement's spin. The chain the draw carried and adopted
+/// ([`Placement::chain`]) is reused; without one, the chain runs here,
+/// recorded in `trace`. The state validates.
 ///
 /// # Errors
 ///
-/// As [`class_read`], and `SystemError::Contract` when the state does not
-/// validate.
+/// As [`class_read`]; `SystemError::Contract` when the state does not
+/// validate, or when the carried chain was never adopted (`NotAPrefix`).
 pub fn model(placement: &Placement, trace: &mut Trace) -> Result<PlanetState, SystemError> {
-    let chained = chain(&placement.trial, Spun::Placed(&placement.spin), trace)?;
+    let chained = match &placement.chain {
+        Some(kept) => kept.adopted(trace)?.clone(),
+        None => chain(&placement.trial, Spun::Placed(&placement.spin), trace)?,
+    };
     let state = state_of(placement, chained, trace)?;
     state.validate()?;
     Ok(state)

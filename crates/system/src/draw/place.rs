@@ -7,9 +7,12 @@
 //! perihelion longitudes `seed.derive("orbit/<label>")`; the label is the
 //! archetype id for its first copy, `<id>/<k>` for copy k ≥ 2, and
 //! `slot-<n>` for family slot n. A try proposes a mass and an axis,
-//! classifies a circular trial, draws the eccentricity from the class,
-//! then checks the star, the Roche floor, the spacing to every placed
-//! planet and a hot Jupiter's clearing. A drawn slot that spends its
+//! reads the group of a circular trial before its climate, draws the
+//! eccentricity from that group, then checks the star, the Roche floor,
+//! the spacing to every placed planet and a hot Jupiter's clearing; then
+//! it classifies the eccentric trial (#771), spends the try when that
+//! fails or leaves the group, and checks again on that outcome. A drawn
+//! slot that spends its
 //! [`SLOT_TRIES`] stays empty; an asked one is refused with `NoRoom`. A
 //! compact chain ends at its first proposal beyond 1071 d (Weiss et al.
 //! 2018): that slot and every later family slot stay empty, with no
@@ -35,7 +38,8 @@ use timeline::{Code, Orbit, PlanetClass, Provenance, Seed, Trace, Traced};
 use crate::archetype::{self, ArchetypePlacement, Band};
 use crate::error::SystemError;
 use crate::families::laws::{
-    COMPANION_AXIS, SMALL_MASS_MAX, SMALL_MASS_MIN, eccentricity, ice_scale, k50_sigma_e,
+    COMPANION_AXIS, SMALL_MASS_MAX, SMALL_MASS_MIN, eccentricity, eccentricity_group, ice_scale,
+    k50_sigma_e,
 };
 use crate::families::table::SLOT_TRIES;
 use crate::families::{
@@ -44,7 +48,7 @@ use crate::families::{
 use crate::random::{log_uniform, normal, uniform};
 use crate::sources::{Light, sources};
 use crate::star::Star;
-use crate::{ArchetypeId, Trial, TrialOutcome};
+use crate::{ArchetypeId, Classified, Classify, Trial, TrialOutcome};
 
 /// Cause codes of the placement's nodes.
 mod codes {
@@ -120,7 +124,7 @@ pub(crate) fn place(
     system: &System<'_>,
     asked: &BTreeMap<ArchetypeId, u32>,
     trace: &mut Trace,
-    classify: &impl Fn(&Trial, &Trace) -> Result<TrialOutcome, SystemError>,
+    classify: &impl Classify,
 ) -> Result<Vec<Placed>, SystemError> {
     let ctx = system.ctx;
     let slots = u64::from(ctx.counts.small) + u64::from(ctx.counts.giants);
@@ -205,7 +209,7 @@ pub(super) enum Filled {
     reason = "a transient return value, moved once"
 )]
 enum Try {
-    Kept(Trial, TrialOutcome),
+    Kept(Trial, Classified),
     Spent,
     ChainEnds,
 }
@@ -255,10 +259,7 @@ struct Placer<'a, 's, C> {
     classify: &'a C,
 }
 
-impl<C> Placer<'_, '_, C>
-where
-    C: Fn(&Trial, &Trace) -> Result<TrialOutcome, SystemError>,
-{
+impl<C: Classify> Placer<'_, '_, C> {
     /// Runs the tries of one slot on its streams; `Empty` when they are
     /// spent, `ChainEnds` at the first try beyond a compact chain's edge.
     fn slot(
@@ -274,7 +275,7 @@ where
             ChaCha8Rng::seed_from_u64(self.system.seed.derive(&format!("orbit/{label}")).get());
         for _ in 0..SLOT_TRIES {
             match self.attempt(slot, seed, &mut rng, &mut longitudes, placed, trace)? {
-                Try::Kept(trial, outcome) => {
+                Try::Kept(trial, Classified { outcome, chain }) => {
                     let asked = match slot {
                         Slot::Asked(id, _) => Some(id.clone()),
                         Slot::Family(_) => None,
@@ -282,6 +283,7 @@ where
                     return Ok(Filled::Planet(Placed {
                         trial,
                         outcome,
+                        chain,
                         label,
                         asked,
                     }));
@@ -352,27 +354,23 @@ where
             archetype.map(|(id, _)| id),
             trace,
         )?;
-        let outcome = match (self.classify)(&circular, trace) {
+        // The group read of the circular trial, before any climate: its
+        // class group draws the eccentricity and runs the checks.
+        let group = match self.classify.group(&circular, trace) {
             Ok(outcome) => outcome,
             Err(error) if archetype.is_some() => return Err(error),
             Err(_) => return Ok(Try::Spent),
         };
-        // The class comes from the circular trial: its flux is the cause.
-        let classified_flux = circular
-            .sources
-            .iter()
-            .map(|source| source.flux.node())
-            .collect::<Vec<_>>();
         // An eccentricity is asked only when the archetype gives its range.
         let (e, e_provenance) = match archetype.and_then(|(_, placement)| placement.eccentricity) {
             Some((lo, hi)) => (lo + (hi - lo) * uniform(rng), Provenance::Input),
-            None => (eccentricity(ctx, outcome.class, rng), Provenance::Drawn),
+            None => (eccentricity(ctx, group.class, rng), Provenance::Drawn),
         };
         let longitude = Degree(FULL_TURN.0 * uniform(longitudes));
         let Some(e) = Fraction::new(e).filter(|e| e.get() < 1.0) else {
             return Ok(Try::Spent);
         };
-        if !self.clear_of_the_star(proposed.a, e, &outcome) {
+        if !self.clear_of_the_star(proposed.a, e, &group) {
             return Ok(Try::Spent);
         }
         let eccentricity = trace.leaf(Code::of(codes::ECCENTRICITY), e, e_provenance)?;
@@ -399,15 +397,40 @@ where
             ..circular
         };
         let asked = archetype.is_some();
-        if !self.spaced(&trial, outcome.class, asked, placed)
+        if !self.spaced(&trial, group.class, asked, placed) || !self.cleared(&trial, &group, placed)
+        {
+            return Ok(Try::Spent);
+        }
+        // The full read of the eccentric trial, the planet the draw keeps
+        // (#771): its failure spends the try as the group's does. Nothing
+        // is recorded in `trace` until the chain is adopted.
+        let Classified { outcome, mut chain } = match self.classify.classify(&trial, trace) {
+            Ok(classified) => classified,
+            Err(error) if asked => return Err(error),
+            Err(_) => return Ok(Try::Spent),
+        };
+        if !same_group(group.class, outcome.class)
+            || !self.clear_of_the_star(proposed.a, e, &outcome)
+            || !self.spaced(&trial, outcome.class, asked, placed)
             || !self.cleared(&trial, &outcome, placed)
         {
             return Ok(Try::Spent);
         }
-        let mut causes = vec![trial.mass.node(), trial.orbit.semi_major_axis.node()];
-        causes.extend(classified_flux);
+        // The class is the chain's when it ran one, else read from the
+        // eccentric trial's mass, axis and flux.
+        let causes = match chain.as_mut() {
+            Some(kept) => {
+                kept.adopt_into(trace)?;
+                vec![kept.class().node()]
+            }
+            None => {
+                let mut causes = vec![trial.mass.node(), trial.orbit.semi_major_axis.node()];
+                causes.extend(trial.sources.iter().map(|source| source.flux.node()));
+                causes
+            }
+        };
         trace.record(Code::of(codes::CLASS), outcome.class, &causes)?;
-        Ok(Try::Kept(trial, outcome))
+        Ok(Try::Kept(trial, Classified { outcome, chain }))
     }
 
     /// An asked archetype's band and mass: the flux (or period)
@@ -473,7 +496,15 @@ where
                 flux: None,
             };
             let trial = self.circular(seed, &proposed, Provenance::Drawn, None, trace)?;
-            Ok::<_, SystemError>((self.classify)(&trial, trace).ok().map(|o| o.radius.0))
+            // The final radius (a steam world's envelope included): the
+            // scatter is in observed radius (He et al. 2019). The probe's
+            // chain is dropped, never adopted.
+            Ok::<_, SystemError>(
+                self.classify
+                    .classify(&trial, trace)
+                    .ok()
+                    .map(|classified| classified.outcome.radius.0),
+            )
         };
         let (Some(at), Some(beside)) = (radius(mass, trace)?, radius(other, trace)?) else {
             return Ok(None);
@@ -594,6 +625,14 @@ pub(super) fn probe_mass(mass: EarthMass) -> Option<EarthMass> {
     } else {
         None
     }
+}
+
+/// Whether two classes draw their eccentricity from the same law
+/// (`families::laws::eccentricity`): hot Jupiters, the other giants (gas
+/// and ice), and every other class. The draw spends a try whose eccentric
+/// read leaves the group its circular read drew the eccentricity from.
+pub(crate) fn same_group(one: PlanetClass, other: PlanetClass) -> bool {
+    eccentricity_group(one) == eccentricity_group(other)
 }
 
 /// Whether a pair faces K50 (when the system counts 3 or more planets):

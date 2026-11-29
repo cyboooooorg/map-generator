@@ -10,16 +10,18 @@ use super::chain::{Chained, Spun, chain_with, state_of};
 use super::climate::fixture::rotation;
 use super::draws::{Drawn, draw};
 use super::tests::{HOT_ORBIT_AU, VENUS, jupiter_at, neptune_at, reference_trial, trial};
-use super::{InteriorError, class_of, class_read, model};
+use super::{Chain, InteriorError, KeptChain, class_of, class_read, classified, group_of, model};
+use crate::Classify;
 use crate::archetype::{self, ArchetypeId};
+use crate::draw::same_group;
 use crate::sources::{light, sources};
 use crate::spin;
 use crate::star::star;
 use crate::{Placement, SystemError, Trial, TrialOutcome};
 use science::units::{AstronomicalUnit, Day, Dex, EarthMass, Fraction, Gyr, SolarMass};
 use timeline::{
-    Biosphere, Code, Designation, Orbit, Origin, PlanetClass, PlanetState, Provenance, Seed,
-    SystemNumber, Trace,
+    Biosphere, Code, ContractError, Designation, Orbit, Origin, PlanetClass, PlanetState,
+    Provenance, Seed, SystemNumber, Trace,
 };
 
 /// Definition: the seed of the hot rocky trial, chosen once.
@@ -63,6 +65,17 @@ const SYSTEM: u32 = 10_000;
 /// class (`draw_with`): the spin drawn from the trial seed with the
 /// outcome's class and radius, and the trial's archetype.
 fn placed(trial: &Trial, outcome: &TrialOutcome, trace: &mut Trace) -> Placement {
+    placed_with(trial, outcome, None, trace)
+}
+
+/// [`placed`], carrying `chain` (adopted) as the draw does: the spin
+/// reuses the chain's obliquity node.
+fn placed_with(
+    trial: &Trial,
+    outcome: &TrialOutcome,
+    chain: Option<KeptChain>,
+    trace: &mut Trace,
+) -> Placement {
     let archetype = trial.archetype.as_ref().and_then(archetype::placement);
     let spin = spin::spin(
         outcome.class,
@@ -70,6 +83,7 @@ fn placed(trial: &Trial, outcome: &TrialOutcome, trace: &mut Trace) -> Placement
         outcome.radius,
         archetype,
         trial.seed,
+        chain.as_ref().and_then(KeptChain::obliquity),
         trace,
     )
     .unwrap();
@@ -78,6 +92,7 @@ fn placed(trial: &Trial, outcome: &TrialOutcome, trace: &mut Trace) -> Placement
         seed: trial.seed.derive("body"),
         spin,
         trial: trial.clone(),
+        chain,
     }
 }
 
@@ -442,6 +457,7 @@ fn the_planet_state_holds_the_chain() {
         seed: t.seed,
         spin,
         trial: t,
+        chain: None,
     };
     let mut state = state_of(&placement, chained, &mut trace).unwrap();
     state.validate().unwrap();
@@ -534,4 +550,178 @@ fn every_planet_state_is_finite_on_extreme_inputs() {
             }
         }
     }
+}
+
+/// The JSON of `state` with every node id removed: its values alone.
+fn values_of(state: &PlanetState) -> serde_json::Value {
+    fn strip(value: &mut serde_json::Value) {
+        match value {
+            serde_json::Value::Object(map) => {
+                map.remove("node");
+                map.values_mut().for_each(strip);
+            }
+            serde_json::Value::Array(items) => items.iter_mut().for_each(strip),
+            _ => {}
+        }
+    }
+    let mut value = serde_json::to_value(state).unwrap();
+    strip(&mut value);
+    value
+}
+
+/// The nodes `state` holds and their sources, as `(code, value,
+/// provenance)` text, sorted: the graph without its ids.
+fn graph_of(trace: &Trace, state: &PlanetState) -> Vec<String> {
+    let mut state = state.clone();
+    let graph = trace.freeze(&mut state).unwrap();
+    let mut nodes: Vec<String> = graph
+        .nodes
+        .iter()
+        .map(|node| {
+            let origin = match &node.origin {
+                Origin::Derived { from } => {
+                    let mut sources: Vec<String> = from
+                        .iter()
+                        .map(|&id| {
+                            let source = graph.node(id).unwrap();
+                            format!("{:?} {:?}", source.code, source.value)
+                        })
+                        .collect();
+                    sources.sort();
+                    format!("derived from {sources:?}")
+                }
+                leaf => format!("{leaf:?}"),
+            };
+            format!("{:?} {:?} {origin}", node.code, node.value)
+        })
+        .collect();
+    nodes.sort();
+    nodes
+}
+
+/// The chain run once by `classified` and adopted, then reused by
+/// `model`, gives the state the chain run by `model` itself gives: the
+/// same values bit for bit, and the same causes up to their ids.
+fn model_reuses_an_adopted_chain_on(seed: u64, mass: f64, au: f64) {
+    let mut trace_a = Trace::new();
+    let t = trial(&mut trace_a, seed, mass, au, 0.0);
+    let classified = classified(&t, &trace_a).unwrap();
+    let mut chain = classified
+        .chain
+        .expect("the planet chain carries its chain");
+    chain.adopt_into(&mut trace_a).unwrap();
+    let placement = placed_with(&t, &classified.outcome, Some(chain), &mut trace_a);
+    let reused = model(&placement, &mut trace_a).unwrap();
+
+    let mut trace_b = Trace::new();
+    let t = trial(&mut trace_b, seed, mass, au, 0.0);
+    let read = class_read(&t, &trace_b).unwrap();
+    let placement = placed(&t, &read.outcome, &mut trace_b);
+    let run = model(&placement, &mut trace_b).unwrap();
+
+    assert_eq!(values_of(&reused), values_of(&run));
+    assert_eq!(graph_of(&trace_a, &reused), graph_of(&trace_b, &run));
+}
+
+#[test]
+#[ignore = "heavy: the hot trial solved on both paths, 16 s in CI at opt-level 0; the cold trial keeps the reuse in tier 1"]
+fn model_reuses_an_adopted_chain_hot() {
+    model_reuses_an_adopted_chain_on(HOT_SEED, ROCKY_MASS, HOT_ORBIT_AU);
+}
+
+#[test]
+fn model_reuses_an_adopted_chain_cold() {
+    model_reuses_an_adopted_chain_on(COLD_SEED, COLD_MASS, COLD_AU);
+}
+
+#[test]
+fn model_refuses_a_chain_never_adopted() {
+    let mut trace = Trace::new();
+    let t = trial(&mut trace, HOT_SEED, ROCKY_MASS, HOT_ORBIT_AU, 0.0);
+    let classified = classified(&t, &trace).unwrap();
+    let placement = placed_with(&t, &classified.outcome, None, &mut trace);
+    let placement = Placement {
+        chain: classified.chain,
+        ..placement
+    };
+    assert!(matches!(
+        model(&placement, &mut trace),
+        Err(SystemError::Contract(ContractError::NotAPrefix { .. }))
+    ));
+}
+
+#[test]
+fn adopting_twice_is_refused() {
+    let mut trace = Trace::new();
+    let t = trial(&mut trace, HOT_SEED, ROCKY_MASS, HOT_ORBIT_AU, 0.0);
+    let mut chain = classified(&t, &trace).unwrap().chain.unwrap();
+    chain.adopt_into(&mut trace).unwrap();
+    let len = trace.len();
+    assert!(matches!(
+        chain.adopt_into(&mut trace),
+        Err(SystemError::Contract(ContractError::NotAPrefix { .. }))
+    ));
+    assert_eq!(trace.len(), len);
+}
+
+/// `planet::Chain` is the two steps, `group_of` then `classified` with
+/// its chain; `class_read` and `class_of` are `classified` without it.
+#[test]
+fn class_read_is_classified_without_its_chain() {
+    let mut trace = Trace::new();
+    let t = trial(&mut trace, HOT_SEED, ROCKY_MASS, HOT_ORBIT_AU, 0.0);
+    assert_eq!(
+        Chain.group(&t, &trace).unwrap(),
+        group_of(&t, &trace).unwrap()
+    );
+    let read = class_read(&t, &trace).unwrap();
+    let classified = Chain.classify(&t, &trace).unwrap();
+    let chain = classified.chain.unwrap();
+    assert_eq!(read.outcome, classified.outcome);
+    assert_eq!(
+        read.obliquity.map(|o| o.0.to_bits()),
+        chain.obliquity().map(|o| o.value().0.to_bits())
+    );
+    assert_eq!(class_of(&t, &trace).unwrap(), read.outcome);
+}
+
+/// `group_of` reads, before any climate, what the draw needs of a trial:
+/// the group of the class the full chain gives, and the same radius and
+/// density (a planet that is not a steam world keeps its formed body); a
+/// planet that kept an envelope gets its class itself.
+#[test]
+fn group_of_agrees_with_class_of_on_the_group_and_bulk() {
+    let trials = [
+        (GIANT_SEED, 300.0, 0.05),
+        (GIANT_SEED, 300.0, 5.0),
+        (GIANT_SEED, 8.0, 1.0),
+        (COLD_SEED, COLD_MASS, COLD_AU),
+    ];
+    for (seed, mass, au) in trials {
+        let mut trace = Trace::new();
+        let t = trial(&mut trace, seed, mass, au, 0.0);
+        let group = group_of(&t, &trace).unwrap();
+        let full = class_of(&t, &trace).unwrap();
+        let name = format!("{mass} M⊕ at {au} au: {group:?} / {full:?}");
+        assert_ne!(full.class, PlanetClass::SteamWorld, "{name}");
+        assert!(same_group(group.class, full.class), "{name}");
+        assert_eq!(group.radius.0.to_bits(), full.radius.0.to_bits(), "{name}");
+        assert_eq!(
+            group.mean_density.0.to_bits(),
+            full.mean_density.0.to_bits(),
+            "{name}"
+        );
+        if group.class != PlanetClass::Rocky {
+            assert_eq!(group.class, full.class, "{name}");
+        }
+    }
+}
+
+#[test]
+fn group_of_leaves_the_trace_as_it_was() {
+    let mut trace = Trace::new();
+    let t = trial(&mut trace, COLD_SEED, ROCKY_MASS, 1.0, 0.0);
+    let len = trace.len();
+    group_of(&t, &trace).unwrap();
+    assert_eq!(trace.len(), len);
 }

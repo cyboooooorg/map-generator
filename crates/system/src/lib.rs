@@ -25,7 +25,8 @@ pub use engine::{Generated, generate, generate_with};
 pub use error::SystemError;
 pub use families::Family;
 pub use inputs::{BodyRequest, INPUTS_SCHEMA, Inputs, Request, SystemRequest};
-pub use placement::{Placement, Trial, TrialOutcome};
+pub use placement::{Classified, Classify, Placement, Trial, TrialOutcome};
+pub use planet::KeptChain;
 
 use timeline::EngineVersion;
 
@@ -38,4 +39,7 @@ use timeline::EngineVersion;
 /// their far planets.
 /// 4: the planet model classifies the draw (class, radius, density from the
 /// chain), and spins are drawn from the trial seed.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(4);
+/// 5: the draw classifies the eccentric trial it keeps, after a group
+/// read of the circular one, and carries the planet chain to the model
+/// (#771), so a spin reads the final radius of the eccentric trial.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(5);

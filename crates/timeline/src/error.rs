@@ -36,6 +36,10 @@ pub enum ContractError {
     PresentOutsideKeyframes,
     /// Stellar sources not in non-increasing order of mass.
     SourcesNotOrdered,
+    /// A scratch trace adopted by a trace that is not a prefix of it: the
+    /// trace grew, or the scratch was not copied from it. `len` is the
+    /// adopting trace's length.
+    NotAPrefix { len: usize },
 }
 
 impl fmt::Display for ContractError {
@@ -56,6 +60,7 @@ impl fmt::Display for ContractError {
             ContractError::AgeMismatch => write!(f, "age_mismatch"),
             ContractError::PresentOutsideKeyframes => write!(f, "present_outside_keyframes"),
             ContractError::SourcesNotOrdered => write!(f, "sources_not_ordered"),
+            ContractError::NotAPrefix { len } => write!(f, "not_a_prefix(len={len})"),
         }
     }
 }

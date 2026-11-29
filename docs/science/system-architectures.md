@@ -164,12 +164,15 @@ flowchart TD
     C --> D[Family slots, inside out]
     D --> E{Try of a slot}
     E --> F[Propose a mass and an axis]
-    F --> G[Classify a circular trial]
-    G --> H[Draw the eccentricity from the class]
+    F --> G[Read the group of a circular trial]
+    G --> H[Draw the eccentricity from the group]
     H --> I{Clear of the star, the Roche floor,\nevery neighbour and the hot-Jupiter zone?}
     E -- compact proposal past 1071 d --> M[Chain ends: this slot and the later ones stay empty]
     I -- no, up to 20 tries --> E
-    I -- yes --> J[Planet kept]
+    I -- yes --> N[Classify the eccentric trial]
+    N --> O{Same group, and the checks\nagain on its outcome?}
+    O -- no, up to 20 tries --> E
+    O -- yes --> J[Planet kept]
     J --> K[Final spacing re-check, sort by axis]
     K --> L[Designations, body seeds, spin]
 ```
@@ -185,16 +188,21 @@ flowchart TD
    inside). Each slot has its own stream, `trial/<id>`, `trial/<id>/<k>`
    for copy $k \ge 2$ of an asked archetype, `trial/slot-<n>` for family
    slot $n$, so adding a draw never shifts another.
-3. **A try.** Propose a mass and an axis, classify a circular trial with
-   the planet model, draw the eccentricity from the class, then check the
+3. **A try.** Propose a mass and an axis, read the group of a circular
+   trial (the planet model before its climate: hot Jupiter, other giant,
+   or every other class), draw the eccentricity from that group, then
+   check the
    periapsis against the star and the Roche floor (twice that for a hot
    Jupiter), the spacing against every planet already placed, and the hot
    Jupiter's cleared zone; a drawn giant past $30\ \mathrm{au}\times
    a_{snow}/2.7\ \mathrm{au}$ is rejected too. A slot has 20 tries; a
    drawn slot that spends them stays empty, an asked archetype is refused
-   with `NoRoom`. A compact try whose period lies past 1071 d ends the
-   chain at once: its slot and every later slot stay empty, with no
-   retry.
+   with `NoRoom`. A try that passes classifies its eccentric trial with
+   the whole planet model (#771): a failure there spends the try (an
+   asked slot returns it), a class outside the group the eccentricity
+   came from spends it, and the checks run again on that outcome. A
+   compact try whose period lies past 1071 d ends the chain at once: its
+   slot and every later slot stay empty, with no retry.
 4. **Re-check.** Once every orbit is placed, $T_1$ is known and the
    pairs of small planets are checked again with the final $K_{50}$; of
    the outermost violating pair, the drawn planet placed later is dropped
@@ -202,7 +210,9 @@ flowchart TD
    Asked planets are never dropped.
 5. **Names and spin.** The planets are sorted by axis, `Designation::planet`
    gives the closest rank 0, the body seed is `derive(<designation text>)`
-   and the spin comes from `body_seed.derive("spin")`. The system number is
+   and the spin comes from `trial_seed.derive("spin")`, the stream the
+   planet model's climate read the obliquity from (one obliquity node for
+   both). The system number is
    `10 000 + hash("designation") % 90 000`.
 
 The spacing rule of a pair, as the draw applies it:
@@ -234,16 +244,21 @@ Every count range, the 1-in-10 above and the tries per slot live in one
 table, [`families/table.rs`](https://github.com/cyboooooorg/map-generator/blob/main/crates/system/src/families/table.rs).
 
 The contract for the other engines: the planet model reads a `Trial`
-through `classify`, which returns a `TrialOutcome` of plain values (class,
-radius, mean density), since it runs on a scratch trace. The orbit's
-perihelion longitude draws from `seed.derive("orbit/<trial label>")`. The
-engine version is 2.
+through `Classify`, in two steps that run on a scratch trace. `group`
+returns a `TrialOutcome` of plain values (class, radius, mean density)
+read before the climate; `classify` returns a `Classified`, that outcome
+from the whole chain plus the chain itself, whose nodes the draw adopts
+into its trace so the model reuses it (#771). The orbit's perihelion
+longitude draws from `seed.derive("orbit/<trial label>")`. The engine
+version is 5.
 
 In the trace, what was drawn or asked is a leaf and the rest is recorded
 from it: an asked insolation band's flux (`system.draw.insolation`) is the
 leaf its axis comes from, with the star's luminosity; the class
-(`system.draw.class`) cites the mass, the axis and the flux of the
-circular trial it was classified on; and the spin's rate as a fraction of
+(`system.draw.class`) cites the planet chain's class node when the
+planet model classified the eccentric trial the draw keeps (#771), and
+the mass, the axis and the flux of that trial for a classifier that
+keeps no chain; and the spin's rate as a fraction of
 break-up (`system.draw.break-up-fraction`) is the leaf its period comes
 from, with the mass.
 
@@ -257,7 +272,9 @@ choices this draw makes where no source gives one:
 - A compact system takes one mass and scatters each planet's radius by
   $\sigma_R = 0.31$ (He et al. 2019); the app converts that to a mass
   scatter with the planet model's own mass-radius slope, read by two
-  `classify` calls, once per system. The probe stays inside one envelope
+  `classify` calls on circular probes, once per system: the final radius,
+  a steam world's envelope included, since the scatter is in observed
+  radius. The probe stays inside one envelope
   regime of the model (bounds 0.1, 5, 10 and 20 M⊕, given by the model's
   owner), and when both sides cross a bound the planets keep the system
   mass. A scattered mass outside 0.1 to 30 M⊕ is redrawn up to 64 times.

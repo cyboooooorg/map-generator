@@ -42,10 +42,8 @@ graph for all the planets; schema 1 had a `classifier` field):
   sources, class, climate, liquid, biosphere...) on the drawn orbit, under
   `state/planet`; the star's holds its state under `state/star`. Each
   keyframe has its own `causes` graph, used by the pointers into it. The
-  draw classifies each planet with `planet::class_of` (its class is
-  `system.draw.class`); the state runs the chain a second time per planet,
-  on the drawn, possibly eccentric, orbit, so for an eccentric planet its
-  class may differ from the draw's;
+  draw classifies each planet on its drawn, possibly eccentric, orbit (its
+  class is `system.draw.class`), so its class is the state's;
 - `planets`: what the draw decided of each planet beyond its state, in
   `timelines[1..]`'s order: its designation, archetype and drawn mass;
 - `causes`: the cause graph of `planets` (the drawn masses) only.

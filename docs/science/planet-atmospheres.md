@@ -1237,8 +1237,10 @@ reducing node only. Legacy solved the air without CO₂, then solved it
 again with CO₂ when the climate did not leave a Titan's air. The
 rewrite does the same in `system::planet::settled`: the test on the
 climate's result (the fallback to the air with CO₂, `titan_like_air`)
-is wired into generation since planet PR 2d-4 (#659): `class_of` and
-`model` run `settled` on every trial. The frozen CO₂ is
+is wired into generation since planet PR 2d-4 (#659): the planet chain
+runs `settled` on every eccentric trial the draw classifies and on the
+compact slope's two probes (since engine 5, #771; `model` reuses the
+kept trial's chain). The frozen CO₂ is
 booked as legacy does, a frost of what the cold trap removes, which
 gives Callisto 5 bar of it (#590).
 
@@ -2173,9 +2175,8 @@ reference Earth, held by the carbonate thermostat at 288 K, does not move.
 partials. Argon enters it as `Ar` (`"ar"`): the sum of the partials stays the
 surface pressure, and the map and the viewer, once they read the air, will find
 Earth's and Mars's third gas. No crate outside `system` reads the air today, so
-the change is additive. The planet chain is not wired into the system draw yet
-(#659): the regression goldens do not move and `system::ENGINE_VERSION` stays;
-the draw that wires the chain bumps it.
+the change is additive. When this landed the planet chain was not
+wired into the system draw (#659); it is since engine 4.
 
 **Departures.**
 
