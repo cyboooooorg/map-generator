@@ -14,12 +14,12 @@ use regression::{LoggedRead, Reference, digest, reference_requests, references};
 use science::escape::MIN_ENVELOPE;
 use science::units::Gyr;
 use serde_json::{Value, json};
-use system::planet::{ALBEDO_TOLERANCE_K, Chain, is_giant};
+use system::planet::{ALBEDO_TOLERANCE_K, Chain, is_giant, model};
 use system::{ArchetypeId, ENGINE_VERSION, Placement, generate_with};
 use timeline::fixtures::earth_like_fixture;
 use timeline::{
-    Biosphere, BodyState, CauseGraph, Code, Designation, Keyframe, LiquidKind, NodeId, Origin,
-    PlanetClass, PlanetState, Seed, SystemNumber, Timeline, Trace,
+    Biosphere, BodyState, CauseGraph, Code, Designation, Keyframe, LiquidKind, NodeId, NodeValueOf,
+    Origin, PlanetState, Seed, SystemNumber, Timeline, Trace,
 };
 
 /// Definition: the index of the `earth-like` request in
@@ -356,28 +356,26 @@ fn the_obliquity_class_of_read_is_the_placements() {
     assert!(checked > 0);
 }
 
-/// The draw's class of `placement`: what the planet model read of its
-/// trial.
-fn draw_class(reference: &Reference, placement: &Placement) -> PlanetClass {
-    let reads = reads_of(reference, placement);
-    let first = reads.first().expect("the draw classified the trial");
-    assert!(
-        reads
-            .iter()
-            .all(|r| r.read.outcome.class == first.read.outcome.class),
-        "{}: two reads of one trial differ",
-        name(reference, placement)
-    );
-    first.read.outcome.class
-}
-
-/// The draw classifies the eccentric trial it keeps (#771, K1): every
-/// placement's draw class is its state's.
+/// The draw classifies the eccentric trial it keeps (#771, K1): each
+/// placement's class, in the draw's trace, is cited by exactly one
+/// `system.draw.class` node, its single source, of the timeline state's
+/// value. Read from the trace, not from the classifier's log, so it fails
+/// if the model ran the chain again instead of reusing the draw's (#791).
+/// The timeline's states hold ids of their own graph, so the class node
+/// is taken from `model` on a clone of the draw's trace: it returns the
+/// adopted chain's class node, which the draw's node must cite.
 fn the_draw_class_is_the_state_class() {
     for (_, r, placement, state, _) in planets() {
+        let class = model(placement, &mut r.trace.clone()).unwrap().class.node();
+        let citing: Vec<_> = (0..r.trace.len())
+            .filter_map(|i| r.trace.node(node_id(i)))
+            .filter(|node| node.code == Code::of("system.draw.class"))
+            .filter(|node| matches!(&node.origin, Origin::Derived { from } if from[..] == [class]))
+            .collect();
+        assert_eq!(citing.len(), 1, "{}", name(r, placement));
         assert_eq!(
-            draw_class(r, placement),
-            *state.class.value(),
+            citing[0].value,
+            state.class.value().node_value(),
             "{}",
             name(r, placement)
         );
