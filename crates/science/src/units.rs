@@ -88,6 +88,12 @@ unit!(/// Irradiance, watt per square metre.
     WattPerSquareMetre, "W/m2");
 unit!(/// Energy per unit area (fluence), joule per square metre.
     JoulePerSquareMetre, "J/m2");
+unit!(/// Heat flux per kelvin (a damping or a transport coefficient), watt
+    /// per square metre per kelvin.
+    WattPerSquareMetreKelvin, "W/m2/K");
+unit!(/// Heat capacity per unit area (a column), joule per square metre per
+    /// kelvin.
+    JoulePerSquareMetreKelvin, "J/m2/K");
 unit!(/// Speed, metre per second.
     MetrePerSecond, "m/s");
 unit!(/// Acceleration, metre per second squared.
@@ -319,6 +325,8 @@ mod tests {
         assert_eq!(Gyr::SYMBOL, "Gyr");
         assert_eq!(MetrePerSecond::SYMBOL, "m/s");
         assert_eq!(CentimetrePerYear::SYMBOL, "cm/yr");
+        assert_eq!(WattPerSquareMetreKelvin::SYMBOL, "W/m2/K");
+        assert_eq!(JoulePerSquareMetreKelvin::SYMBOL, "J/m2/K");
         assert_eq!(Fraction::SYMBOL, "1");
     }
 }

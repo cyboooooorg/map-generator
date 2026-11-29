@@ -9,6 +9,7 @@ pub mod balance;
 pub mod classes;
 pub mod constants;
 pub mod dynamo;
+pub mod energy_balance;
 pub mod envelope;
 pub mod eos;
 pub mod escape;
