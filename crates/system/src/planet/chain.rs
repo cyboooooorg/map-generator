@@ -23,8 +23,8 @@ use crate::{Placement, SystemError, Trial};
 use science::outgassing::column_mass;
 use science::units::{Degree, Fraction, Kilogram, Metre};
 use timeline::{
-    Bulk, Code, Composition, Gas, InteriorProfile, Layer, LiquidKind, PlanetClass, PlanetState,
-    Provenance, RadialSamples, Spin, Surface, SurfaceLiquid, Terrain, Trace, Traced,
+    Bulk, ClimateState, Code, Composition, Gas, InteriorProfile, Layer, LiquidKind, PlanetClass,
+    PlanetState, Provenance, RadialSamples, Spin, Surface, SurfaceLiquid, Terrain, Trace, Traced,
 };
 
 /// Where the chain's obliquity comes from (B3).
@@ -134,18 +134,28 @@ pub(super) fn chain_with(
         Grounded::Enveloped(chained) => return Ok(*chained),
         Grounded::Formed(f) => f,
     };
-    let obliquity = match spun {
-        Spun::Trial => spin::obliquity(
-            trial.archetype.as_ref().and_then(archetype::placement),
-            trial.seed,
-            trace,
-        )?,
-        Spun::Placed(spin) => spin.obliquity,
+    let (period, obliquity) = match spun {
+        Spun::Trial => {
+            let rocky = spin::rocky(
+                trial.archetype.as_ref().and_then(archetype::placement),
+                trial.seed,
+                &trial.mass,
+                *f.body.bulk().radius.value(),
+                trace,
+            )?;
+            (rocky.rotation_period, rocky.obliquity)
+        }
+        Spun::Placed(spin) => (spin.rotation_period, spin.obliquity),
     };
     let locked = trace.leaf(Code::of(codes::SPIN_LOCKED), false, Provenance::Imposed)?;
-    let rotation = Rotation { obliquity, locked };
+    let rotation = Rotation {
+        period,
+        obliquity,
+        locked,
+    };
     let settled = settled_on(*f, &rotation, snowball, trace)?;
-    let living = living(settled, &trial.age, life, &rotation, snowball, trace)?;
+    let mut living = living(settled, &trial.age, life, &rotation, snowball, trace)?;
+    record_ocean_share(&mut living, trace)?;
     let class = classify(trial, &living.settled, trace)?;
     debug_assert!(
         !spin::is_giant(*class.value()),
@@ -157,6 +167,27 @@ pub(super) fn chain_with(
         class,
         rotation: Some(rotation),
     })
+}
+
+/// Records the ocean share of the published climate once, on the water
+/// of the surface: for liquid water, and for a water sea that froze over
+/// (the climate is frozen or snowball, no liquid, some water that did not
+/// run away). [`state_of`] and [`liquid`] reuse the node.
+fn record_ocean_share(living: &mut Living, trace: &mut Trace) -> Result<(), InteriorError> {
+    let bare = &mut living.settled.bare;
+    let (Some(climate), Some(ground)) = (living.settled.climate.as_ref(), bare.surface.as_mut())
+    else {
+        return Ok(());
+    };
+    let frozen = climate.liquid.is_none()
+        && ground.water.inventory.value().0 > 0.0
+        && !*ground.water.runaway.value()
+        && matches!(
+            climate.global.state.value(),
+            ClimateState::Frozen | ClimateState::Snowball
+        );
+    ground.water.ocean_share = sea_share(&ground.water, climate.liquid.as_ref(), frozen, trace)?;
+    Ok(())
 }
 
 /// The [`PlanetState`] of `placement` from the chain `chained` run on its
@@ -249,7 +280,7 @@ fn liquid(
     };
     let condensate = match kind.value() {
         LiquidKind::Water => {
-            let share = sea_share(water, Some(&kind), trace)?.expect("the liquid is water");
+            let share = water.ocean_share.expect("the liquid is water");
             return Ok(Some(SurfaceLiquid {
                 kind,
                 inventory: water.inventory,

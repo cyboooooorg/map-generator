@@ -1032,6 +1032,7 @@ fn a_wet_surface_records_its_sea_share() {
         inventory: leaf(&mut trace, "test.inventory", TEST_WATER),
         runaway: flag(&mut trace, "test.runaway"),
         boiled: flag(&mut trace, "test.boiled"),
+        ocean_share: None,
     };
     let liquid = trace
         .record(
@@ -1040,7 +1041,7 @@ fn a_wet_surface_records_its_sea_share() {
             &[water.inventory.node()],
         )
         .unwrap();
-    let share = sea_share(&water, Some(&liquid), &mut trace)
+    let share = sea_share(&water, Some(&liquid), false, &mut trace)
         .unwrap()
         .expect("water is the liquid");
     assert_eq!(
@@ -1066,7 +1067,54 @@ fn a_wet_surface_records_its_sea_share() {
         )
         .unwrap();
     assert!(
-        sea_share(&water, Some(&methane), &mut trace)
+        sea_share(&water, Some(&methane), false, &mut trace)
+            .unwrap()
+            .is_none()
+    );
+}
+
+#[test]
+fn a_frozen_sea_keeps_its_ocean_share() {
+    let mut trace = Trace::new();
+    let leaf = |trace: &mut Trace, code: &'static str, kg: Kilogram| {
+        trace.leaf(Code::of(code), kg, Provenance::Input).unwrap()
+    };
+    let flag = |trace: &mut Trace, code: &'static str| {
+        trace
+            .leaf(Code::of(code), false, Provenance::Input)
+            .unwrap()
+    };
+    let water = timeline::Water {
+        inventory: leaf(&mut trace, "test.inventory", TEST_WATER),
+        runaway: flag(&mut trace, "test.runaway"),
+        boiled: flag(&mut trace, "test.boiled"),
+        ocean_share: None,
+    };
+    let share = sea_share(&water, None, true, &mut trace)
+        .unwrap()
+        .expect("a frozen water sea has a share");
+    assert_eq!(
+        share.value().get(),
+        ocean_fraction(TEST_WATER.0 / OCEAN_MASS.0).get()
+    );
+    assert_eq!(
+        derived_from(&trace, share.node()),
+        vec![water.inventory.node()]
+    );
+    assert_eq!(
+        trace.node(share.node()).unwrap().code.as_str(),
+        codes::SURFACE_OCEAN_SHARE
+    );
+    // Another liquid is no frozen water sea, whatever `frozen` says.
+    let methane = trace
+        .record(
+            Code::of(codes::SURFACE_LIQUID),
+            LiquidKind::Hydrocarbons,
+            &[water.inventory.node()],
+        )
+        .unwrap();
+    assert!(
+        sea_share(&water, Some(&methane), true, &mut trace)
             .unwrap()
             .is_none()
     );
@@ -1077,7 +1125,11 @@ fn a_surface_without_liquid_has_no_sea_share() {
     let (mut venus, _, mut trace) = settled_of(&VENUS, NO_ICE_OBLIQUITY);
     assert!(climate(&venus).liquid.is_none());
     let water = venus.bare.surface.take().unwrap().water;
-    assert!(sea_share(&water, None, &mut trace).unwrap().is_none());
+    assert!(
+        sea_share(&water, None, false, &mut trace)
+            .unwrap()
+            .is_none()
+    );
 }
 
 #[test]

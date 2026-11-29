@@ -462,8 +462,11 @@ pub(crate) fn record_hides_surface(
 
 /// The share of the surface under water: [`ocean_fraction`] of the water
 /// kept, in Earth oceans ([`OCEAN_MASS`]), the sea term the cover law
-/// reads. `None` unless the liquid is water. The share derives from the
-/// water inventory and the liquid node.
+/// reads. Recorded for a liquid that is water, and for a water sea that
+/// froze over (`frozen`, with no liquid): the ice lies where the sea was.
+/// `None` for another liquid, and for no liquid on a sea that did not
+/// freeze. The share derives from the water inventory and, when there is
+/// one, the liquid node.
 ///
 /// # Errors
 ///
@@ -471,15 +474,20 @@ pub(crate) fn record_hides_surface(
 pub(crate) fn sea_share(
     water: &Water,
     liquid: Option<&Traced<LiquidKind>>,
+    frozen: bool,
     trace: &mut Trace,
 ) -> Result<Option<Traced<Fraction>>, InteriorError> {
-    let Some(liquid) = liquid.filter(|l| *l.value() == LiquidKind::Water) else {
-        return Ok(None);
-    };
+    let mut from = vec![water.inventory.node()];
+    match liquid {
+        Some(liquid) if *liquid.value() == LiquidKind::Water => from.push(liquid.node()),
+        Some(_) => return Ok(None),
+        None if frozen => {}
+        None => return Ok(None),
+    }
     let share = ocean_fraction(water.inventory.value().0 / OCEAN_MASS.0);
     Ok(Some(trace.record(
         Code::of(codes::SURFACE_OCEAN_SHARE),
         share,
-        &[water.inventory.node(), liquid.node()],
+        &from,
     )?))
 }

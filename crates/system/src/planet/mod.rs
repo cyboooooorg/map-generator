@@ -120,6 +120,7 @@ pub use crate::spin::is_giant;
 pub use climate::ALBEDO_TOLERANCE_K;
 pub use interior::InteriorError;
 
+use crate::spin::RockySpin;
 use crate::{Classified, Classify, Placement, SystemError, Trial, TrialOutcome};
 use chain::{Chained, Grounded, Spun, chain, grounded, obliquity_of, state_of};
 use draws::draw;
@@ -177,12 +178,22 @@ impl KeptChain {
         Ok(())
     }
 
+    /// The rotation period and obliquity nodes the chain's climate read,
+    /// `None` for a planet that kept an envelope. Once the chain is
+    /// adopted they are the placement's spin.
+    pub(crate) fn spin(&self) -> Option<RockySpin> {
+        self.chained.rotation.map(|rotation| RockySpin {
+            rotation_period: rotation.period,
+            obliquity: rotation.obliquity,
+        })
+    }
+
     /// The obliquity node the chain's climate read, `None` for a planet
-    /// that kept an envelope. Once the chain is adopted it is the
-    /// placement's spin obliquity.
+    /// that kept an envelope: [`KeptChain::spin`]'s, for the callers
+    /// outside the crate (the regression crate logs it).
     #[must_use]
     pub fn obliquity(&self) -> Option<Traced<Degree>> {
-        self.chained.rotation.map(|rotation| rotation.obliquity)
+        self.spin().map(|spin| spin.obliquity)
     }
 
     /// The chain's class node.

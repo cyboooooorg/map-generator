@@ -118,12 +118,18 @@ pub struct Water {
     pub runaway: Traced<bool>,
     /// Boiled away by the climate.
     pub boiled: Traced<bool>,
+    /// The share of the surface the water covers, liquid or frozen;
+    /// `None` until the climate is published and for a surface whose
+    /// water is not a sea (no liquid water, no frozen sea). When the
+    /// liquid is water it is [`SurfaceLiquid::ocean_share`]'s node.
+    pub ocean_share: Option<Traced<Fraction>>,
 }
 
 traced_fields!(Water {
     inventory,
     runaway,
-    boiled
+    boiled,
+    ocean_share
 });
 
 contract_enum! {

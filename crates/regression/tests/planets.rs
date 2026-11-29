@@ -84,6 +84,7 @@ fn the_reference_planets() {
     every_reference_placement_carries_its_chain();
     the_draw_class_cites_the_chain_class();
     one_obliquity_node_per_surface_planet();
+    the_chain_draws_the_rotation_once();
     the_reference_planets_are_pinned();
     living_planets_keep_their_stage();
     boiled_off_placements_end_bare();
@@ -430,6 +431,44 @@ fn one_obliquity_node_per_surface_planet() {
                 );
             }
             None => assert!(state.surface.is_none(), "{}", name(r, placement)),
+        }
+    }
+}
+
+/// The rotation period is drawn once per planet: the chain of a planet
+/// with a surface records it with its obliquity, and the draw reuses the
+/// node (a planet without a surface, or a giant, gets its own from the
+/// draw). The trace holds one `system.draw.rotation-period` node per
+/// placement, and each placement's is one of them, derived from the
+/// planet's own mass.
+fn the_chain_draws_the_rotation_once() {
+    for (_, r, _, _, _) in planets().filter(|(.., state, _)| state.surface.is_some()) {
+        let periods: Vec<NodeId> = (0..r.trace.len())
+            .map(node_id)
+            .filter(|id| r.trace.node(*id).unwrap().code.as_str() == "system.draw.rotation-period")
+            .collect();
+        assert_eq!(
+            periods.len(),
+            r.drawn.placements.len(),
+            "{:?}",
+            r.inputs.seed
+        );
+        for placement in &r.drawn.placements {
+            let node = placement.spin.rotation_period.node();
+            assert_eq!(
+                periods.iter().filter(|id| **id == node).count(),
+                1,
+                "{}",
+                name(r, placement)
+            );
+            let Origin::Derived { from } = &r.trace.node(node).unwrap().origin else {
+                panic!("{}: the period is derived", name(r, placement));
+            };
+            assert!(
+                from.contains(&placement.trial.mass.node()),
+                "{}",
+                name(r, placement)
+            );
         }
     }
 }

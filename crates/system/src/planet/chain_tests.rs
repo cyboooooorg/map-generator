@@ -83,7 +83,7 @@ fn placed_with(
         outcome.radius,
         archetype,
         trial.seed,
-        chain.as_ref().and_then(KeptChain::obliquity),
+        chain.as_ref().and_then(KeptChain::spin),
         trace,
     )
     .unwrap();
@@ -680,7 +680,7 @@ fn class_read_is_classified_without_its_chain() {
     assert_eq!(read.outcome, classified.outcome);
     assert_eq!(
         read.obliquity.map(|o| o.0.to_bits()),
-        chain.obliquity().map(|o| o.value().0.to_bits())
+        chain.spin().map(|s| s.obliquity.value().0.to_bits())
     );
     assert_eq!(class_of(&t, &trace).unwrap(), read.outcome);
 }
