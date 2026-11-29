@@ -94,12 +94,25 @@ from the study; the tests below re-derive them.
   (the same for `T_free` with the maximum). Then the fixed point at
   `T_cov` sees exactly the edge of the turning point, and the frozen
   branch's entry and the ice line agree, which taking `B` at `T_ice`
-  would not give.
+  would not give. The iteration stops after `ALBEDO_ITERATIONS` steps.
+  If it has not converged by then, it returns its last iterate (a
+  threshold is a start point, not a result) and counts the miss in a
+  `Thresholds::converged` flag. A test asserts convergence on Earth's
+  body, a 75° body and a dry body.
+- **Cache.** `ClimateBody` caches `B` and the co-albedos keyed by the
+  exact bits of the temperature and the air, as `ColumnCache` does, so a
+  repeated temperature costs nothing and the results stay bit-identical.
+  The cache matters most in the compact slope's probes, which run the
+  fixed point too.
 - **Co-albedos** from the body's own albedo model: `1 −` the Bond albedo
   `derived_albedo` gives at the temperature and air asked with no ground
-  ice, and with the ice the cover allows over the whole disc (capped by
-  the water's reach, as `cover` caps it). Never NCC81's 0.70/0.38. A test
-  pins Earth's 0.720 and 0.473 at 288 K (study §4).
+  ice (`Ice::None`), and with the ice the cover allows over the whole
+  disc (`Ice::Full`, capped by the water's reach, as `cover` caps it).
+  Never NCC81's 0.70/0.38. A test pins Earth's 0.720 and 0.473 at 288 K
+  (study §4). The ice is an argument of `underneath` and
+  `derived_albedo`, so there is no recursion: `co_albedos` calls them
+  with `Ice::None` and `Ice::Full`, and only the fixed point's `derived`
+  computes `Ice::Extent` first.
 - **Branch rule** (`Definition:`, study §5). Write the ice extent as its
   area share `s`. The mean at which the edge sits at `s` is
   `T₀(s) = T_ice − Σₙ₌₂,₄,₆ Q Hₙ(s) Pₙ(edge(s)) / Lₙ`. The ice extent is
@@ -117,19 +130,30 @@ from the study; the tests below re-derive them.
   `s₂ = −(5/8) P₂(cos ε)` changes sign (study §10). One extent per
   planet, symmetric in the hemispheres (departure: no cap and belt at
   once).
-- **The fixed point at a turning point.** The ice share jumps at the
-  minimum (about 78 % to 100 %) and by about 1 % at the cusp's maximum.
-  The derived albedo then jumps up as the albedo rises, so an increasing
-  map always has a fixed point on one side or the other. What fails is
-  the bracket: it can close on the jump itself, which is a repeller. Rule
-  (`Definition:`; NCC81 §2: the stable branch ends at a saddle-node):
-  when the bracket narrows below `ALBEDO_BRACKET` across a turning point,
-  the fixed point leaves it on the side past the end of the branch. At
-  the minimum that is the ice-covered side, since the ice runs away
-  there. At the maximum it is the ice-free side. It then iterates there,
-  where the ice share is constant and a root exists. The result is
-  settled, with `cycles = false`. `cycles = true` stays for a bracket
-  that closes anywhere else.
+- **The fixed point at a turning point: no new rule, unless a test asks
+  for one** (mapgen1's review of this plan, #796 comment 7264004204). The
+  ice share jumps at the minimum (about 78 % to 100 %) and by about 1 %
+  at the cusp's maximum, both upward as the planet cools. So the derived
+  albedo jumps up as the albedo rises, and the two ends of a bracket
+  across the jump push apart. `Bracket::attracts` (`settle.rs:159`)
+  drops such a bracket (`settle.rs:687-689`), and the plain step goes on,
+  away from the jump, towards the root on the side it started from. Each
+  side usually holds a root, and the warm start reaches the stable cap
+  first. `cycles = true` comes only from a downward jump (#729). Task 7
+  writes the turning-point tests first and runs them on today's
+  `albedo_fixed_point`. A rule goes in only if one of them fails, and the
+  user decides it.
+- **Stability is the coupled system's** (NCC81 `dQ/dx_s > 0`, Cahalan &
+  North 1979). The solver's mean also depends on the ice share, so the
+  composite fixed point is stable only where
+  `|dT_solver/ds| < |dT₀/ds|`. Near the minimum of `T₀(s)`, `dT₀/ds → 0`,
+  so the branch rule's roots there are unstable for the fixed point, and
+  `probe_root` (`settle.rs:285`) already rejects them. The real
+  saddle-node in flux is warmer than `T_cov` and has a smaller cap than
+  78 %. `T_cov` and `T_free` stay what the branch rule gives: start
+  points and the frozen branch's entry. Task 7 prints Earth's
+  saddle-node (its flux, mean and largest stable cap) instead of
+  asserting it.
 - **`ICE_LINE_TEMPERATURE`** stays at −5 °C while Earth's ice share at
   288 K is within 9.2–11.2 % (a calibration band the user approved; the
   study gives 10.7 % with modes 2–6). If a test finds it outside, refit
@@ -148,12 +172,21 @@ from the study; the tests below re-derive them.
   starting at the northern spring equinox. The perihelion longitude of
   `Orbit` is measured from that equinox (`Definition:`, Vladilo et al.
   2013 eq. A25–A26; the draw makes it uniform, so the convention changes
-  nothing drawn). `K` is the smallest `12 · 2ʲ` (j = 0 to 6, at most 768)
-  whose midpoint mean of `(a/r)²` is within `2 × 10⁻⁵` of
-  `1/√(1 − e²)`: 12 up to e = 0.3, 48 at e = 0.5, 96 at e = 0.7 (study §8
-  table). An eccentricity that 768 steps cannot meet is a contract error.
-  The published profile has 12 steps, each the mean of `K/12`
-  consecutive internal steps (equal time, so the annual mean holds).
+  nothing drawn). Each step's light is its exact time mean, not the
+  midpoint value. Since `dM = (r/a)² dν / √(1 − e²)` (Kepler's second
+  law), the mean of `(a/r)²` over a step is
+  `Δν / (ΔM √(1 − e²))` (derived). The steps then sum to the orbit mean
+  exactly, at any `e` and any `K`. The step's declination is taken at the
+  middle of its `Δν`. `K` sets only the seasonal resolution: the
+  smallest `12 · 2ʲ` (j = 0 to 6) whose midpoint mean of `(a/r)²` is
+  within `2 × 10⁻⁵` of `1/√(1 − e²)`, which gives 12 up to e = 0.3, 48
+  at e = 0.5 and 96 at e = 0.7 (study §8 table). It is capped at 768.
+  Beyond the cap, e ≳ 0.95, which the half-Gaussian draw of small planets
+  (`families/laws.rs:386`, σ = 0.32) reaches for about 0.3 % of them,
+  the perihelion passage is resolved more coarsely. That is a departure
+  listed on the page, never an error. The published profile has 12
+  steps, each the mean of `K/12` consecutive internal steps (equal time,
+  so the annual mean holds).
 - **Several stars.** Every source the climate reads rides the planet's
   orbit (`system/src/sources.rs:44-60`: one orbit-mean flux per star at
   the planet's `a` and `e`), so each one's step flux is its circular flux
@@ -250,10 +283,11 @@ snow), and equal-time steps.
 
 ## Review Focus
 
-1. **A planet whose mean sits at a turning point** (near 256.9 K for
-   Earth-like air): it must settle on one side, never report `cycles` or
-   an ice share between the branch's minimum share and 1. Task 7 tests it
-   with a constructed map and a flux sweep on Earth's body.
+1. **A planet whose mean sits near a turning point** (near 256.9 K for
+   Earth-like air): it must settle on the side it started from, never
+   report `cycles`, and keep only stable roots. Task 7 tests this on
+   today's fixed point first, with a constructed map and a flux sweep on
+   Earth's body.
 2. **High obliquity (54.7° to 90°)**: the ice is a belt, `sunlit` is the
    belt's share of light, and the thresholds still order
    `T_cov < T_ice < T_free`. Task 3 covers the law and Task 6 the body at
@@ -262,8 +296,9 @@ snow), and equal-time steps.
    equal co-albedos (no ice possible). They give a finite profile with no
    NaN, and an airless body gives local radiative equilibrium. Task 4
    covers the law and Task 8 the tier-2 planets.
-4. **Very eccentric orbits** (e = 0.9) and two stars: the step count
-   rule, the step-mean sum, and the perihelion convention. Task 2.
+4. **Very eccentric orbits** (e = 0.9 and 0.97) and two stars: the step
+   count rule and its cap, the exact step-mean sum, and the perihelion
+   convention. Task 2.
 5. **The frozen branch with swapped CO₂**: `frozen_at` must start at
    the threshold of the swapped air, not of the inventory air. Task 7
    asserts that the two differ for a 1-bar CO₂ swap and that the start
@@ -359,10 +394,12 @@ snow), and equal-time steps.
     `fn at(&self, x: f64) -> f64` and
     `fn moment(&self, n: usize, from: f64, to: f64) -> f64`
     (`∫ Pₙ S dx`, from cumulative tables, `Definition:` 257 nodes);
-  - `Seasons::new(obliquity, e: Fraction, perihelion: Radian)
-    -> Result<Seasons, SeasonsError>`, with `fn steps(&self) -> usize`
-    (the `K` rule), `fn distance_factor(&self, k) -> f64` (`(a/r)²` at
-    the step's midpoint) and `fn declination(&self, k) -> Radian`;
+  - `Seasons::new(obliquity, e: Fraction, perihelion: Radian) -> Seasons`
+    (infallible), with `fn steps(&self) -> usize` (the `K` rule, capped
+    at 768), `fn distance_factor(&self, k) -> f64` (the step's exact time
+    mean of `(a/r)²`, `Δν / (ΔM √(1 − e²))`) and
+    `fn declination(&self, k) -> Radian` (at the middle of the step's
+    `Δν`);
   - `legendre(n: usize, x: f64) -> f64` and
     `legendre_integral(n, from, to) -> f64` (closed form,
     `(Pₙ₊₁ − Pₙ₋₁)/(2n+1)`).
@@ -377,11 +414,12 @@ snow), and equal-time steps.
     of the daily insolation over 12 circular steps at 23.44° is
     0.796 ± 0.002 (NCC81, study §7);
   - `step_count_follows_eccentricity`: `steps()` is 12, 12, 48 and 96 at
-    e = 0, 0.3, 0.5 and 0.7, and at most 768 at e = 0.9;
+    e = 0, 0.3, 0.5 and 0.7, at most 768 at e = 0.9, and exactly 768 at
+    e = 0.97 (the cap, no error);
   - `steps_mean_to_the_orbit_mean_over_two_stars`: with fluxes 0.7 and
-    0.3 at e = 0.5 and λ_P = 1 rad,
+    0.3 at e = 0.5, 0.9 and 0.97 and λ_P = 1 rad,
     `Σ_sources Σ_k flux · distance_factor(k) / K` equals
-    `Σ flux / √(1 − e²)` within 2e-5 relative;
+    `Σ flux / √(1 − e²)` within 1e-12 relative (the exact step means);
   - `perihelion_convention`: at e = 0.3 and λ_P = 90°, the step of
     largest `distance_factor` holds the northern summer solstice
     (declination near +ε); at λ_P = 0 it is next to step 0, the spring
@@ -532,8 +570,10 @@ snow), and equal-time steps.
 - [ ] **Step 3: Implement.**
   - Project each internal step's forcing,
     `fluxes · distance_factor · daily_insolation · a(x)`, on modes 0–6
-    over `x ∈ [−1, 1]`, with the step co-albedo and breakpoints at the
-    edge.
+    over `x ∈ [−1, 1]`, with breakpoints at the edge. `a(x)` is the
+    co-albedo of the annual ice edge, the same at every step. A
+    co-albedo that moved with the season would bring back NCC81's
+    `a₁(t)` and break the equal annual means W3a (#797) relies on.
   - Take the DFT over the `K` steps.
   - Per harmonic `k ≥ 1`, solve the 14 × 14 complex Galerkin system:
     two columns times modes 0–6, with the capacity matrices that count
@@ -561,8 +601,11 @@ snow), and equal-time steps.
 - Consumes: `IceExtent` (Task 3).
 - Produces:
   - `cover(t: Kelvin, water: Kilogram, radius: Metre, frost: &Weights,
-    ice: Ice, …) -> Cover`, with `enum Ice { Extent(IceExtent), Locked }`.
-    `Locked` keeps today's `ice_line_share` and `locked_sunlit_ice`;
+    ice: Ice, …) -> Cover`, with
+    `enum Ice { None, Full, Extent(IceExtent), Locked }`. `None` and
+    `Full` give the two co-albedos (share 0, and share 1 with the light
+    of the whole disc); `Locked` keeps today's `ice_line_share` and
+    `locked_sunlit_ice`;
   - `sunlit_cap` goes: its `P₂` term is now the exact moment of
     `AnnualInsolation`, and its test moves to
     `the_annual_p2_moment_is_ward_s`;
@@ -606,10 +649,16 @@ snow), and equal-time steps.
   - `annual(&mut self, t, air) -> Annual`;
   - `ice_extent(&mut self, t, air) -> IceExtent`;
   - `thresholds(&mut self, air: &Weights) -> Thresholds`, with
-    `Thresholds { covered: Kelvin, free: Kelvin }`.
-
-  `underneath(t, air)` and `derived_albedo` use `ice_extent`, or
-  `Ice::Locked` when `inputs.locked`.
+    `Thresholds { covered: Kelvin, free: Kelvin, converged: bool }`;
+  - `underneath(&mut self, t, air, ice: Ice) -> Underneath` and
+    `derived_albedo(&mut self, t, air, ice: Ice) -> Fraction`, the ice
+    now an argument. `co_albedos` calls them with `Ice::None` and
+    `Ice::Full`. The fixed point's `AlbedoMap::derived` computes
+    `ice_extent` first and passes `Ice::Extent`, or `Ice::Locked` when
+    `inputs.locked`. No call goes back from `derived_albedo` to
+    `co_albedos`;
+  - a cache of `(B, free, ice)` keyed by the exact bits of `t` and the
+    air (the Decisions).
 
 - [ ] **Step 1: Write the failing tests:**
   - `earth_longwave_slope`: Earth's body at 288 K gives `B` = 1.98 ± 0.03;
@@ -621,7 +670,11 @@ snow), and equal-time steps.
   - `a_high_tilt_body_belts`: Earth's body at 75° gives `Edge::Belt` and
     ordered thresholds;
   - `a_dry_body_has_thresholds`: with no water the co-albedos are equal,
-    and the thresholds are finite and ordered.
+    and the thresholds are finite and ordered;
+  - `thresholds_converge`: `converged` holds for Earth's body, the 75°
+    body and the dry body;
+  - `the_cache_changes_nothing`: the same `t` and air give bit-identical
+    `B` and co-albedos with a cold and a warm cache.
 - [ ] **Step 2: Run.** `cargo nextest run -p system climate`.
   Expected: FAIL.
 - [ ] **Step 3: Implement** with the Decisions above. `B` comes from the
@@ -648,40 +701,41 @@ snow), and equal-time steps.
 
 - Consumes: `ClimateBody::{thresholds, ice_extent, annual}` (Task 6).
 - Produces:
-  - `AlbedoMap::turning(&mut self, colder: &Self::Climate,
-    warmer: &Self::Climate) -> Option<Side>`, with
-    `enum Side { Colder, Warmer }`: `Colder` when the colder end is
-    ice-covered and the warmer one is not, `Warmer` when the warmer end
-    is ice-free and the colder one is not;
   - `Settle.zonal: ZonalInputs { annual: Annual, extent: IceExtent }`,
     the published climate's final values for Task 8.
 
   `warm_start` floors at `thresholds(&air).free`; `frozen_at` starts at
-  `thresholds(&swapped_air).covered`.
+  `thresholds(&swapped_air).covered` (`inventory(body)` is already read
+  after `co2.replace`, `settle.rs:846-853`).
 
-- [ ] **Step 1: Write the failing tests:**
-  - `a_jump_is_left_past_the_branch_end`: a constructed `AlbedoMap` (as
-    in #767) whose derived albedo jumps from 0.45 to 0.62 at one albedo,
-    with no zero of the residual across the jump and a root at 0.64 on
-    the colder side. The result is settled, with `cycles == false` and an
-    albedo of 0.64;
-  - `a_jump_at_the_maximum_goes_ice_free`: the same at the warm end goes
-    to the ice-free root;
+- [ ] **Step 1: Write the turning-point tests and run them on today's
+  `albedo_fixed_point`**, before any change to it:
+  - `an_upward_jump_is_left_on_the_starting_side`: a constructed
+    `AlbedoMap` (as in #767) whose derived albedo jumps up from 0.45 to
+    0.62 at one albedo, with a root on each side (0.40 warm, 0.64 cold).
+    Started warm of the jump, it settles at 0.40; started cold, at 0.64.
+    Both are settled, with `cycles == false`;
+  - `the_cusp_jump_is_left_on_the_starting_side`: the same with the
+    small jump of the maximum, about 1 % of the ice share;
   - `earth_near_its_snowball_threshold`: Earth's body with its flux
     scaled from 0.86 to 0.92 in steps of 0.005 (print once to find the
-    window around the minimum, then pin it). Every solve is settled, and
-    no ice share lies strictly between the branch minimum's share and 1.
-    Keep it under 2 s, or mark it `#[ignore = "heavy: flux sweep"]`;
-  - `frozen_at_uses_the_swapped_air`: with 1 bar of CO₂ swapped in, the
-    start temperature is the swapped air's threshold, which differs from
-    the inventory air's.
-- [ ] **Step 2: Run.** `cargo nextest run -p system settle`.
-  Expected: FAIL.
-- [ ] **Step 3: Implement** the rule of the Decisions in the bracket
-  branch of `albedo_fixed_point`: on closing across a turning point,
-  restart from that side's end with a fresh secant and bracket. Carry
-  `ZonalInputs` through `Settle`, `Climate` (`record.rs`) and `Chained`,
-  as plain values with no trace nodes.
+    window, then pin it), each solve from the warm start. Every solve is
+    settled, with no `cycles`. The test prints the saddle-node: the
+    lowest flux that keeps a partial cap, its mean and its cap share,
+    which mapgen1 expects to be warmer than `T_cov` and below 78 %. Keep
+    it under 2 s, or mark it `#[ignore = "heavy: flux sweep"]`.
+
+  If all three pass on today's code, no rule goes into
+  `albedo_fixed_point` (mapgen1's review). If one fails, stop and show
+  the user the failing case before writing any rule.
+- [ ] **Step 2: Write the failing test of the thresholds:**
+  `frozen_at_uses_the_swapped_air`. With 1 bar of CO₂ swapped in, the
+  start temperature is the swapped air's threshold, which differs from
+  the inventory air's. Run `cargo nextest run -p system settle`.
+  Expected: FAIL (the start is still the constant 254 K).
+- [ ] **Step 3: Implement** `warm_start` and `frozen_at` on the body's
+  thresholds. Carry `ZonalInputs` through `Settle`, `Climate`
+  (`record.rs`) and `Chained`, as plain values with no trace nodes.
 - [ ] **Step 4: Run** `cargo nextest run -p system`. Expected: PASS,
   apart from the pinned 2d-3 validations (Earth, Venus, Titan, the
   snowball thresholds in `branches_tests.rs` and `heavy_tests.rs`).
@@ -758,8 +812,11 @@ snow), and equal-time steps.
     section in the present tense;
   - the calibrations carry the values that ran, including ν or
     `ICE_LINE_TEMPERATURE` if Task 4 or Task 6 refitted them;
-  - the departures add "one ice extent per planet" and "a companion's
-    light rides the planet's orbit".
+  - the departures add "one ice extent per planet", "a companion's light
+    rides the planet's orbit" and "past e ≈ 0.95 the perihelion passage
+    is resolved more coarsely (768 steps)";
+  - the section on the ice line says where Earth's saddle-node sits, as
+    Task 7 printed it.
 - Modify: `docs/science/planet-atmospheres.md` l.2673, l.2693 and l.2713;
   `docs/science/axial-tilt-climate.md` l.213 and l.340;
   `docs/science/eccentric-orbits.md` l.329: from the future to the
