@@ -86,6 +86,7 @@ fn write_png_stages_then_leaves_only_the_file() {
 
 #[test]
 fn the_dry_ramp_has_no_blue() {
+    // A display choice (see `Ramp::dry`): no stop or blend is bluish.
     for step in 0..=72 {
         let v = -8000.0 + 250.0 * step as f32;
         let [r, g, b] = Ramp::dry().colour(v);
@@ -99,29 +100,29 @@ fn a_world_with_sea_is_drawn_with_the_sea_ramp() {
     sea[0] = 1;
     let w = relief_world(Some(sea));
     let ramp = ramp_for(&w, &FieldId(Code::of(HEIGHT)));
-    assert_eq!(ramp.colour(-100.0), Ramp::relief().colour(-100.0));
+    assert_ne!(Ramp::relief().colour(-100.0), Ramp::dry().colour(-100.0));
+    for v in [-100.0, 500.0] {
+        assert_eq!(ramp.colour(v), Ramp::relief().colour(v));
+    }
 }
 
 #[test]
-fn a_dry_world_is_drawn_dry() {
-    let w = relief_world(Some(vec![0; 6]));
-    let ramp = ramp_for(&w, &FieldId(Code::of(HEIGHT)));
-    assert_eq!(ramp.colour(-100.0), Ramp::dry().colour(-100.0));
-}
-
-#[test]
-fn a_world_without_a_sea_field_is_drawn_dry() {
-    let w = relief_world(None);
-    let ramp = ramp_for(&w, &FieldId(Code::of(HEIGHT)));
-    assert_eq!(ramp.colour(-100.0), Ramp::dry().colour(-100.0));
+fn a_world_without_a_sea_cell_is_drawn_dry() {
+    // A mask of zeros, and no mask at all.
+    for w in [relief_world(Some(vec![0; 6])), relief_world(None)] {
+        let ramp = ramp_for(&w, &FieldId(Code::of(HEIGHT)));
+        for v in [-100.0, 500.0] {
+            assert_eq!(ramp.colour(v), Ramp::dry().colour(v));
+        }
+    }
 }
 
 #[test]
 fn the_sea_mask_has_its_own_ramp() {
     let w = relief_world(Some(vec![1, 0, 0, 0, 0, 0]));
     let ramp = ramp_for(&w, &FieldId(Code::of(SEA)));
-    assert_eq!(ramp.colour(1.0), Ramp::sea_mask().colour(1.0));
-    assert_eq!(ramp.colour(0.0), Ramp::sea_mask().colour(0.0));
+    assert_eq!(ramp.colour(0.0), [166, 128, 88]);
+    assert_eq!(ramp.colour(1.0), [44, 127, 184]);
 }
 
 #[test]

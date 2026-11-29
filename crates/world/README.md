@@ -74,9 +74,14 @@ The height is stored as `relief.height`, `u16` over plus or minus 25 km
 at or under 0 m on a world with an ocean share above 0, 0 elsewhere. A
 world without liquid has no sea cell, and neither, for now, has a world
 of hydrocarbons, nitrogen or lava, whose `ocean_share` the system engine
-publishes as 0. The mask is cut from the same share as the sea level, so
-the two never disagree; the climate (W3) reads it for heat capacity and
-moisture. The same seed gives the same
+publishes as 0, nor a frozen ocean (a snowball world), which the engine
+publishes without liquid until W3's system change gives it a share. The
+mask is cut from the same share as the sea level, before the height is
+quantised for storage: it is the authority on what is sea. A stored
+height decodes within half a quantisation step (under 0.4 m) of its
+value, so the cell at the sea level itself may read slightly above 0
+once cached; read the mask, not the sign of the height. The climate (W3)
+reads it for heat capacity and moisture. The same seed gives the same
 relief. The tier-3 census is `crates/world/tests/relief_heavy.rs`
 (`mise run test:heavy`): it asserts the land share, the sea floor over
 1 km, Venus within 1 km, no saturation, Earth's H and determinism, and

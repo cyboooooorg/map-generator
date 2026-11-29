@@ -107,9 +107,10 @@ map-generator [--root PATH] [--cache-budget SIZE] world --body BODY --out DIR
 | `--root PATH` | The store's root directory. Default `map-generator-store` |
 | `--cache-budget SIZE` | The cache budget in bytes, with `KiB`, `MiB`, `GiB` or `TiB`. Default 2 GiB. SI suffixes (`MB`) are refused |
 
-The height of a world without a sea (no liquid, or a liquid other than
-water for now) is drawn without blues, from dark brown in the lows to
-pale in the highs; a world with a sea keeps blues under the sea.
+The height of a world without a sea (no liquid, a liquid other than
+water, or a frozen ocean, for now) is drawn without blues, from dark
+brown in the lows to pale in the highs; a world with a sea keeps blues
+under the sea.
 
 The `system` flags (`--seed` and the others) mean what they mean for
 `system`, and a drawn seed is announced on stderr the same way.

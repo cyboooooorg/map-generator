@@ -406,6 +406,8 @@ mod tests {
         let first = run(&store, &inputs(), &request, |_| timelines(false)).unwrap();
         assert!(!first.timelines_cached && !first.world_cached);
         assert_eq!(first.system, first.key.system);
+        let stored = WorldCache::get(&store, &first.key).unwrap().unwrap();
+        assert!(stored.field(&FieldId(Code::of(SEA))).is_some());
         let bytes = fs::read(&first.exported.png).unwrap();
 
         let second = run(

@@ -239,13 +239,23 @@ tree).
   line; the map does not choose its own. Ice on land at altitude
   (glaciers, caps on high ground) follows from the cell's own
   temperature, and its layer is W4's (surface layers).
+- **Frozen oceans.** Today a snowball's water is published without a
+  `SurfaceLiquid` (`science::surface::liquid` returns water only between
+  melting and boiling), so its `ocean_share` is `None` and the sea mask
+  is empty: the frozen sea would get land's heat capacity. The system PR
+  (step 3) publishes the ocean share of a frozen ocean too, so the relief
+  cuts its sea level and mask as for a liquid one and W3 puts sea ice
+  over it.
+- The mask is the authority on what is sea, not the sign of a cached
+  height: the height is quantised for storage (a step under a metre) and
+  the cell at the sea level may read slightly above 0 once decoded.
 - Only water seas for now: `ocean_share` is 0 for hydrocarbons,
   nitrogen and lava (mapgen1's follow-up), so such worlds are dry on the
   mask and in W3 until the relief reads them.
 - The four climate states: Temperate as above; Snowball and Frozen give
-  the profile the solver settled (ice-covered, the mask still marks the
-  sea under its ice); Runaway has no liquid and its profile is near
-  uniform, with no special case in `world` beyond what the profile says.
+  the profile the solver settled (ice-covered); Runaway has no liquid
+  and its profile is near uniform, with no special case in `world`
+  beyond what the profile says.
 
 ## Tests
 
