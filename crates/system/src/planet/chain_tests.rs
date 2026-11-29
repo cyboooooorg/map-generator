@@ -624,6 +624,7 @@ fn model_reuses_an_adopted_chain_on(seed: u64, mass: f64, au: f64) {
 }
 
 #[test]
+#[ignore = "heavy: the hot trial solved on both paths, 16 s in CI at opt-level 0; the cold trial keeps the reuse in tier 1"]
 fn model_reuses_an_adopted_chain_hot() {
     model_reuses_an_adopted_chain_on(HOT_SEED, ROCKY_MASS, HOT_ORBIT_AU);
 }
