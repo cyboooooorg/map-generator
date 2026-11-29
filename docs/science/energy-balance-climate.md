@@ -165,7 +165,13 @@ cycle over the continents".
   airless body keeps a capacity.
 - **The sea** holds a mixed layer: 75 m in NCC81 and in North, Mengel &
   Short (1983), 3.1 × 10⁸ J m⁻² K⁻¹ (derived). WK97 take 50 m, fitted to
-  their seasonal amplitudes.
+  their seasonal amplitudes. The model adds the air column above it:
+  3.20 × 10⁸ J m⁻² K⁻¹ for Earth, the value $\nu$ is fitted with.
+- **One co-albedo per band.** Land and sea share the band's co-albedo,
+  as in NCC81 ("For simplicity we have assumed the co-albedos for land
+  and ocean areas to be the same"). With nothing else that acts on one
+  column alone, their annual means are then equal for any land share,
+  and only their seasonal swings differ (study 42 § 7).
 
 With the ice line held at its annual place, the seasonal problem is
 linear. Each mode $n$ and each harmonic $k$ of the year responds as a
@@ -270,9 +276,10 @@ study 42:
 3. **The two temperatures become the planet's own**: the lowest and the
    highest mean of the stable branch, computed for the body and for the
    air the solve uses (the frozen branch swaps its CO₂). For Earth they
-   become about 256.9 K and 291.8 K with two modes (255.6 K and 292.9 K
+   become about 256.9 K and 291.8 K with two modes (255.7 K and 292.7 K
    with modes 2 to 6), instead of 254 K and 296 K: Earth's snowball
-   threshold rises by 2 to 3 K.
+   threshold rises by 2 to 3 K and its ice-free threshold falls by 3 to
+   4 K.
 4. **After convergence, once**: the seasonal profile, land and sea
    apart, by latitude band and by equal-time season step from the
    northern spring equinox, solved in closed form. The timeline
@@ -294,15 +301,16 @@ chain listed in study 42, § 12.
   $Q = 1361/4 = 340.25$ W m⁻² (the NASA Earth fact sheet), the solver's
   $B = 1.98$ and the solver's co-albedos for Earth (0.720 ice-free, 0.473
   under ice: its Bond albedo at 288 K under its clouds with no ground ice
-  and with ice everywhere). It gives 0.495 W m⁻² K⁻¹ with two modes and
-  0.489 with modes 2 to 6; #796 fits it in the truncation it runs. That
-  is 8 to 9 % below the lowest published value (0.54): our $B$ is lower,
+  and with ice everywhere), the ice edge fitted with it. It gives
+  0.495 W m⁻² K⁻¹ with two modes and 0.494 with modes 2 to 6, which #796
+  runs. That is 8 % below the lowest published value (0.54): our $B$ is
+  lower,
   and a co-albedo that only steps at the ice edge carries less of the
   latitude shape than Earth's observed one, so less transport is needed.
   Every source fits this value to Earth; none derives it. A check it was
   not fitted on: with modes 2 to 6 the model gives $T_4 = -3.0$ °C at
   Earth's edge, against the observed −3.5 °C; the contrast is then
-  44.3 K (42.0 K with two modes).
+  44.5 K (42.0 K with two modes).
 - **$\nu = 0.54$ W m⁻² K⁻¹, the land–sea coupling.** Fitted, in the same
   model, on the northern hemisphere's seasonal amplitude, 15.5 °C. The
   southern hemisphere then comes out at 7.2 °C (NCC81: "about 8 °C"),
@@ -343,7 +351,13 @@ These hold once #796 lands:
   ($T_4 = 0.5$ °C).
 - **No seasonal snow in the albedo.** The ice line is the annual one.
 - **One co-albedo for land and sea**, as NCC81 take it; ice-covered sea
-  counts as land.
+  counts as land. It is also what keeps the land and sea annual means
+  equal in each band, which the map (W3a, #797) relies on.
+- **Hysteresis near the turning points.** Where an ice-free state and a
+  small cap or belt both balance, the engine keeps the ice: at 90° of
+  tilt over about 3 K (Rose et al. 2017's small ice-belt instability),
+  on Earth over 0.1 K at the cusp near the pole (study 42 § 10). A
+  planet that came from a warmer past would stay ice-free.
 - **No latitude shape of the albedo** but the ice step: a warm planet
   with no ice is somewhat flatter than its clouds would make it (#801).
 - **Slow rotators that are not locked keep the zonal form**: no
