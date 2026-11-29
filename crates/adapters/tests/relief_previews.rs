@@ -13,7 +13,7 @@ const WIDTH: u32 = 2048;
 
 fn preview(name: &str, rank: u32, state: &PlanetState) {
     let grid = Grid::for_radius(Metre::from(*state.bulk.radius.value()), CELL);
-    let field = generate(state, Seed::new(1), &grid).unwrap();
+    let field = generate(state, Seed::new(1), &grid).unwrap().height;
     let body = Designation::planet(SystemNumber::new(10_001).unwrap(), rank).unwrap();
     let mut world = World::new(grid, body, 0, system::ENGINE_VERSION, world::ENGINE_VERSION);
     let id = FieldId(timeline::Code::new(HEIGHT.to_string()).unwrap());

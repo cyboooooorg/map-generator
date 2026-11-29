@@ -25,8 +25,9 @@ object.
   `width x width/2`. Each pixel is the area-weighted mean of the cells in
   its footprint, or the weighted mode for a categorical field. Pure and
   deterministic; colours and PNG encoding live in `adapters`.
-- `relief::generate(state, seed, grid)`: the height field `relief.height`
-  of one body, in metres **above sea level** (see below).
+- `relief::generate(state, seed, grid)`: a `Relief` with the height field
+  `relief.height` of one body, in metres **above sea level**, and its sea
+  mask `relief.sea` (see below).
 
 ## Fixtures
 
@@ -67,8 +68,15 @@ the body seed (no shared stream):
    below it (the area mean on a world without liquid) is subtracted, so
    0 m is the sea.
 
-The field is stored as `relief.height`, `u16` over plus or minus 25 km
-(`HEIGHT_RANGE`), a step under a metre. The same seed gives the same
+The height is stored as `relief.height`, `u16` over plus or minus 25 km
+(`HEIGHT_RANGE`), a step under a metre. The sea mask `relief.sea`
+(`sea_mask`) is `u8`, categorical, stored exactly: 1 where the height is
+at or under 0 m on a world with an ocean share above 0, 0 elsewhere. A
+world without liquid has no sea cell, and neither, for now, has a world
+of hydrocarbons, nitrogen or lava, whose `ocean_share` the system engine
+publishes as 0. The mask is cut from the same share as the sea level, so
+the two never disagree; the climate (W3) reads it for heat capacity and
+moisture. The same seed gives the same
 relief. The tier-3 census is `crates/world/tests/relief_heavy.rs`
 (`mise run test:heavy`): it asserts the land share, the sea floor over
 1 km, Venus within 1 km, no saturation, Earth's H and determinism, and

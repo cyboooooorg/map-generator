@@ -252,7 +252,7 @@ where
     let (world, world_cached) = match WorldCache::get(store, &key)? {
         Some(world) => (world, true),
         None => {
-            let field = relief::generate(state, timeline.seed, &grid)?;
+            let field = relief::generate(state, timeline.seed, &grid)?.height;
             let mut world = World::new(grid, key.body, key.keyframe, key.engine, key.world);
             world
                 .insert(FieldId(Code::of(HEIGHT)), field)
