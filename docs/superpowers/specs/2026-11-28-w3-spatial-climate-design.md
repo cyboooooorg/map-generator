@@ -96,8 +96,8 @@ How far the profile enters the solver (user's choice: A2):
   keeps the mean. A seasonal diffusive energy balance model, constrained
   to that mean, replaces the fixed contrast in `ice_line_share` and
   `sunlit_cap` inside the existing albedo fixed point (`climate/settle.rs`
-  `albedo_fixed_point`). Planet 2d-3's solver, snowball thresholds and
-  thermostat stay as they are.
+  `albedo_fixed_point`). Planet 2d-3's solver and thermostat stay; its
+  snowball threshold follows the profile (below).
 - A1. The model becomes the solver (zonal energy balance with local
   ice-albedo feedback, the mean follows). Rejected for now: it reopens
   2d-3 (`SNOWBALL_WARM_BAR`, `THAW_STEPS`, the thermostat, the Earth,
@@ -172,10 +172,21 @@ parallel.
   out near the 42 K it replaces; the study checks it, and
   `ICE_LINE_TEMPERATURE` (a calibration fitted with 42 K, `cover.rs`
   102-107, study 24 §6) is refitted if not, with its doc comment and the
-  study's section. Away from Earth's tilt, pressure and rotation the ice share moves:
-  that is the point of A2. The 2d-3 validations (Earth, Venus, Titan,
-  snowball thresholds) are re-run, not re-tuned; any that moves is shown
-  to the user.
+  study's section. Away from Earth's tilt, pressure and rotation the
+  ice share moves: that is the point of A2. The 2d-3 validations (Earth,
+  Venus, Titan, snowball thresholds) are re-run, not re-tuned; any that
+  moves is shown to the user.
+- **The two temperatures derived from the contrast follow the profile**
+  (user's decision, 2026-11-29, after mapgen1's review).
+  `ICE_COVERED_TEMPERATURE` (`T_ice − C/3`, about 254 K) and
+  `ICE_FREE_TEMPERATURE` (`T_ice + 2C/3`, about 296 K), `cover.rs`
+  116-128, come from the 42 K too; `settle.rs` uses them for the wet
+  solve's warm start (:559) and the frozen branch (:843-851: the
+  thermostat's CO₂ at the ice-covered temperature, the snowball threshold
+  of 2d-3). They become the planet's own: the means at which its profile
+  puts the ice line at the equator and at the pole. The ice line and the
+  entry into the frozen branch then always agree; the snowball thresholds
+  move for planets whose tilt, air or rotation differ from Earth's.
 - **Every planet with a surface gets a profile**, ice or not, dry or
   wet. `sunlit_cap` reads it only when there is ice. Without an
   atmosphere the diffusion goes to zero and the profile is local
