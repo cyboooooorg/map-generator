@@ -816,7 +816,14 @@ snow), and equal-time steps.
     rides the planet's orbit" and "past e ≈ 0.95 the perihelion passage
     is resolved more coarsely (768 steps)";
   - the section on the ice line says where Earth's saddle-node sits, as
-    Task 7 printed it.
+    Task 7 printed it;
+  - from mapgen1's review of #802 (in #796's Fix list): "The seasons"
+    and the departure "One co-albedo for land and sea" say that land and
+    sea share the band's co-albedo, so their annual means are equal for
+    any land share (study 42 §7); the sea's capacity is the 75 m mixed
+    layer plus the air column, 3.20 × 10⁸ J m⁻² K⁻¹, the value ν was
+    fitted with; next to the snowball threshold rising by 2 to 3 K, the
+    ice-free threshold falling by 3 to 4 K.
 - Modify: `docs/science/planet-atmospheres.md` l.2673, l.2693 and l.2713;
   `docs/science/axial-tilt-climate.md` l.213 and l.340;
   `docs/science/eccentric-orbits.md` l.329: from the future to the
