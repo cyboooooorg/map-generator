@@ -337,6 +337,10 @@ These hold once #796 lands:
   damped than in NCC81's model; one coupling cannot set both the size
   and the timing of the swing. $\nu$ also absorbs what the model leaves
   out: one land share per hemisphere, and no seasonal snow in the albedo.
+- **No Hadley cell.** Only the ice step flattens the tropics. On Earth
+  that is enough ($T_4 = -3.0$ °C against the observed −3.5 °C), but a
+  planet with no ice keeps the rounder tropics of NCC81's smooth model
+  ($T_4 = 0.5$ °C).
 - **No seasonal snow in the albedo.** The ice line is the annual one.
 - **One co-albedo for land and sea**, as NCC81 take it; ice-covered sea
   counts as land.
