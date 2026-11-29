@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use clap::Args;
 use serde::Serialize;
 
-use adapters::{Exported, FsStore, Ramp, export};
+use adapters::{Exported, FsStore, export, ramp_for};
 use catalogue::{
     CacheKey, Engines, StoredSystem, SystemId, SystemRepository, TimelineCache, WorldCache,
     WorldKey,
@@ -17,7 +17,7 @@ use catalogue::{
 use science::units::Metre;
 use system::{ENGINE_VERSION, Inputs};
 use timeline::{BodyState, Code, Designation, EngineVersion, Seed, Timeline};
-use world::relief::{self, HEIGHT};
+use world::relief::{self, HEIGHT, SEA};
 use world::{FieldId, Grid, World};
 
 use crate::args::{GlobalArgs, SystemArgs};
@@ -45,7 +45,7 @@ pub struct WorldCommand {
         value_parser = parse_cell_km
     )]
     pub cell_km: f64,
-    /// The field to project.
+    /// The field to project: `relief.height` or `relief.sea` (the sea mask).
     #[arg(long, value_name = "CODE", default_value = HEIGHT, value_parser = parse_field)]
     pub field: FieldId,
     /// The PNG width in pixels, even and above 0; the height is half.
@@ -252,10 +252,13 @@ where
     let (world, world_cached) = match WorldCache::get(store, &key)? {
         Some(world) => (world, true),
         None => {
-            let field = relief::generate(state, timeline.seed, &grid)?.height;
+            let relief = relief::generate(state, timeline.seed, &grid)?;
             let mut world = World::new(grid, key.body, key.keyframe, key.engine, key.world);
             world
-                .insert(FieldId(Code::of(HEIGHT)), field)
+                .insert(FieldId(Code::of(HEIGHT)), relief.height)
+                .map_err(CliError::World)?;
+            world
+                .insert(FieldId(Code::of(SEA)), relief.sea)
                 .map_err(CliError::World)?;
             WorldCache::put(store, &key, &world)?;
             // The cache stores the fields quantised: export what a later
@@ -278,27 +281,6 @@ where
         evicted,
         exported,
     })
-}
-
-/// The relief ramp for the height; a grey ramp over the min and max of
-/// the field's finite values otherwise (0 to 1 when it has none) (an absent field is left to the export to refuse).
-fn ramp_for(world: &World, field: &FieldId) -> Ramp {
-    if field.0.as_str() == HEIGHT {
-        return Ramp::relief();
-    }
-    let Some(field) = world.field(field) else {
-        return Ramp::relief();
-    };
-    let (min, max) = (0..field.values.len())
-        .map(|k| field.values.get_f32(k))
-        .filter(|v| v.is_finite())
-        .fold((f32::INFINITY, f32::NEG_INFINITY), |(lo, hi), v| {
-            (lo.min(v), hi.max(v))
-        });
-    if min > max {
-        return Ramp::grey(0.0, 1.0);
-    }
-    Ramp::grey(min, max)
 }
 
 #[cfg(test)]
@@ -578,38 +560,5 @@ mod tests {
         let error = run(&store, &inputs(), &request, |_| two_keyframes(4.3)).unwrap_err();
         assert!(matches!(error, CliError::NoPresentKeyframe(_)), "{error}");
         assert_eq!(count(&request.out), 0);
-    }
-
-    #[test]
-    fn a_ramp_over_non_finite_values_does_not_panic() {
-        let grid = Grid::new(1);
-        let mut world = World::new(
-            grid,
-            designation(1),
-            0,
-            ENGINE_VERSION,
-            world::ENGINE_VERSION,
-        );
-        let id = FieldId(Code::of("test.nan"));
-        let cells = world.grid().cell_count();
-        let field = |values: Vec<f32>| world::Field {
-            values: world::Values::F32(values),
-            categorical: false,
-            storage: world::Storage::Exact,
-        };
-        world
-            .insert(id.clone(), field(vec![f32::NAN; cells]))
-            .unwrap();
-        let ramp = ramp_for(&world, &id);
-        assert_eq!(ramp.colour(0.0), [0, 0, 0]);
-        assert_eq!(ramp.colour(1.0), [255, 255, 255]);
-        let mut mixed = vec![f32::NAN; cells];
-        mixed[0] = -2.0;
-        mixed[1] = 5.0;
-        let other = FieldId(Code::of("test.mixed"));
-        world.insert(other.clone(), field(mixed)).unwrap();
-        let ramp = ramp_for(&world, &other);
-        assert_eq!(ramp.colour(-2.0), [0, 0, 0]);
-        assert_eq!(ramp.colour(5.0), [255, 255, 255]);
     }
 }

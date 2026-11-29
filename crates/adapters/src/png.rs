@@ -2,7 +2,9 @@
 
 use std::path::Path;
 
-use world::Raster;
+use timeline::Code;
+use world::relief::{HEIGHT, SEA};
+use world::{FieldId, Raster, World};
 
 use crate::store::write_atomic;
 
@@ -50,6 +52,27 @@ impl Ramp {
         ])
     }
 
+    /// The relief ramp of a world without a sea, for heights in metres
+    /// from its datum: no blue, a tint from dark brown in the lows to
+    /// pale in the highs, as the topographic maps of Mars.
+    ///
+    /// A display choice, not a physical value.
+    pub fn dry() -> Ramp {
+        Ramp::new(vec![
+            (-8000.0, [62, 44, 34]),
+            (-2000.0, [118, 86, 62]),
+            (0.0, [166, 128, 88]),
+            (2000.0, [204, 170, 122]),
+            (5000.0, [232, 214, 180]),
+            (10000.0, [250, 250, 246]),
+        ])
+    }
+
+    /// The sea mask's two colours: land 0, sea 1. A display choice.
+    pub fn sea_mask() -> Ramp {
+        Ramp::new(vec![(0.0, [166, 128, 88]), (1.0, [44, 127, 184])])
+    }
+
     /// The colour of `v`; NaN is black.
     pub fn colour(&self, v: f32) -> [u8; 3] {
         if v.is_nan() {
@@ -72,6 +95,40 @@ impl Ramp {
         }
         self.stops[self.stops.len() - 1].1
     }
+}
+
+/// The ramp a field of `world` is drawn with.
+///
+/// - `relief.height`: [`Ramp::relief`] when the world has a sea cell in
+///   `relief.sea`, [`Ramp::dry`] otherwise (no mask counts as dry);
+/// - `relief.sea`: [`Ramp::sea_mask`];
+/// - another field: grey over the min and max of its finite values (0
+///   to 1 when it has none); an absent field gets [`Ramp::relief`], and
+///   the export refuses it.
+pub fn ramp_for(world: &World, field: &FieldId) -> Ramp {
+    match field.0.as_str() {
+        HEIGHT => {
+            let sea = world.field(&FieldId(Code::of(SEA)));
+            let wet =
+                sea.is_some_and(|sea| (0..sea.values.len()).any(|k| sea.values.get_f32(k) == 1.0));
+            return if wet { Ramp::relief() } else { Ramp::dry() };
+        }
+        SEA => return Ramp::sea_mask(),
+        _ => {}
+    }
+    let Some(field) = world.field(field) else {
+        return Ramp::relief();
+    };
+    let (min, max) = (0..field.values.len())
+        .map(|k| field.values.get_f32(k))
+        .filter(|v| v.is_finite())
+        .fold((f32::INFINITY, f32::NEG_INFINITY), |(lo, hi), v| {
+            (lo.min(v), hi.max(v))
+        });
+    if min > max {
+        return Ramp::grey(0.0, 1.0);
+    }
+    Ramp::grey(min, max)
 }
 
 /// The raster as a PNG file (8-bit RGB), coloured through `ramp`.
