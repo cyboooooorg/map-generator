@@ -38,7 +38,7 @@ fn grid_of(state: &PlanetState) -> Grid {
 
 fn heights(state: &PlanetState, seed: u64) -> (Grid, Vec<f32>) {
     let grid = grid_of(state);
-    let field = generate(state, Seed::new(seed), &grid).unwrap();
+    let field = generate(state, Seed::new(seed), &grid).unwrap().height;
     let Values::F32(h) = field.values else {
         panic!("heights are f32")
     };

@@ -39,6 +39,27 @@ impl Error for ReliefError {}
 /// The code of the height field.
 pub const HEIGHT: &str = "relief.height";
 
+/// The code of the sea mask: 1 where the surface is under the sea, 0
+/// elsewhere.
+pub const SEA: &str = "relief.sea";
+
+/// The fields the relief lays on the grid.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Relief {
+    /// [`HEIGHT`]: metres above the sea.
+    pub height: Field,
+    /// [`SEA`]: `u8`, categorical, stored exactly.
+    pub sea: Field,
+}
+
+/// The sea mask of `heights`, given above the sea: 1 where a cell is at
+/// or under the sea, 0 elsewhere. A dry world (no liquid, or a share of
+/// 0) has no sea cell, whatever its heights.
+pub fn sea_mask(heights: &[f32], ocean_share: Option<Fraction>) -> Vec<u8> {
+    let wet = ocean_share.is_some_and(|share| share.get() > 0.0);
+    heights.iter().map(|&h| u8::from(wet && h <= 0.0)).collect()
+}
+
 /// The height of the sea: the quantile that leaves `ocean_share` of the
 /// area below it, the area mean on a dry world (no liquid, or a share of
 /// 0), the maximum for a share of 1.
@@ -49,13 +70,14 @@ pub fn sea_level(grid: &Grid, heights: &[f32], ocean_share: Option<Fraction>) ->
     }
 }
 
-/// The height of every cell of `grid` above the sea, in metres, of the
-/// body whose state is `state` and whose seed is `seed`.
+/// The height of every cell of `grid` above the sea, in metres, and the
+/// sea mask cut from the same ocean share, of the body whose state is
+/// `state` and whose seed is `seed`.
 ///
 /// # Errors
 ///
 /// [`ReliefError::NoSurface`] when the state has no solid surface.
-pub fn generate(state: &PlanetState, seed: Seed, grid: &Grid) -> Result<Field, ReliefError> {
+pub fn generate(state: &PlanetState, seed: Seed, grid: &Grid) -> Result<Relief, ReliefError> {
     let forcing = Forcing::read(state)?;
     let (mut height, continental) = continents(grid, seed, &forcing);
     let (weight, arcs) = if forcing.plates {
@@ -81,19 +103,25 @@ pub fn generate(state: &PlanetState, seed: Seed, grid: &Grid) -> Result<Field, R
     for ((h, m), c) in height.iter_mut().zip(&ranges).zip(&cones) {
         *h += m + c;
     }
-    let sea = sea_level(grid, &height, forcing.ocean_share);
+    let level = sea_level(grid, &height, forcing.ocean_share);
     for h in &mut height {
-        *h -= sea;
+        *h -= level;
     }
+    let sea = Field {
+        values: Values::U8(sea_mask(&height, forcing.ocean_share)),
+        categorical: true,
+        storage: Storage::Exact,
+    };
     let range = HEIGHT_RANGE.0 as f32;
-    Ok(Field {
+    let height = Field {
         values: Values::F32(height),
         categorical: false,
         storage: Storage::U16 {
             min: -range,
             max: range,
         },
-    })
+    };
+    Ok(Relief { height, sea })
 }
 
 /// The orogeny weight of the plates kept on the `continental` cells only,

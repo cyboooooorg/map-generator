@@ -9,6 +9,6 @@ mod store;
 mod world_codec;
 
 pub use export::{ExportError, Exported, export};
-pub use png::{Ramp, encode_png, write_png};
+pub use png::{Ramp, encode_png, ramp_for, write_png};
 pub use store::{FsStore, StoreError};
 pub use world_codec::{CodecError, decode, encode};
