@@ -2667,8 +2667,9 @@ far:
   [Wiki](https://github.com/cyboooooorg/map-generator/wiki/42-seasonal-energy-balance),
   § 2), and #796 swaps it for that model solved for each planet, its
   contrast set by its own tilt, air and rotation. The two derived
-  temperatures then become the planet's own means at which its profile
-  puts the ice line at the equator and at the pole. See
+  temperatures then become the planet's own: the lowest and highest
+  means of the stable branch of its ice line, about 256.9 K and 291.8 K
+  for Earth instead of 254 K and 296 K (study 42, § 5). See
   [How warm is each latitude?](energy-balance-climate.md).
 
 **Calibration of the ice line** (`ICE_LINE_TEMPERATURE`, −5 °C, kept). Budyko
@@ -2706,9 +2707,10 @@ against 0.29 to 0.31. Counted by sunlight, Earth's ground is 0.1445
 light) and its Bond albedo 0.304: the ground is still 0.023 over the
 CERES value, the Bond albedo inside the 0.29 to 0.31 target. The
 weighting stays with #796 (not written yet); only the edge `x_s` comes
-from the planet's own profile instead of the 42 K, and past a tilt of
+from the planet's own profile instead of the 42 K. Past a tilt of
 54.7° the ice can form an equatorial belt rather than a cap (study 42,
-§ 10; [How warm is each latitude?](energy-balance-climate.md)).
+§ 10), which `sunlit_cap` does not weigh: the plan of #796 settles that
+case ([How warm is each latitude?](energy-balance-climate.md)).
 
 - *The coefficient* (`Source:`). Nadeau & McGehee 2021 (*J. Math. Anal.
   Appl.*, 125129, doi:10.1016/j.jmaa.2021.125129; full text read in

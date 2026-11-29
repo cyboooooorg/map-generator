@@ -207,7 +207,8 @@ whole climate from the left of the chart above to the right.
 The steps below are the legacy app's (`legacy-final`); the rewrite has
 no map temperature yet. Its planned profile by latitude and season, from
 an energy balance model solved for each planet in the system engine
-(issue #796, not written yet), is described in
+(issue #796, not written yet) and laid out on the map by W3a (#797), is
+described in
 [How warm is each latitude, and how much do the seasons
 swing?](energy-balance-climate.md); this section is rewritten once it
 lands.
@@ -331,8 +332,8 @@ chosen in
 
 ### Where it departs from the science
 
-These are the legacy app's. With issue #796 (not written yet) the
-first, second and fifth change: the profile comes from an energy
+These are the legacy app's. With issue #796 and W3a (#797), not written
+yet, the first, second and fifth change: the profile comes from an energy
 balance model whose heat transport depends on the air and the rotation,
 the seasons from the heat capacities of land and sea, and the seasons
 of an eccentric orbit from Kepler's equation (see
