@@ -250,7 +250,7 @@ tree).
   height: the height is quantised for storage (a step under a metre) and
   the cell at the sea level may read slightly above 0 once decoded.
 - Only water seas for now: `ocean_share` is 0 for hydrocarbons,
-  nitrogen and lava (mapgen1's follow-up), so such worlds are dry on the
+  nitrogen and lava (#773), so such worlds are dry on the
   mask and in W3 until the relief reads them.
 - The four climate states: Temperate as above; Snowball and Frozen give
   the profile the solver settled (ice-covered); Runaway has no liquid
