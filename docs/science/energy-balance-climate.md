@@ -1,0 +1,454 @@
+# How warm is each latitude, and how much do the seasons swing?
+
+Seen from: the climate of every planet with a surface, through its ice
+line (the share of its disc under ice, which sets its albedo) and, once
+W3 lands, through the temperature of each latitude and each season on
+the map. The study behind this page is
+[Wiki study 42](https://github.com/cyboooooorg/map-generator/wiki/42-seasonal-energy-balance)
+(issue #795). The code that will follow it is issue #796, not written
+yet: [In the app](#in-the-app) says what the engine does today and what
+issue #796 will change.
+
+## Short answer
+
+A planet's global climate sets one number, its mean surface temperature.
+How that warmth is shared between the equator and the poles comes from
+two things: where the light falls (the tilt) and how much heat the air
+carries poleward. A diffusive energy balance model (EBM) writes the
+second as a diffusion along the meridian, with one coefficient $D$.
+Fitted to Earth's observed profile, it reproduces the 42 K between
+Earth's equator and poles in the annual mean.
+
+The model separates cleanly from a global climate solver. The transport
+only moves heat around, so the global mean depends on the absorbed light
+alone, never on $D$. A solver can keep its own mean and add the model's
+shape on top of it, an anomaly of zero mean.
+
+$D$ grows with the air's pressure and heat capacity, and falls with the
+square of the molar mass and of the rotation rate (Williams & Kasting
+1997). A thick, slowly turning air flattens the profile; a thin one,
+like Mars's, leaves each latitude close to its own radiative balance.
+
+Seasons follow from the same model once each latitude gets a heat
+capacity: a thin one over land (the air and half a metre of rock), a
+thick one over the sea (a 75 m mixed layer). The land swings and the sea
+lags. One coupling between the two, fitted on Earth's northern
+hemisphere, sets the size of the swing; its timing and the southern
+hemisphere are then checks.
+
+## The science
+
+### One equation, mode by mode
+
+North, Cahalan & Coakley (1981, eq. 22; NCC81 below) write the
+annual-mean temperature $T(x)$, with $x = \sin\varphi$ the sine of the
+latitude, as a balance at each latitude:
+
+$$
+-\frac{d}{dx}\left[D\,(1 - x^2)\,\frac{dT}{dx}\right] +
+  A + B\,T(x) = Q\,S(x)\,a(x, x_s)
+$$
+
+The first term is the heat carried poleward, a diffusion. $A + BT$ is
+the outgoing infrared, linear in the temperature (Budyko 1969). $Q$ is
+the global-mean light, $S(x)$ its share by latitude (mean 1), and $a$
+the co-albedo, the share of light absorbed, which drops at the ice edge
+$x_s$.
+
+Written in even Legendre polynomials, $T = \sum T_n P_n(x)$, each mode
+solves on its own (eqs. 28–31):
+
+$$
+T_n = \frac{Q\,H_n(x_s)}{n(n+1)\,D + B} \quad (n \ge 2), \qquad
+T_0 = \frac{Q\,H_0 - A}{B}, \qquad
+H_n(x_s) = (2n+1)\int_0^1 P_n(x)\,S(x)\,a(x, x_s)\,dx
+$$
+
+The mean $T_0$ holds "for any term that is the divergence of a flux
+which itself satisfies a zero condition at the endpoints" (p. 96): the
+transport never changes the mean. So a solver can keep its own
+non-linear mean, from its radiative column, and take from the model
+only the shape $\sum_{n \ge 2} T_n P_n(x)$. The one approximation is the
+linear infrared around that mean, and its slope $B$ is the only
+parameter that sets the sensitivity (NCC81, p. 103). NCC81 fit
+$B = 2.09$ W m⁻² K⁻¹ across Earth's latitudes; the slope of the
+engine's own column for Earth is 1.98 (see
+[Planet atmospheres](planet-atmospheres.md)).
+
+Diffusion weighs $n(n+1)$: $6D$ on the second mode against $2D$ on the
+first, three times more. That is why the annual profile (mostly $P_2$)
+feels the transport, and the seasons (mostly $P_1$) feel the heat
+capacity more.
+
+### Earth's 42 K
+
+NCC81 take Earth's observed $T_2 = -28.0$ °C and fit $D$ to it. The
+equator-to-pole contrast of the two modes is then $-1.5\,T_2 = 42$ K
+(derived): the 42 K the engine uses today is the two-mode contrast of
+Earth's observed profile. With more modes the contrast grows: the full
+fit North & Coakley (1979) made to Earth's zonal means is
+$302.3\text{ K} - 45.3\text{ K}\sin^2\varphi$ (as quoted by Spiegel,
+Menou & Scharf 2008, eq. 4). NCC81's own model gives $T_4 = 0.5$ °C
+where Earth has −3.5 °C: the real tropics are flatter, "probably due to
+mean motions in the tropical atmosphere (Hadley cell)" (p. 97).
+
+### The heat transport
+
+Williams & Kasting (1997, eq. 9; WK97) scale $D$ from the eddy heat
+flux of baroclinic waves:
+
+$$
+\frac{D}{D_0} = \frac{p}{p_0}\,\frac{c_p}{c_{p0}}
+\left(\frac{m}{m_0}\right)^{-2}\left(\frac{\Omega}{\Omega_0}\right)^{-2}
+$$
+
+with $p$ the surface pressure, $c_p$ the air's heat capacity, $m$ its
+molar mass and $\Omega$ the rotation rate, each against a reference
+state. Their worked case at 3.12 bar gives $D = 1.56\,D_0$, which the
+formula reproduces. Vladilo et al. (2013) use the same form.
+
+Its tested range is narrow: WK97 keep a 24 h day and test up to about
+3 bar; Vladilo et al. run 1/3 to 3 bar. Spiegel et al. (2008) warn that
+GCMs "do not necessarily support the extreme simplicity" of the
+$\Omega^{-2}$ law, and Ferreira et al. (2014) find in a GCM that $D$
+"is itself a function of the climate" (0.7–0.8 W m⁻² K⁻¹ at 23° and 90°
+of tilt, 0.15 at 54°). No source gives an exponent for the radius.
+
+Earth's value is fitted in every model to Earth's gradient: 0.649
+(NCC81), 0.58 (WK97), 0.54 (Spiegel et al. 2008), 0.600 (Vladilo et al.
+2013) W m⁻² K⁻¹, each with its own $B$ and albedo.
+
+### The ice line
+
+The ice edge is where the annual-mean profile crosses a fixed
+temperature, −10 °C in NCC81 after Budyko (1969):
+
+$$
+T_0 + \sum_{n \ge 2} \frac{Q\,H_n(x_s)\,P_n(x_s)}{n(n+1)\,D + B} = T_\text{ice}
+$$
+
+a root in $x_s$. The ice makes the forcing $H_n$ depend on $x_s$, so the
+ice line and the profile are solved together, and the mean at which
+the edge sits at $x_s$ is not monotone. Going poleward from an
+ice-covered equator, it first falls, then rises: two edges solve the
+same mean over a range of temperatures. The branch where the mean falls
+as the ice retreats (a large ice cap) is the unstable one of every
+model of this family (NCC81, § 2). Near the pole a step albedo also
+gives a small cusp, "an artifact of the mathematically convenient but
+physically unrealistic step function albedo" (p. 99).
+
+So the edge is the root on the stable branch, where the mean rises as
+the ice retreats. Below that branch's lowest mean, no partial-ice state
+exists and the planet freezes over; above its highest mean, it keeps no
+ice.
+
+Past a tilt of 54.7°, the poles receive more light in the annual mean
+than the equator ($s_2 = -\tfrac{5}{8} P_2(\cos\beta)$ changes sign),
+and ice forms as an equatorial belt instead of polar caps (Rose, Cronin
+& Bitz 2017; Ferreira et al. 2014).
+
+### The seasons
+
+NCC81 (§ 3, eqs. 54–59) give each latitude two columns, land and sea,
+because their heat capacities differ by thirty times: "about 0.16 B
+years (C_L) over land and about 4.7 B years (C_W) over the ocean mixed
+layer (75 m)". A coupling $\nu$ exchanges heat between the two. The
+other EBMs (WK97, Spiegel et al. 2008, Dressing et al. 2010, Vladilo et
+al. 2013, Bhatnagar et al. 2026) average the capacity over the band,
+which WK97 say makes them "underestimate the amplitude of the seasonal
+cycle over the continents".
+
+- **Land** holds the heat of its air column, $c_p p / g$, plus a thin
+  layer of ground. Vladilo et al. (eqs. A1–A2) give
+  10.1 × 10⁶ J m⁻² K⁻¹ for Earth's air, and $C_\text{solid} \approx 1
+  \times 10^6$ for "a layer of rock or ice with Δl = 0.5 m". So an
+  airless body keeps a capacity.
+- **The sea** holds a mixed layer: 75 m in NCC81 and in North, Mengel &
+  Short (1983), 3.1 × 10⁸ J m⁻² K⁻¹ (derived). WK97 take 50 m, fitted to
+  their seasonal amplitudes.
+
+With the ice line held at its annual place, the seasonal problem is
+linear. Each mode $n$ and each harmonic $k$ of the year responds as a
+damped slab (NCC81 eq. 58; Battisti's lecture notes, eqs. 34–36):
+
+$$
+\hat{T}_{nk} = \frac{Q\,\hat{H}_{nk}}{n(n+1)\,D + B + i\,k\,\omega\,C}
+$$
+
+so a large capacity shrinks the swing and delays it (amplitude
+$1/\sqrt{B^2 + (C\omega)^2}$, lag $\arctan(C\omega/B)$ for a lone
+slab). Solved this way, by a discrete Fourier transform over equal-time
+steps of the year, there is no time stepping and no spin-up. The EBMs
+that step in time need one: Spiegel et al. (2008) "at least 130 years",
+Vladilo et al. "fewer than 100 orbits", Bhatnagar et al. "at least 200
+model years".
+
+On Earth, NCC81's Table I gives the northern hemisphere's observed
+seasonal mode: 15.5 °C, lagging the sun by 32 days (derived from
+$-13.2\cos 2\pi t - 8.1\sin 2\pi t$).
+
+### Eccentric orbits
+
+Vladilo et al. (2013, appendix A.5) give the recipe: the light scales as
+$1/(r/a)^2$, the distance and the true anomaly come from Kepler's
+equation over a mean anomaly uniform in time, and the sun's declination
+is $\sin\delta = \sin\varepsilon\sin\lambda$, with $\lambda$ counted
+from the northern spring equinox through the longitude of perihelion.
+Equal-time steps recover the orbit's mean light $1/\sqrt{1 - e^2}$ to
+2 × 10⁻⁵ with 12 steps up to $e = 0.3$, 48 up to 0.5 and 96 at 0.7
+(study 42, § 8, derived).
+
+### Where the model stops
+
+- **Slow rotators.** The diffusion is a picture of mid-latitude eddies.
+  Showman et al. (2013) find that planets turning slower than about 10
+  Earth days may be "all tropics" worlds, with "minimal equator-pole
+  temperature differences"; Kaspi & Showman (2015) find the
+  equator-to-pole contrast growing with the rotation rate. Haqq-Misra et
+  al. (2018) put the slow regime of synchronous rotators at about 5 days
+  or more for an Earth-sized planet. $D \propto \Omega^{-2}$ already
+  flattens a slow rotator, the right way. A tidally locked planet is not
+  zonal at all: its light falls on one face (Koll & Abbot 2016 give the
+  onset of its day–night contrast).
+- **Thin air.** $D \propto p$ goes to zero, and each latitude tends to
+  its own radiative balance. For Mars at 6 mbar the scaling gives
+  $D \approx 0.0011$ W m⁻² K⁻¹ (derived), against the 0.004 James &
+  North (1982) used for its clear sky (as quoted by Hoffert 1984): both
+  make Mars nearly in radiative balance by latitude, two to three orders
+  below Earth.
+
+### What we do not know
+
+- How $D$ scales with radius, and with rotation far from a 24 h day.
+- How the albedo of clouds and of a low sun changes with latitude on a
+  planet other than Earth (issue #801).
+- A published rule for when the day-averaged light stops being valid on
+  a slow rotator that is not locked.
+- A published land–sea coupling $\nu$.
+- An observed zonal-mean surface temperature of Mars by latitude, as
+  numbers, to check the model's Mars against.
+
+## In the app
+
+### What the engine does today
+
+The ice line uses one fixed profile for every planet:
+$T_0 - 42\text{ K}\,(x^2 - 1/3)$, Earth's two-mode contrast
+(`ICE_LINE_CONTRAST` in
+[`crates/science/src/surface/cover.rs`](https://github.com/cyboooooorg/map-generator/blob/main/crates/science/src/surface/cover.rs)).
+The ice covers the disc where that profile is below the ice-line
+temperature, −5 °C (`ice_line_share`). The planet is white once its mean
+falls to $T_\text{ice} - 42\text{ K}/3$, about 254 K
+(`ICE_COVERED_TEMPERATURE`), and free of ice above
+$T_\text{ice} + \tfrac{2}{3}\,42\text{ K}$, about 296 K
+(`ICE_FREE_TEMPERATURE`). The climate solver
+(`crates/system/src/planet/climate/settle.rs`) iterates the albedo and
+the mean temperature to a fixed point. The tilt, the air and the
+rotation do not change the contrast; the tilt changes only how much
+light the cap receives (`sunlit_cap`, see
+[Planet atmospheres, "Ice weighted by sunlight"](planet-atmospheres.md)).
+There is no profile by latitude or season in the timeline, and no map
+temperature yet.
+
+### What #796 will do
+
+Not written yet. The plan, from the W3 design
+(`docs/superpowers/specs/2026-11-28-w3-spatial-climate-design.md`) and
+study 42:
+
+1. **The law in `science`**: the mode solution above, with $D$ from
+   WK97's scaling written against Earth's own air,
+   $D = D_E\,(p/p_E)(c_p/c_{pE})(m/m_E)^{-2}(\Omega/\Omega_E)^{-2}$, and
+   $D_E$ fitted on Earth (see [Calibrations](#calibrations)).
+2. **Inside the albedo fixed point**: only the annual-mean shape. $B$ is
+   the solver's own infrared slope at its mean, a finite difference of
+   its outgoing infrared with the relative humidity held (Earth's 1.98).
+   The co-albedos on either side of the ice edge come from the solver's
+   own albedo, not from NCC81's. The ice line is the root on the stable
+   branch; the ice share feeds the albedo as today. The 42 K constant
+   goes.
+3. **The two temperatures become the planet's own**: the lowest and the
+   highest mean of the stable branch, computed for the body and for the
+   air the solve uses (the frozen branch swaps its CO₂). For Earth they
+   become about 256.9 K and 291.8 K with two modes (255.6 K and 292.9 K
+   with modes 2 to 6), instead of 254 K and 296 K: Earth's snowball
+   threshold rises by 2 to 3 K.
+4. **After convergence, once**: the seasonal profile, land and sea
+   apart, by latitude band and by equal-time season step from the
+   northern spring equinox, solved in closed form. The timeline
+   publishes it with the ice line and the ice share; the map lays it out
+   in W3a (#797).
+5. **Every planet with a surface** gets a profile. An airless body gets
+   local radiative balance ($D = 0$). A tidally locked planet keeps
+   today's behaviour until #604 brings the lock flag.
+
+Left to the plan of #796: the number of modes, bands and internal
+season steps, the ice-belt search past 54.7° of tilt, the mean at which
+$B$ is taken for the two thresholds, and the changes to the climate
+chain listed in study 42, § 12.
+
+### Calibrations
+
+- **$D_E$, Earth's diffusion coefficient.** Fitted so that Earth's $T_2$
+  is NCC81's observed −28.0 °C at its 288 K mean, with
+  $Q = 1361/4 = 340.25$ W m⁻² (the NASA Earth fact sheet), the solver's
+  $B = 1.98$ and the solver's co-albedos for Earth (0.720 ice-free, 0.473
+  under ice: its Bond albedo at 288 K under its clouds with no ground ice
+  and with ice everywhere). It gives 0.495 W m⁻² K⁻¹ with two modes and
+  0.489 with modes 2 to 6; #796 fits it in the truncation it runs. That
+  is 8 to 9 % below the lowest published value (0.54): our $B$ is lower,
+  and a co-albedo that only steps at the ice edge carries less of the
+  latitude shape than Earth's observed one, so less transport is needed.
+  Every source fits this value to Earth; none derives it. A check it was
+  not fitted on: with modes 2 to 6 the model gives $T_4 = -3.0$ °C at
+  Earth's edge, against the observed −3.5 °C; the contrast is then
+  44.3 K (42.0 K with two modes).
+- **$\nu = 0.54$ W m⁻² K⁻¹, the land–sea coupling.** Fitted, in the same
+  model, on the northern hemisphere's seasonal amplitude, 15.5 °C. The
+  southern hemisphere then comes out at 7.2 °C (NCC81: "about 8 °C"),
+  but the lag at 36 days against the observed 32: that check fails (see
+  [Where it departs](#where-it-departs-from-the-science)). Searched and
+  not found: NCC81 give no number ("ν very nearly zero"); Paul (1996,
+  Table I) lists every parameter of a seasonal model and has no land–sea
+  term; North, Mengel & Short (1983) and North & Kim (2017) were not
+  reached.
+- **The 75 m mixed layer.** A modelling choice in every source (WK97
+  take 50 m, which would make the lag worse); NCC81's value. The observed
+  global mean depth (de Boyer Montégut et al. 2004) was not reached.
+- **$C_\text{solid} \approx 1 \times 10^6$ J m⁻² K⁻¹.** Vladilo et al.'s
+  order of magnitude for half a metre of rock or ice. No other value of
+  the ground's seasonal capacity was searched for a planet in general.
+- **The ice-line temperature, −5 °C, and its band.** Fitted today with
+  the 42 K so that Earth keeps 10.2 % of its disc under ice
+  ([Planet atmospheres, "Calibration of the ice line"](planet-atmospheres.md)).
+  With the profile Earth keeps 10.0 % (two modes) or 10.7 % (modes 2 to
+  6). No source gives one annual-mean share of Earth under ice and snow,
+  so the band is a calibration too: #796 keeps −5 °C while Earth's share
+  stays within 9.2 % to 11.2 %, and refits it on 10.2 % otherwise.
+
+### Where it departs from the science
+
+These hold once #796 lands:
+
+- **$D$ outside its tested range.** WK97's scaling is applied beyond
+  1/3–3 bar and a 24 h day, with no radius term and no guard.
+- **Earth's seasons lag by 36 days, not 32.** With the solver's
+  co-albedos and its lower $D$ and $B$, Earth's seasonal mode is less
+  damped than in NCC81's model; one coupling cannot set both the size
+  and the timing of the swing. $\nu$ also absorbs what the model leaves
+  out: one land share per hemisphere, and no seasonal snow in the albedo.
+- **No Hadley cell.** Only the ice step flattens the tropics. On Earth
+  that is enough ($T_4 = -3.0$ °C against the observed −3.5 °C), but a
+  planet with no ice keeps the rounder tropics of NCC81's smooth model
+  ($T_4 = 0.5$ °C).
+- **No seasonal snow in the albedo.** The ice line is the annual one.
+- **One co-albedo for land and sea**, as NCC81 take it; ice-covered sea
+  counts as land.
+- **No latitude shape of the albedo** but the ice step: a warm planet
+  with no ice is somewhat flatter than its clouds would make it (#801).
+- **Slow rotators that are not locked keep the zonal form**: no
+  published guard was found.
+- **Mars's CO₂ caps are not part of the profile**: the profile draws a
+  water-ice edge; the frosts stay in the surface cover.
+
+## Sources
+
+1. North, G. R., Cahalan, R. F. & Coakley, J. A. 1981, "Energy balance
+   climate models", *Reviews of Geophysics and Space Physics* 19, 91–121,
+   [doi:10.1029/RG019i001p00091](https://doi.org/10.1029/RG019i001p00091).
+   The mode solution (eqs. 22–31), Earth's $T_2$ and $T_4$, the ice edge
+   (eqs. 15, 37), land and sea columns (§ 3, eqs. 54–59), Table I.
+2. Williams, D. M. & Kasting, J. F. 1997, "Habitable planets with high
+   obliquities", *Icarus* 129, 254–267,
+   [doi:10.1006/icar.1997.5759](https://doi.org/10.1006/icar.1997.5759).
+   The scaling of $D$ (eq. 9).
+3. Spiegel, D. S., Menou, K. & Scharf, C. A. 2008, "Habitable climates",
+   *The Astrophysical Journal* 681, 1609–1623,
+   [doi:10.1086/588089](https://doi.org/10.1086/588089), preprint
+   [arXiv:0711.4856](https://arxiv.org/abs/0711.4856).
+4. Dressing, C. D. et al. 2010, "Habitable climates: the influence of
+   eccentricity", *The Astrophysical Journal* 721, 1295–1307,
+   [doi:10.1088/0004-637X/721/2/1295](https://doi.org/10.1088/0004-637X/721/2/1295).
+5. Vladilo, G. et al. 2013, "The habitable zone of Earth-like planets
+   with different levels of atmospheric pressure", *The Astrophysical
+   Journal* 767, 65,
+   [doi:10.1088/0004-637X/767/1/65](https://doi.org/10.1088/0004-637X/767/1/65),
+   preprint [arXiv:1302.4566](https://arxiv.org/abs/1302.4566). Heat
+   capacities (eqs. A1–A2) and eccentric seasons (appendix A.5).
+6. Rose, B. E. J., Cronin, T. W. & Bitz, C. M. 2017, "Ice caps and ice
+   belts: the effects of obliquity on ice-albedo feedback", *The
+   Astrophysical Journal* 846, 28,
+   [doi:10.3847/1538-4357/aa8306](https://doi.org/10.3847/1538-4357/aa8306).
+7. Showman, A. P., Wordsworth, R. D., Merlis, T. M. & Kaspi, Y. 2013,
+   "Atmospheric circulation of terrestrial exoplanets", in *Comparative
+   Climatology of Terrestrial Planets*, University of Arizona Press,
+   preprint [arXiv:1306.2418](https://arxiv.org/abs/1306.2418).
+8. Haqq-Misra, J. et al. 2018, "Demarcating circulation regimes of
+   synchronously rotating terrestrial planets within the habitable zone",
+   *The Astrophysical Journal* 852, 67,
+   [doi:10.3847/1538-4357/aa9f1f](https://doi.org/10.3847/1538-4357/aa9f1f).
+9. Koll, D. D. B. & Abbot, D. S. 2016, "Temperature structure and
+   atmospheric circulation of dry tidally locked rocky exoplanets",
+   *The Astrophysical Journal* 825, 99,
+   [doi:10.3847/0004-637X/825/2/99](https://doi.org/10.3847/0004-637X/825/2/99).
+10. Ferreira, D. et al. 2014, "Climate at high-obliquity", *Icarus* 243,
+    236–248,
+    [doi:10.1016/j.icarus.2014.09.015](https://doi.org/10.1016/j.icarus.2014.09.015).
+11. Kaspi, Y. & Showman, A. P. 2015, "Atmospheric dynamics of terrestrial
+    exoplanets over a wide range of orbital and atmospheric parameters",
+    *The Astrophysical Journal* 804, 60,
+    [doi:10.1088/0004-637X/804/1/60](https://doi.org/10.1088/0004-637X/804/1/60).
+12. Bhatnagar, S. et al. 2026, "Gen-EBM: an energy balance model for
+    terrestrial planets", preprint
+    [arXiv:2610.12267](https://arxiv.org/abs/2610.12267).
+13. North, G. R., Mengel, J. G. & Short, D. A. 1983, "Simple energy
+    balance model resolving the seasons and the continents: application
+    to the astronomical theory of the ice ages", *Journal of Geophysical
+    Research* 88, 6576–6586,
+    [doi:10.1029/JC088iC11p06576](https://doi.org/10.1029/JC088iC11p06576).
+    Abstract only; known through sources 1 and 2.
+14. Budyko, M. I. 1969, "The effect of solar radiation variations on the
+    climate of the Earth", *Tellus* 21, 611–619,
+    [doi:10.3402/tellusa.v21i5.10109](https://doi.org/10.3402/tellusa.v21i5.10109).
+15. James, P. B. & North, G. R. 1982, "The seasonal CO₂ cycle on Mars:
+    an application of an energy balance climate model", *Journal of
+    Geophysical Research* 87, 10271–10283,
+    [doi:10.1029/JB087iB12p10271](https://doi.org/10.1029/JB087iB12p10271).
+    Not reached; quoted through source 16.
+16. Hoffert, M. I. 1984, final report of NASA grant NAGW-573,
+    [NTRS 19870002240](https://ntrs.nasa.gov/citations/19870002240).
+17. Battisti, D. S., *The Energy Balance Model*, lecture notes
+    (University of Bergen copy). The slab response to a periodic forcing
+    (eqs. 34–36); a textbook cross-check.
+18. Paul, A. 1996, "A seasonal energy-balance climate model for coupling
+    to ice-sheet models", *Annals of Glaciology* 23, 174. Table I: the
+    parameters of a seasonal model, with no land–sea coupling.
+19. North, G. R. & Kim, K.-Y. 2017, *Energy Balance Climate Models*,
+    Wiley-VCH,
+    [doi:10.1002/9783527698844](https://doi.org/10.1002/9783527698844).
+    Not reached (no open copy); searched for a land–sea coupling.
+20. de Boyer Montégut, C. et al. 2004, the global climatology of the
+    ocean's mixed-layer depth, *Journal of Geophysical Research* 109,
+    C12003. Not reached.
+21. NASA Space Science Data Coordinated Archive,
+    [Earth fact sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html):
+    solar irradiance 1361.0 W m⁻².
+
+The values marked "derived" were computed for study 42 from these
+sources and, for the solver's $B$ and co-albedos, from the engine's own
+column. $D_E$, $\nu$, the 75 m layer, $C_\text{solid}$ and the ice-share
+band are calibrations (see [Calibrations](#calibrations)). Study 42's
+sources list says how far each source was read.
+
+## See also
+
+- [42-seasonal-energy-balance (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/42-seasonal-energy-balance):
+  the study, with every number's derivation and what was not found.
+- [Planet atmospheres, climate and surface](planet-atmospheres.md):
+  the global solver, the ice line and its calibration today.
+- [How does axial tilt make climate zones and seasons?](axial-tilt-climate.md):
+  where the light falls.
+- [What does an eccentric orbit change?](eccentric-orbits.md): the
+  orbit's light over a year.
+- [Why does a world always show the same face to its host?](tidal-locking.md):
+  the locked planets the zonal model does not cover.

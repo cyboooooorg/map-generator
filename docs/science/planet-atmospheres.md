@@ -2662,6 +2662,15 @@ far:
   ice once `x_s` reaches 0, at a mean of `T_ice − 42 K / 3`, about 254 K
   (`ICE_COVERED_TEMPERATURE`, `Definition:`, where 2d-3's frozen branch
   starts).
+  *To be replaced* (issue #796, not written yet): the 42 K is the
+  two-mode energy balance model's Earth (study 42 of the
+  [Wiki](https://github.com/cyboooooorg/map-generator/wiki/42-seasonal-energy-balance),
+  § 2), and #796 swaps it for that model solved for each planet, its
+  contrast set by its own tilt, air and rotation. The two derived
+  temperatures then become the planet's own: the lowest and highest
+  means of the stable branch of its ice line, about 256.9 K and 291.8 K
+  for Earth instead of 254 K and 296 K (study 42, § 5). See
+  [How warm is each latitude?](energy-balance-climate.md).
 
 **Calibration of the ice line** (`ICE_LINE_TEMPERATURE`, −5 °C, kept). Budyko
 1969 (*Tellus* 21, 611, doi:10.3402/tellusa.v21i5.10109; full text
@@ -2677,7 +2686,11 @@ tenth of Earth's surface, Antarctica's 13.92e6 km² with its shelves
 sea ice at some point of the year (6.7 %, the NSIDC sea ice page,
 read: "about 9 percent" of the ocean). Searched and not found: a
 single annual-mean share of Earth's disc under ice and snow, and an
-energy-balance ice line fitted to it.
+energy-balance ice line fitted to it. With the profile of #796 (not
+written yet) the calibration is checked again on the same target: #796
+prints Earth's ice share at −5 °C and refits only if it leaves the
+target (study 42, § 5;
+[How warm is each latitude?](energy-balance-climate.md#calibrations)).
 
 **Ice weighted by sunlight** (decision of 2026-11-24, study 24 of the
 Wiki, planet PR 2d-2). A cap over the polar share `1 − x_s` of the area
@@ -2692,7 +2705,12 @@ against the 0.122 of CERES under clear skies, its Bond albedo at 0.314
 against 0.29 to 0.31. Counted by sunlight, Earth's ground is 0.1445
 (derived, from the code's own cover: the cap receives 6.07 % of the
 light) and its Bond albedo 0.304: the ground is still 0.023 over the
-CERES value, the Bond albedo inside the 0.29 to 0.31 target.
+CERES value, the Bond albedo inside the 0.29 to 0.31 target. The
+weighting stays with #796 (not written yet); only the edge `x_s` comes
+from the planet's own profile instead of the 42 K. Past a tilt of
+54.7° the ice can form an equatorial belt rather than a cap (study 42,
+§ 10), which `sunlit_cap` does not weigh: the plan of #796 settles that
+case ([How warm is each latitude?](energy-balance-climate.md)).
 
 - *The coefficient* (`Source:`). Nadeau & McGehee 2021 (*J. Math. Anal.
   Appl.*, 125129, doi:10.1016/j.jmaa.2021.125129; full text read in
