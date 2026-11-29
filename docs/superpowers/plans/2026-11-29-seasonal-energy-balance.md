@@ -47,7 +47,8 @@ from the study; the tests below re-derive them.
   planet's obliquity (not its `P₂` truncation). Reasons: the `T₄` check
   passes only with them (−3.0 °C against the observed −3.5 °C, study §4),
   and the mode sum is a closed form, so the extra modes cost nothing that
-  shows. **`D_E = 0.489 W m⁻² K⁻¹`**, refitted in this truncation by a
+  shows. **`D_E = 0.494 W m⁻² K⁻¹`** (study 42 corrected at Wiki
+  86e8844, user's ruling of 2026-11-30), refitted in this truncation by a
   tier-1 test (Task 3) that re-derives it from NCC81's `T₂ = −28.0 °C`;
   the constant holds the fitted value to 3 decimals.
 - **Seasonal modes: n = 0 to 6**, every parity (the seasons are
@@ -122,7 +123,9 @@ from the study; the tests below re-derive them.
   `ICE_COVERED` and `ICE_FREE` become those turning points, as functions
   of the body and the air (study §5, user's decision of 2026-11-29). For
   Earth with fixed `B = 1.98` and the 288 K co-albedos, the turning points
-  are 255.6 K and 292.9 K (derived, modes 2–6).
+  are 255.7 K and 292.7 K (derived, modes 2–6). Where an ice-free state
+  and a small cap or belt both balance (0.1 K at Earth's cusp, about
+  3 K at 90°), the branch rule keeps the ice: a departure (user, 2026-11-30).
 - **Cap or belt.** The orientation comes from the ice-free profile (a
   uniform co-albedo): if the pole is colder than the equator, the ice is
   a polar cap pair (`s = 1 − x_s`); otherwise it is an equatorial belt
@@ -132,7 +135,7 @@ from the study; the tests below re-derive them.
   once).
 - **The fixed point at a turning point: no new rule, unless a test asks
   for one** (mapgen1's review of this plan, #796 comment 7264004204). The
-  ice share jumps at the minimum (about 78 % to 100 %) and by about 1 %
+  ice share jumps at the minimum (about 81 % to 100 %) and by about 1 %
   at the cusp's maximum, both upward as the planet cools. So the derived
   albedo jumps up as the albedo rises, and the two ends of a bracket
   across the jump push apart. `Bracket::attracts` (`settle.rs:159`)
@@ -477,20 +480,20 @@ snow), and equal-time steps.
   Earth's law inputs (`Q = 340.25`, `B = 1.98`, co-albedos 0.720 and
   0.473, `T_ice = 268.15 K`):
   - `d_e_is_fitted_on_ncc81_t2`: solving `T₂(D) = −28.0 K` at a 288 K
-    mean, with the edge self-consistent, gives `D` within 0.003 of 0.489,
+    mean, with the edge self-consistent, gives `D` within 0.001 of 0.4937,
     and `D_E` equals that fit within 5e-4;
   - `earth_t4_is_a_check`: `T₄` at that edge is −3.0 ± 0.15 K (observed
     −3.5, NCC81 p. 97);
   - `earth_edge_and_turning_points`: at 288 K the cap edge is
-    `x_s = 0.893` ± 0.003; the turning points are 255.6 ± 0.1 K at
-    `x_s = 0.193` ± 0.01 and 292.9 ± 0.1 K at `x_s = 0.990` ± 0.005
+    `x_s = 0.893` ± 0.003; the turning points are 255.70 ± 0.05 K at
+    `x_s = 0.192` ± 0.005 and 292.71 ± 0.05 K at `x_s = 0.991` ± 0.003
     (study §5 table, modes 2–6);
   - `the_branch_rule_picks_the_stable_root`: at 258 K, between the
     minimum and `T₀(0) = 260.6 K`, where two roots exist, `extent`
-    returns the one with `x_s` above 0.193, and `dT₀/dx_s > 0` there
+    returns the one with `x_s` above 0.192, and `dT₀/dx_s > 0` there
     (finite difference);
-  - `outside_the_branch`: below 255.6 K the share is 1 (`Edge::Global`);
-    above 292.9 K it is 0;
+  - `outside_the_branch`: below 255.70 K the share is 1 (`Edge::Global`);
+    above 292.71 K it is 0;
   - `one_stable_branch_at_every_tilt`: for ε = 0° to 90° in steps of 5°,
     `T₀(s)` has one increasing segment between its minimum and its
     maximum. If not, stop and report: the rule needs more than this plan;
@@ -498,7 +501,10 @@ snow), and equal-time steps.
     sits at the equator;
   - `rose_2017_ice_free_thresholds`: in Rose et al. 2017's nondimensional
     form (eq. 21, δ = 0.31), an ice-free state exists for `q ≥ 1.2` at
-    23.5° and `q ≥ 1.06` at 90°, to 0.02. Read eq. 21 and its parameters
+    23.5° and `q ≥ 1.06` at 90°, to 0.02. Eq. 21 is the existence of the
+    ice-free state (the coldest latitude at `T_ice` with no ice), not the
+    branch maximum, which sits higher at 90° (1.084: the coexistence
+    band, a departure); Read eq. 21 and its parameters
     (study 42 cites p. 8). If our step-albedo model cannot be put in
     their form, stop and report rather than adapt the test;
   - `mars_diffusion`: `diffusion` of 6 mbar of CO₂ (`c_p ≈ 0.84`,
