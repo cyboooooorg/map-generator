@@ -245,7 +245,7 @@ tree).
   is empty: the frozen sea would get land's heat capacity. The system PR
   (step 3) publishes the ocean share of a frozen ocean too, so the relief
   cuts its sea level and mask as for a liquid one and W3 puts sea ice
-  over it.
+  over it (#794).
 - The mask is the authority on what is sea, not the sign of a cached
   height: the height is quantised for storage (a step under a metre) and
   the cell at the sea level may read slightly above 0 once decoded.
