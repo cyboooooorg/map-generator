@@ -321,7 +321,11 @@ if eccentricity_drawn && !locked {
   extra light of an eccentric orbit, but not its swing: a world at
   $e = 0.5$ gets nine times more light at periapsis than at apoapsis, yet
   its maps show one mean year. The viewer's season control moves the sun
-  with the tilt only.
+  with the tilt only. Issue #796 (not written yet) brings the orbit's
+  seasons: a seasonal profile over equal-time steps of the year, with the
+  light at each step from Kepler's equation and the perihelion's
+  longitude (Vladilo et al. 2013, appendix A.5); see
+  [How warm is each latitude?](energy-balance-climate.md#eccentric-orbits).
 - **A climate from the mean flux.** The card's equilibrium temperature
   is the mean over the year, which falls with the eccentricity, but the
   climate scales with the mean flux, which rises. A world whose climate
@@ -393,6 +397,12 @@ if eccentricity_drawn && !locked {
    [Jupiter](https://nssdc.gsfc.nasa.gov/planetary/factsheet/jupiterfact.html)
    (eccentricities, perihelion and aphelion distances, orbital speeds,
    tilts).
+9. Vladilo, G. et al. 2013, "The habitable zone of Earth-like planets
+   with different levels of atmospheric pressure", *The Astrophysical
+   Journal* 767, 65,
+   [doi:10.1088/0004-637X/767/1/65](https://doi.org/10.1088/0004-637X/767/1/65),
+   preprint [arXiv:1302.4566](https://arxiv.org/abs/1302.4566). The
+   seasonal light on an eccentric orbit (appendix A.5).
 
 ## See also
 

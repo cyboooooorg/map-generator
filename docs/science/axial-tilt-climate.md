@@ -204,6 +204,14 @@ whole climate from the left of the chart above to the right.
 
 ### How it computes them
 
+The steps below are the legacy app's (`legacy-final`); the rewrite has
+no map temperature yet. Its planned profile by latitude and season, from
+an energy balance model solved for each planet in the system engine
+(issue #796, not written yet), is described in
+[How warm is each latitude, and how much do the seasons
+swing?](energy-balance-climate.md); this section is rewritten once it
+lands.
+
 1. **The tilt.** A tilt asked for is kept. A drawn one comes from 5 to 40°.
    If no moon has at least 0.005 of the planet's mass (the Moon: 0.0123),
    the draw is stretched to 0 to 85°, the chaotic zone of a moonless Earth
@@ -322,6 +330,13 @@ chosen in
 (`BiomeRules`).
 
 ### Where it departs from the science
+
+These are the legacy app's. With issue #796 (not written yet) the
+first, second and fifth change: the profile comes from an energy
+balance model whose heat transport depends on the air and the rotation,
+the seasons from the heat capacities of land and sea, and the seasons
+of an eccentric orbit from Kepler's equation (see
+[How warm is each latitude?](energy-balance-climate.md)).
 
 - **Temperature from light by an Earth fit.** One curve, fitted to Earth
   (calibration, no source), turns light into temperature for every tilt.
