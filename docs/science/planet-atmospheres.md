@@ -2598,9 +2598,12 @@ disc, and the climate and the albedo are solved together as a fixed point
 the column absorbs at). The disc is split, planet-wide, into open ocean
 (0.06), bare land (0.25 under an air, the regolith's 0.11 on an airless
 body, shielded from space weathering by `1 - exp(-p / 1e-4 bar)`), water
-ice and snow (0.6, from the ice line at -5 °C and the equator-to-pole
-contrast of an Earth-like planet, `ice_line_share`, as far as the body's
-water reaches as ice sheets: see "The ice reach" below), weighted by the
+ice and snow (0.6; since #796, from the planet's own annual energy
+balance profile for a rapid rotator, [How warm is each
+latitude?](energy-balance-climate.md), and from the ice line at -5 °C
+and the equator-to-pole contrast of an Earth-like planet,
+`ice_line_share`, for a tidally locked rotator only; as far as the
+body's water reaches as ice sheets: see "The ice reach" below), weighted by the
 light it receives, not by its area (see "Ice weighted by sunlight"),
 frosts of N₂, CH₄ and
 CO₂ (0.75, the share `frost / 0.02 bar` of the disc, all frosts together)
@@ -2698,8 +2701,9 @@ receives less than that share of the light, so the ground albedo counts
 the ice by the annual-mean insolation `S(x) = 1 + s₂ P₂(x)` (mean 1 over
 the disc), not by area. The ice's sunlit share is then
 `∫_{x_s}^{1} S dx = (1 − x_s) + (s₂/2)(x_s − x_s³)` (`Definition:`,
-the integral of `P₂`; `sunlit_cap` for a locked rotator; a planet with a profile takes the
-exact moment of the annual insolation instead, `IceExtent::sunlit`). `Cover`
+the integral of `P₂`; retired with #796, see below: a planet with a
+profile takes the exact moment of the annual insolation instead,
+`IceExtent::sunlit`, and a locked rotator uses `locked_sunlit_ice`). `Cover`
 keeps both: `ice`, by area,
 which the map will read, and `ice_sunlit`, the share the ground albedo
 mixes, times the reach and `(1 − frost)`. Counted by area, Earth's ground came out at 0.165
@@ -2709,15 +2713,34 @@ against 0.29 to 0.31. Counted by sunlight, Earth's ground is 0.1445
 light) and its Bond albedo 0.304: the ground is still 0.023 over the
 CERES value, the Bond albedo inside the 0.29 to 0.31 target. The
 weighting stays; only the edge `x_s` comes from the planet's own
-profile instead of the 42 K. Past a tilt of
-54.7° the ice can form an equatorial belt rather than a cap (study 42,
-§ 10), which `sunlit_cap` did not weigh; the extent of the profile weighs a
-belt by the light it receives too ([How warm is each
+profile instead of the 42 K. Past a tilt of 53.9° the poles receive
+more annual-mean light than the equator (derived: where the pole's
+`sin β / π` equals the equator's `(2/π²) E(sin β)`, `E` the complete
+elliptic integral of the second kind; Nadeau & McGehee 2017, Fig. 2b,
+show the two about equal at 54°), and the ice can form an equatorial
+belt rather than a cap (study 42, § 10); 54.7° is only where `s₂`
+changes sign. The engine picks caps or a belt from the full profile
+(`Annual::orientation`, the colder end of its ice-free profile), not
+from `s₂`. The retired `P₂` weighting did not weigh a belt; the extent
+of the profile weighs a belt by the light it receives too ([How warm is each
 latitude?](energy-balance-climate.md)). Since #796 the cover takes the
 ice as an argument (`surface::Ice`: none, the whole disc, the extent of
 the planet's energy balance profile, or a locked rotator's
 `ice_line_share`), and Earth's cap at 288 K covers 10.70 % of the area
-and receives 6.12 % of the light, a ground of 0.1448 (derived, tier 1).
+and receives 6.12 % of the light, a ground of 0.1448 (derived, tier 1,
+on the science fixture `test_points::earth_ice`: the fixed law inputs
+`B` = 1.98 and co-albedos 0.720 and 0.473 at 288 K, and `D_E`). The
+engine's own Earth body keeps 10.57 % (`earth_ice_share_stays_in_its_band`):
+it takes its own `B` and co-albedos, under its air's vapour, on the
+fixtures' one-day period, so the two numbers come from different
+setups, not from a drift.
+
+*Retired with #796.* The `P₂` weighting described in the points below
+no longer sets the ice of any planet: a rapid rotator takes the exact
+annual insolation of its profile, a locked one `locked_sunlit_ice`. It
+is kept as a test reference, `the_annual_p2_moment_is_ward_s`, and its
+Earth numbers below (10.2 % of the area, 6.07 % of the light) are those
+of the 42 K cover it was used with.
 
 - *The coefficient* (`Source:`). Nadeau & McGehee 2021 (*J. Math. Anal.
   Appl.*, 125129, doi:10.1016/j.jmaa.2021.125129; full text read in
@@ -2732,7 +2755,8 @@ and receives 6.12 % of the light, a ground of 0.1448 (derived, tier 1).
   read, cited by them).
 - *Earth's numbers* (derived). At β = 23.44°, `s₂ = −0.477`; the −0.482
   of North's energy-balance models is the same term at β = 23°
-  (Nadeau & McGehee 2021, § 6.1). At 288 K (`x_s = 0.898`) the cap
+  (Nadeau & McGehee 2021, § 6.1). At 288 K under the 42 K profile
+(`x_s = 0.898`) the cap
   covers 10.2 % of the area and receives 6.07 % of the light, 0.59 of
   its area share.
 - *Truncation at `P₂`*. Nadeau & McGehee 2021 find the second degree
@@ -3350,8 +3374,9 @@ renamed in 2d-3a, the law unchanged (issue #670; they were both named
 `HEAT_PIPE_FLUX`).
 
 **Where the code lives.** `science::surface` holds, in its `cover` module, the cover and
-the ground albedo: `cover` (takes the obliquity), `ground_albedo`,
-`ice_line_share`, `sunlit_cap`, `ocean_fraction`, `frost_cover`,
+the ground albedo: `cover` (takes the ice its climate lays,
+`surface::Ice`), `ground_albedo`, `ice_line_share`, `locked_sunlit_ice`,
+`ocean_fraction`, `frost_cover`,
 `surface_vapour` and the public `RELATIVE_HUMIDITY`, which replaces the
 test-only `MANABE_HUMIDITY` of `radiation`. `science::surface::condense`
 holds the condensation of nitrogen and methane at the surface temperature.

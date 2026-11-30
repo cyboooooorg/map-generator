@@ -104,7 +104,10 @@ $$
 with $p$ the surface pressure, $c_p$ the air's heat capacity, $m$ its
 molar mass and $\Omega$ the rotation rate, each against a reference
 state. Their worked case at 3.12 bar gives $D = 1.56\,D_0$, which the
-formula reproduces. Vladilo et al. (2013) use the same form.
+formula reproduces. Vladilo et al. (2013) use the same form. The engine
+takes $p$, $c_p$ and $m$ of the dry air: the vapour is left out of all
+three, against Earth's own dry air, and out of the air column's heat
+capacity $c_p\,p/g$ in the seasons too.
 
 Its tested range is narrow: WK97 keep a 24 h day and test up to about
 3 bar; Vladilo et al. run 1/3 to 3 bar. Spiegel et al. (2008) warn that
@@ -141,10 +144,16 @@ the ice retreats. Below that branch's lowest mean, no partial-ice state
 exists and the planet freezes over; above its highest mean, it keeps no
 ice.
 
-Past a tilt of 54.7°, the poles receive more light in the annual mean
-than the equator ($s_2 = -\tfrac{5}{8} P_2(\cos\beta)$ changes sign),
-and ice forms as an equatorial belt instead of polar caps (Rose, Cronin
-& Bitz 2017; Ferreira et al. 2014).
+Past a tilt of 53.9°, the poles receive more light in the annual mean
+than the equator (derived: the pole's $\sin\beta/\pi$ against the
+equator's $(2/\pi^2)\,E(\sin\beta)$, $E$ the complete elliptic
+integral of the second kind; Nadeau & McGehee 2017, Fig. 2b, show the
+two about equal at 54°), and ice can form as an equatorial belt instead
+of polar caps (Rose, Cronin & Bitz 2017; Ferreira et al. 2014). The
+54.7° often quoted is only where the second Legendre term
+$s_2 = -\tfrac{5}{8} P_2(\cos\beta)$ changes sign; the engine chooses
+caps or a belt from the full profile, the colder end of its ice-free
+profile (`Annual::orientation`).
 
 ### The seasons
 
@@ -297,7 +306,8 @@ the Illinois rule, to `ALBEDO_TOLERANCE_K` = 0.1 K, in at most 60 probes
 or evaluations. A search that does not bracket its turning point keeps
 its last finite probe, marked as not converged: a threshold is only the
 start of the fixed point. Only a search with no finite probe at all, not
-even at the ice line, fails with `system.interior.threshold-unbracketed`. The warm start reads only
+even at the ice line, fails with `system.interior.threshold-unbracketed`. The
+warm start reads only
 the warmer of its own temperature and $T_\text{free}$, so its search
 stops once its bracket lies at or under that temperature
 (`regula_falsi_over`): the maximum is the same to the bit. A body that
@@ -312,20 +322,37 @@ falls by 4.27 K. The engine's Earth numbers on this page (these two
 thresholds, the 10.57 % of the calibrations and the saddle-node below)
 are those of the climate tests' Earth, whose fixture turns in one day of
 86 400 s, not in the sidereal day: its $D$ is
-$(86\,400 / 86\,164.0905)^2 = 1.0055\,D_E$. A tidally locked rotator keeps the fixed
+$(86\,400 / 86\,164.0905)^2 = 1.0055\,D_E$. They differ from study
+42's 255.7 K and 292.7 K, which hold Earth's law inputs at 288 K ($B$ =
+1.98, co-albedos 0.720 and 0.473, $D_E$): the engine takes $B$ and the
+co-albedos at each threshold itself (at 255.082 K, $B$ = 1.64
+W m⁻² K⁻¹ and co-albedos 0.692 and 0.418), and its fixture's $D$ is
+1.0055 $D_E$. The ice of the branch's coldest end covers 80.1 % of the
+disc on that body at 255.082 K ($x_s$ = 0.199), against study 42's
+80.8 % ($x_s$ = 0.192) with modes 2 to 6 on the fixed inputs. A tidally locked
+rotator keeps the fixed
 `ICE_COVERED_TEMPERATURE` and `ICE_FREE_TEMPERATURE` until #604 brings
 the lock flag.
 
 **The frozen branch** starts from global ice at the planet's own
 $T_\text{cov}$, on the air inventory the planet holds, not from the
-fixed 254 K.
+fixed 254 K. On the climate tests' Earth that start is 248.92 K, below
+the 255.082 K above, mostly because the inventory air holds no vapour:
+with the CO₂ its temperate branch froze with (0.0132 bar), dry, its
+clouds go and its ice-free co-albedo rises from 0.677 to 0.838, and
+$T_\text{cov}$ falls to 248.92 K; the same air with the 288 K vapour
+gives 253.31 K. The rest, 1.8 K, is that air against the one of the
+thresholds above (more CO₂, no O₂ and so no ozone, argon). Its branch's
+coldest end holds 79.3 % of the disc there ($x_s$ = 0.207), the cap the
+icy start would have taken; it starts under global ice instead.
 
 **Where Earth's saddle-node sits.** With the air held and no thermostat,
 sweeping the flux from 0.860 to 0.920 S⊕ in steps of 0.005, each solve
 from the warm start, Earth is white at 0.865 S⊕ (226.87 K) and wears a
 cap at 0.870 S⊕: 267.85 K, a cap of 44.0 % of the disc. That is where
-the stable branch ends, warmer than $T_\text{cov}$ and below 78 % of the
-disc. At 0.920 S⊕ the planet is at 279.61 K with a cap of 25.9 %.
+the stable branch ends, warmer than $T_\text{cov}$ and well short of the
+80.1 % of the disc the branch's coldest end holds at $T_\text{cov}$. At 0.920 S⊕
+the planet is at 279.61 K with a cap of 25.9 %.
 
 **After convergence, once**, the seasonal profile, land and sea apart,
 by latitude band and by equal-time season step from the northern spring
@@ -338,9 +365,11 @@ single-mean behaviour until #604.
 **What the timeline publishes (engine 6).** `Surface.zonal:
 Option<ZonalClimate>` holds the ice edge the albedo used
 (`planet.surface.zonal.ice-edge`: none, a cap poleward of $x_s$, a belt
-equatorward of it, or global), its area share (`ice-share`, the extent's share times the
+equatorward of it, or global), its area share (`ice-share`, the extent's share
+times the
 share of the disc the water's sheets reach, as the ground's cover lays
-it) and the seasonal profile (`profile`): the temperature of the land and of the sea
+it) and the seasonal profile (`profile`): the temperature of the land and of the
+sea
 in 36 bands equal in $x = \sin\varphi$, south to north, at 12 equal-time
 steps from the northern spring equinox, each the mean of its band and of
 its step. The 12-step mean of a band is the same for land and sea. The
@@ -393,7 +422,12 @@ equator-to-pole contrast is 44.5 K and $T_4$ is −3.0 °C at the ice edge
   fixed 42 K profile so that Earth keeps 10.2 % of its disc under ice
   ([Planet atmospheres, "Calibration of the ice line"](planet-atmospheres.md)).
   With the profile (modes 2 to 6) Earth keeps 10.57 % (tier-1 test
-  `earth_ice_share_stays_in_its_band`). No source gives one annual-mean
+  `earth_ice_share_stays_in_its_band`, the engine's Earth body: its own
+  $B$ and co-albedos under its air's vapour, on the one-day period).
+  The 10.70 % of [Planet atmospheres](planet-atmospheres.md) is the
+  science fixture `test_points::earth_ice`, on the fixed law inputs
+  ($B$ = 1.98, co-albedos 0.720 and 0.473, $D_E$): two setups, not a
+  drift. No source gives one annual-mean
   share of Earth under ice and snow, so the band is a calibration too:
   −5 °C is kept while Earth's share stays within 9.2 % to 11.2 %, and
   is refitted on 10.2 % otherwise. It was not refitted.
@@ -411,8 +445,9 @@ The engine departs from the science in these ways:
   at $\nu = 0.54$); the first fit also differed in its truncation, edge
   and land capacity (study 42, § 7). No coupling brings the lag below
   38 days (scanned from 0 to 3 W m⁻² K⁻¹). $\nu$ also absorbs what the
-  model leaves out: one land share per hemisphere, and no seasonal snow
-  in the albedo.
+  model leaves out: the engine uses one land share per planet (its
+  ocean share), and only the fit of $\nu$ used NCC81's 0.40 north and
+  0.20 south; and no seasonal snow in the albedo.
 - **No Hadley cell.** Only the ice step flattens the tropics. On Earth
   that is enough ($T_4 = -3.0$ °C against the observed −3.5 °C), but a
   planet with no ice keeps the rounder tropics of NCC81's smooth model
@@ -536,6 +571,16 @@ The engine departs from the science in these ways:
 23. Griffies, S. M. 2004, *Fundamentals of Ocean Climate Models*,
     Princeton University Press. Not reached; cited by TEOS-10 for
     $\rho_0 = 1035$ kg m⁻³.
+24. Nadeau, A. & McGehee, R. 2017, "A simple formula for a planet's
+    mean annual insolation by latitude", *Icarus* 291, 46–50,
+    doi:10.1016/j.icarus.2017.01.040. Full text read in arXiv:1510.04542:
+    the annual-mean insolation by latitude, and Fig. 2b, poles and
+    equator about equal at a tilt of 54°.
+25. Nadeau, A. & McGehee, R. 2021, "Approximating annual mean incoming
+    solar radiation", *Journal of Mathematical Analysis and Applications*
+    500, 125129, doi:10.1016/j.jmaa.2021.125129. Full text read in
+    arXiv:1810.10081: the Legendre series of the annual-mean insolation
+    (Theorem 1.1) and Fig. 8b, the same 54°.
 
 The values marked "derived" were computed for study 42 from these
 sources and, for the solver's $B$ and co-albedos, from the engine's own

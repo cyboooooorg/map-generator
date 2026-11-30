@@ -362,7 +362,10 @@ verified, are their cross-sections, their geometry (one column and its
 angles) and the scaling from their 342 W/m² of insolation. With the 233 K cross-sections instead of 223 K it
 absorbs 0.33 % more, a single pass measured on the table's Sun. With
 0.322 the climate's Earth (ground 0.1445, clouds 0.682) has a Bond
-albedo of 0.2929.
+albedo of 0.2929. Since #796 the cover takes the ice of the planet's
+energy balance profile and that ground is 0.1448; `CLOUD_ALBEDO` was
+not refitted, and `earth_keeps_its_bond_albedo` still holds Earth's
+Bond albedo within 0.0015 of 0.293.
 
 ### What the study measured
 
