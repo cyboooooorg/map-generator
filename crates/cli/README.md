@@ -100,7 +100,7 @@ map-generator [--root PATH] [--cache-budget SIZE] world --body BODY --out DIR
 | `--body BODY` | Required. The last part of the body's designation: `b`, `c`… for the planets in order from the star, `A` for the star |
 | `--out DIR` | Required. Where the world file and the PNG are written |
 | `--cell-km KM` | The grid's cell size in km, finite and above 0. Default 15 |
-| `--field CODE` | The field to project: `relief.height` (default) or `relief.sea`, the sea mask |
+| `--field CODE` | The field to project: `relief.height` (default), `relief.sea` (the sea mask), `climate.temperature.mean`, `climate.temperature.warmest`, `climate.temperature.coldest` (K) or `climate.sea-ice` (0 or 1). The climate fields exist only for a body with a zonal climate |
 | `--width PIXELS` | The PNG width, even and above 0; the height is half. Default 2048 |
 | `--root PATH` | The store's root directory. Default `map-generator-store` |
 | `--cache-budget SIZE` | The cache budget in bytes, with `KiB`, `MiB`, `GiB` or `TiB`. Default 2 GiB. SI suffixes (`MB`) are refused |
@@ -141,6 +141,7 @@ It prints a JSON summary on stdout:
 | `timelines_cached`, `world_cached` | Whether each came from the cache |
 | `evicted` | How many cache entries the eviction removed |
 | `world`, `png` | The files written |
+| `notes` | Codes of non-fatal outcomes, empty when none: `world.climate.no-zonal-profile` when the body has no zonal climate (a tidally locked rotator; a body with no surface fails earlier with `world.relief.no-surface`), so the world holds the relief only and a `climate.*` `--field` is refused; `world.climate.temperature-out-of-range: cell=…, kelvin=…` when a step temperature leaves the stored 20 to 3000 K range (a runaway greenhouse), with the same outcome: the relief is kept, no climate field is stored. A cache hit repeats the note |
 
 Map planet c of seed 15, which has surface water with engine 4:
 
@@ -155,8 +156,11 @@ map-generator --cache-budget 512MiB world --seed 15 --body c --out out
 ```
 
 The `world` command fails with exit 1 and one of these codes, after
-those of the draw (`system.*`), the relief (`world.relief.*`), the store
-and the cache codec (`adapters.*`) and the export:
+those of the draw (`system.*`), the relief (`world.relief.*`), the
+climate (`world.climate.unknown-gas`: the air holds a
+gas without a weight field; `world.climate.unknown-ice-edge`: an ice edge
+of an unknown kind), the store and the cache codec
+(`adapters.*`) and the export:
 
 | Code | Meaning |
 | --- | --- |

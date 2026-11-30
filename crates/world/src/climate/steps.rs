@@ -1,0 +1,119 @@
+//! The step temperatures: every cell at every season step, computed here
+//! and only here (later stages read [`Steps`], never recompute a
+//! temperature their own way).
+
+use science::energy_balance::spatial::coast_weight;
+use science::units::Metre;
+use timeline::{SEASON_STEPS, ZONAL_BANDS};
+
+use super::{Forcing, band_of, band_value};
+use crate::grid::Grid;
+use crate::stats::distance_to;
+
+/// The temperature of every cell of a grid at each of the
+/// [`SEASON_STEPS`] season steps, K. The layout is private: read it
+/// through [`Steps::at`].
+#[derive(Clone, Debug, PartialEq)]
+pub struct Steps {
+    cells: usize,
+    /// Step-major: step `s`, cell `k` at `s × cells + k`.
+    kelvin: Vec<f32>,
+}
+
+impl Steps {
+    /// The temperature of `cell` at `step` (0 the first step from the
+    /// northern spring equinox), K.
+    ///
+    /// # Panics
+    ///
+    /// When `step` or `cell` is out of range.
+    pub fn at(&self, step: usize, cell: usize) -> f32 {
+        assert!(
+            step < SEASON_STEPS && cell < self.cells,
+            "step or cell out of range"
+        );
+        self.kelvin[step * self.cells + cell]
+    }
+
+    /// The cells each step holds.
+    pub fn cell_count(&self) -> usize {
+        self.cells
+    }
+}
+
+/// The factor `w(d) / ⟨w⟩` of each cell's seasonal swing: on a land cell
+/// (mask 0), its [`coast_weight`] at its great-circle distance `d` to the
+/// nearest sea cell over the area-weighted mean `⟨w⟩` of the weights of
+/// the land cells of its band, so the factors average to 1 over each
+/// band's land; 0 on a sea cell, which takes the sea row. A world
+/// without sea has `d` infinite, every factor 1. No cap (study 43; the
+/// W3a design, "How the temperature is built").
+///
+/// # Panics
+///
+/// When `sea` does not hold one flag per cell.
+pub fn coast_factors(grid: &Grid, radius: Metre, sea: &[u8]) -> Vec<f64> {
+    let wet: Vec<bool> = sea.iter().map(|&s| s == 1).collect();
+    let distance = distance_to(grid, radius, &wet, None);
+    let bands: Vec<usize> = (0..grid.cell_count())
+        .map(|k| band_of(grid.point(k)[2]))
+        .collect();
+    let weight: Vec<f64> = distance
+        .iter()
+        .map(|&d| coast_weight(Metre(f64::from(d))))
+        .collect();
+    let mut sums = [(0.0, 0.0); ZONAL_BANDS];
+    for k in (0..grid.cell_count()).filter(|&k| !wet[k]) {
+        let (w, area) = &mut sums[bands[k]];
+        *w += grid.area(k) * weight[k];
+        *area += grid.area(k);
+    }
+    (0..grid.cell_count())
+        .map(|k| {
+            if wet[k] {
+                0.0
+            } else {
+                let (w, area) = sums[bands[k]];
+                weight[k] / (w / area)
+            }
+        })
+        .collect()
+}
+
+/// The temperature of every cell of `grid` at every season step, K, on a
+/// body of radius `radius` whose cells stand at `height` metres above the
+/// datum, with the sea mask `sea` (1 under the sea; the mask, not the
+/// sign of a height, picks the row).
+///
+/// Per step and cell, `T_sea` and `T_land` are the sea and land rows at
+/// the cell's `x` ([`band_value`]). A sea cell takes `T_sea`, not cooled
+/// with depth. A land cell takes
+/// `T_sea + (T_land − T_sea) · w/⟨w⟩` ([`coast_factors`]), then
+/// `T −= Γ_s h`, which warms a cell below the datum of a dry world.
+///
+/// # Panics
+///
+/// When `height` or `sea` does not hold one value per cell.
+pub fn steps(forcing: &Forcing, grid: &Grid, radius: Metre, height: &[f32], sea: &[u8]) -> Steps {
+    let cells = grid.cell_count();
+    assert_eq!(height.len(), cells, "one height per cell");
+    let factors = coast_factors(grid, radius, sea);
+    let xs: Vec<f64> = (0..cells).map(|k| grid.point(k)[2]).collect();
+    let profile = &forcing.profile;
+    let mut kelvin = Vec::with_capacity(SEASON_STEPS * cells);
+    for step in 0..SEASON_STEPS {
+        let land: [f64; ZONAL_BANDS] = std::array::from_fn(|b| profile.land(b, step).0);
+        let water: [f64; ZONAL_BANDS] = std::array::from_fn(|b| profile.sea(b, step).0);
+        kelvin.extend((0..cells).map(|k| {
+            let t_sea = band_value(&water, xs[k]);
+            let t = if sea[k] == 1 {
+                t_sea
+            } else {
+                let t_land = band_value(&land, xs[k]);
+                t_sea + (t_land - t_sea) * factors[k] - forcing.lapse * f64::from(height[k])
+            };
+            t as f32
+        }));
+    }
+    Steps { cells, kelvin }
+}

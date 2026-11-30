@@ -1,0 +1,186 @@
+use super::*;
+use crate::climate::steps;
+use crate::error::WorldError;
+use crate::fields::World;
+use crate::grid::Grid;
+use science::units::{Kelvin, Metre};
+use timeline::{Designation, EngineVersion, SeasonalProfile, SystemNumber, ZONAL_BANDS};
+
+const RADIUS: Metre = Metre(6.371e6);
+
+fn forcing(sea: impl Fn(usize) -> f64, edge: IceEdge, lapse: f64) -> Forcing {
+    let rows = |f: &dyn Fn(usize) -> f64| {
+        (0..ZONAL_BANDS)
+            .map(|_| std::array::from_fn(|s| Kelvin(f(s))))
+            .collect()
+    };
+    Forcing {
+        profile: SeasonalProfile::new(rows(&|s| f64::from(s as u32) + 250.0), rows(&sea)).unwrap(),
+        ice_edge: edge,
+        lapse,
+    }
+}
+
+/// Steps of an all-sea grid: the sea row, constant in space.
+fn sea_steps(f: &Forcing, grid: &Grid) -> (Steps, Vec<u8>) {
+    let sea = vec![1; grid.cell_count()];
+    let height = vec![0.0; grid.cell_count()];
+    (steps(f, grid, RADIUS, &height, &sea), sea)
+}
+
+fn f32s(field: &Field) -> &[f32] {
+    match &field.values {
+        Values::F32(v) => v,
+        other => panic!("not f32: {other:?}"),
+    }
+}
+
+fn ice(edge: IceEdge, grid: &Grid, sea: &[u8]) -> Vec<u8> {
+    let f = forcing(|_| 280.0, edge, 0.0);
+    let (st, _) = sea_steps(&f, grid);
+    let [_, _, _, (id, field)] = fields(&st, &f, grid, sea).unwrap();
+    assert_eq!(id.0.as_str(), SEA_ICE);
+    assert!(field.categorical);
+    assert_eq!(field.storage, Storage::Exact);
+    match field.values {
+        Values::U8(v) => v,
+        other => panic!("not u8: {other:?}"),
+    }
+}
+
+#[test]
+fn the_statistics_of_a_known_step_series() {
+    // Sea at 200 + step: mean 205.5, warmest 211, coldest 200.
+    let f = forcing(|s| 200.0 + s as f64, IceEdge::None, 0.0);
+    let grid = Grid::new(4);
+    let (st, sea) = sea_steps(&f, &grid);
+    let [mean, warmest, coldest, _] = fields(&st, &f, &grid, &sea).unwrap();
+    assert_eq!(mean.0.0.as_str(), MEAN);
+    assert_eq!(warmest.0.0.as_str(), WARMEST);
+    assert_eq!(coldest.0.0.as_str(), COLDEST);
+    for (id_field, expected) in [(&mean, 205.5), (&warmest, 211.0), (&coldest, 200.0)] {
+        let field = &id_field.1;
+        assert!(!field.categorical);
+        assert_eq!(
+            field.storage,
+            Storage::U16 {
+                min: TEMPERATURE_RANGE.0,
+                max: TEMPERATURE_RANGE.1
+            }
+        );
+        assert!(f32s(field).iter().all(|&t| (t - expected).abs() < 1e-3));
+    }
+}
+
+#[test]
+fn a_temperature_past_3000_k_is_an_error() {
+    let f = forcing(|s| if s == 5 { 3000.5 } else { 280.0 }, IceEdge::None, 0.0);
+    let grid = Grid::new(4);
+    let (st, sea) = sea_steps(&f, &grid);
+    let err = fields(&st, &f, &grid, &sea).unwrap_err();
+    assert_eq!(
+        err,
+        ClimateError::TemperatureOutOfRange {
+            cell: 0,
+            kelvin: 3000.5
+        }
+    );
+}
+
+#[test]
+fn a_temperature_under_20_k_is_an_error() {
+    let f = forcing(|s| if s == 0 { 19.5 } else { 280.0 }, IceEdge::None, 0.0);
+    let grid = Grid::new(4);
+    let (st, sea) = sea_steps(&f, &grid);
+    assert!(matches!(
+        fields(&st, &f, &grid, &sea),
+        Err(ClimateError::TemperatureOutOfRange { cell: 0, .. })
+    ));
+}
+
+#[test]
+fn the_range_bounds_are_stored() {
+    let f = forcing(|s| if s == 0 { 20.0 } else { 3000.0 }, IceEdge::None, 0.0);
+    let grid = Grid::new(4);
+    let (st, sea) = sea_steps(&f, &grid);
+    assert!(fields(&st, &f, &grid, &sea).is_ok());
+}
+
+#[test]
+fn a_nan_temperature_is_an_error() {
+    // A land cell with a NaN lapse rate has a NaN temperature.
+    let f = forcing(|_| 280.0, IceEdge::None, f64::NAN);
+    let grid = Grid::new(4);
+    let sea = vec![0; grid.cell_count()];
+    let height = vec![0.0; grid.cell_count()];
+    let st = steps(&f, &grid, RADIUS, &height, &sea);
+    let err = fields(&st, &f, &grid, &sea).unwrap_err();
+    assert!(matches!(
+        err,
+        ClimateError::TemperatureOutOfRange { cell: 0, kelvin } if kelvin.is_nan()
+    ));
+}
+
+/// A mixed mask: the sea in the cells with a positive first coordinate.
+fn mixed(grid: &Grid) -> Vec<u8> {
+    (0..grid.cell_count())
+        .map(|k| u8::from(grid.point(k)[0] > 0.0))
+        .collect()
+}
+
+#[test]
+fn no_edge_has_no_ice() {
+    let grid = Grid::new(8);
+    assert!(
+        ice(IceEdge::None, &grid, &mixed(&grid))
+            .iter()
+            .all(|&i| i == 0)
+    );
+}
+
+#[test]
+fn a_global_edge_ices_every_sea_cell_only() {
+    let grid = Grid::new(8);
+    let sea = mixed(&grid);
+    assert_eq!(ice(IceEdge::Global, &grid, &sea), sea);
+}
+
+#[test]
+fn a_cap_ices_the_sea_poleward_of_its_edge() {
+    let grid = Grid::new(16);
+    let sea = mixed(&grid);
+    let got = ice(IceEdge::Cap { x: 0.8 }, &grid, &sea);
+    for k in 0..grid.cell_count() {
+        let expected = sea[k] == 1 && grid.point(k)[2].abs() >= 0.8;
+        assert_eq!(got[k] == 1, expected, "cell {k}");
+    }
+    assert!(got.contains(&1) && got.contains(&0));
+}
+
+#[test]
+fn a_belt_ices_the_sea_equatorward_of_its_edge() {
+    let grid = Grid::new(16);
+    let sea = mixed(&grid);
+    let got = ice(IceEdge::Belt { x: 0.3 }, &grid, &sea);
+    for k in 0..grid.cell_count() {
+        let expected = sea[k] == 1 && grid.point(k)[2].abs() <= 0.3;
+        assert_eq!(got[k] == 1, expected, "cell {k}");
+    }
+    assert!(got.contains(&1) && got.contains(&0));
+}
+
+#[test]
+fn the_four_fields_insert_into_a_world() {
+    let f = forcing(|s| 200.0 + s as f64, IceEdge::Cap { x: 0.5 }, 0.0);
+    let grid = Grid::new(6);
+    let (st, sea) = sea_steps(&f, &grid);
+    let four = fields(&st, &f, &grid, &sea).unwrap();
+    let body = Designation::star(SystemNumber::new(12_345).unwrap());
+    let mut world = World::new(grid, body, 0, EngineVersion(1), EngineVersion(3));
+    for (id, field) in four {
+        world
+            .insert(id, field)
+            .unwrap_or_else(|e: WorldError| panic!("{e}"));
+    }
+    assert_eq!(world.fields().count(), 4);
+}

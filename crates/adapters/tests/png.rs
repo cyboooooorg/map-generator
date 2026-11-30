@@ -1,5 +1,6 @@
 use adapters::{Ramp, encode_png, ramp_for};
 use timeline::{Code, Designation, EngineVersion, SystemNumber};
+use world::climate::{COLDEST, MEAN, SEA_ICE, WARMEST};
 use world::relief::{HEIGHT, SEA};
 use world::{Field, FieldId, Grid, Raster, Storage, Values, World};
 
@@ -123,6 +124,32 @@ fn the_sea_mask_has_its_own_ramp() {
     let ramp = ramp_for(&w, &FieldId(Code::of(SEA)));
     assert_eq!(ramp.colour(0.0), [166, 128, 88]);
     assert_eq!(ramp.colour(1.0), [44, 127, 184]);
+}
+
+#[test]
+fn the_temperature_fields_share_one_ramp_and_the_sea_ice_has_its_own() {
+    let mut w = world();
+    let cells = w.grid().cell_count();
+    for code in [MEAN, WARMEST, COLDEST] {
+        let values = (0..cells).map(|k| 250.0 + k as f32).collect();
+        w.insert(FieldId(Code::of(code)), continuous(values))
+            .unwrap();
+        let ramp = ramp_for(&w, &FieldId(Code::of(code)));
+        // A fixed scale, not the field's own range: worlds compare.
+        for kelvin in [150.0, 250.0, 273.15, 300.0, 500.0] {
+            assert_eq!(ramp.colour(kelvin), Ramp::temperature().colour(kelvin));
+        }
+    }
+    assert_ne!(
+        Ramp::temperature().colour(220.0),
+        Ramp::temperature().colour(320.0)
+    );
+    w.insert(FieldId(Code::of(SEA_ICE)), mask(vec![0; cells]))
+        .unwrap();
+    let ramp = ramp_for(&w, &FieldId(Code::of(SEA_ICE)));
+    assert_eq!(ramp.colour(0.0), Ramp::sea_ice().colour(0.0));
+    assert_eq!(ramp.colour(1.0), Ramp::sea_ice().colour(1.0));
+    assert_ne!(ramp.colour(0.0), ramp.colour(1.0));
 }
 
 #[test]

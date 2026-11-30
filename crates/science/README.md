@@ -232,6 +232,15 @@ which the air's heat capacity is read, Earth's at
 the air column's heat capacity at the same temperature. See [the energy balance
 page](../../docs/science/energy-balance-climate.md#the-seasons).
 
+`science::energy_balance::spatial`: the map's laws. `lapse_share`
+(gamma(p_s): 0 at or below 0.01 bar, 0.30 at 0.5 bar, 0.50 at or above
+2 bar, linear in `ln p`; Forget et al. 2013), `dry_adiabat` (`g / c_p` of
+the planet's own air at its mean surface temperature),
+`surface_lapse_rate` (`Gamma_s = gamma g / c_p`, K/m, 0 for a body
+without air) and `coast_weight` (`w(d) = 1 - exp(-d / L)`, `L` = 680 km,
+calibrated; study 43). See [the surface temperature
+page](../../docs/science/surface-temperature.md).
+
 ## Error codes
 
 Every error displays a code with named parameters ([format](../timeline/README.md#error-codes)),
