@@ -152,7 +152,9 @@ and ice forms as an equatorial belt instead of polar caps (Rose, Cronin
 NCC81 (§ 3, eqs. 54–59) give each latitude two columns, land and sea,
 because their heat capacities differ by thirty times: "about 0.16 B
 years (C_L) over land and about 4.7 B years (C_W) over the ocean mixed
-layer (75 m)". A coupling $\nu$ exchanges heat between the two. The
+layer (75 m)". A coupling $\nu$ exchanges heat between the two, in
+NCC81's form $(\nu/f)(T_L - T_W)$ per unit area of each column of share
+$f$. The
 other EBMs (WK97, Spiegel et al. 2008, Dressing et al. 2010, Vladilo et
 al. 2013, Bhatnagar et al. 2026) average the capacity over the band,
 which WK97 say makes them "underestimate the amplitude of the seasonal
@@ -178,7 +180,10 @@ cycle over the continents".
   is the model's choice: it reproduces NCC81's capacity, the value the
   75 m layer was fitted with. The model adds the air column above the
   sea: 3.20 × 10⁸ J m⁻² K⁻¹ for Earth, the value $\nu$
-  is fitted with.
+  is fitted with. Ice-covered sea takes the land column's capacity (ice
+  is a solid), and the step sits at the ice edge $x_s$ itself, where the
+  co-albedo steps, not at a band edge: $\nu$ depends on it (1.02 or
+  0.61 with the step on the band edge below or above, study 42, § 7).
 - **One co-albedo per band.** Land and sea share the band's co-albedo,
   as in NCC81 ("For simplicity we have assumed the co-albedos for land
   and ocean areas to be the same"). With nothing else that acts on one
@@ -195,8 +200,14 @@ $$
 
 so a large capacity shrinks the swing and delays it (amplitude
 $1/\sqrt{B^2 + (C\omega)^2}$, lag $\arctan(C\omega/B)$ for a lone
-slab). Solved this way, by a discrete Fourier transform over equal-time
-steps of the year, there is no time stepping and no spin-up. The EBMs
+slab). That form holds for a capacity uniform in latitude. Where the
+sea freezes, its capacity steps at the ice edge (see the sea above),
+and the capacity becomes a matrix over the modes,
+$C_{nm} = \frac{2n+1}{2}\int P_n\,C(x)\,P_m\,dx$ per column (a
+Galerkin projection, study 42, § 7): the modes then couple for every
+harmonic $k \geq 1$, and each harmonic is one complex linear solve.
+Solved this way, by a discrete Fourier transform over equal-time steps
+of the year, there is no time stepping and no spin-up. The EBMs
 that step in time need one: Spiegel et al. (2008) "at least 130 years",
 Vladilo et al. "fewer than 100 orbits", Bhatnagar et al. "at least 200
 model years".
@@ -324,9 +335,9 @@ and the changes to the climate chain listed in study 42, § 12.
   44.5 K (42.0 K with two modes).
 - **$\nu = 0.97$ W m⁻² K⁻¹, the land–sea coupling.** Fitted, in the same
   model, with ice-covered sea counted as land, on the northern
-  hemisphere's seasonal amplitude, 15.5 °C (0.54 with a sea that keeps
-  its capacity under ice, study 42, § 7). The southern hemisphere then
-  comes out at 8.7 °C (NCC81: "about 8 °C"), but the lag at 38 days
+  hemisphere's seasonal amplitude, 15.5 °C (0.54 in the first fit, which
+  kept the sea's capacity under ice, study 42, § 7). The southern
+  hemisphere then comes out at 8.7 °C (NCC81: "about 8 °C"), but the lag at 38 days
   against the observed 32: that check fails (see
   [Where it departs](#where-it-departs-from-the-science)). Searched and
   not found: NCC81 give no number ("ν very nearly zero"); Paul (1996,
@@ -334,8 +345,9 @@ and the changes to the climate chain listed in study 42, § 12.
   term; North, Mengel & Short (1983) and North & Kim (2017) were not
   reached.
 - **The 75 m mixed layer.** A modelling choice in every source (WK97
-  take 50 m, which would make the lag worse); NCC81's value. The observed
-  global mean depth (de Boyer Montégut et al. 2004) was not reached.
+  take 50 m, which made the lag worse in the first fit of $\nu$);
+  NCC81's value. The observed global mean depth (de Boyer Montégut et
+  al. 2004) was not reached.
 - **$C_\text{solid} \approx 1 \times 10^6$ J m⁻² K⁻¹.** Vladilo et al.'s
   order of magnitude for half a metre of rock or ice. No other value of
   the ground's seasonal capacity was searched for a planet in general.
@@ -355,10 +367,13 @@ These hold once #796 lands:
   1/3–3 bar and a 24 h day, with no radius term and no guard.
 - **Earth's seasons lag by 38 days, not 32.** With the solver's
   co-albedos and its lower $D$ and $B$, Earth's seasonal mode is less
-  damped than in NCC81's model, and the ice-covered polar sea, counted as
-  land, adds to the swing; no coupling brings the lag below 38 days.
-  $\nu$ also absorbs what the model leaves out: one land share per
-  hemisphere, and no seasonal snow in the albedo.
+  damped than in NCC81's model. The ice-covered polar sea, counted as
+  land, both enlarges the swing and lengthens the lag (36 to 38.5 days
+  at $\nu = 0.54$); the first fit also differed in its truncation, edge
+  and land capacity (study 42, § 7). No coupling brings the lag below
+  38 days (scanned from 0 to 3 W m⁻² K⁻¹). $\nu$ also absorbs what the
+  model leaves out: one land share per hemisphere, and no seasonal snow
+  in the albedo.
 - **No Hadley cell.** Only the ice step flattens the tropics. On Earth
   that is enough ($T_4 = -3.0$ °C against the observed −3.5 °C), but a
   planet with no ice keeps the rounder tropics of NCC81's smooth model
