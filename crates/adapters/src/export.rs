@@ -4,9 +4,12 @@ use std::fmt;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use timeline::Code;
+use world::climate::SEA_ICE;
+use world::relief::SEA;
 use world::{FieldId, World, WorldError, project};
 
-use crate::png::{Ramp, encode_png};
+use crate::png::{LAND, Ramp, encode_png};
 use crate::store::paths::body_slug;
 use crate::store::write_atomic;
 use crate::world_codec::encode;
@@ -57,6 +60,10 @@ impl From<WorldError> for ExportError {
 ///
 /// The projection is made first: when it fails, nothing is created.
 ///
+/// The sea ice is 0 on land as on open sea: when the world has a sea
+/// mask, the land pixels of that projection are set to [`LAND`] so the
+/// sea ice's ramp draws them apart.
+///
 /// # Panics
 ///
 /// When `width` is zero or odd (the projection of [`world::project`]
@@ -68,7 +75,16 @@ pub fn export(
     width: u32,
     ramp: &Ramp,
 ) -> Result<Exported, ExportError> {
-    let raster = project(world, field, width)?;
+    let mut raster = project(world, field, width)?;
+    if field.0.as_str() == SEA_ICE
+        && let Ok(sea) = project(world, &FieldId(Code::of(SEA)), width)
+    {
+        for (pixel, sea) in raster.values.iter_mut().zip(&sea.values) {
+            if *sea == 0.0 {
+                *pixel = LAND;
+            }
+        }
+    }
     let stem = format!("{}-{}", body_slug(world.body()), world.keyframe());
     let world_path = out.join(format!("{stem}.world"));
     let png_path = out.join(format!("{stem}-{}.png", field.0.as_str()));

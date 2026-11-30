@@ -9,6 +9,10 @@ use world::{FieldId, Raster, World};
 
 use crate::store::write_atomic;
 
+/// The value of a land pixel on the sea ice's ramp: the field is 0 on
+/// land, like open sea, so the export marks land apart.
+pub const LAND: f32 = 2.0;
+
 /// A colour ramp: stops sorted by value, linear between them, clamped at
 /// the ends.
 #[derive(Clone, Debug)]
@@ -90,9 +94,15 @@ impl Ramp {
         ])
     }
 
-    /// The sea ice's two colours: open sea 0, ice 1. A display choice.
+    /// The sea ice's colours: open sea 0, ice 1, and [`LAND`] 2 for the
+    /// cells the field leaves at 0 on land, which [`export`](crate::export)
+    /// sets to [`LAND`]. A display choice.
     pub fn sea_ice() -> Ramp {
-        Ramp::new(vec![(0.0, [44, 127, 184]), (1.0, [236, 244, 250])])
+        Ramp::new(vec![
+            (0.0, [44, 127, 184]),
+            (1.0, [236, 244, 250]),
+            (LAND, [166, 128, 88]),
+        ])
     }
 
     /// The colour of `v`; NaN is black.

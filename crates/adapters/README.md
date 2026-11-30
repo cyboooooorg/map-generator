@@ -62,7 +62,8 @@ a sea (no blue: dark brown in the lows to pale in the highs), and
 `Ramp::sea_mask()` colours `relief.sea` (land, sea). `Ramp::temperature()`
 colours the three `climate.temperature.*` fields on a fixed scale in kelvin
 (blue, white at 273.15 K, then yellow to dark red) and `Ramp::sea_ice()`
-colours `climate.sea-ice` (open sea, ice). `ramp_for(world,
+colours `climate.sea-ice` (open sea, ice, and land at `LAND`, which
+`export` sets on the cells of the sea mask that are land). `ramp_for(world,
 field)` picks the ramp a field is drawn with, the same for the CLI and
 the previews: the relief ramp for the height of a world with a sea cell,
 the dry one otherwise, the mask's for the mask, the temperature and

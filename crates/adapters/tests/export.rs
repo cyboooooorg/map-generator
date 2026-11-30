@@ -67,3 +67,41 @@ fn the_relief_ramp_is_blue_under_water_and_green_on_land() {
     let [r, g, b] = ramp.colour(1.0);
     assert!(g > r && g > b);
 }
+
+#[test]
+fn the_sea_ice_projection_draws_land_apart_from_open_sea() {
+    let dir = TempDir::new().unwrap();
+    let mut world = sample();
+    let cells = world.grid().cell_count();
+    let mask = |values: Vec<u8>| Field {
+        values: Values::U8(values),
+        categorical: true,
+        storage: Storage::Exact,
+    };
+    // The north half is land (0), the south half open sea (1); no ice.
+    let sea = (0..cells).map(|k| u8::from(k >= cells / 2)).collect();
+    world.insert(id("relief.sea"), mask(sea)).unwrap();
+    world
+        .insert(id("climate.sea-ice"), mask(vec![0; cells]))
+        .unwrap();
+    let exported = export(
+        dir.path(),
+        &world,
+        &id("climate.sea-ice"),
+        16,
+        &Ramp::sea_ice(),
+    )
+    .unwrap();
+    let decoder = png::Decoder::new(std::io::Cursor::new(fs::read(&exported.png).unwrap()));
+    let mut reader = decoder.read_info().unwrap();
+    let mut data = vec![0; reader.output_buffer_size().unwrap()];
+    reader.next_frame(&mut data).unwrap();
+    let colours: std::collections::BTreeSet<[u8; 3]> =
+        data.chunks(3).map(|c| [c[0], c[1], c[2]]).collect();
+    assert!(colours.contains(&Ramp::sea_ice().colour(adapters::LAND)));
+    assert!(colours.contains(&Ramp::sea_ice().colour(0.0)));
+    assert_ne!(
+        Ramp::sea_ice().colour(adapters::LAND),
+        Ramp::sea_ice().colour(0.0)
+    );
+}

@@ -12,6 +12,6 @@ mod world_codec;
 mod error_codes_tests;
 
 pub use export::{ExportError, Exported, export};
-pub use png::{Ramp, encode_png, ramp_for, write_png};
+pub use png::{LAND, Ramp, encode_png, ramp_for, write_png};
 pub use store::{FsStore, StoreError};
 pub use world_codec::{CodecError, decode, encode};
