@@ -3,12 +3,11 @@ use crate::constants::STANDARD_GRAVITY;
 use crate::radiation::gases::Weights;
 
 /// Source: the precision of an exact interpolation, the γ table's points
-/// and the 1 bar check (`docs/science/surface-temperature.md`, "The lapse
-/// rate").
+/// and the 1 bar check (`docs/science/surface-temperature.md`, "What the map does").
 const EXACT: f64 = 1e-12;
 
 /// Source: the γ table's points (`docs/science/surface-temperature.md`,
-/// "The lapse rate", after Forget et al. 2013), and the derived check at
+/// "What the map does", after Forget et al. 2013), and the derived check at
 /// 1 bar, as `(bar, γ)`.
 const SHARES: [(f64, f64); 7] = [
     (0.0, 0.0),
@@ -22,8 +21,7 @@ const SHARES: [(f64, f64); 7] = [
 
 /// Source: study 37's reference Earth's dry air by weight, bar: 0.746 of
 /// N₂, 0.228 of O₂ and 0.01294 of argon, with the `Modern` methane law's
-/// 3.6782e-7 bar (`docs/science/surface-temperature.md`, "The lapse
-/// rate"; the same air as `STUDY_37_AIR` in the gases' tests).
+/// 3.6782e-7 bar (`docs/science/surface-temperature.md`, "What the map does"; the same air as `STUDY_37_AIR` in the gases' tests).
 const STUDY_37_AIR: Weights = Weights {
     n2: 0.746,
     co2: 0.0,
@@ -37,17 +35,17 @@ const STUDY_37_AIR: Weights = Weights {
 
 /// Source: Earth's global-mean surface temperature, K, at which the page
 /// reads the reference air's heat capacity
-/// (`docs/science/surface-temperature.md`, "The lapse rate").
+/// (`docs/science/surface-temperature.md`, "What the map does").
 const EARTH_MEAN: Kelvin = Kelvin(288.0);
 
 /// Source: the reference Earth air's heat capacity at 288 K, 1004.4 J
-/// kg⁻¹ K⁻¹ (`docs/science/surface-temperature.md`, "The lapse rate",
+/// kg⁻¹ K⁻¹ (`docs/science/surface-temperature.md`, "What the map does",
 /// derived), to its last digit.
 const EARTH_CP: (f64, f64) = (1004.4, 0.1);
 
 /// Source: the reference Earth's `g / c_p`, 9.76 K/km, and its `Γ_s` at
 /// 1 bar and 288 K, 3.91 K/km (`docs/science/surface-temperature.md`,
-/// "The lapse rate", derived), to their last digit, as `(dry, Γ_s, ±)`.
+/// "What the map does", derived), to their last digit, as `(dry, Γ_s, ±)`.
 const EARTH_LAPSE: (f64, f64, f64) = (9.76, 3.91, 0.005);
 
 /// Source: Mars's mean surface gravity, 3.73 m s⁻² (NASA Mars Fact Sheet;
@@ -69,7 +67,7 @@ const MARS_PRESSURE: Bar = Bar(0.006);
 const MARS_DRY: (f64, f64) = (5.07, 0.005);
 
 /// Source: the coast weights at 50, 680 and 1360 km, 0.07, 0.63 and 0.86
-/// (`docs/science/surface-temperature.md`, "What the map will do",
+/// (`docs/science/surface-temperature.md`, "What the map does",
 /// derived), to their last digit, as `(km, w)`.
 const WEIGHTS: [(f64, f64); 3] = [(50.0, 0.07), (680.0, 0.63), (1360.0, 0.86)];
 
@@ -77,7 +75,7 @@ const WEIGHTS: [(f64, f64); 3] = [(50.0, 0.07), (680.0, 0.63), (1360.0, 0.86)];
 const WEIGHT_DIGIT: f64 = 0.005;
 
 /// Source: the surface pressure of the page's Earth check, 1 bar
-/// (`docs/science/surface-temperature.md`, "The lapse rate").
+/// (`docs/science/surface-temperature.md`, "What the map does").
 const EARTH_PRESSURE: Bar = Bar(1.0);
 
 /// Definition: metres in a kilometre.

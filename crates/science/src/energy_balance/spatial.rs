@@ -7,7 +7,7 @@
 //! global mean surface temperature (one lapse rate per planet); the coast
 //! weight is `w(d) = 1 − e^(−d/L)` of the distance to the nearest sea.
 //! Study 43 of the Wiki; reader's page `docs/science/surface-temperature.md`,
-//! "What the map will do" and "Calibrations"; the heat capacity is
+//! "What the map does" and "Calibrations"; the heat capacity is
 //! `docs/science/gas-heat-capacity.md`'s.
 
 use crate::radiation::gases::PartialPressures;
@@ -23,14 +23,14 @@ pub const LAPSE_FLOOR: Bar = Bar(0.01);
 
 /// Source: Forget et al. 2013's surface lapse rate at 0.5 bar, −1.5 K/km
 /// against their dry adiabat of −5.05 K/km, γ = 0.30 (their Figure 7;
-/// `docs/science/surface-temperature.md`, "The lapse rate"), as
+/// `docs/science/surface-temperature.md`, "What the map does"), as
 /// `(bar, γ)`.
 pub const LAPSE_THIN: (Bar, f64) = (Bar(0.5), 0.30);
 
 /// Source: Forget et al. 2013's surface lapse rate at and above 2 bar,
 /// −2.5 K/km against their dry adiabat of −5.05 K/km, "half the
 /// theoretical dry atmospheric lapse rate", γ = 0.50 (their Figure 7;
-/// `docs/science/surface-temperature.md`, "The lapse rate"), as
+/// `docs/science/surface-temperature.md`, "What the map does"), as
 /// `(bar, γ)`.
 pub const LAPSE_THICK: (Bar, f64) = (Bar(2.0), 0.50);
 
