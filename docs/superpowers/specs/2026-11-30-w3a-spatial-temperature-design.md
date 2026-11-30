@@ -189,10 +189,14 @@ the reason the profile is missing. #604 brings their climate. A body
 without a solid surface already stops at the relief
 (`world.relief.no-surface`).
 
-**Out of the stored range** *(my call)*. A temperature outside 20 to
-3000 K is not clamped silently: the climate step returns an error code
-(`world.climate.temperature-out-of-range`, with the cell's value), as a
-clamp would store a false value. The range is #450's acceptance
+**Out of the stored range** *(decided by the user, #837)*. A temperature
+outside 20 to 3000 K is not clamped silently, as a clamp would store a
+false value: the climate step returns `world.climate.temperature-out-of-range`
+with the cell's value, and the CLI treats it as non-fatal like the missing
+profile: the world keeps its relief, no climate field is stored, and the
+run's notes carry the code (a cache hit repeats it). Three reference
+runaway planets have a global mean above 3000 K, so this is not rare.
+`unknown-gas` and `unknown-ice-edge` stay fatal. The range is #450's acceptance
 criterion; a world that reaches it is a case to study, not to hide.
 
 **Engine version.** `world::ENGINE_VERSION` goes from 2 to 3 (the

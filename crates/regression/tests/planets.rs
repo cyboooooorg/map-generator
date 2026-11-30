@@ -23,7 +23,9 @@ use timeline::{
     NodeValueOf, Origin, PlanetState, SEASON_STEPS, Seed, SystemNumber, Timeline, Trace,
     ZONAL_BANDS, ZonalClimate,
 };
-use world::climate::{BAND_WIDTH, Forcing, SEA_ICE, band_value, fields, steps};
+use world::climate::{
+    BAND_WIDTH, ClimateError, Forcing, SEA_ICE, TEMPERATURE_RANGE, band_value, fields, steps,
+};
 use world::fields::Values;
 use world::grid::Grid;
 use world::relief::sea_mask;
@@ -942,6 +944,7 @@ fn the_map_mean_matches_the_global_mean() {
     let grid = Grid::new(CHECK_GRID);
     let h = BAND_WIDTH;
     let mut checked = 0;
+    let mut in_range = 0;
     for (_, r, placement, state, _) in planets() {
         let Ok(forcing) = Forcing::read(state) else {
             continue;
@@ -956,6 +959,22 @@ fn the_map_mean_matches_the_global_mean() {
             .collect();
         let sea = sea_mask(&height, share);
         let map = steps(&forcing, &grid, radius, &height, &sea);
+        // The stored range: a planet is out of it only when its own
+        // global mean or a step value lies outside 20 to 3000 K.
+        let (low, high) = TEMPERATURE_RANGE;
+        let some_step_outside = (0..SEASON_STEPS)
+            .flat_map(|st| (0..grid.cell_count()).map(move |k| (st, k)))
+            .any(|(st, k)| !(low..=high).contains(&map.at(st, k)));
+        match fields(&map, &forcing, &grid, &sea) {
+            Ok(_) => {
+                in_range += 1;
+                assert!(!some_step_outside, "{}", name(r, placement));
+            }
+            Err(ClimateError::TemperatureOutOfRange { .. }) => {
+                assert!(some_step_outside, "{}", name(r, placement));
+            }
+            Err(error) => panic!("{}: {error}", name(r, placement)),
+        }
         let (mut sum, mut total) = (0.0, 0.0);
         for k in 0..grid.cell_count() {
             let annual = (0..SEASON_STEPS)
@@ -997,6 +1016,7 @@ fn the_map_mean_matches_the_global_mean() {
         checked += 1;
     }
     assert!(checked > 0, "no reference planet has a zonal climate");
+    assert!(in_range > 0, "no reference planet fits the stored range");
 }
 
 /// The area share of the cells inside a cap or belt edge, all cells

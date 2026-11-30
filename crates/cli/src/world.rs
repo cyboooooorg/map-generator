@@ -18,7 +18,7 @@ use science::units::Metre;
 use system::{ENGINE_VERSION, Inputs};
 use timeline::{BodyState, Code, Designation, EngineVersion, Seed, Timeline};
 use world::climate::{self, ClimateError, Forcing};
-use world::relief::{self, HEIGHT, Relief, SEA};
+use world::relief::{self, HEIGHT, SEA};
 use world::{Field, FieldId, Grid, Values, World};
 
 use crate::args::{GlobalArgs, SystemArgs};
@@ -186,7 +186,9 @@ pub struct WorldRun {
     pub evicted: Vec<CacheKey>,
     pub exported: Exported,
     /// Codes of non-fatal outcomes: `world.climate.no-zonal-profile` when
-    /// the keyframe has no zonal climate, so the world keeps its relief
+    /// the keyframe has no zonal climate, and
+    /// `world.climate.temperature-out-of-range: cell=…, kelvin=…` when a
+    /// temperature leaves the stored range; the world keeps its relief
     /// only. Empty otherwise.
     pub notes: Vec<String>,
 }
@@ -262,20 +264,46 @@ where
         world: world::ENGINE_VERSION,
     };
     let forcing = Forcing::read(state);
-    let notes = match &forcing {
+    let mut notes = match &forcing {
         Err(error @ ClimateError::NoZonalProfile) => vec![error.to_string()],
         _ => Vec::new(),
     };
+    let radius = Metre::from(*state.bulk.radius.value());
     let (world, world_cached) = match WorldCache::get(store, &key)? {
-        Some(world) => (world, true),
+        Some(world) => {
+            // A world without its climate fields and with a forcing is one
+            // whose temperatures left the stored range: say it again.
+            if let (Ok(forcing), None) = (&forcing, world.field(&FieldId(Code::of(climate::MEAN))))
+            {
+                let (height, sea) = (
+                    world.field(&FieldId(Code::of(HEIGHT))),
+                    world.field(&FieldId(Code::of(SEA))),
+                );
+                if let (Some(height), Some(sea)) = (height, sea) {
+                    notes.extend(
+                        climate_outcome(
+                            Ok(forcing.clone()),
+                            world.grid(),
+                            radius,
+                            &height.values,
+                            &sea.values,
+                        )?
+                        .1,
+                    );
+                }
+            }
+            (world, true)
+        }
         None => {
             let relief = relief::generate(state, timeline.seed, &grid)?;
-            let climate = climate_fields(
+            let (climate, note) = climate_outcome(
                 forcing,
                 &grid,
-                Metre::from(*state.bulk.radius.value()),
-                &relief,
+                radius,
+                &relief.height.values,
+                &relief.sea.values,
             )?;
+            notes.extend(note);
             let mut world = World::new(grid, key.body, key.keyframe, key.engine, key.world);
             world
                 .insert(FieldId(Code::of(HEIGHT)), relief.height)
@@ -310,31 +338,41 @@ where
     })
 }
 
-/// The climate fields of a relief: the four of [`climate::fields`], or
-/// none when the keyframe has no zonal climate (the world keeps its
-/// relief only, see [`WorldRun::notes`]).
+/// The climate fields and the note of [`climate_outcome`].
+type Outcome = (Vec<(FieldId, Field)>, Option<String>);
+
+/// The climate fields of a relief and the note of what left them out: the
+/// four of [`climate::fields`], or none (the world keeps its relief only,
+/// see [`WorldRun::notes`]) when the keyframe has no zonal climate (no
+/// note here: the caller reports it) or a temperature leaves the stored
+/// range (the note is the error's code).
 ///
 /// # Errors
 ///
-/// [`CliError::Climate`] on a temperature outside the stored range.
-fn climate_fields(
+/// [`CliError::Climate`] for an unknown gas or ice edge.
+fn climate_outcome(
     forcing: Result<Forcing, ClimateError>,
     grid: &Grid,
     radius: Metre,
-    relief: &Relief,
-) -> Result<Vec<(FieldId, Field)>, CliError> {
+    height: &Values,
+    sea: &Values,
+) -> Result<Outcome, CliError> {
     let forcing = match forcing {
         Ok(forcing) => forcing,
-        Err(ClimateError::NoZonalProfile) => return Ok(Vec::new()),
+        Err(ClimateError::NoZonalProfile) => return Ok((Vec::new(), None)),
         Err(error) => return Err(CliError::Climate(error)),
     };
-    let (Values::F32(height), Values::U8(sea)) = (&relief.height.values, &relief.sea.values) else {
+    let (Values::F32(height), Values::U8(sea)) = (height, sea) else {
         unreachable!("the relief stores its height as f32 and its sea mask as u8")
     };
     let steps = climate::steps(&forcing, grid, radius, height, sea);
-    Ok(climate::fields(&steps, &forcing, grid, sea)
-        .map_err(CliError::Climate)?
-        .into())
+    match climate::fields(&steps, &forcing, grid, sea) {
+        Ok(fields) => Ok((fields.into(), None)),
+        Err(error @ ClimateError::TemperatureOutOfRange { .. }) => {
+            Ok((Vec::new(), Some(error.to_string())))
+        }
+        Err(error) => Err(CliError::Climate(error)),
+    }
 }
 
 #[cfg(test)]
@@ -342,6 +380,7 @@ mod tests {
     use std::cell::Cell;
     use std::fs;
     use std::path::Path;
+    use world::relief::Relief;
 
     use science::units::Gyr;
     use science::units::{Dex, Kelvin, SolarLuminosity, SolarMass, SolarRadius};
@@ -503,7 +542,8 @@ mod tests {
         let grid = Grid::new(1);
         let relief = flat_relief(&grid);
         let forcing = uniform_forcing(280.0, 285.0, 0.0065);
-        let fields = climate_fields(Ok(forcing), &grid, Metre(6.371e6), &relief).unwrap();
+        let (fields, note) = outcome(Ok(forcing), &grid, &relief).unwrap();
+        assert_eq!(note, None);
         let codes: Vec<&str> = fields.iter().map(|(id, _)| id.0.as_str()).collect();
         assert_eq!(
             codes,
@@ -517,18 +557,42 @@ mod tests {
     }
 
     #[test]
-    fn a_temperature_outside_the_stored_range_is_fatal() {
+    fn a_temperature_outside_the_stored_range_keeps_the_relief_and_says_so() {
         let grid = Grid::new(1);
         let relief = flat_relief(&grid);
         let forcing = uniform_forcing(5.0, 5.0, 0.0);
-        let error = climate_fields(Ok(forcing), &grid, Metre(6.371e6), &relief).unwrap_err();
+        let (fields, note) = outcome(Ok(forcing), &grid, &relief).unwrap();
+        assert!(fields.is_empty());
+        let note = note.unwrap();
         assert!(
-            matches!(
-                error,
-                CliError::Climate(ClimateError::TemperatureOutOfRange { .. })
-            ),
-            "{error}"
+            note.starts_with("world.climate.temperature-out-of-range: cell="),
+            "{note}"
         );
+    }
+
+    #[test]
+    fn an_unknown_ice_edge_is_fatal() {
+        let grid = Grid::new(1);
+        let relief = flat_relief(&grid);
+        let error = outcome(Err(ClimateError::UnknownIceEdge), &grid, &relief).unwrap_err();
+        assert!(matches!(
+            error,
+            CliError::Climate(ClimateError::UnknownIceEdge)
+        ));
+    }
+
+    fn outcome(
+        forcing: Result<Forcing, ClimateError>,
+        grid: &Grid,
+        relief: &Relief,
+    ) -> Result<Outcome, CliError> {
+        climate_outcome(
+            forcing,
+            grid,
+            Metre(6.371e6),
+            &relief.height.values,
+            &relief.sea.values,
+        )
     }
 
     /// A forcing without ice, at `land` K on land and `sea` K at sea in
