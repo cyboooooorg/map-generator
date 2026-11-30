@@ -528,7 +528,11 @@ impl<'a> ClimateBody<'a> {
     }
 
     /// The slope and co-albedos at `t` under `air`, found once per exact
-    /// temperature and air.
+    /// temperature and air. The key is exact, not a temperature rounded
+    /// to the albedo tolerance: on the 17 solves of three draws (seeds 15
+    /// and 42 venus-like, seed 15 super-earth), rounding to 0.1 K saved 7
+    /// of 46 evaluations (about 1.5 % of the solve time) and would move
+    /// values.
     fn linear(&mut self, t: Kelvin, air: &Weights) -> Linear {
         let key = linear_key(t, air);
         if let Some(found) = self.linear.get(&key) {

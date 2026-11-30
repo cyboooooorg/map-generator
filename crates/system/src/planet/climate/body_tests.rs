@@ -302,6 +302,18 @@ fn the_cache_changes_nothing() {
     }
     assert_eq!(bits(&mut warm), cold);
     assert_eq!(bits(&mut warm), cold);
+    // Read through the ice first, then hit: still the same bits.
+    let mut through_ice = ClimateBody::new(&inputs, Numerics::DEFAULT);
+    let air = air_at(&mut through_ice, EARTH_SURFACE);
+    through_ice.ice(EARTH_SURFACE, &air);
+    assert_eq!(bits(&mut through_ice), cold);
+    // The cached co-albedos are the uncached computation's: `1 −` the
+    // Bond albedo with no ice and with full ice, asked of a fresh body.
+    let mut fresh = ClimateBody::new(&inputs, Numerics::DEFAULT);
+    let air = air_at(&mut fresh, EARTH_SURFACE);
+    let free = 1.0 - fresh.derived_albedo(EARTH_SURFACE, &air, Ice::None).get();
+    let ice = 1.0 - fresh.derived_albedo(EARTH_SURFACE, &air, Ice::Full).get();
+    assert_eq!([cold[1], cold[2]], [free.to_bits(), ice.to_bits()]);
 }
 
 /// Definition: the dry air whose `T_free` the plain fixed point never
