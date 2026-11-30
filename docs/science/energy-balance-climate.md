@@ -308,7 +308,11 @@ with no $T_\text{free}$ floor (two dry super-earths of seed 15 settle
 296.15 K (derived: $T_\text{ice} - 42\text{ K}/3$ and
 $T_\text{ice} + \tfrac{2}{3}\,42\text{ K}$ at $T_\text{ice}$ = 268.15 K),
 so the snowball threshold rises by 0.93 K and the ice-free threshold
-falls by 4.27 K. A tidally locked rotator keeps the fixed
+falls by 4.27 K. The engine's Earth numbers on this page (these two
+thresholds, the 10.57 % of the calibrations and the saddle-node below)
+are those of the climate tests' Earth, whose fixture turns in one day of
+86 400 s, not in the sidereal day: its $D$ is
+$(86\,400 / 86\,164.0905)^2 = 1.0055\,D_E$. A tidally locked rotator keeps the fixed
 `ICE_COVERED_TEMPERATURE` and `ICE_FREE_TEMPERATURE` until #604 brings
 the lock flag.
 

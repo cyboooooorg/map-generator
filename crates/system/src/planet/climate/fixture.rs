@@ -24,8 +24,12 @@ pub(crate) const TITAN_OBLIQUITY: Degree = Degree(26.73);
 /// `trace`.
 pub(crate) fn rotation(trace: &mut Trace, obliquity: Degree, locked: bool) -> Rotation {
     Rotation {
-        // Definition: one day, a test value (the climate fixtures do not
-        // read the period yet).
+        // Definition: one day, 86 400 s, a test value. The climate reads
+        // the period in the diffusion (`D ∝ P²`), so the fixtures' Earth
+        // has `D = (86 400 / 86 164.0905)² D_E = 1.0055 D_E`, which the
+        // engine's Earth numbers carry
+        // (`docs/science/energy-balance-climate.md`, "What the engine
+        // does").
         period: trace
             .leaf(Code::of("test.period"), Day(1.0), Provenance::Input)
             .unwrap(),
