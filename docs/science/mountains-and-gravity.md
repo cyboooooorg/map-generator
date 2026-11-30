@@ -173,11 +173,16 @@ study](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/s
    0.5 meant $H = 1$, too smooth, and rounded its coasts. The crust line
    is the area quantile of the noise that leaves the analogue's
    thick-crust share above it, 41 % (Cogley 1984) or 58 % (Marinova et
-   al. 2008). On a world with liquid the noise is then centred within
-   each crust (its area-weighted mean removed), so that the step between
-   the crusts is Airy's alone: the crust line cuts the noise itself, and
-   uncentred the continents would carry its upper part, about 2 km above
-   the ocean floor's, on top of the step. Each crust is then scaled so
+   al. 2008). On a world with liquid the noise is then measured from the
+   crust line (0 on it, positive on the thick crust, negative on the
+   thin), so that the height rises with the noise across the line and
+   the boundary between the crusts stays sharp. The thick crust then
+   carries the upper part of the noise, 1 to 2 km above the thin
+   crust's on average; the platform is lowered by that much, so that
+   the mean step between the crusts is Airy's (#636). Centred within
+   each crust instead, the noise pulled the cells near the line across
+   it: 12 % of Mars's thick crust stood below the col of its
+   hypsometry. Each crust is then scaled so
    that the noise's mean Haar fluctuation at 100 km, measured on the
    noise itself, matches the analogue's there: on Earth 131 m on the
    continents and 246 m on the ocean floor (ETOPO 2022, windows wholly on
@@ -443,10 +448,13 @@ Choices of the design:
   Landais et al.'s figure gives Earth about 115 m at 100 km, near the
   land value (Mars agrees with the recomputation); the study keeps the
   reproducible values.
-- **Centring leaves the crusts' edges uneven.** Centred within each
-  crust, the noise is low on the continental side of the crust line and
-  high on the oceanic side, so the continental edge starts below the
-  ocean floor next to it before the slope lifts it.
+- **The platform is Airy's step less the noise's.** The noise, measured
+  from the crust line, makes part of the step between the crusts by
+  itself (1.0-1.3 km of Mars's 4.46 km at 60 km cells, 2.1-2.4 km of
+  Earth's 5.53 km); the platform is the rest, never below 0. A wet
+  world without plates raises its highland ranges on the thick crust
+  only, as a plate world does, so no range lifts a lowland above the
+  dichotomy's line.
 
 More choices and departures of the rewrite:
 
@@ -482,19 +490,15 @@ The Earth census prints these measures and asserts none of them; each
 is a process W2 does not model, and has its follow-up issue. It runs in
 tier 2 on reference 7's `earth-like` (ocean share 0.703, 60 km cells,
 `crates/regression/tests/relief.rs`; printed with
-`mise run test:tier2 -- --no-capture`). The Mars rows come from the
-tier-3 census of a hand-built Mars-like world (seeds 1 to 3, 60 km cells,
-`mise run test:heavy`): no reference planet is a Mars analogue. ETOPO
-2022 and the published target first.
+`mise run test:tier2 -- --no-capture`). ETOPO 2022 and the published
+target first.
 
 | Measure | Target | Measured | Missing process |
 | --- | --- | --- | --- |
-| Land under 500 m | 45-75 % (56 %) | 23.4 % | erosion and sedimentation |
-| Land above 2 km | 4-15 % (10.85 %) | 21.9 % | erosion |
-| Land above 4 km | 0.5-4 % (1.77 %) | 6.7 % | erosion |
-| Sea floor deeper than 6 km | under 3 % (1.02 %) | 14.8 % | sea-floor age-depth |
-| Mars highland share | 0.55-0.61 | 0.509, 0.508, 0.523 | the Mars dichotomy |
-| Mars H | 0.53 | 0.434, 0.472, 0.456 | the Mars dichotomy |
+| Land under 500 m | 45-75 % (56 %) | 27.0 % | erosion and sedimentation |
+| Land above 2 km | 4-15 % (10.85 %) | 20.3 % | erosion |
+| Land above 4 km | 0.5-4 % (1.77 %) | 7.2 % | erosion |
+| Sea floor deeper than 6 km | under 3 % (1.02 %) | 16.9 % | sea-floor age-depth |
 
 - **Lowlands and high land.** Coastal plains, deltas and basins pile up
   near sea level because erosion carries the relief down and
@@ -512,19 +516,22 @@ tier-3 census of a hand-built Mars-like world (seeds 1 to 3, 60 km cells,
   dropped: it lowered the deep floor from 17-20 % to only 15-17.5 % and
   broke Earth's H (0.36-0.41 against 0.479), see the study's
   `topography.md`.
-- **Mars.** The southern highlands are a hemispheric step (the
-  dichotomy), which the area quantile of a noise does not reproduce:
-  the highland share falls short and the whole-surface H too. A census of
-  the dichotomy is the follow-up.
+- **Mars.** The southern highlands are one hemispheric province; the
+  area quantile of a noise places the thick crust in several (#844). Its
+  share and H are asserted in tier 3 (below). A dry world has no step
+  between its crusts, Mars included (#843).
 
 Asserted and met, in tier 2 on the reference planets: the land share
 (1 minus the ocean share), over 70 % of the sea floor deeper than 1 km
-(93 %) and Earth's H within 0.08 of 0.479 (0.452) on reference 7's
+(84 %) and Earth's H within 0.08 of 0.479 (0.434) on reference 7's
 `earth-like`; over 80 % within 1 km of the mean, the band scaled to the
 planet's gravity by the relief scale, on the dry, solid, episodic
 reference 5 b (91 % within 1.2 km); every reference relief within the
 storage range; and the same seed giving the same relief. In tier 3, on
-hand-built worlds: no saturation at 3 g and 0.2 g.
+hand-built worlds: no saturation at 3 g and 0.2 g, and on a wet
+Mars-like world (seeds 1 to 3) the highland share counted by height,
+above the col of the hypsometry, within 0.55-0.61 (0.580 on each seed)
+and H within 0.08 of 0.53 (0.475, 0.500, 0.499).
 
 **`COLLISION_SIGMA` does not set the land above 2 km.** The orogen width
 is bounded by the Altiplano (350-400 km) and Tibet (about 1000 km), that

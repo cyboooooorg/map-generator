@@ -14,7 +14,6 @@ use world::Values;
 use world::fixtures::{MARS_RADIUS, mars_relief_fixture as mars, relief_body as body};
 use world::grid::Grid;
 use world::relief::generate;
-use world::stats::area_quantile;
 
 const SEEDS: [u64; 3] = [1, 2, 3];
 const CELL: Metre = Metre(60e3);
@@ -75,38 +74,85 @@ fn report(label: &str, seed: u64, line: &str) {
     eprintln!("{label} seed {seed}: {line}");
 }
 
-/// A census, not a check: it prints the Mars-like highland share and
-/// asserts nothing, so it passes whatever the code does.
+/// The height that splits a bimodal hypsometry: the lowest point of the
+/// area-weighted histogram of `h` (100 m bins, smoothed over 700 m)
+/// between its highest mode below and its highest mode above Otsu's
+/// threshold (the cut that maximises the variance between the two
+/// classes). It assumes no share, unlike a cut at a quantile.
+fn hypsometric_col(grid: &Grid, h: &[f32]) -> f64 {
+    const BIN: f64 = 100.0;
+    let (lo, hi) = extremes(h);
+    let n = (f64::from(hi - lo) / BIN).ceil() as usize + 1;
+    let mut hist = vec![0.0; n];
+    for (k, &v) in h.iter().enumerate() {
+        hist[(f64::from(v - lo) / BIN) as usize] += grid.area(k);
+    }
+    let centre = |i: usize| f64::from(lo) + (i as f64 + 0.5) * BIN;
+    let total: f64 = hist.iter().sum();
+    let moment: f64 = hist.iter().enumerate().map(|(i, a)| a * centre(i)).sum();
+    let (mut below, mut below_moment, mut best, mut otsu) = (0.0, 0.0, 0.0, 0);
+    for (i, &a) in hist.iter().enumerate() {
+        below += a;
+        below_moment += a * centre(i);
+        let above = total - below;
+        if below <= 0.0 || above <= 0.0 {
+            continue;
+        }
+        let gap = below_moment / below - (moment - below_moment) / above;
+        let variance = below * above * gap * gap;
+        if variance > best {
+            (best, otsu) = (variance, i);
+        }
+    }
+    let smooth: Vec<f64> = (0..n)
+        .map(|i| {
+            let (a, b) = (i.saturating_sub(3), (i + 4).min(n));
+            hist[a..b].iter().sum::<f64>() / (b - a) as f64
+        })
+        .collect();
+    let mode = |r: std::ops::RangeInclusive<usize>| {
+        r.max_by(|&a, &b| smooth[a].total_cmp(&smooth[b]))
+            .expect("a non-empty range")
+    };
+    let (low, high) = (mode(0..=otsu), mode(otsu..=n - 1));
+    centre(
+        (low..=high)
+            .min_by(|&a, &b| smooth[a].total_cmp(&smooth[b]))
+            .expect("a non-empty range"),
+    )
+}
+
 #[test]
 #[ignore = "heavy: world at 60 km"]
-fn mars_like_highland_share_census() {
-    // Printed only, never asserted. Published highland share 0.58 (Mars's
-    // southern highlands, the science crate's continental share); the
-    // legacy test accepts 0.55-0.61 (generation.rs:3436). W2 lacks the
-    // dichotomy: the highlands are cut from the noise's area quantile, not
-    // placed as a hemispheric step, so the share misses (#636).
-    // Definition: the world is wet (the crust step only exists with liquid,
-    // as in the legacy test). The two crust levels are the area-weighted
-    // medians of the lowland and highland populations (quantiles
-    // 0.5 x (1 - 0.58) and 1 - 0.5 x 0.58 of the heights); the highland
-    // share is the area above the midpoint between them.
+fn mars_like_keeps_its_highland_share() {
+    // Mars's southern highlands cover 0.58 of the surface, one less the
+    // 0.42 of the northern lowlands (Marinova, Aharonson & Asphaug 2008,
+    // doi:10.1038/nature07070); the legacy test accepted 0.55-0.61
+    // (generation.rs:3436). The share is counted by height, as the
+    // sources count it, not by crust province: the province covers 0.58
+    // by construction, so only the heights test that the dichotomy shows.
+    // The world is wet (the crust step only exists with liquid, #843); the
+    // cut is the col of its bimodal hypsometry ([`hypsometric_col`]).
+    let mut failures = Vec::new();
     for seed in SEEDS {
         let mut trace = Trace::new();
         let (grid, h) = heights(&mars(&mut trace, Some(0.3)), seed);
-        let low = area_quantile(&grid, &h, 0.5 * (1.0 - 0.58));
-        let high = area_quantile(&grid, &h, 1.0 - 0.5 * 0.58);
-        let line = 0.5 * (low + high);
-        let highland = share(&grid, &h, |_| true, |v| v > line);
+        let col = hypsometric_col(&grid, &h);
+        let highland = share(&grid, &h, |_| true, |v| f64::from(v) > col);
         let step = floating_height(&MARS_CRUST, MARS_CRUST.continental_thickness).0;
         report(
             "mars",
             seed,
-            &format!(
-                "highland {highland:.3} against 0.58 published, not asserted (#636) \
-                 (levels {low:.0} / {high:.0} m, step {step:.0} m)"
-            ),
+            &format!("highland {highland:.3} above the col at {col:.0} m (step {step:.0} m)"),
         );
+        if !(0.55..=0.61).contains(&highland) {
+            failures.push(format!("seed {seed}: {highland:.3}"));
+        }
     }
+    assert!(
+        failures.is_empty(),
+        "highland share outside 0.55-0.61: {failures:?}"
+    );
 }
 
 /// Mean Haar fluctuation, in metres, of the north-south profiles of `h`
@@ -166,21 +212,29 @@ fn hurst(state: &PlanetState, seed: u64) -> (f64, Vec<f64>) {
     (slope, f)
 }
 
-/// A census, not a check: it prints the Mars-like Hurst exponent and
-/// asserts nothing, so it passes whatever the code does.
 #[test]
 #[ignore = "heavy: world at 60 km"]
-fn mars_like_hurst_exponent_census() {
+fn mars_like_keeps_its_hurst_exponent() {
     // Landais, Schmidt & Lovejoy 2019 (Icarus 319,
     // doi:10.1016/j.icarus.2018.07.005), Table 2: H above about 10 km is
-    // 0.53 on Mars. Printed only: W2 lacks the dichotomy (#636), which
-    // sets the large-scale Mars fluctuation. Earth's 0.479 is asserted in
-    // tier 2 on the reference planets (#637).
+    // 0.53 on Mars, within 0.08 (the tolerance tier 2 gives Earth's
+    // 0.479, `crates/regression/tests/relief.rs`). Measured on the wet Mars-like world: the dichotomy, which
+    // sets the large-scale fluctuation, only exists with liquid (#843),
+    // and the heights under the sea count as those above it. Earth's
+    // 0.479 is asserted in tier 2 on the reference planets (#637).
+    let mut failures = Vec::new();
     for seed in SEEDS {
         let mut trace = Trace::new();
-        let (m, mf) = hurst(&mars(&mut trace, None), seed);
+        let (m, mf) = hurst(&mars(&mut trace, Some(0.3)), seed);
         report("mars H", seed, &format!("{m:.3}, Haar {mf:.0?} m"));
+        if (m - 0.53).abs() > 0.08 {
+            failures.push(format!("seed {seed}: {m:.3}"));
+        }
     }
+    assert!(
+        failures.is_empty(),
+        "Mars H outside 0.53 +- 0.08: {failures:?}"
+    );
 }
 
 #[test]

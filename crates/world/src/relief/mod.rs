@@ -96,7 +96,17 @@ pub fn generate(state: &PlanetState, seed: Seed, grid: &Grid) -> Result<Relief, 
         );
         (continental_only(&relief.orogeny, &continental), relief.arc)
     } else {
-        (highlands(grid, seed), vec![0.0; grid.cell_count()])
+        // With liquid, the highland ranges stand on the thick crust only, as
+        // on a plate world: a range on the thin crust would lift lowland
+        // cells above the dichotomy's line (#636). A dry world has no
+        // step between its crusts, so its highlands ignore them.
+        let weight = highlands(grid, seed);
+        let weight = if forcing.ocean_share.is_some() {
+            continental_only(&weight, &continental)
+        } else {
+            weight
+        };
+        (weight, vec![0.0; grid.cell_count()])
     };
     let ranges = mountains(grid, seed, &forcing, &weight);
     let cones = volcanoes(grid, seed, &forcing, &arcs);
