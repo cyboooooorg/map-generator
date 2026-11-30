@@ -243,8 +243,8 @@ The polar term is a derivation to add to `surface-temperature.md`
 
 Tier 1, on hand-built profiles and small grids:
 
-- `γ` at its three points and 0.40 at 1 bar; `Γ_s` = 3.90 K/km with the
-  reference Earth air (the page's derived check).
+- `γ` at its three points and 0.40 at 1 bar; `Γ_s` = 3.91 K/km at 288 K
+  with the reference Earth air (the page's derived check).
 - A CO₂/N₂ air: `g / c_p` for Mars, pure CO₂ at 200 K, 5.07 K/km
   against Forget et al. 2013's 5.05 (`docs/science/gas-heat-capacity.md`,
   check values).

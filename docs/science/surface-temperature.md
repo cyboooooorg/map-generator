@@ -229,8 +229,8 @@ A check it was not fitted on: at 1 bar the interpolation gives
 γ = 0.40. With the heat capacity of the reference Earth's air (study
 37's gases, argon included, converted to partial pressures), about
 1004.7 J kg⁻¹ K⁻¹ at 298 K and 1004.4 at Earth's 288 K, $g / c_p$ is
-9.76 K/km and $\Gamma_s$ = 3.90 K/km (unchanged at 288 K)
-(derived): the lower edge of Minder et al.'s 3.9 to 5.2, and inside the
+9.76 K/km and $\Gamma_s$ = 3.90 K/km at 298 K and 3.91 K/km at 288 K
+(derived): at the lower edge of Minder et al.'s 3.9 to 5.2, and inside the
 −3 to −6.5 K/km Forget et al. quote for Earth. A body without air
 publishes a surface pressure of 0. The map sets γ = 0 for any
 $p_s \le$ 0.01 bar before it takes a logarithm, so the first row covers

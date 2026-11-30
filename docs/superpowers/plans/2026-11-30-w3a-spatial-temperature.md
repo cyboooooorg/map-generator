@@ -112,7 +112,7 @@ Their tests: 1 and 3 in Task 2, 2 in Task 1, 4 in Task 3, 5 in Task 4.
     in `radiation/gases.rs` tests) through `Weights::partial_pressures`,
     not `EARTH_DRY_AIR` (no argon, 1010.6 J kg⁻¹ K⁻¹); 1 bar, g =
     9.80665, mean 288 K → `c_p` 1004.4 (±0.1), `dry_adiabat` 9.76 K/km
-    (±0.005) and Γ_s 3.90 K/km (±0.005; surface-temperature.md);
+    (±0.005) and Γ_s 3.91 K/km (±0.005; surface-temperature.md);
   - `mars_dry_adiabat`: pure CO₂, mean 200 K, g = 3.73: `dry_adiabat`
     5.07 K/km (±0.005; gas-heat-capacity.md, Forget et al. 2013: 5.05),
     and `surface_lapse_rate` at Mars's 0.006 bar is 0 (γ below
