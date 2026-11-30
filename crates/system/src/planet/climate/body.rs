@@ -278,12 +278,17 @@ impl<'a> ClimateBody<'a> {
         Fraction::new(mean.clamp(0.0, 1.0)).expect("a mean of fractions is a fraction")
     }
 
-    /// The ice its climate lays on its ground at `t` under `air`: a
-    /// tidally locked rotator's 42 K ice line until #604 ([`Ice::Locked`]),
-    /// the extent of its annual energy balance profile otherwise
-    /// ([`ClimateBody::ice_extent`]).
+    /// The ice its climate lays on its ground at `t` under `air`: none on
+    /// a body that keeps no water out of a runaway ([`ClimateBody::wet`]),
+    /// whose ground [`ClimateBody::underneath`] lays out with no water and
+    /// so with no ice whatever the extent (`cover`), so its profile is not
+    /// solved for an ice it cannot hold; a tidally locked rotator's 42 K
+    /// ice line until #604 ([`Ice::Locked`]); the extent of its annual
+    /// energy balance profile otherwise ([`ClimateBody::ice_extent`]).
     pub(crate) fn ice(&mut self, t: Kelvin, air: &Weights) -> Ice {
-        if self.inputs.locked {
+        if !self.wet() {
+            Ice::None
+        } else if self.inputs.locked {
             Ice::Locked
         } else {
             Ice::Extent(self.ice_extent(t, air))

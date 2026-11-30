@@ -15,7 +15,7 @@ use science::energy_balance::diffusion::D_E;
 use science::habitable::OCEAN_MASS;
 use science::radiation::gases::Weights;
 use science::radiation::ozone::ozone_column;
-use science::surface::{ICE_LINE_TEMPERATURE, surface_vapour};
+use science::surface::{ICE_LINE_TEMPERATURE, Ice, surface_vapour};
 use science::units::{Bar, Degree, Kelvin, Kilogram, Radian};
 
 /// Source: Earth's average surface temperature, 288 K (NASA Earth fact
@@ -193,6 +193,31 @@ fn a_dry_body_has_thresholds() {
     assert!(thresholds.converged, "{thresholds:?}");
     assert!(covered.is_finite() && warm.is_finite(), "{thresholds:?}");
     assert!(covered < warm, "{thresholds:?}");
+}
+
+#[test]
+fn a_body_without_water_lays_no_ice() {
+    // Its ground holds no water to freeze, so every ice gives the same
+    // albedo bits: the climate lays none and solves no profile for it.
+    let runaway = ClimateInputs {
+        runaway: true,
+        ..earth_inputs()
+    };
+    for inputs in [dry(), runaway] {
+        let mut body = ClimateBody::new(&inputs, Numerics::DEFAULT);
+        let air = air_at(&mut body, EARTH_SURFACE);
+        assert_eq!(body.ice(EARTH_SURFACE, &air), Ice::None);
+        let extent = body.ice_extent(EARTH_SURFACE, &air);
+        let mut bits = |ice| {
+            body.derived_albedo(EARTH_SURFACE, &air, ice)
+                .get()
+                .to_bits()
+        };
+        let none = bits(Ice::None);
+        for ice in [Ice::Full, Ice::Locked, Ice::Extent(extent)] {
+            assert_eq!(bits(ice), none, "{ice:?}");
+        }
+    }
 }
 
 #[test]

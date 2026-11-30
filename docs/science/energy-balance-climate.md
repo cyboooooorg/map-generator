@@ -282,7 +282,9 @@ albedo, not from NCC81's. The ice line is the root on the stable branch;
 the ice share feeds the albedo, weighted by the light the ice receives
 ([Planet atmospheres, "Ice weighted by sunlight"](planet-atmospheres.md)).
 The fixed 42 K profile no longer sets the ice of a planet with a profile
-(a tidally locked rotator still uses it, below).
+(a tidally locked rotator still uses it, below). A body that keeps no
+water, dry or in a runaway, lays no ice: its ground holds no water to
+freeze, so its profile is not solved for its albedo.
 `ICE_LINE_TEMPERATURE`, −5 °C, was not refitted.
 
 **The two thresholds are the planet's own.** The mean at which the planet
