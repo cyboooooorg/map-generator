@@ -133,7 +133,7 @@ mod tests {
     use science::eos::EosError;
     use science::giants::GiantError;
     use science::structure::StructureError;
-    use science::units::{EarthMass, Fraction, FractionOutOfRange, Kelvin};
+    use science::units::{EarthMass, Fraction, FractionOutOfRange};
     use timeline::Code;
 
     #[test]
@@ -225,12 +225,8 @@ mod tests {
                 => InteriorError::Stellar(StellarError::AfterTams { tams: Gyr(10.5) })
                 => "science.stellar.after-tams: tams=10.5",
             InteriorError::ThresholdUnbracketed { .. }
-                => InteriorError::ThresholdUnbracketed {
-                    turning: "free",
-                    start: Kelvin(268.15),
-                    last: Kelvin(1000.5),
-                }
-                => "system.interior.threshold-unbracketed: turning=free, start=268.15, last=1000.5",
+                => InteriorError::ThresholdUnbracketed { turning: "free" }
+                => "system.interior.threshold-unbracketed: turning=free",
         });
     }
 

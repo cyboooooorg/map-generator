@@ -722,8 +722,6 @@ pub(super) fn threshold_root(
     if !start.f.is_finite() {
         return Err(InteriorError::ThresholdUnbracketed {
             turning: turning.code(),
-            start: ICE_LINE_TEMPERATURE,
-            last: ICE_LINE_TEMPERATURE,
         });
     }
     // The way the end points: −gap, the plain fixed point's step.
