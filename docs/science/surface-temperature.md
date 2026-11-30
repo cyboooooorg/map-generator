@@ -152,11 +152,12 @@ the sea's influence fades. Study 43 fitted it (see
 
 ## In the app
 
-The rewrite has no map temperature yet: W3a (#797) builds it from this
-page. What follows is what study 43 decided for it; the plan of #797
-settles the rest (marked below).
+W3a (#797) builds the map's temperature from this page: what follows is
+what study 43 decided for it and what the code does. The code is
+`world::climate` (the step temperatures, the fields) and
+`science::energy_balance::spatial` (the lapse rate and the coast weight).
 
-### What the map will do
+### What the map does
 
 **What it reads.** The timeline's `Surface.zonal` profile (#796): 36
 bands of equal area (equal steps of $x = \sin\varphi$) from south to
@@ -172,10 +173,13 @@ its ice line.
 
 **Each cell, each step:**
 
-1. *The band's value.* The cell's latitude picks its value in the
-   profile, interpolated between bands (the scheme is the plan's), from
-   the land row or the sea row by the sea mask (`relief.sea`, the
-   authority).
+1. *The band's value.* The cell's $x = \sin\varphi$ picks its value in
+   the profile by linear interpolation in $x$ between band centres (the
+   bands are equal in $x$, so the weights are exact in area; each band's
+   value is its mean, taken as the value at its centre). Poleward of the
+   outermost centres ($|x| > 1 - 1/36$) the line through the two
+   outermost centres is continued. The row is the land row or the sea
+   row by the sea mask (`relief.sea`, the authority).
 2. *The coast.* On land, the swing $T_\text{land} - T_\text{sea}$ of the
    step is weighted by the distance $d$ to the nearest sea cell
    (`stats::distance_to`):
@@ -239,23 +243,21 @@ it.
 **Ice.** Sea ice and the zonal ice edge on the map are the timeline's
 published ice, the one its albedo used; the map does not choose its own.
 
-**Left to the plan of #797:** the lapse law in `science`, on the
-gases' molar heat capacity the radiative column and the energy balance
-already share (`PartialPressures::dry_molar_heat_capacity`, which the
-energy balance reads per kilogram through `dry_heat_capacity`; one code
-path), the interpolation
-between bands, the names and codes of the fields, and what the map shows
-for a tidally locked planet: the timeline publishes no zonal profile for
-it (`Surface.zonal` is `None`; its day side is not a latitude band:
-issue #604).
+**What it stores.** The mean, warmest and coldest step temperature of
+each cell (`climate.temperature.mean`, `.warmest`, `.coldest`, K) and
+the sea ice (`climate.sea-ice`: 1 on a sea cell inside the ice edge, 0
+elsewhere). The twelve step temperatures are computed once, in one
+place, and the fields are read from them. A tidally locked planet has
+no zonal profile (issue #604), so it has no climate fields.
 
 ### The check of the map's mean
 
-A tier-2 test brings the map's annual mean back to the datum by
-$\Gamma_s$ and compares it with the timeline's global mean. It checks
-the code, not the physics: neither the mask nor the coast moves an
-annual mean, so only the numerics can. The tolerance is derived, not
-calibrated: the test computes, on the profile it checks, the sum of
+A tier-2 test (`the_map_mean_matches_the_global_mean`) brings the map's
+annual mean back to the datum by $\Gamma_s$ and compares it with the
+timeline's global mean. It checks the code, not the physics: neither
+the mask nor the coast moves an annual mean, so only the numerics can.
+The tolerance is derived, not calibrated: the test computes, on the
+profile it checks, the sum of
 
 1. the error of the interpolation between bands: at most
    $h^2 \max|T''| / 8$ for a linear interpolation between points $h$
@@ -274,9 +276,29 @@ second differences of the band means over $h^2$; near a kink (the ice
 edge, the sea-ice step) that is an estimate, not a bound. If the plan
 of #797 interpolates in latitude instead, the bands are unequal (about
 3.2° at the equator, 19.2° for the polar band) and each interval needs
-its own width. Poleward of the outermost band centres
-($|x| > 1 - 1/36$) the scheme extrapolates and the first bound does not
-hold: the plan needs a term or a scheme of its own there.
+its own width. Poleward of the outermost band centres ($|x| > 1 - 1/36$, an area
+share of 1/36) the map extrapolates and the first bound does not
+hold. The line through the two outermost centres $a$ and $b$ errs by
+$\tfrac12 T'' (x - a)(x - b)$ at most, and over the half-band beyond
+the last centre $|(x - a)(x - b)| \le (h/2)(3h/2) = 3h^2/4$, so the
+first term becomes $3h^2 \max|T''| / 8$ there; the second term is
+unchanged. The area-weighted tolerance is therefore
+
+$$
+\tfrac{35}{36}\left(\frac{h^2 M}{8} + \frac{h^2 M}{24}\right) +
+\tfrac{1}{36}\left(\frac{3 h^2 M}{8} + \frac{h^2 M}{24}\right) +
+\varepsilon_\text{grid}
+$$
+
+with $M$ the largest second difference of the annual band means over
+$h^2$ and $\varepsilon_\text{grid}$ the quadrature term (3). On the
+reference planets (a 16-cell grid, 1 536 cells) the map's mean stays
+within 0.19 K of the timeline's, under tolerances of 0.12 to 1.3 K.
+`the_sea_ice_bounds_its_zone` checks the sea ice's geometry on the same
+grid: the area share of all cells inside a cap's or a belt's edge
+against $1 - x$ or $x$, within the area of the cells the edge's latitude
+crosses (the published `ice_share` is capped by the water's reach and
+counts land ice, so it is not the sea ice's area).
 
 The second term came from checking study 43 against what #796
 publishes: the profile holds band means, not point values.
@@ -335,7 +357,20 @@ publishes: the profile holds band means, not point values.
 - **A band with little land.** The division by $\langle w \rangle$
   assumes the band's land cells sample the distances; a band holding one
   small island has $\langle w \rangle$ near 0 and keeps the row's swing
-  as it is.
+  as it is. A band that is mostly coastal has the opposite problem: its
+  $\langle w \rangle$ is small, so the few interior cells it holds take
+  a large factor $w / \langle w \rangle$. The factor has no cap (a cap
+  would break the band's land mean, which the division keeps equal to the
+  engine's), and the tier-3 census (`climate_census.rs`, 15 km worlds of
+  the reference planets, in the pull request of #797) measures the
+  largest factor per band. On the one reference planet with a sea (the
+  earth-like body of seed 7, 29.7 % land) it is 2.0 to 3.9 over the
+  bands, the largest in band 2 (near the south pole); the other
+  reference planets are dry and every factor is 1.
+- **Linear in $x$.** The map is piecewise linear between band centres,
+  so a kink of the profile (the ice edge) is smoothed over a band and
+  the map has a kink at every centre; the tolerance above bounds the
+  error where the profile is smooth.
 
 ## Sources
 

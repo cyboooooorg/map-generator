@@ -45,6 +45,7 @@ fn the_coast_factor_census() {
                 sums[band].1 += grid.area(k);
             }
             let land: f64 = sums.iter().map(|s| s.1).sum();
+            let dry = sea.iter().all(|&s| s == 0);
             println!(
                 "{} (seed {}): {} cells of {} km, land {:.3} of the sphere",
                 timeline.body,
@@ -53,6 +54,10 @@ fn the_coast_factor_census() {
                 CELL.0 / 1e3,
                 land / (4.0 * std::f64::consts::PI)
             );
+            if dry {
+                println!("  no sea: every factor is 1");
+                continue;
+            }
             for band in 0..ZONAL_BANDS {
                 if sums[band].1 == 0.0 {
                     continue;

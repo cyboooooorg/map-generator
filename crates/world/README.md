@@ -20,7 +20,8 @@ object.
   storage needs finite values); errors are `WorldError` codes, never
   text. Fields are `f32`, `u16` or `u8`;
   categorical ones (classes) are integers. Each field declares how it is
-  quantised for storage. The fields themselves arrive with W2 to W4.
+  quantised for storage. The fields are the relief (W2), the climate
+  (W3a) and, later, the rest.
 - `project(world, field, width)`: a plate carree `Raster` of
   `width x width/2`. Each pixel is the area-weighted mean of the cells in
   its footprint, or the weighted mode for a categorical field. Pure and
@@ -94,6 +95,34 @@ only (#636). The laws and the departures are in
 [mountains and gravity](../../docs/science/mountains-and-gravity.md) and
 [plate tectonics](../../docs/science/plate-tectonics.md).
 
+## Climate
+
+`climate::Forcing::read(state)` reads the physical forcings of a keyframe
+that the map's temperature needs: the zonal seasonal profile
+(`Surface.zonal`, 36 bands, 12 steps, land and sea), the ice edge the
+albedo used and the surface lapse rate `Gamma_s`
+(`science::energy_balance::spatial`). A body with no zonal profile (no
+surface, or a tidally locked rotator) is
+`ClimateError::NoZonalProfile`, and the world holds its relief only.
+
+`climate::steps` lays the twelve step temperatures on every cell, the one
+place a cell's temperature is computed: the band rows read linearly in
+`x = sin(lat)` (`band_value`), a sea cell takes the sea row, a land cell
+`T_sea + (T_land - T_sea) w/<w>` (`coast_factors`: the coast weight at the
+distance to the nearest sea cell over the band's land mean, no cap), then
+`T -= Gamma_s h`. `climate::fields` stores, from those steps, four fields:
+
+| Code | Content |
+| --- | --- |
+| `climate.temperature.mean` | Mean of the twelve steps, K, `u16` over 20 to 3000 K |
+| `climate.temperature.warmest` | Warmest step, K |
+| `climate.temperature.coldest` | Coldest step, K |
+| `climate.sea-ice` | 1 on a sea cell inside the ice edge, `u8` |
+
+A step temperature outside 20 to 3000 K is `ClimateError::TemperatureOutOfRange`,
+never clamped. See [the surface temperature
+page](../../docs/science/surface-temperature.md#in-the-app).
+
 ## Error codes
 
 `WorldError` and `ReliefError` display a code with named parameters
@@ -107,6 +136,8 @@ only (#636). The laws and the departures are in
 | `world.missing` | `field` | A field the reader needs is absent |
 | `world.storage` | `field` | A storage mode that does not fit the field |
 | `world.relief.no-surface` | | The body has no solid surface |
+| `world.climate.no-zonal-profile` | | The keyframe has no zonal climate |
+| `world.climate.temperature-out-of-range` | `cell`, `kelvin` | A cell's step temperature is outside 20 to 3000 K or not a number |
 
 ## Ports
 
