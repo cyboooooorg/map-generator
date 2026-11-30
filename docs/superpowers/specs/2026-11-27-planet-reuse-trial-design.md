@@ -219,7 +219,8 @@ Roche check or a chain fails on one orbit only. Two things move:
   (mapgen3 agreed to a field on `TrialOutcome` or `Placement`).
 - `model(&Placement, &mut Trace)` keeps its signature:
   - With an adopted chain, it runs only `state_of` and `validate`.
-  - With a chain never adopted, it is a contract error.
+  - With a chain never adopted, it is an error: a contract error at
+    first, `SystemError::ChainNeverAdopted` since #791.
   - Without one (a placement built by hand in a test, or a draw run with
     a plain closure), it runs the chain as today. It is the same
     function: no second computation of any value.
