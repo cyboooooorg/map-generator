@@ -1451,3 +1451,48 @@ fn a_nitrogen_step_across_its_triple_point_takes_each_phase_on_its_part() {
         );
     }
 }
+
+/// Definition: a dry air far thicker than CO₂'s and N₂'s critical
+/// pressures (73.773 and 33.958 bar), bar: 1 060 bar of CO₂ and 80 bar
+/// of N₂, the air of the runaway the ice threshold's search failed on
+/// (#796), rounded.
+const THICK_CO2: f64 = 1060.0;
+/// Definition: the N₂ of [`THICK_CO2`]'s air, bar.
+const THICK_N2: f64 = 80.0;
+
+/// Definition: the surfaces the critical-point sweep solves, K, from 250
+/// to 450 by 1: wherever the grid falls, some column steps through CO₂'s
+/// critical point (304.13 K) on its way up, and its N₂, left alone once
+/// the CO₂ has condensed, through N₂'s (126.19 K).
+const CRITICAL_SWEEP_K: (u32, u32) = (250, 450);
+
+/// Definition: the skin of the sweep's columns, K, near the runaway's
+/// (127.35 K), colder than N₂'s critical point.
+const SWEEP_SKIN_K: f64 = 120.0;
+
+#[test]
+fn a_column_cools_through_its_gases_critical_points_finite() {
+    // CO₂ and N₂ condense only below their critical points: a step that
+    // starts above one and ends below it with the gas thicker than its
+    // critical pressure starts its pseudo-adiabat just below the critical
+    // point, not at the step's start, where the curve is infinite and
+    // the latent heat 0 (#796: such columns radiated NaN).
+    let air = PartialPressures {
+        co2: THICK_CO2,
+        n2: THICK_N2,
+        ..PartialPressures::default()
+    };
+    let cache = &mut ColumnCache::default();
+    let (from, to) = CRITICAL_SWEEP_K;
+    for surface in from..=to {
+        let out = olr(
+            &air,
+            f64::from(surface),
+            Kelvin(SWEEP_SKIN_K),
+            EARTH,
+            Profile::CLIMATE,
+            cache,
+        );
+        assert!(out.is_finite() && out > 0.0, "{surface} K: {out} W/m²");
+    }
+}

@@ -68,10 +68,11 @@ use super::spectrum::{
 use crate::constants::{MOLAR_GAS_CONSTANT, PASCALS_PER_BAR, STEFAN_BOLTZMANN};
 use crate::units::{DobsonUnit, Kelvin, MetrePerSecondSquared, WattPerSquareMetre};
 use crate::volatiles::{
-    CO2_TRIPLE_TEMPERATURE, NITROGEN_CRITICAL_PRESSURE, NITROGEN_CRITICAL_TEMPERATURE,
-    NITROGEN_TRIPLE_TEMPERATURE, co2_condensate, co2_latent_j_mol_over, co2_saturation_bar,
-    co2_saturation_bar_over, methane_saturation_bar, nitrogen_condensate,
-    nitrogen_latent_j_mol_over, nitrogen_saturation_bar, nitrogen_saturation_bar_over,
+    CO2_CRITICAL_PRESSURE_PA, CO2_CRITICAL_TEMPERATURE, CO2_TRIPLE_TEMPERATURE,
+    NITROGEN_CRITICAL_PRESSURE, NITROGEN_CRITICAL_TEMPERATURE, NITROGEN_TRIPLE_TEMPERATURE,
+    co2_condensate, co2_latent_j_mol_over, co2_saturation_bar, co2_saturation_bar_over,
+    methane_saturation_bar, nitrogen_condensate, nitrogen_latent_j_mol_over,
+    nitrogen_saturation_bar, nitrogen_saturation_bar_over,
 };
 use crate::water::{
     CRITICAL_POINT_TEMPERATURE, Condensate, TRIPLE_POINT_TEMPERATURE, vapour_latent_j_mol_over,
@@ -603,6 +604,19 @@ fn n2_step(air: &DryAir, temperature_k: f64, pressure_bar: f64, h: f64) -> f64 {
         ),
         lapse,
     )
+}
+
+/// `ln(co2_bar / p_sat)` at `temperature_k`, CO₂'s excess over its
+/// saturation ([`co2_saturation_bar`]); from the critical point up, over
+/// the critical pressure, where the liquid's curve ends (Span and Wagner
+/// 1996), so that it stays finite, as N₂'s ([`n2_excess`]).
+fn co2_excess(temperature_k: f64, co2_bar: f64) -> f64 {
+    let saturation = if temperature_k >= CO2_CRITICAL_TEMPERATURE {
+        CO2_CRITICAL_PRESSURE_PA / PASCALS_PER_BAR
+    } else {
+        co2_saturation_bar(temperature_k)
+    };
+    (co2_bar / saturation).ln()
 }
 
 /// `ln(n2_bar / p_sat)` at `temperature_k`, N₂'s excess over its
@@ -1168,16 +1182,25 @@ fn with_column<R>(
                     saturated = true;
                 }
             }
-            let excess = |t: f64, co2: f64| (co2 / co2_saturation_bar(t)).ln();
-            let below = excess(t, level.co2);
-            let above = excess(next, co2_share * p * (1.0 - vapour_share));
-            if level.co2 > 0.0 && above >= 0.0 {
+            // Above CO₂'s critical point it does not condense: a step
+            // that starts above it saturates where it cools through it at
+            // the earliest, just below it, as N₂'s does below.
+            let critical = CO2_CRITICAL_TEMPERATURE;
+            let below = co2_excess(t, level.co2);
+            let above = co2_excess(next, co2_share * p * (1.0 - vapour_share));
+            if level.co2 > 0.0 && next < critical && above >= 0.0 {
+                let cooled = if t >= critical {
+                    (t - critical) / (t - next)
+                } else {
+                    0.0
+                };
                 let f = if below >= 0.0 {
                     0.0
                 } else {
                     below / (below - above)
-                };
-                let crossed = t + f * (next - t);
+                }
+                .max(cooled);
+                let crossed = (t + f * (next - t)).min(critical.next_down());
                 t = co2_step(&air, crossed, p_here * (-f * h).exp(), (1.0 - f) * h);
                 co2_saturated = true;
             } else {
@@ -1187,18 +1210,29 @@ fn with_column<R>(
         // The step in which N₂ first saturates is split where it does, as
         // CO₂'s is (the excess `ln(p_N₂ / p_sat)` taken linear across the
         // step), the rest taken on N₂'s pseudo-adiabat. Above N₂'s
-        // critical point it does not condense.
-        if !n2_saturated && level.n2 > 0.0 && t < NITROGEN_CRITICAL_TEMPERATURE.0 {
+        // critical point it does not condense: a step that starts above
+        // it saturates where it cools through it at the earliest, just
+        // below it (the excess, held at the critical pressure above it,
+        // would put an N₂ thicker than that at the start, where the
+        // pseudo-adiabat has no curve and no latent heat).
+        let critical = NITROGEN_CRITICAL_TEMPERATURE.0;
+        if !n2_saturated && level.n2 > 0.0 && t < critical {
             let share = n2_share.unwrap_or_else(|| air.n2_share(co2_share));
             let below = n2_excess(start, level.n2);
             let above = n2_excess(t, share * p * (1.0 - vapour_share));
             if above >= 0.0 {
+                let cooled = if start >= critical {
+                    (start - critical) / (start - t)
+                } else {
+                    0.0
+                };
                 let f = if below >= 0.0 {
                     0.0
                 } else {
                     below / (below - above)
-                };
-                let crossed = start + f * (t - start);
+                }
+                .max(cooled);
+                let crossed = (start + f * (t - start)).min(critical.next_down());
                 t = n2_step(&air, crossed, p_here * (-f * h).exp(), (1.0 - f) * h);
                 n2_saturated = true;
             }
