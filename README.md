@@ -62,7 +62,7 @@ The tasks check the workspace:
 | Task | What it does |
 | --- | --- |
 | `mise run ci` | Everything the pipeline runs but the front-end: format, clippy, workflows, tiers 1 and 2 with their budgets, markdownlint, `docs:check` |
-| `mise run test:tier1` | Unit tests and architecture guardrails (budget 2 min) |
+| `mise run test:tier1` | Unit tests and architecture guardrails (budget 2 min, 10 s per test) |
 | `mise run test:tier2` | Regression tests on shared reference systems (budget 8 min) |
 | `mise run test:heavy` | Tier 3: full-size worlds, oracle, censuses (release, no budget) |
 | `mise run fmt` | Format the code |

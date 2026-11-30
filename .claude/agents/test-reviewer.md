@@ -37,6 +37,9 @@ split by `.config/nextest.toml`.
 
   Report each tier's time on both, the difference, and the budget (tier 1
   2 min, tier 2 8 min, as measured on CI; local times are indicative).
+  Also list each tier-1 test over 5 s in `target/nextest/tier1/junit.xml`:
+  the per-test cap is 10 s locally (20 s in CI), and a test over it is
+  moved, merged, reduced or deleted, never given a longer cap.
 
 ## Report
 

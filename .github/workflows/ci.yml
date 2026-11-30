@@ -86,13 +86,15 @@ jobs:
           key: ${{ hashFiles('Cargo.toml') }}
           save-if: ${{ github.ref == 'refs/heads/main' }}
       # Builds before the timed run, so the budget measures the tests only.
-      - run: cargo nextest run --profile tier1 --workspace --no-run
+      - run: cargo nextest run --profile tier1-ci --workspace --no-run
       # The runners' tier-1 times vary by about 2x (69 to 160 s for the
       # same tests, main at 147 s and 174 s a day apart): the CI budget
-      # is twice the local one of 120 s (user, 2026-11-29; was 180 s).
+      # is twice the local one of 120 s (user, 2026-11-29; was 180 s), and
+      # the per-test cap is 20 s, twice the local 10 s (tier1-ci profile).
       - run: mise run test:tier1 -- --test-threads num-cpus
         env:
           TIER1_BUDGET: 240
+          TIER1_PROFILE: tier1-ci
 
   tier2:
     needs: changes
