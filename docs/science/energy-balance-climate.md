@@ -294,8 +294,10 @@ mean above which it keeps no ice ($T_\text{free}$, the highest) are
 computed for the body and for the air the solve uses; the frozen branch
 swaps its CO₂ in. Each is a bracketed root, found by regula falsi with
 the Illinois rule, to `ALBEDO_TOLERANCE_K` = 0.1 K, in at most 60 probes
-or evaluations. A search that does not bracket its turning point fails
-with `system.interior.threshold-unbracketed`. The warm start reads only
+or evaluations. A search that does not bracket its turning point keeps
+its last finite probe, marked as not converged: a threshold is only the
+start of the fixed point. Only a search with no finite probe at all, not
+even at the ice line, fails with `system.interior.threshold-unbracketed`. The warm start reads only
 the warmer of its own temperature and $T_\text{free}$, so its search
 stops once its bracket lies at or under that temperature
 (`regula_falsi_over`): the maximum is the same to the bit. A body that

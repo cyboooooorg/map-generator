@@ -7,8 +7,9 @@
 
 use super::ClimateInputs;
 use super::Numerics;
-use super::body::ClimateBody;
+use super::body::{ClimateBody, Turning, threshold_root};
 use super::fixture::earth;
+use crate::planet::interior::InteriorError;
 use science::balance::EARTH_DRY_AIR;
 use science::energy_balance::annual::{Edge, Orientation};
 use science::energy_balance::diffusion::D_E;
@@ -331,4 +332,52 @@ fn a_thick_dry_air_has_its_thresholds() {
     println!("the thick dry air's thresholds: {thresholds:?}");
     assert!(thresholds.converged, "{thresholds:?}");
     assert!(thresholds.covered.0 < thresholds.free.0, "{thresholds:?}");
+}
+
+/// Definition: the cap and the tolerance of the synthetic root searches,
+/// the default solver's 60 probes and the 0.1 K of `ALBEDO_TOLERANCE_K`,
+/// test inputs.
+const SEARCH: (usize, f64) = (60, 0.1);
+
+#[test]
+fn an_unbracketed_threshold_returns_its_last_probe() {
+    // A gap that never changes sign: the threshold is only a start, so
+    // the search keeps its last finite probe and does not settle.
+    let (cap, tolerance) = SEARCH;
+    let mut probes = Vec::new();
+    let found = threshold_root(
+        |t| {
+            probes.push(t);
+            if t > 400.0 { f64::NAN } else { 1.0 }
+        },
+        Turning::Free,
+        tolerance,
+        cap,
+        f64::NEG_INFINITY,
+    )
+    .unwrap();
+    let last = probes.iter().copied().rfind(|&t| t <= 400.0).unwrap();
+    assert_eq!(found, (Kelvin(last), false), "{probes:?}");
+}
+
+#[test]
+fn a_threshold_with_no_finite_probe_fails() {
+    let (cap, tolerance) = SEARCH;
+    let found = threshold_root(
+        |_| f64::NAN,
+        Turning::Covered,
+        tolerance,
+        cap,
+        f64::NEG_INFINITY,
+    );
+    assert!(
+        matches!(
+            found,
+            Err(InteriorError::ThresholdUnbracketed {
+                turning: "covered",
+                ..
+            })
+        ),
+        "{found:?}"
+    );
 }

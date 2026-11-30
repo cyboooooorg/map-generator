@@ -562,8 +562,8 @@ fn under_light(
 ///
 /// # Errors
 ///
-/// [`InteriorError::ThresholdUnbracketed`] when `T_free` has no root
-/// search bracket ([`ClimateBody::threshold`]).
+/// [`InteriorError::ThresholdUnbracketed`] when `T_free`'s root search
+/// finds no finite gap ([`ClimateBody::threshold`]).
 ///
 /// [`Light::equilibrium`]: super::Light::equilibrium
 pub(crate) fn warm_start(body: &mut ClimateBody) -> Result<(Fraction, Fraction), InteriorError> {
@@ -895,8 +895,8 @@ pub(crate) fn frozen_at(body: &mut ClimateBody, co2: Bar) -> Result<Settle, Inte
 ///
 /// # Errors
 ///
-/// [`InteriorError::ThresholdUnbracketed`] when `T_cov` has no root
-/// search bracket ([`ClimateBody::threshold`]); the body's CO₂ is given
+/// [`InteriorError::ThresholdUnbracketed`] when `T_cov`'s root search
+/// finds no finite gap ([`ClimateBody::threshold`]); the body's CO₂ is given
 /// back all the same.
 ///
 /// [`ICE_COVERED_TEMPERATURE`]: science::surface::ICE_COVERED_TEMPERATURE

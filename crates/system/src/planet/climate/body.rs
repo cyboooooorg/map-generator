@@ -43,6 +43,12 @@ use std::collections::BTreeMap;
 /// test's ±0.03 spans).
 const SLOPE_STEP: Kelvin = Kelvin(1.0);
 
+/// Definition: the most times the bracket's step is doubled, 30: the
+/// probes reach `2³⁰` steps from the ice line and no further, which keeps
+/// the `u32` shift from overflowing over the solver's 60 probes (the
+/// gap turns non-finite, or changes sign, long before).
+const MOST_DOUBLINGS: usize = 30;
+
 /// The planet's own ice thresholds ([`ClimateBody::thresholds`]): the
 /// lowest mean with partial ice, under which it is white, and the
 /// highest mean with ice, over which it keeps none, each the turning
@@ -404,7 +410,9 @@ impl<'a> ClimateBody<'a> {
     ///   numerics' `albedo_tolerance` ([`super::ALBEDO_TOLERANCE_K`], the
     ///   tolerance the plain fixed point stopped by), at most the solver's
     ///   `iterations` evaluations. A search that stops at its cap returns
-    ///   its bracket's end and does not settle.
+    ///   its bracket's end and does not settle; one that brackets no sign
+    ///   change returns its last finite probe and does not settle either
+    ///   (a threshold is only a start point, [`threshold_root`]).
     ///
     /// The plain fixed point `T ← end(T)` this replaces swung between two
     /// iterates on a thick, dry CO₂ air (318 and 777 K under 10.7 bar),
@@ -414,8 +422,8 @@ impl<'a> ClimateBody<'a> {
     ///
     /// # Errors
     ///
-    /// [`InteriorError::ThresholdUnbracketed`] when no probe changes the
-    /// gap's sign.
+    /// [`InteriorError::ThresholdUnbracketed`] when the gap at the ice
+    /// line, the first probe, is not finite.
     pub(crate) fn threshold(
         &mut self,
         air: &Weights,
@@ -459,63 +467,13 @@ impl<'a> ClimateBody<'a> {
             });
         }
         let numerics = self.numerics;
-        let cap = numerics.solver.iterations;
-        let first = ICE_LINE_TEMPERATURE.0;
-        let start = Point {
-            x: first,
-            f: self.turning_gap(first, air, turning),
-        };
-        if start.f == 0.0 {
-            return Ok((ICE_LINE_TEMPERATURE, true));
-        }
-        // The way the end points: −gap, the plain fixed point's step.
-        let step = -start.f;
-        let mut last = start;
-        let mut other = None;
-        for k in 0..cap {
-            let reach = first + step * f64::from(1u32 << k.min(30));
-            let x = if reach > 0.0 { reach } else { 0.5 * last.x };
-            let here = Point {
-                x,
-                f: self.turning_gap(x, air, turning),
-            };
-            if !here.f.is_finite() {
-                break;
-            }
-            if (here.f < 0.0) != (start.f < 0.0) {
-                other = Some(here);
-                break;
-            }
-            last = here;
-        }
-        let Some(other) = other else {
-            return Err(InteriorError::ThresholdUnbracketed {
-                turning: turning.code(),
-                start: ICE_LINE_TEMPERATURE,
-                last: Kelvin(last.x),
-            });
-        };
-        // The bracket's ends, ordered, with the gap's sign set so that it
-        // is negative at the lower end, as `regula_falsi` takes it.
-        let (low, high) = if last.x < other.x {
-            (last, other)
-        } else {
-            (other, last)
-        };
-        let sign = if low.f < 0.0 { 1.0 } else { -1.0 };
-        let signed = |p: Point| Point {
-            x: p.x,
-            f: sign * p.f,
-        };
-        let root = regula_falsi_over(
-            |x| sign * self.turning_gap(x, air, turning),
-            signed(low),
-            signed(high),
+        threshold_root(
+            |x| self.turning_gap(x, air, turning),
+            turning,
             numerics.albedo_tolerance.0,
-            cap,
+            numerics.solver.iterations,
             ceiling,
-        );
-        Ok((Kelvin(root.x), root.iterations < cap))
+        )
     }
 
     /// The gap `T − end(T)` of the threshold `turning` under `air` at
@@ -741,4 +699,82 @@ pub(crate) fn annual_tilt(obliquity: Radian) -> Radian {
         beta
     };
     Radian(beta.min(std::f64::consts::PI - beta))
+}
+
+/// The root search of an ice threshold `turning` ([`ClimateBody::threshold`])
+/// on its `gap`, K: the bracket from [`ICE_LINE_TEMPERATURE`], then
+/// regula falsi to `tolerance`, K, each with at most `cap` probes, stopped
+/// once the bracket's upper end is at or under `ceiling`, K. A search
+/// that brackets no sign change returns its last finite probe, not
+/// settled: a threshold is only a start point (the plan of #796).
+///
+/// # Errors
+///
+/// [`InteriorError::ThresholdUnbracketed`] when the gap at the ice line,
+/// its first probe, is not finite: no probe holds a start.
+pub(super) fn threshold_root(
+    mut gap: impl FnMut(f64) -> f64,
+    turning: Turning,
+    tolerance: f64,
+    cap: usize,
+    ceiling: f64,
+) -> Result<(Kelvin, bool), InteriorError> {
+    let first = ICE_LINE_TEMPERATURE.0;
+    let start = Point {
+        x: first,
+        f: gap(first),
+    };
+    if start.f == 0.0 {
+        return Ok((ICE_LINE_TEMPERATURE, true));
+    }
+    if !start.f.is_finite() {
+        return Err(InteriorError::ThresholdUnbracketed {
+            turning: turning.code(),
+            start: ICE_LINE_TEMPERATURE,
+            last: ICE_LINE_TEMPERATURE,
+        });
+    }
+    // The way the end points: −gap, the plain fixed point's step.
+    let step = -start.f;
+    let mut last = start;
+    let mut other = None;
+    for k in 0..cap {
+        let reach = first + step * f64::from(1u32 << k.min(MOST_DOUBLINGS));
+        let x = if reach > 0.0 { reach } else { 0.5 * last.x };
+        let here = Point { x, f: gap(x) };
+        if !here.f.is_finite() {
+            break;
+        }
+        if (here.f < 0.0) != (start.f < 0.0) {
+            other = Some(here);
+            break;
+        }
+        last = here;
+    }
+    // No sign change: a threshold is only a start point (the plan of
+    // #796), so the last finite probe stands for it, not settled.
+    let Some(other) = other else {
+        return Ok((Kelvin(last.x), false));
+    };
+    // The bracket's ends, ordered, with the gap's sign set so that it
+    // is negative at the lower end, as `regula_falsi` takes it.
+    let (low, high) = if last.x < other.x {
+        (last, other)
+    } else {
+        (other, last)
+    };
+    let sign = if low.f < 0.0 { 1.0 } else { -1.0 };
+    let signed = |p: Point| Point {
+        x: p.x,
+        f: sign * p.f,
+    };
+    let root = regula_falsi_over(
+        |x| sign * gap(x),
+        signed(low),
+        signed(high),
+        tolerance,
+        cap,
+        ceiling,
+    );
+    Ok((Kelvin(root.x), root.iterations < cap))
 }

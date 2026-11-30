@@ -117,8 +117,10 @@ pub enum InteriorError {
     /// stars only, so it is not expected).
     Stellar(StellarError),
     /// An ice threshold of a planet's energy balance profile (`turning`,
-    /// `covered` or `free`) whose root search found no sign change of its
-    /// gap from `start` out to `last`, K (`ClimateBody::threshold`).
+    /// `covered` or `free`) whose root search found no finite gap: not
+    /// even at `start`, K, its first probe, which `last` repeats
+    /// (`ClimateBody::threshold`; a search that only finds no sign change
+    /// returns its last finite probe instead).
     ThresholdUnbracketed {
         turning: &'static str,
         start: Kelvin,

@@ -148,7 +148,7 @@ variant that carries a
 | `system.chain-never-adopted` | | A kept chain reached the model unadopted |
 | `system.interior.no-heavy-mass-range` | `mass` (M⊕) | A giant with no heavy-element mass its tables and fit share |
 | `system.interior.no-envelope` | | A giant whose radius is not above its core's |
-| `system.interior.threshold-unbracketed` | `turning` (`covered`, `free`), `start`, `last` (K) | An ice threshold's root search finds no sign change |
+| `system.interior.threshold-unbracketed` | `turning` (`covered`, `free`), `start`, `last` (K) | An ice threshold's root search finds no finite gap, not even at the ice line (no sign change alone returns the last finite probe, not converged) |
 
 ## Versions
 

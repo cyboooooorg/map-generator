@@ -382,8 +382,8 @@ pub(super) fn after_boil(
 ///
 /// # Errors
 ///
-/// The errors of the trace, and an ice threshold with no root search
-/// bracket ([`InteriorError::ThresholdUnbracketed`]).
+/// The errors of the trace, and an ice threshold whose root search finds
+/// no finite gap ([`InteriorError::ThresholdUnbracketed`]).
 pub(crate) fn climate_of(
     bare: &Bare,
     rotation: &Rotation,
