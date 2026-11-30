@@ -180,7 +180,7 @@ pub struct ZonalWater {
   `P` is formed. Checked like `SeasonalProfile` (`try_from` a raw form:
   36 rows, finite values; `P ≥ 0` within rounding).
 - `None` where the water cycle does not run: no air, `e_s ≥ p_s` in every
-  band and step, or no sea and no water inventory (pending #824). A band
+  band and step, or no sea and no water inventory (pending #855). A band
   or step past `e_s ≥ p_s` inside a running cycle has `E = 0`.
 - Cause codes (`system/src/planet/codes.rs`):
   `planet.surface.zonal.water`, with children `…water.evaporation-share`
@@ -271,7 +271,7 @@ for the user.
   published surface has a zonal climate, air (`p_s > 0`) and a water
   sea, liquid or frozen (`ocean_share > 0`, which #794 keeps for a frozen
   sea). A planet with air and no water sea (dry land, hydrocarbon or
-  nitrogen seas, #773) gets `None`, until #824 brings a supply limit:
+  nitrogen seas, #773) gets `None`, until #855 (with #824's supply limit):
   the study leaves that case open and an evaporation with no water to
   supply it would be invented. An ocean world with no land runs; the
   census skips its land-to-sea ratio.

@@ -267,9 +267,9 @@ either); a tidally locked planet has no zonal profile (`Surface.zonal`
 is `None`, issue #604) and so no water cycle; a body without air has
 $p_s = 0$, outside the domain of $\eta$. The engine runs the cycle only
 over a water sea, liquid or frozen (an ocean share above 0), under air;
-a planet with air but no sea has no water cycle (`None`), pending the
-land supply limit (#824). It is also `None` when nothing can evaporate,
-$e_s \ge p_s$ in every band and step.
+a planet with air but no water sea has no water cycle (`None`),
+until #855 (a dry world or another liquid's sea). It is also `None`
+when nothing can evaporate, $e_s \ge p_s$ in every band and step.
 
 ### What the map will do
 
