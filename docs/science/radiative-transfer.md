@@ -1530,8 +1530,9 @@ the Bond albedo are there too (change 2b-2).
   N₂'s. Every column the split began below the critical point keeps its
   bits; only those that radiated NaN change.
   `a_column_cools_through_its_gases_critical_points_finite` sweeps that
-  air from 250 to 450 K by 1 K, each column finite and positive (NaN
-  before).
+  air from 250 to 450 K by 10 K, from 300 to 310 K by 0.5 K (around
+  CO₂'s critical point, 304.13 K) and at 268 K (where the runaway's N₂
+  crossed its point), each column finite and positive (NaN before).
 - **Argon (study 29).** The column counts argon as air in the lines'
   widths and in the water's foreign continuum, where
   it broadens CO₂'s lines 0.78 times as much as N₂ and water's about 0.37

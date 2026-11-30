@@ -138,7 +138,8 @@ pub(crate) const THAW_STEPS: usize = 13;
 /// Calibration: the move of the surface temperature, K, under which the
 /// albedo's fixed point has settled, 0.1 K (legacy `ALBEDO_TOLERANCE_K`).
 /// Study 25 ("Solver constants"): at 0.01 K the reference climates move
-/// under 0.1 K, a convergence test in tier 1.
+/// under 0.1 K, a convergence test in tier 3
+/// (`the_fixed_points_are_converged`).
 pub const ALBEDO_TOLERANCE_K: Kelvin = Kelvin(0.1);
 
 /// Definition: the most steps of the albedo's fixed point, 200 (legacy
@@ -188,7 +189,7 @@ pub(crate) const CONDENSE_TOLERANCE: Kelvin = science::balance::TOLERANCE;
 /// Calibration: the width in `ln CO₂` under which the thermostat's root
 /// search stops, 1e-3, a tenth of a percent of the CO₂ (legacy
 /// `THERMOSTAT_TOLERANCE`). Study 25 ("Solver constants"): at 1e-4
-/// Earth moves under 0.01 K, a convergence test in tier 1
+/// Earth moves under 0.01 K, a convergence test in tier 3
 /// (`the_thermostat_tolerance_is_converged`).
 pub(crate) const THERMOSTAT_TOLERANCE: f64 = 1e-3;
 

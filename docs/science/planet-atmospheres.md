@@ -3579,8 +3579,8 @@ The wet balance's error grows with the vapour and the methane: under
 on the 52 bar air with Titan's methane at 1 AU, from 436.853 to
 438.218 K (5.4 bar of vapour). Before, the air returned sent out 0.93,
 0.21 and 2.08 W/m² less than it absorbed at the temperature returned.
-Tier-1 tests: `the_thermostat_holds_a_methane_earth_at_its_target`,
-`a_wet_methane_balance_is_its_own_airs`.
+Tests: `the_thermostat_holds_a_methane_earth_at_its_target` (tier 3)
+and `a_wet_methane_balance_is_its_own_airs` (tier 1).
 
 Limitation: `balance::surface_root` still returns its lower bound (the
 grey body or the dew point) without saying so when the column already
@@ -4484,7 +4484,7 @@ discretisation is a `Calibration:` held by a convergence test.
 
 | Constant | Value | Label | Held by | Tier |
 | --- | --- | --- | --- | --- |
-| `TOLERANCE_K` | 0.01 K | Calibration | the reference climates at a tenth of it move under 0.01 K | 1 |
+| `TOLERANCE_K` | 0.01 K | Calibration | the reference climates at a tenth of it move under 0.01 K (`the_fixed_points_are_converged`) | 3 |
 | `CONDENSE_TOLERANCE` (legacy `BRACKET_TOLERANCE_K`, `TOLERANCE_K` / 100, until #793) | `TOLERANCE_K` | Calibration | Mars, a Triton-like body and Titan at a tenth of it move under 0.01 K (`the_fixed_points_are_converged`) | 3 |
 | `ITERATIONS` | 60 | Definition | the reference solves stop by tolerance under it | 1 |
 | `SCAN_RATIO` | 1.03 | Calibration | at 1.01 the same first balance, Earth and a sweep across `S_rg` | 3 |
@@ -4499,12 +4499,12 @@ discretisation is a `Calibration:` held by a convergence test.
 | `THAW_FLOOR` | 1e-12 of the maximum greenhouse | Definition | keeps `ln CO₂` finite; the icy start is read there when the search starts from it (#758) | 1 |
 | `THAW_STEPS` | 13 | Calibration | at 16 steps Earth's thaw CO₂ moves under 0.1 % (measured: +0.165 % at 12 steps, +0.063 % at 13, 0.180932, 0.180748 and 0.180634 bar at 12, 13 and 16); fewer steps run when the search meets a cycling icy start (#731) | 3 |
 | `ALBEDO_ITERATIONS` | 200 | Definition | the reference climates settle under it | 1 |
-| `ALBEDO_TOLERANCE_K` | 0.1 K | Calibration | at 0.01 K the reference climates move under 0.1 K | 1 |
+| `ALBEDO_TOLERANCE_K` | 0.1 K | Calibration | at 0.01 K the reference climates move under 0.1 K (`the_fixed_points_are_converged`) | 3 |
 | `ALBEDO_DAMPING` | 0.5 | Definition | at 0.25 the converged climates agree | 3 |
 | `ALBEDO_BRACKET` | 1e-6 in albedo | Definition | a cycling climate stopped on its cold side within 40 steps (#729), on a constructed climate since #767 (14 steps) | 1 |
-| `CONDENSE_ITERATIONS` | 100 | Definition | Titan and Triton settle under it | 1 |
-| `THERMOSTAT_TOLERANCE` | 1e-3 in ln CO₂ | Calibration | at 1e-4 Earth moves under 0.01 K | 1 |
-| `GREENHOUSE_DECADES` | 4 | Definition | the reference maxima lie inside the range | 1 |
+| `CONDENSE_ITERATIONS` | 100 | Definition | Titan and Triton settle under it (`the_fixed_points_are_converged`) | 3 |
+| `THERMOSTAT_TOLERANCE` | 1e-3 in ln CO₂ | Calibration | at 1e-4 Earth moves under 0.01 K (`the_thermostat_tolerance_is_converged`) | 3 |
+| `GREENHOUSE_DECADES` | 4 | Definition | the reference maxima lie inside the range (`the_maximum_greenhouse_lies_inside_its_range`) | 3 |
 | `GREENHOUSE_STEPS` | 18 | Calibration | at 30 steps the outer edge moves under 0.001 AU | 3 |
 
 The study's criterion for `THERMOSTAT_TOLERANCE` also asked that Earth's
