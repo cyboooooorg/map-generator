@@ -35,9 +35,10 @@ constant pressure: argon, a single atom, holds 20.786 J mol⁻¹ K⁻¹ at
 every temperature the tables give (Chase 1998). A molecule also turns:
 a linear one (N₂, O₂, CO₂) adds $R$, a nonlinear one (CH₄, NH₃, SO₂,
 H₂O) $\tfrac32 R$, for $\tfrac72 R$ = 29.10 or $4R$ = 33.26 J mol⁻¹ K⁻¹.
-Its rotations wake up within a few kelvin of absolute zero: Span et al.
-(2000) tabulate N₂'s ideal-gas $c_p / R$ = 3.5003 from 25 to 75 K, the
-plateau already.
+Its rotations wake up within a few tens of kelvin of absolute zero
+(within a few kelvin for N₂, O₂ and CO₂): Span et al. (2000) tabulate
+N₂'s ideal-gas $c_p / R$ = 3.5003 from 25 to 75 K, the plateau
+already.
 
 Each vibration of frequency $\nu$ adds the Einstein term
 
@@ -199,6 +200,12 @@ CO₂ worlds through their pseudo-adiabat. Earth and Titan barely move.
 8. Dutt, A. & Limaye, S. S. 2018, "Adiabatic lapse rate and static
    stability in the Venus atmosphere calculated from real gas mixture
    models" (arXiv 1806.06835).
+9. NASA NSSDCA planetary fact sheets
+   (<https://nssdc.gsfc.nasa.gov/planetary/factsheet/>): Mars's mean
+   surface gravity, 3.73 m s⁻² (Mars Fact Sheet), Venus's, 8.87 m s⁻²
+   (Venus Fact Sheet), and Titan's mass and mean radius, 1345.5e20 kg
+   and 2575 km, giving 1.354 m s⁻² (Saturnian Satellite Fact Sheet), as
+   the code's constants cite them.
 
 ## See also
 
