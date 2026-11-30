@@ -133,9 +133,11 @@ since mapgen1 is on #771.
 4. **W3a, temperature** (`world`): per cell and season step, from the
    profile, the sea mask, the relief and continentality; the seasonal
    statistics fields; export ramps.
-5. **W3b, precipitation** (`world`, maybe a `science` port): after its
+5. **W3b, precipitation** (system engine, timeline, `world`): after its
    study; separate because that study may take longer, and temperature
-   does not wait for it.
+   does not wait for it. Study 44 decided that the system engine
+   computes the evaporation $E$ and $P - E$ per band and step and the
+   timeline publishes them; `world` spreads $P$ over the cells.
 
 Each of 3 to 5 gets its own short plan; steps 1 and 2 can run in
 parallel.
@@ -218,7 +220,8 @@ with the cause node of the computation that derives it:
 - the ice line (`x_s`, or latitude) and the ice share by area, the
   values the albedo used.
 
-Not published: winds, humidity, rain (they are spatial, W3b), and the
+Not published: winds and humidity (the evaporation and $P - E$ of the
+water cycle are published too, per band and step: study 44, W3b), and the
 diffusion coefficient (an internal of the law, visible in the cause
 tree).
 
