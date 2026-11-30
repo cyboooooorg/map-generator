@@ -212,12 +212,20 @@ mod tests {
     }
 
     #[test]
-    fn an_unreadable_figure_file_names_its_path() {
+    fn a_file_error_names_its_path() {
         let dir = tempfile::tempdir().unwrap();
-        std::fs::create_dir(dir.path().join("sample.svg")).unwrap();
+        let unreadable = dir.path().join("sample.svg");
+        std::fs::create_dir(&unreadable).unwrap();
         let error = stale_of(&only_figure(), dir.path()).unwrap_err();
         assert!(
-            matches!(&error, FigureError::Io { path, .. } if *path == dir.path().join("sample.svg")),
+            matches!(&error, FigureError::Io { path, .. } if *path == unreadable),
+            "{error:?}"
+        );
+        let not_a_dir = dir.path().join("file");
+        std::fs::write(&not_a_dir, "").unwrap();
+        let error = write(&not_a_dir).unwrap_err();
+        assert!(
+            matches!(&error, FigureError::Io { path, .. } if *path == not_a_dir),
             "{error:?}"
         );
     }

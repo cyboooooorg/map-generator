@@ -91,7 +91,9 @@ it without parsing a sentence:
   that error's text, unchanged (`SystemError::Contract(NoSource)` shows
   `contract.no-source`). One that carries a foreign error (`io::Error`,
   `serde_json::Error`) shows its own code, then that error's text, last
-  and unquoted (`cli.io: disk full`).
+  and unquoted (`cli.io: disk full`), after its parameters if it has
+  any (`figures.io: path="/x/a.svg", disk full`): a reader takes the
+  `key=value` pairs from the left and the rest as that text.
 
 Each crate's README lists its own codes. The contract's:
 
