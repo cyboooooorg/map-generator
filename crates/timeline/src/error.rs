@@ -6,8 +6,13 @@ use std::fmt;
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub enum ContractError {
-    /// A designation that does not parse or is out of range.
+    /// A designation that does not parse or is out of range: `text` is
+    /// the text that failed.
     InvalidDesignation(String),
+    /// A planet rank past the last one two letters name (`zz`, rank
+    /// 649), in a designation built by hand through its public fields
+    /// (deserialisation parses the text, `InvalidDesignation`).
+    RankOutOfRange { rank: u32 },
     /// A cause or event code that is not a valid code.
     InvalidCode(String),
     /// A number that is NaN or infinite, found under `code`.
@@ -51,6 +56,11 @@ impl fmt::Display for ContractError {
             ContractError::InvalidDesignation(text) => {
                 write!(f, "contract.invalid-designation: text={text:?}")
             }
+            ContractError::RankOutOfRange { rank } => write!(
+                f,
+                "contract.rank-out-of-range: rank={rank}, max={}",
+                crate::designation::MAX_RANKS - 1
+            ),
             ContractError::InvalidCode(text) => write!(f, "contract.invalid-code: text={text:?}"),
             ContractError::NotFinite { code } => write!(f, "contract.not-finite: code={code}"),
             ContractError::UnknownNode { node } => write!(f, "contract.unknown-node: node={node}"),
@@ -92,6 +102,9 @@ mod tests {
             ContractError::InvalidDesignation(_)
                 => ContractError::InvalidDesignation("MGS 1 b".into())
                 => r#"contract.invalid-designation: text="MGS 1 b""#,
+            ContractError::RankOutOfRange { .. }
+                => ContractError::RankOutOfRange { rank: 650 }
+                => "contract.rank-out-of-range: rank=650, max=649",
             ContractError::InvalidCode(_)
                 => ContractError::InvalidCode("a, b=c".into())
                 => r#"contract.invalid-code: text="a, b=c""#,

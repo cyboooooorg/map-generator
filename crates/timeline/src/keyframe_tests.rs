@@ -263,6 +263,6 @@ fn a_planet_rank_of_650_or_more_is_refused_by_the_timeline() {
             Gyr(4.57),
             vec![planet_keyframe(4.57)]
         ),
-        Err(ContractError::InvalidDesignation("rank 650".into()))
+        Err(ContractError::RankOutOfRange { rank: 650 })
     );
 }

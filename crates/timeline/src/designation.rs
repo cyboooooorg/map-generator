@@ -12,7 +12,7 @@ const CATALOGUE: &str = "MGS";
 /// Letters available for a planet: `b` to `z`.
 const LETTERS: u32 = 25;
 /// Planets that fit in one or two letters.
-const MAX_RANKS: u32 = LETTERS + LETTERS * LETTERS;
+pub(crate) const MAX_RANKS: u32 = LETTERS + LETTERS * LETTERS;
 
 /// The survey number of a system, 10 000 to 99 999 (the legacy `MGS`
 /// range).
@@ -65,7 +65,7 @@ impl Designation {
     }
 
     /// The designation of the planet at `rank` from the star, or
-    /// `InvalidDesignation` from rank 650 on.
+    /// `RankOutOfRange` from rank 650 on.
     pub fn planet(system: SystemNumber, rank: u32) -> Result<Designation, ContractError> {
         let designation = Designation {
             system,
@@ -76,11 +76,11 @@ impl Designation {
     }
 
     /// A planet rank below 650 (the fields are public, so a value built
-    /// by hand or deserialised is checked here).
+    /// by hand is checked here; a parsed one is checked by `FromStr`).
     pub(crate) fn validate(&self) -> Result<(), ContractError> {
         match self.body {
             BodyPath::Planet { rank } if rank >= MAX_RANKS => {
-                Err(ContractError::InvalidDesignation(format!("rank {rank}")))
+                Err(ContractError::RankOutOfRange { rank })
             }
             _ => Ok(()),
         }
@@ -227,7 +227,7 @@ mod tests {
         );
         assert_eq!(
             Designation::planet(system, 650),
-            Err(ContractError::InvalidDesignation("rank 650".into()))
+            Err(ContractError::RankOutOfRange { rank: 650 })
         );
     }
 
