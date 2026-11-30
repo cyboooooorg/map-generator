@@ -474,10 +474,15 @@ The engine departs from the science in these ways:
   modulates every one of them by the planet's own $(a/r)^2$ over the
   year. A companion star therefore has no season of its own: its
   distance to the planet is taken to change with the planet's distance
-  to its host, and its own orbit adds nothing. The error is nil on a
-  circular orbit, and small when the companion gives a small share of the
-  flux; it grows with the planet's eccentricity and with the companion's
-  share of the light.
+  to its host, and its own orbit adds nothing. For a companion the
+  planet does not orbit (an S-type orbit around one star of a binary)
+  that is not true even on a circular orbit: the planet's distance to
+  the companion swings by about $\pm a$ around their separation over
+  the planet's year, and the companion follows its own orbit, with its
+  own period, eccentricity and separation. The error is small when $a$
+  is much smaller than the separation and the companion gives a small
+  share of the light; it grows with $a$ over the separation, with the
+  companion's share and with the eccentricities of both orbits.
 - **Past $e \approx 0.95$ the perihelion passage is resolved more
   coarsely** (768 steps, the most the season grid takes).
 - **No hysteresis near the turning points.** Where an ice-free state and a
