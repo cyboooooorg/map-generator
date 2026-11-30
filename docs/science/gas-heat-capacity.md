@@ -20,7 +20,8 @@ dioxide bends easily, so its heat capacity moves a lot: at Mars's 200 K
 it is 13 % under its room-temperature value, at Venus's 737 K 35 % over
 it. Since a rising parcel of dry air cools by its gravity over its heat
 capacity, $g / c_p$, Mars's dry air cools by about 5.1 K per km, not 4.4,
-and Venus's by about 7.8 near the ground, not 10.5.
+and Venus's by about 7.8 near the ground, not 10.5 (all derived below
+from the tables).
 
 The app takes each gas's heat capacity from the standard tables, at the
 temperature where it is used.
@@ -53,8 +54,9 @@ only shows above about 400 K in the tables below.
 ### The tables
 
 The NIST-JANAF Thermochemical Tables (Chase 1998) give each gas's
-ideal-gas heat capacity from 100 to 6000 K, every 100 K above 300 K,
-computed from its molecular constants:
+ideal-gas heat capacity from 100 to 6000 K, computed from its
+molecular constants: rows at 100, 200, 298.15 and 300 K, every 100 K
+above, and at 250, 350 and 450 K for some gases (N₂, O₂, CH₄, Ar):
 
 | Gas | 100 K | 200 K | 298.15 K | 500 K | 1000 K | 2000 K |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -68,7 +70,7 @@ computed from its molecular constants:
 | H₂O | 33.299 | 33.349 | 33.590 | 35.226 | 41.268 | 51.180 |
 
 In J mol⁻¹ K⁻¹. The 100 K rows sit on the rotational plateau, within
-0.003 (N₂), 0.11 (CO₂) and 0.27 (SO₂) of it. The Einstein terms with
+0.003 (N₂), 0.11 (CO₂) and 0.27 (SO₂) of it (derived). The Einstein terms with
 CO₂'s measured frequencies (1333, 2349 and twice 667 cm⁻¹, CCCBDB after
 Herzberg 1945) reproduce its row to 0.05 % at 100, 200 and 298.15 K
 (study 45, § 1, derived).
@@ -93,43 +95,50 @@ Reference Atmosphere, Seiff et al. 1985, through them).
 
 - **Mars.** Forget et al. (2013) take $c_p$ = 735.9 J kg⁻¹ K⁻¹ for
   CO₂ and a "theoretical dry atmospheric lapse rate equal to −5.05 K/km
-  in our model". The table at 200 K gives 735.3, and 5.07 K/km with
-  Mars's 3.73 m s⁻² (derived). Leovy (2001) quotes 4.3 K/km, but with a
+  in our model". They do not say at which temperature; the table gives
+  735.3 at 200 K, so their value is CO₂'s near 200 K, and 5.07 K/km
+  with Mars's mean surface gravity, 3.73 m s⁻² (NASA Mars Fact Sheet;
+  derived). Leovy (2001) quotes 4.3 K/km, but with a
   round $c_p$ of 860, close to the 298 K value: it does not test the
   temperature.
 - **Titan.** Voyager 1's radio occultation gave a lapse "close to the
   dry adiabatic value (−1.31 K km⁻¹) below 3.5 km" (Charnay & Lebonnois
-  2012). Pure N₂ at its 100 K value and Titan's 1.354 m s⁻² give 1.30
-  (derived).
+  2012). Pure N₂ at its 100 K value and Titan's 1.354 m s⁻² (its mass
+  and radius, NASA Saturnian Satellite Fact Sheet) give 1.30 (derived).
 - **Venus.** Pure CO₂ at 737 K gives 1142 J kg⁻¹ K⁻¹, 3 % under VIRA's
-  1181 for the real air (a non-ideal gas, Dutta & Limaye 2018), and a
-  near-surface $g / c_p$ of 7.8 K/km.
+  1181, and with Venus's 8.87 m s⁻² (NASA Venus Fact Sheet) a
+  near-surface $g / c_p$ of 7.8 K/km (derived). Venus's real air is not
+  an ideal gas (Dutt & Limaye 2018), which the 3 % may hold.
 - **Earth.** The air's heat capacity moves by 0.03 % between 288 and
-  298 K.
+  298 K (derived).
 
 ## In the app
 
 Issue #828 gives every gas of the column its heat capacity at the
 temperature where it is used (the science change follows this page).
-Until then, each has its value at 298.15 K, and water vapour a Shomate
+Until then, each has its value at 298.15 K (CH₄'s 35.69, a WebBook
+value, is 0.14 % above the table's 35.639), and water vapour a Shomate
 fit used below its range.
 
 **The law.** Each gas's heat capacity is its JANAF column, linear in
 temperature between rows (the user's choice, against Shomate fits per
 range or a power law; study 45, § 2). Water vapour follows its own
-table, H-064, like the others. Below 100 K the 100 K row is held, above
-6000 K the 6000 K row. A mixture's molar heat capacity is the mean of
-its gases' at their partial pressures (their mole fractions); per
-kilogram, over its molar mass.
+table, H-064, like the others (also the user's choice): the Shomate fit
+it leaves is 1.2 % high at 200 K, where it was used outside its range.
+Below 100 K the 100 K row is held, above 6000 K the 6000 K row. A
+mixture's molar heat capacity is the mean of its gases' at their
+partial pressures (their mole fractions); per kilogram, over its molar
+mass.
 
-**Where it is read, at which temperature** (study 45, § 4):
+**Where it is read, at which temperature** (study 45, § 4, chosen by
+the user on 2026-11-30):
 
 - the column's dry adiabat: at each step's temperature;
-- the column's condensing pseudo-adiabats (CO₂ and N₂ condensing out of
-  the air): the condensable's and the rest of the air's, at each step's
-  temperature. CO₂ condenses near 150 to 195 K, where its heat capacity
-  is 13 to 17 % under the old constant: cold CO₂ worlds move most
-  through this term;
+- the column's condensing pseudo-adiabats (water, CO₂ and N₂ condensing
+  out of the air): the condensable's and the rest of the air's, at each
+  step's temperature. CO₂ condenses near 150 to 195 K, where its heat
+  capacity is 13 to 17 % under the old constant (derived): cold CO₂
+  worlds move most through this term;
 - the energy balance's air (its heat capacity $c_p p / g$ and the
   diffusion's ratio to Earth's): at the global mean surface temperature
   its caller already holds. Earth's reference in the ratio stays at
@@ -151,8 +160,10 @@ CO₂ worlds through their pseudo-adiabat. Earth and Titan barely move.
   NH₃'s by 0.6 % (against the Einstein model above; study 45, § 2).
 - **Below 100 K** the 100 K value is held: at most 0.8 % high (SO₂),
   0.01 % for N₂.
-- **Ideal gases.** At Venus's surface the real air holds 3 % more heat
-  than the ideal-gas tables give (VIRA through Lebonnois et al. 2010).
+- **Ideal gases.** At Venus's surface VIRA's air holds 3 % more heat
+  than pure CO₂ in the ideal-gas tables (derived from VIRA's 1181
+  J kg⁻¹ K⁻¹ through Lebonnois et al. 2010; Venus's air is not ideal,
+  Dutt & Limaye 2018).
 
 ## Sources
 
@@ -180,11 +191,12 @@ CO₂ worlds through their pseudo-adiabat. Earth and Titan barely move.
 6. Lebonnois, S., Hourdin, F., Eymet, V., Crespin, A., Fournier, R. &
    Forget, F. 2010, "Superrotation of Venus' atmosphere analyzed with a
    full general circulation model", *J. Geophys. Res.* 115, E06006,
-   doi:10.1029/2009JE003458: section 2.
+   doi:10.1029/2009JE003458: section 2 (the Venus International
+   Reference Atmosphere, Seiff et al. 1985, through it).
 7. Charnay, B. & Lebonnois, S. 2012, "Two boundary layers in Titan's
    lower troposphere inferred from a climate model", *Nature Geosci.*,
    doi:10.1038/ngeo1374.
-8. Dutta, A. & Limaye, S. S. 2018, "Adiabatic lapse rate and static
+8. Dutt, A. & Limaye, S. S. 2018, "Adiabatic lapse rate and static
    stability in the Venus atmosphere calculated from real gas mixture
    models" (arXiv 1806.06835).
 
