@@ -375,7 +375,7 @@ called from the moisture pass of
   reverses this:** its wind is zonal only, "upwind" is east or west
   along the band, so a range running east–west is never crossed and gets
   no orographic rain. That is a regression against the legacy
-  ([precipitation](precipitation.md#departures)).
+  ([precipitation](precipitation.md#departures)), left to issue #825.
 - **The atmosphere's mass is ignored in the belts.** Study 44 replaces
   the belts' width: $\Phi_w$ scales from Earth's 30° with the pressure,
   the tilt, the rotation and the year (Guendelman & Kaspi 2019, source 19, clamped

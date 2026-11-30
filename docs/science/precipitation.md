@@ -540,7 +540,7 @@ the Southern Alps come out at 0.313 and 0.124.
   no spillover over the crest; an isolated plateau rising straight from
   the sea, with nothing higher upwind, stays wet across its whole width;
   the wind is zonal only, so a range running east-west is never crossed
-  and gets no orographic rain; one wind direction per belt, so the
+  and gets no orographic rain (issue #825); one wind direction per belt, so the
   Alps' maxima on both flanks are not reproduced. The drying ratio falls
   about 4 % per kelvin and depends on the range's width (Eidhammer et
   al. 2018): not in the law. Cells of 15 km are under Roe's 40 km scale
