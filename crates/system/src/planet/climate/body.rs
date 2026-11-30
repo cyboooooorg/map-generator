@@ -12,7 +12,7 @@ use super::{ClimateInputs, Numerics};
 use crate::planet::interior::InteriorError;
 use science::balance::PLATEAU_SURFACES;
 use science::balance::{LEAST_EMISSIVITY, skin};
-use science::balance::{Point, regula_falsi};
+use science::balance::{Point, regula_falsi_over};
 use science::balance::{
     earth_moist_plateau, earth_moist_plateau_under, moist_plateau, runaway_albedo, steam_share,
 };
@@ -384,8 +384,9 @@ impl<'a> ClimateBody<'a> {
     ///   (the gap is continuous in `T`, so the sign change holds a root),
     ///   at most the solver's `iterations` probes, stopping at a gap that
     ///   is not finite;
-    /// - the root: [`regula_falsi`] in that bracket (a bracketed secant,
-    ///   the Illinois rule), until the bracket is narrower than the
+    /// - the root: [`regula_falsi`](science::balance::regula_falsi) in that
+    ///   bracket (a bracketed secant, the Illinois rule), until the bracket
+    ///   is narrower than the
     ///   numerics' `albedo_tolerance` ([`super::ALBEDO_TOLERANCE_K`], the
     ///   tolerance the plain fixed point stopped by), at most the solver's
     ///   `iterations` evaluations. A search that stops at its cap returns
@@ -405,6 +406,37 @@ impl<'a> ClimateBody<'a> {
         &mut self,
         air: &Weights,
         turning: Turning,
+    ) -> Result<(Kelvin, bool), InteriorError> {
+        self.threshold_over(air, turning, f64::NEG_INFINITY)
+    }
+
+    /// The warmer of `t` and its ice threshold `turning` under `air`
+    /// ([`ClimateBody::threshold`]), whose root search stops once its
+    /// bracket lies at or under `t` ([`regula_falsi_over`]): the root it
+    /// would refine lies there too, so the maximum is `t`, the same bits
+    /// in fewer evaluations of the profile.
+    ///
+    /// # Errors
+    ///
+    /// As [`ClimateBody::threshold`]: the bracket is searched in full.
+    pub(crate) fn at_least_threshold(
+        &mut self,
+        t: Kelvin,
+        air: &Weights,
+        turning: Turning,
+    ) -> Result<Kelvin, InteriorError> {
+        let (found, _) = self.threshold_over(air, turning, t.0)?;
+        Ok(Kelvin(t.0.max(found.0)))
+    }
+
+    /// [`ClimateBody::threshold`], its root search stopped once its
+    /// bracket's upper end is at or under `ceiling`, K
+    /// ([`regula_falsi_over`]; `-∞` never stops it).
+    fn threshold_over(
+        &mut self,
+        air: &Weights,
+        turning: Turning,
+        ceiling: f64,
     ) -> Result<(Kelvin, bool), InteriorError> {
         if self.inputs.locked {
             return Ok(match turning {
@@ -461,12 +493,13 @@ impl<'a> ClimateBody<'a> {
             x: p.x,
             f: sign * p.f,
         };
-        let root = regula_falsi(
+        let root = regula_falsi_over(
             |x| sign * self.turning_gap(x, air, turning),
             signed(low),
             signed(high),
             numerics.albedo_tolerance.0,
             cap,
+            ceiling,
         );
         Ok((Kelvin(root.x), root.iterations < cap))
     }

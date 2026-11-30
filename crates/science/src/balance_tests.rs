@@ -214,6 +214,29 @@ fn a_dark_body_is_warmed_by_its_heat_alone() {
 }
 
 #[test]
+fn regula_falsi_over_keeps_the_maximum() {
+    // Each ceiling, from under the bracket to over it, gives the same
+    // `max(ceiling, root)` bits as the full search, in no more steps.
+    let cube = |x: f64| x.powi(3) - 2.0;
+    let (a, b) = CUBE_BRACKET;
+    let ends = (Point { x: a, f: cube(a) }, Point { x: b, f: cube(b) });
+    let full = regula_falsi(cube, ends.0, ends.1, ROOT_TOLERANCE, ITERATIONS);
+    let mut stopped_early = false;
+    for ceiling in [f64::NEG_INFINITY, f64::NAN, a, 1.2, 1.3, 1.5, b, 3.0] {
+        let over = regula_falsi_over(cube, ends.0, ends.1, ROOT_TOLERANCE, ITERATIONS, ceiling);
+        println!("ceiling {ceiling}: {over:?} against {full:?}");
+        assert_eq!(
+            ceiling.max(over.x).to_bits(),
+            ceiling.max(full.x).to_bits(),
+            "{ceiling}"
+        );
+        assert!(over.iterations <= full.iterations, "{ceiling}: {over:?}");
+        stopped_early |= over.iterations < full.iterations;
+    }
+    assert!(stopped_early);
+}
+
+#[test]
 fn regula_falsi_finds_a_crossing() {
     let cube = |x: f64| x.powi(3) - 2.0;
     let (a, b) = CUBE_BRACKET;

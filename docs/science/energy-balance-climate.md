@@ -294,7 +294,10 @@ computed for the body and for the air the solve uses; the frozen branch
 swaps its CO₂ in. Each is a bracketed root, found by regula falsi with
 the Illinois rule, to `ALBEDO_TOLERANCE_K` = 0.1 K, in at most 60 probes
 or evaluations. A search that does not bracket its turning point fails
-with `system.interior.threshold-unbracketed`. On Earth they are
+with `system.interior.threshold-unbracketed`. The warm start reads only
+the warmer of its own temperature and $T_\text{free}$, so its search
+stops once its bracket lies at or under that temperature
+(`regula_falsi_over`): the maximum is the same to the bit. On Earth they are
 255.082 K and 291.876 K, where the fixed profile gave 254.15 K and
 296.15 K (derived: $T_\text{ice} - 42\text{ K}/3$ and
 $T_\text{ice} + \tfrac{2}{3}\,42\text{ K}$ at $T_\text{ice}$ = 268.15 K),

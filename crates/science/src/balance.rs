@@ -160,15 +160,33 @@ pub struct Root {
 /// evaluations. Returns the upper end, where `f >= 0`. A step that falls
 /// outside the bracket (a flat or NaN chord) bisects instead.
 pub fn regula_falsi(
+    f: impl FnMut(f64) -> f64,
+    low: Point,
+    high: Point,
+    tolerance: f64,
+    iterations: usize,
+) -> Root {
+    regula_falsi_over(f, low, high, tolerance, iterations, f64::NEG_INFINITY)
+}
+
+/// [`regula_falsi`] for a caller that reads only `max(ceiling, root)`:
+/// it also stops, before its next evaluation, once the upper end of its
+/// bracket is at or under `ceiling`, and returns that end. Each step only
+/// lowers the upper end and the root returned is the last one, so the
+/// full search's root would be at or under `ceiling` too: the maximum is
+/// `ceiling` either way, in fewer evaluations. Under a `ceiling` of
+/// `-∞` (or NaN) it never stops early and is [`regula_falsi`].
+pub fn regula_falsi_over(
     mut f: impl FnMut(f64) -> f64,
     mut low: Point,
     mut high: Point,
     tolerance: f64,
     iterations: usize,
+    ceiling: f64,
 ) -> Root {
     let mut side = 0;
     for step in 0..iterations {
-        if high.x - low.x < tolerance {
+        if high.x - low.x < tolerance || high.x <= ceiling {
             return Root {
                 x: high.x,
                 iterations: step,
