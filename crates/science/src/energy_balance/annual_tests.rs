@@ -29,6 +29,17 @@ const D_E_ROUNDING: f64 = 5e-4;
 /// § 4, derived; NCC81 p. 97 observe −3.5 °C), with the plan's tolerance.
 const STUDY_T4: (f64, f64) = (-3.0, 0.15);
 
+/// Source: Earth's annual equator-to-pole contrast with modes 2 to 6,
+/// 44.5 K (42.0 K with two modes), "a check it was not fitted on" (study
+/// 42, § 4, Wiki 86e8844, derived; `docs/science/
+/// energy-balance-climate.md`, "Calibrations"), with the `T₄` it comes
+/// with, −3.0 °C, as `(K, T₄ °C)`.
+const STUDY_CONTRAST: (f64, f64) = (44.5, -3.0);
+
+/// Definition: the tolerance on [`STUDY_CONTRAST`], K: the rounding of
+/// the printed values to one decimal (0.05 K).
+const PRINTED_ROUNDING: f64 = 0.05;
+
 /// Source: Earth's edge at 288 K with modes 2 to 6, `x_s = 0.893`
 /// (study 42, § 5, derived), with the plan's tolerance.
 const STUDY_EDGE: (f64, f64) = (0.893, 0.003);
@@ -179,6 +190,21 @@ fn earth_t4_is_a_check() {
     let t4 = earth.mode(4, fraction(edge), &ins).0;
     println!("T4 = {t4:.3} at {edge:.4}");
     assert!((t4 - STUDY_T4.0).abs() < STUDY_T4.1, "T4 {t4}");
+}
+
+#[test]
+fn earth_annual_contrast_is_a_check() {
+    let ins = tilt(EARTH_TILT);
+    let earth = earth_with(D_E.0);
+    let edge = fraction(cap_edge(earth.extent(Kelvin(EARTH_MEAN), &ins)));
+    let contrast = earth.shape(edge, 0.0, &ins).0 - earth.shape(edge, 1.0, &ins).0;
+    let t4 = earth.mode(4, edge, &ins).0;
+    println!("contrast {contrast:.3} K, T4 {t4:.3} C");
+    assert!(
+        (contrast - STUDY_CONTRAST.0).abs() <= PRINTED_ROUNDING,
+        "contrast {contrast}"
+    );
+    assert!((t4 - STUDY_CONTRAST.1).abs() <= PRINTED_ROUNDING, "T4 {t4}");
 }
 
 #[test]
