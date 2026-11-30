@@ -34,15 +34,22 @@ use timeline::{
     ZonalClimate,
 };
 
-/// Where the chain's obliquity comes from (B3).
+/// Where the chain's rotation comes from (B3).
 #[derive(Clone, Copy, Debug)]
 pub(super) enum Spun<'a> {
     /// `class_of`: the obliquity is drawn from the trial seed
     /// ([`spin::obliquity`]), the one the draw gives the placement.
     Trial,
-    /// `model`: the placement's spin, whose obliquity node the climate
-    /// reads itself.
+    /// A given spin, both of whose nodes the climate reads itself: a
+    /// test's period and obliquity.
+    #[cfg(test)]
     Placed(&'a Spin),
+    /// `model` without a carried chain: the placement's obliquity node,
+    /// which the climate reads itself, and the period drawn as
+    /// `Spun::Trial` draws it, from the formed radius
+    /// ([`spin::rocky_period`]). The placement's own period was drawn from
+    /// the final radius, which the climate cannot read.
+    Obliquity(&'a Traced<Degree>),
 }
 
 /// What the chain gives.
@@ -122,7 +129,9 @@ pub(super) fn grounded(
 ///    rocky law (`Spun::Trial`, [`spin::obliquity`]: every class a body
 ///    with a surface can get takes it; the trial's archetype, whose
 ///    asked obliquity is an input) or the placement's node
-///    (`Spun::Placed`), and `locked` an imposed `false` (#604);
+///    (`Spun::Obliquity`, the period drawn as `Spun::Trial` draws it), or
+///    a given spin (`Spun::Placed`), and `locked` an imposed `false`
+///    (#604);
 /// 3. the climate and its boil loop ([`settled_on`]), life and the
 ///    second solve ([`living`]), the class ([`classify`]).
 ///
@@ -152,7 +161,17 @@ pub(super) fn chain_with(
             )?;
             (rocky.rotation_period, rocky.obliquity)
         }
+        #[cfg(test)]
         Spun::Placed(spin) => (spin.rotation_period, spin.obliquity),
+        Spun::Obliquity(obliquity) => (
+            spin::rocky_period(
+                trial.seed,
+                &trial.mass,
+                *f.body.bulk().radius.value(),
+                trace,
+            )?,
+            *obliquity,
+        ),
     };
     let locked = trace.leaf(Code::of(codes::SPIN_LOCKED), false, Provenance::Imposed)?;
     let rotation = Rotation {
@@ -199,8 +218,8 @@ fn record_ocean_share(living: &mut Living, trace: &mut Trace) -> Result<(), Inte
 
 /// The [`PlanetState`] of `placement` from the chain `chained` run on its
 /// trial (B5, B6, B13): the kept planet's composition, bulk and heat, the
-/// trial's sources, age and orbit, the placement's spin, the body's
-/// layers, and the surface of the climate life left.
+/// trial's sources, age and orbit, the spin ([`published_spin`]), the
+/// body's layers, and the surface of the climate life left.
 ///
 /// # Errors
 ///
@@ -210,7 +229,8 @@ pub(super) fn state_of(
     chained: Chained,
     trace: &mut Trace,
 ) -> Result<PlanetState, InteriorError> {
-    let zonal = zonal_of(placement, &chained, trace)?;
+    let spin = published_spin(placement, &chained);
+    let zonal = zonal_of(placement, &spin, &chained, trace)?;
     let Chained { living, class, .. } = chained;
     let bare = &living.settled.bare;
     let trial = &placement.trial;
@@ -250,7 +270,7 @@ pub(super) fn state_of(
         sources: trial.sources.clone(),
         age: trial.age,
         orbit: trial.orbit.clone(),
-        spin: placement.spin.clone(),
+        spin,
         bulk,
         composition: Composition {
             core_mass_fraction: bare.drawn.core_mass_fraction,
@@ -265,8 +285,24 @@ pub(super) fn state_of(
     })
 }
 
+/// The published spin of `placement` modelled by `chained`: the rotation
+/// the climate read for a planet with a surface, the placement's spin
+/// otherwise. With a carried chain the two are the same nodes; without
+/// one, the chain drew the period from the formed radius
+/// (`Spun::Obliquity`), and the placement's, from the final radius, is
+/// not the one the climate read.
+fn published_spin(placement: &Placement, chained: &Chained) -> Spin {
+    chained.rotation.as_ref().map_or_else(
+        || placement.spin.clone(),
+        |rotation| Spin {
+            rotation_period: rotation.period,
+            obliquity: rotation.obliquity,
+        },
+    )
+}
+
 /// The zonal and seasonal climate of the published chain `chained`, run
-/// on the trial of `placement`: the annual balance and the ice its solve
+/// on the trial of `placement` with the published spin `spin`: the annual balance and the ice its solve
 /// settled with ([`Climate::zonal`]), and the seasonal solve on them, once
 /// per published planet, never in the trials' or the probes' solves.
 /// `None` without a surface and for a tidally locked rotator.
@@ -276,6 +312,7 @@ pub(super) fn state_of(
 /// The errors of the trace.
 fn zonal_of(
     placement: &Placement,
+    spin: &Spin,
     chained: &Chained,
     trace: &mut Trace,
 ) -> Result<Option<ZonalClimate>, InteriorError> {
@@ -290,7 +327,7 @@ fn zonal_of(
     };
     let orbit = &placement.trial.orbit;
     let e = *orbit.eccentricity.value();
-    let tilt = annual_tilt(Radian::from(*placement.spin.obliquity.value()));
+    let tilt = annual_tilt(Radian::from(*spin.obliquity.value()));
     // The circular flux of each star, W m-2 (`S0/4`): the mean flux the
     // source carries without its eccentricity factor.
     let fluxes: Vec<f64> = placement
@@ -319,8 +356,8 @@ fn zonal_of(
         Second::from(*orbit.period.value()),
     );
     let causes = ZonalCauses {
-        rotation_period: placement.spin.rotation_period.node(),
-        obliquity: placement.spin.obliquity.node(),
+        rotation_period: spin.rotation_period.node(),
+        obliquity: spin.obliquity.node(),
         orbit: [
             orbit.period.node(),
             orbit.eccentricity.node(),

@@ -135,13 +135,33 @@ pub(crate) fn rocky(
     radius: EarthRadius,
     trace: &mut Trace,
 ) -> Result<RockySpin, SystemError> {
-    let (fraction, drawn_obliquity) = rocky_draw(&mut spin_stream(seed));
-    let rotation_period = record_period(fraction, break_up_rate(mass, radius), mass, trace)?;
+    let rotation_period = rocky_period(seed, mass, radius, trace)?;
+    let (_, drawn_obliquity) = rocky_draw(&mut spin_stream(seed));
     let obliquity = record_obliquity(drawn_obliquity, archetype, trace)?;
     Ok(RockySpin {
         rotation_period,
         obliquity,
     })
+}
+
+/// The rocky law's rotation period of a planet of mass `mass` and radius
+/// `radius`, from `seed.derive("spin")`: [`rocky`]'s period, without its
+/// obliquity. The drawn break-up fraction is recorded as the leaf
+/// `system.draw.break-up-fraction`, the period from it and the mass. The
+/// planet chain calls it with the formed radius, whether it draws the
+/// obliquity too ([`rocky`]) or reads the placement's.
+///
+/// # Errors
+///
+/// The trace's.
+pub(crate) fn rocky_period(
+    seed: Seed,
+    mass: &Traced<EarthMass>,
+    radius: EarthRadius,
+    trace: &mut Trace,
+) -> Result<Traced<Day>, SystemError> {
+    let (fraction, _) = rocky_draw(&mut spin_stream(seed));
+    record_period(fraction, break_up_rate(mass, radius), mass, trace)
 }
 
 /// The primordial spin of a planet of mass `mass` and radius `radius`
