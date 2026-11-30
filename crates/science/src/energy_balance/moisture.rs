@@ -38,15 +38,17 @@
 //! that clamp, so the clamp can lift the global rain past the cap again;
 //! no source resolves it and it is not iterated.
 //!
-//! Two choices of this module where the study is silent: the
-//! energy-flux equator is interpolated linearly between the two edges
-//! where `F` turns from `≤ 0` to `> 0` (the warmest such crossing; the
-//! warmer pole when there is none, the north pole on a tie), finer than
-//! a band; and where the temperature at `x₀` is past boiling (`e_s ≥
-//! p_s`, a hot summer band), `h_T` is read at the boiling point of the
-//! surface pressure, the limit of `1.06 h(x₀)` as `x₀`'s temperature
-//! reaches it, so the Hadley branch keeps a positive stability over every
-//! edge that has a value.
+//! Choices of this module where the study is silent. The energy-flux
+//! equator is the warmest of the points where `F` changes sign: every
+//! crossing from `≤ 0` to `> 0` going north, interpolated linearly
+//! between the two edges (finer than a band), and each pole where `F`
+//! next to it points away from it (study 44 § 4: the global argmax of
+//! `T̄`, so `g_ms > 0` by construction, both hemispheres alike); with no
+//! such point, the warmer pole; the north pole on a tie. Where the
+//! temperature at `x₀` is past boiling (`e_s ≥ p_s`, a hot summer band),
+//! `h_T` is read at the boiling point of the surface pressure, the limit
+//! of `1.06 h(x₀)` as `x₀`'s temperature reaches it, so the Hadley
+//! branch keeps a positive stability over every edge that has a value.
 
 use super::diffusion::EARTH_ANGULAR_VELOCITY;
 use super::seasonal::{Profile, SEASON_STEPS, ZONAL_BANDS, ZONAL_EDGES};
@@ -328,14 +330,22 @@ struct Step {
     edges: Vec<Option<Edge>>,
 }
 
-/// The energy-flux equator of `step`: the point where `F` turns from
-/// `≤ 0` to `> 0` going north, interpolated linearly between the two
-/// edges, with its interpolated `T̄`; the warmest of several, the warmer
-/// pole when there is none (the north pole on a tie). As `(x₀, T̄(x₀))`.
+/// The energy-flux equator of `step`, as `(x₀, T̄(x₀))`: the warmest of
+/// the candidates, every point where `F` turns from `≤ 0` to `> 0` going
+/// north between two inner edges (interpolated linearly, with its
+/// interpolated `T̄`), the south pole when `F` is northward at the first
+/// inner edge, and the north pole when it is southward at the last; with
+/// no candidate, the warmer pole. The north wins a tie. Both poles are
+/// read at their inner edge (`F` is 0 at the poles), so the two
+/// hemispheres are treated alike and `x₀` is the global argmax of `T̄`
+/// (study 44 § 4).
 fn flux_equator(profile: &Profile, step: usize) -> (f64, f64) {
     let flux = |e: usize| profile.edge_flux[e][step].0;
     let mean = |e: usize| profile.edge_mean[e][step].0;
-    let crossings = (0..ZONAL_EDGES - 1).filter_map(|e| {
+    let (first, last) = (1, ZONAL_EDGES - 2);
+    let south = (flux(first) > 0.0).then(|| (-1.0, mean(0)));
+    let north = (flux(last) < 0.0).then(|| (1.0, mean(ZONAL_EDGES - 1)));
+    let crossings = (first..last).filter_map(|e| {
         let (a, b) = (flux(e), flux(e + 1));
         (a <= 0.0 && b > 0.0).then(|| {
             let share = -a / (b - a);
@@ -345,7 +355,9 @@ fn flux_equator(profile: &Profile, step: usize) -> (f64, f64) {
             )
         })
     });
-    let warmest = crossings.max_by(|a, b| a.1.total_cmp(&b.1));
+    // South to north: `max_by` keeps the last of equals, the northernmost.
+    let candidates = south.into_iter().chain(crossings).chain(north);
+    let warmest = candidates.max_by(|a, b| a.1.total_cmp(&b.1));
     warmest.unwrap_or_else(|| {
         let (south, north) = (mean(0), mean(ZONAL_EDGES - 1));
         if north >= south {

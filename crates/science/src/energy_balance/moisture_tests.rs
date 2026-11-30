@@ -742,3 +742,83 @@ fn available_share_gives_earth_80() {
     let latent = global_latent(&profile, &water);
     assert!((latent - REFIT.0).abs() <= REFIT.1, "L⟨E⟩ {latent} W m⁻²");
 }
+
+/// Definition: a planet with a weak interior maximum of `T̄` near the
+/// equator and its north pole hottest, `T̄ = 290 + 35 P₁ + 20 P₃ + 15 P₄`
+/// (295.7 K near `x = 0.05`, 360 K at the north pole).
+const WARM_NORTH_POLE_MODES: [f64; 5] = [290.0, 35.0, 0.0, 20.0, 15.0];
+
+/// Definition: a mirrored profile agrees with the original to rounding,
+/// relative.
+const MIRROR_ROUNDING: f64 = 1e-12;
+
+/// `profile` mirrored about the equator (`x → −x`): the bands and the
+/// edges in reverse order, the northward flux reversed.
+fn mirrored(profile: &Profile) -> Profile {
+    let reverse = |rows: &[[Kelvin; SEASON_STEPS]]| rows.iter().rev().copied().collect();
+    Profile {
+        land: reverse(&profile.land),
+        sea: reverse(&profile.sea),
+        edge_mean: reverse(&profile.edge_mean),
+        edge_flux: profile
+            .edge_flux
+            .iter()
+            .rev()
+            .map(|row| row.map(|f| WattPerSquareMetre(-f.0)))
+            .collect(),
+        absorbed: profile.absorbed.iter().rev().copied().collect(),
+    }
+}
+
+/// A north pole warmer than an interior maximum of `T̄` is the energy-flux
+/// equator, the global argmax of `T̄` (study 44 § 4): the Hadley branch's
+/// stability stays positive at every edge.
+#[test]
+fn a_warm_north_pole_wins_over_an_interior_maximum() {
+    let profile = profile_of(&WARM_NORTH_POLE_MODES, &earth_absorbed());
+    let inputs = inputs(&profile, AVAILABLE_SHARE.get());
+    let water = water_cycle(&inputs);
+    assert!(
+        water.flux_equator.iter().all(|&x| x == 1.0),
+        "x₀ {:?}",
+        water.flux_equator
+    );
+    let step = transport(&inputs, 0);
+    for (e, edge) in step.edges.iter().enumerate() {
+        let edge = edge.as_ref().expect("no edge boils");
+        assert!(
+            step.top - edge.h > 0.0,
+            "edge {e}: h_T {} h {}",
+            step.top,
+            edge.h
+        );
+    }
+    assert_finite(&water);
+}
+
+/// The energy-flux equator, and so `P − E`, is the same in both
+/// hemispheres: a mirrored profile gives the mirrored `x₀` and `net`.
+#[test]
+fn the_flux_equator_is_mirror_symmetric() {
+    let profile = profile_of(&WARM_NORTH_POLE_MODES, &earth_absorbed());
+    let mirror = mirrored(&profile);
+    let water = water_cycle(&inputs(&profile, AVAILABLE_SHARE.get()));
+    let image = water_cycle(&inputs(&mirror, AVAILABLE_SHARE.get()));
+    for s in 0..SEASON_STEPS {
+        assert_eq!(image.flux_equator[s], -water.flux_equator[s], "step {s}");
+    }
+    let scale = water
+        .net
+        .iter()
+        .flatten()
+        .fold(0.0_f64, |m, n| m.max(n.0.abs()));
+    for b in 0..ZONAL_BANDS {
+        for s in 0..SEASON_STEPS {
+            let (net, mirrored) = (water.net[b][s].0, image.net[ZONAL_BANDS - 1 - b][s].0);
+            assert!(
+                (net - mirrored).abs() <= MIRROR_ROUNDING * scale,
+                "band {b} step {s}: {net} against {mirrored}"
+            );
+        }
+    }
+}
