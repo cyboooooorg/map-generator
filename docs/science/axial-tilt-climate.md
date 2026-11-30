@@ -210,8 +210,11 @@ energy balance model solved for each planet in the system engine (issue
 #796, published in `Surface.zonal`) and is laid out on the map by W3a
 (#797). It is described in
 [How warm is each latitude, and how much do the seasons
-swing?](energy-balance-climate.md); this section is rewritten when the
-map takes it.
+swing?](energy-balance-climate.md); its height and coast, which replace
+steps 6 and 7 below, are in
+[How cold is a mountaintop, and how far inland do the seasons
+grow?](surface-temperature.md). This section is rewritten when the map
+takes them.
 
 1. **The tilt.** A tilt asked for is kept. A drawn one comes from 5 to 40°.
    If no moon has at least 0.005 of the planet's mass (the Moon: 0.0123),
@@ -349,7 +352,9 @@ and sea, and the seasons of an eccentric orbit from Kepler's equation
   0.10 on the sea) and the 400 km that a coast's mild air reaches inland
   have no source. They were chosen so that continental interiors swing by
   about ±10 °C at 30° and ±20 °C at 60°, the order of Phoenix's and
-  Fairbanks's ranges (not checked against station normals). A
+  Fairbanks's ranges (not checked against station normals). Fitted on
+  station normals for W3a, the reach is 680 km (560–850), not 400 km
+  ([How cold is a mountaintop?](surface-temperature.md#calibrations)). A
   mixed-layer sea 50 m deep, with a restoring rate of 5.4 W/m²/K (the
   slope of the app's curve), would give 0.13 for the sea by the response
   of a heat capacity to a yearly swing, $1/\sqrt{1+(\omega C/\lambda)^2}$;

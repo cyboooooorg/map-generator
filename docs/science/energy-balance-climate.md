@@ -358,7 +358,9 @@ the planet is at 279.61 K with a cap of 25.9 %.
 **After convergence, once**, the seasonal profile, land and sea apart,
 by latitude band and by equal-time season step from the northern spring
 equinox, is solved in closed form. The timeline publishes it with the
-ice line and the ice share; the map lays it out in W3a (#797). Every
+ice line and the ice share; the map lays it out in W3a (#797), with the
+height and coast of
+[How cold is a mountaintop?](surface-temperature.md). Every
 planet with a surface gets a profile. An airless body gets local
 radiative balance ($D = 0$). A tidally locked planet keeps the older
 single-mean behaviour until #604.
@@ -622,6 +624,9 @@ sources list says how far each source was read.
   the global solver, the ice line and its calibration today.
 - [How does axial tilt make climate zones and seasons?](axial-tilt-climate.md):
   where the light falls.
+- [How cold is a mountaintop, and how far inland do the seasons
+  grow?](surface-temperature.md): how the map lays this profile out on
+  the relief.
 - [What does an eccentric orbit change?](eccentric-orbits.md): the
   orbit's light over a year.
 - [Why does a world always show the same face to its host?](tidal-locking.md):
