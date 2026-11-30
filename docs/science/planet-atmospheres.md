@@ -2698,7 +2698,9 @@ receives less than that share of the light, so the ground albedo counts
 the ice by the annual-mean insolation `S(x) = 1 + s₂ P₂(x)` (mean 1 over
 the disc), not by area. The ice's sunlit share is then
 `∫_{x_s}^{1} S dx = (1 − x_s) + (s₂/2)(x_s − x_s³)` (`Definition:`,
-the integral of `P₂`; `sunlit_cap`). `Cover` keeps both: `ice`, by area,
+the integral of `P₂`; `sunlit_cap` until #796, which takes the exact
+moment of the annual insolation instead, `IceExtent::sunlit`). `Cover`
+keeps both: `ice`, by area,
 which the map will read, and `ice_sunlit`, the share the ground albedo
 mixes, times the reach and `(1 − frost)`. Counted by area, Earth's ground came out at 0.165
 against the 0.122 of CERES under clear skies, its Bond albedo at 0.314
@@ -2709,8 +2711,13 @@ CERES value, the Bond albedo inside the 0.29 to 0.31 target. The
 weighting stays with #796 (not written yet); only the edge `x_s` comes
 from the planet's own profile instead of the 42 K. Past a tilt of
 54.7° the ice can form an equatorial belt rather than a cap (study 42,
-§ 10), which `sunlit_cap` does not weigh: the plan of #796 settles that
-case ([How warm is each latitude?](energy-balance-climate.md)).
+§ 10), which `sunlit_cap` did not weigh; the extent of #796 weighs a
+belt by the light it receives too ([How warm is each
+latitude?](energy-balance-climate.md)). Since #796 the cover takes the
+ice as an argument (`surface::Ice`: none, the whole disc, the extent of
+the planet's energy balance profile, or a locked rotator's
+`ice_line_share`), and Earth's cap at 288 K covers 10.70 % of the area
+and receives 6.12 % of the light, a ground of 0.1448 (derived, tier 1).
 
 - *The coefficient* (`Source:`). Nadeau & McGehee 2021 (*J. Math. Anal.
   Appl.*, 125129, doi:10.1016/j.jmaa.2021.125129; full text read in

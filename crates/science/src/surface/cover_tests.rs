@@ -4,14 +4,15 @@
 
 use super::*;
 use crate::constants::{EARTH_MEAN_RADIUS, SOLAR_EFFECTIVE_TEMPERATURE, STANDARD_GRAVITY};
+use crate::energy_balance::insolation::AnnualInsolation;
 use crate::radiation::albedo::{ShortwaveCache, Underneath, shortwave_budget};
 use crate::radiation::clouds::cloud_cover;
 use crate::radiation::gases::PartialPressures;
 use crate::radiation::ozone::ozone_column;
 use crate::radiation::starlight::SOLAR_METALLICITY;
-use crate::radiation::test_points::{EARTH_AIR, EARTH_SURFACE_K};
+use crate::radiation::test_points::{EARTH_AIR, EARTH_SURFACE_K, earth_annual, earth_ice};
 use crate::radiation::veils::sulphuric_deck;
-use crate::units::{Degree, Dex};
+use crate::units::{Degree, Dex, Radian};
 
 /// Source: Earth's mean obliquity at J2000, 84 381.406 arcseconds, the
 /// IAU 2006 value (Capitaine, Wallace & Chapront 2003,
@@ -33,10 +34,6 @@ const THIN_AIR: Bar = Bar(1e-5);
 /// Definition: the temperature of a cold airless body of the tests, K.
 const COLD_BODY_K: f64 = 100.0;
 
-/// Definition: the edge of Earth's ice at 288 K, `x_s = 0.898` (study 24,
-/// section 6: `1 - ice_line_share`, rounded).
-const EARTH_ICE_EDGE: f64 = 0.898;
-
 fn no_frost() -> Weights {
     Weights::default()
 }
@@ -47,9 +44,14 @@ fn dry(t: f64) -> Cover {
         Kilogram(0.0),
         EARTH_MEAN_RADIUS,
         &no_frost(),
-        earth_obliquity(),
-        false,
+        Ice::Full,
     )
+}
+
+/// Earth's ice at the global mean `t` ([`earth_ice`] at Earth's
+/// obliquity).
+fn earth_at(t: f64) -> Ice {
+    Ice::Extent(earth_ice(Kelvin(t), earth_obliquity()))
 }
 
 fn oceans(n: f64) -> Kilogram {
@@ -75,14 +77,14 @@ fn earth_has_seventy_one_percent_of_ocean() {
 
 #[test]
 fn ice_cover_grows_as_the_planet_cools() {
+    let (earth, ins) = (earth_annual(), AnnualInsolation::new(earth_obliquity()));
     let ice = |t: f64| {
         cover(
             Kelvin(t),
             oceans(1.0),
             EARTH_MEAN_RADIUS,
             &no_frost(),
-            earth_obliquity(),
-            false,
+            Ice::Extent(earth.extent(Kelvin(t), &ins)),
         )
         .ice
         .get()
@@ -145,8 +147,7 @@ fn a_nearly_dry_planet_whitens_only_its_poles() {
         oceans(0.005),
         EARTH_MEAN_RADIUS,
         &no_frost(),
-        earth_obliquity(),
-        false,
+        earth_at(210.0),
     );
     println!("0.005 oceans at 210 K: ice {:.5}", caps.ice.get());
     assert!(caps.ice.get() > 0.0 && caps.ice.get() < 0.02, "{caps:?}");
@@ -158,8 +159,7 @@ fn a_nearly_dry_planet_whitens_only_its_poles() {
         oceans(1.0),
         EARTH_MEAN_RADIUS,
         &no_frost(),
-        earth_obliquity(),
-        false,
+        earth_at(210.0),
     );
     assert_eq!(full.ice.get(), 1.0);
 }
@@ -172,8 +172,7 @@ fn ice_reach_scales_with_area() {
             oceans(0.05),
             Metre(radius),
             &no_frost(),
-            earth_obliquity(),
-            false,
+            Ice::Full,
         )
         .ice
         .get()
@@ -206,8 +205,7 @@ fn frost_brightens_a_body_in_proportion_to_its_amount() {
             Kilogram(0.0),
             EARTH_MEAN_RADIUS,
             frost,
-            earth_obliquity(),
-            false,
+            Ice::Full,
         )
     };
     let half = at(&nitrogen(FROST_LAYER.0 / 2.0));
@@ -234,8 +232,7 @@ fn frost_brightens_a_body_in_proportion_to_its_amount() {
         oceans(1.0),
         EARTH_MEAN_RADIUS,
         &nitrogen(FROST_LAYER.0 / 4.0),
-        earth_obliquity(),
-        false,
+        Ice::Full,
     );
     assert!((iced.ice.get() - 0.75).abs() < TIGHT, "{iced:?}");
     assert_eq!(iced.ocean.get(), 0.0);
@@ -255,8 +252,7 @@ fn earth_keeps_its_bond_albedo() {
         oceans(1.0),
         EARTH_MEAN_RADIUS,
         &no_frost(),
-        earth_obliquity(),
-        false,
+        earth_at(EARTH_SURFACE_K),
     );
     println!(
         "Earth: ice {:.4}, sunlit ice {:.4}, ground {:.4}",
@@ -287,24 +283,22 @@ fn earth_keeps_its_bond_albedo() {
 #[test]
 fn cover_shares_sum_to_one() {
     for t in [40.0, 200.0, 260.0, 288.0, 400.0] {
-        for water in [0.0, 0.005, 1.0, 5.0] {
-            for frost in [0.0, 0.005, 0.02, 1.0] {
-                let mix = Weights {
-                    n2: frost / 2.0,
-                    so2: frost / 2.0,
-                    ..no_frost()
-                };
-                let c = cover(
-                    Kelvin(t),
-                    oceans(water),
-                    EARTH_MEAN_RADIUS,
-                    &mix,
-                    earth_obliquity(),
-                    false,
-                );
-                let sum = c.ocean.get() + c.land.get() + c.ice.get() + c.frost.get();
-                assert!((sum - 1.0).abs() < TIGHT, "{t} K {water} {frost}: {c:?}");
-                assert!(c.so2_frost.get() <= c.frost.get() + TIGHT);
+        for ice in [Ice::None, Ice::Full, earth_at(t), Ice::Locked] {
+            for water in [0.0, 0.005, 1.0, 5.0] {
+                for frost in [0.0, 0.005, 0.02, 1.0] {
+                    let mix = Weights {
+                        n2: frost / 2.0,
+                        so2: frost / 2.0,
+                        ..no_frost()
+                    };
+                    let c = cover(Kelvin(t), oceans(water), EARTH_MEAN_RADIUS, &mix, ice);
+                    let sum = c.ocean.get() + c.land.get() + c.ice.get() + c.frost.get();
+                    assert!(
+                        (sum - 1.0).abs() < TIGHT,
+                        "{t} K {ice:?} {water} {frost}: {c:?}"
+                    );
+                    assert!(c.so2_frost.get() <= c.frost.get() + TIGHT);
+                }
             }
         }
     }
@@ -320,8 +314,7 @@ fn no_frost_divides_nothing() {
         oceans(1.0),
         EARTH_MEAN_RADIUS,
         &no_frost(),
-        earth_obliquity(),
-        false,
+        earth_at(250.0),
     );
     assert_eq!(wet.so2_frost.get(), 0.0);
     assert!(ground_albedo(&wet, Bar(1.0)).get().is_finite());
@@ -331,8 +324,7 @@ fn no_frost_divides_nothing() {
         oceans(5.0),
         EARTH_MEAN_RADIUS,
         &no_frost(),
-        earth_obliquity(),
-        false,
+        Ice::Full,
     );
     assert!(ground_albedo(&iced, Bar(1.0)).get().is_finite());
 }
@@ -350,28 +342,37 @@ fn surface_vapour_is_capped_by_the_water() {
 }
 
 #[test]
-fn sunlight_weights_the_caps() {
-    for degrees in [0.0, 23.4, 60.0, 90.0] {
-        let beta = Radian::from(Degree(degrees));
-        assert!((sunlit_cap(0.0, beta).get() - 1.0).abs() < TIGHT);
-        assert!(sunlit_cap(1.0, beta).get().abs() < TIGHT);
-    }
-    // Earth's cap gets about 6 % of the light on 10.2 % of the area.
-    let earth = sunlit_cap(EARTH_ICE_EDGE, earth_obliquity()).get();
-    assert!((0.05..0.07).contains(&earth), "{earth}");
-    assert!(earth < 1.0 - EARTH_ICE_EDGE);
-    // A pole-on spin lights the caps more than their area.
-    let pole_on = sunlit_cap(EARTH_ICE_EDGE, Radian::from(Degree(90.0))).get();
-    assert!(pole_on > 1.0 - EARTH_ICE_EDGE, "{pole_on}");
-    let c = cover(
-        Kelvin(288.0),
-        oceans(1.0),
-        EARTH_MEAN_RADIUS,
-        &no_frost(),
-        earth_obliquity(),
-        false,
-    );
-    assert!(c.ice_sunlit.get() < c.ice.get(), "{c:?}");
+fn the_ice_takes_the_light_of_its_extent() {
+    let at = |water: f64, ice: Ice| {
+        cover(
+            Kelvin(EARTH_SURFACE_K),
+            oceans(water),
+            EARTH_MEAN_RADIUS,
+            &no_frost(),
+            ice,
+        )
+    };
+    // No ice: the ground of the ice-free co-albedo.
+    let none = at(1.0, Ice::None);
+    assert_eq!((none.ice.get(), none.ice_sunlit.get()), (0.0, 0.0));
+    // Ice over the whole disc, under the light of the whole disc.
+    let full = at(1.0, Ice::Full);
+    assert_eq!((full.ice.get(), full.ice_sunlit.get()), (1.0, 1.0));
+    // Earth's cap takes its extent's light: about 6 % on a tenth of the
+    // area (study 24, section 6), less than its area share.
+    let extent = earth_ice(Kelvin(EARTH_SURFACE_K), earth_obliquity());
+    let earth = at(1.0, Ice::Extent(extent));
+    println!("Earth's ice at 288 K: {extent:?}");
+    assert_eq!(earth.ice, extent.share);
+    assert_eq!(earth.ice_sunlit, extent.sunlit);
+    assert!((0.05..0.07).contains(&earth.ice_sunlit.get()), "{earth:?}");
+    assert!(earth.ice_sunlit.get() < earth.ice.get(), "{earth:?}");
+    // The water's reach caps the area and the light alike.
+    let thin = at(0.05, Ice::Extent(extent));
+    let reach = at(0.05, Ice::Full).ice.get();
+    assert!(reach < 1.0, "{reach}");
+    assert!((thin.ice.get() - extent.share.get() * reach).abs() < TIGHT);
+    assert!((thin.ice_sunlit.get() - extent.sunlit.get() * reach).abs() < TIGHT);
 }
 
 /// Source: Triton's orbit-mean solar flux, 1.508 W/m2 (NASA Neptune Fact
@@ -393,11 +394,6 @@ const COLD_EARTH_K: f64 = 270.0;
 /// Definition: the 270 K ice line of Earth, worked by hand from
 /// `x^2 = 1/3 + (270 - 268.15) / 42`: `1 - sqrt(x^2) = 0.385687`.
 const COLD_EARTH_ICE_LINE: f64 = 0.385_687;
-
-/// Definition: the zonal sunlit ice share of Earth at 270 K, worked by
-/// hand from `(1 - e) + (s2 / 2)(e - e^3)` with `e = 0.614313`, `s2 =
-/// -(5/16)(3 cos^2(23.439281 deg) - 1) = -0.476662`: 0.294529.
-const COLD_EARTH_ZONAL_SUNLIT: f64 = 0.294_529;
 
 /// Definition: the tolerance of the hand-worked values, 1e-5.
 const HAND_WORKED: f64 = 1e-5;
@@ -432,32 +428,24 @@ fn a_locked_body_freezes_from_its_night_side() {
     assert_eq!(f(0.5), 0.0);
     assert!((f(0.75) - 0.25).abs() < TIGHT);
     assert_eq!(f(1.0), 1.0);
-    let at = |t: f64, locked: bool| {
+    let at = |t: f64| {
         cover(
             Kelvin(t),
             oceans(1.0),
             EARTH_MEAN_RADIUS,
             &no_frost(),
-            earth_obliquity(),
-            locked,
+            Ice::Locked,
         )
     };
-    let zonal = at(COLD_EARTH_K, false);
-    let locked = at(COLD_EARTH_K, true);
+    let locked = at(COLD_EARTH_K);
     assert!(
-        (zonal.ice.get() - COLD_EARTH_ICE_LINE).abs() < HAND_WORKED,
-        "{zonal:?}"
+        (locked.ice.get() - COLD_EARTH_ICE_LINE).abs() < HAND_WORKED,
+        "{locked:?}"
     );
-    assert_eq!(locked.ice, zonal.ice);
     assert_eq!(locked.ice_sunlit.get(), 0.0);
-    assert!(
-        (zonal.ice_sunlit.get() - COLD_EARTH_ZONAL_SUNLIT).abs() < HAND_WORKED,
-        "{zonal:?}"
-    );
-    // Under the ice-covered temperature both are white.
+    // Under the ice-covered temperature it is white.
     let white = ICE_COVERED_TEMPERATURE.0 - 4.0;
-    assert_eq!(at(white, true).ice_sunlit.get(), 1.0);
-    assert_eq!(at(white, false).ice_sunlit.get(), 1.0);
+    assert_eq!(at(white).ice_sunlit.get(), 1.0);
 }
 
 #[test]

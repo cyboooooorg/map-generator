@@ -2,23 +2,12 @@ use super::*;
 use crate::balance::EARTH_DRY_AIR;
 use crate::constants::{DAY, JULIAN_YEAR_DAYS, STANDARD_GRAVITY};
 use crate::energy_balance::diffusion::{D_E, EARTH_AIR};
+use crate::radiation::test_points::{EARTH_B, EARTH_CO_ALBEDOS, EARTH_Q};
 use crate::units::{Degree, WattPerSquareMetre};
 
 /// Source: Earth's obliquity at J2000, 23.439° (IAU 2006 precession,
 /// Capitaine et al. 2003), rounded to 23.44° as in the insolation tests.
 const EARTH_TILT: f64 = 23.44;
-
-/// Source: the global-mean insolation of the solver, `1361/4` W m⁻² (the
-/// solar irradiance of the NASA Earth fact sheet; study 42, § 4).
-const EARTH_Q: f64 = 340.25;
-
-/// Source: the solver's longwave slope on Earth's column, 1.98 W m⁻² K⁻¹
-/// (study 42, § 3).
-const EARTH_B: f64 = 1.98;
-
-/// Source: the solver's co-albedos on Earth at 288 K, ice-free and under
-/// ice (study 42, § 4), as the plan of #796 takes them.
-const EARTH_CO_ALBEDOS: (f64, f64) = (0.720, 0.473);
 
 /// Source: Earth's global-mean surface temperature of the fit, K (study
 /// 42, § 4).

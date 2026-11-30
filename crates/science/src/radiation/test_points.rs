@@ -2,9 +2,15 @@
 //! once.
 
 use crate::constants::{AVOGADRO, GRAVITATIONAL_CONSTANT, PASCALS_PER_BAR};
+use crate::energy_balance::annual::{Annual, IceExtent};
+use crate::energy_balance::diffusion::D_E;
+use crate::energy_balance::insolation::AnnualInsolation;
 use crate::radiation::gases::PartialPressures;
 use crate::radiation::ozone::molecules_per_cm2;
-use crate::units::{DobsonUnit, MetrePerSecondSquared};
+use crate::units::{
+    DobsonUnit, Fraction, Kelvin, MetrePerSecondSquared, Radian, WattPerSquareMetre,
+    WattPerSquareMetreKelvin,
+};
 
 /// Source: Venus's surface gravity, 8.87 m/s² (NASA Venus Fact Sheet,
 /// nssdc.gsfc.nasa.gov/planetary/factsheet/venusfact.html, "Surface
@@ -22,6 +28,37 @@ pub(crate) const TITAN_GRAVITY: MetrePerSecondSquared =
 /// surface temperature rounded (the U.S. Standard Atmosphere 1976 takes
 /// 288.15 K at sea level).
 pub(crate) const EARTH_SURFACE_K: f64 = 288.0;
+
+/// Source: the global-mean insolation of the solver, `1361/4` W m⁻² (the
+/// solar irradiance of the NASA Earth fact sheet; study 42, § 4).
+pub(crate) const EARTH_Q: f64 = 340.25;
+
+/// Source: the solver's longwave slope on Earth's column, 1.98 W m⁻² K⁻¹
+/// from 284 to 290 K, cloudy sky (study 42, § 3; study 32).
+pub(crate) const EARTH_B: f64 = 1.98;
+
+/// Source: the solver's co-albedos on Earth at 288 K under its clouds,
+/// ice-free and under ice: 1 − 0.2796 and 1 − 0.5271 (study 42, § 4),
+/// rounded as the plan of #796 takes them.
+pub(crate) const EARTH_CO_ALBEDOS: (f64, f64) = (0.720, 0.473);
+
+/// Earth's annual energy balance of the tests: [`EARTH_Q`], [`EARTH_B`],
+/// [`D_E`] and [`EARTH_CO_ALBEDOS`].
+pub(crate) fn earth_annual() -> Annual {
+    Annual {
+        q: WattPerSquareMetre(EARTH_Q),
+        b: WattPerSquareMetreKelvin(EARTH_B),
+        d: D_E,
+        free: Fraction::new(EARTH_CO_ALBEDOS.0).expect("a co-albedo"),
+        ice: Fraction::new(EARTH_CO_ALBEDOS.1).expect("a co-albedo"),
+    }
+}
+
+/// Earth's ice at the global mean `t` under the annual insolation of
+/// `obliquity` ([`Annual::extent`] of [`earth_annual`]).
+pub(crate) fn earth_ice(t: Kelvin, obliquity: Radian) -> IceExtent {
+    earth_annual().extent(t, &AnnualInsolation::new(obliquity))
+}
 
 /// Definition: Earth's pre-industrial CO₂ of the test columns, 280 ppm of
 /// the dry air (the reference of Myhre et al. 1998's CO₂ forcing).

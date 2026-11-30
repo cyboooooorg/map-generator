@@ -274,7 +274,7 @@ $T_\text{ice} + \tfrac{2}{3}\,42\text{ K}$, about 296 K
 (`crates/system/src/planet/climate/settle.rs`) iterates the albedo and
 the mean temperature to a fixed point. The tilt, the air and the
 rotation do not change the contrast; the tilt changes only how much
-light the cap receives (`sunlit_cap`, see
+light the cap receives (the exact moment of its annual insolation, see
 [Planet atmospheres, "Ice weighted by sunlight"](planet-atmospheres.md)).
 There is no profile by latitude or season in the timeline, and no map
 temperature yet.

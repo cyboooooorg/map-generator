@@ -16,8 +16,9 @@ use crate::radiation::starlight::{BANDS, SOLAR_METALLICITY, SPECTRA, measured_su
 use crate::radiation::test_points::{
     EARTH_AIR, EARTH_GROUND_ALBEDO, EARTH_INCOMING_W_M2, EARTH_SURFACE_K, TITAN_GRAVITY,
     TITAN_SURFACE_AIR, TITAN_SURFACE_K, VENUS_GRAVITY, VENUS_PRESSURE_BAR, VENUS_SURFACE_K,
+    earth_ice,
 };
-use crate::surface::{RELATIVE_HUMIDITY, cover, ground_albedo};
+use crate::surface::{Ice, RELATIVE_HUMIDITY, cover, ground_albedo};
 use crate::units::{Bar, Degree, Dex, DobsonUnit, Radian};
 use crate::water::vapour_saturation_bar;
 
@@ -350,18 +351,19 @@ fn more_water_reflects_less_as_kim_and_ramanathan_say() {
 }
 
 /// Earth's ground as the climate covers it at 288 K: one ocean of water
-/// on a body of Earth's mean radius at Earth's obliquity, not locked, no
-/// frost ([`cover`], [`ground_albedo`]; 0.1445, its ice weighted by
+/// on a body of Earth's mean radius, no frost, under the ice its annual
+/// energy balance gives at Earth's obliquity ([`earth_ice`], from
+/// `Annual::extent`; [`cover`], [`ground_albedo`]; its ice weighted by
 /// sunlight).
 fn earth_cover_ground() -> Fraction {
     let air = earth_air();
+    let t = Kelvin(EARTH_SURFACE_K);
     let covered = cover(
-        Kelvin(EARTH_SURFACE_K),
+        t,
         OCEAN_MASS,
         EARTH_MEAN_RADIUS,
         &crate::radiation::gases::Weights::default(),
-        Radian::from(Degree(EARTH_OBLIQUITY_DEGREES)),
-        false,
+        Ice::Extent(earth_ice(t, Radian::from(Degree(EARTH_OBLIQUITY_DEGREES)))),
     );
     ground_albedo(&covered, Bar(air.total()))
 }
