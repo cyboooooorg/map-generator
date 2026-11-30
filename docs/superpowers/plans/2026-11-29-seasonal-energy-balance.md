@@ -163,7 +163,8 @@ from the study; the tests below re-derive them.
   it on 10.2 % (the doc comment, the page's calibration section) and
   show the user before going on.
 - **ν = 0.97 W m⁻² K⁻¹** (`Calibration:`, study §7, refitted with
-  ice-covered sea as land, the step at `x_s`; user's ruling 2026-11-30), in NCC81's form,
+  ice-covered sea as land, the step at `x_s`; user's ruling 2026-11-30),
+  in NCC81's form,
   multiplied by each column's share so a missing column is a limit, not
   a division by zero:
   `f_L(Lₙ + i k ω C_L) T_L + ν (T_L − T_W) = f_L Q Ĥ` and the same for
