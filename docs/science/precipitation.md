@@ -1,0 +1,747 @@
+# Where does the rain fall, and how much?
+
+Seen from: the map's precipitation, cell by cell and season by season,
+once W3b (issue #798) lays the engine's zonal water cycle out on the
+relief. The study behind this page is
+[Wiki study 44](https://github.com/cyboooooorg/map-generator/wiki/44-precipitation)
+(issue #795). It starts from the temperature profile of
+[How warm is each latitude?](energy-balance-climate.md) (study 42,
+issue #796) and from the map's temperature of
+[How cold is a mountaintop?](surface-temperature.md) (study 43). It
+replaces the legacy rain that
+[Why is one side of a mountain range dry?](rain-shadows.md) describes.
+[In the app](#in-the-app) says what the map will do with it.
+
+## Short answer
+
+Rain is the other half of evaporation. Over a year, as much water falls
+as rises, so the study asks three questions in turn: how much water
+rises, where it comes down, and what the relief and the distance from
+the sea do to it.
+
+**How much.** On Earth the whole globe evaporates, and rains, about
+2.76 mm a day, or 80 W m⁻² of latent heat (Trenberth et al. 2009). For
+another planet, no source gives a law. The map takes the part of the
+absorbed sunlight that a warm, wet surface can spend on evaporation (the
+Penman form), with the fraction set by the planet's own temperature and
+air, and fits its size on Earth's 80 W m⁻².
+
+**Where.** Rain follows the winds that carry the water. Rising air at
+the equator and in the storm tracks rains, and sinking air in the
+subtropics dries. The map splits the heat the engine already moves
+poleward into a moist Hadley branch and eddies, which gives the pattern.
+The width of the Hadley cell, and so of the trade-wind belt, follows the
+planet's rotation, air pressure and tilt.
+
+**Relief and coast.** Wind forced up a range rains on the way up and
+arrives dry on the way down. A cell rains more the higher it stands above
+the land upwind, and less the higher the crest it lies behind. Far from
+the sea there is less rain, by a fall that reaches 1/e over about 600 km,
+from a weak source.
+
+## The science
+
+### How much water rises
+
+Earth's global mean is 2.63 mm a day in the satellite record (GPCP,
+2000 to 2004), or 76.2 W m⁻² of latent heat. Trenberth, Fasullo & Kiehl
+(2009) raise it by 5 % "somewhat arbitrarily" and adopt 80.0 W m⁻²
+(2.76 mm a day).
+
+No source gives the global rain of a planet as a law of its temperature,
+sunlight and air pressure. The study searched three times. The pieces it
+found:
+
+- **A warm world rains more, up to a limit.** In an idealised climate
+  model at a fixed pressure, rain "increases linearly with temperature
+  at a rate of 0.12 mm day⁻¹ K⁻¹" in the cold and then saturates,
+  "reaching 5.90 mm day⁻¹ in the warmest simulation"; near 288 K it
+  grows by 2.5 % per kelvin (O'Gorman & Schneider 2008).
+- **The ceiling.** In the hottest air, all the sunlight the ground
+  absorbs could at most be spent evaporating water, which sets a cap
+  (O'Gorman & Schneider 2008, Eq. 6). The cap is not exact: with a
+  spectral window the maximum was "significantly lower".
+- **The Penman form.** Evaporation is the fraction $\eta$ of the energy
+  available at the surface, with $\eta = 1/(1 + \beta_0)$. The ratio
+  $\beta_0$ compares the air's heat capacity with the latent heat the
+  saturated air could carry: it is large in cold air, which holds little
+  vapour, and small in hot air (Siler et al. 2018, Eqs. 10–13). Their
+  global rain, $\eta(T_a) \times 197$ W m⁻², takes its 197 from one
+  climate model, not from Earth.
+- **The radiative constraint.** Rain is tied to how fast the free
+  troposphere can cool by radiation (Allen & Ingram 2002; Jeevanjee &
+  Romps 2018; O'Gorman et al. 2012). It gives a slope, about 3 % per
+  kelvin at 300 K, not an absolute value, and "outside the 290 ≤ T_s ≤
+  310 K range, additional physics must be invoked". Not used.
+
+### Where it comes down: the zonal pattern
+
+A moist energy balance model (Siler, Roe & Armour 2018) explains the
+Earth's pattern from the heat transport alone. Air moves heat poleward
+in two ways. Near the equator the **Hadley cell** does most of it,
+carrying the heat in rising air and its moisture in a low, moist branch
+that flows back toward the equator. From about 45° poleward, the
+**eddies** (storms) do nearly all of it, mixing heat and vapour along
+the temperature gradient. The model assumes the air near the surface
+holds 80 % of what it could hold, which is close to the ocean's
+observed value (Hwang & Frierson 2010; Frierson, Held & Zurita-Gotor
+2007).
+
+Where the flux of moisture diverges, evaporation exceeds rain; where it
+converges, rain exceeds evaporation. The model reproduces the wet
+equator (the ITCZ, the Intertropical Convergence Zone), the dry
+subtropics and the wet storm tracks, and the latitudes where
+evaporation equals rain, against reanalysis data. It does not give the
+evaporation itself: "if E′ can be determined independently, the
+solution for P′ can then be found as the difference". The first section's
+evaporation is that $E$.
+
+### How wide is the tropical belt
+
+The Hadley cell ends where its sinking branch ends. The simplest theory
+makes its width fall as the inverse of the rotation rate. Climate
+models find weaker dependences: roughly $\Omega^{-1/5}$ to
+$\Omega^{-1/3}$ (Walker & Schneider 2006), $\Omega^{-1/3}$ for the
+downdraft (Mitchell & Hill 2021). At slow rotation "the Hadley cells
+are nearly global" (Kaspi & Showman 2015). The cell also widens, about
+0.2 to 0.25° per kelvin of warming in an Earth-like model (Frierson, Lu
+& Chen 2007).
+
+Guendelman & Kaspi (2019) fitted power laws on a sweep of an idealised
+moist planet: rotation from 1/16 of Earth's to Earth's, surface
+pressure from 0.5 to 30 times Earth's, tilt from 10° to 90°, year from
+1/8 to 4 times 360 days. The width of the descending branch fell with
+rotation and with pressure, and rose, weakly, with tilt and with the
+length of the year. They give no absolute latitude, so the study
+anchors it to Earth's 30°. "Although this fit is for a specific model
+in a specific configuration, it gives a first order approximation."
+
+Where the cell ends, the trade easterlies give way to the westerlies.
+That is the picture of every source read; none gives the latitude of
+this boundary against rotation.
+
+### Where the ITCZ is
+
+The zonal-mean ITCZ lies close to the latitude where the atmosphere's
+energy flux changes sign, "to within 1–2 degrees accuracy" in the annual
+mean, "as long as the ITCZ remains close to the equator" (Bischoff &
+Schneider 2014). The two need not coincide, and their separation can
+change with the climate or the season. At slow rotation the predictors
+"overestimate off-equatorial ITCZ locations" (Faulk et al. 2017). On
+Earth the observed zonal ITCZ "varies from 5.3 S in the boreal winter to
+7.2 N in the boreal summer" (Donohoe et al. 2013). How far it wanders
+depends on the heat capacity of the surface: with a 50 m slab ocean "the
+maximum precipitation remains within 3 degrees of the equator during all
+seasons"; with 2.4 m it "extends to approximately 30 degrees" (Donohoe,
+Frierson & Battisti 2014).
+
+### Mountains: a wet side and a dry side
+
+Air forced up a slope cools and its vapour condenses. In the simplest
+"upslope" model the condensation rate is the wind along the slope times
+the vapour density, which falls with height over a scale height $H_m$
+of about 4 km in the tropics and 2 km at high latitudes (Roe 2005). For
+a 10 m s⁻¹ wind on a 2/50 slope that gives 14 mm an hour, "very heavy
+precipitation". Real rain is much less than the upslope rate, because
+the same water condenses over and over: in the Alps the upslope
+estimate of cloud water is "roughly double the incoming water vapor
+flux" (Smith et al. 2003). Upslope models also hold only for ranges
+wider than about 40 km and higher than about 1.5 km (Roe 2005).
+
+What fraction of the incoming vapour a range wrings out is its *drying
+ratio*. Measured on large ranges it is 0.43 in the Oregon Cascades,
+near 50 % in the southern Andes, 0.45 in Patagonia and 48 % in the
+Sierra Nevada and the Cascades (Smith, Barstad & Bonneau; Smith &
+Evans; Mayr et al. 2018; Smith 2020), but only 0.03 to 0.12 on narrow
+Colorado ranges (Eidhammer et al. 2018). These are storm-time numbers:
+the share of the time that saturated air really flows upslope is not
+given by any source.
+
+Two facts shape the map's rule:
+
+- **Windward rain grows with height.** In Patagonia, precipitation on
+  the western slopes rises by about 0.056 % per metre (Sauter 2020),
+  close to Schaefer et al.'s 0.05 %. Daly et al. (2008) find 50 to 75 %
+  per kilometre of height across the United States, but relative to each
+  cell's own value.
+- **The lee is dry, by an amount nobody has a law for.** Smith (2020)
+  gives a drying ratio $1 - e^{-h/H}$ for a range of height $h$ and
+  saturation scale height $H$ (abstract only). The observed lee-to-
+  windward ratios are 0.13 for the Olympics (Forks 3.0 m, Sequim 0.4 m;
+  Minder et al. 2008), under 0.09 for New Zealand's Southern Alps (11 to
+  12 m a year near the divide, under 1 m on the eastern plains; Wratt et
+  al. 2000, through Roe 2005) and under 0.05 for the southern Andes
+  (6000 mm on the Chilean coast, under 300 mm in Argentina; Smith &
+  Evans).
+
+A warning against the simplest rule: "schemes that automatically make
+mean climatological precipitation amount proportional to terrain height
+are likely to be in error in regions of high terrain" (Houze 2012). The
+Alps' mean maximum lies "midway up the slope".
+
+### How rain fades inland
+
+Makarieva & Gorshkov (2007) fitted an exponential fall of rain with
+distance on non-forested transects: North Australia 650 km, NE China
+800, West Africa 400, North America 870, Argentina 93 (the Andes) and
+220 km, a mean of about 600 km. Forests show no decay. The source is
+weak: an advocacy paper for the biotic pump, five or six transects,
+distances measured from chosen isohyets rather than the coast, mixing
+mountains, monsoon and forest. Hergarten & Robl (2022) quote a "decay
+length of about 600 km" from Makarieva et al. (2009, not reached), and
+choose 500 km for their own model. The 500 to 7000 km of van der Ent &
+Savenije (2011) are recycling scales, not a decay of rain.
+
+### Land against sea
+
+Over 1979–2013, the global mean is 2.69 mm a day, 2.25 over land and
+2.89 over the ocean (Adler et al. 2018, Table 1); between 40° N and
+40° S it is 2.95, 2.81 and 3.00. Land receives 0.779 of the ocean's rain
+globally and 0.937 between 40° N and 40° S (derived). The paper gives no values
+per latitude band.
+
+Over land, evaporation is limited by the water the soil can supply, not
+only by energy: the Penman form is for "a saturated surface". The Budyko
+curves give the long-term evaporation of a catchment from its aridity,
+with a shape parameter that "varies with catchment characteristics and
+vegetation dynamics" (Moussa & Lhomme 2016), but they are annual and for
+catchments, not for bands or seasons. The ocean's scaling of rain minus
+evaporation "does not hold over land" (Byrne & O'Gorman 2015).
+
+### What we do not know
+
+- **A law for the global rain** of another planet. No climate model
+  with precipitation against surface pressure was found (Chemke, Kaspi &
+  Halevy 2016 and Guendelman & Kaspi 2019 vary the atmospheric mass and
+  report none).
+- **Evaporation in thin air.** On a Mars-like surface the vapour
+  pressure at the triple point exceeds the air pressure: the Penman
+  form has no value there, and the evaporation is free convection in a
+  heavier gas, a different law (Kling et al. 2020, quoting Ingersoll
+  1971, not reached).
+- **The latitude of the surface wind reversal** against rotation.
+- **The share of the time that moist air flows upslope**, which turns
+  a storm's drying ratio into a climate's.
+- **The supply limit over land**, in a form for bands and seasons.
+- **The atmosphere's share of Earth's heat transport,** the ocean
+  carrying the rest (Trenberth & Caron 2001, no open copy was reached).
+
+## In the app
+
+The rewrite has no precipitation yet: W3b (#798) builds it from this
+page. What follows is what study 44 decided for it; the plan of #798
+settles the rest (listed at the end).
+
+### Where it runs
+
+The study changed the design's split. The system engine computes the
+evaporation $E$ and $P - E$ per latitude band and season step, next to
+the temperature profile and from the same energy transport, and the
+timeline publishes them, with the latitude of the Hadley cell's
+descending branch $\Phi_w$ (the plan decides whether it also publishes the
+energy-flux equator). `world` only spreads them over the cells with the
+relief and the coast. The reason is one code path per value: the water
+cycle is a partition of the energy flux the engine's balance already
+computes, and a second model of that flux in `world` would be a second
+code path. The timeline still publishes no winds and no humidity.
+
+`world` publishes $P$ per cell only. The engine's $E$ and $P - E$ are band
+values; a land cell evaporates as its band's sea does while the inland
+decay lowers its rain, so a per-cell $P - E$ would be negative inland,
+which is not a water budget of the cell.
+
+The water cycle needs a surface with liquid water. A tidally locked
+planet has no zonal profile (`Surface.zonal` is `None`, issue #604) and
+no water cycle for now. A body without air has $p_s = 0$, outside the
+domain of $\eta$.
+
+### What the map will do
+
+**The engine, per band and step.**
+
+1. *Evaporation.* With $\bar T = f_L T_L + f_W T_W$ the band's mean
+   temperature (NCC81, eq. 56):
+
+   $$L E = \eta(\bar T, p_s)\, A, \qquad
+   A = A_E\,\frac{Q \hat H\, a}{\langle Q \hat H\, a \rangle_\text{Earth}}$$
+
+   $\eta = 1/(1 + \beta_0)$ is evaluated with the planet's own air: the
+   saturation mixing ratio $q^*$ at the surface pressure, the heat
+   capacity of the dry air from the published gas weights, and the
+   saturation curve and latent heat of `science::water`. $A$ follows the
+   band's absorbed sunlight at the top of the atmosphere, the energy
+   balance's own insolation times its co-albedo; a band in polar night
+   has $A = 0$ and no evaporation. Where water cannot stay liquid at the
+   surface ($e_s \ge p_s$, where $q^*$ has no value) there is no
+   evaporation. The global rain is capped at $(1 - a) S_\text{sfc} / L$,
+   with the engine's own surface share of the light.
+2. *The Hadley share of the flux.* The engine's flux $F$ is split into a
+   Hadley part $w F$ and an eddy part $(1 - w) F$, with
+   $w(x) = \exp(-(x - x_0)^2 / \sigma_x^2)$ and $x = \sin\varphi$. The
+   centre $x_0(t)$ is the energy-flux equator, the warmest band at the
+   step ($\arg\max \bar T$), so that the share follows the seasons. The
+   Hadley branch's gross moist stability is $h_T - h$, with
+   $h_T = 1.06\,h(x_0)$ and $h$ the moist static energy at 80 % relative
+   humidity; it is positive by construction.
+3. *The water flux.* The latent flux and its divergence give
+   $E - P$:
+
+   $$F_q = (1 - w)\,F\,\frac{L\,\mathrm{RH}\,dq^*/dT}{dh/dT}
+   - w\,F\,\frac{L\,q}{h_T - h}$$
+
+   $$E - P = \frac{1}{2\pi a^2 L}\,\frac{dF_q}{dx}$$
+
+   No diffusion coefficient of its own appears: Siler et al.'s $D_S$
+   cancels in the eddy latent share (0.571 at 288 K), so the water
+   cycle only partitions the engine's $F$ (one code path, from the
+   engine's $D$). Then $P = E - (E - P)$.
+4. *The width.* $\sigma_x = 0.6 \sin\Phi_w$, with $\Phi_w$ capped at 90°
+   and
+   $$\Phi_w = 30° \left(\tfrac{p_s}{p_E}\right)^{-0.13}
+   \left(\tfrac{\varepsilon}{\varepsilon_E}\right)^{0.14}
+   \left(\tfrac{\Omega}{\Omega_E}\right)^{-0.44}
+   \left(\tfrac{P_\text{orb}}{P_{\text{orb},E}}\right)^{0.13}$$
+   Each ratio is against Earth's own value and each input is first
+   clamped to Guendelman & Kaspi's tested range: $\Omega/\Omega_E$ from
+   1/16 to 1, $p_s/p_E$ from 0.5 to 30, $\varepsilon$ from 10° to 90°,
+   $P_\text{orb}$ from 1/8 to 4 times 360 days. The exponents are those
+   of the descending branch (Eq. 21, $R^2 = 0.93$): it is the cell's
+   poleward edge, and its weak tilt exponent keeps a planet's width from
+   riding on a parameter that mostly moves the ITCZ.
+5. *No negative rain.* Where $E - P$ would exceed $E$, the band's $P$ is
+   set to 0 and its $E$ is raised by the same amount. The band's $E - P$
+   and the global balance $\langle E \rangle = \langle P \rangle$ hold.
+
+**The map, per cell and step.**
+
+1. *The band's value.* The cell's latitude picks the band's $P$,
+   interpolated between bands as study 43's temperature is.
+2. *The wind.* Easterlies equatorward of $\Phi_w$, westerlies poleward.
+   "Upwind" is east or west along the band.
+3. *Inland decay.* A weight $\exp(-d / 600\ \text{km})$, with $d$ the
+   distance to the nearest sea cell (`stats::distance_to`, the one study
+   43 uses), the sea at weight 1.
+4. *Relief.* A weight on every cell, with no windward or lee test:
+
+   $$W = (1 + g\, h_w)\,\exp\!\left(-\frac{h_r}{k\,H_m(T_c)}\right)$$
+
+   $$g = 0.56\ \text{km}^{-1}, \qquad k = 0.578$$
+
+   $h_w$ is the cell's height above the lowest cell upwind within
+   600 km, and $h_r$ the height of the highest cell upwind within 600 km
+   above the cell. The window includes the cell itself, so both are at
+   least 0. $H_m(T_c)$ is the saturation scale height
+   $1 / ((\alpha - 1/T)\,\Gamma_m)$ at the crest's temperature $T_c$, the
+   band's air followed up the saturated adiabat $\Gamma_m$ from the
+   datum to the crest (the engine's `radiation::column`, one code path).
+   At 1 atm and the surface, $\Gamma_m$ is 5.92, 5.69, 5.35, 4.82 and
+   3.83 K km⁻¹ and $H_m$ is 2.15, 2.70, 2.94, 3.40 and 4.71 km at 273,
+   280, 283, 288 and 300 K.
+5. *Renormalisation.* The weights of the decay and of the relief are
+   applied over all the band's cells, sea included, and the cells'
+   precipitation is renormalised so that the band keeps the engine's
+   $P$. Neither weight adds or removes water; they only move it.
+
+The lee factor borrows the shape of Smith's drying ratio but is not his
+law: $k$ turns the vapour left after the crossing into a ratio of lee
+rain to windward rain. With $k = 0.578$ the factor would read as a
+drying ratio of 0.87, against the measured 0.43 to 0.50 on large ranges.
+A plateau behind a range 3.5 km higher gets
+$\exp(-3.5/1.2) \approx 0.05$; with nothing higher upwind, a plateau's
+weight is uniform. An earlier version split the cells into windward and
+lee by the local slope; on noisy 15 km relief the slope's sign flips from
+cell to cell and a plateau became a checkerboard, so it was dropped for
+this continuous weight.
+
+**Checks, not fits.** Adler et al.'s land-to-ocean ratios (0.779
+globally, 0.937 between 40° N and 40° S) are a tier-3 census of generated
+Earth-like worlds. What counts as passing is not set by any source; the
+user decides, in the plan. For scale, a strip of land with one coast
+keeps a mean decay weight of 0.68 at 500 km, 0.29 at 2000 km and 0.12 at
+5000 km, and a 315 km strip would match Adler's global 0.78. Earth's
+continents are wider, so the decay alone would make the land drier than
+observed; the relief wets the windward slopes again and dries the lee
+further.
+
+### The Earth check
+
+The structure of the zonal pattern, on Earth's annual observed
+temperature profile as $\bar T$, the engine's $D_E = 0.494$, 1 atm, 80 %
+relative humidity, $\sigma_x = 0.3$, $x_0 = 0$, $h_T = 1.06\,h(0)$ and
+$A_E = 122.1$ W m⁻², with 36 bands (derived, mm a day):
+
+| Latitude | $E$ | $E - P$ | $P$ |
+| --- | --- | --- | --- |
+| 1.6° | 4.13 | −2.01 | 6.14 |
+| 8.0° | 4.06 | −0.12 | 4.18 |
+| 17.8° | 3.78 | 1.81 | 1.97 |
+| 21.2° | 3.63 | 1.64 | 1.98 |
+| 28.2° | 3.25 | 0.87 | 2.38 |
+| 39.7° | 2.48 | −0.22 | 2.71 |
+| 48.6° | 1.84 | −0.79 | 2.63 |
+| 66.4° | 0.63 | −1.16 | 1.80 |
+| 76.5° | 0.38 | −0.85 | 1.22 |
+
+It has Earth's structure: a wet equator, a dry subtropical band where
+$E > P$, a wet storm track. $E - P$ changes sign near 9.6° and 37.7°
+(band edges); the subtropical minimum of $P$ is near 18–21°, the
+storm-track maximum near 40°. No band has $P < 0$ before the clamp (the
+smallest $P$ is 1.22 mm a day, at 76.5°), so the clamp does not act.
+The global means of $E$ and $P$ are 80.00 W m⁻² and $E - P$ integrates
+to zero. $F$ peaks at 3.97 PW at 42.3°. At 15° N the latent flux is
+−0.58 PW (eddies +0.70, the Hadley branch −1.28, equatorward); at 45° N
+it is +1.93 PW, all eddies. The gross moist stability stays at or above
+20.8 kJ kg⁻¹. No observed zonal profile of $P$ was read, so this is a
+check of structure, not of values.
+
+Other checks (derived):
+
+- $\eta(288\ \text{K}, 1000\ \text{hPa}) = 0.626$ against Siler et al.'s
+  "$\eta \approx 0.63$ at $T_a = 288$ K"; 0.623 at 1013.25 hPa.
+- $\eta$ falls with pressure at a fixed temperature: at 288 K it is
+  0.771 at 0.5 bar, 0.623 at 1.013 bar, 0.455 at 2 bar and 0.143 at
+  10 bar.
+- Its slope at a fixed $A$ is 2.9 % per kelvin at 280 K, 2.1 % at 288 K
+  and 1.2 % at 300 K, inside the 1.4 to 3.4 % per kelvin of climate
+  models near Earth (O'Gorman et al. 2012) at 280 and 288 K; not fitted
+  on.
+- The cap does not bind on Earth as long as the engine's surface share of
+  the light is at least 80 / 340.25 = 0.235.
+- The Hadley width, for $\sigma_x$: Earth 0.300; Mars-like 0.357 with
+  $\Phi_w$ = 36.5°; Venus-like 0.488, 54.4°; Earth at a quarter of its
+  rotation 0.493, 55.2°; at a sixteenth, $\Phi_w$ = 101.6° capped at
+  90°, 0.600; Earth at twice its rotation 0.300 (clamped); Earth at
+  10 bar 0.227, 22.3°. The Mars-like and Venus-like inputs are round,
+  illustrative values (0.006 bar, 1.03 d rotation, 25° tilt, 687 d year;
+  92 bar, 243 d, 3°, 225 d), not data of the engine.
+
+### Calibrations
+
+Every value below is a calibration or a model assumption; the other
+numbers of the page are sourced, derived or definitions.
+
+- **$A_E$ = 122.1 W m⁻².** Fitted so that Earth's global mean is
+  80 W m⁻² (Trenberth et al. 2009), with $A$ following each band's
+  absorbed sunlight. It folds Siler et al.'s $R_s - G + \kappa$ into one
+  value, as their 197 W m⁻² does. The three ways of fitting it, on Earth's
+  annual profile: one global $\eta(288\ \text{K}, 1\ \text{atm})$ gives
+  128.4, a uniform $A$ with $\eta$ per band gives 130.4, and $A$ per band
+  in proportion to the annual absorbed sunlight (239.6 W m⁻² globally)
+  gives 122.1, the one taken. The engine refits it in the model that
+  runs. It keeps Earth's ratio of surface available energy to absorbed
+  sunlight, 0.510, for every planet. *Searched and not found:* a law
+  $P(T_s, S, p_s)$, in three passes; whether $R_s$ and $\kappa$ scale
+  with the surface pressure is "not in any source read".
+- **$\sigma_x = 0.3$ and its 30° anchor; $h_T = 1.06\,h$.** Chosen or
+  fitted on Earth by Siler, Roe & Armour, and kept as such; the width
+  law's own prefactor is Earth's 30°. *Searched and not found:* an
+  absolute latitude in Guendelman & Kaspi (2019), and a seasonal form of
+  the Hadley share in any source. The relative humidity of 80 % is a
+  model assumption of the sources, not a fit.
+- **The windward gradient $g$ = 0.56 km⁻¹.** Sauter's 0.056 % per metre,
+  a gradient relative to the precipitation at the base. A calibration
+  only in that it is applied off the region where it was measured
+  (Patagonia), to every planet and temperature. At 2.5 km the linear
+  form gives 2.40 where Daly et al.'s rates compounded would give 2.80
+  to 4.08.
+- **The lee factor $k$ = 0.578.** Fitted on the Olympics' rain shadow,
+  the only measured equality, as study 43 fits its coastal reach.
+  *Searched and not found:* a sourced law for the lee's rain and any
+  source for the duty factor of upslope flow.
+- **The 600 km decay and window.** The decay length is
+  Makarieva & Gorshkov's mean, from a weak source; the study reuses it
+  as the radius of the upwind search, a use no source makes. One number,
+  two calibrations. *Searched and not found:* a better source
+  (Hergarten & Robl choose 500 km, "a formal fit would not be very
+  useful"; van der Ent & Savenije measure recycling, not a decay).
+
+The fit of $k$, and what it was checked against (derived; the crests of
+the Olympics and the southern Andes are measured, the Southern Alps' 2.5
+km is illustrative, as are the base temperatures and the lowlands at
+sea level):
+
+| Range | Observed lee/windward | Crest | Base $T$ | $T_c$ | $H_m(T_c)$ | Model | Holds |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Olympics | 0.133 | 2.43 km | 283 K | 269.2 K | 2.09 km | 0.133 | by the fit |
+| Southern Alps | < 0.091 | 2.5 km | 283 K | 268.7 K | 2.06 km | 0.051 | yes |
+| Southern Andes | < 0.050 | 2.0 km | 280 K | 268.2 K | 1.98 km | 0.175 | **no** |
+
+The Olympics give $\exp(-2.43 / (k \cdot 2.09)) = 0.133$, so
+$k = 0.578$ and $k\,H_m = 1.21$ km there. The Southern Alps hold for
+any $k \le 0.796$ (0.066 with the eastern plains at an illustrative
+0.3 km). The southern Andes need $k \le 0.337$. With $k = 1$, uncalibrated,
+the Olympics and the Southern Alps came out at 0.438 and 0.178.
+
+### Departures
+
+- **The southern Andes' lee bound fails.** With $k = 0.578$ the model's
+  lee is 0.175 of the windward rain against an observed bound of 0.050:
+  the real shadow is 3.5 times deeper (0.270 with the Argentine lee at an
+  illustrative 0.5 km). No single $k$ satisfies the three ranges: $k$ =
+  0.337 would hold every bound but make the Olympics' lee about four
+  times too dry, and was set aside. The Andes' crest is the lowest of the
+  three and its shadow the deepest; the range's width, the wind's
+  strength and its constancy are not in the law. The tier-3 census checks
+  it.
+- **The inland decay is one weak fit.** Five or six transects, an
+  advocacy source, the same in every direction (no wind), no forest
+  effect.
+- **No law for the global rain off Earth.** The Penman share carries the
+  pressure by definition only, and nothing checks it off Earth. $A$ keeps
+  Earth's ratio of available energy to sunlight; the downward longwave
+  and the ocean's storage are not modelled.
+- **The transport is the engine's dry-diffusive $F$,** a diffusion of
+  the temperature fitted on $T_2$, not of the moist static energy: they
+  differ most in the tropics, where the Hadley partition carries the flux
+  anyway. It includes the ocean's share, all taken as the atmosphere's;
+  the sign of the error on the moisture flux is not established.
+- **Where $P$ is clamped to 0, the band's $E$ is raised** past the Penman
+  share of its energy. It does not act on Earth's check.
+- **$E$ jumps to 0** where $e_s$ reaches $p_s$, from a Penman value near
+  1 of $\eta$: a band or step that crosses it is discontinuous by design.
+  The boiled and runaway planets have no sea anyway.
+- **Land evaporates as the sea does.** No supply limit: the land's lower
+  rain comes from the inland decay and the relief only, checked (not
+  fitted) against Adler et al. A Budyko supply limit was set aside
+  because its shape parameter has no source; it is left to a later issue
+  (#824).
+- **A polar night evaporates nothing,** though the sea's stored heat does
+  on Earth; no source sets how much.
+- **The width law is one GCM's fit,** clamped to its range. Faster
+  rotators than Earth get Earth's width, a Mars-like and a Venus-like
+  planet sit at or past every clamp, and at 1/16 of Earth's rotation the
+  fit passes the pole (the points Guendelman & Kaspi left out): the cap
+  at 90° is the model's choice.
+- **The ITCZ is the energy-flux equator;** slow rotators break it
+  (Faulk et al. 2017). When the summer pole is the warmest, the Hadley
+  share is half a Gaussian reaching from that pole, which no source
+  checks.
+- **Belts of easterlies and westerlies only.** No polar easterlies, no
+  monsoon reversal, no storms. At high tilt the westerlies are "confined
+  to the summer hemisphere" (Ferreira et al. 2014).
+- **The orographic weight.** One region's linear gradient everywhere;
+  the maximum at the crest, not midway up (Houze 2012; Roe 2005's
+  Southern Alps maximum is "approximately 20 km upwind of the divide");
+  no spillover over the crest; an isolated plateau rising straight from
+  the sea, with nothing higher upwind, stays wet across its whole width;
+  the wind is zonal only, so a range running east-west is never crossed
+  and gets no orographic rain; one wind direction per belt, so the
+  Alps' maxima on both flanks are not reproduced. The drying ratio falls
+  about 4 % per kelvin and depends on the range's width (Eidhammer et
+  al. 2018): not in the law. Cells of 15 km are under Roe's 40 km scale
+  of the upslope description.
+
+### Left to the plan of #798
+
+The names, units and codes of the published fields, and the bump of the
+engine version and of the format; which of $E$, $P$, $P - E$ is stored
+and which derived; the numerical derivative of $F_q$ at the band edges;
+the refit of $A_E$ on 80 W m⁻² in the model that runs; the tier-2 prints
+and assertions (the reference Earth's $\eta$, $A$, the surface
+shortwave share against 0.235, and the energy-flux equator by step
+against Donohoe et al.'s 5.3° S to 7.2° N); the tier-3 census and what
+counts as passing; the interpolation of the band values on the map; the
+world's wind direction from $\Phi_w$ per cell.
+
+## Sources
+
+Read levels are in the study's own list (study 44, Sources).
+
+1. Trenberth, K. E., Fasullo, J. T. & Kiehl, J. 2009, "Earth's global
+   energy budget", *Bulletin of the American Meteorological Society* 90,
+   311–324,
+   [doi:10.1175/2008BAMS2634.1](https://doi.org/10.1175/2008BAMS2634.1).
+   Earth's 80 W m⁻² and the latent heat.
+2. O'Gorman, P. A. & Schneider, T. 2008, "The hydrological cycle over a
+   wide range of climates simulated with an idealized GCM", *Journal of
+   Climate* 21, 3815–3832,
+   [doi:10.1175/2007JCLI2065.1](https://doi.org/10.1175/2007JCLI2065.1).
+   The shape of rain against temperature and the cap (Eq. 6).
+3. Siler, N., Roe, G. H. & Armour, K. C. 2018, "Insights into the
+   zonal-mean response of the hydrologic cycle to global warming from a
+   diffusive energy balance model", *Journal of Climate* 31, 7481–7493,
+   [doi:10.1175/JCLI-D-18-0081.1](https://doi.org/10.1175/JCLI-D-18-0081.1).
+   The partition of the flux, 80 % humidity, $\sigma_x$ and $h_T$.
+4. Siler, N., Roe, G. H., Armour, K. C. & Feldl, N. 2018, "Revisiting the
+   surface-energy-flux perspective on the sensitivity of global
+   precipitation to climate change", *Climate Dynamics* 52, 3983–3995,
+   [doi:10.1007/s00382-018-4359-0](https://doi.org/10.1007/s00382-018-4359-0).
+   The Penman form (Eqs. 10–13) and the 197 W m⁻².
+5. O'Gorman, P. A., Allan, R. P., Byrne, M. P. & Previdi, M. 2012,
+   "Energetic constraints on precipitation under climate change",
+   *Surveys in Geophysics* 33, 585–608,
+   [doi:10.1007/s10712-011-9159-6](https://doi.org/10.1007/s10712-011-9159-6).
+6. Allen, M. R. & Ingram, W. J. 2002, "Constraints on future changes in
+   climate and the hydrologic cycle", *Nature* 419, 224–232,
+   [doi:10.1038/nature01092](https://doi.org/10.1038/nature01092).
+7. Jeevanjee, N. & Romps, D. M. 2018, "Mean precipitation change from a
+   deepening troposphere", *Proceedings of the National Academy of
+   Sciences* 115, 11465–11470,
+   [doi:10.1073/pnas.1720683115](https://doi.org/10.1073/pnas.1720683115).
+8. Hwang, Y.-T. & Frierson, D. M. W. 2010, "Increasing atmospheric
+   poleward energy transport with global warming", *Geophysical Research
+   Letters* 37, L24807,
+   [doi:10.1029/2010GL045440](https://doi.org/10.1029/2010GL045440).
+9. Frierson, D. M. W., Held, I. M. & Zurita-Gotor, P. 2007, "A
+   gray-radiation aquaplanet moist GCM. Part II: energy transports in
+   altered climates", *Journal of the Atmospheric Sciences* 64,
+   1680–1693,
+   [doi:10.1175/JAS3913.1](https://doi.org/10.1175/JAS3913.1).
+10. Bischoff, T. & Schneider, T. 2014, "Energetic constraints on the
+    position of the intertropical convergence zone", *Journal of
+    Climate* 27, 4937–4951,
+    [doi:10.1175/JCLI-D-13-00650.1](https://doi.org/10.1175/JCLI-D-13-00650.1).
+    The ITCZ at the sign change of the energy flux.
+11. Donohoe, A. et al. 2013, *Journal of Climate* 26, 3597–3618,
+    [doi:10.1175/JCLI-D-12-00467.1](https://doi.org/10.1175/JCLI-D-12-00467.1).
+    Earth's ITCZ from 5.3° S to 7.2° N (abstract only).
+12. Donohoe, A., Frierson, D. M. W. & Battisti, D. S. 2014, "The effect of
+    ocean mixed layer depth on climate in slab ocean aquaplanet
+    experiments", *Climate Dynamics* 43, 1041–1055,
+    [doi:10.1007/s00382-013-1843-4](https://doi.org/10.1007/s00382-013-1843-4).
+13. Faulk, S., Mitchell, J. & Bordoni, S. 2017, "Effects of rotation rate
+    and seasonal forcing on the ITCZ extent in planetary atmospheres",
+    *Journal of the Atmospheric Sciences* 74, 665–678,
+    [doi:10.1175/JAS-D-16-0014.1](https://doi.org/10.1175/JAS-D-16-0014.1).
+14. Guendelman, I. & Kaspi, Y. 2019, "Atmospheric dynamics on terrestrial
+    planets: the seasonal response to changes in orbital, rotational, and
+    radiative timescales", *The Astrophysical Journal* 881, 67,
+    [doi:10.3847/1538-4357/ab2a06](https://doi.org/10.3847/1538-4357/ab2a06),
+    preprint [arXiv:1906.05748](https://arxiv.org/abs/1906.05748). The
+    power laws (Eqs. 20–21).
+15. Guendelman, I. & Kaspi, Y. 2018, "An axisymmetric limit for the width
+    of the Hadley cell on planets with large obliquity and long
+    seasonality", *Geophysical Research Letters* 45,
+    [doi:10.1029/2018GL080752](https://doi.org/10.1029/2018GL080752),
+    preprint [arXiv:1903.11656](https://arxiv.org/abs/1903.11656).
+16. Walker, C. C. & Schneider, T. 2006, "Eddy influences on Hadley
+    circulations: simulations with an idealized GCM", *Journal of the
+    Atmospheric Sciences* 63, 3333–3350,
+    [doi:10.1175/JAS3821.1](https://doi.org/10.1175/JAS3821.1).
+17. Mitchell, J. L. & Hill, S. A. 2021, *Journal of the Atmospheric
+    Sciences* 78, 1445–1463,
+    [doi:10.1175/JAS-D-20-0191.1](https://doi.org/10.1175/JAS-D-20-0191.1),
+    preprint [arXiv:1911.05860](https://arxiv.org/abs/1911.05860).
+18. Kaspi, Y. & Showman, A. P. 2015, "Atmospheric dynamics of terrestrial
+    exoplanets over a wide range of orbital and atmospheric parameters",
+    *The Astrophysical Journal* 804, 60,
+    [doi:10.1088/0004-637X/804/1/60](https://doi.org/10.1088/0004-637X/804/1/60),
+    preprint [arXiv:1407.6349](https://arxiv.org/abs/1407.6349).
+19. Frierson, D. M. W., Lu, J. & Chen, G. 2007, "Width of the Hadley cell
+    in simple and comprehensive general circulation models", *Geophysical
+    Research Letters* 34, L18804,
+    [doi:10.1029/2007GL031115](https://doi.org/10.1029/2007GL031115).
+20. Ferreira, D., Marshall, J., O'Gorman, P. A. & Seager, S. 2014,
+    "Climate at high-obliquity", *Icarus* 243, 236–248,
+    [doi:10.1016/j.icarus.2014.09.015](https://doi.org/10.1016/j.icarus.2014.09.015).
+21. Chemke, R., Kaspi, Y. & Halevy, I. 2016, "The thermodynamic effect of
+    atmospheric mass on early Earth's temperature", *Geophysical Research
+    Letters* 43,
+    [doi:10.1002/2016GL071279](https://doi.org/10.1002/2016GL071279).
+    Searched; no precipitation.
+22. Roe, G. H. 2005, "Orographic precipitation", *Annual Review of Earth
+    and Planetary Sciences* 33, 645–671,
+    [doi:10.1146/annurev.earth.33.092203.122541](https://doi.org/10.1146/annurev.earth.33.092203.122541).
+    The upslope model, the scale height $H_m$, the Southern Alps (Wratt
+    et al. 2000 through it).
+23. Smith, R. B. & Barstad, I., "A linear theory of orographic
+    precipitation", AMS conference paper 6.4,
+    [pdf](https://ams.confex.com/ams/pdfpapers/62756.pdf).
+24. Smith, R. B., Barstad, I. & Bonneau, L., "Orographic precipitation
+    and Oregon's climate transition", AMS 11th Conference on Mountain
+    Meteorology, J14.2,
+    [pdf](https://ams.confex.com/ams/pdfpapers/76934.pdf). The Oregon
+    Cascades' drying ratio.
+25. Smith, R. B., Jiang, Q., Fearon, M. G. et al., "Orographic
+    precipitation and airmass transformation: an Alpine example", AMS
+    conference paper 8.1. The upslope estimate against the vapour flux.
+26. Smith, R. B. & Evans, J. P. 2007, the southern Andes, *Journal of
+    Hydrometeorology* 8, 3,
+    [doi:10.1175/JHM555.1](https://doi.org/10.1175/JHM555.1)
+    (the conference paper of 2006 was read, not the journal paper).
+27. Smith, R. B. 2020, "Orographic precipitation, drying ratio and
+    isotope fractionation", 19th AMS Conference on Mountain Meteorology.
+    Abstract only; no paper found.
+28. Mayr, C. et al. 2018, "Atmospheric controls on hydrogen and oxygen
+    isotope composition of meteoric and surface waters in Patagonia",
+    *Hydrology and Earth System Sciences Discussions*,
+    [doi:10.5194/hess-2018-431](https://doi.org/10.5194/hess-2018-431).
+29. Eidhammer, T., Grubišić, V., Rasmussen, R. et al. 2018, "Winter
+    precipitation efficiency of mountain ranges in the Colorado Rockies
+    under climate change", *Journal of Geophysical Research:
+    Atmospheres* 123, 2573–2590,
+    [doi:10.1002/2017JD027995](https://doi.org/10.1002/2017JD027995).
+30. Minder, J. R., Durran, D. R., Roe, G. H. & Anders, A. M. 2008, "The
+    climatology of small-scale orographic precipitation over the Olympic
+    Mountains: patterns and processes", *Quarterly Journal of the Royal
+    Meteorological Society* 134, 817–839,
+    [doi:10.1002/qj.258](https://doi.org/10.1002/qj.258). The
+    Olympics' rain shadow and crest (the fit of $k$).
+31. Houze, R. A. 2012, "Orographic effects on precipitating clouds",
+    *Reviews of Geophysics* 50, RG1001,
+    [doi:10.1029/2011RG000365](https://doi.org/10.1029/2011RG000365).
+32. Sauter, T. 2020, "Revisiting extreme precipitation amounts over
+    southern South America and implications for the Patagonian
+    Icefields", *Hydrology and Earth System Sciences* 24, 2003–2016,
+    [doi:10.5194/hess-24-2003-2020](https://doi.org/10.5194/hess-24-2003-2020).
+    The windward gradient $g$.
+33. Daly, C. et al. 2008, "Physiographically sensitive mapping of
+    climatological temperature and precipitation across the
+    conterminous United States", *International Journal of Climatology*
+    28, 2031,
+    [doi:10.1002/joc.1688](https://doi.org/10.1002/joc.1688).
+    A comparison only.
+34. Makarieva, A. M. & Gorshkov, V. G. 2007, "Biotic pump of atmospheric
+    moisture as driver of the hydrological cycle on land", *Hydrology
+    and Earth System Sciences* 11, 1013–1033,
+    [doi:10.5194/hess-11-1013-2007](https://doi.org/10.5194/hess-11-1013-2007).
+    The inland decay length; a weak source.
+35. Hergarten, S. & Robl, J. 2022, "The linear feedback precipitation
+    model (LFPM 1.0)", *Geoscientific Model Development* 15, 2063,
+    [doi:10.5194/gmd-15-2063-2022](https://doi.org/10.5194/gmd-15-2063-2022).
+36. van der Ent, R. J. & Savenije, H. H. G. 2011, "Length and time scales
+    of atmospheric moisture recycling", *Atmospheric Chemistry and
+    Physics* 11, 1853–1863,
+    [doi:10.5194/acp-11-1853-2011](https://doi.org/10.5194/acp-11-1853-2011).
+37. Adler, R. F. et al. 2018, "The Global Precipitation Climatology
+    Project (GPCP) monthly analysis (new version 2.3) and a review of
+    2017 global precipitation", *Atmosphere* 9, 138,
+    [doi:10.3390/atmos9040138](https://doi.org/10.3390/atmos9040138).
+    Tables 1 to 7: the land and ocean means.
+38. Byrne, M. P. & O'Gorman, P. A. 2015, *Journal of Climate* 28,
+    8078–8092,
+    [doi:10.1175/JCLI-D-15-0369.1](https://doi.org/10.1175/JCLI-D-15-0369.1).
+39. Moussa, R. & Lhomme, J.-P. 2016, "The Budyko functions under
+    non-steady-state conditions", *Hydrology and Earth System Sciences*
+    20, 4867–4879,
+    [doi:10.5194/hess-20-4867-2016](https://doi.org/10.5194/hess-20-4867-2016).
+40. Kling, A. M. et al. 2020, *Icarus* 339, 113495,
+    [doi:10.1016/j.icarus.2019.113495](https://doi.org/10.1016/j.icarus.2019.113495).
+    Secondary for Ingersoll's Mars evaporation.
+41. Studies 42 ([seasonal energy
+    balance](https://github.com/cyboooooorg/map-generator/wiki/42-seasonal-energy-balance))
+    and 43 ([spatial
+    temperature](https://github.com/cyboooooorg/map-generator/wiki/43-spatial-temperature)):
+    the temperature profile, NCC81's units and the coast.
+
+The values marked "derived" were computed for study 44 from these
+sources (`precip_check.py`, not committed). The values of
+[Calibrations](#calibrations) are calibrations. Study 44's sources
+list says how far each source was read, and which were searched and
+not reached (among them Held & Hou 1980, Smith 1979, Smith & Barstad
+2004 and Trenberth & Caron 2001).
+
+## See also
+
+- [44-precipitation (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/44-precipitation):
+  the study, with every number's derivation and what was not found.
+- [How warm is each latitude, and how much do the seasons
+  swing?](energy-balance-climate.md): the energy flux and the
+  temperature the water cycle partitions.
+- [How cold is a mountaintop, and how far inland do the seasons
+  grow?](surface-temperature.md): the map's temperature, the coast
+  distance the inland decay reuses.
+- [Why is one side of a mountain range dry?](rain-shadows.md): the
+  physics of the rain shadow, and the legacy rain this page replaces.
+- [How does axial tilt make climate zones and
+  seasons?](axial-tilt-climate.md): where the light falls.

@@ -627,6 +627,8 @@ sources list says how far each source was read.
 - [How cold is a mountaintop, and how far inland do the seasons
   grow?](surface-temperature.md): how the map lays this profile out on
   the relief.
+- [Where does the rain fall, and how much?](precipitation.md): the
+  water cycle that partitions this profile's energy flux.
 - [What does an eccentric orbit change?](eccentric-orbits.md): the
   orbit's light over a year.
 - [Why does a world always show the same face to its host?](tidal-locking.md):

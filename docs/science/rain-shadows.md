@@ -179,6 +179,17 @@ light and the mass of the atmosphere all change the circulation.
 
 ## In the app
 
+> **Study 44 replaces what follows.** This part describes the legacy
+> app's moisture pass. The rewrite computes rain differently: the system
+> engine's zonal water cycle, spread over the relief by a weight that
+> follows the upwind land and the distance from the sea. The new method,
+> its calibrations and its departures are in
+> [Where does the rain fall, and how much?](precipitation.md) (Wiki
+> study 44, issue #798). Until W3b (#798) lands, the rewrite has no map
+> precipitation; the text below stays as the record of the legacy
+> behaviour and of its departures, marked where study 44 resolves or
+> changes them.
+
 ### What you see
 
 - **The Moisture layer** colours every pixel from arid (−1) to wet (1).
@@ -312,7 +323,16 @@ called from the moisture pass of
 
 ### Where it departs from the science
 
-- **The depth of the shadow is tuned, not derived.** The lee 80 km behind a
+- **The depth of the shadow is tuned, not derived.** Study 44 changes
+  this: the lee's rain is $\exp(-h_r / (k H_m))$ of the windward rain,
+  with $h_r$ the height of the crest upwind, $H_m$ the saturation scale
+  height at the crest's temperature and $k = 0.578$ fitted on the
+  Olympics' shadow; the 80 % humidity of sea air becomes the model
+  assumption of Siler, Roe & Armour (2018). The new law is also a
+  calibration, and the southern Andes' shadow is 3.5 times deeper than
+  it gives
+  ([precipitation](precipitation.md#departures)). The legacy figures:
+  the lee 80 km behind a
   3 km range gets 0.41 of the rain of flat ground, and 0.49 at 500 km. What
   sets it is the air's humidity before the climb: the app's sea air reaches
   80 % of its capacity, as the boundary layer does on average (Held & Soden
@@ -320,7 +340,10 @@ called from the moisture pass of
   in particular). Drier sea air would deepen the shadow, wetter air would
   fill it. Roe (2005) says the amplitude of real shadows is a matter of
   active research (see above).
-- **The lapse rate is the standard atmosphere's, not the moist one.** Land
+- **The lapse rate is the standard atmosphere's, not the moist one.**
+  Study 44 takes the moist scale height $H_m$ from the saturated adiabat
+  of the engine's `radiation::column`, at the crest's temperature. The
+  legacy: land
   cools at 6.5 °C per km at 1 bar or more, and the capacity follows
   the saturation vapour pressure. Thinner air cools less: the rate falls
   with the pressure to the power 0.378, between Earth's 6.5 and Mars's
@@ -335,7 +358,10 @@ called from the moisture pass of
   drawn down from aloft and turbulent mixing also warm the lee, and these
   are not modelled. The 200 km over which the warmth fades is a calibration,
   with no source.
-- **Winds are a steady annual mean.** There are no storms, fronts or
+- **Winds are a steady annual mean.** Study 44 keeps this for the winds
+  (one direction per belt, no storms, no monsoon) but moves the rain's
+  bands with the season through the energy-flux equator. The legacy:
+  there are no storms, fronts or
   seasons, which bring most orographic rain: the Cascades' shadow, strongest
   in winter storms and in La Niña years, would come out the same every
   year. There is no monsoon: the winds do not reverse with the season, and
@@ -345,7 +371,11 @@ called from the moisture pass of
   at the belts' edges was chosen to remove seams there. Neither has a
   source. The north–south wind itself is real: a range that runs east–west
   now casts a shadow from the trades and the westerlies.
-- **The atmosphere's mass is ignored in the belts.** Kaspi & Showman (2015)
+- **The atmosphere's mass is ignored in the belts.** Study 44 replaces
+  the belts' width: $\Phi_w$ scales from Earth's 30° with the pressure,
+  the tilt, the rotation and the year (Guendelman & Kaspi 2019, clamped
+  to their range), so the air's mass now counts and the 15–70° clamp is
+  gone. The legacy: Kaspi & Showman (2015)
   find narrower cells under heavier air, with no scaling the app could use.
   The belts follow the rotation and the size only. Gravity is left out as
   well: Held & Hou give a square-root widening, Kaspi & Showman find less.
@@ -355,7 +385,11 @@ called from the moisture pass of
   temperature anomaly stands in for them as noise. A rule would need a
   sourced magnitude and width of the cooling, and the ocean basins found
   row by row (`docs/backlog.md`).
-- **The rain is calibrated, not derived.** The rate is scaled in mm to
+- **The rain is calibrated, not derived.** Study 44 replaces the scale:
+  the global rain is the engine's evaporation, fitted on Earth's
+  80 W m⁻² ($A_E$ = 122.1 W m⁻²), and its zonal pattern is the moist
+  partition of the engine's own energy flux; the inland fall of rain is
+  a weight of 600 km (a weak source). The legacy: the rate is scaled in mm to
   match the mean of Earth's land, 821 mm a year, and its zonal means, in
   GPCP v2.3 (Adler et al. 2018, Table 1). The scale, the cold damping
   (power 0.8), the circulation's octaves (0.4 and 0.6) and the humidity under
@@ -474,6 +508,8 @@ were computed for this article from sources 1 to 3 and from the code.
 - [02-biome-banding (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/02-biome-banding),
   option D "Moisture transport": why dry interiors and moisture bands were
   studied, and what was deferred.
+- [Where does the rain fall, and how much?](precipitation.md): the
+  rewrite's precipitation, which replaces the legacy pass above.
 - Related articles: [How does axial tilt make climate zones and
   seasons?](axial-tilt-climate.md), [How cold is a mountaintop, and how
   far inland do the seasons grow?](surface-temperature.md), [Why are mountains lower on heavier

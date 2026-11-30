@@ -423,5 +423,7 @@ far each source was read, and which were searched and not reached.
   the legacy app's map temperature, which W3a replaces.
 - [Why is one side of a mountain range dry?](rain-shadows.md): the
   free air's lapse rates, dry and moist.
+- [Where does the rain fall, and how much?](precipitation.md): the
+  rain the map lays out with the same coast distance.
 - [Why are mountains lower on heavier planets?](mountains-and-gravity.md):
   the relief the map cools.
