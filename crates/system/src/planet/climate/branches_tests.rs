@@ -326,7 +326,7 @@ fn earths_icy_start_is_white_and_stays_frozen() {
     // The frozen branch of the Earth the snowball tests read starts from
     // global ice at its own T_cov, with the CO₂ its temperate branch
     // froze with, and stays frozen there. From the cap of the branch's
-    // coldest end (about 79 % of the disc, an albedo of 0.48 against
+    // coldest end (79.3 % of the disc at 248.92 K, an albedo of 0.48 against
     // 0.59 under global ice) it thawed back to 288 K, and Earth was not
     // bistable.
     let inputs = earth();

@@ -39,6 +39,12 @@ mod tests;
 /// 5772 K and solar metallicity from the table of spectra
 /// ([`super::starlight::star_bands`]).
 ///
+/// The ground was 0.1445 when it was fitted, the cover of the 42 K ice
+/// line; since #796 the cover takes the ice of the planet's annual energy
+/// balance profile, and the same Earth's ground is 0.1448. It is not
+/// refitted: `earth_keeps_its_bond_albedo` still holds Earth's Bond
+/// albedo within its 0.0015 of 0.293.
+///
 /// Refitted with ozone's shortwave (issues #653 and #705, Wiki study 34),
 /// over the climate's own ground rather than CERES's clear-sky surface,
 /// 0.122 (Kato et al. 2018, Table 5), as decided by the user on

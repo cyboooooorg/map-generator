@@ -888,7 +888,9 @@ pub(crate) fn frozen_at(body: &mut ClimateBody, co2: Bar) -> Result<Settle, Inte
 /// ice, so that the fixed point starts at the edge of the branch's
 /// coldest end. Its ice is global ([`Ice::Full`]), whatever the body: a
 /// snowball is ice everywhere, and from the cap the branch holds at
-/// `T_cov` (about 79 % of Earth's disc, an albedo of 0.48 against 0.59)
+/// `T_cov` (79.3 % of the climate tests' Earth's disc at its icy start,
+/// 248.92 K on its inventory air with the CO₂ it froze with; an albedo of
+/// 0.48 against 0.59)
 /// the start thawed back to the warm branch and Earth was not bistable.
 /// A locked rotator starts under global ice too, as it did under the 42 K
 /// ice line's cover below [`ICE_COVERED_TEMPERATURE`].
