@@ -371,6 +371,7 @@ fn assert_converged(inputs: &ClimateInputs) -> Settle {
 }
 
 #[test]
+#[ignore = "heavy: the fixed points of Mars, a Triton-like body and Titan solved to their tolerance, 16 s at opt-level 0; #793"]
 fn the_fixed_points_are_converged() {
     assert_converged(&imposed_mars());
     // The condensation loop of a Triton-like body runs and stops by its

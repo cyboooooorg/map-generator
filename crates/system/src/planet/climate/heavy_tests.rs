@@ -14,8 +14,10 @@
 //! `collapse_tolerance_is_converged` (3.2 s), `scan_ratio_is_converged`
 //! (5.8 s), `census_182_d` (13 s), `albedo_damping_is_converged` and
 //! `a_planet_just_past_the_runaway_limit_runs_away_hot` (about 20 s);
-//! the condensation loop of a Triton-like body runs in 0.1 s and is
-//! checked in tier 1 (`the_fixed_points_are_converged`).
+//! the fixed points of Mars, a Triton-like body and Titan
+//! (`the_fixed_points_are_converged`, 16 s) and the thermostat's checks
+//! in `carbon_tests.rs` (8 to 11 s each) moved here under tier 1's
+//! per-test cap (#793).
 //!
 //! Covered elsewhere (tier 3, `branches_tests.rs` and `settled_tests.rs`):
 //! Earth's snowball share against Hoffman et al. 2017
