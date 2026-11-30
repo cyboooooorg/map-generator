@@ -261,11 +261,31 @@ fn the_annual_part_is_the_fixed_point_s() {
     }
 }
 
+/// The swing of `row` over the season steps, K.
+fn swing(row: &[Kelvin; SEASON_STEPS]) -> f64 {
+    let (low, high) = row
+        .iter()
+        .fold((f64::INFINITY, f64::NEG_INFINITY), |(l, h), t| {
+            (l.min(t.0), h.max(t.0))
+        });
+    high - low
+}
+
+/// A planet of land only and a planet of sea only. The column a planet
+/// lacks has no share to weigh, so it follows the one it has: the two
+/// rows are equal. The physical limit that is known is the ordering of
+/// the swings: under the same light, land's small capacity swings more
+/// than the sea's mixed layer, band by band (NCC81, § 3: the northern
+/// hemisphere, with twice the land share, swings about twice as much; the
+/// tests above hold its 15.5 °C against the south's 8.7 °C). No closed form of either limit
+/// is checked: the ice gives the sea land's capacity under it and couples
+/// the modes, so one column's response is not a single mode's.
 #[test]
 fn missing_columns_are_limits() {
     let case = Case::earth(EARTH_TILT, 0.0, 0.0);
-    for ocean in [0.0, 1.0] {
-        let profile = case.profile(ocean);
+    let land_only = case.profile(0.0);
+    let sea_only = case.profile(1.0);
+    for profile in [&land_only, &sea_only] {
         for (land, sea) in profile.land.iter().zip(&profile.sea) {
             for (l, s) in land.iter().zip(sea) {
                 assert!(l.0.is_finite() && s.0.is_finite());
@@ -273,8 +293,18 @@ fn missing_columns_are_limits() {
             }
         }
     }
+    for (b, (land, sea)) in land_only.land.iter().zip(&sea_only.sea).enumerate() {
+        assert!(
+            swing(land) > swing(sea),
+            "band {b}: {land:?} against {sea:?}"
+        );
+    }
 }
 
+/// An airless body: no transport and the ground's capacity alone. Its
+/// limit is local radiative balance, band by band, in the annual mean;
+/// the seasons follow it through `C_SOLID`'s response of a few days
+/// (`C / B`), not exactly, so only the annual mean is held to it.
 #[test]
 fn airless_body() {
     let mut case = Case::earth(EARTH_TILT, 0.0, 0.0);
@@ -296,6 +326,23 @@ fn airless_body() {
             .flatten()
             .all(|t| t.0.is_finite())
     );
+    // With no transport, each band's annual mean is its own radiative
+    // balance: the mean plus the local balance `Q Hₙ / B` of each mode
+    // (`Annual::shape` at `D = 0`), averaged over the band.
+    let s = match case.extent.edge {
+        Edge::Cap(s) => fraction(s),
+        other => panic!("Earth has caps, not {other:?}"),
+    };
+    let h = 2.0 / ZONAL_BANDS as f64;
+    for (b, mean) in step_means(&profile.land).iter().enumerate() {
+        let low = -1.0 + b as f64 * h;
+        let local = integrate(|x| case.annual.shape(s, x, &case.ins).0, low, low + h, &[]) / h;
+        let expected = EARTH_MEAN + local;
+        assert!(
+            (mean - expected).abs() <= EQUAL_MEANS,
+            "band {b}: {mean} against {expected}"
+        );
+    }
 }
 
 #[test]

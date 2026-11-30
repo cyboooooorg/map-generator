@@ -850,6 +850,12 @@ fn the_cusp_jump_is_left_on_the_starting_side() {
 /// thousandths, a test input.
 const SNOWBALL_SWEEP: (u32, u32, u32) = (860, 920, 5);
 
+/// Earth's body swept in flux across its snowball threshold. The
+/// saddle-node it prints (the lowest flux that keeps a partial cap, its
+/// mean and its share) is a printed record of the engine, with no source
+/// to hold it to, so it is not asserted. What is asserted is physical:
+/// every solve settles without cycling, and the planet is white at the
+/// sweep's first flux and wears a cap by its last.
 #[test]
 #[ignore = "heavy: flux sweep, 13 solves of Earth's body, about 100 s at opt-level 0"]
 fn earth_near_its_snowball_threshold() {
