@@ -74,7 +74,8 @@ fn the_statistics_of_a_known_step_series() {
 
 #[test]
 fn a_temperature_past_the_published_top_is_an_error() {
-    let f = forcing(|s| if s == 5 { 4300.5 } else { 280.0 }, IceEdge::None, 0.0);
+    let past = f64::from(TEMPERATURE_RANGE.1) + 0.5;
+    let f = forcing(|s| if s == 5 { past } else { 280.0 }, IceEdge::None, 0.0);
     let grid = Grid::new(4);
     let (st, sea) = sea_steps(&f, &grid);
     let err = fields(&st, &f, &grid, &sea).unwrap_err();
@@ -82,7 +83,7 @@ fn a_temperature_past_the_published_top_is_an_error() {
         err,
         ClimateError::TemperatureOutOfRange {
             cell: 0,
-            kelvin: 4300.5
+            kelvin: past as f32
         }
     );
 }
@@ -100,7 +101,12 @@ fn a_temperature_under_20_k_is_an_error() {
 
 #[test]
 fn the_range_bounds_are_stored() {
-    let f = forcing(|s| if s == 0 { 20.0 } else { 4300.0 }, IceEdge::None, 0.0);
+    let (low, high) = TEMPERATURE_RANGE;
+    let f = forcing(
+        |s| f64::from(if s == 0 { low } else { high }),
+        IceEdge::None,
+        0.0,
+    );
     let grid = Grid::new(4);
     let (st, sea) = sea_steps(&f, &grid);
     assert!(fields(&st, &f, &grid, &sea).is_ok());

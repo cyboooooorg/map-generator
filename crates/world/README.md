@@ -122,7 +122,7 @@ distance to the nearest sea cell over the band's land mean, no cap), then
 A step temperature outside 20 to 4300 K is
 `ClimateError::TemperatureOutOfRange`, never clamped; the CLI reports it
 as a note and keeps the relief. See [the surface temperature
-page](../../docs/science/surface-temperature.md#in-the-app).
+page](../../docs/science/surface-temperature.md#the-stored-range).
 
 ## Error codes
 

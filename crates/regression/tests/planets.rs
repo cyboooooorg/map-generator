@@ -945,8 +945,10 @@ fn the_map_mean_matches_the_global_mean() {
     let h = BAND_WIDTH;
     let mut checked = 0;
     let mut in_range = Vec::new();
+    let mut no_forcing = Vec::new();
     for (_, r, placement, state, _) in planets() {
         let Ok(forcing) = Forcing::read(state) else {
+            no_forcing.push(name(r, placement));
             continue;
         };
         let surface = state.surface.as_ref().unwrap();
@@ -1020,8 +1022,9 @@ fn the_map_mean_matches_the_global_mean() {
         !in_range.is_empty(),
         "no reference planet fits the stored range"
     );
-    // The hot runaways (#841): their hottest steps, 3455.7 to 3804.8 K on
-    // this grid, lie under the published top, 4300 K.
+    // The hot runaways (#841): a regression net pinned from the current
+    // output (their hottest steps, 3455.7 to 3804.8 K on this grid, read
+    // with a scratch probe), under the published top, 4300 K.
     for hot in [
         "MGS 43177 b (seed 6)",
         "MGS 43177 c (seed 6)",
@@ -1029,7 +1032,8 @@ fn the_map_mean_matches_the_global_mean() {
     ] {
         assert!(
             in_range.iter().any(|n| n == hot),
-            "{hot} is outside the stored range"
+            "{hot} is not among the planets in the stored range (without a \
+             zonal climate: {no_forcing:?})"
         );
     }
 }
