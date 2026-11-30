@@ -262,7 +262,7 @@ where
         world: world::ENGINE_VERSION,
     };
     let forcing = Forcing::read(state);
-    let notes = match forcing {
+    let notes = match &forcing {
         Err(error @ ClimateError::NoZonalProfile) => vec![error.to_string()],
         _ => Vec::new(),
     };

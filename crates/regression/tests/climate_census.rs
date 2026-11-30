@@ -9,7 +9,7 @@ use regression::references;
 use science::units::Metre;
 use timeline::{BodyState, ZONAL_BANDS};
 use world::Values;
-use world::climate::{BAND_WIDTH, coast_factors};
+use world::climate::{BAND_WIDTH, band_of, coast_factors};
 use world::grid::Grid;
 use world::relief::generate;
 
@@ -39,7 +39,7 @@ fn the_coast_factor_census() {
             let mut maxima = [0.0_f64; ZONAL_BANDS];
             let mut sums = [(0.0_f64, 0.0_f64); ZONAL_BANDS];
             for k in (0..grid.cell_count()).filter(|&k| sea[k] == 0) {
-                let band = (((grid.point(k)[2] + 1.0) / BAND_WIDTH) as usize).min(ZONAL_BANDS - 1);
+                let band = band_of(grid.point(k)[2]);
                 maxima[band] = maxima[band].max(factors[k]);
                 sums[band].0 += grid.area(k) * factors[k];
                 sums[band].1 += grid.area(k);

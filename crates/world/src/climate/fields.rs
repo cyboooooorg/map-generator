@@ -42,7 +42,8 @@ fn in_range(kelvin: f32) -> bool {
 /// # Errors
 ///
 /// [`ClimateError::TemperatureOutOfRange`] on the first cell with a step
-/// temperature outside [`TEMPERATURE_RANGE`] or not a number.
+/// temperature outside [`TEMPERATURE_RANGE`] or not a number;
+/// [`ClimateError::UnknownIceEdge`] for an ice edge of an unknown kind.
 ///
 /// # Panics
 ///
@@ -74,9 +75,12 @@ pub fn fields(
         warmest.push(hot);
         coldest.push(cold);
     }
-    let ice: Vec<u8> = (0..cells)
-        .map(|k| u8::from(sea[k] == 1 && iced(forcing.ice_edge, grid.point(k)[2])))
-        .collect();
+    let mut ice = Vec::with_capacity(cells);
+    for (k, &flag) in sea.iter().enumerate() {
+        ice.push(u8::from(
+            flag == 1 && iced(forcing.ice_edge, grid.point(k)[2])?,
+        ));
+    }
     let temperature = |v: Vec<f32>| Field {
         values: Values::F32(v),
         categorical: false,
@@ -102,15 +106,19 @@ pub fn fields(
 }
 
 /// Whether the ice edge covers a cell at `x = sin φ`.
-fn iced(edge: IceEdge, x: f64) -> bool {
-    match edge {
+///
+/// # Errors
+///
+/// [`ClimateError::UnknownIceEdge`] for an edge kind this engine does
+/// not know.
+fn iced(edge: IceEdge, x: f64) -> Result<bool, ClimateError> {
+    Ok(match edge {
         IceEdge::None => false,
         IceEdge::Cap { x: edge } => x.abs() >= edge,
         IceEdge::Belt { x: edge } => x.abs() <= edge,
         IceEdge::Global => true,
-        // An edge kind this engine does not know covers nothing.
-        _ => false,
-    }
+        _ => return Err(ClimateError::UnknownIceEdge),
+    })
 }
 
 #[cfg(test)]

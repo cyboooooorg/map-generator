@@ -6,7 +6,7 @@
 //! swing is weighted by its distance to the sea, and its temperature
 //! falls with its height by the planet's surface lapse rate
 //! (`science::energy_balance::spatial`; `docs/science/surface-temperature.md`,
-//! "What the map will do"). The map reads only the keyframe's physical
+//! "What the map does"). The map reads only the keyframe's physical
 //! forcings: it never feeds anything back into the system engine.
 
 mod fields;
@@ -27,7 +27,7 @@ pub use steps::{Steps, coast_factors, steps};
 pub const BAND_WIDTH: f64 = 2.0 / ZONAL_BANDS as f64;
 
 /// Why the climate of a body cannot be laid on the map.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum ClimateError {
     /// The keyframe carries no zonal climate (no surface, or a tidally
     /// locked rotator, #604).
@@ -39,6 +39,13 @@ pub enum ClimateError {
         /// Its temperature, K.
         kelvin: f32,
     },
+    /// The air holds a gas the radiation laws have no weight field for.
+    UnknownGas {
+        /// The gas's code.
+        gas: String,
+    },
+    /// The ice edge is of a kind this engine does not know.
+    UnknownIceEdge,
 }
 
 impl fmt::Display for ClimateError {
@@ -49,6 +56,8 @@ impl fmt::Display for ClimateError {
                 f,
                 "world.climate.temperature-out-of-range: cell={cell}, kelvin={kelvin}"
             ),
+            ClimateError::UnknownGas { gas } => write!(f, "world.climate.unknown-gas: gas={gas}"),
+            ClimateError::UnknownIceEdge => write!(f, "world.climate.unknown-ice-edge"),
         }
     }
 }
@@ -73,16 +82,15 @@ impl Forcing {
     /// # Errors
     ///
     /// [`ClimateError::NoZonalProfile`] when the state has no surface or
-    /// its surface no zonal climate.
+    /// its surface no zonal climate; [`ClimateError::UnknownGas`] when
+    /// its air holds a gas without a weight field.
     pub fn read(state: &PlanetState) -> Result<Forcing, ClimateError> {
         let surface = state.surface.as_ref().ok_or(ClimateError::NoZonalProfile)?;
         let zonal = surface.zonal.as_ref().ok_or(ClimateError::NoZonalProfile)?;
-        let (pressure, air) = surface
-            .atmosphere
-            .as_ref()
-            .map_or((Bar(0.0), Weights::default()), |atmosphere| {
-                (*atmosphere.surface_pressure.value(), weights(atmosphere))
-            });
+        let (pressure, air) = match surface.atmosphere.as_ref() {
+            Some(atmosphere) => (*atmosphere.surface_pressure.value(), weights(atmosphere)?),
+            None => (Bar(0.0), Weights::default()),
+        };
         let lapse = surface_lapse_rate(
             pressure,
             *state.bulk.surface_gravity.value(),
@@ -99,18 +107,31 @@ impl Forcing {
 
 /// The weights of the gases of `atmosphere`, bar, one [`Weights`] field
 /// per [`Gas`]; a gas it lacks is none.
-fn weights(atmosphere: &Atmosphere) -> Weights {
-    let w = |gas: Gas| atmosphere.partial.get(&gas).map_or(0.0, |p| p.value().0);
-    Weights {
-        n2: w(Gas::N2),
-        co2: w(Gas::Co2),
-        h2o: w(Gas::H2o),
-        ch4: w(Gas::Ch4),
-        nh3: w(Gas::Nh3),
-        so2: w(Gas::So2),
-        o2: w(Gas::O2),
-        ar: w(Gas::Ar),
+///
+/// # Errors
+///
+/// [`ClimateError::UnknownGas`] for a gas without a [`Weights`] field.
+fn weights(atmosphere: &Atmosphere) -> Result<Weights, ClimateError> {
+    let mut air = Weights::default();
+    for (gas, weight) in &atmosphere.partial {
+        let bar = weight.value().0;
+        match gas {
+            Gas::N2 => air.n2 = bar,
+            Gas::Co2 => air.co2 = bar,
+            Gas::H2o => air.h2o = bar,
+            Gas::Ch4 => air.ch4 = bar,
+            Gas::Nh3 => air.nh3 = bar,
+            Gas::So2 => air.so2 = bar,
+            Gas::O2 => air.o2 = bar,
+            Gas::Ar => air.ar = bar,
+            other => {
+                return Err(ClimateError::UnknownGas {
+                    gas: other.code().to_string(),
+                });
+            }
+        }
     }
+    Ok(air)
 }
 
 /// The value at `x = sin φ` of the band means `rows`, each taken as the
@@ -126,7 +147,7 @@ pub fn band_value(rows: &[f64; ZONAL_BANDS], x: f64) -> f64 {
 
 /// The band that holds `x = sin φ`: `⌊(x + 1) / h⌋`, held within the
 /// bands.
-pub(crate) fn band_of(x: f64) -> usize {
+pub fn band_of(x: f64) -> usize {
     (((x + 1.0) / BAND_WIDTH).floor().max(0.0) as usize).min(ZONAL_BANDS - 1)
 }
 
