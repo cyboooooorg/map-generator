@@ -301,7 +301,7 @@ surface albedo raised to reproduce Earth.
   stands for a body whose air has no plateau of its own (a thick CO₂
   air, legacy `Body::plateau`), and taking it at the body's ozone keeps
   the floor from handing back the light the ozone holds in. The
-  ozone-free reference plateau (`balance::earth_moist_plateau`), the one
+  ozone-free reference plateau (`balance::EARTH_MOIST_PLATEAU`), the one
   checked against Goldblatt et al.'s 282 W/m², holds none by definition
   (`EARTH_PLATEAU_OZONE`, a `Definition:`): their limit is that of "a
   pure water atmosphere: neither any background gas nor any greenhouse

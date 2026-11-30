@@ -19,8 +19,6 @@
 //! see `docs/science/planet-atmospheres.md`, "The climate solver of the
 //! rewrite (study 25)".
 
-use std::sync::OnceLock;
-
 use crate::constants::{STANDARD_GRAVITY, STEFAN_BOLTZMANN};
 use crate::habitable::runaway_flux;
 use crate::radiation::column::{ColumnCache, Profile, outgoing_longwave, skin_temperature};
@@ -412,7 +410,7 @@ pub const SIMPSON_NAKAJIMA_W_M2: WattPerSquareMetre = WattPerSquareMetre(282.0);
 /// had it: argon neither absorbs nor changes the adiabat much (study 29:
 /// under 0.1 K on Earth), and the moist plateau and the radiation tests
 /// keep the air they were checked on. The air of Earth's moist plateau
-/// ([`earth_moist_plateau`]) and of the radiation tests.
+/// ([`EARTH_MOIST_PLATEAU`]) and of the radiation tests.
 pub const EARTH_DRY_AIR: PartialPressures = PartialPressures {
     n2: 0.78,
     co2: 4e-4,
@@ -550,7 +548,7 @@ fn settle_plateau(
 }
 
 /// Definition: the ozone column of the ozone-free reference plateau
-/// ([`earth_moist_plateau`]), none: the plateau checked against the
+/// ([`EARTH_MOIST_PLATEAU`]), none: the plateau checked against the
 /// Simpson–Nakajima limit ([`SIMPSON_NAKAJIMA_W_M2`]), Goldblatt et al.
 /// 2013's 282 W/m², that of "a pure water atmosphere: neither any
 /// background gas nor any greenhouse gas other than water" (*Nature
@@ -564,32 +562,27 @@ fn settle_plateau(
 /// the moist plateau", #761).
 pub const EARTH_PLATEAU_OZONE: DobsonUnit = DobsonUnit(0.0);
 
-/// The column's own moist plateau on Earth's dry air
-/// ([`EARTH_DRY_AIR`]), with all the water it can hold, without ozone
-/// ([`EARTH_PLATEAU_OZONE`]), on the standard gravity and the plateau's
-/// clear, saturated, fine column ([`Profile::PLATEAU`]), started from
-/// [`SIMPSON_NAKAJIMA_W_M2`]: the plateau checked against that limit,
-/// which a runaway's albedo binds at its star's limit
-/// ([`runaway_albedo`]) when its air holds no ozone. Solved once per
-/// process.
-pub fn earth_moist_plateau() -> WattPerSquareMetre {
-    static PLATEAU: OnceLock<WattPerSquareMetre> = OnceLock::new();
-    *PLATEAU.get_or_init(|| {
-        moist_plateau(
-            &EARTH_DRY_AIR,
-            EARTH_PLATEAU_OZONE,
-            Bar(f64::INFINITY),
-            STANDARD_GRAVITY,
-            Profile::PLATEAU,
-            &PLATEAU_SURFACES,
-            SIMPSON_NAKAJIMA_W_M2,
-            &mut ColumnCache::default(),
-        )
-    })
-}
+/// Calibration: the column's own moist plateau on Earth's dry air
+/// ([`EARTH_DRY_AIR`]), W/m², with all the water it can hold, without
+/// ozone ([`EARTH_PLATEAU_OZONE`]), on the standard gravity and the
+/// plateau's clear, saturated, fine column ([`Profile::PLATEAU`]): the
+/// plateau checked against the Simpson–Nakajima limit
+/// ([`SIMPSON_NAKAJIMA_W_M2`]), which a runaway's albedo binds at its
+/// star's limit ([`runaway_albedo`]) when its air holds no ozone.
+/// Solved by [`moist_plateau`] from [`SIMPSON_NAKAJIMA_W_M2`] over the
+/// [`PLATEAU_SURFACES`] (system engine 8, the gases' heat capacity read
+/// at their temperature, #828) and written down to the last bit: it
+/// settles in one step (the second moves it by under 1e-13 W/m²), and
+/// was solved once per process before (about 0.2 s, #806). A change of
+/// the column, its gases or the plateau's inputs moves it: tier 1
+/// (`the_earth_plateau_is_the_solved_plateau`) solves it again and
+/// fails until this value is re-measured. Page:
+/// `docs/science/radiative-transfer.md`, "Calibration of Earth's moist
+/// plateau".
+pub const EARTH_MOIST_PLATEAU: WattPerSquareMetre = WattPerSquareMetre(289.710_702_926_243_1);
 
 /// The moist plateau of Earth's dry air ([`EARTH_DRY_AIR`]) holding
-/// `ozone` in its infrared column, otherwise as [`earth_moist_plateau`]
+/// `ozone` in its infrared column, otherwise as [`EARTH_MOIST_PLATEAU`]
 /// (all the water it can hold, the standard gravity,
 /// [`Profile::PLATEAU`]), started from it, through `cache`: the floor
 /// of a runaway's own plateau, taken at the runaway's own ozone. Ozone's
@@ -599,10 +592,10 @@ pub fn earth_moist_plateau() -> WattPerSquareMetre {
 /// altitude that radiates at a lower temperature"); a floor without it
 /// would hand an ozone-bearing runaway a plateau its air cannot send
 /// out (#761). No ozone (zero, or a negative or NaN column read as
-/// none) returns [`earth_moist_plateau`] itself, solved once.
+/// none) returns [`EARTH_MOIST_PLATEAU`] itself, with no solve.
 pub fn earth_moist_plateau_under(ozone: DobsonUnit, cache: &mut ColumnCache) -> WattPerSquareMetre {
     let Some(ozone) = floor_ozone(ozone) else {
-        return earth_moist_plateau();
+        return EARTH_MOIST_PLATEAU;
     };
     moist_plateau(
         &EARTH_DRY_AIR,
@@ -611,14 +604,14 @@ pub fn earth_moist_plateau_under(ozone: DobsonUnit, cache: &mut ColumnCache) -> 
         STANDARD_GRAVITY,
         Profile::PLATEAU,
         &PLATEAU_SURFACES,
-        earth_moist_plateau(),
+        EARTH_MOIST_PLATEAU,
         cache,
     )
 }
 
 /// The ozone column [`earth_moist_plateau_under`] solves a floor under:
 /// `None` for no ozone, a column of zero, a negative or a NaN one, whose
-/// floor is [`earth_moist_plateau`] itself.
+/// floor is [`EARTH_MOIST_PLATEAU`] itself.
 fn floor_ozone(ozone: DobsonUnit) -> Option<DobsonUnit> {
     (ozone.0 > 0.0).then_some(ozone)
 }
@@ -637,7 +630,7 @@ pub const RUNAWAY_ALBEDO: (f64, f64) = (0.0, 0.9);
 /// (the unit of [`runaway_flux`]'s flux), held
 /// within [`RUNAWAY_ALBEDO`] (a `Definition:` of study 25, "The runaway
 /// branch"; legacy `moist_albedo`, whose `REFERENCE_ALBEDO` is not
-/// ported). On the rewrite's Earth plateau ([`earth_moist_plateau`],
+/// ported). On the rewrite's Earth plateau ([`EARTH_MOIST_PLATEAU`],
 /// about 289.7 W/m²) it is about 0.23 round the Sun: a consequence of the
 /// plateau, not a target (study 25 derived 0.247 from legacy's
 /// 283.5 W/m²). A NaN plateau reads as the least albedo.

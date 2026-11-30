@@ -1105,7 +1105,8 @@ the Bond albedo are there too (change 2b-2).
   9.6 µm band lies in the window that sets the limit, and an ozone-free
   floor would give an ozone-bearing runaway up to 0.35 W/m² (at 300 DU)
   its air cannot send out. The ozone-free reference plateau
-  (`balance::earth_moist_plateau`, 289.710 W/m²), the one checked
+  (`balance::EARTH_MOIST_PLATEAU`, 289.710 W/m², a `Calibration:`
+  constant since #806, see below), the one checked
   against Goldblatt et al.'s 282 W/m², holds no ozone by definition
   (`EARTH_PLATEAU_OZONE`, a `Definition:`), as their pure water
   atmosphere holds none; Earth's 300 DU lower it to 289.356 W/m². It
@@ -2022,6 +2023,20 @@ uses them. Manabe & Wetherald 1967, once in this list, was read in
 study 33. The page no longer relies on the CRC polarizabilities. Bucholtz
 1995's tables, missing from the audit, were read later on the
 publisher's page (Tables 1 to 5).
+
+**Calibration of Earth's moist plateau** (#806). `EARTH_MOIST_PLATEAU`,
+289.7107029262431 W/m², is the column's own moist plateau on Earth's
+dry air, without ozone, solved by `balance::moist_plateau` from the
+Simpson–Nakajima limit and written down to the last bit, so that no
+process pays the 0.2 s of its solve (10 of the draws of seeds 1 to 40
+each gained 0.22 s). Searched and not found: a published plateau for
+this column (Earth's N₂, O₂ and CO₂ under saturated water, no ozone);
+Goldblatt et al. 2013's 282 W/m² is for pure water, and the tier-1
+test `the_moist_plateau_is_goldblatts` holds the constant within its
+tolerance of it. The value is the model's: a change of the column, its
+gases or the plateau's inputs moves it, and tier 1
+(`the_earth_plateau_is_the_solved_plateau`) solves it again and fails
+until it is re-measured. Solved on system engine 8 (#828).
 
 ## Sources
 
