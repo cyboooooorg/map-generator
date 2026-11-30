@@ -12,6 +12,12 @@ which terms, and how it was derived. Study 35 (Wiki
 `35-stellar-spectra-audit`, issue #655) chose the tests; the total comes
 with #715.
 
+`rfmip-sun.tsv` holds the Sun at the same 51 sites, in the same order:
+the cosine of each site's solar zenith angle and its total solar
+irradiance, so that the shortwave's field tests light each site's column
+with the beam at its own angle, as the line-by-line reference does
+(issue #851).
+
 `rfmip-longwave.tsv` holds the clear-sky field of all 100 sites the
 infrared column is tested on (`science::radiation::column::rfmip_tests`):
 in tier 3 methane's and N₂O's steps from pre-industrial to present day,
@@ -41,6 +47,15 @@ tabs:
   pressure, Pa; present-day temperature, K, and water vapour, mol per mol
   of dry air; the same at +4 K; the water at +4 K at constant relative
   humidity. The CO₂ experiments keep the present-day profiles.
+
+`rfmip-sun.tsv`, the same way but with no kind leading the rows:
+
+- `site mu0 tsi`: one of the 51 sunlit sites (its index in the files,
+  as in `rfmip-profiles.tsv`'s `S` rows, in their order), the cosine of
+  its `solar_zenith_angle`, and its `total_solar_irradiance`, W/m² (on a
+  plane facing the Sun). Their product is the `S` row's sunlight at the
+  top to its four decimals (relative 4.4e-7 at worst); the tests check
+  it to 1e-5.
 
 `rfmip-longwave.tsv`, the same way:
 
@@ -114,6 +129,9 @@ The test quotes the five line-by-line codes' values from Pincus et al.
   takes the same terms and attribution; its changes: present day's
   profiles of the 100 sites, the weights renormalised, water and ozone
   moved from the layers to the levels, the values rounded.
+  `rfmip-sun.tsv` takes them too; its changes: the 51 sunlit sites
+  only, the cosine taken of the zenith angle, the values printed to
+  eight significant digits.
 - **Terms of the fluxes**: the LBLRTM and RRTMGP files are licensed under
   CC BY-NC-SA 4.0 (and the CMIP6 terms of use,
   `https://pcmdi.llnl.gov/CMIP6/TermsOfUse`). No data derived from them
@@ -134,6 +152,18 @@ file, `ozone`, `surface_temperature`, `surface_emissivity`,
 other variables equal; the other nine matched again that day; the two
 `rlu` files and their views on 2026-11-27, their checksums equal to
 ESGF's).
+`rfmip-sun.tsv` was not written by `tools/rfmip-shortwave`: it was
+extracted on 2026-11-30, for #851, from an ESGF OPeNDAP text view
+(`.ascii`) of the input file's `surface_albedo`, `solar_zenith_angle`,
+`total_solar_irradiance` and `profile_weight`, with a Python script
+(a probe's, not kept in the repository): μ₀ is the
+cosine of the zenith angle in degrees, the sites kept are those with μ₀
+above 0, and each value is the float32 of the file printed to eight
+significant digits. The same view's `profile_weight` and
+`surface_albedo` match `rfmip-profiles.tsv`'s `S` rows. The file has
+the SHA-256
+`552d1a3e07e81cc9465aabb46723f65a0b464e6f1e800707cc8de5df3e1a976d`;
+`fetch.sh` does not check it.
 `rfmip-longwave.tsv` has the SHA-256
 `c4d118bec7a3d1ca16a5eec5df6b4ee84f83d07e82e7703240a72c8d0ce9cbff`;
 rebuilding wrote `rfmip-profiles.tsv` byte for byte again. `fetch.sh`
@@ -170,6 +200,8 @@ weighted fluxes to four decimals.
   only water, so that the gases the column lacks (ozone, O₂, CH₄, N₂O)
   cancel. The total cannot be compared until the column holds ozone and
   O₂ (#653, then #715).
-- The column takes its fixed slant (diffusivity 1.66) and the table's
-  Sun, not each site's zenith angle and the reference's solar spectrum.
+- The column takes the beam at each site's zenith angle
+  (`rfmip-sun.tsv`) and its diffuse light at its fixed slant
+  (diffusivity 1.66), under the table's Sun, not the reference's solar
+  spectrum.
 - Weighted, not per site: the column's error at each site is not tested.

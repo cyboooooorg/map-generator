@@ -9,9 +9,10 @@
 //!
 //! The total is not compared: the reference holds ozone, O₂, CH₄ and N₂O,
 //! which the column lacks (#653); a difference between two experiments
-//! that change only CO₂, or only water, cancels them. The column takes
-//! its fixed slant (`spectrum::DIFFUSIVITY`), not each site's zenith
-//! angle, and the table's Sun.
+//! that change only CO₂, or only water, cancels them. Each site's column
+//! is lit by the beam at its own zenith angle, as the reference's
+//! (`crates/science/data/rfmip-sun.tsv`), its diffuse light at the
+//! column's fixed slant (`spectrum::DIFFUSIVITY`), under the table's Sun.
 
 use crate::constants::{SOLAR_EFFECTIVE_TEMPERATURE, STANDARD_GRAVITY};
 use crate::radiation::column::Levels;
@@ -24,6 +25,11 @@ use crate::radiation::test_points::EARTH_AIR;
 
 /// The field (see the module's documentation).
 const TABLE: &str = include_str!("../../data/rfmip-profiles.tsv");
+
+/// The Sun at each sunlit site of the field: its index, the cosine of
+/// its zenith angle and the total solar irradiance (see
+/// `crates/science/data/RFMIP.md`).
+const SUN: &str = include_str!("../../data/rfmip-sun.tsv");
 
 /// Definition: Pascals per bar, a unit conversion.
 const PA_PER_BAR: f64 = 1e5;
@@ -115,14 +121,19 @@ const CO2_RANGE_TOLERANCE_W_M2: f64 = 0.14;
 /// `35-stellar-spectra-audit`).
 const WATER_TOLERANCE_W_M2: f64 = 0.30;
 
-/// One sunlit site of the field: its weight over the whole field, the
-/// sunlight at its top, W/m², its surface albedo, and its levels from the
+/// One sunlit site of the field: its index in the RFMIP files, its weight
+/// over the whole field, the sunlight at its top, W/m², the cosine of
+/// its Sun's zenith angle and the total solar irradiance, W/m² (from
+/// [`SUN`]), its surface albedo, and its levels from the
 /// surface up: pressure, Pa, then temperature, K, and water, mol per mol
 /// of dry air, at present day, at +4 K, and the water at +4 K at constant
 /// relative humidity.
 struct Site {
+    index: usize,
     weight: f64,
     sunlight: f64,
+    mu0: f64,
+    irradiance: f64,
     albedo: f64,
     levels: Vec<[f64; 6]>,
 }
@@ -145,12 +156,19 @@ fn field() -> Field {
             "X" => field
                 .experiments
                 .push((fields[1].parse().expect("an index"), number(2))),
-            "S" => field.sites.push(Site {
-                weight: number(2),
-                sunlight: number(3),
-                albedo: number(4),
-                levels: Vec::new(),
-            }),
+            "S" => {
+                let index: usize = fields[1].parse().expect("a site index");
+                let (mu0, irradiance) = sun(index);
+                field.sites.push(Site {
+                    index,
+                    weight: number(2),
+                    sunlight: number(3),
+                    mu0,
+                    irradiance,
+                    albedo: number(4),
+                    levels: Vec::new(),
+                });
+            }
             "L" => {
                 let site = field.sites.last_mut().expect("a site first");
                 site.levels.push(std::array::from_fn(|i| number(i + 1)));
@@ -159,6 +177,20 @@ fn field() -> Field {
         }
     }
     field
+}
+
+/// The cosine of the zenith angle of site `index`'s Sun and its total
+/// solar irradiance, W/m², from [`SUN`].
+fn sun(index: usize) -> (f64, f64) {
+    SUN.lines()
+        .filter(|l| !l.starts_with('#'))
+        .map(|l| l.split('\t').collect::<Vec<_>>())
+        .find(|f| f[0].parse::<usize>().expect("a site index") == index)
+        .map(|f| {
+            let number = |i: usize| -> f64 { f[i].parse().expect("a number") };
+            (number(1), number(2))
+        })
+        .unwrap_or_else(|| panic!("rfmip-sun.tsv has no site {index}"))
 }
 
 impl Field {
@@ -216,6 +248,7 @@ impl Field {
                     haze: (0.0, 1.0),
                     rayleigh_550: rayleigh_depth_550(&column.levels[0].gases, STANDARD_GRAVITY.0),
                     column: Some(&column),
+                    mu0: site.mu0,
                 };
                 let budget = Paths::through(&air, &bands).budget(site.albedo, 0.0);
                 site.weight * site.sunlight * budget.air
@@ -302,6 +335,18 @@ fn the_field_is_whole() {
     for site in &f.sites {
         assert_eq!(site.levels.len(), levels);
         assert!(site.sunlight > 0.0 && site.weight > 0.0);
+        // The two files agree: the sunlight at the top is the irradiance
+        // on a plane facing the Sun times the cosine, to the 4 decimals
+        // rfmip-profiles.tsv keeps of it (a relative 1e-6 at the least
+        // sunlight, 55.78 W/m²).
+        assert!(site.mu0 > 0.0 && site.mu0 <= 1.0, "site {}", site.index);
+        assert!(
+            (site.irradiance * site.mu0 / site.sunlight - 1.0).abs() < 1e-5,
+            "site {}: {} against {}",
+            site.index,
+            site.irradiance * site.mu0,
+            site.sunlight
+        );
         assert!(
             site.levels.windows(2).all(|w| w[0][0] > w[1][0]),
             "surface first"

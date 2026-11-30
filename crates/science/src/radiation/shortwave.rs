@@ -6,10 +6,12 @@
 //! cloud tops ([`CLOUD_TOP_SHARE`] of the surface pressure): CO2's and
 //! water's lines and continua absorb from 0.7 um to 5 um, Rayleigh
 //! scattering is shared among the pieces by their mass, and each piece is
-//! a two-stream layer ([`layer`]), stacked by adding ([`Stack`]). Above
+//! a two-stream layer under diffuse light and the Sun's beam at
+//! [`Air::mu0`] ([`beam_layer`]), stacked by adding ([`Stack`]). Above
 //! them all, the air's ozone ([`Air::ozone`]) is a pure absorber whose
 //! cross-sections take each band's light from 0.2 to 1.1 um
-//! ([`super::ozone`]).
+//! ([`super::ozone`]); the haze on top and the water clouds at their
+//! tops are diffuse pairs that turn the beam diffuse ([`Stack::over`]).
 //!
 //! Within a band, CO2's and water's g-points overlap at random, as in
 //! the longwave column (Lacis & Oinas 1991, *JGR* 96, 9027): each pair
@@ -300,13 +302,6 @@ pub(crate) fn layer_fast(absorption: f32, scattering: f32) -> (f32, f32) {
 /// in the light it absorbs, with the beam set so that its flux times
 /// `μ₀` is `S₀/4` (`docs/science/radiative-transfer.md`, "The direct
 /// beam", the angle).
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "the per-level shortwave (#851) reads it from its next step"
-    )
-)]
 pub(crate) const INSOLATION_WEIGHTED_COS: f64 = 2.0 / 3.0;
 
 /// Source: Meador & Weaver 1980 (*J. Atmos. Sci.* 37, 630), `γ₃`, the
@@ -314,49 +309,21 @@ pub(crate) const INSOLATION_WEIGHTED_COS: f64 = 2.0 / 3.0;
 /// function (`g` = 0, Rayleigh's): `1/2` in every closure, Eddington's
 /// `(2 − 3gμ₀)/4` and PIFM's `1/2 − ¾gμ₀` alike (as
 /// `calc_two_stream_gammas_sw` of ECMWF's ecRad writes them).
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "the per-level shortwave (#851) reads it from its next step"
-    )
-)]
 const RAYLEIGH_GAMMA3: f64 = 0.5;
 
 /// Source: ECMWF's ecRad, `calc_reflectance_transmittance_sw`
 /// (`radiation_two_stream.F90`): the floor of `k² = γ₁² − γ₂²`, so that
 /// a layer that only scatters (`k` = 0, where the beam's fractions are
 /// 0/0) is solved with `k` = 1e-6.
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "the per-level shortwave (#851) reads it from its next step"
-    )
-)]
 const K_SQUARED_FLOOR: f64 = 1e-12;
 
 /// Source: ecRad, `calc_reflectance_transmittance_sw`: `μ₀` is moved
 /// when `|1 − kμ₀|` is within this many machine epsilons (of an `f64`).
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "the per-level shortwave (#851) reads it from its next step"
-    )
-)]
 const SINGULAR_EPSILONS: f64 = 1000.0;
 
 /// Source: ecRad, `calc_reflectance_transmittance_sw`: `μ₀` is then
 /// multiplied by one minus this many machine epsilons (of the working
 /// precision).
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "the per-level shortwave (#851) reads it from its next step"
-    )
-)]
 const SHIFT_EPSILONS: f64 = 10.0;
 
 /// A homogeneous layer under diffuse light and under the Sun's beam:
@@ -365,13 +332,6 @@ const SHIFT_EPSILONS: f64 = 10.0;
 /// beam it reflects into the upward diffuse stream, lets through
 /// unscattered, and scatters into the downward diffuse stream at its
 /// base.
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "the per-level shortwave (#851) reads it from its next step"
-    )
-)]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Beam {
     pub(crate) ref_diff: f64,
@@ -403,13 +363,6 @@ pub(crate) struct Beam {
 /// off the 0/0 at `kμ₀ = 1` ([`SINGULAR_EPSILONS`], [`SHIFT_EPSILONS`]),
 /// and `R_dir` is clipped to `[0, 1]`, `T_dir,diff` to `[0, 1 − R_dir]`
 /// (`docs/science/radiative-transfer.md`, "The direct beam").
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "the per-level shortwave (#851) reads it from its next step"
-    )
-)]
 pub(crate) fn beam_layer(absorption: f64, scattering: f64, mu0: f64) -> Beam {
     let (ref_diff, trans_diff) = layer(absorption, scattering);
     let (ref_dir, trans_dir_dir, trans_dir_diff) = direct(absorption, scattering, mu0);
@@ -428,13 +381,6 @@ pub(crate) fn beam_layer(absorption: f64, scattering: f64, mu0: f64) -> Beam {
 /// and denominators are differences of nearly equal terms when the layer
 /// barely absorbs (`k` → 0) or `kμ₀` is near 1, which single precision
 /// loses (ecRad's own comment says the routine is not secure in it).
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "the per-level shortwave (#851) reads it from its next step"
-    )
-)]
 #[inline]
 pub(crate) fn beam_layer_fast(absorption: f32, scattering: f32, mu0: f32) -> Beam {
     let (ref_diff, trans_diff) = layer_fast(absorption, scattering);
@@ -451,13 +397,6 @@ pub(crate) fn beam_layer_fast(absorption: f32, scattering: f32, mu0: f32) -> Bea
 
 /// The beam's fractions of [`beam_layer`]: `(R_dir, T_dir,dir,
 /// T_dir,diff)`, per unit of the beam's flux on a horizontal plane.
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "the per-level shortwave (#851) reads it from its next step"
-    )
-)]
 fn direct(absorption: f64, scattering: f64, mu0: f64) -> (f64, f64, f64) {
     let (absorption, scattering) = (absorption.max(0.0), scattering.max(0.0));
     let tau = absorption + scattering;
@@ -498,54 +437,115 @@ fn direct(absorption: f64, scattering: f64, mu0: f64) -> (f64, f64, f64) {
 }
 
 /// The layers above the ground, from the top down, stacked: their
-/// reflectance to the light from above (`down`) and from below (`up`),
-/// and their transmission.
+/// reflectance to the diffuse light from above (`down`) and from below
+/// (`up`), their diffuse transmission (`through`, the same both ways),
+/// and, per unit of the Sun's beam on a horizontal plane at their top,
+/// the beam they send back up as diffuse light at their top
+/// (`ref_dir`), let through unscattered (`trans_dir_dir`) and send down
+/// as diffuse light at their base (`trans_dir_diff`), the light
+/// reflected back and forth between the layers counted (the adding
+/// method, `docs/science/radiative-transfer.md`, "The direct beam").
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Stack {
     pub(crate) down: f64,
     pub(crate) up: f64,
     pub(crate) through: f64,
+    pub(crate) ref_dir: f64,
+    pub(crate) trans_dir_dir: f64,
+    pub(crate) trans_dir_diff: f64,
+}
+
+/// `1 / (1 − a b)`, the light reflected back and forth between a
+/// reflectance `a` above and `b` below. Where both are 1 there is no
+/// light to bounce: a stack that reflects all the light lets none
+/// through, and every term the bounce multiplies holds that
+/// transmission, so the bounce is 0 there rather than infinite (which
+/// would give NaN).
+fn bounce(a: f64, b: f64) -> f64 {
+    let gap = 1.0 - a * b;
+    if gap > 0.0 { 1.0 / gap } else { 0.0 }
 }
 
 impl Stack {
     /// Definition: nothing, a stack that reflects nothing and lets all
-    /// the light through.
+    /// the light through, the beam unscattered.
     pub(crate) const EMPTY: Stack = Stack {
         down: 0.0,
         up: 0.0,
         through: 1.0,
+        ref_dir: 0.0,
+        trans_dir_dir: 1.0,
+        trans_dir_diff: 0.0,
     };
 
+    /// The stack with the homogeneous layer `layer` under it, the beam
+    /// carried through ([`beam_layer`]).
+    pub(crate) fn over_beam(self, layer: Beam) -> Stack {
+        self.then(Stack {
+            down: layer.ref_diff,
+            up: layer.ref_diff,
+            through: layer.trans_diff,
+            ref_dir: layer.ref_dir,
+            trans_dir_dir: layer.trans_dir_dir,
+            trans_dir_diff: layer.trans_dir_diff,
+        })
+    }
+
     /// The stack with a symmetric layer of reflectance `r` and
-    /// transmission `t` under it, the light reflected back and forth
-    /// between them.
+    /// transmission `t` under it, a layer with no beam of its own (the
+    /// haze, the water clouds): it treats the beam as diffuse light, so
+    /// that the light under it is all diffuse. A pair that reflects
+    /// nothing and lets all the light through (`r` = 0, `t` = 1) is no
+    /// layer, and leaves the stack, its beam included, as it is.
     pub(crate) fn over(self, r: f64, t: f64) -> Stack {
-        let bounce = 1.0 / (1.0 - self.up * r);
-        Stack {
-            down: self.down + self.through * self.through * r * bounce,
-            up: r + t * t * self.up * bounce,
-            through: self.through * t * bounce,
+        if r == 0.0 && t == 1.0 {
+            return self;
         }
+        self.then(Stack {
+            down: r,
+            up: r,
+            through: t,
+            ref_dir: r,
+            trans_dir_dir: 0.0,
+            trans_dir_diff: t,
+        })
     }
 
     /// The stack with the stack `below` under it (the adding of two
-    /// stacks; each transmits the same both ways).
+    /// stacks; each transmits the diffuse light the same both ways). The
+    /// beam that leaves `self` unscattered meets `below` as a beam; the
+    /// diffuse light it makes between them bounces as the diffuse light
+    /// does (`adding_ica_sw` of ECMWF's ecRad, after Lacis & Hansen 1974
+    /// and Shonk & Hogan 2008, as cited there).
     pub(crate) fn then(self, below: Stack) -> Stack {
-        let bounce = 1.0 / (1.0 - self.up * below.down);
+        let bounce = bounce(self.up, below.down);
+        // The beam's diffuse light between the two stacks, going down
+        // and going up.
+        let down_between =
+            (self.trans_dir_diff + self.up * self.trans_dir_dir * below.ref_dir) * bounce;
+        let up_between = self.trans_dir_dir * below.ref_dir + below.down * down_between;
         Stack {
             down: self.down + self.through * self.through * below.down * bounce,
             up: below.up + below.through * below.through * self.up * bounce,
             through: self.through * below.through * bounce,
+            ref_dir: self.ref_dir + self.through * up_between,
+            trans_dir_dir: self.trans_dir_dir * below.trans_dir_dir,
+            trans_dir_diff: self.trans_dir_dir * below.trans_dir_diff
+                + below.through * down_between,
         }
     }
 
-    /// Over a ground of albedo `ground`: the share of the light reflected
-    /// to space, and the share the ground absorbs.
+    /// Over a ground of albedo `ground`, which reflects the beam and the
+    /// diffuse light alike: the share of the beam reflected to space, and
+    /// the share the ground absorbs.
     pub(crate) fn on(self, ground: f64) -> (f64, f64) {
-        let bounce = 1.0 / (1.0 - self.up * ground);
+        let bounce = bounce(self.up, ground);
+        // The diffuse light coming down onto the ground, then all of it.
+        let diffuse = (self.trans_dir_diff + self.up * ground * self.trans_dir_dir) * bounce;
+        let at_ground = self.trans_dir_dir + diffuse;
         (
-            self.down + self.through * self.through * ground * bounce,
-            self.through * (1.0 - ground) * bounce,
+            self.ref_dir + self.through * ground * at_ground,
+            (1.0 - ground) * at_ground,
         )
     }
 }
@@ -664,8 +664,8 @@ fn piece_depth_fast(piece: &Piece, lower: f32, upper: f32) -> f64 {
 
 /// What the air alone sets of the light's way: its ozone column, its
 /// methane haze (its reflectance and transmission), its Rayleigh depth
-/// at 550 nm and its column ([`super::column::levels`], `None` without
-/// air); the ground and the clouds under it are the cover's
+/// at 550 nm, its column ([`super::column::levels`], `None` without
+/// air) and the Sun's angle; the ground and the clouds under it are the cover's
 /// ([`Paths::budget`]).
 pub(crate) struct Air<'a> {
     /// Ozone's vertical column, molecules per cm²
@@ -675,6 +675,9 @@ pub(crate) struct Air<'a> {
     pub(crate) haze: (f64, f64),
     pub(crate) rayleigh_550: f64,
     pub(crate) column: Option<&'a Levels>,
+    /// The cosine of the Sun's zenith angle the beam comes down at
+    /// ([`INSOLATION_WEIGHTED_COS`] for a global-mean column).
+    pub(crate) mu0: f64,
 }
 
 /// Ozone's points in one band: the weight of each and the stack of its
@@ -689,9 +692,9 @@ struct Ozone {
 
 impl Ozone {
     /// The points of band `band` (bluest first) under a column of
-    /// `column` molecules per cm²; `None` without ozone, or in a band
-    /// where it absorbs nothing.
-    fn of(band: usize, column: f64) -> Option<Ozone> {
+    /// `column` molecules per cm², lit by the beam at `mu0`; `None`
+    /// without ozone, or in a band where it absorbs nothing.
+    fn of(band: usize, column: f64, mu0: f64) -> Option<Ozone> {
         let table = &*CROSS_SECTIONS;
         let sigma = table.at(OZONE_LAYER_K).get(band)?;
         if column.is_nan() || column <= 0.0 || sigma.iter().all(|s| *s <= 0.0) {
@@ -705,7 +708,7 @@ impl Ozone {
         for (s, w) in sigma.iter().zip(&table.weights) {
             let depth = s * column;
             if DIFFUSIVITY * depth > THIN {
-                out.points[out.count] = (*w, Self::stack(depth));
+                out.points[out.count] = (*w, Self::stack(depth, mu0));
                 out.count += 1;
             } else {
                 thin_weight += w;
@@ -713,16 +716,16 @@ impl Ozone {
             }
         }
         if thin_weight > 0.0 {
-            out.points[out.count] = (thin_weight, Self::stack(thin_depth / thin_weight));
+            out.points[out.count] = (thin_weight, Self::stack(thin_depth / thin_weight, mu0));
             out.count += 1;
         }
         Some(out)
     }
 
-    /// The stack of a pure absorber of vertical depth `depth`.
-    fn stack(depth: f64) -> Stack {
-        let (r, t) = layer(depth, 0.0);
-        Stack::EMPTY.over(r, t)
+    /// The stack of a pure absorber of vertical depth `depth` under the
+    /// beam at `mu0`.
+    fn stack(depth: f64, mu0: f64) -> Stack {
+        Stack::EMPTY.over_beam(beam_layer(depth, 0.0, mu0))
     }
 
     /// Pushes onto `paths` the path of weight `weight` through `above`
@@ -775,8 +778,8 @@ impl Paths {
             let paths = bands
                 .iter()
                 .map(|&(scale, weight)| {
-                    let (r, t) = layer(0.0, air.rayleigh_550 * scale);
-                    (weight, top.over(r, t), Stack::EMPTY)
+                    let rayleigh = beam_layer(0.0, air.rayleigh_550 * scale, air.mu0);
+                    (weight, top.over_beam(rayleigh), Stack::EMPTY)
                 })
                 .collect();
             return Paths { paths };
@@ -795,22 +798,22 @@ impl Paths {
         let stacks = |depths: &dyn Fn(usize) -> f64, scale: f64| -> (Stack, Stack) {
             let (mut above, mut below) = (top, Stack::EMPTY);
             for (i, piece) in pieces.iter().enumerate() {
-                let (r, t) = layer_fast(
+                let layer = beam_layer_fast(
                     depths(i) as f32,
                     (air.rayleigh_550 * scale * piece.mass) as f32,
+                    air.mu0 as f32,
                 );
-                let (r, t) = (f64::from(r), f64::from(t));
                 if i < cloud_at {
-                    above = above.over(r, t);
+                    above = above.over_beam(layer);
                 } else {
-                    below = below.over(r, t);
+                    below = below.over_beam(layer);
                 }
             }
             (above, below)
         };
         let mut paths = Vec::with_capacity(bands.len() * 4);
         for (i, &(scale, weight)) in bands.iter().enumerate() {
-            let ozone = Ozone::of(i, air.ozone);
+            let ozone = Ozone::of(i, air.ozone, air.mu0);
             if i < first_absorbed {
                 let (above, below) = stacks(&|_| 0.0, scale);
                 push(&mut paths, ozone.as_ref(), weight, above, below);

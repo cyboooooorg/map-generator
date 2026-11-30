@@ -875,15 +875,18 @@ then it is compared with LBLRTM on RFMIP's field (#715). Meanwhile:
   only CO₂ or only water, so that the gases the column lacks cancel
   (`radiation::rfmip_tests`, profiles `crates/science/data/rfmip-profiles.tsv`,
   see `crates/science/data/RFMIP.md`; the references' six values are
-  quoted, their files' licence keeping derived data out). From
-  pre-industrial to present-day CO₂ the column gains 0.208 W/m², LBLRTM
+  quoted, their files' licence keeping derived data out). Each site's
+  column takes the beam at its own zenith angle, as LBLRTM does
+  (`crates/science/data/rfmip-sun.tsv`), and its diffuse light at the
+  fixed slant. From
+  pre-industrial to present-day CO₂ the column gains 0.212 W/m², LBLRTM
   0.201 and RRTMGP 0.168: within RRTMGP's error (0.033, the tolerance).
-  From 0.5 to 8 times present-day CO₂ it gains 2.154, LBLRTM 2.077 and
-  RRTMGP 2.139: 0.076 off, worse than RRTMGP's 0.062. From +4 K to +4 K
-  at constant relative humidity, the water alone, it gains 3.955, LBLRTM
-  4.210 and RRTMGP 4.165: 6 % short, against RRTMGP's 1 %. Both
-  tolerances are calibrations (below). The column takes its fixed slant,
-  not each site's zenith angle.
+  From 0.5 to 8 times present-day CO₂ it gains 2.195, LBLRTM 2.077 and
+  RRTMGP 2.139: 0.118 off, worse than RRTMGP's 0.062. From +4 K to +4 K
+  at constant relative humidity, the water alone, it gains 3.985, LBLRTM
+  4.210 and RRTMGP 4.165: 5 % short, against RRTMGP's 1 %. Both
+  tolerances are calibrations (below). Under the diffuse slant alone,
+  before the beam (#851), the column gained 0.208, 2.154 and 3.955.
 
 Kim & Ramanathan's Table 2 stays a test for the light reflected at the
 top: from 2.7 to 3.3 cm, −0.4 ± 0.2 W/m². Its absorbed half (+3.0 ± 1.0)

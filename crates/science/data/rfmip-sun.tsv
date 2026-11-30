@@ -1,0 +1,67 @@
+# RFMIP-IRF's Sun at its 51 sunlit sites: the cosine of each site's solar
+# zenith angle and the total solar irradiance at its top, for the shortwave's
+# field tests (science::radiation::rfmip_tests), which light each site's column
+# at its own angle as the line-by-line reference does.
+# Attribution: Pincus, R., Forster, P. M., Stevens, B. 2016, The Radiative
+# Forcing Model Intercomparison Project (RFMIP), Geosci. Model Dev. 9, 3447,
+# doi:10.5194/gmd-9-3447-2016; dataset input4MIPs.CMIP6.RFMIP.UColorado.
+# UColorado-RFMIP-1-2 (v20190401, hdl:21.14100/f379c294-f7bb-442d-bca7-64661d60780e),
+# University of Colorado.
+# Licence of this file (its data only, not the repository's code): CC BY-SA 4.0,
+# https://creativecommons.org/licenses/by-sa/4.0/, as rfmip-profiles.tsv (the
+# stricter reading of the source's terms). No warranty, as the source states.
+# Changes made: the 51 sunlit sites of 100 only, in rfmip-profiles.tsv's order;
+# the cosine taken of solar_zenith_angle (degrees); float32 values printed to
+# 8 significant digits. Details: crates/science/data/RFMIP.md.
+# site mu0 (cos solar_zenith_angle) total_solar_irradiance_w_m2
+0	0.53801642	1407.6794
+1	0.58551329	1406.6914
+6	0.912211	1404.3245
+8	0.24868515	1400.2247
+10	0.2536791	1400.2247
+11	0.10392231	1400.2247
+12	0.22658943	1395.2728
+14	0.32516266	1395.2728
+15	0.86811984	1389.3226
+18	0.1572279	1382.567
+20	0.3435248	1382.567
+21	0.60309894	1374.4634
+22	0.75494255	1366.7332
+25	0.43851901	1358.8998
+26	0.92764962	1358.8998
+27	0.60944417	1351.195
+28	0.84314613	1351.195
+30	0.458991	1343.1329
+31	0.30659791	1336.4031
+33	0.57374533	1325.3875
+37	0.56272667	1325.3875
+38	0.50339128	1321.0573
+39	0.56603853	1321.0573
+40	0.73814916	1321.0573
+45	0.042311425	1318.3413
+47	0.47025438	1316.8602
+49	0.40338646	1316.6515
+51	0.64517348	1316.6515
+53	0.60395592	1317.8969
+54	0.075824977	1320.3386
+55	0.10675345	1320.3386
+59	0.10713054	1323.9645
+60	0.40297289	1328.6812
+63	0.56167374	1334.9816
+66	0.2846609	1341.5548
+69	0.92992086	1341.5548
+72	0.32377376	1348.7488
+75	0.97761428	1356.363
+78	0.29531155	1372.7377
+82	0.85417359	1387.1989
+83	0.064603543	1387.1989
+85	0.39610768	1394.0092
+87	0.17619677	1394.0092
+89	0.84936078	1399.2019
+90	0.58649566	1399.2019
+93	0.58313742	1406.0684
+94	0.56041149	1406.0684
+95	0.15255307	1406.0684
+97	0.14254981	1407.5793
+98	0.33323344	1407.5793
+99	0.50744972	1407.5793

@@ -86,6 +86,80 @@ fn stacking_two_halves_gives_the_whole_layer() {
     }
 }
 
+/// The same for the beam: the adding of a layer's two halves under the
+/// beam ([`Stack::over_beam`], then [`Stack::then`]) is the whole layer's
+/// collimated solution, its diffuse pair and its three beam fractions
+/// (the adding method carries the beam exactly, `adding_ica_sw` of
+/// ecRad; `docs/science/radiative-transfer.md`, "The direct beam").
+#[test]
+fn stacking_two_halves_gives_the_whole_beam_layer() {
+    for mu0 in [INSOLATION_WEIGHTED_COS, 0.2, 1.0] {
+        for (a, s) in [(0.0, 0.8), (0.3, 0.0), (0.2, 0.5), (2.0, 0.1)] {
+            let whole = beam_layer(a, s, mu0);
+            let half = beam_layer(0.5 * a, 0.5 * s, mu0);
+            let one = Stack::EMPTY.over_beam(half);
+            for stack in [one.over_beam(half), one.then(one)] {
+                let at = format!("{mu0} {a} {s}: {stack:?} {whole:?}");
+                assert!((stack.down - whole.ref_diff).abs() < 1e-9, "{at}");
+                assert!((stack.up - whole.ref_diff).abs() < 1e-9, "{at}");
+                assert!((stack.through - whole.trans_diff).abs() < 1e-9, "{at}");
+                assert!((stack.ref_dir - whole.ref_dir).abs() < 1e-9, "{at}");
+                assert!(
+                    (stack.trans_dir_dir - whole.trans_dir_dir).abs() < 1e-9,
+                    "{at}"
+                );
+                assert!(
+                    (stack.trans_dir_diff - whole.trans_dir_diff).abs() < 1e-9,
+                    "{at}"
+                );
+            }
+        }
+    }
+}
+
+/// Review Focus 3 of the plan: over a white ground, an air that absorbs
+/// nothing (Rayleigh and a haze that only scatter, clouds up to a white
+/// deck that lets nothing through) sends all the light back: the albedo
+/// is 1 and the air absorbs nothing, with no NaN where the bounces'
+/// denominators `1 − R·R_below` reach zero.
+#[test]
+fn a_white_ground_under_a_conservative_air_reflects_everything() {
+    let bands = [(1.0, 0.5), (0.3, 0.5)];
+    for haze in [(0.0, 1.0), (0.3, 0.7)] {
+        let paths = Paths::through(
+            &Air {
+                ozone: 0.0,
+                haze,
+                rayleigh_550: 0.5,
+                column: None,
+                mu0: INSOLATION_WEIGHTED_COS,
+            },
+            &bands,
+        );
+        for cloud in [0.0, 0.5, 1.0] {
+            let budget = paths.budget(1.0, cloud);
+            assert!(
+                (budget.albedo - 1.0).abs() < 1e-9,
+                "{haze:?} {cloud}: {budget:?}"
+            );
+            assert!(budget.air.abs() < 1e-9, "{haze:?} {cloud}: {budget:?}");
+        }
+    }
+}
+
+/// The haze and the clouds are one reflectance and transmission pair
+/// each, with no beam of their own: the light under them is all diffuse
+/// (`docs/science/radiative-transfer.md`, "The direct beam", what stays
+/// diffuse).
+#[test]
+fn a_haze_turns_the_beam_diffuse() {
+    let rayleigh = beam_layer(0.0, 0.1, INSOLATION_WEIGHTED_COS);
+    let stack = Stack::EMPTY.over(0.3, 0.6).over_beam(rayleigh);
+    assert_eq!(stack.trans_dir_dir, 0.0, "{stack:?}");
+    let clear = Stack::EMPTY.over_beam(rayleigh);
+    assert!(clear.trans_dir_dir > 0.0, "{clear:?}");
+}
+
 /// [`piece_depth_fast`] is [`piece_depth`] in single precision, within
 /// 1e-5 of it (the legacy tolerance), over whole and cut pieces and over
 /// rates that grow, stay, start at zero or fall by nine decades.
@@ -144,6 +218,7 @@ fn paths_do_not_depend_on_the_ground() {
                 haze: (0.0, 1.0),
                 rayleigh_550,
                 column: Some(&column),
+                mu0: INSOLATION_WEIGHTED_COS,
             },
             &bands,
         );

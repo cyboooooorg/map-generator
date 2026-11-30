@@ -14,7 +14,7 @@ use super::column::{Profile, levels};
 use super::gases::PartialPressures;
 use super::ozone::molecules_per_cm2;
 use super::rayleigh::rayleigh_depth_550;
-use super::shortwave::{Air, Paths};
+use super::shortwave::{Air, INSOLATION_WEIGHTED_COS, Paths};
 use super::starlight::{StarBands, star_bands};
 use super::veils::{DECK_ALBEDO, HAZE_ABSORPTION, HAZE_ALBEDO, haze};
 use crate::units::{Dex, DobsonUnit, Fraction, Kelvin, MetrePerSecondSquared};
@@ -177,6 +177,7 @@ impl ShortwaveCache {
             haze: (h * HAZE_ALBEDO, 1.0 - h * (HAZE_ALBEDO + HAZE_ABSORPTION)),
             rayleigh_550: rayleigh_depth_550(gases, gravity_m_s2),
             column: column.as_ref(),
+            mu0: INSOLATION_WEIGHTED_COS,
         };
         let paths = Paths::through(&air, &star.bands);
         if self.airs.capacity() == 0 {
