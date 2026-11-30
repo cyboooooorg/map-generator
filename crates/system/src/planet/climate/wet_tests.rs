@@ -6,7 +6,7 @@ use super::body::ClimateBody;
 use super::carbon::thermostat;
 use super::fixture::{earth, moved};
 use super::settle::frozen_start;
-use super::wet::{Kept, boils, collapse_search, collapsed_climate, wet_balance};
+use super::wet::{Kept, boils, collapse_search, collapsed_climate, first_balance, wet_balance};
 use super::{COLLAPSE_ITERATIONS, COLLAPSE_STEP, COLLAPSE_TOLERANCE, Light, Numerics};
 use science::balance::{EARTH_DRY_AIR, TOLERANCE, absorbed, earth_moist_plateau, skin};
 use science::constants::STANDARD_GRAVITY;
@@ -748,4 +748,73 @@ fn a_noisy_rising_gap_keeps_its_steps_under_the_cap() {
             );
         }
     }
+}
+
+/// Definition: the three roots, K, of the synthetic excess of
+/// [`two_balances`]: a balance at 100 K, the excess falling back below
+/// zero at 110 K, and a second balance at 120 K, each gap wider than a
+/// scan step (3 K there), so the scan from [`TWO_BALANCES_BARE`] finds
+/// the first.
+const TWO_BALANCES: [f64; 3] = [100.0, 110.0, 120.0];
+
+/// Definition: the grey body the synthetic scan starts from, 80 K, below
+/// the first balance of [`TWO_BALANCES`].
+const TWO_BALANCES_BARE: f64 = 80.0;
+
+/// Definition: the light the synthetic surface absorbs, 100 W/m², which
+/// only scales the scan's steps.
+const TWO_BALANCES_ABSORBED: f64 = 100.0;
+
+/// A synthetic excess, W/m², with two balances ([`TWO_BALANCES`]):
+/// `1e-3 (t − 100)(t − 110)(t − 120)`, below zero under 100 K and
+/// between 110 and 120 K.
+fn two_balances(t: f64) -> f64 {
+    let [a, b, c] = TWO_BALANCES;
+    1e-3 * (t - a) * (t - b) * (t - c)
+}
+
+/// The first balance of [`two_balances`] from `seed` (#793).
+fn first_of_two(seed: Option<f64>) -> f64 {
+    first_balance(
+        two_balances,
+        TWO_BALANCES_ABSORBED,
+        TWO_BALANCES_BARE,
+        &Numerics::DEFAULT,
+        seed,
+    )
+    .unwrap()
+}
+
+/// A balance seeded with the last one finds the scan's balance, the
+/// first above the grey body, not the second one, wherever the seed lies
+/// near it; a seed with no bracket within a scan step below it falls back
+/// to the scan, bit for bit (#793).
+#[test]
+fn a_seeded_balance_finds_the_scans_first_balance() {
+    let scan = first_of_two(None);
+    assert!((scan - TWO_BALANCES[0]).abs() < TOLERANCE.0, "{scan}");
+    assert!(two_balances(scan) >= 0.0, "{scan}");
+    // The seed itself: the same bits, a balance solved again is the same.
+    assert_eq!(first_of_two(Some(scan)).to_bits(), scan.to_bits());
+    // Near it, below (the scan goes on up from the seed) and above
+    // (within one scan step).
+    for seed in [99.0, 99.99, 100.004, 100.3, 101.5, 102.5] {
+        let t = first_of_two(Some(seed));
+        assert!(
+            (t - scan).abs() < TOLERANCE.0,
+            "seed {seed}: {t} against {scan}"
+        );
+        assert!(two_balances(t) >= 0.0, "seed {seed}: {t}");
+    }
+    // More than a scan step above the first balance, inside its warm
+    // range: no bracket near the seed, the scan from the grey body.
+    for seed in [105.0, 109.0] {
+        assert_eq!(
+            first_of_two(Some(seed)).to_bits(),
+            scan.to_bits(),
+            "seed {seed}"
+        );
+    }
+    // Under the grey body: ignored.
+    assert_eq!(first_of_two(Some(70.0)).to_bits(), scan.to_bits());
 }

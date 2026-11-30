@@ -4513,6 +4513,35 @@ only (under 0.01 K); the tolerance is itself 1e-3 in `ln CO₂`, so the
 criterion on the CO₂ is the tolerance's own definition, and the
 temperature is what the test can show.
 
+#### The wet balance seeded with the last one (#793)
+
+The wet balance (`wet::first_balance`) scans from the grey body of the
+dry air up to the first surface temperature that sends out what it
+absorbs, by steps of at most `SCAN_RATIO`. A climate solves it again and
+again for airs that differ little (the condensation loop, the albedo's
+fixed point), and on Titan the scan spent about 7 of its 12 evaluations
+climbing from about 75 K to the same root near 92 K. Since #793 the body
+keeps the last balance it found and the next search starts from it:
+
+- below zero at the seed, the scan goes on up from the seed, by its own
+  steps;
+- at or above zero at the seed and below zero one `TOLERANCE` under it,
+  the seed is the balance, bit for bit (the upper end of a bracket of
+  the tolerance's width, what the root search returns);
+- at or above zero there too and below zero one scan step under it
+  (`seed / SCAN_RATIO`), the root search solves that bracket;
+- otherwise the scan starts from the grey body.
+
+The scan's rule is the first crossing on its steps from the grey body.
+The seed checks no point between the grey body and its bracket, so it
+finds the scan's balance unless a second, colder balance has appeared
+below the bracket since the seed was found (a pair of roots wider than
+a scan step, below the last balance, for an air close to the last one).
+That is the departure the seed accepts for its speed: on Titan's settle
+the evaluations of the climate's excess fall from 505 to 208
+(`a_seeded_balance_finds_the_scans_first_balance` holds the rule on a
+synthetic excess with two balances).
+
 #### Tidally locked rotators (issues #672 and #675)
 
 The solver takes a "locked" flag with the obliquity. A locked rotator
