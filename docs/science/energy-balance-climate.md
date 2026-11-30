@@ -306,8 +306,9 @@ the Illinois rule, to `ALBEDO_TOLERANCE_K` = 0.1 K, in at most 60 probes
 or evaluations. A search that does not bracket its turning point keeps
 its last finite probe, marked as not converged: a threshold is only the
 start of the fixed point. Only a search with no finite probe at all, not
-even at the ice line, fails with `system.interior.threshold-unbracketed`. The
-warm start reads only
+even at the ice line, fails with `system.interior.threshold-unbracketed`,
+which carries only the threshold (`covered` or `free`): the probe is
+always the ice line. The warm start reads only
 the warmer of its own temperature and $T_\text{free}$, so its search
 stops once its bracket lies at or under that temperature
 (`regula_falsi_over`): the maximum is the same to the bit. A body that
@@ -460,11 +461,26 @@ The engine departs from the science in these ways:
   plus the air column, 3.20 × 10⁸ J m⁻² K⁻¹, the value $\nu$ was fitted
   with.
 - **One ice extent per planet.** The albedo and the profile share one
-  ice edge for the whole planet.
-- **A companion's light rides the planet's orbit.**
+  ice edge for the whole planet, and the shape is built from the even
+  modes only, so the cap (or belt) is symmetric about the equator: the
+  two hemispheres have the same edge. A planet whose orbit or land and
+  sea split would ice the hemispheres differently (a strongly eccentric
+  orbit with the perihelion in one hemisphere's summer, land and sea
+  spread unevenly between north and south) gets one edge standing for
+  both, set by the annual mean.
+- **A companion's light rides the planet's orbit.** The seasonal solve
+  takes one orbit-mean flux per star at the planet's semi-major axis and
+  eccentricity (the same sources the rest of the climate reads) and
+  modulates every one of them by the planet's own $(a/r)^2$ over the
+  year. A companion star therefore has no season of its own: its
+  distance to the planet is taken to change with the planet's distance
+  to its host, and its own orbit adds nothing. The error is nil on a
+  circular orbit, and small when the companion gives a small share of the
+  flux; it grows with the planet's eccentricity and with the companion's
+  share of the light.
 - **Past $e \approx 0.95$ the perihelion passage is resolved more
   coarsely** (768 steps, the most the season grid takes).
-- **Hysteresis near the turning points.** Where an ice-free state and a
+- **No hysteresis near the turning points.** Where an ice-free state and a
   cap or belt at the end of the stable branch both balance, the engine
   keeps the ice. At 90° of tilt that is a belt of 17 % or more, over 2.5
   to 2.9 K (smaller belts are unstable: Rose et al. 2017's small

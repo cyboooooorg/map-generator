@@ -45,8 +45,9 @@ const STUDY_SEA: (f64, f64) = (3.20e8, 0.005e8);
 /// Earth air (0.99 bar of N₂, O₂ and CO₂).
 const VLADILO_AIR: (f64, f64) = (10.1e6, 0.02);
 
-/// Source: a tilt past 54.7°, where the ice forms as a belt (Rose, Cronin
-/// & Bitz 2017, *ApJ* 846, 28, § 2).
+/// Source: a tilt past 53.9° (derived: the pole's annual light passes the
+/// equator's; Nadeau & McGehee 2017 print about 54°), where the ice forms
+/// as a belt (Rose, Cronin & Bitz 2017, *ApJ* 846, 28, § 2).
 const BELT_TILT: f64 = 75.0;
 
 /// Definition: an eccentric orbit of the land-and-sea test, 48 steps.

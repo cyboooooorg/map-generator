@@ -86,8 +86,9 @@ const FINE_GRID: usize = 512;
 /// from the fine scan's, K.
 const TURNING_TOLERANCE: f64 = 0.01;
 
-/// Source: a tilt past 54.7°, where `P₂(cos β)` changes sign and the ice
-/// forms as a belt (Rose, Cronin & Bitz 2017, *ApJ* 846, 28, § 2).
+/// Source: a tilt past 53.9° (derived: the pole's annual light passes the
+/// equator's; Nadeau & McGehee 2017 print about 54°), where the ice forms
+/// as a belt (Rose, Cronin & Bitz 2017, *ApJ* 846, 28, § 2).
 const BELT_TILT: f64 = 75.0;
 
 /// Source: Rose, Cronin & Bitz 2017's heat-transport efficiency of
