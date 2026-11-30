@@ -20,7 +20,8 @@ private and rejects out-of-range values, also when deserialised. A field stores
 the unit the domain thinks in (au for an orbit, solar masses for a star); `From`
 converts both ways between such a unit and its SI one. `EarthRadius` is the IAU
 nominal equatorial radius (6378.1 km): a law fitted against the mean radius
-(6371 km) converts explicitly.
+(6371 km) converts explicitly. `KilogramPerSquareMetreSecond` (`kg/m2/s`) is a mass
+flux: evaporation, precipitation, runoff.
 
 ## Constants
 
@@ -209,6 +210,9 @@ rows, held at the 100 K and 6000 K rows outside them;
 `PartialPressures::dry_heat_capacity` takes a temperature, and
 `heat_capacity::STANDARD_TEMPERATURE` is the tables' 298.15 K (issue #828,
 [gas heat capacity](../../docs/science/gas-heat-capacity.md)).
+`radiation::column::moist_lapse_rate` gives the saturated adiabat in
+height, K/m, the column's own pseudo-adiabat turned by hydrostatics (study
+44, [precipitation](../../docs/science/precipitation.md)).
 See [OPACITY.md](data/OPACITY.md), [SPECTRA.md](data/SPECTRA.md),
 [RFMIP.md](data/RFMIP.md) (the field the shortwave is tested on), [radiative
 transfer](../../docs/science/radiative-transfer.md), [stellar
@@ -224,13 +228,30 @@ tabulated once per body, with its Legendre moments `∫ Pₙ S dx` for modes 0
 to 6; `Seasons`, `K` equal-time steps from the northern spring equinox
 (12 up to e = 0.3, doubling with the eccentricity to 768 at most), each with
 its exact time mean of `(a/r)²` and its declination (Vladilo et al. 2013,
-appendix A.5); `eccentric_anomaly`, `true_anomaly`, `legendre` and
-`legendre_integral`. `science::energy_balance::diffusion::diffusion` scales
+appendix A.5); `eccentric_anomaly`, `true_anomaly`, `legendre`,
+`legendre_integral` and `legendre_slope` (`(1 − x²) P′ₙ`, finite at the
+poles). `seasonal::seasonal` gives a `Profile`: the land and sea
+temperatures by band and step, and for the water cycle the mean
+temperature and the northward flux at the `ZONAL_EDGES` band edges
+(`edge_mean`, `edge_flux`, 0 at the poles) and the absorbed sunlight by
+band and step (`absorbed`).
+`science::energy_balance::diffusion::diffusion` scales
 Earth's `D_E` to an air, a rotation and a global mean surface temperature, at
 which the air's heat capacity is read, Earth's at
 `DIFFUSION_REFERENCE_TEMPERATURE` (298.15 K); `seasonal::Columns::of` reads
 the air column's heat capacity at the same temperature. See [the energy balance
 page](../../docs/science/energy-balance-climate.md#the-seasons).
+
+`science::energy_balance::moisture`: the zonal water cycle of study 44 on
+the seasonal profile. `water_cycle` gives the evaporation and `P − E` by
+band and step (`None` where no band can hold water), the energy flux's
+Hadley and eddy shares carrying the latent part of the engine's own `F`;
+`hadley_edge` the descending edge of the Hadley cell (Guendelman & Kaspi
+2019, clamped to the fit's range, capped at the pole);
+`evaporation_efficiency` the Penman share `η` (Siler, Roe, Armour & Feldl
+2018); `AVAILABLE_SHARE` the share of the absorbed sunlight available to
+evaporate, calibrated on Earth's 80 W m⁻². See [the precipitation
+page](../../docs/science/precipitation.md).
 
 `science::energy_balance::spatial`: the map's laws. `lapse_share`
 (gamma(p_s): 0 at or below 0.01 bar, 0.30 at 0.5 bar, 0.50 at or above

@@ -243,11 +243,13 @@ The study changed the design's split. The system engine computes the
 evaporation $E$ and $P - E$ per latitude band and season step, next to
 the temperature profile and from the same energy transport, and the
 timeline publishes them, with the latitude of the Hadley cell's
-descending branch $\Phi_w$ and the energy-flux equator $x_0$, which is
-where the energy flux $F$ changes sign (the engine publishes it in the
-trace as an annual mean only: the trace has no list value, so the monthly
-$x_0$ is not visible there; a list value would be a contract change for
-later). In the Hadley law $p_E$ is 1 atm, the study's normaliser and
+descending branch $\Phi_w$. The energy-flux equator $x_0$, where the
+energy flux $F$ changes sign (step 2 below), is not a timeline value: it
+is a node of the cause trace (`planet.surface.zonal.water.flux-equator`),
+which holds its annual mean, the latitude $\arcsin$ of the mean of the
+twelve monthly $x_0 = \sin\varphi$ (the trace has no list value, so the
+monthly $x_0$ is not visible there; a list value would be a contract
+change for later). In the Hadley law $p_E$ is 1 atm, the study's normaliser and
 Earth's standard surface pressure. `world` only spreads them over the
 cells with the relief and the coast. The reason is one code path per
 value: the water cycle is a partition of the energy flux the engine's balance already
@@ -263,9 +265,11 @@ Where the water cycle does not run, the study says: evaporation is 0
 where $e_s \ge p_s$ (the engine publishes no surface liquid there
 either); a tidally locked planet has no zonal profile (`Surface.zonal`
 is `None`, issue #604) and so no water cycle; a body without air has
-$p_s = 0$, outside the domain of $\eta$. A planet with air but no sea or
-no water inventory is not settled by the study: it is left to the land
-supply limit (#824) and to the plan of #798.
+$p_s = 0$, outside the domain of $\eta$. The engine runs the cycle only
+over a water sea, liquid or frozen (an ocean share above 0), under air;
+a planet with air but no sea has no water cycle (`None`), pending the
+land supply limit (#824). It is also `None` when nothing can evaporate,
+$e_s \ge p_s$ in every band and step.
 
 ### What the map will do
 
@@ -290,11 +294,19 @@ supply limit (#824) and to the plan of #798.
 2. *The Hadley share of the flux.* The engine's flux $F$ is split into a
    Hadley part $w F$ and an eddy part $(1 - w) F$, with
    $w(x) = \exp(-(x - x_0)^2 / \sigma_x^2)$ and $x = \sin\varphi$. The
-   centre $x_0(t)$ is the energy-flux equator, the warmest band at the
-   step ($\arg\max \bar T$), so that the share follows the seasons. The
-   Hadley branch's gross moist stability is $h_T - h$, with
-   $h_T = 1.06\,h(x_0)$ and $h$ the moist static energy at 80 % relative
-   humidity; it is positive by construction.
+   centre $x_0(t)$ is the energy-flux equator, so that the share follows
+   the seasons: where $F$ changes sign, the warmest of the crossings and
+   of the poles that are maxima of $\bar T$ (study 44 § 4: the global
+   $\arg\max \bar T$). The Hadley branch's gross moist stability is
+   $h_T - h$, with $h_T = 1.06\,h(x_0)$ and $h$ the moist static energy
+   at 80 % relative humidity; it is positive by construction. Where the
+   study is silent, the engine chooses: a crossing is where $F$ turns
+   from $\le 0$ to $> 0$ going north, interpolated linearly between the
+   two band edges; a pole is a candidate when $F$ at the edge next to it
+   points away from it, the same test in both hemispheres; the warmest
+   candidate wins, the north on a tie, and with no candidate the warmer
+   pole; where $\bar T(x_0)$ is past boiling ($e_s \ge p_s$), $h_T$ is
+   read at the boiling point of $p_s$, the limit of $1.06\,h(x_0)$.
 3. *The water flux.* The latent flux and its divergence give
    $E - P$:
 
@@ -346,8 +358,9 @@ supply limit (#824) and to the plan of #798.
    $1 / ((\alpha - 1/T)\,\Gamma_m)$ at the crest's temperature $T_c$, the
    band's air followed up the saturated adiabat $\Gamma_m$ from the
    datum to the crest (the engine's `radiation::column`, one code path).
-   At 1 atm and the surface, the engine's $\Gamma_m$ is 5.889, 5.629,
-   5.285, 4.750 and 3.724 K km⁻¹ at 273, 280, 283, 288 and 300 K; the
+   At 1 atm and the surface, the engine's $\Gamma_m$ is 5.889 (on the
+   ice curve), 5.629, 5.285, 4.750 and 3.724 K km⁻¹ at 273, 280, 283, 288
+   and 300 K; the
    study's $H_m$ of 2.15, 2.70, 2.94, 3.40 and 4.71 km came with its own
    $\Gamma_m$ and are to be recomputed in PR 2 (see "What the engine
    settled").
@@ -402,7 +415,9 @@ $E > P$, a wet storm track. $E - P$ changes sign near 9.6° and 37.7°
 storm-track maximum near 40°. No band has $P < 0$ before the clamp (the
 smallest $P$ is 1.22 mm a day, at 76.5°), so the clamp does not act.
 The global means of $E$ and $P$ are 80.00 W m⁻² and $E - P$ integrates
-to zero. $F$ peaks at 3.97 PW at 42.3°. At 15° N the latent flux is
+to zero (the study's figures; the engine gives 79.945 W m⁻² on these
+inputs, see "What the engine settled"). $F$ peaks at 3.97 PW at 42.3°.
+At 15° N the latent flux is
 −0.58 PW (eddies +0.70, the Hadley branch −1.28, equatorward); at 45° N
 it is +1.93 PW, all eddies. The gross moist stability stays at or above
 20.8 kJ kg⁻¹. No observed zonal profile of $P$ was read, so this is a
@@ -434,10 +449,15 @@ Other checks (derived):
 - **The moist lapse rate is the engine's.** The column's saturated
   adiabat $\Gamma_m$ (`science::radiation::column`, with the moist mean
   molar mass the column uses for its level heights) is 5.889, 5.629, 5.285,
-  4.750 and 3.724 K km⁻¹ at 273, 280, 283, 288 and 300 K, at 1 atm. It
+  4.750 and 3.724 K km⁻¹ at 273, 280, 283, 288 and 300 K, at 1 atm (the
+  273 K value on the ice curve, below the triple point). It
   replaces the study's 5.92, 5.69, 5.35, 4.82 and 3.83, which came from a
-  script that is lost and cannot be reproduced. The AMS closed form gives
-  about 4.80 K km⁻¹ at 288 K, near the engine. The gap with the study
+  script that is lost and cannot be reproduced. The AMS Glossary's closed
+  form, $\Gamma_m = g\,(1 + L r_s / (R_d T)) / (c_{pd} + L^2 r_s
+  \varepsilon / (R_d T^2))$ with the engine's own $L$, $e_s$ and dry
+  $c_p$, gives 4.785 K km⁻¹ at 288 K, near the engine (the test prints the
+  three side by side; no source gives a tolerance, so none is
+  asserted). The gap with the study
   grows with temperature (0.03 K km⁻¹ at 273 K, 0.11 at 300 K): a vapour
   term, not the molar mass. The scale heights $H_m = 1/((\alpha - 1/T)\,
   \Gamma_m)$ with $\alpha = L/(R_v T^2)$ listed with the study's
@@ -449,11 +469,18 @@ Other checks (derived):
   the surface), against the study's 0.510, which gives 81.6 W m⁻² in the
   engine's model and not 80. The engine's 80 W m⁻² is asserted.
 - **The Earth check, in the engine.** The study's script is lost. The
-  engine reproduces the structure (the signs, the minima, the 80 W m⁻²,
-  no clamp) and the rows of the table above within about 0.016 mm a day
-  under the study's conventions. It converts $E$ with the local latent
-  heat (sublimation's over ice, 15 % larger), where the study used
-  $L$(288 K). $\eta$ at 2 and 10 bar differs from the study's by 0.0005
+  engine reproduces the structure (the signs, the minima, no clamp) and,
+  with $E$ converted at $L$(288 K) as the study did, the rows of the table
+  above within 0.017 mm a day. On these inputs ($A_E$ = 122.1 W m⁻²) its
+  global latent heat is 79.945 W m⁻², not 80.00: the study's air (with
+  argon) gives an $\eta$ 0.2 % higher. The engine's 80 W m⁻² is asserted
+  on Earth's seasonal profile, with `AVAILABLE_SHARE`. The engine keeps
+  $E$ as a mass flux at the local latent heat: over ice, sublimation's,
+  2.837 / 2.469 = 1.149 times $L$(288 K) at those bands' 266 and 260 K,
+  so $E$ is 13 % lower from that alone; at 66.4° and 76.5° it is 14 % and
+  15 % below the table, the rest being the rows' own gap (0.623 against
+  0.63 and 0.373 against 0.38 mm a day at $L$(288 K)). $\eta$ at 2 and
+  10 bar differs from the study's by 0.0005
   through the study's air convention ($M$ = 28.97, $c_p$ = 1004), so
   those rows are printed, not asserted. On the reference Earth-like
   system the engine gives $\eta$ 0.718, $A$ 109.29 W m⁻² and 78.53 W m⁻²
@@ -796,6 +823,18 @@ Read levels are in the study's own list (study 44, Sources).
     climate models", *Reviews of Geophysics* 19, 91–121,
     [doi:10.1029/RG019i001p00091](https://doi.org/10.1029/RG019i001p00091).
     "NCC81": the band's mean temperature (eq. 56) and the units of $D$.
+43. Capitaine, N., Wallace, P. T. & Chapront, J. 2003, "Expressions for
+    IAU 2000 precession quantities", *Astronomy & Astrophysics* 412,
+    567–586,
+    [doi:10.1051/0004-6361:20031539](https://doi.org/10.1051/0004-6361:20031539).
+    Earth's mean obliquity at J2000, 84 381.406″ (adopted by the IAU 2006
+    precession), the width law's $\varepsilon_E$.
+44. American Meteorological Society, *Glossary of Meteorology*,
+    ["Saturation-adiabatic lapse
+    rate"](https://glossary.ametsoc.org/wiki/Saturation-adiabatic_lapse_rate).
+    The closed form of $\Gamma_m$, 4.785 K km⁻¹ at 288 K and 1 atm with
+    the engine's $L$, $e_s$ and $c_p$; the saturated adiabat is shallower
+    than the dry one and shallows as the air warms.
 
 The values marked "derived" were computed for study 44 from these
 sources (`precip_check.py`, not committed). The values of
