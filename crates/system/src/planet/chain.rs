@@ -29,9 +29,8 @@ use science::units::{
     Degree, EarthFlux, Fraction, Kilogram, Metre, Radian, Second, WattPerSquareMetre,
 };
 use timeline::{
-    Bulk, ClimateState, Code, Composition, Gas, InteriorProfile, Layer, LiquidKind, PlanetClass,
-    PlanetState, Provenance, RadialSamples, Spin, Surface, SurfaceLiquid, Terrain, Trace, Traced,
-    ZonalClimate,
+    Bulk, Code, Composition, Gas, InteriorProfile, Layer, LiquidKind, PlanetClass, PlanetState,
+    Provenance, RadialSamples, Spin, Surface, SurfaceLiquid, Terrain, Trace, Traced, ZonalClimate,
 };
 
 /// Where the chain's rotation comes from (B3).
@@ -197,8 +196,10 @@ pub(super) fn chain_with(
 
 /// Records the ocean share of the published climate once, on the water
 /// of the surface: for liquid water, and for a water sea that froze over
-/// (the climate is frozen or snowball, no liquid, some water that did not
-/// run away). [`state_of`] and [`liquid`] reuse the node.
+/// (no liquid, some water that did not run away, the climate frozen over:
+/// [`Climate::frozen_over`], whatever the plates, so that a body without
+/// plates, labelled temperate however cold, keeps its frozen sea, #794).
+/// [`state_of`] and [`liquid`] reuse the node.
 fn record_ocean_share(living: &mut Living, trace: &mut Trace) -> Result<(), InteriorError> {
     let bare = &mut living.settled.bare;
     let (Some(climate), Some(ground)) = (living.settled.climate.as_ref(), bare.surface.as_mut())
@@ -208,10 +209,7 @@ fn record_ocean_share(living: &mut Living, trace: &mut Trace) -> Result<(), Inte
     let frozen = climate.liquid.is_none()
         && ground.water.inventory.value().0 > 0.0
         && !*ground.water.runaway.value()
-        && matches!(
-            climate.global.state.value(),
-            ClimateState::Frozen | ClimateState::Snowball
-        );
+        && climate.frozen_over;
     ground.water.ocean_share = sea_share(&ground.water, climate.liquid.as_ref(), frozen, trace)?;
     Ok(())
 }

@@ -5,7 +5,7 @@
 //! the solver's, never recomputed here: one code path for each.
 
 use super::body::ZonalInputs;
-use super::branches::Solved;
+use super::branches::{Solved, frozen_over};
 use super::{ClimateInputs, Rotation};
 use crate::planet::bare::Bare;
 use crate::planet::codes;
@@ -54,6 +54,12 @@ pub(crate) struct Climate {
     /// with no node yet (#796 records them); `None` for a tidally locked
     /// rotator.
     pub zonal: Option<ZonalInputs>,
+    /// Whether the settled climate is frozen over
+    /// ([`super::branches::frozen_over`]: no liquid water, the surface
+    /// under the melting point of the stable ice), a plain value: the
+    /// test the `Frozen` and `Snowball` states read, here whatever the
+    /// plates, for the ocean share of a frozen sea.
+    pub frozen_over: bool,
 }
 
 /// The nodes of a bistable body's frozen branch and of the draw that
@@ -375,6 +381,7 @@ pub(crate) fn record(
         liquid,
         snowball,
         zonal: settle.zonal,
+        frozen_over: frozen_over(settle),
     })
 }
 

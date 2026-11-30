@@ -188,6 +188,14 @@ cycle over the continents".
   and ocean areas to be the same"). With nothing else that acts on one
   column alone, their annual means are then equal for any land share,
   and only their seasonal swings differ (study 42, § 7).
+- **The sea's share** is the planet's `Water::ocean_share`: the share
+  `ocean_fraction` gives its water inventory, recorded once with the
+  published climate, for liquid water and for a water sea frozen over
+  (no liquid, water that did not run away, a surface under the melting
+  point of its stable ice: the test the frozen and snowball states
+  read, here whatever the plates, so that a cold body without plates,
+  labelled temperate, keeps its frozen sea, #794). A body with no sea
+  has none, and the solve runs it as land.
 
 With the ice line held at its annual place, the seasonal problem is
 linear. Each mode $n$ and each harmonic $k$ of the year responds as a

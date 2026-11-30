@@ -18,10 +18,12 @@ use crate::sources::{light, sources};
 use crate::spin;
 use crate::star::star;
 use crate::{Placement, SystemError, Trial, TrialOutcome};
+use science::habitable::OCEAN_MASS;
+use science::surface::ocean_fraction;
 use science::units::{AstronomicalUnit, Day, Dex, EarthMass, Fraction, Gyr, SolarMass};
 use timeline::{
-    Biosphere, Code, ContractError, Designation, Orbit, Origin, PlanetClass, PlanetState,
-    Provenance, Seed, SystemNumber, Trace,
+    Biosphere, ClimateState, Code, ContractError, Designation, Orbit, Origin, PlanetClass,
+    PlanetState, Provenance, Seed, SystemNumber, Trace,
 };
 
 /// Definition: the seed of the hot rocky trial, chosen once.
@@ -472,13 +474,17 @@ fn the_planet_state_holds_the_chain() {
 /// `first_bad`, l.1171-1190), without legacy's sign test: the rewrite's
 /// states hold signed values (a metallicity, a perihelion longitude).
 fn first_bad(value: &serde_json::Value, path: &str, key: &str) -> Option<String> {
-    /// Definition: the `Option` fields of `PlanetState` and its parts.
-    const OPTIONAL: [&str; 5] = [
+    /// Definition: the `Option` fields of `PlanetState` and its parts
+    /// (`ocean_share` and `zonal` since engine 6: a dry body has no sea,
+    /// a tidally locked rotator no zonal climate).
+    const OPTIONAL: [&str; 7] = [
         "surface",
         "atmosphere",
         "liquid",
         "transport",
         "fusion_share",
+        "ocean_share",
+        "zonal",
     ];
     match value {
         serde_json::Value::Number(n) => {
@@ -495,6 +501,38 @@ fn first_bad(value: &serde_json::Value, path: &str, key: &str) -> Option<String>
             .find_map(|(k, v)| first_bad(v, &format!("{path}/{k}"), k)),
         _ => None,
     }
+}
+
+/// Definition: the plate-less frozen water body of the extreme trials
+/// (#796): 0.01 Earth masses under a thousandth of Earth's flux at
+/// 0.5 Gyr, which keeps about ten Earth oceans frozen at about 38 K.
+const PLATELESS_ICE: (f64, f64, f64) = (0.01, 1e-3, 0.5);
+
+#[test]
+#[ignore = "heavy: one extreme trial through the chain and the model, 0.3 s in release; tier 1 is at its budget"]
+fn a_plateless_frozen_sea_keeps_its_ocean_share() {
+    // A body without plates is labelled temperate however cold it is
+    // (`branches::solve_with`); its water, frozen over, is still a sea
+    // (#794): the share counts it, whatever the label.
+    let (mass, flux, age) = PLATELESS_ICE;
+    let mut trace = Trace::new();
+    let mut t = trial(&mut trace, HOT_SEED, mass, flux.sqrt().recip(), 0.0);
+    t.age = trace
+        .leaf(Code::of("test.age"), Gyr(age), Provenance::Input)
+        .unwrap();
+    let outcome = class_of(&t, &trace).unwrap();
+    let placement = placed(&t, &outcome, &mut trace);
+    let state = model(&placement, &mut trace).unwrap();
+    let surface = state.surface.as_ref().expect("a surface");
+    let water = &surface.water;
+    assert!(!*water.runaway.value() && water.inventory.value().0 > 0.0);
+    assert!(surface.liquid.is_none(), "{:?}", surface.liquid);
+    assert_eq!(*surface.climate.state.value(), ClimateState::Temperate);
+    let share = water.ocean_share.expect("a frozen sea has a share");
+    assert_eq!(
+        share.value().get(),
+        ocean_fraction(water.inventory.value().0 / OCEAN_MASS.0).get()
+    );
 }
 
 #[test]

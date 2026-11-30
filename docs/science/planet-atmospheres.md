@@ -5206,7 +5206,9 @@ plate tectonics; the rewrite applies it in every regime (decided
 not by plate motion. The model has two laws for water on the surface:
 `ocean_share` of the surface liquid is `ocean_fraction` of the water
 inventory (the share of the surface under water, which the world reads
-for its sea level), and the basin capacity above is a second law, for
+for its sea level; `Water::ocean_share` is the same node, and is
+recorded too for a water sea frozen over, whatever the plates, #794),
+and the basin capacity above is a second law, for
 where the land drowns. They are not reconciled: `ocean_fraction` does not
 read the basins' capacity, so the two can disagree on a low-gravity
 planet, whose basins hold more (#774).
