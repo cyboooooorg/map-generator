@@ -1,18 +1,13 @@
 use super::*;
 use crate::balance::EARTH_DRY_AIR;
 use crate::constants::{DAY, JULIAN_YEAR_DAYS, STANDARD_GRAVITY};
-use crate::energy_balance::diffusion::{D_E, EARTH_AIR};
+use crate::energy_balance::diffusion::EARTH_AIR;
+use crate::energy_balance::earth_tests::{
+    EARTH_MEAN, EARTH_TILT, OCEAN, earth_annual, earth_year, fraction,
+};
 use crate::radiation::gases::CO2_MOLAR_MASS;
-use crate::radiation::test_points::{EARTH_B, EARTH_CO_ALBEDOS, EARTH_Q};
-use crate::units::{Degree, WattPerSquareMetre};
-
-/// Source: Earth's obliquity at J2000, 23.439° (IAU 2006 precession,
-/// Capitaine et al. 2003), rounded to 23.44° as in the insolation tests.
-const EARTH_TILT: f64 = 23.44;
-
-/// Source: Earth's global-mean surface temperature of the fit, K (study
-/// 42, § 4).
-const EARTH_MEAN: f64 = 288.0;
+use crate::radiation::test_points::EARTH_Q;
+use crate::units::Degree;
 
 /// Source: the land shares of NCC81's two hemispheres, 0.40 north and
 /// 0.20 south (North, Cahalan & Coakley 1981, § 3; study 42, § 7).
@@ -65,28 +60,6 @@ const PERIHELION: f64 = 1.0;
 
 /// Definition: the land and sea annual means agree to rounding, K.
 const EQUAL_MEANS: f64 = 1e-9;
-
-/// Definition: a sea share of the land-and-sea tests, Earth's 0.71
-/// rounded.
-const OCEAN: f64 = 0.7;
-
-fn fraction(x: f64) -> Fraction {
-    Fraction::new(x).expect("a fraction")
-}
-
-fn earth_year() -> Second {
-    Second(JULIAN_YEAR_DAYS * DAY.0)
-}
-
-fn earth_annual(e: f64) -> Annual {
-    Annual {
-        q: WattPerSquareMetre(EARTH_Q / (1.0 - e * e).sqrt()),
-        b: WattPerSquareMetreKelvin(EARTH_B),
-        d: D_E,
-        free: fraction(EARTH_CO_ALBEDOS.0),
-        ice: fraction(EARTH_CO_ALBEDOS.1),
-    }
-}
 
 /// A planet with Earth's law inputs at `tilt` degrees and eccentricity
 /// `e`, its edge at the mean `mean`.
