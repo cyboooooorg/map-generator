@@ -2,6 +2,7 @@ use super::*;
 use crate::balance::EARTH_DRY_AIR;
 use crate::constants::{DAY, JULIAN_YEAR_DAYS, STANDARD_GRAVITY};
 use crate::energy_balance::diffusion::{D_E, EARTH_AIR};
+use crate::radiation::gases::CO2_MOLAR_MASS;
 use crate::radiation::test_points::{EARTH_B, EARTH_CO_ALBEDOS, EARTH_Q};
 use crate::units::{Degree, WattPerSquareMetre};
 
@@ -120,7 +121,7 @@ impl Case {
             ins,
             extent,
             seasons: Seasons::new(obliquity, fraction(e), Radian(perihelion)),
-            columns: Columns::of(&EARTH_AIR, STANDARD_GRAVITY),
+            columns: Columns::of(&EARTH_AIR, STANDARD_GRAVITY, mean),
             mean,
         }
     }
@@ -177,6 +178,29 @@ fn step_means(rows: &[[Kelvin; SEASON_STEPS]]) -> Vec<f64> {
         .collect()
 }
 
+/// Source: CO₂'s 200 K row, 32.359 J mol⁻¹ K⁻¹ (Chase 1998, NIST-JANAF
+/// table C-095, as `docs/science/gas-heat-capacity.md` prints it), and
+/// the temperature of that row, K.
+const CO2_AT_200_K: (f64, f64) = (200.0, 32.359);
+
+/// The air's column `c_p p / g` reads its heat capacity at the
+/// temperature its caller passes (study 45, § 4): a bar of CO₂ at 200 K
+/// holds CO₂'s 200 K row over its molar mass.
+#[test]
+fn air_column_reads_cp_at_t() {
+    let co2 = PartialPressures {
+        co2: 1.0,
+        ..PartialPressures::default()
+    };
+    let (t, molar) = CO2_AT_200_K;
+    let air = Columns::of(&co2, STANDARD_GRAVITY, Kelvin(t)).land.0 - C_SOLID.0;
+    let expected = molar / CO2_MOLAR_MASS * PASCALS_PER_BAR / STANDARD_GRAVITY.0;
+    assert!(
+        (air / expected - 1.0).abs() < 1e-12,
+        "{air} against {expected}"
+    );
+}
+
 #[test]
 fn the_sea_column_is_ncc81_s() {
     let (years, b, tolerance) = NCC81_SEA;
@@ -186,7 +210,7 @@ fn the_sea_column_is_ncc81_s() {
         (layer / ncc81 - 1.0).abs() < tolerance,
         "{layer:.4e} against NCC81's {ncc81:.4e}"
     );
-    let columns = Columns::of(&EARTH_AIR, STANDARD_GRAVITY);
+    let columns = Columns::of(&EARTH_AIR, STANDARD_GRAVITY, Kelvin(EARTH_MEAN));
     let air = columns.land.0 - C_SOLID.0;
     let (vladilo, relative) = VLADILO_AIR;
     assert!(
@@ -316,7 +340,7 @@ fn airless_body() {
         co2: 0.0,
         ..EARTH_AIR
     };
-    case.columns = Columns::of(&vacuum, STANDARD_GRAVITY);
+    case.columns = Columns::of(&vacuum, STANDARD_GRAVITY, case.mean);
     assert_eq!(case.columns.land, C_SOLID);
     let profile = case.profile(0.0);
     assert!(

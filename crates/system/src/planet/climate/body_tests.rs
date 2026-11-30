@@ -105,11 +105,22 @@ fn earth_longwave_slope() {
     println!("Earth's body at 288 K: B {b:.4} W m⁻² K⁻¹, D {d:.4} W m⁻² K⁻¹");
     assert!((b - EARTH_B.0).abs() <= EARTH_B.1, "{b}");
     // Its dry air is the one `D_E` holds for, so only its period scales
-    // `D` (`D ∝ P²`): 1.0055 `D_E` for the fixture's one-day period.
+    // `D` (`D ∝ P²`): 1.0055 `D_E` for the fixture's one-day period, and
+    // its heat capacity at 288 K against the reference's at 298.15 K.
     let period = inputs.rotation_period.0 / EARTH_SIDEREAL_DAY.0;
     let want = D_E.0 * period * period;
-    assert!((d - want).abs() <= 1e-12 * want, "{d} against {want}");
+    let (under, within) = EARTH_CP_288_UNDER_STANDARD;
+    assert!(
+        (1.0 - d / want - under).abs() <= within,
+        "{d} against {want}"
+    );
 }
+
+/// Source: Earth's dry air holds 0.03 % less heat at 288 K than at 298.15
+/// K (`docs/science/gas-heat-capacity.md`, "Check values", derived from
+/// the NIST-JANAF tables, Chase 1998), with half its last digit: the
+/// share by which its diffusion falls under `D_E`'s reference.
+const EARTH_CP_288_UNDER_STANDARD: (f64, f64) = (3e-4, 5e-5);
 
 #[test]
 fn earth_co_albedos() {
