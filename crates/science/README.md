@@ -208,6 +208,30 @@ See [OPACITY.md](data/OPACITY.md), [SPECTRA.md](data/SPECTRA.md),
 transfer](../../docs/science/radiative-transfer.md), [stellar
 spectra](../../docs/science/stellar-spectra.md).
 
+## Error codes
+
+Every error displays a code with named parameters ([format](../timeline/README.md#error-codes)),
+checked variant by variant in `src/error_codes_tests.rs` with
+`assert_error_codes!`, the macro this crate exports to every crate's tests.
+
+| Code | Parameters | When |
+| --- | --- | --- |
+| `science.stellar.mass-out-of-range` | `mass`, `min`, `max` (M☉) | A star outside the tables |
+| `science.stellar.metallicity-out-of-range` | `metallicity`, `min`, `max` (dex) | A metallicity outside the tables |
+| `science.stellar.before-zams` | `zams` (Gyr) | A star still contracting towards the main sequence |
+| `science.stellar.after-tams` | `tams` (Gyr) | A star past the main sequence or the end of the tables |
+| `science.eos.out-of-range` | `pressure` (Pa) | A pressure negative, not finite or beyond `100 rho0` |
+| `science.eos.no-convergence` | | The equation of state's iteration ran out of steps |
+| `science.eos.temperature-out-of-range` | `temperature` (K) | A material built outside the range of its laws |
+| `science.structure.no-mass` | | No layer has mass |
+| `science.structure.not-finite` | | A mass or the surface pressure negative or not finite |
+| `science.structure.no-convergence` | | No central pressure gives the surface pressure |
+| `science.envelope.out-of-table` | `mass` (M⊕), `envelope` (fraction) | Outside Lopez & Fortney's tables |
+| `science.giant.out-of-table` | `mass`, `core` (M⊕) | Outside the giant tables |
+| `science.units.fraction-out-of-range` | `value` | A number outside 0 to 1 offered as a `Fraction` |
+
+`StructureError::Eos` shows the equation of state's own code.
+
 ## Dependencies
 
 `serde` (units serialise as bare numbers), and `serde_json` in tests. Nothing

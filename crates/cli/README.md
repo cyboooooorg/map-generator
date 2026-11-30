@@ -172,6 +172,22 @@ world is built.
 The world is stamped with the body timeline's engine version and the map
 generator's, so a new engine never reads an old cache entry.
 
+## Error codes
+
+`CliError` and `ExplainError` display a code with named parameters
+([format](../timeline/README.md#error-codes)); a failure of a library
+shows that library's
+own code (`system.*`, `contract.*`, `world.*`, `adapters.*`…). The
+`--explain` codes are listed under [Explaining a value](#explaining-a-value),
+the `world` command's under [The `world` command](#the-world-command); the
+others are:
+
+| Code | Parameters | When |
+| --- | --- | --- |
+| `cli.json` | `serde_json`'s text | The output could not be written as JSON |
+| `cli.seed.unavailable` | `getrandom`'s text | The OS gave no random source for the root seed |
+| `cli.io` | the OS's text | Stdout could not be written |
+
 ## Exit codes
 
 | Code | Meaning |

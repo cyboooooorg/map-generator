@@ -92,6 +92,27 @@ it without parsing a sentence:
   `serde_json::Error`) shows its own code, then that error's text, last
   and unquoted (`cli.io: disk full`).
 
+Each crate's README lists its own codes. The contract's:
+
+| Code | Parameters | When |
+| --- | --- | --- |
+| `contract.invalid-designation` | `text` (quoted) | A designation that does not parse or is out of range |
+| `contract.invalid-code` | `text` (quoted) | A cause or event code that is not a valid code |
+| `contract.not-finite` | `code` | A NaN or infinite number, found under `code` |
+| `contract.unknown-node` | `node` | A reference to a cause node that does not exist |
+| `contract.no-source` | | A star without any source |
+| `contract.too-many-sources` | `count` | More sources than a keyframe holds |
+| `contract.eccentricity-not-below-one` | | An orbit of eccentricity 1 or more |
+| `contract.layers-not-ordered` | | Interior layers or samples not ordered by radius |
+| `contract.keyframes-not-ordered` | | Keyframes not ordered by date |
+| `contract.no-keyframe` | | A timeline without keyframe |
+| `contract.mixed-body-kinds` | | Keyframes of several kinds of body in one timeline |
+| `contract.body-kind-mismatch` | | A designation of one kind of body on keyframes of another |
+| `contract.age-mismatch` | | A planet state whose age is not its keyframe's date |
+| `contract.present-outside-keyframes` | | A present outside the keyframes' span |
+| `contract.sources-not-ordered` | | Stellar sources not in non-increasing mass |
+| `contract.not-a-prefix` | `len` | A scratch trace adopted by a trace that is not its prefix |
+
 Each crate checks every variant of its errors with
 `science::assert_error_codes!` (#803): one row per variant, a pattern,
 a sample and its text. The rows build a match with no wildcard arm, so a
