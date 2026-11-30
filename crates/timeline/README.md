@@ -79,7 +79,8 @@ it without parsing a sentence:
 - The code follows the grammar of a cause `Code` (dotted segments of
   `[a-z][a-z0-9-]*`) and starts with its crate: `contract.` for this
   one, then `science.`, `system.`, `world.`, `catalogue.`, `adapters.`,
-  `cli.` (`contract.not-finite: code=keyframe.date`,
+  `cli.`, and `figures.` for the figures tool
+  (`contract.not-finite: code=keyframe.date`,
   `science.stellar.before-zams: zams=0.1`).
 - Parameters are named and carry no unit: the variant's doc comment
   gives it. Numbers, codes and designations are written as they are;
