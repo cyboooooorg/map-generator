@@ -29,7 +29,7 @@ pub enum ReliefError {
 impl fmt::Display for ReliefError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            ReliefError::NoSurface => write!(f, "relief.no-surface"),
+            ReliefError::NoSurface => write!(f, "world.relief.no-surface"),
         }
     }
 }

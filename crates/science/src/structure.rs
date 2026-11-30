@@ -130,10 +130,10 @@ pub enum StructureError {
 impl std::fmt::Display for StructureError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::NoMass => write!(f, "structure-no-mass"),
-            Self::NotFinite => write!(f, "structure-not-finite"),
-            Self::NoConvergence => write!(f, "structure-no-convergence"),
-            Self::Eos(error) => write!(f, "structure-eos({error})"),
+            Self::NoMass => write!(f, "science.structure.no-mass"),
+            Self::NotFinite => write!(f, "science.structure.not-finite"),
+            Self::NoConvergence => write!(f, "science.structure.no-convergence"),
+            Self::Eos(error) => write!(f, "{error}"),
         }
     }
 }

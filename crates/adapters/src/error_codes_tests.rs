@@ -1,0 +1,62 @@
+//! The display code of every error of the crate (#803), checked by
+//! `science::assert_error_codes`. A variant that carries a foreign error
+//! (`io`, `serde_json`) shows its own code, then that error's text.
+
+use std::io;
+
+use catalogue::CatalogueError;
+use science::assert_error_codes;
+use timeline::Code;
+use world::WorldError;
+
+use crate::{CodecError, ExportError, StoreError};
+
+fn disk_full() -> io::Error {
+    io::Error::other("disk full")
+}
+
+fn missing() -> WorldError {
+    WorldError::Missing(Code::of("relief.elevation"))
+}
+
+#[test]
+fn every_codec_error_displays_its_code() {
+    assert_error_codes!(CodecError {
+        CodecError::Magic => CodecError::Magic => "adapters.codec.magic",
+        CodecError::Truncated => CodecError::Truncated => "adapters.codec.truncated",
+        CodecError::Invalid(_)
+            => CodecError::Invalid("grid-size".into())
+            => "adapters.codec.invalid: reason=grid-size",
+        CodecError::World(_)
+            => CodecError::World(missing())
+            => "world.missing: field=relief.elevation",
+    });
+}
+
+#[test]
+fn every_store_error_displays_its_code() {
+    let json = || serde_json::from_str::<u8>("x").unwrap_err();
+    assert_error_codes!(StoreError {
+        StoreError::Io(_) => StoreError::Io(disk_full()) => "adapters.store.io: disk full",
+        StoreError::Json(_)
+            => StoreError::Json(json())
+            => format!("adapters.store.json: {}", json()),
+        StoreError::Catalogue(_)
+            => StoreError::Catalogue(CatalogueError::BadId("xyz".into()))
+            => r#"catalogue.bad-id: text="xyz""#,
+        StoreError::Codec(_)
+            => StoreError::Codec(CodecError::Truncated)
+            => "adapters.codec.truncated",
+        StoreError::KeyMismatch => StoreError::KeyMismatch => "adapters.store.key-mismatch",
+    });
+}
+
+#[test]
+fn every_export_error_displays_its_code() {
+    assert_error_codes!(ExportError {
+        ExportError::Io(_) => ExportError::Io(disk_full()) => "adapters.export.io: disk full",
+        ExportError::World(_)
+            => ExportError::World(missing())
+            => "world.missing: field=relief.elevation",
+    });
+}

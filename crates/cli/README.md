@@ -73,14 +73,14 @@ with `|x| >= 1e6` or `0 < |x| < 1e-3` prints in scientific notation with
 
 A code several values share (the flux of each planet) is ambiguous: the
 error lists the pointers to choose from. A code no field holds itself, only
-values that depend on it (`system.draw.break-up-fraction`), is reported as
-"held by no field" and lists those values instead.
+values that depend on it (`system.draw.break-up-fraction`), is reported
+with `indirect=true` and lists those values instead.
 
 | Error | Meaning |
 | --- | --- |
 | `cli.explain.not-found` | No value at the pointer, or no node with the code |
 | `cli.explain.not-traced` | The pointer leads to a value with no cause tree (a designation, say) |
-| `cli.explain.ambiguous` | Several values share the code; the message lists their pointers |
+| `cli.explain.ambiguous` | Several values share the code: `code=`, `trees=` (how many cause trees hold it), `indirect=` and `pointers=[..]` |
 
 ## The `world` command
 
@@ -120,7 +120,7 @@ designation (`MGS 99401 c`) from the drawn system's number. A text that
 is not a body part is refused before the system is drawn
 (`cli.world.invalid-body`); the star `A` is refused once it is drawn
 (`cli.world.not-a-planet`), and so is a planet without a solid surface
-(`relief.no-surface`). Multiple-star systems (#585) will name their
+(`world.relief.no-surface`). Multiple-star systems (#585) will name their
 stars `A`, `B`… with no change to the flag.
 
 The first run stores the inputs, then caches the timelines and the
@@ -155,7 +155,8 @@ map-generator --cache-budget 512MiB world --seed 15 --body c --out out
 ```
 
 The `world` command fails with exit 1 and one of these codes, after
-those of the draw (`system.*`), the relief (`relief.*`) and the export:
+those of the draw (`system.*`), the relief (`world.relief.*`), the store
+and the cache codec (`adapters.*`) and the export:
 
 | Code | Meaning |
 | --- | --- |
@@ -164,7 +165,6 @@ those of the draw (`system.*`), the relief (`relief.*`) and the export:
 | `cli.world.not-a-planet` | The body is the star |
 | `cli.world.no-present-keyframe` | The body's timeline has no state at its present |
 | `cli.world.width` | The width is odd or zero (from the library; the flag refuses it first) |
-| `cli.store` | The store could not be read or written |
 
 A wrong `--field` that is well formed is refused by the export, after the
 world is built.
@@ -177,7 +177,7 @@ generator's, so a new engine never reads an old cache entry.
 | Code | Meaning |
 | --- | --- |
 | 0 | Success (also when the reader closes stdout early) |
-| 1 | The command failed; stderr is `map-generator: <code>: <message>` |
+| 1 | The command failed; stderr is `map-generator: <code>[: <parameters>]` ([format](../timeline/README.md#error-codes)) |
 | 2 | Usage error: a bad flag, a malformed `ID=COUNT`, a `--cell-km` at or below 0 or not finite, an odd or zero `--width`, a malformed `--field` |
 
 A stdout write error other than a closed pipe exits 1 with `cli.io`.

@@ -236,14 +236,20 @@ fn a_repeated_code_is_ambiguous() {
 #[test]
 fn a_code_held_by_no_field_lists_its_dependents() {
     let error = run(&["--explain", "system.draw.break-up-fraction"]).unwrap_err();
-    assert!(matches!(error, CliError::Explain(_)), "{error}");
-    let text = error.to_string();
-    assert!(
-        text.contains("held by no field; values that depend on it: /"),
-        "{text}"
-    );
-    assert!(!text.ends_with(": "), "{text}");
-    assert!(!text.contains(" 0 times"), "{text}");
+    match error {
+        CliError::Explain(ExplainError::Ambiguous {
+            trees,
+            pointers,
+            indirect,
+            ..
+        }) => {
+            assert!(indirect, "{pointers:?}");
+            assert!(trees > 0);
+            assert!(!pointers.is_empty());
+            assert!(pointers.iter().all(|p| p.starts_with('/')), "{pointers:?}");
+        }
+        other => panic!("expected an indirect Ambiguous, got {other}"),
+    }
 }
 
 #[test]

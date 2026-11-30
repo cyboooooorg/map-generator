@@ -45,24 +45,86 @@ pub enum ContractError {
 impl fmt::Display for ContractError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            ContractError::InvalidDesignation(text) => write!(f, "invalid_designation({text})"),
-            ContractError::InvalidCode(text) => write!(f, "invalid_code({text})"),
-            ContractError::NotFinite { code } => write!(f, "not_finite(code={code})"),
-            ContractError::UnknownNode { node } => write!(f, "unknown_node(node={node})"),
-            ContractError::NoSource => write!(f, "no_source"),
-            ContractError::TooManySources(n) => write!(f, "too_many_sources({n})"),
-            ContractError::EccentricityNotBelowOne => write!(f, "eccentricity_not_below_one"),
-            ContractError::LayersNotOrdered => write!(f, "layers_not_ordered"),
-            ContractError::KeyframesNotOrdered => write!(f, "keyframes_not_ordered"),
-            ContractError::NoKeyframe => write!(f, "no_keyframe"),
-            ContractError::MixedBodyKinds => write!(f, "mixed_body_kinds"),
-            ContractError::BodyKindMismatch => write!(f, "body_kind_mismatch"),
-            ContractError::AgeMismatch => write!(f, "age_mismatch"),
-            ContractError::PresentOutsideKeyframes => write!(f, "present_outside_keyframes"),
-            ContractError::SourcesNotOrdered => write!(f, "sources_not_ordered"),
-            ContractError::NotAPrefix { len } => write!(f, "not_a_prefix(len={len})"),
+            ContractError::InvalidDesignation(text) => {
+                write!(f, "contract.invalid-designation: text={text:?}")
+            }
+            ContractError::InvalidCode(text) => write!(f, "contract.invalid-code: text={text:?}"),
+            ContractError::NotFinite { code } => write!(f, "contract.not-finite: code={code}"),
+            ContractError::UnknownNode { node } => write!(f, "contract.unknown-node: node={node}"),
+            ContractError::NoSource => write!(f, "contract.no-source"),
+            ContractError::TooManySources(count) => {
+                write!(f, "contract.too-many-sources: count={count}")
+            }
+            ContractError::EccentricityNotBelowOne => {
+                write!(f, "contract.eccentricity-not-below-one")
+            }
+            ContractError::LayersNotOrdered => write!(f, "contract.layers-not-ordered"),
+            ContractError::KeyframesNotOrdered => write!(f, "contract.keyframes-not-ordered"),
+            ContractError::NoKeyframe => write!(f, "contract.no-keyframe"),
+            ContractError::MixedBodyKinds => write!(f, "contract.mixed-body-kinds"),
+            ContractError::BodyKindMismatch => write!(f, "contract.body-kind-mismatch"),
+            ContractError::AgeMismatch => write!(f, "contract.age-mismatch"),
+            ContractError::PresentOutsideKeyframes => {
+                write!(f, "contract.present-outside-keyframes")
+            }
+            ContractError::SourcesNotOrdered => write!(f, "contract.sources-not-ordered"),
+            ContractError::NotAPrefix { len } => write!(f, "contract.not-a-prefix: len={len}"),
         }
     }
 }
 
 impl std::error::Error for ContractError {}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use science::assert_error_codes;
+
+    #[test]
+    fn every_variant_displays_its_code() {
+        assert_error_codes!(ContractError {
+            ContractError::InvalidDesignation(_)
+                => ContractError::InvalidDesignation("MGS 1 b".into())
+                => r#"contract.invalid-designation: text="MGS 1 b""#,
+            ContractError::InvalidCode(_)
+                => ContractError::InvalidCode("a, b=c".into())
+                => r#"contract.invalid-code: text="a, b=c""#,
+            ContractError::NotFinite { .. }
+                => ContractError::NotFinite { code: "keyframe.date".into() }
+                => "contract.not-finite: code=keyframe.date",
+            ContractError::UnknownNode { .. }
+                => ContractError::UnknownNode { node: 7 }
+                => "contract.unknown-node: node=7",
+            ContractError::NoSource => ContractError::NoSource => "contract.no-source",
+            ContractError::TooManySources(_)
+                => ContractError::TooManySources(4)
+                => "contract.too-many-sources: count=4",
+            ContractError::EccentricityNotBelowOne
+                => ContractError::EccentricityNotBelowOne
+                => "contract.eccentricity-not-below-one",
+            ContractError::LayersNotOrdered
+                => ContractError::LayersNotOrdered
+                => "contract.layers-not-ordered",
+            ContractError::KeyframesNotOrdered
+                => ContractError::KeyframesNotOrdered
+                => "contract.keyframes-not-ordered",
+            ContractError::NoKeyframe => ContractError::NoKeyframe => "contract.no-keyframe",
+            ContractError::MixedBodyKinds
+                => ContractError::MixedBodyKinds
+                => "contract.mixed-body-kinds",
+            ContractError::BodyKindMismatch
+                => ContractError::BodyKindMismatch
+                => "contract.body-kind-mismatch",
+            ContractError::AgeMismatch => ContractError::AgeMismatch => "contract.age-mismatch",
+            ContractError::PresentOutsideKeyframes
+                => ContractError::PresentOutsideKeyframes
+                => "contract.present-outside-keyframes",
+            ContractError::SourcesNotOrdered
+                => ContractError::SourcesNotOrdered
+                => "contract.sources-not-ordered",
+            ContractError::NotAPrefix { .. }
+                => ContractError::NotAPrefix { len: 3 }
+                => "contract.not-a-prefix: len=3",
+        });
+    }
+}

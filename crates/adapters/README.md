@@ -64,7 +64,8 @@ field)` picks the ramp a field is drawn with, the same for the CLI and
 the previews: the relief ramp for the height of a world with a sea cell,
 the dry one otherwise, the mask's for the mask, a grey scale over the
 finite values for any other field. Errors display their code first
-(`export.io(..)` or the world error's own code). `export` panics on a
+(`adapters.export.io: ..` or the world error's own code; the format is in
+the [timeline README](../timeline/README.md#error-codes)). `export` panics on a
 zero or odd `width`: callers check it (the CLI refuses it with
 `cli.world.width`).
 

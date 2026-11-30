@@ -121,15 +121,17 @@ pub enum InteriorError {
 impl std::fmt::Display for InteriorError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Contract(error) => write!(f, "interior-contract({error})"),
-            Self::Structure(error) => write!(f, "interior-structure({error})"),
-            Self::Eos(error) => write!(f, "interior-eos({error})"),
-            Self::NotAFraction(error) => write!(f, "interior-{error}"),
-            Self::NoHeavyMassRange(mass) => write!(f, "interior-no-heavy-mass-range({mass})"),
-            Self::NoEnvelope => write!(f, "interior-no-envelope"),
-            Self::Giant(error) => write!(f, "interior-{error}"),
-            Self::Envelope(error) => write!(f, "interior-{error}"),
-            Self::Stellar(error) => write!(f, "interior-stellar({error})"),
+            Self::Contract(error) => write!(f, "{error}"),
+            Self::Structure(error) => write!(f, "{error}"),
+            Self::Eos(error) => write!(f, "{error}"),
+            Self::NotAFraction(error) => write!(f, "{error}"),
+            Self::NoHeavyMassRange(mass) => {
+                write!(f, "system.interior.no-heavy-mass-range: mass={mass}")
+            }
+            Self::NoEnvelope => write!(f, "system.interior.no-envelope"),
+            Self::Giant(error) => write!(f, "{error}"),
+            Self::Envelope(error) => write!(f, "{error}"),
+            Self::Stellar(error) => write!(f, "{error}"),
         }
     }
 }

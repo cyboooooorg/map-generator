@@ -59,7 +59,7 @@ impl std::fmt::Display for EnvelopeError {
         match self {
             Self::OutOfTable { mass, envelope } => write!(
                 f,
-                "envelope-out-of-table(mass={}, envelope={})",
+                "science.envelope.out-of-table: mass={}, envelope={}",
                 mass.0,
                 envelope.get()
             ),

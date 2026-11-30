@@ -52,11 +52,11 @@ pub enum StoreError {
 impl fmt::Display for StoreError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            StoreError::Io(error) => write!(f, "io({error})"),
-            StoreError::Json(error) => write!(f, "json({error})"),
+            StoreError::Io(error) => write!(f, "adapters.store.io: {error}"),
+            StoreError::Json(error) => write!(f, "adapters.store.json: {error}"),
             StoreError::Catalogue(error) => write!(f, "{error}"),
             StoreError::Codec(error) => write!(f, "{error}"),
-            StoreError::KeyMismatch => write!(f, "world.key-mismatch"),
+            StoreError::KeyMismatch => write!(f, "adapters.store.key-mismatch"),
         }
     }
 }
@@ -470,7 +470,7 @@ impl WorldCache for FsStore {
         }
         if world.grid().n() > world::MAX_N {
             return Err(StoreError::Codec(CodecError::Invalid(
-                "grid size".to_string(),
+                "grid-size".to_string(),
             )));
         }
         write_atomic(
