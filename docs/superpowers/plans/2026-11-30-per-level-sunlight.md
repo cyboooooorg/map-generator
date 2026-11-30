@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** The shortwave column gives the net solar flux at every level, through a direct beam at the insolation-weighted zenith angle and with ozone in every layer, and the Bond albedo comes from those same layers.
+**Goal:** The shortwave column gives the net solar flux at every level of the levels it is handed, through a direct beam at the insolation-weighted zenith angle and with ozone in every layer, and the Bond albedo comes from those same layers.
 
-**Architecture:** One builder walks each g-point path's layers (Rayleigh, CO₂, water, the continua and now ozone as a fourth random-overlap axis) and folds them two ways: into the stacks that `Paths::budget` reads (the albedo, called many times by the balance, so it stays O(1) per path), and into the interface fluxes of `Paths::fluxes` (one pass down, one recursion up from the ground), which #852's RCE will read. Each layer is a two-stream layer under a collimated beam (Meador & Weaver 1980, as ecRad implements it), lit at cos θ = 2/3 (Cronin 2014).
+**Architecture:** One builder walks each g-point path's layers (Rayleigh, CO₂, water, the continua and now ozone as a fourth random-overlap axis) and folds them two ways: into the stacks that `Paths::budget` reads (the albedo, called many times by the balance, so it stays O(1) per path), and into the interface fluxes of `Paths::fluxes` (one pass down, one recursion up from the ground), which #852's RCE will read. Each layer is a two-stream layer under a collimated beam (Meador & Weaver 1980, as ecRad implements it), lit at cos θ = 2/3 (Cronin 2014). The albedo's grid (`Profile::SHORTWAVE`, up to 1 % of the surface pressure) does not change here: `fluxes` works on whatever `Levels` it is given, and the tests give it RFMIP's real profiles up to 0.01 Pa.
 
 **Tech Stack:** Rust, crate `science` (`crates/science/src/radiation/`), nextest tiers.
 
@@ -25,6 +25,10 @@
   - **The haze stays one pair of reflectance and transmission on top**, so Titan does not move. Laying it by height needs Doose et al. 2016's profile, which #750 reads.
   - **Ozone's cross-sections stay at 223 K**, a departure kept by study 46 § 7. The interpolating accessor in temperature comes with #852, the first change to give the upper levels real temperatures; the shortwave levels have none above the adiabat today.
   - **Methane's near-infrared share** is #852's, spread by mass, until #721.
+  - **The albedo's grid up to the infrared column's top** moves to #852 (commented there).
+    - The shortwave levels are built with no stratosphere (`levels`, `column.rs:950`, skin 0: "the albedo is solved before the skin it sets"), so above today's top their adiabat runs to temperatures no table covers: about 20 K at 0.1 hPa on Earth.
+    - They get real temperatures only from the RCE.
+    - The ozone above today's top is not lost: it folds into the top piece, as the air's mass does.
 - The `budget` API seen by `albedo.rs` keeps its shape: `Budget { albedo, air }`. `crates/system` changes only its engine version.
 
 ## Review Focus
@@ -44,7 +48,6 @@ Done by the main session (mapgen1) itself, not delegated: it is a literature ste
 **Files:**
 
 - Modify: `docs/science/radiative-transfer.md`. Add a paragraph "The direct beam" after "The two-stream solution" (line ~528), and its sources under `## Sources`.
-- Modify: `crates/science/src/radiation/shortwave.rs`. Fix the doc comment of `layer`: the ecRad routine read is named.
 
 - [ ] **Step 1: Read the sources.**
   - ecRad's `radiation/radiation_two_stream.F90`, `calc_reflectance_transmittance_sw`: the collimated-beam reflectance `R_dir`, the direct transmission `T_dir_dir = e^{−τ/μ₀}` and the diffuse transmission of the beam `T_dir_diff`.
@@ -106,9 +109,14 @@ Done by the main session (mapgen1) itself, not delegated: it is a literature ste
   - `Paths::through` (:565) builds its layers with `beam_layer_fast`.
   - `Paths::budget` (:641) keeps its signature.
 - Modify: `crates/science/src/radiation/albedo.rs:175`. Pass `mu0: INSOLATION_WEIGHTED_COS`.
-- Modify: `crates/science/src/radiation/rfmip_tests.rs:214` and every other `Air { … }` literal in the tests (`albedo_tests.rs`, `shortwave_tests.rs`). Each takes `mu0`:
-  - the RFMIP field tests take `INSOLATION_WEIGHTED_COS` until Task 4 gives each site its own;
-  - the others take `INSOLATION_WEIGHTED_COS`.
+- Create: `crates/science/data/rfmip-sun.tsv`, each RFMIP site's μ₀ and total irradiance.
+  - Take it from the probe's `sites.tsv` in `/private/tmp/claude-501/-Users-cyborg-Developer-map-generator/29e9e0f0-324d-41c7-a753-fe643bb28396/scratchpad/probe-sw/`.
+  - Source: the RFMIP input file `multiple_input4MIPs_radiation_RFMIP_UColorado-RFMIP-1-2_none.nc` on ESGF.
+  - The probe's insolation matches the repository's within 0.1 %.
+  - Documented in `crates/science/data/RFMIP.md`: where it comes from and how it was extracted.
+  - The field tests compare with LBLRTM run at each site's own zenith angle (Pincus et al. 2016). Under a single μ₀ they would leave their windows for the wrong reason.
+- Modify: `crates/science/src/radiation/rfmip_tests.rs:214`. The field tests read each site's `mu0` from `rfmip-sun.tsv`.
+- Modify: every other `Air { … }` literal in the tests (`albedo_tests.rs`, `shortwave_tests.rs`). Each takes `mu0: INSOLATION_WEIGHTED_COS`.
 - Test: `crates/science/src/radiation/shortwave_tests.rs`, `albedo_tests.rs` (existing).
 
 **Interfaces:**
@@ -127,7 +135,7 @@ Done by the main session (mapgen1) itself, not delegated: it is a literature ste
 
 - [ ] **Step 2: Run them to see them fail.** Run `cargo nextest run -p science stacking white_ground haze_turns`.
 
-- [ ] **Step 3: Implement** the beam's adding rules from Task 0's paragraph in `Stack`, and switch `through` to `beam_layer_fast`.
+- [ ] **Step 3: Implement** the beam's adding rules from Task 0's paragraph in `Stack`, and switch `through` to `beam_layer_fast` (the airless branch's Rayleigh layer too, :568-580, with `beam_layer`).
 
 - [ ] **Step 4: Run the albedo tests.** Run `cargo nextest run -p science albedo shortwave rfmip`. Expected: PASS, in particular:
   - `earth_keeps_its_bond_albedo` (0.293 ± 0.0015);
@@ -139,14 +147,13 @@ Done by the main session (mapgen1) itself, not delegated: it is a literature ste
 
 - [ ] **Step 5: Commit** with `feat(science): light the shortwave column with a direct beam (#851)`.
 
-### Task 3: Ozone in every layer, the grid to the infrared column's top
+### Task 3: Ozone in every layer
 
 **Files:**
 
 - Modify: `crates/science/src/radiation/column.rs`.
   - `levels(gases, surface_k, gravity_m_s2, profile)` (:950) takes `ozone: DobsonUnit` and builds through `Column::with_ozone` (:1346), so each `Level.ozone_bar` follows `OzoneProfile::of`.
-  - `Profile::SHORTWAVE` (:769) takes the infrared column's top, `top_share: TOP_SHARE, top_bar: TOP_BAR` (:159, :163). It keeps `SHORTWAVE_LEVELS_PER_DECADE`.
-  - Delete `SHORTWAVE_TOP_SHARE` (:934), the calibration it was.
+  - Update its test callers too.
 - Modify: `crates/science/src/radiation/shortwave.rs`.
   - Ozone becomes a third `Points` axis per piece. A piece's ozone column, in molecules/cm², is the mean of its two levels' `molecules_per_ln_p(ozone_bar)` times its span times 1e-4, from the probe in `~/Developer/mg-t11-sw`, `shortwave_tests.rs`, `probe_site`. That probe is reference only, never to be merged.
   - Its g-point depths are `CROSS_SECTIONS.at(OZONE_LAYER_K)[band][g] × column`, merged with the ozone table's weights.
@@ -172,14 +179,14 @@ Done by the main session (mapgen1) itself, not delegated: it is a literature ste
   - `the_shortwave_column_is_converged` (16 against 3 levels per decade, `CONVERGED_ALBEDO` 1e-3);
   - `earth_keeps_its_bond_albedo`.
 
-  The same stop rule as Task 2 applies. If the convergence test fails at 3 levels per decade, raise `SHORTWAVE_LEVELS_PER_DECADE` to the smallest integer that passes, and say so in the commit.
+  The same stop rule as Task 2 applies, the convergence test included: if it fails at 3 levels per decade, stop and report, since the grid is a calibration.
 
-- [ ] **Step 5: Measure the cost.**
+- [ ] **Step 5: Measure the cost.** Ozone's points multiplied in every layer, instead of one top stack, cost more per path.
   - Time `ShortwaveCache::paths` for Earth on `main` and on the branch, with `cargo nextest run -p science the_shortwave_column_is_converged` and an ad-hoc timing print, removed afterwards.
   - Time tier 1 whole on both: `cargo nextest run --profile tier1` twice each, and take the second runs.
   - Report both numbers in the commit body. **Stop rule (the user's):** if tier 1 grows by more than 2 s, stop and report before going on.
 
-- [ ] **Step 6: Commit** with `feat(science): lay ozone in every shortwave layer up to the column's top (#851)`.
+- [ ] **Step 6: Commit** with `feat(science): lay ozone in every shortwave layer (#851)`.
 
 ### Task 4: Fluxes at every interface
 
@@ -188,14 +195,11 @@ Done by the main session (mapgen1) itself, not delegated: it is a literature ste
 - Modify: `crates/science/src/radiation/shortwave.rs`.
   - Factor the per-path layer walk of `through` into one private function that both `through` (folding into stacks) and `fluxes` (the recursion) call.
   - Add `Paths::fluxes`.
-- Create: `crates/science/data/rfmip-sun.tsv`, from the probe's `sites.tsv` in the scratchpad's `probe-sw/` directory. It holds each RFMIP site's μ₀ and total irradiance.
-  - Source: the RFMIP input file `multiple_input4MIPs_radiation_RFMIP_UColorado-RFMIP-1-2_none.nc`, on ESGF.
-  - The probe's insolation matches the repository's within 0.1 %.
-- Create: `crates/science/data/rfmip-lblrtm-sw.tsv`, from the probe's `ref_LBLRTM-12-8-p1-f1.tsv`: LBLRTM's global-mean upward and downward shortwave flux at RFMIP's 61 levels.
+- Create: `crates/science/data/rfmip-lblrtm-sw.tsv`: LBLRTM's global-mean upward and downward shortwave flux at RFMIP's 61 levels.
+  - Take it from the probe's `ref_LBLRTM-12-8-p1-f1.tsv` in the same scratchpad `probe-sw/` directory as Task 2's file.
   - Source: `sw-lbl-models.nc` of `RobertPincus/rfmip-benchmark-paper-figures` (Pincus et al. 2020).
   - The night sites count as zero, as study 46 § 1 checked.
-- Modify: the data provenance page next to `SPECTRA.md`, or the README that lists `data/`. Add both files with their sources and how they were extracted.
-- Modify: `crates/science/src/radiation/rfmip_tests.rs`. The field tests take each site's μ₀ from `rfmip-sun.tsv`.
+  - Documented in `crates/science/data/RFMIP.md`, with how it was extracted.
 - Test: `crates/science/src/radiation/rfmip_tests.rs` and `shortwave_tests.rs`.
 
 **Interfaces:**
@@ -215,7 +219,7 @@ Done by the main session (mapgen1) itself, not delegated: it is a literature ste
 - [ ] **Step 1: Write the failing tests:**
   - `the_fluxes_close_on_the_budget`: Earth's air and the clear-sky and cloudy cases of `albedo_tests`. `up[top]` equals `budget.albedo` and `(down−up)[top] − (down−up)[0]` equals `budget.air`, both within 1e-6.
   - `an_airless_body_has_two_interfaces`: `column: None` gives `pressure_bar.len() == 2` and `up[1] == budget.albedo`.
-  - `the_heating_above_200_hpa_follows_line_by_line`: the 51 sunlit RFMIP sites at their own μ₀ and irradiance, with ozone from `rfmip-longwave.tsv` laid per level as in the probe. The global-mean heating `(g / c_p) ΔF_net / Δp`, with g = 9.80665 and c_p = 1004 as study 46 § 1 and the references use, is compared on LBLRTM's layers above 200 hPa, the top layer (above 0.2 hPa) left out.
+  - `the_heating_above_200_hpa_follows_line_by_line`: the 51 sunlit RFMIP sites at their own μ₀ and irradiance (`rfmip-sun.tsv`, Task 2), on their own levels up to 0.01 Pa, with ozone from `rfmip-longwave.tsv` in each level's `ozone_bar`, as in the probe. The global-mean heating `(g / c_p) ΔF_net / Δp`, with g = 9.80665 and c_p = 1004 as study 46 § 1 and the references use, is compared on LBLRTM's layers above 200 hPa, the top layer (above 0.2 hPa) left out.
     - The mean absolute error is ≤ 0.6 K/day. Study 46 measured 0.448 with the model Sun and a scaled slant.
     - The layer 0.956 to 1.345 hPa is within +25 % / −15 % of LBLRTM's 9.107 K/day: the model Sun's documented +31 % ultraviolet against an unexplained −9.8 % (study 46 § 1).
     - Each tolerance's doc comment says it is the study's measured departure, not a fit.
@@ -239,14 +243,13 @@ Done by the main session (mapgen1) itself, not delegated: it is a literature ste
 
 **Files:**
 
-- Modify: `crates/system/src/lib.rs:50-56`. `ENGINE_VERSION` goes to `EngineVersion(9)`, with the history line: "9: the shortwave lights the column with a direct beam at cos θ = 2/3 and lays ozone in every layer up to the column's top (#851)."
+- Modify: `crates/system/src/lib.rs:50-56`. `ENGINE_VERSION` goes to `EngineVersion(9)`, with the history line: "9: the shortwave lights the column with a direct beam at cos θ = 2/3 and lays ozone in every layer (#851)."
 - Modify: `docs/science/radiative-transfer.md`, "The shortwave half" (:516) and "Where it departs" (:1081):
   - ozone per layer instead of on top;
-  - the grid's top;
   - the per-level fluxes;
-  - the departures kept: the haze and the clouds as diffuse pairs, ozone at 223 K, the model Sun's ultraviolet.
+  - the departures kept: the haze and the clouds as diffuse pairs, ozone at 223 K, the model Sun's ultraviolet, the albedo's grid still stopping at 1 % of the surface pressure (until #852).
 - Modify: `crates/regression/tests/planets.rs:588`, `the_reference_planets_are_pinned`. Re-pin the rows the change moves, and list the moves in the PR description.
-- Modify: any README or `docs/` page that names `SHORTWAVE_TOP_SHARE` or the ozone top layer: `grep -rn 'SHORTWAVE_TOP_SHARE\|ozone.*on top\|top layer' docs crates --include=*.md`.
+- Modify: any README or `docs/` page that describes the ozone top layer or `Ozone::of`: `grep -rn 'Ozone::of\|ozone.*on top\|OZONE_LAYER' docs crates --include=*.md`.
 
 - [ ] **Step 1: Bump the version and re-pin.**
   - Run `cargo nextest run -p regression`.
