@@ -15,7 +15,8 @@ use science::balance::{LEAST_EMISSIVITY, Point, regula_falsi, surface_temperatur
 use science::constants::STEFAN_BOLTZMANN;
 use science::radiation::gases::Weights;
 use science::surface::{
-    Liquid, condensables, condense, condensed_air, liquid, substellar_temperature, surface_vapour,
+    Ice, Liquid, condensables, condense, condensed_air, liquid, substellar_temperature,
+    surface_vapour,
 };
 use science::units::{Bar, Fraction, Kelvin, WattPerSquareMetre};
 
@@ -869,14 +870,20 @@ pub(crate) fn frozen_at(body: &mut ClimateBody, co2: Bar) -> Settle {
 /// ([`ClimateBody::threshold`] of what condenses of the body with that
 /// CO₂ in place of its own, [`inventory`]), the lowest mean with partial
 /// ice, so that the fixed point starts at the edge of the branch's
-/// coldest end.
+/// coldest end. Its ice is global ([`Ice::Full`]), whatever the body: a
+/// snowball is ice everywhere, and from the cap the branch holds at
+/// `T_cov` (about 79 % of Earth's disc, an albedo of 0.48 against 0.59)
+/// the start thawed back to the warm branch and Earth was not bistable.
+/// A locked rotator starts under global ice too, as it did under the 42 K
+/// ice line's cover below [`ICE_COVERED_TEMPERATURE`].
+///
+/// [`ICE_COVERED_TEMPERATURE`]: science::surface::ICE_COVERED_TEMPERATURE
 pub(crate) fn frozen_start(body: &mut ClimateBody, co2: Bar) -> (Kelvin, (Fraction, Fraction)) {
     let held = body.co2.replace(co2);
     let air = inventory(body);
     let (t, _) = body.threshold(&air, Turning::Covered);
-    let ice = body.ice(t, &air);
     let start = (
-        body.derived_albedo(t, &air, ice),
+        body.derived_albedo(t, &air, Ice::Full),
         body.emissivity_at(t, &air),
     );
     body.co2 = held;

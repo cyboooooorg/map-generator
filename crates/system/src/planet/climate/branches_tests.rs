@@ -1,9 +1,15 @@
 use super::ClimateInputs;
+use super::Numerics;
 use super::THAW_STEPS;
-use super::branches::{IcyStart, Solved, THAW_FLOOR, frozen_branch, solve, thaw_search};
+use super::body::ClimateBody;
+use super::branches::{
+    IcyStart, Solved, THAW_FLOOR, frozen_branch, frozen_over, solve, thaw_search,
+};
 use super::fixture::{earth, moved, titan};
-use science::surface::Liquid;
-use science::units::Kilogram;
+use super::settle::{frozen_at, frozen_start, settle, warm_start};
+use science::radiation::gases::Weights;
+use science::surface::{Ice, Liquid};
+use science::units::{Bar, Kilogram};
 use timeline::ClimateState;
 
 /// Source: the share of its history Earth spent in dated snowball
@@ -311,4 +317,37 @@ fn a_thaw_search_from_its_frozen_co2_reads_no_floor() {
         SEARCH_STEPS,
     );
     assert_eq!(calls.len(), 2 + SEARCH_STEPS, "{calls:?}");
+}
+
+#[test]
+#[ignore = "heavy: Earth's temperate branch and one icy start, about 16 s at opt-level 0"]
+fn earths_icy_start_is_white_and_stays_frozen() {
+    // The frozen branch of the Earth the snowball tests read starts from
+    // global ice at its own T_cov, with the CO₂ its temperate branch
+    // froze with, and stays frozen there. From the cap of the branch's
+    // coldest end (about 79 % of the disc, an albedo of 0.48 against
+    // 0.59 under global ice) it thawed back to 288 K, and Earth was not
+    // bistable.
+    let inputs = earth();
+    let mut body = ClimateBody::new(&inputs, Numerics::DEFAULT);
+    let start = warm_start(&mut body);
+    let warm = settle(&mut body, start);
+    assert_eq!(warm.liquid, Some(Liquid::Water), "{warm:?}");
+    let froze = Bar(warm.air.co2);
+    let (t, (albedo, _)) = frozen_start(&mut body, froze);
+    let air = Weights {
+        co2: froze.0,
+        ..inputs.air
+    };
+    let full = body.derived_albedo(t, &air, Ice::Full);
+    println!(
+        "froze {froze:?}; icy start {:.3} K, albedo {:.4}, under global ice {:.4}",
+        t.0,
+        albedo.get(),
+        full.get()
+    );
+    assert_eq!(albedo, full);
+    let frozen = frozen_at(&mut body, froze);
+    println!("{frozen:?}");
+    assert!(frozen_over(&frozen), "{frozen:?}");
 }

@@ -18,7 +18,7 @@ use science::constants::STEFAN_BOLTZMANN;
 use science::energy_balance::annual::Edge;
 use science::radiation::gases::{PartialPressures, Weights};
 use science::radiation::ozone::ozone_column;
-use science::surface::Liquid;
+use science::surface::{Ice, Liquid};
 use science::units::{Bar, Dex, EarthFlux, Fraction, Kelvin, Kilogram, WattPerSquareMetre};
 
 /// Source: Mars's air, 6.36 mbar of 95.1 % CO₂, 2.59 % N₂ and 0.16 % O₂
@@ -898,16 +898,19 @@ const SWAPPED_CO2: Bar = Bar(1.0);
 #[test]
 fn frozen_at_uses_the_swapped_air() {
     // The icy start reads the threshold of the air with the frozen
-    // branch's CO₂ in it, not of the inventory air, and gives the body
-    // its own CO₂ back.
+    // branch's CO₂ in it, not of the inventory air, under global ice, and
+    // gives the body its own CO₂ back.
     let inputs = super::body_tests::earth_inputs();
     let mut body = ClimateBody::new(&inputs, Numerics::DEFAULT);
-    let (start, _) = frozen_start(&mut body, SWAPPED_CO2);
+    let (start, (albedo, _)) = frozen_start(&mut body, SWAPPED_CO2);
     assert_eq!(body.co2, None);
     let swapped = Weights {
         co2: SWAPPED_CO2.0,
         ..inputs.air
     };
+    // A snowball is ice everywhere: the start's albedo is the one under
+    // global ice, not the cap the branch's coldest end holds.
+    assert_eq!(albedo, body.derived_albedo(start, &swapped, Ice::Full));
     let (own, settled) = body.threshold(&swapped, Turning::Covered);
     let (inventory, _) = body.threshold(&inputs.air, Turning::Covered);
     println!(
