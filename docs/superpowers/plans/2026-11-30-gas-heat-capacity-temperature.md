@@ -85,7 +85,8 @@ Each line has its test in Task 1 (1–3) or Task 2 (4–5).
     citing Ar-001 (constant over the whole table);
   - `PartialPressures::dry_heat_capacity(&self, temperature: Kelvin) -> f64`
     (J kg⁻¹ K⁻¹);
-  - `PartialPressures::dry_molar_heat_capacity(&self, temperature_k: f64, argon: f64) -> f64`.
+  - `PartialPressures::dry_molar_heat_capacity(&self, temperature_k: f64,
+    argon: f64) -> f64`.
   - The old `N2_HEAT_CAPACITY` … `O2_HEAT_CAPACITY` are removed; their
     users move to `molar_heat_capacity(gas, t)`.
 
@@ -113,19 +114,19 @@ fn outside_the_table_holds_the_end_rows() {
 }
 ```
 
-  Plus the check values (one test each, tolerance on the last printed
-  digit; inputs: molar masses already in `gases.rs`, gravities from the
-  NASA fact sheets as the page cites them, written in the test with
-  their source):
+Plus the check values (one test each, tolerance on the last printed
+digit; inputs: molar masses already in `gases.rs`, gravities from the
+NASA fact sheets as the page cites them, written in the test with
+their source):
 
-  - `mars_dry_lapse_matches_forget_2013`: pure CO₂, 200 K, g = 3.73 →
-    735.3 J kg⁻¹ K⁻¹ and 5.07 K/km (Forget et al. 2013: 5.05);
-  - `titan_dry_lapse_matches_voyager`: pure N₂ at 94 K (held 100 K row),
-    g = 1.354 → 1.30 K/km (Voyager: 1.31);
-  - `venus_near_surface_lapse`: pure CO₂ at 737 K → 1142 J kg⁻¹ K⁻¹ and
-    7.8 K/km with g = 8.87;
-  - `earth_air_barely_moves`: `EARTH_DRY_AIR.dry_heat_capacity` at 288
-    and 298.15 K differ by under 0.03 %, about 1011.
+- `mars_dry_lapse_matches_forget_2013`: pure CO₂, 200 K, g = 3.73 →
+  735.3 J kg⁻¹ K⁻¹ and 5.07 K/km (Forget et al. 2013: 5.05);
+- `titan_dry_lapse_matches_voyager`: pure N₂ at 94 K (held 100 K row),
+  g = 1.354 → 1.30 K/km (Voyager: 1.31);
+- `venus_near_surface_lapse`: pure CO₂ at 737 K → 1142 J kg⁻¹ K⁻¹ and
+  7.8 K/km with g = 8.87;
+- `earth_air_barely_moves`: `EARTH_DRY_AIR.dry_heat_capacity` at 288
+  and 298.15 K differ by under 0.03 %, about 1011.
 
 - [ ] **Step 2: Run them, expect a compile failure**
   (`cargo nextest run -p science heat_capacity`).
@@ -194,7 +195,8 @@ fn outside_the_table_holds_the_end_rows() {
   `_tests.rs`), `seasonal_tests.rs`.
 
 - [ ] **Step 1: Failing tests:**
-  - `earth_keeps_d_e_at_the_reference`: `diffusion(EARTH_AIR, EARTH_SIDEREAL_DAY, 298.15 K) == D_E`;
+  - `earth_keeps_d_e_at_the_reference`:
+    `diffusion(EARTH_AIR, EARTH_SIDEREAL_DAY, 298.15 K) == D_E`;
   - `diffusion_scales_with_cp_at_t`: a 1 bar CO₂ air at 737 K over the
     same at 298.15 K equals `c_p(CO₂, 737) / c_p(CO₂, 298.15)`;
   - `air_column_reads_cp_at_t`: `Columns::of` land minus `C_SOLID` equals

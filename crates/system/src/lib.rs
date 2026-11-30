@@ -50,4 +50,7 @@ use timeline::EngineVersion;
 /// 7: the wet balance starts from the last root and the condense search
 /// stops at the balance's 0.01 K tolerance (#793), which moves a settled
 /// climate by up to that tolerance.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(7);
+/// 8: each gas of the air takes its heat capacity at the temperature where
+/// it is used, from the NIST-JANAF tables (#828): the column's adiabats at
+/// each step, the energy balance at the global mean surface temperature.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(8);

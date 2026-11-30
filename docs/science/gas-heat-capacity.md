@@ -115,21 +115,23 @@ Reference Atmosphere, Seiff et al. 1985, through them).
 
 ## In the app
 
-Issue #828 gives every gas of the column its heat capacity at the
-temperature where it is used (the science change follows this page).
-Until then, each has its value at 298.15 K (CH₄'s 35.69, a WebBook
-value, is 0.14 % above the table's 35.639), and water vapour a Shomate
-fit used below its range.
+Every gas of the air takes its heat capacity at the temperature where
+it is used (issue #828, system engine 8).
 
-**The law.** Each gas's heat capacity is its JANAF column, linear in
-temperature between rows (the user's choice, against Shomate fits per
-range or a power law; study 45, § 2). Water vapour follows its own
+**The law.** Each gas's heat capacity is its JANAF column, every row
+from 100 to 6000 K as printed, linear in temperature between rows (the
+user's choice, against Shomate fits per range or a power law; study 45,
+§ 2): `science::radiation::gases::heat_capacity::molar_heat_capacity`.
+A temperature on a row gives the row. Water vapour follows its own
 table, H-064, like the others (also the user's choice): the Shomate fit
-it leaves is 1.2 % high at 200 K, where it was used outside its range.
-Below 100 K the 100 K row is held, above 6000 K the 6000 K row. A
-mixture's molar heat capacity is the mean of its gases' at their
-partial pressures (their mole fractions); per kilogram, over its molar
-mass.
+it replaced was 1.2 % high at 200 K, where it was used outside its
+range. Below 100 K the 100 K row is held (a NaN too), above 6000 K the
+6000 K row. Argon keeps its constant 20.786 (`AR_HEAT_CAPACITY`), its
+value on every row of Ar-001. A mixture's molar heat capacity is the
+mean of its gases' at their partial pressures (their mole fractions),
+nitrogen's when it holds no dry gas
+(`PartialPressures::dry_molar_heat_capacity`); per kilogram, over its
+molar mass (`PartialPressures::dry_heat_capacity`).
 
 **Where it is read, at which temperature** (study 45, § 4, chosen by
 the user on 2026-11-30):
@@ -142,16 +144,24 @@ the user on 2026-11-30):
   worlds move most through this term;
 - the energy balance's air (its heat capacity $c_p p / g$ and the
   diffusion's ratio to Earth's): at the global mean surface temperature
-  its caller already holds. Earth's reference in the ratio stays at
-  298.15 K;
-- the map's surface lapse rate (W3a, [surface temperature](surface-temperature.md)):
-  at the planet's global mean surface temperature, one lapse rate per
-  planet.
+  its caller already holds (`Columns::of` and `diffusion`, given the
+  `t` of `ClimateBody::annual` and `ClimateBody::zonal`). Earth's
+  reference in the ratio stays at 298.15 K
+  (`DIFFUSION_REFERENCE_TEMPERATURE`), so Earth's air at 288 K gets
+  0.03 % under $D_E$;
+- the map's surface lapse rate, when W3a builds it
+  ([surface temperature](surface-temperature.md)): at the planet's
+  global mean surface temperature, one lapse rate per planet.
 
 **What it moves.** The climates of CO₂ airs far from 298 K: Venus's
 column gets a flatter adiabat near the ground, so a cooler surface from
 the same emission level (Venus is already too cold, issue #594); cold
 CO₂ worlds through their pseudo-adiabat. Earth and Titan barely move.
+On the tier-2 reference planets, the rocky and temperate surfaces keep
+their values to 0.1 K, and the seven runaway and steam worlds, whose
+airs hold 3 to 1200 bar of CO₂ over surfaces at 1850 to 3700 K (where
+CO₂'s heat capacity is 60 to 63 J mol⁻¹ K⁻¹, against the 37.13 they
+took before), cool by 120 to 675 K (engine 8, measured).
 
 ### Where it departs from the science
 

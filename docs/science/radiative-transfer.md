@@ -107,9 +107,9 @@ longwave against CERES (study 32)* below.
 The temperature of the layers is not free: the lower air is mixed by
 convection, so it follows an adiabat. Without condensation, a parcel
 that rises cools along the dry adiabat of its gas mixture, set by the heat
-capacities of its gases (NIST/JANAF values, Chase 1998), each at the
-local temperature once issue #828 lands
-([gas heat capacity](gas-heat-capacity.md)). When the water
+capacities of its gases (NIST-JANAF tables, Chase 1998), each at the
+local temperature (issue #828,
+[gas heat capacity](gas-heat-capacity.md)). When the water
 vapour of the parcel saturates, it condenses and releases its latent heat,
 and the parcel follows the moist adiabat instead
 (Pierrehumbert 2010, §2.7). With $r$ the vapour's mass mixing ratio, $L$
@@ -142,15 +142,15 @@ over its frost or its liquid then cools 4.8 K per e-fold of pressure at
 ([Nitrogen phases](nitrogen-phases.md)).
 
 A monatomic gas stores no heat in rotation: argon's heat capacity is
-20.786 J/(mol·K) from 298 to 6000 K (the Shomate fit of Chase 1998 through
-the NIST WebBook, whose other terms are under 1e-6 of it), $\tfrac52 R$,
-where N₂'s is 29.12. With the slope written per mole, $d\ln T/d\ln p =
+20.786 J/(mol·K) on every row of its table from 100 to 6000 K (Chase
+1998, NIST-JANAF table Ar-001), $\tfrac52 R$, where N₂'s is 29.124 at
+298.15 K. With the slope written per mole, $d\ln T/d\ln p =
 R/c_p$ is 2/5 for pure argon against 0.286 for N₂; Earth's argon, 0.93 %
 of the moles, lowers the dry air's heat capacity from 29.18 to 29.09
-J/(mol·K) and steepens the dry slope by 0.3 % (derived from the same NIST
-values of N₂, O₂ and Ar at their volume shares). The column's dry air
+J/(mol·K) at 298.15 K and steepens the dry slope by 0.3 % (derived from
+the tables' N₂, O₂ and Ar at their volume shares). The column's dry air
 counts it so (`AR_HEAT_CAPACITY`), with the other gases' heat capacities
-at their partial pressures.
+at their partial pressures, each at the step's temperature.
 
 **In words.** Condensation warms the rising air, so a moist air cools more
 slowly with height than a dry one. Where the vapour is a large share of
@@ -1580,8 +1580,9 @@ a literature check of every number and citation (the full audit is in the
 - **Methane's anti-greenhouse** is refitted: `CH4_NEAR_IR_HALF_BAR` is
   0.0013 where the legacy had 0.002, so that the sourced Titan gives
   McKay et al.'s 0.306 within 1 %.
-- **Heat capacity of NH₃** is 35.65 J/(mol·K) (NIST Shomate), where the
-  legacy had a transposed 35.06.
+- **Heat capacity of NH₃** is its JANAF table at the column's
+  temperature (35.652 J/(mol·K) at 298.15 K, Chase 1998, H-083; issue
+  #828), where the legacy had a transposed 35.06.
 - **Clear-sky air absorption** of water vapour and CO₂ is no longer
   checked against a window (it was 48 to 54 W/m² on 2.5 cm of water,
   retired on 2026-11-25 with issue #655, until the total is compared with
