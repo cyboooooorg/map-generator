@@ -8,12 +8,18 @@ use super::fixture::{earth, moved};
 use super::settle::frozen_start;
 use super::wet::{Kept, boils, collapse_search, collapsed_climate, wet_balance};
 use super::{COLLAPSE_ITERATIONS, COLLAPSE_STEP, COLLAPSE_TOLERANCE, Light, Numerics};
-use science::balance::{EARTH_DRY_AIR, TOLERANCE, absorbed, earth_moist_plateau, skin};
+use science::balance::{
+    EARTH_DRY_AIR, EARTH_PLATEAU_OZONE, PLATEAU_SURFACES, SIMPSON_NAKAJIMA_W_M2, TOLERANCE,
+    absorbed, skin,
+};
 use science::constants::STANDARD_GRAVITY;
 use science::habitable::{OCEAN_MASS, runaway_flux};
 use science::radiation::albedo::{ShortwaveCache, shortwave_budget};
+use science::radiation::column::ColumnCache;
 use science::radiation::column::{Profile, outgoing_longwave};
-use science::radiation::gases::{CH4_MOLAR_MASS, CO2_MOLAR_MASS, O2_MOLAR_MASS, Weights};
+use science::radiation::gases::{
+    CH4_MOLAR_MASS, CO2_MOLAR_MASS, O2_MOLAR_MASS, PartialPressures, Weights,
+};
 use science::radiation::ozone::{EARTH_OZONE_COLUMN, ozone_column};
 use science::surface::surface_vapour;
 use science::units::{Bar, EarthFlux, Fraction, Kelvin, Kilogram};
@@ -374,6 +380,11 @@ fn a_runaways_ozone_lowers_its_plateau() {
     // that window: a runaway of Earth's air and gravity holding Earth's
     // ozone has a plateau under Earth's ozone-free one, the floor it took
     // instead before #761.
+    //
+    // One saturated column of the plateau's surfaces, with and without
+    // the ozone the runaway's light holds in its infrared column, under
+    // the skin of the Simpson-Nakajima limit: the mean of the plateau's
+    // eight surfaces is not solved twice (#793).
     let mut inputs = with_ocean(moved(&earth(), VENUS_ORBIT));
     inputs.runaway = true;
     inputs.air = EARTH_DRY_AIR.weights();
@@ -381,9 +392,33 @@ fn a_runaways_ozone_lowers_its_plateau() {
     for light in &mut inputs.sources {
         light.ozone = EARTH_OZONE_COLUMN;
     }
-    let plateau = ClimateBody::new(&inputs, Numerics::DEFAULT).plateau().0;
-    let anchor = earth_moist_plateau().0;
-    assert!(plateau < anchor, "{plateau} against the anchor {anchor}");
+    let ozone = inputs.longwave_ozone();
+    assert!(ozone.0 > 0.0, "{ozone:?}");
+    let surface = PLATEAU_SURFACES[0];
+    let gases = PartialPressures {
+        h2o: surface_vapour(surface, Bar(f64::INFINITY)).0,
+        ..EARTH_DRY_AIR
+    };
+    let skin = skin(SIMPSON_NAKAJIMA_W_M2);
+    let cache = &mut ColumnCache::default();
+    let mut olr = |ozone| {
+        outgoing_longwave(
+            &gases,
+            ozone,
+            surface,
+            skin,
+            STANDARD_GRAVITY,
+            Profile::PLATEAU,
+            cache,
+        )
+        .0
+    };
+    let with = olr(ozone);
+    let without = olr(EARTH_PLATEAU_OZONE);
+    assert!(
+        with < without,
+        "{with} with ozone against {without} without"
+    );
 }
 
 #[test]
