@@ -162,7 +162,8 @@ from the study; the tests below re-derive them.
   study gives 10.7 % with modes 2–6). If a test finds it outside, refit
   it on 10.2 % (the doc comment, the page's calibration section) and
   show the user before going on.
-- **ν = 0.54 W m⁻² K⁻¹** (`Calibration:`, study §7), in NCC81's form,
+- **ν = 0.97 W m⁻² K⁻¹** (`Calibration:`, study §7, refitted with
+  ice-covered sea as land, the step at `x_s`; user's ruling 2026-11-30), in NCC81's form,
   multiplied by each column's share so a missing column is a limit, not
   a division by zero:
   `f_L(Lₙ + i k ω C_L) T_L + ν (T_L − T_W) = f_L Q Ĥ` and the same for
@@ -545,7 +546,8 @@ snow), and equal-time steps.
     sea: JoulePerSquareMetreKelvin }`, built by
     `Columns::of(air: &PartialPressures, gravity: MetrePerSecondSquared)`:
     land `c_p p/g + C_SOLID`, sea `ρ c_w MIXED_LAYER_DEPTH` plus the air;
-  - `seasonal(annual: &Annual, extent: &IceExtent, seasons: &Seasons,
+  - `seasonal(annual: &Annual, ins: &AnnualInsolation, extent: &IceExtent,
+    seasons: &Seasons,
     fluxes: &[f64], ocean: Fraction, columns: Columns, mean: Kelvin,
     year: Second) -> Profile`, with
     `Profile { land: Vec<[Kelvin; 12]>, sea: Vec<[Kelvin; 12]> }`: 36
@@ -554,12 +556,12 @@ snow), and equal-time steps.
 
 - [ ] **Step 1: Write the failing tests:**
   - `ncc81_northern_mode`: Earth's law inputs (Task 3), the edge at
-    288 K, `f_L = 0.40`, 12 circular steps, ν = 0.54: the first harmonic
+    288 K, `f_L = 0.40`, 12 circular steps, ν = 0.97: the first harmonic
     of the zonal-mean `P₁` mode has an amplitude of 15.5 ± 0.3 K and lags
-    the sun by 36 ± 1.5 days. The lag pins the departure against the
+    the sun by 38.1 ± 1.5 days. The lag pins the departure against the
     observed 32. If the amplitude misses, refit ν in the doc comment and
     the page, and show the user;
-  - `ncc81_southern_mode`: `f_L = 0.20` gives 7.2 ± 0.4 K ("about 8 °C");
+  - `ncc81_southern_mode`: `f_L = 0.20` gives 8.7 ± 0.4 K ("about 8 °C");
   - `land_and_sea_annual_means_are_equal`: for Earth, for e = 0.5 and for
     ε = 75°, the 12-step means of land and sea agree per band to 1e-9 K;
   - `the_annual_part_is_the_fixed_point_s`: the 12-step band mean equals
