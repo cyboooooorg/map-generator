@@ -9,3 +9,4 @@
 pub mod annual;
 pub mod diffusion;
 pub mod insolation;
+pub mod seasonal;

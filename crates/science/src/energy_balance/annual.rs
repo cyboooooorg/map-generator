@@ -235,7 +235,7 @@ impl Annual {
     }
 
     /// `n(n + 1) D + B`, the damping of mode `n` (NCC81 eq. 28).
-    fn damping(&self, n: usize) -> f64 {
+    pub(super) fn damping(&self, n: usize) -> f64 {
         (n * (n + 1)) as f64 * self.d.0 + self.b.0
     }
 
