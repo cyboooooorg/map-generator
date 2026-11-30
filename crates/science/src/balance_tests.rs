@@ -356,7 +356,7 @@ fn no_ozone_floors_at_the_ozone_free_plateau() {
 
 #[test]
 fn the_runaway_albedo_binds_the_plateau_at_the_limit() {
-    let plateau = earth_moist_plateau();
+    let plateau = EARTH_MOIST_PLATEAU;
     let (cool, hot) = FIT_ENDS_K;
     for star in [cool, SOLAR_EFFECTIVE_TEMPERATURE.0, hot] {
         let albedo = runaway_albedo(Kelvin(star), plateau).get();
@@ -393,7 +393,7 @@ fn a_runaways_light_follows_its_steam_down_to_none() {
         assert!(share > last, "{steam} bar: {share} after {last}");
         last = share;
     }
-    let moist = runaway_albedo(SOLAR_EFFECTIVE_TEMPERATURE, earth_moist_plateau()).get();
+    let moist = runaway_albedo(SOLAR_EFFECTIVE_TEMPERATURE, EARTH_MOIST_PLATEAU).get();
     let blend = DERIVED_ALBEDO + (moist - DERIVED_ALBEDO) * steam_share(TRACE_STEAM).get();
     assert!((blend - DERIVED_ALBEDO).abs() < TRACE_TOLERANCE, "{blend}");
 }
@@ -786,4 +786,34 @@ fn floored_plateau_is_the_larger<const N: usize>(
         let floored = solve(moist_plateau_above);
         assert_eq!(floored.0.to_bits(), full.0.max(floor.0).to_bits());
     }
+}
+
+/// [`EARTH_MOIST_PLATEAU`] is the plateau [`moist_plateau`] solves on its
+/// inputs, from [`SIMPSON_NAKAJIMA_W_M2`]: a change of the column, its
+/// gases or those inputs fails here until the constant is re-measured
+/// (nextest prints it with `--no-capture`). Within 1e-12 relative rather than to
+/// the bit, so that a platform's libm an ulp apart does not fail it; on
+/// macOS it is exact.
+#[test]
+fn the_earth_plateau_is_the_solved_plateau() {
+    let solved = moist_plateau(
+        &EARTH_DRY_AIR,
+        EARTH_PLATEAU_OZONE,
+        Bar(f64::INFINITY),
+        STANDARD_GRAVITY,
+        Profile::PLATEAU,
+        &PLATEAU_SURFACES,
+        SIMPSON_NAKAJIMA_W_M2,
+        &mut ColumnCache::default(),
+    );
+    println!(
+        "solved {:?} W/m², constant {:?}",
+        solved.0, EARTH_MOIST_PLATEAU.0
+    );
+    assert!(
+        (solved.0 / EARTH_MOIST_PLATEAU.0 - 1.0).abs() < 1e-12,
+        "solved {:?} vs EARTH_MOIST_PLATEAU {:?}",
+        solved.0,
+        EARTH_MOIST_PLATEAU.0
+    );
 }

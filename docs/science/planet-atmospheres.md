@@ -3649,7 +3649,7 @@ an emissivity of Triton measured apart from this balance.
   rewrite's `SOLAR_IRRADIANCE` (1361 W/m², IAU 2015 B3); legacy's
   `REFERENCE_ALBEDO` (0.3, which rebuilt `S₀` from Earth's 255 K as
   1369.9 W/m²) is not ported. Round the Sun `A_rg` is about 0.23 on the
-  rewrite's plateau, `balance::earth_moist_plateau` (289.7 W/m²; study 25
+  rewrite's plateau, `balance::EARTH_MOIST_PLATEAU` (289.7 W/m²; study 25
   derived 0.247 on legacy's 283.5 W/m²). These albedos follow from the
   plateau and are not test targets: the tests hold the binding identity
   and the plateau against Goldblatt et al. 2013 (282 ± 14 W/m²).

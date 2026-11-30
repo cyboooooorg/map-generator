@@ -11,12 +11,12 @@ use super::wet::with_vapour;
 use super::{ClimateInputs, Numerics};
 use crate::planet::interior::InteriorError;
 use science::balance::PLATEAU_SURFACES;
-use science::balance::{LEAST_EMISSIVITY, skin};
-use science::balance::{Point, regula_falsi_over};
 use science::balance::{
-    earth_moist_plateau, earth_moist_plateau_under, moist_plateau_above, runaway_albedo,
+    EARTH_MOIST_PLATEAU, earth_moist_plateau_under, moist_plateau_above, runaway_albedo,
     steam_share,
 };
+use science::balance::{LEAST_EMISSIVITY, skin};
+use science::balance::{Point, regula_falsi_over};
 use science::constants::STEFAN_BOLTZMANN;
 use science::energy_balance::annual::{Annual, Edge, IceExtent};
 use science::energy_balance::diffusion::diffusion;
@@ -599,7 +599,7 @@ impl<'a> ClimateBody<'a> {
     /// ([`earth_moist_plateau_under`]); the own plateau is solved
     /// against that floor by [`moist_plateau_above`], which skips its
     /// later steps when its first lands under it (#806); Earth's air's, ozone-free
-    /// ([`earth_moist_plateau`]), otherwise, where no runaway reads it.
+    /// ([`EARTH_MOIST_PLATEAU`]), otherwise, where no runaway reads it.
     /// Found once. Both sides hold the body's ozone, so the floor keeps
     /// standing for what Earth's air would send out in its place (a
     /// thick air has no plateau of its own) without handing back the
@@ -626,7 +626,7 @@ impl<'a> ClimateBody<'a> {
                 &mut self.columns,
             )
         } else {
-            earth_moist_plateau()
+            EARTH_MOIST_PLATEAU
         };
         self.plateau = Some(p);
         p

@@ -5,7 +5,7 @@
 //! of the port.
 
 use super::*;
-use crate::balance::{self, PLATEAU_SURFACES, SIMPSON_NAKAJIMA_W_M2, earth_moist_plateau};
+use crate::balance::{self, EARTH_MOIST_PLATEAU, PLATEAU_SURFACES, SIMPSON_NAKAJIMA_W_M2};
 use crate::constants::{MARS_SURFACE_GRAVITY, STANDARD_GRAVITY, STEFAN_BOLTZMANN};
 use crate::radiation::gases::heat_capacity::STANDARD_TEMPERATURE;
 use crate::radiation::ozone::EARTH_OZONE_COLUMN;
@@ -337,9 +337,9 @@ fn moist(gases: PartialPressures, temperature_k: f64) -> PartialPressures {
 }
 
 /// The skin of the moist plateau's own body ([`balance::skin`] of
-/// [`earth_moist_plateau`]).
+/// [`EARTH_MOIST_PLATEAU`]).
 fn plateau_skin() -> Kelvin {
-    balance::skin(earth_moist_plateau())
+    balance::skin(EARTH_MOIST_PLATEAU)
 }
 
 /// The outgoing radiation, W/m², of `gases` over `surface_k` under
@@ -392,7 +392,10 @@ fn moist_olr_on(t: f64, levels: f64, cache: &mut ColumnCache) -> f64 {
 
 #[test]
 fn the_moist_plateau_is_goldblatts() {
-    let plateau = earth_moist_plateau().0;
+    // The constant is the solver's own plateau: tier 1's
+    // `balance::tests::the_earth_plateau_is_the_solved_plateau` holds
+    // them equal, so this checks the solver against Goldblatt et al.
+    let plateau = EARTH_MOIST_PLATEAU.0;
     println!("moist plateau {plateau:.2} W/m²");
     assert!(
         (plateau - SIMPSON_NAKAJIMA_W_M2.0).abs() <= PLATEAU_TOLERANCE_W_M2,
@@ -427,7 +430,7 @@ fn the_runaway_anchor_is_flat() {
     // of its asymptote, the plateau, over 500-640 K, and the maximum
     // stands at most 6 % above it.
     let cache = &mut ColumnCache::default();
-    let plateau = earth_moist_plateau().0;
+    let plateau = EARTH_MOIST_PLATEAU.0;
     for t in PLATEAU_SURFACES.map(|t| t.0) {
         let olr = moist_olr_on(t, PLATEAU_LEVELS_PER_DECADE, cache);
         println!("anchor at {t} K: {olr:.2} W/m²");

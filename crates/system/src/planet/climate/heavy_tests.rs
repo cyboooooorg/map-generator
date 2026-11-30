@@ -49,8 +49,8 @@ use crate::planet::tests::{derived_from, trial, water_world_trial};
 use crate::planet::water::boiled;
 use crate::{Placement, Trial};
 use science::balance::{
-    EARTH_DRY_AIR, EARTH_PLATEAU_OZONE, PLATEAU_SURFACES, SIMPSON_NAKAJIMA_W_M2, TOLERANCE,
-    absorbed, earth_moist_plateau, moist_plateau, skin,
+    EARTH_DRY_AIR, EARTH_MOIST_PLATEAU, EARTH_PLATEAU_OZONE, PLATEAU_SURFACES,
+    SIMPSON_NAKAJIMA_W_M2, TOLERANCE, absorbed, moist_plateau, skin,
 };
 use science::constants::{PASCALS_PER_BAR, STANDARD_GRAVITY, STEFAN_BOLTZMANN};
 use science::energy_balance::annual::Edge;
@@ -644,7 +644,7 @@ fn plateau_surfaces_are_converged() {
         SIMPSON_NAKAJIMA_W_M2,
         &mut ColumnCache::default(),
     );
-    let plateau = earth_moist_plateau();
+    let plateau = EARTH_MOIST_PLATEAU;
     println!("plateau {plateau:?}, on finer surfaces {finer:?}");
     assert!(
         (finer.0 - plateau.0).abs() < PLATEAU_MOVE,
