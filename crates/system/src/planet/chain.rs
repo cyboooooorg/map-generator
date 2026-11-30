@@ -354,6 +354,8 @@ fn zonal_of(
         Second::from(*orbit.period.value()),
     );
     let causes = ZonalCauses {
+        water: ground.water.inventory.node(),
+        radius: chained.living.settled.bare.body.bulk().radius.node(),
         rotation_period: spin.rotation_period.node(),
         obliquity: spin.obliquity.node(),
         orbit: [

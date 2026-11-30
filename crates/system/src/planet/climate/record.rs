@@ -510,8 +510,14 @@ pub(crate) fn sea_share(
 }
 
 /// The causes of a zonal climate that lie outside the climate: the nodes
-/// of the spin, the orbit, the stars' fluxes and the ocean share.
+/// of the spin, the orbit, the stars' fluxes, the water, the radius and
+/// the ocean share.
 pub(crate) struct ZonalCauses {
+    /// The water's inventory: the slope holds its vapour, and its sheets'
+    /// reach caps the ice share.
+    pub water: NodeId,
+    /// The planet's radius, over which the water's sheets spread.
+    pub radius: NodeId,
     /// The rotation period.
     pub rotation_period: NodeId,
     /// The obliquity.
@@ -543,20 +549,35 @@ pub(crate) fn zonal(
 ) -> Result<ZonalClimate, InteriorError> {
     let temperature = climate.global.surface_temperature.node();
     let pressure = climate.atmosphere.surface_pressure.node();
-    let diffusion = trace.record(
-        Code::of(codes::ZONAL_DIFFUSION),
-        inputs.annual.d,
-        &[pressure, causes.rotation_period],
-    )?;
+    // The air's heat capacity and molar mass have no node of their own:
+    // they are taken from its dry gases' weights, which are (the vapour
+    // is left out of the diffusion's air).
+    let gases = climate
+        .atmosphere
+        .partial
+        .iter()
+        .filter(|(gas, _)| **gas != Gas::H2o)
+        .map(|(_, weight)| weight.node());
+    let mut from = vec![pressure, causes.rotation_period];
+    from.extend(gases);
+    let diffusion = trace.record(Code::of(codes::ZONAL_DIFFUSION), inputs.annual.d, &from)?;
     let slope = trace.record(
         Code::of(codes::ZONAL_LONGWAVE_SLOPE),
         inputs.annual.b,
-        &[temperature, pressure, climate.emissivity.node()],
+        &[
+            temperature,
+            pressure,
+            climate.emissivity.node(),
+            causes.water,
+        ],
     )?;
+    // The co-albedos on either side of the edge have no node of their
+    // own: they are the albedo's, under no ice and under full ice.
     let mut from = vec![
         temperature,
         diffusion.node(),
         slope.node(),
+        climate.global.bond_albedo.node(),
         causes.obliquity,
     ];
     from.extend(&causes.fluxes);
@@ -570,7 +591,7 @@ pub(crate) fn zonal(
     let ice_share = trace.record(
         Code::of(codes::ZONAL_ICE_SHARE),
         inputs.extent.share,
-        &[ice_edge.node()],
+        &[ice_edge.node(), causes.water, causes.radius],
     )?;
     let mut from = vec![
         temperature,
