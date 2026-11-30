@@ -1460,11 +1460,20 @@ const THICK_CO2: f64 = 1060.0;
 /// Definition: the N₂ of [`THICK_CO2`]'s air, bar.
 const THICK_N2: f64 = 80.0;
 
-/// Definition: the surfaces the critical-point sweep solves, K, from 250
-/// to 450 by 1: wherever the grid falls, some column steps through CO₂'s
-/// critical point (304.13 K) on its way up, and its N₂, left alone once
-/// the CO₂ has condensed, through N₂'s (126.19 K).
-const CRITICAL_SWEEP_K: (u32, u32) = (250, 450);
+/// Definition: the coarse surfaces of the critical-point sweep, K, from
+/// 250 to 450 by 10, and 268 K, where the runaway's N₂ crossed its point
+/// (#796). Before #813 the columns of 250 to 294 K (N₂'s crossing) and of
+/// 305 to 450 K (CO₂'s) radiated NaN: both ranges hold sweep points.
+const CRITICAL_SWEEP_COARSE_K: (u32, u32, u32) = (250, 450, 10);
+
+/// Definition: the fine surfaces of the critical-point sweep, K, from 300
+/// to 310 by 0.5: they bracket CO₂'s critical point (304.13 K), where
+/// the column's step crosses it however the grid falls.
+const CRITICAL_SWEEP_FINE_K: (u32, u32) = (600, 620);
+
+/// Definition: the surface where the runaway's N₂ crossed its critical
+/// point (#796), K.
+const CRITICAL_SWEEP_RUNAWAY_K: f64 = 268.0;
 
 /// Definition: the skin of the sweep's columns, K, near the runaway's
 /// (127.35 K), colder than N₂'s critical point.
@@ -1483,11 +1492,17 @@ fn a_column_cools_through_its_gases_critical_points_finite() {
         ..PartialPressures::default()
     };
     let cache = &mut ColumnCache::default();
-    let (from, to) = CRITICAL_SWEEP_K;
-    for surface in from..=to {
+    let (from, to, by) = CRITICAL_SWEEP_COARSE_K;
+    let (fine_from, fine_to) = CRITICAL_SWEEP_FINE_K;
+    let surfaces = (from..=to)
+        .step_by(by as usize)
+        .map(f64::from)
+        .chain((fine_from..=fine_to).map(|half_kelvins| f64::from(half_kelvins) / 2.0))
+        .chain([CRITICAL_SWEEP_RUNAWAY_K]);
+    for surface in surfaces {
         let out = olr(
             &air,
-            f64::from(surface),
+            surface,
             Kelvin(SWEEP_SKIN_K),
             EARTH,
             Profile::CLIMATE,
