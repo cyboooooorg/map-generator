@@ -114,6 +114,7 @@ Each crate's README lists its own codes. The contract's:
 | Code | Parameters | When |
 | --- | --- | --- |
 | `contract.invalid-designation` | `text` (quoted) | A designation that does not parse or is out of range |
+| `contract.rank-out-of-range` | `rank`, `max` (the last rank, 649) | A planet rank past `zz`, in a designation built by hand or deserialised |
 | `contract.invalid-code` | `text` (quoted) | A cause or event code that is not a valid code |
 | `contract.not-finite` | `code` | A NaN or infinite number, found under `code` |
 | `contract.unknown-node` | `node` | A reference to a cause node that does not exist |
