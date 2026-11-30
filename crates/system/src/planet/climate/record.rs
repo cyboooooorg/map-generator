@@ -551,14 +551,15 @@ pub(crate) fn zonal(
     let pressure = climate.atmosphere.surface_pressure.node();
     // The air's heat capacity and molar mass have no node of their own:
     // they are taken from its dry gases' weights, which are (the vapour
-    // is left out of the diffusion's air).
+    // is left out of the diffusion's air), the heat capacity at the
+    // global mean surface temperature (#828), which is too.
     let gases = climate
         .atmosphere
         .partial
         .iter()
         .filter(|(gas, _)| **gas != Gas::H2o)
         .map(|(_, weight)| weight.node());
-    let mut from = vec![pressure, causes.rotation_period];
+    let mut from = vec![temperature, pressure, causes.rotation_period];
     from.extend(gases);
     let diffusion = trace.record(Code::of(codes::ZONAL_DIFFUSION), inputs.annual.d, &from)?;
     let slope = trace.record(

@@ -94,6 +94,7 @@ fn the_reference_planets() {
     land_and_sea_annual_means_are_equal();
     the_ice_edge_is_where_the_profile_crosses_t_ice();
     the_seasonal_solve_runs_once_per_planet();
+    the_diffusion_reads_the_surface_temperature();
     the_earth_like_profile();
 }
 
@@ -488,10 +489,13 @@ fn node_id(i: usize) -> NodeId {
 /// Pin (first run, 2026-11-27, macOS; a regression net, not a source):
 /// designation, class, liquid, biosphere, surface temperature in K. The
 /// temperature is within `TEMPERATURE_TOLERANCE_K`; the rest is exact.
-/// The runaway-greenhouse and steam-world rows (up to 4377 K) are pinned
+/// The runaway-greenhouse and steam-world rows (up to 3702 K) are pinned
 /// as the model gives them with the infrared column open past 5000 cm⁻¹
-/// (#783, #781): their surfaces lie within a few K of study 41's
-/// predictions.
+/// (#783, #781), then re-pinned for engine 8 (#828): their airs, 3 to
+/// 1200 bar of CO₂, take CO₂'s heat capacity at the column's temperature
+/// (60 to 63 J mol⁻¹ K⁻¹ from 1850 to 3700 K, against 37.13 before),
+/// whose flatter adiabat cools them by 120 to 675 K under study 41's
+/// predictions, which held it at 298.15 K.
 const PLANETS: &[(&str, &str, &str, &str, Option<f64>)] = &[
     ("MGS 17371 b@1", "hot-jupiter", "none", "none", None),
     ("MGS 17371 c@1", "gas-giant", "none", "none", None),
@@ -508,35 +512,35 @@ const PLANETS: &[(&str, &str, &str, &str, Option<f64>)] = &[
         "runaway-greenhouse",
         "none",
         "lifeless",
-        Some(3560.0),
+        Some(3344.9),
     ),
     (
         "MGS 43177 c@6",
         "runaway-greenhouse",
         "none",
         "lifeless",
-        Some(4376.4),
+        Some(3701.8),
     ),
     (
         "MGS 43177 d@6",
         "runaway-greenhouse",
         "none",
         "lifeless",
-        Some(2928.4),
+        Some(2642.2),
     ),
     (
         "MGS 43177 e@6",
         "runaway-greenhouse",
         "none",
         "lifeless",
-        Some(2384.3),
+        Some(2112.2),
     ),
     (
         "MGS 43177 f@6",
         "runaway-greenhouse",
         "none",
         "lifeless",
-        Some(1973.5),
+        Some(1850.5),
     ),
     ("MGS 20230 b@7", "rocky", "water", "lifeless", Some(288.0)),
     ("MGS 20230 c@7", "gas-giant", "none", "none", None),
@@ -547,14 +551,14 @@ const PLANETS: &[(&str, &str, &str, &str, Option<f64>)] = &[
         "runaway-greenhouse",
         "none",
         "lifeless",
-        Some(3874.2),
+        Some(3517.2),
     ),
     (
         "MGS 65909 e@8",
         "steam-world",
         "none",
         "lifeless",
-        Some(3113.4),
+        Some(2917.8),
     ),
     ("MGS 65909 f@8", "gas-giant", "none", "none", None),
 ];
@@ -956,6 +960,34 @@ fn the_seasonal_solve_runs_once_per_planet() {
             .collect();
         assert_eq!(profiles.len(), published, "{:?}", r.inputs.seed);
     }
+}
+
+/// Every `planet.surface.zonal.diffusion` node of the references is
+/// derived from a `planet.climate.surface-temperature` node: the
+/// diffusion reads the air's heat capacity at the global mean surface
+/// temperature (#828), so its cause tree names it.
+fn the_diffusion_reads_the_surface_temperature() {
+    let mut checked = 0;
+    for r in references() {
+        for id in (0..r.trace.len()).map(node_id) {
+            let node = r.trace.node(id).unwrap();
+            if node.code.as_str() != "planet.surface.zonal.diffusion" {
+                continue;
+            }
+            let Origin::Derived { from } = &node.origin else {
+                panic!("a diffusion node is a leaf: {node:?}");
+            };
+            assert!(
+                from.iter()
+                    .any(|cause| r.trace.node(*cause).unwrap().code.as_str()
+                        == "planet.climate.surface-temperature"),
+                "{:?}: {node:?}",
+                r.inputs.seed
+            );
+            checked += 1;
+        }
+    }
+    assert!(checked > 0, "no reference planet records a diffusion");
 }
 
 /// Definition: the model's own annual contrast from the equator to the

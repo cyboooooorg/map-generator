@@ -154,8 +154,10 @@ variant that carries a
 
 - `INPUTS_SCHEMA` versions the shape of the stored `Inputs`. The inputs
   are the only stored truth.
-- `ENGINE_VERSION` (7 since the wet balance starts from the last root
-  and the condense search stops at 0.01 K; 6 made the surface publish
+- `ENGINE_VERSION` (8 since each gas of the air takes its heat capacity
+  at the temperature where it is used, from the NIST-JANAF tables, #828;
+  7 made the wet balance start from the last root and the condense
+  search stop at 0.01 K; 6 made the surface publish
   its zonal and seasonal climate; 5 carried the planet chain to the
   model, 4 classified the draw and drew spins from the trial seed, 3 was
   the 1071 d end of compact chains) is bumped whenever a timeline or a

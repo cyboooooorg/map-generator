@@ -1,6 +1,9 @@
 use super::*;
-use crate::energy_balance::diffusion::{D_E, EARTH_AIR, EARTH_SIDEREAL_DAY, diffusion};
+use crate::energy_balance::diffusion::{
+    D_E, DIFFUSION_REFERENCE_TEMPERATURE, EARTH_AIR, EARTH_SIDEREAL_DAY, diffusion,
+};
 use crate::radiation::gases::PartialPressures;
+use crate::radiation::gases::heat_capacity::{HeatGas, molar_heat_capacity};
 use crate::radiation::test_points::{EARTH_B, EARTH_CO_ALBEDOS, EARTH_Q};
 use crate::units::{Degree, Radian, Second};
 
@@ -385,20 +388,55 @@ fn mars_diffusion() {
         ..PartialPressures::default()
     };
     let (cp, m, tolerance) = MARS_CP_AND_M;
-    assert!((co2.dry_heat_capacity() / cp - 1.0).abs() < tolerance);
+    // The study's c_p, 0.84 J/g/K, is CO₂'s near 298 K: its ratio is
+    // read there, where the reference air is.
+    let at = DIFFUSION_REFERENCE_TEMPERATURE;
+    assert!((co2.dry_heat_capacity(at) / cp - 1.0).abs() < tolerance);
     assert!((co2.molar_mass() / m - 1.0).abs() < tolerance);
-    let ratio = diffusion(&co2, Second(MARS_SIDEREAL_DAY)).0 / D_E.0;
+    let ratio = diffusion(&co2, Second(MARS_SIDEREAL_DAY), at).0 / D_E.0;
     println!("Mars D / D_E = {ratio:.6}");
     assert!((ratio / STUDY_MARS.0 - 1.0).abs() < STUDY_MARS.1, "{ratio}");
 }
 
+/// Definition check of the [`D_E`] calibration, not a source: Earth's
+/// air under Earth's sidereal day, its heat capacity read at
+/// [`DIFFUSION_REFERENCE_TEMPERATURE`] on both sides of Williams &
+/// Kasting's ratio, gets [`D_E`] exactly; no air gets none.
 #[test]
-fn earth_gets_d_e() {
-    let d = diffusion(&EARTH_AIR, EARTH_SIDEREAL_DAY).0;
+fn earth_keeps_d_e_at_the_reference() {
+    let at = DIFFUSION_REFERENCE_TEMPERATURE;
+    let d = diffusion(&EARTH_AIR, EARTH_SIDEREAL_DAY, at).0;
     assert!((d - D_E.0).abs() < EXACT, "{d}");
     assert_eq!(
-        diffusion(&PartialPressures::default(), EARTH_SIDEREAL_DAY).0,
+        diffusion(&PartialPressures::default(), EARTH_SIDEREAL_DAY, at).0,
         0.0
+    );
+}
+
+/// Source: CO₂'s 298.15 K row, 37.129 J mol⁻¹ K⁻¹ (Chase 1998, NIST-JANAF
+/// table C-095, as `docs/science/gas-heat-capacity.md` prints it).
+const CO2_AT_STANDARD: f64 = 37.129;
+
+/// Source: Venus's mean surface temperature, 737 K (NASA Venus Fact
+/// Sheet), where a CO₂ air's diffusion is read against the reference.
+const VENUS_SURFACE_K: f64 = 737.0;
+
+/// The diffusion follows the air's heat capacity at the temperature its
+/// caller passes, Earth's held at the reference (study 45, § 4): a CO₂
+/// air at 737 K against itself at 298.15 K is the ratio of CO₂'s heat
+/// capacities there.
+#[test]
+fn diffusion_scales_with_cp_at_t() {
+    let co2 = PartialPressures {
+        co2: 1.0,
+        ..PartialPressures::default()
+    };
+    let hot = diffusion(&co2, EARTH_SIDEREAL_DAY, Kelvin(VENUS_SURFACE_K)).0;
+    let standard = diffusion(&co2, EARTH_SIDEREAL_DAY, DIFFUSION_REFERENCE_TEMPERATURE).0;
+    let expected = molar_heat_capacity(HeatGas::Co2, VENUS_SURFACE_K) / CO2_AT_STANDARD;
+    assert!(
+        (hot / standard / expected - 1.0).abs() < EXACT,
+        "{hot} {standard}"
     );
 }
 

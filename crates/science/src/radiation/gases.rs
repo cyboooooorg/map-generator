@@ -1,7 +1,11 @@
 //! The gases of an atmosphere: their partial pressures, their weights,
 //! molar masses and heat capacities.
 
-use crate::units::Bar;
+use crate::units::{Bar, Kelvin};
+
+pub mod heat_capacity;
+
+use heat_capacity::{HeatGas, molar_heat_capacity};
 
 /// Partial pressures of the gases at the surface, bar: each gas's share
 /// of the moles times the pressure, `p_i = x_i p` (Dalton's law), so
@@ -116,47 +120,47 @@ impl PartialPressures {
             / p
     }
 
-    /// Specific heat capacity of the dry air, J kg⁻¹ K⁻¹: the molar heat
-    /// capacity of its gases without the vapour
+    /// Specific heat capacity of the dry air at `temperature`, J kg⁻¹
+    /// K⁻¹: the molar heat capacity of its gases without the vapour
     /// ([`PartialPressures::dry_molar_heat_capacity`]) over their mean
     /// molar mass ([`PartialPressures::molar_mass`] without the vapour).
-    /// Earth's dry air gets about 1011 (`crate::balance::EARTH_DRY_AIR`),
-    /// pure CO₂ about 844.
-    pub fn dry_heat_capacity(&self) -> f64 {
+    /// Earth's dry air gets about 1011 at 288 and at 298.15 K
+    /// (`crate::balance::EARTH_DRY_AIR`); pure CO₂ 735 at 200 K, 844 at
+    /// 298.15 K and 1142 at 737 K (`docs/science/gas-heat-capacity.md`).
+    pub fn dry_heat_capacity(&self, temperature: Kelvin) -> f64 {
         let dry = Self { h2o: 0.0, ..*self };
-        dry.dry_molar_heat_capacity(AR_HEAT_CAPACITY) / dry.molar_mass()
+        dry.dry_molar_heat_capacity(temperature.0, AR_HEAT_CAPACITY) / dry.molar_mass()
     }
 
-    /// Molar heat capacity of the dry air, J/(mol·K), with `argon` as
-    /// argon's: the mean of the gases' capacities weighted by their
-    /// partial pressures (their mole fractions), the vapour left out;
-    /// nitrogen's when no dry gas is left. A negative or NaN part counts
-    /// as none. The column's dry air reads it with its own argon
-    /// (`column::DryAir::of`), so that a test may change argon's.
-    pub(crate) fn dry_molar_heat_capacity(&self, argon: f64) -> f64 {
-        let g = Self {
-            n2: self.n2.max(0.0),
-            co2: self.co2.max(0.0),
-            h2o: 0.0,
-            ch4: self.ch4.max(0.0),
-            nh3: self.nh3.max(0.0),
-            so2: self.so2.max(0.0),
-            o2: self.o2.max(0.0),
-            ar: self.ar.max(0.0),
-        };
-        let pressure = g.total();
-        if pressure > 0.0 {
-            (g.n2 * N2_HEAT_CAPACITY
-                + g.co2 * CO2_HEAT_CAPACITY
-                + g.ch4 * CH4_HEAT_CAPACITY
-                + g.nh3 * NH3_HEAT_CAPACITY
-                + g.so2 * SO2_HEAT_CAPACITY
-                + g.o2 * O2_HEAT_CAPACITY
-                + g.ar * argon)
-                / pressure
-        } else {
-            N2_HEAT_CAPACITY
+    /// Molar heat capacity of the dry air at `temperature_k`, J/(mol·K),
+    /// with `argon` as argon's: the mean of the gases' capacities at that
+    /// temperature ([`heat_capacity::molar_heat_capacity`]) weighted by
+    /// their partial pressures (their mole fractions), the vapour left
+    /// out; nitrogen's at that temperature when no dry gas is left. A
+    /// negative or NaN part counts as none. The column's dry air reads it
+    /// with its own argon (`column::DryAir::cp`), so that a test may
+    /// change argon's.
+    pub(crate) fn dry_molar_heat_capacity(&self, temperature_k: f64, argon: f64) -> f64 {
+        let part = |p: f64| if p > 0.0 { p } else { 0.0 };
+        let gases = [
+            (part(self.n2), HeatGas::N2),
+            (part(self.co2), HeatGas::Co2),
+            (part(self.ch4), HeatGas::Ch4),
+            (part(self.nh3), HeatGas::Nh3),
+            (part(self.so2), HeatGas::So2),
+            (part(self.o2), HeatGas::O2),
+        ];
+        let ar = part(self.ar);
+        let pressure = gases.iter().map(|(p, _)| p).sum::<f64>() + ar;
+        if pressure <= 0.0 {
+            return molar_heat_capacity(HeatGas::N2, temperature_k);
         }
+        let held: f64 = gases
+            .iter()
+            .filter(|(p, _)| *p > 0.0)
+            .map(|&(p, gas)| p * molar_heat_capacity(gas, temperature_k))
+            .sum();
+        (held + ar * argon) / pressure
     }
 }
 
@@ -345,30 +349,12 @@ pub const N2O_MOLAR_MASS: f64 = 44.013e-3;
 /// left out.
 pub const AR_MOLAR_MASS: f64 = 39.95e-3;
 
-/// Source: molar heat capacity of N2 gas at 298.15 K, 29.12 J/(mol K)
-/// (Shomate equation, NIST WebBook, Chase 1998, NIST-JANAF Thermochemical
-/// Tables, 4th ed.; 29.124 evaluated, audit of the legacy column).
-pub const N2_HEAT_CAPACITY: f64 = 29.12;
-/// Source: molar heat capacity of CO2 gas at 298.15 K, 37.13 J/(mol K)
-/// (Shomate equation, NIST WebBook, Chase 1998).
-pub const CO2_HEAT_CAPACITY: f64 = 37.13;
-/// Source: molar heat capacity of CH4 gas at 298.15 K, 35.69 J/(mol K)
-/// (NIST WebBook, Chase 1998, as stated there).
-pub const CH4_HEAT_CAPACITY: f64 = 35.69;
-/// Source: molar heat capacity of NH3 gas at 298.15 K, 35.65 J/(mol K)
-/// (Shomate equation, NIST WebBook, Chase 1998; the legacy 35.06 was a
-/// transcription error, audit of the legacy column).
-pub const NH3_HEAT_CAPACITY: f64 = 35.65;
-/// Source: molar heat capacity of SO2 gas at 298.15 K, 39.87 J/(mol K)
-/// (Shomate equation, NIST WebBook, Chase 1998).
-pub const SO2_HEAT_CAPACITY: f64 = 39.87;
-/// Source: molar heat capacity of O2 gas at 298.15 K, 29.38 J/(mol K)
-/// (Shomate equation, NIST WebBook, Chase 1998).
-pub const O2_HEAT_CAPACITY: f64 = 29.38;
-/// Source: molar heat capacity of Ar gas, 20.786 J/(mol K) from 298 to
-/// 6000 K (Shomate equation, NIST WebBook, Chase 1998, whose other terms
-/// are under 1e-6 of it): 5/2 R, a monatomic gas, which stores no heat in
-/// rotation.
+/// Source: molar heat capacity of Ar gas, 20.786 J/(mol K) on every row
+/// of its table from 100 to 6000 K (Chase 1998, *NIST-JANAF Thermochemical
+/// Tables*, 4th ed., J. Phys. Chem. Ref. Data Monograph 9, table Ar-001,
+/// <https://janaf.nist.gov/tables/Ar-001.txt>, read 2026-11-30): 5/2 R, a
+/// monatomic gas, which stores no heat in rotation or vibration. The other
+/// gases' move with temperature ([`heat_capacity::molar_heat_capacity`]).
 pub const AR_HEAT_CAPACITY: f64 = 20.786;
 
 #[cfg(test)]

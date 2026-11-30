@@ -202,7 +202,13 @@ holds the same gases as weights (`m g / 4πR²`, what the system keeps):
 `Weights::weight_at` gives the weight of a gas whose partial pressure is a
 cap over the other gases (issue #749, [planet
 atmospheres](../../docs/science/planet-atmospheres.md), "Weights and partial
-pressures").
+pressures"). `radiation::gases::heat_capacity::molar_heat_capacity` gives a
+gas's (`HeatGas`, every gas but argon, whose `AR_HEAT_CAPACITY` is constant)
+molar heat capacity at a temperature, its NIST-JANAF column linear between
+rows, held at the 100 K and 6000 K rows outside them;
+`PartialPressures::dry_heat_capacity` takes a temperature, and
+`heat_capacity::STANDARD_TEMPERATURE` is the tables' 298.15 K (issue #828,
+[gas heat capacity](../../docs/science/gas-heat-capacity.md)).
 See [OPACITY.md](data/OPACITY.md), [SPECTRA.md](data/SPECTRA.md),
 [RFMIP.md](data/RFMIP.md) (the field the shortwave is tested on), [radiative
 transfer](../../docs/science/radiative-transfer.md), [stellar
@@ -219,7 +225,11 @@ to 6; `Seasons`, `K` equal-time steps from the northern spring equinox
 (12 up to e = 0.3, doubling with the eccentricity to 768 at most), each with
 its exact time mean of `(a/r)²` and its declination (Vladilo et al. 2013,
 appendix A.5); `eccentric_anomaly`, `true_anomaly`, `legendre` and
-`legendre_integral`. See [the energy balance
+`legendre_integral`. `science::energy_balance::diffusion::diffusion` scales
+Earth's `D_E` to an air, a rotation and a global mean surface temperature, at
+which the air's heat capacity is read, Earth's at
+`DIFFUSION_REFERENCE_TEMPERATURE` (298.15 K); `seasonal::Columns::of` reads
+the air column's heat capacity at the same temperature. See [the energy balance
 page](../../docs/science/energy-balance-climate.md#the-seasons).
 
 ## Error codes

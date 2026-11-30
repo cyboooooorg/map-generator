@@ -107,18 +107,20 @@ pub struct Columns {
 
 impl Columns {
     /// The columns under `air` (its vapour left out, as in
-    /// [`super::diffusion::diffusion`]) at surface `gravity`. Source:
+    /// [`super::diffusion::diffusion`]) at surface `gravity`, the air's
+    /// heat capacity read at the global mean surface `temperature`
+    /// ([`PartialPressures::dry_heat_capacity`]; study 45, § 4). Source:
     /// Vladilo et al. 2013, eqs. A1–A2: the air's capacity `c_p p / g`
     /// ("C_atm = 10.1 × 10⁶ J m⁻² K⁻¹" for Earth), the land's
     /// `C_solid + C_atm`; NCC81's sea, a 75 m mixed layer
     /// ([`MIXED_LAYER_DEPTH`], [`SEAWATER_REFERENCE_DENSITY`],
     /// [`SEAWATER_HEAT_CAPACITY`]) under the same air (study 42, § 7). An
     /// airless body keeps [`C_SOLID`] on land and the layer at sea.
-    pub fn of(air: &PartialPressures, gravity: MetrePerSecondSquared) -> Self {
+    pub fn of(air: &PartialPressures, gravity: MetrePerSecondSquared, temperature: Kelvin) -> Self {
         let dry = PartialPressures { h2o: 0.0, ..*air };
         let pressure = dry.total() * PASCALS_PER_BAR;
         let air_column = if pressure > 0.0 {
-            dry.dry_heat_capacity() * pressure / gravity.0
+            dry.dry_heat_capacity(temperature) * pressure / gravity.0
         } else {
             0.0
         };

@@ -56,10 +56,8 @@
 
 use super::clouds::cloud_cover_share;
 use super::fast_math;
-use super::gases::{
-    AR_HEAT_CAPACITY, CH4_HEAT_CAPACITY, CO2_HEAT_CAPACITY, N2_HEAT_CAPACITY, NH3_HEAT_CAPACITY,
-    O2_HEAT_CAPACITY, PartialPressures, SO2_HEAT_CAPACITY,
-};
+use super::gases::heat_capacity::{HeatGas, molar_heat_capacity};
+use super::gases::{AR_HEAT_CAPACITY, PartialPressures};
 use super::ozone::OzoneProfile;
 use super::spectrum::{
     self, BANDS, BINS, DIFFUSIVITY, FastLevel, G, LINE_GASES, LineGas, POINTS, TAIL,
@@ -122,51 +120,6 @@ thread_local! {
 /// Definition: water's critical temperature, K ([`CRITICAL_POINT_TEMPERATURE`]):
 /// above it no liquid exists, and the vapour is a gas like the others.
 const WATER_CRITICAL_K: f64 = CRITICAL_POINT_TEMPERATURE.0;
-
-/// Source: the Shomate coefficients `A` to `E` of water gas from 500 to
-/// 1700 K (NIST Chemistry WebBook, water, gas-phase thermochemistry, Chase
-/// 1998, *NIST-JANAF Thermochemical Tables*, 4th ed., J. Phys. Chem. Ref.
-/// Data Monograph 9; checked digit for digit by the audit, Wiki study 19).
-/// [`steam_cp`] also uses them below 500 K, outside their range, where
-/// they still give the 33.6 J/(mol·K) of 300 K (the audit's check).
-const STEAM_SHOMATE_LOW: [f64; 5] = [30.092, 6.832_514, 6.793_435, -2.534_48, 0.082_139];
-
-/// Source: the Shomate coefficients `A` to `E` of water gas from 1700 to
-/// 6000 K (NIST Chemistry WebBook, Chase 1998, as [`STEAM_SHOMATE_LOW`]).
-const STEAM_SHOMATE_HIGH: [f64; 5] = [41.964_26, 8.622_053, -1.499_78, 0.098_119, -11.157_64];
-
-/// Source: the temperature, K, where the NIST WebBook's two Shomate sets
-/// of water gas meet (500-1700 K and 1700-6000 K, Chase 1998).
-const STEAM_SHOMATE_SWITCH_K: f64 = 1700.0;
-
-/// Source: the top of the high Shomate set of water gas, K (NIST WebBook,
-/// Chase 1998); [`steam_cp`] holds its value above.
-const STEAM_SHOMATE_TOP_K: f64 = 6000.0;
-
-/// Definition: the floor, K, under which [`steam_cp`] holds its value, a
-/// numerical guard with no physical source that keeps the Shomate
-/// equation's `E / t²` finite; the column's vapour is cold-trapped long
-/// before it.
-const STEAM_SHOMATE_FLOOR_K: f64 = 200.0;
-
-/// Definition: kelvins per the Shomate equation's unit of temperature
-/// (`t = T / 1000`).
-const SHOMATE_KELVIN: f64 = 1000.0;
-
-/// Molar heat capacity of water vapour, J/(mol·K), at `temperature_k`:
-/// the Shomate equation with the NIST Chemistry WebBook's coefficients
-/// ([`STEAM_SHOMATE_LOW`], [`STEAM_SHOMATE_HIGH`]). It grows from 34 to
-/// 51 J/(mol·K) between 300 and 2000 K, which flattens the dry adiabat of
-/// hot steam.
-fn steam_cp(temperature_k: f64) -> f64 {
-    let t = temperature_k.clamp(STEAM_SHOMATE_FLOOR_K, STEAM_SHOMATE_TOP_K) / SHOMATE_KELVIN;
-    let [a, b, c, d, e] = if temperature_k < STEAM_SHOMATE_SWITCH_K {
-        STEAM_SHOMATE_LOW
-    } else {
-        STEAM_SHOMATE_HIGH
-    };
-    a + t * (b + t * (c + t * d)) + e / (t * t)
-}
 
 /// Definition: the transmission under which a band of the column is
 /// opaque, `exp(−40)`: below it the levels and the surface it hides add
@@ -325,8 +278,8 @@ pub(crate) fn stratospheric_methane_bar(gases: &PartialPressures, skin_k: f64) -
     radiating_methane_bar(gases, pressure, skin_k) * TROPOPAUSE_BAR.min(pressure) / pressure
 }
 
-/// The gases of a column without their water, and the molar heat capacity
-/// of the mixture.
+/// The gases of a column without their water, whose molar heat capacity
+/// it reads at each step's temperature ([`DryAir::cp`]).
 struct DryAir {
     /// Partial pressures, bar, at the surface (no water).
     gases: PartialPressures,
@@ -335,8 +288,6 @@ struct DryAir {
     radiating_ch4: f64,
     /// Their sum, bar.
     pressure: f64,
-    /// Molar heat capacity of the mixture, J/(mol·K).
-    cp: f64,
 }
 
 impl DryAir {
@@ -354,13 +305,20 @@ impl DryAir {
             ar: gases.ar.max(0.0),
         };
         let pressure = g.total();
-        let cp = g.dry_molar_heat_capacity(ar_heat_capacity());
         Self {
             radiating_ch4: radiating_methane_bar(&g, pressure, skin_k),
             gases: g,
             pressure,
-            cp,
         }
+    }
+
+    /// Molar heat capacity, J/(mol·K), of the mixture at `temperature_k`
+    /// ([`PartialPressures::dry_molar_heat_capacity`], argon's taken from
+    /// the column's [`ar_heat_capacity`]); nitrogen's when there is no
+    /// gas.
+    fn cp(&self, temperature_k: f64) -> f64 {
+        self.gases
+            .dry_molar_heat_capacity(temperature_k, ar_heat_capacity())
     }
 
     /// The gases that radiate at a level where the dry air has `dry_bar`,
@@ -395,23 +353,15 @@ impl DryAir {
         }
     }
 
-    /// Molar heat capacity, J/(mol·K), of the gases other than CO₂: the
-    /// air CO₂ condenses out of ([`co2_lapse`]); nitrogen's when there is
-    /// none.
-    fn cp_without_co2(&self) -> f64 {
-        let g = &self.gases;
-        let others = g.n2 + g.ch4 + g.nh3 + g.so2 + g.o2 + g.ar;
-        if others > 0.0 {
-            (g.n2 * N2_HEAT_CAPACITY
-                + g.ch4 * CH4_HEAT_CAPACITY
-                + g.nh3 * NH3_HEAT_CAPACITY
-                + g.so2 * SO2_HEAT_CAPACITY
-                + g.o2 * O2_HEAT_CAPACITY
-                + g.ar * ar_heat_capacity())
-                / others
-        } else {
-            N2_HEAT_CAPACITY
+    /// Molar heat capacity, J/(mol·K), at `temperature_k`, of the gases
+    /// other than CO₂: the air CO₂ condenses out of ([`co2_lapse`]);
+    /// nitrogen's when there is none.
+    fn cp_without_co2(&self, temperature_k: f64) -> f64 {
+        PartialPressures {
+            co2: 0.0,
+            ..self.gases
         }
+        .dry_molar_heat_capacity(temperature_k, ar_heat_capacity())
     }
 
     /// The gases that radiate at a level where the dry air has `dry_bar`,
@@ -450,23 +400,18 @@ impl DryAir {
         }
     }
 
-    /// Molar heat capacity, J/(mol·K), of the gases other than N₂ and
-    /// CO₂: the air N₂ condenses out of ([`n2_lapse`]), where CO₂ is
-    /// frozen out (its frost holds 1.4e-4 bar at N₂'s critical point,
-    /// [`co2_saturation_bar`]); nitrogen's when there is none.
-    fn cp_without_n2(&self) -> f64 {
-        let g = &self.gases;
-        let others = g.ch4 + g.nh3 + g.so2 + g.o2 + g.ar;
-        if others > 0.0 {
-            (g.ch4 * CH4_HEAT_CAPACITY
-                + g.nh3 * NH3_HEAT_CAPACITY
-                + g.so2 * SO2_HEAT_CAPACITY
-                + g.o2 * O2_HEAT_CAPACITY
-                + g.ar * ar_heat_capacity())
-                / others
-        } else {
-            N2_HEAT_CAPACITY
+    /// Molar heat capacity, J/(mol·K), at `temperature_k`, of the gases
+    /// other than N₂ and CO₂: the air N₂ condenses out of ([`n2_lapse`]),
+    /// where CO₂ is frozen out (its frost holds 1.4e-4 bar at N₂'s
+    /// critical point, [`co2_saturation_bar`]); nitrogen's when there is
+    /// none.
+    fn cp_without_n2(&self, temperature_k: f64) -> f64 {
+        PartialPressures {
+            co2: 0.0,
+            n2: 0.0,
+            ..self.gases
         }
+        .dry_molar_heat_capacity(temperature_k, ar_heat_capacity())
     }
 }
 
@@ -518,8 +463,8 @@ fn co2_lapse(air: &DryAir, temperature_k: f64, pressure_bar: f64, condensate: Co
         pressure_bar,
         co2_saturation_bar_over(t, condensate),
         co2_latent_j_mol_over(t, condensate),
-        air.cp_without_co2(),
-        CO2_HEAT_CAPACITY,
+        air.cp_without_co2(t),
+        molar_heat_capacity(HeatGas::Co2, t),
     )
 }
 
@@ -568,8 +513,8 @@ fn n2_lapse(air: &DryAir, temperature_k: f64, pressure_bar: f64, condensate: Con
         pressure_bar,
         nitrogen_saturation_bar_over(t, condensate),
         nitrogen_latent_j_mol_over(t, condensate),
-        air.cp_without_n2(),
-        N2_HEAT_CAPACITY,
+        air.cp_without_n2(t),
+        molar_heat_capacity(HeatGas::N2, t),
     )
 }
 
@@ -628,9 +573,9 @@ fn n2_excess(temperature_k: f64, n2_bar: f64) -> f64 {
 fn lapse(air: &DryAir, temperature_k: f64, vapour_share: f64) -> f64 {
     let t = temperature_k;
     if vapour_share <= 0.0 {
-        return t * MOLAR_GAS_CONSTANT / air.cp;
+        return t * MOLAR_GAS_CONSTANT / air.cp(t);
     }
-    let cp = (1.0 - vapour_share) * air.cp + vapour_share * steam_cp(t);
+    let cp = (1.0 - vapour_share) * air.cp(t) + vapour_share * molar_heat_capacity(HeatGas::H2o, t);
     t * MOLAR_GAS_CONSTANT / cp
 }
 
@@ -645,8 +590,8 @@ fn water_lapse(air: &DryAir, temperature_k: f64, pressure_bar: f64, condensate: 
         pressure_bar,
         vapour_saturation_bar_over(t, condensate),
         vapour_latent_j_mol_over(t, condensate),
-        air.cp,
-        steam_cp(t),
+        air.cp(t),
+        molar_heat_capacity(HeatGas::H2o, t),
     )
 }
 

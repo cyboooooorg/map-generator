@@ -346,14 +346,15 @@ impl<'a> ClimateBody<'a> {
     /// Its annual energy balance at `t` under `air`: the global-mean
     /// insolation `Q` ([`ClimateBody::starlight`] at albedo 0), the
     /// slope `B` ([`ClimateBody::longwave_slope`]), the diffusion `D`
-    /// ([`diffusion`] of the air on its rotation period) and its
+    /// ([`diffusion`] of the air on its rotation period, its heat
+    /// capacity at `t`) and its
     /// co-albedos ([`ClimateBody::co_albedos`]).
     pub(crate) fn annual(&mut self, t: Kelvin, air: &Weights) -> Annual {
         let (free, ice) = self.co_albedos(t, air);
         Annual {
             q: self.starlight(fraction(0.0)),
             b: self.longwave_slope(t, air),
-            d: diffusion(&air.partial_pressures(), self.inputs.rotation_period),
+            d: diffusion(&air.partial_pressures(), self.inputs.rotation_period, t),
             free,
             ice,
         }
@@ -528,7 +529,7 @@ impl<'a> ClimateBody<'a> {
         ZonalInputs {
             annual,
             extent,
-            columns: Columns::of(&air.partial_pressures(), self.inputs.gravity),
+            columns: Columns::of(&air.partial_pressures(), self.inputs.gravity, t),
             mean: t,
         }
     }

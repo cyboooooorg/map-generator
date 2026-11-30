@@ -7,7 +7,8 @@
 
 use crate::balance::EARTH_DRY_AIR;
 use crate::radiation::gases::PartialPressures;
-use crate::units::{Second, WattPerSquareMetreKelvin};
+use crate::radiation::gases::heat_capacity::STANDARD_TEMPERATURE;
+use crate::units::{Kelvin, Second, WattPerSquareMetreKelvin};
 
 /// Calibration: Earth's diffusion coefficient, 0.494 W m⁻² K⁻¹, fitted so
 /// that Earth's second Legendre mode `T₂` is North, Cahalan & Coakley
@@ -35,6 +36,15 @@ pub const EARTH_ANGULAR_VELOCITY: f64 = 7.292_115e-5;
 /// holds for.
 pub const EARTH_SIDEREAL_DAY: Second = Second(2.0 * std::f64::consts::PI / EARTH_ANGULAR_VELOCITY);
 
+/// Definition: the temperature, K, at which the heat capacity of
+/// [`EARTH_AIR`] is read in [`diffusion`]'s ratio: the JANAF tables'
+/// standard temperature, 298.15 K ([`STANDARD_TEMPERATURE`]), where every
+/// gas's heat capacity was held when [`D_E`] was fitted (the user's
+/// choice, study 45, § 4). Earth's air at its 288 K mean now gets 0.035 %
+/// under [`D_E`], its heat capacity's change between the two
+/// (`docs/science/gas-heat-capacity.md`, "Check values").
+pub const DIFFUSION_REFERENCE_TEMPERATURE: Kelvin = STANDARD_TEMPERATURE;
+
 /// Definition: the air [`D_E`] holds for, the model's Earth dry air
 /// ([`crate::balance::EARTH_DRY_AIR`]): [`diffusion`] reads its pressure,
 /// heat capacity and molar mass as the reference of Williams & Kasting's
@@ -42,7 +52,8 @@ pub const EARTH_SIDEREAL_DAY: Second = Second(2.0 * std::f64::consts::PI / EARTH
 pub const EARTH_AIR: PartialPressures = EARTH_DRY_AIR;
 
 /// The diffusion coefficient of an `air` (its vapour left out) on a body
-/// whose sidereal rotation period is `rotation`. Source: Williams &
+/// whose sidereal rotation period is `rotation` and whose global mean
+/// surface temperature is `temperature`. Source: Williams &
 /// Kasting 1997, eq. 9 (Icarus 129, 254, after Stone 1972's baroclinic
 /// eddy flux), written against Earth's own air rather than their round
 /// reference state (study 42, § 4):
@@ -51,14 +62,19 @@ pub const EARTH_AIR: PartialPressures = EARTH_DRY_AIR;
 /// D = D_E (p/p_E) (c_p/c_pE) (m/m_E)⁻² (Ω/Ω_E)⁻²,   Ω = 2π / P
 /// ```
 ///
-/// with `p` the dry air's pressure, `c_p` its specific heat capacity
-/// ([`PartialPressures::dry_heat_capacity`]) and `m` its molar mass
+/// with `p` the dry air's pressure, `c_p` its specific heat capacity at
+/// `temperature` ([`PartialPressures::dry_heat_capacity`]; Earth's at
+/// [`DIFFUSION_REFERENCE_TEMPERATURE`]) and `m` its molar mass
 /// ([`PartialPressures::molar_mass`]), each against [`EARTH_AIR`], and
 /// `P` against [`EARTH_SIDEREAL_DAY`]. An airless body gets 0: its
 /// latitudes are in local radiative balance. Tested by its authors from
 /// about 1/3 to 3 bar under a 24 h day only (a departure outside, as is
 /// the radius, which no source scales).
-pub fn diffusion(air: &PartialPressures, rotation: Second) -> WattPerSquareMetreKelvin {
+pub fn diffusion(
+    air: &PartialPressures,
+    rotation: Second,
+    temperature: Kelvin,
+) -> WattPerSquareMetreKelvin {
     let dry = PartialPressures { h2o: 0.0, ..*air };
     let pressure = dry.total();
     if pressure <= 0.0 {
@@ -68,7 +84,8 @@ pub fn diffusion(air: &PartialPressures, rotation: Second) -> WattPerSquareMetre
     let mass = earth.molar_mass() / dry.molar_mass();
     let period = rotation.0 / EARTH_SIDEREAL_DAY.0;
     D_E * ((pressure / earth.total())
-        * (dry.dry_heat_capacity() / earth.dry_heat_capacity())
+        * (dry.dry_heat_capacity(temperature)
+            / earth.dry_heat_capacity(DIFFUSION_REFERENCE_TEMPERATURE))
         * (mass * mass)
         * (period * period))
 }

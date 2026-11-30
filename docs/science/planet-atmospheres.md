@@ -2146,15 +2146,17 @@ bar, warms it by +0.125 K, from 287.050 to 287.175 K, a little above the +0.07
 to +0.11 K estimated above. Added to the air without argon, 0.0127 bar of argon
 warms it by +0.168 K and 0.0127 bar of N₂ by +0.150 K: argon warms 1.12 times as
 much as N₂. Both add the same broadening, since the code counts argon as air,
-and argon's lower heat capacity (20.786 against N₂'s 29.12 J/(mol·K)) steepens
-the dry slope: with N₂'s heat capacity given to argon, the same probe gives
+and argon's lower heat capacity (20.786 against N₂'s 29.12 J/(mol·K),
+29.11 to 29.12 between 200 and 290 K since issue #828) steepens the dry slope: with N₂'s heat capacity given to argon, the same probe gives
 +0.120 K. The measured weaker broadening of argon, left out (a departure below),
 would pull the other way; no source was read that orders the two effects. A
 tier-1 test, `argon_warms_as_air_broadens_and_its_slope_steepens`
 (`science::balance`), keeps the two parts apart on a wet column with fixed
 inputs (Earth's measured air at 280 ppm, Earth's equilibrium starlight, a black
-surface, the standard gravity; not the settled reference Earth), where it finds
-the same +0.150, +0.120 and +0.167 K. It guards that, with argon given N₂'s heat
+surface, the standard gravity; not the settled reference Earth), where it found
+the same +0.150, +0.120 and +0.167 K; it prints +0.1598, +0.1184 and +0.1685 K
+with engine 8 (#828; +0.1599, +0.1185 and +0.1686 K on engine 7), argon "as
+N₂" taking N₂'s 298.15 K value, 29.124 J/(mol·K). It guards that, with argon given N₂'s heat
 capacity (a test-only override of the column), argon warms, and at most as much
 as N₂ (`Source:` argon broadens CO₂'s and water's lines at most as N₂ does,
 Reichle 1969 and Claveau & Valentin 2009; equal here since the code counts it as
@@ -3397,10 +3399,10 @@ their measured air (see "Test air and Solar System bounds" below):
 
 | Body | Result | Target | Observed |
 |---|---|---|---|
-| Earth | 288 K, water, regulated, thermostat CO₂ 0.010605 bar by weight, a partial pressure of 6.819e-3 bar, Bond albedo 0.3066 (no O₂, so no ozone); on the measured air, with its 300 DU of ozone in the light and in the infrared (#704), Bond albedo 0.2907 and 289.38 K at 280 ppm (before #749, which keeps the air in weights: 6.910e-3 bar read as a partial pressure, 0.3064, 0.2906 and 289.39 K; before #704 and the clouds' infrared emissivity of #705: 4.071e-3 bar, 0.3071, 0.2914 and 288.18 K; before the N₂ and O₂ pairs of #703: 4.206e-3 bar and 288.02 K; on `main` after #655, before #705: 2.058e-3 bar, 0.2961 and 287.27 K under the reference Earth's albedo) | 288 ± 6 K, water, regulated; 286-290 K at 280 ppm, and the thermostat's CO₂ between the CO₂ that gives 286 K and 290 K | 288 K, 280 ppm before industry |
-| Venus | 579.282 K, none | Bond albedo 0.76 ± 0.05 and no liquid (tier 1); the model's own 579.282 K, its tier-3 output (printed by the tier-3 `venus_prints_its_temperature`, release, on this branch, #594) is a tier-3 number, not a tier-2 pin | 737 K |
-| Mars | 214.06 K (T_eq 209.90 K), Bond albedo 0.2487, no liquid, on the imposed 6.36 mbar air | 214 ± 5 K, none | about 214 K |
-| Titan | 92.36 K on the measured air, hydrocarbons; the reference Titan settles at 92.39 K on the chain's own air (92.33 K and 92.62 K before #749, whose chain methane, 2.11 bar by weight, the column read as a partial pressure; 92.64 K and 92.97 K before N₂ condensed in the column, #741; 93.86 K and 94.24 K under methane's grey stand-in, before #703; 104.8 K before #679) | 94 ± 8 K, hydrocarbons | 94 K, methane and ethane lakes |
+| Earth | 288 K, water, regulated, thermostat CO₂ 0.013223 bar by weight, a partial pressure of 8.513e-3 bar, Bond albedo 0.3108 (no O₂, so no ozone); on the measured air, with its 300 DU of ozone in the light and in the infrared (#704), Bond albedo 0.2919 and 289.21 K at 280 ppm (engine 8, #828, the tier-3 `earth_has_its_climate`; engine 7: 0.013241 bar, 8.524e-3 bar, 0.3108, 0.2919 and 289.20 K; earlier: 0.010605 bar, 6.819e-3 bar, 0.3066, 0.2907 and 289.38 K; before #749, which keeps the air in weights: 6.910e-3 bar read as a partial pressure, 0.3064, 0.2906 and 289.39 K; before #704 and the clouds' infrared emissivity of #705: 4.071e-3 bar, 0.3071, 0.2914 and 288.18 K; before the N₂ and O₂ pairs of #703: 4.206e-3 bar and 288.02 K; on `main` after #655, before #705: 2.058e-3 bar, 0.2961 and 287.27 K under the reference Earth's albedo) | 288 ± 6 K, water, regulated; 286-290 K at 280 ppm, and the thermostat's CO₂ between the CO₂ that gives 286 K and 290 K | 288 K, 280 ppm before industry |
+| Venus | 544.621 K, none (engine 8, #828: CO₂'s heat capacity at the column's temperature flattens its adiabat; 579.282 K on engine 7) | Bond albedo 0.76 ± 0.05 and no liquid (tier 1); the model's own 544.621 K, its tier-3 output (printed by the tier-3 `venus_prints_its_temperature`, release, #594) is a tier-3 number, not a tier-2 pin | 737 K |
+| Mars | 214.15 K, Bond albedo 0.2482, no liquid, on the imposed 6.36 mbar air (engine 8, #828, `mars_sits_at_its_measured_temperature`; engine 7: 214.11 K, 0.2482; earlier 214.06 K, T_eq 209.90 K, 0.2487) | 214 ± 5 K, none | about 214 K |
+| Titan | 92.36 K on the measured air (not measured again since: no test settles it), hydrocarbons; the reference Titan settles at 92.42 K and 1.4644 bar on the chain's own air (engine 8, #828, `titan_has_its_seas`; 92.39 K and 1.4643 bar on engine 7; 92.33 K and 92.62 K before #749, whose chain methane, 2.11 bar by weight, the column read as a partial pressure; 92.64 K and 92.97 K before N₂ condensed in the column, #741; 93.86 K and 94.24 K under methane's grey stand-in, before #703; 104.8 K before #679) | 94 ± 8 K, hydrocarbons | 94 K, methane and ethane lakes |
 | Mercury | its equilibrium temperature, dry, temperate | within 1 K of it | airless |
 
 The reference Titan settled at 104.8 K because of its upstream nitrogen
@@ -3456,7 +3458,7 @@ against an observed 210 K it took as target (the NASA fact sheet gives
 about 214 K, see study 25), Titan 99 K, `titan-like` 93.7 K. Legacy's
 `mars-like` reached 215 K on the distance sweep and 213.3 to 214.1 K
 over seeds 1 to 40, and `venus-like` 552 to 601 K (median 575 K) under
-75 to 98 bar. Venus reaches 577 K (579.28 K, the model's tier-3 output in the rewrite, #594) under its 85 bar of CO₂ and its Bond
+75 to 98 bar. Venus reaches 577 K (544.62 K, the model's tier-3 output in the rewrite with engine 8, #828, 579.28 K before it, #594) under its 85 bar of CO₂ and its Bond
 albedo 0.76 (739 K on the grey column, whose CO₂ opacity was calibrated
 on it): the infrared opacity of its H₂SO₄ clouds and its SO₂ are not
 modelled, and the hot bands of the line list above 700 K are unchecked
@@ -3924,6 +3926,13 @@ visible ran in bands of 250 cm⁻¹ up to 60 000 cm⁻¹; the built one
 takes the clouds, log-mean depths and the star's 93 bands to 0.2 µm. Under the solver's reference planets only Venus moves: 579.58 to
 579.28 K (its wet twin 613.08 to 612.62 K); Earth, Mars, Mercury and
 Titan keep their temperatures to 1e-4 K.
+
+These numbers are history. Engine 8 (#828) then cooled these bodies:
+their CO₂ takes its heat capacity at the column's temperature
+([gas heat capacity](gas-heat-capacity.md), "What it moves"), and the
+tier-2 reference runaways settle 120 to 675 K lower. Reference 6 c is
+now under 4300 K (3701.8 K), so no tier-2 reference body carries
+`planet.climate.past-published-profiles` any more.
 
 **Validation** (tier 1):
 
@@ -4610,7 +4619,7 @@ solar days is zonal for any non-locked rotator, so the flag is
   the fact sheet (decided with the user on 2026-11-24).
 - **Earth** 288 K (fact sheet), **Titan** 93.65 ± 0.25 K (Fulchignoni
   et al. 2005), **Venus** Bond albedo 0.76 ± 0.05 (NASA Venus fact sheet) and no
-  liquid, held in tier 1. The model's own Venus (579.282 K, the model's tier-3 output, the
+  liquid, held in tier 1. The model's own Venus (544.621 K with engine 8, #828, 579.282 K before; the model's tier-3 output, the
   tier-3 `venus_prints_its_temperature` in release) is not a source and not
   a tier-2 pin: it stays a printed tier-3 number (#594).
 
