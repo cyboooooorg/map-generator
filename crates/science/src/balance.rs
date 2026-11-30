@@ -429,14 +429,15 @@ pub const EARTH_DRY_AIR: PartialPressures = PartialPressures {
 /// its vapour ([`surface_vapour`]) capped by the `water` supply, on
 /// `gravity` and the column of `profile`: the mean outgoing radiation over
 /// `surfaces` (the [`PLATEAU_SURFACES`]) under the [`skin`] of a body
-/// that absorbs it, the two solved together by a fixed-point iteration
-/// from `start`, at most [`PLATEAU_ITERATIONS`] steps, until a step moves
-/// it by under [`PLATEAU_SETTLED`].
+/// that absorbs it ([`plateau_step`]), the two solved together by a
+/// fixed-point iteration from `start`, at most [`PLATEAU_ITERATIONS`]
+/// steps, until a step moves it by under [`PLATEAU_SETTLED`].
 ///
 /// The asymptote of a moist column, whose emission comes from levels
 /// pinned to water's saturation curve: the Simpson–Nakajima limit
-/// ([`SIMPSON_NAKAJIMA_W_M2`]). A body's own plateau starts from
-/// [`earth_moist_plateau`] (legacy `moist_plateau_of`).
+/// ([`SIMPSON_NAKAJIMA_W_M2`]). A body's own plateau starts from Earth's
+/// at its ozone ([`earth_moist_plateau_under`]; legacy
+/// `moist_plateau_of`), through [`moist_plateau_above`].
 #[expect(
     clippy::too_many_arguments,
     reason = "the inputs of one plateau, and the caller's cache"
@@ -451,27 +452,99 @@ pub fn moist_plateau(
     start: WattPerSquareMetre,
     cache: &mut ColumnCache,
 ) -> WattPerSquareMetre {
-    let mut asymptote = |skin: Kelvin| {
-        let sum: f64 = surfaces
-            .iter()
-            .map(|&t| {
-                let gases = PartialPressures {
-                    h2o: surface_vapour(t, water).0,
-                    ..*dry
-                };
-                outgoing_longwave(&gases, ozone, t, skin, gravity, profile, cache).0
-            })
-            .sum();
-        sum / surfaces.len() as f64
-    };
-    let mut plateau = start;
-    for _ in 0..PLATEAU_ITERATIONS {
-        let next = WattPerSquareMetre(asymptote(skin(plateau)));
+    let mut step = |p| plateau_step(dry, ozone, water, gravity, profile, surfaces, p, cache);
+    let first = step(start);
+    settle_plateau(start, first, step)
+}
+
+/// The larger of `floor` and the moist plateau [`moist_plateau`] solves
+/// from `floor`, with the same inputs: a runaway's own plateau held up
+/// by the floor of Earth's ([`earth_moist_plateau_under`]).
+///
+/// It takes one step from `floor` and stops there, returning `floor`,
+/// when that step lands at or below it. The step [`plateau_step`] is the
+/// mean outgoing radiation under the [`skin`] of the plateau: the skin
+/// rises with the plateau, and the radiation does not fall as the skin
+/// warms (tier 1, `the_plateau_step_rises_with_the_skin`), so the step
+/// is a non-decreasing map and its iterates from `floor` move one way.
+/// A first step at or below `floor` means every later one is too, and
+/// the solved plateau ends at or below `floor`: the answer is `floor`,
+/// with every later step of a full solve skipped (up to 7; a full solve
+/// took 5.8 steps on average in #806). A first step
+/// above `floor` goes on as [`moist_plateau`] does, the same steps, so
+/// both ways the result equals `max(moist_plateau(.., floor, ..), floor)`
+/// (#806: 37 of the 40 own plateaus of `system --seed 1..40`, the
+/// tier-2 references and a Venus-like draw settle below the floor).
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the inputs of one plateau, and the caller's cache"
+)]
+pub fn moist_plateau_above(
+    dry: &PartialPressures,
+    ozone: DobsonUnit,
+    water: Bar,
+    gravity: MetrePerSecondSquared,
+    profile: Profile,
+    surfaces: &[Kelvin],
+    floor: WattPerSquareMetre,
+    cache: &mut ColumnCache,
+) -> WattPerSquareMetre {
+    let mut step = |p| plateau_step(dry, ozone, water, gravity, profile, surfaces, p, cache);
+    let first = step(floor);
+    if first.0 <= floor.0 {
+        return floor;
+    }
+    WattPerSquareMetre(settle_plateau(floor, first, step).0.max(floor.0))
+}
+
+/// One step of the moist plateau's fixed point ([`moist_plateau`]): the
+/// mean outgoing radiation, W/m², over `surfaces` of a saturated column
+/// whose vapour the `water` supply caps, under the [`skin`] of a body
+/// that absorbs `plateau`.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the inputs of one plateau, and the caller's cache"
+)]
+pub(crate) fn plateau_step(
+    dry: &PartialPressures,
+    ozone: DobsonUnit,
+    water: Bar,
+    gravity: MetrePerSecondSquared,
+    profile: Profile,
+    surfaces: &[Kelvin],
+    plateau: WattPerSquareMetre,
+    cache: &mut ColumnCache,
+) -> WattPerSquareMetre {
+    let skin = skin(plateau);
+    let sum: f64 = surfaces
+        .iter()
+        .map(|&t| {
+            let gases = PartialPressures {
+                h2o: surface_vapour(t, water).0,
+                ..*dry
+            };
+            outgoing_longwave(&gases, ozone, t, skin, gravity, profile, cache).0
+        })
+        .sum();
+    WattPerSquareMetre(sum / surfaces.len() as f64)
+}
+
+/// The moist plateau's fixed point from `start`, whose first step
+/// `first` the caller took: at most [`PLATEAU_ITERATIONS`] steps in all,
+/// until a step moves it by under [`PLATEAU_SETTLED`].
+fn settle_plateau(
+    start: WattPerSquareMetre,
+    first: WattPerSquareMetre,
+    mut step: impl FnMut(WattPerSquareMetre) -> WattPerSquareMetre,
+) -> WattPerSquareMetre {
+    let (mut plateau, mut next) = (start, first);
+    for taken in 1..=PLATEAU_ITERATIONS {
         let settled = (next.0 - plateau.0).abs() < PLATEAU_SETTLED.0;
         plateau = next;
-        if settled {
+        if settled || taken == PLATEAU_ITERATIONS {
             break;
         }
+        next = step(plateau);
     }
     plateau
 }

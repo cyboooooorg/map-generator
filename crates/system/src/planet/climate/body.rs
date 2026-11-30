@@ -14,7 +14,8 @@ use science::balance::PLATEAU_SURFACES;
 use science::balance::{LEAST_EMISSIVITY, skin};
 use science::balance::{Point, regula_falsi_over};
 use science::balance::{
-    earth_moist_plateau, earth_moist_plateau_under, moist_plateau, runaway_albedo, steam_share,
+    earth_moist_plateau, earth_moist_plateau_under, moist_plateau_above, runaway_albedo,
+    steam_share,
 };
 use science::constants::STEFAN_BOLTZMANN;
 use science::energy_balance::annual::{Annual, Edge, IceExtent};
@@ -591,11 +592,13 @@ impl<'a> ClimateBody<'a> {
 
     /// The moist plateau its runaway albedo binds at its stars' limit
     /// (legacy `Body::plateau`, l.1672): for a body in a water runaway
-    /// that keeps water, its own steam column's ([`moist_plateau`] of its
+    /// that keeps water, its own steam column's (the moist plateau of its
     /// dry air with its water and its infrared ozone, on its gravity and
     /// the saturated column, started from Earth's) where it exceeds
     /// Earth's air's under the same ozone
-    /// ([`earth_moist_plateau_under`]); Earth's air's, ozone-free
+    /// ([`earth_moist_plateau_under`]); the own plateau is solved
+    /// against that floor by [`moist_plateau_above`], which skips its
+    /// later steps when its first lands under it (#806); Earth's air's, ozone-free
     /// ([`earth_moist_plateau`]), otherwise, where no runaway reads it.
     /// Found once. Both sides hold the body's ozone, so the floor keeps
     /// standing for what Earth's air would send out in its place (a
@@ -612,7 +615,7 @@ impl<'a> ClimateBody<'a> {
             let earth = earth_moist_plateau_under(ozone, &mut self.columns);
             let dry = Weights { h2o: 0.0, ..i.air };
             let water = self.water_column();
-            let own = moist_plateau(
+            moist_plateau_above(
                 &dry.partial_pressures(),
                 ozone,
                 water,
@@ -621,8 +624,7 @@ impl<'a> ClimateBody<'a> {
                 &PLATEAU_SURFACES,
                 earth,
                 &mut self.columns,
-            );
-            WattPerSquareMetre(own.0.max(earth.0))
+            )
         } else {
             earth_moist_plateau()
         };

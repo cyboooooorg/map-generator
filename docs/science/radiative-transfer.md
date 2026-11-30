@@ -1113,7 +1113,18 @@ the Bond albedo are there too (change 2b-2).
   CO₂ and N₂ moves it by under 3 %
   (`the_plateau_ignores_co2_and_nitrogen`). The floor at the body's own
   ozone is the user's decision (2026-11-27). See [ozone.md](ozone.md),
-  "Ozone on the moist plateau".
+  "Ozone on the moist plateau". The own plateau is solved from the floor
+  (`balance::moist_plateau_above`) and stops after its first step when
+  that step lands at or below the floor. Each step is the outgoing
+  radiation under the skin of the last, which does not fall as the skin
+  warms (`the_plateau_step_rises_with_the_skin`), so the steps move one
+  way and a full solve would end under the floor too: the answer is the
+  same to the bit
+  (`a_floored_plateau_is_the_larger_of_its_solve_and_its_floor`, and
+  its twin under Earth's ozone). Of the 40 own plateaus of `system --seed 1..40`,
+  the reference systems and a Venus-like draw, 37 settle under the
+  floor; each of them now takes one step instead of 5.8 on average
+  (#806).
 - **The ideal-vapour latent heat of CO₂.** The moist CO₂ adiabat takes
   $L = R T^2\,d\ln p/dT$ from the saturation curve, which treats the
   vapour as ideal. CO₂'s vapour is not ideal at its saturation pressures:

@@ -630,3 +630,160 @@ fn no_surface_is_hotter_than_its_star() {
         "{grey:?} over {bound} K"
     );
 }
+
+/// Definition: the plateaus, W/m², the step of the moist plateau's fixed
+/// point is read under in `the_plateau_step_rises_with_the_skin`: from
+/// under the floor cases of #806 (61.7 W/m²) to above its hottest own
+/// plateau (5985 W/m²), closer together below the floor, where a step
+/// that fell would make the shortcut wrong.
+const STEP_PLATEAUS: [f64; 9] = [
+    50.0, 100.0, 150.0, 200.0, 250.0, 289.7, 500.0, 1500.0, 6000.0,
+];
+
+/// Definition: a steam runaway that keeps 10 bar of water in Earth's dry
+/// air on Mars's gravity, 3.71 m/s² (NASA Mars Fact Sheet), whose own
+/// plateau settles under Earth's.
+fn steam_runaway() -> (PartialPressures, Bar, MetrePerSecondSquared) {
+    (EARTH_DRY_AIR, Bar(10.0), MetrePerSecondSquared(3.71))
+}
+
+/// Definition: a runaway under a Venus-like dry air (90 bar of CO₂ and
+/// 3 of N₂) that keeps 1 bar of water, on Earth's gravity, whose own
+/// plateau settles under Earth's.
+fn thick_runaway() -> (PartialPressures, Bar, MetrePerSecondSquared) {
+    let dry = PartialPressures {
+        n2: 3.0,
+        co2: 90.0,
+        o2: 0.0,
+        ..EARTH_DRY_AIR
+    };
+    (dry, Bar(1.0), STANDARD_GRAVITY)
+}
+
+/// Definition: a runaway that keeps 0.1 bar of water in Earth's dry air
+/// on Earth's gravity, whose thin steam lets its own plateau settle
+/// above Earth's.
+fn thin_runaway() -> (PartialPressures, Bar, MetrePerSecondSquared) {
+    (EARTH_DRY_AIR, Bar(0.1), STANDARD_GRAVITY)
+}
+
+#[test]
+fn the_plateau_step_rises_with_the_skin() {
+    // `moist_plateau_above` stops after one step when it lands under
+    // its floor: that is exact only if the step never falls as the
+    // plateau, and so the skin, rises.
+    step_rises_with_the_skin(NO_OZONE);
+}
+
+#[test]
+fn the_plateau_step_rises_with_the_skin_under_ozone() {
+    // Ozone is the one input the column places at the skin temperature
+    // (its stratosphere).
+    step_rises_with_the_skin(EARTH_OZONE_COLUMN);
+}
+
+/// Checks the step of the moist plateau's fixed point over
+/// [`STEP_PLATEAUS`] on each test runaway under `ozone`.
+fn step_rises_with_the_skin(ozone: DobsonUnit) {
+    for (dry, water, gravity) in [steam_runaway(), thick_runaway(), thin_runaway()] {
+        let mut cache = ColumnCache::default();
+        let steps: Vec<f64> = STEP_PLATEAUS
+            .iter()
+            .map(|&p| {
+                plateau_step(
+                    &dry,
+                    ozone,
+                    water,
+                    gravity,
+                    Profile::SATURATED,
+                    &PLATEAU_SURFACES,
+                    WattPerSquareMetre(p),
+                    &mut cache,
+                )
+                .0
+            })
+            .collect();
+        assert!(
+            steps.windows(2).all(|w| w[1] >= w[0]),
+            "{dry:?} {water:?} {ozone:?}: {steps:?}"
+        );
+    }
+}
+
+/// A solve of the moist plateau, [`moist_plateau`] or
+/// [`moist_plateau_above`].
+type PlateauSolve = fn(
+    &PartialPressures,
+    DobsonUnit,
+    Bar,
+    MetrePerSecondSquared,
+    Profile,
+    &[Kelvin],
+    WattPerSquareMetre,
+    &mut ColumnCache,
+) -> WattPerSquareMetre;
+
+#[test]
+fn a_floored_plateau_is_the_larger_of_its_solve_and_its_floor() {
+    floored_plateau_is_the_larger(
+        NO_OZONE,
+        [
+            (steam_runaway(), false),
+            (thick_runaway(), false),
+            (thin_runaway(), true),
+        ],
+    );
+}
+
+#[test]
+fn a_floored_plateau_under_ozone_is_the_larger_of_its_solve_and_its_floor() {
+    // The floor of an ozone-bearing runaway is Earth's under the same
+    // ozone, lower than the ozone-free one. Only the runaways under the
+    // floor, where the shortcut is taken: above it the path is the full
+    // solve whatever the ozone.
+    floored_plateau_is_the_larger(
+        EARTH_OZONE_COLUMN,
+        [(steam_runaway(), false), (thick_runaway(), false)],
+    );
+}
+
+/// Checks [`moist_plateau_above`] against the larger of the full solve
+/// and the floor, bit for bit, on each runaway of `cases` under `ozone`,
+/// with whether its plateau settles above the floor; under the floor,
+/// the first step lands there, so the shortcut is the path taken.
+fn floored_plateau_is_the_larger<const N: usize>(
+    ozone: DobsonUnit,
+    cases: [((PartialPressures, Bar, MetrePerSecondSquared), bool); N],
+) {
+    for ((dry, water, gravity), above) in cases {
+        let mut cache = ColumnCache::default();
+        let floor = earth_moist_plateau_under(ozone, &mut cache);
+        let first = plateau_step(
+            &dry,
+            ozone,
+            water,
+            gravity,
+            Profile::SATURATED,
+            &PLATEAU_SURFACES,
+            floor,
+            &mut cache,
+        );
+        assert_eq!(first.0 > floor.0, above, "{first:?} against {floor:?}");
+        let solve = |f: PlateauSolve| {
+            f(
+                &dry,
+                ozone,
+                water,
+                gravity,
+                Profile::SATURATED,
+                &PLATEAU_SURFACES,
+                floor,
+                &mut ColumnCache::default(),
+            )
+        };
+        let full = solve(moist_plateau);
+        assert_eq!(full.0 > floor.0, above, "{full:?} against {floor:?}");
+        let floored = solve(moist_plateau_above);
+        assert_eq!(floored.0.to_bits(), full.0.max(floor.0).to_bits());
+    }
+}
