@@ -4004,7 +4004,7 @@ reference Earth freezes with 0.013241 bar of CO₂ by weight and thaws at
 window, and is 0.01401 under 7.76 bar). The profile makes the 288 K
 Earth brighter, so its thermostat holds more CO₂ (0.013241 against
 0.010605 bar), and its snowball leaves global ice at its own `T_cov`
-(about 249 K, against the 42 K ice line's 254 K), so it thaws with less
+(about 249 K, against the 254 K of the fixed `ICE_COVERED_TEMPERATURE`), so it thaws with less
 CO₂. The tier-3 test `earth_snowballs_as_often_as_hoffman_dates`
 holds Earth's chance in 0.013 to 0.016 on the full solve (65 s at the
 tier-1 opt-level); a tier-1 test of `science::snowball` holds the
