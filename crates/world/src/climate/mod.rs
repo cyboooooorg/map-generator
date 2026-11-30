@@ -9,6 +9,7 @@
 //! "What the map will do"). The map reads only the keyframe's physical
 //! forcings: it never feeds anything back into the system engine.
 
+mod fields;
 mod steps;
 
 use std::error::Error;
@@ -19,6 +20,7 @@ use science::radiation::gases::Weights;
 use science::units::Bar;
 use timeline::{Atmosphere, Gas, IceEdge, PlanetState, SeasonalProfile, ZONAL_BANDS};
 
+pub use fields::{COLDEST, MEAN, SEA_ICE, TEMPERATURE_RANGE, WARMEST, fields};
 pub use steps::{Steps, coast_factors, steps};
 
 /// Definition: the width `h = 2 / ZONAL_BANDS` of a band in `x = sin φ`.
