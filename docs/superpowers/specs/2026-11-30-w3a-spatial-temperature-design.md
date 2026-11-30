@@ -29,8 +29,9 @@ the planet's mean, its profile or its ice line.
   the CLI exports.
 - A tier-2 check that the map's annual mean, brought back to the datum,
   matches the timeline's global mean within a derived tolerance.
-- The dry adiabat of `science` made public, one code path with the
-  radiative column.
+- The lapse rate reads the dry air's heat capacity through the public
+  `PartialPressures::dry_heat_capacity(temperature)` that #828 made
+  temperature-dependent: one code path with the radiative column.
 
 ## Non-goals
 
@@ -39,7 +40,7 @@ the planet's mean, its profile or its ice line.
   the thresholds on a year that is not Earth's are #827).
 - A climate for tidally locked planets (#604).
 - Any change to the timeline or the system engine: `system`'s
-  `ENGINE_VERSION` does not move (mapgen3 reserved 7 for #793).
+  `ENGINE_VERSION` does not move (8 since #828).
 - Non-water seas (#773).
 
 ## Anti-goals
@@ -145,12 +146,12 @@ between (Forget et al. 2013, Fan et al. 2023; the interpolation is the
 page's calibration). `p_s` is `Atmosphere.surface_pressure`; `γ = 0` is
 set before any logarithm, so an airless body (`p_s = 0`) is covered.
 `g` is the bulk surface gravity. `c_p` is the specific heat of the
-planet's own dry air at the datum: the timeline's gas weights converted
-to partial pressures (`Weights::partial_pressures`), then the dry molar
-heat capacity the radiative column already uses
-(`dry_molar_heat_capacity`, today `pub(crate)`) over the mixture's molar
-mass. One public `science` function returns it; the column keeps
-calling the same code.
+planet's own dry air at its global mean surface temperature (the user's
+choice on #828, study 45 § 4): the timeline's gas weights converted to
+partial pressures (`Weights::partial_pressures`), then
+`PartialPressures::dry_heat_capacity(temperature)`, the code the
+radiative column and the energy balance read (#828, NIST-JANAF tables).
+One lapse rate per planet.
 
 **Where the laws live.** `γ(p_s)` with its three points, `L` and
 `w(d)`, and `Γ_s` itself go in `science` (sourced, calibrated or
@@ -199,21 +200,23 @@ world's own counter; cached worlds are invalidated, never migrated).
 
 ## The tier-2 check of the mean
 
-On the shared reference systems whose present keyframe has a profile,
-at the 60 km test grid: the map's annual mean with the height term
-added back (`T + Γ_s · h_k`) is area-averaged and compared with the
-timeline's global mean surface temperature. The profile's annual mean
-is the solver's global mean by construction (mode 0 of the seasonal
-solve, `science::energy_balance::seasonal`); the plan confirms which
-published value that is. Neither the mask nor the coast moves an annual
-mean, so only the numerics can.
+On the profiles and airs of the shared reference systems whose present
+keyframe has a profile, laid on a coarse grid with a relief built by
+hand (no world is generated outside tier 3): the map's annual mean with
+the height term added back (`T + Γ_s · h_k`) is area-averaged and
+compared with the timeline's global mean surface temperature. The
+profile's annual mean is the solver's global mean by construction (mode
+0 of the seasonal solve, `science::energy_balance::seasonal`); the plan
+confirms which published value that is. Neither the mask nor the coast
+moves an annual mean, so only the numerics can.
 
 The tolerance is computed by the test from the annual band means it
 checks, `M` being `max|T''|` estimated by second differences over `h²`.
-The value compared is `Surface.surface_temperature` if it is the `mean`
-the chain hands to `seasonal` (`crates/system/src/planet/chain.rs`,
-`inputs.mean`); the plan checks it, and stops if they differ, since a
-difference would need a term of its own. The land and sea rows have
+The value compared is `Surface.surface_temperature`, which is the
+`mean` handed to `seasonal` (`crates/system/src/planet/settle.rs`,
+lines 848-855, checked by the user on 2026-11-30); the plan confirms it
+on the rebased code, and stops if they differ, since a difference would
+need a term of its own. The land and sea rows have
 equal annual means in every band by construction (`seasonal`'s doc:
 "the 12-step means of land and sea are equal"), so the mask does not
 enter the tolerance; on a world without sea the sea row is simply not
@@ -242,9 +245,9 @@ Tier 1, on hand-built profiles and small grids:
 
 - `γ` at its three points and 0.40 at 1 bar; `Γ_s` = 3.90 K/km with the
   reference Earth air (the page's derived check).
-- A CO₂/N₂ air: `g / c_p` against a published dry adiabat for Mars
-  (about 4.5 K/km). The plan finds and cites the source; if none is
-  found, it stops and a study comes first.
+- A CO₂/N₂ air: `g / c_p` for Mars, pure CO₂ at 200 K, 5.07 K/km
+  against Forget et al. 2013's 5.05 (`docs/science/gas-heat-capacity.md`,
+  check values).
 - `w(d)` at 50, 680 and 1360 km (0.07, 0.63, 0.86, from the page).
 - The interpolation reproduces a profile linear in `x` exactly, interior
   and polar.
@@ -270,7 +273,6 @@ downscaled 2:1 projections of the temperature fields for the user.
   in-memory value handed to later stages.
 - Which reference systems the tier-2 tests use, and the sea-ice
   tolerance.
-- The Mars source for the CO₂/N₂ test (or the study, if none).
 - Whether distances are computed once per world and shared with W3b.
 - Memory: twelve `f32` steps for 2.3 M cells is about 110 MB. The
   in-memory value hides its layout behind an accessor (step, cell), so
