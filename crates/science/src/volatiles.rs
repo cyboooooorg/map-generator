@@ -212,11 +212,11 @@ pub fn inventory(
 /// Source: critical temperature of CO2, 304.1282 K (Span and Wagner 1996,
 /// doi:10.1063/1.555991; as in CoolProp v6.6.0,
 /// `dev/fluids/CarbonDioxide.json`, `pS.T_r`).
-const CO2_CRITICAL_TEMPERATURE: f64 = 304.1282;
+pub(crate) const CO2_CRITICAL_TEMPERATURE: f64 = 304.1282;
 /// Source: critical pressure of CO2, 7 377 300 Pa (Span and Wagner 1996,
 /// doi:10.1063/1.555991; as in CoolProp v6.6.0,
 /// `dev/fluids/CarbonDioxide.json`, `pS.reducing_value`).
-const CO2_CRITICAL_PRESSURE_PA: f64 = 7_377_300.0;
+pub(crate) const CO2_CRITICAL_PRESSURE_PA: f64 = 7_377_300.0;
 /// Source: triple-point temperature of CO2, 216.592 K (Span and Wagner
 /// 1996, doi:10.1063/1.555991; as in CoolProp v6.6.0,
 /// `dev/fluids/CarbonDioxide.json`, `pS.Tmin`).
