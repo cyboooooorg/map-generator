@@ -20,6 +20,7 @@ use science::constants::STEFAN_BOLTZMANN;
 use science::energy_balance::annual::{Annual, IceExtent};
 use science::energy_balance::diffusion::diffusion;
 use science::energy_balance::insolation::AnnualInsolation;
+use science::energy_balance::seasonal::Columns;
 use science::outgassing::column_pressure;
 use science::radiation::albedo::{ShortwaveCache, Underneath, shortwave_budget};
 use science::radiation::clouds::cloud_cover;
@@ -93,6 +94,10 @@ pub(crate) struct ZonalInputs {
     pub annual: Annual,
     /// The ice on its branch at the mean.
     pub extent: IceExtent,
+    /// The heat capacities of its land and sea columns under the air.
+    pub columns: Columns,
+    /// The global mean the balance and the ice were taken at.
+    pub mean: Kelvin,
 }
 
 /// What the annual energy balance takes of the body's own solve at a
@@ -165,7 +170,7 @@ impl<'a> ClimateBody<'a> {
             collapse_capped: false,
             columns: ColumnCache::default(),
             shortwave: ShortwaveCache::default(),
-            insolation: AnnualInsolation::new(annual_tilt(inputs.obliquity)),
+            insolation: annual_insolation(inputs.obliquity),
             linear: BTreeMap::new(),
         }
     }
@@ -482,6 +487,8 @@ impl<'a> ClimateBody<'a> {
         ZonalInputs {
             annual,
             extent: annual.extent(t, &self.insolation),
+            columns: Columns::of(&air.partial_pressures(), self.inputs.gravity),
+            mean: t,
         }
     }
 
@@ -626,6 +633,12 @@ impl<'a> ClimateBody<'a> {
     }
 }
 
+/// The annual insolation of a planet of `obliquity`: the one table of its
+/// climate ([`ClimateBody::insolation`]) and of its seasonal profile.
+pub(crate) fn annual_insolation(obliquity: Radian) -> AnnualInsolation {
+    AnnualInsolation::new(annual_tilt(obliquity))
+}
+
 /// `x` as a fraction, held within 0 to 1.
 fn fraction(x: f64) -> Fraction {
     Fraction::new(x.clamp(0.0, 1.0)).expect("a value held within 0 to 1 is a fraction")
@@ -635,7 +648,7 @@ fn fraction(x: f64) -> Fraction {
 /// `β` and `π − β` light every latitude alike over a year (the
 /// declination only changes sign, and the annual mean takes both;
 /// `Definition:`), so a retrograde spin folds back into `[0, π/2]`.
-fn annual_tilt(obliquity: Radian) -> Radian {
+pub(crate) fn annual_tilt(obliquity: Radian) -> Radian {
     let beta = obliquity.0.rem_euclid(std::f64::consts::TAU);
     let beta = if beta > std::f64::consts::PI {
         std::f64::consts::TAU - beta

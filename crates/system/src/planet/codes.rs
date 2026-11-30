@@ -440,6 +440,25 @@ pub(crate) const SURFACE_LIQUID: &str = "planet.surface.liquid";
 /// law, recorded when the liquid is water; an imposed 0 for the other
 /// liquids (no sea level reads them yet).
 pub(crate) const SURFACE_OCEAN_SHARE: &str = "planet.surface.ocean-share";
+/// The diffusion coefficient `D` of the zonal climate, W m-2 K-1
+/// (`science::energy_balance::diffusion`), from the air's pressure, the
+/// rotation period and the zonal climate's air. Recorded for a planet
+/// with a zonal climate.
+pub(crate) const ZONAL_DIFFUSION: &str = "planet.surface.zonal.diffusion";
+/// The slope `B` of the outgoing longwave at the surface temperature, W
+/// m-2 K-1, from the temperature, the air, the emissivity and the water.
+pub(crate) const ZONAL_LONGWAVE_SLOPE: &str = "planet.surface.zonal.longwave-slope";
+/// The ice extent the albedo of the zonal climate used, as caps, a belt,
+/// none or global: from the surface temperature, `D`, `B`, the
+/// obliquity and the stars' fluxes.
+pub(crate) const ZONAL_ICE_EDGE: &str = "planet.surface.zonal.ice-edge";
+/// The ice's share of the surface, from its edge.
+pub(crate) const ZONAL_ICE_SHARE: &str = "planet.surface.zonal.ice-share";
+/// The land and sea temperature by band and season step: one solve per
+/// published planet, from the surface temperature, `D`, `B`, the ice edge,
+/// the ocean share, the rotation period, the obliquity, the orbit's
+/// period, eccentricity and perihelion longitude, and the stars' fluxes.
+pub(crate) const ZONAL_PROFILE: &str = "planet.surface.zonal.profile";
 /// What life has made of the planet (`timeline::Biosphere`), from the
 /// liquid (or, without one, the climate's state), the age and the life
 /// draw (`science::life::stage`); recorded for a planet with a surface.

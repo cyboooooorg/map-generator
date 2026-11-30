@@ -10,6 +10,8 @@ use super::{ClimateInputs, Rotation};
 use crate::planet::bare::Bare;
 use crate::planet::codes;
 use crate::planet::interior::InteriorError;
+use science::energy_balance::annual::Edge;
+use science::energy_balance::seasonal::Profile;
 use science::habitable::OCEAN_MASS;
 use science::radiation::gases::Weights;
 use science::steam::{hides_surface, past_published_profiles};
@@ -17,7 +19,8 @@ use science::surface::{Liquid, ocean_fraction};
 use science::units::{Bar, Fraction, Kelvin};
 use std::collections::BTreeMap;
 use timeline::{
-    Atmosphere, Code, Gas, GlobalClimate, LiquidKind, NodeId, Provenance, Trace, Traced, Water,
+    Atmosphere, Code, Gas, GlobalClimate, IceEdge, LiquidKind, NodeId, Provenance, SeasonalProfile,
+    Trace, Traced, Water, ZonalClimate,
 };
 
 /// The recorded climate of a planet with a surface.
@@ -497,4 +500,90 @@ pub(crate) fn sea_share(
         share,
         &from,
     )?))
+}
+
+/// The causes of a zonal climate that lie outside the climate: the nodes
+/// of the spin, the orbit, the stars' fluxes and the ocean share.
+pub(crate) struct ZonalCauses {
+    /// The rotation period.
+    pub rotation_period: NodeId,
+    /// The obliquity.
+    pub obliquity: NodeId,
+    /// The orbit's period, eccentricity and perihelion longitude.
+    pub orbit: [NodeId; 3],
+    /// The orbit-mean flux of each star.
+    pub fluxes: Vec<NodeId>,
+    /// The share of the surface under water, when it has one.
+    pub ocean_share: Option<NodeId>,
+}
+
+/// Records the zonal climate of `climate`, whose balance and ice are
+/// `inputs` ([`ZonalInputs`], the ones its solve settled with) and whose
+/// seasonal temperatures are `profile`: `D` and `B`, then the ice edge and
+/// its share, then the profile with all its causes. The values are the
+/// solver's, never recomputed here.
+///
+/// # Errors
+///
+/// The errors of the trace, and `ProfileBands` when `profile` has not the
+/// contract's rows.
+pub(crate) fn zonal(
+    inputs: &ZonalInputs,
+    profile: Profile,
+    climate: &Climate,
+    causes: &ZonalCauses,
+    trace: &mut Trace,
+) -> Result<ZonalClimate, InteriorError> {
+    let temperature = climate.global.surface_temperature.node();
+    let pressure = climate.atmosphere.surface_pressure.node();
+    let diffusion = trace.record(
+        Code::of(codes::ZONAL_DIFFUSION),
+        inputs.annual.d,
+        &[pressure, causes.rotation_period],
+    )?;
+    let slope = trace.record(
+        Code::of(codes::ZONAL_LONGWAVE_SLOPE),
+        inputs.annual.b,
+        &[temperature, pressure, climate.emissivity.node()],
+    )?;
+    let mut from = vec![
+        temperature,
+        diffusion.node(),
+        slope.node(),
+        causes.obliquity,
+    ];
+    from.extend(&causes.fluxes);
+    let edge = match inputs.extent.edge {
+        Edge::None => IceEdge::None,
+        Edge::Cap(x) => IceEdge::Cap { x },
+        Edge::Belt(x) => IceEdge::Belt { x },
+        Edge::Global => IceEdge::Global,
+    };
+    let ice_edge = trace.record(Code::of(codes::ZONAL_ICE_EDGE), edge, &from)?;
+    let ice_share = trace.record(
+        Code::of(codes::ZONAL_ICE_SHARE),
+        inputs.extent.share,
+        &[ice_edge.node()],
+    )?;
+    let mut from = vec![
+        temperature,
+        diffusion.node(),
+        slope.node(),
+        ice_edge.node(),
+        causes.rotation_period,
+        causes.obliquity,
+    ];
+    from.extend(causes.ocean_share);
+    from.extend(causes.orbit);
+    from.extend(&causes.fluxes);
+    let profile = trace.record(
+        Code::of(codes::ZONAL_PROFILE),
+        SeasonalProfile::new(profile.land, profile.sea)?,
+        &from,
+    )?;
+    Ok(ZonalClimate {
+        ice_edge,
+        ice_share,
+        profile,
+    })
 }

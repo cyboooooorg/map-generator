@@ -312,6 +312,18 @@ study 42:
    local radiative balance ($D = 0$). A tidally locked planet keeps
    today's behaviour until #604 brings the lock flag.
 
+**What the timeline publishes (engine 6).** `Surface.zonal` holds the
+ice edge the albedo used (`planet.surface.zonal.ice-edge`: none, a cap
+poleward of $x_s$, a belt equatorward of it, or global), its area share
+(`ice-share`) and the seasonal profile (`profile`): the temperature of
+the land and of the sea in 36 bands equal in $x = \sin\varphi$, south to
+north, at 12 equal-time steps from the northern spring equinox, each the
+mean of its band and of its step. The 12-step mean of a band is the same
+for land and sea. The diffusion $D$ and the slope $B$ are cause nodes
+(`diffusion`, `longwave-slope`), not fields. The seasonal solve runs once
+per published planet, never in the trials or the probes. A tidally locked
+rotator publishes none until #604.
+
 Left to the plan of #796 (which has since chosen modes 2 to 6): the
 number of bands and internal season steps, the ice-belt search past
 54.7° of tilt, the mean at which $B$ is taken for the two thresholds,

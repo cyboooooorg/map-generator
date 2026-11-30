@@ -12,14 +12,16 @@ use std::collections::BTreeSet;
 
 use regression::{LoggedRead, Reference, digest, reference_requests, references};
 use science::escape::MIN_ENVELOPE;
+use science::surface::ICE_LINE_TEMPERATURE;
 use science::units::Gyr;
 use serde_json::{Value, json};
 use system::planet::{ALBEDO_TOLERANCE_K, Chain, is_giant, model};
 use system::{ArchetypeId, ENGINE_VERSION, Placement, generate_with};
 use timeline::fixtures::earth_like_fixture;
 use timeline::{
-    Biosphere, BodyState, CauseGraph, Code, Designation, Keyframe, LiquidKind, NodeId, NodeValueOf,
-    Origin, PlanetState, Seed, SystemNumber, Timeline, Trace,
+    Biosphere, BodyState, CauseGraph, Code, Designation, IceEdge, Keyframe, LiquidKind, NodeId,
+    NodeValueOf, Origin, PlanetState, SEASON_STEPS, Seed, SystemNumber, Timeline, Trace,
+    ZONAL_BANDS, ZonalClimate,
 };
 
 /// Definition: the index of the `earth-like` request in
@@ -88,6 +90,11 @@ fn the_reference_planets() {
     the_reference_planets_are_pinned();
     living_planets_keep_their_stage();
     boiled_off_placements_end_bare();
+    every_surface_has_a_zonal_climate();
+    land_and_sea_annual_means_are_equal();
+    the_ice_edge_is_where_the_profile_crosses_t_ice();
+    the_seasonal_solve_runs_once_per_planet();
+    the_earth_like_profile();
 }
 
 /// The pinned digests of the reference systems (a regression net, not a
@@ -96,7 +103,9 @@ fn the_reference_planets() {
 /// moved, read from the final radius of that trial: giants, hot Jupiters
 /// and hot Neptunes by up to 2e-3; engine 4 classified the circular
 /// trial; before it, the stand-in classifier and spins from the body
-/// seed). Pinned from a local macOS run: CI runs on Linux only on pull
+/// seed). Re-pinned for engine 6 (#796: the thresholds and the fixed point
+/// read the energy balance's ice extent, so references 4 and 7 moved).
+/// Pinned from a local macOS run: CI runs on Linux only on pull
 /// requests. macOS and Linux gave the same values for the stand-in
 /// digests (PR #629); if their libm differs by an ulp and flips a
 /// threshold of the draw, split this table per `target_os`.
@@ -105,10 +114,10 @@ const EXPECTED: [u64; 8] = [
     8737319115274722860,
     7124112249129409937,
     7803782532846774245,
-    1034108344726036484,
+    7590059253716574365,
     6233997479138571296,
     1667836057336647156,
-    9542087416338336941,
+    10466620500757705813,
 ];
 
 /// The digests of the reference systems match the table. A change means
@@ -804,4 +813,228 @@ fn a_timeline_difference_names_the_body_and_the_field() {
             shared[1].body
         ))
     );
+}
+
+/// The zonal climate of a planet, which every planet with a surface has
+/// (no tidally locked rotator yet, #604).
+fn zonal(state: &PlanetState) -> Option<&ZonalClimate> {
+    state.surface.as_ref().and_then(|s| s.zonal.as_ref())
+}
+
+/// Every reference planet with a surface publishes a zonal climate: none
+/// is a locked rotator (`planet.spin.locked` is an imposed `false` until
+/// #604), and a giant has no surface.
+fn every_surface_has_a_zonal_climate() {
+    let mut checked = 0;
+    for (_, r, placement, state, _) in planets() {
+        match &state.surface {
+            Some(_) => {
+                assert!(zonal(state).is_some(), "{}", name(r, placement));
+                checked += 1;
+            }
+            None => assert!(zonal(state).is_none(), "{}", name(r, placement)),
+        }
+    }
+    assert!(checked > 0, "no reference planet has a surface");
+}
+
+/// Definition: how far the 12-step means of a band's land and sea may
+/// differ, K (mapgen1's condition, 10^-6 K).
+const EQUAL_MEANS_K: f64 = 1e-6;
+
+/// For each band, the 12-step mean of the land equals that of the sea.
+/// It holds by construction, and only while three things stay true:
+///
+/// 1. one co-albedo per band, shared by both columns (the ice the annual
+///    solve placed, not each column's own);
+/// 2. no non-linear term of a single column: no sea floor, no seasonal
+///    ice or snow (a column that froze or melted by itself would carry a
+///    different mean);
+/// 3. equal-time steps (a step weighted by anything but its duration
+///    would bias a mean).
+fn land_and_sea_annual_means_are_equal() {
+    for (_, r, placement, state, _) in planets() {
+        let Some(zonal) = zonal(state) else { continue };
+        let profile = zonal.profile.value();
+        for band in 0..ZONAL_BANDS {
+            let mean = |t: &dyn Fn(usize) -> f64| (0..SEASON_STEPS).map(t).sum::<f64>() / 12.0;
+            let land = mean(&|k| profile.land(band, k).0);
+            let sea = mean(&|k| profile.sea(band, k).0);
+            assert!(
+                (land - sea).abs() <= EQUAL_MEANS_K,
+                "{} band {band}: land {land} K, sea {sea} K",
+                name(r, placement)
+            );
+        }
+    }
+}
+
+/// The band holding `x`, `-1 <= x <= 1`.
+fn band_of(x: f64) -> usize {
+    (((x + 1.0) / 2.0 * ZONAL_BANDS as f64) as usize).min(ZONAL_BANDS - 1)
+}
+
+/// For a cap or a belt, the band holding the edge is where the 12-step
+/// land mean crosses `ICE_LINE_TEMPERATURE`, to one band: the ice edge
+/// and the profile are one solve.
+fn the_ice_edge_is_where_the_profile_crosses_t_ice() {
+    let mut checked = 0;
+    for (_, r, placement, state, _) in planets() {
+        let Some(zonal) = zonal(state) else { continue };
+        let profile = zonal.profile.value();
+        let annual = |band: usize| {
+            (0..SEASON_STEPS)
+                .map(|k| profile.land(band, k).0)
+                .sum::<f64>()
+                / SEASON_STEPS as f64
+        };
+        let northern = ZONAL_BANDS / 2..ZONAL_BANDS;
+        let (edge, crossing) = match zonal.ice_edge.value() {
+            // Ice poleward of the edge: the first band colder than the
+            // ice line, going north.
+            IceEdge::Cap { x } => (
+                *x,
+                northern
+                    .clone()
+                    .find(|b| annual(*b) < ICE_LINE_TEMPERATURE.0),
+            ),
+            // Ice equatorward of the edge: the first band warmer than it.
+            IceEdge::Belt { x } => (
+                *x,
+                northern
+                    .clone()
+                    .find(|b| annual(*b) >= ICE_LINE_TEMPERATURE.0),
+            ),
+            _ => continue,
+        };
+        let crossing = crossing.unwrap_or(ZONAL_BANDS);
+        let held = band_of(edge);
+        assert!(
+            crossing.abs_diff(held) <= 1,
+            "{}: the edge x = {edge} is in band {held}, the profile crosses at {crossing}",
+            name(r, placement)
+        );
+        checked += 1;
+    }
+    println!("the ice edge was checked on {checked} cap or belt planets");
+}
+
+/// One `planet.surface.zonal.profile` node per published planet in the
+/// reference's trace, each planet's own: the trial solves and the probes
+/// run no seasonal solve.
+fn the_seasonal_solve_runs_once_per_planet() {
+    for r in references() {
+        let published = r
+            .planets()
+            .filter(|(state, _)| zonal(state).is_some())
+            .count();
+        let profiles: Vec<NodeId> = (0..r.trace.len())
+            .map(node_id)
+            .filter(|id| r.trace.node(*id).unwrap().code.as_str() == "planet.surface.zonal.profile")
+            .collect();
+        assert_eq!(profiles.len(), published, "{:?}", r.inputs.seed);
+    }
+}
+
+/// Source: the annual contrast from the equator to the pole of an
+/// Earth-like planet, 44 K, with the tolerance of mapgen1's study 42
+/// (§ 12): it holds for Earth's own diffusion `D_E` (a 1 d rotation).
+const EARTH_CONTRAST_K: (f64, f64) = (44.0, 3.0);
+
+/// The profile of the earth-like reference planet, printed: its annual
+/// contrast from the equator to the pole, and northern land warmer in
+/// July than in January (step 3 starts at the June solstice, step 9 at
+/// the December one).
+fn the_earth_like_profile() {
+    let earth_like = ArchetypeId(Code::of("earth-like"));
+    let r = &references()[EARTH_LIKE_REFERENCE];
+    let (placement, state) = r
+        .drawn
+        .placements
+        .iter()
+        .zip(r.planets().map(|(state, _)| state))
+        .find(|(p, _)| p.trial.archetype.as_ref() == Some(&earth_like))
+        .expect("the reference asks an earth-like");
+    let zonal = zonal(state).expect("an earth-like has a surface");
+    let profile = zonal.profile.value();
+    let annual = |band: usize| {
+        (0..SEASON_STEPS)
+            .map(|k| profile.land(band, k).0)
+            .sum::<f64>()
+            / SEASON_STEPS as f64
+    };
+    let half = ZONAL_BANDS / 2;
+    let equator = (annual(half - 1) + annual(half)) / 2.0;
+    let poles = (annual(0) + annual(ZONAL_BANDS - 1)) / 2.0;
+    let obliquity = state.spin.obliquity.value().0;
+    println!(
+        "{}: obliquity {obliquity:.1} deg, ice edge {:?}, ice share {:.3}, \
+         mean {:.2} K, equator {equator:.2} K, poles {poles:.2} K, contrast {:.2} K",
+        name(r, placement),
+        zonal.ice_edge.value(),
+        zonal.ice_share.value().get(),
+        state
+            .surface
+            .as_ref()
+            .unwrap()
+            .climate
+            .surface_temperature
+            .value()
+            .0,
+        equator - poles,
+    );
+    let surface = state.surface.as_ref().unwrap();
+    println!(
+        "pressure {:.3} bar, rotation {:.3} d, ocean share {:?}, sources {:?}, mean of bands {:.3} K",
+        surface
+            .atmosphere
+            .as_ref()
+            .unwrap()
+            .surface_pressure
+            .value()
+            .0,
+        state.spin.rotation_period.value().0,
+        surface.water.ocean_share.map(|s| s.value().get()),
+        state
+            .sources
+            .iter()
+            .map(|s| s.flux.value().0)
+            .collect::<Vec<_>>(),
+        (0..ZONAL_BANDS).map(annual).sum::<f64>() / ZONAL_BANDS as f64,
+    );
+    println!("band: annual land K | land Jan, Jul | sea Jan, Jul");
+    for band in 0..ZONAL_BANDS {
+        println!(
+            "{band:>2}: {:.2} | {:.2} {:.2} | {:.2} {:.2}",
+            annual(band),
+            profile.land(band, 9).0,
+            profile.land(band, 3).0,
+            profile.sea(band, 9).0,
+            profile.sea(band, 3).0,
+        );
+    }
+    // The contrast of 44 K is Earth's, for a diffusion `D_E`. This planet
+    // spins at 0.062 d (the rocky law drew a spin near break-up) and the
+    // diffusion goes as the period squared: about a hundredth of Earth's,
+    // so little heat crosses the bands and the contrast is the local
+    // radiative one, past Earth's. A planet that spins faster than Earth
+    // never has a smaller contrast, so that bound is what is asserted.
+    let (contrast, tolerance) = EARTH_CONTRAST_K;
+    assert!(
+        state.spin.rotation_period.value().0 < 1.0,
+        "the reference spins faster than Earth"
+    );
+    assert!(
+        equator - poles >= contrast - tolerance,
+        "contrast {:.2} K",
+        equator - poles
+    );
+    let mean = (0..ZONAL_BANDS).map(annual).sum::<f64>() / ZONAL_BANDS as f64;
+    assert!(
+        (mean - surface.climate.surface_temperature.value().0).abs() <= EQUAL_MEANS_K,
+        "the bands' mean {mean} K is the published temperature"
+    );
+    let july: f64 = (half..ZONAL_BANDS).map(|b| profile.land(b, 3).0).sum();
+    let january: f64 = (half..ZONAL_BANDS).map(|b| profile.land(b, 9).0).sum();
+    assert!(july > january, "July {july}, January {january}");
 }

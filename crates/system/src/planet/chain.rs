@@ -11,7 +11,8 @@
 use super::bare::{Formed, Ground, formed};
 use super::classify::classify;
 use super::climate::Rotation;
-use super::climate::record::{Climate, sea_share};
+use super::climate::body::{annual_insolation, annual_tilt};
+use super::climate::record::{Climate, ZonalCauses, sea_share, zonal};
 use super::codes;
 use super::draws::{Drawn, LABELS, draw, life_draw, snowball_draw};
 use super::interior::InteriorError;
@@ -20,11 +21,17 @@ use super::settled::{enveloped, settled_on};
 use crate::archetype;
 use crate::spin;
 use crate::{Placement, SystemError, Trial};
+use science::energy_balance::insolation::Seasons;
+use science::energy_balance::seasonal::seasonal;
+use science::orbit::mean_flux_factor;
 use science::outgassing::column_mass;
-use science::units::{Degree, Fraction, Kilogram, Metre};
+use science::units::{
+    Degree, EarthFlux, Fraction, Kilogram, Metre, Radian, Second, WattPerSquareMetre,
+};
 use timeline::{
     Bulk, ClimateState, Code, Composition, Gas, InteriorProfile, Layer, LiquidKind, PlanetClass,
     PlanetState, Provenance, RadialSamples, Spin, Surface, SurfaceLiquid, Terrain, Trace, Traced,
+    ZonalClimate,
 };
 
 /// Where the chain's obliquity comes from (B3).
@@ -203,6 +210,7 @@ pub(super) fn state_of(
     chained: Chained,
     trace: &mut Trace,
 ) -> Result<PlanetState, InteriorError> {
+    let zonal = zonal_of(placement, &chained, trace)?;
     let Chained { living, class, .. } = chained;
     let bare = &living.settled.bare;
     let trial = &placement.trial;
@@ -234,6 +242,7 @@ pub(super) fn state_of(
             liquid: liquid(climate, &ground.water, &bulk, trace)?,
             terrain: Terrain { units: Vec::new() },
             life: living.life.expect("a climate has a life node"),
+            zonal,
         }),
         _ => None,
     };
@@ -254,6 +263,78 @@ pub(super) fn state_of(
         surface,
         targets: Vec::new(),
     })
+}
+
+/// The zonal and seasonal climate of the published chain `chained`, run
+/// on the trial of `placement`: the annual balance and the ice its solve
+/// settled with ([`Climate::zonal`]), and the seasonal solve on them, once
+/// per published planet, never in the trials' or the probes' solves.
+/// `None` without a surface and for a tidally locked rotator.
+///
+/// # Errors
+///
+/// The errors of the trace.
+fn zonal_of(
+    placement: &Placement,
+    chained: &Chained,
+    trace: &mut Trace,
+) -> Result<Option<ZonalClimate>, InteriorError> {
+    let (Some(climate), Some(ground)) = (
+        chained.living.settled.climate.as_ref(),
+        chained.living.settled.bare.surface.as_ref(),
+    ) else {
+        return Ok(None);
+    };
+    let Some(inputs) = climate.zonal else {
+        return Ok(None);
+    };
+    let orbit = &placement.trial.orbit;
+    let e = *orbit.eccentricity.value();
+    let tilt = annual_tilt(Radian::from(*placement.spin.obliquity.value()));
+    // The circular flux of each star, W m-2 (`S0/4`): the mean flux the
+    // source carries without its eccentricity factor.
+    let fluxes: Vec<f64> = placement
+        .trial
+        .sources
+        .iter()
+        .map(|source| {
+            let circular = source.flux.value().0 / mean_flux_factor(e);
+            WattPerSquareMetre::from(EarthFlux(circular)).0 / 4.0
+        })
+        .collect();
+    let profile = seasonal(
+        &inputs.annual,
+        &annual_insolation(tilt),
+        &inputs.extent,
+        &Seasons::new(tilt, e, Radian::from(*orbit.perihelion_longitude.value())),
+        &fluxes,
+        ground
+            .water
+            .ocean_share
+            .map_or(Fraction::new(0.0).expect("0 is a fraction"), |share| {
+                *share.value()
+            }),
+        inputs.columns,
+        inputs.mean,
+        Second::from(*orbit.period.value()),
+    );
+    let causes = ZonalCauses {
+        rotation_period: placement.spin.rotation_period.node(),
+        obliquity: placement.spin.obliquity.node(),
+        orbit: [
+            orbit.period.node(),
+            orbit.eccentricity.node(),
+            orbit.perihelion_longitude.node(),
+        ],
+        fluxes: placement
+            .trial
+            .sources
+            .iter()
+            .map(|source| source.flux.node())
+            .collect(),
+        ocean_share: ground.water.ocean_share.map(|share| share.node()),
+    };
+    zonal(&inputs, profile, climate, &causes, trace).map(Some)
 }
 
 /// The liquid at the surface of `climate` (B6): water's inventory is the

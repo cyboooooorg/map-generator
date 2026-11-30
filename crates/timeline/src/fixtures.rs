@@ -119,6 +119,7 @@ pub fn earth_like_fixture(trace: &mut Trace, age: f64) -> PlanetState {
             }],
         },
         life: leaf(trace, "life", Biosphere::Modern),
+        zonal: None,
     };
     PlanetState {
         sources: StellarSources::new(vec![source]).unwrap(),

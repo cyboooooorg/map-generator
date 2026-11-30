@@ -747,3 +747,10 @@ fn group_of_leaves_the_trace_as_it_was() {
     group_of(&t, &trace).unwrap();
     assert_eq!(trace.len(), len);
 }
+
+#[test]
+fn the_contract_has_the_solve_s_bands_and_steps() {
+    use science::energy_balance::seasonal::{SEASON_STEPS, ZONAL_BANDS};
+    assert_eq!(timeline::ZONAL_BANDS, ZONAL_BANDS);
+    assert_eq!(timeline::SEASON_STEPS, SEASON_STEPS);
+}

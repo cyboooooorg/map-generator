@@ -111,6 +111,14 @@ does, and so does the spin (one obliquity node for both: the chain's,
 reused by the placement's spin). The orbit's period
 is the draw's, never recomputed.
 
+Since engine 6 `state_of` publishes the surface's zonal climate
+(`Surface::zonal`): the annual balance and ice extent the climate settled
+with (`ZonalInputs`), then one seasonal solve
+(`science::energy_balance::seasonal::seasonal`) on the placement's orbit
+and spin, recorded as `planet.surface.zonal.{diffusion,longwave-slope,
+ice-edge,ice-share,profile}`. The trials' and the probes' solves never
+run the seasons.
+
 `SystemError` (`error.rs`) is the error type of the engine, `non_exhaustive`;
 it wraps `ContractError` and the host errors of `science::stellar`.
 
@@ -143,8 +151,9 @@ variant that carries a
 
 - `INPUTS_SCHEMA` versions the shape of the stored `Inputs`. The inputs
   are the only stored truth.
-- `ENGINE_VERSION` (4 since the planet model classifies the draw and
-  spins are drawn from the trial seed; 3 was the 1071 d end of compact
+- `ENGINE_VERSION` (6 since the surface publishes its zonal and seasonal
+  climate; 5 carried the planet chain to the model, 4 classified the draw
+  and drew spins from the trial seed, 3 was the 1071 d end of compact
   chains) is bumped whenever a timeline or a world could change for the
   same inputs; it invalidates the caches, which are never migrated.
 
