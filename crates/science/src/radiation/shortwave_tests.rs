@@ -148,16 +148,54 @@ fn a_white_ground_under_a_conservative_air_reflects_everything() {
 }
 
 /// The haze and the clouds are one reflectance and transmission pair
-/// each, with no beam of their own: the light under them is all diffuse
-/// (`docs/science/radiative-transfer.md`, "The direct beam", what stays
-/// diffuse).
+/// each, which says nothing of angles: the pair reflects the beam into
+/// the diffuse stream at its `r` and passes it on as a beam at its `t`,
+/// with nothing scattered into the downward diffuse stream
+/// (`docs/science/radiative-transfer.md`, "The direct beam", the pairs
+/// with no angle).
 #[test]
-fn a_haze_turns_the_beam_diffuse() {
-    let rayleigh = beam_layer(0.0, 0.1, INSOLATION_WEIGHTED_COS);
-    let stack = Stack::EMPTY.over(0.3, 0.6).over_beam(rayleigh);
-    assert_eq!(stack.trans_dir_dir, 0.0, "{stack:?}");
-    let clear = Stack::EMPTY.over_beam(rayleigh);
-    assert!(clear.trans_dir_dir > 0.0, "{clear:?}");
+fn a_pair_passes_the_beam_at_its_transmission() {
+    let stack = Stack::EMPTY.over(0.3, 0.6);
+    assert!((stack.ref_dir - 0.3).abs() < 1e-15, "{stack:?}");
+    assert!((stack.trans_dir_dir - 0.6).abs() < 1e-15, "{stack:?}");
+    assert_eq!(stack.trans_dir_diff, 0.0, "{stack:?}");
+}
+
+/// The pair is continuous as it vanishes: Earth's budget under a cloud
+/// layer of reflectance 1e-9 is its clear sky's, so that the climate's
+/// root finders meet no step as the cloud cover leaves zero.
+#[test]
+fn the_albedo_is_continuous_as_the_clouds_leave_zero() {
+    let air = PartialPressures {
+        h2o: RELATIVE_HUMIDITY * vapour_saturation_bar(EARTH_SURFACE_K),
+        ..EARTH_AIR
+    };
+    let column = levels(
+        &air,
+        EARTH_SURFACE_K,
+        STANDARD_GRAVITY.0,
+        Profile::SHORTWAVE,
+    )
+    .expect("Earth's air makes a column");
+    let paths = Paths::through(
+        &Air {
+            ozone: molecules_per_cm2(EARTH_OZONE_COLUMN),
+            haze: (0.0, 1.0),
+            rayleigh_550: rayleigh_depth_550(&air, STANDARD_GRAVITY.0),
+            column: Some(&column),
+            mu0: INSOLATION_WEIGHTED_COS,
+        },
+        &star_bands(SOLAR_EFFECTIVE_TEMPERATURE.0, SOLAR_METALLICITY).bands,
+    );
+    let (clear, faint) = (
+        paths.budget(EARTH_GROUND_ALBEDO, 0.0),
+        paths.budget(EARTH_GROUND_ALBEDO, 1e-9),
+    );
+    assert!(
+        (faint.albedo - clear.albedo).abs() < 1e-6,
+        "{clear:?} {faint:?}"
+    );
+    assert!((faint.air - clear.air).abs() < 1e-6, "{clear:?} {faint:?}");
 }
 
 /// [`piece_depth_fast`] is [`piece_depth`] in single precision, within

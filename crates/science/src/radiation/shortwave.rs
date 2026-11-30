@@ -11,7 +11,8 @@
 //! them all, the air's ozone ([`Air::ozone`]) is a pure absorber whose
 //! cross-sections take each band's light from 0.2 to 1.1 um
 //! ([`super::ozone`]); the haze on top and the water clouds at their
-//! tops are diffuse pairs that turn the beam diffuse ([`Stack::over`]).
+//! tops are pairs that pass the beam on at their transmission
+//! ([`Stack::over`]).
 //!
 //! Within a band, CO2's and water's g-points overlap at random, as in
 //! the longwave column (Lacis & Oinas 1991, *JGR* 96, 9027): each pair
@@ -492,22 +493,20 @@ impl Stack {
     }
 
     /// The stack with a symmetric layer of reflectance `r` and
-    /// transmission `t` under it, a layer with no beam of its own (the
-    /// haze, the water clouds): it treats the beam as diffuse light, so
-    /// that the light under it is all diffuse. A pair that reflects
-    /// nothing and lets all the light through (`r` = 0, `t` = 1) is no
-    /// layer, and leaves the stack, its beam included, as it is.
+    /// transmission `t` under it, a pair that says nothing of angles
+    /// (the haze, the water clouds): it reflects the beam into the
+    /// diffuse stream at `r` and passes it on as a beam at `t`, with no
+    /// slant of its own, so that the stack is continuous as the pair
+    /// vanishes (`docs/science/radiative-transfer.md`, "The direct beam",
+    /// the pairs with no angle).
     pub(crate) fn over(self, r: f64, t: f64) -> Stack {
-        if r == 0.0 && t == 1.0 {
-            return self;
-        }
         self.then(Stack {
             down: r,
             up: r,
             through: t,
             ref_dir: r,
-            trans_dir_dir: 0.0,
-            trans_dir_diff: t,
+            trans_dir_dir: t,
+            trans_dir_diff: 0.0,
         })
     }
 
