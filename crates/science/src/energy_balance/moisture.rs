@@ -41,15 +41,16 @@
 //! Two choices of this module where the study is silent: the
 //! energy-flux equator is interpolated linearly between the two edges
 //! where `F` turns from `≤ 0` to `> 0` (the warmest such crossing; the
-//! warmer pole when there is none), finer than a band; and where the
-//! temperature at `x₀` is past boiling (`e_s ≥ p_s`, a hot summer band),
-//! `h_T` is read at the boiling point of the surface pressure, the limit
-//! of `1.06 h(x₀)` as `x₀`'s temperature reaches it, so the Hadley
-//! branch keeps a positive stability over every edge that has a value.
+//! warmer pole when there is none, the north pole on a tie), finer than
+//! a band; and where the temperature at `x₀` is past boiling (`e_s ≥
+//! p_s`, a hot summer band), `h_T` is read at the boiling point of the
+//! surface pressure, the limit of `1.06 h(x₀)` as `x₀`'s temperature
+//! reaches it, so the Hadley branch keeps a positive stability over every
+//! edge that has a value.
 
-use super::diffusion::{EARTH_AIR, EARTH_ANGULAR_VELOCITY};
+use super::diffusion::EARTH_ANGULAR_VELOCITY;
 use super::seasonal::{Profile, SEASON_STEPS, ZONAL_BANDS, ZONAL_EDGES};
-use crate::constants::{DAY, MOLAR_GAS_CONSTANT, PASCALS_PER_BAR};
+use crate::constants::{DAY, MOLAR_GAS_CONSTANT, PASCALS_PER_BAR, STANDARD_ATMOSPHERE};
 use crate::radiation::gases::{H2O_MOLAR_MASS, PartialPressures};
 use crate::units::{
     Bar, Degree, Fraction, Kelvin, KilogramPerSquareMetreSecond, Pascal, Radian, Second,
@@ -96,6 +97,11 @@ pub const WIDTH_PER_SINE: f64 = 0.6;
 
 /// Definition: the cap of the Hadley edge, the pole (study 44 § 3, O4).
 pub const HADLEY_CAP: Radian = Radian(FRAC_PI_2);
+
+/// Definition: Earth's mean surface pressure in the width law, one
+/// standard atmosphere (101 325 Pa, [`STANDARD_ATMOSPHERE`]), the `p_E`
+/// study 44 § 3 normalises by.
+pub const EARTH_SURFACE_PRESSURE: Pascal = STANDARD_ATMOSPHERE;
 
 /// Source: Earth's mean obliquity at J2000, 84 381.406″ = 23.439 279°
 /// (IAU 2006 precession, Capitaine et al. 2003), the width law's `ε_E`.
@@ -151,11 +157,14 @@ pub struct HadleyEdge {
 /// folded into [0°, 90°] as `zonal_of`'s `annual_tilt` gives it,
 /// `rotation` the sidereal rotation period (`Ω = 2π / rotation`) and
 /// `year` the orbital period. Earth's own values are the normalisers:
-/// [`EARTH_AIR`]'s pressure, [`EARTH_OBLIQUITY`],
+/// [`EARTH_SURFACE_PRESSURE`], [`EARTH_OBLIQUITY`],
 /// [`EARTH_ANGULAR_VELOCITY`] and the Julian year.
 pub fn hadley_edge(pressure: Bar, obliquity: Radian, rotation: Second, year: Second) -> HadleyEdge {
     let clamp = |value: f64, (low, high): (f64, f64)| (value.clamp(low, high), value);
-    let pressure = clamp(pressure.0 / EARTH_AIR.total(), PRESSURE_RANGE);
+    let pressure = clamp(
+        Pascal::from(pressure).0 / EARTH_SURFACE_PRESSURE.0,
+        PRESSURE_RANGE,
+    );
     let tilt = clamp(
         obliquity.0,
         (
@@ -322,7 +331,7 @@ struct Step {
 /// The energy-flux equator of `step`: the point where `F` turns from
 /// `≤ 0` to `> 0` going north, interpolated linearly between the two
 /// edges, with its interpolated `T̄`; the warmest of several, the warmer
-/// pole when there is none. As `(x₀, T̄(x₀))`.
+/// pole when there is none (the north pole on a tie). As `(x₀, T̄(x₀))`.
 fn flux_equator(profile: &Profile, step: usize) -> (f64, f64) {
     let flux = |e: usize| profile.edge_flux[e][step].0;
     let mean = |e: usize| profile.edge_mean[e][step].0;
