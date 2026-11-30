@@ -91,7 +91,9 @@ the ground is about as warm on the low plains of Amazonis as on the high
 plateau of Tharsis. The free air of Mars does cool with height (2.5 K/km
 over its lowest scale height, against a dry adiabat of 4.3 K/km, Leovy
 2001; about 1.6 K/km above the boundary layer, Seiff & Kirk 1977), but
-the ground does not follow it.
+the ground does not follow it. Leovy's round $c_p$ of 860 J kg⁻¹ K⁻¹
+is close to CO₂'s at 298 K, not at Mars's 200 K
+([gas heat capacity](gas-heat-capacity.md)).
 
 Forget et al. (2013) measured the transition in a 3D climate model of a
 dense CO₂ early Mars, at surface pressures from 0.1 to 7 bar: "the
@@ -203,11 +205,18 @@ $$
 $$
 
 with $p_s$ the timeline's surface pressure and $c_p$ the heat capacity
-of the planet's own air at the datum. The timeline publishes each gas
-as a weight (its mass times the gravity over the planet's area, in bar),
-not as a partial pressure; `science` converts the whole air to partial
-pressures (`Weights::partial_pressures`) and takes its dry heat capacity
-from them, as it already does for its radiative column. γ is
+of the planet's own air at the datum, read at the planet's global mean
+surface temperature: one lapse rate per planet
+([gas heat capacity](gas-heat-capacity.md), issue #828). Forget et
+al.'s −5.05 K/km, which γ is a ratio to, is $g / c_p$ with their
+735.9 J kg⁻¹ K⁻¹ (eq. 3), which they give without a temperature: it is
+CO₂'s heat capacity near 200 K in the tables (derived); the 298 K
+value would give 4.4 (derived). The
+timeline publishes each gas as a weight (its mass times the gravity
+over the planet's area, in bar), not as a partial pressure; `science`
+converts the whole air to partial pressures
+(`Weights::partial_pressures`) and takes its dry heat capacity from
+them, as it already does for its radiative column. γ is
 interpolated linearly in $\log p_s$ between three points:
 
 | $p_s$ | γ | From |
@@ -219,7 +228,8 @@ interpolated linearly in $\log p_s$ between three points:
 A check it was not fitted on: at 1 bar the interpolation gives
 γ = 0.40. With the heat capacity of the reference Earth's air (study
 37's gases, argon included, converted to partial pressures), about
-1004.7 J kg⁻¹ K⁻¹, $g / c_p$ is 9.76 K/km and $\Gamma_s$ = 3.90 K/km
+1004.7 J kg⁻¹ K⁻¹ at 298 K and 1004.4 at Earth's 288 K, $g / c_p$ is
+9.76 K/km and $\Gamma_s$ = 3.90 K/km (unchanged at 288 K)
 (derived): the lower edge of Minder et al.'s 3.9 to 5.2, and inside the
 −3 to −6.5 K/km Forget et al. quote for Earth. A body without air
 publishes a surface pressure of 0. The map sets γ = 0 for any
@@ -229,8 +239,11 @@ it.
 **Ice.** Sea ice and the zonal ice edge on the map are the timeline's
 published ice, the one its albedo used; the map does not choose its own.
 
-**Left to the plan of #797:** making the dry adiabat of `science`
-public (one code path with the radiative column), the interpolation
+**Left to the plan of #797:** the lapse law in `science`, on the
+gases' molar heat capacity the radiative column and the energy balance
+already share (`PartialPressures::dry_molar_heat_capacity`, which the
+energy balance reads per kilogram through `dry_heat_capacity`; one code
+path), the interpolation
 between bands, the names and codes of the fields, and what the map shows
 for a tidally locked planet: the timeline publishes no zonal profile for
 it (`Surface.zonal` is `None`; its day side is not a latitude band:
@@ -312,7 +325,9 @@ publishes: the profile holds band means, not point values.
   daily cycle of the rate, no cold air pooling in basins, no contrast
   between windward and lee slopes (Minder et al. 2010).
 - **Venus's air is not an ideal gas.** At about 90 bar, $g / c_p$ of an
-  ideal gas is not exact (Dutt & Limaye 2018).
+  ideal gas is not exact (Dutt & Limaye 2018): VIRA's air holds 3 %
+  more heat than pure CO₂ in the ideal-gas tables (derived,
+  [gas heat capacity](gas-heat-capacity.md)).
 - **The coast acts in every direction.** There is no prevailing wind
   yet, so a west coast and an east coast damp alike; Stine et al. find
   the distance to the west coast the control. The distance comes from
@@ -390,8 +405,9 @@ publishes: the profile holds band means, not point values.
     1965–1978, [doi:10.1002/joc.1276](https://doi.org/10.1002/joc.1276).
     Its interpolation error is a different quantity from the map's
     tolerance, and is not used.
-15. Dutt, A. & Limaye, S. 2018, the real-gas adiabatic lapse rate of
-    Venus, [arXiv:1806.06835](https://arxiv.org/abs/1806.06835).
+15. Dutt, A. & Limaye, S. S. 2018, "Adiabatic lapse rate and static
+    stability in the Venus atmosphere calculated from real gas mixture
+    models", [arXiv:1806.06835](https://arxiv.org/abs/1806.06835).
 16. Hörst, S. M. 2017, "Titan's atmosphere and climate",
     [arXiv:1702.08611](https://arxiv.org/abs/1702.08611) (Griffith et
     al. 2008 through it).
@@ -427,3 +443,5 @@ far each source was read, and which were searched and not reached.
   rain the map lays out with the same coast distance.
 - [Why are mountains lower on heavier planets?](mountains-and-gravity.md):
   the relief the map cools.
+- [How much heat does a gas hold?](gas-heat-capacity.md): the air's
+  heat capacity the lapse rate divides by.
