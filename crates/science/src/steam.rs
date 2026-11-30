@@ -232,7 +232,8 @@ pub fn hides_surface(runaway: bool, steam: Bar, surface: Kelvin) -> bool {
 }
 
 /// Source: the hottest surface of the published steam profiles, K:
-/// Turbet et al. 2020 ran their radiative-convective steam columns over
+/// Turbet et al. 2020 ran their inverse radiative-convective steam
+/// columns (convective from the ground up) over
 /// "surface temperatures (from 300 to 4300 K)" and hold their fit valid
 /// "as far as surface temperature remains between 300 and 4300 K" (§ 2.1
 /// and § 2.2, arXiv:1911.08878v3). No published steam or CO₂ profile

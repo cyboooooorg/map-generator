@@ -944,9 +944,11 @@ fn the_map_mean_matches_the_global_mean() {
     let grid = Grid::new(CHECK_GRID);
     let h = BAND_WIDTH;
     let mut checked = 0;
-    let mut in_range = 0;
+    let mut in_range = Vec::new();
+    let mut no_forcing = Vec::new();
     for (_, r, placement, state, _) in planets() {
         let Ok(forcing) = Forcing::read(state) else {
+            no_forcing.push(name(r, placement));
             continue;
         };
         let surface = state.surface.as_ref().unwrap();
@@ -959,15 +961,15 @@ fn the_map_mean_matches_the_global_mean() {
             .collect();
         let sea = sea_mask(&height, share);
         let map = steps(&forcing, &grid, radius, &height, &sea);
-        // The stored range: a planet is out of it only when its own
-        // global mean or a step value lies outside 20 to 3000 K.
+        // The stored range: a planet is out of it only when a step value
+        // lies outside `TEMPERATURE_RANGE` (20 to 4300 K).
         let (low, high) = TEMPERATURE_RANGE;
         let some_step_outside = (0..SEASON_STEPS)
             .flat_map(|st| (0..grid.cell_count()).map(move |k| (st, k)))
             .any(|(st, k)| !(low..=high).contains(&map.at(st, k)));
         match fields(&map, &forcing, &grid, &sea) {
             Ok(_) => {
-                in_range += 1;
+                in_range.push(name(r, placement));
                 assert!(!some_step_outside, "{}", name(r, placement));
             }
             Err(ClimateError::TemperatureOutOfRange { .. }) => {
@@ -1016,7 +1018,24 @@ fn the_map_mean_matches_the_global_mean() {
         checked += 1;
     }
     assert!(checked > 0, "no reference planet has a zonal climate");
-    assert!(in_range > 0, "no reference planet fits the stored range");
+    assert!(
+        !in_range.is_empty(),
+        "no reference planet fits the stored range"
+    );
+    // The hot runaways (#841): a regression net pinned from the current
+    // output (their hottest steps, 3455.7 to 3804.8 K on this grid, read
+    // with a scratch probe), under the published top, 4300 K.
+    for hot in [
+        "MGS 43177 b (seed 6)",
+        "MGS 43177 c (seed 6)",
+        "MGS 65909 d (seed 8)",
+    ] {
+        assert!(
+            in_range.iter().any(|n| n == hot),
+            "{hot} is not among the planets in the stored range (without a \
+             zonal climate: {no_forcing:?})"
+        );
+    }
 }
 
 /// The area share of the cells inside a cap or belt edge, all cells

@@ -21,10 +21,20 @@ pub const COLDEST: &str = "climate.temperature.coldest";
 /// elsewhere.
 pub const SEA_ICE: &str = "climate.sea-ice";
 
-/// Definition: the range `[20 K, 3000 K]` the temperature fields store,
-/// the acceptance range of #450 carried by #602. A cell outside it is an
-/// error, never clamped.
-pub const TEMPERATURE_RANGE: (f32, f32) = (20.0, 3000.0);
+/// Source: the range the temperature fields store, K. Its top is
+/// [`science::steam::PUBLISHED_SURFACE_TOP`], 4300 K, the hottest surface
+/// of Turbet et al. 2020's steam profiles (§ 2.1 and § 2.2,
+/// arXiv:1911.08878v3); no published steam or CO₂ profile reaches higher
+/// (study 41). Its bottom is a definition: 20 K, the acceptance range of
+/// #450 carried by #602.
+///
+/// A cell outside it is an error, never clamped. The system engine marks
+/// a planet whose global mean lies past the top; the map tests each
+/// cell's step, so a planet under it on average with a hotter step gets
+/// the out-of-range note (#841,
+/// `docs/science/surface-temperature.md#the-stored-range`). 65 535 steps
+/// over the range: 0.065 K a step.
+pub const TEMPERATURE_RANGE: (f32, f32) = (20.0, science::steam::PUBLISHED_SURFACE_TOP.0 as f32);
 
 fn in_range(kelvin: f32) -> bool {
     // NaN fails both comparisons.

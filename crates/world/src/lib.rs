@@ -24,8 +24,10 @@ use timeline::EngineVersion;
 /// History: 3 stores the temperature statistics and the sea ice
 /// (`climate.*`); 4 keeps the boundary between the thick and the thin
 /// crust sharp (the continents' noise rises across the crust line, and a
-/// wet world's highland ranges stand on the thick crust only, #636).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(4);
+/// wet world's highland ranges stand on the thick crust only, #636); 5
+/// stores the temperatures over 20 to 4300 K instead of 20 to 3000 K
+/// (#841).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(5);
 
 pub use error::WorldError;
 pub use fields::{Field, FieldId, Storage, Values, World};
