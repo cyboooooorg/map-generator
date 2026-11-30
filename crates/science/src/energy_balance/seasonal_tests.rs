@@ -396,3 +396,133 @@ fn eccentric_global_swing() {
         );
     }
 }
+
+/// Definition: the tolerance of the edge flux at the poles, W m⁻².
+const POLE_FLUX: f64 = 1e-12;
+
+/// Definition: the tolerance of the transport's divergence against the
+/// model's own, W m⁻².
+const DIVERGENCE: f64 = 1e-9;
+
+/// The transport leaves no heat through the poles: `(1 − x²)` is zero.
+#[test]
+fn the_edge_flux_vanishes_at_the_poles() {
+    let profile = Case::earth(EARTH_TILT, 0.0, 0.0).profile(OCEAN);
+    assert_eq!(profile.edge_flux.len(), ZONAL_EDGES);
+    for i in 0..SEASON_STEPS {
+        for edge in [0, ZONAL_EDGES - 1] {
+            let flux = profile.edge_flux[edge][i].0;
+            assert!(flux.abs() <= POLE_FLUX, "edge {edge}, step {i}: {flux}");
+        }
+    }
+}
+
+/// The flux difference over a band is the band mean of the model's
+/// transport `+D Σ n(n + 1) T̄ₙ Pₙ`, since `d/dx[(1 − x²) P′ₙ] = −n(n + 1) Pₙ`.
+#[test]
+fn the_edge_flux_divergence_is_the_model_s_transport() {
+    let case = Case::earth(EARTH_TILT, 0.0, 0.0);
+    let profile = case.profile(OCEAN);
+    let solution = case.solution(OCEAN);
+    let steps = case.seasons.steps();
+    let per = steps / SEASON_STEPS;
+    let land = solution.samples(|h| &h.land, steps);
+    let sea = solution.samples(|h| &h.sea, steps);
+    let h = 2.0 / ZONAL_BANDS as f64;
+    for b in 0..ZONAL_BANDS {
+        let low = -1.0 + b as f64 * h;
+        for i in 0..SEASON_STEPS {
+            let transport: f64 = (i * per..(i + 1) * per)
+                .map(|j| {
+                    (0..MODES)
+                        .map(|n| {
+                            let mode = (1.0 - OCEAN) * land[j][n] + OCEAN * sea[j][n];
+                            let eigen = (n * (n + 1)) as f64;
+                            case.annual.d.0 * eigen * mode * legendre_integral(n, low, low + h) / h
+                        })
+                        .sum::<f64>()
+                })
+                .sum::<f64>()
+                / per as f64;
+            let divergence = (profile.edge_flux[b + 1][i].0 - profile.edge_flux[b][i].0) / h;
+            assert!(
+                (divergence - transport).abs() <= DIVERGENCE,
+                "band {b}, step {i}: {divergence} against {transport}"
+            );
+        }
+    }
+}
+
+/// The edge mean is a smooth interpolation: each interior edge lies
+/// between the two bands it separates, wherever the band means run
+/// monotonically through it. A band mean averages a hump flat, so an
+/// edge next to a local extremum of the band means can stand above both
+/// neighbours (the equatorial edges at a solstice); those are skipped.
+#[test]
+fn the_edge_mean_lies_between_its_bands() {
+    /// Definition: the slack of the bracketing, K.
+    const SLACK: f64 = 1e-6;
+    let profile = Case::earth(EARTH_TILT, 0.0, 0.0).profile(OCEAN);
+    assert_eq!(profile.edge_mean.len(), ZONAL_EDGES);
+    let mut checked = 0;
+    for e in 2..ZONAL_BANDS - 1 {
+        for i in 0..SEASON_STEPS {
+            let band =
+                |b: usize| (1.0 - OCEAN) * profile.land[b][i].0 + OCEAN * profile.sea[b][i].0;
+            let ((a, b), (before, after)) = ((band(e - 1), band(e)), (band(e - 2), band(e + 1)));
+            let monotone =
+                (before <= a && a <= b && b <= after) || (before >= a && a >= b && b >= after);
+            if !monotone {
+                continue;
+            }
+            checked += 1;
+            let value = profile.edge_mean[e][i].0;
+            assert!(
+                value >= a.min(b) - SLACK && value <= a.max(b) + SLACK,
+                "edge {e}, step {i}: {value} outside [{a}, {b}]"
+            );
+        }
+    }
+    assert!(
+        checked > ZONAL_BANDS * SEASON_STEPS / 2,
+        "{checked} checked"
+    );
+}
+
+/// The area and year mean of the absorbed sunlight is the forcing's:
+/// `Σ fluxes` times the area mean of the annual insolation times the
+/// co-albedo; no sunlight reaches the winter pole's band.
+#[test]
+fn absorbed_sunlight_is_the_forcing() {
+    let case = Case::earth(EARTH_TILT, 0.0, 0.0);
+    let profile = case.profile(OCEAN);
+    assert_eq!(profile.absorbed.len(), ZONAL_BANDS);
+    let mean: f64 = profile
+        .absorbed
+        .iter()
+        .flat_map(|row| row.iter().map(|w| w.0))
+        .sum::<f64>()
+        / (ZONAL_BANDS * SEASON_STEPS) as f64;
+    let ice = ice_intervals(case.extent.edge);
+    let breaks: Vec<f64> = ice.iter().flat_map(|&(a, b)| [a, b]).collect();
+    let area_mean = integrate(
+        |x| {
+            let under_ice = ice.iter().any(|&(a, b)| x >= a && x <= b);
+            let co_albedo = if under_ice {
+                case.annual.ice.get()
+            } else {
+                case.annual.free.get()
+            };
+            case.ins.at(x) * co_albedo
+        },
+        -1.0,
+        1.0,
+        &breaks,
+    ) / 2.0;
+    let expected = EARTH_Q * area_mean;
+    assert!(
+        (mean - expected).abs() <= 1e-6 * expected,
+        "{mean} against {expected}"
+    );
+    assert_eq!(profile.absorbed[ZONAL_BANDS - 1][9].0, 0.0);
+}

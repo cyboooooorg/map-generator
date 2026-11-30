@@ -336,3 +336,24 @@ fn gauss_legendre_table_is_exact_to_degree_31() {
     let x30 = gauss(|x| x.powi(30) + x.powi(31), -1.0, 1.0);
     assert!((x30 - 2.0 / 31.0).abs() < QUADRATURE_TOLERANCE);
 }
+
+/// `(1 − x²) P′ₙ` is the identity's value: against `(1 − x²)` times a
+/// centred difference of [`legendre`], and exactly 0 at the poles.
+#[test]
+fn legendre_slope_is_the_identity() {
+    /// Definition: the step of the centred difference.
+    const STEP: f64 = 1e-6;
+    for n in 0..=6 {
+        for x in [-0.9, 0.0, 0.37, 0.95] {
+            let difference = (legendre(n, x + STEP) - legendre(n, x - STEP)) / (2.0 * STEP);
+            let expected = (1.0 - x * x) * difference;
+            let slope = legendre_slope(n, x);
+            assert!(
+                (slope - expected).abs() <= 1e-8,
+                "n = {n}, x = {x}: {slope} against {expected}"
+            );
+        }
+        assert_eq!(legendre_slope(n, 1.0), 0.0, "n = {n}, x = 1");
+        assert_eq!(legendre_slope(n, -1.0), 0.0, "n = {n}, x = -1");
+    }
+}

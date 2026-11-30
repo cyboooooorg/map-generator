@@ -236,6 +236,16 @@ On Earth, NCC81's Table I gives the northern hemisphere's observed
 seasonal mode: 15.5 °C, lagging the sun by 32 days (derived from
 $-13.2\cos 2\pi t - 8.1\sin 2\pi t$).
 
+The profile also carries the transport the water cycle needs, at the 37
+band edges (the poles included), south to north. With the zonal mean
+$\bar T = f_L T_L + f_W T_W$, the northward transport over $2\pi a^2$ is
+$-D (1 - x^2)\,\partial\bar T/\partial x$, built from the identity
+$(1 - x^2) P_n' = n (P_{n-1} - x P_n)$: it is zero at the poles, and its
+divergence over a band is the model's own transport
+$D \sum n(n+1) \bar T_n P_n$. The absorbed sunlight per band is the band
+mean of the forcing itself (insolation times co-albedo), not of its
+seven-mode projection, which rings in the polar night.
+
 ### Eccentric orbits
 
 Vladilo et al. (2013, appendix A.5) give the recipe: the light scales as

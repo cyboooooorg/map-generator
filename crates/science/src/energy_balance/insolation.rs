@@ -127,6 +127,15 @@ pub fn legendre(n: usize, x: f64) -> f64 {
     current
 }
 
+/// `(1 − x²) P′ₙ(x)`, finite at the poles. Definition: the Legendre
+/// identity `(1 − x²) P′ₙ = n (Pₙ₋₁ − x Pₙ)`, 0 for `n = 0`.
+pub fn legendre_slope(n: usize, x: f64) -> f64 {
+    if n == 0 {
+        return 0.0;
+    }
+    n as f64 * (legendre(n - 1, x) - x * legendre(n, x))
+}
+
 /// `∫ Pₙ dx` from `from` to `to`, in closed form: `(Pₙ₊₁ − Pₙ₋₁)/(2n + 1)`
 /// for `n ≥ 1` (the identity `(2n + 1) Pₙ = P′ₙ₊₁ − P′ₙ₋₁`), `to − from`
 /// for `n = 0`.
