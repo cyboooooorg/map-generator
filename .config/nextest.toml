@@ -1,7 +1,8 @@
 # Test tiers (CLAUDE.md, Tests). Tier 1: every test outside the regression
 # crate; tier 2: the regression crate; tier 3 (heavy): the ignored tests,
 # each marked `#[ignore = "heavy: <why>"]`. The mise tasks test:tier1,
-# test:tier2 and test:heavy pick the profile and check the budget.
+# test:tier2 and test:heavy pick the profile and check the budget. Tier 1
+# also caps each test (below); tier1-ci is the same cap doubled, for CI.
 
 [profile.default]
 # Shared machine: stay at four threads locally. CI passes
@@ -11,6 +12,16 @@ test-threads = 4
 [profile.tier1]
 default-filter = "not package(regression)"
 junit.path = "junit.xml"
+# A per-test ceiling (#793): a warning at 5 s, the test terminated (so
+# failed) at 10 s. A test over it is sorted (tier 3, merged, reduced or
+# deleted), not given a longer cap; the cap is the user's to change.
+slow-timeout = { period = "5s", terminate-after = 2 }
+
+# CI's runners vary by about 2x: the same ceiling doubled, 20 s. The mise
+# task test:tier1 picks this profile from TIER1_PROFILE (ci.yml).
+[profile.tier1-ci]
+inherits = "tier1"
+slow-timeout = { period = "10s", terminate-after = 2 }
 
 [profile.tier2]
 default-filter = "package(regression)"

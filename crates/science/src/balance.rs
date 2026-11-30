@@ -33,23 +33,21 @@ use crate::units::{
 use crate::water::{TRIPLE_POINT_PRESSURE, boiling_temperature};
 
 /// The settings of a balance solve: the width under which a root's
-/// bracket is narrow enough, the most steps of a root search, and the
-/// finer width of the solves nested in another search.
+/// bracket is narrow enough and the most steps of a root search.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Solver {
     /// The width, K, under which a surface temperature is solved.
     pub tolerance: Kelvin,
     /// The most steps of one root search.
     pub iterations: usize,
-    /// The width, K, of the solves nested inside another search.
-    pub bracket_tolerance: Kelvin,
 }
 
 /// Calibration: the absolute tolerance of the surface temperatures solved
 /// for, 0.01 K (legacy `TOLERANCE_K`). Study 25 ("Solver constants"): the
 /// reference climates solved at a tenth of it move by under 0.01 K, a
-/// convergence test in tier 1 (`system::planet::climate`). No source sets
-/// a numerical tolerance.
+/// convergence test in tier 1 (`system::planet::climate`,
+/// `the_fixed_points_are_converged`). No source sets a numerical
+/// tolerance.
 pub const TOLERANCE: Kelvin = Kelvin(0.01);
 
 /// Definition: the most steps of one root search, 60 (legacy
@@ -57,17 +55,10 @@ pub const TOLERANCE: Kelvin = Kelvin(0.01);
 /// "Solver constants"; `iterations_is_converged`).
 pub const ITERATIONS: usize = 60;
 
-/// Calibration: the tolerance of the solves nested inside another search,
-/// a hundredth of [`TOLERANCE`] (legacy `BRACKET_TOLERANCE_K`), held with
-/// it (study 25, "Solver constants").
-pub const BRACKET_TOLERANCE: Kelvin = Kelvin(TOLERANCE.0 / 100.0);
-
-/// The settings of the balance solves: [`TOLERANCE`], [`ITERATIONS`] and
-/// [`BRACKET_TOLERANCE`].
+/// The settings of the balance solves: [`TOLERANCE`] and [`ITERATIONS`].
 pub const SOLVER: Solver = Solver {
     tolerance: TOLERANCE,
     iterations: ITERATIONS,
-    bracket_tolerance: BRACKET_TOLERANCE,
 };
 
 /// Calibration: the temperature at which the carbonate thermostat holds a

@@ -68,6 +68,7 @@ pub(crate) fn wet_balance(
         return None;
     }
     let ozone = body.inputs.longwave_ozone();
+    let seed = body.last_balance.map(|t| t.0);
     let columns = &mut body.columns;
     let mut excess_of = |t: f64, profile: Profile| {
         let gases = with_vapour(air, t, water).partial_pressures();
@@ -78,9 +79,22 @@ pub(crate) fn wet_balance(
         .probe
         .is_some_and(|p| excess_of(p.0, Profile::SATURATED) >= 0.0);
     if !probe_holds {
-        first_balance(|t| excess_of(t, Profile::SATURATED), least, bare, &numerics)?;
+        first_balance(
+            |t| excess_of(t, Profile::SATURATED),
+            least,
+            bare,
+            &numerics,
+            None,
+        )?;
     }
-    let t = first_balance(|t| excess_of(t, Profile::CLIMATE), least, bare, &numerics)?;
+    let t = first_balance(
+        |t| excess_of(t, Profile::CLIMATE),
+        least,
+        bare,
+        &numerics,
+        seed,
+    )?;
+    body.last_balance = Some(Kelvin(t));
     Some((with_vapour(air, t, water), Kelvin(t)))
 }
 
@@ -95,14 +109,28 @@ pub(crate) fn wet_balance(
 /// (the moist column's outgoing radiation rises more slowly than `T⁴`),
 /// at least [`LEAST_STEP`] and at most the numerics' `scan_ratio`, capped
 /// at [`CRITICAL_POINT_TEMPERATURE`]; the first crossing is solved by
-/// [`regula_falsi`] within the numerics' solver.
+/// [`regula_falsi`] within the numerics' solver, which returns the upper
+/// end of a bracket narrower than its tolerance.
+///
+/// `seed`, the balance the body last found in its fixed point (#793),
+/// is tried first ([`seeded`]): the climate solves the balance again and
+/// again for airs that differ little (the condensation loop, the albedo's
+/// fixed point), and the scan spent about 7 of its 12 evaluations
+/// climbing from `bare` to the same root. Where the seed does not bracket
+/// a root within one scan step below it, the scan starts from `bare`.
 pub(crate) fn first_balance(
     mut excess: impl FnMut(f64) -> f64,
     absorbed: f64,
     bare: f64,
     numerics: &Numerics,
+    seed: Option<f64>,
 ) -> Option<f64> {
     let critical = CRITICAL_POINT_TEMPERATURE.0;
+    if let Some(h) = seed.filter(|&h| h > bare && h < critical)
+        && let Some(t) = seeded(&mut excess, h, bare, numerics)
+    {
+        return Some(t);
+    }
     let mut low = Point {
         x: bare,
         f: excess(bare),
@@ -132,6 +160,53 @@ pub(crate) fn first_balance(
         before = Some(low);
         low = high;
     }
+}
+
+/// The balance just below `seed` (a balance found before, above
+/// `bare`), when the seed brackets one; `None` sends the search back to
+/// the scan from `bare`:
+///
+/// - at or above zero at the seed and below zero one tolerance under it,
+///   the seed is the upper end of a bracket of the tolerance's width,
+///   what [`regula_falsi`] returns: the seed is the balance, bit for bit,
+///   so a balance solved again for the same air is the same;
+/// - at or above zero there too and below zero one scan step under the
+///   seed (`seed / scan_ratio`, the widest bracket the scan solves in),
+///   the balance is solved by [`regula_falsi`] in that bracket;
+/// - below zero at the seed (the balance is above it, or a colder one
+///   appeared), or at or above zero a scan step under it: `None`.
+///
+/// The seed never climbs from where it lands: a seed between two
+/// balances would climb to the warmer one, and a stale one could climb
+/// to water's critical point and lose a balance that exists. The scan
+/// picks the first crossing on its steps from `bare`; the seed checks no
+/// point between `bare` and its bracket, so it finds the scan's balance
+/// unless the excess also crosses zero below the bracket: a colder
+/// balance, wider than a scan step, under one the seed brackets. The
+/// body forgets its seed at the start of each fixed point
+/// ([`super::settle::settle`]), so a seed comes from the same branch and
+/// CO₂; that limit is the seed's, a departure from the scan (#793).
+fn seeded(
+    excess: &mut impl FnMut(f64) -> f64,
+    seed: f64,
+    bare: f64,
+    numerics: &Numerics,
+) -> Option<f64> {
+    let solver = numerics.solver;
+    if excess(seed) < 0.0 {
+        return None;
+    }
+    let x = (seed - solver.tolerance.0).max(bare);
+    let near = Point { x, f: excess(x) };
+    if near.f < 0.0 {
+        return Some(seed);
+    }
+    let x = (seed / numerics.scan_ratio).max(bare);
+    if x >= near.x {
+        return None;
+    }
+    let far = Point { x, f: excess(x) };
+    (far.f < 0.0).then(|| regula_falsi(excess, far, near, solver.tolerance.0, solver.iterations).x)
 }
 
 /// The air and temperature of `body`'s surface under `starlight` when its

@@ -10,10 +10,10 @@ use super::settle::{
     frozen_start, settle, warm_start,
 };
 use super::{
-    ALBEDO_BRACKET, ALBEDO_ITERATIONS, ALBEDO_TOLERANCE_K, CONDENSE_ITERATIONS, ClimateInputs,
-    Light, Numerics,
+    ALBEDO_BRACKET, ALBEDO_ITERATIONS, ALBEDO_TOLERANCE_K, CONDENSE_ITERATIONS, CONDENSE_TOLERANCE,
+    ClimateInputs, Light, Numerics,
 };
-use science::balance::{BRACKET_TOLERANCE, Point, TOLERANCE};
+use science::balance::{Point, TOLERANCE};
 use science::constants::STEFAN_BOLTZMANN;
 use science::energy_balance::annual::Edge;
 use science::radiation::gases::{PartialPressures, Weights};
@@ -135,7 +135,7 @@ const TRITON_N2: Bar = Bar(10.0);
 pub(super) const TRITON_RANGE: (Kelvin, Kelvin) = (Kelvin(37.0), Kelvin(39.0));
 
 /// Definition: the finer tolerances of the convergence tests, a tenth of
-/// [`TOLERANCE`] and of [`BRACKET_TOLERANCE`] and [`ALBEDO_TOLERANCE_K`]
+/// [`TOLERANCE`] and of [`CONDENSE_TOLERANCE`], and [`ALBEDO_TOLERANCE_K`]
 /// at 0.01 K (study 25, "Solver constants").
 const TENTH: f64 = 0.1;
 
@@ -349,14 +349,12 @@ fn assert_converged(inputs: &ClimateInputs) -> Settle {
         (t.0 - base.temperature.0).abs() < ALBEDO_TOLERANCE_K.0,
         "{t:?} {base:?}"
     );
-    let bracket = Numerics {
-        solver: science::balance::Solver {
-            bracket_tolerance: Kelvin(BRACKET_TOLERANCE.0 * TENTH),
-            ..d.solver
-        },
+    // The condensation's search at a tenth of its tolerance (#793).
+    let condense = Numerics {
+        condense_tolerance: Kelvin(CONDENSE_TOLERANCE.0 * TENTH),
         ..d
     };
-    let t = settled(inputs, bracket).temperature;
+    let t = settled(inputs, condense).temperature;
     assert!(
         (t.0 - base.temperature.0).abs() < TOLERANCE.0,
         "{t:?} {base:?}"
@@ -380,8 +378,10 @@ fn the_fixed_points_are_converged() {
         triton.iterations > 0 && triton.iterations < CONDENSE_ITERATIONS,
         "{triton:?}"
     );
-    let titan = settled(&titan(), Numerics::DEFAULT);
-    assert!(titan.converged, "{titan:?}");
+    // Titan's condensation search brackets its temperature (a methane
+    // sea that freezes as the surface cools), so it holds
+    // `CONDENSE_TOLERANCE` too (#793).
+    let titan = assert_converged(&titan());
     assert!(titan.iterations < CONDENSE_ITERATIONS, "{titan:?}");
 }
 

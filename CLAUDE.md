@@ -82,12 +82,18 @@ Three tiers with budgets (the user's to change), split by
 
 | Tier | What | Where | Budget |
 | --- | --- | --- | --- |
-| 1. Unit | Laws, pure functions against published values, guardrails | Every test outside `crates/regression` | 2 min |
+| 1. Unit | Laws, pure functions against published values, guardrails | Every test outside `crates/regression` | 2 min, 10 s per test |
 | 2. Regression | Shared reference systems, contracts, determinism | `crates/regression` | 8 min |
 | 3. Heavy | 15 km worlds, oracle, censuses, profiles | `#[ignore = "heavy: …"]` | None |
 
 The budgets are measured locally. CI's runners vary by about 2×, so the
 CI job gives tier 1 4 min (`TIER1_BUDGET` in `.github/workflows/ci.yml`).
+
+Tier 1 also caps each test: a warning at 5 s, the test terminated (so
+failed) at 10 s locally, and 20 s in CI (`slow-timeout` of the `tier1`
+and `tier1-ci` profiles in `.config/nextest.toml`; the CI job selects
+`tier1-ci` with `TIER1_PROFILE`). The cap is the user's to change, like
+the budgets.
 
 - `mise run ci` runs what the pipeline runs (format, clippy, tiers 1 and
   2 with their budgets, markdownlint, `docs:check`): run it before every
@@ -101,8 +107,9 @@ CI job gives tier 1 4 min (`TIER1_BUDGET` in `.github/workflows/ci.yml`).
 - Expected values come from sources, not from the code. A test that pins
   the code's current output is allowed only in tier 2, as a regression
   net.
-- Over a budget, arbitrate: move a test to tier 3, merge it with another
-  or delete it. `test-reviewer` proposes; the user decides when a budget
+- Over a budget, or over tier 1's per-test cap, arbitrate: move a test to
+  tier 3, merge it with another, reduce it or delete it. Never raise the
+  cap for a test. `test-reviewer` proposes; the user decides when a budget
   is at stake.
 - A pull request that changes what the engines produce pastes the output
   of `mise run test:heavy` (oracle report, censuses) in its description.

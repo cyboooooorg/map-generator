@@ -4484,8 +4484,8 @@ discretisation is a `Calibration:` held by a convergence test.
 
 | Constant | Value | Label | Held by | Tier |
 | --- | --- | --- | --- | --- |
-| `TOLERANCE_K` | 0.01 K | Calibration | the reference climates at a tenth of it move under 0.01 K | 1 |
-| `BRACKET_TOLERANCE_K` | `TOLERANCE_K` / 100 | Calibration | with `TOLERANCE_K` | 1 |
+| `TOLERANCE_K` | 0.01 K | Calibration | the reference climates at a tenth of it move under 0.01 K (`the_fixed_points_are_converged`) | 1 |
+| `CONDENSE_TOLERANCE` (legacy `BRACKET_TOLERANCE_K`, `TOLERANCE_K` / 100, until #793) | `TOLERANCE_K` | Calibration | Mars, a Triton-like body and Titan at a tenth of it move under 0.01 K (`the_fixed_points_are_converged`) | 1 |
 | `ITERATIONS` | 60 | Definition | the reference solves stop by tolerance under it | 1 |
 | `SCAN_RATIO` | 1.03 | Calibration | at 1.01 the same first balance, Earth and a sweep across `S_rg` | 3 |
 | `RUNAWAY_PROBE_K` | 380 K | Definition | the wet balance agrees with and without the probe | 1 |
@@ -4499,12 +4499,12 @@ discretisation is a `Calibration:` held by a convergence test.
 | `THAW_FLOOR` | 1e-12 of the maximum greenhouse | Definition | keeps `ln CO₂` finite; the icy start is read there when the search starts from it (#758) | 1 |
 | `THAW_STEPS` | 13 | Calibration | at 16 steps Earth's thaw CO₂ moves under 0.1 % (measured: +0.165 % at 12 steps, +0.063 % at 13, 0.180932, 0.180748 and 0.180634 bar at 12, 13 and 16); fewer steps run when the search meets a cycling icy start (#731) | 3 |
 | `ALBEDO_ITERATIONS` | 200 | Definition | the reference climates settle under it | 1 |
-| `ALBEDO_TOLERANCE_K` | 0.1 K | Calibration | at 0.01 K the reference climates move under 0.1 K | 1 |
+| `ALBEDO_TOLERANCE_K` | 0.1 K | Calibration | at 0.01 K the reference climates move under 0.1 K (`the_fixed_points_are_converged`) | 1 |
 | `ALBEDO_DAMPING` | 0.5 | Definition | at 0.25 the converged climates agree | 3 |
 | `ALBEDO_BRACKET` | 1e-6 in albedo | Definition | a cycling climate stopped on its cold side within 40 steps (#729), on a constructed climate since #767 (14 steps) | 1 |
-| `CONDENSE_ITERATIONS` | 100 | Definition | Titan and Triton settle under it | 1 |
-| `THERMOSTAT_TOLERANCE` | 1e-3 in ln CO₂ | Calibration | at 1e-4 Earth moves under 0.01 K | 1 |
-| `GREENHOUSE_DECADES` | 4 | Definition | the reference maxima lie inside the range | 1 |
+| `CONDENSE_ITERATIONS` | 100 | Definition | Titan and Triton settle under it (`the_fixed_points_are_converged`) | 1 |
+| `THERMOSTAT_TOLERANCE` | 1e-3 in ln CO₂ | Calibration | at 1e-4 Earth moves under 0.01 K (`the_thermostat_tolerance_is_converged`) | 1 |
+| `GREENHOUSE_DECADES` | 4 | Definition | the reference maxima lie inside the range (`the_maximum_greenhouse_lies_inside_its_range`) | 1 |
 | `GREENHOUSE_STEPS` | 18 | Calibration | at 30 steps the outer edge moves under 0.001 AU | 3 |
 
 The study's criterion for `THERMOSTAT_TOLERANCE` also asked that Earth's
@@ -4512,6 +4512,64 @@ CO₂ move under 0.1 % at a tenth of it. The test holds the temperature
 only (under 0.01 K); the tolerance is itself 1e-3 in `ln CO₂`, so the
 criterion on the CO₂ is the tolerance's own definition, and the
 temperature is what the test can show.
+
+#### The wet balance seeded with the last one (#793)
+
+The wet balance (`wet::first_balance`) scans from the grey body of the
+dry air up to the first surface temperature that sends out what it
+absorbs, by steps of at most `SCAN_RATIO`. A climate solves it again and
+again for airs that differ little (the condensation loop, the albedo's
+fixed point), and on Titan the scan spent about 7 of its 12 evaluations
+climbing from about 75 K to the same root near 92 K. Since #793 the body
+keeps the last balance it found in its fixed point (it forgets it when
+a fixed point starts, so a seed comes from the same branch and CO₂),
+and the next search tries it first:
+
+- at or above zero at the seed and below zero one `TOLERANCE` under it,
+  the seed is the balance, bit for bit (the upper end of a bracket of
+  the tolerance's width, what the root search returns);
+- at or above zero there too and below zero one scan step under it
+  (`seed / SCAN_RATIO`), the root search solves that bracket;
+- otherwise, below zero at the seed included, the scan starts from the
+  grey body.
+
+The seed never climbs from where it lands: a seed between two balances
+would climb to the warmer one, and a stale seed could climb to water's
+critical point and lose a balance that exists. The scan's rule is the
+first crossing on its steps from the grey body. The seed checks no
+point between the grey body and its bracket, so it finds the scan's
+balance unless the excess also crosses zero below that bracket: a
+colder balance, wider than a scan step, under one the seed brackets.
+That is the departure the seed accepts for its speed: on Titan's settle
+the evaluations of the climate's excess fall from 505 to 193, with the
+condensation's tolerance below
+(`a_seeded_balance_finds_the_scans_first_balance` holds the rule on a
+synthetic excess with two balances, seeds between them included).
+
+The condensation loop's own search (`settle::under_light`) stops at
+`CONDENSE_TOLERANCE`, the balance's `TOLERANCE`, since #793: each of its
+points solves a climate good only to that tolerance, and legacy's
+hundredth of it made Titan's search land 6 or 7 times on the same
+0.01 K, each on an air a few bits apart that missed the column cache.
+With the seed, Titan's settle solves 30 climates instead of 42 and
+computes 196 columns instead of 464.
+
+#### Calibration of `CONDENSE_TOLERANCE` (#793)
+
+`CONDENSE_TOLERANCE` is the width under which the condensation loop's
+root search (`settle::under_light`) stops, set to the balance's
+`TOLERANCE`, 0.01 K. Searched and not found: a source for the
+tolerance of a nested root search. Study 25 ("Solver constants") found
+none for `TOLERANCE` either: a numerical tolerance is the solver's
+choice, held by a convergence test. It is fitted to the
+inner solve: each point of the search solves a climate good to
+`TOLERANCE`, so the search's excess `t − T(air(t))` is known to about
+that width, and legacy's 1e-4 K (`BRACKET_TOLERANCE_K`) split
+temperatures the inner solves do not tell apart. It is held by the
+tier-1 test `the_fixed_points_are_converged`: at a tenth of it, 1e-3 K,
+Mars, a Triton-like body and Titan move under 0.01 K. Measured against
+legacy's 1e-4 K on Titan's settle, with the seed: the same temperature
+to the bit.
 
 #### Tidally locked rotators (issues #672 and #675)
 

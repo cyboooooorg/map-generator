@@ -53,12 +53,13 @@ description = "Run tier 1 and tier 2 tests with their budgets"
 run = ["mise run test:tier1", "mise run test:tier2"]
 
 [tasks."test:tier1"]
-description = "Tier 1 (unit tests, doctests and guardrails), budget 2 min (pass nextest options after --)"
+description = "Tier 1 (unit tests, doctests and guardrails), budget 2 min, 10 s per test (pass nextest options after --)"
 usage = 'arg "[nextest_args]..." var=#true'
 run = [
-  "eval cargo nextest run --profile tier1 --workspace ${usage_nextest_args:-}",
-  # CI's runners vary by about 2x; the CI job sets TIER1_BUDGET (ci.yml).
-  "cargo run -q -p guardrails -- budget target/nextest/tier1/junit.xml ${TIER1_BUDGET:-120} 'tier 1'",
+  # CI's runners vary by about 2x; the CI job sets TIER1_BUDGET and
+  # TIER1_PROFILE=tier1-ci, whose per-test cap is doubled (ci.yml).
+  "eval cargo nextest run --profile ${TIER1_PROFILE:-tier1} --workspace ${usage_nextest_args:-}",
+  "cargo run -q -p guardrails -- budget target/nextest/${TIER1_PROFILE:-tier1}/junit.xml ${TIER1_BUDGET:-120} 'tier 1'",
   # nextest does not run doctests; outside the budget gate, they are few.
   "cargo test --doc --workspace -q",
 ]

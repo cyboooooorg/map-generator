@@ -9,6 +9,7 @@
 
 use super::air_tests::TITAN_N2_TOLERANCE;
 use super::bare::{Ground, bare_with, formed};
+use super::classify::classify;
 use super::climate::Rotation;
 use super::climate::branches::{Bistable, Solved, solve};
 use super::climate::fixture::{EARTH_OBLIQUITY, MARS_OBLIQUITY, TITAN_OBLIQUITY, rotation};
@@ -35,8 +36,8 @@ use science::units::{
 };
 use std::collections::BTreeSet;
 use timeline::{
-    ClimateState, Code, Gas, LiquidKind, Material, NodeId, NodeValue, Origin, Provenance, Seed,
-    Trace,
+    ClimateState, Code, Gas, LiquidKind, Material, NodeId, NodeValue, Origin, PlanetClass,
+    Provenance, Seed, Trace,
 };
 
 /// Definition: the seed of the tests, whose snowball draw
@@ -214,6 +215,13 @@ fn settled_of(body: &ReferenceBody, obliquity: Degree) -> (Settled, Rotation, Tr
     (settled, rot, trace)
 }
 
+/// Asserts that `settled` is of the class `expected`. The class reads
+/// what the settle already computed, so it adds no solve (#793).
+fn assert_class(settled: &Settled, trace: &mut Trace, expected: PlanetClass) {
+    let class = classify(&settled.bare.trial, settled, trace).unwrap();
+    assert_eq!(*class.value(), expected);
+}
+
 /// The climate of `settled`.
 fn climate(settled: &Settled) -> &Climate {
     settled.climate.as_ref().expect("a body with a surface")
@@ -293,9 +301,16 @@ fn venus_prints_its_temperature() {
 
 #[test]
 fn venus_is_bright_and_has_no_liquid() {
-    let (venus, ..) = settled_of(&VENUS, NO_ICE_OBLIQUITY);
+    let (venus, _, mut trace) = settled_of(&VENUS, NO_ICE_OBLIQUITY);
     let c = climate(&venus);
     assert!(c.liquid.is_none(), "{c:?}");
+    // Venus ran away by the insolation limit, not by boiling.
+    assert_class(&venus, &mut trace, PlanetClass::RunawayGreenhouse);
+    let water = &venus.bare.surface.as_ref().unwrap().water;
+    assert!(
+        *water.runaway.value() && !*water.boiled.value(),
+        "{water:?}"
+    );
     assert!(
         (albedo(&venus) - VENUS_BOND).abs() <= VENUS_BOND_WINDOW,
         "{c:?}"
@@ -324,7 +339,8 @@ fn the_equilibrium_is_the_starlight_under_the_albedo() {
 
 #[test]
 fn mercury_sits_at_its_equilibrium_temperature() {
-    let (mercury, ..) = settled_of(&MERCURY, NO_ICE_OBLIQUITY);
+    let (mercury, _, mut trace) = settled_of(&MERCURY, NO_ICE_OBLIQUITY);
+    assert_class(&mercury, &mut trace, PlanetClass::Rocky);
     let c = climate(&mercury);
     let equilibrium = c.global.equilibrium.value().0;
     assert!(
@@ -344,7 +360,8 @@ fn mercury_sits_at_its_equilibrium_temperature() {
 fn titan_has_its_seas() {
     // Titan on the air its chain makes (#679): no measured air
     // substituted.
-    let (titan, rot, trace) = settled_of(&TITAN, TITAN_OBLIQUITY);
+    let (titan, rot, mut trace) = settled_of(&TITAN, TITAN_OBLIQUITY);
+    assert_class(&titan, &mut trace, PlanetClass::HydrocarbonWorld);
     let c = climate(&titan);
     let air = air_of(c);
     let t = c.global.surface_temperature.value().0;
@@ -368,6 +385,22 @@ fn titan_has_its_seas() {
     let cap = condense(&inventory, Kelvin(t)).air.ch4;
     assert!(air.ch4 <= cap * (1.0 + CAP_SLACK), "{} over {cap}", air.ch4);
     assert_eq!(*c.global.state.value(), ClimateState::Temperate);
+    // Frozen over but not bistable: no snowball branch to record.
+    assert!(c.snowball.is_none(), "{c:?}");
+    // Its air is a Titan's, kept as the chain made it, without its CO₂,
+    // once (the Triton-like body's air is not: see
+    // `a_triton_like_air_is_made_again_with_its_co2`).
+    let surface = titan.bare.surface.as_ref().unwrap();
+    assert!(*surface.reducing.value());
+    assert_eq!(surface.outgassed_co2.value().0, 0.0);
+    assert!(titan_like_air(&air));
+    let like = nodes_of(&trace, codes::CLIMATE_TITAN_LIKE);
+    assert_eq!(like.len(), 1);
+    assert_eq!(like[0].1, NodeValue::Flag(true));
+    assert_eq!(
+        nodes_of(&trace, codes::CLIMATE_SURFACE_TEMPERATURE).len(),
+        1
+    );
     // The sea carries its causes: the temperature, the pressure and the
     // methane on the ground.
     let sea = c.liquid.unwrap().node();
@@ -387,7 +420,8 @@ fn the_climate_records_its_causes() {
         ("Mercury", MERCURY, NO_ICE_OBLIQUITY),
         ("Mars", MARS, MARS_OBLIQUITY),
     ] {
-        let (settled, rot, trace) = settled_of(&body, obliquity);
+        let (settled, rot, mut trace) = settled_of(&body, obliquity);
+        assert_class(&settled, &mut trace, PlanetClass::Rocky);
         let c = climate(&settled);
         let surface = settled.bare.surface.as_ref().unwrap();
         if name == "Mars" {
@@ -596,22 +630,7 @@ fn an_unreachable_thaw_records_no_infinity() {
 }
 
 #[test]
-fn a_reducing_air_keeps_its_co2_only_when_titan_like() {
-    // Titan: its climate air is a Titan's, so it keeps the air made
-    // without its CO₂, once.
-    let (titan, _, trace) = settled_of(&TITAN, TITAN_OBLIQUITY);
-    let surface = titan.bare.surface.as_ref().unwrap();
-    assert!(*surface.reducing.value());
-    assert_eq!(surface.outgassed_co2.value().0, 0.0);
-    assert!(titan_like_air(&air_of(climate(&titan))));
-    let like = nodes_of(&trace, codes::CLIMATE_TITAN_LIKE);
-    assert_eq!(like.len(), 1);
-    assert_eq!(like[0].1, NodeValue::Flag(true));
-    assert_eq!(
-        nodes_of(&trace, codes::CLIMATE_SURFACE_TEMPERATURE).len(),
-        1
-    );
-
+fn a_triton_like_air_is_made_again_with_its_co2() {
     // A Triton-like body: its methane survives, but its thin air is not
     // a Titan's, so the air is made again with its CO₂ and settled again;
     // the first pass stays in the trace.

@@ -138,7 +138,8 @@ pub(crate) const THAW_STEPS: usize = 13;
 /// Calibration: the move of the surface temperature, K, under which the
 /// albedo's fixed point has settled, 0.1 K (legacy `ALBEDO_TOLERANCE_K`).
 /// Study 25 ("Solver constants"): at 0.01 K the reference climates move
-/// under 0.1 K, a convergence test in tier 1.
+/// under 0.1 K, a convergence test in tier 1
+/// (`the_fixed_points_are_converged`).
 pub const ALBEDO_TOLERANCE_K: Kelvin = Kelvin(0.1);
 
 /// Definition: the most steps of the albedo's fixed point, 200 (legacy
@@ -169,6 +170,21 @@ pub(crate) const ALBEDO_BRACKET: f64 = 1e-6;
 /// (legacy `CONDENSE_ITERATIONS`), a cap Titan and Triton settle under
 /// (study 25, "Solver constants").
 pub(crate) const CONDENSE_ITERATIONS: usize = 100;
+
+/// Calibration: the width, K, under which the condensation's temperature
+/// is solved (the root search of `settle::under_light`), 0.01 K, the
+/// balance solver's own tolerance (`science::balance::TOLERANCE`): each
+/// point of that search solves the climate of its air, whose temperature
+/// is good only to that tolerance, so a narrower bracket only splits
+/// temperatures the inner solves do not tell apart. Held by the tier-1
+/// convergence test `the_fixed_points_are_converged`: at a tenth of it,
+/// Mars, a Triton-like body and Titan move under 0.01 K. No source sets a
+/// numerical tolerance (`docs/science/planet-atmospheres.md`,
+/// "Calibration of `CONDENSE_TOLERANCE` (#793)"). Legacy's
+/// `BRACKET_TOLERANCE_K`, a hundredth of it, made Titan's search land 6
+/// or 7 times on the same 0.01 K, each on an air a few bits apart that
+/// missed the column cache (#793).
+pub(crate) const CONDENSE_TOLERANCE: Kelvin = science::balance::TOLERANCE;
 
 /// Calibration: the width in `ln CO₂` under which the thermostat's root
 /// search stops, 1e-3, a tenth of a percent of the CO₂ (legacy
@@ -391,6 +407,8 @@ pub(crate) struct Numerics {
     pub albedo_bracket: f64,
     /// [`CONDENSE_ITERATIONS`].
     pub condense_iterations: usize,
+    /// [`CONDENSE_TOLERANCE`].
+    pub condense_tolerance: Kelvin,
     /// [`THERMOSTAT_TOLERANCE`].
     pub thermostat_tolerance: f64,
     /// [`GREENHOUSE_STEPS`].
@@ -423,6 +441,7 @@ impl Numerics {
         albedo_damping: ALBEDO_DAMPING,
         albedo_bracket: ALBEDO_BRACKET,
         condense_iterations: CONDENSE_ITERATIONS,
+        condense_tolerance: CONDENSE_TOLERANCE,
         thermostat_tolerance: THERMOSTAT_TOLERANCE,
         greenhouse_steps: GREENHOUSE_STEPS,
         greenhouse_decades: GREENHOUSE_DECADES,

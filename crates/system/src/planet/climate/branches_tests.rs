@@ -5,7 +5,7 @@ use super::body::ClimateBody;
 use super::branches::{
     IcyStart, Solved, THAW_FLOOR, frozen_branch, frozen_over, solve, thaw_search,
 };
-use super::fixture::{earth, moved, titan};
+use super::fixture::{earth, moved};
 use super::settle::{frozen_at, frozen_start, settle, warm_start};
 use science::radiation::gases::Weights;
 use science::surface::{Ice, Liquid};
@@ -117,20 +117,6 @@ fn a_dry_cold_body_is_temperate() {
     };
     let solved = solve(&inputs, COLD_DRAW).unwrap();
     assert_eq!(solved.bistable, None);
-    assert_eq!(solved.state, ClimateState::Temperate, "{solved:?}");
-}
-
-#[test]
-fn a_hydrocarbon_sea_world_is_temperate() {
-    // Titan: water ice under a methane sea and no plates, frozen over
-    // but not frozen for good: no carbonate thermostat to build its CO₂.
-    let solved = solve(&titan(), COLD_DRAW).unwrap();
-    assert_eq!(solved.bistable, None);
-    assert_eq!(
-        solved.settle.liquid,
-        Some(Liquid::Hydrocarbons),
-        "{solved:?}"
-    );
     assert_eq!(solved.state, ClimateState::Temperate, "{solved:?}");
 }
 

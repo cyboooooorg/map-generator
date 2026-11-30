@@ -48,3 +48,11 @@ disallowed_types = "deny"
 # default level for short incremental rebuilds.
 [profile.dev.package."*"]
 opt-level = 3
+
+# Except science: its radiation column runs about 10x slower unoptimised
+# (29 ms a column), which put Titan's settle at 13 s, over tier 1's 10 s
+# per-test cap. Opt-level 1 brings tier 1 from 75 s to 16 s for about
+# 1 s more on an incremental rebuild (#793). Floats are not reordered at
+# any opt-level, so the results stay bit-identical.
+[profile.dev.package.science]
+opt-level = 1

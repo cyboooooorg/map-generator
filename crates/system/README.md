@@ -154,11 +154,13 @@ variant that carries a
 
 - `INPUTS_SCHEMA` versions the shape of the stored `Inputs`. The inputs
   are the only stored truth.
-- `ENGINE_VERSION` (6 since the surface publishes its zonal and seasonal
-  climate; 5 carried the planet chain to the model, 4 classified the draw
-  and drew spins from the trial seed, 3 was the 1071 d end of compact
-  chains) is bumped whenever a timeline or a world could change for the
-  same inputs; it invalidates the caches, which are never migrated.
+- `ENGINE_VERSION` (7 since the wet balance starts from the last root
+  and the condense search stops at 0.01 K; 6 made the surface publish
+  its zonal and seasonal climate; 5 carried the planet chain to the
+  model, 4 classified the draw and drew spins from the trial seed, 3 was
+  the 1071 d end of compact chains) is bumped whenever a timeline or a
+  world could change for the same inputs; it invalidates the caches,
+  which are never migrated.
 
 ## Ports
 

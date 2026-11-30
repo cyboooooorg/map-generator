@@ -443,7 +443,7 @@ pub(crate) fn under_albedo(body: &mut ClimateBody, albedo: Fraction, emissivity:
 /// converged. Where a step overshoots (it crossed a phase change that
 /// thins the air, as a methane sea freezing), the temperature is solved
 /// for by [`regula_falsi`] in the bracket the last two steps make, within
-/// the solver's `bracket_tolerance`. It stops when the temperature
+/// the numerics' `condense_tolerance`. It stops when the temperature
 /// assumed is within the solver's `tolerance` of the one its air gives,
 /// when the air stops changing, or after the numerics'
 /// `condense_iterations` steps, not converged. A collapse of CO₂ that
@@ -505,7 +505,7 @@ fn under_light(
                     excess,
                     low,
                     high,
-                    solver.bracket_tolerance.0,
+                    numerics.condense_tolerance.0,
                     solver.iterations,
                 )
                 .x;
@@ -838,6 +838,9 @@ pub(crate) fn albedo_fixed_point<M: AlbedoMap>(
 /// temperature of the light it took ([`substellar_temperature`]) when the
 /// body is tidally locked.
 pub(crate) fn settle(body: &mut ClimateBody, start: (Fraction, Fraction)) -> Settle {
+    // Each fixed point seeds its wet balances with its own (#793): a
+    // seed from another branch or CO₂ would only be tried in vain.
+    body.last_balance = None;
     let numerics = body.numerics;
     let fixed = albedo_fixed_point(body, (start.0.get(), start.1.get()), &numerics);
     let (albedo, emissivity, pass) = (fixed.albedo, fixed.emissivity, fixed.climate);
