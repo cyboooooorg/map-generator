@@ -72,7 +72,6 @@ fn the_thermostat_holds_earth_at_288_k() {
 }
 
 #[test]
-#[ignore = "heavy: the thermostat on Earth under Titan's methane, 11 s at opt-level 0; #793"]
 fn the_thermostat_holds_a_methane_earth_at_its_target() {
     // #681: Earth under Titan's methane, whose stratosphere sends back
     // more of the light on the regulated air (4.19 bar of CO₂ here, 3.94
@@ -98,7 +97,6 @@ fn the_thermostat_holds_a_methane_earth_at_its_target() {
 }
 
 #[test]
-#[ignore = "heavy: the thermostat solved at two tolerances, 8 s at opt-level 0; #793"]
 fn the_thermostat_tolerance_is_converged() {
     let inputs = earth();
     let (mut body, light, e) = earth_under_test_albedo(&inputs, Numerics::DEFAULT);
@@ -116,7 +114,6 @@ fn the_thermostat_tolerance_is_converged() {
 }
 
 #[test]
-#[ignore = "heavy: the maximum-greenhouse search on two ranges, 11 s at opt-level 0; #793"]
 fn the_maximum_greenhouse_lies_inside_its_range() {
     let inputs = earth();
     let most = inputs.carbon.0.max(inputs.air.co2);

@@ -45,7 +45,7 @@ pub struct Solver {
 /// Calibration: the absolute tolerance of the surface temperatures solved
 /// for, 0.01 K (legacy `TOLERANCE_K`). Study 25 ("Solver constants"): the
 /// reference climates solved at a tenth of it move by under 0.01 K, a
-/// convergence test in tier 3 (`system::planet::climate`,
+/// convergence test in tier 1 (`system::planet::climate`,
 /// `the_fixed_points_are_converged`). No source sets a numerical
 /// tolerance.
 pub const TOLERANCE: Kelvin = Kelvin(0.01);

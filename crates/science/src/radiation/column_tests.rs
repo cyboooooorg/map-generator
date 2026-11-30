@@ -421,7 +421,6 @@ fn the_plateau_ignores_co2_and_nitrogen() {
 }
 
 #[test]
-#[ignore = "heavy: the runaway plateau over its surfaces, 11 s at opt-level 0; #793"]
 fn the_runaway_anchor_is_flat() {
     // Past the curve's maximum the outgoing radiation is flat within 1 %
     // of its asymptote, the plateau, over 500-640 K, and the maximum
