@@ -82,11 +82,15 @@ height decodes within half a quantisation step (under 0.4 m) of its
 value, so the cell at the sea level itself may read slightly above 0
 once cached; read the mask, not the sign of the height. The climate (W3)
 reads it for heat capacity and moisture. The same seed gives the same
-relief. The tier-3 census is `crates/world/tests/relief_heavy.rs`
-(`mise run test:heavy`): it asserts the land share, the sea floor over
-1 km, Venus within 1 km, no saturation, Earth's H and determinism, and
-prints the rest of Earth's hypsometry and Mars's highland share and H,
-which W2 does not model. The laws and the departures are in
+relief. The censuses run in tier 2 on the shared reference planets
+(`crates/regression/tests/relief.rs`, `mise run ci`): the land share and
+the sea floor over 1 km and Earth's H on the wet plate-tectonics
+planets, Venus within 1 km on the dry, solid, episodic ones, no
+saturation and determinism; they print the rest of Earth's hypsometry,
+which W2 does not model. What no reference matches stays in tier 3
+(`crates/world/tests/relief_heavy.rs`, `mise run test:heavy`): no
+saturation at 0.2 and 3 g, and Mars's highland share and H, printed
+only (#636). The laws and the departures are in
 [mountains and gravity](../../docs/science/mountains-and-gravity.md) and
 [plate tectonics](../../docs/science/plate-tectonics.md).
 
