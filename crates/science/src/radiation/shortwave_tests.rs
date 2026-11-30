@@ -11,6 +11,7 @@ use crate::radiation::rayleigh::rayleigh_depth_550;
 use crate::radiation::starlight::{SOLAR_METALLICITY, star_bands};
 use crate::radiation::test_points::{EARTH_AIR, EARTH_GROUND_ALBEDO, EARTH_SURFACE_K};
 use crate::surface::RELATIVE_HUMIDITY;
+use crate::units::DobsonUnit;
 use crate::water::vapour_saturation_bar;
 
 /// Definition: no Rayleigh scattering, so that the paths' check reads the
@@ -128,7 +129,6 @@ fn a_white_ground_under_a_conservative_air_reflects_everything() {
     for haze in [(0.0, 1.0), (0.3, 0.7)] {
         let paths = Paths::through(
             &Air {
-                ozone: 0.0,
                 haze,
                 rayleigh_550: 0.5,
                 column: None,
@@ -174,12 +174,12 @@ fn the_albedo_is_continuous_as_the_clouds_leave_zero() {
         &air,
         EARTH_SURFACE_K,
         STANDARD_GRAVITY.0,
+        EARTH_OZONE_COLUMN,
         Profile::SHORTWAVE,
     )
     .expect("Earth's air makes a column");
     let paths = Paths::through(
         &Air {
-            ozone: molecules_per_cm2(EARTH_OZONE_COLUMN),
             haze: (0.0, 1.0),
             rayleigh_550: rayleigh_depth_550(&air, STANDARD_GRAVITY.0),
             column: Some(&column),
@@ -196,6 +196,33 @@ fn the_albedo_is_continuous_as_the_clouds_leave_zero() {
         "{clear:?} {faint:?}"
     );
     assert!((faint.air - clear.air).abs() < 1e-6, "{clear:?} {faint:?}");
+}
+
+/// The ozone the pieces hold is the air's whole column (Earth's 300 DU,
+/// [`EARTH_OZONE_COLUMN`]): each piece holds the mean of its two levels'
+/// ozone per unit `ln p` times its span, and the top piece the rest, the
+/// ozone above the top level (as it holds the air's mass above it).
+#[test]
+fn the_ozone_in_the_layers_is_the_column() {
+    let air = PartialPressures {
+        h2o: RELATIVE_HUMIDITY * vapour_saturation_bar(EARTH_SURFACE_K),
+        ..EARTH_AIR
+    };
+    let ozone = EARTH_OZONE_COLUMN;
+    let column = levels(
+        &air,
+        EARTH_SURFACE_K,
+        STANDARD_GRAVITY.0,
+        ozone,
+        Profile::SHORTWAVE,
+    )
+    .expect("Earth's air makes a column");
+    let (pieces, _) = pieces(&column);
+    let columns = ozone_columns(&column, &pieces);
+    assert!(columns.iter().all(|c| *c >= 0.0), "{columns:?}");
+    let whole = molecules_per_cm2(ozone);
+    let sum: f64 = columns.iter().sum();
+    assert!((sum / whole - 1.0).abs() < 1e-6, "{sum} against {whole}");
 }
 
 /// [`piece_depth_fast`] is [`piece_depth`] in single precision, within
@@ -235,24 +262,30 @@ fn paths_do_not_depend_on_the_ground() {
         h2o: RELATIVE_HUMIDITY * vapour_saturation_bar(EARTH_SURFACE_K),
         ..EARTH_AIR
     };
-    let column = levels(
-        &air,
-        EARTH_SURFACE_K,
-        STANDARD_GRAVITY.0,
-        Profile::SHORTWAVE,
-    )
-    .expect("Earth's air makes a column");
+    let column = |ozone| {
+        levels(
+            &air,
+            EARTH_SURFACE_K,
+            STANDARD_GRAVITY.0,
+            ozone,
+            Profile::SHORTWAVE,
+        )
+        .expect("Earth's air makes a column")
+    };
     let bands = star_bands(SOLAR_EFFECTIVE_TEMPERATURE.0, SOLAR_METALLICITY).bands;
-    let ozone = molecules_per_cm2(EARTH_OZONE_COLUMN);
+    let none = DobsonUnit(0.0);
     let cases = [
-        (NO_RAYLEIGH, 0.0),
-        (rayleigh_depth_550(&air, STANDARD_GRAVITY.0), 0.0),
-        (rayleigh_depth_550(&air, STANDARD_GRAVITY.0), ozone),
+        (NO_RAYLEIGH, none),
+        (rayleigh_depth_550(&air, STANDARD_GRAVITY.0), none),
+        (
+            rayleigh_depth_550(&air, STANDARD_GRAVITY.0),
+            EARTH_OZONE_COLUMN,
+        ),
     ];
     for (rayleigh_550, ozone) in cases {
+        let column = column(ozone);
         let paths = Paths::through(
             &Air {
-                ozone,
                 haze: (0.0, 1.0),
                 rayleigh_550,
                 column: Some(&column),

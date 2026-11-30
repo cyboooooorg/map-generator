@@ -49,7 +49,7 @@ pub(crate) const OZONE_LAYER_K: f64 = 223.0;
 const DOBSON_UNIT_M: f64 = 1e-5;
 
 /// Definition: square centimetres per square metre.
-const CM2_PER_M2: f64 = 1e4;
+pub(crate) const CM2_PER_M2: f64 = 1e4;
 
 /// Source: Earth's ozone column, 300 Dobson units: "roughly 300 Dobson
 /// Units" (NASA Ozone Watch, "What is a Dobson Unit?", read 2026-11-25),

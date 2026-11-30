@@ -242,9 +242,12 @@ impl Field {
                     .windows(2)
                     .map(|w| (w[0][0] / w[1][0]).ln())
                     .collect();
-                let column = Levels { levels, spans };
+                let column = Levels {
+                    levels,
+                    spans,
+                    ozone_cm2: 0.0,
+                };
                 let air = Air {
-                    ozone: 0.0,
                     haze: (0.0, 1.0),
                     rayleigh_550: rayleigh_depth_550(&column.levels[0].gases, STANDARD_GRAVITY.0),
                     column: Some(&column),

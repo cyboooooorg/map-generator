@@ -4,25 +4,25 @@
 //! Each band of the star's light crosses the column ([`Levels`], built
 //! as [`super::column::Profile::SHORTWAVE`] says) in pieces cut at the
 //! cloud tops ([`CLOUD_TOP_SHARE`] of the surface pressure): CO2's and
-//! water's lines and continua absorb from 0.7 um to 5 um, Rayleigh
-//! scattering is shared among the pieces by their mass, and each piece is
-//! a two-stream layer under diffuse light and the Sun's beam at
-//! [`Air::mu0`] ([`beam_layer`]), stacked by adding ([`Stack`]). Above
-//! them all, the air's ozone ([`Air::ozone`]) is a pure absorber whose
+//! water's lines and continua absorb from 0.7 um to 5 um, ozone's
 //! cross-sections take each band's light from 0.2 to 1.1 um
-//! ([`super::ozone`]); the haze on top and the water clouds at their
-//! tops are pairs that pass the beam on at their transmission
+//! ([`super::ozone`]) in every piece, as the column lays the air's ozone
+//! out ([`ozone_columns`]), Rayleigh scattering is shared among the
+//! pieces by their mass, and each piece is a two-stream layer under
+//! diffuse light and the Sun's beam at [`Air::mu0`] ([`beam_layer`]),
+//! stacked by adding ([`Stack`]). The haze on top and the water clouds
+//! at their tops are pairs that pass the beam on at their transmission
 //! ([`Stack::over`]).
 //!
-//! Within a band, CO2's and water's g-points overlap at random, as in
-//! the longwave column (Lacis & Oinas 1991, *JGR* 96, 9027): each pair
-//! of g-points is a stack of its own, weighted by the product of their
-//! weights. The g-points of a gas whose whole column is thin (slant
-//! depth under [`THIN`]) are merged into one first, which leaves their
-//! mean transmission unchanged to the square of their depth. Ozone's
-//! g-points ([`super::ozone::CROSS_SECTIONS`], merged by the same rule)
-//! overlap the gases' at random too: each pair's stack under each of
-//! ozone's.
+//! Within a band, ozone's, CO2's and water's g-points overlap at random,
+//! as in the longwave column (Lacis & Oinas 1991, *JGR* 96, 9027): each
+//! triple of g-points is a stack of its own, weighted by the product of
+//! their weights (ozone's alone with Rayleigh in the bands the gases'
+//! table does not reach). The g-points of a gas whose whole column is
+//! thin (slant depth under [`THIN`]) are merged into one first, which
+//! leaves their mean transmission unchanged to the square of their
+//! depth; ozone's ([`super::ozone::CROSS_SECTIONS`]) are merged by the
+//! same rule.
 
 use std::sync::LazyLock;
 
@@ -30,7 +30,7 @@ use super::column::{CLOUD_TOP_SHARE, Levels};
 use super::fast_math;
 use super::gases::{CO2_MOLAR_MASS, H2O_MOLAR_MASS};
 use super::ktable::{CO2_SELF_SET, CO2_SET, G, Table, WATER_FOREIGN_SET, WATER_SELF_SET};
-use super::ozone::{CROSS_SECTIONS, OZONE_LAYER_K};
+use super::ozone::{CM2_PER_M2, CROSS_SECTIONS, OZONE_LAYER_K};
 use super::spectrum::{self, DIFFUSIVITY, Level};
 use super::starlight::{BANDS, band_edge_m};
 
@@ -661,16 +661,12 @@ fn piece_depth_fast(piece: &Piece, lower: f32, upper: f32) -> f64 {
     f64::from(span * mean)
 }
 
-/// What the air alone sets of the light's way: its ozone column, its
-/// methane haze (its reflectance and transmission), its Rayleigh depth
-/// at 550 nm, its column ([`super::column::levels`], `None` without
-/// air) and the Sun's angle; the ground and the clouds under it are the cover's
-/// ([`Paths::budget`]).
+/// What the air alone sets of the light's way: its methane haze (its
+/// reflectance and transmission), its Rayleigh depth at 550 nm, its
+/// column ([`super::column::levels`], with its ozone; `None` without air)
+/// and the Sun's angle; the ground and the clouds under it are the
+/// cover's ([`Paths::budget`]).
 pub(crate) struct Air<'a> {
-    /// Ozone's vertical column, molecules per cm²
-    /// ([`super::ozone::molecules_per_cm2`]), a pure absorber above the
-    /// haze and the column at [`OZONE_LAYER_K`].
-    pub(crate) ozone: f64,
     pub(crate) haze: (f64, f64),
     pub(crate) rayleigh_550: f64,
     pub(crate) column: Option<&'a Levels>,
@@ -679,76 +675,27 @@ pub(crate) struct Air<'a> {
     pub(crate) mu0: f64,
 }
 
-/// Ozone's points in one band: the weight of each and the stack of its
-/// layer (a pure absorber, which reflects nothing), the g-points of
-/// [`CROSS_SECTIONS`] at [`OZONE_LAYER_K`] whose slant depth through the
-/// column is under [`THIN`] merged into one, as a gas's are
-/// ([`Points::merge`]). One point of no depth without ozone.
-struct Ozone {
-    points: [(f64, Stack); G + 1],
-    count: usize,
-}
-
-impl Ozone {
-    /// The points of band `band` (bluest first) under a column of
-    /// `column` molecules per cm², lit by the beam at `mu0`; `None`
-    /// without ozone, or in a band where it absorbs nothing.
-    fn of(band: usize, column: f64, mu0: f64) -> Option<Ozone> {
-        let table = &*CROSS_SECTIONS;
-        let sigma = table.at(OZONE_LAYER_K).get(band)?;
-        if column.is_nan() || column <= 0.0 || sigma.iter().all(|s| *s <= 0.0) {
-            return None;
-        }
-        let mut out = Ozone {
-            points: [(0.0, Stack::EMPTY); G + 1],
-            count: 0,
-        };
-        let (mut thin_weight, mut thin_depth) = (0.0, 0.0);
-        for (s, w) in sigma.iter().zip(&table.weights) {
-            let depth = s * column;
-            if DIFFUSIVITY * depth > THIN {
-                out.points[out.count] = (*w, Self::stack(depth, mu0));
-                out.count += 1;
-            } else {
-                thin_weight += w;
-                thin_depth += w * depth;
-            }
-        }
-        if thin_weight > 0.0 {
-            out.points[out.count] = (thin_weight, Self::stack(thin_depth / thin_weight, mu0));
-            out.count += 1;
-        }
-        Some(out)
+/// Ozone's column in each of `pieces` of `levels`, molecules per cm²:
+/// the mean of its two levels' ozone per unit `ln p`
+/// ([`Level::molecules_per_ln_p`]) times its span. The top piece also
+/// holds the rest of the air's column ([`Levels::ozone_cm2`]), the ozone
+/// above the top level, as it holds the air's mass above it: the pieces
+/// hold the whole column.
+fn ozone_columns(levels: &Levels, pieces: &[Piece]) -> Vec<f64> {
+    let per_ln_p: Vec<f64> = levels
+        .levels
+        .iter()
+        .map(|level| level.molecules_per_ln_p(level.ozone_bar) / CM2_PER_M2)
+        .collect();
+    let mut out: Vec<f64> = pieces
+        .iter()
+        .map(|piece| 0.5 * (per_ln_p[piece.lower] + per_ln_p[piece.lower + 1]) * piece.span)
+        .collect();
+    let rest = levels.ozone_cm2 - out.iter().sum::<f64>();
+    if let Some(top) = out.first_mut() {
+        *top = (*top + rest).max(0.0);
     }
-
-    /// The stack of a pure absorber of vertical depth `depth` under the
-    /// beam at `mu0`.
-    fn stack(depth: f64, mu0: f64) -> Stack {
-        Stack::EMPTY.over_beam(beam_layer(depth, 0.0, mu0))
-    }
-
-    /// Pushes onto `paths` the path of weight `weight` through `above`
-    /// and `below` under each of these points.
-    fn push(&self, paths: &mut Vec<(f64, Stack, Stack)>, weight: f64, above: Stack, below: Stack) {
-        for (w, ozone) in &self.points[..self.count] {
-            paths.push((weight * w, ozone.then(above), below));
-        }
-    }
-}
-
-/// Pushes the path of weight `weight` through `above` and `below` onto
-/// `paths`, under `ozone`'s points when the band has some.
-fn push(
-    paths: &mut Vec<(f64, Stack, Stack)>,
-    ozone: Option<&Ozone>,
-    weight: f64,
-    above: Stack,
-    below: Stack,
-) {
-    match ozone {
-        Some(o) => o.push(paths, weight, above, below),
-        None => paths.push((weight, above, below)),
-    }
+    out
 }
 
 /// The light's paths through an air ([`Air`]), whatever the ground and
@@ -773,7 +720,7 @@ impl Paths {
         let column = air.column.filter(|c| !c.spans.is_empty());
         let Some(levels) = column else {
             // No air: the Rayleigh layer (none, or a trace) over the
-            // clouds, and no ozone, which lies on top of an air.
+            // clouds, and no ozone, which lies in an air.
             let paths = bands
                 .iter()
                 .map(|&(scale, weight)| {
@@ -790,7 +737,9 @@ impl Paths {
             .iter()
             .map(|level| LevelAbsorption::of(table, level))
             .collect();
+        let ozone_cm2 = ozone_columns(levels, &pieces);
         let first_absorbed = bands.len() - table.bins;
+        let mut ozone = Points::new(pieces.len());
         let mut co2 = Points::new(pieces.len());
         let mut water = Points::new(pieces.len());
         let mut smooth = vec![0.0; pieces.len()];
@@ -812,10 +761,12 @@ impl Paths {
         };
         let mut paths = Vec::with_capacity(bands.len() * 4);
         for (i, &(scale, weight)) in bands.iter().enumerate() {
-            let ozone = Ozone::of(i, air.ozone, air.mu0);
+            ozone.ozone(i, &ozone_cm2);
             if i < first_absorbed {
-                let (above, below) = stacks(&|_| 0.0, scale);
-                push(&mut paths, ozone.as_ref(), weight, above, below);
+                for (wo, d_o) in ozone.points() {
+                    let (above, below) = stacks(&|k| d_o[k], scale);
+                    paths.push((weight * wo, above, below));
+                }
                 continue;
             }
             let bin = bands.len() - 1 - i;
@@ -830,10 +781,12 @@ impl Paths {
             }
             co2.merge(&table.weights);
             water.merge(&table.weights);
-            for (wc, dc) in co2.points() {
-                for (ww, dw) in water.points() {
-                    let (above, below) = stacks(&|k| dc[k] + dw[k] + smooth[k], scale);
-                    push(&mut paths, ozone.as_ref(), weight * wc * ww, above, below);
+            for (wo, d_o) in ozone.points() {
+                for (wc, dc) in co2.points() {
+                    for (ww, dw) in water.points() {
+                        let (above, below) = stacks(&|k| d_o[k] + dc[k] + dw[k] + smooth[k], scale);
+                        paths.push((weight * wo * wc * ww, above, below));
+                    }
                 }
             }
         }
@@ -910,6 +863,32 @@ impl Points {
             self.kept[thin_at].0 = thin_weight;
             self.kept.swap(self.count, thin_at);
             self.count += 1;
+        }
+    }
+
+    /// Ozone's points in band `band` (bluest first) of pieces holding
+    /// `columns` molecules per cm² of it: each g-point of
+    /// [`CROSS_SECTIONS`] at [`OZONE_LAYER_K`] its cross-section times
+    /// each piece's column, merged with the table's weights as a gas's
+    /// are ([`Points::merge`]). One point of no depth in a band where it
+    /// absorbs nothing, or without ozone.
+    fn ozone(&mut self, band: usize, columns: &[f64]) {
+        let table = &*CROSS_SECTIONS;
+        let sigma = table.at(OZONE_LAYER_K).get(band);
+        match sigma {
+            Some(sigma) if sigma.iter().any(|s| *s > 0.0) && columns.iter().any(|c| *c > 0.0) => {
+                for (depth, s) in self.depth.iter_mut().zip(sigma) {
+                    for (d, c) in depth.iter_mut().zip(columns) {
+                        *d = s * c;
+                    }
+                }
+                self.merge(&table.weights);
+            }
+            _ => {
+                self.kept[0].0 = 1.0;
+                self.kept[0].1.iter_mut().for_each(|d| *d = 0.0);
+                self.count = 1;
+            }
         }
     }
 
