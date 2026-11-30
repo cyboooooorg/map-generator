@@ -327,7 +327,8 @@ called from the moisture pass of
   0.998 °C per km at 0.007 bar (NASA Glenn). The power law between those two
   points is a calibration, with no source. The ground does not cool like
   the free air: its annual mean falls by about half the dry adiabat on
-  Earth and not at all on today's Mars, the rate the rewrite's map takes
+  Earth and not at all on today's Mars. The rewrite's map takes a share
+  of the dry adiabat set by the surface pressure (0.40 at 1 bar)
   ([How cold is a mountaintop?](surface-temperature.md)).
 - **Foehn is the textbook mechanism only.** The warmth is the latent heat of
   the rain wrung out on the climb. Elvidge & Renfrew (2016) show that air

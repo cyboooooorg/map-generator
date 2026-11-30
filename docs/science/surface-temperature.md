@@ -89,8 +89,9 @@ the surface temperature. The local topography has no significant effect
 on surface temperature" (Forget et al. 2013). Spiga et al. observe that
 the ground is about as warm on the low plains of Amazonis as on the high
 plateau of Tharsis. The free air of Mars does cool with height (2.5 K/km
-over its lowest scale height, against a dry adiabat of 4.3 K/km; Leovy
-2001), but the ground does not follow it.
+over its lowest scale height, against a dry adiabat of 4.3 K/km, Leovy
+2001; about 1.6 K/km above the boundary layer, Seiff & Kirk 1977), but
+the ground does not follow it.
 
 Forget et al. (2013) measured the transition in a 3D climate model of a
 dense CO₂ early Mars, at surface pressures from 0.1 to 7 bar: "the
@@ -110,14 +111,14 @@ climate model, not a law: no closed form was found.
 
 ### Why not the moist adiabat
 
-Saturated air cools more slowly as it rises, 4 to 7 K per km, because
-its condensing water releases heat. That is the rate of the free air
-where it is saturated, not of the ground: Forget et al. (2013) find the
-same half of the dry adiabat on a dry CO₂ planet as on Earth, where
-"water condensation can decrease the lapse rate by a factor of two".
-Both effects give about the same number on Earth. A moist law would also
-tie the ground's rate to its temperature, which no source read does for
-the ground.
+Saturated air cools more slowly as it rises, typically 4 to 7 K per km
+(Cassano, ATOC 3050 notes), because its condensing water releases heat.
+That is the rate of the free air where it is saturated, not of the
+ground: Forget et al. (2013) find the same half of the dry adiabat on a
+dry CO₂ planet as on Earth, where "water condensation can decrease the
+lapse rate by a factor of two". Both effects give about the same number
+on Earth. A moist law would also tie the ground's rate to its
+temperature, which no source read does for the ground.
 
 ### The coast damps the seasons
 
@@ -143,7 +144,7 @@ the sea's influence fades. Study 43 fitted it (see
   air's opacity matters more than its pressure (Fan et al. 2023). Thick,
   opaque airs like Venus's or Titan's may cool their ground at nearly
   the full dry adiabat: Titan's lowest 2 km follow it (Griffith et al.
-  2008, through Horst 2017).
+  2008, through Hörst 2017).
 - **The coastal distance.** No published e-folding distance; one fit on
   one transect, in Eurasia, where the relation holds best.
 
@@ -186,8 +187,10 @@ its ice line.
    included (as Stine et al.'s 74 is), so the division keeps the band's
    land mean equal to the engine's: coasts swing less than the row,
    interiors more. At 50 km from the sea $w$ is 0.07, at 680 km 0.63, at
-   1360 km 0.86 (derived). On the stations' transect $\langle w \rangle$
-   would be 0.77, so the interior swings 1.3 times the row (derived).
+   1360 km 0.86 (derived). With Stine et al.'s mean over all land,
+   $\langle w \rangle$ would be (74 − 24.5)/(89.2 − 24.5) = 0.77, so far
+   inland the land–sea difference would be 1/0.77 = 1.3 times the row's
+   (derived).
    The swing has a zero annual mean, so this moves no annual mean.
 3. *The height.* The cell cools by $\Gamma_s$ times its height above the
    datum, in every step. A sea cell takes the sea's value at the sea's
@@ -200,10 +203,12 @@ $$
 $$
 
 with $p_s$ the timeline's surface pressure and $c_p$ the heat capacity
-of the planet's own air at the datum, which `science` computes from the
-gases' partial pressures the timeline publishes (it already does, for
-the dry adiabat of its radiative column). γ is interpolated linearly in
-$\log p_s$ between three points:
+of the planet's own air at the datum. The timeline publishes each gas
+as a weight (its mass times the gravity over the planet's area, in bar),
+not as a partial pressure; `science` converts the whole air to partial
+pressures (`Weights::partial_pressures`) and takes its dry heat capacity
+from them, as it already does for its radiative column. γ is
+interpolated linearly in $\log p_s$ between three points:
 
 | $p_s$ | γ | From |
 | --- | --- | --- |
@@ -212,10 +217,12 @@ $\log p_s$ between three points:
 | ≥ 2 bar | 0.50 | Forget et al. 2013: −2.5 over −5.05 K/km |
 
 A check it was not fitted on: at 1 bar the interpolation gives
-γ = 0.40, so $\Gamma_s$ = 0.40 × 9.77 = 3.9 K/km with Earth's
-$c_p$ = 1004 J kg⁻¹ K⁻¹ (derived), at the lower end of Minder et al.'s
-3.9 to 5.2 and inside the −3 to −6.5 K/km Forget et al. quote for
-Earth. A body without air has no surface pressure and γ = 0.
+γ = 0.40. With the heat capacity `science` gives Earth's dry air, about
+1011 J kg⁻¹ K⁻¹, $g / c_p$ is 9.70 K/km and $\Gamma_s$ = 3.88 K/km
+(derived): at the lower edge of Minder et al.'s 3.9 to 5.2 and inside
+the −3 to −6.5 K/km Forget et al. quote for Earth. A body without air
+publishes a surface pressure of 0, which falls in the first row: γ = 0
+(the map clamps the pressure before taking its logarithm).
 
 **Ice.** Sea ice and the zonal ice edge on the map are the timeline's
 published ice, the one its albedo used; the map does not choose its own.
@@ -317,7 +324,8 @@ publishes: the profile holds band means, not point values.
    and CO₂ ice clouds", *Icarus* 222, 81–99,
    [doi:10.1016/j.icarus.2012.10.019](https://doi.org/10.1016/j.icarus.2012.10.019),
    preprint [arXiv:1210.4216](https://arxiv.org/abs/1210.4216). The
-   surface lapse rate from 0.5 to 2 bar and on Earth (p. 11).
+   surface lapse rate from 0.5 to 2 bar and on Earth (p. 11 of the
+   preprint).
 3. Minder, J. R., Mote, P. W. & Lundquist, J. D. 2010, "Surface
    temperature lapse rates over complex terrain: Lessons from the
    Cascade Mountains", *Journal of Geophysical Research* 115, D14122,
@@ -347,12 +355,14 @@ publishes: the profile holds band means, not point values.
     25, 6359–6374,
     [doi:10.1175/JCLI-D-11-00741.1](https://doi.org/10.1175/JCLI-D-11-00741.1).
 11. McKinnon, K. A., Stine, A. R. & Huybers, P. 2013, "The spatial
-    structure of the annual cycle in surface temperature", *Journal of
+    structure of the annual cycle in surface temperature: Amplitude,
+    phase, and Lagrangian history", *Journal of
     Climate* 26, 7852–7862,
     [doi:10.1175/JCLI-D-13-00021.1](https://doi.org/10.1175/JCLI-D-13-00021.1).
     Searched; no distance scale.
 12. Stonevicius, E. et al. 2018, "Continentality and oceanity in the mid
-    and high latitudes of the Northern Hemisphere", *Advances in
+    and high latitudes of the Northern Hemisphere and their links to
+    atmospheric circulation", *Advances in
     Meteorology* 2018, 5746191,
     [doi:10.1155/2018/5746191](https://doi.org/10.1155/2018/5746191).
 13. Mikolaskova, K. 2009, continentality indices, *Geografie* 114(4),
@@ -365,7 +375,7 @@ publishes: the profile holds band means, not point values.
     tolerance, and is not used.
 15. Dutt, A. & Limaye, S. 2018, the real-gas adiabatic lapse rate of
     Venus, [arXiv:1806.06835](https://arxiv.org/abs/1806.06835).
-16. Horst, S. M. 2017, "Titan's atmosphere and climate",
+16. Hörst, S. M. 2017, "Titan's atmosphere and climate",
     [arXiv:1702.08611](https://arxiv.org/abs/1702.08611) (Griffith et
     al. 2008 through it).
 17. NOAA NCEI, [WMO Climatological Standard Normals

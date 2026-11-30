@@ -210,8 +210,8 @@ energy balance model solved for each planet in the system engine (issue
 #796, published in `Surface.zonal`) and is laid out on the map by W3a
 (#797). It is described in
 [How warm is each latitude, and how much do the seasons
-swing?](energy-balance-climate.md); its height and coast, which replace
-steps 6 and 7 below, are in
+swing?](energy-balance-climate.md), which replaces steps 3 to 6 below;
+the cooling with height (step 7) and the coast's reach (step 6) are in
 [How cold is a mountaintop, and how far inland do the seasons
 grow?](surface-temperature.md). This section is rewritten when the map
 takes them.
