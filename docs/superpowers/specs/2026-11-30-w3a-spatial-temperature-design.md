@@ -213,7 +213,7 @@ moves an annual mean, so only the numerics can.
 The tolerance is computed by the test from the annual band means it
 checks, `M` being `max|T''|` estimated by second differences over `h²`.
 The value compared is `Surface.surface_temperature`, which is the
-`mean` handed to `seasonal` (`crates/system/src/planet/settle.rs`,
+`mean` handed to `seasonal` (`crates/system/src/planet/climate/settle.rs`,
 lines 848-855, checked by the user on 2026-11-30); the plan confirms it
 on the rebased code, and stops if they differ, since a difference would
 need a term of its own. The land and sea rows have

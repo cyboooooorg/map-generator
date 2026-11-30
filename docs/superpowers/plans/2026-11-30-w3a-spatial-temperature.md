@@ -30,8 +30,8 @@ the new fields.
 ## Global Constraints
 
 - Branch `feat/w3a-spatial-temperature`, worktree
-  `../map-generator-w3a`. **Precondition:** #834 (#828) merged into
-  `main`; rebase the branch on that `main` first. The lapse rate needs
+  `../map-generator-w3a`, rebased on `main` c905eac8, which holds #834
+  (#828): the lapse rate reads
   `PartialPressures::dry_heat_capacity(temperature: Kelvin)`.
 - `world` reads `timeline` and `science` only; never the kind of the
   central object; nothing feeds back into the system.
@@ -42,7 +42,9 @@ the new fields.
   equinox).
 - Stored temperatures: `f32` kelvin, `Storage::U16 { min: 20.0, max:
   3000.0 }`; a value outside is an error, never clamped.
-- `world::ENGINE_VERSION` 2 → 3. `system::ENGINE_VERSION` does not
+- `world::ENGINE_VERSION` 2 → 3, or 4 if mapgen3's #636 (relief)
+  lands first: the main session confirms the number with mapgen3 before
+  the PR. `system::ENGINE_VERSION` does not
   move.
 - Every number in `science`: `Source:`, `Calibration:` or `Definition:`;
   values copied from `docs/science/surface-temperature.md`.
@@ -84,13 +86,17 @@ Their tests: 1 and 3 in Task 2, 2 in Task 1, 4 in Task 3, 5 in Task 4.
 - Produces:
   - `pub fn lapse_share(pressure: Bar) -> f64`: γ, 0 at or below
     0.01 bar, 0.30 at 0.5 bar, 0.50 at or above 2 bar, linear in
-    `ln p` between; the three points as constants with the page's
-    prefixes (0.01 bar and 0.50 `Calibration:`, 0.30 `Source:` Forget et
-    al. 2013, as the page says).
+    `ln p` between. Prefixes as the page's table and § Calibrations
+    say: 0.30 at 0.5 bar and 0.50 at 2 bar `Source:` Forget et al. 2013
+    (−1.5 and −2.5 over −5.05 K/km); the 0.01 bar where γ leaves 0, and
+    the interpolation in `ln p`, `Calibration:`.
+  - `pub fn dry_adiabat(gravity: MetrePerSecondSquared,
+    air: &PartialPressures, mean: Kelvin) -> f64`: `g / c_p` in K/m,
+    `c_p = air.dry_heat_capacity(mean)`.
   - `pub fn surface_lapse_rate(pressure: Bar,
     gravity: MetrePerSecondSquared, air: &PartialPressures,
     mean: Kelvin) -> f64`:
-    Γ_s in K/m, `lapse_share(p) · g / air.dry_heat_capacity(mean)`;
+    Γ_s in K/m, `lapse_share(p) · dry_adiabat(g, air, mean)`;
     returns 0 when `lapse_share` is 0, before reading `c_p`.
   - `pub const COAST_LENGTH: Metre = Metre(680e3);` (`Calibration:`,
     the page's 20-station fit).
@@ -101,10 +107,16 @@ Their tests: 1 and 3 in Task 2, 2 in Task 1, 4 in Task 3, 5 in Task 4.
   - `lapse_share_at_its_points`: 0 at 0.01 and 0.001 bar, 0.30 at 0.5,
     0.50 at 2 and 90, 0.40 at 1 bar (±1e-12); 0 at 0 bar (Review
     Focus 2);
-  - `earth_surface_lapse_rate`: `EARTH_DRY_AIR`, 1 bar, g = 9.80665,
-    mean 288 K → 3.90 K/km (±0.005; surface-temperature.md);
-  - `mars_dry_adiabat`: pure CO₂ at 200 K, g = 3.73: `g / c_p` 5.07 K/km
-    (±0.005; gas-heat-capacity.md, Forget et al. 2013: 5.05);
+  - `earth_surface_lapse_rate`: the page's reference Earth air, study
+    37's weights (0.746 N₂, 0.228 O₂, 0.01294 Ar, bar; as `STUDY_37_AIR`
+    in `radiation/gases.rs` tests) through `Weights::partial_pressures`,
+    not `EARTH_DRY_AIR` (no argon, 1010.6 J kg⁻¹ K⁻¹); 1 bar, g =
+    9.80665, mean 288 K → `c_p` 1004.4 (±0.1), `dry_adiabat` 9.76 K/km
+    (±0.005) and Γ_s 3.90 K/km (±0.005; surface-temperature.md);
+  - `mars_dry_adiabat`: pure CO₂, mean 200 K, g = 3.73: `dry_adiabat`
+    5.07 K/km (±0.005; gas-heat-capacity.md, Forget et al. 2013: 5.05),
+    and `surface_lapse_rate` at Mars's 0.006 bar is 0 (γ below
+    0.01 bar);
   - `airless_has_no_lapse`: `p_s = 0` and an empty air → 0, finite;
   - `coast_weight_at_its_distances`: 0.07, 0.63, 0.86 at 50, 680,
     1360 km (±0.005), 1 at infinity.
@@ -151,8 +163,9 @@ Their tests: 1 and 3 in Task 2, 2 in Task 1, 4 in Task 3, 5 in Task 4.
     the authority); land cells get the coast law
     `T_sea + (T_land − T_sea) · w(d) / ⟨w⟩` with `⟨w⟩` the area-weighted
     mean of `w` over the land cells of the cell's band
-    (`band = min(⌊(x + 1)/h⌋, 35)`); then `T −= lapse · h_k` on land
-    and on dry-world cells below the datum; sea cells are not cooled.
+    (`band = min(⌊(x + 1)/h⌋, 35)`); then `T −= lapse · h_k` on every
+    land cell (mask 0), which on a dry world warms the cells below the
+    datum; sea cells are not cooled.
     No cap on `w/⟨w⟩`. `pub fn coast_factors(...) -> Vec<f64>`
     (`w/⟨w⟩` per land cell) exposed for the tier-3 census.
   - `pub enum ClimateError { NoZonalProfile,
@@ -166,9 +179,10 @@ Their tests: 1 and 3 in Task 2, 2 in Task 1, 4 in Task 3, 5 in Task 4.
   - `a_linear_profile_is_reproduced`: rows `a + b·x_i` → `a + b·x` at
     every cell, interior and polar (1e-9), including `x = ±1` and a
     band centre (Review Focus 1);
-  - `the_coast_keeps_each_bands_land_mean`: constant rows per band,
-    land and sea rows different, a mixed mask: area-mean of land cells
-    per band equals the land row (1e-9);
+  - `the_coast_keeps_each_bands_land_mean`: a land row and a sea row
+    each uniform over all 36 bands (so the interpolation is constant),
+    different from each other, a mixed mask, flat heights: the
+    area-mean of the land cells of each band equals the land row (1e-9);
   - `sea_is_not_cooled_with_depth`: sea cell with negative height takes
     the sea row;
   - `a_dry_world_uses_the_land_row`: no sea cell → `T_land − Γ h`,
@@ -234,7 +248,8 @@ Their tests: 1 and 3 in Task 2, 2 in Task 1, 4 in Task 3, 5 in Task 4.
 - Test: `crates/cli` tier-1 tests of `world::run` on fixtures, and
   `crates/adapters` ramp tests.
 
-- [ ] **Step 1: Failing tests:** a tidally locked fixture (zonal `None`)
+- [ ] **Step 1: Failing tests:** a fixture with `zonal: None` (every
+  `world::fixtures` body is one: `earth_relief_fixture`)
   gives a world with only the relief and `notes ==
   ["world.climate.no-zonal-profile"]` (Review Focus 5); `ramp_for`
   returns the temperature ramp for `MEAN`, `WARMEST`, `COLDEST` and the
@@ -254,7 +269,9 @@ Their tests: 1 and 3 in Task 2, 2 in Task 1, 4 in Task 3, 5 in Task 4.
   driver that calls `land_and_sea_annual_means_are_equal`);
   a new heavy test (`#[ignore = "heavy: generates worlds"]`, next to
   `crates/cli/tests/world.rs:63`) printing the largest `w/⟨w⟩` per band
-  on 15 km worlds of reference seeds;
+  on 15 km worlds of the oracle's seeds (the set in
+  `.claude/agents/world-coherence-checker.md`; the reference seeds 1–8
+  if it names none);
   `docs/science/surface-temperature.md` (§ In the app: what the map does
   now, the linear interpolation in `x`; § The check of the map's mean:
   the polar term `3h²M/8 + h²M/24` with its derivation; § Where it
@@ -278,7 +295,10 @@ Their tests: 1 and 3 in Task 2, 2 in Task 1, 4 in Task 3, 5 in Task 4.
 - [ ] **Step 2: Run `mise run test:tier2`, expect PASS.**
 - [ ] **Step 3: Docs** as listed; `mise run docs:check`.
 - [ ] **Step 4: `mise run ci`** (expect PASS; tier times reported) and
-  `mise run test:heavy` (save the output and the census for the PR).
+  `mise run test:heavy` (save the output and the census for the PR);
+  render downscaled 2:1 projections of the three temperature fields
+  and the sea ice for two or three bodies (`sips -Z 800`), for the
+  user before the merge.
 - [ ] **Step 5: Commit**
   `test(regression): check the map's mean and sea ice against the timeline`
   and `docs: describe the map's spatial temperature`.
