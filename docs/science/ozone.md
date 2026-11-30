@@ -482,7 +482,7 @@ of O₂ (the app's oxygen airs are `Modern`). Decided with the user on
 2026-11-25. Tests: the column at each grid point of both tables and at
 the Sun (`the_column_follows_rugheimers_and_seguras_ratios`).
 
-### Calibration 2: `CLOUD_ALBEDO` (0.296 to 0.322)
+### Calibration 2: `CLOUD_ALBEDO` (0.296 to 0.322 to 0.326)
 
 The method is unchanged: bisection to three digits on Earth's Bond
 albedo, 0.293 (Stephens et al. 2015, cited in
@@ -501,6 +501,21 @@ The O₂-free bodies (all of them until planet PR 2d-4) hold no ozone,
 so they come out brighter than before: the planet of the boil tests
 went from 0.340 to 0.3515, and the tests moved it to half Earth's mass
 to keep it in the boil band.
+
+Refitted on 2026-11-30 for #851, by the same method on the same inputs
+(the climate's ground at 288 K, 0.1448 since #796's ice, the cloud
+cover 0.6816, the 300 DU, the table's Sun). The shortwave column now
+carries the Sun's direct beam at the insolation-weighted zenith angle,
+and the ozone lies in every layer of the column rather than above it:
+under 0.322 Earth's Bond albedo fell to 0.29137, out of its 0.0015 of
+0.293. Fit 0.32566, kept 0.326, which gives 0.29315. Through the
+climate's Earth (`earth_co_albedos`), the co-albedos at 288 K are
+0.7204 ice-free and 0.4714 under ice, within the 0.002 of study 42's
+0.720 and 0.473. `SNOWBALL_WARM_BAR` is not refitted: the reference
+Earth freezes with 0.012903 bar of CO₂ by weight and thaws at
+0.117719 bar (`d⊕` 0.104816 bar), which under 7.76 bar gives Earth a
+chance of 0.01317, inside Hoffman et al.'s 0.013 to 0.016 (0.01384 before
+the refit and the beam).
 
 ### Calibration 3: the test window of ozone's clear-sky share (10 to 14 W/m²)
 

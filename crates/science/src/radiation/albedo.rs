@@ -23,11 +23,11 @@ use crate::units::{Dex, DobsonUnit, Fraction, Kelvin, MetrePerSecondSquared};
 mod tests;
 
 /// Calibration: albedo of the tops of a water cloud layer, as the
-/// reflectance of the cloud cover's share of the disc, 0.322. Fitted on
+/// reflectance of the cloud cover's share of the disc, 0.326. Fitted on
 /// Earth's Bond albedo, 0.293 (CERES; Stephens et al. 2015,
 /// doi:10.1002/2014RG000449; Kato et al. 2018,
 /// doi:10.1175/JCLI-D-17-0523.1, give 0.2915), by bisection to three
-/// digits (0.32233 before rounding; 0.29286 with 0.322) over Earth's
+/// digits (0.32566 before rounding; 0.29315 with 0.326) over Earth's
 /// inputs as the climate takes them: the ground its own cover gives it at
 /// 288 K, 0.1445 (one ocean, Earth's obliquity, the ice weighted by
 /// sunlight: `surface::cover`, `surface::ground_albedo`), its dry air with
@@ -38,11 +38,16 @@ mod tests;
 /// 5772 K and solar metallicity from the table of spectra
 /// ([`super::starlight::star_bands`]).
 ///
-/// The ground was 0.1445 when it was fitted, the cover of the 42 K ice
-/// line; since #796 the cover takes the ice of the planet's annual energy
-/// balance profile, and the same Earth's ground is 0.1448. It is not
-/// refitted: `earth_keeps_its_bond_albedo` still holds Earth's Bond
-/// albedo within its 0.0015 of 0.293.
+/// The ground was 0.1445 when it was fitted at 0.322, the cover of the
+/// 42 K ice line; since #796 the cover takes the ice of the planet's
+/// annual energy balance profile, and the same Earth's ground is 0.1448,
+/// the ground of the refit below.
+///
+/// Refitted under the direct beam and the ozone laid in every layer of
+/// the column (issue #851): the beam at the insolation-weighted zenith
+/// angle and the ozone among the gases rather than above them left
+/// Earth's Bond albedo at 0.29137 under 0.322, darker than 0.293, and the
+/// same bisection gives 0.32566, kept 0.326.
 ///
 /// Refitted with ozone's shortwave (issues #653 and #705, Wiki study 34),
 /// over the climate's own ground rather than CERES's clear-sky surface,
@@ -71,7 +76,7 @@ mod tests;
 /// lands. See
 /// `docs/science/radiative-transfer.md`, "The cloud's water, the deck and
 /// the haze", and `docs/science/ozone.md`, "Calibrations".
-pub(crate) const CLOUD_ALBEDO: f64 = 0.322;
+pub(crate) const CLOUD_ALBEDO: f64 = 0.326;
 
 /// Definition: airs a [`ShortwaveCache`] remembers, the legacy memo's size
 /// (a numerical choice with no source: audit, Wiki study 19).
