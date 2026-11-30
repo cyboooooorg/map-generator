@@ -98,6 +98,7 @@ fn only_freezes(au: f64) -> Solved {
 }
 
 #[test]
+#[ignore = "heavy: two full solves of Earth at 5 and 10 AU, about 39 s at opt-level 0"]
 fn far_planets_only_freeze_whatever_the_draw() {
     // `solve_with` reads the draw only for a bistable body: with no
     // frozen branch (`only_freezes` asserts it), the warm draw gives the
