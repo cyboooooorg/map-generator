@@ -10,7 +10,8 @@ pub enum ContractError {
     /// the text that failed.
     InvalidDesignation(String),
     /// A planet rank past the last one two letters name (`zz`, rank
-    /// 649): a designation built by hand or deserialised.
+    /// 649), in a designation built by hand through its public fields
+    /// (deserialisation parses the text, `InvalidDesignation`).
     RankOutOfRange { rank: u32 },
     /// A cause or event code that is not a valid code.
     InvalidCode(String),

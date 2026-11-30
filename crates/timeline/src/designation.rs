@@ -76,7 +76,7 @@ impl Designation {
     }
 
     /// A planet rank below 650 (the fields are public, so a value built
-    /// by hand or deserialised is checked here).
+    /// by hand is checked here; a parsed one is checked by `FromStr`).
     pub(crate) fn validate(&self) -> Result<(), ContractError> {
         match self.body {
             BodyPath::Planet { rank } if rank >= MAX_RANKS => {
