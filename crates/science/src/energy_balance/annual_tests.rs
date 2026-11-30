@@ -19,6 +19,8 @@ const OBSERVED_T2: f64 = -28.0;
 /// Source: the self-consistent fit of `D_E` with modes 2 to 6 and the
 /// exact insolation, 0.4937 W m⁻² K⁻¹ (study 42, § 4, Wiki 86e8844,
 /// derived), and the tolerance the plan of #796 gives it.
+/// Not a published value: study 42 derived it in an independent run
+/// of the model.
 const STUDY_D_E: (f64, f64) = (0.4937, 0.001);
 
 /// Definition: how close [`D_E`] stands to its fit, the rounding of a
@@ -27,6 +29,8 @@ const D_E_ROUNDING: f64 = 5e-4;
 
 /// Source: `T₄` at Earth's edge with modes 2 to 6, −3.0 °C (study 42,
 /// § 4, derived; NCC81 p. 97 observe −3.5 °C), with the plan's tolerance.
+/// Not a published value: study 42 derived it in an independent run
+/// of the model.
 const STUDY_T4: (f64, f64) = (-3.0, 0.15);
 
 /// Source: Earth's annual equator-to-pole contrast with modes 2 to 6,
@@ -34,6 +38,8 @@ const STUDY_T4: (f64, f64) = (-3.0, 0.15);
 /// 42, § 4, Wiki 86e8844, derived; `docs/science/
 /// energy-balance-climate.md`, "Calibrations"), with the `T₄` it comes
 /// with, −3.0 °C, as `(K, T₄ °C)`.
+/// Not a published value: study 42 derived it in an independent run
+/// of the model.
 const STUDY_CONTRAST: (f64, f64) = (44.5, -3.0);
 
 /// Definition: the tolerance on [`STUDY_CONTRAST`], K: the rounding of
@@ -42,15 +48,21 @@ const PRINTED_ROUNDING: f64 = 0.05;
 
 /// Source: Earth's edge at 288 K with modes 2 to 6, `x_s = 0.893`
 /// (study 42, § 5, derived), with the plan's tolerance.
+/// Not a published value: study 42 derived it in an independent run
+/// of the model.
 const STUDY_EDGE: (f64, f64) = (0.893, 0.003);
 
 /// Source: the lower turning point of Earth's branch with modes 2 to 6,
 /// 255.70 K at `x_s = 0.192` (study 42, § 5, Wiki 86e8844, derived), as
 /// `(K, tolerance, x_s, tolerance)` with the plan's tolerances.
+/// Not a published value: study 42 derived it in an independent run
+/// of the model.
 const STUDY_COVERED: (f64, f64, f64, f64) = (255.70, 0.05, 0.192, 0.005);
 
 /// Source: the upper turning point, 292.71 K at `x_s = 0.991` (study 42,
 /// § 5, Wiki 86e8844, derived), as [`STUDY_COVERED`].
+/// Not a published value: study 42 derived it in an independent run
+/// of the model.
 const STUDY_FREE: (f64, f64, f64, f64) = (292.71, 0.05, 0.991, 0.003);
 
 /// Definition: a mean between the lower turning point (255.70 K) and
@@ -95,6 +107,8 @@ const ROSE_TOLERANCE: f64 = 0.02;
 /// ice-free state's lowest mean and the belt branch's maximum, 276.37 to
 /// 279.24 K (study 42, § 10, Wiki 86e8844, derived), with the plan's
 /// tolerance: a departure, the branch rule keeps the belt in it.
+/// Not a published value: study 42 derived it in an independent run
+/// of the model.
 const STUDY_POLAR_BAND: (f64, f64, f64) = (276.37, 279.24, 0.05);
 
 /// Definition: a tilt of 90°.
@@ -111,6 +125,8 @@ const MARS_SIDEREAL_DAY: f64 = 88_642.66;
 /// Source: Mars's diffusion against Earth's, `D ≈ 0.0023 D_E` (study 42,
 /// § 9, derived from Williams & Kasting 1997's eq. 9), with the plan's
 /// 10 %.
+/// Not a published value: study 42 derived it in an independent run
+/// of the model.
 const STUDY_MARS: (f64, f64) = (0.0023, 0.1);
 
 /// Source: the specific heat of CO₂ the study takes, about 0.84 J g⁻¹

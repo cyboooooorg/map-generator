@@ -12,7 +12,7 @@ use super::fixture::earth;
 use crate::planet::interior::InteriorError;
 use science::balance::EARTH_DRY_AIR;
 use science::energy_balance::annual::{Edge, Orientation};
-use science::energy_balance::diffusion::D_E;
+use science::energy_balance::diffusion::{D_E, EARTH_SIDEREAL_DAY};
 use science::habitable::OCEAN_MASS;
 use science::radiation::gases::Weights;
 use science::radiation::ozone::ozone_column;
@@ -26,11 +26,15 @@ const EARTH_SURFACE: Kelvin = Kelvin(288.0);
 /// Source: the solver's longwave slope on Earth's column, 1.98 W m⁻² K⁻¹
 /// (study 42, § 3; study 32), with the plan of #796's tolerance, the
 /// curvature over the study's 284 to 290 K secant.
+/// Not a published value: study 42 derived it in an independent run
+/// of the model.
 const EARTH_B: (f64, f64) = (1.98, 0.03);
 
 /// Source: the solver's co-albedos on Earth at 288 K, ice-free and under
 /// ice, 1 − 0.2796 and 1 − 0.5271 (study 42, § 4), rounded as the plan
 /// of #796 takes them, with its tolerance.
+/// Not a published value: study 42 derived it in an independent run
+/// of the model.
 const EARTH_CO_ALBEDOS: (f64, f64, f64) = (0.720, 0.473, 0.002);
 
 /// Calibration: the band of Earth's ice share at 288 K the user approved
@@ -97,12 +101,13 @@ fn earth_longwave_slope() {
     let air = air_at(&mut body, EARTH_SURFACE);
     let b = body.longwave_slope(EARTH_SURFACE, &air).0;
     let d = body.annual(EARTH_SURFACE, &air).d.0;
-    println!(
-        "Earth's body at 288 K: B {b:.4} W m⁻² K⁻¹; D {d:.4} against D_E {:.3} \
-         (its rotation period {} s)",
-        D_E.0, inputs.rotation_period.0
-    );
+    println!("Earth's body at 288 K: B {b:.4} W m⁻² K⁻¹, D {d:.4} W m⁻² K⁻¹");
     assert!((b - EARTH_B.0).abs() <= EARTH_B.1, "{b}");
+    // Its dry air is the one `D_E` holds for, so only its period scales
+    // `D` (`D ∝ P²`): 1.0055 `D_E` for the fixture's one-day period.
+    let period = inputs.rotation_period.0 / EARTH_SIDEREAL_DAY.0;
+    let want = D_E.0 * period * period;
+    assert!((d - want).abs() <= 1e-12 * want, "{d} against {want}");
 }
 
 #[test]
