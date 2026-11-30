@@ -852,6 +852,10 @@ const EQUAL_MEANS_K: f64 = 1e-6;
 ///    different mean);
 /// 3. equal-time steps (a step weighted by anything but its duration
 ///    would bias a mean).
+///
+/// The law is tested in tier 1 by `science`'s test of the same name
+/// (`energy_balance::seasonal_tests::land_and_sea_annual_means_are_equal`);
+/// this checks it holds on every published planet of the references.
 fn land_and_sea_annual_means_are_equal() {
     for (_, r, placement, state, _) in planets() {
         let Some(zonal) = zonal(state) else { continue };
@@ -876,7 +880,7 @@ fn band_of(x: f64) -> usize {
 
 /// For a cap or a belt, the band holding the edge is where the 12-step
 /// land mean crosses `ICE_LINE_TEMPERATURE`, to one band: the ice edge
-/// and the profile are one solve.
+/// and the profile are one solve. Only wet planets publish an edge.
 fn the_ice_edge_is_where_the_profile_crosses_t_ice() {
     let mut checked = 0;
     for (_, r, placement, state, _) in planets() {
@@ -917,6 +921,9 @@ fn the_ice_edge_is_where_the_profile_crosses_t_ice() {
         checked += 1;
     }
     println!("the ice edge was checked on {checked} cap or belt planets");
+    // A body that lays no ice publishes no edge, so only wet planets are
+    // counted: the references must hold at least one.
+    assert!(checked > 0, "no reference planet has a cap or a belt");
 }
 
 /// One `planet.surface.zonal.profile` node per published planet in the
@@ -936,15 +943,19 @@ fn the_seasonal_solve_runs_once_per_planet() {
     }
 }
 
-/// Source: the annual contrast from the equator to the pole of an
-/// Earth-like planet, 44 K, with the tolerance of mapgen1's study 42
-/// (§ 12): it holds for Earth's own diffusion `D_E` (a 1 d rotation).
-const EARTH_CONTRAST_K: (f64, f64) = (44.0, 3.0);
+/// Definition: the model's own annual contrast from the equator to the
+/// pole of Earth, 44.5 K, which tier 1 pins as a check against NCC81
+/// (`science`'s `earth_annual_contrast_is_a_check`;
+/// `docs/science/energy-balance-climate.md`, "What it checks on
+/// Earth"). Here it is only the bound a faster spinner passes.
+const MODEL_EARTH_CONTRAST_K: f64 = 44.5;
 
-/// The profile of the earth-like reference planet, printed: its annual
-/// contrast from the equator to the pole, and northern land warmer in
-/// July than in January (step 3 starts at the June solstice, step 9 at
-/// the December one).
+/// A regression net on the profile of the earth-like reference planet,
+/// not a check against a source: its annual contrast from the equator to
+/// the pole is positive and past the model's Earth's, since it spins
+/// faster than Earth; the bands' mean is its published temperature; and
+/// its northern land is warmer in July than in January (step 3 starts at
+/// the June solstice, step 9 at the December one).
 fn the_earth_like_profile() {
     let earth_like = ArchetypeId(Code::of("earth-like"));
     let r = &references()[EARTH_LIKE_REFERENCE];
@@ -966,68 +977,27 @@ fn the_earth_like_profile() {
     let half = ZONAL_BANDS / 2;
     let equator = (annual(half - 1) + annual(half)) / 2.0;
     let poles = (annual(0) + annual(ZONAL_BANDS - 1)) / 2.0;
-    let obliquity = state.spin.obliquity.value().0;
+    let contrast = equator - poles;
+    let surface = state.surface.as_ref().unwrap();
+    let rotation = state.spin.rotation_period.value().0;
     println!(
-        "{}: obliquity {obliquity:.1} deg, ice edge {:?}, ice share {:.3}, \
-         mean {:.2} K, equator {equator:.2} K, poles {poles:.2} K, contrast {:.2} K",
+        "{}: rotation {rotation:.3} d, ice edge {:?}, ice share {:.3}, \
+         equator {equator:.2} K, poles {poles:.2} K, contrast {contrast:.2} K",
         name(r, placement),
         zonal.ice_edge.value(),
         zonal.ice_share.value().get(),
-        state
-            .surface
-            .as_ref()
-            .unwrap()
-            .climate
-            .surface_temperature
-            .value()
-            .0,
-        equator - poles,
     );
-    let surface = state.surface.as_ref().unwrap();
-    println!(
-        "pressure {:.3} bar, rotation {:.3} d, ocean share {:?}, sources {:?}, mean of bands {:.3} K",
-        surface
-            .atmosphere
-            .as_ref()
-            .unwrap()
-            .surface_pressure
-            .value()
-            .0,
-        state.spin.rotation_period.value().0,
-        surface.water.ocean_share.map(|s| s.value().get()),
-        state
-            .sources
-            .iter()
-            .map(|s| s.flux.value().0)
-            .collect::<Vec<_>>(),
-        (0..ZONAL_BANDS).map(annual).sum::<f64>() / ZONAL_BANDS as f64,
-    );
-    println!("band: annual land K | land Jan, Jul | sea Jan, Jul");
-    for band in 0..ZONAL_BANDS {
-        println!(
-            "{band:>2}: {:.2} | {:.2} {:.2} | {:.2} {:.2}",
-            annual(band),
-            profile.land(band, 9).0,
-            profile.land(band, 3).0,
-            profile.sea(band, 9).0,
-            profile.sea(band, 3).0,
-        );
-    }
-    // The contrast of 44 K is Earth's, for a diffusion `D_E`. This planet
-    // spins at 0.062 d (the rocky law drew a spin near break-up) and the
-    // diffusion goes as the period squared: about a hundredth of Earth's,
-    // so little heat crosses the bands and the contrast is the local
-    // radiative one, past Earth's. A planet that spins faster than Earth
-    // never has a smaller contrast, so that bound is what is asserted.
-    let (contrast, tolerance) = EARTH_CONTRAST_K;
+    // This planet spins at 0.062 d (the rocky law drew a spin near
+    // break-up) and the diffusion goes as the period squared: about
+    // (0.062)² ≈ 1/260 of Earth's, so little heat crosses the bands and
+    // the contrast is near the local radiative one, past Earth's. A
+    // planet that spins faster than Earth never has a smaller contrast,
+    // so that bound is what is asserted.
+    assert!(rotation < 1.0, "the reference spins faster than Earth");
+    assert!(contrast > 0.0, "contrast {contrast:.2} K");
     assert!(
-        state.spin.rotation_period.value().0 < 1.0,
-        "the reference spins faster than Earth"
-    );
-    assert!(
-        equator - poles >= contrast - tolerance,
-        "contrast {:.2} K",
-        equator - poles
+        contrast > MODEL_EARTH_CONTRAST_K,
+        "contrast {contrast:.2} K"
     );
     let mean = (0..ZONAL_BANDS).map(annual).sum::<f64>() / ZONAL_BANDS as f64;
     assert!(
