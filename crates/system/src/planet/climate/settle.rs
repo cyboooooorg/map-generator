@@ -248,8 +248,10 @@ impl AlbedoMap for ClimateBody<'_> {
         climate.regulated
     }
     fn derived(&mut self, climate: &Pass) -> (f64, f64) {
+        let ice = self.ice(climate.temperature, &climate.air);
         (
-            self.derived_albedo(climate.temperature, &climate.air).get(),
+            self.derived_albedo(climate.temperature, &climate.air, ice)
+                .get(),
             self.emissivity_at(climate.temperature, &climate.air).get(),
         )
     }
@@ -331,8 +333,9 @@ pub(crate) fn pair_residuals(
     air: &Weights,
 ) -> (f64, f64) {
     residuals_of(body, albedo, emissivity, |body| {
+        let ice = body.ice(t, air);
         (
-            body.derived_albedo(t, air).get(),
+            body.derived_albedo(t, air, ice).get(),
             body.emissivity_at(t, air).get(),
         )
     })
@@ -566,8 +569,9 @@ pub(crate) fn warm_start(body: &mut ClimateBody) -> (Fraction, Fraction) {
     } else {
         pass.air
     };
+    let ice = body.ice(warm, &air);
     (
-        body.derived_albedo(warm, &air),
+        body.derived_albedo(warm, &air, ice),
         body.emissivity_at(warm, &air),
     )
 }
@@ -846,8 +850,9 @@ pub(crate) fn settle(body: &mut ClimateBody, start: (Fraction, Fraction)) -> Set
 pub(crate) fn frozen_at(body: &mut ClimateBody, co2: Bar) -> Settle {
     let held = body.co2.replace(co2);
     let air = inventory(body);
+    let ice = body.ice(ICE_COVERED_TEMPERATURE, &air);
     let start = (
-        body.derived_albedo(ICE_COVERED_TEMPERATURE, &air),
+        body.derived_albedo(ICE_COVERED_TEMPERATURE, &air, ice),
         body.emissivity_at(ICE_COVERED_TEMPERATURE, &air),
     );
     let settled = settle(body, start);

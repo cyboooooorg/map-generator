@@ -1,23 +1,91 @@
 //! The body the climate settles: its inputs, its numerics, and what it
 //! derives at a surface temperature (its albedo, its emissivity, its
-//! frost), with the caches of its columns and of its light's paths.
+//! frost, the annual energy balance profile its ice reads), with the
+//! caches of its columns, of its light's paths and of its profile's
+//! slope and co-albedos.
 //! Ported from `legacy-final:crates/mapgen/src/planet/climate.rs`
 //! (`Body`, l.1605-1785, and `derived_albedo_over`, l.2102-2128).
 
 use super::carbon::maximum_greenhouse;
+use super::wet::with_vapour;
 use super::{ClimateInputs, Numerics};
 use science::balance::PLATEAU_SURFACES;
+use science::balance::{LEAST_EMISSIVITY, skin};
 use science::balance::{
     earth_moist_plateau, earth_moist_plateau_under, moist_plateau, runaway_albedo, steam_share,
 };
+use science::constants::STEFAN_BOLTZMANN;
+use science::energy_balance::annual::{Annual, IceExtent};
+use science::energy_balance::diffusion::diffusion;
+use science::energy_balance::insolation::AnnualInsolation;
 use science::outgassing::column_pressure;
 use science::radiation::albedo::{ShortwaveCache, Underneath, shortwave_budget};
 use science::radiation::clouds::cloud_cover;
-use science::radiation::column::{ColumnCache, Profile};
+use science::radiation::column::{ColumnCache, Profile, outgoing_longwave};
 use science::radiation::gases::Weights;
 use science::radiation::veils::sulphuric_deck;
-use science::surface::{condensables, condense, cover, frost, frost_emissivity, ground_albedo};
-use science::units::{Bar, Fraction, Kelvin, Kilogram, WattPerSquareMetre};
+use science::surface::{
+    ICE_LINE_TEMPERATURE, Ice, condensables, condense, cover, frost, frost_emissivity,
+    ground_albedo,
+};
+use science::units::{
+    Bar, Fraction, Kelvin, Kilogram, Radian, WattPerSquareMetre, WattPerSquareMetreKelvin,
+};
+use std::collections::BTreeMap;
+
+/// Definition: the half-step of the centred difference that gives the
+/// longwave slope `B`, 1 K (the plan of #796, "The ice edge": study 42's
+/// 1.98 W m⁻² K⁻¹ is a secant over 284 to 290 K, whose curvature the
+/// test's ±0.03 spans).
+const SLOPE_STEP: Kelvin = Kelvin(1.0);
+
+/// The planet's own ice thresholds ([`ClimateBody::thresholds`]): the
+/// lowest mean with partial ice, under which it is white, and the
+/// highest mean with ice, over which it keeps none, each the turning
+/// point of the branch of edges taken with the slope and the co-albedos
+/// at that turning point; whether both iterations converged.
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "the fixed point reads it from #796's next step")
+)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Thresholds {
+    /// The branch's coldest end, `T_cov`.
+    pub covered: Kelvin,
+    /// The branch's warmest end, `T_free`.
+    pub free: Kelvin,
+    /// Whether both settled within the numerics' `albedo_tolerance` in
+    /// `albedo_iterations` steps (else each is its last iterate).
+    pub converged: bool,
+}
+
+/// What the annual energy balance takes of the body's own solve at a
+/// temperature and an air: the longwave slope `B`, W m⁻² K⁻¹, and the
+/// co-albedos free of ice and under ice.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Linear {
+    slope: f64,
+    free: f64,
+    ice: f64,
+}
+
+/// The key of [`Linear`]: the exact bits of the temperature and of each
+/// gas of the air.
+type LinearKey = [u64; 9];
+
+fn linear_key(t: Kelvin, air: &Weights) -> LinearKey {
+    [
+        t.0.to_bits(),
+        air.n2.to_bits(),
+        air.co2.to_bits(),
+        air.h2o.to_bits(),
+        air.ch4.to_bits(),
+        air.nh3.to_bits(),
+        air.so2.to_bits(),
+        air.o2.to_bits(),
+        air.ar.to_bits(),
+    ]
+}
 
 /// A body whose climate is being solved (legacy `Body`): its inputs, the
 /// numerics of the solve, the CO₂ its frozen branch holds (`None`: the
@@ -41,6 +109,12 @@ pub(crate) struct ClimateBody<'a> {
     pub collapse_capped: bool,
     pub columns: ColumnCache,
     pub shortwave: ShortwaveCache,
+    /// The exact annual insolation of its obliquity, built once.
+    pub insolation: AnnualInsolation,
+    /// The slope and co-albedos found, by the exact bits of the
+    /// temperature and the air ([`ClimateBody::longwave_slope`],
+    /// [`ClimateBody::co_albedos`]): a repeat returns the same bits.
+    linear: BTreeMap<LinearKey, Linear>,
 }
 
 impl<'a> ClimateBody<'a> {
@@ -55,6 +129,8 @@ impl<'a> ClimateBody<'a> {
             collapse_capped: false,
             columns: ColumnCache::default(),
             shortwave: ShortwaveCache::default(),
+            insolation: AnnualInsolation::new(annual_tilt(inputs.obliquity)),
+            linear: BTreeMap::new(),
         }
     }
 
@@ -106,21 +182,20 @@ impl<'a> ClimateBody<'a> {
         frost(&condensate, i.frozen_co2, i.so2_frost, t, air)
     }
 
-    /// What lies under its air at `t` under `air`: the ground's albedo
-    /// ([`ground_albedo`] of its [`cover`]: its water when it is wet,
-    /// none otherwise, its frost, its obliquity, whether it is locked,
-    /// under its air's pressure), the water clouds ([`cloud_cover`] of its
+    /// What lies under its air at `t` under `air` with `ice` on its
+    /// ground: the ground's albedo ([`ground_albedo`] of its [`cover`]:
+    /// its water when it is wet, none otherwise, its frost, the ice, under
+    /// its air's pressure), the water clouds ([`cloud_cover`] of its
     /// vapour) and the sulphuric deck ([`sulphuric_deck`] of its SO₂'s
     /// partial pressure).
-    pub(crate) fn underneath(&mut self, t: Kelvin, air: &Weights) -> Underneath {
+    pub(crate) fn underneath(&mut self, t: Kelvin, air: &Weights, ice: Ice) -> Underneath {
         let water = if self.wet() {
             self.inputs.water
         } else {
             Kilogram(0.0)
         };
         let frost = self.frost(t, air);
-        let i = self.inputs;
-        let covered = cover(t, water, i.radius, &frost, i.obliquity, i.locked);
+        let covered = cover(t, water, self.inputs.radius, &frost, ice);
         Underneath {
             ground: ground_albedo(&covered, Bar(air.total())),
             clouds: cloud_cover(t, Bar(air.h2o)),
@@ -128,14 +203,16 @@ impl<'a> ClimateBody<'a> {
         }
     }
 
-    /// Its Bond albedo at `t` under `air`: the [`shortwave_budget`] of
-    /// its partial pressures at each star's temperature and metallicity,
-    /// through the ozone its
-    /// air's O₂ holds under that star ([`super::Light::ozone`]), over the
-    /// same [`Underneath`]
-    /// ([`ClimateBody::underneath`]), weighted by the stars' flux (#592).
-    pub(crate) fn derived_albedo(&mut self, t: Kelvin, air: &Weights) -> Fraction {
-        let under = self.underneath(t, air);
+    /// Its Bond albedo at `t` under `air` with `ice` on its ground: the
+    /// [`shortwave_budget`] of its partial pressures at each star's
+    /// temperature and metallicity, through the ozone its air's O₂ holds
+    /// under that star ([`super::Light::ozone`]), over the same
+    /// [`Underneath`] ([`ClimateBody::underneath`]), weighted by the
+    /// stars' flux (#592). The ice is the caller's
+    /// ([`ClimateBody::ice`] for the climate's own), so the co-albedos
+    /// ([`ClimateBody::co_albedos`]) call it with no recursion.
+    pub(crate) fn derived_albedo(&mut self, t: Kelvin, air: &Weights, ice: Ice) -> Fraction {
+        let under = self.underneath(t, air, ice);
         let weights = self.weights();
         let i = self.inputs;
         let gases = air.partial_pressures();
@@ -158,6 +235,164 @@ impl<'a> ClimateBody<'a> {
             })
             .sum();
         Fraction::new(mean.clamp(0.0, 1.0)).expect("a mean of fractions is a fraction")
+    }
+
+    /// The ice its climate lays on its ground at `t` under `air`: a
+    /// tidally locked rotator's 42 K ice line until #604 ([`Ice::Locked`]),
+    /// the extent of its annual energy balance profile otherwise
+    /// ([`ClimateBody::ice_extent`]).
+    pub(crate) fn ice(&mut self, t: Kelvin, air: &Weights) -> Ice {
+        if self.inputs.locked {
+            Ice::Locked
+        } else {
+            Ice::Extent(self.ice_extent(t, air))
+        }
+    }
+
+    /// The slope `B = dOLR/dT` of the outgoing flux its solve balances
+    /// at `t` under `air` (the plan of #796, "The ice edge"): the centred
+    /// difference over ±[`SLOPE_STEP`] of its surface's emissivity at `t`
+    /// times the climate's column ([`Profile::CLIMATE`]) over the air, the
+    /// relative humidity held for a wet body (its vapour at each end
+    /// [`with_vapour`] of its [`ClimateBody::water_column`], as the wet
+    /// balance builds it), the air's own otherwise. The column's
+    /// stratosphere sits at the [`skin`] of the light it absorbs free of
+    /// ice ([`ClimateBody::co_albedos`]). An airless surface sends out
+    /// `ε σ T⁴`.
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "the fixed point reads it from #796's next step")
+    )]
+    pub(crate) fn longwave_slope(&mut self, t: Kelvin, air: &Weights) -> WattPerSquareMetreKelvin {
+        WattPerSquareMetreKelvin(self.linear(t, air).slope)
+    }
+
+    /// Its co-albedos at `t` under `air`, free of ice and under ice: `1 −`
+    /// its Bond albedo ([`ClimateBody::derived_albedo`]) with no ice on
+    /// its ground ([`Ice::None`]) and with ice over the whole disc as far
+    /// as its water reaches ([`Ice::Full`]).
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "the fixed point reads it from #796's next step")
+    )]
+    pub(crate) fn co_albedos(&mut self, t: Kelvin, air: &Weights) -> (Fraction, Fraction) {
+        let linear = self.linear(t, air);
+        (fraction(linear.free), fraction(linear.ice))
+    }
+
+    /// Its annual energy balance at `t` under `air`: the global-mean
+    /// insolation `Q` ([`ClimateBody::starlight`] at albedo 0), the
+    /// slope `B` ([`ClimateBody::longwave_slope`]), the diffusion `D`
+    /// ([`diffusion`] of the air on its rotation period) and its
+    /// co-albedos ([`ClimateBody::co_albedos`]).
+    pub(crate) fn annual(&mut self, t: Kelvin, air: &Weights) -> Annual {
+        let linear = self.linear(t, air);
+        Annual {
+            q: self.starlight(fraction(0.0)),
+            b: WattPerSquareMetreKelvin(linear.slope),
+            d: diffusion(&air.partial_pressures(), self.inputs.rotation_period),
+            free: fraction(linear.free),
+            ice: fraction(linear.ice),
+        }
+    }
+
+    /// Its ice at the global mean `t` under `air`: the edge on the stable
+    /// branch of its [`ClimateBody::annual`] balance there
+    /// ([`Annual::extent`]).
+    pub(crate) fn ice_extent(&mut self, t: Kelvin, air: &Weights) -> IceExtent {
+        self.annual(t, air).extent(t, &self.insolation)
+    }
+
+    /// Its ice thresholds under `air` (the plan of #796, "The ice edge"):
+    /// `T_cov` solves `T = T_min(B(T), a(T))`, the lowest mean of the
+    /// branch of edges ([`Annual::branch`]) taken at `T` itself, iterated
+    /// from [`ICE_LINE_TEMPERATURE`] until a step moves it by less than
+    /// the numerics' `albedo_tolerance`, at most `albedo_iterations`
+    /// steps; `T_free` the same with the highest mean. An iteration that
+    /// does not settle returns its last iterate (a threshold is a start
+    /// point) and clears `converged`.
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "the fixed point reads it from #796's next step")
+    )]
+    pub(crate) fn thresholds(&mut self, air: &Weights) -> Thresholds {
+        let (covered, settled_cold) = self.turning(air, |branch| branch.covered.1);
+        let (free, settled_warm) = self.turning(air, |branch| branch.free.1);
+        Thresholds {
+            covered,
+            free,
+            converged: settled_cold && settled_warm,
+        }
+    }
+
+    /// The fixed point `T = end(branch at T)` of [`ClimateBody::thresholds`],
+    /// and whether it settled.
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "the fixed point reads it from #796's next step")
+    )]
+    fn turning(
+        &mut self,
+        air: &Weights,
+        end: impl Fn(&science::energy_balance::annual::Branch) -> Kelvin,
+    ) -> (Kelvin, bool) {
+        let numerics = self.numerics;
+        let mut t = ICE_LINE_TEMPERATURE;
+        for _ in 0..numerics.albedo_iterations {
+            let next = end(&self.annual(t, air).branch(&self.insolation));
+            let settled = (next.0 - t.0).abs() < numerics.albedo_tolerance.0;
+            t = next;
+            if settled {
+                return (t, true);
+            }
+        }
+        (t, false)
+    }
+
+    /// The slope and co-albedos at `t` under `air`, found once per exact
+    /// temperature and air.
+    fn linear(&mut self, t: Kelvin, air: &Weights) -> Linear {
+        let key = linear_key(t, air);
+        if let Some(found) = self.linear.get(&key) {
+            return *found;
+        }
+        let free = self.derived_albedo(t, air, Ice::None);
+        let ice = self.derived_albedo(t, air, Ice::Full);
+        let light = self.starlight(free);
+        let e = self
+            .emissivity_at(t, air)
+            .get()
+            .clamp(LEAST_EMISSIVITY, 1.0);
+        let outgoing = |body: &mut Self, surface: f64| {
+            if air.total() <= 0.0 {
+                return e * STEFAN_BOLTZMANN * surface.powi(4);
+            }
+            let gases = if body.wet() {
+                with_vapour(air, surface, body.water_column())
+            } else {
+                *air
+            };
+            let i = body.inputs;
+            e * outgoing_longwave(
+                &gases.partial_pressures(),
+                i.longwave_ozone(),
+                Kelvin(surface),
+                skin(light),
+                i.gravity,
+                Profile::CLIMATE,
+                &mut body.columns,
+            )
+            .0
+        };
+        let h = SLOPE_STEP.0;
+        let slope = (outgoing(self, t.0 + h) - outgoing(self, t.0 - h)) / (2.0 * h);
+        let found = Linear {
+            slope,
+            free: 1.0 - free.get(),
+            ice: 1.0 - ice.get(),
+        };
+        self.linear.insert(key, found);
+        found
     }
 
     /// The emissivity of its surface at `t` under `air`
@@ -253,4 +488,23 @@ impl<'a> ClimateBody<'a> {
         self.greenhouse = Some(co2);
         co2
     }
+}
+
+/// `x` as a fraction, held within 0 to 1.
+fn fraction(x: f64) -> Fraction {
+    Fraction::new(x.clamp(0.0, 1.0)).expect("a value held within 0 to 1 is a fraction")
+}
+
+/// The tilt the annual insolation reads of an `obliquity` from 0 to π:
+/// `β` and `π − β` light every latitude alike over a year (the
+/// declination only changes sign, and the annual mean takes both;
+/// `Definition:`), so a retrograde spin folds back into `[0, π/2]`.
+fn annual_tilt(obliquity: Radian) -> Radian {
+    let beta = obliquity.0.rem_euclid(std::f64::consts::TAU);
+    let beta = if beta > std::f64::consts::PI {
+        std::f64::consts::TAU - beta
+    } else {
+        beta
+    };
+    Radian(beta.min(std::f64::consts::PI - beta))
 }

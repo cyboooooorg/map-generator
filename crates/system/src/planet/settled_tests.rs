@@ -686,10 +686,9 @@ fn earth_has_its_climate() {
     // The cloud cover the climate settles under.
     let inputs = ClimateInputs::of(&earth.bare, &rot, Bar(0.0)).unwrap();
     let air = air_of(c);
-    let clouds = ClimateBody::new(&inputs, Numerics::DEFAULT)
-        .underneath(Kelvin(t), &air)
-        .clouds
-        .get();
+    let mut body = ClimateBody::new(&inputs, Numerics::DEFAULT);
+    let ice = body.ice(Kelvin(t), &air);
+    let clouds = body.underneath(Kelvin(t), &air, ice).clouds.get();
     assert!(
         (clouds - EARTH_CLOUDS).abs() <= EARTH_CLOUDS_WINDOW,
         "{clouds}"
@@ -724,14 +723,14 @@ fn earth_has_its_climate() {
             .collect(),
         ..inputs
     };
-    let albedo = ClimateBody::new(&inputs, Numerics::DEFAULT).derived_albedo(
-        Kelvin(t),
-        &Weights {
-            h2o: air.h2o,
-            co2: air.co2,
-            ..measured(0.0)
-        },
-    );
+    let measured_air = Weights {
+        h2o: air.h2o,
+        co2: air.co2,
+        ..measured(0.0)
+    };
+    let mut body = ClimateBody::new(&inputs, Numerics::DEFAULT);
+    let ice = body.ice(Kelvin(t), &measured_air);
+    let albedo = body.derived_albedo(Kelvin(t), &measured_air, ice);
     println!(
         "measured air: Bond albedo {} (the reference Earth's {})",
         albedo.get(),

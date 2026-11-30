@@ -136,8 +136,9 @@ fn the_albedo_is_the_flux_weighted_budgets() {
         h2o: surface_vapour(EARTH_SURFACE, water).0,
         ..inputs.air
     };
-    let derived = body.derived_albedo(EARTH_SURFACE, &air).get();
-    let under = body.underneath(EARTH_SURFACE, &air);
+    let ice = body.ice(EARTH_SURFACE, &air);
+    let derived = body.derived_albedo(EARTH_SURFACE, &air, ice).get();
+    let under = body.underneath(EARTH_SURFACE, &air, ice);
     let mut cache = ShortwaveCache::default();
     let gases = air.partial_pressures();
     let mut budget = |star: Kelvin| {
@@ -292,7 +293,8 @@ fn collapse_iterations_is_converged() {
         co2: inputs.carbon.0,
         ..inputs.air
     };
-    let albedo = body.derived_albedo(ICE_COVERED_TEMPERATURE, &air);
+    let ice = body.ice(ICE_COVERED_TEMPERATURE, &air);
+    let albedo = body.derived_albedo(ICE_COVERED_TEMPERATURE, &air, ice);
     let e = body.emissivity_at(ICE_COVERED_TEMPERATURE, &air);
     let light = body.starlight(albedo);
     let c = collapsed_climate(&mut body, light, &air, e);

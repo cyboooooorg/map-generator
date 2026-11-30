@@ -673,7 +673,8 @@ fn collapse_tolerance_is_converged() {
             co2: inputs.carbon.0,
             ..inputs.air
         };
-        let albedo = body.derived_albedo(ICE_COVERED_TEMPERATURE, &air);
+        let ice = body.ice(ICE_COVERED_TEMPERATURE, &air);
+        let albedo = body.derived_albedo(ICE_COVERED_TEMPERATURE, &air, ice);
         let e = body.emissivity_at(ICE_COVERED_TEMPERATURE, &air);
         let light = body.starlight(albedo);
         collapsed_climate(&mut body, light, &air, e)
@@ -1504,7 +1505,8 @@ fn a_dry_acid_air_settles_through_the_deck_onset() {
             near += 1;
         }
         let mut body = ClimateBody::new(&inputs, Numerics::DEFAULT);
-        let derived = body.derived_albedo(c.temperature, &c.air);
+        let ice = body.ice(c.temperature, &c.air);
+        let derived = body.derived_albedo(c.temperature, &c.air, ice);
         let mut t_eq = |a: Fraction| (body.starlight(a).0 / STEFAN_BOLTZMANN).powf(0.25);
         let gap = (t_eq(derived) - t_eq(c.bond_albedo)).abs();
         assert!(

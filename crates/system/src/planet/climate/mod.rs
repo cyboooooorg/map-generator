@@ -45,6 +45,8 @@ pub(crate) mod settle;
 pub(crate) mod wet;
 
 #[cfg(test)]
+mod body_tests;
+#[cfg(test)]
 mod branches_tests;
 #[cfg(test)]
 mod carbon_tests;

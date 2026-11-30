@@ -1,0 +1,216 @@
+//! Tier 1: the annual energy balance profile the body derives (its
+//! longwave slope, its co-albedos, its ice extent and its thresholds) on
+//! Earth's body of the climate tests, a 75° body and a dry body. The
+//! plan's `thresholds_converge` is the `converged` assertion of the three
+//! threshold tests, which would otherwise solve the same thresholds
+//! twice.
+
+use super::ClimateInputs;
+use super::Numerics;
+use super::body::ClimateBody;
+use super::fixture::earth;
+use science::balance::EARTH_DRY_AIR;
+use science::energy_balance::annual::{Edge, Orientation};
+use science::energy_balance::diffusion::D_E;
+use science::habitable::OCEAN_MASS;
+use science::radiation::gases::Weights;
+use science::radiation::ozone::ozone_column;
+use science::surface::{ICE_LINE_TEMPERATURE, surface_vapour};
+use science::units::{Bar, Degree, Kelvin, Kilogram, Radian};
+
+/// Source: Earth's average surface temperature, 288 K (NASA Earth fact
+/// sheet, nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html).
+const EARTH_SURFACE: Kelvin = Kelvin(288.0);
+
+/// Source: the solver's longwave slope on Earth's column, 1.98 W m⁻² K⁻¹
+/// (study 42, § 3; study 32), with the plan of #796's tolerance, the
+/// curvature over the study's 284 to 290 K secant.
+const EARTH_B: (f64, f64) = (1.98, 0.03);
+
+/// Source: the solver's co-albedos on Earth at 288 K, ice-free and under
+/// ice, 1 − 0.2796 and 1 − 0.5271 (study 42, § 4), rounded as the plan
+/// of #796 takes them, with its tolerance.
+const EARTH_CO_ALBEDOS: (f64, f64, f64) = (0.720, 0.473, 0.002);
+
+/// Calibration: the band of Earth's ice share at 288 K the user approved
+/// for `ICE_LINE_TEMPERATURE` (plan of #796, "The ice edge"; study 42,
+/// § 5): about a tenth of the disc, Antarctica's 2.7 % and the sea ice's
+/// 6.7 % (`docs/science/planet-atmospheres.md`, "Calibration of the ice
+/// line").
+const EARTH_ICE_BAND: (f64, f64) = (0.092, 0.112);
+
+/// Definition: the step above `T_cov` at which the extent is read in the
+/// thresholds test, 0.01 K, and the tolerance on its share, 0.01 (plan of
+/// #796).
+const ABOVE_COVERED: (f64, f64) = (0.01, 0.01);
+
+/// Source: a tilt past 54.7°, where `P₂(cos β)` changes sign and the ice
+/// forms as a belt (Rose, Cronin & Bitz 2017, *ApJ* 846, 28, § 2).
+const BELT_TILT: Degree = Degree(75.0);
+
+/// Earth's body of the climate tests: the reference Earth at 1 au keeping
+/// its present ocean, not run away, under Earth's dry air
+/// ([`EARTH_DRY_AIR`]) and the ozone its O₂ holds under each star
+/// ([`ozone_column`]), as the albedo of the Earth tests reads it.
+fn earth_inputs() -> ClimateInputs {
+    let mut inputs = earth();
+    inputs.water = OCEAN_MASS;
+    inputs.runaway = false;
+    inputs.air = EARTH_DRY_AIR.weights();
+    for light in &mut inputs.sources {
+        light.ozone = ozone_column(Bar(EARTH_DRY_AIR.o2), light.effective_temperature);
+    }
+    inputs
+}
+
+/// [`earth_inputs`] at a tilt of `obliquity`.
+fn tilted(obliquity: Degree) -> ClimateInputs {
+    ClimateInputs {
+        obliquity: Radian::from(obliquity),
+        ..earth_inputs()
+    }
+}
+
+/// [`earth_inputs`] with no water.
+fn dry() -> ClimateInputs {
+    ClimateInputs {
+        water: Kilogram(0.0),
+        ..earth_inputs()
+    }
+}
+
+/// The air of `body` at `t`: its inventory with the vapour its surface
+/// holds there ([`surface_vapour`] of its water column).
+fn air_at(body: &mut ClimateBody, t: Kelvin) -> Weights {
+    let water = body.water_column();
+    Weights {
+        h2o: surface_vapour(t, water).0,
+        ..body.inputs.air
+    }
+}
+
+#[test]
+fn earth_longwave_slope() {
+    let inputs = earth_inputs();
+    let mut body = ClimateBody::new(&inputs, Numerics::DEFAULT);
+    let air = air_at(&mut body, EARTH_SURFACE);
+    let b = body.longwave_slope(EARTH_SURFACE, &air).0;
+    let d = body.annual(EARTH_SURFACE, &air).d.0;
+    println!(
+        "Earth's body at 288 K: B {b:.4} W m⁻² K⁻¹; D {d:.4} against D_E {:.3} \
+         (its rotation period {} s)",
+        D_E.0, inputs.rotation_period.0
+    );
+    assert!((b - EARTH_B.0).abs() <= EARTH_B.1, "{b}");
+}
+
+#[test]
+fn earth_co_albedos() {
+    let inputs = earth_inputs();
+    let mut body = ClimateBody::new(&inputs, Numerics::DEFAULT);
+    let air = air_at(&mut body, EARTH_SURFACE);
+    let (free, ice) = body.co_albedos(EARTH_SURFACE, &air);
+    println!(
+        "Earth's co-albedos at 288 K: {:.4} free, {:.4} under ice",
+        free.get(),
+        ice.get()
+    );
+    let (want_free, want_ice, tolerance) = EARTH_CO_ALBEDOS;
+    assert!((free.get() - want_free).abs() <= tolerance, "{free:?}");
+    assert!((ice.get() - want_ice).abs() <= tolerance, "{ice:?}");
+}
+
+#[test]
+fn earth_ice_share_stays_in_its_band() {
+    let inputs = earth_inputs();
+    let mut body = ClimateBody::new(&inputs, Numerics::DEFAULT);
+    let air = air_at(&mut body, EARTH_SURFACE);
+    let extent = body.ice_extent(EARTH_SURFACE, &air);
+    println!("Earth's ice at 288 K: {extent:?}");
+    let share = extent.share.get();
+    assert!(
+        (EARTH_ICE_BAND.0..=EARTH_ICE_BAND.1).contains(&share),
+        "{share}"
+    );
+    assert!(matches!(extent.edge, Edge::Cap(_)), "{extent:?}");
+}
+
+#[test]
+fn earth_thresholds() {
+    let inputs = earth_inputs();
+    let mut body = ClimateBody::new(&inputs, Numerics::DEFAULT);
+    let air = air_at(&mut body, EARTH_SURFACE);
+    let thresholds = body.thresholds(&air);
+    println!("Earth's thresholds: {thresholds:?}");
+    assert!(thresholds.converged, "{thresholds:?}");
+    let (covered, free) = (thresholds.covered.0, thresholds.free.0);
+    assert!(
+        covered < ICE_LINE_TEMPERATURE.0 && ICE_LINE_TEMPERATURE.0 < free,
+        "{thresholds:?}"
+    );
+    // Just above `T_cov` the edge sits at the branch's coldest end.
+    let above = Kelvin(covered + ABOVE_COVERED.0);
+    let extent = body.ice_extent(above, &air);
+    let branch = body.annual(above, &air).branch(&body.insolation);
+    assert_eq!(branch.orientation, Orientation::Cap);
+    let minimum = 1.0 - branch.covered.0.get();
+    println!("its ice at T_cov + 0.01 K: {extent:?}, the branch's minimum {minimum:.4}");
+    assert!(
+        (extent.share.get() - minimum).abs() <= ABOVE_COVERED.1,
+        "{extent:?} against {minimum}"
+    );
+}
+
+#[test]
+fn a_high_tilt_body_belts() {
+    let inputs = tilted(BELT_TILT);
+    let mut body = ClimateBody::new(&inputs, Numerics::DEFAULT);
+    let air = air_at(&mut body, EARTH_SURFACE);
+    let thresholds = body.thresholds(&air);
+    println!("the 75° body's thresholds: {thresholds:?}");
+    assert!(thresholds.converged, "{thresholds:?}");
+    let (covered, free) = (thresholds.covered.0, thresholds.free.0);
+    assert!(
+        covered < ICE_LINE_TEMPERATURE.0 && ICE_LINE_TEMPERATURE.0 < free,
+        "{thresholds:?}"
+    );
+    let middle = Kelvin(0.5 * (covered + free));
+    let extent = body.ice_extent(middle, &air);
+    println!("its ice at {:.2} K: {extent:?}", middle.0);
+    assert!(matches!(extent.edge, Edge::Belt(_)), "{extent:?}");
+}
+
+#[test]
+fn a_dry_body_has_thresholds() {
+    let inputs = dry();
+    let mut body = ClimateBody::new(&inputs, Numerics::DEFAULT);
+    let air = air_at(&mut body, EARTH_SURFACE);
+    let (free, ice) = body.co_albedos(EARTH_SURFACE, &air);
+    assert_eq!(free, ice);
+    let thresholds = body.thresholds(&air);
+    println!("the dry body's thresholds: {thresholds:?}, co-albedo {free:?}");
+    let (covered, warm) = (thresholds.covered.0, thresholds.free.0);
+    assert!(thresholds.converged, "{thresholds:?}");
+    assert!(covered.is_finite() && warm.is_finite(), "{thresholds:?}");
+    assert!(covered < warm, "{thresholds:?}");
+}
+
+#[test]
+fn the_cache_changes_nothing() {
+    let inputs = earth_inputs();
+    let bits = |body: &mut ClimateBody| {
+        let air = air_at(body, EARTH_SURFACE);
+        let b = body.longwave_slope(EARTH_SURFACE, &air).0;
+        let (free, ice) = body.co_albedos(EARTH_SURFACE, &air);
+        [b.to_bits(), free.get().to_bits(), ice.get().to_bits()]
+    };
+    let cold = bits(&mut ClimateBody::new(&inputs, Numerics::DEFAULT));
+    // Warm: other temperatures solved first, then the same one twice.
+    let mut warm = ClimateBody::new(&inputs, Numerics::DEFAULT);
+    for t in [250.0, 287.0, 289.0, 300.0] {
+        let air = air_at(&mut warm, Kelvin(t));
+        warm.annual(Kelvin(t), &air);
+    }
+    assert_eq!(bits(&mut warm), cold);
+    assert_eq!(bits(&mut warm), cold);
+}
