@@ -395,7 +395,9 @@ impl SeasonalProfile {
     /// # Errors
     ///
     /// `ProfileBands` when either has not [`ZONAL_BANDS`] rows, and
-    /// `NotFinite` for a NaN or an infinite temperature.
+    /// `NotFinite` for a NaN or an infinite temperature, under the
+    /// profile's path in the planet state, `surface.zonal.profile` (as
+    /// the interior's samples are checked under `interior.samples`).
     pub fn new(
         land: Vec<[Kelvin; SEASON_STEPS]>,
         sea: Vec<[Kelvin; SEASON_STEPS]>,
@@ -408,7 +410,7 @@ impl SeasonalProfile {
         }
         if land.iter().chain(&sea).flatten().any(|t| !t.0.is_finite()) {
             return Err(ContractError::NotFinite {
-                code: "planet.surface.zonal.profile".to_owned(),
+                code: "surface.zonal.profile".to_owned(),
             });
         }
         Ok(Self { land, sea })
@@ -618,10 +620,14 @@ mod tests {
             SeasonalProfile::new(rows(35, 280.0), rows(36, 280.0)),
             Err(ContractError::ProfileBands { land: 35, sea: 36 })
         );
-        assert!(matches!(
+        // The timeline names the value by its own path, as it does
+        // `interior.samples`, not by a cause code of the engine.
+        assert_eq!(
             SeasonalProfile::new(rows(ZONAL_BANDS, f64::NAN), rows(ZONAL_BANDS, 280.0)),
-            Err(ContractError::NotFinite { .. })
-        ));
+            Err(ContractError::NotFinite {
+                code: "surface.zonal.profile".to_owned()
+            })
+        );
     }
 
     #[test]
