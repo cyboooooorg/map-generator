@@ -320,25 +320,36 @@ range of #450, which no physics sets. The decision below moves the top
 to 4300 K; this section says so in the present once that change is on
 `main`.
 
-**The top: 4300 K, the hottest published surface.** The system engine
-bounds a surface only by the second law: it never settles hotter than
-its hottest star (study 41, issue #775), far past any column it can
-model. Inside published physics the bound is lower. Turbet et al. 2020
-ran their radiative-convective steam columns over surface temperatures
-"from 300 to 4300 K" and hold their fit valid "as far as surface
-temperature remains between 300 and 4300 K" (§ 2.1, § 2.2); no
-published steam or CO₂ profile reaches higher (study 41, in
-[planet atmospheres](planet-atmospheres.md)). The engine already holds
-that value, `science::steam::PUBLISHED_SURFACE_TOP`, and marks a planet
-past it with `planet.climate.past-published-profiles`; the map reads the
-same constant, so the bound has one source and one code path. The
-engine tests the planet's global mean against it, the map each cell's
-step: a planet under 4300 K on average with a hotter step gets the
-map's note without the engine's mark.
+**The top: 4300 K, the hottest published surface.** The system
+engine's search for a surface temperature stops at the effective
+temperature of the hottest star that lights the body (the second law;
+study 41, issue #775), save a lower bound it keeps above that ceiling
+and the internal heat a greenhouse amplifies; a body without a star
+searches to 10⁶ K. That is far past any column the engine can model.
+The published profiles stop lower. Turbet et al. 2020 ran their
+"inverse radiative-convective" steam columns, convective from the
+ground, over surface temperatures "from 300 to 4300 K" and hold their
+fit valid "as far as surface temperature remains between 300 and
+4300 K" (§ 2.1, § 2.2); no published steam or CO₂ profile reaches
+5000 K, and the radiative-convective ones, which let the air settle its
+own structure, stop near 2200 K at an equilibrium temperature near
+1000 K (study 41, in
+[planet atmospheres](planet-atmospheres.md)). The 4300 K top is the
+hottest surface of any published profile, the convective family's. The
+engine holds that value, `science::steam::PUBLISHED_SURFACE_TOP`, and
+marks a planet whose global mean lies past it with
+`planet.climate.past-published-profiles`. Once #841 lands the map will
+read the same constant, so the bound has one source and one code path;
+it will test each cell's step, not the global mean, so a planet under
+4300 K on average with a hotter step will get the map's note without
+the engine's mark.
 
-**What it covers.** On the tier-2 check grid the hottest steps of the
-reference planets are 3804.8 K (MGS 43177 c, global mean 3701.8 K),
-3568.9 K (MGS 65909 d) and 3455.7 K (MGS 43177 b), measured on `main`
+**What it covers.** On the tier-2 check grid, with the synthetic
+±4 km height ramp of `the_map_mean_matches_the_global_mean` (a dry
+runaway is all land, so its lowest cells are warmed by the lapse
+term), the hottest steps of the reference planets are 3804.8 K
+(MGS 43177 c, global mean 3701.8 K), 3568.9 K (MGS 65909 d) and
+3455.7 K (MGS 43177 b), measured on `main`
 29728fb2 with a scratch probe, not committed. All three lie between
 3000 and 4300 K: they lose their climate fields under the old range and
 keep them under the new one.
@@ -360,7 +371,8 @@ gives (4300 − 20) / 65 535 = 0.065 K a step (0.045 K over 20 to
 - *The rock's boiling point*: silicate surfaces boil at 1 bar near
   3127 K (silica) and 3300 ± 300 K (forsterite) (Davies et al. 2020).
   Both lie under MGS 43177 c's 3805 K step, and that body's air held
-  about 1400 bar of steam and CO₂ in study 41's dump: a 1-bar boiling
+  about 1400 bar of steam and CO₂ in study 41's dump (engine 2d-4
+  inputs, not its air today): a 1-bar boiling
   point bounds no column the engine makes.
 
 **The bottom: 20 K** stays #450's definition, not studied here. No
@@ -404,6 +416,13 @@ grid is 154.3 K (MGS 20230 b).
 
 ### Where it departs from the science
 
+- **The stored range holds the temperature axis only.** Turbet et
+  al. 2020's 4300 K is the top of fits made for 1 to 30 S⊕ and 2.7 bar
+  to 27 kbar of pure steam; the hot reference planets lie at 51 to
+  1315 S⊕ with up to about 1200 bar of CO₂ in study 41's dump. Their
+  maps are drawn from a column outside the sources on those axes,
+  which the engine does not mark. A map with a step past 4300 K gets no
+  climate fields at all.
 - **γ depends on the pressure only.** The air's opacity is the stronger
   control (Fan et al. 2023), and γ is capped at Forget et al.'s 0.50:
   Venus and Titan get mountaintops warmer than they should.

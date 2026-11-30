@@ -53,9 +53,6 @@ engine version.
 - Modify: `docs/science/surface-temperature.md` (new `### The stored
   range` under `## In the app`, after `### The check of the map's mean`;
   a new numbered entry under `## Sources`)
-- Modify: `docs/science/planet-atmospheres.md` (study 41's "two lie past
-  4300 K … reference 6 c", near l. 3922: say it held then, and that
-  MGS 43177 c now settles at 3701.8 K, hottest map step 3804.8 K)
 
 - [ ] **Step 1:** Write the section: what is stored (three `u16` fields,
   20 to 4300 K, 0.0653 K a step); why 4300 K (Turbet et al. 2020's
@@ -76,7 +73,8 @@ engine version.
 - [ ] **Step 2:** Add Turbet et al. 2020 (A&A 638, A41,
   doi:10.1051/0004-6361/201937151, arXiv:1911.08878) and Davies et al.
   2020 (copy the reference from `planet-atmospheres.md`) to `## Sources`.
-- [ ] **Step 3:** Fix the study 41 sentence in `planet-atmospheres.md`.
+- [ ] **Step 3:** (Dropped: `planet-atmospheres.md` already marks study
+  41's table as history and gives MGS 43177 c's 3701.8 K.)
 - [ ] **Step 4:** Run `mise run ci` (markdownlint, `docs:check`, the
   tier-1 page guardrail). Expected: green.
 - [ ] **Step 5:** Commit the spec, the plan and the pages:
@@ -101,6 +99,7 @@ engine version.
   4300.5)
 - Modify: `crates/regression/tests/planets.rs:943-1018`
 - Modify: `crates/world/README.md:117,122,143`
+- Modify: `crates/cli/README.md:144` ("the stored 20 to 3000 K range")
 - Modify: `docs/science/surface-temperature.md` (`### The stored range`:
   the pending wording of Task 1 becomes the present)
 
@@ -137,7 +136,8 @@ engine version.
 - [ ] **Step 6:** Bump `ENGINE_VERSION` to the number agreed with
   mapgen3 (4 unless #636 lands first), History line: "stores the
   temperatures over 20 to 4300 K (#841)". Update `error.rs`'s example and
-  the README lines (117, 122, 143) to 20 to 4300 K, and turn the
+  the README lines (world 117, 122, 143; cli 144) to 20 to 4300 K, and
+  turn the
   pending wording of `### The stored range` into the present.
 - [ ] **Step 7:** `mise run ci`. Expected: green.
 - [ ] **Step 8:** Commit `feat(world)!: store the temperatures up to the

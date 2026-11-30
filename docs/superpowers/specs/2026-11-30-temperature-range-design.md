@@ -49,7 +49,9 @@ physics, with a sourced upper bound.
   resolution and no bound to justify, but it maps the extrapolated
   columns and gives each world its own quantization step.
 - C: one range up to the second-law ceiling. Never refuses a body, but a
-  step of about 0.3 K and maps of columns with no published profile.
+  step of 0.17 K or coarser (study 41's 11 313 K star already; the
+  engine draws stars up to 8 M☉, `science::stellar::MAX_MASS`) and
+  maps of columns with no published profile.
 - Rejected: a rock bound. Silicate melting lies under surfaces the
   engine publishes legitimately, and the 1-bar boiling points (3127 K
   silica, 3300 ± 300 K forsterite, Davies et al. 2020, study 41) are
