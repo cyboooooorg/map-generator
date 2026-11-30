@@ -93,7 +93,8 @@ it without parsing a sentence:
 - The code follows the grammar of a cause `Code` (dotted segments of
   `[a-z][a-z0-9-]*`) and starts with its crate: `contract.` for this
   one, then `science.`, `system.`, `world.`, `catalogue.`, `adapters.`,
-  `cli.` (`contract.not-finite: code=keyframe.date`,
+  `cli.`, and `figures.` for the figures tool
+  (`contract.not-finite: code=keyframe.date`,
   `science.stellar.before-zams: zams=0.1`).
 - Parameters are named and carry no unit: the variant's doc comment
   gives it. Numbers, codes and designations are written as they are;
@@ -104,7 +105,9 @@ it without parsing a sentence:
   that error's text, unchanged (`SystemError::Contract(NoSource)` shows
   `contract.no-source`). One that carries a foreign error (`io::Error`,
   `serde_json::Error`) shows its own code, then that error's text, last
-  and unquoted (`cli.io: disk full`).
+  and unquoted (`cli.io: disk full`), after its parameters if it has
+  any (`figures.io: path="/x/a.svg", disk full`): a reader takes the
+  `key=value` pairs from the left and the rest as that text.
 
 Each crate's README lists its own codes. The contract's:
 

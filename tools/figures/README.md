@@ -23,6 +23,22 @@ cargo run -q -p figures -- --out DIR   # write somewhere else
 `--check` writes nothing: it prints each missing or stale figure by name
 and exits 1. `mise run docs:check` runs it first.
 
+## Error codes
+
+An error stops the run with exit code 1 and prints one line in the
+workspace's error format (see "Error codes" in
+[`crates/timeline/README.md`](../../crates/timeline/README.md)), checked
+by `science::assert_error_codes!`:
+
+| Code | Parameters | When |
+| --- | --- | --- |
+| `figures.draw` | the backend's text, last | The drawing backend refused an element |
+| `figures.invalid-font` | | The committed font did not register |
+| `figures.io` | `path` (quoted), then the system's text, last | A figure file or its directory could not be read or written |
+
+A usage error (an unknown flag) is not one of them: it prints the usage
+and exits 2.
+
 ## Adding a figure
 
 1. Write a function `fn my_figure() -> Result<String, FigureError>` that
