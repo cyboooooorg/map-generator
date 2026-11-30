@@ -73,8 +73,8 @@ fn the_statistics_of_a_known_step_series() {
 }
 
 #[test]
-fn a_temperature_past_3000_k_is_an_error() {
-    let f = forcing(|s| if s == 5 { 3000.5 } else { 280.0 }, IceEdge::None, 0.0);
+fn a_temperature_past_the_published_top_is_an_error() {
+    let f = forcing(|s| if s == 5 { 4300.5 } else { 280.0 }, IceEdge::None, 0.0);
     let grid = Grid::new(4);
     let (st, sea) = sea_steps(&f, &grid);
     let err = fields(&st, &f, &grid, &sea).unwrap_err();
@@ -82,7 +82,7 @@ fn a_temperature_past_3000_k_is_an_error() {
         err,
         ClimateError::TemperatureOutOfRange {
             cell: 0,
-            kelvin: 3000.5
+            kelvin: 4300.5
         }
     );
 }
@@ -100,10 +100,17 @@ fn a_temperature_under_20_k_is_an_error() {
 
 #[test]
 fn the_range_bounds_are_stored() {
-    let f = forcing(|s| if s == 0 { 20.0 } else { 3000.0 }, IceEdge::None, 0.0);
+    let f = forcing(|s| if s == 0 { 20.0 } else { 4300.0 }, IceEdge::None, 0.0);
     let grid = Grid::new(4);
     let (st, sea) = sea_steps(&f, &grid);
     assert!(fields(&st, &f, &grid, &sea).is_ok());
+}
+
+/// The top is the hottest surface of Turbet et al. 2020's steam
+/// profiles, "between 300 and 4300 K" (§ 2.1, arXiv:1911.08878).
+#[test]
+fn the_top_is_the_hottest_published_surface() {
+    assert_eq!(TEMPERATURE_RANGE.1, 4300.0);
 }
 
 #[test]

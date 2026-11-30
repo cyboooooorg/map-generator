@@ -85,8 +85,8 @@ mod tests {
                 => ClimateError::NoZonalProfile
                 => "world.climate.no-zonal-profile",
             ClimateError::TemperatureOutOfRange { .. }
-                => ClimateError::TemperatureOutOfRange { cell: 7, kelvin: 3500.5 }
-                => "world.climate.temperature-out-of-range: cell=7, kelvin=3500.5",
+                => ClimateError::TemperatureOutOfRange { cell: 7, kelvin: 4300.5 }
+                => "world.climate.temperature-out-of-range: cell=7, kelvin=4300.5",
             ClimateError::UnknownGas { .. }
                 => ClimateError::UnknownGas { gas: "xe".into() }
                 => "world.climate.unknown-gas: gas=xe",

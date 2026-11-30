@@ -315,11 +315,6 @@ whose step temperature falls outside it, or is not a number, is never
 clamped: the world keeps its relief, gets no climate fields, and the
 CLI reports the note `world.climate.temperature-out-of-range` (#837).
 
-**Pending (#841).** The code still stores 20 to 3000 K, the acceptance
-range of #450, which no physics sets. The decision below moves the top
-to 4300 K; this section says so in the present once that change is on
-`main`.
-
 **The top: 4300 K, the hottest published surface.** The system
 engine's search for a surface temperature stops at the effective
 temperature of the hottest star that lights the body (the second law;
@@ -338,11 +333,13 @@ own structure, stop near 2200 K at an equilibrium temperature near
 hottest surface of any published profile, the convective family's. The
 engine holds that value, `science::steam::PUBLISHED_SURFACE_TOP`, and
 marks a planet whose global mean lies past it with
-`planet.climate.past-published-profiles`. Once #841 lands the map will
-read the same constant, so the bound has one source and one code path;
-it will test each cell's step, not the global mean, so a planet under
-4300 K on average with a hotter step will get the map's note without
-the engine's mark.
+`planet.climate.past-published-profiles`. The map reads the same
+constant (`world::climate::TEMPERATURE_RANGE`, world engine 5, #841),
+so the bound has one source and one code path. Before #841 the range was
+20 to 3000 K, the acceptance range of #450, which no physics sets. The
+map tests each cell's step, not the global mean, so a planet under
+4300 K on average with a hotter step gets the map's note without the
+engine's mark.
 
 **What it covers.** On the tier-2 check grid, with the synthetic
 ±4 km height ramp of `the_map_mean_matches_the_global_mean` (a dry
@@ -351,8 +348,8 @@ term), the hottest steps of the reference planets are 3804.8 K
 (MGS 43177 c, global mean 3701.8 K), 3568.9 K (MGS 65909 d) and
 3455.7 K (MGS 43177 b), measured on `main`
 29728fb2 with a scratch probe, not committed. All three lie between
-3000 and 4300 K: they lose their climate fields under the old range and
-keep them under the new one.
+3000 and 4300 K: they lost their climate fields under the old range
+and keep them under the new one; a tier-2 test pins all three.
 
 **The resolution.** A 16-bit integer holds 65 535 steps, so the range
 gives (4300 − 20) / 65 535 = 0.065 K a step (0.045 K over 20 to

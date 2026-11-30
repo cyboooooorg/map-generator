@@ -22,8 +22,9 @@ use timeline::EngineVersion;
 /// another version are never read.
 ///
 /// History: 3 stores the temperature statistics and the sea ice
-/// (`climate.*`).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(3);
+/// (`climate.*`); 5 stores the temperatures over 20 to 4300 K instead
+/// of 20 to 3000 K (#841; 4 is taken by #636).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(5);
 
 pub use error::WorldError;
 pub use fields::{Field, FieldId, Storage, Values, World};

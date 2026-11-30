@@ -114,12 +114,12 @@ distance to the nearest sea cell over the band's land mean, no cap), then
 
 | Code | Content |
 | --- | --- |
-| `climate.temperature.mean` | Mean of the twelve steps, K, `u16` over 20 to 3000 K |
+| `climate.temperature.mean` | Mean of the twelve steps, K, `u16` over 20 to 4300 K |
 | `climate.temperature.warmest` | Warmest step, K |
 | `climate.temperature.coldest` | Coldest step, K |
 | `climate.sea-ice` | 1 on a sea cell inside the ice edge, `u8` |
 
-A step temperature outside 20 to 3000 K is
+A step temperature outside 20 to 4300 K is
 `ClimateError::TemperatureOutOfRange`, never clamped; the CLI reports it
 as a note and keeps the relief. See [the surface temperature
 page](../../docs/science/surface-temperature.md#in-the-app).
@@ -140,7 +140,7 @@ page](../../docs/science/surface-temperature.md#in-the-app).
 | `world.climate.no-zonal-profile` | | The keyframe has no zonal climate |
 | `world.climate.unknown-gas` | `gas` | The air holds a gas without a weight field in the radiation laws; fatal |
 | `world.climate.unknown-ice-edge` | | The ice edge is of a kind the map does not know; fatal |
-| `world.climate.temperature-out-of-range` | `cell`, `kelvin` | A cell's step temperature is outside 20 to 3000 K or not a number; the CLI keeps the relief and reports it as a note |
+| `world.climate.temperature-out-of-range` | `cell`, `kelvin` | A cell's step temperature is outside 20 to 4300 K or not a number; the CLI keeps the relief and reports it as a note |
 
 ## Ports
 
