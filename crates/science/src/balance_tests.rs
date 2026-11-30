@@ -529,9 +529,11 @@ fn warming(added: PartialPressures, argon_cp: f64) -> f64 {
 /// 2. With argon's own heat capacity, it warms more than with N₂'s.
 ///    Definition: the dry adiabatic lapse is `g / c_p` per unit mass
 ///    (`R / c_p` in `d ln T / d ln p` per mole), and argon's `c_p` is
-///    below N₂'s, 20.786 against 29.12 J/(mol·K), 520 against 1040
-///    J/(kg·K) (Chase 1998 via the NIST WebBook): the steeper slope warms
-///    the surface under the same emission.
+///    below N₂'s, 20.786 against 29.124 J/(mol·K) at 298.15 K, 520
+///    against 1040 J/(kg·K) (Chase 1998, NIST-JANAF tables Ar-001 and
+///    N-023): the steeper slope warms the surface under the same
+///    emission. The override takes a constant, so argon "as N₂" holds
+///    N₂'s 298.15 K value, within 0.1 % of N₂'s own from 100 to 300 K.
 #[test]
 fn argon_warms_as_air_broadens_and_its_slope_steepens() {
     let argon = PartialPressures {

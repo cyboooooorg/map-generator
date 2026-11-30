@@ -7,6 +7,7 @@
 use super::*;
 use crate::balance::{self, PLATEAU_SURFACES, SIMPSON_NAKAJIMA_W_M2, earth_moist_plateau};
 use crate::constants::{MARS_SURFACE_GRAVITY, STANDARD_GRAVITY, STEFAN_BOLTZMANN};
+use crate::radiation::gases::heat_capacity::STANDARD_TEMPERATURE;
 use crate::radiation::ozone::EARTH_OZONE_COLUMN;
 use crate::radiation::test_points::{
     EARTH_AIR, EARTH_MEASURED_AIR, EARTH_PRESSURE_BAR, EARTH_SURFACE_K, NO_OZONE, PER_MILLION,
@@ -799,6 +800,108 @@ fn thin_steam_stays_on_the_plateau_at_680_k() {
     );
 }
 
+/// Source: rows of the JANAF tables as `docs/science/gas-heat-capacity.md`
+/// prints them ("The tables"), J mol⁻¹ K⁻¹: CO₂ at 200 K, 32.359
+/// (C-095), water vapour at 200 K, 33.349 (H-064), and N₂ at 100 and
+/// 200 K, 29.104 and 29.107 (N-023) (Chase 1998).
+const JANAF_ROWS: (f64, f64, (f64, f64)) = (32.359, 33.349, (29.104, 29.107));
+
+/// Definition: temperatures, K, at which the column's heat capacities
+/// are checked: the 200 K row, Venus's surface (737 K, NASA Venus Fact
+/// Sheet), CO₂'s condensation on a cold world (170 K), and the middle of
+/// N₂'s 100 to 200 K rows (150 K).
+const CP_TEMPERATURES: (f64, f64, f64, f64) = (200.0, 737.0, 170.0, 150.0);
+
+fn pure_co2() -> DryAir {
+    DryAir::of(
+        &PartialPressures {
+            co2: 1.0,
+            ..PartialPressures::default()
+        },
+        BARE_SURFACE_K,
+    )
+}
+
+/// The dry adiabat `d T / d ln p = T R / c_p(T)` reads CO₂'s heat
+/// capacity at the step's temperature: its 200 K row as printed, and the
+/// tables at Venus's 737 K (`docs/science/gas-heat-capacity.md`, "The dry
+/// adiabat").
+#[test]
+fn dry_adiabat_reads_cp_at_its_temperature() {
+    let air = pure_co2();
+    let (cold, venus, _, _) = CP_TEMPERATURES;
+    let (co2_200, _, _) = JANAF_ROWS;
+    let expected = cold * MOLAR_GAS_CONSTANT / co2_200;
+    assert!((lapse(&air, cold, 0.0) / expected - 1.0).abs() < 1e-12);
+    let expected = venus * MOLAR_GAS_CONSTANT / molar_heat_capacity(HeatGas::Co2, venus);
+    assert!((lapse(&air, venus, 0.0) / expected - 1.0).abs() < 1e-12);
+}
+
+/// CO₂'s pseudo-adiabat reads its own heat capacity and the rest of the
+/// air's at the step's temperature (study 45, § 4).
+#[test]
+fn co2_pseudo_adiabat_reads_its_cp_at_t() {
+    let air = DryAir::of(
+        &PartialPressures {
+            co2: 0.5,
+            n2: 0.4,
+            ar: 0.1,
+            ..PartialPressures::default()
+        },
+        BARE_SURFACE_K,
+    );
+    let (_, _, t, _) = CP_TEMPERATURES;
+    let p = air.pressure;
+    let condensate = co2_condensate(t);
+    let expected = pseudo_adiabat(
+        t,
+        p,
+        co2_saturation_bar_over(t, condensate),
+        co2_latent_j_mol_over(t, condensate),
+        (0.4 * molar_heat_capacity(HeatGas::N2, t) + 0.1 * AR_HEAT_CAPACITY) / 0.5,
+        molar_heat_capacity(HeatGas::Co2, t),
+    );
+    let got = co2_lapse(&air, t, p, condensate);
+    assert!(
+        (got / expected - 1.0).abs() < 1e-12,
+        "{got} against {expected}"
+    );
+}
+
+/// A pure vapour's dry slope reads water's own table, H-064, at 200 K:
+/// 33.349, where the Shomate fit the column used to read gave 1.2 % more.
+#[test]
+fn steam_follows_h064() {
+    let air = pure_co2();
+    let (cold, _, _, _) = CP_TEMPERATURES;
+    let (_, steam_200, _) = JANAF_ROWS;
+    let expected = cold * MOLAR_GAS_CONSTANT / steam_200;
+    assert!((lapse(&air, cold, 1.0) / expected - 1.0).abs() < 1e-12);
+}
+
+/// An air with no gas left beside the condensable falls back to N₂, read
+/// at the step's temperature: at 150 K, midway between N₂'s 100 and 200 K
+/// rows (Review Focus 4 of the plan).
+#[test]
+fn airless_rest_falls_back_to_nitrogen_at_t() {
+    let (_, _, _, t) = CP_TEMPERATURES;
+    let (_, _, (n2_100, n2_200)) = JANAF_ROWS;
+    let expected = (n2_100 + n2_200) / 2.0;
+    let close = |got: f64| (got - expected).abs() < 1e-12;
+    assert!(close(pure_co2().cp_without_co2(t)));
+    let nitrogen = DryAir::of(
+        &PartialPressures {
+            n2: 1.0,
+            ..PartialPressures::default()
+        },
+        BARE_SURFACE_K,
+    );
+    assert!(close(nitrogen.cp_without_n2(t)));
+    assert!(close(
+        DryAir::of(&PartialPressures::default(), BARE_SURFACE_K).cp(t)
+    ));
+}
+
 /// Argon's heat capacity, 5/2 R (Chase 1998 through the NIST WebBook),
 /// sets the dry slope `d ln T / d ln p = R / c_p` of pure argon at 2/5,
 /// and Earth's argon, 0.93 % of its dry air's moles, lowers the air's
@@ -815,7 +918,7 @@ fn argon_has_a_monatomic_gass_heat_capacity() {
         },
         BARE_SURFACE_K,
     );
-    let slope = MOLAR_GAS_CONSTANT / argon.cp;
+    let slope = MOLAR_GAS_CONSTANT / argon.cp(BARE_SURFACE_K);
     assert!((slope / MONATOMIC_SLOPE - 1.0).abs() < 1e-4, "{slope}");
 
     // Source: dry air, NASA Earth fact sheet: 78.08 % N₂, 20.95 % O₂,
@@ -832,9 +935,10 @@ fn argon_has_a_monatomic_gass_heat_capacity() {
     /// argon's heat capacity), within 0.1 %: its last printed digit and
     /// the code's heat capacities, rounded at 298.15 K.
     const EARTH_DRY_CP: f64 = 29.09;
-    let cp = DryAir::of(&air, BARE_SURFACE_K).cp;
+    let cp = DryAir::of(&air, BARE_SURFACE_K).cp(STANDARD_TEMPERATURE.0);
     assert!((cp / EARTH_DRY_CP - 1.0).abs() < 1e-3, "{cp}");
-    let without = DryAir::of(&PartialPressures { ar: 0.0, ..air }, BARE_SURFACE_K).cp;
+    let without =
+        DryAir::of(&PartialPressures { ar: 0.0, ..air }, BARE_SURFACE_K).cp(STANDARD_TEMPERATURE.0);
     assert!(without > cp, "{without} {cp}");
 }
 
@@ -1342,9 +1446,8 @@ fn a_saturated_nitrogen_column_follows_its_saturation_curve() {
         );
         let measured = olr / (STEFAN_BOLTZMANN * surface_k.powi(4));
         let up = nitrogen_saturation_k(surface_bar / std::f64::consts::E);
-        let dry = surface_k
-            * (-MOLAR_GAS_CONSTANT / molar_heat_capacity(HeatGas::N2, STANDARD_TEMPERATURE.0))
-                .exp();
+        let dry =
+            surface_k * (-MOLAR_GAS_CONSTANT / molar_heat_capacity(HeatGas::N2, surface_k)).exp();
         println!(
             "{surface_k} K, {surface_bar:.5} bar: off its curve by {worst:.5} K (bound {bound:.5}); \
              one e-fold up {up:.3} K (dry adiabat {dry:.3} K); OLR {measured:.4} of σT⁴ \
