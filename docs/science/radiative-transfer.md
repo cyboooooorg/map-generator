@@ -611,9 +611,15 @@ for the diffuse streams.
   set so that its flux times $\mu_0$ is $S_0/4$, is the least biased
   single angle for the absorbed light; the daytime-weighted $1/2$
   biases the albedo high (study 46, § 1).
-- *What stays diffuse:* the haze on top and the water clouds' layer are
-  each one reflectance and transmission pair with no beam of their own,
-  so the light that crosses them is all diffuse below them, as today.
+- *The pairs with no angle:* the haze on top and the water clouds' layer
+  are each one calibrated reflectance and transmission pair, which says
+  nothing of angles. They reflect the beam into the diffuse stream at
+  their $R$ and pass it on as a beam at their $T$, with no slant of their
+  own. Turning all the light they pass diffuse instead would make the
+  albedo jump as the haze or the cloud cover leaves zero (by about 0.0016
+  on Earth), a step the climate's root finders would meet. The water
+  clouds' share is a cover times an albedo: most of what it passes is the
+  clear sky's, still a beam.
 
 **Rayleigh scattering.** Molecules much smaller than the wavelength scatter
 light with a cross-section that falls as $\lambda^{-4}$, so the blue is
