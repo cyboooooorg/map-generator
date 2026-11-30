@@ -565,16 +565,16 @@ plane facing the Sun, i.e. times $\mu_0$; the article itself was not
 opened):
 
 $$
-R_{dir} = \frac{\omega\left[(1 - k\mu_0)(\alpha_2 + k\gamma_3)
-  - (1 + k\mu_0)(\alpha_2 - k\gamma_3)E^2
-  - 2kE(\gamma_3 - \alpha_2\mu_0)E_0\right]}
+R_{dir} = \frac{\omega\left[(1 - k\mu_0)(\alpha_2 + k\gamma_3) -
+  (1 + k\mu_0)(\alpha_2 - k\gamma_3)E^2 -
+  2kE(\gamma_3 - \alpha_2\mu_0)E_0\right]}
   {(1 - k^2\mu_0^2)\left[k + \gamma_1 + (k - \gamma_1)E^2\right]}
 $$
 
 $$
-T_{dir,diff} = \frac{\omega\left[2kE(\gamma_4 + \alpha_1\mu_0)
-  - E_0\left((1 + k\mu_0)(\alpha_1 + k\gamma_4)
-  - (1 - k\mu_0)(\alpha_1 - k\gamma_4)E^2\right)\right]}
+T_{dir,diff} = \frac{\omega\left[2kE(\gamma_4 + \alpha_1\mu_0) -
+  E_0\left((1 + k\mu_0)(\alpha_1 + k\gamma_4) -
+  (1 - k\mu_0)(\alpha_1 - k\gamma_4)E^2\right)\right]}
   {(1 - k^2\mu_0^2)\left[k + \gamma_1 + (k - \gamma_1)E^2\right]}
 $$
 
