@@ -294,6 +294,209 @@ pub(crate) fn layer_fast(absorption: f32, scattering: f32) -> (f32, f32) {
     (g2 * sinh_over / denominator, e / denominator)
 }
 
+/// Source: Cronin 2014 (*J. Atmos. Sci.* 71, 2994,
+/// doi:10.1175/JAS-D-13-0392.1, insolation-weighted cosine of the
+/// zenith angle): the single `μ₀` of a global-mean column least biased
+/// in the light it absorbs, with the beam set so that its flux times
+/// `μ₀` is `S₀/4` (`docs/science/radiative-transfer.md`, "The direct
+/// beam", the angle).
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "the per-level shortwave (#851) reads it from its next step"
+    )
+)]
+pub(crate) const INSOLATION_WEIGHTED_COS: f64 = 2.0 / 3.0;
+
+/// Source: Meador & Weaver 1980 (*J. Atmos. Sci.* 37, 630), `γ₃`, the
+/// share of the scattered beam sent upward, for a symmetric phase
+/// function (`g` = 0, Rayleigh's): `1/2` in every closure, Eddington's
+/// `(2 − 3gμ₀)/4` and PIFM's `1/2 − ¾gμ₀` alike (as
+/// `calc_two_stream_gammas_sw` of ECMWF's ecRad writes them).
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "the per-level shortwave (#851) reads it from its next step"
+    )
+)]
+const RAYLEIGH_GAMMA3: f64 = 0.5;
+
+/// Source: ECMWF's ecRad, `calc_reflectance_transmittance_sw`
+/// (`radiation_two_stream.F90`): the floor of `k² = γ₁² − γ₂²`, so that
+/// a layer that only scatters (`k` = 0, where the beam's fractions are
+/// 0/0) is solved with `k` = 1e-6.
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "the per-level shortwave (#851) reads it from its next step"
+    )
+)]
+const K_SQUARED_FLOOR: f64 = 1e-12;
+
+/// Source: ecRad, `calc_reflectance_transmittance_sw`: `μ₀` is moved
+/// when `|1 − kμ₀|` is within this many machine epsilons (of an `f64`).
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "the per-level shortwave (#851) reads it from its next step"
+    )
+)]
+const SINGULAR_EPSILONS: f64 = 1000.0;
+
+/// Source: ecRad, `calc_reflectance_transmittance_sw`: `μ₀` is then
+/// multiplied by one minus this many machine epsilons (of the working
+/// precision).
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "the per-level shortwave (#851) reads it from its next step"
+    )
+)]
+const SHIFT_EPSILONS: f64 = 10.0;
+
+/// A homogeneous layer under diffuse light and under the Sun's beam:
+/// its diffuse reflectance and transmission (those of [`layer`]), and,
+/// per unit of the beam's flux on a horizontal plane at its top, the
+/// beam it reflects into the upward diffuse stream, lets through
+/// unscattered, and scatters into the downward diffuse stream at its
+/// base.
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "the per-level shortwave (#851) reads it from its next step"
+    )
+)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Beam {
+    pub(crate) ref_diff: f64,
+    pub(crate) trans_diff: f64,
+    pub(crate) ref_dir: f64,
+    pub(crate) trans_dir_dir: f64,
+    pub(crate) trans_dir_diff: f64,
+}
+
+/// [`layer`] under a beam at cosine of zenith angle `mu0` too (see
+/// [`Beam`]): the direct solution of Meador & Weaver 1980 (*J. Atmos.
+/// Sci.* 37, 630, doi:10.1175/1520-0469(1980)037<0630:TSATRT>2.0.CO;2,
+/// eqs. 14 to 18, quoted from `calc_reflectance_transmittance_sw` of
+/// ECMWF's ecRad, which writes them multiplied through by `e^{−kτ}`
+/// against overflow and per unit of flux on a plane facing the Sun,
+/// i.e. times `μ₀`, divided out here; the article itself was not
+/// opened), with `γ₁`, `γ₂` those of [`layer`] (`D` = [`DIFFUSIVITY`]),
+/// `γ₃` = 1/2 (Rayleigh, [`RAYLEIGH_GAMMA3`]), `γ₄ = 1 − γ₃`,
+/// `α₁ = γ₁γ₄ + γ₂γ₃`, `α₂ = γ₁γ₃ + γ₂γ₄`, `k = √(γ₁² − γ₂²)`,
+/// `E = e^{−kτ}`, `E₀ = e^{−τ/μ₀}`:
+///
+/// - `R_dir = ω [(1 − kμ₀)(α₂ + kγ₃) − (1 + kμ₀)(α₂ − kγ₃)E²
+///   − 2kE(γ₃ − α₂μ₀)E₀] / ((1 − k²μ₀²)[k + γ₁ + (k − γ₁)E²])`,
+/// - `T_dir,diff = ω [2kE(γ₄ + α₁μ₀) − E₀((1 + kμ₀)(α₁ + kγ₄)
+///   − (1 − kμ₀)(α₁ − kγ₄)E²)] / (same)`,
+/// - `T_dir,dir = E₀`.
+///
+/// As ecRad does, `k²` is floored at [`K_SQUARED_FLOOR`], `μ₀` is moved
+/// off the 0/0 at `kμ₀ = 1` ([`SINGULAR_EPSILONS`], [`SHIFT_EPSILONS`]),
+/// and `R_dir` is clipped to `[0, 1]`, `T_dir,diff` to `[0, 1 − R_dir]`
+/// (`docs/science/radiative-transfer.md`, "The direct beam").
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "the per-level shortwave (#851) reads it from its next step"
+    )
+)]
+pub(crate) fn beam_layer(absorption: f64, scattering: f64, mu0: f64) -> Beam {
+    let (ref_diff, trans_diff) = layer(absorption, scattering);
+    let (ref_dir, trans_dir_dir, trans_dir_diff) = direct(absorption, scattering, mu0);
+    Beam {
+        ref_diff,
+        trans_diff,
+        ref_dir,
+        trans_dir_dir,
+        trans_dir_diff,
+    }
+}
+
+/// [`beam_layer`] with its diffuse pair from [`layer_fast`], for the
+/// many layers of the shortwave paths (within 1e-5 of it). The beam's
+/// fractions stay in double precision ([`direct`]): their numerators
+/// and denominators are differences of nearly equal terms when the layer
+/// barely absorbs (`k` → 0) or `kμ₀` is near 1, which single precision
+/// loses (ecRad's own comment says the routine is not secure in it).
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "the per-level shortwave (#851) reads it from its next step"
+    )
+)]
+#[inline]
+pub(crate) fn beam_layer_fast(absorption: f32, scattering: f32, mu0: f32) -> Beam {
+    let (ref_diff, trans_diff) = layer_fast(absorption, scattering);
+    let (ref_dir, trans_dir_dir, trans_dir_diff) =
+        direct(f64::from(absorption), f64::from(scattering), f64::from(mu0));
+    Beam {
+        ref_diff: f64::from(ref_diff),
+        trans_diff: f64::from(trans_diff),
+        ref_dir,
+        trans_dir_dir,
+        trans_dir_diff,
+    }
+}
+
+/// The beam's fractions of [`beam_layer`]: `(R_dir, T_dir,dir,
+/// T_dir,diff)`, per unit of the beam's flux on a horizontal plane.
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "the per-level shortwave (#851) reads it from its next step"
+    )
+)]
+fn direct(absorption: f64, scattering: f64, mu0: f64) -> (f64, f64, f64) {
+    let (absorption, scattering) = (absorption.max(0.0), scattering.max(0.0));
+    let tau = absorption + scattering;
+    if tau <= 0.0 {
+        return (0.0, 1.0, 0.0);
+    }
+    let d = DIFFUSIVITY;
+    let omega = scattering / tau;
+    let g1 = d * (1.0 - 0.5 * omega);
+    let g2 = d * 0.5 * omega;
+    let g3 = RAYLEIGH_GAMMA3;
+    let g4 = 1.0 - g3;
+    let alpha1 = g1 * g4 + g2 * g3;
+    let alpha2 = g1 * g3 + g2 * g4;
+    // k² = γ₁² − γ₂² = D² (1 − ω), from the absorption as in `layer`.
+    let k = (d * d * absorption / tau).max(K_SQUARED_FLOOR).sqrt();
+    let mut mu0 = mu0;
+    if (1.0 - k * mu0).abs() < SINGULAR_EPSILONS * f64::EPSILON {
+        mu0 *= 1.0 - SHIFT_EPSILONS * f64::EPSILON;
+    }
+    let e0 = (-(tau / mu0).max(0.0)).exp();
+    let e = (-k * tau).exp();
+    let e2 = e * e;
+    let k_mu0 = k * mu0;
+    let k_2_e = 2.0 * k * e;
+    // ecRad's factor without its μ₀: per unit of flux on a horizontal
+    // plane rather than on a plane facing the Sun.
+    let factor = omega / ((1.0 - k_mu0 * k_mu0) * (k + g1 + (k - g1) * e2));
+    let ref_dir = factor
+        * ((1.0 - k_mu0) * (alpha2 + k * g3)
+            - (1.0 + k_mu0) * (alpha2 - k * g3) * e2
+            - k_2_e * (g3 - alpha2 * mu0) * e0);
+    let trans_dir_diff = factor
+        * (k_2_e * (g4 + alpha1 * mu0)
+            - e0 * ((1.0 + k_mu0) * (alpha1 + k * g4) - (1.0 - k_mu0) * (alpha1 - k * g4) * e2));
+    let ref_dir = ref_dir.clamp(0.0, 1.0);
+    (ref_dir, e0, trans_dir_diff.clamp(0.0, 1.0 - ref_dir))
+}
+
 /// The layers above the ground, from the top down, stacked: their
 /// reflectance to the light from above (`down`) and from below (`up`),
 /// and their transmission.

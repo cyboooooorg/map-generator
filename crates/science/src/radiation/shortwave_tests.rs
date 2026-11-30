@@ -176,3 +176,123 @@ fn paths_do_not_depend_on_the_ground() {
         }
     }
 }
+
+/// The vertical scattering depth that, with `absorption` = `tau` − it,
+/// gives the beam layer `k μ₀ = target` at `μ₀` = 2/3: `k² = D² (1 − ω)`
+/// (Meador & Weaver 1980, eq. 18, with `γ₁ − γ₂ = D (1 − ω)` and
+/// `γ₁ + γ₂ = D`).
+fn depths_at_k_mu0(tau: f64, target: f64) -> (f64, f64) {
+    let k = target / INSOLATION_WEIGHTED_COS;
+    let absorption = tau * (k / DIFFUSIVITY).powi(2);
+    (absorption, tau - absorption)
+}
+
+/// Under a beam, the diffuse reflectance and transmission of a layer are
+/// still [`layer`]'s (Meador & Weaver 1980, eqs. 25 and 26: they do not
+/// depend on the beam).
+#[test]
+fn the_beam_layer_keeps_the_diffuse_layer() {
+    for (a, s) in [(0.01, 0.1), (1.0, 1.0), (5.0, 0.2)] {
+        let beam = beam_layer(a, s, INSOLATION_WEIGHTED_COS);
+        let (r, t) = layer(a, s);
+        assert!((beam.ref_diff - r).abs() < 1e-12, "{a} {s}: {beam:?}");
+        assert!((beam.trans_diff - t).abs() < 1e-12, "{a} {s}: {beam:?}");
+    }
+}
+
+/// A pure absorber (`ω` = 0) scatters none of the beam and transmits it
+/// as Beer's law says, `e^{−τ/μ₀}` (the reference page, "The direct
+/// beam", its limits).
+#[test]
+fn a_pure_absorber_transmits_the_beam_as_beer_says() {
+    for (tau, mu0) in [(0.01, 2.0 / 3.0), (0.7, 2.0 / 3.0), (3.0, 0.3), (0.5, 1.0)] {
+        let beam = beam_layer(tau, 0.0, mu0);
+        assert!(
+            (beam.trans_dir_dir - (-tau / mu0).exp()).abs() < 1e-12,
+            "{tau} {mu0}: {beam:?}"
+        );
+        assert_eq!(beam.ref_dir, 0.0, "{tau} {mu0}: {beam:?}");
+        assert_eq!(beam.trans_dir_diff, 0.0, "{tau} {mu0}: {beam:?}");
+    }
+}
+
+/// A layer that only scatters (`ω` = 1) loses none of the beam:
+/// `R_dir + T_dir,diff + e^{−τ/μ₀} = 1` (the reference page, "The direct
+/// beam", its limits).
+#[test]
+fn a_conservative_layer_loses_no_beam() {
+    for scattering in [0.01, 1.0, 30.0] {
+        for mu0 in [INSOLATION_WEIGHTED_COS, 0.2, 1.0] {
+            let beam = beam_layer(0.0, scattering, mu0);
+            let sum = beam.ref_dir + beam.trans_dir_dir + beam.trans_dir_diff;
+            assert!((sum - 1.0).abs() < 1e-9, "{scattering} {mu0}: {beam:?}");
+        }
+    }
+}
+
+/// Both fractions of the beam are 0/0 where `k μ₀ = 1` (the reference
+/// page, "The direct beam", its singularity): on either side of it the
+/// layer is finite and continuous.
+#[test]
+fn the_beam_layer_is_continuous_at_its_singularity() {
+    let mu0 = INSOLATION_WEIGHTED_COS;
+    for tau in [0.05, 1.0, 20.0] {
+        let (a_lo, s_lo) = depths_at_k_mu0(tau, 1.0 - 1e-6);
+        let (a_hi, s_hi) = depths_at_k_mu0(tau, 1.0 + 1e-6);
+        let lo = beam_layer(a_lo, s_lo, mu0);
+        let hi = beam_layer(a_hi, s_hi, mu0);
+        for (x, y) in [
+            (lo.ref_diff, hi.ref_diff),
+            (lo.trans_diff, hi.trans_diff),
+            (lo.ref_dir, hi.ref_dir),
+            (lo.trans_dir_dir, hi.trans_dir_dir),
+            (lo.trans_dir_diff, hi.trans_dir_diff),
+        ] {
+            assert!(x.is_finite() && y.is_finite(), "{tau}: {lo:?} {hi:?}");
+            assert!((x - y).abs() < 1e-6, "{tau}: {lo:?} {hi:?}");
+        }
+    }
+}
+
+/// A thick layer (`τ` = 1e4) neither overflows nor leaves the range of a
+/// fraction, whatever its single scattering albedo.
+#[test]
+fn a_thick_layer_stays_finite() {
+    for omega in [0.0, 0.5, 1.0] {
+        let beam = beam_layer(1e4 * (1.0 - omega), 1e4 * omega, INSOLATION_WEIGHTED_COS);
+        for x in [
+            beam.ref_diff,
+            beam.trans_diff,
+            beam.ref_dir,
+            beam.trans_dir_dir,
+            beam.trans_dir_diff,
+        ] {
+            assert!(
+                x.is_finite() && (0.0..=1.0).contains(&x),
+                "{omega}: {beam:?}"
+            );
+        }
+    }
+}
+
+/// [`beam_layer_fast`] is [`beam_layer`] in single precision, within 1e-5
+/// of it over the depths of [`the_fast_layer_is_the_layer`].
+#[test]
+fn the_fast_beam_layer_is_the_beam_layer() {
+    let mu0 = INSOLATION_WEIGHTED_COS;
+    for a in [0.0, 1e-7, 1e-4, 3e-3, 0.02, 0.5, 4.0, 80.0] {
+        for sc in [0.0, 1e-6, 1e-3, 0.05, 1.0, 20.0] {
+            let exact = beam_layer(a, sc, mu0);
+            let fast = beam_layer_fast(a as f32, sc as f32, mu0 as f32);
+            for (x, y) in [
+                (fast.ref_diff, exact.ref_diff),
+                (fast.trans_diff, exact.trans_diff),
+                (fast.ref_dir, exact.ref_dir),
+                (fast.trans_dir_dir, exact.trans_dir_dir),
+                (fast.trans_dir_diff, exact.trans_dir_diff),
+            ] {
+                assert!((x - y).abs() < 1e-5, "{a} {sc}: {fast:?} {exact:?}");
+            }
+        }
+    }
+}
