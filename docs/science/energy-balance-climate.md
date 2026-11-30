@@ -165,8 +165,20 @@ cycle over the continents".
   airless body keeps a capacity.
 - **The sea** holds a mixed layer: 75 m in NCC81 and in North, Mengel &
   Short (1983), 3.1 × 10⁸ J m⁻² K⁻¹ (derived). WK97 take 50 m, fitted to
-  their seasonal amplitudes. The model adds the air column above it:
-  3.20 × 10⁸ J m⁻² K⁻¹ for Earth, the value $\nu$ is fitted with.
+  their seasonal amplitudes. The model writes it $\rho_0 c_{p0} h$ with
+  TEOS-10's constants. TEOS-10 defines
+  $c_{p0} = 3991.867\,957\,119\,63$ J kg⁻¹ K⁻¹ exactly ("We adopt the
+  exact definition for $c_p^0$ to be the 15-digit value", eq. 3.3.3), and
+  "$c_{p0}\Theta$ can be regarded as the 'heat content' per unit mass of
+  seawater" (appendix A.14). It divides the continuity equation of an
+  ocean model by "a constant density $\rho_0$ (usually taken to be
+  1035 kg m⁻³, see Griffies (2004))" (appendix A.21). Over 75 m that is
+  3.10 × 10⁸ J m⁻² K⁻¹ (derived), NCC81's 4.7 B years (Julian year) to
+  0.04 %. Applying that whole-ocean reference density to the mixed layer
+  is the model's choice: it reproduces NCC81's capacity, the value the
+  75 m layer was fitted with. The model adds the air column above the
+  sea: 3.20 × 10⁸ J m⁻² K⁻¹ for Earth, the value $\nu$
+  is fitted with.
 - **One co-albedo per band.** Land and sea share the band's co-albedo,
   as in NCC81 ("For simplicity we have assumed the co-albedos for land
   and ocean areas to be the same"). With nothing else that acts on one
@@ -448,6 +460,17 @@ These hold once #796 lands:
 21. NASA Space Science Data Coordinated Archive,
     [Earth fact sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html):
     solar irradiance 1361.0 W m⁻².
+22. IOC, SCOR & IAPSO 2010, *The international thermodynamic equation of
+    seawater – 2010: Calculation and use of thermodynamic properties*,
+    Intergovernmental Oceanographic Commission, Manuals and Guides
+    No. 56, UNESCO, 196 pp.,
+    [TEOS-10 manual](https://www.teos-10.org/pubs/TEOS-10_Manual.pdf).
+    Read: § 3.3 (eq. 3.3.3, $c_{p0}$, p. 27), appendix A.14 ($c_{p0}\Theta$
+    as heat content, p. 99) and appendix A.21 ($\rho_0$, p. 117), printed
+    page numbers (PDF pages 37, 109 and 127).
+23. Griffies, S. M. 2004, *Fundamentals of Ocean Climate Models*,
+    Princeton University Press. Not reached; cited by TEOS-10 for
+    $\rho_0 = 1035$ kg m⁻³.
 
 The values marked "derived" were computed for study 42 from these
 sources and, for the solver's $B$ and co-albedos, from the engine's own
