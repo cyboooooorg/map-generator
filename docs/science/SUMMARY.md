@@ -34,6 +34,7 @@
 - [Planet atmospheres, climate and surface (part 2)](planet-atmospheres.md)
 - [How does axial tilt make climate zones and seasons?](axial-tilt-climate.md)
 - [How warm is each latitude, and how much do the seasons swing?](energy-balance-climate.md)
+- [How cold is a mountaintop, and how far inland do the seasons grow?](surface-temperature.md)
 - [Why is one side of a mountain range dry?](rain-shadows.md)
 - [How do impact craters form and fade?](impact-craters.md)
 - [Do all rocky planets have plate tectonics?](plate-tectonics.md)

@@ -325,7 +325,11 @@ called from the moisture pass of
   the saturation vapour pressure. Thinner air cools less: the rate falls
   with the pressure to the power 0.378, between Earth's 6.5 and Mars's
   0.998 °C per km at 0.007 bar (NASA Glenn). The power law between those two
-  points is a calibration, with no source.
+  points is a calibration, with no source. The ground does not cool like
+  the free air: its annual mean falls by about half the dry adiabat on
+  Earth and not at all on today's Mars. The rewrite's map takes a share
+  of the dry adiabat set by the surface pressure (0.40 at 1 bar)
+  ([How cold is a mountaintop?](surface-temperature.md)).
 - **Foehn is the textbook mechanism only.** The warmth is the latent heat of
   the rain wrung out on the climb. Elvidge & Renfrew (2016) show that air
   drawn down from aloft and turbulent mixing also warm the lee, and these
@@ -471,6 +475,7 @@ were computed for this article from sources 1 to 3 and from the code.
   option D "Moisture transport": why dry interiors and moisture bands were
   studied, and what was deferred.
 - Related articles: [How does axial tilt make climate zones and
-  seasons?](axial-tilt-climate.md), [Why are mountains lower on heavier
+  seasons?](axial-tilt-climate.md), [How cold is a mountaintop, and how
+  far inland do the seasons grow?](surface-temperature.md), [Why are mountains lower on heavier
   planets?](mountains-and-gravity.md), [What decides whether a world has
   an atmosphere?](atmospheres.md).
