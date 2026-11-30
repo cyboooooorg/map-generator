@@ -322,7 +322,7 @@ falls by 4.27 K. The engine's Earth numbers on this page (these two
 thresholds, the 10.57 % of the calibrations and the saddle-node below)
 are those of the climate tests' Earth, whose fixture turns in one day of
 86 400 s, not in the sidereal day: its $D$ is
-$(86\,400 / 86\,164.0905)^2 = 1.0055\,D_E$. They differ from study
+$(86\,400 / 86\,164.10)^2 = 1.0055\,D_E$. They differ from study
 42's 255.7 K and 292.7 K, which hold Earth's law inputs at 288 K ($B$ =
 1.98, co-albedos 0.720 and 0.473, $D_E$): the engine takes $B$ and the
 co-albedos at each threshold itself (at 255.082 K, $B$ = 1.64
@@ -581,6 +581,11 @@ The engine departs from the science in these ways:
     500, 125129, doi:10.1016/j.jmaa.2021.125129. Full text read in
     arXiv:1810.10081: the Legendre series of the annual-mean insolation
     (Theorem 1.1) and Fig. 8b, the same 54°.
+26. Petit, G. & Luzum, B. (eds.) 2010, *IERS Conventions (2010)*, IERS
+    Technical Note 36, Verlag des Bundesamts für Kartographie und
+    Geodäsie, Table 1.2: Earth's nominal mean angular velocity
+    ω = 7.292115 × 10⁻⁵ rad/s (GRS80), whose 2π / ω (about 86 164.10 s)
+    is the rotation $D_E$ holds for.
 
 The values marked "derived" were computed for study 42 from these
 sources and, for the solver's $B$ and co-albedos, from the engine's own

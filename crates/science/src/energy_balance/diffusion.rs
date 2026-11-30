@@ -24,9 +24,16 @@ use crate::units::{Second, WattPerSquareMetreKelvin};
 /// [`EARTH_AIR`] under [`EARTH_SIDEREAL_DAY`].
 pub const D_E: WattPerSquareMetreKelvin = WattPerSquareMetreKelvin(0.494);
 
-/// Source: Earth's sidereal day, 86 164.0905 s (IERS Conventions 2010,
-/// IERS Technical Note 36, Table 1.2): the rotation [`D_E`] holds for.
-pub const EARTH_SIDEREAL_DAY: Second = Second(86_164.090_5);
+/// Source: Earth's nominal mean angular velocity, ω = 7.292115 × 10⁻⁵
+/// rad/s (IERS Conventions 2010, IERS Technical Note 36, Table 1.2, after
+/// GRS80): its rotation against the stars, the Ω of Williams & Kasting's
+/// Coriolis scaling.
+pub const EARTH_ANGULAR_VELOCITY: f64 = 7.292_115e-5;
+
+/// Definition: Earth's rotation period against the stars, 2π / ω
+/// ([`EARTH_ANGULAR_VELOCITY`], about 86 164.10 s): the rotation [`D_E`]
+/// holds for.
+pub const EARTH_SIDEREAL_DAY: Second = Second(2.0 * std::f64::consts::PI / EARTH_ANGULAR_VELOCITY);
 
 /// Definition: the air [`D_E`] holds for, the model's Earth dry air
 /// ([`crate::balance::EARTH_DRY_AIR`]): [`diffusion`] reads its pressure,
