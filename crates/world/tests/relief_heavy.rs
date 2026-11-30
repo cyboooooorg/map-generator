@@ -1,6 +1,9 @@
-//! Tier 3: the relief of whole worlds at 60 km cells, measured against
-//! the published statistics of Earth, Mars and Venus. The planetary values
-//! below are test inputs, not engine constants.
+//! Tier 3: the relief of hand-built worlds at 60 km cells, for what no
+//! shared reference system matches: a wet Mars-like dichotomy and the
+//! extreme gravities. Earth's hypsometry and Hurst exponent, Venus's
+//! unimodality and the determinism are checked in tier 2 on the
+//! reference planets (`crates/regression/tests/relief.rs`, #637). The
+//! planetary values below are test inputs, not engine constants.
 
 use science::constants::{EARTH_MEAN_RADIUS, STANDARD_GRAVITY};
 use science::relief::crust::{MARS_CRUST, floating_height};
@@ -8,13 +11,10 @@ use science::relief::spectrum::{MAX_RELIEF_SCALE, relief_scale};
 use science::units::{Metre, MetrePerSecondSquared};
 use timeline::{PlanetState, Seed, TectonicRegime, Trace};
 use world::Values;
-use world::fixtures::{
-    MARS_RADIUS, earth_relief_fixture as earth, mars_relief_fixture as mars, relief_body as body,
-    venus_relief_fixture as venus,
-};
+use world::fixtures::{MARS_RADIUS, mars_relief_fixture as mars, relief_body as body};
 use world::grid::Grid;
 use world::relief::generate;
-use world::stats::{area_mean, area_quantile};
+use world::stats::area_quantile;
 
 const SEEDS: [u64; 3] = [1, 2, 3];
 const CELL: Metre = Metre(60e3);
@@ -75,57 +75,6 @@ fn report(label: &str, seed: u64, line: &str) {
     eprintln!("{label} seed {seed}: {line}");
 }
 
-#[test]
-#[ignore = "heavy: world at 60 km"]
-fn earth_like_has_earths_hypsometry() {
-    // ETOPO 2022 (NOAA NCEI, doi:10.25921/fd45-gt74), as the legacy test
-    // (generation.rs:3202). Asserted: the land share is one minus the
-    // ocean share, and over 70 % of the sea floor is deeper than 1 km.
-    // The 70 % floor is deliberately loose: it is the legacy's bound, set
-    // to catch a sea floor left shallow (the legacy's old ramp), not a fit
-    // to ETOPO's share. The share depends on the deep floor's depth, which
-    // W2 does not model yet (#317); a tighter bound would pin the code's
-    // current output rather than a source.
-    // The other published shares are printed, not asserted, because W2
-    // lacks the process that sets them (docs/science/mountains-and-gravity.md,
-    // "Where it departs"):
-    // - land under 500 m (45-75 %), above 2 km (4-15 %) and above 4 km
-    //   (0.5-4 %): no erosion and sedimentation, which pile the lowlands up
-    //   near sea level and wear the high land down (#635);
-    // - sea floor deeper than 6 km (under 3 %): no sea-floor age-depth law
-    //   for the deep floor (#317).
-    let mut failures = Vec::new();
-    for seed in SEEDS {
-        let mut trace = Trace::new();
-        let (grid, h) = heights(&earth(&mut trace), seed);
-        let land = |v: f32| v > 0.0;
-        let sea = |v: f32| v <= 0.0;
-        let total = share(&grid, &h, |_| true, land);
-        let low = share(&grid, &h, land, |v| v < 500.0);
-        let high = share(&grid, &h, land, |v| v > 2000.0);
-        let top = share(&grid, &h, land, |v| v > 4000.0);
-        let trench = share(&grid, &h, sea, |v| v < -6000.0);
-        let deep = share(&grid, &h, sea, |v| v < -1000.0);
-        let (min, max) = extremes(&h);
-        report(
-            "earth",
-            seed,
-            &format!(
-                "land {total:.3}, <500m {low:.3}, >2km {high:.3}, >4km {top:.3}, \
-                 sea >6km {trench:.4}, sea >1km {deep:.3}, min {min:.0}, max {max:.0}"
-            ),
-        );
-        let mut check = |name: &str, ok: bool| {
-            if !ok {
-                failures.push(format!("seed {seed}: {name}"));
-            }
-        };
-        check("land share is 1 - ocean share", (total - 0.29).abs() < 0.01);
-        check("sea floor deeper than 1 km over 0.70", deep > 0.70);
-    }
-    assert!(failures.is_empty(), "{failures:?}");
-}
-
 /// A census, not a check: it prints the Mars-like highland share and
 /// asserts nothing, so it passes whatever the code does.
 #[test]
@@ -158,35 +107,6 @@ fn mars_like_highland_share_census() {
             ),
         );
     }
-}
-
-#[test]
-#[ignore = "heavy: world at 60 km"]
-fn venus_like_is_unimodal() {
-    // Ford & Pettengill 1992 (JGR 97 E8, doi:10.1029/92JE01165): 80 % of
-    // the surface of Venus lies within 1 km of the mean radius. The bound
-    // is deliberately loose, a floor at the published share and not a band
-    // around it: W2 draws Venus's plains (DRY_PLAINS, calibrated on this
-    // share) but not its tesserae and rises, so the world may be flatter
-    // than Venus, and a band fitted to its output would pin the code
-    // rather than the source.
-    let mut failures = Vec::new();
-    for seed in SEEDS {
-        let mut trace = Trace::new();
-        let (grid, h) = heights(&venus(&mut trace), seed);
-        let mean = area_mean(&grid, &h);
-        let near = share(&grid, &h, |_| true, |v| (v - mean).abs() < 1000.0);
-        let (min, max) = extremes(&h);
-        report(
-            "venus",
-            seed,
-            &format!("within 1 km {near:.3}, min {min:.0}, max {max:.0}"),
-        );
-        if near < 0.8 {
-            failures.push(format!("seed {seed}: within 1 km {near}"));
-        }
-    }
-    assert!(failures.is_empty(), "{failures:?}");
 }
 
 /// Mean Haar fluctuation, in metres, of the north-south profiles of `h`
@@ -246,28 +166,21 @@ fn hurst(state: &PlanetState, seed: u64) -> (f64, Vec<f64>) {
     (slope, f)
 }
 
+/// A census, not a check: it prints the Mars-like Hurst exponent and
+/// asserts nothing, so it passes whatever the code does.
 #[test]
 #[ignore = "heavy: world at 60 km"]
-fn relief_has_its_analogues_hurst_exponent() {
+fn mars_like_hurst_exponent_census() {
     // Landais, Schmidt & Lovejoy 2019 (Icarus 319,
     // doi:10.1016/j.icarus.2018.07.005), Table 2: H above about 10 km is
-    // 0.479 on Earth and 0.53 on Mars. Earth's is asserted (within 0.08,
-    // deliberately loose: three seeds of a 60 km world measure H over
-    // only four lags, so the estimate scatters); Mars's is printed only:
-    // W2 lacks the dichotomy (#636), which sets the large-scale Mars
-    // fluctuation.
-    let mut failures = Vec::new();
+    // 0.53 on Mars. Printed only: W2 lacks the dichotomy (#636), which
+    // sets the large-scale Mars fluctuation. Earth's 0.479 is asserted in
+    // tier 2 on the reference planets (#637).
     for seed in SEEDS {
         let mut trace = Trace::new();
-        let (e, ef) = hurst(&earth(&mut trace), seed);
         let (m, mf) = hurst(&mars(&mut trace, None), seed);
-        report("earth H", seed, &format!("{e:.3}, Haar {ef:.0?} m"));
         report("mars H", seed, &format!("{m:.3}, Haar {mf:.0?} m"));
-        if (e - 0.479).abs() > 0.08 {
-            failures.push(format!("earth seed {seed}: H {e}"));
-        }
     }
-    assert!(failures.is_empty(), "{failures:?}");
 }
 
 #[test]
@@ -275,7 +188,8 @@ fn relief_has_its_analogues_hurst_exponent() {
 fn relief_never_saturates() {
     // Earth-like at HEAVY_GRAVITY and Mars-like at LIGHT_GRAVITY (test
     // inputs, multiples of the standard gravity): every height stays within
-    // the +-25 km of the storage range.
+    // the +-25 km of the storage range. The reference planets' gravities
+    // are checked in tier 2 (#637); none reaches these.
     let light_gravity = MetrePerSecondSquared(LIGHT_GRAVITY * STANDARD_GRAVITY.0);
     assert_eq!(relief_scale(light_gravity), MAX_RELIEF_SCALE);
     let mut failures = Vec::new();
@@ -305,19 +219,4 @@ fn relief_never_saturates() {
         }
     }
     assert!(failures.is_empty(), "{failures:?}");
-}
-
-// Determinism lives in tier 3 until a shared reference system carries a
-// relief in tier 2 (#637).
-#[test]
-#[ignore = "heavy: world at 60 km"]
-fn same_seed_same_relief() {
-    let mut trace = Trace::new();
-    let state = earth(&mut trace);
-    let grid = grid_of(&state);
-    let a = generate(&state, Seed::new(1), &grid).unwrap();
-    let b = generate(&state, Seed::new(1), &grid).unwrap();
-    let c = generate(&state, Seed::new(2), &grid).unwrap();
-    assert_eq!(a, b);
-    assert_ne!(a, c);
 }

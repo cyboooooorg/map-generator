@@ -30,6 +30,16 @@ Linux gave the same values for the earlier stand-in digests. Split the
 table per platform if their libm ever differs by an ulp (a threshold of
 the draw would flip).
 
+`tests/relief.rs` holds one test, `the_reference_reliefs` (about 30 s
+in debug): it lays the relief (`world::relief::generate`, 60 km cells)
+of every reference planet with a surface once, then checks Earth's
+hypsometry and Hurst exponent on the wet plate-tectonics planets
+(reference 7's `earth-like`), Venus's unimodality on the dry, solid,
+episodic ones (reference 5's rocky b; the molten runaways and steam
+world of references 6 and 8 are left out), the storage range on all,
+and the determinism of the plate path. The censuses with no reference
+analogue stay in `crates/world/tests/relief_heavy.rs` (tier 3).
+
 `tests/contracts.rs` checks the reference seeds, a pinned system id and
 that the workspace builds.
 
