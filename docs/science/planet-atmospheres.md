@@ -3142,14 +3142,14 @@ counts as thawed, and the thaw search stops at the first one (see "A
 thaw search that meets a cycle" below).
 Where both exist the planet is a snowball (`Climate::snowball`) when its
 formation draw `PlanetInputs::snowball_draw`, uniform in `[0, 1]`, is under
-`d / (d + W v / v⊕)`, with `W` = `SNOWBALL_WARM_BAR` (13.2 bar by
+`d / (d + W v / v⊕)`, with `W` = `SNOWBALL_WARM_BAR` (7.76 bar by
 weight in the rewrite, 0.8 bar in legacy): the share of its history it spends frozen,
 with `d` the CO₂ that thaws it and `v / v⊕` its volcanism against Earth's
 (legacy's 0.8 bar gave Earth, which it remembered frozen about a tenth
 of its history, a chance of 0.1: on the spectral column Earth at 1 AU
 needed 0.091 bar more CO₂ to thaw, a chance of 0.102; 0.031 bar on the
 grey column. Study 25 found the dated snowballs are 1.4 % of Earth's
-history, not a tenth; the rewrite refits `W` to 13.2 bar and Earth's
+history, not a tenth; the rewrite refits `W` to 7.76 bar and Earth's
 chance is about 0.014, see "Calibration of `SNOWBALL_WARM_BAR`" below). Where no
 CO₂ up to its maximum greenhouse thaws it (the chance is then 1, from
 about 1.4 AU for an Earth-like planet round the Sun: an icy body's cold column condenses and scatters its CO₂ before it
@@ -3996,17 +3996,26 @@ bar of CO₂ by weight and thaws at 0.200121 bar, so `d⊕` = 0.1895 bar
 0.01865 under 9.85 bar, out of the window, and is 0.01399 under 13.2
 bar). The thermostat's 0.010605 bar by weight is a partial pressure of
 6.82e-3 bar, against the 6.910e-3 bar the climate read before: the
-weights moved the reading, not the climate. The tier-3 test `earth_snowballs_as_often_as_hoffman_dates`
+weights moved the reading, not the climate.
+Refitted again with the annual energy balance profile of #796: the
+reference Earth freezes with 0.013241 bar of CO₂ by weight and thaws at
+0.124819 bar, so `d⊕` = 0.1116 bar (0.111578) and `W` = 7.764, kept as
+**7.76 bar** (Earth's chance was 0.00828 under 13.2 bar, out of the
+window, and is 0.01401 under 7.76 bar). The profile makes the 288 K
+Earth brighter, so its thermostat holds more CO₂ (0.013241 against
+0.010605 bar), and its snowball leaves global ice at its own `T_cov`
+(about 249 K, against the 42 K ice line's 254 K), so it thaws with less
+CO₂. The tier-3 test `earth_snowballs_as_often_as_hoffman_dates`
 holds Earth's chance in 0.013 to 0.016 on the full solve (65 s at the
 tier-1 opt-level); a tier-1 test of `science::snowball` holds the
 arithmetic of the fit on the measured `d⊕` and `rate⊕`.
 Hoffman et al. quote Walker et al. 1981: "Even the present rate of
 release would yield 1 bar of carbon dioxide in only 20 million years",
 so 6.4 bar would be about 130 My of today's outgassing per temperate
-phase, and 13.2 bar by weight about 260 My (in the chain Earth's air,
-over its 0.746 bar of N₂ and 0.013 bar of argon, 13.2 bar of CO₂ by
-weight is a partial pressure of 12.8 bar, `Weights::partial_pressures`,
-derived).
+phase, and 7.76 bar by weight about 155 My (in the chain Earth's air,
+over its 0.746 bar of N₂ and 0.013 bar of argon, 7.76 bar of CO₂ by
+weight is a partial pressure of 7.39 bar, `Weights::partial_pressures`,
+derived; 13.2 bar was 260 My and 12.8 bar).
 Searched and not found: a snowball frequency for another planet, and
 the length of the Paleoproterozoic snowballs. Where no CO₂ thaws the
 body, `thaw_bar` is infinite and the trace takes no non-finite value:
