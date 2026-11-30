@@ -1621,3 +1621,57 @@ fn a_column_cools_through_its_gases_critical_points_finite() {
         assert!(out.is_finite() && out > 0.0, "{surface} K: {out} W/m²");
     }
 }
+
+/// Source: study 44 § 5 (Wiki), derived values, K/km, 273-300 K, as the
+/// page prints them: from its own script, not the engine's; printed next to the engine's, never
+/// asserted.
+const STUDY_44_MOIST_LAPSE_K_KM: [(f64, f64); 5] = [
+    (273.0, 5.92),
+    (280.0, 5.69),
+    (283.0, 5.35),
+    (288.0, 4.82),
+    (300.0, 3.83),
+];
+
+fn moist_lapse_of_earth(t: f64) -> f64 {
+    moist_lapse_rate(&EARTH_AIR, Kelvin(t), Bar(1.013_25), EARTH)
+}
+
+/// Definition: hydrostatics, `d z = -(R T / (M̄ g)) d ln p`, turns the
+/// column's `d T / d ln p` into `-d T / d z`.
+#[test]
+fn moist_lapse_is_the_column_s_adiabat_in_height() {
+    for (t, study) in STUDY_44_MOIST_LAPSE_K_KM {
+        let dry = DryAir::of(&EARTH_AIR, t);
+        let per_ln_p = water_lapse(&dry, t, 1.013_25, Condensate::at(t));
+        let m = saturated_molar_mass(&dry, t, 1.013_25);
+        let back = moist_lapse_of_earth(t) * MOLAR_GAS_CONSTANT * t / (m * EARTH.0);
+        assert!(
+            (back / per_ln_p - 1.0).abs() < 1e-12,
+            "{t} K: {back} vs {per_ln_p}"
+        );
+        eprintln!(
+            "moist lapse {t} K: {:.4} K/km (study 44: {study})",
+            1e3 * moist_lapse_of_earth(t)
+        );
+    }
+}
+
+/// Source: the saturated adiabat is shallower than the dry one and
+/// shallows as the air warms (AMS Glossary of Meteorology,
+/// "saturation-adiabatic lapse rate").
+#[test]
+fn moist_lapse_below_the_dry_adiabat() {
+    let mut previous = f64::INFINITY;
+    for (t, _) in STUDY_44_MOIST_LAPSE_K_KM {
+        let dry = DryAir::of(&EARTH_AIR, t);
+        let dry_adiabat = EARTH.0 * EARTH_AIR.molar_mass() / dry.cp(t);
+        let gamma = moist_lapse_of_earth(t);
+        assert!(
+            gamma > 0.0 && gamma < dry_adiabat,
+            "{t} K: {gamma} vs {dry_adiabat}"
+        );
+        assert!(gamma < previous, "{t} K: {gamma} does not fall");
+        previous = gamma;
+    }
+}
