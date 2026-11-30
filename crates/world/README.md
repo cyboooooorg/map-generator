@@ -90,6 +90,20 @@ which W2 does not model. The laws and the departures are in
 [mountains and gravity](../../docs/science/mountains-and-gravity.md) and
 [plate tectonics](../../docs/science/plate-tectonics.md).
 
+## Error codes
+
+`WorldError` and `ReliefError` display a code with named parameters
+([format](../timeline/README.md#error-codes)).
+
+| Code | Parameters | When |
+| --- | --- | --- |
+| `world.wrong-length` | `field`, `expected`, `found` | A field without one value per cell |
+| `world.duplicate` | `field` | A field already in the world |
+| `world.categorical` | `field` | A categorical field that is not `U8` or `U16` |
+| `world.missing` | `field` | A field the reader needs is absent |
+| `world.storage` | `field` | A storage mode that does not fit the field |
+| `world.relief.no-surface` | | The body has no solid surface |
+
 ## Ports
 
 `TimelineSource` (read a body's keyframes and events up to a date) comes

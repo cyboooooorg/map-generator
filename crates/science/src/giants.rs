@@ -84,7 +84,11 @@ impl std::fmt::Display for GiantError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::OutOfTable { mass, core } => {
-                write!(f, "giant-out-of-table(mass={}, core={})", mass.0, core.0)
+                write!(
+                    f,
+                    "science.giant.out-of-table: mass={}, core={}",
+                    mass.0, core.0
+                )
             }
         }
     }

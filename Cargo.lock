@@ -144,6 +144,7 @@ dependencies = [
 name = "catalogue"
 version = "0.1.0"
 dependencies = [
+ "science",
  "serde",
  "serde_json",
  "system",

@@ -549,7 +549,7 @@ mod tests {
         )
         .unwrap_err();
         assert!(matches!(error, CliError::Width(63)), "{error}");
-        assert!(error.to_string().starts_with("cli.world.width: 63"));
+        assert!(error.to_string().starts_with("cli.world.width: width=63"));
         assert!(!dir.path().join("store").exists());
         assert_eq!(count(&request.out), 0);
     }

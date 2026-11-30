@@ -32,7 +32,7 @@ pub enum ExportError {
 impl fmt::Display for ExportError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            ExportError::Io(error) => write!(f, "export.io({error})"),
+            ExportError::Io(error) => write!(f, "adapters.export.io: {error}"),
             ExportError::World(error) => write!(f, "{error}"),
         }
     }

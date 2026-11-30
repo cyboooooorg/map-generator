@@ -17,7 +17,7 @@
 use std::fmt;
 
 use timeline::{Code, Designation, EngineVersion};
-use world::{Field, FieldId, Grid, MAX_N, Storage, Values, World};
+use world::{Field, FieldId, Grid, MAX_N, Storage, Values, World, WorldError};
 
 /// The file magic. Change it (`MGWORLD3`, ...) whenever the layout above
 /// changes: an old file then reads as another file (a cache miss), never
@@ -31,16 +31,20 @@ pub enum CodecError {
     Magic,
     /// The file ends before the layout does.
     Truncated,
-    /// The bytes do not describe a valid world.
+    /// The bytes do not describe a valid world: `reason` names the part
+    /// that is wrong, as a code (`grid-size`, `trailing-bytes`...).
     Invalid(String),
+    /// The fields decoded, but the world refused one of them.
+    World(WorldError),
 }
 
 impl fmt::Display for CodecError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            CodecError::Magic => write!(f, "world.codec.magic"),
-            CodecError::Truncated => write!(f, "world.codec.truncated"),
-            CodecError::Invalid(why) => write!(f, "world.codec.invalid({why})"),
+            CodecError::Magic => write!(f, "adapters.codec.magic"),
+            CodecError::Truncated => write!(f, "adapters.codec.truncated"),
+            CodecError::Invalid(reason) => write!(f, "adapters.codec.invalid: reason={reason}"),
+            CodecError::World(error) => write!(f, "{error}"),
         }
     }
 }
@@ -157,7 +161,7 @@ impl<'a> Reader<'a> {
     fn text(&mut self) -> Result<String, CodecError> {
         let len = usize::from(self.u16()?);
         String::from_utf8(self.take(len)?.to_vec())
-            .map_err(|_| CodecError::Invalid("text is not UTF-8".to_string()))
+            .map_err(|_| CodecError::Invalid("text-utf8".to_string()))
     }
 }
 
@@ -197,17 +201,17 @@ pub fn decode(bytes: &[u8]) -> Result<World, CodecError> {
     let keyframe = r.u32()?;
     let n = r.u32()?;
     if n == 0 || n > MAX_N {
-        return Err(invalid("grid size"));
+        return Err(invalid("grid-size"));
     }
     let count = r.u32()?;
     let mut headers = Vec::new();
     for _ in 0..count {
-        let id = FieldId(Code::new(r.text()?).map_err(|_| invalid("field code"))?);
+        let id = FieldId(Code::new(r.text()?).map_err(|_| invalid("field-code"))?);
         let kind = r.u8()?;
         let categorical = match r.u8()? {
             0 => false,
             1 => true,
-            _ => return Err(invalid("categorical flag")),
+            _ => return Err(invalid("categorical-flag")),
         };
         let storage = match r.u8()? {
             0 => Storage::Exact,
@@ -233,7 +237,7 @@ pub fn decode(bytes: &[u8]) -> Result<World, CodecError> {
             (0, Storage::Exact) => 4,
             (0, Storage::U16 { .. }) | (1, _) => 2,
             (2, _) => 1,
-            _ => return Err(invalid("field type")),
+            _ => return Err(invalid("field-type")),
         };
         needed = needed.saturating_add(cells.saturating_mul(size));
     }
@@ -274,7 +278,7 @@ pub fn decode(bytes: &[u8]) -> Result<World, CodecError> {
                     .collect(),
             ),
             (2, _) => Values::U8(r.take(cells)?.to_vec()),
-            _ => return Err(invalid("field type")),
+            _ => return Err(invalid("field-type")),
         };
         world
             .insert(
@@ -285,10 +289,10 @@ pub fn decode(bytes: &[u8]) -> Result<World, CodecError> {
                     storage: header.storage,
                 },
             )
-            .map_err(|error| CodecError::Invalid(error.to_string()))?;
+            .map_err(CodecError::World)?;
     }
     if !r.bytes.is_empty() {
-        return Err(invalid("trailing bytes"));
+        return Err(invalid("trailing-bytes"));
     }
     Ok(world)
 }

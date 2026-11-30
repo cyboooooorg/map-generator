@@ -10,7 +10,7 @@ use catalogue::{
 use system::{ArchetypeId, BodyRequest, INPUTS_SCHEMA, Inputs, Request};
 use tempfile::TempDir;
 use timeline::{Code, Designation, EngineVersion, Seed, SystemNumber};
-use world::{Field, FieldId, Grid, MAX_N, Storage, Values, World};
+use world::{Field, FieldId, Grid, MAX_N, Storage, Values, World, WorldError};
 
 const ENGINE: EngineVersion = EngineVersion(1);
 const WORLD_ENGINE: EngineVersion = EngineVersion(1);
@@ -286,4 +286,25 @@ fn a_header_claiming_a_huge_grid_without_payload_is_truncated() {
     let n_at = 8 + 4 + 2 + designation().to_string().len() + 4;
     bytes[n_at..n_at + 4].copy_from_slice(&MAX_N.to_le_bytes());
     assert!(matches!(decode(&bytes), Err(CodecError::Truncated)));
+}
+
+#[test]
+fn a_field_the_world_refuses_is_a_world_error() {
+    // The categorical flag of the `F32` height, set to 1: the bytes are
+    // well formed, but a world refuses a categorical `F32` field.
+    let mut bytes = encode(&sample());
+    let code = b"relief.height";
+    let at = bytes
+        .windows(code.len())
+        .position(|window| window == code)
+        .unwrap();
+    bytes[at + code.len() + 1] = 1;
+    assert!(
+        matches!(
+            decode(&bytes),
+            Err(CodecError::World(WorldError::Categorical(_)))
+        ),
+        "{:?}",
+        decode(&bytes)
+    );
 }

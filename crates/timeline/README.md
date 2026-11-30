@@ -66,6 +66,58 @@ with parameters, never text): eccentricity below 1, interior layers
 strictly increasing in radius, finite numbers, at least one keyframe,
 dates strictly increasing, one kind of body per timeline.
 
+## Error codes
+
+Every error of the workspace, `ContractError` and those of the other
+crates, displays in one format, so that `adapters` or a reader can match
+it without parsing a sentence:
+
+```text
+<code>[: <key>=<value>, <key>=<value>...]
+```
+
+- The code follows the grammar of a cause `Code` (dotted segments of
+  `[a-z][a-z0-9-]*`) and starts with its crate: `contract.` for this
+  one, then `science.`, `system.`, `world.`, `catalogue.`, `adapters.`,
+  `cli.` (`contract.not-finite: code=keyframe.date`,
+  `science.stellar.before-zams: zams=0.1`).
+- Parameters are named and carry no unit: the variant's doc comment
+  gives it. Numbers, codes and designations are written as they are;
+  any other text (what a user typed, a path) is quoted with Rust's
+  `Debug`, lists too (`pointers=["/a", "/b"]`), so a value never holds the
+  separators (a comma, an `=`) unquoted.
+- A variant that only carries another error of the workspace displays
+  that error's text, unchanged (`SystemError::Contract(NoSource)` shows
+  `contract.no-source`). One that carries a foreign error (`io::Error`,
+  `serde_json::Error`) shows its own code, then that error's text, last
+  and unquoted (`cli.io: disk full`).
+
+Each crate's README lists its own codes. The contract's:
+
+| Code | Parameters | When |
+| --- | --- | --- |
+| `contract.invalid-designation` | `text` (quoted) | A designation that does not parse or is out of range |
+| `contract.invalid-code` | `text` (quoted) | A cause or event code that is not a valid code |
+| `contract.not-finite` | `code` | A NaN or infinite number, found under `code` |
+| `contract.unknown-node` | `node` | A reference to a cause node that does not exist |
+| `contract.no-source` | | A star without any source |
+| `contract.too-many-sources` | `count` | More sources than a keyframe holds |
+| `contract.eccentricity-not-below-one` | | An orbit of eccentricity 1 or more |
+| `contract.layers-not-ordered` | | Interior layers or samples not ordered by radius |
+| `contract.keyframes-not-ordered` | | Keyframes not ordered by date |
+| `contract.no-keyframe` | | A timeline without keyframe |
+| `contract.mixed-body-kinds` | | Keyframes of several kinds of body in one timeline |
+| `contract.body-kind-mismatch` | | A designation of one kind of body on keyframes of another |
+| `contract.age-mismatch` | | A planet state whose age is not its keyframe's date |
+| `contract.present-outside-keyframes` | | A present outside the keyframes' span |
+| `contract.sources-not-ordered` | | Stellar sources not in non-increasing mass |
+| `contract.not-a-prefix` | `len` | A scratch trace adopted by a trace that is not its prefix |
+
+Each crate checks every variant of its errors with
+`science::assert_error_codes!` (#803): one row per variant, a pattern,
+a sample and its text. The rows build a match with no wildcard arm, so a
+new variant does not compile until it has its row, sample included.
+
 ## Features
 
 `fixtures`: structural fixtures (`timeline::fixtures`, for example

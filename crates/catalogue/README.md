@@ -17,6 +17,16 @@ optional name; a repository refuses an unknown inputs schema
 (`CatalogueError::UnknownSchema`) and a record whose id is not the hash
 of its inputs (`CatalogueError::IdMismatch`), on `put` and on `get`.
 
+## Error codes
+
+`CatalogueError` displays a code with named parameters ([format](../timeline/README.md#error-codes)).
+
+| Code | Parameters | When |
+| --- | --- | --- |
+| `catalogue.unknown-schema` | `found`, `expected` | Stored inputs of a schema this build does not read |
+| `catalogue.bad-id` | `text` (quoted) | Text that is not a system id |
+| `catalogue.id-mismatch` | `stored`, `computed` | A record whose id is not the hash of its inputs |
+
 ## Ports
 
 - `SystemRepository`: `put`, `get`, `list`, `remove` of stored systems.

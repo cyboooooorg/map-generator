@@ -164,7 +164,6 @@ fn forcing_reads_the_regime_not_the_body() {
     assert_eq!(f.ocean_share, None);
     state.surface = None;
     assert_eq!(Forcing::read(&state), Err(ReliefError::NoSurface));
-    assert_eq!(ReliefError::NoSurface.to_string(), "relief.no-surface");
 }
 
 #[test]

@@ -101,27 +101,19 @@ impl fmt::Display for StellarError {
         match self {
             Self::MassOutOfRange(mass) => write!(
                 f,
-                "mass {} Msun outside {}-{} Msun",
+                "science.stellar.mass-out-of-range: mass={}, min={}, max={}",
                 mass.0, MIN_MASS.0, MAX_MASS.0
             ),
             Self::MetallicityOutOfRange(feh) => write!(
                 f,
-                "[Fe/H] {} dex outside {} to {} dex",
+                "science.stellar.metallicity-out-of-range: metallicity={}, min={}, max={}",
                 feh.0, MIN_METALLICITY.0, MAX_METALLICITY.0
             ),
             Self::BeforeZams { zams } => {
-                write!(
-                    f,
-                    "before the main sequence, which starts at {} Gyr",
-                    zams.0
-                )
+                write!(f, "science.stellar.before-zams: zams={}", zams.0)
             }
             Self::AfterTams { tams } => {
-                write!(
-                    f,
-                    "after the main sequence, which the tables end at {} Gyr",
-                    tams.0
-                )
+                write!(f, "science.stellar.after-tams: tams={}", tams.0)
             }
         }
     }

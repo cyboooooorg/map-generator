@@ -27,12 +27,16 @@ impl fmt::Display for CatalogueError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             CatalogueError::UnknownSchema { found, expected } => {
-                write!(f, "unknown_schema(found={found}, expected={expected})")
+                write!(
+                    f,
+                    "catalogue.unknown-schema: found={found}, expected={expected}"
+                )
             }
-            CatalogueError::BadId(text) => write!(f, "bad_id({text})"),
-            CatalogueError::IdMismatch { stored, computed } => {
-                write!(f, "id_mismatch(stored={stored}, computed={computed})")
-            }
+            CatalogueError::BadId(text) => write!(f, "catalogue.bad-id: text={text:?}"),
+            CatalogueError::IdMismatch { stored, computed } => write!(
+                f,
+                "catalogue.id-mismatch: stored={stored}, computed={computed}"
+            ),
         }
     }
 }
@@ -86,5 +90,26 @@ impl<'de> Deserialize<'de> for SystemId {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<SystemId, D::Error> {
         let text = String::deserialize(deserializer)?;
         text.parse().map_err(serde::de::Error::custom)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use science::assert_error_codes;
+
+    #[test]
+    fn every_variant_displays_its_code() {
+        assert_error_codes!(CatalogueError {
+            CatalogueError::UnknownSchema { .. }
+                => CatalogueError::UnknownSchema { found: 4, expected: 3 }
+                => "catalogue.unknown-schema: found=4, expected=3",
+            CatalogueError::BadId(_)
+                => CatalogueError::BadId("xyz".into())
+                => r#"catalogue.bad-id: text="xyz""#,
+            CatalogueError::IdMismatch { .. }
+                => CatalogueError::IdMismatch { stored: SystemId(1), computed: SystemId(0xab) }
+                => "catalogue.id-mismatch: stored=0000000000000001, computed=00000000000000ab",
+        });
     }
 }

@@ -8,6 +8,9 @@ mod png;
 mod store;
 mod world_codec;
 
+#[cfg(test)]
+mod error_codes_tests;
+
 pub use export::{ExportError, Exported, export};
 pub use png::{Ramp, encode_png, ramp_for, write_png};
 pub use store::{FsStore, StoreError};

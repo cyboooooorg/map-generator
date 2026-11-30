@@ -64,9 +64,28 @@ field)` picks the ramp a field is drawn with, the same for the CLI and
 the previews: the relief ramp for the height of a world with a sea cell,
 the dry one otherwise, the mask's for the mask, a grey scale over the
 finite values for any other field. Errors display their code first
-(`export.io(..)` or the world error's own code). `export` panics on a
+(`adapters.export.io: ..` or the world error's own code; the format is in
+the [timeline README](../timeline/README.md#error-codes)). `export` panics on a
 zero or odd `width`: callers check it (the CLI refuses it with
 `cli.world.width`).
+
+## Error codes
+
+`CodecError`, `StoreError` and `ExportError` display a code with named
+parameters ([format](../timeline/README.md#error-codes)); a variant
+that carries a world or
+catalogue error shows that error's own code, one that carries an
+`io::Error` or a `serde_json::Error` shows its code and then that text.
+
+| Code | Parameters | When |
+| --- | --- | --- |
+| `adapters.codec.magic` | | A world file without the world magic |
+| `adapters.codec.truncated` | | A world file that ends before its layout |
+| `adapters.codec.invalid` | `reason` (`grid-size`, `field-type`, `trailing-bytes`…) | Bytes that describe no valid world |
+| `adapters.store.io` | the OS's text | A store file could not be read or written |
+| `adapters.store.json` | `serde_json`'s text | A stored system that is not the expected JSON |
+| `adapters.store.key-mismatch` | | A world put under a key that does not describe it |
+| `adapters.export.io` | the OS's text | An export file could not be written |
 
 ## Ports
 

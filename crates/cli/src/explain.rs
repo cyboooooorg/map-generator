@@ -34,30 +34,18 @@ pub enum ExplainError {
 impl fmt::Display for ExplainError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::NotFound { path } => write!(f, "cli.explain.not-found: nothing at {path}"),
-            Self::NotTraced { path } => {
-                write!(f, "cli.explain.not-traced: {path} has no cause tree")
-            }
+            Self::NotFound { path } => write!(f, "cli.explain.not-found: path={path:?}"),
+            Self::NotTraced { path } => write!(f, "cli.explain.not-traced: path={path:?}"),
             Self::Ambiguous {
                 code,
                 trees,
                 pointers,
                 indirect,
-            } => {
-                let list = pointers.join(", ");
-                if *indirect {
-                    write!(
-                        f,
-                        "cli.explain.ambiguous: {code} is drawn {trees} times, held by no field; \
-                         values that depend on it: {list}"
-                    )
-                } else {
-                    write!(
-                        f,
-                        "cli.explain.ambiguous: {code} is drawn {trees} times, pick one of: {list}"
-                    )
-                }
-            }
+            } => write!(
+                f,
+                "cli.explain.ambiguous: code={code:?}, trees={trees}, indirect={indirect}, \
+                 pointers={pointers:?}"
+            ),
         }
     }
 }
