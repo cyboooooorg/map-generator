@@ -548,6 +548,73 @@ the reflectance of the whole air over a surface of albedo $A_g$.
 $e^{-D\tau}$ and reflects nothing; a layer that only scatters ($\omega = 1$)
 reflects $(D/2)\tau/(1+(D/2)\tau)$ and absorbs nothing.
 
+**The direct beam.** The diffuse layer above lights every layer from
+every direction at once. Heating at each level needs the Sun as a beam:
+starlight arriving at a cosine of zenith angle $\mu_0$ crosses a layer
+unscattered with probability $e^{-\tau/\mu_0}$, and the part it scatters
+feeds the two diffuse streams. With $\gamma_3$ the share of the beam's
+scattered light sent upward and $\gamma_4 = 1 - \gamma_3$,
+$\alpha_1 = \gamma_1\gamma_4 + \gamma_2\gamma_3$,
+$\alpha_2 = \gamma_1\gamma_3 + \gamma_2\gamma_4$, $k = \lambda$ and
+$E = e^{-k\tau}$, $E_0 = e^{-\tau/\mu_0}$, the layer reflects and
+transmits into the diffuse streams, per unit of the beam's flux on a
+horizontal plane (Meador & Weaver 1980, eqs. 14 to 18, quoted from
+`calc_reflectance_transmittance_sw` of ECMWF's `ecRad`, which writes them
+multiplied through by $E$ against overflow and per unit of flux on a
+plane facing the Sun, i.e. times $\mu_0$; the article itself was not
+opened):
+
+$$
+R_{dir} = \frac{\omega\left[(1 - k\mu_0)(\alpha_2 + k\gamma_3)
+  - (1 + k\mu_0)(\alpha_2 - k\gamma_3)E^2
+  - 2kE(\gamma_3 - \alpha_2\mu_0)E_0\right]}
+  {(1 - k^2\mu_0^2)\left[k + \gamma_1 + (k - \gamma_1)E^2\right]}
+$$
+
+$$
+T_{dir,diff} = \frac{\omega\left[2kE(\gamma_4 + \alpha_1\mu_0)
+  - E_0\left((1 + k\mu_0)(\alpha_1 + k\gamma_4)
+  - (1 - k\mu_0)(\alpha_1 - k\gamma_4)E^2\right)\right]}
+  {(1 - k^2\mu_0^2)\left[k + \gamma_1 + (k - \gamma_1)E^2\right]}
+$$
+
+and the unscattered beam goes on as $T_{dir,dir} = E_0$. The diffuse $R$
+and $T$ are the ones above. Rayleigh's phase function is symmetric
+($g = 0$), and every two-stream closure then sends half the scattered
+beam each way: $\gamma_3 = 1/2$ (Eddington $(2 - 3g\mu_0)/4$, PIFM
+$1/2 - \tfrac34 g\mu_0$ in `calc_two_stream_gammas_sw` of `ecRad`). The
+column keeps its hemispheric-mean $\gamma_1$ and $\gamma_2$ at $D = 1.66$
+for the diffuse streams.
+
+- *Its limits, the tests:* a pure absorber ($\omega = 0$) sends nothing
+  into the diffuse streams and transmits $E_0$; a layer that only
+  scatters ($\omega = 1$, so $\gamma_1 = \gamma_2$) loses nothing,
+  $R_{dir} + T_{dir,diff} + E_0 = 1$.
+- *Its singularity:* both fractions are 0/0 where $k\mu_0 = 1$. `ecRad`
+  moves $\mu_0$ by ten machine epsilons when $|1 - k\mu_0|$ is within a
+  thousand of them, then clips $R_{dir}$ to $[0, 1]$ and $T_{dir,diff}$
+  to $[0, 1 - R_{dir}]$.
+- *The layers together:* the adding method of `adding_ica_sw` in `ecRad`
+  (after Lacis & Hansen 1974 and Shonk & Hogan 2008, as cited there).
+  - The beam is carried down by the product of the $E_0$.
+  - From the ground up, it carries the diffuse albedo of everything below
+    each interface, $A_i = R + T^2 A_{i+1}/(1 - R A_{i+1})$, and the
+    upward flux the beam makes below it,
+    $S_i = R_{dir} F_{dir,i} + T\,(S_{i+1} + A_{i+1} T_{dir,diff}
+    F_{dir,i})/(1 - R A_{i+1})$.
+  - The ground reflects the beam and the diffuse light alike.
+  - Then, from the top down, the diffuse downward flux is
+    $(T F_{dn,i} + R S_{i+1} + T_{dir,diff} F_{dir,i})/(1 - R A_{i+1})$
+    and the upward one $A_{i+1} F_{dn,i+1} + S_{i+1}$.
+- *The angle:* a global-mean column has no Sun of its own. Cronin (2014)
+  shows that the insolation-weighted cosine, $\mu_0 = 2/3$ with the beam
+  set so that its flux times $\mu_0$ is $S_0/4$, is the least biased
+  single angle for the absorbed light; the daytime-weighted $1/2$
+  biases the albedo high (study 46, § 1).
+- *What stays diffuse:* the haze on top and the water clouds' layer are
+  each one reflectance and transmission pair with no beam of their own,
+  so the light that crosses them is all diffuse below them, as today.
+
 **Rayleigh scattering.** Molecules much smaller than the wavelength scatter
 light with a cross-section that falls as $\lambda^{-4}$, so the blue is
 scattered more than the red. For a gas of refractive index $n$, with $N$
@@ -2112,7 +2179,8 @@ until it is re-measured. Solved on system engine 8 (#828).
     this article).
 23. Creecy, E. et al. 2021, *Geophys. Res. Lett.*,
     doi:10.1029/2021GL095356.
-24. Cronin, T. W. 2014, *J. Atmos. Sci.* 71, 2994 (abstract only).
+24. Cronin, T. W. 2014, *J. Atmos. Sci.* 71, 2994,
+    doi:10.1175/JAS-D-13-0392.1 (read for study 46, § 2 and Table 1).
 25. Cuthbertson, C., Cuthbertson, M. 1910, *Proc. R. Soc. Lond. A* 83, 171,
     doi:10.1098/rspa.1910.0003 (read in the Internet Archive scan
     `philtrans04293273`).
@@ -2408,6 +2476,11 @@ until it is re-measured. Solved on system engine 8 (#828).
      chapter 2, doi:10.1017/9781009157896.004 (Table 2.2, p. 302: N₂O's
      global mean of 2011, 324.2 ppb by NOAA, the CERES test's; methane's,
      1803.1 ppb).
+125. ECMWF `ecRad`, <https://github.com/ecmwf-ifs/ecrad>, files
+     `radiation/radiation_two_stream.F90` (`calc_two_stream_gammas_sw`,
+     `calc_reflectance_transmittance_sw`) and
+     `radiation/radiation_adding_ica_sw.F90` (`adding_ica_sw`), branch
+     `master` read 2026-11-30.
 
 ## See also
 
