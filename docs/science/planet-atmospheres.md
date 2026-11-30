@@ -2662,15 +2662,15 @@ far:
   ice once `x_s` reaches 0, at a mean of `T_ice − 42 K / 3`, about 254 K
   (`ICE_COVERED_TEMPERATURE`, `Definition:`, where 2d-3's frozen branch
   starts).
-  *To be replaced* (issue #796, not written yet): the 42 K is the
-  two-mode energy balance model's Earth (study 42 of the
+  Replaced since #796 (study 42 of the
   [Wiki](https://github.com/cyboooooorg/map-generator/wiki/42-seasonal-energy-balance),
-  § 2), and #796 swaps it for that model solved for each planet, its
-  contrast set by its own tilt, air and rotation. The two derived
-  temperatures then become the planet's own: the lowest and highest
-  means of the stable branch of its ice line, about 256.9 K and 291.8 K
-  for Earth instead of 254 K and 296 K (study 42, § 5). See
-  [How warm is each latitude?](energy-balance-climate.md).
+  § 2): the 42 K is the two-mode energy balance model's Earth, and a
+  planet with a profile takes that model solved for itself, its contrast
+  set by its own tilt, air and rotation. The two temperatures are then
+  the planet's own, the lowest and highest means of the stable branch of
+  its ice line: 255.082 K and 291.876 K for Earth instead of 254 K and
+  296 K. A tidally locked rotator keeps the fixed ones until #604. See
+  [How warm is each latitude?](energy-balance-climate.md#what-the-engine-does).
 
 **Calibration of the ice line** (`ICE_LINE_TEMPERATURE`, −5 °C, kept). Budyko
 1969 (*Tellus* 21, 611, doi:10.3402/tellusa.v21i5.10109; full text
@@ -2686,10 +2686,10 @@ tenth of Earth's surface, Antarctica's 13.92e6 km² with its shelves
 sea ice at some point of the year (6.7 %, the NSIDC sea ice page,
 read: "about 9 percent" of the ocean). Searched and not found: a
 single annual-mean share of Earth's disc under ice and snow, and an
-energy-balance ice line fitted to it. With the profile of #796 (not
-written yet) the calibration is checked again on the same target: #796
-prints Earth's ice share at −5 °C and refits only if it leaves the
-target (study 42, § 5;
+energy-balance ice line fitted to it. With the profile of #796 the
+calibration is checked again on the same target: Earth keeps 10.57 % at
+−5 °C, inside the 9.2 % to 11.2 % band, so it is not refitted (study 42,
+§ 5;
 [How warm is each latitude?](energy-balance-climate.md#calibrations)).
 
 **Ice weighted by sunlight** (decision of 2026-11-24, study 24 of the
@@ -2698,8 +2698,8 @@ receives less than that share of the light, so the ground albedo counts
 the ice by the annual-mean insolation `S(x) = 1 + s₂ P₂(x)` (mean 1 over
 the disc), not by area. The ice's sunlit share is then
 `∫_{x_s}^{1} S dx = (1 − x_s) + (s₂/2)(x_s − x_s³)` (`Definition:`,
-the integral of `P₂`; `sunlit_cap` until #796, which takes the exact
-moment of the annual insolation instead, `IceExtent::sunlit`). `Cover`
+the integral of `P₂`; `sunlit_cap` for a locked rotator; a planet with a profile takes the
+exact moment of the annual insolation instead, `IceExtent::sunlit`). `Cover`
 keeps both: `ice`, by area,
 which the map will read, and `ice_sunlit`, the share the ground albedo
 mixes, times the reach and `(1 − frost)`. Counted by area, Earth's ground came out at 0.165
@@ -2708,10 +2708,10 @@ against 0.29 to 0.31. Counted by sunlight, Earth's ground is 0.1445
 (derived, from the code's own cover: the cap receives 6.07 % of the
 light) and its Bond albedo 0.304: the ground is still 0.023 over the
 CERES value, the Bond albedo inside the 0.29 to 0.31 target. The
-weighting stays with #796 (not written yet); only the edge `x_s` comes
-from the planet's own profile instead of the 42 K. Past a tilt of
+weighting stays; only the edge `x_s` comes from the planet's own
+profile instead of the 42 K. Past a tilt of
 54.7° the ice can form an equatorial belt rather than a cap (study 42,
-§ 10), which `sunlit_cap` did not weigh; the extent of #796 weighs a
+§ 10), which `sunlit_cap` did not weigh; the extent of the profile weighs a
 belt by the light it receives too ([How warm is each
 latitude?](energy-balance-climate.md)). Since #796 the cover takes the
 ice as an argument (`surface::Ice`: none, the whole disc, the extent of

@@ -321,9 +321,9 @@ if eccentricity_drawn && !locked {
   extra light of an eccentric orbit, but not its swing: a world at
   $e = 0.5$ gets nine times more light at periapsis than at apoapsis, yet
   its maps show one mean year. The viewer's season control moves the sun
-  with the tilt only. Issue #796 and W3a (#797), not written yet, bring
-  the orbit's seasons to the map: a seasonal profile over equal-time
-  steps of the year, with the
+  with the tilt only. The engine's profile (issue #796, published in
+  `Surface.zonal`) holds the orbit's seasons, and W3a (#797) brings them
+  to the map: a seasonal profile over equal-time steps of the year, with the
   light at each step from Kepler's equation and the perihelion's
   longitude (Vladilo et al. 2013, appendix A.5); see
   [How warm is each latitude?](energy-balance-climate.md#eccentric-orbits).
