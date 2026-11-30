@@ -322,10 +322,12 @@ and the changes to the climate chain listed in study 42, § 12.
   not fitted on: with modes 2 to 6 the model gives $T_4 = -3.0$ °C at
   Earth's edge, against the observed −3.5 °C; the contrast is then
   44.5 K (42.0 K with two modes).
-- **$\nu = 0.54$ W m⁻² K⁻¹, the land–sea coupling.** Fitted, in the same
-  model, on the northern hemisphere's seasonal amplitude, 15.5 °C. The
-  southern hemisphere then comes out at 7.2 °C (NCC81: "about 8 °C"),
-  but the lag at 36 days against the observed 32: that check fails (see
+- **$\nu = 0.97$ W m⁻² K⁻¹, the land–sea coupling.** Fitted, in the same
+  model, with ice-covered sea counted as land, on the northern
+  hemisphere's seasonal amplitude, 15.5 °C (0.54 with a sea that keeps
+  its capacity under ice, study 42, § 7). The southern hemisphere then
+  comes out at 8.7 °C (NCC81: "about 8 °C"), but the lag at 38 days
+  against the observed 32: that check fails (see
   [Where it departs](#where-it-departs-from-the-science)). Searched and
   not found: NCC81 give no number ("ν very nearly zero"); Paul (1996,
   Table I) lists every parameter of a seasonal model and has no land–sea
@@ -351,11 +353,12 @@ These hold once #796 lands:
 
 - **$D$ outside its tested range.** WK97's scaling is applied beyond
   1/3–3 bar and a 24 h day, with no radius term and no guard.
-- **Earth's seasons lag by 36 days, not 32.** With the solver's
+- **Earth's seasons lag by 38 days, not 32.** With the solver's
   co-albedos and its lower $D$ and $B$, Earth's seasonal mode is less
-  damped than in NCC81's model; one coupling cannot set both the size
-  and the timing of the swing. $\nu$ also absorbs what the model leaves
-  out: one land share per hemisphere, and no seasonal snow in the albedo.
+  damped than in NCC81's model, and the ice-covered polar sea, counted as
+  land, adds to the swing; no coupling brings the lag below 38 days.
+  $\nu$ also absorbs what the model leaves out: one land share per
+  hemisphere, and no seasonal snow in the albedo.
 - **No Hadley cell.** Only the ice step flattens the tropics. On Earth
   that is enough ($T_4 = -3.0$ °C against the observed −3.5 °C), but a
   planet with no ice keeps the rounder tropics of NCC81's smooth model
