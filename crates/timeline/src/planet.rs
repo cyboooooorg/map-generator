@@ -448,9 +448,11 @@ impl NodeValueOf for SeasonalProfile {
 /// cause: the ice its albedo used, and the seasonal temperature.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ZonalClimate {
-    /// The ice extent the albedo used (`planet.surface.zonal.ice-edge`).
+    /// The ice extent the albedo used (`planet.surface.zonal.ice-edge`):
+    /// none on a body that lays no ice (dry, or in a runaway).
     pub ice_edge: Traced<IceEdge>,
-    /// Its area share (`planet.surface.zonal.ice-share`).
+    /// Its area share (`planet.surface.zonal.ice-share`), as far as the
+    /// water's ice sheets reach; 0 on a body that lays no ice.
     pub ice_share: Traced<Fraction>,
     /// Temperature per band and season step
     /// (`planet.surface.zonal.profile`). The diffusion and the longwave

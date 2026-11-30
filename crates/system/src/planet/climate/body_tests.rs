@@ -15,7 +15,7 @@ use science::energy_balance::diffusion::D_E;
 use science::habitable::OCEAN_MASS;
 use science::radiation::gases::Weights;
 use science::radiation::ozone::ozone_column;
-use science::surface::{ICE_LINE_TEMPERATURE, Ice, surface_vapour};
+use science::surface::{ICE_LINE_TEMPERATURE, Ice, cover, surface_vapour};
 use science::units::{Bar, Degree, Kelvin, Kilogram, Radian};
 
 /// Source: Earth's average surface temperature, 288 K (NASA Earth fact
@@ -218,6 +218,63 @@ fn a_body_without_water_lays_no_ice() {
             assert_eq!(bits(ice), none, "{ice:?}");
         }
     }
+}
+
+/// Definition: a cold mean, 250 K, at which Earth's balance holds ice
+/// (under its `T_free`), a test input.
+const COLD: Kelvin = Kelvin(250.0);
+
+/// Definition: a shallow ocean, a tenth of Earth's, whose ice sheets of
+/// `ICE_SHEET_THICKNESS` cannot cover the disc, a test input.
+const SHALLOW_OCEANS: f64 = 0.1;
+
+#[test]
+fn a_dry_body_publishes_no_ice() {
+    // Its balance holds ice at 250 K, but its ground has no water to
+    // freeze: the albedo read none, so none is published.
+    let inputs = dry();
+    let mut body = ClimateBody::new(&inputs, Numerics::DEFAULT);
+    let air = air_at(&mut body, COLD);
+    assert!(body.ice_extent(COLD, &air).share.get() > 0.0);
+    let published = body.zonal(COLD, &air).extent;
+    assert_eq!(published.edge, Edge::None, "{published:?}");
+    assert_eq!(published.share.get(), 0.0, "{published:?}");
+    assert_eq!(published.sunlit.get(), 0.0, "{published:?}");
+}
+
+#[test]
+fn a_shallow_ocean_publishes_the_ice_its_water_reaches() {
+    // The share is the extent's times the water's reach, as `cover`
+    // lays it under the albedo.
+    let inputs = ClimateInputs {
+        water: Kilogram(SHALLOW_OCEANS * OCEAN_MASS.0),
+        ..earth_inputs()
+    };
+    let mut body = ClimateBody::new(&inputs, Numerics::DEFAULT);
+    let air = air_at(&mut body, EARTH_SURFACE);
+    let extent = body.ice_extent(EARTH_SURFACE, &air);
+    let reach = cover(
+        EARTH_SURFACE,
+        inputs.water,
+        inputs.radius,
+        &Weights::default(),
+        Ice::Full,
+    )
+    .ice
+    .get();
+    assert!(reach < 1.0, "{reach}");
+    let published = body.zonal(EARTH_SURFACE, &air).extent;
+    assert_eq!(published.edge, extent.edge);
+    let want = extent.share.get() * reach;
+    assert!(
+        (published.share.get() - want).abs() < 1e-12,
+        "{published:?} against {want}"
+    );
+    let sunlit = extent.sunlit.get() * reach;
+    assert!(
+        (published.sunlit.get() - sunlit).abs() < 1e-12,
+        "{published:?} against {sunlit}"
+    );
 }
 
 #[test]

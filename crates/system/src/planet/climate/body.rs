@@ -17,7 +17,7 @@ use science::balance::{
     earth_moist_plateau, earth_moist_plateau_under, moist_plateau, runaway_albedo, steam_share,
 };
 use science::constants::STEFAN_BOLTZMANN;
-use science::energy_balance::annual::{Annual, IceExtent};
+use science::energy_balance::annual::{Annual, Edge, IceExtent};
 use science::energy_balance::diffusion::diffusion;
 use science::energy_balance::insolation::AnnualInsolation;
 use science::energy_balance::seasonal::Columns;
@@ -93,7 +93,9 @@ impl Turning {
 pub(crate) struct ZonalInputs {
     /// The annual energy balance: `Q`, `B`, `D` and the co-albedos.
     pub annual: Annual,
-    /// The ice on its branch at the mean.
+    /// The ice its albedo read at the mean: none on a body that lays no
+    /// ice, the extent on its branch capped by its water's reach
+    /// otherwise. The seasonal profile is solved under it.
     pub extent: IceExtent,
     /// The heat capacities of its land and sea columns under the air.
     pub columns: Columns,
@@ -355,9 +357,10 @@ impl<'a> ClimateBody<'a> {
 
     /// Its ice at the global mean `t` under `air`: the edge on the stable
     /// branch of its [`ClimateBody::annual`] balance there
-    /// ([`ClimateBody::zonal`]).
+    /// ([`Annual::extent`]), before its water's reach caps it.
     pub(crate) fn ice_extent(&mut self, t: Kelvin, air: &Weights) -> IceExtent {
-        self.zonal(t, air).extent
+        let annual = self.annual(t, air);
+        annual.extent(t, self.insolation())
     }
 
     /// Its ice thresholds under `air` (the plan of #796, "The ice edge"),
@@ -530,12 +533,45 @@ impl<'a> ClimateBody<'a> {
 
     /// What the climate publishes of its profile at the global mean `t`
     /// under `air` ([`ZonalInputs`]): its [`ClimateBody::annual`] balance
-    /// and the ice on its branch there ([`Annual::extent`]).
+    /// and the ice its albedo read there ([`ClimateBody::ice`]). A body
+    /// that lays no ice (dry, or in a runaway) publishes none; a rotator's
+    /// extent is published as [`cover`] lays it, its area and light
+    /// capped by its water's reach (with no frost: the frost lies over
+    /// the ice, it does not melt it).
+    ///
+    /// # Panics
+    ///
+    /// On a tidally locked rotator, which has no profile until #604.
     pub(crate) fn zonal(&mut self, t: Kelvin, air: &Weights) -> ZonalInputs {
         let annual = self.annual(t, air);
+        let extent = match self.ice(t, air) {
+            Ice::None => IceExtent {
+                share: fraction(0.0),
+                sunlit: fraction(0.0),
+                edge: Edge::None,
+            },
+            Ice::Extent(extent) => {
+                let i = self.inputs;
+                let laid = cover(
+                    t,
+                    i.water,
+                    i.radius,
+                    &Weights::default(),
+                    Ice::Extent(extent),
+                );
+                IceExtent {
+                    share: laid.ice,
+                    sunlit: laid.ice_sunlit,
+                    edge: extent.edge,
+                }
+            }
+            Ice::Full | Ice::Locked => {
+                unreachable!("a rotator lays no ice or its profile's extent")
+            }
+        };
         ZonalInputs {
             annual,
-            extent: annual.extent(t, self.insolation()),
+            extent,
             columns: Columns::of(&air.partial_pressures(), self.inputs.gravity),
             mean: t,
         }

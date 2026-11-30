@@ -284,7 +284,8 @@ the ice share feeds the albedo, weighted by the light the ice receives
 The fixed 42 K profile no longer sets the ice of a planet with a profile
 (a tidally locked rotator still uses it, below). A body that keeps no
 water, dry or in a runaway, lays no ice: its ground holds no water to
-freeze, so its profile is not solved for its albedo.
+freeze, so its profile is not solved for its albedo, and the timeline
+publishes no ice for it (its temperatures are still published).
 `ICE_LINE_TEMPERATURE`, −5 °C, was not refitted.
 
 **The two thresholds are the planet's own.** The mean at which the planet
@@ -331,8 +332,9 @@ single-mean behaviour until #604.
 **What the timeline publishes (engine 6).** `Surface.zonal:
 Option<ZonalClimate>` holds the ice edge the albedo used
 (`planet.surface.zonal.ice-edge`: none, a cap poleward of $x_s$, a belt
-equatorward of it, or global), its area share (`ice-share`) and the
-seasonal profile (`profile`): the temperature of the land and of the sea
+equatorward of it, or global), its area share (`ice-share`, the extent's share times the
+share of the disc the water's sheets reach, as the ground's cover lays
+it) and the seasonal profile (`profile`): the temperature of the land and of the sea
 in 36 bands equal in $x = \sin\varphi$, south to north, at 12 equal-time
 steps from the northern spring equinox, each the mean of its band and of
 its step. The 12-step mean of a band is the same for land and sea. The
