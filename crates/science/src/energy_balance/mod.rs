@@ -6,4 +6,6 @@
 //! `docs/science/energy-balance-climate.md`; the daily-mean insolation is
 //! ported from the tag `legacy-final` (`climate.rs`).
 
+pub mod annual;
+pub mod diffusion;
 pub mod insolation;

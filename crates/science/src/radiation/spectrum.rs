@@ -61,8 +61,7 @@
 use std::sync::LazyLock;
 
 use super::gases::{
-    AR_MOLAR_MASS, CH4_MOLAR_MASS, CO2_MOLAR_MASS, H2O_MOLAR_MASS, N2_MOLAR_MASS, N2O_MOLAR_MASS,
-    NH3_MOLAR_MASS, O2_MOLAR_MASS, O3_MOLAR_MASS, PartialPressures, SO2_MOLAR_MASS,
+    CH4_MOLAR_MASS, CO2_MOLAR_MASS, H2O_MOLAR_MASS, N2O_MOLAR_MASS, O3_MOLAR_MASS, PartialPressures,
 };
 pub(crate) use super::ktable::G;
 use super::ktable::{
@@ -142,20 +141,7 @@ impl Level {
 
     /// Mean molar mass of the air, kg/mol.
     pub(crate) fn molar_mass_kg(&self) -> f64 {
-        let g = &self.gases;
-        let p = self.pressure_bar();
-        if p <= 0.0 {
-            return N2_MOLAR_MASS;
-        }
-        (g.n2.max(0.0) * N2_MOLAR_MASS
-            + g.co2.max(0.0) * CO2_MOLAR_MASS
-            + g.h2o.max(0.0) * H2O_MOLAR_MASS
-            + g.ch4.max(0.0) * CH4_MOLAR_MASS
-            + g.nh3.max(0.0) * NH3_MOLAR_MASS
-            + g.so2.max(0.0) * SO2_MOLAR_MASS
-            + g.o2.max(0.0) * O2_MOLAR_MASS
-            + g.ar.max(0.0) * AR_MOLAR_MASS)
-            / p
+        self.gases.molar_mass()
     }
 
     /// Mass of a gas of molar mass `molar_kg` and partial pressure
