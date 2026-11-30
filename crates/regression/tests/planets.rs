@@ -857,8 +857,19 @@ const EQUAL_MEANS_K: f64 = 1e-6;
 /// (`energy_balance::seasonal_tests::land_and_sea_annual_means_are_equal`);
 /// this checks it holds on every published planet of the references.
 fn land_and_sea_annual_means_are_equal() {
+    let mut both = 0;
     for (_, r, placement, state, _) in planets() {
         let Some(zonal) = zonal(state) else { continue };
+        // With no ocean or all ocean the absent column copies the present
+        // one: only a planet with both is a check.
+        let share = state
+            .surface
+            .as_ref()
+            .and_then(|surface| surface.water.ocean_share.as_ref())
+            .map_or(0.0, |share| share.value().get());
+        if 0.0 < share && share < 1.0 {
+            both += 1;
+        }
         let profile = zonal.profile.value();
         for band in 0..ZONAL_BANDS {
             let mean = |t: &dyn Fn(usize) -> f64| (0..SEASON_STEPS).map(t).sum::<f64>() / 12.0;
@@ -871,6 +882,10 @@ fn land_and_sea_annual_means_are_equal() {
             );
         }
     }
+    assert!(
+        both > 0,
+        "no reference planet has both a land and a sea column"
+    );
 }
 
 /// The band holding `x`, `-1 <= x <= 1`.
