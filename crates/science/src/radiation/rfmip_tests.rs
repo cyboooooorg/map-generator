@@ -4,8 +4,7 @@
 //! LBLRTM's fluxes. The profiles are `crates/science/data/rfmip-profiles.tsv`
 //! (CC BY-SA 4.0, built by `tools/rfmip-shortwave`, provenance in
 //! `crates/science/data/RFMIP.md`); the references' responses are quoted
-//! below as cited values, since their flux files' licence (CC BY-NC-SA 4.0)
-//! keeps derived data out of the repository.
+//! below as cited values (their flux files are CC BY-NC-SA 4.0).
 //!
 //! The total is not compared: the reference holds ozone, O₂, CH₄ and N₂O,
 //! which the column lacks (#653); a difference between two experiments
@@ -13,10 +12,17 @@
 //! is lit by the beam at its own zenith angle, as the reference's
 //! (`crates/science/data/rfmip-sun.tsv`), its diffuse light at the
 //! column's fixed slant (`spectrum::DIFFUSIVITY`), under the table's Sun.
+//!
+//! The heating at each level is compared above 200 hPa, where ozone heats
+//! the stratosphere: there the columns hold each site's ozone at every
+//! level (from `crates/science/data/rfmip-longwave.tsv`), against
+//! LBLRTM's global-mean heating in the same layers, quoted as cited
+//! values from the published means of Pincus et al. 2020.
 
-use crate::constants::{SOLAR_EFFECTIVE_TEMPERATURE, STANDARD_GRAVITY};
+use crate::constants::{DAY, SOLAR_EFFECTIVE_TEMPERATURE, STANDARD_GRAVITY};
 use crate::radiation::column::Levels;
 use crate::radiation::gases::PartialPressures;
+use crate::radiation::ozone::CM2_PER_M2;
 use crate::radiation::rayleigh::rayleigh_depth_550;
 use crate::radiation::shortwave::{Air, Paths};
 use crate::radiation::spectrum::Level;
@@ -31,8 +37,95 @@ const TABLE: &str = include_str!("../../data/rfmip-profiles.tsv");
 /// `crates/science/data/RFMIP.md`).
 const SUN: &str = include_str!("../../data/rfmip-sun.tsv");
 
+/// The ozone of each of the field's 100 sites (see
+/// `crates/science/data/RFMIP.md`): its `L` rows hold, at each of the
+/// same 61 levels, the ozone as mol per mol of dry air.
+const LONGWAVE: &str = include_str!("../../data/rfmip-longwave.tsv");
+
+/// Source: study 46 § 1 (Wiki `46-column-upper-atmosphere`): the heat
+/// capacity of air, J/(kg K), with which the study and the line-by-line
+/// references' heating rates are formed, `(g / c_p) ΔF_net / Δp`.
+const HEATING_CP_J_KG_K: f64 = 1004.0;
+
+/// Source: the global-mean clear-sky shortwave heating of LBLRTM 12.8 on
+/// RFMIP-IRF's field at present day, K/day, in each layer whose top lies
+/// above 200 hPa but the top one (above 0.2 hPa), from the top down: its
+/// top and base, hPa, and its heating. Derived, as study 46 § 1 derived
+/// them, from Pincus et al. 2020's published global means (*J. Geophys.
+/// Res. Atmos.* 125, e2020JD033483, doi:10.1029/2020JD033483;
+/// `sw-lbl-models.nc` of `RobertPincus/rfmip-benchmark-paper-figures` at
+/// `76f2bff4`, realization `LBLRTM-12-8-p1-f1`, experiment `PD`, which
+/// weight the 100 sites with the night sites as zero): `(g / c_p)
+/// ΔF_net / Δp` between the file's levels `plev`, with `F_net = rsd −
+/// rsu`, g = 9.80665 m/s² and c_p = 1004 J/(kg K), times 86 400 s; the
+/// bounds to six significant digits, the heatings to four decimals. The
+/// fluxes themselves are not committed (CC BY-NC-SA 4.0, see
+/// `crates/science/data/RFMIP.md`). The field's 61 levels, from the
+/// surface up, put the top of the first row at level 59 and the base of
+/// the last at level 30.
+const LBLRTM_HEATING_K_DAY: [(f64, f64, f64); 29] = [
+    (0.2, 0.384253, 6.4563),
+    (0.384253, 0.636478, 8.1983),
+    (0.636478, 0.95637, 9.1040),
+    (0.95637, 1.34483, 9.1075),
+    (1.34483, 1.80584, 8.3742),
+    (1.80584, 2.34779, 7.2152),
+    (2.34779, 2.98496, 6.0440),
+    (2.98496, 3.73972, 5.0723),
+    (3.73972, 4.64618, 4.3050),
+    (4.64618, 5.75651, 3.6734),
+    (5.75651, 7.13218, 3.1613),
+    (7.13218, 8.8366, 2.7499),
+    (8.8366, 10.9483, 2.4191),
+    (10.9483, 13.5647, 2.0856),
+    (13.5647, 16.8064, 1.8084),
+    (16.8064, 20.8227, 1.5092),
+    (20.8227, 25.7989, 1.2274),
+    (25.7989, 31.9642, 0.9696),
+    (31.9642, 39.6029, 0.7523),
+    (39.6029, 49.0671, 0.5841),
+    (49.0671, 60.1802, 0.4400),
+    (60.1802, 73.0663, 0.3320),
+    (73.0663, 87.7253, 0.2549),
+    (87.7253, 104.216, 0.2104),
+    (104.216, 122.564, 0.1860),
+    (122.564, 142.764, 0.1797),
+    (142.764, 164.787, 0.1911),
+    (164.787, 188.588, 0.2205),
+    (188.588, 214.103, 0.2582),
+];
+
+/// Source: study 46 § 1's measured departure, not a fit: the mean
+/// absolute error of the heating above 200 hPa against LBLRTM, K/day,
+/// the top layer (above 0.2 hPa) left out. The study measured 0.448 with
+/// the model Sun and every layer's depths scaled to the slant (the beam
+/// approximated); this bound holds the column with its beam to that
+/// measurement and the Sun it is lit by.
+const HEATING_MAE_K_DAY: f64 = 0.6;
+
+/// Source: study 46 § 1's measured departure, not a fit: how far above
+/// LBLRTM the heating of the layer from 0.956 to 1.345 hPa may be, as a
+/// share, +25 %: the model Sun's documented +31 % of ultraviolet in
+/// ozone's Hartley band against the TSIS-1 spectrum (Coddington et al.
+/// 2021), which the study found to raise the layer by 23 %.
+const STRATOPAUSE_OVER: f64 = 0.25;
+
+/// Source: study 46 § 1's measured departure, not a fit: how far under
+/// LBLRTM the same layer may be, as a share, −15 %: under the TSIS-1
+/// spectrum the study measured it 9.8 % under LBLRTM, a departure it
+/// left unexplained.
+const STRATOPAUSE_UNDER: f64 = 0.15;
+
+/// Definition: the top of the layer the stratopause's heating is compared
+/// on, hPa: the row of [`LBLRTM_HEATING_K_DAY`] around 1 hPa (LBLRTM
+/// 9.107 K/day).
+const STRATOPAUSE_LAYER_TOP_HPA: f64 = 0.95637;
+
 /// Definition: Pascals per bar, a unit conversion.
 const PA_PER_BAR: f64 = 1e5;
+
+/// Definition: Pascals per hectopascal, a unit conversion.
+const PA_PER_HPA: f64 = 100.0;
 
 /// Definition: mole fraction per ppmv, a unit conversion.
 const PER_PPMV: f64 = 1e-6;
@@ -355,4 +448,155 @@ fn the_field_is_whole() {
             "surface first"
         );
     }
+}
+
+/// The ozone of site `index`, mol per mol of dry air, at each of its
+/// levels from the surface up, from [`LONGWAVE`].
+fn ozone_of(index: usize) -> Vec<(f64, f64)> {
+    let mut out = Vec::new();
+    let mut here = false;
+    for line in LONGWAVE.lines().filter(|l| !l.starts_with('#')) {
+        let fields: Vec<&str> = line.split('\t').collect();
+        let number = |i: usize| -> f64 { fields[i].parse().expect("a number") };
+        match fields[0] {
+            "S" => here = fields[1].parse::<usize>().expect("a site index") == index,
+            "L" if here => out.push((number(1), number(4))),
+            _ => {}
+        }
+    }
+    out
+}
+
+/// The global-mean shortwave fluxes of the column on the field, W/m², at
+/// each of its levels from the surface up: the net downward flux at each
+/// level, each site's share of its sunlight times its sunlight, weighted
+/// as the reference weights it (the night sites count as zero). Each site
+/// is lit at its own zenith angle, with present-day CO₂, its water and
+/// its ozone at every level (`ozone_bar`, from [`LONGWAVE`]) and its
+/// ozone column the one its levels lay out. The top level's flux is the
+/// column's top's, whose piece holds the air above it.
+fn net_fluxes(field: &Field) -> Vec<f64> {
+    let bands = star_bands(SOLAR_EFFECTIVE_TEMPERATURE.0, SOLAR_METALLICITY).bands;
+    let others = EARTH_AIR.n2 + EARTH_AIR.o2;
+    let co2_ppmv = field.co2(PRESENT_DAY);
+    let n = field.sites[0].levels.len();
+    let mut net = vec![0.0; n];
+    for site in &field.sites {
+        let ozone = ozone_of(site.index);
+        assert_eq!(ozone.len(), n, "site {}", site.index);
+        let levels: Vec<Level> = site
+            .levels
+            .iter()
+            .zip(&ozone)
+            .map(|(row, &(p_pa, o3))| {
+                assert!((p_pa / row[0] - 1.0).abs() < 1e-5, "{p_pa} {}", row[0]);
+                let p = row[0] / PA_PER_BAR;
+                let h2o = row[X_PRESENT] / (1.0 + row[X_PRESENT]) * p;
+                let dry = p - h2o;
+                let co2 = dry * co2_ppmv * PER_PPMV;
+                let rest = dry - co2;
+                Level {
+                    temperature_k: row[T_PRESENT],
+                    ozone_bar: o3 * dry,
+                    n2o_bar: 0.0,
+                    gravity_m_s2: STANDARD_GRAVITY.0,
+                    gases: PartialPressures {
+                        n2: rest * EARTH_AIR.n2 / others,
+                        o2: rest * EARTH_AIR.o2 / others,
+                        co2,
+                        h2o,
+                        ..PartialPressures::default()
+                    },
+                }
+            })
+            .collect();
+        let spans: Vec<f64> = site
+            .levels
+            .windows(2)
+            .map(|w| (w[0][0] / w[1][0]).ln())
+            .collect();
+        // The column the levels carry: the trapezoid of their ozone per
+        // unit ln p, as the shortwave lays it in its pieces.
+        let ozone_cm2 = levels
+            .windows(2)
+            .zip(&spans)
+            .map(|(w, span)| {
+                0.5 * (w[0].molecules_per_ln_p(w[0].ozone_bar)
+                    + w[1].molecules_per_ln_p(w[1].ozone_bar))
+                    * span
+                    / CM2_PER_M2
+            })
+            .sum();
+        let column = Levels {
+            levels,
+            spans,
+            ozone_cm2,
+        };
+        let air = Air {
+            haze: (0.0, 1.0),
+            rayleigh_550: rayleigh_depth_550(&column.levels[0].gases, STANDARD_GRAVITY.0),
+            column: Some(&column),
+            mu0: site.mu0,
+        };
+        let f = Paths::fluxes(&air, &bands, site.albedo, 0.0);
+        for (k, level) in column.levels.iter().enumerate() {
+            let p = if k + 1 == n {
+                0.0
+            } else {
+                level.pressure_bar()
+            };
+            let i = f
+                .pressure_bar
+                .iter()
+                .position(|q| *q == p)
+                .expect("each level is an interface");
+            net[k] += site.weight * site.sunlight * (f.down[i] - f.up[i]);
+        }
+    }
+    net
+}
+
+/// The global-mean shortwave heating above 200 hPa follows LBLRTM's
+/// within study 46 § 1's measured departures: the mean absolute error
+/// over the layers of [`LBLRTM_HEATING_K_DAY`] (whose top lies above
+/// 200 hPa; the top layer, above 0.2 hPa, where the line-by-line codes
+/// disagree, LBLRTM 3.910 K/day and RFM-DISORT 10.597, left out), and the
+/// stratopause's layer around 1 hPa, where ozone's heating peaks. The
+/// column's heating is formed on the same layers' bounds, as study 46 § 1
+/// formed it, `(g / c_p) ΔF_net / Δp`.
+#[test]
+fn the_heating_above_200_hpa_follows_line_by_line() {
+    let net = net_fluxes(&field());
+    let top_level = net.len() - 2;
+    let mut errors = Vec::new();
+    let mut stratopause = None;
+    for (j, &(top_hpa, base_hpa, theirs)) in LBLRTM_HEATING_K_DAY.iter().enumerate() {
+        let (top, base) = (net[top_level - j], net[top_level - j - 1]);
+        let ours = STANDARD_GRAVITY.0 / HEATING_CP_J_KG_K * (top - base)
+            / ((base_hpa - top_hpa) * PA_PER_HPA)
+            * DAY.0;
+        println!(
+            "{top_hpa:9.3} to {base_hpa:9.3} hPa: LBLRTM {theirs:7.3}, column {ours:7.3} K/day"
+        );
+        errors.push((ours - theirs).abs());
+        if top_hpa == STRATOPAUSE_LAYER_TOP_HPA {
+            stratopause = Some((theirs, ours));
+        }
+    }
+    let mae = errors.iter().sum::<f64>() / errors.len() as f64;
+    println!(
+        "mean absolute error over {} layers: {mae:.3} K/day",
+        errors.len()
+    );
+    let (lbl_1hpa, ours_1hpa) = stratopause.expect("the layer around 1 hPa");
+    println!(
+        "1 hPa layer: LBLRTM {lbl_1hpa:.3}, column {ours_1hpa:.3} K/day ({:+.1} %)",
+        100.0 * (ours_1hpa / lbl_1hpa - 1.0)
+    );
+    assert!(mae <= HEATING_MAE_K_DAY, "{mae}");
+    assert!(
+        ours_1hpa <= lbl_1hpa * (1.0 + STRATOPAUSE_OVER)
+            && ours_1hpa >= lbl_1hpa * (1.0 - STRATOPAUSE_UNDER),
+        "{ours_1hpa} against {lbl_1hpa}"
+    );
 }

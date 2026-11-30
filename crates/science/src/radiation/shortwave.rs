@@ -12,7 +12,10 @@
 //! diffuse light and the Sun's beam at [`Air::mu0`] ([`beam_layer`]),
 //! stacked by adding ([`Stack`]). The haze on top and the water clouds
 //! at their tops are pairs that pass the beam on at their transmission
-//! ([`Stack::over`]).
+//! ([`Stack::over`]). The same layers give the light reflected and
+//! absorbed ([`Paths::budget`], folded into stacks) and the fluxes at
+//! every interface of the column ([`Paths::fluxes`], by the adding
+//! method's recursion), from which the heating at each level follows.
 //!
 //! Within a band, ozone's, CO2's and water's g-points overlap at random,
 //! as in the longwave column (Lacis & Oinas 1991, *JGR* 96, 9027): each
@@ -710,6 +713,323 @@ pub(crate) struct Paths {
     paths: Vec<(f64, Stack, Stack)>,
 }
 
+/// What [`walk`] hands each path's layers to: each layer as it is made,
+/// from the top down (its index, and the index of the first layer under
+/// the cloud tops), then the path's weight in the light. The layers come
+/// one by one so that a fold into stacks runs alongside their making.
+trait Walker {
+    fn layer(&mut self, i: usize, layer: Beam, cloud_at: usize);
+    fn path(&mut self, weight: f64);
+}
+
+/// The layers of each path of `bands` (as [`Paths::through`] takes them)
+/// through `air`, from the top down, the haze and the clouds left out,
+/// handed to `walker`. Returns the pressure at the base of each layer,
+/// bar (the surface's, or 0 without a column, under the one layer of an
+/// air without levels).
+fn walk(air: &Air, bands: &[(f64, f64)], walker: &mut impl Walker) -> Vec<f64> {
+    let column = air.column.filter(|c| !c.spans.is_empty());
+    let Some(levels) = column else {
+        // No air: the Rayleigh layer (none, or a trace) over the clouds,
+        // and no ozone, which lies in an air.
+        for &(scale, weight) in bands {
+            walker.layer(0, beam_layer(0.0, air.rayleigh_550 * scale, air.mu0), 1);
+            walker.path(weight);
+        }
+        let surface = air
+            .column
+            .and_then(|c| c.levels.first())
+            .map_or(0.0, Level::pressure_bar);
+        return vec![surface];
+    };
+    let table = &*SHORTWAVE;
+    let (pieces, cloud_at) = pieces(levels);
+    let bases = pieces
+        .iter()
+        .map(|piece| {
+            levels.levels[piece.lower].pressure_bar()
+                * (-piece.from * levels.spans[piece.lower]).exp()
+        })
+        .collect();
+    let absorption: Vec<LevelAbsorption> = levels
+        .levels
+        .iter()
+        .map(|level| LevelAbsorption::of(table, level))
+        .collect();
+    let ozone_cm2 = ozone_columns(levels, &pieces);
+    let first_absorbed = bands.len() - table.bins;
+    let mut ozone = Points::new(pieces.len());
+    let mut co2 = Points::new(pieces.len());
+    let mut water = Points::new(pieces.len());
+    let mut smooth = vec![0.0; pieces.len()];
+    let mut emit = |weight: f64, depths: &dyn Fn(usize) -> f64, scale: f64| {
+        for (i, piece) in pieces.iter().enumerate() {
+            let layer = beam_layer_fast(
+                depths(i) as f32,
+                (air.rayleigh_550 * scale * piece.mass) as f32,
+                air.mu0 as f32,
+            );
+            walker.layer(i, layer, cloud_at);
+        }
+        walker.path(weight);
+    };
+    for (i, &(scale, weight)) in bands.iter().enumerate() {
+        ozone.ozone(i, &ozone_cm2);
+        if i < first_absorbed {
+            for (wo, d_o) in ozone.points() {
+                emit(weight * wo, &|k| d_o[k], scale);
+            }
+            continue;
+        }
+        let bin = bands.len() - 1 - i;
+        for (k, piece) in pieces.iter().enumerate() {
+            let (lower, upper) = (&absorption[piece.lower], &absorption[piece.lower + 1]);
+            smooth[k] = piece_depth_fast(piece, lower.smooth[bin], upper.smooth[bin]);
+            for g in 0..G {
+                let at = bin * G + g;
+                co2.depth[g][k] = piece_depth_fast(piece, lower.co2[at], upper.co2[at]);
+                water.depth[g][k] = piece_depth_fast(piece, lower.water[at], upper.water[at]);
+            }
+        }
+        co2.merge(&table.weights);
+        water.merge(&table.weights);
+        for (wo, d_o) in ozone.points() {
+            for (wc, dc) in co2.points() {
+                for (ww, dw) in water.points() {
+                    emit(
+                        weight * wo * wc * ww,
+                        &|k| d_o[k] + dc[k] + dw[k] + smooth[k],
+                        scale,
+                    );
+                }
+            }
+        }
+    }
+    bases
+}
+
+/// A pair with no angle ([`Stack::over`]) as a layer: it reflects the
+/// beam at `r` into the diffuse stream and passes it on as a beam at `t`.
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "the radiative-convective equilibrium of #852 reads it"
+    )
+)]
+fn pair(r: f64, t: f64) -> Beam {
+    Beam {
+        ref_diff: r,
+        trans_diff: t,
+        ref_dir: r,
+        trans_dir_dir: t,
+        trans_dir_diff: 0.0,
+    }
+}
+
+/// The shortwave fluxes at each interface of a column, from the ground
+/// (index 0) to the top, as shares of the light at the top: the pressure
+/// of each interface, bar (0 at the top, whose piece holds the air above
+/// the top level), the light going down (the beam and the diffuse light)
+/// and the light going up. The net downward flux is `down − up`; the
+/// heating of the air between two interfaces is the difference of their
+/// net fluxes.
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "the radiative-convective equilibrium of #852 reads it"
+    )
+)]
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Fluxes {
+    pub(crate) pressure_bar: Vec<f64>,
+    pub(crate) down: Vec<f64>,
+    pub(crate) up: Vec<f64>,
+}
+
+/// One path's fluxes by the adding method with a beam source
+/// (`adding_ica_sw` of ECMWF's ecRad, after Lacis & Hansen 1974 and
+/// Shonk & Hogan 2008, as cited there; `docs/science/radiative-transfer.md`,
+/// "The direct beam", the layers together), its fractions per unit of
+/// flux on a horizontal plane (ecRad's `cos_sza` factors dropped).
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "the radiative-convective equilibrium of #852 reads it"
+    )
+)]
+#[derive(Default)]
+struct Adding {
+    /// The beam at each interface, from the top down.
+    direct: Vec<f64>,
+    /// The diffuse albedo of everything below each interface.
+    albedo: Vec<f64>,
+    /// The upward diffuse flux the beam makes below each interface.
+    source: Vec<f64>,
+    /// `1 / (1 − R A)` of each layer over what lies below it.
+    bounce: Vec<f64>,
+}
+
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "the radiative-convective equilibrium of #852 reads it"
+    )
+)]
+impl Adding {
+    /// Adds `weight` times the fluxes of `layers` (from the top down)
+    /// over a ground of albedo `ground` at the interfaces `at` (indices
+    /// of the interfaces between the layers, 0 at the top, `layers.len()`
+    /// at the ground) into `down` and `up`.
+    fn add(
+        &mut self,
+        layers: &[Beam],
+        ground: f64,
+        weight: f64,
+        at: &[usize],
+        down: &mut [f64],
+        up: &mut [f64],
+    ) {
+        let n = layers.len();
+        for v in [
+            &mut self.direct,
+            &mut self.albedo,
+            &mut self.source,
+            &mut self.bounce,
+        ] {
+            v.resize(n + 1, 0.0);
+        }
+        self.direct[0] = 1.0;
+        for (i, layer) in layers.iter().enumerate() {
+            self.direct[i + 1] = self.direct[i] * layer.trans_dir_dir;
+        }
+        self.albedo[n] = ground;
+        self.source[n] = ground * self.direct[n];
+        for (i, layer) in layers.iter().enumerate().rev() {
+            let below = self.albedo[i + 1];
+            let b = bounce(layer.ref_diff, below);
+            self.bounce[i] = b;
+            self.albedo[i] = layer.ref_diff + layer.trans_diff * layer.trans_diff * below * b;
+            self.source[i] = layer.ref_dir * self.direct[i]
+                + layer.trans_diff
+                    * (self.source[i + 1] + below * layer.trans_dir_diff * self.direct[i])
+                    * b;
+        }
+        // The diffuse light going down, from none at the top.
+        let mut diffuse = 0.0;
+        let mut out = at.iter().zip(down.iter_mut().zip(up.iter_mut())).peekable();
+        for i in 0..=n {
+            if i > 0 {
+                let layer = &layers[i - 1];
+                diffuse = (layer.trans_diff * diffuse
+                    + layer.ref_diff * self.source[i]
+                    + layer.trans_dir_diff * self.direct[i - 1])
+                    * self.bounce[i - 1];
+            }
+            if let Some((_, (d, u))) = out.next_if(|(k, _)| **k == i) {
+                *d += weight * (self.direct[i] + diffuse);
+                *u += weight * (self.albedo[i] * diffuse + self.source[i]);
+            }
+        }
+    }
+}
+
+/// [`Paths::through`]'s [`Walker`]: each path's layers folded into its
+/// stacks above the cloud tops (under the haze, `top`) and below them.
+struct Folding {
+    top: Stack,
+    above: Stack,
+    below: Stack,
+    paths: Vec<(f64, Stack, Stack)>,
+}
+
+impl Walker for Folding {
+    #[inline]
+    fn layer(&mut self, i: usize, layer: Beam, cloud_at: usize) {
+        if i == 0 {
+            (self.above, self.below) = (self.top, Stack::EMPTY);
+        }
+        if i < cloud_at {
+            self.above = self.above.over_beam(layer);
+        } else {
+            self.below = self.below.over_beam(layer);
+        }
+    }
+
+    fn path(&mut self, weight: f64) {
+        self.paths.push((weight, self.above, self.below));
+    }
+}
+
+/// [`Paths::fluxes`]'s [`Walker`]: each path's column (the `haze`, the
+/// layers above the cloud tops, the `cloud`, the layers below them) over
+/// a ground of albedo `ground`, its fluxes at the interfaces `at` (the
+/// top, then the base of each layer, above the clouds' pair at the cloud
+/// tops) summed into `down` and `up` with the paths' weights.
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "the radiative-convective equilibrium of #852 reads it"
+    )
+)]
+struct Summing {
+    haze: Beam,
+    cloud: Beam,
+    ground: f64,
+    column: Vec<Beam>,
+    at: Vec<usize>,
+    adding: Adding,
+    down: Vec<f64>,
+    up: Vec<f64>,
+    /// Whether the path's last layer lies under the cloud tops.
+    under_clouds: bool,
+}
+
+impl Walker for Summing {
+    #[inline]
+    fn layer(&mut self, i: usize, layer: Beam, cloud_at: usize) {
+        if i == 0 {
+            self.column.clear();
+            self.column.push(self.haze);
+        }
+        if i == cloud_at {
+            self.column.push(self.cloud);
+        }
+        self.column.push(layer);
+        if self.at.len() < i + 2 {
+            // The first path lays out the interfaces: the top, then the
+            // base of each layer.
+            if i == 0 {
+                self.at.push(0);
+            }
+            self.at.push(i + 2 + usize::from(i >= cloud_at));
+        }
+        self.under_clouds = i >= cloud_at;
+    }
+
+    fn path(&mut self, weight: f64) {
+        if !self.under_clouds {
+            // All the layers lie above the cloud tops: the clouds lie on
+            // the ground.
+            self.column.push(self.cloud);
+        }
+        self.down.resize(self.at.len(), 0.0);
+        self.up.resize(self.at.len(), 0.0);
+        self.adding.add(
+            &self.column,
+            self.ground,
+            weight,
+            &self.at,
+            &mut self.down,
+            &mut self.up,
+        );
+    }
+}
+
 impl Paths {
     /// The paths of `bands` (each band's `(550 nm / lambda)^4` and its
     /// share of the light, bluest first, as
@@ -717,80 +1037,67 @@ impl Paths {
     pub(crate) fn through(air: &Air, bands: &[(f64, f64)]) -> Paths {
         let (hr, ht) = air.haze;
         let top = Stack::EMPTY.over(hr, ht);
-        let column = air.column.filter(|c| !c.spans.is_empty());
-        let Some(levels) = column else {
-            // No air: the Rayleigh layer (none, or a trace) over the
-            // clouds, and no ozone, which lies in an air.
-            let paths = bands
-                .iter()
-                .map(|&(scale, weight)| {
-                    let rayleigh = beam_layer(0.0, air.rayleigh_550 * scale, air.mu0);
-                    (weight, top.over_beam(rayleigh), Stack::EMPTY)
-                })
-                .collect();
-            return Paths { paths };
+        let mut folding = Folding {
+            top,
+            above: top,
+            below: Stack::EMPTY,
+            paths: Vec::with_capacity(bands.len() * 4),
         };
-        let table = &*SHORTWAVE;
-        let (pieces, cloud_at) = pieces(levels);
-        let absorption: Vec<LevelAbsorption> = levels
-            .levels
-            .iter()
-            .map(|level| LevelAbsorption::of(table, level))
-            .collect();
-        let ozone_cm2 = ozone_columns(levels, &pieces);
-        let first_absorbed = bands.len() - table.bins;
-        let mut ozone = Points::new(pieces.len());
-        let mut co2 = Points::new(pieces.len());
-        let mut water = Points::new(pieces.len());
-        let mut smooth = vec![0.0; pieces.len()];
-        let stacks = |depths: &dyn Fn(usize) -> f64, scale: f64| -> (Stack, Stack) {
-            let (mut above, mut below) = (top, Stack::EMPTY);
-            for (i, piece) in pieces.iter().enumerate() {
-                let layer = beam_layer_fast(
-                    depths(i) as f32,
-                    (air.rayleigh_550 * scale * piece.mass) as f32,
-                    air.mu0 as f32,
-                );
-                if i < cloud_at {
-                    above = above.over_beam(layer);
-                } else {
-                    below = below.over_beam(layer);
-                }
-            }
-            (above, below)
-        };
-        let mut paths = Vec::with_capacity(bands.len() * 4);
-        for (i, &(scale, weight)) in bands.iter().enumerate() {
-            ozone.ozone(i, &ozone_cm2);
-            if i < first_absorbed {
-                for (wo, d_o) in ozone.points() {
-                    let (above, below) = stacks(&|k| d_o[k], scale);
-                    paths.push((weight * wo, above, below));
-                }
-                continue;
-            }
-            let bin = bands.len() - 1 - i;
-            for (k, piece) in pieces.iter().enumerate() {
-                let (lower, upper) = (&absorption[piece.lower], &absorption[piece.lower + 1]);
-                smooth[k] = piece_depth_fast(piece, lower.smooth[bin], upper.smooth[bin]);
-                for g in 0..G {
-                    let at = bin * G + g;
-                    co2.depth[g][k] = piece_depth_fast(piece, lower.co2[at], upper.co2[at]);
-                    water.depth[g][k] = piece_depth_fast(piece, lower.water[at], upper.water[at]);
-                }
-            }
-            co2.merge(&table.weights);
-            water.merge(&table.weights);
-            for (wo, d_o) in ozone.points() {
-                for (wc, dc) in co2.points() {
-                    for (ww, dw) in water.points() {
-                        let (above, below) = stacks(&|k| d_o[k] + dc[k] + dw[k] + smooth[k], scale);
-                        paths.push((weight * wo * wc * ww, above, below));
-                    }
-                }
-            }
+        walk(air, bands, &mut folding);
+        Paths {
+            paths: folding.paths,
         }
-        Paths { paths }
+    }
+
+    /// The [`Fluxes`] of `bands` through `air` over a ground of albedo
+    /// `ground`, with the water clouds' layer of reflectance `cloud` at
+    /// the cloud tops: the interfaces are the top and the base of each
+    /// piece of the column ([`Levels`], cut at the cloud tops), or, with
+    /// no air, the top and the ground. The haze on top counts in the top
+    /// piece. At the cloud tops, the fluxes are those above the clouds'
+    /// layer, which absorbs nothing, so that the net flux is the same
+    /// under it. The paths and their weights are [`Paths::through`]'s, so
+    /// that the light reflected at the top is [`Paths::budget`]'s albedo
+    /// and the light the air absorbs, the net flux at the top less that
+    /// at the ground, its `air`.
+    #[cfg_attr(
+        not(test),
+        expect(
+            dead_code,
+            reason = "the radiative-convective equilibrium of #852 reads it"
+        )
+    )]
+    pub(crate) fn fluxes(air: &Air, bands: &[(f64, f64)], ground: f64, cloud: f64) -> Fluxes {
+        let cloud = cloud.clamp(0.0, 1.0);
+        let (hr, ht) = air.haze;
+        let mut summing = Summing {
+            haze: pair(hr, ht),
+            cloud: pair(cloud, 1.0 - cloud),
+            ground,
+            column: Vec::new(),
+            at: Vec::new(),
+            adding: Adding::default(),
+            down: Vec::new(),
+            up: Vec::new(),
+            under_clouds: false,
+        };
+        let bases = walk(air, bands, &mut summing);
+        let Summing {
+            mut down, mut up, ..
+        } = summing;
+        let mut pressure_bar = Vec::with_capacity(bases.len() + 1);
+        pressure_bar.push(0.0);
+        pressure_bar.extend(bases);
+        down.resize(pressure_bar.len(), 0.0);
+        up.resize(pressure_bar.len(), 0.0);
+        for v in [&mut pressure_bar, &mut down, &mut up] {
+            v.reverse();
+        }
+        Fluxes {
+            pressure_bar,
+            down,
+            up,
+        }
     }
 
     /// The [`Budget`] of these paths over a ground of albedo `ground`,

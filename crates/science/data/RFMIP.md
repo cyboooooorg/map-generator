@@ -95,6 +95,19 @@ The test quotes the five line-by-line codes' values from Pincus et al.
 | Present day (0) | 263.2287 | 263.2301 |
 | PI HCs (12) | 263.7138 | 263.6449 |
 
+The shortwave heating above 200 hPa, K/day: LBLRTM-12-8's global-mean
+heating at present day in each of the 29 layers whose top lies above
+200 hPa but the top one (above 0.2 hPa), quoted in the heating test
+(`the_heating_above_200_hpa_follows_line_by_line`, issue #851) as the
+`Source:` table `LBLRTM_HEATING_K_DAY`, with each layer's bounds, hPa.
+Study 46 § 1 derived them from `sw-lbl-models.nc` (realization
+`LBLRTM-12-8-p1-f1`, experiment `PD`, the night sites counted as zero):
+`(g / c_p) ΔF_net / Δp` between its levels `plev`, `F_net = rsd − rsu`,
+g = 9.80665 m/s², c_p = 1004 J/(kg K). The test forms the column's
+heating on the same bounds, from its fluxes at each site's own levels
+weighted over the field. Around 1 hPa, for instance, the layer from
+0.956 to 1.345 hPa heats by 9.1075 K/day.
+
 ## Sources and terms
 
 - **Profiles**: Pincus, R., Forster, P. M., Stevens, B. 2016, *Geosci.
@@ -108,6 +121,12 @@ The test quotes the five line-by-line codes' values from Pincus et al.
   doi:10.22033/ESGF/CMIP6.2528: `rsd_Efx_LBLRTM-12-8_rad-irf_r1i1p1f1_gn.nc`,
   `rsu_…` and `rlu_…` (v20190514), LBLRTM 12.8 on every level, for each
   experiment.
+- **Line-by-line global means**: Pincus, R. et al. 2020, *J. Geophys.
+  Res. Atmos.* 125, e2020JD033483, doi:10.1029/2020JD033483; their
+  published global means, `sw-lbl-models.nc` of
+  `RobertPincus/rfmip-benchmark-paper-figures` at `76f2bff4` (SHA-256
+  `874b378f7eb9ea140bce0ee236b324648e28cc48b9f74b1ec239655683d82354`),
+  reductions of the codes' ESGF files over the 100 sites.
 - **RRTMGP fluxes**: Pincus, R. 2019, RTE-RRTMGP-Consortium RTE+RRTMGP
   (2018-12-04 full-resolution) model output prepared for CMIP6 RFMIP
   rad-irf, Earth System Grid Federation, doi:10.22033/ESGF/CMIP6.10173:
@@ -135,9 +154,11 @@ The test quotes the five line-by-line codes' values from Pincus et al.
 - **Terms of the fluxes**: the LBLRTM and RRTMGP files are licensed under
   CC BY-NC-SA 4.0 (and the CMIP6 terms of use,
   `https://pcmdi.llnl.gov/CMIP6/TermsOfUse`). No data derived from them
-  is committed: only the ten weighted values above, quoted with their
-  citations, as values read from a paper would be. `fetch.sh` and the
-  checksums let anyone recompute them.
+  is committed: only the ten weighted values above and the 29 layer
+  heatings below, quoted with their citations, as values read from a
+  paper would be. `fetch.sh` and the checksums let anyone recompute the
+  ten; the heatings come from Pincus et al. 2020's published means
+  (below).
 
 ## Files
 

@@ -4,6 +4,8 @@
 
 use super::*;
 use crate::constants::{SOLAR_EFFECTIVE_TEMPERATURE, STANDARD_GRAVITY};
+use crate::radiation::albedo::CLOUD_ALBEDO;
+use crate::radiation::clouds::cloud_cover;
 use crate::radiation::column::{Profile, levels};
 use crate::radiation::gases::PartialPressures;
 use crate::radiation::ozone::{EARTH_OZONE_COLUMN, molecules_per_cm2};
@@ -11,7 +13,7 @@ use crate::radiation::rayleigh::rayleigh_depth_550;
 use crate::radiation::starlight::{SOLAR_METALLICITY, star_bands};
 use crate::radiation::test_points::{EARTH_AIR, EARTH_GROUND_ALBEDO, EARTH_SURFACE_K};
 use crate::surface::RELATIVE_HUMIDITY;
-use crate::units::DobsonUnit;
+use crate::units::{Bar, DobsonUnit, Kelvin};
 use crate::water::vapour_saturation_bar;
 
 /// Definition: no Rayleigh scattering, so that the paths' check reads the
@@ -440,5 +442,79 @@ fn the_fast_beam_layer_is_the_beam_layer() {
                 assert!((x - y).abs() < 1e-5, "{a} {sc}: {fast:?} {exact:?}");
             }
         }
+    }
+}
+
+/// [`Paths::fluxes`] closes on [`Paths::budget`], an identity of the
+/// adding method (the same paths, the same layers): the light going up
+/// at the top is the albedo, and the net flux at the top less that at the
+/// ground is the light the air absorbs. On Earth's air, under a clear
+/// sky, under its clouds (the cover the climate's law gives times
+/// [`CLOUD_ALBEDO`], as the budget lays them) and under a haze.
+#[test]
+fn the_fluxes_close_on_the_budget() {
+    let gases = PartialPressures {
+        h2o: RELATIVE_HUMIDITY * vapour_saturation_bar(EARTH_SURFACE_K),
+        ..EARTH_AIR
+    };
+    let column = levels(
+        &gases,
+        EARTH_SURFACE_K,
+        STANDARD_GRAVITY.0,
+        EARTH_OZONE_COLUMN,
+        Profile::SHORTWAVE,
+    )
+    .expect("Earth's air makes a column");
+    let bands = star_bands(SOLAR_EFFECTIVE_TEMPERATURE.0, SOLAR_METALLICITY).bands;
+    let clouds = cloud_cover(Kelvin(EARTH_SURFACE_K), Bar(gases.h2o)).get() * CLOUD_ALBEDO;
+    for haze in [(0.0, 1.0), (0.05, 0.9)] {
+        let air = Air {
+            haze,
+            rayleigh_550: rayleigh_depth_550(&gases, STANDARD_GRAVITY.0),
+            column: Some(&column),
+            mu0: INSOLATION_WEIGHTED_COS,
+        };
+        let paths = Paths::through(&air, &bands);
+        for cloud in [0.0, clouds] {
+            let budget = paths.budget(EARTH_GROUND_ALBEDO, cloud);
+            let f = Paths::fluxes(&air, &bands, EARTH_GROUND_ALBEDO, cloud);
+            let top = f.pressure_bar.len() - 1;
+            assert_eq!(f.pressure_bar[top], 0.0);
+            assert_eq!(f.pressure_bar[0], column.levels[0].pressure_bar());
+            assert!(f.pressure_bar.windows(2).all(|w| w[0] > w[1]), "{f:?}");
+            assert!((f.down[top] - 1.0).abs() < 1e-12, "{haze:?} {cloud}: {f:?}");
+            let net = |i: usize| f.down[i] - f.up[i];
+            let (albedo, air_share) = (f.up[top], net(top) - net(0));
+            println!("{haze:?} {cloud}: {budget:?}, fluxes {albedo} {air_share}");
+            assert!(
+                (albedo - budget.albedo).abs() < 1e-6,
+                "{haze:?} {cloud}: {albedo} against {budget:?}"
+            );
+            assert!(
+                (air_share - budget.air).abs() < 1e-6,
+                "{haze:?} {cloud}: {air_share} against {budget:?}"
+            );
+        }
+    }
+}
+
+/// Without air, the fluxes have two interfaces, the ground and the top,
+/// and the light going up at the top is the budget's albedo.
+#[test]
+fn an_airless_body_has_two_interfaces() {
+    let bands = star_bands(SOLAR_EFFECTIVE_TEMPERATURE.0, SOLAR_METALLICITY).bands;
+    let air = Air {
+        haze: (0.0, 1.0),
+        rayleigh_550: 0.0,
+        column: None,
+        mu0: INSOLATION_WEIGHTED_COS,
+    };
+    for cloud in [0.0, 0.3] {
+        let budget = Paths::through(&air, &bands).budget(EARTH_GROUND_ALBEDO, cloud);
+        let f = Paths::fluxes(&air, &bands, EARTH_GROUND_ALBEDO, cloud);
+        assert_eq!(f.pressure_bar.len(), 2, "{f:?}");
+        assert_eq!((f.down.len(), f.up.len()), (2, 2), "{f:?}");
+        assert!((f.up[1] - budget.albedo).abs() < 1e-12, "{f:?} {budget:?}");
+        assert!((f.down[1] - 1.0).abs() < 1e-12, "{f:?}");
     }
 }
