@@ -170,16 +170,19 @@ pub(crate) const ALBEDO_BRACKET: f64 = 1e-6;
 /// (study 25, "Solver constants").
 pub(crate) const CONDENSE_ITERATIONS: usize = 100;
 
-/// Definition: the width, K, under which the condensation's temperature
-/// is solved (the root search of `settle::under_light`), the balance
-/// solver's own tolerance, 0.01 K (`science::balance::TOLERANCE`),
-/// derived: each point of that search solves the climate of its air,
-/// whose temperature is good only to that tolerance, so its excess
-/// `t − T(air(t))` is known to about the same width, and a narrower
-/// bracket only splits temperatures the inner solves do not tell apart.
-/// Legacy's `BRACKET_TOLERANCE_K`, a hundredth of it, made Titan's search
-/// land 6 or 7 times on the same 0.01 K, each on an air a few bits apart
-/// that missed the column cache (#793).
+/// Calibration: the width, K, under which the condensation's temperature
+/// is solved (the root search of `settle::under_light`), 0.01 K, the
+/// balance solver's own tolerance (`science::balance::TOLERANCE`): each
+/// point of that search solves the climate of its air, whose temperature
+/// is good only to that tolerance, so a narrower bracket only splits
+/// temperatures the inner solves do not tell apart. Held by the tier-3
+/// convergence test `the_fixed_points_are_converged`: at a tenth of it,
+/// Mars, a Triton-like body and Titan move under 0.01 K. No source sets a
+/// numerical tolerance (`docs/science/planet-atmospheres.md`,
+/// "Calibration of `CONDENSE_TOLERANCE` (#793)"). Legacy's
+/// `BRACKET_TOLERANCE_K`, a hundredth of it, made Titan's search land 6
+/// or 7 times on the same 0.01 K, each on an air a few bits apart that
+/// missed the column cache (#793).
 pub(crate) const CONDENSE_TOLERANCE: Kelvin = science::balance::TOLERANCE;
 
 /// Calibration: the width in `ln CO₂` under which the thermostat's root

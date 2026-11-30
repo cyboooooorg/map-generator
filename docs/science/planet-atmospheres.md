@@ -4485,7 +4485,7 @@ discretisation is a `Calibration:` held by a convergence test.
 | Constant | Value | Label | Held by | Tier |
 | --- | --- | --- | --- | --- |
 | `TOLERANCE_K` | 0.01 K | Calibration | the reference climates at a tenth of it move under 0.01 K | 1 |
-| `CONDENSE_TOLERANCE` (legacy `BRACKET_TOLERANCE_K`, `TOLERANCE_K` / 100, until #793) | `TOLERANCE_K` | Definition | the inner solves are good to `TOLERANCE_K`; Mars, a Triton-like body and Titan at a tenth of it move under 0.01 K | 3 |
+| `CONDENSE_TOLERANCE` (legacy `BRACKET_TOLERANCE_K`, `TOLERANCE_K` / 100, until #793) | `TOLERANCE_K` | Calibration | Mars, a Triton-like body and Titan at a tenth of it move under 0.01 K (`the_fixed_points_are_converged`) | 3 |
 | `ITERATIONS` | 60 | Definition | the reference solves stop by tolerance under it | 1 |
 | `SCAN_RATIO` | 1.03 | Calibration | at 1.01 the same first balance, Earth and a sweep across `S_rg` | 3 |
 | `RUNAWAY_PROBE_K` | 380 K | Definition | the wet balance agrees with and without the probe | 1 |
@@ -4553,6 +4553,23 @@ hundredth of it made Titan's search land 6 or 7 times on the same
 0.01 K, each on an air a few bits apart that missed the column cache.
 With the seed, Titan's settle solves 30 climates instead of 42 and
 computes 196 columns instead of 464.
+
+#### Calibration of `CONDENSE_TOLERANCE` (#793)
+
+`CONDENSE_TOLERANCE` is the width under which the condensation loop's
+root search (`settle::under_light`) stops, set to the balance's
+`TOLERANCE`, 0.01 K. Searched and not found: a source for the
+tolerance of a nested root search. Study 25 ("Solver constants") found
+none for `TOLERANCE` either: a numerical tolerance is the solver's
+choice, held by a convergence test. It is fitted to the
+inner solve: each point of the search solves a climate good to
+`TOLERANCE`, so the search's excess `t − T(air(t))` is known to about
+that width, and legacy's 1e-4 K (`BRACKET_TOLERANCE_K`) split
+temperatures the inner solves do not tell apart. It is held by the
+tier-3 test `the_fixed_points_are_converged`: at a tenth of it, 1e-3 K,
+Mars, a Triton-like body and Titan move under 0.01 K. Measured against
+legacy's 1e-4 K on Titan's settle, with the seed: the same temperature
+to the bit.
 
 #### Tidally locked rotators (issues #672 and #675)
 
