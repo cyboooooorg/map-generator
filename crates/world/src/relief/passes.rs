@@ -268,7 +268,10 @@ pub(crate) fn haar_fluctuation(grid: &Grid, octs: &Octaves, forcing: &Forcing, h
 /// the mean step the noise already makes ([`carried_step`]), so that the
 /// provinces' mean heights differ by Airy's step; never below 0, which
 /// would sink the thick crust's lowest cells under the thin crust's
-/// highest. A dry world (no ocean) keeps only the noise, its plains.
+/// highest. The noise grows as gravity falls ([`analogue_relief_scale`])
+/// and Airy's step does not: on a light enough wet world (an Earth
+/// analogue under about 0.4 g) the platform is 0 and the mean step
+/// exceeds Airy's by what the noise carries beyond it. A dry world (no ocean) keeps only the noise, its plains.
 pub fn continents(grid: &Grid, body: Seed, forcing: &Forcing) -> (Vec<f32>, Vec<bool>) {
     let (noise, mask) = continent_noise(grid, body.derive("relief.continents"), forcing);
     if forcing.ocean_share.is_none() {
@@ -322,10 +325,10 @@ pub fn highlands(grid: &Grid, body: Seed) -> Vec<f32> {
 /// over the cells it is drawn on (so its highest crest is 1, and the
 /// highest summit stands [`MOUNTAIN_RELIEF`] above its plateau, as that
 /// height is defined), times `weight` (the orogeny of the plates, or
-/// [`highlands`] on a world without; on a plate world [`super::generate`]
-/// passes the orogeny of the continental cells only, 0 on oceanic crust,
-/// since an oceanic cell has no plateau to stand on), times [`MOUNTAIN_RELIEF`] and
-/// [`relief_scale`], in metres per cell. Uses
+/// [`highlands`] on a world without; [`super::generate`] passes it on the
+/// continental cells only, 0 on oceanic crust, on a plate world and on a
+/// wet world without plates, since an oceanic cell has no plateau to stand
+/// on), times [`MOUNTAIN_RELIEF`] and [`relief_scale`], in metres per cell. Uses
 /// `body.derive("relief.mountains")`.
 ///
 /// # Panics

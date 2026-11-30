@@ -238,9 +238,10 @@ Published hypsometry is a test, never a curve imposed on the relief.
 Earth-like worlds are checked against ETOPO 2022 (29.1 % land, over 70 %
 of the sea floor deeper than 1 km), Venus-like ones against Ford &
 Pettengill's 80 % within 1 km of the mean. The land under 500 m, above
-2 km and above 4 km, the sea floor deeper than 6 km and the Mars highland
-share and H are printed, not asserted: W2 lacks the processes that set
-them ([W2 hypsometry departures](#w2-hypsometry-departures)).
+2 km and above 4 km and the sea floor deeper than 6 km are printed, not
+asserted: W2 lacks the processes that set them
+([W2 hypsometry departures](#w2-hypsometry-departures)). The Mars
+highland share and H are asserted in tier 3 on a wet Mars-like world.
 
 #### The legacy generator (`legacy-final`)
 
@@ -451,7 +452,10 @@ Choices of the design:
 - **The platform is Airy's step less the noise's.** The noise, measured
   from the crust line, makes part of the step between the crusts by
   itself (1.0-1.3 km of Mars's 4.46 km at 60 km cells, 2.1-2.4 km of
-  Earth's 5.53 km); the platform is the rest, never below 0. A wet
+  Earth's 5.53 km); the platform is the rest, never below 0. The noise
+  grows as gravity falls and Airy's step does not, so on a wet world
+  light enough (an Earth analogue under about 0.4 g) the platform is 0
+  and the mean step exceeds Airy's by up to about 0.5 km. A wet
   world without plates raises its highland ranges on the thick crust
   only, as a plate world does, so no range lifts a lowland above the
   dichotomy's line.

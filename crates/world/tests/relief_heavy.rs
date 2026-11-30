@@ -218,8 +218,9 @@ fn mars_like_keeps_its_hurst_exponent() {
     // Landais, Schmidt & Lovejoy 2019 (Icarus 319,
     // doi:10.1016/j.icarus.2018.07.005), Table 2: H above about 10 km is
     // 0.53 on Mars, within 0.08 (the tolerance tier 2 gives Earth's
-    // 0.479, `crates/regression/tests/relief.rs`). Measured on the wet Mars-like world: the dichotomy, which
-    // sets the large-scale fluctuation, only exists with liquid (#843),
+    // 0.479, `crates/regression/tests/relief.rs`). Measured on the wet
+    // Mars-like world: the dichotomy, which sets the large-scale
+    // fluctuation, only exists with liquid (#843),
     // and the heights under the sea count as those above it. Earth's
     // 0.479 is asserted in tier 2 on the reference planets (#637).
     let mut failures = Vec::new();

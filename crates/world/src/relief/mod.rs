@@ -96,17 +96,10 @@ pub fn generate(state: &PlanetState, seed: Seed, grid: &Grid) -> Result<Relief, 
         );
         (continental_only(&relief.orogeny, &continental), relief.arc)
     } else {
-        // With liquid, the highland ranges stand on the thick crust only, as
-        // on a plate world: a range on the thin crust would lift lowland
-        // cells above the dichotomy's line (#636). A dry world has no
-        // step between its crusts, so its highlands ignore them.
-        let weight = highlands(grid, seed);
-        let weight = if forcing.ocean_share.is_some() {
-            continental_only(&weight, &continental)
-        } else {
-            weight
-        };
-        (weight, vec![0.0; grid.cell_count()])
+        (
+            plateless_weight(grid, seed, &forcing, &continental),
+            vec![0.0; grid.cell_count()],
+        )
     };
     let ranges = mountains(grid, seed, &forcing, &weight);
     let cones = volcanoes(grid, seed, &forcing, &arcs);
@@ -134,11 +127,31 @@ pub fn generate(state: &PlanetState, seed: Seed, grid: &Grid) -> Result<Relief, 
     Ok(Relief { height, sea })
 }
 
-/// The orogeny weight of the plates kept on the `continental` cells only,
-/// 0 elsewhere: the ridged mountains stand [`science::relief::highlands::MOUNTAIN_RELIEF`]
-/// above an orogen's plateau, which only continental crust has (the same
-/// rule as [`raise_orogens`]), so an oceanic cell inside a collision's
-/// reach keeps its floor.
+/// The mountains' weight of a world without plates: its [`highlands`].
+/// With liquid they stand on the `continental` (thick) cells only, as on a
+/// plate world: a range on the thin crust would lift lowland cells above
+/// the dichotomy's line (#636). A dry world has no step between its
+/// crusts, so its highlands ignore them.
+pub(crate) fn plateless_weight(
+    grid: &Grid,
+    seed: Seed,
+    forcing: &Forcing,
+    continental: &[bool],
+) -> Vec<f32> {
+    let weight = highlands(grid, seed);
+    if forcing.ocean_share.is_some() {
+        continental_only(&weight, continental)
+    } else {
+        weight
+    }
+}
+
+/// A mountains' weight (the orogeny of the plates, or the highlands of a
+/// wet world without them, [`plateless_weight`]) kept on the
+/// `continental` cells only, 0 elsewhere: the ridged mountains stand
+/// [`science::relief::highlands::MOUNTAIN_RELIEF`] above a plateau, which
+/// only continental crust has (the same rule as [`raise_orogens`]), so an
+/// oceanic cell inside a collision's reach keeps its floor.
 ///
 /// # Panics
 ///
