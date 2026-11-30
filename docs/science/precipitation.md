@@ -231,9 +231,11 @@ evaporation "does not hold over land" (Byrne & O'Gorman 2015).
 
 ## In the app
 
-The rewrite has no precipitation yet: W3b (#798) builds it from this
-page. What follows is what study 44 decided for it; the plan of #798
-settles the rest (listed at the end).
+The engine part of W3b (#798, PR 1) runs; the map part (PR 2) does not
+yet. The system engine solves the zonal water cycle described below and
+the timeline publishes it; `world` publishes no precipitation yet. What
+follows is what study 44 decided, with what the engine settled; what is
+left is listed at the end.
 
 ### Where it runs
 
@@ -241,10 +243,14 @@ The study changed the design's split. The system engine computes the
 evaporation $E$ and $P - E$ per latitude band and season step, next to
 the temperature profile and from the same energy transport, and the
 timeline publishes them, with the latitude of the Hadley cell's
-descending branch $\Phi_w$ (the plan decides whether it also publishes the
-energy-flux equator). `world` only spreads them over the cells with the
-relief and the coast. The reason is one code path per value: the water
-cycle is a partition of the energy flux the engine's balance already
+descending branch $\Phi_w$ and the energy-flux equator $x_0$, which is
+where the energy flux $F$ changes sign (the engine publishes it in the
+trace as an annual mean only: the trace has no list value, so the monthly
+$x_0$ is not visible there; a list value would be a contract change for
+later). In the Hadley law $p_E$ is 1 atm, the study's normaliser and
+Earth's standard surface pressure. `world` only spreads them over the
+cells with the relief and the coast. The reason is one code path per
+value: the water cycle is a partition of the energy flux the engine's balance already
 computes, and a second model of that flux in `world` would be a second
 code path. The timeline still publishes no winds and no humidity.
 
@@ -340,9 +346,11 @@ supply limit (#824) and to the plan of #798.
    $1 / ((\alpha - 1/T)\,\Gamma_m)$ at the crest's temperature $T_c$, the
    band's air followed up the saturated adiabat $\Gamma_m$ from the
    datum to the crest (the engine's `radiation::column`, one code path).
-   At 1 atm and the surface, $\Gamma_m$ is 5.92, 5.69, 5.35, 4.82 and
-   3.83 K km⁻¹ and $H_m$ is 2.15, 2.70, 2.94, 3.40 and 4.71 km at 273,
-   280, 283, 288 and 300 K.
+   At 1 atm and the surface, the engine's $\Gamma_m$ is 5.889, 5.629,
+   5.285, 4.750 and 3.724 K km⁻¹ at 273, 280, 283, 288 and 300 K; the
+   study's $H_m$ of 2.15, 2.70, 2.94, 3.40 and 4.71 km came with its own
+   $\Gamma_m$ and are to be recomputed in PR 2 (see "What the engine
+   settled").
 5. *Renormalisation.* The weights of the decay and of the relief are
    applied over all the band's cells, sea included, and the cells'
    precipitation is renormalised so that the band keeps the engine's
@@ -421,6 +429,37 @@ Other checks (derived):
   illustrative values (0.006 bar, 1.03 d rotation, 25° tilt, 687 d year;
   92 bar, 243 d, 3°, 225 d), not data of the engine.
 
+### What the engine settled
+
+- **The moist lapse rate is the engine's.** The column's saturated
+  adiabat $\Gamma_m$ (`science::radiation::column`, with the moist mean
+  molar mass the column uses for its level heights) is 5.889, 5.629, 5.285,
+  4.750 and 3.724 K km⁻¹ at 273, 280, 283, 288 and 300 K, at 1 atm. It
+  replaces the study's 5.92, 5.69, 5.35, 4.82 and 3.83, which came from a
+  script that is lost and cannot be reproduced. The AMS closed form gives
+  about 4.80 K km⁻¹ at 288 K, near the engine. The gap with the study
+  grows with temperature (0.03 K km⁻¹ at 273 K, 0.11 at 300 K): a vapour
+  term, not the molar mass. The scale heights $H_m = 1/((\alpha - 1/T)\,
+  \Gamma_m)$ with $\alpha = L/(R_v T^2)$ listed with the study's
+  $\Gamma_m$ (2.15 to 4.71 km) are not recomputed here: they are to be
+  recomputed in PR 2 with the refit of $k$ (0.578 is the study's, fitted
+  on its $H_m$; PR 2 refits it on the engine's).
+- **$A_E$ is refit in the model that runs.** `AVAILABLE_SHARE` is 0.5000
+  in the engine (the share of the absorbed sunlight that is available at
+  the surface), against the study's 0.510, which gives 81.6 W m⁻² in the
+  engine's model and not 80. The engine's 80 W m⁻² is asserted.
+- **The Earth check, in the engine.** The study's script is lost. The
+  engine reproduces the structure (the signs, the minima, the 80 W m⁻²,
+  no clamp) and the rows of the table above within about 0.016 mm a day
+  under the study's conventions. It converts $E$ with the local latent
+  heat (sublimation's over ice, 15 % larger), where the study used
+  $L$(288 K). $\eta$ at 2 and 10 bar differs from the study's by 0.0005
+  through the study's air convention ($M$ = 28.97, $c_p$ = 1004), so
+  those rows are printed, not asserted. On the reference Earth-like
+  system the engine gives $\eta$ 0.718, $A$ 109.29 W m⁻² and 78.53 W m⁻²
+  of evaporation (2.81 mm a day), a surface share of the light of 0.4962,
+  $\Phi_w$ = 29.70° (the rotation clamp) and an annual $x_0$ of 0.06°.
+
 ### Calibrations
 
 Every value below is a calibration or a model assumption; the other
@@ -434,8 +473,9 @@ numbers of the page are sourced, derived or definitions.
   128.4, a uniform $A$ with $\eta$ per band gives 130.4, and $A$ per band
   in proportion to the annual absorbed sunlight (239.6 W m⁻² globally)
   gives 122.1, the one taken. The engine refits it in the model that
-  runs. It keeps Earth's ratio of surface available energy to absorbed
-  sunlight, 0.510, for every planet. *Searched and not found:* a law
+  runs: `AVAILABLE_SHARE` is 0.5000 there, against the study's 0.510 (81.6
+  W m⁻² in that model). It keeps Earth's ratio of surface available
+  energy to absorbed sunlight for every planet. *Searched and not found:* a law
   $P(T_s, S, p_s)$, in three passes; whether $R_s$ and $\kappa$ scale
   with the surface pressure is "not in any source read".
 - **$\sigma_x = 0.3$ and its 30° anchor; $h_T = 1.06\,h$.** Chosen or
@@ -479,6 +519,9 @@ crest. The model's ratio is the lee factor over the windward weight:
 $0.051 = \exp(-2.5 / (0.578 \cdot 2.06)) / 2.40$. The observed maximum
 lies "approximately 20 km upwind of the divide".
 
+The table keeps the study's $H_m$. The engine's $\Gamma_m$ differs (see
+"What the engine settled"): $k$ is refit on the engine's $H_m$ in PR 2.
+
 The Olympics give $\exp(-2.43 / (k \cdot 2.09)) = 0.133$, so
 $k = 0.578$ and $k\,H_m = 1.21$ km there. The Southern Alps hold for
 any $k \le 0.796$ (0.066 with the eastern plains at an illustrative
@@ -510,7 +553,17 @@ the Southern Alps come out at 0.313 and 0.124.
   anyway. It includes the ocean's share, all taken as the atmosphere's;
   the sign of the error on the moisture flux is not established.
 - **Where $P$ is clamped to 0, the band's $E$ is raised** past the Penman
-  share of its energy. It does not act on Earth's check.
+  share of its energy. It does not act on Earth's check, but it can lift
+  the global rain past the cap on another planet.
+- **The surface share of the light moves with T11.** The engine's
+  share of the light that reaches the surface (0.4962 on the reference
+  Earth-like system) changes when the upper atmosphere of T11 (#851,
+  #852) does, as `absorbed_by_air` does; the cap's margin (0.235) moves
+  with it.
+- **The energy-flux equator swings too far on Earth.** On symmetric
+  Earth inputs the engine's $x_0$ swings to about $\pm$9.9° through the
+  year, against Donohoe et al.'s observed 5.3° S to 7.2° N: a departure
+  of the transport (issue #854).
 - **$E$ jumps to 0** where $e_s$ reaches $p_s$, from a Penman value near
   1 of $\eta$: a band or step that crosses it is discontinuous by design.
   The boiled and runaway planets have no sea anyway.
@@ -548,15 +601,16 @@ the Southern Alps come out at 0.313 and 0.124.
 
 ### Left to the plan of #798
 
-The names, units and codes of the published fields, and the bump of the
-engine version and of the format; which of $E$, $P$, $P - E$ is stored
-and which derived; the numerical derivative of $F_q$ at the band edges;
-the refit of $A_E$ on 80 W m⁻² in the model that runs; the tier-2 prints
-and assertions (the reference Earth's $\eta$, $A$, the surface
-shortwave share against 0.235, and the energy-flux equator by step
-against Donohoe et al.'s 5.3° S to 7.2° N); the tier-3 census and what
-counts as passing; the interpolation of the band values on the map; the
-world's wind direction from $\Phi_w$ per cell.
+PR 1 settled the names, units and codes of the published fields, the
+bump of the engine version, which of $E$ and $P - E$ is stored (the
+precipitation is derived), the numerical derivative of $F_q$ at the band
+edges, the refit of $A_E$ on 80 W m⁻² in the model that runs and the
+tier-2 prints on the reference Earth-like system. PR 2 is left with: the
+interpolation of the band values on the map; the world's wind direction
+from $\Phi_w$ per cell; the weights of the decay and of the relief; the
+stored fields; the tier-3 census and what counts as passing; the refit of
+$k$ on the engine's $H_m$; the energy-flux equator by step against
+Donohoe et al. (see the departure above).
 
 ## Sources
 

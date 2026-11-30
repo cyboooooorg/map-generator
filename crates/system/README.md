@@ -127,8 +127,9 @@ Since engine 11, over air and a water sea (`water_runs`: a pressure above
 solves the zonal water cycle (`science::energy_balance::moisture`): the
 Hadley edge and the evaporation and P - E by band and month, published as
 `ZonalClimate::water` and recorded as
-`planet.surface.zonal.water{,.hadley-edge,.flux-equator,.surface-light,
-.efficiency,.available}`. The flux equator's node holds the annual mean
+`planet.surface.zonal.water{,.hadley-edge,.hadley-edge.clamped,
+.flux-equator,.surface-light,.efficiency,.available}` (one `.clamped` node
+per input the Hadley law clamped). The flux equator's node holds the annual mean
 latitude, the trace having no list value.
 
 `SystemError` (`error.rs`) is the error type of the engine, `non_exhaustive`;
