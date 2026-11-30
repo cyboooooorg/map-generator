@@ -427,7 +427,10 @@ fn transport(inputs: &WaterInputs, step: usize) -> Step {
 /// `η` has no value. Then the cap: if the global annual `L⟨E⟩` passes
 /// `surface_light × insolation`, every `E` is scaled down to it; then the
 /// clamp: where `E + (P − E) < 0`, `E` is raised to `−(P − E)`.
-pub fn water_cycle(inputs: &WaterInputs) -> Water {
+///
+/// `None` when no band in any step can hold water at the surface (`e_s ≥
+/// p_s` everywhere, no `η`): nothing evaporates and no cycle runs.
+pub fn water_cycle(inputs: &WaterInputs) -> Option<Water> {
     let profile = inputs.profile;
     let f_w = inputs.ocean.get();
     let sigma = WIDTH_PER_SINE * inputs.hadley.0.sin();
@@ -458,20 +461,24 @@ pub fn water_cycle(inputs: &WaterInputs) -> Water {
     let mut available = vec![[WattPerSquareMetre(0.0); SEASON_STEPS]; ZONAL_BANDS];
     let mut evaporation = vec![[KilogramPerSquareMetreSecond(0.0); SEASON_STEPS]; ZONAL_BANDS];
     let mut latent_total = 0.0;
+    let mut evaporates = false;
     for b in 0..ZONAL_BANDS {
         for s in 0..SEASON_STEPS {
             let t = Kelvin((1.0 - f_w) * profile.land[b][s].0 + f_w * profile.sea[b][s].0);
             let a = inputs.available_share.get() * profile.absorbed[b][s].0;
-            let eta = evaporation_efficiency(t, inputs.pressure, inputs.air).unwrap_or(0.0);
             available[b][s] = WattPerSquareMetre(a);
-            efficiency[b][s] = eta;
-            if eta > 0.0 {
+            if let Some(eta) = evaporation_efficiency(t, inputs.pressure, inputs.air) {
+                evaporates = true;
+                efficiency[b][s] = eta;
                 evaporation[b][s] = KilogramPerSquareMetreSecond(eta * a / latent_heat(t));
                 latent_total += eta * a;
             }
         }
     }
 
+    if !evaporates {
+        return None;
+    }
     let latent_mean = latent_total / (ZONAL_BANDS * SEASON_STEPS) as f64;
     let cap = inputs.surface_light.get() * inputs.insolation.0;
     let capped = latent_mean > cap;
@@ -492,7 +499,7 @@ pub fn water_cycle(inputs: &WaterInputs) -> Water {
         }
     }
 
-    Water {
+    Some(Water {
         evaporation,
         net,
         flux_equator,
@@ -500,7 +507,7 @@ pub fn water_cycle(inputs: &WaterInputs) -> Water {
         available,
         capped,
         clamped,
-    }
+    })
 }
 
 #[cfg(test)]

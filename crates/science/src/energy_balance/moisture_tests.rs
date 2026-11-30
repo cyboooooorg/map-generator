@@ -563,7 +563,7 @@ fn earth_check_table() {
         EARTH_ABSORBED.0
     );
     let profile = profile_of(&EARTH_MODES, &absorbed);
-    let water = water_cycle(&inputs(&profile, STUDY_AVAILABLE / global));
+    let water = water_cycle(&inputs(&profile, STUDY_AVAILABLE / global)).expect("a water cycle");
     let e = |b: usize| water.evaporation[b][0].0;
     let p = |b: usize| e(b) + water.net[b][0].0;
 
@@ -629,27 +629,17 @@ fn earth_check_table() {
     assert!(water.flux_equator.iter().all(|x| x.abs() < ON_EQUATOR));
 }
 
-/// On Earth's seasonal profile, every step's `P − E` integrates to zero
-/// and no rain is negative.
-#[test]
-fn net_conserves_every_step() {
-    let profile = earth_profile();
-    let water = water_cycle(&inputs(&profile, AVAILABLE_SHARE.get()));
-    assert_conserves(&water);
-    assert_finite(&water);
-}
-
 /// A dim surface caps the evaporation at `surface_light × insolation`
 /// before the clamp; the transport is untouched.
 #[test]
 fn cap_scales_evaporation() {
     let profile = earth_profile();
-    let bright = water_cycle(&inputs(&profile, AVAILABLE_SHARE.get()));
+    let bright = water_cycle(&inputs(&profile, AVAILABLE_SHARE.get())).expect("a water cycle");
     let dim_inputs = WaterInputs {
         surface_light: fraction(DIM_SURFACE),
         ..inputs(&profile, AVAILABLE_SHARE.get())
     };
-    let dim = water_cycle(&dim_inputs);
+    let dim = water_cycle(&dim_inputs).expect("a water cycle");
     assert!(dim.capped && !bright.capped);
     assert_eq!(dim.net, bright.net);
     // Where the clamp did not raise it, every E is scaled by one ratio,
@@ -682,7 +672,7 @@ fn boiling_band_evaporates_nothing() {
     profile.sea[hot] = [Kelvin(BOILING_BAND); SEASON_STEPS];
     profile.edge_mean[hot] = [Kelvin(BOILING_BAND); SEASON_STEPS];
     profile.edge_mean[hot + 1] = [Kelvin(BOILING_BAND); SEASON_STEPS];
-    let water = water_cycle(&inputs(&profile, AVAILABLE_SHARE.get()));
+    let water = water_cycle(&inputs(&profile, AVAILABLE_SHARE.get())).expect("a water cycle");
     assert_finite(&water);
     for s in 0..SEASON_STEPS {
         assert_eq!(water.evaporation[hot][s].0, 0.0);
@@ -704,7 +694,7 @@ fn polar_flux_equator_keeps_positive_stability() {
     let profile = profile_of(&SOUTH_WARM_MODES, &earth_absorbed());
     assert!((1..ZONAL_EDGES - 1).all(|e| profile.edge_flux[e][0].0 > 0.0));
     let inputs = inputs(&profile, AVAILABLE_SHARE.get());
-    let water = water_cycle(&inputs);
+    let water = water_cycle(&inputs).expect("a water cycle");
     assert!(water.flux_equator.iter().all(|&x| x == -1.0));
     let step = transport(&inputs, 0);
     for (e, edge) in step.edges.iter().enumerate() {
@@ -725,7 +715,7 @@ fn polar_flux_equator_keeps_positive_stability() {
 #[test]
 fn snowball_runs_on_the_ice_curve() {
     let profile = profile_of(&SNOWBALL_MODES, &earth_absorbed());
-    let water = water_cycle(&inputs(&profile, AVAILABLE_SHARE.get()));
+    let water = water_cycle(&inputs(&profile, AVAILABLE_SHARE.get())).expect("a water cycle");
     assert_finite(&water);
     for b in 0..ZONAL_BANDS {
         assert!(water.evaporation[b][0].0 > 0.0, "band {b}");
@@ -734,13 +724,34 @@ fn snowball_runs_on_the_ice_curve() {
 }
 
 /// [`AVAILABLE_SHARE`] gives Earth's 80 W m⁻² of latent heat in the model
-/// that runs.
+/// that runs; on that seasonal profile every step's `P − E` integrates to
+/// zero and no rain is negative.
 #[test]
 fn available_share_gives_earth_80() {
     let profile = earth_profile();
-    let water = water_cycle(&inputs(&profile, AVAILABLE_SHARE.get()));
+    let water = water_cycle(&inputs(&profile, AVAILABLE_SHARE.get())).expect("a water cycle");
     let latent = global_latent(&profile, &water);
     assert!((latent - REFIT.0).abs() <= REFIT.1, "L⟨E⟩ {latent} W m⁻²");
+    assert_conserves(&water);
+    assert_finite(&water);
+}
+
+/// Definition: a thin air, 0.05 bar, where water boils near 306 K, Pa.
+const THIN_AIR: f64 = 5e3;
+
+/// Definition: a planet above that boiling point everywhere, `T̄ = 320`.
+const ABOVE_BOILING_MODES: [f64; 1] = [320.0];
+
+/// Where no band in any step can hold water (`e_s ≥ p_s` everywhere),
+/// there is no water cycle.
+#[test]
+fn no_band_can_evaporate_gives_no_cycle() {
+    let profile = profile_of(&ABOVE_BOILING_MODES, &earth_absorbed());
+    let thin = WaterInputs {
+        pressure: Pascal(THIN_AIR),
+        ..inputs(&profile, AVAILABLE_SHARE.get())
+    };
+    assert_eq!(water_cycle(&thin), None);
 }
 
 /// Definition: a planet with a weak interior maximum of `T̄` near the
@@ -777,7 +788,7 @@ fn mirrored(profile: &Profile) -> Profile {
 fn a_warm_north_pole_wins_over_an_interior_maximum() {
     let profile = profile_of(&WARM_NORTH_POLE_MODES, &earth_absorbed());
     let inputs = inputs(&profile, AVAILABLE_SHARE.get());
-    let water = water_cycle(&inputs);
+    let water = water_cycle(&inputs).expect("a water cycle");
     assert!(
         water.flux_equator.iter().all(|&x| x == 1.0),
         "x₀ {:?}",
@@ -802,8 +813,8 @@ fn a_warm_north_pole_wins_over_an_interior_maximum() {
 fn the_flux_equator_is_mirror_symmetric() {
     let profile = profile_of(&WARM_NORTH_POLE_MODES, &earth_absorbed());
     let mirror = mirrored(&profile);
-    let water = water_cycle(&inputs(&profile, AVAILABLE_SHARE.get()));
-    let image = water_cycle(&inputs(&mirror, AVAILABLE_SHARE.get()));
+    let water = water_cycle(&inputs(&profile, AVAILABLE_SHARE.get())).expect("a water cycle");
+    let image = water_cycle(&inputs(&mirror, AVAILABLE_SHARE.get())).expect("a water cycle");
     for s in 0..SEASON_STEPS {
         assert_eq!(image.flux_equator[s], -water.flux_equator[s], "step {s}");
     }

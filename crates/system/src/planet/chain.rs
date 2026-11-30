@@ -356,26 +356,30 @@ fn zonal_of(
     );
     let ocean = ground.water.ocean_share.map(|share| *share.value());
     let surface_pressure = *climate.atmosphere.surface_pressure.value();
-    let cycle = water_runs(surface_pressure, ocean).then(|| {
-        let ocean = ocean.expect("the cycle runs over a sea");
-        let hadley = hadley_edge(
-            surface_pressure,
-            tilt,
-            Second::from(*spin.rotation_period.value()),
-            Second::from(*orbit.period.value()),
-        );
-        let water = water_cycle(&WaterInputs {
-            profile: &profile,
-            ocean,
-            air: &inputs.air,
-            pressure: Pascal::from(surface_pressure),
-            available_share: AVAILABLE_SHARE,
-            surface_light: inputs.surface_light,
-            insolation: inputs.annual.q,
-            hadley: hadley.latitude,
-        });
-        WaterCycle { hadley, water }
-    });
+    // No cycle without air over a water sea, nor where nothing can
+    // evaporate (`water_cycle` gives `None`).
+    let cycle = water_runs(surface_pressure, ocean)
+        .then(|| {
+            let ocean = ocean.expect("the cycle runs over a sea");
+            let hadley = hadley_edge(
+                surface_pressure,
+                tilt,
+                Second::from(*spin.rotation_period.value()),
+                Second::from(*orbit.period.value()),
+            );
+            water_cycle(&WaterInputs {
+                profile: &profile,
+                ocean,
+                air: &inputs.air,
+                pressure: Pascal::from(surface_pressure),
+                available_share: AVAILABLE_SHARE,
+                surface_light: inputs.surface_light,
+                insolation: inputs.annual.q,
+                hadley: hadley.latitude,
+            })
+            .map(|water| WaterCycle { hadley, water })
+        })
+        .flatten();
     let causes = ZonalCauses {
         water: ground.water.inventory.node(),
         radius: chained.living.settled.bare.body.bulk().radius.node(),
