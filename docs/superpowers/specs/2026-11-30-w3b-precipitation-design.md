@@ -195,14 +195,14 @@ pub struct ZonalWater {
 - The reference Earth (`EARTH_LIKE_REFERENCE`): prints `η` and `A` of
   its bands, its global `L⟨E⟩`, its surface shortwave share; asserts the
   share is at least 0.235 (the cap does not bind, page "Earth check");
-  asserts that at every step the band of `x₀` overlaps 5.3° S to 7.2° N,
-  the observed seasonal range of Earth's zonal ITCZ ("varies from 5.3 S
-  in the boreal winter to 7.2 N in the boreal summer", Donohoe et al.
-  2013; the ITCZ is the energy-flux equator within 1-2°, Bischoff &
-  Schneider 2014); prints `x₀` by step. The comparison holds for an
-  Earth-like tilt: if the reference's obliquity is far from Earth's, the
-  assertion runs in tier 1 on Earth's law inputs instead and tier 2
-  prints only (the plan reads the reference's obliquity and decides).
+  prints `x₀` by step against 5.3° S to 7.2° N, the observed seasonal
+  range of Earth's zonal ITCZ ("varies from 5.3 S in the boreal winter
+  to 7.2 N in the boreal summer", Donohoe et al. 2013; the ITCZ is the
+  energy-flux equator within 1-2°, Bischoff & Schneider 2014). The
+  reference's tilt is drawn, not Earth's, so the assertion runs in
+  tier 1 on Earth's law inputs (23.44°), every step's band of `x₀`
+  overlapping the range widened by one band (study 44 § 4 calls it a
+  check, not a fit).
   Its spin (0.062 d) puts `Φ_w` at the clamp:
   asserted to be Earth's 30°.
 - Golden digests and pinned planets regenerated.
