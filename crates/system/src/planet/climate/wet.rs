@@ -20,7 +20,7 @@ use science::water::CRITICAL_POINT_TEMPERATURE;
 
 /// `air` with the vapour a surface at `t` holds of `water`
 /// ([`surface_vapour`]).
-fn with_vapour(air: &Weights, t: f64, water: Bar) -> Weights {
+pub(super) fn with_vapour(air: &Weights, t: f64, water: Bar) -> Weights {
     Weights {
         h2o: surface_vapour(Kelvin(t), water).0,
         ..*air

@@ -117,6 +117,7 @@ pub(crate) fn water(
         inventory,
         runaway,
         boiled,
+        ocean_share: None,
     })
 }
 
@@ -181,6 +182,7 @@ pub(crate) fn boiled(
         inventory,
         runaway,
         boiled,
+        ocean_share: None,
     })
 }
 
@@ -201,6 +203,7 @@ pub(crate) fn recondensed(left: &Water, trace: &mut Trace) -> Result<Water, Inte
         inventory: left.inventory,
         runaway,
         boiled: left.boiled,
+        ocean_share: None,
     })
 }
 

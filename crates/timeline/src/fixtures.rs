@@ -91,6 +91,7 @@ pub fn earth_like_fixture(trace: &mut Trace, age: f64) -> PlanetState {
             inventory: leaf(trace, "water.inventory", Kilogram(1.4e21)),
             runaway: leaf(trace, "water.runaway", false),
             boiled: leaf(trace, "water.boiled", false),
+            ocean_share: None,
         },
         atmosphere: Some(Atmosphere {
             surface_pressure: leaf(trace, "atmosphere.pressure", Bar(1.0)),
@@ -118,6 +119,7 @@ pub fn earth_like_fixture(trace: &mut Trace, age: f64) -> PlanetState {
             }],
         },
         life: leaf(trace, "life", Biosphere::Modern),
+        zonal: None,
     };
     PlanetState {
         sources: StellarSources::new(vec![source]).unwrap(),

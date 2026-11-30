@@ -15,16 +15,21 @@ use crate::relief::volcanoes::EARTH_VOLCANIC_INTENSITY;
 use crate::units::{Bar, Fraction};
 
 /// Calibration: the CO₂ Earth's volcanism gives the air over one
-/// temperate phase between two snowballs, 13.2 bar by weight (the CO₂'s
+/// temperate phase between two snowballs, 7.76 bar by weight (the CO₂'s
 /// mass times the gravity over the area, as the climate keeps it). Target:
 /// Earth's dated share of its history in snowball states, `f⊕` = 0.014
 /// (0.013 to 0.016; the Sturtian and Marinoan glaciations, 63 My over
 /// 4.6 Gyr, Hoffman et al. 2017, *Sci. Adv.* 3, e1600983, Table 1).
-/// Method: `W = d⊕ (1 − f⊕) / (rate⊕ f⊕)` (study 25) = 13.19, 13.2 to
-/// three figures, with `d⊕` = 0.1895 bar the extra CO₂ the reference
-/// Earth at 1 AU needs to thaw (thaw 0.200121 bar less froze 0.010605
-/// bar, 0.189516, by weight, measured by the climate solver of `system`
-/// at its 13 thaw steps, under the stellar spectra of issue #655, with
+/// Method: `W = d⊕ (1 − f⊕) / (rate⊕ f⊕)` (study 25) = 7.764, 7.76 to
+/// three figures, with `d⊕` = 0.1116 bar the extra CO₂ the reference
+/// Earth at 1 AU needs to thaw (thaw 0.124819 bar less froze 0.013241
+/// bar, 0.111578, by weight, measured by the climate solver of `system`
+/// at its 13 thaw steps, with the annual energy balance profile of #796:
+/// its brighter 288 K Earth holds more CO₂ under its thermostat, and its
+/// snowball leaves global ice at its own `T_cov`, about 249 K instead of
+/// the 42 K ice line's 254 K, so it thaws with less; it was 0.1895 bar
+/// and `W` 13.2 bar before, with thaw 0.200121 and froze 0.010605 bar,
+/// under the stellar spectra of issue #655, with
 /// Earth's argon of #694, the cloud albedo refitted with ozone over the
 /// climate's own ground, issue #705, the N₂ and O₂ pairs of #703, N₂'s
 /// condensation of #741, the clouds' infrared emissivity refitted on
@@ -41,7 +46,7 @@ use crate::units::{Bar, Fraction};
 /// [25](https://github.com/cyboooooorg/map-generator/wiki/25-climate-solver-audit),
 /// `docs/science/planet-atmospheres.md`, "Calibration of
 /// `SNOWBALL_WARM_BAR` (refit)".
-pub const SNOWBALL_WARM_BAR: Bar = Bar(13.2);
+pub const SNOWBALL_WARM_BAR: Bar = Bar(7.76);
 
 /// The share of its history a bistable planet spends frozen, from the
 /// CO₂ it needs `extra` above what it froze with to thaw (`thaw − froze`;

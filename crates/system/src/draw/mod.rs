@@ -74,15 +74,15 @@ pub fn draw_with(
         let seed = inputs.seed.derive(&designation.to_string());
         let archetype = planet.asked.as_ref().and_then(archetype::placement);
         // A planet with a surface whose chain was carried reuses the
-        // obliquity node its climate read; the rest is drawn here, the
-        // period from the planet's final radius.
+        // period and obliquity nodes its climate read (the formed
+        // radius's); the rest is drawn here from the final radius.
         let spin = spin::spin(
             planet.outcome.class,
             &planet.trial.mass,
             planet.outcome.radius,
             archetype,
             planet.trial.seed,
-            planet.chain.as_ref().and_then(KeptChain::obliquity),
+            planet.chain.as_ref().and_then(KeptChain::spin),
             trace,
         )?;
         drawn.placements.push(Placement {

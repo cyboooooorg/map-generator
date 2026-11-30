@@ -4,11 +4,14 @@
 //! the air, the water, the heat and the body that set it. The values are
 //! the solver's, never recomputed here: one code path for each.
 
-use super::branches::Solved;
+use super::body::ZonalInputs;
+use super::branches::{Solved, frozen_over};
 use super::{ClimateInputs, Rotation};
 use crate::planet::bare::Bare;
 use crate::planet::codes;
 use crate::planet::interior::InteriorError;
+use science::energy_balance::annual::Edge;
+use science::energy_balance::seasonal::Profile;
 use science::habitable::OCEAN_MASS;
 use science::radiation::gases::Weights;
 use science::steam::{hides_surface, past_published_profiles};
@@ -16,7 +19,8 @@ use science::surface::{Liquid, ocean_fraction};
 use science::units::{Bar, Fraction, Kelvin};
 use std::collections::BTreeMap;
 use timeline::{
-    Atmosphere, Code, Gas, GlobalClimate, LiquidKind, NodeId, Provenance, Trace, Traced, Water,
+    Atmosphere, Code, Gas, GlobalClimate, IceEdge, LiquidKind, NodeId, Provenance, SeasonalProfile,
+    Trace, Traced, Water, ZonalClimate,
 };
 
 /// The recorded climate of a planet with a surface.
@@ -45,6 +49,17 @@ pub(crate) struct Climate {
     pub liquid: Option<Traced<LiquidKind>>,
     /// The snowball branch of a bistable body.
     pub snowball: Option<SnowballNodes>,
+    /// The annual energy balance profile and the ice extent of the
+    /// settled climate ([`super::settle::Settle::zonal`]), plain values
+    /// with no node yet (#796 records them); `None` for a tidally locked
+    /// rotator.
+    pub zonal: Option<ZonalInputs>,
+    /// Whether the settled climate is frozen over
+    /// ([`super::branches::frozen_over`]: no liquid water, the surface
+    /// under the melting point of the stable ice), a plain value: the
+    /// test the `Frozen` and `Snowball` states read, here whatever the
+    /// plates, for the ocean share of a frozen sea.
+    pub frozen_over: bool,
 }
 
 /// The nodes of a bistable body's frozen branch and of the draw that
@@ -365,6 +380,8 @@ pub(crate) fn record(
         condensate,
         liquid,
         snowball,
+        zonal: settle.zonal,
+        frozen_over: frozen_over(settle),
     })
 }
 
@@ -462,8 +479,11 @@ pub(crate) fn record_hides_surface(
 
 /// The share of the surface under water: [`ocean_fraction`] of the water
 /// kept, in Earth oceans ([`OCEAN_MASS`]), the sea term the cover law
-/// reads. `None` unless the liquid is water. The share derives from the
-/// water inventory and the liquid node.
+/// reads. Recorded for a liquid that is water, and for a water sea that
+/// froze over (`frozen`, with no liquid): the ice lies where the sea was.
+/// `None` for another liquid, and for no liquid on a sea that did not
+/// freeze. The share derives from the water inventory and, when there is
+/// one, the liquid node.
 ///
 /// # Errors
 ///
@@ -471,15 +491,127 @@ pub(crate) fn record_hides_surface(
 pub(crate) fn sea_share(
     water: &Water,
     liquid: Option<&Traced<LiquidKind>>,
+    frozen: bool,
     trace: &mut Trace,
 ) -> Result<Option<Traced<Fraction>>, InteriorError> {
-    let Some(liquid) = liquid.filter(|l| *l.value() == LiquidKind::Water) else {
-        return Ok(None);
-    };
+    let mut from = vec![water.inventory.node()];
+    match liquid {
+        Some(liquid) if *liquid.value() == LiquidKind::Water => from.push(liquid.node()),
+        Some(_) => return Ok(None),
+        None if frozen => {}
+        None => return Ok(None),
+    }
     let share = ocean_fraction(water.inventory.value().0 / OCEAN_MASS.0);
     Ok(Some(trace.record(
         Code::of(codes::SURFACE_OCEAN_SHARE),
         share,
-        &[water.inventory.node(), liquid.node()],
+        &from,
     )?))
+}
+
+/// The causes of a zonal climate that lie outside the climate: the nodes
+/// of the spin, the orbit, the stars' fluxes, the water, the radius and
+/// the ocean share.
+pub(crate) struct ZonalCauses {
+    /// The water's inventory: the slope holds its vapour, and its sheets'
+    /// reach caps the ice share.
+    pub water: NodeId,
+    /// The planet's radius, over which the water's sheets spread.
+    pub radius: NodeId,
+    /// The rotation period.
+    pub rotation_period: NodeId,
+    /// The obliquity.
+    pub obliquity: NodeId,
+    /// The orbit's period, eccentricity and perihelion longitude.
+    pub orbit: [NodeId; 3],
+    /// The orbit-mean flux of each star.
+    pub fluxes: Vec<NodeId>,
+    /// The share of the surface under water, when it has one.
+    pub ocean_share: Option<NodeId>,
+}
+
+/// Records the zonal climate of `climate`, whose balance and ice are
+/// `inputs` ([`ZonalInputs`], the ones its solve settled with) and whose
+/// seasonal temperatures are `profile`: `D` and `B`, then the ice edge and
+/// its share, then the profile with all its causes. The values are the
+/// solver's, never recomputed here.
+///
+/// # Errors
+///
+/// The errors of the trace, and `ProfileBands` when `profile` has not the
+/// contract's rows.
+pub(crate) fn zonal(
+    inputs: &ZonalInputs,
+    profile: Profile,
+    climate: &Climate,
+    causes: &ZonalCauses,
+    trace: &mut Trace,
+) -> Result<ZonalClimate, InteriorError> {
+    let temperature = climate.global.surface_temperature.node();
+    let pressure = climate.atmosphere.surface_pressure.node();
+    // The air's heat capacity and molar mass have no node of their own:
+    // they are taken from its dry gases' weights, which are (the vapour
+    // is left out of the diffusion's air).
+    let gases = climate
+        .atmosphere
+        .partial
+        .iter()
+        .filter(|(gas, _)| **gas != Gas::H2o)
+        .map(|(_, weight)| weight.node());
+    let mut from = vec![pressure, causes.rotation_period];
+    from.extend(gases);
+    let diffusion = trace.record(Code::of(codes::ZONAL_DIFFUSION), inputs.annual.d, &from)?;
+    let slope = trace.record(
+        Code::of(codes::ZONAL_LONGWAVE_SLOPE),
+        inputs.annual.b,
+        &[
+            temperature,
+            pressure,
+            climate.emissivity.node(),
+            causes.water,
+        ],
+    )?;
+    // The co-albedos on either side of the edge have no node of their
+    // own: they are the albedo's, under no ice and under full ice.
+    let mut from = vec![
+        temperature,
+        diffusion.node(),
+        slope.node(),
+        climate.global.bond_albedo.node(),
+        causes.obliquity,
+    ];
+    from.extend(&causes.fluxes);
+    let edge = match inputs.extent.edge {
+        Edge::None => IceEdge::None,
+        Edge::Cap(x) => IceEdge::Cap { x },
+        Edge::Belt(x) => IceEdge::Belt { x },
+        Edge::Global => IceEdge::Global,
+    };
+    let ice_edge = trace.record(Code::of(codes::ZONAL_ICE_EDGE), edge, &from)?;
+    let ice_share = trace.record(
+        Code::of(codes::ZONAL_ICE_SHARE),
+        inputs.extent.share,
+        &[ice_edge.node(), causes.water, causes.radius],
+    )?;
+    let mut from = vec![
+        temperature,
+        diffusion.node(),
+        slope.node(),
+        ice_edge.node(),
+        causes.rotation_period,
+        causes.obliquity,
+    ];
+    from.extend(causes.ocean_share);
+    from.extend(causes.orbit);
+    from.extend(&causes.fluxes);
+    let profile = trace.record(
+        Code::of(codes::ZONAL_PROFILE),
+        SeasonalProfile::new(profile.land, profile.sea)?,
+        &from,
+    )?;
+    Ok(ZonalClimate {
+        ice_edge,
+        ice_share,
+        profile,
+    })
 }

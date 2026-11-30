@@ -116,6 +116,15 @@ pub enum InteriorError {
     /// has no answer at the trial's age (the draw places main-sequence
     /// stars only, so it is not expected).
     Stellar(StellarError),
+    /// An ice threshold of a planet's energy balance profile (`turning`,
+    /// `covered` or `free`) whose root search found no finite gap at its
+    /// first probe, the ice line (`ClimateBody::threshold`). The probe is
+    /// a constant, so the error carries only the threshold; a search that
+    /// finds a finite first probe and no sign change returns its last
+    /// finite probe instead.
+    ThresholdUnbracketed {
+        turning: &'static str,
+    },
 }
 
 impl std::fmt::Display for InteriorError {
@@ -132,6 +141,12 @@ impl std::fmt::Display for InteriorError {
             Self::Giant(error) => write!(f, "{error}"),
             Self::Envelope(error) => write!(f, "{error}"),
             Self::Stellar(error) => write!(f, "{error}"),
+            Self::ThresholdUnbracketed { turning } => {
+                write!(
+                    f,
+                    "system.interior.threshold-unbracketed: turning={turning}"
+                )
+            }
         }
     }
 }

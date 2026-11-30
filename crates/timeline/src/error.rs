@@ -40,6 +40,9 @@ pub enum ContractError {
     /// trace grew, or the scratch was not copied from it. `len` is the
     /// adopting trace's length.
     NotAPrefix { len: usize },
+    /// A seasonal profile whose land or sea does not have one row per
+    /// band: `land` and `sea` are the row counts it was given.
+    ProfileBands { land: usize, sea: usize },
 }
 
 impl fmt::Display for ContractError {
@@ -69,6 +72,9 @@ impl fmt::Display for ContractError {
             }
             ContractError::SourcesNotOrdered => write!(f, "contract.sources-not-ordered"),
             ContractError::NotAPrefix { len } => write!(f, "contract.not-a-prefix: len={len}"),
+            ContractError::ProfileBands { land, sea } => {
+                write!(f, "contract.profile-bands: land={land}, sea={sea}")
+            }
         }
     }
 }
@@ -125,6 +131,9 @@ mod tests {
             ContractError::NotAPrefix { .. }
                 => ContractError::NotAPrefix { len: 3 }
                 => "contract.not-a-prefix: len=3",
+            ContractError::ProfileBands { .. }
+                => ContractError::ProfileBands { land: 35, sea: 36 }
+                => "contract.profile-bands: land=35, sea=36",
         });
     }
 }

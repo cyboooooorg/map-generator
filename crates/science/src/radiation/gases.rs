@@ -93,6 +93,71 @@ impl PartialPressures {
             ar: w(dry[6]),
         }
     }
+
+    /// Mean molar mass of the air, vapour included, kg/mol:
+    /// `M̄ = Σ p_i M_i / p`, a definition (the mass of a gas is its moles
+    /// times its molar mass); nitrogen's when the air holds nothing. A
+    /// negative or NaN part counts as none. The column's levels read it
+    /// (`spectrum::Level::molar_mass_kg`), and so does the diffusion of
+    /// the energy balance (`energy_balance::diffusion`).
+    pub fn molar_mass(&self) -> f64 {
+        let p = self.total();
+        if p <= 0.0 {
+            return N2_MOLAR_MASS;
+        }
+        (self.n2.max(0.0) * N2_MOLAR_MASS
+            + self.co2.max(0.0) * CO2_MOLAR_MASS
+            + self.h2o.max(0.0) * H2O_MOLAR_MASS
+            + self.ch4.max(0.0) * CH4_MOLAR_MASS
+            + self.nh3.max(0.0) * NH3_MOLAR_MASS
+            + self.so2.max(0.0) * SO2_MOLAR_MASS
+            + self.o2.max(0.0) * O2_MOLAR_MASS
+            + self.ar.max(0.0) * AR_MOLAR_MASS)
+            / p
+    }
+
+    /// Specific heat capacity of the dry air, J kg⁻¹ K⁻¹: the molar heat
+    /// capacity of its gases without the vapour
+    /// ([`PartialPressures::dry_molar_heat_capacity`]) over their mean
+    /// molar mass ([`PartialPressures::molar_mass`] without the vapour).
+    /// Earth's dry air gets about 1011 (`crate::balance::EARTH_DRY_AIR`),
+    /// pure CO₂ about 844.
+    pub fn dry_heat_capacity(&self) -> f64 {
+        let dry = Self { h2o: 0.0, ..*self };
+        dry.dry_molar_heat_capacity(AR_HEAT_CAPACITY) / dry.molar_mass()
+    }
+
+    /// Molar heat capacity of the dry air, J/(mol·K), with `argon` as
+    /// argon's: the mean of the gases' capacities weighted by their
+    /// partial pressures (their mole fractions), the vapour left out;
+    /// nitrogen's when no dry gas is left. A negative or NaN part counts
+    /// as none. The column's dry air reads it with its own argon
+    /// (`column::DryAir::of`), so that a test may change argon's.
+    pub(crate) fn dry_molar_heat_capacity(&self, argon: f64) -> f64 {
+        let g = Self {
+            n2: self.n2.max(0.0),
+            co2: self.co2.max(0.0),
+            h2o: 0.0,
+            ch4: self.ch4.max(0.0),
+            nh3: self.nh3.max(0.0),
+            so2: self.so2.max(0.0),
+            o2: self.o2.max(0.0),
+            ar: self.ar.max(0.0),
+        };
+        let pressure = g.total();
+        if pressure > 0.0 {
+            (g.n2 * N2_HEAT_CAPACITY
+                + g.co2 * CO2_HEAT_CAPACITY
+                + g.ch4 * CH4_HEAT_CAPACITY
+                + g.nh3 * NH3_HEAT_CAPACITY
+                + g.so2 * SO2_HEAT_CAPACITY
+                + g.o2 * O2_HEAT_CAPACITY
+                + g.ar * argon)
+                / pressure
+        } else {
+            N2_HEAT_CAPACITY
+        }
+    }
 }
 
 /// The weights of the gases of an air on a body's surface, bar: each

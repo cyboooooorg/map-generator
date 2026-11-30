@@ -1,0 +1,510 @@
+//! The seasonal energy balance of a planet's surface by latitude, with a
+//! land and a sea column in every band, solved in closed form: no time
+//! stepping, no spin-up.
+//!
+//! Source: North, Cahalan & Coakley 1981 (*Rev. Geophys. Space Phys.* 19,
+//! 91; NCC81), § 3, eqs. 54–59: two columns per band coupled by `ν`, the
+//! zonal mean `f_L T_L + f_W T_W` (eq. 56). With the co-albedo held at the
+//! annual ice edge the problem is linear, and each Legendre mode `n` and
+//! harmonic `k` of the year responds as a damped slab (NCC81 eq. 58;
+//! Battisti's lecture notes, eqs. 34–36):
+//!
+//! ```text
+//! f_L (Lₙ + i k ω C_L) T_L + ν (T_L − T_W) = f_L Q Ĥ
+//! f_W (Lₙ + i k ω C_W) T_W + ν (T_W − T_L) = f_W Q Ĥ
+//! Lₙ = n(n + 1) D + B,   ω = 2π / year
+//! ```
+//!
+//! NCC81's coupling `(ν / f)(T_L − T_W)` multiplied by each column's share
+//! `f`, so that a missing column is a limit, not a division by zero. The
+//! sea's capacity steps at the ice edge (ice-covered sea counts as land),
+//! so `C_W` is a Galerkin matrix over modes 0–6. A discrete Fourier
+//! transform over the equal-time season steps is exact for the discrete
+//! periodic problem. Study 42 of the Wiki, § 7–8; reader's page
+//! `docs/science/energy-balance-climate.md`, "The seasons".
+
+use super::annual::{Annual, Edge, IceExtent, Orientation, SHAPE_MODES};
+use super::insolation::{
+    AnnualInsolation, MODES, Seasons, daily_insolation, integrate, legendre, legendre_integral,
+};
+use crate::constants::PASCALS_PER_BAR;
+use crate::radiation::gases::PartialPressures;
+use crate::units::{
+    Fraction, JoulePerSquareMetreKelvin, Kelvin, KilogramPerCubicMetre, Metre,
+    MetrePerSecondSquared, Radian, Second, WattPerSquareMetreKelvin,
+};
+use std::f64::consts::TAU;
+
+/// Calibration: the land–sea coupling `ν`, 0.97 W m⁻² K⁻¹, in NCC81's
+/// form `(ν / f)(T_L − T_W)`. Fitted on NCC81's observed northern
+/// seasonal `P₁` mode, 15.5 °C (Table I, `−13.2 cos 2πt − 8.1 sin 2πt`),
+/// in the model that runs: ice-covered sea counts as land, its capacity
+/// stepping at the annual edge `x_s`, with Earth's law inputs (`D_E`,
+/// `B = 1.98`, `Q = 340.25`, the solver's co-albedos, the edge at 288 K),
+/// `f_L = 0.40`, land `c_p p/g + C_SOLID` and sea 75 m plus the air
+/// (`ncc81_northern_mode`; study 42, § 7;
+/// `docs/science/energy-balance-climate.md#calibrations`).
+/// Study 42's first fit, with one uniform sea capacity, gave 0.54. NCC81
+/// give no number ("ν very nearly zero"); Paul 1996 has no land–sea term;
+/// North, Mengel & Short 1983 and North & Kim 2017 were not reached. The
+/// lag then comes out at 38.1 days against the observed 32, a departure,
+/// and the southern mode at 8.7 °C (NCC81: "about 8 °C").
+pub const NU: WattPerSquareMetreKelvin = WattPerSquareMetreKelvin(0.97);
+
+/// Calibration: the depth of the sea's mixed layer, 75 m, NCC81's and
+/// North, Mengel & Short 1983's ("a wind-mixed ocean layer 75 m deep",
+/// WK97 p. 265), the value with which NCC81's seasonal mode is reproduced.
+/// A modelling choice in every source (WK97 take 50 m, fitted to their
+/// amplitudes); the observed global mean depth (de Boyer Montégut et al.
+/// 2004) was not reached (study 42, § 7; `docs/science/
+/// energy-balance-climate.md`, "Calibrations").
+pub const MIXED_LAYER_DEPTH: Metre = Metre(75.0);
+
+/// Calibration: the seasonal heat capacity of the ground under a land
+/// column, 1 × 10⁶ J m⁻² K⁻¹: Vladilo et al. 2013's order of magnitude
+/// for "a layer of rock or ice with Δl = 0.5 m" (ApJ 767, 65, eq. A2).
+/// No other value of the ground's seasonal capacity was searched for a
+/// planet in general (study 42, § 7; `docs/science/
+/// energy-balance-climate.md`, "Calibrations"). It keeps a finite
+/// capacity on an airless body.
+pub const C_SOLID: JoulePerSquareMetreKelvin = JoulePerSquareMetreKelvin(1e6);
+
+/// Source: the specific heat of seawater the model takes, TEOS-10's
+/// `c_p0 = 3991.867 957 119 63 J kg⁻¹ K⁻¹`, an exact definition (IOC, SCOR
+/// & IAPSO 2010, *The international thermodynamic equation of seawater –
+/// 2010*, Manuals and Guides 56, eq. 3.3.3, p. 27), with `c_p0 Θ` "the
+/// 'heat content' per unit mass of seawater" (appendix A.14, p. 99).
+pub const SEAWATER_HEAT_CAPACITY: f64 = 3_991.867_957_119_63;
+
+/// Source: the reference density of seawater, 1035 kg m⁻³, the constant
+/// density `ρ₀` by which ocean models divide their continuity equation
+/// (TEOS-10 manual, appendix A.21, p. 117, after Griffies 2004). Applying
+/// this whole-ocean reference to the mixed layer is the model's choice: it
+/// reproduces NCC81's 4.7 B years over 75 m to 0.04 %
+/// (`docs/science/energy-balance-climate.md`, "The seasons").
+pub const SEAWATER_REFERENCE_DENSITY: KilogramPerCubicMetre = KilogramPerCubicMetre(1_035.0);
+
+/// Definition: the published bands, 36 equal in `x = sin φ` (18 per
+/// hemisphere), from south to north (plan of #796).
+pub const ZONAL_BANDS: usize = 36;
+
+/// Definition: the published season steps, the calendar's twelve months,
+/// the first starting at the northern spring equinox (plan of #796).
+pub const SEASON_STEPS: usize = 12;
+
+/// Definition: the unknowns of one harmonic, two columns times
+/// [`MODES`].
+const UNKNOWNS: usize = 2 * MODES;
+
+/// The heat capacities of a band's two columns.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Columns {
+    /// Land: the air column and the ground, `c_p p/g + C_SOLID`.
+    pub land: JoulePerSquareMetreKelvin,
+    /// Sea: the mixed layer and the air column, `ρ₀ c_p0 h + c_p p/g`.
+    pub sea: JoulePerSquareMetreKelvin,
+}
+
+impl Columns {
+    /// The columns under `air` (its vapour left out, as in
+    /// [`super::diffusion::diffusion`]) at surface `gravity`. Source:
+    /// Vladilo et al. 2013, eqs. A1–A2: the air's capacity `c_p p / g`
+    /// ("C_atm = 10.1 × 10⁶ J m⁻² K⁻¹" for Earth), the land's
+    /// `C_solid + C_atm`; NCC81's sea, a 75 m mixed layer
+    /// ([`MIXED_LAYER_DEPTH`], [`SEAWATER_REFERENCE_DENSITY`],
+    /// [`SEAWATER_HEAT_CAPACITY`]) under the same air (study 42, § 7). An
+    /// airless body keeps [`C_SOLID`] on land and the layer at sea.
+    pub fn of(air: &PartialPressures, gravity: MetrePerSecondSquared) -> Self {
+        let dry = PartialPressures { h2o: 0.0, ..*air };
+        let pressure = dry.total() * PASCALS_PER_BAR;
+        let air_column = if pressure > 0.0 {
+            dry.dry_heat_capacity() * pressure / gravity.0
+        } else {
+            0.0
+        };
+        let layer = SEAWATER_REFERENCE_DENSITY.0 * SEAWATER_HEAT_CAPACITY * MIXED_LAYER_DEPTH.0;
+        Self {
+            land: JoulePerSquareMetreKelvin(air_column + C_SOLID.0),
+            sea: JoulePerSquareMetreKelvin(layer + air_column),
+        }
+    }
+}
+
+/// The seasonal surface temperature: [`ZONAL_BANDS`] rows from south to
+/// north, each the band's mean over `x` at every [`SEASON_STEPS`] step
+/// (the mean of the internal steps it holds), for land and sea.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Profile {
+    /// Land, per band and step.
+    pub land: Vec<[Kelvin; SEASON_STEPS]>,
+    /// Sea, per band and step.
+    pub sea: Vec<[Kelvin; SEASON_STEPS]>,
+}
+
+/// The seasonal land and sea profile of a planet. `annual` and `ins` are
+/// its annual balance and insolation, `extent` its annual ice (the
+/// co-albedo of every step, shared by both columns, and where the sea
+/// takes land's capacity), `seasons` its equal-time steps, `fluxes` the
+/// circular-orbit flux of each star at the planet, W m⁻² (`S₀/4` each,
+/// [`Seasons::distance_factor`] carrying the eccentricity), `ocean` the
+/// sea's share of every band, `mean` the solver's global mean and `year`
+/// the orbit's period.
+///
+/// Each step's forcing, `Σ fluxes · distance_factor · daily_insolation ·
+/// a(x)`, is projected on modes 0–6 over `x ∈ [−1, 1]`, transformed over
+/// the steps, and solved per harmonic `k ≥ 1` as a 14 × 14 complex
+/// Galerkin system. The annual part (`k = 0`) is [`Annual`]'s own mode
+/// solution with `mean` as mode 0, so the 12-step means of land and sea
+/// are equal and are the fixed point's profile.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the inputs of one seasonal solve, the plan's interface"
+)]
+pub fn seasonal(
+    annual: &Annual,
+    ins: &AnnualInsolation,
+    extent: &IceExtent,
+    seasons: &Seasons,
+    fluxes: &[f64],
+    ocean: Fraction,
+    columns: Columns,
+    mean: Kelvin,
+    year: Second,
+) -> Profile {
+    let solution = solve(
+        annual, ins, extent, seasons, fluxes, ocean, columns, mean, year,
+    );
+    let steps = seasons.steps();
+    let land = solution.samples(|h| &h.land, steps);
+    let sea = solution.samples(|h| &h.sea, steps);
+    let per = steps / SEASON_STEPS;
+    let h = 2.0 / ZONAL_BANDS as f64;
+    let bands: Vec<[f64; MODES]> = (0..ZONAL_BANDS)
+        .map(|b| {
+            let low = -1.0 + b as f64 * h;
+            std::array::from_fn(|n| legendre_integral(n, low, low + h) / h)
+        })
+        .collect();
+    let profile = |samples: &[[f64; MODES]]| -> Vec<[Kelvin; SEASON_STEPS]> {
+        bands
+            .iter()
+            .map(|weights| {
+                std::array::from_fn(|i| {
+                    let total: f64 = samples[i * per..(i + 1) * per]
+                        .iter()
+                        .map(|modes| modes.iter().zip(weights).map(|(c, w)| c * w).sum::<f64>())
+                        .sum();
+                    Kelvin(total / per as f64)
+                })
+            })
+            .collect()
+    };
+    Profile {
+        land: profile(&land),
+        sea: profile(&sea),
+    }
+}
+
+/// A complex number, the amplitude and phase of a harmonic.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(super) struct Complex {
+    pub(super) re: f64,
+    pub(super) im: f64,
+}
+
+impl Complex {
+    /// Definition: zero.
+    const ZERO: Self = Self { re: 0.0, im: 0.0 };
+
+    fn new(re: f64, im: f64) -> Self {
+        Self { re, im }
+    }
+
+    fn real(re: f64) -> Self {
+        Self { re, im: 0.0 }
+    }
+
+    /// `e^{iθ}`.
+    fn unit(theta: f64) -> Self {
+        Self::new(theta.cos(), theta.sin())
+    }
+
+    pub(super) fn abs(self) -> f64 {
+        self.re.hypot(self.im)
+    }
+
+    #[cfg(test)]
+    pub(super) fn arg(self) -> f64 {
+        self.im.atan2(self.re)
+    }
+
+    fn add(self, o: Self) -> Self {
+        Self::new(self.re + o.re, self.im + o.im)
+    }
+
+    fn sub(self, o: Self) -> Self {
+        Self::new(self.re - o.re, self.im - o.im)
+    }
+
+    fn mul(self, o: Self) -> Self {
+        Self::new(
+            self.re * o.re - self.im * o.im,
+            self.re * o.im + self.im * o.re,
+        )
+    }
+
+    fn scale(self, s: f64) -> Self {
+        Self::new(self.re * s, self.im * s)
+    }
+
+    fn div(self, o: Self) -> Self {
+        let d = o.re * o.re + o.im * o.im;
+        Self::new(
+            (self.re * o.re + self.im * o.im) / d,
+            (self.im * o.re - self.re * o.im) / d,
+        )
+    }
+}
+
+/// One harmonic `k` of the year: the forcing's modes and the two
+/// columns' responses, K.
+#[derive(Clone, Debug)]
+pub(super) struct Harmonic {
+    #[cfg(test)]
+    pub(super) forcing: [Complex; MODES],
+    pub(super) land: [Complex; MODES],
+    pub(super) sea: [Complex; MODES],
+}
+
+/// The harmonics `k = 0` to `K/2` of a seasonal solve.
+#[derive(Clone, Debug)]
+pub(super) struct Solution {
+    pub(super) harmonics: Vec<Harmonic>,
+}
+
+impl Solution {
+    /// The column's modes at each of the `steps` internal steps: the
+    /// inverse transform of a real series (the Nyquist harmonic counted
+    /// once).
+    fn samples(
+        &self,
+        column: impl Fn(&Harmonic) -> &[Complex; MODES],
+        steps: usize,
+    ) -> Vec<[f64; MODES]> {
+        (0..steps)
+            .map(|j| {
+                std::array::from_fn(|n| {
+                    self.harmonics
+                        .iter()
+                        .enumerate()
+                        .map(|(k, harmonic)| {
+                            let value = column(harmonic)[n];
+                            if k == 0 {
+                                value.re
+                            } else {
+                                let turn = Complex::unit(TAU * (k * j) as f64 / steps as f64);
+                                let weight = if 2 * k == steps { 1.0 } else { 2.0 };
+                                weight * value.mul(turn).re
+                            }
+                        })
+                        .sum()
+                })
+            })
+            .collect()
+    }
+}
+
+/// The ice's intervals of `x ∈ [−1, 1]`.
+fn ice_intervals(edge: Edge) -> Vec<(f64, f64)> {
+    match edge {
+        Edge::None => Vec::new(),
+        Edge::Cap(s) => vec![(-1.0, -s), (s, 1.0)],
+        Edge::Belt(s) => vec![(-s, s)],
+        Edge::Global => vec![(-1.0, 1.0)],
+    }
+}
+
+/// The edge as [`Annual::mode`]'s `s`: the edge itself, or, with no ice
+/// or ice everywhere, the end of the orientation that gives it.
+fn edge_share(edge: Edge, orientation: Orientation) -> f64 {
+    match (edge, orientation) {
+        (Edge::Cap(s) | Edge::Belt(s), _) => s,
+        (Edge::None, Orientation::Cap) | (Edge::Global, Orientation::Belt) => 1.0,
+        (Edge::None, Orientation::Belt) | (Edge::Global, Orientation::Cap) => 0.0,
+    }
+}
+
+/// The harmonics of the seasonal solve ([`seasonal`]'s inputs).
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the inputs of one seasonal solve"
+)]
+pub(super) fn solve(
+    annual: &Annual,
+    ins: &AnnualInsolation,
+    extent: &IceExtent,
+    seasons: &Seasons,
+    fluxes: &[f64],
+    ocean: Fraction,
+    columns: Columns,
+    mean: Kelvin,
+    year: Second,
+) -> Solution {
+    let steps = seasons.steps();
+    let ice = ice_intervals(extent.edge);
+    let in_ice = |x: f64| ice.iter().any(|&(a, b)| x >= a && x <= b);
+    let co_albedo = |x: f64| {
+        if in_ice(x) {
+            annual.ice.get()
+        } else {
+            annual.free.get()
+        }
+    };
+    let edges: Vec<f64> = ice.iter().flat_map(|&(a, b)| [a, b]).collect();
+    let flux: f64 = fluxes.iter().sum();
+
+    // Each step's forcing on modes 0–6, W m⁻² (the Legendre coefficients,
+    // `(2n + 1)/2 ∫ Pₙ F dx`).
+    let forcing: Vec<[f64; MODES]> = (0..steps)
+        .map(|j| {
+            let delta = seasons.declination(j);
+            let light = flux * seasons.distance_factor(j);
+            let mut breaks = edges.clone();
+            let circle = delta.0.cos();
+            if delta.0 != 0.0 {
+                breaks.extend([-circle, circle]);
+            }
+            std::array::from_fn(|n| {
+                let weight = (2 * n + 1) as f64 / 2.0;
+                weight
+                    * integrate(
+                        |x| {
+                            let latitude = Radian(x.clamp(-1.0, 1.0).asin());
+                            legendre(n, x)
+                                * light
+                                * daily_insolation(latitude, delta)
+                                * co_albedo(x)
+                        },
+                        -1.0,
+                        1.0,
+                        &breaks,
+                    )
+            })
+        })
+        .collect();
+
+    // The sea's capacity matrix: `C_sea` where the sea is free, land's
+    // capacity under ice.
+    let sea_capacity: [[f64; MODES]; MODES] = std::array::from_fn(|n| {
+        std::array::from_fn(|m| {
+            let under_ice: f64 = ice
+                .iter()
+                .map(|&(a, b)| integrate(|x| legendre(n, x) * legendre(m, x), a, b, &[]))
+                .sum();
+            let diagonal = if n == m { columns.sea.0 } else { 0.0 };
+            diagonal + (2 * n + 1) as f64 / 2.0 * (columns.land.0 - columns.sea.0) * under_ice
+        })
+    });
+
+    let f_w = ocean.get();
+    let f_l = 1.0 - f_w;
+    let nu = NU.0;
+    let omega = TAU / year.0;
+
+    let orientation = annual.orientation(ins);
+    let s = Fraction::new(edge_share(extent.edge, orientation).clamp(0.0, 1.0))
+        .unwrap_or_else(|| unreachable!("an edge in [0, 1]"));
+    let mut fixed = [Complex::ZERO; MODES];
+    fixed[0] = Complex::real(mean.0);
+    for &n in &SHAPE_MODES {
+        fixed[n] = Complex::real(annual.mode(n, s, ins).0);
+    }
+
+    let half = steps / 2;
+    let harmonics = (0..=half)
+        .map(|k| {
+            let transformed: [Complex; MODES] = std::array::from_fn(|n| {
+                forcing
+                    .iter()
+                    .enumerate()
+                    .fold(Complex::ZERO, |sum, (j, f)| {
+                        let turn = Complex::unit(-TAU * (k * j) as f64 / steps as f64);
+                        sum.add(turn.scale(f[n]))
+                    })
+                    .scale(1.0 / steps as f64)
+            });
+            if k == 0 {
+                return Harmonic {
+                    #[cfg(test)]
+                    forcing: transformed,
+                    land: fixed,
+                    sea: fixed,
+                };
+            }
+            let frequency = omega * k as f64;
+            let mut matrix = [[Complex::ZERO; UNKNOWNS]; UNKNOWNS];
+            let mut rhs = [Complex::ZERO; UNKNOWNS];
+            for n in 0..MODES {
+                let damping = annual.damping(n);
+                let (land, sea) = (n, MODES + n);
+                matrix[land][land] =
+                    Complex::new(f_l * damping + nu, f_l * frequency * columns.land.0);
+                matrix[land][sea] = Complex::real(-nu);
+                matrix[sea][land] = Complex::real(-nu);
+                for m in 0..MODES {
+                    let storage = Complex::new(0.0, f_w * frequency * sea_capacity[n][m]);
+                    matrix[sea][MODES + m] = matrix[sea][MODES + m].add(storage);
+                }
+                matrix[sea][sea] = matrix[sea][sea].add(Complex::real(f_w * damping + nu));
+                rhs[land] = transformed[n].scale(f_l);
+                rhs[sea] = transformed[n].scale(f_w);
+            }
+            let x = gauss(matrix, rhs);
+            Harmonic {
+                #[cfg(test)]
+                forcing: transformed,
+                land: std::array::from_fn(|n| x[n]),
+                sea: std::array::from_fn(|n| x[MODES + n]),
+            }
+        })
+        .collect();
+    Solution { harmonics }
+}
+
+/// `A x = b` by Gaussian elimination with partial pivoting.
+fn gauss(
+    mut a: [[Complex; UNKNOWNS]; UNKNOWNS],
+    mut b: [Complex; UNKNOWNS],
+) -> [Complex; UNKNOWNS] {
+    for col in 0..UNKNOWNS {
+        let pivot = (col..UNKNOWNS)
+            .max_by(|&i, &j| a[i][col].abs().total_cmp(&a[j][col].abs()))
+            .unwrap_or(col);
+        a.swap(col, pivot);
+        b.swap(col, pivot);
+        for row in col + 1..UNKNOWNS {
+            let factor = a[row][col].div(a[col][col]);
+            if factor == Complex::ZERO {
+                continue;
+            }
+            let pivot_row = a[col];
+            for (value, above) in a[row].iter_mut().zip(pivot_row).skip(col) {
+                *value = value.sub(factor.mul(above));
+            }
+            b[row] = b[row].sub(factor.mul(b[col]));
+        }
+    }
+    let mut x = [Complex::ZERO; UNKNOWNS];
+    for row in (0..UNKNOWNS).rev() {
+        let mut sum = b[row];
+        for c in row + 1..UNKNOWNS {
+            sum = sum.sub(a[row][c].mul(x[c]));
+        }
+        x[row] = sum.div(a[row][row]);
+    }
+    x
+}
+
+#[cfg(test)]
+#[path = "seasonal_tests.rs"]
+mod tests;

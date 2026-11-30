@@ -45,6 +45,8 @@ pub(crate) mod settle;
 pub(crate) mod wet;
 
 #[cfg(test)]
+mod body_tests;
+#[cfg(test)]
 mod branches_tests;
 #[cfg(test)]
 mod carbon_tests;
@@ -63,8 +65,8 @@ use science::radiation::gases::Weights;
 use science::radiation::ozone::ozone_column;
 use science::relief::volcanoes::heat_flux;
 use science::units::{
-    Bar, Degree, Dex, DobsonUnit, EarthFlux, Fraction, Kelvin, Kilogram, Metre,
-    MetrePerSecondSquared, Radian, Watt, WattPerSquareMetre,
+    Bar, Day, Degree, Dex, DobsonUnit, EarthFlux, Fraction, Kelvin, Kilogram, Metre,
+    MetrePerSecondSquared, Radian, Second, Watt, WattPerSquareMetre,
 };
 use timeline::{Atmosphere, Gas, TectonicRegime, Traced};
 
@@ -218,6 +220,8 @@ pub(crate) struct Light {
 /// locked, whose ice forms on its night side.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Rotation {
+    /// The rotation period, which the heat transport reads.
+    pub period: Traced<Day>,
     pub obliquity: Traced<Degree>,
     pub locked: Traced<bool>,
 }
@@ -255,6 +259,8 @@ pub(crate) struct ClimateInputs {
     pub so2_frost: Bar,
     /// The volcanic intensity the snowball chance reads.
     pub volcanism: Fraction,
+    /// The rotation period.
+    pub rotation_period: Second,
     /// The obliquity.
     pub obliquity: Radian,
     /// Whether the body is tidally locked.
@@ -336,6 +342,7 @@ impl ClimateInputs {
             frozen_co2: *surface.frozen_co2.value(),
             so2_frost,
             volcanism: *surface.volcanism.value(),
+            rotation_period: Second::from(*rotation.period.value()),
             obliquity: Radian::from(*rotation.obliquity.value()),
             locked: *rotation.locked.value(),
         })

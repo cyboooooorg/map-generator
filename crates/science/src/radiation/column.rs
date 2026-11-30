@@ -354,18 +354,7 @@ impl DryAir {
             ar: gases.ar.max(0.0),
         };
         let pressure = g.total();
-        let cp = if pressure > 0.0 {
-            (g.n2 * N2_HEAT_CAPACITY
-                + g.co2 * CO2_HEAT_CAPACITY
-                + g.ch4 * CH4_HEAT_CAPACITY
-                + g.nh3 * NH3_HEAT_CAPACITY
-                + g.so2 * SO2_HEAT_CAPACITY
-                + g.o2 * O2_HEAT_CAPACITY
-                + g.ar * ar_heat_capacity())
-                / pressure
-        } else {
-            N2_HEAT_CAPACITY
-        };
+        let cp = g.dry_molar_heat_capacity(ar_heat_capacity());
         Self {
             radiating_ch4: radiating_methane_bar(&g, pressure, skin_k),
             gases: g,

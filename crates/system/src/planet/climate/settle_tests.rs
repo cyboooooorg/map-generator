@@ -3,11 +3,11 @@
 //! Triton-like body; the convergence of their numerical constants. The
 //! cold methane world of #443 is tier 3 (about 13 s at opt-level 0).
 
-use super::body::ClimateBody;
+use super::body::{ClimateBody, Turning};
 use super::fixture::{earth, mars, moved, titan};
 use super::settle::{
     AlbedoMap, Bracket, End, Next, Settle, albedo_fixed_point, albedo_for, attracting, climate_of,
-    settle, warm_start,
+    frozen_start, settle, warm_start,
 };
 use super::{
     ALBEDO_BRACKET, ALBEDO_ITERATIONS, ALBEDO_TOLERANCE_K, CONDENSE_ITERATIONS, ClimateInputs,
@@ -15,9 +15,10 @@ use super::{
 };
 use science::balance::{BRACKET_TOLERANCE, Point, TOLERANCE};
 use science::constants::STEFAN_BOLTZMANN;
+use science::energy_balance::annual::Edge;
 use science::radiation::gases::{PartialPressures, Weights};
 use science::radiation::ozone::ozone_column;
-use science::surface::Liquid;
+use science::surface::{Ice, Liquid};
 use science::units::{Bar, Dex, EarthFlux, Fraction, Kelvin, Kilogram, WattPerSquareMetre};
 
 /// Source: Mars's air, 6.36 mbar of 95.1 % CO₂, 2.59 % N₂ and 0.16 % O₂
@@ -145,7 +146,7 @@ const FINER_ALBEDO: Kelvin = Kelvin(0.01);
 /// The climate of `inputs` settled from its warm start with `numerics`.
 pub(super) fn settled(inputs: &ClimateInputs, numerics: Numerics) -> Settle {
     let mut body = ClimateBody::new(inputs, numerics);
-    let start = warm_start(&mut body);
+    let start = warm_start(&mut body).unwrap();
     settle(&mut body, start)
 }
 
@@ -704,6 +705,230 @@ fn a_climate_with_a_stable_root_settles_on_it() {
     let derived = Smooth.derived(&fixed.climate).0;
     let off = radiative(derived, 1.0) - fixed.climate.x;
     assert!(off.abs() < ALBEDO_TOLERANCE_K.0, "{off} K: {fixed:?}");
+}
+
+/// A constructed climate whose derived albedo jumps up as its albedo
+/// rises, as the ice share jumps up as a planet cools through a turning
+/// point of its branch of edges (the plan of #796, "The fixed point at a
+/// turning point"): the derived albedo is `warm + k (A − warm)` on the
+/// warm side of the jump and `cold + k (A − cold)` on its cold side, one
+/// slope `k` under 1, so that each side holds a stable root (`warm` and
+/// `cold`). `below` and `above` are the derived albedos either side of the
+/// jump, which set `k` and where it sits. 30 K of greenhouse, emissivity
+/// 1, the light of [`CONSTRUCTED_LIGHT`].
+#[derive(Clone, Copy, Debug)]
+struct UpwardJump {
+    warm: f64,
+    cold: f64,
+    below: f64,
+    above: f64,
+}
+
+impl UpwardJump {
+    /// The slope `k` of the derived albedo on each side.
+    fn slope(&self) -> f64 {
+        1.0 - (self.above - self.below) / (self.cold - self.warm)
+    }
+
+    /// The albedo at which the derived albedo jumps.
+    fn at(&self) -> f64 {
+        self.warm + (self.below - self.warm) / self.slope()
+    }
+
+    /// The albedo derived under `albedo`.
+    fn derives(&self, albedo: f64) -> f64 {
+        let root = if albedo < self.at() {
+            self.warm
+        } else {
+            self.cold
+        };
+        root + self.slope() * (albedo - root)
+    }
+
+    /// The fixed point from `start`, settled, with no cycle, on the side
+    /// of the jump it started on, at that side's root within the solver's
+    /// tolerance: the albedo it derives puts the radiative equilibrium
+    /// within [`ALBEDO_TOLERANCE_K`] of the one used. On the cusp's
+    /// shallow side (`k` near 1) that tolerance spans some 0.008 of
+    /// albedo about the root.
+    fn assert_settles_on_its_side(&mut self, start: f64) {
+        let fixed = albedo_fixed_point(self, (start, 1.0), &Numerics::DEFAULT);
+        println!(
+            "{self:?} from {start}: albedo {:.5}, {} steps",
+            fixed.albedo, fixed.steps
+        );
+        assert!(fixed.settled && !fixed.cycles, "{fixed:?}");
+        let side = if start < self.at() {
+            fixed.albedo < self.at()
+        } else {
+            fixed.albedo >= self.at()
+        };
+        assert!(side, "left its side of the jump: {fixed:?}");
+        let off = radiative(self.derives(fixed.albedo), 1.0) - fixed.climate.x;
+        assert!(off.abs() < ALBEDO_TOLERANCE_K.0, "{off} K: {fixed:?}");
+    }
+
+    /// The fixed point from each side, far from the jump and half-way to
+    /// it.
+    fn assert_both_sides(&mut self) {
+        let at = self.at();
+        for start in [
+            self.warm - 0.1,
+            0.5 * (self.warm + at),
+            0.5 * (at + self.cold),
+            self.cold + 0.1,
+        ] {
+            self.assert_settles_on_its_side(start);
+        }
+    }
+}
+
+impl AlbedoMap for UpwardJump {
+    type Climate = Constructed;
+    fn solve(&mut self, albedo: f64, emissivity: f64) -> Constructed {
+        let x = radiative(albedo, emissivity);
+        Constructed {
+            x,
+            temperature: x + 30.0,
+        }
+    }
+    fn temperature(climate: &Constructed) -> f64 {
+        climate.temperature
+    }
+    fn regulated(_: &Constructed) -> bool {
+        false
+    }
+    fn derived(&mut self, climate: &Constructed) -> (f64, f64) {
+        // The albedo used, from its radiative equilibrium at emissivity 1.
+        let albedo = 1.0 - (climate.x / CONSTRUCTED_LIGHT).powi(4);
+        (self.derives(albedo), 1.0)
+    }
+    fn radiative(&mut self, albedo: f64, emissivity: f64) -> f64 {
+        radiative(albedo, emissivity)
+    }
+}
+
+/// Definition: the large upward jump of the derived albedo, from 0.45 to
+/// 0.62, with its roots at 0.40 (warm) and 0.64 (cold): the jump of the
+/// ice share at the branch's minimum, from about 81 % to 100 % (the plan
+/// of #796), a test input.
+const MINIMUM_JUMP: UpwardJump = UpwardJump {
+    warm: 0.40,
+    cold: 0.64,
+    below: 0.45,
+    above: 0.62,
+};
+
+/// Definition: the small upward jump at the branch's maximum, about 1 %
+/// of the ice share (the plan of #796, the cusp of the step albedo), as
+/// an albedo: 1 % of the gap between Earth's co-albedos free of ice and
+/// under ice, 0.720 − 0.473 (study 42, § 4), from 0.300; its roots at
+/// 0.29 (warm) and 0.31 (cold), a test input.
+const CUSP_JUMP: UpwardJump = UpwardJump {
+    warm: 0.29,
+    cold: 0.31,
+    below: 0.300,
+    above: 0.300 + 0.01 * (0.720 - 0.473),
+};
+
+#[test]
+fn an_upward_jump_is_left_on_the_starting_side() {
+    let mut map = MINIMUM_JUMP;
+    assert!(map.slope() > 0.0 && map.slope() < 1.0, "{map:?}");
+    map.assert_both_sides();
+}
+
+#[test]
+fn the_cusp_jump_is_left_on_the_starting_side() {
+    let mut map = CUSP_JUMP;
+    assert!(map.slope() > 0.0 && map.slope() < 1.0, "{map:?}");
+    map.assert_both_sides();
+}
+
+/// Definition: the fluxes of the sweep of Earth's body near its snowball
+/// threshold, 0.86 to 0.92 S⊕ in steps of 0.005 (the plan of #796), as
+/// thousandths, a test input.
+const SNOWBALL_SWEEP: (u32, u32, u32) = (860, 920, 5);
+
+/// Earth's body swept in flux across its snowball threshold. The
+/// saddle-node it prints (the lowest flux that keeps a partial cap, its
+/// mean and its share) is a printed record of the engine, with no source
+/// to hold it to, so it is not asserted. What is asserted is physical:
+/// every solve settles without cycling, and the planet is white at the
+/// sweep's first flux and wears a cap by its last.
+#[test]
+#[ignore = "heavy: flux sweep, 13 solves of Earth's body, about 100 s at opt-level 0"]
+fn earth_near_its_snowball_threshold() {
+    // Earth's body of the profile's tests, its air held (no thermostat),
+    // its flux scaled from the warm start: every solve settles, none
+    // cycles. The saddle-node is printed, not asserted: the lowest flux
+    // that keeps a partial cap, its mean and its share (0.870 S⊕,
+    // 267.85 K and 44.0 % when the test was written, white at 0.865 S⊕).
+    // The sweep holds it: white at its first flux, a cap at its last.
+    let inputs = ClimateInputs {
+        plates: false,
+        ..super::body_tests::earth_inputs()
+    };
+    let (from, to, step) = SNOWBALL_SWEEP;
+    let mut saddle = None;
+    for thousandths in (from..=to).step_by(step as usize) {
+        let flux = f64::from(thousandths) / 1000.0;
+        let scaled = moved(&inputs, flux.powf(-0.5));
+        let mut body = ClimateBody::new(&scaled, Numerics::DEFAULT);
+        let start = warm_start(&mut body).unwrap();
+        let c = settle(&mut body, start);
+        let extent = body.ice_extent(c.temperature, &c.air);
+        println!(
+            "{flux:.3} S⊕: {:.3} K, ice {:.4} {:?}, converged {}, cycles {}, {} steps",
+            c.temperature.0,
+            extent.share.get(),
+            extent.edge,
+            c.converged,
+            c.cycles,
+            c.steps
+        );
+        assert!(c.converged && !c.cycles, "{flux}: {c:?}");
+        if saddle.is_none() && !matches!(extent.edge, Edge::Global) {
+            saddle = Some((flux, c.temperature, extent.share));
+        }
+    }
+    println!("the saddle-node: {saddle:?}");
+    let (flux, _, _) = saddle.expect("a cap at the sweep's last flux");
+    assert!(flux > f64::from(from) / 1000.0, "white at its first flux");
+}
+
+/// Definition: the CO₂ swapped into the frozen branch's air in the test
+/// of its start, 1 bar, a test input (the plan of #796, Review Focus 5).
+const SWAPPED_CO2: Bar = Bar(1.0);
+
+#[test]
+fn frozen_at_uses_the_swapped_air() {
+    // The icy start reads the threshold of the air with the frozen
+    // branch's CO₂ in it, not of the inventory air, under global ice, and
+    // gives the body its own CO₂ back.
+    let inputs = super::body_tests::earth_inputs();
+    let mut body = ClimateBody::new(&inputs, Numerics::DEFAULT);
+    let (start, (albedo, _)) = frozen_start(&mut body, SWAPPED_CO2).unwrap();
+    assert_eq!(body.co2, None);
+    let swapped = Weights {
+        co2: SWAPPED_CO2.0,
+        ..inputs.air
+    };
+    // A snowball is ice everywhere: the start's albedo is the one under
+    // global ice, not the cap the branch's coldest end holds.
+    assert_eq!(albedo, body.derived_albedo(start, &swapped, Ice::Full));
+    let (own, settled) = body.threshold(&swapped, Turning::Covered).unwrap();
+    let (inventory, _) = body.threshold(&inputs.air, Turning::Covered).unwrap();
+    println!(
+        "the icy start: {:.3} K; T_cov {:.3} K with 1 bar of CO₂, {:.3} K on the inventory air",
+        start.0, own.0, inventory.0
+    );
+    assert!(settled);
+    assert_eq!(start, own);
+    assert!(
+        (own.0 - inventory.0).abs() > ALBEDO_TOLERANCE_K.0,
+        "{own:?} {inventory:?}"
+    );
 }
 
 /// Definition: a runaway's air for the second law's wiring test, 10 bar

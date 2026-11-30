@@ -3,7 +3,7 @@
 use super::{ClimateInputs, Rotation};
 use crate::planet::bare::bare_with;
 use crate::planet::tests::{EARTH, MARS, ReferenceBody, TITAN, reference_trial};
-use science::units::{Bar, Degree, EarthFlux, Kelvin};
+use science::units::{Bar, Day, Degree, EarthFlux, Kelvin};
 use timeline::{Code, Provenance, Trace};
 
 /// Source: Earth's obliquity to its orbit, 23.44° (NASA Earth fact sheet,
@@ -24,6 +24,15 @@ pub(crate) const TITAN_OBLIQUITY: Degree = Degree(26.73);
 /// `trace`.
 pub(crate) fn rotation(trace: &mut Trace, obliquity: Degree, locked: bool) -> Rotation {
     Rotation {
+        // Definition: one day, 86 400 s, a test value. The climate reads
+        // the period in the diffusion (`D ∝ P²`), so the fixtures' Earth
+        // has `D = (86 400 / 86 164.10)² D_E = 1.0055 D_E`, which the
+        // engine's Earth numbers carry
+        // (`docs/science/energy-balance-climate.md`, "What the engine
+        // does").
+        period: trace
+            .leaf(Code::of("test.period"), Day(1.0), Provenance::Input)
+            .unwrap(),
         obliquity: trace
             .leaf(Code::of("test.obliquity"), obliquity, Provenance::Input)
             .unwrap(),

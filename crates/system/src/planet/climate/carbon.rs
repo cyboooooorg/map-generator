@@ -170,7 +170,8 @@ pub(crate) fn maximum_greenhouse(body: &mut ClimateBody, air: &Weights) -> Bar {
             co2: ln_co2.exp(),
             ..at_target
         };
-        let albedo = body.derived_albedo(THERMOSTAT_K, &gases);
+        let ice = body.ice(THERMOSTAT_K, &gases);
+        let albedo = body.derived_albedo(THERMOSTAT_K, &gases, ice);
         let light = body.starlight(albedo);
         let partial = gases.partial_pressures();
         absorbed(light, &partial, WattPerSquareMetre(0.0)).0

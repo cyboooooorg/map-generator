@@ -208,6 +208,20 @@ See [OPACITY.md](data/OPACITY.md), [SPECTRA.md](data/SPECTRA.md),
 transfer](../../docs/science/radiative-transfer.md), [stellar
 spectra](../../docs/science/stellar-spectra.md).
 
+## Energy balance
+
+`science::energy_balance::insolation`: the light at the top of the
+atmosphere by latitude, relative to `S₀/4`. `daily_insolation` and
+`declination` (Nadeau & McGehee 2021, ported from `legacy-final`);
+`AnnualInsolation`, the exact annual mean `S(x)` of a circular orbit,
+tabulated once per body, with its Legendre moments `∫ Pₙ S dx` for modes 0
+to 6; `Seasons`, `K` equal-time steps from the northern spring equinox
+(12 up to e = 0.3, doubling with the eccentricity to 768 at most), each with
+its exact time mean of `(a/r)²` and its declination (Vladilo et al. 2013,
+appendix A.5); `eccentric_anomaly`, `true_anomaly`, `legendre` and
+`legendre_integral`. See [the energy balance
+page](../../docs/science/energy-balance-climate.md#the-seasons).
+
 ## Error codes
 
 Every error displays a code with named parameters ([format](../timeline/README.md#error-codes)),

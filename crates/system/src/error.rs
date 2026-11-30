@@ -224,6 +224,9 @@ mod tests {
             InteriorError::Stellar(_)
                 => InteriorError::Stellar(StellarError::AfterTams { tams: Gyr(10.5) })
                 => "science.stellar.after-tams: tams=10.5",
+            InteriorError::ThresholdUnbracketed { .. }
+                => InteriorError::ThresholdUnbracketed { turning: "free" }
+                => "system.interior.threshold-unbracketed: turning=free",
         });
     }
 

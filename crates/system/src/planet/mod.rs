@@ -27,7 +27,8 @@
 //! carries it to [`model`], which builds the [`PlanetState`] from it
 //! without running the chain again. A placement with no carried chain (a
 //! plain classifier, a test) is modelled by running the chain on its
-//! trial with the placement's spin.
+//! trial with the placement's obliquity, the period drawn from the formed
+//! radius as the carried chain draws it.
 //!
 //! The errors of the chain are [`InteriorError`]s, reaching the caller as
 //! `SystemError::Planet`; the spin's are the system's own.
@@ -120,6 +121,7 @@ pub use crate::spin::is_giant;
 pub use climate::ALBEDO_TOLERANCE_K;
 pub use interior::InteriorError;
 
+use crate::spin::RockySpin;
 use crate::{Classified, Classify, Placement, SystemError, Trial, TrialOutcome};
 use chain::{Chained, Grounded, Spun, chain, grounded, obliquity_of, state_of};
 use draws::draw;
@@ -201,12 +203,22 @@ impl KeptChain {
         }
     }
 
+    /// The rotation period and obliquity nodes the chain's climate read,
+    /// `None` for a planet that kept an envelope. Once the chain is
+    /// adopted they are the placement's spin.
+    pub(crate) fn spin(&self) -> Option<RockySpin> {
+        self.chained.rotation.map(|rotation| RockySpin {
+            rotation_period: rotation.period,
+            obliquity: rotation.obliquity,
+        })
+    }
+
     /// The obliquity node the chain's climate read, `None` for a planet
-    /// that kept an envelope. Once the chain is adopted it is the
-    /// placement's spin obliquity.
+    /// that kept an envelope: [`KeptChain::spin`]'s, for the callers
+    /// outside the crate (the regression crate logs it).
     #[must_use]
     pub fn obliquity(&self) -> Option<Traced<Degree>> {
-        self.chained.rotation.map(|rotation| rotation.obliquity)
+        self.spin().map(|spin| spin.obliquity)
     }
 
     /// The chain's class node.
@@ -324,7 +336,9 @@ pub fn class_of(trial: &Trial, trace: &Trace) -> Result<TrialOutcome, SystemErro
 
 /// The state of the planet `placement`: the chain on its trial (the
 /// drawn, possibly eccentric, orbit and its sources) from the trial seed,
-/// with the placement's spin. The chain the draw carried and adopted
+/// with the placement's obliquity and, for a planet with a surface, the
+/// period drawn from the formed radius (the one the climate reads, which
+/// the state publishes; a carried chain's is the placement's). The chain the draw carried and adopted
 /// ([`Placement::chain`]) is reused; without one, the chain runs here,
 /// recorded in `trace`. The state validates.
 ///
@@ -336,7 +350,11 @@ pub fn class_of(trial: &Trial, trace: &Trace) -> Result<TrialOutcome, SystemErro
 pub fn model(placement: &Placement, trace: &mut Trace) -> Result<PlanetState, SystemError> {
     let chained = match &placement.chain {
         Some(kept) => kept.adopted()?.clone(),
-        None => chain(&placement.trial, Spun::Placed(&placement.spin), trace)?,
+        None => chain(
+            &placement.trial,
+            Spun::Obliquity(&placement.spin.obliquity),
+            trace,
+        )?,
     };
     let state = state_of(placement, chained, trace)?;
     state.validate()?;

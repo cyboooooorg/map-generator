@@ -5,9 +5,8 @@ line (the share of its disc under ice, which sets its albedo) and, once
 W3 lands, through the temperature of each latitude and each season on
 the map. The study behind this page is
 [Wiki study 42](https://github.com/cyboooooorg/map-generator/wiki/42-seasonal-energy-balance)
-(issue #795). The code that will follow it is issue #796, not written
-yet: [In the app](#in-the-app) says what the engine does today and what
-issue #796 will change.
+(issue #795). The code that follows it is issue #796:
+[In the app](#in-the-app) says what the engine runs.
 
 ## Short answer
 
@@ -84,7 +83,7 @@ capacity more.
 
 NCC81 take Earth's observed $T_2 = -28.0$ °C and fit $D$ to it. The
 equator-to-pole contrast of the two modes is then $-1.5\,T_2 = 42$ K
-(derived): the 42 K the engine uses today is the two-mode contrast of
+(derived): the 42 K of the fixed profile is the two-mode contrast of
 Earth's observed profile. With more modes the contrast grows: the full
 fit North & Coakley (1979) made to Earth's zonal means is
 $302.3\text{ K} - 45.3\text{ K}\sin^2\varphi$ (as quoted by Spiegel,
@@ -105,7 +104,10 @@ $$
 with $p$ the surface pressure, $c_p$ the air's heat capacity, $m$ its
 molar mass and $\Omega$ the rotation rate, each against a reference
 state. Their worked case at 3.12 bar gives $D = 1.56\,D_0$, which the
-formula reproduces. Vladilo et al. (2013) use the same form.
+formula reproduces. Vladilo et al. (2013) use the same form. The engine
+takes $p$, $c_p$ and $m$ of the dry air: the vapour is left out of all
+three, against Earth's own dry air, and out of the air column's heat
+capacity $c_p\,p/g$ in the seasons too.
 
 Its tested range is narrow: WK97 keep a 24 h day and test up to about
 3 bar; Vladilo et al. run 1/3 to 3 bar. Spiegel et al. (2008) warn that
@@ -142,10 +144,16 @@ the ice retreats. Below that branch's lowest mean, no partial-ice state
 exists and the planet freezes over; above its highest mean, it keeps no
 ice.
 
-Past a tilt of 54.7°, the poles receive more light in the annual mean
-than the equator ($s_2 = -\tfrac{5}{8} P_2(\cos\beta)$ changes sign),
-and ice forms as an equatorial belt instead of polar caps (Rose, Cronin
-& Bitz 2017; Ferreira et al. 2014).
+Past a tilt of 53.9°, the poles receive more light in the annual mean
+than the equator (derived: the pole's $\sin\beta/\pi$ against the
+equator's $(2/\pi^2)\,E(\sin\beta)$, $E$ the complete elliptic
+integral of the second kind; Nadeau & McGehee 2017, Fig. 2b, show the
+two about equal at 54°), and ice can form as an equatorial belt instead
+of polar caps (Rose, Cronin & Bitz 2017; Ferreira et al. 2014). The
+54.7° often quoted is only where the second Legendre term
+$s_2 = -\tfrac{5}{8} P_2(\cos\beta)$ changes sign; the engine chooses
+caps or a belt from the full profile, the colder end of its ice-free
+profile (`Annual::orientation`).
 
 ### The seasons
 
@@ -189,6 +197,14 @@ cycle over the continents".
   and ocean areas to be the same"). With nothing else that acts on one
   column alone, their annual means are then equal for any land share,
   and only their seasonal swings differ (study 42, § 7).
+- **The sea's share** is the planet's `Water::ocean_share`: the share
+  `ocean_fraction` gives its water inventory, recorded once with the
+  published climate, for liquid water and for a water sea frozen over
+  (no liquid, water that did not run away, a surface under the melting
+  point of its stable ice: the test the frozen and snowball states
+  read, here whatever the plates, so that a cold body without plates,
+  labelled temperate, keeps its frozen sea, #794). A body with no sea
+  has none, and the solve runs it as land.
 
 With the ice line held at its annual place, the seasonal problem is
 linear. Each mode $n$ and each harmonic $k$ of the year responds as a
@@ -259,63 +275,113 @@ Equal-time steps recover the orbit's mean light $1/\sqrt{1 - e^2}$ to
 
 ## In the app
 
-### What the engine does today
+### What the engine does
 
-The ice line uses one fixed profile for every planet:
-$T_0 - 42\text{ K}\,(x^2 - 1/3)$, Earth's two-mode contrast
-(`ICE_LINE_CONTRAST` in
-[`crates/science/src/surface/cover.rs`](https://github.com/cyboooooorg/map-generator/blob/main/crates/science/src/surface/cover.rs)).
-The ice covers the disc where that profile is below the ice-line
-temperature, −5 °C (`ice_line_share`). The planet is white once its mean
-falls to $T_\text{ice} - 42\text{ K}/3$, about 254 K
-(`ICE_COVERED_TEMPERATURE`), and free of ice above
-$T_\text{ice} + \tfrac{2}{3}\,42\text{ K}$, about 296 K
-(`ICE_FREE_TEMPERATURE`). The climate solver
-(`crates/system/src/planet/climate/settle.rs`) iterates the albedo and
-the mean temperature to a fixed point. The tilt, the air and the
-rotation do not change the contrast; the tilt changes only how much
-light the cap receives (`sunlit_cap`, see
-[Planet atmospheres, "Ice weighted by sunlight"](planet-atmospheres.md)).
-There is no profile by latitude or season in the timeline, and no map
-temperature yet.
+**The law** is in `science`: the mode solution above, with $D$ from
+WK97's scaling written against Earth's own air,
+$D = D_E\,(p/p_E)(c_p/c_{pE})(m/m_E)^{-2}(\Omega/\Omega_E)^{-2}$, and
+$D_E$ fitted on Earth (see [Calibrations](#calibrations)). It runs with
+modes 2 to 6.
 
-### What #796 will do
+**Inside the albedo fixed point**, only the annual-mean shape runs. $B$
+is the solver's own infrared slope at its mean, a finite difference of
+its outgoing infrared with the relative humidity held (Earth's 1.98).
+The co-albedos on either side of the ice edge come from the solver's own
+albedo, not from NCC81's. The ice line is the root on the stable branch;
+the ice share feeds the albedo, weighted by the light the ice receives
+([Planet atmospheres, "Ice weighted by sunlight"](planet-atmospheres.md)).
+The fixed 42 K profile no longer sets the ice of a planet with a profile
+(a tidally locked rotator still uses it, below). A body that keeps no
+water, dry or in a runaway, lays no ice: its ground holds no water to
+freeze, so its profile is not solved for its albedo, and the timeline
+publishes no ice for it (its temperatures are still published).
+`ICE_LINE_TEMPERATURE`, −5 °C, was not refitted.
 
-Not written yet. The plan, from the W3 design
-(`docs/superpowers/specs/2026-11-28-w3-spatial-climate-design.md`) and
-study 42:
+**The two thresholds are the planet's own.** The mean at which the planet
+is white ($T_\text{cov}$, the lowest mean of the stable branch) and the
+mean above which it keeps no ice ($T_\text{free}$, the highest) are
+computed for the body and for the air the solve uses; the frozen branch
+swaps its CO₂ in. Each is a bracketed root, found by regula falsi with
+the Illinois rule, to `ALBEDO_TOLERANCE_K` = 0.1 K, in at most 60 probes
+or evaluations. A search that does not bracket its turning point keeps
+its last finite probe, marked as not converged: a threshold is only the
+start of the fixed point. Only a search with no finite probe at all, not
+even at the ice line, fails with `system.interior.threshold-unbracketed`,
+which carries only the threshold (`covered` or `free`): the probe is
+always the ice line. The warm start reads only
+the warmer of its own temperature and $T_\text{free}$, so its search
+stops once its bracket lies at or under that temperature
+(`regula_falsi_over`): the maximum is the same to the bit. A body that
+keeps no water lays no ice, so its warm start is its own temperature,
+with no $T_\text{free}$ floor (two dry super-earths of seed 15 settle
+0.0001 and 0.0002 K colder than from the floor). On Earth they are
+255.082 K and 291.876 K, where the fixed profile gave 254.15 K and
+296.15 K (derived: $T_\text{ice} - 42\text{ K}/3$ and
+$T_\text{ice} + \tfrac{2}{3}\,42\text{ K}$ at $T_\text{ice}$ = 268.15 K),
+so the snowball threshold rises by 0.93 K and the ice-free threshold
+falls by 4.27 K. The engine's Earth numbers on this page (these two
+thresholds, the 10.57 % of the calibrations and the saddle-node below)
+are those of the climate tests' Earth, whose fixture turns in one day of
+86 400 s, not in the sidereal day: its $D$ is
+$(86\,400 / 86\,164.10)^2 = 1.0055\,D_E$. They differ from study
+42's 255.7 K and 292.7 K, which hold Earth's law inputs at 288 K ($B$ =
+1.98, co-albedos 0.720 and 0.473, $D_E$): the engine takes $B$ and the
+co-albedos at each threshold itself (at 255.082 K, $B$ = 1.64
+W m⁻² K⁻¹ and co-albedos 0.692 and 0.418), and its fixture's $D$ is
+1.0055 $D_E$. The ice of the branch's coldest end covers 80.1 % of the
+disc on that body at 255.082 K ($x_s$ = 0.199), against study 42's
+80.8 % ($x_s$ = 0.192) with modes 2 to 6 on the fixed inputs. A tidally locked
+rotator keeps the fixed
+`ICE_COVERED_TEMPERATURE` and `ICE_FREE_TEMPERATURE` until #604 brings
+the lock flag.
 
-1. **The law in `science`**: the mode solution above, with $D$ from
-   WK97's scaling written against Earth's own air,
-   $D = D_E\,(p/p_E)(c_p/c_{pE})(m/m_E)^{-2}(\Omega/\Omega_E)^{-2}$, and
-   $D_E$ fitted on Earth (see [Calibrations](#calibrations)).
-2. **Inside the albedo fixed point**: only the annual-mean shape. $B$ is
-   the solver's own infrared slope at its mean, a finite difference of
-   its outgoing infrared with the relative humidity held (Earth's 1.98).
-   The co-albedos on either side of the ice edge come from the solver's
-   own albedo, not from NCC81's. The ice line is the root on the stable
-   branch; the ice share feeds the albedo as today. The 42 K constant
-   goes.
-3. **The two temperatures become the planet's own**: the lowest and the
-   highest mean of the stable branch, computed for the body and for the
-   air the solve uses (the frozen branch swaps its CO₂). For Earth they
-   become about 256.9 K and 291.8 K with two modes (255.7 K and 292.7 K
-   with modes 2 to 6), instead of 254 K and 296 K. With modes 2 to 6,
-   which #796 runs, Earth's snowball threshold rises by 1.6 K and its
-   ice-free threshold falls by 3.4 K (2.8 K and 4.4 K with two modes).
-4. **After convergence, once**: the seasonal profile, land and sea
-   apart, by latitude band and by equal-time season step from the
-   northern spring equinox, solved in closed form. The timeline
-   publishes it with the ice line and the ice share; the map lays it out
-   in W3a (#797).
-5. **Every planet with a surface** gets a profile. An airless body gets
-   local radiative balance ($D = 0$). A tidally locked planet keeps
-   today's behaviour until #604 brings the lock flag.
+**The frozen branch** starts from global ice at the planet's own
+$T_\text{cov}$, on the air inventory the planet holds, not from the
+fixed 254 K. On the climate tests' Earth that start is 248.92 K, below
+the 255.082 K above, mostly because the inventory air holds no vapour:
+with the CO₂ its temperate branch froze with (0.0132 bar), dry, its
+clouds go and its ice-free co-albedo rises from 0.677 to 0.838, and
+$T_\text{cov}$ falls to 248.92 K; the same air with the 288 K vapour
+gives 253.31 K. The rest, 1.8 K, is that air against the one of the
+thresholds above (more CO₂, no O₂ and so no ozone, argon). Its branch's
+coldest end holds 79.3 % of the disc there ($x_s$ = 0.207), the cap the
+icy start would have taken; it starts under global ice instead.
 
-Left to the plan of #796 (which has since chosen modes 2 to 6): the
-number of bands and internal season steps, the ice-belt search past
-54.7° of tilt, the mean at which $B$ is taken for the two thresholds,
-and the changes to the climate chain listed in study 42, § 12.
+**Where Earth's saddle-node sits.** With the air held and no thermostat,
+sweeping the flux from 0.860 to 0.920 S⊕ in steps of 0.005, each solve
+from the warm start, Earth is white at 0.865 S⊕ (226.87 K) and wears a
+cap at 0.870 S⊕: 267.85 K, a cap of 44.0 % of the disc. That is where
+the stable branch ends, warmer than $T_\text{cov}$ and well short of the
+80.1 % of the disc the branch's coldest end holds at $T_\text{cov}$. At 0.920 S⊕
+the planet is at 279.61 K with a cap of 25.9 %.
+
+**After convergence, once**, the seasonal profile, land and sea apart,
+by latitude band and by equal-time season step from the northern spring
+equinox, is solved in closed form. The timeline publishes it with the
+ice line and the ice share; the map lays it out in W3a (#797). Every
+planet with a surface gets a profile. An airless body gets local
+radiative balance ($D = 0$). A tidally locked planet keeps the older
+single-mean behaviour until #604.
+
+**What the timeline publishes (engine 6).** `Surface.zonal:
+Option<ZonalClimate>` holds the ice edge the albedo used
+(`planet.surface.zonal.ice-edge`: none, a cap poleward of $x_s$, a belt
+equatorward of it, or global), its area share (`ice-share`, the extent's share
+times the
+share of the disc the water's sheets reach, as the ground's cover lays
+it) and the seasonal profile (`profile`): the temperature of the land and of the
+sea
+in 36 bands equal in $x = \sin\varphi$, south to north, at 12 equal-time
+steps from the northern spring equinox, each the mean of its band and of
+its step. The 12-step mean of a band is the same for land and sea. The
+diffusion $D$ and the slope $B$ are cause nodes (`diffusion`,
+`longwave-slope`), not fields. The seasonal solve runs once per
+published planet, never in the trials or the probes. A tidally locked
+rotator publishes none until #604.
+
+**What it checks on Earth.** With modes 2 to 6, the annual
+equator-to-pole contrast is 44.5 K and $T_4$ is −3.0 °C at the ice edge
+(tier-1 test `earth_annual_contrast_is_a_check`).
 
 ### Calibrations
 
@@ -325,8 +391,8 @@ and the changes to the climate chain listed in study 42, § 12.
   $B = 1.98$ and the solver's co-albedos for Earth (0.720 ice-free, 0.473
   under ice: its Bond albedo at 288 K under its clouds with no ground ice
   and with ice everywhere), the ice edge fitted with it. It gives
-  0.495 W m⁻² K⁻¹ with two modes and 0.494 with modes 2 to 6, which #796
-  runs. That is 8 % below the lowest published value (0.54): our $B$ is
+  0.495 W m⁻² K⁻¹ with two modes and 0.494 with modes 2 to 6, which the
+  engine runs. That is 8 % below the lowest published value (0.54): our $B$ is
   lower, and a co-albedo that only steps at the ice edge carries less of the
   latitude shape than Earth's observed one, so less transport is needed.
   Every source fits this value to Earth; none derives it. A check it was
@@ -346,22 +412,30 @@ and the changes to the climate chain listed in study 42, § 12.
   reached.
 - **The 75 m mixed layer.** A modelling choice in every source (WK97
   take 50 m, which made the lag worse in the first fit of $\nu$);
-  NCC81's value. The observed global mean depth (de Boyer Montégut et
-  al. 2004) was not reached.
+  NCC81's value. With the air column above it, the sea's capacity is
+  3.20 × 10⁸ J m⁻² K⁻¹, the value $\nu$ was fitted with. The observed
+  global mean depth
+  (de Boyer Montégut et al. 2004) was not reached.
 - **$C_\text{solid} \approx 1 \times 10^6$ J m⁻² K⁻¹.** Vladilo et al.'s
   order of magnitude for half a metre of rock or ice. No other value of
   the ground's seasonal capacity was searched for a planet in general.
-- **The ice-line temperature, −5 °C, and its band.** Fitted today with
-  the 42 K so that Earth keeps 10.2 % of its disc under ice
+- **The ice-line temperature, −5 °C, and its band.** Fitted with the
+  fixed 42 K profile so that Earth keeps 10.2 % of its disc under ice
   ([Planet atmospheres, "Calibration of the ice line"](planet-atmospheres.md)).
-  With the profile Earth keeps 10.2 % (two modes) or 10.7 % (modes 2 to
-  6). No source gives one annual-mean share of Earth under ice and snow,
-  so the band is a calibration too: #796 keeps −5 °C while Earth's share
-  stays within 9.2 % to 11.2 %, and refits it on 10.2 % otherwise.
+  With the profile (modes 2 to 6) Earth keeps 10.57 % (tier-1 test
+  `earth_ice_share_stays_in_its_band`, the engine's Earth body: its own
+  $B$ and co-albedos under its air's vapour, on the one-day period).
+  The 10.70 % of [Planet atmospheres](planet-atmospheres.md) is the
+  science fixture `test_points::earth_ice`, on the fixed law inputs
+  ($B$ = 1.98, co-albedos 0.720 and 0.473, $D_E$): two setups, not a
+  drift. No source gives one annual-mean
+  share of Earth under ice and snow, so the band is a calibration too:
+  −5 °C is kept while Earth's share stays within 9.2 % to 11.2 %, and
+  is refitted on 10.2 % otherwise. It was not refitted.
 
 ### Where it departs from the science
 
-These hold once #796 lands:
+The engine departs from the science in these ways:
 
 - **$D$ outside its tested range.** WK97's scaling is applied beyond
   1/3–3 bar and a 24 h day, with no radius term and no guard.
@@ -372,17 +446,46 @@ These hold once #796 lands:
   at $\nu = 0.54$); the first fit also differed in its truncation, edge
   and land capacity (study 42, § 7). No coupling brings the lag below
   38 days (scanned from 0 to 3 W m⁻² K⁻¹). $\nu$ also absorbs what the
-  model leaves out: one land share per hemisphere, and no seasonal snow
-  in the albedo.
+  model leaves out: the engine uses one land share per planet (its
+  ocean share), and only the fit of $\nu$ used NCC81's 0.40 north and
+  0.20 south; and no seasonal snow in the albedo.
 - **No Hadley cell.** Only the ice step flattens the tropics. On Earth
   that is enough ($T_4 = -3.0$ °C against the observed −3.5 °C), but a
   planet with no ice keeps the rounder tropics of NCC81's smooth model
   ($T_4 = 0.5$ °C).
 - **No seasonal snow in the albedo.** The ice line is the annual one.
 - **One co-albedo for land and sea**, as NCC81 take it; ice-covered sea
-  counts as land. It is also what keeps the land and sea annual means
-  equal in each band, which the map (W3a, #797) relies on.
-- **Hysteresis near the turning points.** Where an ice-free state and a
+  counts as land. Land and sea share the band's co-albedo, so their
+  annual means are equal for any land share (study 42, § 7), which the
+  map (W3a, #797) relies on. The sea's capacity is the 75 m mixed layer
+  plus the air column, 3.20 × 10⁸ J m⁻² K⁻¹, the value $\nu$ was fitted
+  with.
+- **One ice extent per planet.** The albedo and the profile share one
+  ice edge for the whole planet, and the shape is built from the even
+  modes only, so the cap (or belt) is symmetric about the equator: the
+  two hemispheres have the same edge. A planet whose orbit or land and
+  sea split would ice the hemispheres differently (a strongly eccentric
+  orbit with the perihelion in one hemisphere's summer, land and sea
+  spread unevenly between north and south) gets one edge standing for
+  both, set by the annual mean.
+- **A companion's light rides the planet's orbit.** The seasonal solve
+  takes one orbit-mean flux per star at the planet's semi-major axis and
+  eccentricity (the same sources the rest of the climate reads) and
+  modulates every one of them by the planet's own $(a/r)^2$ over the
+  year. A companion star therefore has no season of its own: its
+  distance to the planet is taken to change with the planet's distance
+  to its host, and its own orbit adds nothing. For a companion the
+  planet does not orbit (an S-type orbit around one star of a binary)
+  that is not true even on a circular orbit: the planet's distance to
+  the companion swings by about $\pm a$ around their separation over
+  the planet's year, and the companion follows its own orbit, with its
+  own period, eccentricity and separation. The error is small when $a$
+  is much smaller than the separation and the companion gives a small
+  share of the light; it grows with $a$ over the separation, with the
+  companion's share and with the eccentricities of both orbits.
+- **Past $e \approx 0.95$ the perihelion passage is resolved more
+  coarsely** (768 steps, the most the season grid takes).
+- **No hysteresis near the turning points.** Where an ice-free state and a
   cap or belt at the end of the stable branch both balance, the engine
   keeps the ice. At 90° of tilt that is a belt of 17 % or more, over 2.5
   to 2.9 K (smaller belts are unstable: Rose et al. 2017's small
@@ -489,6 +592,21 @@ These hold once #796 lands:
 23. Griffies, S. M. 2004, *Fundamentals of Ocean Climate Models*,
     Princeton University Press. Not reached; cited by TEOS-10 for
     $\rho_0 = 1035$ kg m⁻³.
+24. Nadeau, A. & McGehee, R. 2017, "A simple formula for a planet's
+    mean annual insolation by latitude", *Icarus* 291, 46–50,
+    doi:10.1016/j.icarus.2017.01.040. Full text read in arXiv:1510.04542:
+    the annual-mean insolation by latitude, and Fig. 2b, poles and
+    equator about equal at a tilt of 54°.
+25. Nadeau, A. & McGehee, R. 2021, "Approximating annual mean incoming
+    solar radiation", *Journal of Mathematical Analysis and Applications*
+    500, 125129, doi:10.1016/j.jmaa.2021.125129. Full text read in
+    arXiv:1810.10081: the Legendre series of the annual-mean insolation
+    (Theorem 1.1) and Fig. 8b, the same 54°.
+26. Petit, G. & Luzum, B. (eds.) 2010, *IERS Conventions (2010)*, IERS
+    Technical Note 36, Verlag des Bundesamts für Kartographie und
+    Geodäsie, Table 1.2: Earth's nominal mean angular velocity
+    ω = 7.292115 × 10⁻⁵ rad/s (GRS80), whose 2π / ω (about 86 164.10 s)
+    is the rotation $D_E$ holds for.
 
 The values marked "derived" were computed for study 42 from these
 sources and, for the solver's $B$ and co-albedos, from the engine's own

@@ -42,4 +42,9 @@ use timeline::EngineVersion;
 /// 5: the draw classifies the eccentric trial it keeps, after a group
 /// read of the circular one, and carries the planet chain to the model
 /// (#771), so a spin reads the final radius of the eccentric trial.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(5);
+/// 6: a planet's surface publishes its zonal and seasonal climate (the
+/// ice edge and share, the land and sea temperature by band and month,
+/// #796), the ice thresholds and the albedo's fixed point read the
+/// energy balance's ice extent, the chain draws the rocky spin from the
+/// formed body's radius, and a frozen sea keeps its ocean share (#794).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(6);

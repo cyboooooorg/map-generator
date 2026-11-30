@@ -31,6 +31,20 @@ the kind of the central object.
   `partial`), whose sum is the surface pressure. A gas's partial pressure
   depends on the whole air: a reader converts it
   (`science::radiation::gases::Weights::partial_pressures`, issue #749).
+- `ZonalClimate` (`Surface::zonal`, engine 6): the ice edge the albedo
+  used (`IceEdge`: `None`, `Cap { x }`, `Belt { x }` or `Global`, with
+  `x = sin φ`), its area share, and the `SeasonalProfile`: the surface
+  temperature of the land and of the sea in `ZONAL_BANDS` (36) bands
+  equal in `x = sin φ`, from south to north, at each of `SEASON_STEPS`
+  (12) equal-time steps from the northern spring equinox (`land(band,
+  step)`, `sea(band, step)`). The 12-step mean of a band is the same for
+  land and sea. Both vectors must hold one row per band, else
+  `contract.profile-bands` on construction and on deserialisation. The
+  diffusion `D` and the longwave slope `B` it was solved with are cause
+  nodes (`planet.surface.zonal.diffusion`,
+  `planet.surface.zonal.longwave-slope`), not fields. `zonal` is `None`
+  for a tidally locked rotator (#604). `Water::ocean_share` is the share
+  of the surface the water covers, liquid or frozen.
 - `InteriorProfile`: layers with their stored mass, and radial samples.
 - `Keyframe`: a date, a `BodyState` and the cause graph of its fields.
 - `Timeline`: the keyframes of one body, with its seed, the
@@ -115,6 +129,7 @@ Each crate's README lists its own codes. The contract's:
 | `contract.present-outside-keyframes` | | A present outside the keyframes' span |
 | `contract.sources-not-ordered` | | Stellar sources not in non-increasing mass |
 | `contract.not-a-prefix` | `len` | A scratch trace adopted by a trace that is not its prefix |
+| `contract.profile-bands` | `land`, `sea` (row counts) | A seasonal profile without one row per band |
 
 Each crate checks every variant of its errors with
 `science::assert_error_codes!` (#803): one row per variant, a pattern,

@@ -59,49 +59,39 @@ fn isotropic_obliquity(u: f64) -> Degree {
     Degree((1.0 - 2.0 * u).acos().to_degrees())
 }
 
-/// The primordial spin of a planet of mass `mass` and radius `radius`
-/// (the trial's own, which the traced mass cannot give).
-///
-/// Drawn from `seed.derive("spin")`: a rocky planet takes one
-/// 3-vector spin (its length gives the period, its angle to the orbit
-/// normal the obliquity); a giant takes the obliquity then the rate
-/// fraction. The rate as a fraction of break-up is the drawn leaf
-/// (`system.draw.break-up-fraction`) and the period is recorded from it
-/// and the mass. An archetype's obliquity replaces the drawn one
-/// (`Provenance::Input`) after the draw, so asking it never shifts the
-/// period.
-///
-/// Rocky: Kokubo & Genda 2010, Gaussian spin vector of
-/// `sigma = 0.41 omega_cr` with `omega_cr = sqrt(GM / R^3)`, redrawn
-/// when `|omega| >= omega_cr` (Definition, from Miguel & Brunini 2010:
-/// faster planets do not survive). Giant: `P = 2 pi R / (f v_break)`,
-/// `v_break = sqrt(GM / R)`, `f` log-uniform on 0.07 to 0.40.
-///
-/// `obliquity`, for a planet that is not a giant, is the node
-/// [`obliquity`] already recorded for this seed and archetype (the planet
-/// chain's): it is returned as the spin's obliquity and no second node is
-/// recorded. `None`, and a giant, record the obliquity here.
-pub(crate) fn spin(
-    class: PlanetClass,
-    mass: &Traced<EarthMass>,
-    radius: EarthRadius,
-    archetype: Option<&ArchetypePlacement>,
-    seed: Seed,
-    obliquity: Option<Traced<Degree>>,
-    trace: &mut Trace,
-) -> Result<Spin, SystemError> {
-    let mut rng = spin_stream(seed);
+/// The rocky law's spin: the rotation period and the obliquity, the two
+/// nodes the planet chain's climate reads and the placement keeps.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct RockySpin {
+    pub rotation_period: Traced<Day>,
+    pub obliquity: Traced<Degree>,
+}
+
+impl RockySpin {
+    /// The contract's spin of these nodes.
+    fn into_spin(self) -> Spin {
+        Spin {
+            rotation_period: self.rotation_period,
+            obliquity: self.obliquity,
+        }
+    }
+}
+
+/// The break-up angular rate of a body, `sqrt(GM / R^3)`, in 1/s.
+fn break_up_rate(mass: &Traced<EarthMass>, radius: EarthRadius) -> f64 {
     let gm = EARTH_MASS_PARAMETER * mass.value().0;
     let radius_metres = EARTH_EQUATORIAL_RADIUS.0 * radius.0;
-    // The break-up angular rate, `sqrt(GM / R^3)`: a giant's `v_break / R`.
-    let critical = (gm / radius_metres.powi(3)).sqrt();
-    let (fraction, drawn_obliquity) = if is_giant(class) {
-        let obliquity = isotropic_obliquity(uniform(&mut rng));
-        let fraction = log_uniform(&mut rng, GIANT_FRACTION_RANGE.0, GIANT_FRACTION_RANGE.1);
-        (fraction, obliquity)
-    } else {
-        rocky_draw(&mut rng)
-    };
+    (gm / radius_metres.powi(3)).sqrt()
+}
+
+/// Records the break-up fraction `fraction` as a drawn leaf and the
+/// period it gives for `critical`, from the fraction and `mass`.
+fn record_period(
+    fraction: f64,
+    critical: f64,
+    mass: &Traced<EarthMass>,
+    trace: &mut Trace,
+) -> Result<Traced<Day>, SystemError> {
     let fraction = Fraction::new(fraction).ok_or_else(|| {
         SystemError::Contract(ContractError::NotFinite {
             code: codes::BREAK_UP_FRACTION.to_owned(),
@@ -113,49 +103,108 @@ pub(crate) fn spin(
         Provenance::Drawn,
     )?;
     let period_seconds = std::f64::consts::TAU / (fraction.value().get() * critical);
-    let period = trace.record(
+    Ok(trace.record(
         Code::of(codes::ROTATION_PERIOD),
         Day(period_seconds / DAY.0),
         &[fraction.node(), mass.node()],
-    )?;
-    let obliquity = match obliquity.filter(|_| !is_giant(class)) {
-        Some(given) => {
-            debug_assert_eq!(
-                given.value().0.to_bits(),
-                archetype
-                    .and_then(|placed| placed.obliquity)
-                    .unwrap_or(drawn_obliquity)
-                    .0
-                    .to_bits(),
-                "the given obliquity is the one this seed draws"
-            );
-            given
-        }
-        None => record_obliquity(drawn_obliquity, archetype, trace)?,
-    };
-    Ok(Spin {
-        rotation_period: period,
-        obliquity,
-    })
+    )?)
 }
 
-/// The rocky law's obliquity for `seed`, recorded alone: the obliquity
-/// [`spin`] draws with the rocky law for the same seed and archetype, bit
-/// for bit (the same stream and the same vector), as an `Input` leaf when
-/// the archetype asks one and a `Drawn` leaf otherwise. The planet chain
-/// records it before its climate; the draw then hands the node to
-/// [`spin`], which records the period from the planet's final radius.
+/// The rocky law's spin of a planet of mass `mass` and radius `radius`,
+/// from `seed.derive("spin")`: one 3-vector spin, its length (as a
+/// fraction of break-up, the drawn leaf `system.draw.break-up-fraction`)
+/// giving the period, recorded from it and the mass, its angle to the
+/// orbit normal the obliquity. An archetype's obliquity replaces the
+/// drawn one (`Provenance::Input`) after the draw, so asking it never
+/// shifts the period. The obliquity is a function of the seed alone,
+/// whatever the radius: the planet chain draws it from the formed radius
+/// and the draw from the final one, with the same stream.
+///
+/// Rocky: Kokubo & Genda 2010, Gaussian spin vector of
+/// `sigma = 0.41 omega_cr` with `omega_cr = sqrt(GM / R^3)`, redrawn
+/// when `|omega| >= omega_cr` (Definition, from Miguel & Brunini 2010:
+/// faster planets do not survive).
 ///
 /// # Errors
 ///
 /// The trace's.
-pub(crate) fn obliquity(
+pub(crate) fn rocky(
     archetype: Option<&ArchetypePlacement>,
     seed: Seed,
+    mass: &Traced<EarthMass>,
+    radius: EarthRadius,
     trace: &mut Trace,
-) -> Result<Traced<Degree>, SystemError> {
-    let (_, drawn) = rocky_draw(&mut spin_stream(seed));
-    record_obliquity(drawn, archetype, trace)
+) -> Result<RockySpin, SystemError> {
+    let rotation_period = rocky_period(seed, mass, radius, trace)?;
+    let (_, drawn_obliquity) = rocky_draw(&mut spin_stream(seed));
+    let obliquity = record_obliquity(drawn_obliquity, archetype, trace)?;
+    Ok(RockySpin {
+        rotation_period,
+        obliquity,
+    })
+}
+
+/// The rocky law's rotation period of a planet of mass `mass` and radius
+/// `radius`, from `seed.derive("spin")`: [`rocky`]'s period, without its
+/// obliquity. The drawn break-up fraction is recorded as the leaf
+/// `system.draw.break-up-fraction`, the period from it and the mass. The
+/// planet chain calls it with the formed radius, whether it draws the
+/// obliquity too ([`rocky`]) or reads the placement's.
+///
+/// # Errors
+///
+/// The trace's.
+pub(crate) fn rocky_period(
+    seed: Seed,
+    mass: &Traced<EarthMass>,
+    radius: EarthRadius,
+    trace: &mut Trace,
+) -> Result<Traced<Day>, SystemError> {
+    let (fraction, _) = rocky_draw(&mut spin_stream(seed));
+    record_period(fraction, break_up_rate(mass, radius), mass, trace)
+}
+
+/// The primordial spin of a planet of mass `mass` and radius `radius`
+/// (the trial's own, which the traced mass cannot give).
+///
+/// Drawn from `seed.derive("spin")`: a rocky planet takes the rocky law
+/// ([`rocky`]); a giant takes the obliquity then the rate fraction. The
+/// rate as a fraction of break-up is the drawn leaf
+/// (`system.draw.break-up-fraction`) and the period is recorded from it
+/// and the mass.
+///
+/// Giant: `P = 2 pi R / (f v_break)`, `v_break = sqrt(GM / R)`, `f`
+/// log-uniform on 0.07 to 0.40.
+///
+/// `rocky`, for a planet that is not a giant, is the spin the planet
+/// chain already recorded ([`rocky`], from its formed radius): its nodes
+/// are the spin's and none is recorded here. `None`, and a giant, record
+/// the spin here from `radius`.
+pub(crate) fn spin(
+    class: PlanetClass,
+    mass: &Traced<EarthMass>,
+    radius: EarthRadius,
+    archetype: Option<&ArchetypePlacement>,
+    seed: Seed,
+    given: Option<RockySpin>,
+    trace: &mut Trace,
+) -> Result<Spin, SystemError> {
+    if !is_giant(class) {
+        let spin = match given {
+            Some(given) => given,
+            None => rocky(archetype, seed, mass, radius, trace)?,
+        };
+        return Ok(spin.into_spin());
+    }
+    let mut rng = spin_stream(seed);
+    let obliquity = isotropic_obliquity(uniform(&mut rng));
+    let fraction = log_uniform(&mut rng, GIANT_FRACTION_RANGE.0, GIANT_FRACTION_RANGE.1);
+    let rotation_period = record_period(fraction, break_up_rate(mass, radius), mass, trace)?;
+    let obliquity = record_obliquity(obliquity, archetype, trace)?;
+    Ok(Spin {
+        rotation_period,
+        obliquity,
+    })
 }
 
 /// The spin stream of a trial seed.
@@ -428,7 +477,7 @@ mod tests {
         );
     }
 
-    fn rocky(seed: u64, archetype: Option<&ArchetypePlacement>) -> (Spin, Trace) {
+    fn rocky_of(seed: u64, archetype: Option<&ArchetypePlacement>) -> (Spin, Trace) {
         let mut trace = Trace::new();
         let mass = earth(&mut trace);
         let spin = spin(
@@ -444,75 +493,79 @@ mod tests {
         (spin, trace)
     }
 
-    /// Invariant: `obliquity` draws the value and the node `spin` draws
-    /// for a rocky planet from the same seed.
+    /// Invariant: `rocky` draws the value and the nodes `spin` draws for a
+    /// rocky planet from the same seed and radius, bit for bit.
     #[test]
-    fn obliquity_is_the_one_spin_draws() {
+    fn rocky_is_the_spin_of_a_rocky_planet() {
         let id = ArchetypeId(Code::new("earth-like".to_string()).unwrap());
         for archetype in [None, Some(placement(&id).unwrap())] {
             for seed in 0..20 {
                 let mut trace = Trace::new();
-                let alone = obliquity(archetype, Seed::new(seed), &mut trace).unwrap();
-                let drawn = rocky(seed, archetype).0.obliquity;
+                let mass = earth(&mut trace);
+                let alone = rocky(
+                    archetype,
+                    Seed::new(seed),
+                    &mass,
+                    EarthRadius(1.0),
+                    &mut trace,
+                )
+                .unwrap();
+                let drawn = rocky_of(seed, archetype).0;
                 assert_eq!(
-                    alone.value().0.to_bits(),
-                    drawn.value().0.to_bits(),
+                    alone.obliquity.value().0.to_bits(),
+                    drawn.obliquity.value().0.to_bits(),
                     "seed {seed}"
                 );
-                let node = trace.node(alone.node()).unwrap();
+                assert_eq!(
+                    alone.rotation_period.value().0.to_bits(),
+                    drawn.rotation_period.value().0.to_bits(),
+                    "seed {seed}"
+                );
+                let node = trace.node(alone.obliquity.node()).unwrap();
                 assert_eq!(node.code, Code::of(codes::OBLIQUITY));
             }
         }
     }
 
-    /// Invariant: a given obliquity node is the spin's, not a new one.
+    /// Invariant: a given spin is the spin's, no node is recorded.
     #[test]
-    fn spin_reuses_a_given_obliquity_node() {
+    fn spin_reuses_a_given_spin() {
         let mut trace = Trace::new();
         let mass = earth(&mut trace);
-        let given = obliquity(None, Seed::new(7), &mut trace).unwrap();
+        let given = rocky(None, Seed::new(7), &mass, EarthRadius(1.0), &mut trace).unwrap();
         let before = trace.len();
         let reused = spin(
             PlanetClass::Rocky,
             &mass,
-            EarthRadius(1.0),
+            EarthRadius(1.3),
             None,
             Seed::new(7),
             Some(given),
             &mut trace,
         )
         .unwrap();
-        assert_eq!(reused.obliquity.node(), given.node());
-        assert_eq!(trace.len(), before + 2, "only the fraction and the period");
-        let free = rocky(7, None).0;
-        assert_eq!(
-            reused.rotation_period.value().0.to_bits(),
-            free.rotation_period.value().0.to_bits()
-        );
+        assert_eq!(reused.obliquity.node(), given.obliquity.node());
+        assert_eq!(reused.rotation_period.node(), given.rotation_period.node());
+        assert_eq!(trace.len(), before, "nothing is recorded again");
     }
 
-    /// Invariant: a given obliquity leaves the period to the radius given
-    /// (a steam world's final radius, not its formed one).
+    /// Invariant: the period follows the radius given, the obliquity does
+    /// not (a steam world's formed radius against its final one).
     #[test]
-    fn a_given_obliquity_keeps_the_period_of_the_radius_given() {
-        let period = |radius: f64| {
+    fn the_period_follows_the_radius_given_and_the_obliquity_does_not() {
+        let spin_at = |radius: f64| {
             let mut trace = Trace::new();
             let mass = earth(&mut trace);
-            let given = obliquity(None, Seed::new(11), &mut trace).unwrap();
-            spin(
-                PlanetClass::SteamWorld,
-                &mass,
-                EarthRadius(radius),
-                None,
-                Seed::new(11),
-                Some(given),
-                &mut trace,
-            )
-            .unwrap()
-            .rotation_period
-            .value()
-            .0
+            rocky(None, Seed::new(11), &mass, EarthRadius(radius), &mut trace).unwrap()
         };
-        assert_ne!(period(1.0), period(1.3));
+        let (formed, inflated) = (spin_at(1.0), spin_at(1.3));
+        assert_ne!(
+            formed.rotation_period.value().0,
+            inflated.rotation_period.value().0
+        );
+        assert_eq!(
+            formed.obliquity.value().0.to_bits(),
+            inflated.obliquity.value().0.to_bits()
+        );
     }
 }

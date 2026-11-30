@@ -14,7 +14,7 @@ request, the archetype targets, the present date.
 | `placement` | shared | `Trial`, `Placement`, `TrialOutcome`, `Classified`, `Classify`: the seam (the outcome holds plain values, since the chain runs on a scratch trace; `Classified` adds the kept chain, `Placement::chain` carries it to `planet::model`) |
 | `draw` | mapgen3 | `draw_with(inputs, trace, classify: impl Classify) -> Drawn`: the star, its system number, the family and one `Placement` per planet; a body request is `BodyRequestNotDrawn` |
 | `families` | mapgen3 | `Family`: the five system architectures, untraced engine data carried by `Drawn`; `families::table` holds every count range |
-| `spin` | mapgen3 | the primordial spin of a planet (period, obliquity), drawn from its trial seed; `obliquity` draws the rocky obliquity alone, the node the planet chain's climate reads and the placement's spin then reuses |
+| `spin` | mapgen3 | the primordial spin of a planet (period, obliquity), drawn from its trial seed; `rocky` draws the rocky period (from the formed radius) and obliquity, the nodes the planet chain's climate reads and the placement's spin then reuses, and `rocky_period` the period alone, for a `model` run without a carried chain |
 | `stand_in` | mapgen3 | `classify`: a provisional classifier for `draw_with` (mass steps, one radius law), kept for the draw's own tests only: the CLI and the regression tests classify with `planet::Chain` |
 | `star` | mapgen3 | `star(...) -> Star`: the asked or drawn host, its values and its interior, traced |
 | `planet` | mapgen1 | `class_of`, `class_read`, `group_of`, `Chain`, `KeptChain`, `model`: wired since engine 4; since engine 5 `Chain` classifies the draw in two steps (`group_of` on the circular trial before its climate, then the chain once on the eccentric trial, kept) and `engine::generate_with` runs `model` once on each placement, reusing the carried chain (#771); `draws`, `envelope`, `enveloped`, `interior`, `boil_off`, `heat`, `escape`, `water`, `regime`, `core`, `air`, `bare`, `climate`, `settled`, `codes`: `bare::bare` chains a trial in legacy's order from its draws, structure (rocky, mini-Neptune, giant), the boil-off of a mini-Neptune's envelope down to Tang et al. 2024's ceiling, its XUV escape and heat to, once the envelope is gone, its water, regime, core and bare air (the radiogenic argon of its mantle included), which runs to the photochemistry (outgassed, shoreline, methane photolysis, reducing air, cold trap, photochemistry); `climate` is the climate solver (the body it settles, its albedo, the carbonate thermostat, the state branches, the snowball chance, `record` for its causes) and `settled::settled` chains it after `bare` with the reducing-air fallback (the air made again with its CO₂ when the climate leaves no Titan-like air) and the boil loop (a wet planet with no wet balance boils: run again from the forced steam, its leftover condensed again when that run does not boil) and the steam world (a runaway past the steam world line gets a Turbet et al. 2020 steam envelope, `interior::steam_interior`, on which one more pass reads its steam loss and cosmic shoreline, without a climate; the line is read again on the water kept); `life` then gives a planet with liquid water its biosphere (`Lifeless`, `Anoxic`, `Oxidising` or `Modern`, from the planet's own life draw and its age), oxygenates its air and solves the climate a second time on that air, so the surface and the class read the climate under the air life left (no boil verdict in that second solve); `settled` and `life` are reached through `Chain`, `class_of` and `model` (laws, sources and limits: [interiors](../../docs/science/planet-interiors.md), [atmospheres](../../docs/science/planet-atmospheres.md#the-chain-and-the-surface-classes)) |
@@ -107,9 +107,20 @@ The draw places orbits and produces a `Trial` per candidate body, with
 its own seed. Once every orbit is placed and the letters assigned, a
 trial becomes a `Placement` (designation, body seed, spin). The planet
 model runs on the placement and draws from the trial seed, as `class_of`
-does, and so does the spin (one obliquity node for both: the chain's,
-reused by the placement's spin). The orbit's period
-is the draw's, never recomputed.
+does, and so does the spin (one period node and one obliquity node for
+both: the chain's, drawn from the formed radius, reused by the
+placement's spin). A placement modelled without a carried chain keeps
+its obliquity node, and the chain draws the period from the formed
+radius as the carried chain does; the state publishes the rotation the
+climate read. The orbit's period is the draw's, never recomputed.
+
+Since engine 6 `state_of` publishes the surface's zonal climate
+(`Surface::zonal`): the annual balance and ice extent the climate settled
+with (`ZonalInputs`), then one seasonal solve
+(`science::energy_balance::seasonal::seasonal`) on the placement's orbit
+and spin, recorded as `planet.surface.zonal.{diffusion,longwave-slope,
+ice-edge,ice-share,profile}`. The trials' and the probes' solves never
+run the seasons.
 
 `SystemError` (`error.rs`) is the error type of the engine, `non_exhaustive`;
 it wraps `ContractError` and the host errors of `science::stellar`.
@@ -137,13 +148,15 @@ variant that carries a
 | `system.chain-never-adopted` | | A kept chain reached the model unadopted |
 | `system.interior.no-heavy-mass-range` | `mass` (M⊕) | A giant with no heavy-element mass its tables and fit share |
 | `system.interior.no-envelope` | | A giant whose radius is not above its core's |
+| `system.interior.threshold-unbracketed` | `turning` (`covered`, `free`) | An ice threshold's root search finds no finite gap at its first probe, the ice line (no sign change alone returns the last finite probe, not converged) |
 
 ## Versions
 
 - `INPUTS_SCHEMA` versions the shape of the stored `Inputs`. The inputs
   are the only stored truth.
-- `ENGINE_VERSION` (4 since the planet model classifies the draw and
-  spins are drawn from the trial seed; 3 was the 1071 d end of compact
+- `ENGINE_VERSION` (6 since the surface publishes its zonal and seasonal
+  climate; 5 carried the planet chain to the model, 4 classified the draw
+  and drew spins from the trial seed, 3 was the 1071 d end of compact
   chains) is bumped whenever a timeline or a world could change for the
   same inputs; it invalidates the caches, which are never migrated.
 

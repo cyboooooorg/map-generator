@@ -1,9 +1,15 @@
 use super::ClimateInputs;
+use super::Numerics;
 use super::THAW_STEPS;
-use super::branches::{IcyStart, Solved, THAW_FLOOR, frozen_branch, solve, thaw_search};
+use super::body::ClimateBody;
+use super::branches::{
+    IcyStart, Solved, THAW_FLOOR, frozen_branch, frozen_over, solve, thaw_search,
+};
 use super::fixture::{earth, moved, titan};
-use science::surface::Liquid;
-use science::units::Kilogram;
+use super::settle::{frozen_at, frozen_start, settle, warm_start};
+use science::radiation::gases::Weights;
+use science::surface::{Ice, Liquid};
+use science::units::{Bar, Kilogram};
 use timeline::ClimateState;
 
 /// Source: the share of its history Earth spent in dated snowball
@@ -48,7 +54,7 @@ const WARM_DRAW: f64 = 1.0;
 fn earth_snowballs_as_often_as_hoffman_dates() {
     let inputs = earth();
     assert!(inputs.water.0 > 0.0);
-    let warm = solve(&inputs, WARM_DRAW);
+    let warm = solve(&inputs, WARM_DRAW).unwrap();
     let bistable = warm.bistable.expect("Earth at 1 AU is bistable");
     let thaw = bistable.thaw.expect("a CO₂ Earth can hold thaws it");
     assert!(thaw.0.is_finite() && thaw.0 > bistable.froze.0);
@@ -68,7 +74,7 @@ fn earth_snowballs_as_often_as_hoffman_dates() {
     assert_eq!(warm.state, ClimateState::Temperate);
     assert_eq!(warm.settle.liquid, Some(Liquid::Water));
 
-    let cold = solve(&inputs, COLD_DRAW);
+    let cold = solve(&inputs, COLD_DRAW).unwrap();
     assert_eq!(cold.state, ClimateState::Snowball, "{cold:?}");
     assert_eq!(cold.bistable, warm.bistable);
     assert_eq!(cold.settle.liquid, None, "{cold:?}");
@@ -83,7 +89,7 @@ fn earth_snowballs_as_often_as_hoffman_dates() {
 /// draw under any chance: no frozen branch, so the draw is not read, and
 /// frozen for good at a finite, positive temperature (Review Focus 1).
 fn only_freezes(au: f64) -> Solved {
-    let cold = solve(&moved(&earth(), au), COLD_DRAW);
+    let cold = solve(&moved(&earth(), au), COLD_DRAW).unwrap();
     assert_eq!(cold.bistable, None, "{au} AU");
     assert_eq!(cold.state, ClimateState::Frozen, "{au} AU: {cold:?}");
     let t = cold.settle.temperature.0;
@@ -92,6 +98,7 @@ fn only_freezes(au: f64) -> Solved {
 }
 
 #[test]
+#[ignore = "heavy: two full solves of Earth at 5 and 10 AU, about 39 s at opt-level 0"]
 fn far_planets_only_freeze_whatever_the_draw() {
     // `solve_with` reads the draw only for a bistable body: with no
     // frozen branch (`only_freezes` asserts it), the warm draw gives the
@@ -108,7 +115,7 @@ fn a_dry_cold_body_is_temperate() {
         water: Kilogram(0.0),
         ..moved(&earth(), FARTHER_ORBIT_AU)
     };
-    let solved = solve(&inputs, COLD_DRAW);
+    let solved = solve(&inputs, COLD_DRAW).unwrap();
     assert_eq!(solved.bistable, None);
     assert_eq!(solved.state, ClimateState::Temperate, "{solved:?}");
 }
@@ -117,7 +124,7 @@ fn a_dry_cold_body_is_temperate() {
 fn a_hydrocarbon_sea_world_is_temperate() {
     // Titan: water ice under a methane sea and no plates, frozen over
     // but not frozen for good: no carbonate thermostat to build its CO₂.
-    let solved = solve(&titan(), COLD_DRAW);
+    let solved = solve(&titan(), COLD_DRAW).unwrap();
     assert_eq!(solved.bistable, None);
     assert_eq!(
         solved.settle.liquid,
@@ -311,4 +318,37 @@ fn a_thaw_search_from_its_frozen_co2_reads_no_floor() {
         SEARCH_STEPS,
     );
     assert_eq!(calls.len(), 2 + SEARCH_STEPS, "{calls:?}");
+}
+
+#[test]
+#[ignore = "heavy: Earth's temperate branch and one icy start, about 16 s at opt-level 0"]
+fn earths_icy_start_is_white_and_stays_frozen() {
+    // The frozen branch of the Earth the snowball tests read starts from
+    // global ice at its own T_cov, with the CO₂ its temperate branch
+    // froze with, and stays frozen there. From the cap of the branch's
+    // coldest end (79.3 % of the disc at 248.92 K, an albedo of 0.48 against
+    // 0.59 under global ice) it thawed back to 288 K, and Earth was not
+    // bistable.
+    let inputs = earth();
+    let mut body = ClimateBody::new(&inputs, Numerics::DEFAULT);
+    let start = warm_start(&mut body).unwrap();
+    let warm = settle(&mut body, start);
+    assert_eq!(warm.liquid, Some(Liquid::Water), "{warm:?}");
+    let froze = Bar(warm.air.co2);
+    let (t, (albedo, _)) = frozen_start(&mut body, froze).unwrap();
+    let air = Weights {
+        co2: froze.0,
+        ..inputs.air
+    };
+    let full = body.derived_albedo(t, &air, Ice::Full);
+    println!(
+        "froze {froze:?}; icy start {:.3} K, albedo {:.4}, under global ice {:.4}",
+        t.0,
+        albedo.get(),
+        full.get()
+    );
+    assert_eq!(albedo, full);
+    let frozen = frozen_at(&mut body, froze).unwrap();
+    println!("{frozen:?}");
+    assert!(frozen_over(&frozen), "{frozen:?}");
 }

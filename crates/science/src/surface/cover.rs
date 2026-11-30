@@ -8,9 +8,10 @@
 //! `radiation::veils::sulphuric_deck`.
 
 use crate::constants::STANDARD_ATMOSPHERE;
+use crate::energy_balance::annual::IceExtent;
 use crate::habitable::OCEAN_MASS;
 use crate::radiation::gases::Weights;
-use crate::units::{Bar, Fraction, Kelvin, Kilogram, Metre, Radian};
+use crate::units::{Bar, Fraction, Kelvin, Kilogram, Metre};
 use crate::water::{ice_ih_density, ice_ih_melting_temperature, vapour_saturation_bar};
 
 /// Source: the surface relative humidity over the oceans, 77 %: Dai 2006
@@ -110,20 +111,26 @@ pub const ICE_LINE_TEMPERATURE: Kelvin = Kelvin(268.15);
 /// Cahalan & Coakley 1981 (*Rev. Geophys.* 19, 91), Earth's annual mean
 /// `T(x) = T0 + T2 P2(x)` with the observed `T2 = -28 K`, so that
 /// `T = T0 - 42 K (x^2 - 1/3)` (derived, `-3/2 T2`). One contrast for
-/// every planet. Study 24, section 6.
+/// every planet. Study 24, section 6. The tidally locked rotator's only
+/// ([`Ice::Locked`]) until #604: a rotator's ice comes from its own
+/// energy balance profile ([`Ice::Extent`]).
 pub const ICE_LINE_CONTRAST: Kelvin = Kelvin(42.0);
 
 /// Definition: the mean temperature under which the ice covers the whole
 /// disc, `ICE_LINE_TEMPERATURE - ICE_LINE_CONTRAST / 3`, about 254 K: the
 /// pole-to-equator profile of [`ice_line_share`] reaches the equator at
-/// that mean. The start of the frozen branch of 2d-3.
+/// that mean. The start of the frozen branch of 2d-3. The tidally locked
+/// rotator's ([`Ice::Locked`]) until #604; a rotator's comes from its own
+/// energy balance profile.
 pub const ICE_COVERED_TEMPERATURE: Kelvin =
     Kelvin(ICE_LINE_TEMPERATURE.0 - ICE_LINE_CONTRAST.0 / 3.0);
 
 /// Definition: the mean surface temperature over which a body keeps no
 /// ice, `ICE_LINE_TEMPERATURE + 2/3 ICE_LINE_CONTRAST`, about 296 K: its
 /// poles reach the ice line at that mean ([`ice_line_share`] is 0 from
-/// there). Legacy's `ICE_FREE_K`.
+/// there). Legacy's `ICE_FREE_K`. The tidally locked rotator's
+/// ([`Ice::Locked`]) until #604; a rotator's comes from its own energy
+/// balance profile.
 pub const ICE_FREE_TEMPERATURE: Kelvin =
     Kelvin(ICE_LINE_TEMPERATURE.0 + 2.0 / 3.0 * ICE_LINE_CONTRAST.0);
 
@@ -149,7 +156,8 @@ pub struct Cover {
     /// Water ice and snow, by area.
     pub ice: Fraction,
     /// Water ice and snow weighted by the annual-mean sunlight they
-    /// receive ([`sunlit_cap`]): the share of the light that meets ice.
+    /// receive ([`IceExtent::sunlit`]): the share of the light that meets
+    /// ice.
     /// The ground albedo counts the ice by this share, the map by `ice`.
     pub ice_sunlit: Fraction,
     /// Frost of N2, CH4, CO2 and SO2 over the rest.
@@ -185,7 +193,8 @@ pub fn ocean_fraction(oceans: f64) -> Fraction {
 /// poles as `T_mean - dT (x^2 - 1/3)` ([`ICE_LINE_CONTRAST`]), `x` the
 /// sine of the latitude: an energy-balance ice line in the manner of
 /// Budyko and Sellers. None above about 296 K, all of it below
-/// [`ICE_COVERED_TEMPERATURE`].
+/// [`ICE_COVERED_TEMPERATURE`]. The tidally locked rotator's
+/// ([`Ice::Locked`]) until #604.
 pub fn ice_line_share(t: Kelvin) -> Fraction {
     let x2 = 1.0 / 3.0 + (t.0 - ICE_LINE_TEMPERATURE.0) / ICE_LINE_CONTRAST.0;
     share(1.0 - x2.clamp(0.0, 1.0).sqrt())
@@ -225,53 +234,43 @@ pub fn locked_sunlit_ice(area: Fraction) -> Fraction {
     share(beyond * beyond)
 }
 
-/// Share of the annual-mean light that falls on the polar caps beyond
-/// `x = edge` (`x` the sine of the latitude, the caps' area share being
-/// `1 - edge`), on a rapid rotator of `obliquity`: the integral of the
-/// insolation `S(x) = 1 + s2 P2(x)`, mean 1 over the disc, that is
-/// `(1 - e) + (s2 / 2)(e - e^3)` (`Definition:`, the integral of `P2`),
-/// held within 0 to 1.
-///
-/// Source: `s2 = -(5/8) P2(cos obliquity) = -(5/16)(3 cos^2 obliquity - 1)`,
-/// the second term of Nadeau & McGehee 2021 (*J. Math. Anal. Appl.*,
-/// 125129, doi:10.1016/j.jmaa.2021.125129, Theorem 1.1 and eq. 39,
-/// `A2 = -5/8`). The truncation at `P2` overstates Earth's cap by 4.4 %
-/// (0.0026 of the disc; derived by integrating their eq. 1); the shape
-/// holds for a spin period much shorter than the year: a tidally locked
-/// rotator uses [`locked_sunlit_ice`] instead. See
-/// `docs/science/planet-atmospheres.md`, "Ice weighted by sunlight".
-pub fn sunlit_cap(edge: f64, obliquity: Radian) -> Fraction {
-    let c = obliquity.0.cos();
-    let s2 = -(5.0 / 16.0) * (3.0 * c * c - 1.0);
-    let e = edge.clamp(0.0, 1.0);
-    share((1.0 - e) + (s2 / 2.0) * (e - e * e * e))
+/// The water ice a [`cover`] lays on the ground, before the water's reach
+/// caps it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Ice {
+    /// No ice: the ground of the ice-free co-albedo.
+    None,
+    /// Ice over the whole disc, under the light of the whole disc: the
+    /// ground of the co-albedo under ice.
+    Full,
+    /// The ice of a rapid rotator's annual energy balance profile
+    /// (`energy_balance::annual::Annual::extent`): its area share and its
+    /// share of the annual light, from the exact annual insolation of its
+    /// obliquity.
+    Extent(IceExtent),
+    /// A tidally locked rotator's ice until #604: [`ice_line_share`] of
+    /// the mean surface temperature, weighted by [`locked_sunlit_ice`].
+    Locked,
 }
 
 /// What covers a body at mean surface temperature `t` with `water` (kg of
 /// liquid and ice; 0 when the planet is dry or in runaway: the caller
-/// decides) on a sphere of `radius`, and `frost` bar (weights) of N2,
-/// CH4, CO2 and SO2 frost on its ground.
+/// decides) on a sphere of `radius`, `frost` bar (weights) of N2, CH4,
+/// CO2 and SO2 frost on its ground, and the `ice` its climate gives it.
 ///
-/// - The water is open ocean ([`ocean_fraction`] of its oceans) where the
-///   surface is warmer than the ice line and ice or snow where it is
-///   colder ([`ice_line_share`]); the ice is limited by the sheets the
-///   water can make: it spreads as ice of [`ICE_SHEET_THICKNESS`] over
-///   the sphere, at the density of ice Ih at one atmosphere.
-/// - The sunlit ice, `ice_sunlit`, is the ice weighted by the light its
-///   caps receive at `obliquity` ([`sunlit_cap`]).
+/// - The water is ice or snow over the area share of `ice` and its share
+///   of the light, `ice_sunlit` ([`Ice`]: none, the whole disc, the
+///   extent of the planet's energy balance profile, or a locked
+///   rotator's [`ice_line_share`] of `t` weighted by
+///   [`locked_sunlit_ice`]), and open ocean ([`ocean_fraction`] of its
+///   oceans) over the rest; the ice is limited by the sheets the water
+///   can make: it spreads as ice of [`ICE_SHEET_THICKNESS`] over the
+///   sphere, at the density of ice Ih at one atmosphere, and that reach
+///   scales its area and its light alike.
 /// - The frost lies over the ocean's ice and the land, [`frost_cover`] of
 ///   the disc; the SO2 frost takes its part of that share.
-/// - On a tidally `locked` body the ice is weighted by
-///   [`locked_sunlit_ice`] of its area share instead.
 /// - The rest is bare land.
-pub fn cover(
-    t: Kelvin,
-    water: Kilogram,
-    radius: Metre,
-    frost: &Weights,
-    obliquity: Radian,
-    locked: bool,
-) -> Cover {
+pub fn cover(t: Kelvin, water: Kilogram, radius: Metre, frost: &Weights, ice: Ice) -> Cover {
     let (sea, ice, sunlit) = if water.0 > 0.0 {
         let rho = ice_ih_density(
             ice_ih_melting_temperature(STANDARD_ATMOSPHERE),
@@ -279,15 +278,19 @@ pub fn cover(
         );
         let area = 4.0 * std::f64::consts::PI * radius.0 * radius.0;
         let reach = (water.0 / (rho.0 * area * ICE_SHEET_THICKNESS.0)).min(1.0);
-        let line = ice_line_share(t).get();
+        let (area, light) = match ice {
+            Ice::None => (0.0, 0.0),
+            Ice::Full => (1.0, 1.0),
+            Ice::Extent(extent) => (extent.share.get(), extent.sunlit.get()),
+            Ice::Locked => {
+                let line = ice_line_share(t);
+                (line.get(), locked_sunlit_ice(line).get())
+            }
+        };
         (
             ocean_fraction(water.0 / OCEAN_MASS.0).get(),
-            line * reach,
-            if locked {
-                locked_sunlit_ice(Fraction::new(line).expect("a share")).get()
-            } else {
-                sunlit_cap(1.0 - line, obliquity).get()
-            } * reach,
+            area * reach,
+            light * reach,
         )
     } else {
         (0.0, 0.0, 0.0)

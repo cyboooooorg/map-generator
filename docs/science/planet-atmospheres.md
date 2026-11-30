@@ -2598,9 +2598,12 @@ disc, and the climate and the albedo are solved together as a fixed point
 the column absorbs at). The disc is split, planet-wide, into open ocean
 (0.06), bare land (0.25 under an air, the regolith's 0.11 on an airless
 body, shielded from space weathering by `1 - exp(-p / 1e-4 bar)`), water
-ice and snow (0.6, from the ice line at -5 °C and the equator-to-pole
-contrast of an Earth-like planet, `ice_line_share`, as far as the body's
-water reaches as ice sheets: see "The ice reach" below), weighted by the
+ice and snow (0.6; since #796, from the planet's own annual energy
+balance profile for a rapid rotator, [How warm is each
+latitude?](energy-balance-climate.md), and from the ice line at -5 °C
+and the equator-to-pole contrast of an Earth-like planet,
+`ice_line_share`, for a tidally locked rotator only; as far as the
+body's water reaches as ice sheets: see "The ice reach" below), weighted by the
 light it receives, not by its area (see "Ice weighted by sunlight"),
 frosts of N₂, CH₄ and
 CO₂ (0.75, the share `frost / 0.02 bar` of the disc, all frosts together)
@@ -2662,15 +2665,15 @@ far:
   ice once `x_s` reaches 0, at a mean of `T_ice − 42 K / 3`, about 254 K
   (`ICE_COVERED_TEMPERATURE`, `Definition:`, where 2d-3's frozen branch
   starts).
-  *To be replaced* (issue #796, not written yet): the 42 K is the
-  two-mode energy balance model's Earth (study 42 of the
+  Replaced since #796 (study 42 of the
   [Wiki](https://github.com/cyboooooorg/map-generator/wiki/42-seasonal-energy-balance),
-  § 2), and #796 swaps it for that model solved for each planet, its
-  contrast set by its own tilt, air and rotation. The two derived
-  temperatures then become the planet's own: the lowest and highest
-  means of the stable branch of its ice line, about 256.9 K and 291.8 K
-  for Earth instead of 254 K and 296 K (study 42, § 5). See
-  [How warm is each latitude?](energy-balance-climate.md).
+  § 2): the 42 K is the two-mode energy balance model's Earth, and a
+  planet with a profile takes that model solved for itself, its contrast
+  set by its own tilt, air and rotation. The two temperatures are then
+  the planet's own, the lowest and highest means of the stable branch of
+  its ice line: 255.082 K and 291.876 K for Earth instead of 254 K and
+  296 K. A tidally locked rotator keeps the fixed ones until #604. See
+  [How warm is each latitude?](energy-balance-climate.md#what-the-engine-does).
 
 **Calibration of the ice line** (`ICE_LINE_TEMPERATURE`, −5 °C, kept). Budyko
 1969 (*Tellus* 21, 611, doi:10.3402/tellusa.v21i5.10109; full text
@@ -2686,10 +2689,10 @@ tenth of Earth's surface, Antarctica's 13.92e6 km² with its shelves
 sea ice at some point of the year (6.7 %, the NSIDC sea ice page,
 read: "about 9 percent" of the ocean). Searched and not found: a
 single annual-mean share of Earth's disc under ice and snow, and an
-energy-balance ice line fitted to it. With the profile of #796 (not
-written yet) the calibration is checked again on the same target: #796
-prints Earth's ice share at −5 °C and refits only if it leaves the
-target (study 42, § 5;
+energy-balance ice line fitted to it. With the profile of #796 the
+calibration is checked again on the same target: Earth keeps 10.57 % at
+−5 °C, inside the 9.2 % to 11.2 % band, so it is not refitted (study 42,
+§ 5;
 [How warm is each latitude?](energy-balance-climate.md#calibrations)).
 
 **Ice weighted by sunlight** (decision of 2026-11-24, study 24 of the
@@ -2698,7 +2701,10 @@ receives less than that share of the light, so the ground albedo counts
 the ice by the annual-mean insolation `S(x) = 1 + s₂ P₂(x)` (mean 1 over
 the disc), not by area. The ice's sunlit share is then
 `∫_{x_s}^{1} S dx = (1 − x_s) + (s₂/2)(x_s − x_s³)` (`Definition:`,
-the integral of `P₂`; `sunlit_cap`). `Cover` keeps both: `ice`, by area,
+the integral of `P₂`; retired with #796, see below: a planet with a
+profile takes the exact moment of the annual insolation instead,
+`IceExtent::sunlit`, and a locked rotator uses `locked_sunlit_ice`). `Cover`
+keeps both: `ice`, by area,
 which the map will read, and `ice_sunlit`, the share the ground albedo
 mixes, times the reach and `(1 − frost)`. Counted by area, Earth's ground came out at 0.165
 against the 0.122 of CERES under clear skies, its Bond albedo at 0.314
@@ -2706,11 +2712,35 @@ against 0.29 to 0.31. Counted by sunlight, Earth's ground is 0.1445
 (derived, from the code's own cover: the cap receives 6.07 % of the
 light) and its Bond albedo 0.304: the ground is still 0.023 over the
 CERES value, the Bond albedo inside the 0.29 to 0.31 target. The
-weighting stays with #796 (not written yet); only the edge `x_s` comes
-from the planet's own profile instead of the 42 K. Past a tilt of
-54.7° the ice can form an equatorial belt rather than a cap (study 42,
-§ 10), which `sunlit_cap` does not weigh: the plan of #796 settles that
-case ([How warm is each latitude?](energy-balance-climate.md)).
+weighting stays; only the edge `x_s` comes from the planet's own
+profile instead of the 42 K. Past a tilt of 53.9° the poles receive
+more annual-mean light than the equator (derived: where the pole's
+`sin β / π` equals the equator's `(2/π²) E(sin β)`, `E` the complete
+elliptic integral of the second kind; Nadeau & McGehee 2017, Fig. 2b,
+show the two about equal at 54°), and the ice can form an equatorial
+belt rather than a cap (study 42, § 10); 54.7° is only where `s₂`
+changes sign. The engine picks caps or a belt from the full profile
+(`Annual::orientation`, the colder end of its ice-free profile), not
+from `s₂`. The retired `P₂` weighting did not weigh a belt; the extent
+of the profile weighs a belt by the light it receives too ([How warm is each
+latitude?](energy-balance-climate.md)). Since #796 the cover takes the
+ice as an argument (`surface::Ice`: none, the whole disc, the extent of
+the planet's energy balance profile, or a locked rotator's
+`ice_line_share`), and Earth's cap at 288 K covers 10.70 % of the area
+and receives 6.12 % of the light, a ground of 0.1448 (derived, tier 1,
+on the science fixture `test_points::earth_ice`: the fixed law inputs
+`B` = 1.98 and co-albedos 0.720 and 0.473 at 288 K, and `D_E`). The
+engine's own Earth body keeps 10.57 % (`earth_ice_share_stays_in_its_band`):
+it takes its own `B` and co-albedos, under its air's vapour, on the
+fixtures' one-day period, so the two numbers come from different
+setups, not from a drift.
+
+*Retired with #796.* The `P₂` weighting described in the points below
+no longer sets the ice of any planet: a rapid rotator takes the exact
+annual insolation of its profile, a locked one `locked_sunlit_ice`. It
+is kept as a test reference, `the_annual_p2_moment_is_ward_s`, and its
+Earth numbers below (10.2 % of the area, 6.07 % of the light) are those
+of the 42 K cover it was used with.
 
 - *The coefficient* (`Source:`). Nadeau & McGehee 2021 (*J. Math. Anal.
   Appl.*, 125129, doi:10.1016/j.jmaa.2021.125129; full text read in
@@ -2725,7 +2755,8 @@ case ([How warm is each latitude?](energy-balance-climate.md)).
   read, cited by them).
 - *Earth's numbers* (derived). At β = 23.44°, `s₂ = −0.477`; the −0.482
   of North's energy-balance models is the same term at β = 23°
-  (Nadeau & McGehee 2021, § 6.1). At 288 K (`x_s = 0.898`) the cap
+  (Nadeau & McGehee 2021, § 6.1). At 288 K under the 42 K profile
+(`x_s = 0.898`) the cap
   covers 10.2 % of the area and receives 6.07 % of the light, 0.59 of
   its area share.
 - *Truncation at `P₂`*. Nadeau & McGehee 2021 find the second degree
@@ -3135,14 +3166,14 @@ counts as thawed, and the thaw search stops at the first one (see "A
 thaw search that meets a cycle" below).
 Where both exist the planet is a snowball (`Climate::snowball`) when its
 formation draw `PlanetInputs::snowball_draw`, uniform in `[0, 1]`, is under
-`d / (d + W v / v⊕)`, with `W` = `SNOWBALL_WARM_BAR` (13.2 bar by
+`d / (d + W v / v⊕)`, with `W` = `SNOWBALL_WARM_BAR` (7.76 bar by
 weight in the rewrite, 0.8 bar in legacy): the share of its history it spends frozen,
 with `d` the CO₂ that thaws it and `v / v⊕` its volcanism against Earth's
 (legacy's 0.8 bar gave Earth, which it remembered frozen about a tenth
 of its history, a chance of 0.1: on the spectral column Earth at 1 AU
 needed 0.091 bar more CO₂ to thaw, a chance of 0.102; 0.031 bar on the
 grey column. Study 25 found the dated snowballs are 1.4 % of Earth's
-history, not a tenth; the rewrite refits `W` to 13.2 bar and Earth's
+history, not a tenth; the rewrite refits `W` to 7.76 bar and Earth's
 chance is about 0.014, see "Calibration of `SNOWBALL_WARM_BAR`" below). Where no
 CO₂ up to its maximum greenhouse thaws it (the chance is then 1, from
 about 1.4 AU for an Earth-like planet round the Sun: an icy body's cold column condenses and scatters its CO₂ before it
@@ -3343,8 +3374,9 @@ renamed in 2d-3a, the law unchanged (issue #670; they were both named
 `HEAT_PIPE_FLUX`).
 
 **Where the code lives.** `science::surface` holds, in its `cover` module, the cover and
-the ground albedo: `cover` (takes the obliquity), `ground_albedo`,
-`ice_line_share`, `sunlit_cap`, `ocean_fraction`, `frost_cover`,
+the ground albedo: `cover` (takes the ice its climate lays,
+`surface::Ice`), `ground_albedo`, `ice_line_share`, `locked_sunlit_ice`,
+`ocean_fraction`, `frost_cover`,
 `surface_vapour` and the public `RELATIVE_HUMIDITY`, which replaces the
 test-only `MANABE_HUMIDITY` of `radiation`. `science::surface::condense`
 holds the condensation of nitrogen and methane at the surface temperature.
@@ -3989,17 +4021,26 @@ bar of CO₂ by weight and thaws at 0.200121 bar, so `d⊕` = 0.1895 bar
 0.01865 under 9.85 bar, out of the window, and is 0.01399 under 13.2
 bar). The thermostat's 0.010605 bar by weight is a partial pressure of
 6.82e-3 bar, against the 6.910e-3 bar the climate read before: the
-weights moved the reading, not the climate. The tier-3 test `earth_snowballs_as_often_as_hoffman_dates`
+weights moved the reading, not the climate.
+Refitted again with the annual energy balance profile of #796: the
+reference Earth freezes with 0.013241 bar of CO₂ by weight and thaws at
+0.124819 bar, so `d⊕` = 0.1116 bar (0.111578) and `W` = 7.764, kept as
+**7.76 bar** (Earth's chance was 0.00828 under 13.2 bar, out of the
+window, and is 0.01401 under 7.76 bar). The profile makes the 288 K
+Earth brighter, so its thermostat holds more CO₂ (0.013241 against
+0.010605 bar), and its snowball leaves global ice at its own `T_cov`
+(about 249 K, against the 254 K of the fixed `ICE_COVERED_TEMPERATURE`), so it thaws with less
+CO₂. The tier-3 test `earth_snowballs_as_often_as_hoffman_dates`
 holds Earth's chance in 0.013 to 0.016 on the full solve (65 s at the
 tier-1 opt-level); a tier-1 test of `science::snowball` holds the
 arithmetic of the fit on the measured `d⊕` and `rate⊕`.
 Hoffman et al. quote Walker et al. 1981: "Even the present rate of
 release would yield 1 bar of carbon dioxide in only 20 million years",
 so 6.4 bar would be about 130 My of today's outgassing per temperate
-phase, and 13.2 bar by weight about 260 My (in the chain Earth's air,
-over its 0.746 bar of N₂ and 0.013 bar of argon, 13.2 bar of CO₂ by
-weight is a partial pressure of 12.8 bar, `Weights::partial_pressures`,
-derived).
+phase, and 7.76 bar by weight about 155 My (in the chain Earth's air,
+over its 0.746 bar of N₂ and 0.013 bar of argon, 7.76 bar of CO₂ by
+weight is a partial pressure of 7.39 bar, `Weights::partial_pressures`,
+derived; 13.2 bar was 260 My and 12.8 bar).
 Searched and not found: a snowball frequency for another planet, and
 the length of the Paleoproterozoic snowballs. Where no CO₂ thaws the
 body, `thaw_bar` is infinite and the trace takes no non-finite value:
@@ -4285,7 +4326,8 @@ Since #767 the test places its orbits at run time instead of pinning
 them, so that a climate PR no longer re-probes them: round the Sun it
 bisects the methane Earth's edge and holds 0.995 of it, the edge, and
 the first orbit past it, by steps of 0.001 AU, whose climate is
-ice-covered (under `ICE_COVERED_TEMPERATURE`, about 254 K), the jump
+ice-covered (its profile's ice global, under its own `T_cov` since
+#796; under `ICE_COVERED_TEMPERATURE`, about 254 K, before), the jump
 onto the frozen branch; round a 3300 K star it bisects the edge and
 scans down from it by 0.001 AU for the first three bistable orbits
 with a thaw whose icy start settles frozen at the geometric mean above.
@@ -5189,7 +5231,9 @@ plate tectonics; the rewrite applies it in every regime (decided
 not by plate motion. The model has two laws for water on the surface:
 `ocean_share` of the surface liquid is `ocean_fraction` of the water
 inventory (the share of the surface under water, which the world reads
-for its sea level), and the basin capacity above is a second law, for
+for its sea level; `Water::ocean_share` is the same node, and is
+recorded too for a water sea frozen over, whatever the plates, #794),
+and the basin capacity above is a second law, for
 where the land drowns. They are not reconciled: `ocean_fraction` does not
 read the basins' capacity, so the two can disagree on a low-gravity
 planet, whose basins hold more (#774).
