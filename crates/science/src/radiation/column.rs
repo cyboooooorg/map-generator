@@ -56,10 +56,8 @@
 
 use super::clouds::cloud_cover_share;
 use super::fast_math;
-use super::gases::{
-    AR_HEAT_CAPACITY, CH4_HEAT_CAPACITY, CO2_HEAT_CAPACITY, N2_HEAT_CAPACITY, NH3_HEAT_CAPACITY,
-    O2_HEAT_CAPACITY, PartialPressures, SO2_HEAT_CAPACITY,
-};
+use super::gases::heat_capacity::{HeatGas, STANDARD_TEMPERATURE, molar_heat_capacity};
+use super::gases::{AR_HEAT_CAPACITY, PartialPressures};
 use super::ozone::OzoneProfile;
 use super::spectrum::{
     self, BANDS, BINS, DIFFUSIVITY, FastLevel, G, LINE_GASES, LineGas, POINTS, TAIL,
@@ -354,7 +352,7 @@ impl DryAir {
             ar: gases.ar.max(0.0),
         };
         let pressure = g.total();
-        let cp = g.dry_molar_heat_capacity(ar_heat_capacity());
+        let cp = g.dry_molar_heat_capacity(STANDARD_TEMPERATURE.0, ar_heat_capacity());
         Self {
             radiating_ch4: radiating_methane_bar(&g, pressure, skin_k),
             gases: g,
@@ -399,19 +397,11 @@ impl DryAir {
     /// air CO₂ condenses out of ([`co2_lapse`]); nitrogen's when there is
     /// none.
     fn cp_without_co2(&self) -> f64 {
-        let g = &self.gases;
-        let others = g.n2 + g.ch4 + g.nh3 + g.so2 + g.o2 + g.ar;
-        if others > 0.0 {
-            (g.n2 * N2_HEAT_CAPACITY
-                + g.ch4 * CH4_HEAT_CAPACITY
-                + g.nh3 * NH3_HEAT_CAPACITY
-                + g.so2 * SO2_HEAT_CAPACITY
-                + g.o2 * O2_HEAT_CAPACITY
-                + g.ar * ar_heat_capacity())
-                / others
-        } else {
-            N2_HEAT_CAPACITY
+        PartialPressures {
+            co2: 0.0,
+            ..self.gases
         }
+        .dry_molar_heat_capacity(STANDARD_TEMPERATURE.0, ar_heat_capacity())
     }
 
     /// The gases that radiate at a level where the dry air has `dry_bar`,
@@ -455,18 +445,12 @@ impl DryAir {
     /// frozen out (its frost holds 1.4e-4 bar at N₂'s critical point,
     /// [`co2_saturation_bar`]); nitrogen's when there is none.
     fn cp_without_n2(&self) -> f64 {
-        let g = &self.gases;
-        let others = g.ch4 + g.nh3 + g.so2 + g.o2 + g.ar;
-        if others > 0.0 {
-            (g.ch4 * CH4_HEAT_CAPACITY
-                + g.nh3 * NH3_HEAT_CAPACITY
-                + g.so2 * SO2_HEAT_CAPACITY
-                + g.o2 * O2_HEAT_CAPACITY
-                + g.ar * ar_heat_capacity())
-                / others
-        } else {
-            N2_HEAT_CAPACITY
+        PartialPressures {
+            co2: 0.0,
+            n2: 0.0,
+            ..self.gases
         }
+        .dry_molar_heat_capacity(STANDARD_TEMPERATURE.0, ar_heat_capacity())
     }
 }
 
@@ -519,7 +503,7 @@ fn co2_lapse(air: &DryAir, temperature_k: f64, pressure_bar: f64, condensate: Co
         co2_saturation_bar_over(t, condensate),
         co2_latent_j_mol_over(t, condensate),
         air.cp_without_co2(),
-        CO2_HEAT_CAPACITY,
+        molar_heat_capacity(HeatGas::Co2, STANDARD_TEMPERATURE.0),
     )
 }
 
@@ -569,7 +553,7 @@ fn n2_lapse(air: &DryAir, temperature_k: f64, pressure_bar: f64, condensate: Con
         nitrogen_saturation_bar_over(t, condensate),
         nitrogen_latent_j_mol_over(t, condensate),
         air.cp_without_n2(),
-        N2_HEAT_CAPACITY,
+        molar_heat_capacity(HeatGas::N2, STANDARD_TEMPERATURE.0),
     )
 }
 

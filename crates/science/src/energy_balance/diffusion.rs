@@ -7,6 +7,7 @@
 
 use crate::balance::EARTH_DRY_AIR;
 use crate::radiation::gases::PartialPressures;
+use crate::radiation::gases::heat_capacity::STANDARD_TEMPERATURE;
 use crate::units::{Second, WattPerSquareMetreKelvin};
 
 /// Calibration: Earth's diffusion coefficient, 0.494 W m⁻² K⁻¹, fitted so
@@ -68,7 +69,8 @@ pub fn diffusion(air: &PartialPressures, rotation: Second) -> WattPerSquareMetre
     let mass = earth.molar_mass() / dry.molar_mass();
     let period = rotation.0 / EARTH_SIDEREAL_DAY.0;
     D_E * ((pressure / earth.total())
-        * (dry.dry_heat_capacity() / earth.dry_heat_capacity())
+        * (dry.dry_heat_capacity(STANDARD_TEMPERATURE)
+            / earth.dry_heat_capacity(STANDARD_TEMPERATURE))
         * (mass * mass)
         * (period * period))
 }

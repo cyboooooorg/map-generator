@@ -542,7 +542,12 @@ fn argon_warms_as_air_broadens_and_its_slope_steepens() {
         n2: EARTH_ARGON_BAR,
         ..PartialPressures::default()
     };
-    let n2_cp = crate::radiation::gases::N2_HEAT_CAPACITY;
+    // N₂'s heat capacity at the tables' standard temperature (Chase 1998,
+    // N-023), a constant as the override takes one.
+    let n2_cp = crate::radiation::gases::heat_capacity::molar_heat_capacity(
+        crate::radiation::gases::heat_capacity::HeatGas::N2,
+        crate::radiation::gases::heat_capacity::STANDARD_TEMPERATURE.0,
+    );
     let ar_cp = crate::radiation::gases::AR_HEAT_CAPACITY;
     let with_n2 = warming(nitrogen, ar_cp);
     let as_n2 = warming(argon, n2_cp);

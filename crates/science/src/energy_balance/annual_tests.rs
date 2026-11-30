@@ -1,6 +1,7 @@
 use super::*;
 use crate::energy_balance::diffusion::{D_E, EARTH_AIR, EARTH_SIDEREAL_DAY, diffusion};
 use crate::radiation::gases::PartialPressures;
+use crate::radiation::gases::heat_capacity::STANDARD_TEMPERATURE;
 use crate::radiation::test_points::{EARTH_B, EARTH_CO_ALBEDOS, EARTH_Q};
 use crate::units::{Degree, Radian, Second};
 
@@ -385,7 +386,7 @@ fn mars_diffusion() {
         ..PartialPressures::default()
     };
     let (cp, m, tolerance) = MARS_CP_AND_M;
-    assert!((co2.dry_heat_capacity() / cp - 1.0).abs() < tolerance);
+    assert!((co2.dry_heat_capacity(STANDARD_TEMPERATURE) / cp - 1.0).abs() < tolerance);
     assert!((co2.molar_mass() / m - 1.0).abs() < tolerance);
     let ratio = diffusion(&co2, Second(MARS_SIDEREAL_DAY)).0 / D_E.0;
     println!("Mars D / D_E = {ratio:.6}");

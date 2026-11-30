@@ -1342,7 +1342,9 @@ fn a_saturated_nitrogen_column_follows_its_saturation_curve() {
         );
         let measured = olr / (STEFAN_BOLTZMANN * surface_k.powi(4));
         let up = nitrogen_saturation_k(surface_bar / std::f64::consts::E);
-        let dry = surface_k * (-MOLAR_GAS_CONSTANT / N2_HEAT_CAPACITY).exp();
+        let dry = surface_k
+            * (-MOLAR_GAS_CONSTANT / molar_heat_capacity(HeatGas::N2, STANDARD_TEMPERATURE.0))
+                .exp();
         println!(
             "{surface_k} K, {surface_bar:.5} bar: off its curve by {worst:.5} K (bound {bound:.5}); \
              one e-fold up {up:.3} K (dry adiabat {dry:.3} K); OLR {measured:.4} of σT⁴ \

@@ -29,6 +29,7 @@ use super::insolation::{
 };
 use crate::constants::PASCALS_PER_BAR;
 use crate::radiation::gases::PartialPressures;
+use crate::radiation::gases::heat_capacity::STANDARD_TEMPERATURE;
 use crate::units::{
     Fraction, JoulePerSquareMetreKelvin, Kelvin, KilogramPerCubicMetre, Metre,
     MetrePerSecondSquared, Radian, Second, WattPerSquareMetreKelvin,
@@ -118,7 +119,7 @@ impl Columns {
         let dry = PartialPressures { h2o: 0.0, ..*air };
         let pressure = dry.total() * PASCALS_PER_BAR;
         let air_column = if pressure > 0.0 {
-            dry.dry_heat_capacity() * pressure / gravity.0
+            dry.dry_heat_capacity(STANDARD_TEMPERATURE) * pressure / gravity.0
         } else {
             0.0
         };
