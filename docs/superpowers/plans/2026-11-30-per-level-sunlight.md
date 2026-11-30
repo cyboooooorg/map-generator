@@ -195,11 +195,7 @@ Done by the main session (mapgen1) itself, not delegated: it is a literature ste
 - Modify: `crates/science/src/radiation/shortwave.rs`.
   - Factor the per-path layer walk of `through` into one private function that both `through` (folding into stacks) and `fluxes` (the recursion) call.
   - Add `Paths::fluxes`.
-- Create: `crates/science/data/rfmip-lblrtm-sw.tsv`: LBLRTM's global-mean upward and downward shortwave flux at RFMIP's 61 levels.
-  - Take it from the probe's `ref_LBLRTM-12-8-p1-f1.tsv` in the same scratchpad `probe-sw/` directory as Task 2's file.
-  - Source: `sw-lbl-models.nc` of `RobertPincus/rfmip-benchmark-paper-figures` (Pincus et al. 2020).
-  - The night sites count as zero, as study 46 § 1 checked.
-  - Documented in `crates/science/data/RFMIP.md`, with how it was extracted.
+- Modify: `crates/science/src/radiation/rfmip_tests.rs`: the 29 LBLRTM layer heatings above 200 hPa as a cited `const` table (no LBLRTM-derived data file, as decided in 0d90c410; documented in `crates/science/data/RFMIP.md`).
 - Test: `crates/science/src/radiation/rfmip_tests.rs` and `shortwave_tests.rs`.
 
 **Interfaces:**
