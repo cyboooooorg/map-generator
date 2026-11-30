@@ -47,4 +47,7 @@ use timeline::EngineVersion;
 /// #796), the ice thresholds and the albedo's fixed point read the
 /// energy balance's ice extent, the chain draws the rocky spin from the
 /// formed body's radius, and a frozen sea keeps its ocean share (#794).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(6);
+/// 7: the wet balance starts from the last root and the condense search
+/// stops at the balance's 0.01 K tolerance (#793), which moves a settled
+/// climate by up to that tolerance.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(7);
