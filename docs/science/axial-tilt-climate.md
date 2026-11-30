@@ -390,7 +390,10 @@ and sea, and the seasons of an eccentric orbit from Kepler's equation
   through the star's declination, which is symmetric.
 - **Tilt 90° pushes the model.** The wind belts, the rain bands and the
   rain-shadow rules follow geographic latitude, while the warm poles
-  evaporate most (`docs/backlog.md`).
+  evaporate most (`docs/backlog.md`). The rewrite's rain changes this:
+  its Hadley share follows the energy-flux equator at each season step
+  and the belts' width depends on the tilt
+  ([Where does the rain fall, and how much?](precipitation.md)).
 
 ## Sources
 

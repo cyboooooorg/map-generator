@@ -158,7 +158,7 @@ light and the mass of the atmosphere all change the circulation.
 - **The Cascades.** Washington State's Cascade Mountains "exhibit a strong
   orographic rain shadow, with much wetter western slopes than eastern
   slopes due to prevailing westerly flow during the winter storm season"
-  (Siler, Roe & Durran 2013). The shadow is stronger in La Niña winters
+  (Siler, Roe & Durran 2013, source 11). The shadow is stronger in La Niña winters
   and weaker in El Niño winters.
 
 ### What we do not know
@@ -180,7 +180,7 @@ light and the mass of the atmosphere all change the circulation.
 ## In the app
 
 > **Study 44 replaces what follows.** This part describes the legacy
-> app's moisture pass. The rewrite computes rain differently: the system
+> app's moisture pass. The rewrite will compute rain differently: the system
 > engine's zonal water cycle, spread over the relief by a weight that
 > follows the upwind land and the distance from the sea. The new method,
 > its calibrations and its departures are in
@@ -325,10 +325,11 @@ called from the moisture pass of
 
 - **The depth of the shadow is tuned, not derived.** Study 44 changes
   this: the lee's rain is $\exp(-h_r / (k H_m))$ of the windward rain,
-  with $h_r$ the height of the crest upwind, $H_m$ the saturation scale
+  with $h_r$ the height of the highest cell upwind within 600 km above
+  the cell, $H_m$ the saturation scale
   height at the crest's temperature and $k = 0.578$ fitted on the
-  Olympics' shadow; the 80 % humidity of sea air becomes the model
-  assumption of Siler, Roe & Armour (2018). The new law is also a
+  Olympics' shadow (Minder et al. 2008, source 20); the 80 % humidity of sea air becomes the model
+  assumption of Siler, Roe & Armour (2018, source 18). The new law is also a
   calibration, and the southern Andes' shadow is 3.5 times deeper than
   it gives
   ([precipitation](precipitation.md#departures)). The legacy figures:
@@ -370,10 +371,14 @@ called from the moisture pass of
   half the east–west one, and the weight 0.25 that keeps the east–west run
   at the belts' edges was chosen to remove seams there. Neither has a
   source. The north–south wind itself is real: a range that runs east–west
-  now casts a shadow from the trades and the westerlies.
+  now casts a shadow from the trades and the westerlies. **Study 44
+  reverses this:** its wind is zonal only, "upwind" is east or west
+  along the band, so a range running east–west is never crossed and gets
+  no orographic rain. That is a regression against the legacy
+  ([precipitation](precipitation.md#departures)).
 - **The atmosphere's mass is ignored in the belts.** Study 44 replaces
   the belts' width: $\Phi_w$ scales from Earth's 30° with the pressure,
-  the tilt, the rotation and the year (Guendelman & Kaspi 2019, clamped
+  the tilt, the rotation and the year (Guendelman & Kaspi 2019, source 19, clamped
   to their range), so the air's mass now counts and the 15–70° clamp is
   gone. The legacy: Kaspi & Showman (2015)
   find narrower cells under heavier air, with no scaling the app could use.
@@ -407,10 +412,15 @@ called from the moisture pass of
 - **Coarse and smoothed.** The rain is smoothed over 25 km, rounded to at
   least a pixel: a pixel of an Earth-sized map is 10 km wide at 4096 pixels
   (21 km at the CLI's 1920). Ranges narrower than about 50 km are blurred
-  out.
+  out. **Study 44** works on 15 km cells, under Roe's 40 km scale of the
+  upslope description ([precipitation](precipitation.md#departures)).
 - **A tilted world keeps the belts of a vertical axis.** The belts and the
   rain bands follow geographic latitude whatever the tilt (see
-  [the axial tilt article](axial-tilt-climate.md)).
+  [the axial tilt article](axial-tilt-climate.md)). **Study 44 changes
+  this:** the Hadley share of the heat flux follows the energy-flux
+  equator at each season step, and the belts' width $\Phi_w$ has a tilt
+  exponent (0.14); the belts' wind is still one zonal direction per belt,
+  with no monsoon ([precipitation](precipitation.md)).
 
 ## Sources
 
@@ -496,6 +506,23 @@ called from the moisture pass of
     System Sciences* 11, 1633–1644,
     [doi:10.5194/hess-11-1633-2007](https://doi.org/10.5194/hess-11-1633-2007).
     The share of Earth's land in each climate class (arid 30.2 %).
+18. Siler, N., Roe, G. H. & Armour, K. C. 2018, "Insights into the
+    zonal-mean response of the hydrologic cycle to global warming from a
+    diffusive energy balance model", *Journal of Climate* 31, 7481–7493,
+    [doi:10.1175/JCLI-D-18-0081.1](https://doi.org/10.1175/JCLI-D-18-0081.1).
+    The moist partition of the heat flux and the 80 % humidity (not the
+    same paper as Siler, Roe & Durran 2013, source 11).
+19. Guendelman, I. & Kaspi, Y. 2019, "Atmospheric dynamics on terrestrial
+    planets: the seasonal response to changes in orbital, rotational, and
+    radiative timescales", *The Astrophysical Journal* 881, 67,
+    [doi:10.3847/1538-4357/ab2a06](https://doi.org/10.3847/1538-4357/ab2a06).
+    The width of the descending branch of the Hadley cell.
+20. Minder, J. R., Durran, D. R., Roe, G. H. & Anders, A. M. 2008, "The
+    climatology of small-scale orographic precipitation over the Olympic
+    Mountains: patterns and processes", *Quarterly Journal of the Royal
+    Meteorological Society* 134, 817–839,
+    [doi:10.1002/qj.258](https://doi.org/10.1002/qj.258). The Olympics'
+    rain shadow.
 
 The parcel in the diagram, the moist lapse rates and the app's ridge run
 were computed for this article from sources 1 to 3 and from the code.

@@ -31,7 +31,7 @@ the equator and in the storm tracks rains, and sinking air in the
 subtropics dries. The map splits the heat the engine already moves
 poleward into a moist Hadley branch and eddies, which gives the pattern.
 The width of the Hadley cell, and so of the trade-wind belt, follows the
-planet's rotation, air pressure and tilt.
+planet's rotation, air pressure, tilt and year length.
 
 **Relief and coast.** Wind forced up a range rains on the way up and
 arrives dry on the way down. A cell rains more the higher it stands above
@@ -65,7 +65,7 @@ found:
   available at the surface, with $\eta = 1/(1 + \beta_0)$. The ratio
   $\beta_0$ compares the air's heat capacity with the latent heat the
   saturated air could carry: it is large in cold air, which holds little
-  vapour, and small in hot air (Siler et al. 2018, Eqs. 10–13). Their
+  vapour, and small in hot air (Siler, Roe, Armour & Feldl 2018, Eqs. 10–13). Their
   global rain, $\eta(T_a) \times 197$ W m⁻², takes its 197 from one
   climate model, not from Earth.
 - **The radiative constraint.** Rain is tied to how fast the free
@@ -116,9 +116,11 @@ length of the year. They give no absolute latitude, so the study
 anchors it to Earth's 30°. "Although this fit is for a specific model
 in a specific configuration, it gives a first order approximation."
 
-Where the cell ends, the trade easterlies give way to the westerlies.
-That is the picture of every source read; none gives the latitude of
-this boundary against rotation.
+The map puts the trade easterlies equatorward of the cell's edge and the
+westerlies poleward. That is the qualitative picture of every source
+read, but tying the edge of the descending branch to the boundary
+between the two is an inference: no source read states it, and none
+gives the latitude of the boundary against rotation.
 
 ### Where the ITCZ is
 
@@ -145,8 +147,9 @@ a 10 m s⁻¹ wind on a 2/50 slope that gives 14 mm an hour, "very heavy
 precipitation". Real rain is much less than the upslope rate, because
 the same water condenses over and over: in the Alps the upslope
 estimate of cloud water is "roughly double the incoming water vapor
-flux" (Smith et al. 2003). Upslope models also hold only for ranges
-wider than about 40 km and higher than about 1.5 km (Roe 2005).
+flux" (Smith et al. 2003). Above about 40 km in width and about 1.5 km in
+height, the forced upslope ascent model "generally gives a good basic
+description" (Roe 2005).
 
 What fraction of the incoming vapour a range wrings out is its *drying
 ratio*. Measured on large ranges it is 0.43 in the Oregon Cascades,
@@ -161,9 +164,9 @@ Two facts shape the map's rule:
 
 - **Windward rain grows with height.** In Patagonia, precipitation on
   the western slopes rises by about 0.056 % per metre (Sauter 2020),
-  close to Schaefer et al.'s 0.05 %. Daly et al. (2008) find 50 to 75 %
-  per kilometre of height across the United States, but relative to each
-  cell's own value.
+  close to Schaefer et al.'s 0.05 % (through Sauter 2020). Daly et al.
+  (2008) find 50 to 75 % per kilometre of height across the United
+  States, but relative to each cell's own value.
 - **The lee is dry, by an amount nobody has a law for.** Smith (2020)
   gives a drying ratio $1 - e^{-h/H}$ for a range of height $h$ and
   saturation scale height $H$ (abstract only). The observed lee-to-
@@ -250,17 +253,20 @@ values; a land cell evaporates as its band's sea does while the inland
 decay lowers its rain, so a per-cell $P - E$ would be negative inland,
 which is not a water budget of the cell.
 
-The water cycle needs a surface with liquid water. A tidally locked
-planet has no zonal profile (`Surface.zonal` is `None`, issue #604) and
-no water cycle for now. A body without air has $p_s = 0$, outside the
-domain of $\eta$.
+Where the water cycle does not run, the study says: evaporation is 0
+where $e_s \ge p_s$ (the engine publishes no surface liquid there
+either); a tidally locked planet has no zonal profile (`Surface.zonal`
+is `None`, issue #604) and so no water cycle; a body without air has
+$p_s = 0$, outside the domain of $\eta$. A planet with air but no sea or
+no water inventory is not settled by the study: it is left to the land
+supply limit (#824) and to the plan of #798.
 
 ### What the map will do
 
 **The engine, per band and step.**
 
 1. *Evaporation.* With $\bar T = f_L T_L + f_W T_W$ the band's mean
-   temperature (NCC81, eq. 56):
+   temperature (NCC81, eq. 56; North, Cahalan & Coakley 1981, source 42):
 
    $$L E = \eta(\bar T, p_s)\, A, \qquad
    A = A_E\,\frac{Q \hat H\, a}{\langle Q \hat H\, a \rangle_\text{Earth}}$$
@@ -291,7 +297,7 @@ domain of $\eta$.
 
    $$E - P = \frac{1}{2\pi a^2 L}\,\frac{dF_q}{dx}$$
 
-   No diffusion coefficient of its own appears: Siler et al.'s $D_S$
+   No diffusion coefficient of its own appears: Siler, Roe & Armour's $D_S$
    cancels in the eddy latent share (0.571 at 288 K), so the water
    cycle only partitions the engine's $F$ (one code path, from the
    engine's $D$). Then $P = E - (E - P)$.
@@ -396,7 +402,7 @@ check of structure, not of values.
 
 Other checks (derived):
 
-- $\eta(288\ \text{K}, 1000\ \text{hPa}) = 0.626$ against Siler et al.'s
+- $\eta(288\ \text{K}, 1000\ \text{hPa}) = 0.626$ against Siler, Roe, Armour & Feldl's
   "$\eta \approx 0.63$ at $T_a = 288$ K"; 0.623 at 1013.25 hPa.
 - $\eta$ falls with pressure at a fixed temperature: at 288 K it is
   0.771 at 0.5 bar, 0.623 at 1.013 bar, 0.455 at 2 bar and 0.143 at
@@ -422,8 +428,8 @@ numbers of the page are sourced, derived or definitions.
 
 - **$A_E$ = 122.1 W m⁻².** Fitted so that Earth's global mean is
   80 W m⁻² (Trenberth et al. 2009), with $A$ following each band's
-  absorbed sunlight. It folds Siler et al.'s $R_s - G + \kappa$ into one
-  value, as their 197 W m⁻² does. The three ways of fitting it, on Earth's
+  absorbed sunlight. It folds Siler, Roe, Armour & Feldl's $R_s - G + \kappa$ into
+  one value, as their 197 W m⁻² does. The three ways of fitting it, on Earth's
   annual profile: one global $\eta(288\ \text{K}, 1\ \text{atm})$ gives
   128.4, a uniform $A$ with $\eta$ per band gives 130.4, and $A$ per band
   in proportion to the annual absorbed sunlight (239.6 W m⁻² globally)
@@ -460,17 +466,25 @@ the Olympics and the southern Andes are measured, the Southern Alps' 2.5
 km is illustrative, as are the base temperatures and the lowlands at
 sea level):
 
-| Range | Observed lee/windward | Crest | Base $T$ | $T_c$ | $H_m(T_c)$ | Model | Holds |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Olympics | 0.133 | 2.43 km | 283 K | 269.2 K | 2.09 km | 0.133 | by the fit |
-| Southern Alps | < 0.091 | 2.5 km | 283 K | 268.7 K | 2.06 km | 0.051 | yes |
-| Southern Andes | < 0.050 | 2.0 km | 280 K | 268.2 K | 1.98 km | 0.175 | **no** |
+| Range | Observed lee/windward | Crest | Base $T$ | $T_c$ | $H_m(T_c)$ | Windward weight | Model | Holds |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Olympics | 0.133 | 2.43 km | 283 K | 269.2 K | 2.09 km | 1 | 0.133 | by the fit |
+| Southern Alps | < 0.091 | 2.5 km | 283 K | 268.7 K | 2.06 km | 2.40 | 0.051 | yes |
+| Southern Andes | < 0.050 | 2.0 km | 280 K | 268.2 K | 1.98 km | 1 | 0.175 | **no** |
+
+The Southern Alps' windward maximum is taken at the crest, where the
+model's weight peaks ($h_w$ = 2.5 km, $h_r$ = 0, so $1 + g h_w$ = 2.40);
+the lowlands have $h_w$ = 0 and the lee lowlands $h_r$ equal to the
+crest. The model's ratio is the lee factor over the windward weight:
+$0.051 = \exp(-2.5 / (0.578 \cdot 2.06)) / 2.40$. The observed maximum
+lies "approximately 20 km upwind of the divide".
 
 The Olympics give $\exp(-2.43 / (k \cdot 2.09)) = 0.133$, so
 $k = 0.578$ and $k\,H_m = 1.21$ km there. The Southern Alps hold for
 any $k \le 0.796$ (0.066 with the eastern plains at an illustrative
 0.3 km). The southern Andes need $k \le 0.337$. With $k = 1$, uncalibrated,
-the Olympics and the Southern Alps came out at 0.438 and 0.178.
+and $H_m$ at the crest's temperature as in the table, the Olympics and
+the Southern Alps come out at 0.313 and 0.124.
 
 ### Departures
 
@@ -509,7 +523,8 @@ the Olympics and the Southern Alps came out at 0.438 and 0.178.
   on Earth; no source sets how much.
 - **The width law is one GCM's fit,** clamped to its range. Faster
   rotators than Earth get Earth's width, a Mars-like and a Venus-like
-  planet sit at or past every clamp, and at 1/16 of Earth's rotation the
+  planet sit at or past the clamps (the Mars-like case hits the pressure
+  clamp only, the Venus-like case several), and at 1/16 of Earth's rotation the
   fit passes the pole (the points Guendelman & Kaspi left out): the cap
   at 90° is the model's choice.
 - **The ITCZ is the energy-flux equator;** slow rotators break it
@@ -723,6 +738,10 @@ Read levels are in the study's own list (study 44, Sources).
     and 43 ([spatial
     temperature](https://github.com/cyboooooorg/map-generator/wiki/43-spatial-temperature)):
     the temperature profile, NCC81's units and the coast.
+42. North, G. R., Cahalan, R. F. & Coakley, J. A. 1981, "Energy balance
+    climate models", *Reviews of Geophysics* 19, 91–121,
+    [doi:10.1029/RG019i001p00091](https://doi.org/10.1029/RG019i001p00091).
+    "NCC81": the band's mean temperature (eq. 56) and the units of $D$.
 
 The values marked "derived" were computed for study 44 from these
 sources (`precip_check.py`, not committed). The values of
