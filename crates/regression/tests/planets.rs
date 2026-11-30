@@ -94,6 +94,7 @@ fn the_reference_planets() {
     land_and_sea_annual_means_are_equal();
     the_ice_edge_is_where_the_profile_crosses_t_ice();
     the_seasonal_solve_runs_once_per_planet();
+    the_diffusion_reads_the_surface_temperature();
     the_earth_like_profile();
 }
 
@@ -959,6 +960,34 @@ fn the_seasonal_solve_runs_once_per_planet() {
             .collect();
         assert_eq!(profiles.len(), published, "{:?}", r.inputs.seed);
     }
+}
+
+/// Every `planet.surface.zonal.diffusion` node of the references is
+/// derived from a `planet.climate.surface-temperature` node: the
+/// diffusion reads the air's heat capacity at the global mean surface
+/// temperature (#828), so its cause tree names it.
+fn the_diffusion_reads_the_surface_temperature() {
+    let mut checked = 0;
+    for r in references() {
+        for id in (0..r.trace.len()).map(node_id) {
+            let node = r.trace.node(id).unwrap();
+            if node.code.as_str() != "planet.surface.zonal.diffusion" {
+                continue;
+            }
+            let Origin::Derived { from } = &node.origin else {
+                panic!("a diffusion node is a leaf: {node:?}");
+            };
+            assert!(
+                from.iter()
+                    .any(|cause| r.trace.node(*cause).unwrap().code.as_str()
+                        == "planet.climate.surface-temperature"),
+                "{:?}: {node:?}",
+                r.inputs.seed
+            );
+            checked += 1;
+        }
+    }
+    assert!(checked > 0, "no reference planet records a diffusion");
 }
 
 /// Definition: the model's own annual contrast from the equator to the

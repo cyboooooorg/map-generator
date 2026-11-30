@@ -441,9 +441,10 @@ pub(crate) const SURFACE_LIQUID: &str = "planet.surface.liquid";
 /// liquids (no sea level reads them yet).
 pub(crate) const SURFACE_OCEAN_SHARE: &str = "planet.surface.ocean-share";
 /// The diffusion coefficient `D` of the zonal climate, W m-2 K-1
-/// (`science::energy_balance::diffusion`), from the air's pressure, the
-/// rotation period and the zonal climate's air. Recorded for a planet
-/// with a zonal climate.
+/// (`science::energy_balance::diffusion`), from the global mean surface
+/// temperature (where the air's heat capacity is read, #828), the air's
+/// pressure, the rotation period and the zonal climate's air. Recorded
+/// for a planet with a zonal climate.
 pub(crate) const ZONAL_DIFFUSION: &str = "planet.surface.zonal.diffusion";
 /// The slope `B` of the outgoing longwave at the surface temperature, W
 /// m-2 K-1, from the temperature, the air, the emissivity and the water.
