@@ -307,6 +307,66 @@ counts land ice, so it is not the sea ice's area).
 The second term came from checking study 43 against what #796
 publishes: the profile holds band means, not point values.
 
+### The stored range
+
+The three temperature fields (`climate.temperature.mean`, `.warmest`,
+`.coldest`) are stored as 16-bit integers over a fixed range. A cell
+whose step temperature falls outside it, or is not a number, is never
+clamped: the world keeps its relief, gets no climate fields, and the
+CLI reports the note `world.climate.temperature-out-of-range` (#837).
+
+**Pending (#841).** The code still stores 20 to 3000 K, the acceptance
+range of #450, which no physics sets. The decision below moves the top
+to 4300 K; this section says so in the present once that change is on
+`main`.
+
+**The top: 4300 K, the hottest published surface.** The system engine
+bounds a surface only by the second law: it never settles hotter than
+its hottest star (study 41, issue #775), far past any column it can
+model. Inside published physics the bound is lower. Turbet et al. 2020
+ran their radiative-convective steam columns over surface temperatures
+"from 300 to 4300 K" and hold their fit valid "as far as surface
+temperature remains between 300 and 4300 K" (§ 2.1, § 2.2); no
+published steam or CO₂ profile reaches higher (study 41, in
+[planet atmospheres](planet-atmospheres.md)). The engine already holds
+that value, `science::steam::PUBLISHED_SURFACE_TOP`, and marks a planet
+past it with `planet.climate.past-published-profiles`; the map reads the
+same constant, so the bound has one source and one code path. The
+engine tests the planet's global mean against it, the map each cell's
+step: a planet under 4300 K on average with a hotter step gets the
+map's note without the engine's mark.
+
+**What it covers.** On the tier-2 check grid the hottest steps of the
+reference planets are 3804.8 K (MGS 43177 c, global mean 3701.8 K),
+3568.9 K (MGS 65909 d) and 3455.7 K (MGS 43177 b), measured on `main`
+29728fb2 with a scratch probe, not committed. All three lie between
+3000 and 4300 K: they lose their climate fields under the old range and
+keep them under the new one.
+
+**The resolution.** A 16-bit integer holds 65 535 steps, so the range
+gives (4300 − 20) / 65 535 = 0.065 K a step (0.045 K over 20 to
+3000 K), far finer than any contrast a map shows.
+
+**The bounds not taken.**
+
+- *One range per body* (its own steps' minimum and maximum; the world
+  file already stores a range per field): the finest steps and no bound
+  to justify, but it maps columns the engine marks as extrapolated, and
+  gives each world its own step.
+- *The second-law ceiling*: no body ever refused, but one range must
+  then reach the hottest star the engine draws (already 11 313 K for
+  seed 25 in study 41, so 0.17 K a step or coarser), and it maps
+  surfaces no published profile reaches.
+- *The rock's boiling point*: silicate surfaces boil at 1 bar near
+  3127 K (silica) and 3300 ± 300 K (forsterite) (Davies et al. 2020).
+  Both lie under MGS 43177 c's 3805 K step, and that body's air held
+  about 1400 bar of steam and CO₂ in study 41's dump: a 1-bar boiling
+  point bounds no column the engine makes.
+
+**The bottom: 20 K** stays #450's definition, not studied here. No
+reference planet comes near it: the coldest step on the tier-2 check
+grid is 154.3 K (MGS 20230 b).
+
 ### Calibrations
 
 - **γ below 0.5 bar and between the points.** Where γ leaves 0
@@ -462,6 +522,21 @@ publishes: the profile holds band means, not point values.
 20. Burden, R. L., Faires, J. D. & Burden, A. M. 2016, *Numerical
     Analysis*, 10th ed., Cengage, § 3.1 (the error of Lagrange
     interpolation).
+21. Turbet, M., Bolmont, E., Ehrenreich, D. et al. 2020, "Revised
+    mass-radius relationships for water-rich rocky planets more
+    irradiated than the runaway greenhouse limit", *A&A* 638, A41,
+    [doi:10.1051/0004-6361/201937151](https://doi.org/10.1051/0004-6361/201937151),
+    [arXiv:1911.08878](https://arxiv.org/abs/1911.08878) (v3, § 2.1 and
+    § 2.2). The 300 to 4300 K range of their steam profiles, the stored
+    range's top.
+22. Davies, E. J., Carter, P. J., Root, S., Kraus, R. G., Spaulding,
+    D. K., Stewart, S. T. & Jacobsen, S. B. 2020, "Silicate melting and
+    vaporization during rocky planet formation", *J. Geophys. Res.
+    Planets* 125, e2019JE006227,
+    [doi:10.1029/2019JE006227](https://doi.org/10.1029/2019JE006227),
+    [arXiv:2002.00998](https://arxiv.org/abs/2002.00998) (§ 3.1, read
+    for study 41). The 1-bar boiling points of forsterite (3300 ± 300 K)
+    and silica (3127 K, Chase 1998 as they quote it).
 
 The values marked "derived" were computed for study 43 from these
 sources. γ's lower bound and interpolation, and $L$, are calibrations
