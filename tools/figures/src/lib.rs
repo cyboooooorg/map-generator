@@ -6,7 +6,7 @@ mod stars;
 
 use std::error::Error;
 use std::fmt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use std::sync::OnceLock;
 
@@ -25,20 +25,35 @@ pub struct Figure {
     pub render: fn() -> Result<String, FigureError>,
 }
 
-/// What can go wrong while drawing or comparing a figure.
+/// What can go wrong while drawing or comparing a figure. It displays in
+/// the workspace's error format, `<code>[: key=value, ...]` (see "Error
+/// codes" in `crates/timeline/README.md`), with the codes of README.md.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FigureError {
-    /// The drawing backend refused an element.
+    /// The drawing backend refused an element: the backend's text.
     Draw(String),
-    /// A figure file could not be read, written or listed.
-    Io(String),
+    /// The committed font did not register as a font.
+    InvalidFont,
+    /// A figure file or its directory could not be read, written or
+    /// created: the path and the operating system's text.
+    Io { path: PathBuf, error: String },
+}
+
+impl FigureError {
+    fn io(path: &Path, error: &std::io::Error) -> Self {
+        Self::Io {
+            path: path.to_path_buf(),
+            error: error.to_string(),
+        }
+    }
 }
 
 impl fmt::Display for FigureError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Draw(m) => write!(f, "drawing failed: {m}"),
-            Self::Io(m) => write!(f, "file error: {m}"),
+            Self::Draw(error) => write!(f, "figures.draw: {error}"),
+            Self::InvalidFont => f.write_str("figures.invalid-font"),
+            Self::Io { path, error } => write!(f, "figures.io: path={path:?}, {error}"),
         }
     }
 }
@@ -74,7 +89,7 @@ fn stale_of(figures: &[Figure], dir: &Path) -> Result<Vec<&'static str>, FigureE
             Ok(on_disk) if on_disk == fresh => {}
             Ok(_) => stale.push(figure.name),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => stale.push(figure.name),
-            Err(e) => return Err(FigureError::Io(format!("{}: {e}", path.display()))),
+            Err(e) => return Err(FigureError::io(&path, &e)),
         }
     }
     Ok(stale)
@@ -82,12 +97,11 @@ fn stale_of(figures: &[Figure], dir: &Path) -> Result<Vec<&'static str>, FigureE
 
 /// Writes every figure as `<name>.svg` under `dir`, creating it.
 pub fn write(dir: &Path) -> Result<Vec<&'static str>, FigureError> {
-    let io = |path: &Path, e: std::io::Error| FigureError::Io(format!("{}: {e}", path.display()));
-    std::fs::create_dir_all(dir).map_err(|e| io(dir, e))?;
+    std::fs::create_dir_all(dir).map_err(|e| FigureError::io(dir, &e))?;
     let mut written = Vec::new();
     for figure in figures() {
         let path = dir.join(format!("{}.svg", figure.name));
-        std::fs::write(&path, (figure.render)()?).map_err(|e| io(&path, e))?;
+        std::fs::write(&path, (figure.render)()?).map_err(|e| FigureError::io(&path, &e))?;
         written.push(figure.name);
     }
     Ok(written)
@@ -101,13 +115,10 @@ pub(crate) fn svg(
     height: u32,
     draw: impl FnOnce(DrawingArea<SVGBackend, Shift>) -> Result<(), FigureError>,
 ) -> Result<String, FigureError> {
-    static FONT: OnceLock<Result<(), String>> = OnceLock::new();
-    FONT.get_or_init(|| {
-        register_font("sans-serif", FontStyle::Normal, FONT_BYTES)
-            .map_err(|_| "the committed font is not a valid font file".to_owned())
-    })
-    .clone()
-    .map_err(FigureError::Draw)?;
+    static FONT: OnceLock<bool> = OnceLock::new();
+    if !*FONT.get_or_init(|| register_font("sans-serif", FontStyle::Normal, FONT_BYTES).is_ok()) {
+        return Err(FigureError::InvalidFont);
+    }
     let mut out = String::new();
     {
         let area = SVGBackend::with_string(&mut out, (width, height)).into_drawing_area();
@@ -198,5 +209,39 @@ mod tests {
         let n = names.len();
         names.dedup();
         assert_eq!(names.len(), n);
+    }
+
+    #[test]
+    fn a_file_error_names_its_path() {
+        let dir = tempfile::tempdir().unwrap();
+        let unreadable = dir.path().join("sample.svg");
+        std::fs::create_dir(&unreadable).unwrap();
+        let error = stale_of(&only_figure(), dir.path()).unwrap_err();
+        assert!(
+            matches!(&error, FigureError::Io { path, .. } if *path == unreadable),
+            "{error:?}"
+        );
+        let not_a_dir = dir.path().join("file");
+        std::fs::write(&not_a_dir, "").unwrap();
+        let error = write(&not_a_dir).unwrap_err();
+        assert!(
+            matches!(&error, FigureError::Io { path, .. } if *path == not_a_dir),
+            "{error:?}"
+        );
+    }
+
+    #[test]
+    fn every_error_displays_its_code() {
+        science::assert_error_codes!(FigureError {
+            FigureError::Draw(_)
+                => FigureError::Draw("no room".into())
+                => "figures.draw: no room",
+            FigureError::InvalidFont
+                => FigureError::InvalidFont
+                => "figures.invalid-font",
+            FigureError::Io { .. }
+                => FigureError::Io { path: PathBuf::from("/x/a.svg"), error: "disk full".into() }
+                => r#"figures.io: path="/x/a.svg", disk full"#,
+        });
     }
 }
