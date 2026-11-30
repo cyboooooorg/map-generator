@@ -1,13 +1,13 @@
 # How cold is a mountaintop, and how far inland do the seasons grow?
 
 Seen from: the map's temperature, cell by cell and season by season,
-once W3a (issue #797) lays the engine's zonal climate out on the relief.
+as W3a (issue #797) lays the engine's zonal climate out on the relief.
 The study behind this page is
 [Wiki study 43](https://github.com/cyboooooorg/map-generator/wiki/43-spatial-temperature)
 (issue #795). The profile it starts from, by latitude and season, over
 land and over sea, is the one of
 [How warm is each latitude?](energy-balance-climate.md) (study 42,
-issue #796). [In the app](#in-the-app) says what the map will do with
+issue #796). [In the app](#in-the-app) says what the map does with
 it.
 
 ## Short answer
@@ -191,12 +191,14 @@ its ice line.
    $\langle w \rangle$ is the mean of $w$ over the band's land cells.
    The engine's land row is the mean over all the band's land, coasts
    included (as Stine et al.'s 74 is), so the division keeps the band's
-   land mean equal to the engine's: coasts swing less than the row,
-   interiors more. At 50 km from the sea $w$ is 0.07, at 680 km 0.63, at
-   1360 km 0.86 (derived). With Stine et al.'s mean over all land,
-   $\langle w \rangle$ would be (74 − 24.5)/(89.2 − 24.5) = 0.77, so far
-   inland the land–sea difference would be 1/0.77 = 1.3 times the row's
-   (derived).
+   land mean equal to the engine's when the swing is uniform across the
+   band: the swing is interpolated across bands, so it is only
+   approximately equal otherwise: coasts swing less than the row,
+   interiors more. The annual mean is not affected. At 50 km from the sea
+   $w$ is 0.07, at 680 km 0.63, at 1360 km 0.86 (derived). With Stine et
+   al.'s mean over all land, $\langle w \rangle$ would be
+   (74 − 24.5)/(89.2 − 24.5) = 0.77, so far inland the land–sea
+   difference would be 1/0.77 = 1.3 times the row's (derived).
    The swing has a zero annual mean, so this moves no annual mean.
 3. *The height.* The cell cools by $\Gamma_s$ times its height above the
    datum, in every step. A sea cell takes the sea's value at the sea's
@@ -273,10 +275,10 @@ profile it checks, the sum of
 Here $h = 2/36 = 1/18$ in $x = \sin\varphi$, the variable the bands
 are equal in, and $T'' = d^2T/dx^2$. $\max|T''|$ is estimated by the
 second differences of the band means over $h^2$; near a kink (the ice
-edge, the sea-ice step) that is an estimate, not a bound. If the plan
-of #797 interpolates in latitude instead, the bands are unequal (about
-3.2° at the equator, 19.2° for the polar band) and each interval needs
-its own width. Poleward of the outermost band centres ($|x| > 1 - 1/36$, an area
+edge, the sea-ice step) that is an estimate, not a bound. The map interpolates in
+$x$, not in latitude, where the bands would be unequal (about 3.2° at
+the equator, 19.2° for the polar band); that option was not taken.
+Poleward of the outermost band centres ($|x| > 1 - 1/36$, an area
 share of 1/36) the map extrapolates and the first bound does not
 hold. The line through the two outermost centres $a$ and $b$ errs by
 $\tfrac12 T'' (x - a)(x - b)$ at most, and over the half-band beyond
@@ -293,7 +295,9 @@ $$
 with $M$ the largest second difference of the annual band means over
 $h^2$ and $\varepsilon_\text{grid}$ the quadrature term (3). On the
 reference planets (a 16-cell grid, 1 536 cells) the map's mean stays
-within 0.19 K of the timeline's, under tolerances of 0.12 to 1.3 K.
+within 0.19 K of the timeline's: the largest gap, 0.19 K on MGS 43177 e,
+is under its own 0.96 K tolerance, and each body has its own, from
+0.12 to 1.3 K.
 `the_sea_ice_bounds_its_zone` checks the sea ice's geometry on the same
 grid: the area share of all cells inside a cap's or a belt's edge
 against $1 - x$ or $x$, within the area of the cells the edge's latitude

@@ -47,10 +47,11 @@ cargo run -q -p map-generator -- system --seed 1 \
 ```
 
 `map-generator world` builds the world of one planet of that system (the
-relief and its sea mask so far), writes a world file and an
-equirectangular PNG to `--out`, and keeps the system, its timelines and
-the world in a store (`--root`, default `map-generator-store`) whose
-cache stays under `--cache-budget` (default 2 GiB):
+relief, its sea mask, the temperature statistics and the sea ice), writes
+a world file and an equirectangular PNG to `--out`, and keeps the
+system, its timelines and the world in a store (`--root`, default
+`map-generator-store`) whose cache stays under `--cache-budget` (default
+2 GiB):
 
 ```bash
 cargo run -q -p map-generator -- world --seed 15 --body c --out out

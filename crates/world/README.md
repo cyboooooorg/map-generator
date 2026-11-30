@@ -137,6 +137,8 @@ page](../../docs/science/surface-temperature.md#in-the-app).
 | `world.storage` | `field` | A storage mode that does not fit the field |
 | `world.relief.no-surface` | | The body has no solid surface |
 | `world.climate.no-zonal-profile` | | The keyframe has no zonal climate |
+| `world.climate.unknown-gas` | `gas` | The air holds a gas without a weight field in the radiation laws; fatal |
+| `world.climate.unknown-ice-edge` | | The ice edge is of a kind the map does not know; fatal |
 | `world.climate.temperature-out-of-range` | `cell`, `kelvin` | A cell's step temperature is outside 20 to 3000 K or not a number |
 
 ## Ports

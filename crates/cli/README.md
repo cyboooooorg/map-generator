@@ -141,7 +141,7 @@ It prints a JSON summary on stdout:
 | `timelines_cached`, `world_cached` | Whether each came from the cache |
 | `evicted` | How many cache entries the eviction removed |
 | `world`, `png` | The files written |
-| `notes` | Codes of non-fatal outcomes, empty when none: `world.climate.no-zonal-profile` when the body has no zonal climate (no surface, or a tidally locked rotator), so the world holds the relief only and a `climate.*` `--field` is refused |
+| `notes` | Codes of non-fatal outcomes, empty when none: `world.climate.no-zonal-profile` when the body has no zonal climate (a tidally locked rotator; a body with no surface fails earlier with `world.relief.no-surface`), so the world holds the relief only and a `climate.*` `--field` is refused |
 
 Map planet c of seed 15, which has surface water with engine 4:
 
@@ -158,7 +158,9 @@ map-generator --cache-budget 512MiB world --seed 15 --body c --out out
 The `world` command fails with exit 1 and one of these codes, after
 those of the draw (`system.*`), the relief (`world.relief.*`), the
 climate (`world.climate.temperature-out-of-range`: a cell's temperature
-falls outside 20 to 3000 K), the store and the cache codec
+falls outside 20 to 3000 K; `world.climate.unknown-gas`: the air holds a
+gas without a weight field; `world.climate.unknown-ice-edge`: an ice edge
+of an unknown kind), the store and the cache codec
 (`adapters.*`) and the export:
 
 | Code | Meaning |

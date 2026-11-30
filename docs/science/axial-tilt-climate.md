@@ -204,11 +204,12 @@ whole climate from the left of the chart above to the right.
 
 ### How it computes them
 
-The steps below are the legacy app's (`legacy-final`); the rewrite has
-no map temperature yet. Its profile by latitude and season comes from an
-energy balance model solved for each planet in the system engine (issue
-#796, published in `Surface.zonal`) and is laid out on the map by W3a
-(#797). It is described in
+The steps below are the legacy app's (`legacy-final`). The rewrite's
+profile by latitude and season comes from an energy balance model solved
+for each planet in the system engine (issue #796, published in
+`Surface.zonal`) and is laid out on the map by W3a (#797), as
+[surface-temperature.md](surface-temperature.md), "What the map does",
+says. It is described in
 [How warm is each latitude, and how much do the seasons
 swing?](energy-balance-climate.md), which replaces steps 3 to 6 below;
 the cooling with height (step 7) and the coast's reach (step 6) are in
