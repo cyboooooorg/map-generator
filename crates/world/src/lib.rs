@@ -22,8 +22,10 @@ use timeline::EngineVersion;
 /// another version are never read.
 ///
 /// History: 3 stores the temperature statistics and the sea ice
-/// (`climate.*`).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(3);
+/// (`climate.*`); 4 keeps the boundary between the thick and the thin
+/// crust sharp (the continents' noise rises across the crust line, and a
+/// wet world's highland ranges stand on the thick crust only, #636).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(4);
 
 pub use error::WorldError;
 pub use fields::{Field, FieldId, Storage, Values, World};

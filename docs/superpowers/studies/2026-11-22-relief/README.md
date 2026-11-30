@@ -181,10 +181,12 @@ criterion (`docs/science/mountains-and-gravity.md`, "Where it departs").
 - The amplitude is taken per crust: on Earth the land windows' 131 m
   on the continental crust and the sea-floor windows' 246 m on the
   oceanic crust, the noise centred within each crust so the step between
-  them is Airy's alone; Mars and the worlds without liquid take the
-  whole surface's. (Until the census of Task 9 the whole-surface 219 m
-  was used, and the noise was scaled on the plain height difference over
-  the lag, not on the Haar fluctuation.)
+  them is Airy's alone (until #636: the noise is now measured from the
+  crust line and the platform is Airy's step less the noise's); Mars
+  and the worlds without liquid take the whole surface's. (Until the
+  census of Task 9 the whole-surface 219 m was used, and the noise was
+  scaled on the plain height difference over the lag, not on the Haar
+  fluctuation.)
 - Arc cones as random points in the arc band, after de Bremond d'Ars et
   al., instead of a Gamma law with parameters.
 

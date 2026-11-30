@@ -90,8 +90,12 @@ planets, Venus within 1 km on the dry, solid, episodic ones, no
 saturation and determinism; they print the rest of Earth's hypsometry,
 which W2 does not model. What no reference matches stays in tier 3
 (`crates/world/tests/relief_heavy.rs`, `mise run test:heavy`): no
-saturation at 0.2 and 3 g, and Mars's highland share and H, printed
-only (#636). The laws and the departures are in
+saturation at 0.2 and 3 g, and on a wet Mars-like world the highland
+share counted by height (0.55-0.61, cut at the col of the
+hypsometry) and H (0.53 +- 0.08). The continents' noise rises across
+the crust line and a wet world's highland ranges stand on the thick
+crust only, so the boundary between the provinces stays sharp (#636).
+The laws and the departures are in
 [mountains and gravity](../../docs/science/mountains-and-gravity.md) and
 [plate tectonics](../../docs/science/plate-tectonics.md).
 

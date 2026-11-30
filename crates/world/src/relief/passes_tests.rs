@@ -54,26 +54,18 @@ fn continental_share_lies_above_the_crust_line() {
 
 #[test]
 fn the_continent_floor_step_is_airys() {
-    let grid = Grid::new(24);
-    let forcing = earth();
-    let seed = Seed::new(2);
-    let (h, mask) = continents(&grid, seed, &forcing);
-    let (noise, _) = continent_noise(&grid, seed.derive("relief.continents"), &forcing);
-    let pick = |a: &[f32], on: bool| -> Vec<f32> {
-        (0..a.len())
-            .filter(|&k| mask[k] == on)
-            .map(|k| a[k])
-            .collect()
-    };
-    let step = |a: &[f32]| f64::from(median(pick(a, true)) - median(pick(a, false)));
-    // The noise is centred within each province, so the step between them
-    // is Airy's alone (the medians differ from the means by a little).
+    // The provinces' mean heights differ by Airy's step: the platform
+    // makes up what the noise does not already carry. Within the slope's
+    // reach of the coast the platform is not reached, hence the margin.
     // The wiring only: the platform is the science crate's Airy step of
     // the analogue's crust (its value is pinned by the science tests).
-    let platform = step(&h) - step(&noise);
+    let grid = Grid::new(24);
+    let forcing = earth();
+    let (h, mask) = continents(&grid, Seed::new(2), &forcing);
+    let step = carried_step(&grid, &h, &mask);
     let earth_crust = crust(Analogue::Earth);
     let airy = floating_height(&earth_crust, earth_crust.continental_thickness);
-    assert!((platform - airy.0).abs() < 1000.0, "{platform}");
+    assert!((step - airy.0).abs() < 1000.0, "{step}");
 }
 
 #[test]
@@ -254,15 +246,38 @@ fn province_scale(unit: &[f64], noise: &[f32], mask: &[bool], on: bool) -> f64 {
 }
 
 #[test]
-fn the_noise_is_centred_within_each_province() {
-    // The step between the crusts is Airy's alone: the noise has no mean
-    // on either province (Airy 1855; diagnosis of the relief amplitude).
+fn the_dichotomy_stays_sharp() {
+    // The noise is 0 on the crust line and the height rises with it, so
+    // every thick cell stands above every thin one: a height cuts the
+    // provinces where the crust does (#636).
     let grid = Grid::new(24);
-    for seed in 1..4 {
-        let (noise, mask) = continent_noise(&grid, Seed::new(seed), &earth());
-        for on in [true, false] {
-            let mean = province_mean(&grid, &noise, &mask, on);
-            assert!(mean.abs() < 1.0, "seed {seed}, thick {on}: {mean} m");
+    for analogue in [Analogue::Earth, Analogue::Mars] {
+        let forcing = Forcing {
+            analogue,
+            ..earth()
+        };
+        for seed in 1..4 {
+            let body = Seed::new(seed);
+            let (noise, mask) = continent_noise(&grid, body.derive("relief.continents"), &forcing);
+            let (h, _) = continents(&grid, body, &forcing);
+            let lowest = |a: &[f32], on: bool| {
+                (0..a.len())
+                    .filter(|&k| mask[k] == on)
+                    .map(|k| a[k])
+                    .fold(f32::MAX, f32::min)
+            };
+            let highest = |a: &[f32], on: bool| {
+                (0..a.len())
+                    .filter(|&k| mask[k] == on)
+                    .map(|k| a[k])
+                    .fold(f32::MIN, f32::max)
+            };
+            assert!(lowest(&noise, true) > 0.0, "{analogue:?} seed {seed}");
+            assert!(highest(&noise, false) <= 0.0, "{analogue:?} seed {seed}");
+            assert!(
+                lowest(&h, true) > highest(&h, false),
+                "{analogue:?} seed {seed}"
+            );
         }
     }
 }
