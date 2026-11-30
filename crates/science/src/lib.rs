@@ -12,6 +12,8 @@ pub mod dynamo;
 pub mod energy_balance;
 pub mod envelope;
 pub mod eos;
+#[doc(hidden)]
+pub mod error_codes;
 pub mod escape;
 pub mod giants;
 pub mod habitable;
@@ -34,3 +36,6 @@ pub mod units;
 pub mod volatiles;
 pub mod water;
 pub mod xuv;
+
+#[cfg(test)]
+mod error_codes_tests;

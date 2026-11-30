@@ -37,15 +37,47 @@ impl fmt::Display for WorldError {
                 found,
             } => write!(
                 f,
-                "world.wrong-length {} expected={expected} found={found}",
+                "world.wrong-length: field={}, expected={expected}, found={found}",
                 field.as_str()
             ),
-            WorldError::Duplicate(c) => write!(f, "world.duplicate {}", c.as_str()),
-            WorldError::Categorical(c) => write!(f, "world.categorical {}", c.as_str()),
-            WorldError::Missing(c) => write!(f, "world.missing {}", c.as_str()),
-            WorldError::Storage(c) => write!(f, "world.storage {}", c.as_str()),
+            WorldError::Duplicate(c) => write!(f, "world.duplicate: field={}", c.as_str()),
+            WorldError::Categorical(c) => write!(f, "world.categorical: field={}", c.as_str()),
+            WorldError::Missing(c) => write!(f, "world.missing: field={}", c.as_str()),
+            WorldError::Storage(c) => write!(f, "world.storage: field={}", c.as_str()),
         }
     }
 }
 
 impl Error for WorldError {}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::relief::ReliefError;
+    use science::assert_error_codes;
+
+    #[test]
+    fn every_variant_displays_its_code() {
+        let field = || Code::of("relief.elevation");
+        assert_error_codes!(WorldError {
+            WorldError::WrongLength { .. }
+                => WorldError::WrongLength { field: field(), expected: 10, found: 9 }
+                => "world.wrong-length: field=relief.elevation, expected=10, found=9",
+            WorldError::Duplicate(_)
+                => WorldError::Duplicate(field())
+                => "world.duplicate: field=relief.elevation",
+            WorldError::Categorical(_)
+                => WorldError::Categorical(field())
+                => "world.categorical: field=relief.elevation",
+            WorldError::Missing(_)
+                => WorldError::Missing(field())
+                => "world.missing: field=relief.elevation",
+            WorldError::Storage(_)
+                => WorldError::Storage(field())
+                => "world.storage: field=relief.elevation",
+        });
+        assert_error_codes!(ReliefError {
+            ReliefError::NoSurface => ReliefError::NoSurface => "world.relief.no-surface",
+        });
+    }
+}

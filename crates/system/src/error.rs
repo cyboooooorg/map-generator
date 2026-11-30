@@ -1,6 +1,6 @@
 //! The error type of the system engine.
 
-use science::stellar::{MAX_MASS, MIN_MASS, StellarError};
+use science::stellar::{MAX_MASS, MAX_METALLICITY, MIN_MASS, MIN_METALLICITY, StellarError};
 use science::units::{Dex, Gyr, SolarMass};
 use std::fmt;
 use timeline::ContractError;
@@ -54,39 +54,45 @@ pub enum SystemError {
 impl fmt::Display for SystemError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Contract(error) => write!(f, "system.contract: {error}"),
-            Self::NotANumber { input } => write!(f, "system.not-a-number: {input}"),
+            Self::Contract(error) => write!(f, "{error}"),
+            Self::NotANumber { input } => write!(f, "system.not-a-number: input={input}"),
             Self::HostMassOutOfRange { mass } => write!(
                 f,
-                "system.host-mass-out-of-range: {} M☉ ({}-{}; above {} see #615)",
-                mass.0, MIN_MASS.0, MAX_MASS.0, MAX_MASS.0
+                "system.host-mass-out-of-range: mass={}, min={}, max={}, above=#615",
+                mass.0, MIN_MASS.0, MAX_MASS.0
             ),
-            Self::MetallicityOutOfRange { metallicity } => {
-                write!(f, "system.metallicity-out-of-range: {} dex", metallicity.0)
-            }
+            Self::MetallicityOutOfRange { metallicity } => write!(
+                f,
+                "system.metallicity-out-of-range: metallicity={}, min={}, max={}",
+                metallicity.0, MIN_METALLICITY.0, MAX_METALLICITY.0
+            ),
             Self::PresentBeforeZams { present, zams } => write!(
                 f,
-                "system.present-before-zams: present={} Gyr, zams={} Gyr",
+                "system.present-before-zams: present={}, zams={}",
                 present.0, zams.0
             ),
             Self::PresentAfterLife { present, end } => write!(
                 f,
-                "system.present-after-life: present={} Gyr, end={} Gyr",
+                "system.present-after-life: present={}, end={}",
                 present.0, end.0
             ),
-            Self::Stellar(error) => write!(f, "system.stellar: {error}"),
+            Self::Stellar(error) => write!(f, "{error}"),
             Self::NoRoom { archetype } => {
-                write!(f, "system.no-room: {}", archetype.0.as_str())
+                write!(f, "system.no-room: archetype={}", archetype.0.as_str())
             }
-            Self::IncompatibleHost { archetype } => {
-                write!(f, "system.incompatible-host: {}", archetype.0.as_str())
-            }
-            Self::UnknownArchetype { archetype } => {
-                write!(f, "system.unknown-archetype: {}", archetype.0.as_str())
-            }
+            Self::IncompatibleHost { archetype } => write!(
+                f,
+                "system.incompatible-host: archetype={}",
+                archetype.0.as_str()
+            ),
+            Self::UnknownArchetype { archetype } => write!(
+                f,
+                "system.unknown-archetype: archetype={}",
+                archetype.0.as_str()
+            ),
             Self::BodyRequestNotDrawn => write!(f, "system.body-request-not-drawn"),
-            Self::TooManyPlanets { count } => write!(f, "system.too-many-planets: {count}"),
-            Self::Planet(error) => write!(f, "system.planet: {error}"),
+            Self::TooManyPlanets { count } => write!(f, "system.too-many-planets: count={count}"),
+            Self::Planet(error) => write!(f, "{error}"),
             Self::ChainAdoptedTwice => write!(f, "system.chain-adopted-twice"),
             Self::ChainNeverAdopted => write!(f, "system.chain-never-adopted"),
         }
@@ -122,38 +128,107 @@ impl From<InteriorError> for SystemError {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use science::assert_error_codes;
+    use science::envelope::EnvelopeError;
+    use science::eos::EosError;
+    use science::giants::GiantError;
+    use science::structure::StructureError;
+    use science::units::{EarthMass, Fraction, FractionOutOfRange};
+    use timeline::Code;
 
     #[test]
-    fn display_names_the_nan_input() {
-        let message = SystemError::NotANumber { input: "present" }.to_string();
-        assert_eq!(message, "system.not-a-number: present");
+    fn every_variant_displays_its_code() {
+        let archetype = || ArchetypeId(Code::of("hot-jupiter"));
+        assert_error_codes!(SystemError {
+            SystemError::Contract(_)
+                => SystemError::Contract(ContractError::NoSource)
+                => "contract.no-source",
+            SystemError::NotANumber { .. }
+                => SystemError::NotANumber { input: "present" }
+                => "system.not-a-number: input=present",
+            SystemError::HostMassOutOfRange { .. }
+                => SystemError::HostMassOutOfRange { mass: SolarMass(9.0) }
+                => "system.host-mass-out-of-range: mass=9, min=0.08, max=8, above=#615",
+            SystemError::MetallicityOutOfRange { .. }
+                => SystemError::MetallicityOutOfRange { metallicity: Dex(2.0) }
+                => "system.metallicity-out-of-range: metallicity=2, min=-1, max=0.5",
+            SystemError::PresentBeforeZams { .. }
+                => SystemError::PresentBeforeZams { present: Gyr(0.01), zams: Gyr(0.1) }
+                => "system.present-before-zams: present=0.01, zams=0.1",
+            SystemError::PresentAfterLife { .. }
+                => SystemError::PresentAfterLife { present: Gyr(14.0), end: Gyr(13.8) }
+                => "system.present-after-life: present=14, end=13.8",
+            SystemError::Stellar(_)
+                => SystemError::Stellar(StellarError::BeforeZams { zams: Gyr(0.1) })
+                => "science.stellar.before-zams: zams=0.1",
+            SystemError::NoRoom { .. }
+                => SystemError::NoRoom { archetype: archetype() }
+                => "system.no-room: archetype=hot-jupiter",
+            SystemError::IncompatibleHost { .. }
+                => SystemError::IncompatibleHost { archetype: archetype() }
+                => "system.incompatible-host: archetype=hot-jupiter",
+            SystemError::UnknownArchetype { .. }
+                => SystemError::UnknownArchetype { archetype: archetype() }
+                => "system.unknown-archetype: archetype=hot-jupiter",
+            SystemError::BodyRequestNotDrawn
+                => SystemError::BodyRequestNotDrawn
+                => "system.body-request-not-drawn",
+            SystemError::TooManyPlanets { .. }
+                => SystemError::TooManyPlanets { count: 40 }
+                => "system.too-many-planets: count=40",
+            SystemError::Planet(_)
+                => SystemError::Planet(InteriorError::NoEnvelope)
+                => "system.interior.no-envelope",
+            SystemError::ChainAdoptedTwice
+                => SystemError::ChainAdoptedTwice
+                => "system.chain-adopted-twice",
+            SystemError::ChainNeverAdopted
+                => SystemError::ChainNeverAdopted
+                => "system.chain-never-adopted",
+        });
     }
 
     #[test]
-    fn display_names_the_issue_above_eight() {
-        let message = SystemError::HostMassOutOfRange {
-            mass: SolarMass(9.0),
-        }
-        .to_string();
-        assert!(message.contains("#615"), "{message}");
-        assert!(message.starts_with("system.host-mass-out-of-range"));
-        assert!(message.contains("(0.08-8; above 8 see #615)"), "{message}");
+    fn every_interior_variant_displays_its_code() {
+        assert_error_codes!(InteriorError {
+            InteriorError::Contract(_)
+                => InteriorError::Contract(ContractError::NoSource)
+                => "contract.no-source",
+            InteriorError::Structure(_)
+                => InteriorError::Structure(StructureError::NoMass)
+                => "science.structure.no-mass",
+            InteriorError::Eos(_)
+                => InteriorError::Eos(EosError::NoConvergence)
+                => "science.eos.no-convergence",
+            InteriorError::NotAFraction(_)
+                => InteriorError::NotAFraction(FractionOutOfRange(1.5))
+                => "science.units.fraction-out-of-range: value=1.5",
+            InteriorError::NoHeavyMassRange(_)
+                => InteriorError::NoHeavyMassRange(400.0)
+                => "system.interior.no-heavy-mass-range: mass=400",
+            InteriorError::NoEnvelope
+                => InteriorError::NoEnvelope
+                => "system.interior.no-envelope",
+            InteriorError::Giant(_)
+                => InteriorError::Giant(GiantError::OutOfTable {
+                    mass: EarthMass(20.0),
+                    core: EarthMass(25.0),
+                })
+                => "science.giant.out-of-table: mass=20, core=25",
+            InteriorError::Envelope(_)
+                => InteriorError::Envelope(EnvelopeError::OutOfTable {
+                    mass: EarthMass(5.5),
+                    envelope: Fraction::new(0.25).unwrap(),
+                })
+                => "science.envelope.out-of-table: mass=5.5, envelope=0.25",
+            InteriorError::Stellar(_)
+                => InteriorError::Stellar(StellarError::AfterTams { tams: Gyr(10.5) })
+                => "science.stellar.after-tams: tams=10.5",
+        });
     }
 
     #[test]
-    fn display_names_the_chain_misuse() {
-        assert_eq!(
-            SystemError::ChainAdoptedTwice.to_string(),
-            "system.chain-adopted-twice"
-        );
-        assert_eq!(
-            SystemError::ChainNeverAdopted.to_string(),
-            "system.chain-never-adopted"
-        );
-    }
-
-    #[test]
-    fn stellar_errors_convert() {
+    fn errors_convert() {
         assert_eq!(
             SystemError::from(StellarError::MassOutOfRange(SolarMass(9.0))),
             SystemError::HostMassOutOfRange {
@@ -171,6 +246,10 @@ mod tests {
         assert_eq!(
             SystemError::from(ContractError::NoSource),
             SystemError::Contract(ContractError::NoSource)
+        );
+        assert_eq!(
+            SystemError::from(InteriorError::NoEnvelope),
+            SystemError::Planet(InteriorError::NoEnvelope)
         );
     }
 }

@@ -266,23 +266,3 @@ fn a_planet_rank_of_650_or_more_is_refused_by_the_timeline() {
         Err(ContractError::InvalidDesignation("rank 650".into()))
     );
 }
-
-#[test]
-fn contract_errors_display_as_codes_with_parameters() {
-    assert_eq!(
-        ContractError::InvalidDesignation("MGS 1 b".into()).to_string(),
-        "invalid_designation(MGS 1 b)"
-    );
-    assert_eq!(
-        ContractError::NotFinite {
-            code: "keyframe.date".into()
-        }
-        .to_string(),
-        "not_finite(code=keyframe.date)"
-    );
-    assert_eq!(
-        ContractError::TooManySources(4).to_string(),
-        "too_many_sources(4)"
-    );
-    assert_eq!(ContractError::AgeMismatch.to_string(), "age_mismatch");
-}

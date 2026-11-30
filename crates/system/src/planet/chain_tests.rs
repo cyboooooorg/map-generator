@@ -10,7 +10,7 @@ use super::chain::{Chained, Spun, chain_with, state_of};
 use super::climate::fixture::rotation;
 use super::draws::{Drawn, draw};
 use super::tests::{HOT_ORBIT_AU, VENUS, jupiter_at, neptune_at, reference_trial, trial};
-use super::{Chain, InteriorError, KeptChain, class_of, class_read, classified, group_of, model};
+use super::{Chain, KeptChain, class_of, class_read, classified, group_of, model};
 use crate::Classify;
 use crate::archetype::{self, ArchetypeId};
 use crate::draw::same_group;
@@ -419,14 +419,6 @@ fn an_asked_earth_like_has_a_surface_at_one_au() {
     let mut trace = Trace::new();
     let (t, _) = earth_like_at(&mut trace, mass, au);
     assert_both_paths(&mut trace, &t);
-}
-
-#[test]
-fn an_interior_error_is_a_system_error() {
-    let error = SystemError::from(InteriorError::NoEnvelope);
-    assert!(matches!(error, SystemError::Planet(_)), "{error:?}");
-    let message = error.to_string();
-    assert!(message.starts_with("system.planet: interior-"), "{message}");
 }
 
 #[test]

@@ -114,6 +114,30 @@ is the draw's, never recomputed.
 `SystemError` (`error.rs`) is the error type of the engine, `non_exhaustive`;
 it wraps `ContractError` and the host errors of `science::stellar`.
 
+## Error codes
+
+`SystemError` and the planet chain's `InteriorError` display a code with
+named parameters ([format](../timeline/README.md#error-codes)); a
+variant that carries a
+`ContractError` or a `science` error shows that error's own code.
+
+| Code | Parameters | When |
+| --- | --- | --- |
+| `system.not-a-number` | `input` (`present`, `host-mass`, `metallicity`) | An asked input is NaN |
+| `system.host-mass-out-of-range` | `mass`, `min`, `max` (M☉), `above=#615` | A host outside the tables |
+| `system.metallicity-out-of-range` | `metallicity`, `min`, `max` (dex) | A host metallicity outside the tables |
+| `system.present-before-zams` | `present`, `zams` (Gyr) | The present before the host's main sequence |
+| `system.present-after-life` | `present`, `end` (Gyr) | The present after the host's life (or 13.8 Gyr) |
+| `system.no-room` | `archetype` | An asked archetype does not fit |
+| `system.incompatible-host` | `archetype` | An asked archetype's host disagrees with the others |
+| `system.unknown-archetype` | `archetype` | An asked archetype is not known |
+| `system.body-request-not-drawn` | | A single-body request given to the system draw |
+| `system.too-many-planets` | `count` | More planets asked than a system holds |
+| `system.chain-adopted-twice` | | A kept chain adopted into the trace twice |
+| `system.chain-never-adopted` | | A kept chain reached the model unadopted |
+| `system.interior.no-heavy-mass-range` | `mass` (M⊕) | A giant with no heavy-element mass its tables and fit share |
+| `system.interior.no-envelope` | | A giant whose radius is not above its core's |
+
 ## Versions
 
 - `INPUTS_SCHEMA` versions the shape of the stored `Inputs`. The inputs
@@ -153,7 +177,7 @@ for an index).
 A mass or metallicity outside the tables, a date before the ZAMS or after
 the main sequence (or 13.8 Gyr) is refused with the matching
 `SystemError`; a NaN input is refused with `system.not-a-number:
-<input>` (`present`, `host-mass` or `metallicity`), and an infinite one
+input=<input>` (`present`, `host-mass` or `metallicity`), and an infinite one
 with the range errors. Nodes: `system.star.{mass, metallicity, age}` (leaves,
 `Input` or `Drawn`), `lifetime-end`, `radius`, `luminosity`,
 `effective-temperature` and `interior` (derived from the leaves), and per

@@ -104,11 +104,13 @@ pub enum EosError {
 impl std::fmt::Display for EosError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::OutOfRange { pressure } => write!(f, "eos-out-of-range(pressure={})", pressure.0),
-            Self::NoConvergence => write!(f, "eos-no-convergence"),
+            Self::OutOfRange { pressure } => {
+                write!(f, "science.eos.out-of-range: pressure={}", pressure.0)
+            }
+            Self::NoConvergence => write!(f, "science.eos.no-convergence"),
             Self::TemperatureOutOfRange { temperature } => write!(
                 f,
-                "eos-temperature-out-of-range(temperature={})",
+                "science.eos.temperature-out-of-range: temperature={}",
                 temperature.0
             ),
         }
