@@ -1095,8 +1095,8 @@ reads the forcings, never the central object's kind).
    (0.165 counted by area, the old figure), 0.023 over it, and gave a
    Bond albedo of 0.304 under the cloud albedo fitted over 0.122. Since
    #705 the cloud albedo is fitted over that cover with Earth's ozone
-   (0.326 since #851), which gives 0.2932. The air's cloud, haze and deck terms then
-   add to it.
+   (0.326 since #851), which gives 0.2932. The air's cloud, haze and deck
+   terms then add to it.
 5. **The balance** is solved for the surface temperature with the Bond
    albedo as a fixed point: the albedo reads the column (its humidity, its
    clouds), and the column reads the temperature.
@@ -1392,8 +1392,9 @@ the Bond albedo are there too (change 2b-2).
     cross-sections of Serdyuchenko et al. (2014) at 223 K and TSIS-1: 0.1409
     (−0.0145) in the study's probe, 0.1411 in the app then (0.1379 since #851,
     which lays the ozone in every layer under the direct beam), the ozone
-    absorbing 10.8 W/m² of 340.25 (10.83 in the app then, 10.25 since #851; Kiehl & Trenberth give 13.9, scaled, for
-    reasons not known: their cross-sections, their geometry and the scaling from
+    absorbing 10.8 W/m² of 340.25 (10.83 in the app then, 10.25 since
+    #851; Kiehl & Trenberth give 13.9, scaled, for reasons not known:
+    their cross-sections, their geometry and the scaling from
     their 342 W/m² are candidates, none verified). ±30 DU moves the top of the
     atmosphere by ±0.17 W/m² in the study and by 0.2 in Kim & Ramanathan's Table
     2. Ozone with the black-body Sun also reaches 0.1412, but the air then
