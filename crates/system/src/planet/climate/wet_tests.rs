@@ -796,8 +796,7 @@ fn a_seeded_balance_finds_the_scans_first_balance() {
     assert!(two_balances(scan) >= 0.0, "{scan}");
     // The seed itself: the same bits, a balance solved again is the same.
     assert_eq!(first_of_two(Some(scan)).to_bits(), scan.to_bits());
-    // Near it, below (the scan goes on up from the seed) and above
-    // (within one scan step).
+    // Near it, below (back to the scan) and above (within one scan step).
     for seed in [99.0, 99.99, 100.004, 100.3, 101.5, 102.5] {
         let t = first_of_two(Some(seed));
         assert!(
@@ -809,6 +808,16 @@ fn a_seeded_balance_finds_the_scans_first_balance() {
     // More than a scan step above the first balance, inside its warm
     // range: no bracket near the seed, the scan from the grey body.
     for seed in [105.0, 109.0] {
+        assert_eq!(
+            first_of_two(Some(seed)).to_bits(),
+            scan.to_bits(),
+            "seed {seed}"
+        );
+    }
+    // Between the two balances, where the excess is below zero: a climb
+    // from the seed would reach the second balance, 120 K; the search
+    // goes back to the scan from the grey body.
+    for seed in [111.0, 115.0, 119.5] {
         assert_eq!(
             first_of_two(Some(seed)).to_bits(),
             scan.to_bits(),

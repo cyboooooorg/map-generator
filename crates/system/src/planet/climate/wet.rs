@@ -112,13 +112,12 @@ pub(crate) fn wet_balance(
 /// [`regula_falsi`] within the numerics' solver, which returns the upper
 /// end of a bracket narrower than its tolerance.
 ///
-/// `seed`, the balance the body last found (#793), starts the search
-/// near it instead of from `bare` ([`seeded`]): the climate solves the
-/// balance again and again for airs that differ little (the condensation
-/// loop, the albedo's fixed point), and the scan spent about 7 of its 12
-/// evaluations climbing from `bare` to the same root. Where the seed does
-/// not bracket a root within one scan step below it, the scan starts
-/// from `bare`.
+/// `seed`, the balance the body last found in its fixed point (#793),
+/// is tried first ([`seeded`]): the climate solves the balance again and
+/// again for airs that differ little (the condensation loop, the albedo's
+/// fixed point), and the scan spent about 7 of its 12 evaluations
+/// climbing from `bare` to the same root. Where the seed does not bracket
+/// a root within one scan step below it, the scan starts from `bare`.
 pub(crate) fn first_balance(
     mut excess: impl FnMut(f64) -> f64,
     absorbed: f64,
@@ -127,27 +126,18 @@ pub(crate) fn first_balance(
     seed: Option<f64>,
 ) -> Option<f64> {
     let critical = CRITICAL_POINT_TEMPERATURE.0;
-    let from_seed = match seed.filter(|&h| h > bare && h < critical) {
-        Some(h) => match seeded(&mut excess, h, bare, numerics) {
-            Seeded::Root(t) => return Some(t),
-            Seeded::Below(low) => Some(low),
-            Seeded::Lost => None,
-        },
-        None => None,
+    if let Some(h) = seed.filter(|&h| h > bare && h < critical)
+        && let Some(t) = seeded(&mut excess, h, bare, numerics)
+    {
+        return Some(t);
+    }
+    let mut low = Point {
+        x: bare,
+        f: excess(bare),
     };
-    let mut low = match from_seed {
-        Some(low) => low,
-        None => {
-            let low = Point {
-                x: bare,
-                f: excess(bare),
-            };
-            if low.f >= 0.0 {
-                return Some(bare);
-            }
-            low
-        }
-    };
+    if low.f >= 0.0 {
+        return Some(bare);
+    }
     let mut before: Option<Point> = None;
     loop {
         let olr = (low.f + absorbed).max(OLR_FLOOR * absorbed);
@@ -172,22 +162,10 @@ pub(crate) fn first_balance(
     }
 }
 
-/// What a [`seeded`] search found.
-enum Seeded {
-    /// The balance, solved.
-    Root(f64),
-    /// A point below every balance the seed checked, `excess < 0`, from
-    /// which the scan goes on up.
-    Below(Point),
-    /// No bracket near the seed: the scan starts from `bare`.
-    Lost,
-}
-
-/// The balance near `seed` (a balance found before, above `bare`), by
-/// the scan's own rule where it can be checked near the seed:
+/// The balance just below `seed` (a balance found before, above
+/// `bare`), when the seed brackets one; `None` sends the search back to
+/// the scan from `bare`:
 ///
-/// - below zero at the seed, the balance is above it: the scan goes on
-///   up from the seed, with its own steps;
 /// - at or above zero at the seed and below zero one tolerance under it,
 ///   the seed is the upper end of a bracket of the tolerance's width,
 ///   what [`regula_falsi`] returns: the seed is the balance, bit for bit,
@@ -195,44 +173,40 @@ enum Seeded {
 /// - at or above zero there too and below zero one scan step under the
 ///   seed (`seed / scan_ratio`, the widest bracket the scan solves in),
 ///   the balance is solved by [`regula_falsi`] in that bracket;
-/// - otherwise the balance moved more than a scan step down, and the
-///   search is lost.
+/// - below zero at the seed (the balance is above it, or a colder one
+///   appeared), or at or above zero a scan step under it: `None`.
 ///
-/// The scan picks the first crossing on its steps from `bare`; the seed
-/// checks no point between `bare` and the bracket. So a seeded search
-/// finds the scan's balance unless a second, colder balance has appeared
-/// below the bracket since the seed was found (a pair of roots of
-/// `excess` wider than a scan step below the last balance, for an air
-/// close to the last one). That limit is the seed's, a departure from
-/// the scan (#793).
+/// The seed never climbs from where it lands: a seed between two
+/// balances would climb to the warmer one, and a stale one could climb
+/// to water's critical point and lose a balance that exists. The scan
+/// picks the first crossing on its steps from `bare`; the seed checks no
+/// point between `bare` and its bracket, so it finds the scan's balance
+/// unless the excess also crosses zero below the bracket: a colder
+/// balance, wider than a scan step, under one the seed brackets. The
+/// body forgets its seed at the start of each fixed point
+/// ([`super::settle::settle`]), so a seed comes from the same branch and
+/// CO₂; that limit is the seed's, a departure from the scan (#793).
 fn seeded(
     excess: &mut impl FnMut(f64) -> f64,
     seed: f64,
     bare: f64,
     numerics: &Numerics,
-) -> Seeded {
+) -> Option<f64> {
     let solver = numerics.solver;
-    let at = Point {
-        x: seed,
-        f: excess(seed),
-    };
-    if at.f < 0.0 {
-        return Seeded::Below(at);
+    if excess(seed) < 0.0 {
+        return None;
     }
     let x = (seed - solver.tolerance.0).max(bare);
     let near = Point { x, f: excess(x) };
     if near.f < 0.0 {
-        return Seeded::Root(seed);
+        return Some(seed);
     }
     let x = (seed / numerics.scan_ratio).max(bare);
     if x >= near.x {
-        return Seeded::Lost;
+        return None;
     }
     let far = Point { x, f: excess(x) };
-    if far.f >= 0.0 {
-        return Seeded::Lost;
-    }
-    Seeded::Root(regula_falsi(excess, far, near, solver.tolerance.0, solver.iterations).x)
+    (far.f < 0.0).then(|| regula_falsi(excess, far, near, solver.tolerance.0, solver.iterations).x)
 }
 
 /// The air and temperature of `body`'s surface under `starlight` when its

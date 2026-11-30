@@ -4521,34 +4521,38 @@ absorbs, by steps of at most `SCAN_RATIO`. A climate solves it again and
 again for airs that differ little (the condensation loop, the albedo's
 fixed point), and on Titan the scan spent about 7 of its 12 evaluations
 climbing from about 75 K to the same root near 92 K. Since #793 the body
-keeps the last balance it found and the next search starts from it:
+keeps the last balance it found in its fixed point (it forgets it when
+a fixed point starts, so a seed comes from the same branch and CO₂),
+and the next search tries it first:
 
-- below zero at the seed, the scan goes on up from the seed, by its own
-  steps;
 - at or above zero at the seed and below zero one `TOLERANCE` under it,
   the seed is the balance, bit for bit (the upper end of a bracket of
   the tolerance's width, what the root search returns);
 - at or above zero there too and below zero one scan step under it
   (`seed / SCAN_RATIO`), the root search solves that bracket;
-- otherwise the scan starts from the grey body.
+- otherwise, below zero at the seed included, the scan starts from the
+  grey body.
 
-The scan's rule is the first crossing on its steps from the grey body.
-The seed checks no point between the grey body and its bracket, so it
-finds the scan's balance unless a second, colder balance has appeared
-below the bracket since the seed was found (a pair of roots wider than
-a scan step, below the last balance, for an air close to the last one).
+The seed never climbs from where it lands: a seed between two balances
+would climb to the warmer one, and a stale seed could climb to water's
+critical point and lose a balance that exists. The scan's rule is the
+first crossing on its steps from the grey body. The seed checks no
+point between the grey body and its bracket, so it finds the scan's
+balance unless the excess also crosses zero below that bracket: a
+colder balance, wider than a scan step, under one the seed brackets.
 That is the departure the seed accepts for its speed: on Titan's settle
-the evaluations of the climate's excess fall from 505 to 208
+the evaluations of the climate's excess fall from 505 to 193, with the
+condensation's tolerance below
 (`a_seeded_balance_finds_the_scans_first_balance` holds the rule on a
-synthetic excess with two balances).
+synthetic excess with two balances, seeds between them included).
 
 The condensation loop's own search (`settle::under_light`) stops at
 `CONDENSE_TOLERANCE`, the balance's `TOLERANCE`, since #793: each of its
 points solves a climate good only to that tolerance, and legacy's
 hundredth of it made Titan's search land 6 or 7 times on the same
 0.01 K, each on an air a few bits apart that missed the column cache.
-On Titan's settle the climates solved fall from 46 to 30 and the
-columns computed from 211 to 167, for the same temperature.
+With the seed, Titan's settle solves 30 climates instead of 42 and
+computes 196 columns instead of 464.
 
 #### Tidally locked rotators (issues #672 and #675)
 

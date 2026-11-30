@@ -838,6 +838,9 @@ pub(crate) fn albedo_fixed_point<M: AlbedoMap>(
 /// temperature of the light it took ([`substellar_temperature`]) when the
 /// body is tidally locked.
 pub(crate) fn settle(body: &mut ClimateBody, start: (Fraction, Fraction)) -> Settle {
+    // Each fixed point seeds its wet balances with its own (#793): a
+    // seed from another branch or CO₂ would only be tried in vain.
+    body.last_balance = None;
     let numerics = body.numerics;
     let fixed = albedo_fixed_point(body, (start.0.get(), start.1.get()), &numerics);
     let (albedo, emissivity, pass) = (fixed.albedo, fixed.emissivity, fixed.climate);

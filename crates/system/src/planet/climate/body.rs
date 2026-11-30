@@ -158,7 +158,8 @@ pub(crate) struct ClimateBody<'a> {
     /// it: the pass it belongs to is then not converged.
     pub collapse_capped: bool,
     /// The last balance the wet balance found on the climate's column,
-    /// which seeds the next one ([`super::wet::first_balance`], #793).
+    /// which seeds the next one ([`super::wet::first_balance`], #793);
+    /// cleared at the start of each fixed point ([`super::settle::settle`]).
     pub last_balance: Option<Kelvin>,
     pub columns: ColumnCache,
     pub shortwave: ShortwaveCache,
