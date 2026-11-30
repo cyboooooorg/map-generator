@@ -13,7 +13,7 @@ use std::collections::BTreeSet;
 use regression::{LoggedRead, Reference, digest, reference_requests, references};
 use science::escape::MIN_ENVELOPE;
 use science::surface::ICE_LINE_TEMPERATURE;
-use science::units::Gyr;
+use science::units::{Gyr, Metre};
 use serde_json::{Value, json};
 use system::planet::{ALBEDO_TOLERANCE_K, Chain, is_giant, model};
 use system::{ArchetypeId, ENGINE_VERSION, Placement, generate_with};
@@ -23,6 +23,10 @@ use timeline::{
     NodeValueOf, Origin, PlanetState, SEASON_STEPS, Seed, SystemNumber, Timeline, Trace,
     ZONAL_BANDS, ZonalClimate,
 };
+use world::climate::{BAND_WIDTH, Forcing, SEA_ICE, band_value, fields, steps};
+use world::fields::Values;
+use world::grid::Grid;
+use world::relief::sea_mask;
 
 /// Definition: the index of the `earth-like` request in
 /// `regression::reference_requests()` (seed 7).
@@ -92,6 +96,8 @@ fn the_reference_planets() {
     boiled_off_placements_end_bare();
     every_surface_has_a_zonal_climate();
     land_and_sea_annual_means_are_equal();
+    the_map_mean_matches_the_global_mean();
+    the_sea_ice_bounds_its_zone();
     the_ice_edge_is_where_the_profile_crosses_t_ice();
     the_seasonal_solve_runs_once_per_planet();
     the_diffusion_reads_the_surface_temperature();
@@ -890,6 +896,173 @@ fn land_and_sea_annual_means_are_equal() {
         both > 0,
         "no reference planet has both a land and a sea column"
     );
+}
+
+/// Definition: the cells per face side of the grid the map checks lay
+/// their profile on (1 536 cells): coarse on purpose, the quadrature
+/// term of each check measures what that costs.
+const CHECK_GRID: u32 = 16;
+
+/// The grid's area-weighted mean of `rows` read at each cell's `x`
+/// ([`band_value`]), minus the interpolant's exact mean over `x`
+/// (`x = sin φ` is uniform in area): the quadrature error of the grid,
+/// computed on the profile itself. The interpolant is piecewise linear
+/// between band centres and extended linearly beyond the outermost ones,
+/// so its exact integral is the trapezoids between `-1`, the inner
+/// centres and `1`.
+fn quadrature_error(grid: &Grid, rows: &[f64; ZONAL_BANDS]) -> f64 {
+    let (mut sum, mut total) = (0.0, 0.0);
+    for k in 0..grid.cell_count() {
+        sum += grid.area(k) * band_value(rows, grid.point(k)[2]);
+        total += grid.area(k);
+    }
+    let centre = |i: usize| -1.0 + (i as f64 + 0.5) * BAND_WIDTH;
+    let mut knots = vec![-1.0];
+    knots.extend((1..ZONAL_BANDS - 1).map(centre));
+    knots.push(1.0);
+    let exact: f64 = knots
+        .windows(2)
+        .map(|w| (w[1] - w[0]) * (band_value(rows, w[0]) + band_value(rows, w[1])) / 2.0)
+        .sum::<f64>()
+        / 2.0;
+    (sum / total - exact).abs()
+}
+
+/// The map's annual mean, with the height term added back, is the
+/// timeline's global mean surface temperature, within the interpolation
+/// error between bands plus the grid's quadrature. A hand-built height
+/// ramp and `relief::sea_mask` lay land and sea; neither moves an annual
+/// mean (the land and sea rows have equal annual means), so only the
+/// numerics can. The tolerance is derived in
+/// `docs/science/surface-temperature.md`, "The check of the map's mean":
+/// `M` is the largest second difference of the annual band means over
+/// `h^2`; 35/36 of the area is interior (`h^2 M / 8 + h^2 M / 24`), 1/36
+/// polar, extrapolated (`3 h^2 M / 8 + h^2 M / 24`).
+fn the_map_mean_matches_the_global_mean() {
+    let grid = Grid::new(CHECK_GRID);
+    let h = BAND_WIDTH;
+    let mut checked = 0;
+    for (_, r, placement, state, _) in planets() {
+        let Ok(forcing) = Forcing::read(state) else {
+            continue;
+        };
+        let surface = state.surface.as_ref().unwrap();
+        let share = surface.water.ocean_share.as_ref().map(|s| *s.value());
+        let radius = Metre::from(*state.bulk.radius.value());
+        // A ramp over the cell index in a prime stride: land and sea,
+        // from -4 km to +4 km, in no relation to the latitude.
+        let height: Vec<f32> = (0..grid.cell_count())
+            .map(|k| ((k * 37) % 101) as f32 * 80.0 - 4000.0)
+            .collect();
+        let sea = sea_mask(&height, share);
+        let map = steps(&forcing, &grid, radius, &height, &sea);
+        let (mut sum, mut total) = (0.0, 0.0);
+        for k in 0..grid.cell_count() {
+            let annual = (0..SEASON_STEPS)
+                .map(|s| f64::from(map.at(s, k)))
+                .sum::<f64>()
+                / SEASON_STEPS as f64;
+            // The datum's temperature: the height term added back on
+            // land only (a sea cell is not cooled with depth).
+            let datum = if sea[k] == 1 {
+                annual
+            } else {
+                annual + forcing.lapse * f64::from(height[k])
+            };
+            sum += grid.area(k) * datum;
+            total += grid.area(k);
+        }
+        let mean = sum / total;
+        let published = surface.climate.surface_temperature.value().0;
+        let zonal = zonal(state).unwrap().profile.value();
+        let annual: [f64; ZONAL_BANDS] = std::array::from_fn(|b| {
+            (0..SEASON_STEPS).map(|s| zonal.land(b, s).0).sum::<f64>() / SEASON_STEPS as f64
+        });
+        let m = (1..ZONAL_BANDS - 1)
+            .map(|b| (annual[b - 1] - 2.0 * annual[b] + annual[b + 1]).abs() / (h * h))
+            .fold(0.0, f64::max);
+        let interior = h * h * m / 8.0 + h * h * m / 24.0;
+        let polar = 3.0 * h * h * m / 8.0 + h * h * m / 24.0;
+        let tolerance = 35.0 / 36.0 * interior + polar / 36.0 + quadrature_error(&grid, &annual);
+        eprintln!(
+            "{}: map {mean:.4} K, timeline {published:.4} K, gap {:.4} K, tolerance {tolerance:.4} K (M {m:.1})",
+            name(r, placement),
+            (mean - published).abs()
+        );
+        assert!(
+            (mean - published).abs() <= tolerance,
+            "{}: the map's mean {mean} K, the timeline's {published} K, tolerance {tolerance} K",
+            name(r, placement)
+        );
+        checked += 1;
+    }
+    assert!(checked > 0, "no reference planet has a zonal climate");
+}
+
+/// The area share of the cells inside a cap or belt edge, all cells
+/// counted (land and sea), against the zone the edge bounds, `1 - x` for
+/// a cap and `x` for a belt (`x = sin φ`, uniform in area), within the
+/// grid's quadrature: the area of the cells that straddle the edge's
+/// latitude, the only ones a centre can misclassify.
+fn the_sea_ice_bounds_its_zone() {
+    let grid = Grid::new(CHECK_GRID);
+    let sphere = 4.0 * std::f64::consts::PI;
+    let mut checked = 0;
+    for (_, r, placement, state, _) in planets() {
+        let Ok(forcing) = Forcing::read(state) else {
+            continue;
+        };
+        let (edge, zone) = match forcing.ice_edge {
+            IceEdge::Cap { x } => (x, 1.0 - x),
+            IceEdge::Belt { x } => (x, x),
+            _ => continue,
+        };
+        let radius = Metre::from(*state.bulk.radius.value());
+        let cells = grid.cell_count();
+        let height = vec![0.0_f32; cells];
+        let sea = vec![1_u8; cells];
+        let map = steps(&forcing, &grid, radius, &height, &sea);
+        let stored = fields(&map, &forcing, &grid, &sea).unwrap();
+        let (_, ice) = &stored[3];
+        let Values::U8(ice) = &ice.values else {
+            panic!("the sea ice is u8")
+        };
+        assert_eq!(SEA_ICE, "climate.sea-ice");
+        let inside: f64 = (0..cells)
+            .filter(|&k| ice[k] == 1)
+            .map(|k| grid.area(k))
+            .sum::<f64>()
+            / sphere;
+        // The straddlers: cells whose corners lie on both sides of the
+        // edge's |x|.
+        let straddling: f64 = (0..cells)
+            .filter(|&k| {
+                let (face, i, j) = (
+                    k / (CHECK_GRID * CHECK_GRID) as usize,
+                    k % CHECK_GRID as usize,
+                    k / CHECK_GRID as usize % CHECK_GRID as usize,
+                );
+                let zs: Vec<f64> = [(-0.5, -0.5), (0.5, -0.5), (-0.5, 0.5), (0.5, 0.5)]
+                    .iter()
+                    .map(|(dx, dy)| grid.point_at(face, i as f64 + dx, j as f64 + dy)[2].abs())
+                    .collect();
+                zs.iter().any(|&z| z < edge) && zs.iter().any(|&z| z >= edge)
+            })
+            .map(|k| grid.area(k))
+            .sum::<f64>()
+            / sphere;
+        eprintln!(
+            "{}: ice {inside:.4}, zone {zone:.4}, tolerance {straddling:.4}",
+            name(r, placement)
+        );
+        assert!(
+            (inside - zone).abs() <= straddling,
+            "{}: the ice covers {inside} of the area, its zone {zone}, tolerance {straddling}",
+            name(r, placement)
+        );
+        checked += 1;
+    }
+    assert!(checked > 0, "no reference planet has a cap or a belt");
 }
 
 /// The band holding `x`, `-1 <= x <= 1`.
