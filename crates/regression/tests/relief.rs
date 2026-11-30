@@ -335,8 +335,9 @@ fn wet_plate_worlds_have_earths_hurst_exponent(planets: &[Laid]) {
     // doi:10.1016/j.icarus.2018.07.005), Table 2: H above about 10 km is
     // 0.479 on Earth. Asserted within 0.08, deliberately loose: one seed
     // of a 60 km world measures H over only four lags, so the estimate
-    // scatters. Mars's 0.53 stays printed in tier 3 (#636): no reference
-    // is a Mars analogue.
+    // scatters. Mars's 0.53 is asserted in tier 3 on a wet Mars-like
+    // world (`crates/world/tests/relief_heavy.rs`): no reference is a
+    // Mars analogue.
     let mut failures = Vec::new();
     for planet in wet_plates(planets) {
         let (h, f) = hurst(planet);

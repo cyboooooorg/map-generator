@@ -142,15 +142,20 @@ fn displaced(p: [f64; 3], angle: f64) -> [f64; 3] {
 /// The crust line is its area quantile that leaves [`continental_share`]
 /// of the area above it; the cells above are the thick crust.
 ///
-/// On a world with liquid the noise is then centred within each province:
-/// the area-weighted mean of the province is subtracted from its cells, so
-/// that the step between the provinces is the Airy step of [`continents`]
-/// alone (the mask is the noise cut at its own quantile: uncentred, the
-/// thick crust would carry the upper part of the noise and add its mean
-/// to the step). Each province is then scaled so that the mean Haar
+/// On a world with liquid the noise is then measured from the crust line:
+/// a cell's noise is its distance above the line times the scale of its
+/// province, so it is 0 on the line, positive on the thick crust and
+/// negative on the thin. Each province's scale is such that the mean Haar
 /// fluctuation of the noise at [`REFERENCE_WAVELENGTH`] is the analogue's
 /// [`amplitude`] in that province, times [`analogue_relief_scale`] of the
 /// gravity (the amplitude was measured at the analogue's own gravity).
+/// The height then rises with the noise across the line, so the boundary
+/// between the provinces stays sharp: the thick crust carries the upper
+/// part of the noise, and [`continents`] lowers its platform by the mean
+/// step that part already makes ([`carried_step`]). Centred within each
+/// province instead, the noise pulled the cells near the line across it,
+/// and the highlands counted by height fell short of the thick crust's
+/// share (#636).
 ///
 /// A dry world has no sea to level its plains, and no step: its noise is
 /// [`DRY_PLAINS`] per unit of the legacy's noise ([`LEGACY_PLAINS_OCTAVES`])
@@ -167,8 +172,9 @@ pub(crate) fn continent_noise(grid: &Grid, seed: Seed, forcing: &Forcing) -> (Ve
         .map(|k| octs.fbm(grid.point(k)) as f32)
         .collect();
     let share = continental_share(forcing.analogue).get();
-    let line = area_quantile(grid, &unit, 1.0 - share);
-    let mask: Vec<bool> = unit.iter().map(|&v| v > line).collect();
+    let cut = area_quantile(grid, &unit, 1.0 - share);
+    let mask: Vec<bool> = unit.iter().map(|&v| v > cut).collect();
+    let line = f64::from(cut);
     if forcing.ocean_share.is_none() {
         let scale = DRY_PLAINS.0
             * legacy_unit(LEGACY_PLAINS_OCTAVES, persistence(1.0))
@@ -181,24 +187,28 @@ pub(crate) fn continent_noise(grid: &Grid, seed: Seed, forcing: &Forcing) -> (Ve
     }
     let haar = haar_fluctuation(grid, &octs, forcing, h);
     let gravity = analogue_relief_scale(forcing.gravity, forcing.analogue);
-    let level = |province: Province| {
-        let thick = province == Province::Thick;
-        let mean = province_mean(grid, &unit, &mask, thick);
-        let scale = if haar > 0.0 {
+    let scale = |province: Province| {
+        if haar > 0.0 {
             amplitude(forcing.analogue, province).0 * gravity / haar
         } else {
             0.0
-        };
-        (mean, scale)
+        }
     };
-    let (thick, thin) = (level(Province::Thick), level(Province::Thin));
+    let (thick, thin) = (scale(Province::Thick), scale(Province::Thin));
     let noise = (0..grid.cell_count())
         .map(|k| {
-            let (mean, scale) = if mask[k] { thick } else { thin };
-            ((f64::from(unit[k]) - mean) * scale) as f32
+            let scale = if mask[k] { thick } else { thin };
+            ((f64::from(unit[k]) - line) * scale) as f32
         })
         .collect();
     (noise, mask)
+}
+
+/// The mean step, in metres, between the thick and the thin crust that
+/// `noise` makes by itself: the area-weighted mean of the noise over the
+/// thick cells of `mask` less its mean over the thin ones.
+pub(crate) fn carried_step(grid: &Grid, noise: &[f32], mask: &[bool]) -> f64 {
+    province_mean(grid, noise, mask, true) - province_mean(grid, noise, mask, false)
 }
 
 /// The area-weighted mean of `values` over the cells whose `mask` is `on`;
@@ -251,18 +261,26 @@ pub(crate) fn haar_fluctuation(grid: &Grid, octs: &Octaves, forcing: &Forcing, h
 /// The continents of a body: its height in metres per cell, and the mask of
 /// the continental cells. Uses the seed `body.derive("relief.continents")`.
 ///
-/// A continental cell (thick crust, [`continent_noise`]) stands on the
-/// Airy platform, [`floating_height`] of the thick crust, reached from the
-/// coast at the slope [`CONTINENTAL_SLOPE`]; the sea floor is the datum, 0.
-/// The noise, centred within each province, is added everywhere. A dry
-/// world (no ocean) keeps only the noise, its plains.
+/// A continental cell (thick crust, [`continent_noise`]) stands on a
+/// platform reached from the coast at the slope [`CONTINENTAL_SLOPE`]; the
+/// sea floor is the datum, 0. The noise is added everywhere, and the
+/// platform is the Airy step, [`floating_height`] of the thick crust, less
+/// the mean step the noise already makes ([`carried_step`]), so that the
+/// provinces' mean heights differ by Airy's step; never below 0, which
+/// would sink the thick crust's lowest cells under the thin crust's
+/// highest. The noise grows as gravity falls ([`analogue_relief_scale`])
+/// and Airy's step does not: on a light enough wet world (an Earth
+/// analogue under about 0.4 g) the platform is 0 and the mean step
+/// exceeds Airy's by what the noise carries beyond it. A dry world (no ocean) keeps only the noise, its plains.
 pub fn continents(grid: &Grid, body: Seed, forcing: &Forcing) -> (Vec<f32>, Vec<bool>) {
     let (noise, mask) = continent_noise(grid, body.derive("relief.continents"), forcing);
     if forcing.ocean_share.is_none() {
         return (noise, mask);
     }
     let crust = crust(forcing.analogue);
-    let platform = floating_height(&crust, crust.continental_thickness).0;
+    let platform = (floating_height(&crust, crust.continental_thickness).0
+        - carried_step(grid, &noise, &mask))
+    .max(0.0);
     let ocean: Vec<bool> = mask.iter().map(|&m| !m).collect();
     let distance = distance_to(grid, forcing.radius, &ocean, None);
     let rise = CONTINENTAL_SLOPE.0.tan();
@@ -307,10 +325,10 @@ pub fn highlands(grid: &Grid, body: Seed) -> Vec<f32> {
 /// over the cells it is drawn on (so its highest crest is 1, and the
 /// highest summit stands [`MOUNTAIN_RELIEF`] above its plateau, as that
 /// height is defined), times `weight` (the orogeny of the plates, or
-/// [`highlands`] on a world without; on a plate world [`super::generate`]
-/// passes the orogeny of the continental cells only, 0 on oceanic crust,
-/// since an oceanic cell has no plateau to stand on), times [`MOUNTAIN_RELIEF`] and
-/// [`relief_scale`], in metres per cell. Uses
+/// [`highlands`] on a world without; [`super::generate`] passes it on the
+/// continental cells only, 0 on oceanic crust, on a plate world and on a
+/// wet world without plates, since an oceanic cell has no plateau to stand
+/// on), times [`MOUNTAIN_RELIEF`] and [`relief_scale`], in metres per cell. Uses
 /// `body.derive("relief.mountains")`.
 ///
 /// # Panics

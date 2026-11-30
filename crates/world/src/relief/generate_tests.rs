@@ -132,6 +132,34 @@ fn mountains_rise_on_continental_cells_only() {
 }
 
 #[test]
+fn a_wet_world_without_plates_raises_its_highlands_on_thick_crust() {
+    // #636: a range on the thin crust would lift lowland cells above the
+    // dichotomy's line. A dry world has no step, so its highlands ignore
+    // the crusts.
+    let grid = Grid::new(24);
+    let seed = Seed::new(5);
+    let mut trace = Trace::new();
+    let wet = Forcing::read(&crate::fixtures::mars_relief_fixture(&mut trace, Some(0.3))).unwrap();
+    let dry = Forcing {
+        ocean_share: None,
+        ..wet
+    };
+    let (_, continental) = continents(&grid, seed, &wet);
+    let all = highlands(&grid, seed);
+    let on_wet = plateless_weight(&grid, seed, &wet, &continental);
+    let on_dry = plateless_weight(&grid, seed, &dry, &continental);
+    assert!(
+        (0..grid.cell_count()).any(|k| !continental[k] && all[k] > 0.0),
+        "some highlands fall on thin crust"
+    );
+    for k in 0..grid.cell_count() {
+        let want = if continental[k] { all[k] } else { 0.0 };
+        assert_eq!(on_wet[k], want, "wet, cell {k}");
+    }
+    assert_eq!(on_dry, all);
+}
+
+#[test]
 fn a_dry_world_has_no_sea_cell() {
     let h = [-3.0_f32, -1.0, 0.0, 2.0];
     assert_eq!(sea_mask(&h, None), vec![0; 4]);
