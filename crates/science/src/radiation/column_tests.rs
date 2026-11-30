@@ -1467,9 +1467,10 @@ const THICK_N2: f64 = 80.0;
 /// 305 to 450 K (CO₂'s) radiated NaN: both ranges hold sweep points.
 const CRITICAL_SWEEP_COARSE_K: (u32, u32, u32) = (250, 450, 10);
 
-/// Definition: the fine surfaces of the critical-point sweep, K, from 300
-/// to 310 by 0.5: they bracket CO₂'s critical point (304.13 K), where
-/// the column's step crosses it however the grid falls.
+/// Definition: the fine surfaces of the critical-point sweep, in
+/// half-kelvins (600 to 620, the surfaces 300 to 310 K by 0.5 K): they
+/// bracket CO₂'s critical point (304.13 K), where the column's step
+/// crosses it however the grid falls.
 const CRITICAL_SWEEP_FINE_K: (u32, u32) = (600, 620);
 
 /// Definition: the surface where the runaway's N₂ crossed its critical
