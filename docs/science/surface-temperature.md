@@ -38,13 +38,13 @@ Lake Baikal: the seasons reach their inland size over about 680 km
 ### The ground is not the air
 
 A lapse rate usually means how fast the *air* cools with height: 9.8 °C
-per km for dry air rising, about 6.5 °C per km in the standard
-atmosphere. The map needs another number: how much colder the time-mean
-temperature of the *ground* is on a high cell than on a low one. Fan et
-al. (2023) call it the surface lapse rate, the slope of the mean surface
-temperature $T_s$ against the elevation $Z_s$, and compare it with the
-dry adiabat $g / c_p$ ($g$ the gravity, $c_p$ the air's heat capacity
-per kilogram):
+per km for dry air rising, 6.5 °C per km in the standard atmosphere's
+troposphere (U.S. Standard Atmosphere 1976). The map needs another
+number: how much colder the time-mean temperature of the *ground* is on
+a high cell than on a low one. Fan et al. (2023) call it the surface
+lapse rate, the slope of the mean surface temperature $T_s$ against the
+elevation $Z_s$, and compare it with the dry adiabat $g / c_p$ ($g$ the
+gravity, $c_p$ the air's heat capacity per kilogram):
 
 $$
 \Gamma_s = -\frac{dT_s}{dZ_s}, \qquad
@@ -134,7 +134,7 @@ land responds more quickly than over ocean, and this effect is
 propagated downwind" (Dwyer et al. 2012).
 
 None of these sources, nor the continentality indices (Stonevicius et
-al. 2018; Mikolaskova 2009), gives the distance in kilometres over which
+al. 2018; Mikolášková 2009), gives the distance in kilometres over which
 the sea's influence fades. Study 43 fitted it (see
 [Calibrations](#calibrations)).
 
@@ -217,12 +217,14 @@ interpolated linearly in $\log p_s$ between three points:
 | ≥ 2 bar | 0.50 | Forget et al. 2013: −2.5 over −5.05 K/km |
 
 A check it was not fitted on: at 1 bar the interpolation gives
-γ = 0.40. With the heat capacity `science` gives Earth's dry air, about
-1011 J kg⁻¹ K⁻¹, $g / c_p$ is 9.70 K/km and $\Gamma_s$ = 3.88 K/km
-(derived): at the lower edge of Minder et al.'s 3.9 to 5.2 and inside
-the −3 to −6.5 K/km Forget et al. quote for Earth. A body without air
-publishes a surface pressure of 0, which falls in the first row: γ = 0
-(the map clamps the pressure before taking its logarithm).
+γ = 0.40. With the heat capacity of the reference Earth's air (study
+37's gases, argon included, converted to partial pressures), about
+1004.7 J kg⁻¹ K⁻¹, $g / c_p$ is 9.76 K/km and $\Gamma_s$ = 3.90 K/km
+(derived): the lower edge of Minder et al.'s 3.9 to 5.2, and inside the
+−3 to −6.5 K/km Forget et al. quote for Earth. A body without air
+publishes a surface pressure of 0. The map sets γ = 0 for any
+$p_s \le$ 0.01 bar before it takes a logarithm, so the first row covers
+it.
 
 **Ice.** Sea ice and the zonal ice edge on the map are the timeline's
 published ice, the one its albedo used; the map does not choose its own.
@@ -244,14 +246,24 @@ calibrated: the test computes, on the profile it checks, the sum of
 
 1. the error of the interpolation between bands: at most
    $h^2 \max|T''| / 8$ for a linear interpolation between points $h$
-   apart (the standard bound, a definition);
+   apart (the error theorem of polynomial interpolation, Burden, Faires
+   & Burden 2016, § 3.1, with $\max|(x - a)(x - b)| = h^2/4$);
 2. the gap between a band's mean and the profile's value at the band's
    centre, if the scheme treats the band means as point values: at most
-   $h^2 \max|T''| / 24$ (derived the same way: the mean of a quadratic
-   over an interval of width $h$ exceeds its centre value by
-   $h^2 T'' / 24$);
+   $h^2 \max|T''| / 24$ (derived: the mean of a quadratic over an
+   interval of width $h$ exceeds its centre value by $h^2 T'' / 24$);
 3. the quadrature error of the map's grid, its area-weighted sum against
    the profile's exact mean, computed on the profile itself.
+
+Here $h = 2/36 = 1/18$ in $x = \sin\varphi$, the variable the bands
+are equal in, and $T'' = d^2T/dx^2$. $\max|T''|$ is estimated by the
+second differences of the band means over $h^2$; near a kink (the ice
+edge, the sea-ice step) that is an estimate, not a bound. If the plan
+of #797 interpolates in latitude instead, the bands are unequal (about
+3.2° at the equator, 19.2° for the polar band) and each interval needs
+its own width. Poleward of the outermost band centres
+($|x| > 1 - 1/36$) the scheme extrapolates and the first bound does not
+hold: the plan needs a term or a scheme of its own there.
 
 The second term came from checking study 43 against what #796
 publishes: the profile holds band means, not point values.
@@ -335,8 +347,12 @@ publishes: the profile holds band means, not point values.
    of Earth and Planetary Sciences* 44, 381–408,
    [doi:10.1146/annurev-earth-060115-012355](https://doi.org/10.1146/annurev-earth-060115-012355),
    preprint [arXiv:1606.02813](https://arxiv.org/abs/1606.02813).
-5. Spiga, A. et al., the Martian boundary layer over plains and plateaus,
-   AMS conference on Boundary Layers and Turbulence, paper 4A.6.
+5. Spiga, A., Forget, F., Lewis, S. R. & Hinson, D. P. 2010, the
+   structure and dynamics of the Martian boundary layer, 19th AMS
+   Symposium on Boundary Layers and Turbulence, Keystone, paper 4A.6,
+   [extended abstract](https://ams.confex.com/ams/pdfpapers/173485.pdf).
+   Amazonis (about −3.6 km) and Tharsis (about +2.5 km) have similar
+   surface temperatures.
 6. Leovy, C. 2001, "Weather and climate on Mars", *Nature* 412, 245–249,
    [doi:10.1038/35084192](https://doi.org/10.1038/35084192). Table 1.
 7. Seiff, A. & Kirk, D. B. 1977, "Structure of the atmosphere of Mars
@@ -365,8 +381,9 @@ publishes: the profile holds band means, not point values.
     atmospheric circulation", *Advances in
     Meteorology* 2018, 5746191,
     [doi:10.1155/2018/5746191](https://doi.org/10.1155/2018/5746191).
-13. Mikolaskova, K. 2009, continentality indices, *Geografie* 114(4),
-    350.
+13. Mikolášková, K. 2009, "A regression evaluation of thermal
+    continentality", *Geografie* 114(4), 350–362,
+    [doi:10.37040/geografie2009114040350](https://doi.org/10.37040/geografie2009114040350).
 14. Hijmans, R. J., Cameron, S. E., Parra, J. L., Jones, P. G. &
     Jarvis, A. 2005, "Very high resolution interpolated climate surfaces
     for global land areas", *International Journal of Climatology* 25,
@@ -384,6 +401,12 @@ publishes: the profile holds band means, not point values.
     stations of the coastal fit.
 18. Natural Earth, 10 m land polygons (`ne_10m_land`), for the stations'
     distances to the sea.
+19. NOAA, NASA & U.S. Air Force 1976, *U.S. Standard Atmosphere, 1976*,
+    NOAA-S/T 76-1562, Washington. The tropospheric lapse rate of
+    6.5 K/km.
+20. Burden, R. L., Faires, J. D. & Burden, A. M. 2016, *Numerical
+    Analysis*, 10th ed., Cengage, § 3.1 (the error of Lagrange
+    interpolation).
 
 The values marked "derived" were computed for study 43 from these
 sources. γ's lower bound and interpolation, and $L$, are calibrations
