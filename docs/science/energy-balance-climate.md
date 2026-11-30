@@ -107,7 +107,10 @@ state. Their worked case at 3.12 bar gives $D = 1.56\,D_0$, which the
 formula reproduces. Vladilo et al. (2013) use the same form. The engine
 takes $p$, $c_p$ and $m$ of the dry air: the vapour is left out of all
 three, against Earth's own dry air, and out of the air column's heat
-capacity $c_p\,p/g$ in the seasons too.
+capacity $c_p\,p/g$ in the seasons too. With issue #828, $c_p$ is read
+at the global mean surface temperature the solver already holds, and
+Earth's reference at 298.15 K
+([gas heat capacity](gas-heat-capacity.md)).
 
 Its tested range is narrow: WK97 keep a 24 h day and test up to about
 3 bar; Vladilo et al. run 1/3 to 3 bar. Spiegel et al. (2008) warn that

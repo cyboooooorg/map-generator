@@ -107,7 +107,9 @@ longwave against CERES (study 32)* below.
 The temperature of the layers is not free: the lower air is mixed by
 convection, so it follows an adiabat. Without condensation, a parcel
 that rises cools along the dry adiabat of its gas mixture, set by the heat
-capacities of its gases (NIST/JANAF values, Chase 1998). When the water
+capacities of its gases (NIST/JANAF values, Chase 1998), each at the
+local temperature once issue #828 lands
+([gas heat capacity](gas-heat-capacity.md)). When the water
 vapour of the parcel saturates, it condenses and releases its latent heat,
 and the parcel follows the moist adiabat instead
 (Pierrehumbert 2010, §2.7). With $r$ the vapour's mass mixing ratio, $L$

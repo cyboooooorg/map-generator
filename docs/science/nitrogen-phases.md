@@ -366,7 +366,9 @@ Item 3 landed with issue #741, in its own pull request:
   not feel (it follows the curve whatever `L`). The heat capacity is
   `N2_HEAT_CAPACITY`, 29.12 J/(mol·K) at 298 K; Span et al.'s ideal-gas
   table gives `c_p/R` = 3.5003 from 25 to 75 K (29.10 J/(mol·K), p. 1402),
-  so it holds at 60 K within 0.06 %.
+  so it holds at 60 K within 0.06 %. Issue #828 replaces it with the
+  JANAF table held at its 100 K row, 29.104, within 0.01 %
+  ([gas heat capacity](gas-heat-capacity.md)).
 - **The triple point.** The heat jumps there from the liquid's 6.10 to
   the frost's 6.64 kJ/mol, so the step that crosses 63.14 K is split
   there from the start (`column::n2_step`, through the `split_step` that
