@@ -398,6 +398,10 @@ fn mars_diffusion() {
     assert!((ratio / STUDY_MARS.0 - 1.0).abs() < STUDY_MARS.1, "{ratio}");
 }
 
+/// Definition check of the [`D_E`] calibration, not a source: Earth's
+/// air under Earth's sidereal day, its heat capacity read at
+/// [`DIFFUSION_REFERENCE_TEMPERATURE`] on both sides of Williams &
+/// Kasting's ratio, gets [`D_E`] exactly; no air gets none.
 #[test]
 fn earth_keeps_d_e_at_the_reference() {
     let at = DIFFUSION_REFERENCE_TEMPERATURE;

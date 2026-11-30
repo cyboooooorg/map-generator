@@ -146,7 +146,7 @@ A monatomic gas stores no heat in rotation: argon's heat capacity is
 1998, NIST-JANAF table Ar-001), $\tfrac52 R$, where N₂'s is 29.124 at
 298.15 K. With the slope written per mole, $d\ln T/d\ln p =
 R/c_p$ is 2/5 for pure argon against 0.286 for N₂; Earth's argon, 0.93 %
-of the moles, lowers the dry air's heat capacity from 29.18 to 29.09
+of the moles, lowers the dry air's heat capacity from 29.18 to 29.10
 J/(mol·K) at 298.15 K and steepens the dry slope by 0.3 % (derived from
 the tables' N₂, O₂ and Ar at their volume shares). The column's dry air
 counts it so (`AR_HEAT_CAPACITY`), with the other gases' heat capacities

@@ -641,17 +641,31 @@ mod tests {
         (HeatGas::Ch4, 450.0, 43.374),
     ];
 
+    /// Source: CO₂'s rows at 100, 200, 298.15 and 300 K, `(T, Cp)` in K
+    /// and J mol⁻¹ K⁻¹ (Chase 1998, NIST-JANAF table C-095, read
+    /// 2026-11-30).
+    const CO2_LOW_ROWS: [(f64, f64); 4] = [
+        (100.0, 29.208),
+        (200.0, 32.359),
+        (298.15, 37.129),
+        (300.0, 37.221),
+    ];
+
     /// A temperature on a row returns the row, not a blend with its
-    /// neighbour, and the two rows 1.85 K apart, 298.15 and 300 K, bound
-    /// a finite value between them (Review Focus 1 and 3 of the plan).
+    /// neighbour; between two rows the value is linear in temperature
+    /// (CO₂ at 150 K, midway between C-095's 100 and 200 K rows); and the
+    /// two rows 1.85 K apart, 298.15 and 300 K, bound a finite value
+    /// between them (Review Focus 1 and 3 of the plan).
     #[test]
     fn a_row_is_its_value_and_close_rows_blend() {
         for (gas, t, expected) in OFF_PAGE_ROWS {
             assert_eq!(molar_heat_capacity(gas, t), expected, "{gas:?} at {t} K");
         }
-        // CO₂ at 299 K, between 37.129 (298.15 K) and 37.221 (300 K).
+        let [(t100, c100), (t200, c200), (_, c298), (_, c300)] = CO2_LOW_ROWS;
+        let mid = molar_heat_capacity(HeatGas::Co2, (t100 + t200) / 2.0);
+        assert!((mid - (c100 + c200) / 2.0).abs() < 1e-12, "{mid}");
         let between = molar_heat_capacity(HeatGas::Co2, 299.0);
-        assert!(between > 37.129 && between < 37.221, "{between}");
+        assert!(between > c298 && between < c300, "{between}");
     }
 
     /// Every table starts at 100 K, ends at 6000 K and rises strictly in
@@ -664,12 +678,6 @@ mod tests {
             assert_eq!(rows[rows.len() - 1].0, TABLE_TOP_K, "{gas:?}");
             assert!(rows.windows(2).all(|w| w[0].0 < w[1].0), "{gas:?}");
         }
-    }
-
-    #[test]
-    fn between_rows_is_linear() {
-        let mid = (29.208 + 32.359) / 2.0; // CO₂, 100 and 200 K rows
-        assert!((molar_heat_capacity(HeatGas::Co2, 150.0) - mid).abs() < 1e-12);
     }
 
     /// Definition: the bottom and top of the JANAF tables as the app reads
@@ -799,14 +807,46 @@ mod tests {
         assert!((1.0 - cp / vira - under).abs() <= within, "{cp}");
     }
 
-    /// The model's Earth dry air ([`EARTH_DRY_AIR`]) moves by 0.03 %
+    /// Source: a Venus-like air, 96.5 % CO₂ and 3.5 % N₂ by volume (NASA
+    /// Venus Fact Sheet), at 737 K, J kg⁻¹ K⁻¹, worked by hand from the
+    /// JANAF rows, with a tolerance of 0.01:
+    ///
+    /// ```text
+    /// CO₂ (C-095): 49.564 + 0.37 (51.434 − 49.564) = 50.25590 J/(mol K)
+    /// N₂ (N-023):  30.754 + 0.37 (31.433 − 30.754) = 31.00523
+    /// mixture:     0.965 × 50.25590 + 0.035 × 31.00523 = 49.58213
+    /// molar mass:  0.965 × 44.009 + 0.035 × 28.014 = 43.44918 g/mol
+    /// c_p:         49.58213 / 43.44918e-3 = 1141.152 J/(kg K)
+    /// ```
+    ///
+    /// (0.37 = (737 − 700) / (800 − 700), between the 700 and 800 K rows.)
+    const VENUS_MIX_CP: (f64, f64) = (1141.152, 0.01);
+
+    /// Source: the Venus-like air of [`VENUS_MIX_CP`], bar by volume, and
+    /// its temperature, K.
+    const VENUS_MIX: (f64, f64, f64) = (0.965, 0.035, 737.0);
+
+    #[test]
+    fn a_co2_and_n2_mixture_at_737_k_is_worked_by_hand() {
+        let (co2, n2, t) = VENUS_MIX;
+        let air = PartialPressures {
+            co2,
+            n2,
+            ..PartialPressures::default()
+        };
+        let cp = air.dry_heat_capacity(Kelvin(t));
+        let (expected, within) = VENUS_MIX_CP;
+        assert!((cp - expected).abs() <= within, "{cp}");
+    }
+
+    /// The model's Earth dry air ([`EARTH_DRY_AIR`]) moves by 0.035 %
     /// between 288 and 298.15 K, and holds about 1011 J kg⁻¹ K⁻¹ at both
     /// (the page, "Check values", derived).
     #[test]
     fn earth_air_barely_moves() {
-        /// Source: the page's derived change, 0.03 %, with half its last
+        /// Source: the page's derived change, 0.035 %, with half its last
         /// digit.
-        const PAGE_CHANGE: (f64, f64) = (3e-4, 5e-5);
+        const PAGE_CHANGE: (f64, f64) = (3.5e-4, 5e-6);
         /// Source: the page's (and `gases.rs`'s) Earth dry air, about 1011
         /// J kg⁻¹ K⁻¹, with half its last digit.
         const PAGE_CP: (f64, f64) = (1011.0, 0.5);

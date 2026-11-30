@@ -40,7 +40,7 @@ pub const EARTH_SIDEREAL_DAY: Second = Second(2.0 * std::f64::consts::PI / EARTH
 /// [`EARTH_AIR`] is read in [`diffusion`]'s ratio: the JANAF tables'
 /// standard temperature, 298.15 K ([`STANDARD_TEMPERATURE`]), where every
 /// gas's heat capacity was held when [`D_E`] was fitted (the user's
-/// choice, study 45, § 4). Earth's air at its 288 K mean now gets 0.03 %
+/// choice, study 45, § 4). Earth's air at its 288 K mean now gets 0.035 %
 /// under [`D_E`], its heat capacity's change between the two
 /// (`docs/science/gas-heat-capacity.md`, "Check values").
 pub const DIFFUSION_REFERENCE_TEMPERATURE: Kelvin = STANDARD_TEMPERATURE;

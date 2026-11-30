@@ -116,11 +116,11 @@ fn earth_longwave_slope() {
     );
 }
 
-/// Source: Earth's dry air holds 0.03 % less heat at 288 K than at 298.15
+/// Source: Earth's dry air holds 0.035 % less heat at 288 K than at 298.15
 /// K (`docs/science/gas-heat-capacity.md`, "Check values", derived from
 /// the NIST-JANAF tables, Chase 1998), with half its last digit: the
 /// share by which its diffusion falls under `D_E`'s reference.
-const EARTH_CP_288_UNDER_STANDARD: (f64, f64) = (3e-4, 5e-5);
+const EARTH_CP_288_UNDER_STANDARD: (f64, f64) = (3.5e-4, 5e-6);
 
 #[test]
 fn earth_co_albedos() {

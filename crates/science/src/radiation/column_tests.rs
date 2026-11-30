@@ -902,11 +902,12 @@ fn airless_rest_falls_back_to_nitrogen_at_t() {
     ));
 }
 
-/// Argon's heat capacity, 5/2 R (Chase 1998 through the NIST WebBook),
+/// Argon's heat capacity, 5/2 R (Chase 1998, NIST-JANAF table Ar-001),
 /// sets the dry slope `d ln T / d ln p = R / c_p` of pure argon at 2/5,
 /// and Earth's argon, 0.93 % of its dry air's moles, lowers the air's
-/// heat capacity from 29.18 to 29.09 J/(mol·K) (study 29, derived from
-/// the NIST heat capacities at the fact sheet's volume shares).
+/// heat capacity from 29.18 to 29.10 J/(mol·K) at 298.15 K (derived from
+/// the JANAF tables' N₂, O₂, Ar and CO₂ at the fact sheet's volume
+/// shares, `docs/science/radiative-transfer.md`).
 #[test]
 fn argon_has_a_monatomic_gass_heat_capacity() {
     /// Definition: a monatomic ideal gas, `c_p = 5/2 R`, so `R / c_p`.
@@ -930,13 +931,13 @@ fn argon_has_a_monatomic_gass_heat_capacity() {
         co2: 420e-6,
         ..PartialPressures::default()
     };
-    /// Source: study 29's heat capacity of Earth's dry air with its
-    /// argon, 29.09 J/(mol·K) (`docs/science/radiative-transfer.md`, on
-    /// argon's heat capacity), within 0.1 %: its last printed digit and
-    /// the code's heat capacities, rounded at 298.15 K.
-    const EARTH_DRY_CP: f64 = 29.09;
+    /// Source: the heat capacity of Earth's dry air with its argon at
+    /// 298.15 K, 29.10 J/(mol·K) (`docs/science/radiative-transfer.md`,
+    /// on argon's heat capacity, derived from the JANAF tables: 29.102),
+    /// with half its last printed digit.
+    const EARTH_DRY_CP: (f64, f64) = (29.10, 0.005);
     let cp = DryAir::of(&air, BARE_SURFACE_K).cp(STANDARD_TEMPERATURE.0);
-    assert!((cp / EARTH_DRY_CP - 1.0).abs() < 1e-3, "{cp}");
+    assert!((cp - EARTH_DRY_CP.0).abs() <= EARTH_DRY_CP.1, "{cp}");
     let without =
         DryAir::of(&PartialPressures { ar: 0.0, ..air }, BARE_SURFACE_K).cp(STANDARD_TEMPERATURE.0);
     assert!(without > cp, "{without} {cp}");
