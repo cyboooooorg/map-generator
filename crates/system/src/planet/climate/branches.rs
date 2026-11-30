@@ -15,6 +15,7 @@ use super::ClimateInputs;
 use super::Numerics;
 use super::body::ClimateBody;
 use super::settle::{Settle, frozen_at, settle, warm_start};
+use crate::planet::interior::InteriorError;
 use science::constants::PASCALS_PER_BAR;
 use science::snowball::snowball_chance;
 use science::surface::Liquid;
@@ -76,15 +77,15 @@ pub(crate) enum IcyStart {
 }
 
 /// What the icy start of `body` comes to at `co2`.
-fn icy_start(body: &mut ClimateBody, co2: Bar) -> IcyStart {
-    let climate = frozen_at(body, co2);
-    if !frozen_over(&climate) {
+fn icy_start(body: &mut ClimateBody, co2: Bar) -> Result<IcyStart, InteriorError> {
+    let climate = frozen_at(body, co2)?;
+    Ok(if !frozen_over(&climate) {
         IcyStart::Thaws
     } else if climate.cycles {
         IcyStart::Cycles
     } else {
         IcyStart::StaysFrozen
-    }
+    })
 }
 
 /// The thaw search between `low` bar, where the icy start stays frozen,
@@ -173,25 +174,45 @@ pub(crate) fn frozen_over(climate: &Settle) -> bool {
 /// ([`ClimateBody::greenhouse_co2`]), in the numerics' `thaw_steps`
 /// ([`thaw_search`]); none when that maximum never thaws it. An icy
 /// start that cycles holds no frozen balance and counts as thawed.
-pub(crate) fn branches(body: &mut ClimateBody) -> (Settle, Option<Bistable>) {
-    let start = warm_start(body);
+///
+/// # Errors
+///
+/// [`InteriorError::ThresholdUnbracketed`] from a start
+/// ([`warm_start`], [`frozen_at`]): the first, which stops the search.
+pub(crate) fn branches(
+    body: &mut ClimateBody,
+) -> Result<(Settle, Option<Bistable>), InteriorError> {
+    let start = warm_start(body)?;
     let warm = settle(body, start);
     if !body.wet() || warm.liquid != Some(Liquid::Water) {
-        return (warm, None);
+        return Ok((warm, None));
     }
     let froze = Bar(warm.air.co2);
     let steps = body.numerics.thaw_steps;
-    let Some((still_frozen, thaw)) = frozen_branch(
+    // The first error of an icy start: the search reads that start as
+    // thawed and the error is returned once it stops.
+    let mut failed = None;
+    let found = frozen_branch(
         body,
         froze.0,
         |body| {
             let inventory = body.inputs.air;
             body.greenhouse_co2(&inventory).0
         },
-        |body, co2| icy_start(body, Bar(co2)),
+        |body, co2| match icy_start(body, Bar(co2)) {
+            Ok(icy) => icy,
+            Err(error) => {
+                failed.get_or_insert(error);
+                IcyStart::Thaws
+            }
+        },
         steps,
-    ) else {
-        return (warm, None);
+    );
+    if let Some(error) = failed {
+        return Err(error);
+    }
+    let Some((still_frozen, thaw)) = found else {
+        return Ok((warm, None));
     };
     let (still_frozen, thaw) = (Bar(still_frozen), thaw.map(Bar));
     let chance = snowball_chance(thaw.map(|t| Bar(t.0 - froze.0)), body.inputs.volcanism);
@@ -201,13 +222,17 @@ pub(crate) fn branches(body: &mut ClimateBody) -> (Settle, Option<Bistable>) {
         thaw,
         chance,
     };
-    (warm, Some(bistable))
+    Ok((warm, Some(bistable)))
 }
 
 /// The climate of `inputs` with the snowball draw `draw` (uniform in
 /// (0, 1), `draws::snowball_draw`), under the solver's constants
 /// ([`solve_with`] of [`Numerics::DEFAULT`]).
-pub(crate) fn solve(inputs: &ClimateInputs, draw: f64) -> Solved {
+///
+/// # Errors
+///
+/// As [`solve_with`].
+pub(crate) fn solve(inputs: &ClimateInputs, draw: f64) -> Result<Solved, InteriorError> {
     solve_with(inputs, draw, &Numerics::DEFAULT)
 }
 
@@ -230,13 +255,22 @@ pub(crate) fn solve(inputs: &ClimateInputs, draw: f64) -> Solved {
 ///   note needs plates);
 /// - `Temperate` otherwise: dry bodies, and bodies with no plates such as
 ///   hydrocarbon or nitrogen sea worlds, included.
-pub(crate) fn solve_with(inputs: &ClimateInputs, draw: f64, numerics: &Numerics) -> Solved {
+///
+/// # Errors
+///
+/// [`InteriorError::ThresholdUnbracketed`] from a start ([`branches`],
+/// [`frozen_at`]).
+pub(crate) fn solve_with(
+    inputs: &ClimateInputs,
+    draw: f64,
+    numerics: &Numerics,
+) -> Result<Solved, InteriorError> {
     let mut body = ClimateBody::new(inputs, *numerics);
-    let (warm, bistable) = branches(&mut body);
+    let (warm, bistable) = branches(&mut body)?;
     let (settle, state) = match bistable {
         _ if inputs.runaway && inputs.water.0 > 0.0 => (warm, ClimateState::Runaway),
         Some(b) if draw < b.chance.get() => {
-            let frozen = frozen_at(&mut body, b.still_frozen);
+            let frozen = frozen_at(&mut body, b.still_frozen)?;
             let state = match (frozen_over(&frozen), b.thaw) {
                 (true, Some(_)) => ClimateState::Snowball,
                 (true, None) => ClimateState::Frozen,
@@ -248,9 +282,9 @@ pub(crate) fn solve_with(inputs: &ClimateInputs, draw: f64, numerics: &Numerics)
         None if body.wet() && inputs.plates && frozen_over(&warm) => (warm, ClimateState::Frozen),
         None => (warm, ClimateState::Temperate),
     };
-    Solved {
+    Ok(Solved {
         settle,
         state,
         bistable,
-    }
+    })
 }

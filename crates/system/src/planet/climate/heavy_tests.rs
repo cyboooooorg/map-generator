@@ -439,7 +439,7 @@ fn wet_at(
     au: f64,
     numerics: &Numerics,
 ) -> bool {
-    let solved = solve_with(&build(au, teff), WARM_DRAW, numerics);
+    let solved = solve_with(&build(au, teff), WARM_DRAW, numerics).unwrap();
     solved.settle.liquid == Some(Liquid::Water)
 }
 
@@ -547,8 +547,8 @@ fn one_greenhouse_search_on_a_condensing_air() {
     };
     let far = moved(&like, TITAN.orbit);
     let (kept, again) = (
-        solve_with(&far, WARM_DRAW, &Numerics::DEFAULT),
-        solve_with(&far, WARM_DRAW, &each),
+        solve_with(&far, WARM_DRAW, &Numerics::DEFAULT).unwrap(),
+        solve_with(&far, WARM_DRAW, &each).unwrap(),
     );
     let condensed = kept.settle.air;
     let on_inventory = ClimateBody::new(&far, Numerics::DEFAULT).greenhouse_co2(&condensed);
@@ -672,7 +672,7 @@ fn collapse_tolerance_is_converged() {
             co2: inputs.carbon.0,
             ..inputs.air
         };
-        let (_, (albedo, e)) = frozen_start(&mut body, inputs.carbon);
+        let (_, (albedo, e)) = frozen_start(&mut body, inputs.carbon).unwrap();
         let light = body.starlight(albedo);
         collapsed_climate(&mut body, light, &air, e)
     };
@@ -697,6 +697,7 @@ fn thaw_steps_is_converged() {
                 ..Numerics::DEFAULT
             },
         )
+        .unwrap()
         .bistable
         .and_then(|b| b.thaw)
         .expect("Earth's CO₂ thaws it")
@@ -999,7 +1000,7 @@ fn a_nitrogen_world_keeps_its_frost_and_its_liquid_over_a_range_of_light() {
     let start_at = |flux: f64| {
         let at = lit(&base, flux);
         let mut body = ClimateBody::new(&at, Numerics::DEFAULT);
-        super::settle::warm_start(&mut body)
+        super::settle::warm_start(&mut body).unwrap()
     };
     // Frozen: N₂ frost on the ground and no liquid. Melted: liquid N₂,
     // or (warmer still) the whole N₂ in the air.
@@ -1159,7 +1160,7 @@ fn the_thermostat_never_exceeds_the_outgassed_co2() {
     // CO₂ (issue #522) may take its air past what it outgassed: the
     // thermostat holds 288 K on a few bar of the outgassed.
     let inside = earth_at(THERMOSTAT_ORBIT);
-    let c = solve(&inside, WARM_DRAW).settle;
+    let c = solve(&inside, WARM_DRAW).unwrap().settle;
     assert!(c.air.co2 <= inside.air.co2, "{c:?} {:?}", inside.air);
     if !c.regulated {
         // Short of CO₂: all of it is in the air, and the water is liquid
@@ -1175,7 +1176,7 @@ fn the_thermostat_never_exceeds_the_outgassed_co2() {
     // Past the outer edge no CO₂ is enough: the planet freezes, and its
     // air keeps only the CO₂ its frozen surface does not frost out (#522).
     let past = earth_at(PAST_EDGE_ORBIT);
-    let c = solve(&past, WARM_DRAW).settle;
+    let c = solve(&past, WARM_DRAW).unwrap().settle;
     assert!(c.air.co2 <= past.air.co2, "{c:?}");
     assert!(c.air.co2 <= kept_co2(&c) * KEPT_ROOM, "{c:?}");
     assert!(!c.regulated, "{c:?}");
@@ -1340,7 +1341,7 @@ fn an_earth_track_planet_stays_temperate_to_the_maximum_greenhouse() {
     orbits.extend(EDGE_SHARES.map(|s| edge_orbit(edge, s)));
     let mut last = f64::INFINITY;
     for au in orbits {
-        let solved = solve(&earth_at(au), WARM_DRAW);
+        let solved = solve(&earth_at(au), WARM_DRAW).unwrap();
         let c = &solved.settle;
         println!(
             "{au:.3} AU: {:.1} K, CO₂ {:.3e} bar, {:?}, regulated {}",
@@ -1431,13 +1432,13 @@ fn co2_builds_up_past_the_outgassed_snapshot() {
     // frozen branch that a CO₂ thaws.
     let (orbit, warm) = edge_scan(edge)
         .into_iter()
-        .map(|au| (au, solve(&earth_at(au), WARM_DRAW)))
+        .map(|au| (au, solve(&earth_at(au), WARM_DRAW).unwrap()))
         .find(|(_, s)| s.bistable.is_some_and(|b| b.thaw.is_some()))
         .expect("an orbit with a snowball");
     let inputs = earth_at(orbit);
     let chance = warm.bistable.unwrap().chance.get();
-    let frozen = solve(&inputs, HALF * chance);
-    let pinned = solve(&inputs, COLD_DRAW);
+    let frozen = solve(&inputs, HALF * chance).unwrap();
+    let pinned = solve(&inputs, COLD_DRAW).unwrap();
     assert_eq!(frozen.settle, pinned.settle);
     assert_eq!(frozen.state, ClimateState::Snowball, "{frozen:?}");
     assert!(
@@ -1459,7 +1460,7 @@ fn a_frozen_state_no_co2_thaws_is_no_snowball() {
     orbits.push(edge - EDGE_MARGIN_AU);
     let (mut no_thaw, mut thaws) = (None, None);
     for au in orbits {
-        let solved = solve(&earth_at(au), COLD_DRAW);
+        let solved = solve(&earth_at(au), COLD_DRAW).unwrap();
         let Some(b) = solved.bistable else { continue };
         println!(
             "{au:.3} AU: thaw {:?}, froze {:?}, {:?}, {:.1} K",
@@ -1525,6 +1526,7 @@ fn snowballs_are_rare_near_earth_and_common_near_the_edge() {
     let edge = outer_edge_au(SUN, &Numerics::DEFAULT);
     let chance = |au: f64| {
         solve(&earth_at(au), WARM_DRAW)
+            .unwrap()
             .bistable
             .map(|b| b.chance.get())
     };
@@ -1534,7 +1536,7 @@ fn snowballs_are_rare_near_earth_and_common_near_the_edge() {
     println!("chance at 1.0 AU {near:.4}, at {far_orbit:.3} AU {far:.4}; edge {edge:.3} AU");
     assert!((0.013..=0.016).contains(&near), "{near}");
     assert!(far > near, "{far} vs {near}");
-    let beyond = solve(&earth_at(edge_orbit(edge, EDGE_SHARES[3])), WARM_DRAW);
+    let beyond = solve(&earth_at(edge_orbit(edge, EDGE_SHARES[3])), WARM_DRAW).unwrap();
     assert_eq!(beyond.bistable, None);
     assert_eq!(beyond.state, ClimateState::Frozen, "{beyond:?}");
 }
@@ -1553,7 +1555,7 @@ fn a_snowball_holds_the_co2_its_thermostat_reaches() {
             settle: c,
             state,
             bistable,
-        } = solve(&inputs, COLD_DRAW);
+        } = solve(&inputs, COLD_DRAW).unwrap();
         let Some(b) = bistable else { continue };
         let cap = ClimateBody::new(&inputs, Numerics::DEFAULT)
             .greenhouse_co2(&inputs.air)
@@ -1594,7 +1596,7 @@ fn a_planet_just_past_the_runaway_limit_runs_away_hot() {
     let inputs = inputs_from(&body, au, SUN, Some(NO_ESCAPE));
     assert!(inputs.runaway, "{inputs:?}");
     assert!(inputs.water.0 > 0.0, "{inputs:?}");
-    let solved = solve(&inputs, WARM_DRAW);
+    let solved = solve(&inputs, WARM_DRAW).unwrap();
     let t = solved.settle.temperature.0;
     println!("runaway at {au:.4} AU: {t:.1} K, {:?}", solved.state);
     assert_eq!(solved.state, ClimateState::Runaway, "{solved:?}");
@@ -2074,7 +2076,9 @@ fn collapse_step_is_converged() {
     let mut past = None;
     for i in 1..=SCAN_STEPS {
         let au = edge + SCAN_AU * i as f64;
-        let settled = solve_with(&moved(&like, au), WARM_DRAW, &Numerics::DEFAULT).settle;
+        let settled = solve_with(&moved(&like, au), WARM_DRAW, &Numerics::DEFAULT)
+            .unwrap()
+            .settle;
         let covered = settled
             .zonal
             .is_some_and(|z| matches!(z.extent.edge, Edge::Global));
@@ -2103,8 +2107,10 @@ fn collapse_step_is_converged() {
     for au in orbits.into_iter().flatten() {
         let far = moved(&like, au);
         let (a, b) = (
-            solve_with(&far, WARM_DRAW, &Numerics::DEFAULT).settle,
-            solve_with(&far, WARM_DRAW, &half).settle,
+            solve_with(&far, WARM_DRAW, &Numerics::DEFAULT)
+                .unwrap()
+                .settle,
+            solve_with(&far, WARM_DRAW, &half).unwrap().settle,
         );
         println!(
             "{au:.4} AU: {:.4} K against {:.4} K at half the step, CO2 {:.4} and {:.4} bar, \
@@ -2130,7 +2136,7 @@ fn collapse_step_is_converged() {
     for i in 0..SCAN_STEPS {
         let au = cool_edge - SCAN_AU * i as f64;
         let inputs = methane_earth_at(au, teff);
-        let solved = solve_with(&inputs, WARM_DRAW, &Numerics::DEFAULT);
+        let solved = solve_with(&inputs, WARM_DRAW, &Numerics::DEFAULT).unwrap();
         let warm = solved.settle;
         let (froze, still_frozen) = match solved.bistable {
             Some(Bistable {
@@ -2155,7 +2161,7 @@ fn collapse_step_is_converged() {
             }
         };
         let co2 = Bar((froze.0 * still_frozen.0).sqrt());
-        let icy = frozen_at(&mut ClimateBody::new(&inputs, Numerics::DEFAULT), co2);
+        let icy = frozen_at(&mut ClimateBody::new(&inputs, Numerics::DEFAULT), co2).unwrap();
         let settles = icy.converged && !icy.cycles && frozen_over(&icy);
         println!(
             "  {au:.4} AU: {:.4} K, cycles {}, bistable, icy start at {:.2} bar: {:.4} K, \
@@ -2182,7 +2188,8 @@ fn collapse_step_is_converged() {
     }
     for (au, co2, a) in frozen {
         let inputs = methane_earth_at(au, teff);
-        let frozen = |numerics: Numerics| frozen_at(&mut ClimateBody::new(&inputs, numerics), co2);
+        let frozen =
+            |numerics: Numerics| frozen_at(&mut ClimateBody::new(&inputs, numerics), co2).unwrap();
         // Half the step holds the rising cap. The falling step goes to the
         // secant's zero, with no constant to halve: the plain step, which
         // finds every root, holds it.

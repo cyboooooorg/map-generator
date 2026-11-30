@@ -294,7 +294,7 @@ fn collapse_iterations_is_converged() {
         co2: inputs.carbon.0,
         ..inputs.air
     };
-    let (_, (albedo, e)) = frozen_start(&mut body, inputs.carbon);
+    let (_, (albedo, e)) = frozen_start(&mut body, inputs.carbon).unwrap();
     let light = body.starlight(albedo);
     let c = collapsed_climate(&mut body, light, &air, e);
     let kept = co2_kept(&c.air, c.temperature);

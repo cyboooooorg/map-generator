@@ -140,7 +140,7 @@ fn earth_thresholds() {
     let inputs = earth_inputs();
     let mut body = ClimateBody::new(&inputs, Numerics::DEFAULT);
     let air = air_at(&mut body, EARTH_SURFACE);
-    let thresholds = body.thresholds(&air);
+    let thresholds = body.thresholds(&air).unwrap();
     println!("Earth's thresholds: {thresholds:?}");
     assert!(thresholds.converged, "{thresholds:?}");
     let (covered, free) = (thresholds.covered.0, thresholds.free.0);
@@ -166,7 +166,7 @@ fn a_high_tilt_body_belts() {
     let inputs = tilted(BELT_TILT);
     let mut body = ClimateBody::new(&inputs, Numerics::DEFAULT);
     let air = air_at(&mut body, EARTH_SURFACE);
-    let thresholds = body.thresholds(&air);
+    let thresholds = body.thresholds(&air).unwrap();
     println!("the 75° body's thresholds: {thresholds:?}");
     assert!(thresholds.converged, "{thresholds:?}");
     let (covered, free) = (thresholds.covered.0, thresholds.free.0);
@@ -187,7 +187,7 @@ fn a_dry_body_has_thresholds() {
     let air = air_at(&mut body, EARTH_SURFACE);
     let (free, ice) = body.co_albedos(EARTH_SURFACE, &air);
     assert_eq!(free, ice);
-    let thresholds = body.thresholds(&air);
+    let thresholds = body.thresholds(&air).unwrap();
     println!("the dry body's thresholds: {thresholds:?}, co-albedo {free:?}");
     let (covered, warm) = (thresholds.covered.0, thresholds.free.0);
     assert!(thresholds.converged, "{thresholds:?}");
@@ -213,4 +213,40 @@ fn the_cache_changes_nothing() {
     }
     assert_eq!(bits(&mut warm), cold);
     assert_eq!(bits(&mut warm), cold);
+}
+
+/// Definition: the dry air whose `T_free` the plain fixed point never
+/// settled (the hot, dry Earth of `chain_tests`'s asked composition, its
+/// air as the warm start's pass leaves it), weights in bar, a test input:
+/// 10.67 bar of CO₂ over 0.687 of N₂, with traces of SO₂ and Ar.
+const THICK_DRY_AIR: Weights = Weights {
+    n2: 0.687_149_687_478_149_5,
+    co2: 10.673_745_967_295_874,
+    h2o: 0.0,
+    ch4: 0.0,
+    nh3: 0.0,
+    so2: 0.001_364_635_308_578_676_2,
+    o2: 0.0,
+    ar: 0.000_744_170_723_611_214_8,
+};
+
+/// Definition: the orbit of that hot, dry Earth, 0.4 au (6.25 S⊕), a
+/// test input.
+const HOT_ORBIT_AU: f64 = 0.4;
+
+#[test]
+fn a_thick_dry_air_has_its_thresholds() {
+    // The plain fixed point `T ← end(T)` swung between 318 and 777 K for
+    // all its 200 steps on this air; the bracketed root settles.
+    let inputs = ClimateInputs {
+        air: THICK_DRY_AIR,
+        water: Kilogram(0.0),
+        runaway: true,
+        ..super::fixture::moved(&earth_inputs(), HOT_ORBIT_AU)
+    };
+    let mut body = ClimateBody::new(&inputs, Numerics::DEFAULT);
+    let thresholds = body.thresholds(&THICK_DRY_AIR).unwrap();
+    println!("the thick dry air's thresholds: {thresholds:?}");
+    assert!(thresholds.converged, "{thresholds:?}");
+    assert!(thresholds.covered.0 < thresholds.free.0, "{thresholds:?}");
 }

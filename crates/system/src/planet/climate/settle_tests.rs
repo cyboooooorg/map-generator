@@ -146,7 +146,7 @@ const FINER_ALBEDO: Kelvin = Kelvin(0.01);
 /// The climate of `inputs` settled from its warm start with `numerics`.
 pub(super) fn settled(inputs: &ClimateInputs, numerics: Numerics) -> Settle {
     let mut body = ClimateBody::new(inputs, numerics);
-    let start = warm_start(&mut body);
+    let start = warm_start(&mut body).unwrap();
     settle(&mut body, start)
 }
 
@@ -869,7 +869,7 @@ fn earth_near_its_snowball_threshold() {
         let flux = f64::from(thousandths) / 1000.0;
         let scaled = moved(&inputs, flux.powf(-0.5));
         let mut body = ClimateBody::new(&scaled, Numerics::DEFAULT);
-        let start = warm_start(&mut body);
+        let start = warm_start(&mut body).unwrap();
         let c = settle(&mut body, start);
         let extent = body.ice_extent(c.temperature, &c.air);
         println!(
@@ -902,7 +902,7 @@ fn frozen_at_uses_the_swapped_air() {
     // gives the body its own CO₂ back.
     let inputs = super::body_tests::earth_inputs();
     let mut body = ClimateBody::new(&inputs, Numerics::DEFAULT);
-    let (start, (albedo, _)) = frozen_start(&mut body, SWAPPED_CO2);
+    let (start, (albedo, _)) = frozen_start(&mut body, SWAPPED_CO2).unwrap();
     assert_eq!(body.co2, None);
     let swapped = Weights {
         co2: SWAPPED_CO2.0,
@@ -911,8 +911,8 @@ fn frozen_at_uses_the_swapped_air() {
     // A snowball is ice everywhere: the start's albedo is the one under
     // global ice, not the cap the branch's coldest end holds.
     assert_eq!(albedo, body.derived_albedo(start, &swapped, Ice::Full));
-    let (own, settled) = body.threshold(&swapped, Turning::Covered);
-    let (inventory, _) = body.threshold(&inputs.air, Turning::Covered);
+    let (own, settled) = body.threshold(&swapped, Turning::Covered).unwrap();
+    let (inventory, _) = body.threshold(&inputs.air, Turning::Covered).unwrap();
     println!(
         "the icy start: {:.3} K; T_cov {:.3} K with 1 bar of CO₂, {:.3} K on the inventory air",
         start.0, own.0, inventory.0

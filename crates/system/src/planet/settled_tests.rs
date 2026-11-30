@@ -522,7 +522,7 @@ fn an_oxygen_air_records_its_ozone() {
     let surface = bare.surface.as_mut().unwrap();
     surface.atmosphere.partial.insert(Gas::O2, o2);
     let inputs = ClimateInputs::of(&bare, &rot, Bar(0.0)).unwrap();
-    let solved = solve(&inputs, DRAW);
+    let solved = solve(&inputs, DRAW).unwrap();
     let c = record(&solved, &inputs, &bare, &rot, DRAW, &mut trace).unwrap();
     let ozone = nodes_of(&trace, codes::CLIMATE_OZONE_COLUMN);
     assert_eq!(ozone.len(), bare.trial.sources.len());
@@ -568,7 +568,7 @@ fn an_unreachable_thaw_records_no_infinity() {
             thaw: None,
             chance: Fraction::new(1.0).unwrap(),
         }),
-        ..solve(&inputs, DRAW)
+        ..solve(&inputs, DRAW).unwrap()
     };
     let c = record(&solved, &inputs, &bare, &rot, DRAW, &mut trace).unwrap();
     let nodes = c.snowball.as_ref().expect("a bistable body");

@@ -11,6 +11,7 @@ use super::Numerics;
 use super::body::{ClimateBody, Turning, ZonalInputs};
 use super::carbon::thermostat;
 use super::wet::{collapsed_climate, wet_climate};
+use crate::planet::interior::InteriorError;
 use science::balance::{LEAST_EMISSIVITY, Point, regula_falsi, surface_temperature};
 use science::constants::STEFAN_BOLTZMANN;
 use science::radiation::gases::Weights;
@@ -556,8 +557,13 @@ fn under_light(
 /// fixed point ([`settle`]) blends every step after it, so the converged
 /// climate does not depend on it.
 ///
+/// # Errors
+///
+/// [`InteriorError::ThresholdUnbracketed`] when `T_free` has no root
+/// search bracket ([`ClimateBody::threshold`]).
+///
 /// [`Light::equilibrium`]: super::Light::equilibrium
-pub(crate) fn warm_start(body: &mut ClimateBody) -> (Fraction, Fraction) {
+pub(crate) fn warm_start(body: &mut ClimateBody) -> Result<(Fraction, Fraction), InteriorError> {
     let light: f64 = body
         .inputs
         .sources
@@ -565,7 +571,7 @@ pub(crate) fn warm_start(body: &mut ClimateBody) -> (Fraction, Fraction) {
         .map(|s| STEFAN_BOLTZMANN * s.equilibrium.0.max(0.0).powi(4))
         .sum();
     let pass = under_light(body, WattPerSquareMetre(light), fraction(1.0));
-    let (free, _) = body.threshold(&pass.air, Turning::Free);
+    let (free, _) = body.threshold(&pass.air, Turning::Free)?;
     let warm = Kelvin(pass.temperature.0.max(free.0));
     let air = if body.wet() {
         let water = body.water_column();
@@ -577,10 +583,10 @@ pub(crate) fn warm_start(body: &mut ClimateBody) -> (Fraction, Fraction) {
         pass.air
     };
     let ice = body.ice(warm, &air);
-    (
+    Ok((
         body.derived_albedo(warm, &air, ice),
         body.emissivity_at(warm, &air),
-    )
+    ))
 }
 
 /// Where the albedo's fixed point ([`albedo_fixed_point`]) stopped: the
@@ -856,12 +862,16 @@ pub(crate) fn settle(body: &mut ClimateBody, start: (Fraction, Fraction)) -> Set
 /// that CO₂ in place of its own ([`ClimateBody::co2`], restored after).
 /// The maximum greenhouse and the moist plateau found on the inventory
 /// air are kept (#593 lever 2).
-pub(crate) fn frozen_at(body: &mut ClimateBody, co2: Bar) -> Settle {
-    let (_, start) = frozen_start(body, co2);
+///
+/// # Errors
+///
+/// [`InteriorError::ThresholdUnbracketed`], as [`frozen_start`].
+pub(crate) fn frozen_at(body: &mut ClimateBody, co2: Bar) -> Result<Settle, InteriorError> {
+    let (_, start) = frozen_start(body, co2)?;
     let held = body.co2.replace(co2);
     let settled = settle(body, start);
     body.co2 = held;
-    settled
+    Ok(settled)
 }
 
 /// The icy start of `body`'s frozen branch with `co2` of CO₂ in its air
@@ -877,17 +887,30 @@ pub(crate) fn frozen_at(body: &mut ClimateBody, co2: Bar) -> Settle {
 /// A locked rotator starts under global ice too, as it did under the 42 K
 /// ice line's cover below [`ICE_COVERED_TEMPERATURE`].
 ///
+/// # Errors
+///
+/// [`InteriorError::ThresholdUnbracketed`] when `T_cov` has no root
+/// search bracket ([`ClimateBody::threshold`]); the body's CO₂ is given
+/// back all the same.
+///
 /// [`ICE_COVERED_TEMPERATURE`]: science::surface::ICE_COVERED_TEMPERATURE
-pub(crate) fn frozen_start(body: &mut ClimateBody, co2: Bar) -> (Kelvin, (Fraction, Fraction)) {
+pub(crate) fn frozen_start(
+    body: &mut ClimateBody,
+    co2: Bar,
+) -> Result<(Kelvin, (Fraction, Fraction)), InteriorError> {
     let held = body.co2.replace(co2);
     let air = inventory(body);
-    let (t, _) = body.threshold(&air, Turning::Covered);
-    let start = (
-        body.derived_albedo(t, &air, Ice::Full),
-        body.emissivity_at(t, &air),
-    );
+    let start = body.threshold(&air, Turning::Covered).map(|(t, _)| {
+        (
+            t,
+            (
+                body.derived_albedo(t, &air, Ice::Full),
+                body.emissivity_at(t, &air),
+            ),
+        )
+    });
     body.co2 = held;
-    (t, start)
+    start
 }
 
 /// `value` as a fraction, held within 0 to 1: the albedo and emissivity

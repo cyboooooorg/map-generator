@@ -116,6 +116,14 @@ pub enum InteriorError {
     /// has no answer at the trial's age (the draw places main-sequence
     /// stars only, so it is not expected).
     Stellar(StellarError),
+    /// An ice threshold of a planet's energy balance profile (`turning`,
+    /// `covered` or `free`) whose root search found no sign change of its
+    /// gap from `start` out to `last`, K (`ClimateBody::threshold`).
+    ThresholdUnbracketed {
+        turning: &'static str,
+        start: Kelvin,
+        last: Kelvin,
+    },
 }
 
 impl std::fmt::Display for InteriorError {
@@ -132,6 +140,15 @@ impl std::fmt::Display for InteriorError {
             Self::Giant(error) => write!(f, "{error}"),
             Self::Envelope(error) => write!(f, "{error}"),
             Self::Stellar(error) => write!(f, "{error}"),
+            Self::ThresholdUnbracketed {
+                turning,
+                start,
+                last,
+            } => write!(
+                f,
+                "system.interior.threshold-unbracketed: turning={turning}, start={}, last={}",
+                start.0, last.0
+            ),
         }
     }
 }

@@ -9,8 +9,10 @@
 use super::carbon::maximum_greenhouse;
 use super::wet::with_vapour;
 use super::{ClimateInputs, Numerics};
+use crate::planet::interior::InteriorError;
 use science::balance::PLATEAU_SURFACES;
 use science::balance::{LEAST_EMISSIVITY, skin};
+use science::balance::{Point, regula_falsi};
 use science::balance::{
     earth_moist_plateau, earth_moist_plateau_under, moist_plateau, runaway_albedo, steam_share,
 };
@@ -43,7 +45,7 @@ const SLOPE_STEP: Kelvin = Kelvin(1.0);
 /// lowest mean with partial ice, under which it is white, and the
 /// highest mean with ice, over which it keeps none, each the turning
 /// point of the branch of edges taken with the slope and the co-albedos
-/// at that turning point; whether both iterations converged. The tests
+/// at that turning point; whether both root searches settled. The tests
 /// read both at once; the solve reads each on its own
 /// ([`ClimateBody::threshold`]).
 #[cfg_attr(
@@ -56,8 +58,8 @@ pub(crate) struct Thresholds {
     pub covered: Kelvin,
     /// The branch's warmest end, `T_free`.
     pub free: Kelvin,
-    /// Whether both settled within the numerics' `albedo_tolerance` in
-    /// `albedo_iterations` steps (else each is its last iterate).
+    /// Whether both root searches settled within the numerics'
+    /// `albedo_tolerance` under the solver's `iterations` cap.
     pub converged: bool,
 }
 
@@ -69,6 +71,16 @@ pub(crate) enum Turning {
     /// `T_free`, the branch's warmest end: the warm start is at least as
     /// warm.
     Free,
+}
+
+impl Turning {
+    /// Its name in an error code: `covered` or `free`.
+    fn code(self) -> &'static str {
+        match self {
+            Turning::Covered => "covered",
+            Turning::Free => "free",
+        }
+    }
 }
 
 /// What the climate publishes of its annual energy balance profile at its
@@ -329,53 +341,137 @@ impl<'a> ClimateBody<'a> {
 
     /// Its ice thresholds under `air` (the plan of #796, "The ice edge"),
     /// each [`ClimateBody::threshold`]: `T_cov` and `T_free`, and whether
-    /// both iterations converged.
+    /// both root searches settled.
+    ///
+    /// # Errors
+    ///
+    /// [`InteriorError::ThresholdUnbracketed`], as
+    /// [`ClimateBody::threshold`].
     #[cfg_attr(
         not(test),
         expect(dead_code, reason = "the solve reads each threshold on its own")
     )]
-    pub(crate) fn thresholds(&mut self, air: &Weights) -> Thresholds {
-        let (covered, settled_cold) = self.threshold(air, Turning::Covered);
-        let (free, settled_warm) = self.threshold(air, Turning::Free);
-        Thresholds {
+    pub(crate) fn thresholds(&mut self, air: &Weights) -> Result<Thresholds, InteriorError> {
+        let (covered, settled_cold) = self.threshold(air, Turning::Covered)?;
+        let (free, settled_warm) = self.threshold(air, Turning::Free)?;
+        Ok(Thresholds {
             covered,
             free,
             converged: settled_cold && settled_warm,
-        }
+        })
     }
 
-    /// Its ice threshold `turning` under `air`, and whether it settled.
-    /// `T_cov` solves `T = T_min(B(T), a(T))`, the lowest mean of the
-    /// branch of edges ([`Annual::branch`]) taken at `T` itself, iterated
-    /// from [`ICE_LINE_TEMPERATURE`] until a step moves it by less than
-    /// the numerics' `albedo_tolerance`, at most `albedo_iterations`
-    /// steps; `T_free` the same with the highest mean. An iteration that
-    /// does not settle returns its last iterate (a threshold is a start
-    /// point) and does not settle. A tidally locked rotator has no profile
-    /// until #604: its thresholds are the 42 K ice line's
+    /// Its ice threshold `turning` under `air`, and whether its search
+    /// settled. `T_cov` solves `T = T_min(B(T), a(T))`, the lowest mean
+    /// of the branch of edges ([`Annual::branch`]) taken at `T` itself;
+    /// `T_free` the same with the highest mean. Each is the root of the
+    /// gap `T − end(T)` ([`ClimateBody::turning_gap`]):
+    ///
+    /// - the bracket: from [`ICE_LINE_TEMPERATURE`], probes go the way the
+    ///   end points (to `end(T_ice)`, the plain fixed point's first step),
+    ///   each twice as far from the ice line as the last, and halving
+    ///   towards 0 K rather than crossing it, until the gap changes sign
+    ///   (the gap is continuous in `T`, so the sign change holds a root),
+    ///   at most the solver's `iterations` probes, stopping at a gap that
+    ///   is not finite;
+    /// - the root: [`regula_falsi`] in that bracket (a bracketed secant,
+    ///   the Illinois rule), until the bracket is narrower than the
+    ///   numerics' `albedo_tolerance` ([`super::ALBEDO_TOLERANCE_K`], the
+    ///   tolerance the plain fixed point stopped by), at most the solver's
+    ///   `iterations` evaluations. A search that stops at its cap returns
+    ///   its bracket's end and does not settle.
+    ///
+    /// The plain fixed point `T ← end(T)` this replaces swung between two
+    /// iterates on a thick, dry CO₂ air (318 and 777 K under 10.7 bar),
+    /// for all its steps. A tidally locked rotator has no profile until
+    /// #604: its thresholds are the 42 K ice line's
     /// ([`ICE_COVERED_TEMPERATURE`], [`ICE_FREE_TEMPERATURE`]), settled.
-    pub(crate) fn threshold(&mut self, air: &Weights, turning: Turning) -> (Kelvin, bool) {
+    ///
+    /// # Errors
+    ///
+    /// [`InteriorError::ThresholdUnbracketed`] when no probe changes the
+    /// gap's sign.
+    pub(crate) fn threshold(
+        &mut self,
+        air: &Weights,
+        turning: Turning,
+    ) -> Result<(Kelvin, bool), InteriorError> {
         if self.inputs.locked {
-            return match turning {
+            return Ok(match turning {
                 Turning::Covered => (ICE_COVERED_TEMPERATURE, true),
                 Turning::Free => (ICE_FREE_TEMPERATURE, true),
-            };
+            });
         }
         let numerics = self.numerics;
-        let mut t = ICE_LINE_TEMPERATURE;
-        for _ in 0..numerics.albedo_iterations {
-            let branch = self.annual(t, air).branch(&self.insolation);
-            let next = match turning {
-                Turning::Covered => branch.covered.1,
-                Turning::Free => branch.free.1,
-            };
-            let settled = (next.0 - t.0).abs() < numerics.albedo_tolerance.0;
-            t = next;
-            if settled {
-                return (t, true);
-            }
+        let cap = numerics.solver.iterations;
+        let first = ICE_LINE_TEMPERATURE.0;
+        let start = Point {
+            x: first,
+            f: self.turning_gap(first, air, turning),
+        };
+        if start.f == 0.0 {
+            return Ok((ICE_LINE_TEMPERATURE, true));
         }
-        (t, false)
+        // The way the end points: −gap, the plain fixed point's step.
+        let step = -start.f;
+        let mut last = start;
+        let mut other = None;
+        for k in 0..cap {
+            let reach = first + step * f64::from(1u32 << k.min(30));
+            let x = if reach > 0.0 { reach } else { 0.5 * last.x };
+            let here = Point {
+                x,
+                f: self.turning_gap(x, air, turning),
+            };
+            if !here.f.is_finite() {
+                break;
+            }
+            if (here.f < 0.0) != (start.f < 0.0) {
+                other = Some(here);
+                break;
+            }
+            last = here;
+        }
+        let Some(other) = other else {
+            return Err(InteriorError::ThresholdUnbracketed {
+                turning: turning.code(),
+                start: ICE_LINE_TEMPERATURE,
+                last: Kelvin(last.x),
+            });
+        };
+        // The bracket's ends, ordered, with the gap's sign set so that it
+        // is negative at the lower end, as `regula_falsi` takes it.
+        let (low, high) = if last.x < other.x {
+            (last, other)
+        } else {
+            (other, last)
+        };
+        let sign = if low.f < 0.0 { 1.0 } else { -1.0 };
+        let signed = |p: Point| Point {
+            x: p.x,
+            f: sign * p.f,
+        };
+        let root = regula_falsi(
+            |x| sign * self.turning_gap(x, air, turning),
+            signed(low),
+            signed(high),
+            numerics.albedo_tolerance.0,
+            cap,
+        );
+        Ok((Kelvin(root.x), root.iterations < cap))
+    }
+
+    /// The gap `T − end(T)` of the threshold `turning` under `air` at
+    /// `t`, K: the mean less the end of the branch of edges
+    /// ([`Annual::branch`]) its [`ClimateBody::annual`] balance at `t`
+    /// gives, the lowest for `T_cov`, the highest for `T_free`.
+    fn turning_gap(&mut self, t: f64, air: &Weights, turning: Turning) -> f64 {
+        let branch = self.annual(Kelvin(t), air).branch(&self.insolation);
+        let end = match turning {
+            Turning::Covered => branch.covered.1,
+            Turning::Free => branch.free.1,
+        };
+        t - end.0
     }
 
     /// What the climate publishes of its profile at the global mean `t`
