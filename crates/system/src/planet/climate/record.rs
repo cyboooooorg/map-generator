@@ -11,16 +11,17 @@ use crate::planet::bare::Bare;
 use crate::planet::codes;
 use crate::planet::interior::InteriorError;
 use science::energy_balance::annual::Edge;
-use science::energy_balance::seasonal::Profile;
+use science::energy_balance::moisture::HadleyEdge;
+use science::energy_balance::seasonal::{Profile, SEASON_STEPS};
 use science::habitable::OCEAN_MASS;
 use science::radiation::gases::Weights;
 use science::steam::{hides_surface, past_published_profiles};
 use science::surface::{Liquid, ocean_fraction};
-use science::units::{Bar, Fraction, Kelvin};
+use science::units::{Bar, Degree, Fraction, Kelvin, WattPerSquareMetre};
 use std::collections::BTreeMap;
 use timeline::{
-    Atmosphere, Code, Gas, GlobalClimate, IceEdge, LiquidKind, NodeId, Provenance, SeasonalProfile,
-    Trace, Traced, Water, ZonalClimate,
+    Atmosphere, Code, Gas, GlobalClimate, IceEdge, LiquidKind, NodeId, NodeValue, NodeValueOf,
+    Provenance, SeasonalProfile, Trace, Traced, Water, ZonalClimate, ZonalWater,
 };
 
 /// The recorded climate of a planet with a surface.
@@ -530,6 +531,43 @@ pub(crate) struct ZonalCauses {
     pub ocean_share: Option<NodeId>,
 }
 
+/// The water cycle of a zonal climate, as `zonal_of` solved it: the
+/// Hadley edge and the evaporation and net flux on the profile.
+pub(crate) struct WaterCycle {
+    /// The Hadley cell's edge, with the clamps it took.
+    pub hadley: HadleyEdge,
+    /// The cycle by band and month.
+    pub water: science::energy_balance::moisture::Water,
+}
+
+/// What a clamped input of the Hadley edge reports: its name.
+struct Clamped(&'static str);
+
+impl NodeValueOf for Clamped {
+    fn node_value(&self) -> NodeValue {
+        NodeValue::Code(Code::of(self.0))
+    }
+}
+
+/// The mean of `values` over the bands and months, weighted by `weights`
+/// (the sunlight each absorbs) or, when it is `None`, equally.
+fn band_mean<T: Copy>(
+    values: &[[T; SEASON_STEPS]],
+    weights: Option<&[[WattPerSquareMetre; SEASON_STEPS]]>,
+    value: impl Fn(T) -> f64,
+) -> f64 {
+    let mut sum = 0.0;
+    let mut total = 0.0;
+    for (b, row) in values.iter().enumerate() {
+        for (m, v) in row.iter().enumerate() {
+            let w = weights.map_or(1.0, |w| w[b][m].0);
+            sum += w * value(*v);
+            total += w;
+        }
+    }
+    if total > 0.0 { sum / total } else { 0.0 }
+}
+
 /// Records the zonal climate of `climate`, whose balance and ice are
 /// `inputs` ([`ZonalInputs`], the ones its solve settled with) and whose
 /// seasonal temperatures are `profile`: `D` and `B`, then the ice edge and
@@ -543,6 +581,7 @@ pub(crate) struct ZonalCauses {
 pub(crate) fn zonal(
     inputs: &ZonalInputs,
     profile: Profile,
+    cycle: Option<WaterCycle>,
     climate: &Climate,
     causes: &ZonalCauses,
     trace: &mut Trace,
@@ -605,15 +644,114 @@ pub(crate) fn zonal(
     from.extend(causes.ocean_share);
     from.extend(causes.orbit);
     from.extend(&causes.fluxes);
+    // The summaries of the water cycle read the profile's absorbed
+    // sunlight, which the profile's own record leaves behind.
+    let summary = cycle.as_ref().map(|cycle| {
+        let efficiency = band_mean(&cycle.water.efficiency, Some(&profile.absorbed), |v| v);
+        let available = band_mean(&cycle.water.available, None, |a| a.0);
+        let x0 = cycle.water.flux_equator.iter().sum::<f64>() / SEASON_STEPS as f64;
+        (efficiency, available, x0)
+    });
     let profile = trace.record(
         Code::of(codes::ZONAL_PROFILE),
         SeasonalProfile::new(profile.land, profile.sea)?,
         &from,
     )?;
+    let water = match (cycle, summary) {
+        (Some(cycle), Some((efficiency, available, x0))) => Some(water_nodes(
+            &cycle,
+            (efficiency, available, x0),
+            (inputs, profile.node()),
+            climate,
+            causes,
+            trace,
+        )?),
+        _ => None,
+    };
     Ok(ZonalClimate {
         ice_edge,
         ice_share,
         profile,
-        water: None,
+        water,
     })
+}
+
+/// Records the water cycle's nodes: the Hadley edge (and a node for each
+/// input its fit clamped), the flux equator, the surface light, the
+/// efficiency and the available energy, then the cycle itself on all of
+/// them. `(efficiency, available, x0)` are the cycle's summaries, the
+/// sunlight-weighted mean `eta`, the global annual mean `A` in W m-2 and
+/// the annual mean of the flux equator's `x0 = sin(latitude)`.
+fn water_nodes(
+    cycle: &WaterCycle,
+    (efficiency, available, x0): (f64, f64, f64),
+    (inputs, profile): (&ZonalInputs, NodeId),
+    climate: &Climate,
+    causes: &ZonalCauses,
+    trace: &mut Trace,
+) -> Result<Traced<ZonalWater>, InteriorError> {
+    let pressure = climate.atmosphere.surface_pressure.node();
+    let period = causes.orbit[0];
+    let given = [pressure, causes.obliquity, causes.rotation_period, period];
+    let mut from = given.to_vec();
+    for ((name, node), clamped) in [
+        ("pressure", pressure),
+        ("obliquity", causes.obliquity),
+        ("rotation", causes.rotation_period),
+        ("year", period),
+    ]
+    .into_iter()
+    .zip(cycle.hadley.clamped)
+    {
+        if clamped {
+            let marker = trace.record(
+                Code::of(codes::ZONAL_WATER_HADLEY_EDGE_CLAMPED),
+                Clamped(name),
+                &[node],
+            )?;
+            from.push(marker.node());
+        }
+    }
+    let hadley = trace.record(
+        Code::of(codes::ZONAL_WATER_HADLEY_EDGE),
+        Degree::from(cycle.hadley.latitude),
+        &from,
+    )?;
+    let flux_equator = trace.record(
+        Code::of(codes::ZONAL_WATER_FLUX_EQUATOR),
+        Degree(x0.asin().to_degrees()),
+        &[profile],
+    )?;
+    let mut from = vec![climate.global.bond_albedo.node(), pressure];
+    from.extend(&causes.fluxes);
+    let light = trace.record(
+        Code::of(codes::ZONAL_WATER_SURFACE_LIGHT),
+        inputs.surface_light,
+        &from,
+    )?;
+    let efficiency = trace.record(
+        Code::of(codes::ZONAL_WATER_EFFICIENCY),
+        Fraction::new(efficiency.clamp(0.0, 1.0)).expect("a mean of shares is a share"),
+        &[profile, pressure],
+    )?;
+    let available = trace.record(
+        Code::of(codes::ZONAL_WATER_AVAILABLE),
+        WattPerSquareMetre(available),
+        &[profile, light.node(), flux_equator.node()],
+    )?;
+    let mut from = vec![
+        profile,
+        pressure,
+        light.node(),
+        hadley.node(),
+        efficiency.node(),
+        available.node(),
+    ];
+    from.extend(causes.ocean_share);
+    let value = ZonalWater::new(
+        cycle.water.evaporation.clone(),
+        cycle.water.net.clone(),
+        cycle.hadley.latitude,
+    )?;
+    Ok(trace.record(Code::of(codes::ZONAL_WATER), value, &from)?)
 }

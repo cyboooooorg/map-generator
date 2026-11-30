@@ -460,6 +460,36 @@ pub(crate) const ZONAL_ICE_SHARE: &str = "planet.surface.zonal.ice-share";
 /// the ocean share, the rotation period, the obliquity, the orbit's
 /// period, eccentricity and perihelion longitude, and the stars' fluxes.
 pub(crate) const ZONAL_PROFILE: &str = "planet.surface.zonal.profile";
+/// The zonal water cycle (`timeline::ZonalWater`): the evaporation and
+/// P - E by band and month and the Hadley edge, from the seasonal
+/// profile, the surface pressure, the ocean share, the surface light, the
+/// Hadley edge, the efficiency and the available energy. Recorded for a
+/// planet whose surface has air over a water sea.
+pub(crate) const ZONAL_WATER: &str = "planet.surface.zonal.water";
+/// The poleward edge of the Hadley cell, degrees
+/// (`science::energy_balance::moisture::hadley_edge`), from the surface
+/// pressure, the obliquity, the rotation period and the orbit's period,
+/// and one clamped node for each input the fit's range clamped.
+pub(crate) const ZONAL_WATER_HADLEY_EDGE: &str = "planet.surface.zonal.water.hadley-edge";
+/// An input of the Hadley edge the fit's tested range clamped: its value
+/// is the input's name (`pressure`, `obliquity`, `rotation` or `year`).
+pub(crate) const ZONAL_WATER_HADLEY_EDGE_CLAMPED: &str =
+    "planet.surface.zonal.water.hadley-edge.clamped";
+/// The annual mean latitude of the energy-flux equator, degrees (the 12
+/// monthly `x0` are the cycle's own, the trace carries one number), from
+/// the seasonal profile.
+pub(crate) const ZONAL_WATER_FLUX_EQUATOR: &str = "planet.surface.zonal.water.flux-equator";
+/// The share of the light that reaches the surface (`1 - bond albedo -
+/// absorbed by the air`, flux-weighted over the stars), from the bond
+/// albedo, the surface pressure and the stars' fluxes.
+pub(crate) const ZONAL_WATER_SURFACE_LIGHT: &str = "planet.surface.zonal.water.surface-light";
+/// The evaporation efficiency `eta`, the mean over the bands and months
+/// weighted by the sunlight they absorb, from the seasonal profile and
+/// the surface pressure.
+pub(crate) const ZONAL_WATER_EFFICIENCY: &str = "planet.surface.zonal.water.efficiency";
+/// The energy available for evaporation, W m-2, the global annual mean,
+/// from the seasonal profile, the surface light and the flux equator.
+pub(crate) const ZONAL_WATER_AVAILABLE: &str = "planet.surface.zonal.water.available";
 /// What life has made of the planet (`timeline::Biosphere`), from the
 /// liquid (or, without one, the climate's state), the age and the life
 /// draw (`science::life::stage`); recorded for a planet with a surface.
