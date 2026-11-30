@@ -478,19 +478,23 @@ More choices and departures of the rewrite:
 
 #### W2 hypsometry departures
 
-The Earth census (seeds 1 to 3, 60 km cells, `mise run test:heavy`) prints
-these measures and asserts none of them; each is a process W2 does not
-model, and has its follow-up issue. ETOPO 2022 and the published target
-first.
+The Earth census prints these measures and asserts none of them; each
+is a process W2 does not model, and has its follow-up issue. It runs in
+tier 2 on reference 7's `earth-like` (ocean share 0.703, 60 km cells,
+`crates/regression/tests/relief.rs`; printed with
+`mise run test:tier2 -- --no-capture`). The Mars rows come from the
+tier-3 census of a hand-built Mars-like world (seeds 1 to 3, 60 km cells,
+`mise run test:heavy`): no reference planet is a Mars analogue. ETOPO
+2022 and the published target first.
 
-| Measure | Target | Seed 1 | Seed 2 | Seed 3 | Missing process |
-| --- | --- | --- | --- | --- | --- |
-| Land under 500 m | 45-75 % (56 %) | 20.2 % | 22.8 % | 21.1 % | erosion and sedimentation |
-| Land above 2 km | 4-15 % (10.85 %) | 28.8 % | 26.6 % | 24.2 % | erosion |
-| Land above 4 km | 0.5-4 % (1.77 %) | 6.5 % | 9.4 % | 6.3 % | erosion |
-| Sea floor deeper than 6 km | under 3 % (1.02 %) | 17.1 % | 16.8 % | 20.5 % | sea-floor age-depth |
-| Mars highland share | 0.55-0.61 | 0.509 | 0.508 | 0.523 | the Mars dichotomy |
-| Mars H | 0.53 | 0.434 | 0.472 | 0.456 | the Mars dichotomy |
+| Measure | Target | Measured | Missing process |
+| --- | --- | --- | --- |
+| Land under 500 m | 45-75 % (56 %) | 23.4 % | erosion and sedimentation |
+| Land above 2 km | 4-15 % (10.85 %) | 21.9 % | erosion |
+| Land above 4 km | 0.5-4 % (1.77 %) | 6.7 % | erosion |
+| Sea floor deeper than 6 km | under 3 % (1.02 %) | 14.8 % | sea-floor age-depth |
+| Mars highland share | 0.55-0.61 | 0.509, 0.508, 0.523 | the Mars dichotomy |
+| Mars H | 0.53 | 0.434, 0.472, 0.456 | the Mars dichotomy |
 
 - **Lowlands and high land.** Coastal plains, deltas and basins pile up
   near sea level because erosion carries the relief down and
@@ -502,7 +506,7 @@ first.
   Sclater 1977: 2.5 km at the ridge to 5.43 km at 70 Ma, flattening
   beyond). W2 has the age only near ridges; elsewhere the floor is noise
   at the Airy step under a sea level that sits on the continental
-  platform, and 17-20 % of it is deeper than 6 km. A sea-floor age-depth
+  platform, and 15-20 % of it is deeper than 6 km. A sea-floor age-depth
   law (an age field for the oceanic crust) is the follow-up. A cutoff of
   the noise's large scales at the measured outer scale was tried and
   dropped: it lowered the deep floor from 17-20 % to only 15-17.5 % and
@@ -513,10 +517,14 @@ first.
   the highland share falls short and the whole-surface H too. A census of
   the dichotomy is the follow-up.
 
-Asserted and met: the land share (1 minus the ocean share), over 70 % of
-the sea floor deeper than 1 km (91 %), Venus-like worlds with over 80 %
-within 1 km (84-87 %), no saturation at 3 g and 0.2 g, Earth's H within
-0.08 of 0.479 (0.441-0.455), and the same seed giving the same relief.
+Asserted and met, in tier 2 on the reference planets: the land share
+(1 minus the ocean share), over 70 % of the sea floor deeper than 1 km
+(93 %) and Earth's H within 0.08 of 0.479 (0.452) on reference 7's
+`earth-like`; over 80 % within 1 km of the mean, the band scaled to the
+planet's gravity by the relief scale, on the dry, solid, episodic
+reference 5 b (91 % within 1.2 km); every reference relief within the
+storage range; and the same seed giving the same relief. In tier 3, on
+hand-built worlds: no saturation at 3 g and 0.2 g.
 
 **`COLLISION_SIGMA` does not set the land above 2 km.** The orogen width
 is bounded by the Altiplano (350-400 km) and Tibet (about 1000 km), that
