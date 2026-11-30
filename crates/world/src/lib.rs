@@ -5,6 +5,7 @@
 //! It spatializes the global state and never feeds anything back into the
 //! system engine. It never reads the kind of the central object.
 
+pub mod climate;
 pub mod error;
 pub mod fields;
 #[cfg(any(test, feature = "fixtures"))]

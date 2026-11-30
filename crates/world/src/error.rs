@@ -53,6 +53,7 @@ impl Error for WorldError {}
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::climate::ClimateError;
     use crate::relief::ReliefError;
     use science::assert_error_codes;
 
@@ -78,6 +79,14 @@ mod tests {
         });
         assert_error_codes!(ReliefError {
             ReliefError::NoSurface => ReliefError::NoSurface => "world.relief.no-surface",
+        });
+        assert_error_codes!(ClimateError {
+            ClimateError::NoZonalProfile
+                => ClimateError::NoZonalProfile
+                => "world.climate.no-zonal-profile",
+            ClimateError::TemperatureOutOfRange { .. }
+                => ClimateError::TemperatureOutOfRange { cell: 7, kelvin: 3500.5 }
+                => "world.climate.temperature-out-of-range: cell=7, kelvin=3500.5",
         });
     }
 }
