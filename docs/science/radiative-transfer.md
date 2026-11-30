@@ -1509,6 +1509,29 @@ the Bond albedo are there too (change 2b-2).
   phases](nitrogen-phases.md#titans-column-against-huygens); the
   column's troposphere is issue #750). The user kept the condensation
   and refitted the Titan test's bound to 1.9 K on 2026-11-27 (above).
+- **Condensing only below the critical point** (#796). CO₂ and N₂ have
+  no curve above their critical points (304.1282 K and 73.773 bar, Span
+  & Wagner 1996; 126.192 K and 33.958 bar, Span et al. 2000): there their
+  saturation pressure is infinite and their latent heat 0, and a
+  pseudo-adiabat started there divides 0 by 0. The step in which either
+  gas first saturates was split by its excess `ln(p / p_sat)` taken
+  linear across the step, with N₂'s held at its critical pressure above
+  its critical point and CO₂'s, -∞ there, not held at all. A step that
+  started above the critical point and ended below it, with the gas
+  thicker than its critical pressure, then began the pseudo-adiabat at
+  its start, above the critical point, and the column radiated NaN. A
+  runaway's air of about 1 060 bar of CO₂ and 80 bar of N₂ did this at
+  a 268 K surface through N₂'s point and at 400 K through CO₂'s, and the
+  ice threshold's search failed on it. The split now never starts the
+  pseudo-adiabat at or above the critical point: a step that starts
+  above it saturates where it cools through it at the earliest, at the
+  largest temperature below it (`T` taken linear across the step), and
+  CO₂'s excess is held at its critical pressure above its point, as
+  N₂'s. Every column the split began below the critical point keeps its
+  bits; only those that radiated NaN change.
+  `a_column_cools_through_its_gases_critical_points_finite` sweeps that
+  air from 250 to 450 K by 1 K, each column finite and positive (NaN
+  before).
 - **Argon (study 29).** The column counts argon as air in the lines'
   widths and in the water's foreign continuum, where
   it broadens CO₂'s lines 0.78 times as much as N₂ and water's about 0.37
