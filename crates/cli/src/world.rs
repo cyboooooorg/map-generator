@@ -17,8 +17,9 @@ use catalogue::{
 use science::units::Metre;
 use system::{ENGINE_VERSION, Inputs};
 use timeline::{BodyState, Code, Designation, EngineVersion, Seed, Timeline};
-use world::relief::{self, HEIGHT, SEA};
-use world::{FieldId, Grid, World};
+use world::climate::{self, ClimateError, Forcing};
+use world::relief::{self, HEIGHT, Relief, SEA};
+use world::{Field, FieldId, Grid, Values, World};
 
 use crate::args::{GlobalArgs, SystemArgs};
 use crate::error::CliError;
@@ -45,7 +46,10 @@ pub struct WorldCommand {
         value_parser = parse_cell_km
     )]
     pub cell_km: f64,
-    /// The field to project: `relief.height` or `relief.sea` (the sea mask).
+    /// The field to project: `relief.height`, `relief.sea` (the sea mask),
+    /// `climate.temperature.mean`, `climate.temperature.warmest`,
+    /// `climate.temperature.coldest` (K) or `climate.sea-ice` (0 or 1).
+    /// The climate fields exist only for a body with a zonal climate.
     #[arg(long, value_name = "CODE", default_value = HEIGHT, value_parser = parse_field)]
     pub field: FieldId,
     /// The PNG width in pixels, even and above 0; the height is half.
@@ -108,6 +112,9 @@ struct Summary {
     evicted: usize,
     world: PathBuf,
     png: PathBuf,
+    /// Codes of non-fatal outcomes (a world without climate fields);
+    /// empty when there is none.
+    notes: Vec<String>,
 }
 
 /// Runs the command with the real system engine and returns the JSON
@@ -146,6 +153,7 @@ pub fn command(
         evicted: done.evicted.len(),
         world: done.exported.world,
         png: done.exported.png,
+        notes: done.notes,
     };
     Ok(serde_json::to_string_pretty(&summary)?)
 }
@@ -177,6 +185,10 @@ pub struct WorldRun {
     /// The cache entries the eviction removed after the run.
     pub evicted: Vec<CacheKey>,
     pub exported: Exported,
+    /// Codes of non-fatal outcomes: `world.climate.no-zonal-profile` when
+    /// the keyframe has no zonal climate, so the world keeps its relief
+    /// only. Empty otherwise.
+    pub notes: Vec<String>,
 }
 
 /// Builds (or loads) the world of `request.body` at its present, then
@@ -249,10 +261,21 @@ where
         engine: timeline.engine,
         world: world::ENGINE_VERSION,
     };
+    let forcing = Forcing::read(state);
+    let notes = match forcing {
+        Err(error @ ClimateError::NoZonalProfile) => vec![error.to_string()],
+        _ => Vec::new(),
+    };
     let (world, world_cached) = match WorldCache::get(store, &key)? {
         Some(world) => (world, true),
         None => {
             let relief = relief::generate(state, timeline.seed, &grid)?;
+            let climate = climate_fields(
+                forcing,
+                &grid,
+                Metre::from(*state.bulk.radius.value()),
+                &relief,
+            )?;
             let mut world = World::new(grid, key.body, key.keyframe, key.engine, key.world);
             world
                 .insert(FieldId(Code::of(HEIGHT)), relief.height)
@@ -260,6 +283,9 @@ where
             world
                 .insert(FieldId(Code::of(SEA)), relief.sea)
                 .map_err(CliError::World)?;
+            for (id, field) in climate {
+                world.insert(id, field).map_err(CliError::World)?;
+            }
             WorldCache::put(store, &key, &world)?;
             // The cache stores the fields quantised: export what a later
             // run will read back, so a hit and a miss write the same bytes.
@@ -280,7 +306,35 @@ where
         world_cached,
         evicted,
         exported,
+        notes,
     })
+}
+
+/// The climate fields of a relief: the four of [`climate::fields`], or
+/// none when the keyframe has no zonal climate (the world keeps its
+/// relief only, see [`WorldRun::notes`]).
+///
+/// # Errors
+///
+/// [`CliError::Climate`] on a temperature outside the stored range.
+fn climate_fields(
+    forcing: Result<Forcing, ClimateError>,
+    grid: &Grid,
+    radius: Metre,
+    relief: &Relief,
+) -> Result<Vec<(FieldId, Field)>, CliError> {
+    let forcing = match forcing {
+        Ok(forcing) => forcing,
+        Err(ClimateError::NoZonalProfile) => return Ok(Vec::new()),
+        Err(error) => return Err(CliError::Climate(error)),
+    };
+    let (Values::F32(height), Values::U8(sea)) = (&relief.height.values, &relief.sea.values) else {
+        unreachable!("the relief stores its height as f32 and its sea mask as u8")
+    };
+    let steps = climate::steps(&forcing, grid, radius, height, sea);
+    Ok(climate::fields(&steps, &forcing, grid, sea)
+        .map_err(CliError::Climate)?
+        .into())
 }
 
 #[cfg(test)]
@@ -420,6 +474,110 @@ mod tests {
         assert!(second.timelines_cached && second.world_cached);
         assert_eq!(second.key, first.key);
         assert!(fs::read(&second.exported.png).unwrap() == bytes);
+    }
+
+    #[test]
+    fn a_body_without_a_zonal_climate_keeps_its_relief_and_says_so() {
+        let dir = TempDir::new().unwrap();
+        let store = FsStore::new(dir.path().join("store"), u64::MAX);
+        let request = request(dir.path(), "c");
+        let run = run(&store, &inputs(), &request, |_| timelines(false)).unwrap();
+        assert_eq!(run.notes, ["world.climate.no-zonal-profile"]);
+        let stored = WorldCache::get(&store, &run.key).unwrap().unwrap();
+        let codes: Vec<&str> = stored.fields().map(|(id, _)| id.0.as_str()).collect();
+        assert_eq!(codes, [HEIGHT, SEA]);
+        // A cache hit says it too.
+        let again = super::run(
+            &store,
+            &inputs(),
+            &request,
+            |_| -> Result<_, ContractError> { panic!("cached") },
+        )
+        .unwrap();
+        assert!(again.world_cached);
+        assert_eq!(again.notes, run.notes);
+    }
+
+    #[test]
+    fn no_zonal_climate_gives_no_climate_field() {
+        let grid = Grid::new(1);
+        let relief = flat_relief(&grid);
+        let radius = Metre(6.371e6);
+        let none = climate_fields(Err(ClimateError::NoZonalProfile), &grid, radius, &relief);
+        assert!(none.unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_zonal_climate_gives_the_four_climate_fields() {
+        use science::units::Kelvin;
+        use timeline::{IceEdge, SeasonalProfile, ZONAL_BANDS};
+        let grid = Grid::new(1);
+        let relief = flat_relief(&grid);
+        let rows = |k: f64| -> Vec<[Kelvin; timeline::SEASON_STEPS]> {
+            (0..ZONAL_BANDS)
+                .map(|_| std::array::from_fn(|_| Kelvin(k)))
+                .collect()
+        };
+        let forcing = Forcing {
+            profile: SeasonalProfile::new(rows(280.0), rows(285.0)).unwrap(),
+            ice_edge: IceEdge::None,
+            lapse: 0.0065,
+        };
+        let fields = climate_fields(Ok(forcing), &grid, Metre(6.371e6), &relief).unwrap();
+        let codes: Vec<&str> = fields.iter().map(|(id, _)| id.0.as_str()).collect();
+        assert_eq!(
+            codes,
+            [
+                climate::MEAN,
+                climate::WARMEST,
+                climate::COLDEST,
+                climate::SEA_ICE
+            ]
+        );
+    }
+
+    #[test]
+    fn a_temperature_outside_the_stored_range_is_fatal() {
+        use science::units::Kelvin;
+        use timeline::{IceEdge, SeasonalProfile, ZONAL_BANDS};
+        let grid = Grid::new(1);
+        let relief = flat_relief(&grid);
+        let rows = |k: f64| -> Vec<[Kelvin; timeline::SEASON_STEPS]> {
+            (0..ZONAL_BANDS)
+                .map(|_| std::array::from_fn(|_| Kelvin(k)))
+                .collect()
+        };
+        let forcing = Forcing {
+            profile: SeasonalProfile::new(rows(5.0), rows(5.0)).unwrap(),
+            ice_edge: IceEdge::None,
+            lapse: 0.0,
+        };
+        let error = climate_fields(Ok(forcing), &grid, Metre(6.371e6), &relief).unwrap_err();
+        assert!(
+            matches!(
+                error,
+                CliError::Climate(ClimateError::TemperatureOutOfRange { .. })
+            ),
+            "{error}"
+        );
+    }
+
+    /// A flat relief of an all-sea grid.
+    fn flat_relief(grid: &Grid) -> Relief {
+        use world::{Storage, Values};
+        let cells = grid.cell_count();
+        Relief {
+            height: Field {
+                values: Values::F32(vec![0.0; cells]),
+                categorical: false,
+                storage: Storage::Exact,
+            },
+            sea: Field {
+                values: Values::U8(vec![1; cells]),
+                categorical: true,
+                storage: Storage::Exact,
+            },
+        }
     }
 
     #[test]

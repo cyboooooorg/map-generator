@@ -3,6 +3,7 @@
 use std::path::Path;
 
 use timeline::Code;
+use world::climate::{COLDEST, MEAN, SEA_ICE, WARMEST};
 use world::relief::{HEIGHT, SEA};
 use world::{FieldId, Raster, World};
 
@@ -73,6 +74,27 @@ impl Ramp {
         Ramp::new(vec![(0.0, [166, 128, 88]), (1.0, [44, 127, 184])])
     }
 
+    /// The temperature ramp, for kelvin on a fixed scale so worlds
+    /// compare: deep blue far below freezing, white at the freezing point
+    /// of water, then yellow, orange and dark red.
+    ///
+    /// A display choice, not a physical value.
+    pub fn temperature() -> Ramp {
+        Ramp::new(vec![
+            (180.0, [49, 54, 149]),
+            (250.0, [116, 173, 209]),
+            (273.15, [250, 250, 250]),
+            (290.0, [254, 224, 144]),
+            (310.0, [244, 109, 67]),
+            (350.0, [165, 0, 38]),
+        ])
+    }
+
+    /// The sea ice's two colours: open sea 0, ice 1. A display choice.
+    pub fn sea_ice() -> Ramp {
+        Ramp::new(vec![(0.0, [44, 127, 184]), (1.0, [236, 244, 250])])
+    }
+
     /// The colour of `v`; NaN is black.
     pub fn colour(&self, v: f32) -> [u8; 3] {
         if v.is_nan() {
@@ -102,6 +124,9 @@ impl Ramp {
 /// - `relief.height`: [`Ramp::relief`] when the world has a sea cell in
 ///   `relief.sea`, [`Ramp::dry`] otherwise (no mask counts as dry);
 /// - `relief.sea`: [`Ramp::sea_mask`];
+/// - the temperature fields (`climate.temperature.*`):
+///   [`Ramp::temperature`];
+/// - `climate.sea-ice`: [`Ramp::sea_ice`];
 /// - another field: grey over the min and max of its finite values (0
 ///   to 1 when it has none); an absent field gets [`Ramp::relief`], and
 ///   the export refuses it.
@@ -114,6 +139,8 @@ pub fn ramp_for(world: &World, field: &FieldId) -> Ramp {
             return if wet { Ramp::relief() } else { Ramp::dry() };
         }
         SEA => return Ramp::sea_mask(),
+        MEAN | WARMEST | COLDEST => return Ramp::temperature(),
+        SEA_ICE => return Ramp::sea_ice(),
         _ => {}
     }
     let Some(field) = world.field(field) else {

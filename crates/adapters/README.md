@@ -59,11 +59,15 @@ creating `out` when needed. `Ramp::relief()` is the hypsometric tint for
 heights in metres: blues under water, green at the coast, then ochre,
 brown and white at 6000 m. `Ramp::dry()` is the tint of a world without
 a sea (no blue: dark brown in the lows to pale in the highs), and
-`Ramp::sea_mask()` colours `relief.sea` (land, sea). `ramp_for(world,
+`Ramp::sea_mask()` colours `relief.sea` (land, sea). `Ramp::temperature()`
+colours the three `climate.temperature.*` fields on a fixed scale in kelvin
+(blue, white at 273.15 K, then yellow to dark red) and `Ramp::sea_ice()`
+colours `climate.sea-ice` (open sea, ice). `ramp_for(world,
 field)` picks the ramp a field is drawn with, the same for the CLI and
 the previews: the relief ramp for the height of a world with a sea cell,
-the dry one otherwise, the mask's for the mask, a grey scale over the
-finite values for any other field. Errors display their code first
+the dry one otherwise, the mask's for the mask, the temperature and
+sea-ice ramps for the climate fields, a grey scale over the finite
+values for any other field. Errors display their code first
 (`adapters.export.io: ..` or the world error's own code; the format is in
 the [timeline README](../timeline/README.md#error-codes)). `export` panics on a
 zero or odd `width`: callers check it (the CLI refuses it with

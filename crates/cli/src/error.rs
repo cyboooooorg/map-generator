@@ -7,6 +7,7 @@ use adapters::{CodecError, ExportError, StoreError};
 use system::SystemError;
 use timeline::{ContractError, Designation};
 use world::WorldError;
+use world::climate::ClimateError;
 use world::relief::ReliefError;
 
 use crate::explain::ExplainError;
@@ -33,6 +34,8 @@ pub enum CliError {
     Export(ExportError),
     /// The body's relief could not be built.
     Relief(ReliefError),
+    /// The climate fields could not be stored; its text is the world's own code.
+    Climate(ClimateError),
     /// A field was refused by the world; its text is the world's own code.
     World(WorldError),
     /// The world could not be quantised through the cache codec.
@@ -61,6 +64,7 @@ impl fmt::Display for CliError {
             Self::Store(error) => write!(f, "{error}"),
             Self::Export(error) => write!(f, "{error}"),
             Self::Relief(error) => write!(f, "{error}"),
+            Self::Climate(error) => write!(f, "{error}"),
             Self::World(error) => write!(f, "{error}"),
             Self::Codec(error) => write!(f, "{error}"),
             Self::Width(width) => write!(f, "cli.world.width: width={width}"),
@@ -179,6 +183,9 @@ mod tests {
             CliError::Relief(_)
                 => CliError::Relief(ReliefError::NoSurface)
                 => "world.relief.no-surface",
+            CliError::Climate(_)
+                => CliError::Climate(ClimateError::TemperatureOutOfRange { cell: 3, kelvin: 5.0 })
+                => "world.climate.temperature-out-of-range: cell=3, kelvin=5",
             CliError::World(_)
                 => CliError::World(WorldError::Duplicate(field()))
                 => "world.duplicate: field=a.b",
