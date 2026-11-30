@@ -119,7 +119,7 @@ a finite-volume balance: `F = 0` at the poles, so `⟨E − P⟩ = 0` exactly,
 whatever the resolution. `F_q`'s factors (`q*`, `dq*/dT`, `h`) read the
 edge's `T̄` from the modes, not an interpolation of band means.
 
-### The law (`science::energy_balance::water`, ported from study 44)
+### The law (`science::energy_balance::moisture`, ported from study 44)
 
 Per band and step, in this order (page "In the app", steps 1-5):
 
@@ -129,8 +129,11 @@ Per band and step, in this order (page "In the app", steps 1-5):
    `e_s ≥ p_s`.
 2. `A = s · Q Ĥ a`, the band's absorbed sunlight at the top times one
    share `s`; `LE = η A`. Polar night: `A = 0`, `E = 0`.
-3. Hadley share `w(x) = exp(−(x − x₀)² / σ_x²)`, `x₀(t)` the centre of
-   the warmest band (`argmax T̄`), `σ_x = 0.6 sin Φ_w`; `h_T = 1.06 h(x₀)`,
+3. Hadley share `w(x) = exp(−(x − x₀)² / σ_x²)`, `x₀(t)` the energy-flux
+   equator, where the edge flux `F` changes sign going north,
+   interpolated between edges (mapgen1's review: the definition, one
+   code path with `F`, finer than a band; the study's `argmax T̄` is the
+   same point), `σ_x = 0.6 sin Φ_w`; `h_T = 1.06 h(x₀)`,
    `h` the moist static energy at 80 % relative humidity.
 4. `F_q` at the edges, `E − P` per band as above.
 5. `Φ_w`: Guendelman & Kaspi's descending-branch law, each input clamped
@@ -200,11 +203,12 @@ pub struct ZonalWater {
   to 7.2 N in the boreal summer", Donohoe et al. 2013; the ITCZ is the
   energy-flux equator within 1-2°, Bischoff & Schneider 2014). The
   reference's tilt is drawn, not Earth's, so the assertion runs in
-  tier 1 on Earth's law inputs (23.44°), every step's band of `x₀`
-  overlapping the range widened by one band (study 44 § 4 calls it a
-  check, not a fit).
-  Its spin (0.062 d) puts `Φ_w` at the clamp:
-  asserted to be Earth's 30°.
+  tier 1 on Earth's law inputs (23.44°), every step's `x₀` inside the
+  range (study 44 § 4 calls it a check, not a fit).
+  Its spin (0.062 d) is faster than Earth's: the Hadley edge's rotation
+  clamp is asserted to have acted. The surface share of the light moves
+  with T11 (#851 and #852 change `absorbed_by_air`); the 0.235 floor has
+  margin.
 - Golden digests and pinned planets regenerated.
 
 ## PR 2: the map (my calls)
