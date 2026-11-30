@@ -8,7 +8,7 @@ use super::fixture::{earth, moved};
 use super::settle::frozen_start;
 use super::wet::{Kept, boils, collapse_search, collapsed_climate, first_balance, wet_balance};
 use super::{COLLAPSE_ITERATIONS, COLLAPSE_STEP, COLLAPSE_TOLERANCE, Light, Numerics};
-use science::balance::{EARTH_DRY_AIR, TOLERANCE, absorbed, earth_moist_plateau, skin};
+use science::balance::{EARTH_DRY_AIR, EARTH_MOIST_PLATEAU, TOLERANCE, absorbed, skin};
 use science::constants::STANDARD_GRAVITY;
 use science::habitable::{OCEAN_MASS, runaway_flux};
 use science::radiation::albedo::{ShortwaveCache, shortwave_budget};
@@ -382,7 +382,7 @@ fn a_runaways_ozone_lowers_its_plateau() {
         light.ozone = EARTH_OZONE_COLUMN;
     }
     let plateau = ClimateBody::new(&inputs, Numerics::DEFAULT).plateau().0;
-    let anchor = earth_moist_plateau().0;
+    let anchor = EARTH_MOIST_PLATEAU.0;
     assert!(plateau < anchor, "{plateau} against the anchor {anchor}");
 }
 
