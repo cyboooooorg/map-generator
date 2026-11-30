@@ -544,7 +544,9 @@ fn under_light(
 /// highest mean with ice of that climate's air (`T_free`,
 /// [`ClimateBody::at_least_threshold`], whose search stops once `T_free`
 /// is known to be no warmer), so that it starts free of ice and settles
-/// on the warmest climate. A wet body's air holds the vapour its water keeps at
+/// on the warmest climate. A body that keeps no water out of a runaway
+/// lays no ice ([`ClimateBody::ice`]) and starts at the pass itself: no
+/// `T_free` is solved for it. A wet body's air holds the vapour its water keeps at
 /// that temperature ([`surface_vapour`]): its clouds follow their
 /// humidity, and the vapour of a colder surface in a warmer air would
 /// start the fixed point under too thin a cloud cover. Earth's 255 K is
@@ -572,7 +574,11 @@ pub(crate) fn warm_start(body: &mut ClimateBody) -> Result<(Fraction, Fraction),
         .map(|s| STEFAN_BOLTZMANN * s.equilibrium.0.max(0.0).powi(4))
         .sum();
     let pass = under_light(body, WattPerSquareMetre(light), fraction(1.0));
-    let warm = body.at_least_threshold(pass.temperature, &pass.air, Turning::Free)?;
+    let warm = if body.wet() {
+        body.at_least_threshold(pass.temperature, &pass.air, Turning::Free)?
+    } else {
+        pass.temperature
+    };
     let air = if body.wet() {
         let water = body.water_column();
         Weights {

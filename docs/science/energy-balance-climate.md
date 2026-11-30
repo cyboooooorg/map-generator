@@ -297,7 +297,10 @@ or evaluations. A search that does not bracket its turning point fails
 with `system.interior.threshold-unbracketed`. The warm start reads only
 the warmer of its own temperature and $T_\text{free}$, so its search
 stops once its bracket lies at or under that temperature
-(`regula_falsi_over`): the maximum is the same to the bit. On Earth they are
+(`regula_falsi_over`): the maximum is the same to the bit. A body that
+keeps no water lays no ice, so its warm start is its own temperature,
+with no $T_\text{free}$ floor (two dry super-earths of seed 15 settle
+0.0001 and 0.0002 K colder than from the floor). On Earth they are
 255.082 K and 291.876 K, where the fixed profile gave 254.15 K and
 296.15 K (derived: $T_\text{ice} - 42\text{ K}/3$ and
 $T_\text{ice} + \tfrac{2}{3}\,42\text{ K}$ at $T_\text{ice}$ = 268.15 K),
