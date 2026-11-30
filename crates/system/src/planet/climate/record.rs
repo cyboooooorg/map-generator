@@ -4,6 +4,7 @@
 //! the air, the water, the heat and the body that set it. The values are
 //! the solver's, never recomputed here: one code path for each.
 
+use super::body::ZonalInputs;
 use super::branches::Solved;
 use super::{ClimateInputs, Rotation};
 use crate::planet::bare::Bare;
@@ -45,6 +46,11 @@ pub(crate) struct Climate {
     pub liquid: Option<Traced<LiquidKind>>,
     /// The snowball branch of a bistable body.
     pub snowball: Option<SnowballNodes>,
+    /// The annual energy balance profile and the ice extent of the
+    /// settled climate ([`super::settle::Settle::zonal`]), plain values
+    /// with no node yet (#796 records them); `None` for a tidally locked
+    /// rotator.
+    pub zonal: Option<ZonalInputs>,
 }
 
 /// The nodes of a bistable body's frozen branch and of the draw that
@@ -365,6 +371,7 @@ pub(crate) fn record(
         condensate,
         liquid,
         snowball,
+        zonal: settle.zonal,
     })
 }
 

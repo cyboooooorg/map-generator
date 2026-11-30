@@ -5,6 +5,7 @@ use super::ClimateInputs;
 use super::body::ClimateBody;
 use super::carbon::thermostat;
 use super::fixture::{earth, moved};
+use super::settle::frozen_start;
 use super::wet::{Kept, boils, collapse_search, collapsed_climate, wet_balance};
 use super::{COLLAPSE_ITERATIONS, COLLAPSE_STEP, COLLAPSE_TOLERANCE, Light, Numerics};
 use science::balance::{EARTH_DRY_AIR, TOLERANCE, absorbed, earth_moist_plateau, skin};
@@ -14,7 +15,7 @@ use science::radiation::albedo::{ShortwaveCache, shortwave_budget};
 use science::radiation::column::{Profile, outgoing_longwave};
 use science::radiation::gases::{CH4_MOLAR_MASS, CO2_MOLAR_MASS, O2_MOLAR_MASS, Weights};
 use science::radiation::ozone::{EARTH_OZONE_COLUMN, ozone_column};
-use science::surface::{ICE_COVERED_TEMPERATURE, surface_vapour};
+use science::surface::surface_vapour;
 use science::units::{Bar, EarthFlux, Fraction, Kelvin, Kilogram};
 use science::volatiles::co2_saturation_pressure;
 
@@ -293,9 +294,7 @@ fn collapse_iterations_is_converged() {
         co2: inputs.carbon.0,
         ..inputs.air
     };
-    let ice = body.ice(ICE_COVERED_TEMPERATURE, &air);
-    let albedo = body.derived_albedo(ICE_COVERED_TEMPERATURE, &air, ice);
-    let e = body.emissivity_at(ICE_COVERED_TEMPERATURE, &air);
+    let (_, (albedo, e)) = frozen_start(&mut body, inputs.carbon);
     let light = body.starlight(albedo);
     let c = collapsed_climate(&mut body, light, &air, e);
     let kept = co2_kept(&c.air, c.temperature);

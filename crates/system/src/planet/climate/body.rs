@@ -25,8 +25,8 @@ use science::radiation::column::{ColumnCache, Profile, outgoing_longwave};
 use science::radiation::gases::Weights;
 use science::radiation::veils::sulphuric_deck;
 use science::surface::{
-    ICE_LINE_TEMPERATURE, Ice, condensables, condense, cover, frost, frost_emissivity,
-    ground_albedo,
+    ICE_COVERED_TEMPERATURE, ICE_FREE_TEMPERATURE, ICE_LINE_TEMPERATURE, Ice, condensables,
+    condense, cover, frost, frost_emissivity, ground_albedo,
 };
 use science::units::{
     Bar, Fraction, Kelvin, Kilogram, Radian, WattPerSquareMetre, WattPerSquareMetreKelvin,
@@ -43,10 +43,12 @@ const SLOPE_STEP: Kelvin = Kelvin(1.0);
 /// lowest mean with partial ice, under which it is white, and the
 /// highest mean with ice, over which it keeps none, each the turning
 /// point of the branch of edges taken with the slope and the co-albedos
-/// at that turning point; whether both iterations converged.
+/// at that turning point; whether both iterations converged. The tests
+/// read both at once; the solve reads each on its own
+/// ([`ClimateBody::threshold`]).
 #[cfg_attr(
     not(test),
-    expect(dead_code, reason = "the fixed point reads it from #796's next step")
+    expect(dead_code, reason = "the solve reads each threshold on its own")
 )]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Thresholds {
@@ -57,6 +59,28 @@ pub(crate) struct Thresholds {
     /// Whether both settled within the numerics' `albedo_tolerance` in
     /// `albedo_iterations` steps (else each is its last iterate).
     pub converged: bool,
+}
+
+/// One ice threshold of [`ClimateBody::threshold`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Turning {
+    /// `T_cov`, the branch's coldest end: the frozen branch starts there.
+    Covered,
+    /// `T_free`, the branch's warmest end: the warm start is at least as
+    /// warm.
+    Free,
+}
+
+/// What the climate publishes of its annual energy balance profile at its
+/// settled mean ([`ClimateBody::zonal`]): the balance it took there and
+/// the ice extent its albedo used, plain values (Task 8 of #796 records
+/// them).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct ZonalInputs {
+    /// The annual energy balance: `Q`, `B`, `D` and the co-albedos.
+    pub annual: Annual,
+    /// The ice on its branch at the mean.
+    pub extent: IceExtent,
 }
 
 /// What the annual energy balance takes of the body's own solve at a
@@ -298,26 +322,21 @@ impl<'a> ClimateBody<'a> {
 
     /// Its ice at the global mean `t` under `air`: the edge on the stable
     /// branch of its [`ClimateBody::annual`] balance there
-    /// ([`Annual::extent`]).
+    /// ([`ClimateBody::zonal`]).
     pub(crate) fn ice_extent(&mut self, t: Kelvin, air: &Weights) -> IceExtent {
-        self.annual(t, air).extent(t, &self.insolation)
+        self.zonal(t, air).extent
     }
 
-    /// Its ice thresholds under `air` (the plan of #796, "The ice edge"):
-    /// `T_cov` solves `T = T_min(B(T), a(T))`, the lowest mean of the
-    /// branch of edges ([`Annual::branch`]) taken at `T` itself, iterated
-    /// from [`ICE_LINE_TEMPERATURE`] until a step moves it by less than
-    /// the numerics' `albedo_tolerance`, at most `albedo_iterations`
-    /// steps; `T_free` the same with the highest mean. An iteration that
-    /// does not settle returns its last iterate (a threshold is a start
-    /// point) and clears `converged`.
+    /// Its ice thresholds under `air` (the plan of #796, "The ice edge"),
+    /// each [`ClimateBody::threshold`]: `T_cov` and `T_free`, and whether
+    /// both iterations converged.
     #[cfg_attr(
         not(test),
-        expect(dead_code, reason = "the fixed point reads it from #796's next step")
+        expect(dead_code, reason = "the solve reads each threshold on its own")
     )]
     pub(crate) fn thresholds(&mut self, air: &Weights) -> Thresholds {
-        let (covered, settled_cold) = self.turning(air, |branch| branch.covered.1);
-        let (free, settled_warm) = self.turning(air, |branch| branch.free.1);
+        let (covered, settled_cold) = self.threshold(air, Turning::Covered);
+        let (free, settled_warm) = self.threshold(air, Turning::Free);
         Thresholds {
             covered,
             free,
@@ -325,21 +344,31 @@ impl<'a> ClimateBody<'a> {
         }
     }
 
-    /// The fixed point `T = end(branch at T)` of [`ClimateBody::thresholds`],
-    /// and whether it settled.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "the fixed point reads it from #796's next step")
-    )]
-    fn turning(
-        &mut self,
-        air: &Weights,
-        end: impl Fn(&science::energy_balance::annual::Branch) -> Kelvin,
-    ) -> (Kelvin, bool) {
+    /// Its ice threshold `turning` under `air`, and whether it settled.
+    /// `T_cov` solves `T = T_min(B(T), a(T))`, the lowest mean of the
+    /// branch of edges ([`Annual::branch`]) taken at `T` itself, iterated
+    /// from [`ICE_LINE_TEMPERATURE`] until a step moves it by less than
+    /// the numerics' `albedo_tolerance`, at most `albedo_iterations`
+    /// steps; `T_free` the same with the highest mean. An iteration that
+    /// does not settle returns its last iterate (a threshold is a start
+    /// point) and does not settle. A tidally locked rotator has no profile
+    /// until #604: its thresholds are the 42 K ice line's
+    /// ([`ICE_COVERED_TEMPERATURE`], [`ICE_FREE_TEMPERATURE`]), settled.
+    pub(crate) fn threshold(&mut self, air: &Weights, turning: Turning) -> (Kelvin, bool) {
+        if self.inputs.locked {
+            return match turning {
+                Turning::Covered => (ICE_COVERED_TEMPERATURE, true),
+                Turning::Free => (ICE_FREE_TEMPERATURE, true),
+            };
+        }
         let numerics = self.numerics;
         let mut t = ICE_LINE_TEMPERATURE;
         for _ in 0..numerics.albedo_iterations {
-            let next = end(&self.annual(t, air).branch(&self.insolation));
+            let branch = self.annual(t, air).branch(&self.insolation);
+            let next = match turning {
+                Turning::Covered => branch.covered.1,
+                Turning::Free => branch.free.1,
+            };
             let settled = (next.0 - t.0).abs() < numerics.albedo_tolerance.0;
             t = next;
             if settled {
@@ -347,6 +376,17 @@ impl<'a> ClimateBody<'a> {
             }
         }
         (t, false)
+    }
+
+    /// What the climate publishes of its profile at the global mean `t`
+    /// under `air` ([`ZonalInputs`]): its [`ClimateBody::annual`] balance
+    /// and the ice on its branch there ([`Annual::extent`]).
+    pub(crate) fn zonal(&mut self, t: Kelvin, air: &Weights) -> ZonalInputs {
+        let annual = self.annual(t, air);
+        ZonalInputs {
+            annual,
+            extent: annual.extent(t, &self.insolation),
+        }
     }
 
     /// The slope and co-albedos at `t` under `air`, found once per exact

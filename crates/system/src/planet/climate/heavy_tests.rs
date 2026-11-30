@@ -25,7 +25,7 @@
 use super::body::ClimateBody;
 use super::branches::{Bistable, Solved, frozen_over, solve, solve_with};
 use super::fixture::{EARTH_OBLIQUITY, earth, moved, rotation, titan};
-use super::settle::{Settle, albedo_for, frozen_at, pair_residuals};
+use super::settle::{Settle, albedo_for, frozen_at, frozen_start, pair_residuals};
 use super::settle_tests::{cold_methane_world, settled, triton_like};
 use super::wet::{collapsed_climate, wet_balance, wet_climate};
 use super::wet_tests::{COLLAPSE_ORBIT, EARTH_SURFACE, TEST_ALBEDO, modern_air};
@@ -53,15 +53,14 @@ use science::balance::{
     absorbed, earth_moist_plateau, moist_plateau, skin,
 };
 use science::constants::{PASCALS_PER_BAR, STANDARD_GRAVITY, STEFAN_BOLTZMANN};
+use science::energy_balance::annual::Edge;
 use science::escape::{WATER_PER_HYDROGEN, energy_limited_loss};
 use science::habitable::{SURFACE_WATER_SHARE, maximum_greenhouse_flux, runaway_flux};
 use science::outgassing::column_pressure;
 use science::radiation::clouds::cloud_cover;
 use science::radiation::column::{ColumnCache, Profile, outgoing_longwave};
 use science::radiation::gases::{CO2_MOLAR_MASS, PartialPressures, Weights};
-use science::surface::{
-    ICE_COVERED_TEMPERATURE, Liquid, N2_ICE_EMISSIVITY, PHASE_BAND, methane_freezes, surface_vapour,
-};
+use science::surface::{Liquid, N2_ICE_EMISSIVITY, PHASE_BAND, methane_freezes, surface_vapour};
 use science::units::{
     Bar, Day, Degree, EarthFlux, EarthMass, EarthRadius, Fraction, Kelvin, Kilogram, Metre, Pascal,
 };
@@ -673,9 +672,7 @@ fn collapse_tolerance_is_converged() {
             co2: inputs.carbon.0,
             ..inputs.air
         };
-        let ice = body.ice(ICE_COVERED_TEMPERATURE, &air);
-        let albedo = body.derived_albedo(ICE_COVERED_TEMPERATURE, &air, ice);
-        let e = body.emissivity_at(ICE_COVERED_TEMPERATURE, &air);
+        let (_, (albedo, e)) = frozen_start(&mut body, inputs.carbon);
         let light = body.starlight(albedo);
         collapsed_climate(&mut body, light, &air, e)
     };
@@ -1998,8 +1995,8 @@ fn a_thick_steam_runaway_settles_past_the_end_of_the_plateau() {
 /// 1.3276 AU edge #749 measured). The test holds three orbits round the
 /// Sun, placed at run time from the edge it bisects ([`moved_edge_au`]):
 /// this one, the edge, and the first orbit past it where the climate
-/// falls onto its frozen branch, ice-covered (under
-/// [`ICE_COVERED_TEMPERATURE`]; scanned by [`SCAN_AU`]), where a collapse
+/// falls onto its frozen branch, ice-covered (its profile's ice global,
+/// under its own `T_cov`; scanned by [`SCAN_AU`]), where a collapse
 /// starts at the fold. History of the orbits pinned before #767, oldest first:
 /// 1.42875, 1.4355 and 1.44 AU before #703; 1.25, 1.2534 and 1.264 AU
 /// after #746; 1.265, 1.272 and 1.282 AU after #704 (the last where the
@@ -2078,7 +2075,9 @@ fn collapse_step_is_converged() {
     for i in 1..=SCAN_STEPS {
         let au = edge + SCAN_AU * i as f64;
         let settled = solve_with(&moved(&like, au), WARM_DRAW, &Numerics::DEFAULT).settle;
-        let covered = settled.temperature.0 < ICE_COVERED_TEMPERATURE.0;
+        let covered = settled
+            .zonal
+            .is_some_and(|z| matches!(z.extent.edge, Edge::Global));
         println!(
             "  {au:.4} AU: {:.4} K, cycles {}{}",
             settled.temperature.0,

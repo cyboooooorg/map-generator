@@ -4292,7 +4292,8 @@ Since #767 the test places its orbits at run time instead of pinning
 them, so that a climate PR no longer re-probes them: round the Sun it
 bisects the methane Earth's edge and holds 0.995 of it, the edge, and
 the first orbit past it, by steps of 0.001 AU, whose climate is
-ice-covered (under `ICE_COVERED_TEMPERATURE`, about 254 K), the jump
+ice-covered (its profile's ice global, under its own `T_cov` since
+#796; under `ICE_COVERED_TEMPERATURE`, about 254 K, before), the jump
 onto the frozen branch; round a 3300 K star it bisects the edge and
 scans down from it by 0.001 AU for the first three bistable orbits
 with a thaw whose icy start settles frozen at the geometric mean above.

@@ -8,15 +8,14 @@
 //! l.2159-2272, with the secant step of #593).
 
 use super::Numerics;
-use super::body::ClimateBody;
+use super::body::{ClimateBody, Turning, ZonalInputs};
 use super::carbon::thermostat;
 use super::wet::{collapsed_climate, wet_climate};
 use science::balance::{LEAST_EMISSIVITY, Point, regula_falsi, surface_temperature};
 use science::constants::STEFAN_BOLTZMANN;
 use science::radiation::gases::Weights;
 use science::surface::{
-    ICE_COVERED_TEMPERATURE, ICE_FREE_TEMPERATURE, Liquid, condensables, condense, condensed_air,
-    liquid, substellar_temperature, surface_vapour,
+    Liquid, condensables, condense, condensed_air, liquid, substellar_temperature, surface_vapour,
 };
 use science::units::{Bar, Fraction, Kelvin, WattPerSquareMetre};
 
@@ -79,6 +78,11 @@ pub(crate) struct Settle {
     /// on either side of it; the climate is the colder of the two, and
     /// not converged.
     pub cycles: bool,
+    /// Its annual energy balance profile at its temperature and air, and
+    /// the ice extent its albedo used ([`ClimateBody::zonal`]); `None` for
+    /// a tidally locked rotator, whose ice is the 42 K ice line's until
+    /// #604.
+    pub zonal: Option<ZonalInputs>,
 }
 
 /// One end of the bracket of the albedo's fixed point: the albedo and
@@ -534,9 +538,10 @@ fn under_light(
 /// The albedo and emissivity the fixed point of `body` starts from warm:
 /// those of the climate under its stars' own light at the timeline's
 /// reference albedo (a pass under `σ Σ T_eq,ᵢ⁴`, each source's
-/// [`Light::equilibrium`], with a black surface), at least as warm as a
-/// body with no ice ([`ICE_FREE_TEMPERATURE`]), so that it settles on the
-/// warmest climate. A wet body's air holds the vapour its water keeps at
+/// [`Light::equilibrium`], with a black surface), at least as warm as the
+/// highest mean with ice of that climate's air (`T_free`,
+/// [`ClimateBody::threshold`]), so that it starts free of ice and settles
+/// on the warmest climate. A wet body's air holds the vapour its water keeps at
 /// that temperature ([`surface_vapour`]): its clouds follow their
 /// humidity, and the vapour of a colder surface in a warmer air would
 /// start the fixed point under too thin a cloud cover. Earth's 255 K is
@@ -559,7 +564,8 @@ pub(crate) fn warm_start(body: &mut ClimateBody) -> (Fraction, Fraction) {
         .map(|s| STEFAN_BOLTZMANN * s.equilibrium.0.max(0.0).powi(4))
         .sum();
     let pass = under_light(body, WattPerSquareMetre(light), fraction(1.0));
-    let warm = Kelvin(pass.temperature.0.max(ICE_FREE_TEMPERATURE.0));
+    let (free, _) = body.threshold(&pass.air, Turning::Free);
+    let warm = Kelvin(pass.temperature.0.max(free.0));
     let air = if body.wet() {
         let water = body.water_column();
         Weights {
@@ -826,6 +832,7 @@ pub(crate) fn settle(body: &mut ClimateBody, start: (Fraction, Fraction)) -> Set
     let t = pass.temperature;
     let condensate = condense(&condensables(&pass.air, &inventory(body)), t).condensate;
     let substellar = i.locked.then(|| substellar_temperature(pass.starlight));
+    let zonal = (!i.locked).then(|| body.zonal(t, &pass.air));
     Settle {
         air: pass.air,
         temperature: t,
@@ -839,25 +846,41 @@ pub(crate) fn settle(body: &mut ClimateBody, start: (Fraction, Fraction)) -> Set
         iterations: pass.iterations,
         steps: fixed.steps,
         cycles: fixed.cycles,
+        zonal,
     }
 }
 
 /// The frozen branch of `body` with `co2` of CO₂ in its air: the fixed
-/// point ([`settle`]) started from a body covered in ice, at
-/// [`ICE_COVERED_TEMPERATURE`], with that CO₂ in place of its own
-/// ([`ClimateBody::co2`], restored after). The maximum greenhouse and the
-/// moist plateau found on the inventory air are kept (#593 lever 2).
+/// point ([`settle`]) started from its icy start ([`frozen_start`]), with
+/// that CO₂ in place of its own ([`ClimateBody::co2`], restored after).
+/// The maximum greenhouse and the moist plateau found on the inventory
+/// air are kept (#593 lever 2).
 pub(crate) fn frozen_at(body: &mut ClimateBody, co2: Bar) -> Settle {
+    let (_, start) = frozen_start(body, co2);
     let held = body.co2.replace(co2);
-    let air = inventory(body);
-    let ice = body.ice(ICE_COVERED_TEMPERATURE, &air);
-    let start = (
-        body.derived_albedo(ICE_COVERED_TEMPERATURE, &air, ice),
-        body.emissivity_at(ICE_COVERED_TEMPERATURE, &air),
-    );
     let settled = settle(body, start);
     body.co2 = held;
     settled
+}
+
+/// The icy start of `body`'s frozen branch with `co2` of CO₂ in its air
+/// ([`frozen_at`]): the mean it starts at, and the derived albedo and
+/// emissivity there. The mean is the air's own `T_cov`
+/// ([`ClimateBody::threshold`] of what condenses of the body with that
+/// CO₂ in place of its own, [`inventory`]), the lowest mean with partial
+/// ice, so that the fixed point starts at the edge of the branch's
+/// coldest end.
+pub(crate) fn frozen_start(body: &mut ClimateBody, co2: Bar) -> (Kelvin, (Fraction, Fraction)) {
+    let held = body.co2.replace(co2);
+    let air = inventory(body);
+    let (t, _) = body.threshold(&air, Turning::Covered);
+    let ice = body.ice(t, &air);
+    let start = (
+        body.derived_albedo(t, &air, ice),
+        body.emissivity_at(t, &air),
+    );
+    body.co2 = held;
+    (t, start)
 }
 
 /// `value` as a fraction, held within 0 to 1: the albedo and emissivity

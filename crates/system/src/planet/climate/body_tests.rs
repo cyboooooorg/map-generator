@@ -52,7 +52,7 @@ const BELT_TILT: Degree = Degree(75.0);
 /// its present ocean, not run away, under Earth's dry air
 /// ([`EARTH_DRY_AIR`]) and the ozone its O₂ holds under each star
 /// ([`ozone_column`]), as the albedo of the Earth tests reads it.
-fn earth_inputs() -> ClimateInputs {
+pub(super) fn earth_inputs() -> ClimateInputs {
     let mut inputs = earth();
     inputs.water = OCEAN_MASS;
     inputs.runaway = false;
