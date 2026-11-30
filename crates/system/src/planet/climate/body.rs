@@ -324,10 +324,6 @@ impl<'a> ClimateBody<'a> {
     /// stratosphere sits at the [`skin`] of the light it absorbs free of
     /// ice ([`ClimateBody::co_albedos`]). An airless surface sends out
     /// `ε σ T⁴`.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "the fixed point reads it from #796's next step")
-    )]
     pub(crate) fn longwave_slope(&mut self, t: Kelvin, air: &Weights) -> WattPerSquareMetreKelvin {
         WattPerSquareMetreKelvin(self.linear(t, air).slope)
     }
@@ -336,10 +332,6 @@ impl<'a> ClimateBody<'a> {
     /// its Bond albedo ([`ClimateBody::derived_albedo`]) with no ice on
     /// its ground ([`Ice::None`]) and with ice over the whole disc as far
     /// as its water reaches ([`Ice::Full`]).
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "the fixed point reads it from #796's next step")
-    )]
     pub(crate) fn co_albedos(&mut self, t: Kelvin, air: &Weights) -> (Fraction, Fraction) {
         let linear = self.linear(t, air);
         (fraction(linear.free), fraction(linear.ice))
@@ -351,13 +343,13 @@ impl<'a> ClimateBody<'a> {
     /// ([`diffusion`] of the air on its rotation period) and its
     /// co-albedos ([`ClimateBody::co_albedos`]).
     pub(crate) fn annual(&mut self, t: Kelvin, air: &Weights) -> Annual {
-        let linear = self.linear(t, air);
+        let (free, ice) = self.co_albedos(t, air);
         Annual {
             q: self.starlight(fraction(0.0)),
-            b: WattPerSquareMetreKelvin(linear.slope),
+            b: self.longwave_slope(t, air),
             d: diffusion(&air.partial_pressures(), self.inputs.rotation_period),
-            free: fraction(linear.free),
-            ice: fraction(linear.ice),
+            free,
+            ice,
         }
     }
 
