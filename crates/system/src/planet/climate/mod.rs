@@ -170,6 +170,18 @@ pub(crate) const ALBEDO_BRACKET: f64 = 1e-6;
 /// (study 25, "Solver constants").
 pub(crate) const CONDENSE_ITERATIONS: usize = 100;
 
+/// Definition: the width, K, under which the condensation's temperature
+/// is solved (the root search of `settle::under_light`), the balance
+/// solver's own tolerance, 0.01 K (`science::balance::TOLERANCE`),
+/// derived: each point of that search solves the climate of its air,
+/// whose temperature is good only to that tolerance, so its excess
+/// `t − T(air(t))` is known to about the same width, and a narrower
+/// bracket only splits temperatures the inner solves do not tell apart.
+/// Legacy's `BRACKET_TOLERANCE_K`, a hundredth of it, made Titan's search
+/// land 6 or 7 times on the same 0.01 K, each on an air a few bits apart
+/// that missed the column cache (#793).
+pub(crate) const CONDENSE_TOLERANCE: Kelvin = science::balance::TOLERANCE;
+
 /// Calibration: the width in `ln CO₂` under which the thermostat's root
 /// search stops, 1e-3, a tenth of a percent of the CO₂ (legacy
 /// `THERMOSTAT_TOLERANCE`). Study 25 ("Solver constants"): at 1e-4
@@ -391,6 +403,8 @@ pub(crate) struct Numerics {
     pub albedo_bracket: f64,
     /// [`CONDENSE_ITERATIONS`].
     pub condense_iterations: usize,
+    /// [`CONDENSE_TOLERANCE`].
+    pub condense_tolerance: Kelvin,
     /// [`THERMOSTAT_TOLERANCE`].
     pub thermostat_tolerance: f64,
     /// [`GREENHOUSE_STEPS`].
@@ -423,6 +437,7 @@ impl Numerics {
         albedo_damping: ALBEDO_DAMPING,
         albedo_bracket: ALBEDO_BRACKET,
         condense_iterations: CONDENSE_ITERATIONS,
+        condense_tolerance: CONDENSE_TOLERANCE,
         thermostat_tolerance: THERMOSTAT_TOLERANCE,
         greenhouse_steps: GREENHOUSE_STEPS,
         greenhouse_decades: GREENHOUSE_DECADES,

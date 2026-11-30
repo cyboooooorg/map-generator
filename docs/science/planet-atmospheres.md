@@ -4485,7 +4485,7 @@ discretisation is a `Calibration:` held by a convergence test.
 | Constant | Value | Label | Held by | Tier |
 | --- | --- | --- | --- | --- |
 | `TOLERANCE_K` | 0.01 K | Calibration | the reference climates at a tenth of it move under 0.01 K | 1 |
-| `BRACKET_TOLERANCE_K` | `TOLERANCE_K` / 100 | Calibration | with `TOLERANCE_K` | 1 |
+| `CONDENSE_TOLERANCE` (legacy `BRACKET_TOLERANCE_K`, `TOLERANCE_K` / 100, until #793) | `TOLERANCE_K` | Definition | the inner solves are good to `TOLERANCE_K`; Mars, a Triton-like body and Titan at a tenth of it move under 0.01 K | 3 |
 | `ITERATIONS` | 60 | Definition | the reference solves stop by tolerance under it | 1 |
 | `SCAN_RATIO` | 1.03 | Calibration | at 1.01 the same first balance, Earth and a sweep across `S_rg` | 3 |
 | `RUNAWAY_PROBE_K` | 380 K | Definition | the wet balance agrees with and without the probe | 1 |
@@ -4541,6 +4541,14 @@ That is the departure the seed accepts for its speed: on Titan's settle
 the evaluations of the climate's excess fall from 505 to 208
 (`a_seeded_balance_finds_the_scans_first_balance` holds the rule on a
 synthetic excess with two balances).
+
+The condensation loop's own search (`settle::under_light`) stops at
+`CONDENSE_TOLERANCE`, the balance's `TOLERANCE`, since #793: each of its
+points solves a climate good only to that tolerance, and legacy's
+hundredth of it made Titan's search land 6 or 7 times on the same
+0.01 K, each on an air a few bits apart that missed the column cache.
+On Titan's settle the climates solved fall from 46 to 30 and the
+columns computed from 211 to 167, for the same temperature.
 
 #### Tidally locked rotators (issues #672 and #675)
 

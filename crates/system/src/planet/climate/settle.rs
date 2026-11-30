@@ -443,7 +443,7 @@ pub(crate) fn under_albedo(body: &mut ClimateBody, albedo: Fraction, emissivity:
 /// converged. Where a step overshoots (it crossed a phase change that
 /// thins the air, as a methane sea freezing), the temperature is solved
 /// for by [`regula_falsi`] in the bracket the last two steps make, within
-/// the solver's `bracket_tolerance`. It stops when the temperature
+/// the numerics' `condense_tolerance`. It stops when the temperature
 /// assumed is within the solver's `tolerance` of the one its air gives,
 /// when the air stops changing, or after the numerics'
 /// `condense_iterations` steps, not converged. A collapse of CO₂ that
@@ -505,7 +505,7 @@ fn under_light(
                     excess,
                     low,
                     high,
-                    solver.bracket_tolerance.0,
+                    numerics.condense_tolerance.0,
                     solver.iterations,
                 )
                 .x;
