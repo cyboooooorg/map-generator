@@ -620,6 +620,26 @@ for the diffuse streams.
   on Earth), a step the climate's root finders would meet. The water
   clouds' share is a cover times an albedo: most of what it passes is the
   clear sky's, still a beam.
+- *Ozone in every layer:* the ozone lies in the layers of the column,
+  each piece taking its share of the molecules of the air's ozone
+  profile, rather than above the air as one pure absorber. Each piece's
+  column is the mean of its two levels' ozone times its span; the top
+  piece also takes what lies above the top level, so that the pieces add
+  up to the whole column. Its cross-sections are those of 223 K in every
+  layer, merged with the CO₂ and the water under the same overlap as the
+  gases'. Ozone at the top of the air alone would have heated the
+  stratosphere's levels as if they sat under all of it.
+- *The fluxes at every level* (`Paths::fluxes`): the same paths and
+  weights as the albedo, by the adding method, give the downward and the
+  upward flux at each interface of the column, from which the heating of
+  a layer follows. The light reflected at the top is `Paths::budget`'s
+  albedo, and the light the air absorbs is the net flux at the top less
+  that at the ground. The heating is checked against LBLRTM on RFMIP's
+  field at present day (study 46, § 1): the mean absolute error above
+  200 hPa is 0.426 K/day, and the layer around 1 hPa is 15.0 % above
+  LBLRTM, the model Sun's ultraviolet in ozone's Hartley band, which is
+  31 % above the measured Sun's (TSIS-1). Nothing reads the fluxes in
+  the app yet: the radiative-convective equilibrium of #852 will.
 
 **Rayleigh scattering.** Molecules much smaller than the wavelength scatter
 light with a cross-section that falls as $\lambda^{-4}$, so the blue is
@@ -948,7 +968,8 @@ model Sun against the measured one. The user retired it with study 35:
 two of its terms were the port's own measurements, and the one test
 left on the clear sky compares the table's Sun with the measured one on
 the same column (TSIS-1, within 0.003: 0.1579 against 0.1556 then,
-0.1403 against 0.1411 since Earth's air holds its 300 DU of ozone),
+0.1372 against 0.1379 since Earth's air holds its 300 DU of ozone, in
+every layer and under the direct beam since #851),
 which needs no window. The clear-sky total comes back with O₂ (#653),
 against LBLRTM on RFMIP's field (#715).
 
@@ -980,7 +1001,7 @@ CH₄/CO₂ ratio of 0.2.
   Ramanathan 2008, scaled to 340.25), and the aerosols' 0.017 of albedo
   (a departure, decided 2026-11-25). Ozone's shortwave is modelled
   (study 34): its column against the star is a calibration, and its
-  300 DU take 10.83 W/m² of the measured Sun in Earth's clear sky,
+  300 DU take 10.25 W/m² of the measured Sun in Earth's clear sky,
   against Kiehl & Trenberth's 13.9, for reasons not known (their
   cross-sections, their geometry and the scaling from their 342 W/m²
   are candidates, none verified): see [ozone.md](ozone.md).
@@ -1074,7 +1095,7 @@ reads the forcings, never the central object's kind).
    (0.165 counted by area, the old figure), 0.023 over it, and gave a
    Bond albedo of 0.304 under the cloud albedo fitted over 0.122. Since
    #705 the cloud albedo is fitted over that cover with Earth's ozone
-   (0.322), which gives 0.2929. The air's cloud, haze and deck terms then
+   (0.326 since #851), which gives 0.2932. The air's cloud, haze and deck terms then
    add to it.
 5. **The balance** is solved for the surface temperature with the Bond
    albedo as a fixed point: the albedo reads the column (its humidity, its
@@ -1157,6 +1178,24 @@ the Bond albedo are there too (change 2b-2).
 ### Where it departs from the science
 
 **What the app simplifies.**
+
+- **What the shortwave column keeps of the diffuse one** (#851 gave it a
+  direct beam at $\mu_0 = 2/3$, ozone in every layer and its fluxes at
+  every level, in "The shortwave half").
+  - *The haze and the clouds carry no angle.* Each is one calibrated
+    reflectance and transmission pair: it reflects the beam into the
+    diffuse light and passes it on as a beam at its transmission, with
+    no slant of its own.
+  - *Ozone's cross-sections are at 223 K* in every layer, one
+    temperature (Calibration 4 of [ozone.md](ozone.md)), though the
+    stratosphere runs warmer above and the troposphere's ozone is warmer
+    still.
+  - *The model Sun's ultraviolet.* The table's Sun puts 31 % more light
+    in ozone's Hartley band than the measured one, which lifts the
+    stratopause's heating by 15.0 % over LBLRTM (study 46, § 1).
+  - *The albedo's grid stops at 1 % of the surface pressure.* The levels
+    stop there, as before: the air above is folded into the top piece.
+    Heating above it needs levels higher up (#852).
 
 - **A single column.** One column, clear except for the cloud share, with
   a fixed stratosphere: no horizontal transport, no day-night or seasonal
@@ -1295,11 +1334,14 @@ the Bond albedo are there too (change 2b-2).
     figure as the column's test profile, which the paper takes from
     observed hemispheric means (read in study 33; *Water: saturation,
     humidity and the limit*).
-  - *Cloud albedo.* The water clouds reflect 0.322 of the light falling on their
+  - *Cloud albedo.* The water clouds reflect 0.326 of the light falling on their
     share of the sky, fitted by bisection so that Earth's Bond albedo is 0.293
-    (Stephens et al. 2015; 0.32233, kept 0.322, gives 0.29286, the same after
-    #704's lines and the infrared emissivity, checked 2026-11-27), over the ground
-    Earth's own cover gives it at 288 K, 0.1445, the 77 % air over 288 K with
+    (Stephens et al. 2015; 0.32566, kept 0.326, gives 0.29315 since #851's
+    direct beam and layered ozone, which took the 0.322 of #705 to 0.29137;
+    0.32233, kept 0.322, gave 0.29286 before, the same after #704's lines and
+    the infrared emissivity, checked 2026-11-27), over the ground
+    Earth's own cover gives it at 288 K, 0.1448 since #796 (0.1445 at the
+    fit of #705), the 77 % air over 288 K with
     its 300 DU of ozone, the law's cloud cover of 0.682 and the Sun of the table
     of spectra (#705, decided 2026-11-25: over CERES's 0.122 the climate's Earth
     came out at 0.304 whatever the air held). No observation gives a single
@@ -1348,8 +1390,9 @@ the Bond albedo are there too (change 2b-2).
   - *No ozone* (in the app since #653's first pull request). With 300 DU (Kim &
     Ramanathan 2008, Table 2) as a pure absorber above the column, with the
     cross-sections of Serdyuchenko et al. (2014) at 223 K and TSIS-1: 0.1409
-    (−0.0145) in the study's probe, 0.1411 in the app, the ozone absorbing 10.8
-    W/m² of 340.25 (10.83 in the app; Kiehl & Trenberth give 13.9, scaled, for
+    (−0.0145) in the study's probe, 0.1411 in the app then (0.1379 since #851,
+    which lays the ozone in every layer under the direct beam), the ozone
+    absorbing 10.8 W/m² of 340.25 (10.83 in the app then, 10.25 since #851; Kiehl & Trenberth give 13.9, scaled, for
     reasons not known: their cross-sections, their geometry and the scaling from
     their 342 W/m² are candidates, none verified). ±30 DU moves the top of the
     atmosphere by ±0.17 W/m² in the study and by 0.2 in Kim & Ramanathan's Table

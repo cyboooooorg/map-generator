@@ -340,7 +340,7 @@ surface albedo raised to reproduce Earth.
 
 O₂ enters the infrared only through its pairs and as a broadener (its
 bands are the third pull request of the plan below). `CLOUD_ALBEDO`
-(0.322) is fitted on Earth's Bond albedo with ozone in, over the
+(0.326 since #851) is fitted on Earth's Bond albedo with ozone in, over the
 climate's own ground (calibration 2 below). See
 [radiative-transfer.md](radiative-transfer.md#where-it-departs-from-the-science).
 
@@ -357,12 +357,15 @@ TSIS-1 the measured Sun of the tests; the all-sky column under the old
 | TSIS-1 | 300 DU | 0.1411 | 61.39 | not run |
 
 Ozone takes 10.83 W/m² of the clear-sky light under TSIS-1 and 12.67
-under the table's Sun, against Kiehl & Trenberth 1997's 13.9. Why they find more is not known; the candidate differences, none
+under the table's Sun (study 34's probe, ozone as one absorber above the
+air; 10.25 W/m² under TSIS-1 in the app since #851, which lays it in
+every layer under the direct beam, and the clear sky is 0.1372 under
+the table's Sun and 0.1379 under TSIS-1), against Kiehl & Trenberth 1997's 13.9. Why they find more is not known; the candidate differences, none
 verified, are their cross-sections, their geometry (one column and its
 angles) and the scaling from their 342 W/m² of insolation. With the 233 K cross-sections instead of 223 K it
 absorbs 0.33 % more, a single pass measured on the table's Sun. With
-0.322 the climate's Earth (ground 0.1445, clouds 0.682) has a Bond
-albedo of 0.2929. Since #796 the cover takes the ice of the planet's
+0.322 the climate's Earth (ground 0.1445, clouds 0.682) had a Bond
+albedo of 0.2929 (0.2932 under 0.326 since #851). Since #796 the cover takes the ice of the planet's
 energy balance profile and that ground is 0.1448; `CLOUD_ALBEDO` was
 not refitted, and `earth_keeps_its_bond_albedo` still holds Earth's
 Bond albedo within 0.0015 of 0.293.
@@ -432,9 +435,11 @@ O₂'s bands. The order of the radiation studies' pull requests is 33, 35,
   Segura et al. 2005's quiescent M dwarfs to their Sun (45, 89 and 119
   of 313 DU at 3100, 3400 and 3650 K); held at the ends of the range.
   An air without O₂ holds none.
-- **A pure absorber above the air**, at one temperature (223 K): ozone
-  lies above 80 to 90 % of the air's mass at 225 to 232 K. The probe
-  bounds the error at 0.0003 of albedo; 233 K absorbs 0.33 % more.
+- **Laid in every layer, at one temperature (223 K).** Since #851 the
+  ozone follows its profile in the layers of the shortwave column (it was
+  one pure absorber above the air before): ozone lies above 80 to 90 %
+  of the air's mass at 225 to 232 K. The probe bounds the error of the
+  one temperature at 0.0003 of albedo; 233 K absorbs 0.33 % more.
 - **One column per star.** Around several stars, each star's light
   crosses the column its own temperature gives (`Light::ozone`), as if
   each star alone made the planet's ozone; the air holds one column in
@@ -525,7 +530,8 @@ the refit and the beam).
 1997's 14 W/m² of 342 (13.9 at 340.25); the lower end is the study's
 probe, 10.84, rounded down, not a source. Searched and not found: a
 global-mean line-by-line value of ozone's shortwave absorption with
-current cross-sections and a measured Sun. Measured: 10.83 W/m².
+current cross-sections and a measured Sun. Measured: 10.25 W/m² since
+#851 (10.83 before, with the ozone above the air and a diffuse Sun).
 
 ### Calibration 4: the layer's temperature (`OZONE_LAYER_K`, 223 K)
 
