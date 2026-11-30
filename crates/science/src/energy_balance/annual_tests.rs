@@ -398,3 +398,12 @@ fn airless_is_local_balance() {
         assert!((mode - expected).abs() < EXACT * expected.abs(), "{n}");
     }
 }
+
+#[test]
+#[should_panic(expected = "an even mode of the shape")]
+fn an_odd_mode_is_refused() {
+    // The forcing is taken over one hemisphere, which holds for the
+    // modes symmetric about the equator only.
+    let ins = tilt(EARTH_TILT);
+    earth_with(0.0).mode(3, fraction(AIRLESS_EDGE), &ins);
+}

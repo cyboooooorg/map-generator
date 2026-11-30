@@ -124,11 +124,21 @@ impl Annual {
         }
     }
 
-    /// The anomaly `Tₙ = Q Hₙ(x_s) / (n(n + 1) D + B)` of mode `n` (1 to
-    /// 6) with the edge at `s` (NCC81 eq. 28–30). With `D = 0` it is the
-    /// local balance `Q Hₙ / B`.
+    /// The anomaly `Tₙ = Q Hₙ(x_s) / (n(n + 1) D + B)` of the even mode
+    /// `n` of the shape (2, 4 or 6, [`SHAPE_MODES`]) with the edge at `s`
+    /// (NCC81 eq. 28–30). With `D = 0` it is the local balance `Q Hₙ / B`.
+    /// The forcing `Hₙ` is taken over one hemisphere and doubled, which
+    /// holds for the modes symmetric about the equator only.
+    ///
+    /// # Panics
+    ///
+    /// When `n` is not one of [`SHAPE_MODES`]: mode 0 is the mean, and
+    /// an odd mode's annual forcing is not one hemisphere's.
     pub fn mode(&self, n: usize, s: Fraction, ins: &AnnualInsolation) -> Kelvin {
-        assert!(n >= 1, "mode 0 is the mean, not an anomaly");
+        assert!(
+            SHAPE_MODES.contains(&n),
+            "an even mode of the shape, 2 to 6, not {n}"
+        );
         Kelvin(self.mode_at(n, s.get(), self.orientation(ins), ins))
     }
 
