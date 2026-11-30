@@ -4,7 +4,8 @@ use crate::macros::{contract_enum, traced_fields};
 use crate::{ContractError, InteriorProfile, NodeValue, NodeValueOf, StellarSources, Traced};
 use science::units::{
     AstronomicalUnit, Bar, Day, Degree, EarthMass, EarthRadius, Fraction, Gyr, Kelvin, Kilogram,
-    KilogramPerCubicMetre, MetrePerSecondSquared, Tesla, Watt,
+    KilogramPerCubicMetre, KilogramPerSquareMetreSecond, MetrePerSecondSquared, Radian, Tesla,
+    Watt,
 };
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
@@ -462,13 +463,137 @@ pub struct ZonalClimate {
     /// (`planet.surface.zonal.diffusion`,
     /// `planet.surface.zonal.longwave-slope`).
     pub profile: Traced<SeasonalProfile>,
+    /// The water cycle (`planet.surface.zonal.water`); `None` where it
+    /// does not run.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub water: Option<Traced<ZonalWater>>,
 }
 
 traced_fields!(ZonalClimate {
     ice_edge,
     ice_share,
-    profile
+    profile,
+    water
 });
+
+/// The evaporation and the net water flux (P − E) by band and season
+/// step, in kg m⁻² s⁻¹, with the Hadley cell's poleward edge:
+/// [`ZONAL_BANDS`] rows from south to north, [`SEASON_STEPS`] columns as
+/// in [`SeasonalProfile`]. Precipitation is formed here, from the two,
+/// and nowhere else. Checked on construction and on deserialisation.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(try_from = "RawWater")]
+pub struct ZonalWater {
+    evaporation: Vec<[KilogramPerSquareMetreSecond; SEASON_STEPS]>,
+    net: Vec<[KilogramPerSquareMetreSecond; SEASON_STEPS]>,
+    hadley_edge: Radian,
+}
+
+/// What a [`ZonalWater`] deserialises from, before its check.
+#[derive(Deserialize)]
+struct RawWater {
+    evaporation: Vec<[KilogramPerSquareMetreSecond; SEASON_STEPS]>,
+    net: Vec<[KilogramPerSquareMetreSecond; SEASON_STEPS]>,
+    hadley_edge: Radian,
+}
+
+impl TryFrom<RawWater> for ZonalWater {
+    type Error = ContractError;
+
+    fn try_from(raw: RawWater) -> Result<Self, Self::Error> {
+        ZonalWater::new(raw.evaporation, raw.net, raw.hadley_edge)
+    }
+}
+
+impl ZonalWater {
+    /// The water cycle of `evaporation` and `net` (P − E).
+    ///
+    /// # Errors
+    ///
+    /// `WaterBands` when either has not [`ZONAL_BANDS`] rows, `NotFinite`
+    /// (`surface.zonal.water`) for a NaN or an infinity, and
+    /// `NegativePrecipitation` when `E + net` is below zero by more than
+    /// a rounding margin (1e-12 of `E`).
+    pub fn new(
+        evaporation: Vec<[KilogramPerSquareMetreSecond; SEASON_STEPS]>,
+        net: Vec<[KilogramPerSquareMetreSecond; SEASON_STEPS]>,
+        hadley_edge: Radian,
+    ) -> Result<Self, ContractError> {
+        if evaporation.len() != ZONAL_BANDS || net.len() != ZONAL_BANDS {
+            return Err(ContractError::WaterBands {
+                evaporation: evaporation.len(),
+                net: net.len(),
+            });
+        }
+        if evaporation
+            .iter()
+            .chain(&net)
+            .flatten()
+            .any(|f| !f.0.is_finite())
+            || !hadley_edge.0.is_finite()
+        {
+            return Err(ContractError::NotFinite {
+                code: "surface.zonal.water".to_owned(),
+            });
+        }
+        for (band, (e_row, n_row)) in evaporation.iter().zip(&net).enumerate() {
+            for (step, (e, n)) in e_row.iter().zip(n_row).enumerate() {
+                if e.0 + n.0 < -1e-12 * e.0 {
+                    return Err(ContractError::NegativePrecipitation { band, step });
+                }
+            }
+        }
+        Ok(Self {
+            evaporation,
+            net,
+            hadley_edge,
+        })
+    }
+
+    /// The evaporation E in `band` (0 the southernmost) at `step`.
+    ///
+    /// # Panics
+    ///
+    /// When `band` or `step` is out of range.
+    pub fn evaporation(&self, band: usize, step: usize) -> KilogramPerSquareMetreSecond {
+        self.evaporation[band][step]
+    }
+
+    /// P − E in `band` at `step`.
+    ///
+    /// # Panics
+    ///
+    /// When `band` or `step` is out of range.
+    pub fn net(&self, band: usize, step: usize) -> KilogramPerSquareMetreSecond {
+        self.net[band][step]
+    }
+
+    /// P = E + (P − E), the only place P is formed; never below 0.
+    ///
+    /// # Panics
+    ///
+    /// When `band` or `step` is out of range.
+    pub fn precipitation(&self, band: usize, step: usize) -> KilogramPerSquareMetreSecond {
+        KilogramPerSquareMetreSecond(
+            (self.evaporation[band][step].0 + self.net[band][step].0).max(0.0),
+        )
+    }
+
+    /// The poleward edge of the Hadley cell.
+    pub fn hadley_edge(&self) -> Radian {
+        self.hadley_edge
+    }
+}
+
+impl NodeValueOf for ZonalWater {
+    /// The band count.
+    fn node_value(&self) -> NodeValue {
+        NodeValue::Number {
+            value: self.evaporation.len() as f64,
+            unit: Cow::Borrowed("1"),
+        }
+    }
+}
 
 contract_enum! {
     /// The air life has made: none, the air it found, CH4 gone, modern O2.
@@ -628,6 +753,130 @@ mod tests {
                 code: "surface.zonal.profile".to_owned()
             })
         );
+    }
+
+    fn flux(n: usize, v: f64) -> Vec<[KilogramPerSquareMetreSecond; SEASON_STEPS]> {
+        vec![[KilogramPerSquareMetreSecond(v); SEASON_STEPS]; n]
+    }
+
+    #[test]
+    fn zonal_water_round_trips() {
+        let mut net = flux(ZONAL_BANDS, -1e-5);
+        net[3][4] = KilogramPerSquareMetreSecond(2e-5);
+        let water = ZonalWater::new(flux(ZONAL_BANDS, 3e-5), net, Radian(0.5)).unwrap();
+        let json = serde_json::to_string(&water).unwrap();
+        assert_eq!(serde_json::from_str::<ZonalWater>(&json).unwrap(), water);
+        assert_eq!(water.hadley_edge(), Radian(0.5));
+        assert_eq!(
+            water.node_value(),
+            NodeValue::Number {
+                value: 36.0,
+                unit: Cow::Borrowed("1")
+            }
+        );
+    }
+
+    #[test]
+    fn zonal_water_rejects_35_rows() {
+        assert_eq!(
+            ZonalWater::new(flux(35, 3e-5), flux(36, 0.0), Radian(0.5)),
+            Err(ContractError::WaterBands {
+                evaporation: 35,
+                net: 36
+            })
+        );
+        let short = serde_json::json!({
+            "evaporation": flux(ZONAL_BANDS, 3e-5),
+            "net": flux(ZONAL_BANDS - 1, 0.0),
+            "hadley_edge": 0.5,
+        });
+        assert!(serde_json::from_value::<ZonalWater>(short).is_err());
+    }
+
+    #[test]
+    fn zonal_water_rejects_nan() {
+        let not_finite = Err(ContractError::NotFinite {
+            code: "surface.zonal.water".to_owned(),
+        });
+        assert_eq!(
+            ZonalWater::new(
+                flux(ZONAL_BANDS, f64::NAN),
+                flux(ZONAL_BANDS, 0.0),
+                Radian(0.5)
+            ),
+            not_finite
+        );
+        assert_eq!(
+            ZonalWater::new(
+                flux(ZONAL_BANDS, 1e-5),
+                flux(ZONAL_BANDS, f64::INFINITY),
+                Radian(0.5)
+            ),
+            not_finite
+        );
+        assert_eq!(
+            ZonalWater::new(
+                flux(ZONAL_BANDS, 1e-5),
+                flux(ZONAL_BANDS, 0.0),
+                Radian(f64::NAN)
+            ),
+            not_finite
+        );
+    }
+
+    #[test]
+    fn zonal_water_rejects_negative_rain() {
+        let mut net = flux(ZONAL_BANDS, 0.0);
+        net[7][2] = KilogramPerSquareMetreSecond(-1.1e-5);
+        assert_eq!(
+            ZonalWater::new(flux(ZONAL_BANDS, 1e-5), net, Radian(0.5)),
+            Err(ContractError::NegativePrecipitation { band: 7, step: 2 })
+        );
+        // A rounding-sized deficit is accepted and clamped to 0.
+        let mut net = flux(ZONAL_BANDS, 0.0);
+        net[0][0] = KilogramPerSquareMetreSecond(-1e-5 * (1.0 + 1e-13));
+        let water = ZonalWater::new(flux(ZONAL_BANDS, 1e-5), net, Radian(0.5)).unwrap();
+        assert_eq!(water.precipitation(0, 0), KilogramPerSquareMetreSecond(0.0));
+    }
+
+    #[test]
+    fn precipitation_is_e_plus_net() {
+        let mut net = flux(ZONAL_BANDS, -1e-5);
+        net[5][6] = KilogramPerSquareMetreSecond(4e-5);
+        let water = ZonalWater::new(flux(ZONAL_BANDS, 3e-5), net, Radian(0.4)).unwrap();
+        assert_eq!(water.evaporation(5, 6), KilogramPerSquareMetreSecond(3e-5));
+        assert_eq!(water.net(5, 6), KilogramPerSquareMetreSecond(4e-5));
+        assert_eq!(
+            water.precipitation(5, 6),
+            KilogramPerSquareMetreSecond(3e-5 + 4e-5)
+        );
+        assert_eq!(
+            water.precipitation(0, 0),
+            KilogramPerSquareMetreSecond(3e-5 - 1e-5)
+        );
+    }
+
+    #[test]
+    fn a_zonal_climate_without_water_deserialises_to_none() {
+        let mut trace = crate::Trace::new();
+        let p = SeasonalProfile::new(rows(ZONAL_BANDS, 280.0), rows(ZONAL_BANDS, 285.0)).unwrap();
+        let climate = ZonalClimate {
+            ice_edge: crate::fixtures::leaf(&mut trace, "zonal.ice-edge", IceEdge::None),
+            ice_share: crate::fixtures::leaf(
+                &mut trace,
+                "zonal.ice-share",
+                Fraction::new(0.0).unwrap(),
+            ),
+            profile: crate::fixtures::leaf(&mut trace, "zonal.profile", p),
+            water: None,
+        };
+        let json = serde_json::to_value(&climate).unwrap();
+        assert!(json.get("water").is_none());
+        let climate_back = serde_json::from_value::<ZonalClimate>(json).unwrap();
+        assert_eq!(climate_back, climate);
+        assert!(climate_back.water.is_none());
+        // A planet without water serialises as before.
+        assert!(!serde_json::to_string(&climate).unwrap().contains("water"));
     }
 
     #[test]

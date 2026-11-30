@@ -614,5 +614,6 @@ pub(crate) fn zonal(
         ice_edge,
         ice_share,
         profile,
+        water: None,
     })
 }
