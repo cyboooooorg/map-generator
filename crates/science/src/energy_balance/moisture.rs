@@ -85,19 +85,23 @@ pub const MOIST_RELATIVE_HUMIDITY: f64 = 0.8;
 /// Calibration: Siler, Roe & Armour 2018's `h_T = 1.06 h`, the top of the
 /// Hadley cell's moist static energy, which "results in the best agreement
 /// with observed moisture transport" (p. 7484; study 44 § 2), taken at the
-/// energy-flux equator (§ 4).
+/// energy-flux equator (§ 4); `docs/science/precipitation.md#calibrations`.
 pub const HADLEY_TOP: f64 = 1.06;
 
 /// Calibration: Earth's Hadley edge, 30°, the width law's anchor: with
 /// Siler, Roe & Armour's `σ_x = 0.3` it gives `σ_x = 0.6 sin Φ_w` (study
-/// 44 § 3).
+/// 44 § 3; `docs/science/precipitation.md#calibrations`).
 pub const EARTH_HADLEY_EDGE: Radian = Radian(FRAC_PI_6);
 
-/// Definition: `σ_x = 0.6 sin Φ_w` keeps Siler's 0.3 at 30° (study 44
-/// § 3, O4).
+/// Calibration: the width of the Hadley weight per sine of its edge,
+/// Siler, Roe & Armour 2018's chosen `σ_x = 0.3` carried to the 30°
+/// anchor, `0.3 / sin 30°`, so `σ_x = 0.6 sin Φ_w` (study 44 § 3, O4;
+/// `docs/science/precipitation.md#calibrations`).
 pub const WIDTH_PER_SINE: f64 = 0.6;
 
-/// Definition: the cap of the Hadley edge, the pole (study 44 § 3, O4).
+/// Calibration: the cap of the Hadley edge, the pole: the model's choice
+/// where the width law's fit passes 90° (study 44 § 3, O4;
+/// `docs/science/precipitation.md#calibrations`).
 pub const HADLEY_CAP: Radian = Radian(FRAC_PI_2);
 
 /// Definition: Earth's mean surface pressure in the width law, one

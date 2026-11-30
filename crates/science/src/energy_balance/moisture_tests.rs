@@ -549,10 +549,11 @@ fn hadley_edge_cases() {
 /// profile and two-mode sunlight, 1 atm, `σ_x` 0.3, `A_E` 122.1 W m⁻²):
 /// the structural statements, which do not depend on the discretisation
 /// of the study's script. Its table is printed, not asserted: the script
-/// is lost, and under its conventions (air with argon, `L E` converted to
-/// mm a day at one `L(288 K)`) the law's rows match it within ~0.013 mm a
-/// day; the engine keeps the mass flux at the local `L` (sublimation over
-/// ice), up to 20 % apart from the table poleward of 60°.
+/// is lost. With `E` converted to mm a day at one `L(288 K)`, as the
+/// study did, the law's rows match it within 0.017 mm a day. The engine
+/// keeps the mass flux at the local `L`: sublimation over ice, 1.149
+/// times `L(288 K)` at 66.4° and 76.5°, so `E` is 13 % lower there from
+/// that alone, 14 and 15 % below the table with the rows' own gap.
 #[test]
 fn earth_check_table() {
     let absorbed = earth_absorbed();
