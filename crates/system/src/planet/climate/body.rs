@@ -34,6 +34,7 @@ use science::surface::{
 use science::units::{
     Bar, Fraction, Kelvin, Kilogram, Radian, WattPerSquareMetre, WattPerSquareMetreKelvin,
 };
+use std::cell::OnceCell;
 use std::collections::BTreeMap;
 
 /// Definition: the half-step of the centred difference that gives the
@@ -150,8 +151,9 @@ pub(crate) struct ClimateBody<'a> {
     pub collapse_capped: bool,
     pub columns: ColumnCache,
     pub shortwave: ShortwaveCache,
-    /// The exact annual insolation of its obliquity, built once.
-    pub insolation: AnnualInsolation,
+    /// The exact annual insolation of its obliquity, built on first use
+    /// ([`ClimateBody::insolation`]).
+    insolation: OnceCell<AnnualInsolation>,
     /// The slope and co-albedos found, by the exact bits of the
     /// temperature and the air ([`ClimateBody::longwave_slope`],
     /// [`ClimateBody::co_albedos`]): a repeat returns the same bits.
@@ -170,9 +172,18 @@ impl<'a> ClimateBody<'a> {
             collapse_capped: false,
             columns: ColumnCache::default(),
             shortwave: ShortwaveCache::default(),
-            insolation: annual_insolation(inputs.obliquity),
+            insolation: OnceCell::new(),
             linear: BTreeMap::new(),
         }
+    }
+
+    /// The exact annual insolation of its obliquity
+    /// ([`annual_insolation`]), built on first use: a body that never
+    /// reads its profile (a tidally locked rotator, or the moist limit's
+    /// check, `wet::boils`) never builds the table.
+    pub(crate) fn insolation(&self) -> &AnnualInsolation {
+        self.insolation
+            .get_or_init(|| annual_insolation(self.inputs.obliquity))
     }
 
     /// The pressure its water would weigh as vapour
@@ -509,7 +520,7 @@ impl<'a> ClimateBody<'a> {
     /// ([`Annual::branch`]) its [`ClimateBody::annual`] balance at `t`
     /// gives, the lowest for `T_cov`, the highest for `T_free`.
     fn turning_gap(&mut self, t: f64, air: &Weights, turning: Turning) -> f64 {
-        let branch = self.annual(Kelvin(t), air).branch(&self.insolation);
+        let branch = self.annual(Kelvin(t), air).branch(self.insolation());
         let end = match turning {
             Turning::Covered => branch.covered.1,
             Turning::Free => branch.free.1,
@@ -524,7 +535,7 @@ impl<'a> ClimateBody<'a> {
         let annual = self.annual(t, air);
         ZonalInputs {
             annual,
-            extent: annual.extent(t, &self.insolation),
+            extent: annual.extent(t, self.insolation()),
             columns: Columns::of(&air.partial_pressures(), self.inputs.gravity),
             mean: t,
         }

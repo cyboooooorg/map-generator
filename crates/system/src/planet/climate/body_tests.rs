@@ -151,7 +151,7 @@ fn earth_thresholds() {
     // Just above `T_cov` the edge sits at the branch's coldest end.
     let above = Kelvin(covered + ABOVE_COVERED.0);
     let extent = body.ice_extent(above, &air);
-    let branch = body.annual(above, &air).branch(&body.insolation);
+    let branch = body.annual(above, &air).branch(body.insolation());
     assert_eq!(branch.orientation, Orientation::Cap);
     let minimum = 1.0 - branch.covered.0.get();
     println!("its ice at T_cov + 0.01 K: {extent:?}, the branch's minimum {minimum:.4}");
