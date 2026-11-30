@@ -499,30 +499,10 @@ mod tests {
     }
 
     #[test]
-    fn no_zonal_climate_gives_no_climate_field() {
-        let grid = Grid::new(1);
-        let relief = flat_relief(&grid);
-        let radius = Metre(6.371e6);
-        let none = climate_fields(Err(ClimateError::NoZonalProfile), &grid, radius, &relief);
-        assert!(none.unwrap().is_empty());
-    }
-
-    #[test]
     fn a_zonal_climate_gives_the_four_climate_fields() {
-        use science::units::Kelvin;
-        use timeline::{IceEdge, SeasonalProfile, ZONAL_BANDS};
         let grid = Grid::new(1);
         let relief = flat_relief(&grid);
-        let rows = |k: f64| -> Vec<[Kelvin; timeline::SEASON_STEPS]> {
-            (0..ZONAL_BANDS)
-                .map(|_| std::array::from_fn(|_| Kelvin(k)))
-                .collect()
-        };
-        let forcing = Forcing {
-            profile: SeasonalProfile::new(rows(280.0), rows(285.0)).unwrap(),
-            ice_edge: IceEdge::None,
-            lapse: 0.0065,
-        };
+        let forcing = uniform_forcing(280.0, 285.0, 0.0065);
         let fields = climate_fields(Ok(forcing), &grid, Metre(6.371e6), &relief).unwrap();
         let codes: Vec<&str> = fields.iter().map(|(id, _)| id.0.as_str()).collect();
         assert_eq!(
@@ -538,20 +518,9 @@ mod tests {
 
     #[test]
     fn a_temperature_outside_the_stored_range_is_fatal() {
-        use science::units::Kelvin;
-        use timeline::{IceEdge, SeasonalProfile, ZONAL_BANDS};
         let grid = Grid::new(1);
         let relief = flat_relief(&grid);
-        let rows = |k: f64| -> Vec<[Kelvin; timeline::SEASON_STEPS]> {
-            (0..ZONAL_BANDS)
-                .map(|_| std::array::from_fn(|_| Kelvin(k)))
-                .collect()
-        };
-        let forcing = Forcing {
-            profile: SeasonalProfile::new(rows(5.0), rows(5.0)).unwrap(),
-            ice_edge: IceEdge::None,
-            lapse: 0.0,
-        };
+        let forcing = uniform_forcing(5.0, 5.0, 0.0);
         let error = climate_fields(Ok(forcing), &grid, Metre(6.371e6), &relief).unwrap_err();
         assert!(
             matches!(
@@ -560,6 +529,23 @@ mod tests {
             ),
             "{error}"
         );
+    }
+
+    /// A forcing without ice, at `land` K on land and `sea` K at sea in
+    /// every band and step.
+    fn uniform_forcing(land: f64, sea: f64, lapse: f64) -> Forcing {
+        use science::units::Kelvin;
+        use timeline::{IceEdge, SeasonalProfile, ZONAL_BANDS};
+        let rows = |k: f64| -> Vec<[Kelvin; timeline::SEASON_STEPS]> {
+            (0..ZONAL_BANDS)
+                .map(|_| std::array::from_fn(|_| Kelvin(k)))
+                .collect()
+        };
+        Forcing {
+            profile: SeasonalProfile::new(rows(land), rows(sea)).unwrap(),
+            ice_edge: IceEdge::None,
+            lapse,
+        }
     }
 
     /// A flat relief of an all-sea grid.

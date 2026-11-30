@@ -105,10 +105,12 @@ fn earth_surface_lapse_rate() {
 
 #[test]
 fn mars_dry_adiabat() {
-    let air = PartialPressures {
+    // Pure CO₂: its weight is its pressure, and the conversion gives it back.
+    let air = Weights {
         co2: MARS_PRESSURE.0,
-        ..PartialPressures::default()
-    };
+        ..Weights::default()
+    }
+    .partial_pressures();
     let adiabat = dry_adiabat(MARS_GRAVITY, &air, MARS_MEAN) * KILOMETRE;
     assert!(
         (adiabat - MARS_DRY.0).abs() <= MARS_DRY.1,
