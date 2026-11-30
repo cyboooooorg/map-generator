@@ -125,7 +125,7 @@ use chain::{Chained, Grounded, Spun, chain, grounded, obliquity_of, state_of};
 use draws::draw;
 use science::units::Degree;
 use std::sync::Arc;
-use timeline::{ContractError, PlanetClass, PlanetState, Trace, Traced};
+use timeline::{PlanetClass, PlanetState, Trace, Traced};
 
 /// What [`class_of`] read of a trial (D2): the outcome, and the obliquity
 /// the climate read, `None` for a planet without a surface (one that kept
@@ -150,14 +150,27 @@ pub struct ClassRead {
 #[derive(Clone, Debug)]
 pub struct KeptChain {
     chained: Arc<Chained>,
-    scratch: Option<Arc<Trace>>,
+    adoption: Adoption,
+}
+
+/// Where a kept chain stands with the draw's trace.
+#[derive(Clone, Debug)]
+enum Adoption {
+    /// Not adopted yet: the scratch trace its node ids belong to.
+    Pending(Arc<Trace>),
+    /// Adopted: its node ids are the draw's trace's.
+    Adopted,
+    /// An adoption was refused and the scratch is spent: its node ids
+    /// belong to no trace, and it can be neither adopted nor modelled.
+    Refused,
 }
 
 impl PartialEq for KeptChain {
     /// The same chain, both adopted or both not: a scratch trace is the
     /// draw's trace plus the chain's nodes, which `chained` holds.
     fn eq(&self, other: &KeptChain) -> bool {
-        self.chained == other.chained && self.scratch.is_some() == other.scratch.is_some()
+        let adopted = |chain: &KeptChain| matches!(chain.adoption, Adoption::Adopted);
+        self.chained == other.chained && adopted(self) == adopted(other)
     }
 }
 
@@ -168,13 +181,24 @@ impl KeptChain {
     /// # Errors
     ///
     /// `SystemError::Contract(NotAPrefix)` when `trace` grew since the
-    /// scratch copy, is not the trace it was copied from, or the chain was
-    /// already adopted; `trace` is left as it was.
+    /// scratch copy or is not the trace it was copied from: the scratch
+    /// is spent, and the chain is never adopted afterwards
+    /// (`SystemError::ChainNeverAdopted` from then on);
+    /// `SystemError::ChainAdoptedTwice` when the chain was already
+    /// adopted. Whatever the error, `trace` is left as it was.
     pub(crate) fn adopt_into(&mut self, trace: &mut Trace) -> Result<(), SystemError> {
-        let not_a_prefix = || ContractError::NotAPrefix { len: trace.len() };
-        let scratch = self.scratch.take().ok_or_else(not_a_prefix)?;
-        trace.adopt(Arc::unwrap_or_clone(scratch))?;
-        Ok(())
+        match std::mem::replace(&mut self.adoption, Adoption::Refused) {
+            Adoption::Pending(scratch) => {
+                trace.adopt(Arc::unwrap_or_clone(scratch))?;
+                self.adoption = Adoption::Adopted;
+                Ok(())
+            }
+            Adoption::Adopted => {
+                self.adoption = Adoption::Adopted;
+                Err(SystemError::ChainAdoptedTwice)
+            }
+            Adoption::Refused => Err(SystemError::ChainNeverAdopted),
+        }
     }
 
     /// The obliquity node the chain's climate read, `None` for a planet
@@ -191,10 +215,10 @@ impl KeptChain {
     }
 
     /// The chain's values once adopted.
-    fn adopted(&self, trace: &Trace) -> Result<&Chained, SystemError> {
-        match self.scratch {
-            None => Ok(&self.chained),
-            Some(_) => Err(ContractError::NotAPrefix { len: trace.len() }.into()),
+    fn adopted(&self) -> Result<&Chained, SystemError> {
+        match self.adoption {
+            Adoption::Adopted => Ok(&self.chained),
+            Adoption::Pending(_) | Adoption::Refused => Err(SystemError::ChainNeverAdopted),
         }
     }
 }
@@ -217,7 +241,7 @@ pub(crate) fn classified(trial: &Trial, trace: &Trace) -> Result<Classified, Sys
         outcome,
         chain: Some(KeptChain {
             chained: Arc::new(chained),
-            scratch: Some(Arc::new(scratch)),
+            adoption: Adoption::Pending(Arc::new(scratch)),
         }),
     })
 }
@@ -307,10 +331,11 @@ pub fn class_of(trial: &Trial, trace: &Trace) -> Result<TrialOutcome, SystemErro
 /// # Errors
 ///
 /// As [`class_read`]; `SystemError::Contract` when the state does not
-/// validate, or when the carried chain was never adopted (`NotAPrefix`).
+/// validate; `SystemError::ChainNeverAdopted` when the carried chain was
+/// never adopted.
 pub fn model(placement: &Placement, trace: &mut Trace) -> Result<PlanetState, SystemError> {
     let chained = match &placement.chain {
-        Some(kept) => kept.adopted(trace)?.clone(),
+        Some(kept) => kept.adopted()?.clone(),
         None => chain(&placement.trial, Spun::Placed(&placement.spin), trace)?,
     };
     let state = state_of(placement, chained, trace)?;

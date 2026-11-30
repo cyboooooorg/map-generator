@@ -646,7 +646,7 @@ fn model_refuses_a_chain_never_adopted() {
     };
     assert!(matches!(
         model(&placement, &mut trace),
-        Err(SystemError::Contract(ContractError::NotAPrefix { .. }))
+        Err(SystemError::ChainNeverAdopted)
     ));
 }
 
@@ -659,9 +659,39 @@ fn adopting_twice_is_refused() {
     let len = trace.len();
     assert!(matches!(
         chain.adopt_into(&mut trace),
+        Err(SystemError::ChainAdoptedTwice)
+    ));
+    assert_eq!(trace.len(), len);
+}
+
+/// A chain whose adoption was refused (the trace grew since its scratch
+/// copy) is not adopted: its node ids belong to no trace, so the model
+/// refuses it, and so does a second adoption.
+#[test]
+fn a_refused_adoption_leaves_the_chain_unadopted() {
+    let mut trace = Trace::new();
+    let t = trial(&mut trace, HOT_SEED, ROCKY_MASS, HOT_ORBIT_AU, 0.0);
+    let classified = classified(&t, &trace).unwrap();
+    let placement = placed_with(&t, &classified.outcome, None, &mut trace);
+    let mut chain = classified.chain.unwrap();
+    let len = trace.len();
+    assert!(matches!(
+        chain.adopt_into(&mut trace),
         Err(SystemError::Contract(ContractError::NotAPrefix { .. }))
     ));
     assert_eq!(trace.len(), len);
+    assert!(matches!(
+        chain.adopt_into(&mut trace),
+        Err(SystemError::ChainNeverAdopted)
+    ));
+    let placement = Placement {
+        chain: Some(chain),
+        ..placement
+    };
+    assert!(matches!(
+        model(&placement, &mut trace),
+        Err(SystemError::ChainNeverAdopted)
+    ));
 }
 
 /// `planet::Chain` is the two steps, `group_of` then `classified` with

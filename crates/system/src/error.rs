@@ -44,6 +44,11 @@ pub enum SystemError {
     TooManyPlanets { count: u64 },
     /// The planet chain could not compute a planet.
     Planet(InteriorError),
+    /// A chain kept by the draw was adopted into the trace a second time.
+    ChainAdoptedTwice,
+    /// A chain kept by the draw reached the model without being adopted
+    /// into the trace, or its adoption was refused.
+    ChainNeverAdopted,
 }
 
 impl fmt::Display for SystemError {
@@ -82,6 +87,8 @@ impl fmt::Display for SystemError {
             Self::BodyRequestNotDrawn => write!(f, "system.body-request-not-drawn"),
             Self::TooManyPlanets { count } => write!(f, "system.too-many-planets: {count}"),
             Self::Planet(error) => write!(f, "system.planet: {error}"),
+            Self::ChainAdoptedTwice => write!(f, "system.chain-adopted-twice"),
+            Self::ChainNeverAdopted => write!(f, "system.chain-never-adopted"),
         }
     }
 }
@@ -131,6 +138,18 @@ mod tests {
         assert!(message.contains("#615"), "{message}");
         assert!(message.starts_with("system.host-mass-out-of-range"));
         assert!(message.contains("(0.08-8; above 8 see #615)"), "{message}");
+    }
+
+    #[test]
+    fn display_names_the_chain_misuse() {
+        assert_eq!(
+            SystemError::ChainAdoptedTwice.to_string(),
+            "system.chain-adopted-twice"
+        );
+        assert_eq!(
+            SystemError::ChainNeverAdopted.to_string(),
+            "system.chain-never-adopted"
+        );
     }
 
     #[test]

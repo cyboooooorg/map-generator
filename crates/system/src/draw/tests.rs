@@ -977,16 +977,29 @@ impl Classify for Steps {
 /// slope's two circular probes first (the slope reads the final radius
 /// of the planet model, a steam world's envelope included: He et al.
 /// 2019's scatter is in observed radius), then only the eccentric trials
-/// of the tries that passed the checks.
+/// of the tries that passed the checks, every placed planet's among them.
+///
+/// It checks which orbits each step sees, not how many tries were spent:
+/// the counts on a fixed seed are the code's current output, which a
+/// tier-1 test does not pin, and they move with any change to the
+/// physics the tries read (#767, #791).
 #[test]
 fn the_steps_see_the_right_orbits() {
     let parts = parts(SEED, 1.0, Family::Compact);
     let steps = Steps::default();
-    run(SEED, &parts, &BTreeMap::new(), &steps).unwrap();
+    let placed = run(SEED, &parts, &BTreeMap::new(), &steps).unwrap();
     let (group, classify) = (steps.group.into_inner(), steps.classify.into_inner());
     assert!(group.iter().all(|&e| e == 0.0), "{group:?}");
     let (probes, kept) = classify.split_at(2.min(classify.len()));
     assert_eq!(probes, [0.0, 0.0], "{classify:?}");
     assert!(!kept.is_empty() && !group.is_empty(), "{classify:?}");
     assert!(kept.iter().all(|&e| e > 0.0), "{classify:?}");
+    assert!(!placed.is_empty());
+    for planet in &placed {
+        let e = planet.trial.orbit.eccentricity.value().get();
+        assert!(
+            kept.iter().any(|&k| k.to_bits() == e.to_bits()),
+            "{e} not classified: {classify:?}"
+        );
+    }
 }
