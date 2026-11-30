@@ -284,8 +284,8 @@ fn settled_draws_then_settles_from_its_snowball_seed() {
     assert_eq!(whole, parts);
 }
 
-// The model's own Venus (579.282 K, its tier-3 output, printed by this
-// test in release) is not a source: it is the code's output, so it stays
+// The model's own Venus (544.621 K with engine 8, #828, 579.282 K before;
+// its tier-3 output, printed by this test in release) is not a source: it is the code's output, so it stays
 // a tier-3 number for the documentation and is not pinned in tier 2
 // (plan 2d-4, D4).
 #[test]

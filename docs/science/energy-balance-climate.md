@@ -110,7 +110,7 @@ three, against Earth's own dry air, and out of the air column's heat
 capacity $c_p\,p/g$ in the seasons too. Since issue #828, $c_p$ is read
 at the global mean surface temperature the solver already holds, and
 Earth's reference at 298.15 K (`DIFFUSION_REFERENCE_TEMPERATURE`), so
-that Earth at 288 K gets 0.03 % under $D_E$
+that Earth at 288 K gets 0.035 % under $D_E$
 ([gas heat capacity](gas-heat-capacity.md)).
 
 Its tested range is narrow: WK97 keep a 24 h day and test up to about
@@ -261,10 +261,16 @@ Equal-time steps recover the orbit's mean light $1/\sqrt{1 - e^2}$ to
   onset of its day–night contrast).
 - **Thin air.** $D \propto p$ goes to zero, and each latitude tends to
   its own radiative balance. For Mars at 6 mbar the scaling gives
-  $D \approx 0.0011$ W m⁻² K⁻¹ (derived), against the 0.004 James &
-  North (1982) used for its clear sky (as quoted by Hoffert 1984): both
-  make Mars nearly in radiative balance by latitude, two to three orders
-  below Earth.
+  $D \approx 0.0011$ W m⁻² K⁻¹ (derived) with CO₂'s heat capacity near
+  298 K (0.84 J g⁻¹ K⁻¹, study 42, § 9). At Mars's mean surface, about
+  214 K ([atmospheres](atmospheres.md)), CO₂'s is 33.04 J mol⁻¹ K⁻¹
+  against 37.129 at 298.15 K (the JANAF table, linear between its 200
+  and 298.15 K rows; [gas heat capacity](gas-heat-capacity.md)), 11 %
+  less, so $D \approx 0.0010$ W m⁻² K⁻¹ (derived), what the engine
+  gives a Mars at that temperature since issue #828. Both stand against
+  the 0.004 James & North (1982) used for its clear sky (as quoted by
+  Hoffert 1984): all make Mars nearly in radiative balance by latitude,
+  two to three orders below Earth.
 
 ### What we do not know
 

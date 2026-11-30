@@ -110,8 +110,9 @@ Reference Atmosphere, Seiff et al. 1985, through them).
   1181, and with Venus's 8.87 m s⁻² (NASA Venus Fact Sheet) a
   near-surface $g / c_p$ of 7.8 K/km (derived). Venus's real air is not
   an ideal gas (Dutt & Limaye 2018), which the 3 % may hold.
-- **Earth.** The air's heat capacity moves by 0.03 % between 288 and
-  298 K (derived).
+- **Earth.** The model's dry air (78 % N₂, 21 % O₂, 400 ppm CO₂ by
+  volume) holds 1010.58 J kg⁻¹ K⁻¹ at 288 K and 1010.93 at 298.15 K, a
+  change of 0.035 % (derived).
 
 ## In the app
 
@@ -148,7 +149,7 @@ the user on 2026-11-30):
   `t` of `ClimateBody::annual` and `ClimateBody::zonal`). Earth's
   reference in the ratio stays at 298.15 K
   (`DIFFUSION_REFERENCE_TEMPERATURE`), so Earth's air at 288 K gets
-  0.03 % under $D_E$;
+  0.035 % under $D_E$;
 - the map's surface lapse rate, when W3a builds it
   ([surface temperature](surface-temperature.md)): at the planet's
   global mean surface temperature, one lapse rate per planet.
@@ -157,7 +158,11 @@ the user on 2026-11-30):
 column gets a flatter adiabat near the ground, so a cooler surface from
 the same emission level (Venus is already too cold, issue #594); cold
 CO₂ worlds through their pseudo-adiabat. Earth and Titan barely move.
-On the tier-2 reference planets, the rocky and temperate surfaces keep
+Measured with engine 8 against engine 7 (tier-3 and tier-1 tests,
+release): the model's Venus cools from 579.28 to 544.62 K; Earth's
+measured air at 280 ppm warms from 289.200 to 289.206 K; Mars on its
+imposed air from 214.11 to 214.15 K; the reference Titan from 92.39 to
+92.42 K. On the tier-2 reference planets, the rocky and temperate surfaces keep
 their values to 0.1 K, and the seven runaway and steam worlds, whose
 airs hold 3 to 1200 bar of CO₂ over surfaces at 1850 to 3700 K (where
 CO₂'s heat capacity is 60 to 63 J mol⁻¹ K⁻¹, against the 37.13 they
