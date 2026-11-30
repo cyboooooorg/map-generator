@@ -171,7 +171,7 @@ cycle over the continents".
   as in NCC81 ("For simplicity we have assumed the co-albedos for land
   and ocean areas to be the same"). With nothing else that acts on one
   column alone, their annual means are then equal for any land share,
-  and only their seasonal swings differ (study 42 § 7).
+  and only their seasonal swings differ (study 42, § 7).
 
 With the ice line held at its annual place, the seasonal problem is
 linear. Each mode $n$ and each harmonic $k$ of the year responds as a
@@ -277,9 +277,9 @@ study 42:
    highest mean of the stable branch, computed for the body and for the
    air the solve uses (the frozen branch swaps its CO₂). For Earth they
    become about 256.9 K and 291.8 K with two modes (255.7 K and 292.7 K
-   with modes 2 to 6), instead of 254 K and 296 K: Earth's snowball
-   threshold rises by 2 to 3 K and its ice-free threshold falls by 3 to
-   4 K.
+   with modes 2 to 6), instead of 254 K and 296 K. With modes 2 to 6,
+   which #796 runs, Earth's snowball threshold rises by 1.6 K and its
+   ice-free threshold falls by 3.4 K (2.8 K and 4.4 K with two modes).
 4. **After convergence, once**: the seasonal profile, land and sea
    apart, by latitude band and by equal-time season step from the
    northern spring equinox, solved in closed form. The timeline
@@ -289,10 +289,10 @@ study 42:
    local radiative balance ($D = 0$). A tidally locked planet keeps
    today's behaviour until #604 brings the lock flag.
 
-Left to the plan of #796: the number of modes, bands and internal
-season steps, the ice-belt search past 54.7° of tilt, the mean at which
-$B$ is taken for the two thresholds, and the changes to the climate
-chain listed in study 42, § 12.
+Left to the plan of #796 (which has since chosen modes 2 to 6): the
+number of bands and internal season steps, the ice-belt search past
+54.7° of tilt, the mean at which $B$ is taken for the two thresholds,
+and the changes to the climate chain listed in study 42, § 12.
 
 ### Calibrations
 
@@ -304,8 +304,7 @@ chain listed in study 42, § 12.
   and with ice everywhere), the ice edge fitted with it. It gives
   0.495 W m⁻² K⁻¹ with two modes and 0.494 with modes 2 to 6, which #796
   runs. That is 8 % below the lowest published value (0.54): our $B$ is
-  lower,
-  and a co-albedo that only steps at the ice edge carries less of the
+  lower, and a co-albedo that only steps at the ice edge carries less of the
   latitude shape than Earth's observed one, so less transport is needed.
   Every source fits this value to Earth; none derives it. A check it was
   not fitted on: with modes 2 to 6 the model gives $T_4 = -3.0$ °C at
@@ -329,7 +328,7 @@ chain listed in study 42, § 12.
 - **The ice-line temperature, −5 °C, and its band.** Fitted today with
   the 42 K so that Earth keeps 10.2 % of its disc under ice
   ([Planet atmospheres, "Calibration of the ice line"](planet-atmospheres.md)).
-  With the profile Earth keeps 10.0 % (two modes) or 10.7 % (modes 2 to
+  With the profile Earth keeps 10.2 % (two modes) or 10.7 % (modes 2 to
   6). No source gives one annual-mean share of Earth under ice and snow,
   so the band is a calibration too: #796 keeps −5 °C while Earth's share
   stays within 9.2 % to 11.2 %, and refits it on 10.2 % otherwise.
@@ -354,9 +353,11 @@ These hold once #796 lands:
   counts as land. It is also what keeps the land and sea annual means
   equal in each band, which the map (W3a, #797) relies on.
 - **Hysteresis near the turning points.** Where an ice-free state and a
-  small cap or belt both balance, the engine keeps the ice: at 90° of
-  tilt over about 3 K (Rose et al. 2017's small ice-belt instability),
-  on Earth over 0.1 K at the cusp near the pole (study 42 § 10). A
+  cap or belt at the end of the stable branch both balance, the engine
+  keeps the ice. At 90° of tilt that is a belt of 17 % or more, over 2.5
+  to 2.9 K (smaller belts are unstable: Rose et al. 2017's small
+  ice-belt instability); on Earth, 0.1 K at the cusp near the pole
+  (study 42, § 10). A
   planet that came from a warmer past would stay ice-free.
 - **No latitude shape of the albedo** but the ice step: a warm planet
   with no ice is somewhat flatter than its clouds would make it (#801).
