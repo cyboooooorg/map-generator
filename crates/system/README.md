@@ -126,11 +126,15 @@ Since engine 11, over air and a water sea (`water_runs`: a pressure above
 0 and an ocean share above 0, a frozen sea included), `zonal_of` also
 solves the zonal water cycle (`science::energy_balance::moisture`): the
 Hadley edge and the evaporation and P - E by band and month, published as
-`ZonalClimate::water` and recorded as
+`ZonalClimate::water` (`None` when no band in any month can hold water,
+`e_s >= p_s` everywhere) and recorded as
 `planet.surface.zonal.water{,.hadley-edge,.hadley-edge.clamped,
-.flux-equator,.surface-light,.efficiency,.available}` (one `.clamped` node
-per input the Hadley law clamped). The flux equator's node holds the annual mean
-latitude, the trace having no list value.
+.hadley-edge.capped,.flux-equator,.surface-light,.efficiency,.available,
+.capped,.clamped}`: one `.hadley-edge.clamped` node per input the Hadley
+law clamped, `.hadley-edge.capped` when the pole capped it, and on every
+cycle `.capped` (whether the evaporation cap scaled E) and `.clamped` (the
+number of band-months raised to P = 0). The flux equator's node holds the
+annual mean latitude, the trace having no list value.
 
 `SystemError` (`error.rs`) is the error type of the engine, `non_exhaustive`;
 it wraps `ContractError` and the host errors of `science::stellar`.

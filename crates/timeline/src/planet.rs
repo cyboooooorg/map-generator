@@ -335,6 +335,12 @@ pub const ZONAL_BANDS: usize = 36;
 /// (`science::energy_balance::seasonal::SEASON_STEPS`, checked likewise).
 pub const SEASON_STEPS: usize = 12;
 
+/// Definition: the rounding margin of a [`ZonalWater`]'s rain, relative to
+/// the band's evaporation: `E + (P − E)` may fall below 0 by this share of
+/// `E` (the engine's clamp raises `E` to `−(P − E)`, whose sum rounds to a
+/// few ulps) before it is `contract.negative-precipitation`.
+pub const PRECIPITATION_MARGIN: f64 = 1e-12;
+
 /// Where the ice of a planet sits, as the edge `x = sin φ` of its extent.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -538,7 +544,7 @@ impl ZonalWater {
         }
         for (band, (e_row, n_row)) in evaporation.iter().zip(&net).enumerate() {
             for (step, (e, n)) in e_row.iter().zip(n_row).enumerate() {
-                if e.0 + n.0 < -1e-12 * e.0 {
+                if e.0 + n.0 < -PRECIPITATION_MARGIN * e.0 {
                     return Err(ContractError::NegativePrecipitation { band, step });
                 }
             }

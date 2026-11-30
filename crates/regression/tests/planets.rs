@@ -9,13 +9,15 @@
 //! panics with its own name, so a failure says which one.
 
 use std::collections::BTreeSet;
+use std::f64::consts::TAU;
 
 use regression::{LoggedRead, Reference, digest, reference_requests, references};
-use science::constants::MOLAR_GAS_CONSTANT;
+use science::constants::{DAY, MOLAR_GAS_CONSTANT};
+use science::energy_balance::diffusion::EARTH_ANGULAR_VELOCITY;
 use science::escape::MIN_ENVELOPE;
 use science::radiation::gases::H2O_MOLAR_MASS;
 use science::surface::ICE_LINE_TEMPERATURE;
-use science::units::{Gyr, Kelvin, Metre};
+use science::units::{Gyr, Kelvin, Metre, Second};
 use science::water::vapour_saturation_pressure;
 use serde_json::{Value, json};
 use system::planet::{ALBEDO_TOLERANCE_K, Chain, is_giant, model};
@@ -23,8 +25,8 @@ use system::{ArchetypeId, ENGINE_VERSION, Placement, generate_with};
 use timeline::fixtures::earth_like_fixture;
 use timeline::{
     Biosphere, BodyState, CauseGraph, Code, Designation, IceEdge, Keyframe, LiquidKind, Node,
-    NodeId, NodeValue, NodeValueOf, Origin, PlanetState, SEASON_STEPS, Seed, SystemNumber,
-    Timeline, Trace, ZONAL_BANDS, ZonalClimate,
+    NodeId, NodeValue, NodeValueOf, Origin, PRECIPITATION_MARGIN, PlanetState, SEASON_STEPS, Seed,
+    SystemNumber, Timeline, Trace, ZONAL_BANDS, ZonalClimate,
 };
 use world::climate::{
     BAND_WIDTH, ClimateError, Forcing, SEA_ICE, TEMPERATURE_RANGE, band_value, fields, steps,
@@ -1325,13 +1327,15 @@ fn every_water_sea_has_a_water_cycle() {
 }
 
 /// Definition: how far the mean of a step's net flux may stray from 0,
-/// as a share of the step's mean evaporation (the contract's own margin).
+/// as a share of the step's mean evaporation (rounding, as the engine's
+/// own conservation test allows).
 const WATER_BALANCE_TOLERANCE: f64 = 1e-12;
 
 /// Water is conserved: at every step the mean of P - E over the bands
 /// (equal in `x = sin(latitude)`, so a plain mean) is 0 within
-/// `WATER_BALANCE_TOLERANCE` of the step's mean E, and no band's
-/// precipitation is negative.
+/// `WATER_BALANCE_TOLERANCE` of the step's mean E, and no band's E + (P -
+/// E) falls below 0 by more than the contract's `PRECIPITATION_MARGIN` of
+/// its E (read before `ZonalWater::precipitation` floors it at 0).
 fn the_water_cycle_balances() {
     for (_, r, placement, state, _) in planets() {
         let Some(water) = zonal(state).and_then(|z| z.water.as_ref()) else {
@@ -1351,9 +1355,10 @@ fn the_water_cycle_balances() {
                 name(r, placement)
             );
             for band in 0..ZONAL_BANDS {
+                let (e, n) = (water.evaporation(band, step).0, water.net(band, step).0);
                 assert!(
-                    water.precipitation(band, step).0 >= 0.0,
-                    "{} band {band} step {step}",
+                    e + n >= -PRECIPITATION_MARGIN * e,
+                    "{} band {band} step {step}: E {e:e}, P - E {n:e}",
                     name(r, placement)
                 );
             }
@@ -1378,8 +1383,12 @@ fn causes_with<'a>(graph: &'a CauseGraph, node: &Node, code: &str) -> Vec<&'a No
 }
 
 /// Each `planet.surface.zonal.water` node is derived from the seasonal
-/// profile, the surface pressure, the surface light, the Hadley edge,
-/// the efficiency, the available energy and the ocean share.
+/// profile, the surface pressure, the surface light, the Hadley edge, the
+/// flux equator, the efficiency, the available energy, the cap and clamp
+/// nodes and the ocean share. The available energy cites the profile
+/// only (`AVAILABLE_SHARE` times the absorbed sunlight); the surface
+/// light, re-run at the settled air and ice, cites the ice edge and not
+/// the published bond albedo.
 fn the_water_node_cites_its_causes() {
     let mut checked = 0;
     for (_, r, placement, state, graph) in planets() {
@@ -1396,7 +1405,15 @@ fn the_water_node_cites_its_causes() {
         for expected in [zonal.profile.node(), pressure, ocean] {
             assert!(from.contains(&expected), "{}", name(r, placement));
         }
-        for code in ["surface-light", "hadley-edge", "efficiency", "available"] {
+        for code in [
+            "surface-light",
+            "hadley-edge",
+            "flux-equator",
+            "efficiency",
+            "available",
+            "capped",
+            "clamped",
+        ] {
             let code = format!("{WATER_PREFIX}.{code}");
             assert_eq!(
                 causes_with(graph, node, &code).len(),
@@ -1405,6 +1422,25 @@ fn the_water_node_cites_its_causes() {
                 name(r, placement)
             );
         }
+        let available = causes_with(graph, node, &format!("{WATER_PREFIX}.available"))[0];
+        assert_eq!(
+            available.origin,
+            Origin::Derived {
+                from: vec![zonal.profile.node()]
+            },
+            "{}: available",
+            name(r, placement)
+        );
+        let light = causes_with(graph, node, &format!("{WATER_PREFIX}.surface-light"))[0];
+        let Origin::Derived { from: light_from } = &light.origin else {
+            panic!("{}: the surface light is derived", name(r, placement));
+        };
+        assert!(
+            light_from.contains(&zonal.ice_edge.node())
+                && !light_from.contains(&surface.climate.bond_albedo.node()),
+            "{}: surface light causes {light_from:?}",
+            name(r, placement)
+        );
         checked += 1;
     }
     assert!(checked > 0, "no reference planet has a water cycle");
@@ -1418,10 +1454,6 @@ fn number(node: &Node) -> (f64, &str) {
     }
 }
 
-/// Definition: the seconds in a day, to print a flux in mm a day (1 kg
-/// m-2 of water is 1 mm).
-const SECONDS_PER_DAY: f64 = 86_400.0;
-
 /// The latent heat of water vapour at `t`, J kg-1, from the slope of the
 /// saturation curve, `R T^2 dln(p)/dT / M` (Clausius-Clapeyron), to
 /// convert the cycle's evaporation to a heat flux in the print.
@@ -1433,18 +1465,21 @@ fn latent_heat(t: f64) -> f64 {
     MOLAR_GAS_CONSTANT * t * t * slope / H2O_MOLAR_MASS
 }
 
-/// Source: study 44 "Earth check": the surface light of Earth's air,
-/// 80 W m-2 of latent heat over the 340.25 W m-2 the air lets pass
-/// (Trenberth, Fasullo & Kiehl 2009), 0.235. A planet whose cap does not
-/// bind has at least this much.
+/// Source: study 44 "Earth check": Earth's 80 W m-2 of latent heat
+/// (Trenberth, Fasullo & Kiehl 2009) over its mean top-of-atmosphere
+/// insolation, 340.25 W m-2 (1361 / 4), 0.235: the surface light under
+/// which the cap binds on Earth. A planet whose cap does not bind has at
+/// least this much.
 const EARTH_SURFACE_LIGHT: f64 = 80.0 / 340.25;
 
 /// A regression net on the water cycle of the earth-like reference
-/// planet, printed beside Earth's values (Donohoe et al. 2013: the energy
-/// flux equator's annual mean from 5.3 deg S to 7.2 deg N; the reference's
-/// tilt is drawn, so only Task 3's law asserts it). Its surface light is
-/// at least Earth's 0.235 (the cap does not bind), and its 0.062 d spin,
-/// faster than Earth's, clamps the Hadley edge's rotation input.
+/// planet, printed beside Earth's values. The annual mean energy-flux
+/// equator is printed and compared with nothing: Donohoe et al. 2013's
+/// 5.3 deg S to 7.2 deg N is the seasonal range of the zonal ITCZ, not an
+/// annual mean (no assertion anywhere; a departure, #854). Its surface
+/// light is at least Earth's 0.235 (the cap does not bind); a sidereal
+/// spin faster than Earth's clamps the Hadley edge's rotation input, and
+/// a slower one does not.
 fn the_earth_like_water_cycle() {
     let earth_like = ArchetypeId(Code::of("earth-like"));
     let (r, placement, state, graph) = planets()
@@ -1464,14 +1499,7 @@ fn the_earth_like_water_cycle() {
     let light = number(cause("surface-light")).0;
     let hadley_node = cause("hadley-edge");
     let (hadley, _) = number(hadley_node);
-    let flux_equator = number(
-        causes_with(
-            graph,
-            cause("available"),
-            &format!("{WATER_PREFIX}.flux-equator"),
-        )[0],
-    )
-    .0;
+    let flux_equator = number(cause("flux-equator")).0;
     let clamps: Vec<String> = causes_with(
         graph,
         hadley_node,
@@ -1501,17 +1529,19 @@ fn the_earth_like_water_cycle() {
         "{}: efficiency {efficiency:.3}, available {available:.2} W m-2, \
          L<E> {latent:.2} W m-2 ({:.2} mm/day), surface light {light:.4} \
          (Earth {EARTH_SURFACE_LIGHT:.4}), Hadley edge {hadley:.2} deg \
-         (clamped: {clamps:?}), annual flux equator {flux_equator:.2} deg \
-         (Donohoe: -5.3 to 7.2)",
+         (clamped: {clamps:?}), annual mean flux equator {flux_equator:.2} deg",
         name(r, placement),
-        evaporation * SECONDS_PER_DAY,
+        evaporation * DAY.0,
     );
     assert!(
         light >= EARTH_SURFACE_LIGHT,
         "surface light {light} below Earth's {EARTH_SURFACE_LIGHT}"
     );
-    assert!(
+    let spin = Second::from(*state.spin.rotation_period.value()).0;
+    let earth_spin = TAU / EARTH_ANGULAR_VELOCITY;
+    assert_eq!(
         clamps.iter().any(|c| c == "rotation"),
-        "the 0.062 d spin is clamped by the Hadley fit: {clamps:?}"
+        spin < earth_spin,
+        "a {spin} s spin against Earth's {earth_spin} s: clamps {clamps:?}"
     );
 }

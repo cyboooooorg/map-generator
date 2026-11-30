@@ -549,6 +549,31 @@ impl NodeValueOf for Clamped {
     }
 }
 
+/// The number of band-steps the water cycle raised to `P = 0`.
+struct BandSteps(usize);
+
+impl NodeValueOf for BandSteps {
+    fn node_value(&self) -> NodeValue {
+        NodeValue::Number {
+            // A count of 36 x 12 at most: exact as an f64.
+            value: self.0 as f64,
+            unit: std::borrow::Cow::Borrowed(Fraction::SYMBOL),
+        }
+    }
+}
+
+/// The nodes of the weights of the dry gases of `climate`'s air (the
+/// vapour left out): the zonal climate reads its heat capacity and molar
+/// mass, which have no node of their own, from them.
+fn dry_gas_nodes(climate: &Climate) -> impl Iterator<Item = NodeId> + '_ {
+    climate
+        .atmosphere
+        .partial
+        .iter()
+        .filter(|(gas, _)| **gas != Gas::H2o)
+        .map(|(_, weight)| weight.node())
+}
+
 /// The mean of `values` over the bands and months, weighted by `weights`
 /// (the sunlight each absorbs) or, when it is `None`, equally.
 fn band_mean<T: Copy>(
@@ -592,14 +617,8 @@ pub(crate) fn zonal(
     // they are taken from its dry gases' weights, which are (the vapour
     // is left out of the diffusion's air), the heat capacity at the
     // global mean surface temperature (#828), which is too.
-    let gases = climate
-        .atmosphere
-        .partial
-        .iter()
-        .filter(|(gas, _)| **gas != Gas::H2o)
-        .map(|(_, weight)| weight.node());
     let mut from = vec![temperature, pressure, causes.rotation_period];
-    from.extend(gases);
+    from.extend(dry_gas_nodes(climate));
     let diffusion = trace.record(Code::of(codes::ZONAL_DIFFUSION), inputs.annual.d, &from)?;
     let slope = trace.record(
         Code::of(codes::ZONAL_LONGWAVE_SLOPE),
@@ -661,7 +680,7 @@ pub(crate) fn zonal(
         (Some(cycle), Some((efficiency, available, x0))) => Some(water_nodes(
             &cycle,
             (efficiency, available, x0),
-            (inputs, profile.node()),
+            (inputs, profile.node(), ice_edge.node()),
             climate,
             causes,
             trace,
@@ -677,15 +696,16 @@ pub(crate) fn zonal(
 }
 
 /// Records the water cycle's nodes: the Hadley edge (and a node for each
-/// input its fit clamped), the flux equator, the surface light, the
-/// efficiency and the available energy, then the cycle itself on all of
-/// them. `(efficiency, available, x0)` are the cycle's summaries, the
+/// input its fit clamped, and one when the pole capped it), the flux
+/// equator, the surface light, the efficiency, the available energy,
+/// whether the evaporation cap acted and how many band-steps the clamp
+/// raised, then the cycle itself on all of them. `(efficiency, available, x0)` are the cycle's summaries, the
 /// sunlight-weighted mean `eta`, the global annual mean `A` in W m-2 and
 /// the annual mean of the flux equator's `x0 = sin(latitude)`.
 fn water_nodes(
     cycle: &WaterCycle,
     (efficiency, available, x0): (f64, f64, f64),
-    (inputs, profile): (&ZonalInputs, NodeId),
+    (inputs, profile, ice_edge): (&ZonalInputs, NodeId, NodeId),
     climate: &Climate,
     causes: &ZonalCauses,
     trace: &mut Trace,
@@ -712,6 +732,14 @@ fn water_nodes(
             from.push(marker.node());
         }
     }
+    if cycle.hadley.capped {
+        let marker = trace.record(
+            Code::of(codes::ZONAL_WATER_HADLEY_EDGE_CAPPED),
+            true,
+            &given,
+        )?;
+        from.push(marker.node());
+    }
     let hadley = trace.record(
         Code::of(codes::ZONAL_WATER_HADLEY_EDGE),
         Degree::from(cycle.hadley.latitude),
@@ -722,7 +750,11 @@ fn water_nodes(
         Degree(x0.asin().to_degrees()),
         &[profile],
     )?;
-    let mut from = vec![climate.global.bond_albedo.node(), pressure];
+    // The light is the shortwave re-run at the settled temperature, air
+    // and ice, not the published albedo (the fixed point's).
+    let temperature = climate.global.surface_temperature.node();
+    let mut from = vec![temperature, pressure, ice_edge];
+    from.extend(dry_gas_nodes(climate));
     from.extend(&causes.fluxes);
     let light = trace.record(
         Code::of(codes::ZONAL_WATER_SURFACE_LIGHT),
@@ -732,20 +764,44 @@ fn water_nodes(
     let efficiency = trace.record(
         Code::of(codes::ZONAL_WATER_EFFICIENCY),
         Fraction::new(efficiency.clamp(0.0, 1.0)).expect("a mean of shares is a share"),
-        &[profile, pressure],
+        &[profile, pressure]
+            .into_iter()
+            .chain(dry_gas_nodes(climate))
+            .collect::<Vec<_>>(),
     )?;
     let available = trace.record(
         Code::of(codes::ZONAL_WATER_AVAILABLE),
         WattPerSquareMetre(available),
-        &[profile, light.node(), flux_equator.node()],
+        &[profile],
+    )?;
+    let capped = trace.record(
+        Code::of(codes::ZONAL_WATER_CAPPED),
+        cycle.water.capped,
+        &[light.node(), efficiency.node(), available.node()],
+    )?;
+    let clamped = trace.record(
+        Code::of(codes::ZONAL_WATER_CLAMPED),
+        BandSteps(cycle.water.clamped),
+        &[
+            profile,
+            pressure,
+            hadley.node(),
+            flux_equator.node(),
+            efficiency.node(),
+            available.node(),
+            capped.node(),
+        ],
     )?;
     let mut from = vec![
         profile,
         pressure,
         light.node(),
         hadley.node(),
+        flux_equator.node(),
         efficiency.node(),
         available.node(),
+        capped.node(),
+        clamped.node(),
     ];
     from.extend(causes.ocean_share);
     let value = ZonalWater::new(
