@@ -6,14 +6,14 @@
 //! out).
 
 use science::energy_balance::orography::{
-    LEE_FACTOR, UPWIND_WINDOW, inland_decay, relief_weight, saturation_scale_height,
+    BASE_RADIUS, LEE_FACTOR, UPWIND_WINDOW, inland_decay, relief_weight, saturation_scale_height,
 };
 use science::radiation::column::moist_ascent;
 use science::units::{Metre, Pascal};
 use science::water::boiling_temperature;
 use timeline::{SEASON_STEPS, ZONAL_BANDS};
 
-use super::{Forcing, band_of, band_value, upwind};
+use super::{Forcing, band_of, band_value, local_rise, upwind};
 use crate::grid::Grid;
 use crate::stats::distance_to;
 
@@ -120,8 +120,10 @@ impl ReachTable {
 /// Per step, a cell takes the band rain `P̃` at its `x = sin φ`
 /// ([`band_value`] of the engine's `E + net`, at least 0), weighted by
 /// the inland decay of its distance to the sea and by the relief weight
-/// of its upwind window ([`upwind`], over a surface whose sea cells stand
-/// at 0, so a trench casts no shadow). The lee's reach is read from the
+/// of its relief: the rise above its local base ([`local_rise`] within
+/// [`BASE_RADIUS`]), the shadow and the crest of its upwind window
+/// ([`upwind`]), over a surface whose sea cells stand at 0, so a trench
+/// casts no shadow. The lee's reach is read from the
 /// reach table at the window's crest. Each band is then scaled so that
 /// the area-weighted mean of its cells is the engine's `P_b`. Where the
 /// weights of a band vanish (no sea, an infinite decay), the decay is
@@ -151,6 +153,7 @@ pub fn precipitation(
         .map(|k| if wet[k] { 0.0 } else { height[k] })
         .collect();
     let wind = upwind(grid, radius, &surface, water.hadley_edge(), UPWIND_WINDOW);
+    let rise = local_rise(grid, radius, &surface, BASE_RADIUS);
     let top = wind.crest.iter().fold(0.0_f32, |a, &c| a.max(c));
     let table = ReachTable::new(forcing, f64::from(top));
     let xs: Vec<f64> = (0..cells).map(|k| grid.point(k)[2]).collect();
@@ -172,12 +175,12 @@ pub fn precipitation(
             relief[k] = if wind.shadow[k] > 0.0 {
                 let reach = table.reach(step, f64::from(wind.crest[k].max(0.0)), xs[k]);
                 relief_weight(
-                    Metre(f64::from(wind.rise[k])),
+                    Metre(f64::from(rise[k])),
                     Metre(f64::from(wind.shadow[k])),
                     Metre(reach),
                 )
             } else {
-                relief_weight(Metre(f64::from(wind.rise[k])), Metre(0.0), Metre(f64::NAN))
+                relief_weight(Metre(f64::from(rise[k])), Metre(0.0), Metre(f64::NAN))
             };
             let a = areas[k];
             let s = &mut sums[bands[k]];

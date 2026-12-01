@@ -1,6 +1,8 @@
 //! The upwind window of a cell: the cells a parcel of air crosses along
 //! the parallel before it reaches the cell, which the orographic rain
-//! weight reads (`science::energy_balance::orography`).
+//! weight reads (`science::energy_balance::orography`): the lee shadow
+//! and the crest. The windward rise is measured from a local base
+//! instead ([`super::local_rise`]).
 //!
 //! The wind is zonal: easterlies inside the Hadley edge `Φ_w`
 //! ([`timeline::ZonalWater::hadley_edge`]), westerlies poleward of it, so
@@ -14,11 +16,10 @@ use science::units::{Metre, Radian};
 
 use crate::grid::Grid;
 
-/// What the air meets upwind of each cell, over its window.
+/// What the air meets upwind of each cell, over its window: the shadow
+/// and the crest.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Upwind {
-    /// The cell's height above the lowest height of its window, m.
-    pub rise: Vec<f32>,
     /// The highest height of the window above the cell's, m.
     pub shadow: Vec<f32>,
     /// The highest height of the window, m.
@@ -112,7 +113,6 @@ pub fn upwind(
     let reach = window.0 / radius.0;
     let edge = hadley_edge.0.sin();
     let mut out = Upwind {
-        rise: vec![0.0; n],
         shadow: vec![0.0; n],
         crest: vec![0.0; n],
     };
@@ -121,10 +121,7 @@ pub fn upwind(
         let p = grid.point(k);
         window_cells(grid, p, k, p[2].abs() < edge, reach, &mut seen, &mut cells);
         let h = surface[k];
-        let (low, high) = cells.iter().fold((h, h), |(low, high), &c| {
-            (low.min(surface[c]), high.max(surface[c]))
-        });
-        out.rise[k] = h - low;
+        let high = cells.iter().fold(h, |high, &c| high.max(surface[c]));
         out.shadow[k] = high - h;
         out.crest[k] = high;
     }

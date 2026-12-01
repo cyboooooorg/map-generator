@@ -156,7 +156,6 @@ fn a_one_cell_ridge_is_never_missed() {
             assert_eq!((w.shadow[k], w.crest[k]), (2000.0, 2000.0), "cell {i}");
         }
         assert_eq!(w.shadow[s.at(-3)], 0.0);
-        assert_eq!(w.rise[s.at(0)], 2000.0);
         // Easterlies: the sides swap.
         let e = s.upwind(FRAC_PI_2, s.window);
         for i in -5..=-2 {
@@ -164,7 +163,6 @@ fn a_one_cell_ridge_is_never_missed() {
             assert_eq!((e.shadow[k], e.crest[k]), (2000.0, 2000.0), "cell {i}");
         }
         assert_eq!(e.shadow[s.at(3)], 0.0);
-        assert_eq!(e.rise[s.at(0)], 2000.0);
     }
 }
 

@@ -110,12 +110,15 @@ cycle (`water`, none when the keyframe publishes none), the air's gas
 weights, the surface pressure and gravity, which the precipitation reads.
 `climate::upwind` finds, for each cell, the window upwind along its
 parallel (east inside the Hadley edge, west poleward of it) and returns
-the cell's rise above, and shadow under, the window's heights.
+the shadow (the window's highest height above the cell's) and the crest.
+`climate::local_rise` returns the cell's rise above the lowest height
+within 40 km of it (Daly et al. 2002's effective terrain), so a plateau
+rises only along its slopes.
 
 `climate::precipitation` spreads the engine's band rain over the cells at
 each step: the band rain read linearly in `x = sin(lat)`, times the inland
-decay of the distance to the sea and the relief weight of the upwind
-window (`rise` and `shadow` over a surface whose sea cells stand at 0, the
+decay of the distance to the sea and the relief weight (the `local_rise`
+and the upwind `shadow`, over a surface whose sea cells stand at 0, the
 lee's reach read from a table of the moist adiabat's saturation scale
 height by band, step and crest height). Each band is then scaled so its
 area-weighted mean is the engine's value. It returns `None` without a

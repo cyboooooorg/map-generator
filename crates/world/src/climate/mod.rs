@@ -12,6 +12,7 @@
 mod fields;
 mod rain;
 mod steps;
+mod terrain;
 mod wind;
 
 use std::error::Error;
@@ -28,6 +29,7 @@ pub use fields::{
 };
 pub use rain::{Rain, precipitation};
 pub use steps::{Steps, coast_factors, steps};
+pub use terrain::local_rise;
 pub use wind::{Upwind, upwind};
 
 /// Definition: the width `h = 2 / ZONAL_BANDS` of a band in `x = sin φ`.
