@@ -78,7 +78,7 @@ zero or odd `width`: callers check it (the CLI refuses it with
 
 `cross_section_svg(body, profile)` draws the SVG cross-section of a
 body's `InteriorProfile` (the layers only: radial profiles wait on
-#772). The body is a half disc cut along its vertical diameter, the
+issue #772). The body is a half disc cut along its vertical diameter, the
 centre on the left; each layer is a nested half disc at its true
 radius, coloured by material and state, or by zone for a star (its
 layers are all plasma and differ by energy transport). A layer
@@ -101,11 +101,12 @@ contract and missing there shows its contract code.
 
 ## Error codes
 
-`CodecError`, `StoreError`, `ExportError` and `CrossSectionError` display a code with named
-parameters ([format](../timeline/README.md#error-codes)); a variant
-that carries a world, contract or
-catalogue error shows that error's own code, one that carries an
-`io::Error` or a `serde_json::Error` shows its code and then that text.
+`CodecError`, `StoreError`, `ExportError` and `CrossSectionError`
+display a code with named parameters
+([format](../timeline/README.md#error-codes)); a variant that carries a
+world, contract or catalogue error shows that error's own code, one that
+carries an `io::Error` or a `serde_json::Error` shows its code and then
+that text.
 
 | Code | Parameters | When |
 | --- | --- | --- |
