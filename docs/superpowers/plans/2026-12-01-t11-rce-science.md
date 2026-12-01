@@ -36,7 +36,7 @@ API, without its thread-local.
 - Every number in `science` has a doc comment starting with `Source:`,
   `Calibration:` or `Definition:` (tier-1 guardrail). Numerical choices
   measured by study 46's probes are `Calibration:` and cite
-  "Wiki study 46 § 2" or "§ 3"; each also gets a line in the pull
+  "Wiki study 46 § 2", "§ 3" or "§ 9"; each also gets a line in the pull
   request description and a calibration section in its page.
 - Each tier-1 test under 10 s in the test build; tier 1 as a whole may
   grow by at most 5 s over all of T11 (measured in Task 1, checked in
@@ -171,8 +171,9 @@ and part 2 together is a486d192's mean + 5 s − 806728b0's mean.
 - [ ] **Step 1: Tool.** `TEMPERATURES_K` = the eleven of
   `FILE_TEMPERATURES_K` (193 to 293 K by 10 K), its doc rewritten
   (Source: Serdyuchenko et al. 2014, the file's own temperatures).
-  Fetch the raw file with the tool's `fetch.sh` (checks its SHA-256),
-  then `cargo run -p opacity-table --release -- --ozone`. The rows at
+  Fetch the raw file with `tools/opacity-table/fetch.sh`, run from
+  `tools/opacity-table` (it writes the git-ignored `raw/` and checks the
+  SHA-256), then `cargo run -p opacity-table --release -- --ozone`. The rows at
   223 and 233 K must be byte-identical to today's (check with
   `git diff --stat` and a grep of both temperatures' rows).
 - [ ] **Step 2: Write the failing tests** in `ozone.rs`'s tests:
@@ -207,26 +208,33 @@ and part 2 together is a486d192's mean + 5 s − 806728b0's mean.
 
 - Consumes: `Column`, `Column::level`, `spectrum::fast_level`,
   `deepen`, `Depths::above`, `summed_bins`, `planck_spectrum_upto`.
-- Produces: `pub(crate) struct LevelFluxes { pub(crate) up: Vec<f64>, pub(crate)
-  down: Vec<f64> }`
-  (W/m², one per level, the ground first) and
-  `pub(crate) fn level_fluxes(column: &Column, sweep: &mut Sweep) ->
-  LevelFluxes`,
-  `pub(crate) struct Sweep` (the layer-depth cache and buffers, reused
-  across calls, about 3 MB for 80 layers) with
-  `Sweep::new()` and `Sweep::set_temperature(&mut self, column: &Column, level:
-  usize)`
-  refreshing only the layers next to a changed level (the RCE moves one
-  level at a time).
+- Produces (the probe's `State`, `Work` and `Fluxes`, renamed):
+  - `pub(crate) struct Sweep`: built from a column, it owns a copy of
+    its levels, their fast levels, the layers' depths (about 3 MB for 80
+    layers), the Planck terms and the cloud screen;
+    `Sweep::new(column: &Column) -> Sweep`;
+    `Sweep::set_temperature(&mut self, level: usize, t_k: f64)`
+    refreshing only that level and the two layers next to it (the RCE
+    moves one level at a time), and the screen's temperature when the
+    level bounds its layer;
+    `Sweep::fluxes(&self, work: &mut SweepWork, out: &mut LevelFluxes)`.
+  - `pub(crate) struct LevelFluxes { pub(crate) up: Vec<f64>,
+    pub(crate) down: Vec<f64>, pub(crate) outgoing: f64,
+    pub(crate) lambda: Vec<f64> }`: W/m², one per level, the ground
+    first; `outgoing` at the top of the column (the half-layer above the
+    top level included, as `radiate`); `lambda` the diagonal of the
+    approximate Λ operator per level, W/m²/K, that the RCE's iteration
+    divides by (the probe's `Fluxes::lambda`).
+  - `pub(crate) struct SweepWork` (the probe's `Work`), `SweepWork::new()`.
 
 - [ ] **Step 1: Write the failing tests** in `column_sweep_tests.rs`:
   - `the_sweep_sends_out_what_radiate_does`: on the clear-sky Earth
-    column of `column_tests.rs`'s CERES test, `up[top]` within 3e-4
+    column of `column_tests.rs`'s CERES test, `outgoing` within 3e-4
     W/m² of the sum of `radiate` (study 46 § 2, on an older main:
     261.2301 against 261.2304; only the difference is asserted).
   - `the_cloudy_sweep_sends_out_what_radiate_does`: the same air on
     `Profile::CLIMATE` (its cloud screen, weight about 0.58 at 288 K):
-    `up[top]` within 3e-4 W/m² of `radiate`'s sum. Study 46 § 9's probe,
+    `outgoing` within 3e-4 W/m² of `radiate`'s sum. Study 46 § 9's probe,
     which started the screen at its layer's top, missed by 0.11 W/m²:
     place it as `radiate` does (`column.rs` ~1657-1760, `above_c +
     seen_c B_c` inside the layer). If 3e-4 cannot be reached, stop and
@@ -235,12 +243,18 @@ and part 2 together is a486d192's mean + 5 s − 806728b0's mean.
     above the screen the downward flux equals the clear sweep's and
     below it the upward flux equals the clear sweep's (Definition: a
     thin screen changes only the light leaving it).
-  - `three_key_gases_match_every_gas_expanded`: the same column, every
+  - `three_key_gases_match_every_gas_expanded`: the clear column, every
     level's net flux within 3e-4 W/m² of the sweep with every gas
     expanded (a test-only setting of the key-gas count).
   - `an_isothermal_column_over_its_own_ground_carries_no_net_flux`: a
-    column at 250 K throughout, ground at 250 K: `|up - down|` at every
-    level under 1e-6 of σT⁴ (Definition: no flux in equilibrium).
+    column at 250 K throughout (a `Column` built by hand over Earth's
+    levels, the tests being inside `column`'s module tree), the ground
+    its lowest level: `|up - down|` at every level under 1e-6 of σT⁴
+    (Definition: no net flux in equilibrium).
+  - `setting_a_temperature_is_rebuilding`: on the cloudy column, a
+    sweep whose level 10 and the screen's layer are moved by 5 K through
+    `set_temperature` gives the same fluxes, bit for bit, as a sweep
+    built new on the moved column.
 - [ ] **Step 2: Run; expected FAIL** (no module).
 - [ ] **Step 3: Implement**, porting the probe's `State`, `Work` and
   `fluxes` (`mg-t11-loop/crates/science/src/radiation/column_rce.rs`
@@ -397,7 +411,8 @@ and part 2 together is a486d192's mean + 5 s − 806728b0's mean.
   - `ozone_at_223_k_everywhere_is_todays_ozone`: `Points::ozone` with
     every piece at 223 K gives bit-identical depths to the fixed path.
   - `a_warmer_stratosphere_takes_more_huggins_light`: the same
-    profile at 233 K above the tropopause absorbs more than at 223 K
+    profile at 233 K above the tropopause has a larger
+    `budget.absorbed_by_air` than at 223 K
     (Serdyuchenko et al. 2014: the Huggins band rises with temperature;
     the albedo's study measured +0.33 % at 233 K).
   - `a_whole_deck_takes_no_light_in_the_air` and
@@ -430,7 +445,7 @@ and part 2 together is a486d192's mean + 5 s − 806728b0's mean.
 
 **Interfaces:**
 
-- Consumes: Task 4's `level_fluxes`, `Sweep`; Task 5's `UpperProfile`,
+- Consumes: Task 4's `Sweep`, `SweepWork`, `LevelFluxes`; Task 5's `UpperProfile`,
   `with_column`, `skin_profile`; Task 6's `UpperLight`.
 - Produces:
   `pub fn solve_rce(gases: &PartialPressures, ozone: DobsonUnit, surface:
@@ -441,8 +456,11 @@ and part 2 together is a486d192's mean + 5 s − 806728b0's mean.
   skin, starting from `previous` where it covers and from the skin
   column elsewhere, the result built by `UpperProfile::new` from every
   level's temperature and adiabat;
-  `pub(crate) fn solve_rce_capped(.., max_iterations: usize)` behind it
-  for the capped test;
+  behind it `pub(crate) fn solve_rce_with(.., profile: Profile,
+  max_iterations: usize) -> Result<(UpperProfile, usize), RceFailure>`
+  (the iterations it took), which `solve_rce` calls with
+  `Profile::CLIMATE` and `MAX_ITERATIONS` and the tests call to cap
+  the iterations, count them, or take the clear sky;
   `pub struct Heating { pub pressure_bar: Vec<f64>, pub absorbed_w_m2: Vec<f64>
   }`
   (per layer, ground first: the caller sums `UpperLight::absorbed` times
@@ -453,10 +471,15 @@ and part 2 together is a486d192's mean + 5 s − 806728b0's mean.
   f64 } }`.
 
 - [ ] **Step 1: Write the failing tests** (constructed columns, each
-  under 10 s in the test build; the first three share one solve through
-  a `std::sync::OnceLock`, to spend tier 1's time once):
+  under 10 s in the test build; the first three and the cloudy half
+  of the fourth share one solve through a `std::sync::OnceLock`, to
+  spend tier 1's time once):
   - `the_converged_profile_balances_its_heating`: Earth's air at 288 K,
-    300 DU, heating from `upper_shortwave` on a 220 K start: at every
+    300 DU, the skin of a 255 K body (`skin_temperature`), heating
+    from `upper_shortwave` under the Sun on `skin_profile`'s column
+    (part 2's first pass), `absorbed` times `EARTH_Q` (340.25 W/m²),
+    the ground's albedo `EARTH_GROUND_ALBEDO`, the cover the climate's
+    law gives: at every
     level above the tropopause, the infrared flux divergence
     plus the heating is under `TOLERANCE_SHARE` (1e-4) times the
     outgoing flux (Definition of radiative equilibrium).
@@ -471,12 +494,14 @@ and part 2 together is a486d192's mean + 5 s − 806728b0's mean.
     cloud, § 9 measured 273.4 K). The study's probe lit its heating by
     the beam and the code by diffuse light (+3.6 % above 0.22 bar,
     Task 2): if the test fails, stop and ask the user, never widen it.
-  - `a_cloud_warms_the_air_under_it`: the same Earth with and without
-    its cloud screen: some level under the screen has a positive excess
-    with the screen and none without (study 46 § 9, Manabe & Wetherald
+  - `a_cloud_warms_the_air_under_it`: the same Earth with its cloud
+    screen and under a clear sky (`solve_rce_with(.., Profile::CLEAR,
+    ..)`): some level under the screen has a positive `excess_at` with
+    the screen and none without (study 46 § 9, Manabe & Wetherald
     1967's black clouds).
-  - `a_warm_start_takes_fewer_iterations`: solving again from the
-    result converges in fewer iterations than from the skin.
+  - `a_warm_start_takes_fewer_iterations`: through `solve_rce_with`,
+    solving again from the result takes fewer iterations than from the
+    skin.
   - `a_capped_solve_says_it_did_not_converge`: with the iteration cap
     set to 2 (test-only argument), `Err(NotConverged { .. })`.
   - `no_air_no_profile`: `Err(NoAir)`.
@@ -486,8 +511,9 @@ and part 2 together is a486d192's mean + 5 s − 806728b0's mean.
   read there), with the heating as an argument (no `Star`, no
   `shortwave_layers`) and no thread-local. Constants, each
   `Calibration:` citing Wiki study 46 § 2: `ANDERSON_DEPTH = 3`,
-  `STEP_CAP_K = 15.0`, `TOLERANCE_SHARE = 1e-4`, the iteration cap the
-  probe used (read `max_iter` at its call site).
+  `STEP_CAP_K = 15.0`, `TOLERANCE_SHARE = 1e-4`, `MAX_ITERATIONS = 60`
+  (the probe's `run_anderson(.., 15.0, 60, ..)` call). The iteration
+  uses `Sweep` and `LevelFluxes::lambda` from Task 4.
 - [ ] **Step 4: Run; expected PASS**, each under 10 s.
 - [ ] **Step 5: Commit**
   `feat(science): solve the upper atmosphere's radiative equilibrium`
