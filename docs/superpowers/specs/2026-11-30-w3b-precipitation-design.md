@@ -267,7 +267,7 @@ for the user.
 - The edge flux from the modes against a finite difference of the band
   means on a smooth profile; `F = 0` at the poles.
 - The map's rules on hand-built fields: decay, the relief weight on a
-  hand-built ridge (the Olympics' ratio 0.133 with `k = 0.578`),
+  hand-built ridge (the Olympics' ratio 0.133 with `k = 0.570`),
   renormalisation, wind belts around `Φ_w`.
 
 ## Calls settled after the builder check (mine)
@@ -326,7 +326,7 @@ After PR 1 merged (main a486d192, system 11) and a recon of
   `L_v`; with sublimation's `L` the study's `Γ_m` gives 2.15 km. `H_m`
   moves only through the engine's `Γ_m` (about 2.16, 2.73, 2.98, 3.46
   and 4.85 km at 273, 280, 283, 288 and 300 K); `k` is refit so that
-  `k · H_m(T_c) = 1.21 km` at the Olympics, the page's calibration table
+  `k · H_m(T_c) = 1.20 km` at the Olympics, the page's calibration table
   recomputed, Wiki study 44 updated (H_m, `k`, § 10), #856 closed.
 - **`Forcing`** carries the published `ZonalWater` (optional), the dry
   air's partial pressures, `p_s` and `g`, read in `Forcing::read`.
@@ -335,7 +335,10 @@ After PR 1 merged (main a486d192, system 11) and a recon of
   along the parallel) depend on the cell only: `h_w` and `h_r` are
   computed once per cell, on a precomputed east and west step index
   over the grid's neighbours (the builder's question, settled). Only
-  `H_m(T_c)` varies by step.
+  `H_m(T_c)` varies by step. Settled again at the build: the upwind
+  window samples the cell's parallel every half cell through
+  `Grid::index_of`, since stepping to the neighbour index drifted up to
+  about 6 cells off the parallel (commits 85f0c9ff, ece11045).
 - **`T_c`** is the band's sea row at the step (`band_value` at the
   cell's latitude), at the datum, carried up `Γ_m` to the crest's
   height (the highest cell of the window). A sea cell's height is 0.

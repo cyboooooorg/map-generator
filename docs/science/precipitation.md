@@ -35,7 +35,8 @@ planet's rotation, air pressure, tilt and year length.
 
 **Relief and coast.** Wind forced up a range rains on the way up and
 arrives dry on the way down. A cell rains more the higher it stands above
-the land upwind, and less the higher the crest it lies behind. Far from
+the lowest ground within 40 km, and less the higher the crest it lies
+behind. Far from
 the sea there is less rain, by a fall that reaches 1/e over about 600 km,
 from a weak source.
 
@@ -386,9 +387,18 @@ when nothing can evaporate, $e_s \ge p_s$ in every band and step.
    $h_r$ the height of the highest cell upwind within 600 km above the
    cell. The window and the disc include the cell itself, so both are at
    least 0. $H_m(T_c)$ is the saturation scale height
-   $1 / ((\alpha - 1/T)\,\Gamma_m)$ at the crest's temperature $T_c$, the
-   band's air followed up the saturated adiabat $\Gamma_m$ from the
-   datum to the crest (the engine's `radiation::column`, one code path).
+   $1 / ((\alpha - 1/T)\,\Gamma_m)$ at the crest's temperature $T_c$: the
+   band's sea row at the step, the air saturated there at the surface
+   pressure, followed up the saturated adiabat $\Gamma_m$ from the datum
+   to the crest (the engine's `radiation::column`, one code path). The
+   reach $k\,H_m$ is tabulated every 100 m of height and interpolated
+   between those levels and between band centres; a sea row at or above
+   the boiling point at the surface pressure has no saturated column
+   and casts no shadow. The band rain is clamped at 0 before the
+   weights (the poleward extrapolation can go negative). Where a band's
+   weights all vanish, the weights fall back in this order: first the
+   inland decay is dropped, then the band rain, then the relief, down
+   to the cell's area alone, so the band still keeps the engine's rain.
    $\alpha = L / (R_v T^2)$, with $L$ the latent heat over the
    condensate stable at $T$, sublimation's below the triple point
    (`science::energy_balance::orography`). At 1 atm and the surface, the
@@ -414,7 +424,8 @@ lee by the local slope; on noisy 15 km relief the slope's sign flips from
 cell to cell and a plateau became a checkerboard, so it was dropped for
 this continuous weight.
 
-**Why the windward rise starts from a local base** (study #869). A rise
+**Why the windward rise starts from a local base** (Wiki study 44,
+§ 11; issue #869 records the decision). A rise
 measured from the lowest cell within 600 km upwind counted a high
 plateau as one long slope, and gave every one of its cells the windward
 gain: on the first generated Earth-like planet the land's mean gain was
@@ -472,7 +483,7 @@ upwind, with nothing but the band rain (no weight) giving 1.186. The
 equal-latitude ratio is, per band with both land and sea, the land mean
 over the sea mean, weighted by the band's land area (the planet's way
 of sampling the ocean at the land's latitudes). Earth's values were
-derived for study #869 from GPCP v2.3 (monthly long-term mean
+derived for Wiki study 44, § 11 (issue #869) from GPCP v2.3 (monthly long-term mean
 1991–2020, 2.5°) and the land share of each cell from the NOAA OISST
 0.25° land mask: per 2.5° row, the ocean row mean weighted by the row's
 land area, rows without ocean excluded. Earth's equal-latitude ratio is
@@ -791,10 +802,11 @@ and $k \le 0.337$.
   Southern Alps maximum is "approximately 20 km upwind of the divide");
   no spillover over the crest; the windward rise is the height above the
   lowest cell within 40 km, so a plateau wider than that gets no
-  windward gain in its interior, and a long gentle ramp (the eastern
-  Andean flank, 150 km) only the gain of its last 40 km, where the
-  observed maximum lies on the lower or middle slope (Bookhagen &
-  Strecker 2008); PRISM's 2D and 3D gating is not taken;
+  windward gain in its interior, and on a long gentle ramp (the eastern
+  Andean flank, 150 km) every cell more than 40 km up gets the same
+  rise, the slope times 40 km, a flat gain, where the observed maximum
+  lies on the lower or middle slope (Bookhagen & Strecker 2008);
+  PRISM's 2D and 3D gating is not taken;
   the wind is zonal only, so a range running east-west is never crossed
   and gets no orographic rain (issue #825); one wind direction per belt, so the
   Alps' maxima on both flanks are not reproduced. The drying ratio falls
@@ -1001,7 +1013,8 @@ Read levels are in the study's own list (study 44, Sources).
     than the dry one and shallows as the air warms.
 45. Daly, C., Gibson, W. P., Taylor, G. H., Johnson, G. L. & Pasteris, P.
     2002, "A knowledge-based approach to the statistical mapping of
-    climate", *Climate Research* 22, 99–113. The effective terrain
+    climate", *Climate Research* 22, 99–113,
+    [doi:10.3354/cr022099](https://doi.org/10.3354/cr022099). The effective terrain
     height above the lowest height within about 40 km, "subjectively
     chosen" radii (`BASE_RADIUS`). Daly, C. 2002 (written 1998),
     "Variable influence of terrain on precipitation patterns:
@@ -1025,14 +1038,18 @@ Read levels are in the study's own list (study 44, Sources).
     The rain on the slope, not on the height.
 49. Ding, Z. et al. 2021, "Annual and seasonal precipitation and their
     extremes over the Tibetan Plateau and its surroundings in
-    1963–2015", *Atmosphere* 12, 620. The Tibetan Plateau's 20 to
-    1900 mm.
+    1963–2015", *Atmosphere* 12, 620,
+    [doi:10.3390/atmos12050620](https://doi.org/10.3390/atmos12050620).
+    The Tibetan Plateau's 20 to 1900 mm.
 50. Garreaud, R. D., Molina, A. & Farias, M. 2010, "Andean uplift, ocean
     cooling and Atacama hyperaridity: a climate modeling perspective",
-    *Earth and Planetary Science Letters* 292, 39–50. The Altiplano's
+    *Earth and Planetary Science Letters* 292, 39–50,
+    [doi:10.1016/j.epsl.2010.01.017](https://doi.org/10.1016/j.epsl.2010.01.017).
+    The Altiplano's
     100 to 400 mm.
 51. Nyssen, J. et al. 2005, "Rainfall erosivity and variability in the
-    Northern Ethiopian Highlands", *Journal of Hydrology* 311, 172–187.
+    Northern Ethiopian Highlands", *Journal of Hydrology* 311, 172–187,
+    [doi:10.1016/j.jhydrol.2004.12.016](https://doi.org/10.1016/j.jhydrol.2004.12.016).
     The highlands' rain "almost independent from elevation".
 52. Adler, R. F., Gu, G. & Huffman, G. J. 2012, "Estimating
     climatological bias errors for the Global Precipitation Climatology
@@ -1043,8 +1060,8 @@ Read levels are in the study's own list (study 44, Sources).
 53. GPCP v2.3 monthly long-term mean 1991–2020 (NOAA Physical Sciences
     Laboratory, `precip.mon.ltm.1991-2020.nc`) and the NOAA OISST v2
     0.25° land-sea mask (`lsmask.oisst.nc`). Earth's equal-latitude
-    ratios of land to ocean (study #869; the script is in study 44 of
-    the Wiki).
+    ratios of land to ocean (Wiki study 44, § 11, issue #869; the
+    script is in study 44 of the Wiki).
 
 The values marked "derived" were computed for study 44 from these
 sources (`precip_check.py`, not committed). The values of
