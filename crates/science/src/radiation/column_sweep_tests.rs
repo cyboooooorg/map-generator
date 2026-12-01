@@ -46,6 +46,7 @@ fn on_earth<R>(profile: Profile, f: impl FnOnce(&Column) -> R) -> R {
         earth_skin().0,
         EARTH.0,
         profile,
+        None,
         |c| {
             let ozone = c.with_ozone(EARTH_OZONE_COLUMN);
             f(&ozone.with_n2o(CERES_N2O_PPB * 1e-9))

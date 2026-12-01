@@ -24,6 +24,7 @@ use crate::habitable::runaway_flux;
 use crate::radiation::column::{ColumnCache, Profile, outgoing_longwave, skin_temperature};
 use crate::radiation::gases::PartialPressures;
 use crate::radiation::methane::stratospheric_share;
+use crate::radiation::upper::UpperProfile;
 use crate::surface::surface_vapour;
 use crate::units::{
     Bar, DobsonUnit, Fraction, Kelvin, MetrePerSecondSquared, Pascal, WattPerSquareMetre,
@@ -278,7 +279,10 @@ pub fn absorbed(
 /// `solver.tolerance`, at most `ceiling` ([`second_law_ceiling`] of the
 /// body's stars): a column that still radiates less than the surface
 /// absorbs there leaves the surface at the ceiling, the balance unmet
-/// (study 41). A lower bound over the ceiling is kept.
+/// (study 41). A lower bound over the ceiling is kept. Under an `upper`
+/// profile the column takes the upper atmosphere's temperatures instead
+/// of the skin's ([`outgoing_longwave`], issue #852); with `None`, the
+/// skin's.
 #[expect(
     clippy::too_many_arguments,
     reason = "the inputs of one balance, and the caller's cache"
@@ -292,11 +296,12 @@ pub fn surface_temperature(
     gravity: MetrePerSecondSquared,
     solver: Solver,
     ceiling: Kelvin,
+    upper: Option<&UpperProfile>,
     cache: &mut ColumnCache,
 ) -> Kelvin {
     Kelvin(
         surface_root(
-            starlight, gases, ozone, heat, emissivity, gravity, solver, ceiling, cache,
+            starlight, gases, ozone, heat, emissivity, gravity, solver, ceiling, upper, cache,
         )
         .x,
     )
@@ -317,6 +322,7 @@ pub(crate) fn surface_root(
     gravity: MetrePerSecondSquared,
     solver: Solver,
     ceiling: Kelvin,
+    upper: Option<&UpperProfile>,
     cache: &mut ColumnCache,
 ) -> Root {
     let absorbed = absorbed(starlight, gases, heat).0;
@@ -337,6 +343,7 @@ pub(crate) fn surface_root(
             skin,
             gravity,
             Profile::CLIMATE,
+            upper,
             cache,
         )
         .0 - absorbed
@@ -521,7 +528,7 @@ pub(crate) fn plateau_step(
                 h2o: surface_vapour(t, water).0,
                 ..*dry
             };
-            outgoing_longwave(&gases, ozone, t, skin, gravity, profile, cache).0
+            outgoing_longwave(&gases, ozone, t, skin, gravity, profile, None, cache).0
         })
         .sum();
     WattPerSquareMetre(sum / surfaces.len() as f64)

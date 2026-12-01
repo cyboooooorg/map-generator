@@ -1,0 +1,166 @@
+//! The upper atmosphere's temperature profile the climate's column takes
+//! (issue #852, Wiki study 46 §§ 5 and 9): the temperatures of a
+//! radiative-convective equilibrium from its tropopause up, and under it
+//! the equilibrium's excess over its own adiabat.
+//!
+//! Rule C (study 46 § 9, decided with the user on 2026-12-01): the
+//! tropopause is the base of the topmost unbroken radiative region, the
+//! levels warmer than the adiabat. Under it, the stable pockets the
+//! cloud screen makes (Manabe & Wetherald 1967, requirement 4: a layer
+//! radiation makes stable stays radiative) are kept as an excess over
+//! the adiabat, zero where convective, so that the troposphere still
+//! follows the surface ([`super::column::outgoing_longwave`] adds it to
+//! its current adiabat). The cold point, the coldest level from the
+//! tropopause up, is where the column traps its water (study 46 § 5).
+
+use std::hash::{DefaultHasher, Hasher};
+
+use crate::units::{Bar, Kelvin};
+
+#[cfg(test)]
+#[path = "upper_tests.rs"]
+mod tests;
+
+/// Definition: how much warmer than its adiabat, K, a level must be to
+/// count as radiative, the numerical margin of "on the adiabat" (the
+/// equilibrium holds its convective levels on the adiabat exactly; the
+/// probe of Wiki study 46 § 9 took the same).
+pub(crate) const RADIATIVE_MARGIN_K: f64 = 1e-6;
+
+/// An upper atmosphere's temperature profile (see the module
+/// documentation): above the tropopause its levels' temperatures, under
+/// it the excess over the adiabat, and its cold point.
+#[derive(Clone, Debug, PartialEq)]
+pub struct UpperProfile {
+    /// The pressures, bar, of the levels from the tropopause up.
+    pressure_bar: Vec<f64>,
+    /// Their temperatures, K.
+    temperature_k: Vec<f64>,
+    /// The pressures, bar, of the levels under the tropopause, from the
+    /// ground up.
+    under_bar: Vec<f64>,
+    /// Their excess over the adiabat, K, zero where convective.
+    excess_k: Vec<f64>,
+    /// The cold point: its pressure, bar, and temperature, K.
+    cold: (f64, f64),
+}
+
+impl UpperProfile {
+    /// The profile of levels at `pressure_bar`, from the ground up, whose
+    /// temperatures are `temperature_k` and whose adiabat is `adiabat_k`.
+    ///
+    /// The tropopause is the lowest level from which every level up is
+    /// warmer than the adiabat by more than [`RADIATIVE_MARGIN_K`]; with
+    /// no radiative level, the top. Under it the excess is
+    /// `max(T − adiabat, 0)`. The cold point is the coldest level from
+    /// the tropopause up (the lowest of equals).
+    ///
+    /// `None` unless the pressures are finite, positive and strictly
+    /// falling, the three lengths agree and are not zero, and every
+    /// temperature is finite and positive.
+    pub fn new(
+        pressure_bar: Vec<f64>,
+        temperature_k: Vec<f64>,
+        adiabat_k: Vec<f64>,
+    ) -> Option<UpperProfile> {
+        let n = pressure_bar.len();
+        let valid = n > 0
+            && temperature_k.len() == n
+            && adiabat_k.len() == n
+            && pressure_bar.iter().all(|p| p.is_finite() && *p > 0.0)
+            && pressure_bar.windows(2).all(|w| w[1] < w[0])
+            && temperature_k
+                .iter()
+                .chain(&adiabat_k)
+                .all(|t| t.is_finite() && *t > 0.0);
+        if !valid {
+            return None;
+        }
+        let radiative = |i: usize| temperature_k[i] > adiabat_k[i] + RADIATIVE_MARGIN_K;
+        let mut first = n - 1;
+        while first > 0 && radiative(first - 1) {
+            first -= 1;
+        }
+        let cold = (first..n).fold(first, |cold, i| {
+            if temperature_k[i] < temperature_k[cold] {
+                i
+            } else {
+                cold
+            }
+        });
+        Some(UpperProfile {
+            under_bar: pressure_bar[..first].to_vec(),
+            excess_k: (0..first)
+                .map(|i| (temperature_k[i] - adiabat_k[i]).max(0.0))
+                .collect(),
+            cold: (pressure_bar[cold], temperature_k[cold]),
+            pressure_bar: pressure_bar[first..].to_vec(),
+            temperature_k: temperature_k[first..].to_vec(),
+        })
+    }
+
+    /// The temperature, K, at `p_bar` above the tropopause: linear in
+    /// `ln p` between the levels, held at the ends.
+    pub fn at(&self, p_bar: f64) -> f64 {
+        let (p, t) = (&self.pressure_bar, &self.temperature_k);
+        let n = p.len();
+        if p_bar >= p[0] {
+            return t[0];
+        }
+        if p_bar <= p[n - 1] {
+            return t[n - 1];
+        }
+        let i = p.partition_point(|&q| q > p_bar) - 1;
+        t[i] + share(p[i], p[i + 1], p_bar) * (t[i + 1] - t[i])
+    }
+
+    /// The excess over the adiabat, K, at `p_bar` under the tropopause:
+    /// linear in `ln p` between the levels, zero outside them.
+    pub fn excess_at(&self, p_bar: f64) -> f64 {
+        let (p, e) = (&self.under_bar, &self.excess_k);
+        let n = p.len();
+        if n < 2 || p_bar > p[0] || p_bar < p[n - 1] {
+            return 0.0;
+        }
+        let i = p
+            .partition_point(|&q| q > p_bar)
+            .saturating_sub(1)
+            .min(n - 2);
+        e[i] + share(p[i], p[i + 1], p_bar) * (e[i + 1] - e[i])
+    }
+
+    /// The tropopause: its pressure and temperature.
+    pub fn tropopause(&self) -> (Bar, Kelvin) {
+        (Bar(self.pressure_bar[0]), Kelvin(self.temperature_k[0]))
+    }
+
+    /// The cold point: its pressure and temperature.
+    pub fn cold_point(&self) -> (Bar, Kelvin) {
+        (Bar(self.cold.0), Kelvin(self.cold.1))
+    }
+
+    /// A hash of the bits of every level, for the column's cache key: the
+    /// same profile always gives the same number (no random keys).
+    pub fn fingerprint(&self) -> u64 {
+        let mut hasher = DefaultHasher::new();
+        for part in [
+            &self.pressure_bar,
+            &self.temperature_k,
+            &self.under_bar,
+            &self.excess_k,
+        ] {
+            hasher.write_usize(part.len());
+            for value in part {
+                hasher.write_u64(value.to_bits());
+            }
+        }
+        hasher.write_u64(self.cold.0.to_bits());
+        hasher.write_u64(self.cold.1.to_bits());
+        hasher.finish()
+    }
+}
+
+/// How far `p` lies from `below` to `above` (bar), in `ln p`.
+fn share(below: f64, above: f64, p: f64) -> f64 {
+    (p / below).ln() / (above / below).ln()
+}

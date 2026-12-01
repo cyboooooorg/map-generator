@@ -356,6 +356,7 @@ impl Field {
                     levels,
                     spans,
                     ozone_cm2: 0.0,
+                    real_temperatures: false,
                 };
                 let air = Air {
                     haze: (0.0, 1.0),
@@ -550,6 +551,7 @@ fn net_fluxes(field: &Field) -> Vec<f64> {
             levels,
             spans,
             ozone_cm2,
+            real_temperatures: false,
         };
         let air = Air {
             haze: (0.0, 1.0),

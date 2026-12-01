@@ -17,4 +17,5 @@ pub(crate) mod spectrum;
 pub(crate) mod starlight;
 #[cfg(test)]
 pub(crate) mod test_points;
+pub mod upper;
 pub mod veils;

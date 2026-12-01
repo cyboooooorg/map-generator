@@ -152,6 +152,7 @@ fn earth_surface(gases: &PartialPressures, heat: WattPerSquareMetre) -> f64 {
         STANDARD_GRAVITY,
         SOLVER,
         HOTTEST,
+        None,
         &mut ColumnCache::default(),
     )
     .0
@@ -205,6 +206,7 @@ fn a_dark_body_is_warmed_by_its_heat_alone() {
             STANDARD_GRAVITY,
             SOLVER,
             HOTTEST,
+            None,
             &mut ColumnCache::default(),
         )
         .0;
@@ -304,6 +306,7 @@ fn iterations_is_converged() {
             gravity,
             SOLVER,
             HOTTEST,
+            None,
             &mut ColumnCache::default(),
         );
         println!("{name}: {:.3} K in {} steps", root.x, root.iterations);
@@ -332,6 +335,7 @@ fn titans_pairs_hold_its_column_just_under_its_measured_surface() {
         TITAN_GRAVITY,
         SOLVER,
         HOTTEST,
+        None,
         &mut ColumnCache::default(),
     )
     .0;
@@ -481,6 +485,7 @@ fn wet_earth(dry: &PartialPressures) -> f64 {
             sky,
             STANDARD_GRAVITY,
             Profile::CLIMATE,
+            None,
             &mut cache,
         )
         .0 - absorbed
@@ -611,6 +616,7 @@ fn no_surface_is_hotter_than_its_star() {
             STANDARD_GRAVITY,
             SOLVER,
             ceiling,
+            None,
             &mut ColumnCache::default(),
         )
     };

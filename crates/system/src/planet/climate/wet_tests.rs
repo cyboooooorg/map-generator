@@ -209,6 +209,7 @@ fn a_wet_methane_balance_is_its_own_airs() {
                 skin(light),
                 inputs.gravity,
                 Profile::CLIMATE,
+                None,
                 &mut body.columns,
             )
             .0
