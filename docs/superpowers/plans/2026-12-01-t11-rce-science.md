@@ -11,8 +11,9 @@ temperature, infrared fluxes at every level, an upper-atmosphere
 profile the column and the balance can take, the shortwave on that
 profile's levels, and the RCE solver. No engine output changes.
 
-**Architecture:** A new public type `UpperProfile` (temperatures above
-the first radiative level) is an explicit argument of the column, the
+**Architecture:** A new public type `UpperProfile` (the RCE's
+temperatures above its tropopause, its excess over the adiabat below,
+rule C of the spec's decision 4) is an explicit argument of the column, the
 outgoing longwave and the balance; `None` gives today's bits. The
 shortwave and the RCE run on the climate column's own grid. The RCE is
 a port of study 46's probe (`~/Developer/mg-t11-loop`,
@@ -22,7 +23,7 @@ API, without its thread-local.
 **Tech Stack:** Rust workspace, `cargo nextest`, `mise`.
 
 **Spec:** `docs/superpowers/specs/2026-12-01-t11-rce-loop-design.md`
-(read it first, then study 46 on the Wiki, § 2, § 5, § 6).
+(read it first, then study 46 on the Wiki, § 2, § 5, § 6, § 9).
 
 ## Global Constraints
 
@@ -57,8 +58,8 @@ API, without its thread-local.
    use the profile only where its grid covers (held at its ends in ln p)
    and the cache must never serve a column built under another profile:
    Task 5's cache-key test.
-2. **The root finder crossing the join.** As the surface temperature
-   moves, the junction between adiabat and profile moves; a step in the
+2. **The root finder crossing the switch.** As the surface temperature
+   moves, the switch between adiabat and profile moves; a step in the
    outgoing flux would break `regula_falsi`: Task 5's continuity test.
 3. **A cold point too cold to hold the floor** (Titan, the ozone-free
    Earth): the water must be the saturation, not `r_min`: Task 5's
@@ -223,8 +224,17 @@ and part 2 together is a486d192's mean + 5 s − 806728b0's mean.
     column of `column_tests.rs`'s CERES test, `up[top]` within 3e-4
     W/m² of the sum of `radiate` (study 46 § 2, on an older main:
     261.2301 against 261.2304; only the difference is asserted).
-    The sweep, like the probe's, has no cloud: the RCE's infrared is
-    a clear sky (`Profile::CLEAR`), see Task 7.
+  - `the_cloudy_sweep_sends_out_what_radiate_does`: the same air on
+    `Profile::CLIMATE` (its cloud screen, weight about 0.58 at 288 K):
+    `up[top]` within 3e-4 W/m² of `radiate`'s sum. Study 46 § 9's probe,
+    which started the screen at its layer's top, missed by 0.11 W/m²:
+    place it as `radiate` does (`column.rs` ~1657-1760, `above_c +
+    seen_c B_c` inside the layer). If 3e-4 cannot be reached, stop and
+    ask the user.
+  - `the_cloud_screen_takes_what_it_absorbs`: on that cloudy column,
+    above the screen the downward flux equals the clear sweep's and
+    below it the upward flux equals the clear sweep's (Definition: a
+    thin screen changes only the light leaving it).
   - `three_key_gases_match_every_gas_expanded`: the same column, every
     level's net flux within 3e-4 W/m² of the sweep with every gas
     expanded (a test-only setting of the key-gas count).
@@ -234,7 +244,11 @@ and part 2 together is a486d192's mean + 5 s − 806728b0's mean.
 - [ ] **Step 2: Run; expected FAIL** (no module).
 - [ ] **Step 3: Implement**, porting the probe's `State`, `Work` and
   `fluxes` (`mg-t11-loop/crates/science/src/radiation/column_rce.rs`
-  :128-420) onto main's pieces. Constants, each `Calibration:` (Wiki
+  :128-460, with its cloud both ways, study 46 § 9) onto main's
+  pieces. Above the screen the upward light is `(1 − w) clear + w
+  cloudy`, the cloudy share starting at the screen as a black body at
+  its temperature; below it the downward light likewise; `w` is
+  `Cloud::weight`. Constants, each `Calibration:` (Wiki
   study 46 § 2, measured on Earth's air against every gas expanded):
   `KEY_GASES = 3`, `KEY_DEPTH = 1e-2` (slant depth over which a gas is
   a key gas), `WEAK_DEPTH = 1e-6` (over which a weaker gas is kept as a
@@ -263,25 +277,36 @@ and part 2 together is a486d192's mean + 5 s − 806728b0's mean.
 **Interfaces:**
 
 - Produces:
-  - `pub struct UpperProfile { pressure_bar: Vec<f64>, temperature_k: Vec<f64>,
-    first_radiative_bar: f64, cold_point: (f64, f64) }`
-    (levels from the first radiative one up; private fields) with
-    `UpperProfile::new(pressure_bar, temperature_k) -> Option<UpperProfile>`
-    (`None` unless pressures strictly decrease and temperatures are
-    finite and positive; the cold point is the coldest level),
-    `at(&self, p_bar: f64) -> f64` (linear in ln p, held at the ends),
-    `first_radiative_bar()`, `cold_point() -> (Bar, Kelvin)`, and
-    `fingerprint(&self) -> u64` (a hash of the bits of both vectors,
+  - `pub struct UpperProfile` (private fields: the levels' pressures,
+    bar, and temperatures, K, from the tropopause up; the pressures
+    below it and the excess over the adiabat there, K, zero where
+    convective; the cold point) with
+    `UpperProfile::new(pressure_bar: Vec<f64>, temperature_k: Vec<f64>,
+    adiabat_k: Vec<f64>) -> Option<UpperProfile>` over every level from
+    the ground up (`None` unless the pressures strictly decrease, the
+    lengths agree and every temperature is finite and positive). The
+    tropopause is the lowest level from which every level up is warmer
+    than the adiabat by more than `RADIATIVE_MARGIN_K` (1e-6 K,
+    `Definition:` the numerical margin of "on the adiabat", the probe's);
+    none radiative: the tropopause is the top. The excess below is
+    `max(T − adiabat, 0)`. The cold point is the coldest level from the
+    tropopause up. Accessors: `at(&self, p_bar) -> f64` (above the
+    tropopause, linear in ln p, held at the ends), `excess_at(&self,
+    p_bar) -> f64` (below it, linear in ln p, zero outside),
+    `tropopause() -> (Bar, Kelvin)`, `cold_point() -> (Bar, Kelvin)`,
+    `fingerprint(&self) -> u64` (a hash of the bits of every vector,
     deterministic, no randomness).
   - `outgoing_longwave(gases, ozone, surface, skin, gravity, profile, upper:
     Option<&UpperProfile>, cache) -> WattPerSquareMetre`
   - `surface_temperature(starlight, gases, ozone, heat, emissivity, gravity,
     solver, ceiling, upper: Option<&UpperProfile>, cache) -> Kelvin`
   - `pub fn skin_profile(gases, surface: Kelvin, skin: Kelvin, gravity,
-    profile: Profile) -> Option<UpperProfile>`: today's column's
-    temperatures from where it reaches the skin up (the hold), the
-    profile part 2's first pass lights and starts from; `None` without
-    air or where the column never reaches the skin.
+    profile: Profile) -> Option<UpperProfile>`: today's column
+    and its adiabat through `UpperProfile::new` (the skin hold
+    is warmer than the adiabat above where the column reaches the skin,
+    so the tropopause falls there), the profile part 2's first pass
+    lights and starts from; `None` without air or where the column
+    never reaches the skin.
   - `with_column` becomes `pub(crate)` (Task 7's module calls it).
   - `pub(crate) fn levels_under(gases, surface_k, gravity_m_s2, ozone, profile,
     upper: &UpperProfile) -> Option<Levels>`;
@@ -295,15 +320,20 @@ and part 2 together is a486d192's mean + 5 s − 806728b0's mean.
     output belongs to tier 2): `None` giving today's bits is checked by
     every existing tier-1 test passing unchanged and by tier 2's pinned
     reference planets (Step 4).
-  - `the_column_joins_the_profile_where_the_adiabat_meets_it`: a
-    profile at 200 K from 0.25 bar up on Earth's air at 288 K: every
-    level below the junction is the adiabat, every level above is
-    `at(p)`, and the junction is the first level at or above
-    `first_radiative_bar` where the adiabat is no warmer than the
-    profile (the spec's rule).
-  - `the_outgoing_flux_has_no_step_across_the_join`: the same profile,
-    surface 280 to 296 K by 0.01 K: the largest change of the outgoing
-    flux between neighbours is under 3 times the median change.
+  - `the_tropopause_is_the_base_of_the_top_radiative_run`: a constructed
+    profile convective to 0.8 bar, radiative from 0.8 to 0.7 (a pocket
+    of 2 K), convective to 0.25, radiative above: the tropopause is at
+    0.25 bar and `excess_at(0.75)` is 2 K, `excess_at(0.5)` 0.
+  - `the_pocket_moves_with_the_surface`: Earth's air, that profile: at
+    surfaces 288 and 290 K, the column at 0.75 bar is each surface's
+    adiabat there plus 2 K, and above the switch it is `at(p)`.
+  - `the_column_switches_where_the_adiabat_meets_the_profile`: with a
+    surface warmer than the profile's own, the switch is the first level
+    at or above the tropopause where adiabat plus excess is no warmer
+    than the profile; with a colder one, at the tropopause.
+  - `the_outgoing_flux_has_no_step_across_the_switch`: the same
+    profile, surface 280 to 296 K by 0.01 K: the largest change of the
+    outgoing flux between neighbours is under 3 times the median change.
   - `the_cold_trap_keeps_manabe_and_wetheralds_floor`: Earth's air, a
     profile with its cold point at 206.4 K, 0.0982 bar: the water above
     is `3e-6 × M_dry / M_H2O` as a volume share (4.82 ppmv; Source:
@@ -318,9 +348,12 @@ and part 2 together is a486d192's mean + 5 s − 806728b0's mean.
     through the same `ColumnCache`.
 - [ ] **Step 2: Run; expected FAIL** (no `UpperProfile`).
 - [ ] **Step 3: Implement.** In `with_column`, with `upper` some: the
-  adiabat as today (no skin hold) until the join (the rule above, the
-  probe's `with_column_rce`, the diff of `mg-t11-loop`'s `column.rs`),
-  then `upper.at(p)` to the top; the water at each level above the join
+  adiabat as today (no skin hold), each level's temperature the
+  adiabat's plus `upper.excess_at(p)` (the adiabat itself climbs
+  untouched; the humidity law reads the level's temperature), until
+  the switch (the rule above; the probe's `with_column_rce` and its
+  `t_lvl` in the diff of `mg-t11-loop`'s `column.rs`), then
+  `upper.at(p)` to the top; the water at each level above the switch
   is `min(saturation at the level, max(humidity law, r_min))`, the
   running minimum kept up the column, so that above the cold point it is
   the spec's rule; CO₂ and N₂ capped by their saturation as today.
@@ -358,13 +391,13 @@ and part 2 together is a486d192's mean + 5 s − 806728b0's mean.
   call per pass).
 
 - [ ] **Step 1: Write the failing tests:**
-  - `the_upper_light_closes_on_its_budget`: Earth, a 220 K profile from
-    0.25 bar: `absorbed.sum()` equals `budget.absorbed_by_air` within
-    1e-9.
+  - `the_upper_light_closes_on_its_budget`: Earth, a profile at 220 K
+    above a tropopause at 0.25 bar: `absorbed.sum()` equals
+    `budget.absorbed_by_air` within 1e-9.
   - `ozone_at_223_k_everywhere_is_todays_ozone`: `Points::ozone` with
     every piece at 223 K gives bit-identical depths to the fixed path.
   - `a_warmer_stratosphere_takes_more_huggins_light`: the same
-    profile at 233 K above the join absorbs more than at 223 K
+    profile at 233 K above the tropopause absorbs more than at 223 K
     (Serdyuchenko et al. 2014: the Huggins band rises with temperature;
     the albedo's study measured +0.33 % at 233 K).
   - `a_whole_deck_takes_no_light_in_the_air` and
@@ -403,8 +436,11 @@ and part 2 together is a486d192's mean + 5 s − 806728b0's mean.
   `pub fn solve_rce(gases: &PartialPressures, ozone: DobsonUnit, surface:
   Kelvin, skin: Kelvin, gravity: MetrePerSecondSquared, heating: &Heating,
   previous: Option<&UpperProfile>) -> Result<UpperProfile, RceFailure>`
-  on `Profile::CLEAR` (the probe's clear-sky infrared), starting from
-  `previous` where it covers and from the skin column elsewhere;
+  on `Profile::CLIMATE` (the climate's cloudy column, the screen in the
+  infrared as Task 4 has it), its floor the adiabat continued without
+  skin, starting from `previous` where it covers and from the skin
+  column elsewhere, the result built by `UpperProfile::new` from every
+  level's temperature and adiabat;
   `pub(crate) fn solve_rce_capped(.., max_iterations: usize)` behind it
   for the capped test;
   `pub struct Heating { pub pressure_bar: Vec<f64>, pub absorbed_w_m2: Vec<f64>
@@ -421,7 +457,7 @@ and part 2 together is a486d192's mean + 5 s − 806728b0's mean.
   a `std::sync::OnceLock`, to spend tier 1's time once):
   - `the_converged_profile_balances_its_heating`: Earth's air at 288 K,
     300 DU, heating from `upper_shortwave` on a 220 K start: at every
-    level above the first radiative one, the infrared flux divergence
+    level above the tropopause, the infrared flux divergence
     plus the heating is under `TOLERANCE_SHARE` (1e-4) times the
     outgoing flux (Definition of radiative equilibrium).
   - `no_level_is_colder_than_the_adiabat`: same run, every level at or
@@ -431,10 +467,14 @@ and part 2 together is a486d192's mean + 5 s − 806728b0's mean.
     temperature at 1 hPa within 5 K of 270.6 K (Source: U.S. Standard
     Atmosphere, AFGL `afglus`, Anderson et al. 1986; Calibration of the
     window: study 46 § 4 measured 270.65 K, the lower stratosphere 5 to
-    10 K cold, so 5 K is the study's own departure there). The study's
-    probe lit its heating by the beam and the code by diffuse light
-    (+3.6 % above 0.22 bar, Task 2): if the test fails, stop and ask
-    the user, never widen it.
+    10 K cold, so 5 K is the study's own departure there; with the
+    cloud, § 9 measured 273.4 K). The study's probe lit its heating by
+    the beam and the code by diffuse light (+3.6 % above 0.22 bar,
+    Task 2): if the test fails, stop and ask the user, never widen it.
+  - `a_cloud_warms_the_air_under_it`: the same Earth with and without
+    its cloud screen: some level under the screen has a positive excess
+    with the screen and none without (study 46 § 9, Manabe & Wetherald
+    1967's black clouds).
   - `a_warm_start_takes_fewer_iterations`: solving again from the
     result converges in fewer iterations than from the skin.
   - `a_capped_solve_says_it_did_not_converge`: with the iteration cap
@@ -458,7 +498,10 @@ and part 2 together is a486d192's mean + 5 s − 806728b0's mean.
 
 - Modify: `docs/science/radiative-transfer.md` (a section on the RCE:
   method, the cold trap's water, calibrations of Tasks 4 and 7 with
-  "searched and not found"; the departures of study 46 § 7)
+  "searched and not found"; the cloud screen in the infrared and rule
+  C, study 46 § 9; the departures of study 46 § 7 and the lower
+  stratosphere 13.8 K under the U.S. Standard at 0.1 bar with the
+  cloud, § 9)
 - Modify: the page that tells the cold trap's water (find it:
   `grep -rln 'cold trap' docs/science`)
 

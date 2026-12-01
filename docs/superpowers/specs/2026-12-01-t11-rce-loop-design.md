@@ -14,7 +14,7 @@ the first radiative level up. Study 40 measured it 7 to 9 K cold at 0.2
 to 0.3 bar and 56 K cold at 1 hPa on Earth; the outgoing longwave, the
 greenhouse and the carbonate thermostat's CO₂ all read that column.
 Issue #851 gave the sunlight at every level; #852 puts a radiative-convective
-equilibrium (RCE) above the first radiative level, solved once per
+equilibrium (RCE) above the tropopause, solved once per
 planet on the settled climate, and repeats the balance under it until
 the surface settles (study 46, option A).
 
@@ -22,8 +22,8 @@ the surface settles (study 46, option A).
 
 - `science` computes the infrared fluxes at every level cheaply, solves
   an RCE for a column given its shortwave heating, and builds the
-  climate column with the RCE's temperatures above the first radiative
-  level and the cold trap's water of § 5.
+  climate column with the RCE's temperatures above the tropopause
+  (rule C below it, decision 4) and the cold trap's water of § 5.
 - The heating, the albedo and the air's absorbed share come from one
   shortwave computation lit by diffuse light at the top (decision 1).
 - Ozone's cross-sections follow each layer's temperature (decision 2).
@@ -109,7 +109,7 @@ albedo moves, and the science pull request changes no engine output.
 
 At each pass the shortwave runs once on the pass's levels, which are
 the RCE's own grid: the infrared column's levels (`Profile::CLIMATE`)
-up to its top, the RCE's temperatures above the first radiative level,
+up to its top, the RCE's temperatures under rule C (decision 4),
 ozone at each layer's temperature. One grid for the heating, the albedo
 and the air share, so no remapping (my call; the grid is finer than
 `Profile::SHORTWAVE`, so the plan measures the cost per pass first). It it gives
@@ -118,7 +118,32 @@ the balance is re-solved (held fixed during that root search). About
 7 ms per pass. This refines option A's "the settled albedo": the
 settled albedo is recomputed on each pass's profile.
 
-### 4. Two pull requests
+### 4. The cloud in the RCE's infrared, and the tropopause (rule C)
+
+Wiki study 46 § 9 (decided with the user, 2026-12-01). The RCE's
+infrared carries the climate column's cloud screen (`Sky::Cloudy`: a
+grey screen at `CLOUD_TOP_SHARE` of the surface pressure, weight cover
+times emissivity) both ways: above it, the upward light is
+`(1 − w) F↑clear + w F↑cloud`, the cloudy share starting at the screen
+as a black body at its temperature; below it, the downward light is
+`(1 − w) F↓clear + w F↓cloud` likewise (Manabe & Wetherald 1967,
+Table 1, black clouds in their RCE).
+
+The cloud makes stable pockets under the screen (up to +5.4 K at 0.70
+bar on the M-dwarf Earth). Rule C: the **tropopause** is the base of
+the topmost unbroken radiative region of the RCE (levels warmer than
+its adiabat). Above it the column takes the RCE's temperatures; below
+it, the current adiabat plus the RCE's excess over its own adiabat
+(zero where convective), the humidity law read at that temperature.
+Stable layers stay radiative, as Manabe & Wetherald's requirement 4
+says, and the troposphere still follows the surface in a root search.
+
+Accepted departure: with the cloud, the ozone Earth's lower
+stratosphere is 13.8 K under the U.S. Standard Atmosphere at 0.1 bar
+(§ 4 had 5 to 10 K), the single global-mean column under a screen at
+the mean cover; documented in `radiative-transfer.md`.
+
+### 5. Two pull requests
 
 1. **Science** (`feat/852-rce-science`): diffuse light for the
    fluxes, ozone's accessor and table, the per-level infrared sweep,
@@ -141,35 +166,35 @@ settled albedo is recomputed on each pass's profile.
   bin (slant depth over 1e-2), weaker ones (over 1e-6) as a layer-mean
   overlap, the rest dropped; a layer-depth cache (about 3 MB for 80
   layers). Its outgoing flux matches `radiate` within the study's 3e-4
-  W/m² on the CERES column.
+  W/m² on the CERES column. The cloud screen as decision 4 says, placed
+  in its layer as `radiate` places it, so that the cloudy column's
+  outgoing flux also matches `radiate`.
 - **The RCE** (`science`, a module beside the column): accelerated
   Λ-iteration with Anderson mixing of depth 3, a 15 K step cap, the
   convective floor `T = max(T_radiative, adiabat)` at a fixed surface
   temperature (the column's own adiabat continued without the skin), a
   tolerance of 1e-4 of the outgoing flux. Input: the gases, the surface
   temperature, gravity, the grid, the shortwave heating per layer
-  (`Fluxes`, diffuse), the previous profile as a start. Output: a
-  profile type (temperatures on ln p, the first radiative level, the
-  cold point) and a convergence flag. No Newton (study 46 § 2).
-- **The column** (`with_column`): takes an optional profile; above the
-  profile's first radiative level it takes the profile's temperatures
-  instead of the skin hold, with the cold trap at the profile's cold
-  point: water `min(saturation over ice, max(humidity law, r_min))`,
-  `r_min` = 3e-6 g/g (Manabe & Wetherald 1967, eq. 3) converted by the
-  air's molar mass; CO₂ and N₂ capped by their saturation as today.
-  How the profile joins the adiabat when the surface temperature moves
-  in a root search (the loop probe's `with_column_rce`, read
-  2026-12-01): the column climbs its adiabat from the surface as today;
-  at the first level at or above the profile's first radiative level
-  where the adiabat is no warmer than the profile, it switches to the
-  profile and keeps it to the top. The join moves with the surface
-  temperature and the temperature stays continuous there, so the
-  outgoing flux stays continuous in the surface temperature for the
-  root finder (a tier-1 test: no step over a fine sweep of the surface
-  temperature).
-  `outgoing_longwave`, its cache key and `surface_temperature` take the
-  optional profile; with none, every result is bit-identical to today
-  (a test).
+  (`Fluxes`, diffuse), the previous profile as a start, on the climate's
+  cloudy column (`Profile::CLIMATE`). Output: a profile type (the
+  temperatures above the tropopause on ln p, the excess below it, the
+  tropopause, the cold point) and a convergence flag. No Newton (study
+  46 § 2).
+- **The column** (`with_column`): takes an optional profile. Below the
+  profile's tropopause, the current adiabat plus the profile's excess
+  (rule C, decision 4). From the tropopause up, the column switches to
+  the profile's temperatures at the first level where the adiabat plus
+  excess is no warmer than the profile (so the switch rises with a
+  warmer surface and the temperature stays continuous there; with a
+  colder surface it happens at the tropopause, a step whose size moves
+  continuously with the surface): the outgoing flux stays continuous
+  in the surface temperature for the root finder (a tier-1 test). The
+  cold trap at the profile's cold point: water `min(saturation over
+  ice, max(humidity law, r_min))`, `r_min` = 3e-6 g/g (Manabe &
+  Wetherald 1967, eq. 3) converted by the dry air's molar mass; CO₂ and
+  N₂ capped by their saturation as today. `outgoing_longwave`, its
+  cache key and `surface_temperature` take the optional profile; with
+  none, every result is bit-identical to today.
 - **Numbers.** Every new number gets its doc comment: `Source:` (Manabe
   & Wetherald's floor, Serdyuchenko's temperatures) or `Calibration:`
   for the numerical choices measured by study 46's probes (key-gas
