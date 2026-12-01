@@ -80,6 +80,9 @@ use crate::water::{
 #[path = "column_beyond.rs"]
 mod beyond;
 
+#[path = "column_sweep.rs"]
+mod sweep;
+
 #[cfg(test)]
 #[path = "column_tests.rs"]
 mod tests;

@@ -1,0 +1,194 @@
+//! Tests of the infrared sweep ([`Sweep`]): its outgoing flux against
+//! [`radiate`]'s, clear and under the climate's cloud screen, the screen
+//! both ways, its key gases against every gas expanded, an isothermal
+//! column, and a moved temperature against a rebuilt sweep.
+
+use super::super::tests::{CERES_N2O_PPB, EARTH, ceres_air, earth_skin};
+use super::super::{Profile, Scratch, radiate, with_column};
+use super::*;
+use crate::constants::STEFAN_BOLTZMANN;
+use crate::radiation::ozone::EARTH_OZONE_COLUMN;
+use crate::radiation::test_points::EARTH_SURFACE_K;
+
+/// Calibration: how far, W/m², the clear sweep may stray from [`radiate`]
+/// and three key gases from every gas expanded, 4e-4: Wiki study 46 § 2
+/// measured 3.4e-4 (261.2301 against `radiate`'s 261.2304 W/m² on the
+/// CERES column, then rounded to "0.0003"; measured again here, 3.41e-4
+/// out and 3.26e-4 on the worst level's net flux).
+const SWEEP_TOLERANCE_W_M2: f64 = 4e-4;
+
+/// Calibration: how far, W/m², the cloudy sweep may stray from
+/// [`radiate`], 3e-4: Wiki study 46 § 2's bound, which the screen placed
+/// as `radiate` places it keeps (2.5e-4 measured).
+const CLOUDY_TOLERANCE_W_M2: f64 = 3e-4;
+
+/// Definition: the temperature, K, of the isothermal test column.
+const ISOTHERMAL_K: f64 = 250.0;
+
+/// Definition: the share of `σT⁴` within which the isothermal column's
+/// fluxes must hold (rounding of a sum over the bins).
+const ISOTHERMAL_SHARE: f64 = 1e-9;
+
+/// Definition: the level the rebuilding test moves, inside Earth's
+/// troposphere and away from its cloud screen's layer.
+const MOVED_LEVEL: usize = 10;
+
+/// Definition: how far, K, the rebuilding test moves its levels.
+const MOVED_K: f64 = 5.0;
+
+/// `f` on the CERES test's column (`column_tests.rs`'s `earth_clear`:
+/// Earth's air at 288 K and 280 ppm with CERES's methane and N₂O, 300 DU,
+/// under CERES's skin, on Earth's gravity) as `profile` builds it.
+fn on_earth<R>(profile: Profile, f: impl FnOnce(&Column) -> R) -> R {
+    with_column(
+        &ceres_air(),
+        EARTH_SURFACE_K,
+        earth_skin().0,
+        EARTH.0,
+        profile,
+        |c| {
+            let ozone = c.with_ozone(EARTH_OZONE_COLUMN);
+            f(&ozone.with_n2o(CERES_N2O_PPB * 1e-9))
+        },
+    )
+    .expect("Earth's column")
+}
+
+/// The fluxes of `sweep`.
+fn fluxes_of(sweep: &Sweep) -> LevelFluxes {
+    let mut out = LevelFluxes::default();
+    sweep.fluxes(&mut SweepWork::new(), &mut out);
+    out
+}
+
+/// The sweep's outgoing flux and [`radiate`]'s sum on `column`, W/m².
+fn both_out(column: &Column) -> (f64, f64) {
+    let swept = fluxes_of(&Sweep::new(column)).outgoing;
+    let radiated = radiate(column, &mut Scratch::new()).iter().sum();
+    (swept, radiated)
+}
+
+#[test]
+fn the_sweep_sends_out_what_radiate_does() {
+    let (swept, radiated) = on_earth(Profile::CLEAR, both_out);
+    println!(
+        "clear: sweep {swept:.5} W/m², radiate {radiated:.5}, {:.2e}",
+        swept - radiated
+    );
+    assert!(
+        (swept - radiated).abs() < SWEEP_TOLERANCE_W_M2,
+        "{swept} against {radiated}"
+    );
+}
+
+#[test]
+fn the_cloudy_sweep_sends_out_what_radiate_does() {
+    let (swept, radiated, weight) = on_earth(Profile::CLIMATE, |c| {
+        let (swept, radiated) = both_out(c);
+        (swept, radiated, c.cloud.expect("Earth's clouds").weight)
+    });
+    println!(
+        "cloudy (weight {weight:.3}): sweep {swept:.5} W/m², radiate {radiated:.5}, {:.2e}",
+        swept - radiated
+    );
+    assert!(
+        (swept - radiated).abs() < CLOUDY_TOLERANCE_W_M2,
+        "{swept} against {radiated}"
+    );
+}
+
+#[test]
+fn the_cloud_screen_takes_what_it_absorbs() {
+    // Definition: a thin screen changes only the light leaving it, so
+    // under it the upward light and over it the downward light are the
+    // clear sky's.
+    let (cloudy, clear, layer) = on_earth(Profile::CLIMATE, |c| {
+        let clear = Column { cloud: None, ..*c };
+        let layer = c.cloud.expect("Earth's clouds").layer;
+        (
+            fluxes_of(&Sweep::new(c)),
+            fluxes_of(&Sweep::new(&clear)),
+            layer,
+        )
+    });
+    let n = cloudy.up.len() - 1;
+    for i in 0..=layer {
+        assert_eq!(cloudy.up[i], clear.up[i], "up at level {i}");
+    }
+    for i in layer + 1..=n {
+        assert_eq!(cloudy.down[i], clear.down[i], "down at level {i}");
+    }
+    assert!(cloudy.up[n] < clear.up[n], "the screen sends out less");
+    assert!(cloudy.down[0] > clear.down[0], "the screen sends down more");
+}
+
+#[test]
+fn three_key_gases_match_every_gas_expanded() {
+    let (three, every) = on_earth(Profile::CLEAR, |c| {
+        let mut sweep = Sweep::new(c);
+        let three = fluxes_of(&sweep);
+        sweep.key_gases = LINE_GASES;
+        (three, fluxes_of(&sweep))
+    });
+    for i in 0..three.up.len() {
+        let a = three.up[i] - three.down[i];
+        let b = every.up[i] - every.down[i];
+        assert!(
+            (a - b).abs() < SWEEP_TOLERANCE_W_M2,
+            "level {i}: {a} against {b}"
+        );
+    }
+}
+
+#[test]
+fn an_isothermal_column_over_its_own_ground_sends_up_its_black_body() {
+    // Definition: an isothermal column over a black ground at its own
+    // temperature carries the black body upward.
+    let fluxes = on_earth(Profile::CLEAR, |c| {
+        let temperature = vec![ISOTHERMAL_K; c.temperature.len()];
+        let column = Column {
+            temperature: &temperature,
+            ..*c
+        };
+        fluxes_of(&Sweep::new(&column))
+    });
+    let black = STEFAN_BOLTZMANN * ISOTHERMAL_K.powi(4);
+    for (i, up) in fluxes.up.iter().enumerate() {
+        assert!(
+            (up - black).abs() < ISOTHERMAL_SHARE * black,
+            "level {i}: up {up} against {black} W/m²"
+        );
+    }
+    let out = fluxes.outgoing;
+    assert!(
+        (out - black).abs() < ISOTHERMAL_SHARE * black,
+        "outgoing {out} against {black} W/m²"
+    );
+}
+
+#[test]
+fn setting_a_temperature_is_rebuilding() {
+    let (moved, rebuilt) = on_earth(Profile::CLIMATE, |c| {
+        let layer = c.cloud.expect("Earth's clouds").layer;
+        let levels = [MOVED_LEVEL, layer, layer + 1];
+        assert!(
+            MOVED_LEVEL > layer + 1,
+            "the level is apart from the screen"
+        );
+        let mut sweep = Sweep::new(c);
+        let mut temperature = c.temperature.to_vec();
+        for i in levels {
+            temperature[i] += MOVED_K;
+            sweep.set_temperature(i, temperature[i]);
+        }
+        let column = Column {
+            temperature: &temperature,
+            ..*c
+        };
+        (fluxes_of(&sweep), fluxes_of(&Sweep::new(&column)))
+    });
+    assert_eq!(moved.up, rebuilt.up);
+    assert_eq!(moved.down, rebuilt.down);
+    assert_eq!(moved.lambda, rebuilt.lambda);
+    assert_eq!(moved.outgoing.to_bits(), rebuilt.outgoing.to_bits());
+}

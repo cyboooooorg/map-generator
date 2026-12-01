@@ -20,7 +20,7 @@ use crate::units::Bar;
 
 /// Definition: Earth's surface gravity of the test columns, the standard
 /// acceleration of gravity (the legacy took 9.81 m/s²).
-const EARTH: MetrePerSecondSquared = STANDARD_GRAVITY;
+pub(super) const EARTH: MetrePerSecondSquared = STANDARD_GRAVITY;
 
 /// Definition: Mars's surface gravity of the test columns, the sourced
 /// `MARS_SURFACE_GRAVITY`, 3.73 m/s² (the legacy took 3.71).
@@ -219,7 +219,7 @@ const CERES_CH4_PPB: f64 = 1803.0;
 /// AR6 WG1, Gulev et al. 2021, Table 2.2, p. 302). No air of the model
 /// holds N₂O (its law is #737); the CERES test's does, as Earth's
 /// measured air did, so that methane's band shares its overlap.
-const CERES_N2O_PPB: f64 = 324.2;
+pub(super) const CERES_N2O_PPB: f64 = 324.2;
 
 /// Source: what methane takes from Earth's clear-sky outgoing radiation,
 /// removed from a present-day atmosphere, W/m²: 1.5 at 1921 ppb (Hogan &
@@ -959,7 +959,7 @@ fn earth_at(co2_ppm: f64, surface_k: f64) -> PartialPressures {
 /// [`earth_at`] 280 ppm and 288 K with CERES's methane ([`CERES_CH4_PPB`]
 /// of its dry air): the CERES test's air, which [`earth_clear`] gives
 /// CERES's N₂O too.
-fn ceres_air() -> PartialPressures {
+pub(super) fn ceres_air() -> PartialPressures {
     PartialPressures {
         ch4: CERES_CH4_PPB * 1e-9 * EARTH_PRESSURE_BAR,
         ..earth_at(PREINDUSTRIAL_PPM, EARTH_SURFACE_K)
@@ -1043,7 +1043,7 @@ fn earths_methane_takes_what_line_by_line_codes_find() {
 /// The skin of Earth: [`skin_temperature`] (`2^-¼` of it) of the
 /// effective temperature of CERES's all-sky outgoing radiation,
 /// `(240.1 / σ)^¼` = 255.09 K: 214.51 K, the skin the test columns use.
-fn earth_skin() -> Kelvin {
+pub(super) fn earth_skin() -> Kelvin {
     skin((CERES_ALL_SKY_W_M2 / STEFAN_BOLTZMANN).powf(0.25))
 }
 
