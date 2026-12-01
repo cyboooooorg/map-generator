@@ -73,11 +73,11 @@ use std::f64::consts::{FRAC_PI_2, FRAC_PI_6, TAU};
 /// Earth's seasonal profile of the energy balance (Earth's law inputs, a
 /// circular orbit at 23.44°, the edge at 288 K, the sea at 0.7, 1 atm of
 /// `EARTH_DRY_AIR`, the whole light at the surface) through
-/// [`water_cycle`], bisected (0.49995, rounded to 4 figures; 80.009 W m⁻²
-/// at 0.5000). The study's own value, on Earth's observed annual profile,
-/// is 0.510 (122.1 W m⁻² over 239.6;
-/// `docs/science/precipitation.md#calibrations`).
-pub const AVAILABLE_SHARE: Fraction = match Fraction::new(0.5000) {
+/// [`water_cycle`]: the fit gives 0.499946, kept to three decimals,
+/// 0.500, like the study's own 0.510 (on Earth's observed annual profile,
+/// 122.1 W m⁻² over 239.6), and gives 80.009 W m⁻²
+/// (`docs/science/precipitation.md#calibrations`).
+pub const AVAILABLE_SHARE: Fraction = match Fraction::new(0.500) {
     Some(share) => share,
     None => panic!("a share"),
 };
@@ -111,7 +111,10 @@ pub const HADLEY_CAP: Radian = Radian(FRAC_PI_2);
 
 /// Definition: Earth's mean surface pressure in the width law, one
 /// standard atmosphere (101 325 Pa, [`STANDARD_ATMOSPHERE`]), the `p_E`
-/// study 44 § 3 normalises by.
+/// study 44 § 3 normalises by ("each ratio against Earth's own values").
+/// Guendelman & Kaspi 2019 give `p_s` in units of their Earth-like value,
+/// 1 bar (their Table 1 and Fig. 9), 1.3 % lower; the study keeps Earth's
+/// own, as it does for the year (Julian, not their 360 days).
 pub const EARTH_SURFACE_PRESSURE: Pascal = STANDARD_ATMOSPHERE;
 
 /// Source: Earth's mean obliquity at J2000, 84 381.406″ = 23.439 279°
@@ -323,8 +326,9 @@ const BAND: f64 = 2.0 / ZONAL_BANDS as f64;
 const BISECTIONS: usize = 64;
 
 /// The latent heat of water vapour over the condensate stable at `t`, J
-/// kg⁻¹ (`science::water`'s, from the slope of its curve).
-fn latent_heat(t: Kelvin) -> f64 {
+/// kg⁻¹ (`science::water`'s, from the slope of its curve): the `L` of
+/// the evaporation, `L E = η A`, sublimation's below the triple point.
+pub fn latent_heat(t: Kelvin) -> f64 {
     vapour_latent_j_mol_over(t.0, Condensate::at(t.0)) / H2O_MOLAR_MASS
 }
 

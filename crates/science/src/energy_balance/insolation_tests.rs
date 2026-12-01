@@ -343,13 +343,17 @@ fn gauss_legendre_table_is_exact_to_degree_31() {
 fn legendre_slope_is_the_identity() {
     /// Definition: the step of the centred difference.
     const STEP: f64 = 1e-6;
+    /// Definition: the centred difference's error at [`STEP`], bounded by
+    /// its truncation `STEP² max|P‴ₙ| / 6` (2.1 × 10⁻¹⁰, `P‴₆(1)` = 1260)
+    /// plus its rounding `ε max|Pₙ| / STEP` (2.2 × 10⁻¹⁰), with a margin.
+    const DIFFERENCE_ERROR: f64 = 1e-8;
     for n in 0..=6 {
         for x in [-0.9, 0.0, 0.37, 0.95] {
             let difference = (legendre(n, x + STEP) - legendre(n, x - STEP)) / (2.0 * STEP);
             let expected = (1.0 - x * x) * difference;
             let slope = legendre_slope(n, x);
             assert!(
-                (slope - expected).abs() <= 1e-8,
+                (slope - expected).abs() <= DIFFERENCE_ERROR,
                 "n = {n}, x = {x}: {slope} against {expected}"
             );
         }

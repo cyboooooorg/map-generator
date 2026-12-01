@@ -225,13 +225,16 @@ const EARTH_LATENT: f64 = 80.0;
 /// study 44's Earth check.
 const NCC81_S2: f64 = -0.477;
 
-/// Source: study 44 § 2's Earth check, the subtropical minimum of `P`
-/// "near 18–21°", as the band-centre latitudes it may lie between,
-/// degrees.
+/// Definition: this module's window for study 44 § 2's subtropical
+/// minimum of `P`, "near 18–21°" (Source: the study), widened to the
+/// band centres around it, 17.8° and 21.2° (bands of `2/36` in `x`),
+/// degrees: the window holds those two centres and no other.
 const SUBTROPICAL_MINIMUM: (f64, f64) = (17.0, 22.0);
 
-/// Source: study 44 § 2's Earth check, the storm-track maximum of `P`
-/// "near 40°", as the band-centre latitudes it may lie between, degrees.
+/// Definition: this module's window for study 44 § 2's storm-track
+/// maximum of `P`, "near 40°" (Source: the study), widened to hold the
+/// band centre at 39.7° and not its neighbours at 35.7° and 44.0°,
+/// degrees.
 const STORM_TRACK_MAXIMUM: (f64, f64) = (37.0, 43.0);
 
 /// Definition: the windows searched for the subtropical minimum and the
@@ -276,10 +279,10 @@ const SNOWBALL_MODES: [f64; 3] = [240.0, 0.0, -20.0];
 /// Source: study 44's Hadley edge on Earth, 30°.
 const EARTH_HADLEY: f64 = 30.0;
 
-/// Source: the evaporation `L⟨E⟩` = 80.0 W m⁻² that [`AVAILABLE_SHARE`]
-/// is fitted to (Trenberth, Fasullo & Kiehl 2009), and the plan's
-/// tolerance.
-const REFIT: (f64, f64) = (80.0, 0.05);
+/// Definition: the rounding of Trenberth, Fasullo & Kiehl 2009's printed
+/// 80.0 W m⁻² ([`EARTH_LATENT`], which [`AVAILABLE_SHARE`] is fitted to),
+/// half its last digit, W m⁻².
+const LATENT_ROUNDING: f64 = 0.05;
 
 fn degrees(value: f64) -> Radian {
     Radian::from(Degree(value))
@@ -736,7 +739,10 @@ fn available_share_gives_earth_80() {
     let profile = earth_profile();
     let water = water_cycle(&inputs(&profile, AVAILABLE_SHARE.get())).expect("a water cycle");
     let latent = global_latent(&profile, &water);
-    assert!((latent - REFIT.0).abs() <= REFIT.1, "L⟨E⟩ {latent} W m⁻²");
+    assert!(
+        (latent - EARTH_LATENT).abs() <= LATENT_ROUNDING,
+        "L⟨E⟩ {latent} W m⁻²"
+    );
     assert_conserves(&water);
     assert_finite(&water);
 }

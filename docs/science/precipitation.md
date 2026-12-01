@@ -249,12 +249,16 @@ is a node of the cause trace (`planet.surface.zonal.water.flux-equator`),
 which holds its annual mean, the latitude $\arcsin$ of the mean of the
 twelve monthly $x_0 = \sin\varphi$ (the trace has no list value, so the
 monthly $x_0$ is not visible there; a list value would be a contract
-change for later). In the Hadley law $p_E$ is 1 atm, the study's normaliser and
-Earth's standard surface pressure. `world` only spreads them over the
-cells with the relief and the coast. The reason is one code path per
-value: the water cycle is a partition of the energy flux the engine's balance already
-computes, and a second model of that flux in `world` would be a second
-code path. The timeline still publishes no winds and no humidity.
+change for later). In the Hadley law $p_E$ is 1 atm, Earth's standard
+surface pressure: the study takes each ratio against Earth's own value.
+Guendelman & Kaspi (2019) give $p_s$ in units of their Earth-like
+1 bar (their Table 1 and Fig. 9), 1.3 % lower; the study keeps Earth's
+own value, as it keeps the Julian year rather than their 360 days.
+`world` only spreads them over the cells with the relief and the coast.
+The reason is one code path per value: the water cycle is a partition
+of the energy flux the engine's balance already computes, and a second
+model of that flux in `world` would be a second code path. The timeline
+still publishes no winds and no humidity.
 
 `world` publishes $P$ per cell only. The engine's $E$ and $P - E$ are band
 values; a land cell evaporates as its band's sea does while the inland
@@ -485,9 +489,10 @@ Other checks (derived):
   $\Gamma_m$ (2.15 to 4.71 km) are not recomputed here: they are to be
   recomputed in PR 2 with the refit of $k$ (0.578 is the study's, fitted
   on its $H_m$; PR 2 refits it on the engine's).
-- **$A_E$ is refit in the model that runs.** `AVAILABLE_SHARE` is 0.5000
+- **$A_E$ is refit in the model that runs.** `AVAILABLE_SHARE` is 0.500
   in the engine (the share of the absorbed sunlight that is available at
-  the surface), against the study's 0.510, which gives 81.6 W m⁻² in the
+  the surface; the fit gives 0.499946, kept to three decimals like the
+  study's own), against the study's 0.510, which gives 81.6 W m⁻² in the
   engine's model and not 80. The engine's 80 W m⁻² is asserted.
 - **The Earth check, in the engine.** The study's script is lost. The
   engine reproduces the structure (the signs, the minima, no clamp) and,
@@ -527,9 +532,11 @@ numbers of the page are sourced, derived or definitions.
   128.4, a uniform $A$ with $\eta$ per band gives 130.4, and $A$ per band
   in proportion to the annual absorbed sunlight (239.6 W m⁻² globally)
   gives 122.1, the one taken. The engine refits it in the model that
-  runs: `AVAILABLE_SHARE` is 0.5000 there, against the study's 0.510 (81.6
-  W m⁻² in that model). It keeps Earth's ratio of surface available
-  energy to absorbed sunlight for every planet. *Searched and not found:* a law
+  runs: `AVAILABLE_SHARE` is 0.500 there (fitted 0.499946, kept to three
+  decimals like the study's 0.510; 80.009 W m⁻²), against the study's
+  0.510 (81.6 W m⁻² in that model). It keeps Earth's ratio of surface
+  available energy to absorbed sunlight for every planet. *Searched and
+  not found:* a law
   $P(T_s, S, p_s)$, in three passes; whether $R_s$ and $\kappa$ scale
   with the surface pressure is "not in any source read".
 - **$\sigma_x = 0.3$ and its 30° anchor; $h_T = 1.06\,h$.** Chosen or
