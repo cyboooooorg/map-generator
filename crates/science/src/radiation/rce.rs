@@ -7,8 +7,8 @@
 //! (the infrared's flux convergence over the half-layers around it plus
 //! its heating) over the diagonal of the Λ operator
 //! ([`LevelFluxes::lambda`]), at most [`STEP_CAP_K`], the last
-//! [`ANDERSON_DEPTH`] steps mixed as Anderson's (1965) acceleration takes
-//! them. The convection is Manabe & Wetherald's (1967) adjustment at a
+//! [`ANDERSON_DEPTH`] steps mixed as the probe of Wiki study 46 § 2 mixes
+//! them (the method is Anderson's mixing, after Anderson 1965, not read). The convection is Manabe & Wetherald's (1967) adjustment at a
 //! fixed surface temperature: `T = max(T_radiative, adiabat)`, the
 //! adiabat the column's own continued without the skin. The infrared is
 //! the climate's cloudy column's ([`Profile::CLIMATE`], its cloud screen
@@ -77,15 +77,20 @@ pub(crate) const MAX_ITERATIONS: usize = 60;
 /// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".
 const RESTART_GROWTH: f64 = 1.5;
 
-/// Definition: the ridge, (K)², added to the diagonal of the mixing's
-/// least-squares system so that two equal past steps leave it solvable
-/// (the probe's of Wiki study 46 § 2; it is far under the squared steps
-/// it is added to).
+/// Calibration: the ridge, (K)², added to the diagonal of the mixing's
+/// least-squares system so that two equal past steps leave it solvable,
+/// 1e-10: a numerical choice of the probe, Wiki study 46 § 2 ("numerical
+/// settings"), far under the squared steps it is added to.
+///
+/// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".
 const ANDERSON_RIDGE_K2: f64 = 1e-10;
 
-/// Definition: the least Λ diagonal, W/m²/K, a step divides by, so that
-/// a level that neither emits nor absorbs does not divide by zero (the
-/// probe's of Wiki study 46 § 2).
+/// Calibration: the least Λ diagonal, W/m²/K, a step divides by, so that
+/// a level that neither emits nor absorbs does not divide by zero, 1e-9:
+/// a numerical choice of the probe, Wiki study 46 § 2 ("numerical
+/// settings").
+///
+/// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".
 const LAMBDA_FLOOR_W_M2_K: f64 = 1e-9;
 
 /// The star's heating of an air, as [`super::albedo::upper_shortwave`]

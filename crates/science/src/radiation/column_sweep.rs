@@ -62,9 +62,12 @@ const KEY_DEPTH: f32 = 1e-2;
 /// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".
 const WEAK_DEPTH: f32 = 1e-6;
 
-/// Definition: the span, K, of the central difference that gives each
-/// band's `dB/dT` for [`LevelFluxes::lambda`] (the probe's of Wiki study
-/// 46 § 2): `B(T + ½) − B(T − ½)`.
+/// Calibration: the span, K, of the central difference that gives each
+/// band's `dB/dT` for [`LevelFluxes::lambda`], `B(T + ½) − B(T − ½)`, 1 K:
+/// a numerical choice of the probe, Wiki study 46 § 2 ("numerical
+/// settings").
+///
+/// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".
 const PLANCK_STEP_K: f64 = 1.0;
 
 /// A layer's slant optical depth at each g-point of each gas with lines.

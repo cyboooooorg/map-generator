@@ -402,8 +402,8 @@ fn earth_keeps_its_bond_albedo() {
 /// Earth's ozone takes 10 to 14 W/m² of the measured Sun's light under
 /// clear skies ([`OZONE_CLEAR_SKY_W_M2`]): its clear sky with its 300 DU
 /// against the same sky without. The light absorbed, as the heating takes
-/// it: lit by the beam at the insolation-weighted zenith angle
-/// ([`Paths::budget_under_beam`], the totals of [`Paths::fluxes`]).
+/// it: lit by diffuse light at the top ([`Paths::budget`], the totals of
+/// [`Paths::fluxes`] under [`TopLight::Diffuse`]).
 #[test]
 fn earths_ozone_takes_its_share_of_the_measured_sun() {
     let air = earth_air();
@@ -423,7 +423,7 @@ fn earths_ozone_takes_its_share_of_the_measured_sun() {
             mu0: INSOLATION_WEIGHTED_COS,
         };
         Paths::through(&through, &sun)
-            .budget_under_beam(EARTH_GROUND_ALBEDO, 0.0)
+            .budget(EARTH_GROUND_ALBEDO, 0.0)
             .air
             * EARTH_INCOMING_W_M2
     };

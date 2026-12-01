@@ -28,11 +28,11 @@ const STANDARD_1_HPA_K: f64 = 270.6;
 const ONE_HPA_BAR: f64 = 1e-3;
 
 /// Calibration: how far, K, Earth's equilibrium may lie from
-/// [`STANDARD_1_HPA_K`], 5 K: Wiki study 46 § 4 measured 270.65 K under a
-/// clear sky and § 9 273.4 K with the cloud (the probe lit by the beam,
-/// the code by diffuse light, +3.6 % of the heating above 0.22 bar); 5 K
-/// is the study's own departure from the standard atmosphere in the lower
-/// stratosphere, the least it found there.
+/// [`STANDARD_1_HPA_K`], 5 K: the user's choice of 2026-12-01, on the
+/// scale of Wiki study 46 § 4's departure from the standard atmosphere in
+/// the lower stratosphere (5 to 10 K). The code measures 275.34 K, inside
+/// by 0.26 K. Its departure at 0.1 bar (13.2 K under the U.S. Standard)
+/// is documented, not asserted.
 const STRATOPAUSE_WINDOW_K: f64 = 5.0;
 
 /// Definition: the most outer passes the balance test lets Earth's loop
@@ -270,10 +270,11 @@ fn earths_stratopause_is_the_standard_atmospheres() {
 /// clouds black in the infrared; Wiki study 46 § 9).
 ///
 /// The stable pocket the study's probe found under the screen is not
-/// asserted: on the mean Earth the screen's shade on the sunlight
-/// outweighs its back-radiation, +7.6 to 9.7 W/m² of infrared against
-/// −1.4 to −1.8 W/m² of sunlight per layer under it, so the air there
-/// stays on its adiabat (study 46 § 9, corrected 2026-12-01).
+/// asserted: the screen adds 7.6 to 9.7 W/m² of infrared to each layer
+/// under it against a clear sky, but with its shade (1.4 to 1.8 W/m² less
+/// sunlight per layer) those layers stay net losers on the adiabat (0.39
+/// W/m² short at 0.816 bar), so the mean Earth has no pocket (study 46
+/// § 9, corrected 2026-12-01).
 #[test]
 fn the_cloud_screen_sends_heat_down_to_the_air_under_it() {
     let earth = earth();

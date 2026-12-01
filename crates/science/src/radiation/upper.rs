@@ -21,10 +21,13 @@ use crate::units::{Bar, Kelvin};
 #[path = "upper_tests.rs"]
 mod tests;
 
-/// Definition: how much warmer than its adiabat, K, a level must be to
-/// count as radiative, the numerical margin of "on the adiabat" (the
-/// equilibrium holds its convective levels on the adiabat exactly; the
-/// probe of Wiki study 46 § 9 took the same).
+/// Calibration: how much warmer than its adiabat, K, a level must be to
+/// count as radiative, the numerical margin of "on the adiabat", 1e-6: a
+/// numerical choice of the probe, Wiki study 46 § 2 ("numerical
+/// settings"; the equilibrium holds its convective levels on the adiabat
+/// exactly).
+///
+/// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".
 pub(crate) const RADIATIVE_MARGIN_K: f64 = 1e-6;
 
 /// Definition: the share by which a level's `σ = p / p_s` may exceed the

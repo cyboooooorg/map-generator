@@ -29,8 +29,9 @@ const ISOTHERMAL_K: f64 = 250.0;
 /// fluxes must hold (rounding of a sum over the bins).
 const ISOTHERMAL_SHARE: f64 = 1e-9;
 
-/// Definition: the level the rebuilding test moves, inside Earth's
-/// troposphere and away from its cloud screen's layer.
+/// Definition: a level the rebuilding test moves, inside Earth's
+/// troposphere and away from its cloud screen's layer (the test also
+/// moves the screen layer's two bounds).
 const MOVED_LEVEL: usize = 10;
 
 /// Definition: how far, K, the rebuilding test moves its levels.
