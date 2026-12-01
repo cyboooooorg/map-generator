@@ -1242,6 +1242,95 @@ fn the_outgoing_flux_has_no_step_across_the_switch() {
     );
 }
 
+/// Definition: the crossing profile's tropopause, bar: the first level of
+/// Earth's 288 K column at or above it (0.578 bar) is the profile's
+/// tropopause. The continuity test's 0.25 bar has no crossing where the
+/// switch sits at the tropopause (a probe from 250 to 340 K by 1 K: the
+/// vapour lifts level 13 across 0.25 bar at 325 K, where the switch is
+/// at level 31), and a crossing made there on the column's own levels
+/// moves the flux by under twice the median change (1.8 times, 2 K
+/// over); at 0.6 bar the probe found 17 times.
+const CROSSING_TROPOPAUSE_BAR: f64 = 0.6;
+
+/// Definition: the crossing sweep's surfaces, K (31 surfaces by
+/// [`SWEEP_STEP_K`]): around the profile's own 288 K, where one of the
+/// column's levels sits at the tropopause's pressure, colder surfaces
+/// putting it above, warmer ones under.
+const CROSSING_SWEEP_K: (f64, f64) = (287.5, 289.0);
+
+/// A profile solved, as the equilibrium solves it, on the levels of
+/// Earth's column over `surface_k` itself (its first level the ground):
+/// on the adiabat up to the first level at or above
+/// [`CROSSING_TROPOPAUSE_BAR`], an isotherm [`POCKET_K`] warmer than the
+/// adiabat there from it up.
+fn crossing_profile(surface_k: f64) -> UpperProfile {
+    let column = column_under(surface_k, None);
+    let pressure: Vec<f64> = column.iter().map(|l| l.p).collect();
+    let adiabat: Vec<f64> = column.iter().map(|l| l.t).collect();
+    let k = pressure
+        .iter()
+        .position(|&p| p <= CROSSING_TROPOPAUSE_BAR)
+        .expect("a level above the tropopause");
+    let stratosphere = adiabat[k] + POCKET_K;
+    let temperature = adiabat
+        .iter()
+        .enumerate()
+        .map(|(i, &a)| if i >= k { stratosphere.max(a) } else { a })
+        .collect();
+    UpperProfile::new(pressure, temperature, adiabat).expect("a valid profile")
+}
+
+#[test]
+fn the_switch_holds_when_the_vapour_lifts_the_surface_pressure() {
+    let upper = crossing_profile(EARTH_SURFACE_K);
+    let tropopause = upper.tropopause().0.0;
+    let steps = ((CROSSING_SWEEP_K.1 - CROSSING_SWEEP_K.0) / SWEEP_STEP_K).round() as u32;
+    let surfaces: Vec<f64> = (0..=steps)
+        .map(|k| CROSSING_SWEEP_K.0 + f64::from(k) * SWEEP_STEP_K)
+        .collect();
+    // The case is real: the vapour lifts the surface pressure, and a
+    // level of the column crosses the tropopause's pressure in the window.
+    let above = |surface_k: f64| {
+        column_under(surface_k, None)
+            .iter()
+            .filter(|l| l.p <= tropopause)
+            .count()
+    };
+    let (first, last) = (above(surfaces[0]), above(surfaces[surfaces.len() - 1]));
+    assert!(
+        first > last,
+        "levels above the tropopause: {first} at {} K, {last} at {} K",
+        surfaces[0],
+        surfaces[surfaces.len() - 1]
+    );
+    let mut cache = ColumnCache::default();
+    let flux: Vec<f64> = surfaces
+        .iter()
+        .map(|&surface_k| {
+            outgoing_longwave(
+                &earth_upper_air(surface_k),
+                NO_OZONE,
+                Kelvin(surface_k),
+                earth_skin(),
+                EARTH,
+                Profile::CLIMATE,
+                Some(&upper),
+                &mut cache,
+            )
+            .0
+        })
+        .collect();
+    let mut changes: Vec<f64> = flux.windows(2).map(|w| (w[1] - w[0]).abs()).collect();
+    let largest = changes.iter().copied().fold(0.0, f64::max);
+    changes.sort_by(f64::total_cmp);
+    let median = changes[changes.len() / 2];
+    eprintln!("largest {largest} W/m², median {median}");
+    assert!(
+        largest < SMOOTH_FACTOR * median,
+        "largest {largest} W/m² against median {median}"
+    );
+}
+
 /// Definition: the slope, K per e-fold of pressure, of the constructed
 /// stratospheres either side of their cold point (steeper than the
 /// saturation's own `R T² / L`, some 7 K at 206 K, so that the cold point

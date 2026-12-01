@@ -27,6 +27,15 @@ mod tests;
 /// probe of Wiki study 46 § 9 took the same).
 pub(crate) const RADIATIVE_MARGIN_K: f64 = 1e-6;
 
+/// Definition: the share by which a level's `σ = p / p_s` may exceed the
+/// tropopause's and still count as at it ([`UpperProfile::reaches_tropopause`]),
+/// the rounding of `σ`: a column's levels are products of at most
+/// 1280 steps from its surface (the column's `MAX_LEVELS`), each rounded
+/// within 2⁻⁵³, so one level of two columns over different surfaces
+/// differs in `σ` by under 3e-13; the margin is far over that and far
+/// under a level's step (the climate's twentieth of a decade, 11 %).
+const SIGMA_ROUNDING: f64 = 1e-9;
+
 /// An upper atmosphere's temperature profile (see the module
 /// documentation): above the tropopause its levels' temperatures, under
 /// it the excess over the adiabat, and its cold point.
@@ -129,6 +138,29 @@ impl UpperProfile {
             .saturating_sub(1)
             .min(n - 2);
         e[i] + share(p[i], p[i + 1], p_bar) * (e[i + 1] - e[i])
+    }
+
+    /// The pressure of the ground the profile was solved over, its first
+    /// level's.
+    pub fn surface(&self) -> Bar {
+        Bar(self
+            .under_bar
+            .first()
+            .copied()
+            .unwrap_or(self.pressure_bar[0]))
+    }
+
+    /// Whether a level at `p_bar` of a column over a ground at
+    /// `surface_bar` (both bar) lies at or above the tropopause, in
+    /// `σ = p / p_s`: its `σ` at most the tropopause's over the profile's
+    /// own ground ([`UpperProfile::surface`]), within [`SIGMA_ROUNDING`].
+    /// A column on the profile's grid keeps each level on the same side
+    /// as its surface pressure moves (the climate's levels are fixed steps
+    /// in `ln p` from the surface), where one in pressure would cross the
+    /// tropopause as the vapour lifts the surface.
+    pub fn reaches_tropopause(&self, p_bar: f64, surface_bar: f64) -> bool {
+        let tropopause = self.pressure_bar[0] / self.surface().0;
+        p_bar / surface_bar <= tropopause * (1.0 + SIGMA_ROUNDING)
     }
 
     /// The tropopause: its pressure and temperature.

@@ -1175,8 +1175,14 @@ const R_MIN_MASS_SHARE: f64 = 3e-6;
 /// adiabat itself climbs untouched, until the switch, the first level at
 /// or above the tropopause where the adiabat plus the excess is no warmer
 /// than the profile; from there the profile's temperatures
-/// ([`UpperProfile::at`]). The switch rises with a warmer surface, the
-/// temperature continuous there; with a colder one it is the tropopause.
+/// ([`UpperProfile::at`]). "At or above the tropopause" is read in
+/// `σ = p / p_s`, against the ground the profile was solved over
+/// ([`UpperProfile::reaches_tropopause`]): where the vapour lifts the
+/// surface pressure, a level would otherwise slide under the tropopause's
+/// pressure and take the adiabat, a step in the outgoing flux. The
+/// temperatures are still read in pressure. The switch rises with a
+/// warmer surface, the temperature continuous there; with a colder one it
+/// is the tropopause.
 /// Above the switch the water is `min(saturation, max(humidity law,
 /// r_min))` ([`R_MIN_MASS_SHARE`] as a share of the air through the dry
 /// air's molar mass), the least kept up to the profile's cold point (which
@@ -1416,9 +1422,10 @@ fn with_column<R>(
                     n2_saturated = true;
                 }
             }
-            // The switch to the upper profile's temperatures.
+            // The switch to the upper profile's temperatures, at or above
+            // its tropopause in σ.
             if let Some(upper) = upper
-                && p <= upper.tropopause().0.0
+                && upper.reaches_tropopause(p, surface_bar)
                 && t + upper.excess_at(p) <= upper.at(p)
             {
                 t = upper.at(p);

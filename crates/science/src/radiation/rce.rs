@@ -181,7 +181,8 @@ struct Equilibrium {
 
 impl Equilibrium {
     /// The start of [`solve_rce_with`]: the skin column, under `previous`
-    /// from its tropopause up (never under the adiabat). `Err(NoAir)`
+    /// from its tropopause up, read in `σ` as the column reads it
+    /// ([`UpperProfile::reaches_tropopause`]; never under the adiabat). `Err(NoAir)`
     /// without air.
     #[expect(
         clippy::too_many_arguments,
@@ -211,10 +212,10 @@ impl Equilibrium {
             heat_w_m2,
         };
         if let Some(previous) = previous {
-            let (tropopause, _) = previous.tropopause();
+            let surface_bar = equilibrium.pressure_bar[0];
             for i in 1..equilibrium.pressure_bar.len() {
                 let p = equilibrium.pressure_bar[i];
-                if p <= tropopause.0 {
+                if previous.reaches_tropopause(p, surface_bar) {
                     let t = previous.at(p).max(equilibrium.adiabat_k[i]);
                     equilibrium.set_temperature(i, t);
                 }
