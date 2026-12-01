@@ -260,13 +260,20 @@ surface albedo raised to reproduce Earth.
   `crates/science/data/ozone.tsv` (provenance, SHA-256 and terms in
   `crates/science/data/OPACITY.md`). A band holds no ozone past 1.1 µm
   (the file's end) and takes the first band's values before 213 nm.
-- **The layer.** In every band, the column at 223 K lies on top of the
-  air as a pure absorber (`shortwave::Paths::through`): each g-point
-  `g` is a layer of slant depth $D\,\sigma_g N$ ($D$ = 1.66, $N$ the
-  column in molecules per cm², one Dobson unit 2.687e16), of weight
-  $w_g$, placed above the band's paths; g-points whose depth is under
-  0.1 are merged, as for the gases. Without ozone the paths are the same
-  as before, bit for bit.
+- **The layers.** Since #851 the column lies in every layer of the
+  shortwave column, laid out on the U.S. Standard profile as in the
+  infrared (`OzoneProfile`, below): each piece of the column holds the
+  mean of its two levels' ozone per unit $\ln p$ times its span, and the
+  top piece also what lies above the top level, so that the pieces hold
+  the whole column (where the levels lay out more than the column, the
+  trapezoid's error, every piece is scaled down by the same share). In
+  each band, each g-point `g` of the cross-sections at 223 K gives each
+  piece a vertical depth $\sigma_g N_i$ ($N_i$ the piece's column in
+  molecules per cm², one Dobson unit 2.687e16), of weight $w_g$,
+  overlapped at random with CO₂'s and water's g-points
+  (`shortwave::Paths::through`); g-points whose slant depth over the
+  whole column is under 0.1 are merged, as for the gases. Before #851
+  the column lay on top of the air as one pure absorber.
 
 **Ozone's longwave** (issue #704, study 36's second pull request):
 
@@ -340,7 +347,7 @@ surface albedo raised to reproduce Earth.
 
 O₂ enters the infrared only through its pairs and as a broadener (its
 bands are the third pull request of the plan below). `CLOUD_ALBEDO`
-(0.322) is fitted on Earth's Bond albedo with ozone in, over the
+(0.321 since #851) is fitted on Earth's Bond albedo with ozone in, over the
 climate's own ground (calibration 2 below). See
 [radiative-transfer.md](radiative-transfer.md#where-it-departs-from-the-science).
 
@@ -357,15 +364,20 @@ TSIS-1 the measured Sun of the tests; the all-sky column under the old
 | TSIS-1 | 300 DU | 0.1411 | 61.39 | not run |
 
 Ozone takes 10.83 W/m² of the clear-sky light under TSIS-1 and 12.67
-under the table's Sun, against Kiehl & Trenberth 1997's 13.9. Why they find more is not known; the candidate differences, none
+under the table's Sun (study 34's probe, ozone as one absorber above the
+air; 10.25 W/m² under TSIS-1 in the app since #851, which lays it in
+every layer, under the direct beam the heating takes, and 10.71 under
+diffuse light; the clear sky, lit by diffuse light, is 0.1408 under the
+table's Sun and 0.1416 under TSIS-1), against Kiehl & Trenberth 1997's 13.9. Why they find more is not known; the candidate differences, none
 verified, are their cross-sections, their geometry (one column and its
 angles) and the scaling from their 342 W/m² of insolation. With the 233 K cross-sections instead of 223 K it
 absorbs 0.33 % more, a single pass measured on the table's Sun. With
-0.322 the climate's Earth (ground 0.1445, clouds 0.682) has a Bond
+0.322 the climate's Earth (ground 0.1445, clouds 0.682) had a Bond
 albedo of 0.2929. Since #796 the cover takes the ice of the planet's
 energy balance profile and that ground is 0.1448; `CLOUD_ALBEDO` was
-not refitted, and `earth_keeps_its_bond_albedo` still holds Earth's
-Bond albedo within 0.0015 of 0.293.
+refitted on it for #851 (0.321, which gives 0.29314: calibration 2),
+and `earth_keeps_its_bond_albedo` holds Earth's Bond albedo within
+0.0015 of 0.293.
 
 ### What the study measured
 
@@ -432,9 +444,11 @@ O₂'s bands. The order of the radiation studies' pull requests is 33, 35,
   Segura et al. 2005's quiescent M dwarfs to their Sun (45, 89 and 119
   of 313 DU at 3100, 3400 and 3650 K); held at the ends of the range.
   An air without O₂ holds none.
-- **A pure absorber above the air**, at one temperature (223 K): ozone
-  lies above 80 to 90 % of the air's mass at 225 to 232 K. The probe
-  bounds the error at 0.0003 of albedo; 233 K absorbs 0.33 % more.
+- **Laid in every layer, at one temperature (223 K).** Since #851 the
+  ozone follows its profile in the layers of the shortwave column (it was
+  one pure absorber above the air before): ozone lies above 80 to 90 %
+  of the air's mass at 225 to 232 K. The probe bounds the error of the
+  one temperature at 0.0003 of albedo; 233 K absorbs 0.33 % more.
 - **One column per star.** Around several stars, each star's light
   crosses the column its own temperature gives (`Light::ozone`), as if
   each star alone made the planet's ozone; the air holds one column in
@@ -482,7 +496,7 @@ of O₂ (the app's oxygen airs are `Modern`). Decided with the user on
 2026-11-25. Tests: the column at each grid point of both tables and at
 the Sun (`the_column_follows_rugheimers_and_seguras_ratios`).
 
-### Calibration 2: `CLOUD_ALBEDO` (0.296 to 0.322)
+### Calibration 2: `CLOUD_ALBEDO` (0.296 to 0.322 to 0.321)
 
 The method is unchanged: bisection to three digits on Earth's Bond
 albedo, 0.293 (Stephens et al. 2015, cited in
@@ -502,6 +516,30 @@ so they come out brighter than before: the planet of the boil tests
 went from 0.340 to 0.3515, and the tests moved it to half Earth's mass
 to keep it in the boil band.
 
+Refitted for #851, by the same method on the same inputs (the
+climate's ground at 288 K, 0.1448 since #796's ice, the cloud cover
+0.6816, the 300 DU, the table's Sun), twice:
+
+- On 2026-11-30, with the ozone in every layer of the column rather
+  than above it and the albedo lit by the Sun's direct beam at the
+  insolation-weighted zenith angle: under 0.322 Earth's Bond albedo
+  fell to 0.29137, out of its 0.0015 of 0.293. Fit 0.32566, kept
+  0.326, which gave 0.29315.
+- On 2026-12-01, with the albedo lit by diffuse light again, the exact
+  set-up of a Bond albedo, and only the heating by the beam (the user's
+  choice; [radiative-transfer.md](radiative-transfer.md), "The direct
+  beam", the light at the top): under 0.326 Earth's Bond albedo rose to
+  0.29535. Fit 0.32069, kept 0.321, which gives 0.29314.
+
+Through the climate's Earth (`earth_co_albedos`), the co-albedos at
+288 K are then 0.7204 ice-free and 0.4724 under ice (0.7204 and 0.4714
+under the beam and 0.326), within the 0.002 of study 42's 0.720 and
+0.473. `SNOWBALL_WARM_BAR` is not refitted: the reference Earth freezes
+with 0.012919 bar of CO₂ by weight and thaws at 0.123437 bar (`d⊕`
+0.110518 bar), which under 7.76 bar gives Earth a chance of 0.01388,
+inside Hoffman et al.'s 0.013 to 0.016 (0.01317 under the beam and
+0.326, 0.01384 before #851).
+
 ### Calibration 3: the test window of ozone's clear-sky share (10 to 14 W/m²)
 
 `earths_ozone_takes_its_share_of_the_measured_sun` holds the light the
@@ -510,7 +548,10 @@ to keep it in the boil band.
 1997's 14 W/m² of 342 (13.9 at 340.25); the lower end is the study's
 probe, 10.84, rounded down, not a source. Searched and not found: a
 global-mean line-by-line value of ozone's shortwave absorption with
-current cross-sections and a measured Sun. Measured: 10.83 W/m².
+current cross-sections and a measured Sun. Measured: 10.25 W/m² since
+#851, under the direct beam as the heating takes it (10.71 under
+diffuse light; 10.83 before, with the ozone above the air and a diffuse
+Sun).
 
 ### Calibration 4: the layer's temperature (`OZONE_LAYER_K`, 223 K)
 

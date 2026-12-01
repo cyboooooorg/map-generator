@@ -198,8 +198,9 @@ The climate gives each star the planet's metallicity (the stars of a
 system share one) and weights the stars' albedos by their flux (#592).
 The cloud albedo (`albedo::CLOUD_ALBEDO`) is fitted on Earth's Bond
 albedo under the table's Sun: 0.296 (0.276 under the black body), and
-0.322 since #705 fitted it with ozone over the climate's own ground
-([ozone.md](ozone.md), "Calibrations").
+0.322 since #705 fitted it with ozone over the climate's own ground,
+and 0.321 since #851 laid the ozone in every layer ([ozone.md](ozone.md),
+"Calibrations").
 
 The tests hold the table's Sun against the measured one, TSIS-1 HSRS
 (Coddington et al. 2021), binned on the same bands by the same tool and
@@ -207,7 +208,8 @@ committed as `crates/science/data/tsis-sun.tsv` (the tests' reference,
 never the generator's): it removes at least 80 % of the black body's
 excess below 400 and 300 nm (82 % and 83 % measured), and Earth's
 clear-sky albedo under it lies within 0.003 of its value under TSIS-1
-(0.1579 against 0.1556), both computed in the tests. Other tests: every
+(0.1579 against 0.1556 then, 0.1408 against 0.1416 since ozone lies in
+every layer, #851), both computed in the tests. Other tests: every
 row sums to 1 within 1e-4, the table's bands are the shortwave's, a row
 rebuilt from its neighbours in temperature (across PHOENIX's surface
 gravity switches and the seam with ATLAS9) or in metallicity lights
@@ -238,7 +240,7 @@ is fitted on its own measurement, decided by the user on 2026-11-25:
   (`rfmip_tests.rs`): see [How does a planet's air set its outgoing heat
   and its albedo?](radiative-transfer.md), "Calibrations of the RFMIP
   tolerances".
-- `CLOUD_ALBEDO`, 0.296 (`albedo.rs`; 0.322 since #705, with ozone,
+- `CLOUD_ALBEDO`, 0.296 (`albedo.rs`; 0.322 since #705, with ozone, 0.321 since #851,
   see [ozone.md](ozone.md), "Calibrations"): refitted on Earth's Bond
   albedo 0.293 under the table's Sun. The refit was forced: with the black
   body's 0.276 the table's Sun gives Earth 0.2835, outside the 0.0015 of

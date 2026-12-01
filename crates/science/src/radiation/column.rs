@@ -58,7 +58,7 @@ use super::clouds::cloud_cover_share;
 use super::fast_math;
 use super::gases::heat_capacity::{HeatGas, molar_heat_capacity};
 use super::gases::{AR_HEAT_CAPACITY, PartialPressures};
-use super::ozone::OzoneProfile;
+use super::ozone::{OzoneProfile, molecules_per_cm2};
 use super::spectrum::{
     self, BANDS, BINS, DIFFUSIVITY, FastLevel, G, LINE_GASES, LineGas, POINTS, TAIL,
     planck_spectrum,
@@ -986,28 +986,44 @@ const SHORTWAVE_LEVELS_PER_DECADE: f64 = 3.0;
 const SHORTWAVE_TOP_SHARE: f64 = 1e-2;
 
 /// A column's levels, as the shortwave reads them: each level's
-/// temperature and partial pressures from the surface up, and the span in
-/// `ln p` of each layer between two levels.
+/// temperature, partial pressures and ozone from the surface up, the span
+/// in `ln p` of each layer between two levels, and the air's whole ozone
+/// column, part of which lies above the top level.
 pub(crate) struct Levels {
     pub(crate) levels: Vec<spectrum::Level>,
     pub(crate) spans: Vec<f64>,
+    /// The air's ozone column from the surface to space, molecules per
+    /// cm² ([`super::ozone::molecules_per_cm2`]; none in an air without
+    /// it), which the levels' `ozone_bar` lay out
+    /// ([`OzoneProfile`]).
+    pub(crate) ozone_cm2: f64,
 }
 
 /// The levels of the column of `gases` over a surface at `surface_k` on a
 /// body of surface gravity `gravity_m_s2`, built as `profile` says, with
 /// no stratosphere ([`Profile::SHORTWAVE`]: the albedo is solved before
 /// the skin it sets, and the air above the tropopause absorbs next to
-/// none of the near infrared that CO₂ and water take). `None` without
-/// air.
+/// none of the near infrared that CO₂ and water take), and the ozone
+/// column `ozone` laid out in it ([`OzoneProfile`], as the infrared column
+/// lays it out). `None` without air.
 pub(crate) fn levels(
     gases: &PartialPressures,
     surface_k: f64,
     gravity_m_s2: f64,
+    ozone: DobsonUnit,
     profile: Profile,
 ) -> Option<Levels> {
-    with_column(gases, surface_k, 0.0, gravity_m_s2, profile, |c| Levels {
-        levels: (0..=c.top()).map(|i| c.level(i)).collect(),
-        spans: (0..c.top()).map(|i| c.span(i)).collect(),
+    with_column(gases, surface_k, 0.0, gravity_m_s2, profile, |c| {
+        let c = c.with_ozone(ozone);
+        Levels {
+            levels: (0..=c.top()).map(|i| c.level(i)).collect(),
+            spans: (0..c.top()).map(|i| c.span(i)).collect(),
+            ozone_cm2: if c.ozone.holds() {
+                molecules_per_cm2(ozone)
+            } else {
+                0.0
+            },
+        }
     })
 }
 

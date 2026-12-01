@@ -12,6 +12,12 @@ which terms, and how it was derived. Study 35 (Wiki
 `35-stellar-spectra-audit`, issue #655) chose the tests; the total comes
 with #715.
 
+`rfmip-sun.tsv` holds the Sun at the same 51 sites, in the same order:
+the cosine of each site's solar zenith angle and its total solar
+irradiance, so that the shortwave's field tests light each site's column
+with the beam at its own angle, as the line-by-line reference does
+(issue #851).
+
 `rfmip-longwave.tsv` holds the clear-sky field of all 100 sites the
 infrared column is tested on (`science::radiation::column::rfmip_tests`):
 in tier 3 methane's and N₂O's steps from pre-industrial to present day,
@@ -41,6 +47,15 @@ tabs:
   pressure, Pa; present-day temperature, K, and water vapour, mol per mol
   of dry air; the same at +4 K; the water at +4 K at constant relative
   humidity. The CO₂ experiments keep the present-day profiles.
+
+`rfmip-sun.tsv`, the same way but with no kind leading the rows:
+
+- `site mu0 tsi`: one of the 51 sunlit sites (its index in the files,
+  as in `rfmip-profiles.tsv`'s `S` rows, in their order), the cosine of
+  its `solar_zenith_angle`, and its `total_solar_irradiance`, W/m² (on a
+  plane facing the Sun). Their product is the `S` row's sunlight at the
+  top to its four decimals (relative 4.4e-7 at worst); the tests check
+  it to 1e-5.
 
 `rfmip-longwave.tsv`, the same way:
 
@@ -80,6 +95,19 @@ The test quotes the five line-by-line codes' values from Pincus et al.
 | Present day (0) | 263.2287 | 263.2301 |
 | PI HCs (12) | 263.7138 | 263.6449 |
 
+The shortwave heating above 200 hPa, K/day: LBLRTM-12-8's global-mean
+heating at present day in each of the 29 layers whose top lies above
+200 hPa but the top one (above 0.2 hPa), quoted in the heating test
+(`the_heating_above_200_hpa_follows_line_by_line`, issue #851) as the
+`Source:` table `LBLRTM_HEATING_K_DAY`, with each layer's bounds, hPa.
+Study 46 § 1 derived them from `sw-lbl-models.nc` (realization
+`LBLRTM-12-8-p1-f1`, experiment `PD`, the night sites counted as zero):
+`(g / c_p) ΔF_net / Δp` between its levels `plev`, `F_net = rsd − rsu`,
+g = 9.80665 m/s², c_p = 1004 J/(kg K). The test forms the column's
+heating on the same bounds, from its fluxes at each site's own levels
+weighted over the field. Around 1 hPa, for instance, the layer from
+0.956 to 1.345 hPa heats by 9.1075 K/day.
+
 ## Sources and terms
 
 - **Profiles**: Pincus, R., Forster, P. M., Stevens, B. 2016, *Geosci.
@@ -93,6 +121,12 @@ The test quotes the five line-by-line codes' values from Pincus et al.
   doi:10.22033/ESGF/CMIP6.2528: `rsd_Efx_LBLRTM-12-8_rad-irf_r1i1p1f1_gn.nc`,
   `rsu_…` and `rlu_…` (v20190514), LBLRTM 12.8 on every level, for each
   experiment.
+- **Line-by-line global means**: Pincus, R. et al. 2020, *J. Geophys.
+  Res. Atmos.* 125, e2020JD033483, doi:10.1029/2020JD033483; their
+  published global means, `sw-lbl-models.nc` of
+  `RobertPincus/rfmip-benchmark-paper-figures` at `76f2bff4` (SHA-256
+  `874b378f7eb9ea140bce0ee236b324648e28cc48b9f74b1ec239655683d82354`),
+  reductions of the codes' ESGF files over the 100 sites.
 - **RRTMGP fluxes**: Pincus, R. 2019, RTE-RRTMGP-Consortium RTE+RRTMGP
   (2018-12-04 full-resolution) model output prepared for CMIP6 RFMIP
   rad-irf, Earth System Grid Federation, doi:10.22033/ESGF/CMIP6.10173:
@@ -114,12 +148,17 @@ The test quotes the five line-by-line codes' values from Pincus et al.
   takes the same terms and attribution; its changes: present day's
   profiles of the 100 sites, the weights renormalised, water and ozone
   moved from the layers to the levels, the values rounded.
+  `rfmip-sun.tsv` takes them too; its changes: the 51 sunlit sites
+  only, the cosine taken of the zenith angle, the values printed to
+  eight significant digits.
 - **Terms of the fluxes**: the LBLRTM and RRTMGP files are licensed under
   CC BY-NC-SA 4.0 (and the CMIP6 terms of use,
   `https://pcmdi.llnl.gov/CMIP6/TermsOfUse`). No data derived from them
-  is committed: only the ten weighted values above, quoted with their
-  citations, as values read from a paper would be. `fetch.sh` and the
-  checksums let anyone recompute them.
+  is committed: only the ten weighted values and the 29 layer heatings
+  above, quoted with their citations, as values read from a paper would
+  be. `fetch.sh` and the checksums let anyone recompute the ten; the
+  heatings come from Pincus et al. 2020's published means (the
+  line-by-line global means above).
 
 ## Files
 
@@ -134,6 +173,18 @@ file, `ozone`, `surface_temperature`, `surface_emissivity`,
 other variables equal; the other nine matched again that day; the two
 `rlu` files and their views on 2026-11-27, their checksums equal to
 ESGF's).
+`rfmip-sun.tsv` was not written by `tools/rfmip-shortwave`: it was
+extracted on 2026-11-30, for #851, from an ESGF OPeNDAP text view
+(`.ascii`) of the input file's `surface_albedo`, `solar_zenith_angle`,
+`total_solar_irradiance` and `profile_weight`, with a Python script
+(a probe's, not kept in the repository): μ₀ is the
+cosine of the zenith angle in degrees, the sites kept are those with μ₀
+above 0, and each value is the float32 of the file printed to eight
+significant digits. The same view's `profile_weight` and
+`surface_albedo` match `rfmip-profiles.tsv`'s `S` rows. The file has
+the SHA-256
+`552d1a3e07e81cc9465aabb46723f65a0b464e6f1e800707cc8de5df3e1a976d`;
+`fetch.sh` does not check it.
 `rfmip-longwave.tsv` has the SHA-256
 `c4d118bec7a3d1ca16a5eec5df6b4ee84f83d07e82e7703240a72c8d0ce9cbff`;
 rebuilding wrote `rfmip-profiles.tsv` byte for byte again. `fetch.sh`
@@ -170,6 +221,8 @@ weighted fluxes to four decimals.
   only water, so that the gases the column lacks (ozone, O₂, CH₄, N₂O)
   cancel. The total cannot be compared until the column holds ozone and
   O₂ (#653, then #715).
-- The column takes its fixed slant (diffusivity 1.66) and the table's
-  Sun, not each site's zenith angle and the reference's solar spectrum.
+- The column takes the beam at each site's zenith angle
+  (`rfmip-sun.tsv`) and its diffuse light at its fixed slant
+  (diffusivity 1.66), under the table's Sun, not the reference's solar
+  spectrum.
 - Weighted, not per site: the column's error at each site is not tested.

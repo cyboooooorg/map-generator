@@ -548,6 +548,139 @@ the reflectance of the whole air over a surface of albedo $A_g$.
 $e^{-D\tau}$ and reflects nothing; a layer that only scatters ($\omega = 1$)
 reflects $(D/2)\tau/(1+(D/2)\tau)$ and absorbs nothing.
 
+**The direct beam.** The diffuse layer above lights every layer from
+every direction at once. Heating at each level needs the Sun as a beam:
+starlight arriving at a cosine of zenith angle $\mu_0$ crosses a layer
+unscattered with probability $e^{-\tau/\mu_0}$, and the part it scatters
+feeds the two diffuse streams. With $\gamma_3$ the share of the beam's
+scattered light sent upward and $\gamma_4 = 1 - \gamma_3$,
+$\alpha_1 = \gamma_1\gamma_4 + \gamma_2\gamma_3$,
+$\alpha_2 = \gamma_1\gamma_3 + \gamma_2\gamma_4$, $k = \lambda$ and
+$E = e^{-k\tau}$, $E_0 = e^{-\tau/\mu_0}$, the layer reflects and
+transmits into the diffuse streams, per unit of the beam's flux on a
+horizontal plane (Meador & Weaver 1980, eqs. 14 to 18, quoted from
+`calc_reflectance_transmittance_sw` of ECMWF's `ecRad`, which writes them
+multiplied through by $E$ against overflow and per unit of flux on a
+plane facing the Sun, i.e. times $\mu_0$; the article itself was not
+opened):
+
+$$
+R_{dir} = \frac{\omega\left[(1 - k\mu_0)(\alpha_2 + k\gamma_3) -
+  (1 + k\mu_0)(\alpha_2 - k\gamma_3)E^2 -
+  2kE(\gamma_3 - \alpha_2\mu_0)E_0\right]}
+  {(1 - k^2\mu_0^2)\left[k + \gamma_1 + (k - \gamma_1)E^2\right]}
+$$
+
+$$
+T_{dir,diff} = \frac{\omega\left[2kE(\gamma_4 + \alpha_1\mu_0) -
+  E_0\left((1 + k\mu_0)(\alpha_1 + k\gamma_4) -
+  (1 - k\mu_0)(\alpha_1 - k\gamma_4)E^2\right)\right]}
+  {(1 - k^2\mu_0^2)\left[k + \gamma_1 + (k - \gamma_1)E^2\right]}
+$$
+
+and the unscattered beam goes on as $T_{dir,dir} = E_0$. The diffuse $R$
+and $T$ are the ones above. Rayleigh's phase function is symmetric
+forward and backward ($g = 0$): it scatters as much of the beam into each
+hemisphere, so $\gamma_3 = 1/2$. That is the value of the PIFM closure
+`ecRad` writes in `calc_two_stream_gammas_sw`,
+$\gamma_3 = 1/2 - \tfrac34 g\mu_0$ (Zdunkowski et al. 1980, as cited
+there; the article itself was not opened), at $g = 0$. The column keeps
+its hemispheric-mean $\gamma_1$ and $\gamma_2$ at $D = 1.66$ for the
+diffuse streams.
+
+- *Its limits, the tests:* a pure absorber ($\omega = 0$) sends nothing
+  into the diffuse streams and transmits $E_0$; a layer that only
+  scatters ($\omega = 1$, so $\gamma_1 = \gamma_2$) loses nothing,
+  $R_{dir} + T_{dir,diff} + E_0 = 1$.
+- *Its singularity:* both fractions are 0/0 where $k\mu_0 = 1$. `ecRad`
+  moves $\mu_0$ by ten machine epsilons when $|1 - k\mu_0|$ is within a
+  thousand of them, then clips $R_{dir}$ to $[0, 1]$ and $T_{dir,diff}$
+  to $[0, 1 - R_{dir}]$. The app does the same: there the layer is the
+  one of a $\mu_0$ a few machine epsilons off, continuous across the
+  singularity but not its exact limit.
+- *The layers together:* the adding method of `adding_ica_sw` in `ecRad`
+  (after Lacis & Hansen 1974 and Shonk & Hogan 2008, as cited there).
+  - The beam is carried down by the product of the $E_0$.
+  - From the ground up, it carries the diffuse albedo of everything below
+    each interface, $A_i = R + T^2 A_{i+1}/(1 - R A_{i+1})$, and the
+    upward flux the beam makes below it,
+    $S_i = R_{dir} F_{dir,i} + T\,(S_{i+1} + A_{i+1} T_{dir,diff}
+    F_{dir,i})/(1 - R A_{i+1})$.
+  - The ground reflects the beam and the diffuse light alike.
+  - Then, from the top down, the diffuse downward flux is
+    $(T F_{dn,i} + R S_{i+1} + T_{dir,diff} F_{dir,i})/(1 - R A_{i+1})$
+    and the upward one $A_{i+1} F_{dn,i+1} + S_{i+1}$.
+- *The angle:* a global-mean column has no Sun of its own. Cronin (2014)
+  takes as reference the absorption-weighted angle, the one whose albedo
+  is the planet's mean, and finds it "usually between the
+  daytime-weighted and insolation-weighted zenith angles but much closer
+  to the insolation-weighted" (abstract): 0.550 to 0.686 in his Table 1.
+  The insolation-weighted cosine, $\mu_0 = 2/3$ with the beam set so that
+  its flux times $\mu_0$ is $S_0/4$, biases the albedo by −1.40 to +0.37
+  percentage points there (−0.53 for RRTM's clear U.S. Standard
+  Atmosphere), the daytime-weighted $1/2$ by +0.56 to +7.77.
+- *The light at the top* (the user's choice at the end of #851). The
+  albedo (`Paths::budget`) is lit by diffuse light at the top, the beam
+  only the fluxes and the heating (`Paths::fluxes`), through the same
+  layers and paths: only the light at the top differs.
+  - Diffuse light from every direction is the exact set-up of a Bond
+    albedo, the planet's spherical albedo (above). A single beam at
+    $\mu_0 = 2/3$ falls 0.0075 below the exact column's clear-sky albedo
+    of Earth (study 34, issue #727), and Cronin (2014, § 5) finds that,
+    under clouds, "a single value of μ cannot simultaneously match both
+    the planetary albedo and the partitioning of absorbed shortwave
+    radiation". The beam stays for the heating, which needs the light's
+    path through each layer.
+  - What the two differ by, on Earth's all-sky column at 288 K (its
+    ground 0.1448, its cloud cover 0.6816 times `CLOUD_ALBEDO` 0.321, the
+    300 DU, the table's Sun, 340.25 W/m²): under diffuse light the Bond
+    albedo is 0.29314 and the air absorbs 0.17212 of the light, 58.56
+    W/m²; under the beam the albedo is 0.29092 and the heating sums to
+    0.16764, 57.04 W/m². The beam's heating takes 1.52 W/m² less than
+    the albedo's column says the air absorbs. Under a clear sky the two
+    albedos are 0.15643 and 0.15296, the air's shares 0.18682 and
+    0.18173 (1.73 W/m² apart). A departure, for the
+    radiative-convective equilibrium of #852 to reconcile when it reads
+    the heating.
+- *The pairs with no angle:* the haze on top and the water clouds' layer
+  are each one calibrated reflectance and transmission pair, which says
+  nothing of angles. They reflect the beam into the diffuse stream at
+  their $R$ and pass it on as a beam at their $T$, with no slant of their
+  own. Turning all the light they pass diffuse instead would make the
+  albedo jump as the haze or the cloud cover leaves zero (by about 0.0016
+  on Earth), a step the climate's root finders would meet. The water
+  clouds' share is a cover times an albedo: most of what it passes is the
+  clear sky's, still a beam.
+- *Ozone in every layer:* the ozone lies in the layers of the column,
+  each piece taking its share of the molecules of the air's ozone
+  profile, rather than above the air as one pure absorber. Each piece's
+  column is the mean of its two levels' ozone times its span; the top
+  piece also takes what lies above the top level, so that the pieces add
+  up to the whole column. Where the air's column is less than the
+  levels lay out (the trapezoid's own error), every piece is scaled down
+  by the same share instead. Its cross-sections are those of 223 K in every
+  layer, merged with the CO₂ and the water under the same overlap as the
+  gases'. Ozone at the top of the air alone would have heated the
+  stratosphere's levels as if they sat under all of it.
+- *The fluxes at every level* (`Paths::fluxes`): the same layers, paths
+  and weights as the albedo, lit by the beam, give by the adding method
+  the downward and the upward flux at each interface of the column, from
+  which the heating of a layer follows. Under the same beam, the light
+  reflected at the top and the light the air absorbs (the net flux at
+  the top less that at the ground) are the budget's, to rounding (the
+  test `the_fluxes_close_on_the_budget`).
+  - The heating is checked against LBLRTM on RFMIP's field at present
+    day, each site lit at its own zenith angle (study 46, § 1). The
+    app's own figures: the mean absolute error above 200 hPa is
+    0.426 K/day, and the layer around 1 hPa is 15.0 % above LBLRTM.
+  - That +15 % is the sum of two errors of opposite sign, which study
+    46's probe measured on the same layer: under the measured Sun
+    (TSIS-1) it was 9.8 % under LBLRTM, an error of the model not
+    identified, and the model Sun, with 31 % more light in ozone's
+    Hartley band, raised it by 27.7 %, to +15.3 %.
+  - Nothing reads the fluxes in the app yet: the radiative-convective
+    equilibrium of #852 will.
+
 **Rayleigh scattering.** Molecules much smaller than the wavelength scatter
 light with a cross-section that falls as $\lambda^{-4}$, so the blue is
 scattered more than the red. For a gas of refractive index $n$, with $N$
@@ -710,8 +843,8 @@ This is why a red star's planet, whose light is mostly near infrared, has
 a lower albedo: Kopparapu et al. (2013, §4.1) credit it to "the minimal
 amount of Rayleigh scattering and the high near-IR absorption". Blue light
 is scattered here, and ultraviolet and visible light are absorbed by the
-ozone an oxygen air holds, above the air ([ozone.md](ozone.md)); O₂'s own
-bands are not modelled.
+ozone an oxygen air holds, in every layer of the column
+([ozone.md](ozone.md)); O₂'s own bands are not modelled.
 
 **Orders of magnitude.** Earth's clear-sky air absorbs 72 ± 3 W/m² of the
 340 that reach it, with its ozone and aerosols (Kim & Ramanathan 2008);
@@ -808,15 +941,20 @@ then it is compared with LBLRTM on RFMIP's field (#715). Meanwhile:
   only CO₂ or only water, so that the gases the column lacks cancel
   (`radiation::rfmip_tests`, profiles `crates/science/data/rfmip-profiles.tsv`,
   see `crates/science/data/RFMIP.md`; the references' six values are
-  quoted, their files' licence keeping derived data out). From
-  pre-industrial to present-day CO₂ the column gains 0.208 W/m², LBLRTM
+  quoted, their files' licence keeping derived data out). Each site's
+  column takes the beam at its own zenith angle, as LBLRTM does
+  (`crates/science/data/rfmip-sun.tsv`), and its diffuse light at the
+  fixed slant: the light it absorbs, as the heating takes it, though
+  the albedo is lit by diffuse light ("The direct beam", the light at
+  the top). From
+  pre-industrial to present-day CO₂ the column gains 0.212 W/m², LBLRTM
   0.201 and RRTMGP 0.168: within RRTMGP's error (0.033, the tolerance).
-  From 0.5 to 8 times present-day CO₂ it gains 2.154, LBLRTM 2.077 and
-  RRTMGP 2.139: 0.076 off, worse than RRTMGP's 0.062. From +4 K to +4 K
-  at constant relative humidity, the water alone, it gains 3.955, LBLRTM
-  4.210 and RRTMGP 4.165: 6 % short, against RRTMGP's 1 %. Both
-  tolerances are calibrations (below). The column takes its fixed slant,
-  not each site's zenith angle.
+  From 0.5 to 8 times present-day CO₂ it gains 2.195, LBLRTM 2.077 and
+  RRTMGP 2.139: 0.118 off, worse than RRTMGP's 0.062. From +4 K to +4 K
+  at constant relative humidity, the water alone, it gains 3.985, LBLRTM
+  4.210 and RRTMGP 4.165: 0.225 (5 %) short, against RRTMGP's 1 %. Both
+  tolerances are calibrations (below). Under the diffuse slant alone,
+  before the beam (#851), the column gained 0.208, 2.154 and 3.955.
 
 Kim & Ramanathan's Table 2 stays a test for the light reflected at the
 top: from 2.7 to 3.3 cm, −0.4 ± 0.2 W/m². Its absorbed half (+3.0 ± 1.0)
@@ -831,15 +969,43 @@ the column's measured error plus RRTMGP's, so that the tests guard the
 column against getting worse, at the scale of the best band model's own
 error, without hiding its present departure:
 
-- `CO2_RANGE_TOLERANCE_W_M2`, 0.14: 0.0763 + 0.0622 W/m², rounded up;
-- `WATER_TOLERANCE_W_M2`, 0.30: 0.2550 + 0.0445 W/m², rounded up. The
-  column's 6 % shortfall on water is a known departure with an issue of
-  its own.
+- `CO2_RANGE_TOLERANCE_W_M2`, 0.14: 0.0763 + 0.0622 W/m², rounded up,
+  set on study 35's measurement under the diffuse slant. Since #851 each
+  site takes the beam at its own angle and the column's error is
+  +0.1179 W/m² (2.1951 against 2.0772), 0.022 inside the tolerance,
+  which the user kept (2026-12-01);
+- `WATER_TOLERANCE_W_M2`, 0.30: 0.2550 + 0.0445 W/m², rounded up, set
+  the same way. Since #851 the column's error is −0.2245 W/m² (3.9853
+  against 4.2098, 5.3 % short), a known departure with an issue of its
+  own.
 
 Searched and not found: a published bound on a band model's shortwave
 error against line-by-line for a 16-fold change of CO₂, and a
 line-by-line reference on water alone that the column can take (the
 reasons above).
+
+**Calibration of the heating's bounds** (#851). The heating test
+(`the_heating_above_200_hpa_follows_line_by_line`) holds the column's
+global-mean heating above 200 hPa, on RFMIP's field, against LBLRTM's
+(Pincus et al. 2020's published means). Its three bounds are
+calibrations, set against study 46 § 1's measured departures, not
+fitted on the column:
+
+- `HEATING_MAE_K_DAY`, 0.6 K/day on the mean absolute error over the 29
+  layers (the top one, above 0.2 hPa, left out: there the two
+  line-by-line codes differ by a factor of 2.7). The study's probe
+  measured 0.448 K/day under the model Sun, with the beam approximated
+  by depths scaled to the slant, and 0.203 under TSIS-1. The app
+  measures 0.426.
+- `STRATOPAUSE_OVER`, +25 % on the layer from 0.956 to 1.345 hPa. The
+  probe measured +15.3 % under the model Sun, the model Sun raising the
+  layer by 27.7 % over its value under TSIS-1. The app measures +15.0 %.
+- `STRATOPAUSE_UNDER`, −15 % on the same layer. The probe measured
+  −9.8 % under TSIS-1, a deficit not explained, so that the column
+  under a measured Sun still passes.
+
+Searched and not found: a published bound on a band model's
+stratospheric shortwave heating against line-by-line.
 
 **Window of the aerosol-free clear-sky albedo** (the first reading, superseded
 by the window the test took, below, now retired). The observed clear-sky albedo
@@ -872,7 +1038,8 @@ model Sun against the measured one. The user retired it with study 35:
 two of its terms were the port's own measurements, and the one test
 left on the clear sky compares the table's Sun with the measured one on
 the same column (TSIS-1, within 0.003: 0.1579 against 0.1556 then,
-0.1403 against 0.1411 since Earth's air holds its 300 DU of ozone),
+0.1408 against 0.1416 since Earth's air holds its 300 DU of ozone, in
+every layer since #851),
 which needs no window. The clear-sky total comes back with O₂ (#653),
 against LBLRTM on RFMIP's field (#715).
 
@@ -904,7 +1071,8 @@ CH₄/CO₂ ratio of 0.2.
   Ramanathan 2008, scaled to 340.25), and the aerosols' 0.017 of albedo
   (a departure, decided 2026-11-25). Ozone's shortwave is modelled
   (study 34): its column against the star is a calibration, and its
-  300 DU take 10.83 W/m² of the measured Sun in Earth's clear sky,
+  300 DU take 10.25 W/m² of the measured Sun in Earth's clear sky (under
+  the beam, as the heating takes it; 10.71 under diffuse light),
   against Kiehl & Trenberth's 13.9, for reasons not known (their
   cross-sections, their geometry and the scaling from their 342 W/m²
   are candidates, none verified): see [ozone.md](ozone.md).
@@ -995,11 +1163,11 @@ reads the forcings, never the central object's kind).
    For Earth, the ground albedo is the clear-sky surface albedo of CERES
    EBAF Ed4: 29.8 / 243.8 = 0.122 (Kato et al. 2018, Table 5). The cover
    of the same Earth gives 0.1445 with the ice weighted by sunlight
-   (0.165 counted by area, the old figure), 0.023 over it, and gave a
-   Bond albedo of 0.304 under the cloud albedo fitted over 0.122. Since
-   #705 the cloud albedo is fitted over that cover with Earth's ozone
-   (0.322), which gives 0.2929. The air's cloud, haze and deck terms then
-   add to it.
+   (0.1448 since #796's ice; 0.165 counted by area, the old figure),
+   0.023 over it, and gave a Bond albedo of 0.304 under the cloud albedo
+   fitted over 0.122. Since #705 the cloud albedo is fitted over that
+   cover with Earth's ozone (0.321 since #851), which gives 0.2931. The
+   air's cloud, haze and deck terms then add to it.
 5. **The balance** is solved for the surface temperature with the Bond
    albedo as a fixed point: the albedo reads the column (its humidity, its
    clouds), and the column reads the temperature.
@@ -1052,7 +1220,7 @@ the Bond albedo are there too (change 2b-2).
   the light's paths through an air), `rayleigh` (the per-gas refractive
   indices and King factors), `veils` (the sulphuric deck and the methane
   haze), `ozone` (`ozone_column` and the cross-sections of
-  `data/ozone.tsv`, the layer above the air), `albedo` (`Underneath`,
+  `data/ozone.tsv`, which the shortwave lays in every layer), `albedo` (`Underneath`,
   `ShortwaveBudget`, `ShortwaveCache` and `shortwave_budget`, with
   `CLOUD_ALBEDO`), and `methane`'s
   `stratospheric_share` (the anti-greenhouse of the methane haze).
@@ -1081,6 +1249,32 @@ the Bond albedo are there too (change 2b-2).
 ### Where it departs from the science
 
 **What the app simplifies.**
+
+- **What the shortwave column keeps of the diffuse one** (#851 gave it a
+  direct beam at $\mu_0 = 2/3$ for its heating, ozone in every layer and
+  its fluxes at every level, in "The shortwave half").
+  - *The albedo and the heating are lit differently.* The albedo is lit
+    by diffuse light, the exact set-up of a Bond albedo; the heating by
+    the beam. On Earth's all-sky column the beam's heating sums to
+    57.04 W/m², 1.52 less than the 58.56 W/m² the albedo's column
+    absorbs ("The direct beam", the light at the top). #852 reconciles
+    them.
+  - *The haze and the clouds carry no angle.* Each is one calibrated
+    reflectance and transmission pair: it reflects the beam into the
+    diffuse light and passes it on as a beam at its transmission, with
+    no slant of its own.
+  - *Ozone's cross-sections are at 223 K* in every layer, one
+    temperature (Calibration 4 of [ozone.md](ozone.md)), though the
+    stratosphere runs warmer above and the troposphere's ozone is warmer
+    still.
+  - *The model Sun's ultraviolet.* The table's Sun puts 31 % more light
+    in ozone's Hartley band than the measured one. Study 46 (§ 1) found
+    it raises the stratopause's heating by 27.7 %, from 9.8 % under
+    LBLRTM under the measured Sun (an error of the model not identified)
+    to 15.3 % over it; the app's own figure is +15.0 %.
+  - *The albedo's grid stops at 1 % of the surface pressure.* The levels
+    stop there, as before: the air above is folded into the top piece.
+    Heating above it needs levels higher up (#852).
 
 - **A single column.** One column, clear except for the cloud share, with
   a fixed stratosphere: no horizontal transport, no day-night or seasonal
@@ -1219,11 +1413,16 @@ the Bond albedo are there too (change 2b-2).
     figure as the column's test profile, which the paper takes from
     observed hemispheric means (read in study 33; *Water: saturation,
     humidity and the limit*).
-  - *Cloud albedo.* The water clouds reflect 0.322 of the light falling on their
+  - *Cloud albedo.* The water clouds reflect 0.321 of the light falling on their
     share of the sky, fitted by bisection so that Earth's Bond albedo is 0.293
-    (Stephens et al. 2015; 0.32233, kept 0.322, gives 0.29286, the same after
-    #704's lines and the infrared emissivity, checked 2026-11-27), over the ground
-    Earth's own cover gives it at 288 K, 0.1445, the 77 % air over 288 K with
+    (Stephens et al. 2015; 0.32069, kept 0.321, gives 0.29314 since #851,
+    whose albedo lit by diffuse light took the 0.326 of its first refit,
+    under the beam, to 0.29535; the beam and the layered ozone had taken
+    the 0.322 of #705 to 0.29137;
+    0.32233, kept 0.322, gave 0.29286 before, the same after #704's lines and
+    the infrared emissivity, checked 2026-11-27), over the ground
+    Earth's own cover gives it at 288 K, 0.1448 since #796 (0.1445 at the
+    fit of #705), the 77 % air over 288 K with
     its 300 DU of ozone, the law's cloud cover of 0.682 and the Sun of the table
     of spectra (#705, decided 2026-11-25: over CERES's 0.122 the climate's Earth
     came out at 0.304 whatever the air held). No observation gives a single
@@ -1272,9 +1471,11 @@ the Bond albedo are there too (change 2b-2).
   - *No ozone* (in the app since #653's first pull request). With 300 DU (Kim &
     Ramanathan 2008, Table 2) as a pure absorber above the column, with the
     cross-sections of Serdyuchenko et al. (2014) at 223 K and TSIS-1: 0.1409
-    (−0.0145) in the study's probe, 0.1411 in the app, the ozone absorbing 10.8
-    W/m² of 340.25 (10.83 in the app; Kiehl & Trenberth give 13.9, scaled, for
-    reasons not known: their cross-sections, their geometry and the scaling from
+    (−0.0145) in the study's probe, 0.1411 in the app then (0.1416 since #851,
+    which lays the ozone in every layer), the ozone
+    absorbing 10.8 W/m² of 340.25 (10.83 in the app then, 10.25 since
+    #851 under the beam; Kiehl & Trenberth give 13.9, scaled, for reasons not known:
+    their cross-sections, their geometry and the scaling from
     their 342 W/m² are candidates, none verified). ±30 DU moves the top of the
     atmosphere by ±0.17 W/m² in the study and by 0.2 in Kim & Ramanathan's Table
     2. Ozone with the black-body Sun also reaches 0.1412, but the air then
@@ -1295,8 +1496,11 @@ the Bond albedo are there too (change 2b-2).
     the bands, with TSIS-1 and ozone, the exact column adds +0.0028. The
     diffuse geometry is not the cause: it is the exact set-up for a Bond
     albedo, and a single direct beam at μ₀ = 2/3 (the insolation-weighted
-    angle, Cronin 2014) falls 0.0075 below the exact value. The error of
-    treating Rayleigh light as scalar was not quantified. Issue #727.
+    angle, Cronin 2014) falls 0.0075 below the exact value. That bias is
+    why the albedo stays lit by diffuse light since #851, the beam only
+    lighting the heating ("The direct beam", the light at the top). The
+    error of treating Rayleigh light as scalar was not quantified. Issue
+    #727.
   - *Together:* 0.1701 − 0.0147 − 0.0145 − 0.0018 + 0.0028 ≈ 0.142, at the
     top of the aerosol-free window (0.129-0.142). The window the test
     took, now retired, is above.
@@ -2112,7 +2316,9 @@ until it is re-measured. Solved on system engine 8 (#828).
     this article).
 23. Creecy, E. et al. 2021, *Geophys. Res. Lett.*,
     doi:10.1029/2021GL095356.
-24. Cronin, T. W. 2014, *J. Atmos. Sci.* 71, 2994 (abstract only).
+24. Cronin, T. W. 2014, *J. Atmos. Sci.* 71, 2994,
+    doi:10.1175/JAS-D-13-0392.1 (read: the abstract, § 1, § 2, Table 1
+    and § 5, for study 46 and #851).
 25. Cuthbertson, C., Cuthbertson, M. 1910, *Proc. R. Soc. Lond. A* 83, 171,
     doi:10.1098/rspa.1910.0003 (read in the Internet Archive scan
     `philtrans04293273`).
@@ -2396,9 +2602,12 @@ until it is re-measured. Solved on system engine 8 (#828).
      forcing by greenhouse gases", *J. Geophys. Res. Atmos.* 125,
      e2020JD033483, doi:10.1029/2020JD033483 (the text was not reached;
      its global-mean fluxes were read in
-     `RobertPincus/rfmip-benchmark-paper-figures` at `76f2bff4`,
-     `lw-lbl-models.nc`, SHA-256 `11101c39…e094b`: the top level's `rlu`
-     of each code for "PD" and "PI HCs").
+     `RobertPincus/rfmip-benchmark-paper-figures` at `76f2bff4`:
+     `lw-lbl-models.nc`, SHA-256 `11101c39…e094b`, the top level's `rlu`
+     of each code for "PD" and "PI HCs"; and `sw-lbl-models.nc`, SHA-256
+     `874b378f…82354`, LBLRTM-12-8's `rsd` and `rsu` at each level for
+     "PD", from which study 46 § 1 formed the heatings the shortwave's
+     heating test quotes, `crates/science/data/RFMIP.md`).
 123. Ramaswamy, V. et al. 2001, "Radiative forcing of climate change", in
      *Climate Change 2001: The Scientific Basis*, IPCC TAR WG1, chapter 6
      (Table 6.2, the halocarbons' linear expressions, as
@@ -2408,6 +2617,14 @@ until it is re-measured. Solved on system engine 8 (#828).
      chapter 2, doi:10.1017/9781009157896.004 (Table 2.2, p. 302: N₂O's
      global mean of 2011, 324.2 ppb by NOAA, the CERES test's; methane's,
      1803.1 ppb).
+125. ECMWF `ecRad`, <https://github.com/ecmwf-ifs/ecrad>, files
+     `radiation/radiation_two_stream.F90` (`calc_two_stream_gammas_sw`,
+     `calc_reflectance_transmittance_sw`) and
+     `radiation/radiation_adding_ica_sw.F90` (`adding_ica_sw`), branch
+     `master` read 2026-11-30.
+126. Zdunkowski, W. et al. 1980, *Contrib. Atmos. Phys.* 53, 147–166, as
+     `ecRad`'s `calc_two_stream_gammas_sw` cites it for the PIFM closure,
+     $\gamma_3 = 1/2 - \tfrac34 g\mu_0$ (not read).
 
 ## See also
 

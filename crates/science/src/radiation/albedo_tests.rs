@@ -9,7 +9,7 @@ use crate::habitable::OCEAN_MASS;
 use crate::radiation::clouds::cloud_cover;
 use crate::radiation::column::{Levels, Profile, STEAM_MAX_BAR, levels};
 use crate::radiation::gases::{H2O_MOLAR_MASS, PartialPressures};
-use crate::radiation::ozone::{EARTH_OZONE_COLUMN, molecules_per_cm2, ozone_column};
+use crate::radiation::ozone::{EARTH_OZONE_COLUMN, ozone_column};
 use crate::radiation::rayleigh::rayleigh_depth_550;
 use crate::radiation::shortwave::{Air, Budget, Paths};
 use crate::radiation::starlight::{BANDS, SOLAR_METALLICITY, SPECTRA, measured_sun, star_bands};
@@ -250,6 +250,7 @@ fn earth_column_holding(water_cm: f64) -> (PartialPressures, Levels) {
             &saturated,
             EARTH_SURFACE_K,
             STANDARD_GRAVITY.0,
+            ozone_of(&saturated, SOLAR_EFFECTIVE_TEMPERATURE),
             Profile::SHORTWAVE,
         )
         .expect("Earth has air");
@@ -295,18 +296,18 @@ fn earth_clear_sky_holding(water_cm: f64) -> Budget {
     )
 }
 
-/// The clear sky over Earth's ground of `air` in `column` under `light`
-/// (a Sun's), with the ozone the air's O₂ holds under the Sun.
+/// The clear sky over Earth's ground of `air` in `column` (with its
+/// ozone) under `light` (a Sun's).
 fn clear_sky_through(
     air: &PartialPressures,
     column: Option<&Levels>,
     light: &[(f64, f64)],
 ) -> Budget {
     let through = Air {
-        ozone: molecules_per_cm2(ozone_of(air, SOLAR_EFFECTIVE_TEMPERATURE)),
         haze: (0.0, 1.0),
         rayleigh_550: rayleigh_depth_550(air, STANDARD_GRAVITY.0),
         column,
+        mu0: INSOLATION_WEIGHTED_COS,
     };
     Paths::through(&through, light).budget(EARTH_GROUND_ALBEDO, 0.0)
 }
@@ -399,26 +400,29 @@ fn earth_keeps_its_bond_albedo() {
 
 /// Earth's ozone takes 10 to 14 W/m² of the measured Sun's light under
 /// clear skies ([`OZONE_CLEAR_SKY_W_M2`]): its clear sky with its 300 DU
-/// against the same sky without.
+/// against the same sky without. The light absorbed, as the heating takes
+/// it: lit by the beam at the insolation-weighted zenith angle
+/// ([`Paths::budget_under_beam`], the totals of [`Paths::fluxes`]).
 #[test]
 fn earths_ozone_takes_its_share_of_the_measured_sun() {
     let air = earth_air();
-    let column = levels(
-        &air,
-        EARTH_SURFACE_K,
-        STANDARD_GRAVITY.0,
-        Profile::SHORTWAVE,
-    );
     let sun = measured_sun();
     let absorbed = |ozone: DobsonUnit| {
+        let column = levels(
+            &air,
+            EARTH_SURFACE_K,
+            STANDARD_GRAVITY.0,
+            ozone,
+            Profile::SHORTWAVE,
+        );
         let through = Air {
-            ozone: molecules_per_cm2(ozone),
             haze: (0.0, 1.0),
             rayleigh_550: rayleigh_depth_550(&air, STANDARD_GRAVITY.0),
             column: column.as_ref(),
+            mu0: INSOLATION_WEIGHTED_COS,
         };
         Paths::through(&through, &sun)
-            .budget(EARTH_GROUND_ALBEDO, 0.0)
+            .budget_under_beam(EARTH_GROUND_ALBEDO, 0.0)
             .air
             * EARTH_INCOMING_W_M2
     };
@@ -446,15 +450,21 @@ fn an_m_stars_albedo_drops_more_than_a_g_stars() {
     };
     for (air, t) in [(earth_air(), EARTH_SURFACE_K), (thick, COLD_SURFACE_K)] {
         let clouds = cloud_cover(Kelvin(t), Bar(air.h2o)).get();
-        let column = levels(&air, t, STANDARD_GRAVITY.0, Profile::SHORTWAVE);
         let drop = |star_k: f64| {
             let light = star_bands(star_k, SOLAR_METALLICITY);
+            let column = levels(
+                &air,
+                t,
+                STANDARD_GRAVITY.0,
+                ozone_of(&air, Kelvin(star_k)),
+                Profile::SHORTWAVE,
+            );
             let budget = |column: Option<&Levels>| -> Budget {
                 let through = Air {
-                    ozone: molecules_per_cm2(ozone_of(&air, Kelvin(star_k))),
                     haze: (0.0, 1.0),
                     rayleigh_550: rayleigh_depth_550(&air, STANDARD_GRAVITY.0),
                     column,
+                    mu0: INSOLATION_WEIGHTED_COS,
                 };
                 Paths::through(&through, &light.bands)
                     .budget(EARTH_GROUND_ALBEDO, clouds * CLOUD_ALBEDO)
@@ -671,12 +681,18 @@ fn the_shortwave_column_is_converged() {
     let clouds = earth_clouds().get();
     let light = star_bands(SOLAR_EFFECTIVE_TEMPERATURE.0, SOLAR_METALLICITY);
     let budget = |profile: Profile| {
-        let column = levels(&air, EARTH_SURFACE_K, STANDARD_GRAVITY.0, profile);
+        let column = levels(
+            &air,
+            EARTH_SURFACE_K,
+            STANDARD_GRAVITY.0,
+            ozone_of(&air, SOLAR_EFFECTIVE_TEMPERATURE),
+            profile,
+        );
         let through = Air {
-            ozone: molecules_per_cm2(ozone_of(&air, SOLAR_EFFECTIVE_TEMPERATURE)),
             haze: (0.0, 1.0),
             rayleigh_550: rayleigh_depth_550(&air, STANDARD_GRAVITY.0),
             column: column.as_ref(),
+            mu0: INSOLATION_WEIGHTED_COS,
         };
         Paths::through(&through, &light.bands).budget(EARTH_GROUND_ALBEDO, clouds * CLOUD_ALBEDO)
     };
@@ -795,6 +811,7 @@ fn earth_clear_sky_under(light: &[(f64, f64)]) -> Budget {
         &air,
         EARTH_SURFACE_K,
         STANDARD_GRAVITY.0,
+        ozone_of(&air, SOLAR_EFFECTIVE_TEMPERATURE),
         Profile::SHORTWAVE,
     );
     clear_sky_through(&air, column.as_ref(), light)

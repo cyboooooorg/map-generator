@@ -1631,7 +1631,7 @@ const F0V_BOILING_FLUX: f64 = 1.2963;
 /// Definition: the mass of the boil tests' planet, Earth masses, 0.5: a
 /// test input that keeps both first runs in the boil band. Until #705
 /// the planet had Earth's mass; the cloud albedo refitted with ozone over
-/// the climate's own ground (`CLOUD_ALBEDO` 0.296 to 0.322) raised its
+/// the climate's own ground (`CLOUD_ALBEDO` 0.296 to 0.322, 0.321 since #851) raised its
 /// Bond albedo from 0.340 to 0.3515 (it holds no O₂, so no ozone darkens
 /// it), and it absorbed 286.02 W/m², under its saturated column's peak
 /// (289.94 W/m² before #705): no boil, and no N₂ cut can bring the peak

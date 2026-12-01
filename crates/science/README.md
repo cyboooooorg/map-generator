@@ -187,11 +187,13 @@ column laid out on Earth's AFGL shape, continua, pairs, clouds; past
 0.7 µm and Rayleigh scattering past it; the caller owns the `ColumnCache`) and
 `skin_temperature`; `radiation::clouds::cloud_cover`; `science::volatiles`: CO₂,
 methane, nitrogen and argon saturation. Shortwave: `albedo::shortwave_budget`
-(Bond albedo and absorbed light, for a star's temperature and metallicity; the
+(Bond albedo and absorbed light, for a star's temperature and metallicity,
+lit by diffuse light at the top, the set-up of a Bond albedo; the
 caller owns the `ShortwaveCache`), `starlight` (the star's spectrum, from
 `data/stellar-spectra.tsv`), `shortwave` (`data/shortwave.bin`), `ozone`
 (`ozone_column`, an oxygen air's ozone under its star, and its
-cross-sections from `data/ozone.tsv`), `rayleigh`,
+cross-sections from `data/ozone.tsv`, laid in every layer of the
+shortwave column since #851), `rayleigh`,
 `veils`, `methane::stratospheric_share`.
 `radiation::gases::PartialPressures` holds the eight gases of a column (N₂,
 CO₂, H₂O, CH₄, NH₃, SO₂, O₂, Ar) as partial pressures, shares of the moles

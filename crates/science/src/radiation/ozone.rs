@@ -11,9 +11,10 @@
 //! g-points (`crates/science/data/ozone.tsv`, built by `tools/opacity-table
 //! --ozone`, provenance in `crates/science/data/OPACITY.md`): a band's
 //! mean transmission through a column `N` is `Σ w_g exp(−D σ_g N)`. The
-//! shortwave puts the column above the air as a pure absorber at
-//! [`OZONE_LAYER_K`] (`super::shortwave::Paths::through`, decided with the
-//! user on 2026-11-25, `docs/science/ozone.md`, "Where it departs").
+//! shortwave lays the column in every layer of the air, each at
+//! [`OZONE_LAYER_K`] (`super::shortwave::Paths::through`, #851; the
+//! temperature decided with the user on 2026-11-25,
+//! `docs/science/ozone.md`, "Where it departs").
 
 use std::sync::LazyLock;
 
@@ -49,7 +50,7 @@ pub(crate) const OZONE_LAYER_K: f64 = 223.0;
 const DOBSON_UNIT_M: f64 = 1e-5;
 
 /// Definition: square centimetres per square metre.
-const CM2_PER_M2: f64 = 1e4;
+pub(crate) const CM2_PER_M2: f64 = 1e4;
 
 /// Source: Earth's ozone column, 300 Dobson units: "roughly 300 Dobson
 /// Units" (NASA Ozone Watch, "What is a Dobson Unit?", read 2026-11-25),
