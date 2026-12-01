@@ -515,9 +515,12 @@ Other checks (derived):
   10 bar differs from the study's by 0.0005
   through the study's air convention ($M$ = 28.97, $c_p$ = 1004), so
   those rows are printed, not asserted. On the reference Earth-like
-  system the engine gives $\eta$ 0.718, $A$ 109.29 W m⁻² and 78.53 W m⁻²
-  of evaporation (2.81 mm a day), a surface share of the light of 0.4962,
-  $\Phi_w$ = 29.70° (the rotation clamp) and an annual $x_0$ of 0.06°.
+  system the engine gives $\eta$ 0.718, $A$ 109.29 W m⁻² and 78.52 W m⁻²
+  of evaporation (2.81 mm a day), a surface share of the light of 0.4962
+  (the cap does not bind), $\Phi_w$ = 29.70° (the rotation clamp) and an
+  annual $x_0$ of 0.07°. These figures will be refreshed when #851 and
+  #852 land: they move the Bond albedo and the air's absorbed share of
+  the light.
 
 ### Calibrations
 
@@ -615,7 +618,13 @@ the Southern Alps come out at 0.313 and 0.124.
   the sign of the error on the moisture flux is not established.
 - **Where $P$ is clamped to 0, the band's $E$ is raised** past the Penman
   share of its energy. It does not act on Earth's check, but it can lift
-  the global rain past the cap on another planet.
+  the global rain past the cap on another planet. It also acts in a band
+  and step where nothing may evaporate, in polar night ($A = 0$) or past
+  boiling ($e_s \ge p_s$, no $\eta$): there $E$ is raised from 0 to
+  $-(P - E)$ (`water_cycle` in `science::energy_balance::moisture`).
+  It is kept because it conserves the water: the band's $E - P$, which
+  the transport fixes, and $\langle E \rangle = \langle P \rangle$ both
+  hold; dropping the clamp there would leave a negative rain.
 - **The surface share of the light moves with T11.** The engine's
   share of the light that reaches the surface (0.4962 on the reference
   Earth-like system) changes when the upper atmosphere of T11 (#851,

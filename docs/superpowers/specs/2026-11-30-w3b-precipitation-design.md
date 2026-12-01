@@ -298,8 +298,15 @@ for the user.
   and the step mean of `F` is `F` of the step-mean modes. The edge flux
   uses the same `D` and `f_L` the solve uses, passed through, not
   recomputed.
-- **The shortwave budget** is the converged one of the albedo fixed
-  point, carried to `zonal_of` as the ice extent already is.
+- **The shortwave budget** for the cap's surface share of the light is
+  recomputed at the settled climate (`ClimateBody::zonal`: the settled
+  temperature, air and ice extent the profile is drawn at), by the same
+  `shortwave_budget` loop as the derived albedo, not carried from the
+  fixed point: the fixed point's result holds the albedo and the
+  emissivity, not the air's absorbed share, and the published Bond
+  albedo goes through the runaway's albedo. One more budget per planet
+  keeps the light at the profile's own state, and its causes that
+  state's.
 - **Clamps of `Φ_w` are traced:** the cause node records each input, its
   clamped value and whether the 90° cap acted.
 - **The world `FORMAT`** is bumped only if adding three fields needs it
