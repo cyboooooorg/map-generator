@@ -101,3 +101,25 @@ fn a_closed_pipe_is_not_a_panic() {
     let output = child.wait_with_output().expect("the binary ends");
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
 }
+
+#[test]
+#[ignore = "heavy: draws a system with the planet model through the binary"]
+fn cross_sections_are_written_next_to_an_unchanged_report() {
+    let dir = tempfile::TempDir::new().unwrap();
+    let cuts = dir.path().join("cuts");
+    let plain = run(&["--seed", "1"]);
+    let output = run(&["--seed", "1", "--cross-sections", cuts.to_str().unwrap()]);
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    assert_eq!(output.stdout, plain.stdout);
+    let json: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let timelines = json["timelines"].as_array().unwrap();
+    for (k, timeline) in timelines.iter().enumerate() {
+        let body = timeline["body"].as_str().expect("a designation");
+        let path = cuts.join(format!("{}-interior.svg", body.replace(' ', "-")));
+        let svg = std::fs::read_to_string(&path)
+            .unwrap_or_else(|e| panic!("timeline {k}: {}: {e}", path.display()));
+        assert!(svg.starts_with("<svg "), "{}", path.display());
+    }
+    let files = std::fs::read_dir(&cuts).unwrap().count();
+    assert_eq!(files, timelines.len());
+}
