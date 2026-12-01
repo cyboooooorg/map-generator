@@ -217,6 +217,7 @@ fn interior(
             material: trace.record(code("material")?, Material::Plasma, causes)?,
             state: trace.record(code("state")?, MatterState::Plasma, causes)?,
             transport: Some(trace.record(code("transport")?, transport, causes)?),
+            phase: None,
         });
     }
     let samples = stellar
@@ -491,6 +492,8 @@ mod tests {
             star.state.validate().unwrap();
             let interior = star.state.interior.as_ref().unwrap();
             assert!(!interior.layers.is_empty());
+            // A star's zones are not cut from an equation of state.
+            assert!(interior.layers.iter().all(|layer| layer.phase.is_none()));
         }
     }
 

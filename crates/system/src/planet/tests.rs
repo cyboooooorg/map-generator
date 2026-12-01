@@ -15,8 +15,8 @@ use science::units::{
     EarthFlux, JoulePerSquareMetre, SolarLuminosity, SolarMass, WattPerSquareMetre,
 };
 use timeline::{
-    BandLight, Code, Material, MatterState, NodeValueOf, Orbit, Origin, Provenance, Seed,
-    StellarSource, StellarSources, Trace, Traced,
+    BandLight, Code, LayerPhase, Material, MatterState, NodeValueOf, Orbit, Origin, Provenance,
+    Seed, StellarSource, StellarSources, Trace, Traced,
 };
 
 /// Source: the 1901 definition of standard gravity by the 3rd CGPM,
@@ -1507,4 +1507,140 @@ pub(super) fn with_star(trace: &mut Trace, t: &Trial, teff: Kelvin) -> Trial {
         sources: StellarSources::new(vec![source]).unwrap(),
         ..t.clone()
     }
+}
+
+/// The phases of `shells` whose material is one of `materials`, centre
+/// out.
+fn phases_of(interior: &Interior, materials: &[Material]) -> Vec<LayerPhase> {
+    interior
+        .shells
+        .iter()
+        .filter(|shell| materials.contains(shell.material.value()))
+        .map(|shell| {
+            *shell
+                .phase
+                .expect("a condensed shell names its phase")
+                .value()
+        })
+        .collect()
+}
+
+/// Whether `xs` is `of` with some entries left out, in order.
+fn is_subsequence(xs: &[LayerPhase], of: &[LayerPhase]) -> bool {
+    let mut rest = of.iter();
+    xs.iter().all(|x| rest.any(|y| y == x))
+}
+
+/// The interior of a water world at `au` (water fraction
+/// `WATER_WORLD_FRACTION`).
+fn water_world_at(au: f64, trace: &mut Trace) -> Interior {
+    let t = trial(trace, 1, 1.0, au, 0.0);
+    let drawn = Drawn::fixed(
+        &t,
+        trace,
+        EARTH_CORE_MASS_FRACTION,
+        WATER_WORLD_FRACTION,
+        0.0,
+        Some(true),
+        0.0,
+        None,
+        None,
+    );
+    rocky_of(&interior(&t, &drawn, trace).unwrap()).clone()
+}
+
+#[test]
+fn an_earths_layers_name_their_phases() {
+    use LayerPhase::*;
+    let mut trace = Trace::new();
+    let t = trial(&mut trace, 1, 1.0, 1.0, 0.0167);
+    let drawn = Drawn::fixed(
+        &t,
+        &mut trace,
+        EARTH_CORE_MASS_FRACTION,
+        EARTH_WATER_FRACTION,
+        0.0,
+        Some(false),
+        0.0,
+        None,
+        None,
+    );
+    let body = interior(&t, &drawn, &mut trace).unwrap();
+    let interior = rocky_of(&body);
+    let core = phases_of(interior, &[Material::Iron]);
+    assert!(
+        is_subsequence(&core, &[SolidIronAlloy, LiquidIronAlloy]),
+        "{core:?}"
+    );
+    assert_eq!(core.last(), Some(&LiquidIronAlloy));
+    assert_eq!(
+        phases_of(interior, &[Material::Rock]),
+        [BridgmanitePericlase, OlivinePyroxene]
+    );
+    let layer_masses = [interior.core_mass.node(), interior.mantle_mass.node()];
+    for shell in &interior.shells {
+        let phase = shell.phase.unwrap();
+        let liquid = matches!(phase.value(), LiquidIronAlloy | LiquidWater);
+        assert_eq!(
+            *shell.state.value() == MatterState::Liquid,
+            liquid,
+            "{phase:?}"
+        );
+        // Read from the structure's pressure, as the state by pressure.
+        let node = trace.node(phase.node()).unwrap();
+        assert_eq!(node.code.as_str(), codes::LAYER_PHASE);
+        let Origin::Derived { from } = &node.origin else {
+            panic!("a phase is derived");
+        };
+        assert_eq!(from[0], interior.central_pressure.node());
+        assert!(layer_masses.contains(&from[1]), "{from:?}");
+    }
+}
+
+#[test]
+fn a_warm_water_world_names_its_water_phases() {
+    use LayerPhase::*;
+    // 0.72 au: 255 / sqrt(0.72) = 300 K, on the liquid water isotherm.
+    let mut trace = Trace::new();
+    let interior = water_world_at(0.72, &mut trace);
+    let water = phases_of(&interior, &[Material::Water, Material::Ice]);
+    assert!(
+        is_subsequence(&water, &[IceVii, IceVi, LiquidWater]),
+        "{water:?}"
+    );
+    assert_eq!(water.last(), Some(&LiquidWater));
+    // Index 1 of the isotherm's table is ice VI, not the melting
+    // curve's ice III.
+    assert!(water.contains(&IceVi), "{water:?}");
+}
+
+#[test]
+fn a_cold_water_world_names_its_ices() {
+    use LayerPhase::*;
+    // 1 au: 255 K, the water follows its melting curve.
+    let mut trace = Trace::new();
+    let interior = water_world_at(1.0, &mut trace);
+    let ices = phases_of(&interior, &[Material::Ice]);
+    assert_eq!(ices, [IceVii, IceVi, IceV, IceIii, IceIh]);
+    assert_eq!(phases_of(&interior, &[Material::Water]), []);
+}
+
+#[test]
+fn a_giants_layers_have_no_phase() {
+    let mut trace = Trace::new();
+    let (t, drawn) = jupiter(&mut trace);
+    let body = interior(&t, &drawn, &mut trace).unwrap();
+    assert!(body.layers().iter().all(|layer| layer.phase.is_none()));
+}
+
+#[test]
+fn a_mini_neptunes_core_has_phases_its_envelope_none() {
+    let mut trace = Trace::new();
+    let (_, au, _) = NEPTUNE;
+    let (t, drawn) = neptune_at(&mut trace, au);
+    let body = interior(&t, &drawn, &mut trace).unwrap();
+    let layers = body.layers();
+    let (envelope, core) = layers.split_last().unwrap();
+    assert_eq!(envelope.phase, None);
+    assert!(core.iter().all(|layer| layer.phase.is_some()));
 }

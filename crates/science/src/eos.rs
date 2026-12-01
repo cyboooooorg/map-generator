@@ -367,6 +367,34 @@ impl DensityLaw {
     }
 }
 
+/// The name of a phase of a material: the mineral assemblage or the ice
+/// a pressure range stands for. Tables are positional, so the name is
+/// what tells a phase from another (index 1 is ice VI on an isotherm,
+/// ice III on the melting curve).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum PhaseName {
+    /// Liquid iron alloy of an outer core.
+    LiquidIronAlloy,
+    /// Solid iron alloy of an inner core.
+    SolidIronAlloy,
+    /// Upper mantle: olivine (forsterite) and pyroxene (enstatite).
+    OlivinePyroxene,
+    /// Lower mantle: bridgmanite and periclase.
+    BridgmanitePericlase,
+    /// Liquid water.
+    LiquidWater,
+    /// Ice Ih.
+    IceIh,
+    /// Ice III.
+    IceIii,
+    /// Ice V.
+    IceV,
+    /// Ice VI.
+    IceVi,
+    /// Ice VII (and its VIII/X extension).
+    IceVii,
+}
+
 /// A pressure range of a material with its density law.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Phase {
@@ -375,6 +403,8 @@ pub struct Phase {
     pub up_to: Pascal,
     /// Density as a function of pressure inside the phase.
     pub density_law: DensityLaw,
+    /// What the phase is.
+    pub name: PhaseName,
 }
 
 /// A material: phases ordered by pressure, the last one unbounded.
@@ -509,6 +539,7 @@ pub fn core_alloy() -> MaterialEos {
                 OUTER_CORE_K0,
                 OUTER_CORE_K0_PRIME,
             )),
+            name: PhaseName::LiquidIronAlloy,
         },
         Phase {
             up_to: Pascal(f64::INFINITY),
@@ -517,6 +548,7 @@ pub fn core_alloy() -> MaterialEos {
                 INNER_CORE_K0,
                 INNER_CORE_K0_PRIME,
             )),
+            name: PhaseName::SolidIronAlloy,
         },
     ])
 }
@@ -535,6 +567,7 @@ pub fn mantle() -> MaterialEos {
         Phase {
             up_to: Pascal(UPPER_MANTLE_BOUNDARY_GPA * GIGAPASCAL),
             density_law: DensityLaw::Mix(Mix(vec![(0.5, FORSTERITE), (0.5, ENSTATITE)])),
+            name: PhaseName::OlivinePyroxene,
         },
         Phase {
             up_to: Pascal(f64::INFINITY),
@@ -543,6 +576,7 @@ pub fn mantle() -> MaterialEos {
                 (bridgmanite * fe_share, BRIDGMANITE_FE),
                 (1.0 - bridgmanite, PERICLASE),
             ])),
+            name: PhaseName::BridgmanitePericlase,
         },
     ])
 }
@@ -552,6 +586,7 @@ pub fn ice_vii() -> MaterialEos {
     MaterialEos::new(vec![Phase {
         up_to: Pascal(f64::INFINITY),
         density_law: DensityLaw::Single(ICE_VII_EOS),
+        name: PhaseName::IceVii,
     }])
 }
 
@@ -587,14 +622,17 @@ pub fn water(t: Kelvin) -> Result<MaterialEos, EosError> {
         Phase {
             up_to: melting,
             density_law: DensityLaw::LiquidWater(t),
+            name: PhaseName::LiquidWater,
         },
         Phase {
             up_to: vi_vii,
             density_law: DensityLaw::Single(ICE_VI),
+            name: PhaseName::IceVi,
         },
         Phase {
             up_to: Pascal(f64::INFINITY),
             density_law: DensityLaw::Single(ICE_VII_EOS),
+            name: PhaseName::IceVii,
         },
     ]))
 }
@@ -609,22 +647,27 @@ pub fn water_on_melting_curve() -> MaterialEos {
         Phase {
             up_to: water::IH_III_LIQUID_PRESSURE,
             density_law: DensityLaw::IceIhOnMeltingCurve,
+            name: PhaseName::IceIh,
         },
         Phase {
             up_to: water::III_V_LIQUID_PRESSURE,
             density_law: DensityLaw::Single(ICE_III),
+            name: PhaseName::IceIii,
         },
         Phase {
             up_to: water::V_VI_LIQUID_PRESSURE,
             density_law: DensityLaw::Single(ICE_V),
+            name: PhaseName::IceV,
         },
         Phase {
             up_to: water::VI_VII_LIQUID_PRESSURE,
             density_law: DensityLaw::Single(ICE_VI),
+            name: PhaseName::IceVi,
         },
         Phase {
             up_to: Pascal(f64::INFINITY),
             density_law: DensityLaw::Single(ICE_VII_EOS),
+            name: PhaseName::IceVii,
         },
     ])
 }
@@ -633,6 +676,26 @@ pub fn water_on_melting_curve() -> MaterialEos {
 mod tests {
     use super::*;
     use crate::units::Kelvin;
+
+    fn names(eos: &MaterialEos) -> Vec<PhaseName> {
+        eos.phases().iter().map(|phase| phase.name).collect()
+    }
+
+    #[test]
+    fn each_table_names_its_phases() {
+        use PhaseName::*;
+        assert_eq!(names(&core_alloy()), [LiquidIronAlloy, SolidIronAlloy]);
+        assert_eq!(names(&mantle()), [OlivinePyroxene, BridgmanitePericlase]);
+        assert_eq!(
+            names(&water(Kelvin(300.0)).unwrap()),
+            [LiquidWater, IceVi, IceVii]
+        );
+        assert_eq!(
+            names(&water_on_melting_curve()),
+            [IceIh, IceIii, IceV, IceVi, IceVii]
+        );
+        assert_eq!(names(&ice_vii()), [IceVii]);
+    }
 
     /// Source: PREM outer-core density on the core side of the CMB,
     /// 9.9035 g/cm3 (Rodriguez-Mozos and Moya 2022, Table 1; study).

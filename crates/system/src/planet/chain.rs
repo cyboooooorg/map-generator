@@ -244,6 +244,7 @@ pub(super) fn state_of(
             material: shell.material,
             state: shell.state,
             transport: None,
+            phase: shell.phase,
         })
         .collect();
     let samples = trace.leaf(

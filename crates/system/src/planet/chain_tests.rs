@@ -262,12 +262,15 @@ fn a_giant_is_modelled_without_a_surface() {
             .layers()
             .iter()
             .map(|shell| {
-                [
-                    shell.outer_radius.node(),
-                    shell.mass.node(),
-                    shell.material.node(),
-                    shell.state.node(),
-                ]
+                (
+                    [
+                        shell.outer_radius.node(),
+                        shell.mass.node(),
+                        shell.material.node(),
+                        shell.state.node(),
+                    ],
+                    shell.phase.map(|phase| phase.node()),
+                )
             })
             .collect();
         let outcome = TrialOutcome {
@@ -285,12 +288,15 @@ fn a_giant_is_modelled_without_a_surface() {
             .iter()
             .map(|layer| {
                 assert_eq!(layer.transport, None);
-                [
-                    layer.outer_radius.node(),
-                    layer.mass.node(),
-                    layer.material.node(),
-                    layer.state.node(),
-                ]
+                (
+                    [
+                        layer.outer_radius.node(),
+                        layer.mass.node(),
+                        layer.material.node(),
+                        layer.state.node(),
+                    ],
+                    layer.phase.map(|phase| phase.node()),
+                )
             })
             .collect();
         assert_eq!(layers, shells, "the body's own nodes");
@@ -477,11 +483,14 @@ fn first_bad(value: &serde_json::Value, path: &str, key: &str) -> Option<String>
     /// Definition: the `Option` fields of `PlanetState` and its parts
     /// (`ocean_share` and `zonal` since engine 6: a dry body has no sea,
     /// a tidally locked rotator no zonal climate).
-    const OPTIONAL: [&str; 7] = [
+    /// `phase` since engine 13: a layer without an equation of state
+    /// (steam, an envelope, a giant's core) has none.
+    const OPTIONAL: [&str; 8] = [
         "surface",
         "atmosphere",
         "liquid",
         "transport",
+        "phase",
         "fusion_share",
         "ocean_share",
         "zonal",
@@ -501,6 +510,12 @@ fn first_bad(value: &serde_json::Value, path: &str, key: &str) -> Option<String>
             .find_map(|(k, v)| first_bad(v, &format!("{path}/{k}"), k)),
         _ => None,
     }
+}
+
+#[test]
+fn a_layer_without_a_phase_is_not_a_bad_value() {
+    let state = serde_json::json!({"interior": {"layers": [{"phase": null}]}});
+    assert_eq!(first_bad(&state, "", ""), None);
 }
 
 /// Definition: the plate-less frozen water body of the extreme trials

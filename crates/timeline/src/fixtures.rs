@@ -3,10 +3,10 @@
 
 use crate::{
     Atmosphere, BandLight, Biosphere, Bulk, ClimateState, Code, Composition, Core, CoreState, Gas,
-    GlobalClimate, Heat, InteriorProfile, Layer, LiquidKind, Material, MatterState, NodeValueOf,
-    Orbit, PlanetClass, PlanetState, Provenance, RadialSample, RadialSamples, Renewal, Spin,
-    StellarSource, StellarSources, Surface, SurfaceLiquid, TargetOutcome, TectonicRegime, Terrain,
-    TerrainUnit, Trace, Traced, Transport, Water,
+    GlobalClimate, Heat, InteriorProfile, Layer, LayerPhase, LiquidKind, Material, MatterState,
+    NodeValueOf, Orbit, PlanetClass, PlanetState, Provenance, RadialSample, RadialSamples, Renewal,
+    Spin, StellarSource, StellarSources, Surface, SurfaceLiquid, TargetOutcome, TectonicRegime,
+    Terrain, TerrainUnit, Trace, Traced, Transport, Water,
 };
 use science::units::{
     AstronomicalUnit, Bar, Day, Degree, EarthFlux, EarthMass, EarthRadius, Fraction, Gyr,
@@ -37,6 +37,11 @@ pub fn interior(trace: &mut Trace, radii: [f64; 2]) -> InteriorProfile {
                 trace,
                 "interior.layer.transport",
                 Transport::Convective,
+            )),
+            phase: Some(leaf(
+                trace,
+                "interior.layer.phase",
+                LayerPhase::OlivinePyroxene,
             )),
         })
         .collect();

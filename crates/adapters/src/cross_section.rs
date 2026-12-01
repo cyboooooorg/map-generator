@@ -13,7 +13,8 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use timeline::{
-    ContractError, Designation, InteriorProfile, Layer, Material, MatterState, Transport,
+    ContractError, Designation, InteriorProfile, Layer, LayerPhase, Material, MatterState,
+    Transport,
 };
 
 use crate::store::paths::body_slug;
@@ -204,7 +205,9 @@ fn drawn_radii(radii: &[f64]) -> (Vec<f64>, bool) {
     (drawn, widened || core_too_thin)
 }
 
-/// The fill of a layer: by zone for a star, else by material and state.
+/// The fill of a layer: by zone for a star; by phase for a solid mantle
+/// or ice (the lower mantle darker, the ices darker with pressure); else
+/// by material and state.
 fn colour(layer: &Layer) -> &'static str {
     if let Some(zone) = &layer.transport {
         return match zone.value() {
@@ -212,6 +215,23 @@ fn colour(layer: &Layer) -> &'static str {
             Transport::Convective => "#ff8c1a",
             _ => FALLBACK,
         };
+    }
+    if *layer.state.value() == MatterState::Solid
+        && let Some(phase) = &layer.phase
+    {
+        let fill = match phase.value() {
+            LayerPhase::OlivinePyroxene => Some("#8b5a2b"),
+            LayerPhase::BridgmanitePericlase => Some("#6b4423"),
+            LayerPhase::IceIh => Some("#cfe8f5"),
+            LayerPhase::IceIii => Some("#b9d9ec"),
+            LayerPhase::IceV => Some("#a5cae2"),
+            LayerPhase::IceVi => Some("#92b9d3"),
+            LayerPhase::IceVii => Some("#7fa8c4"),
+            _ => None,
+        };
+        if let Some(fill) = fill {
+            return fill;
+        }
     }
     match (layer.material.value(), layer.state.value()) {
         (Material::Iron, MatterState::Liquid) => "#c8643c",
@@ -274,7 +294,68 @@ fn escape(text: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::escape;
+    use super::{colour, escape};
+    use timeline::fixtures::leaf;
+    use timeline::{Layer, LayerPhase, Material, MatterState, Trace};
+
+    fn layer(material: Material, state: MatterState, phase: Option<LayerPhase>) -> Layer {
+        let mut trace = Trace::new();
+        Layer {
+            outer_radius: leaf(&mut trace, "test.radius", science::units::Metre(1.0)),
+            mass: leaf(&mut trace, "test.mass", science::units::Kilogram(1.0)),
+            material: leaf(&mut trace, "test.material", material),
+            state: leaf(&mut trace, "test.state", state),
+            transport: None,
+            phase: phase.map(|p| leaf(&mut trace, "test.phase", p)),
+        }
+    }
+
+    #[test]
+    fn the_two_mantles_have_two_shades() {
+        let rock = |phase| colour(&layer(Material::Rock, MatterState::Solid, Some(phase)));
+        assert_ne!(
+            rock(LayerPhase::OlivinePyroxene),
+            rock(LayerPhase::BridgmanitePericlase)
+        );
+    }
+
+    #[test]
+    fn each_ice_has_its_shade() {
+        let mut fills: Vec<_> = [
+            LayerPhase::IceIh,
+            LayerPhase::IceIii,
+            LayerPhase::IceV,
+            LayerPhase::IceVi,
+            LayerPhase::IceVii,
+        ]
+        .map(|phase| colour(&layer(Material::Ice, MatterState::Solid, Some(phase))))
+        .to_vec();
+        fills.sort_unstable();
+        fills.dedup();
+        assert_eq!(fills.len(), 5, "{fills:?}");
+    }
+
+    #[test]
+    fn a_layer_without_a_phase_keeps_its_fill() {
+        assert_eq!(
+            colour(&layer(Material::Rock, MatterState::Solid, None)),
+            "#8b5a2b"
+        );
+        assert_eq!(
+            colour(&layer(Material::Ice, MatterState::Solid, None)),
+            "#cfe8f5"
+        );
+    }
+
+    #[test]
+    fn a_layer_not_solid_keeps_its_state_fill() {
+        let molten = layer(
+            Material::Rock,
+            MatterState::PartlyMolten,
+            Some(LayerPhase::BridgmanitePericlase),
+        );
+        assert_eq!(colour(&molten), "#c0703a");
+    }
 
     #[test]
     fn text_is_escaped_for_svg() {
