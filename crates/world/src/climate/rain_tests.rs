@@ -180,10 +180,13 @@ fn inland_cells_are_drier() {
     }
 }
 
+/// A ridge inside a continent: the lee cell is land, so the far shadow
+/// (which the sea resets) stays over it.
 #[test]
 fn the_lee_is_drier_than_the_windward_side() {
     let grid = Grid::new(24);
-    let (sea, height) = strip(&grid);
+    let sea = continent(&grid);
+    let height = ridge(&grid, &sea, 2000.0);
     let f = forcing(|_| 288.0, |_, _| 3e-5);
     let rain = precipitation(&f, &grid, RADIUS, &height, &sea).unwrap();
     let cells = parallel(&grid);
@@ -271,9 +274,9 @@ fn a_trench_under_the_sea_casts_nothing() {
 /// Definition: the table interpolates the engine's own moist ascent and
 /// scale height, so it must read what the direct computation gives.
 #[test]
-fn the_reach_table_matches_the_direct_ascent() {
+fn the_scale_table_matches_the_direct_ascent() {
     let f = forcing(|_| 288.0, varied);
-    let table = ReachTable::new(&f, 2000.0);
+    let table = ScaleTable::new(&f, 2000.0);
     let (band, step) = (10, 3);
     let air = f.air.partial_pressures();
     let (t, p) = moist_ascent(
@@ -283,11 +286,52 @@ fn the_reach_table_matches_the_direct_ascent() {
         f.gravity,
         Metre(1234.0),
     );
-    let direct = LEE_FACTOR * saturation_scale_height(&air, t, p, f.gravity).0;
-    let read = table.reach(step, 1234.0, centre(band));
+    let direct = saturation_scale_height(&air, t, p, f.gravity).0;
+    let read = table.scale(step, 1234.0, centre(band));
     assert!(direct.is_finite());
     assert!(
         (read - direct).abs() <= 1e-3 * direct,
         "{read} against {direct}"
     );
+}
+
+/// Past a sea, the far shadow is gone: a cell of an island east of a
+/// ridge, across a sea wider than the near shadow, gets the rain of the
+/// same cell with no ridge upwind, while a cell east of the same ridge on
+/// its own land stays dry.
+#[test]
+fn the_sea_resets_the_shadow() {
+    let grid = Grid::new(24);
+    let n = grid.cell_count();
+    // A small body, so that the island lies inside the upwind window:
+    // land within 0.1 rad of the ridge's meridian, an island from 0.4 to
+    // 0.6 rad (250 to 400 km east along the parallel), sea between.
+    let radius = Metre(1.0e6);
+    let lon = |k: usize| longitude(&grid, k);
+    let sea: Vec<u8> = (0..n)
+        .map(|k| u8::from(!(lon(k).abs() < 0.1 || (0.4..0.6).contains(&lon(k)))))
+        .collect();
+    let height = ridge(&grid, &sea, 2000.0);
+    let f = forcing(|_| 288.0, |_, _| 3e-5);
+    let shadowed = precipitation(&f, &grid, radius, &height, &sea).unwrap();
+    let flat = precipitation(&f, &grid, radius, &vec![0.0; n], &sea).unwrap();
+    let cells = parallel(&grid);
+    let island = cells.iter().find(|c| c.0 > 0.4 && sea[c.1] == 0).unwrap().1;
+    let band = band_of(grid.point(island)[2]);
+    // The band's sums differ with the ridge: compare each cell to a sea
+    // cell of the same band, far from the ridge, in both worlds.
+    let open = cells
+        .iter()
+        .find(|c| c.0 < -2.0 && band_of(grid.point(c.1)[2]) == band)
+        .unwrap()
+        .1;
+    for s in [0, 5] {
+        let with = f64::from(shadowed.at(s, island)) / f64::from(shadowed.at(s, open));
+        let without = f64::from(flat.at(s, island)) / f64::from(flat.at(s, open));
+        // The near shadow, 250 km past a 30 km fade, is under 1e-3.
+        assert!(
+            (with - without).abs() <= 1e-3 * without,
+            "step {s}: {with} against {without}"
+        );
+    }
 }

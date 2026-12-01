@@ -368,6 +368,18 @@ After PR 1 merged (main a486d192, system 11) and a recon of
   census asserts the land/sea ratio at equal latitude < 1 globally and
   at 40° S–40° N (Earth 0.783 and 0.916, GPCP v2.3), the raw ratios
   printed beside Adler et al.'s.
+- **After the oracle (user, 2026-12-01).** The 15 km render showed rain
+  shadows as rectangles the full width of an ocean, with straight edges
+  along the parallels: the one-part lee `exp(−h_r/(k H_m))` kept the
+  crest's whole shadow over the 600 km window, sea included. Model B of
+  Wiki study 44 § 12 is taken: `exp(−h_far/H_m) · exp(−h_near (1/k −
+  1)/H_m)`, the far shadow over the land since the sea (the sea resets
+  the air, Hergarten & Robl 2022, p. 2074), the near one faded over
+  `L_n = U(τ_c + τ_f)` = 30 km (Smith & Barstad 2004's Olympics example;
+  the 15 m s⁻¹ wind a calibration), `k` refitted to 0.161 at Sequim,
+  58 km behind the crest (Minder et al. 2008, Figure 1a). The spread
+  across latitude (option C, Hergarten & Robl's dispersion) is not
+  taken; the windward term and the 40 km base are unchanged.
 
 ## Left to the builder
 

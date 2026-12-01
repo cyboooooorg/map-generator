@@ -1,8 +1,8 @@
 //! The upwind window of a cell: the cells a parcel of air crosses along
 //! the parallel before it reaches the cell, which the orographic rain
-//! weight reads (`science::energy_balance::orography`): the lee shadow
-//! and the crest. The windward rise is measured from a local base
-//! instead ([`super::local_rise`]).
+//! weight reads (`science::energy_balance::orography`): the lee's far and
+//! near shadows and the crest. The windward rise is measured from a local
+//! base instead ([`super::local_rise`]).
 //!
 //! The wind is zonal: easterlies inside the Hadley edge `Φ_w`
 //! ([`timeline::ZonalWater::hadley_edge`]), westerlies poleward of it, so
@@ -13,7 +13,10 @@
 //! Each parallel is sampled once (a [`Ring`]): the parallels are spaced
 //! by the [`sample_angle`] in latitude, each cell reads the one nearest
 //! its latitude, and the window's highest height is a sliding maximum
-//! over the ring's samples.
+//! over the ring's samples. The far shadow's maximum is reset at every
+//! sea sample (the sea recharges the air); the near shadow is the
+//! highest height faded with its distance, read sample by sample from
+//! the cell until no sample left can beat it.
 
 use std::collections::VecDeque;
 use std::f64::consts::{FRAC_PI_2, PI, TAU};
@@ -22,13 +25,19 @@ use science::units::{Metre, Radian};
 
 use crate::grid::Grid;
 
-/// What the air meets upwind of each cell, over its window: the shadow
-/// and the crest.
+/// What the air meets upwind of each cell, over its window: the far and
+/// near shadows and the crest.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Upwind {
-    /// The highest height of the window above the cell's, m.
-    pub shadow: Vec<f32>,
-    /// The highest height of the window, m.
+    /// The far shadow `h_far`, m: the highest height above the cell's
+    /// over the land the air crossed since the sea, the window's samples
+    /// up to the first sea sample upwind; 0 on a sea cell.
+    pub far: Vec<f32>,
+    /// The near shadow `h_near`, m: the highest `(h_j − h) e^{−d_j / L_n}`
+    /// over the window's samples `j`, `d_j` their arc from the cell's
+    /// sample along the parallel, and 0 when none is higher than the cell.
+    pub near: Vec<f32>,
+    /// The highest height of the window, sea or not, m.
     pub crest: Vec<f32>,
 }
 
@@ -152,35 +161,78 @@ fn trailing_max(
     }
 }
 
+/// `run[t]`, the highest of `heights` over the land samples that end at
+/// `t` (`t − w + 1 ..= t` round the ring, cut after the last sample of
+/// `sea` before or at `t`), for `1 <= w < heights.len()`, and `−∞` where
+/// sample `t` is sea: a sliding maximum whose queue the sea empties.
+fn trailing_land_max(
+    heights: &[f32],
+    sea: &[bool],
+    w: usize,
+    queue: &mut VecDeque<(usize, f32)>,
+    run: &mut Vec<f32>,
+) {
+    let m = heights.len();
+    run.clear();
+    run.resize(m, f32::NEG_INFINITY);
+    queue.clear();
+    for u in 0..m + w - 1 {
+        let i = (u + m - (w - 1)) % m;
+        if sea[i] {
+            queue.clear();
+        } else {
+            let h = heights[i];
+            while queue.back().is_some_and(|&(_, b)| b <= h) {
+                queue.pop_back();
+            }
+            queue.push_back((u, h));
+        }
+        while queue.front().is_some_and(|&(v, _)| v + w <= u) {
+            queue.pop_front();
+        }
+        if u >= w - 1 {
+            run[u - (w - 1)] = queue.front().map_or(f32::NEG_INFINITY, |&(_, b)| b);
+        }
+    }
+}
+
 /// The upwind window of every cell.
 ///
-/// `surface` is the height with every sea cell at 0, one value per cell,
-/// built by the caller. Upwind is east where `|φ| < hadley_edge` and west
-/// elsewhere. The window of a cell is the cell itself and the samples of
-/// the [`Ring`] nearest its latitude that lie upwind of the sample nearest
-/// its longitude, as far as `window` along the parallel (the whole
-/// parallel when it is shorter). A cell whose nearest row is a pole has
-/// a window of itself. Each parallel is sampled once and swept with a
-/// sliding maximum, so the cost is about three samples per cell,
-/// whatever the window.
+/// `surface` is the height with every sea cell at 0 and `sea` the sea
+/// flags, one value per cell, built by the caller. Upwind is east where
+/// `|φ| < hadley_edge` and west elsewhere. The window of a cell is the
+/// cell itself and the samples of the [`Ring`] nearest its latitude that
+/// lie upwind of the sample nearest its longitude, as far as `window`
+/// along the parallel (the whole parallel when it is shorter). The far
+/// shadow stops at the first sea sample of the window, or at the cell
+/// itself when it is sea; the near shadow fades over `near_length`
+/// (`L_n`). A cell whose nearest row is a pole has a window of itself.
+/// Each parallel is sampled once and swept with sliding maxima; the near
+/// shadow reads the samples from the cell until the ring's highest
+/// height, faded, can no longer beat the best one found, so its cost is
+/// a few `L_n` of samples per cell under a relief, whatever the window.
 ///
 /// # Panics
 ///
-/// Panics when `surface` does not hold one height per cell.
+/// Panics when `surface` or `sea` does not hold one value per cell.
 pub fn upwind(
     grid: &Grid,
     radius: Metre,
     surface: &[f32],
+    sea: &[bool],
     hadley_edge: Radian,
     window: Metre,
+    near_length: Metre,
 ) -> Upwind {
     let n = grid.cell_count();
     assert_eq!(surface.len(), n, "one height per cell");
+    assert_eq!(sea.len(), n, "one flag per cell");
     // The window in radians of arc along the parallel.
     let reach = window.0 / radius.0;
     let edge = hadley_edge.0.sin();
     let mut out = Upwind {
-        shadow: vec![0.0; n],
+        far: vec![0.0; n],
+        near: vec![0.0; n],
         crest: vec![0.0; n],
     };
     // The cells by row: a counting sort on each cell's nearest row.
@@ -200,7 +252,12 @@ pub fn upwind(
         next[r as usize] += 1;
     }
 
-    let (mut heights, mut high, mut queue) = (Vec::new(), Vec::new(), VecDeque::new());
+    let (mut heights, mut wet, mut high, mut queue) =
+        (Vec::new(), Vec::new(), Vec::new(), VecDeque::new());
+    // The land runs, west (upwind the lower samples) and east (upwind the
+    // higher ones, swept on the reversed ring), and the near fading.
+    let (mut west, mut east, mut back, mut back_wet, mut fade) =
+        (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
     for r in 0..rows {
         let members = &order[start[r]..start[r + 1]];
         if members.is_empty() {
@@ -209,32 +266,58 @@ pub fn upwind(
         let ring = Ring::new(grid, r);
         let w = ring.as_ref().map_or(0, |ring| ring.window(reach));
         let m = ring.as_ref().map_or(0, |ring| ring.cells.len());
+        let mut top_of_ring = f32::NEG_INFINITY;
         if let Some(ring) = &ring {
             heights.clear();
             heights.extend(ring.cells.iter().map(|&c| surface[c]));
-            if w + 1 >= m {
-                // The whole parallel.
-                let top = heights.iter().fold(f32::NEG_INFINITY, |a, &b| a.max(b));
-                high.clear();
-                high.resize(m, top);
-            } else if w > 0 {
+            wet.clear();
+            wet.extend(ring.cells.iter().map(|&c| sea[c]));
+            top_of_ring = heights.iter().fold(f32::NEG_INFINITY, |a, &b| a.max(b));
+            if w > 0 {
                 trailing_max(&heights, w, &mut queue, &mut high);
+                trailing_land_max(&heights, &wet, w, &mut queue, &mut west);
+                back.clear();
+                back.extend(heights.iter().rev());
+                back_wet.clear();
+                back_wet.extend(wet.iter().rev());
+                trailing_land_max(&back, &back_wet, w, &mut queue, &mut east);
             }
+            fade.clear();
+            fade.extend((0..=w).map(|i| (-(i as f64) * ring.arc * radius.0 / near_length.0).exp()));
         }
         for &k in members {
             let h = surface[k];
-            let top = match &ring {
+            let (crest, far, near) = match &ring {
                 Some(ring) if w > 0 => {
                     let p = grid.point(k);
                     let j = ring.sample_of(p);
+                    let eastward = p[2].abs() < edge;
                     // East: samples j + 1 ..= j + w; west: j - w ..= j - 1.
-                    let end = if p[2].abs() < edge { j + w } else { j + m - 1 };
-                    h.max(high[end % m])
+                    let crest = h.max(high[if eastward { j + w } else { j + m - 1 } % m]);
+                    let run = if eastward {
+                        // Sample j is at m - 1 - j on the reversed ring.
+                        east[(2 * m - 2 - j) % m]
+                    } else {
+                        west[(j + m - 1) % m]
+                    };
+                    let far = if sea[k] { 0.0 } else { run.max(h) - h };
+                    // The near shadow: the samples from the cell, until the
+                    // ring's highest height, faded, cannot beat the best.
+                    let (mut best, bound) = (0.0_f64, f64::from(top_of_ring - h));
+                    for (i, &f) in fade.iter().enumerate().skip(1) {
+                        if bound * f <= best {
+                            break;
+                        }
+                        let at = if eastward { j + i } else { j + m * i - i } % m;
+                        best = best.max(f64::from(heights[at] - h) * f);
+                    }
+                    (crest, far, best as f32)
                 }
-                _ => h,
+                _ => (h, 0.0, 0.0),
             };
-            out.shadow[k] = top - h;
-            out.crest[k] = top;
+            out.far[k] = far;
+            out.near[k] = near;
+            out.crest[k] = crest;
         }
     }
     out

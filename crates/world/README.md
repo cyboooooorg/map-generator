@@ -110,10 +110,14 @@ cycle (`water`, none when the keyframe publishes none), the air's gas
 weights, the surface pressure and gravity, which the precipitation reads.
 `climate::upwind` finds, for each cell, the window upwind along its
 parallel (east inside the Hadley edge, west poleward of it) and returns
-the shadow (the window's highest height above the cell's) and the crest.
+the far shadow (the highest height above the cell's over the land upwind,
+up to the first sea sample), the near shadow (the highest height above
+the cell's faded by `exp(-d / L_n)` with its distance `d`) and the crest.
 It samples each parallel once, every half cell, on rows half a cell apart
-in latitude; a cell reads the row nearest its latitude, and a sliding
-maximum over the row gives every window at once.
+in latitude; a cell reads the row nearest its latitude, and sliding
+maxima over the row (the far one emptied at each sea sample) give every
+window at once. The near shadow reads the samples from the cell until
+the ring's highest height, faded, can no longer beat the best found.
 `climate::local_rise` returns the cell's rise above the lowest height
 within 40 km of it (Daly et al. 2002's effective terrain), so a plateau
 rises only along its slopes. It scans a square of cells on the cell's own
@@ -123,9 +127,9 @@ near a face's edge.
 `climate::precipitation` spreads the engine's band rain over the cells at
 each step: the band rain read linearly in `x = sin(lat)`, times the inland
 decay of the distance to the sea and the relief weight (the `local_rise`
-and the upwind `shadow`, over a surface whose sea cells stand at 0, the
-lee's reach read from a table of the moist adiabat's saturation scale
-height by band, step and crest height). Each band is then scaled so its
+and the upwind `far` and `near` shadows, over a surface whose sea cells
+stand at 0, the saturation scale height read from a table of the moist
+adiabat by band, step and crest height). Each band is then scaled so its
 area-weighted mean is the engine's value. It returns `None` without a
 water cycle; the weights fall back (decay, band rain, relief) where they
 vanish, so a world without sea keeps its rain too.
