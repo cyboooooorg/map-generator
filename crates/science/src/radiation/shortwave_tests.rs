@@ -8,9 +8,9 @@ use crate::radiation::albedo::CLOUD_ALBEDO;
 use crate::radiation::clouds::cloud_cover;
 use crate::radiation::column::{Profile, levels};
 use crate::radiation::gases::PartialPressures;
-use crate::radiation::ozone::{EARTH_OZONE_COLUMN, molecules_per_cm2};
+use crate::radiation::ozone::{EARTH_OZONE_COLUMN, OZONE_LAYER_K, molecules_per_cm2};
 use crate::radiation::rayleigh::rayleigh_depth_550;
-use crate::radiation::starlight::{SOLAR_METALLICITY, star_bands};
+use crate::radiation::starlight::{BANDS, SOLAR_METALLICITY, star_bands};
 use crate::radiation::test_points::{EARTH_AIR, EARTH_GROUND_ALBEDO, EARTH_SURFACE_K};
 use crate::surface::RELATIVE_HUMIDITY;
 use crate::units::{Bar, DobsonUnit, Kelvin};
@@ -638,5 +638,29 @@ fn an_airless_body_has_two_interfaces() {
         assert_eq!((f.down.len(), f.up.len()), (2, 2), "{f:?}");
         assert!((f.up[1] - budget.albedo).abs() < 1e-12, "{f:?} {budget:?}");
         assert!((f.down[1] - 1.0).abs() < 1e-12, "{f:?}");
+    }
+}
+
+/// Definition: the pieces the ozone test lays its columns on.
+const OZONE_TEST_PIECES: usize = 5;
+
+/// Definition: ozone molecules per cm² in each piece of the test column,
+/// graded so that no piece repeats another's depth.
+const OZONE_TEST_COLUMNS: [f64; OZONE_TEST_PIECES] = [3e17, 1e18, 4e18, 2e18, 5e17];
+
+#[test]
+fn ozone_at_223_k_everywhere_is_todays_ozone() {
+    let temperatures = [OZONE_LAYER_K; OZONE_TEST_PIECES];
+    let mut fixed = Points::new(OZONE_TEST_PIECES);
+    let mut own = Points::new(OZONE_TEST_PIECES);
+    for band in 0..BANDS {
+        fixed.ozone(band, &OZONE_TEST_COLUMNS, None);
+        own.ozone(band, &OZONE_TEST_COLUMNS, Some(&temperatures));
+        let bits = |p: &Points| -> Vec<(u64, Vec<u64>)> {
+            p.points()
+                .map(|(w, d)| (w.to_bits(), d.iter().map(|x| x.to_bits()).collect()))
+                .collect()
+        };
+        assert_eq!(bits(&fixed), bits(&own), "band {band}");
     }
 }

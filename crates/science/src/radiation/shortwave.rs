@@ -792,6 +792,23 @@ fn walk(air: &Air, bands: &[(f64, f64)], walker: &mut impl Walker) -> Vec<f64> {
         .collect();
     let ozone_cm2 = ozone_columns(levels, &pieces);
     let first_absorbed = bands.len() - table.bins;
+    // Each piece's ozone at its own temperature, under an upper profile:
+    // the mean of its two levels' (the top piece, which holds the air
+    // above the top level, its lower level's).
+    let temperatures: Option<Vec<f64>> = levels.real_temperatures.then(|| {
+        let top = levels.levels.len() - 1;
+        pieces
+            .iter()
+            .map(|piece| {
+                let lower = levels.levels[piece.lower].temperature_k;
+                if piece.lower + 1 == top && piece.to == 1.0 {
+                    lower
+                } else {
+                    0.5 * (lower + levels.levels[piece.lower + 1].temperature_k)
+                }
+            })
+            .collect()
+    });
     let mut ozone = Points::new(pieces.len());
     let mut co2 = Points::new(pieces.len());
     let mut water = Points::new(pieces.len());
@@ -808,7 +825,7 @@ fn walk(air: &Air, bands: &[(f64, f64)], walker: &mut impl Walker) -> Vec<f64> {
         walker.path(weight);
     };
     for (i, &(scale, weight)) in bands.iter().enumerate() {
-        ozone.ozone(i, &ozone_cm2);
+        ozone.ozone(i, &ozone_cm2, temperatures.as_deref());
         if i < first_absorbed {
             for (wo, d_o) in ozone.points() {
                 emit(weight * wo, &|k| d_o[k], scale);
@@ -844,13 +861,6 @@ fn walk(air: &Air, bands: &[(f64, f64)], walker: &mut impl Walker) -> Vec<f64> {
 
 /// A pair with no angle ([`Stack::over`]) as a layer: it reflects the
 /// beam at `r` into the diffuse stream and passes it on as a beam at `t`.
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "the radiative-convective equilibrium of #852 reads it"
-    )
-)]
 fn pair(r: f64, t: f64) -> Beam {
     Beam {
         ref_diff: r,
@@ -862,13 +872,6 @@ fn pair(r: f64, t: f64) -> Beam {
 }
 
 /// What lights a column at its top in [`Paths::fluxes`].
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "the radiative-convective equilibrium of #852 reads it"
-    )
-)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) enum TopLight {
     /// Diffuse light at the top (a unit flux going down, no beam): the
@@ -879,6 +882,7 @@ pub(crate) enum TopLight {
     #[default]
     Diffuse,
     /// The Sun's beam at [`Air::mu0`].
+    #[cfg_attr(not(test), expect(dead_code))]
     Beam,
 }
 
@@ -889,13 +893,6 @@ pub(crate) enum TopLight {
 /// and the light going up. The net downward flux is `down − up`; the
 /// heating of the air between two interfaces is the difference of their
 /// net fluxes.
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "the radiative-convective equilibrium of #852 reads it"
-    )
-)]
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Fluxes {
     pub(crate) pressure_bar: Vec<f64>,
@@ -908,13 +905,6 @@ pub(crate) struct Fluxes {
 /// Shonk & Hogan 2008, as cited there; `docs/science/radiative-transfer.md`,
 /// "The direct beam", the layers together), its fractions per unit of
 /// flux on a horizontal plane (ecRad's `cos_sza` factors dropped).
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "the radiative-convective equilibrium of #852 reads it"
-    )
-)]
 #[derive(Default)]
 struct Adding {
     /// What lights the column at its top.
@@ -929,13 +919,6 @@ struct Adding {
     bounce: Vec<f64>,
 }
 
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "the radiative-convective equilibrium of #852 reads it"
-    )
-)]
 impl Adding {
     /// Adds `weight` times the fluxes of `layers` (from the top down)
     /// over a ground of albedo `ground` at the interfaces `at` (indices
@@ -1033,13 +1016,6 @@ impl Walker for Folding {
 /// a ground of albedo `ground`, its fluxes at the interfaces `at` (the
 /// top, then the base of each layer, above the clouds' pair at the cloud
 /// tops) summed into `down` and `up` with the paths' weights.
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "the radiative-convective equilibrium of #852 reads it"
-    )
-)]
 struct Summing {
     haze: Beam,
     cloud: Beam,
@@ -1126,13 +1102,6 @@ impl Paths {
     /// absorbs (the net flux at the top less that at the ground) are
     /// [`Paths::budget`]'s; by the beam at [`Air::mu0`], they are the
     /// budget under the beam.
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "the radiative-convective equilibrium of #852 reads it"
-        )
-    )]
     pub(crate) fn fluxes(
         air: &Air,
         bands: &[(f64, f64)],
@@ -1273,18 +1242,32 @@ impl Points {
 
     /// Ozone's points in band `band` (bluest first) of pieces holding
     /// `columns` molecules per cm² of it: each g-point of
-    /// [`CROSS_SECTIONS`] at [`OZONE_LAYER_K`] its cross-section times
-    /// each piece's column, merged with the table's weights as a gas's
-    /// are ([`Points::merge`]). One point of no depth in a band where it
-    /// absorbs nothing, or without ozone.
-    fn ozone(&mut self, band: usize, columns: &[f64]) {
+    /// [`CROSS_SECTIONS`] its cross-section times each piece's column,
+    /// merged with the table's weights as a gas's are ([`Points::merge`]).
+    /// The cross-section is that at [`OZONE_LAYER_K`] in every piece, or,
+    /// given the pieces' `temperatures` (K), each piece's own
+    /// ([`CrossSections::sigma`]). One point of no depth in a band where
+    /// it absorbs nothing, or without ozone.
+    fn ozone(&mut self, band: usize, columns: &[f64], temperatures: Option<&[f64]>) {
         let table = &*CROSS_SECTIONS;
         let sigma = table.at(OZONE_LAYER_K).get(band);
         match sigma {
             Some(sigma) if sigma.iter().any(|s| *s > 0.0) && columns.iter().any(|c| *c > 0.0) => {
-                for (depth, s) in self.depth.iter_mut().zip(sigma) {
-                    for (d, c) in depth.iter_mut().zip(columns) {
-                        *d = s * c;
+                match temperatures {
+                    None => {
+                        for (depth, s) in self.depth.iter_mut().zip(sigma) {
+                            for (d, c) in depth.iter_mut().zip(columns) {
+                                *d = s * c;
+                            }
+                        }
+                    }
+                    Some(temperatures) => {
+                        for (k, (c, t)) in columns.iter().zip(temperatures).enumerate() {
+                            let s = table.sigma(band, *t).unwrap_or([0.0; G]);
+                            for (depth, s) in self.depth.iter_mut().zip(s) {
+                                depth[k] = s * c;
+                            }
+                        }
                     }
                 }
                 self.merge(&table.weights);

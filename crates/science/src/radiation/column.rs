@@ -1025,10 +1025,6 @@ pub(crate) struct Levels {
     /// Whether the levels' temperatures are the atmosphere's own (an
     /// upper profile's, [`levels_under`]) rather than the adiabat's with
     /// no stratosphere ([`levels`]).
-    #[expect(
-        dead_code,
-        reason = "the shortwave reads it under an upper profile (issue #852, next commit)"
-    )]
     pub(crate) real_temperatures: bool,
 }
 
@@ -1053,10 +1049,6 @@ pub(crate) fn levels(
 /// column whose temperatures are the upper atmosphere's from its
 /// tropopause up, and its adiabat plus the profile's excess under it.
 /// `None` without air.
-#[expect(
-    dead_code,
-    reason = "the upper atmosphere's shortwave calls it (issue #852, next commit)"
-)]
 pub(crate) fn levels_under(
     gases: &PartialPressures,
     surface_k: f64,

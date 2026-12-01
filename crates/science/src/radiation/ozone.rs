@@ -247,7 +247,6 @@ impl CrossSections {
     /// (293 K) outside them; `None` past the table's bands. The
     /// measurements are 10 K apart, so the line is the table's only
     /// assumption between them.
-    #[cfg_attr(not(test), expect(dead_code))]
     pub(crate) fn sigma(&self, band: usize, t_k: f64) -> Option<[f64; G]> {
         let last = self.temperatures.len() - 1;
         let hi = self.temperatures.partition_point(|&t| t <= t_k);
