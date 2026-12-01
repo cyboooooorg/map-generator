@@ -12,13 +12,12 @@ use std::collections::BTreeSet;
 use std::f64::consts::TAU;
 
 use regression::{LoggedRead, Reference, digest, reference_requests, references};
-use science::constants::{DAY, MOLAR_GAS_CONSTANT};
+use science::constants::DAY;
 use science::energy_balance::diffusion::EARTH_ANGULAR_VELOCITY;
+use science::energy_balance::moisture::latent_heat;
 use science::escape::MIN_ENVELOPE;
-use science::radiation::gases::H2O_MOLAR_MASS;
 use science::surface::ICE_LINE_TEMPERATURE;
 use science::units::{Gyr, Kelvin, Metre, Second};
-use science::water::vapour_saturation_pressure;
 use serde_json::{Value, json};
 use system::planet::{ALBEDO_TOLERANCE_K, Chain, is_giant, model};
 use system::{ArchetypeId, ENGINE_VERSION, Placement, generate_with};
@@ -1454,30 +1453,12 @@ fn number(node: &Node) -> (f64, &str) {
     }
 }
 
-/// The latent heat of water vapour at `t`, J kg-1, from the slope of the
-/// saturation curve, `R T^2 dln(p)/dT / M` (Clausius-Clapeyron), to
-/// convert the cycle's evaporation to a heat flux in the print.
-fn latent_heat(t: f64) -> f64 {
-    let h = 0.01;
-    let slope = (vapour_saturation_pressure(Kelvin(t + h)).0.ln()
-        - vapour_saturation_pressure(Kelvin(t - h)).0.ln())
-        / (2.0 * h);
-    MOLAR_GAS_CONSTANT * t * t * slope / H2O_MOLAR_MASS
-}
-
-/// Source: study 44 "Earth check": Earth's 80 W m-2 of latent heat
-/// (Trenberth, Fasullo & Kiehl 2009) over its mean top-of-atmosphere
-/// insolation, 340.25 W m-2 (1361 / 4), 0.235: the surface light under
-/// which the cap binds on Earth. A planet whose cap does not bind has at
-/// least this much.
-const EARTH_SURFACE_LIGHT: f64 = 80.0 / 340.25;
-
 /// A regression net on the water cycle of the earth-like reference
 /// planet, printed beside Earth's values. The annual mean energy-flux
 /// equator is printed and compared with nothing: Donohoe et al. 2013's
 /// 5.3 deg S to 7.2 deg N is the seasonal range of the zonal ITCZ, not an
-/// annual mean (no assertion anywhere; a departure, #854). Its surface
-/// light is at least Earth's 0.235 (the cap does not bind); a sidereal
+/// annual mean (no assertion anywhere; a departure, #854). Its cap does
+/// not bind (the `capped` node is false), as on Earth; a sidereal
 /// spin faster than Earth's clamps the Hadley edge's rotation input, and
 /// a slower one does not.
 fn the_earth_like_water_cycle() {
@@ -1497,6 +1478,10 @@ fn the_earth_like_water_cycle() {
     let efficiency = number(cause("efficiency")).0;
     let available = number(cause("available")).0;
     let light = number(cause("surface-light")).0;
+    let capped = match &cause("capped").value {
+        NodeValue::Flag(capped) => *capped,
+        other => panic!("the cap holds {other:?}"),
+    };
     let hadley_node = cause("hadley-edge");
     let (hadley, _) = number(hadley_node);
     let flux_equator = number(cause("flux-equator")).0;
@@ -1521,22 +1506,19 @@ fn the_earth_like_water_cycle() {
         for step in 0..SEASON_STEPS {
             let t = (1.0 - ocean) * profile.land(band, step).0 + ocean * profile.sea(band, step).0;
             let e = water.evaporation(band, step).0;
-            latent += latent_heat(t) * e / steps;
+            latent += latent_heat(Kelvin(t)) * e / steps;
             evaporation += e / steps;
         }
     }
     println!(
         "{}: efficiency {efficiency:.3}, available {available:.2} W m-2, \
          L<E> {latent:.2} W m-2 ({:.2} mm/day), surface light {light:.4} \
-         (Earth {EARTH_SURFACE_LIGHT:.4}), Hadley edge {hadley:.2} deg \
+         (capped: {capped}), Hadley edge {hadley:.2} deg \
          (clamped: {clamps:?}), annual mean flux equator {flux_equator:.2} deg",
         name(r, placement),
         evaporation * DAY.0,
     );
-    assert!(
-        light >= EARTH_SURFACE_LIGHT,
-        "surface light {light} below Earth's {EARTH_SURFACE_LIGHT}"
-    );
+    assert!(!capped, "the cap binds at a surface light of {light}");
     let spin = Second::from(*state.spin.rotation_period.value()).0;
     let earth_spin = TAU / EARTH_ANGULAR_VELOCITY;
     assert_eq!(
