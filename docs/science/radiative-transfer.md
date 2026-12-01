@@ -625,7 +625,9 @@ for the diffuse streams.
   profile, rather than above the air as one pure absorber. Each piece's
   column is the mean of its two levels' ozone times its span; the top
   piece also takes what lies above the top level, so that the pieces add
-  up to the whole column. Its cross-sections are those of 223 K in every
+  up to the whole column. Where the air's column is less than the
+  levels lay out (the trapezoid's own error), every piece is scaled down
+  by the same share instead. Its cross-sections are those of 223 K in every
   layer, merged with the CO₂ and the water under the same overlap as the
   gases'. Ozone at the top of the air alone would have heated the
   stratosphere's levels as if they sat under all of it.

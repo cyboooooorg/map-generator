@@ -682,8 +682,10 @@ pub(crate) struct Air<'a> {
 /// the mean of its two levels' ozone per unit `ln p`
 /// ([`Level::molecules_per_ln_p`]) times its span. The top piece also
 /// holds the rest of the air's column ([`Levels::ozone_cm2`]), the ozone
-/// above the top level, as it holds the air's mass above it: the pieces
-/// hold the whole column.
+/// above the top level, as it holds the air's mass above it. Where the
+/// air's column is less than the levels lay out (the trapezoid's error,
+/// or a column given with the levels), every piece is scaled down by the
+/// same share. Either way the pieces hold the whole column.
 fn ozone_columns(levels: &Levels, pieces: &[Piece]) -> Vec<f64> {
     let per_ln_p: Vec<f64> = levels
         .levels
@@ -694,9 +696,15 @@ fn ozone_columns(levels: &Levels, pieces: &[Piece]) -> Vec<f64> {
         .iter()
         .map(|piece| 0.5 * (per_ln_p[piece.lower] + per_ln_p[piece.lower + 1]) * piece.span)
         .collect();
-    let rest = levels.ozone_cm2 - out.iter().sum::<f64>();
-    if let Some(top) = out.first_mut() {
-        *top = (*top + rest).max(0.0);
+    let laid: f64 = out.iter().sum();
+    let whole = levels.ozone_cm2.max(0.0);
+    if whole >= laid {
+        if let Some(top) = out.first_mut() {
+            *top += whole - laid;
+        }
+    } else {
+        let share = whole / laid;
+        out.iter_mut().for_each(|c| *c *= share);
     }
     out
 }

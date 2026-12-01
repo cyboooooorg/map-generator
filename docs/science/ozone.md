@@ -260,13 +260,20 @@ surface albedo raised to reproduce Earth.
   `crates/science/data/ozone.tsv` (provenance, SHA-256 and terms in
   `crates/science/data/OPACITY.md`). A band holds no ozone past 1.1 µm
   (the file's end) and takes the first band's values before 213 nm.
-- **The layer.** In every band, the column at 223 K lies on top of the
-  air as a pure absorber (`shortwave::Paths::through`): each g-point
-  `g` is a layer of slant depth $D\,\sigma_g N$ ($D$ = 1.66, $N$ the
-  column in molecules per cm², one Dobson unit 2.687e16), of weight
-  $w_g$, placed above the band's paths; g-points whose depth is under
-  0.1 are merged, as for the gases. Without ozone the paths are the same
-  as before, bit for bit.
+- **The layers.** Since #851 the column lies in every layer of the
+  shortwave column, laid out on the U.S. Standard profile as in the
+  infrared (`OzoneProfile`, below): each piece of the column holds the
+  mean of its two levels' ozone per unit $\ln p$ times its span, and the
+  top piece also what lies above the top level, so that the pieces hold
+  the whole column (where the levels lay out more than the column, the
+  trapezoid's error, every piece is scaled down by the same share). In
+  each band, each g-point `g` of the cross-sections at 223 K gives each
+  piece a vertical depth $\sigma_g N_i$ ($N_i$ the piece's column in
+  molecules per cm², one Dobson unit 2.687e16), of weight $w_g$,
+  overlapped at random with CO₂'s and water's g-points
+  (`shortwave::Paths::through`); g-points whose slant depth over the
+  whole column is under 0.1 are merged, as for the gases. Before #851
+  the column lay on top of the air as one pure absorber.
 
 **Ozone's longwave** (issue #704, study 36's second pull request):
 

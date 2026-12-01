@@ -227,6 +227,50 @@ fn the_ozone_in_the_layers_is_the_column() {
     assert!((sum / whole - 1.0).abs() < 1e-6, "{sum} against {whole}");
 }
 
+/// When the air's column ([`Levels::ozone_cm2`]) is less than what its
+/// levels lay in the pieces (the trapezoid's error, or a caller's own
+/// column), every piece is scaled down by the same share rather than the
+/// top piece emptied: the pieces still hold the whole column, laid out
+/// as the levels lay it.
+#[test]
+fn a_thinner_column_scales_the_pieces_down() {
+    let air = PartialPressures {
+        h2o: RELATIVE_HUMIDITY * vapour_saturation_bar(EARTH_SURFACE_K),
+        ..EARTH_AIR
+    };
+    let mut column = levels(
+        &air,
+        EARTH_SURFACE_K,
+        STANDARD_GRAVITY.0,
+        EARTH_OZONE_COLUMN,
+        Profile::SHORTWAVE,
+    )
+    .expect("Earth's air makes a column");
+    let (pieces, _) = pieces(&column);
+    // What the levels lay in each piece: the mean of its two levels'
+    // ozone per unit ln p times its span.
+    let per_ln_p: Vec<f64> = column
+        .levels
+        .iter()
+        .map(|level| level.molecules_per_ln_p(level.ozone_bar) / CM2_PER_M2)
+        .collect();
+    let laid: Vec<f64> = pieces
+        .iter()
+        .map(|p| 0.5 * (per_ln_p[p.lower] + per_ln_p[p.lower + 1]) * p.span)
+        .collect();
+    let in_levels: f64 = laid.iter().sum();
+    for share in [0.5, 0.0] {
+        column.ozone_cm2 = share * in_levels;
+        let columns = ozone_columns(&column, &pieces);
+        for (c, l) in columns.iter().zip(&laid) {
+            assert!(
+                (c - share * l).abs() <= 1e-12 * l,
+                "{share}: {c} against {l}"
+            );
+        }
+    }
+}
+
 /// [`piece_depth_fast`] is [`piece_depth`] in single precision, within
 /// 1e-5 of it (the legacy tolerance), over whole and cut pieces and over
 /// rates that grow, stay, start at zero or fall by nine decades.
