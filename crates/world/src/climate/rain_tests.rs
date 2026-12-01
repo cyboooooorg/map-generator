@@ -180,7 +180,7 @@ fn inland_cells_are_drier() {
     }
 }
 
-/// A ridge inside a continent: the lee cell is land, so the far shadow
+/// A ridge inside a continent: the lee cell is land, so the shadow
 /// (which the sea resets) stays over it.
 #[test]
 fn the_lee_is_drier_than_the_windward_side() {
@@ -274,9 +274,9 @@ fn a_trench_under_the_sea_casts_nothing() {
 /// Definition: the table interpolates the engine's own moist ascent and
 /// scale height, so it must read what the direct computation gives.
 #[test]
-fn the_scale_table_matches_the_direct_ascent() {
+fn the_reach_table_matches_the_direct_ascent() {
     let f = forcing(|_| 288.0, varied);
-    let table = ScaleTable::new(&f, 2000.0);
+    let table = ReachTable::new(&f, 2000.0);
     let (band, step) = (10, 3);
     let air = f.air.partial_pressures();
     let (t, p) = moist_ascent(
@@ -286,8 +286,8 @@ fn the_scale_table_matches_the_direct_ascent() {
         f.gravity,
         Metre(1234.0),
     );
-    let direct = saturation_scale_height(&air, t, p, f.gravity).0;
-    let read = table.scale(step, 1234.0, centre(band));
+    let direct = LEE_FACTOR * saturation_scale_height(&air, t, p, f.gravity).0;
+    let read = table.reach(step, 1234.0, centre(band));
     assert!(direct.is_finite());
     assert!(
         (read - direct).abs() <= 1e-3 * direct,
@@ -295,10 +295,8 @@ fn the_scale_table_matches_the_direct_ascent() {
     );
 }
 
-/// Past a sea, the far shadow is gone: a cell of an island east of a
-/// ridge, across a sea wider than the near shadow, gets the rain of the
-/// same cell with no ridge upwind, while a cell east of the same ridge on
-/// its own land stays dry.
+/// Past a sea, the shadow is gone: a cell of an island east of a ridge,
+/// across a sea, gets the rain of the same cell with no ridge upwind.
 #[test]
 fn the_sea_resets_the_shadow() {
     let grid = Grid::new(24);
@@ -328,9 +326,8 @@ fn the_sea_resets_the_shadow() {
     for s in [0, 5] {
         let with = f64::from(shadowed.at(s, island)) / f64::from(shadowed.at(s, open));
         let without = f64::from(flat.at(s, island)) / f64::from(flat.at(s, open));
-        // The near shadow, 250 km past a 30 km fade, is under 1e-3.
         assert!(
-            (with - without).abs() <= 1e-3 * without,
+            (with - without).abs() <= 1e-6 * without,
             "step {s}: {with} against {without}"
         );
     }

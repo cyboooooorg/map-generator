@@ -62,10 +62,6 @@ const LEE_FACTOR_ROUNDING: f64 = 5e-4;
 /// shadow, `1 + 0.56e-3 · 2500 = 2.40` (the page's fit table).
 const WINDWARD_AT_2_5_KM: f64 = 2.40;
 
-/// Definition: a scale height of 2 km for the identities of the two-part
-/// lee, which hold whatever its value.
-const ANY_SCALE: Metre = Metre(2000.0);
-
 /// Definition: a reach of 1 km for the weights' edge cases.
 const ONE_KM: Metre = Metre(1e3);
 
@@ -111,136 +107,60 @@ fn study_scale_heights_follow_from_their_lapse_rates() {
     }
 }
 
-/// Source: Sequim's distance from the Olympics' crest, 58 km, read on
-/// Minder et al. 2008's Figure 1a (its graticule and 40 km scale bar):
-/// the Sequim COOP station at 48.08° N, 123.04° W, the map's highest
-/// terrain (its maximum, 2.43 km, Mount Olympus) at 47.80° N, 123.70° W,
-/// Sequim lying 57° east of north from the crest, 12° off the
-/// southwesterly wind (`docs/science/precipitation.md`, "How a shadow
-/// fades downwind").
-const SEQUIM_FROM_CREST: f64 = 58e3;
-
-/// Source: the far end of the Southern Alps' transect, 60 km east of the
-/// average crest line, where the eastern plains' gauges lie under 1 m a
-/// year (Wratt et al. 2000, Figure 1b of Roe 2005).
-const SOUTHERN_ALPS_PLAINS: f64 = 60e3;
-
-/// The lee factor of lowlands at sea level `distance` behind a crest of
-/// `crest` metres, with the scale height `scale`: the far height is the
-/// crest, the near one the crest faded over [`NEAR_LEE_LENGTH`].
-fn lee_behind(crest: f64, distance: f64, scale: Metre) -> f64 {
-    let near = crest * (-distance / NEAR_LEE_LENGTH.0).exp();
-    relief_weight(Metre(0.0), Metre(near), Metre(crest), scale)
-}
-
-/// Calibration: the lee factor is fitted on the Olympics' rain shadow at
-/// Sequim, 58 km behind the crest, with no windward weight:
-/// `exp(−h / H_m) · exp(−h e^{−d/L_n} (1/k − 1) / H_m) = 0.133`.
+/// Calibration: the lee factor is fitted on the Olympics' rain shadow,
+/// `exp(−h / (k H_m(T_c))) = 0.133` with no windward weight.
 #[test]
 fn lee_factor_fits_the_olympics() {
     let (base, crest) = OLYMPICS;
     let (t, p, h) = at_crest(base, crest);
-    let near = crest * (-SEQUIM_FROM_CREST / NEAR_LEE_LENGTH.0).exp();
-    let k_fit = 1.0 / (1.0 + (h.0 * (1.0 / OLYMPICS_RATIO).ln() - crest) / near);
+    let k_fit = crest / (h.0 * (1.0 / OLYMPICS_RATIO).ln());
     println!(
-        "Olympics: T_c {:.3} K, p_c {:.5} bar, H_m {:.4} km, near {near:.1} m, k_fit {k_fit:.5}",
+        "Olympics: T_c {:.3} K, p_c {:.5} bar, H_m {:.4} km, k_fit {k_fit:.5}, k H_m {:.4} km",
         t.0,
         p.0,
         h.0 / KM,
+        k_fit * h.0 / KM
     );
     assert!(
         (LEE_FACTOR - k_fit).abs() <= LEE_FACTOR_ROUNDING,
         "{LEE_FACTOR} vs {k_fit}"
     );
-    let sequim = lee_behind(crest, SEQUIM_FROM_CREST, h);
-    assert!(
-        (sequim - OLYMPICS_RATIO).abs() < 1e-3,
-        "Sequim's lee {sequim}"
-    );
 }
 
-/// Source: the Southern Alps' lee bound holds with the fitted `k` at the
-/// foot of the lee and at the far end of the transect, 60 km from the
-/// crest line (the southern Andes' is printed: the page lists its
-/// failure far from the crest as a departure).
+/// Source: the Southern Alps' lee bound holds with the fitted `k` (the
+/// southern Andes' is printed: the page lists its failure as a
+/// departure).
 #[test]
 fn lee_factor_against_the_other_ranges() {
     let (base, crest, bound) = SOUTHERN_ALPS;
     let (t, _, h) = at_crest(base, crest);
-    let windward = relief_weight(Metre(crest), Metre(0.0), Metre(0.0), h);
-    for distance in [0.0, SOUTHERN_ALPS_PLAINS] {
-        let alps = lee_behind(crest, distance, h) / windward;
-        println!(
-            "Southern Alps: T_c {:.3} K, H_m {:.4} km, {:.0} km: ratio {alps:.4} against < {bound}",
-            t.0,
-            h.0 / KM,
-            distance / KM
-        );
-        assert!(alps < bound, "{distance} m: {alps} vs {bound}");
-    }
-}
-
-/// Definition: just behind a crest the near and far heights are the same
-/// shadow `h_r`, and the two-part lee is the one-part law
-/// `exp(−h_r / (k H_m))`; with no near shadow left, it is Smith's
-/// `exp(−h_r / H_m)`, one minus the drying ratio.
-#[test]
-fn the_two_parts_meet_the_one_part_law() {
-    let scale = ANY_SCALE;
-    for (rise, shadow) in [(0.0, 2430.0), (800.0, 1200.0), (0.0, 0.0)] {
-        let windward = 1.0 + WINDWARD_GRADIENT * rise;
-        let behind = relief_weight(Metre(rise), Metre(shadow), Metre(shadow), scale);
-        let one_part = windward * (-shadow / (LEE_FACTOR * scale.0)).exp();
-        assert!(
-            (behind - one_part).abs() <= ROUND_OFF * one_part,
-            "{behind} vs {one_part}"
-        );
-        let far = relief_weight(Metre(rise), Metre(0.0), Metre(shadow), scale);
-        let drying = windward * (-shadow / scale.0).exp();
-        assert!(
-            (far - drying).abs() <= ROUND_OFF * drying,
-            "{far} vs {drying}"
-        );
-    }
-}
-
-/// Definition: the near shadow's length is the drift `U (τ_c + τ_f)`, and
-/// the near term alone fades by `e` over it.
-#[test]
-fn the_near_shadow_fades_over_the_drift() {
-    let drift = DRIFT_WIND.0 * 2.0 * CLOUD_DELAY.0;
-    assert!((NEAR_LEE_LENGTH.0 - drift).abs() < ROUND_OFF * drift);
-    let scale = ANY_SCALE;
-    let at = |d: f64| lee_behind(1000.0, d, scale) / (-1000.0 / scale.0).exp();
-    let (crest, one, two) = (
-        at(0.0).ln(),
-        at(NEAR_LEE_LENGTH.0).ln(),
-        at(2.0 * NEAR_LEE_LENGTH.0).ln(),
+    let reach = Metre(LEE_FACTOR * h.0);
+    let alps = relief_weight(Metre(0.0), Metre(crest), reach)
+        / relief_weight(Metre(crest), Metre(0.0), reach);
+    println!(
+        "Southern Alps: T_c {:.3} K, H_m {:.4} km, ratio {alps:.4} against < {bound}",
+        t.0,
+        h.0 / KM
     );
-    assert!(crest < one && one < two && two < 0.0);
-    assert!(
-        (one / crest - (-1.0_f64).exp()).abs() < 1e-9,
-        "{one} {crest}"
-    );
+    assert!(alps < bound, "{alps} vs {bound}");
 }
 
 /// Definition: the inland decay is `exp(−d / L)` and the relief weight
-/// `(1 + g h_w)` times the lee factor, a lee factor of 1 where the scale
-/// height is not a positive length.
+/// `(1 + g h_w) exp(−h_r / reach)`, a lee factor of 1 where the reach is
+/// not a positive length.
 #[test]
 fn decay_and_weight() {
     assert!((inland_decay(Metre(0.0)) - 1.0).abs() < ROUND_OFF);
     assert!((inland_decay(DECAY_LENGTH) - (-1.0_f64).exp()).abs() < ROUND_OFF);
     assert!(inland_decay(Metre(f64::INFINITY)).abs() < ROUND_OFF);
-    let none = Metre(0.0);
-    assert!((relief_weight(none, none, none, ONE_KM) - 1.0).abs() < ROUND_OFF);
-    let windward = relief_weight(Metre(SOUTHERN_ALPS.1), none, none, ONE_KM);
+    assert!((relief_weight(Metre(0.0), Metre(0.0), ONE_KM) - 1.0).abs() < ROUND_OFF);
+    let windward = relief_weight(Metre(SOUTHERN_ALPS.1), Metre(0.0), ONE_KM);
     assert!(
         (windward - WINDWARD_AT_2_5_KM).abs() < ROUND_OFF,
         "{windward}"
     );
     for reach in [f64::INFINITY, f64::NAN, 0.0] {
-        let w = relief_weight(none, ONE_KM, ONE_KM, Metre(reach));
+        let w = relief_weight(Metre(0.0), ONE_KM, Metre(reach));
         assert!((w - 1.0).abs() < ROUND_OFF, "reach {reach}: {w}");
     }
 }

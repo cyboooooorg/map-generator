@@ -3,10 +3,6 @@ use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
 const RADIUS: Metre = Metre(1.0e6);
 
-/// Definition: a near length so long that the near shadow does not fade
-/// over the scenes' windows (the far and near heights then agree).
-const NO_FADE: Metre = Metre(f64::INFINITY);
-
 /// No sea anywhere.
 fn dry(grid: &Grid) -> Vec<bool> {
     vec![false; grid.cell_count()]
@@ -146,17 +142,8 @@ fn a_window_takes_a_parallel_once_and_a_pole_point_alone() {
     assert_eq!(row_of(&odd, odd.point(pole)), row_count(&odd) - 1);
     let surface: Vec<f32> = (0..odd.cell_count()).map(|k| (k % 7) as f32).collect();
     for hadley in [0.0, FRAC_PI_2] {
-        let w = upwind(
-            &odd,
-            RADIUS,
-            &surface,
-            &dry(&odd),
-            Radian(hadley),
-            RADIUS,
-            NO_FADE,
-        );
-        assert_eq!((w.far[pole], w.near[pole]), (0.0, 0.0));
-        assert_eq!(w.crest[pole], surface[pole]);
+        let w = upwind(&odd, RADIUS, &surface, &dry(&odd), Radian(hadley), RADIUS);
+        assert_eq!((w.shadow[pole], w.crest[pole]), (0.0, surface[pole]));
     }
 }
 
@@ -208,10 +195,10 @@ impl Scene {
     }
 
     fn upwind(&self, hadley: f64, window: Metre) -> Upwind {
-        self.upwind_over(hadley, window, &dry(&self.grid), NO_FADE)
+        self.upwind_over(hadley, window, &dry(&self.grid))
     }
 
-    fn upwind_over(&self, hadley: f64, window: Metre, wet: &[bool], near: Metre) -> Upwind {
+    fn upwind_over(&self, hadley: f64, window: Metre, wet: &[bool]) -> Upwind {
         upwind(
             &self.grid,
             RADIUS,
@@ -219,13 +206,7 @@ impl Scene {
             wet,
             Radian(hadley),
             window,
-            near,
         )
-    }
-
-    /// One cell's length along the parallel, m.
-    fn cell(&self) -> f64 {
-        RADIUS.0 * cell_angle(&self.grid)
     }
 }
 
@@ -247,17 +228,16 @@ fn a_one_cell_ridge_is_never_missed() {
         let w = s.upwind(0.0, s.window);
         for i in 2..=5 {
             let k = s.at(i);
-            assert_eq!((w.far[k], w.crest[k]), (2000.0, 2000.0), "cell {i}");
-            assert_eq!(w.near[k], 2000.0, "cell {i}");
+            assert_eq!((w.shadow[k], w.crest[k]), (2000.0, 2000.0), "cell {i}");
         }
-        assert_eq!((w.far[s.at(-3)], w.near[s.at(-3)]), (0.0, 0.0));
+        assert_eq!(w.shadow[s.at(-3)], 0.0);
         // Easterlies: the sides swap.
         let e = s.upwind(FRAC_PI_2, s.window);
         for i in -5..=-2 {
             let k = s.at(i);
-            assert_eq!((e.far[k], e.crest[k]), (2000.0, 2000.0), "cell {i}");
+            assert_eq!((e.shadow[k], e.crest[k]), (2000.0, 2000.0), "cell {i}");
         }
-        assert_eq!(e.far[s.at(3)], 0.0);
+        assert_eq!(e.shadow[s.at(3)], 0.0);
     }
 }
 
@@ -266,8 +246,8 @@ fn the_window_stops_at_its_length() {
     for s in scenes() {
         let one = Metre(RADIUS.0 * cell_angle(&s.grid));
         let w = s.upwind(0.0, one);
-        assert_eq!((w.far[s.at(4)], w.near[s.at(4)]), (0.0, 0.0));
-        assert_eq!(w.far[s.at(1)], 2000.0);
+        assert_eq!(w.shadow[s.at(4)], 0.0);
+        assert_eq!(w.shadow[s.at(1)], 2000.0);
     }
 }
 
@@ -310,7 +290,6 @@ fn the_sweep_reads_what_the_walk_read() {
         &dry(&grid),
         Radian(hadley),
         Metre(RADIUS.0 * reach),
-        NO_FADE,
     );
     let crest_from = |p: [f64; 3], k: usize, east: bool, r: f64| {
         walk_window(&grid, p, k, east, r)
@@ -318,7 +297,7 @@ fn the_sweep_reads_what_the_walk_read() {
             .fold(surface[k], |a, &c| a.max(surface[c]))
     };
     let mut moved = 0;
-    for (k, (&crest, &shadow)) in new.crest.iter().zip(&new.far).enumerate() {
+    for (k, (&crest, &shadow)) in new.crest.iter().zip(&new.shadow).enumerate() {
         let p = grid.point(k);
         let east = p[2].abs() < hadley.sin();
         assert_eq!(shadow, crest - surface[k], "cell {k}");
@@ -346,7 +325,7 @@ fn the_sweep_reads_what_the_walk_read() {
 }
 
 #[test]
-fn a_sea_gap_resets_the_far_shadow() {
+fn a_sea_gap_resets_the_shadow() {
     for s in scenes() {
         // A sea from 1.5 to 3.5 cells east of the ridge, at every latitude.
         let wet: Vec<bool> = (0..s.grid.cell_count())
@@ -357,83 +336,43 @@ fn a_sea_gap_resets_the_far_shadow() {
                 (1.5..3.5).contains(&along)
             })
             .collect();
-        let near = Metre(2.0 * s.cell());
-        let w = s.upwind_over(0.0, s.window, &wet, near);
-        // Before the sea the crest's shadow is whole; past it, the far
-        // shadow is gone and only the near one, faded, is left.
-        assert_eq!(w.far[s.at(1)], 2000.0);
-        for i in 4..=6 {
-            let k = s.at(i);
-            assert_eq!(w.far[k], 0.0, "cell {i}");
-            assert!(
-                w.near[k] > 0.0 && w.near[k] < 2000.0,
-                "cell {i}: {}",
-                w.near[k]
-            );
+        let w = s.upwind_over(0.0, s.window, &wet);
+        // Before the sea the crest's shadow is whole; on the sea and past
+        // it, it is gone.
+        assert_eq!(w.shadow[s.at(1)], 2000.0);
+        for i in 2..=6 {
+            assert_eq!(w.shadow[s.at(i)], 0.0, "cell {i}");
         }
-        // The sea cells themselves keep no far shadow either.
-        assert_eq!(w.far[s.at(2)], 0.0);
-        // Without the sea, the same cells keep the crest's far shadow.
-        let open = s.upwind_over(0.0, s.window, &dry(&s.grid), near);
-        assert_eq!(open.far[s.at(5)], 2000.0);
-        assert_eq!(open.near[s.at(5)], w.near[s.at(5)]);
-    }
-}
-
-#[test]
-fn the_near_shadow_fades_downwind() {
-    for s in scenes() {
-        let length = 2.0 * s.cell();
-        let w = s.upwind_over(0.0, s.window, &dry(&s.grid), Metre(length));
-        let mut last = f32::INFINITY;
-        for i in 1..=6 {
-            let k = s.at(i);
-            let near = w.near[k];
-            assert!(near < last, "cell {i}: {near} after {last}");
-            assert!(near <= w.far[k], "cell {i}");
-            // The ridge's axis is `i` cells upwind; its cells reach up to a
-            // cell east of the axis (a centre within half a cell, a cell up
-            // to one wide), and the cell's sample is up to half a sample
-            // (a quarter of a cell) off: 1.5 cells either way.
-            let fade = |cells: f64| 2000.0 * (-cells * s.cell() / length).exp();
-            let i = f64::from(i);
-            assert!(
-                (fade(i + 1.5)..=fade(i - 1.5)).contains(&f64::from(near)),
-                "cell {i}: {near}"
-            );
-            last = near;
-        }
+        // Without the sea, the same cells keep the crest's shadow.
+        let open = s.upwind(0.0, s.window);
+        assert_eq!(open.shadow[s.at(5)], 2000.0);
     }
 }
 
 /// The sweep against a direct walk of the same ring samples, on varied
-/// heights with seas: the far shadow walks upwind to the first sea sample
-/// within the window, the near one takes the highest faded height of the
-/// whole window.
+/// heights with seas: the shadow walks upwind to the first sea sample
+/// within the window.
 #[test]
 fn the_sweep_matches_a_direct_walk_of_the_ring() {
     let grid = Grid::new(24);
     let n = grid.cell_count();
-    let surface: Vec<f32> = (0..n).map(|k| ((k * 37) % 11) as f32 * 250.0).collect();
     let wet: Vec<bool> = (0..n).map(|k| (k * 13) % 7 == 0).collect();
     let surface: Vec<f32> = (0..n)
-        .map(|k| if wet[k] { 0.0 } else { surface[k] })
+        .map(|k| {
+            if wet[k] {
+                0.0
+            } else {
+                ((k * 37) % 11) as f32 * 250.0
+            }
+        })
         .collect();
-    let (hadley, window, length) = (PI / 6.0, Metre(RADIUS.0 * 0.6), Metre(RADIUS.0 * 0.05));
-    let w = upwind(
-        &grid,
-        RADIUS,
-        &surface,
-        &wet,
-        Radian(hadley),
-        window,
-        length,
-    );
+    let (hadley, window) = (PI / 6.0, Metre(RADIUS.0 * 0.6));
+    let w = upwind(&grid, RADIUS, &surface, &wet, Radian(hadley), window);
     let rings = rings(&grid);
     for k in 0..n {
         let p = grid.point(k);
         let h = surface[k];
-        let (mut far, mut near) = (h, 0.0_f64);
+        let (mut top, mut crest) = (h, h);
         if let Some(ring) = &rings[row_of(&grid, p)] {
             let m = ring.cells.len();
             let j = ring.sample_of(p);
@@ -447,17 +386,12 @@ fn the_sweep_matches_a_direct_walk_of_the_ring() {
                 }];
                 land &= !wet[c];
                 if land {
-                    far = far.max(surface[c]);
+                    top = top.max(surface[c]);
                 }
-                let d = i as f64 * ring.arc * RADIUS.0;
-                near = near.max(f64::from(surface[c] - h) * (-d / length.0).exp());
+                crest = crest.max(surface[c]);
             }
         }
-        assert_eq!(w.far[k], far - h, "cell {k}");
-        assert!(
-            (f64::from(w.near[k]) - near).abs() <= 1e-3,
-            "cell {k}: {} vs {near}",
-            w.near[k]
-        );
+        assert_eq!(w.shadow[k], top - h, "cell {k}");
+        assert_eq!(w.crest[k], crest, "cell {k}");
     }
 }

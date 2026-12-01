@@ -6,8 +6,7 @@
 //! out).
 
 use science::energy_balance::orography::{
-    BASE_RADIUS, NEAR_LEE_LENGTH, UPWIND_WINDOW, inland_decay, relief_weight,
-    saturation_scale_height,
+    BASE_RADIUS, LEE_FACTOR, UPWIND_WINDOW, inland_decay, relief_weight, saturation_scale_height,
 };
 use science::radiation::column::moist_ascent;
 use science::units::{Metre, Pascal};
@@ -18,9 +17,8 @@ use super::{Forcing, band_of, band_value, local_rise, upwind};
 use crate::grid::Grid;
 use crate::stats::distance_to;
 
-/// Definition: the height between two rows of the scale table, 100 m
-/// (the table's numerical resolution; the scale height is linear between
-/// rows).
+/// Definition: the height between two rows of the reach table, 100 m
+/// (the table's numerical resolution; the reach is linear between rows).
 const REACH_STEP: f64 = 100.0;
 
 /// The precipitation of every cell of a grid at each of the
@@ -64,18 +62,18 @@ impl Rain {
     }
 }
 
-/// The saturation scale height at the crest `H_m` by step, height and
-/// band: `H_m` of the moist adiabat that rises from the sea row's
-/// temperature and the surface pressure, read every [`REACH_STEP`].
-struct ScaleTable {
+/// The lee's reach `LEE_FACTOR · H_m` by step, height and band: `H_m` of
+/// the moist adiabat that rises from the sea row's temperature and the
+/// surface pressure, read every [`REACH_STEP`].
+struct ReachTable {
     levels: usize,
     /// Step `s`, level `j` at `s × levels + j`; one reach per band.
     rows: Vec<[f64; ZONAL_BANDS]>,
 }
 
-impl ScaleTable {
+impl ReachTable {
     /// The table up to the height `top`, m.
-    fn new(forcing: &Forcing, top: f64) -> ScaleTable {
+    fn new(forcing: &Forcing, top: f64) -> ReachTable {
         // One level above `top`, so a height just under it has a neighbour.
         let levels = (top / REACH_STEP).ceil() as usize + 2;
         let air = forcing.air.partial_pressures();
@@ -92,18 +90,18 @@ impl ScaleTable {
                 let (mut t, mut p) = (sea, forcing.pressure);
                 for j in 0..levels {
                     let h = saturation_scale_height(&air, t, p, forcing.gravity);
-                    rows[step * levels + j][band] = h.0;
+                    rows[step * levels + j][band] = LEE_FACTOR * h.0;
                     (t, p) = moist_ascent(&air, t, p, forcing.gravity, Metre(REACH_STEP));
                 }
             }
         }
-        ScaleTable { levels, rows }
+        ReachTable { levels, rows }
     }
 
-    /// The scale height at the height `z` (m, 0 or more) and `x = sin φ`
-    /// at `step`: linear in `z` between rows, then [`band_value`] between
+    /// The reach at the height `z` (m, 0 or more) and `x = sin φ` at
+    /// `step`: linear in `z` between rows, then [`band_value`] between
     /// band centres. Not finite where a row it reads is not.
-    fn scale(&self, step: usize, z: f64, x: f64) -> f64 {
+    fn reach(&self, step: usize, z: f64, x: f64) -> f64 {
         let at = (z / REACH_STEP).max(0.0);
         let j = (at.floor() as usize).min(self.levels - 2);
         let (lower, upper) = (
@@ -123,11 +121,11 @@ impl ScaleTable {
 /// ([`band_value`] of the engine's `E + net`, at least 0), weighted by
 /// the inland decay of its distance to the sea and by the relief weight
 /// of its relief: the rise above its local base ([`local_rise`] within
-/// [`BASE_RADIUS`]), the far and near shadows and the crest of its upwind
-/// window ([`upwind`], the near shadow fading over [`NEAR_LEE_LENGTH`],
-/// the far one stopping at the sea), over a surface whose sea cells stand
-/// at 0, so a trench casts no shadow. The saturation scale height is read
-/// from the scale table at the window's crest. Each band is then scaled so that
+/// [`BASE_RADIUS`]), the shadow and the crest of its upwind window
+/// ([`upwind`], the shadow over the land since the sea only: the sea
+/// resets the air), over a surface whose sea cells stand at 0, so a
+/// trench casts no shadow. The lee's reach is read from the
+/// reach table at the window's crest. Each band is then scaled so that
 /// the area-weighted mean of its cells is the engine's `P_b`. Where the
 /// weights of a band vanish (no sea, an infinite decay), the decay is
 /// dropped, then the band rain, then the relief, so the band still keeps
@@ -162,11 +160,10 @@ pub fn precipitation(
         &wet,
         water.hadley_edge(),
         UPWIND_WINDOW,
-        NEAR_LEE_LENGTH,
     );
     let rise = local_rise(grid, radius, &surface, BASE_RADIUS);
     let top = wind.crest.iter().fold(0.0_f32, |a, &c| a.max(c));
-    let table = ScaleTable::new(forcing, f64::from(top));
+    let table = ReachTable::new(forcing, f64::from(top));
     let xs: Vec<f64> = (0..cells).map(|k| grid.point(k)[2]).collect();
     let bands: Vec<usize> = xs.iter().map(|&x| band_of(x)).collect();
     let areas: Vec<f64> = (0..cells).map(|k| grid.area(k)).collect();
@@ -183,18 +180,15 @@ pub fn precipitation(
         let mut sums = [[0.0; 4]; ZONAL_BANDS];
         for k in 0..cells {
             local[k] = band_value(&engine, xs[k]).max(0.0);
-            let (near, far) = (wind.near[k], wind.far[k]);
-            relief[k] = if near > 0.0 || far > 0.0 {
-                let scale = table.scale(step, f64::from(wind.crest[k].max(0.0)), xs[k]);
+            relief[k] = if wind.shadow[k] > 0.0 {
+                let reach = table.reach(step, f64::from(wind.crest[k].max(0.0)), xs[k]);
                 relief_weight(
                     Metre(f64::from(rise[k])),
-                    Metre(f64::from(near)),
-                    Metre(f64::from(far)),
-                    Metre(scale),
+                    Metre(f64::from(wind.shadow[k])),
+                    Metre(reach),
                 )
             } else {
-                let none = Metre(0.0);
-                relief_weight(Metre(f64::from(rise[k])), none, none, Metre(f64::NAN))
+                relief_weight(Metre(f64::from(rise[k])), Metre(0.0), Metre(f64::NAN))
             };
             let a = areas[k];
             let s = &mut sums[bands[k]];

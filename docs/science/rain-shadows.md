@@ -324,18 +324,16 @@ called from the moisture pass of
 ### Where it departs from the science
 
 - **The depth of the shadow is tuned, not derived.** Study 44 changes
-  this: the lee's rain is $\exp(-h_\text{far} / H_m)\,
-  \exp(-h_\text{near} (1/k - 1) / H_m)$ of the windward rain, with
-  $h_\text{far}$ the height of the highest land upwind since the sea
-  (within 600 km) above the cell, $h_\text{near}$ the highest height
-  upwind faded over 30 km, $H_m$ the saturation scale
-  height at the crest's temperature and $k = 0.161$ fitted on the
-  Olympics' shadow at Sequim, 58 km behind the crest (Minder et al.
-  2008, source 20;
-  [precipitation](precipitation.md#how-a-shadow-fades-downwind)); the 80 % humidity of sea air becomes the model
+  this: the lee's rain is $\exp(-h_r / (k H_m))$ of the windward rain,
+  with $h_r$ the height of the highest land upwind within 600 km above
+  the cell, up to the sea, which resets it
+  ([precipitation](precipitation.md#how-a-shadow-fades-downwind)),
+  $H_m$ the saturation scale
+  height at the crest's temperature and $k = 0.570$ fitted on the
+  Olympics' shadow (Minder et al. 2008, source 20); the 80 % humidity of sea air becomes the model
   assumption of Siler, Roe & Armour (2018, source 18). The new law is also a
-  calibration, and the southern Andes' shadow, far from the crest, is
-  deeper than it gives
+  calibration, and the southern Andes' shadow is 3.5 times deeper than
+  it gives
   ([precipitation](precipitation.md#departures)). The legacy figures:
   the lee 80 km behind a
   3 km range gets 0.41 of the rain of flat ground, and 0.49 at 500 km. What
