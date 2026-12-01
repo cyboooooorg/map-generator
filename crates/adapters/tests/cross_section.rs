@@ -105,7 +105,7 @@ fn a_thin_layer_is_widened_to_two_pixels_with_a_note() {
     let svg = cross_section_svg(&planet(), &earth_like()).unwrap();
     let radii = drawn_radii(&svg);
     assert!((radii[0] - radii[1] - 2.0).abs() < 1e-9, "{radii:?}");
-    assert!(svg.contains("drawn 2 px thick"));
+    assert!(svg.contains("drawn 2 px thick where there is room"));
 }
 
 #[test]
@@ -179,6 +179,7 @@ fn radii_out_of_order_fail_with_the_contract_code() {
     ];
     let error = cross_section_svg(&planet(), &profile(&specs)).unwrap_err();
     assert!(matches!(error, CrossSectionError::Invalid(_)), "{error}");
+    assert_eq!(error.to_string(), "contract.layers-not-ordered");
 }
 
 #[test]
@@ -187,10 +188,8 @@ fn a_radius_not_above_the_centre_fails() {
     for km in [0.0, -1.0] {
         let specs = [(km, Material::Rock, MatterState::Solid, None)];
         let error = cross_section_svg(&planet(), &profile(&specs)).unwrap_err();
-        assert!(
-            matches!(error, CrossSectionError::Invalid(_)),
-            "{km}: {error}"
-        );
+        assert!(matches!(error, CrossSectionError::Radius), "{km}: {error}");
+        assert_eq!(error.to_string(), "adapters.cross-section.radius");
     }
 }
 

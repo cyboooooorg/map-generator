@@ -82,8 +82,9 @@ issue #772). The body is a half disc cut along its vertical diameter, the
 centre on the left; each layer is a nested half disc at its true
 radius, coloured by material and state, or by zone for a star (its
 layers are all plasma and differ by energy transport). A layer
-thinner than 2 px is drawn 2 px thick, pushed inward from the surface
-down so the outer radius stays exact, and a note says so. The legend
+thinner than 2 px is drawn 2 px thick where there is room, pushed
+inward from the surface down so the outer radius stays exact (never
+past the centre), and a note says so. The legend
 lists every layer from the surface in: its label from the English
 text catalogue (`layer_label`: "Iron, liquid", "Plasma, convective
 zone"), its inner and outer radii and thickness in km, and its share
@@ -118,6 +119,7 @@ that text.
 | `adapters.store.key-mismatch` | | A world put under a key that does not describe it |
 | `adapters.export.io` | the OS's text | An export file could not be written |
 | `adapters.cross-section.empty` | | A cross-section of a profile without layers |
+| `adapters.cross-section.radius` | | A cross-section whose innermost layer does not end above the centre |
 | `adapters.cross-section.io` | the OS's text | A cross-section file could not be written |
 
 ## Ports

@@ -42,8 +42,10 @@ const FALLBACK: &str = "#999999";
 pub enum CrossSectionError {
     /// The profile has no layer.
     Empty,
-    /// The profile breaks the contract (radii not rising from the
-    /// centre); shows the contract's code.
+    /// The innermost layer's outer radius is not above the centre.
+    Radius,
+    /// The profile fails `InteriorProfile::validate` (radii not
+    /// increasing); shows the contract's code.
     Invalid(ContractError),
     /// The file or its directory could not be written.
     Io(io::Error),
@@ -53,6 +55,7 @@ impl fmt::Display for CrossSectionError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Empty => write!(f, "adapters.cross-section.empty"),
+            Self::Radius => write!(f, "adapters.cross-section.radius"),
             Self::Invalid(error) => write!(f, "{error}"),
             Self::Io(error) => write!(f, "adapters.cross-section.io: {error}"),
         }
@@ -141,7 +144,7 @@ pub fn cross_section_svg(
     if widened {
         let _ = writeln!(
             svg,
-            r#"<text x="{LEGEND_X}" y="{note}" font-style="italic">Rings thinner than {MIN_RING} px are drawn {MIN_RING} px thick; the numbers are true.</text>"#
+            r#"<text x="{LEGEND_X}" y="{note}" font-style="italic">Rings thinner than {MIN_RING} px are drawn {MIN_RING} px thick where there is room; the numbers are true.</text>"#
         );
     }
     svg.push_str("</svg>\n");
@@ -176,7 +179,7 @@ fn checked_radii(profile: &InteriorProfile) -> Result<Vec<f64>, CrossSectionErro
         .map(|layer| layer.outer_radius.value().0)
         .collect();
     if radii[0] <= 0.0 {
-        return Err(CrossSectionError::Invalid(ContractError::LayersNotOrdered));
+        return Err(CrossSectionError::Radius);
     }
     Ok(radii)
 }
@@ -267,4 +270,14 @@ fn escape(text: &str) -> String {
         .replace('<', "&lt;")
         .replace('>', "&gt;")
         .replace('"', "&quot;")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::escape;
+
+    #[test]
+    fn text_is_escaped_for_svg() {
+        assert_eq!(escape(r#"a & <b> "c""#), "a &amp; &lt;b&gt; &quot;c&quot;");
+    }
 }

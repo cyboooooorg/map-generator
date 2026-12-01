@@ -67,6 +67,7 @@ fn every_export_error_displays_its_code() {
 fn every_cross_section_error_displays_its_code() {
     assert_error_codes!(CrossSectionError {
         CrossSectionError::Empty => CrossSectionError::Empty => "adapters.cross-section.empty",
+        CrossSectionError::Radius => CrossSectionError::Radius => "adapters.cross-section.radius",
         CrossSectionError::Invalid(_)
             => CrossSectionError::Invalid(ContractError::LayersNotOrdered)
             => ContractError::LayersNotOrdered.to_string(),

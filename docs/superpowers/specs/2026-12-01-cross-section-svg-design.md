@@ -64,7 +64,9 @@ Issue #864, step 47 of T0 (#602). Design section "Cross-sections" of
     `<body slug>-interior.svg` (`MGS-00042-b-interior.svg`) through the
     staged `write_atomic`.
   - `CrossSectionError`: `Empty` (`adapters.cross-section.empty`, no
-    layer), `Invalid(ContractError)` (the profile fails
+    layer), `Radius` (`adapters.cross-section.radius`, the innermost
+    layer does not end above the centre, a rule `validate` lacks),
+    `Invalid(ContractError)` (the profile fails
     `InteriorProfile::validate`, e.g. radii not increasing; shows the
     contract's own code), `Io(io::Error)`
     (`adapters.cross-section.io: …`). The profile is checked before

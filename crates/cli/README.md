@@ -59,6 +59,9 @@ the SVG cross-section of each body's interior layers at its present:
 without an interior profile gets no file. The files are written once
 the system is drawn and before the JSON or the explanation is made, so
 they are written with `--explain` too, and not when the draw fails.
+Existing files of the same name are overwritten; other files in `DIR`
+(the planets of an earlier, larger draw) are left as they are, and a
+write that fails part-way leaves the bodies written before it.
 
 ```bash
 map-generator system --seed 42 --cross-sections cuts > system.json
@@ -207,8 +210,9 @@ generator's, so a new engine never reads an old cache entry.
 shows that library's
 own code (`system.*`, `contract.*`, `world.*`, `adapters.*`…). The
 `--explain` codes are listed under [Explaining a value](#explaining-a-value),
-the `world` command's under [The `world` command](#the-world-command); the
-others are:
+the `world` command's under [The `world` command](#the-world-command),
+the ones `--cross-sections` adds under [Cross-sections](#cross-sections);
+the others are:
 
 | Code | Parameters | When |
 | --- | --- | --- |
