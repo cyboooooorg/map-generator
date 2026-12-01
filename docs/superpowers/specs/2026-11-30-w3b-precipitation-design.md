@@ -313,11 +313,54 @@ for the user.
 - **The world `FORMAT`** is bumped only if adding three fields needs it
   under the catalogue's rules; the plan checks.
 
+## PR 2: calls settled before the plan (mine, approved 2026-12-01)
+
+After PR 1 merged (main a486d192, system 11) and a recon of
+`world::climate`. World version 6 reconfirmed with mapgen3.
+
+- **H_m in `science`.** A law `saturation_scale_height(air, T, p, g)`,
+  `1 / ((α − 1/T) Γ_m)` with `α = L / (R_v T²)` and the engine's own
+  `moist_lapse_rate` (one code path). The study's 2.15 km at 273 K does
+  not follow from that formula (about 2.45 km with the engine's Γ_m);
+  `k` is refit so that `k · H_m(T_c) = 1.21 km` at the Olympics, the
+  page's calibration table recomputed, Wiki study 44 updated (H_m, `k`,
+  § 10), #856 closed.
+- **`Forcing`** carries the published `ZonalWater` (optional), the dry
+  air's partial pressures, `p_s` and `g`, read in `Forcing::read`.
+- **Wind is per cell, not per step.** `Φ_w` is one annual value, so the
+  direction (easterly where `|φ| < Φ_w`) and the upwind window (600 km
+  along the parallel) depend on the cell only: `h_w` and `h_r` are
+  computed once per cell, on a precomputed east and west step index
+  over the grid's neighbours (the builder's question, settled). Only
+  `H_m(T_c)` varies by step.
+- **`T_c`** is the band's sea row at the step (`band_value` at the
+  cell's latitude), at the datum, carried up `Γ_m` to the crest's
+  height (the highest cell of the window). A sea cell's height is 0.
+- **Band to cell and renormalisation.** `P` interpolated by
+  `band_value`, clamped at 0 (the poleward extrapolation can go
+  negative), times the two weights, then scaled per band and step so
+  that the band's area mean equals the engine's `P` (1e-6 relative).
+  The slope inside the band is kept; a band with `P = 0` stays dry.
+- **Storage range.** `climate.precipitation.wettest` is a step value,
+  so the range is set by the wettest calendar month on record: 9300 mm
+  at Cherrapunji, July 1861 (WMO, Guide to Hydrological Practices, WMO
+  No. 168, 5th ed., 1994, through the Bureau of Meteorology's table of
+  world record rainfalls), that is `9300 / (31 · 86400)` = 3.47·10⁻³
+  kg m⁻² s⁻¹; the range is 0 to that. A value past it is clamped and
+  noted (`world.climate.precipitation-clamped`), as #841 does.
+- **No water cycle:** no precipitation fields, the non-fatal note
+  `world.climate.no-water-cycle`.
+- **PNG:** one precipitation ramp on a fixed scale (worlds compare).
+  #839 (temperature ramp scaled to the body) stays out: step 42 of T0
+  (#602), after #798 (user, 2026-12-01).
+- **Cost:** `generation-profiler` measures the world before and after.
+
 ## Left to the builder
 
 - The exact signature changes of `seasonal()` / `Profile` for the edge
   values, and where the shortwave budget reaches `zonal_of`.
-- The storage range of the precipitation fields, with its source.
+- The storage range of the precipitation fields, with its source
+  (settled above).
 - Whether the upwind search walks the grid or a precomputed row index.
 
 ## Documentation
