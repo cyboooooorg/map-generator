@@ -7,6 +7,7 @@
 use super::*;
 use crate::balance::{self, EARTH_MOIST_PLATEAU, PLATEAU_SURFACES, SIMPSON_NAKAJIMA_W_M2};
 use crate::constants::{MARS_SURFACE_GRAVITY, STANDARD_GRAVITY, STEFAN_BOLTZMANN};
+use crate::radiation::gases::H2O_MOLAR_MASS;
 use crate::radiation::gases::heat_capacity::STANDARD_TEMPERATURE;
 use crate::radiation::ozone::EARTH_OZONE_COLUMN;
 use crate::radiation::test_points::{
@@ -1619,5 +1620,80 @@ fn a_column_cools_through_its_gases_critical_points_finite() {
             cache,
         );
         assert!(out.is_finite() && out > 0.0, "{surface} K: {out} W/m²");
+    }
+}
+
+/// Source: study 44 § 5 (Wiki), derived values, K/km, 273-300 K, as the
+/// page prints them: from its own script, not the engine's; printed next
+/// to the engine's, never asserted (no source gives a tolerance, and the
+/// study's script is lost).
+const STUDY_44_MOIST_LAPSE_K_KM: [(f64, f64); 5] = [
+    (273.0, 5.92),
+    (280.0, 5.69),
+    (283.0, 5.35),
+    (288.0, 4.82),
+    (300.0, 3.83),
+];
+
+fn moist_lapse_of_earth(t: f64) -> f64 {
+    moist_lapse_rate(&EARTH_AIR, Kelvin(t), Bar(1.013_25), EARTH)
+}
+
+/// The AMS Glossary of Meteorology's closed form of the
+/// saturation-adiabatic lapse rate, K/m, `Γ_m = g (1 + L r_s / (R_d T)) /
+/// (c_pd + L² r_s ε / (R_d T²))`, at `t` and 1 atm of Earth's dry air, from
+/// the engine's own `L`, `e_s` and dry `c_p`: printed beside the engine's
+/// and the study's, never asserted.
+fn ams_moist_lapse_of_earth(t: f64) -> f64 {
+    let condensate = Condensate::at(t);
+    let dry = DryAir::of(&EARTH_AIR, t);
+    let m_dry = EARTH_AIR.molar_mass();
+    let r_d = MOLAR_GAS_CONSTANT / m_dry;
+    let epsilon = H2O_MOLAR_MASS / m_dry;
+    let latent = vapour_latent_j_mol_over(t, condensate) / H2O_MOLAR_MASS;
+    let e_s = vapour_saturation_bar_over(t, condensate);
+    let r_s = epsilon * e_s / (1.013_25 - e_s);
+    let cp = dry.cp(t) / m_dry;
+    EARTH.0 * (1.0 + latent * r_s / (r_d * t))
+        / (cp + latent * latent * r_s * epsilon / (r_d * t * t))
+}
+
+/// Definition: hydrostatics, `d z = -(R T / (M̄ g)) d ln p`, turns the
+/// column's `d T / d ln p` into `-d T / d z`.
+#[test]
+fn moist_lapse_is_the_column_s_adiabat_in_height() {
+    for (t, study) in STUDY_44_MOIST_LAPSE_K_KM {
+        let dry = DryAir::of(&EARTH_AIR, t);
+        let per_ln_p = water_lapse(&dry, t, 1.013_25, Condensate::at(t));
+        let m = saturated_molar_mass(&dry, t, 1.013_25);
+        let back = moist_lapse_of_earth(t) * MOLAR_GAS_CONSTANT * t / (m * EARTH.0);
+        assert!(
+            (back / per_ln_p - 1.0).abs() < 1e-12,
+            "{t} K: {back} vs {per_ln_p}"
+        );
+        eprintln!(
+            "moist lapse {t} K: {:.4} K/km (AMS closed form {:.4}, study 44: {study})",
+            1e3 * moist_lapse_of_earth(t),
+            1e3 * ams_moist_lapse_of_earth(t)
+        );
+    }
+}
+
+/// Source: the saturated adiabat is shallower than the dry one and
+/// shallows as the air warms (AMS Glossary of Meteorology,
+/// "saturation-adiabatic lapse rate").
+#[test]
+fn moist_lapse_below_the_dry_adiabat() {
+    let mut previous = f64::INFINITY;
+    for (t, _) in STUDY_44_MOIST_LAPSE_K_KM {
+        let dry = DryAir::of(&EARTH_AIR, t);
+        let dry_adiabat = EARTH.0 * EARTH_AIR.molar_mass() / dry.cp(t);
+        let gamma = moist_lapse_of_earth(t);
+        assert!(
+            gamma > 0.0 && gamma < dry_adiabat,
+            "{t} K: {gamma} vs {dry_adiabat}"
+        );
+        assert!(gamma < previous, "{t} K: {gamma} does not fall");
+        previous = gamma;
     }
 }

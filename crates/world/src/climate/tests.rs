@@ -247,6 +247,7 @@ fn the_forcing_reads_the_present_surface() {
         ice_edge: leaf(&mut trace, "zonal.ice-edge", IceEdge::Cap { x: 0.9 }),
         ice_share: leaf(&mut trace, "zonal.ice-share", Fraction::new(0.05).unwrap()),
         profile: leaf(&mut trace, "zonal.profile", p.clone()),
+        water: None,
     });
     let forcing = Forcing::read(&state).unwrap();
     assert_eq!(forcing.profile, p);

@@ -236,6 +236,16 @@ On Earth, NCC81's Table I gives the northern hemisphere's observed
 seasonal mode: 15.5 °C, lagging the sun by 32 days (derived from
 $-13.2\cos 2\pi t - 8.1\sin 2\pi t$).
 
+The profile also carries the transport the water cycle needs, at the 37
+band edges (the poles included), south to north. With the zonal mean
+$\bar T = f_L T_L + f_W T_W$, the northward transport over $2\pi a^2$ is
+$-D (1 - x^2)\,\partial\bar T/\partial x$, built from the identity
+$(1 - x^2) P_n' = n (P_{n-1} - x P_n)$: it is zero at the poles, and its
+divergence over a band is the model's own transport
+$D \sum n(n+1) \bar T_n P_n$. The absorbed sunlight per band is the band
+mean of the forcing itself (insolation times co-albedo), not of its
+seven-mode projection, which rings in the polar night.
+
 ### Eccentric orbits
 
 Vladilo et al. (2013, appendix A.5) give the recipe: the light scales as
@@ -389,7 +399,11 @@ its step. The 12-step mean of a band is the same for land and sea. The
 diffusion $D$ and the slope $B$ are cause nodes (`diffusion`,
 `longwave-slope`), not fields. The seasonal solve runs once per
 published planet, never in the trials or the probes. A tidally locked
-rotator publishes none until #604.
+rotator publishes none until #604. Since engine 11, `ZonalClimate.water`
+(`planet.surface.zonal.water`) holds the zonal water cycle over a water
+sea under air: the evaporation and $P - E$ by band and step, and the
+Hadley cell's edge, a partition of the same transport $F$; see [Where
+does the rain fall, and how much?](precipitation.md).
 
 **What it checks on Earth.** With modes 2 to 6, the annual
 equator-to-pole contrast is 44.5 K and $T_4$ is −3.0 °C at the ice edge

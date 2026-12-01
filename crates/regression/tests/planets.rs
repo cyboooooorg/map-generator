@@ -9,19 +9,23 @@
 //! panics with its own name, so a failure says which one.
 
 use std::collections::BTreeSet;
+use std::f64::consts::TAU;
 
 use regression::{LoggedRead, Reference, digest, reference_requests, references};
+use science::constants::DAY;
+use science::energy_balance::diffusion::EARTH_ANGULAR_VELOCITY;
+use science::energy_balance::moisture::latent_heat;
 use science::escape::MIN_ENVELOPE;
 use science::surface::ICE_LINE_TEMPERATURE;
-use science::units::{Gyr, Metre};
+use science::units::{Gyr, Kelvin, Metre, Second};
 use serde_json::{Value, json};
 use system::planet::{ALBEDO_TOLERANCE_K, Chain, is_giant, model};
 use system::{ArchetypeId, ENGINE_VERSION, Placement, generate_with};
 use timeline::fixtures::earth_like_fixture;
 use timeline::{
-    Biosphere, BodyState, CauseGraph, Code, Designation, IceEdge, Keyframe, LiquidKind, NodeId,
-    NodeValueOf, Origin, PlanetState, SEASON_STEPS, Seed, SystemNumber, Timeline, Trace,
-    ZONAL_BANDS, ZonalClimate,
+    Biosphere, BodyState, CauseGraph, Code, Designation, IceEdge, Keyframe, LiquidKind, Node,
+    NodeId, NodeValue, NodeValueOf, Origin, PRECIPITATION_MARGIN, PlanetState, SEASON_STEPS, Seed,
+    SystemNumber, Timeline, Trace, ZONAL_BANDS, ZonalClimate,
 };
 use world::climate::{
     BAND_WIDTH, ClimateError, Forcing, SEA_ICE, TEMPERATURE_RANGE, band_value, fields, steps,
@@ -104,6 +108,10 @@ fn the_reference_planets() {
     the_seasonal_solve_runs_once_per_planet();
     the_diffusion_reads_the_surface_temperature();
     the_earth_like_profile();
+    every_water_sea_has_a_water_cycle();
+    the_water_cycle_balances();
+    the_water_node_cites_its_causes();
+    the_earth_like_water_cycle();
 }
 
 /// The pinned digests of the reference systems (a regression net, not a
@@ -1266,4 +1274,256 @@ fn the_earth_like_profile() {
     let july: f64 = (half..ZONAL_BANDS).map(|b| profile.land(b, 3).0).sum();
     let january: f64 = (half..ZONAL_BANDS).map(|b| profile.land(b, 9).0).sum();
     assert!(july > january, "July {july}, January {january}");
+}
+
+/// The code every node of the water cycle starts with.
+const WATER_PREFIX: &str = "planet.surface.zonal.water";
+
+/// Whether the water cycle runs on `state`: a zonal climate over a
+/// positive surface pressure and a positive ocean share, as
+/// `system::planet::water_runs` decides.
+fn water_should_run(state: &PlanetState) -> bool {
+    let Some(surface) = &state.surface else {
+        return false;
+    };
+    zonal(state).is_some()
+        && surface
+            .atmosphere
+            .as_ref()
+            .is_some_and(|a| a.surface_pressure.value().0 > 0.0)
+        && surface
+            .water
+            .ocean_share
+            .is_some_and(|share| share.value().get() > 0.0)
+}
+
+/// Every reference planet whose surface has a zonal climate, a positive
+/// surface pressure and a positive ocean share has a water cycle; every
+/// other has none and no `planet.surface.zonal.water` node.
+fn every_water_sea_has_a_water_cycle() {
+    let mut with = 0;
+    for (_, r, placement, state, graph) in planets() {
+        let water = zonal(state).and_then(|z| z.water.as_ref());
+        let nodes = graph
+            .nodes
+            .iter()
+            .filter(|n| n.code.as_str().starts_with(WATER_PREFIX))
+            .count();
+        assert_eq!(
+            water.is_some(),
+            water_should_run(state),
+            "{}",
+            name(r, placement)
+        );
+        if water.is_some() {
+            with += 1;
+            assert!(nodes > 0, "{}", name(r, placement));
+        } else {
+            assert_eq!(nodes, 0, "{}", name(r, placement));
+        }
+    }
+    assert!(with > 0, "no reference planet has a water cycle");
+}
+
+/// Definition: how far the mean of a step's net flux may stray from 0,
+/// as a share of the step's mean evaporation (rounding, as the engine's
+/// own conservation test allows).
+const WATER_BALANCE_TOLERANCE: f64 = 1e-12;
+
+/// Water is conserved: at every step the mean of P - E over the bands
+/// (equal in `x = sin(latitude)`, so a plain mean) is 0 within
+/// `WATER_BALANCE_TOLERANCE` of the step's mean E, and no band's E + (P -
+/// E) falls below 0 by more than the contract's `PRECIPITATION_MARGIN` of
+/// its E (read before `ZonalWater::precipitation` floors it at 0).
+fn the_water_cycle_balances() {
+    for (_, r, placement, state, _) in planets() {
+        let Some(water) = zonal(state).and_then(|z| z.water.as_ref()) else {
+            continue;
+        };
+        let water = water.value();
+        for step in 0..SEASON_STEPS {
+            let bands = ZONAL_BANDS as f64;
+            let evaporation = (0..ZONAL_BANDS)
+                .map(|b| water.evaporation(b, step).0)
+                .sum::<f64>()
+                / bands;
+            let net = (0..ZONAL_BANDS).map(|b| water.net(b, step).0).sum::<f64>() / bands;
+            assert!(
+                net.abs() <= WATER_BALANCE_TOLERANCE * evaporation,
+                "{} step {step}: mean P - E {net:e}, mean E {evaporation:e}",
+                name(r, placement)
+            );
+            for band in 0..ZONAL_BANDS {
+                let (e, n) = (water.evaporation(band, step).0, water.net(band, step).0);
+                assert!(
+                    e + n >= -PRECIPITATION_MARGIN * e,
+                    "{} band {band} step {step}: E {e:e}, P - E {n:e}",
+                    name(r, placement)
+                );
+            }
+        }
+    }
+}
+
+/// The node `id` of `graph`.
+fn graph_node(graph: &CauseGraph, id: NodeId) -> &Node {
+    graph.node(id).expect("a cause exists")
+}
+
+/// The causes of `node` that carry `code`.
+fn causes_with<'a>(graph: &'a CauseGraph, node: &Node, code: &str) -> Vec<&'a Node> {
+    let Origin::Derived { from } = &node.origin else {
+        panic!("{node:?} is a leaf");
+    };
+    from.iter()
+        .map(|id| graph_node(graph, *id))
+        .filter(|cause| cause.code.as_str() == code)
+        .collect()
+}
+
+/// Each `planet.surface.zonal.water` node is derived from the seasonal
+/// profile, the surface pressure, the surface light, the Hadley edge, the
+/// flux equator, the efficiency, the available energy, the cap and clamp
+/// nodes and the ocean share. The available energy cites the profile
+/// only (`AVAILABLE_SHARE` times the absorbed sunlight); the surface
+/// light, re-run at the settled air and ice, cites the ice edge and not
+/// the published bond albedo.
+fn the_water_node_cites_its_causes() {
+    let mut checked = 0;
+    for (_, r, placement, state, graph) in planets() {
+        let Some(zonal) = zonal(state) else { continue };
+        let Some(water) = &zonal.water else { continue };
+        let surface = state.surface.as_ref().unwrap();
+        let node = graph_node(graph, water.node());
+        assert_eq!(node.code.as_str(), WATER_PREFIX);
+        let Origin::Derived { from } = &node.origin else {
+            panic!("{}: a water node is derived", name(r, placement));
+        };
+        let pressure = surface.atmosphere.as_ref().unwrap().surface_pressure.node();
+        let ocean = surface.water.ocean_share.unwrap().node();
+        for expected in [zonal.profile.node(), pressure, ocean] {
+            assert!(from.contains(&expected), "{}", name(r, placement));
+        }
+        for code in [
+            "surface-light",
+            "hadley-edge",
+            "flux-equator",
+            "efficiency",
+            "available",
+            "capped",
+            "clamped",
+        ] {
+            let code = format!("{WATER_PREFIX}.{code}");
+            assert_eq!(
+                causes_with(graph, node, &code).len(),
+                1,
+                "{}: {code}",
+                name(r, placement)
+            );
+        }
+        let available = causes_with(graph, node, &format!("{WATER_PREFIX}.available"))[0];
+        assert_eq!(
+            available.origin,
+            Origin::Derived {
+                from: vec![zonal.profile.node()]
+            },
+            "{}: available",
+            name(r, placement)
+        );
+        let light = causes_with(graph, node, &format!("{WATER_PREFIX}.surface-light"))[0];
+        let Origin::Derived { from: light_from } = &light.origin else {
+            panic!("{}: the surface light is derived", name(r, placement));
+        };
+        assert!(
+            light_from.contains(&zonal.ice_edge.node())
+                && !light_from.contains(&surface.climate.bond_albedo.node()),
+            "{}: surface light causes {light_from:?}",
+            name(r, placement)
+        );
+        checked += 1;
+    }
+    assert!(checked > 0, "no reference planet has a water cycle");
+}
+
+/// The number a node holds, with its unit.
+fn number(node: &Node) -> (f64, &str) {
+    match &node.value {
+        NodeValue::Number { value, unit } => (*value, unit),
+        other => panic!("{node:?} holds {other:?}"),
+    }
+}
+
+/// A regression net on the water cycle of the earth-like reference
+/// planet, printed beside Earth's values. The annual mean energy-flux
+/// equator is printed and compared with nothing: Donohoe et al. 2013's
+/// 5.3 deg S to 7.2 deg N is the seasonal range of the zonal ITCZ, not an
+/// annual mean (no assertion anywhere; a departure, #854). Its cap does
+/// not bind (the `capped` node is false), as on Earth; a sidereal
+/// spin faster than Earth's clamps the Hadley edge's rotation input, and
+/// a slower one does not.
+fn the_earth_like_water_cycle() {
+    let earth_like = ArchetypeId(Code::of("earth-like"));
+    let (r, placement, state, graph) = planets()
+        .find(|(_, _, p, _, _)| p.trial.archetype.as_ref() == Some(&earth_like))
+        .map(|(_, r, p, state, graph)| (r, p, state, graph))
+        .expect("the reference asks an earth-like");
+    let zonal = zonal(state).expect("an earth-like has a surface");
+    let water = zonal.water.as_ref().expect("an earth-like has a sea");
+    let node = graph_node(graph, water.node());
+    let cause = |code: &str| {
+        let found = causes_with(graph, node, &format!("{WATER_PREFIX}.{code}"));
+        assert_eq!(found.len(), 1, "{code}");
+        found[0]
+    };
+    let efficiency = number(cause("efficiency")).0;
+    let available = number(cause("available")).0;
+    let light = number(cause("surface-light")).0;
+    let capped = match &cause("capped").value {
+        NodeValue::Flag(capped) => *capped,
+        other => panic!("the cap holds {other:?}"),
+    };
+    let hadley_node = cause("hadley-edge");
+    let (hadley, _) = number(hadley_node);
+    let flux_equator = number(cause("flux-equator")).0;
+    let clamps: Vec<String> = causes_with(
+        graph,
+        hadley_node,
+        &format!("{WATER_PREFIX}.hadley-edge.clamped"),
+    )
+    .iter()
+    .map(|c| match &c.value {
+        NodeValue::Code(code) => code.as_str().to_owned(),
+        other => panic!("a clamp holds {other:?}"),
+    })
+    .collect();
+    let ocean = state.surface.as_ref().unwrap().water.ocean_share.unwrap();
+    let ocean = ocean.value().get();
+    let profile = zonal.profile.value();
+    let water = water.value();
+    let steps = (ZONAL_BANDS * SEASON_STEPS) as f64;
+    let (mut latent, mut evaporation) = (0.0, 0.0);
+    for band in 0..ZONAL_BANDS {
+        for step in 0..SEASON_STEPS {
+            let t = (1.0 - ocean) * profile.land(band, step).0 + ocean * profile.sea(band, step).0;
+            let e = water.evaporation(band, step).0;
+            latent += latent_heat(Kelvin(t)) * e / steps;
+            evaporation += e / steps;
+        }
+    }
+    println!(
+        "{}: efficiency {efficiency:.3}, available {available:.2} W m-2, \
+         L<E> {latent:.2} W m-2 ({:.2} mm/day), surface light {light:.4} \
+         (capped: {capped}), Hadley edge {hadley:.2} deg \
+         (clamped: {clamps:?}), annual mean flux equator {flux_equator:.2} deg",
+        name(r, placement),
+        evaporation * DAY.0,
+    );
+    assert!(!capped, "the cap binds at a surface light of {light}");
+    let spin = Second::from(*state.spin.rotation_period.value()).0;
+    let earth_spin = TAU / EARTH_ANGULAR_VELOCITY;
+    assert_eq!(
+        clamps.iter().any(|c| c == "rotation"),
+        spin < earth_spin,
+        "a {spin} s spin against Earth's {earth_spin} s: clamps {clamps:?}"
+    );
 }

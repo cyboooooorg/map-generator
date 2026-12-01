@@ -6,7 +6,7 @@
 //! inputs, an asked earth-like has a surface at 1 au.
 
 use super::bare::{Ground, formed};
-use super::chain::{Chained, Spun, chain_with, state_of};
+use super::chain::{Chained, Spun, chain_with, state_of, water_runs};
 use super::climate::fixture::rotation;
 use super::draws::{Drawn, draw};
 use super::tests::{HOT_ORBIT_AU, VENUS, jupiter_at, neptune_at, reference_trial, trial};
@@ -20,7 +20,7 @@ use crate::star::star;
 use crate::{Placement, SystemError, Trial, TrialOutcome};
 use science::habitable::OCEAN_MASS;
 use science::surface::ocean_fraction;
-use science::units::{AstronomicalUnit, Day, Dex, EarthMass, Fraction, Gyr, SolarMass};
+use science::units::{AstronomicalUnit, Bar, Day, Dex, EarthMass, Fraction, Gyr, SolarMass};
 use timeline::{
     Biosphere, ClimateState, Code, ContractError, Designation, Orbit, Origin, PlanetClass,
     PlanetState, Provenance, Seed, SystemNumber, Trace,
@@ -791,4 +791,16 @@ fn the_contract_has_the_solve_s_bands_and_steps() {
     use science::energy_balance::seasonal::{SEASON_STEPS, ZONAL_BANDS};
     assert_eq!(timeline::ZONAL_BANDS, ZONAL_BANDS);
     assert_eq!(timeline::SEASON_STEPS, SEASON_STEPS);
+}
+
+/// Review Focus 4: the water cycle runs only over a water sea, liquid or
+/// frozen, under an air.
+#[test]
+fn the_water_cycle_runs_only_over_a_water_sea() {
+    let share = |x: f64| Some(Fraction::new(x).expect("a fraction"));
+    assert!(!water_runs(Bar(0.0), share(0.7)));
+    assert!(!water_runs(Bar(1.0), None));
+    assert!(!water_runs(Bar(1.0), share(0.0)));
+    assert!(water_runs(Bar(1.0), share(0.7)));
+    assert!(water_runs(Bar(1.0), share(1e-6)));
 }

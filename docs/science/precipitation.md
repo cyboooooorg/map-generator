@@ -108,13 +108,14 @@ are nearly global" (Kaspi & Showman 2015). The cell also widens, about
 & Chen 2007).
 
 Guendelman & Kaspi (2019) fitted power laws on a sweep of an idealised
-moist planet: rotation from 1/16 of Earth's to Earth's, surface
-pressure from 0.5 to 30 times Earth's, tilt from 10° to 90°, year from
-1/8 to 4 times 360 days. The width of the descending branch fell with
-rotation and with pressure, and rose, weakly, with tilt and with the
-length of the year. They give no absolute latitude, so the study
-anchors it to Earth's 30°. "Although this fit is for a specific model
-in a specific configuration, it gives a first order approximation."
+moist planet: rotation from 1/16 of Earth's to Earth's, surface pressure
+from 0.5 to 30 bar (in units of their Earth-like 1 bar), tilt from 10°
+to 90°, year from 1/8 to 4 times 360 days. The width of the descending
+branch fell with rotation and with pressure, and rose, weakly, with tilt
+and with the length of the year. They give no absolute latitude, so the
+study anchors it to Earth's 30°. "Although this fit is for a specific
+model in a specific configuration, it gives a first order
+approximation."
 
 The map puts the trade easterlies equatorward of the cell's edge and the
 westerlies poleward. That is the qualitative picture of every source
@@ -231,9 +232,11 @@ evaporation "does not hold over land" (Byrne & O'Gorman 2015).
 
 ## In the app
 
-The rewrite has no precipitation yet: W3b (#798) builds it from this
-page. What follows is what study 44 decided for it; the plan of #798
-settles the rest (listed at the end).
+The engine part of W3b (#798, PR 1) runs; the map part (PR 2) does not
+yet. The system engine solves the zonal water cycle described below and
+the timeline publishes it; `world` publishes no precipitation yet. What
+follows is what study 44 decided, with what the engine settled; what is
+left is listed at the end.
 
 ### Where it runs
 
@@ -241,12 +244,26 @@ The study changed the design's split. The system engine computes the
 evaporation $E$ and $P - E$ per latitude band and season step, next to
 the temperature profile and from the same energy transport, and the
 timeline publishes them, with the latitude of the Hadley cell's
-descending branch $\Phi_w$ (the plan decides whether it also publishes the
-energy-flux equator). `world` only spreads them over the cells with the
-relief and the coast. The reason is one code path per value: the water
-cycle is a partition of the energy flux the engine's balance already
-computes, and a second model of that flux in `world` would be a second
-code path. The timeline still publishes no winds and no humidity.
+descending branch $\Phi_w$. The energy-flux equator $x_0$, where the
+energy flux $F$ changes sign (step 2 below), is not a timeline value: it
+is a node of the cause trace (`planet.surface.zonal.water.flux-equator`),
+which holds its annual mean, the latitude $\arcsin$ of the mean of the
+twelve monthly $x_0 = \sin\varphi$ (the trace has no list value, so the
+monthly $x_0$ is not visible there; a list value would be a contract
+change for later). In the Hadley law $p_E$ is 1 atm, Earth's standard
+surface pressure: the study takes each ratio against Earth's own value.
+Guendelman & Kaspi (2019) give $p_s$ in units of their Earth-like
+1 bar (their Table 1 and Fig. 9), 1.3 % lower: that unit sets only
+their tested range, so the pressure is clamped in bar, from 0.5 to
+30 bar, before it is divided by $p_E$, as the year is clamped in days
+(45 to 1440) before it is divided by the Julian year. Study 44's table
+clamped $p_s/p_E$ instead: its Mars-like and Venus-like rows, which sit
+at the clamp, come out 0.17 % wider here.
+`world` only spreads them over the cells with the relief and the coast.
+The reason is one code path per value: the water cycle is a partition
+of the energy flux the engine's balance already computes, and a second
+model of that flux in `world` would be a second code path. The timeline
+still publishes no winds and no humidity.
 
 `world` publishes $P$ per cell only. The engine's $E$ and $P - E$ are band
 values; a land cell evaporates as its band's sea does while the inland
@@ -257,9 +274,11 @@ Where the water cycle does not run, the study says: evaporation is 0
 where $e_s \ge p_s$ (the engine publishes no surface liquid there
 either); a tidally locked planet has no zonal profile (`Surface.zonal`
 is `None`, issue #604) and so no water cycle; a body without air has
-$p_s = 0$, outside the domain of $\eta$. A planet with air but no sea or
-no water inventory is not settled by the study: it is left to the land
-supply limit (#824) and to the plan of #798.
+$p_s = 0$, outside the domain of $\eta$. The engine runs the cycle only
+over a water sea, liquid or frozen (an ocean share above 0), under air;
+a planet with air but no water sea has no water cycle (`None`),
+until #855 (a dry world or another liquid's sea). It is also `None`
+when nothing can evaporate, $e_s \ge p_s$ in every band and step.
 
 ### What the map will do
 
@@ -284,11 +303,39 @@ supply limit (#824) and to the plan of #798.
 2. *The Hadley share of the flux.* The engine's flux $F$ is split into a
    Hadley part $w F$ and an eddy part $(1 - w) F$, with
    $w(x) = \exp(-(x - x_0)^2 / \sigma_x^2)$ and $x = \sin\varphi$. The
-   centre $x_0(t)$ is the energy-flux equator, the warmest band at the
-   step ($\arg\max \bar T$), so that the share follows the seasons. The
-   Hadley branch's gross moist stability is $h_T - h$, with
-   $h_T = 1.06\,h(x_0)$ and $h$ the moist static energy at 80 % relative
-   humidity; it is positive by construction.
+   centre $x_0(t)$ is the energy-flux equator, so that the share follows
+   the seasons: the global $\arg\max \bar T$ (study 44 § 4). The Hadley
+   branch's gross moist stability is $h_T - h$, with $h_T = 1.06\,h(x_0)$
+   and $h = c_p T + L_v\,\mathrm{RH}\,q^*$ the moist static energy at
+   80 % relative humidity; since $h$ grows with $T$, it is positive by
+   construction. $\bar T = \sum a_n P_n(x)$ is a polynomial in $x$ (the
+   step's Legendre modes), so the engine finds its global maximum
+   exactly: the warmest of the two poles and of every real root of
+   $d\bar T/dx$ in $[-1, 1]$. The roots are found without the band
+   edges: the roots of the next derivative split $[-1, 1]$ into pieces
+   where the polynomial is monotone, each bisected for its root (to the
+   resolution of $x$), from the highest derivative down. $\bar T(x_0)$
+   is read from the modes at $x_0$ itself. The engine's own choice,
+   where the study is silent: the north wins a tie (a flat $\bar T$:
+   the north pole).
+   Where $\bar T(x_0)$ is past boiling ($e_s \ge p_s$), $h_T$ is read at
+   the boiling point of $p_s$, the limit of $1.06\,h(x_0)$; an edge past
+   boiling carries no water and reads no $h$, so every edge that does is
+   colder and keeps $h_T - h > 0.06\,h_b$. The engine still checks the
+   stability at every edge and publishes no water cycle should it fail,
+   which the construction makes unreachable (a debug assertion).
+
+   The latent heat in $h$ is that of vaporisation, $L_v$, over ice as
+   over liquid (the usual definition, AMS Glossary of Meteorology,
+   "moist static energy"; study 44 does not say which $L$ enters $h$):
+   with sublimation's below the triple point, $h$ would drop by
+   $(L_s - L_v)\,\mathrm{RH}\,q^*$ going warmer through 273.16 K,
+   0.4 % of $h$ at 1 atm but past the 6 % margin of $h_T$ under air
+   thinner than about 0.04 bar, where $q^*$ is large. Below the triple
+   point $L_v$ is the liquid curve's latent heat read past its end. The
+   evaporation keeps the latent heat of the condensate at the surface,
+   sublimation's over ice (step 1, as the study takes it from
+   `science::water`).
 3. *The water flux.* The latent flux and its divergence give
    $E - P$:
 
@@ -309,7 +356,7 @@ supply limit (#824) and to the plan of #798.
    \left(\tfrac{P_\text{orb}}{P_{\text{orb},E}}\right)^{0.13}$$
    Each ratio is against Earth's own value and each input is first
    clamped to Guendelman & Kaspi's tested range: $\Omega/\Omega_E$ from
-   1/16 to 1, $p_s/p_E$ from 0.5 to 30, $\varepsilon$ from 10° to 90°,
+   1/16 to 1, $p_s$ from 0.5 to 30 bar, $\varepsilon$ from 10° to 90°,
    $P_\text{orb}$ from 1/8 to 4 times 360 days. The exponents are those
    of the descending branch (Eq. 21, $R^2 = 0.93$): it is the cell's
    poleward edge, and its weak tilt exponent keeps a planet's width from
@@ -340,9 +387,12 @@ supply limit (#824) and to the plan of #798.
    $1 / ((\alpha - 1/T)\,\Gamma_m)$ at the crest's temperature $T_c$, the
    band's air followed up the saturated adiabat $\Gamma_m$ from the
    datum to the crest (the engine's `radiation::column`, one code path).
-   At 1 atm and the surface, $\Gamma_m$ is 5.92, 5.69, 5.35, 4.82 and
-   3.83 K km⁻¹ and $H_m$ is 2.15, 2.70, 2.94, 3.40 and 4.71 km at 273,
-   280, 283, 288 and 300 K.
+   At 1 atm and the surface, the engine's $\Gamma_m$ is 5.889 (on the
+   ice curve), 5.629, 5.285, 4.750 and 3.724 K km⁻¹ at 273, 280, 283, 288
+   and 300 K; the
+   study's $H_m$ of 2.15, 2.70, 2.94, 3.40 and 4.71 km came with its own
+   $\Gamma_m$ and are to be recomputed in PR 2 (see "What the engine
+   settled").
 5. *Renormalisation.* The weights of the decay and of the relief are
    applied over all the band's cells, sea included, and the cells'
    precipitation is renormalised so that the band keeps the engine's
@@ -394,7 +444,9 @@ $E > P$, a wet storm track. $E - P$ changes sign near 9.6° and 37.7°
 storm-track maximum near 40°. No band has $P < 0$ before the clamp (the
 smallest $P$ is 1.22 mm a day, at 76.5°), so the clamp does not act.
 The global means of $E$ and $P$ are 80.00 W m⁻² and $E - P$ integrates
-to zero. $F$ peaks at 3.97 PW at 42.3°. At 15° N the latent flux is
+to zero (the study's figures; the engine gives 79.945 W m⁻² on these
+inputs, see "What the engine settled"). $F$ peaks at 3.97 PW at 42.3°.
+At 15° N the latent flux is
 −0.58 PW (eddies +0.70, the Hadley branch −1.28, equatorward); at 45° N
 it is +1.93 PW, all eddies. The gross moist stability stays at or above
 20.8 kJ kg⁻¹. No observed zonal profile of $P$ was read, so this is a
@@ -421,6 +473,60 @@ Other checks (derived):
   illustrative values (0.006 bar, 1.03 d rotation, 25° tilt, 687 d year;
   92 bar, 243 d, 3°, 225 d), not data of the engine.
 
+### What the engine settled
+
+- **The moist lapse rate is the engine's.** The column's saturated
+  adiabat $\Gamma_m$ (`science::radiation::column`, with the moist mean
+  molar mass the column uses for its level heights) is 5.889, 5.629, 5.285,
+  4.750 and 3.724 K km⁻¹ at 273, 280, 283, 288 and 300 K, at 1 atm (the
+  273 K value on the ice curve, below the triple point). It
+  replaces the study's 5.92, 5.69, 5.35, 4.82 and 3.83, which came from a
+  script that is lost and cannot be reproduced. The AMS Glossary's closed
+  form, $\Gamma_m = g\,(1 + L r_s / (R_d T)) / (c_{pd} + L^2 r_s
+  \varepsilon / (R_d T^2))$ with the engine's own $L$, $e_s$ and dry
+  $c_p$, gives 4.785 K km⁻¹ at 288 K, near the engine (the test prints the
+  three side by side; no source gives a tolerance, so none is
+  asserted). The gap with the study
+  grows with temperature (0.03 K km⁻¹ at 273 K, 0.11 at 300 K): a vapour
+  term, not the molar mass. The scale heights $H_m = 1/((\alpha - 1/T)\,
+  \Gamma_m)$ with $\alpha = L/(R_v T^2)$ listed with the study's
+  $\Gamma_m$ (2.15 to 4.71 km) are not recomputed here: they are to be
+  recomputed in PR 2 with the refit of $k$ (0.578 is the study's, fitted
+  on its $H_m$; PR 2 refits it on the engine's).
+- **$A_E$ is refit in the model that runs.** `AVAILABLE_SHARE` is 0.500
+  in the engine (the share of the absorbed sunlight that is available at
+  the surface; the fit gives 0.499946, kept to three decimals like the
+  study's own), against the study's 0.510, which gives 81.6 W m⁻² in the
+  engine's model and not 80. The engine's 80 W m⁻² is asserted.
+- **The Earth check, in the engine.** The study's script is lost. The
+  engine reproduces the structure (the signs, the minima, no clamp) and,
+  with $E$ converted at $L$(288 K) as the study did, the rows of the table
+  above within 0.017 mm a day, except $E - P$ and $P$ at 66.4°
+  (−1.218 and 1.841 against −1.16 and 1.80) and $P$ at 76.5° (1.240
+  against 1.22). Those two bands are below the triple point: with
+  sublimation's latent heat in $h$ instead of $L_v$ they come within
+  0.014 of the table, like the other rows (the largest gap, $P$ at
+  66.4°: 1.786 against 1.80), so the study's lost
+  script likely took it; the engine keeps $L_v$ so that $h$ grows with
+  $T$ (step 2). On these inputs ($A_E$ = 122.1 W m⁻²) its
+  global latent heat is 79.945 W m⁻², not 80.00: the study's air (with
+  argon) gives an $\eta$ 0.2 % higher. The engine's 80 W m⁻² is asserted
+  on Earth's seasonal profile, with `AVAILABLE_SHARE`. The engine keeps
+  $E$ as a mass flux at the local latent heat: over ice, sublimation's,
+  2.837 / 2.469 = 1.149 times $L$(288 K) at those bands' 266 and 260 K,
+  so $E$ is 13 % lower from that alone; at 66.4° and 76.5° it is 14 % and
+  15 % below the table, the rest being the rows' own gap (0.623 against
+  0.63 and 0.373 against 0.38 mm a day at $L$(288 K)). $\eta$ at 2 and
+  10 bar differs from the study's by 0.0005
+  through the study's air convention ($M$ = 28.97, $c_p$ = 1004), so
+  those rows are printed, not asserted. On the reference Earth-like
+  system the engine gives $\eta$ 0.718, $A$ 109.29 W m⁻² and 78.52 W m⁻²
+  of evaporation (2.81 mm a day), a surface share of the light of 0.4962
+  (the cap does not bind), $\Phi_w$ = 29.70° (the rotation clamp) and an
+  annual $x_0$ of 0.07°. These figures will be refreshed when #851 and
+  #852 land: they move the Bond albedo and the air's absorbed share of
+  the light.
+
 ### Calibrations
 
 Every value below is a calibration or a model assumption; the other
@@ -434,8 +540,11 @@ numbers of the page are sourced, derived or definitions.
   128.4, a uniform $A$ with $\eta$ per band gives 130.4, and $A$ per band
   in proportion to the annual absorbed sunlight (239.6 W m⁻² globally)
   gives 122.1, the one taken. The engine refits it in the model that
-  runs. It keeps Earth's ratio of surface available energy to absorbed
-  sunlight, 0.510, for every planet. *Searched and not found:* a law
+  runs: `AVAILABLE_SHARE` is 0.500 there (fitted 0.499946, kept to three
+  decimals like the study's 0.510; 80.009 W m⁻²), against the study's
+  0.510 (81.6 W m⁻² in that model). It keeps Earth's ratio of surface
+  available energy to absorbed sunlight for every planet. *Searched and
+  not found:* a law
   $P(T_s, S, p_s)$, in three passes; whether $R_s$ and $\kappa$ scale
   with the surface pressure is "not in any source read".
 - **$\sigma_x = 0.3$ and its 30° anchor; $h_T = 1.06\,h$.** Chosen or
@@ -479,6 +588,9 @@ crest. The model's ratio is the lee factor over the windward weight:
 $0.051 = \exp(-2.5 / (0.578 \cdot 2.06)) / 2.40$. The observed maximum
 lies "approximately 20 km upwind of the divide".
 
+The table keeps the study's $H_m$. The engine's $\Gamma_m$ differs (see
+"What the engine settled"): $k$ is refit on the engine's $H_m$ in PR 2.
+
 The Olympics give $\exp(-2.43 / (k \cdot 2.09)) = 0.133$, so
 $k = 0.578$ and $k\,H_m = 1.21$ km there. The Southern Alps hold for
 any $k \le 0.796$ (0.066 with the eastern plains at an illustrative
@@ -510,7 +622,31 @@ the Southern Alps come out at 0.313 and 0.124.
   anyway. It includes the ocean's share, all taken as the atmosphere's;
   the sign of the error on the moisture flux is not established.
 - **Where $P$ is clamped to 0, the band's $E$ is raised** past the Penman
-  share of its energy. It does not act on Earth's check.
+  share of its energy. It does not act on Earth's check, but it can lift
+  the global rain past the cap on another planet. It also acts in a band
+  and step where nothing may evaporate, in polar night ($A = 0$) or past
+  boiling ($e_s \ge p_s$, no $\eta$): there $E$ is raised from 0 to
+  $-(P - E)$ (`water_cycle` in `science::energy_balance::moisture`).
+  It is kept because it conserves the water: the band's $E - P$, which
+  the transport fixes, and $\langle E \rangle = \langle P \rangle$ both
+  hold; dropping the clamp there would leave a negative rain.
+- **The surface share of the light moves with T11.** The engine's
+  share of the light that reaches the surface (0.4962 on the reference
+  Earth-like system) changes when the upper atmosphere of T11 (#851,
+  #852) does, as `absorbed_by_air` does; the cap's margin (0.235) moves
+  with it.
+- **The energy-flux equator swings too far on Earth.** On symmetric
+  Earth inputs the engine's $x_0$ swings to about $\pm$9.9° through the
+  year, against Donohoe et al.'s observed 5.3° S to 7.2° N: a departure
+  of the transport (issue #854).
+- **The moist static energy takes $L_v$ below the triple point.** So
+  that $h$ grows with $T$ and $h_T - h > 0$ by construction, $h$ uses
+  the latent heat of vaporisation over ice too (step 2). The cost, on
+  the study's Earth check: at 66.4°, below the triple point, $E - P$ is
+  −1.218 mm a day against the table's −1.16 and $P$ 1.841 against 1.80
+  (and $P$ 1.240 against 1.22 at 76.5°); with sublimation's latent heat
+  in $h$ those rows match the table within 0.014, so the study's lost
+  script likely took it.
 - **$E$ jumps to 0** where $e_s$ reaches $p_s$, from a Penman value near
   1 of $\eta$: a band or step that crosses it is discontinuous by design.
   The boiled and runaway planets have no sea anyway.
@@ -548,15 +684,16 @@ the Southern Alps come out at 0.313 and 0.124.
 
 ### Left to the plan of #798
 
-The names, units and codes of the published fields, and the bump of the
-engine version and of the format; which of $E$, $P$, $P - E$ is stored
-and which derived; the numerical derivative of $F_q$ at the band edges;
-the refit of $A_E$ on 80 W m⁻² in the model that runs; the tier-2 prints
-and assertions (the reference Earth's $\eta$, $A$, the surface
-shortwave share against 0.235, and the energy-flux equator by step
-against Donohoe et al.'s 5.3° S to 7.2° N); the tier-3 census and what
-counts as passing; the interpolation of the band values on the map; the
-world's wind direction from $\Phi_w$ per cell.
+PR 1 settled the names, units and codes of the published fields, the
+bump of the engine version, which of $E$ and $P - E$ is stored (the
+precipitation is derived), the numerical derivative of $F_q$ at the band
+edges, the refit of $A_E$ on 80 W m⁻² in the model that runs and the
+tier-2 prints on the reference Earth-like system. PR 2 is left with: the
+interpolation of the band values on the map; the world's wind direction
+from $\Phi_w$ per cell; the weights of the decay and of the relief; the
+stored fields; the tier-3 census and what counts as passing; the refit of
+$k$ on the engine's $H_m$; the energy-flux equator by step against
+Donohoe et al. (see the departure above).
 
 ## Sources
 
@@ -742,6 +879,18 @@ Read levels are in the study's own list (study 44, Sources).
     climate models", *Reviews of Geophysics* 19, 91–121,
     [doi:10.1029/RG019i001p00091](https://doi.org/10.1029/RG019i001p00091).
     "NCC81": the band's mean temperature (eq. 56) and the units of $D$.
+43. Capitaine, N., Wallace, P. T. & Chapront, J. 2003, "Expressions for
+    IAU 2000 precession quantities", *Astronomy & Astrophysics* 412,
+    567–586,
+    [doi:10.1051/0004-6361:20031539](https://doi.org/10.1051/0004-6361:20031539).
+    Earth's mean obliquity at J2000, 84 381.406″ (adopted by the IAU 2006
+    precession), the width law's $\varepsilon_E$.
+44. American Meteorological Society, *Glossary of Meteorology*,
+    ["Saturation-adiabatic lapse
+    rate"](https://glossary.ametsoc.org/wiki/Saturation-adiabatic_lapse_rate).
+    The closed form of $\Gamma_m$, 4.785 K km⁻¹ at 288 K and 1 atm with
+    the engine's $L$, $e_s$ and $c_p$; the saturated adiabat is shallower
+    than the dry one and shallows as the air warms.
 
 The values marked "derived" were computed for study 44 from these
 sources (`precip_check.py`, not committed). The values of

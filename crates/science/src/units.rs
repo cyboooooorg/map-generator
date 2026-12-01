@@ -88,6 +88,9 @@ unit!(/// Irradiance, watt per square metre.
     WattPerSquareMetre, "W/m2");
 unit!(/// Energy per unit area (fluence), joule per square metre.
     JoulePerSquareMetre, "J/m2");
+unit!(/// Mass flux, kilogram per square metre per second (a rate of
+    /// evaporation, precipitation or runoff).
+    KilogramPerSquareMetreSecond, "kg/m2/s");
 unit!(/// Heat flux per kelvin (a damping or a transport coefficient), watt
     /// per square metre per kelvin.
     WattPerSquareMetreKelvin, "W/m2/K");

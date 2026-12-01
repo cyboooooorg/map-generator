@@ -122,6 +122,20 @@ and spin, recorded as `planet.surface.zonal.{diffusion,longwave-slope,
 ice-edge,ice-share,profile}`. The trials' and the probes' solves never
 run the seasons.
 
+Since engine 11, over air and a water sea (`water_runs`: a pressure above
+0 and an ocean share above 0, a frozen sea included), `zonal_of` also
+solves the zonal water cycle (`science::energy_balance::moisture`): the
+Hadley edge and the evaporation and P - E by band and month, published as
+`ZonalClimate::water` (`None` when no band in any month can hold water,
+`e_s >= p_s` everywhere) and recorded as
+`planet.surface.zonal.water{,.hadley-edge,.hadley-edge.clamped,
+.hadley-edge.capped,.flux-equator,.surface-light,.efficiency,.available,
+.capped,.clamped}`: one `.hadley-edge.clamped` node per input the Hadley
+law clamped, `.hadley-edge.capped` when the pole capped it, and on every
+cycle `.capped` (whether the evaporation cap scaled E) and `.clamped` (the
+number of band-months raised to P = 0). The flux equator's node holds the
+annual mean latitude, the trace having no list value.
+
 `SystemError` (`error.rs`) is the error type of the engine, `non_exhaustive`;
 it wraps `ContractError` and the host errors of `science::stellar`.
 
@@ -154,8 +168,10 @@ variant that carries a
 
 - `INPUTS_SCHEMA` versions the shape of the stored `Inputs`. The inputs
   are the only stored truth.
-- `ENGINE_VERSION` (8 since each gas of the air takes its heat capacity
-  at the temperature where it is used, from the NIST-JANAF tables, #828;
+- `ENGINE_VERSION` (11 since a planet's zonal climate publishes its water
+  cycle, #798; 9 and 10 are reserved for #851 and #852; 8 since each gas
+  of the air takes its heat capacity at the temperature where it is used,
+  from the NIST-JANAF tables, #828;
   7 made the wet balance start from the last root and the condense
   search stop at 0.01 K; 6 made the surface publish
   its zonal and seasonal climate; 5 carried the planet chain to the

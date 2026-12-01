@@ -53,4 +53,8 @@ use timeline::EngineVersion;
 /// 8: each gas of the air takes its heat capacity at the temperature where
 /// it is used, from the NIST-JANAF tables (#828): the column's adiabats at
 /// each step, the energy balance at the global mean surface temperature.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(8);
+/// (9 and 10 are reserved for #851 and #852: whoever merges last
+/// renumbers.)
+/// 11: a planet's zonal climate publishes its water cycle, the
+/// evaporation and P - E by band and month and the Hadley edge (#798).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(11);

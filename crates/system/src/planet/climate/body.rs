@@ -23,10 +23,10 @@ use science::energy_balance::diffusion::diffusion;
 use science::energy_balance::insolation::AnnualInsolation;
 use science::energy_balance::seasonal::Columns;
 use science::outgassing::column_pressure;
-use science::radiation::albedo::{ShortwaveCache, Underneath, shortwave_budget};
+use science::radiation::albedo::{ShortwaveBudget, ShortwaveCache, Underneath, shortwave_budget};
 use science::radiation::clouds::cloud_cover;
 use science::radiation::column::{ColumnCache, Profile, outgoing_longwave};
-use science::radiation::gases::Weights;
+use science::radiation::gases::{PartialPressures, Weights};
 use science::radiation::veils::sulphuric_deck;
 use science::surface::{
     ICE_COVERED_TEMPERATURE, ICE_FREE_TEMPERATURE, ICE_LINE_TEMPERATURE, Ice, condensables,
@@ -108,6 +108,12 @@ pub(crate) struct ZonalInputs {
     pub columns: Columns,
     /// The global mean the balance and the ice were taken at.
     pub mean: Kelvin,
+    /// The dry air the columns were taken under (no vapour is kept in
+    /// `columns`' air, the vapour is the water cycle's own).
+    pub air: PartialPressures,
+    /// The light the ground takes at the mean under that ice
+    /// ([`ClimateBody::surface_light`]).
+    pub surface_light: Fraction,
 }
 
 /// What the annual energy balance takes of the body's own solve at a
@@ -278,6 +284,29 @@ impl<'a> ClimateBody<'a> {
     /// ([`ClimateBody::ice`] for the climate's own), so the co-albedos
     /// ([`ClimateBody::co_albedos`]) call it with no recursion.
     pub(crate) fn derived_albedo(&mut self, t: Kelvin, air: &Weights, ice: Ice) -> Fraction {
+        self.shortwave_mean(t, air, ice, |budget| budget.bond_albedo.get())
+    }
+
+    /// The light its ground takes at `t` under `air` with `ice` on it:
+    /// the flux-weighted mean over the stars of `1 − bond albedo −
+    /// absorbed by the air` (the same [`shortwave_budget`] loop as
+    /// [`ClimateBody::derived_albedo`]), the share of the top-of-air
+    /// light that reaches the surface and feeds its evaporation.
+    pub(crate) fn surface_light(&mut self, t: Kelvin, air: &Weights, ice: Ice) -> Fraction {
+        self.shortwave_mean(t, air, ice, |budget| {
+            1.0 - budget.bond_albedo.get() - budget.absorbed_by_air.get()
+        })
+    }
+
+    /// The mean over the stars, weighted by their flux, of `share` of
+    /// each star's shortwave budget at `t` under `air` and `ice`.
+    fn shortwave_mean(
+        &mut self,
+        t: Kelvin,
+        air: &Weights,
+        ice: Ice,
+        share: impl Fn(&ShortwaveBudget) -> f64,
+    ) -> Fraction {
         let under = self.underneath(t, air, ice);
         let weights = self.weights();
         let i = self.inputs;
@@ -297,7 +326,7 @@ impl<'a> ClimateBody<'a> {
                     under,
                     &mut self.shortwave,
                 );
-                w * budget.bond_albedo.get()
+                w * share(&budget)
             })
             .sum();
         Fraction::new(mean.clamp(0.0, 1.0)).expect("a mean of fractions is a fraction")
@@ -501,7 +530,8 @@ impl<'a> ClimateBody<'a> {
     /// On a tidally locked rotator, which has no profile until #604.
     pub(crate) fn zonal(&mut self, t: Kelvin, air: &Weights) -> ZonalInputs {
         let annual = self.annual(t, air);
-        let extent = match self.ice(t, air) {
+        let ice = self.ice(t, air);
+        let extent = match ice {
             Ice::None => IceExtent {
                 share: fraction(0.0),
                 sunlit: fraction(0.0),
@@ -531,6 +561,8 @@ impl<'a> ClimateBody<'a> {
             extent,
             columns: Columns::of(&air.partial_pressures(), self.inputs.gravity, t),
             mean: t,
+            air: air.partial_pressures(),
+            surface_light: self.surface_light(t, air, ice),
         }
     }
 
