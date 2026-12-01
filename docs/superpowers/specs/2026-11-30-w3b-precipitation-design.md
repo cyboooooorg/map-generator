@@ -320,11 +320,14 @@ After PR 1 merged (main a486d192, system 11) and a recon of
 
 - **H_m in `science`.** A law `saturation_scale_height(air, T, p, g)`,
   `1 / ((α − 1/T) Γ_m)` with `α = L / (R_v T²)` and the engine's own
-  `moist_lapse_rate` (one code path). The study's 2.15 km at 273 K does
-  not follow from that formula (about 2.45 km with the engine's Γ_m);
-  `k` is refit so that `k · H_m(T_c) = 1.21 km` at the Olympics, the
-  page's calibration table recomputed, Wiki study 44 updated (H_m, `k`,
-  § 10), #856 closed.
+  `moist_lapse_rate` (one code path), `L` the condensate's at `T`
+  (sublimation's below 273.16 K). PR 1's finding that the study's
+  2.15 km at 273 K does not follow from that formula was wrong: it took
+  `L_v`; with sublimation's `L` the study's `Γ_m` gives 2.15 km. `H_m`
+  moves only through the engine's `Γ_m` (about 2.16, 2.73, 2.98, 3.46
+  and 4.85 km at 273, 280, 283, 288 and 300 K); `k` is refit so that
+  `k · H_m(T_c) = 1.21 km` at the Olympics, the page's calibration table
+  recomputed, Wiki study 44 updated (H_m, `k`, § 10), #856 closed.
 - **`Forcing`** carries the published `ZonalWater` (optional), the dry
   air's partial pressures, `p_s` and `g`, read in `Forcing::read`.
 - **Wind is per cell, not per step.** `Φ_w` is one annual value, so the

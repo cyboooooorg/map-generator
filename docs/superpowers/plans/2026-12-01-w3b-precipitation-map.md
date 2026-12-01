@@ -50,7 +50,9 @@ PR 1 (#858, main a486d192) published `ZonalClimate.water`.
   `world.climate.precipitation-clamped`.
 - Study 44 values, verbatim: decay `exp(−d / 600 km)`; window 600 km;
   `W = (1 + g h_w) exp(−h_r / (k H_m(T_c)))`, `g = 0.56 km⁻¹`;
-  `H_m = 1 / ((α − 1/T) Γ_m)`, `α = L / (R_v T²)`; Olympics
+  `H_m = 1 / ((α − 1/T) Γ_m)`, `α = L / (R_v T²)`, with `L` the latent
+  heat over the condensate stable at `T` (sublimation's below 273.16 K,
+  as `latent_heat` and `moist_lapse_rate` both take it); Olympics
   lee/windward 0.133 over a 2.43 km crest, base 283 K at the datum.
 - Units: precipitation in kg m⁻² s⁻¹ (`KilogramPerSquareMetreSecond`;
   1 kg m⁻² s⁻¹ = 86 400 mm a day).
@@ -71,7 +73,7 @@ PR 1 (#858, main a486d192) published `ZonalClimate.water`.
    easterly. Test in Task 3.
 4. **Sea cells below the datum.** The sea's surface is at 0: a sea cell's
    height in the window is 0, so an ocean trench casts no shadow and gets
-   no windward lift. Test in Task 3.
+   no windward lift. Test in Task 4.
 5. **A cell past the stored range.** Clamped to the top, the note
    emitted on a miss and again on a cache hit. Test in Tasks 5 and 6.
 
@@ -104,7 +106,9 @@ PR 1 (#858, main a486d192) published `ZonalClimate.water`.
 
 - [ ] **Step 1: Write the failing tests**
   - `moist_ascent_starts_on_the_lapse_rate`: for Earth's dry air (the
-    `Source:` air the spatial tests use) at 288 K and 1.01325 bar, a 1 m
+    values and `Source:` of the reference air in
+    `energy_balance/spatial_tests.rs`, copied as a test constant of the
+    column's tests) at 288 K and 1.01325 bar, a 1 m
     rise drops `T` by `moist_lapse_rate(…) × 1 m` within 1e-6 relative.
   - `moist_ascent_is_hydrostatic`: over 1 m, `ln(p₀/p)` equals
     `M̄ g / (R T)` × 1 m within 1e-6 relative (read `M̄` through
@@ -177,7 +181,15 @@ PR 1 (#858, main a486d192) published `ZonalClimate.water`.
     1.01325 bar, Earth air, `g = 9.80665`: the result equals the formula
     built by hand from `latent_heat` and `moist_lapse_rate` (1e-12
     relative). Print the five values beside the study's 2.15, 2.70,
-    2.94, 3.40 and 4.71 km; 273 K should print about 2.45 km.
+    2.94, 3.40 and 4.71 km. With the engine's `Γ_m` they should print
+    about 2.16, 2.73, 2.98, 3.46 and 4.85 km.
+  - `study_scale_heights_follow_from_their_lapse_rates`: the same formula
+    with the study's `Γ_m` (5.92, 5.69, 5.35, 4.82 and 3.83 K/km, `Source:`
+    study 44) in place of the engine's gives the study's `H_m` within
+    0.01 km, the study's rounding. This pins the correction of PR 1's
+    finding: the study's 2.15 km at 273 K follows from its formula with
+    sublimation's latent heat (the ice curve, as its `Γ_m` there). The
+    "about 2.45 km" came from `L_v`.
   - `lee_factor_fits_the_olympics`: `(T_c, p_c) = moist_ascent(earth air,
     283 K, 1.01325 bar, g, 2.43 km)`, `H = saturation_scale_height(…,
     T_c, p_c, g)`, `k_fit = 2.43 km / (H · ln(1 / 0.133))`;
@@ -190,7 +202,8 @@ PR 1 (#858, main a486d192) published `ZonalClimate.water`.
     `1 + g · 2.5 km`) and the southern Andes (crest 2.0 km, base 280 K)
     against < 0.091 and < 0.050; assert only the Southern Alps (the page
     says the Andes fail with the study's `k`: the print tells whether the
-    refit changes that).
+    refit changes that). If the Southern Alps fail after the refit, stop
+    and report: do not tune.
   - `decay_and_weight`: `inland_decay(0) = 1`, `inland_decay(600 km) =
     e⁻¹`, `inland_decay(∞) = 0`; `relief_weight(0, 0, r) = 1`;
     `relief_weight(2.5 km, 0, r) = 2.40`;
@@ -205,8 +218,11 @@ PR 1 (#858, main a486d192) published `ZonalClimate.water`.
   the map will do" gets the engine's `H_m` at the five temperatures and
   the new `k`. In "Calibrations", the lee factor and the fit table are
   recomputed: new `T_c`, `H_m(T_c)` and model ratios, and `k·H_m = 1.21`
-  km kept. "What the engine settled" no longer says "to be recomputed".
-  The page keeps a line that the study's values were 2.15 km and 0.578.
+  km kept. "What the engine settled" corrects PR 1's finding: the
+  study's `H_m` follow from its formula with the condensate's latent
+  heat (sublimation's at 273 K). The "about 2.45 km" used `L_v`. The
+  `H_m` and `k` move only through the engine's `Γ_m`. The page keeps the
+  study's values (2.15 km at 273 K, `k = 0.578`) beside the engine's.
   Run `npx markdownlint-cli2 docs/science/precipitation.md`.
 - [ ] **Step 6:** commit
   `feat(science): add the orographic weights and refit the lee factor`
@@ -252,9 +268,12 @@ PR 1 (#858, main a486d192) published `ZonalClimate.water`.
     distance stays ≤ `window`. Upwind is east where `|φ| < Φ_w`
     (easterlies) and west elsewhere (westerlies). `rise = h_k − min`,
     `shadow = max − h_k`, `crest = max` over the window.
-  - A private step index: per cell, the neighbour that goes furthest
-    east, measured as the largest `(p_n − p_k) · ê_k` with
-    `ê_k = ẑ × p_k / |ẑ × p_k|`, and likewise the furthest west. A cell
+  - A private step index: per cell, the neighbour whose direction is
+    closest to east, the largest cosine
+    `(p_n − p_k) · ê_k / |p_n − p_k|` with `ê_k = ẑ × p_k / |ẑ × p_k|`
+    (not the largest projection: a diagonal neighbour ties with the
+    east one on it and the walk would drift north or south), and
+    likewise west. A cell
     where `|ẑ × p_k| < 1e-12` (a pole point) steps to itself, which ends
     the walk. A walk also ends if it comes back to `k`.
 
@@ -262,7 +281,12 @@ PR 1 (#858, main a486d192) published `ZonalClimate.water`.
   - `east_steps_go_east`: for every cell with `|x| < 0.9`, the east
     step's longitude is greater (mod 2π) and its `|Δφ|` is under one
     cell's angular size.
-  - `a_ridge_shadows_its_lee`: heights 0 except a meridional ridge of
+  - `a_walk_stays_on_its_parallel`: on `Grid::new(64)`, 20 east steps
+    from every cell with `|x| < 0.9` end within two cells' angular size
+    of the start's latitude. If it fails near the cube's edges, report
+    before changing the criterion.
+  - `a_ridge_shadows_its_lee`: radius and window chosen so the window
+    spans six cells; heights 0 except a meridional ridge of
     2000 m one cell wide at longitude 0. With `Φ_w = 0` (all westerlies),
     a cell 2 to 5 steps east of the ridge at 45° N has `shadow = 2000`
     and `crest = 2000`. A cell just west of it has `shadow = 0`. A ridge
@@ -270,9 +294,6 @@ PR 1 (#858, main a486d192) published `ZonalClimate.water`.
     swap.
   - `the_window_stops_at_its_length`: with `window` one cell long, a cell
     two cells east of the ridge has `shadow = 0`.
-  - `a_trench_under_the_sea_casts_nothing`: a sea cell whose height is
-    −4000 m is passed as 0 (`surface`): the cells east of it have
-    `rise = 0`.
   - `forcing_reads_the_water`: `Forcing::read` on a state with
     `zonal.water = None` gives `water: None`. Build it like the existing
     helpers; if no state fixture exists, test the field on the helper.
@@ -316,20 +337,27 @@ Per step `s`:
    `distance_to(grid, radius, sea == 1, None)`. It is computed once per
    world, not per step.
 3. The relief weight is `R_k,s = relief_weight(rise_k, shadow_k,
-   reach)`, with `reach = LEE_FACTOR · H_m` read from a table:
+   reach)`. `rise` and `shadow` come from `upwind` on the surface
+   `h_k = 0` on a sea cell (mask 1), the height elsewhere (Review
+   Focus 4). `reach = LEE_FACTOR · H_m` is read from a table:
    - For each band `b` and step `s`, march `moist_ascent` from
      `(profile.sea(b, s), forcing.pressure)` through heights
      `z_j = j · REACH_STEP` up to the world's highest crest. Store
      `LEE_FACTOR · saturation_scale_height(T(z_j), p(z_j))`.
-   - A cell reads the table at its crest height, linear in `z`, and
+   - A cell reads the table at `max(0, crest)`, linear in `z`, and
      between band centres by `band_value` on the 36 rows at that height.
+     A non-finite result (an `∞` row, or `∞ − ∞` in the poleward
+     extrapolation) reaches `relief_weight` as is, which gives a lee
+     factor of 1.
    - `REACH_STEP` is `Definition:` 100 m (numerical table resolution).
    - When `profile.sea(b, s)` is at or past water's boiling point at
-     `forcing.pressure` (`science::water::boiling_temperature`), the row
-     is `∞` (no shadow).
+     `forcing.pressure` (`science::water::boiling_temperature`, which
+     takes pascals; `None` above the critical pressure means it never
+     boils), the row is `∞` (no shadow).
 4. The cell value is `Q_k = P̃_k · D_k · R_k,s`. Over the cells of each
-   band (`band_of`, sea included), the scale is
-   `c_b = P_b · A_b / Σ area_k Q_k`, and each cell gets
+   band (`band_of`, sea included), with `A_b = Σ area_k` over those
+   cells, the scale is `c_b = P_b · A_b / Σ area_k Q_k`, and each cell
+   gets
    `P_k = c_b · Q_k`.
    - If `Σ area_k Q_k = 0` while `P_b > 0`, use `Q_k = P̃_k · R_k,s`. If
      that is also 0, use `Q_k = R_k,s`, then `Q_k = 1`. This is Review
@@ -354,8 +382,11 @@ Per step `s`:
   - `a_world_without_sea_keeps_its_rain`: every mask 0. Band means still
     equal `P_b`, no NaN (Review Focus 1).
   - `a_boiling_band_casts_no_shadow`: one band's sea row past boiling at
-    the forcing's pressure. Its cells are finite, and the lee cell
-    equals the windward cell's decay-only value (Review Focus 2).
+    the forcing's pressure, an all-sea mask and a ridge. Its cells are
+    finite, and a lee cell equals a lowland cell upwind of the ridge
+    (lee factor 1, same decay) within 1e-6 (Review Focus 2).
+  - `a_trench_under_the_sea_casts_nothing`: the same world with a sea
+    cell at −4000 m and at 0 m gives the same rain (Review Focus 4).
   - `the_reach_table_matches_the_direct_ascent`: for one band centre and
     step and a crest of 1234 m, the table's reach is within 1e-3
     relative of `LEE_FACTOR · saturation_scale_height` at
@@ -453,9 +484,13 @@ Per step `s`:
       stored even when the temperature left its range, because the two
       are independent.
     - The note `world.climate.no-water-cycle` when it is `None`.
+    - No precipitation note without a zonal profile: the
+      `no-zonal-profile` note already says it.
     - The note `world.climate.precipitation-clamped` when the clamped
       count is above 0.
-  - On a cache hit, the notes are said again:
+  - On a cache hit, the notes are said again. When the world lacks
+    `MEAN`, the existing re-run of `climate_outcome` says them all.
+    Otherwise:
     - `no-water-cycle` when the forcing is `Ok` and the world has no
       `PRECIPITATION_MEAN`.
     - `precipitation-clamped` when a stored `PRECIPITATION_WETTEST`
@@ -512,7 +547,7 @@ Per step `s`:
   - Print the clamped count.
 - [ ] **Step 2:** run
 
-  ```rust
+  ```bash
   cargo nextest run -p regression --run-ignored only the_precipitation_census --no-capture
   ```
 
