@@ -202,3 +202,50 @@ fn the_four_fields_insert_into_a_world() {
     }
     assert_eq!(world.fields().count(), 4);
 }
+
+#[test]
+fn precipitation_fields_summarise_the_steps() {
+    // Cell 0: 0, 1, ..., 11 (times 1e-6); cell 1: constant 2e-6.
+    let rain = Rain::from_fn(2, |s, k| if k == 0 { s as f32 * 1e-6 } else { 2e-6 });
+    let (fields, clamped) = precipitation_fields(&rain);
+    assert_eq!(clamped, 0);
+    let get = |i: usize| match &fields[i].1.values {
+        Values::F32(v) => v.clone(),
+        _ => panic!("f32"),
+    };
+    let steps = SEASON_STEPS as f32;
+    let sum: f32 = (0..SEASON_STEPS).map(|s| s as f32).sum();
+    let (mean, wet, dry) = (get(0), get(1), get(2));
+    assert!((mean[0] - sum / steps * 1e-6).abs() < 1e-12);
+    assert!((mean[1] - 2e-6).abs() < 1e-12);
+    assert_eq!(wet[0], (SEASON_STEPS - 1) as f32 * 1e-6);
+    assert_eq!(dry[0], 0.0);
+    assert_eq!((wet[1], dry[1]), (2e-6, 2e-6));
+    assert_eq!(fields[0].0, FieldId(Code::of(PRECIPITATION_MEAN)));
+    assert_eq!(fields[1].0, FieldId(Code::of(PRECIPITATION_WETTEST)));
+    assert_eq!(fields[2].0, FieldId(Code::of(PRECIPITATION_DRIEST)));
+}
+
+#[test]
+fn precipitation_past_the_record_is_clamped() {
+    let top = PRECIPITATION_RANGE.1;
+    let rain = Rain::from_fn(2, |s, k| if k == 0 && s == 3 { 2.0 * top } else { 1e-6 });
+    let (fields, clamped) = precipitation_fields(&rain);
+    assert_eq!(clamped, 1);
+    let Values::F32(wet) = &fields[1].1.values else {
+        panic!("f32")
+    };
+    assert_eq!(wet[0], top);
+    assert_eq!(wet[1], 1e-6);
+    let Values::F32(dry) = &fields[2].1.values else {
+        panic!("f32")
+    };
+    assert_eq!(dry, &[1e-6, 1e-6]);
+}
+
+#[test]
+fn the_range_is_the_cherrapunji_month() {
+    let month = f64::from(PRECIPITATION_RANGE.1) * 31.0 * 86_400.0;
+    assert!((month - 9300.0).abs() < 1e-3, "{month}");
+    assert_eq!(PRECIPITATION_RANGE.0, 0.0);
+}

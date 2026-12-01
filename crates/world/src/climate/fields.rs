@@ -4,7 +4,7 @@
 
 use timeline::{Code, IceEdge, SEASON_STEPS};
 
-use super::{ClimateError, Forcing, Steps};
+use super::{ClimateError, Forcing, Rain, Steps};
 use crate::fields::{Field, FieldId, Storage, Values};
 use crate::grid::Grid;
 
@@ -16,6 +16,15 @@ pub const WARMEST: &str = "climate.temperature.warmest";
 
 /// The code of the coldest step temperature of each cell, K.
 pub const COLDEST: &str = "climate.temperature.coldest";
+
+/// The code of the mean precipitation over the season steps, kg m⁻² s⁻¹.
+pub const PRECIPITATION_MEAN: &str = "climate.precipitation.mean";
+
+/// The code of the wettest step precipitation of each cell, kg m⁻² s⁻¹.
+pub const PRECIPITATION_WETTEST: &str = "climate.precipitation.wettest";
+
+/// The code of the driest step precipitation of each cell, kg m⁻² s⁻¹.
+pub const PRECIPITATION_DRIEST: &str = "climate.precipitation.driest";
 
 /// The code of the sea ice: 1 on a sea cell inside the ice edge, 0
 /// elsewhere.
@@ -35,6 +44,16 @@ pub const SEA_ICE: &str = "climate.sea-ice";
 /// `docs/science/surface-temperature.md#the-stored-range`). 65 535 steps
 /// over the range: 0.065 K a step.
 pub const TEMPERATURE_RANGE: (f32, f32) = (20.0, science::steam::PUBLISHED_SURFACE_TOP.0 as f32);
+
+/// Source: the range the precipitation fields store, kg m⁻² s⁻¹. Its top
+/// is the wettest calendar month on record, 9300 mm at Cherrapunji, July
+/// 1861 (WMO, Guide to Hydrological Practices, WMO-No. 168, 5th ed.,
+/// 1994, through the Bureau of Meteorology's table of world record
+/// rainfalls), spread over its 31 days; its bottom is a definition, no
+/// rain. 65 535 steps over the range: the step is the range / 65 535.
+///
+/// A value past the top is clamped to it and counted: the CLI notes it.
+pub const PRECIPITATION_RANGE: (f32, f32) = (0.0, (9300.0 / (31.0 * 86_400.0)) as f32);
 
 fn in_range(kelvin: f32) -> bool {
     // NaN fails both comparisons.
@@ -113,6 +132,54 @@ pub fn fields(
             },
         ),
     ])
+}
+
+/// The stored precipitation fields of `rain`, in the order
+/// [`PRECIPITATION_MEAN`], [`PRECIPITATION_WETTEST`],
+/// [`PRECIPITATION_DRIEST`]: the mean over the season steps (the average
+/// [`MEAN`] takes), the largest step and the smallest step of each cell,
+/// `f32` stored in 16 bits over [`PRECIPITATION_RANGE`]. A value past the
+/// top of the range is clamped to it; the second item is the number of
+/// cells where one was.
+pub fn precipitation_fields(rain: &Rain) -> ([(FieldId, Field); 3], usize) {
+    let cells = rain.cell_count();
+    let top = PRECIPITATION_RANGE.1;
+    let mut mean = Vec::with_capacity(cells);
+    let mut wettest = Vec::with_capacity(cells);
+    let mut driest = Vec::with_capacity(cells);
+    let mut clamped = 0;
+    for cell in 0..cells {
+        let (mut sum, mut wet, mut dry) = (0.0_f64, f32::MIN, f32::MAX);
+        for step in 0..SEASON_STEPS {
+            let flux = rain.at(step, cell);
+            sum += f64::from(flux);
+            wet = wet.max(flux);
+            dry = dry.min(flux);
+        }
+        let average = (sum / SEASON_STEPS as f64) as f32;
+        // The wettest step is the largest value of the cell.
+        clamped += usize::from(wet > top);
+        mean.push(average.min(top));
+        wettest.push(wet.min(top));
+        driest.push(dry.min(top));
+    }
+    let field = |v: Vec<f32>| Field {
+        values: Values::F32(v),
+        categorical: false,
+        storage: Storage::U16 {
+            min: PRECIPITATION_RANGE.0,
+            max: top,
+        },
+    };
+    let id = |code: &'static str| FieldId(Code::of(code));
+    (
+        [
+            (id(PRECIPITATION_MEAN), field(mean)),
+            (id(PRECIPITATION_WETTEST), field(wettest)),
+            (id(PRECIPITATION_DRIEST), field(driest)),
+        ],
+        clamped,
+    )
 }
 
 /// Whether the ice edge covers a cell at `x = sin φ`.

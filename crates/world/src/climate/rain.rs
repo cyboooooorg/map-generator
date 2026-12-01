@@ -50,6 +50,16 @@ impl Rain {
     pub fn cell_count(&self) -> usize {
         self.cells
     }
+
+    /// A rain of `cells` cells whose cell `k` at step `s` is `flux(s, k)`.
+    #[cfg(test)]
+    pub(crate) fn from_fn(cells: usize, flux: impl Fn(usize, usize) -> f32) -> Self {
+        let flux = (0..SEASON_STEPS)
+            .flat_map(|s| (0..cells).map(move |k| (s, k)))
+            .map(|(s, k)| flux(s, k))
+            .collect();
+        Rain { cells, flux }
+    }
 }
 
 /// The lee's reach `LEE_FACTOR · H_m` by step, height and band: `H_m` of
