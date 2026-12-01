@@ -40,20 +40,26 @@ mod tests;
 
 /// Calibration: the most gases of a bin whose g-points the sweep expands
 /// as a product, 3: Wiki study 46 § 2 measured, on Earth's air, every
-/// level's net flux within 3e-4 W/m² of every gas expanded with three
+/// level's net flux within 3.26e-4 W/m² of every gas expanded with three
 /// (16 ms a sweep), 1.14 W/m² off with two, exact with four (91 ms).
+///
+/// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".
 const KEY_GASES: usize = 3;
 
 /// Calibration: the slant depth through the whole column (the deepest
 /// g-point of the bin) over which a gas is a key gas of its bin, 1e-2:
 /// the probe's threshold of Wiki study 46 § 2, checked on Earth's air
 /// against every gas expanded.
+///
+/// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".
 const KEY_DEPTH: f32 = 1e-2;
 
 /// Calibration: the slant depth through the whole column over which a gas
 /// that is not a key gas is kept, by its layer-mean transmission, 1e-6;
 /// a shallower one is dropped from the bin. The probe's threshold of Wiki
 /// study 46 § 2, checked on Earth's air against every gas expanded.
+///
+/// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".
 const WEAK_DEPTH: f32 = 1e-6;
 
 /// Definition: the span, K, of the central difference that gives each

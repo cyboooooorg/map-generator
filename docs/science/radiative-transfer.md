@@ -513,6 +513,122 @@ the mean top temperature is 261.5 K. CERES measures the longwave effect
 of all of them: 28.0 W/m² against the cloud-free scenes, 25.7 W/m²
 against the same air without its clouds (above).
 
+### The upper atmosphere's equilibrium
+
+Above its troposphere, the column's temperatures are the ones a
+radiative–convective equilibrium (RCE) gives. The equilibrium is solved in
+`science` (`radiation::rce`, `radiation::upper`, `radiation::column_sweep`,
+issue #852, Wiki study
+[46](https://github.com/cyboooooorg/map-generator/wiki/46-column-upper-atmosphere));
+the climate's loop that calls it is part 2 of #852.
+
+- *The sweep* (`column_sweep`). Every level's up and down infrared flux
+  comes from one upward and one downward pass per band and g-point, the
+  Planck source linear in level, the diffusivity 1.66 and the random
+  overlap of `radiate`, with each bin's gases expanded as the product of
+  their g-points. To stay cheap (16 ms rather than 1.5 s for Earth's
+  air) the product keeps at most `KEY_GASES` = 3 gases per bin, takes
+  the weaker ones as a layer-mean overlap and drops the weakest.
+  - The error of that choice, measured on Earth's air. Under a clear
+    sky the sweep misses `radiate`'s outgoing flux by 3.41e-4 W/m² and
+    the full expansion of every gas by up to 3.26e-4 W/m² at a level,
+    so the tests hold 4e-4 W/m². Under the cloud screen it is within
+    2.5e-4 W/m². Study 46 § 2 first reported "within 0.0003"; the port's
+    unrounded figures are the ones above, and the user decided on
+    2026-12-01 to keep three key gases and the 4e-4 threshold rather
+    than pay the 91 ms of four.
+  - The cloud is the climate's: a grey screen at the cloud top, weighted
+    by the cover times the emissivity, in the light going up and in the
+    light going down (study 46 § 9). Without it the clear sweep sent
+    out 264.36 W/m² where `radiate` sends 237.58.
+- *The heating* (`upper_shortwave`) is the shortwave column's fluxes at
+  every level, lit by diffuse light at the top (above, "The shortwave
+  half") and with the ozone at eleven temperatures (`ozone.md`). It
+  reflects `cover × CLOUD_ALBEDO` of the light at the cloud tops, as the
+  albedo does. It costs 12.8 ms in a release build and 15.3 ms in the
+  test build.
+- *The solve* (`rce`). Each level owns half of each layer around it.
+  Convection is Manabe & Wetherald's (1967) adjustment, `T = max(T
+  radiative, adiabat)` at a fixed surface temperature, the adiabat the
+  column's own continued without the skin. The Λ-iteration of study 40
+  takes a step per level, mixed with its `ANDERSON_DEPTH` past steps
+  (Anderson mixing, restarted when the gain grows) and capped at
+  `STEP_CAP_K`. A full Jacobian costs a sweep per level and a banded one
+  is wrong where the coupling is not local (study 46 § 2).
+- *The tropopause and the pockets* (rule C, study 46 § 9, decided with
+  the user on 2026-12-01). The tropopause is the base of the topmost
+  unbroken radiative region. Above it the column takes the equilibrium's
+  temperatures. Under it the column keeps the equilibrium's excess over
+  its own adiabat, zero where convective, as Manabe & Wetherald's
+  requirement 4 asks ("whenever the lapse rate is subcritical, the
+  condition of local radiative equilibrium is satisfied"), so that the
+  troposphere still follows the surface.
+  - *The cloud in the heating.* The cloud reflects sunlight at its top,
+    which cuts the heating under it by 21 to 23 % (1.4 to 1.8 W/m² per
+    layer from 0.65 to 1.03 bar on Earth with 300 DU), more than the
+    screen's back-radiation adds. **The mean Earth has no stable pocket
+    under its cloud.** Study 46's probe had one (+0.84 K at 0.78 bar)
+    only because it left the clouds out of the sunlight; it is a
+    correction of § 9, made when the code was ported. Rule C stays for
+    the cases where a pocket remains. The other planets' pockets (the
+    M-dwarf Earth's 5.41 K, the Earth without O₂'s 1.34 K, Titan's
+    3.04 K) are the probe's and are measured again with the outer loop,
+    in part 2.
+- *The cold point* is the first local minimum of the profile above the
+  tropopause (study 46 § 5), not its lowest point: the column traps its
+  water where the air first stops cooling. The water the trap leaves is
+  part 2's.
+
+Earth, the solve from the skin column at 288 K with diffuse light (six
+iterations), against the U.S. Standard Atmosphere (AFGL `afglus.dat`):
+
+| Pressure (bar) | RCE (K) | U.S. Standard (K) | Departure (K) |
+| --- | --- | --- | --- |
+| 0.001 | 275.32 | 270.6 | +4.7 |
+| 0.010 | 223.33 | 227.9 | −4.6 |
+| 0.100 | 203.45 | 216.7 | −13.2 |
+
+The tropopause is at 0.258 bar, 213.06 K, and the cold point at
+0.1027 bar, 203.44 K. The lower stratosphere is 13.2 K under the
+observed mean at 0.1 bar, outside the 5 to 10 K study 46 § 7 expects
+of a single global-mean column: the column is a global mean under a
+cloud screen at the global mean cover, colder than the observed mean
+where the observed tropical cold point is colder still. The user
+accepted the departure on 2026-12-01. The probe's 13.8 K (study 46 § 9)
+used the beam and no cloud in the sunlight; the diffuse light and the
+cloud reflection moved it to 13.2.
+
+#### Calibrations of the equilibrium
+
+No sourced law gives the constants of a numerical scheme: they are the
+ones study 46's probe fitted, kept as measured. For each, what was
+searched and not found.
+
+- **`KEY_GASES` = 3, `KEY_DEPTH` = 1e-2, `WEAK_DEPTH` = 1e-6**
+  (`column_sweep`). Study 46 § 2 searched the radiative-transfer codes it
+  reviews (PICASO, AGNI, HELIOS, petitCODE) and found no published count
+  of key gases or depth threshold for a sweep that expands the overlap
+  from the column's own slant depths, so the values are the probe's,
+  fitted against the full expansion on Earth's air only: three
+  key gases give a net flux within 3.26e-4 W/m² of it at every level
+  in 16 ms, two give 1.14 W/m² and four are exact in 91 ms. The depth
+  thresholds were checked on Earth's air only, not on the other
+  planets.
+- **`ANDERSON_DEPTH` = 3, `STEP_CAP_K` = 15, `RESTART_GROWTH` = 1.5,
+  `MAX_ITERATIONS` = 60** (`rce`). Study 46 § 2 reviewed the schemes of
+  PICASO, AGNI, HELIOS and petitCODE (Newton, time marching, a limit on
+  the layers turning convective): none gives an iteration count, a mixing
+  depth or a step cap to take. It measured on Earth: 12 iterations
+  with depth 3 against 26 for the plain accelerated Λ-iteration, both
+  converged; Earth, Titan and the M-dwarf Earth converge with a cap of
+  15 K. The restart changes the path, not the equilibrium reached; 60
+  steps is five times Earth's.
+- **`TOLERANCE_SHARE` = 1e-4** (`rce`). The stop at a share of the
+  outgoing infrared flux was searched for in the same codes and not
+  found stated as a share. A tolerance of 0.002 W/m² is 8e-6 of Earth's
+  outgoing flux but 1e-3 of Titan's; 1e-4 of the flux (0.025 W/m² on
+  Earth) moves Earth's levels by under 0.4 K and halves the sweeps.
+
 ### The shortwave half: the Bond albedo
 
 Starlight is visible and near infrared. The air does three things to it:

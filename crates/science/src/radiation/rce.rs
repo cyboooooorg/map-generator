@@ -32,11 +32,15 @@ mod tests;
 /// Calibration: how many past steps the Anderson mixing combines, 3: Wiki
 /// study 46 § 2 measured, on Earth, 12 iterations with depth 3 against 26
 /// for the plain accelerated Λ-iteration, both converged (the probe's).
+///
+/// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".
 pub(crate) const ANDERSON_DEPTH: usize = 3;
 
 /// Calibration: the most a level moves in one step, K, 15: the probe's
 /// cap of Wiki study 46 § 2 (`run_anderson(.., 15.0, 60, ..)`), with which
 /// Earth, Titan and the M-dwarf Earth converge.
+///
+/// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".
 pub(crate) const STEP_CAP_K: f64 = 15.0;
 
 /// Calibration: the equilibrium has converged when no level's gain
@@ -44,17 +48,23 @@ pub(crate) const STEP_CAP_K: f64 = 15.0;
 /// § 2 measured that it moves Earth's levels by under 0.4 K against a
 /// tolerance of 0.002 W/m² and halves the sweeps (0.025 W/m² on Earth,
 /// 1e-4 of the flux on Titan as on Earth).
+///
+/// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".
 pub(crate) const TOLERANCE_SHARE: f64 = 1e-4;
 
 /// Calibration: the most steps an equilibrium takes before it is said
 /// not to converge, 60: the probe's cap of Wiki study 46 § 2
 /// (`run_anderson(.., 15.0, 60, ..)`), five times the 12 Earth takes.
+///
+/// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".
 pub(crate) const MAX_ITERATIONS: usize = 60;
 
 /// Calibration: the mixing starts again from the plain step when the
 /// largest gain grows past this many times the last one, 1.5: the
 /// probe's restart of Wiki study 46 § 2 (it changes the path, not the
 /// equilibrium reached).
+///
+/// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".
 const RESTART_GROWTH: f64 = 1.5;
 
 /// Definition: the ridge, (K)², added to the diagonal of the mixing's
