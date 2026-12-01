@@ -316,7 +316,8 @@ impl Field {
     /// The sunlight the column absorbs over the field, W/m², with the
     /// temperatures and water of columns `t` and `x` of the levels and
     /// `co2_ppmv` of CO₂: each site's absorbed share of its sunlight,
-    /// weighted as the reference weights it.
+    /// weighted as the reference weights it. The levels' temperatures are
+    /// the site's own (they hold no ozone, whose cross-sections read them).
     fn absorbed(&self, t: usize, x: usize, co2_ppmv: f64) -> f64 {
         let bands = star_bands(SOLAR_EFFECTIVE_TEMPERATURE.0, SOLAR_METALLICITY).bands;
         let others = EARTH_AIR.n2 + EARTH_AIR.o2;
@@ -356,7 +357,7 @@ impl Field {
                     levels,
                     spans,
                     ozone_cm2: 0.0,
-                    real_temperatures: false,
+                    real_temperatures: true,
                 };
                 let air = Air {
                     haze: (0.0, 1.0),
@@ -493,7 +494,8 @@ fn ozone_of(index: usize) -> Vec<(f64, f64)> {
 /// as the reference weights it (the night sites count as zero). Each site
 /// is lit at its own zenith angle, with present-day CO₂, its water and
 /// its ozone at every level (`ozone_bar`, from [`LONGWAVE`]) and its
-/// ozone column the one its levels lay out. The top level's flux is the
+/// ozone column the one its levels lay out, ozone's cross-sections taken
+/// at the site's own temperatures, as under an upper profile. The top level's flux is the
 /// column's top's, whose piece holds the air above it.
 fn net_fluxes(field: &Field) -> Vec<f64> {
     let bands = star_bands(SOLAR_EFFECTIVE_TEMPERATURE.0, SOLAR_METALLICITY).bands;
@@ -551,7 +553,7 @@ fn net_fluxes(field: &Field) -> Vec<f64> {
             levels,
             spans,
             ozone_cm2,
-            real_temperatures: false,
+            real_temperatures: true,
         };
         let air = Air {
             haze: (0.0, 1.0),
