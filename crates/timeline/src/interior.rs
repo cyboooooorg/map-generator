@@ -41,6 +41,25 @@ contract_enum! {
     }
 }
 
+contract_enum! {
+    /// The phase of the equation of state a layer is cut from: the
+    /// mineral assemblage, the ice, or the liquid. Two adjacent layers
+    /// of one material and state differ by it (the upper and lower
+    /// mantle, the ices of a cold body).
+    LayerPhase {
+        LiquidIronAlloy => "liquid-iron-alloy",
+        SolidIronAlloy => "solid-iron-alloy",
+        OlivinePyroxene => "olivine-pyroxene",
+        BridgmanitePericlase => "bridgmanite-periclase",
+        LiquidWater => "liquid-water",
+        IceIh => "ice-ih",
+        IceIii => "ice-iii",
+        IceV => "ice-v",
+        IceVi => "ice-vi",
+        IceVii => "ice-vii",
+    }
+}
+
 /// One shell, from the outer radius of the layer below.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Layer {
@@ -53,6 +72,11 @@ pub struct Layer {
     /// How energy crosses the layer, when it is a zone of a star (core,
     /// radiative and convective zones are all plasma, told apart here).
     pub transport: Option<Traced<Transport>>,
+    /// The phase of the equation of state the layer is cut from; `None`
+    /// for a layer without one (an envelope, steam, a giant's core, a
+    /// star's zones). Absent from a timeline written before engine 13,
+    /// read as `None`.
+    pub phase: Option<Traced<LayerPhase>>,
 }
 
 traced_fields!(Layer {
@@ -60,7 +84,8 @@ traced_fields!(Layer {
     mass,
     material,
     state,
-    transport
+    transport,
+    phase
 });
 
 /// The matter at one radius.

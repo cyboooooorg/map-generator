@@ -266,3 +266,44 @@ fn a_planet_rank_of_650_or_more_is_refused_by_the_timeline() {
         Err(ContractError::RankOutOfRange { rank: 650 })
     );
 }
+
+#[test]
+fn layer_phase_codes_are_kebab_case() {
+    use crate::LayerPhase::*;
+    for (phase, code) in [
+        (LiquidIronAlloy, "liquid-iron-alloy"),
+        (SolidIronAlloy, "solid-iron-alloy"),
+        (OlivinePyroxene, "olivine-pyroxene"),
+        (BridgmanitePericlase, "bridgmanite-periclase"),
+        (LiquidWater, "liquid-water"),
+        (IceIh, "ice-ih"),
+        (IceIii, "ice-iii"),
+        (IceV, "ice-v"),
+        (IceVi, "ice-vi"),
+        (IceVii, "ice-vii"),
+    ] {
+        assert_eq!(phase.code(), code);
+        assert_eq!(
+            serde_json::to_value(phase).unwrap(),
+            serde_json::json!(code)
+        );
+    }
+}
+
+#[test]
+fn a_layer_without_a_phase_key_reads_as_none() {
+    let mut trace = Trace::new();
+    let layer = interior(&mut trace, [1.0e6, 2.0e6]).layers[0].clone();
+    assert!(layer.phase.is_some(), "the fixture names its phase");
+    let mut json = serde_json::to_value(&layer).unwrap();
+    json.as_object_mut().unwrap().remove("phase").unwrap();
+    let back: crate::Layer = serde_json::from_value(json).unwrap();
+    assert_eq!(back.phase, None);
+    assert_eq!(
+        crate::Layer {
+            phase: None,
+            ..layer
+        },
+        back
+    );
+}

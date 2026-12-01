@@ -27,7 +27,9 @@ use super::enveloped::{Body, enveloped};
 use crate::Trial;
 use science::constants::GRAVITATIONAL_CONSTANT;
 use science::envelope::EnvelopeError;
-use science::eos::{EosError, MaterialEos, core_alloy, mantle, water, water_on_melting_curve};
+use science::eos::{
+    EosError, MaterialEos, PhaseName, core_alloy, mantle, water, water_on_melting_curve,
+};
 use science::giants::GiantError;
 use science::steam::envelope as steam_envelope;
 use science::stellar::StellarError;
@@ -38,8 +40,8 @@ use science::units::{
 };
 use science::water::V_VI_LIQUID_TEMPERATURE;
 use timeline::{
-    Bulk, Code, Composition, ContractError, Material, MatterState, NodeId, Provenance, Trace,
-    Traced,
+    Bulk, Code, Composition, ContractError, LayerPhase, Material, MatterState, NodeId, Provenance,
+    Trace, Traced,
 };
 
 /// Definition: the pressure at the surface of the structure, 0 Pa. The
@@ -54,6 +56,25 @@ pub(crate) struct ShellRecord {
     pub mass: Traced<Kilogram>,
     pub material: Traced<Material>,
     pub state: Traced<MatterState>,
+    /// The phase of the equation of state the shell is cut from; `None`
+    /// for a shell without one (steam, an envelope, a giant's core).
+    pub phase: Option<Traced<LayerPhase>>,
+}
+
+/// The contract's name of an equation-of-state phase.
+fn layer_phase(name: PhaseName) -> LayerPhase {
+    match name {
+        PhaseName::LiquidIronAlloy => LayerPhase::LiquidIronAlloy,
+        PhaseName::SolidIronAlloy => LayerPhase::SolidIronAlloy,
+        PhaseName::OlivinePyroxene => LayerPhase::OlivinePyroxene,
+        PhaseName::BridgmanitePericlase => LayerPhase::BridgmanitePericlase,
+        PhaseName::LiquidWater => LayerPhase::LiquidWater,
+        PhaseName::IceIh => LayerPhase::IceIh,
+        PhaseName::IceIii => LayerPhase::IceIii,
+        PhaseName::IceV => LayerPhase::IceV,
+        PhaseName::IceVi => LayerPhase::IceVi,
+        PhaseName::IceVii => LayerPhase::IceVii,
+    }
 }
 
 /// Where a planet's water is.
@@ -391,7 +412,7 @@ fn condensed(
 
     let mut shells = Vec::with_capacity(structure.shells.len());
     for shell in &structure.shells {
-        let (kind, _, layer_mass) = &layers[shell.layer];
+        let (kind, eos, layer_mass) = &layers[shell.layer];
         let (material, state, state_code) = match kind {
             // Phase 0 of the alloy is the liquid outer core, phase 1 the
             // solid inner core, switched at PREM's inner-core boundary
@@ -440,6 +461,13 @@ fn condensed(
             } else {
                 trace.record(Code::of(state_code), state, &from)?
             },
+            // The phase pressure selected in the layer's table: named by
+            // the table, never by its position in it.
+            phase: Some(trace.record(
+                Code::of(codes::LAYER_PHASE),
+                layer_phase(eos.phases()[shell.phase].name),
+                &from,
+            )?),
         });
     }
 
@@ -615,6 +643,7 @@ pub(crate) fn steam_interior(
             MatterState::Gas,
             &[hides.node()],
         )?,
+        phase: None,
     });
     Ok(Interior {
         bulk: Bulk {

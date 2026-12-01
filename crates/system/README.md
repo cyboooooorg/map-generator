@@ -168,7 +168,9 @@ variant that carries a
 
 - `INPUTS_SCHEMA` versions the shape of the stored `Inputs`. The inputs
   are the only stored truth.
-- `ENGINE_VERSION` (12 since the shortwave lays ozone in every layer of
+- `ENGINE_VERSION` (13 since a layer cut from an equation of state names
+  its phase, a field of the timelines and no drawn value changed, #868;
+  12 since the shortwave lays ozone in every layer of
   its column and refits the cloud albedo, its albedo lit by diffuse
   light and its new fluxes by a direct beam, #851; 11 since a planet's
   zonal climate publishes its water cycle, #798; 9 and 10 were reserved

@@ -277,6 +277,7 @@ fn envelope_layer(
         mass,
         material,
         state,
+        phase: None,
     })
 }
 
@@ -433,6 +434,7 @@ fn gas_giant(
             GIANT_CORE_STATE,
             Provenance::Imposed,
         )?,
+        phase: None,
     };
     let mut layers = vec![core_layer];
 
