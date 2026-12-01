@@ -503,6 +503,16 @@ fn no_eta_past_boiling() {
     );
 }
 
+/// The factor a pressure-clamped latitude takes from clamping in bar
+/// rather than in units of `p_E` (study 44's table): the clamped ratio
+/// is `1 bar / 1 atm` times the table's, so the latitude is
+/// `(1 bar / 1 atm)^−0.13` times it. Definition: a unit conversion.
+fn bar_clamp_shift() -> f64 {
+    (Pascal::from(Bar(1.0)).0 / EARTH_SURFACE_PRESSURE.0).powf(PRESSURE_EXPONENT)
+}
+
+/// Checks `case` against the law; a pressure-clamped row is carried back
+/// to the table's clamp in units of `p_E` ([`bar_clamp_shift`]).
 fn assert_hadley(case: &HadleyCase) {
     let rotation = if case.rotation > 0.0 {
         Second(case.rotation * EARTH_SIDEREAL_DAY.0)
@@ -515,8 +525,14 @@ fn assert_hadley(case: &HadleyCase) {
         rotation,
         Second(case.year * DAY.0),
     );
-    let latitude = Degree::from(edge.latitude).0;
-    let sigma = WIDTH_PER_SINE * edge.latitude.0.sin();
+    let shift = if case.clamped[0] {
+        bar_clamp_shift()
+    } else {
+        1.0
+    };
+    let table = Radian(edge.latitude.0 / shift);
+    let latitude = Degree::from(table).0;
+    let sigma = WIDTH_PER_SINE * table.0.sin();
     assert!(
         (latitude - case.latitude).abs() <= LATITUDE_ROUNDING,
         "{}: Φ_w {latitude}°, study 44 {}°",
@@ -535,7 +551,8 @@ fn assert_hadley(case: &HadleyCase) {
     }
 }
 
-/// The width law reproduces study 44 § 3's table.
+/// The width law reproduces study 44 § 3's table (its pressure-clamped
+/// rows carried to the clamp in bar).
 #[test]
 fn hadley_edge_cases() {
     hadley_cases().iter().for_each(assert_hadley);
@@ -997,4 +1014,31 @@ fn a_maximum_inside_one_band_is_found() {
             .iter()
             .all(|&x| (x - r1).abs() <= ROOT_ROUNDING)
     );
+}
+
+/// Definition: surface pressures at and past the ends of Guendelman &
+/// Kaspi 2019's tested range, bar.
+const RANGE_ENDS: [(f64, bool); 4] = [(0.49, true), (0.5, false), (30.0, false), (30.5, true)];
+
+/// The width law's pressure is clamped to Guendelman & Kaspi's tested
+/// range in bar, 0.5 to 30 (their units), and normalised by Earth's own
+/// 1 atm: 0.5 bar is inside, and a pressure below it gives the latitude
+/// of 0.5 bar.
+#[test]
+fn the_pressure_clamp_is_in_bar() {
+    let edge = |p: f64| {
+        hadley_edge(
+            Bar(p),
+            EARTH_OBLIQUITY,
+            EARTH_SIDEREAL_DAY,
+            Second::from(Year(1.0)),
+        )
+    };
+    for (p, clamped) in RANGE_ENDS {
+        assert_eq!(edge(p).clamped[0], clamped, "{p} bar");
+    }
+    let half = Pascal::from(Bar(0.5)).0 / EARTH_SURFACE_PRESSURE.0;
+    let expected = EARTH_HADLEY_EDGE.0 * half.powf(PRESSURE_EXPONENT);
+    assert!((edge(0.5).latitude.0 - expected).abs() < ANCHOR_ROUNDING);
+    assert_eq!(edge(0.006).latitude, edge(0.5).latitude);
 }

@@ -108,13 +108,14 @@ are nearly global" (Kaspi & Showman 2015). The cell also widens, about
 & Chen 2007).
 
 Guendelman & Kaspi (2019) fitted power laws on a sweep of an idealised
-moist planet: rotation from 1/16 of Earth's to Earth's, surface
-pressure from 0.5 to 30 times Earth's, tilt from 10° to 90°, year from
-1/8 to 4 times 360 days. The width of the descending branch fell with
-rotation and with pressure, and rose, weakly, with tilt and with the
-length of the year. They give no absolute latitude, so the study
-anchors it to Earth's 30°. "Although this fit is for a specific model
-in a specific configuration, it gives a first order approximation."
+moist planet: rotation from 1/16 of Earth's to Earth's, surface pressure
+from 0.5 to 30 bar (in units of their Earth-like 1 bar), tilt from 10°
+to 90°, year from 1/8 to 4 times 360 days. The width of the descending
+branch fell with rotation and with pressure, and rose, weakly, with tilt
+and with the length of the year. They give no absolute latitude, so the
+study anchors it to Earth's 30°. "Although this fit is for a specific
+model in a specific configuration, it gives a first order
+approximation."
 
 The map puts the trade easterlies equatorward of the cell's edge and the
 westerlies poleward. That is the qualitative picture of every source
@@ -252,8 +253,12 @@ monthly $x_0$ is not visible there; a list value would be a contract
 change for later). In the Hadley law $p_E$ is 1 atm, Earth's standard
 surface pressure: the study takes each ratio against Earth's own value.
 Guendelman & Kaspi (2019) give $p_s$ in units of their Earth-like
-1 bar (their Table 1 and Fig. 9), 1.3 % lower; the study keeps Earth's
-own value, as it keeps the Julian year rather than their 360 days.
+1 bar (their Table 1 and Fig. 9), 1.3 % lower: that unit sets only
+their tested range, so the pressure is clamped in bar, from 0.5 to
+30 bar, before it is divided by $p_E$, as the year is clamped in days
+(45 to 1440) before it is divided by the Julian year. Study 44's table
+clamped $p_s/p_E$ instead: its Mars-like and Venus-like rows, which sit
+at the clamp, come out 0.17 % wider here.
 `world` only spreads them over the cells with the relief and the coast.
 The reason is one code path per value: the water cycle is a partition
 of the energy flux the engine's balance already computes, and a second
@@ -351,7 +356,7 @@ when nothing can evaporate, $e_s \ge p_s$ in every band and step.
    \left(\tfrac{P_\text{orb}}{P_{\text{orb},E}}\right)^{0.13}$$
    Each ratio is against Earth's own value and each input is first
    clamped to Guendelman & Kaspi's tested range: $\Omega/\Omega_E$ from
-   1/16 to 1, $p_s/p_E$ from 0.5 to 30, $\varepsilon$ from 10° to 90°,
+   1/16 to 1, $p_s$ from 0.5 to 30 bar, $\varepsilon$ from 10° to 90°,
    $P_\text{orb}$ from 1/8 to 4 times 360 days. The exponents are those
    of the descending branch (Eq. 21, $R^2 = 0.93$): it is the cell's
    poleward edge, and its weak tilt exponent keeps a planet's width from

@@ -112,8 +112,8 @@ pub const HADLEY_CAP: Radian = Radian(FRAC_PI_2);
 /// standard atmosphere (101 325 Pa, [`STANDARD_ATMOSPHERE`]), the `p_E`
 /// study 44 § 3 normalises by ("each ratio against Earth's own values").
 /// Guendelman & Kaspi 2019 give `p_s` in units of their Earth-like value,
-/// 1 bar (their Table 1 and Fig. 9), 1.3 % lower; the study keeps Earth's
-/// own, as it does for the year (Julian, not their 360 days).
+/// 1 bar (their Table 1 and Fig. 9), 1.3 % lower: that unit sets only
+/// the tested range, [`PRESSURE_RANGE`], in bar.
 pub const EARTH_SURFACE_PRESSURE: Pascal = STANDARD_ATMOSPHERE;
 
 /// Source: Earth's mean obliquity at J2000, 84 381.406″ = 23.439 279°
@@ -136,9 +136,10 @@ pub const ROTATION_EXPONENT: f64 = -0.44;
 /// period.
 pub const YEAR_EXPONENT: f64 = 0.13;
 
-/// Source: Guendelman & Kaspi 2019's tested surface pressures, 0.5 to 30
-/// times Earth's (section 4.4).
-pub const PRESSURE_RANGE: (f64, f64) = (0.5, 30.0);
+/// Source: Guendelman & Kaspi 2019's tested surface pressures, `p_s` =
+/// 1/2 to 30 in units of their Earth-like 1 bar (their parameter list
+/// and Table 1): 0.5 to 30 bar, absolute, as [`YEAR_RANGE_DAYS`] is.
+pub const PRESSURE_RANGE: (Bar, Bar) = (Bar(0.5), Bar(30.0));
 
 /// Source: Guendelman & Kaspi 2019's tested obliquities, 10° to 90°.
 pub const OBLIQUITY_RANGE: (Degree, Degree) = (Degree(10.0), Degree(90.0));
@@ -166,7 +167,8 @@ pub struct HadleyEdge {
 /// `Φ_w = 30° (p_s/p_E)^−0.13 (ε/ε_E)^0.14 (Ω/Ω_E)^−0.44
 /// (P_orb/P_orb,E)^0.13` (Guendelman & Kaspi 2019, Eq. 21, anchored at
 /// Earth's 30°), each input first clamped to the fit's tested range, the
-/// result capped at 90°. `pressure` is the surface pressure, `obliquity`
+/// result capped at 90°. `pressure` is the surface pressure (clamped in
+/// bar, then normalised), `obliquity`
 /// folded into [0°, 90°] as `zonal_of`'s `annual_tilt` gives it,
 /// `rotation` the sidereal rotation period (`Ω = 2π / rotation`) and
 /// `year` the orbital period. Earth's own values are the normalisers:
@@ -174,10 +176,7 @@ pub struct HadleyEdge {
 /// [`EARTH_ANGULAR_VELOCITY`] and the Julian year.
 pub fn hadley_edge(pressure: Bar, obliquity: Radian, rotation: Second, year: Second) -> HadleyEdge {
     let clamp = |value: f64, (low, high): (f64, f64)| (value.clamp(low, high), value);
-    let pressure = clamp(
-        Pascal::from(pressure).0 / EARTH_SURFACE_PRESSURE.0,
-        PRESSURE_RANGE,
-    );
+    let pressure = clamp(pressure.0, (PRESSURE_RANGE.0.0, PRESSURE_RANGE.1.0));
     let tilt = clamp(
         obliquity.0,
         (
@@ -187,7 +186,8 @@ pub fn hadley_edge(pressure: Bar, obliquity: Radian, rotation: Second, year: Sec
     );
     let spin = clamp(TAU / rotation.0 / EARTH_ANGULAR_VELOCITY, ROTATION_RANGE);
     let orbit = clamp(year.0 / DAY.0, YEAR_RANGE_DAYS);
-    let factor = pressure.0.powf(PRESSURE_EXPONENT)
+    let ratio = Pascal::from(Bar(pressure.0)).0 / EARTH_SURFACE_PRESSURE.0;
+    let factor = ratio.powf(PRESSURE_EXPONENT)
         * (tilt.0 / EARTH_OBLIQUITY.0).powf(OBLIQUITY_EXPONENT)
         * spin.0.powf(ROTATION_EXPONENT)
         * (orbit.0 * DAY.0 / Second::from(Year(1.0)).0).powf(YEAR_EXPONENT);
