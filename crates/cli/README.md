@@ -68,7 +68,11 @@ map-generator system --seed 42 --cross-sections cuts > system.json
 ```
 
 Each drawing is a half disc at true scale with a legend of the layers'
-radii, thickness and share of the radius; a layer thinner than 2 px is
+names, radii, thickness and share of the radius; a layer names its
+phase when its material and state do not tell it from its neighbour
+("Rock (olivine, pyroxene), solid" over "Rock (bridgmanite,
+periclase), solid", "Ice Ih, solid" to "Ice VII, solid") and has its
+own shade; a layer thinner than 2 px is
 drawn 2 px thick (see the [adapters README](../adapters/README.md#cross-sections)).
 Only the layers are drawn: the radial profiles wait on #772. A file
 that cannot be written fails with `adapters.cross-section.io`; a

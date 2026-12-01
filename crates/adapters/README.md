@@ -81,14 +81,19 @@ body's `InteriorProfile` (the layers only: radial profiles wait on
 issue #772). The body is a half disc cut along its vertical diameter, the
 centre on the left; each layer is a nested half disc at its true
 radius, coloured by material and state, or by zone for a star (its
-layers are all plasma and differ by energy transport). A layer
+layers are all plasma and differ by energy transport). A solid layer
+with a phase takes the phase's shade instead, so that layers of one
+material and state tell apart: the lower mantle (bridgmanite,
+periclase) darker than the upper (olivine, pyroxene), and the ices
+darker with pressure, from ice Ih to ice VII. A layer
 thinner than 2 px is drawn 2 px thick where there is room, pushed
 inward from the surface down so the outer radius stays exact (never
 past the centre), and a note says so. The legend
 lists every layer from the surface in: its label from the English
-text catalogue (`layer_label`: "Iron, liquid", "Plasma, convective
-zone"), its inner and outer radii and thickness in km, and its share
-of the radius. The bytes depend only on the profile.
+text catalogue (`layer_label`: "Iron, liquid", "Rock (olivine,
+pyroxene), solid", "Ice VII, solid", "Plasma, convective zone"), its
+inner and outer radii and thickness in km, and its share of the
+radius. The bytes depend only on the profile.
 
 `write_cross_section(out, body, profile)` writes it to
 `<out>/<body slug>-interior.svg` (`MGS-12345-b-interior.svg`) through
@@ -96,8 +101,11 @@ the same staged write as the store, creating `out` when missing; the
 profile is checked and drawn first, so a bad profile writes nothing.
 The CLI writes one per body with `system --cross-sections DIR`.
 
-The English text catalogue (`material`, `state`, `transport`,
-`layer_label`) holds only these labels for now. A variant added to the
+The English text catalogue (`material`, `state`, `transport`, `phase`,
+`layer_label`) holds only these labels for now. A phase adds its words
+after the material, in parentheses ("Rock (bridgmanite, periclase)")
+except after "Ice" ("Ice Ih"), and nothing when the material and state
+already say it (a core's alloy, liquid water). A variant added to the
 contract and missing there shows its contract code.
 
 ## Error codes

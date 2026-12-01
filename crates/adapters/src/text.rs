@@ -2,10 +2,10 @@
 //! codes of the contract.
 //!
 //! Only what the exports print today is here: the labels of interior
-//! layers. A variant added to the contract later and missing here
+//! layers and their phases. A variant added to the contract later and missing here
 //! falls back to its contract code, so an export never fails on it.
 
-use timeline::{Layer, Material, MatterState, Transport};
+use timeline::{Layer, LayerPhase, Material, MatterState, Transport};
 
 /// The English name of a material, lowercase.
 pub fn material(material: Material) -> &'static str {
@@ -45,12 +45,40 @@ pub fn transport(transport: Transport) -> &'static str {
     }
 }
 
-/// The label of a layer, capitalised: the material, then the zone
-/// when the layer has a transport (a star's layers, all plasma, differ
-/// only by it), else the state: "Iron, liquid", "Plasma, convective
-/// zone".
+/// The words a layer's phase adds to its label: the minerals of a
+/// mantle ("olivine, pyroxene"), the numeral of an ice ("VII"); `None`
+/// when the material and state already say it (a core's alloy, liquid
+/// water).
+pub fn phase(phase: LayerPhase) -> Option<&'static str> {
+    match phase {
+        LayerPhase::OlivinePyroxene => Some("olivine, pyroxene"),
+        LayerPhase::BridgmanitePericlase => Some("bridgmanite, periclase"),
+        LayerPhase::IceIh => Some("Ih"),
+        LayerPhase::IceIii => Some("III"),
+        LayerPhase::IceV => Some("V"),
+        LayerPhase::IceVi => Some("VI"),
+        LayerPhase::IceVii => Some("VII"),
+        LayerPhase::LiquidIronAlloy | LayerPhase::SolidIronAlloy | LayerPhase::LiquidWater => None,
+        other => Some(other.code()),
+    }
+}
+
+/// The label of a layer, capitalised: the material with its phase when
+/// the phase adds something (bare after "Ice", in parentheses after any
+/// other), then the zone when the layer has a transport (a star's
+/// layers, all plasma, differ only by it), else the state: "Iron,
+/// liquid", "Rock (olivine, pyroxene), solid", "Ice VII, solid",
+/// "Plasma, convective zone".
 pub fn layer_label(layer: &Layer) -> String {
-    let name = material(*layer.material.value());
+    let material = *layer.material.value();
+    let mut name = self::material(material).to_owned();
+    if let Some(words) = layer.phase.and_then(|p| phase(*p.value())) {
+        if material == Material::Ice {
+            name = format!("{name} {words}");
+        } else {
+            name = format!("{name} ({words})");
+        }
+    }
     let detail = match &layer.transport {
         Some(zone) => transport(*zone.value()),
         None => state(*layer.state.value()),
@@ -90,6 +118,15 @@ mod tests {
     ];
 
     fn layer(material: Material, state: MatterState, transport: Option<Transport>) -> Layer {
+        layer_in(material, state, transport, None)
+    }
+
+    fn layer_in(
+        material: Material,
+        state: MatterState,
+        transport: Option<Transport>,
+        phase: Option<LayerPhase>,
+    ) -> Layer {
         let mut trace = Trace::new();
         Layer {
             outer_radius: leaf(&mut trace, "test.radius", science::units::Metre(1.0)),
@@ -97,8 +134,66 @@ mod tests {
             material: leaf(&mut trace, "test.material", material),
             state: leaf(&mut trace, "test.state", state),
             transport: transport.map(|t| leaf(&mut trace, "test.transport", t)),
-            phase: None,
+            phase: phase.map(|p| leaf(&mut trace, "test.phase", p)),
         }
+    }
+
+    fn label(material: Material, state: MatterState, phase: LayerPhase) -> String {
+        layer_label(&layer_in(material, state, None, Some(phase)))
+    }
+
+    #[test]
+    fn a_mantle_layer_names_its_minerals() {
+        let rock = |phase| label(Material::Rock, MatterState::Solid, phase);
+        assert_eq!(
+            rock(LayerPhase::OlivinePyroxene),
+            "Rock (olivine, pyroxene), solid"
+        );
+        assert_eq!(
+            rock(LayerPhase::BridgmanitePericlase),
+            "Rock (bridgmanite, periclase), solid"
+        );
+    }
+
+    #[test]
+    fn an_ice_layer_names_its_ice() {
+        for (phase, name) in [
+            (LayerPhase::IceIh, "Ice Ih, solid"),
+            (LayerPhase::IceIii, "Ice III, solid"),
+            (LayerPhase::IceV, "Ice V, solid"),
+            (LayerPhase::IceVi, "Ice VI, solid"),
+            (LayerPhase::IceVii, "Ice VII, solid"),
+        ] {
+            assert_eq!(label(Material::Ice, MatterState::Solid, phase), name);
+        }
+    }
+
+    #[test]
+    fn a_phase_the_state_already_says_adds_nothing() {
+        assert_eq!(
+            label(
+                Material::Iron,
+                MatterState::Liquid,
+                LayerPhase::LiquidIronAlloy
+            ),
+            "Iron, liquid"
+        );
+        assert_eq!(
+            label(
+                Material::Iron,
+                MatterState::Solid,
+                LayerPhase::SolidIronAlloy
+            ),
+            "Iron, solid"
+        );
+        assert_eq!(
+            label(
+                Material::Water,
+                MatterState::Liquid,
+                LayerPhase::LiquidWater
+            ),
+            "Water, liquid"
+        );
     }
 
     #[test]
