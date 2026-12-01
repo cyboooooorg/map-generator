@@ -12,6 +12,7 @@ use crate::energy_balance::insolation::{
 use crate::energy_balance::seasonal::{Columns, ZONAL_BANDS, ZONAL_EDGES, seasonal};
 use crate::radiation::test_points::{EARTH_CO_ALBEDOS, EARTH_Q};
 use crate::units::{Degree, Year};
+use crate::water::boiling_temperature;
 
 /// Definition: one bar of surface pressure, Pa.
 const ONE_BAR: f64 = 1e5;
@@ -267,9 +268,6 @@ const DIM_SURFACE: f64 = 0.1;
 /// Definition: the cap holds to rounding, relative.
 const CAP_ROUNDING: f64 = 1e-9;
 
-/// Definition: a band hot enough to boil at 1 atm (373 K), K.
-const BOILING_BAND: f64 = 380.0;
-
 /// Definition: a planet warmest at its south pole, `T̄ = 288 − 20 x`.
 const SOUTH_WARM_MODES: [f64; 2] = [288.0, -20.0];
 
@@ -280,8 +278,11 @@ const SNOWBALL_MODES: [f64; 3] = [240.0, 0.0, -20.0];
 const EARTH_HADLEY: f64 = 30.0;
 
 /// Definition: the rounding of Trenberth, Fasullo & Kiehl 2009's printed
-/// 80.0 W m⁻² ([`EARTH_LATENT`], which [`AVAILABLE_SHARE`] is fitted to),
-/// half its last digit, W m⁻².
+/// value, half its last digit, W m⁻²: their text gives it to one decimal,
+/// "the global value assigned is 80.0 W m⁻² (2.76 mm/day)" (author
+/// manuscript p. 18–19, quoted by study 44 § 1), the value
+/// [`AVAILABLE_SHARE`] is fitted to ([`EARTH_LATENT`]); their Fig. 1
+/// rounds it to 80.
 const LATENT_ROUNDING: f64 = 0.05;
 
 fn degrees(value: f64) -> Radian {
@@ -687,25 +688,71 @@ fn cap_scales_evaporation() {
     assert_conserves(&dim);
 }
 
-/// A band past boiling evaporates nothing and carries no water; the step
-/// still balances (Review Focus 1).
+/// Definition: `h_T` read at the boiling point agrees with `1.06 h` just
+/// below it, relative: the boiling point found to 1e-9 K by both
+/// bisections, `dh/dT` about 0.06 `h` per kelvin there, with a margin.
+const BOILING_TOP_ROUNDING: f64 = 1e-6;
+
+/// Definition: a step below the boiling point where `h` is read, K.
+const BELOW_BOILING: f64 = 1e-9;
+
+/// Earth's profile warmed by one offset, so that at 1 atm the boiling
+/// point lies between the means of bands 16 and 17 (and 19 and 18): the
+/// two equatorial bands, the equator's edge and `x₀ = 0` are past it.
+/// Returns the modes, the boiling point and the hot bands.
+fn boiling_equator() -> ([f64; MODES], f64, [usize; 2]) {
+    let boiling = boiling_temperature(Pascal(ONE_ATM))
+        .expect("water boils at 1 atm")
+        .0;
+    let base = profile_of(&EARTH_MODES, &earth_absorbed());
+    let hot = [ZONAL_BANDS / 2 - 1, ZONAL_BANDS / 2];
+    let between = 0.5 * (base.land[hot[0] - 1][0].0 + base.land[hot[0]][0].0);
+    let mut modes = [0.0; MODES];
+    modes[..EARTH_MODES.len()].copy_from_slice(&EARTH_MODES);
+    modes[0] += boiling - between;
+    (modes, boiling, hot)
+}
+
+/// A band past boiling evaporates nothing and carries no water, and the
+/// step still balances (Review Focus 1). The profile is hot throughout
+/// (modes, edges and bands alike) with `T̄(x₀)` past boiling, so `h_T` is
+/// read at the boiling point of `p_s`: `1.06 h` just below it.
 #[test]
 fn boiling_band_evaporates_nothing() {
-    let mut profile = profile_of(&EARTH_MODES, &earth_absorbed());
-    let hot = ZONAL_BANDS / 2;
-    profile.land[hot] = [Kelvin(BOILING_BAND); SEASON_STEPS];
-    profile.sea[hot] = [Kelvin(BOILING_BAND); SEASON_STEPS];
-    profile.edge_mean[hot] = [Kelvin(BOILING_BAND); SEASON_STEPS];
-    profile.edge_mean[hot + 1] = [Kelvin(BOILING_BAND); SEASON_STEPS];
-    let water = water_cycle(&inputs(&profile, AVAILABLE_SHARE.get())).expect("a water cycle");
+    let (modes, boiling, hot) = boiling_equator();
+    let profile = profile_of(&modes, &earth_absorbed());
+    let inputs = inputs(&profile, AVAILABLE_SHARE.get());
+    let step = transport(&inputs, 0);
+    let t0 = mean_at(&modes, step.x0);
+    assert!(t0 > boiling, "T̄(x₀) {t0} K, boiling {boiling} K");
+    assert!(Saturation::at(Kelvin(t0), inputs.pressure, inputs.air).is_none());
+    let below = Kelvin(boiling - BELOW_BOILING);
+    let expected = HADLEY_TOP
+        * Saturation::at(below, inputs.pressure, inputs.air)
+            .expect("liquid below boiling")
+            .energy(below);
+    assert!(
+        (step.top - expected).abs() <= BOILING_TOP_ROUNDING * expected,
+        "h_T {} against {expected}",
+        step.top
+    );
+    assert!(step.edges[ZONAL_BANDS / 2].is_none());
+    for (e, edge) in step.edges.iter().enumerate() {
+        let Some(edge) = edge else { continue };
+        assert!(step.top - edge.h > 0.0, "edge {e}");
+    }
+    let water = water_cycle(&inputs).expect("a water cycle");
     assert_finite(&water);
-    for s in 0..SEASON_STEPS {
-        assert_eq!(water.evaporation[hot][s].0, 0.0);
-        assert_eq!(water.efficiency[hot][s], 0.0);
+    for b in hot {
+        assert!(band_mean(&profile, b, 0) > boiling, "band {b}");
+        for s in 0..SEASON_STEPS {
+            assert_eq!(water.evaporation[b][s].0, 0.0);
+            assert_eq!(water.efficiency[b][s], 0.0);
+        }
     }
     assert!(
         (0..ZONAL_BANDS)
-            .filter(|&b| b != hot)
+            .filter(|b| !hot.contains(b))
             .all(|b| water.evaporation[b][0].0 > 0.0)
     );
     assert_conserves(&water);
@@ -749,7 +796,8 @@ fn snowball_runs_on_the_ice_curve() {
 }
 
 /// [`AVAILABLE_SHARE`] gives Earth's 80 W m⁻² of latent heat in the model
-/// that runs; on that seasonal profile every step's `P − E` integrates to
+/// that runs, where the study's own share (122.1 / 239.6, 0.510) does not
+/// (81.6); on that seasonal profile every step's `P − E` integrates to
 /// zero and no rain is negative.
 #[test]
 fn available_share_gives_earth_80() {
@@ -759,6 +807,13 @@ fn available_share_gives_earth_80() {
     assert!(
         (latent - EARTH_LATENT).abs() <= LATENT_ROUNDING,
         "L⟨E⟩ {latent} W m⁻²"
+    );
+    let study =
+        water_cycle(&inputs(&profile, STUDY_AVAILABLE / EARTH_ABSORBED.0)).expect("a water cycle");
+    let study_latent = global_latent(&profile, &study);
+    assert!(
+        (study_latent - EARTH_LATENT).abs() > LATENT_ROUNDING,
+        "the study's share gives L⟨E⟩ {study_latent} W m⁻²"
     );
     assert_conserves(&water);
     assert_finite(&water);
