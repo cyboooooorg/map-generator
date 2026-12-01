@@ -40,12 +40,10 @@ water, along a path through the phase diagram): `Eos` (`Vinet`,
 (safeguarded Newton, bracketed between `rho0` and `100 rho0`, or the pressure
 maximum of a third-order form with `K0' < 4`); `Mix` (mass shares added by
 volume at equal pressure); `MaterialEos`, phases ordered by pressure, the last
-unbounded, each named by a `PhaseName` (the mineral assemblage or the ice: a
-table is positional, so the name tells index 1 of an isotherm, ice VI, from
-index 1 of the melting curve, ice III), built by `MaterialEos::new` so that a
-run-time material fits. The
-materials are `core_alloy()` (Valencia et al. 2006), `mantle()` (upper and
-lower, split at 23.83 GPa), `ice_vii()` (Seager et al. 2007), and for water:
+unbounded, each named by a `PhaseName`, built by `MaterialEos::new` so that a
+run-time material fits. The materials are `core_alloy()` (Valencia et al. 2006),
+`mantle()` (upper and lower, split at 23.83 GPa), `ice_vii()` (Seager et al.
+2007), and for water:
 
 - `water(t)`, for 273.31 K <= t < 355 K: liquid (IAPWS-95), ice VI, ice VII
   along the isotherm. Outside the range, and in the last 0.1 mK below
@@ -101,11 +99,10 @@ alloy (PREM, 364 GPa) is used to 7.85 TPa: converged, not validated.
 kind). Radiogenic power comes from the abundances of U, Th and K and the Dye
 2012 half-lives and heats (K-40's half-life is DDEP 2025's, which the air's
 argon shares, `potassium_40_decayed`, and potassium's heat per kilogram is
-derived from DDEP 2025's decay data); secular cooling scales Earth's 26.4 TW
-by the silicate mass;
-tidal heat is Peale, Cassen and Reynolds (1979). The `Calibration:` constants (U
-and Th abundances, cooling time and mass exponent, rocky and icy k2/Q) say what
-was searched and not found; the page [The heat
+derived from DDEP 2025's decay data); secular cooling scales Earth's 26.4 TW by
+the silicate mass; tidal heat is Peale, Cassen and Reynolds (1979). The
+`Calibration:` constants (U and Th abundances, cooling time and mass exponent,
+rocky and icy k2/Q) say what was searched and not found; the page [The heat
 inside](../../docs/science/planet-interiors.md#the-heat-inside) lists them.
 
 ## Stars, light and orbits
