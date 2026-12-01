@@ -93,6 +93,12 @@ mod tests {
             ClimateError::UnknownIceEdge
                 => ClimateError::UnknownIceEdge
                 => "world.climate.unknown-ice-edge",
+            ClimateError::NoWaterCycle
+                => ClimateError::NoWaterCycle
+                => "world.climate.no-water-cycle",
+            ClimateError::PrecipitationClamped { .. }
+                => ClimateError::PrecipitationClamped { cells: 3 }
+                => "world.climate.precipitation-clamped: cells=3",
         });
     }
 }

@@ -11,17 +11,19 @@
 
 mod fields;
 mod steps;
+mod wind;
 
 use std::error::Error;
 use std::fmt;
 
 use science::energy_balance::spatial::surface_lapse_rate;
 use science::radiation::gases::Weights;
-use science::units::Bar;
-use timeline::{Atmosphere, Gas, IceEdge, PlanetState, SeasonalProfile, ZONAL_BANDS};
+use science::units::{Bar, MetrePerSecondSquared};
+use timeline::{Atmosphere, Gas, IceEdge, PlanetState, SeasonalProfile, ZONAL_BANDS, ZonalWater};
 
 pub use fields::{COLDEST, MEAN, SEA_ICE, TEMPERATURE_RANGE, WARMEST, fields};
 pub use steps::{Steps, coast_factors, steps};
+pub use wind::{Upwind, upwind};
 
 /// Definition: the width `h = 2 / ZONAL_BANDS` of a band in `x = sin φ`.
 pub const BAND_WIDTH: f64 = 2.0 / ZONAL_BANDS as f64;
@@ -46,6 +48,14 @@ pub enum ClimateError {
     },
     /// The ice edge is of a kind this engine does not know.
     UnknownIceEdge,
+    /// The keyframe carries no water cycle, so no precipitation can be
+    /// laid on the map.
+    NoWaterCycle,
+    /// Precipitation was clamped to the stored range on some cells.
+    PrecipitationClamped {
+        /// How many cells were clamped.
+        cells: usize,
+    },
 }
 
 impl fmt::Display for ClimateError {
@@ -58,6 +68,10 @@ impl fmt::Display for ClimateError {
             ),
             ClimateError::UnknownGas { gas } => write!(f, "world.climate.unknown-gas: gas={gas}"),
             ClimateError::UnknownIceEdge => write!(f, "world.climate.unknown-ice-edge"),
+            ClimateError::NoWaterCycle => write!(f, "world.climate.no-water-cycle"),
+            ClimateError::PrecipitationClamped { cells } => {
+                write!(f, "world.climate.precipitation-clamped: cells={cells}")
+            }
         }
     }
 }
@@ -74,6 +88,15 @@ pub struct Forcing {
     /// The surface lapse rate `Γ_s`, K/m, positive as the surface cools
     /// with height ([`surface_lapse_rate`]).
     pub lapse: f64,
+    /// The zonal water cycle (evaporation, net moisture, the Hadley
+    /// edge); none on a keyframe that publishes none.
+    pub water: Option<ZonalWater>,
+    /// The weights of the air's gases, bar.
+    pub air: Weights,
+    /// The surface pressure.
+    pub pressure: Bar,
+    /// The surface gravity.
+    pub gravity: MetrePerSecondSquared,
 }
 
 impl Forcing {
@@ -91,9 +114,10 @@ impl Forcing {
             Some(atmosphere) => (*atmosphere.surface_pressure.value(), weights(atmosphere)?),
             None => (Bar(0.0), Weights::default()),
         };
+        let gravity = *state.bulk.surface_gravity.value();
         let lapse = surface_lapse_rate(
             pressure,
-            *state.bulk.surface_gravity.value(),
+            gravity,
             &air.partial_pressures(),
             *surface.climate.surface_temperature.value(),
         );
@@ -101,6 +125,10 @@ impl Forcing {
             profile: zonal.profile.value().clone(),
             ice_edge: *zonal.ice_edge.value(),
             lapse,
+            water: zonal.water.as_ref().map(|water| water.value().clone()),
+            air,
+            pressure,
+            gravity,
         })
     }
 }

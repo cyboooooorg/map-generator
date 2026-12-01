@@ -3,7 +3,8 @@ use crate::climate::steps;
 use crate::error::WorldError;
 use crate::fields::World;
 use crate::grid::Grid;
-use science::units::{Kelvin, Metre};
+use science::radiation::gases::Weights;
+use science::units::{Bar, Kelvin, Metre, MetrePerSecondSquared};
 use timeline::{Designation, EngineVersion, SeasonalProfile, SystemNumber, ZONAL_BANDS};
 
 const RADIUS: Metre = Metre(6.371e6);
@@ -18,6 +19,10 @@ fn forcing(sea: impl Fn(usize) -> f64, edge: IceEdge, lapse: f64) -> Forcing {
         profile: SeasonalProfile::new(rows(&|s| f64::from(s as u32) + 250.0), rows(&sea)).unwrap(),
         ice_edge: edge,
         lapse,
+        water: None,
+        air: Weights::default(),
+        pressure: Bar(0.0),
+        gravity: MetrePerSecondSquared(9.81),
     }
 }
 

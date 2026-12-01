@@ -105,7 +105,12 @@ The laws and the departures are in
 that the map's temperature needs: the zonal seasonal profile
 (`Surface.zonal`, 36 bands, 12 steps, land and sea), the ice edge the
 albedo used and the surface lapse rate `Gamma_s`
-(`science::energy_balance::spatial`). A body with no zonal profile (no
+(`science::energy_balance::spatial`). It also carries the published water
+cycle (`water`, none when the keyframe publishes none), the air's gas
+weights, the surface pressure and gravity, which the precipitation reads.
+`climate::upwind` finds, for each cell, the window upwind along its
+parallel (east inside the Hadley edge, west poleward of it) and returns
+the cell's rise above, and shadow under, the window's heights. A body with no zonal profile (no
 surface, or a tidally locked rotator) is
 `ClimateError::NoZonalProfile`, and the world holds its relief only.
 
@@ -144,6 +149,8 @@ page](../../docs/science/surface-temperature.md#the-stored-range).
 | `world.climate.no-zonal-profile` | | The keyframe has no zonal climate |
 | `world.climate.unknown-gas` | `gas` | The air holds a gas without a weight field in the radiation laws; fatal |
 | `world.climate.unknown-ice-edge` | | The ice edge is of a kind the map does not know; fatal |
+| `world.climate.no-water-cycle` | | The keyframe publishes no water cycle, so no precipitation is laid |
+| `world.climate.precipitation-clamped` | `cells` | Precipitation was clamped to the stored range on this many cells |
 | `world.climate.temperature-out-of-range` | `cell`, `kelvin` | A cell's step temperature is outside 20 to 4300 K or not a number; the CLI keeps the relief and reports it as a note |
 
 ## Ports

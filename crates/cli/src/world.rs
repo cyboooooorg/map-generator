@@ -598,7 +598,8 @@ mod tests {
     /// A forcing without ice, at `land` K on land and `sea` K at sea in
     /// every band and step.
     fn uniform_forcing(land: f64, sea: f64, lapse: f64) -> Forcing {
-        use science::units::Kelvin;
+        use science::radiation::gases::Weights;
+        use science::units::{Bar, Kelvin, MetrePerSecondSquared};
         use timeline::{IceEdge, SeasonalProfile, ZONAL_BANDS};
         let rows = |k: f64| -> Vec<[Kelvin; timeline::SEASON_STEPS]> {
             (0..ZONAL_BANDS)
@@ -609,6 +610,10 @@ mod tests {
             profile: SeasonalProfile::new(rows(land), rows(sea)).unwrap(),
             ice_edge: IceEdge::None,
             lapse,
+            water: None,
+            air: Weights::default(),
+            pressure: Bar(0.0),
+            gravity: MetrePerSecondSquared(9.81),
         }
     }
 

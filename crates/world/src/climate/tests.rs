@@ -4,9 +4,9 @@ use crate::relief::sea_mask;
 use crate::stats::distance_to;
 use science::energy_balance::spatial::surface_lapse_rate;
 use science::radiation::gases::Weights;
-use science::units::{Bar, Fraction, Kelvin, Metre};
+use science::units::{Bar, Fraction, Kelvin, KilogramPerSquareMetreSecond, Metre, Radian};
 use timeline::fixtures::{earth_like_fixture, leaf};
-use timeline::{SEASON_STEPS, Trace, ZONAL_BANDS};
+use timeline::{SEASON_STEPS, Trace, ZONAL_BANDS, ZonalWater};
 
 const RADIUS: Metre = Metre(6.371e6);
 
@@ -34,6 +34,10 @@ fn forcing(profile: SeasonalProfile, lapse: f64) -> Forcing {
         profile,
         ice_edge: IceEdge::None,
         lapse,
+        water: None,
+        air: Weights::default(),
+        pressure: Bar(0.0),
+        gravity: MetrePerSecondSquared(9.81),
     }
 }
 
@@ -267,6 +271,23 @@ fn the_forcing_reads_the_present_surface() {
     );
     assert!(expected > 0.0);
     assert_eq!(forcing.lapse, expected);
+    // The cycle is not published: none. Air, pressure and gravity are read.
+    assert_eq!(forcing.water, None);
+    assert_eq!(forcing.pressure, Bar(1.0));
+    assert_eq!(forcing.air.n2, 0.78);
+    assert_eq!(forcing.gravity, *state.bulk.surface_gravity.value());
+    // A published cycle is carried as it is.
+    let flux = |f: f64| vec![[KilogramPerSquareMetreSecond(f); SEASON_STEPS]; ZONAL_BANDS];
+    let water = ZonalWater::new(flux(3e-5), flux(0.0), Radian(0.5)).unwrap();
+    state
+        .surface
+        .as_mut()
+        .unwrap()
+        .zonal
+        .as_mut()
+        .unwrap()
+        .water = Some(leaf(&mut trace, "zonal.water", water.clone()));
+    assert_eq!(Forcing::read(&state).unwrap().water, Some(water));
     // No air: no lapse.
     state.surface.as_mut().unwrap().atmosphere = None;
     assert_eq!(Forcing::read(&state).unwrap().lapse, 0.0);
