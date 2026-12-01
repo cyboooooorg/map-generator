@@ -13,7 +13,7 @@ use crate::radiation::ozone::EARTH_OZONE_COLUMN;
 use crate::radiation::test_points::{
     EARTH_AIR, EARTH_MEASURED_AIR, EARTH_PRESSURE_BAR, EARTH_SURFACE_K, NO_OZONE, PER_MILLION,
     PREINDUSTRIAL_PPM, TITAN_EFFECTIVE_K, TITAN_GRAVITY, TITAN_SURFACE_AIR, TITAN_SURFACE_K,
-    VENUS_GRAVITY,
+    VENUS_GRAVITY, earth_upper_air,
 };
 use crate::surface::surface_vapour;
 use crate::units::Bar;
@@ -960,24 +960,10 @@ struct UpperLevel {
     water: f64,
 }
 
-/// Source: Earth's argon, 9340 ppm of the dry air (NASA Earth fact
-/// sheet, as study 29 reads it), which the 4.82 ppmv of Wiki study 46 § 5
-/// holds (the dry air's molar mass, 28.96 g/mol).
-const EARTH_ARGON_PPM: f64 = 9340.0;
-
-/// Earth's air with its argon: [`earth_at`] pre-industrial over
-/// `surface_k`, plus [`EARTH_ARGON_PPM`].
-fn upper_air(surface_k: f64) -> PartialPressures {
-    PartialPressures {
-        ar: EARTH_ARGON_PPM * PER_MILLION * EARTH_PRESSURE_BAR,
-        ..earth_at(PREINDUSTRIAL_PPM, surface_k)
-    }
-}
-
-/// The climate's column of Earth's air ([`upper_air`]) over `surface_k`,
+/// The climate's column of Earth's air ([`earth_upper_air`]) over `surface_k`,
 /// on Earth, under `upper`, with no skin: with `None`, its adiabat.
 fn column_under(surface_k: f64, upper: Option<&UpperProfile>) -> Vec<UpperLevel> {
-    let gases = upper_air(surface_k);
+    let gases = earth_upper_air(surface_k);
     with_column(
         &gases,
         surface_k,
@@ -1233,7 +1219,7 @@ fn the_outgoing_flux_has_no_step_across_the_switch() {
         .iter()
         .map(|&surface_k| {
             outgoing_longwave(
-                &upper_air(surface_k),
+                &earth_upper_air(surface_k),
                 NO_OZONE,
                 Kelvin(surface_k),
                 earth_skin(),
@@ -1304,7 +1290,7 @@ const FLOOR_PPMV: (f64, f64) = (4.82, 0.005);
 #[test]
 fn the_cold_trap_keeps_manabe_and_wetheralds_floor() {
     let upper = cold_point_profile(OZONE_EARTH_COLD_POINT);
-    let gases = upper_air(EARTH_SURFACE_K);
+    let gases = earth_upper_air(EARTH_SURFACE_K);
     let dry = PartialPressures { h2o: 0.0, ..gases }.molar_mass();
     let floor = MANABE_WETHERALD_FLOOR * dry / H2O_MOLAR_MASS;
     assert!(
@@ -1357,7 +1343,7 @@ const MOVED_K: f64 = 1.0;
 fn a_column_under_another_profile_is_not_remembered() {
     let (first, second) = (pocket_profile(), moved_pocket_profile(MOVED_K));
     let mut cache = ColumnCache::default();
-    let gases = upper_air(EARTH_SURFACE_K);
+    let gases = earth_upper_air(EARTH_SURFACE_K);
     let mut olr = |upper: &UpperProfile| {
         outgoing_longwave(
             &gases,

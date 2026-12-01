@@ -31,10 +31,6 @@
 //! its tail through the near infrared's absorption there
 //! ([`super::beyond`]), which the sweep leaves clear.
 
-// Consumed by the radiative-convective equilibrium (issue #852); only its
-// tests read it until then.
-#![cfg_attr(not(test), allow(dead_code))]
-
 use super::spectrum::{self, BANDS, BINS, DIFFUSIVITY, FastLevel, G, LINE_GASES, POINTS};
 use super::{Cloud, Column, Depths, deepen, summed_bins};
 
@@ -143,7 +139,7 @@ impl SweepWork {
 impl Sweep {
     /// The sweep of `column`, its ground black at its lowest level's
     /// temperature (the climate's).
-    pub(crate) fn new(column: &Column) -> Sweep {
+    pub(super) fn new(column: &Column) -> Sweep {
         let n = column.top();
         let mut sweep = Sweep {
             n,

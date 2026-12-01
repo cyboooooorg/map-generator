@@ -10,6 +10,7 @@ pub(crate) mod ktable;
 pub mod methane;
 pub mod ozone;
 pub(crate) mod rayleigh;
+pub mod rce;
 #[cfg(test)]
 mod rfmip_tests;
 pub(crate) mod shortwave;

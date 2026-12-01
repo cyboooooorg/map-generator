@@ -195,3 +195,21 @@ pub(crate) fn dobson_column(ozone_bar: impl Fn(f64) -> f64, surface_bar: f64, gr
         / (DRY_AIR_MOLAR_MASS * gravity)
         / (molecules_per_cm2(DobsonUnit(1.0)) * CM2_PER_M2)
 }
+
+/// Source: Earth's argon, 9340 ppm of the dry air (NASA Earth fact
+/// sheet, as study 29 reads it), which the 4.82 ppmv of Wiki study 46 § 5
+/// holds (the dry air's molar mass, 28.96 g/mol).
+const EARTH_ARGON_PPM: f64 = 9340.0;
+
+/// Earth's air with its argon, the upper atmosphere's tests' (Wiki study
+/// 46): [`EARTH_MEASURED_AIR`] with [`PREINDUSTRIAL_PPM`] of CO₂, the
+/// climate's surface vapour over `surface_k` (`surface_vapour`, no limit
+/// on the supply) and [`EARTH_ARGON_PPM`].
+pub(crate) fn earth_upper_air(surface_k: f64) -> PartialPressures {
+    PartialPressures {
+        co2: PREINDUSTRIAL_PPM * PER_MILLION * EARTH_PRESSURE_BAR,
+        h2o: crate::surface::surface_vapour(Kelvin(surface_k), crate::units::Bar(f64::INFINITY)).0,
+        ar: EARTH_ARGON_PPM * PER_MILLION * EARTH_PRESSURE_BAR,
+        ..EARTH_MEASURED_AIR
+    }
+}

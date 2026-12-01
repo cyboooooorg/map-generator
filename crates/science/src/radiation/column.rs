@@ -84,6 +84,8 @@ mod beyond;
 #[path = "column_sweep.rs"]
 mod sweep;
 
+pub(crate) use sweep::{LevelFluxes, Sweep, SweepWork};
+
 #[cfg(test)]
 #[path = "column_tests.rs"]
 mod tests;
@@ -1099,12 +1101,7 @@ pub fn skin_profile(
     gravity: MetrePerSecondSquared,
     profile: Profile,
 ) -> Option<UpperProfile> {
-    let column = |skin_k: f64| {
-        with_column(gases, surface.0, skin_k, gravity.0, profile, None, |c| {
-            let pressure: Vec<f64> = c.levels.iter().map(PartialPressures::total).collect();
-            (pressure, c.temperature.to_vec())
-        })
-    };
+    let column = |skin_k: f64| column_temperatures(gases, surface.0, skin_k, gravity.0, profile);
     let (pressure, temperature) = column(skin.0)?;
     let (_, adiabat) = column(0.0)?;
     let reaches = matches!(
@@ -1115,6 +1112,47 @@ pub fn skin_profile(
         return None;
     }
     UpperProfile::new(pressure, temperature, adiabat)
+}
+
+/// The pressures, bar, and temperatures, K, of the levels of the column
+/// of `gases` over a surface at `surface_k` under a stratosphere at
+/// `skin_k` (0 K for none: the adiabat continued), on a body of surface
+/// gravity `gravity_m_s2`, built as `profile` says, from the ground up.
+/// `None` without air.
+pub(crate) fn column_temperatures(
+    gases: &PartialPressures,
+    surface_k: f64,
+    skin_k: f64,
+    gravity_m_s2: f64,
+    profile: Profile,
+) -> Option<(Vec<f64>, Vec<f64>)> {
+    with_column(gases, surface_k, skin_k, gravity_m_s2, profile, None, |c| {
+        let pressure: Vec<f64> = c.levels.iter().map(PartialPressures::total).collect();
+        (pressure, c.temperature.to_vec())
+    })
+}
+
+/// The infrared [`Sweep`] of the column of [`column_temperatures`] with
+/// the ozone column `ozone` laid out in it (as [`outgoing_longwave`] lays
+/// it out), with its levels' pressures, bar, and temperatures, K: the
+/// start of the radiative-convective equilibrium
+/// ([`super::rce::solve_rce`]). `None` without air.
+pub(crate) fn column_sweep(
+    gases: &PartialPressures,
+    ozone: DobsonUnit,
+    surface_k: f64,
+    skin_k: f64,
+    gravity_m_s2: f64,
+    profile: Profile,
+) -> Option<(Sweep, Vec<f64>, Vec<f64>)> {
+    with_column(gases, surface_k, skin_k, gravity_m_s2, profile, None, |c| {
+        let pressure: Vec<f64> = c.levels.iter().map(PartialPressures::total).collect();
+        (
+            Sweep::new(&c.with_ozone(ozone)),
+            pressure,
+            c.temperature.to_vec(),
+        )
+    })
 }
 
 /// Source: the least water of the stratosphere, 3e-6 g per g of air
