@@ -33,7 +33,7 @@ PR 1 (#858, main a486d192) published `ZonalClimate.water`.
   Never write to `~/Developer/cyboooooorg/map-generator`. Never run
   `mise run web:check` in the worktree.
 - `world::ENGINE_VERSION` becomes `EngineVersion(6)` (agreed with
-  mapgen3, reconfirmed 2026-12-01); `system::ENGINE_VERSION` stays 11.
+  mapgen3, reconfirmed 2026-12-01); `system::ENGINE_VERSION` stays 12 (#860).
   No timeline contract change.
 - Every number in `science` has a doc comment starting `Source:`,
   `Calibration:` or `Definition:`. Calibrations are listed in the PR
@@ -84,6 +84,8 @@ PR 1 (#858, main a486d192) published `ZonalClimate.water`.
 - Modify: `crates/science/src/radiation/column.rs` (next to
   `moist_lapse_rate`, ~line 635)
 - Test: the column's test module (where `moist_lapse_rate` is tested)
+- Keep the change self-contained, right after `moist_lapse_rate`: mapgen1's
+  #852 (`with_column`) edits the same file.
 
 **Interfaces:**
 
