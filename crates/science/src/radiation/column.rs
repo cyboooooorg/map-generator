@@ -1132,11 +1132,12 @@ pub(crate) fn column_temperatures(
     })
 }
 
-/// The infrared [`Sweep`] of the column of [`column_temperatures`] with
-/// the ozone column `ozone` laid out in it (as [`outgoing_longwave`] lays
-/// it out), with its levels' pressures, bar, and temperatures, K: the
-/// start of the radiative-convective equilibrium
-/// ([`super::rce::solve_rce`]). `None` without air.
+/// The infrared [`Sweep`] of the column [`outgoing_longwave`] radiates
+/// (under the `upper` profile, its temperatures and its water, or held at
+/// the skin without one), with the ozone column `ozone` laid out in it,
+/// and its levels' pressures, bar, and temperatures, K: the start of the
+/// radiative-convective equilibrium ([`super::rce::solve_rce`]). `None`
+/// without air.
 pub(crate) fn column_sweep(
     gases: &PartialPressures,
     ozone: DobsonUnit,
@@ -1144,15 +1145,24 @@ pub(crate) fn column_sweep(
     skin_k: f64,
     gravity_m_s2: f64,
     profile: Profile,
+    upper: Option<&UpperProfile>,
 ) -> Option<(Sweep, Vec<f64>, Vec<f64>)> {
-    with_column(gases, surface_k, skin_k, gravity_m_s2, profile, None, |c| {
-        let pressure: Vec<f64> = c.levels.iter().map(PartialPressures::total).collect();
-        (
-            Sweep::new(&c.with_ozone(ozone)),
-            pressure,
-            c.temperature.to_vec(),
-        )
-    })
+    with_column(
+        gases,
+        surface_k,
+        skin_k,
+        gravity_m_s2,
+        profile,
+        upper,
+        |c| {
+            let pressure: Vec<f64> = c.levels.iter().map(PartialPressures::total).collect();
+            (
+                Sweep::new(&c.with_ozone(ozone)),
+                pressure,
+                c.temperature.to_vec(),
+            )
+        },
+    )
 }
 
 /// Source: the least water of the stratosphere, 3e-6 g per g of air

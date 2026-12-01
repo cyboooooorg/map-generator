@@ -20,7 +20,9 @@
 //! study's probe (`run_anderson`, `gains`, `solve_dense`, `solve`), with
 //! the heating as an argument.
 
-use super::column::{LevelFluxes, Profile, Sweep, SweepWork, column_sweep, column_temperatures};
+use super::column::{
+    LevelFluxes, Profile, Sweep, SweepWork, column_sweep, column_temperatures, skin_profile,
+};
 use super::gases::PartialPressures;
 use super::upper::{RADIATIVE_MARGIN_K, UpperProfile};
 use crate::units::{DobsonUnit, Kelvin, MetrePerSecondSquared};
@@ -111,11 +113,18 @@ pub enum RceFailure {
 /// [`Profile::CLIMATE`], at most [`MAX_ITERATIONS`] steps.
 ///
 /// The column of `gases` with the ozone column `ozone` over a surface at
-/// `surface`, on a body of surface gravity `gravity`, starts at the
-/// temperatures of `previous` from its tropopause up (where it covers),
-/// and elsewhere at the column held at the skin `skin`; it is heated by
+/// `surface`, on a body of surface gravity `gravity`, starts as the
+/// climate's column under `previous` ([`super::column::outgoing_longwave`]
+/// with its upper profile), or without one under the profile of the
+/// column held at the skin `skin` ([`skin_profile`]); it is heated by
 /// `heating`, laid onto its layers by pressure. `Err(NoAir)` without air,
 /// `Err(NotConverged)` when the steps run out.
+///
+/// The column radiates the stratospheric water of its start, study 46
+/// § 5's `min(saturation, max(humidity law, r_min))` from the start's cold
+/// point, the same the balance radiates under that profile: only the
+/// temperatures move during the solve, so the water lags one outer pass
+/// of the loop and agrees with the profile once the loop settles.
 pub fn solve_rce(
     gases: &PartialPressures,
     ozone: DobsonUnit,
@@ -180,9 +189,10 @@ struct Equilibrium {
 }
 
 impl Equilibrium {
-    /// The start of [`solve_rce_with`]: the skin column, under `previous`
-    /// from its tropopause up, read in `σ` as the column reads it
-    /// ([`UpperProfile::reaches_tropopause`]; never under the adiabat). `Err(NoAir)`
+    /// The start of [`solve_rce_with`]: the column under `previous`, or
+    /// under the skin's profile ([`skin_profile`]) without one (the column
+    /// held at the skin where it never reaches it), never under the
+    /// adiabat. The column's water is its start's for the whole solve. `Err(NoAir)`
     /// without air.
     #[expect(
         clippy::too_many_arguments,
@@ -200,8 +210,16 @@ impl Equilibrium {
     ) -> Result<Equilibrium, RceFailure> {
         let (_, adiabat_k) = column_temperatures(gases, surface.0, 0.0, gravity.0, profile)
             .ok_or(RceFailure::NoAir)?;
+        let skin_start;
+        let start = match previous {
+            Some(previous) => Some(previous),
+            None => {
+                skin_start = skin_profile(gases, surface, skin, gravity, profile);
+                skin_start.as_ref()
+            }
+        };
         let (sweep, pressure_bar, temperature_k) =
-            column_sweep(gases, ozone, surface.0, skin.0, gravity.0, profile)
+            column_sweep(gases, ozone, surface.0, skin.0, gravity.0, profile, start)
                 .ok_or(RceFailure::NoAir)?;
         let heat_w_m2 = per_level(&on_layers(heating, &pressure_bar));
         let mut equilibrium = Equilibrium {
@@ -211,15 +229,9 @@ impl Equilibrium {
             adiabat_k,
             heat_w_m2,
         };
-        if let Some(previous) = previous {
-            let surface_bar = equilibrium.pressure_bar[0];
-            for i in 1..equilibrium.pressure_bar.len() {
-                let p = equilibrium.pressure_bar[i];
-                if previous.reaches_tropopause(p, surface_bar) {
-                    let t = previous.at(p).max(equilibrium.adiabat_k[i]);
-                    equilibrium.set_temperature(i, t);
-                }
-            }
+        for i in 1..equilibrium.pressure_bar.len() {
+            let t = equilibrium.temperature_k[i].max(equilibrium.adiabat_k[i]);
+            equilibrium.set_temperature(i, t);
         }
         Ok(equilibrium)
     }

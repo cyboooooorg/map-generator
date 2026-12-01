@@ -35,6 +35,12 @@ const ONE_HPA_BAR: f64 = 1e-3;
 /// stratosphere, the least it found there.
 const STRATOPAUSE_WINDOW_K: f64 = 5.0;
 
+/// Definition: the most outer passes the balance test lets Earth's loop
+/// take to settle, each radiating the water of the last one's profile: a
+/// probe of 2026-12-01 settled in four (6, 5, 1 and 0 iterations, the
+/// first from the skin).
+const SETTLING_PASSES: usize = 6;
+
 /// Definition: an iteration cap too small for any equilibrium to
 /// converge, for the failure test.
 const TOO_FEW_ITERATIONS: usize = 2;
@@ -147,17 +153,61 @@ fn solve_earth(
     )
 }
 
+/// The converged profile balances its heating on a column built afresh
+/// from it, as the balance radiates it (its temperatures and its water,
+/// study 46 § 5), not on the solver's own state: every level from the
+/// tropopause up gains from the infrared what the star heats it by. The
+/// solve radiates its start's water, so Earth's loop is first let settle:
+/// each pass starts from the last one's profile until one takes no step.
 #[test]
 fn the_converged_profile_balances_its_heating() {
     let earth = earth();
-    let rce = &earth.equilibrium;
-    let fluxes = rce.fluxes();
-    let n = rce.pressure_bar.len() - 1;
+    let mut profile = earth.profile.clone();
+    let mut passes = Vec::new();
+    loop {
+        let (next, iterations) =
+            solve_earth(Some(&profile), MAX_ITERATIONS).expect("Earth's warm start converges");
+        passes.push(iterations);
+        if iterations == 0 {
+            break;
+        }
+        assert!(passes.len() < SETTLING_PASSES, "unsettled: {passes:?}");
+        profile = next;
+    }
+    println!("settled after {passes:?} iterations");
+    let (sweep, pressure_bar, temperature_k) = column_sweep(
+        &earth.gases,
+        EARTH_OZONE_COLUMN,
+        EARTH_SURFACE_K,
+        earth.skin.0,
+        STANDARD_GRAVITY.0,
+        Profile::CLIMATE,
+        Some(&profile),
+    )
+    .expect("Earth has air");
+    let (_, adiabat) = column_temperatures(
+        &earth.gases,
+        EARTH_SURFACE_K,
+        0.0,
+        STANDARD_GRAVITY.0,
+        Profile::CLIMATE,
+    )
+    .expect("Earth's adiabat");
+    let mut sweep = sweep;
+    for (i, (&t, &a)) in temperature_k.iter().zip(&adiabat).enumerate() {
+        if t < a {
+            sweep.set_temperature(i, a);
+        }
+    }
+    let mut fluxes = LevelFluxes::default();
+    sweep.fluxes(&mut SweepWork::new(), &mut fluxes);
+    let heat_w_m2 = per_level(&on_layers(&earth.heating, &pressure_bar));
+    let n = pressure_bar.len() - 1;
     let net = |i: usize| fluxes.up[i] - fluxes.down[i];
-    let (tropopause, _) = earth.profile.tropopause();
     let tolerance = TOLERANCE_SHARE * fluxes.outgoing;
+    let surface_bar = pressure_bar[0];
     let mut checked = 0;
-    for i in (1..=n).filter(|&i| rce.pressure_bar[i] <= tropopause.0) {
+    for i in (1..=n).filter(|&i| profile.reaches_tropopause(pressure_bar[i], surface_bar)) {
         // Radiative equilibrium: each level's half-layers gain from the
         // infrared what the star heats them by.
         let infrared = if i < n {
@@ -165,16 +215,16 @@ fn the_converged_profile_balances_its_heating() {
         } else {
             0.5 * (net(n - 1) - net(n)) + net(n) - fluxes.outgoing
         };
-        let gain = infrared + rce.heat_w_m2[i];
+        let gain = infrared + heat_w_m2[i];
         assert!(
             gain.abs() < tolerance,
             "level {i} at {} bar: {gain} W/m² against {tolerance}",
-            rce.pressure_bar[i]
+            pressure_bar[i]
         );
         checked += 1;
     }
     assert!(checked > 0, "no level above the tropopause");
-    let heated: f64 = rce.heat_w_m2.iter().sum();
+    let heated: f64 = heat_w_m2.iter().sum();
     assert!(heated > 0.0, "the Sun heats the air: {heated}");
 }
 
