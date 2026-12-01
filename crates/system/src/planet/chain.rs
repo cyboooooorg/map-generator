@@ -12,7 +12,7 @@ use super::bare::{Formed, Ground, formed};
 use super::classify::classify;
 use super::climate::Rotation;
 use super::climate::body::{annual_insolation, annual_tilt};
-use super::climate::record::{Climate, ZonalCauses, sea_share, zonal};
+use super::climate::record::{Climate, WaterCycle, ZonalCauses, sea_share, zonal};
 use super::codes;
 use super::draws::{Drawn, LABELS, draw, life_draw, snowball_draw};
 use super::interior::InteriorError;
@@ -22,11 +22,12 @@ use crate::archetype;
 use crate::spin;
 use crate::{Placement, SystemError, Trial};
 use science::energy_balance::insolation::Seasons;
+use science::energy_balance::moisture::{AVAILABLE_SHARE, WaterInputs, hadley_edge, water_cycle};
 use science::energy_balance::seasonal::seasonal;
 use science::orbit::mean_flux_factor;
 use science::outgassing::column_mass;
 use science::units::{
-    Degree, EarthFlux, Fraction, Kilogram, Metre, Radian, Second, WattPerSquareMetre,
+    Bar, Degree, EarthFlux, Fraction, Kilogram, Metre, Pascal, Radian, Second, WattPerSquareMetre,
 };
 use timeline::{
     Bulk, Code, Composition, Gas, InteriorProfile, Layer, LiquidKind, PlanetClass, PlanetState,
@@ -353,6 +354,34 @@ fn zonal_of(
         inputs.mean,
         Second::from(*orbit.period.value()),
     );
+    let ocean = ground.water.ocean_share.map(|share| *share.value());
+    let surface_pressure = *climate.atmosphere.surface_pressure.value();
+    // No cycle without air over a water sea, nor where `water_cycle`
+    // gives `None`: where nothing can evaporate, or should the Hadley
+    // branch's stability fail at an edge (a guard, unreachable by
+    // construction). The trace does not tell those two apart.
+    let cycle = water_runs(surface_pressure, ocean)
+        .then(|| {
+            let ocean = ocean.expect("the cycle runs over a sea");
+            let hadley = hadley_edge(
+                surface_pressure,
+                tilt,
+                Second::from(*spin.rotation_period.value()),
+                Second::from(*orbit.period.value()),
+            );
+            water_cycle(&WaterInputs {
+                profile: &profile,
+                ocean,
+                air: &inputs.air,
+                pressure: Pascal::from(surface_pressure),
+                available_share: AVAILABLE_SHARE,
+                surface_light: inputs.surface_light,
+                insolation: inputs.annual.q,
+                hadley: hadley.latitude,
+            })
+            .map(|water| WaterCycle { hadley, water })
+        })
+        .flatten();
     let causes = ZonalCauses {
         water: ground.water.inventory.node(),
         radius: chained.living.settled.bare.body.bulk().radius.node(),
@@ -371,7 +400,14 @@ fn zonal_of(
             .collect(),
         ocean_share: ground.water.ocean_share.map(|share| share.node()),
     };
-    zonal(&inputs, profile, climate, &causes, trace).map(Some)
+    zonal(&inputs, profile, cycle, climate, &causes, trace).map(Some)
+}
+
+/// Whether the water cycle runs: air over a water sea, liquid or frozen
+/// (#794), whose share is above 0. Without air nothing evaporates, and
+/// without a sea the cycle has no source the law models.
+pub(crate) fn water_runs(pressure: Bar, ocean_share: Option<Fraction>) -> bool {
+    pressure.0 > 0.0 && ocean_share.is_some_and(|share| share.get() > 0.0)
 }
 
 /// The liquid at the surface of `climate` (B6): water's inventory is the

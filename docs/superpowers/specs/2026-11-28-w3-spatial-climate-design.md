@@ -138,6 +138,8 @@ since mapgen1 is on #771.
    does not wait for it. Study 44 decided that the system engine
    computes the evaporation $E$ and $P - E$ per band and step and the
    timeline publishes them; `world` spreads $P$ over the cells.
+   PR 1 (the engine and the timeline: the zonal water cycle, engine
+   version 11) is done (#798); PR 2 (`world`) is left.
 
 Each of 3 to 5 gets its own short plan; steps 1 and 2 can run in
 parallel.

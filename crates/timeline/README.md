@@ -42,7 +42,15 @@ the kind of the central object.
   `contract.profile-bands` on construction and on deserialisation. The
   diffusion `D` and the longwave slope `B` it was solved with are cause
   nodes (`planet.surface.zonal.diffusion`,
-  `planet.surface.zonal.longwave-slope`), not fields. `zonal` is `None`
+  `planet.surface.zonal.longwave-slope`), not fields. `ZonalClimate::water`
+  (`planet.surface.zonal.water`, optional, absent from the serialised
+  form when `None`) is the `ZonalWater` cycle: the evaporation E and the
+  net flux P - E in kg m-2 s-1 per band and step (36 x 12, else
+  `contract.water-bands`), and the Hadley cell's poleward edge in
+  radians. Precipitation is `ZonalWater::precipitation`, E + (P - E)
+  floored at 0, the only place P is formed; a negative sum beyond a
+  rounding margin (`PRECIPITATION_MARGIN`, a share of E) is
+  `contract.negative-precipitation`. `zonal` is `None`
   for a tidally locked rotator (#604). `Water::ocean_share` is the share
   of the surface the water covers, liquid or frozen.
 - `InteriorProfile`: layers with their stored mass, and radial samples.
@@ -131,6 +139,8 @@ Each crate's README lists its own codes. The contract's:
 | `contract.sources-not-ordered` | | Stellar sources not in non-increasing mass |
 | `contract.not-a-prefix` | `len` | A scratch trace adopted by a trace that is not its prefix |
 | `contract.profile-bands` | `land`, `sea` (row counts) | A seasonal profile without one row per band |
+| `contract.water-bands` | `evaporation`, `net` (row counts) | A zonal water cycle without one row per band |
+| `contract.negative-precipitation` | `band`, `step` | A zonal water cycle whose E + (P - E) is below 0 beyond `PRECIPITATION_MARGIN` |
 
 Each crate checks every variant of its errors with
 `science::assert_error_codes!` (#803): one row per variant, a pattern,

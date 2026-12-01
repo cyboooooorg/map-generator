@@ -26,12 +26,13 @@
 use super::annual::{Annual, Edge, IceExtent, Orientation, SHAPE_MODES};
 use super::insolation::{
     AnnualInsolation, MODES, Seasons, daily_insolation, integrate, legendre, legendre_integral,
+    legendre_slope,
 };
 use crate::constants::PASCALS_PER_BAR;
 use crate::radiation::gases::PartialPressures;
 use crate::units::{
     Fraction, JoulePerSquareMetreKelvin, Kelvin, KilogramPerCubicMetre, Metre,
-    MetrePerSecondSquared, Radian, Second, WattPerSquareMetreKelvin,
+    MetrePerSecondSquared, Radian, Second, WattPerSquareMetre, WattPerSquareMetreKelvin,
 };
 use std::f64::consts::TAU;
 
@@ -132,15 +133,82 @@ impl Columns {
     }
 }
 
+/// Definition: the band edges, one more than the bands (the south pole,
+/// the 35 interior edges, the north pole).
+pub const ZONAL_EDGES: usize = ZONAL_BANDS + 1;
+
 /// The seasonal surface temperature: [`ZONAL_BANDS`] rows from south to
 /// north, each the band's mean over `x` at every [`SEASON_STEPS`] step
-/// (the mean of the internal steps it holds), for land and sea.
+/// (the mean of the internal steps it holds), for land and sea, and the
+/// zonal mean, its transport and the absorbed sunlight that go with it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Profile {
     /// Land, per band and step.
     pub land: Vec<[Kelvin; SEASON_STEPS]>,
     /// Sea, per band and step.
     pub sea: Vec<[Kelvin; SEASON_STEPS]>,
+    /// `T̄ = f_L T_L + f_W T_W` at the [`ZONAL_EDGES`] band edges, south
+    /// to north.
+    pub edge_mean: Vec<[Kelvin; SEASON_STEPS]>,
+    /// The northward transport over `2πa²`, `−D (1 − x²) ∂T̄/∂x`, at the
+    /// [`ZONAL_EDGES`] band edges: zero at the poles.
+    pub edge_flux: Vec<[WattPerSquareMetre; SEASON_STEPS]>,
+    /// Definition: `modes[i][n]` is `aₙ`, K, the coefficient of the
+    /// Legendre polynomial `Pₙ(x)` (`n` = 0 to 6, `x = sin φ`) in the zonal
+    /// mean `T̄ = (1 − f_W) T_L + f_W T_W` (NCC81 eq. 56), averaged over the
+    /// internal steps of season step `i`: `T̄(x) = Σ aₙ Pₙ(x)` anywhere in
+    /// `[−1, 1]`, the field [`Self::edge_mean`] and [`Self::edge_flux`] are
+    /// read from (to rounding, the profile being linear in the modes).
+    pub modes: [[f64; MODES]; SEASON_STEPS],
+    /// Absorbed sunlight, `Σ fluxes · distance_factor · daily_insolation
+    /// · a(x)`, per band (its mean over `x`) and step (the mean of the
+    /// internal steps).
+    pub absorbed: Vec<[WattPerSquareMetre; SEASON_STEPS]>,
+}
+
+/// The sunlight a planet absorbs: its co-albedo (free, or under ice) and
+/// the breaks of every integral over `x` (the ice edges, the polar circle).
+struct Sunlight {
+    free: f64,
+    ice_albedo: f64,
+    ice: Vec<(f64, f64)>,
+}
+
+impl Sunlight {
+    fn new(annual: &Annual, extent: &IceExtent) -> Self {
+        Self {
+            free: annual.free.get(),
+            ice_albedo: annual.ice.get(),
+            ice: ice_intervals(extent.edge),
+        }
+    }
+
+    /// The co-albedo at `x`.
+    fn co_albedo(&self, x: f64) -> f64 {
+        if self.ice.iter().any(|&(a, b)| x >= a && x <= b) {
+            self.ice_albedo
+        } else {
+            self.free
+        }
+    }
+
+    /// The breaks of an integral over `x` at declination `delta`: the ice
+    /// edges and the polar circle.
+    fn breaks(&self, delta: Radian) -> Vec<f64> {
+        let mut breaks: Vec<f64> = self.ice.iter().flat_map(|&(a, b)| [a, b]).collect();
+        if delta.0 != 0.0 {
+            let circle = delta.0.cos();
+            breaks.extend([-circle, circle]);
+        }
+        breaks
+    }
+
+    /// The absorbed sunlight at `x`, of a star flux `light` (distance
+    /// factor included), W m⁻².
+    fn absorbed(&self, light: f64, delta: Radian, x: f64) -> f64 {
+        let latitude = Radian(x.clamp(-1.0, 1.0).asin());
+        light * daily_insolation(latitude, delta) * self.co_albedo(x)
+    }
 }
 
 /// The seasonal land and sea profile of a planet. `annual` and `ins` are
@@ -187,23 +255,92 @@ pub fn seasonal(
             std::array::from_fn(|n| legendre_integral(n, low, low + h) / h)
         })
         .collect();
+    // Averages `value` over the `per` internal steps of each season step.
+    let step_mean = |value: &dyn Fn(usize) -> f64| -> [f64; SEASON_STEPS] {
+        std::array::from_fn(|i| (i * per..(i + 1) * per).map(value).sum::<f64>() / per as f64)
+    };
     let profile = |samples: &[[f64; MODES]]| -> Vec<[Kelvin; SEASON_STEPS]> {
         bands
             .iter()
             .map(|weights| {
-                std::array::from_fn(|i| {
-                    let total: f64 = samples[i * per..(i + 1) * per]
-                        .iter()
-                        .map(|modes| modes.iter().zip(weights).map(|(c, w)| c * w).sum::<f64>())
-                        .sum();
-                    Kelvin(total / per as f64)
-                })
+                let row = step_mean(&|j| samples[j].iter().zip(weights).map(|(c, w)| c * w).sum());
+                row.map(Kelvin)
             })
             .collect()
     };
+
+    // The zonal mean's modes, `(1 − f_W) land + f_W sea`, at the edges.
+    let f_w = ocean.get();
+    let zonal: Vec<[f64; MODES]> = land
+        .iter()
+        .zip(&sea)
+        .map(|(l, w)| std::array::from_fn(|n| (1.0 - f_w) * l[n] + f_w * w[n]))
+        .collect();
+    let by_mode: [[f64; SEASON_STEPS]; MODES] =
+        std::array::from_fn(|n| step_mean(&|j| zonal[j][n]));
+    let modes = std::array::from_fn(|i| std::array::from_fn(|n| by_mode[n][i]));
+    let edges: Vec<f64> = (0..ZONAL_EDGES).map(|e| -1.0 + e as f64 * h).collect();
+    let edge_mean = edges
+        .iter()
+        .map(|&x| {
+            step_mean(&|j| {
+                zonal[j]
+                    .iter()
+                    .enumerate()
+                    .map(|(n, c)| c * legendre(n, x))
+                    .sum()
+            })
+            .map(Kelvin)
+        })
+        .collect();
+    let edge_flux = edges
+        .iter()
+        .map(|&x| {
+            step_mean(&|j| {
+                -annual.d.0
+                    * zonal[j]
+                        .iter()
+                        .enumerate()
+                        .map(|(n, c)| c * legendre_slope(n, x))
+                        .sum::<f64>()
+            })
+            .map(WattPerSquareMetre)
+        })
+        .collect();
+
+    // The band means of the forcing itself, not of its 7-mode projection,
+    // which rings in the polar night.
+    let sunlight = Sunlight::new(annual, extent);
+    let flux: f64 = fluxes.iter().sum();
+    let lit: Vec<Vec<f64>> = (0..steps)
+        .map(|j| {
+            let delta = seasons.declination(j);
+            let light = flux * seasons.distance_factor(j);
+            let breaks = sunlight.breaks(delta);
+            (0..ZONAL_BANDS)
+                .map(|b| {
+                    let low = -1.0 + b as f64 * h;
+                    integrate(
+                        |x| sunlight.absorbed(light, delta, x),
+                        low,
+                        low + h,
+                        &breaks,
+                    ) / h
+                })
+                .collect()
+        })
+        .collect();
+    let absorbed = (0..ZONAL_BANDS)
+        .map(|b| step_mean(&|j| lit[j][b]).map(WattPerSquareMetre))
+        .collect();
+
     Profile {
         land: profile(&land),
         sea: profile(&sea),
+        edge_mean,
+        edge_flux,
+        modes,
+        absorbed,
     }
 }
 
@@ -353,16 +490,8 @@ pub(super) fn solve(
     year: Second,
 ) -> Solution {
     let steps = seasons.steps();
-    let ice = ice_intervals(extent.edge);
-    let in_ice = |x: f64| ice.iter().any(|&(a, b)| x >= a && x <= b);
-    let co_albedo = |x: f64| {
-        if in_ice(x) {
-            annual.ice.get()
-        } else {
-            annual.free.get()
-        }
-    };
-    let edges: Vec<f64> = ice.iter().flat_map(|&(a, b)| [a, b]).collect();
+    let sunlight = Sunlight::new(annual, extent);
+    let ice = &sunlight.ice;
     let flux: f64 = fluxes.iter().sum();
 
     // Each step's forcing on modes 0–6, W m⁻² (the Legendre coefficients,
@@ -371,22 +500,12 @@ pub(super) fn solve(
         .map(|j| {
             let delta = seasons.declination(j);
             let light = flux * seasons.distance_factor(j);
-            let mut breaks = edges.clone();
-            let circle = delta.0.cos();
-            if delta.0 != 0.0 {
-                breaks.extend([-circle, circle]);
-            }
+            let breaks = sunlight.breaks(delta);
             std::array::from_fn(|n| {
                 let weight = (2 * n + 1) as f64 / 2.0;
                 weight
                     * integrate(
-                        |x| {
-                            let latitude = Radian(x.clamp(-1.0, 1.0).asin());
-                            legendre(n, x)
-                                * light
-                                * daily_insolation(latitude, delta)
-                                * co_albedo(x)
-                        },
+                        |x| legendre(n, x) * sunlight.absorbed(light, delta, x),
                         -1.0,
                         1.0,
                         &breaks,

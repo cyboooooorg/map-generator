@@ -64,7 +64,7 @@ use super::spectrum::{
     planck_spectrum,
 };
 use crate::constants::{MOLAR_GAS_CONSTANT, PASCALS_PER_BAR, STEFAN_BOLTZMANN};
-use crate::units::{DobsonUnit, Kelvin, MetrePerSecondSquared, WattPerSquareMetre};
+use crate::units::{Bar, DobsonUnit, Kelvin, MetrePerSecondSquared, WattPerSquareMetre};
 use crate::volatiles::{
     CO2_CRITICAL_PRESSURE_PA, CO2_CRITICAL_TEMPERATURE, CO2_TRIPLE_TEMPERATURE,
     NITROGEN_CRITICAL_PRESSURE, NITROGEN_CRITICAL_TEMPERATURE, NITROGEN_TRIPLE_TEMPERATURE,
@@ -593,6 +593,58 @@ fn water_lapse(air: &DryAir, temperature_k: f64, pressure_bar: f64, condensate: 
         air.cp(t),
         molar_heat_capacity(HeatGas::H2o, t),
     )
+}
+
+/// The mean molar mass, kg/mol, of `air` (dry) saturated with water
+/// vapour at `temperature_k` under `pressure_bar` in total: the vapour at
+/// its saturation pressure over the stable condensate, the dry gases
+/// sharing the rest in their proportions. It is what the column reads for
+/// the height of a level ([`PartialPressures::molar_mass`], through
+/// `spectrum::Level::molar_mass_kg`, with the vapour in the level).
+fn saturated_molar_mass(dry: &DryAir, temperature_k: f64, pressure_bar: f64) -> f64 {
+    let vapour =
+        vapour_saturation_bar_over(temperature_k, Condensate::at(temperature_k)).min(pressure_bar);
+    let scale = if dry.pressure > 0.0 {
+        (pressure_bar - vapour) / dry.pressure
+    } else {
+        0.0
+    };
+    let g = &dry.gases;
+    PartialPressures {
+        n2: g.n2 * scale,
+        co2: g.co2 * scale,
+        h2o: vapour,
+        ch4: g.ch4 * scale,
+        nh3: g.nh3 * scale,
+        so2: g.so2 * scale,
+        o2: g.o2 * scale,
+        ar: g.ar * scale,
+    }
+    .molar_mass()
+}
+
+/// The moist lapse rate, K/m, positive as the air cools upward: the
+/// saturated pseudo-adiabat `d T / d ln p` of the column ([`water_lapse`],
+/// over the condensate stable at `temperature`) turned into height by
+/// hydrostatics, `d z = -(R T / (M̄ g)) d ln p`, so
+/// `-d T / d z = (d T / d ln p) M̄ g / (R T)`. `air` is the dry air (its
+/// water is ignored), `pressure` the total pressure; `M̄` is the moist
+/// mean molar mass, the vapour at saturation, the one the column uses for
+/// the height of a level ([`saturated_molar_mass`]). One code path with
+/// the column's own pseudo-adiabat.
+pub fn moist_lapse_rate(
+    air: &PartialPressures,
+    temperature: Kelvin,
+    pressure: Bar,
+    gravity: MetrePerSecondSquared,
+) -> f64 {
+    let t = temperature.0;
+    let dry = DryAir::of(air, t);
+    let condensate = Condensate::at(t);
+    water_lapse(&dry, t, pressure.0, condensate)
+        * saturated_molar_mass(&dry, t, pressure.0)
+        * gravity.0
+        / (MOLAR_GAS_CONSTANT * t)
 }
 
 /// The temperature, K, a step of `h` in `ln p` up water's moist

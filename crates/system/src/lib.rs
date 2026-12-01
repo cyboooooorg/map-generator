@@ -53,7 +53,11 @@ use timeline::EngineVersion;
 /// 8: each gas of the air takes its heat capacity at the temperature where
 /// it is used, from the NIST-JANAF tables (#828): the column's adiabats at
 /// each step, the energy balance at the global mean surface temperature.
-/// 9: the shortwave lays ozone in every layer of its column and refits
+/// (9 and 10 were reserved for #851 and #852, which landed after 11:
+/// unused.)
+/// 11: a planet's zonal climate publishes its water cycle, the
+/// evaporation and P - E by band and month and the Hadley edge (#798).
+/// 12: the shortwave lays ozone in every layer of its column and refits
 /// the cloud albedo to 0.321 (#851); the albedo stays lit by diffuse
 /// light, the column's new fluxes by a direct beam at cos θ = 2/3.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(9);
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(12);

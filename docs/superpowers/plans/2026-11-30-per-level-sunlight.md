@@ -240,7 +240,7 @@ Done by the main session (mapgen1) itself, not delegated: it is a literature ste
 
 **Files:**
 
-- Modify: `crates/system/src/lib.rs:50-56`. `ENGINE_VERSION` goes to `EngineVersion(9)`, with the history line: "9: the shortwave lights the column with a direct beam at cos θ = 2/3 and lays ozone in every layer (#851)."
+- Modify: `crates/system/src/lib.rs:50-56`. `ENGINE_VERSION` goes to `EngineVersion(12)`, with the history line: "12: the shortwave lights the column with a direct beam at cos θ = 2/3 and lays ozone in every layer (#851)."
 - Modify: `docs/science/radiative-transfer.md`, "The shortwave half" (:516) and "Where it departs" (:1081):
   - ozone per layer instead of on top;
   - the per-level fluxes;

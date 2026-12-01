@@ -48,6 +48,12 @@ pub enum ContractError {
     /// A seasonal profile whose land or sea does not have one row per
     /// band: `land` and `sea` are the row counts it was given.
     ProfileBands { land: usize, sea: usize },
+    /// A zonal water cycle whose evaporation or net flux does not have
+    /// one row per band: the row counts it was given.
+    WaterBands { evaporation: usize, net: usize },
+    /// A zonal water cycle whose evaporation plus net flux is negative
+    /// (rain below zero) at `band` and `step`, beyond a rounding margin.
+    NegativePrecipitation { band: usize, step: usize },
 }
 
 impl fmt::Display for ContractError {
@@ -84,6 +90,18 @@ impl fmt::Display for ContractError {
             ContractError::NotAPrefix { len } => write!(f, "contract.not-a-prefix: len={len}"),
             ContractError::ProfileBands { land, sea } => {
                 write!(f, "contract.profile-bands: land={land}, sea={sea}")
+            }
+            ContractError::WaterBands { evaporation, net } => {
+                write!(
+                    f,
+                    "contract.water-bands: evaporation={evaporation}, net={net}"
+                )
+            }
+            ContractError::NegativePrecipitation { band, step } => {
+                write!(
+                    f,
+                    "contract.negative-precipitation: band={band}, step={step}"
+                )
             }
         }
     }
@@ -147,6 +165,12 @@ mod tests {
             ContractError::ProfileBands { .. }
                 => ContractError::ProfileBands { land: 35, sea: 36 }
                 => "contract.profile-bands: land=35, sea=36",
+            ContractError::WaterBands { .. }
+                => ContractError::WaterBands { evaporation: 35, net: 36 }
+                => "contract.water-bands: evaporation=35, net=36",
+            ContractError::NegativePrecipitation { .. }
+                => ContractError::NegativePrecipitation { band: 7, step: 2 }
+                => "contract.negative-precipitation: band=7, step=2",
         });
     }
 }
