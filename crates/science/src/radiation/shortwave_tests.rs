@@ -4,6 +4,8 @@
 
 use super::*;
 use crate::constants::{SOLAR_EFFECTIVE_TEMPERATURE, STANDARD_GRAVITY};
+use crate::radiation::albedo::CLOUD_ALBEDO;
+use crate::radiation::clouds::cloud_cover;
 use crate::radiation::column::{Profile, levels};
 use crate::radiation::gases::PartialPressures;
 use crate::radiation::ozone::{EARTH_OZONE_COLUMN, molecules_per_cm2};
@@ -11,6 +13,7 @@ use crate::radiation::rayleigh::rayleigh_depth_550;
 use crate::radiation::starlight::{SOLAR_METALLICITY, star_bands};
 use crate::radiation::test_points::{EARTH_AIR, EARTH_GROUND_ALBEDO, EARTH_SURFACE_K};
 use crate::surface::RELATIVE_HUMIDITY;
+use crate::units::{Bar, DobsonUnit, Kelvin};
 use crate::water::vapour_saturation_bar;
 
 /// Definition: no Rayleigh scattering, so that the paths' check reads the
@@ -86,6 +89,220 @@ fn stacking_two_halves_gives_the_whole_layer() {
     }
 }
 
+/// The same for the beam: the adding of a layer's two halves under the
+/// beam ([`Stack::over_beam`], then [`Stack::then`]) is the whole layer's
+/// collimated solution, its diffuse pair and its three beam fractions
+/// (the adding method carries the beam exactly, `adding_ica_sw` of
+/// ecRad; `docs/science/radiative-transfer.md`, "The direct beam").
+#[test]
+fn stacking_two_halves_gives_the_whole_beam_layer() {
+    for mu0 in [INSOLATION_WEIGHTED_COS, 0.2, 1.0] {
+        for (a, s) in [(0.0, 0.8), (0.3, 0.0), (0.2, 0.5), (2.0, 0.1)] {
+            let whole = beam_layer(a, s, mu0);
+            let half = beam_layer(0.5 * a, 0.5 * s, mu0);
+            let one = Stack::EMPTY.over_beam(half);
+            for stack in [one.over_beam(half), one.then(one)] {
+                let at = format!("{mu0} {a} {s}: {stack:?} {whole:?}");
+                assert!((stack.down - whole.ref_diff).abs() < 1e-9, "{at}");
+                assert!((stack.up - whole.ref_diff).abs() < 1e-9, "{at}");
+                assert!((stack.through - whole.trans_diff).abs() < 1e-9, "{at}");
+                assert!((stack.ref_dir - whole.ref_dir).abs() < 1e-9, "{at}");
+                assert!(
+                    (stack.trans_dir_dir - whole.trans_dir_dir).abs() < 1e-9,
+                    "{at}"
+                );
+                assert!(
+                    (stack.trans_dir_diff - whole.trans_dir_diff).abs() < 1e-9,
+                    "{at}"
+                );
+            }
+        }
+    }
+}
+
+/// Review Focus 3 of the plan: over a white ground, an air that absorbs
+/// nothing (Rayleigh and a haze that only scatter, clouds up to a white
+/// deck that lets nothing through) sends all the light back: the albedo
+/// is 1 and the air absorbs nothing, with no NaN where the bounces'
+/// denominators `1 − R·R_below` reach zero.
+#[test]
+fn a_white_ground_under_a_conservative_air_reflects_everything() {
+    let bands = [(1.0, 0.5), (0.3, 0.5)];
+    for haze in [(0.0, 1.0), (0.3, 0.7)] {
+        let paths = Paths::through(
+            &Air {
+                haze,
+                rayleigh_550: 0.5,
+                column: None,
+                mu0: INSOLATION_WEIGHTED_COS,
+            },
+            &bands,
+        );
+        for cloud in [0.0, 0.5, 1.0] {
+            let budget = paths.budget(1.0, cloud);
+            assert!(
+                (budget.albedo - 1.0).abs() < 1e-9,
+                "{haze:?} {cloud}: {budget:?}"
+            );
+            assert!(budget.air.abs() < 1e-9, "{haze:?} {cloud}: {budget:?}");
+        }
+    }
+}
+
+/// The albedo is the planet's under diffuse light at the top, the
+/// set-up of a Bond albedo (`docs/science/radiative-transfer.md`, "The
+/// direct beam", the light at the top), while the beam lights the
+/// heating: over a black ground, a layer that only scatters, of vertical
+/// depth `tau`, reflects the diffuse two-stream limit `(D/2) tau / (1 +
+/// (D/2) tau)` (Meador & Weaver 1980, eqs. 25 and 26, `omega` = 1), and,
+/// under the beam, the beam's `R_dir` of the same layer.
+#[test]
+fn the_albedo_is_lit_by_diffuse_light() {
+    for tau in [0.1, 1.0] {
+        let paths = Paths::through(
+            &Air {
+                haze: (0.0, 1.0),
+                rayleigh_550: tau,
+                column: None,
+                mu0: INSOLATION_WEIGHTED_COS,
+            },
+            &[(1.0, 1.0)],
+        );
+        let a = 0.5 * DIFFUSIVITY * tau;
+        let diffuse = paths.budget(0.0, 0.0);
+        assert!(
+            (diffuse.albedo - a / (1.0 + a)).abs() < 1e-12,
+            "{diffuse:?}"
+        );
+        assert!(diffuse.air.abs() < 1e-12, "{diffuse:?}");
+        let beam = paths.budget_under_beam(0.0, 0.0);
+        let layer = beam_layer(0.0, tau, INSOLATION_WEIGHTED_COS);
+        assert!((beam.albedo - layer.ref_dir).abs() < 1e-12, "{beam:?}");
+    }
+}
+
+/// The haze and the clouds are one reflectance and transmission pair
+/// each, which says nothing of angles: the pair reflects the beam into
+/// the diffuse stream at its `r` and passes it on as a beam at its `t`,
+/// with nothing scattered into the downward diffuse stream
+/// (`docs/science/radiative-transfer.md`, "The direct beam", the pairs
+/// with no angle).
+#[test]
+fn a_pair_passes_the_beam_at_its_transmission() {
+    let stack = Stack::EMPTY.over(0.3, 0.6);
+    assert!((stack.ref_dir - 0.3).abs() < 1e-15, "{stack:?}");
+    assert!((stack.trans_dir_dir - 0.6).abs() < 1e-15, "{stack:?}");
+    assert_eq!(stack.trans_dir_diff, 0.0, "{stack:?}");
+}
+
+/// The pair is continuous as it vanishes: Earth's budget under a cloud
+/// layer of reflectance 1e-9 is its clear sky's, so that the climate's
+/// root finders meet no step as the cloud cover leaves zero.
+#[test]
+fn the_albedo_is_continuous_as_the_clouds_leave_zero() {
+    let air = PartialPressures {
+        h2o: RELATIVE_HUMIDITY * vapour_saturation_bar(EARTH_SURFACE_K),
+        ..EARTH_AIR
+    };
+    let column = levels(
+        &air,
+        EARTH_SURFACE_K,
+        STANDARD_GRAVITY.0,
+        EARTH_OZONE_COLUMN,
+        Profile::SHORTWAVE,
+    )
+    .expect("Earth's air makes a column");
+    let paths = Paths::through(
+        &Air {
+            haze: (0.0, 1.0),
+            rayleigh_550: rayleigh_depth_550(&air, STANDARD_GRAVITY.0),
+            column: Some(&column),
+            mu0: INSOLATION_WEIGHTED_COS,
+        },
+        &star_bands(SOLAR_EFFECTIVE_TEMPERATURE.0, SOLAR_METALLICITY).bands,
+    );
+    let (clear, faint) = (
+        paths.budget(EARTH_GROUND_ALBEDO, 0.0),
+        paths.budget(EARTH_GROUND_ALBEDO, 1e-9),
+    );
+    assert!(
+        (faint.albedo - clear.albedo).abs() < 1e-6,
+        "{clear:?} {faint:?}"
+    );
+    assert!((faint.air - clear.air).abs() < 1e-6, "{clear:?} {faint:?}");
+}
+
+/// The ozone the pieces hold is the air's whole column (Earth's 300 DU,
+/// [`EARTH_OZONE_COLUMN`]): each piece holds the mean of its two levels'
+/// ozone per unit `ln p` times its span, and the top piece the rest, the
+/// ozone above the top level (as it holds the air's mass above it).
+#[test]
+fn the_ozone_in_the_layers_is_the_column() {
+    let air = PartialPressures {
+        h2o: RELATIVE_HUMIDITY * vapour_saturation_bar(EARTH_SURFACE_K),
+        ..EARTH_AIR
+    };
+    let ozone = EARTH_OZONE_COLUMN;
+    let column = levels(
+        &air,
+        EARTH_SURFACE_K,
+        STANDARD_GRAVITY.0,
+        ozone,
+        Profile::SHORTWAVE,
+    )
+    .expect("Earth's air makes a column");
+    let (pieces, _) = pieces(&column);
+    let columns = ozone_columns(&column, &pieces);
+    assert!(columns.iter().all(|c| *c >= 0.0), "{columns:?}");
+    let whole = molecules_per_cm2(ozone);
+    let sum: f64 = columns.iter().sum();
+    assert!((sum / whole - 1.0).abs() < 1e-6, "{sum} against {whole}");
+}
+
+/// When the air's column ([`Levels::ozone_cm2`]) is less than what its
+/// levels lay in the pieces (the trapezoid's error, or a caller's own
+/// column), every piece is scaled down by the same share rather than the
+/// top piece emptied: the pieces still hold the whole column, laid out
+/// as the levels lay it.
+#[test]
+fn a_thinner_column_scales_the_pieces_down() {
+    let air = PartialPressures {
+        h2o: RELATIVE_HUMIDITY * vapour_saturation_bar(EARTH_SURFACE_K),
+        ..EARTH_AIR
+    };
+    let mut column = levels(
+        &air,
+        EARTH_SURFACE_K,
+        STANDARD_GRAVITY.0,
+        EARTH_OZONE_COLUMN,
+        Profile::SHORTWAVE,
+    )
+    .expect("Earth's air makes a column");
+    let (pieces, _) = pieces(&column);
+    // What the levels lay in each piece: the mean of its two levels'
+    // ozone per unit ln p times its span.
+    let per_ln_p: Vec<f64> = column
+        .levels
+        .iter()
+        .map(|level| level.molecules_per_ln_p(level.ozone_bar) / CM2_PER_M2)
+        .collect();
+    let laid: Vec<f64> = pieces
+        .iter()
+        .map(|p| 0.5 * (per_ln_p[p.lower] + per_ln_p[p.lower + 1]) * p.span)
+        .collect();
+    let in_levels: f64 = laid.iter().sum();
+    for share in [0.5, 0.0] {
+        column.ozone_cm2 = share * in_levels;
+        let columns = ozone_columns(&column, &pieces);
+        for (c, l) in columns.iter().zip(&laid) {
+            assert!(
+                (c - share * l).abs() <= 1e-12 * l,
+                "{share}: {c} against {l}"
+            );
+        }
+    }
+}
+
 /// [`piece_depth_fast`] is [`piece_depth`] in single precision, within
 /// 1e-5 of it (the legacy tolerance), over whole and cut pieces and over
 /// rates that grow, stay, start at zero or fall by nine decades.
@@ -123,27 +340,34 @@ fn paths_do_not_depend_on_the_ground() {
         h2o: RELATIVE_HUMIDITY * vapour_saturation_bar(EARTH_SURFACE_K),
         ..EARTH_AIR
     };
-    let column = levels(
-        &air,
-        EARTH_SURFACE_K,
-        STANDARD_GRAVITY.0,
-        Profile::SHORTWAVE,
-    )
-    .expect("Earth's air makes a column");
+    let column = |ozone| {
+        levels(
+            &air,
+            EARTH_SURFACE_K,
+            STANDARD_GRAVITY.0,
+            ozone,
+            Profile::SHORTWAVE,
+        )
+        .expect("Earth's air makes a column")
+    };
     let bands = star_bands(SOLAR_EFFECTIVE_TEMPERATURE.0, SOLAR_METALLICITY).bands;
-    let ozone = molecules_per_cm2(EARTH_OZONE_COLUMN);
+    let none = DobsonUnit(0.0);
     let cases = [
-        (NO_RAYLEIGH, 0.0),
-        (rayleigh_depth_550(&air, STANDARD_GRAVITY.0), 0.0),
-        (rayleigh_depth_550(&air, STANDARD_GRAVITY.0), ozone),
+        (NO_RAYLEIGH, none),
+        (rayleigh_depth_550(&air, STANDARD_GRAVITY.0), none),
+        (
+            rayleigh_depth_550(&air, STANDARD_GRAVITY.0),
+            EARTH_OZONE_COLUMN,
+        ),
     ];
     for (rayleigh_550, ozone) in cases {
+        let column = column(ozone);
         let paths = Paths::through(
             &Air {
-                ozone,
                 haze: (0.0, 1.0),
                 rayleigh_550,
                 column: Some(&column),
+                mu0: INSOLATION_WEIGHTED_COS,
             },
             &bands,
         );
@@ -174,5 +398,199 @@ fn paths_do_not_depend_on_the_ground() {
                 "{rayleigh_550} {ground}: {clear:?} {cloudy:?}"
             );
         }
+    }
+}
+
+/// The vertical scattering depth that, with `absorption` = `tau` − it,
+/// gives the beam layer `k μ₀ = target` at `μ₀` = 2/3: `k² = D² (1 − ω)`
+/// (Meador & Weaver 1980, eq. 18, with `γ₁ − γ₂ = D (1 − ω)` and
+/// `γ₁ + γ₂ = D`).
+fn depths_at_k_mu0(tau: f64, target: f64) -> (f64, f64) {
+    let k = target / INSOLATION_WEIGHTED_COS;
+    let absorption = tau * (k / DIFFUSIVITY).powi(2);
+    (absorption, tau - absorption)
+}
+
+/// Under a beam, the diffuse reflectance and transmission of a layer are
+/// still [`layer`]'s (Meador & Weaver 1980, eqs. 25 and 26: they do not
+/// depend on the beam).
+#[test]
+fn the_beam_layer_keeps_the_diffuse_layer() {
+    for (a, s) in [(0.01, 0.1), (1.0, 1.0), (5.0, 0.2)] {
+        let beam = beam_layer(a, s, INSOLATION_WEIGHTED_COS);
+        let (r, t) = layer(a, s);
+        assert!((beam.ref_diff - r).abs() < 1e-12, "{a} {s}: {beam:?}");
+        assert!((beam.trans_diff - t).abs() < 1e-12, "{a} {s}: {beam:?}");
+    }
+}
+
+/// A pure absorber (`ω` = 0) scatters none of the beam and transmits it
+/// as Beer's law says, `e^{−τ/μ₀}` (the reference page, "The direct
+/// beam", its limits).
+#[test]
+fn a_pure_absorber_transmits_the_beam_as_beer_says() {
+    for (tau, mu0) in [(0.01, 2.0 / 3.0), (0.7, 2.0 / 3.0), (3.0, 0.3), (0.5, 1.0)] {
+        let beam = beam_layer(tau, 0.0, mu0);
+        assert!(
+            (beam.trans_dir_dir - (-tau / mu0).exp()).abs() < 1e-12,
+            "{tau} {mu0}: {beam:?}"
+        );
+        assert_eq!(beam.ref_dir, 0.0, "{tau} {mu0}: {beam:?}");
+        assert_eq!(beam.trans_dir_diff, 0.0, "{tau} {mu0}: {beam:?}");
+    }
+}
+
+/// A layer that only scatters (`ω` = 1) loses none of the beam:
+/// `R_dir + T_dir,diff + e^{−τ/μ₀} = 1` (the reference page, "The direct
+/// beam", its limits).
+#[test]
+fn a_conservative_layer_loses_no_beam() {
+    for scattering in [0.01, 1.0, 30.0] {
+        for mu0 in [INSOLATION_WEIGHTED_COS, 0.2, 1.0] {
+            let beam = beam_layer(0.0, scattering, mu0);
+            let sum = beam.ref_dir + beam.trans_dir_dir + beam.trans_dir_diff;
+            assert!((sum - 1.0).abs() < 1e-9, "{scattering} {mu0}: {beam:?}");
+        }
+    }
+}
+
+/// Both fractions of the beam are 0/0 where `k μ₀ = 1` (the reference
+/// page, "The direct beam", its singularity): on either side of it the
+/// layer is finite and continuous.
+#[test]
+fn the_beam_layer_is_continuous_at_its_singularity() {
+    let mu0 = INSOLATION_WEIGHTED_COS;
+    for tau in [0.05, 1.0, 20.0] {
+        let (a_lo, s_lo) = depths_at_k_mu0(tau, 1.0 - 1e-6);
+        let (a_hi, s_hi) = depths_at_k_mu0(tau, 1.0 + 1e-6);
+        let lo = beam_layer(a_lo, s_lo, mu0);
+        let hi = beam_layer(a_hi, s_hi, mu0);
+        for (x, y) in [
+            (lo.ref_diff, hi.ref_diff),
+            (lo.trans_diff, hi.trans_diff),
+            (lo.ref_dir, hi.ref_dir),
+            (lo.trans_dir_dir, hi.trans_dir_dir),
+            (lo.trans_dir_diff, hi.trans_dir_diff),
+        ] {
+            assert!(x.is_finite() && y.is_finite(), "{tau}: {lo:?} {hi:?}");
+            assert!((x - y).abs() < 1e-6, "{tau}: {lo:?} {hi:?}");
+        }
+    }
+}
+
+/// A thick layer (`τ` = 1e4) neither overflows nor leaves the range of a
+/// fraction, whatever its single scattering albedo.
+#[test]
+fn a_thick_layer_stays_finite() {
+    for omega in [0.0, 0.5, 1.0] {
+        let beam = beam_layer(1e4 * (1.0 - omega), 1e4 * omega, INSOLATION_WEIGHTED_COS);
+        for x in [
+            beam.ref_diff,
+            beam.trans_diff,
+            beam.ref_dir,
+            beam.trans_dir_dir,
+            beam.trans_dir_diff,
+        ] {
+            assert!(
+                x.is_finite() && (0.0..=1.0).contains(&x),
+                "{omega}: {beam:?}"
+            );
+        }
+    }
+}
+
+/// [`beam_layer_fast`] is [`beam_layer`] in single precision, within 1e-5
+/// of it over the depths of [`the_fast_layer_is_the_layer`].
+#[test]
+fn the_fast_beam_layer_is_the_beam_layer() {
+    let mu0 = INSOLATION_WEIGHTED_COS;
+    for a in [0.0, 1e-7, 1e-4, 3e-3, 0.02, 0.5, 4.0, 80.0] {
+        for sc in [0.0, 1e-6, 1e-3, 0.05, 1.0, 20.0] {
+            let exact = beam_layer(a, sc, mu0);
+            let fast = beam_layer_fast(a as f32, sc as f32, mu0 as f32);
+            for (x, y) in [
+                (fast.ref_diff, exact.ref_diff),
+                (fast.trans_diff, exact.trans_diff),
+                (fast.ref_dir, exact.ref_dir),
+                (fast.trans_dir_dir, exact.trans_dir_dir),
+                (fast.trans_dir_diff, exact.trans_dir_diff),
+            ] {
+                assert!((x - y).abs() < 1e-5, "{a} {sc}: {fast:?} {exact:?}");
+            }
+        }
+    }
+}
+
+/// [`Paths::fluxes`] closes on [`Paths::budget_under_beam`], an identity
+/// of the adding method (the same paths, the same layers, the same beam
+/// at the top): the light going up at the top is the albedo under the
+/// beam, and the net flux at the top less that at the ground is the light
+/// the air absorbs. On Earth's air, under a clear
+/// sky, under its clouds (the cover the climate's law gives times
+/// [`CLOUD_ALBEDO`], as the budget lays them) and under a haze.
+#[test]
+fn the_fluxes_close_on_the_budget() {
+    let gases = PartialPressures {
+        h2o: RELATIVE_HUMIDITY * vapour_saturation_bar(EARTH_SURFACE_K),
+        ..EARTH_AIR
+    };
+    let column = levels(
+        &gases,
+        EARTH_SURFACE_K,
+        STANDARD_GRAVITY.0,
+        EARTH_OZONE_COLUMN,
+        Profile::SHORTWAVE,
+    )
+    .expect("Earth's air makes a column");
+    let bands = star_bands(SOLAR_EFFECTIVE_TEMPERATURE.0, SOLAR_METALLICITY).bands;
+    let clouds = cloud_cover(Kelvin(EARTH_SURFACE_K), Bar(gases.h2o)).get() * CLOUD_ALBEDO;
+    for haze in [(0.0, 1.0), (0.05, 0.9)] {
+        let air = Air {
+            haze,
+            rayleigh_550: rayleigh_depth_550(&gases, STANDARD_GRAVITY.0),
+            column: Some(&column),
+            mu0: INSOLATION_WEIGHTED_COS,
+        };
+        let paths = Paths::through(&air, &bands);
+        for cloud in [0.0, clouds] {
+            let budget = paths.budget_under_beam(EARTH_GROUND_ALBEDO, cloud);
+            let f = Paths::fluxes(&air, &bands, EARTH_GROUND_ALBEDO, cloud);
+            let top = f.pressure_bar.len() - 1;
+            assert_eq!(f.pressure_bar[top], 0.0);
+            assert_eq!(f.pressure_bar[0], column.levels[0].pressure_bar());
+            assert!(f.pressure_bar.windows(2).all(|w| w[0] > w[1]), "{f:?}");
+            assert!((f.down[top] - 1.0).abs() < 1e-12, "{haze:?} {cloud}: {f:?}");
+            let net = |i: usize| f.down[i] - f.up[i];
+            let (albedo, air_share) = (f.up[top], net(top) - net(0));
+            assert!(
+                (albedo - budget.albedo).abs() < 1e-6,
+                "{haze:?} {cloud}: {albedo} against {budget:?}"
+            );
+            assert!(
+                (air_share - budget.air).abs() < 1e-6,
+                "{haze:?} {cloud}: {air_share} against {budget:?}"
+            );
+        }
+    }
+}
+
+/// Without air, the fluxes have two interfaces, the ground and the top,
+/// and the light going up at the top is the albedo under the beam.
+#[test]
+fn an_airless_body_has_two_interfaces() {
+    let bands = star_bands(SOLAR_EFFECTIVE_TEMPERATURE.0, SOLAR_METALLICITY).bands;
+    let air = Air {
+        haze: (0.0, 1.0),
+        rayleigh_550: 0.0,
+        column: None,
+        mu0: INSOLATION_WEIGHTED_COS,
+    };
+    for cloud in [0.0, 0.3] {
+        let budget = Paths::through(&air, &bands).budget_under_beam(EARTH_GROUND_ALBEDO, cloud);
+        let f = Paths::fluxes(&air, &bands, EARTH_GROUND_ALBEDO, cloud);
+        assert_eq!(f.pressure_bar.len(), 2, "{f:?}");
+        assert_eq!((f.down.len(), f.up.len()), (2, 2), "{f:?}");
+        assert!((f.up[1] - budget.albedo).abs() < 1e-12, "{f:?} {budget:?}");
+        assert!((f.down[1] - 1.0).abs() < 1e-12, "{f:?}");
     }
 }

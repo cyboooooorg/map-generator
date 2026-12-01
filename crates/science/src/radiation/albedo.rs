@@ -12,9 +12,8 @@
 
 use super::column::{Profile, levels};
 use super::gases::PartialPressures;
-use super::ozone::molecules_per_cm2;
 use super::rayleigh::rayleigh_depth_550;
-use super::shortwave::{Air, Paths};
+use super::shortwave::{Air, INSOLATION_WEIGHTED_COS, Paths};
 use super::starlight::{StarBands, star_bands};
 use super::veils::{DECK_ALBEDO, HAZE_ABSORPTION, HAZE_ALBEDO, haze};
 use crate::units::{Dex, DobsonUnit, Fraction, Kelvin, MetrePerSecondSquared};
@@ -24,26 +23,31 @@ use crate::units::{Dex, DobsonUnit, Fraction, Kelvin, MetrePerSecondSquared};
 mod tests;
 
 /// Calibration: albedo of the tops of a water cloud layer, as the
-/// reflectance of the cloud cover's share of the disc, 0.322. Fitted on
+/// reflectance of the cloud cover's share of the disc, 0.321. Fitted on
 /// Earth's Bond albedo, 0.293 (CERES; Stephens et al. 2015,
 /// doi:10.1002/2014RG000449; Kato et al. 2018,
 /// doi:10.1175/JCLI-D-17-0523.1, give 0.2915), by bisection to three
-/// digits (0.32233 before rounding; 0.29286 with 0.322) over Earth's
+/// digits (0.32069 before rounding; 0.29314 with 0.321) over Earth's
 /// inputs as the climate takes them: the ground its own cover gives it at
-/// 288 K, 0.1445 (one ocean, Earth's obliquity, the ice weighted by
-/// sunlight: `surface::cover`, `surface::ground_albedo`), its dry air with
-/// 400 ppm of CO₂ at 77 % relative humidity over 288 K (Manabe &
-/// Wetherald 1967) and the 300 DU of ozone its O₂ holds
-/// ([`super::ozone::ozone_column`]), the cloud cover the law gives it,
-/// 0.682 ([`super::clouds::cloud_cover`]), standard gravity and the Sun at
-/// 5772 K and solar metallicity from the table of spectra
-/// ([`super::starlight::star_bands`]).
+/// 288 K, 0.1448 (one ocean, Earth's obliquity, the ice of its annual
+/// energy balance profile weighted by sunlight: `surface::cover`,
+/// `surface::ground_albedo`), its dry air with 400 ppm of CO₂ at 77 %
+/// relative humidity over 288 K (Manabe & Wetherald 1967) and the 300 DU
+/// of ozone its O₂ holds ([`super::ozone::ozone_column`]), the cloud
+/// cover the law gives it, 0.682 ([`super::clouds::cloud_cover`]),
+/// standard gravity and the Sun at 5772 K and solar metallicity from the
+/// table of spectra ([`super::starlight::star_bands`]).
 ///
-/// The ground was 0.1445 when it was fitted, the cover of the 42 K ice
-/// line; since #796 the cover takes the ice of the planet's annual energy
-/// balance profile, and the same Earth's ground is 0.1448. It is not
-/// refitted: `earth_keeps_its_bond_albedo` still holds Earth's Bond
-/// albedo within its 0.0015 of 0.293.
+/// Refitted twice for issue #851. With the ozone laid in every layer of
+/// the column and the albedo lit by the direct beam at the
+/// insolation-weighted zenith angle, Earth fell to 0.29137 under 0.322
+/// and the fit gave 0.32566, kept 0.326. The albedo then went back to
+/// diffuse light at the top, the set-up of a Bond albedo (the beam's
+/// single angle biases it, Wiki study 34, issue #727), the heating
+/// staying under the beam ([`super::shortwave::Paths::budget`]): Earth
+/// rose to 0.29535 under 0.326, and the fit gave 0.32069, kept 0.321.
+/// Before #851 the fit was 0.32233, kept 0.322, over a ground of 0.1445
+/// (the cover of the 42 K ice line, before #796).
 ///
 /// Refitted with ozone's shortwave (issues #653 and #705, Wiki study 34),
 /// over the climate's own ground rather than CERES's clear-sky surface,
@@ -72,7 +76,7 @@ mod tests;
 /// lands. See
 /// `docs/science/radiative-transfer.md`, "The cloud's water, the deck and
 /// the haze", and `docs/science/ozone.md`, "Calibrations".
-pub(crate) const CLOUD_ALBEDO: f64 = 0.322;
+pub(crate) const CLOUD_ALBEDO: f64 = 0.321;
 
 /// Definition: airs a [`ShortwaveCache`] remembers, the legacy memo's size
 /// (a numerical choice with no source: audit, Wiki study 19).
@@ -135,8 +139,8 @@ impl ShortwaveCache {
     /// The light's paths through `gases` and `ozone` Dobson units of
     /// ozone over a surface at `surface_k` on a body of gravity
     /// `gravity_m_s2` under a star of `star_k` and metallicity
-    /// `star_dex`: its ozone, its haze, its Rayleigh depth and its column,
-    /// whatever lies beneath.
+    /// `star_dex`: its haze, its Rayleigh depth and its column with its
+    /// ozone, whatever lies beneath.
     fn paths(
         &mut self,
         gases: &PartialPressures,
@@ -171,12 +175,18 @@ impl ShortwaveCache {
             slot => &slot.insert((star_key, star_bands(star_k, star_dex))).1,
         };
         let h = haze(gases);
-        let column = levels(gases, surface_k, gravity_m_s2, Profile::SHORTWAVE);
+        let column = levels(
+            gases,
+            surface_k,
+            gravity_m_s2,
+            DobsonUnit(ozone),
+            Profile::SHORTWAVE,
+        );
         let air = Air {
-            ozone: molecules_per_cm2(DobsonUnit(ozone)),
             haze: (h * HAZE_ALBEDO, 1.0 - h * (HAZE_ALBEDO + HAZE_ABSORPTION)),
             rayleigh_550: rayleigh_depth_550(gases, gravity_m_s2),
             column: column.as_ref(),
+            mu0: INSOLATION_WEIGHTED_COS,
         };
         let paths = Paths::through(&air, &star.bands);
         if self.airs.capacity() == 0 {
@@ -196,15 +206,15 @@ impl ShortwaveCache {
 /// Where the light of a star at `star` of metallicity `metallicity`
 /// ([M/H]; its spectrum, [`super::starlight::star_bands`]) goes on a body
 /// of surface gravity
-/// `gravity` whose air `gases`, with `ozone` of ozone above it
+/// `gravity` whose air `gases`, with `ozone` of ozone in it
 /// ([`super::ozone::ozone_column`] under that star), lies over a surface
 /// at `surface` with `underneath` below it: the share reflected (its Bond
 /// albedo) and the share its air absorbs.
 ///
 /// A whole deck reflects [`DECK_ALBEDO`] and lets nothing through.
-/// Otherwise the light crosses the ozone (a pure absorber above the air,
-/// [`super::ozone`]), the air's haze, its Rayleigh scattering and the
-/// near-infrared absorption of its column (built as
+/// Otherwise the light crosses the air's haze, its Rayleigh scattering,
+/// the ozone laid out in its column ([`super::ozone`]) and the
+/// near-infrared absorption of the column (built as
 /// [`Profile::SHORTWAVE`] says), the water clouds (their cover times
 /// [`CLOUD_ALBEDO`]) at their tops inside it, down to the ground; the
 /// deck's share of the disc then reflects [`DECK_ALBEDO`] over the rest.
@@ -212,7 +222,7 @@ impl ShortwaveCache {
 /// is at the Sun's temperature, a metallicity that is not finite the
 /// Sun's. A negative or NaN partial pressure counts as none, and so does
 /// an ozone column that is negative or not finite; without air (no column
-/// to lie above) the ozone counts for nothing and the ground's albedo
+/// to lie in) the ozone counts for nothing and the ground's albedo
 /// comes back. A gravity that is
 /// not finite or not positive is no air, and no ozone: the budget is that
 /// of a body without air, the ground under the clouds and the deck.

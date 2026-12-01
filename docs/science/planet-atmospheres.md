@@ -3399,10 +3399,10 @@ their measured air (see "Test air and Solar System bounds" below):
 
 | Body | Result | Target | Observed |
 |---|---|---|---|
-| Earth | 288 K, water, regulated, thermostat CO₂ 0.013223 bar by weight, a partial pressure of 8.513e-3 bar, Bond albedo 0.3108 (no O₂, so no ozone); on the measured air, with its 300 DU of ozone in the light and in the infrared (#704), Bond albedo 0.2919 and 289.21 K at 280 ppm (engine 8, #828, the tier-3 `earth_has_its_climate`; engine 7: 0.013241 bar, 8.524e-3 bar, 0.3108, 0.2919 and 289.20 K; earlier: 0.010605 bar, 6.819e-3 bar, 0.3066, 0.2907 and 289.38 K; before #749, which keeps the air in weights: 6.910e-3 bar read as a partial pressure, 0.3064, 0.2906 and 289.39 K; before #704 and the clouds' infrared emissivity of #705: 4.071e-3 bar, 0.3071, 0.2914 and 288.18 K; before the N₂ and O₂ pairs of #703: 4.206e-3 bar and 288.02 K; on `main` after #655, before #705: 2.058e-3 bar, 0.2961 and 287.27 K under the reference Earth's albedo) | 288 ± 6 K, water, regulated; 286-290 K at 280 ppm, and the thermostat's CO₂ between the CO₂ that gives 286 K and 290 K | 288 K, 280 ppm before industry |
-| Venus | 544.621 K, none (engine 8, #828: CO₂'s heat capacity at the column's temperature flattens its adiabat; 579.282 K on engine 7) | Bond albedo 0.76 ± 0.05 and no liquid (tier 1); the model's own 544.621 K, its tier-3 output (printed by the tier-3 `venus_prints_its_temperature`, release, #594) is a tier-3 number, not a tier-2 pin | 737 K |
-| Mars | 214.15 K, Bond albedo 0.2482, no liquid, on the imposed 6.36 mbar air (engine 8, #828, `mars_sits_at_its_measured_temperature`; engine 7: 214.11 K, 0.2482; earlier 214.06 K, T_eq 209.90 K, 0.2487) | 214 ± 5 K, none | about 214 K |
-| Titan | 92.36 K on the measured air (not measured again since: no test settles it), hydrocarbons; the reference Titan settles at 92.42 K and 1.4644 bar on the chain's own air (engine 8, #828, `titan_has_its_seas`; 92.39 K and 1.4643 bar on engine 7; 92.33 K and 92.62 K before #749, whose chain methane, 2.11 bar by weight, the column read as a partial pressure; 92.64 K and 92.97 K before N₂ condensed in the column, #741; 93.86 K and 94.24 K under methane's grey stand-in, before #703; 104.8 K before #679) | 94 ± 8 K, hydrocarbons | 94 K, methane and ethane lakes |
+| Earth | 288 K, water, regulated, thermostat CO₂ 0.012919 bar by weight, a partial pressure of 8.316e-3 bar, Bond albedo 0.3103 (no O₂, so no ozone); on the measured air, with its 300 DU of ozone in the light and in the infrared (#704), Bond albedo 0.2921 and 289.18 K at 280 ppm (engine 12, #851, the tier-3 `earth_has_its_climate`; engine 8, #828: 0.013223 bar, 8.513e-3 bar, 0.3108, 0.2919 and 289.21 K; engine 7: 0.013241 bar, 8.524e-3 bar, 0.3108, 0.2919 and 289.20 K; earlier: 0.010605 bar, 6.819e-3 bar, 0.3066, 0.2907 and 289.38 K; before #749, which keeps the air in weights: 6.910e-3 bar read as a partial pressure, 0.3064, 0.2906 and 289.39 K; before #704 and the clouds' infrared emissivity of #705: 4.071e-3 bar, 0.3071, 0.2914 and 288.18 K; before the N₂ and O₂ pairs of #703: 4.206e-3 bar and 288.02 K; on `main` after #655, before #705: 2.058e-3 bar, 0.2961 and 287.27 K under the reference Earth's albedo) | 288 ± 6 K, water, regulated; 286-290 K at 280 ppm, and the thermostat's CO₂ between the CO₂ that gives 286 K and 290 K | 288 K, 280 ppm before industry |
+| Venus | 544.621 K, none (engine 12, #851, unchanged from engine 8, #828: CO₂'s heat capacity at the column's temperature flattens its adiabat; 579.282 K on engine 7) | Bond albedo 0.76 ± 0.05 and no liquid (tier 1); the model's own 544.621 K, its tier-3 output (printed by the tier-3 `venus_prints_its_temperature`, release, #594) is a tier-3 number, not a tier-2 pin | 737 K |
+| Mars | 214.15 K, Bond albedo 0.2482, no liquid, on the imposed 6.36 mbar air (engine 12, #851, the same as engine 8, #828, `mars_sits_at_its_measured_temperature`; engine 7: 214.11 K, 0.2482; earlier 214.06 K, T_eq 209.90 K, 0.2487) | 214 ± 5 K, none | about 214 K |
+| Titan | 92.36 K on the measured air (not measured again since: no test settles it), hydrocarbons; the reference Titan settles at 92.42 K and 1.4644 bar on the chain's own air (engine 12, #851, the same as engine 8, #828, `titan_has_its_seas`; 92.39 K and 1.4643 bar on engine 7; 92.33 K and 92.62 K before #749, whose chain methane, 2.11 bar by weight, the column read as a partial pressure; 92.64 K and 92.97 K before N₂ condensed in the column, #741; 93.86 K and 94.24 K under methane's grey stand-in, before #703; 104.8 K before #679) | 94 ± 8 K, hydrocarbons | 94 K, methane and ethane lakes |
 | Mercury | its equilibrium temperature, dry, temperate | within 1 K of it | airless |
 
 The reference Titan settled at 104.8 K because of its upstream nitrogen
@@ -3420,7 +3420,7 @@ has none, and the climate is solved again after oxygenation (planet PR 2d-4,
 O₂ 20.95 % of 1.014 bar), under that air's own Bond albedo with the
 ozone its O₂ holds (`ozone_column`, [ozone.md](ozone.md)), taken at
 the reference Earth's temperature. Since #705 the cloud albedo is
-fitted with that ozone in (0.322), so the reference Earth without O₂
+fitted with that ozone in (0.322; 0.321 since #851), so the reference Earth without O₂
 is brighter (0.3070; 0.3071 since the N₂ and O₂ pairs of #703, the
 heavy tests' 0.30703 and 0.30708) and its thermostat holds 288 K with
 4.071e-3 bar of CO₂, about twice the 2.058e-3 bar it held before #705
@@ -3458,7 +3458,7 @@ against an observed 210 K it took as target (the NASA fact sheet gives
 about 214 K, see study 25), Titan 99 K, `titan-like` 93.7 K. Legacy's
 `mars-like` reached 215 K on the distance sweep and 213.3 to 214.1 K
 over seeds 1 to 40, and `venus-like` 552 to 601 K (median 575 K) under
-75 to 98 bar. Venus reaches 577 K (544.62 K, the model's tier-3 output in the rewrite with engine 8, #828, 579.28 K before it, #594) under its 85 bar of CO₂ and its Bond
+75 to 98 bar. Venus reaches 577 K (544.62 K, the model's tier-3 output in the rewrite with engines 8, #828, and 9, #851, 579.28 K before them, #594) under its 85 bar of CO₂ and its Bond
 albedo 0.76 (739 K on the grey column, whose CO₂ opacity was calibrated
 on it): the infrared opacity of its H₂SO₄ clouds and its SO₂ are not
 modelled, and the hot bands of the line list above 700 K are unchecked
@@ -4043,6 +4043,12 @@ CO₂. The tier-3 test `earth_snowballs_as_often_as_hoffman_dates`
 holds Earth's chance in 0.013 to 0.016 on the full solve (65 s at the
 tier-1 opt-level); a tier-1 test of `science::snowball` holds the
 arithmetic of the fit on the measured `d⊕` and `rate⊕`.
+Not refitted for #851's layered ozone and cloud albedo (0.322 to
+0.321, the albedo still lit by diffuse light): the reference Earth
+freezes with 0.012919 bar and thaws at 0.123437 bar (`d⊕` = 0.110518
+bar), which gives Earth a chance of 0.01388 under 7.76 bar, inside the
+window (0.01384 before; 0.01317 under the branch's first refit, 0.326
+with the albedo lit by the beam).
 Hoffman et al. quote Walker et al. 1981: "Even the present rate of
 release would yield 1 bar of carbon dioxide in only 20 million years",
 so 6.4 bar would be about 130 My of today's outgassing per temperate
@@ -4619,7 +4625,7 @@ solar days is zonal for any non-locked rotator, so the flag is
   the fact sheet (decided with the user on 2026-11-24).
 - **Earth** 288 K (fact sheet), **Titan** 93.65 ± 0.25 K (Fulchignoni
   et al. 2005), **Venus** Bond albedo 0.76 ± 0.05 (NASA Venus fact sheet) and no
-  liquid, held in tier 1. The model's own Venus (544.621 K with engine 8, #828, 579.282 K before; the model's tier-3 output, the
+  liquid, held in tier 1. The model's own Venus (544.621 K with engines 8, #828, and 9, #851, 579.282 K before; the model's tier-3 output, the
   tier-3 `venus_prints_its_temperature` in release) is not a source and not
   a tier-2 pin: it stays a printed tier-3 number (#594).
 
