@@ -1,12 +1,8 @@
 use super::*;
-use std::f64::consts::{FRAC_PI_2, TAU};
 
 const RADIUS: Metre = Metre(1.0e6);
-
-/// An upper bound of a cell's angular size on `Grid::new(n)`, rad.
-fn cell_angle(n: u32) -> f64 {
-    FRAC_PI_2 / f64::from(n)
-}
+/// The ridge's half width, in cells along the parallel.
+const HALF_WIDTH: f64 = 1.0;
 
 fn longitude(p: [f64; 3]) -> f64 {
     p[1].atan2(p[0])
@@ -16,154 +12,147 @@ fn latitude(p: [f64; 3]) -> f64 {
     p[2].asin()
 }
 
-fn arc(grid: &Grid, a: usize, b: usize) -> f64 {
-    let (p, q) = (grid.point(a), grid.point(b));
-    let cos: f64 = p.iter().zip(q).map(|(x, y)| x * y).sum();
-    RADIUS.0 * cos.clamp(-1.0, 1.0).acos()
+/// The window of cell `k`, eastward or westward, `cells` cells long.
+fn window_of(grid: &Grid, k: usize, eastward: bool, cells: f64) -> Vec<usize> {
+    let mut seen = vec![0; grid.cell_count()];
+    let mut out = Vec::new();
+    window_cells(
+        grid,
+        grid.point(k),
+        k,
+        eastward,
+        cells * cell_angle(grid),
+        &mut seen,
+        &mut out,
+    );
+    out
 }
 
 #[test]
-fn east_steps_go_east() {
-    let grid = Grid::new(32);
-    let (east, west) = steps(&grid);
+fn a_window_stays_on_its_parallel() {
+    let grid = Grid::new(64);
+    let angle = cell_angle(&grid);
     let mut checked = 0;
     for k in (0..grid.cell_count()).filter(|&k| grid.point(k)[2].abs() < 0.9) {
-        let (p, q) = (grid.point(k), grid.point(east[k]));
-        let dlon = (longitude(q) - longitude(p)).rem_euclid(TAU);
-        assert!(dlon > 0.0 && dlon < std::f64::consts::PI, "cell {k}");
-        assert!(
-            (latitude(q) - latitude(p)).abs() < cell_angle(32),
-            "cell {k}"
-        );
-        let w = grid.point(west[k]);
-        let dlon = (longitude(p) - longitude(w)).rem_euclid(TAU);
-        assert!(dlon > 0.0 && dlon < std::f64::consts::PI, "cell {k}");
+        for eastward in [true, false] {
+            let cells = window_of(&grid, k, eastward, 40.0);
+            assert!(cells.len() > 20, "cell {k}");
+            for c in cells {
+                let drift = (latitude(grid.point(c)) - latitude(grid.point(k))).abs();
+                assert!(drift < angle, "cell {k}: {c} drifts {drift}");
+            }
+        }
         checked += 1;
     }
-    assert!(checked > 1000);
-}
-
-/// The 8 neighbours leave a step up to some tens of degrees off east
-/// near the cube's corners, and the error repeats at every step: 20 steps
-/// drift by 2 cells or less for 70% of the cells (median 1.2) but up to
-/// 5.8 cells at a face corner. The brief's 2-cell bound fails on 31% of
-/// the cells; this pins what is measured, a regression net on the rule.
-#[test]
-fn a_walk_stays_near_its_parallel() {
-    let grid = Grid::new(64);
-    let (east, _) = steps(&grid);
-    let mut drifts: Vec<f64> = (0..grid.cell_count())
-        .filter(|&k| grid.point(k)[2].abs() < 0.9)
-        .map(|k| {
-            let end = (0..20).fold(k, |at, _| east[at]);
-            (latitude(grid.point(end)) - latitude(grid.point(k))).abs() / cell_angle(64)
-        })
-        .collect();
-    drifts.sort_by(f64::total_cmp);
-    assert!(
-        drifts[drifts.len() / 2] < 1.5,
-        "median {}",
-        drifts[drifts.len() / 2]
-    );
-    assert!(
-        drifts[drifts.len() - 1] < 6.0,
-        "max {}",
-        drifts[drifts.len() - 1]
-    );
+    assert!(checked > 20_000);
 }
 
 #[test]
-fn a_pole_point_steps_to_itself() {
-    // An odd grid has no cell centre on the axis, so build the case on
-    // the step rule: every cell's step is a neighbour or itself.
-    let grid = Grid::new(8);
-    let (east, west) = steps(&grid);
-    for k in 0..grid.cell_count() {
-        assert!(east[k] == k || grid.neighbours(k).any(|j| j == east[k]));
-        assert!(west[k] == k || grid.neighbours(k).any(|j| j == west[k]));
-    }
+fn a_window_goes_the_way_of_its_wind() {
+    let grid = Grid::new(32);
+    let k = grid.index_of([0.5_f64.sqrt(), 0.0, 0.5_f64.sqrt()]);
+    let lon = |c: usize| longitude(grid.point(c));
+    let dlon = cell_angle(&grid) / 0.5_f64.sqrt();
+    let east = window_of(&grid, k, true, 4.0);
+    let west = window_of(&grid, k, false, 4.0);
+    assert_eq!(east[0], k);
+    assert!(east[1..].iter().all(|&c| lon(c) > lon(k) + 0.4 * dlon));
+    assert!(west[1..].iter().all(|&c| lon(c) < lon(k) - 0.4 * dlon));
 }
 
-/// The ridge scene on `Grid::new(32)`: the start cell `r0` at 45 degrees
-/// north on longitude 0, the cells east of it `east[1..]`, and the
-/// heights, 0 except a ridge of 2000 m along the meridian of `r0`, one
-/// cell wide.
+#[test]
+fn a_window_takes_a_parallel_once_and_a_pole_point_alone() {
+    let grid = Grid::new(16);
+    let k = grid.index_of([0.5_f64.sqrt(), 0.0, 0.5_f64.sqrt()]);
+    let all = window_of(&grid, k, true, 1.0e6);
+    let mut sorted = all.clone();
+    sorted.sort_unstable();
+    sorted.dedup();
+    assert_eq!(sorted.len(), all.len());
+    // Round the parallel: about 2 pi cos(45 deg) over one cell.
+    let expected = std::f64::consts::TAU * 0.5_f64.sqrt() / cell_angle(&grid);
+    assert!(
+        (all.len() as f64 - expected).abs() < 0.2 * expected,
+        "{}",
+        all.len()
+    );
+    // A point on the axis has no parallel.
+    let mut seen = vec![0; grid.cell_count()];
+    let mut out = Vec::new();
+    window_cells(&grid, [0.0, 0.0, 1.0], 0, true, 1.0, &mut seen, &mut out);
+    assert_eq!(out, vec![0]);
+}
+
+/// The ridge scene on `Grid::new(32)`: cells on the 45 degree parallel,
+/// `at(i)` being `i` cells along it from longitude 0, and the heights,
+/// 0 except a ridge of 2000 m along the meridian of longitude 0.
 struct Scene {
     grid: Grid,
-    r0: usize,
-    chain: Vec<usize>,
-    back: Vec<usize>,
     surface: Vec<f32>,
+    window: Metre,
 }
 
-fn scene() -> Scene {
-    let grid = Grid::new(32);
-    let r0 = grid.index_of([0.5_f64.sqrt(), 0.0, 0.5_f64.sqrt()]);
-    let (east, west) = steps(&grid);
-    let walk = |table: &[usize]| {
-        let mut chain = vec![r0];
-        for _ in 0..8 {
-            chain.push(table[*chain.last().unwrap()]);
+impl Scene {
+    fn new() -> Scene {
+        let grid = Grid::new(32);
+        let dlon = cell_angle(&grid) / 0.5_f64.sqrt();
+        let surface = (0..grid.cell_count())
+            .map(|k| {
+                let p = grid.point(k);
+                if p[0] > 0.0 && longitude(p).abs() < HALF_WIDTH * dlon {
+                    2000.0
+                } else {
+                    0.0
+                }
+            })
+            .collect();
+        let window = Metre(RADIUS.0 * 7.0 * cell_angle(&grid));
+        Scene {
+            grid,
+            surface,
+            window,
         }
-        chain
-    };
-    let (chain, back) = (walk(&east), walk(&west));
-    let half = grid.point(chain[1])[1].abs() / 2.0;
-    let surface = (0..grid.cell_count())
-        .map(|k| {
-            let p = grid.point(k);
-            if p[0] > 0.0 && p[1].abs() < half {
-                2000.0
-            } else {
-                0.0
-            }
-        })
-        .collect();
-    Scene {
-        grid,
-        r0,
-        chain,
-        back,
-        surface,
     }
-}
 
-fn window_of(s: &Scene, steps: usize) -> Metre {
-    let walked: f64 = s
-        .chain
-        .windows(2)
-        .take(steps)
-        .map(|w| arc(&s.grid, w[0], w[1]))
-        .sum();
-    Metre(walked * 1.05)
+    /// The cell `i` cells east of the ridge's axis on the parallel.
+    fn at(&self, i: i32) -> usize {
+        let lon = f64::from(i) * cell_angle(&self.grid) / 0.5_f64.sqrt();
+        let c = 0.5_f64.sqrt();
+        self.grid.index_of([c * lon.cos(), c * lon.sin(), c])
+    }
+
+    fn upwind(&self, hadley: f64, window: Metre) -> Upwind {
+        upwind(&self.grid, RADIUS, &self.surface, Radian(hadley), window)
+    }
 }
 
 #[test]
 fn a_ridge_shadows_its_lee() {
-    let s = scene();
-    assert_eq!(s.surface[s.r0], 2000.0);
-    let window = window_of(&s, 5);
+    let s = Scene::new();
+    assert_eq!(s.surface[s.at(0)], 2000.0);
     // Westerlies: the lee is east of the ridge.
-    let w = upwind(&s.grid, RADIUS, &s.surface, Radian(0.0), window);
-    for &k in &s.chain[2..=5] {
-        assert_eq!((w.shadow[k], w.crest[k]), (2000.0, 2000.0), "cell {k}");
+    let w = s.upwind(0.0, s.window);
+    for i in 3..=5 {
+        let k = s.at(i);
+        assert_eq!((w.shadow[k], w.crest[k]), (2000.0, 2000.0), "cell {i}");
     }
-    assert_eq!(w.shadow[s.back[1]], 0.0);
-    assert_eq!(w.rise[s.r0], 2000.0);
+    assert_eq!(w.shadow[s.at(-3)], 0.0);
+    assert_eq!(w.rise[s.at(0)], 2000.0);
     // Easterlies: the sides swap.
-    let e = upwind(&s.grid, RADIUS, &s.surface, Radian(FRAC_PI_2), window);
-    for &k in &s.back[2..=5] {
-        assert_eq!((e.shadow[k], e.crest[k]), (2000.0, 2000.0), "cell {k}");
+    let e = s.upwind(std::f64::consts::FRAC_PI_2, s.window);
+    for i in -5..=-3 {
+        let k = s.at(i);
+        assert_eq!((e.shadow[k], e.crest[k]), (2000.0, 2000.0), "cell {i}");
     }
-    assert_eq!(e.shadow[s.chain[1]], 0.0);
-    assert_eq!(e.rise[s.r0], 2000.0);
+    assert_eq!(e.shadow[s.at(3)], 0.0);
+    assert_eq!(e.rise[s.at(0)], 2000.0);
 }
 
 #[test]
 fn the_window_stops_at_its_length() {
-    let s = scene();
-    let one = Metre(arc(&s.grid, s.chain[1], s.chain[2]) * 1.05);
-    let w = upwind(&s.grid, RADIUS, &s.surface, Radian(0.0), one);
-    assert_eq!(w.shadow[s.chain[2]], 0.0);
-    assert_eq!(w.shadow[s.chain[1]], 2000.0);
+    let s = Scene::new();
+    let one = Metre(RADIUS.0 * cell_angle(&s.grid));
+    let w = s.upwind(0.0, one);
+    assert_eq!(w.shadow[s.at(4)], 0.0);
+    assert_eq!(w.shadow[s.at(1)], 2000.0);
 }

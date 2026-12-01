@@ -8,6 +8,8 @@
 //! cell `k` is `k` and the cells met by stepping upwind while the summed
 //! great-circle distance stays within the window length.
 
+use std::f64::consts::{FRAC_PI_2, TAU};
+
 use science::units::{Metre, Radian};
 
 use crate::grid::Grid;
@@ -23,54 +25,66 @@ pub struct Upwind {
     pub crest: Vec<f32>,
 }
 
-/// The east and the west step of every cell: the neighbour whose
-/// direction is closest to east (to west), by the cosine of the angle
-/// between `p_n − p_k` and the local east `ê_k = ẑ × p_k / |ẑ × p_k|`.
-/// The largest projection would not do: a diagonal neighbour ties with
-/// the east one on it and the walk would drift north or south. A pole
-/// point (`|ẑ × p_k| < 1e-12`) steps to itself.
-pub(crate) fn steps(grid: &Grid) -> (Vec<usize>, Vec<usize>) {
-    let n = grid.cell_count();
-    let mut east = Vec::with_capacity(n);
-    let mut west = Vec::with_capacity(n);
-    for k in 0..n {
-        let p = grid.point(k);
-        let norm = p[0].hypot(p[1]);
-        if norm < 1e-12 {
-            east.push(k);
-            west.push(k);
-            continue;
-        }
-        let e = [-p[1] / norm, p[0] / norm, 0.0];
-        let mut best = [(f64::NEG_INFINITY, k); 2];
-        for j in grid.neighbours(k).filter(|&j| j != k) {
-            let q = grid.point(j);
-            let d = [q[0] - p[0], q[1] - p[1], q[2] - p[2]];
-            let len = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
-            if len == 0.0 {
-                continue;
-            }
-            let cos = (d[0] * e[0] + d[1] * e[1] + d[2] * e[2]) / len;
-            if cos > best[0].0 {
-                best[0] = (cos, j);
-            }
-            if -cos > best[1].0 {
-                best[1] = (-cos, j);
-            }
-        }
-        east.push(best[0].1);
-        west.push(best[1].1);
+/// One cell's angular size on the sphere, rad: `π/2` over the `n` cells
+/// of a cube face edge.
+///
+/// Definition: the angle a face's edge (`π/2` at the sphere's centre)
+/// subtends, shared among its `n` cells. Cells nearer a face's corner are
+/// smaller, so this is the largest size.
+pub(crate) fn cell_angle(grid: &Grid) -> f64 {
+    FRAC_PI_2 / f64::from(grid.n())
+}
+
+/// The cells of the window of cell `k`, `k` first, each once: the cells
+/// at `(φ_k, λ_k ± j Δλ)` for `j = 1, 2, …`, `Δλ` being one cell's
+/// angular size over `cos φ_k` (so the arc between two samples is one
+/// cell), east when `eastward` and west otherwise. The walk stops when
+/// the arc along the parallel passes `window`, or after a full turn. A
+/// pole point has no parallel: its window is itself.
+fn window_cells(
+    grid: &Grid,
+    p: [f64; 3],
+    k: usize,
+    eastward: bool,
+    // The window, in radians of arc along the parallel.
+    reach: f64,
+    seen: &mut [usize],
+    cells: &mut Vec<usize>,
+) {
+    cells.clear();
+    cells.push(k);
+    seen[k] = k + 1;
+    let ring = p[0].hypot(p[1]);
+    if ring < 1e-12 {
+        return;
     }
-    (east, west)
+    let dlon = cell_angle(grid) / ring;
+    let sign = if eastward { 1.0 } else { -1.0 };
+    let (sin_lon, cos_lon) = (p[1] / ring, p[0] / ring);
+    let (mut j, mut arc) = (1.0, 0.0);
+    loop {
+        arc += cell_angle(grid);
+        if arc > reach || j * dlon >= TAU {
+            break;
+        }
+        let (s, c) = (sign * j * dlon).sin_cos();
+        let (x, y) = (cos_lon * c - sin_lon * s, sin_lon * c + cos_lon * s);
+        let at = grid.index_of([ring * x, ring * y, p[2]]);
+        if seen[at] != k + 1 {
+            seen[at] = k + 1;
+            cells.push(at);
+        }
+        j += 1.0;
+    }
 }
 
 /// The upwind window of every cell.
 ///
 /// `surface` is the height with every sea cell at 0, one value per cell,
 /// built by the caller. Upwind is east where `|φ| < hadley_edge` and west
-/// elsewhere. The walk stops when the next step would take the summed arc
-/// past `window`, when it reaches a pole point, and when it comes back to
-/// the cell. The cost is the cells times the window in cells.
+/// elsewhere. The window follows the cell's own parallel (see
+/// [`window_cells`]), as far as `window` along it. The cost is the cells
+/// times the window in cells.
 ///
 /// # Panics
 ///
@@ -84,37 +98,22 @@ pub fn upwind(
 ) -> Upwind {
     let n = grid.cell_count();
     assert_eq!(surface.len(), n, "one height per cell");
-    let (east, west) = steps(grid);
-    let points: Vec<[f64; 3]> = (0..n).map(|k| grid.point(k)).collect();
+    // The window in radians of arc along the parallel.
+    let reach = window.0 / radius.0;
     let edge = hadley_edge.0.sin();
     let mut out = Upwind {
         rise: vec![0.0; n],
         shadow: vec![0.0; n],
         crest: vec![0.0; n],
     };
+    let (mut seen, mut cells) = (vec![0; n], Vec::new());
     for k in 0..n {
-        let next = if points[k][2].abs() < edge {
-            &east
-        } else {
-            &west
-        };
+        let p = grid.point(k);
+        window_cells(grid, p, k, p[2].abs() < edge, reach, &mut seen, &mut cells);
         let h = surface[k];
-        let (mut low, mut high) = (h, h);
-        let (mut at, mut walked) = (k, 0.0);
-        loop {
-            let to = next[at];
-            if to == at || to == k {
-                break;
-            }
-            let cos: f64 = points[at].iter().zip(points[to]).map(|(a, b)| a * b).sum();
-            walked += radius.0 * cos.clamp(-1.0, 1.0).acos();
-            if walked > window.0 {
-                break;
-            }
-            at = to;
-            low = low.min(surface[at]);
-            high = high.max(surface[at]);
-        }
+        let (low, high) = cells.iter().fold((h, h), |(low, high), &c| {
+            (low.min(surface[c]), high.max(surface[c]))
+        });
         out.rise[k] = h - low;
         out.shadow[k] = high - h;
         out.crest[k] = high;
