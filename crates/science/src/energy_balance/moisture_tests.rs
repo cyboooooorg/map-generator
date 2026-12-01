@@ -575,7 +575,7 @@ fn hadley_edge_cases() {
 /// study did, the law's rows match it within 0.017 mm a day, except
 /// `E − P` and `P` at 66.4° (−1.218 and 1.841) and `P` at 76.5° (1.240):
 /// below the triple point `h` takes `L_v`, where the study's lost script
-/// likely took sublimation's (within 0.006 of the table then). The engine
+/// likely took sublimation's (within 0.014 of the table then). The engine
 /// keeps the mass flux at the local `L`: sublimation over ice, 1.149
 /// times `L(288 K)` at 66.4° and 76.5°, so `E` is 13 % lower there from
 /// that alone, 14 and 15 % below the table with the rows' own gap.

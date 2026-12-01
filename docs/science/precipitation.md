@@ -505,7 +505,8 @@ Other checks (derived):
   (−1.218 and 1.841 against −1.16 and 1.80) and $P$ at 76.5° (1.240
   against 1.22). Those two bands are below the triple point: with
   sublimation's latent heat in $h$ instead of $L_v$ they come within
-  0.006 of the table (−1.163 and 1.786 at 66.4°), so the study's lost
+  0.014 of the table, like the other rows (the largest gap, $P$ at
+  66.4°: 1.786 against 1.80), so the study's lost
   script likely took it; the engine keeps $L_v$ so that $h$ grows with
   $T$ (step 2). On these inputs ($A_E$ = 122.1 W m⁻²) its
   global latent heat is 79.945 W m⁻², not 80.00: the study's air (with
@@ -644,7 +645,7 @@ the Southern Alps come out at 0.313 and 0.124.
   the study's Earth check: at 66.4°, below the triple point, $E - P$ is
   −1.218 mm a day against the table's −1.16 and $P$ 1.841 against 1.80
   (and $P$ 1.240 against 1.22 at 76.5°); with sublimation's latent heat
-  in $h$ those rows match the table within 0.006, so the study's lost
+  in $h$ those rows match the table within 0.014, so the study's lost
   script likely took it.
 - **$E$ jumps to 0** where $e_s$ reaches $p_s$, from a Penman value near
   1 of $\eta$: a band or step that crosses it is discontinuous by design.

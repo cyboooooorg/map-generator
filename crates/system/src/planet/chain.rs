@@ -356,8 +356,10 @@ fn zonal_of(
     );
     let ocean = ground.water.ocean_share.map(|share| *share.value());
     let surface_pressure = *climate.atmosphere.surface_pressure.value();
-    // No cycle without air over a water sea, nor where nothing can
-    // evaporate (`water_cycle` gives `None`).
+    // No cycle without air over a water sea, nor where `water_cycle`
+    // gives `None`: where nothing can evaporate, or should the Hadley
+    // branch's stability fail at an edge (a guard, unreachable by
+    // construction). The trace does not tell those two apart.
     let cycle = water_runs(surface_pressure, ocean)
         .then(|| {
             let ocean = ocean.expect("the cycle runs over a sea");
