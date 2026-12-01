@@ -634,8 +634,8 @@ the Southern Alps come out at 0.313 and 0.124.
 - **The surface share of the light moves with T11.** The engine's
   share of the light that reaches the surface (0.4966 on the reference
   Earth-like system, 0.4962 before #851) changes when the upper
-  atmosphere of T11 (#852 remains) does, as `absorbed_by_air` does; the cap's margin (0.235) moves
-  with it.
+  atmosphere of T11 (#852 remains) does, as `absorbed_by_air` does; the
+  cap's margin (0.235) moves with it.
 - **The energy-flux equator swings too far on Earth.** On symmetric
   Earth inputs the engine's $x_0$ swings to about $\pm$9.9° through the
   year, against Donohoe et al.'s observed 5.3° S to 7.2° N: a departure
