@@ -554,11 +554,57 @@ fn the_fluxes_close_on_the_budget() {
         let paths = Paths::through(&air, &bands);
         for cloud in [0.0, clouds] {
             let budget = paths.budget_under_beam(EARTH_GROUND_ALBEDO, cloud);
-            let f = Paths::fluxes(&air, &bands, EARTH_GROUND_ALBEDO, cloud);
+            let f = Paths::fluxes(&air, &bands, EARTH_GROUND_ALBEDO, cloud, TopLight::Beam);
             let top = f.pressure_bar.len() - 1;
             assert_eq!(f.pressure_bar[top], 0.0);
             assert_eq!(f.pressure_bar[0], column.levels[0].pressure_bar());
             assert!(f.pressure_bar.windows(2).all(|w| w[0] > w[1]), "{f:?}");
+            assert!((f.down[top] - 1.0).abs() < 1e-12, "{haze:?} {cloud}: {f:?}");
+            let net = |i: usize| f.down[i] - f.up[i];
+            let (albedo, air_share) = (f.up[top], net(top) - net(0));
+            assert!(
+                (albedo - budget.albedo).abs() < 1e-6,
+                "{haze:?} {cloud}: {albedo} against {budget:?}"
+            );
+            assert!(
+                (air_share - budget.air).abs() < 1e-6,
+                "{haze:?} {cloud}: {air_share} against {budget:?}"
+            );
+        }
+    }
+}
+
+/// Lit by diffuse light at the top, the fluxes close on [`Paths::budget`]
+/// (the albedo is the light going up at the top, the air's share the
+/// difference of the net fluxes), with the same set-up as the beam's.
+#[test]
+fn diffuse_fluxes_close_on_the_budget() {
+    let gases = PartialPressures {
+        h2o: RELATIVE_HUMIDITY * vapour_saturation_bar(EARTH_SURFACE_K),
+        ..EARTH_AIR
+    };
+    let column = levels(
+        &gases,
+        EARTH_SURFACE_K,
+        STANDARD_GRAVITY.0,
+        EARTH_OZONE_COLUMN,
+        Profile::SHORTWAVE,
+    )
+    .expect("Earth's air makes a column");
+    let bands = star_bands(SOLAR_EFFECTIVE_TEMPERATURE.0, SOLAR_METALLICITY).bands;
+    let clouds = cloud_cover(Kelvin(EARTH_SURFACE_K), Bar(gases.h2o)).get() * CLOUD_ALBEDO;
+    for haze in [(0.0, 1.0), (0.05, 0.9)] {
+        let air = Air {
+            haze,
+            rayleigh_550: rayleigh_depth_550(&gases, STANDARD_GRAVITY.0),
+            column: Some(&column),
+            mu0: INSOLATION_WEIGHTED_COS,
+        };
+        let paths = Paths::through(&air, &bands);
+        for cloud in [0.0, clouds] {
+            let budget = paths.budget(EARTH_GROUND_ALBEDO, cloud);
+            let f = Paths::fluxes(&air, &bands, EARTH_GROUND_ALBEDO, cloud, TopLight::Diffuse);
+            let top = f.pressure_bar.len() - 1;
             assert!((f.down[top] - 1.0).abs() < 1e-12, "{haze:?} {cloud}: {f:?}");
             let net = |i: usize| f.down[i] - f.up[i];
             let (albedo, air_share) = (f.up[top], net(top) - net(0));
@@ -587,7 +633,7 @@ fn an_airless_body_has_two_interfaces() {
     };
     for cloud in [0.0, 0.3] {
         let budget = Paths::through(&air, &bands).budget_under_beam(EARTH_GROUND_ALBEDO, cloud);
-        let f = Paths::fluxes(&air, &bands, EARTH_GROUND_ALBEDO, cloud);
+        let f = Paths::fluxes(&air, &bands, EARTH_GROUND_ALBEDO, cloud, TopLight::Beam);
         assert_eq!(f.pressure_bar.len(), 2, "{f:?}");
         assert_eq!((f.down.len(), f.up.len()), (2, 2), "{f:?}");
         assert!((f.up[1] - budget.albedo).abs() < 1e-12, "{f:?} {budget:?}");

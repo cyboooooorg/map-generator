@@ -619,29 +619,46 @@ diffuse streams.
   its flux times $\mu_0$ is $S_0/4$, biases the albedo by −1.40 to +0.37
   percentage points there (−0.53 for RRTM's clear U.S. Standard
   Atmosphere), the daytime-weighted $1/2$ by +0.56 to +7.77.
-- *The light at the top* (the user's choice at the end of #851). The
-  albedo (`Paths::budget`) is lit by diffuse light at the top, the beam
-  only the fluxes and the heating (`Paths::fluxes`), through the same
-  layers and paths: only the light at the top differs.
+- *The light at the top* (the user's choice at the end of #851, extended
+  to the heating by #852). The albedo (`Paths::budget`) and the fluxes
+  and the heating (`Paths::fluxes` with `TopLight::Diffuse`) are lit by
+  diffuse light at the top, through the same layers and paths: the beam
+  stays available (`TopLight::Beam`, at $\mu_0$) for the tests.
   - Diffuse light from every direction is the exact set-up of a Bond
     albedo, the planet's spherical albedo (above). A single beam at
     $\mu_0 = 2/3$ falls 0.0075 below the exact column's clear-sky albedo
     of Earth (study 34, issue #727), and Cronin (2014, § 5) finds that,
     under clouds, "a single value of μ cannot simultaneously match both
     the planetary albedo and the partitioning of absorbed shortwave
-    radiation". The beam stays for the heating, which needs the light's
-    path through each layer.
-  - What the two differ by, on Earth's all-sky column at 288 K (its
-    ground 0.1448, its cloud cover 0.6816 times `CLOUD_ALBEDO` 0.321, the
-    300 DU, the table's Sun, 340.25 W/m²): under diffuse light the Bond
-    albedo is 0.29314 and the air absorbs 0.17212 of the light, 58.56
-    W/m²; under the beam the albedo is 0.29092 and the heating sums to
-    0.16764, 57.04 W/m². The beam's heating takes 1.52 W/m² less than
-    the albedo's column says the air absorbs. Under a clear sky the two
+    radiation".
+  - The heating takes the same light. The global mean over the sunlit
+    hemisphere weights each zenith angle by $\mu_0\,d\mu_0$, which is
+    diffuse light from every direction: the argument that makes the
+    diffuse set-up exact for a Bond albedo makes it exact for the
+    global-mean heating too. Cronin (2014)'s $\mu_0 = 2/3$ is the best
+    single angle; the diffuse light's effective cosine is
+    $1/1.66 = 0.60$, inside his absorption-weighted range of 0.550 to
+    0.686 (Table 1). Lit by the beam, the fluxes' closure on the albedo
+    fell short (below).
+  - What the two lights differ by, measured on the column of
+    `the_fluxes_close_on_the_budget` (Earth's all-sky column at 288 K,
+    its humidity the surface law's `RELATIVE_HUMIDITY`, hence 58.30
+    W/m² where the climate's column gives 58.56), the light absorbed
+    above each level, W/m²:
+
+    | Above | Beam, $\mu_0 = 2/3$ | Diffuse |
+    | --- | --- | --- |
+    | 0.10 bar | 12.26 | 12.70 |
+    | 0.22 bar | 13.94 | 14.44 |
+    | The ground | 56.76 | 58.30 |
+
+    On the climate's column (ground 0.1448, cloud cover 0.6816 times
+    `CLOUD_ALBEDO` 0.321, 300 DU, the table's Sun, 340.25 W/m²), under
+    diffuse light the Bond albedo is 0.29314 and the air absorbs 0.17212
+    of the light, 58.56 W/m²; under the beam the albedo is 0.29092 and
+    the heating sums to 0.16764, 57.04 W/m². Under a clear sky the two
     albedos are 0.15643 and 0.15296, the air's shares 0.18682 and
-    0.18173 (1.73 W/m² apart). A departure, for the
-    radiative-convective equilibrium of #852 to reconcile when it reads
-    the heating.
+    0.18173. The diffuse fluxes close on the budget within $10^{-6}$.
 - *The pairs with no angle:* the haze on top and the water clouds' layer
   are each one calibrated reflectance and transmission pair, which says
   nothing of angles. They reflect the beam into the diffuse stream at
@@ -663,12 +680,14 @@ diffuse streams.
   gases'. Ozone at the top of the air alone would have heated the
   stratosphere's levels as if they sat under all of it.
 - *The fluxes at every level* (`Paths::fluxes`): the same layers, paths
-  and weights as the albedo, lit by the beam, give by the adding method
-  the downward and the upward flux at each interface of the column, from
-  which the heating of a layer follows. Under the same beam, the light
-  reflected at the top and the light the air absorbs (the net flux at
-  the top less that at the ground) are the budget's, to rounding (the
-  test `the_fluxes_close_on_the_budget`).
+  and weights as the albedo, lit by diffuse light at the top (or by the
+  beam), give by the adding method the downward and the upward flux at
+  each interface of the column, from which the heating of a layer
+  follows. Under the same light, the light reflected at the top and the
+  light the air absorbs (the net flux at the top less that at the
+  ground) are the budget's, to rounding (the tests
+  `diffuse_fluxes_close_on_the_budget` and
+  `the_fluxes_close_on_the_budget`).
   - The heating is checked against LBLRTM on RFMIP's field at present
     day, each site lit at its own zenith angle (study 46, § 1). The
     app's own figures: the mean absolute error above 200 hPa is
@@ -1252,13 +1271,8 @@ the Bond albedo are there too (change 2b-2).
 
 - **What the shortwave column keeps of the diffuse one** (#851 gave it a
   direct beam at $\mu_0 = 2/3$ for its heating, ozone in every layer and
-  its fluxes at every level, in "The shortwave half").
-  - *The albedo and the heating are lit differently.* The albedo is lit
-    by diffuse light, the exact set-up of a Bond albedo; the heating by
-    the beam. On Earth's all-sky column the beam's heating sums to
-    57.04 W/m², 1.52 less than the 58.56 W/m² the albedo's column
-    absorbs ("The direct beam", the light at the top). #852 reconciles
-    them.
+  its fluxes at every level, in "The shortwave half"; the heating is lit
+  by diffuse light at the top like the albedo since #852).
   - *The haze and the clouds carry no angle.* Each is one calibrated
     reflectance and transmission pair: it reflects the beam into the
     diffuse light and passes it on as a beam at its transmission, with

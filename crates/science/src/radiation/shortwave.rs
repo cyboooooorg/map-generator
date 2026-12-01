@@ -16,10 +16,11 @@
 //! absorbed ([`Paths::budget`], folded into stacks), lit by diffuse light
 //! at the top, the set-up of a Bond albedo, and the fluxes at every
 //! interface of the column ([`Paths::fluxes`], by the adding method's
-//! recursion), lit by the beam, from which the heating at each level
-//! follows. Only the light at the top differs between the two: the air
-//! absorbs a little more under diffuse light than the beam's heating sums
-//! to (`docs/science/radiative-transfer.md`, "The direct beam").
+//! recursion), from which the heating at each level follows, lit by
+//! diffuse light too ([`TopLight::Diffuse`]) or by the beam
+//! ([`TopLight::Beam`]) when a test asks. Only the light at the top
+//! differs between the two
+//! (`docs/science/radiative-transfer.md`, "The direct beam").
 //!
 //! Within a band, ozone's, CO2's and water's g-points overlap at random,
 //! as in the longwave column (Lacis & Oinas 1991, *JGR* 96, 9027): each
@@ -860,6 +861,27 @@ fn pair(r: f64, t: f64) -> Beam {
     }
 }
 
+/// What lights a column at its top in [`Paths::fluxes`].
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "the radiative-convective equilibrium of #852 reads it"
+    )
+)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum TopLight {
+    /// Diffuse light at the top (a unit flux going down, no beam): the
+    /// set-up of [`Paths::budget`], whose albedo is the Bond albedo. The
+    /// heating it gives is the one the albedo closes on
+    /// (`docs/science/radiative-transfer.md`, "The direct beam", the
+    /// light at the top).
+    #[default]
+    Diffuse,
+    /// The Sun's beam at [`Air::mu0`].
+    Beam,
+}
+
 /// The shortwave fluxes at each interface of a column, from the ground
 /// (index 0) to the top, as shares of the light at the top: the pressure
 /// of each interface, bar (0 at the top, whose piece holds the air above
@@ -895,6 +917,8 @@ pub(crate) struct Fluxes {
 )]
 #[derive(Default)]
 struct Adding {
+    /// What lights the column at its top.
+    light: TopLight,
     /// The beam at each interface, from the top down.
     direct: Vec<f64>,
     /// The diffuse albedo of everything below each interface.
@@ -935,7 +959,10 @@ impl Adding {
         ] {
             v.resize(n + 1, 0.0);
         }
-        self.direct[0] = 1.0;
+        self.direct[0] = match self.light {
+            TopLight::Beam => 1.0,
+            TopLight::Diffuse => 0.0,
+        };
         for (i, layer) in layers.iter().enumerate() {
             self.direct[i + 1] = self.direct[i] * layer.trans_dir_dir;
         }
@@ -951,8 +978,12 @@ impl Adding {
                     * (self.source[i + 1] + below * layer.trans_dir_diff * self.direct[i])
                     * b;
         }
-        // The diffuse light going down, from none at the top.
-        let mut diffuse = 0.0;
+        // The diffuse light going down: none at the top under the beam, a
+        // unit flux under diffuse light.
+        let mut diffuse = match self.light {
+            TopLight::Beam => 0.0,
+            TopLight::Diffuse => 1.0,
+        };
         let mut out = at.iter().zip(down.iter_mut().zip(up.iter_mut())).peekable();
         for i in 0..=n {
             if i > 0 {
@@ -1090,10 +1121,11 @@ impl Paths {
     /// piece. At the cloud tops, the fluxes are those above the clouds'
     /// layer, which absorbs nothing, so that the net flux is the same
     /// under it. The layers, the paths and their weights are
-    /// [`Paths::through`]'s, lit by the beam at [`Air::mu0`]: the light
-    /// reflected at the top and the light the air absorbs (the net flux
-    /// at the top less that at the ground) are the budget under the beam,
-    /// not [`Paths::budget`]'s, which is lit by diffuse light.
+    /// [`Paths::through`]'s, lit at the top as `light` says: by diffuse
+    /// light, the light reflected at the top and the light the air
+    /// absorbs (the net flux at the top less that at the ground) are
+    /// [`Paths::budget`]'s; by the beam at [`Air::mu0`], they are the
+    /// budget under the beam.
     #[cfg_attr(
         not(test),
         expect(
@@ -1101,7 +1133,13 @@ impl Paths {
             reason = "the radiative-convective equilibrium of #852 reads it"
         )
     )]
-    pub(crate) fn fluxes(air: &Air, bands: &[(f64, f64)], ground: f64, cloud: f64) -> Fluxes {
+    pub(crate) fn fluxes(
+        air: &Air,
+        bands: &[(f64, f64)],
+        ground: f64,
+        cloud: f64,
+        light: TopLight,
+    ) -> Fluxes {
         let cloud = cloud.clamp(0.0, 1.0);
         let (hr, ht) = air.haze;
         let mut summing = Summing {
@@ -1110,7 +1148,10 @@ impl Paths {
             ground,
             column: Vec::new(),
             at: Vec::new(),
-            adding: Adding::default(),
+            adding: Adding {
+                light,
+                ..Adding::default()
+            },
             down: Vec::new(),
             up: Vec::new(),
             under_clouds: false,
@@ -1141,9 +1182,10 @@ impl Paths {
     /// (0.0075 low on Earth's clear sky against an exact column, Wiki
     /// study 34, issue #727; under clouds no single angle gives both the
     /// albedo and the split of the absorbed light, Cronin 2014, § 5). The
-    /// heating at each level is lit by the beam ([`Paths::fluxes`]);
+    /// heating at each level is lit the same way
+    /// ([`Paths::fluxes`] with [`TopLight::Diffuse`]);
     /// `docs/science/radiative-transfer.md`, "The direct beam", the light
-    /// at the top, gives what the two differ by.
+    /// at the top, gives what the beam changes.
     pub(crate) fn budget(&self, ground: f64, cloud: f64) -> Budget {
         self.sum(ground, cloud, Stack::on_diffuse)
     }
