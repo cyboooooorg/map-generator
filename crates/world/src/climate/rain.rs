@@ -124,8 +124,9 @@ impl ReachTable {
 /// [`BASE_RADIUS`]), the shadow and the crest of its upwind window
 /// ([`upwind`], the shadow over the land since the sea only: the sea
 /// resets the air), over a surface whose sea cells stand at 0, so a
-/// trench casts no shadow. The lee's reach is read from the
-/// reach table at the window's crest. Each band is then scaled so that
+/// trench casts no shadow. The lee's reach is read from the reach table
+/// at the crest that casts the shadow, the top of the land run
+/// (`h + h_r`). Each band is then scaled so that
 /// the area-weighted mean of its cells is the engine's `P_b`. Where the
 /// weights of a band vanish (no sea, an infinite decay), the decay is
 /// dropped, then the band rain, then the relief, so the band still keeps

@@ -341,7 +341,9 @@ After PR 1 merged (main a486d192, system 11) and a recon of
   about 6 cells off the parallel (commits 85f0c9ff, ece11045).
 - **`T_c`** is the band's sea row at the step (`band_value` at the
   cell's latitude), at the datum, carried up `Γ_m` to the crest's
-  height (the highest cell of the window). A sea cell's height is 0.
+  height (the highest cell of the window; since the oracle, the top of
+  the land run `h + h_r`, the crest that casts the shadow). A sea cell's
+  height is 0.
 - **Band to cell and renormalisation.** `P` interpolated by
   `band_value`, clamped at 0 (the poleward extrapolation can go
   negative), times the two weights, then scaled per band and step so
@@ -374,7 +376,8 @@ After PR 1 merged (main a486d192, system 11) and a recon of
   shadow over the 600 km window, sea included. Variant B′ of Wiki study
   44 § 12 is taken: the same law and `k` = 0.570, with `h_r` over the
   land since the sea only (the sea resets the air, Hergarten & Robl
-  2022, p. 2074). A near term fading over 30 km (model B) was tried and
+  2022, p. 2074), and the reach read at the top of that land run,
+  `h + h_r`. A near term fading over 30 km (model B) was tried and
   dropped: it forced `k` to 0.161, a lee of 0.0008 just behind a crest,
   and the fit hung on Sequim's distance. No decay over land and no
   spread across latitude (#883) are departures.

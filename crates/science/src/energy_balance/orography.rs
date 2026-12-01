@@ -25,7 +25,9 @@ pub const DECAY_LENGTH: Metre = Metre(600e3);
 /// Calibration: the radius of the upwind search for the relief's shadow
 /// and crest, the [`DECAY_LENGTH`] reused, as study 44 does, a use no source
 /// makes (one number, two calibrations; `docs/science/precipitation.md`,
-/// "Calibrations").
+/// "Calibrations"). The search also stops at the first sea upwind, which
+/// resets the shadow (Hergarten & Robl 2022, p. 2074), so the window
+/// bounds a run over land only.
 pub const UPWIND_WINDOW: Metre = DECAY_LENGTH;
 
 /// Calibration: the radius of the local base the windward rise is
@@ -91,9 +93,10 @@ pub fn inland_decay(distance: Metre) -> f64 {
 /// The relief's weight of a cell, `(1 + g h_w) exp(−h_r / reach)`: `rise`
 /// (`h_w`) its height above the lowest cell within the [`BASE_RADIUS`]
 /// of it (the local base, not upwind), `shadow` (`h_r`) the
-/// height of the highest cell upwind above it, `g` the
-/// [`WINDWARD_GRADIENT`] and `reach` the lee's reach, `k H_m(T_c)`
-/// ([`LEE_FACTOR`], [`saturation_scale_height`] at the crest). A reach
+/// height above it of the highest land upwind since the sea (within the
+/// [`UPWIND_WINDOW`]), `g` the [`WINDWARD_GRADIENT`] and `reach` the
+/// lee's reach, `k H_m(T_c)` ([`LEE_FACTOR`], [`saturation_scale_height`]
+/// at that crest, `h + h_r`). A reach
 /// that is not a positive finite length gives a lee factor of 1.
 pub fn relief_weight(rise: Metre, shadow: Metre, reach: Metre) -> f64 {
     let windward = 1.0 + WINDWARD_GRADIENT * rise.0;

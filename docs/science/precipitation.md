@@ -36,7 +36,7 @@ planet's rotation, air pressure, tilt and year length.
 **Relief and coast.** Wind forced up a range rains on the way up and
 arrives dry on the way down. A cell rains more the higher it stands above
 the lowest ground within 40 km, and less the higher the crest it lies
-behind. Far from
+behind since the sea, which recharges the air. Far from
 the sea there is less rain, by a fall that reaches 1/e over about 600 km,
 from a weak source.
 
@@ -204,21 +204,25 @@ A rain shadow has two parts with different physics (Wiki study 44,
 
 - **The near lee: descent, drift and lee evaporation.** Deep and short.
   In Smith & Barstad's linear model "lee-side descent, drift and
-  evaporation prevent precipitation" past the crest; their Olympics
-  example takes "a southwest wind with speed 15m/s" and cloud time
-  delays that "are each 1000 seconds" (Smith & Barstad 2004, the
-  conference paper, p. 3; the journal paper was not reached), a drift
-  $U(\tau_c + \tau_f)$ of about 30 km. Roe & Baker (2006, p. 866) find
+  evaporation prevent precipitation" past the crest (the conference
+  paper of 2003, p. 2; the journal paper of 2004 was not reached); their
+  Olympics example (p. 3) takes "a southwest wind with speed 15m/s" and
+  cloud time delays that "are each 1000 seconds", so a drift
+  $U(\tau_c + \tau_f)$ of about 30 km (derived by study 44, not given
+  by the paper). Roe & Baker (2006, p. 866) find
   the lee rain of their standard ridge "negligible for
   $x_s \gtrsim 20$ km".
 - **The far field: the vapour the crossing removed.** Air that crossed
   a range of height $h$ has lost the share $1 - e^{-h/H}$ of its vapour
-  (Smith 2020's drying ratio). Over land it is recharged only by
-  recycling, over Hergarten & Robl's long-range length (119 to 1191 km
-  for their $\beta = 10$, p. 2068, 500 km chosen). Over the sea it is
-  recharged at once: their model takes "ocean areas" as "boundaries,
-  where a uniform influx was assumed" (p. 2074), as the map's inland
-  decay does from the nearest sea.
+  (Smith 2020's drying ratio). Over land nothing in the sources read
+  recharges it: Hergarten & Robl's long-range length $L_l$ is a
+  transport length, the distance over which moisture is carried (119 to
+  1191 km for their $\beta = 10$ at 50 m s⁻¹, p. 2068; 500 km chosen),
+  not a recovery of a shadow, and their model without transverse
+  dispersion "causes an infinite precipitation shadow" (p. 2070,
+  Fig. 3). Over the sea it is recharged at once: their model takes
+  "ocean areas" as "boundaries, where a uniform influx was assumed"
+  (p. 2074), as the map's inland decay does from the nearest sea.
 
 The map keeps one lee factor, $\exp(-h_r / (k H_m))$, and takes the
 second fact only: the sea resets the shadow. $h_r$ is the height of the
@@ -431,6 +435,8 @@ when nothing can evaporate, $e_s \ge p_s$ in every band and step.
    band's sea row at the step, the air saturated there at the surface
    pressure, followed up the saturated adiabat $\Gamma_m$ from the datum
    to the crest (the engine's `radiation::column`, one code path). The
+   crest is the one that casts the shadow, the top of the land run,
+   $h + h_r$: a crest across the sea does not count. The
    reach $k\,H_m$ is tabulated every 100 m of height and interpolated
    between those levels and between band centres; a sea row at or above
    the boiling point at the surface pressure has no saturated column
@@ -498,9 +504,10 @@ above the local base is 0 on the interior of a plateau wider than 40 km,
 where only its slopes rise. Sauter's gradient is kept: his slopes start
 at the sea, where a local base and the sea base are the same. Whether
 they lie within 40 km of the sea in his domain was not measured. The
-lee's shadow and crest keep the 600 km upwind window, because the lee is
-what the air has crossed, not what surrounds the cell; the shadow stops
-at the sea, which recharges the air. PRISM's gating
+lee's shadow and its crest keep the 600 km upwind window, because the
+lee is what the air has crossed, not what surrounds the cell; both stop
+at the sea, which recharges the air, so the reach is read at the top of
+the land run. PRISM's gating
 (a threshold of 75 m and 250 m on the effective height, after which the
 slope applies) was not taken: the thresholds are its own empirical
 choices for a 2.5 arc-minute grid, and the base alone already removes
@@ -540,11 +547,11 @@ tropics, where the census does not ask for it.
 With the windward rise from the local base and the shadow reset at the
 sea ("How a shadow fades downwind") the census gives, for the first
 Earth-like planet (MGS 20230 b, the only reference with a water cycle;
-with the shadow over the sea, 0.802, 0.805, 0.964 and 0.841):
+with the shadow over the sea, 0.802, 0.805, 0.963 and 0.841):
 
 | Ratio | Planet | Reference |
 | --- | --- | --- |
-| Equal latitude, global | 0.756 | Earth 0.783 |
+| Equal latitude, global | 0.757 | Earth 0.783 |
 | Equal latitude, 40° S–40° N | 0.758 | Earth 0.916 |
 | Raw, global | 0.917 | Adler 0.779 |
 | Raw, 40° S–40° N | 0.799 | Adler 0.937 |
@@ -727,8 +734,9 @@ numbers of the page are sourced, derived or definitions.
   Makarieva & Gorshkov's mean, from a weak source; the study reuses it
   as the radius of the upwind search, a use no source makes. One number,
   two calibrations. The window now bounds the shadow's run over land
-  only, since the sea stops it; Hergarten & Robl's long-range length,
-  119 to 1191 km (p. 2068), brackets it. *Searched and not found:* a better source
+  only, since the sea stops it. Hergarten & Robl's transport length
+  $L_l$, 119 to 1191 km at 50 m s⁻¹ (p. 2068), brackets it.
+  *Searched and not found:* a better source
   (Hergarten & Robl choose 500 km, "a formal fit would not be very
   useful"; van der Ent & Savenije measure recycling, not a decay).
 
@@ -793,7 +801,9 @@ and $k \le 0.337$.
   there. Adding a near term forced $k$ down to 0.161, a lee of 0.0008
   of the windward rain just behind the crest, and the fit moved from
   0.140 to 0.185 for 5 km either way of Sequim's distance (Wiki study
-  44, § 12). Over the sea the shadow is reset at the coast instead.
+  44, § 12). Hergarten & Robl's model, without transverse dispersion,
+  also keeps a shadow with no end (p. 2070, Fig. 3). Over the sea the
+  shadow is reset at the coast instead.
 - **No spread of a shadow across latitude** (issue #883). Each parallel
   is independent, so a land shadow keeps straight edges along the
   parallels. Hergarten & Robl's transverse dispersion ($L_d$ = 25 km,
@@ -978,10 +988,11 @@ Read levels are in the study's own list (study 44, Sources).
     [doi:10.1146/annurev.earth.33.092203.122541](https://doi.org/10.1146/annurev.earth.33.092203.122541).
     The upslope model, the scale height $H_m$, the Southern Alps (Wratt
     et al. 2000 through it).
-23. Smith, R. B. & Barstad, I., "A linear theory of orographic
-    precipitation", AMS conference paper 6.4,
-    [pdf](https://ams.confex.com/ams/pdfpapers/62756.pdf). The Olympics
-    example's wind and cloud delays (p. 3), the near lee not taken. The
+23. Smith, R. B. & Barstad, I. 2003, "A linear theory of orographic
+    precipitation", 10th AMS Conference on Mesoscale Processes, paper
+    6.4, [pdf](https://ams.confex.com/ams/pdfpapers/62756.pdf). The lee
+    (p. 2), the Olympics example's wind and cloud delays (p. 3), the
+    near lee not taken. The
     journal paper (*Journal of the Atmospheric Sciences* 61,
     1377–1391, 2004) was not reached.
 24. Smith, R. B., Barstad, I. & Bonneau, L., "Orographic precipitation
@@ -1038,6 +1049,10 @@ Read levels are in the study's own list (study 44, Sources).
 35. Hergarten, S. & Robl, J. 2022, "The linear feedback precipitation
     model (LFPM 1.0)", *Geoscientific Model Development* 15, 2063,
     [doi:10.5194/gmd-15-2063-2022](https://doi.org/10.5194/gmd-15-2063-2022).
+    p. 2068: the cloud delays of 200 to 2000 s and the transport length
+    $L_l$ (119 to 1191 km); p. 2070, Fig. 3: an infinite shadow without
+    transverse dispersion; p. 2074: the sea as a boundary of uniform
+    influx (the shadow's reset) and the chosen lengths.
 36. van der Ent, R. J. & Savenije, H. H. G. 2011, "Length and time scales
     of atmospheric moisture recycling", *Atmospheric Chemistry and
     Physics* 11, 1853–1863,

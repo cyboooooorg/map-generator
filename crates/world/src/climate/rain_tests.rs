@@ -332,3 +332,83 @@ fn the_sea_resets_the_shadow() {
         );
     }
 }
+
+/// The lee's reach is read at the top of the land run, `h + h_r`: a low
+/// island hill behind a strait keeps the reach of its own crest, not the
+/// reach of a 4000 m range across the strait within the window.
+#[test]
+fn the_reach_is_read_at_the_land_runs_top() {
+    let grid = Grid::new(24);
+    let n = grid.cell_count();
+    // A small body, so that the range lies inside the window: a range of
+    // 4000 m within 0.15 rad of the meridian, a strait to 0.35 rad, an
+    // island to 0.9 rad with a 300 m hill on its western 0.15 rad.
+    let radius = Metre(1.0e6);
+    let lon = |k: usize| longitude(&grid, k);
+    let sea: Vec<u8> = (0..n)
+        .map(|k| u8::from(!(lon(k).abs() < 0.15 || (0.35..0.9).contains(&lon(k)))))
+        .collect();
+    let height: Vec<f32> = (0..n)
+        .map(|k| match lon(k) {
+            l if l.abs() < 0.15 => 4000.0,
+            l if (0.35..0.5).contains(&l) => 300.0,
+            _ => 0.0,
+        })
+        .zip(&sea)
+        .map(|(h, &s)| if s == 1 { 0.0 } else { h })
+        .collect();
+    let wet: Vec<bool> = sea.iter().map(|&s| s == 1).collect();
+    let f = forcing(|_| 288.0, |_, _| 3e-5);
+    let water = f.water.as_ref().unwrap();
+    let wind = upwind(
+        &grid,
+        radius,
+        &height,
+        &wet,
+        water.hadley_edge(),
+        UPWIND_WINDOW,
+    );
+    let cells = parallel(&grid);
+    let lee = cells
+        .iter()
+        .find(|c| c.0 > 0.6 && sea[c.1] == 0 && height[c.1] == 0.0)
+        .unwrap()
+        .1;
+    assert_eq!((wind.shadow[lee], wind.crest[lee]), (300.0, 300.0));
+    let band = band_of(grid.point(lee)[2]);
+    let open = cells
+        .iter()
+        .find(|c| c.0 < -2.0 && band_of(grid.point(c.1)[2]) == band)
+        .unwrap()
+        .1;
+    let rain = precipitation(&f, &grid, radius, &height, &sea).unwrap();
+    let distance = distance_to(&grid, radius, &wet, None);
+    let decay = inland_decay(Metre(f64::from(distance[lee])));
+    let rise = local_rise(&grid, radius, &height, BASE_RADIUS)[lee];
+    let air = f.air.partial_pressures();
+    for step in [0, 5] {
+        let weight = |crest: f64| {
+            // Every band's sea row is 288 K: the band's own row is the
+            // interpolated one.
+            let (t, p) = moist_ascent(
+                &air,
+                f.profile.sea(band, step),
+                f.pressure,
+                f.gravity,
+                Metre(crest),
+            );
+            let reach = LEE_FACTOR * saturation_scale_height(&air, t, p, f.gravity).0;
+            decay * relief_weight(Metre(f64::from(rise)), Metre(300.0), Metre(reach))
+        };
+        let got = f64::from(rain.at(step, lee)) / f64::from(rain.at(step, open));
+        let (hill, range) = (weight(300.0), weight(4000.0));
+        assert!(
+            (got - hill).abs() <= 1e-3 * hill,
+            "step {step}: {got} against {hill}"
+        );
+        assert!(
+            (got - range).abs() > 1e-2 * range,
+            "step {step}: {got} near {range}"
+        );
+    }
+}

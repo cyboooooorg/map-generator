@@ -111,7 +111,8 @@ weights, the surface pressure and gravity, which the precipitation reads.
 `climate::upwind` finds, for each cell, the window upwind along its
 parallel (east inside the Hadley edge, west poleward of it) and returns
 the shadow (the window's highest height above the cell's, over the land
-up to the first sea sample upwind: the sea resets it) and the crest.
+up to the first sea sample upwind: the sea resets it) and the crest,
+the top of that land run, where the lee's reach is read.
 It samples each parallel once, every half cell, on rows half a cell apart
 in latitude; a cell reads the row nearest its latitude, and sliding
 maxima over the row (the shadow's emptied at each sea sample) give every

@@ -351,7 +351,7 @@ fn a_sea_gap_resets_the_shadow() {
 
 /// The sweep against a direct walk of the same ring samples, on varied
 /// heights with seas: the shadow walks upwind to the first sea sample
-/// within the window.
+/// within the window, and the crest is the top of that walk.
 #[test]
 fn the_sweep_matches_a_direct_walk_of_the_ring() {
     let grid = Grid::new(24);
@@ -372,7 +372,7 @@ fn the_sweep_matches_a_direct_walk_of_the_ring() {
     for k in 0..n {
         let p = grid.point(k);
         let h = surface[k];
-        let (mut top, mut crest) = (h, h);
+        let mut top = h;
         if let Some(ring) = &rings[row_of(&grid, p)] {
             let m = ring.cells.len();
             let j = ring.sample_of(p);
@@ -388,10 +388,9 @@ fn the_sweep_matches_a_direct_walk_of_the_ring() {
                 if land {
                     top = top.max(surface[c]);
                 }
-                crest = crest.max(surface[c]);
             }
         }
         assert_eq!(w.shadow[k], top - h, "cell {k}");
-        assert_eq!(w.crest[k], crest, "cell {k}");
+        assert_eq!(w.crest[k], top, "cell {k}");
     }
 }
