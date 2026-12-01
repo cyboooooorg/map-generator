@@ -11,30 +11,83 @@ fn latitude(p: [f64; 3]) -> f64 {
     p[2].asin()
 }
 
-/// The window of cell `k`, eastward or westward, `cells` cells long.
-fn window_of(grid: &Grid, k: usize, eastward: bool, cells: f64) -> Vec<usize> {
-    let mut seen = vec![0; grid.cell_count()];
-    let mut out = Vec::new();
-    window_cells(
-        grid,
-        grid.point(k),
-        k,
-        eastward,
-        cells * cell_angle(grid),
-        &mut seen,
-        &mut out,
-    );
+/// Every row's ring, `None` at the poles.
+fn rings(grid: &Grid) -> Vec<Option<Ring>> {
+    (0..row_count(grid)).map(|r| Ring::new(grid, r)).collect()
+}
+
+/// The cells of the window of cell `k`, `k` first, each once, eastward or
+/// westward, `cells` cells long: the cells under the samples of its ring
+/// (from `rings`) that [`upwind`] reads.
+fn window_in(
+    grid: &Grid,
+    rings: &[Option<Ring>],
+    k: usize,
+    eastward: bool,
+    cells: f64,
+) -> Vec<usize> {
+    let p = grid.point(k);
+    let mut out = vec![k];
+    let Some(ring) = &rings[row_of(grid, p)] else {
+        return out;
+    };
+    let m = ring.cells.len();
+    let j = ring.sample_of(p);
+    for i in 1..=ring.window(cells * cell_angle(grid)) {
+        let at = if eastward { j + i } else { j + m * i - i } % m;
+        let c = ring.cells[at];
+        if !out.contains(&c) {
+            out.push(c);
+        }
+    }
     out
+}
+
+/// [`window_in`] for one cell.
+fn window_of(grid: &Grid, k: usize, eastward: bool, cells: f64) -> Vec<usize> {
+    window_in(grid, &rings(grid), k, eastward, cells)
+}
+
+/// The walk the sweep replaced, kept to compare them: the cells at
+/// `(φ_k, λ_k ± j Δλ)` for `j = 1, 2, …`, `Δλ` being the
+/// [`sample_angle`] over `cos φ_k`, while the arc stays within `reach`
+/// and short of a full turn; a pole point alone. The walk starts from
+/// `p`, cell `k`'s centre or a point beside it.
+fn walk_window(grid: &Grid, p: [f64; 3], k: usize, eastward: bool, reach: f64) -> Vec<usize> {
+    let mut cells = vec![k];
+    let ring = p[0].hypot(p[1]);
+    if ring < 1e-12 {
+        return cells;
+    }
+    let dlon = sample_angle(grid) / ring;
+    let sign = if eastward { 1.0 } else { -1.0 };
+    let (sin_lon, cos_lon) = (p[1] / ring, p[0] / ring);
+    let (mut j, mut arc) = (1.0, 0.0);
+    loop {
+        arc += sample_angle(grid);
+        if arc > reach || j * dlon >= TAU {
+            break;
+        }
+        let (s, c) = (sign * j * dlon).sin_cos();
+        let (x, y) = (cos_lon * c - sin_lon * s, sin_lon * c + cos_lon * s);
+        let at = grid.index_of([ring * x, ring * y, p[2]]);
+        if !cells.contains(&at) {
+            cells.push(at);
+        }
+        j += 1.0;
+    }
+    cells
 }
 
 #[test]
 fn a_window_stays_on_its_parallel() {
     let grid = Grid::new(64);
     let angle = cell_angle(&grid);
+    let rings = rings(&grid);
     let mut checked = 0;
     for k in (0..grid.cell_count()).filter(|&k| grid.point(k)[2].abs() < 0.9) {
         for eastward in [true, false] {
-            let cells = window_of(&grid, k, eastward, 40.0);
+            let cells = window_in(&grid, &rings, k, eastward, 40.0);
             assert!(cells.len() > 20, "cell {k}");
             for c in cells {
                 let drift = (latitude(grid.point(c)) - latitude(grid.point(k))).abs();
@@ -76,11 +129,17 @@ fn a_window_takes_a_parallel_once_and_a_pole_point_alone() {
         "{}",
         all.len()
     );
-    // A point on the axis has no parallel.
-    let mut seen = vec![0; grid.cell_count()];
-    let mut out = Vec::new();
-    window_cells(&grid, [0.0, 0.0, 1.0], 0, true, 1.0, &mut seen, &mut out);
-    assert_eq!(out, vec![0]);
+    // A pole has no parallel: a cell nearest it keeps a window of itself.
+    assert!(Ring::new(&grid, 0).is_none());
+    assert!(Ring::new(&grid, row_count(&grid) - 1).is_none());
+    let odd = Grid::new(15);
+    let pole = odd.index_of([0.0, 0.0, 1.0]);
+    assert_eq!(row_of(&odd, odd.point(pole)), row_count(&odd) - 1);
+    let surface: Vec<f32> = (0..odd.cell_count()).map(|k| (k % 7) as f32).collect();
+    for hadley in [0.0, FRAC_PI_2] {
+        let w = upwind(&odd, RADIUS, &surface, Radian(hadley), RADIUS);
+        assert_eq!((w.shadow[pole], w.crest[pole]), (0.0, surface[pole]));
+    }
 }
 
 /// The ridge scene on `Grid::new(32)`: cells on a parallel, `at(i)` being
@@ -174,4 +233,76 @@ fn the_window_stops_at_its_length() {
         assert_eq!(w.shadow[s.at(4)], 0.0);
         assert_eq!(w.shadow[s.at(1)], 2000.0);
     }
+}
+
+/// The sweep against the walk it replaced, on ridges one cell wide.
+///
+/// The sweep samples each cell's window from the parallel nearest it (up
+/// to half a sample away in latitude), from the sample nearest its
+/// longitude (up to half a sample away along the parallel), with a window
+/// rounded to whole samples of the ring (whose step is at most a sample).
+/// So the bound: every cell's crest and shadow are the walk's, or else the
+/// walk's from a start moved by at most half a sample in latitude and one
+/// sample in longitude with a window one sample shorter or longer; and
+/// the moved ones stay a small share of the cells (1.8 % here, asserted
+/// below 2.5 %), on the cells whose sampled row of cells or window end
+/// meets a ridge the other misses.
+#[test]
+fn the_sweep_reads_what_the_walk_read() {
+    let grid = Grid::new(64);
+    let (angle, sample) = (cell_angle(&grid), sample_angle(&grid));
+    // Ridges one cell wide along five meridians, of five heights.
+    let spacing = TAU / 5.0;
+    let surface: Vec<f32> = (0..grid.cell_count())
+        .map(|k| {
+            let p = grid.point(k);
+            let lon = longitude(p).rem_euclid(TAU);
+            let ridge = (lon / spacing).round();
+            let off = (lon - ridge * spacing).abs() * latitude(p).cos();
+            if off < angle / 2.0 {
+                500.0 * (1.0 + ridge.rem_euclid(5.0) as f32)
+            } else {
+                0.0
+            }
+        })
+        .collect();
+    let (reach, hadley) = (7.0 * angle, PI / 6.0);
+    let new = upwind(
+        &grid,
+        RADIUS,
+        &surface,
+        Radian(hadley),
+        Metre(RADIUS.0 * reach),
+    );
+    let crest_from = |p: [f64; 3], k: usize, east: bool, r: f64| {
+        walk_window(&grid, p, k, east, r)
+            .iter()
+            .fold(surface[k], |a, &c| a.max(surface[c]))
+    };
+    let mut moved = 0;
+    for (k, (&crest, &shadow)) in new.crest.iter().zip(&new.shadow).enumerate() {
+        let p = grid.point(k);
+        let east = p[2].abs() < hadley.sin();
+        assert_eq!(shadow, crest - surface[k], "cell {k}");
+        if crest_from(p, k, east, reach) == crest {
+            continue;
+        }
+        moved += 1;
+        let (lat, lon) = (latitude(p), longitude(p));
+        let row = row_latitude(&grid, row_of(&grid, p));
+        let found = [lat - sample / 2.0, lat, row, lat + sample / 2.0]
+            .into_iter()
+            .any(|lat| {
+                [-1.0, -0.5, 0.0, 0.5, 1.0].into_iter().any(|d| {
+                    let l = lon + d * sample / lat.cos();
+                    let q = [lat.cos() * l.cos(), lat.cos() * l.sin(), lat.sin()];
+                    [reach - sample, reach, reach + sample]
+                        .into_iter()
+                        .any(|r| crest_from(q, k, east, r) == crest)
+                })
+            });
+        assert!(found, "cell {k}: the sweep reads {crest}");
+    }
+    let share = f64::from(moved) / grid.cell_count() as f64;
+    assert!(share < 0.025, "{moved} cells moved");
 }

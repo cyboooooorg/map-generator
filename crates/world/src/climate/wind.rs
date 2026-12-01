@@ -7,10 +7,16 @@
 //! The wind is zonal: easterlies inside the Hadley edge `Φ_w`
 //! ([`timeline::ZonalWater::hadley_edge`]), westerlies poleward of it, so
 //! upwind is east in the first case and west in the second. The window of
-//! cell `k` is `k` and the cells met by stepping upwind while the arc
-//! along the parallel stays within the window length.
+//! cell `k` is `k` and the samples met by stepping upwind along a parallel
+//! while the arc stays within the window length.
+//!
+//! Each parallel is sampled once (a [`Ring`]): the parallels are spaced
+//! by the [`sample_angle`] in latitude, each cell reads the one nearest
+//! its latitude, and the window's highest height is a sliding maximum
+//! over the ring's samples.
 
-use std::f64::consts::{FRAC_PI_2, TAU};
+use std::collections::VecDeque;
+use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
 use science::units::{Metre, Radian};
 
@@ -46,48 +52,103 @@ pub(crate) fn sample_angle(grid: &Grid) -> f64 {
     cell_angle(grid) / 2.0
 }
 
-/// The cells of the window of cell `k`, `k` first, each once: the cells
-/// at `(φ_k, λ_k ± j Δλ)` for `j = 1, 2, …`, `Δλ` being the
-/// [`sample_angle`] over `cos φ_k` (so the arc between two samples is
-/// that angle), east when `eastward` and west otherwise. The walk stops when
-/// the arc along the parallel passes `window`, or after a full turn. A
-/// pole point has no parallel: its window is itself.
-fn window_cells(
-    grid: &Grid,
-    p: [f64; 3],
-    k: usize,
-    eastward: bool,
-    // The window, in radians of arc along the parallel.
-    reach: f64,
-    seen: &mut [usize],
-    cells: &mut Vec<usize>,
-) {
-    cells.clear();
-    cells.push(k);
-    seen[k] = k + 1;
-    let ring = p[0].hypot(p[1]);
-    // Definition: a parallel of radius below 1e-12 (unit sphere) is a
-    // pole, where east and west are undefined.
-    if ring < 1e-12 {
-        return;
+/// The parallels sampled, from the south pole (row 0) to the north pole
+/// (the last row), one [`sample_angle`] apart in latitude.
+pub(super) fn row_count(grid: &Grid) -> usize {
+    (PI / sample_angle(grid)).round() as usize + 1
+}
+
+/// The latitude of parallel `row`, rad.
+pub(super) fn row_latitude(grid: &Grid, row: usize) -> f64 {
+    row as f64 * sample_angle(grid) - FRAC_PI_2
+}
+
+/// The parallel nearest the unit vector `p`: its latitude is within half
+/// a [`sample_angle`] of `p`'s.
+pub(super) fn row_of(grid: &Grid, p: [f64; 3]) -> usize {
+    let lat = p[2].clamp(-1.0, 1.0).asin();
+    let row = ((lat + FRAC_PI_2) / sample_angle(grid)).round() as usize;
+    row.min(row_count(grid) - 1)
+}
+
+/// One parallel, sampled once all around at equal steps of longitude.
+pub(super) struct Ring {
+    /// The cell under each sample, sample `j` being at longitude
+    /// `j × step`.
+    pub(super) cells: Vec<usize>,
+    /// The longitude between two samples, rad.
+    pub(super) step: f64,
+    /// The arc between two samples along the parallel, rad: at most a
+    /// [`sample_angle`].
+    pub(super) arc: f64,
+}
+
+impl Ring {
+    /// Parallel `row`, sampled at the fewest equal steps whose arc is at
+    /// most a [`sample_angle`]; none at a pole, which has no parallel.
+    pub(super) fn new(grid: &Grid, row: usize) -> Option<Ring> {
+        let lat = row_latitude(grid, row);
+        let (z, ring) = lat.sin_cos();
+        // Definition: a parallel of radius below 1e-12 (unit sphere) is a
+        // pole, where east and west are undefined.
+        if ring < 1e-12 {
+            return None;
+        }
+        let count = (TAU * ring / sample_angle(grid)).ceil();
+        let step = TAU / count;
+        let cells = (0..count as usize)
+            .map(|j| {
+                let (s, c) = (j as f64 * step).sin_cos();
+                grid.index_of([ring * c, ring * s, z])
+            })
+            .collect();
+        Some(Ring {
+            cells,
+            step,
+            arc: ring * step,
+        })
     }
-    let dlon = sample_angle(grid) / ring;
-    let sign = if eastward { 1.0 } else { -1.0 };
-    let (sin_lon, cos_lon) = (p[1] / ring, p[0] / ring);
-    let (mut j, mut arc) = (1.0, 0.0);
-    loop {
-        arc += sample_angle(grid);
-        if arc > reach || j * dlon >= TAU {
-            break;
+
+    /// The sample nearest the longitude of the unit vector `p`.
+    pub(super) fn sample_of(&self, p: [f64; 3]) -> usize {
+        let lon = p[1].atan2(p[0]).rem_euclid(TAU);
+        (lon / self.step).round() as usize % self.cells.len()
+    }
+
+    /// The samples of a window of arc `reach` (rad) past one sample: those
+    /// whose arc from it is at most `reach`, short of a full turn.
+    pub(super) fn window(&self, reach: f64) -> usize {
+        ((reach / self.arc).floor() as usize).min(self.cells.len() - 1)
+    }
+}
+
+/// `high[t]`, the highest of `heights` over the `w` samples ending at `t`
+/// (`t − w + 1 ..= t`, round the ring), for `1 <= w < heights.len()`:
+/// a sliding maximum with a monotonic queue, in time linear in the ring.
+fn trailing_max(
+    heights: &[f32],
+    w: usize,
+    queue: &mut VecDeque<(usize, f32)>,
+    high: &mut Vec<f32>,
+) {
+    let m = heights.len();
+    high.clear();
+    high.resize(m, 0.0);
+    queue.clear();
+    // Position u holds sample (u + m - (w - 1)) % m, so that u = w - 1 is
+    // sample 0.
+    for u in 0..m + w - 1 {
+        let h = heights[(u + m - (w - 1)) % m];
+        while queue.back().is_some_and(|&(_, b)| b <= h) {
+            queue.pop_back();
         }
-        let (s, c) = (sign * j * dlon).sin_cos();
-        let (x, y) = (cos_lon * c - sin_lon * s, sin_lon * c + cos_lon * s);
-        let at = grid.index_of([ring * x, ring * y, p[2]]);
-        if seen[at] != k + 1 {
-            seen[at] = k + 1;
-            cells.push(at);
+        queue.push_back((u, h));
+        while queue.front().is_some_and(|&(v, _)| v + w <= u) {
+            queue.pop_front();
         }
-        j += 1.0;
+        if u >= w - 1 {
+            high[u - (w - 1)] = queue.front().map_or(h, |&(_, b)| b);
+        }
     }
 }
 
@@ -95,9 +156,13 @@ fn window_cells(
 ///
 /// `surface` is the height with every sea cell at 0, one value per cell,
 /// built by the caller. Upwind is east where `|φ| < hadley_edge` and west
-/// elsewhere. The window follows the cell's own parallel (see
-/// [`window_cells`]), as far as `window` along it. The cost is the cells
-/// times the window in cells.
+/// elsewhere. The window of a cell is the cell itself and the samples of
+/// the [`Ring`] nearest its latitude that lie upwind of the sample nearest
+/// its longitude, as far as `window` along the parallel (the whole
+/// parallel when it is shorter). A cell whose nearest row is a pole has
+/// a window of itself. Each parallel is sampled once and swept with a
+/// sliding maximum, so the cost is about three samples per cell,
+/// whatever the window.
 ///
 /// # Panics
 ///
@@ -118,14 +183,59 @@ pub fn upwind(
         shadow: vec![0.0; n],
         crest: vec![0.0; n],
     };
-    let (mut seen, mut cells) = (vec![0; n], Vec::new());
-    for k in 0..n {
-        let p = grid.point(k);
-        window_cells(grid, p, k, p[2].abs() < edge, reach, &mut seen, &mut cells);
-        let h = surface[k];
-        let high = cells.iter().fold(h, |high, &c| high.max(surface[c]));
-        out.shadow[k] = high - h;
-        out.crest[k] = high;
+    // The cells by row: a counting sort on each cell's nearest row.
+    let rows = row_count(grid);
+    let row: Vec<u32> = (0..n).map(|k| row_of(grid, grid.point(k)) as u32).collect();
+    let mut start = vec![0_usize; rows + 1];
+    for &r in &row {
+        start[r as usize + 1] += 1;
+    }
+    for r in 0..rows {
+        start[r + 1] += start[r];
+    }
+    let mut order = vec![0_usize; n];
+    let mut next = start.clone();
+    for (k, &r) in row.iter().enumerate() {
+        order[next[r as usize]] = k;
+        next[r as usize] += 1;
+    }
+
+    let (mut heights, mut high, mut queue) = (Vec::new(), Vec::new(), VecDeque::new());
+    for r in 0..rows {
+        let members = &order[start[r]..start[r + 1]];
+        if members.is_empty() {
+            continue;
+        }
+        let ring = Ring::new(grid, r);
+        let w = ring.as_ref().map_or(0, |ring| ring.window(reach));
+        let m = ring.as_ref().map_or(0, |ring| ring.cells.len());
+        if let Some(ring) = &ring {
+            heights.clear();
+            heights.extend(ring.cells.iter().map(|&c| surface[c]));
+            if w + 1 >= m {
+                // The whole parallel.
+                let top = heights.iter().fold(f32::NEG_INFINITY, |a, &b| a.max(b));
+                high.clear();
+                high.resize(m, top);
+            } else if w > 0 {
+                trailing_max(&heights, w, &mut queue, &mut high);
+            }
+        }
+        for &k in members {
+            let h = surface[k];
+            let top = match &ring {
+                Some(ring) if w > 0 => {
+                    let p = grid.point(k);
+                    let j = ring.sample_of(p);
+                    // East: samples j + 1 ..= j + w; west: j - w ..= j - 1.
+                    let end = if p[2].abs() < edge { j + w } else { j + m - 1 };
+                    h.max(high[end % m])
+                }
+                _ => h,
+            };
+            out.shadow[k] = top - h;
+            out.crest[k] = top;
+        }
     }
     out
 }

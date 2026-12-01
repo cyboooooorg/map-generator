@@ -111,6 +111,9 @@ weights, the surface pressure and gravity, which the precipitation reads.
 `climate::upwind` finds, for each cell, the window upwind along its
 parallel (east inside the Hadley edge, west poleward of it) and returns
 the shadow (the window's highest height above the cell's) and the crest.
+It samples each parallel once, every half cell, on rows half a cell apart
+in latitude; a cell reads the row nearest its latitude, and a sliding
+maximum over the row gives every window at once.
 `climate::local_rise` returns the cell's rise above the lowest height
 within 40 km of it (Daly et al. 2002's effective terrain), so a plateau
 rises only along its slopes.
