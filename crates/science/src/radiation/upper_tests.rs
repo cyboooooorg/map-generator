@@ -72,3 +72,43 @@ fn the_tropopause_is_the_base_of_the_top_radiative_run() {
     );
     assert_eq!(upper.at(IN_POCKET_BAR), STRATOSPHERE_K);
 }
+
+/// Definition: a column's levels, bar, from the ground up: convective to
+/// the tropopause at 0.25 bar, a stratosphere of four levels above.
+const COOLING_AGAIN_BAR: [f64; 6] = [1.0, 0.5, 0.25, 0.2, 0.1, 0.05];
+
+/// Definition: the stratosphere's temperatures, K, from the tropopause
+/// (0.25 bar) up: cooling to a minimum at 0.2 bar, then warming, and
+/// cooling again at the top level below that minimum (as an equilibrium's
+/// top level, which holds all the air above it, does).
+const COOLING_AGAIN_K: [f64; 4] = [215.0, 214.0, 220.0, 205.0];
+
+/// Definition: the stratosphere's first minimum: its pressure, bar, and
+/// temperature, K.
+const FIRST_MINIMUM: (f64, f64) = (0.2, 214.0);
+
+#[test]
+fn the_cold_point_is_the_first_minimum_above_the_tropopause() {
+    // The probe's cold point (Wiki study 46 § 5): walking up from the
+    // tropopause while the air keeps cooling, not the coldest level.
+    let adiabat: Vec<f64> = COOLING_AGAIN_BAR
+        .iter()
+        .map(|p| GROUND_K - FALL_K_PER_BAR * (1.0 - p))
+        .collect();
+    let below = COOLING_AGAIN_BAR.len() - COOLING_AGAIN_K.len();
+    let temperature: Vec<f64> = adiabat[..below]
+        .iter()
+        .chain(&COOLING_AGAIN_K)
+        .copied()
+        .collect();
+    let upper = UpperProfile::new(COOLING_AGAIN_BAR.to_vec(), temperature, adiabat)
+        .expect("a valid profile");
+    assert_eq!(
+        upper.tropopause(),
+        (Bar(TROPOPAUSE_BAR), Kelvin(COOLING_AGAIN_K[0]))
+    );
+    assert_eq!(
+        upper.cold_point(),
+        (Bar(FIRST_MINIMUM.0), Kelvin(FIRST_MINIMUM.1))
+    );
+}

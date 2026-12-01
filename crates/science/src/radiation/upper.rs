@@ -10,7 +10,7 @@
 //! radiation makes stable stays radiative) are kept as an excess over
 //! the adiabat, zero where convective, so that the troposphere still
 //! follows the surface ([`super::column::outgoing_longwave`] adds it to
-//! its current adiabat). The cold point, the coldest level from the
+//! its current adiabat). The cold point, the first local minimum from the
 //! tropopause up, is where the column traps its water (study 46 § 5).
 
 use std::hash::{DefaultHasher, Hasher};
@@ -52,8 +52,13 @@ impl UpperProfile {
     /// The tropopause is the lowest level from which every level up is
     /// warmer than the adiabat by more than [`RADIATIVE_MARGIN_K`]; with
     /// no radiative level, the top. Under it the excess is
-    /// `max(T − adiabat, 0)`. The cold point is the coldest level from
-    /// the tropopause up (the lowest of equals).
+    /// `max(T − adiabat, 0)`. The cold point is the first local minimum
+    /// walking up from the tropopause: the last level of the run over
+    /// which the temperature keeps falling (the tropopause itself when the
+    /// level above is no colder), as the probe of Wiki study 46 § 5 takes
+    /// it; a column that cools again above its stratopause (its mesosphere,
+    /// or its top level, which holds all the air above it) keeps the lower
+    /// minimum.
     ///
     /// `None` unless the pressures are finite, positive and strictly
     /// falling, the three lengths agree and are not zero, and every
@@ -81,13 +86,10 @@ impl UpperProfile {
         while first > 0 && radiative(first - 1) {
             first -= 1;
         }
-        let cold = (first..n).fold(first, |cold, i| {
-            if temperature_k[i] < temperature_k[cold] {
-                i
-            } else {
-                cold
-            }
-        });
+        let mut cold = first;
+        while cold + 1 < n && temperature_k[cold + 1] < temperature_k[cold] {
+            cold += 1;
+        }
         Some(UpperProfile {
             under_bar: pressure_bar[..first].to_vec(),
             excess_k: (0..first)
