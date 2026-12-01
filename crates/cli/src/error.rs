@@ -3,7 +3,7 @@
 
 use std::fmt;
 
-use adapters::{CodecError, ExportError, StoreError};
+use adapters::{CodecError, CrossSectionError, ExportError, StoreError};
 use system::SystemError;
 use timeline::{ContractError, Designation};
 use world::WorldError;
@@ -50,6 +50,9 @@ pub enum CliError {
     NotAPlanet(Designation),
     /// The body's timeline has no keyframe at its present.
     NoPresentKeyframe(Designation),
+    /// A cross-section could not be drawn or written; its text is the
+    /// adapters' own code.
+    CrossSection(CrossSectionError),
 }
 
 impl fmt::Display for CliError {
@@ -67,6 +70,7 @@ impl fmt::Display for CliError {
             Self::Climate(error) => write!(f, "{error}"),
             Self::World(error) => write!(f, "{error}"),
             Self::Codec(error) => write!(f, "{error}"),
+            Self::CrossSection(error) => write!(f, "{error}"),
             Self::Width(width) => write!(f, "cli.world.width: width={width}"),
             Self::InvalidBody(body) => write!(f, "cli.world.invalid-body: body={body:?}"),
             Self::NoSuchBody(body) => write!(f, "cli.world.no-such-body: body={body:?}"),
@@ -140,6 +144,12 @@ impl From<WorldError> for CliError {
     }
 }
 
+impl From<CrossSectionError> for CliError {
+    fn from(error: CrossSectionError) -> Self {
+        Self::CrossSection(error)
+    }
+}
+
 impl From<CodecError> for CliError {
     fn from(error: CodecError) -> Self {
         Self::Codec(error)
@@ -190,6 +200,9 @@ mod tests {
                 => CliError::World(WorldError::Duplicate(field()))
                 => "world.duplicate: field=a.b",
             CliError::Codec(_) => CliError::Codec(CodecError::Magic) => "adapters.codec.magic",
+            CliError::CrossSection(_)
+                => CliError::CrossSection(CrossSectionError::Empty)
+                => "adapters.cross-section.empty",
             CliError::Width(_) => CliError::Width(63) => "cli.world.width: width=63",
             CliError::InvalidBody(_)
                 => CliError::InvalidBody(String::new())

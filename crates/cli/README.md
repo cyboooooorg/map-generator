@@ -10,6 +10,7 @@ or install the binary with `cargo install --path crates/cli` and call
 ```bash
 map-generator system [--seed N] [--present GYR] [--host-mass M]
     [--metallicity DEX] [--archetype ID=COUNT ...] [--explain PATH]
+    [--cross-sections DIR]
 ```
 
 | Flag | Meaning |
@@ -20,6 +21,7 @@ map-generator system [--seed N] [--present GYR] [--host-mass M]
 | `--metallicity DEX` | The host star's metallicity. Omitted: drawn |
 | `--archetype ID=COUNT` | Ask for planets of an archetype; repeatable, counts add up |
 | `--explain PATH` | Explain one value of the draw: a JSON pointer or a cause code (see below) |
+| `--cross-sections DIR` | Also write the SVG cross-section of each body (see [Cross-sections](#cross-sections)) |
 
 Without `--seed`, the root seed is drawn from the OS, the only random
 source of the program. It is printed on stderr
@@ -47,6 +49,31 @@ graph for all the planets; schema 1 had a `classifier` field):
 - `planets`: what the draw decided of each planet beyond its state, in
   `timelines[1..]`'s order: its designation, archetype and drawn mass;
 - `causes`: the cause graph of `planets` (the drawn masses) only.
+
+## Cross-sections
+
+`--cross-sections DIR` writes, next to the JSON on stdout (unchanged),
+the SVG cross-section of each body's interior layers at its present:
+`DIR/MGS-12345-A-interior.svg` for the star, then one per planet
+(`MGS-12345-b-interior.svg`…), creating `DIR` when missing. A star
+without an interior profile gets no file. The files are written once
+the system is drawn and before the JSON or the explanation is made, so
+they are written with `--explain` too, and not when the draw fails.
+Existing files of the same name are overwritten; other files in `DIR`
+(the planets of an earlier, larger draw) are left as they are, and a
+write that fails part-way leaves the bodies written before it.
+
+```bash
+map-generator system --seed 42 --cross-sections cuts > system.json
+```
+
+Each drawing is a half disc at true scale with a legend of the layers'
+radii, thickness and share of the radius; a layer thinner than 2 px is
+drawn 2 px thick (see the [adapters README](../adapters/README.md#cross-sections)).
+Only the layers are drawn: the radial profiles wait on #772. A file
+that cannot be written fails with `adapters.cross-section.io`; a
+timeline without a keyframe at its present with
+`cli.world.no-present-keyframe` (the `world` command's code, shared).
 
 ## Explaining a value
 
@@ -183,8 +210,9 @@ generator's, so a new engine never reads an old cache entry.
 shows that library's
 own code (`system.*`, `contract.*`, `world.*`, `adapters.*`…). The
 `--explain` codes are listed under [Explaining a value](#explaining-a-value),
-the `world` command's under [The `world` command](#the-world-command); the
-others are:
+the `world` command's under [The `world` command](#the-world-command),
+the ones `--cross-sections` adds under [Cross-sections](#cross-sections);
+the others are:
 
 | Code | Parameters | When |
 | --- | --- | --- |

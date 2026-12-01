@@ -1,9 +1,12 @@
 //! The `system` command: draw one planetary system.
 
+use std::path::PathBuf;
+
 use clap::Args;
 use timeline::Seed;
 
 use crate::args::SystemArgs;
+use crate::cross_sections;
 use crate::error::CliError;
 use crate::explain;
 use crate::report;
@@ -18,12 +21,22 @@ pub struct SystemCommand {
     /// (e.g. system.star.mass).
     #[arg(long)]
     pub explain: Option<String>,
+    /// Also write the SVG cross-section of each body's layers at its
+    /// present (the star and every planet) to DIR/<body>-interior.svg,
+    /// creating DIR when missing. stdout is unchanged.
+    #[arg(long, value_name = "DIR")]
+    pub cross_sections: Option<PathBuf>,
 }
 
 /// Runs the command and returns the text for stdout. `main` resolves the
-/// seed first, so this stays a function of its arguments.
+/// seed first, so this stays a function of its arguments. With
+/// `--cross-sections`, the files are written once the system is drawn,
+/// before the JSON or the explanation is made.
 pub fn run(command: &SystemCommand, seed: Seed) -> Result<String, CliError> {
     let report = report::report(&command.system.inputs(seed))?;
+    if let Some(out) = &command.cross_sections {
+        cross_sections::write_all(out, &report.timelines)?;
+    }
     match &command.explain {
         Some(path) => Ok(explain::explain(&serde_json::to_value(&report)?, path)?),
         None => Ok(serde_json::to_string_pretty(&report)?),
