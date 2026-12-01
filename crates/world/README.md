@@ -116,7 +116,9 @@ in latitude; a cell reads the row nearest its latitude, and a sliding
 maximum over the row gives every window at once.
 `climate::local_rise` returns the cell's rise above the lowest height
 within 40 km of it (Daly et al. 2002's effective terrain), so a plateau
-rises only along its slopes.
+rises only along its slopes. It scans a square of cells on the cell's own
+face that holds every cell within reach, and walks the neighbours only
+near a face's edge.
 
 `climate::precipitation` spreads the engine's band rain over the cells at
 each step: the band rain read linearly in `x = sin(lat)`, times the inland
