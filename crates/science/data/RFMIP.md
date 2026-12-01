@@ -154,11 +154,11 @@ weighted over the field. Around 1 hPa, for instance, the layer from
 - **Terms of the fluxes**: the LBLRTM and RRTMGP files are licensed under
   CC BY-NC-SA 4.0 (and the CMIP6 terms of use,
   `https://pcmdi.llnl.gov/CMIP6/TermsOfUse`). No data derived from them
-  is committed: only the ten weighted values above and the 29 layer
-  heatings below, quoted with their citations, as values read from a
-  paper would be. `fetch.sh` and the checksums let anyone recompute the
-  ten; the heatings come from Pincus et al. 2020's published means
-  (below).
+  is committed: only the ten weighted values and the 29 layer heatings
+  above, quoted with their citations, as values read from a paper would
+  be. `fetch.sh` and the checksums let anyone recompute the ten; the
+  heatings come from Pincus et al. 2020's published means (the
+  line-by-line global means above).
 
 ## Files
 

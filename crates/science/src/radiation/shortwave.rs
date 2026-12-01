@@ -314,11 +314,14 @@ pub(crate) fn layer_fast(absorption: f32, scattering: f32) -> (f32, f32) {
 /// It lights the heating ([`Paths::fluxes`]), not the albedo.
 pub(crate) const INSOLATION_WEIGHTED_COS: f64 = 2.0 / 3.0;
 
-/// Source: Meador & Weaver 1980 (*J. Atmos. Sci.* 37, 630), `γ₃`, the
-/// share of the scattered beam sent upward, for a symmetric phase
-/// function (`g` = 0, Rayleigh's): `1/2` in every closure, Eddington's
-/// `(2 − 3gμ₀)/4` and PIFM's `1/2 − ¾gμ₀` alike (as
-/// `calc_two_stream_gammas_sw` of ECMWF's ecRad writes them).
+/// Source: ECMWF's ecRad, `calc_two_stream_gammas_sw`
+/// (`radiation_two_stream.F90`), which writes the PIFM closure of
+/// Zdunkowski et al. 1980 (*Contrib. Atmos. Phys.* 53, 147, as cited
+/// there; the article itself was not opened): `γ₃ = 1/2 − ¾ g μ₀`, the
+/// share of the scattered beam sent upward in Meador & Weaver 1980's
+/// equations, which is `1/2` for a phase function symmetric forward and
+/// backward (`g` = 0, Rayleigh's): such a function scatters as much light
+/// into each hemisphere, whatever the beam's angle.
 const RAYLEIGH_GAMMA3: f64 = 0.5;
 
 /// Source: ECMWF's ecRad, `calc_reflectance_transmittance_sw`
@@ -372,7 +375,9 @@ pub(crate) struct Beam {
 /// As ecRad does, `k²` is floored at [`K_SQUARED_FLOOR`], `μ₀` is moved
 /// off the 0/0 at `kμ₀ = 1` ([`SINGULAR_EPSILONS`], [`SHIFT_EPSILONS`]),
 /// and `R_dir` is clipped to `[0, 1]`, `T_dir,diff` to `[0, 1 − R_dir]`
-/// (`docs/science/radiative-transfer.md`, "The direct beam").
+/// (`docs/science/radiative-transfer.md`, "The direct beam"). There the
+/// layer is the one of a `μ₀` a few machine epsilons off, not the exact
+/// limit: continuous across it, but not exact at it.
 pub(crate) fn beam_layer(absorption: f64, scattering: f64, mu0: f64) -> Beam {
     let (ref_diff, trans_diff) = layer(absorption, scattering);
     let (ref_dir, trans_dir_dir, trans_dir_diff) = direct(absorption, scattering, mu0);

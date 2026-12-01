@@ -580,11 +580,13 @@ $$
 
 and the unscattered beam goes on as $T_{dir,dir} = E_0$. The diffuse $R$
 and $T$ are the ones above. Rayleigh's phase function is symmetric
-($g = 0$), and every two-stream closure then sends half the scattered
-beam each way: $\gamma_3 = 1/2$ (Eddington $(2 - 3g\mu_0)/4$, PIFM
-$1/2 - \tfrac34 g\mu_0$ in `calc_two_stream_gammas_sw` of `ecRad`). The
-column keeps its hemispheric-mean $\gamma_1$ and $\gamma_2$ at $D = 1.66$
-for the diffuse streams.
+forward and backward ($g = 0$): it scatters as much of the beam into each
+hemisphere, so $\gamma_3 = 1/2$. That is the value of the PIFM closure
+`ecRad` writes in `calc_two_stream_gammas_sw`,
+$\gamma_3 = 1/2 - \tfrac34 g\mu_0$ (Zdunkowski et al. 1980, as cited
+there; the article itself was not opened), at $g = 0$. The column keeps
+its hemispheric-mean $\gamma_1$ and $\gamma_2$ at $D = 1.66$ for the
+diffuse streams.
 
 - *Its limits, the tests:* a pure absorber ($\omega = 0$) sends nothing
   into the diffuse streams and transmits $E_0$; a layer that only
@@ -593,7 +595,9 @@ for the diffuse streams.
 - *Its singularity:* both fractions are 0/0 where $k\mu_0 = 1$. `ecRad`
   moves $\mu_0$ by ten machine epsilons when $|1 - k\mu_0|$ is within a
   thousand of them, then clips $R_{dir}$ to $[0, 1]$ and $T_{dir,diff}$
-  to $[0, 1 - R_{dir}]$.
+  to $[0, 1 - R_{dir}]$. The app does the same: there the layer is the
+  one of a $\mu_0$ a few machine epsilons off, continuous across the
+  singularity but not its exact limit.
 - *The layers together:* the adding method of `adding_ica_sw` in `ecRad`
   (after Lacis & Hansen 1974 and Shonk & Hogan 2008, as cited there).
   - The beam is carried down by the product of the $E_0$.
@@ -839,8 +843,8 @@ This is why a red star's planet, whose light is mostly near infrared, has
 a lower albedo: Kopparapu et al. (2013, §4.1) credit it to "the minimal
 amount of Rayleigh scattering and the high near-IR absorption". Blue light
 is scattered here, and ultraviolet and visible light are absorbed by the
-ozone an oxygen air holds, above the air ([ozone.md](ozone.md)); O₂'s own
-bands are not modelled.
+ozone an oxygen air holds, in every layer of the column
+([ozone.md](ozone.md)); O₂'s own bands are not modelled.
 
 **Orders of magnitude.** Earth's clear-sky air absorbs 72 ± 3 W/m² of the
 340 that reach it, with its ozone and aerosols (Kim & Ramanathan 2008);
@@ -940,13 +944,15 @@ then it is compared with LBLRTM on RFMIP's field (#715). Meanwhile:
   quoted, their files' licence keeping derived data out). Each site's
   column takes the beam at its own zenith angle, as LBLRTM does
   (`crates/science/data/rfmip-sun.tsv`), and its diffuse light at the
-  fixed slant. From
+  fixed slant: the light it absorbs, as the heating takes it, though
+  the albedo is lit by diffuse light ("The direct beam", the light at
+  the top). From
   pre-industrial to present-day CO₂ the column gains 0.212 W/m², LBLRTM
   0.201 and RRTMGP 0.168: within RRTMGP's error (0.033, the tolerance).
   From 0.5 to 8 times present-day CO₂ it gains 2.195, LBLRTM 2.077 and
   RRTMGP 2.139: 0.118 off, worse than RRTMGP's 0.062. From +4 K to +4 K
   at constant relative humidity, the water alone, it gains 3.985, LBLRTM
-  4.210 and RRTMGP 4.165: 5 % short, against RRTMGP's 1 %. Both
+  4.210 and RRTMGP 4.165: 0.225 (5 %) short, against RRTMGP's 1 %. Both
   tolerances are calibrations (below). Under the diffuse slant alone,
   before the beam (#851), the column gained 0.208, 2.154 and 3.955.
 
@@ -963,15 +969,43 @@ the column's measured error plus RRTMGP's, so that the tests guard the
 column against getting worse, at the scale of the best band model's own
 error, without hiding its present departure:
 
-- `CO2_RANGE_TOLERANCE_W_M2`, 0.14: 0.0763 + 0.0622 W/m², rounded up;
-- `WATER_TOLERANCE_W_M2`, 0.30: 0.2550 + 0.0445 W/m², rounded up. The
-  column's 6 % shortfall on water is a known departure with an issue of
-  its own.
+- `CO2_RANGE_TOLERANCE_W_M2`, 0.14: 0.0763 + 0.0622 W/m², rounded up,
+  set on study 35's measurement under the diffuse slant. Since #851 each
+  site takes the beam at its own angle and the column's error is
+  +0.1179 W/m² (2.1951 against 2.0772), 0.022 inside the tolerance,
+  which the user kept (2026-12-01);
+- `WATER_TOLERANCE_W_M2`, 0.30: 0.2550 + 0.0445 W/m², rounded up, set
+  the same way. Since #851 the column's error is −0.2245 W/m² (3.9853
+  against 4.2098, 5.3 % short), a known departure with an issue of its
+  own.
 
 Searched and not found: a published bound on a band model's shortwave
 error against line-by-line for a 16-fold change of CO₂, and a
 line-by-line reference on water alone that the column can take (the
 reasons above).
+
+**Calibration of the heating's bounds** (#851). The heating test
+(`the_heating_above_200_hpa_follows_line_by_line`) holds the column's
+global-mean heating above 200 hPa, on RFMIP's field, against LBLRTM's
+(Pincus et al. 2020's published means). Its three bounds are
+calibrations, set against study 46 § 1's measured departures, not
+fitted on the column:
+
+- `HEATING_MAE_K_DAY`, 0.6 K/day on the mean absolute error over the 29
+  layers (the top one, above 0.2 hPa, left out: there the two
+  line-by-line codes differ by a factor of 2.7). The study's probe
+  measured 0.448 K/day under the model Sun, with the beam approximated
+  by depths scaled to the slant, and 0.203 under TSIS-1. The app
+  measures 0.426.
+- `STRATOPAUSE_OVER`, +25 % on the layer from 0.956 to 1.345 hPa. The
+  probe measured +15.3 % under the model Sun, the model Sun raising the
+  layer by 27.7 % over its value under TSIS-1. The app measures +15.0 %.
+- `STRATOPAUSE_UNDER`, −15 % on the same layer. The probe measured
+  −9.8 % under TSIS-1, a deficit not explained, so that the column
+  under a measured Sun still passes.
+
+Searched and not found: a published bound on a band model's
+stratospheric shortwave heating against line-by-line.
 
 **Window of the aerosol-free clear-sky albedo** (the first reading, superseded
 by the window the test took, below, now retired). The observed clear-sky albedo
@@ -1186,7 +1220,7 @@ the Bond albedo are there too (change 2b-2).
   the light's paths through an air), `rayleigh` (the per-gas refractive
   indices and King factors), `veils` (the sulphuric deck and the methane
   haze), `ozone` (`ozone_column` and the cross-sections of
-  `data/ozone.tsv`, the layer above the air), `albedo` (`Underneath`,
+  `data/ozone.tsv`, which the shortwave lays in every layer), `albedo` (`Underneath`,
   `ShortwaveBudget`, `ShortwaveCache` and `shortwave_budget`, with
   `CLOUD_ALBEDO`), and `methane`'s
   `stratospheric_share` (the anti-greenhouse of the methane haze).
@@ -1234,8 +1268,10 @@ the Bond albedo are there too (change 2b-2).
     stratosphere runs warmer above and the troposphere's ozone is warmer
     still.
   - *The model Sun's ultraviolet.* The table's Sun puts 31 % more light
-    in ozone's Hartley band than the measured one, which lifts the
-    stratopause's heating by 15.0 % over LBLRTM (study 46, § 1).
+    in ozone's Hartley band than the measured one. Study 46 (§ 1) found
+    it raises the stratopause's heating by 27.7 %, from 9.8 % under
+    LBLRTM under the measured Sun (an error of the model not identified)
+    to 15.3 % over it; the app's own figure is +15.0 %.
   - *The albedo's grid stops at 1 % of the surface pressure.* The levels
     stop there, as before: the air above is folded into the top piece.
     Heating above it needs levels higher up (#852).
@@ -2281,7 +2317,8 @@ until it is re-measured. Solved on system engine 8 (#828).
 23. Creecy, E. et al. 2021, *Geophys. Res. Lett.*,
     doi:10.1029/2021GL095356.
 24. Cronin, T. W. 2014, *J. Atmos. Sci.* 71, 2994,
-    doi:10.1175/JAS-D-13-0392.1 (read for study 46, § 2 and Table 1).
+    doi:10.1175/JAS-D-13-0392.1 (read: the abstract, § 1, § 2, Table 1
+    and § 5, for study 46 and #851).
 25. Cuthbertson, C., Cuthbertson, M. 1910, *Proc. R. Soc. Lond. A* 83, 171,
     doi:10.1098/rspa.1910.0003 (read in the Internet Archive scan
     `philtrans04293273`).
@@ -2565,9 +2602,12 @@ until it is re-measured. Solved on system engine 8 (#828).
      forcing by greenhouse gases", *J. Geophys. Res. Atmos.* 125,
      e2020JD033483, doi:10.1029/2020JD033483 (the text was not reached;
      its global-mean fluxes were read in
-     `RobertPincus/rfmip-benchmark-paper-figures` at `76f2bff4`,
-     `lw-lbl-models.nc`, SHA-256 `11101c39…e094b`: the top level's `rlu`
-     of each code for "PD" and "PI HCs").
+     `RobertPincus/rfmip-benchmark-paper-figures` at `76f2bff4`:
+     `lw-lbl-models.nc`, SHA-256 `11101c39…e094b`, the top level's `rlu`
+     of each code for "PD" and "PI HCs"; and `sw-lbl-models.nc`, SHA-256
+     `874b378f…82354`, LBLRTM-12-8's `rsd` and `rsu` at each level for
+     "PD", from which study 46 § 1 formed the heatings the shortwave's
+     heating test quotes, `crates/science/data/RFMIP.md`).
 123. Ramaswamy, V. et al. 2001, "Radiative forcing of climate change", in
      *Climate Change 2001: The Scientific Basis*, IPCC TAR WG1, chapter 6
      (Table 6.2, the halocarbons' linear expressions, as
@@ -2582,6 +2622,9 @@ until it is re-measured. Solved on system engine 8 (#828).
      `calc_reflectance_transmittance_sw`) and
      `radiation/radiation_adding_ica_sw.F90` (`adding_ica_sw`), branch
      `master` read 2026-11-30.
+126. Zdunkowski, W. et al. 1980, *Contrib. Atmos. Phys.* 53, 147–166, as
+     `ecRad`'s `calc_two_stream_gammas_sw` cites it for the PIFM closure,
+     $\gamma_3 = 1/2 - \tfrac34 g\mu_0$ (not read).
 
 ## See also
 

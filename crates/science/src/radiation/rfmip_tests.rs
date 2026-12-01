@@ -95,25 +95,38 @@ const LBLRTM_HEATING_K_DAY: [(f64, f64, f64); 29] = [
     (188.588, 214.103, 0.2582),
 ];
 
-/// Source: study 46 § 1's measured departure, not a fit: the mean
-/// absolute error of the heating above 200 hPa against LBLRTM, K/day,
-/// the top layer (above 0.2 hPa) left out. The study measured 0.448 with
-/// the model Sun and every layer's depths scaled to the slant (the beam
-/// approximated); this bound holds the column with its beam to that
-/// measurement and the Sun it is lit by.
+/// Calibration: the bound on the mean absolute error of the heating
+/// above 200 hPa against LBLRTM, K/day, the top layer (above 0.2 hPa) left
+/// out, set against study 46 § 1's measured departures (Wiki
+/// `46-column-upper-atmosphere`), not fitted: the study's probe, with
+/// every layer's depths scaled to the slant (the beam approximated),
+/// measured 0.448 under the model Sun and 0.203 under the TSIS-1 spectrum
+/// (Coddington et al. 2021), the model Sun's ultraviolet making about half
+/// of it. 0.6 holds the column with its beam to that measurement, under
+/// the Sun it is lit by. Searched and not found: a published bound on a
+/// band model's stratospheric shortwave heating
+/// (`docs/science/radiative-transfer.md`, "Calibration of the heating's
+/// bounds").
 const HEATING_MAE_K_DAY: f64 = 0.6;
 
-/// Source: study 46 § 1's measured departure, not a fit: how far above
-/// LBLRTM the heating of the layer from 0.956 to 1.345 hPa may be, as a
-/// share, +25 %: the model Sun's documented +31 % of ultraviolet in
-/// ozone's Hartley band against the TSIS-1 spectrum (Coddington et al.
-/// 2021), which the study found to raise the layer by 23 %.
+/// Calibration: how far above LBLRTM the heating of the layer from 0.956
+/// to 1.345 hPa may be, as a share, +25 %, set against study 46 § 1's
+/// measured departures, not fitted: the study's probe put the layer
+/// +15.3 % over LBLRTM under the model Sun and 9.8 % under it with the
+/// TSIS-1 spectrum (Coddington et al. 2021), so the model Sun's +31 % of
+/// ultraviolet in ozone's Hartley band raises the layer by 27.7 % against
+/// TSIS-1. The bound leaves the measured +15.3 % about 10 points of room
+/// (`docs/science/radiative-transfer.md`, "Calibration of the heating's
+/// bounds").
 const STRATOPAUSE_OVER: f64 = 0.25;
 
-/// Source: study 46 § 1's measured departure, not a fit: how far under
-/// LBLRTM the same layer may be, as a share, −15 %: under the TSIS-1
-/// spectrum the study measured it 9.8 % under LBLRTM, a departure it
-/// left unexplained.
+/// Calibration: how far under LBLRTM the same layer may be, as a share,
+/// −15 %, set against study 46 § 1's measured departures, not fitted:
+/// under the TSIS-1 spectrum the study measured it 9.8 % under LBLRTM, a
+/// departure it left unexplained; the bound keeps that deficit and about
+/// 5 points of room, so that the column under a measured Sun would pass
+/// (`docs/science/radiative-transfer.md`, "Calibration of the heating's
+/// bounds").
 const STRATOPAUSE_UNDER: f64 = 0.15;
 
 /// Definition: the top of the layer the stratopause's heating is compared
@@ -190,11 +203,13 @@ const RRTMGP_WATER_W_M2: f64 = 4.1653;
 /// Calibration: the tolerance on the sunlight the air gains from 0.5 to 8
 /// times present-day CO₂, W/m². LBLRTM gives 2.0772, RRTMGP 2.1394
 /// (+0.0622; [`LBL_CO2_RANGE_W_M2`], [`RRTMGP_CO2_RANGE_W_M2`]), the
-/// column 2.1535 (+0.0763), measured by study 35 on this
-/// field: worse than RRTMGP, so the user's rule (no worse than RRTMGP) is
-/// not met. The tolerance is the column's measured error plus RRTMGP's,
-/// 0.14 (the rule of [`WATER_TOLERANCE_W_M2`]): it guards the column
-/// against getting worse. Searched and not found: a published bound on a
+/// column 2.1951 (+0.1179) since #851, which lights each site by the beam
+/// at its own zenith angle (2.1535, +0.0763, under the fixed slant, as
+/// study 35 measured it on this field): worse than RRTMGP, so the user's
+/// rule (no worse than RRTMGP) is not met. The tolerance was set at study
+/// 35's error plus RRTMGP's, 0.14 (the rule of [`WATER_TOLERANCE_W_M2`]),
+/// and kept by the user's decision for #851 (2026-12-01): it guards the
+/// column against getting worse, with 0.022 of room left. Searched and not found: a published bound on a
 /// CO₂ band model's shortwave error over a 16-fold range (study 35, Wiki
 /// `35-stellar-spectra-audit`).
 const CO2_RANGE_TOLERANCE_W_M2: f64 = 0.14;
@@ -203,12 +218,14 @@ const CO2_RANGE_TOLERANCE_W_M2: f64 = 0.14;
 /// water of +4 K at constant relative humidity over +4 K at present-day
 /// water, W/m². LBLRTM gives 4.2098, RRTMGP 4.1653 (−0.0445;
 /// [`LBL_WATER_W_M2`], [`RRTMGP_WATER_W_M2`]), the column
-/// 3.9548 (−0.2550, −6.1 %), measured by study 35 on this field: worse
-/// than RRTMGP, so the user's rule (no worse than RRTMGP) is not met. The
-/// tolerance is the column's measured error plus RRTMGP's, 0.30: what a
+/// 3.9853 (−0.2245, −5.3 %) since #851, which lights each site by the
+/// beam at its own zenith angle (3.9548, −0.2550, −6.1 %, under the fixed
+/// slant, as study 35 measured it on this field): worse than RRTMGP, so
+/// the user's rule (no worse than RRTMGP) is not met. The tolerance was
+/// set at study 35's error plus RRTMGP's, 0.30: what a
 /// change of the optics may move it by before the test asks for a look,
 /// at the scale of the best band model's own error. It guards the column
-/// against getting worse, not its present 6 % shortfall, which is a
+/// against getting worse, not its present 5 % shortfall, which is a
 /// known departure (an issue of its own). Searched and not found: a
 /// line-by-line reference on water alone (study 35, Wiki
 /// `35-stellar-spectra-audit`).
