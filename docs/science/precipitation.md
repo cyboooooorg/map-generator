@@ -295,18 +295,39 @@ when nothing can evaporate, $e_s \ge p_s$ in every band and step.
    Hadley part $w F$ and an eddy part $(1 - w) F$, with
    $w(x) = \exp(-(x - x_0)^2 / \sigma_x^2)$ and $x = \sin\varphi$. The
    centre $x_0(t)$ is the energy-flux equator, so that the share follows
-   the seasons: where $F$ changes sign, the warmest of the crossings and
-   of the poles that are maxima of $\bar T$ (study 44 § 4: the global
-   $\arg\max \bar T$). The Hadley branch's gross moist stability is
-   $h_T - h$, with $h_T = 1.06\,h(x_0)$ and $h$ the moist static energy
-   at 80 % relative humidity; it is positive by construction. Where the
-   study is silent, the engine chooses: a crossing is where $F$ turns
-   from $\le 0$ to $> 0$ going north, interpolated linearly between the
-   two band edges; a pole is a candidate when $F$ at the edge next to it
-   points away from it, the same test in both hemispheres; the warmest
-   candidate wins, the north on a tie, and with no candidate the warmer
-   pole; where $\bar T(x_0)$ is past boiling ($e_s \ge p_s$), $h_T$ is
-   read at the boiling point of $p_s$, the limit of $1.06\,h(x_0)$.
+   the seasons: the global $\arg\max \bar T$ (study 44 § 4). The Hadley
+   branch's gross moist stability is $h_T - h$, with $h_T = 1.06\,h(x_0)$
+   and $h = c_p T + L_v\,\mathrm{RH}\,q^*$ the moist static energy at
+   80 % relative humidity; since $h$ grows with $T$, it is positive by
+   construction. The engine finds $x_0$ from the step's Legendre modes
+   of $\bar T$: the candidates are the local maxima of $\bar T$, every
+   root of $F$ where it turns from $\le 0$ to $> 0$ going north
+   (bracketed by two band edges, the poles included, where the sign is
+   the one $F$ takes off the pole, and bisected to the resolution of
+   $x$) and each pole $F$ runs away from; $\bar T(x_0)$ is read from the
+   modes at $x_0$ itself, and the warmest candidate wins. The engine's
+   own choices, where the study is silent: the north wins a tie, and with
+   no candidate (a flat $\bar T$) the warmer pole, the north on a tie.
+   Where $\bar T(x_0)$ is past boiling ($e_s \ge p_s$), $h_T$ is read at
+   the boiling point of $p_s$, the limit of $1.06\,h(x_0)$; an edge past
+   boiling carries no water and reads no $h$, so every edge that does is
+   colder and keeps $h_T - h > 0.06\,h_b$. A maximum the brackets miss
+   (two roots of $F$ inside one band) would leave $h_T - h \le 0$
+   somewhere; the engine then publishes no water cycle rather than run
+   the Hadley branch backwards (it should not happen; a debug assertion
+   guards it).
+
+   The latent heat in $h$ is that of vaporisation, $L_v$, over ice as
+   over liquid (the usual definition, AMS Glossary of Meteorology,
+   "moist static energy"; study 44 does not say which $L$ enters $h$):
+   with sublimation's below the triple point, $h$ would drop by
+   $(L_s - L_v)\,\mathrm{RH}\,q^*$ going warmer through 273.16 K,
+   0.4 % of $h$ at 1 atm but past the 6 % margin of $h_T$ under air
+   thinner than about 0.04 bar, where $q^*$ is large. Below the triple
+   point $L_v$ is the liquid curve's latent heat read past its end. The
+   evaporation keeps the latent heat of the condensate at the surface,
+   sublimation's over ice (step 1, as the study takes it from
+   `science::water`).
 3. *The water flux.* The latent flux and its divergence give
    $E - P$:
 
@@ -471,7 +492,13 @@ Other checks (derived):
 - **The Earth check, in the engine.** The study's script is lost. The
   engine reproduces the structure (the signs, the minima, no clamp) and,
   with $E$ converted at $L$(288 K) as the study did, the rows of the table
-  above within 0.017 mm a day. On these inputs ($A_E$ = 122.1 W m⁻²) its
+  above within 0.017 mm a day, except $E - P$ and $P$ at 66.4°
+  (−1.218 and 1.841 against −1.16 and 1.80) and $P$ at 76.5° (1.240
+  against 1.22). Those two bands are below the triple point: with
+  sublimation's latent heat in $h$ instead of $L_v$ they come within
+  0.006 of the table (−1.163 and 1.786 at 66.4°), so the study's lost
+  script likely took it; the engine keeps $L_v$ so that $h$ grows with
+  $T$ (step 2). On these inputs ($A_E$ = 122.1 W m⁻²) its
   global latent heat is 79.945 W m⁻², not 80.00: the study's air (with
   argon) gives an $\eta$ 0.2 % higher. The engine's 80 W m⁻² is asserted
   on Earth's seasonal profile, with `AVAILABLE_SHARE`. The engine keeps

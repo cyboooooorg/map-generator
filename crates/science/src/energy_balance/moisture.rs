@@ -38,19 +38,24 @@
 //! that clamp, so the clamp can lift the global rain past the cap again;
 //! no source resolves it and it is not iterated.
 //!
-//! Choices of this module where the study is silent. The energy-flux
-//! equator is the warmest of the points where `F` changes sign: every
-//! crossing from `≤ 0` to `> 0` going north, interpolated linearly
-//! between the two edges (finer than a band), and each pole where `F`
-//! next to it points away from it (study 44 § 4: the global argmax of
-//! `T̄`, so `g_ms > 0` by construction, both hemispheres alike); with no
-//! such point, the warmer pole; the north pole on a tie. Where the
-//! temperature at `x₀` is past boiling (`e_s ≥ p_s`, a hot summer band),
-//! `h_T` is read at the boiling point of the surface pressure, the limit
-//! of `1.06 h(x₀)` as `x₀`'s temperature reaches it, so the Hadley
-//! branch keeps a positive stability over every edge that has a value.
+//! The energy-flux equator (study 44 § 4) is the argmax of `T̄`, so `g_ms
+//! = h_T − h > 0` by construction: it is found from the step's Legendre
+//! modes of `T̄`, as the warmest local maximum, every root of `F` where it
+//! turns northward (bracketed by band edges, the poles included, and
+//! bisected to the resolution of `x`) and each pole `F` runs away from,
+//! with `T̄(x₀)` read from the modes at `x₀`. Choices of this module where
+//! the study is silent: the north wins a tie; with no candidate (`T̄`
+//! flat), the warmer pole, the north on a tie. Should the stability still
+//! fail at an edge (a maximum between two edges where `F` keeps its sign),
+//! no cycle is published. Where the temperature at `x₀` is past boiling
+//! (`e_s ≥ p_s`, a hot summer band), `h_T` is read at the boiling point of
+//! the surface pressure, the limit of `1.06 h(x₀)` as `x₀`'s temperature
+//! reaches it; an edge past boiling carries no water and reads no `h`, so
+//! every edge that has a value is colder than that point and `g_ms > 0.06
+//! h_b` there.
 
 use super::diffusion::EARTH_ANGULAR_VELOCITY;
+use super::insolation::{MODES, legendre, legendre_slope};
 use super::seasonal::{Profile, SEASON_STEPS, ZONAL_BANDS, ZONAL_EDGES};
 use crate::constants::{DAY, MOLAR_GAS_CONSTANT, PASCALS_PER_BAR, STANDARD_ATMOSPHERE};
 use crate::radiation::gases::{H2O_MOLAR_MASS, PartialPressures};
@@ -198,6 +203,9 @@ pub fn hadley_edge(pressure: Bar, obliquity: Radian, rotation: Second, year: Sec
 struct Saturation {
     /// `L`, J kg⁻¹, over the condensate stable at the temperature.
     latent: f64,
+    /// `L_v`, J kg⁻¹, the latent heat of vaporisation, over the liquid
+    /// at any temperature: the one in the moist static energy.
+    vaporisation: f64,
     /// `q*`, the saturation mixing ratio at the surface pressure.
     q: f64,
     /// `dq*/dT`, K⁻¹.
@@ -230,6 +238,7 @@ impl Saturation {
         let below = p - (1.0 - mu) * e;
         Some(Self {
             latent: molar_latent / H2O_MOLAR_MASS,
+            vaporisation: vapour_latent_j_mol_over(t.0, Condensate::Liquid) / H2O_MOLAR_MASS,
             q: mu * e / below,
             dq: mu * p * alpha * e / (below * below),
             cp: dry.dry_heat_capacity(t),
@@ -237,15 +246,21 @@ impl Saturation {
         })
     }
 
-    /// The moist static energy at 80 % relative humidity, `c_p T + L RH
-    /// q*`, J kg⁻¹.
+    /// The moist static energy at 80 % relative humidity, `c_p T + L_v RH
+    /// q*`, J kg⁻¹. Source: the AMS Glossary of Meteorology, "moist static
+    /// energy", `c_p T + g z + L_v q` with `L_v` the latent heat of
+    /// vaporisation, at the surface (`z = 0`), over ice as over liquid:
+    /// `h` stays continuous and growing with `T` through the triple point.
+    /// Below it, `L_v` is the liquid curve's read past its end (study 44 is
+    /// silent on which `L` enters `h`).
     fn energy(&self, t: Kelvin) -> f64 {
-        self.cp * t.0 + self.latent * MOIST_RELATIVE_HUMIDITY * self.q
+        self.cp * t.0 + self.vaporisation * MOIST_RELATIVE_HUMIDITY * self.q
     }
 
-    /// `dh/dT = c_p + L RH dq*/dT`, J kg⁻¹ K⁻¹.
+    /// `dh/dT = c_p + L_v RH dq*/dT`, J kg⁻¹ K⁻¹ (the slope of `L_v` and
+    /// `c_p` themselves left out).
     fn energy_slope(&self) -> f64 {
-        self.cp + self.latent * MOIST_RELATIVE_HUMIDITY * self.dq
+        self.cp + self.vaporisation * MOIST_RELATIVE_HUMIDITY * self.dq
     }
 }
 
@@ -334,41 +349,95 @@ struct Step {
     edges: Vec<Option<Edge>>,
 }
 
-/// The energy-flux equator of `step`, as `(x₀, T̄(x₀))`: the warmest of
-/// the candidates, every point where `F` turns from `≤ 0` to `> 0` going
-/// north between two inner edges (interpolated linearly, with its
-/// interpolated `T̄`), the south pole when `F` is northward at the first
-/// inner edge, and the north pole when it is southward at the last; with
-/// no candidate, the warmer pole. The north wins a tie. Both poles are
-/// read at their inner edge (`F` is 0 at the poles), so the two
-/// hemispheres are treated alike and `x₀` is the global argmax of `T̄`
-/// (study 44 § 4).
+/// `x` of band edge `e`, `(2e − 36)/36`, written so that edge `36 − e`
+/// is exactly `−x`: both hemispheres are read alike.
+fn edge_x(e: usize) -> f64 {
+    let bands = ZONAL_BANDS as f64;
+    (2.0 * e as f64 - bands) / bands
+}
+
+/// `T̄(x) = Σ aₙ Pₙ(x)` of the step's `modes`, K.
+fn mean_at(modes: &[f64; MODES], x: f64) -> f64 {
+    modes
+        .iter()
+        .enumerate()
+        .map(|(n, a)| a * legendre(n, x))
+        .sum()
+}
+
+/// The direction of the northward flux at `x` from `T̄`'s `modes`: `F`
+/// over `D`, `−(1 − x²) ∂T̄/∂x` ([`legendre_slope`]), inside `(−1, 1)`;
+/// at a pole, where `F` is 0, `−∂T̄/∂x`, the direction `F` takes off the
+/// pole, from `P′ₙ(±1) = (±1)ⁿ⁺¹ n(n + 1)/2` (a definition: the
+/// derivative of a Legendre polynomial at its ends).
+fn flux_direction(modes: &[f64; MODES], x: f64) -> f64 {
+    let slope = |n: usize| {
+        if x.abs() < 1.0 {
+            legendre_slope(n, x)
+        } else {
+            let sign = if x > 0.0 || n % 2 == 1 { 1.0 } else { -1.0 };
+            sign * (n * (n + 1)) as f64 / 2.0
+        }
+    };
+    -modes
+        .iter()
+        .enumerate()
+        .map(|(n, a)| a * slope(n))
+        .sum::<f64>()
+}
+
+/// The root of `F` between `south` and `north`, where it runs from `≤ 0`
+/// to `> 0`, by bisection to the resolution of an `f64` `x`: halving
+/// stops when no `f64` lies strictly between the two ends. A mirrored
+/// bracket gives the mirrored root exactly.
+fn flux_root(modes: &[f64; MODES], mut south: f64, mut north: f64) -> f64 {
+    if flux_direction(modes, south) == 0.0 {
+        return south;
+    }
+    loop {
+        let mid = 0.5 * (south + north);
+        if mid <= south || mid >= north {
+            return mid;
+        }
+        let direction = flux_direction(modes, mid);
+        if direction == 0.0 {
+            return mid;
+        }
+        if direction < 0.0 {
+            south = mid;
+        } else {
+            north = mid;
+        }
+    }
+}
+
+/// The energy-flux equator of `step`, as `(x₀, T̄(x₀))`, from `T̄`'s
+/// Legendre modes: the warmest of the candidates, each a local maximum
+/// of `T̄` (study 44 § 4: the argmax of `T̄`, so `g_ms > 0`). The
+/// candidates are every root of `F` where it turns from `≤ 0` to `> 0`
+/// going north, bracketed by two band edges (the poles included, where
+/// the sign is the one `F` takes off the pole) and found by bisection;
+/// and each pole `F` runs away from. `T̄(x₀)` is read from the modes at
+/// `x₀` itself. This module's choices, where the study is silent: the
+/// north wins a tie; with no candidate (`T̄` flat), the warmer pole, the
+/// north on a tie. A local maximum between two edges where `F` does not
+/// change sign (two roots in one band) is not a candidate:
+/// [`water_cycle`] checks the stability that follows.
 fn flux_equator(profile: &Profile, step: usize) -> (f64, f64) {
-    let flux = |e: usize| profile.edge_flux[e][step].0;
-    let mean = |e: usize| profile.edge_mean[e][step].0;
-    let (first, last) = (1, ZONAL_EDGES - 2);
-    let south = (flux(first) > 0.0).then(|| (-1.0, mean(0)));
-    let north = (flux(last) < 0.0).then(|| (1.0, mean(ZONAL_EDGES - 1)));
-    let crossings = (first..last).filter_map(|e| {
-        let (a, b) = (flux(e), flux(e + 1));
-        (a <= 0.0 && b > 0.0).then(|| {
-            let share = -a / (b - a);
-            (
-                -1.0 + (e as f64 + share) * BAND,
-                mean(e) + share * (mean(e + 1) - mean(e)),
-            )
-        })
-    });
+    let modes = &profile.modes[step];
+    let direction = |e: usize| flux_direction(modes, edge_x(e));
+    let at = |x: f64| (x, mean_at(modes, x));
+    let south = (direction(0) > 0.0).then(|| at(-1.0));
+    let north = (direction(ZONAL_EDGES - 1) < 0.0).then(|| at(1.0));
+    let crossings = (0..ZONAL_BANDS)
+        .filter(|&e| direction(e) <= 0.0 && direction(e + 1) > 0.0)
+        .map(|e| at(flux_root(modes, edge_x(e), edge_x(e + 1))));
     // South to north: `max_by` keeps the last of equals, the northernmost.
     let candidates = south.into_iter().chain(crossings).chain(north);
     let warmest = candidates.max_by(|a, b| a.1.total_cmp(&b.1));
     warmest.unwrap_or_else(|| {
-        let (south, north) = (mean(0), mean(ZONAL_EDGES - 1));
-        if north >= south {
-            (1.0, north)
-        } else {
-            (-1.0, south)
-        }
+        let (south, north) = (at(-1.0), at(1.0));
+        if north.1 >= south.1 { north } else { south }
     })
 }
 
@@ -433,7 +502,9 @@ fn transport(inputs: &WaterInputs, step: usize) -> Step {
 /// clamp: where `E + (P − E) < 0`, `E` is raised to `−(P − E)`.
 ///
 /// `None` when no band in any step can hold water at the surface (`e_s ≥
-/// p_s` everywhere, no `η`): nothing evaporates and no cycle runs.
+/// p_s` everywhere, no `η`): nothing evaporates and no cycle runs. `None`
+/// too should the Hadley branch's stability `h_T − h` not be positive at
+/// an edge, which [`flux_equator`] makes unreachable (a debug assertion).
 pub fn water_cycle(inputs: &WaterInputs) -> Option<Water> {
     let profile = inputs.profile;
     let f_w = inputs.ocean.get();
@@ -442,6 +513,16 @@ pub fn water_cycle(inputs: &WaterInputs) -> Option<Water> {
     let mut flux_equator = [0.0; SEASON_STEPS];
     for (s, x0) in flux_equator.iter_mut().enumerate() {
         let step = transport(inputs, s);
+        // `x₀` is the warmest local maximum of `T̄` and `h` grows with `T`,
+        // so `g_ms = h_T − h > 0` at every edge that has a value: this
+        // should be unreachable. Should it fail (two roots of `F` inside
+        // one band), no cycle is published rather than a Hadley branch
+        // running backwards; no fallback flux is made up.
+        let stable = step.edges.iter().flatten().all(|edge| step.top > edge.h);
+        debug_assert!(stable, "step {s}: a Hadley stability h_T − h ≤ 0");
+        if !stable {
+            return None;
+        }
         *x0 = step.x0;
         let water: Vec<f64> = step
             .edges
@@ -449,7 +530,7 @@ pub fn water_cycle(inputs: &WaterInputs) -> Option<Water> {
             .enumerate()
             .map(|(e, edge)| {
                 edge.map_or(0.0, |edge| {
-                    let x = -1.0 + e as f64 * BAND;
+                    let x = edge_x(e);
                     let f = profile.edge_flux[e][s].0;
                     let w = (-((x - step.x0) / sigma).powi(2)).exp();
                     (1.0 - w) * f * edge.eddy - w * f * edge.vapour / (step.top - edge.h)

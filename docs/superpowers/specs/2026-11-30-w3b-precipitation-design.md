@@ -130,11 +130,15 @@ Per band and step, in this order (page "In the app", steps 1-5):
 2. `A = s · Q Ĥ a`, the band's absorbed sunlight at the top times one
    share `s`; `LE = η A`. Polar night: `A = 0`, `E = 0`.
 3. Hadley share `w(x) = exp(−(x − x₀)² / σ_x²)`, `x₀(t)` the energy-flux
-   equator, where the edge flux `F` changes sign going north,
-   interpolated between edges (mapgen1's review: the definition, one
-   code path with `F`, finer than a band; the study's `argmax T̄` is the
-   same point), `σ_x = 0.6 sin Φ_w`; `h_T = 1.06 h(x₀)`,
-   `h` the moist static energy at 80 % relative humidity.
+   equator, the study's `argmax T̄`: the warmest root of `F` where it
+   turns northward, bracketed by band edges (the poles included) and
+   bisected on the step's Legendre modes of `T̄`, or a pole `F` runs
+   away from, with `T̄(x₀)` read from the modes (PR #858's second fix
+   wave: linear interpolation between edges, read at a pole, could
+   miss the maximum and run the Hadley branch backwards),
+   `σ_x = 0.6 sin Φ_w`; `h_T = 1.06 h(x₀)`, `h = c_p T + L_v RH q*`
+   the moist static energy at 80 % relative humidity (`L_v` over ice
+   too, so `h` grows with `T`).
 4. `F_q` at the edges, `E − P` per band as above.
 5. `Φ_w`: Guendelman & Kaspi's descending-branch law, each input clamped
    to their tested range, capped at 90°.

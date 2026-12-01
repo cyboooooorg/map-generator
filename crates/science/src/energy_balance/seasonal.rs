@@ -153,6 +153,10 @@ pub struct Profile {
     /// The northward transport over `2πa²`, `−D (1 − x²) ∂T̄/∂x`, at the
     /// [`ZONAL_EDGES`] band edges: zero at the poles.
     pub edge_flux: Vec<[WattPerSquareMetre; SEASON_STEPS]>,
+    /// The Legendre modes 0–6 of `T̄` per step (the mean of the internal
+    /// steps' modes), K: `T̄(x) = Σ aₙ Pₙ(x)` anywhere in `[−1, 1]`, the
+    /// field [`Self::edge_mean`] and [`Self::edge_flux`] are read from.
+    pub modes: [[f64; MODES]; SEASON_STEPS],
     /// Absorbed sunlight, `Σ fluxes · distance_factor · daily_insolation
     /// · a(x)`, per band (its mean over `x`) and step (the mean of the
     /// internal steps).
@@ -269,6 +273,9 @@ pub fn seasonal(
         .zip(&sea)
         .map(|(l, w)| std::array::from_fn(|n| (1.0 - f_w) * l[n] + f_w * w[n]))
         .collect();
+    let by_mode: [[f64; SEASON_STEPS]; MODES] =
+        std::array::from_fn(|n| step_mean(&|j| zonal[j][n]));
+    let modes = std::array::from_fn(|i| std::array::from_fn(|n| by_mode[n][i]));
     let edges: Vec<f64> = (0..ZONAL_EDGES).map(|e| -1.0 + e as f64 * h).collect();
     let edge_mean = edges
         .iter()
@@ -329,6 +336,7 @@ pub fn seasonal(
         sea: profile(&sea),
         edge_mean,
         edge_flux,
+        modes,
         absorbed,
     }
 }

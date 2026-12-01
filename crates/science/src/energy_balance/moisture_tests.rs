@@ -356,6 +356,7 @@ fn profile_of(modes: &[f64], absorbed: &[f64]) -> Profile {
                 [WattPerSquareMetre(-D_E.0 * slope); SEASON_STEPS]
             })
             .collect(),
+        modes: [std::array::from_fn(|n| modes.get(n).copied().unwrap_or(0.0)); SEASON_STEPS],
         absorbed: absorbed
             .iter()
             .map(|&a| [WattPerSquareMetre(a); SEASON_STEPS])
@@ -550,7 +551,10 @@ fn hadley_edge_cases() {
 /// the structural statements, which do not depend on the discretisation
 /// of the study's script. Its table is printed, not asserted: the script
 /// is lost. With `E` converted to mm a day at one `L(288 K)`, as the
-/// study did, the law's rows match it within 0.017 mm a day. The engine
+/// study did, the law's rows match it within 0.017 mm a day, except
+/// `E − P` and `P` at 66.4° (−1.218 and 1.841) and `P` at 76.5° (1.240):
+/// below the triple point `h` takes `L_v`, where the study's lost script
+/// likely took sublimation's (within 0.006 of the table then). The engine
 /// keeps the mass flux at the local `L`: sublimation over ice, 1.149
 /// times `L(288 K)` at 66.4° and 76.5°, so `E` is 13 % lower there from
 /// that alone, 14 and 15 % below the table with the rows' own gap.
@@ -765,7 +769,8 @@ const WARM_NORTH_POLE_MODES: [f64; 5] = [290.0, 35.0, 0.0, 20.0, 15.0];
 const MIRROR_ROUNDING: f64 = 1e-12;
 
 /// `profile` mirrored about the equator (`x → −x`): the bands and the
-/// edges in reverse order, the northward flux reversed.
+/// edges in reverse order, the northward flux reversed, the odd modes
+/// negated.
 fn mirrored(profile: &Profile) -> Profile {
     let reverse = |rows: &[[Kelvin; SEASON_STEPS]]| rows.iter().rev().copied().collect();
     Profile {
@@ -778,6 +783,10 @@ fn mirrored(profile: &Profile) -> Profile {
             .rev()
             .map(|row| row.map(|f| WattPerSquareMetre(-f.0)))
             .collect(),
+        // `Pₙ(−x) = (−1)ⁿ Pₙ(x)`.
+        modes: profile
+            .modes
+            .map(|step| std::array::from_fn(|n| if n % 2 == 1 { -step[n] } else { step[n] })),
         absorbed: profile.absorbed.iter().rev().copied().collect(),
     }
 }
@@ -809,28 +818,72 @@ fn a_warm_north_pole_wins_over_an_interior_maximum() {
 }
 
 /// The energy-flux equator, and so `P − E`, is the same in both
-/// hemispheres: a mirrored profile gives the mirrored `x₀` and `net`.
+/// hemispheres: a mirrored profile gives the mirrored `x₀` and `net`,
+/// with `x₀` at a pole ([`WARM_NORTH_POLE_MODES`]) and at a root of `F`
+/// found by bisection ([`BACKWARD_HADLEY_MODES`]).
 #[test]
 fn the_flux_equator_is_mirror_symmetric() {
-    let profile = profile_of(&WARM_NORTH_POLE_MODES, &earth_absorbed());
-    let mirror = mirrored(&profile);
-    let water = water_cycle(&inputs(&profile, AVAILABLE_SHARE.get())).expect("a water cycle");
-    let image = water_cycle(&inputs(&mirror, AVAILABLE_SHARE.get())).expect("a water cycle");
-    for s in 0..SEASON_STEPS {
-        assert_eq!(image.flux_equator[s], -water.flux_equator[s], "step {s}");
-    }
-    let scale = water
-        .net
-        .iter()
-        .flatten()
-        .fold(0.0_f64, |m, n| m.max(n.0.abs()));
-    for b in 0..ZONAL_BANDS {
+    for modes in [&WARM_NORTH_POLE_MODES[..], &BACKWARD_HADLEY_MODES[..]] {
+        let profile = profile_of(modes, &earth_absorbed());
+        let mirror = mirrored(&profile);
+        let water = water_cycle(&inputs(&profile, AVAILABLE_SHARE.get())).expect("a water cycle");
+        let image = water_cycle(&inputs(&mirror, AVAILABLE_SHARE.get())).expect("a water cycle");
         for s in 0..SEASON_STEPS {
-            let (net, mirrored) = (water.net[b][s].0, image.net[ZONAL_BANDS - 1 - b][s].0);
-            assert!(
-                (net - mirrored).abs() <= MIRROR_ROUNDING * scale,
-                "band {b} step {s}: {net} against {mirrored}"
-            );
+            assert_eq!(image.flux_equator[s], -water.flux_equator[s], "step {s}");
+        }
+        let scale = water
+            .net
+            .iter()
+            .flatten()
+            .fold(0.0_f64, |m, n| m.max(n.0.abs()));
+        for b in 0..ZONAL_BANDS {
+            for s in 0..SEASON_STEPS {
+                let (net, mirrored) = (water.net[b][s].0, image.net[ZONAL_BANDS - 1 - b][s].0);
+                assert!(
+                    (net - mirrored).abs() <= MIRROR_ROUNDING * scale,
+                    "band {b} step {s}: {net} against {mirrored}"
+                );
+            }
         }
     }
+}
+
+/// Definition: mapgen1's counterexample of the review of PR #858, one
+/// step's `T̄ = Σ aₙ Pₙ(x)`, K, warmest at `x ≈ −0.9457`, between the
+/// south pole and the first inner edge: read at the pole, `T̄` fell below
+/// the edge's and the Hadley branch ran backwards (`g_ms` −1.8 %).
+const BACKWARD_HADLEY_MODES: [f64; 7] = [353.30, -9.29, -5.55, -11.93, 9.41, 2.08, -9.49];
+
+/// The energy-flux equator is the warmest point of `T̄` (study 44 § 4):
+/// `T̄(x₀)` is at least `T̄` at every band centre and edge, and the Hadley
+/// branch's gross moist stability `h_T − h` is positive at every edge,
+/// with the maximum inside the polar band.
+#[test]
+fn the_hadley_top_is_the_warmest_point() {
+    let profile = profile_of(&BACKWARD_HADLEY_MODES, &earth_absorbed());
+    let inputs = inputs(&profile, AVAILABLE_SHARE.get());
+    let step = transport(&inputs, 0);
+    assert!(-1.0 < step.x0 && step.x0 < -1.0 + BAND, "x₀ {}", step.x0);
+    let warmest = mean_at(&BACKWARD_HADLEY_MODES, step.x0);
+    for p in 0..2 * ZONAL_BANDS + 1 {
+        let x = -1.0 + p as f64 * BAND / 2.0;
+        let t = mean_at(&BACKWARD_HADLEY_MODES, x);
+        assert!(
+            warmest >= t,
+            "x₀ {}: T̄ {warmest} below {t} at x {x}",
+            step.x0
+        );
+    }
+    for (e, edge) in step.edges.iter().enumerate() {
+        let Some(edge) = edge else { continue };
+        assert!(
+            step.top - edge.h > 0.0,
+            "edge {e}: h_T {} h {}",
+            step.top,
+            edge.h
+        );
+    }
+    let water = water_cycle(&inputs).expect("a water cycle");
+    assert_finite(&water);
+    assert_conserves(&water);
 }
