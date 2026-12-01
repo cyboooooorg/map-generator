@@ -58,9 +58,8 @@ fn put_text(out: &mut Vec<u8>, text: &str) {
     out.extend_from_slice(text.as_bytes());
 }
 
-/// Definition: the quantization step count of `Storage::U16`, the
-/// largest `u16`.
-const STEPS: f32 = 65535.0;
+/// The quantization step count of `Storage::U16`, owned by `world`.
+const STEPS: f32 = Storage::STEPS;
 
 /// The bytes of `world`.
 ///
@@ -101,7 +100,7 @@ pub fn encode(world: &World) -> Vec<u8> {
         match (&field.values, field.storage) {
             (Values::F32(values), Storage::U16 { min, max }) => {
                 for v in values {
-                    let t = ((v - min) / (max - min) * STEPS).round().clamp(0.0, STEPS);
+                    let t = Storage::quantize(min, max, *v);
                     // `t` is in 0..=65535 (NaN becomes 0).
                     out.extend_from_slice(&(t as u16).to_le_bytes());
                 }

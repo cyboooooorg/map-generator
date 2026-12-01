@@ -88,19 +88,18 @@ fn the_coast_factor_census() {
     assert!(worst.0.is_finite(), "a coast factor is not finite");
 }
 
-/// Source: Adler et al. 2018, Table 1 (GPCP, land and ocean 40 degrees S
-/// to 40 degrees N, mm/day): 2.25 over land and 2.89 over ocean globally,
-/// 2.81 and 3.00 between 40 degrees S and 40 degrees N.
+/// Source: Adler et al. 2018, Table 1 (GPCP, global, mm/day): 2.25 over
+/// land and 2.89 over ocean.
 const ADLER_GLOBAL: (f64, f64) = (2.25, 2.89);
-/// Source: Adler et al. 2018, Table 1, same table, 40 degrees S to 40
-/// degrees N.
+/// Source: Adler et al. 2018, Table 4 (p. 6), GPCP, 40 degrees S to 40
+/// degrees N, mm/day: 2.81 over land and 3.00 over ocean.
 const ADLER_TROPICS: (f64, f64) = (2.81, 3.00);
 /// Source: Earth's land mean over the ocean mean at the land's own
 /// latitudes (per 2.5 degree row, the ocean row mean weighted by the
 /// row's land area, rows without ocean excluded), 90 degrees S to 90
 /// degrees N and 40 degrees S to 40 degrees N: derived from GPCP v2.3
 /// monthly precipitation 1991-2020 with the NOAA OISST land-sea mask,
-/// study #869.
+/// Wiki study 44, § 11 (the decision is recorded in issue #869).
 const EARTH_EQUAL_LATITUDE: (f64, f64) = (0.783, 0.916);
 /// Definition: `sin 40 degrees`, the edge of the tropics' belt in
 /// `x = sin φ`.

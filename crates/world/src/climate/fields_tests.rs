@@ -244,7 +244,29 @@ fn precipitation_past_the_record_is_clamped() {
 }
 
 #[test]
+fn a_value_within_half_a_step_of_the_top_counts_on_a_miss_and_on_a_hit() {
+    let (low, top) = PRECIPITATION_RANGE;
+    let step = (top - low) / Storage::STEPS;
+    // A third of a step below the top is stored at the top; a whole step
+    // below is not. The hit path reads the stored bytes with the same rule.
+    let near = top - step / 3.0;
+    let far = top - step;
+    let rain = Rain::from_fn(3, |s, k| match (k, s) {
+        (0, 3) => near,
+        (1, 3) => far,
+        _ => 1e-6,
+    });
+    let (_, clamped) = precipitation_fields(&rain);
+    assert_eq!(clamped, 1);
+    assert!(Storage::is_stored_at_top(low, top, near));
+    assert!(!Storage::is_stored_at_top(low, top, far));
+}
+
+#[test]
 fn the_range_is_the_cherrapunji_month() {
+    // Source: WMO-No. 168 (Guide to Hydrological Practices) and the
+    // Indian Meteorological Department / BoM record tables: Cherrapunji,
+    // July 1861, 9 300 mm in the month.
     let month = f64::from(PRECIPITATION_RANGE.1) * 31.0 * 86_400.0;
     assert!((month - 9300.0).abs() < 1e-3, "{month}");
     assert_eq!(PRECIPITATION_RANGE.0, 0.0);

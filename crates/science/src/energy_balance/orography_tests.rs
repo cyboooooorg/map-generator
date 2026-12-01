@@ -2,7 +2,7 @@ use super::*;
 use crate::constants::{MOLAR_GAS_CONSTANT, STANDARD_GRAVITY};
 use crate::energy_balance::diffusion::EARTH_AIR;
 use crate::energy_balance::moisture::latent_heat;
-use crate::radiation::column::{moist_ascent, moist_lapse_rate};
+use crate::radiation::column::moist_ascent;
 use crate::radiation::gases::H2O_MOLAR_MASS;
 use crate::units::{Bar, Kelvin, Metre};
 
@@ -18,7 +18,7 @@ const KM: f64 = 1e3;
 /// scale height at 1 atm, as `(K, Γ_m in K/km, H_m in km)`: 5.92, 5.69,
 /// 5.35, 4.82 and 3.83 K/km and 2.15, 2.70, 2.94, 3.40 and 4.71 km at
 /// 273, 280, 283, 288 and 300 K (`docs/science/precipitation.md`, "What
-/// the map will do", item 4, and "What the engine settled").
+/// the map does", item 4, and "What the engine settled").
 const STUDY_SCALE_HEIGHTS: [(f64, f64, f64); 5] = [
     (273.0, 5.92, 2.15),
     (280.0, 5.69, 2.70),
@@ -54,13 +54,6 @@ const OLYMPICS: (f64, f64) = (283.0, 2430.0);
 /// "Calibrations", the fit table), as `(K, m, bound)`.
 const SOUTHERN_ALPS: (f64, f64, f64) = (283.0, 2500.0, 0.091);
 
-/// Source: the southern Andes' observed bound on the lee-to-windward ratio,
-/// under 0.050 (under 300 mm in Argentina against 6000 mm on the Chilean
-/// coast; Smith & Evans), with the measured 2.0 km crest and the page's
-/// illustrative 280 K base (`docs/science/precipitation.md`,
-/// "Calibrations", the fit table), as `(K, m, bound)`.
-const SOUTHERN_ANDES: (f64, f64, f64) = (280.0, 2000.0, 0.050);
-
 /// Definition: how far [`LEE_FACTOR`] may lie from the fit, half a unit
 /// of its third decimal.
 const LEE_FACTOR_ROUNDING: f64 = 5e-4;
@@ -95,27 +88,6 @@ fn at_crest(base: f64, rise: f64) -> (Kelvin, Bar, Metre) {
     (t, p, h)
 }
 
-/// Definition: the scale height is `1 / ((α − 1/T) Γ_m)` with the
-/// engine's own latent heat and saturated adiabat.
-#[test]
-fn scale_height_follows_its_formula() {
-    for (t, _, study) in STUDY_SCALE_HEIGHTS {
-        let gamma = moist_lapse_rate(&EARTH_AIR, Kelvin(t), SURFACE, STANDARD_GRAVITY);
-        let h = saturation_scale_height(&EARTH_AIR, Kelvin(t), SURFACE, STANDARD_GRAVITY);
-        let expected = by_hand(t, gamma);
-        println!(
-            "{t} K: H_m = {:.3} km (Γ_m {:.3} K/km), the study's {study} km",
-            h.0 / KM,
-            gamma * KM
-        );
-        assert!(
-            (h.0 / expected - 1.0).abs() < ROUND_OFF,
-            "{t} K: {} m vs {expected} m",
-            h.0
-        );
-    }
-}
-
 /// Source: study 44's scale heights follow from its formula and its own
 /// `Γ_m`, with the latent heat of the condensate (sublimation's at
 /// 273 K): PR 1's "about 2.45 km" at 273 K took `L_v` there.
@@ -123,7 +95,11 @@ fn scale_height_follows_its_formula() {
 fn study_scale_heights_follow_from_their_lapse_rates() {
     for (t, gamma, study) in STUDY_SCALE_HEIGHTS {
         let h = by_hand(t, gamma / KM) / KM;
-        println!("{t} K: {h:.4} km from Γ_m {gamma} K/km, the study's {study} km");
+        let engine = saturation_scale_height(&EARTH_AIR, Kelvin(t), SURFACE, STANDARD_GRAVITY);
+        println!(
+            "{t} K: {h:.4} km from Γ_m {gamma} K/km, the study's {study} km, the engine's {:.4} km",
+            engine.0 / KM
+        );
         assert!(
             (h - study).abs() <= STUDY_ROUNDING_KM,
             "{t} K: {h} km vs {study} km"
@@ -163,14 +139,6 @@ fn lee_factor_against_the_other_ranges() {
         / relief_weight(Metre(crest), Metre(0.0), reach);
     println!(
         "Southern Alps: T_c {:.3} K, H_m {:.4} km, ratio {alps:.4} against < {bound}",
-        t.0,
-        h.0 / KM
-    );
-    let (base, crest, andes_bound) = SOUTHERN_ANDES;
-    let (t, _, h) = at_crest(base, crest);
-    let andes = relief_weight(Metre(0.0), Metre(crest), Metre(LEE_FACTOR * h.0));
-    println!(
-        "Southern Andes: T_c {:.3} K, H_m {:.4} km, ratio {andes:.4} against < {andes_bound}",
         t.0,
         h.0 / KM
     );

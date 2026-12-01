@@ -5,7 +5,7 @@
 //! relief upwind, over the saturation scale height at the crest.
 //!
 //! Study 44 of the Wiki (§ 5) and the reader's page
-//! `docs/science/precipitation.md`, "What the map will do" (items 3 and
+//! `docs/science/precipitation.md`, "What the map does" (items 3 and
 //! 4) and "Calibrations". The weights only move the band's rain: the map
 //! renormalises them so that each band keeps the engine's `P`.
 

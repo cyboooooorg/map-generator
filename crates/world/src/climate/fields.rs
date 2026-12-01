@@ -157,8 +157,9 @@ pub fn precipitation_fields(rain: &Rain) -> ([(FieldId, Field); 3], usize) {
             dry = dry.min(flux);
         }
         let average = (sum / SEASON_STEPS as f64) as f32;
-        // The wettest step is the largest value of the cell.
-        clamped += usize::from(wet > top);
+        // The wettest step is the largest value of the cell: it is
+        // stored at the top step when within half a step of it.
+        clamped += usize::from(Storage::is_stored_at_top(PRECIPITATION_RANGE.0, top, wet));
         mean.push(average.min(top));
         wettest.push(wet.min(top));
         driest.push(dry.min(top));

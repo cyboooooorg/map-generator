@@ -268,6 +268,8 @@ fn a_trench_under_the_sea_casts_nothing() {
     assert_eq!(flat, trenched);
 }
 
+/// Definition: the table interpolates the engine's own moist ascent and
+/// scale height, so it must read what the direct computation gives.
 #[test]
 fn the_reach_table_matches_the_direct_ascent() {
     let f = forcing(|_| 288.0, varied);

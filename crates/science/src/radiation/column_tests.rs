@@ -1718,12 +1718,10 @@ const STUDY_37_AIR: crate::radiation::gases::Weights = crate::radiation::gases::
 /// 1954), the surface of the moist ascent's tests.
 const ASCENT_SURFACE: Bar = Bar(1.013_25);
 
-/// Source: the Olympics' crest, 2.43 km above a base at 283 K, and the
-/// crest temperature the study's own `Γ_m` gives, 269.2 K
+/// Source: the Olympics' crest, 2.43 km above a base at 283 K
 /// (`docs/science/precipitation.md`, "Calibrations", the fit of `k`; the
-/// crest is measured, the base illustrative): printed beside the
-/// engine's, never asserted.
-const OLYMPICS_CREST: (f64, f64, f64) = (283.0, 2430.0, 269.2);
+/// crest is measured, the base illustrative), as `(K, m)`.
+const OLYMPICS_CREST: (f64, f64) = (283.0, 2430.0);
 
 /// Definition: a step of the moist ascent's convergence test, 5 m, ten
 /// times finer than [`ASCENT_STEP`].
@@ -1778,7 +1776,7 @@ fn moist_ascent_is_hydrostatic() {
 #[test]
 fn moist_ascent_converges() {
     let air = STUDY_37_AIR.partial_pressures();
-    let (t, rise, study) = OLYMPICS_CREST;
+    let (t, rise) = OLYMPICS_CREST;
     let rise = crate::units::Metre(rise);
     let coarse = moist_ascent(&air, Kelvin(t), ASCENT_SURFACE, EARTH, rise);
     let fine = moist_ascent_by(
@@ -1797,10 +1795,6 @@ fn moist_ascent_converges() {
     assert!(
         (coarse.1.0 - fine.1.0).abs() < bar,
         "{coarse:?} vs {fine:?}"
-    );
-    eprintln!(
-        "moist ascent of {} m from {t} K: T_c = {:.3} K, p = {:.5} bar (the page's table: {study} K)",
-        rise.0, coarse.0.0, coarse.1.0
     );
 }
 

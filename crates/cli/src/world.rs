@@ -19,7 +19,7 @@ use system::{ENGINE_VERSION, Inputs};
 use timeline::{BodyState, Code, Designation, EngineVersion, Seed, Timeline};
 use world::climate::{self, ClimateError, Forcing};
 use world::relief::{self, HEIGHT, SEA};
-use world::{Field, FieldId, Grid, Values, World};
+use world::{Field, FieldId, Grid, Storage, Values, World};
 
 use crate::args::{GlobalArgs, SystemArgs};
 use crate::error::CliError;
@@ -418,9 +418,8 @@ fn hit_notes(forcing_read: bool, world: &World) -> Vec<String> {
     }
     if let Some(wettest) = world.field(&FieldId(Code::of(climate::PRECIPITATION_WETTEST))) {
         let (low, top) = climate::PRECIPITATION_RANGE;
-        let half_step = (top - low) / 65_535.0 / 2.0;
         let cells = (0..wettest.values.len())
-            .filter(|&k| wettest.values.get_f32(k) >= top - half_step)
+            .filter(|&k| Storage::is_stored_at_top(low, top, wettest.values.get_f32(k)))
             .count();
         if cells > 0 {
             notes.push(ClimateError::PrecipitationClamped { cells }.to_string());
@@ -637,42 +636,38 @@ mod tests {
     }
 
     #[test]
-    fn a_water_cycle_adds_the_three_precipitation_fields_and_no_note() {
+    fn a_water_cycle_adds_the_three_precipitation_fields_and_keeps_them_without_a_temperature() {
         let grid = Grid::new(1);
         let relief = flat_relief(&grid);
+        let rain = [
+            climate::PRECIPITATION_MEAN,
+            climate::PRECIPITATION_WETTEST,
+            climate::PRECIPITATION_DRIEST,
+        ];
+        let codes = |fields: &[(FieldId, Field)]| -> Vec<String> {
+            fields
+                .iter()
+                .map(|(id, _)| id.0.as_str().to_owned())
+                .collect()
+        };
+        // In range: the temperature fields, then the rain, and no note.
         let (fields, notes) = outcome(Ok(wet_forcing(3e-5)), &grid, &relief).unwrap();
         assert!(notes.is_empty(), "{notes:?}");
-        let codes: Vec<&str> = fields.iter().map(|(id, _)| id.0.as_str()).collect();
+        let temperature = [
+            climate::MEAN,
+            climate::WARMEST,
+            climate::COLDEST,
+            climate::SEA_ICE,
+        ];
         assert_eq!(
-            codes,
-            [
-                climate::MEAN,
-                climate::WARMEST,
-                climate::COLDEST,
-                climate::SEA_ICE,
-                climate::PRECIPITATION_MEAN,
-                climate::PRECIPITATION_WETTEST,
-                climate::PRECIPITATION_DRIEST,
-            ]
+            codes(&fields),
+            [temperature.as_slice(), rain.as_slice()].concat()
         );
-    }
-
-    #[test]
-    fn precipitation_is_kept_when_the_temperature_left_its_range() {
-        let grid = Grid::new(1);
-        let relief = flat_relief(&grid);
+        // Out of range: the rain alone, and the temperature's note.
         let mut forcing = wet_forcing(3e-5);
         forcing.profile = uniform_forcing(5.0, 5.0, 0.0).profile;
         let (fields, notes) = outcome(Ok(forcing), &grid, &relief).unwrap();
-        let codes: Vec<&str> = fields.iter().map(|(id, _)| id.0.as_str()).collect();
-        assert_eq!(
-            codes,
-            [
-                climate::PRECIPITATION_MEAN,
-                climate::PRECIPITATION_WETTEST,
-                climate::PRECIPITATION_DRIEST,
-            ]
-        );
+        assert_eq!(codes(&fields), rain);
         assert_eq!(notes.len(), 1);
         assert!(notes[0].starts_with("world.climate.temperature-out-of-range"));
     }
@@ -697,7 +692,6 @@ mod tests {
     /// A world holding `wettest` (and the mean, unless `mean` is false),
     /// through the cache's quantisation.
     fn rain_world(wettest: f32, mean: bool) -> World {
-        use world::Storage;
         let grid = Grid::new(1);
         let cells = grid.cell_count();
         let body = Designation::planet(number(), 1).unwrap();

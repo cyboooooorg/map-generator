@@ -7,8 +7,8 @@
 //! The wind is zonal: easterlies inside the Hadley edge `Φ_w`
 //! ([`timeline::ZonalWater::hadley_edge`]), westerlies poleward of it, so
 //! upwind is east in the first case and west in the second. The window of
-//! cell `k` is `k` and the cells met by stepping upwind while the summed
-//! great-circle distance stays within the window length.
+//! cell `k` is `k` and the cells met by stepping upwind while the arc
+//! along the parallel stays within the window length.
 
 use std::f64::consts::{FRAC_PI_2, TAU};
 
@@ -66,6 +66,8 @@ fn window_cells(
     cells.push(k);
     seen[k] = k + 1;
     let ring = p[0].hypot(p[1]);
+    // Definition: a parallel of radius below 1e-12 (unit sphere) is a
+    // pole, where east and west are undefined.
     if ring < 1e-12 {
         return;
     }

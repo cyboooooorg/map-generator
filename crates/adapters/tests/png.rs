@@ -179,6 +179,9 @@ fn a_ramp_over_non_finite_values_does_not_panic() {
 fn precipitation_ramp_runs_dry_to_wet() {
     const DAY: f32 = 86_400.0;
     let ramp = Ramp::precipitation();
+    // Definition: the colour stops and breakpoints below are the ramp's
+    // own display choices (dry tan to deep blue over 0 to 25 mm/day),
+    // pinned as a regression net, not measured values.
     // Dry tan at the first stop, deep blue at the last, clamped beyond.
     assert_eq!(ramp.colour(0.0), [222, 200, 150]);
     assert_eq!(ramp.colour(25.0 / DAY), [8, 29, 88]);
