@@ -35,10 +35,20 @@ pub(crate) fn cell_angle(grid: &Grid) -> f64 {
     FRAC_PI_2 / f64::from(grid.n())
 }
 
+/// The angle between two samples of a window, rad: half of
+/// [`cell_angle`].
+///
+/// Definition: half the largest cell's angular size, so that the smaller
+/// cells near a face's corners, down to about 0.6 of it, are not skipped
+/// and a one-cell crest is always met.
+pub(crate) fn sample_angle(grid: &Grid) -> f64 {
+    cell_angle(grid) / 2.0
+}
+
 /// The cells of the window of cell `k`, `k` first, each once: the cells
-/// at `(φ_k, λ_k ± j Δλ)` for `j = 1, 2, …`, `Δλ` being one cell's
-/// angular size over `cos φ_k` (so the arc between two samples is one
-/// cell), east when `eastward` and west otherwise. The walk stops when
+/// at `(φ_k, λ_k ± j Δλ)` for `j = 1, 2, …`, `Δλ` being the
+/// [`sample_angle`] over `cos φ_k` (so the arc between two samples is
+/// that angle), east when `eastward` and west otherwise. The walk stops when
 /// the arc along the parallel passes `window`, or after a full turn. A
 /// pole point has no parallel: its window is itself.
 fn window_cells(
@@ -58,12 +68,12 @@ fn window_cells(
     if ring < 1e-12 {
         return;
     }
-    let dlon = cell_angle(grid) / ring;
+    let dlon = sample_angle(grid) / ring;
     let sign = if eastward { 1.0 } else { -1.0 };
     let (sin_lon, cos_lon) = (p[1] / ring, p[0] / ring);
     let (mut j, mut arc) = (1.0, 0.0);
     loop {
-        arc += cell_angle(grid);
+        arc += sample_angle(grid);
         if arc > reach || j * dlon >= TAU {
             break;
         }
