@@ -520,12 +520,13 @@ Other checks (derived):
   10 bar differs from the study's by 0.0005
   through the study's air convention ($M$ = 28.97, $c_p$ = 1004), so
   those rows are printed, not asserted. On the reference Earth-like
-  system the engine gives $\eta$ 0.718, $A$ 109.29 W m⁻² and 78.52 W m⁻²
-  of evaporation (2.81 mm a day), a surface share of the light of 0.4962
+  system the engine gives $\eta$ 0.719, $A$ 109.35 W m⁻² and 78.59 W m⁻²
+  of evaporation (2.81 mm a day), a surface share of the light of 0.4966
   (the cap does not bind), $\Phi_w$ = 29.70° (the rotation clamp) and an
-  annual $x_0$ of 0.07°. These figures will be refreshed when #851 and
-  #852 land: they move the Bond albedo and the air's absorbed share of
-  the light.
+  annual $x_0$ of 0.07°. These figures are those of engine 12, with #851's
+  per-level sunlight (0.718, 109.29 W m⁻², 78.52 W m⁻² and 0.4962 before
+  it); #852 will move them again, through the Bond albedo and the air's
+  absorbed share of the light.
 
 ### Calibrations
 
@@ -631,9 +632,9 @@ the Southern Alps come out at 0.313 and 0.124.
   the transport fixes, and $\langle E \rangle = \langle P \rangle$ both
   hold; dropping the clamp there would leave a negative rain.
 - **The surface share of the light moves with T11.** The engine's
-  share of the light that reaches the surface (0.4962 on the reference
-  Earth-like system) changes when the upper atmosphere of T11 (#851,
-  #852) does, as `absorbed_by_air` does; the cap's margin (0.235) moves
+  share of the light that reaches the surface (0.4966 on the reference
+  Earth-like system, 0.4962 before #851) changes when the upper
+  atmosphere of T11 (#852 remains) does, as `absorbed_by_air` does; the cap's margin (0.235) moves
   with it.
 - **The energy-flux equator swings too far on Earth.** On symmetric
   Earth inputs the engine's $x_0$ swings to about $\pm$9.9° through the
