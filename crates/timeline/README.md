@@ -54,6 +54,16 @@ the kind of the central object.
   for a tidally locked rotator (#604). `Water::ocean_share` is the share
   of the surface the water covers, liquid or frozen.
 - `InteriorProfile`: layers with their stored mass, and radial samples.
+  A `Layer` has an outer radius, a mass, a `Material` and a
+  `MatterState`; a star's zone adds its `Transport`, and a layer cut from
+  an equation of state its `LayerPhase` (`olivine-pyroxene` and
+  `bridgmanite-periclase` for the upper and lower mantle,
+  `liquid-iron-alloy` and `solid-iron-alloy` for the core,
+  `liquid-water`, `ice-ih`, `ice-iii`, `ice-v`, `ice-vi`, `ice-vii`), so
+  that two adjacent layers of one material and state tell apart.
+  `phase` is optional: `None` for an envelope, steam, a giant's core or
+  a star's zone, and a timeline written before system engine 13 reads
+  without it.
 - `Keyframe`: a date, a `BodyState` and the cause graph of its fields.
 - `Timeline`: the keyframes of one body, with its seed, the
   `EngineVersion` that made it and the present date.

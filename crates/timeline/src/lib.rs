@@ -26,7 +26,8 @@ pub use cause::{
 pub use designation::{BodyPath, Designation, SystemNumber, planet_letters};
 pub use error::ContractError;
 pub use interior::{
-    InteriorProfile, Layer, Material, MatterState, RadialSample, RadialSamples, Transport,
+    InteriorProfile, Layer, LayerPhase, Material, MatterState, RadialSample, RadialSamples,
+    Transport,
 };
 pub use keyframe::{BodyState, EngineVersion, Keyframe, Timeline};
 pub use planet::{

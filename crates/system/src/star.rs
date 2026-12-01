@@ -217,6 +217,7 @@ fn interior(
             material: trace.record(code("material")?, Material::Plasma, causes)?,
             state: trace.record(code("state")?, MatterState::Plasma, causes)?,
             transport: Some(trace.record(code("transport")?, transport, causes)?),
+            phase: None,
         });
     }
     let samples = stellar

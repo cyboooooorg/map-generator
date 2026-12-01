@@ -97,6 +97,7 @@ mod tests {
             material: leaf(&mut trace, "test.material", material),
             state: leaf(&mut trace, "test.state", state),
             transport: transport.map(|t| leaf(&mut trace, "test.transport", t)),
+            phase: None,
         }
     }
 
