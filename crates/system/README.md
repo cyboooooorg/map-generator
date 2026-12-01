@@ -154,15 +154,17 @@ variant that carries a
 
 - `INPUTS_SCHEMA` versions the shape of the stored `Inputs`. The inputs
   are the only stored truth.
-- `ENGINE_VERSION` (8 since each gas of the air takes its heat capacity
-  at the temperature where it is used, from the NIST-JANAF tables, #828;
-  7 made the wet balance start from the last root and the condense
-  search stop at 0.01 K; 6 made the surface publish
-  its zonal and seasonal climate; 5 carried the planet chain to the
-  model, 4 classified the draw and drew spins from the trial seed, 3 was
-  the 1071 d end of compact chains) is bumped whenever a timeline or a
-  world could change for the same inputs; it invalidates the caches,
-  which are never migrated.
+- `ENGINE_VERSION` (9 since the shortwave lays ozone in every layer of
+  its column and refits the cloud albedo, its albedo lit by diffuse
+  light and its new fluxes by a direct beam, #851; 8 made each gas of
+  the air take its heat capacity at the temperature where it is used,
+  from the NIST-JANAF tables, #828; 7 made the wet balance start from
+  the last root and the condense search stop at 0.01 K; 6 made the
+  surface publish its zonal and seasonal climate; 5 carried the planet
+  chain to the model, 4 classified the draw and drew spins from the
+  trial seed, 3 was the 1071 d end of compact chains) is bumped
+  whenever a timeline or a world could change for the same inputs; it
+  invalidates the caches, which are never migrated.
 
 ## Ports
 

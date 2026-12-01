@@ -149,6 +149,38 @@ fn a_white_ground_under_a_conservative_air_reflects_everything() {
     }
 }
 
+/// The albedo is the planet's under diffuse light at the top, the
+/// set-up of a Bond albedo (`docs/science/radiative-transfer.md`, "The
+/// direct beam", the light at the top), while the beam lights the
+/// heating: over a black ground, a layer that only scatters, of vertical
+/// depth `tau`, reflects the diffuse two-stream limit `(D/2) tau / (1 +
+/// (D/2) tau)` (Meador & Weaver 1980, eqs. 25 and 26, `omega` = 1), and,
+/// under the beam, the beam's `R_dir` of the same layer.
+#[test]
+fn the_albedo_is_lit_by_diffuse_light() {
+    for tau in [0.1, 1.0] {
+        let paths = Paths::through(
+            &Air {
+                haze: (0.0, 1.0),
+                rayleigh_550: tau,
+                column: None,
+                mu0: INSOLATION_WEIGHTED_COS,
+            },
+            &[(1.0, 1.0)],
+        );
+        let a = 0.5 * DIFFUSIVITY * tau;
+        let diffuse = paths.budget(0.0, 0.0);
+        assert!(
+            (diffuse.albedo - a / (1.0 + a)).abs() < 1e-12,
+            "{diffuse:?}"
+        );
+        assert!(diffuse.air.abs() < 1e-12, "{diffuse:?}");
+        let beam = paths.budget_under_beam(0.0, 0.0);
+        let layer = beam_layer(0.0, tau, INSOLATION_WEIGHTED_COS);
+        assert!((beam.albedo - layer.ref_dir).abs() < 1e-12, "{beam:?}");
+    }
+}
+
 /// The haze and the clouds are one reflectance and transmission pair
 /// each, which says nothing of angles: the pair reflects the beam into
 /// the diffuse stream at its `r` and passes it on as a beam at its `t`,
@@ -489,10 +521,11 @@ fn the_fast_beam_layer_is_the_beam_layer() {
     }
 }
 
-/// [`Paths::fluxes`] closes on [`Paths::budget`], an identity of the
-/// adding method (the same paths, the same layers): the light going up
-/// at the top is the albedo, and the net flux at the top less that at the
-/// ground is the light the air absorbs. On Earth's air, under a clear
+/// [`Paths::fluxes`] closes on [`Paths::budget_under_beam`], an identity
+/// of the adding method (the same paths, the same layers, the same beam
+/// at the top): the light going up at the top is the albedo under the
+/// beam, and the net flux at the top less that at the ground is the light
+/// the air absorbs. On Earth's air, under a clear
 /// sky, under its clouds (the cover the climate's law gives times
 /// [`CLOUD_ALBEDO`], as the budget lays them) and under a haze.
 #[test]
@@ -520,7 +553,7 @@ fn the_fluxes_close_on_the_budget() {
         };
         let paths = Paths::through(&air, &bands);
         for cloud in [0.0, clouds] {
-            let budget = paths.budget(EARTH_GROUND_ALBEDO, cloud);
+            let budget = paths.budget_under_beam(EARTH_GROUND_ALBEDO, cloud);
             let f = Paths::fluxes(&air, &bands, EARTH_GROUND_ALBEDO, cloud);
             let top = f.pressure_bar.len() - 1;
             assert_eq!(f.pressure_bar[top], 0.0);
@@ -529,7 +562,6 @@ fn the_fluxes_close_on_the_budget() {
             assert!((f.down[top] - 1.0).abs() < 1e-12, "{haze:?} {cloud}: {f:?}");
             let net = |i: usize| f.down[i] - f.up[i];
             let (albedo, air_share) = (f.up[top], net(top) - net(0));
-            println!("{haze:?} {cloud}: {budget:?}, fluxes {albedo} {air_share}");
             assert!(
                 (albedo - budget.albedo).abs() < 1e-6,
                 "{haze:?} {cloud}: {albedo} against {budget:?}"
@@ -543,7 +575,7 @@ fn the_fluxes_close_on_the_budget() {
 }
 
 /// Without air, the fluxes have two interfaces, the ground and the top,
-/// and the light going up at the top is the budget's albedo.
+/// and the light going up at the top is the albedo under the beam.
 #[test]
 fn an_airless_body_has_two_interfaces() {
     let bands = star_bands(SOLAR_EFFECTIVE_TEMPERATURE.0, SOLAR_METALLICITY).bands;
@@ -554,7 +586,7 @@ fn an_airless_body_has_two_interfaces() {
         mu0: INSOLATION_WEIGHTED_COS,
     };
     for cloud in [0.0, 0.3] {
-        let budget = Paths::through(&air, &bands).budget(EARTH_GROUND_ALBEDO, cloud);
+        let budget = Paths::through(&air, &bands).budget_under_beam(EARTH_GROUND_ALBEDO, cloud);
         let f = Paths::fluxes(&air, &bands, EARTH_GROUND_ALBEDO, cloud);
         assert_eq!(f.pressure_bar.len(), 2, "{f:?}");
         assert_eq!((f.down.len(), f.up.len()), (2, 2), "{f:?}");

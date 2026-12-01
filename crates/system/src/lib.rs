@@ -53,6 +53,7 @@ use timeline::EngineVersion;
 /// 8: each gas of the air takes its heat capacity at the temperature where
 /// it is used, from the NIST-JANAF tables (#828): the column's adiabats at
 /// each step, the energy balance at the global mean surface temperature.
-/// 9: the shortwave lights the column with a direct beam at cos θ = 2/3,
-/// lays ozone in every layer and refits the cloud albedo to 0.326 (#851).
+/// 9: the shortwave lays ozone in every layer of its column and refits
+/// the cloud albedo to 0.321 (#851); the albedo stays lit by diffuse
+/// light, the column's new fluxes by a direct beam at cos θ = 2/3.
 pub const ENGINE_VERSION: EngineVersion = EngineVersion(9);

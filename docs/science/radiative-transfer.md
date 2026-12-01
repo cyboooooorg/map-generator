@@ -607,10 +607,37 @@ for the diffuse streams.
     $(T F_{dn,i} + R S_{i+1} + T_{dir,diff} F_{dir,i})/(1 - R A_{i+1})$
     and the upward one $A_{i+1} F_{dn,i+1} + S_{i+1}$.
 - *The angle:* a global-mean column has no Sun of its own. Cronin (2014)
-  shows that the insolation-weighted cosine, $\mu_0 = 2/3$ with the beam
-  set so that its flux times $\mu_0$ is $S_0/4$, is the least biased
-  single angle for the absorbed light; the daytime-weighted $1/2$
-  biases the albedo high (study 46, § 1).
+  takes as reference the absorption-weighted angle, the one whose albedo
+  is the planet's mean, and finds it "usually between the
+  daytime-weighted and insolation-weighted zenith angles but much closer
+  to the insolation-weighted" (abstract): 0.550 to 0.686 in his Table 1.
+  The insolation-weighted cosine, $\mu_0 = 2/3$ with the beam set so that
+  its flux times $\mu_0$ is $S_0/4$, biases the albedo by −1.40 to +0.37
+  percentage points there (−0.53 for RRTM's clear U.S. Standard
+  Atmosphere), the daytime-weighted $1/2$ by +0.56 to +7.77.
+- *The light at the top* (the user's choice at the end of #851). The
+  albedo (`Paths::budget`) is lit by diffuse light at the top, the beam
+  only the fluxes and the heating (`Paths::fluxes`), through the same
+  layers and paths: only the light at the top differs.
+  - Diffuse light from every direction is the exact set-up of a Bond
+    albedo, the planet's spherical albedo (above). A single beam at
+    $\mu_0 = 2/3$ falls 0.0075 below the exact column's clear-sky albedo
+    of Earth (study 34, issue #727), and Cronin (2014, § 5) finds that,
+    under clouds, "a single value of μ cannot simultaneously match both
+    the planetary albedo and the partitioning of absorbed shortwave
+    radiation". The beam stays for the heating, which needs the light's
+    path through each layer.
+  - What the two differ by, on Earth's all-sky column at 288 K (its
+    ground 0.1448, its cloud cover 0.6816 times `CLOUD_ALBEDO` 0.321, the
+    300 DU, the table's Sun, 340.25 W/m²): under diffuse light the Bond
+    albedo is 0.29314 and the air absorbs 0.17212 of the light, 58.56
+    W/m²; under the beam the albedo is 0.29092 and the heating sums to
+    0.16764, 57.04 W/m². The beam's heating takes 1.52 W/m² less than
+    the albedo's column says the air absorbs. Under a clear sky the two
+    albedos are 0.15643 and 0.15296, the air's shares 0.18682 and
+    0.18173 (1.73 W/m² apart). A departure, for the
+    radiative-convective equilibrium of #852 to reconcile when it reads
+    the heating.
 - *The pairs with no angle:* the haze on top and the water clouds' layer
   are each one calibrated reflectance and transmission pair, which says
   nothing of angles. They reflect the beam into the diffuse stream at
@@ -631,17 +658,24 @@ for the diffuse streams.
   layer, merged with the CO₂ and the water under the same overlap as the
   gases'. Ozone at the top of the air alone would have heated the
   stratosphere's levels as if they sat under all of it.
-- *The fluxes at every level* (`Paths::fluxes`): the same paths and
-  weights as the albedo, by the adding method, give the downward and the
-  upward flux at each interface of the column, from which the heating of
-  a layer follows. The light reflected at the top is `Paths::budget`'s
-  albedo, and the light the air absorbs is the net flux at the top less
-  that at the ground. The heating is checked against LBLRTM on RFMIP's
-  field at present day (study 46, § 1): the mean absolute error above
-  200 hPa is 0.426 K/day, and the layer around 1 hPa is 15.0 % above
-  LBLRTM, the model Sun's ultraviolet in ozone's Hartley band, which is
-  31 % above the measured Sun's (TSIS-1). Nothing reads the fluxes in
-  the app yet: the radiative-convective equilibrium of #852 will.
+- *The fluxes at every level* (`Paths::fluxes`): the same layers, paths
+  and weights as the albedo, lit by the beam, give by the adding method
+  the downward and the upward flux at each interface of the column, from
+  which the heating of a layer follows. Under the same beam, the light
+  reflected at the top and the light the air absorbs (the net flux at
+  the top less that at the ground) are the budget's, to rounding (the
+  test `the_fluxes_close_on_the_budget`).
+  - The heating is checked against LBLRTM on RFMIP's field at present
+    day, each site lit at its own zenith angle (study 46, § 1). The
+    app's own figures: the mean absolute error above 200 hPa is
+    0.426 K/day, and the layer around 1 hPa is 15.0 % above LBLRTM.
+  - That +15 % is the sum of two errors of opposite sign, which study
+    46's probe measured on the same layer: under the measured Sun
+    (TSIS-1) it was 9.8 % under LBLRTM, an error of the model not
+    identified, and the model Sun, with 31 % more light in ozone's
+    Hartley band, raised it by 27.7 %, to +15.3 %.
+  - Nothing reads the fluxes in the app yet: the radiative-convective
+    equilibrium of #852 will.
 
 **Rayleigh scattering.** Molecules much smaller than the wavelength scatter
 light with a cross-section that falls as $\lambda^{-4}$, so the blue is
@@ -970,8 +1004,8 @@ model Sun against the measured one. The user retired it with study 35:
 two of its terms were the port's own measurements, and the one test
 left on the clear sky compares the table's Sun with the measured one on
 the same column (TSIS-1, within 0.003: 0.1579 against 0.1556 then,
-0.1372 against 0.1379 since Earth's air holds its 300 DU of ozone, in
-every layer and under the direct beam since #851),
+0.1408 against 0.1416 since Earth's air holds its 300 DU of ozone, in
+every layer since #851),
 which needs no window. The clear-sky total comes back with O₂ (#653),
 against LBLRTM on RFMIP's field (#715).
 
@@ -1003,7 +1037,8 @@ CH₄/CO₂ ratio of 0.2.
   Ramanathan 2008, scaled to 340.25), and the aerosols' 0.017 of albedo
   (a departure, decided 2026-11-25). Ozone's shortwave is modelled
   (study 34): its column against the star is a calibration, and its
-  300 DU take 10.25 W/m² of the measured Sun in Earth's clear sky,
+  300 DU take 10.25 W/m² of the measured Sun in Earth's clear sky (under
+  the beam, as the heating takes it; 10.71 under diffuse light),
   against Kiehl & Trenberth's 13.9, for reasons not known (their
   cross-sections, their geometry and the scaling from their 342 W/m²
   are candidates, none verified): see [ozone.md](ozone.md).
@@ -1094,11 +1129,11 @@ reads the forcings, never the central object's kind).
    For Earth, the ground albedo is the clear-sky surface albedo of CERES
    EBAF Ed4: 29.8 / 243.8 = 0.122 (Kato et al. 2018, Table 5). The cover
    of the same Earth gives 0.1445 with the ice weighted by sunlight
-   (0.165 counted by area, the old figure), 0.023 over it, and gave a
-   Bond albedo of 0.304 under the cloud albedo fitted over 0.122. Since
-   #705 the cloud albedo is fitted over that cover with Earth's ozone
-   (0.326 since #851), which gives 0.2932. The air's cloud, haze and deck
-   terms then add to it.
+   (0.1448 since #796's ice; 0.165 counted by area, the old figure),
+   0.023 over it, and gave a Bond albedo of 0.304 under the cloud albedo
+   fitted over 0.122. Since #705 the cloud albedo is fitted over that
+   cover with Earth's ozone (0.321 since #851), which gives 0.2931. The
+   air's cloud, haze and deck terms then add to it.
 5. **The balance** is solved for the surface temperature with the Bond
    albedo as a fixed point: the albedo reads the column (its humidity, its
    clouds), and the column reads the temperature.
@@ -1182,8 +1217,14 @@ the Bond albedo are there too (change 2b-2).
 **What the app simplifies.**
 
 - **What the shortwave column keeps of the diffuse one** (#851 gave it a
-  direct beam at $\mu_0 = 2/3$, ozone in every layer and its fluxes at
-  every level, in "The shortwave half").
+  direct beam at $\mu_0 = 2/3$ for its heating, ozone in every layer and
+  its fluxes at every level, in "The shortwave half").
+  - *The albedo and the heating are lit differently.* The albedo is lit
+    by diffuse light, the exact set-up of a Bond albedo; the heating by
+    the beam. On Earth's all-sky column the beam's heating sums to
+    57.04 W/m², 1.52 less than the 58.56 W/m² the albedo's column
+    absorbs ("The direct beam", the light at the top). #852 reconciles
+    them.
   - *The haze and the clouds carry no angle.* Each is one calibrated
     reflectance and transmission pair: it reflects the beam into the
     diffuse light and passes it on as a beam at its transmission, with
@@ -1336,10 +1377,12 @@ the Bond albedo are there too (change 2b-2).
     figure as the column's test profile, which the paper takes from
     observed hemispheric means (read in study 33; *Water: saturation,
     humidity and the limit*).
-  - *Cloud albedo.* The water clouds reflect 0.326 of the light falling on their
+  - *Cloud albedo.* The water clouds reflect 0.321 of the light falling on their
     share of the sky, fitted by bisection so that Earth's Bond albedo is 0.293
-    (Stephens et al. 2015; 0.32566, kept 0.326, gives 0.29315 since #851's
-    direct beam and layered ozone, which took the 0.322 of #705 to 0.29137;
+    (Stephens et al. 2015; 0.32069, kept 0.321, gives 0.29314 since #851,
+    whose albedo lit by diffuse light took the 0.326 of its first refit,
+    under the beam, to 0.29535; the beam and the layered ozone had taken
+    the 0.322 of #705 to 0.29137;
     0.32233, kept 0.322, gave 0.29286 before, the same after #704's lines and
     the infrared emissivity, checked 2026-11-27), over the ground
     Earth's own cover gives it at 288 K, 0.1448 since #796 (0.1445 at the
@@ -1392,10 +1435,10 @@ the Bond albedo are there too (change 2b-2).
   - *No ozone* (in the app since #653's first pull request). With 300 DU (Kim &
     Ramanathan 2008, Table 2) as a pure absorber above the column, with the
     cross-sections of Serdyuchenko et al. (2014) at 223 K and TSIS-1: 0.1409
-    (−0.0145) in the study's probe, 0.1411 in the app then (0.1379 since #851,
-    which lays the ozone in every layer under the direct beam), the ozone
+    (−0.0145) in the study's probe, 0.1411 in the app then (0.1416 since #851,
+    which lays the ozone in every layer), the ozone
     absorbing 10.8 W/m² of 340.25 (10.83 in the app then, 10.25 since
-    #851; Kiehl & Trenberth give 13.9, scaled, for reasons not known:
+    #851 under the beam; Kiehl & Trenberth give 13.9, scaled, for reasons not known:
     their cross-sections, their geometry and the scaling from
     their 342 W/m² are candidates, none verified). ±30 DU moves the top of the
     atmosphere by ±0.17 W/m² in the study and by 0.2 in Kim & Ramanathan's Table
@@ -1417,8 +1460,11 @@ the Bond albedo are there too (change 2b-2).
     the bands, with TSIS-1 and ozone, the exact column adds +0.0028. The
     diffuse geometry is not the cause: it is the exact set-up for a Bond
     albedo, and a single direct beam at μ₀ = 2/3 (the insolation-weighted
-    angle, Cronin 2014) falls 0.0075 below the exact value. The error of
-    treating Rayleigh light as scalar was not quantified. Issue #727.
+    angle, Cronin 2014) falls 0.0075 below the exact value. That bias is
+    why the albedo stays lit by diffuse light since #851, the beam only
+    lighting the heating ("The direct beam", the light at the top). The
+    error of treating Rayleigh light as scalar was not quantified. Issue
+    #727.
   - *Together:* 0.1701 − 0.0147 − 0.0145 − 0.0018 + 0.0028 ≈ 0.142, at the
     top of the aerosol-free window (0.129-0.142). The window the test
     took, now retired, is above.

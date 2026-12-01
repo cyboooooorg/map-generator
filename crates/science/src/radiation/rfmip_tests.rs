@@ -346,7 +346,9 @@ impl Field {
                     column: Some(&column),
                     mu0: site.mu0,
                 };
-                let budget = Paths::through(&air, &bands).budget(site.albedo, 0.0);
+                // The light absorbed, lit as the reference lights the site:
+                // by the beam at its own zenith angle.
+                let budget = Paths::through(&air, &bands).budget_under_beam(site.albedo, 0.0);
                 site.weight * site.sunlight * budget.air
             })
             .sum()

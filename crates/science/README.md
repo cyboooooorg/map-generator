@@ -187,7 +187,7 @@ column laid out on Earth's AFGL shape, continua, pairs, clouds; past
 `skin_temperature`; `radiation::clouds::cloud_cover`; `science::volatiles`: CO₂,
 methane, nitrogen and argon saturation. Shortwave: `albedo::shortwave_budget`
 (Bond albedo and absorbed light, for a star's temperature and metallicity,
-with the Sun as a direct beam at cos θ = 2/3 since #851; the
+lit by diffuse light at the top, the set-up of a Bond albedo; the
 caller owns the `ShortwaveCache`), `starlight` (the star's spectrum, from
 `data/stellar-spectra.tsv`), `shortwave` (`data/shortwave.bin`), `ozone`
 (`ozone_column`, an oxygen air's ozone under its star, and its

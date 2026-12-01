@@ -13,9 +13,13 @@
 //! stacked by adding ([`Stack`]). The haze on top and the water clouds
 //! at their tops are pairs that pass the beam on at their transmission
 //! ([`Stack::over`]). The same layers give the light reflected and
-//! absorbed ([`Paths::budget`], folded into stacks) and the fluxes at
-//! every interface of the column ([`Paths::fluxes`], by the adding
-//! method's recursion), from which the heating at each level follows.
+//! absorbed ([`Paths::budget`], folded into stacks), lit by diffuse light
+//! at the top, the set-up of a Bond albedo, and the fluxes at every
+//! interface of the column ([`Paths::fluxes`], by the adding method's
+//! recursion), lit by the beam, from which the heating at each level
+//! follows. Only the light at the top differs between the two: the air
+//! absorbs a little more under diffuse light than the beam's heating sums
+//! to (`docs/science/radiative-transfer.md`, "The direct beam").
 //!
 //! Within a band, ozone's, CO2's and water's g-points overlap at random,
 //! as in the longwave column (Lacis & Oinas 1991, *JGR* 96, 9027): each
@@ -302,10 +306,12 @@ pub(crate) fn layer_fast(absorption: f32, scattering: f32) -> (f32, f32) {
 
 /// Source: Cronin 2014 (*J. Atmos. Sci.* 71, 2994,
 /// doi:10.1175/JAS-D-13-0392.1, insolation-weighted cosine of the
-/// zenith angle): the single `μ₀` of a global-mean column least biased
-/// in the light it absorbs, with the beam set so that its flux times
-/// `μ₀` is `S₀/4` (`docs/science/radiative-transfer.md`, "The direct
-/// beam", the angle).
+/// zenith angle): the single `μ₀` of a global-mean column, with the beam
+/// set so that its flux times `μ₀` is `S₀/4`, much closer than the
+/// daytime-weighted 1/2 to the angle that gives the planet's mean
+/// absorbed light (0.550 to 0.686 in his Table 1;
+/// `docs/science/radiative-transfer.md`, "The direct beam", the angle).
+/// It lights the heating ([`Paths::fluxes`]), not the albedo.
 pub(crate) const INSOLATION_WEIGHTED_COS: f64 = 2.0 / 3.0;
 
 /// Source: Meador & Weaver 1980 (*J. Atmos. Sci.* 37, 630), `γ₃`, the
@@ -537,9 +543,23 @@ impl Stack {
         }
     }
 
+    /// Over a ground of albedo `ground`, lit by diffuse light at its top
+    /// (the set-up of a Bond albedo, [`Paths::budget`]): the share of the
+    /// light reflected to space, and the share the ground absorbs.
+    pub(crate) fn on_diffuse(self, ground: f64) -> (f64, f64) {
+        let bounce = bounce(self.up, ground);
+        (
+            self.down + self.through * self.through * ground * bounce,
+            self.through * (1.0 - ground) * bounce,
+        )
+    }
+
     /// Over a ground of albedo `ground`, which reflects the beam and the
-    /// diffuse light alike: the share of the beam reflected to space, and
-    /// the share the ground absorbs.
+    /// diffuse light alike, lit by the beam at its top: the share of the
+    /// beam reflected to space, and the share the ground absorbs (the
+    /// tests' [`Paths::budget_under_beam`]; the heating under the beam is
+    /// [`Paths::fluxes`]'s).
+    #[cfg(test)]
     pub(crate) fn on(self, ground: f64) -> (f64, f64) {
         let bounce = bounce(self.up, ground);
         // The diffuse light coming down onto the ground, then all of it.
@@ -1064,10 +1084,11 @@ impl Paths {
     /// no air, the top and the ground. The haze on top counts in the top
     /// piece. At the cloud tops, the fluxes are those above the clouds'
     /// layer, which absorbs nothing, so that the net flux is the same
-    /// under it. The paths and their weights are [`Paths::through`]'s, so
-    /// that the light reflected at the top is [`Paths::budget`]'s albedo
-    /// and the light the air absorbs, the net flux at the top less that
-    /// at the ground, its `air`.
+    /// under it. The layers, the paths and their weights are
+    /// [`Paths::through`]'s, lit by the beam at [`Air::mu0`]: the light
+    /// reflected at the top and the light the air absorbs (the net flux
+    /// at the top less that at the ground) are the budget under the beam,
+    /// not [`Paths::budget`]'s, which is lit by diffuse light.
     #[cfg_attr(
         not(test),
         expect(
@@ -1110,8 +1131,30 @@ impl Paths {
 
     /// The [`Budget`] of these paths over a ground of albedo `ground`,
     /// with the water clouds' layer of reflectance `cloud` at the cloud
-    /// tops.
+    /// tops, lit by diffuse light at the top: the exact set-up of a Bond
+    /// albedo, which a single beam at [`INSOLATION_WEIGHTED_COS`] biases
+    /// (0.0075 low on Earth's clear sky against an exact column, Wiki
+    /// study 34, issue #727; under clouds no single angle gives both the
+    /// albedo and the split of the absorbed light, Cronin 2014, § 5). The
+    /// heating at each level is lit by the beam ([`Paths::fluxes`]);
+    /// `docs/science/radiative-transfer.md`, "The direct beam", the light
+    /// at the top, gives what the two differ by.
     pub(crate) fn budget(&self, ground: f64, cloud: f64) -> Budget {
+        self.sum(ground, cloud, Stack::on_diffuse)
+    }
+
+    /// The [`Budget`] of these paths lit by the beam at the top
+    /// ([`Air::mu0`]): the totals of [`Paths::fluxes`], which the tests
+    /// close it on, and the light the air absorbs at each RFMIP site's own
+    /// zenith angle (`rfmip_tests.rs`).
+    #[cfg(test)]
+    pub(crate) fn budget_under_beam(&self, ground: f64, cloud: f64) -> Budget {
+        self.sum(ground, cloud, Stack::on)
+    }
+
+    /// The budget of the paths over `ground` under `cloud`, each path's
+    /// stack lit at its top as `on` lights it.
+    fn sum(&self, ground: f64, cloud: f64, on: impl Fn(Stack, f64) -> (f64, f64)) -> Budget {
         let cloud = cloud.clamp(0.0, 1.0);
         let mut out = Budget {
             albedo: 0.0,
@@ -1119,7 +1162,7 @@ impl Paths {
         };
         for (weight, above, below) in &self.paths {
             let stack = above.over(cloud, 1.0 - cloud).then(*below);
-            let (a, ground) = stack.on(ground);
+            let (a, ground) = on(stack, ground);
             out.albedo += weight * a;
             out.air += weight * (1.0 - a - ground);
         }
