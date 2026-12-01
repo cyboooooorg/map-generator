@@ -39,15 +39,14 @@
 //! no source resolves it and it is not iterated.
 //!
 //! The energy-flux equator (study 44 § 4) is the argmax of `T̄`, so `g_ms
-//! = h_T − h > 0` by construction: it is found from the step's Legendre
-//! modes of `T̄`, as the warmest local maximum, every root of `F` where it
-//! turns northward (bracketed by band edges, the poles included, and
-//! bisected to the resolution of `x`) and each pole `F` runs away from,
-//! with `T̄(x₀)` read from the modes at `x₀`. Choices of this module where
-//! the study is silent: the north wins a tie; with no candidate (`T̄`
-//! flat), the warmer pole, the north on a tie. Should the stability still
-//! fail at an edge (a maximum between two edges where `F` keeps its sign),
-//! no cycle is published. Where the temperature at `x₀` is past boiling
+//! = h_T − h > 0` by construction: `T̄` is a polynomial in `x` (the step's
+//! Legendre modes), so its global maximum over `[−1, 1]` is the warmest of
+//! the poles and of every real root of `∂T̄/∂x`, all found by splitting
+//! `[−1, 1]` at the roots of the next derivative and bisecting each
+//! monotone piece (to the resolution of `x`), with `T̄` read from the
+//! modes there. The module's choice where the study is silent: the north
+//! wins a tie. The stability is still checked: should it fail at an edge
+//! (unreachable), no cycle is published. Where the temperature at `x₀` is past boiling
 //! (`e_s ≥ p_s`, a hot summer band), `h_T` is read at the boiling point of
 //! the surface pressure, the limit of `1.06 h(x₀)` as `x₀`'s temperature
 //! reaches it; an edge past boiling carries no water and reads no `h`, so
@@ -55,8 +54,8 @@
 //! h_b` there.
 
 use super::diffusion::EARTH_ANGULAR_VELOCITY;
-use super::insolation::{MODES, legendre, legendre_slope};
-use super::seasonal::{Profile, SEASON_STEPS, ZONAL_BANDS, ZONAL_EDGES};
+use super::insolation::{MODES, legendre};
+use super::seasonal::{Profile, SEASON_STEPS, ZONAL_BANDS};
 use crate::constants::{DAY, MOLAR_GAS_CONSTANT, PASCALS_PER_BAR, STANDARD_ATMOSPHERE};
 use crate::radiation::gases::{H2O_MOLAR_MASS, PartialPressures};
 use crate::units::{
@@ -369,80 +368,113 @@ fn mean_at(modes: &[f64; MODES], x: f64) -> f64 {
         .sum()
 }
 
-/// The direction of the northward flux at `x` from `T̄`'s `modes`: `F`
-/// over `D`, `−(1 − x²) ∂T̄/∂x` ([`legendre_slope`]), inside `(−1, 1)`;
-/// at a pole, where `F` is 0, `−∂T̄/∂x`, the direction `F` takes off the
-/// pole, from `P′ₙ(±1) = (±1)ⁿ⁺¹ n(n + 1)/2` (a definition: the
-/// derivative of a Legendre polynomial at its ends).
-fn flux_direction(modes: &[f64; MODES], x: f64) -> f64 {
-    let slope = |n: usize| {
-        if x.abs() < 1.0 {
-            legendre_slope(n, x)
-        } else {
-            let sign = if x > 0.0 || n % 2 == 1 { 1.0 } else { -1.0 };
-            sign * (n * (n + 1)) as f64 / 2.0
+/// The monomial coefficients of `T̄ = Σ aₙ Pₙ(x)`, lowest degree first,
+/// from the monomial coefficients of each `Pₙ` (Definition: Bonnet's
+/// recurrence `(k + 1) Pₖ₊₁ = (2k + 1) x Pₖ − k Pₖ₋₁` on the coefficients).
+/// `Pₙ` holds only powers of the parity of `n`, so mirrored modes give
+/// exactly the mirrored coefficients.
+fn monomial(modes: &[f64; MODES]) -> [f64; MODES] {
+    let mut p = [[0.0; MODES]; MODES];
+    p[0][0] = 1.0;
+    p[1][1] = 1.0;
+    for k in 1..MODES - 1 {
+        for j in 0..MODES {
+            let shifted = if j > 0 { p[k][j - 1] } else { 0.0 };
+            p[k + 1][j] = ((2 * k + 1) as f64 * shifted - k as f64 * p[k - 1][j]) / (k + 1) as f64;
         }
-    };
-    -modes
-        .iter()
+    }
+    std::array::from_fn(|j| modes.iter().zip(&p).map(|(a, pn)| a * pn[j]).sum())
+}
+
+/// The polynomial of monomial coefficients `c` (lowest first) at `x`, by
+/// Horner's scheme.
+fn horner(c: &[f64], x: f64) -> f64 {
+    c.iter().rev().fold(0.0, |acc, a| acc * x + a)
+}
+
+/// The derivative of the polynomial `c`.
+fn derivative(c: &[f64]) -> Vec<f64> {
+    c.iter()
         .enumerate()
-        .map(|(n, a)| a * slope(n))
-        .sum::<f64>()
+        .skip(1)
+        .map(|(k, a)| k as f64 * a)
+        .collect()
 }
 
-/// The root of `F` between `south` and `north`, where it runs from `≤ 0`
-/// to `> 0`, by bisection to the resolution of an `f64` `x`: halving
-/// stops when no `f64` lies strictly between the two ends. A mirrored
-/// bracket gives the mirrored root exactly.
-fn flux_root(modes: &[f64; MODES], mut south: f64, mut north: f64) -> f64 {
-    if flux_direction(modes, south) == 0.0 {
-        return south;
+/// The root of `c` in `[a, b]`, where it is monotone: an end where it is
+/// 0, else, where it changes sign, the bisected root, to the resolution
+/// of an `f64` `x` (halving stops when no `f64` lies strictly between the
+/// two ends; the midpoint is symmetric, so a mirrored interval gives the
+/// mirrored root exactly); `None` where it keeps its sign.
+fn monotone_root(c: &[f64], a: f64, b: f64) -> Option<f64> {
+    let (fa, fb) = (horner(c, a), horner(c, b));
+    if fa == 0.0 {
+        return Some(a);
     }
+    if fb == 0.0 {
+        return Some(b);
+    }
+    if (fa < 0.0) == (fb < 0.0) {
+        return None;
+    }
+    let (mut low, mut high) = (a, b);
     loop {
-        let mid = 0.5 * (south + north);
-        if mid <= south || mid >= north {
-            return mid;
+        let mid = 0.5 * (low + high);
+        if mid <= low || mid >= high {
+            return Some(mid);
         }
-        let direction = flux_direction(modes, mid);
-        if direction == 0.0 {
-            return mid;
+        let f = horner(c, mid);
+        if f == 0.0 {
+            return Some(mid);
         }
-        if direction < 0.0 {
-            south = mid;
+        if (f < 0.0) == (fa < 0.0) {
+            low = mid;
         } else {
-            north = mid;
+            high = mid;
         }
     }
 }
 
-/// The energy-flux equator of `step`, as `(x₀, T̄(x₀))`, from `T̄`'s
-/// Legendre modes: the warmest of the candidates, each a local maximum
-/// of `T̄` (study 44 § 4: the argmax of `T̄`, so `g_ms > 0`). The
-/// candidates are every root of `F` where it turns from `≤ 0` to `> 0`
-/// going north, bracketed by two band edges (the poles included, where
-/// the sign is the one `F` takes off the pole) and found by bisection;
-/// and each pole `F` runs away from. `T̄(x₀)` is read from the modes at
-/// `x₀` itself. This module's choices, where the study is silent: the
-/// north wins a tie; with no candidate (`T̄` flat), the warmer pole, the
-/// north on a tie. A local maximum between two edges where `F` does not
-/// change sign (two roots in one band) is not a candidate:
-/// [`water_cycle`] checks the stability that follows.
+/// Every real root of the polynomial `c` in `[−1, 1]`, south to north:
+/// the roots of its derivative (found the same way, down to a constant,
+/// which has none) split `[−1, 1]` into intervals where `c` is monotone,
+/// and each holds at most one root ([`monotone_root`]). Exact up to
+/// rounding: no root is missed for lying close to another.
+fn roots(c: &[f64]) -> Vec<f64> {
+    if c.len() <= 1 {
+        return Vec::new();
+    }
+    let mut ends = vec![-1.0];
+    ends.extend(roots(&derivative(c)));
+    ends.push(1.0);
+    let mut found: Vec<f64> = Vec::new();
+    for pair in ends.windows(2) {
+        if let Some(root) = monotone_root(c, pair[0], pair[1])
+            && found.last() != Some(&root)
+        {
+            found.push(root);
+        }
+    }
+    found
+}
+
+/// The energy-flux equator of `step`, as `(x₀, T̄(x₀))`: the global
+/// maximum of `T̄` over `[−1, 1]` (study 44 § 4: the argmax of `T̄`, where
+/// `F` vanishes and runs away both ways, so `g_ms > 0`). `T̄` is a
+/// polynomial in `x` (its Legendre modes), so its maximum is at a pole or
+/// at a real root of `∂T̄/∂x`, every one of which [`roots`] finds; `T̄`
+/// is read from the modes at each. The module's choice where the study is
+/// silent: the north wins a tie (a flat `T̄`: the north pole).
 fn flux_equator(profile: &Profile, step: usize) -> (f64, f64) {
     let modes = &profile.modes[step];
-    let direction = |e: usize| flux_direction(modes, edge_x(e));
-    let at = |x: f64| (x, mean_at(modes, x));
-    let south = (direction(0) > 0.0).then(|| at(-1.0));
-    let north = (direction(ZONAL_EDGES - 1) < 0.0).then(|| at(1.0));
-    let crossings = (0..ZONAL_BANDS)
-        .filter(|&e| direction(e) <= 0.0 && direction(e + 1) > 0.0)
-        .map(|e| at(flux_root(modes, edge_x(e), edge_x(e + 1))));
+    let critical = roots(&derivative(&monomial(modes)));
     // South to north: `max_by` keeps the last of equals, the northernmost.
-    let candidates = south.into_iter().chain(crossings).chain(north);
-    let warmest = candidates.max_by(|a, b| a.1.total_cmp(&b.1));
-    warmest.unwrap_or_else(|| {
-        let (south, north) = (at(-1.0), at(1.0));
-        if north.1 >= south.1 { north } else { south }
-    })
+    std::iter::once(-1.0)
+        .chain(critical)
+        .chain(std::iter::once(1.0))
+        .map(|x| (x, mean_at(modes, x)))
+        .max_by(|a, b| a.1.total_cmp(&b.1))
+        .expect("the poles are candidates")
 }
 
 /// `h_T = 1.06 h(T̄(x₀))`; past boiling, `h` at the boiling point of
@@ -517,11 +549,11 @@ pub fn water_cycle(inputs: &WaterInputs) -> Option<Water> {
     let mut flux_equator = [0.0; SEASON_STEPS];
     for (s, x0) in flux_equator.iter_mut().enumerate() {
         let step = transport(inputs, s);
-        // `x₀` is the warmest local maximum of `T̄` and `h` grows with `T`,
-        // so `g_ms = h_T − h > 0` at every edge that has a value: this
-        // should be unreachable. Should it fail (two roots of `F` inside
-        // one band), no cycle is published rather than a Hadley branch
-        // running backwards; no fallback flux is made up.
+        // `x₀` is the global maximum of `T̄` and `h` grows with `T`, so
+        // `g_ms = h_T − h > 0` at every edge that has a value: this is
+        // unreachable. Should it fail all the same, no cycle is published
+        // rather than a Hadley branch running backwards; no fallback flux
+        // is made up.
         let stable = step.edges.iter().flatten().all(|edge| step.top > edge.h);
         debug_assert!(stable, "step {s}: a Hadley stability h_T − h ≤ 0");
         if !stable {

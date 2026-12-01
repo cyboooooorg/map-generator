@@ -233,10 +233,10 @@ appendix A.5); `eccentric_anomaly`, `true_anomaly`, `legendre`,
 poles). `seasonal::seasonal` gives a `Profile`: the land and sea
 temperatures by band and step, and for the water cycle the mean
 temperature and the northward flux at the `ZONAL_EDGES` band edges
-(`edge_mean`, `edge_flux`, 0 at the poles), the mean temperature's
-Legendre modes by step (`modes`, from which the water cycle finds the
-energy-flux equator, the argmax of `T̄`) and the absorbed sunlight by
-band and step (`absorbed`).
+(`edge_mean`, `edge_flux`, 0 at the poles), `modes[i][n]` (K, the
+coefficient of `Pₙ(x)` in `T̄ = (1 − f_W) T_L + f_W T_W` averaged over
+season step `i`; the water cycle takes the exact argmax of `T̄` from
+them) and the absorbed sunlight by band and step (`absorbed`).
 `science::energy_balance::diffusion::diffusion` scales
 Earth's `D_E` to an air, a rotation and a global mean surface temperature, at
 which the air's heat capacity is read, Earth's at

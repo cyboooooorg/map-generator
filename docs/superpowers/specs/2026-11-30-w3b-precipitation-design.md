@@ -130,12 +130,13 @@ Per band and step, in this order (page "In the app", steps 1-5):
 2. `A = s · Q Ĥ a`, the band's absorbed sunlight at the top times one
    share `s`; `LE = η A`. Polar night: `A = 0`, `E = 0`.
 3. Hadley share `w(x) = exp(−(x − x₀)² / σ_x²)`, `x₀(t)` the energy-flux
-   equator, the study's `argmax T̄`: the warmest root of `F` where it
-   turns northward, bracketed by band edges (the poles included) and
-   bisected on the step's Legendre modes of `T̄`, or a pole `F` runs
-   away from, with `T̄(x₀)` read from the modes (PR #858's second fix
-   wave: linear interpolation between edges, read at a pole, could
-   miss the maximum and run the Hadley branch backwards),
+   equator, the study's `argmax T̄`, exact: `T̄` is a polynomial in `x`
+   (the step's Legendre modes), so the warmest of the poles and of every
+   real root of `dT̄/dx`, found by splitting `[−1, 1]` at the roots of
+   the next derivative and bisecting each monotone piece, with `T̄(x₀)`
+   read from the modes (PR #858's second fix wave: edge brackets, or
+   linear interpolation read at a pole, could miss the maximum and run
+   the Hadley branch backwards),
    `σ_x = 0.6 sin Φ_w`; `h_T = 1.06 h(x₀)`, `h = c_p T + L_v RH q*`
    the moist static energy at 80 % relative humidity (`L_v` over ice
    too, so `h` grows with `T`).

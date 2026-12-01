@@ -893,3 +893,108 @@ fn the_hadley_top_is_the_warmest_point() {
     assert_finite(&water);
     assert_conserves(&water);
 }
+
+/// Definition: the critical points of [`hidden_maximum_modes`]'s `T̄`,
+/// `x`: a maximum and a minimum strictly inside band 18 (`[0, 1/18]`), and
+/// a lower maximum in band 19.
+const HIDDEN_CRITICAL: [f64; 3] = [0.002, 0.053, 0.06];
+
+/// Definition: the scale of [`hidden_maximum_modes`]'s `T̄′`, K, and its
+/// value at the south pole, K: `T̄` from about 280 to 300 K.
+const HIDDEN_SCALE: (f64, f64) = (60.0, 280.0);
+
+/// Definition: a root found to rounding: `T̄′`'s rounding at the maximum
+/// (about 1e-13 K) over its slope there (about 0.2 K), with a margin.
+const ROOT_ROUNDING: f64 = 1e-9;
+
+/// Definition: the two forms of one `T̄` agree to rounding, K (terms of
+/// about 300 K, `f64` resolution 6e-14 K, with a margin).
+const MONOMIAL_ROUNDING: f64 = 1e-9;
+
+/// The product of monomial polynomials (coefficients, lowest first).
+fn poly_mul(a: &[f64], b: &[f64]) -> Vec<f64> {
+    let mut c = vec![0.0; a.len() + b.len() - 1];
+    for (i, x) in a.iter().enumerate() {
+        for (j, y) in b.iter().enumerate() {
+            c[i + j] += x * y;
+        }
+    }
+    c
+}
+
+/// The Legendre modes of a monomial polynomial of degree at most 6, by
+/// back-substitution on the monomial coefficients of `Pₙ` (Bonnet's
+/// recurrence), checked against [`legendre`].
+fn modes_of_monomial(c: &[f64]) -> [f64; MODES] {
+    let mut p = [[0.0; MODES]; MODES];
+    p[0][0] = 1.0;
+    p[1][1] = 1.0;
+    for k in 1..MODES - 1 {
+        for j in 0..MODES {
+            let shifted = if j > 0 { p[k][j - 1] } else { 0.0 };
+            p[k + 1][j] = ((2 * k + 1) as f64 * shifted - k as f64 * p[k - 1][j]) / (k + 1) as f64;
+        }
+    }
+    let mut modes = [0.0; MODES];
+    for n in (0..MODES).rev() {
+        let above: f64 = (n + 1..MODES).map(|m| modes[m] * p[m][n]).sum();
+        modes[n] = (c.get(n).copied().unwrap_or(0.0) - above) / p[n][n];
+    }
+    for x in [-0.9, -0.3, 0.0, 0.4, 1.0] {
+        let monomial: f64 = c.iter().rev().fold(0.0, |acc, a| acc * x + a);
+        assert!(
+            (mean_at(&modes, x) - monomial).abs() <= MONOMIAL_ROUNDING,
+            "x {x}"
+        );
+    }
+    modes
+}
+
+/// `T̄` with `T̄′ = K (x − r₁)(x − r₂)(r₃ − x)(1 + x²)`, the `rᵢ`
+/// [`HIDDEN_CRITICAL`]: rising to a maximum at `r₁`, a minimum at `r₂`,
+/// both inside band 18 (`T̄′ > 0`, so `F < 0`, at both its edges), then a
+/// lower maximum at `r₃` in band 19 and falling to the north pole.
+fn hidden_maximum_modes() -> [f64; MODES] {
+    let [r1, r2, r3] = HIDDEN_CRITICAL;
+    let (k, south) = HIDDEN_SCALE;
+    let slope = [
+        [-r1, 1.0].as_slice(),
+        &[-r2, 1.0],
+        &[r3, -1.0],
+        &[1.0, 0.0, 1.0],
+    ]
+    .iter()
+    .fold(vec![k], |acc, factor| poly_mul(&acc, factor));
+    let mut t: Vec<f64> = std::iter::once(0.0)
+        .chain(slope.iter().enumerate().map(|(i, c)| c / (i + 1) as f64))
+        .collect();
+    let at_south: f64 = t.iter().rev().fold(0.0, |acc, a| -acc + a);
+    t[0] = south - at_south;
+    modes_of_monomial(&t)
+}
+
+/// A maximum of `T̄` hidden inside one band, with `F` of one sign at both
+/// its edges, is still found when it is the global one: `x₀` is at it,
+/// every edge's `g_ms` is positive and the cycle runs.
+#[test]
+fn a_maximum_inside_one_band_is_found() {
+    let modes = hidden_maximum_modes();
+    let [r1, _, r3] = HIDDEN_CRITICAL;
+    assert!(mean_at(&modes, r1) > mean_at(&modes, r3));
+    let profile = profile_of(&modes, &earth_absorbed());
+    assert!(profile.edge_flux[18][0].0 < 0.0 && profile.edge_flux[19][0].0 < 0.0);
+    let inputs = inputs(&profile, AVAILABLE_SHARE.get());
+    let step = transport(&inputs, 0);
+    assert!((step.x0 - r1).abs() <= ROOT_ROUNDING, "x₀ {}", step.x0);
+    for (e, edge) in step.edges.iter().enumerate() {
+        let Some(edge) = edge else { continue };
+        assert!(step.top - edge.h > 0.0, "edge {e}");
+    }
+    let water = water_cycle(&inputs).expect("a water cycle");
+    assert!(
+        water
+            .flux_equator
+            .iter()
+            .all(|&x| (x - r1).abs() <= ROOT_ROUNDING)
+    );
+}

@@ -153,9 +153,12 @@ pub struct Profile {
     /// The northward transport over `2πa²`, `−D (1 − x²) ∂T̄/∂x`, at the
     /// [`ZONAL_EDGES`] band edges: zero at the poles.
     pub edge_flux: Vec<[WattPerSquareMetre; SEASON_STEPS]>,
-    /// The Legendre modes 0–6 of `T̄` per step (the mean of the internal
-    /// steps' modes), K: `T̄(x) = Σ aₙ Pₙ(x)` anywhere in `[−1, 1]`, the
-    /// field [`Self::edge_mean`] and [`Self::edge_flux`] are read from.
+    /// Definition: `modes[i][n]` is `aₙ`, K, the coefficient of the
+    /// Legendre polynomial `Pₙ(x)` (`n` = 0 to 6, `x = sin φ`) in the zonal
+    /// mean `T̄ = (1 − f_W) T_L + f_W T_W` (NCC81 eq. 56), averaged over the
+    /// internal steps of season step `i`: `T̄(x) = Σ aₙ Pₙ(x)` anywhere in
+    /// `[−1, 1]`, the field [`Self::edge_mean`] and [`Self::edge_flux`] are
+    /// read from (to rounding, the profile being linear in the modes).
     pub modes: [[f64; MODES]; SEASON_STEPS],
     /// Absorbed sunlight, `Σ fluxes · distance_factor · daily_insolation
     /// · a(x)`, per band (its mean over `x`) and step (the mean of the
