@@ -357,7 +357,7 @@ After PR 1 merged (main a486d192, system 11) and a recon of
 - **No water cycle:** no precipitation fields, the non-fatal note
   `world.climate.no-water-cycle`.
 - **PNG:** one precipitation ramp on a fixed scale (worlds compare).
-  #839 (temperature ramp scaled to the body) stays out: step 42 of T0
+  #839 (temperature ramp scaled to the body) stays out: step 43 of T0
   (#602), after #798 (user, 2026-12-01).
 - **Cost:** `generation-profiler` measures the world before and after.
 - **After #869 (user, 2026-12-01).** The census failed criterion B on

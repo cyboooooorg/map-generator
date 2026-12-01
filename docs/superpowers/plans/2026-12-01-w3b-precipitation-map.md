@@ -602,8 +602,8 @@ chose:
   band's land area; bands without sea are skipped. Assert < 1 globally
   and for the bands whose centre lies within 40° S–40° N. Print beside
   Earth's 0.783 and 0.916 (GPCP v2.3 1991–2020 with the OISST mask,
-  derived in study #869). The raw ratios stay printed beside Adler et
-  al.'s 0.779 and 0.937.
+  derived in Wiki study 44 § 11, issue #869). The raw ratios stay
+  printed beside Adler et al.'s 0.779 and 0.937.
 
 Task 7 resumes after Task 8, with its docs and Wiki covering both.
 
