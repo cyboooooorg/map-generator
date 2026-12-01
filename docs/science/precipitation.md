@@ -378,7 +378,7 @@ when nothing can evaporate, $e_s \ge p_s$ in every band and step.
 
    $$W = (1 + g\, h_w)\,\exp\!\left(-\frac{h_r}{k\,H_m(T_c)}\right)$$
 
-   $$g = 0.56\ \text{km}^{-1}, \qquad k = 0.578$$
+   $$g = 0.56\ \text{km}^{-1}, \qquad k = 0.570$$
 
    $h_w$ is the cell's height above the lowest cell upwind within
    600 km, and $h_r$ the height of the highest cell upwind within 600 km
@@ -387,12 +387,15 @@ when nothing can evaporate, $e_s \ge p_s$ in every band and step.
    $1 / ((\alpha - 1/T)\,\Gamma_m)$ at the crest's temperature $T_c$, the
    band's air followed up the saturated adiabat $\Gamma_m$ from the
    datum to the crest (the engine's `radiation::column`, one code path).
-   At 1 atm and the surface, the engine's $\Gamma_m$ is 5.889 (on the
-   ice curve), 5.629, 5.285, 4.750 and 3.724 K km⁻¹ at 273, 280, 283, 288
-   and 300 K; the
-   study's $H_m$ of 2.15, 2.70, 2.94, 3.40 and 4.71 km came with its own
-   $\Gamma_m$ and are to be recomputed in PR 2 (see "What the engine
-   settled").
+   $\alpha = L / (R_v T^2)$, with $L$ the latent heat over the
+   condensate stable at $T$, sublimation's below the triple point
+   (`science::energy_balance::orography`). At 1 atm and the surface, the
+   engine's $\Gamma_m$ is 5.889 (on the ice curve), 5.629, 5.285, 4.750
+   and 3.724 K km⁻¹ at 273, 280, 283, 288 and 300 K, and its $H_m$ 2.155,
+   2.727, 2.977, 3.450 and 4.843 km, against the study's 2.15, 2.70,
+   2.94, 3.40 and 4.71 km with its own $\Gamma_m$ (see "What the engine
+   settled"). $k$ is refit on the engine's $H_m$: 0.570, against the
+   study's 0.578.
 5. *Renormalisation.* The weights of the decay and of the relief are
    applied over all the band's cells, sea included, and the cells'
    precipitation is renormalised so that the band keeps the engine's
@@ -400,7 +403,7 @@ when nothing can evaporate, $e_s \ge p_s$ in every band and step.
 
 The lee factor borrows the shape of Smith's drying ratio but is not his
 law: $k$ turns the vapour left after the crossing into a ratio of lee
-rain to windward rain. With $k = 0.578$ the factor would read as a
+rain to windward rain. With $k = 0.570$ the factor would read as a
 drying ratio of 0.87, against the measured 0.43 to 0.50 on large ranges.
 A plateau behind a range 3.5 km higher gets
 $\exp(-3.5/1.2) \approx 0.05$; with nothing higher upwind, a plateau's
@@ -488,11 +491,19 @@ Other checks (derived):
   three side by side; no source gives a tolerance, so none is
   asserted). The gap with the study
   grows with temperature (0.03 K km⁻¹ at 273 K, 0.11 at 300 K): a vapour
-  term, not the molar mass. The scale heights $H_m = 1/((\alpha - 1/T)\,
-  \Gamma_m)$ with $\alpha = L/(R_v T^2)$ listed with the study's
-  $\Gamma_m$ (2.15 to 4.71 km) are not recomputed here: they are to be
-  recomputed in PR 2 with the refit of $k$ (0.578 is the study's, fitted
-  on its $H_m$; PR 2 refits it on the engine's).
+  term, not the molar mass.
+- **The scale heights follow from the study's formula.** $H_m = 1/((\alpha
+  - 1/T)\,\Gamma_m)$ with $\alpha = L/(R_v T^2)$ and $L$ the latent heat
+  of the condensate (sublimation's at 273 K, on the ice curve as the
+  study's $\Gamma_m$ there) gives back the study's 2.15, 2.70, 2.94, 3.40
+  and 4.71 km from its own $\Gamma_m$ within 0.006 km, its rounding (the
+  test asserts 0.01 km). PR 1 found the 273 K value "about 2.45 km" and
+  concluded that the study's $H_m$ did not follow from its formula: that
+  computation took $L_v$ at 273 K, and was wrong. The engine's $H_m$
+  (2.155, 2.727, 2.977, 3.450 and 4.843 km at 273, 280, 283, 288 and
+  300 K, at 1 atm) and $k$ (0.570 against the study's 0.578) move only
+  through the engine's $\Gamma_m$. The page keeps the study's values
+  beside the engine's.
 - **$A_E$ is refit in the model that runs.** `AVAILABLE_SHARE` is 0.500
   in the engine (the share of the absorbed sunlight that is available at
   the surface; the fit gives 0.499946, kept to three decimals like the
@@ -560,8 +571,9 @@ numbers of the page are sourced, derived or definitions.
   (Patagonia), to every planet and temperature. At 2.5 km the linear
   form gives 2.40 where Daly et al.'s rates compounded would give 2.80
   to 4.08.
-- **The lee factor $k$ = 0.578.** Fitted on the Olympics' rain shadow,
-  the only measured equality, as study 43 fits its coastal reach.
+- **The lee factor $k$ = 0.570.** Fitted on the Olympics' rain shadow,
+  the only measured equality, as study 43 fits its coastal reach, with
+  the engine's $H_m$ (the study's 0.578 was fitted on its own $H_m$).
   *Searched and not found:* a sourced law for the lee's rain and any
   source for the duty factor of upslope flow.
 - **The 600 km decay and window.** The decay length is
@@ -578,34 +590,42 @@ sea level):
 
 | Range | Observed lee/windward | Crest | Base $T$ | $T_c$ | $H_m(T_c)$ | Windward weight | Model | Holds |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Olympics | 0.133 | 2.43 km | 283 K | 269.2 K | 2.09 km | 1 | 0.133 | by the fit |
-| Southern Alps | < 0.091 | 2.5 km | 283 K | 268.7 K | 2.06 km | 2.40 | 0.051 | yes |
-| Southern Andes | < 0.050 | 2.0 km | 280 K | 268.2 K | 1.98 km | 1 | 0.175 | **no** |
+| Olympics | 0.133 | 2.43 km | 283 K | 269.3 K | 2.11 km | 1 | 0.133 | by the fit |
+| Southern Alps | < 0.091 | 2.5 km | 283 K | 268.9 K | 2.09 km | 2.40 | 0.051 | yes |
+| Southern Andes | < 0.050 | 2.0 km | 280 K | 268.3 K | 2.00 km | 1 | 0.173 | **no** |
 
 The Southern Alps' windward maximum is taken at the crest, where the
 model's weight peaks ($h_w$ = 2.5 km, $h_r$ = 0, so $1 + g h_w$ = 2.40);
 the lowlands have $h_w$ = 0 and the lee lowlands $h_r$ equal to the
 crest. The model's ratio is the lee factor over the windward weight:
-$0.051 = \exp(-2.5 / (0.578 \cdot 2.06)) / 2.40$. The observed maximum
+$0.051 = \exp(-2.5 / (0.570 \cdot 2.09)) / 2.40$. The observed maximum
 lies "approximately 20 km upwind of the divide".
 
-The table keeps the study's $H_m$. The engine's $\Gamma_m$ differs (see
-"What the engine settled"): $k$ is refit on the engine's $H_m$ in PR 2.
+The table is the engine's: $T_c$ is the base's saturated air lifted to
+the crest up the column's moist adiabat
+(`radiation::column::moist_ascent`, Earth's air at 1 atm), and
+$H_m(T_c)$ the engine's scale height there, at the crest's pressure
+(0.752 bar over the Olympics). The study's table had 269.2, 268.7 and
+268.2 K and 2.09, 2.06 and 1.98 km, with its own $\Gamma_m$.
 
-The Olympics give $\exp(-2.43 / (k \cdot 2.09)) = 0.133$, so
-$k = 0.578$ and $k\,H_m = 1.21$ km there. The Southern Alps hold for
-any $k \le 0.796$ (0.066 with the eastern plains at an illustrative
-0.3 km). The southern Andes need $k \le 0.337$. With $k = 1$, uncalibrated,
-and $H_m$ at the crest's temperature as in the table, the Olympics and
-the Southern Alps come out at 0.313 and 0.124.
+The Olympics give $\exp(-2.43 / (k \cdot 2.112)) = 0.133$, so
+$k = 0.570$ (fitted 0.5704) and $k\,H_m = 1.20$ km there, the reach the
+fit sets whatever $H_m$ (the study's 0.578 and 2.09 km gave 1.21 by its
+rounding). The Southern Alps hold for any $k \le 0.787$ (0.066 with the
+eastern plains at an illustrative 0.3 km). The southern Andes need
+$k \le 0.333$. With $k = 1$, uncalibrated, and $H_m$ at the crest's
+temperature as in the table, the Olympics and the Southern Alps come out
+at 0.316 and 0.126. The study's values were $k = 0.578$, $k \le 0.796$
+and $k \le 0.337$.
 
 ### Departures
 
-- **The southern Andes' lee bound fails.** With $k = 0.578$ the model's
-  lee is 0.175 of the windward rain against an observed bound of 0.050:
-  the real shadow is 3.5 times deeper (0.270 with the Argentine lee at an
-  illustrative 0.5 km). No single $k$ satisfies the three ranges: $k$ =
-  0.337 would hold every bound but make the Olympics' lee about four
+- **The southern Andes' lee bound fails.** With $k = 0.570$ the model's
+  lee is 0.173 of the windward rain against an observed bound of 0.050:
+  the real shadow is 3.5 times deeper (0.269 with the Argentine lee at an
+  illustrative 0.5 km). The refit on the engine's $H_m$ does not change
+  it (0.175 with the study's). No single $k$ satisfies the three ranges:
+  $k$ = 0.333 would hold every bound but make the Olympics' lee about four
   times too dry, and was set aside. The Andes' crest is the lowest of the
   three and its shadow the deepest; the range's width, the wind's
   strength and its constancy are not in the law. The tier-3 census checks

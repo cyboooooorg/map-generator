@@ -246,19 +246,19 @@ which the air's heat capacity is read, Earth's at
 the air column's heat capacity at the same temperature. See [the energy balance
 page](../../docs/science/energy-balance-climate.md#the-seasons).
 
-`science::energy_balance::moisture`: the zonal water cycle of study 44 on
-the seasonal profile. `water_cycle` gives the evaporation and `P − E` by
-band and step (`None` where no band can hold water), the energy flux's
-Hadley and eddy shares carrying the latent part of the engine's own `F`;
-`hadley_edge` the descending edge of the Hadley cell (Guendelman & Kaspi
-2019, clamped to the fit's range, capped at the pole);
-`evaporation_efficiency` the Penman share `η` (Siler, Roe, Armour & Feldl
-2018); `latent_heat` the latent heat its evaporation is converted with
-(over the condensate stable at the temperature); `AVAILABLE_SHARE` the
-share of the absorbed sunlight available to evaporate, calibrated on
-Earth's 80 W m⁻² (0.500). `water_cycle` publishes no cycle should the
-Hadley branch's stability fail at an edge (unreachable by construction).
-See [the precipitation page](../../docs/science/precipitation.md).
+`science::energy_balance::moisture`: the zonal water cycle of study 44 on the
+seasonal profile. `water_cycle` gives the evaporation and `P − E` by band and
+step (`None` where no band can hold water), the energy flux's Hadley and eddy
+shares carrying the latent part of the engine's own `F`; `hadley_edge` the
+descending edge of the Hadley cell (Guendelman & Kaspi 2019, clamped to the
+fit's range, capped at the pole); `evaporation_efficiency` the Penman share `η`
+(Siler, Roe, Armour & Feldl 2018); `latent_heat` the latent heat its evaporation
+is converted with (over the condensate stable at the temperature);
+`AVAILABLE_SHARE` the share of the absorbed sunlight available to evaporate,
+calibrated on Earth's 80 W m⁻² (0.500). `water_cycle` publishes no cycle should
+the Hadley branch's stability fail at an edge (unreachable by construction).
+`orography`: the map's rain weights (inland decay, relief, `H_m`). See [the
+precipitation page](../../docs/science/precipitation.md).
 
 `science::energy_balance::spatial`: the map's laws. `lapse_share`
 (gamma(p_s): 0 at or below 0.01 bar, 0.30 at 0.5 bar, 0.50 at or above
