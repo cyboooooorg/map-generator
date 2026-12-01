@@ -9,7 +9,9 @@ use science::assert_error_codes;
 use timeline::Code;
 use world::WorldError;
 
-use crate::{CodecError, ExportError, StoreError};
+use timeline::ContractError;
+
+use crate::{CodecError, CrossSectionError, ExportError, StoreError};
 
 fn disk_full() -> io::Error {
     io::Error::other("disk full")
@@ -58,5 +60,18 @@ fn every_export_error_displays_its_code() {
         ExportError::World(_)
             => ExportError::World(missing())
             => "world.missing: field=relief.elevation",
+    });
+}
+
+#[test]
+fn every_cross_section_error_displays_its_code() {
+    assert_error_codes!(CrossSectionError {
+        CrossSectionError::Empty => CrossSectionError::Empty => "adapters.cross-section.empty",
+        CrossSectionError::Invalid(_)
+            => CrossSectionError::Invalid(ContractError::LayersNotOrdered)
+            => ContractError::LayersNotOrdered.to_string(),
+        CrossSectionError::Io(_)
+            => CrossSectionError::Io(disk_full())
+            => "adapters.cross-section.io: disk full",
     });
 }

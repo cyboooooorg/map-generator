@@ -1,0 +1,262 @@
+//! The SVG cross-section of a body: its interior layers, cut open.
+//!
+//! A half disc cut along its vertical diameter, the centre on the
+//! left, each layer a nested half disc drawn from the outside in at its
+//! true radius. A ring thinner than [`MIN_RING`] px is widened to it,
+//! inward from the surface down, so the outer radius stays exact; the
+//! legend gives every layer's true numbers and a note says when a ring
+//! was widened. Written by hand: the drawing is a few shapes and text,
+//! and the bytes depend only on the profile.
+
+use std::fmt::{self, Write as _};
+use std::io;
+use std::path::{Path, PathBuf};
+
+use timeline::{
+    ContractError, Designation, InteriorProfile, Layer, Material, MatterState, Transport,
+};
+
+use crate::store::paths::body_slug;
+use crate::store::write_atomic;
+use crate::text::layer_label;
+
+/// The drawn radius of the body, in px.
+const DISC: f64 = 240.0;
+/// The thinnest ring drawn, in px.
+const MIN_RING: f64 = 2.0;
+/// The centre of the cut, on the left edge of the half disc.
+const CENTRE_X: f64 = 40.0;
+/// The top of the half disc.
+const TOP: f64 = 70.0;
+/// The left edge of the legend.
+const LEGEND_X: f64 = 320.0;
+/// The height of a legend row.
+const ROW: f64 = 24.0;
+/// The width of the drawing.
+const WIDTH: f64 = 980.0;
+/// The fill of a material or zone the table does not know.
+const FALLBACK: &str = "#999999";
+
+/// Why a cross-section could not be drawn or written.
+#[derive(Debug)]
+pub enum CrossSectionError {
+    /// The profile has no layer.
+    Empty,
+    /// The profile breaks the contract (radii not rising from the
+    /// centre); shows the contract's code.
+    Invalid(ContractError),
+    /// The file or its directory could not be written.
+    Io(io::Error),
+}
+
+impl fmt::Display for CrossSectionError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Empty => write!(f, "adapters.cross-section.empty"),
+            Self::Invalid(error) => write!(f, "{error}"),
+            Self::Io(error) => write!(f, "adapters.cross-section.io: {error}"),
+        }
+    }
+}
+
+impl std::error::Error for CrossSectionError {}
+
+/// The SVG cross-section of `body`'s `profile`.
+///
+/// The profile is checked before anything is drawn: it fails when it
+/// has no layer or breaks the contract.
+pub fn cross_section_svg(
+    body: &Designation,
+    profile: &InteriorProfile,
+) -> Result<String, CrossSectionError> {
+    let radii = checked_radii(profile)?;
+    let outer = radii[radii.len() - 1];
+    let (drawn, widened) = drawn_radii(&radii);
+    let header = TOP + 10.0;
+    let rows = (0..radii.len()).fold(0.0, |rows, _| rows + 1.0);
+    let note = header + ROW * (rows + 1.5);
+    let height = (TOP + 2.0 * DISC + 30.0).max(note + 20.0);
+    let cy = TOP + DISC;
+
+    let mut svg = String::new();
+    let _ = writeln!(
+        svg,
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{height}" viewBox="0 0 {WIDTH} {height}" font-family="sans-serif" font-size="14">"#
+    );
+    let _ = writeln!(
+        svg,
+        r##"<rect width="100%" height="100%" fill="#ffffff"/>"##
+    );
+    let _ = writeln!(
+        svg,
+        r#"<text x="{CENTRE_X}" y="36" font-size="20" font-weight="bold">{} — interior, outer radius {} km</text>"#,
+        escape(&body.to_string()),
+        km(outer),
+    );
+    for (i, layer) in profile.layers.iter().enumerate().rev() {
+        let r = drawn[i];
+        let _ = writeln!(
+            svg,
+            r##"<path class="layer" d="M {CENTRE_X} {top} A {radius} {radius} 0 0 1 {CENTRE_X} {bottom} Z" fill="{fill}" stroke="#333333" stroke-width="0.5"><title>{label}</title></path>"##,
+            top = px(cy - r),
+            radius = px(r),
+            bottom = px(cy + r),
+            fill = colour(layer),
+            label = escape(&layer_label(layer)),
+        );
+    }
+    for (x, name) in [
+        (24.0, "Layer"),
+        (284.0, "Radii"),
+        (464.0, "Thickness"),
+        (584.0, "Share"),
+    ] {
+        let _ = writeln!(
+            svg,
+            r#"<text x="{}" y="{header}" font-weight="bold">{name}</text>"#,
+            LEGEND_X + x
+        );
+    }
+    let mut y = header;
+    for (i, layer) in profile.layers.iter().enumerate().rev() {
+        y += ROW;
+        let inner = if i == 0 { 0.0 } else { radii[i - 1] };
+        let thickness = radii[i] - inner;
+        let _ = writeln!(
+            svg,
+            r##"<g class="row"><rect x="{LEGEND_X}" y="{swatch}" width="16" height="16" fill="{fill}" stroke="#333333" stroke-width="0.5"/><text x="{label_x}" y="{y}">{label}</text><text x="{radii_x}" y="{y}">{inner}–{outer} km</text><text x="{thick_x}" y="{y}">{thickness} km</text><text x="{share_x}" y="{y}">{share}</text></g>"##,
+            swatch = y - 13.0,
+            fill = colour(layer),
+            label_x = LEGEND_X + 24.0,
+            label = escape(&layer_label(layer)),
+            radii_x = LEGEND_X + 284.0,
+            inner = km(inner),
+            outer = km(radii[i]),
+            thick_x = LEGEND_X + 464.0,
+            thickness = km(thickness),
+            share_x = LEGEND_X + 584.0,
+            share = share(thickness / outer),
+        );
+    }
+    if widened {
+        let _ = writeln!(
+            svg,
+            r#"<text x="{LEGEND_X}" y="{note}" font-style="italic">Rings thinner than {MIN_RING} px are drawn {MIN_RING} px thick; the numbers are true.</text>"#
+        );
+    }
+    svg.push_str("</svg>\n");
+    Ok(svg)
+}
+
+/// Writes the cross-section of `body` to `<out>/<body slug>-interior.svg`
+/// (`MGS-12345-b-interior.svg`), creating `out` when missing, and
+/// returns the path. The profile is drawn first: when it fails, nothing
+/// is created.
+pub fn write_cross_section(
+    out: &Path,
+    body: &Designation,
+    profile: &InteriorProfile,
+) -> Result<PathBuf, CrossSectionError> {
+    let svg = cross_section_svg(body, profile)?;
+    let path = out.join(format!("{}-interior.svg", body_slug(body)));
+    write_atomic(&path, svg.as_bytes()).map_err(CrossSectionError::Io)?;
+    Ok(path)
+}
+
+/// The outer radii in metres, checked: at least one, rising from the
+/// centre (the trace already refuses a radius that is not a number).
+fn checked_radii(profile: &InteriorProfile) -> Result<Vec<f64>, CrossSectionError> {
+    if profile.layers.is_empty() {
+        return Err(CrossSectionError::Empty);
+    }
+    profile.validate().map_err(CrossSectionError::Invalid)?;
+    let radii: Vec<f64> = profile
+        .layers
+        .iter()
+        .map(|layer| layer.outer_radius.value().0)
+        .collect();
+    if radii[0] <= 0.0 {
+        return Err(CrossSectionError::Invalid(ContractError::LayersNotOrdered));
+    }
+    Ok(radii)
+}
+
+/// The drawn radius of each layer (centre out) and whether a ring was
+/// widened: true scale, then from the surface down each ring is at
+/// least [`MIN_RING`] px thick, never below the centre.
+fn drawn_radii(radii: &[f64]) -> (Vec<f64>, bool) {
+    let outer = radii[radii.len() - 1];
+    let mut drawn: Vec<f64> = radii.iter().map(|r| r / outer * DISC).collect();
+    let last = drawn.len() - 1;
+    drawn[last] = DISC;
+    let mut widened = false;
+    for i in (0..last).rev() {
+        let limit = (drawn[i + 1] - MIN_RING).max(0.0);
+        if drawn[i] > limit {
+            drawn[i] = limit;
+            widened = true;
+        }
+    }
+    let core_too_thin = drawn[0] < MIN_RING;
+    (drawn, widened || core_too_thin)
+}
+
+/// The fill of a layer: by zone for a star, else by material and state.
+fn colour(layer: &Layer) -> &'static str {
+    if let Some(zone) = &layer.transport {
+        return match zone.value() {
+            Transport::Radiative => "#ffd34d",
+            Transport::Convective => "#ff8c1a",
+            _ => FALLBACK,
+        };
+    }
+    match (layer.material.value(), layer.state.value()) {
+        (Material::Iron, MatterState::Liquid) => "#c8643c",
+        (Material::Iron, _) => "#8c8c96",
+        (Material::Rock, MatterState::PartlyMolten) => "#c0703a",
+        (Material::Rock, MatterState::Porous) => "#b09a78",
+        (Material::Rock, _) => "#8b5a2b",
+        (Material::RockIce, _) => "#9aa5a8",
+        (Material::Water, MatterState::Solid) | (Material::Ice, _) => "#cfe8f5",
+        (Material::Water, _) => "#2f6fb3",
+        (Material::Steam, _) => "#e3e3e3",
+        (Material::Envelope, MatterState::Liquid) => "#b89a5a",
+        (Material::Envelope, _) => "#dcc48e",
+        (Material::Plasma, _) => "#ffb347",
+        _ => FALLBACK,
+    }
+}
+
+/// A length in metres as km: one decimal under 10 km, else whole.
+fn km(metres: f64) -> String {
+    let km = metres / 1000.0;
+    if km != 0.0 && km < 10.0 {
+        format!("{km:.1}")
+    } else {
+        format!("{km:.0}")
+    }
+}
+
+/// A share of the radius in percent, one decimal; "< 0.1 %" below.
+fn share(fraction: f64) -> String {
+    let percent = fraction * 100.0;
+    if percent < 0.05 {
+        "&lt; 0.1 %".to_owned()
+    } else {
+        format!("{percent:.1} %")
+    }
+}
+
+/// A coordinate with at most two decimals, trailing zeros dropped.
+fn px(value: f64) -> String {
+    let text = format!("{value:.2}");
+    text.trim_end_matches('0').trim_end_matches('.').to_owned()
+}
+
+/// Text made safe inside an SVG element or attribute.
+fn escape(text: &str) -> String {
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+}

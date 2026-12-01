@@ -74,11 +74,36 @@ the [timeline README](../timeline/README.md#error-codes)). `export` panics on a
 zero or odd `width`: callers check it (the CLI refuses it with
 `cli.world.width`).
 
+## Cross-sections
+
+`cross_section_svg(body, profile)` draws the SVG cross-section of a
+body's `InteriorProfile` (the layers only: radial profiles wait on
+#772). The body is a half disc cut along its vertical diameter, the
+centre on the left; each layer is a nested half disc at its true
+radius, coloured by material and state, or by zone for a star (its
+layers are all plasma and differ by energy transport). A layer
+thinner than 2 px is drawn 2 px thick, pushed inward from the surface
+down so the outer radius stays exact, and a note says so. The legend
+lists every layer from the surface in: its label from the English
+text catalogue (`layer_label`: "Iron, liquid", "Plasma, convective
+zone"), its inner and outer radii and thickness in km, and its share
+of the radius. The bytes depend only on the profile.
+
+`write_cross_section(out, body, profile)` writes it to
+`<out>/<body slug>-interior.svg` (`MGS-12345-b-interior.svg`) through
+the same staged write as the store, creating `out` when missing; the
+profile is checked and drawn first, so a bad profile writes nothing.
+The CLI writes one per body with `system --cross-sections DIR`.
+
+The English text catalogue (`material`, `state`, `transport`,
+`layer_label`) holds only these labels for now. A variant added to the
+contract and missing there shows its contract code.
+
 ## Error codes
 
-`CodecError`, `StoreError` and `ExportError` display a code with named
+`CodecError`, `StoreError`, `ExportError` and `CrossSectionError` display a code with named
 parameters ([format](../timeline/README.md#error-codes)); a variant
-that carries a world or
+that carries a world, contract or
 catalogue error shows that error's own code, one that carries an
 `io::Error` or a `serde_json::Error` shows its code and then that text.
 
@@ -91,6 +116,8 @@ catalogue error shows that error's own code, one that carries an
 | `adapters.store.json` | `serde_json`'s text | A stored system that is not the expected JSON |
 | `adapters.store.key-mismatch` | | A world put under a key that does not describe it |
 | `adapters.export.io` | the OS's text | An export file could not be written |
+| `adapters.cross-section.empty` | | A cross-section of a profile without layers |
+| `adapters.cross-section.io` | the OS's text | A cross-section file could not be written |
 
 ## Ports
 
