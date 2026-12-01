@@ -54,6 +54,14 @@ pub(crate) const STEP_CAP_K: f64 = 15.0;
 /// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".
 pub(crate) const TOLERANCE_SHARE: f64 = 1e-4;
 
+/// Calibration: the least tolerance, W/m², 1e-6: the probe's floor of Wiki
+/// study 46 § 2 (`column_rce.rs`, `(TOLERANCE_SHARE * olr).max(1e-6)`),
+/// so that an air that sends out next to nothing still has a tolerance
+/// a step can meet (far under Earth's 0.024 W/m² and Titan's).
+///
+/// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".
+const TOLERANCE_FLOOR_W_M2: f64 = 1e-6;
+
 /// Calibration: the most steps an equilibrium takes before it is said
 /// not to converge, 60: the probe's cap of Wiki study 46 § 2
 /// (`run_anderson(.., 15.0, 60, ..)`), five times the 12 Earth takes.
@@ -101,7 +109,8 @@ pub enum RceFailure {
     /// No air: the column has no levels.
     NoAir,
     /// The iteration stopped after `iterations` steps with a level still
-    /// gaining `residual_w_m2`, over the tolerance ([`TOLERANCE_SHARE`]).
+    /// gaining `residual_w_m2`, over the tolerance ([`TOLERANCE_SHARE`] of
+    /// the outgoing flux at the start, at least [`TOLERANCE_FLOOR_W_M2`]).
     NotConverged {
         iterations: usize,
         residual_w_m2: f64,
@@ -253,10 +262,11 @@ impl Equilibrium {
     }
 
     /// The accelerated Λ-iteration with Anderson mixing (the probe's
-    /// `run_anderson`), until no level gains more than
-    /// [`TOLERANCE_SHARE`] of the outgoing flux (a level on the adiabat
-    /// counts only a gain that would warm it), or `max_iterations` steps:
-    /// the steps it took.
+    /// `run_anderson`), until no level gains more than the tolerance,
+    /// [`TOLERANCE_SHARE`] of the outgoing flux at the start and at least
+    /// [`TOLERANCE_FLOOR_W_M2`], fixed for the solve as the probe fixes it
+    /// (a level on the adiabat counts only a gain that would warm it), or
+    /// `max_iterations` steps: the steps it took.
     fn run(&mut self, max_iterations: usize) -> Result<usize, RceFailure> {
         let n = self.pressure_bar.len() - 1;
         let mut work = SweepWork::new();
@@ -266,11 +276,15 @@ impl Equilibrium {
         let mut xs: Vec<Vec<f64>> = Vec::new();
         let mut rs: Vec<Vec<f64>> = Vec::new();
         let mut last = f64::INFINITY;
+        let mut tolerance = f64::NAN;
         for iteration in 0..=max_iterations {
             self.sweep.fluxes(&mut work, &mut fluxes);
+            if iteration == 0 {
+                tolerance = (TOLERANCE_SHARE * fluxes.outgoing).max(TOLERANCE_FLOOR_W_M2);
+            }
             self.gains(&fluxes, &mut gain);
             let residual = self.residual(&gain);
-            if residual < TOLERANCE_SHARE * fluxes.outgoing {
+            if residual < tolerance {
                 return Ok(iteration);
             }
             if iteration == max_iterations {
