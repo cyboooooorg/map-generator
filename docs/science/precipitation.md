@@ -303,23 +303,22 @@ when nothing can evaporate, $e_s \ge p_s$ in every band and step.
    branch's gross moist stability is $h_T - h$, with $h_T = 1.06\,h(x_0)$
    and $h = c_p T + L_v\,\mathrm{RH}\,q^*$ the moist static energy at
    80 % relative humidity; since $h$ grows with $T$, it is positive by
-   construction. The engine finds $x_0$ from the step's Legendre modes
-   of $\bar T$: the candidates are the local maxima of $\bar T$, every
-   root of $F$ where it turns from $\le 0$ to $> 0$ going north
-   (bracketed by two band edges, the poles included, where the sign is
-   the one $F$ takes off the pole, and bisected to the resolution of
-   $x$) and each pole $F$ runs away from; $\bar T(x_0)$ is read from the
-   modes at $x_0$ itself, and the warmest candidate wins. The engine's
-   own choices, where the study is silent: the north wins a tie, and with
-   no candidate (a flat $\bar T$) the warmer pole, the north on a tie.
+   construction. $\bar T = \sum a_n P_n(x)$ is a polynomial in $x$ (the
+   step's Legendre modes), so the engine finds its global maximum
+   exactly: the warmest of the two poles and of every real root of
+   $d\bar T/dx$ in $[-1, 1]$. The roots are found without the band
+   edges: the roots of the next derivative split $[-1, 1]$ into pieces
+   where the polynomial is monotone, each bisected for its root (to the
+   resolution of $x$), from the highest derivative down. $\bar T(x_0)$
+   is read from the modes at $x_0$ itself. The engine's own choice,
+   where the study is silent: the north wins a tie (a flat $\bar T$:
+   the north pole).
    Where $\bar T(x_0)$ is past boiling ($e_s \ge p_s$), $h_T$ is read at
    the boiling point of $p_s$, the limit of $1.06\,h(x_0)$; an edge past
    boiling carries no water and reads no $h$, so every edge that does is
-   colder and keeps $h_T - h > 0.06\,h_b$. A maximum the brackets miss
-   (two roots of $F$ inside one band) would leave $h_T - h \le 0$
-   somewhere; the engine then publishes no water cycle rather than run
-   the Hadley branch backwards (it should not happen; a debug assertion
-   guards it).
+   colder and keeps $h_T - h > 0.06\,h_b$. The engine still checks the
+   stability at every edge and publishes no water cycle should it fail,
+   which the construction makes unreachable (a debug assertion).
 
    The latent heat in $h$ is that of vaporisation, $L_v$, over ice as
    over liquid (the usual definition, AMS Glossary of Meteorology,
@@ -634,6 +633,14 @@ the Southern Alps come out at 0.313 and 0.124.
   Earth inputs the engine's $x_0$ swings to about $\pm$9.9° through the
   year, against Donohoe et al.'s observed 5.3° S to 7.2° N: a departure
   of the transport (issue #854).
+- **The moist static energy takes $L_v$ below the triple point.** So
+  that $h$ grows with $T$ and $h_T - h > 0$ by construction, $h$ uses
+  the latent heat of vaporisation over ice too (step 2). The cost, on
+  the study's Earth check: at 66.4°, below the triple point, $E - P$ is
+  −1.218 mm a day against the table's −1.16 and $P$ 1.841 against 1.80
+  (and $P$ 1.240 against 1.22 at 76.5°); with sublimation's latent heat
+  in $h$ those rows match the table within 0.006, so the study's lost
+  script likely took it.
 - **$E$ jumps to 0** where $e_s$ reaches $p_s$, from a Penman value near
   1 of $\eta$: a band or step that crosses it is discontinuous by design.
   The boiled and runaway planets have no sea anyway.
