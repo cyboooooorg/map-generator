@@ -40,7 +40,10 @@ water, along a path through the phase diagram): `Eos` (`Vinet`,
 (safeguarded Newton, bracketed between `rho0` and `100 rho0`, or the pressure
 maximum of a third-order form with `K0' < 4`); `Mix` (mass shares added by
 volume at equal pressure); `MaterialEos`, phases ordered by pressure, the last
-unbounded, built by `MaterialEos::new` so that a run-time material fits. The
+unbounded, each named by a `PhaseName` (the mineral assemblage or the ice: a
+table is positional, so the name tells index 1 of an isotherm, ice VI, from
+index 1 of the melting curve, ice III), built by `MaterialEos::new` so that a
+run-time material fits. The
 materials are `core_alloy()` (Valencia et al. 2006), `mantle()` (upper and
 lower, split at 23.83 GPa), `ice_vii()` (Seager et al. 2007), and for water:
 

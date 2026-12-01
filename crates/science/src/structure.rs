@@ -795,6 +795,7 @@ mod tests {
                 rho0: KilogramPerCubicMetre(UNIFORM_DENSITY),
                 k0: Pascal(RIGID_MODULUS),
             }),
+            name: crate::eos::PhaseName::SolidIronAlloy,
         }]);
         let s = integrate(
             &[LayerSpec {
