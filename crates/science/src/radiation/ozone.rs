@@ -223,6 +223,11 @@ impl CrossSections {
             };
             out.bands[at][band] = std::array::from_fn(|g| fields[g + 2]);
         }
+        // Coldest first, whatever the order of the rows, for `sigma`.
+        let mut order: Vec<usize> = (0..out.temperatures.len()).collect();
+        order.sort_by(|&a, &b| out.temperatures[a].total_cmp(&out.temperatures[b]));
+        out.bands = order.iter().map(|&i| out.bands[i].clone()).collect();
+        out.temperatures = order.iter().map(|&i| out.temperatures[i]).collect();
         out
     }
 
@@ -235,6 +240,27 @@ impl CrossSections {
             .position(|t| *t == t_k)
             .unwrap_or_else(|| panic!("ozone.tsv holds no {t_k} K"));
         &self.bands[i]
+    }
+
+    /// The g-points of `band` at `t_k`: linear in temperature between the
+    /// table's temperatures, held at the coldest (193 K) and the warmest
+    /// (293 K) outside them; `None` past the table's bands. The
+    /// measurements are 10 K apart, so the line is the table's only
+    /// assumption between them.
+    #[cfg_attr(not(test), expect(dead_code))]
+    pub(crate) fn sigma(&self, band: usize, t_k: f64) -> Option<[f64; G]> {
+        let last = self.temperatures.len() - 1;
+        let hi = self.temperatures.partition_point(|&t| t <= t_k);
+        if hi == 0 {
+            return self.bands[0].get(band).copied();
+        }
+        if hi > last {
+            return self.bands[last].get(band).copied();
+        }
+        let (t0, t1) = (self.temperatures[hi - 1], self.temperatures[hi]);
+        let (a, b) = (self.bands[hi - 1].get(band)?, self.bands[hi].get(band)?);
+        let f = (t_k - t0) / (t1 - t0);
+        Some(std::array::from_fn(|g| a[g] + f * (b[g] - a[g])))
     }
 }
 

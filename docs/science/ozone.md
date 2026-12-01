@@ -254,11 +254,16 @@ surface albedo raised to reproduce Earth.
   from it. The reference bodies hold no O₂ before life (planet PR 2d-4) oxygenates
   them, so a lifeless one holds no ozone.
 - **The cross-sections.** Serdyuchenko et al. 2014's file, 213 to
-  1100 nm at 223 and 233 K, reduced to the k-tables' eight g-points on
-  each of the albedo's 240 bands (sorted samples, means over the
-  g-intervals) by `tools/opacity-table --ozone` into
-  `crates/science/data/ozone.tsv` (provenance, SHA-256 and terms in
-  `crates/science/data/OPACITY.md`). A band holds no ozone past 1.1 µm
+  1100 nm at its eleven temperatures (193 to 293 K every 10 K), reduced
+  to the k-tables' eight g-points on each of the albedo's 240 bands
+  (sorted samples, means over the g-intervals) by `tools/opacity-table
+  --ozone` into `crates/science/data/ozone.tsv`, 145 889 bytes
+  (provenance, SHA-256 and terms in `crates/science/data/OPACITY.md`).
+  `CrossSections::sigma` reads it at any temperature: linear between the
+  table's temperatures, held at 193 K below and at 293 K above (the
+  measurements are 10 K apart; the line is the only assumption between
+  them). The layers still take 223 K (`OZONE_LAYER_K`) until the
+  radiative-convective loop gives each layer its own temperature. A band holds no ozone past 1.1 µm
   (the file's end) and takes the first band's values before 213 nm.
 - **The layers.** Since #851 the column lies in every layer of the
   shortwave column, laid out on the U.S. Standard profile as in the
