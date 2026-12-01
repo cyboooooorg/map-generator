@@ -206,6 +206,28 @@ mod tests {
         Ok(command)
     }
 
+    fn system_command(extra: &[&str]) -> Result<crate::system::SystemCommand, clap::Error> {
+        let mut argv = vec!["map-generator", "system"];
+        argv.extend_from_slice(extra);
+        let Command::System(command) = Cli::try_parse_from(argv)?.command else {
+            panic!("the system command");
+        };
+        Ok(command)
+    }
+
+    #[test]
+    fn system_writes_no_cross_section_by_default() {
+        assert_eq!(system_command(&[]).unwrap().cross_sections, None);
+    }
+
+    #[test]
+    fn system_takes_a_cross_sections_directory() {
+        let command = system_command(&["--cross-sections", "cuts"]).unwrap();
+        assert_eq!(command.cross_sections, Some(PathBuf::from("cuts")));
+        let error = system_command(&["--cross-sections"]).unwrap_err();
+        assert_eq!(error.kind(), ErrorKind::InvalidValue);
+    }
+
     #[test]
     fn world_flags_default() {
         let command = world_command(&["--body", "b", "--out", "o"]).unwrap();
