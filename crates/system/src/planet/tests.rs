@@ -1609,6 +1609,9 @@ fn a_warm_water_world_names_its_water_phases() {
         "{water:?}"
     );
     assert_eq!(water.last(), Some(&LiquidWater));
+    // Index 1 of the isotherm's table is ice VI, not the melting
+    // curve's ice III.
+    assert!(water.contains(&IceVi), "{water:?}");
 }
 
 #[test]
