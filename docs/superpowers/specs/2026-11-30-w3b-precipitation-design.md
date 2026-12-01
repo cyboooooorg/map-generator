@@ -357,6 +357,14 @@ After PR 1 merged (main a486d192, system 11) and a recon of
   #839 (temperature ramp scaled to the body) stays out: step 42 of T0
   (#602), after #798 (user, 2026-12-01).
 - **Cost:** `generation-profiler` measures the world before and after.
+- **After #869 (user, 2026-12-01).** The census failed criterion B on
+  MGS 20230 b (land/sea 1.165, 1.015), mostly from the planet's
+  geography (1.186 with no weights). The windward rise is measured from
+  the lowest height within 40 km (Daly et al. 2002), not from the lowest
+  point upwind, which was often the sea and boosted every plateau. The
+  census asserts the land/sea ratio at equal latitude < 1 globally and
+  at 40° S–40° N (Earth 0.783 and 0.916, GPCP v2.3), the raw ratios
+  printed beside Adler et al.'s.
 
 ## Left to the builder
 

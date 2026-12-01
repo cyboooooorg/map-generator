@@ -583,3 +583,79 @@ Per step `s`:
 6. `develop`: warn mapgen1 and mapgen3, rebuild, then the oracle
    (`world-coherence-checker`, seed 15 planet c among them) and the 2:1
    projections of the precipitation fields for the user.
+
+## Addendum after #869 (decided by the user, 2026-12-01)
+
+The tier-3 census failed criterion B on MGS 20230 b (land/sea 1.165
+globally, 1.015 at 40° S–40° N). Study #869
+(`.superpowers/sdd/2026-12-01-w3b-precipitation-map/study-869-findings.md`)
+found no source for a windward rise measured from the sea. The user
+chose:
+
+- **Windward rise from a local base, alone.** `h_w = h − base`, where
+  `base` is the lowest surface height (sea at 0) within 40 km of the
+  cell, the cell included (Daly et al. 2002, Clim. Res. 22, effective
+  terrain). There is no smoothing and no 2D/3D gate. The lee shadow
+  keeps its 600 km upwind window.
+- **Census at equal latitude.** The planet's land mean is divided by
+  its sea means at the land's own latitudes, per band, weighted by the
+  band's land area; bands without sea are skipped. Assert < 1 globally
+  and for the bands whose centre lies within 40° S–40° N. Print beside
+  Earth's 0.783 and 0.916 (GPCP v2.3 1991–2020 with the OISST mask,
+  derived in study #869). The raw ratios stay printed beside Adler et
+  al.'s 0.779 and 0.937.
+
+Task 7 resumes after Task 8, with its docs and Wiki covering both.
+
+### Task 8: a local windward base and an equal-latitude census (sonnet)
+
+**Files:**
+
+- Modify: `crates/science/src/energy_balance/orography.rs` (+ tests):
+  `pub const BASE_RADIUS: Metre = Metre(40e3)`, `Calibration:` Daly et
+  al. 2002's effective-terrain minimum "within about 40 km", a radius
+  PRISM calls "subjectively chosen" and possibly "not transferable"
+  (`docs/science/precipitation.md`, Calibrations).
+- Create: `crates/world/src/climate/terrain.rs` (+ tests), with this
+  signature:
+
+  ```rust
+  pub fn local_rise(grid: &Grid, radius: Metre, surface: &[f32], reach: Metre) -> Vec<f32>
+  ```
+
+  It returns `h_k − min(h_j)` over the cells `j` within great-circle
+  distance `reach` of `k` (`k` included), found by a walk over
+  `neighbours` that stops past `reach`.
+- Modify: `crates/world/src/climate/wind.rs`: `Upwind` loses `rise`,
+  since only the lee shadow and the crest stay upwind. Modify
+  `rain.rs` to take the rise from `local_rise(…, BASE_RADIUS)`.
+- Modify: `crates/regression/tests/climate_census.rs` (the uncommitted
+  `the_precipitation_census` in the worktree). Make the equal-latitude
+  ratios the asserts, and keep the raw ratios printed.
+
+**Tests (tier 1):**
+
+- `a_plateau_gets_no_windward_rise`: a 2000 m plateau much wider than
+  the radius. Its interior cells have rise 0, and a cell on its edge
+  slope has rise > 0.
+- `a_slope_rises_from_its_local_base`: a ramp. A cell's rise equals its
+  height minus the lowest height within the radius.
+- `the_radius_includes_the_cell`: a radius below the cell spacing gives
+  rise 0 everywhere.
+- Update the rain tests that relied on the old rise. The windward cell
+  of a ridge still gets more than its lee.
+
+Then run `mise run ci`. Run the census once and save it as `census.txt`:
+
+```bash
+cargo nextest run -p regression --run-ignored only \
+  the_precipitation_census --no-capture
+```
+
+If an equal-latitude ratio is ≥ 1, stop and report; do not tune.
+Commit:
+
+- `feat(science)!: measure the windward rise from a local base (#869)`
+  for the science and world change;
+- `test(regression): census the land and sea rain of the reference worlds`
+  for the census.
