@@ -7,9 +7,11 @@
 
 use regression::references;
 use science::units::Metre;
-use timeline::{BodyState, ZONAL_BANDS};
+use timeline::{BodyState, SEASON_STEPS, ZONAL_BANDS};
 use world::Values;
-use world::climate::{BAND_WIDTH, band_of, coast_factors};
+use world::climate::{
+    BAND_WIDTH, Forcing, band_of, coast_factors, precipitation, precipitation_fields,
+};
 use world::grid::Grid;
 use world::relief::generate;
 
@@ -84,4 +86,174 @@ fn the_coast_factor_census() {
         worst.0, worst.1, worst.2
     );
     assert!(worst.0.is_finite(), "a coast factor is not finite");
+}
+
+/// Source: Adler et al. 2018, Table 1 (GPCP, land and ocean 40 degrees S
+/// to 40 degrees N, mm/day): 2.25 over land and 2.89 over ocean globally,
+/// 2.81 and 3.00 between 40 degrees S and 40 degrees N.
+const ADLER_GLOBAL: (f64, f64) = (2.25, 2.89);
+/// Source: Adler et al. 2018, Table 1, same table, 40 degrees S to 40
+/// degrees N.
+const ADLER_TROPICS: (f64, f64) = (2.81, 3.00);
+/// Source: Earth's land mean over the ocean mean at the land's own
+/// latitudes (per 2.5 degree row, the ocean row mean weighted by the
+/// row's land area, rows without ocean excluded), 90 degrees S to 90
+/// degrees N and 40 degrees S to 40 degrees N: derived from GPCP v2.3
+/// monthly precipitation 1991-2020 with the NOAA OISST land-sea mask,
+/// study #869.
+const EARTH_EQUAL_LATITUDE: (f64, f64) = (0.783, 0.916);
+/// Definition: `sin 40 degrees`, the edge of the tropics' belt in
+/// `x = sin φ`.
+const TROPICS_X: f64 = 0.642_787_609_686_539_3;
+
+#[test]
+#[ignore = "heavy: generates the 15 km worlds of the reference planets"]
+fn the_precipitation_census() {
+    for reference in references() {
+        for timeline in &reference.timelines[1..] {
+            let BodyState::Planet(state) = timeline.keyframes[0].state() else {
+                continue;
+            };
+            if state.surface.is_none() {
+                continue;
+            }
+            let radius = Metre::from(*state.bulk.radius.value());
+            let grid = Grid::for_radius(radius, CELL);
+            let relief = generate(state, timeline.seed, &grid).unwrap();
+            let (Values::F32(height), Values::U8(sea)) =
+                (&relief.height.values, &relief.sea.values)
+            else {
+                panic!("the height is f32 and the sea mask u8")
+            };
+            let name = format!("{} (seed {})", timeline.body, reference.inputs.seed.get());
+            let Ok(forcing) = Forcing::read(state) else {
+                println!("{name}: no zonal climate, skipped");
+                continue;
+            };
+            let Some(rain) = precipitation(&forcing, &grid, radius, height, sea) else {
+                println!("{name}: no water cycle, skipped");
+                continue;
+            };
+            let water = forcing.water.as_ref().unwrap();
+            let cells = grid.cell_count();
+            let bands: Vec<usize> = (0..cells).map(|k| band_of(grid.point(k)[2])).collect();
+            // Area sums by band and step, then by band and land or sea.
+            let mut area = [0.0_f64; ZONAL_BANDS];
+            let mut sums = [[0.0_f64; SEASON_STEPS]; ZONAL_BANDS];
+            // [band][is_sea] -> (area, rain integrated over the year)
+            let mut kinds = [[(0.0_f64, 0.0_f64); 2]; ZONAL_BANDS];
+            // The same two kinds, for the tropics' belt.
+            let mut tropics = [(0.0_f64, 0.0_f64); 2];
+            for k in 0..cells {
+                let (b, a) = (bands[k], grid.area(k));
+                let kind = usize::from(sea[k] == 1);
+                area[b] += a;
+                let mut year = 0.0_f64;
+                for (s, sum) in sums[b].iter_mut().enumerate() {
+                    let flux = f64::from(rain.at(s, k));
+                    assert!(
+                        flux.is_finite() && flux >= 0.0,
+                        "{name}: cell {k} step {s} has {flux}"
+                    );
+                    *sum += a * flux;
+                    year += flux;
+                }
+                let year = year / SEASON_STEPS as f64;
+                kinds[b][kind].0 += a;
+                kinds[b][kind].1 += a * year;
+                if grid.point(k)[2].abs() <= TROPICS_X {
+                    tropics[kind].0 += a;
+                    tropics[kind].1 += a * year;
+                }
+            }
+            for b in 0..ZONAL_BANDS {
+                if area[b] == 0.0 {
+                    continue;
+                }
+                for (s, sum) in sums[b].iter().enumerate() {
+                    let mean = sum / area[b];
+                    let target = water.precipitation(b, s).0;
+                    let tolerance = if target == 0.0 { 1e-15 } else { 1e-6 * target };
+                    assert!(
+                        (mean - target).abs() <= tolerance,
+                        "{name}: band {b} step {s} averages {mean}, the engine says {target}"
+                    );
+                }
+            }
+            let (_, clamped) = precipitation_fields(&rain);
+            let land = kinds
+                .iter()
+                .map(|k| k[0])
+                .fold((0.0, 0.0), |a, c| (a.0 + c.0, a.1 + c.1));
+            let ocean = kinds
+                .iter()
+                .map(|k| k[1])
+                .fold((0.0, 0.0), |a, c| (a.0 + c.0, a.1 + c.1));
+            println!(
+                "{name}: {cells} cells of {} km, land {:.3} of the sphere, {clamped} cells clamped",
+                CELL.0 / 1e3,
+                land.0 / (4.0 * std::f64::consts::PI)
+            );
+            let mean = |t: (f64, f64)| {
+                if t.0 > 0.0 {
+                    t.1 / t.0 * 86_400.0
+                } else {
+                    f64::NAN
+                }
+            };
+            for b in 0..ZONAL_BANDS {
+                if area[b] == 0.0 {
+                    continue;
+                }
+                println!(
+                    "  band {b:2} (x from {:+.3}): land {:7.3} mm/day, sea {:7.3} mm/day",
+                    -1.0 + b as f64 * BAND_WIDTH,
+                    mean(kinds[b][0]),
+                    mean(kinds[b][1])
+                );
+            }
+            if land.0 == 0.0 || ocean.0 == 0.0 {
+                println!("  no land or no sea: the ratios are skipped");
+                continue;
+            }
+            let global = mean(land) / mean(ocean);
+            let belt = mean(tropics[0]) / mean(tropics[1]);
+            // The equal-latitude ratios: per band with land and sea, the
+            // land mean over the sea mean, weighted by the band's land
+            // area. The tropics' belt takes the bands centred within it.
+            let equal = |belt_only: bool| {
+                let (mut over, mut under) = (0.0, 0.0);
+                for (b, kind) in kinds.iter().enumerate() {
+                    let centre = -1.0 + (b as f64 + 0.5) * BAND_WIDTH;
+                    if kind[0].0 == 0.0
+                        || kind[1].0 == 0.0
+                        || (belt_only && centre.abs() > TROPICS_X)
+                    {
+                        continue;
+                    }
+                    over += kind[0].1;
+                    under += kind[0].0 * mean(kind[1]) / 86_400.0;
+                }
+                over / under
+            };
+            let (equal_global, equal_belt) = (equal(false), equal(true));
+            println!(
+                "  land/sea, equal latitude: global {equal_global:.3} (Earth {:.3}), 40S-40N {equal_belt:.3} (Earth {:.3})",
+                EARTH_EQUAL_LATITUDE.0, EARTH_EQUAL_LATITUDE.1
+            );
+            println!(
+                "  land/sea, raw: global {global:.3} (Adler {:.3}), 40S-40N {belt:.3} (Adler {:.3})",
+                ADLER_GLOBAL.0 / ADLER_GLOBAL.1,
+                ADLER_TROPICS.0 / ADLER_TROPICS.1
+            );
+            assert!(
+                equal_global < 1.0,
+                "{name}: land rains as much as the sea at equal latitude ({equal_global})"
+            );
+            assert!(
+                equal_belt < 1.0,
+                "{name}: the tropics' land rains as much as the sea at equal latitude ({equal_belt})"
+            );
+        }
+    }
 }
