@@ -10,7 +10,7 @@ issue #796) and from the map's temperature of
 [How cold is a mountaintop?](surface-temperature.md) (study 43). It
 replaces the legacy rain that
 [Why is one side of a mountain range dry?](rain-shadows.md) describes.
-[In the app](#in-the-app) says what the map will do with it.
+[In the app](#in-the-app) says what the map does with it.
 
 ## Short answer
 
@@ -232,11 +232,12 @@ evaporation "does not hold over land" (Byrne & O'Gorman 2015).
 
 ## In the app
 
-The engine part of W3b (#798, PR 1) runs; the map part (PR 2) does not
-yet. The system engine solves the zonal water cycle described below and
-the timeline publishes it; `world` publishes no precipitation yet. What
-follows is what study 44 decided, with what the engine settled; what is
-left is listed at the end.
+W3b (#798) runs: the system engine solves the zonal water cycle
+described below and the timeline publishes it (PR 1), and `world` lays
+it on the cells as the precipitation fields (PR 2). What follows is what
+study 44 decided, with what the engine and the map settled. What is
+left is in the departures at the end: the energy-flux equator against
+Donohoe et al. is issue #854.
 
 ### Where it runs
 
@@ -280,7 +281,7 @@ a planet with air but no water sea has no water cycle (`None`),
 until #855 (a dry world or another liquid's sea). It is also `None`
 when nothing can evaporate, $e_s \ge p_s$ in every band and step.
 
-### What the map will do
+### What the map does
 
 **The engine, per band and step.**
 
@@ -380,9 +381,10 @@ when nothing can evaporate, $e_s \ge p_s$ in every band and step.
 
    $$g = 0.56\ \text{km}^{-1}, \qquad k = 0.570$$
 
-   $h_w$ is the cell's height above the lowest cell upwind within
-   600 km, and $h_r$ the height of the highest cell upwind within 600 km
-   above the cell. The window includes the cell itself, so both are at
+   $h_w$ is the cell's height above the lowest cell within 40 km of it
+   (the local base, `BASE_RADIUS`, whatever the wind's direction), and
+   $h_r$ the height of the highest cell upwind within 600 km above the
+   cell. The window and the disc include the cell itself, so both are at
    least 0. $H_m(T_c)$ is the saturation scale height
    $1 / ((\alpha - 1/T)\,\Gamma_m)$ at the crest's temperature $T_c$, the
    band's air followed up the saturated adiabat $\Gamma_m$ from the
@@ -412,15 +414,95 @@ lee by the local slope; on noisy 15 km relief the slope's sign flips from
 cell to cell and a plateau became a checkerboard, so it was dropped for
 this continuous weight.
 
-**Checks, not fits.** Adler et al.'s land-to-ocean ratios (0.779
-globally, 0.937 between 40° N and 40° S) are a tier-3 census of generated
-Earth-like worlds. What counts as passing is not set by any source; the
-user decides, in the plan. For scale, a strip of land with one coast
-keeps a mean decay weight of 0.68 at 500 km, 0.29 at 2000 km and 0.12 at
-5000 km, and a 315 km strip would match Adler's global 0.78. Earth's
-continents are wider, so the decay alone would make the land drier than
-observed; the relief wets the windward slopes again and dries the lee
-further.
+**Why the windward rise starts from a local base** (study #869). A rise
+measured from the lowest cell within 600 km upwind counted a high
+plateau as one long slope, and gave every one of its cells the windward
+gain: on the first generated Earth-like planet the land's mean gain was
+1.52 and its mean rise 922 m, and its land came out wetter than its sea
+at the same latitude. The sources that measure the enhancement tie it to
+local relief or slope, not to the height above the sea:
+
+- PRISM fits the precipitation-elevation slope locally, from an
+  "effective terrain height" above a base, the lowest height within
+  about 40 km, and switches the slope off where the terrain does not
+  rise above it (Daly et al. 2002, Daly 2002's white paper, Daly et al.
+  2008).
+- On the eastern Andes the rainfall peak's elevation "is controlled by
+  base-level conditions (or minimum elevation)" (Bookhagen & Strecker
+  2008); on the Himalaya the rain tracks the relief within a few
+  kilometres, not the height (Bookhagen & Burbank 2006).
+- The upslope and linear models put the rain on the slope, $U\,\partial
+  h/\partial x$, with less vapour higher up (Roe 2005; Smith & Barstad
+  2004; Anders et al. 2006).
+- High plateaus are dry, not wet: the Tibetan Plateau gets about 20 mm
+  in the northwest to about 1900 mm in the southeast, the Altiplano 100
+  to 400 mm (Ding et al. 2021; Garreaud et al. 2010), and the Ethiopian
+  highlands' rain is "almost independent from elevation" (Nyssen et al.
+  2005). PRISM's own gradient over the central plains is 7 % per
+  kilometre (Daly et al. 2008).
+
+This answers Houze's warning: a weight proportional to the height above
+the sea is wrong on high terrain, and a weight proportional to the rise
+above the local base is 0 on the interior of a plateau wider than 40 km,
+where only its slopes rise. Sauter's gradient is kept: his slopes start
+at the sea, where a local base and the sea base are the same. Whether
+they lie within 40 km of the sea in his domain was not measured. The
+lee's shadow and crest keep the 600 km upwind window, because the lee is
+what the air has crossed, not what surrounds the cell. PRISM's gating
+(a threshold of 75 m and 250 m on the effective height, after which the
+slope applies) was not taken: the thresholds are its own empirical
+choices for a 2.5 arc-minute grid, and the base alone already removes
+the plateau's gain.
+
+**Checks, not fits.** The tier-3 census (`the_precipitation_census`,
+heavy) generates the 15 km worlds of the reference planets that have a
+water cycle and asserts, per band and step, that the area mean of the
+cells is the engine's $P$, and that every value is finite and not
+negative. It prints the land and sea means of each band, the clamped
+count, and four land-to-sea ratios. It asserts the ratio **at equal
+latitude** below 1, globally and between 40° S and 40° N (criterion B
+of the user), with Earth's as the reference: 0.783 and 0.916.
+
+The raw ratio mixes the model with the geography, so it is printed
+beside Adler et al.'s (0.779 globally, 0.937 between 40° N and 40° S)
+but not asserted: a planet whose land lies in the wet latitudes fails
+for that reason alone. The first generated planet's raw land-to-ocean
+ratio was 1.165 globally with the windward rise from the lowest cell
+upwind, with nothing but the band rain (no weight) giving 1.186. The
+equal-latitude ratio is, per band with both land and sea, the land mean
+over the sea mean, weighted by the band's land area (the planet's way
+of sampling the ocean at the land's latitudes). Earth's values were
+derived for study #869 from GPCP v2.3 (monthly long-term mean
+1991–2020, 2.5°) and the land share of each cell from the NOAA OISST
+0.25° land mask: per 2.5° row, the ocean row mean weighted by the row's
+land area, rows without ocean excluded. Earth's equal-latitude ratio is
+0.783 over the globe, 0.803 between 60° S and 60° N, 0.916 between 40° S
+and 40° N and 1.038 between 30° S and 30° N (the plain ratios: 0.745,
+0.893 and 0.989). No published per-band table was found (Adler et al.
+2012 give only 25° S to 25° N: 3.28 over land, 3.13 over ocean, a ratio
+of 1.048). The ratio of a band ranges on Earth from 0.47 to 1.57, so no
+source sets a tolerance; what the criterion keeps is the sign: Earth's
+land is drier than its ocean beyond about 30°, and wetter in the deep
+tropics, where the census does not ask for it.
+
+With the windward rise from the local base the census gives, for the
+first Earth-like planet (MGS 20230 b, the only reference with a water
+cycle):
+
+| Ratio | Planet | Reference |
+| --- | --- | --- |
+| Equal latitude, global | 0.802 | Earth 0.783 |
+| Equal latitude, 40° S–40° N | 0.805 | Earth 0.916 |
+| Raw, global | 0.964 | Adler 0.779 |
+| Raw, 40° S–40° N | 0.841 | Adler 0.937 |
+
+Both asserted ratios are under 1. The raw global ratio is also under
+1, but not by a margin any source asks for. For scale, a strip of land
+with one coast keeps a mean decay weight of 0.68 at 500 km, 0.29 at
+2000 km and 0.12 at 5000 km, and a 315 km strip would match Adler's
+global 0.78. Earth's continents are wider, so the decay alone would make
+the land drier than observed; the relief wets the windward slopes again
+and dries the lee further. Nothing was tuned to pass.
 
 ### The Earth check
 
@@ -576,6 +658,18 @@ numbers of the page are sourced, derived or definitions.
   the engine's $H_m$ (the study's 0.578 was fitted on its own $H_m$).
   *Searched and not found:* a sourced law for the lee's rain and any
   source for the duty factor of upslope flow.
+- **The 40 km radius of the local base.** `BASE_RADIUS`, from Daly et
+  al. 2002's effective terrain, which takes the lowest height "within
+  about 40 km". PRISM calls its radii "subjectively chosen" and warns
+  they "might not be transferable": Daly et al. 2002 use 40 km on a grid
+  of 2.5 arc-minutes (about 4 km), Daly et al. 2008 use 22, 11 and 15 km
+  on an 800 m grid, so the radius depends on the grid, and the 15 km
+  cell of the census is neither. The 40 km (about 2.7 cells) is the one
+  that matches the coarser grid; the 2008 radii are about one cell here,
+  too close to the grid scale. *Searched and not found:* a radius that does not
+  depend on the resolution, a threshold at which a range counts as a
+  barrier (PRISM's 75 m and 250 m are empirical by its own statement),
+  and the distance from coast to crest in Sauter's domain.
 - **The 600 km decay and window.** The decay length is
   Makarieva & Gorshkov's mean, from a weak source; the study reuses it
   as the radius of the upwind search, a use no source makes. One number,
@@ -628,8 +722,9 @@ and $k \le 0.337$.
   $k$ = 0.333 would hold every bound but make the Olympics' lee about four
   times too dry, and was set aside. The Andes' crest is the lowest of the
   three and its shadow the deepest; the range's width, the wind's
-  strength and its constancy are not in the law. The tier-3 census checks
-  it.
+  strength and its constancy are not in the law. The tier-3 census does
+  not check it: it is a check of the ratios of land to sea; the Andes'
+  bound stands as a departure of the model, read from the table above.
 - **The inland decay is one weak fit.** Five or six transects, an
   advocacy source, the same in every direction (no wind), no forest
   effect.
@@ -694,27 +789,18 @@ and $k \le 0.337$.
 - **The orographic weight.** One region's linear gradient everywhere;
   the maximum at the crest, not midway up (Houze 2012; Roe 2005's
   Southern Alps maximum is "approximately 20 km upwind of the divide");
-  no spillover over the crest; an isolated plateau rising straight from
-  the sea, with nothing higher upwind, stays wet across its whole width;
+  no spillover over the crest; the windward rise is the height above the
+  lowest cell within 40 km, so a plateau wider than that gets no
+  windward gain in its interior, and a long gentle ramp (the eastern
+  Andean flank, 150 km) only the gain of its last 40 km, where the
+  observed maximum lies on the lower or middle slope (Bookhagen &
+  Strecker 2008); PRISM's 2D and 3D gating is not taken;
   the wind is zonal only, so a range running east-west is never crossed
   and gets no orographic rain (issue #825); one wind direction per belt, so the
   Alps' maxima on both flanks are not reproduced. The drying ratio falls
   about 4 % per kelvin and depends on the range's width (Eidhammer et
   al. 2018): not in the law. Cells of 15 km are under Roe's 40 km scale
   of the upslope description.
-
-### Left to the plan of #798
-
-PR 1 settled the names, units and codes of the published fields, the
-bump of the engine version, which of $E$ and $P - E$ is stored (the
-precipitation is derived), the numerical derivative of $F_q$ at the band
-edges, the refit of $A_E$ on 80 W m⁻² in the model that runs and the
-tier-2 prints on the reference Earth-like system. PR 2 is left with: the
-interpolation of the band values on the map; the world's wind direction
-from $\Phi_w$ per cell; the weights of the decay and of the relief; the
-stored fields; the tier-3 census and what counts as passing; the refit of
-$k$ on the engine's $H_m$; the energy-flux equator by step against
-Donohoe et al. (see the departure above).
 
 ## Sources
 
@@ -863,7 +949,8 @@ Read levels are in the study's own list (study 44, Sources).
     conterminous United States", *International Journal of Climatology*
     28, 2031,
     [doi:10.1002/joc.1688](https://doi.org/10.1002/joc.1688).
-    A comparison only.
+    A comparison for the gradient; the central plains' 7 % per
+    kilometre and the 22, 11 and 15 km radii of the base (see 45).
 34. Makarieva, A. M. & Gorshkov, V. G. 2007, "Biotic pump of atmospheric
     moisture as driver of the hydrological cycle on land", *Hydrology
     and Earth System Sciences* 11, 1013–1033,
@@ -912,6 +999,52 @@ Read levels are in the study's own list (study 44, Sources).
     The closed form of $\Gamma_m$, 4.785 K km⁻¹ at 288 K and 1 atm with
     the engine's $L$, $e_s$ and $c_p$; the saturated adiabat is shallower
     than the dry one and shallows as the air warms.
+45. Daly, C., Gibson, W. P., Taylor, G. H., Johnson, G. L. & Pasteris, P.
+    2002, "A knowledge-based approach to the statistical mapping of
+    climate", *Climate Research* 22, 99–113. The effective terrain
+    height above the lowest height within about 40 km, "subjectively
+    chosen" radii (`BASE_RADIUS`). Daly, C. 2002 (written 1998),
+    "Variable influence of terrain on precipitation patterns:
+    delineation and use of effective terrain height in PRISM", Oregon
+    State University white paper, gives the same procedure.
+46. Bookhagen, B. & Strecker, M. R. 2008, "Orographic barriers,
+    high-resolution TRMM rainfall, and relief variations along the
+    eastern Andes", *Geophysical Research Letters* 35, L06403,
+    [doi:10.1029/2007GL032011](https://doi.org/10.1029/2007GL032011).
+    The rainfall peak's elevation "is controlled by base-level
+    conditions (or minimum elevation)".
+47. Bookhagen, B. & Burbank, D. W. 2006, "Topography, relief, and
+    TRMM-derived rainfall variations along the Himalaya", *Geophysical
+    Research Letters* 33, L08405,
+    [doi:10.1029/2006GL026037](https://doi.org/10.1029/2006GL026037).
+    The rain follows the relief, not the height.
+48. Anders, A. M., Roe, G. H., Hallet, B., Montgomery, D. R., Finnegan,
+    N. J. & Putkonen, J. 2006, "Spatial patterns of precipitation and
+    topography in the Himalaya", *GSA Special Paper* 398, 39–53,
+    [doi:10.1130/2006.2398(03)](https://doi.org/10.1130/2006.2398(03)).
+    The rain on the slope, not on the height.
+49. Ding, Z. et al. 2021, "Annual and seasonal precipitation and their
+    extremes over the Tibetan Plateau and its surroundings in
+    1963–2015", *Atmosphere* 12, 620. The Tibetan Plateau's 20 to
+    1900 mm.
+50. Garreaud, R. D., Molina, A. & Farias, M. 2010, "Andean uplift, ocean
+    cooling and Atacama hyperaridity: a climate modeling perspective",
+    *Earth and Planetary Science Letters* 292, 39–50. The Altiplano's
+    100 to 400 mm.
+51. Nyssen, J. et al. 2005, "Rainfall erosivity and variability in the
+    Northern Ethiopian Highlands", *Journal of Hydrology* 311, 172–187.
+    The highlands' rain "almost independent from elevation".
+52. Adler, R. F., Gu, G. & Huffman, G. J. 2012, "Estimating
+    climatological bias errors for the Global Precipitation Climatology
+    Project (GPCP)", *Journal of Applied Meteorology and Climatology*
+    51, 84–99,
+    [doi:10.1175/JAMC-D-11-052.1](https://doi.org/10.1175/JAMC-D-11-052.1).
+    Tables 1–2: 25° S to 25° N, land 3.28 and ocean 3.13 mm a day.
+53. GPCP v2.3 monthly long-term mean 1991–2020 (NOAA Physical Sciences
+    Laboratory, `precip.mon.ltm.1991-2020.nc`) and the NOAA OISST v2
+    0.25° land-sea mask (`lsmask.oisst.nc`). Earth's equal-latitude
+    ratios of land to ocean (study #869; the script is in study 44 of
+    the Wiki).
 
 The values marked "derived" were computed for study 44 from these
 sources (`precip_check.py`, not committed). The values of
