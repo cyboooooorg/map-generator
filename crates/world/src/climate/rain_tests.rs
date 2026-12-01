@@ -1,0 +1,289 @@
+use super::*;
+use crate::climate::BAND_WIDTH;
+use science::radiation::gases::Weights;
+use science::units::{Bar, Kelvin, KilogramPerSquareMetreSecond, MetrePerSecondSquared, Radian};
+use timeline::{IceEdge, SeasonalProfile, ZonalWater};
+
+const RADIUS: Metre = Metre(6.371e6);
+/// A band that sits in the westerlies, poleward of `EDGE`.
+const WESTERLY_X: f64 = 0.75;
+const EDGE: f64 = 0.5;
+
+fn centre(i: usize) -> f64 {
+    -1.0 + (i as f64 + 0.5) * BAND_WIDTH
+}
+
+/// A forcing of an Earth-like air at 1 bar whose sea rows are `sea(band)`
+/// and whose rain is `rain(band, step)`.
+fn forcing(sea: impl Fn(usize) -> f64, rain: impl Fn(usize, usize) -> f64) -> Forcing {
+    let rows = |f: &dyn Fn(usize) -> f64| {
+        (0..ZONAL_BANDS)
+            .map(|b| std::array::from_fn(|_| Kelvin(f(b))))
+            .collect::<Vec<_>>()
+    };
+    let evaporation = (0..ZONAL_BANDS)
+        .map(|b| std::array::from_fn(|s| KilogramPerSquareMetreSecond(rain(b, s))))
+        .collect();
+    let net = (0..ZONAL_BANDS)
+        .map(|_| [KilogramPerSquareMetreSecond(0.0); SEASON_STEPS])
+        .collect();
+    Forcing {
+        profile: SeasonalProfile::new(rows(&|_| 288.0), rows(&sea)).unwrap(),
+        ice_edge: IceEdge::None,
+        lapse: 0.0,
+        water: Some(ZonalWater::new(evaporation, net, Radian(EDGE)).unwrap()),
+        air: Weights {
+            n2: 0.78,
+            o2: 0.21,
+            ar: 0.01,
+            ..Weights::default()
+        },
+        pressure: Bar(1.0),
+        gravity: MetrePerSecondSquared(9.81),
+    }
+}
+
+/// A rain that varies with band and step, always positive.
+fn varied(b: usize, s: usize) -> f64 {
+    2e-5 + 1e-6 * (b % 5) as f64 + 1e-7 * s as f64
+}
+
+fn longitude(grid: &Grid, k: usize) -> f64 {
+    let p = grid.point(k);
+    p[1].atan2(p[0])
+}
+
+/// Land inside a wide continent (longitude within one radian of 0), sea
+/// elsewhere.
+fn continent(grid: &Grid) -> Vec<u8> {
+    (0..grid.cell_count())
+        .map(|k| u8::from(longitude(grid, k).abs() >= 1.0))
+        .collect()
+}
+
+/// A ridge of `metres` on the land cells of longitude within 0.1 rad of 0
+/// and `x` within 0.1 of `WESTERLY_X`; the cells of `sea` stay at 0.
+fn ridge(grid: &Grid, sea: &[u8], metres: f32) -> Vec<f32> {
+    (0..grid.cell_count())
+        .map(|k| {
+            let on = sea[k] == 0
+                && longitude(grid, k).abs() < 0.1
+                && (grid.point(k)[2] - WESTERLY_X).abs() < 0.1;
+            if on { metres } else { 0.0 }
+        })
+        .collect()
+}
+
+/// A sea with one land strip, a ridge on it, in the westerlies.
+fn strip(grid: &Grid) -> (Vec<u8>, Vec<f32>) {
+    let sea: Vec<u8> = (0..grid.cell_count())
+        .map(|k| u8::from(longitude(grid, k).abs() >= 0.1))
+        .collect();
+    let height = ridge(grid, &sea, 2000.0);
+    (sea, height)
+}
+
+/// The cells of the band of `WESTERLY_X` within 0.03 of it, as
+/// `(longitude, cell)` sorted west to east.
+fn parallel(grid: &Grid) -> Vec<(f64, usize)> {
+    let mut cells: Vec<(f64, usize)> = (0..grid.cell_count())
+        .filter(|&k| (grid.point(k)[2] - WESTERLY_X).abs() < 0.03)
+        .map(|k| (longitude(grid, k), k))
+        .collect();
+    cells.sort_by(|a, b| a.0.total_cmp(&b.0));
+    cells
+}
+
+fn band_means(rain: &Rain, grid: &Grid, step: usize) -> (Vec<f64>, Vec<f64>) {
+    let (mut sum, mut area) = (vec![0.0; ZONAL_BANDS], vec![0.0; ZONAL_BANDS]);
+    for k in 0..grid.cell_count() {
+        let b = band_of(grid.point(k)[2]);
+        sum[b] += grid.area(k) * f64::from(rain.at(step, k));
+        area[b] += grid.area(k);
+    }
+    (sum, area)
+}
+
+fn assert_bands_kept(forcing: &Forcing, rain: &Rain, grid: &Grid) {
+    let water = forcing.water.as_ref().unwrap();
+    for k in 0..grid.cell_count() {
+        for s in 0..SEASON_STEPS {
+            let v = rain.at(s, k);
+            assert!(v.is_finite() && v >= 0.0, "cell {k} step {s}: {v}");
+        }
+    }
+    let mut checked = 0;
+    for s in 0..SEASON_STEPS {
+        let (sum, area) = band_means(rain, grid, s);
+        for b in (0..ZONAL_BANDS).filter(|&b| area[b] > 0.0) {
+            let want = water.precipitation(b, s).0;
+            let got = sum[b] / area[b];
+            assert!((got - want).abs() <= 1e-6 * want, "band {b} step {s}");
+            checked += 1;
+        }
+    }
+    assert!(checked > 12 * 30);
+}
+
+#[test]
+fn no_water_no_rain() {
+    let grid = Grid::new(8);
+    let n = grid.cell_count();
+    let mut f = forcing(|_| 288.0, varied);
+    f.water = None;
+    assert!(precipitation(&f, &grid, RADIUS, &vec![0.0; n], &vec![0; n]).is_none());
+}
+
+#[test]
+fn each_band_keeps_the_engines_rain() {
+    let grid = Grid::new(24);
+    let sea = continent(&grid);
+    let height: Vec<f32> = ridge(&grid, &sea, 2000.0)
+        .iter()
+        .zip(&sea)
+        .map(|(&r, &s)| if s == 0 { r + 300.0 } else { -2000.0 })
+        .collect();
+    let f = forcing(|_| 288.0, varied);
+    let rain = precipitation(&f, &grid, RADIUS, &height, &sea).unwrap();
+    assert_eq!(rain.cell_count(), grid.cell_count());
+    assert_bands_kept(&f, &rain, &grid);
+}
+
+#[test]
+fn inland_cells_are_drier() {
+    let grid = Grid::new(24);
+    let n = grid.cell_count();
+    let sea = continent(&grid);
+    let f = forcing(|_| 288.0, |_, _| 3e-5);
+    let rain = precipitation(&f, &grid, RADIUS, &vec![0.0; n], &sea).unwrap();
+    let wet: Vec<bool> = sea.iter().map(|&s| s == 1).collect();
+    let distance = distance_to(&grid, RADIUS, &wet, None);
+    let band = band_of(0.0);
+    let land: Vec<usize> = (0..n)
+        .filter(|&k| sea[k] == 0 && band_of(grid.point(k)[2]) == band)
+        .collect();
+    let coast = *land
+        .iter()
+        .min_by(|&&a, &&b| distance[a].total_cmp(&distance[b]))
+        .unwrap();
+    let deep = *land
+        .iter()
+        .max_by(|&&a, &&b| distance[a].total_cmp(&distance[b]))
+        .unwrap();
+    assert!(distance[deep] > distance[coast]);
+    for s in [0, 7] {
+        let (c, d) = (f64::from(rain.at(s, coast)), f64::from(rain.at(s, deep)));
+        assert!(c > d);
+        let ratio = inland_decay(Metre(f64::from(distance[coast])))
+            / inland_decay(Metre(f64::from(distance[deep])));
+        assert!((c / d - ratio).abs() <= 1e-6 * ratio, "step {s}");
+    }
+}
+
+#[test]
+fn the_lee_is_drier_than_the_windward_side() {
+    let grid = Grid::new(24);
+    let (sea, height) = strip(&grid);
+    let f = forcing(|_| 288.0, |_, _| 3e-5);
+    let rain = precipitation(&f, &grid, RADIUS, &height, &sea).unwrap();
+    let cells = parallel(&grid);
+    let ridge: Vec<usize> = cells
+        .iter()
+        .map(|c| c.1)
+        .filter(|&k| height[k] > 0.0)
+        .collect();
+    assert!(!ridge.is_empty());
+    let (first, last) = (
+        longitude(&grid, ridge[0]),
+        longitude(&grid, *ridge.last().unwrap()),
+    );
+    let west = cells.iter().rfind(|c| c.0 < first).unwrap().1;
+    let east = cells.iter().find(|c| c.0 > last).unwrap().1;
+    let top = ridge[0];
+    for s in [0, 5] {
+        let (w, e, r) = (rain.at(s, west), rain.at(s, east), rain.at(s, top));
+        assert!(e < w, "step {s}: lee {e} against windward {w}");
+        assert!(r > w && r > e, "step {s}: ridge {r}");
+    }
+}
+
+#[test]
+fn a_world_without_sea_keeps_its_rain() {
+    let grid = Grid::new(24);
+    let n = grid.cell_count();
+    let height: Vec<f32> = (0..n).map(|k| (k % 7) as f32 * 300.0).collect();
+    let f = forcing(|_| 288.0, varied);
+    let rain = precipitation(&f, &grid, RADIUS, &height, &vec![0; n]).unwrap();
+    assert_bands_kept(&f, &rain, &grid);
+}
+
+#[test]
+fn a_boiling_band_casts_no_shadow() {
+    let grid = Grid::new(24);
+    let (sea, height) = strip(&grid);
+    let band = band_of(WESTERLY_X);
+    let f = forcing(|b| if b == band { 400.0 } else { 288.0 }, |_, _| 3e-5);
+    let rain = precipitation(&f, &grid, RADIUS, &height, &sea).unwrap();
+    assert_bands_kept(&f, &rain, &grid);
+    let cells = parallel(&grid);
+    let in_band: Vec<(f64, usize)> = cells
+        .into_iter()
+        .filter(|c| band_of(grid.point(c.1)[2]) == band)
+        .collect();
+    let ridge: Vec<usize> = in_band
+        .iter()
+        .map(|c| c.1)
+        .filter(|&k| height[k] > 0.0)
+        .collect();
+    let first = longitude(&grid, ridge[0]);
+    let last = longitude(&grid, *ridge.last().unwrap());
+    let west = in_band.iter().rfind(|c| c.0 < first).unwrap().1;
+    let east = in_band.iter().find(|c| c.0 > last).unwrap().1;
+    let of = |k: usize, s: usize| {
+        let x = grid.point(k)[2];
+        f64::from(rain.at(s, k)) / band_value(&std::array::from_fn(|_| 3e-5), x)
+    };
+    for s in [0, 5] {
+        let (w, e) = (of(west, s), of(east, s));
+        assert!((w - e).abs() <= 1e-6 * w, "step {s}: {w} against {e}");
+    }
+}
+
+#[test]
+fn a_trench_under_the_sea_casts_nothing() {
+    let grid = Grid::new(24);
+    let (sea, height) = strip(&grid);
+    let f = forcing(|_| 288.0, varied);
+    let trench = (0..grid.cell_count())
+        .find(|&k| {
+            sea[k] == 1 && (grid.point(k)[2] - WESTERLY_X).abs() < 0.03 && longitude(&grid, k) > 0.1
+        })
+        .unwrap();
+    let mut deep = height.clone();
+    deep[trench] = -4000.0;
+    let flat = precipitation(&f, &grid, RADIUS, &height, &sea).unwrap();
+    let trenched = precipitation(&f, &grid, RADIUS, &deep, &sea).unwrap();
+    assert_eq!(flat, trenched);
+}
+
+#[test]
+fn the_reach_table_matches_the_direct_ascent() {
+    let f = forcing(|_| 288.0, varied);
+    let table = ReachTable::new(&f, 2000.0);
+    let (band, step) = (10, 3);
+    let air = f.air.partial_pressures();
+    let (t, p) = moist_ascent(
+        &air,
+        f.profile.sea(band, step),
+        f.pressure,
+        f.gravity,
+        Metre(1234.0),
+    );
+    let direct = LEE_FACTOR * saturation_scale_height(&air, t, p, f.gravity).0;
+    let read = table.reach(step, 1234.0, centre(band));
+    assert!(direct.is_finite());
+    assert!(
+        (read - direct).abs() <= 1e-3 * direct,
+        "{read} against {direct}"
+    );
+}

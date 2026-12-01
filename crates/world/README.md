@@ -112,6 +112,16 @@ weights, the surface pressure and gravity, which the precipitation reads.
 parallel (east inside the Hadley edge, west poleward of it) and returns
 the cell's rise above, and shadow under, the window's heights.
 
+`climate::precipitation` spreads the engine's band rain over the cells at
+each step: the band rain read linearly in `x = sin(lat)`, times the inland
+decay of the distance to the sea and the relief weight of the upwind
+window (`rise` and `shadow` over a surface whose sea cells stand at 0, the
+lee's reach read from a table of the moist adiabat's saturation scale
+height by band, step and crest height). Each band is then scaled so its
+area-weighted mean is the engine's value. It returns `None` without a
+water cycle; the weights fall back (decay, band rain, relief) where they
+vanish, so a world without sea keeps its rain too.
+
 A body with no zonal profile (no
 surface, or a tidally locked rotator) is
 `ClimateError::NoZonalProfile`, and the world holds its relief only.

@@ -10,6 +10,7 @@
 //! forcings: it never feeds anything back into the system engine.
 
 mod fields;
+mod rain;
 mod steps;
 mod wind;
 
@@ -22,6 +23,7 @@ use science::units::{Bar, MetrePerSecondSquared};
 use timeline::{Atmosphere, Gas, IceEdge, PlanetState, SeasonalProfile, ZONAL_BANDS, ZonalWater};
 
 pub use fields::{COLDEST, MEAN, SEA_ICE, TEMPERATURE_RANGE, WARMEST, fields};
+pub use rain::{Rain, precipitation};
 pub use steps::{Steps, coast_factors, steps};
 pub use wind::{Upwind, upwind};
 

@@ -39,8 +39,8 @@ pub(crate) fn cell_angle(grid: &Grid) -> f64 {
 /// [`cell_angle`].
 ///
 /// Definition: half the largest cell's angular size, so that the smaller
-/// cells near a face's corners, down to about 0.6 of it, are not skipped
-/// and a one-cell crest is always met.
+/// cells near a face's corners are not skipped and a one-cell crest is
+/// always met.
 pub(crate) fn sample_angle(grid: &Grid) -> f64 {
     cell_angle(grid) / 2.0
 }
