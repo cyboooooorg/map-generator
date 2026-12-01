@@ -212,9 +212,9 @@ rows, held at the 100 K and 6000 K rows outside them;
 `PartialPressures::dry_heat_capacity` takes a temperature, and
 `heat_capacity::STANDARD_TEMPERATURE` is the tables' 298.15 K (issue #828,
 [gas heat capacity](../../docs/science/gas-heat-capacity.md)).
-`radiation::column::moist_lapse_rate` gives the saturated adiabat in
-height, K/m, the column's own pseudo-adiabat turned by hydrostatics (study
-44, [precipitation](../../docs/science/precipitation.md)).
+`radiation::column::moist_lapse_rate` gives the saturated adiabat, K/m,
+and `moist_ascent` saturated air lifted up it by a height (study 44,
+[precipitation](../../docs/science/precipitation.md)).
 See [OPACITY.md](data/OPACITY.md), [SPECTRA.md](data/SPECTRA.md),
 [RFMIP.md](data/RFMIP.md) (the field the shortwave is tested on), [radiative
 transfer](../../docs/science/radiative-transfer.md), [stellar

@@ -1697,3 +1697,118 @@ fn moist_lapse_below_the_dry_adiabat() {
         previous = gamma;
     }
 }
+
+/// Source: study 37's reference Earth's dry air by weight, bar: 0.746 of
+/// N₂, 0.228 of O₂ and 0.01294 of argon, with the `Modern` methane law's
+/// 3.6782e-7 bar (`docs/science/surface-temperature.md`, "What the map
+/// does"; the same air as `STUDY_37_AIR` in the gases' and the spatial
+/// energy balance's tests).
+const STUDY_37_AIR: crate::radiation::gases::Weights = crate::radiation::gases::Weights {
+    n2: 0.746,
+    co2: 0.0,
+    h2o: 0.0,
+    ch4: 3.6782e-7,
+    nh3: 0.0,
+    so2: 0.0,
+    o2: 0.228,
+    ar: 0.012_94,
+};
+
+/// Definition: one standard atmosphere, 1.01325 bar (101 325 Pa, CGPM
+/// 1954), the surface of the moist ascent's tests.
+const ASCENT_SURFACE: Bar = Bar(1.013_25);
+
+/// Source: the Olympics' crest, 2.43 km above a base at 283 K, and the
+/// crest temperature the study's own `Γ_m` gives, 269.2 K
+/// (`docs/science/precipitation.md`, "Calibrations", the fit of `k`; the
+/// crest is measured, the base illustrative): printed beside the
+/// engine's, never asserted.
+const OLYMPICS_CREST: (f64, f64, f64) = (283.0, 2430.0, 269.2);
+
+/// Definition: a step of the moist ascent's convergence test, 5 m, ten
+/// times finer than [`ASCENT_STEP`].
+const FINE_ASCENT_STEP: crate::units::Metre = crate::units::Metre(5.0);
+
+/// Definition: the relative precision of a 1 cm rise against the
+/// derivatives it starts from (a numerical bound, not a physical one:
+/// the slopes change along the rise by about 1e-5 per metre, so a 1 cm
+/// rise stays within 1e-7 of them).
+const ASCENT_START_PRECISION: f64 = 1e-6;
+
+/// Definition: how far the 50 m and the 5 m ascents may differ, K and bar
+/// (the step's convergence, numerical).
+const ASCENT_CONVERGENCE: (f64, f64) = (1e-3, 1e-5);
+
+/// Definition: a rise of 1 cm, the moist ascent's local tests.
+const ONE_CENTIMETRE: crate::units::Metre = crate::units::Metre(0.01);
+
+/// Definition: a 1 cm rise of saturated air cools it by the moist lapse
+/// rate times 1 cm, to first order.
+#[test]
+fn moist_ascent_starts_on_the_lapse_rate() {
+    let air = STUDY_37_AIR.partial_pressures();
+    let t = Kelvin(EARTH_SURFACE_K);
+    let (top, _) = moist_ascent(&air, t, ASCENT_SURFACE, EARTH, ONE_CENTIMETRE);
+    let expected = moist_lapse_rate(&air, t, ASCENT_SURFACE, EARTH) * ONE_CENTIMETRE.0;
+    let drop = t.0 - top.0;
+    assert!(
+        (drop / expected - 1.0).abs() < ASCENT_START_PRECISION,
+        "{drop} K vs {expected} K"
+    );
+}
+
+/// Definition: hydrostatics, `d ln p / d z = -M̄ g / (R T)`, with the
+/// moist mean molar mass the column reads for the height of a level.
+#[test]
+fn moist_ascent_is_hydrostatic() {
+    let air = STUDY_37_AIR.partial_pressures();
+    let t = EARTH_SURFACE_K;
+    let (_, top) = moist_ascent(&air, Kelvin(t), ASCENT_SURFACE, EARTH, ONE_CENTIMETRE);
+    let m = saturated_molar_mass(&DryAir::of(&air, t), t, ASCENT_SURFACE.0);
+    let expected = m * EARTH.0 / (MOLAR_GAS_CONSTANT * t) * ONE_CENTIMETRE.0;
+    let fall = (ASCENT_SURFACE.0 / top.0).ln();
+    assert!(
+        (fall / expected - 1.0).abs() < ASCENT_START_PRECISION,
+        "{fall} vs {expected}"
+    );
+}
+
+/// Definition: the ascent's steps converge: 50 m and 5 m steps reach the
+/// same crest.
+#[test]
+fn moist_ascent_converges() {
+    let air = STUDY_37_AIR.partial_pressures();
+    let (t, rise, study) = OLYMPICS_CREST;
+    let rise = crate::units::Metre(rise);
+    let coarse = moist_ascent(&air, Kelvin(t), ASCENT_SURFACE, EARTH, rise);
+    let fine = moist_ascent_by(
+        &air,
+        Kelvin(t),
+        ASCENT_SURFACE,
+        EARTH,
+        rise,
+        FINE_ASCENT_STEP,
+    );
+    let (kelvin, bar) = ASCENT_CONVERGENCE;
+    assert!(
+        (coarse.0.0 - fine.0.0).abs() < kelvin,
+        "{coarse:?} vs {fine:?}"
+    );
+    assert!(
+        (coarse.1.0 - fine.1.0).abs() < bar,
+        "{coarse:?} vs {fine:?}"
+    );
+    eprintln!(
+        "moist ascent of {} m from {t} K: T_c = {:.3} K, p = {:.5} bar (the page's table: {study} K)",
+        rise.0, coarse.0.0, coarse.1.0
+    );
+}
+
+/// Definition: no rise, no change.
+#[test]
+fn moist_ascent_of_zero_is_identity() {
+    let air = STUDY_37_AIR.partial_pressures();
+    let t = Kelvin(EARTH_SURFACE_K);
+    let (top_t, top_p) = moist_ascent(&air, t, ASCENT_SURFACE, EARTH, crate::units::Metre(0.0));
+    assert_eq!((top_t.0, top_p.0), (t.0, ASCENT_SURFACE.0));
+}

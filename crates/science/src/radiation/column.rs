@@ -639,12 +639,96 @@ pub fn moist_lapse_rate(
     gravity: MetrePerSecondSquared,
 ) -> f64 {
     let t = temperature.0;
+    height_slopes(air, t, pressure.0, gravity, Condensate::at(t)).0
+}
+
+/// Definition: the largest step of the moist ascent, 50 m (numerical; its
+/// convergence is tested).
+const ASCENT_STEP: crate::units::Metre = crate::units::Metre(50.0);
+
+/// The temperature and the pressure of saturated air lifted by `rise` up
+/// the pseudo-adiabat from `temperature` and `pressure`: `d T / d z =
+/// -Γ_m(T, p)` ([`moist_lapse_rate`]) and hydrostatics, `d p / d z = -p M̄
+/// g / (R T)` with the moist mean molar mass ([`saturated_molar_mass`]),
+/// integrated by second-order Runge–Kutta (midpoint) over equal steps of
+/// at most [`ASCENT_STEP`]. `air` is the dry air (its water is ignored),
+/// `pressure` the total pressure. A rise of zero or less returns the
+/// inputs.
+///
+/// The latent heat jumps by fusion's at the triple point, so a step that
+/// crosses it is split there, as the column's [`split_step`] is: over
+/// liquid up to where the step over liquid alone reaches 273.16 K (`T`
+/// taken linear across the step), over ice above. Without the split, the
+/// step across the triple point is first order and the crest depends on
+/// where the steps fall (3 mK over the Olympics' 2.43 km at 50 m).
+pub fn moist_ascent(
+    air: &PartialPressures,
+    temperature: Kelvin,
+    pressure: Bar,
+    gravity: MetrePerSecondSquared,
+    rise: crate::units::Metre,
+) -> (Kelvin, Bar) {
+    moist_ascent_by(air, temperature, pressure, gravity, rise, ASCENT_STEP)
+}
+
+/// [`moist_ascent`] over equal steps of at most `step`.
+fn moist_ascent_by(
+    air: &PartialPressures,
+    temperature: Kelvin,
+    pressure: Bar,
+    gravity: MetrePerSecondSquared,
+    rise: crate::units::Metre,
+    step: crate::units::Metre,
+) -> (Kelvin, Bar) {
+    if rise.0 <= 0.0 {
+        return (temperature, pressure);
+    }
+    // `rise / step` is a small positive count: the cast is exact.
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    let steps = (rise.0 / step.0).ceil().max(1.0) as u32;
+    let h = rise.0 / f64::from(steps);
+    let midpoint = |(t, p): (f64, f64), h: f64, condensate: Condensate| {
+        let (lapse, fall) = height_slopes(air, t, p, gravity, condensate);
+        let half = (t - 0.5 * h * lapse, p - 0.5 * h * fall);
+        let (lapse, fall) = height_slopes(air, half.0, half.1, gravity, condensate);
+        (t - h * lapse, p - h * fall)
+    };
+    let triple = TRIPLE_POINT_TEMPERATURE.0;
+    let mut state = (temperature.0, pressure.0);
+    for _ in 0..steps {
+        let stable = Condensate::at(state.0);
+        let next = midpoint(state, h, stable);
+        state = if stable == Condensate::Ice || next.0 >= triple {
+            next
+        } else {
+            let share = ((state.0 - triple) / (state.0 - next.0)).clamp(0.0, 1.0);
+            let liquid = midpoint(state, share * h, stable);
+            midpoint(liquid, (1.0 - share) * h, Condensate::Ice)
+        };
+    }
+    (Kelvin(state.0), Bar(state.1))
+}
+
+/// The slopes of saturated air in height at `temperature_k` and
+/// `pressure_bar` over `condensate`: the moist lapse rate, K/m (the
+/// column's `d T / d ln p`, [`water_lapse`], times `M̄ g / (R T)`), and the
+/// hydrostatic fall of the pressure, bar/m (`p M̄ g / (R T)`), with `M̄`
+/// the moist mean molar mass ([`saturated_molar_mass`]).
+fn height_slopes(
+    air: &PartialPressures,
+    temperature_k: f64,
+    pressure_bar: f64,
+    gravity: MetrePerSecondSquared,
+    condensate: Condensate,
+) -> (f64, f64) {
+    let t = temperature_k;
     let dry = DryAir::of(air, t);
-    let condensate = Condensate::at(t);
-    water_lapse(&dry, t, pressure.0, condensate)
-        * saturated_molar_mass(&dry, t, pressure.0)
-        * gravity.0
-        / (MOLAR_GAS_CONSTANT * t)
+    let per_ln_p =
+        saturated_molar_mass(&dry, t, pressure_bar) * gravity.0 / (MOLAR_GAS_CONSTANT * t);
+    (
+        water_lapse(&dry, t, pressure_bar, condensate) * per_ln_p,
+        pressure_bar * per_ln_p,
+    )
 }
 
 /// The temperature, K, a step of `h` in `ln p` up water's moist
