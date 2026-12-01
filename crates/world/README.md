@@ -110,7 +110,9 @@ cycle (`water`, none when the keyframe publishes none), the air's gas
 weights, the surface pressure and gravity, which the precipitation reads.
 `climate::upwind` finds, for each cell, the window upwind along its
 parallel (east inside the Hadley edge, west poleward of it) and returns
-the cell's rise above, and shadow under, the window's heights. A body with no zonal profile (no
+the cell's rise above, and shadow under, the window's heights.
+
+A body with no zonal profile (no
 surface, or a tidally locked rotator) is
 `ClimateError::NoZonalProfile`, and the world holds its relief only.
 
