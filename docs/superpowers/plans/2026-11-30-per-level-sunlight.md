@@ -11,6 +11,7 @@
 **Spec:** Wiki study 46 (`46-column-upper-atmosphere`, § 1, § 7 and § 8 item 1) and issue #851. Decisions taken by the user on 2026-11-30:
 
 - the direct beam is used everywhere, for both the albedo and the heating, through one code path (option A);
+  - **superseded at the end of the branch (2026-12-01, the user's option B):** the albedo is lit by diffuse light at the top, the exact set-up of a Bond albedo (a single beam at μ₀ = 2/3 biases it, #727), and only the heating (`Paths::fluxes`) by the beam, through the same layers and paths; `CLOUD_ALBEDO` was refitted once more (0.321), and the absorption the two lightings differ by is a departure for #852;
 - tier 1 grows by at most 5 s over the whole of T11;
 - `system::ENGINE_VERSION` 9 is reserved for this pull request; mapgen2 and mapgen3 agreed.
 
@@ -37,7 +38,7 @@
 2. **A very thick column** (Venus at 92 bar, a 3000 K steam runaway). The beam's `exp(−τ/μ₀)` and the `1 / (1 − (kμ₀)²)` factor stay finite, with no NaN in the albedo. Test in Task 1.
 3. **A white ground under a conservative air** (ground albedo 1, no absorption). The denominators `1 − R·R_below` reach 0: the albedo must be 1 and the air's share 0, not NaN. Test in Task 2.
 4. **kμ₀ = 1 exactly** (the singularity of the collimated solution). The layer stays continuous across it. Test in Task 1.
-5. **The haze and the clouds turn the beam diffuse.** The light under a thick haze (Titan) or under a cloud is all diffuse, and their reflectance is unchanged from today. Test in Task 2: Titan's albedo test keeps its window.
+5. **The haze and the clouds are pairs that keep the beam** (`Stack::over(r, t)`: the beam reflected at `r` into the diffuse light and passed on as a beam at `t`; ruling of Task 2, so that the albedo has no step as the haze or the cloud cover leaves zero). Their reflectance is unchanged from today. Test in Task 2: Titan's albedo test keeps its window.
 
 ---
 
@@ -56,7 +57,7 @@ Done by the main session (mapgen1) itself, not delegated: it is a literature ste
   - Toon et al. 1989, Table 1: γ₃ for the hemispheric mean, γ₄ = 1 − γ₃.
   - Cronin 2014, § 2 and Table 1: μ₀ = 2/3 with flux · μ₀ = S₀/4. The PDF is already read for study 46.
 
-- [ ] **Step 2: Write the paragraph.** It gives the formulas, the limits used as tests (pure absorber, conservative scatterer), the singularity at kμ₀ = 1 and how ecRad avoids it, and why μ₀ = 2/3. It also records the departure: the haze and the cloud layers stay diffuse pairs that turn the beam diffuse.
+- [ ] **Step 2: Write the paragraph.** It gives the formulas, the limits used as tests (pure absorber, conservative scatterer), the singularity at kμ₀ = 1 and how ecRad avoids it, and why μ₀ = 2/3. It also records the departure: the haze and the cloud layers stay pairs with no angle, which keep the beam (`over(r, t)`).
 
 - [ ] **Step 3: Commit** with `docs(science): document the shortwave's direct beam (#851)`.
 
@@ -124,14 +125,14 @@ Done by the main session (mapgen1) itself, not delegated: it is a literature ste
 - Consumes: `Beam` and `beam_layer_fast` (Task 1).
 - Produces:
   - `Stack::over_beam(self, layer: Beam) -> Stack`.
-  - `Stack::over(self, r, t)` stays for the diffuse-only layers (the haze, the cloud). It turns the beam diffuse: `ref_dir = r`, `trans_dir_dir = 0`, `trans_dir_diff = t`.
+  - `Stack::over(self, r, t)` stays for the pairs with no angle (the haze, the cloud). They keep the beam: `ref_dir = r`, `trans_dir_dir = t`, `trans_dir_diff = 0` (Task 2's ruling; the plan first turned the beam diffuse, which made the albedo jump as a pair vanished).
   - `Stack::then` and `Stack::on(ground) -> (reflected, ground_absorbed)` both carry the beam.
   - The ground reflects the beam and the diffuse light at the same albedo.
 
 - [ ] **Step 1: Write the failing tests:**
   - `stacking_two_halves_gives_the_whole_beam_layer`: extends `:78` to the beam fields (1e-9).
   - `a_white_ground_under_a_conservative_air_reflects_everything`: ground 1 and absorption 0 everywhere give `albedo == 1`, `air == 0` (1e-9) and no NaN.
-  - `a_haze_turns_the_beam_diffuse`: a stack topped with `over(0.3, 0.6)` has `trans_dir_dir == 0` below it.
+  - `a_pair_passes_the_beam_at_its_transmission`: a stack topped with `over(0.3, 0.6)` has `ref_dir == 0.3`, `trans_dir_dir == 0.6` and `trans_dir_diff == 0` (renamed from `a_haze_turns_the_beam_diffuse` with Task 2's ruling).
 
 - [ ] **Step 2: Run them to see them fail.** Run `cargo nextest run -p science stacking white_ground haze_turns`.
 
@@ -225,7 +226,7 @@ Done by the main session (mapgen1) itself, not delegated: it is a literature ste
 - [ ] **Step 3: Implement `Paths::fluxes`.**
   - Per path, run the adding method's recursion up from the ground (the beam and the diffuse reflectances below each interface), then one pass down for the direct and diffuse fluxes.
   - Sum them with the path weights.
-  - Insert the cloud as Task 2's diffuse-only layer at `cloud_at`.
+  - Insert the cloud as Task 2's pair with no angle at `cloud_at`.
 
 - [ ] **Step 4: Run the tests.** Run `cargo nextest run -p science`. Expected: PASS.
 
@@ -243,7 +244,7 @@ Done by the main session (mapgen1) itself, not delegated: it is a literature ste
 - Modify: `docs/science/radiative-transfer.md`, "The shortwave half" (:516) and "Where it departs" (:1081):
   - ozone per layer instead of on top;
   - the per-level fluxes;
-  - the departures kept: the haze and the clouds as diffuse pairs, ozone at 223 K, the model Sun's ultraviolet, the albedo's grid still stopping at 1 % of the surface pressure (until #852).
+  - the departures kept: the haze and the clouds as pairs with no angle, ozone at 223 K, the model Sun's ultraviolet, the albedo's grid still stopping at 1 % of the surface pressure (until #852).
 - Modify: `crates/regression/tests/planets.rs:588`, `the_reference_planets_are_pinned`. Re-pin the rows the change moves, and list the moves in the PR description.
 - Modify: any README or `docs/` page that describes the ozone top layer or `Ozone::of`: `grep -rn 'Ozone::of\|ozone.*on top\|OZONE_LAYER' docs crates --include=*.md`.
 
