@@ -140,6 +140,11 @@ pub(crate) const LAYER_STATE: &str = "planet.layer.state";
 /// it. Not a thermal state:
 /// the core's comes with the temperatures of a later pull request.
 pub(crate) const LAYER_STATE_BY_PRESSURE: &str = "planet.layer.state-by-pressure";
+/// Phase of the equation of state a shell is cut from, which pressure
+/// alone selects in its layer's table: the core's liquid outer and solid
+/// inner alloy, the upper (olivine, pyroxene) and lower (bridgmanite,
+/// periclase) mantle, the water's liquid and ices.
+pub(crate) const LAYER_PHASE: &str = "planet.layer.phase";
 /// Mass of a steam world with its steam envelope: the whole mass of the
 /// body it was made from (the bulk's plus a water beyond the laws), which
 /// the steam, the water the planet kept, makes up with its rock.

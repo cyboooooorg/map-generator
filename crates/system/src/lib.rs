@@ -60,4 +60,6 @@ use timeline::EngineVersion;
 /// 12: the shortwave lays ozone in every layer of its column and refits
 /// the cloud albedo to 0.321 (#851); the albedo stays lit by diffuse
 /// light, the column's new fluxes by a direct beam at cos θ = 2/3.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(12);
+/// 13: a layer cut from an equation of state names its phase (#868):
+/// the timelines gain a field and cause nodes, no drawn value changes.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(13);

@@ -216,3 +216,13 @@ fn a_partial_steam_closes_the_mass_sum() {
     let steamy = steam_interior(&rock, half, &t, hides, &mut trace).unwrap();
     assert!((kilograms(&steamy.bulk.mass) / shell_sum(&steamy) - 1.0).abs() < SUM);
 }
+
+#[test]
+fn the_steam_envelope_has_no_phase_its_rock_has() {
+    let mut trace = Trace::new();
+    let (t, rock, hides) = body_492(&mut trace);
+    let steamy = steam_interior(&rock, layer_mass(&rock), &t, hides, &mut trace).unwrap();
+    let (last, core) = steamy.shells.split_last().unwrap();
+    assert_eq!(last.phase, None);
+    assert!(core.iter().all(|s| s.phase.is_some()));
+}
