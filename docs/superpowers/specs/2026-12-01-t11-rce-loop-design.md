@@ -151,7 +151,9 @@ the mean cover; documented in `radiative-transfer.md`.
    Tier-1 tests on constructed columns. No engine output changes, no
    version bump.
 2. **System** (`feat/852-rce-loop`, from main once 1 is merged): the
-   outer loop, `system::ENGINE_VERSION` 13, tier-2 pins moved,
+   outer loop, `system::ENGINE_VERSION` bumped to the next free
+   number when it merges (13 goes to #868, agreed with mapgen3 on
+   2026-12-01), tier-2 pins moved,
    `mise run test:heavy` pasted in the pull request.
 
 ## Design
