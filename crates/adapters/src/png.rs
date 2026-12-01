@@ -3,7 +3,10 @@
 use std::path::Path;
 
 use timeline::Code;
-use world::climate::{COLDEST, MEAN, SEA_ICE, WARMEST};
+use world::climate::{
+    COLDEST, MEAN, PRECIPITATION_DRIEST, PRECIPITATION_MEAN, PRECIPITATION_WETTEST, SEA_ICE,
+    WARMEST,
+};
 use world::relief::{HEIGHT, SEA};
 use world::{FieldId, Raster, World};
 
@@ -105,6 +108,24 @@ impl Ramp {
         ])
     }
 
+    /// The ramp of the precipitation fields, for fluxes in kg m⁻² s⁻¹ on
+    /// a fixed scale so that worlds compare: dry tan at 0, through green,
+    /// to deep blue at 25 mm a day (the stops are at 0, 1, 3, 6, 12 and
+    /// 25 mm a day, each over 86 400 s).
+    ///
+    /// A display choice, not a physical value.
+    pub fn precipitation() -> Ramp {
+        const DAY: f32 = 86_400.0;
+        Ramp::new(vec![
+            (0.0, [222, 200, 150]),
+            (1.0 / DAY, [196, 204, 120]),
+            (3.0 / DAY, [96, 170, 84]),
+            (6.0 / DAY, [38, 140, 120]),
+            (12.0 / DAY, [44, 100, 180]),
+            (25.0 / DAY, [8, 29, 88]),
+        ])
+    }
+
     /// The colour of `v`; NaN is black.
     pub fn colour(&self, v: f32) -> [u8; 3] {
         if v.is_nan() {
@@ -137,6 +158,8 @@ impl Ramp {
 /// - the temperature fields (`climate.temperature.*`):
 ///   [`Ramp::temperature`];
 /// - `climate.sea-ice`: [`Ramp::sea_ice`];
+/// - the precipitation fields (`climate.precipitation.*`):
+///   [`Ramp::precipitation`];
 /// - another field: grey over the min and max of its finite values (0
 ///   to 1 when it has none); an absent field gets [`Ramp::relief`], and
 ///   the export refuses it.
@@ -151,6 +174,9 @@ pub fn ramp_for(world: &World, field: &FieldId) -> Ramp {
         SEA => return Ramp::sea_mask(),
         MEAN | WARMEST | COLDEST => return Ramp::temperature(),
         SEA_ICE => return Ramp::sea_ice(),
+        PRECIPITATION_MEAN | PRECIPITATION_WETTEST | PRECIPITATION_DRIEST => {
+            return Ramp::precipitation();
+        }
         _ => {}
     }
     let Some(field) = world.field(field) else {

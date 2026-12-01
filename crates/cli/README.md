@@ -100,7 +100,7 @@ map-generator [--root PATH] [--cache-budget SIZE] world --body BODY --out DIR
 | `--body BODY` | Required. The last part of the body's designation: `b`, `c`… for the planets in order from the star, `A` for the star |
 | `--out DIR` | Required. Where the world file and the PNG are written |
 | `--cell-km KM` | The grid's cell size in km, finite and above 0. Default 15 |
-| `--field CODE` | The field to project: `relief.height` (default), `relief.sea` (the sea mask), `climate.temperature.mean`, `climate.temperature.warmest`, `climate.temperature.coldest` (K) or `climate.sea-ice` (0 or 1). The climate fields exist only for a body with a zonal climate |
+| `--field CODE` | The field to project: `relief.height` (default), `relief.sea` (the sea mask), `climate.temperature.mean`, `climate.temperature.warmest`, `climate.temperature.coldest` (K), `climate.sea-ice` (0 or 1), or `climate.precipitation.mean`, `climate.precipitation.wettest`, `climate.precipitation.driest` (kg m⁻² s⁻¹). The climate fields exist only for a body with a zonal climate; the precipitation fields only when its keyframe also carries a water cycle |
 | `--width PIXELS` | The PNG width, even and above 0; the height is half. Default 2048 |
 | `--root PATH` | The store's root directory. Default `map-generator-store` |
 | `--cache-budget SIZE` | The cache budget in bytes, with `KiB`, `MiB`, `GiB` or `TiB`. Default 2 GiB. SI suffixes (`MB`) are refused |
@@ -141,7 +141,7 @@ It prints a JSON summary on stdout:
 | `timelines_cached`, `world_cached` | Whether each came from the cache |
 | `evicted` | How many cache entries the eviction removed |
 | `world`, `png` | The files written |
-| `notes` | Codes of non-fatal outcomes, empty when none: `world.climate.no-zonal-profile` when the body has no zonal climate (a tidally locked rotator; a body with no surface fails earlier with `world.relief.no-surface`), so the world holds the relief only and a `climate.*` `--field` is refused; `world.climate.temperature-out-of-range: cell=…, kelvin=…` when a step temperature leaves the stored 20 to 4300 K range (a runaway greenhouse past the hottest published surface) or is not a number, with the same outcome: the relief is kept, no climate field is stored. A cache hit repeats the note |
+| `notes` | Codes of non-fatal outcomes, empty when none: `world.climate.no-zonal-profile` when the body has no zonal climate (a tidally locked rotator; a body with no surface fails earlier with `world.relief.no-surface`), so the world holds the relief only and a `climate.*` `--field` is refused; `world.climate.temperature-out-of-range: cell=…, kelvin=…` when a step temperature leaves the stored 20 to 4300 K range (a runaway greenhouse past the hottest published surface) or is not a number, with the same outcome: the relief is kept, no temperature field is stored; `world.climate.no-water-cycle` when the keyframe carries no water cycle, so no precipitation field is stored (the temperature fields are); `world.climate.precipitation-clamped: cells=…` when a step's precipitation passed the stored range's top (9300 mm a month) and was clamped to it. The precipitation fields are stored even when the temperature left its range. A cache hit repeats the notes |
 
 Map planet c of seed 15, which has surface water with engine 4:
 
