@@ -107,9 +107,9 @@ pub fn cross_section_svg(
     }
     for (x, name) in [
         (24.0, "Layer"),
-        (284.0, "Radii"),
-        (464.0, "Thickness"),
-        (584.0, "Share"),
+        (264.0, "Radii"),
+        (474.0, "Thickness"),
+        (594.0, "Share"),
     ] {
         let _ = writeln!(
             svg,
@@ -129,12 +129,12 @@ pub fn cross_section_svg(
             fill = colour(layer),
             label_x = LEGEND_X + 24.0,
             label = escape(&layer_label(layer)),
-            radii_x = LEGEND_X + 284.0,
+            radii_x = LEGEND_X + 264.0,
             inner = km(inner),
             outer = km(radii[i]),
-            thick_x = LEGEND_X + 464.0,
+            thick_x = LEGEND_X + 474.0,
             thickness = km(thickness),
-            share_x = LEGEND_X + 584.0,
+            share_x = LEGEND_X + 594.0,
             share = share(thickness / outer),
         );
     }
@@ -227,14 +227,22 @@ fn colour(layer: &Layer) -> &'static str {
     }
 }
 
-/// A length in metres as km: one decimal under 10 km, else whole.
+/// A length in metres as km: one decimal under 10 km, else whole with
+/// its thousands grouped by commas ("3,409,812").
 fn km(metres: f64) -> String {
     let km = metres / 1000.0;
     if km != 0.0 && km < 10.0 {
-        format!("{km:.1}")
-    } else {
-        format!("{km:.0}")
+        return format!("{km:.1}");
     }
+    let digits = format!("{km:.0}");
+    let mut grouped = String::with_capacity(digits.len() + digits.len() / 3);
+    for (i, digit) in digits.chars().enumerate() {
+        if i > 0 && (digits.len() - i) % 3 == 0 {
+            grouped.push(',');
+        }
+        grouped.push(digit);
+    }
+    grouped
 }
 
 /// A share of the radius in percent, one decimal; "< 0.1 %" below.

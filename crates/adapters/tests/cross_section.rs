@@ -135,8 +135,8 @@ fn the_legend_lists_layers_outermost_first_with_their_numbers() {
     let inner = position(&svg, ">Iron, solid<");
     assert!(steam < rock && rock < outer && outer < inner);
     // The outer core: radii, thickness, share of the radius.
-    assert!(svg.contains(">1221–3480 km<"), "{svg}");
-    assert!(svg.contains(">2259 km<"));
+    assert!(svg.contains(">1,221–3,480 km<"), "{svg}");
+    assert!(svg.contains(">2,259 km<"));
     assert!(svg.contains(">35.5 %<"));
     // The steam layer: 1 km, a share under a tenth of a percent.
     assert!(svg.contains(">1.0 km<"));
@@ -147,7 +147,14 @@ fn the_legend_lists_layers_outermost_first_with_their_numbers() {
 fn the_title_names_the_body_and_its_radius() {
     let svg = cross_section_svg(&planet(), &earth_like()).unwrap();
     assert!(svg.contains("MGS 12345 b"), "{svg}");
-    assert!(svg.contains("6371 km"));
+    assert!(svg.contains("outer radius 6,371 km"));
+}
+
+#[test]
+fn large_radii_are_grouped_by_thousands() {
+    let svg = cross_section_svg(&star(), &sun_like()).unwrap();
+    assert!(svg.contains(">494,000–696,000 km<"), "{svg}");
+    assert!(svg.contains("outer radius 696,000 km"));
 }
 
 #[test]
