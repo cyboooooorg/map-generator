@@ -71,9 +71,14 @@ pub(crate) fn upper_loop(inputs: &ClimateInputs, solved: Solved) -> Looped {
 }
 
 /// Whether a move of the surface `this_move` after `previous_move`
-/// oscillates: the two of opposite sign, the second no smaller.
+/// oscillates: the two of opposite sign, the second no smaller, and both
+/// at least `science::balance::TOLERANCE`. A move under that tolerance is
+/// within the balance's own root search (a thermostat holding its
+/// surface moves it by noise of either sign), not an oscillation.
 pub(crate) fn oscillates(previous_move: f64, this_move: f64) -> bool {
-    previous_move * this_move < 0.0 && this_move.abs() >= previous_move.abs()
+    previous_move.abs() >= TOLERANCE.0
+        && previous_move * this_move < 0.0
+        && this_move.abs() >= previous_move.abs()
 }
 
 /// [`upper_loop`] with at most `cap` passes.

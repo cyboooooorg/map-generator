@@ -16,6 +16,9 @@ fn opposite_moves_that_do_not_shrink_oscillate() {
     assert!(oscillates(1.0, -2.0));
     assert!(!oscillates(1.0, -0.5));
     assert!(!oscillates(1.0, 0.5));
+    // Under the balance's tolerance, 0.01 K: noise of its root search.
+    assert!(!oscillates(1e-6, -1e-6));
+    assert!(!oscillates(1e-6, -2e-6));
 }
 
 #[test]
