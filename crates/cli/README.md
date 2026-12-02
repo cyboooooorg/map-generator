@@ -10,7 +10,7 @@ or install the binary with `cargo install --path crates/cli` and call
 ```bash
 map-generator system [--seed N] [--present GYR] [--host-mass M]
     [--metallicity DEX] [--archetype ID=COUNT ...] [--explain PATH]
-    [--cross-sections DIR]
+    [--cross-sections DIR] [--cross-section-style STYLE]
 ```
 
 | Flag | Meaning |
@@ -22,6 +22,7 @@ map-generator system [--seed N] [--present GYR] [--host-mass M]
 | `--archetype ID=COUNT` | Ask for planets of an archetype; repeatable, counts add up |
 | `--explain PATH` | Explain one value of the draw: a JSON pointer or a cause code (see below) |
 | `--cross-sections DIR` | Also write the SVG cross-section of each body (see [Cross-sections](#cross-sections)) |
+| `--cross-section-style STYLE` | `textured` (default) or `schematic`: the look of the cross-sections |
 
 Without `--seed`, the root seed is drawn from the OS, the only random
 source of the program. It is printed on stderr
@@ -67,12 +68,24 @@ write that fails part-way leaves the bodies written before it.
 map-generator system --seed 42 --cross-sections cuts > system.json
 ```
 
+The drawings are textured by default: gradients for volume and a
+texture per material, phase and stellar zone, in the drawing and the
+legend. `--cross-section-style schematic` draws them with flat fills
+instead, for a plain document view; the option has no effect without
+`--cross-sections`. Any other value is refused.
+
+```bash
+map-generator system --seed 35 --archetype jupiter-like=1 \
+    --cross-sections cuts --cross-section-style schematic > system.json
+```
+
 Each drawing is a half disc at true scale with a legend of the layers'
 names, radii, thickness and share of the radius; a layer names its
 phase when its material and state do not tell it from its neighbour
 ("Rock (olivine, pyroxene), solid" over "Rock (bridgmanite,
 periclase), solid", "Ice Ih, solid" to "Ice VII, solid") and has its
-own shade; a layer thinner than 2 px is
+own shade (and its own texture in the textured style); a leader line
+ties each layer to its legend row; a layer thinner than 2 px is
 drawn 2 px thick (see the [adapters README](../adapters/README.md#cross-sections)).
 Only the layers are drawn: the radial profiles wait on #772. A file
 that cannot be written fails with `adapters.cross-section.io`; a

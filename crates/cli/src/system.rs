@@ -2,10 +2,11 @@
 
 use std::path::PathBuf;
 
+use adapters::CrossSectionStyle;
 use clap::Args;
 use timeline::Seed;
 
-use crate::args::SystemArgs;
+use crate::args::{SystemArgs, parse_cross_section_style};
 use crate::cross_sections;
 use crate::error::CliError;
 use crate::explain;
@@ -26,6 +27,10 @@ pub struct SystemCommand {
     /// creating DIR when missing. stdout is unchanged.
     #[arg(long, value_name = "DIR")]
     pub cross_sections: Option<PathBuf>,
+    /// The look of the cross-sections: textured (gradients and a texture
+    /// per material, phase and zone) or schematic (flat fills).
+    #[arg(long, value_name = "STYLE", default_value = "textured", value_parser = parse_cross_section_style)]
+    pub cross_section_style: CrossSectionStyle,
 }
 
 /// Runs the command and returns the text for stdout. `main` resolves the
@@ -35,7 +40,7 @@ pub struct SystemCommand {
 pub fn run(command: &SystemCommand, seed: Seed) -> Result<String, CliError> {
     let report = report::report(&command.system.inputs(seed))?;
     if let Some(out) = &command.cross_sections {
-        cross_sections::write_all(out, &report.timelines)?;
+        cross_sections::write_all(out, &report.timelines, command.cross_section_style)?;
     }
     match &command.explain {
         Some(path) => Ok(explain::explain(&serde_json::to_value(&report)?, path)?),

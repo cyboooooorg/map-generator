@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-use adapters::FsStore;
+use adapters::{CrossSectionStyle, FsStore};
 use clap::{Parser, Subcommand};
 use science::units::{Dex, Gyr, SolarMass};
 use system::{ArchetypeId, INPUTS_SCHEMA, Inputs, Request, SystemRequest};
@@ -57,6 +57,15 @@ pub struct SystemArgs {
     /// venus-like.
     #[arg(long = "archetype", value_name = "ID=COUNT", value_parser = parse_archetype)]
     pub archetypes: Vec<(ArchetypeId, u32)>,
+}
+
+/// The value of `--cross-section-style`: `textured` or `schematic`.
+pub(crate) fn parse_cross_section_style(text: &str) -> Result<CrossSectionStyle, String> {
+    match text {
+        "textured" => Ok(CrossSectionStyle::Textured),
+        "schematic" => Ok(CrossSectionStyle::Schematic),
+        _ => Err("expected textured or schematic".to_owned()),
+    }
 }
 
 /// A root seed, and whether it was drawn because `--seed` was omitted.
@@ -218,6 +227,37 @@ mod tests {
     #[test]
     fn system_writes_no_cross_section_by_default() {
         assert_eq!(system_command(&[]).unwrap().cross_sections, None);
+    }
+
+    #[test]
+    fn cross_sections_are_textured_by_default() {
+        let command = system_command(&["--cross-sections", "cuts"]).unwrap();
+        assert_eq!(command.cross_section_style, CrossSectionStyle::Textured);
+    }
+
+    #[test]
+    fn cross_sections_can_be_schematic() {
+        let argv = [
+            "--cross-sections",
+            "cuts",
+            "--cross-section-style",
+            "schematic",
+        ];
+        let command = system_command(&argv).unwrap();
+        assert_eq!(command.cross_section_style, CrossSectionStyle::Schematic);
+        let alone = system_command(&["--cross-section-style", "schematic"]).unwrap();
+        assert_eq!(alone.cross_sections, None);
+        assert_eq!(alone.cross_section_style, CrossSectionStyle::Schematic);
+    }
+
+    #[test]
+    fn an_unknown_cross_section_style_is_refused() {
+        let error = system_command(&["--cross-section-style", "flat"]).unwrap_err();
+        assert_eq!(error.kind(), ErrorKind::ValueValidation);
+        assert!(
+            error.to_string().contains("expected textured or schematic"),
+            "{error}"
+        );
     }
 
     #[test]

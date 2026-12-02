@@ -79,8 +79,8 @@ zero or odd `width`: callers check it (the CLI refuses it with
 
 ## Cross-sections
 
-`cross_section_svg(body, profile)` draws the SVG cross-section of a
-body's `InteriorProfile` (the layers only: radial profiles wait on
+`cross_section_svg(body, profile, style)` draws the SVG cross-section of
+a body's `InteriorProfile` (the layers only: radial profiles wait on
 issue #772). The body is a half disc cut along its vertical diameter, the
 centre on the left; each layer is a nested half disc at its true
 radius, coloured by material and state, or by zone for a star (its
@@ -96,13 +96,36 @@ lists every layer from the surface in: its label from the English
 text catalogue (`layer_label`: "Iron, liquid", "Rock (olivine,
 pyroxene), solid", "Ice VII, solid", "Plasma, convective zone"), its
 inner and outer radii and thickness in km, and its share of the
-radius. The bytes depend only on the profile.
+radius. A leader line runs from a dot in the middle of each drawn ring
+to its legend swatch, along the ray from the centre of the cut, so no
+two leaders cross, even over thin rings. The bytes depend only on the
+profile and the style.
 
-`write_cross_section(out, body, profile)` writes it to
+`CrossSectionStyle` picks the look; the layout above is the same in
+both:
+
+- `Textured` (the default): each ring has a radial gradient, lighter at
+  its inner edge and darker at its outer one, a sphere shading darkens
+  the rim of the disc, and a texture tells materials, phases and zones
+  apart: coarse grain for the upper mantle and other rock, a finer,
+  darker grain for the lower mantle, a lattice per crystal system for
+  the ices (Ih hexagonal, III and VI tetragonal, V monoclinic, VII
+  cubic) over pale facets, a sheen for liquid iron and water, a brushed
+  grain for solid iron, wisps for steam, concentric bands for
+  envelopes, cells for a star's convective zones and radial streaks for
+  its radiative zones. The legend swatches carry the same texture.
+  Textures are `feTurbulence` noises with fixed seeds and `<pattern>`
+  lattices: no randomness, and only the definitions a drawing uses are
+  written.
+- `Schematic`: one flat fill per material and state, phase or zone, as
+  described above.
+
+`write_cross_section(out, body, profile, style)` writes it to
 `<out>/<body slug>-interior.svg` (`MGS-12345-b-interior.svg`) through
 the same staged write as the store, creating `out` when missing; the
 profile is checked and drawn first, so a bad profile writes nothing.
-The CLI writes one per body with `system --cross-sections DIR`.
+The CLI writes one per body with `system --cross-sections DIR`
+(`--cross-section-style schematic` for the flat style).
 
 The English text catalogue (`material`, `state`, `transport`, `phase`,
 `layer_label`) holds only these labels for now. A phase adds its words
