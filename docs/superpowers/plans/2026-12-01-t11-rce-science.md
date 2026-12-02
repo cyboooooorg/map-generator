@@ -486,7 +486,10 @@ and part 2 together is a486d192's mean + 5 s − 806728b0's mean.
   - `no_level_is_colder_than_the_adiabat`: same run, every level at or
     above the adiabat continued from 288 K (Manabe & Wetherald 1967's
     convective adjustment).
-  - `earths_stratopause_is_the_standard_atmospheres`: same run, the
+  - `earths_stratopause_is_the_standard_atmospheres` (renamed
+    `earths_stratopause_is_rfmips_global_mean` on 2026-12-02, its target
+    RFMIP's global mean, 262.18 K, window 5 K; see the spec's
+    "Amendments"): same run, the
     temperature at 1 hPa within 5 K of 270.6 K (Source: U.S. Standard
     Atmosphere, AFGL `afglus`, Anderson et al. 1986; Calibration of the
     window: study 46 § 4 measured 270.65 K, the lower stratosphere 5 to

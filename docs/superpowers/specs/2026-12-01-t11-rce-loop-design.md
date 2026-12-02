@@ -153,7 +153,7 @@ the mean cover; documented in `radiative-transfer.md`.
 2. **System** (`feat/852-rce-loop`, from main once 1 is merged): the
    outer loop, `system::ENGINE_VERSION` bumped to the next free
    number when it merges (13 goes to #868, agreed with mapgen3 on
-   2026-12-01), tier-2 pins moved,
+   2026-12-01; stale, see "Amendments"), tier-2 pins moved,
    `mise run test:heavy` pasted in the pull request.
 
 ## Design
@@ -168,7 +168,8 @@ the mean cover; documented in `radiative-transfer.md`.
   bin (slant depth over 1e-2), weaker ones (over 1e-6) as a layer-mean
   overlap, the rest dropped; a layer-depth cache (about 3 MB for 80
   layers). Its outgoing flux matches `radiate` within the study's 3e-4
-  W/m² on the CERES column. The cloud screen as decision 4 says, placed
+  W/m² on the CERES column (4e-4 under a clear sky since the user's
+  ruling, see "Amendments"). The cloud screen as decision 4 says, placed
   in its layer as `radiate` places it, so that the cloudy column's
   outgoing flux also matches `radiate`.
 - **The RCE** (`science`, a module beside the column): accelerated
@@ -266,7 +267,8 @@ the mean cover; documented in `radiative-transfer.md`.
 - The tier-1 tests, within these rules: expected values from sources
   or definitions (the converged profile's net flux divergence equals
   its heating at every radiative level; the floor holds; a column with
-  no shortwave absorber tends to the skin at the top; the two-sweep
+  no shortwave absorber tends to the skin at the top (dropped, see
+  "Amendments"); the two-sweep
   against `radiate`; § 5's rule on its table's cases; the column with
   no profile bit-identical to today), each under 10 s in the test
   build; one small tier-1 test of the loop's oscillation stop on a
@@ -281,3 +283,37 @@ the mean cover; documented in `radiative-transfer.md`.
   `crates/system/src/planet/climate/rce_loop.rs`, the diff of
   `column.rs`): read it there; the worktree stays until #852's code is
   written.
+
+## Amendments (2026-12-02)
+
+What the science part (`feat/852-rce-science`) changed against this
+design, recorded after the end-of-branch reviews; the text above is
+left as decided on 2026-12-01.
+
+- **The sweep's threshold.** The clear-sky sweep is held to 4e-4 W/m²,
+  not the study's 3e-4: unrounded, the port misses `radiate` by
+  3.41e-4 and the full expansion by up to 3.26e-4 at a level. The user
+  ruled on 2026-12-01 to keep three key gases and 4e-4 rather than pay
+  four's 91 ms; the cloudy sweep keeps 3e-4 (2.5e-4 measured). Study 46
+  § 2 was corrected on the Wiki.
+- **The skin at the top.** The tier-1 case "a column with no shortwave
+  absorber tends to the skin at the top" was dropped: the column's
+  gases are not grey, so its top is colder than the grey skin, and no
+  source gives a window to hold it to (ruled in the branch's session,
+  2026-12-01).
+- **The stratopause's target.** Earth's 1 hPa was first held to the
+  U.S. Standard Atmosphere's 270.6 K. After study 46 § 10 and #877
+  (the model Sun's ultraviolet), the user moved the target on
+  2026-12-02 to RFMIP's global mean, 262.18 K, the window kept at 5 K
+  (test `earths_stratopause_is_rfmips_global_mean`). Measured after
+  #877: 262.60 K at 1 hPa, 202.55 K at 0.1 bar.
+- **The lower stratosphere's departure** (decision 4): 13.8 K was the
+  probe's; the port measured 13.2 K before #877 (diffuse light and the
+  cloud's reflection), 14.2 K after.
+- **Decision 1's table** was measured before #877. On the same column
+  after #877: 10.50 against 10.93 W/m² above 0.10 bar, 12.14 against
+  12.62 above 0.22 bar, 55.27 against 56.80 at the ground (about +4 %
+  above 0.22 bar).
+- **The engine version.** "13 goes to #868" is stale: main is at
+  `ENGINE_VERSION` 14 (#877). This part changes no engine output and
+  bumps nothing; part 2 takes the next free number when it merges.
