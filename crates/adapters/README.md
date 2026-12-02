@@ -60,8 +60,18 @@ heights in metres: blues under water, green at the coast, then ochre,
 brown and white at 6000 m. `Ramp::dry()` is the tint of a world without
 a sea (no blue: dark brown in the lows to pale in the highs), and
 `Ramp::sea_mask()` colours `relief.sea` (land, sea). `Ramp::temperature()`
-colours the three `climate.temperature.*` fields on a fixed scale in kelvin
-(blue, white at 273.15 K, then yellow to dark red) and `Ramp::sea_ice()`
+is the fixed temperature scale in kelvin (blue from 180 K, white at
+273.15 K, then yellow to dark red at 350 K), kept public for worlds that
+must compare. `Ramp::temperature_over(low, high)` scales it to a body: the
+fixed ramp when the body stays within 180 to 350 K, so Earth-like worlds
+compare; white kept at 273.15 K with each overflowing side stretched to
+`low` or `high` when the body spans freezing; the six colours spread over
+`low` to `high` otherwise, so an 822 K dry body or a cold outer body shows
+its structure instead of one flat colour (a uniform body keeps the fixed
+ramp). The three
+`climate.temperature.*` fields share the scale from the lowest coldest to
+the highest warmest temperature of the body. `Ramp::stops()` gives the
+stops, which the CLI prints as the PNG's legend. `Ramp::sea_ice()`
 colours `climate.sea-ice` (open sea, ice, and land at `LAND`, which
 `export` sets on the cells of the sea mask that are land).
 `Ramp::precipitation()` colours the three `climate.precipitation.*` fields
@@ -69,8 +79,9 @@ on a fixed scale in kg m⁻² s⁻¹ (stops at 0, 1, 3, 6, 12 and 25 mm a day,
 from dry tan through green to deep blue). `ramp_for(world,
 field)` picks the ramp a field is drawn with, the same for the CLI and
 the previews: the relief ramp for the height of a world with a sea cell,
-the dry one otherwise, the mask's for the mask, the temperature,
-sea-ice and precipitation ramps for the climate fields, a grey scale over the finite
+the dry one otherwise, the mask's for the mask, the temperature
+ramp scaled to the body, the sea-ice and precipitation ramps for the
+climate fields, a grey scale over the finite
 values for any other field. Errors display their code first
 (`adapters.export.io: ..` or the world error's own code; the format is in
 the [timeline README](../timeline/README.md#error-codes)). `export` panics on a

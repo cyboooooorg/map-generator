@@ -16,6 +16,10 @@ use crate::store::write_atomic;
 /// land, like open sea, so the export marks land apart.
 pub const LAND: f32 = 2.0;
 
+/// Definition: the freezing point of water at standard pressure, 0 °C in
+/// kelvin, where the temperature ramp is white.
+const FREEZING: f32 = 273.15;
+
 /// A colour ramp: stops sorted by value, linear between them, clamped at
 /// the ends.
 #[derive(Clone, Debug)]
@@ -83,18 +87,63 @@ impl Ramp {
 
     /// The temperature ramp, for kelvin on a fixed scale so worlds
     /// compare: deep blue far below freezing, white at the freezing point
-    /// of water, then yellow, orange and dark red.
+    /// of water, then yellow, orange and dark red. [`ramp_for`] scales it
+    /// to the body with [`Ramp::temperature_over`].
     ///
     /// A display choice, not a physical value.
     pub fn temperature() -> Ramp {
         Ramp::new(vec![
             (180.0, [49, 54, 149]),
             (250.0, [116, 173, 209]),
-            (273.15, [250, 250, 250]),
+            (FREEZING, [250, 250, 250]),
             (290.0, [254, 224, 144]),
             (310.0, [244, 109, 67]),
             (350.0, [165, 0, 38]),
         ])
+    }
+
+    /// [`Ramp::temperature`] scaled to a body whose temperatures run from
+    /// `low` to `high` kelvin, with the same colours:
+    ///
+    /// - inside the fixed scale (180 to 350 K): the fixed ramp, so that
+    ///   Earth-like worlds compare;
+    /// - across the freezing point of water but past the fixed scale: white
+    ///   stays at 273.15 K and each side that overflows stretches about it
+    ///   to `low` or `high`;
+    /// - clear of the freezing point: the stops spread linearly over `low`
+    ///   to `high` (white then marks no freezing);
+    /// - a uniform body (`low == high`): the fixed ramp, which has a colour
+    ///   for one temperature where a spread over no range has none.
+    ///
+    /// A display choice, not a physical value.
+    ///
+    /// # Panics
+    ///
+    /// Panics when `low > high` or either is NaN.
+    pub fn temperature_over(low: f32, high: f32) -> Ramp {
+        let fixed = Ramp::temperature();
+        let (first, last) = (fixed.stops[0].0, fixed.stops[fixed.stops.len() - 1].0);
+        if (low >= first && high <= last) || low == high {
+            return fixed;
+        }
+        let across = low <= FREEZING && FREEZING <= high;
+        let cold = (FREEZING - low.min(first)) / (FREEZING - first);
+        let hot = (high.max(last) - FREEZING) / (last - FREEZING);
+        let scale = |v: f32| {
+            if !across {
+                low + (v - first) / (last - first) * (high - low)
+            } else if v < FREEZING {
+                FREEZING + (v - FREEZING) * cold
+            } else {
+                FREEZING + (v - FREEZING) * hot
+            }
+        };
+        Ramp::new(fixed.stops.iter().map(|&(v, c)| (scale(v), c)).collect())
+    }
+
+    /// The stops, sorted by value: what a legend of the ramp shows.
+    pub fn stops(&self) -> &[(f32, [u8; 3])] {
+        &self.stops
     }
 
     /// The sea ice's colours: open sea 0, ice 1, and [`LAND`] 2 for the
@@ -156,7 +205,10 @@ impl Ramp {
 ///   `relief.sea`, [`Ramp::dry`] otherwise (no mask counts as dry);
 /// - `relief.sea`: [`Ramp::sea_mask`];
 /// - the temperature fields (`climate.temperature.*`):
-///   [`Ramp::temperature`];
+///   [`Ramp::temperature_over`] the body's range, from the lowest
+///   finite value of `climate.temperature.coldest` to the highest of
+///   `climate.temperature.warmest` (and of the field itself), so the
+///   three share one scale; [`Ramp::temperature`] when none is finite;
 /// - `climate.sea-ice`: [`Ramp::sea_ice`];
 /// - the precipitation fields (`climate.precipitation.*`):
 ///   [`Ramp::precipitation`];
@@ -172,7 +224,24 @@ pub fn ramp_for(world: &World, field: &FieldId) -> Ramp {
             return if wet { Ramp::relief() } else { Ramp::dry() };
         }
         SEA => return Ramp::sea_mask(),
-        MEAN | WARMEST | COLDEST => return Ramp::temperature(),
+        MEAN | WARMEST | COLDEST => {
+            let (low, high) = [
+                FieldId(Code::of(COLDEST)),
+                FieldId(Code::of(WARMEST)),
+                field.clone(),
+            ]
+            .iter()
+            .filter_map(|id| world.field(id))
+            .map(finite_range)
+            .fold((f32::INFINITY, f32::NEG_INFINITY), |(lo, hi), (l, h)| {
+                (lo.min(l), hi.max(h))
+            });
+            return if low > high {
+                Ramp::temperature()
+            } else {
+                Ramp::temperature_over(low, high)
+            };
+        }
         SEA_ICE => return Ramp::sea_ice(),
         PRECIPITATION_MEAN | PRECIPITATION_WETTEST | PRECIPITATION_DRIEST => {
             return Ramp::precipitation();
@@ -182,16 +251,22 @@ pub fn ramp_for(world: &World, field: &FieldId) -> Ramp {
     let Some(field) = world.field(field) else {
         return Ramp::relief();
     };
-    let (min, max) = (0..field.values.len())
-        .map(|k| field.values.get_f32(k))
-        .filter(|v| v.is_finite())
-        .fold((f32::INFINITY, f32::NEG_INFINITY), |(lo, hi), v| {
-            (lo.min(v), hi.max(v))
-        });
+    let (min, max) = finite_range(field);
     if min > max {
         return Ramp::grey(0.0, 1.0);
     }
     Ramp::grey(min, max)
+}
+
+/// The lowest and highest finite values of `field`; (∞, −∞) when it has
+/// none.
+fn finite_range(field: &world::Field) -> (f32, f32) {
+    (0..field.values.len())
+        .map(|k| field.values.get_f32(k))
+        .filter(|v| v.is_finite())
+        .fold((f32::INFINITY, f32::NEG_INFINITY), |(lo, hi), v| {
+            (lo.min(v), hi.max(v))
+        })
 }
 
 /// The raster as a PNG file (8-bit RGB), coloured through `ramp`.
