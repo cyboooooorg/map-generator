@@ -458,6 +458,28 @@ when nothing can evaporate, $e_s \ge p_s$ in every band and step.
    applied over all the band's cells, sea included, and the cells'
    precipitation is renormalised so that the band keeps the engine's
    $P$. Neither weight adds or removes water; they only move it.
+   The scale is continuous in $x$, so the rain does not step at the
+   band edges: at each step it is linear between the band centres
+   $m_b$, read like the band rain itself (extrapolated poleward of the
+   outermost centres), with node values $c_b$ chosen so that every band
+   keeps its rain exactly,
+
+   $$\sum_{k \in b} a_k\, q_k\, s(x_k) = P_b\, A_b \quad \text{for each } b,$$
+
+   with $q_k$ the cell's weight (band rain, decay and relief) and
+   $a_k$ its area. A cell reads the centres of its own band and of the
+   neighbour beyond its nearer edge, so the 36 equations form a
+   tridiagonal system, solved exactly (Thomas algorithm; each row is
+   diagonally dominant, since a cell puts at least half its weight on
+   its own centre). One factor per band, $c_b = P_b A_b / \sum a_k q_k$,
+   would keep the bands too, but a sea cell's weight is continuous in
+   $x$, so its rain would step at every edge: on the first oracle worlds
+   the sea's rain jumped by 37 mm/yr on average across an edge against
+   0.4 mm/yr elsewhere (15 c). The step factors remain the fallback for
+   a step where a band's weights fall back (above), where the system is
+   singular, or where a node or the scale at a pole comes out negative
+   or not finite (a dry band between wet ones would need a negative
+   node to keep its little rain).
 
 The lee factor borrows the shape of Smith's drying ratio but is not his
 law: $k$ turns the vapour left after the crossing into a ratio of lee

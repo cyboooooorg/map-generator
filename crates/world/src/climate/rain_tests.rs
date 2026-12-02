@@ -94,6 +94,19 @@ fn parallel(grid: &Grid) -> Vec<(f64, usize)> {
     cells
 }
 
+/// A sea cell at the same `x` as `k` (a cell of another face, turned
+/// about the axis), where the scale and the band rain are those of `k`.
+fn sea_twin(grid: &Grid, sea: &[u8], k: usize) -> usize {
+    let x = grid.point(k)[2];
+    (0..grid.cell_count())
+        .filter(|&j| sea[j] == 1 && (grid.point(j)[2] - x).abs() <= 1e-12)
+        .max_by(|&a, &b| {
+            let far = |j: usize| (longitude(grid, j) - longitude(grid, k)).abs();
+            far(a).total_cmp(&far(b))
+        })
+        .expect("a sea cell at the same x")
+}
+
 fn band_means(rain: &Rain, grid: &Grid, step: usize) -> (Vec<f64>, Vec<f64>) {
     let (mut sum, mut area) = (vec![0.0; ZONAL_BANDS], vec![0.0; ZONAL_BANDS]);
     for k in 0..grid.cell_count() {
@@ -171,8 +184,14 @@ fn inland_cells_are_drier() {
         .max_by(|&&a, &&b| distance[a].total_cmp(&distance[b]))
         .unwrap();
     assert!(distance[deep] > distance[coast]);
+    // Each cell against a sea cell at its own `x`: the scale, continuous
+    // in `x`, and the band rain cancel, the decay remains.
+    let (coast_sea, deep_sea) = (sea_twin(&grid, &sea, coast), sea_twin(&grid, &sea, deep));
     for s in [0, 7] {
-        let (c, d) = (f64::from(rain.at(s, coast)), f64::from(rain.at(s, deep)));
+        let (c, d) = (
+            f64::from(rain.at(s, coast)) / f64::from(rain.at(s, coast_sea)),
+            f64::from(rain.at(s, deep)) / f64::from(rain.at(s, deep_sea)),
+        );
         assert!(c > d);
         let ratio = inland_decay(Metre(f64::from(distance[coast])))
             / inland_decay(Metre(f64::from(distance[deep])));
@@ -315,14 +334,9 @@ fn the_sea_resets_the_shadow() {
     let flat = precipitation(&f, &grid, radius, &vec![0.0; n], &sea).unwrap();
     let cells = parallel(&grid);
     let island = cells.iter().find(|c| c.0 > 0.4 && sea[c.1] == 0).unwrap().1;
-    let band = band_of(grid.point(island)[2]);
-    // The band's sums differ with the ridge: compare each cell to a sea
-    // cell of the same band, far from the ridge, in both worlds.
-    let open = cells
-        .iter()
-        .find(|c| c.0 < -2.0 && band_of(grid.point(c.1)[2]) == band)
-        .unwrap()
-        .1;
+    // The scale differs with the ridge: compare each cell to a sea cell
+    // at its own `x`, far from the ridge, in both worlds.
+    let open = sea_twin(&grid, &sea, island);
     for s in [0, 5] {
         let with = f64::from(shadowed.at(s, island)) / f64::from(shadowed.at(s, open));
         let without = f64::from(flat.at(s, island)) / f64::from(flat.at(s, open));
@@ -376,11 +390,8 @@ fn the_reach_is_read_at_the_land_runs_top() {
         .1;
     assert_eq!((wind.shadow[lee], wind.crest[lee]), (300.0, 300.0));
     let band = band_of(grid.point(lee)[2]);
-    let open = cells
-        .iter()
-        .find(|c| c.0 < -2.0 && band_of(grid.point(c.1)[2]) == band)
-        .unwrap()
-        .1;
+    // A sea cell at the lee's own `x`: the same scale and band rain.
+    let open = sea_twin(&grid, &sea, lee);
     let rain = precipitation(&f, &grid, radius, &height, &sea).unwrap();
     let distance = distance_to(&grid, radius, &wet, None);
     let decay = inland_decay(Metre(f64::from(distance[lee])));
@@ -411,4 +422,137 @@ fn the_reach_is_read_at_the_land_runs_top() {
             "step {step}: {got} near {range}"
         );
     }
+}
+
+/// The engine's rain `varied` at step 0, times each band's area: the
+/// totals the scale must keep.
+fn targets(grid: &Grid, rain: impl Fn(usize) -> f64) -> [f64; ZONAL_BANDS] {
+    let mut area = [0.0; ZONAL_BANDS];
+    for k in 0..grid.cell_count() {
+        area[band_of(grid.point(k)[2])] += grid.area(k);
+    }
+    std::array::from_fn(|b| rain(b) * area[b])
+}
+
+/// The continuous scale keeps every band's rain to rounding: the nodes
+/// solve the band totals exactly, so the area means in f64 match the
+/// engine's `P_b` within 1e-9 (Definition: a tolerance far above the
+/// solve's rounding, ~1e-14, far below any physical difference).
+#[test]
+fn the_continuous_scale_keeps_each_band() {
+    let grid = Grid::new(24);
+    let n = grid.cell_count();
+    let sea = continent(&grid);
+    let xs: Vec<f64> = (0..n).map(|k| grid.point(k)[2]).collect();
+    let bands: Vec<usize> = xs.iter().map(|&x| band_of(x)).collect();
+    let areas: Vec<f64> = (0..n).map(|k| grid.area(k)).collect();
+    let engine: [f64; ZONAL_BANDS] = std::array::from_fn(|b| varied(b, 0));
+    // Land drier and uneven with longitude, the sea on the band rain.
+    let q: Vec<f64> = (0..n)
+        .map(|k| {
+            let land = if sea[k] == 0 {
+                0.3 + 0.2 * longitude(&grid, k).sin()
+            } else {
+                1.0
+            };
+            land * band_value(&engine, xs[k])
+        })
+        .collect();
+    let target = targets(&grid, |b| engine[b]);
+    let nodes = continuous_scale(&q, &xs, &bands, &areas, &target).expect("a regular system");
+    let mut kept = [0.0; ZONAL_BANDS];
+    for k in 0..n {
+        kept[bands[k]] += areas[k] * q[k] * band_value(&nodes, xs[k]);
+    }
+    for b in 0..ZONAL_BANDS {
+        assert!(nodes[b] >= 0.0 && nodes[b].is_finite(), "node {b}");
+        assert!(
+            (kept[b] - target[b]).abs() <= 1e-9 * target[b],
+            "band {b}: {} against {}",
+            kept[b],
+            target[b]
+        );
+    }
+}
+
+/// The sea's rain is continuous across the band edges. On an all-sea
+/// world with one land block inside one band, a sea cell's rain is
+/// `s(x) P̃(x)`, a function of `x` alone: the means of fine rows of `x`
+/// (four per band, so no row straddles an edge) step at an edge by no
+/// more than twice the largest step between rows inside a band. Between
+/// two band centres the rain is the product of two linear functions, so
+/// its slope at the edge (the segment's middle) is the mean of the
+/// slopes at the segment's ends, which the rows inside the bands sample;
+/// the factor 2 covers rows that do not sit on the centres and the f32
+/// storage. The continuous scale gives 0.7 and 0.4 at the two steps; one
+/// factor per band gives about 3, its land block raising that band's
+/// factor alone.
+#[test]
+fn the_sea_rain_does_not_step_at_band_edges() {
+    let grid = Grid::new(48);
+    let n = grid.cell_count();
+    let block = 20;
+    let (lo, hi) = (
+        centre(block) - BAND_WIDTH / 2.0,
+        centre(block) + BAND_WIDTH / 2.0,
+    );
+    let sea: Vec<u8> = (0..n)
+        .map(|k| {
+            let x = grid.point(k)[2];
+            u8::from(!(longitude(&grid, k).abs() < 2.5 && x > lo + 0.005 && x < hi - 0.005))
+        })
+        .collect();
+    let f = forcing(
+        |_| 288.0,
+        |b, s| 2e-5 + 1e-5 * (b as f64 / 5.0 + s as f64 / 3.0).sin(),
+    );
+    let rain = precipitation(&f, &grid, RADIUS, &vec![0.0; n], &sea).unwrap();
+    assert_bands_kept(&f, &rain, &grid);
+    let rows = 4 * ZONAL_BANDS;
+    for step in [0, 6] {
+        let (mut sum, mut count) = (vec![0.0; rows], vec![0usize; rows]);
+        for k in (0..n).filter(|&k| sea[k] == 1) {
+            let x = grid.point(k)[2];
+            let r = (((x + 1.0) / 2.0 * rows as f64).floor() as usize).min(rows - 1);
+            sum[r] += f64::from(rain.at(step, k));
+            count[r] += 1;
+        }
+        let (mut edge, mut inside) = (0.0_f64, 0.0_f64);
+        for r in 0..rows - 1 {
+            if count[r] < 10 || count[r + 1] < 10 {
+                continue;
+            }
+            let jump = (sum[r + 1] / count[r + 1] as f64 - sum[r] / count[r] as f64).abs();
+            if (r + 1) % 4 == 0 {
+                edge = edge.max(jump);
+            } else {
+                inside = inside.max(jump);
+            }
+        }
+        assert!(inside > 0.0);
+        assert!(
+            edge <= 2.0 * inside,
+            "step {step}: edge jump {edge} against {inside} inside the bands"
+        );
+    }
+}
+
+/// A dry band between wet ones needs a negative node to keep its zero:
+/// the continuous scale gives up and the step factors keep every band.
+#[test]
+fn a_negative_node_falls_back_to_step_factors() {
+    let grid = Grid::new(24);
+    let n = grid.cell_count();
+    let dry = 10;
+    let rain_of = |b: usize, _: usize| if b == dry { 0.0 } else { 3e-5 };
+    let xs: Vec<f64> = (0..n).map(|k| grid.point(k)[2]).collect();
+    let bands: Vec<usize> = xs.iter().map(|&x| band_of(x)).collect();
+    let areas: Vec<f64> = (0..n).map(|k| grid.area(k)).collect();
+    let engine: [f64; ZONAL_BANDS] = std::array::from_fn(|b| rain_of(b, 0));
+    let q: Vec<f64> = xs.iter().map(|&x| band_value(&engine, x)).collect();
+    let target = targets(&grid, |b| engine[b]);
+    assert!(continuous_scale(&q, &xs, &bands, &areas, &target).is_none());
+    let f = forcing(|_| 288.0, rain_of);
+    let rain = precipitation(&f, &grid, RADIUS, &vec![0.0; n], &vec![1; n]).unwrap();
+    assert_bands_kept(&f, &rain, &grid);
 }

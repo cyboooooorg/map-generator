@@ -1,6 +1,7 @@
 //! The precipitation of every cell at every season step: the system
 //! engine's band rain spread over the cells by the distance to the sea
-//! and by the relief, then scaled so each band keeps the engine's value
+//! and by the relief, then scaled (continuously across the bands) so
+//! each band keeps the engine's value
 //! (`docs/science/precipitation.md`, "Mountains: a wet side and a dry
 //! side"; the water cycle owns the band totals, the map only shares them
 //! out).
@@ -13,7 +14,7 @@ use science::units::{Metre, Pascal};
 use science::water::boiling_temperature;
 use timeline::{SEASON_STEPS, ZONAL_BANDS};
 
-use super::{Forcing, band_of, band_value, local_rise, upwind};
+use super::{Forcing, band_of, band_segment, band_value, local_rise, upwind};
 use crate::grid::Grid;
 use crate::stats::distance_to;
 
@@ -126,11 +127,16 @@ impl ReachTable {
 /// resets the air), over a surface whose sea cells stand at 0, so a
 /// trench casts no shadow. The lee's reach is read from the reach table
 /// at the crest that casts the shadow, the top of the land run
-/// (`h + h_r`). Each band is then scaled so that
-/// the area-weighted mean of its cells is the engine's `P_b`. Where the
-/// weights of a band vanish (no sea, an infinite decay), the decay is
-/// dropped, then the band rain, then the relief, so the band still keeps
-/// its rain.
+/// (`h + h_r`). The weights are then scaled so that the area-weighted
+/// mean of each band's cells is the engine's `P_b`, by a scale
+/// continuous in `x`: linear between the band centres
+/// ([`continuous_scale`]), so the rain does not step at the band edges.
+/// Where the weights of a band vanish (no sea, an infinite decay), the
+/// decay is dropped, then the band rain, then the relief, so the band
+/// still keeps its rain. At a step where a band falls back so, or where
+/// the continuous scale has no solution that stays positive, each band
+/// takes one factor of its own instead (the scale then steps at the
+/// edges).
 ///
 /// # Panics
 ///
@@ -174,7 +180,8 @@ pub fn precipitation(
     }
 
     let mut flux = Vec::with_capacity(SEASON_STEPS * cells);
-    let (mut local, mut relief) = (vec![0.0; cells], vec![0.0; cells]);
+    let (mut local, mut relief, mut weights) =
+        (vec![0.0; cells], vec![0.0; cells], vec![0.0; cells]);
     for step in 0..SEASON_STEPS {
         let engine: [f64; ZONAL_BANDS] = std::array::from_fn(|b| water.precipitation(b, step).0);
         // The sums of `area × Q` for the four weights, per band.
@@ -198,30 +205,102 @@ pub fn precipitation(
             s[2] += a * relief[k];
             s[3] += a;
         }
-        let scale: [(usize, f64); ZONAL_BANDS] = std::array::from_fn(|b| {
-            let weight = sums[b].iter().position(|&s| s > 0.0).unwrap_or(3);
-            let total = engine[b] * band_area[b];
-            (
-                weight,
-                if band_area[b] > 0.0 {
-                    total / sums[b][weight].max(f64::MIN_POSITIVE)
-                } else {
-                    0.0
-                },
-            )
-        });
-        flux.extend((0..cells).map(|k| {
-            let (weight, c) = scale[bands[k]];
-            let q = match weight {
+        let weight: [usize; ZONAL_BANDS] =
+            std::array::from_fn(|b| sums[b].iter().position(|&s| s > 0.0).unwrap_or(3));
+        for k in 0..cells {
+            weights[k] = match weight[bands[k]] {
                 0 => local[k] * decay[k] * relief[k],
                 1 => local[k] * relief[k],
                 2 => relief[k],
                 _ => 1.0,
             };
-            (c * q) as f32
-        }));
+        }
+        let target: [f64; ZONAL_BANDS] = std::array::from_fn(|b| engine[b] * band_area[b]);
+        let nodes = weight
+            .iter()
+            .all(|&w| w == 0)
+            .then(|| continuous_scale(&weights, &xs, &bands, &areas, &target))
+            .flatten();
+        match nodes {
+            Some(nodes) => {
+                flux.extend((0..cells).map(|k| (band_value(&nodes, xs[k]) * weights[k]) as f32))
+            }
+            None => {
+                let factor: [f64; ZONAL_BANDS] = std::array::from_fn(|b| {
+                    if band_area[b] > 0.0 {
+                        target[b] / sums[b][weight[b]].max(f64::MIN_POSITIVE)
+                    } else {
+                        0.0
+                    }
+                });
+                flux.extend((0..cells).map(|k| (factor[bands[k]] * weights[k]) as f32));
+            }
+        }
     }
     Some(Rain { cells, flux })
+}
+
+/// The node values `c_b` of the continuous scale `s(x)`, the
+/// [`band_value`] of `c` (linear in `x = sin φ` between the band centres,
+/// extrapolated poleward of the outermost ones), such that every band `b`
+/// keeps `target[b]`: `Σ_{k∈b} a_k q_k s(x_k) = target[b]`, with `q` the
+/// cells' weights, `xs` their `x`, `bands` their bands and `areas` their
+/// areas. A cell reads the centres of its own band and of the one beyond
+/// its nearer edge, so the system is tridiagonal: solved by the Thomas
+/// algorithm, whose pivots stay positive since each row is diagonally
+/// dominant (a cell puts at least half its weight on its own centre).
+///
+/// None when the system is singular (a pivot zero or not finite), or when
+/// a node or the scale at a pole is negative or not finite: the caller
+/// then falls back to one factor per band.
+fn continuous_scale(
+    q: &[f64],
+    xs: &[f64],
+    bands: &[usize],
+    areas: &[f64],
+    target: &[f64; ZONAL_BANDS],
+) -> Option<[f64; ZONAL_BANDS]> {
+    // Row `b`: the coefficients of `c_{b−1}`, `c_b`, `c_{b+1}`.
+    let mut rows = [[0.0; 3]; ZONAL_BANDS];
+    for k in 0..q.len() {
+        let (i, u) = band_segment(xs[k]);
+        let w = areas[k] * q[k];
+        for (node, part) in [(i, 1.0 - u), (i + 1, u)] {
+            // `node` is `b − 1`, `b` or `b + 1` by construction.
+            let column = (node + 1).checked_sub(bands[k]).filter(|&c| c < 3)?;
+            rows[bands[k]][column] += w * part;
+        }
+    }
+    let (mut upper, mut rhs) = ([0.0; ZONAL_BANDS], [0.0; ZONAL_BANDS]);
+    for b in 0..ZONAL_BANDS {
+        let [lower, diagonal, up] = rows[b];
+        let (previous_upper, previous_rhs) = if b > 0 {
+            (upper[b - 1], rhs[b - 1])
+        } else {
+            (0.0, 0.0)
+        };
+        let pivot = diagonal - lower * previous_upper;
+        if !(pivot.is_finite() && pivot != 0.0) {
+            return None;
+        }
+        upper[b] = up / pivot;
+        rhs[b] = (target[b] - lower * previous_rhs) / pivot;
+    }
+    let mut nodes = [0.0; ZONAL_BANDS];
+    for b in (0..ZONAL_BANDS).rev() {
+        let next = if b + 1 < ZONAL_BANDS {
+            nodes[b + 1]
+        } else {
+            0.0
+        };
+        nodes[b] = rhs[b] - upper[b] * next;
+    }
+    let poles = [band_value(&nodes, -1.0), band_value(&nodes, 1.0)];
+    nodes
+        .iter()
+        .chain(&poles)
+        .all(|&c| c.is_finite() && c >= 0.0)
+        .then_some(nodes)
 }
 
 #[cfg(test)]

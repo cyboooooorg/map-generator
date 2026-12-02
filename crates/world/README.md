@@ -128,10 +128,13 @@ each step: the band rain read linearly in `x = sin(lat)`, times the inland
 decay of the distance to the sea and the relief weight (the `local_rise`
 and the upwind `shadow`, over a surface whose sea cells stand at 0, the
 lee's reach read from a table of the moist adiabat's saturation scale
-height by band, step and crest height). Each band is then scaled so its
-area-weighted mean is the engine's value. It returns `None` without a
-water cycle; the weights fall back (decay, band rain, relief) where they
-vanish, so a world without sea keeps its rain too.
+height by band, step and crest height). The weights are then scaled so
+each band's area-weighted mean is the engine's value, by a scale linear in
+`x` between the band centres (a tridiagonal solve), so the rain does not
+step at the band edges. It returns `None` without a water cycle; the
+weights fall back (decay, band rain, relief) where they vanish, so a world
+without sea keeps its rain too, and the scale falls back to one factor per
+band at such a step or when its nodes would go negative.
 
 A body with no zonal profile (no
 surface, or a tidally locked rotator) is

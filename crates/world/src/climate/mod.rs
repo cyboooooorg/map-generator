@@ -174,10 +174,19 @@ fn weights(atmosphere: &Atmosphere) -> Result<Weights, ClimateError> {
 /// two centres around `x`, and extrapolated linearly from the two
 /// outermost centres poleward of them (`|x| > 1 − h/2`).
 pub fn band_value(rows: &[f64; ZONAL_BANDS], x: f64) -> f64 {
+    let (i, u) = band_segment(x);
+    rows[i] + (rows[i + 1] - rows[i]) * u
+}
+
+/// The two band centres [`band_value`] reads at `x = sin φ`: `(i, u)`,
+/// the value being `(1 − u)·rows[i] + u·rows[i + 1]`. `u` lies in
+/// `[0, 1)` between the centres, below 0 or above 1 poleward of the
+/// outermost ones (the linear extrapolation).
+pub fn band_segment(x: f64) -> (usize, f64) {
     // `t` is `x` in band widths from the first centre.
     let t = (x + 1.0) / BAND_WIDTH - 0.5;
     let i = (t.floor().max(0.0) as usize).min(ZONAL_BANDS - 2);
-    rows[i] + (rows[i + 1] - rows[i]) * (t - i as f64)
+    (i, t - i as f64)
 }
 
 /// The band that holds `x = sin φ`: `⌊(x + 1) / h⌋`, held within the
