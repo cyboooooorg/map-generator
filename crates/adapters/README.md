@@ -51,11 +51,15 @@ through a `Ramp` (linear stops, `Ramp::grey` for a grey scale; NaN is
 black) and writes an 8-bit RGB PNG with the same staged write as the
 store.
 
-Export: `export(out, world, field, width, ramp)` projects `field` first
-(a missing field is `ExportError::World` and nothing is created), then
-writes `<out>/<slug>-<keyframe>.world` (the codec bytes) and
-`<out>/<slug>-<keyframe>-<field code>.png` (`width` by `width / 2` pixels),
-creating `out` when needed. `Ramp::relief()` is the hypsometric tint for
+Export: `export(out, world, system, field, width, ramp)` projects `field`
+first (a missing field is `ExportError::World` and nothing is created),
+then writes `<out>/<slug>-<id8>-n<grid>-<keyframe>.world` (the codec
+bytes) and `<out>/<slug>-<id8>-n<grid>-<keyframe>-<field code>.png`
+(`width` by `width / 2` pixels), creating `out` when needed. `<id8>` is
+the first 8 hex digits of the `SystemId` and `<grid>` the grid's
+subdivision count (`MGS-12345-b-0123abcd-n64-3.world`): an export of
+another grid, or of another system with the same number, never replaces
+an earlier one in the same directory. `Ramp::relief()` is the hypsometric tint for
 heights in metres: blues under water, green at the coast, then ochre,
 brown and white at 6000 m. `Ramp::dry()` is the tint of a world without
 a sea (no blue: dark brown in the lows to pale in the highs), and
@@ -131,8 +135,9 @@ both:
 - `Schematic`: one flat fill per material and state, phase or zone, as
   described above.
 
-`write_cross_section(out, body, profile, style)` writes it to
-`<out>/<body slug>-interior.svg` (`MGS-12345-b-interior.svg`) through
+`write_cross_section(out, system, body, profile, style)` writes it to
+`<out>/<body slug>-<id8>-interior.svg`
+(`MGS-12345-b-0123abcd-interior.svg`, `<id8>` as for `export`) through
 the same staged write as the store, creating `out` when missing; the
 profile is checked and drawn first, so a bad profile writes nothing.
 The CLI writes one per body with `system --cross-sections DIR`

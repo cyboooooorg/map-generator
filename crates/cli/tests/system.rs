@@ -113,9 +113,23 @@ fn cross_sections_are_written_next_to_an_unchanged_report() {
     assert_eq!(output.stdout, plain.stdout);
     let json: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
     let timelines = json["timelines"].as_array().unwrap();
+    let names: Vec<String> = std::fs::read_dir(&cuts)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect();
     for (k, timeline) in timelines.iter().enumerate() {
         let body = timeline["body"].as_str().expect("a designation");
-        let path = cuts.join(format!("{}-interior.svg", body.replace(' ', "-")));
+        // `<body slug>-<8 hex digits of the system id>-interior.svg`
+        let prefix = format!("{}-", body.replace(' ', "-"));
+        let name = names
+            .iter()
+            .find(|name| {
+                name.strip_prefix(&prefix)
+                    .and_then(|rest| rest.strip_suffix("-interior.svg"))
+                    .is_some_and(|id| id.len() == 8 && id.bytes().all(|b| b.is_ascii_hexdigit()))
+            })
+            .unwrap_or_else(|| panic!("timeline {k}: no cross-section for {body} in {names:?}"));
+        let path = cuts.join(name);
         let svg = std::fs::read_to_string(&path)
             .unwrap_or_else(|e| panic!("timeline {k}: {}: {e}", path.display()));
         assert!(svg.starts_with("<svg "), "{}", path.display());

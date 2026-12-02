@@ -58,7 +58,10 @@ pub struct WorldCommand {
     /// The PNG width in pixels, even and above 0; the height is half.
     #[arg(long, value_name = "PIXELS", default_value_t = 2048, allow_negative_numbers = true, value_parser = parse_width)]
     pub width: u32,
-    /// The directory the world file and the PNG are written to.
+    /// The directory the world file and the PNG are written to, as
+    /// <body>-<id8>-n<grid>-<keyframe>.world and
+    /// <body>-<id8>-n<grid>-<keyframe>-<field>.png (<id8>: the first 8 hex
+    /// digits of the system's id).
     #[arg(long, value_name = "DIR")]
     pub out: PathBuf,
 }
@@ -340,7 +343,14 @@ where
         world: world::ENGINE_VERSION,
     })?;
     let ramp = ramp_for(&world, &request.field);
-    let exported = export(&request.out, &world, &request.field, request.width, &ramp)?;
+    let exported = export(
+        &request.out,
+        &world,
+        id,
+        &request.field,
+        request.width,
+        &ramp,
+    )?;
     Ok(WorldRun {
         system: id,
         key,

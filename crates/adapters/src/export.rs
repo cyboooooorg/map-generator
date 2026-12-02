@@ -4,22 +4,23 @@ use std::fmt;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use catalogue::SystemId;
 use timeline::Code;
 use world::climate::SEA_ICE;
 use world::relief::SEA;
 use world::{FieldId, World, WorldError, project};
 
 use crate::png::{LAND, Ramp, encode_png};
-use crate::store::paths::body_slug;
+use crate::store::paths::export_stem;
 use crate::store::write_atomic;
 use crate::world_codec::encode;
 
 /// The files an export wrote.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Exported {
-    /// The world file, `<slug>-<keyframe>.world`.
+    /// The world file, `<slug>-<id8>-n<grid>-<keyframe>.world`.
     pub world: PathBuf,
-    /// The projection, `<slug>-<keyframe>-<field code>.png`.
+    /// The projection, `<slug>-<id8>-n<grid>-<keyframe>-<field code>.png`.
     pub png: PathBuf,
 }
 
@@ -55,8 +56,12 @@ impl From<WorldError> for ExportError {
     }
 }
 
-/// Writes `world` and the PNG of `field` (`width` pixels wide, coloured
-/// through `ramp`) under `out`, creating it when missing.
+/// Writes `world` of system `system` and the PNG of `field` (`width`
+/// pixels wide, coloured through `ramp`) under `out`, creating it when
+/// missing. The names carry the body, the first 8 hex digits of the
+/// system's id, the grid's subdivision count and the keyframe
+/// (`MGS-12345-b-0123abcd-n64-3.world`), so exports of another system
+/// or grid never replace each other.
 ///
 /// The projection is made first: when it fails, nothing is created.
 ///
@@ -71,6 +76,7 @@ impl From<WorldError> for ExportError {
 pub fn export(
     out: &Path,
     world: &World,
+    system: SystemId,
     field: &FieldId,
     width: u32,
     ramp: &Ramp,
@@ -85,7 +91,12 @@ pub fn export(
             }
         }
     }
-    let stem = format!("{}-{}", body_slug(world.body()), world.keyframe());
+    let stem = format!(
+        "{}-n{}-{}",
+        export_stem(system, world.body()),
+        world.grid().n(),
+        world.keyframe()
+    );
     let world_path = out.join(format!("{stem}.world"));
     let png_path = out.join(format!("{stem}-{}.png", field.0.as_str()));
     write_atomic(&world_path, &encode(world))?;
