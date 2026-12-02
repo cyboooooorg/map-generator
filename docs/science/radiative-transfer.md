@@ -633,7 +633,7 @@ diffuse streams.
     path through each layer.
   - What the two differ by, on Earth's all-sky column at 288 K (its
     ground 0.1448, its cloud cover 0.6816 times `CLOUD_ALBEDO` 0.321, the
-    300 DU, the table's Sun, 340.25 W/m²): under diffuse light the Bond
+    300 DU, the table's Sun before #877, 340.25 W/m²): under diffuse light the Bond
     albedo is 0.29314 and the air absorbs 0.17212 of the light, 58.56
     W/m²; under the beam the albedo is 0.29092 and the heating sums to
     0.16764, 57.04 W/m². The beam's heating takes 1.52 W/m² less than
@@ -672,8 +672,10 @@ diffuse streams.
   - The heating is checked against LBLRTM on RFMIP's field at present
     day, each site lit at its own zenith angle (study 46, § 1). The
     app's own figures: the mean absolute error above 200 hPa is
-    0.426 K/day, and the layer around 1 hPa is 15.0 % above LBLRTM.
-  - That +15 % is the sum of two errors of opposite sign, which study
+    0.243 K/day, and the layer around 1 hPa is 10.5 % below LBLRTM
+    (`the_heating_above_200_hpa_follows_line_by_line` prints them; 0.426
+    and +15.0 % before #877 gave the table's Sun TSIS-1's ultraviolet).
+  - That +15 % (before #877) was the sum of two errors of opposite sign, which study
     46's probe measured on the same layer: under the measured Sun
     (TSIS-1) it was 9.8 % under LBLRTM, an error of the model not
     identified, and the model Sun, with 31 % more light in ozone's
@@ -996,10 +998,11 @@ fitted on the column:
   line-by-line codes differ by a factor of 2.7). The study's probe
   measured 0.448 K/day under the model Sun, with the beam approximated
   by depths scaled to the slant, and 0.203 under TSIS-1. The app
-  measures 0.426.
+  measured 0.426, and 0.243 since #877 corrected the table's ultraviolet.
 - `STRATOPAUSE_OVER`, +25 % on the layer from 0.956 to 1.345 hPa. The
   probe measured +15.3 % under the model Sun, the model Sun raising the
-  layer by 27.7 % over its value under TSIS-1. The app measures +15.0 %.
+  layer by 27.7 % over its value under TSIS-1. The app measured +15.0 %,
+  and −10.5 % since #877, 4.5 points above `STRATOPAUSE_UNDER`.
 - `STRATOPAUSE_UNDER`, −15 % on the same layer. The probe measured
   −9.8 % under TSIS-1, a deficit not explained, so that the column
   under a measured Sun still passes.
@@ -1039,7 +1042,7 @@ two of its terms were the port's own measurements, and the one test
 left on the clear sky compares the table's Sun with the measured one on
 the same column (TSIS-1, within 0.003: 0.1579 against 0.1556 then,
 0.1408 against 0.1416 since Earth's air holds its 300 DU of ozone, in
-every layer since #851),
+every layer since #851, 0.1415 against 0.1417 since #877),
 which needs no window. The clear-sky total comes back with O₂ (#653),
 against LBLRTM on RFMIP's field (#715).
 
@@ -1166,7 +1169,7 @@ reads the forcings, never the central object's kind).
    (0.1448 since #796's ice; 0.165 counted by area, the old figure),
    0.023 over it, and gave a Bond albedo of 0.304 under the cloud albedo
    fitted over 0.122. Since #705 the cloud albedo is fitted over that
-   cover with Earth's ozone (0.321 since #851), which gives 0.2931. The
+   cover with Earth's ozone (0.317 since #877), which gives 0.2929. The
    air's cloud, haze and deck terms then add to it.
 5. **The balance** is solved for the surface temperature with the Bond
    albedo as a fixed point: the albedo reads the column (its humidity, its
@@ -1267,11 +1270,15 @@ the Bond albedo are there too (change 2b-2).
     temperature (Calibration 4 of [ozone.md](ozone.md)), though the
     stratosphere runs warmer above and the troposphere's ozone is warmer
     still.
-  - *The model Sun's ultraviolet.* The table's Sun puts 31 % more light
+  - *The model Sun's ultraviolet.* The table's Sun put 31 % more light
     in ozone's Hartley band than the measured one. Study 46 (§ 1) found
-    it raises the stratopause's heating by 27.7 %, from 9.8 % under
+    it raised the stratopause's heating by 27.7 %, from 9.8 % under
     LBLRTM under the measured Sun (an error of the model not identified)
-    to 15.3 % over it; the app's own figure is +15.0 %.
+    to 15.3 % over it; the app's own figure was +15.0 %. Since #877 the
+    table carries TSIS-1's ultraviolet (study 47): the 1 hPa layer heats
+    at 8.150 K/day against LBLRTM's 9.107 (−10.5 %), and the mean error
+    over the 29 layers above 200 hPa fell from 0.426 to 0.243 K/day. The
+    10 % left under the measured Sun is #880.
   - *The albedo's grid stops at 1 % of the surface pressure.* The levels
     stop there, as before: the air above is folded into the top piece.
     Heating above it needs levels higher up (#852).
@@ -1413,9 +1420,11 @@ the Bond albedo are there too (change 2b-2).
     figure as the column's test profile, which the paper takes from
     observed hemispheric means (read in study 33; *Water: saturation,
     humidity and the limit*).
-  - *Cloud albedo.* The water clouds reflect 0.321 of the light falling on their
-    share of the sky, fitted by bisection so that Earth's Bond albedo is 0.293
-    (Stephens et al. 2015; 0.32069, kept 0.321, gives 0.29314 since #851,
+  - *Cloud albedo.* The water clouds reflect 0.317 of the light falling on their
+    share of the sky, fitted so that Earth's Bond albedo is 0.293
+    (Stephens et al. 2015; 0.317 gives 0.29294 since #877's ultraviolet,
+    which took 0.321 to 0.29471; 0.32069, kept 0.321, gave 0.29314 since
+    #851,
     whose albedo lit by diffuse light took the 0.326 of its first refit,
     under the beam, to 0.29535; the beam and the layered ozone had taken
     the 0.322 of #705 to 0.29137;
@@ -1427,13 +1436,14 @@ the Bond albedo are there too (change 2b-2).
     of spectra (#705, decided 2026-11-25: over CERES's 0.122 the climate's Earth
     came out at 0.304 whatever the air held). No observation gives a single
     cloud reflectance for one column. The fit absorbs five errors of the port,
-    in clear-sky albedo against the observed sky: its missing O₂ bands (#653,
-    about +0.002), the table's Sun against the measured one (study 35, about
-    +0.0023), the two-stream layer's Rayleigh reflection (#727, about −0.0028
-    against an exact column), the aerosols' reflection it does not carry (about
-    −0.017, a departure), and the sunlight the column's 1.735 cm of water leaves
-    unabsorbed against the 2.4 cm a single column needs for the observed field
-    (#654, study 33): about +0.0025 of Bond albedo (interpolated between
+    in clear-sky albedo against the observed sky: its missing O₂ bands
+    (#653, about +0.002), the table's Sun against the measured one (study
+    35, about +0.0023; −0.0002 since #877), the two-stream layer's Rayleigh
+    reflection (#727, about −0.0028 against an exact column), the aerosols'
+    reflection it does not carry (about −0.017, a departure), and the
+    sunlight the column's 1.735 cm of water leaves unabsorbed against the
+    2.4 cm a single column needs for the observed field (#654, study 33):
+    about +0.0025 of Bond albedo (interpolated between
     measured runs). It was 0.296 over 0.122 without ozone under the table's Sun,
     and 0.276 under the black-body Sun (#655). The legacy fitted 0.252 on 0.30.
     A body without O₂ holds no ozone and comes out brighter under it than under
@@ -1458,16 +1468,16 @@ the Bond albedo are there too (change 2b-2).
   and a source:
   - *The Sun was a 5772 K black body* (`starlight::star_bands`, as in the
     legacy; since #655 the table of spectra, [Is a star's light a black
-    body?](stellar-spectra.md), whose Sun gives 0.1577, 0.0023 above
-    TSIS-1). A black body puts 12.3 % of the 0.2-5 µm light below 400 nm
-    and 3.0 % below 300 nm, where the measured Sun (TSIS-1 HSRS,
-    Coddington et al. 2021) puts 8.2 % and 1.0 %. Rayleigh scattering is
-    strongest there. With TSIS-1 on the same 240 bands the clear-sky
-    albedo is 0.1554 (−0.0147) and the air absorbs 51.06 W/m². TSIS-1
-    ends at 2730 nm; the study continued it with a 5772 K black body
-    scaled to the data at 2600-2730 nm, about 2 % of the light (a choice
-    of the study, not a source). Study 35 re-measured these numbers and
-    the error for other hosts.
+    body?](stellar-spectra.md), whose Sun gave 0.1577, 0.0023 above TSIS-1,
+    before #877 corrected its ultraviolet). A black body puts 12.3 % of the
+    0.2-5 µm light below 400 nm and 3.0 % below 300 nm, where the measured
+    Sun (TSIS-1 HSRS, Coddington et al. 2021) puts 8.2 % and 1.0 %. Rayleigh
+    scattering is strongest there. With TSIS-1 on the same 240 bands the
+    clear-sky albedo is 0.1554 (−0.0147) and the air absorbs 51.06 W/m².
+    TSIS-1 ends at 2730 nm; the study continued it with a 5772 K black body
+    scaled to the data at 2600-2730 nm, about 2 % of the light (a choice of
+    the study, not a source). Study 35 re-measured these numbers and the
+    error for other hosts.
   - *No ozone* (in the app since #653's first pull request). With 300 DU (Kim &
     Ramanathan 2008, Table 2) as a pure absorber above the column, with the
     cross-sections of Serdyuchenko et al. (2014) at 223 K and TSIS-1: 0.1409
@@ -1524,7 +1534,7 @@ the Bond albedo are there too (change 2b-2).
   (above, study 35). The absorption tests scale the saturated shortwave
   column's vapour level by level to a given water, which tests the
   optics:
-  - At 2.5 cm the air absorbs 55.80 W/m² under the table's Sun, above
+  - At 2.5 cm the air absorbed 55.80 W/m² under the table's Sun before #877, above
     the retired 48-54 window (above); the black-body Sun gave 52.70.
   - From 2.7 to 3.3 cm the absorption rises by 3.031 W/m² (Kim &
     Ramanathan's Table 2: 3.0, 1.3 + 0.2 per 0.3 cm; no longer tested)
@@ -2307,7 +2317,8 @@ until it is re-measured. Solved on system engine 8 (#828).
     <https://physics.nist.gov/cuu/Constants/>).
 20. Coddington, O. M. et al. 2021, *Geophys. Res. Lett.* 48, e2020GL091709,
     doi:10.1029/2020GL091709 (TSIS-1 HSRS, through LISIRD
-    `tsis1_hsrs_1nm.csv`).
+    `tsis1_hsrs_1nm.csv`; version 2's `tsis1_hsrs_binned_fs.csv` since
+    #877).
 21. Collins, W. D. et al. 2006, "Radiative forcing by well-mixed
     greenhouse gases: estimates from climate models in the IPCC AR4",
     *J. Geophys. Res.* 111, D14317, doi:10.1029/2005JD006713.

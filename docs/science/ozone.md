@@ -347,7 +347,7 @@ surface albedo raised to reproduce Earth.
 
 O₂ enters the infrared only through its pairs and as a broadener (its
 bands are the third pull request of the plan below). `CLOUD_ALBEDO`
-(0.321 since #851) is fitted on Earth's Bond albedo with ozone in, over the
+(0.317 since #877) is fitted on Earth's Bond albedo with ozone in, over the
 climate's own ground (calibration 2 below). See
 [radiative-transfer.md](radiative-transfer.md#where-it-departs-from-the-science).
 
@@ -368,14 +368,16 @@ under the table's Sun (study 34's probe, ozone as one absorber above the
 air; 10.25 W/m² under TSIS-1 in the app since #851, which lays it in
 every layer, under the direct beam the heating takes, and 10.71 under
 diffuse light; the clear sky, lit by diffuse light, is 0.1408 under the
-table's Sun and 0.1416 under TSIS-1), against Kiehl & Trenberth 1997's 13.9. Why they find more is not known; the candidate differences, none
+table's Sun and 0.1416 under TSIS-1, 0.1415 and 0.1417 since #877
+corrected the table's ultraviolet), against Kiehl & Trenberth 1997's 13.9. Why they find more is not known; the candidate differences, none
 verified, are their cross-sections, their geometry (one column and its
 angles) and the scaling from their 342 W/m² of insolation. With the 233 K cross-sections instead of 223 K it
 absorbs 0.33 % more, a single pass measured on the table's Sun. With
 0.322 the climate's Earth (ground 0.1445, clouds 0.682) had a Bond
 albedo of 0.2929. Since #796 the cover takes the ice of the planet's
 energy balance profile and that ground is 0.1448; `CLOUD_ALBEDO` was
-refitted on it for #851 (0.321, which gives 0.29314: calibration 2),
+refitted on it for #851 (0.321, which gives 0.29314: calibration 2)
+and for #877 (0.317, which gives 0.29294),
 and `earth_keeps_its_bond_albedo` holds Earth's Bond albedo within
 0.0015 of 0.293.
 
@@ -496,7 +498,7 @@ of O₂ (the app's oxygen airs are `Modern`). Decided with the user on
 2026-11-25. Tests: the column at each grid point of both tables and at
 the Sun (`the_column_follows_rugheimers_and_seguras_ratios`).
 
-### Calibration 2: `CLOUD_ALBEDO` (0.296 to 0.322 to 0.321)
+### Calibration 2: `CLOUD_ALBEDO` (0.296 to 0.322 to 0.321 to 0.317)
 
 The method is unchanged: bisection to three digits on Earth's Bond
 albedo, 0.293 (Stephens et al. 2015, cited in
@@ -540,6 +542,17 @@ with 0.012919 bar of CO₂ by weight and thaws at 0.123437 bar (`d⊕`
 inside Hoffman et al.'s 0.013 to 0.016 (0.01317 under the beam and
 0.326, 0.01384 before #851).
 
+Refitted for #877 (Wiki study 47), by the same inputs, when the table's
+ultraviolet below 320 nm was corrected to measured stars (decided by the
+user on 2026-12-02): under 0.321 Earth's Bond albedo rose to 0.29471,
+out of its 0.0015 of 0.293; 0.315 gives 0.29205, 0.317 0.29294 and 0.318
+0.29338: kept 0.317. The co-albedos at 288 K are then 0.7207 ice-free
+and 0.4701 under ice; the latter left study 42's 0.473 by more than
+0.002, and the test now holds 0.470 (decided by the user). The reference
+Earth freezes with 0.010859 bar of CO₂ and thaws at 0.119655 bar
+(`d⊕` 0.108796 bar), a chance of 0.01366, inside Hoffman et al.'s:
+`SNOWBALL_WARM_BAR` is not refitted.
+
 ### Calibration 3: the test window of ozone's clear-sky share (10 to 14 W/m²)
 
 `earths_ozone_takes_its_share_of_the_measured_sun` holds the light the
@@ -548,8 +561,8 @@ inside Hoffman et al.'s 0.013 to 0.016 (0.01317 under the beam and
 1997's 14 W/m² of 342 (13.9 at 340.25); the lower end is the study's
 probe, 10.84, rounded down, not a source. Searched and not found: a
 global-mean line-by-line value of ozone's shortwave absorption with
-current cross-sections and a measured Sun. Measured: 10.25 W/m² since
-#851, under the direct beam as the heating takes it (10.71 under
+current cross-sections and a measured Sun. Measured: 10.26 W/m² since
+#877's TSIS-1 version 2 (10.25 W/m² since #851 under version 1), under the direct beam as the heating takes it (10.71 under
 diffuse light; 10.83 before, with the ozone above the air and a diffuse
 Sun).
 
@@ -630,7 +643,8 @@ of the stars' ultraviolet is not modelled.
 5. Burkholder, J. B. et al. 2019, *Chemical Kinetics and Photochemical Data
    for Use in Atmospheric Studies*, JPL Publication 19-5 (not reached).
 6. Coddington, O. M. et al. 2021, *Geophys. Res. Lett.* 48, e2020GL091709,
-   doi:10.1029/2020GL091709 (TSIS-1 HSRS, `tsis1_hsrs_1nm.csv`).
+   doi:10.1029/2020GL091709 (TSIS-1 HSRS; `tsis1_hsrs_1nm.csv` until
+   #877, version 2's `tsis1_hsrs_binned_fs.csv` since).
 7. Cooke, G. J. et al. 2022, *R. Soc. Open Sci.* 9, 211165,
    doi:10.1098/rsos.211165, arXiv:2102.11675.
 8. Goldblatt, C., Robinson, T. D., Zahnle, K. J., Crisp, D. 2013,

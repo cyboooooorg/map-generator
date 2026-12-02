@@ -3420,7 +3420,7 @@ has none, and the climate is solved again after oxygenation (planet PR 2d-4,
 O₂ 20.95 % of 1.014 bar), under that air's own Bond albedo with the
 ozone its O₂ holds (`ozone_column`, [ozone.md](ozone.md)), taken at
 the reference Earth's temperature. Since #705 the cloud albedo is
-fitted with that ozone in (0.322; 0.321 since #851), so the reference Earth without O₂
+fitted with that ozone in (0.322; 0.321 since #851; 0.317 since #877), so the reference Earth without O₂
 is brighter (0.3070; 0.3071 since the N₂ and O₂ pairs of #703, the
 heavy tests' 0.30703 and 0.30708) and its thermostat holds 288 K with
 4.071e-3 bar of CO₂, about twice the 2.058e-3 bar it held before #705
@@ -4049,6 +4049,9 @@ freezes with 0.012919 bar and thaws at 0.123437 bar (`d⊕` = 0.110518
 bar), which gives Earth a chance of 0.01388 under 7.76 bar, inside the
 window (0.01384 before; 0.01317 under the branch's first refit, 0.326
 with the albedo lit by the beam).
+Not refitted for #877's ultraviolet and cloud albedo (0.321 to 0.317):
+the reference Earth freezes with 0.010859 bar and thaws at 0.119655 bar
+(`d⊕` = 0.108796 bar), a chance of 0.01366, inside the window.
 Hoffman et al. quote Walker et al. 1981: "Even the present rate of
 release would yield 1 bar of carbon dioxide in only 20 million years",
 so 6.4 bar would be about 130 My of today's outgassing per temperate

@@ -45,6 +45,8 @@ the app (study 35):
 | --- | --- | --- | --- |
 | Sun, 5772 K | 1.728 | 1.186 | TSIS-1 HSRS, continued past 2730 nm |
 | Sun, 5772 K | 1.728 | 1.267 | PHOENIX, interpolated between 5700 and 5800 K |
+| Sun, 5772 K, since #877 | 1.728 | 1.188 | TSIS-1 HSRS version 2 |
+| Sun, 5772 K, since #877 | 1.728 | 1.191 | the table's, corrected below 320 nm |
 | K dwarf, 4500 K | 0.683 | 0.429 | PHOENIX, log g 4.5 |
 | M dwarf, 3300 K | 0.202 | 0.139 | PHOENIX, log g 5.0 |
 | Late M dwarf, 2600 K | 0.080 | 0.048 | PHOENIX, log g 5.0 |
@@ -54,7 +56,8 @@ the app (study 35):
 A real star of every type below about 15 000 K is redder than its black
 body for scattering; the hottest are slightly bluer. The PHOENIX model of
 the Sun closes 85 % of the gap between the black body and the measured
-Sun (1.267 against 1.186).
+Sun (1.267 against 1.186); the table's Sun corrected below 320 nm (#877)
+closes 99 % (1.191 against version 2's 1.188).
 
 ### Where the near infrared falls
 
@@ -155,14 +158,34 @@ check PHOENIX where an M dwarf's light lies; its observed ultraviolet
 matters for photochemistry, not for the albedo. None of the libraries
 states a licence beyond asking to be cited.
 
+### The ultraviolet the models overstate
+
+Model atmospheres put too much light below 320 nm in G and K dwarfs.
+PHOENIX's Sun sends 1.32 times TSIS-1's 200-320 nm light per 320-1000 nm
+light (Coddington et al. 2021, 2023). Study 47 compared the table with
+HST/STIS spectra of nearby stars (LOWLIB, Pal et al. 2023; NGSL as a
+check, Lindler & Heap 2008): 112 dwarfs within 100 pc of 4750 to 7250 K read 0.58 to 0.94 of
+the table's ultraviolet, lowest for K dwarfs, with a star-to-star
+scatter of 0.061 in ln. Metal-poor stars depart less (−0.143 ± 0.026 per
+dex in ln). Solar twins in LOWLIB read 0.778, close to TSIS-1's 0.755,
+so the excess is generic to the models, not an error of the Sun's row.
+Below 4750 K the stars are too few (two at 4500-4750 K); M dwarfs'
+200-320 nm light is chromospheric and the measure is limited by
+scattered red light, so they are left out; and from 7000 K the stars
+read the models' level. Its cause is debated, missing continuum opacity for
+Shapiro et al. (2010) among others (study 47); no published correction by
+temperature and metallicity was found.
+
 ### What we do not know
 
 - How much of a late M dwarf's albedo error survives in a thick or dry
   air: study 35 measured Earth's air only. Kopparapu et al. (2013, §4.1)
   say both effects grow with a denser atmosphere.
 - The model spectra's own error. PHOENIX's Sun puts 8.9 % below 400 nm
-  and 1.4 % below 300 nm against TSIS-1's 8.2 % and 1.0 %; for M dwarfs
-  no measured spectrum covering 0.2-5 µm was compared in this study.
+  and 1.4 % below 300 nm against TSIS-1's 8.2 % and 1.0 % (the table's
+  corrected Sun 8.3 % and 1.0 % since #877), an excess
+  study 47 measures on other G and K dwarfs too (above); for M dwarfs
+  no measured spectrum covering 0.2-5 µm was compared.
 - The ultraviolet of M dwarfs' chromospheres, absent from photospheric
   models, is under 0.5 % of their 0.2-5 µm light at 3600 K and below: it
   matters for photochemistry, not for the albedo.
@@ -192,6 +215,14 @@ metallicity; a star outside the table takes its edge, and every star the
 system engine draws lies inside. The Sun is the table's 5772 K, [M/H] 0
 interpolation, like any other star.
 
+Below 320 nm the tool corrects each row of 4500 to 7500 K to the measured
+stars (#877, study 47): every row takes TSIS-1's shape over the table's
+Sun's, scaled to a level by temperature and metallicity fitted on LOWLIB,
+relative to the Sun's, capped so that it never adds light, and ramped to
+no correction at 4500 and 7500 K. The table's Sun becomes TSIS-1 below
+320 nm. The formula and its constants are in
+`crates/science/data/SPECTRA.md`, "The ultraviolet below 320 nm".
+
 The shortwave (`science::radiation::albedo::shortwave_budget`) takes the
 star's temperature and metallicity and follows each band through the air.
 The climate gives each star the planet's metallicity (the stars of a
@@ -199,17 +230,21 @@ system share one) and weights the stars' albedos by their flux (#592).
 The cloud albedo (`albedo::CLOUD_ALBEDO`) is fitted on Earth's Bond
 albedo under the table's Sun: 0.296 (0.276 under the black body), and
 0.322 since #705 fitted it with ozone over the climate's own ground,
-and 0.321 since #851 laid the ozone in every layer ([ozone.md](ozone.md),
-"Calibrations").
+0.321 since #851 laid the ozone in every layer ([ozone.md](ozone.md),
+"Calibrations"), and 0.317 since #877 corrected the ultraviolet.
 
 The tests hold the table's Sun against the measured one, TSIS-1 HSRS
-(Coddington et al. 2021), binned on the same bands by the same tool and
-committed as `crates/science/data/tsis-sun.tsv` (the tests' reference,
-never the generator's): it removes at least 80 % of the black body's
-excess below 400 and 300 nm (82 % and 83 % measured), and Earth's
+version 2 (Coddington et al. 2021, 2023), binned on the same bands by the
+same tool and committed as `crates/science/data/tsis-sun.tsv` (the tests'
+reference, never the generator's): its 200-320 nm light per 320-1000 nm
+light is TSIS-1's within 0.005 in ln (0.00037 measured), and Earth's
 clear-sky albedo under it lies within 0.003 of its value under TSIS-1
-(0.1579 against 0.1556 then, 0.1408 against 0.1416 since ozone lies in
-every layer, #851), both computed in the tests. Other tests: every
+(0.1579 against 0.1556 at first, 0.1408 against 0.1416 since ozone lies
+in every layer, #851, 0.1415 against 0.1417 since #877), both computed in
+the tests. Six nearby LOWLIB dwarfs of 4828 to 7049 K read their
+measured ultraviolet within 0.12 in ln (−0.060 to +0.048 measured); they
+are among the stars of the fit, so this checks that the correction
+reaches them, not its accuracy. Other tests: every
 row sums to 1 within 1e-4, the table's bands are the shortwave's, a row
 rebuilt from its neighbours in temperature (across PHOENIX's surface
 gravity switches and the seam with ATLAS9) or in metallicity lights
@@ -218,18 +253,29 @@ Earth's clear sky alike, and the albedo rises from 2600 to 7200 K
 
 ### Calibrations
 
-Study 35 searched for each of these and found no published value; each
-is fitted on its own measurement, decided by the user on 2026-11-25:
+Studies 35 and 47 searched for each of these and found no published
+value; each is fitted on its own measurement, decided by the user on
+2026-11-25 (study 35) or 2026-12-02 (study 47):
 
-- `GAP_CLOSED`, 0.80 (`starlight_tests.rs`): the share of the black
-  body's excess over TSIS-1 below 400 and 300 nm the table's Sun must
-  remove; measured 0.822 and 0.830. Searched and not found: a published
-  accuracy of a model library's solar ultraviolet against TSIS-1 on a
-  planet's bands.
+- The ultraviolet correction's levels by temperature, slope in
+  metallicity and ramps (`tools/stellar-spectra/src/ultraviolet.rs`):
+  study 47's fit on LOWLIB's 112 dwarfs, listed in
+  `crates/science/data/SPECTRA.md`, "The ultraviolet below 320 nm".
+  Searched and not found: a published departure of model atmospheres'
+  ultraviolet by temperature and metallicity.
+- `SUN_ULTRAVIOLET_TOLERANCE`, 0.005 in ln (`starlight_tests.rs`): how far
+  the table's Sun's 200-320 nm light per 320-1000 nm light may lie from
+  TSIS-1's; the interpolation between corrected rows leaves 0.00037,
+  rounded up to the next 0.005. It replaces `GAP_CLOSED` (0.80 of the
+  black body's excess below 400 and 300 nm removed; 0.822 and 0.830
+  before #877).
+- `DWARF_TOLERANCE`, 0.12 in ln (`starlight_tests.rs`): two of study 47's
+  star-to-star scatters (0.061).
 - `TSIS_CLEAR_SKY_TOLERANCE`, 0.003 (`albedo_tests.rs`): how far Earth's
   clear-sky albedo under the table's Sun may lie from its value under
-  TSIS-1; measured 0.0023. Searched and not found: a model library's
-  error against the measured Sun on a planet's albedo.
+  TSIS-1; measured 0.0023 by study 35, 0.0002 since #877. Searched and
+  not found: a model library's error against the measured Sun on a
+  planet's albedo.
 - `INTERPOLATED_ALBEDO`, 0.001, times `TWO_STEPS` 4 for a row rebuilt
   over two steps (`albedo_tests.rs`): the error of the linear
   interpolation of the shares on Earth's clear-sky albedo; measured
@@ -241,6 +287,7 @@ is fitted on its own measurement, decided by the user on 2026-11-25:
   and its albedo?](radiative-transfer.md), "Calibrations of the RFMIP
   tolerances".
 - `CLOUD_ALBEDO`, 0.296 (`albedo.rs`; 0.322 since #705, with ozone, 0.321 since #851,
+  0.317 since #877's ultraviolet, which made Earth 0.29471,
   see [ozone.md](ozone.md), "Calibrations"): refitted on Earth's Bond
   albedo 0.293 under the table's Sun. The refit was forced: with the black
   body's 0.276 the table's Sun gives Earth 0.2835, outside the 0.0015 of
@@ -269,8 +316,11 @@ against RFMIP's line-by-line fluxes.
 
 ### Where it departs from the science
 
-- **Model spectra.** The table's Sun is 0.0023 brighter than the
-  measured one in Earth's clear sky. The table interpolates linearly
+- **Model spectra.** The table's Sun is 0.0002 darker than the measured
+  one in Earth's clear sky (0.0023 brighter before #877). Below 320 nm
+  every corrected star takes the Sun's shape, K dwarfs' own being not
+  measured (study 47); rows below 4500 K and above 7500 K keep the models'
+  ultraviolet, M dwarfs without their chromosphere. The table interpolates linearly
   across PHOENIX's surface-gravity switches (log g 5.0 to 4.5 between
   3900 and 4000 K, 4.5 to 4.0 between 6300 and 6400 K) and the seam with
   ATLAS9 (12 000 to 13 000 K); the rebuilt-row test bounds what that
@@ -299,8 +349,9 @@ against RFMIP's line-by-line fluxes.
   `SNOWBALL_WARM_BAR`, refitted to 10.2 bar (0.0140 again; see [Planet
   atmospheres](planet-atmospheres.md), "Calibration of
   `SNOWBALL_WARM_BAR`").
-- **Earth's clear-sky absorption at 2.5 cm of water** is 55.80 W/m² under
-  the table's Sun, above the 48-54 W/m² window built on Kim & Ramanathan
+- **Earth's clear-sky absorption at 2.5 cm of water** was 55.80 W/m² under
+  the table's Sun before #877 (not re-measured since: the window it was
+  set against is retired), above the 48-54 W/m² window built on Kim & Ramanathan
   (2008)'s rounded "about 50" for water; the black-body Sun passed it.
   The user retired the window on 2026-11-25: no line-by-line reference on
   water and CO₂ alone exists, and the total is compared with LBLRTM on
@@ -326,33 +377,46 @@ against RFMIP's line-by-line fluxes.
    `ck04models` grid of the STScI reference atlases, its `AA_README`).
 4. Coddington, O. M., Richard, E. C., Harber, D. et al. 2021,
    *Geophys. Res. Lett.* 48, e2020GL091709, doi:10.1029/2020GL091709
-   (TSIS-1 HSRS, through LISIRD `tsis1_hsrs_1nm.csv`).
-5. Fraknoi, A., Morrison, D., Wolff, S. C. et al. 2022, *Astronomy 2e*,
+   (TSIS-1 HSRS).
+5. Coddington, O. M. et al. 2023, *Earth Space Sci.* 10, e2022EA002637,
+   doi:10.1029/2022EA002637 (TSIS-1 HSRS version 2, through LISIRD
+   `tsis1_hsrs_binned_fs.csv`).
+6. Fraknoi, A., Morrison, D., Wolff, S. C. et al. 2022, *Astronomy 2e*,
    OpenStax, §17.3.
-6. France, K., Loyd, R. O. P., Youngblood, A. et al. 2016, *Astrophys.
+7. France, K., Loyd, R. O. P., Youngblood, A. et al. 2016, *Astrophys.
    J.* 820, 89, doi:10.3847/0004-637X/820/2/89 (MUSCLES; HLSP
    doi:10.17909/T9DG6F, CC BY 4.0).
-7. Husser, T.-O., Wende-von Berg, S., Dreizler, S. et al. 2013,
+8. Husser, T.-O., Wende-von Berg, S., Dreizler, S. et al. 2013,
    *Astron. Astrophys.* 553, A6, doi:10.1051/0004-6361/201219058
    (PHOENIX-ACES-AGSS-COND-2011, Tables 1 and 2; HiRes files from
    `ftp.gwdg.de/pub/misc/phoenix/HiResFITS`).
-8. IAU 2015 Resolution B3, nominal solar effective temperature 5772 K.
-9. Kasting, J. F., Whitmire, D. P., Reynolds, R. T. 1993, *Icarus* 101,
-   108, doi:10.1006/icar.1993.1010 (as cited by Wordsworth et al. 2010;
-   not read).
-10. Kopparapu, R. K., Ramirez, R., Kasting, J. F. et al. 2013,
+9. IAU 2015 Resolution B3, nominal solar effective temperature 5772 K.
+10. Kasting, J. F., Whitmire, D. P., Reynolds, R. T. 1993, *Icarus* 101,
+    108, doi:10.1006/icar.1993.1010 (as cited by Wordsworth et al. 2010;
+    not read).
+11. Kopparapu, R. K., Ramirez, R., Kasting, J. F. et al. 2013,
     *Astrophys. J.* 765, 131, doi:10.1088/0004-637X/765/2/131, §4.1
     (read on arXiv:1301.6674v2).
-11. Shields, A. L., Meadows, V. S., Bitz, C. M. et al. 2013,
+12. Lindler, D., Heap, S. R. 2008, *STIS Next Generation Spectral
+    Library*, README (MAST HLSP `stisngsl`, `aaareadme.pdf`).
+13. Pal, T., Khan, I., Worthey, G. et al. 2023, *Astrophys. J. Suppl.*
+    266, 41, doi:10.3847/1538-4365/accea7 (LOWLIB; MAST HLSP
+    doi:10.17909/kmdt-pw63, CC BY 4.0).
+14. Shapiro, A. I., Schmutz, W., Schoell, M. et al. 2010, *Astron.
+    Astrophys.* 517, A48, doi:10.1051/0004-6361/200913987.
+15. Shields, A. L., Meadows, V. S., Bitz, C. M. et al. 2013,
     *Astrobiology* 13, 715, doi:10.1089/ast.2012.0961, §2.4.1 and
     Table 2 (read on arXiv:1305.6926).
-12. Wilson, D. J. et al. 2025, *Astrophys. J.* 978, 85,
+16. Wilson, D. J. et al. 2025, *Astrophys. J.* 978, 85,
     doi:10.3847/1538-4357/ad9251 (Mega-MUSCLES).
-13. Wordsworth, R. D., Forget, F., Selsis, F. et al. 2010, *Astron.
+17. Wordsworth, R. D., Forget, F., Selsis, F. et al. 2010, *Astron.
     Astrophys.* 522, A22, doi:10.1051/0004-6361/201015053, §3.1 (read
     on arXiv:1005.5098).
-14. Study 35, *Stellar spectra against the black body*, in the Wiki:
+18. Study 35, *Stellar spectra against the black body*, in the Wiki:
     [35-stellar-spectra-audit](https://github.com/cyboooooorg/map-generator/wiki/35-stellar-spectra-audit).
+19. Study 47, *The model spectra's ultraviolet against measured
+    stars*, in the Wiki:
+    [47-stellar-ultraviolet](https://github.com/cyboooooorg/map-generator/wiki/47-stellar-ultraviolet).
 
 ## See also
 
