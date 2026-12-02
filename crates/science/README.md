@@ -20,8 +20,8 @@ private and rejects out-of-range values, also when deserialised. A field stores
 the unit the domain thinks in (au for an orbit, solar masses for a star); `From`
 converts both ways between such a unit and its SI one. `EarthRadius` is the IAU
 nominal equatorial radius (6378.1 km): a law fitted against the mean radius
-(6371 km) converts explicitly. `KilogramPerSquareMetreSecond` (`kg/m2/s`) is a mass
-flux: evaporation, precipitation, runoff.
+(6371 km) converts explicitly. `KilogramPerSquareMetreSecond` (`kg/m2/s`) is a
+mass flux: evaporation, precipitation, runoff.
 
 ## Constants
 
@@ -114,20 +114,20 @@ M☉ and [Fe/H] −1 to +0.5, from the tables of `data/`, and `CLASS_BOUNDS`
 `science::xuv` (`history`): a star's XUV and Lyman α history; see [XUV fluence](../../docs/science/planet-atmospheres.md#xuv-fluence).
 `science::orbit`: Kepler, flux, ice line, Roche period, Hill spacing floors.
 `science::outgassing` also makes the air's argon (`radiogenic_argon`,
-`argon_degassed_share`).
-`science::{escape, dynamo, outgassing, volatiles, habitable, tectonics,
-photochemistry, snowball}`: [planet atmospheres](../../docs/science/planet-atmospheres.md).
-`science::life_gases`: `modern_methane` (the methane a `Modern` biosphere
-keeps, from Earth's flux, the lifetime under the stars and the gravity),
-`methane_lifetime`, `methane_host_factor`; see [life
-gases](../../docs/science/life-gases.md).
+`argon_degassed_share`). `science::{escape, dynamo, outgassing, volatiles,
+habitable, tectonics, photochemistry, snowball}`: [planet
+atmospheres](../../docs/science/planet-atmospheres.md). `science::life_gases`:
+`modern_methane` (the methane a `Modern` biosphere keeps, from Earth's flux, the
+lifetime under the stars and the gravity), `methane_lifetime`,
+`methane_host_factor`; see [life gases](../../docs/science/life-gases.md).
 `science::life`: `stage` (life from `LIFE_MIN_GYR`, by `LIFE_CHANCE`, then
 `Anoxic`, `Oxidising`, `Modern`) and `oxygenate` (no methane, then O₂ at
-`O2_PER_N2` of the N₂ by weight and `modern_methane` under the stars on
-the gravity); see [Life](../../docs/science/planet-atmospheres.md#life).
+`O2_PER_N2` of the N₂ by weight and `modern_methane` under the stars on the
+gravity); see [Life](../../docs/science/planet-atmospheres.md#life).
 `science::classes`: the class thresholds (`HOT_GIANT_MAX_PERIOD`,
 `SUPER_EARTH_MIN_RADIUS`, `DENSE_AIR_BAR`, `ICE_WORLD_MIN_OCEANS`) and
-`basin_capacity_oceans`; see [Classes](../../docs/science/planet-interiors.md#classes).
+`basin_capacity_oceans`; see
+[Classes](../../docs/science/planet-interiors.md#classes).
 
 ## Giants and envelopes
 
@@ -222,28 +222,26 @@ spectra](../../docs/science/stellar-spectra.md).
 
 ## Energy balance
 
-`science::energy_balance::insolation`: the light at the top of the
-atmosphere by latitude, relative to `S₀/4`. `daily_insolation` and
-`declination` (Nadeau & McGehee 2021, ported from `legacy-final`);
-`AnnualInsolation`, the exact annual mean `S(x)` of a circular orbit,
-tabulated once per body, with its Legendre moments `∫ Pₙ S dx` for modes 0
-to 6; `Seasons`, `K` equal-time steps from the northern spring equinox
-(12 up to e = 0.3, doubling with the eccentricity to 768 at most), each with
-its exact time mean of `(a/r)²` and its declination (Vladilo et al. 2013,
-appendix A.5); `eccentric_anomaly`, `true_anomaly`, `legendre`,
-`legendre_integral` and `legendre_slope` (`(1 − x²) P′ₙ`, finite at the
-poles). `seasonal::seasonal` gives a `Profile`: the land and sea
-temperatures by band and step, and for the water cycle the mean
-temperature and the northward flux at the `ZONAL_EDGES` band edges
-(`edge_mean`, `edge_flux`, 0 at the poles), `modes[i][n]` (K, the
-coefficient of `Pₙ(x)` in `T̄ = (1 − f_W) T_L + f_W T_W` averaged over
-season step `i`; the water cycle takes the exact argmax of `T̄` from
-them) and the absorbed sunlight by band and step (`absorbed`).
-`science::energy_balance::diffusion::diffusion` scales
-Earth's `D_E` to an air, a rotation and a global mean surface temperature, at
-which the air's heat capacity is read, Earth's at
-`DIFFUSION_REFERENCE_TEMPERATURE` (298.15 K); `seasonal::Columns::of` reads
-the air column's heat capacity at the same temperature. See [the energy balance
+`science::energy_balance::insolation`: the light at the top of the atmosphere by
+latitude, relative to `S₀/4`. `daily_insolation` and `declination` (Nadeau &
+McGehee 2021, ported from `legacy-final`); `AnnualInsolation`, the exact annual
+mean `S(x)` of a circular orbit, tabulated once per body, with its Legendre
+moments `∫ Pₙ S dx` for modes 0 to 6; `Seasons`, `K` equal-time steps from the
+northern spring equinox (12 up to e = 0.3, doubling with the eccentricity to 768
+at most), each with its exact time mean of `(a/r)²` and its declination (Vladilo
+et al. 2013, appendix A.5); `eccentric_anomaly`, `true_anomaly`, `legendre`,
+`legendre_integral` and `legendre_slope` (`(1 − x²) P′ₙ`, finite at the poles).
+`seasonal::seasonal` gives a `Profile`: the land and sea temperatures by band
+and step, and for the water cycle the mean temperature and the northward flux at
+the `ZONAL_EDGES` band edges (`edge_mean`, `edge_flux`, 0 at the poles),
+`modes[i][n]` (K, the coefficient of `Pₙ(x)` in `T̄ = (1 − f_W) T_L + f_W T_W`
+averaged over season step `i`; the water cycle takes the exact argmax of `T̄`
+from them) and the absorbed sunlight by band and step (`absorbed`).
+`science::energy_balance::diffusion::diffusion` scales Earth's `D_E` to an air,
+a rotation and a global mean surface temperature, at which the air's heat
+capacity is read, Earth's at `DIFFUSION_REFERENCE_TEMPERATURE` (298.15 K);
+`seasonal::Columns::of` reads the air column's heat capacity at the same
+temperature. See [the energy balance
 page](../../docs/science/energy-balance-climate.md#the-seasons).
 
 `science::energy_balance::moisture`: the zonal water cycle of study 44 on the
@@ -267,7 +265,8 @@ the planet's own air at its mean surface temperature),
 `surface_lapse_rate` (`Gamma_s = gamma g / c_p`, K/m, 0 for a body
 without air) and `coast_weight` (`w(d) = 1 - exp(-d / L)`, `L` = 680 km,
 calibrated; study 43). See [the surface temperature
-page](../../docs/science/surface-temperature.md).
+page](../../docs/science/surface-temperature.md). `science::koppen`: `Class`,
+`classify` and `warm_days` ([climate classes](../../docs/science/climate-classes.md)).
 
 ## Error codes
 

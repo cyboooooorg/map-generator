@@ -14,7 +14,8 @@ use catalogue::{
     CacheKey, Engines, StoredSystem, SystemId, SystemRepository, TimelineCache, WorldCache,
     WorldKey,
 };
-use science::units::Metre;
+use science::koppen::Class;
+use science::units::{Day, Metre};
 use system::{ENGINE_VERSION, Inputs};
 use timeline::{BodyState, Code, Designation, EngineVersion, Seed, Timeline};
 use world::climate::{self, ClimateError, Forcing};
@@ -48,11 +49,21 @@ pub struct WorldCommand {
     pub cell_km: f64,
     /// The field to project: `relief.height`, `relief.sea` (the sea mask),
     /// `climate.temperature.mean`, `climate.temperature.warmest`,
-    /// `climate.temperature.coldest` (K), `climate.sea-ice` (0 or 1), or
-    /// `climate.precipitation.mean`, `climate.precipitation.wettest`,
-    /// `climate.precipitation.driest` (kg m-2 s-1). The climate fields
+    /// `climate.temperature.coldest` (K), `climate.sea-ice` (0 or 1),
+    /// `climate.summer` (0 or 1: the half of the year's twelve steps that
+    /// is warmer, steps 0 to 5 or 6 to 11), `climate.warm-season` (days
+    /// above the warm threshold), or `climate.precipitation.mean`,
+    /// `climate.precipitation.wettest`, `climate.precipitation.driest`
+    /// and, per half of the year, `climate.precipitation.summer-mean`,
+    /// `climate.precipitation.summer-driest`,
+    /// `climate.precipitation.summer-wettest`,
+    /// `climate.precipitation.winter-driest`,
+    /// `climate.precipitation.winter-wettest` (kg m-2 s-1), or
+    /// `climate.koppen` (the Koppen-Geiger class, 1 to 30, 0 on the sea;
+    /// the summary's `labels` give each code's symbol). The climate fields
     /// exist only for a body with a zonal climate, the precipitation ones
-    /// only when it also has a water cycle.
+    /// only when it also has a water cycle, the halves' and the class only
+    /// when its temperatures are also within the stored range.
     #[arg(long, value_name = "CODE", default_value = HEIGHT, value_parser = parse_field)]
     pub field: FieldId,
     /// The PNG width in pixels, even and above 0; the height is half.
@@ -121,6 +132,10 @@ struct Summary {
     /// The stops of the ramp the PNG is coloured with, as
     /// `[value, [r, g, b]]` in the field's unit: its legend.
     ramp: Vec<(f32, [u8; 3])>,
+    /// The symbol of each class code (`[1.0, "Af"]`), for `climate.koppen`
+    /// only.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    labels: Vec<(f32, &'static str)>,
     /// Codes of non-fatal outcomes (a world without climate fields);
     /// empty when there is none.
     notes: Vec<String>,
@@ -163,9 +178,22 @@ pub fn command(
         world: done.exported.world,
         png: done.exported.png,
         ramp: done.ramp.stops().to_vec(),
+        labels: labels(&command.field),
         notes: done.notes,
     };
     Ok(serde_json::to_string_pretty(&summary)?)
+}
+
+/// The legend's class symbols: the 30 of `climate.koppen`, none for
+/// another field.
+fn labels(field: &FieldId) -> Vec<(f32, &'static str)> {
+    if field.0.as_str() != climate::KOPPEN {
+        return Vec::new();
+    }
+    Class::ALL
+        .iter()
+        .map(|c| (f32::from(c.code()), c.symbol()))
+        .collect()
 }
 
 /// What to build and where to write it.
@@ -302,6 +330,7 @@ where
                             radius,
                             &height.values,
                             &sea.values,
+                            *state.orbit.period.value(),
                         )?
                         .1,
                     );
@@ -319,6 +348,7 @@ where
                 radius,
                 &relief.height.values,
                 &relief.sea.values,
+                *state.orbit.period.value(),
             )?;
             notes.extend(said);
             let mut world = World::new(grid, key.body, key.keyframe, key.engine, key.world);
@@ -368,14 +398,16 @@ type Outcome = (Vec<(FieldId, Field)>, Vec<String>);
 
 /// The climate fields of a relief and the notes of what left them out:
 ///
-/// - the four of [`climate::fields`], or none when the keyframe has no
+/// - the six of [`climate::fields`] (`year` is the orbital period, which
+///   the warm season reads), or none when the keyframe has no
 ///   zonal climate (no note here: the caller reports it) or a temperature
 ///   leaves the stored range (the note is the error's code);
 /// - the three of [`climate::precipitation_fields`] when the keyframe has
-///   a water cycle, stored even when the temperature left its range (the
-///   two are independent), with `world.climate.precipitation-clamped`
-///   when some cells were clamped; `world.climate.no-water-cycle`
-///   otherwise.
+///   a water cycle, and only when the temperatures were in range the
+///   five of [`climate::half_fields`] and the Koppen class (when they
+///   were not, only the three year precipitation fields are kept), with
+///   `world.climate.precipitation-clamped` when some cells were clamped;
+///   `world.climate.no-water-cycle` otherwise.
 ///
 /// # Errors
 ///
@@ -386,6 +418,7 @@ fn climate_outcome(
     radius: Metre,
     height: &Values,
     sea: &Values,
+    year: Day,
 ) -> Result<Outcome, CliError> {
     let forcing = match forcing {
         Ok(forcing) => forcing,
@@ -396,18 +429,27 @@ fn climate_outcome(
         unreachable!("the relief stores its height as f32 and its sea mask as u8")
     };
     let steps = climate::steps(&forcing, grid, radius, height, sea);
-    let (mut fields, mut notes) = match climate::fields(&steps, &forcing, grid, sea) {
-        Ok(fields) => (Vec::from(fields), Vec::new()),
+    let seasons = climate::seasons(&steps, year);
+    let (mut fields, mut notes, seasons) = match seasons
+        .and_then(|seasons| Ok((climate::fields(&seasons, &forcing, grid, sea)?, seasons)))
+    {
+        Ok((fields, seasons)) => (Vec::from(fields), Vec::new(), Some(seasons)),
         Err(error @ ClimateError::TemperatureOutOfRange { .. }) => {
-            (Vec::new(), vec![error.to_string()])
+            (Vec::new(), vec![error.to_string()], None)
         }
         Err(error) => return Err(CliError::Climate(error)),
     };
     match climate::precipitation(&forcing, grid, radius, height, sea) {
         None => notes.push(ClimateError::NoWaterCycle.to_string()),
         Some(rain) => {
-            let (rain_fields, cells) = climate::precipitation_fields(&rain);
+            let wetness = climate::wetness(&rain);
+            let (rain_fields, cells) = climate::precipitation_fields(&wetness);
             fields.extend(rain_fields);
+            if let Some(seasons) = &seasons {
+                let halves = climate::halves(&rain, &seasons.summer);
+                fields.extend(climate::half_fields(&halves));
+                fields.push(climate::koppen(seasons, &wetness, &halves, sea));
+            }
             if cells > 0 {
                 notes.push(ClimateError::PrecipitationClamped { cells }.to_string());
             }
@@ -608,7 +650,7 @@ mod tests {
     }
 
     #[test]
-    fn a_zonal_climate_gives_the_four_climate_fields() {
+    fn a_zonal_climate_gives_the_six_climate_fields() {
         let grid = Grid::new(1);
         let relief = flat_relief(&grid);
         let forcing = uniform_forcing(280.0, 285.0, 0.0065);
@@ -622,6 +664,8 @@ mod tests {
                 climate::MEAN,
                 climate::WARMEST,
                 climate::COLDEST,
+                climate::SUMMER,
+                climate::WARM_SEASON,
                 climate::SEA_ICE
             ]
         );
@@ -674,19 +718,62 @@ mod tests {
             climate::MEAN,
             climate::WARMEST,
             climate::COLDEST,
+            climate::SUMMER,
+            climate::WARM_SEASON,
             climate::SEA_ICE,
+        ];
+        let halves = [
+            climate::PRECIPITATION_SUMMER_MEAN,
+            climate::PRECIPITATION_SUMMER_DRIEST,
+            climate::PRECIPITATION_SUMMER_WETTEST,
+            climate::PRECIPITATION_WINTER_DRIEST,
+            climate::PRECIPITATION_WINTER_WETTEST,
         ];
         assert_eq!(
             codes(&fields),
-            [temperature.as_slice(), rain.as_slice()].concat()
+            [
+                temperature.as_slice(),
+                rain.as_slice(),
+                halves.as_slice(),
+                [climate::KOPPEN].as_slice()
+            ]
+            .concat()
         );
-        // Out of range: the rain alone, and the temperature's note.
+    }
+
+    #[test]
+    fn an_out_of_range_world_stores_no_class() {
+        let grid = Grid::new(1);
+        let relief = flat_relief(&grid);
         let mut forcing = wet_forcing(3e-5);
         forcing.profile = uniform_forcing(5.0, 5.0, 0.0).profile;
         let (fields, notes) = outcome(Ok(forcing), &grid, &relief).unwrap();
-        assert_eq!(codes(&fields), rain);
+        let codes: Vec<&str> = fields.iter().map(|(id, _)| id.0.as_str()).collect();
+        assert_eq!(
+            codes,
+            [
+                climate::PRECIPITATION_MEAN,
+                climate::PRECIPITATION_WETTEST,
+                climate::PRECIPITATION_DRIEST,
+            ]
+        );
         assert_eq!(notes.len(), 1);
         assert!(notes[0].starts_with("world.climate.temperature-out-of-range"));
+    }
+
+    #[test]
+    fn the_koppen_legend_names_its_classes() {
+        let koppen = labels(&FieldId(Code::of(climate::KOPPEN)));
+        assert_eq!(koppen.len(), 30);
+        let symbols: Vec<_> = Class::ALL.iter().map(|c| c.symbol()).collect();
+        assert_eq!(koppen.iter().map(|l| l.1).collect::<Vec<_>>(), symbols);
+        assert!(
+            koppen
+                .iter()
+                .enumerate()
+                .all(|(i, l)| l.0 == (i + 1) as f32)
+        );
+        assert!(labels(&FieldId(Code::of(HEIGHT))).is_empty());
     }
 
     #[test]
@@ -774,6 +861,7 @@ mod tests {
             Metre(6.371e6),
             &relief.height.values,
             &relief.sea.values,
+            Day(365.25),
         )
     }
 

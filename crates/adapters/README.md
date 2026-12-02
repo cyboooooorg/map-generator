@@ -86,7 +86,11 @@ the previews: the relief ramp for the height of a world with a sea cell,
 the dry one otherwise, the mask's for the mask, the temperature
 ramp scaled to the body, the sea-ice and precipitation ramps for the
 climate fields, a grey scale over the finite
-values for any other field. Errors display their code first
+values for any other field. `Ramp::koppen()` is the 30 colours of Beck et
+al. (2023)'s legend over the codes 1 to 30 (`climate.koppen`),
+`Ramp::summer()` the half of the year (`climate.summer`), and
+`Ramp::warm_season()` the days above 10 °C; the five half-year
+precipitation fields use the precipitation ramp. Errors display their code first
 (`adapters.export.io: ..` or the world error's own code; the format is in
 the [timeline README](../timeline/README.md#error-codes)). `export` panics on a
 zero or odd `width`: callers check it (the CLI refuses it with
