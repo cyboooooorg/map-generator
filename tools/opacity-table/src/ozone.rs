@@ -28,11 +28,13 @@ const FILE_TEMPERATURES_K: [f64; 11] = [
 /// 2026-11-25 (and again on 2026-11-26); `fetch.sh` checks it.
 pub const SHA256: &str = "4dfbf021b746512c192df5f0d43c54cee6ea3b4365bb490bcf6ed347f0ce7092";
 
-/// Temperatures the table keeps, K: 223 K, the one the science crate
-/// takes for the layer, and 233 K, which its tests compare it with (the
-/// ozone-weighted temperature of the AFGL profiles is 225 to 232 K,
-/// `docs/science/ozone.md`).
-pub const TEMPERATURES_K: [f64; 2] = [223.0, 233.0];
+/// Source: the temperatures the table keeps, K: the eleven of
+/// Serdyuchenko et al. 2014's file, 193 to 293 K in steps of 10 K (its
+/// header, [`FILE_TEMPERATURES_K`]), coldest first. The science crate
+/// interpolates between them (`CrossSections::sigma`).
+pub const TEMPERATURES_K: [f64; 11] = [
+    193.0, 203.0, 213.0, 223.0, 233.0, 243.0, 253.0, 263.0, 273.0, 283.0, 293.0,
+];
 
 /// One row of the file: its vacuum wavelength, nm, and its cross-sections
 /// at [`FILE_TEMPERATURES_K`], cm² per molecule.

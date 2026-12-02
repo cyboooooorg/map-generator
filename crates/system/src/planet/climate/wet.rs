@@ -72,8 +72,17 @@ pub(crate) fn wet_balance(
     let columns = &mut body.columns;
     let mut excess_of = |t: f64, profile: Profile| {
         let gases = with_vapour(air, t, water).partial_pressures();
-        e * outgoing_longwave(&gases, ozone, Kelvin(t), skin, gravity, profile, columns).0
-            - absorbed(starlight, &gases, heat).0
+        e * outgoing_longwave(
+            &gases,
+            ozone,
+            Kelvin(t),
+            skin,
+            gravity,
+            profile,
+            None,
+            columns,
+        )
+        .0 - absorbed(starlight, &gases, heat).0
     };
     let probe_holds = numerics
         .probe
@@ -240,6 +249,7 @@ pub(crate) fn wet_climate(
         i.gravity,
         body.numerics.solver,
         i.ceiling(),
+        None,
         &mut body.columns,
     );
     (steam, t)

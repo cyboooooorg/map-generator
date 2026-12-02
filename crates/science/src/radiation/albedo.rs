@@ -10,11 +10,12 @@
 //! same air many times while its cover settles, so the caller keeps the
 //! last airs' paths in a [`ShortwaveCache`].
 
-use super::column::{Profile, levels};
+use super::column::{Profile, levels, levels_under};
 use super::gases::PartialPressures;
 use super::rayleigh::rayleigh_depth_550;
-use super::shortwave::{Air, INSOLATION_WEIGHTED_COS, Paths};
+use super::shortwave::{Air, INSOLATION_WEIGHTED_COS, Paths, TopLight};
 use super::starlight::{StarBands, star_bands};
+use super::upper::UpperProfile;
 use super::veils::{DECK_ALBEDO, HAZE_ABSORPTION, HAZE_ALBEDO, haze};
 use crate::units::{Dex, DobsonUnit, Fraction, Kelvin, MetrePerSecondSquared};
 
@@ -274,14 +275,124 @@ pub fn shortwave_budget(
         };
         cache.paths(gases, ozone, surface.0, gravity.0, star.0, metallicity.0)
     };
-    let below = paths.budget(
-        underneath.ground.get(),
-        (underneath.clouds.get() * CLOUD_ALBEDO).clamp(0.0, 1.0),
-    );
+    let below = paths.budget(underneath.ground.get(), cloud_reflectance(underneath));
     let albedo = fraction(deck * DECK_ALBEDO + (1.0 - deck) * below.albedo);
     ShortwaveBudget {
         bond_albedo: albedo,
         absorbed_by_air: fraction(((1.0 - deck) * below.air).min(1.0 - albedo.get())),
+    }
+}
+
+/// The reflectance of the water clouds' layer over `underneath`'s sky.
+fn cloud_reflectance(underneath: Underneath) -> f64 {
+    (underneath.clouds.get() * CLOUD_ALBEDO).clamp(0.0, 1.0)
+}
+
+/// The star's light on the levels of an upper profile: the
+/// [`ShortwaveBudget`] and the share of the light each layer absorbs.
+#[derive(Clone, Debug, PartialEq)]
+pub struct UpperLight {
+    /// The budget read off the same fluxes: the albedo is the light going
+    /// up at the top, the air's share the net flux at the top less that
+    /// at the ground, the deck applied as [`shortwave_budget`] applies it.
+    pub budget: ShortwaveBudget,
+    /// The pressure of each interface of the column, bar, from the ground
+    /// up (0 at the top); empty when no light heats the air (a whole
+    /// deck, no air).
+    pub pressure_bar: Vec<f64>,
+    /// The share of the star's light absorbed between interface `i` and
+    /// `i + 1` of `pressure_bar` (the cloud cover and the deck's share
+    /// applied); its sum is `budget.absorbed_by_air`. Empty with
+    /// `pressure_bar`.
+    pub absorbed: Vec<f64>,
+}
+
+/// [`shortwave_budget`] over the levels of an `upper` profile, with the
+/// light each layer absorbs: the column is the climate's clear grid
+/// ([`Profile::CLEAR`]) under the profile ([`levels_under`]), its ozone
+/// at each layer's own temperature, the water clouds those of
+/// `underneath` (the column holds none of its own), lit by diffuse light
+/// at the top ([`TopLight::Diffuse`]), the set-up of the Bond albedo. The
+/// inputs are read as [`shortwave_budget`] reads them. Without air, or
+/// under a whole deck, no light heats the air: the budget is
+/// [`shortwave_budget`]'s and the vectors are empty. No cache: one call
+/// per pass of the equilibrium.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "one argument per input of the budget, as the climate holds them"
+)]
+pub fn upper_shortwave(
+    gases: &PartialPressures,
+    ozone: DobsonUnit,
+    surface: Kelvin,
+    gravity: MetrePerSecondSquared,
+    star: Kelvin,
+    metallicity: Dex,
+    underneath: Underneath,
+    upper: &UpperProfile,
+) -> UpperLight {
+    let plain = || UpperLight {
+        budget: shortwave_budget(
+            gases,
+            ozone,
+            surface,
+            gravity,
+            star,
+            metallicity,
+            underneath,
+            &mut ShortwaveCache::default(),
+        ),
+        pressure_bar: Vec::new(),
+        absorbed: Vec::new(),
+    };
+    let deck = underneath.deck.get();
+    let airy = gravity.0 > 0.0 && gravity.0.is_finite();
+    if deck >= 1.0 || !airy {
+        return plain();
+    }
+    let ozone = if ozone.0.is_finite() && ozone.0 > 0.0 {
+        ozone.0
+    } else {
+        0.0
+    };
+    let Some(column) = levels_under(
+        gases,
+        surface.0,
+        gravity.0,
+        DobsonUnit(ozone),
+        Profile::CLEAR,
+        upper,
+    ) else {
+        return plain();
+    };
+    let bands = star_bands(star.0, metallicity.0);
+    let h = haze(gases);
+    let air = Air {
+        haze: (h * HAZE_ALBEDO, 1.0 - h * (HAZE_ALBEDO + HAZE_ABSORPTION)),
+        rayleigh_550: rayleigh_depth_550(gases, gravity.0),
+        column: Some(&column),
+        mu0: INSOLATION_WEIGHTED_COS,
+    };
+    let fluxes = Paths::fluxes(
+        &air,
+        &bands.bands,
+        underneath.ground.get(),
+        cloud_reflectance(underneath),
+        TopLight::Diffuse,
+    );
+    let net = |i: usize| fluxes.down[i] - fluxes.up[i];
+    let top = fluxes.pressure_bar.len() - 1;
+    let absorbed: Vec<f64> = (0..top)
+        .map(|i| (1.0 - deck) * (net(i + 1) - net(i)))
+        .collect();
+    let albedo = fraction(deck * DECK_ALBEDO + (1.0 - deck) * fluxes.up[top]);
+    UpperLight {
+        budget: ShortwaveBudget {
+            bond_albedo: albedo,
+            absorbed_by_air: fraction(((1.0 - deck) * (net(top) - net(0))).min(1.0 - albedo.get())),
+        },
+        pressure_bar: fluxes.pressure_bar,
+        absorbed,
     }
 }
 

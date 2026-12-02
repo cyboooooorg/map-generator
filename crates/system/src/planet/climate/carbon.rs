@@ -86,6 +86,7 @@ pub(crate) fn thermostat(
                 skin,
                 i.gravity,
                 Profile::CLIMATE,
+                None,
                 columns,
             )
             .0
@@ -132,6 +133,7 @@ pub(crate) fn thermostat(
         i.gravity,
         numerics.solver,
         i.ceiling(),
+        None,
         &mut body.columns,
     );
     (regulated, t, true)
@@ -182,6 +184,7 @@ pub(crate) fn maximum_greenhouse(body: &mut ClimateBody, air: &Weights) -> Bar {
                 skin(light),
                 i.gravity,
                 Profile::CLIMATE,
+                None,
                 &mut body.columns,
             )
             .0

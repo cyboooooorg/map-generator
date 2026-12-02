@@ -13,14 +13,14 @@ use crate::radiation::ozone::EARTH_OZONE_COLUMN;
 use crate::radiation::test_points::{
     EARTH_AIR, EARTH_MEASURED_AIR, EARTH_PRESSURE_BAR, EARTH_SURFACE_K, NO_OZONE, PER_MILLION,
     PREINDUSTRIAL_PPM, TITAN_EFFECTIVE_K, TITAN_GRAVITY, TITAN_SURFACE_AIR, TITAN_SURFACE_K,
-    VENUS_GRAVITY,
+    VENUS_GRAVITY, earth_upper_air,
 };
 use crate::surface::surface_vapour;
 use crate::units::Bar;
 
 /// Definition: Earth's surface gravity of the test columns, the standard
 /// acceleration of gravity (the legacy took 9.81 m/s²).
-const EARTH: MetrePerSecondSquared = STANDARD_GRAVITY;
+pub(super) const EARTH: MetrePerSecondSquared = STANDARD_GRAVITY;
 
 /// Definition: Mars's surface gravity of the test columns, the sourced
 /// `MARS_SURFACE_GRAVITY`, 3.73 m/s² (the legacy took 3.71).
@@ -219,7 +219,7 @@ const CERES_CH4_PPB: f64 = 1803.0;
 /// AR6 WG1, Gulev et al. 2021, Table 2.2, p. 302). No air of the model
 /// holds N₂O (its law is #737); the CERES test's does, as Earth's
 /// measured air did, so that methane's band shares its overlap.
-const CERES_N2O_PPB: f64 = 324.2;
+pub(super) const CERES_N2O_PPB: f64 = 324.2;
 
 /// Source: what methane takes from Earth's clear-sky outgoing radiation,
 /// removed from a present-day atmosphere, W/m²: 1.5 at 1921 ppb (Hogan &
@@ -360,6 +360,7 @@ fn olr(
         skin,
         gravity,
         profile,
+        None,
         cache,
     )
     .0
@@ -607,7 +608,7 @@ fn the_fast_radiation_is_the_reference() {
     ];
     let mut scratch = Scratch::new();
     for (gases, t, skin, gravity) in cases {
-        let fast = with_column(&gases, t, skin, gravity.0, Profile::CLIMATE, |c| {
+        let fast = with_column(&gases, t, skin, gravity.0, Profile::CLIMATE, None, |c| {
             radiate(c, &mut scratch)
         })
         .expect("air")
@@ -619,6 +620,7 @@ fn the_fast_radiation_is_the_reference() {
             skin,
             gravity.0,
             Profile::CLIMATE,
+            None,
             radiate_reference,
         )
         .expect("air")
@@ -947,6 +949,509 @@ fn argon_has_a_monatomic_gass_heat_capacity() {
     assert!(without > cp, "{without} {cp}");
 }
 
+// The column under an upper profile (rule C, Wiki study 46 § 9, the
+// cold trap of § 5; issue #852).
+
+/// A level of a test column: its pressure, bar, its temperature, K, and
+/// its water's share of the air.
+struct UpperLevel {
+    p: f64,
+    t: f64,
+    water: f64,
+}
+
+/// The climate's column of Earth's air ([`earth_upper_air`]) over `surface_k`,
+/// on Earth, under `upper`, with no skin: with `None`, its adiabat.
+fn column_under(surface_k: f64, upper: Option<&UpperProfile>) -> Vec<UpperLevel> {
+    let gases = earth_upper_air(surface_k);
+    with_column(
+        &gases,
+        surface_k,
+        0.0,
+        EARTH.0,
+        Profile::CLIMATE,
+        upper,
+        |c| {
+            (0..=c.top())
+                .map(|i| {
+                    let level = c.levels[i];
+                    UpperLevel {
+                        p: level.total(),
+                        t: c.temperature[i],
+                        water: level.h2o / level.total(),
+                    }
+                })
+                .collect()
+        },
+    )
+    .expect("Earth's column")
+}
+
+/// The temperature of `column` at `p_bar`, linear in `ln p`, held at its
+/// ends.
+fn column_at(column: &[UpperLevel], p_bar: f64) -> f64 {
+    let x = p_bar.ln();
+    let above = column.partition_point(|l| l.p >= p_bar);
+    if above == 0 {
+        return column[0].t;
+    }
+    if above == column.len() {
+        return column[above - 1].t;
+    }
+    let (a, b) = (&column[above - 1], &column[above]);
+    let f = (x - a.p.ln()) / (b.p.ln() - a.p.ln());
+    a.t + f * (b.t - a.t)
+}
+
+/// Definition: levels per decade of the constructed profiles' grid, the
+/// climate column's.
+const UPPER_LEVELS_PER_DECADE: f64 = 20.0;
+
+/// Definition: the constructed profiles' lowest level, bar, under
+/// Earth's surface.
+const UPPER_BOTTOM_BAR: f64 = 1.1;
+
+/// Definition: the constructed profiles' highest level, bar, the climate
+/// column's top on Earth.
+const UPPER_TOP_BAR: f64 = 1e-4;
+
+/// A profile built on the climate column's adiabat over Earth's 288 K
+/// surface: on [`UPPER_LEVELS_PER_DECADE`] from [`UPPER_BOTTOM_BAR`] to
+/// [`UPPER_TOP_BAR`] with the `extra` levels, each level's temperature
+/// `shape(p, adiabat)`.
+fn constructed(extra: &[f64], shape: impl Fn(f64, f64) -> f64) -> UpperProfile {
+    let column = column_under(EARTH_SURFACE_K, None);
+    let mut grid: Vec<f64> = (0..)
+        .map(|k| UPPER_BOTTOM_BAR * 10f64.powf(-f64::from(k) / UPPER_LEVELS_PER_DECADE))
+        .take_while(|&p| p >= UPPER_TOP_BAR)
+        .chain(extra.iter().copied())
+        .collect();
+    grid.sort_by(|a, b| b.total_cmp(a));
+    grid.dedup();
+    let adiabat: Vec<f64> = grid.iter().map(|&p| column_at(&column, p)).collect();
+    let temperature = grid
+        .iter()
+        .zip(&adiabat)
+        .map(|(&p, &a)| shape(p, a))
+        .collect();
+    UpperProfile::new(grid, temperature, adiabat).expect("a valid profile")
+}
+
+/// Definition: the pocket profile's radiative pocket, bar, from 0.7 to
+/// 0.8 (Wiki study 46 § 9: the cloud's pockets sit from 0.61 to 0.78 bar).
+const POCKET_BAR: (f64, f64) = (0.7, 0.8);
+
+/// Definition: the pocket's excess over the adiabat, K (study 46 § 9:
+/// 0.84 to 5.41 K).
+const POCKET_K: f64 = 2.0;
+
+/// Definition: the pocket profile's tropopause, bar (study 46 § 9: 0.247
+/// bar on the ozone Earth).
+const POCKET_TROPOPAUSE_BAR: f64 = 0.25;
+
+/// Definition: how much warmer than the 288 K adiabat at the tropopause
+/// the pocket profile's isothermal stratosphere is, K.
+const STRATOSPHERE_OVER_K: f64 = 0.5;
+
+/// Definition: a pressure inside the pocket, bar.
+const IN_POCKET_BAR: f64 = 0.75;
+
+/// Definition: a level of the pocket profile's stratosphere, bar, where
+/// [`moved_pocket_profile`] moves its temperature.
+const MOVED_BAR: f64 = 0.01;
+
+/// The profile of the column tests: on the 288 K adiabat, convective to
+/// 0.8 bar, a pocket [`POCKET_K`] warmer from 0.8 to 0.7, convective to
+/// 0.25, an isotherm above.
+fn pocket_profile() -> UpperProfile {
+    moved_pocket_profile(0.0)
+}
+
+/// [`pocket_profile`] with its temperature at [`MOVED_BAR`] `moved_k`
+/// warmer.
+fn moved_pocket_profile(moved_k: f64) -> UpperProfile {
+    let stratosphere = column_at(&column_under(EARTH_SURFACE_K, None), POCKET_TROPOPAUSE_BAR)
+        + STRATOSPHERE_OVER_K;
+    let nodes = [
+        POCKET_BAR.1,
+        IN_POCKET_BAR,
+        POCKET_BAR.0,
+        POCKET_TROPOPAUSE_BAR,
+        MOVED_BAR,
+    ];
+    constructed(&nodes, |p, a| {
+        if p.total_cmp(&MOVED_BAR).is_eq() {
+            stratosphere + moved_k
+        } else if p <= POCKET_TROPOPAUSE_BAR {
+            stratosphere
+        } else if (POCKET_BAR.0..=POCKET_BAR.1).contains(&p) {
+            a + POCKET_K
+        } else {
+            a
+        }
+    })
+}
+
+/// Definition: the share of a temperature within which a level read
+/// through its summed partial pressures matches (rounding of the sum).
+const LEVEL_SHARE: f64 = 1e-12;
+
+/// Checks that the column over `surface_k` under `upper` is its adiabat
+/// plus the profile's excess up to the switch, and the profile from
+/// there, the switch being the first level at or above the tropopause
+/// where the adiabat plus the excess is no warmer than the profile.
+/// Returns the switch's index and the index of the first level at or
+/// above the tropopause.
+fn check_switch(surface_k: f64, upper: &UpperProfile) -> (usize, usize) {
+    let adiabat = column_under(surface_k, None);
+    let column = column_under(surface_k, Some(upper));
+    let tropopause = upper.tropopause().0.0;
+    let first = adiabat
+        .iter()
+        .position(|l| l.p <= tropopause)
+        .expect("a level above the tropopause");
+    let switch = (first..adiabat.len())
+        .find(|&i| {
+            let l = &adiabat[i];
+            l.t + upper.excess_at(l.p) <= upper.at(l.p)
+        })
+        .expect("a switch");
+    for (i, (a, c)) in adiabat.iter().zip(&column).enumerate() {
+        assert!(
+            (c.p / a.p - 1.0).abs() <= LEVEL_SHARE,
+            "level {i}: {} against {} bar",
+            c.p,
+            a.p
+        );
+        let expected = if i < switch {
+            a.t + upper.excess_at(a.p)
+        } else {
+            upper.at(a.p)
+        };
+        assert!(
+            (c.t - expected).abs() <= LEVEL_SHARE * expected,
+            "{surface_k} K, level {i} at {} bar: {} against {expected} (switch {switch})",
+            c.p,
+            c.t
+        );
+    }
+    (switch, first)
+}
+
+#[test]
+fn the_pocket_moves_with_the_surface() {
+    let upper = pocket_profile();
+    for surface_k in [EARTH_SURFACE_K, EARTH_SURFACE_K + 2.0] {
+        let adiabat = column_under(surface_k, None);
+        let column = column_under(surface_k, Some(&upper));
+        let i = (0..column.len())
+            .min_by(|&a, &b| {
+                let off = |j: usize| (column[j].p / IN_POCKET_BAR).ln().abs();
+                off(a).total_cmp(&off(b))
+            })
+            .expect("levels");
+        assert!(
+            (POCKET_BAR.0..=POCKET_BAR.1).contains(&column[i].p),
+            "{surface_k} K: {} bar",
+            column[i].p
+        );
+        assert_eq!(column[i].t, adiabat[i].t + POCKET_K, "{surface_k} K");
+        check_switch(surface_k, &upper);
+    }
+}
+
+/// Definition: a surface warmer, and one colder, than the pocket
+/// profile's own 288 K, K.
+const WARMER_K: f64 = 292.0;
+
+/// Definition: a surface colder than the pocket profile's own, K.
+const COLDER_K: f64 = 284.0;
+
+#[test]
+fn the_column_switches_where_the_adiabat_meets_the_profile() {
+    let upper = pocket_profile();
+    let (switch, first) = check_switch(WARMER_K, &upper);
+    assert!(
+        switch > first,
+        "warmer: switch {switch}, tropopause {first}"
+    );
+    let (switch, first) = check_switch(COLDER_K, &upper);
+    assert_eq!(switch, first, "colder");
+}
+
+/// Definition: the continuity sweep's surfaces, K, warmer than the
+/// pocket profile's own 288 K, where its switch climbs two levels: a
+/// probe of [`check_switch`] from 288 to 308 K by 0.05 K found the switch
+/// at level 17 up to 303.05 K, 18 from 303.10, 19 from 305.45 (it climbs
+/// a level every 2.2 to 3.5 K), and this window holds the two closest
+/// climbs.
+const SWEEP_K: (f64, f64) = (302.9, 305.6);
+
+/// Definition: the continuity sweep's step, K (55 surfaces).
+const SWEEP_STEP_K: f64 = 0.05;
+
+/// Calibration: how many times the median change of the outgoing flux
+/// between neighbouring surfaces the largest may be, 3: a step of the
+/// flux at the switch would stand far above a smooth curve's changes
+/// (the spec's tier-1 test, `docs/superpowers/specs/2026-12-01-t11-rce-loop-design.md`).
+///
+/// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".
+const SMOOTH_FACTOR: f64 = 3.0;
+
+#[test]
+fn the_outgoing_flux_has_no_step_across_the_switch() {
+    let upper = pocket_profile();
+    let mut cache = ColumnCache::default();
+    let steps = ((SWEEP_K.1 - SWEEP_K.0) / SWEEP_STEP_K).round() as u32;
+    let surfaces: Vec<f64> = (0..=steps)
+        .map(|k| SWEEP_K.0 + f64::from(k) * SWEEP_STEP_K)
+        .collect();
+    // The switch must climb at least twice in the window, or the sweep
+    // would not cross it.
+    let switches: Vec<usize> = surfaces
+        .iter()
+        .map(|&s| check_switch(s, &upper).0)
+        .collect();
+    let climbs = switches.windows(2).filter(|w| w[1] != w[0]).count();
+    assert!(
+        climbs >= 2,
+        "the switch climbs {climbs} times: {switches:?}"
+    );
+    let flux: Vec<f64> = surfaces
+        .iter()
+        .map(|&surface_k| {
+            outgoing_longwave(
+                &earth_upper_air(surface_k),
+                NO_OZONE,
+                Kelvin(surface_k),
+                earth_skin(),
+                EARTH,
+                Profile::CLIMATE,
+                Some(&upper),
+                &mut cache,
+            )
+            .0
+        })
+        .collect();
+    let mut changes: Vec<f64> = flux.windows(2).map(|w| (w[1] - w[0]).abs()).collect();
+    let largest = changes.iter().copied().fold(0.0, f64::max);
+    changes.sort_by(f64::total_cmp);
+    let median = changes[changes.len() / 2];
+    eprintln!("largest {largest} W/m², median {median}");
+    assert!(
+        largest < SMOOTH_FACTOR * median,
+        "largest {largest} W/m² against median {median}"
+    );
+}
+
+/// Definition: the crossing profile's tropopause, bar: the first level of
+/// Earth's 288 K column at or above it (0.578 bar) is the profile's
+/// tropopause. The continuity test's 0.25 bar has no crossing where the
+/// switch sits at the tropopause (a probe from 250 to 340 K by 1 K: the
+/// vapour lifts level 13 across 0.25 bar at 325 K, where the switch is
+/// at level 31), and a crossing made there on the column's own levels
+/// moves the flux by under twice the median change (1.8 times, 2 K
+/// over); at 0.6 bar the probe found 17 times.
+const CROSSING_TROPOPAUSE_BAR: f64 = 0.6;
+
+/// Definition: the crossing sweep's surfaces, K (31 surfaces by
+/// [`SWEEP_STEP_K`]): around the profile's own 288 K, where one of the
+/// column's levels sits at the tropopause's pressure, colder surfaces
+/// putting it above, warmer ones under.
+const CROSSING_SWEEP_K: (f64, f64) = (287.5, 289.0);
+
+/// A profile solved, as the equilibrium solves it, on the levels of
+/// Earth's column over `surface_k` itself (its first level the ground):
+/// on the adiabat up to the first level at or above
+/// [`CROSSING_TROPOPAUSE_BAR`], an isotherm [`POCKET_K`] warmer than the
+/// adiabat there from it up.
+fn crossing_profile(surface_k: f64) -> UpperProfile {
+    let column = column_under(surface_k, None);
+    let pressure: Vec<f64> = column.iter().map(|l| l.p).collect();
+    let adiabat: Vec<f64> = column.iter().map(|l| l.t).collect();
+    let k = pressure
+        .iter()
+        .position(|&p| p <= CROSSING_TROPOPAUSE_BAR)
+        .expect("a level above the tropopause");
+    let stratosphere = adiabat[k] + POCKET_K;
+    let temperature = adiabat
+        .iter()
+        .enumerate()
+        .map(|(i, &a)| if i >= k { stratosphere.max(a) } else { a })
+        .collect();
+    UpperProfile::new(pressure, temperature, adiabat).expect("a valid profile")
+}
+
+#[test]
+fn the_switch_holds_when_the_vapour_lifts_the_surface_pressure() {
+    let upper = crossing_profile(EARTH_SURFACE_K);
+    let tropopause = upper.tropopause().0.0;
+    let steps = ((CROSSING_SWEEP_K.1 - CROSSING_SWEEP_K.0) / SWEEP_STEP_K).round() as u32;
+    let surfaces: Vec<f64> = (0..=steps)
+        .map(|k| CROSSING_SWEEP_K.0 + f64::from(k) * SWEEP_STEP_K)
+        .collect();
+    // The case is real: the vapour lifts the surface pressure, and a
+    // level of the column crosses the tropopause's pressure in the window.
+    let above = |surface_k: f64| {
+        column_under(surface_k, None)
+            .iter()
+            .filter(|l| l.p <= tropopause)
+            .count()
+    };
+    let (first, last) = (above(surfaces[0]), above(surfaces[surfaces.len() - 1]));
+    assert!(
+        first > last,
+        "levels above the tropopause: {first} at {} K, {last} at {} K",
+        surfaces[0],
+        surfaces[surfaces.len() - 1]
+    );
+    let mut cache = ColumnCache::default();
+    let flux: Vec<f64> = surfaces
+        .iter()
+        .map(|&surface_k| {
+            outgoing_longwave(
+                &earth_upper_air(surface_k),
+                NO_OZONE,
+                Kelvin(surface_k),
+                earth_skin(),
+                EARTH,
+                Profile::CLIMATE,
+                Some(&upper),
+                &mut cache,
+            )
+            .0
+        })
+        .collect();
+    let mut changes: Vec<f64> = flux.windows(2).map(|w| (w[1] - w[0]).abs()).collect();
+    let largest = changes.iter().copied().fold(0.0, f64::max);
+    changes.sort_by(f64::total_cmp);
+    let median = changes[changes.len() / 2];
+    eprintln!("largest {largest} W/m², median {median}");
+    assert!(
+        largest < SMOOTH_FACTOR * median,
+        "largest {largest} W/m² against median {median}"
+    );
+}
+
+/// Definition: the slope, K per e-fold of pressure, of the constructed
+/// stratospheres either side of their cold point (steeper than the
+/// saturation's own `R T² / L`, some 7 K at 206 K, so that the cold point
+/// holds the least water).
+const COLD_SLOPE_K: f64 = 10.0;
+
+/// A profile on the 288 K adiabat whose stratosphere has its cold point
+/// at `cold` (bar, K), warming by [`COLD_SLOPE_K`] per e-fold either side.
+fn cold_point_profile(cold: (f64, f64)) -> UpperProfile {
+    let upper = constructed(&[cold.0], |p, a| {
+        a.max(cold.1 + COLD_SLOPE_K * (p / cold.0).ln().abs())
+    });
+    assert_eq!(upper.cold_point(), (Bar(cold.0), Kelvin(cold.1)));
+    upper
+}
+
+/// The water's share of the air at every level of Earth's 288 K column
+/// under `upper` above `p_bar`.
+fn water_above(upper: &UpperProfile, p_bar: f64) -> Vec<f64> {
+    let column = column_under(EARTH_SURFACE_K, Some(upper));
+    let above: Vec<f64> = column
+        .iter()
+        .filter(|l| l.p < p_bar)
+        .map(|l| l.water)
+        .collect();
+    assert!(!above.is_empty());
+    above
+}
+
+/// Source: the ozone Earth's cold point of Wiki study 46 § 5, 206.4 K at
+/// 0.0982 bar, where the ice saturates at 42.90 ppmv.
+const OZONE_EARTH_COLD_POINT: (f64, f64) = (0.0982, 206.4);
+
+/// Source: the saturation at [`OZONE_EARTH_COLD_POINT`], ppmv, and half
+/// its last printed digit (Wiki study 46 § 5, 42.90).
+const OZONE_EARTH_SATURATION_PPMV: (f64, f64) = (42.90, 0.005);
+
+/// Source: the stratosphere's least water, 3e-6 g per g of air (Manabe &
+/// Wetherald 1967, *J. Atmos. Sci.* 24, 241, eq. 3).
+const MANABE_WETHERALD_FLOOR: f64 = 3e-6;
+
+/// Source: that floor in Earth's air, ppmv, and half its last printed
+/// digit (Wiki study 46 § 5: 4.82 ppmv).
+const FLOOR_PPMV: (f64, f64) = (4.82, 0.005);
+
+#[test]
+fn the_cold_trap_keeps_manabe_and_wetheralds_floor() {
+    let upper = cold_point_profile(OZONE_EARTH_COLD_POINT);
+    let gases = earth_upper_air(EARTH_SURFACE_K);
+    let dry = PartialPressures { h2o: 0.0, ..gases }.molar_mass();
+    let floor = MANABE_WETHERALD_FLOOR * dry / H2O_MOLAR_MASS;
+    assert!(
+        (floor / PER_MILLION - FLOOR_PPMV.0).abs() <= FLOOR_PPMV.1,
+        "{} ppmv",
+        floor / PER_MILLION
+    );
+    let (p, t) = OZONE_EARTH_COLD_POINT;
+    let saturation = vapour_saturation_bar(t) / p / PER_MILLION;
+    assert!(
+        (saturation - OZONE_EARTH_SATURATION_PPMV.0).abs() <= OZONE_EARTH_SATURATION_PPMV.1,
+        "{saturation} ppmv"
+    );
+    for water in water_above(&upper, p) {
+        assert!(
+            (water / floor - 1.0).abs() < LEVEL_SHARE,
+            "{water} against {floor}"
+        );
+        assert!(water / PER_MILLION < saturation);
+    }
+}
+
+/// Source: the cold point of the Earth without O₂ of Wiki study 46 § 9,
+/// 146.1 K at 0.0044 bar, where the ice saturates under 0.005 ppmv (§ 5).
+const OXYGEN_FREE_COLD_POINT: (f64, f64) = (0.0044, 146.1);
+
+/// Source: the saturation's bound at [`OXYGEN_FREE_COLD_POINT`], ppmv
+/// (Wiki study 46 § 5, "under 0.005 ppmv").
+const OXYGEN_FREE_SATURATION_PPMV: f64 = 0.005;
+
+#[test]
+fn a_cold_point_too_cold_for_the_floor_holds_its_saturation() {
+    let upper = cold_point_profile(OXYGEN_FREE_COLD_POINT);
+    let (p, t) = OXYGEN_FREE_COLD_POINT;
+    let saturation = vapour_saturation_bar(t).min(p) / p;
+    assert!(saturation / PER_MILLION < OXYGEN_FREE_SATURATION_PPMV);
+    for water in water_above(&upper, p) {
+        assert!(
+            (water / saturation - 1.0).abs() < LEVEL_SHARE,
+            "{water} against {saturation}"
+        );
+    }
+}
+
+/// Definition: how much warmer, K, the second profile is at
+/// [`MOVED_BAR`].
+const MOVED_K: f64 = 1.0;
+
+#[test]
+fn a_column_under_another_profile_is_not_remembered() {
+    let (first, second) = (pocket_profile(), moved_pocket_profile(MOVED_K));
+    let mut cache = ColumnCache::default();
+    let gases = earth_upper_air(EARTH_SURFACE_K);
+    let mut olr = |upper: &UpperProfile| {
+        outgoing_longwave(
+            &gases,
+            NO_OZONE,
+            Kelvin(EARTH_SURFACE_K),
+            earth_skin(),
+            EARTH,
+            Profile::CLIMATE,
+            Some(upper),
+            &mut cache,
+        )
+        .0
+    };
+    let (a, b) = (olr(&first), olr(&second));
+    assert_ne!(a, b);
+}
+
 /// Earth's measured air at `co2_ppm` of its dry air, with the vapour of
 /// a surface at `surface_k` ([`surface_vapour`] of an ocean).
 fn earth_at(co2_ppm: f64, surface_k: f64) -> PartialPressures {
@@ -959,7 +1464,7 @@ fn earth_at(co2_ppm: f64, surface_k: f64) -> PartialPressures {
 /// [`earth_at`] 280 ppm and 288 K with CERES's methane ([`CERES_CH4_PPB`]
 /// of its dry air): the CERES test's air, which [`earth_clear`] gives
 /// CERES's N₂O too.
-fn ceres_air() -> PartialPressures {
+pub(super) fn ceres_air() -> PartialPressures {
     PartialPressures {
         ch4: CERES_CH4_PPB * 1e-9 * EARTH_PRESSURE_BAR,
         ..earth_at(PREINDUSTRIAL_PPM, EARTH_SURFACE_K)
@@ -978,6 +1483,7 @@ fn earth_clear(gases: &PartialPressures, ozone: DobsonUnit, n2o_ppb: f64) -> f64
         earth_skin().0,
         EARTH.0,
         Profile::CLEAR,
+        None,
         |c| radiate(&c.with_ozone(ozone).with_n2o(n2o_ppb * 1e-9), &mut scratch),
     )
     .expect("Earth's column")
@@ -997,6 +1503,7 @@ fn earths_test_column_is_the_climates_without_n2o() {
         earth_skin(),
         EARTH,
         Profile::CLEAR,
+        None,
         &mut ColumnCache::default(),
     );
     assert_eq!(earth_clear(&air, EARTH_OZONE_COLUMN, 0.0), climate.0);
@@ -1043,7 +1550,7 @@ fn earths_methane_takes_what_line_by_line_codes_find() {
 /// The skin of Earth: [`skin_temperature`] (`2^-¼` of it) of the
 /// effective temperature of CERES's all-sky outgoing radiation,
 /// `(240.1 / σ)^¼` = 255.09 K: 214.51 K, the skin the test columns use.
-fn earth_skin() -> Kelvin {
+pub(super) fn earth_skin() -> Kelvin {
     skin((CERES_ALL_SKY_W_M2 / STEFAN_BOLTZMANN).powf(0.25))
 }
 
@@ -1322,6 +1829,7 @@ fn earths_clouds_take_what_ceres_measures() {
             earth_skin().0,
             EARTH.0,
             profile,
+            None,
             |c| {
                 let column = c.with_ozone(EARTH_OZONE_COLUMN);
                 radiate(&column.with_n2o(CERES_N2O_PPB * 1e-9), &mut scratch)
@@ -1418,7 +1926,7 @@ fn a_saturated_nitrogen_column_follows_its_saturation_curve() {
         let gases = saturated_nitrogen(surface_k);
         let surface_bar = gases.n2;
         let (temperatures, step) =
-            with_column(&gases, surface_k, 0.0, TITAN.0, Profile::CLEAR, |c| {
+            with_column(&gases, surface_k, 0.0, TITAN.0, Profile::CLEAR, None, |c| {
                 (c.temperature.to_vec(), c.step)
             })
             .expect("an air");

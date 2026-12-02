@@ -10,6 +10,7 @@ pub(crate) mod ktable;
 pub mod methane;
 pub mod ozone;
 pub(crate) mod rayleigh;
+pub mod rce;
 #[cfg(test)]
 mod rfmip_tests;
 pub(crate) mod shortwave;
@@ -17,4 +18,5 @@ pub(crate) mod spectrum;
 pub(crate) mod starlight;
 #[cfg(test)]
 pub(crate) mod test_points;
+pub mod upper;
 pub mod veils;

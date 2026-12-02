@@ -7,7 +7,7 @@ use super::*;
 use crate::constants::{EARTH_MEAN_RADIUS, SOLAR_EFFECTIVE_TEMPERATURE, STANDARD_GRAVITY};
 use crate::habitable::OCEAN_MASS;
 use crate::radiation::clouds::cloud_cover;
-use crate::radiation::column::{Levels, Profile, STEAM_MAX_BAR, levels};
+use crate::radiation::column::{Levels, Profile, STEAM_MAX_BAR, levels, skin_profile};
 use crate::radiation::gases::{H2O_MOLAR_MASS, PartialPressures};
 use crate::radiation::ozone::{EARTH_OZONE_COLUMN, ozone_column};
 use crate::radiation::rayleigh::rayleigh_depth_550;
@@ -21,6 +21,7 @@ use crate::radiation::test_points::{
 use crate::surface::{Ice, RELATIVE_HUMIDITY, cover, ground_albedo};
 use crate::units::{Bar, Degree, Dex, DobsonUnit, Radian};
 use crate::water::vapour_saturation_bar;
+use std::sync::LazyLock;
 
 /// Calibration: how far Earth's clear-sky albedo under the table's Sun may
 /// lie from its value under the measured Sun (TSIS-1 HSRS, Coddington et
@@ -402,8 +403,8 @@ fn earth_keeps_its_bond_albedo() {
 /// Earth's ozone takes 10 to 14 W/m² of the measured Sun's light under
 /// clear skies ([`OZONE_CLEAR_SKY_W_M2`]): its clear sky with its 300 DU
 /// against the same sky without. The light absorbed, as the heating takes
-/// it: lit by the beam at the insolation-weighted zenith angle
-/// ([`Paths::budget_under_beam`], the totals of [`Paths::fluxes`]).
+/// it: lit by diffuse light at the top ([`Paths::budget`], the totals of
+/// [`Paths::fluxes`] under [`TopLight::Diffuse`]).
 #[test]
 fn earths_ozone_takes_its_share_of_the_measured_sun() {
     let air = earth_air();
@@ -423,7 +424,7 @@ fn earths_ozone_takes_its_share_of_the_measured_sun() {
             mu0: INSOLATION_WEIGHTED_COS,
         };
         Paths::through(&through, &sun)
-            .budget_under_beam(EARTH_GROUND_ALBEDO, 0.0)
+            .budget(EARTH_GROUND_ALBEDO, 0.0)
             .air
             * EARTH_INCOMING_W_M2
     };
@@ -920,4 +921,91 @@ fn a_row_rebuilt_from_its_neighbours_lights_earth_alike() {
         worst.0, worst.1, worst.2
     );
     assert!(worst.2 <= TWO_STEPS * INTERPOLATED_ALBEDO, "{worst:?}");
+}
+
+/// Definition: the stratosphere's temperatures, K, the upper-light tests
+/// hold Earth's column to: Earth's own (the layer the ozone table's
+/// reference temperature is taken at, 223 K) and 10 K warmer, one row of
+/// the cross-section table above.
+const SKIN_K: [f64; 2] = [223.0, 233.0];
+
+/// Earth's air, ozone and sun over a stratosphere at `skin_k`, as
+/// [`upper_shortwave`] takes them, under `below`.
+fn earth_upper_light(skin_k: f64, below: Underneath) -> UpperLight {
+    let air = earth_air();
+    let upper = skin_profile(
+        &air,
+        Kelvin(EARTH_SURFACE_K),
+        Kelvin(skin_k),
+        STANDARD_GRAVITY,
+        Profile::CLEAR,
+    )
+    .expect("Earth's column reaches the skin");
+    upper_shortwave(
+        &air,
+        ozone_of(&air, SOLAR_EFFECTIVE_TEMPERATURE),
+        Kelvin(EARTH_SURFACE_K),
+        STANDARD_GRAVITY,
+        SOLAR_EFFECTIVE_TEMPERATURE,
+        Dex(SOLAR_METALLICITY),
+        below,
+        &upper,
+    )
+}
+
+/// Earth's clear-sky upper light at each of [`SKIN_K`], solved once.
+static EARTH_LIGHT: LazyLock<[UpperLight; 2]> =
+    LazyLock::new(|| SKIN_K.map(|skin| earth_upper_light(skin, clear())));
+
+#[test]
+fn the_upper_light_closes_on_its_budget() {
+    let light = &EARTH_LIGHT[0];
+    assert_eq!(light.absorbed.len() + 1, light.pressure_bar.len());
+    assert!(light.absorbed.iter().all(|a| *a >= -1e-12), "{light:?}");
+    let sum: f64 = light.absorbed.iter().sum();
+    let air = light.budget.absorbed_by_air.get();
+    assert!((sum - air).abs() < 1e-9, "{sum} against {air}");
+    assert!(air > 0.0 && light.budget.bond_albedo.get() > 0.0);
+}
+
+#[test]
+fn a_warmer_stratosphere_takes_more_huggins_light() {
+    let [cool, warm] = [&EARTH_LIGHT[0], &EARTH_LIGHT[1]].map(|l| l.budget.absorbed_by_air.get());
+    // Serdyuchenko et al. 2014 (doi:10.5194/amt-7-625-2014): the Huggins
+    // band's cross-section rises with temperature.
+    assert!(warm > cool, "{warm} against {cool}");
+}
+
+#[test]
+fn a_whole_deck_takes_no_light_in_the_air() {
+    let light = earth_upper_light(SKIN_K[0], under(EARTH_GROUND_ALBEDO, 0.0, 1.0));
+    assert!(light.absorbed.is_empty() && light.pressure_bar.is_empty());
+    assert_eq!(light.budget.bond_albedo.get(), DECK_ALBEDO);
+    assert_eq!(light.budget.absorbed_by_air.get(), 0.0);
+}
+
+#[test]
+fn an_airless_body_has_no_upper_light() {
+    let upper = skin_profile(
+        &earth_air(),
+        Kelvin(EARTH_SURFACE_K),
+        Kelvin(SKIN_K[0]),
+        STANDARD_GRAVITY,
+        Profile::CLEAR,
+    )
+    .expect("Earth's column reaches the skin");
+    let light = upper_shortwave(
+        &PartialPressures::default(),
+        DobsonUnit(0.0),
+        Kelvin(EARTH_SURFACE_K),
+        STANDARD_GRAVITY,
+        SOLAR_EFFECTIVE_TEMPERATURE,
+        Dex(SOLAR_METALLICITY),
+        clear(),
+        &upper,
+    );
+    assert!(light.absorbed.is_empty() && light.pressure_bar.is_empty());
+    let plain = earth_budget(&PartialPressures::default(), EARTH_SURFACE_K, clear());
+    assert_eq!(light.budget, plain);
+    assert_eq!(light.budget.absorbed_by_air.get(), 0.0);
 }
