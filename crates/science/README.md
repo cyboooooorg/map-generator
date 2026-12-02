@@ -188,32 +188,32 @@ column laid out on Earth's AFGL shape, continua, pairs, clouds; past
 `skin_temperature`; `radiation::clouds::cloud_cover`; `science::volatiles`: CO₂,
 methane, nitrogen and argon saturation. Shortwave: `albedo::shortwave_budget`
 (Bond albedo and absorbed light, for a star's temperature and metallicity,
-lit by diffuse light at the top, the set-up of a Bond albedo; the
-caller owns the `ShortwaveCache`), `starlight` (the star's spectrum, from
+lit by diffuse light at the top, the set-up of a Bond albedo; the caller owns
+the `ShortwaveCache`), `starlight` (the star's spectrum, from
 `data/stellar-spectra.tsv`), `shortwave` (`data/shortwave.bin`), `ozone`
-(`ozone_column`, an oxygen air's ozone under its star, and its
-cross-sections from `data/ozone.tsv`, laid in every layer of the
-shortwave column since #851), `rayleigh`,
-`veils`, `methane::stratospheric_share`.
+(`ozone_column`, an oxygen air's ozone under its star, and its cross-sections
+from `data/ozone.tsv`, in every layer of the shortwave column since #851),
+`rayleigh`, `veils`, `methane::stratospheric_share`. The upper
+atmosphere (#852, [radiative transfer](../../docs/science/radiative-transfer.md),
+"The upper atmosphere's equilibrium"): `radiation::rce::solve_rce` turns a
+`Heating` into a `radiation::upper::UpperProfile` (or an `RceFailure`) from
+`column::skin_profile`; `albedo::upper_shortwave` gives the heating at every
+level (`UpperLight`); `outgoing_longwave` and `surface_temperature` take an
+`upper: Option<&UpperProfile>`, `None` keeping the skin.
 `radiation::gases::PartialPressures` holds the eight gases of a column (N₂,
 CO₂, H₂O, CH₄, NH₃, SO₂, O₂, Ar) as partial pressures, shares of the moles
 times the pressure; argon absorbs nothing, weighs, scatters, has a monatomic
-heat capacity and broadens the lines as air does. `radiation::gases::Weights`
-holds the same gases as weights (`m g / 4πR²`, what the system keeps):
-`Weights::partial_pressures` reads them as partial pressures,
-`PartialPressures::weights` turns a measured air by volume into weights, and
-`Weights::weight_at` gives the weight of a gas whose partial pressure is a
-cap over the other gases (issue #749, [planet
+heat capacity and broadens the lines as air does. `gases::Weights` holds
+them as weights (`m g / 4πR²`, what the system keeps), read back by
+`partial_pressures`; `PartialPressures::weights` weighs a measured air and
+`Weights::weight_at` a gas capped over the others (#749, [planet
 atmospheres](../../docs/science/planet-atmospheres.md), "Weights and partial
-pressures"). `radiation::gases::heat_capacity::molar_heat_capacity` gives a
-gas's (`HeatGas`, every gas but argon, whose `AR_HEAT_CAPACITY` is constant)
-molar heat capacity at a temperature, its NIST-JANAF column linear between
-rows, held at the 100 K and 6000 K rows outside them;
-`PartialPressures::dry_heat_capacity` takes a temperature, and
-`heat_capacity::STANDARD_TEMPERATURE` is the tables' 298.15 K (issue #828,
-[gas heat capacity](../../docs/science/gas-heat-capacity.md)).
-`radiation::column::moist_lapse_rate` gives the saturated adiabat, K/m,
-and `moist_ascent` saturated air lifted up it by a height (study 44,
+pressures"). `gases::heat_capacity::molar_heat_capacity`, of a `HeatGas`
+(argon's `AR_HEAT_CAPACITY` is constant) at a temperature: NIST-JANAF, linear
+between rows, held outside 100-6000 K, read by `PartialPressures::dry_heat_capacity`;
+`heat_capacity::STANDARD_TEMPERATURE` is 298.15 K (#828, [gas heat
+capacity](../../docs/science/gas-heat-capacity.md)). `column::moist_lapse_rate`
+is the saturated adiabat, K/m, `moist_ascent` air lifted up it (study 44,
 [precipitation](../../docs/science/precipitation.md)).
 See [OPACITY.md](data/OPACITY.md), [SPECTRA.md](data/SPECTRA.md),
 [RFMIP.md](data/RFMIP.md) (the field the shortwave is tested on), [radiative
