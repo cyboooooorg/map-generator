@@ -5,7 +5,8 @@
 //! the solver's, never recomputed here: one code path for each.
 
 use super::body::ZonalInputs;
-use super::branches::{Solved, frozen_over};
+use super::branches::frozen_over;
+use super::rce_loop::{LoopEnd, Looped};
 use super::{ClimateInputs, Rotation};
 use crate::planet::bare::Bare;
 use crate::planet::codes;
@@ -159,7 +160,7 @@ fn partial(air: &Weights, gas: Gas) -> f64 {
 /// When `bare` has no surface, `inputs` has not one light per source or
 /// `draw` is not a fraction.
 pub(crate) fn record(
-    solved: &Solved,
+    looped: &Looped,
     inputs: &ClimateInputs,
     bare: &Bare,
     rotation: &Rotation,
@@ -170,6 +171,7 @@ pub(crate) fn record(
         .surface
         .as_ref()
         .expect("only a planet with a surface has a climate");
+    let solved = &looped.solved;
     let settle = &solved.settle;
     let bulk = bare.body.bulk();
     let fluxes: Vec<NodeId> = bare.trial.sources.iter().map(|s| s.flux.node()).collect();
@@ -244,9 +246,21 @@ pub(crate) fn record(
     };
     let state = trace.record(Code::of(codes::CLIMATE_STATE), solved.state, &state_from)?;
 
+    // The upper atmosphere's loop over the settled climate.
+    let passes = trace.record(
+        Code::of(codes::CLIMATE_UPPER_PASSES),
+        UpperPasses(looped.passes),
+        &state_from,
+    )?;
+    let end = trace.record(
+        Code::of(codes::CLIMATE_UPPER_END),
+        UpperEnd(looped.end),
+        &state_from,
+    )?;
+
     // The settled values.
     let mut from = inputs.clone();
-    from.push(state.node());
+    from.extend([state.node(), passes.node(), end.node()]);
     let temperature = trace.record(
         Code::of(codes::CLIMATE_SURFACE_TEMPERATURE),
         settle.temperature,
@@ -546,6 +560,34 @@ struct Clamped(&'static str);
 impl NodeValueOf for Clamped {
     fn node_value(&self) -> NodeValue {
         NodeValue::Code(Code::of(self.0))
+    }
+}
+
+/// The passes of the upper atmosphere's loop.
+struct UpperPasses(usize);
+
+impl NodeValueOf for UpperPasses {
+    fn node_value(&self) -> NodeValue {
+        NodeValue::Number {
+            // At most `RCE_PASS_CAP`: exact as an f64.
+            value: self.0 as f64,
+            unit: std::borrow::Cow::Borrowed(Fraction::SYMBOL),
+        }
+    }
+}
+
+/// How the upper atmosphere's loop ended, as a code.
+struct UpperEnd(LoopEnd);
+
+impl NodeValueOf for UpperEnd {
+    fn node_value(&self) -> NodeValue {
+        NodeValue::Code(Code::of(match self.0 {
+            LoopEnd::Skipped => "skipped",
+            LoopEnd::Settled => "settled",
+            LoopEnd::Capped => "capped",
+            LoopEnd::Oscillating => "oscillating",
+            LoopEnd::Failed(_) => "failed",
+        }))
     }
 }
 

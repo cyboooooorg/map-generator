@@ -296,6 +296,5 @@ checked variant by variant in `src/error_codes_tests.rs` with
 
 ## Dependencies
 
-`serde` (units serialise as bare numbers), and `serde_json` in tests. Nothing
-else. The engines, `catalogue`, `adapters`, `cli` and `regression` may depend
+`serde` (units serialise as bare numbers), and `serde_json` in tests. Nothing else. The engines, `catalogue`, `adapters`, `cli` and `regression` may depend
 on it; `tools/guardrails` checks both. Design: [Architecture > Science](../../docs/superpowers/specs/2026-11-20-architecture-rewrite-design.md).

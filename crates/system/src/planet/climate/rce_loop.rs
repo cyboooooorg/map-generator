@@ -66,10 +66,6 @@ pub(crate) struct Looped {
 
 /// The upper atmosphere's loop over `solved`, the settled climate of
 /// `inputs`, at most [`RCE_PASS_CAP`] passes ([`upper_loop_with`]).
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "settled.rs's climate_of calls it (#852, Task 5)")
-)]
 pub(crate) fn upper_loop(inputs: &ClimateInputs, solved: Solved) -> Looped {
     upper_loop_with(inputs, solved, RCE_PASS_CAP)
 }

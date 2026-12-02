@@ -21,6 +21,7 @@ use super::bare::{Ground, formed};
 use super::climate::ClimateInputs;
 use super::climate::Rotation;
 use super::climate::branches::solve;
+use super::climate::rce_loop::upper_loop;
 use super::climate::record::{
     Climate, record, record_boils, record_hides_surface, record_titan_like,
 };
@@ -391,7 +392,7 @@ pub(crate) fn climate_of(
     trace: &mut Trace,
 ) -> Result<(Climate, ClimateInputs, Settle), InteriorError> {
     let inputs = ClimateInputs::of(bare, rotation, Bar(0.0)).expect("a ground has a surface");
-    let solved = solve(&inputs, draw)?;
-    let climate = record(&solved, &inputs, bare, rotation, draw, trace)?;
-    Ok((climate, inputs, solved.settle))
+    let looped = upper_loop(&inputs, solve(&inputs, draw)?);
+    let climate = record(&looped, &inputs, bare, rotation, draw, trace)?;
+    Ok((climate, inputs, looped.solved.settle))
 }

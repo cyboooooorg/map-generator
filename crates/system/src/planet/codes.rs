@@ -371,6 +371,12 @@ pub(crate) const CLIMATE_CONVERGED: &str = "planet.climate.converged";
 /// a warm and a colder side and cycles (#729); the temperature is the
 /// colder side's.
 pub(crate) const CLIMATE_CYCLES: &str = "planet.climate.cycles";
+/// The passes the upper atmosphere's loop ran over the settled climate
+/// (#852); none when it was skipped.
+pub(crate) const CLIMATE_UPPER_PASSES: &str = "planet.climate.upper.passes";
+/// How the upper atmosphere's loop ended: `skipped`, `settled`, `capped`,
+/// `oscillating` or `failed` (#852).
+pub(crate) const CLIMATE_UPPER_END: &str = "planet.climate.upper.end";
 /// The state the climate is found in: temperate, snowball, frozen or
 /// runaway. Derived from the inputs and, on a bistable body, from the
 /// snowball chance and its draw.

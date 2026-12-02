@@ -66,4 +66,6 @@ use timeline::EngineVersion;
 /// 14: the table of stellar spectra carries the ultraviolet measured on
 /// nearby dwarfs below 320 nm, and the measured Sun is TSIS-1 HSRS v2
 /// (#877).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(14);
+/// 15: the upper atmosphere's radiative-convective equilibrium runs over
+/// the settled climate and the surface settles under it (#852).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(15);
