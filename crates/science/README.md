@@ -30,7 +30,7 @@ astronomical unit and IAU 2015 B3 nominal values (Prša et al. 2016) as
 `Definition:`; the CODATA 2018 constants (Tiesinga et al. 2021) as `Source:`;
 the solar and Earth masses as the nominal mass parameter over `G`.
 `EARTH_MEAN_RADIUS` is the IUGG mean radius R1 of GRS80 (6 371 008.7714 m,
-Moritz 2000); `EarthRadius` stays the IAU equatorial.
+Moritz 2000); `EarthRadius` stays the IAU equatorial; `EARTH_DENSITY`, NASA's.
 
 ## Equations of state
 
@@ -109,10 +109,9 @@ inside](../../docs/science/planet-interiors.md#the-heat-inside) lists them.
 
 `science::stellar`: `life` (ZAMS age, TAMS or `Beyond(20 Gyr)`), `main_sequence`
 (R, L, T_eff) and `profile` (layers; ρ, P, T, fusion share) of a star of 0.08-8
-M☉ and [Fe/H] −1 to +0.5, from the tables of `data/`; see
-[STELLAR.md](data/STELLAR.md#reading-the-tables). `science::xuv` (`history`): a
-star's XUV and Lyman α history; see [XUV
-fluence](../../docs/science/planet-atmospheres.md#xuv-fluence).
+M☉ and [Fe/H] −1 to +0.5, from the tables of `data/`, and `CLASS_BOUNDS`
+(Pecaut & Mamajek); see [STELLAR.md](data/STELLAR.md#reading-the-tables).
+`science::xuv` (`history`): a star's XUV and Lyman α history; see [XUV fluence](../../docs/science/planet-atmospheres.md#xuv-fluence).
 `science::orbit`: Kepler, flux, ice line, Roche period, Hill spacing floors.
 `science::outgassing` also makes the air's argon (`radiogenic_argon`,
 `argon_degassed_share`).
@@ -132,16 +131,17 @@ the gravity); see [Life](../../docs/science/planet-atmospheres.md#life).
 
 ## Giants and envelopes
 
-`science::giants`: `giant` (uninflated radius at 1 bar, internal luminosity)
-and `core_bounds` read the Fortney et al. 2007 tables; `ice_rock_core_radius`
-is their Eq. 7. `science::envelope`: `envelope_thickness` is Lopez & Fortney
-2014 (1 to 20 M⊕, 1e-4 to 0.2 of H/He, 20 mbar) minus their core; the 1 M⊕ and
-1e-4 rules are calibrated. `science::hydrogen`: `polytrope_radius_at` places
-the 100 GPa metallic boundary of a giant. `science::steam`: a runaway's
-steam envelope, Turbet et al. 2020's Eqs. 2 and 3 (`envelope`,
-`base_pressure`, `steam_temperature`; the thickness cap is calibrated),
-the steam world line (`hides_surface`), and the hottest surface of the
-published steam profiles (`PUBLISHED_SURFACE_TOP`, 4300 K, and
+`science::giants`: `giant` (uninflated radius at 1 bar, internal luminosity) and
+`core_bounds` read the Fortney et al. 2007 tables; `ice_rock_core_radius` is
+their Eq. 7; `heavy_mass_fit` is Thorngren et al. 2016's heavy-element fit.
+`science::envelope`: `envelope_thickness` is Lopez & Fortney 2014 (1 to 20 M⊕,
+1e-4 to 0.2 of H/He, 20 mbar) minus their core; the 1 M⊕ and 1e-4 rules are
+calibrated; `lammer_bounds` is Lammer et al. 2014's captured envelopes.
+`science::hydrogen`: `polytrope_radius_at` places the 100 GPa metallic boundary
+of a giant. `science::steam`: a runaway's steam envelope, Turbet et al. 2020's
+Eqs. 2 and 3 (`envelope`, `base_pressure`, `steam_temperature`; the thickness
+cap is calibrated), the steam world line (`hides_surface`), and the hottest
+surface of the published steam profiles (`PUBLISHED_SURFACE_TOP`, 4300 K, and
 `past_published_profiles`). Data: [GIANTS.md](data/GIANTS.md);
 laws, tests and calibrations: [Mini-Neptunes](../../docs/science/planet-interiors.md#mini-neptunes-and-their-envelopes),
 [Giants](../../docs/science/planet-interiors.md#giants-and-the-metallic-hydrogen-boundary),

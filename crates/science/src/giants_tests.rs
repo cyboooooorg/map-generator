@@ -206,3 +206,15 @@ fn a_mass_above_the_table_reads_the_top_row() {
     assert_eq!(core_bounds(HEAVIEST_GIANT), core_bounds(TOP_MASS));
     assert!(core_bounds(HEAVIEST_GIANT).is_some());
 }
+
+#[test]
+fn heavy_mass_fit_follows_thorngren() {
+    let jupiter = JUPITER_MASS_PARAMETER / EARTH_MASS_PARAMETER;
+    assert_eq!(
+        heavy_mass_fit(EarthMass(jupiter)).0,
+        HEAVY_MASS_AT_ONE_JUPITER
+    );
+    // Ten Jupiter masses: 57.9 × 10^0.61 ≈ 236.6 M⊕.
+    let ten = heavy_mass_fit(EarthMass(10.0 * jupiter)).0;
+    assert!((ten - 57.9 * 10f64.powf(0.61)).abs() < 1e-9, "{ten}");
+}

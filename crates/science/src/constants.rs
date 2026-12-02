@@ -1,8 +1,8 @@
 //! Sourced physical constants.
 
 use crate::units::{
-    Gyr, Kelvin, Kilogram, Metre, MetrePerSecond, MetrePerSecondSquared, Pascal, Second, Watt,
-    WattPerSquareMetre,
+    Gyr, Kelvin, Kilogram, KilogramPerCubicMetre, Metre, MetrePerSecond, MetrePerSecondSquared,
+    Pascal, Second, Watt, WattPerSquareMetre,
 };
 
 /// Definition: IAU 2012 Resolution B2, 149 597 870 700 m exactly.
@@ -148,6 +148,10 @@ pub const DEGREES_PER_HALF_TURN: f64 = 180.0;
 /// quotes it and cites that paper). Earth's volumetric mean radius is
 /// 6 371 000.79 m, 8 m smaller; no law here is sensitive to that.
 pub const EARTH_MEAN_RADIUS: Metre = Metre(6_371_008.771_4);
+
+/// Source: the mean density of the Earth, 5 514 kg/m³ (NASA Earth fact
+/// sheet).
+pub const EARTH_DENSITY: KilogramPerCubicMetre = KilogramPerCubicMetre(5514.0);
 
 /// Definition: IAU 2015 Resolution B3 nominal solar effective temperature,
 /// 5772 K (Prša et al. 2016, AJ 152, 41).

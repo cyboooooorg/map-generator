@@ -31,6 +31,12 @@ Where a change goes:
 | A file format, an export, a text catalogue | `adapters` |
 | Wiring, command-line options | `cli` |
 
+A law or a value that holds outside this generator (a body's property, a
+relation between quantities, a published model's output) goes in
+`science`. A sourced value that tunes a draw or a solver (a draw's
+bounds, a population fit the draw imitates, a tolerance) stays next to
+the code that uses it, with its `Source:` or `Calibration:` (#914).
+
 Rules (the anti-goals of the design):
 
 - The map generator (`world`) never feeds anything back into the system

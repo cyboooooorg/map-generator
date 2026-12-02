@@ -16,9 +16,8 @@ use super::interior::InteriorError;
 use crate::random::uniform;
 use rand_chacha::ChaCha8Rng;
 use rand_core::SeedableRng;
-use science::constants::{EARTH_MASS_PARAMETER, JUPITER_MASS_PARAMETER};
-use science::envelope::HIGHEST_TABULATED;
-use science::giants::{GAS_GIANT_MIN_MASS, core_bounds};
+use science::envelope::{HIGHEST_TABULATED, LAMMER_2014, lammer_bounds};
+use science::giants::{GAS_GIANT_MIN_MASS, HEAVY_MASS_SPREAD, core_bounds, heavy_mass_fit};
 use science::units::EarthMass;
 use timeline::Seed;
 
@@ -31,22 +30,6 @@ use timeline::Seed;
 /// kept").
 const NO_ENVELOPE_BELOW: f64 = 0.1;
 
-/// Source: Lammer et al. 2014, "Origin and loss of nebula-captured
-/// hydrogen envelopes from sub- to super-Earths in the habitable zone of
-/// Sun-like stars" (MNRAS, arXiv:1401.2765), Tables 1 to 3 p. 4-5: for a
-/// rocky core of each mass (M_E) in a nebula at 1 au, the minimum and
-/// maximum envelope mass fraction over the grid of dust depletion
-/// (0.001 to 0.1) and accretion rate (1e-5 to 1e-8 per year), as tabulated
-/// in `draw-bounds.md` section 4a. Rows: (core mass, minimum, maximum).
-const LAMMER_2014: [(f64, f64, f64); 6] = [
-    (0.1, 4.4e-8, 1.0e-4),
-    (0.5, 1.5e-6, 5.9e-3),
-    (1.0, 8.1e-6, 2.5e-2),
-    (2.0, 6.1e-5, 0.11),
-    (3.0, 2.0e-4, 0.33),
-    (5.0, 8.7e-4, 0.35),
-];
-
 /// Source: Lopez & Fortney 2014 (ApJ 792, 1, arXiv:1311.0329) p. 8: "there
 /// is a fundamental change in the relationship around ~10 M_earth", above
 /// which the envelope fraction rises steadily toward the gas giants. The
@@ -58,23 +41,6 @@ pub(crate) const MINI_NEPTUNE_MAX_MASS: f64 = 10.0;
 /// Uranus's and Neptune's masses (derived in `draw-bounds.md` section 4c);
 /// 0.09 is the lowest. The lower bound of the ice giants' uniform draw.
 const ICE_GIANT_ENVELOPE_MIN: f64 = 0.09;
-
-/// Source: Thorngren et al. 2016, "The Mass-Metallicity Relation for Giant
-/// Planets" (ApJ 831, 64, arXiv:1511.07854), section V.1 p. 9: a fit to
-/// the log of 47 planets gives `Mz = (57.9 +/- 7.03) M^(0.61 +/- 0.08)`,
-/// `Mz` in Earth masses and `M` in Jupiter masses (the paper's unit for
-/// planet masses there; the only reading under which `Mz < M`). This is the
-/// 57.9 M_E of heavy elements at one Jupiter mass.
-const HEAVY_MASS_AT_ONE_JUPITER: f64 = 57.9;
-
-/// Source: Thorngren et al. 2016 (arXiv:1511.07854), section V.1 p. 9, the
-/// exponent of the fit above, 0.61.
-const HEAVY_MASS_EXPONENT: f64 = 0.61;
-
-/// Source: Thorngren et al. 2016 (arXiv:1511.07854), section V.1 p. 9: "the
-/// intrinsic spread was the factor 10^sigma = 1.82", the 1-sigma scatter of
-/// the data around the fit, as a factor.
-const HEAVY_MASS_SPREAD: f64 = 1.82;
 
 /// Calibration: the heavy-element mass is drawn within two sigma of the
 /// fit, a factor `1.82^2` either side. The paper gives the 1-sigma scatter
@@ -123,7 +89,8 @@ pub(crate) fn envelope_fraction(
     let fraction = if m < NO_ENVELOPE_BELOW {
         0.0
     } else if m < last.0 {
-        let (low, high) = lammer_bounds(m);
+        let (low, high) = lammer_bounds(m)
+            .expect("the mass lies inside Lammer's grid, from NO_ENVELOPE_BELOW to its last row");
         log_uniform(u, low, high.min(cap))
     } else if m < MINI_NEPTUNE_MAX_MASS {
         log_uniform(u, last.1, cap)
@@ -142,16 +109,6 @@ pub(crate) fn envelope_fraction(
     })
 }
 
-/// Lammer et al. 2014's minimum and maximum at `mass` (within the grid),
-/// interpolated linearly in the logarithms of mass and of the fraction.
-fn lammer_bounds(mass: f64) -> (f64, f64) {
-    let upper = LAMMER_2014.partition_point(|row| row.0 <= mass);
-    let (a, b) = (LAMMER_2014[upper - 1], LAMMER_2014[upper]);
-    let t = (mass / a.0).ln() / (b.0 / a.0).ln();
-    let at = |lo: f64, hi: f64| (lo.ln() + t * (hi / lo).ln()).exp();
-    (at(a.1, b.1), at(a.2, b.2))
-}
-
 /// A log-uniform number from `low` to `high` for the uniform `u`.
 fn log_uniform(u: f64, low: f64, high: f64) -> f64 {
     (low.ln() + (high / low).ln() * u).exp()
@@ -163,8 +120,7 @@ fn log_uniform(u: f64, low: f64, high: f64) -> f64 {
 /// the band's low end lies above it (see [`HEAVY_MASS_SIGMAS`]).
 fn heavy_mass(u: f64, mass: EarthMass) -> Result<EarthMass, InteriorError> {
     let (core_low, core_high) = core_bounds(mass).ok_or(InteriorError::NoHeavyMassRange(mass.0))?;
-    let jupiter = JUPITER_MASS_PARAMETER / EARTH_MASS_PARAMETER;
-    let fit = HEAVY_MASS_AT_ONE_JUPITER * (mass.0 / jupiter).powf(HEAVY_MASS_EXPONENT);
+    let fit = heavy_mass_fit(mass).0;
     let band = HEAVY_MASS_SPREAD.powi(HEAVY_MASS_SIGMAS);
     let ceiling = core_high.0.min(mass.0);
     if fit / band >= ceiling {

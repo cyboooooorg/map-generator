@@ -88,8 +88,11 @@ are core alloy and mantle (holding a dry planet's water, 0.085 of which
 (all at its surface) at the trial's equilibrium temperature, integrated at
 zero surface pressure with `science::structure`. A mini-Neptune is that
 core (mass `(1 - f) M`) plus the Lopez & Fortney 2014 thickness
-(`science::envelope`), under one gas layer. A giant (from 20 M⊕) takes its
-radius, core radius and internal luminosity from the Fortney tables
+(`science::envelope`), under one gas layer. The envelope draw
+(`planet::envelope`) keeps its bounds and regimes; the laws it reads,
+Lammer et al. 2014's envelopes and Thorngren et al. 2016's heavy-element
+fit, are in `science::envelope` and `science::giants`. A giant (from 20 M⊕)
+takes its radius, core radius and internal luminosity from the Fortney tables
 (`science::giants`, no inflation), with a metallic hydrogen layer only
 above 50 M⊕ and a core under 25 % of its mass (`science::hydrogen`). A
 water world's water beyond the law of `science::water` (355 K) stays an

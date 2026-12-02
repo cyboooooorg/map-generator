@@ -245,6 +245,12 @@ The model lives in [`star.rs`](https://github.com/cyboooooorg/map-generator/blob
 5. **A random star** is drawn with `CLASS_SHARES`: 76.6 % M, 12.1 % K,
    7.6 % G, 3 % F, 0.6 % A, 0.13 % B and 0.00003 % O.
 
+The rewrite's system engine draws a star by mass instead: one class in
+six, M to B, then the mass log-uniform within it (`system::star`). The
+class bounds, `science::stellar::CLASS_BOUNDS`, are the masses at which
+each class starts in the same table of Pecaut & Mamajek: M 0.08, K 0.57,
+G 0.88, F 1.06, A 1.61, B 2.18 M☉, up to the top of the tables, 8 M☉.
+
 Trimmed, from `crates/mapgen/src/star.rs`:
 
 ```rust
