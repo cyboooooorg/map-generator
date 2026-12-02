@@ -6,7 +6,8 @@ Keeps the workspace in the shape of the
 
 - **Dependency direction** (`src/deps.rs`): every edge between workspace
   crates, normal, build or dev, follows the graph of `CLAUDE.md`;
-  `science` has no external dependency unless listed; a crate missing
+  the domain crates (`science`, `timeline`, `system`, `world`,
+  `catalogue`) have no external dependency unless listed; a crate missing
   from the allowlist fails, so a new crate is placed in the graph first.
 - **Science constants** (`src/constants.rs`): every numeric `const` or
   `static` of `crates/science` has a doc comment starting with `Source:`,

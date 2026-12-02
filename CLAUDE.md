@@ -45,7 +45,9 @@ Rules (the anti-goals of the design):
 - Physics is ported from `legacy-final` with its source and its tests,
   never rewritten from memory.
 - No random draw outside the seed hierarchy, no file, network or process
-  in the domain crates: clippy denies them (`clippy.toml`).
+  in the domain crates: clippy denies them (`clippy.toml`), and
+  `tools/guardrails` allows each domain crate only its listed external
+  dependencies (`external_allowed` in `src/deps.rs`).
 
 ## No invented data
 
