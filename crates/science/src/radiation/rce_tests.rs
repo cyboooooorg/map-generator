@@ -1,8 +1,8 @@
 //! Tests of the upper atmosphere's radiative-convective equilibrium
 //! ([`solve_rce`]) on Earth's column (Wiki study 46 §§ 2, 4 and 9): its
-//! balance, its convective floor, its stratopause against the U.S.
-//! Standard Atmosphere, the heat its cloud screen sends down, its
-//! warm start, its failures.
+//! balance, its convective floor, its stratopause against RFMIP's global
+//! mean, the heat its cloud screen sends down, its warm start, its
+//! failures.
 
 use std::sync::OnceLock;
 
@@ -19,20 +19,25 @@ use crate::radiation::test_points::{
 };
 use crate::units::{Bar, Dex, Fraction};
 
-/// Source: the U.S. Standard Atmosphere's temperature at 1 hPa, 270.6 K
-/// (AFGL `afglus`, Anderson et al. 1986, AFGL-TR-86-0110, as Wiki study
-/// 46 § 4 reads it).
-const STANDARD_1_HPA_K: f64 = 270.6;
+/// Source: the global-mean temperature at 1 hPa of RFMIP's 100
+/// present-day sites, 262.18 K (Pincus et al. 2016, GMD 9, 3447; each
+/// site interpolated linearly in ln p, then weighted by its
+/// `profile_weight`, as Wiki study 46 § 10 reads it). The U.S. Standard
+/// Atmosphere's 270.6 K is a 45° N profile, not a global mean.
+const RFMIP_GLOBAL_1_HPA_K: f64 = 262.18;
 
 /// Definition: 1 hPa, in bar.
 const ONE_HPA_BAR: f64 = 1e-3;
 
 /// Calibration: how far, K, Earth's equilibrium may lie from
-/// [`STANDARD_1_HPA_K`], 5 K: the user's choice of 2026-12-01, on the
+/// [`RFMIP_GLOBAL_1_HPA_K`], 5 K: the user's choice of 2026-12-01, on the
 /// scale of Wiki study 46 § 4's departure from the standard atmosphere in
-/// the lower stratosphere (5 to 10 K). The code measures 275.34 K, inside
-/// by 0.26 K. Its departure at 0.1 bar (13.2 K under the U.S. Standard)
-/// is documented, not asserted.
+/// the lower stratosphere (5 to 10 K), kept when the target moved to
+/// RFMIP (2026-12-02). The code measures 262.61 K after #877, 0.43 K
+/// over the target, inside by 4.57 K; the agreement holds open errors of
+/// opposite sign (ozone's shape #878, methane's water #879, the
+/// shortwave deficit #880, study 46 § 10). The departure at 0.1 bar
+/// (202.55 K) is documented, not asserted.
 const STRATOPAUSE_WINDOW_K: f64 = 5.0;
 
 /// Definition: the most outer passes the balance test lets Earth's loop
@@ -254,11 +259,11 @@ fn no_level_is_colder_than_the_adiabat() {
 }
 
 #[test]
-fn earths_stratopause_is_the_standard_atmospheres() {
+fn earths_stratopause_is_rfmips_global_mean() {
     let t = earth().profile.at(ONE_HPA_BAR);
     assert!(
-        (t - STANDARD_1_HPA_K).abs() <= STRATOPAUSE_WINDOW_K,
-        "{t} K at 1 hPa against {STANDARD_1_HPA_K} K"
+        (t - RFMIP_GLOBAL_1_HPA_K).abs() <= STRATOPAUSE_WINDOW_K,
+        "{t} K at 1 hPa against {RFMIP_GLOBAL_1_HPA_K} K"
     );
 }
 
