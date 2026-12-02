@@ -25,19 +25,20 @@ pub const EXEMPT: [f64; 4] = [0.0, 0.5, 1.0, 2.0];
 /// `macro_rules!` are not seen, since macros are not expanded. Panics when
 /// `source` does not parse: the compiler would reject it first.
 pub fn undocumented(source: &str) -> Vec<String> {
-    let file = syn::parse_file(source).expect("science source parses");
-    let mut visitor = Finder::default();
-    visitor.visit_file(&file);
-    visitor.found
+    scan(source, false)
 }
 
 /// Like [`undocumented`], without `#[cfg(test)]` modules: the rule for the
 /// engine crates `system` and `world`, whose test seeds and grid sizes are
 /// not data. Separate `*_tests.rs` files are left out by the caller.
 pub fn undocumented_outside_tests(source: &str) -> Vec<String> {
-    let file = syn::parse_file(source).expect("engine source parses");
+    scan(source, true)
+}
+
+fn scan(source: &str, skip_tests: bool) -> Vec<String> {
+    let file = syn::parse_file(source).expect("source parses");
     let mut visitor = Finder {
-        skip_tests: true,
+        skip_tests,
         ..Finder::default()
     };
     visitor.visit_file(&file);
