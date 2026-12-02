@@ -197,7 +197,7 @@ criteria cover every case.
   | E | 14.4 |
 
   Without the land south of 60° S (Antarctica) the shares are A 22.5,
-  B 31.1, C 13.5, D 26.3, E 6.7. The census prints
+  B 31.1, C 13.4, D 26.3, E 6.7. The census prints
   both, since an earth-like world need not have a polar continent.
 
 ## Documentation

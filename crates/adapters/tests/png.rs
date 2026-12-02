@@ -296,6 +296,8 @@ fn precipitation_ramp_runs_dry_to_wet() {
     }
 }
 
+/// Source: Beck et al. (2023), `legend.txt` of `koppen_geiger_tif.zip`:
+/// 1 Af (0 0 255), 15 Cfb (100 255 80), 30 EF (102 102 102).
 #[test]
 fn koppen_ramp_has_beck_colours() {
     let stops = Ramp::koppen().stops().to_vec();

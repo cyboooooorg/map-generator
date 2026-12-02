@@ -171,6 +171,13 @@ pub(super) fn classes(
     // A flux, kg m⁻² s⁻¹, is mm per second; over a day and a year or an
     // Earth month.
     let per_day = DAY.0;
+    for len in [
+        seasons.mean.len(),
+        wetness.mean.len(),
+        halves.summer_mean.len(),
+    ] {
+        assert_eq!(len, sea.len(), "one value per cell");
+    }
     let month = |flux: f32| f64::from(flux) * per_day * MONTH_DAYS;
     let year = |flux: f32| f64::from(flux) * per_day * JULIAN_YEAR_DAYS;
     (0..sea.len())

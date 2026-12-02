@@ -764,8 +764,14 @@ mod tests {
     fn the_koppen_legend_names_its_classes() {
         let koppen = labels(&FieldId(Code::of(climate::KOPPEN)));
         assert_eq!(koppen.len(), 30);
-        assert_eq!(koppen[0], (1.0, "Af"));
-        assert_eq!(koppen[29], (30.0, "EF"));
+        let symbols: Vec<_> = Class::ALL.iter().map(|c| c.symbol()).collect();
+        assert_eq!(koppen.iter().map(|l| l.1).collect::<Vec<_>>(), symbols);
+        assert!(
+            koppen
+                .iter()
+                .enumerate()
+                .all(|(i, l)| l.0 == (i + 1) as f32)
+        );
         assert!(labels(&FieldId(Code::of(HEIGHT))).is_empty());
     }
 

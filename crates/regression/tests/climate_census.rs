@@ -269,8 +269,9 @@ const BECK_1991_2020: [f64; 5] = [20.7, 28.5, 12.3, 24.1, 14.4];
 /// Source: the same computation as [`BECK_1991_2020`] without the cells
 /// south of 60 degrees S (Antarctica); see
 /// `docs/science/climate-classes.md`.
-const BECK_1991_2020_NO_ANTARCTICA: [f64; 5] = [22.5, 31.1, 13.5, 26.3, 6.7];
+const BECK_1991_2020_NO_ANTARCTICA: [f64; 5] = [22.5, 31.1, 13.4, 26.3, 6.7];
 
+/// Prints the census next to Beck et al.'s shares; it does not gate on them.
 #[test]
 #[ignore = "heavy: generates the 15 km earth-like worlds"]
 fn the_koppen_census() {

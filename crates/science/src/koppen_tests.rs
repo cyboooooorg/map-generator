@@ -139,6 +139,7 @@ fn every_class_is_reached() {
     );
 }
 
+// Beck et al. (2023), Table 1: B is tested first, "Not (B)" opens A, C, D and E.
 #[test]
 fn arid_comes_first() {
     let c = with(|c| {
@@ -151,6 +152,8 @@ fn arid_comes_first() {
     assert_eq!(classify(&c), Class::BSh);
 }
 
+// Beck et al. (2023), Table 1: E is Thot <= 10 (the page closes Peel's gap at 10);
+// EF is Thot <= 0.
 #[test]
 fn a_hot_month_of_exactly_10_is_polar() {
     let polar = |hot| {
@@ -163,6 +166,7 @@ fn a_hot_month_of_exactly_10_is_polar() {
     assert_eq!(classify(&polar(0.0)), Class::EF);
 }
 
+// Beck et al. (2023), Table 1: D is Tcold <= 0, C is 0 < Tcold < 18, A is Tcold >= 18.
 #[test]
 fn a_cold_month_of_exactly_0_is_cold() {
     assert_eq!(classify(&with(|c| c.cold = 0.0)), Class::Dfb);
@@ -175,6 +179,8 @@ fn a_cold_month_of_exactly_0_is_cold() {
     assert_eq!(classify(&tropical), Class::Af);
 }
 
+// Page rule (climate-classes.md, Peel et al. 2007): when s and w both hold, the
+// wetter half-year wins, s on a tie.
 #[test]
 fn s_and_w_both_true_goes_to_the_wetter_half() {
     let both = |summer| {
@@ -188,6 +194,8 @@ fn s_and_w_both_true_goes_to_the_wetter_half() {
     assert_eq!(classify(&both(400.0)), Class::Csb);
 }
 
+// Beck et al. (2023), Table 1: b is Tmon10 >= 4, i.e. 4 x 30.4375 = 121.75 d
+// (page rule); a tie counts.
 #[test]
 fn the_warm_season_edge() {
     let warm = |days| {
@@ -200,6 +208,7 @@ fn the_warm_season_edge() {
     assert_eq!(classify(&warm(121.74)), Class::Cfc);
 }
 
+// Beck et al. (2023), Table 1: d is Tcold < -38, so -38 itself is still c.
 #[test]
 fn d_needs_minus_38() {
     let cold = |cold| {
@@ -213,6 +222,8 @@ fn d_needs_minus_38() {
     assert_eq!(classify(&cold(-38.1)), Class::Dfd);
 }
 
+// Beck et al. (2023), Table 1: Pthreshold = 2 MAT + 28, + 0 or + 14 by the 70 %
+// rule; BW below 5 x Pthreshold, BS below 10 x.
 #[test]
 fn the_arid_threshold_shares() {
     // MAT 10: Pthreshold 48 with summer rain, 20 with winter rain, 34
@@ -246,14 +257,16 @@ fn a_rainless_year_divides_nothing() {
 
 #[test]
 fn a_negative_threshold_is_never_arid() {
+    // Threshold 2 × -10 + 0 = -20: not arid. An `<=` or an absolute value
+    // would make it 200 and the cell BWk; it is a D class instead (Dfb).
     let c = with(|c| {
         c.mat = -10.0;
-        c.hot = 5.0;
+        c.hot = 15.0;
         c.cold = -25.0;
         c.map = 50.0;
         c.summer = 0.0;
     });
-    assert_eq!(classify(&c), Class::ET);
+    assert_eq!(classify(&c), Class::Dfb);
 }
 
 #[test]

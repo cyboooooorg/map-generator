@@ -120,7 +120,8 @@ fn the_reference_planets() {
 /// has none, and a class that is not B (codes 4 to 7) sits in the group
 /// the temperature reduction gives: A iff the coldest step is at least
 /// 18 C, else E iff the warmest is at most 10 C, else C iff the coldest
-/// is above 0 C, else D.
+/// is above 0 C, else D. The flat height and the `k % 2` sea are a probe
+/// layout, not a world: the test checks the reduction, not a map.
 fn every_land_cell_has_a_class() {
     let grid = Grid::new(CHECK_GRID);
     let mut checked = 0;
