@@ -479,17 +479,19 @@ when nothing can evaporate, $e_s \ge p_s$ in every band and step.
    would keep the bands too, but a sea cell's weight is continuous in
    $x$, so its rain would step at every edge: on 15 c the sea's rain
    jumped by 37 mm/yr on average across an edge against 0.4 mm/yr
-   elsewhere. A band outside the runs keeps one factor of its own, and
-   so does every band of a run whose system is singular or whose nodes
-   come out negative or not finite (a nearly dry band between wet ones
-   would need a negative node to keep its little rain): the fallback
-   stays local to that run. On 15 c the engine's polar night dries
-   bands 0-1 or 34-35 at eight of the twelve steps, which split them
-   off; one run of the 12 falls back (step 10, a band of $6 \times
-   10^{-9}$ kg m⁻² s⁻¹ beside the dry ones). The annual mean's sea
-   rain then steps by 4.3 mm/yr on average at the edges against
-   0.9 mm/yr elsewhere (the scale's slope inside the bands), from 37.0
-   against 0.4 with one factor per band.
+   elsewhere. A band outside the runs keeps one factor of its own. When
+   a run's solve gives a negative or non-finite node (a nearly dry band
+   between wet ones would need one to keep its little rain), only that
+   band is peeled off: it keeps one factor of its own, as a dry band
+   does, and the sub-runs on each side are solved again with the same
+   end rule, until every node is valid (each pass peels a band, so at
+   most 36 passes). On 15 c the engine's polar night dries bands 0-1 or
+   34-35 at eight of the twelve steps, which split them off, and one
+   band is peeled over the twelve steps (band 33 at step 10, $6 \times
+   10^{-9}$ kg m⁻² s⁻¹ beside the dry ones). The annual mean's sea rain
+   then steps by 1.2 mm/yr on average at the edges against 1.0 mm/yr
+   elsewhere (the scale's slope inside the bands), from 37.0 against
+   0.4 with one factor per band.
 
 The lee factor borrows the shape of Smith's drying ratio but is not his
 law: $k$ turns the vapour left after the crossing into a ratio of lee

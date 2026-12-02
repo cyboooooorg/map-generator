@@ -582,10 +582,12 @@ fn the_sea_rain_does_not_step_at_band_edges() {
 }
 
 /// A nearly dry band between wet ones needs a negative node to keep its
-/// little rain: its run gives up and keeps one factor per band, the other
-/// run (past a dry band) stays continuous, and every band keeps its rain.
+/// little rain: that band alone is peeled off its run and keeps its own
+/// factor, the bands on each side stay continuous (re-solved as two runs),
+/// every band of the runs keeps its rain within 1e-9 (Definition, as
+/// above), and every band keeps its rain through `precipitation`.
 #[test]
-fn a_negative_node_falls_back_in_its_run_only() {
+fn a_negative_node_peels_its_band_only() {
     let grid = Grid::new(24);
     let n = grid.cell_count();
     let (thin, dry) = (10, 20);
@@ -600,8 +602,30 @@ fn a_negative_node_falls_back_in_its_run_only() {
         .collect();
     let scale = scale_of(&grid, &q, &engine);
     for b in 0..ZONAL_BANDS {
-        let want = (b > dry).then_some((dry + 1, ZONAL_BANDS - 1));
+        let want = match b {
+            b if b < thin => Some((0, thin - 1)),
+            b if b > thin && b < dry => Some((thin + 1, dry - 1)),
+            b if b > dry => Some((dry + 1, ZONAL_BANDS - 1)),
+            _ => None,
+        };
         assert_eq!(scale.run[b], want, "band {b}");
+    }
+    let target = targets(&grid, |b| engine[b]);
+    let mut kept = [0.0; ZONAL_BANDS];
+    for (k, &weight) in q.iter().enumerate() {
+        let (x, b) = (grid.point(k)[2], band_of(grid.point(k)[2]));
+        if let Some(s) = scale.at(b, x) {
+            assert!(s >= 0.0 && s.is_finite(), "cell {k}: {s}");
+            kept[b] += grid.area(k) * weight * s;
+        }
+    }
+    for b in (0..ZONAL_BANDS).filter(|&b| scale.run[b].is_some()) {
+        assert!(
+            (kept[b] - target[b]).abs() <= 1e-9 * target[b],
+            "band {b}: {} against {}",
+            kept[b],
+            target[b]
+        );
     }
     let f = forcing(|_| 288.0, rain_of);
     let rain = precipitation(&f, &grid, RADIUS, &vec![0.0; n], &vec![1; n]).unwrap();

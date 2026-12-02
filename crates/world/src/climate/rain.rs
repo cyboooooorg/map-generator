@@ -135,9 +135,9 @@ impl ReachTable {
 /// does not step at the edges inside a run. Where the weights of a band
 /// vanish (no sea, an infinite decay), the decay is dropped, then the
 /// band rain, then the relief, so the band still keeps its rain. Such a
-/// band, a band without rain, and every band of a run whose scale has no
-/// non-negative solution take one factor of their own instead (the
-/// scale then steps at their edges).
+/// band, a band without rain, and a band whose node would come out
+/// negative (peeled off its run, the rest re-solved) take one factor of
+/// their own instead (the scale then steps at their edges).
 ///
 /// # Panics
 ///
@@ -303,10 +303,12 @@ fn runs(solvable: &[bool; ZONAL_BANDS]) -> Vec<(usize, usize)> {
 /// algorithm, whose pivots stay positive since each row is diagonally
 /// dominant (a cell puts at least half its weight on its own centre).
 ///
-/// A band outside the runs keeps a factor of its own, and so does every
-/// band of a run whose system is singular (a pivot zero or not finite) or
-/// whose nodes come out negative or not finite: the fallback stays local
-/// to that run.
+/// A band outside the runs keeps a factor of its own. When a run's
+/// system is singular (a pivot zero or not finite) or a node comes out
+/// negative or not finite, only that band is peeled off ([`solve`] names
+/// it): it keeps a factor of its own, as a dry band does, and the
+/// sub-runs on each side are solved again, with the same end rule, until
+/// every node is valid (each pass peels a band, so 36 passes at most).
 fn continuous_scale(
     q: &[f64],
     xs: &[f64],
@@ -315,36 +317,47 @@ fn continuous_scale(
     target: &[f64; ZONAL_BANDS],
     solvable: &[bool; ZONAL_BANDS],
 ) -> Scale {
-    let mut run = [None; ZONAL_BANDS];
-    for &(lo, hi) in &runs(solvable) {
-        run[lo..=hi].fill(Some((lo, hi)));
-    }
-    // Row `b`: the coefficients of `c_{b−1}`, `c_b`, `c_{b+1}`.
-    let mut rows = [[0.0; 3]; ZONAL_BANDS];
-    for k in 0..q.len() {
-        let b = bands[k];
-        let Some((lo, hi)) = run[b] else { continue };
-        let w = areas[k] * q[k];
-        for (node, part) in run_segment(xs[k], lo, hi) {
-            // `node` is `b − 1`, `b` or `b + 1` by construction.
-            let column = node + 1 - b;
-            rows[b][column] += w * part;
+    let mut solvable = *solvable;
+    // Each pass peels at least one band, or ends: 36 passes at most.
+    for _ in 0..=ZONAL_BANDS {
+        let all = runs(&solvable);
+        let mut run = [None; ZONAL_BANDS];
+        for &(lo, hi) in &all {
+            run[lo..=hi].fill(Some((lo, hi)));
+        }
+        // Row `b`: the coefficients of `c_{b−1}`, `c_b`, `c_{b+1}`.
+        let mut rows = [[0.0; 3]; ZONAL_BANDS];
+        for k in 0..q.len() {
+            let b = bands[k];
+            let Some((lo, hi)) = run[b] else { continue };
+            let w = areas[k] * q[k];
+            for (node, part) in run_segment(xs[k], lo, hi) {
+                // `node` is `b − 1`, `b` or `b + 1` by construction.
+                let column = node + 1 - b;
+                rows[b][column] += w * part;
+            }
+        }
+        let mut nodes = [0.0; ZONAL_BANDS];
+        let mut peeled = false;
+        for (lo, hi) in all {
+            if let Err(bad) = solve(&rows[lo..=hi], &target[lo..=hi], &mut nodes[lo..=hi]) {
+                solvable[lo + bad] = false;
+                peeled = true;
+            }
+        }
+        if !peeled {
+            return Scale { nodes, run };
         }
     }
-    let mut nodes = [0.0; ZONAL_BANDS];
-    for (lo, hi) in runs(solvable) {
-        if !solve(&rows[lo..=hi], &target[lo..=hi], &mut nodes[lo..=hi]) {
-            run[lo..=hi].fill(None);
-        }
-    }
-    Scale { nodes, run }
+    unreachable!("each pass peels a band of 36")
 }
 
 /// Solves the tridiagonal system `rows` (each the coefficients of the
 /// previous, own and next unknown) for `rhs` by the Thomas algorithm,
-/// into `nodes`. False when a pivot is zero or not finite, or a node is
-/// negative or not finite.
-fn solve(rows: &[[f64; 3]], rhs: &[f64], nodes: &mut [f64]) -> bool {
+/// into `nodes`. On failure, the index of the band to peel: the first
+/// whose pivot is zero or not finite, else the first node not finite,
+/// else the most negative node.
+fn solve(rows: &[[f64; 3]], rhs: &[f64], nodes: &mut [f64]) -> Result<(), usize> {
     let n = rows.len();
     let (mut upper, mut right) = (vec![0.0; n], vec![0.0; n]);
     for b in 0..n {
@@ -356,7 +369,7 @@ fn solve(rows: &[[f64; 3]], rhs: &[f64], nodes: &mut [f64]) -> bool {
         };
         let pivot = diagonal - lower * previous_upper;
         if !(pivot.is_finite() && pivot != 0.0) {
-            return false;
+            return Err(b);
         }
         upper[b] = up / pivot;
         right[b] = (rhs[b] - lower * previous_right) / pivot;
@@ -365,7 +378,15 @@ fn solve(rows: &[[f64; 3]], rhs: &[f64], nodes: &mut [f64]) -> bool {
         let next = if b + 1 < n { nodes[b + 1] } else { 0.0 };
         nodes[b] = right[b] - upper[b] * next;
     }
-    nodes.iter().all(|&c| c.is_finite() && c >= 0.0)
+    if let Some(b) = nodes.iter().position(|c| !c.is_finite()) {
+        return Err(b);
+    }
+    let (lowest, &value) = nodes
+        .iter()
+        .enumerate()
+        .min_by(|a, b| a.1.total_cmp(b.1))
+        .expect("a run holds a band");
+    if value < 0.0 { Err(lowest) } else { Ok(()) }
 }
 
 #[cfg(test)]

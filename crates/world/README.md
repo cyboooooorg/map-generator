@@ -135,8 +135,8 @@ each band's area-weighted mean is the engine's value, by a scale linear in
 the rain does not step at the edges inside a run. It returns `None`
 without a water cycle; the weights fall back (decay, band rain, relief)
 where they vanish, so a world without sea keeps its rain too. Such a band,
-a dry band, and the bands of a run whose nodes would go negative keep one
-factor per band.
+a dry band, and a band whose node would go negative (peeled off its run,
+the rest solved again) keep one factor of their own.
 
 A body with no zonal profile (no
 surface, or a tidally locked rotator) is
