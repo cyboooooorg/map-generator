@@ -95,7 +95,7 @@ Three tiers with budgets (the user's to change), split by
 | Tier | What | Where | Budget |
 | --- | --- | --- | --- |
 | 1. Unit | Laws, pure functions against published values, guardrails | Every test outside `crates/regression` | 2 min, 10 s per test |
-| 2. Regression | Shared reference systems, contracts, determinism | `crates/regression` | 8 min |
+| 2. Regression | Shared reference systems, contracts, determinism | `crates/regression`, plus the tests named in the tier-2 filter | 8 min |
 | 3. Heavy | 15 km worlds, oracle, censuses, profiles | `#[ignore = "heavy: …"]` | None |
 
 The budgets are measured locally. CI's runners vary by about 2×, so the
@@ -107,6 +107,11 @@ and `tier1-ci` profiles in `.config/nextest.toml`; the CI job selects
 `tier1-ci` with `TIER1_PROFILE`). The cap is the user's to change, like
 the budgets.
 
+- A few tests of other crates that need crate-private helpers are named
+  in the tier-2 filter of `.config/nextest.toml` (and excluded from
+  tier 1): `an_asked_composition_reaches_both_paths` and
+  `an_asked_obliquity_reaches_both_paths` of `system`, each about 5.6 s
+  since the outer RCE loop (#852).
 - `mise run ci` runs what the pipeline runs (format, clippy, tiers 1 and
   2 with their budgets, markdownlint, `docs:check`): run it before every
   pull request.

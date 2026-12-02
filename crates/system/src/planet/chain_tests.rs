@@ -308,6 +308,7 @@ fn a_giant_is_modelled_without_a_surface() {
     }
 }
 
+// Runs in tier 2 (.config/nextest.toml): about 5.6 s since the outer RCE loop (#852).
 #[test]
 fn an_asked_obliquity_reaches_both_paths() {
     let earth_like = ArchetypeId(Code::of("earth-like"));
@@ -396,6 +397,7 @@ fn assert_both_paths(trace: &mut Trace, t: &Trial) {
     assert_eq!(*state.class.value(), read.outcome.class);
 }
 
+// Runs in tier 2 (.config/nextest.toml): about 5.6 s since the outer RCE loop (#852).
 #[test]
 fn an_asked_composition_reaches_both_paths() {
     // At 1 M_E and 1 au: the draws give way to the archetype's inputs,
