@@ -23,16 +23,17 @@ The map's climate has twelve season steps, each a twelfth of the
 planet's own orbit. On Earth a step is a month. On a planet with a
 40-day year a step lasts three days; on a 30-year orbit it lasts two and
 a half years. No published work says what Köppen's months mean there,
-so the project chose rules that give Earth exactly the published
-classification and keep each criterion's meaning elsewhere:
+so the project chose rules that give Earth the published classification
+(to within the ten days by which the steps are offset from the calendar)
+and keep each criterion's meaning elsewhere:
 
 - **The thresholds of Beck et al. (2023)**, the current published
   version.
 - **Precipitation as a rate.** "60 mm in a month" means 60 mm in an
   Earth month of 30.4 days, whatever the planet's month lasts.
 - **The growing season as a duration.** "Four months above 10 °C" means
-  about 122 Earth days above 10 °C; a world warm all year long has an
-  endless growing season.
+  about 122 days above 10 °C within a year of the planet, or within an
+  Earth year when the planet's year is shorter.
 - **Summer and winter per place.** The year splits at the northern
   spring equinox into two halves; summer is the warmer half of each
   place, which needs no hemisphere and works at any tilt.
@@ -41,15 +42,19 @@ classification and keep each criterion's meaning elsewhere:
 
 ### The classification
 
-Köppen drew his climate groups from vegetation (Köppen 1884). The
+Köppen drew his climate groups from vegetation (Hargitai 2010; Köppen
+1884, whose title counts "the duration of hot, moderate and cold
+periods"). The
 version used today was rebuilt by Peel, Finlayson & McMahon (2007) on
 station data and mapped at 1 km by Beck et al. (2018, 2023), who keep
 Peel's numbers with two changes: every class other than B is written
 "Not (B)", so arid climates are found first, and polar climates are
 Thot ≤ 10 °C, which closes a gap Peel left at exactly 10 °C. Kottek et
 al. (2006), which the legacy biome rules cite, set the temperate/cold
-boundary at −3 °C instead of 0 °C; its text could not be read for the
-study and nothing here relies on it.
+boundary at −3 °C instead of 0 °C (EFSA 2026, which prints Kottek's
+criteria next to Beck's; Beck et al. write Köppen's original value as
+"3 °C"). Kottek's own text could not be read for the study and nothing
+here relies on it.
 
 The criteria of Beck et al. (2023), Table 1 and its footnotes. T in °C,
 monthly precipitation in mm per month, MAP in mm per year:
@@ -94,8 +99,10 @@ monthly precipitation in mm per month, MAP in mm per year:
 That makes 30 classes: Af, Am, Aw; BWh, BWk, BSh, BSk; Csa to Csc, Cwa
 to Cwc, Cfa to Cfc; Dsa to Dsd, Dwa to Dwd, Dfa to Dfd; ET and EF. When
 both s and w hold, w wins if the summer half-year has more precipitation
-than the winter half, s otherwise (Peel et al. 2007, p. 1637; Beck et
-al. 2018).
+than the winter half, s otherwise (Peel et al. 2007, p. 1637). Beck et
+al. (2018, 2023) word it as making s and w exclusive by the half-year
+totals; the R port of Beck et al. (2018)'s Matlab function (MAPASlab)
+applies it in exactly Peel's way, only where both hold, s at a tie.
 
 ### What the calendar sets
 
@@ -122,56 +129,105 @@ need a growing season of at least 94 days, not a share of the year.
 ## In the app
 
 The rules W4a (#861) implements, decided by the user on 2026-12-02
-(study 48, § 3). On Earth each reduces to the published classification.
+(study 48, § 3).
 
 ### The criteria
 
 Beck et al. (2023) as in the table above: arid first, the
 temperate/cold boundary at 0 °C, polar at Thot ≤ 10 °C, 70 % for the
-arid threshold, s and w exclusive by the half-year totals. The months
-are the twelve season steps of the map, each the mean of a twelfth of
-the planet's orbit, equal in time, step 0 starting at the northern
-spring equinox. Thot, Tcold, Pdry and the half-year extremes are the
-extremes of a cell's twelve steps.
+arid threshold, s and w exclusive by the half-year totals as Peel words
+it. The months are the twelve season steps of the map, each the mean of
+a twelfth of the planet's orbit, equal in time, step 0 starting at the
+northern spring equinox. Thot, Tcold, Pdry and the half-year extremes
+are the extremes of a cell's twelve steps.
+
+The temperature is the map's, which is the ground's
+([How cold is a mountaintop?](surface-temperature.md)), where Köppen
+reads the air's (Beck et al. 2023, Table 1). The map has no air
+temperature of its own, so the ground's stands for it. The two part most
+on mountains and under thin air, where the ground's lapse rate departs
+from the air's.
 
 ### Precipitation as Earth rates
 
-The engine gives each step's precipitation as a mean flux in
-kg m⁻² s⁻¹. A monthly amount is that flux times Earth's mean month,
-365.25/12 = 30.4375 days; MAP is the year's mean flux times 365.25
-days. (1 kg m⁻² of water is 1 mm.) The thresholds then compare rates of
-supply and loss, whatever the year lasts. Summing over a step was
-rejected: a 2.5-year step would gather thirty times a month's rain.
+The engine gives each step's precipitation as a mean flux $F$ in
+kg m⁻² s⁻¹. A monthly amount is that flux over Earth's mean month,
+$F \times 30.4375$ days ($365.25/12$), and MAP is the year's mean flux
+over 365.25 days, the Julian year. (1 kg m⁻² of water is 1 mm.) The
+thresholds then compare rates of supply and loss, whatever the year
+lasts. Summing over a step was rejected: a 2.5-year step would gather
+thirty times a month's rain.
 
 ### The growing season as a duration
 
-The time a cell spends above 10 °C is the number n10 of its steps whose
-temperature is above 10 °C times a step's length P/12, P the orbital
-period in days. b needs at least 4 × 30.4375 = 121.75 days. With all
-twelve steps above 10 °C the season never ends and b always holds (or
-a). The steps need not follow each other, as Köppen's months need not.
-Since one step may last less than a month on a short year, the lower
-bound of c in C (at least one month above 10 °C, always true on Earth
-when Thot > 10 °C) is dropped: c in C is Not (a or b).
+The warm time of a cell is counted within a window of one year of the
+planet, or one Earth year when the planet's year is shorter:
+
+$$
+t_{10} = n_{10} \, \frac{\min(P,\ 365.25\ \text{d})}{12}
+$$
+
+with $n_{10}$ the number of the cell's steps above 10 °C and $P$ the
+orbital period. b needs $t_{10} \geq 4 \times 30.4375 = 121.75$ days.
+On a year longer than Earth's this is an absolute duration: one step of
+a 30-year orbit lasts 2.5 years, more than enough. On a shorter year it
+is the share of the year, 4 steps of 12, as the warm days a plant gets
+in an Earth year: a 40-day year with one cool step is not cut down to c
+for that step alone. At $P = 365.25$ days both readings meet, so the
+rule has no jump. The steps need not follow each other, as Köppen's
+months need not.
+
+The lower bound of c in C (at least one month above 10 °C) always holds
+on Earth when Thot > 10 °C, but one step of a short year may last less
+than a month. It is dropped: c in C is Not (a or b).
 
 ### Summer and winter
 
 The year's two halves are steps 0 to 5 and steps 6 to 11. Summer is the
-cell's warmer half, winter the other. No hemisphere is needed, so the
-rule holds for any obliquity. On Earth this moves Beck's halves
-(April-September, October-March) about ten days earlier, which twelve
-steps cannot resolve.
+cell's warmer half, winter the other; when both are exactly as warm,
+steps 6 to 11 are summer, as in Beck's code, where April-September is
+summer only when strictly warmer. No hemisphere is needed, so the rule
+holds for any obliquity.
 
-A world without seasons (no tilt, a circular orbit) has two equal
-halves: no half is summer, Pthreshold takes + 14 and neither s nor w
-holds, so the class ends in f. A tidally locked world has no season
-steps (`zonal_of` returns none until #604) and gets no class.
+A world without seasons (no tilt, a circular orbit) has twelve equal
+steps: neither half holds 70 % of the precipitation, so Pthreshold is
+2 × MAT + 14, and neither s nor w can hold, so the class ends in f. No special
+case is needed.
+
+### Worlds with no class
+
+A tidally locked world has no season steps (`zonal_of` returns none
+until #604), and a world without a water cycle has no precipitation
+(`world.climate.no-water-cycle`): neither gets a class.
+
+### The Earth check
+
+On Earth $P$ is 365.26 days, a step lasts 30.44 days, and the rules
+reduce to Beck's criteria. Two differences remain, both from the steps:
+the half-years start at the equinox, about ten days before Beck's
+April-September and October-March, and each step lasts 30.44 days where
+Beck's calendar months last 28 to 31 and are totalled, so a February's
+rain counts about 8 % more on the map. The tier-3 census of W4a compares
+the share of land in each main class (A, B, C, D, E) with Beck et al.
+(2023)'s present-day map.
+
+### What we do not know
+
+- No published classification of climates on a year of another length
+  was found: the rules above are the project's, built to fall back on
+  Beck's on Earth. Whether a growing season of 121.75 days means the same
+  under another star, or on a 30-year orbit with a winter of decades, no
+  source says.
+- Köppen's thresholds stand for Earth's plants. Where the map's
+  temperature is far from the air's, or where there is no life, the
+  class describes the climate's numbers, not a landscape.
 
 ### Left to W4a
 
 Which statistics are stored per cell, whether sea cells get a class,
 the field's codes and legend, and what the map shows where the class
-means nothing (no liquid water, thin air): W4a's design (#861) says.
+means nothing. The map reads the orbital period from the timeline
+(`orbit.period`), which its climate does not read yet.
 
 ## Sources
 
@@ -203,6 +259,14 @@ means nothing (no liquid water, thin air): W4a's design (#861) says.
 - Hargitai, H. (2010). "Mars climate zone map based on TES data". 41st
   Lunar and Planetary Science Conference, abstract 1199.
   [PDF](https://www.lpi.usra.edu/meetings/lpsc2010/pdf/1199.pdf).
+- EFSA Panel on Plant Health (2026). "Update of the Köppen-Geiger
+  climate classification for EFSA PLH risk assessment". *EFSA Journal*
+  24, 9859.
+  [doi:10.2903/j.efsa.2026.9859](https://doi.org/10.2903/j.efsa.2026.9859).
+  A secondary table of Kottek et al. (2006)'s criteria.
+- MAPASlab, *KoppenGeiger_inR*, an R port of Beck et al. (2018)'s Matlab
+  function, `kgreclass_Rfunction.R`.
+  [GitHub](https://github.com/MAPASlab/KoppenGeiger_inR).
 - Paulsen, J., Körner, C. (2014). "A climate-based model to predict
   potential treeline position around the globe". *Alpine Botany* 124,
   1–12.
