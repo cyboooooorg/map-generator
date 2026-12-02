@@ -29,6 +29,11 @@ and per-layer overlays. The CLI threads the style from a new option to
 - Keep: one `<path class="layer" …>` per layer on its own line, with
   the arc ` A <r> ` the existing `drawn_radii` test helper parses; the
   legend texts; the true-scale radii; the 2 px widening and its note.
+- Keep one `<g class="row">` per legend row on its own line, whose first
+  element is the swatch `<rect x="320" y="<top>" width="16"
+  height="16" …/>` in both styles (texture overlays come after it).
+- Tell mapgen2 before the first commit: the branch adds a file to
+  `crates/adapters/src/` and changes `lib.rs`.
 - Repository text in English; Conventional Commits with the session's
   attribution lines; docs in the same change.
 
@@ -44,9 +49,13 @@ and per-layer overlays. The CLI threads the style from a new option to
    `#[non_exhaustive]`): falls back to a plain fill with no texture,
    never panics.
 5. Text in a title with `&`, `<`, `"`: still escaped in both styles
-   (the layer `<title>` moves inside the textured layer group).
+   (the textured style writes the layer `<title>` through its own
+   function).
 
-Each is pinned by a test in Task 1 or Task 2.
+Each is pinned by a test: 1, 2 and 3 in Task 1
+(`a_single_layer_has_one_leader_from_half_its_radius`, the widened
+steam layer of `earth_like` in `one_leader_per_layer_from_its_ring_to_its_swatch`,
+`leaders_never_cross`), 4 and 5 in Task 2.
 
 ---
 
@@ -120,8 +129,9 @@ fn a_single_layer_has_one_leader_from_half_its_radius() {
 }
 
 #[test]
-fn leaders_never_cross() // 8 layers (5 thin outer rings): for every pair of
-                         // leaders, the segments do not intersect.
+fn leaders_never_cross() // a 12-layer profile (thin outer rings, so
+// legend rows run below the centre at y = 310): at least one leader
+// ends below the centre, and no two leader segments intersect.
 
 #[test]
 fn the_schematic_style_has_no_defs_and_the_current_fills() {
@@ -131,13 +141,16 @@ fn the_schematic_style_has_no_defs_and_the_current_fills() {
 }
 
 #[test]
-fn the_same_profile_gives_the_same_bytes() // both styles
+fn the_same_profile_gives_the_same_bytes() // existing test, now looping
+                                           // over both styles
 ```
 
   Helpers in the test file: `leaders(svg) -> Vec<(f64, f64, f64, f64)>`
   reads each `class="leader"` line (dot from the circle, end from the
   `L` of the line path); `swatch_tops(svg) -> Vec<f64>` reads the `y`
-  of each legend swatch, outermost first.
+  of the first `<rect` of each `class="row"` line, outermost first.
+  The existing test helper `drawn_radii` reads the `class="layer"`
+  lines; it is not the private `drawn_radii` of `cross_section.rs`.
 
 - [ ] **Step 2: Run** `cargo nextest run -p adapters --test cross_section`
   — expected: compile errors, then failures on the leader tests.
@@ -178,13 +191,19 @@ fn the_same_profile_gives_the_same_bytes() // both styles
     `Unknown`;
   - `fn kind(layer: &Layer) -> Kind` — same decision order as
     `colour` (transport, then solid + phase, then material and state);
-  - `fn defs(height: f64) -> String` — the `<defs>` block;
+  - `fn defs(kinds: &[Kind], height: f64) -> String` — one `<defs>`
+    block after the background, with the shared entries the given
+    kinds use (filters, sheen, bands, lattices, `volume`), in a fixed
+    order whatever the order of `kinds`;
   - `fn layer(kind, index, d, drawn_inner, drawn_outer, title) -> String`
-    (`Kind, usize, &str, f64, f64, &str`)
-    — the layer's `<path class="layer" d=… fill="url(#ring-<index>)"><title>…</title></path>`
+    (`Kind, usize, &str, f64, f64, &str`; `index` is the layer's index
+    in `profile.layers`, centre out) — a `<defs>` line with the layer's
+    own `ring-<index>` gradient (and `clip-<index>` for streaks), then
+    the `<path class="layer" d=… fill="url(#ring-<index>)"><title>…</title></path>`
     line, then its overlay and outline lines;
-  - `fn swatch(kind: Kind, x: f64, y: f64) -> String`;
-  - `fn volume(d_outer: f64) -> String` — the sphere shading.
+  - `fn swatch(kind: Kind, x: f64, y: f64) -> String` — the swatch
+    `<rect>` first, then its overlay;
+  - `fn volume(d_outer: &str) -> String` — the sphere shading path.
 
 **Values (from the approved prototype, round 2, variant B):**
 
@@ -264,8 +283,10 @@ overlay; bands become horizontal `#5a4020` strips every 9 / 5 px at
 opacity 0.15; streaks become slanted white lines every 3 px; outline
 `#333333` 0.5 as today.
 
-Only the `<defs>` the drawing uses are written (a rocky planet has no
-lattice), so the bytes stay small; order of `<defs>` entries fixed.
+Only the shared `<defs>` entries the drawing uses are written (a rocky
+planet has no lattice), so the bytes stay small. The sheen gradient
+ends at x = 280, so a sheen swatch at x = 320 shows its base colour
+only, as in the approved renders.
 
 - [ ] **Step 1: Write the failing tests** (integration file, plus unit
   tests in `texture.rs`):
@@ -319,6 +340,7 @@ fn only_the_defs_in_use_are_written() // earth_like has no lat-ih.
 - Modify: `crates/cli/src/system.rs:24-39`
 - Modify: `crates/cli/src/args.rs` (parser and tests near 219-227)
 - Modify: `crates/cli/src/cross_sections.rs:16`
+- Modify: `crates/cli/tests/system.rs` (near line 107)
 - Modify: `crates/cli/README.md` (usage line 13, options table 24,
   `## Cross-sections` at 53)
 - Modify: `crates/adapters/README.md` (`## Cross-sections` at 77)
@@ -352,7 +374,12 @@ fn only_the_defs_in_use_are_written() // earth_like has no lat-ih.
 - [ ] **Step 1: Write the failing tests** in `args.rs`:
   `cross_sections_are_textured_by_default`,
   `cross_sections_can_be_schematic`, and
-  `an_unknown_cross_section_style_is_refused` (`ErrorKind::ValueValidation`).
+  `an_unknown_cross_section_style_is_refused` (`ErrorKind::ValueValidation`);
+  `cross_sections_can_be_schematic` also parses
+  `--cross-section-style schematic` without `--cross-sections`. In
+  `crates/cli/tests/system.rs`, `cross_sections_follow_the_chosen_style`:
+  seed 1 with `--cross-section-style schematic` writes files without
+  `<defs>`, the default writes files with `<feTurbulence`.
 - [ ] **Step 2: Run** `cargo nextest run -p map-generator` — FAIL.
 - [ ] **Step 3: Implement**, then update both READMEs: the two styles,
   the leaders, the option, a copy-pasteable example
