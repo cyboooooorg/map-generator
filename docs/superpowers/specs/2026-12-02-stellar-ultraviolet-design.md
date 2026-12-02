@@ -88,13 +88,16 @@ p(b)    = TSIS-1 v2 over the table's Sun at 5772 K and [M/H] 0, band b,
           each per its 320-1000 nm light (bands 35-119)
 A(T, Z) = level(T) × exp(slope × Z)
 d(T, Z) = A(T, Z) / A(5772, 0) × p̄          the row's departure
-f(T, Z) = min(d, 1) / p̄  inside 5000-6875 K (ramps below)
+f(T, Z) = min(d, 1) / p̄_row  inside 4750-6875 K (ramps below)
 ```
 
 `p̄` is the mean of `p` weighted by the table's Sun's light over bands
 0-34 (0.755): a row's departure is its 200-320 nm light over the
-model's, per 320-1000 nm light. The table's Sun is interpolated between
-its 5700 and 5800 K rows, as `star_bands` does.
+model's, per 320-1000 nm light. `p̄_row` is the same mean weighted by
+the row's own light, so that the row's departure is exactly `min(d, 1)`
+whatever `p`'s shape (a hotter row's ultraviolet is bluer, where `p` is
+larger); at the Sun `p̄_row = p̄`. The table's Sun is interpolated
+between its 5700 and 5800 K rows, as `star_bands` does.
 
 - `level(T)`: linear in `T` between the centres of study 47's classes
   (5000, 5375, 5625, 5875, 6125, 6375, 6875 K: 0.584, 0.671, 0.776, 0.807,
@@ -103,13 +106,17 @@ its 5700 and 5800 K rows, as `star_bands` does.
 - The cap `d ≤ 1` (`Definition:`): the correction removes the models'
   excess, never adds light.
 - Ramps (`Calibration:`, where the measure stops, study 47 § 4): a
-  weight `w(T)` is 1 over 5000-6875 K, falls linearly to 0 at 4500 K and
-  at 7500 K, and is 0 beyond. Outside 5000-6875 K, `level(T)` holds its
-  end value (0.584 or 0.937). The correction blends shape and level
-  together, so that a row at `w = 0` is the model, unchanged:
+  weight `w(T)` is 1 over 4750-6875 K, falls linearly to 0 at 4500 K and
+  at 7500 K, and is 0 beyond, where the row is left untouched (not
+  renormalised). 4750 K is the coolest measured class's edge (4750-5000
+  K reads 0.59 on nine stars, 4500-4750 K 0.84 on two); 6875 K the
+  hottest class's centre (7000-7500 K reads 1.00 on five). Outside
+  5000-6875 K, `level(T)` holds its end value (0.584 or 0.937). The
+  correction blends shape and level together, so that a row at `w = 0`
+  is the model, unchanged:
 
   ```text
-  corrected(b) = model(b) × (1 − w + w × p(b) × min(d, 1) / p̄)
+  corrected(b) = model(b) × (1 − w + w × p(b) × min(d, 1) / p̄_row)
   ```
 
   The cap applies before the ramp (my call: the ramp then starts from

@@ -33,10 +33,13 @@ measurements).
   6875 K: 0.584, 0.671, 0.776, 0.807, 0.827, 0.849, 0.937, linear between,
   held at the end values beyond (`Calibration:`, study 47 § 4).
 - Metallicity slope −0.143 per dex in ln (`Calibration:`, study 47 § 4).
-- Ramp weight 1 over 5000-6875 K, linear to 0 at 4500 K and at 7500 K, 0
-  beyond (`Calibration:`, study 47 § 4).
-- Cap: a row's departure `min(d, 1)` (`Definition:`), applied before the
-  ramp.
+- Ramp weight 1 over 4750-6875 K, linear to 0 at 4500 K and at 7500 K, 0
+  beyond (`Calibration:`, study 47 § 4: 4750 K is the coolest measured
+  class's edge, 6875 K the hottest's centre).
+- A row's departure is exact: each row is normalised by `p` weighted by
+  its own 200-320 nm light, so its 200-320 nm light over the model's,
+  per 320-1000 nm light, is `1 − w + w × min(d, 1)`.
+- Cap: `min(d, 1)` (`Definition:`), applied before the ramp.
 - Every new number has a doc comment starting `Source:`, `Calibration:`
   or `Definition:`.
 - Never widen a test window or retune a tolerance: a failing window stops
@@ -52,8 +55,10 @@ measurements).
 1. A row at 4400 K or 7600 K must come out bit-identical to the model:
    the ramp blends shape and level together (Task 2, test
    `a_row_outside_the_measure_is_unchanged`).
-2. A metal-poor F row (6875 K, [M/H] −1) must not gain ultraviolet: the
-   cap holds (Task 2, `the_cap_never_adds_light`).
+2. A metal-poor F row (6875 K, [M/H] −1) must not gain ultraviolet, even
+   where the Sun's profile `p` exceeds its mean: the cap holds on the
+   row's own light (Task 2, `the_cap_never_adds_light`, with a `p` that
+   varies across the bands).
 3. The Sun interpolated between corrected rows must stay on TSIS-1 within
    the measured gap (Task 3, `the_tables_sun_gives_tsis_ultraviolet`).
 4. TSIS-1 v2's first bins (115-200 nm) must not leak into band 0: binning
@@ -80,6 +85,12 @@ measurements).
   `main.rs`: the 240 shares from the CSV text of
   `tsis1_hsrs_binned_fs.csv`; `fn tsis(path: &Path)` reads the file and
   calls it.
+
+- [ ] **Step 0: Baseline**: `tools/stellar-spectra/fetch.sh` (about
+  1.9 GB, kept in the git-ignored `raw/`), then
+  `cargo run --release -p stellar-spectra -- --check`. Expected: both
+  committed files `up to date`. If not, stop: main's tables do not
+  reproduce and a later diff could not be read.
 
 - [ ] **Step 1: Write the failing test** in `main.rs`'s `mod tests`:
 
@@ -130,7 +141,8 @@ fn tsis_cells_fill_each_band_by_overlap() {
   (TSIS-1 HSRS v2 full spectrum, Coddington et al. 2023, Earth Space
   Sci. 10, e2022EA002637, doi:10.1029/2022EA002637; LISIRD
   `tsis1_hsrs_binned_fs.csv`; no continuation), regenerate:
-  `tools/stellar-spectra/fetch.sh && cargo run --release -p stellar-spectra`.
+  `tools/stellar-spectra/fetch.sh && cargo run --release -p stellar-spectra`
+  (`fetch.sh` only adds the v2 file).
   Expected: `tsis-sun.tsv written`; `stellar-spectra.tsv` unchanged
   (`git diff --stat` shows only `tsis-sun.tsv`).
 
@@ -165,13 +177,17 @@ fn tsis_cells_fill_each_band_by_overlap() {
   - `pub fn departure(teff: f64, metallicity: f64, mean: f64) -> f64`:
     `min(level(teff) × exp(SLOPE × metallicity) / level_at_sun × mean, 1)`
     with `level_at_sun = level(5772) × exp(0)`.
-  - `pub fn correct(row: &mut Row, sun: &SunProfile)`: for bands 0-34,
-    `shares[b] *= 1 − w + w × p[b] × departure / mean`, then
-    renormalise the row to 1.
+  - `pub fn correct(row: &mut Row, sun: &SunProfile)`: returns at once
+    when `weight(row.teff) == 0` (the row stays bit-identical);
+    otherwise, with `own = Σ shares[b] p[b] / Σ shares[b]` over bands
+    0-34 (the row's own weighting), `shares[b] *= 1 − w + w × p[b] ×
+    departure / own` for bands 0-34, then renormalise the row to 1.
 
 - [ ] **Step 1: Write the failing tests** in `ultraviolet.rs`'s
   `mod tests`, on synthetic rows (flat shares) and a synthetic TSIS-1
-  whose bands 0-34 are 0.75 of the rows':
+  whose bands 0-34 are 0.75 of the rows' (`profile()`), and a second one
+  whose bands 0-34 run from 0.95 (band 0) down to 0.65 (band 34)
+  (`tilted_profile()`):
 
 ```rust
 #[test]
@@ -196,7 +212,7 @@ fn the_suns_row_becomes_tsis() {
 
 #[test]
 fn the_cap_never_adds_light() {
-    let sun = profile();
+    let sun = tilted_profile();
     for z in [-1.0, -0.5, 0.0, 0.5] {
         for t in (4500..=7500).step_by(25) {
             assert!(departure(t as f64, z, sun.mean) <= 1.0);
@@ -218,26 +234,43 @@ fn the_level_passes_through_the_classes() {
 }
 
 #[test]
+fn a_rows_departure_is_its_target() {
+    // On the tilted profile, a row's 200-320 nm light over the model's
+    // is 1 - w + w min(d, 1), whatever p's shape.
+    let sun = tilted_profile();
+    for t in [4600.0, 5300.0, 6200.0, 7300.0] {
+        let before = flat_row(t, 0.0);
+        let mut row = before.clone();
+        correct(&mut row, &sun);
+        let got = uv_over_visible(&row.shares) / uv_over_visible(&before.shares);
+        let w = weight(t);
+        let want = 1.0 - w + w * departure(t, 0.0, sun.mean);
+        assert!((got - want).abs() < 1e-12, "{t} K: {got} against {want}");
+    }
+}
+
+#[test]
 fn the_ramps_halve_at_their_middle() {
-    assert_eq!(weight(4750.0), 0.5);
+    assert_eq!(weight(4625.0), 0.5);
     assert_eq!(weight(7187.5), 0.5);
-    assert_eq!(weight(5000.0), 1.0);
+    assert_eq!(weight(4750.0), 1.0);
     assert_eq!(weight(6875.0), 1.0);
     assert_eq!(weight(4500.0), 0.0);
     assert_eq!(weight(7500.0), 0.0);
 }
 ```
 
-  `flat_row`, `profile` and `uv_over_visible` are test helpers: a `Row`
-  of 240 equal shares; a `SunProfile` from two flat rows at 5700 and
-  5800 K and the synthetic TSIS-1; bands 0-34 over bands 35-119.
+  `flat_row`, `profile`, `tilted_profile` and `uv_over_visible` are test
+  helpers: a `Row` of 240 equal shares (`Row` derives `Clone`); a
+  `SunProfile` from two flat rows at 5700 and 5800 K and a synthetic
+  TSIS-1; bands 0-34 over bands 35-119.
 
 - [ ] **Step 2: Run them**: `cargo test -p stellar-spectra ultraviolet`.
   Expected: FAIL, module missing.
 
 - [ ] **Step 3: Implement `ultraviolet.rs`** with the constants
   `CLASS_K: [f64; 7]`, `LEVEL: [f64; 7]`, `SLOPE: f64 = -0.143`,
-  `RAMP_K: [(f64, f64); 2] = [(4500.0, 5000.0), (6875.0, 7500.0)]`,
+  `RAMP_K: [(f64, f64); 2] = [(4500.0, 4750.0), (6875.0, 7500.0)]`,
   `SUN_K: f64 = 5772.0` (`Definition:`, IAU 2015 B3), each with its doc
   comment (`Calibration:` naming study 47 § 4 and what was searched and
   not found: no published correction by temperature, study 47 "Searched
@@ -255,10 +288,7 @@ fn the_ramps_halve_at_their_middle() {
 - [ ] **Step 6: Regenerate and check**:
   `cargo run --release -p stellar-spectra`, then the same with
   `-- --check`.
-  Expected: `written`, then both files `up to date`. Print, in a
-  throwaway run, the table's Sun's ultraviolet over visible against
-  TSIS-1's: the gap (from interpolating corrected rows) goes to the user
-  in Task 3.
+  Expected: `written`, then both files `up to date`.
 
 - [ ] **Step 7: Commit**
   `feat(science): correct the stars' ultraviolet below 320 nm`.
@@ -296,7 +326,9 @@ fn the_tables_sun_gives_tsis_ultraviolet() {
 ```
 
   `SUN_ULTRAVIOLET_TOLERANCE`: the user's value, `Calibration:` (the
-  interpolation between corrected rows, measured on the branch).
+  interpolation between corrected rows, measured on the branch). Remove
+  `GAP_CLOSED`, and `CUTS_M`, `share_below` and `black_body` if no other
+  test uses them (clippy denies dead code).
 
 - [ ] **Step 3: Re-derive the six cited values**: with study 47's probe
   (`lowlib.py` on LOWLIB's `spect.zip` and metadata, flux "Scattered
@@ -313,6 +345,9 @@ fn the_tables_sun_gives_tsis_ultraviolet() {
 /// the table's bands, from the flux corrected for scattered light and the
 /// slit, not for dust (study 47 § 4); the nearest dwarf of each class
 /// with a slit offset of at most 0.5 pixel and -0.7 <= [Fe/H] <= 0.35.
+/// They are among the 112 dwarfs the correction was fitted on: the test
+/// checks that the corrected table reaches measured stars, it is not an
+/// independent validation.
 const NEARBY_DWARFS: [(&str, f64, f64, f64); 6] = [
     ("GJ 892", 4828.0, 0.03, 0.00447),
     ("HD 185144", 5283.0, -0.11, 0.01499),
@@ -373,7 +408,8 @@ fn the_table_lights_nearby_dwarfs_as_stis_measures_them() {
   "Calibrations", the limits under "Where it departs from the science",
   study 47's sources under "Sources".
 
-- [ ] **Step 3: Stale numbers**: `grep -rn "table's Sun" docs/science crates/science/data`;
+- [ ] **Step 3: Stale numbers**:
+  `grep -rn "table's Sun" docs/science crates/science/data crates/science/src`;
   re-measure or mark each quoted value as before #877. No value is
   changed without its new measurement.
 
