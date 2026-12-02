@@ -47,7 +47,9 @@ Rules (the anti-goals of the design):
 - No random draw outside the seed hierarchy, no file, network or process
   in the domain crates: clippy denies them (`clippy.toml`), and
   `tools/guardrails` allows each domain crate only its listed external
-  dependencies (`external_allowed` in `src/deps.rs`).
+  dependencies (`external_allowed` in `src/deps.rs`) and checks that
+  every number of `science`, `system` and `world` is sourced (see No
+  invented data, rule 3).
 
 ## No invented data
 
@@ -66,10 +68,12 @@ Claude and every agent:
    a link to the page), a calibration section in its page saying what was
    searched and not found, and a line under its own heading in the pull
    request description.
-3. **Every number in `science` is sourced, calibrated or a definition.**
-   Its doc comment starts with `Source:` (the citation), `Calibration:`
-   or `Definition:` (an exact definition or a unit conversion). A tier-1
-   test fails otherwise.
+3. **Every number in `science`, `system` and `world` is sourced,
+   calibrated or a definition.** Its doc comment starts with `Source:`
+   (the citation), `Calibration:` or `Definition:` (an exact definition
+   or a unit conversion). A tier-1 test fails otherwise; in `system` and
+   `world` it skips the test code (`*_tests.rs`, `tests.rs`,
+   `#[cfg(test)]` modules), whose seeds and grid sizes are not data.
 4. **Every page of `docs/science/` lists its references** under a
    non-empty `## Sources` heading. A tier-1 test fails otherwise; the
    pages exempted for now are listed, with why, in

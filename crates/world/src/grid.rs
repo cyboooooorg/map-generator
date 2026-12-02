@@ -10,7 +10,8 @@
 
 use science::units::Metre;
 
-/// Each face: its normal and the two axes of its plane (orthonormal).
+/// Definition: each face of the cube, its normal and the two axes of its
+/// plane (orthonormal).
 const FACES: [[[f64; 3]; 3]; 6] = [
     [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
     [[-1.0, 0.0, 0.0], [0.0, -1.0, 0.0], [0.0, 0.0, 1.0]],
@@ -161,6 +162,7 @@ impl Grid {
     /// The eight cells around cell `k`. At the eight corners of the cube,
     /// where three faces meet, one of them repeats another.
     pub fn neighbours(&self, k: usize) -> impl Iterator<Item = usize> + '_ {
+        /// Definition: the (column, row) offsets of the eight cells around.
         const AROUND: [(i64, i64); 8] = [
             (-1, -1),
             (0, -1),
