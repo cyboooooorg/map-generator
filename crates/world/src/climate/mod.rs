@@ -182,7 +182,7 @@ pub fn band_value(rows: &[f64; ZONAL_BANDS], x: f64) -> f64 {
 /// the value being `(1 − u)·rows[i] + u·rows[i + 1]`. `u` lies in
 /// `[0, 1)` between the centres, below 0 or above 1 poleward of the
 /// outermost ones (the linear extrapolation).
-pub fn band_segment(x: f64) -> (usize, f64) {
+pub(crate) fn band_segment(x: f64) -> (usize, f64) {
     // `t` is `x` in band widths from the first centre.
     let t = (x + 1.0) / BAND_WIDTH - 0.5;
     let i = (t.floor().max(0.0) as usize).min(ZONAL_BANDS - 2);

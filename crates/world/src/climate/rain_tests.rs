@@ -454,8 +454,8 @@ fn scale_of(grid: &Grid, q: &[f64], engine: &[f64; ZONAL_BANDS]) -> Scale {
 
 /// The continuous scale keeps every band of its runs to rounding: the
 /// nodes solve the band totals exactly, so the area sums in f64 match
-/// the engine's within 1e-9 (Definition: a tolerance far above the
-/// solve's rounding, ~1e-14, far below any physical difference). A dry
+/// the engine's within 1e-9 (a test tolerance: the f64 summation over
+/// a band's cells rounds at ~1e-14, far below it). A dry
 /// polar band splits nothing but itself off: the other 35 bands form one
 /// run, held constant beyond its outermost centre.
 #[test]
@@ -581,36 +581,12 @@ fn the_sea_rain_does_not_step_at_band_edges() {
     }
 }
 
-/// A nearly dry band between wet ones needs a negative node to keep its
-/// little rain: that band alone is peeled off its run and keeps its own
-/// factor, the bands on each side stay continuous (re-solved as two runs),
-/// every band of the runs keeps its rain within 1e-9 (Definition, as
-/// above), and every band keeps its rain through `precipitation`.
-#[test]
-fn a_negative_node_peels_its_band_only() {
-    let grid = Grid::new(24);
-    let n = grid.cell_count();
-    let (thin, dry) = (10, 20);
-    let rain_of = |b: usize, _: usize| match b {
-        b if b == thin => 1e-9,
-        b if b == dry => 0.0,
-        _ => 3e-5,
-    };
-    let engine: [f64; ZONAL_BANDS] = std::array::from_fn(|b| rain_of(b, 0));
-    let q: Vec<f64> = (0..n)
-        .map(|k| band_value(&engine, grid.point(k)[2]).max(0.0))
-        .collect();
-    let scale = scale_of(&grid, &q, &engine);
-    for b in 0..ZONAL_BANDS {
-        let want = match b {
-            b if b < thin => Some((0, thin - 1)),
-            b if b > thin && b < dry => Some((thin + 1, dry - 1)),
-            b if b > dry => Some((dry + 1, ZONAL_BANDS - 1)),
-            _ => None,
-        };
-        assert_eq!(scale.run[b], want, "band {b}");
-    }
-    let target = targets(&grid, |b| engine[b]);
+/// Asserts that every band of `scale`'s runs keeps the engine's rain:
+/// the area sum of `q × s` within 1e-9 of `P_b A_b` (a test tolerance:
+/// the nodes solve the totals exactly, and the f64 sums over a band's
+/// cells round at ~1e-14), with a scale finite and not negative.
+fn assert_runs_kept(grid: &Grid, q: &[f64], engine: &[f64; ZONAL_BANDS], scale: &Scale) {
+    let target = targets(grid, |b| engine[b]);
     let mut kept = [0.0; ZONAL_BANDS];
     for (k, &weight) in q.iter().enumerate() {
         let (x, b) = (grid.point(k)[2], band_of(grid.point(k)[2]));
@@ -627,7 +603,74 @@ fn a_negative_node_peels_its_band_only() {
             target[b]
         );
     }
+}
+
+/// A nearly dry band between wet ones needs a negative node to keep its
+/// little rain: that band alone is peeled off its run and keeps its own
+/// factor, the bands on each side stay continuous (re-solved as two
+/// runs), and every band of the runs keeps its rain. A wet band between
+/// two dry ones is a run of one band, its scale constant. Every band
+/// keeps its rain through `precipitation`.
+#[test]
+fn a_negative_node_peels_its_band_only() {
+    let grid = Grid::new(24);
+    let n = grid.cell_count();
+    let (lone, thin, dry) = (5, 10, 20);
+    let rain_of = |b: usize, _: usize| match b {
+        b if b == thin => 1e-9,
+        b if b == dry || b == lone - 1 || b == lone + 1 => 0.0,
+        _ => 3e-5,
+    };
+    let engine: [f64; ZONAL_BANDS] = std::array::from_fn(|b| rain_of(b, 0));
+    let q: Vec<f64> = (0..n)
+        .map(|k| band_value(&engine, grid.point(k)[2]).max(0.0))
+        .collect();
+    let scale = scale_of(&grid, &q, &engine);
+    for b in 0..ZONAL_BANDS {
+        let want = match b {
+            b if b < lone - 1 => Some((0, lone - 2)),
+            b if b == lone => Some((lone, lone)),
+            b if b > lone + 1 && b < thin => Some((lone + 2, thin - 1)),
+            b if b > thin && b < dry => Some((thin + 1, dry - 1)),
+            b if b > dry => Some((dry + 1, ZONAL_BANDS - 1)),
+            _ => None,
+        };
+        assert_eq!(scale.run[b], want, "band {b}");
+    }
+    assert_runs_kept(&grid, &q, &engine, &scale);
     let f = forcing(|_| 288.0, rain_of);
     let rain = precipitation(&f, &grid, RADIUS, &vec![0.0; n], &vec![1; n]).unwrap();
     assert_bands_kept(&f, &rain, &grid);
+}
+
+/// A band of a run whose weights all vanish makes its row zero, so the
+/// solve meets a zero pivot there: that band alone is peeled off, the
+/// bands on each side stay continuous and keep their rain. (In
+/// `precipitation` such a band is not in a run, its weight chain having
+/// moved past the full weight; the solver still guards the case.)
+#[test]
+fn a_zero_pivot_peels_its_band_only() {
+    let grid = Grid::new(24);
+    let empty = 15;
+    let engine: [f64; ZONAL_BANDS] = std::array::from_fn(|b| varied(b, 0));
+    let q: Vec<f64> = (0..grid.cell_count())
+        .map(|k| {
+            let x = grid.point(k)[2];
+            if band_of(x) == empty {
+                0.0
+            } else {
+                band_value(&engine, x)
+            }
+        })
+        .collect();
+    let scale = scale_of(&grid, &q, &engine);
+    for b in 0..ZONAL_BANDS {
+        let want = match b {
+            b if b < empty => Some((0, empty - 1)),
+            b if b > empty => Some((empty + 1, ZONAL_BANDS - 1)),
+            _ => None,
+        };
+        assert_eq!(scale.run[b], want, "band {b}");
+    }
+    assert_runs_kept(&grid, &q, &engine, &scale);
 }

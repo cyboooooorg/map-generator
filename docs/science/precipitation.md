@@ -477,21 +477,26 @@ when nothing can evaporate, $e_s \ge p_s$ in every band and step.
    diagonally dominant, since a cell puts at least half its weight on
    its own centre). One factor per band, $c_b = P_b A_b / \sum a_k q_k$,
    would keep the bands too, but a sea cell's weight is continuous in
-   $x$, so its rain would step at every edge: on 15 c the sea's rain
-   jumped by 37 mm/yr on average across an edge against 0.4 mm/yr
-   elsewhere. A band outside the runs keeps one factor of its own. When
-   a run's solve gives a negative or non-finite node (a nearly dry band
-   between wet ones would need one to keep its little rain), only that
-   band is peeled off: it keeps one factor of its own, as a dry band
-   does, and the sub-runs on each side are solved again with the same
-   end rule, until every node is valid (each pass peels a band, so at
-   most 36 passes). On 15 c the engine's polar night dries bands 0-1 or
-   34-35 at eight of the twelve steps, which split them off, and one
-   band is peeled over the twelve steps (band 33 at step 10, $6 \times
-   10^{-9}$ kg m⁻² s⁻¹ beside the dry ones). The annual mean's sea rain
-   then steps by 1.2 mm/yr on average at the edges against 1.0 mm/yr
-   elsewhere (the scale's slope inside the bands), from 37.0 against
-   0.4 with one factor per band.
+   $x$, so its rain would step at every edge (37 mm/yr on average
+   across an edge against 0.4 mm/yr elsewhere, in the measurement
+   below). A band outside the runs keeps one factor of its own. When
+   a run's solve meets a zero or non-finite pivot, or gives a negative
+   or non-finite node (a nearly dry band between wet ones would need
+   one to keep its little rain), only that band is peeled off: it keeps
+   one factor of its own, as a dry band does, and the sub-runs on each
+   side are solved again with the same end rule, until every node is
+   valid (each failing pass peels a band of 36, so at most 37 passes:
+   36 peels and a final one). A one-off measurement on seed 15, body c,
+   at commit 2dec7a99 (no script in the repository): the engine's polar
+   night dries bands 0-1 or 34-35 at eight of the twelve steps, which
+   split them off, and one band is peeled over the twelve steps (band
+   33 at step 10, $6 \times 10^{-9}$ kg m⁻² s⁻¹ beside the dry ones),
+   read from a temporary trace of the runs. An analysis of the stored
+   annual mean field (the mean of the sea cells in 40 rows of $x$ per
+   band) gives steps of 1.2 mm/yr on average at the edges against
+   1.0 mm/yr elsewhere (the scale's slope inside the bands), against
+   37.0 and 0.4 with one factor per band (the same analysis on the
+   branch before this scale).
 
 The lee factor borrows the shape of Smith's drying ratio but is not his
 law: $k$ turns the vapour left after the crossing into a ratio of lee

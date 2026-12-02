@@ -308,7 +308,8 @@ fn runs(solvable: &[bool; ZONAL_BANDS]) -> Vec<(usize, usize)> {
 /// negative or not finite, only that band is peeled off ([`solve`] names
 /// it): it keeps a factor of its own, as a dry band does, and the
 /// sub-runs on each side are solved again, with the same end rule, until
-/// every node is valid (each pass peels a band, so 36 passes at most).
+/// every node is valid (each failing pass peels a band of 36, so 37
+/// passes at most: 36 peels and a final pass).
 fn continuous_scale(
     q: &[f64],
     xs: &[f64],
@@ -318,7 +319,8 @@ fn continuous_scale(
     solvable: &[bool; ZONAL_BANDS],
 ) -> Scale {
     let mut solvable = *solvable;
-    // Each pass peels at least one band, or ends: 36 passes at most.
+    // Each pass peels at least one band, or ends: 37 passes at most (36
+    // peels and a final pass with no run left to fail).
     for _ in 0..=ZONAL_BANDS {
         let all = runs(&solvable);
         let mut run = [None; ZONAL_BANDS];
