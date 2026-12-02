@@ -5,6 +5,10 @@
 
 use std::process::{Command, Output};
 
+use catalogue::SystemId;
+use clap::Parser;
+use map_generator::args::{Cli, Command as CliCommand};
+
 fn run(args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_map-generator"))
         .arg("system")
@@ -19,6 +23,17 @@ fn stdout(output: &Output) -> String {
 
 fn stderr(output: &Output) -> String {
     String::from_utf8(output.stderr.clone()).expect("stderr is UTF-8")
+}
+
+/// The id `world` prints for the same `system` arguments: the system's
+/// inputs, built the way the binary builds them.
+fn system_id(args: &[&str]) -> SystemId {
+    let argv = ["map-generator", "system"].iter().chain(args);
+    let CliCommand::System(command) = Cli::try_parse_from(argv).unwrap().command else {
+        panic!("the system command");
+    };
+    let seed = command.system.root_seed().unwrap().seed;
+    SystemId::of(&command.system.inputs(seed))
 }
 
 #[test]
@@ -117,19 +132,16 @@ fn cross_sections_are_written_next_to_an_unchanged_report() {
         .unwrap()
         .map(|entry| entry.unwrap().file_name().into_string().unwrap())
         .collect();
+    let id = system_id(&["--seed", "1"]).to_string();
     for (k, timeline) in timelines.iter().enumerate() {
         let body = timeline["body"].as_str().expect("a designation");
-        // `<body slug>-<8 hex digits of the system id>-interior.svg`
-        let prefix = format!("{}-", body.replace(' ', "-"));
-        let name = names
-            .iter()
-            .find(|name| {
-                name.strip_prefix(&prefix)
-                    .and_then(|rest| rest.strip_suffix("-interior.svg"))
-                    .is_some_and(|id| id.len() == 8 && id.bytes().all(|b| b.is_ascii_hexdigit()))
-            })
-            .unwrap_or_else(|| panic!("timeline {k}: no cross-section for {body} in {names:?}"));
-        let path = cuts.join(name);
+        // `<body slug>-<first 8 hex digits of the system id>-interior.svg`
+        let name = format!("{}-{}-interior.svg", body.replace(' ', "-"), &id[..8]);
+        assert!(
+            names.contains(&name),
+            "timeline {k}: no {name} in {names:?}"
+        );
+        let path = cuts.join(&name);
         let svg = std::fs::read_to_string(&path)
             .unwrap_or_else(|e| panic!("timeline {k}: {}: {e}", path.display()));
         assert!(svg.starts_with("<svg "), "{}", path.display());
