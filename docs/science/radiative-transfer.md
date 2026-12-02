@@ -618,34 +618,39 @@ the climate's loop that calls it is part 2 of #852.
   profile's cold point"; the first local minimum is the probe's (§ 2,
   "numerical settings"), taken by the port in a fix of this branch.
 
-Earth, the solve from the skin column at 288 K with diffuse light (seven
-iterations; measured after #877), against the U.S. Standard Atmosphere
-(AFGL `afglus.dat`) and, at 1 hPa, RFMIP's global mean (262.18 K, study
-46 § 10):
+Earth at 288 K with diffuse light, its loop let settle (measured
+after #877): the solve from the skin column takes seven iterations, then
+each pass starts from the last one's profile and radiates its water,
+and the passes take 4, 1 and 0. Against the U.S. Standard Atmosphere
+(AFGL `afglus.dat`) and, at 1 hPa, RFMIP's global mean (262.18 K,
+study 46 § 10):
 
-| Pressure (bar) | RCE (K) | U.S. Standard (K) | Departure (K) |
-| --- | --- | --- | --- |
-| 0.001 | 262.60 | 270.6 | −8.0 (+0.4 from RFMIP's) |
-| 0.010 | 217.79 | 227.9 | −10.1 |
-| 0.100 | 202.55 | 216.7 | −14.2 |
+| Pressure (bar) | Settled (K) | First pass (K) | U.S. Standard (K) | Departure, settled (K) |
+| --- | --- | --- | --- | --- |
+| 0.001 | 264.47 | 262.60 | 270.6 | −6.1 (+2.3 from RFMIP's) |
+| 0.010 | 220.50 | 217.79 | 227.9 | −7.4 |
+| 0.100 | 205.51 | 202.55 | 216.7 | −11.2 |
 
-The tropopause is at 0.258 bar, 212.67 K, and the cold point at
-0.0915 bar, 202.50 K. Before #877 gave the model Sun TSIS-1's
-ultraviolet, the same solve took six iterations and gave 275.32, 223.33
-and 203.45 K, the tropopause at 213.06 K and the cold point at
-0.1027 bar, 203.44 K.
+Settled, the tropopause is at 0.258 bar, 211.97 K, and the cold point
+at 0.0915 bar, 205.47 K (first pass: 212.67 K and 202.50 K). The first
+pass radiates the skin's water, not its own profile's, and does not
+balance its heating (the balance test settles the loop first). Before
+the model Sun took TSIS-1's ultraviolet (#877), the first pass took six
+iterations and gave 275.32, 223.33 and 203.45 K, the tropopause at
+213.06 K and the cold point at 0.1027 bar, 203.44 K.
 
 The stratopause is held to RFMIP's global mean (the test's target since
 2026-12-02, `STRATOPAUSE_WINDOW_K` below); the U.S. Standard Atmosphere's
-270.6 K is a 45° N profile. The lower stratosphere is 14.2 K under the
-observed mean at 0.1 bar, outside the 5 to 10 K study 46 § 7 expects
+270.6 K is a 45° N profile. The settled lower stratosphere is 11.2 K
+under the U.S. Standard at 0.1 bar, outside the 5 to 10 K study 46 § 7 expects
 of a single global-mean column: the column is a global mean under a
 cloud screen at the global mean cover, colder than the observed mean
 where the observed tropical cold point is colder still. The user
-accepted the departure on 2026-12-01, at 13.2 K (before #877); it is
-not asserted. The probe's 13.8 K (study 46 § 9) used the beam and no
-cloud in the sunlight; the diffuse light and the cloud reflection moved
-it to 13.2, and #877's Sun to 14.2.
+accepted the departure on 2026-12-01, at 13.2 K on the first pass
+before #877, and on 2026-12-02 at 11.2 K settled (7.4 K at 0.01 bar);
+it is not asserted. The probe's 13.8 K (study 46 § 9) used the beam
+and no cloud in the sunlight; the diffuse light and the cloud
+reflection moved it to 13.2, and #877's Sun to 14.2 on the first pass.
 
 #### Calibrations of the equilibrium
 
@@ -726,9 +731,10 @@ are not in that list, and are cited from the probe itself
     departure from the standard atmosphere, 5 to 10 K. That scale is the
     lower stratosphere's, applied here at 1 hPa, where § 4 found the
     upper stratosphere right: it is a choice, not a measured error of
-    the column at 1 hPa. The code gives 262.60 K, 0.42 K from the
-    target; open errors of opposite sign remain (ozone's shape #878,
-    methane's water #879, the shortwave deficit #880; study 46 § 10).
+    the column at 1 hPa. Earth's settled loop gives 264.47 K, 2.29 K
+    from the target (its first pass 262.60 K); open errors of opposite
+    sign remain (ozone's shape #878, methane's water #879, the shortwave
+    deficit #880; study 46 § 10).
     Searched and not found: a stated accuracy for a single global-mean
     column's stratopause.
 
@@ -1832,10 +1838,10 @@ the Bond albedo are there too (change 2b-2).
     bin has `radiate` send its tail through the near infrared's
     absorption (`beyond`); the sweep leaves it clear. The difference was
     not measured on a hot column.
-  - *The lower stratosphere.* Earth's equilibrium is 14.2 K under the
-    U.S. Standard Atmosphere at 0.1 bar (13.2 K before #877), outside the
-    5 to 10 K of study 46 § 7; accepted by the user on 2026-12-01, not
-    asserted.
+  - *The lower stratosphere.* Earth's settled equilibrium is 11.2 K
+    under the U.S. Standard Atmosphere at 0.1 bar (the first pass 14.2
+    K, 13.2 K before #877), outside the 5 to 10 K of study 46 § 7;
+    accepted by the user on 2026-12-01 and 2026-12-02, not asserted.
 - **The methane anti-greenhouse.** The share of the star's light that the
   methane of the stratosphere absorbs, `methane::stratospheric_share`,
   takes its near-infrared half-saturation, `CH4_NEAR_IR_HALF_BAR`, from a

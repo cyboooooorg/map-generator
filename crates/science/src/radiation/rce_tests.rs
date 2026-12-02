@@ -19,6 +19,28 @@ use crate::radiation::test_points::{
 };
 use crate::units::{Bar, Dex, Fraction};
 
+/// Earth's loop let settle: each pass starts from the last one's profile
+/// and radiates its water, until one takes no step. Solved once for the
+/// tests that read it, with the iterations of each pass.
+static SETTLED: OnceLock<(UpperProfile, Vec<usize>)> = OnceLock::new();
+
+fn settled() -> &'static (UpperProfile, Vec<usize>) {
+    SETTLED.get_or_init(|| {
+        let mut profile = earth().profile.clone();
+        let mut passes = Vec::new();
+        loop {
+            let (next, iterations) =
+                solve_earth(Some(&profile), MAX_ITERATIONS).expect("Earth's warm start converges");
+            passes.push(iterations);
+            if iterations == 0 {
+                return (profile, passes);
+            }
+            assert!(passes.len() < SETTLING_PASSES, "unsettled: {passes:?}");
+            profile = next;
+        }
+    })
+}
+
 /// Source: the global-mean temperature at 1 hPa of RFMIP's 100
 /// present-day sites, 262.18 K (Pincus et al. 2016, GMD 9, 3447; each
 /// site interpolated linearly in ln p, then weighted by its
@@ -33,11 +55,12 @@ const ONE_HPA_BAR: f64 = 1e-3;
 /// [`RFMIP_GLOBAL_1_HPA_K`], 5 K: the user's choice of 2026-12-01, on the
 /// scale of Wiki study 46 § 4's departure from the standard atmosphere in
 /// the lower stratosphere (5 to 10 K), kept when the target moved to
-/// RFMIP (2026-12-02). The code measures 262.61 K after #877, 0.43 K
-/// over the target, inside by 4.57 K; the agreement holds open errors of
-/// opposite sign (ozone's shape #878, methane's water #879, the
-/// shortwave deficit #880, study 46 § 10). The departure at 0.1 bar
-/// (202.55 K) is documented, not asserted.
+/// RFMIP (2026-12-02). Earth's settled loop gives 264.47 K after #877,
+/// 2.29 K over the target, inside by 2.71 K (its first pass, 262.60 K);
+/// the agreement holds open errors of opposite sign (ozone's shape #878,
+/// methane's water #879, the shortwave deficit #880, study 46 § 10). The
+/// departure at 0.1 bar (205.51 K, 11.2 K under the U.S. Standard,
+/// accepted by the user on 2026-12-02) is documented, not asserted.
 ///
 /// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".
 const STRATOPAUSE_WINDOW_K: f64 = 5.0;
@@ -169,18 +192,7 @@ fn solve_earth(
 #[test]
 fn the_converged_profile_balances_its_heating() {
     let earth = earth();
-    let mut profile = earth.profile.clone();
-    let mut passes = Vec::new();
-    loop {
-        let (next, iterations) =
-            solve_earth(Some(&profile), MAX_ITERATIONS).expect("Earth's warm start converges");
-        passes.push(iterations);
-        if iterations == 0 {
-            break;
-        }
-        assert!(passes.len() < SETTLING_PASSES, "unsettled: {passes:?}");
-        profile = next;
-    }
+    let (profile, passes) = settled();
     println!("settled after {passes:?} iterations");
     let (sweep, pressure_bar, temperature_k) = column_sweep(
         &earth.gases,
@@ -189,7 +201,7 @@ fn the_converged_profile_balances_its_heating() {
         earth.skin.0,
         STANDARD_GRAVITY.0,
         Profile::CLIMATE,
-        Some(&profile),
+        Some(profile),
     )
     .expect("Earth has air");
     let (_, adiabat) = column_temperatures(
@@ -262,7 +274,7 @@ fn no_level_is_colder_than_the_adiabat() {
 
 #[test]
 fn earths_stratopause_is_rfmips_global_mean() {
-    let t = earth().profile.at(ONE_HPA_BAR);
+    let t = settled().0.at(ONE_HPA_BAR);
     assert!(
         (t - RFMIP_GLOBAL_1_HPA_K).abs() <= STRATOPAUSE_WINDOW_K,
         "{t} K at 1 hPa against {RFMIP_GLOBAL_1_HPA_K} K"

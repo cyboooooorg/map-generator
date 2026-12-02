@@ -305,11 +305,14 @@ left as decided on 2026-12-01.
   U.S. Standard Atmosphere's 270.6 K. After study 46 § 10 and #877
   (the model Sun's ultraviolet), the user moved the target on
   2026-12-02 to RFMIP's global mean, 262.18 K, the window kept at 5 K
-  (test `earths_stratopause_is_rfmips_global_mean`). Measured after
-  #877: 262.60 K at 1 hPa, 202.55 K at 0.1 bar.
+  (test `earths_stratopause_is_rfmips_global_mean`, on Earth's loop let
+  settle). Measured after #877: 264.47 K at 1 hPa settled (262.60 K
+  on the first pass), 205.51 K at 0.1 bar (202.55 K).
 - **The lower stratosphere's departure** (decision 4): 13.8 K was the
   probe's; the port measured 13.2 K before #877 (diffuse light and the
-  cloud's reflection), 14.2 K after.
+  cloud's reflection), 14.2 K after on the first pass, 11.2 K on the
+  settled loop (7.4 K at 0.01 bar), accepted by the user on
+  2026-12-02.
 - **Decision 1's table** was measured before #877. On the same column
   after #877: 10.50 against 10.93 W/m² above 0.10 bar, 12.14 against
   12.62 above 0.22 bar, 55.27 against 56.80 at the ground (about +4 %
