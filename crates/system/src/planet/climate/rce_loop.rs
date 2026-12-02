@@ -94,6 +94,37 @@ pub(crate) fn oscillates(previous_move: f64, this_move: f64) -> bool {
 /// keeping its frozen CO₂; the settled climate is rebuilt from that
 /// balance as [`super::settle::settle`] builds it ([`settled_from`]).
 pub(crate) fn upper_loop_with(inputs: &ClimateInputs, solved: Solved, cap: usize) -> Looped {
+    upper_loop_observed(inputs, solved, cap, &mut |_| {})
+}
+
+/// What one pass of the loop found, for [`upper_loop_observed`]. Only
+/// the tier-3 census reads the fields.
+#[allow(dead_code)]
+pub(crate) struct PassRecord<'a> {
+    /// The pass, from 1.
+    pub pass: usize,
+    /// How far the pass moved the surface, K.
+    pub surface_move: f64,
+    /// The steps the pass's equilibrium took.
+    pub steps: usize,
+    /// The CO₂'s partial pressure in the air after the pass, bar.
+    pub co2_bar: f64,
+    /// The pass's Bond albedo.
+    pub albedo: f64,
+    /// The profile the pass leaves (relaxed from the second pass on).
+    pub upper: &'a UpperProfile,
+}
+
+/// [`upper_loop_with`] calling `observe` after each pass's balance: a
+/// seam for the tier-3 census, which prints each pass. Production
+/// passes a closure that does nothing; the loop's result never depends
+/// on it.
+pub(crate) fn upper_loop_observed(
+    inputs: &ClimateInputs,
+    solved: Solved,
+    cap: usize,
+    observe: &mut dyn FnMut(PassRecord),
+) -> Looped {
     let s = &solved.settle;
     if s.air.total() <= 0.0
         || (inputs.runaway && inputs.water.0 > 0.0)
@@ -186,6 +217,14 @@ pub(crate) fn upper_loop_with(inputs: &ClimateInputs, solved: Solved, cap: usize
             true,
         );
         let this_move = solved.settle.temperature.0 - t.0;
+        observe(PassRecord {
+            pass: passes,
+            surface_move: this_move,
+            steps,
+            co2_bar: solved.settle.air.partial_pressures().co2,
+            albedo: albedo.get(),
+            upper: &current,
+        });
         if this_move.abs() < TOLERANCE.0 && steps == 0 {
             return Looped {
                 solved,

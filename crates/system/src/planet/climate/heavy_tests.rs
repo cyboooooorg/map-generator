@@ -24,10 +24,12 @@
 
 use super::body::ClimateBody;
 use super::branches::{Bistable, Solved, frozen_over, solve, solve_with};
-use super::fixture::{EARTH_OBLIQUITY, earth, moved, rotation, titan};
+use super::fixture::{EARTH_OBLIQUITY, earth, mars, moved, rotation, titan};
+use super::rce_loop::{LoopEnd, PassRecord, upper_loop_observed};
 use super::settle::{Settle, albedo_for, frozen_at, frozen_start, pair_residuals};
 use super::settle_tests::{cold_methane_world, settled, triton_like};
 use super::wet::{collapsed_climate, wet_balance, wet_climate};
+use super::wet_tests::with_partial;
 use super::wet_tests::{COLLAPSE_ORBIT, EARTH_SURFACE, TEST_ALBEDO, modern_air};
 use super::{
     ALBEDO_DAMPING, ALBEDO_TOLERANCE_K, COLLAPSE_TOLERANCE, ClimateInputs, Numerics, SCAN_RATIO,
@@ -59,7 +61,9 @@ use science::habitable::{SURFACE_WATER_SHARE, maximum_greenhouse_flux, runaway_f
 use science::outgassing::column_pressure;
 use science::radiation::clouds::cloud_cover;
 use science::radiation::column::{ColumnCache, Profile, outgoing_longwave};
-use science::radiation::gases::{CO2_MOLAR_MASS, PartialPressures, Weights};
+use science::radiation::gases::{CO2_MOLAR_MASS, O2_MOLAR_MASS, PartialPressures, Weights};
+use science::radiation::ozone::{EARTH_OZONE_COLUMN, ozone_column};
+use science::radiation::upper::UpperProfile;
 use science::surface::{Liquid, N2_ICE_EMISSIVITY, PHASE_BAND, methane_freezes, surface_vapour};
 use science::units::{
     Bar, Day, Degree, EarthFlux, EarthMass, EarthRadius, Fraction, Kelvin, Kilogram, Metre, Pascal,
@@ -2486,4 +2490,144 @@ fn the_steam_pass_boiled_node_is_not_kept() {
         .filter(|n| n.code.as_str() == codes::WATER_BOILED)
         .count();
     assert_eq!(kept, 1, "one planet.water.boiled node in the frozen graph");
+}
+
+/// Definition: the CO₂ of #850's hot Earth, 52 bar, a test input
+/// (plates off: no thermostat moves it).
+const HOT_EARTH_CO2: Bar = Bar(52.0);
+
+/// Definition: the points, 400, at which the census samples the excess
+/// under the tropopause, evenly in `ln p` from the ground to the
+/// tropopause.
+const POCKET_SAMPLES: usize = 400;
+
+/// The largest excess over the adiabat, K, of `upper` under its
+/// tropopause ([`UpperProfile::excess_at`]) sampled evenly in `ln p`.
+fn largest_pocket(upper: &UpperProfile) -> f64 {
+    let (top, ground) = (upper.tropopause().0.0, upper.surface().0);
+    (0..=POCKET_SAMPLES)
+        .map(|i| {
+            let p = ground * (top / ground).powf(i as f64 / POCKET_SAMPLES as f64);
+            upper.excess_at(p)
+        })
+        .fold(0.0, f64::max)
+}
+
+/// The largest |ΔT|, K, of `new` against `old` on `new`'s levels above
+/// its tropopause, `old` read at the same σ of its own ground.
+fn largest_change(new: &UpperProfile, old: &UpperProfile) -> f64 {
+    let (ground, old_ground) = (new.surface().0, old.surface().0);
+    let top = new.tropopause().0.0;
+    (0..=POCKET_SAMPLES)
+        .map(|i| {
+            let p = top * 1e-4_f64.powf(i as f64 / POCKET_SAMPLES as f64);
+            (new.at(p) - old.at(p / ground * old_ground)).abs()
+        })
+        .fold(0.0, f64::max)
+}
+
+/// Earth with `o2` bar of O₂, its ozone as `ozone_column` makes it under
+/// its star, which is set to `star` at the same flux.
+fn earth_with_o2(o2: f64, star: Option<Kelvin>) -> ClimateInputs {
+    let mut inputs = earth();
+    inputs.air = with_partial(inputs.air, |w, v| w.o2 = v, O2_MOLAR_MASS, o2);
+    let held = Bar(inputs.air.partial_pressures().o2);
+    for light in &mut inputs.sources {
+        if let Some(star) = star {
+            light.effective_temperature = star;
+        }
+        light.ozone = ozone_column(held, light.effective_temperature);
+    }
+    inputs
+}
+
+#[test]
+#[ignore = "heavy: upper-air census"]
+fn the_upper_air_census() {
+    let mut hot = earth();
+    hot.plates = false;
+    hot.air = with_partial(hot.air, |w, v| w.co2 = v, CO2_MOLAR_MASS, HOT_EARTH_CO2.0);
+    let planets: [(&str, ClimateInputs); 6] = [
+        ("Earth, no O2", earth()),
+        ("Earth, 0.21 bar O2", earth_with_o2(EARTH_DRY_AIR.o2, None)),
+        (
+            "Earth, 0.21 bar O2, 3300 K star",
+            earth_with_o2(EARTH_DRY_AIR.o2, Some(COOL_STARS[1])),
+        ),
+        ("Mars", mars()),
+        ("Titan", titan()),
+        ("#850: plates off, 52 bar CO2", hot),
+    ];
+    for (name, inputs) in planets {
+        let ozone = inputs.longwave_ozone().0;
+        println!(
+            "== {name}: ozone {ozone:.1} DU (study: {:.0} DU for Earth)",
+            EARTH_OZONE_COLUMN.0
+        );
+        let Ok(solved) = solve(&inputs, WARM_DRAW) else {
+            println!("   no climate");
+            continue;
+        };
+        let before = solved.settle;
+        let co2_before = before.air.partial_pressures().co2;
+        let mut last: Option<UpperProfile> = None;
+        let mut observe = |r: PassRecord| {
+            let (tp, tt) = r.upper.tropopause();
+            let (cp, ct) = r.upper.cold_point();
+            let change = last.as_ref().map(|old| largest_change(r.upper, old));
+            println!(
+                "   pass {} move {:+.2e} K steps {} CO2 {:.6e} bar albedo {:.4} tropopause {:.4} bar {:.1} K cold {:.4} bar {:.1} K max dT {}",
+                r.pass,
+                r.surface_move,
+                r.steps,
+                r.co2_bar,
+                r.albedo,
+                tp.0,
+                tt.0,
+                cp.0,
+                ct.0,
+                change.map_or("-".to_string(), |c| format!("{c:.2} K")),
+            );
+            last = Some(r.upper.clone());
+        };
+        let looped = upper_loop_observed(
+            &inputs,
+            solved,
+            crate::planet::climate::RCE_PASS_CAP,
+            &mut observe,
+        );
+        let after = &looped.solved.settle;
+        println!(
+            "   end {:?} passes {} surface {:.2} -> {:.2} K CO2 {co2_before:.6e} -> {:.6e} bar",
+            looped.end,
+            looped.passes,
+            before.temperature.0,
+            after.temperature.0,
+            after.air.partial_pressures().co2,
+        );
+        if let Some(upper) = looped.upper.as_ref().or(last.as_ref()) {
+            let ground = upper.surface().0;
+            let (tp, tt) = upper.tropopause();
+            let (cp, ct) = upper.cold_point();
+            println!(
+                "   ({}) tropopause {:.4} bar {:.1} K, cold point {:.5} bar {:.1} K, T(0.01 ps) {:.1} K, T(0.001 ps) {:.1} K, largest pocket {:.2} K",
+                if looped.upper.is_some() {
+                    "settled profile"
+                } else {
+                    "last pass's profile"
+                },
+                tp.0,
+                tt.0,
+                cp.0,
+                ct.0,
+                upper.at(0.01 * ground),
+                upper.at(0.001 * ground),
+                largest_pocket(upper),
+            );
+        }
+        if name.starts_with("#850") {
+            assert_ne!(looped.end, LoopEnd::Settled, "#850's case settled");
+            assert_eq!(after.temperature, before.temperature);
+        }
+    }
 }

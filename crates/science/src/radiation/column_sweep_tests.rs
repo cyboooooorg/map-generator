@@ -199,3 +199,43 @@ fn setting_a_temperature_is_rebuilding() {
     assert_eq!(moved.lambda, rebuilt.lambda);
     assert_eq!(moved.outgoing.to_bits(), rebuilt.outgoing.to_bits());
 }
+
+/// Definition: the surface temperatures, K, of the tail-band
+/// measurement on hot wet columns (issue #910), 320, 335 and 350 K: the
+/// range past Earth's where the vapour's far wing carries the outgoing
+/// flux.
+const HOT_SURFACES_K: [f64; 3] = [320.0, 335.0, 350.0];
+
+/// Definition: the water the hot columns may hold, bar, 1e9: more than
+/// any surface at [`HOT_SURFACES_K`] saturates, so the vapour is the
+/// climate's saturated surface air ([`crate::surface::surface_vapour`]).
+const UNLIMITED_WATER_BAR: f64 = 1e9;
+
+#[test]
+#[ignore = "heavy: tail band on a hot column"]
+fn the_sweep_on_a_hot_wet_column_against_radiate() {
+    for t in HOT_SURFACES_K {
+        let gases = crate::radiation::gases::PartialPressures {
+            h2o: crate::surface::surface_vapour(
+                crate::units::Kelvin(t),
+                crate::units::Bar(UNLIMITED_WATER_BAR),
+            )
+            .0,
+            ..ceres_air()
+        };
+        let (swept, radiated) = with_column(
+            &gases,
+            t,
+            earth_skin().0,
+            EARTH.0,
+            Profile::CLIMATE,
+            None,
+            |c| both_out(&c.with_ozone(EARTH_OZONE_COLUMN)),
+        )
+        .expect("a hot wet column");
+        println!(
+            "tail band {t} K: sweep {swept:.5} W/m2, radiate {radiated:.5}, |diff| {:.2e} W/m2 (against {SWEEP_TOLERANCE_W_M2:.0e})",
+            (swept - radiated).abs()
+        );
+    }
+}
