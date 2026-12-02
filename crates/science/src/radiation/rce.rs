@@ -67,7 +67,8 @@ const TOLERANCE_FLOOR_W_M2: f64 = 1e-6;
 /// Calibration: the most steps an equilibrium takes before it is said
 /// not to converge, 60: the probe's cap, Wiki study 46 § 2 ("numerical
 /// settings"; in the uncommitted probe, `run_anderson(.., 15.0, 60, ..)`),
-/// five times the 12 Earth takes.
+/// five times the 12 Earth took in the probe (7 in this code after #877,
+/// from the skin).
 ///
 /// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".
 pub(crate) const MAX_ITERATIONS: usize = 60;

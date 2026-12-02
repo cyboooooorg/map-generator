@@ -700,7 +700,7 @@ are not in that list, and are cited from the probe itself
   the Λ diagonal. The probe's (not in study 46 § 2's list; cited from
   the probe). The diagonal only scales the steps; the equilibrium is
   where the gains vanish, whatever the span.
-- **`SIGMA_ROUNDING` = 1e-9** (`upper`, labelled `Definition:`, a
+- **`SIGMA_ROUNDING` = 1e-9** (`upper`, a
   bound rather than a fit). The share by which a level's
   $\sigma = p / p_s$ may exceed the tropopause's and still count as at
   it (the switch, above). A column's levels are products of at most
@@ -916,10 +916,12 @@ diffuse streams.
   `the_fluxes_close_on_the_budget`).
   - The heating is checked against LBLRTM on RFMIP's field at present
     day, each site lit at its own zenith angle (study 46, § 1). The
-    app's own figures: the mean absolute error above 200 hPa is
-    0.243 K/day, and the layer around 1 hPa is 10.5 % below LBLRTM
-    (`the_heating_above_200_hpa_follows_line_by_line` prints them; 0.426
-    and +15.0 % before #877 gave the table's Sun TSIS-1's ultraviolet).
+    app's own figures, with ozone's cross-sections at each site's
+    temperatures: the mean absolute error above 200 hPa is 0.223 K/day,
+    and the layer around 1 hPa is 9.4 % below LBLRTM
+    (`the_heating_above_200_hpa_follows_line_by_line` prints them; 0.243
+    and −10.5 % with ozone at 223 K, 0.426 and +15.0 % before #877 gave
+    the table's Sun TSIS-1's ultraviolet).
   - That +15 % (before #877) was the sum of two errors of opposite sign, which study
     46's probe measured on the same layer: under the measured Sun
     (TSIS-1) it was 9.8 % under LBLRTM, an error of the model not
@@ -1243,11 +1245,13 @@ fitted on the column:
   line-by-line codes differ by a factor of 2.7). The study's probe
   measured 0.448 K/day under the model Sun, with the beam approximated
   by depths scaled to the slant, and 0.203 under TSIS-1. The app
-  measured 0.426, and 0.243 since #877 corrected the table's ultraviolet.
+  measured 0.426, 0.243 since #877 corrected the table's ultraviolet,
+  and 0.223 with ozone at the sites' temperatures (#852).
 - `STRATOPAUSE_OVER`, +25 % on the layer from 0.956 to 1.345 hPa. The
   probe measured +15.3 % under the model Sun, the model Sun raising the
   layer by 27.7 % over its value under TSIS-1. The app measured +15.0 %,
-  and −10.5 % since #877, 4.5 points above `STRATOPAUSE_UNDER`.
+  −10.5 % since #877, and −9.4 % with ozone at the sites' temperatures
+  (#852), 5.6 points above `STRATOPAUSE_UNDER`.
 - `STRATOPAUSE_UNDER`, −15 % on the same layer. The probe measured
   −9.8 % under TSIS-1, a deficit not explained, so that the column
   under a measured Sun still passes.
@@ -1525,7 +1529,9 @@ the Bond albedo are there too (change 2b-2).
     to 15.3 % over it; the app's own figure was +15.0 %. Since #877 the
     table carries TSIS-1's ultraviolet (study 47): the 1 hPa layer heats
     at 8.150 K/day against LBLRTM's 9.107 (−10.5 %), and the mean error
-    over the 29 layers above 200 hPa fell from 0.426 to 0.243 K/day. The
+    over the 29 layers above 200 hPa fell from 0.426 to 0.243 K/day; with
+    ozone at the sites' temperatures (#852) the layer heats at 8.248
+    K/day (−9.4 %) and the mean error is 0.223 K/day. The
     10 % left under the measured Sun is #880.
   - *The albedo's grid stops at 1 % of the surface pressure.* The levels
     stop there, as before: the air above is folded into the top piece.
@@ -2914,7 +2920,9 @@ until it is re-measured. Solved on system engine 8 (#828).
      <https://github.com/cyboooooorg/map-generator/wiki/46-column-upper-atmosphere>
      (§§ 2, 4, 5, 7, 9 and 10; its probe, `column_rce.rs`, was
      never committed).
-128. Anderson, D. G. 1965, the mixing the equilibrium's Λ-iteration
+128. Anderson, D. G. 1965, "Iterative procedures for nonlinear integral
+     equations", *Journal of the ACM* 12(4), 547-560,
+     doi:10.1145/321296.321305. The mixing the equilibrium's Λ-iteration
      takes (Anderson mixing): named by Wiki study 46 as the method's
      origin, not read; nothing is quoted from it.
 

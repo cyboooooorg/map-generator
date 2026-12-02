@@ -42,10 +42,10 @@ const ONE_HPA_BAR: f64 = 1e-3;
 /// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".
 const STRATOPAUSE_WINDOW_K: f64 = 5.0;
 
-/// Definition: the most outer passes the balance test lets Earth's loop
-/// take to settle, each radiating the water of the last one's profile: a
-/// probe of 2026-12-01 settled in four (6, 5, 1 and 0 iterations, the
-/// first from the skin).
+/// Calibration: the most outer passes the balance test lets Earth's loop
+/// take to settle, each radiating the water of the last one's profile, a
+/// margin over what was measured: after #877 (2026-12-02) Earth settles
+/// in four (7 iterations from the skin, then 4, 1 and 0).
 const SETTLING_PASSES: usize = 6;
 
 /// Definition: an iteration cap too small for any equilibrium to

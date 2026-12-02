@@ -32,7 +32,7 @@ mod tests;
 /// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".
 pub(crate) const RADIATIVE_MARGIN_K: f64 = 1e-6;
 
-/// Definition: the share by which a level's `σ = p / p_s` may exceed the
+/// Calibration: the share by which a level's `σ = p / p_s` may exceed the
 /// tropopause's and still count as at it ([`UpperProfile::reaches_tropopause`]),
 /// the rounding of `σ`: a column's levels are products of at most
 /// 1280 steps from its surface (the column's `MAX_LEVELS`), each rounded
@@ -64,6 +64,9 @@ pub struct UpperProfile {
 impl UpperProfile {
     /// The profile of levels at `pressure_bar`, from the ground up, whose
     /// temperatures are `temperature_k` and whose adiabat is `adiabat_k`.
+    /// The first level must be the ground: the switch reads σ against it
+    /// ([`UpperProfile::reaches_tropopause`]), so a profile cut above its
+    /// ground moves the switch.
     ///
     /// The tropopause is the lowest level from which every level up is
     /// warmer than the adiabat by more than [`RADIATIVE_MARGIN_K`]; with
@@ -71,7 +74,7 @@ impl UpperProfile {
     /// `max(T − adiabat, 0)`. The cold point is the first local minimum
     /// walking up from the tropopause: the last level of the run over
     /// which the temperature keeps falling (the tropopause itself when the
-    /// level above is no colder), as the probe of Wiki study 46 § 5 takes
+    /// level above is no colder), as the probe of Wiki study 46 § 2 takes
     /// it; a column that cools again above its stratopause (its mesosphere,
     /// or its top level, which holds all the air above it) keeps the lower
     /// minimum.
