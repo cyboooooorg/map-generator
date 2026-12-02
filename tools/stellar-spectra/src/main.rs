@@ -41,23 +41,6 @@ const ATLAS_GRAVITY: &str = "g40";
 /// Definition: metres per nanometre, a unit conversion.
 const M_PER_NM: f64 = 1e-9;
 
-/// Definition: the second radiation constant `h c / k`, m K (CODATA 2018,
-/// exact from the defined constants).
-const SECOND_RADIATION_M_K: f64 = 1.438_776_877e-2;
-
-/// Definition: the Sun's effective temperature, K, IAU 2015 Resolution
-/// B3: the black body that continues TSIS-1 past its last wavelength.
-const SUN_K: f64 = 5772.0;
-
-/// Definition: the stretch of TSIS-1 the continuation is scaled to, nm:
-/// its last 130 nm (a choice of study 35; the continuation carries about
-/// 2 % of the 0.2-5 µm light, and continuing with the PHOENIX Sun
-/// instead moves the shares below 400 and 300 nm by 1e-4).
-const TSIS_TAIL_NM: (f64, f64) = (2600.0, 2730.0);
-
-/// Definition: the step of the continuation's samples, m.
-const CONTINUATION_STEP_M: f64 = 1e-9;
-
 /// Definition: the hottest PHOENIX row, K; ATLAS9 takes over above it.
 const PHOENIX_TOP_K: f64 = 12_000.0;
 
@@ -267,20 +250,21 @@ fn atlas(dir: &Path) -> Result<Vec<Row>, String> {
     Ok(rows)
 }
 
-/// A black body's spectral radiance at `lambda_m` and `t_k`, up to a
-/// constant factor.
-fn planck(lambda_m: f64, t_k: f64) -> f64 {
-    lambda_m.powi(-5) / ((SECOND_RADIATION_M_K / (lambda_m * t_k)).exp() - 1.0)
-}
-
-/// The measured Sun on the bands: TSIS-1 HSRS at 1 nm resolution
-/// (Coddington et al. 2021), each sample a cell as [`bin`] takes it,
-/// continued past its last wavelength (2730 nm) to 5 µm by a 5772 K black
-/// body scaled to the data over [`TSIS_TAIL_NM`]. The data begin at
-/// 202 nm: the first band's 200-202 nm holds nothing (about 1e-5 of the
-/// light).
+/// The measured Sun on the bands, from the file at `path` (see
+/// [`tsis_cells`]).
 fn tsis(path: &Path) -> Result<Vec<f64>, String> {
     let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    tsis_cells(&text)
+}
+
+/// The measured Sun on the bands, from the text of TSIS-1 HSRS version 2's
+/// full spectrum binned at 1 nm (Coddington et al. 2023; LISIRD
+/// `tsis1_hsrs_binned_fs.csv`): a header line, then `wavelength (nm)`,
+/// the centre of a 1 nm bin, and `irradiance (W/m^2/nm)`, its mean
+/// spectral irradiance, per line. The bins are even, so each sample's cell
+/// in [`bin`] is its bin, centre ± 0.5 nm. The data span 0.115-200 µm:
+/// no continuation.
+fn tsis_cells(text: &str) -> Result<Vec<f64>, String> {
     let mut lambda_m = Vec::new();
     let mut flux = Vec::new();
     for line in text.lines().skip(1) {
@@ -296,23 +280,7 @@ fn tsis(path: &Path) -> Result<Vec<f64>, String> {
         lambda_m.push(next()? * M_PER_NM);
         flux.push(next()?);
     }
-    let last = *lambda_m.last().ok_or("TSIS-1: no data")?;
-    let (from, to) = (TSIS_TAIL_NM.0 * M_PER_NM, TSIS_TAIL_NM.1 * M_PER_NM);
-    let (mut data, mut body) = (0.0, 0.0);
-    for (l, f) in lambda_m.iter().zip(&flux) {
-        if (from..=to).contains(l) {
-            data += f;
-            body += planck(*l, SUN_K);
-        }
-    }
-    let scale = data / body;
-    let mut l = last + CONTINUATION_STEP_M;
-    while l < TO_M + CONTINUATION_STEP_M {
-        lambda_m.push(l);
-        flux.push(scale * planck(l, SUN_K));
-        l += CONTINUATION_STEP_M;
-    }
-    bin_cells(&lambda_m, &flux)
+    bin(&lambda_m, &flux).map_err(|e| format!("TSIS-1: {e}"))
 }
 
 /// The line that carries the bands' layout, which the science crate
@@ -326,10 +294,10 @@ fn bands_line() -> String {
 fn write_sun(shares: &[f64]) -> String {
     let mut out = String::from(
         "# The measured Sun on the shortwave's bands (tools/stellar-spectra, see\n\
-         # crates/science/data/SPECTRA.md): TSIS-1 HSRS at 1 nm (Coddington, O. M. et al.\n\
-         # 2021, Geophys. Res. Lett. 48, e2020GL091709, doi:10.1029/2020GL091709; LISIRD\n\
-         # tsis1_hsrs_1nm.csv), continued past 2730 nm by a 5772 K black body scaled to\n\
-         # the data over 2600-2730 nm. The tests' reference Sun, never the generator's.\n\
+         # crates/science/data/SPECTRA.md): TSIS-1 HSRS version 2, full spectrum binned\n\
+         # at 1 nm (Coddington, O. M. et al. 2023, Earth Space Sci. 10, e2022EA002637,\n\
+         # doi:10.1029/2022EA002637; LISIRD tsis1_hsrs_binned_fs.csv), vacuum\n\
+         # wavelengths. The Sun the table's ultraviolet is corrected to, and the tests'.\n\
          # columns: share_1 ... share_240, bluest first\n",
     );
     out.push_str(&bands_line());
@@ -396,7 +364,7 @@ fn run() -> Result<(), String> {
             .then(a.teff.total_cmp(&b.teff))
     });
     let table = write_table(&rows);
-    let sun = write_sun(&tsis(&raw.join("tsis/tsis1_hsrs_1nm.csv"))?);
+    let sun = write_sun(&tsis(&raw.join("tsis/tsis1_hsrs_binned_fs.csv"))?);
     for (path, text) in [(&out, &table), (&sun_out, &sun)] {
         if check {
             let committed =
@@ -426,6 +394,24 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tsis_cells_fill_each_band_by_overlap() {
+        // Definition: 1 nm cells of flux 1, centres 115.5 to 5099.5 nm (the
+        // layout of TSIS-1 HSRS v2's binned file): each band holds its
+        // width, and nothing below 200 nm leaks into the first band.
+        let mut text =
+            String::from("wavelength (nm),irradiance (W/m^2/nm),uncertainty (W/m^2/nm)\n");
+        for i in 115..5100 {
+            text.push_str(&format!("{i}.5,1.0,0.0\n"));
+        }
+        let shares = tsis_cells(&text).unwrap();
+        let total = (TO_M - FROM_M) / M_PER_NM;
+        for (b, s) in shares.iter().enumerate() {
+            let width = (band_edge_m(b + 1) - band_edge_m(b)) / M_PER_NM;
+            assert!((s - width / total).abs() < 1e-9, "band {b}");
+        }
+    }
 
     #[test]
     fn a_flat_spectrum_fills_each_band_by_its_width() {

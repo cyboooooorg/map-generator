@@ -48,8 +48,9 @@ It fetches:
   `https://archive.stsci.edu/hlsps/reference-atlases/cdbs/grid/ck04models/`:
   13 000 to 27 000 K by 1000 K, at the same metallicities (`ckm10`,
   `ckm05`, `ckp00`, `ckp05`).
-- The measured Sun, TSIS-1 HSRS at 1 nm (Coddington et al. 2021), from
-  LISIRD: `https://lasp.colorado.edu/lisird/latis/dap/tsis1_hsrs_1nm.csv`.
+- The measured Sun, TSIS-1 HSRS version 2's full spectrum binned at
+  1 nm (Coddington et al. 2023), from LISIRD:
+  `https://lasp.colorado.edu/lisird/latis/dap/tsis1_hsrs_binned_fs.csv`.
 
 One surface gravity per temperature range, a choice of study 35 near
 the main-sequence log g at mid-life in the stellar tables of
@@ -100,8 +101,9 @@ significant digits; the science crate renormalises after interpolating.
 Each file carries a `bands` line (their number and their outer edges,
 m), which the science crate checks against its own bands.
 
-TSIS-1 ends at 2730 nm: past it the tool continues it to 5 µm with a
-5772 K black body scaled to the data over 2600-2730 nm (about 2 % of the
-0.2-5 µm light; continuing it with the PHOENIX Sun instead moves the
-shares below 400 and 300 nm by 1e-4). It begins at 202 nm, so the first
-band's 200-202 nm holds nothing.
+TSIS-1 HSRS version 2's full spectrum spans 0.115-200 µm in even 1 nm
+bins, so each sample's cell is its bin and no continuation is needed.
+Its wavelengths are in vacuum, as PHOENIX's are: in LISIRD's 0.005 nm
+product the cores of Na D2, Na D1 and Hα lie at 589.160, 589.757 and
+656.463 nm, their vacuum wavelengths (589.158, 589.756 and 656.461 nm in
+the NIST Atomic Spectra Database), 0.16 to 0.18 nm from the air ones.
