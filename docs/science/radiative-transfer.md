@@ -525,8 +525,11 @@ issue #852, Wiki study
 the climate's loop that calls it is part 2 of #852.
 
 - *The sweep* (`column_sweep`). Every level's up and down infrared flux
-  comes from one upward and one downward pass per band and g-point, the
-  Planck source linear in level, the diffusivity 1.66 and the random
+  comes from one upward and one downward pass per band and g-point,
+  $F_\uparrow(i+1) = F_\uparrow(i)\,t + \bar B\,(1 - t)$ with each
+  layer's transmission $t$ and its mean Planck flux
+  $\bar B = \tfrac12 (B_i + B_{i+1})$ (study 46 § 2 calls it "linear in
+  level"), the diffusivity 1.66 and the random
   overlap of `radiate`, with each bin's gases expanded as the product of
   their g-points. To stay cheap (16 ms rather than 1.5 s for Earth's
   air) the product keeps at most `KEY_GASES` = 3 gases per bin, takes
@@ -567,10 +570,14 @@ the climate's loop that calls it is part 2 of #852.
   condition of local radiative equilibrium is satisfied"), so that the
   troposphere still follows the surface.
   - *The cloud in the heating.* The cloud reflects sunlight at its top,
-    which cuts the heating under it by 21 to 23 % (1.4 to 1.8 W/m² per
-    layer from 0.65 to 1.03 bar on Earth with 300 DU), more than the
-    screen's back-radiation adds. **The mean Earth has no stable pocket
-    under its cloud.** Study 46's probe had one (+0.84 K at 0.78 bar)
+    which cuts the heating of each layer under it by 21 % (1.3 to
+    1.8 W/m² per layer from 0.65 to 1.03 bar on Earth with 300 DU). The
+    screen's back-radiation adds 7.6 to 9.7 W/m² of infrared to each
+    level under it against a clear sky, but on the adiabat each of those
+    levels still loses more to the infrared than the shaded Sun gives
+    it: the closest, 0.816 bar, is 0.34 W/m² short of a pocket (0.39
+    before #877). **The mean Earth has no stable pocket under its
+    cloud.** Study 46's probe had one (+0.84 K at 0.78 bar)
     only because it left the clouds out of the sunlight; it is a
     correction of § 9, made when the code was ported. Rule C stays for
     the cases where a pocket remains. The other planets' pockets (the
@@ -1812,6 +1819,13 @@ the Bond albedo are there too (change 2b-2).
     on 2026-11-30), bounded by the saturation over ice at each level,
     so that the floor never puts in more water than a cold trap can
     hold.
+  - *The sweep's bins left out and its tail band.* The bins a cold
+    column cannot send out (`summed_bins`) and the band beyond the
+    table are the ground's, clear, in the sweep, as `radiate` takes them
+    for a column that leaves bins out. A column warm enough to sum every
+    bin has `radiate` send its tail through the near infrared's
+    absorption (`beyond`); the sweep leaves it clear. The difference was
+    not measured on a hot column.
   - *The lower stratosphere.* Earth's equilibrium is 14.2 K under the
     U.S. Standard Atmosphere at 0.1 bar (13.2 K before #877), outside the
     5 to 10 K of study 46 § 7; accepted by the user on 2026-12-01, not

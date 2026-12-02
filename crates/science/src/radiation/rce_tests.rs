@@ -277,11 +277,11 @@ fn earths_stratopause_is_rfmips_global_mean() {
 /// clouds black in the infrared; Wiki study 46 § 9).
 ///
 /// The stable pocket the study's probe found under the screen is not
-/// asserted: the screen adds 7.6 to 9.7 W/m² of infrared to each layer
-/// under it against a clear sky, but with its shade (1.4 to 1.8 W/m² less
-/// sunlight per layer) those layers stay net losers on the adiabat (0.39
-/// W/m² short at 0.816 bar), so the mean Earth has no pocket (study 46
-/// § 9, corrected 2026-12-01).
+/// asserted: the screen adds 7.6 to 9.7 W/m² of infrared to each level
+/// under it against a clear sky, but with its shade (1.3 to 1.8 W/m² less
+/// sunlight per layer, 21 %) those levels stay net losers on the adiabat
+/// (0.34 W/m² short at 0.816 bar after #877, 0.39 before), so the mean
+/// Earth has no pocket (study 46 § 9, corrected 2026-12-01).
 #[test]
 fn the_cloud_screen_sends_heat_down_to_the_air_under_it() {
     let earth = earth();
