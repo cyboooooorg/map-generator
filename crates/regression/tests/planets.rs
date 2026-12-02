@@ -12,7 +12,7 @@ use std::collections::BTreeSet;
 use std::f64::consts::TAU;
 
 use regression::{LoggedRead, Reference, digest, reference_requests, references};
-use science::constants::DAY;
+use science::constants::{DAY, ZERO_CELSIUS};
 use science::energy_balance::diffusion::EARTH_ANGULAR_VELOCITY;
 use science::energy_balance::moisture::latent_heat;
 use science::escape::MIN_ENVELOPE;
@@ -28,8 +28,8 @@ use timeline::{
     SystemNumber, Timeline, Trace, ZONAL_BANDS, ZonalClimate,
 };
 use world::climate::{
-    BAND_WIDTH, ClimateError, Forcing, SEA_ICE, TEMPERATURE_RANGE, band_value, fields, seasons,
-    steps,
+    BAND_WIDTH, ClimateError, Forcing, SEA_ICE, TEMPERATURE_RANGE, band_value, fields, halves,
+    koppen, precipitation, seasons, steps, wetness,
 };
 use world::fields::Values;
 use world::grid::Grid;
@@ -109,10 +109,76 @@ fn the_reference_planets() {
     the_seasonal_solve_runs_once_per_planet();
     the_diffusion_reads_the_surface_temperature();
     the_earth_like_profile();
+    every_land_cell_has_a_class();
     every_water_sea_has_a_water_cycle();
     the_water_cycle_balances();
     the_water_node_cites_its_causes();
     the_earth_like_water_cycle();
+}
+
+/// Every land cell of every reference planet has a Köppen class, the sea
+/// has none, and a class that is not B (codes 4 to 7) sits in the group
+/// the temperature reduction gives: A iff the coldest step is at least
+/// 18 C, else E iff the warmest is at most 10 C, else C iff the coldest
+/// is above 0 C, else D.
+fn every_land_cell_has_a_class() {
+    let grid = Grid::new(CHECK_GRID);
+    let mut checked = 0;
+    for (_, r, placement, state, _) in planets() {
+        let Ok(forcing) = Forcing::read(state) else {
+            continue;
+        };
+        let radius = Metre::from(*state.bulk.radius.value());
+        let cells = grid.cell_count();
+        let height = vec![0.0_f32; cells];
+        let sea: Vec<u8> = (0..cells).map(|k| (k % 2) as u8).collect();
+        let Some(rain) = precipitation(&forcing, &grid, radius, &height, &sea) else {
+            continue;
+        };
+        let map = steps(&forcing, &grid, radius, &height, &sea);
+        let seasons = seasons(&map, *state.orbit.period.value()).unwrap();
+        let (_, field) = koppen(
+            &seasons,
+            &wetness(&rain),
+            &halves(&rain, &seasons.summer),
+            &sea,
+        );
+        let Values::U8(class) = &field.values else {
+            panic!("the class is u8")
+        };
+        let name = name(r, placement);
+        for k in 0..cells {
+            let code = class[k];
+            if sea[k] == 1 {
+                assert_eq!(code, 0, "{name}: sea cell {k} has class {code}");
+                continue;
+            }
+            assert!(
+                (1..=30).contains(&code),
+                "{name}: land cell {k} has class {code}"
+            );
+            if (4..=7).contains(&code) {
+                continue;
+            }
+            let cold = f64::from(seasons.coldest[k]) - ZERO_CELSIUS;
+            let hot = f64::from(seasons.warmest[k]) - ZERO_CELSIUS;
+            let group = if cold >= 18.0 {
+                1..=3
+            } else if hot <= 10.0 {
+                29..=30
+            } else if cold > 0.0 {
+                8..=16
+            } else {
+                17..=28
+            };
+            assert!(
+                group.contains(&code),
+                "{name}: cell {k} (coldest {cold:.1} C, warmest {hot:.1} C) has class {code}, not in {group:?}"
+            );
+        }
+        checked += 1;
+    }
+    assert!(checked > 0, "no reference planet has a water cycle");
 }
 
 /// The pinned digests of the reference systems (a regression net, not a
