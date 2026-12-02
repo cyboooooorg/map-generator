@@ -14,7 +14,7 @@ use catalogue::{
     CacheKey, Engines, StoredSystem, SystemId, SystemRepository, TimelineCache, WorldCache,
     WorldKey,
 };
-use science::units::Metre;
+use science::units::{Day, Metre};
 use system::{ENGINE_VERSION, Inputs};
 use timeline::{BodyState, Code, Designation, EngineVersion, Seed, Timeline};
 use world::climate::{self, ClimateError, Forcing};
@@ -302,6 +302,7 @@ where
                             radius,
                             &height.values,
                             &sea.values,
+                            *state.orbit.period.value(),
                         )?
                         .1,
                     );
@@ -319,6 +320,7 @@ where
                 radius,
                 &relief.height.values,
                 &relief.sea.values,
+                *state.orbit.period.value(),
             )?;
             notes.extend(said);
             let mut world = World::new(grid, key.body, key.keyframe, key.engine, key.world);
@@ -368,7 +370,8 @@ type Outcome = (Vec<(FieldId, Field)>, Vec<String>);
 
 /// The climate fields of a relief and the notes of what left them out:
 ///
-/// - the four of [`climate::fields`], or none when the keyframe has no
+/// - the six of [`climate::fields`] (`year` is the orbital period, which
+///   the warm season reads), or none when the keyframe has no
 ///   zonal climate (no note here: the caller reports it) or a temperature
 ///   leaves the stored range (the note is the error's code);
 /// - the three of [`climate::precipitation_fields`] when the keyframe has
@@ -386,6 +389,7 @@ fn climate_outcome(
     radius: Metre,
     height: &Values,
     sea: &Values,
+    year: Day,
 ) -> Result<Outcome, CliError> {
     let forcing = match forcing {
         Ok(forcing) => forcing,
@@ -396,17 +400,19 @@ fn climate_outcome(
         unreachable!("the relief stores its height as f32 and its sea mask as u8")
     };
     let steps = climate::steps(&forcing, grid, radius, height, sea);
-    let (mut fields, mut notes) = match climate::fields(&steps, &forcing, grid, sea) {
-        Ok(fields) => (Vec::from(fields), Vec::new()),
-        Err(error @ ClimateError::TemperatureOutOfRange { .. }) => {
-            (Vec::new(), vec![error.to_string()])
-        }
-        Err(error) => return Err(CliError::Climate(error)),
-    };
+    let seasons = climate::seasons(&steps, year);
+    let (mut fields, mut notes) =
+        match seasons.and_then(|seasons| climate::fields(&seasons, &forcing, grid, sea)) {
+            Ok(fields) => (Vec::from(fields), Vec::new()),
+            Err(error @ ClimateError::TemperatureOutOfRange { .. }) => {
+                (Vec::new(), vec![error.to_string()])
+            }
+            Err(error) => return Err(CliError::Climate(error)),
+        };
     match climate::precipitation(&forcing, grid, radius, height, sea) {
         None => notes.push(ClimateError::NoWaterCycle.to_string()),
         Some(rain) => {
-            let (rain_fields, cells) = climate::precipitation_fields(&rain);
+            let (rain_fields, cells) = climate::precipitation_fields(&climate::wetness(&rain));
             fields.extend(rain_fields);
             if cells > 0 {
                 notes.push(ClimateError::PrecipitationClamped { cells }.to_string());
@@ -608,7 +614,7 @@ mod tests {
     }
 
     #[test]
-    fn a_zonal_climate_gives_the_four_climate_fields() {
+    fn a_zonal_climate_gives_the_six_climate_fields() {
         let grid = Grid::new(1);
         let relief = flat_relief(&grid);
         let forcing = uniform_forcing(280.0, 285.0, 0.0065);
@@ -622,6 +628,8 @@ mod tests {
                 climate::MEAN,
                 climate::WARMEST,
                 climate::COLDEST,
+                climate::SUMMER,
+                climate::WARM_SEASON,
                 climate::SEA_ICE
             ]
         );
@@ -674,6 +682,8 @@ mod tests {
             climate::MEAN,
             climate::WARMEST,
             climate::COLDEST,
+            climate::SUMMER,
+            climate::WARM_SEASON,
             climate::SEA_ICE,
         ];
         assert_eq!(
@@ -774,6 +784,7 @@ mod tests {
             Metre(6.371e6),
             &relief.height.values,
             &relief.sea.values,
+            Day(365.25),
         )
     }
 

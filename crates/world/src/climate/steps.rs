@@ -39,6 +39,16 @@ impl Steps {
     pub fn cell_count(&self) -> usize {
         self.cells
     }
+
+    /// Steps of `cells` cells whose cell `k` at step `s` is `kelvin(s, k)`.
+    #[cfg(test)]
+    pub(crate) fn from_fn(cells: usize, kelvin: impl Fn(usize, usize) -> f32) -> Self {
+        let kelvin = (0..SEASON_STEPS)
+            .flat_map(|s| (0..cells).map(move |k| (s, k)))
+            .map(|(s, k)| kelvin(s, k))
+            .collect();
+        Steps { cells, kelvin }
+    }
 }
 
 /// The factor `w(d) / ⟨w⟩` of each cell's seasonal swing: on a land cell

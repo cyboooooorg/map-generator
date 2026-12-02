@@ -11,6 +11,7 @@
 
 mod fields;
 mod rain;
+mod seasons;
 mod steps;
 mod terrain;
 mod wind;
@@ -24,10 +25,14 @@ use science::units::{Bar, MetrePerSecondSquared};
 use timeline::{Atmosphere, Gas, IceEdge, PlanetState, SeasonalProfile, ZONAL_BANDS, ZonalWater};
 
 pub use fields::{
-    COLDEST, MEAN, PRECIPITATION_DRIEST, PRECIPITATION_MEAN, PRECIPITATION_RANGE,
-    PRECIPITATION_WETTEST, SEA_ICE, TEMPERATURE_RANGE, WARMEST, fields, precipitation_fields,
+    COLDEST, KOPPEN, MEAN, PRECIPITATION_DRIEST, PRECIPITATION_MEAN, PRECIPITATION_RANGE,
+    PRECIPITATION_SUMMER_DRIEST, PRECIPITATION_SUMMER_MEAN, PRECIPITATION_SUMMER_WETTEST,
+    PRECIPITATION_WETTEST, PRECIPITATION_WINTER_DRIEST, PRECIPITATION_WINTER_WETTEST, SEA_ICE,
+    SUMMER, TEMPERATURE_RANGE, WARM_SEASON, WARMEST, fields, half_fields, koppen,
+    precipitation_fields,
 };
 pub use rain::{Rain, precipitation};
+pub use seasons::{Halves, Seasons, Wetness, halves, seasons, wetness};
 pub use steps::{Steps, coast_factors, steps};
 pub use terrain::local_rise;
 pub use wind::{Upwind, upwind};

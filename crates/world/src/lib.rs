@@ -27,8 +27,10 @@ use timeline::EngineVersion;
 /// wet world's highland ranges stand on the thick crust only, #636); 5
 /// stores the temperatures over 20 to 4300 K instead of 20 to 3000 K
 /// (#841); 6 stores the precipitation: mean, wettest and driest step (W3b,
-/// #798).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(6);
+/// #798); 7 stores the seasonal statistics (the summer half, the warm
+/// season, the precipitation of each half) and the Köppen-Geiger class
+/// (#861).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(7);
 
 pub use error::WorldError;
 pub use fields::{Field, FieldId, Storage, Values, World};

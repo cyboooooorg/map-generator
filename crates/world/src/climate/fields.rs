@@ -1,10 +1,14 @@
 //! The stored climate fields: the mean, warmest and coldest temperature
-//! of each cell over the season steps, and the sea ice. They are laid
-//! out from [`Steps`], the one place a cell's temperature is computed.
+//! of each cell over the season steps, its summer half and warm season,
+//! the sea ice, the precipitation of the year and of each half, and the
+//! Köppen-Geiger class. They are laid out from the reductions of
+//! [`super::seasons`], the one place a cell's statistics are computed;
+//! [`Steps`] is the one place its temperature is.
 
-use timeline::{Code, IceEdge, SEASON_STEPS};
+use timeline::{Code, IceEdge};
 
-use super::{ClimateError, Forcing, Rain, Steps};
+use super::seasons::{Halves, Seasons, Wetness, classes};
+use super::{ClimateError, Forcing};
 use crate::fields::{Field, FieldId, Storage, Values};
 use crate::grid::Grid;
 
@@ -25,6 +29,32 @@ pub const PRECIPITATION_WETTEST: &str = "climate.precipitation.wettest";
 
 /// The code of the driest step precipitation of each cell, kg m⁻² s⁻¹.
 pub const PRECIPITATION_DRIEST: &str = "climate.precipitation.driest";
+
+/// The code of the summer half of each cell: 0 when steps 0 to 5 are the
+/// warmer, 1 when steps 6 to 11 are.
+pub const SUMMER: &str = "climate.summer";
+
+/// The code of the time above 10 °C of each cell, days.
+pub const WARM_SEASON: &str = "climate.warm-season";
+
+/// The code of the mean precipitation of the summer half, kg m⁻² s⁻¹.
+pub const PRECIPITATION_SUMMER_MEAN: &str = "climate.precipitation.summer-mean";
+
+/// The code of the driest step precipitation of the summer half.
+pub const PRECIPITATION_SUMMER_DRIEST: &str = "climate.precipitation.summer-driest";
+
+/// The code of the wettest step precipitation of the summer half.
+pub const PRECIPITATION_SUMMER_WETTEST: &str = "climate.precipitation.summer-wettest";
+
+/// The code of the driest step precipitation of the winter half.
+pub const PRECIPITATION_WINTER_DRIEST: &str = "climate.precipitation.winter-driest";
+
+/// The code of the wettest step precipitation of the winter half.
+pub const PRECIPITATION_WINTER_WETTEST: &str = "climate.precipitation.winter-wettest";
+
+/// The code of the Köppen-Geiger class: 0 on the sea, 1 to 30 on land
+/// (`science::koppen::Class::code`).
+pub const KOPPEN: &str = "climate.koppen";
 
 /// The code of the sea ice: 1 on a sea cell inside the ice edge, 0
 /// elsewhere.
@@ -55,131 +85,164 @@ pub const TEMPERATURE_RANGE: (f32, f32) = (20.0, science::steam::PUBLISHED_SURFA
 /// A value past the top is clamped to it and counted: the CLI notes it.
 pub const PRECIPITATION_RANGE: (f32, f32) = (0.0, (9300.0 / (31.0 * 86_400.0)) as f32);
 
-fn in_range(kelvin: f32) -> bool {
-    // NaN fails both comparisons.
-    kelvin >= TEMPERATURE_RANGE.0 && kelvin <= TEMPERATURE_RANGE.1
-}
-
 /// The stored climate fields of `grid`, in the order [`MEAN`],
-/// [`WARMEST`], [`COLDEST`], [`SEA_ICE`]. The three temperatures are
-/// `f32` stored in 16 bits over [`TEMPERATURE_RANGE`]; the sea ice is
-/// `u8`, categorical, stored exactly: 1 on a sea cell (`sea` is 1) inside
-/// the ice edge of `forcing`, with `x = sin φ` of the cell: `|x| ≥ x_edge`
-/// for a cap, `|x| ≤ x_edge` for a belt, every sea cell for a global
-/// edge, none without ice.
+/// [`WARMEST`], [`COLDEST`], [`SUMMER`], [`WARM_SEASON`], [`SEA_ICE`].
+/// The three temperatures are `f32` stored in 16 bits over
+/// [`TEMPERATURE_RANGE`]; the warm season is `f32` stored exactly, in
+/// days; the summer half and the sea ice are `u8`, categorical, stored
+/// exactly. The sea ice is 1 on a sea cell (`sea` is 1) inside the ice
+/// edge of `forcing`, with `x = sin φ` of the cell: `|x| ≥ x_edge` for a
+/// cap, `|x| ≤ x_edge` for a belt, every sea cell for a global edge, none
+/// without ice.
 ///
 /// # Errors
 ///
-/// [`ClimateError::TemperatureOutOfRange`] on the first cell with a step
-/// temperature outside [`TEMPERATURE_RANGE`] or not a number;
 /// [`ClimateError::UnknownIceEdge`] for an ice edge of an unknown kind.
 ///
 /// # Panics
 ///
-/// When `steps` or `sea` does not hold one value per cell of `grid`.
+/// When `seasons` or `sea` does not hold one value per cell of `grid`.
 pub fn fields(
-    steps: &Steps,
+    seasons: &Seasons,
     forcing: &Forcing,
     grid: &Grid,
     sea: &[u8],
-) -> Result<[(FieldId, Field); 4], ClimateError> {
+) -> Result<[(FieldId, Field); 6], ClimateError> {
     let cells = grid.cell_count();
-    assert_eq!(steps.cell_count(), cells, "one temperature per cell");
+    assert_eq!(seasons.mean.len(), cells, "one temperature per cell");
     assert_eq!(sea.len(), cells, "one sea flag per cell");
-    let mut mean = Vec::with_capacity(cells);
-    let mut warmest = Vec::with_capacity(cells);
-    let mut coldest = Vec::with_capacity(cells);
-    for cell in 0..cells {
-        let (mut sum, mut hot, mut cold) = (0.0_f64, f32::MIN, f32::MAX);
-        for step in 0..SEASON_STEPS {
-            let kelvin = steps.at(step, cell);
-            if !in_range(kelvin) {
-                return Err(ClimateError::TemperatureOutOfRange { cell, kelvin });
-            }
-            sum += f64::from(kelvin);
-            hot = hot.max(kelvin);
-            cold = cold.min(kelvin);
-        }
-        mean.push((sum / SEASON_STEPS as f64) as f32);
-        warmest.push(hot);
-        coldest.push(cold);
-    }
     let mut ice = Vec::with_capacity(cells);
     for (k, &flag) in sea.iter().enumerate() {
         ice.push(u8::from(
             flag == 1 && iced(forcing.ice_edge, grid.point(k)[2])?,
         ));
     }
-    let temperature = |v: Vec<f32>| Field {
-        values: Values::F32(v),
+    let temperature = |v: &[f32]| Field {
+        values: Values::F32(v.to_vec()),
         categorical: false,
         storage: Storage::U16 {
             min: TEMPERATURE_RANGE.0,
             max: TEMPERATURE_RANGE.1,
         },
     };
-    let id = |code: &'static str| FieldId(Code::of(code));
+    let exact = |values| Field {
+        values,
+        categorical: true,
+        storage: Storage::Exact,
+    };
     Ok([
-        (id(MEAN), temperature(mean)),
-        (id(WARMEST), temperature(warmest)),
-        (id(COLDEST), temperature(coldest)),
+        (id(MEAN), temperature(&seasons.mean)),
+        (id(WARMEST), temperature(&seasons.warmest)),
+        (id(COLDEST), temperature(&seasons.coldest)),
+        (id(SUMMER), exact(Values::U8(seasons.summer.clone()))),
         (
-            id(SEA_ICE),
+            id(WARM_SEASON),
             Field {
-                values: Values::U8(ice),
-                categorical: true,
+                values: Values::F32(seasons.warm_days.clone()),
+                categorical: false,
                 storage: Storage::Exact,
             },
         ),
+        (id(SEA_ICE), exact(Values::U8(ice))),
     ])
 }
 
-/// The stored precipitation fields of `rain`, in the order
-/// [`PRECIPITATION_MEAN`], [`PRECIPITATION_WETTEST`],
-/// [`PRECIPITATION_DRIEST`]: the mean over the season steps (the average
-/// [`MEAN`] takes), the largest step and the smallest step of each cell,
-/// `f32` stored in 16 bits over [`PRECIPITATION_RANGE`]. A value past the
-/// top of the range is clamped to it; the second item is the number of
-/// cells where one was.
-pub fn precipitation_fields(rain: &Rain) -> ([(FieldId, Field); 3], usize) {
-    let cells = rain.cell_count();
+fn id(code: &'static str) -> FieldId {
+    FieldId(Code::of(code))
+}
+
+/// A precipitation field: `f32` in 16 bits over [`PRECIPITATION_RANGE`],
+/// clamped to its top.
+fn rain_field(v: &[f32]) -> Field {
     let top = PRECIPITATION_RANGE.1;
-    let mut mean = Vec::with_capacity(cells);
-    let mut wettest = Vec::with_capacity(cells);
-    let mut driest = Vec::with_capacity(cells);
-    let mut clamped = 0;
-    for cell in 0..cells {
-        let (mut sum, mut wet, mut dry) = (0.0_f64, f32::MIN, f32::MAX);
-        for step in 0..SEASON_STEPS {
-            let flux = rain.at(step, cell);
-            sum += f64::from(flux);
-            wet = wet.max(flux);
-            dry = dry.min(flux);
-        }
-        let average = (sum / SEASON_STEPS as f64) as f32;
-        // The wettest step is the largest value of the cell: it is
-        // stored at the top step when within half a step of it.
-        clamped += usize::from(Storage::is_stored_at_top(PRECIPITATION_RANGE.0, top, wet));
-        mean.push(average.min(top));
-        wettest.push(wet.min(top));
-        driest.push(dry.min(top));
-    }
-    let field = |v: Vec<f32>| Field {
-        values: Values::F32(v),
+    Field {
+        values: Values::F32(v.iter().map(|&x| x.min(top)).collect()),
         categorical: false,
         storage: Storage::U16 {
             min: PRECIPITATION_RANGE.0,
             max: top,
         },
-    };
-    let id = |code: &'static str| FieldId(Code::of(code));
+    }
+}
+
+/// The stored precipitation fields of the year, in the order
+/// [`PRECIPITATION_MEAN`], [`PRECIPITATION_WETTEST`],
+/// [`PRECIPITATION_DRIEST`]: the mean over the season steps (the average
+/// [`MEAN`] takes), the largest step and the smallest step of each cell,
+/// `f32` stored in 16 bits over [`PRECIPITATION_RANGE`]. A value past the
+/// top of the range is clamped to it; the second item is the number of
+/// cells where the wettest step was (a half's wettest is never above the
+/// year's, so it covers [`half_fields`]).
+pub fn precipitation_fields(wetness: &Wetness) -> ([(FieldId, Field); 3], usize) {
+    let (low, top) = PRECIPITATION_RANGE;
+    // The wettest step is the largest value of the cell: it is stored at
+    // the top step when within half a step of it.
+    let clamped = wetness
+        .wettest
+        .iter()
+        .filter(|&&wet| Storage::is_stored_at_top(low, top, wet))
+        .count();
     (
         [
-            (id(PRECIPITATION_MEAN), field(mean)),
-            (id(PRECIPITATION_WETTEST), field(wettest)),
-            (id(PRECIPITATION_DRIEST), field(driest)),
+            (id(PRECIPITATION_MEAN), rain_field(&wetness.mean)),
+            (id(PRECIPITATION_WETTEST), rain_field(&wetness.wettest)),
+            (id(PRECIPITATION_DRIEST), rain_field(&wetness.driest)),
         ],
         clamped,
+    )
+}
+
+/// The stored precipitation fields of the two halves, in the order
+/// [`PRECIPITATION_SUMMER_MEAN`], [`PRECIPITATION_SUMMER_DRIEST`],
+/// [`PRECIPITATION_SUMMER_WETTEST`], [`PRECIPITATION_WINTER_DRIEST`],
+/// [`PRECIPITATION_WINTER_WETTEST`], stored and clamped like
+/// [`precipitation_fields`].
+pub fn half_fields(halves: &Halves) -> [(FieldId, Field); 5] {
+    [
+        (
+            id(PRECIPITATION_SUMMER_MEAN),
+            rain_field(&halves.summer_mean),
+        ),
+        (
+            id(PRECIPITATION_SUMMER_DRIEST),
+            rain_field(&halves.summer_driest),
+        ),
+        (
+            id(PRECIPITATION_SUMMER_WETTEST),
+            rain_field(&halves.summer_wettest),
+        ),
+        (
+            id(PRECIPITATION_WINTER_DRIEST),
+            rain_field(&halves.winter_driest),
+        ),
+        (
+            id(PRECIPITATION_WINTER_WETTEST),
+            rain_field(&halves.winter_wettest),
+        ),
+    ]
+}
+
+/// The Köppen-Geiger class of each cell, `u8`, categorical, stored
+/// exactly: 0 on the sea (`sea` is 1), the class of
+/// `science::koppen::classify` on land.
+///
+/// # Panics
+///
+/// When an input does not hold one value per cell of `sea`.
+pub fn koppen(
+    seasons: &Seasons,
+    wetness: &Wetness,
+    halves: &Halves,
+    sea: &[u8],
+) -> (FieldId, Field) {
+    let class = classes(seasons, wetness, halves, sea);
+    (
+        id(KOPPEN),
+        Field {
+            values: Values::U8(class),
+            categorical: true,
+            storage: Storage::Exact,
+        },
     )
 }
 

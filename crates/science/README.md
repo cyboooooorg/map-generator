@@ -178,14 +178,6 @@ Earth's air and the runaway albedo. `science::snowball`:
 `SNOWBALL_WARM_BAR` and the snowball chance. The solver that uses them is
 `system::planet::climate`.
 
-## Climate classes
-
-`science::koppen`: the 30 Köppen-Geiger classes of Beck et al. (2023),
-coded 1 to 30 in their legend's order (`Class`), `classify` on a cell's
-seasonal statistics (`Cell`), and `warm_days`, the warm season as a
-duration on a year that is not Earth's; see [climate
-classes](../../docs/science/climate-classes.md#in-the-app).
-
 ## Radiation
 
 `science::radiation::column`: `outgoing_longwave` (a column's infrared: the

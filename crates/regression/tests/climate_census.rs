@@ -10,7 +10,7 @@ use science::units::Metre;
 use timeline::{BodyState, SEASON_STEPS, ZONAL_BANDS};
 use world::Values;
 use world::climate::{
-    BAND_WIDTH, Forcing, band_of, coast_factors, precipitation, precipitation_fields,
+    BAND_WIDTH, Forcing, band_of, coast_factors, precipitation, precipitation_fields, wetness,
 };
 use world::grid::Grid;
 use world::relief::generate;
@@ -179,7 +179,7 @@ fn the_precipitation_census() {
                     );
                 }
             }
-            let (_, clamped) = precipitation_fields(&rain);
+            let (_, clamped) = precipitation_fields(&wetness(&rain));
             let land = kinds
                 .iter()
                 .map(|k| k[0])

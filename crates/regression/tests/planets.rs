@@ -28,7 +28,8 @@ use timeline::{
     SystemNumber, Timeline, Trace, ZONAL_BANDS, ZonalClimate,
 };
 use world::climate::{
-    BAND_WIDTH, ClimateError, Forcing, SEA_ICE, TEMPERATURE_RANGE, band_value, fields, steps,
+    BAND_WIDTH, ClimateError, Forcing, SEA_ICE, TEMPERATURE_RANGE, band_value, fields, seasons,
+    steps,
 };
 use world::fields::Values;
 use world::grid::Grid;
@@ -975,7 +976,9 @@ fn the_map_mean_matches_the_global_mean() {
         let some_step_outside = (0..SEASON_STEPS)
             .flat_map(|st| (0..grid.cell_count()).map(move |k| (st, k)))
             .any(|(st, k)| !(low..=high).contains(&map.at(st, k)));
-        match fields(&map, &forcing, &grid, &sea) {
+        match seasons(&map, *state.orbit.period.value())
+            .and_then(|seasons| fields(&seasons, &forcing, &grid, &sea))
+        {
             Ok(_) => {
                 in_range.push(name(r, placement));
                 assert!(!some_step_outside, "{}", name(r, placement));
@@ -1069,8 +1072,9 @@ fn the_sea_ice_bounds_its_zone() {
         let height = vec![0.0_f32; cells];
         let sea = vec![1_u8; cells];
         let map = steps(&forcing, &grid, radius, &height, &sea);
-        let stored = fields(&map, &forcing, &grid, &sea).unwrap();
-        let (_, ice) = &stored[3];
+        let seasons = seasons(&map, *state.orbit.period.value()).unwrap();
+        let stored = fields(&seasons, &forcing, &grid, &sea).unwrap();
+        let (_, ice) = &stored[5];
         let Values::U8(ice) = &ice.values else {
             panic!("the sea ice is u8")
         };
