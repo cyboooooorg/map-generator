@@ -285,8 +285,9 @@ opacity 0.15; streaks become slanted white lines every 3 px; outline
 
 Only the shared `<defs>` entries the drawing uses are written (a rocky
 planet has no lattice), so the bytes stay small. The sheen gradient
-ends at x = 280, so a sheen swatch at x = 320 shows its base colour
-only, as in the approved renders.
+lives in the space of the disc, so a swatch gets its own
+`sheen-swatch` gradient (object bounding box, same stops) and looks
+the same on every legend row (fixed after the branch review).
 
 - [ ] **Step 1: Write the failing tests** (integration file, plus unit
   tests in `texture.rs`):

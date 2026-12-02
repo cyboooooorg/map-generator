@@ -9,9 +9,9 @@ use timeline::{BodyState, Timeline};
 use crate::error::CliError;
 
 /// Writes the cross-section of each body's present interior, drawn in
-/// `style`, under `out` (created when missing) and returns the paths, in the order of
-/// the timelines. A star without an interior profile is skipped; a
-/// timeline without a keyframe at its present fails with
+/// `style`, under `out` (created when missing) and returns the paths,
+/// in the order of the timelines. A star without an interior profile is
+/// skipped; a timeline without a keyframe at its present fails with
 /// `cli.world.no-present-keyframe`, before anything is written.
 pub fn write_all(
     out: &Path,

@@ -174,7 +174,7 @@ impl Texture {
             Self::Lattice(Def::LatticeV) => &[Def::Facets, Def::LatticeV],
             Self::Lattice(Def::LatticeVi) => &[Def::Facets, Def::LatticeVi],
             Self::Lattice(_) => &[Def::Facets, Def::LatticeVii],
-            Self::Sheen => &[Def::Sheen],
+            Self::Sheen => &[Def::Sheen, Def::SheenSwatch],
             Self::Bands(Def::BandsGas) => &[Def::BandsGas],
             Self::Bands(_) => &[Def::BandsLiquid],
             Self::Streaks | Self::None => &[],
@@ -195,6 +195,7 @@ enum Def {
     Cells,
     Facets,
     Sheen,
+    SheenSwatch,
     BandsGas,
     BandsLiquid,
     LatticeIh,
@@ -227,6 +228,7 @@ impl Def {
             Self::Cells => "cells",
             Self::Facets => "facets",
             Self::Sheen => "sheen",
+            Self::SheenSwatch => "sheen-swatch",
             Self::BandsGas => "bands-gas",
             Self::BandsLiquid => "bands-liquid",
             Self::LatticeIh => "lat-ih",
@@ -284,6 +286,7 @@ impl Def {
                 x2 = CENTRE_X + DISC,
                 y2 = TOP + 2.0 * DISC,
             ),
+            Self::SheenSwatch => r##"<linearGradient id="sheen-swatch" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0"/><stop offset="0.35" stop-color="#ffffff" stop-opacity="0.35"/><stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/></linearGradient>"##.to_owned(),
             Self::BandsGas | Self::BandsLiquid => {
                 let (r, opacity) = if self == Self::BandsGas {
                     (9, "0.22")
@@ -415,7 +418,9 @@ fn streaks(index: usize) -> String {
 }
 
 /// The legend swatch of `kind` whose top left corner is (`x`, `y`): its
-/// base tint, its texture, its outline.
+/// base tint, its texture, its outline. Textures drawn in the space of
+/// the disc (sheen, bands, streaks) get a swatch-sized equivalent, so a
+/// swatch looks the same on every legend row.
 pub(super) fn swatch(kind: Kind, x: f64, y: f64) -> String {
     let (base, ..) = kind.palette();
     let (left, top) = (px(x), px(y));
@@ -433,6 +438,9 @@ pub(super) fn swatch(kind: Kind, x: f64, y: f64) -> String {
                     px(y + SWATCH),
                 );
             }
+        }
+        Texture::Sheen => {
+            let _ = write!(out, r#"<rect {square} fill="url(#sheen-swatch)"/>"#);
         }
         Texture::Bands(def) => {
             let step = if def == Def::BandsGas { 9.0 } else { 5.0 };
@@ -494,6 +502,16 @@ mod tests {
         assert!(!ring.contains("filter="), "{ring}");
         assert!(!swatch(Kind::Unknown, 320.0, 91.0).contains("filter="));
         assert_eq!(defs(&[Kind::Unknown], 580.0).matches("<filter").count(), 0);
+    }
+
+    #[test]
+    fn a_sheen_swatch_is_the_same_on_every_legend_row() {
+        let strip = |svg: String| svg.replace("139", "Y").replace("259", "Y");
+        let high = swatch(Kind::LiquidIron, 320.0, 139.0);
+        let low = swatch(Kind::LiquidIron, 320.0, 259.0);
+        assert!(high.contains("url(#sheen-swatch)"), "{high}");
+        assert_eq!(strip(high), strip(low));
+        assert!(defs(&[Kind::Water], 580.0).contains(r#"id="sheen-swatch""#));
     }
 
     #[test]

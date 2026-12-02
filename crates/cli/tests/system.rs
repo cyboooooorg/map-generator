@@ -141,7 +141,7 @@ fn cross_sections_follow_the_chosen_style() {
         assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
         for entry in std::fs::read_dir(&cuts).unwrap() {
             let svg = std::fs::read_to_string(entry.unwrap().path()).unwrap();
-            assert_eq!(svg.contains("<feTurbulence"), textured, "{style:?}");
+            assert_eq!(svg.contains("url(#ring-"), textured, "{style:?}");
             assert_eq!(svg.contains("<defs>"), textured, "{style:?}");
         }
     }
