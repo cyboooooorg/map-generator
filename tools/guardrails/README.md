@@ -9,9 +9,12 @@ Keeps the workspace in the shape of the
   the domain crates (`science`, `timeline`, `system`, `world`,
   `catalogue`) have no external dependency unless listed; a crate missing
   from the allowlist fails, so a new crate is placed in the graph first.
-- **Science constants** (`src/constants.rs`): every numeric `const` or
-  `static` of `crates/science` has a doc comment starting with `Source:`,
-  `Calibration:` or `Definition:`.
+- **Sourced constants** (`src/constants.rs`): every numeric `const` or
+  `static` of `crates/science`, `crates/system` and `crates/world` has a
+  doc comment starting with `Source:`, `Calibration:` or `Definition:`,
+  and no `let` binds a bare number. In `system` and `world` the test code
+  (`*_tests.rs`, `tests.rs`, `#[cfg(test)]` modules) is skipped: its
+  seeds and grid sizes are not data.
 - **Science pages** (`src/science_pages.rs`): every article of
   `docs/science/` has a `## Sources` section holding at least one line;
   a page exempted for now (`EXEMPT`, with why) fails once it has one,

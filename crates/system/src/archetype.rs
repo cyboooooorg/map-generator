@@ -130,8 +130,9 @@ const fn host(mass: SolarMass, age: Option<Gyr>) -> Option<Host> {
     Some(Host { mass, age })
 }
 
-/// The 14 planet archetypes of `legacy-final`, by id. Moons are not
-/// here: they belong to T2. A fixed value is a zero-width range.
+/// Source: `legacy-final` `archetypes/*.toml`, the 14 planet archetypes
+/// by id. Moons are not here: they belong to T2. A fixed value is a
+/// zero-width range.
 static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
     (
         // Source: legacy-final archetypes/earth-like.toml

@@ -13,7 +13,8 @@ use timeline::Seed;
 
 use crate::ArchetypeId;
 
-/// The schema of [`Inputs`]: bumped when a stored input changes shape.
+/// Definition: the schema of [`Inputs`], a counter bumped when a stored
+/// input changes shape.
 pub const INPUTS_SCHEMA: u32 = 1;
 
 /// What is asked for: a whole system or a single body.
