@@ -196,8 +196,9 @@ from `data/ozone.tsv`, in every layer of the shortwave column since #851),
 `rayleigh`, `veils`, `methane::stratospheric_share`. The upper
 atmosphere (#852, [radiative transfer](../../docs/science/radiative-transfer.md),
 "The upper atmosphere's equilibrium"): `radiation::rce::solve_rce` turns a
-`Heating` into a `radiation::upper::UpperProfile` (or an `RceFailure`) from
-`column::skin_profile`; `albedo::upper_shortwave` gives the heating at every
+`Heating` into a `radiation::upper::UpperProfile` and the steps it took (or an
+`RceFailure`) from `column::skin_profile`; `UpperProfile::relaxed` pulls a
+profile toward the previous one at the same σ = p / p_s; `albedo::upper_shortwave` gives the heating at every
 level (`UpperLight`); `outgoing_longwave` and `surface_temperature` take an
 `upper: Option<&UpperProfile>`, `None` keeping the skin.
 `radiation::gases::PartialPressures` holds the eight gases of a column (N₂,

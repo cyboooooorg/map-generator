@@ -112,3 +112,39 @@ fn the_cold_point_is_the_first_minimum_above_the_tropopause() {
         (Bar(FIRST_MINIMUM.0), Kelvin(FIRST_MINIMUM.1))
     );
 }
+
+/// Definition: two radiative columns on the same σ grid over grounds of
+/// 1 and 2 bar (every level warmer than the 100 K adiabat): the σ grid.
+const RELAX_SIGMA: [f64; 3] = [1.0, 0.5, 0.1];
+
+/// Definition: the new column's temperatures, K.
+const RELAX_NEW_K: [f64; 3] = [300.0, 250.0, 210.0];
+
+/// Definition: the previous column's temperatures, K.
+const RELAX_OLD_K: [f64; 3] = [290.0, 240.0, 230.0];
+
+fn radiative(ground_bar: f64, temperature: &[f64]) -> UpperProfile {
+    UpperProfile::new(
+        RELAX_SIGMA.iter().map(|s| s * ground_bar).collect(),
+        temperature.to_vec(),
+        vec![100.0; 3],
+    )
+    .unwrap()
+}
+
+#[test]
+fn relaxing_by_one_keeps_the_new_profile() {
+    let new = radiative(2.0, &RELAX_NEW_K);
+    let old = radiative(1.0, &RELAX_OLD_K);
+    assert_eq!(new.relaxed(&old, 1.0), new);
+}
+
+#[test]
+fn relaxing_by_zero_keeps_the_old_temperatures() {
+    let new = radiative(2.0, &RELAX_NEW_K);
+    let old = radiative(1.0, &RELAX_OLD_K);
+    let relaxed = new.relaxed(&old, 0.0);
+    for (s, t) in RELAX_SIGMA.iter().zip(RELAX_OLD_K) {
+        assert_eq!(relaxed.at(s * 2.0), t);
+    }
+}

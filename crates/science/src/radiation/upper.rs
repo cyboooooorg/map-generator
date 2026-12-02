@@ -183,6 +183,46 @@ impl UpperProfile {
         (Bar(self.cold.0), Kelvin(self.cold.1))
     }
 
+    /// This profile pulled toward `previous` for the outer loop's
+    /// relaxation: on `self`'s levels, `T = T_prev(σ) + weight (T_self −
+    /// T_prev(σ))`, with `T_prev(σ)` the previous profile read at the same
+    /// `σ = p / p_s` of its own ground (the upper levels' temperatures and
+    /// the excess under the tropopause alike). `self`'s adiabat is kept: it
+    /// is the adiabat of the new surface. Where `σ` falls outside the
+    /// previous profile's levels, `self`'s temperature is kept. The cold
+    /// point is found again on the relaxed temperatures.
+    pub fn relaxed(&self, previous: &UpperProfile, weight: f64) -> UpperProfile {
+        let (own_ground, ground) = (self.surface().0, previous.surface().0);
+        let blend = |new: f64, old: f64| old + weight * (new - old);
+        let within = |sigma: f64, levels: &[f64]| match (levels.first(), levels.last()) {
+            (Some(&top), Some(&bottom)) => {
+                sigma * ground <= top * (1.0 + SIGMA_ROUNDING)
+                    && sigma * ground >= bottom * (1.0 - SIGMA_ROUNDING)
+            }
+            _ => false,
+        };
+        let mut relaxed = self.clone();
+        for (p, t) in self.pressure_bar.iter().zip(&mut relaxed.temperature_k) {
+            let sigma = p / own_ground;
+            if within(sigma, &previous.pressure_bar) {
+                *t = blend(*t, previous.at(sigma * ground));
+            }
+        }
+        for (p, e) in self.under_bar.iter().zip(&mut relaxed.excess_k) {
+            let sigma = p / own_ground;
+            if within(sigma, &previous.under_bar) {
+                *e = blend(*e, previous.excess_at(sigma * ground));
+            }
+        }
+        let (p, t) = (&relaxed.pressure_bar, &relaxed.temperature_k);
+        let mut cold = 0;
+        while cold + 1 < t.len() && t[cold + 1] < t[cold] {
+            cold += 1;
+        }
+        relaxed.cold = (p[cold], t[cold]);
+        relaxed
+    }
+
     /// A hash of the bits of every level, for the column's cache key: the
     /// same profile always gives the same number (no random keys).
     pub fn fingerprint(&self) -> u64 {

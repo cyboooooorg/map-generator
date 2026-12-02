@@ -138,7 +138,8 @@ pub enum RceFailure {
 /// with its upper profile), or without one under the profile of the
 /// column held at the skin `skin` ([`skin_profile`]); it is heated by
 /// `heating`, laid onto its layers by pressure. `Err(NoAir)` without air,
-/// `Err(NotConverged)` when the steps run out.
+/// `Err(NotConverged)` when the steps run out. Returns the profile with the
+/// steps taken.
 ///
 /// The column radiates the stratospheric water of its start, study 46
 /// § 5's `min(saturation, max(humidity law, r_min))` from the start's cold
@@ -153,7 +154,7 @@ pub fn solve_rce(
     gravity: MetrePerSecondSquared,
     heating: &Heating,
     previous: Option<&UpperProfile>,
-) -> Result<UpperProfile, RceFailure> {
+) -> Result<(UpperProfile, usize), RceFailure> {
     solve_rce_with(
         gases,
         ozone,
@@ -165,7 +166,6 @@ pub fn solve_rce(
         Profile::CLIMATE,
         MAX_ITERATIONS,
     )
-    .map(|(profile, _)| profile)
 }
 
 /// [`solve_rce`] on the column `profile` builds, with at most
