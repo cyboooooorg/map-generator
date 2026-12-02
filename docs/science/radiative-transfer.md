@@ -211,8 +211,8 @@ recognition, study 33; earlier pages quoted the formula from `climlab`
 and arXiv:2006.03098.) The app's column keeps the line and follows the
 moist adiabat instead of 6.5 K/km. Under its skin it ends the line at
 its cold trap instead of the 3 × 10⁻⁶ floor; under an upper profile it
-keeps the floor, bounded by the saturation ("The upper atmosphere's
-equilibrium", the cold trap).
+keeps the floor, bounded by the saturation, from the ground up ("The
+upper atmosphere's equilibrium", the cold trap).
 
 Kluft et al. (2019, §2b) give the same profile as Manabe & Wetherald's
 "Eq. (3)", a numbering the page followed for a while after study 32
@@ -616,10 +616,14 @@ the climate's loop that calls it is part 2 of #852.
   ```
 
   read at each level, the least kept up to the profile's cold point and
-  held above it. `r_min` is `R_MIN_MASS_SHARE`, 3 × 10⁻⁶ g/g, Manabe &
-  Wetherald's (1967, eq. 3) floor (above, "Water: saturation, humidity
-  and the limit"), converted to a volume share by the air's molar mass:
-  4.82 ppmv in Earth's air with its argon. On Earth-like airs the floor
+  held above it. Under the switch each level takes the same rule at its
+  own temperature (the adiabat plus the profile's excess), so the water
+  is continuous across the switch (Wiki study 49 § 1, the user's
+  decision of 2026-12-02; a departure, below). `r_min` is
+  `R_MIN_MASS_SHARE`, 3 × 10⁻⁶ g/g, Manabe & Wetherald's (1967, eq. 3)
+  floor (above, "Water: saturation, humidity and the limit"), converted
+  to a volume share by the air's molar mass: 4.82 ppmv in Earth's air
+  with its argon. On Earth-like airs the floor
   binds (the humidity law is zero above 2 % of the surface pressure), so
   the rule amounts to 4.82 ppmv wherever the cold point is warm enough
   to hold it; at a cold point of 146 K (the Earth without O₂) the ice
@@ -1844,6 +1848,24 @@ the Bond albedo are there too (change 2b-2).
     on 2026-11-30), bounded by the saturation over ice at each level,
     so that the floor never puts in more water than a cold trap can
     hold.
+  - *The floor in the upper troposphere.* Under an upper profile the
+    levels under the switch keep the floor too, wherever the humidity
+    law gives less: Manabe & Wetherald measured $r_{min}$ in the
+    stratosphere, and the column extends it down to the ground (a
+    departure, Wiki study 49 §§ 1 and 3, decided with the user on
+    2026-12-02). Without it the water jumped 8.1 times at the switch on
+    the tier-2 Earth-like planet (seed 7): 0.58 ppmv by the law just
+    under it, 4.71 ppmv by the floor at and above it. Since the
+    equilibrium radiates the water of the profile it starts from, the
+    level next to the tropopause took the floor's water when the start
+    put it above the tropopause, which cooled it onto the adiabat, and
+    the law's when the start put it under, which warmed it off: the
+    tropopause changed level at every pass (0.1912 and 0.2146 bar), a
+    cycle of period 2 that never settled. With the floor below the
+    switch the cycle stops. It moves the Earth without O₂ of the
+    census (tropopause one level up, 0.1376 to 0.1226 bar and 4.9 K
+    colder, CO₂ +3.1 %); no value this page documents moves, the ozone
+    Earth's levels under its switch already holding more than the floor.
   - *The sweep's bins left out and its tail band.* The bins a cold
     column cannot send out (`summed_bins`) and the band beyond the
     table are the ground's, clear, in the sweep, as `radiate` takes them
@@ -2954,6 +2976,9 @@ until it is re-measured. Solved on system engine 8 (#828).
      doi:10.1145/321296.321305. The mixing the equilibrium's Λ-iteration
      takes (Anderson mixing): named by Wiki study 46 as the method's
      origin, not read; nothing is quoted from it.
+129. Wiki study 49, "The outer loop's two-cycle and Titan's first
+     equilibrium" (issue #852 part 2; §§ 1 and 3: the water's jump at
+     the switch, the cycle it drives and options A and B measured).
 
 ## See also
 

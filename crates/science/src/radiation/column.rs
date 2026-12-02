@@ -1265,7 +1265,8 @@ const R_MIN_MASS_SHARE: f64 = 3e-6;
 /// Under an `upper` profile (rule C, Wiki study 46 § 9) the skin is not
 /// held (it still sets the methane that radiates): each level takes the
 /// adiabat's temperature plus the profile's excess
-/// ([`UpperProfile::excess_at`]), the humidity law read at it, while the
+/// ([`UpperProfile::excess_at`]), its water read there by the rule above
+/// the switch (so continuous across it, Wiki study 49 § 1), while the
 /// adiabat itself climbs untouched, until the switch, the first level at
 /// or above the tropopause where the adiabat plus the excess is no warmer
 /// than the profile; from there the profile's temperatures
@@ -1277,10 +1278,11 @@ const R_MIN_MASS_SHARE: f64 = 3e-6;
 /// temperatures are still read in pressure. The switch rises with a
 /// warmer surface, the temperature continuous there; with a colder one it
 /// is the tropopause.
-/// Above the switch the water is `min(saturation, max(humidity law,
+/// From the ground the water is `min(saturation, max(humidity law,
 /// r_min))` ([`R_MIN_MASS_SHARE`] as a share of the air through the dry
 /// air's molar mass), the least kept up to the profile's cold point (which
-/// counts as a level of its own) and held above it (study 46 § 5); CO₂
+/// counts as a level of its own) from the switch and held above it
+/// (study 46 § 5); CO₂
 /// and N₂ keep the least share their saturation leaves, as under the skin.
 fn with_column<R>(
     gases: &PartialPressures,
@@ -1374,8 +1376,9 @@ fn with_column<R>(
         let (p, t) = u.cold_point();
         (p.0, t.0)
     });
-    // The water above the switch at `p` and `t`: the humidity law, at
-    // least the floor, at most the saturation.
+    // The water under an upper profile at `p` and `t`, on both sides of
+    // the switch: the humidity law, at least the floor, at most the
+    // saturation.
     let trap_share = |p: f64, t: f64| {
         let saturation = vapour_saturation_bar(t).min(p) / p;
         let law = relative_humidity(surface_humidity, p / surface_bar) * saturation;
@@ -1393,8 +1396,14 @@ fn with_column<R>(
             if let Some(share) = trapped_share {
                 v = v.min(share * p);
             } else if t < WATER_CRITICAL_K {
-                let profile = relative_humidity(surface_humidity, p / surface_bar);
-                v = v.min(profile * vapour_saturation_bar(t_level));
+                if upper.is_some() {
+                    // The switch's rule below it too, so that the water does
+                    // not jump where the tropopause moves (Wiki study 49 § 1).
+                    v = v.min(p * trap_share(p, t_level));
+                } else {
+                    let profile = relative_humidity(surface_humidity, p / surface_bar);
+                    v = v.min(profile * vapour_saturation_bar(t_level));
+                }
             }
         }
         let dry_here = p - v;

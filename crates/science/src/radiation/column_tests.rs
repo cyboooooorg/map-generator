@@ -1426,6 +1426,38 @@ fn a_cold_point_too_cold_for_the_floor_holds_its_saturation() {
     }
 }
 
+/// Definition: a cold point (bar, K) high and cold enough that the
+/// humidity law gives less than the floor under the switch while the ice
+/// there holds more.
+const HIGH_COLD_POINT: (f64, f64) = (0.05, 190.0);
+
+#[test]
+fn the_floor_holds_under_the_switch_where_the_law_gives_less() {
+    let upper = cold_point_profile(HIGH_COLD_POINT);
+    let (switch, _) = check_switch(EARTH_SURFACE_K, &upper);
+    let gases = earth_upper_air(EARTH_SURFACE_K);
+    let dry = PartialPressures { h2o: 0.0, ..gases }.molar_mass();
+    let floor = MANABE_WETHERALD_FLOOR * dry / H2O_MOLAR_MASS;
+    // Without a profile, the level under the switch holds the humidity law.
+    let law = column_under(EARTH_SURFACE_K, None)[switch - 1].water;
+    let column = column_under(EARTH_SURFACE_K, Some(&upper));
+    let rule = |l: &UpperLevel| floor.min(vapour_saturation_bar(l.t).min(l.p) / l.p);
+    let (under, at) = (&column[switch - 1], &column[switch]);
+    assert!(
+        law < floor && rule(under) == floor,
+        "law {law}, floor {floor}"
+    );
+    for level in [under, at] {
+        assert!(
+            (level.water / rule(level) - 1.0).abs() < LEVEL_SHARE,
+            "{} bar: {} against {}",
+            level.p,
+            level.water,
+            rule(level)
+        );
+    }
+}
+
 /// Definition: how much warmer, K, the second profile is at
 /// [`MOVED_BAR`].
 const MOVED_K: f64 = 1.0;
