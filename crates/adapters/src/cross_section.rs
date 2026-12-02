@@ -22,6 +22,8 @@ use crate::store::paths::body_slug;
 use crate::store::write_atomic;
 use crate::text::layer_label;
 
+mod texture;
+
 /// The drawn radius of the body, in px.
 const DISC: f64 = 240.0;
 /// The thinnest ring drawn, in px.
@@ -109,23 +111,43 @@ pub fn cross_section_svg(
         svg,
         r##"<rect width="100%" height="100%" fill="#ffffff"/>"##
     );
+    let textured = style == CrossSectionStyle::Textured;
+    let kinds: Vec<texture::Kind> = profile.layers.iter().map(texture::kind).collect();
+    if textured {
+        let _ = writeln!(svg, "{}", texture::defs(&kinds, height));
+    }
     let _ = writeln!(
         svg,
         r#"<text x="{CENTRE_X}" y="36" font-size="20" font-weight="bold">{} — interior, outer radius {} km</text>"#,
         escape(&body.to_string()),
         km(outer),
     );
-    for (i, layer) in profile.layers.iter().enumerate().rev() {
-        let r = drawn[i];
-        let _ = writeln!(
-            svg,
-            r##"<path class="layer" d="M {CENTRE_X} {top} A {radius} {radius} 0 0 1 {CENTRE_X} {bottom} Z" fill="{fill}" stroke="#333333" stroke-width="0.5"><title>{label}</title></path>"##,
-            top = px(cy - r),
+    let half_disc = |r: f64| {
+        format!(
+            "M {CENTRE_X} {} A {radius} {radius} 0 0 1 {CENTRE_X} {}",
+            px(cy - r),
+            px(cy + r),
             radius = px(r),
-            bottom = px(cy + r),
-            fill = colour(layer),
-            label = escape(&layer_label(layer)),
-        );
+        ) + " Z"
+    };
+    for (i, layer) in profile.layers.iter().enumerate().rev() {
+        let d = half_disc(drawn[i]);
+        if textured {
+            let inner = if i == 0 { 0.0 } else { drawn[i - 1] };
+            let label = layer_label(layer);
+            let ring = texture::layer(kinds[i], i, &d, inner, drawn[i], &label);
+            let _ = writeln!(svg, "{ring}");
+        } else {
+            let _ = writeln!(
+                svg,
+                r##"<path class="layer" d="{d}" fill="{fill}" stroke="#333333" stroke-width="0.5"><title>{label}</title></path>"##,
+                fill = colour(layer),
+                label = escape(&layer_label(layer)),
+            );
+        }
+    }
+    if textured {
+        let _ = writeln!(svg, "{}", texture::volume(&half_disc(DISC)));
     }
     for (x, name) in [
         (24.0, "Layer"),
@@ -144,11 +166,18 @@ pub fn cross_section_svg(
         y += ROW;
         let inner = if i == 0 { 0.0 } else { radii[i - 1] };
         let thickness = radii[i] - inner;
+        let swatch = if textured {
+            texture::swatch(kinds[i], LEGEND_X, y - 13.0)
+        } else {
+            format!(
+                r##"<rect x="{LEGEND_X}" y="{top}" width="{SWATCH}" height="{SWATCH}" fill="{fill}" stroke="#333333" stroke-width="0.5"/>"##,
+                top = y - 13.0,
+                fill = colour(layer),
+            )
+        };
         let _ = writeln!(
             svg,
-            r##"<g class="row"><rect x="{LEGEND_X}" y="{swatch}" width="16" height="16" fill="{fill}" stroke="#333333" stroke-width="0.5"/><text x="{label_x}" y="{y}">{label}</text><text x="{radii_x}" y="{y}">{inner}–{outer} km</text><text x="{thick_x}" y="{y}">{thickness} km</text><text x="{share_x}" y="{y}">{share}</text></g>"##,
-            swatch = y - 13.0,
-            fill = colour(layer),
+            r##"<g class="row">{swatch}<text x="{label_x}" y="{y}">{label}</text><text x="{radii_x}" y="{y}">{inner}–{outer} km</text><text x="{thick_x}" y="{y}">{thickness} km</text><text x="{share_x}" y="{y}">{share}</text></g>"##,
             label_x = LEGEND_X + 24.0,
             label = escape(&layer_label(layer)),
             radii_x = LEGEND_X + 264.0,
@@ -172,7 +201,6 @@ pub fn cross_section_svg(
         let inner = if i == 0 { 0.0 } else { drawn[i - 1] };
         let _ = writeln!(svg, "{}", leader(cy, inner, drawn[i], y - 13.0));
     }
-    let _ = style;
     svg.push_str("</svg>\n");
     Ok(svg)
 }

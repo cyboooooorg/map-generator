@@ -8,8 +8,8 @@ use science::units::{Kilogram, Metre};
 use tempfile::TempDir;
 use timeline::fixtures::leaf;
 use timeline::{
-    Designation, InteriorProfile, Layer, Material, MatterState, RadialSamples, SystemNumber, Trace,
-    Transport,
+    Designation, InteriorProfile, Layer, LayerPhase, Material, MatterState, RadialSamples,
+    SystemNumber, Trace, Transport,
 };
 
 /// The drawn radius of the outermost layer, in px (the canvas is fixed).
@@ -49,6 +49,35 @@ fn earth_like() -> InteriorProfile {
         (6370.0, Material::Rock, MatterState::Solid, None),
         (6371.0, Material::Steam, MatterState::Gas, None),
     ])
+}
+
+/// An icy body cut by phase, centre out: a liquid iron core, the lower
+/// and upper mantle, then ices VII, VI, V, III and Ih in thin outer rings.
+fn icy_rocky() -> InteriorProfile {
+    let mut profile = profile(&[
+        (2425.0, Material::Iron, MatterState::Liquid, None),
+        (2626.0, Material::Rock, MatterState::Solid, None),
+        (3034.0, Material::Rock, MatterState::Solid, None),
+        (4682.0, Material::Ice, MatterState::Solid, None),
+        (4969.0, Material::Ice, MatterState::Solid, None),
+        (5026.0, Material::Ice, MatterState::Solid, None),
+        (5057.0, Material::Ice, MatterState::Solid, None),
+        (5117.0, Material::Ice, MatterState::Solid, None),
+    ]);
+    let phases = [
+        LayerPhase::BridgmanitePericlase,
+        LayerPhase::OlivinePyroxene,
+        LayerPhase::IceVii,
+        LayerPhase::IceVi,
+        LayerPhase::IceV,
+        LayerPhase::IceIii,
+        LayerPhase::IceIh,
+    ];
+    let mut trace = Trace::new();
+    for (layer, phase) in profile.layers[1..].iter_mut().zip(phases) {
+        layer.phase = Some(leaf(&mut trace, "test.phase", phase));
+    }
+    profile
 }
 
 fn sun_like() -> InteriorProfile {
@@ -369,4 +398,53 @@ fn a_failing_profile_writes_nothing() {
     let out = dir.path().join("cuts");
     write_cross_section(&out, &planet(), &profile(&[]), STYLE).unwrap_err();
     assert!(!out.exists());
+}
+
+#[test]
+fn every_turbulence_has_a_fixed_seed() {
+    let svg = cross_section_svg(&planet(), &icy_rocky(), CrossSectionStyle::Textured).unwrap();
+    let turbulences: Vec<&str> = svg.split("<feTurbulence").skip(1).collect();
+    assert!(turbulences.len() >= 3, "{svg}");
+    for turbulence in turbulences {
+        let element = &turbulence[..turbulence.find("/>").unwrap()];
+        assert!(element.contains(r#" seed=""#), "{element}");
+    }
+}
+
+#[test]
+fn the_textured_legend_carries_the_texture() {
+    let svg = cross_section_svg(&planet(), &icy_rocky(), CrossSectionStyle::Textured).unwrap();
+    let row = svg
+        .lines()
+        .find(|line| line.contains(r#"class="row""#) && line.contains("bridgmanite"))
+        .unwrap();
+    assert!(row.contains("url(#grain-fine)"), "{row}");
+    let row = svg
+        .lines()
+        .find(|line| line.contains(r#"class="row""#) && line.contains("Ice Ih"))
+        .unwrap();
+    assert!(row.contains("url(#lat-ih)"), "{row}");
+}
+
+#[test]
+fn only_the_defs_in_use_are_written() {
+    let rocky = cross_section_svg(&planet(), &earth_like(), CrossSectionStyle::Textured).unwrap();
+    assert!(rocky.contains(r#"id="grain-coarse""#), "{rocky}");
+    assert!(!rocky.contains(r#"id="lat-ih""#));
+    assert!(!rocky.contains(r#"id="cells""#));
+    let icy = cross_section_svg(&planet(), &icy_rocky(), CrossSectionStyle::Textured).unwrap();
+    for lattice in ["lat-ih", "lat-iii", "lat-v", "lat-vi", "lat-vii"] {
+        assert!(icy.contains(&format!(r#"id="{lattice}""#)), "{lattice}");
+    }
+}
+
+#[test]
+fn the_icy_body_keeps_the_layout_in_both_styles() {
+    for style in STYLES {
+        let svg = cross_section_svg(&planet(), &icy_rocky(), style).unwrap();
+        assert_eq!(drawn_radii(&svg).len(), 8, "{style:?}");
+        assert_eq!(swatch_tops(&svg).len(), 8, "{style:?}");
+        assert_eq!(leaders(&svg).len(), 8, "{style:?}");
+        assert!(svg.contains(">Ice VII, solid<"), "{style:?}");
+    }
 }
