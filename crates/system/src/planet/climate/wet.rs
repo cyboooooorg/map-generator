@@ -69,6 +69,7 @@ pub(crate) fn wet_balance(
     }
     let ozone = body.inputs.longwave_ozone();
     let seed = body.last_balance.map(|t| t.0);
+    let upper = body.upper.as_ref();
     let columns = &mut body.columns;
     let mut excess_of = |t: f64, profile: Profile| {
         let gases = with_vapour(air, t, water).partial_pressures();
@@ -79,7 +80,7 @@ pub(crate) fn wet_balance(
             skin,
             gravity,
             profile,
-            None,
+            upper,
             columns,
         )
         .0 - absorbed(starlight, &gases, heat).0
@@ -249,7 +250,7 @@ pub(crate) fn wet_climate(
         i.gravity,
         body.numerics.solver,
         i.ceiling(),
-        None,
+        body.upper.as_ref(),
         &mut body.columns,
     );
     (steam, t)

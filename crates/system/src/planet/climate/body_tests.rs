@@ -16,6 +16,7 @@ use science::energy_balance::diffusion::{D_E, EARTH_SIDEREAL_DAY};
 use science::habitable::OCEAN_MASS;
 use science::radiation::gases::Weights;
 use science::radiation::ozone::ozone_column;
+use science::radiation::upper::UpperProfile;
 use science::surface::{ICE_LINE_TEMPERATURE, Ice, cover, surface_vapour};
 use science::units::{Bar, Degree, Kelvin, Kilogram, Radian};
 
@@ -411,4 +412,19 @@ fn a_threshold_with_no_finite_probe_fails() {
         ),
         "{found:?}"
     );
+}
+
+#[test]
+fn a_new_profile_clears_the_slopes_found() {
+    let inputs = earth_inputs();
+    let mut body = ClimateBody::new(&inputs, Numerics::DEFAULT);
+    let air = air_at(&mut body, EARTH_SURFACE);
+    let before = body.longwave_slope(EARTH_SURFACE, &air).0;
+    let p = air.total();
+    // Isothermal at 260 K, its adiabat the same: every level is its
+    // tropopause or above.
+    let upper = UpperProfile::new(vec![p, 1e-2, 1e-4], vec![260.0; 3], vec![260.0; 3]);
+    body.set_upper(Some(upper.expect("a falling profile")));
+    let after = body.longwave_slope(EARTH_SURFACE, &air).0;
+    assert_ne!(before.to_bits(), after.to_bits());
 }

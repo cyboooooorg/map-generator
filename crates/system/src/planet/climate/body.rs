@@ -27,6 +27,7 @@ use science::radiation::albedo::{ShortwaveBudget, ShortwaveCache, Underneath, sh
 use science::radiation::clouds::cloud_cover;
 use science::radiation::column::{ColumnCache, Profile, outgoing_longwave};
 use science::radiation::gases::{PartialPressures, Weights};
+use science::radiation::upper::UpperProfile;
 use science::radiation::veils::sulphuric_deck;
 use science::surface::{
     ICE_COVERED_TEMPERATURE, ICE_FREE_TEMPERATURE, ICE_LINE_TEMPERATURE, Ice, condensables,
@@ -177,6 +178,10 @@ pub(crate) struct ClimateBody<'a> {
     /// temperature and the air ([`ClimateBody::longwave_slope`],
     /// [`ClimateBody::co_albedos`]): a repeat returns the same bits.
     linear: BTreeMap<LinearKey, Linear>,
+    /// The upper atmosphere's temperatures the balance reads, once a
+    /// loop has found them ([`ClimateBody::set_upper`]); `None`: the
+    /// column's own.
+    pub upper: Option<UpperProfile>,
 }
 
 impl<'a> ClimateBody<'a> {
@@ -194,7 +199,17 @@ impl<'a> ClimateBody<'a> {
             shortwave: ShortwaveCache::default(),
             insolation: OnceCell::new(),
             linear: BTreeMap::new(),
+            upper: None,
         }
+    }
+
+    /// Sets the upper profile; what was found under the last one (the
+    /// slopes, the wet balance's seed) no longer holds.
+    #[cfg_attr(not(test), expect(dead_code, reason = "the RCE loop sets it (#852)"))]
+    pub(crate) fn set_upper(&mut self, upper: Option<UpperProfile>) {
+        self.upper = upper;
+        self.linear.clear();
+        self.last_balance = None;
     }
 
     /// The exact annual insolation of its obliquity
@@ -601,7 +616,7 @@ impl<'a> ClimateBody<'a> {
                 skin(light),
                 i.gravity,
                 Profile::CLIMATE,
-                None,
+                body.upper.as_ref(),
                 &mut body.columns,
             )
             .0
