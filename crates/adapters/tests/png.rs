@@ -177,7 +177,7 @@ fn a_body_inside_the_fixed_scale_keeps_the_fixed_ramp() {
 
 #[test]
 fn a_body_spanning_freezing_keeps_white_at_freezing_and_stretches_the_overflowing_side() {
-    // 150 K to 822 K: the cold side stretches from 180 to 150 K, the hot
+    // 822 K is the dry body of W3a's reference set (#839). 150 K to 822 K: the cold side stretches from 180 to 150 K, the hot
     // side from 350 to 822 K, each about 273.15 K.
     let w = temperature_world((150.0, 260.0), (300.0, 822.0));
     let cold = (273.15 - 150.0) / (273.15 - 180.0);
@@ -220,8 +220,10 @@ fn a_body_clear_of_freezing_spreads_the_ramp_over_its_range() {
 #[test]
 fn the_temperature_ramp_of_a_uniform_or_empty_field_does_not_panic() {
     let w = temperature_world((500.0, 500.0), (500.0, 500.0));
+    // The fixed ramp: a hot body stays red, not the first stop's blue.
     let ramp = ramp_for(&w, &FieldId(Code::of(MEAN)));
-    assert_eq!(ramp.colour(500.0), Ramp::temperature().colour(180.0));
+    assert_eq!(ramp.stops(), Ramp::temperature().stops());
+    assert_eq!(ramp.colour(500.0), Ramp::temperature().colour(350.0));
     // No finite value: the fixed ramp.
     let mut w = world();
     let cells = w.grid().cell_count();

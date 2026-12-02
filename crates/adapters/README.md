@@ -67,7 +67,8 @@ fixed ramp when the body stays within 180 to 350 K, so Earth-like worlds
 compare; white kept at 273.15 K with each overflowing side stretched to
 `low` or `high` when the body spans freezing; the six colours spread over
 `low` to `high` otherwise, so an 822 K dry body or a cold outer body shows
-its structure instead of one flat colour. The three
+its structure instead of one flat colour (a uniform body keeps the fixed
+ramp). The three
 `climate.temperature.*` fields share the scale from the lowest coldest to
 the highest warmest temperature of the body. `Ramp::stops()` gives the
 stops, which the CLI prints as the PNG's legend. `Ramp::sea_ice()`

@@ -111,13 +111,19 @@ impl Ramp {
     ///   stays at 273.15 K and each side that overflows stretches about it
     ///   to `low` or `high`;
     /// - clear of the freezing point: the stops spread linearly over `low`
-    ///   to `high` (white then marks no freezing).
+    ///   to `high` (white then marks no freezing);
+    /// - a uniform body (`low == high`): the fixed ramp, which has a colour
+    ///   for one temperature where a spread over no range has none.
     ///
     /// A display choice, not a physical value.
+    ///
+    /// # Panics
+    ///
+    /// Panics when `low > high` or either is NaN.
     pub fn temperature_over(low: f32, high: f32) -> Ramp {
         let fixed = Ramp::temperature();
         let (first, last) = (fixed.stops[0].0, fixed.stops[fixed.stops.len() - 1].0);
-        if low >= first && high <= last {
+        if (low >= first && high <= last) || low == high {
             return fixed;
         }
         let across = low <= FREEZING && FREEZING <= high;

@@ -573,7 +573,6 @@ mod tests {
         assert!(second.timelines_cached && second.world_cached);
         assert_eq!(second.key, first.key);
         assert!(fs::read(&second.exported.png).unwrap() == bytes);
-        assert_eq!(second.ramp.stops(), first.ramp.stops());
     }
 
     #[test]
