@@ -208,9 +208,11 @@ Their troposphere follows a critical lapse rate of 6.5 K/km, and their
 $e_s(T)$ is "the saturation vapor pressure of water vapor", with no word
 on ice. (Read in the scan GFDL hosts, `sm6701.pdf`, by optical character
 recognition, study 33; earlier pages quoted the formula from `climlab`
-and arXiv:2006.03098.) The app's column keeps the line but ends it at
-its cold trap instead of the 3 × 10⁻⁶ floor and follows the moist
-adiabat instead of 6.5 K/km.
+and arXiv:2006.03098.) The app's column keeps the line and follows the
+moist adiabat instead of 6.5 K/km. Under its skin it ends the line at
+its cold trap instead of the 3 × 10⁻⁶ floor; under an upper profile it
+keeps the floor, bounded by the saturation ("The upper atmosphere's
+equilibrium", the cold trap).
 
 Kluft et al. (2019, §2b) give the same profile as Manabe & Wetherald's
 "Eq. (3)", a numbering the page followed for a while after study 32
@@ -574,10 +576,39 @@ the climate's loop that calls it is part 2 of #852.
     M-dwarf Earth's 5.41 K, the Earth without O₂'s 1.34 K, Titan's
     3.04 K) are the probe's and are measured again with the outer loop,
     in part 2.
-- *The cold point* is the first local minimum of the profile above the
-  tropopause (study 46 § 5), not its lowest point: the column traps its
-  water where the air first stops cooling. The water the trap leaves is
-  part 2's.
+- *The switch.* Under an upper profile the column climbs its own
+  adiabat, each level warmed by the profile's excess, up to the first
+  level at or above the tropopause where the adiabat plus the excess is
+  no warmer than the profile; from there it takes the profile's
+  temperatures. "At or above the tropopause" is decided in
+  $\sigma = p / p_s$ against the ground the profile was solved over, not
+  in pressure: where the vapour lifts the surface pressure, a level on
+  the tropopause would otherwise slide under it and take the adiabat, a
+  step in the outgoing flux (`UpperProfile::reaches_tropopause`). The
+  temperatures are still read in pressure.
+- *The cold trap* (study 46 § 5, the user's decision of 2026-11-30 as
+  the study's review corrected it). Above the switch the water is
+
+  ```text
+  min(saturation over ice, max(humidity law, r_min))
+  ```
+
+  read at each level, the least kept up to the profile's cold point and
+  held above it. `r_min` is `R_MIN_MASS_SHARE`, 3 × 10⁻⁶ g/g, Manabe &
+  Wetherald's (1967, eq. 3) floor (above, "Water: saturation, humidity
+  and the limit"), converted to a volume share by the air's molar mass:
+  4.82 ppmv in Earth's air with its argon. On Earth-like airs the floor
+  binds (the humidity law is zero above 2 % of the surface pressure), so
+  the rule amounts to 4.82 ppmv wherever the cold point is warm enough
+  to hold it; at a cold point of 146 K (the Earth without O₂) the ice
+  saturates under 0.005 ppmv and the saturation binds. CO₂ and N₂ keep
+  the least share their saturation leaves, as under the skin. Without an
+  upper profile the column still traps its water at the skin.
+- *The cold point* is the first local minimum of the profile walking up
+  from the tropopause, not its lowest point: the column traps its water
+  where the air first stops cooling. Study 46 § 5 says only "the
+  profile's cold point"; the first local minimum is the probe's (§ 2,
+  "numerical settings"), taken by the port in a fix of this branch.
 
 Earth, the solve from the skin column at 288 K with diffuse light (six
 iterations), against the U.S. Standard Atmosphere (AFGL `afglus.dat`):
@@ -1691,6 +1722,15 @@ the Bond albedo are there too (change 2b-2).
   observed mean relative humidity near the ground, 0.79 at 0.95 of the
   surface pressure (RFMIP, study 33), is only a little wetter than the
   line's 0.73 there.
+- **The upper atmosphere's equilibrium** (#852, study 46; "The upper
+  atmosphere's equilibrium" above).
+  - *Earth's water floor on every air.* Above the switch the column
+    keeps at least Manabe & Wetherald's 3 × 10⁻⁶ g/g, Earth's dry
+    stratosphere (Mastenbrook 1963 and Houghton 1963 through them),
+    whatever the air: a departure (study 46 § 5, decided with the user
+    on 2026-11-30), bounded by the saturation over ice at each level,
+    so that the floor never puts in more water than a cold trap can
+    hold.
 - **The methane anti-greenhouse.** The share of the star's light that the
   methane of the stratosphere absorbs, `methane::stratospheric_share`,
   takes its near-infrared half-saturation, `CH4_NEAR_IR_HALF_BAR`, from a
