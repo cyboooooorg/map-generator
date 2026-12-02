@@ -27,12 +27,16 @@
 //!
 //! The bins a cold column cannot send out ([`summed_bins`]) and the tail
 //! band are the ground's, clear, as [`radiate`] takes them for a column
-//! that leaves bins out: a column warm enough to sum every bin would send
-//! its tail through the near infrared's absorption there
-//! ([`super::beyond`]), which the sweep leaves clear.
+//! that leaves bins out. A column warm enough to sum every bin sends its
+//! tail through the near infrared's absorption, as [`radiate`] does
+//! (issue #910): what leaves the top is [`beyond::beyond`]'s, and each
+//! level's tail is the same sweep per stream on its layer depths
+//! ([`beyond::level_fluxes`], [`sweep_streams`]), so that the air takes
+//! the tail where its gases absorb it. The tail adds nothing to the Λ
+//! diagonal.
 
 use super::spectrum::{self, BANDS, BINS, DIFFUSIVITY, FastLevel, G, LINE_GASES, POINTS};
-use super::{Cloud, Column, Depths, deepen, summed_bins};
+use super::{Cloud, Column, Depths, OzoneProfile, PartialPressures, beyond, deepen, summed_bins};
 
 #[cfg(test)]
 #[path = "column_sweep_tests.rs"]
@@ -97,6 +101,15 @@ pub(crate) struct Sweep {
     /// The ground's flux in the bins left out and the tail, W/m².
     rest: f64,
     cloud: Option<Cloud>,
+    /// The column's temperatures and gases per level, and the rest of
+    /// it, for the tail's sum past the longwave table ([`Sweep::column`]).
+    temperature: Vec<f64>,
+    gases: Vec<PartialPressures>,
+    step: f64,
+    last: f64,
+    gravity_m_s2: f64,
+    ozone: OzoneProfile,
+    n2o: f64,
     /// How many gases a bin expands ([`KEY_GASES`]; the tests expand
     /// every gas).
     key_gases: usize,
@@ -122,12 +135,11 @@ pub(crate) struct LevelFluxes {
 /// gas's g-points.
 pub(crate) struct SweepWork {
     weight: Vec<f64>,
-    up: Vec<f64>,
-    down: Vec<f64>,
     above: Vec<f64>,
-    up_cloud: Vec<f64>,
-    down_cloud: Vec<f64>,
     layers: Vec<f64>,
+    streams: StreamWork,
+    /// The tail's sum ([`beyond::beyond`]).
+    beyond: beyond::Workspace,
 }
 
 impl SweepWork {
@@ -135,12 +147,10 @@ impl SweepWork {
         let points = G.pow(LINE_GASES as u32);
         SweepWork {
             weight: vec![0.0; points],
-            up: vec![0.0; points],
-            down: vec![0.0; points],
             above: vec![0.0; points],
-            up_cloud: vec![0.0; points],
-            down_cloud: vec![0.0; points],
             layers: Vec::new(),
+            streams: StreamWork::new(points),
+            beyond: beyond::Workspace::new(),
         }
     }
 }
@@ -166,6 +176,13 @@ impl Sweep {
             dplanck: vec![[0.0; BANDS]; n + 1],
             rest: 0.0,
             cloud: column.cloud,
+            temperature: column.temperature.to_vec(),
+            gases: column.levels.to_vec(),
+            step: column.step,
+            last: column.last,
+            gravity_m_s2: column.gravity_m_s2,
+            ozone: column.ozone,
+            n2o: column.n2o,
             key_gases: KEY_GASES,
         };
         sweep.refresh_all();
@@ -177,8 +194,8 @@ impl Sweep {
     /// it when the bins summed change.
     pub(crate) fn set_temperature(&mut self, level: usize, t_k: f64) {
         self.levels[level].temperature_k = t_k;
-        let temperature: Vec<f64> = self.levels.iter().map(|l| l.temperature_k).collect();
-        let bins = summed_bins(&temperature);
+        self.temperature[level] = t_k;
+        let bins = summed_bins(&self.temperature);
         if bins != self.bins {
             self.bins = bins;
             self.refresh_all();
@@ -265,10 +282,41 @@ impl Sweep {
         for b in 0..self.bins {
             self.sweep_bin(b, work, out);
         }
-        for up in &mut out.up {
-            *up += self.rest;
+        if self.bins == BINS {
+            // A column that sums every bin sends its tail through the near
+            // infrared's absorption, as `radiate` does (`with_tail`).
+            let column = self.column();
+            beyond::level_fluxes(
+                &column,
+                &mut work.beyond,
+                &mut work.streams,
+                &mut work.layers,
+                out,
+            );
+            out.outgoing += beyond::beyond(&column, &mut work.beyond);
+        } else {
+            for up in &mut out.up {
+                *up += self.rest;
+            }
+            out.outgoing += self.rest;
         }
-        out.outgoing += self.rest;
+    }
+
+    /// The column swept, at its current temperatures, its ground black
+    /// at its lowest level's (the climate's).
+    fn column(&self) -> Column<'_> {
+        Column {
+            temperature: &self.temperature,
+            levels: &self.gases,
+            step: self.step,
+            last: self.last,
+            gravity_m_s2: self.gravity_m_s2,
+            has_lines: self.has,
+            ozone: self.ozone,
+            n2o: self.n2o,
+            cloud: self.cloud,
+            ground: None,
+        }
     }
 
     /// The gases of bin `b` with lines: the key gases, deepest first, and
@@ -329,7 +377,6 @@ impl Sweep {
         if work.layers.len() < n * points {
             work.layers.resize(n * points, 0.0);
         }
-        let weight = &work.weight[..points];
         // The share of the layer's weak gases and smooth part a ray keeps,
         // times the key gases' transmissions at each point of the product
         // into `through`; returns the layer's mean transmission.
@@ -361,116 +408,176 @@ impl Sweep {
             }
             mean
         };
-        let cloud = self.cloud;
-        // Up from the black ground.
-        let ground = self.planck[0][b];
-        work.up[..points].fill(ground);
-        out.up[0] += ground;
-        for j in 0..n {
-            let layer = &self.lines[j];
+        let mut mean = vec![0.0; n];
+        for (j, (layer, mean)) in self.lines.iter().zip(&mut mean).enumerate() {
             let through = &mut work.layers[j * points..(j + 1) * points];
-            let mean = transmit(self.smooth[j][b], &|k, p| layer[k][p], through);
-            let (low, high) = (self.planck[j][b], self.planck[j + 1][b]);
-            let mid = 0.5 * (low + high);
-            let mut clear = 0.0;
-            for c in 0..points {
-                let t = through[c];
-                let up = work.up[c] * t + mid * (1.0 - t);
-                work.up[c] = up;
-                clear += weight[c] * up;
-            }
-            out.up[j + 1] += match cloud {
-                Some(cloud) if j >= cloud.layer => {
-                    let mut cloudy = 0.0;
-                    if j == cloud.layer {
-                        // The screen `x` up its layer: its own Planck flux,
-                        // seen through the layer above it, and that part's
-                        // emission, each linear in `ln p` as `radiate`
-                        // takes them.
-                        let x = cloud.up;
-                        let screen = low + x * (high - low);
-                        for c in 0..points {
-                            let t = through[c];
-                            let up = screen * (x + (1.0 - x) * t) + (1.0 - x) * mid * (1.0 - t);
-                            work.up_cloud[c] = up;
-                            cloudy += weight[c] * up;
-                        }
-                    } else {
-                        for c in 0..points {
-                            let t = through[c];
-                            let up = work.up_cloud[c] * t + mid * (1.0 - t);
-                            work.up_cloud[c] = up;
-                            cloudy += weight[c] * up;
-                        }
-                    }
-                    (1.0 - cloud.weight) * clear + cloud.weight * cloudy
-                }
-                _ => clear,
-            };
-            let emitted = 1.0 - mean;
-            out.lambda[j] += 0.5 * self.dplanck[j][b] * emitted;
-            out.lambda[j + 1] += 0.5 * self.dplanck[j + 1][b] * emitted;
+            *mean = transmit(self.smooth[j][b], &|k, p| layer[k][p], through);
         }
         // The uniform air above the top level.
         let smooth_above =
             (DIFFUSIVITY * spectrum::smooth_above(f64::from(self.fast[n].smooth[b]))) as f32;
         let above = &self.above;
-        let through = &mut work.above[..points];
-        let mean = transmit(smooth_above, &|k, p| above[k].depth[p], through);
-        let top = self.planck[n][b];
-        let mut outgoing = 0.0;
-        let mut down = 0.0;
-        for c in 0..points {
-            let t = through[c];
-            let up = match cloud {
-                Some(cloud) => (1.0 - cloud.weight) * work.up[c] + cloud.weight * work.up_cloud[c],
-                None => work.up[c],
-            };
-            outgoing += weight[c] * (up * t + top * (1.0 - t));
-            work.down[c] = top * (1.0 - t);
-            down += weight[c] * work.down[c];
+        let above_mean = transmit(
+            smooth_above,
+            &|k, p| above[k].depth[p],
+            &mut work.above[..points],
+        );
+        for (j, mean) in mean.iter().enumerate() {
+            let emitted = 1.0 - mean;
+            out.lambda[j] += 0.5 * self.dplanck[j][b] * emitted;
+            out.lambda[j + 1] += 0.5 * self.dplanck[j + 1][b] * emitted;
         }
-        out.outgoing += outgoing;
-        out.down[n] += down;
-        out.lambda[n] += 2.0 * self.dplanck[n][b] * (1.0 - mean);
-        // Down to the ground.
-        for j in (0..n).rev() {
-            let through = &work.layers[j * points..(j + 1) * points];
-            let (low, high) = (self.planck[j][b], self.planck[j + 1][b]);
-            let mid = 0.5 * (low + high);
-            let mut clear = 0.0;
-            for c in 0..points {
-                let t = through[c];
-                let down = work.down[c] * t + mid * (1.0 - t);
-                work.down[c] = down;
-                clear += weight[c] * down;
-            }
-            out.down[j] += match cloud {
-                Some(cloud) if j <= cloud.layer => {
-                    let mut cloudy = 0.0;
-                    if j == cloud.layer {
-                        // The screen seen from under it: the part of the
-                        // layer below it, `x` of its span.
-                        let x = cloud.up;
-                        let screen = low + x * (high - low);
-                        for c in 0..points {
-                            let t = through[c];
-                            let down = screen * ((1.0 - x) + x * t) + x * mid * (1.0 - t);
-                            work.down_cloud[c] = down;
-                            cloudy += weight[c] * down;
-                        }
-                    } else {
-                        for c in 0..points {
-                            let t = through[c];
-                            let down = work.down_cloud[c] * t + mid * (1.0 - t);
-                            work.down_cloud[c] = down;
-                            cloudy += weight[c] * down;
-                        }
-                    }
-                    (1.0 - cloud.weight) * clear + cloud.weight * cloudy
-                }
-                _ => clear,
-            };
+        out.lambda[n] += 2.0 * self.dplanck[n][b] * (1.0 - above_mean);
+        out.outgoing += sweep_streams(
+            &Streams {
+                weight: &work.weight[..points],
+                layers: &work.layers[..n * points],
+                above: &work.above[..points],
+                planck: &|i| self.planck[i][b],
+                cloud: self.cloud,
+            },
+            &mut work.streams,
+            out,
+        );
+    }
+}
+
+/// One spectral part's streams through a column of `n` layers: each
+/// stream's weight, its transmission through each layer (`n` times the
+/// streams, the ground's layer first) and through the uniform air above
+/// the top, each level's Planck flux, and the column's cloud screen.
+pub(super) struct Streams<'a> {
+    pub(super) weight: &'a [f64],
+    pub(super) layers: &'a [f64],
+    pub(super) above: &'a [f64],
+    pub(super) planck: &'a dyn Fn(usize) -> f64,
+    pub(super) cloud: Option<Cloud>,
+}
+
+/// The buffers of [`sweep_streams`], one value per stream.
+pub(super) struct StreamWork {
+    up: Vec<f64>,
+    down: Vec<f64>,
+    up_cloud: Vec<f64>,
+    down_cloud: Vec<f64>,
+}
+
+impl StreamWork {
+    fn new(points: usize) -> StreamWork {
+        StreamWork {
+            up: vec![0.0; points],
+            down: vec![0.0; points],
+            up_cloud: vec![0.0; points],
+            down_cloud: vec![0.0; points],
         }
     }
+}
+
+/// Sweeps `s` up from a black ground at the lowest level's Planck flux and
+/// down from space, `F(i+1) = F(i) t + B̄ (1 − t)` per stream, under the
+/// cloud screen (the module's documentation), adding each level's fluxes
+/// to `out.up` and `out.down`; returns what leaves the top, the air above
+/// it included.
+pub(super) fn sweep_streams(s: &Streams, work: &mut StreamWork, out: &mut LevelFluxes) -> f64 {
+    let points = s.weight.len();
+    let n = s.layers.len() / points;
+    let (weight, cloud) = (s.weight, s.cloud);
+    // Up from the black ground.
+    let ground = (s.planck)(0);
+    work.up[..points].fill(ground);
+    out.up[0] += ground;
+    for j in 0..n {
+        let through = &s.layers[j * points..(j + 1) * points];
+        let (low, high) = ((s.planck)(j), (s.planck)(j + 1));
+        let mid = 0.5 * (low + high);
+        let mut clear = 0.0;
+        for c in 0..points {
+            let t = through[c];
+            let up = work.up[c] * t + mid * (1.0 - t);
+            work.up[c] = up;
+            clear += weight[c] * up;
+        }
+        out.up[j + 1] += match cloud {
+            Some(cloud) if j >= cloud.layer => {
+                let mut cloudy = 0.0;
+                if j == cloud.layer {
+                    // The screen `x` up its layer: its own Planck flux,
+                    // seen through the layer above it, and that part's
+                    // emission, each linear in `ln p` as `radiate`
+                    // takes them.
+                    let x = cloud.up;
+                    let screen = low + x * (high - low);
+                    for c in 0..points {
+                        let t = through[c];
+                        let up = screen * (x + (1.0 - x) * t) + (1.0 - x) * mid * (1.0 - t);
+                        work.up_cloud[c] = up;
+                        cloudy += weight[c] * up;
+                    }
+                } else {
+                    for c in 0..points {
+                        let t = through[c];
+                        let up = work.up_cloud[c] * t + mid * (1.0 - t);
+                        work.up_cloud[c] = up;
+                        cloudy += weight[c] * up;
+                    }
+                }
+                (1.0 - cloud.weight) * clear + cloud.weight * cloudy
+            }
+            _ => clear,
+        };
+    }
+    // The uniform air above the top level.
+    let top = (s.planck)(n);
+    let mut outgoing = 0.0;
+    let mut down = 0.0;
+    for (c, (&w, &t)) in weight.iter().zip(s.above).enumerate() {
+        let up = match cloud {
+            Some(cloud) => (1.0 - cloud.weight) * work.up[c] + cloud.weight * work.up_cloud[c],
+            None => work.up[c],
+        };
+        outgoing += w * (up * t + top * (1.0 - t));
+        work.down[c] = top * (1.0 - t);
+        down += w * work.down[c];
+    }
+    out.down[n] += down;
+    // Down to the ground.
+    for j in (0..n).rev() {
+        let through = &s.layers[j * points..(j + 1) * points];
+        let (low, high) = ((s.planck)(j), (s.planck)(j + 1));
+        let mid = 0.5 * (low + high);
+        let mut clear = 0.0;
+        for c in 0..points {
+            let t = through[c];
+            let down = work.down[c] * t + mid * (1.0 - t);
+            work.down[c] = down;
+            clear += weight[c] * down;
+        }
+        out.down[j] += match cloud {
+            Some(cloud) if j <= cloud.layer => {
+                let mut cloudy = 0.0;
+                if j == cloud.layer {
+                    // The screen seen from under it: the part of the
+                    // layer below it, `x` of its span.
+                    let x = cloud.up;
+                    let screen = low + x * (high - low);
+                    for c in 0..points {
+                        let t = through[c];
+                        let down = screen * ((1.0 - x) + x * t) + x * mid * (1.0 - t);
+                        work.down_cloud[c] = down;
+                        cloudy += weight[c] * down;
+                    }
+                } else {
+                    for c in 0..points {
+                        let t = through[c];
+                        let down = work.down_cloud[c] * t + mid * (1.0 - t);
+                        work.down_cloud[c] = down;
+                        cloudy += weight[c] * down;
+                    }
+                }
+                (1.0 - cloud.weight) * clear + cloud.weight * cloudy
+            }
+            _ => clear,
+        };
+    }
+    outgoing
 }

@@ -1834,9 +1834,19 @@ the Bond albedo are there too (change 2b-2).
     column cannot send out (`summed_bins`) and the band beyond the
     table are the ground's, clear, in the sweep, as `radiate` takes them
     for a column that leaves bins out. A column warm enough to sum every
-    bin has `radiate` send its tail through the near infrared's
-    absorption (`beyond`); the sweep leaves it clear. The difference was
-    not measured on a hot column.
+    bin sends its tail out through the near infrared's absorption
+    (`beyond`) in the sweep as in `radiate` (issue #910), and its levels
+    take the tail by the same sweep per stream (a pair of CO₂'s and
+    water's g-points, the continua with them) on `beyond`'s layer
+    depths, under the cloud screen. The sweep's top gives `beyond`'s
+    value to rounding (4e-16 of it from 335 to 600 K). Left clear, the
+    sweep strayed from `radiate` by 1.16e-4, 4.77e-4 and 1.38e-3 W/m² on
+    hot wet columns at 320, 335 and 350 K, past the sweep's 4e-4 from
+    335 K; now by 1.9e-5, 2.4e-5 and 2.7e-5 W/m². Two parts stay
+    simplified. The scattering part past 0.7 µm counts its net flux,
+    the same at every level, upward (the air neither emits nor absorbs
+    there; the cloud's layer takes what the screen stops). The tail adds
+    nothing to the Λ diagonal the equilibrium divides by.
   - *The lower stratosphere.* Earth's settled equilibrium is 11.2 K
     under the U.S. Standard Atmosphere at 0.1 bar (the first pass 14.2
     K, 13.2 K before #877), outside the 5 to 10 K of study 46 § 7;
