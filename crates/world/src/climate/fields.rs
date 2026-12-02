@@ -7,7 +7,10 @@
 
 use timeline::{Code, IceEdge};
 
-use super::seasons::{Halves, Seasons, Wetness, classes};
+use science::constants::{DAY, JULIAN_YEAR_DAYS, ZERO_CELSIUS};
+use science::koppen::{Cell, MONTH_DAYS, classify};
+
+use super::seasons::{Halves, Seasons, Wetness};
 use super::{ClimateError, Forcing};
 use crate::fields::{Field, FieldId, Storage, Values};
 use crate::grid::Grid;
@@ -235,7 +238,41 @@ pub fn koppen(
     halves: &Halves,
     sea: &[u8],
 ) -> (FieldId, Field) {
-    let class = classes(seasons, wetness, halves, sea);
+    // A flux, kg m⁻² s⁻¹, is mm per second; over a day and a year or an
+    // Earth month.
+    let per_day = DAY.0;
+    for len in [
+        seasons.mean.len(),
+        wetness.mean.len(),
+        halves.summer_mean.len(),
+    ] {
+        assert_eq!(len, sea.len(), "one value per cell");
+    }
+    let month = |flux: f32| f64::from(flux) * per_day * MONTH_DAYS;
+    let year = |flux: f32| f64::from(flux) * per_day * JULIAN_YEAR_DAYS;
+    let class = (0..sea.len())
+        .map(|k| {
+            if sea[k] == 1 {
+                return 0;
+            }
+            classify(&Cell {
+                mat: f64::from(seasons.mean[k]) - ZERO_CELSIUS,
+                hot: f64::from(seasons.warmest[k]) - ZERO_CELSIUS,
+                cold: f64::from(seasons.coldest[k]) - ZERO_CELSIUS,
+                map: year(wetness.mean[k]),
+                // The summer half is half a year: its total is half the
+                // yearly rate of its mean.
+                summer: year(halves.summer_mean[k]) / 2.0,
+                dry: month(wetness.driest[k]),
+                summer_dry: month(halves.summer_driest[k]),
+                summer_wet: month(halves.summer_wettest[k]),
+                winter_dry: month(halves.winter_driest[k]),
+                winter_wet: month(halves.winter_wettest[k]),
+                warm_days: f64::from(seasons.warm_days[k]),
+            })
+            .code()
+        })
+        .collect();
     (
         id(KOPPEN),
         Field {

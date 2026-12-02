@@ -97,6 +97,14 @@ const VERY_COLD_WINTER: f64 = -38.0;
 
 /// A Köppen-Geiger class, coded 1 to 30 in the order of Beck et al.
 /// (2023)'s legend.
+/// Definition: the symbols of [`Class`], in the order of its codes 1 to
+/// 30 (Beck et al. 2023, `legend.txt`).
+const SYMBOLS: [&str; 30] = [
+    "Af", "Am", "Aw", "BWh", "BWk", "BSh", "BSk", "Csa", "Csb", "Csc", "Cwa", "Cwb", "Cwc", "Cfa",
+    "Cfb", "Cfc", "Dsa", "Dsb", "Dsc", "Dsd", "Dwa", "Dwb", "Dwc", "Dwd", "Dfa", "Dfb", "Dfc",
+    "Dfd", "ET", "EF",
+];
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
 pub enum Class {
@@ -149,39 +157,7 @@ impl Class {
 
     /// The class's symbol, such as `"Af"`.
     pub fn symbol(self) -> &'static str {
-        use Class::*;
-        match self {
-            Af => "Af",
-            Am => "Am",
-            Aw => "Aw",
-            BWh => "BWh",
-            BWk => "BWk",
-            BSh => "BSh",
-            BSk => "BSk",
-            Csa => "Csa",
-            Csb => "Csb",
-            Csc => "Csc",
-            Cwa => "Cwa",
-            Cwb => "Cwb",
-            Cwc => "Cwc",
-            Cfa => "Cfa",
-            Cfb => "Cfb",
-            Cfc => "Cfc",
-            Dsa => "Dsa",
-            Dsb => "Dsb",
-            Dsc => "Dsc",
-            Dsd => "Dsd",
-            Dwa => "Dwa",
-            Dwb => "Dwb",
-            Dwc => "Dwc",
-            Dwd => "Dwd",
-            Dfa => "Dfa",
-            Dfb => "Dfb",
-            Dfc => "Dfc",
-            Dfd => "Dfd",
-            ET => "ET",
-            EF => "EF",
-        }
+        SYMBOLS[usize::from(self.code()) - 1]
     }
 
     /// The class of a code, `None` outside 1 to 30.

@@ -190,8 +190,9 @@ fn labels(field: &FieldId) -> Vec<(f32, &'static str)> {
     if field.0.as_str() != climate::KOPPEN {
         return Vec::new();
     }
-    (1..=30u8)
-        .filter_map(|code| Some((f32::from(code), Class::from_code(code)?.symbol())))
+    Class::ALL
+        .iter()
+        .map(|c| (f32::from(c.code()), c.symbol()))
         .collect()
 }
 

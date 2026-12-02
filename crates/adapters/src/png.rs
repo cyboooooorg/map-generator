@@ -221,12 +221,13 @@ impl Ramp {
         Ramp::new(stops)
     }
 
-    /// The summer half of the year: the sea colour at 0 (the half of the
-    /// steps 0 to 5), pale yellow at 1 (steps 6 to 11).
+    /// The summer half of the year: olive at 0 (the half of the steps 0
+    /// to 5), pale yellow at 1 (steps 6 to 11). The field covers the sea
+    /// too, so neither colour is a water colour.
     ///
     /// A display choice, not a physical value.
     pub fn summer() -> Ramp {
-        Ramp::new(vec![(0.0, [44, 127, 184]), (1.0, [250, 230, 140])])
+        Ramp::new(vec![(0.0, [128, 128, 64]), (1.0, [250, 230, 140])])
     }
 
     /// The time above the warm threshold, in days over a year of 365.25:

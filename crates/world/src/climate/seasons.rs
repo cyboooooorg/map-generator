@@ -4,8 +4,8 @@
 //! pass over the steps; the fields and the Köppen class read them, so no
 //! value is computed twice.
 
-use science::constants::{DAY, JULIAN_YEAR_DAYS, ZERO_CELSIUS};
-use science::koppen::{Cell, MONTH_DAYS, WARM_STEP, classify, warm_days};
+use science::constants::ZERO_CELSIUS;
+use science::koppen::{WARM_STEP, warm_days};
 use science::units::Day;
 use timeline::SEASON_STEPS;
 
@@ -158,50 +158,6 @@ pub fn halves(rain: &Rain, summer: &[u8]) -> Halves {
         out.winter_wettest.push(winter_wet);
     }
     out
-}
-
-/// The Köppen-Geiger code of each land cell, 0 on sea (`sea` is 1): the
-/// reductions converted to °C and mm, then [`classify`].
-pub(super) fn classes(
-    seasons: &Seasons,
-    wetness: &Wetness,
-    halves: &Halves,
-    sea: &[u8],
-) -> Vec<u8> {
-    // A flux, kg m⁻² s⁻¹, is mm per second; over a day and a year or an
-    // Earth month.
-    let per_day = DAY.0;
-    for len in [
-        seasons.mean.len(),
-        wetness.mean.len(),
-        halves.summer_mean.len(),
-    ] {
-        assert_eq!(len, sea.len(), "one value per cell");
-    }
-    let month = |flux: f32| f64::from(flux) * per_day * MONTH_DAYS;
-    let year = |flux: f32| f64::from(flux) * per_day * JULIAN_YEAR_DAYS;
-    (0..sea.len())
-        .map(|k| {
-            if sea[k] == 1 {
-                return 0;
-            }
-            classify(&Cell {
-                mat: f64::from(seasons.mean[k]) - ZERO_CELSIUS,
-                hot: f64::from(seasons.warmest[k]) - ZERO_CELSIUS,
-                cold: f64::from(seasons.coldest[k]) - ZERO_CELSIUS,
-                map: year(wetness.mean[k]),
-                // The summer half is half a year: its total is half the yearly rate of its mean.
-                summer: year(halves.summer_mean[k]) / 2.0,
-                dry: month(wetness.driest[k]),
-                summer_dry: month(halves.summer_driest[k]),
-                summer_wet: month(halves.summer_wettest[k]),
-                winter_dry: month(halves.winter_driest[k]),
-                winter_wet: month(halves.winter_wettest[k]),
-                warm_days: f64::from(seasons.warm_days[k]),
-            })
-            .code()
-        })
-        .collect()
 }
 
 #[cfg(test)]

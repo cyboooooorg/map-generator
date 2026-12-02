@@ -1,6 +1,7 @@
 use super::*;
 use crate::climate::{PRECIPITATION_RANGE, half_fields, koppen, precipitation_fields};
 use crate::fields::Values;
+use science::constants::{DAY, JULIAN_YEAR_DAYS};
 use science::koppen::Class;
 
 const YEAR: Day = Day(365.25);
