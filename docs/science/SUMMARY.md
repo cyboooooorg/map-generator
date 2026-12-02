@@ -37,6 +37,7 @@
 - [How cold is a mountaintop, and how far inland do the seasons grow?](surface-temperature.md)
 - [Where does the rain fall, and how much?](precipitation.md)
 - [Why is one side of a mountain range dry?](rain-shadows.md)
+- [What climate class is it, on a year that is not Earth's?](climate-classes.md)
 - [How do impact craters form and fade?](impact-craters.md)
 - [Do all rocky planets have plate tectonics?](plate-tectonics.md)
 - [Why are mountains lower on heavier planets?](mountains-and-gravity.md)
