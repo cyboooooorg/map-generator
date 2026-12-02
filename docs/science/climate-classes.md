@@ -202,14 +202,22 @@ until #604), and a world without a water cycle has no precipitation
 
 ### The Earth check
 
-On Earth $P$ is 365.26 days, a step lasts 30.44 days, and the rules
-reduce to Beck's criteria. Two differences remain, both from the steps:
-the half-years start at the equinox, about ten days before Beck's
-April-September and October-March, and each step lasts 30.44 days where
-Beck's calendar months last 28 to 31 and are totalled, so a February's
-rain counts about 8 % more on the map. The tier-3 census of W4a compares
-the share of land in each main class (A, B, C, D, E) with Beck et al.
-(2023)'s present-day map.
+On Earth $P$ is 365.26 days, a step lasts 30.44 days, and the rules reduce to
+Beck's criteria. Two differences remain, both from the steps: the half-years
+start at the equinox, about ten days before Beck's April-September and
+October-March, and each step lasts 30.44 days where Beck's calendar months last
+28 to 31 and are totalled, so a February's rain counts about 8 % more on the
+map. The tier-3 census of W4a prints the share of land in each main class (A, B,
+C, D, E) of the reference earth-like worlds next to Beck et al. (2023)'s
+1991-2020 map. The reference is computed from the archive's 0.1° map, each land
+pixel weighted by cos φ of its centre (codes 1-3 A, 4-7 B, 8-16 C, 17-28 D,
+29-30 E); the 1 km map agrees within 0.6 points. The second row drops the land
+south of 60° S, since an earth-like world need not have a polar continent.
+
+| Share of land, % | A | B | C | D | E |
+| --- | --- | --- | --- | --- | --- |
+| Earth, all land | 20.7 | 28.5 | 12.3 | 24.1 | 14.4 |
+| Earth, without land south of 60° S | 22.5 | 31.1 | 13.5 | 26.3 | 6.7 |
 
 ### What we do not know
 
@@ -222,15 +230,57 @@ the share of land in each main class (A, B, C, D, E) with Beck et al.
   temperature is far from the air's, or where there is no life, the
   class describes the climate's numbers, not a landscape.
 
-### Left to W4a
+### In the map
 
-Which statistics are stored per cell, whether sea cells get a class,
-the field's codes and legend, and what the map shows where the class
-means nothing. The map reads the orbital period from the timeline
-(`orbit.period`), which its climate does not read yet.
+W4a (#861) stores the statistics the rules read and the class itself,
+for every cell of a world with a zonal climate (the codes are in
+`world::climate`, the rules in `science::koppen`):
+
+| Code | Storage | Meaning |
+| --- | --- | --- |
+| `climate.summer` | categorical, exact | 0 when steps 0-5 are the cell's summer, 1 when steps 6-11 are (1 at an exact tie) |
+| `climate.warm-season` | `f32`, exact | days above 10 °C: the steps above 10 °C times max(P, 365.25 d) / 12 |
+| `climate.precipitation.summer-mean` | `u16` | mean flux of the summer half |
+| `climate.precipitation.summer-driest`, `.summer-wettest` | `u16` | driest and wettest step of the summer half (Psdry, Pswet) |
+| `climate.precipitation.winter-driest`, `.winter-wettest` | `u16` | driest and wettest step of the winter half (Pwdry, Pwwet) |
+| `climate.koppen` | categorical, exact | 0 no class, 1-30 Beck et al. (2023)'s codes |
+
+The precipitation fields share W3b's range and clamp. The warm season has
+no published bound (it scales with the orbital period), so it is stored
+exactly. The class is computed from the unclamped values, not from the
+stored ones. The period is `orbit.period` of the body's state, passed to
+the seasonal reduction; it is not part of the forcing.
+
+The codes and colours are those of `legend.txt` in Beck et al. (2023)'s
+archive: 1-3 A (Af, Am, Aw), 4-7 B (BWh, BWk, BSh, BSk), 8-16 C (Csa to
+Cfc), 17-28 D (Dsa to Dfd), 29-30 E (ET, EF). `science::koppen::Class`
+holds the code and the symbol of each, and the PNG ramp is the legend's
+colours (`Ramp::koppen`).
+
+Where the class means nothing:
+
+- A sea cell is 0: Beck et al. classify land only, and the map's sea
+  temperature is the water's.
+- A land cell of a world with a class always gets one of 1-30: the
+  criteria cover every case.
+- A world with no season steps (a tidally locked rotator) has no climate
+  field, and a world with no water cycle has the temperature statistics,
+  `climate.summer` and `climate.warm-season`, but no precipitation field
+  and no class (`world.climate.no-water-cycle`). Asking the CLI for
+  `climate.koppen` there is the usual missing-field error.
+- A temperature outside the stored range
+  (`world.climate.temperature-out-of-range`) stores none of the
+  temperature-derived fields, so no class either; the three year
+  precipitation fields are still stored.
 
 ## Sources
 
+- Beck, H. E., McVicar, T. R., Vergopolan, N., Berg, A., Lutsko, N. J.,
+  Dufour, A., Zeng, Z., Jiang, X., van Dijk, A. I. J. M., Miralles, D. G.
+  (2023). Data archive of "High-resolution (1 km) Köppen-Geiger maps for
+  1901–2099 based on constrained CMIP6 projections", *Scientific Data*
+  10, 724: `koppen_geiger_tif.zip` and `legend.txt`.
+  [doi:10.6084/m9.figshare.21789074](https://doi.org/10.6084/m9.figshare.21789074).
 - Beck, H. E., Zimmermann, N. E., McVicar, T. R., Vergopolan, N., Berg,
   A., Wood, E. F. (2018). "Present and future Köppen-Geiger climate
   classification maps at 1-km resolution". *Scientific Data* 5, 180214.

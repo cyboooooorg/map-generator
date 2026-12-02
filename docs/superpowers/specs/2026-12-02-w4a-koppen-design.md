@@ -244,3 +244,21 @@ My calls, settled after a builder's read of this design:
 
 - The ramp of `climate.warm-season` (a display choice).
 - The exact shape of the shared reduction in `fields.rs`.
+
+## Departures from this design
+
+Recorded when the code was written:
+
+- **The period** goes from `state.orbit.period` to `climate::seasons`
+  as an argument; it does not travel through `Forcing`, which the map
+  generator reads for physical forcings only and which would then change
+  the timeline contract for one number.
+- **The rain** is reduced by two functions: `wetness` (the year: mean,
+  wettest, driest) and `halves` (the half-years, which need the summer
+  from the temperature reduction). A world whose temperature is out of
+  range has no summer, so it keeps its three year precipitation fields
+  and gets none of the five half-year fields nor a class.
+- **The dry-world case** (no water cycle: temperature statistics, no
+  class) is checked by the CLI's tier-1 test, not in tier 2: no shared
+  reference is known to have a zonal profile without a water cycle, and
+  tier 2 may not generate a system of its own.

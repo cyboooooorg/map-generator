@@ -148,7 +148,11 @@ place a cell's temperature is computed: the band rows read linearly in
 `T_sea + (T_land - T_sea) w/<w>` (`coast_factors`: the coast weight at the
 distance to the nearest sea cell over the band's land mean, no cap), then
 `T -= Gamma_s h`. `climate::fields` stores, from those steps, four fields,
-and `climate::precipitation_fields` three more from the rain:
+and `climate::precipitation_fields` three more from the rain. Since engine 7
+`climate::seasons` reduces the steps once (with the orbital period,
+`orbit.period`, passed by the caller), `climate::halves` the rain of each
+half-year, and `climate::half_fields` and `climate::koppen` store the
+rest:
 
 | Code | Content |
 | --- | --- |
@@ -159,6 +163,12 @@ and `climate::precipitation_fields` three more from the rain:
 | `climate.precipitation.mean` | Mean of the twelve steps, kg m⁻² s⁻¹, `u16` over 0 to 9300 mm in 31 days |
 | `climate.precipitation.wettest` | Wettest step, kg m⁻² s⁻¹ |
 | `climate.precipitation.driest` | Driest step, kg m⁻² s⁻¹ |
+| `climate.summer` | 0 when steps 0-5 are the cell's summer, 1 when steps 6-11 are, `u8` |
+| `climate.warm-season` | Days above 10 °C over max(P, 365.25 d), `f32` exact |
+| `climate.precipitation.summer-mean` | Mean of the summer half, kg m⁻² s⁻¹ |
+| `climate.precipitation.summer-driest`, `.summer-wettest` | Driest and wettest step of the summer half |
+| `climate.precipitation.winter-driest`, `.winter-wettest` | Driest and wettest step of the winter half |
+| `climate.koppen` | Köppen-Geiger class, 1 to 30, 0 on the sea, `u8` |
 
 A step temperature outside 20 to 4300 K is
 `ClimateError::TemperatureOutOfRange`, never clamped; the CLI reports it
@@ -171,9 +181,14 @@ over it. A value past the top is clamped to it, and
 `precipitation_fields` returns the number of cells where that happened
 (`ClimateError::PrecipitationClamped`, which the CLI reports as a note).
 
-`ENGINE_VERSION` is 6: it stores the precipitation (3 added the
-temperature statistics and the sea ice, 5 widened the temperature range
-to 4300 K).
+`ENGINE_VERSION` is 7: it stores the seasonal statistics and the
+Köppen-Geiger class (3 added the temperature statistics and the sea ice,
+5 widened the temperature range to 4300 K, 6 stored the precipitation).
+The summer and warm-season fields need only the temperature; the five
+half-year precipitation fields and the class need the rain too, so a
+world without a water cycle has no class. The class is the one of
+`science::koppen::classify` on the unclamped values. See [the climate
+class page](../../docs/science/climate-classes.md#in-the-map).
 
 ## Error codes
 
