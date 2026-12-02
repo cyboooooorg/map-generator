@@ -117,7 +117,8 @@ const HEATING_MAE_K_DAY: f64 = 0.6;
 /// ultraviolet in ozone's Hartley band raises the layer by 27.7 % against
 /// TSIS-1. The bound leaves the measured +15.3 % about 10 points of room
 /// (`docs/science/radiative-transfer.md`, "Calibration of the heating's
-/// bounds").
+/// bounds"). Since #877 the table's Sun carries TSIS-1's ultraviolet and
+/// the layer reads −10.5 %, 4.5 points above [`STRATOPAUSE_UNDER`].
 const STRATOPAUSE_OVER: f64 = 0.25;
 
 /// Calibration: how far under LBLRTM the same layer may be, as a share,

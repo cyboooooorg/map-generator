@@ -11,7 +11,10 @@
 //! body: its own atmosphere takes light out of the blue and ultraviolet,
 //! where Rayleigh scattering acts (study 35, Wiki
 //! `35-stellar-spectra-audit`, issue #655; the legacy and the first port
-//! weighted the bands with a black body).
+//! weighted the bands with a black body). Below 320 nm the rows of 4500
+//! to 7500 K are corrected to measured stars, the models overstating G and
+//! K dwarfs' ultraviolet: the table's Sun carries TSIS-1's there (study
+//! 47, Wiki `47-stellar-ultraviolet`, issue #877).
 //!
 //! A redder star's light scatters less, Rayleigh's `lambda^-4` weighing the
 //! blue, and more of it falls in the near infrared, where CO2 and water
@@ -160,7 +163,8 @@ pub(crate) fn check_layout(fields: &[&str], n: usize) {
 }
 
 /// The measured Sun's shares on the bands (`crates/science/data/tsis-sun.tsv`,
-/// TSIS-1 HSRS, Coddington et al. 2021, binned by `tools/stellar-spectra`),
+/// TSIS-1 HSRS version 2, Coddington et al. 2021 and 2023, binned by
+/// `tools/stellar-spectra`),
 /// as [`StarBands::bands`] holds them: the tests' reference Sun.
 #[cfg(test)]
 pub(crate) fn measured_sun() -> Vec<(f64, f64)> {

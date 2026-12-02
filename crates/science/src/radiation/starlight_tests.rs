@@ -2,7 +2,6 @@
 //! and the Sun it gives against the measured one.
 
 use super::*;
-use crate::constants::SECOND_RADIATION_CONSTANT_CM_K;
 
 /// Source: IAU 2015 Resolution B3, nominal solar effective temperature
 /// (the value of `SOLAR_EFFECTIVE_TEMPERATURE`).
@@ -26,27 +25,39 @@ const TABLE_K: (f64, f64) = (2300.0, 27_000.0);
 /// tables' (see `crates/science/data/SPECTRA.md`).
 const TABLE_DEX: (f64, f64) = (-1.0, 0.5);
 
-/// Definition: the cut of the near ultraviolet and of its shorter part,
-/// m: the shares below 400 and 300 nm of issue #655 (a band counts when
-/// its centre lies below the cut).
-const CUTS_M: [f64; 2] = [0.4e-6, 0.3e-6];
+/// Calibration: the table's Sun's 200-320 nm over 320-1000 nm light
+/// against TSIS-1's, in ln: the interpolation between the corrected rows
+/// at 5700 and 5800 K leaves +0.00037 (measured on the branch of #877),
+/// rounded up to the next 0.005; decided by the user on 2026-12-02.
+const SUN_ULTRAVIOLET_TOLERANCE: f64 = 0.005;
 
-/// Calibration: the share of the black body's excess over the measured Sun
-/// below 400 nm and below 300 nm that the table's Sun must remove, 0.80:
-/// what the PHOENIX Sun removes, measured by study 35 ((12.31 − 8.92) /
-/// (12.31 − 8.19) = 0.82 and (2.99 − 1.37) / (2.99 − 1.03) = 0.83),
-/// rounded down; decided by the user on 2026-11-25. No source gives a
-/// model library's error against the measured Sun in this range.
-const GAP_CLOSED: f64 = 0.80;
+/// Source: Pal, T. et al. 2023, ApJS 266, 41 (LOWLIB, MAST HLSP
+/// doi:10.17909/kmdt-pw63, CC BY 4.0): each star's literature T_eff (K) and
+/// [Fe/H] from its metadata, and its 200-320 nm over 320-1000 nm light on
+/// the table's bands, from the flux corrected for scattered light and the
+/// slit, not for dust (study 47 § 4); the nearest dwarf of each class
+/// with a slit offset of at most 0.5 pixel and -0.7 <= [Fe/H] <= 0.35.
+/// They are among the 112 dwarfs the correction was fitted on: the test
+/// checks that the corrected table reaches measured stars, it is not an
+/// independent validation.
+const NEARBY_DWARFS: [(&str, f64, f64, f64); 6] = [
+    ("GJ 892", 4828.0, 0.03, 0.00447),
+    ("HD 185144", 5283.0, -0.11, 0.01499),
+    ("HD 161797", 5560.0, 0.23, 0.01822),
+    ("HD 114710", 5973.0, -0.04, 0.03889),
+    ("HD 9826", 6269.0, 0.19, 0.04502),
+    ("HD 105452", 7049.0, -0.21, 0.10754),
+];
+
+/// Calibration: two of study 47's star-to-star scatters (0.061 in ln,
+/// the residual of its fit), in ln.
+const DWARF_TOLERANCE: f64 = 0.12;
 
 /// Definition: the tolerance of each row's sum, 1e-4: the table writes
 /// five significant digits, so each share is off by at most 5e-6 of
 /// itself, and the 240 shares of a row sum within 5e-6 of 1 (measured:
 /// 4.8e-6 at most).
 const SUM_TOLERANCE: f64 = 1e-4;
-
-/// Definition: metres per centimetre, a unit conversion.
-const M_PER_CM: f64 = 1e-2;
 
 /// The share of `bands` whose centre lies below `cut_m`.
 fn share_below(bands: &[(f64, f64)], cut_m: f64) -> f64 {
@@ -58,18 +69,11 @@ fn share_below(bands: &[(f64, f64)], cut_m: f64) -> f64 {
         .sum()
 }
 
-/// A black body at `star_k` on the bands, `B_lambda` at each band's centre
-/// times its width (the bands the legacy and the first port used).
-fn black_body(star_k: f64) -> Vec<(f64, f64)> {
-    let c2 = SECOND_RADIATION_CONSTANT_CM_K * M_PER_CM;
-    let raw: Vec<f64> = (0..BANDS)
-        .map(|i| {
-            let lambda = (band_edge_m(i) * band_edge_m(i + 1)).sqrt();
-            lambda.powi(-4) / ((c2 / (lambda * star_k)).exp() - 1.0)
-        })
-        .collect();
-    let total: f64 = raw.iter().sum();
-    raw.iter().map(|w| (0.0, w / total)).collect()
+/// The shares of bands 0-34 (below 319.8 nm) over bands 35-119 (319.8
+/// to 1000 nm) of `bands`.
+fn ultraviolet_ratio(bands: &[(f64, f64)]) -> f64 {
+    let light = |r: std::ops::Range<usize>| bands[r].iter().map(|b| b.1).sum::<f64>();
+    light(0..35) / light(35..120)
 }
 
 #[test]
@@ -157,21 +161,22 @@ fn a_table_on_other_bands_is_refused() {
 }
 
 #[test]
-fn the_suns_ultraviolet_closes_the_black_bodys_gap() {
-    // The table's Sun against the measured Sun and the black body of its
-    // temperature, the light below 400 and 300 nm (study 35).
-    let sun = star_bands(SUN_K, SOLAR_METALLICITY).bands;
-    let body = black_body(SUN_K);
-    let tsis = measured_sun();
-    for cut in CUTS_M {
-        let (model, black) = (share_below(&sun, cut), share_below(&body, cut));
-        let measured = share_below(&tsis, cut);
-        let closed = (black - model) / (black - measured);
-        println!(
-            "below {:.0} nm: black body {black:.4}, table {model:.4}, TSIS-1 {measured:.4}: \
-             {closed:.3} of the gap",
-            cut * 1e9
+fn the_tables_sun_gives_tsis_ultraviolet() {
+    let table = ultraviolet_ratio(&star_bands(SUN_K, SOLAR_METALLICITY).bands);
+    let tsis = ultraviolet_ratio(&measured_sun());
+    assert!(
+        (table / tsis).ln().abs() <= SUN_ULTRAVIOLET_TOLERANCE,
+        "{table} {tsis}"
+    );
+}
+
+#[test]
+fn the_table_lights_nearby_dwarfs_as_stis_measures_them() {
+    for (name, t, z, measured) in NEARBY_DWARFS {
+        let table = ultraviolet_ratio(&star_bands(t, z).bands);
+        assert!(
+            (table / measured).ln().abs() <= DWARF_TOLERANCE,
+            "{name}: {table} against {measured}"
         );
-        assert!(closed >= GAP_CLOSED, "{cut}: {closed}");
     }
 }

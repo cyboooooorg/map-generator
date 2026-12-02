@@ -6,10 +6,12 @@ spectra the shortwave of the `science` crate reads
 `crates/science/data/tsis-sun.tsv`, the measured Sun on the same bands,
 which only the tests read. Each spectrum is
 integrated over the shortwave's 240 bands (0.2 to 5 µm, even in
-`ln lambda`) and normalised to 1. The generator never runs this tool: the
-table is committed, and the tool only regenerates it. Its provenance,
-terms and method are in `crates/science/data/SPECTRA.md`; the study
-behind it is Wiki study 35 (issue #655).
+`ln lambda`) and normalised to 1; below 320 nm the rows of 4500 to
+7500 K are then corrected to measured stars. The generator never runs
+this tool: the table is committed, and the tool only regenerates it. Its
+provenance, terms and method are in `crates/science/data/SPECTRA.md`;
+the studies behind it are Wiki studies 35 (issue #655) and 47 (issue
+#877).
 
 ## Purpose
 
@@ -107,3 +109,15 @@ Its wavelengths are in vacuum, as PHOENIX's are: in LISIRD's 0.005 nm
 product the cores of Na D2, Na D1 and Hα lie at 589.160, 589.757 and
 656.463 nm, their vacuum wavelengths (589.158, 589.756 and 656.461 nm in
 the NIST Atomic Spectra Database), 0.16 to 0.18 nm from the air ones.
+
+Once binned and sorted, every row of 4500 to 7500 K is corrected over
+bands 0-34 (200 to 319.8 nm) by `ultraviolet::correct`
+(`src/ultraviolet.rs`): it takes TSIS-1's shape over the table's Sun's,
+scaled to a level by temperature and metallicity fitted on HST/STIS
+dwarfs of LOWLIB (Pal et al. 2023), relative to the Sun's, capped so
+that it never adds light, ramped to none at 4500 and 7500 K, then
+renormalised. The measured Sun thus feeds the table too, not only the
+tests. The formula and its calibrations are in
+`crates/science/data/SPECTRA.md`, "The ultraviolet below 320 nm"; the
+study is Wiki study 47. LOWLIB is not downloaded: only the fitted
+constants are in the code.

@@ -12,6 +12,7 @@
 //! `crates/science/data/stellar-spectra.tsv`).
 
 mod fits;
+mod ultraviolet;
 
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
@@ -45,6 +46,7 @@ const M_PER_NM: f64 = 1e-9;
 const PHOENIX_TOP_K: f64 = 12_000.0;
 
 /// One spectrum binned on the bands.
+#[derive(Clone)]
 struct Row {
     /// [M/H], dex.
     metallicity: f64,
@@ -320,6 +322,10 @@ fn write_table(rows: &[Row]) -> String {
          # Source (ATLAS9 rows, 13000-27000 K): Castelli & Kurucz 2003, IAU Symp. 210,\n\
          # A20, arXiv:astro-ph/0405087, STScI ck04models, log g 4.0; cited, no licence\n\
          # is stated; the spectra themselves are not redistributed.\n\
+         # Ultraviolet: below 320 nm the rows of 4500-7500 K are corrected to measured\n\
+         # stars (Wiki study 47, issue #877): TSIS-1 HSRS v2's shape (Coddington et al.\n\
+         # 2023, doi:10.1029/2022EA002637) and a level by T_eff and [M/H] fitted on HST/STIS\n\
+         # dwarfs of LOWLIB (Pal et al. 2023, ApJS 266, 41, doi:10.3847/1538-4365/accea7).\n\
          # Bands: 240, even in ln(lambda) from 0.2 to 5 um, bluest first; each share is\n\
          # the band's integral of the flux over the 0.2-5 um integral.\n\
          # columns: metallicity_dex teff_k logg source share_1 ... share_240\n",
@@ -363,8 +369,13 @@ fn run() -> Result<(), String> {
             .total_cmp(&b.metallicity)
             .then(a.teff.total_cmp(&b.teff))
     });
+    let measured_sun = tsis(&raw.join("tsis/tsis1_hsrs_binned_fs.csv"))?;
+    let profile = ultraviolet::sun_profile(&rows, &measured_sun)?;
+    for row in &mut rows {
+        ultraviolet::correct(row, &profile);
+    }
     let table = write_table(&rows);
-    let sun = write_sun(&tsis(&raw.join("tsis/tsis1_hsrs_binned_fs.csv"))?);
+    let sun = write_sun(&measured_sun);
     for (path, text) in [(&out, &table), (&sun_out, &sun)] {
         if check {
             let committed =

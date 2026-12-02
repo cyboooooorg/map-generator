@@ -49,7 +49,7 @@ done
 mkdir -p raw/tsis
 get "https://lasp.colorado.edu/lisird/latis/dap/tsis1_hsrs_binned_fs.csv" raw/tsis/tsis1_hsrs_binned_fs.csv
 
-# The files as downloaded on 2026-11-25 (SHA256SUMS). A mismatch fails the
+# The files as downloaded on 2026-11-25, TSIS-1 on 2026-12-02 (SHA256SUMS). A mismatch fails the
 # script: a changed file is a new release to review before the table is
 # regenerated.
 (cd raw && shasum -a 256 -c --quiet ../SHA256SUMS)

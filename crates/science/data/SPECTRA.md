@@ -7,7 +7,9 @@ interpolates it linearly in temperature and metallicity. `tools/stellar-spectra`
 regenerates it, with `tsis-sun.tsv`, the measured Sun on the same bands
 that only the tests read (see its README); this file says where every number comes
 from, how it was derived, and the terms it is shipped under. The study
-behind it is Wiki study 35, `35-stellar-spectra-audit` (issue #655).
+behind it is Wiki study 35, `35-stellar-spectra-audit` (issue #655); the
+correction of the ultraviolet below 320 nm is Wiki study 47,
+`47-stellar-ultraviolet` (issue #877).
 
 | Rows | Range | Source | Steps |
 | --- | --- | --- | --- |
@@ -41,14 +43,24 @@ the science crate renormalises).
   erg/s/cm²/cm. Terms: the site asks users to cite the paper ("Please cite
   this paper when using spectra from our spectral library!"), and its FTP
   welcome message says the same; no licence is stated.
-- **TSIS-1 HSRS**: Coddington, O. M., Richard, E. C., Harber, D. et al.
-  2021, *Geophys. Res. Lett.* 48, e2020GL091709,
-  doi:10.1029/2020GL091709; the 1 nm file `tsis1_hsrs_1nm.csv` from
-  LISIRD (`https://lasp.colorado.edu/lisird/data/tsis1_hsrs`), 202 to
-  2730 nm at 0.1 nm steps, SHA-256
-  `1cf3b07e6ac9669c429ad7ce9e92d50dfd741422efcfffa3d1e0eeb5f901616f`.
-  Terms: none stated for the data; the paper is CC BY. Binned shares
-  only, cited.
+- **TSIS-1 HSRS version 2**: Coddington, O. M., Richard, E. C., Harber,
+  D. et al. 2021, *Geophys. Res. Lett.* 48, e2020GL091709,
+  doi:10.1029/2020GL091709, and Coddington, O. M. et al. 2023, *Earth
+  Space Sci.* 10, e2022EA002637, doi:10.1029/2022EA002637 (version 2,
+  which corrects 202-210 nm and extends the spectrum); the full spectrum
+  binned at 1 nm, `tsis1_hsrs_binned_fs.csv` from LISIRD
+  (`https://lasp.colorado.edu/lisird/data/tsis1_hsrs`), cells centred
+  on 115.5 to 199 999.5 nm, SHA-256
+  `e63693db630363c0263847154a6aec4c3828d94ac13605dab27949de58f19bc1`.
+  Wavelengths in vacuum, as PHOENIX's: the line cores of LISIRD's
+  0.005 nm file fall at Na D2 589.160, D1 589.757 and Hα 656.463 nm,
+  NIST's vacuum wavelengths (589.158, 589.756, 656.461 nm). Terms: none
+  stated for the data; the papers are CC BY. Binned shares only, cited.
+- **LOWLIB**: Pal, T., Khan, I., Worthey, G. et al. 2023, *ApJS* 266, 41,
+  doi:10.3847/1538-4365/accea7; HST/STIS spectra of nearby stars, MAST
+  HLSP doi:10.17909/kmdt-pw63, CC BY 4.0. Read by study 47 only (the
+  fit behind the ultraviolet correction); not downloaded by
+  `tools/stellar-spectra`, which ships only the fitted constants.
 - **ATLAS9 `ck04models`**: Castelli, F. & Kurucz, R. L. 2003, *New Grids
   of ATLAS9 Model Atmospheres*, IAU Symp. 210, A20,
   arXiv:astro-ph/0405087, as served by STScI
@@ -67,7 +79,8 @@ themselves are never committed. Decided by the user on 2026-11-25
 
 `tools/stellar-spectra/SHA256SUMS` lists the SHA-256 of each of the 354
 downloaded files (the PHOENIX wavelength grid, 292 PHOENIX and 60 ATLAS9
-spectra, and TSIS-1) as downloaded on 2026-11-25. `fetch.sh` checks
+spectra as downloaded on 2026-11-25, and TSIS-1 HSRS version 2 as
+downloaded on 2026-12-02). `fetch.sh` checks
 them, and `cargo run --release -p stellar-spectra -- --check` checks that
 the committed tables are what they give.
 
@@ -91,25 +104,69 @@ the committed tables are what they give.
 - **Binning** (`Definition:`): each sample weighs its flux density times
   its cell, from the midpoint with the previous sample to the midpoint
   with the next, shared among the bands it straddles by overlap.
-- **TSIS-1 past 2730 nm** (`Definition:`): a 5772 K black body scaled to
-  the data over 2600-2730 nm, about 2 % of the 0.2-5 µm light (with the
-  PHOENIX Sun instead, the shares below 400 and 300 nm move by 1e-4).
+
+## The ultraviolet below 320 nm
+
+PHOENIX gives the Sun 1.32 times TSIS-1's 200-320 nm light per
+320-1000 nm light, and nearby G and K dwarfs observed by HST/STIS
+(LOWLIB) 1.25 to 1.7 times theirs, less for metal-poor and hotter stars
+(study 47). `tools/stellar-spectra/src/ultraviolet.rs` corrects each row
+of 4500 to 7500 K over bands 0-34 (200 to 319.8 nm), then renormalises it:
+
+```text
+corrected(b) = model(b) × (1 − w + w × p(b) × D / p̄_row)
+D(T, Z)      = min(1, A(T, Z) / A(5772 K, 0) × p̄)
+A(T, Z)      = level(T) × exp(−0.143 × Z)
+```
+
+- `p(b)`: TSIS-1 over the table's Sun in band `b`, each per its
+  320-1000 nm light (the Sun interpolated between the 5700 and 5800 K rows
+  at [M/H] 0), the shape every corrected row takes; `p̄` its mean weighted
+  by the table's Sun's light (0.755), `p̄_row` by the row's own, so that a
+  row's ultraviolet over the model's is exactly `1 − w + w D`.
+- `level(T)` (`Calibration:`): each class's measured light over the
+  table's at [Fe/H] 0, from study 47's fit on LOWLIB's 112 dwarfs within
+  100 pc (flux corrected for scattered light and the slit, not for dust):
+  0.584, 0.671, 0.776, 0.807, 0.827, 0.849 and 0.937 at 5000, 5375, 5625,
+  5875, 6125, 6375 and 6875 K; linear between, held beyond.
+- The slope in [Fe/H] (`Calibration:`): −0.143 ± 0.026 per dex in ln, the
+  same fit; its residual scatter is 0.061 in ln.
+- `w` (`Calibration:`): 1 from 4750 to 6875 K, linear to 0 at 4500 and
+  7500 K, 0 beyond, where the measure stops: 4500-4750 K reads 0.84 on two
+  stars, 7000-7500 K 1.00 on five. A row of weight 0 is left as it is.
+- The cap at 1 (`Definition:`): the correction removes the models' excess,
+  never adds light.
+
+What was searched and not found: a published departure of model
+atmospheres' ultraviolet by temperature and metallicity (study 47).
 
 ## How far it can be trusted
 
-- **The Sun.** The table's 5772 K, [M/H] 0 Sun puts 8.92 % of its light
-  below 400 nm and 1.37 % below 300 nm, where TSIS-1 HSRS (Coddington et
-  al. 2021) puts 8.19 % and 1.03 % and a black body 12.31 % and 2.99 %:
-  it closes 82 % and 83 % of the black body's gap. Earth's clear-sky
-  albedo under it is 0.1579, under TSIS-1 0.1556. Both are tests
-  (`starlight_tests.rs`, `albedo_tests.rs`), computed from `tsis-sun.tsv`.
+- **The Sun.** The table's 5772 K, [M/H] 0 Sun gives TSIS-1's 200-320 nm
+  light per 320-1000 nm light within 0.04 % (the interpolation between
+  corrected rows); it puts 8.34 % of its light below 400 nm and 1.03 %
+  below 300 nm, where TSIS-1 HSRS version 2 puts 8.20 % and 1.04 % and a
+  black body 12.31 % and 2.99 % (before #877, 8.92 % and 1.37 %). Earth's
+  clear-sky albedo under it is 0.1415, under TSIS-1 0.1417. Both are
+  tests (`starlight_tests.rs`, `albedo_tests.rs`), computed from
+  `tsis-sun.tsv`.
+- **G and K dwarfs below 320 nm.** Six nearby LOWLIB dwarfs of 4828 to
+  7049 K read their measured ultraviolet within −0.060 to +0.048 in ln
+  (`starlight_tests.rs`); they are among the stars the correction was
+  fitted on, so this checks the correction reaches them, not its
+  accuracy. The shape below 320 nm is the Sun's for every star: study 47
+  could not measure K dwarfs' shape (scattered red light in the shortest
+  bands), so the table does not carry one.
 - **M dwarfs.** No measured spectrum covering 0.2-5 µm was compared:
   MUSCLES (France et al. 2016) observes only to 0.57 µm and uses PHOENIX
   beyond. ATLAS9 and PHOENIX differ by 0.004 to 0.008 of Earth's cloudy
   albedo at 3500-3750 K.
 - **The ultraviolet of cool stars.** Photospheric models carry no
-  chromosphere. Below 400 nm an M dwarf sends under 0.5 % of its light:
-  this matters for photochemistry, not for the albedo.
+  chromosphere, and the rows below 4500 K are not corrected. Below 400 nm
+  an M dwarf sends under 0.5 % of its light: this matters for
+  photochemistry, not for the albedo.
+- **The ultraviolet of hot stars.** Rows above 7500 K (A and B stars) are
+  not corrected: LOWLIB's 7000-7500 K stars read the models' level.
 - **Interpolation.** Linear in temperature and metallicity. A test
   rebuilds every interior row from its neighbours two steps apart, in
   temperature at every metallicity and in metallicity at every
