@@ -262,8 +262,13 @@ surface albedo raised to reproduce Earth.
   `CrossSections::sigma` reads it at any temperature: linear between the
   table's temperatures, held at 193 K below and at 293 K above (the
   measurements are 10 K apart; the line is the only assumption between
-  them). The layers still take 223 K (`OZONE_LAYER_K`) until the
-  radiative-convective loop gives each layer its own temperature. A band holds no ozone past 1.1 µm
+  them). The albedo's layers take 223 K (`OZONE_LAYER_K`). Under an
+  upper profile (the heating of the radiative-convective equilibrium,
+  `albedo::upper_shortwave`, #852) each piece of the column takes its
+  own temperature, the mean of its two levels' (the top piece, which
+  holds the air above the top level, its lower level's); the climate's
+  loop will pass that profile to the albedo too (#852, part 2). A band
+  holds no ozone past 1.1 µm
   (the file's end) and takes the first band's values before 213 nm.
 - **The layers.** Since #851 the column lies in every layer of the
   shortwave column, laid out on the U.S. Standard profile as in the
@@ -272,7 +277,8 @@ surface albedo raised to reproduce Earth.
   top piece also what lies above the top level, so that the pieces hold
   the whole column (where the levels lay out more than the column, the
   trapezoid's error, every piece is scaled down by the same share). In
-  each band, each g-point `g` of the cross-sections at 223 K gives each
+  each band, each g-point `g` of the cross-sections at the piece's
+  temperature (223 K without an upper profile) gives each
   piece a vertical depth $\sigma_g N_i$ ($N_i$ the piece's column in
   molecules per cm², one Dobson unit 2.687e16), of weight $w_g$,
   overlapped at random with CO₂'s and water's g-points
@@ -371,8 +377,8 @@ TSIS-1 the measured Sun of the tests; the all-sky column under the old
 Ozone takes 10.83 W/m² of the clear-sky light under TSIS-1 and 12.67
 under the table's Sun (study 34's probe, ozone as one absorber above the
 air; 10.25 W/m² under TSIS-1 in the app since #851, which lays it in
-every layer, under the direct beam the heating takes, and 10.71 under
-diffuse light; the clear sky, lit by diffuse light, is 0.1408 under the
+every layer, under the direct beam, and 10.72 under diffuse light, as
+the heating takes it since #852 and as measured after #877; the clear sky, lit by diffuse light, is 0.1408 under the
 table's Sun and 0.1416 under TSIS-1, 0.1415 and 0.1417 since #877
 corrected the table's ultraviolet), against Kiehl & Trenberth 1997's 13.9. Why they find more is not known; the candidate differences, none
 verified, are their cross-sections, their geometry (one column and its
@@ -451,11 +457,17 @@ O₂'s bands. The order of the radiation studies' pull requests is 33, 35,
   Segura et al. 2005's quiescent M dwarfs to their Sun (45, 89 and 119
   of 313 DU at 3100, 3400 and 3650 K); held at the ends of the range.
   An air without O₂ holds none.
-- **Laid in every layer, at one temperature (223 K).** Since #851 the
-  ozone follows its profile in the layers of the shortwave column (it was
-  one pure absorber above the air before): ozone lies above 80 to 90 %
-  of the air's mass at 225 to 232 K. The probe bounds the error of the
-  one temperature at 0.0003 of albedo; 233 K absorbs 0.33 % more.
+- **Laid in every layer, at one temperature (223 K) in the albedo.**
+  Since #851 the ozone follows its profile in the layers of the
+  shortwave column (it was one pure absorber above the air before):
+  ozone lies above 80 to 90 % of the air's mass at 225 to 232 K. The
+  probe bounds the error of the one temperature at 0.0003 of albedo;
+  233 K absorbs 0.33 % more. The heating under an upper profile takes
+  each piece's own temperature (#852).
+- **Held at the table's ends.** Outside 193 to 293 K, the range of
+  Serdyuchenko et al.'s measurements, the cross-sections are held at
+  the nearest end (`CrossSections::sigma`): no measurement says how
+  they move further (spec of #852, decision 2).
 - **One column per star.** Around several stars, each star's light
   crosses the column its own temperature gives (`Light::ozone`), as if
   each star alone made the planet's ozone; the air holds one column in
@@ -534,7 +546,7 @@ climate's ground at 288 K, 0.1448 since #796's ice, the cloud cover
   0.326, which gave 0.29315.
 - On 2026-12-01, with the albedo lit by diffuse light again, the exact
   set-up of a Bond albedo, and only the heating by the beam (the user's
-  choice; [radiative-transfer.md](radiative-transfer.md), "The direct
+  choice then; the heating is lit by diffuse light too since #852; [radiative-transfer.md](radiative-transfer.md), "The direct
   beam", the light at the top): under 0.326 Earth's Bond albedo rose to
   0.29535. Fit 0.32069, kept 0.321, which gives 0.29314.
 
@@ -567,14 +579,18 @@ Earth freezes with 0.010859 bar of CO₂ and thaws at 0.119655 bar
 probe, 10.84, rounded down, not a source. Searched and not found: a
 global-mean line-by-line value of ozone's shortwave absorption with
 current cross-sections and a measured Sun. Measured: 10.26 W/m² since
-#877's TSIS-1 version 2 (10.25 W/m² since #851 under version 1), under the direct beam as the heating takes it (10.71 under
-diffuse light; 10.83 before, with the ozone above the air and a diffuse
-Sun).
+#877's TSIS-1 version 2 under the direct beam (10.25 W/m² since #851
+under version 1), and 10.72 under diffuse light, which the test takes
+since #852, as the heating does (10.83 before #851, with the ozone above
+the air and a diffuse Sun).
 
 ### Calibration 4: the layer's temperature (`OZONE_LAYER_K`, 223 K)
 
-The cross-sections are taken at one temperature, 223 K, for every
-layer and host (decided with the user, 2026-11-25). It rests on the
+The albedo takes the cross-sections at one temperature, 223 K, for
+every layer and host (decided with the user, 2026-11-25); since #852
+the heating under an upper profile takes each piece's own temperature
+in the table's eleven, so this calibration holds only where no upper
+profile is given. It rests on the
 ozone-weighted temperature of the AFGL profiles, 225 to 232 K (Anderson
 et al. 1986, integrated in "Where ozone comes from"); 223 K is the
 column of Serdyuchenko et al.'s file nearest the cold end of that range

@@ -696,7 +696,9 @@ $e^{-D\tau}$ and reflects nothing; a layer that only scatters ($\omega = 1$)
 reflects $(D/2)\tau/(1+(D/2)\tau)$ and absorbs nothing.
 
 **The direct beam.** The diffuse layer above lights every layer from
-every direction at once. Heating at each level needs the Sun as a beam:
+every direction at once. A single Sun at a zenith angle is a beam
+(the albedo and the heating are lit by diffuse light at the top, below;
+the beam serves the tests and the RFMIP sites' own angles):
 starlight arriving at a cosine of zenith angle $\mu_0$ crosses a layer
 unscattered with probability $e^{-\tau/\mu_0}$, and the part it scatters
 feeds the two diffuse streams. With $\gamma_3$ the share of the beam's
@@ -789,15 +791,16 @@ diffuse streams.
     fell short (below).
   - What the two lights differ by, measured on the column of
     `the_fluxes_close_on_the_budget` (Earth's all-sky column at 288 K,
-    its humidity the surface law's `RELATIVE_HUMIDITY`, hence 58.30
-    W/m² where the climate's column gives 58.56), the light absorbed
-    above each level, W/m²:
+    its humidity the surface law's `RELATIVE_HUMIDITY`, under the
+    table's Sun after #877, of 340.25 W/m²), the light absorbed above
+    each level, W/m² (before #877: 12.26 and 12.70, 13.94 and 14.44,
+    56.76 and 58.30, the climate's column then giving 58.56):
 
     | Above | Beam, $\mu_0 = 2/3$ | Diffuse |
     | --- | --- | --- |
-    | 0.10 bar | 12.26 | 12.70 |
-    | 0.22 bar | 13.94 | 14.44 |
-    | The ground | 56.76 | 58.30 |
+    | 0.10 bar | 10.50 | 10.93 |
+    | 0.22 bar | 12.14 | 12.62 |
+    | The ground | 55.27 | 56.80 |
 
     On the climate's column (ground 0.1448, cloud cover 0.6816 times
     `CLOUD_ALBEDO` 0.321, 300 DU, the table's Sun before #877, 340.25 W/m²), under
@@ -823,7 +826,11 @@ diffuse streams.
   up to the whole column. Where the air's column is less than the
   levels lay out (the trapezoid's own error), every piece is scaled down
   by the same share instead. Its cross-sections are those of 223 K in every
-  layer, merged with the CO₂ and the water under the same overlap as the
+  layer for the albedo (`OZONE_LAYER_K`); under an upper profile each
+  piece takes its own temperature, the mean of its two levels' (the top
+  piece its lower level's), interpolated in the table's eleven
+  temperatures and held at 193 and 293 K outside them (#852). They are
+  merged with the CO₂ and the water under the same overlap as the
   gases'. Ozone at the top of the air alone would have heated the
   stratosphere's levels as if they sat under all of it.
 - *The fluxes at every level* (`Paths::fluxes`): the same layers, paths
@@ -1112,9 +1119,9 @@ then it is compared with LBLRTM on RFMIP's field (#715). Meanwhile:
   quoted, their files' licence keeping derived data out). Each site's
   column takes the beam at its own zenith angle, as LBLRTM does
   (`crates/science/data/rfmip-sun.tsv`), and its diffuse light at the
-  fixed slant: the light it absorbs, as the heating takes it, though
-  the albedo is lit by diffuse light ("The direct beam", the light at
-  the top). From
+  fixed slant: the light it absorbs at the site's own angle, though
+  the global-mean albedo and heating are lit by diffuse light ("The
+  direct beam", the light at the top). From
   pre-industrial to present-day CO₂ the column gains 0.212 W/m², LBLRTM
   0.201 and RRTMGP 0.168: within RRTMGP's error (0.033, the tolerance).
   From 0.5 to 8 times present-day CO₂ it gains 2.195, LBLRTM 2.077 and
@@ -1240,8 +1247,9 @@ CH₄/CO₂ ratio of 0.2.
   Ramanathan 2008, scaled to 340.25), and the aerosols' 0.017 of albedo
   (a departure, decided 2026-11-25). Ozone's shortwave is modelled
   (study 34): its column against the star is a calibration, and its
-  300 DU take 10.25 W/m² of the measured Sun in Earth's clear sky (under
-  the beam, as the heating takes it; 10.71 under diffuse light),
+  300 DU take 10.72 W/m² of the measured Sun in Earth's clear sky (under
+  diffuse light, as the heating takes it since #852; 10.26 under the
+  beam),
   against Kiehl & Trenberth's 13.9, for reasons not known (their
   cross-sections, their geometry and the scaling from their 342 W/m²
   are candidates, none verified): see [ozone.md](ozone.md).
@@ -1349,7 +1357,7 @@ and never by the generator:
 | --- | --- | --- |
 | `opacity.bin` | The infrared: CO₂, water, methane (each broadened by air and by itself), ozone and N₂O (by air) lines as 8 $g$-points in each 20 cm⁻¹ bin, on 15 pressures (1e-5 to 100 bar) and 16 temperatures (100 to 900 K), plus MT_CKD's CO₂ continuum | 7.7 MB |
 | `shortwave.bin` (2b-2) | The same lines and sets on the 147 albedo bands from 0.7 to 5 µm (2000 to 14 364 cm⁻¹), plus MT_CKD's water and CO₂ continua | 1.8 MB |
-| `ozone.tsv` (#653) | Ozone's cross-sections (Serdyuchenko et al. 2014) at 223 and 233 K as 8 $g$-points on each of the 240 albedo bands, 0.2 to 1.1 µm | 27 kB |
+| `ozone.tsv` (#653, #852) | Ozone's cross-sections (Serdyuchenko et al. 2014) at its eleven temperatures, 193 to 293 K, as 8 $g$-points on each of the 240 albedo bands, 0.2 to 1.1 µm | 145 889 B |
 | `co2-cia.tsv` | HITRAN's CO₂–CO₂ pairs on 20 cm⁻¹ cells at 200, 300, 450 and 800 K | 7 kB |
 | `pairs-cia.tsv` (#703) | HITRAN's N₂–N₂, O₂–O₂, O₂–N₂, N₂–CH₄ and CH₄–CH₄ pairs on 20 cm⁻¹ cells at every 10 K from 70 to 400 K | 131 kB |
 
@@ -1427,10 +1435,17 @@ the Bond albedo are there too (change 2b-2).
     reflectance and transmission pair: it reflects the beam into the
     diffuse light and passes it on as a beam at its transmission, with
     no slant of its own.
-  - *Ozone's cross-sections are at 223 K* in every layer, one
-    temperature (Calibration 4 of [ozone.md](ozone.md)), though the
-    stratosphere runs warmer above and the troposphere's ozone is warmer
-    still.
+  - *Ozone's cross-sections at one temperature in the albedo.* The
+    albedo (no upper profile) takes 223 K in every layer (`OZONE_LAYER_K`,
+    Calibration 4 of [ozone.md](ozone.md)), though the stratosphere runs
+    warmer above and the troposphere's ozone is warmer still. The
+    heating under an upper profile (`upper_shortwave`, #852) gives each
+    piece its own temperature, the mean of its two levels' (the top
+    piece its lower level's), read in the table's eleven temperatures.
+  - *Ozone held at the table's ends.* Outside 193 to 293 K, the range of
+    Serdyuchenko et al.'s measurements, the cross-sections are held at
+    the nearest end (`CrossSections::sigma`): a departure, since no
+    measurement says how they move further (spec of #852, decision 2).
   - *The model Sun's ultraviolet.* The table's Sun put 31 % more light
     in ozone's Hartley band than the measured one. Study 46 (§ 1) found
     it raised the stratopause's heating by 27.7 %, from 9.8 % under
@@ -1645,7 +1660,7 @@ the Bond albedo are there too (change 2b-2).
     (−0.0145) in the study's probe, 0.1411 in the app then (0.1416 since #851,
     which lays the ozone in every layer), the ozone
     absorbing 10.8 W/m² of 340.25 (10.83 in the app then, 10.25 since
-    #851 under the beam; Kiehl & Trenberth give 13.9, scaled, for reasons not known:
+    #851 under the beam, 10.72 under diffuse light since #852 and #877; Kiehl & Trenberth give 13.9, scaled, for reasons not known:
     their cross-sections, their geometry and the scaling from
     their 342 W/m² are candidates, none verified). ±30 DU moves the top of the
     atmosphere by ±0.17 W/m² in the study and by 0.2 in Kim & Ramanathan's Table
@@ -1668,8 +1683,8 @@ the Bond albedo are there too (change 2b-2).
     diffuse geometry is not the cause: it is the exact set-up for a Bond
     albedo, and a single direct beam at μ₀ = 2/3 (the insolation-weighted
     angle, Cronin 2014) falls 0.0075 below the exact value. That bias is
-    why the albedo stays lit by diffuse light since #851, the beam only
-    lighting the heating ("The direct beam", the light at the top). The
+    why the albedo stays lit by diffuse light since #851, and the
+    heating too since #852 ("The direct beam", the light at the top). The
     error of treating Rayleigh light as scalar was not quantified. Issue
     #727.
   - *Together:* 0.1701 − 0.0147 − 0.0145 − 0.0018 + 0.0028 ≈ 0.142, at the

@@ -11,10 +11,12 @@
 //! g-points (`crates/science/data/ozone.tsv`, built by `tools/opacity-table
 //! --ozone`, provenance in `crates/science/data/OPACITY.md`): a band's
 //! mean transmission through a column `N` is `Σ w_g exp(−D σ_g N)`. The
-//! shortwave lays the column in every layer of the air, each at
-//! [`OZONE_LAYER_K`] (`super::shortwave::Paths::through`, #851; the
-//! temperature decided with the user on 2026-11-25,
-//! `docs/science/ozone.md`, "Where it departs").
+//! shortwave lays the column in every layer of the air
+//! (`super::shortwave::Paths::through`, #851): for the albedo each layer
+//! at [`OZONE_LAYER_K`] (decided with the user on 2026-11-25,
+//! `docs/science/ozone.md`, "Where it departs"); under an upper profile
+//! (#852) each piece at its own temperature, the mean of its two levels'
+//! ([`CrossSections::sigma`], held at the table's ends, 193 and 293 K).
 
 use std::sync::LazyLock;
 
@@ -40,8 +42,9 @@ const TABLE: &str = include_str!("../../data/ozone.tsv");
 /// measured on the table's Sun), and study 34's probe found that 243 K
 /// moves Earth's Bond albedo by 0.0002 or less. Searched and not found:
 /// an ozone-layer temperature for a planet of another host. See
-/// `docs/science/ozone.md`, "Calibrations". The table also holds 233 K,
-/// which a test compares.
+/// `docs/science/ozone.md`, "Calibrations". Only the column without an
+/// upper profile takes it; the table holds Serdyuchenko et al.'s eleven
+/// temperatures, 193 to 293 K, for the heating under one (#852).
 pub(crate) const OZONE_LAYER_K: f64 = 223.0;
 
 /// Definition: the thickness of a column of one Dobson unit brought to
