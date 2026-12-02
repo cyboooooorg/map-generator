@@ -17,8 +17,8 @@
 //!
 //! The result is an [`UpperProfile`] built from every level's
 //! temperature and adiabat (rule C, study 46 § 9). Ported from the
-//! study's probe (`column_rce.rs`, never committed: `run_anderson`, `gains`, `solve_dense`,
-//! `solve`), with the heating as an argument.
+//! study's probe (`column_rce.rs`, never committed: `run_anderson`,
+//! `gains`, `solve_dense`, `solve`), with the heating as an argument.
 
 use super::column::{
     LevelFluxes, Profile, Sweep, SweepWork, column_sweep, column_temperatures, skin_profile,
@@ -55,11 +55,10 @@ pub(crate) const STEP_CAP_K: f64 = 15.0;
 /// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".
 pub(crate) const TOLERANCE_SHARE: f64 = 1e-4;
 
-/// Calibration: the least tolerance, W/m², 1e-6: the probe's floor
-/// (`column_rce.rs`, never committed:
-/// `(TOLERANCE_SHARE * olr).max(1e-6)`; not in Wiki study 46 § 2's
-/// numerical settings), so that an air that sends out next to nothing still has a tolerance
-/// a step can meet (far under Earth's 0.024 W/m² and Titan's).
+/// Calibration: the least tolerance, W/m², 1e-6: the probe's floor,
+/// `(TOLERANCE_SHARE * olr).max(1e-6)` (Wiki study 46 § 2, "numerical
+/// settings"), so that an air that sends out next to nothing still has
+/// a tolerance a step can meet (far under Earth's 0.024 W/m² and Titan's).
 ///
 /// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".
 const TOLERANCE_FLOOR_W_M2: f64 = 1e-6;

@@ -657,9 +657,8 @@ reflection moved it to 13.2, and #877's Sun to 14.2 on the first pass.
 No sourced law gives the constants of a numerical scheme: they are the
 ones study 46's probe fitted, kept as measured, and the tests' windows.
 For each, what was searched and not found. Study 46 § 2 lists the
-probe's numerical settings ("numerical settings"); two the port takes
-are not in that list, and are cited from the probe itself
-(`column_rce.rs`, never committed).
+probe's numerical settings ("numerical settings"), all of which the
+port takes.
 
 - **`KEY_GASES` = 3, `KEY_DEPTH` = 1e-2, `WEAK_DEPTH` = 1e-6**
   (`column_sweep`). Study 46 § 2 searched the radiative-transfer codes it
@@ -688,8 +687,8 @@ are not in that list, and are cited from the probe itself
 - **`TOLERANCE_FLOOR_W_M2` = 1e-6** (`rce`). The least tolerance, so
   that an air sending out next to nothing still has one a step can
   meet: the probe's `(TOLERANCE_SHARE * olr).max(1e-6)`, the tolerance
-  fixed on the start's outgoing flux (not in study 46 § 2's list; cited
-  from the probe). Far under Earth's 0.024 W/m²; nothing to search for, a
+  fixed on the start's outgoing flux (study 46 § 2's numerical
+  settings). Far under Earth's 0.024 W/m²; nothing to search for, a
   guard of the scheme.
 - **`ANDERSON_RIDGE_K2` = 1e-10, `LAMBDA_FLOOR_W_M2_K` = 1e-9**
   (`rce`), **`RADIATIVE_MARGIN_K` = 1e-6** (`upper`). Guards of the
@@ -702,8 +701,8 @@ are not in that list, and are cited from the probe itself
   gives such guards.
 - **`PLANCK_STEP_K` = 1** (`column_sweep`). The span of the central
   difference `B(T + ½) − B(T − ½)` that gives each band's `dB/dT` for
-  the Λ diagonal. The probe's (not in study 46 § 2's list; cited from
-  the probe). The diagonal only scales the steps; the equilibrium is
+  the Λ diagonal. The probe's (study 46 § 2's numerical settings).
+  The diagonal only scales the steps; the equilibrium is
   where the gains vanish, whatever the span.
 - **`SIGMA_ROUNDING` = 1e-9** (`upper`, a
   bound rather than a fit). The share by which a level's
