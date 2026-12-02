@@ -148,3 +148,12 @@ fn relaxing_by_zero_keeps_the_old_temperatures() {
         assert_eq!(relaxed.at(s * 2.0), t);
     }
 }
+
+#[test]
+fn the_largest_move_is_read_at_the_same_sigma() {
+    let new = radiative(2.0, &RELAX_NEW_K);
+    let old = radiative(1.0, &RELAX_OLD_K);
+    // |210 − 230| at σ = 0.1, over the grounds' 1 bar apart.
+    assert_eq!(new.largest_move(&old), 20.0);
+    assert_eq!(new.largest_move(&new), 0.0);
+}

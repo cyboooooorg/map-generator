@@ -223,6 +223,23 @@ impl UpperProfile {
         relaxed
     }
 
+    /// The largest move, K, from `previous` to this profile over `self`'s
+    /// levels, `previous` read at the same `σ = p / p_s` as
+    /// [`UpperProfile::relaxed`] reads it (the upper levels' temperatures
+    /// and the excess under the tropopause alike). A level whose `σ` falls
+    /// outside the previous profile's levels counts as not moved, as
+    /// `relaxed` keeps it.
+    pub fn largest_move(&self, previous: &UpperProfile) -> f64 {
+        // A weight of 0 reads `previous` at each of `self`'s levels.
+        let read = self.relaxed(previous, 0.0);
+        self.temperature_k
+            .iter()
+            .zip(&read.temperature_k)
+            .chain(self.excess_k.iter().zip(&read.excess_k))
+            .map(|(new, old)| (new - old).abs())
+            .fold(0.0, f64::max)
+    }
+
     /// A hash of the bits of every level, for the column's cache key: the
     /// same profile always gives the same number (no random keys).
     pub fn fingerprint(&self) -> u64 {

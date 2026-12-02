@@ -336,3 +336,10 @@ left as decided on 2026-12-01.
 - **The tolerance at the start.** The stop is 1e-4 of the outgoing flux
   at the start, at least 1e-6 W/m² (the probe's), not re-read at each
   step.
+- **The stop, part 2 (user, 2026-12-02).** The loop's stop goes back to
+  "Stops" above: the surface under 0.01 K and the profile under 0.05 K
+  at every level between two passes, read at the same σ
+  (`UpperProfile::largest_move`), the excess under the tropopause
+  included. The wait for a pass with no step (the water lag, above) is
+  dropped: a profile that moves under 0.05 K has caught up with its
+  water to within the stop.

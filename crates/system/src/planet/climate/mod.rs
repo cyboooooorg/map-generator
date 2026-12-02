@@ -228,6 +228,16 @@ pub(crate) const RCE_RELAXATION: f64 = 0.7;
 /// [`RCE_RELAXATION`] and 8 at a weight of 1.
 pub(crate) const RCE_PASS_CAP: usize = 8;
 
+/// Calibration: the most the upper profile may move at any level between
+/// two successive passes of the upper atmosphere's loop for it to settle,
+/// 0.05 K ([`rce_loop`], with the surface under
+/// `science::balance::TOLERANCE`). The design's "Stops"
+/// (`docs/superpowers/specs/2026-12-01-t11-rce-loop-design.md`), the loop
+/// probe's rule, study
+/// [46](https://github.com/cyboooooorg/map-generator/wiki/46-column-upper-atmosphere)
+/// § 9, "Cost". No source sets a stop for such a loop.
+pub(crate) const RCE_PROFILE_TOLERANCE_K: f64 = 0.05;
+
 /// The light of one star on the planet, as plain values
 /// (`timeline::StellarSource`).
 #[derive(Clone, Copy, Debug, PartialEq)]

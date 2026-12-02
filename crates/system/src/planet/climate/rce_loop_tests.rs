@@ -25,8 +25,9 @@ fn opposite_moves_that_do_not_shrink_oscillate() {
 fn a_failed_loop_keeps_the_climate_it_started_from() {
     let inputs = mars();
     let solved = solve(&inputs, WARM_DRAW).unwrap();
-    // One pass starts from the skin column and takes steps: it cannot
-    // settle, so the loop ends capped after moving the climate.
+    // One pass moves the profile from the skin column by far more than
+    // the stop's 0.05 K: it cannot settle, so the loop ends capped after
+    // moving the climate.
     let looped = upper_loop_with(&inputs, solved, 1);
     assert_eq!(looped.end, LoopEnd::Capped, "{looped:?}");
     assert_eq!(looped.solved, solved);

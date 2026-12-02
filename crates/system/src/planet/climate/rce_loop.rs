@@ -4,14 +4,14 @@
 //! `docs/superpowers/specs/2026-12-01-t11-rce-loop-design.md`, "System"):
 //! the radiative-convective equilibrium of `science` over the settled
 //! surface, relaxed toward the last profile, then the balance solved again
-//! under it, until the surface and the equilibrium settle. Any other end
+//! under it, until the surface and the profile settle. Any other end
 //! keeps the climate found before the loop.
 
 use super::body::ClimateBody;
 use super::branches::Solved;
 use super::settle::{settled_from, under_light};
 use super::wet::with_vapour;
-use super::{ClimateInputs, Numerics, RCE_PASS_CAP, RCE_RELAXATION};
+use super::{ClimateInputs, Numerics, RCE_PASS_CAP, RCE_PROFILE_TOLERANCE_K, RCE_RELAXATION};
 use science::balance::{TOLERANCE, skin};
 use science::radiation::column::{Profile, skin_profile};
 use science::radiation::gases::Weights;
@@ -28,7 +28,8 @@ pub(crate) enum LoopEnd {
     /// water's critical point, or a climate that did not converge.
     Skipped,
     /// The surface moved under `science::balance::TOLERANCE` and the
-    /// pass's equilibrium took no step.
+    /// profile under [`RCE_PROFILE_TOLERANCE_K`] at every level
+    /// ([`UpperProfile::largest_move`]) between two successive passes.
     Settled,
     /// [`RCE_PASS_CAP`] passes without settling.
     Capped,
@@ -195,11 +196,13 @@ pub(crate) fn upper_loop_observed(
             Ok(found) => found,
             Err(e) => return failed(passes, LoopEnd::Failed(LoopFailure::Rce(e))),
         };
-        current = if passes > 1 {
+        let next = if passes > 1 {
             new.relaxed(&current, RCE_RELAXATION)
         } else {
             new
         };
+        let profile_move = next.largest_move(&current);
+        current = next;
         body.set_upper(Some(current.clone()));
         let pass = under_light(&mut body, light, emissivity);
         if !pass.converged {
@@ -225,7 +228,7 @@ pub(crate) fn upper_loop_observed(
             albedo: albedo.get(),
             upper: &current,
         });
-        if this_move.abs() < TOLERANCE.0 && steps == 0 {
+        if this_move.abs() < TOLERANCE.0 && profile_move < RCE_PROFILE_TOLERANCE_K {
             return Looped {
                 solved,
                 upper: Some(current),
