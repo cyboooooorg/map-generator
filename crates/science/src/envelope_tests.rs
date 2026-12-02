@@ -173,7 +173,7 @@ fn every_value_is_finite_and_positive_across_the_grid() {
 #[test]
 fn lammer_bounds_hit_the_grid_rows() {
     for row in &LAMMER_2014[..LAMMER_2014.len() - 1] {
-        let (low, high) = lammer_bounds(row.0);
+        let (low, high) = lammer_bounds(row.0).unwrap();
         assert!((low / row.1 - 1.0).abs() < 1e-12, "{row:?}: {low}");
         assert!((high / row.2 - 1.0).abs() < 1e-12, "{row:?}: {high}");
     }
@@ -182,7 +182,14 @@ fn lammer_bounds_hit_the_grid_rows() {
 #[test]
 fn lammer_bounds_lie_between_their_rows() {
     // Log-linear between 1 and 2 M⊕: the geometric means at their geometric mean.
-    let (low, high) = lammer_bounds(2f64.sqrt());
+    let (low, high) = lammer_bounds(2f64.sqrt()).unwrap();
     assert!((low / (8.1e-6f64 * 6.1e-5).sqrt() - 1.0).abs() < 1e-12);
     assert!((high / (2.5e-2f64 * 0.11).sqrt() - 1.0).abs() < 1e-12);
+}
+
+#[test]
+fn lammer_bounds_are_none_outside_the_grid() {
+    for mass in [0.05, 5.0, 6.0, f64::NAN] {
+        assert_eq!(lammer_bounds(mass), None, "{mass}");
+    }
 }

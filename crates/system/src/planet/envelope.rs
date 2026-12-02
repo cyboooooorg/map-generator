@@ -89,7 +89,8 @@ pub(crate) fn envelope_fraction(
     let fraction = if m < NO_ENVELOPE_BELOW {
         0.0
     } else if m < last.0 {
-        let (low, high) = lammer_bounds(m);
+        let (low, high) = lammer_bounds(m)
+            .expect("the mass lies inside Lammer's grid, from NO_ENVELOPE_BELOW to its last row");
         log_uniform(u, low, high.min(cap))
     } else if m < MINI_NEPTUNE_MAX_MASS {
         log_uniform(u, last.1, cap)

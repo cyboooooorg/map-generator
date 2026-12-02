@@ -270,17 +270,14 @@ fn parse(text: &str) -> Grid {
 }
 
 /// Lammer et al. 2014's minimum and maximum at `mass` (within the grid),
-/// interpolated linearly in the logarithms of mass and of the fraction.
-///
-/// # Panics
-///
-/// If `mass` is outside `[0.1, 5)` M⊕, the first row's mass to the last's.
-pub fn lammer_bounds(mass: f64) -> (f64, f64) {
+/// interpolated linearly in the logarithms of mass and of the fraction;
+/// `None` outside `[0.1, 5)` M⊕, the first row's mass to the last's.
+pub fn lammer_bounds(mass: f64) -> Option<(f64, f64)> {
     let upper = LAMMER_2014.partition_point(|row| row.0 <= mass);
-    let (a, b) = (LAMMER_2014[upper - 1], LAMMER_2014[upper]);
+    let (a, b) = (LAMMER_2014[upper.checked_sub(1)?], *LAMMER_2014.get(upper)?);
     let t = (mass / a.0).ln() / (b.0 / a.0).ln();
     let at = |lo: f64, hi: f64| (lo.ln() + t * (hi / lo).ln()).exp();
-    (at(a.1, b.1), at(a.2, b.2))
+    Some((at(a.1, b.1), at(a.2, b.2)))
 }
 
 #[cfg(test)]

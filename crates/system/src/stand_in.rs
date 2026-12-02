@@ -28,7 +28,7 @@ pub fn classify(trial: &Trial, _: &Trace) -> Result<TrialOutcome, SystemError> {
     let (radius, density) = if mass < 30.0 {
         (mass.powf(0.27), 5500.0)
     } else {
-        ((mass * EARTH_DENSITY / 1300.0).cbrt(), 1300.0)
+        ((mass * EARTH_DENSITY.0 / 1300.0).cbrt(), 1300.0)
     };
     Ok(TrialOutcome {
         class,

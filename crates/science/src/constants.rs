@@ -1,8 +1,8 @@
 //! Sourced physical constants.
 
 use crate::units::{
-    Gyr, Kelvin, Kilogram, Metre, MetrePerSecond, MetrePerSecondSquared, Pascal, Second, Watt,
-    WattPerSquareMetre,
+    Gyr, Kelvin, Kilogram, KilogramPerCubicMetre, Metre, MetrePerSecond, MetrePerSecondSquared,
+    Pascal, Second, Watt, WattPerSquareMetre,
 };
 
 /// Definition: IAU 2012 Resolution B2, 149 597 870 700 m exactly.
@@ -150,8 +150,8 @@ pub const DEGREES_PER_HALF_TURN: f64 = 180.0;
 pub const EARTH_MEAN_RADIUS: Metre = Metre(6_371_008.771_4);
 
 /// Source: the mean density of the Earth, 5 514 kg/m³ (NASA Earth fact
-/// sheet), to turn a stand-in density into Earth radii.
-pub const EARTH_DENSITY: f64 = 5514.0;
+/// sheet).
+pub const EARTH_DENSITY: KilogramPerCubicMetre = KilogramPerCubicMetre(5514.0);
 
 /// Definition: IAU 2015 Resolution B3 nominal solar effective temperature,
 /// 5772 K (Prša et al. 2016, AJ 152, 41).
