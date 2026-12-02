@@ -317,3 +317,19 @@ left as decided on 2026-12-01.
 - **The engine version.** "13 goes to #868" is stale: main is at
   `ENGINE_VERSION` 14 (#877). This part changes no engine output and
   bumps nothing; part 2 takes the next free number when it merges.
+- **The switch in σ.** The column switches to the profile at the first
+  level at or above the tropopause compared in σ = p / p_s, the
+  profile's first level being its ground, not in absolute pressure:
+  in a balance whose surface pressure follows the vapour, the
+  tropopause's level slid under the tropopause's pressure and took the
+  adiabat, a step in the outgoing flux at the root (test
+  `the_switch_holds_when_the_vapour_lifts_the_surface_pressure`).
+- **The RCE radiates its start's water.** The solve builds its column
+  under the profile it starts from (the skin's on a first pass), so its
+  stratospheric water is the cold trap of that profile and lags one
+  outer pass. A first pass does not balance its own water: part 2's
+  stop must also wait until a pass takes no step (Earth after #877: 7
+  iterations from the skin, then 4, 1 and 0).
+- **The tolerance at the start.** The stop is 1e-4 of the outgoing flux
+  at the start, at least 1e-6 W/m² (the probe's), not re-read at each
+  step.
