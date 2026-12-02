@@ -459,27 +459,37 @@ when nothing can evaporate, $e_s \ge p_s$ in every band and step.
    precipitation is renormalised so that the band keeps the engine's
    $P$. Neither weight adds or removes water; they only move it.
    The scale is continuous in $x$, so the rain does not step at the
-   band edges: at each step it is linear between the band centres
-   $m_b$, read like the band rain itself (extrapolated poleward of the
-   outermost centres), with node values $c_b$ chosen so that every band
-   keeps its rain exactly,
+   band edges. At each step the bands split into runs: maximal runs of
+   consecutive bands that have rain ($P_b > 0$) and their full weight
+   (no fallback above). On a run the scale is linear between the band
+   centres $m_b$, held constant at the outermost node beyond the run's
+   outermost centres (towards its edge bands' outer edges, the poles
+   included: no extrapolation, so non-negative nodes give a
+   non-negative scale), with node values $c_b$ chosen so that every
+   band of the run keeps its rain exactly,
 
    $$\sum_{k \in b} a_k\, q_k\, s(x_k) = P_b\, A_b \quad \text{for each } b,$$
 
    with $q_k$ the cell's weight (band rain, decay and relief) and
    $a_k$ its area. A cell reads the centres of its own band and of the
-   neighbour beyond its nearer edge, so the 36 equations form a
+   neighbour beyond its nearer edge, so each run's equations form a
    tridiagonal system, solved exactly (Thomas algorithm; each row is
    diagonally dominant, since a cell puts at least half its weight on
    its own centre). One factor per band, $c_b = P_b A_b / \sum a_k q_k$,
    would keep the bands too, but a sea cell's weight is continuous in
-   $x$, so its rain would step at every edge: on the first oracle worlds
-   the sea's rain jumped by 37 mm/yr on average across an edge against
-   0.4 mm/yr elsewhere (15 c). The step factors remain the fallback for
-   a step where a band's weights fall back (above), where the system is
-   singular, or where a node or the scale at a pole comes out negative
-   or not finite (a dry band between wet ones would need a negative
-   node to keep its little rain).
+   $x$, so its rain would step at every edge: on 15 c the sea's rain
+   jumped by 37 mm/yr on average across an edge against 0.4 mm/yr
+   elsewhere. A band outside the runs keeps one factor of its own, and
+   so does every band of a run whose system is singular or whose nodes
+   come out negative or not finite (a nearly dry band between wet ones
+   would need a negative node to keep its little rain): the fallback
+   stays local to that run. On 15 c the engine's polar night dries
+   bands 0-1 or 34-35 at eight of the twelve steps, which split them
+   off; one run of the 12 falls back (step 10, a band of $6 \times
+   10^{-9}$ kg m⁻² s⁻¹ beside the dry ones). The annual mean's sea
+   rain then steps by 4.3 mm/yr on average at the edges against
+   0.9 mm/yr elsewhere (the scale's slope inside the bands), from 37.0
+   against 0.4 with one factor per band.
 
 The lee factor borrows the shape of Smith's drying ratio but is not his
 law: $k$ turns the vapour left after the crossing into a ratio of lee

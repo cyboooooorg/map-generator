@@ -130,11 +130,13 @@ and the upwind `shadow`, over a surface whose sea cells stand at 0, the
 lee's reach read from a table of the moist adiabat's saturation scale
 height by band, step and crest height). The weights are then scaled so
 each band's area-weighted mean is the engine's value, by a scale linear in
-`x` between the band centres (a tridiagonal solve), so the rain does not
-step at the band edges. It returns `None` without a water cycle; the
-weights fall back (decay, band rain, relief) where they vanish, so a world
-without sea keeps its rain too, and the scale falls back to one factor per
-band at such a step or when its nodes would go negative.
+`x` between the band centres over each run of consecutive bands with rain
+(a tridiagonal solve per run, constant beyond its outermost centres), so
+the rain does not step at the edges inside a run. It returns `None`
+without a water cycle; the weights fall back (decay, band rain, relief)
+where they vanish, so a world without sea keeps its rain too. Such a band,
+a dry band, and the bands of a run whose nodes would go negative keep one
+factor per band.
 
 A body with no zonal profile (no
 surface, or a tidally locked rotator) is

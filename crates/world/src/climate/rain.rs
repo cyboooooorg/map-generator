@@ -129,14 +129,15 @@ impl ReachTable {
 /// at the crest that casts the shadow, the top of the land run
 /// (`h + h_r`). The weights are then scaled so that the area-weighted
 /// mean of each band's cells is the engine's `P_b`, by a scale
-/// continuous in `x`: linear between the band centres
-/// ([`continuous_scale`]), so the rain does not step at the band edges.
-/// Where the weights of a band vanish (no sea, an infinite decay), the
-/// decay is dropped, then the band rain, then the relief, so the band
-/// still keeps its rain. At a step where a band falls back so, or where
-/// the continuous scale has no solution that stays positive, each band
-/// takes one factor of its own instead (the scale then steps at the
-/// edges).
+/// continuous in `x` over each run of consecutive bands that have rain
+/// and their full weight: linear between the band centres, constant
+/// beyond the run's outermost ones ([`continuous_scale`]), so the rain
+/// does not step at the edges inside a run. Where the weights of a band
+/// vanish (no sea, an infinite decay), the decay is dropped, then the
+/// band rain, then the relief, so the band still keeps its rain. Such a
+/// band, a band without rain, and every band of a run whose scale has no
+/// non-negative solution take one factor of their own instead (the
+/// scale then steps at their edges).
 ///
 /// # Panics
 ///
@@ -216,91 +217,155 @@ pub fn precipitation(
             };
         }
         let target: [f64; ZONAL_BANDS] = std::array::from_fn(|b| engine[b] * band_area[b]);
-        let nodes = weight
-            .iter()
-            .all(|&w| w == 0)
-            .then(|| continuous_scale(&weights, &xs, &bands, &areas, &target))
-            .flatten();
-        match nodes {
-            Some(nodes) => {
-                flux.extend((0..cells).map(|k| (band_value(&nodes, xs[k]) * weights[k]) as f32))
+        let solvable: [bool; ZONAL_BANDS] =
+            std::array::from_fn(|b| weight[b] == 0 && engine[b] > 0.0);
+        let scale = continuous_scale(&weights, &xs, &bands, &areas, &target, &solvable);
+        let factor: [f64; ZONAL_BANDS] = std::array::from_fn(|b| {
+            if band_area[b] > 0.0 {
+                target[b] / sums[b][weight[b]].max(f64::MIN_POSITIVE)
+            } else {
+                0.0
             }
-            None => {
-                let factor: [f64; ZONAL_BANDS] = std::array::from_fn(|b| {
-                    if band_area[b] > 0.0 {
-                        target[b] / sums[b][weight[b]].max(f64::MIN_POSITIVE)
-                    } else {
-                        0.0
-                    }
-                });
-                flux.extend((0..cells).map(|k| (factor[bands[k]] * weights[k]) as f32));
-            }
-        }
+        });
+        flux.extend((0..cells).map(|k| {
+            let c = scale.at(bands[k], xs[k]).unwrap_or(factor[bands[k]]);
+            (c * weights[k]) as f32
+        }));
     }
     Some(Rain { cells, flux })
 }
 
-/// The node values `c_b` of the continuous scale `s(x)`, the
-/// [`band_value`] of `c` (linear in `x = sin φ` between the band centres,
-/// extrapolated poleward of the outermost ones), such that every band `b`
-/// keeps `target[b]`: `Σ_{k∈b} a_k q_k s(x_k) = target[b]`, with `q` the
-/// cells' weights, `xs` their `x`, `bands` their bands and `areas` their
-/// areas. A cell reads the centres of its own band and of the one beyond
-/// its nearer edge, so the system is tridiagonal: solved by the Thomas
+/// The continuous scale of one step: the node values at the band
+/// centres, and the run of bands each band belongs to (None for a band
+/// that keeps a factor of its own).
+#[derive(Debug)]
+struct Scale {
+    nodes: [f64; ZONAL_BANDS],
+    run: [Option<(usize, usize)>; ZONAL_BANDS],
+}
+
+impl Scale {
+    /// The scale at `x = sin φ` of a cell of `band`, or None when the
+    /// band keeps a factor of its own.
+    fn at(&self, band: usize, x: f64) -> Option<f64> {
+        let (lo, hi) = self.run[band]?;
+        Some(
+            run_segment(x, lo, hi)
+                .iter()
+                .map(|&(node, part)| part * self.nodes[node])
+                .sum(),
+        )
+    }
+}
+
+/// The two nodes a cell at `x = sin φ` reads in the run of bands
+/// `lo..=hi`, with their parts: linear between the run's band centres
+/// (as [`band_value`] reads them), and constant at the outermost node
+/// beyond the run's outermost centres, the poles included (no
+/// extrapolation, so non-negative nodes give a non-negative scale).
+fn run_segment(x: f64, lo: usize, hi: usize) -> [(usize, f64); 2] {
+    if lo == hi {
+        return [(lo, 1.0), (lo, 0.0)];
+    }
+    let (i, u) = band_segment(x);
+    let t = (i as f64 + u).clamp(lo as f64, hi as f64);
+    let i = (t.floor() as usize).min(hi - 1);
+    let u = t - i as f64;
+    [(i, 1.0 - u), (i + 1, u)]
+}
+
+/// The maximal runs `(lo, hi)` of consecutive bands where `solvable`.
+fn runs(solvable: &[bool; ZONAL_BANDS]) -> Vec<(usize, usize)> {
+    let mut runs = Vec::new();
+    let mut b = 0;
+    while b < ZONAL_BANDS {
+        if solvable[b] {
+            let lo = b;
+            while b + 1 < ZONAL_BANDS && solvable[b + 1] {
+                b += 1;
+            }
+            runs.push((lo, b));
+        }
+        b += 1;
+    }
+    runs
+}
+
+/// The continuous scale `s(x)` of one step, on each maximal run of
+/// consecutive `solvable` bands (the caller's: on the full weight, with
+/// some rain): linear in `x = sin φ` between the run's band centres,
+/// constant beyond its outermost ones ([`run_segment`]), with node values
+/// `c_b` such that every band of the run keeps `target[b]`:
+/// `Σ_{k∈b} a_k q_k s(x_k) = target[b]`, with `q` the cells' weights,
+/// `xs` their `x`, `bands` their bands and `areas` their areas. A cell
+/// reads the centres of its own band and of the one beyond its nearer
+/// edge, so each run's system is tridiagonal: solved by the Thomas
 /// algorithm, whose pivots stay positive since each row is diagonally
 /// dominant (a cell puts at least half its weight on its own centre).
 ///
-/// None when the system is singular (a pivot zero or not finite), or when
-/// a node or the scale at a pole is negative or not finite: the caller
-/// then falls back to one factor per band.
+/// A band outside the runs keeps a factor of its own, and so does every
+/// band of a run whose system is singular (a pivot zero or not finite) or
+/// whose nodes come out negative or not finite: the fallback stays local
+/// to that run.
 fn continuous_scale(
     q: &[f64],
     xs: &[f64],
     bands: &[usize],
     areas: &[f64],
     target: &[f64; ZONAL_BANDS],
-) -> Option<[f64; ZONAL_BANDS]> {
+    solvable: &[bool; ZONAL_BANDS],
+) -> Scale {
+    let mut run = [None; ZONAL_BANDS];
+    for &(lo, hi) in &runs(solvable) {
+        run[lo..=hi].fill(Some((lo, hi)));
+    }
     // Row `b`: the coefficients of `c_{b−1}`, `c_b`, `c_{b+1}`.
     let mut rows = [[0.0; 3]; ZONAL_BANDS];
     for k in 0..q.len() {
-        let (i, u) = band_segment(xs[k]);
+        let b = bands[k];
+        let Some((lo, hi)) = run[b] else { continue };
         let w = areas[k] * q[k];
-        for (node, part) in [(i, 1.0 - u), (i + 1, u)] {
+        for (node, part) in run_segment(xs[k], lo, hi) {
             // `node` is `b − 1`, `b` or `b + 1` by construction.
-            let column = (node + 1).checked_sub(bands[k]).filter(|&c| c < 3)?;
-            rows[bands[k]][column] += w * part;
+            let column = node + 1 - b;
+            rows[b][column] += w * part;
         }
     }
-    let (mut upper, mut rhs) = ([0.0; ZONAL_BANDS], [0.0; ZONAL_BANDS]);
-    for b in 0..ZONAL_BANDS {
+    let mut nodes = [0.0; ZONAL_BANDS];
+    for (lo, hi) in runs(solvable) {
+        if !solve(&rows[lo..=hi], &target[lo..=hi], &mut nodes[lo..=hi]) {
+            run[lo..=hi].fill(None);
+        }
+    }
+    Scale { nodes, run }
+}
+
+/// Solves the tridiagonal system `rows` (each the coefficients of the
+/// previous, own and next unknown) for `rhs` by the Thomas algorithm,
+/// into `nodes`. False when a pivot is zero or not finite, or a node is
+/// negative or not finite.
+fn solve(rows: &[[f64; 3]], rhs: &[f64], nodes: &mut [f64]) -> bool {
+    let n = rows.len();
+    let (mut upper, mut right) = (vec![0.0; n], vec![0.0; n]);
+    for b in 0..n {
         let [lower, diagonal, up] = rows[b];
-        let (previous_upper, previous_rhs) = if b > 0 {
-            (upper[b - 1], rhs[b - 1])
+        let (previous_upper, previous_right) = if b > 0 {
+            (upper[b - 1], right[b - 1])
         } else {
             (0.0, 0.0)
         };
         let pivot = diagonal - lower * previous_upper;
         if !(pivot.is_finite() && pivot != 0.0) {
-            return None;
+            return false;
         }
         upper[b] = up / pivot;
-        rhs[b] = (target[b] - lower * previous_rhs) / pivot;
+        right[b] = (rhs[b] - lower * previous_right) / pivot;
     }
-    let mut nodes = [0.0; ZONAL_BANDS];
-    for b in (0..ZONAL_BANDS).rev() {
-        let next = if b + 1 < ZONAL_BANDS {
-            nodes[b + 1]
-        } else {
-            0.0
-        };
-        nodes[b] = rhs[b] - upper[b] * next;
+    for b in (0..n).rev() {
+        let next = if b + 1 < n { nodes[b + 1] } else { 0.0 };
+        nodes[b] = right[b] - upper[b] * next;
     }
-    let poles = [band_value(&nodes, -1.0), band_value(&nodes, 1.0)];
-    nodes
-        .iter()
-        .chain(&poles)
-        .all(|&c| c.is_finite() && c >= 0.0)
-        .then_some(nodes)
+    nodes.iter().all(|&c| c.is_finite() && c >= 0.0)
 }
 
 #[cfg(test)]
