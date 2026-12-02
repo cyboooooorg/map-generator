@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-use adapters::write_cross_section;
+use adapters::{CrossSectionStyle, write_cross_section};
 use timeline::{BodyState, Timeline};
 
 use crate::error::CliError;
@@ -32,7 +32,8 @@ pub fn write_all(out: &Path, timelines: &[Timeline]) -> Result<Vec<PathBuf>, Cli
     }
     cuts.into_iter()
         .map(|(body, interior)| {
-            write_cross_section(out, &body, interior).map_err(CliError::CrossSection)
+            write_cross_section(out, &body, interior, CrossSectionStyle::Schematic)
+                .map_err(CliError::CrossSection)
         })
         .collect()
 }
