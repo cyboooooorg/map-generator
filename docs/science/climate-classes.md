@@ -164,7 +164,7 @@ The warm time of a cell is counted within a window of one year of the
 planet, or one Earth year when the planet's year is shorter:
 
 $$
-t_{10} = n_{10} \, \frac{\min(P,\ 365.25\ \text{d})}{12}
+t_{10} = n_{10} \, \frac{\max(P,\ 365.25\ \text{d})}{12}
 $$
 
 with $n_{10}$ the number of the cell's steps above 10 °C and $P$ the
@@ -178,8 +178,8 @@ rule has no jump. The steps need not follow each other, as Köppen's
 months need not.
 
 The lower bound of c in C (at least one month above 10 °C) always holds
-on Earth when Thot > 10 °C, but one step of a short year may last less
-than a month. It is dropped: c in C is Not (a or b).
+under this rule when Thot > 10 °C, since one warm step counts at least
+30.4375 days. So c in C is Not (a or b).
 
 ### Summer and winter
 
