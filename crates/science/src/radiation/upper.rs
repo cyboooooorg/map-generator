@@ -150,6 +150,15 @@ impl UpperProfile {
         e[i] + share(p[i], p[i + 1], p_bar) * (e[i + 1] - e[i])
     }
 
+    /// [`UpperProfile::excess_at`] for a level at `p_bar` of a column over
+    /// a ground at `surface_bar` (both bar), read in `σ = p / p_s` against
+    /// the profile's own ground, as [`UpperProfile::reaches_tropopause`]:
+    /// a column whose surface pressure moves keeps reading the same level
+    /// of the profile (Wiki study 49 § 4).
+    pub fn excess_in_sigma(&self, p_bar: f64, surface_bar: f64) -> f64 {
+        self.excess_at(p_bar / surface_bar * self.surface().0)
+    }
+
     /// The pressure of the ground the profile was solved over, its first
     /// level's.
     pub fn surface(&self) -> Bar {

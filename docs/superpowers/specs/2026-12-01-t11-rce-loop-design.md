@@ -326,7 +326,13 @@ left as decided on 2026-12-01.
   in a balance whose surface pressure follows the vapour, the
   tropopause's level slid under the tropopause's pressure and took the
   adiabat, a step in the outgoing flux at the root (test
-  `the_switch_holds_when_the_vapour_lifts_the_surface_pressure`).
+  `the_switch_holds_when_the_vapour_lifts_the_surface_pressure`). The
+  excess under the tropopause is read in σ too (user, 2026-12-02;
+  `UpperProfile::excess_in_sigma`, Wiki study 49 § 4): read in
+  pressure, the thermostat's move of the surface pressure (about 2e-6
+  bar a pass) made the first level read a sliver of the pocket above,
+  over `RADIATIVE_MARGIN_K`, which forced one RCE step every pass and
+  kept seed 7 and the Earth without O₂ from settling within the cap.
 - **The RCE radiates its start's water.** The solve builds its column
   under the profile it starts from (the skin's on a first pass), so its
   stratospheric water is the cold trap of that profile and lags one

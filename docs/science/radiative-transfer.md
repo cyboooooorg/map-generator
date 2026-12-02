@@ -607,7 +607,15 @@ the climate's loop that calls it is part 2 of #852.
   in pressure: where the vapour lifts the surface pressure, a level on
   the tropopause would otherwise slide under it and take the adiabat, a
   step in the outgoing flux (`UpperProfile::reaches_tropopause`). The
-  temperatures are still read in pressure.
+  excess is read in $\sigma$ too (`UpperProfile::excess_in_sigma`, Wiki
+  study 49 § 4, the user's decision of 2026-12-02): read in pressure,
+  the thermostat's move of the surface pressure, about 2 × 10⁻⁶ bar a
+  pass, made the first level read a sliver of the pocket above it
+  (4 × 10⁻⁶ K, over the equilibrium's radiative margin of 10⁻⁶ K), which
+  forced one step of the equilibrium every pass and slowed the loop to
+  nine passes on seed 7 and the Earth without O₂; in $\sigma$ they
+  settle in five and six. The profile's own temperatures above the
+  switch are still read in pressure.
 - *The cold trap* (study 46 § 5, the user's decision of 2026-11-30 as
   the study's review corrected it). Above the switch the water is
 
@@ -2978,7 +2986,8 @@ until it is re-measured. Solved on system engine 8 (#828).
      origin, not read; nothing is quoted from it.
 129. Wiki study 49, "The outer loop's two-cycle and Titan's first
      equilibrium" (issue #852 part 2; §§ 1 and 3: the water's jump at
-     the switch, the cycle it drives and options A and B measured).
+     the switch, the cycle it drives and options A and B measured; § 4:
+     the slow settling and the excess read in σ).
 
 ## See also
 

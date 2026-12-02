@@ -1101,10 +1101,13 @@ const LEVEL_SHARE: f64 = 1e-12;
 /// there, the switch being the first level at or above the tropopause
 /// where the adiabat plus the excess is no warmer than the profile.
 /// Returns the switch's index and the index of the first level at or
-/// above the tropopause.
+/// above the tropopause. The excess is read in σ, as the code reads it
+/// ([`UpperProfile::excess_in_sigma`]): the oracle restates the code's
+/// rule and cites no source.
 fn check_switch(surface_k: f64, upper: &UpperProfile) -> (usize, usize) {
     let adiabat = column_under(surface_k, None);
     let column = column_under(surface_k, Some(upper));
+    let ground = adiabat[0].p;
     let tropopause = upper.tropopause().0.0;
     let first = adiabat
         .iter()
@@ -1113,7 +1116,7 @@ fn check_switch(surface_k: f64, upper: &UpperProfile) -> (usize, usize) {
     let switch = (first..adiabat.len())
         .find(|&i| {
             let l = &adiabat[i];
-            l.t + upper.excess_at(l.p) <= upper.at(l.p)
+            l.t + upper.excess_in_sigma(l.p, ground) <= upper.at(l.p)
         })
         .expect("a switch");
     for (i, (a, c)) in adiabat.iter().zip(&column).enumerate() {
@@ -1124,7 +1127,7 @@ fn check_switch(surface_k: f64, upper: &UpperProfile) -> (usize, usize) {
             a.p
         );
         let expected = if i < switch {
-            a.t + upper.excess_at(a.p)
+            a.t + upper.excess_in_sigma(a.p, ground)
         } else {
             upper.at(a.p)
         };

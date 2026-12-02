@@ -10,6 +10,10 @@ Every constant has a doc comment starting with `Source:` (a citation),
 definition or a unit conversion); a test fails otherwise. Physics is ported from
 the tag `legacy-final` with its citation and tests, never rewritten from memory.
 
+Dependencies: only `serde` (units serialise as bare numbers), `serde_json` in
+tests. The engines, `catalogue`, `adapters`, `cli` and `regression` may depend
+on it; `tools/guardrails` checks both. Design: [Architecture > Science](../../docs/superpowers/specs/2026-11-20-architecture-rewrite-design.md).
+
 ## Units
 
 `science::units` holds one newtype per unit, over a public `f64` (`Kelvin`,
@@ -276,7 +280,8 @@ page](../../docs/science/surface-temperature.md).
 
 Every error displays a code with named parameters ([format](../timeline/README.md#error-codes)),
 checked variant by variant in `src/error_codes_tests.rs` with
-`assert_error_codes!`, the macro this crate exports to every crate's tests.
+`assert_error_codes!`, the macro this crate exports to every crate's tests;
+`StructureError::Eos` shows the equation of state's own code.
 
 | Code | Parameters | When |
 | --- | --- | --- |
@@ -293,10 +298,3 @@ checked variant by variant in `src/error_codes_tests.rs` with
 | `science.envelope.out-of-table` | `mass` (M⊕), `envelope` (fraction) | Outside Lopez & Fortney's tables |
 | `science.giant.out-of-table` | `mass`, `core` (M⊕) | Outside the giant tables |
 | `science.units.fraction-out-of-range` | `value` | A number outside 0 to 1 offered as a `Fraction` |
-
-`StructureError::Eos` shows the equation of state's own code.
-
-## Dependencies
-
-`serde` (units serialise as bare numbers), and `serde_json` in tests. Nothing else. The engines, `catalogue`, `adapters`, `cli` and `regression` may depend
-on it; `tools/guardrails` checks both. Design: [Architecture > Science](../../docs/superpowers/specs/2026-11-20-architecture-rewrite-design.md).
