@@ -7,10 +7,12 @@
 
 use regression::references;
 use science::units::Metre;
-use timeline::{BodyState, SEASON_STEPS, ZONAL_BANDS};
+use system::ArchetypeId;
+use timeline::{BodyState, Code, SEASON_STEPS, ZONAL_BANDS};
 use world::Values;
 use world::climate::{
-    BAND_WIDTH, Forcing, band_of, coast_factors, precipitation, precipitation_fields,
+    BAND_WIDTH, Forcing, band_of, coast_factors, halves, koppen, precipitation,
+    precipitation_fields, seasons, steps, wetness,
 };
 use world::grid::Grid;
 use world::relief::generate;
@@ -179,7 +181,7 @@ fn the_precipitation_census() {
                     );
                 }
             }
-            let (_, clamped) = precipitation_fields(&rain);
+            let (_, clamped) = precipitation_fields(&wetness(&rain));
             let land = kinds
                 .iter()
                 .map(|k| k[0])
@@ -255,4 +257,103 @@ fn the_precipitation_census() {
             );
         }
     }
+}
+
+/// Source: the area share of the land in the Köppen-Geiger groups A, B,
+/// C, D and E, per cent, 1991-2020, computed by the project from the 0.1
+/// degree map of Beck et al. (2023), `koppen_geiger_tif.zip`
+/// (figshare, 10.6084/m9.figshare.21789074), with cos(latitude) cell
+/// weights; `docs/science/climate-classes.md` records the computation.
+const BECK_1991_2020: [f64; 5] = [20.7, 28.5, 12.3, 24.1, 14.4];
+
+/// Source: the same computation as [`BECK_1991_2020`] without the cells
+/// south of 60 degrees S (Antarctica); see
+/// `docs/science/climate-classes.md`.
+const BECK_1991_2020_NO_ANTARCTICA: [f64; 5] = [22.5, 31.1, 13.4, 26.3, 6.7];
+
+/// Prints the census next to Beck et al.'s shares; it does not gate on them.
+#[test]
+#[ignore = "heavy: generates the 15 km earth-like worlds"]
+fn the_koppen_census() {
+    let earth_like = ArchetypeId(Code::of("earth-like"));
+    let mut classed = 0;
+    for reference in references() {
+        for (placement, timeline) in reference
+            .drawn
+            .placements
+            .iter()
+            .zip(&reference.timelines[1..])
+        {
+            if placement.trial.archetype.as_ref() != Some(&earth_like) {
+                continue;
+            }
+            let BodyState::Planet(state) = timeline.keyframes[0].state() else {
+                continue;
+            };
+            let name = format!("{} (seed {})", timeline.body, reference.inputs.seed.get());
+            let Ok(forcing) = Forcing::read(state) else {
+                println!("{name}: no zonal climate, skipped");
+                continue;
+            };
+            let radius = Metre::from(*state.bulk.radius.value());
+            let grid = Grid::for_radius(radius, CELL);
+            let relief = generate(state, timeline.seed, &grid).unwrap();
+            let (Values::F32(height), Values::U8(sea)) =
+                (&relief.height.values, &relief.sea.values)
+            else {
+                panic!("the height is f32 and the sea mask u8")
+            };
+            let Some(rain) = precipitation(&forcing, &grid, radius, height, sea) else {
+                println!("{name}: no water cycle, skipped");
+                continue;
+            };
+            let map = steps(&forcing, &grid, radius, height, sea);
+            let seasons = seasons(&map, *state.orbit.period.value()).unwrap();
+            let (_, field) = koppen(
+                &seasons,
+                &wetness(&rain),
+                &halves(&rain, &seasons.summer),
+                sea,
+            );
+            let Values::U8(class) = &field.values else {
+                panic!("the class is u8")
+            };
+            // A, B, C, D, E by area.
+            let mut share = [0.0_f64; 5];
+            for (k, &code) in class.iter().enumerate() {
+                let group = match code {
+                    0 => continue,
+                    1..=3 => 0,
+                    4..=7 => 1,
+                    8..=16 => 2,
+                    17..=28 => 3,
+                    29..=30 => 4,
+                    _ => panic!("{name}: cell {k} has class {code}"),
+                };
+                share[group] += grid.area(k);
+            }
+            let land: f64 = share.iter().sum();
+            if land == 0.0 {
+                println!("{name}: no land, skipped");
+                continue;
+            }
+            share.iter_mut().for_each(|s| *s /= land);
+            assert!((share.iter().sum::<f64>() - 1.0).abs() < 1e-9);
+            let row = |label: &str, v: [f64; 5]| {
+                println!(
+                    "  {label:<24} A {:5.1}  B {:5.1}  C {:5.1}  D {:5.1}  E {:5.1}",
+                    v[0], v[1], v[2], v[3], v[4]
+                )
+            };
+            println!(
+                "{name}: land {:.3} of the sphere",
+                land / (4.0 * std::f64::consts::PI)
+            );
+            row("this world, % of land", share.map(|s| s * 100.0));
+            row("Beck 1991-2020", BECK_1991_2020);
+            row("Beck, no Antarctica", BECK_1991_2020_NO_ANTARCTICA);
+            classed += 1;
+        }
+    }
+    assert!(classed > 0, "no earth-like world was classed");
 }

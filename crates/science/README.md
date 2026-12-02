@@ -24,8 +24,8 @@ private and rejects out-of-range values, also when deserialised. A field stores
 the unit the domain thinks in (au for an orbit, solar masses for a star); `From`
 converts both ways between such a unit and its SI one. `EarthRadius` is the IAU
 nominal equatorial radius (6378.1 km): a law fitted against the mean radius
-(6371 km) converts explicitly. `KilogramPerSquareMetreSecond` (`kg/m2/s`) is a mass
-flux: evaporation, precipitation, runoff.
+(6371 km) converts explicitly. `KilogramPerSquareMetreSecond` (`kg/m2/s`) is a
+mass flux: evaporation, precipitation, runoff.
 
 ## Constants
 
@@ -34,7 +34,7 @@ astronomical unit and IAU 2015 B3 nominal values (Prša et al. 2016) as
 `Definition:`; the CODATA 2018 constants (Tiesinga et al. 2021) as `Source:`;
 the solar and Earth masses as the nominal mass parameter over `G`.
 `EARTH_MEAN_RADIUS` is the IUGG mean radius R1 of GRS80 (6 371 008.7714 m,
-Moritz 2000); `EarthRadius` stays the IAU equatorial.
+Moritz 2000); `EarthRadius` stays the IAU equatorial; `EARTH_DENSITY`, NASA's.
 
 ## Equations of state
 
@@ -113,39 +113,39 @@ inside](../../docs/science/planet-interiors.md#the-heat-inside) lists them.
 
 `science::stellar`: `life` (ZAMS age, TAMS or `Beyond(20 Gyr)`), `main_sequence`
 (R, L, T_eff) and `profile` (layers; ρ, P, T, fusion share) of a star of 0.08-8
-M☉ and [Fe/H] −1 to +0.5, from the tables of `data/`; see
-[STELLAR.md](data/STELLAR.md#reading-the-tables). `science::xuv` (`history`): a
-star's XUV and Lyman α history; see [XUV
-fluence](../../docs/science/planet-atmospheres.md#xuv-fluence).
+M☉ and [Fe/H] −1 to +0.5, from the tables of `data/`, and `CLASS_BOUNDS`
+(Pecaut & Mamajek); see [STELLAR.md](data/STELLAR.md#reading-the-tables).
+`science::xuv` (`history`): a star's XUV and Lyman α history; see [XUV fluence](../../docs/science/planet-atmospheres.md#xuv-fluence).
 `science::orbit`: Kepler, flux, ice line, Roche period, Hill spacing floors.
 `science::outgassing` also makes the air's argon (`radiogenic_argon`,
-`argon_degassed_share`).
-`science::{escape, dynamo, outgassing, volatiles, habitable, tectonics,
-photochemistry, snowball}`: [planet atmospheres](../../docs/science/planet-atmospheres.md).
-`science::life_gases`: `modern_methane` (the methane a `Modern` biosphere
-keeps, from Earth's flux, the lifetime under the stars and the gravity),
-`methane_lifetime`, `methane_host_factor`; see [life
-gases](../../docs/science/life-gases.md).
+`argon_degassed_share`). `science::{escape, dynamo, outgassing, volatiles,
+habitable, tectonics, photochemistry, snowball}`: [planet
+atmospheres](../../docs/science/planet-atmospheres.md). `science::life_gases`:
+`modern_methane` (the methane a `Modern` biosphere keeps, from Earth's flux, the
+lifetime under the stars and the gravity), `methane_lifetime`,
+`methane_host_factor`; see [life gases](../../docs/science/life-gases.md).
 `science::life`: `stage` (life from `LIFE_MIN_GYR`, by `LIFE_CHANCE`, then
 `Anoxic`, `Oxidising`, `Modern`) and `oxygenate` (no methane, then O₂ at
-`O2_PER_N2` of the N₂ by weight and `modern_methane` under the stars on
-the gravity); see [Life](../../docs/science/planet-atmospheres.md#life).
+`O2_PER_N2` of the N₂ by weight and `modern_methane` under the stars on the
+gravity); see [Life](../../docs/science/planet-atmospheres.md#life).
 `science::classes`: the class thresholds (`HOT_GIANT_MAX_PERIOD`,
 `SUPER_EARTH_MIN_RADIUS`, `DENSE_AIR_BAR`, `ICE_WORLD_MIN_OCEANS`) and
-`basin_capacity_oceans`; see [Classes](../../docs/science/planet-interiors.md#classes).
+`basin_capacity_oceans`; see
+[Classes](../../docs/science/planet-interiors.md#classes).
 
 ## Giants and envelopes
 
-`science::giants`: `giant` (uninflated radius at 1 bar, internal luminosity)
-and `core_bounds` read the Fortney et al. 2007 tables; `ice_rock_core_radius`
-is their Eq. 7. `science::envelope`: `envelope_thickness` is Lopez & Fortney
-2014 (1 to 20 M⊕, 1e-4 to 0.2 of H/He, 20 mbar) minus their core; the 1 M⊕ and
-1e-4 rules are calibrated. `science::hydrogen`: `polytrope_radius_at` places
-the 100 GPa metallic boundary of a giant. `science::steam`: a runaway's
-steam envelope, Turbet et al. 2020's Eqs. 2 and 3 (`envelope`,
-`base_pressure`, `steam_temperature`; the thickness cap is calibrated),
-the steam world line (`hides_surface`), and the hottest surface of the
-published steam profiles (`PUBLISHED_SURFACE_TOP`, 4300 K, and
+`science::giants`: `giant` (uninflated radius at 1 bar, internal luminosity) and
+`core_bounds` read the Fortney et al. 2007 tables; `ice_rock_core_radius` is
+their Eq. 7; `heavy_mass_fit` is Thorngren et al. 2016's heavy-element fit.
+`science::envelope`: `envelope_thickness` is Lopez & Fortney 2014 (1 to 20 M⊕,
+1e-4 to 0.2 of H/He, 20 mbar) minus their core; the 1 M⊕ and 1e-4 rules are
+calibrated; `lammer_bounds` is Lammer et al. 2014's captured envelopes.
+`science::hydrogen`: `polytrope_radius_at` places the 100 GPa metallic boundary
+of a giant. `science::steam`: a runaway's steam envelope, Turbet et al. 2020's
+Eqs. 2 and 3 (`envelope`, `base_pressure`, `steam_temperature`; the thickness
+cap is calibrated), the steam world line (`hides_surface`), and the hottest
+surface of the published steam profiles (`PUBLISHED_SURFACE_TOP`, 4300 K, and
 `past_published_profiles`). Data: [GIANTS.md](data/GIANTS.md);
 laws, tests and calibrations: [Mini-Neptunes](../../docs/science/planet-interiors.md#mini-neptunes-and-their-envelopes),
 [Giants](../../docs/science/planet-interiors.md#giants-and-the-metallic-hydrogen-boundary),
@@ -229,28 +229,26 @@ spectra](../../docs/science/stellar-spectra.md).
 
 ## Energy balance
 
-`science::energy_balance::insolation`: the light at the top of the
-atmosphere by latitude, relative to `S₀/4`. `daily_insolation` and
-`declination` (Nadeau & McGehee 2021, ported from `legacy-final`);
-`AnnualInsolation`, the exact annual mean `S(x)` of a circular orbit,
-tabulated once per body, with its Legendre moments `∫ Pₙ S dx` for modes 0
-to 6; `Seasons`, `K` equal-time steps from the northern spring equinox
-(12 up to e = 0.3, doubling with the eccentricity to 768 at most), each with
-its exact time mean of `(a/r)²` and its declination (Vladilo et al. 2013,
-appendix A.5); `eccentric_anomaly`, `true_anomaly`, `legendre`,
-`legendre_integral` and `legendre_slope` (`(1 − x²) P′ₙ`, finite at the
-poles). `seasonal::seasonal` gives a `Profile`: the land and sea
-temperatures by band and step, and for the water cycle the mean
-temperature and the northward flux at the `ZONAL_EDGES` band edges
-(`edge_mean`, `edge_flux`, 0 at the poles), `modes[i][n]` (K, the
-coefficient of `Pₙ(x)` in `T̄ = (1 − f_W) T_L + f_W T_W` averaged over
-season step `i`; the water cycle takes the exact argmax of `T̄` from
-them) and the absorbed sunlight by band and step (`absorbed`).
-`science::energy_balance::diffusion::diffusion` scales
-Earth's `D_E` to an air, a rotation and a global mean surface temperature, at
-which the air's heat capacity is read, Earth's at
-`DIFFUSION_REFERENCE_TEMPERATURE` (298.15 K); `seasonal::Columns::of` reads
-the air column's heat capacity at the same temperature. See [the energy balance
+`science::energy_balance::insolation`: the light at the top of the atmosphere by
+latitude, relative to `S₀/4`. `daily_insolation` and `declination` (Nadeau &
+McGehee 2021, ported from `legacy-final`); `AnnualInsolation`, the exact annual
+mean `S(x)` of a circular orbit, tabulated once per body, with its Legendre
+moments `∫ Pₙ S dx` for modes 0 to 6; `Seasons`, `K` equal-time steps from the
+northern spring equinox (12 up to e = 0.3, doubling with the eccentricity to 768
+at most), each with its exact time mean of `(a/r)²` and its declination (Vladilo
+et al. 2013, appendix A.5); `eccentric_anomaly`, `true_anomaly`, `legendre`,
+`legendre_integral` and `legendre_slope` (`(1 − x²) P′ₙ`, finite at the poles).
+`seasonal::seasonal` gives a `Profile`: the land and sea temperatures by band
+and step, and for the water cycle the mean temperature and the northward flux at
+the `ZONAL_EDGES` band edges (`edge_mean`, `edge_flux`, 0 at the poles),
+`modes[i][n]` (K, the coefficient of `Pₙ(x)` in `T̄ = (1 − f_W) T_L + f_W T_W`
+averaged over season step `i`; the water cycle takes the exact argmax of `T̄`
+from them) and the absorbed sunlight by band and step (`absorbed`).
+`science::energy_balance::diffusion::diffusion` scales Earth's `D_E` to an air,
+a rotation and a global mean surface temperature, at which the air's heat
+capacity is read, Earth's at `DIFFUSION_REFERENCE_TEMPERATURE` (298.15 K);
+`seasonal::Columns::of` reads the air column's heat capacity at the same
+temperature. See [the energy balance
 page](../../docs/science/energy-balance-climate.md#the-seasons).
 
 `science::energy_balance::moisture`: the zonal water cycle of study 44 on the
@@ -274,7 +272,8 @@ the planet's own air at its mean surface temperature),
 `surface_lapse_rate` (`Gamma_s = gamma g / c_p`, K/m, 0 for a body
 without air) and `coast_weight` (`w(d) = 1 - exp(-d / L)`, `L` = 680 km,
 calibrated; study 43). See [the surface temperature
-page](../../docs/science/surface-temperature.md).
+page](../../docs/science/surface-temperature.md). `science::koppen`: `Class`,
+`classify` and `warm_days` ([climate classes](../../docs/science/climate-classes.md)).
 
 ## Error codes
 

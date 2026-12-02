@@ -19,6 +19,7 @@ pub mod giants;
 pub mod habitable;
 pub mod heat;
 pub mod hydrogen;
+pub mod koppen;
 pub mod life;
 pub mod life_gases;
 pub mod orbit;

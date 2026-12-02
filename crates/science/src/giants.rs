@@ -12,7 +12,7 @@
 //! The radius is at 1 bar and uninflated (no extra heating of hot
 //! Jupiters); the luminosity is the model's internal luminosity `L`.
 
-use crate::constants::EARTH_EQUATORIAL_RADIUS;
+use crate::constants::{EARTH_EQUATORIAL_RADIUS, EARTH_MASS_PARAMETER, JUPITER_MASS_PARAMETER};
 use crate::units::{EarthFlux, EarthMass, EarthRadius, Gyr, Metre, Watt};
 use std::sync::LazyLock;
 
@@ -33,6 +33,23 @@ const WATTS_PER_ERG_PER_SECOND: f64 = 1e-7;
 /// arXiv:1511.07854, abstract: "20 M_earth < M < 20 M_Jup"), the edge
 /// between ice and gas giants (study `draw-bounds.md`, Decisions, 1).
 pub const GAS_GIANT_MIN_MASS: EarthMass = EarthMass(20.0);
+
+/// Source: Thorngren et al. 2016, "The Mass-Metallicity Relation for Giant
+/// Planets" (ApJ 831, 64, arXiv:1511.07854), section V.1 p. 9: a fit to
+/// the log of 47 planets gives `Mz = (57.9 +/- 7.03) M^(0.61 +/- 0.08)`,
+/// `Mz` in Earth masses and `M` in Jupiter masses (the paper's unit for
+/// planet masses there; the only reading under which `Mz < M`). This is the
+/// 57.9 M_E of heavy elements at one Jupiter mass.
+pub const HEAVY_MASS_AT_ONE_JUPITER: f64 = 57.9;
+
+/// Source: Thorngren et al. 2016 (arXiv:1511.07854), section V.1 p. 9, the
+/// exponent of the fit above, 0.61.
+pub const HEAVY_MASS_EXPONENT: f64 = 0.61;
+
+/// Source: Thorngren et al. 2016 (arXiv:1511.07854), section V.1 p. 9: "the
+/// intrinsic spread was the factor 10^sigma = 1.82", the 1-sigma scatter of
+/// the data around the fit, as a factor.
+pub const HEAVY_MASS_SPREAD: f64 = 1.82;
 
 /// Source: Fortney et al. 2007, the core of every giant of Tables 2 to 4
 /// and of the `.dat` files: 50/50 ice and rock by mass (study §1.1).
@@ -368,6 +385,14 @@ fn parse(text: &str) -> Grid {
         panic!("{FILE}: block {i} (core, distance, age) has fewer than two rows");
     }
     grid
+}
+
+/// Thorngren et al. 2016's fit of the heavy-element mass of a giant of
+/// `mass`, `57.9 (M / M_J)^0.61` M⊕, the centre of its 1-sigma scatter
+/// [`HEAVY_MASS_SPREAD`]. The paper fits 20 M⊕ to 20 M_J.
+pub fn heavy_mass_fit(mass: EarthMass) -> EarthMass {
+    let jupiter = JUPITER_MASS_PARAMETER / EARTH_MASS_PARAMETER;
+    EarthMass(HEAVY_MASS_AT_ONE_JUPITER * (mass.0 / jupiter).powf(HEAVY_MASS_EXPONENT))
 }
 
 #[cfg(test)]

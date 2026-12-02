@@ -569,7 +569,9 @@ and the giants are rewritten, in the two sections that follow.
 #### Mini-Neptunes and their envelopes
 
 The code is `science::envelope` (the law, over the tables of
-`crates/science/data/`) and `system::planet::enveloped` (the layers). A
+`crates/science/data/`, and Lammer et al. 2014's envelope bounds,
+`LAMMER_2014` and `lammer_bounds`), `system::planet::envelope` (the
+draw) and `system::planet::enveloped` (the layers). A
 planet with an envelope below 20 $M_\oplus$ is a rocky or icy core under
 a hydrogen-helium layer, and its radius is the core's plus the layer's
 thickness:
@@ -637,8 +639,10 @@ Sect. 4). The radius is continuous at 1 $M_\oplus$: 1.7799 to
 
 #### Giants and the metallic hydrogen boundary
 
-The code is `science::giants` (the table), `science::hydrogen` (the
-boundary) and `system::planet::enveloped` (the layers). From 20 $M_\oplus$
+The code is `science::giants` (the table, and Thorngren et al. 2016's
+heavy-element fit, `heavy_mass_fit`), `science::hydrogen` (the
+boundary), `system::planet::envelope` (the heavy-element draw) and
+`system::planet::enveloped` (the layers). From 20 $M_\oplus$
 a planet is a giant (the lower edge of the Thorngren et al. 2016 sample,
 not a physical threshold: the earlier model's 30 $M_\oplus$ has no
 source).

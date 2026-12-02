@@ -248,9 +248,11 @@ published ice, the one its albedo used; the map does not choose its own.
 **What it stores.** The mean, warmest and coldest step temperature of
 each cell (`climate.temperature.mean`, `.warmest`, `.coldest`, K) and
 the sea ice (`climate.sea-ice`: 1 on a sea cell inside the ice edge, 0
-elsewhere). The twelve step temperatures are computed once, in one
-place, and the fields are read from them. A tidally locked planet has
-no zonal profile (issue #604), so it has no climate fields.
+elsewhere), then `climate.summer` and `climate.warm-season` (see
+[climate-classes.md](climate-classes.md#in-the-map)). The twelve step
+temperatures are computed once, in one place, and the fields are read
+from them. A tidally locked planet has no zonal profile (issue #604), so
+it has no climate fields.
 
 ### The check of the map's mean
 

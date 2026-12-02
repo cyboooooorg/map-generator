@@ -46,6 +46,22 @@ const CORE_RADIUS_EXPONENT: f64 = 0.25;
 /// column.
 const PER_CENT: f64 = 100.0;
 
+/// Source: Lammer et al. 2014, "Origin and loss of nebula-captured
+/// hydrogen envelopes from sub- to super-Earths in the habitable zone of
+/// Sun-like stars" (MNRAS, arXiv:1401.2765), Tables 1 to 3 p. 4-5: for a
+/// rocky core of each mass (M_E) in a nebula at 1 au, the minimum and
+/// maximum envelope mass fraction over the grid of dust depletion
+/// (0.001 to 0.1) and accretion rate (1e-5 to 1e-8 per year), as tabulated
+/// in `draw-bounds.md` section 4a. Rows: (core mass, minimum, maximum).
+pub const LAMMER_2014: [(f64, f64, f64); 6] = [
+    (0.1, 4.4e-8, 1.0e-4),
+    (0.5, 1.5e-6, 5.9e-3),
+    (1.0, 8.1e-6, 2.5e-2),
+    (2.0, 6.1e-5, 0.11),
+    (3.0, 2.0e-4, 0.33),
+    (5.0, 8.7e-4, 0.35),
+];
+
 /// Why an envelope cannot be read in the tables.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum EnvelopeError {
@@ -251,6 +267,17 @@ fn parse(text: &str) -> Grid {
         grid.radii[index] = radius;
     }
     grid
+}
+
+/// Lammer et al. 2014's minimum and maximum at `mass` (within the grid),
+/// interpolated linearly in the logarithms of mass and of the fraction;
+/// `None` outside `[0.1, 5)` M⊕, the first row's mass to the last's.
+pub fn lammer_bounds(mass: f64) -> Option<(f64, f64)> {
+    let upper = LAMMER_2014.partition_point(|row| row.0 <= mass);
+    let (a, b) = (LAMMER_2014[upper.checked_sub(1)?], *LAMMER_2014.get(upper)?);
+    let t = (mass / a.0).ln() / (b.0 / a.0).ln();
+    let at = |lo: f64, hi: f64| (lo.ln() + t * (hi / lo).ln()).exp();
+    Some((at(a.1, b.1), at(a.2, b.2)))
 }
 
 #[cfg(test)]

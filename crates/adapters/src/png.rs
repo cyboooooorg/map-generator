@@ -4,7 +4,9 @@ use std::path::Path;
 
 use timeline::Code;
 use world::climate::{
-    COLDEST, MEAN, PRECIPITATION_DRIEST, PRECIPITATION_MEAN, PRECIPITATION_WETTEST, SEA_ICE,
+    COLDEST, KOPPEN, MEAN, PRECIPITATION_DRIEST, PRECIPITATION_MEAN, PRECIPITATION_SUMMER_DRIEST,
+    PRECIPITATION_SUMMER_MEAN, PRECIPITATION_SUMMER_WETTEST, PRECIPITATION_WETTEST,
+    PRECIPITATION_WINTER_DRIEST, PRECIPITATION_WINTER_WETTEST, SEA_ICE, SUMMER, WARM_SEASON,
     WARMEST,
 };
 use world::relief::{HEIGHT, SEA};
@@ -175,6 +177,71 @@ impl Ramp {
         ])
     }
 
+    /// The Köppen-Geiger classes: the sea colour of [`Ramp::sea_ice`] at
+    /// code 0 (no class), then one colour per class at its code, 1 to 30
+    /// in the order of `science::koppen::Class::ALL`. The projection takes
+    /// the mode of a categorical field, so a pixel is exactly one colour.
+    ///
+    /// Source: Beck et al. (2023), legend.txt of koppen_geiger_tif.zip
+    /// (figshare 10.6084/m9.figshare.21789074).
+    pub fn koppen() -> Ramp {
+        let mut stops = vec![Ramp::sea_ice().stops[0]];
+        stops.extend([
+            (1.0, [0, 0, 255]),
+            (2.0, [0, 120, 255]),
+            (3.0, [70, 170, 250]),
+            (4.0, [255, 0, 0]),
+            (5.0, [255, 150, 150]),
+            (6.0, [245, 165, 0]),
+            (7.0, [255, 220, 100]),
+            (8.0, [255, 255, 0]),
+            (9.0, [200, 200, 0]),
+            (10.0, [150, 150, 0]),
+            (11.0, [150, 255, 150]),
+            (12.0, [100, 200, 100]),
+            (13.0, [50, 150, 50]),
+            (14.0, [200, 255, 80]),
+            (15.0, [100, 255, 80]),
+            (16.0, [50, 200, 0]),
+            (17.0, [255, 0, 255]),
+            (18.0, [200, 0, 200]),
+            (19.0, [150, 50, 150]),
+            (20.0, [150, 100, 150]),
+            (21.0, [170, 175, 255]),
+            (22.0, [90, 120, 220]),
+            (23.0, [75, 80, 180]),
+            (24.0, [50, 0, 135]),
+            (25.0, [0, 255, 255]),
+            (26.0, [55, 200, 255]),
+            (27.0, [0, 125, 125]),
+            (28.0, [0, 70, 95]),
+            (29.0, [178, 178, 178]),
+            (30.0, [102, 102, 102]),
+        ]);
+        Ramp::new(stops)
+    }
+
+    /// The summer half of the year: olive at 0 (the half of the steps 0
+    /// to 5), pale yellow at 1 (steps 6 to 11). The field covers the sea
+    /// too, so neither colour is a water colour.
+    ///
+    /// A display choice, not a physical value.
+    pub fn summer() -> Ramp {
+        Ramp::new(vec![(0.0, [128, 128, 64]), (1.0, [250, 230, 140])])
+    }
+
+    /// The time above the warm threshold, in days over a year of 365.25:
+    /// pale at 0, through orange, to dark red at the whole year.
+    ///
+    /// A display choice, not a physical value.
+    pub fn warm_season() -> Ramp {
+        Ramp::new(vec![
+            (0.0, [247, 247, 247]),
+            (121.75, [253, 184, 99]),
+            (365.25, [150, 20, 20]),
+        ])
+    }
+
     /// The colour of `v`; NaN is black.
     pub fn colour(&self, v: f32) -> [u8; 3] {
         if v.is_nan() {
@@ -210,8 +277,10 @@ impl Ramp {
 ///   `climate.temperature.warmest` (and of the field itself), so the
 ///   three share one scale; [`Ramp::temperature`] when none is finite;
 /// - `climate.sea-ice`: [`Ramp::sea_ice`];
-/// - the precipitation fields (`climate.precipitation.*`):
-///   [`Ramp::precipitation`];
+/// - the precipitation fields (`climate.precipitation.*`, the halves'
+///   too): [`Ramp::precipitation`];
+/// - `climate.koppen`: [`Ramp::koppen`]; `climate.summer`:
+///   [`Ramp::summer`]; `climate.warm-season`: [`Ramp::warm_season`];
 /// - another field: grey over the min and max of its finite values (0
 ///   to 1 when it has none); an absent field gets [`Ramp::relief`], and
 ///   the export refuses it.
@@ -243,9 +312,17 @@ pub fn ramp_for(world: &World, field: &FieldId) -> Ramp {
             };
         }
         SEA_ICE => return Ramp::sea_ice(),
-        PRECIPITATION_MEAN | PRECIPITATION_WETTEST | PRECIPITATION_DRIEST => {
-            return Ramp::precipitation();
-        }
+        KOPPEN => return Ramp::koppen(),
+        SUMMER => return Ramp::summer(),
+        WARM_SEASON => return Ramp::warm_season(),
+        PRECIPITATION_MEAN
+        | PRECIPITATION_WETTEST
+        | PRECIPITATION_DRIEST
+        | PRECIPITATION_SUMMER_MEAN
+        | PRECIPITATION_SUMMER_DRIEST
+        | PRECIPITATION_SUMMER_WETTEST
+        | PRECIPITATION_WINTER_DRIEST
+        | PRECIPITATION_WINTER_WETTEST => return Ramp::precipitation(),
         _ => {}
     }
     let Some(field) = world.field(field) else {

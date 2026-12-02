@@ -1,10 +1,11 @@
 use super::*;
-use crate::climate::steps;
+use crate::climate::{Rain, Steps, halves, seasons, steps, wetness};
 use crate::error::WorldError;
 use crate::fields::World;
 use crate::grid::Grid;
 use science::radiation::gases::Weights;
-use science::units::{Bar, Kelvin, Metre, MetrePerSecondSquared};
+use science::units::{Bar, Day, Kelvin, Metre, MetrePerSecondSquared};
+use timeline::SEASON_STEPS;
 use timeline::{Designation, EngineVersion, SeasonalProfile, SystemNumber, ZONAL_BANDS};
 
 const RADIUS: Metre = Metre(6.371e6);
@@ -33,6 +34,16 @@ fn sea_steps(f: &Forcing, grid: &Grid) -> (Steps, Vec<u8>) {
     (steps(f, grid, RADIUS, &height, &sea), sea)
 }
 
+/// The fields of `st` on a year of 365.25 days.
+fn stored(
+    st: &Steps,
+    f: &Forcing,
+    grid: &Grid,
+    sea: &[u8],
+) -> Result<[(FieldId, Field); 6], ClimateError> {
+    fields(&seasons(st, Day(365.25))?, f, grid, sea)
+}
+
 fn f32s(field: &Field) -> &[f32] {
     match &field.values {
         Values::F32(v) => v,
@@ -43,7 +54,7 @@ fn f32s(field: &Field) -> &[f32] {
 fn ice(edge: IceEdge, grid: &Grid, sea: &[u8]) -> Vec<u8> {
     let f = forcing(|_| 280.0, edge, 0.0);
     let (st, _) = sea_steps(&f, grid);
-    let [_, _, _, (id, field)] = fields(&st, &f, grid, sea).unwrap();
+    let [.., (id, field)] = stored(&st, &f, grid, sea).unwrap();
     assert_eq!(id.0.as_str(), SEA_ICE);
     assert!(field.categorical);
     assert_eq!(field.storage, Storage::Exact);
@@ -59,7 +70,7 @@ fn the_statistics_of_a_known_step_series() {
     let f = forcing(|s| 200.0 + s as f64, IceEdge::None, 0.0);
     let grid = Grid::new(4);
     let (st, sea) = sea_steps(&f, &grid);
-    let [mean, warmest, coldest, _] = fields(&st, &f, &grid, &sea).unwrap();
+    let [mean, warmest, coldest, ..] = stored(&st, &f, &grid, &sea).unwrap();
     assert_eq!(mean.0.0.as_str(), MEAN);
     assert_eq!(warmest.0.0.as_str(), WARMEST);
     assert_eq!(coldest.0.0.as_str(), COLDEST);
@@ -83,7 +94,7 @@ fn a_temperature_past_the_published_top_is_an_error() {
     let f = forcing(|s| if s == 5 { past } else { 280.0 }, IceEdge::None, 0.0);
     let grid = Grid::new(4);
     let (st, sea) = sea_steps(&f, &grid);
-    let err = fields(&st, &f, &grid, &sea).unwrap_err();
+    let err = stored(&st, &f, &grid, &sea).unwrap_err();
     assert_eq!(
         err,
         ClimateError::TemperatureOutOfRange {
@@ -99,7 +110,7 @@ fn a_temperature_under_20_k_is_an_error() {
     let grid = Grid::new(4);
     let (st, sea) = sea_steps(&f, &grid);
     assert!(matches!(
-        fields(&st, &f, &grid, &sea),
+        stored(&st, &f, &grid, &sea),
         Err(ClimateError::TemperatureOutOfRange { cell: 0, .. })
     ));
 }
@@ -114,7 +125,7 @@ fn the_range_bounds_are_stored() {
     );
     let grid = Grid::new(4);
     let (st, sea) = sea_steps(&f, &grid);
-    assert!(fields(&st, &f, &grid, &sea).is_ok());
+    assert!(stored(&st, &f, &grid, &sea).is_ok());
 }
 
 /// The top is the hottest surface of Turbet et al. 2020's steam
@@ -132,7 +143,7 @@ fn a_nan_temperature_is_an_error() {
     let sea = vec![0; grid.cell_count()];
     let height = vec![0.0; grid.cell_count()];
     let st = steps(&f, &grid, RADIUS, &height, &sea);
-    let err = fields(&st, &f, &grid, &sea).unwrap_err();
+    let err = stored(&st, &f, &grid, &sea).unwrap_err();
     assert!(matches!(
         err,
         ClimateError::TemperatureOutOfRange { cell: 0, kelvin } if kelvin.is_nan()
@@ -188,26 +199,38 @@ fn a_belt_ices_the_sea_equatorward_of_its_edge() {
 }
 
 #[test]
-fn the_four_fields_insert_into_a_world() {
+fn the_fifteen_fields_insert_into_a_world() {
     let f = forcing(|s| 200.0 + s as f64, IceEdge::Cap { x: 0.5 }, 0.0);
     let grid = Grid::new(6);
     let (st, sea) = sea_steps(&f, &grid);
-    let four = fields(&st, &f, &grid, &sea).unwrap();
+    let six = stored(&st, &f, &grid, &sea).unwrap();
     let body = Designation::star(SystemNumber::new(12_345).unwrap());
+    let cells = grid.cell_count();
     let mut world = World::new(grid, body, 0, EngineVersion(1), EngineVersion(3));
-    for (id, field) in four {
+    let rain = Rain::from_fn(cells, |s, _| (s + 1) as f32 * 1e-6);
+    let wet = wetness(&rain);
+    let summer = &seasons(&st, Day(365.25)).unwrap().summer;
+    let half = halves(&rain, summer);
+    let (three, _) = precipitation_fields(&wet);
+    let kop = koppen(&seasons(&st, Day(365.25)).unwrap(), &wet, &half, &sea);
+    let all = six
+        .into_iter()
+        .chain(three)
+        .chain(half_fields(&half))
+        .chain([kop]);
+    for (id, field) in all {
         world
             .insert(id, field)
             .unwrap_or_else(|e: WorldError| panic!("{e}"));
     }
-    assert_eq!(world.fields().count(), 4);
+    assert_eq!(world.fields().count(), 15);
 }
 
 #[test]
 fn precipitation_fields_summarise_the_steps() {
     // Cell 0: 0, 1, ..., 11 (times 1e-6); cell 1: constant 2e-6.
     let rain = Rain::from_fn(2, |s, k| if k == 0 { s as f32 * 1e-6 } else { 2e-6 });
-    let (fields, clamped) = precipitation_fields(&rain);
+    let (fields, clamped) = precipitation_fields(&wetness(&rain));
     assert_eq!(clamped, 0);
     let get = |i: usize| match &fields[i].1.values {
         Values::F32(v) => v.clone(),
@@ -230,7 +253,7 @@ fn precipitation_fields_summarise_the_steps() {
 fn precipitation_past_the_record_is_clamped() {
     let top = PRECIPITATION_RANGE.1;
     let rain = Rain::from_fn(2, |s, k| if k == 0 && s == 3 { 2.0 * top } else { 1e-6 });
-    let (fields, clamped) = precipitation_fields(&rain);
+    let (fields, clamped) = precipitation_fields(&wetness(&rain));
     assert_eq!(clamped, 1);
     let Values::F32(wet) = &fields[1].1.values else {
         panic!("f32")
@@ -256,7 +279,7 @@ fn a_value_within_half_a_step_of_the_top_counts_on_a_miss_and_on_a_hit() {
         (1, 3) => far,
         _ => 1e-6,
     });
-    let (_, clamped) = precipitation_fields(&rain);
+    let (_, clamped) = precipitation_fields(&wetness(&rain));
     assert_eq!(clamped, 1);
     assert!(Storage::is_stored_at_top(low, top, near));
     assert!(!Storage::is_stored_at_top(low, top, far));

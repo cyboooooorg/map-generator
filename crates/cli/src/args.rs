@@ -304,6 +304,25 @@ mod tests {
     }
 
     #[test]
+    fn world_help_lists_the_seasonal_fields() {
+        let help = Cli::try_parse_from(["map-generator", "world", "--help"])
+            .unwrap_err()
+            .to_string();
+        for code in [
+            "climate.summer",
+            "climate.warm-season",
+            "climate.precipitation.summer-mean",
+            "climate.precipitation.summer-driest",
+            "climate.precipitation.summer-wettest",
+            "climate.precipitation.winter-driest",
+            "climate.precipitation.winter-wettest",
+            "climate.koppen",
+        ] {
+            assert!(help.contains(code), "{code}\n{help}");
+        }
+    }
+
+    #[test]
     fn world_help_shows_the_defaults() {
         let help = Cli::try_parse_from(["map-generator", "world", "--help"])
             .unwrap_err()

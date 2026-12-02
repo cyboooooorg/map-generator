@@ -20,6 +20,11 @@ pub use values::{
     StellarError, life, main_sequence,
 };
 
+/// Source: Pecaut & Mamajek 2013 (ApJS 208, 9), table version
+/// 2022.04.16, mass at the start of each class: M 0.08, K 0.57, G 0.88,
+/// F 1.06, A 1.61, B 2.18 M☉; the last bound is the top of the tables.
+pub const CLASS_BOUNDS: [f64; 7] = [0.08, 0.57, 0.88, 1.06, 1.61, 2.18, 8.0];
+
 /// Two neighbouring grid points around a value and the weight of the upper
 /// one, in `[0, 1]`. `lo == hi` when the value falls on a grid point.
 #[derive(Clone, Copy, Debug, PartialEq)]
