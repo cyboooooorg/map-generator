@@ -4,17 +4,19 @@
 use std::path::{Path, PathBuf};
 
 use adapters::{CrossSectionStyle, write_cross_section};
+use catalogue::SystemId;
 use timeline::{BodyState, Timeline};
 
 use crate::error::CliError;
 
-/// Writes the cross-section of each body's present interior, drawn in
-/// `style`, under `out` (created when missing) and returns the paths,
+/// Writes the cross-section of each body's present interior of system
+/// `system`, drawn in `style`, under `out` (created when missing) and returns the paths,
 /// in the order of the timelines. A star without an interior profile is
 /// skipped; a timeline without a keyframe at its present fails with
 /// `cli.world.no-present-keyframe`, before anything is written.
 pub fn write_all(
     out: &Path,
+    system: SystemId,
     timelines: &[Timeline],
     style: CrossSectionStyle,
 ) -> Result<Vec<PathBuf>, CliError> {
@@ -36,7 +38,7 @@ pub fn write_all(
     }
     cuts.into_iter()
         .map(|(body, interior)| {
-            write_cross_section(out, &body, interior, style).map_err(CliError::CrossSection)
+            write_cross_section(out, system, &body, interior, style).map_err(CliError::CrossSection)
         })
         .collect()
 }
@@ -54,6 +56,10 @@ mod tests {
     };
 
     use super::*;
+
+    fn id() -> SystemId {
+        "0123456789abcdef".parse().unwrap()
+    }
 
     fn number() -> SystemNumber {
         SystemNumber::new(10_001).unwrap()
@@ -116,13 +122,13 @@ mod tests {
             planet(0, &[4.57], 4.57).unwrap(),
             planet(1, &[4.0, 4.57], 4.57).unwrap(),
         ];
-        let paths = write_all(&out, &all, CrossSectionStyle::default()).unwrap();
+        let paths = write_all(&out, id(), &all, CrossSectionStyle::default()).unwrap();
         assert_eq!(
             names(&paths),
             [
-                "MGS-10001-A-interior.svg",
-                "MGS-10001-b-interior.svg",
-                "MGS-10001-c-interior.svg",
+                "MGS-10001-A-01234567-interior.svg",
+                "MGS-10001-b-01234567-interior.svg",
+                "MGS-10001-c-01234567-interior.svg",
             ]
         );
         for path in &paths {
@@ -134,8 +140,8 @@ mod tests {
     fn a_star_without_an_interior_is_skipped() {
         let dir = TempDir::new().unwrap();
         let all = vec![star(false).unwrap(), planet(0, &[4.57], 4.57).unwrap()];
-        let paths = write_all(dir.path(), &all, CrossSectionStyle::default()).unwrap();
-        assert_eq!(names(&paths), ["MGS-10001-b-interior.svg"]);
+        let paths = write_all(dir.path(), id(), &all, CrossSectionStyle::default()).unwrap();
+        assert_eq!(names(&paths), ["MGS-10001-b-01234567-interior.svg"]);
     }
 
     #[test]
@@ -143,7 +149,7 @@ mod tests {
         let dir = TempDir::new().unwrap();
         let out = dir.path().join("cuts");
         let all = vec![star(true).unwrap(), planet(0, &[4.0, 5.0], 4.57).unwrap()];
-        let error = write_all(&out, &all, CrossSectionStyle::default()).unwrap_err();
+        let error = write_all(&out, id(), &all, CrossSectionStyle::default()).unwrap_err();
         assert_eq!(
             error.to_string(),
             "cli.world.no-present-keyframe: body=MGS 10001 b"
@@ -157,7 +163,7 @@ mod tests {
         let file = dir.path().join("a-file");
         fs::write(&file, b"x").unwrap();
         let all = vec![planet(0, &[4.57], 4.57).unwrap()];
-        let error = write_all(&file, &all, CrossSectionStyle::default()).unwrap_err();
+        let error = write_all(&file, id(), &all, CrossSectionStyle::default()).unwrap_err();
         assert!(
             error.to_string().starts_with("adapters.cross-section.io: "),
             "{error}"

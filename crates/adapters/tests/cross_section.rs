@@ -4,6 +4,7 @@
 use std::fs;
 
 use adapters::{CrossSectionError, CrossSectionStyle, cross_section_svg, write_cross_section};
+use catalogue::SystemId;
 use science::units::{Kilogram, Metre};
 use tempfile::TempDir;
 use timeline::fixtures::leaf;
@@ -16,6 +17,11 @@ use timeline::{
 const DRAWN: f64 = 240.0;
 /// The centre of the cut, in px.
 const CENTRE: (f64, f64) = (40.0, 310.0);
+/// The system of the written files.
+fn system() -> SystemId {
+    "0123456789abcdef".parse().unwrap()
+}
+
 /// The style of the tests that hold in every style.
 const STYLE: CrossSectionStyle = CrossSectionStyle::Textured;
 const STYLES: [CrossSectionStyle; 2] = [CrossSectionStyle::Textured, CrossSectionStyle::Schematic];
@@ -366,8 +372,8 @@ fn the_schematic_style_has_no_defs_and_the_current_fills() {
 fn the_file_is_named_after_the_body_under_a_created_directory() {
     let dir = TempDir::new().unwrap();
     let out = dir.path().join("cuts").join("deep");
-    let path = write_cross_section(&out, &planet(), &earth_like(), STYLE).unwrap();
-    assert_eq!(path, out.join("MGS-12345-b-interior.svg"));
+    let path = write_cross_section(&out, system(), &planet(), &earth_like(), STYLE).unwrap();
+    assert_eq!(path, out.join("MGS-12345-b-01234567-interior.svg"));
     let written = fs::read_to_string(&path).unwrap();
     assert_eq!(
         written,
@@ -385,7 +391,7 @@ fn an_unwritable_directory_fails_with_the_io_code() {
     let dir = TempDir::new().unwrap();
     let file = dir.path().join("a-file");
     fs::write(&file, b"x").unwrap();
-    let error = write_cross_section(&file, &planet(), &earth_like(), STYLE).unwrap_err();
+    let error = write_cross_section(&file, system(), &planet(), &earth_like(), STYLE).unwrap_err();
     assert!(
         error.to_string().starts_with("adapters.cross-section.io: "),
         "{error}"
@@ -396,7 +402,7 @@ fn an_unwritable_directory_fails_with_the_io_code() {
 fn a_failing_profile_writes_nothing() {
     let dir = TempDir::new().unwrap();
     let out = dir.path().join("cuts");
-    write_cross_section(&out, &planet(), &profile(&[]), STYLE).unwrap_err();
+    write_cross_section(&out, system(), &planet(), &profile(&[]), STYLE).unwrap_err();
     assert!(!out.exists());
 }
 

@@ -53,6 +53,14 @@ pub(crate) fn body_slug(body: &Designation) -> String {
     body.to_string().replace(' ', "-")
 }
 
+/// The stem shared by the files an export writes for `body` of system
+/// `system`: `<body slug>-<first 8 hex digits of the id>`
+/// (`MGS-12345-b-0123abcd`). The id keeps two systems with the same
+/// number apart.
+pub(crate) fn export_stem(system: SystemId, body: &Designation) -> String {
+    format!("{}-{}", body_slug(body), &system.to_string()[..8])
+}
+
 /// The body of a directory name made by [`body_slug`].
 pub(super) fn parse_body_slug(slug: &str) -> Option<Designation> {
     slug.replace('-', " ").parse().ok()

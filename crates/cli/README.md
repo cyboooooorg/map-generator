@@ -55,8 +55,11 @@ graph for all the planets; schema 1 had a `classifier` field):
 
 `--cross-sections DIR` writes, next to the JSON on stdout (unchanged),
 the SVG cross-section of each body's interior layers at its present:
-`DIR/MGS-12345-A-interior.svg` for the star, then one per planet
-(`MGS-12345-b-interior.svg`…), creating `DIR` when missing. A star
+`DIR/MGS-12345-A-0123abcd-interior.svg` for the star, then one per
+planet (`MGS-12345-b-0123abcd-interior.svg`…), creating `DIR` when
+missing. `0123abcd` stands for the first 8 hex digits of the system's
+id (the `system` field of `world`'s summary), so two systems with the
+same number write apart. A star
 without an interior profile gets no file. The files are written once
 the system is drawn and before the JSON or the explanation is made, so
 they are written with `--explain` too, and not when the draw fails.
@@ -142,7 +145,7 @@ map-generator [--root PATH] [--cache-budget SIZE] world --body BODY --out DIR
 | Flag | Meaning |
 | --- | --- |
 | `--body BODY` | Required. The last part of the body's designation: `b`, `c`… for the planets in order from the star, `A` for the star |
-| `--out DIR` | Required. Where the world file and the PNG are written |
+| `--out DIR` | Required. Where the world file and the PNG are written, as `<body>-<id8>-n<grid>-<keyframe>.world` and `<body>-<id8>-n<grid>-<keyframe>-<field>.png` (`MGS-99401-c-0123abcd-n64-0.world`; `<id8>`: the first 8 hex digits of `system`, `<grid>`: `grid`): another `--cell-km` or another system does not replace an earlier export |
 | `--cell-km KM` | The grid's cell size in km, finite and above 0. Default 15 |
 | `--field CODE` | The field to project: `relief.height` (default), `relief.sea` (the sea mask), `climate.temperature.mean`, `climate.temperature.warmest`, `climate.temperature.coldest` (K), `climate.sea-ice` (0 or 1), or `climate.precipitation.mean`, `climate.precipitation.wettest`, `climate.precipitation.driest` (kg m⁻² s⁻¹). The climate fields exist only for a body with a zonal climate; the precipitation fields only when its keyframe also carries a water cycle |
 | `--width PIXELS` | The PNG width, even and above 0; the height is half. Default 2048 |

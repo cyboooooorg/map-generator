@@ -23,7 +23,15 @@ fn preview(name: &str, rank: u32, state: &PlanetState) {
     let out = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../target"))
         .join("relief-previews")
         .join(name);
-    let exported = export(&out, &world, &id, WIDTH, &ramp_for(&world, &id)).unwrap();
+    let exported = export(
+        &out,
+        &world,
+        "0000000000000000".parse().unwrap(),
+        &id,
+        WIDTH,
+        &ramp_for(&world, &id),
+    )
+    .unwrap();
     assert!(
         exported.png.exists(),
         "{name}: no PNG at {:?}",

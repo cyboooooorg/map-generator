@@ -13,12 +13,13 @@ use std::fmt::{self, Write as _};
 use std::io;
 use std::path::{Path, PathBuf};
 
+use catalogue::SystemId;
 use timeline::{
     ContractError, Designation, InteriorProfile, Layer, LayerPhase, Material, MatterState,
     Transport,
 };
 
-use crate::store::paths::body_slug;
+use crate::store::paths::export_stem;
 use crate::store::write_atomic;
 use crate::text::layer_label;
 
@@ -205,19 +206,21 @@ pub fn cross_section_svg(
     Ok(svg)
 }
 
-/// Writes the cross-section of `body`, drawn in `style`, to
-/// `<out>/<body slug>-interior.svg`
-/// (`MGS-12345-b-interior.svg`), creating `out` when missing, and
+/// Writes the cross-section of `body` of system `system`, drawn in
+/// `style`, to `<out>/<body slug>-<id8>-interior.svg`
+/// (`MGS-12345-b-0123abcd-interior.svg`, `<id8>` the first 8 hex digits
+/// of the system's id), creating `out` when missing, and
 /// returns the path. The profile is drawn first: when it fails, nothing
 /// is created.
 pub fn write_cross_section(
     out: &Path,
+    system: SystemId,
     body: &Designation,
     profile: &InteriorProfile,
     style: CrossSectionStyle,
 ) -> Result<PathBuf, CrossSectionError> {
     let svg = cross_section_svg(body, profile, style)?;
-    let path = out.join(format!("{}-interior.svg", body_slug(body)));
+    let path = out.join(format!("{}-interior.svg", export_stem(system, body)));
     write_atomic(&path, svg.as_bytes()).map_err(CrossSectionError::Io)?;
     Ok(path)
 }

@@ -3,6 +3,7 @@
 use std::path::PathBuf;
 
 use adapters::CrossSectionStyle;
+use catalogue::SystemId;
 use clap::Args;
 use timeline::Seed;
 
@@ -23,8 +24,9 @@ pub struct SystemCommand {
     #[arg(long)]
     pub explain: Option<String>,
     /// Also write the SVG cross-section of each body's layers at its
-    /// present (the star and every planet) to DIR/<body>-interior.svg,
-    /// creating DIR when missing. stdout is unchanged.
+    /// present (the star and every planet) to
+    /// DIR/<body>-<id8>-interior.svg (<id8>: the first 8 hex digits of
+    /// the system's id), creating DIR when missing. stdout is unchanged.
     #[arg(long, value_name = "DIR")]
     pub cross_sections: Option<PathBuf>,
     /// The look of the cross-sections: textured (gradients and a texture
@@ -38,9 +40,15 @@ pub struct SystemCommand {
 /// `--cross-sections`, the files are written once the system is drawn,
 /// before the JSON or the explanation is made.
 pub fn run(command: &SystemCommand, seed: Seed) -> Result<String, CliError> {
-    let report = report::report(&command.system.inputs(seed))?;
+    let inputs = command.system.inputs(seed);
+    let report = report::report(&inputs)?;
     if let Some(out) = &command.cross_sections {
-        cross_sections::write_all(out, &report.timelines, command.cross_section_style)?;
+        cross_sections::write_all(
+            out,
+            SystemId::of(&inputs),
+            &report.timelines,
+            command.cross_section_style,
+        )?;
     }
     match &command.explain {
         Some(path) => Ok(explain::explain(&serde_json::to_value(&report)?, path)?),
