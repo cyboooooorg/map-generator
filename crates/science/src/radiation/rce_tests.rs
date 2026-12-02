@@ -142,7 +142,9 @@ fn earth() -> &'static Earth {
         let iterations = equilibrium
             .run(MAX_ITERATIONS)
             .expect("Earth's equilibrium converges");
-        let profile = equilibrium.profile();
+        let profile = equilibrium
+            .profile()
+            .expect("Earth's levels fall in pressure");
         println!(
             "Earth: {iterations} iterations; {:.2} K at 0.1 bar, {:.2} K at 0.01 bar, {:.2} K at \
              1 hPa (top level {:.3e} bar); tropopause {:?}, cold point {:?}",
@@ -394,6 +396,31 @@ fn a_heating_that_is_not_a_number_does_not_converge() {
         matches!(solved, Err(RceFailure::NotConverged { .. })),
         "{solved:?}"
     );
+}
+
+/// Definition: a surface pressure of pure nitrogen, bar, at which the
+/// column's last step in ln p rounds to exactly zero, so that its top two
+/// levels share a pressure (found by a scan of the grid's arithmetic).
+const FLAT_TOP_N2_BAR: f64 = 0.562_341_325_190_349_5;
+
+/// A column whose top two levels share a pressure has no profile: the
+/// solve says so instead of panicking.
+#[test]
+fn a_column_with_a_flat_top_has_no_profile() {
+    let gases = PartialPressures {
+        n2: FLAT_TOP_N2_BAR,
+        ..PartialPressures::default()
+    };
+    let solved = solve_rce(
+        &gases,
+        EARTH_OZONE_COLUMN,
+        Kelvin(EARTH_SURFACE_K),
+        skin_temperature(EARTH_EQUILIBRIUM),
+        STANDARD_GRAVITY,
+        &Heating::default(),
+        None,
+    );
+    assert_eq!(solved, Err(RceFailure::LevelsNotFalling));
 }
 
 #[test]

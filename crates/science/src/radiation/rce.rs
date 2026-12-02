@@ -123,6 +123,9 @@ pub enum RceFailure {
         iterations: usize,
         residual_w_m2: f64,
     },
+    /// Two of the column's levels share a pressure (its last step in
+    /// ln p rounded to zero), so no profile can be built on them.
+    LevelsNotFalling,
 }
 
 /// The radiative-convective equilibrium of an air heated by its star, on
@@ -186,7 +189,8 @@ pub(crate) fn solve_rce_with(
         gases, ozone, surface, skin, gravity, heating, previous, profile,
     )?;
     let iterations = equilibrium.run(max_iterations)?;
-    Ok((equilibrium.profile(), iterations))
+    let profile = equilibrium.profile().ok_or(RceFailure::LevelsNotFalling)?;
+    Ok((profile, iterations))
 }
 
 /// An equilibrium being solved: the column's sweep at its current
@@ -384,13 +388,12 @@ impl Equilibrium {
     }
 
     /// The profile of the current temperatures against the adiabat.
-    fn profile(&self) -> UpperProfile {
+    fn profile(&self) -> Option<UpperProfile> {
         UpperProfile::new(
             self.pressure_bar.clone(),
             self.temperature_k.clone(),
             self.adiabat_k.clone(),
         )
-        .expect("a column's levels fall in pressure and stay warm")
     }
 }
 
