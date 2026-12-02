@@ -129,24 +129,112 @@ fn the_sea_mask_has_its_own_ramp() {
     assert_eq!(ramp.colour(1.0), [44, 127, 184]);
 }
 
-#[test]
-fn the_temperature_fields_share_one_ramp_and_the_sea_ice_has_its_own() {
+/// A world whose coldest field spans `cold`, warmest `warm` and mean the
+/// midpoint, one value per cell from the first to the last.
+fn temperature_world(cold: (f32, f32), warm: (f32, f32)) -> World {
     let mut w = world();
     let cells = w.grid().cell_count();
-    for code in [MEAN, WARMEST, COLDEST] {
-        let values = (0..cells).map(|k| 250.0 + k as f32).collect();
-        w.insert(FieldId(Code::of(code)), continuous(values))
+    let span = |(a, b): (f32, f32)| -> Vec<f32> {
+        (0..cells)
+            .map(|k| a + (b - a) * k as f32 / (cells - 1) as f32)
+            .collect()
+    };
+    let mid = ((cold.0 + warm.0) / 2.0, (cold.1 + warm.1) / 2.0);
+    for (code, range) in [(COLDEST, cold), (MEAN, mid), (WARMEST, warm)] {
+        w.insert(FieldId(Code::of(code)), continuous(span(range)))
             .unwrap();
-        let ramp = ramp_for(&w, &FieldId(Code::of(code)));
-        // A fixed scale, not the field's own range: worlds compare.
-        for kelvin in [150.0, 250.0, 273.15, 300.0, 500.0] {
-            assert_eq!(ramp.colour(kelvin), Ramp::temperature().colour(kelvin));
-        }
     }
-    assert_ne!(
-        Ramp::temperature().colour(220.0),
-        Ramp::temperature().colour(320.0)
+    w
+}
+
+/// The value of each stop of the temperature ramp of `w`'s mean field.
+fn temperature_stops(w: &World) -> Vec<f32> {
+    let ramp = ramp_for(w, &FieldId(Code::of(MEAN)));
+    // The three fields of a body share one scale.
+    for code in [WARMEST, COLDEST] {
+        let other = ramp_for(w, &FieldId(Code::of(code)));
+        assert_eq!(other.stops(), ramp.stops());
+    }
+    assert_eq!(ramp.stops().len(), Ramp::temperature().stops().len());
+    ramp.stops().iter().map(|&(v, _)| v).collect()
+}
+
+fn close(got: &[f32], want: &[f32]) {
+    assert_eq!(got.len(), want.len());
+    for (g, w) in got.iter().zip(want) {
+        assert!((g - w).abs() < 1e-3, "{got:?} against {want:?}");
+    }
+}
+
+#[test]
+fn a_body_inside_the_fixed_scale_keeps_the_fixed_ramp() {
+    let w = temperature_world((200.0, 250.0), (280.0, 320.0));
+    close(
+        &temperature_stops(&w),
+        &[180.0, 250.0, 273.15, 290.0, 310.0, 350.0],
     );
+}
+
+#[test]
+fn a_body_spanning_freezing_keeps_white_at_freezing_and_stretches_the_overflowing_side() {
+    // 150 K to 822 K: the cold side stretches from 180 to 150 K, the hot
+    // side from 350 to 822 K, each about 273.15 K.
+    let w = temperature_world((150.0, 260.0), (300.0, 822.0));
+    let cold = (273.15 - 150.0) / (273.15 - 180.0);
+    let hot = (822.0 - 273.15) / (350.0 - 273.15);
+    close(
+        &temperature_stops(&w),
+        &[
+            273.15 + (180.0 - 273.15) * cold,
+            273.15 + (250.0 - 273.15) * cold,
+            273.15,
+            273.15 + (290.0 - 273.15) * hot,
+            273.15 + (310.0 - 273.15) * hot,
+            822.0,
+        ],
+    );
+    // Only the side that overflows stretches.
+    let w = temperature_world((200.0, 250.0), (300.0, 822.0));
+    let stops = temperature_stops(&w);
+    close(&stops[..3], &[180.0, 250.0, 273.15]);
+    assert!((stops[5] - 822.0).abs() < 1e-3);
+}
+
+#[test]
+fn a_body_clear_of_freezing_spreads_the_ramp_over_its_range() {
+    let w = temperature_world((700.0, 760.0), (800.0, 900.0));
+    let spread = |s: f32| 700.0 + (s - 180.0) / (350.0 - 180.0) * 200.0;
+    close(
+        &temperature_stops(&w),
+        &[180.0, 250.0, 273.15, 290.0, 310.0, 350.0].map(spread),
+    );
+    // The colours stay those of the fixed ramp.
+    let ramp = ramp_for(&w, &FieldId(Code::of(MEAN)));
+    assert_eq!(ramp.colour(700.0), Ramp::temperature().colour(180.0));
+    assert_eq!(ramp.colour(900.0), Ramp::temperature().colour(350.0));
+    let cold = temperature_world((40.0, 45.0), (50.0, 60.0));
+    let stops = temperature_stops(&cold);
+    assert!((stops[0] - 40.0).abs() < 1e-3 && (stops[5] - 60.0).abs() < 1e-3);
+}
+
+#[test]
+fn the_temperature_ramp_of_a_uniform_or_empty_field_does_not_panic() {
+    let w = temperature_world((500.0, 500.0), (500.0, 500.0));
+    let ramp = ramp_for(&w, &FieldId(Code::of(MEAN)));
+    assert_eq!(ramp.colour(500.0), Ramp::temperature().colour(180.0));
+    // No finite value: the fixed ramp.
+    let mut w = world();
+    let cells = w.grid().cell_count();
+    w.insert(FieldId(Code::of(MEAN)), continuous(vec![f32::NAN; cells]))
+        .unwrap();
+    let ramp = ramp_for(&w, &FieldId(Code::of(MEAN)));
+    assert_eq!(ramp.stops(), Ramp::temperature().stops());
+}
+
+#[test]
+fn the_sea_ice_has_its_own_ramp() {
+    let mut w = world();
+    let cells = w.grid().cell_count();
     w.insert(FieldId(Code::of(SEA_ICE)), mask(vec![0; cells]))
         .unwrap();
     let ramp = ramp_for(&w, &FieldId(Code::of(SEA_ICE)));

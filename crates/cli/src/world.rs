@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use clap::Args;
 use serde::Serialize;
 
-use adapters::{Exported, FsStore, export, ramp_for};
+use adapters::{Exported, FsStore, Ramp, export, ramp_for};
 use catalogue::{
     CacheKey, Engines, StoredSystem, SystemId, SystemRepository, TimelineCache, WorldCache,
     WorldKey,
@@ -115,6 +115,9 @@ struct Summary {
     evicted: usize,
     world: PathBuf,
     png: PathBuf,
+    /// The stops of the ramp the PNG is coloured with, as
+    /// `[value, [r, g, b]]` in the field's unit: its legend.
+    ramp: Vec<(f32, [u8; 3])>,
     /// Codes of non-fatal outcomes (a world without climate fields);
     /// empty when there is none.
     notes: Vec<String>,
@@ -156,6 +159,7 @@ pub fn command(
         evicted: done.evicted.len(),
         world: done.exported.world,
         png: done.exported.png,
+        ramp: done.ramp.stops().to_vec(),
         notes: done.notes,
     };
     Ok(serde_json::to_string_pretty(&summary)?)
@@ -188,6 +192,8 @@ pub struct WorldRun {
     /// The cache entries the eviction removed after the run.
     pub evicted: Vec<CacheKey>,
     pub exported: Exported,
+    /// The ramp the PNG was coloured with.
+    pub ramp: Ramp,
     /// Codes of non-fatal outcomes: `world.climate.no-zonal-profile` when
     /// the keyframe has no zonal climate, and
     /// `world.climate.temperature-out-of-range: cell=…, kelvin=…` when a
@@ -342,6 +348,7 @@ where
         world_cached,
         evicted,
         exported,
+        ramp,
         notes,
     })
 }
@@ -566,6 +573,7 @@ mod tests {
         assert!(second.timelines_cached && second.world_cached);
         assert_eq!(second.key, first.key);
         assert!(fs::read(&second.exported.png).unwrap() == bytes);
+        assert_eq!(second.ramp.stops(), first.ramp.stops());
     }
 
     #[test]

@@ -77,6 +77,12 @@ fn exports_a_planet_then_hits_the_caches() {
     assert_eq!(second["world_cached"], true);
     assert_eq!(second["png"], first["png"]);
     assert!(fs::read(png).unwrap() == bytes);
+    let ramp = first["ramp"].as_array().expect("the ramp's stops");
+    assert!(
+        ramp.iter()
+            .all(|stop| stop[1].as_array().unwrap().len() == 3)
+    );
+    assert_eq!(second["ramp"], first["ramp"]);
 }
 
 #[test]
