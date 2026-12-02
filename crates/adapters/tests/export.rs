@@ -3,12 +3,17 @@
 use std::fs;
 
 use adapters::{ExportError, Ramp, decode, export};
+use catalogue::SystemId;
 use tempfile::TempDir;
 use timeline::{Code, Designation, EngineVersion, SystemNumber};
 use world::{Field, FieldId, Grid, Storage, Values, World};
 
 fn id(code: &str) -> FieldId {
     FieldId(Code::new(code.to_string()).unwrap())
+}
+
+fn system() -> SystemId {
+    "0123456789abcdef".parse().unwrap()
 }
 
 fn sample() -> World {
@@ -33,14 +38,22 @@ fn writes_the_world_and_the_png() {
     let dir = TempDir::new().unwrap();
     let out = dir.path().join("out");
     let world = sample();
-    let exported = export(&out, &world, &id("relief.height"), 16, &Ramp::relief()).unwrap();
+    let exported = export(
+        &out,
+        &world,
+        system(),
+        &id("relief.height"),
+        16,
+        &Ramp::relief(),
+    )
+    .unwrap();
     assert_eq!(
         exported.world.file_name().unwrap().to_str().unwrap(),
-        "MGS-10001-c-3.world"
+        "MGS-10001-c-01234567-n4-3.world"
     );
     assert_eq!(
         exported.png.file_name().unwrap().to_str().unwrap(),
-        "MGS-10001-c-3-relief.height.png"
+        "MGS-10001-c-01234567-n4-3-relief.height.png"
     );
     assert_eq!(decode(&fs::read(&exported.world).unwrap()).unwrap(), world);
     let decoder = png::Decoder::new(std::io::Cursor::new(fs::read(&exported.png).unwrap()));
@@ -53,7 +66,14 @@ fn writes_the_world_and_the_png() {
 fn a_missing_field_creates_nothing() {
     let dir = TempDir::new().unwrap();
     let out = dir.path().join("out");
-    let result = export(&out, &sample(), &id("relief.nope"), 16, &Ramp::relief());
+    let result = export(
+        &out,
+        &sample(),
+        system(),
+        &id("relief.nope"),
+        16,
+        &Ramp::relief(),
+    );
     assert!(matches!(result, Err(ExportError::World(_))));
     assert!(!out.exists());
 }
@@ -87,6 +107,7 @@ fn the_sea_ice_projection_draws_land_apart_from_open_sea() {
     let exported = export(
         dir.path(),
         &world,
+        system(),
         &id("climate.sea-ice"),
         16,
         &Ramp::sea_ice(),
@@ -104,4 +125,75 @@ fn the_sea_ice_projection_draws_land_apart_from_open_sea() {
         Ramp::sea_ice().colour(adapters::LAND),
         Ramp::sea_ice().colour(0.0)
     );
+}
+
+/// #891: an export at another grid, in the same directory, must not
+/// replace the first one.
+#[test]
+fn two_grids_of_the_same_body_write_two_worlds() {
+    let dir = TempDir::new().unwrap();
+    let coarse = sample();
+    let mut fine = World::new(
+        Grid::new(5),
+        *coarse.body(),
+        3,
+        EngineVersion(1),
+        EngineVersion(1),
+    );
+    let cells = fine.grid().cell_count();
+    let field = Field {
+        values: Values::F32(vec![0.0; cells]),
+        categorical: false,
+        storage: Storage::Exact,
+    };
+    fine.insert(id("relief.height"), field).unwrap();
+    let a = export(
+        dir.path(),
+        &coarse,
+        system(),
+        &id("relief.height"),
+        16,
+        &Ramp::relief(),
+    )
+    .unwrap();
+    let b = export(
+        dir.path(),
+        &fine,
+        system(),
+        &id("relief.height"),
+        16,
+        &Ramp::relief(),
+    )
+    .unwrap();
+    assert_ne!(a.world, b.world);
+    assert_eq!(decode(&fs::read(&a.world).unwrap()).unwrap(), coarse);
+    assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 4);
+}
+
+/// #891: two systems with the same number must not share a file.
+#[test]
+fn two_systems_with_the_same_number_write_two_worlds() {
+    let dir = TempDir::new().unwrap();
+    let world = sample();
+    let other: SystemId = "fedcba9876543210".parse().unwrap();
+    let a = export(
+        dir.path(),
+        &world,
+        system(),
+        &id("relief.height"),
+        16,
+        &Ramp::relief(),
+    )
+    .unwrap();
+    let b = export(
+        dir.path(),
+        &world,
+        other,
+        &id("relief.height"),
+        16,
+        &Ramp::relief(),
+    )
+    .unwrap();
+    assert_ne!(a.world, b.world);
+    assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 4);
 }
