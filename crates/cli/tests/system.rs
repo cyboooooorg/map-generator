@@ -123,3 +123,26 @@ fn cross_sections_are_written_next_to_an_unchanged_report() {
     let files = std::fs::read_dir(&cuts).unwrap().count();
     assert_eq!(files, timelines.len());
 }
+
+#[test]
+#[ignore = "heavy: draws a system with the planet model through the binary"]
+fn cross_sections_follow_the_chosen_style() {
+    let dir = tempfile::TempDir::new().unwrap();
+    for (style, textured) in [(None, true), (Some("schematic"), false)] {
+        let cuts = dir.path().join(style.unwrap_or("default"));
+        let mut args = vec!["--seed", "1", "--cross-sections", cuts.to_str().unwrap()];
+        args.extend(
+            style
+                .map(|style| ["--cross-section-style", style])
+                .iter()
+                .flatten(),
+        );
+        let output = run(&args);
+        assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+        for entry in std::fs::read_dir(&cuts).unwrap() {
+            let svg = std::fs::read_to_string(entry.unwrap().path()).unwrap();
+            assert_eq!(svg.contains("<feTurbulence"), textured, "{style:?}");
+            assert_eq!(svg.contains("<defs>"), textured, "{style:?}");
+        }
+    }
+}
