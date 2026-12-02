@@ -135,11 +135,11 @@ The rules W4a (#861) implements, decided by the user on 2026-12-02
 
 Beck et al. (2023) as in the table above: arid first, the
 temperate/cold boundary at 0 °C, polar at Thot ≤ 10 °C, 70 % for the
-arid threshold, s and w exclusive by the half-year totals as Peel words
-it. The months are the twelve season steps of the map, each the mean of
-a twelfth of the planet's orbit, equal in time, step 0 starting at the
-northern spring equinox. Thot, Tcold, Pdry and the half-year extremes
-are the extremes of a cell's twelve steps.
+arid threshold, s and w as Peel applies them (Beck words it by the
+half-year totals), see above. The months are the twelve season steps of
+the map, each the mean of a twelfth of the planet's orbit, equal in
+time, step 0 starting at the northern spring equinox. Thot, Tcold, Pdry
+and the half-year extremes are the extremes of a cell's twelve steps.
 
 The temperature is the map's, which is the ground's
 ([How cold is a mountaintop?](surface-temperature.md)), where Köppen
@@ -217,7 +217,7 @@ south of 60° S, since an earth-like world need not have a polar continent.
 | Share of land, % | A | B | C | D | E |
 | --- | --- | --- | --- | --- | --- |
 | Earth, all land | 20.7 | 28.5 | 12.3 | 24.1 | 14.4 |
-| Earth, without land south of 60° S | 22.5 | 31.1 | 13.5 | 26.3 | 6.7 |
+| Earth, without land south of 60° S | 22.5 | 31.1 | 13.4 | 26.3 | 6.7 |
 
 ### What we do not know
 

@@ -190,6 +190,7 @@ pub(super) fn classes(
                 hot: f64::from(seasons.warmest[k]) - ZERO_CELSIUS,
                 cold: f64::from(seasons.coldest[k]) - ZERO_CELSIUS,
                 map: year(wetness.mean[k]),
+                // The summer half is half a year: its total is half the yearly rate of its mean.
                 summer: year(halves.summer_mean[k]) / 2.0,
                 dry: month(wetness.driest[k]),
                 summer_dry: month(halves.summer_driest[k]),

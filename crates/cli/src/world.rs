@@ -402,11 +402,11 @@ type Outcome = (Vec<(FieldId, Field)>, Vec<String>);
 ///   zonal climate (no note here: the caller reports it) or a temperature
 ///   leaves the stored range (the note is the error's code);
 /// - the three of [`climate::precipitation_fields`] when the keyframe has
-///   a water cycle, then, when the temperatures were in range, the five
-///   of [`climate::half_fields`] and the Koppen class, stored even when the temperature left its range (the
-///   two are independent), with `world.climate.precipitation-clamped`
-///   when some cells were clamped; `world.climate.no-water-cycle`
-///   otherwise.
+///   a water cycle, and only when the temperatures were in range the
+///   five of [`climate::half_fields`] and the Koppen class (when they
+///   were not, only the three year precipitation fields are kept), with
+///   `world.climate.precipitation-clamped` when some cells were clamped;
+///   `world.climate.no-water-cycle` otherwise.
 ///
 /// # Errors
 ///
