@@ -45,14 +45,20 @@ pub fn allowed() -> BTreeMap<&'static str, BTreeSet<&'static str>> {
     ])
 }
 
-/// External dependencies a member may have, when restricted. `science`
-/// holds pure laws: each external crate it needs is added here on purpose,
-/// with the reason in the commit. `None` means unrestricted.
+/// External dependencies a member may have, when restricted. The domain
+/// crates (`science`, `timeline`, `system`, `world`, `catalogue`) do no
+/// file, network or process work: clippy denies the std calls, and this
+/// list keeps a dependency from doing them instead. Each external crate
+/// they need is added here on purpose, with the reason in the commit.
+/// `None` means unrestricted.
 pub fn external_allowed(package: &str) -> Option<&'static [&'static str]> {
     match package {
         "science" => Some(&["serde", "serde_json"]),
         "timeline" => Some(&["serde", "serde_json"]),
         "system" => Some(&["serde", "serde_json", "rand_core", "rand_chacha"]),
+        "world" => Some(&["noise"]),
+        // serde_json: the system id hashes the inputs' JSON (#894).
+        "catalogue" => Some(&["serde", "serde_json"]),
         _ => None,
     }
 }
@@ -153,6 +159,18 @@ mod tests {
     fn science_depends_on_nothing_external_unless_listed() {
         let graph = graph_of(&[("science", &[], &["rand"])]);
         assert_eq!(violations(&graph), ["science -> rand (external)"]);
+    }
+
+    #[test]
+    fn world_and_catalogue_depend_on_nothing_external_unless_listed() {
+        let graph = graph_of(&[
+            ("world", &[], &["noise", "rand"]),
+            ("catalogue", &[], &["serde", "serde_json", "rand"]),
+        ]);
+        assert_eq!(
+            violations(&graph),
+            ["catalogue -> rand (external)", "world -> rand (external)"]
+        );
     }
 
     #[test]
