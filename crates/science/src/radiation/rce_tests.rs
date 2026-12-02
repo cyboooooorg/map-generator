@@ -38,6 +38,8 @@ const ONE_HPA_BAR: f64 = 1e-3;
 /// opposite sign (ozone's shape #878, methane's water #879, the
 /// shortwave deficit #880, study 46 § 10). The departure at 0.1 bar
 /// (202.55 K) is documented, not asserted.
+///
+/// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".
 const STRATOPAUSE_WINDOW_K: f64 = 5.0;
 
 /// Definition: the most outer passes the balance test lets Earth's loop

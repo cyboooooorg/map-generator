@@ -11,7 +11,9 @@
 //! the adiabat, zero where convective, so that the troposphere still
 //! follows the surface ([`super::column::outgoing_longwave`] adds it to
 //! its current adiabat). The cold point, the first local minimum from the
-//! tropopause up, is where the column traps its water (study 46 § 5).
+//! tropopause up (the probe's, study 46 § 2's numerical settings; § 5
+//! says "the profile's cold point"), is where the column traps its water
+//! (study 46 § 5).
 
 use std::hash::{DefaultHasher, Hasher};
 
@@ -37,6 +39,8 @@ pub(crate) const RADIATIVE_MARGIN_K: f64 = 1e-6;
 /// within 2⁻⁵³, so one level of two columns over different surfaces
 /// differs in `σ` by under 3e-13; the margin is far over that and far
 /// under a level's step (the climate's twentieth of a decade, 11 %).
+///
+/// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".
 const SIGMA_ROUNDING: f64 = 1e-9;
 
 /// An upper atmosphere's temperature profile (see the module

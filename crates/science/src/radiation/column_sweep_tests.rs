@@ -14,12 +14,17 @@ use crate::radiation::test_points::EARTH_SURFACE_K;
 /// and three key gases from every gas expanded, 4e-4: Wiki study 46 § 2
 /// measured 3.4e-4 (261.2301 against `radiate`'s 261.2304 W/m² on the
 /// CERES column, then rounded to "0.0003"; measured again here, 3.41e-4
-/// out and 3.26e-4 on the worst level's net flux).
+/// out and 3.26e-4 on the worst level's net flux), raised from the study's
+/// 3e-4 by the user on 2026-12-01.
+///
+/// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".
 const SWEEP_TOLERANCE_W_M2: f64 = 4e-4;
 
 /// Calibration: how far, W/m², the cloudy sweep may stray from
 /// [`radiate`], 3e-4: Wiki study 46 § 2's bound, which the screen placed
 /// as `radiate` places it keeps (2.5e-4 measured).
+///
+/// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".
 const CLOUDY_TOLERANCE_W_M2: f64 = 3e-4;
 
 /// Definition: the temperature, K, of the isothermal test column.

@@ -17,8 +17,9 @@
 //!
 //! The result is an [`UpperProfile`] built from every level's
 //! temperature and adiabat (rule C, study 46 § 9). Ported from the
-//! study's probe (`run_anderson`, `gains`, `solve_dense`, `solve`), with
-//! the heating as an argument.
+//! study's probe (`column_rce.rs`, uncommitted, in the worktree
+//! `~/Developer/mg-t11-loop`: `run_anderson`, `gains`, `solve_dense`,
+//! `solve`), with the heating as an argument.
 
 use super::column::{
     LevelFluxes, Profile, Sweep, SweepWork, column_sweep, column_temperatures, skin_profile,
@@ -39,8 +40,9 @@ mod tests;
 pub(crate) const ANDERSON_DEPTH: usize = 3;
 
 /// Calibration: the most a level moves in one step, K, 15: the probe's
-/// cap of Wiki study 46 § 2 (`run_anderson(.., 15.0, 60, ..)`), with which
-/// Earth, Titan and the M-dwarf Earth converge.
+/// cap, Wiki study 46 § 2 ("numerical settings", under which Earth, the
+/// M-dwarf Earth, the Earth without O₂, Mars and Titan converged; in the
+/// uncommitted probe, `run_anderson(.., 15.0, 60, ..)`).
 ///
 /// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".
 pub(crate) const STEP_CAP_K: f64 = 15.0;
@@ -54,17 +56,19 @@ pub(crate) const STEP_CAP_K: f64 = 15.0;
 /// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".
 pub(crate) const TOLERANCE_SHARE: f64 = 1e-4;
 
-/// Calibration: the least tolerance, W/m², 1e-6: the probe's floor of Wiki
-/// study 46 § 2 (`column_rce.rs`, `(TOLERANCE_SHARE * olr).max(1e-6)`),
-/// so that an air that sends out next to nothing still has a tolerance
+/// Calibration: the least tolerance, W/m², 1e-6: the probe's floor
+/// (`column_rce.rs`, uncommitted, in the worktree `~/Developer/mg-t11-loop`:
+/// `(TOLERANCE_SHARE * olr).max(1e-6)`; not in Wiki study 46 § 2's
+/// numerical settings), so that an air that sends out next to nothing still has a tolerance
 /// a step can meet (far under Earth's 0.024 W/m² and Titan's).
 ///
 /// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".
 const TOLERANCE_FLOOR_W_M2: f64 = 1e-6;
 
 /// Calibration: the most steps an equilibrium takes before it is said
-/// not to converge, 60: the probe's cap of Wiki study 46 § 2
-/// (`run_anderson(.., 15.0, 60, ..)`), five times the 12 Earth takes.
+/// not to converge, 60: the probe's cap, Wiki study 46 § 2 ("numerical
+/// settings"; in the uncommitted probe, `run_anderson(.., 15.0, 60, ..)`),
+/// five times the 12 Earth takes.
 ///
 /// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".
 pub(crate) const MAX_ITERATIONS: usize = 60;

@@ -1194,6 +1194,8 @@ const SWEEP_STEP_K: f64 = 0.05;
 /// between neighbouring surfaces the largest may be, 3: a step of the
 /// flux at the switch would stand far above a smooth curve's changes
 /// (the spec's tier-1 test, `docs/superpowers/specs/2026-12-01-t11-rce-loop-design.md`).
+///
+/// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".
 const SMOOTH_FACTOR: f64 = 3.0;
 
 #[test]

@@ -554,7 +554,8 @@ the climate's loop that calls it is part 2 of #852.
   radiative, adiabat)` at a fixed surface temperature, the adiabat the
   column's own continued without the skin. The Λ-iteration of study 40
   takes a step per level, mixed with its `ANDERSON_DEPTH` past steps
-  (Anderson mixing, restarted when the gain grows) and capped at
+  (Anderson mixing, after Anderson 1965, not read; restarted when the
+  gain grows) and capped at
   `STEP_CAP_K`. A full Jacobian costs a sweep per level and a banded one
   is wrong where the coupling is not local (study 46 § 2).
 - *The tropopause and the pockets* (rule C, study 46 § 9, decided with
@@ -610,30 +611,43 @@ the climate's loop that calls it is part 2 of #852.
   profile's cold point"; the first local minimum is the probe's (§ 2,
   "numerical settings"), taken by the port in a fix of this branch.
 
-Earth, the solve from the skin column at 288 K with diffuse light (six
-iterations), against the U.S. Standard Atmosphere (AFGL `afglus.dat`):
+Earth, the solve from the skin column at 288 K with diffuse light (seven
+iterations; measured after #877), against the U.S. Standard Atmosphere
+(AFGL `afglus.dat`) and, at 1 hPa, RFMIP's global mean (262.18 K, study
+46 § 10):
 
 | Pressure (bar) | RCE (K) | U.S. Standard (K) | Departure (K) |
 | --- | --- | --- | --- |
-| 0.001 | 275.32 | 270.6 | +4.7 |
-| 0.010 | 223.33 | 227.9 | −4.6 |
-| 0.100 | 203.45 | 216.7 | −13.2 |
+| 0.001 | 262.60 | 270.6 | −8.0 (+0.4 from RFMIP's) |
+| 0.010 | 217.79 | 227.9 | −10.1 |
+| 0.100 | 202.55 | 216.7 | −14.2 |
 
-The tropopause is at 0.258 bar, 213.06 K, and the cold point at
-0.1027 bar, 203.44 K. The lower stratosphere is 13.2 K under the
+The tropopause is at 0.258 bar, 212.67 K, and the cold point at
+0.0915 bar, 202.50 K. Before #877 gave the model Sun TSIS-1's
+ultraviolet, the same solve took six iterations and gave 275.32, 223.33
+and 203.45 K, the tropopause at 213.06 K and the cold point at
+0.1027 bar, 203.44 K.
+
+The stratopause is held to RFMIP's global mean (the test's target since
+2026-12-02, `STRATOPAUSE_WINDOW_K` below); the U.S. Standard Atmosphere's
+270.6 K is a 45° N profile. The lower stratosphere is 14.2 K under the
 observed mean at 0.1 bar, outside the 5 to 10 K study 46 § 7 expects
 of a single global-mean column: the column is a global mean under a
 cloud screen at the global mean cover, colder than the observed mean
 where the observed tropical cold point is colder still. The user
-accepted the departure on 2026-12-01. The probe's 13.8 K (study 46 § 9)
-used the beam and no cloud in the sunlight; the diffuse light and the
-cloud reflection moved it to 13.2.
+accepted the departure on 2026-12-01, at 13.2 K (before #877); it is
+not asserted. The probe's 13.8 K (study 46 § 9) used the beam and no
+cloud in the sunlight; the diffuse light and the cloud reflection moved
+it to 13.2, and #877's Sun to 14.2.
 
 #### Calibrations of the equilibrium
 
 No sourced law gives the constants of a numerical scheme: they are the
-ones study 46's probe fitted, kept as measured. For each, what was
-searched and not found.
+ones study 46's probe fitted, kept as measured, and the tests' windows.
+For each, what was searched and not found. Study 46 § 2 lists the
+probe's numerical settings ("numerical settings"); two the port takes
+are not in that list, and are cited from the probe itself
+(`column_rce.rs`, uncommitted, in the worktree `~/Developer/mg-t11-loop`).
 
 - **`KEY_GASES` = 3, `KEY_DEPTH` = 1e-2, `WEAK_DEPTH` = 1e-6**
   (`column_sweep`). Study 46 § 2 searched the radiative-transfer codes it
@@ -651,14 +665,65 @@ searched and not found.
   the layers turning convective): none gives an iteration count, a mixing
   depth or a step cap to take. It measured on Earth: 12 iterations
   with depth 3 against 26 for the plain accelerated Λ-iteration, both
-  converged; Earth, Titan and the M-dwarf Earth converge with a cap of
-  15 K. The restart changes the path, not the equilibrium reached; 60
-  steps is five times Earth's.
+  converged; Earth, the M-dwarf Earth, the Earth without O₂, Mars and
+  Titan all converged under the probe's settings. The restart changes
+  the path, not the equilibrium reached; 60 steps is five times Earth's.
 - **`TOLERANCE_SHARE` = 1e-4** (`rce`). The stop at a share of the
   outgoing infrared flux was searched for in the same codes and not
   found stated as a share. A tolerance of 0.002 W/m² is 8e-6 of Earth's
   outgoing flux but 1e-3 of Titan's; 1e-4 of the flux (0.025 W/m² on
   Earth) moves Earth's levels by under 0.4 K and halves the sweeps.
+- **`TOLERANCE_FLOOR_W_M2` = 1e-6** (`rce`). The least tolerance, so
+  that an air sending out next to nothing still has one a step can
+  meet: the probe's `(TOLERANCE_SHARE * olr).max(1e-6)`, the tolerance
+  fixed on the start's outgoing flux (not in study 46 § 2's list; cited
+  from the probe). Far under Earth's 0.024 W/m²; nothing to search for, a
+  guard of the scheme.
+- **`ANDERSON_RIDGE_K2` = 1e-10, `LAMBDA_FLOOR_W_M2_K` = 1e-9**
+  (`rce`), **`RADIATIVE_MARGIN_K` = 1e-6** (`upper`). Guards of the
+  scheme, study 46 § 2's numerical settings: a ridge on the mixing's
+  normal equations so that two equal past steps leave them solvable
+  (far under the squared steps), a floor on the Λ diagonal so that a
+  level that neither emits nor absorbs divides by no zero, and the
+  margin over the adiabat by which a level counts as radiative (the
+  solve holds convective levels on the adiabat exactly). No source
+  gives such guards.
+- **`PLANCK_STEP_K` = 1** (`column_sweep`). The span of the central
+  difference `B(T + ½) − B(T − ½)` that gives each band's `dB/dT` for
+  the Λ diagonal. The probe's (not in study 46 § 2's list; cited from
+  the probe). The diagonal only scales the steps; the equilibrium is
+  where the gains vanish, whatever the span.
+- **`SIGMA_ROUNDING` = 1e-9** (`upper`, labelled `Definition:`, a
+  bound rather than a fit). The share by which a level's
+  $\sigma = p / p_s$ may exceed the tropopause's and still count as at
+  it (the switch, above). A column's levels are products of at most
+  1280 steps from its surface, each rounded within $2^{-53}$, so one
+  level of two columns over different surfaces differs by under
+  3 × 10⁻¹³; 1e-9 is far over that and far under a level's 11 % step.
+- **The tests' windows.**
+  - `SWEEP_TOLERANCE_W_M2` = 4e-4 and `CLOUDY_TOLERANCE_W_M2` = 3e-4
+    (`column_sweep_tests`): the sweep's error measured above (3.41e-4
+    and 3.26e-4 clear, 2.5e-4 cloudy), clear sky raised from the
+    study's 3e-4 by the user on 2026-12-01. No published error of a
+    key-gas sweep was found to hold it to.
+  - `SMOOTH_FACTOR` = 3 (`column_tests`): the largest change of the
+    outgoing flux between neighbouring surfaces may be at most 3 times
+    the median, where a step at the switch would stand far above a
+    smooth curve's changes (the spec's tier-1 test, approved by the
+    user on 2026-12-01). The switch's fix measured 1.02 times; the step
+    it removed, 17.2 times.
+  - `STRATOPAUSE_WINDOW_K` = 5 (`rce_tests`): how far Earth's 1 hPa may
+    lie from RFMIP's global mean, 262.18 K, the target since 2026-12-02
+    (it was the U.S. Standard Atmosphere's 270.6 K). The user's choice
+    (2026-12-01, kept on 2026-12-02), on the scale of study 46 § 4's
+    departure from the standard atmosphere, 5 to 10 K. That scale is the
+    lower stratosphere's, applied here at 1 hPa, where § 4 found the
+    upper stratosphere right: it is a choice, not a measured error of
+    the column at 1 hPa. The code gives 262.60 K, 0.42 K from the
+    target; open errors of opposite sign remain (ozone's shape #878,
+    methane's water #879, the shortwave deficit #880; study 46 § 10).
+    Searched and not found: a stated accuracy for a single global-mean
+    column's stratopause.
 
 ### The shortwave half: the Bond albedo
 
@@ -1660,7 +1725,8 @@ the Bond albedo are there too (change 2b-2).
     (−0.0145) in the study's probe, 0.1411 in the app then (0.1416 since #851,
     which lays the ozone in every layer), the ozone
     absorbing 10.8 W/m² of 340.25 (10.83 in the app then, 10.25 since
-    #851 under the beam, 10.72 under diffuse light since #852 and #877; Kiehl & Trenberth give 13.9, scaled, for reasons not known:
+    #851 under the beam, 10.72 under diffuse light since #852 and
+    #877; Kiehl & Trenberth give 13.9, scaled, for reasons not known:
     their cross-sections, their geometry and the scaling from
     their 342 W/m² are candidates, none verified). ±30 DU moves the top of the
     atmosphere by ±0.17 W/m² in the study and by 0.2 in Kim & Ramanathan's Table
@@ -1746,6 +1812,10 @@ the Bond albedo are there too (change 2b-2).
     on 2026-11-30), bounded by the saturation over ice at each level,
     so that the floor never puts in more water than a cold trap can
     hold.
+  - *The lower stratosphere.* Earth's equilibrium is 14.2 K under the
+    U.S. Standard Atmosphere at 0.1 bar (13.2 K before #877), outside the
+    5 to 10 K of study 46 § 7; accepted by the user on 2026-12-01, not
+    asserted.
 - **The methane anti-greenhouse.** The share of the star's light that the
   methane of the stratosphere absorbs, `methane::stratospheric_share`,
   takes its near-infrared half-saturation, `CH4_NEAR_IR_HALF_BAR`, from a
@@ -2618,7 +2688,11 @@ until it is re-measured. Solved on system engine 8 (#828).
     doi:10.1175/1520-0469(1967)024<0241:TEOTAW>2.0.CO;2 (read in the scan
     GFDL hosts, `sm6701.pdf`, by optical character recognition: eqs. 2
     and 3, Fig. 3, with its sources Telegadas & London 1954, Murgatroyd
-    1960, Mastenbrook 1963 and Houghton 1963, which were not opened).
+    1960, Mastenbrook 1963 and Houghton 1963, which were not opened; for
+    the upper atmosphere's equilibrium, as Wiki study 46 read them,
+    requirement 4, p. 242, the convective adjustment, and Table 1, the
+    clouds black in the infrared; the study also read § 2's eq. 1,
+    Fig. 6, Appendix 1, § 4f, Tables 4 and 9 and Figs. 21-22).
 66. McCubbin, T. K., Mooney, T. R. 1968, *J. Quant. Spectrosc. Radiat.
     Transf.* 8, 1255 (as Reichle 1969 quotes it).
 67. McKay, C. P., Pollack, J. B., Courtin, R. 1991, *Science* 253, 1118,
@@ -2821,6 +2895,14 @@ until it is re-measured. Solved on system engine 8 (#828).
 126. Zdunkowski, W. et al. 1980, *Contrib. Atmos. Phys.* 53, 147–166, as
      `ecRad`'s `calc_two_stream_gammas_sw` cites it for the PIFM closure,
      $\gamma_3 = 1/2 - \tfrac34 g\mu_0$ (not read).
+127. Wiki study 46, "The column's upper atmosphere, per-level sunlight
+     and a radiative-convective equilibrium",
+     <https://github.com/cyboooooorg/map-generator/wiki/46-column-upper-atmosphere>
+     (§§ 2, 4, 5, 7, 9 and 10; its probe, `column_rce.rs`, is
+     uncommitted, in the worktree `~/Developer/mg-t11-loop`).
+128. Anderson, D. G. 1965, the mixing the equilibrium's Λ-iteration
+     takes (Anderson mixing): named by Wiki study 46 as the method's
+     origin, not read; nothing is quoted from it.
 
 ## See also
 
