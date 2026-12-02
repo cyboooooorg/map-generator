@@ -310,6 +310,17 @@ fn koppen_ramp_has_beck_colours() {
 }
 
 #[test]
+fn the_summer_halves_are_not_drawn_as_water() {
+    // `climate.summer` covers the sea too: a half drawn in the sea's
+    // colour would hide the coasts.
+    let sea = Ramp::sea_ice().colour(0.0);
+    let summer = Ramp::summer();
+    assert_ne!(summer.colour(0.0), sea);
+    assert_ne!(summer.colour(1.0), sea);
+    assert_ne!(summer.colour(0.0), summer.colour(1.0));
+}
+
+#[test]
 fn ramp_for_maps_the_seasonal_fields() {
     let mut w = world();
     let cells = w.grid().cell_count();
