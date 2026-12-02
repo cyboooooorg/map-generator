@@ -208,7 +208,6 @@ impl<'a> ClimateBody<'a> {
 
     /// Sets the upper profile; what was found under the last one (the
     /// slopes, the wet balance's seed) no longer holds.
-    #[cfg_attr(not(test), expect(dead_code, reason = "the RCE loop sets it (#852)"))]
     pub(crate) fn set_upper(&mut self, upper: Option<UpperProfile>) {
         self.upper = upper;
         self.linear.clear();
@@ -325,7 +324,6 @@ impl<'a> ClimateBody<'a> {
     /// flux in W/m² over 4, as [`ClimateBody::starlight`]). The stars
     /// share the profile's interfaces. `None` when no light heats the
     /// air (a whole deck, no air).
-    #[cfg_attr(not(test), expect(dead_code, reason = "the RCE loop calls it (#852)"))]
     pub(crate) fn upper_light(
         &mut self,
         t: Kelvin,

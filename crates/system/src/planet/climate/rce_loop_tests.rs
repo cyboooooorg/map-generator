@@ -1,0 +1,42 @@
+//! Tier 1: the upper atmosphere's loop on Mars, the cheapest air of the
+//! reference planets, and its oscillation rule.
+
+use super::branches::solve;
+use super::fixture::mars;
+use super::rce_loop::{LoopEnd, oscillates, upper_loop, upper_loop_with};
+use super::settle_tests::{MARS_SURFACE, MARS_WINDOW};
+
+/// Definition: a snowball draw over any chance, 1: never frozen where a
+/// temperate branch exists.
+const WARM_DRAW: f64 = 1.0;
+
+#[test]
+fn opposite_moves_that_do_not_shrink_oscillate() {
+    assert!(oscillates(1.0, -1.0));
+    assert!(oscillates(1.0, -2.0));
+    assert!(!oscillates(1.0, -0.5));
+    assert!(!oscillates(1.0, 0.5));
+}
+
+#[test]
+fn a_failed_loop_keeps_the_climate_it_started_from() {
+    let inputs = mars();
+    let solved = solve(&inputs, WARM_DRAW).unwrap();
+    // One pass starts from the skin column and takes steps: it cannot
+    // settle, so the loop ends capped after moving the climate.
+    let looped = upper_loop_with(&inputs, solved, 1);
+    assert_eq!(looped.end, LoopEnd::Capped, "{looped:?}");
+    assert_eq!(looped.solved, solved);
+    assert_eq!(looped.upper, None);
+}
+
+#[test]
+fn mars_settles_under_its_upper_air() {
+    let inputs = mars();
+    let solved = solve(&inputs, WARM_DRAW).unwrap();
+    let looped = upper_loop(&inputs, solved);
+    assert_eq!(looped.end, LoopEnd::Settled, "{looped:?}");
+    assert!(looped.upper.is_some());
+    let t = looped.solved.settle.temperature.0;
+    assert!((t - MARS_SURFACE.0).abs() <= MARS_WINDOW.0, "{t} K");
+}

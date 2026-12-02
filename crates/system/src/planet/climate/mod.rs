@@ -23,6 +23,9 @@
 //! - [`branches`]: the temperate and frozen branches, the CO₂ that thaws
 //!   a snowball, its chance (`science::snowball`) and the state the
 //!   snowball draw finds the body in;
+//! - [`rce_loop`]: the upper atmosphere's radiative-convective
+//!   equilibrium over the settled climate, and the balance solved again
+//!   under it, until both settle;
 //! - [`record`]: the settled climate in the cause trace, node by node.
 //!
 //! The solver's own numerical constants (its loops, not its laws) are
@@ -40,6 +43,7 @@
 pub(crate) mod body;
 pub(crate) mod branches;
 pub(crate) mod carbon;
+pub(crate) mod rce_loop;
 pub(crate) mod record;
 pub(crate) mod settle;
 pub(crate) mod wet;
@@ -54,6 +58,8 @@ mod carbon_tests;
 pub(crate) mod fixture;
 #[cfg(test)]
 mod heavy_tests;
+#[cfg(test)]
+mod rce_loop_tests;
 #[cfg(test)]
 mod settle_tests;
 #[cfg(test)]
@@ -204,6 +210,23 @@ pub(crate) const GREENHOUSE_STEPS: usize = 18;
 /// search range the reference maxima lie inside (study 25, "Solver
 /// constants"; `the_maximum_greenhouse_lies_inside_its_range`).
 pub(crate) const GREENHOUSE_DECADES: f64 = 4.0;
+
+/// Calibration: the weight of each new radiative-convective equilibrium
+/// in the upper atmosphere's loop, 0.7, the profile moving
+/// `T ← T + 0.7 (T_RCE − T)` at each pass ([`rce_loop`]). Study
+/// [46](https://github.com/cyboooooorg/map-generator/wiki/46-column-upper-atmosphere)
+/// § 3 fitted it on the loop probe: Titan settles in 4 passes at 0.7,
+/// against 8 at 1 and 6 at 0.5. No source sets a relaxation.
+pub(crate) const RCE_RELAXATION: f64 = 0.7;
+
+/// Calibration: the most passes of the upper atmosphere's loop, 8
+/// ([`rce_loop`]), past which it ends capped and the climate keeps its
+/// state before the loop. The design's "Stops"
+/// (`docs/superpowers/specs/2026-12-01-t11-rce-loop-design.md`) on study
+/// [46](https://github.com/cyboooooorg/map-generator/wiki/46-column-upper-atmosphere)
+/// § 3: Titan, the slowest of the probe's planets, took 4 passes at
+/// [`RCE_RELAXATION`] and 8 at a weight of 1.
+pub(crate) const RCE_PASS_CAP: usize = 8;
 
 /// The light of one star on the planet, as plain values
 /// (`timeline::StellarSource`).

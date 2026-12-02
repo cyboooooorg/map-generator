@@ -450,7 +450,7 @@ pub(crate) fn under_albedo(body: &mut ClimateBody, albedo: Fraction, emissivity:
 /// `condense_iterations` steps, not converged. A collapse of CO₂ that
 /// stops at the numerics' `collapse_iterations` before settling leaves
 /// the pass not converged too.
-fn under_light(
+pub(crate) fn under_light(
     body: &mut ClimateBody,
     starlight: WattPerSquareMetre,
     emissivity: Fraction,
@@ -844,7 +844,34 @@ pub(crate) fn settle(body: &mut ClimateBody, start: (Fraction, Fraction)) -> Set
     body.last_balance = None;
     let numerics = body.numerics;
     let fixed = albedo_fixed_point(body, (start.0.get(), start.1.get()), &numerics);
-    let (albedo, emissivity, pass) = (fixed.albedo, fixed.emissivity, fixed.climate);
+    let pass = fixed.climate;
+    settled_from(
+        body,
+        fraction(fixed.albedo),
+        fraction(fixed.emissivity),
+        &pass,
+        fixed.steps,
+        fixed.cycles,
+        fixed.settled && pass.converged,
+    )
+}
+
+/// The settled climate of `body` from the `pass` solved under `albedo`
+/// and `emissivity`, the albedo's fixed point having taken `steps`,
+/// cycled or not (`cycles`) and `converged` or not: the condensate on its
+/// ground, its zonal profile, its equilibrium temperature, the runaway's
+/// blend of its albedo and its liquid, at the pass's temperature and air.
+/// The one code path of [`settle`] and of the upper atmosphere's loop
+/// (`super::rce_loop`).
+pub(crate) fn settled_from(
+    body: &mut ClimateBody,
+    albedo: Fraction,
+    emissivity: Fraction,
+    pass: &Pass,
+    steps: usize,
+    cycles: bool,
+    converged: bool,
+) -> Settle {
     let i = body.inputs;
     let t = pass.temperature;
     let condensate = condense(&condensables(&pass.air, &inventory(body)), t).condensate;
@@ -854,15 +881,15 @@ pub(crate) fn settle(body: &mut ClimateBody, start: (Fraction, Fraction)) -> Set
         air: pass.air,
         temperature: t,
         equilibrium: equilibrium(pass.starlight),
-        bond_albedo: body.runaway_albedo(fraction(albedo)),
-        emissivity: fraction(emissivity),
+        bond_albedo: body.runaway_albedo(albedo),
+        emissivity,
         regulated: pass.regulated,
-        converged: fixed.settled && pass.converged,
+        converged,
         condensate,
         liquid: liquid(t, &pass.air, i.water, i.runaway, &condensate, substellar),
         iterations: pass.iterations,
-        steps: fixed.steps,
-        cycles: fixed.cycles,
+        steps,
+        cycles,
         zonal,
     }
 }
