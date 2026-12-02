@@ -43,6 +43,13 @@ analogue stay in `crates/world/tests/relief_heavy.rs` (tier 3).
 `tests/contracts.rs` checks the reference seeds, a pinned system id and
 that the workspace builds.
 
+`tests/climate_census.rs` holds the two heavy censuses (tier 3, ignored
+by default, run by `mise run test:heavy`): the coast factors of the
+15 km reliefs of the reference planets, and the land and sea rain of
+their 15 km worlds against GPCP (Adler et al. 2018) and Earth's
+equal-latitude ratios. They generate their own worlds, which tier 3
+allows.
+
 `tests/cli.rs` runs the `map-generator system` command through the
 library (`report`, `explain`, `dispatch`) on reference 1's inputs only:
 the report's shape and `--explain`. Reference 1 is giants only, so its

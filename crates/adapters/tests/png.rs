@@ -1,6 +1,9 @@
 use adapters::{Ramp, encode_png, ramp_for};
 use timeline::{Code, Designation, EngineVersion, SystemNumber};
-use world::climate::{COLDEST, MEAN, SEA_ICE, WARMEST};
+use world::climate::{
+    COLDEST, MEAN, PRECIPITATION_DRIEST, PRECIPITATION_MEAN, PRECIPITATION_WETTEST, SEA_ICE,
+    WARMEST,
+};
 use world::relief::{HEIGHT, SEA};
 use world::{Field, FieldId, Grid, Raster, Storage, Values, World};
 
@@ -170,4 +173,33 @@ fn a_ramp_over_non_finite_values_does_not_panic() {
     let ramp = ramp_for(&w, &other);
     assert_eq!(ramp.colour(-2.0), [0, 0, 0]);
     assert_eq!(ramp.colour(5.0), [255, 255, 255]);
+}
+
+#[test]
+fn precipitation_ramp_runs_dry_to_wet() {
+    const DAY: f32 = 86_400.0;
+    let ramp = Ramp::precipitation();
+    // Definition: the colour stops and breakpoints below are the ramp's
+    // own display choices (dry tan to deep blue over 0 to 25 mm/day),
+    // pinned as a regression net, not measured values.
+    // Dry tan at the first stop, deep blue at the last, clamped beyond.
+    assert_eq!(ramp.colour(0.0), [222, 200, 150]);
+    assert_eq!(ramp.colour(25.0 / DAY), [8, 29, 88]);
+    assert_eq!(ramp.colour(100.0 / DAY), [8, 29, 88]);
+    assert_eq!(ramp.colour(3.0 / DAY), [96, 170, 84]);
+    let mut w = world();
+    let cells = w.grid().cell_count();
+    for code in [
+        PRECIPITATION_MEAN,
+        PRECIPITATION_WETTEST,
+        PRECIPITATION_DRIEST,
+    ] {
+        w.insert(FieldId(Code::of(code)), continuous(vec![1e-5; cells]))
+            .unwrap();
+        let got = ramp_for(&w, &FieldId(Code::of(code)));
+        // A fixed scale, not the field's own range: worlds compare.
+        for mm in [0.0, 0.5, 3.0, 10.0, 25.0, 40.0] {
+            assert_eq!(got.colour(mm / DAY), ramp.colour(mm / DAY), "{code}");
+        }
+    }
 }

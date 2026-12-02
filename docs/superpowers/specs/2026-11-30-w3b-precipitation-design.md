@@ -267,7 +267,7 @@ for the user.
 - The edge flux from the modes against a finite difference of the band
   means on a smooth profile; `F = 0` at the poles.
 - The map's rules on hand-built fields: decay, the relief weight on a
-  hand-built ridge (the Olympics' ratio 0.133 with `k = 0.578`),
+  hand-built ridge (the Olympics' ratio 0.133 with `k = 0.570`),
   renormalisation, wind belts around `Φ_w`.
 
 ## Calls settled after the builder check (mine)
@@ -313,11 +313,81 @@ for the user.
 - **The world `FORMAT`** is bumped only if adding three fields needs it
   under the catalogue's rules; the plan checks.
 
+## PR 2: calls settled before the plan (mine, approved 2026-12-01)
+
+After PR 1 merged (main a486d192, system 11) and a recon of
+`world::climate`. World version 6 reconfirmed with mapgen3.
+
+- **H_m in `science`.** A law `saturation_scale_height(air, T, p, g)`,
+  `1 / ((α − 1/T) Γ_m)` with `α = L / (R_v T²)` and the engine's own
+  `moist_lapse_rate` (one code path), `L` the condensate's at `T`
+  (sublimation's below 273.16 K). PR 1's finding that the study's
+  2.15 km at 273 K does not follow from that formula was wrong: it took
+  `L_v`; with sublimation's `L` the study's `Γ_m` gives 2.15 km. `H_m`
+  moves only through the engine's `Γ_m` (about 2.16, 2.73, 2.98, 3.46
+  and 4.85 km at 273, 280, 283, 288 and 300 K); `k` is refit so that
+  `k · H_m(T_c) = 1.20 km` at the Olympics, the page's calibration table
+  recomputed, Wiki study 44 updated (H_m, `k`, § 10), #856 closed.
+- **`Forcing`** carries the published `ZonalWater` (optional), the dry
+  air's partial pressures, `p_s` and `g`, read in `Forcing::read`.
+- **Wind is per cell, not per step.** `Φ_w` is one annual value, so the
+  direction (easterly where `|φ| < Φ_w`) and the upwind window (600 km
+  along the parallel) depend on the cell only: `h_w` and `h_r` are
+  computed once per cell, on a precomputed east and west step index
+  over the grid's neighbours (the builder's question, settled). Only
+  `H_m(T_c)` varies by step. Settled again at the build: the upwind
+  window samples the cell's parallel every half cell through
+  `Grid::index_of`, since stepping to the neighbour index drifted up to
+  about 6 cells off the parallel (commits 85f0c9ff, ece11045).
+- **`T_c`** is the band's sea row at the step (`band_value` at the
+  cell's latitude), at the datum, carried up `Γ_m` to the crest's
+  height (the highest cell of the window; since the oracle, the top of
+  the land run `h + h_r`, the crest that casts the shadow). A sea cell's
+  height is 0.
+- **Band to cell and renormalisation.** `P` interpolated by
+  `band_value`, clamped at 0 (the poleward extrapolation can go
+  negative), times the two weights, then scaled per band and step so
+  that the band's area mean equals the engine's `P` (1e-6 relative).
+  The slope inside the band is kept; a band with `P = 0` stays dry.
+- **Storage range.** `climate.precipitation.wettest` is a step value,
+  so the range is set by the wettest calendar month on record: 9300 mm
+  at Cherrapunji, July 1861 (WMO, Guide to Hydrological Practices, WMO
+  No. 168, 5th ed., 1994, through the Bureau of Meteorology's table of
+  world record rainfalls), that is `9300 / (31 · 86400)` = 3.47·10⁻³
+  kg m⁻² s⁻¹; the range is 0 to that. A value past it is clamped and
+  noted (`world.climate.precipitation-clamped`), as #841 does.
+- **No water cycle:** no precipitation fields, the non-fatal note
+  `world.climate.no-water-cycle`.
+- **PNG:** one precipitation ramp on a fixed scale (worlds compare).
+  #839 (temperature ramp scaled to the body) stays out: step 43 of T0
+  (#602), after #798 (user, 2026-12-01).
+- **Cost:** `generation-profiler` measures the world before and after.
+- **After #869 (user, 2026-12-01).** The census failed criterion B on
+  MGS 20230 b (land/sea 1.165, 1.015), mostly from the planet's
+  geography (1.186 with no weights). The windward rise is measured from
+  the lowest height within 40 km (Daly et al. 2002), not from the lowest
+  point upwind, which was often the sea and boosted every plateau. The
+  census asserts the land/sea ratio at equal latitude < 1 globally and
+  at 40° S–40° N (Earth 0.783 and 0.916, GPCP v2.3), the raw ratios
+  printed beside Adler et al.'s.
+- **After the oracle (user, 2026-12-01).** The 15 km render showed rain
+  shadows as rectangles the full width of an ocean, with straight edges
+  along the parallels: the lee `exp(−h_r/(k H_m))` kept the crest's
+  shadow over the 600 km window, sea included. Variant B′ of Wiki study
+  44 § 12 is taken: the same law and `k` = 0.570, with `h_r` over the
+  land since the sea only (the sea resets the air, Hergarten & Robl
+  2022, p. 2074), and the reach read at the top of that land run,
+  `h + h_r`. A near term fading over 30 km (model B) was tried and
+  dropped: it forced `k` to 0.161, a lee of 0.0008 just behind a crest,
+  and the fit hung on Sequim's distance. No decay over land and no
+  spread across latitude (#883) are departures.
+
 ## Left to the builder
 
 - The exact signature changes of `seasonal()` / `Profile` for the edge
   values, and where the shortwave budget reaches `zonal_of`.
-- The storage range of the precipitation fields, with its source.
+- The storage range of the precipitation fields, with its source
+  (settled above).
 - Whether the upwind search walks the grid or a precomputed row index.
 
 ## Documentation

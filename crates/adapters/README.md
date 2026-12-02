@@ -63,11 +63,14 @@ a sea (no blue: dark brown in the lows to pale in the highs), and
 colours the three `climate.temperature.*` fields on a fixed scale in kelvin
 (blue, white at 273.15 K, then yellow to dark red) and `Ramp::sea_ice()`
 colours `climate.sea-ice` (open sea, ice, and land at `LAND`, which
-`export` sets on the cells of the sea mask that are land). `ramp_for(world,
+`export` sets on the cells of the sea mask that are land).
+`Ramp::precipitation()` colours the three `climate.precipitation.*` fields
+on a fixed scale in kg m⁻² s⁻¹ (stops at 0, 1, 3, 6, 12 and 25 mm a day,
+from dry tan through green to deep blue). `ramp_for(world,
 field)` picks the ramp a field is drawn with, the same for the CLI and
 the previews: the relief ramp for the height of a world with a sea cell,
-the dry one otherwise, the mask's for the mask, the temperature and
-sea-ice ramps for the climate fields, a grey scale over the finite
+the dry one otherwise, the mask's for the mask, the temperature,
+sea-ice and precipitation ramps for the climate fields, a grey scale over the finite
 values for any other field. Errors display their code first
 (`adapters.export.io: ..` or the world error's own code; the format is in
 the [timeline README](../timeline/README.md#error-codes)). `export` panics on a
