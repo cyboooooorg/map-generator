@@ -62,4 +62,7 @@ use timeline::EngineVersion;
 /// light, the column's new fluxes by a direct beam at cos θ = 2/3.
 /// 13: a layer cut from an equation of state names its phase (#868):
 /// the timelines gain a field and cause nodes, no drawn value changes.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(13);
+/// 14: the table of stellar spectra carries the ultraviolet measured on
+/// nearby dwarfs below 320 nm, and the measured Sun is TSIS-1 HSRS v2
+/// (#877).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(14);

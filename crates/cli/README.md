@@ -10,7 +10,7 @@ or install the binary with `cargo install --path crates/cli` and call
 ```bash
 map-generator system [--seed N] [--present GYR] [--host-mass M]
     [--metallicity DEX] [--archetype ID=COUNT ...] [--explain PATH]
-    [--cross-sections DIR]
+    [--cross-sections DIR] [--cross-section-style STYLE]
 ```
 
 | Flag | Meaning |
@@ -22,6 +22,7 @@ map-generator system [--seed N] [--present GYR] [--host-mass M]
 | `--archetype ID=COUNT` | Ask for planets of an archetype; repeatable, counts add up |
 | `--explain PATH` | Explain one value of the draw: a JSON pointer or a cause code (see below) |
 | `--cross-sections DIR` | Also write the SVG cross-section of each body (see [Cross-sections](#cross-sections)) |
+| `--cross-section-style STYLE` | `textured` (default) or `schematic`: the look of the cross-sections |
 
 Without `--seed`, the root seed is drawn from the OS, the only random
 source of the program. It is printed on stderr
@@ -67,12 +68,24 @@ write that fails part-way leaves the bodies written before it.
 map-generator system --seed 42 --cross-sections cuts > system.json
 ```
 
+The drawings are textured by default: gradients for volume and a
+texture per material, phase and stellar zone, in the drawing and the
+legend. `--cross-section-style schematic` draws them with flat fills
+instead, for a plain document view; the option has no effect without
+`--cross-sections`. Any other value is refused.
+
+```bash
+map-generator system --seed 35 --archetype jupiter-like=1 \
+    --cross-sections cuts --cross-section-style schematic > system.json
+```
+
 Each drawing is a half disc at true scale with a legend of the layers'
 names, radii, thickness and share of the radius; a layer names its
 phase when its material and state do not tell it from its neighbour
 ("Rock (olivine, pyroxene), solid" over "Rock (bridgmanite,
 periclase), solid", "Ice Ih, solid" to "Ice VII, solid") and has its
-own shade; a layer thinner than 2 px is
+own shade (and its own texture in the textured style); a leader line
+ties each layer to its legend row; a layer thinner than 2 px is
 drawn 2 px thick (see the [adapters README](../adapters/README.md#cross-sections)).
 Only the layers are drawn: the radial profiles wait on #772. A file
 that cannot be written fails with `adapters.cross-section.io`; a
@@ -131,7 +144,7 @@ map-generator [--root PATH] [--cache-budget SIZE] world --body BODY --out DIR
 | `--body BODY` | Required. The last part of the body's designation: `b`, `c`… for the planets in order from the star, `A` for the star |
 | `--out DIR` | Required. Where the world file and the PNG are written |
 | `--cell-km KM` | The grid's cell size in km, finite and above 0. Default 15 |
-| `--field CODE` | The field to project: `relief.height` (default), `relief.sea` (the sea mask), `climate.temperature.mean`, `climate.temperature.warmest`, `climate.temperature.coldest` (K) or `climate.sea-ice` (0 or 1). The climate fields exist only for a body with a zonal climate |
+| `--field CODE` | The field to project: `relief.height` (default), `relief.sea` (the sea mask), `climate.temperature.mean`, `climate.temperature.warmest`, `climate.temperature.coldest` (K), `climate.sea-ice` (0 or 1), or `climate.precipitation.mean`, `climate.precipitation.wettest`, `climate.precipitation.driest` (kg m⁻² s⁻¹). The climate fields exist only for a body with a zonal climate; the precipitation fields only when its keyframe also carries a water cycle |
 | `--width PIXELS` | The PNG width, even and above 0; the height is half. Default 2048 |
 | `--root PATH` | The store's root directory. Default `map-generator-store` |
 | `--cache-budget SIZE` | The cache budget in bytes, with `KiB`, `MiB`, `GiB` or `TiB`. Default 2 GiB. SI suffixes (`MB`) are refused |
@@ -172,7 +185,8 @@ It prints a JSON summary on stdout:
 | `timelines_cached`, `world_cached` | Whether each came from the cache |
 | `evicted` | How many cache entries the eviction removed |
 | `world`, `png` | The files written |
-| `notes` | Codes of non-fatal outcomes, empty when none: `world.climate.no-zonal-profile` when the body has no zonal climate (a tidally locked rotator; a body with no surface fails earlier with `world.relief.no-surface`), so the world holds the relief only and a `climate.*` `--field` is refused; `world.climate.temperature-out-of-range: cell=…, kelvin=…` when a step temperature leaves the stored 20 to 4300 K range (a runaway greenhouse past the hottest published surface) or is not a number, with the same outcome: the relief is kept, no climate field is stored. A cache hit repeats the note |
+| `ramp` | The PNG's legend: the stops of its colour ramp, each `[value, [r, g, b]]` in the field's unit (kelvin for a temperature), linear between stops and clamped at the ends |
+| `notes` | Codes of non-fatal outcomes, empty when none: `world.climate.no-zonal-profile` when the body has no zonal climate (a tidally locked rotator; a body with no surface fails earlier with `world.relief.no-surface`), so the world holds the relief only and a `climate.*` `--field` is refused; `world.climate.temperature-out-of-range: cell=…, kelvin=…` when a step temperature leaves the stored 20 to 4300 K range (a runaway greenhouse past the hottest published surface) or is not a number, with the same outcome: the relief is kept, no temperature field is stored; `world.climate.no-water-cycle` when the keyframe carries no water cycle, so no precipitation field is stored (the temperature fields are); `world.climate.precipitation-clamped: cells=…` when a step's precipitation passed the stored range's top (9300 mm a month) and was clamped to it. The precipitation fields are stored even when the temperature left its range. A cache hit repeats the notes |
 
 Map planet c of seed 15, which has surface water with engine 4:
 

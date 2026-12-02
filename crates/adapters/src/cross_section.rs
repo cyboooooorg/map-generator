@@ -5,8 +5,9 @@
 //! true radius. A ring thinner than [`MIN_RING`] px is widened to it,
 //! inward from the surface down, so the outer radius stays exact; the
 //! legend gives every layer's true numbers and a note says when a ring
-//! was widened. Written by hand: the drawing is a few shapes and text,
-//! and the bytes depend only on the profile.
+//! was widened. A leader line runs from each ring to its legend row.
+//! Written by hand: the drawing is a few shapes and text, and the bytes
+//! depend only on the profile and the style.
 
 use std::fmt::{self, Write as _};
 use std::io;
@@ -20,6 +21,8 @@ use timeline::{
 use crate::store::paths::body_slug;
 use crate::store::write_atomic;
 use crate::text::layer_label;
+
+mod texture;
 
 /// The drawn radius of the body, in px.
 const DISC: f64 = 240.0;
@@ -37,6 +40,22 @@ const ROW: f64 = 24.0;
 const WIDTH: f64 = 980.0;
 /// The fill of a material or zone the table does not know.
 const FALLBACK: &str = "#999999";
+/// The side of a legend swatch, in px.
+const SWATCH: f64 = 16.0;
+/// The gap between a leader's end and its swatch, in px.
+const LEADER_GAP: f64 = 6.0;
+
+/// How a cross-section is drawn. Both styles share the layout: the
+/// true-scale radii, the legend and the leader lines.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum CrossSectionStyle {
+    /// Gradients for volume and a texture per material, phase and
+    /// stellar zone, in the drawing and the legend.
+    #[default]
+    Textured,
+    /// Flat fills, one per material and state, phase or zone.
+    Schematic,
+}
 
 /// Why a cross-section could not be drawn or written.
 #[derive(Debug)]
@@ -65,13 +84,14 @@ impl fmt::Display for CrossSectionError {
 
 impl std::error::Error for CrossSectionError {}
 
-/// The SVG cross-section of `body`'s `profile`.
+/// The SVG cross-section of `body`'s `profile`, drawn in `style`.
 ///
 /// The profile is checked before anything is drawn: it fails when it
 /// has no layer or breaks the contract.
 pub fn cross_section_svg(
     body: &Designation,
     profile: &InteriorProfile,
+    style: CrossSectionStyle,
 ) -> Result<String, CrossSectionError> {
     let radii = checked_radii(profile)?;
     let outer = radii[radii.len() - 1];
@@ -91,23 +111,43 @@ pub fn cross_section_svg(
         svg,
         r##"<rect width="100%" height="100%" fill="#ffffff"/>"##
     );
+    let textured = style == CrossSectionStyle::Textured;
+    let kinds: Vec<texture::Kind> = profile.layers.iter().map(texture::kind).collect();
+    if textured {
+        let _ = writeln!(svg, "{}", texture::defs(&kinds, height));
+    }
     let _ = writeln!(
         svg,
         r#"<text x="{CENTRE_X}" y="36" font-size="20" font-weight="bold">{} — interior, outer radius {} km</text>"#,
         escape(&body.to_string()),
         km(outer),
     );
-    for (i, layer) in profile.layers.iter().enumerate().rev() {
-        let r = drawn[i];
-        let _ = writeln!(
-            svg,
-            r##"<path class="layer" d="M {CENTRE_X} {top} A {radius} {radius} 0 0 1 {CENTRE_X} {bottom} Z" fill="{fill}" stroke="#333333" stroke-width="0.5"><title>{label}</title></path>"##,
-            top = px(cy - r),
+    let half_disc = |r: f64| {
+        format!(
+            "M {CENTRE_X} {} A {radius} {radius} 0 0 1 {CENTRE_X} {}",
+            px(cy - r),
+            px(cy + r),
             radius = px(r),
-            bottom = px(cy + r),
-            fill = colour(layer),
-            label = escape(&layer_label(layer)),
-        );
+        ) + " Z"
+    };
+    for (i, layer) in profile.layers.iter().enumerate().rev() {
+        let d = half_disc(drawn[i]);
+        if textured {
+            let inner = if i == 0 { 0.0 } else { drawn[i - 1] };
+            let label = layer_label(layer);
+            let ring = texture::layer(kinds[i], i, &d, inner, drawn[i], &label);
+            let _ = writeln!(svg, "{ring}");
+        } else {
+            let _ = writeln!(
+                svg,
+                r##"<path class="layer" d="{d}" fill="{fill}" stroke="#333333" stroke-width="0.5"><title>{label}</title></path>"##,
+                fill = colour(layer),
+                label = escape(&layer_label(layer)),
+            );
+        }
+    }
+    if textured {
+        let _ = writeln!(svg, "{}", texture::volume(&half_disc(DISC)));
     }
     for (x, name) in [
         (24.0, "Layer"),
@@ -126,11 +166,18 @@ pub fn cross_section_svg(
         y += ROW;
         let inner = if i == 0 { 0.0 } else { radii[i - 1] };
         let thickness = radii[i] - inner;
+        let swatch = if textured {
+            texture::swatch(kinds[i], LEGEND_X, y - 13.0)
+        } else {
+            format!(
+                r##"<rect x="{LEGEND_X}" y="{top}" width="{SWATCH}" height="{SWATCH}" fill="{fill}" stroke="#333333" stroke-width="0.5"/>"##,
+                top = y - 13.0,
+                fill = colour(layer),
+            )
+        };
         let _ = writeln!(
             svg,
-            r##"<g class="row"><rect x="{LEGEND_X}" y="{swatch}" width="16" height="16" fill="{fill}" stroke="#333333" stroke-width="0.5"/><text x="{label_x}" y="{y}">{label}</text><text x="{radii_x}" y="{y}">{inner}–{outer} km</text><text x="{thick_x}" y="{y}">{thickness} km</text><text x="{share_x}" y="{y}">{share}</text></g>"##,
-            swatch = y - 13.0,
-            fill = colour(layer),
+            r##"<g class="row">{swatch}<text x="{label_x}" y="{y}">{label}</text><text x="{radii_x}" y="{y}">{inner}–{outer} km</text><text x="{thick_x}" y="{y}">{thickness} km</text><text x="{share_x}" y="{y}">{share}</text></g>"##,
             label_x = LEGEND_X + 24.0,
             label = escape(&layer_label(layer)),
             radii_x = LEGEND_X + 264.0,
@@ -148,11 +195,18 @@ pub fn cross_section_svg(
             r#"<text x="{LEGEND_X}" y="{note}" font-style="italic">Rings thinner than {MIN_RING} px are drawn {MIN_RING} px thick where there is room; the numbers are true.</text>"#
         );
     }
+    let mut y = header;
+    for i in (0..radii.len()).rev() {
+        y += ROW;
+        let inner = if i == 0 { 0.0 } else { drawn[i - 1] };
+        let _ = writeln!(svg, "{}", leader(cy, inner, drawn[i], y - 13.0));
+    }
     svg.push_str("</svg>\n");
     Ok(svg)
 }
 
-/// Writes the cross-section of `body` to `<out>/<body slug>-interior.svg`
+/// Writes the cross-section of `body`, drawn in `style`, to
+/// `<out>/<body slug>-interior.svg`
 /// (`MGS-12345-b-interior.svg`), creating `out` when missing, and
 /// returns the path. The profile is drawn first: when it fails, nothing
 /// is created.
@@ -160,8 +214,9 @@ pub fn write_cross_section(
     out: &Path,
     body: &Designation,
     profile: &InteriorProfile,
+    style: CrossSectionStyle,
 ) -> Result<PathBuf, CrossSectionError> {
-    let svg = cross_section_svg(body, profile)?;
+    let svg = cross_section_svg(body, profile, style)?;
     let path = out.join(format!("{}-interior.svg", body_slug(body)));
     write_atomic(&path, svg.as_bytes()).map_err(CrossSectionError::Io)?;
     Ok(path)
@@ -203,6 +258,23 @@ fn drawn_radii(radii: &[f64]) -> (Vec<f64>, bool) {
     }
     let core_too_thin = drawn[0] < MIN_RING;
     (drawn, widened || core_too_thin)
+}
+
+/// The leader line of a layer drawn between `inner` and `outer` px from
+/// the centre, whose legend swatch starts at `swatch_top`: from a dot
+/// in the middle of the ring to the left of the swatch, along the ray
+/// from the centre, so no two leaders cross.
+fn leader(cy: f64, inner: f64, outer: f64, swatch_top: f64) -> String {
+    let (end_x, end_y) = (LEGEND_X - LEADER_GAP, swatch_top + SWATCH / 2.0);
+    let (dx, dy) = (end_x - CENTRE_X, end_y - cy);
+    let along = (inner + outer) / 2.0 / dx.hypot(dy);
+    let (x, y) = (CENTRE_X + dx * along, cy + dy * along);
+    let d = format!("M {} {} L {} {}", px(x), px(y), px(end_x), px(end_y));
+    format!(
+        r##"<g class="leader"><path d="{d}" fill="none" stroke="#ffffff" stroke-opacity="0.8" stroke-width="2.2"/><path d="{d}" fill="none" stroke="#222222" stroke-width="0.8"/><circle cx="{}" cy="{}" r="2" fill="#222222" stroke="#ffffff" stroke-width="0.8"/></g>"##,
+        px(x),
+        px(y),
+    )
 }
 
 /// The fill of a layer: by zone for a star; by phase for a solid mantle

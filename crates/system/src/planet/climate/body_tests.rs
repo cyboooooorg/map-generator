@@ -30,12 +30,14 @@ const EARTH_SURFACE: Kelvin = Kelvin(288.0);
 /// of the model.
 const EARTH_B: (f64, f64) = (1.98, 0.03);
 
-/// Source: the solver's co-albedos on Earth at 288 K, ice-free and under
+/// Calibration: the solver's co-albedos on Earth at 288 K, ice-free and under
 /// ice, 1 − 0.2796 and 1 − 0.5271 (study 42, § 4), rounded as the plan
-/// of #796 takes them, with its tolerance.
+/// of #796 takes them, with its tolerance; under ice 0.470 since the
+/// table's ultraviolet was corrected and the clouds refitted (#877,
+/// measured 0.4701, decided by the user on 2026-12-02).
 /// Not a published value: study 42 derived it in an independent run
 /// of the model.
-const EARTH_CO_ALBEDOS: (f64, f64, f64) = (0.720, 0.473, 0.002);
+const EARTH_CO_ALBEDOS: (f64, f64, f64) = (0.720, 0.470, 0.002);
 
 /// Calibration: the band of Earth's ice share at 288 K the user approved
 /// for `ICE_LINE_TEMPERATURE` (plan of #796, "The ice edge"; study 42,

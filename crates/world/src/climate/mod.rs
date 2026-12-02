@@ -10,18 +10,27 @@
 //! forcings: it never feeds anything back into the system engine.
 
 mod fields;
+mod rain;
 mod steps;
+mod terrain;
+mod wind;
 
 use std::error::Error;
 use std::fmt;
 
 use science::energy_balance::spatial::surface_lapse_rate;
 use science::radiation::gases::Weights;
-use science::units::Bar;
-use timeline::{Atmosphere, Gas, IceEdge, PlanetState, SeasonalProfile, ZONAL_BANDS};
+use science::units::{Bar, MetrePerSecondSquared};
+use timeline::{Atmosphere, Gas, IceEdge, PlanetState, SeasonalProfile, ZONAL_BANDS, ZonalWater};
 
-pub use fields::{COLDEST, MEAN, SEA_ICE, TEMPERATURE_RANGE, WARMEST, fields};
+pub use fields::{
+    COLDEST, MEAN, PRECIPITATION_DRIEST, PRECIPITATION_MEAN, PRECIPITATION_RANGE,
+    PRECIPITATION_WETTEST, SEA_ICE, TEMPERATURE_RANGE, WARMEST, fields, precipitation_fields,
+};
+pub use rain::{Rain, precipitation};
 pub use steps::{Steps, coast_factors, steps};
+pub use terrain::local_rise;
+pub use wind::{Upwind, upwind};
 
 /// Definition: the width `h = 2 / ZONAL_BANDS` of a band in `x = sin φ`.
 pub const BAND_WIDTH: f64 = 2.0 / ZONAL_BANDS as f64;
@@ -46,6 +55,14 @@ pub enum ClimateError {
     },
     /// The ice edge is of a kind this engine does not know.
     UnknownIceEdge,
+    /// The keyframe carries no water cycle, so no precipitation can be
+    /// laid on the map.
+    NoWaterCycle,
+    /// Precipitation was clamped to the stored range on some cells.
+    PrecipitationClamped {
+        /// How many cells were clamped.
+        cells: usize,
+    },
 }
 
 impl fmt::Display for ClimateError {
@@ -58,6 +75,10 @@ impl fmt::Display for ClimateError {
             ),
             ClimateError::UnknownGas { gas } => write!(f, "world.climate.unknown-gas: gas={gas}"),
             ClimateError::UnknownIceEdge => write!(f, "world.climate.unknown-ice-edge"),
+            ClimateError::NoWaterCycle => write!(f, "world.climate.no-water-cycle"),
+            ClimateError::PrecipitationClamped { cells } => {
+                write!(f, "world.climate.precipitation-clamped: cells={cells}")
+            }
         }
     }
 }
@@ -74,6 +95,15 @@ pub struct Forcing {
     /// The surface lapse rate `Γ_s`, K/m, positive as the surface cools
     /// with height ([`surface_lapse_rate`]).
     pub lapse: f64,
+    /// The zonal water cycle (evaporation, net moisture, the Hadley
+    /// edge); none on a keyframe that publishes none.
+    pub water: Option<ZonalWater>,
+    /// The weights of the air's gases, bar.
+    pub air: Weights,
+    /// The surface pressure.
+    pub pressure: Bar,
+    /// The surface gravity.
+    pub gravity: MetrePerSecondSquared,
 }
 
 impl Forcing {
@@ -91,9 +121,10 @@ impl Forcing {
             Some(atmosphere) => (*atmosphere.surface_pressure.value(), weights(atmosphere)?),
             None => (Bar(0.0), Weights::default()),
         };
+        let gravity = *state.bulk.surface_gravity.value();
         let lapse = surface_lapse_rate(
             pressure,
-            *state.bulk.surface_gravity.value(),
+            gravity,
             &air.partial_pressures(),
             *surface.climate.surface_temperature.value(),
         );
@@ -101,6 +132,10 @@ impl Forcing {
             profile: zonal.profile.value().clone(),
             ice_edge: *zonal.ice_edge.value(),
             lapse,
+            water: zonal.water.as_ref().map(|water| water.value().clone()),
+            air,
+            pressure,
+            gravity,
         })
     }
 }
@@ -139,10 +174,19 @@ fn weights(atmosphere: &Atmosphere) -> Result<Weights, ClimateError> {
 /// two centres around `x`, and extrapolated linearly from the two
 /// outermost centres poleward of them (`|x| > 1 − h/2`).
 pub fn band_value(rows: &[f64; ZONAL_BANDS], x: f64) -> f64 {
+    let (i, u) = band_segment(x);
+    rows[i] + (rows[i + 1] - rows[i]) * u
+}
+
+/// The two band centres [`band_value`] reads at `x = sin φ`: `(i, u)`,
+/// the value being `(1 − u)·rows[i] + u·rows[i + 1]`. `u` lies in
+/// `[0, 1)` between the centres, below 0 or above 1 poleward of the
+/// outermost ones (the linear extrapolation).
+pub(crate) fn band_segment(x: f64) -> (usize, f64) {
     // `t` is `x` in band widths from the first centre.
     let t = (x + 1.0) / BAND_WIDTH - 0.5;
     let i = (t.floor().max(0.0) as usize).min(ZONAL_BANDS - 2);
-    rows[i] + (rows[i + 1] - rows[i]) * (t - i as f64)
+    (i, t - i as f64)
 }
 
 /// The band that holds `x = sin φ`: `⌊(x + 1) / h⌋`, held within the

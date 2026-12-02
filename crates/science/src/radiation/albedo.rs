@@ -50,6 +50,11 @@ mod tests;
 /// Before #851 the fit was 0.32233, kept 0.322, over a ground of 0.1445
 /// (the cover of the 42 K ice line, before #796).
 ///
+/// Refitted for issue #877 (Wiki study 47), when the table's ultraviolet
+/// below 320 nm was corrected to measured stars: Earth rose to 0.29471
+/// under 0.321, and 0.317 gives 0.29294 (0.315 gave 0.29205, 0.318
+/// 0.29338); decided by the user on 2026-12-02.
+///
 /// Refitted with ozone's shortwave (issues #653 and #705, Wiki study 34),
 /// over the climate's own ground rather than CERES's clear-sky surface,
 /// 0.122 (Kato et al. 2018, Table 5), as decided by the user on
@@ -64,8 +69,8 @@ mod tests;
 ///
 /// The fit absorbs five errors of the port, in clear-sky albedo against
 /// the observed sky: its missing O₂ bands make it brighter (issue #653,
-/// about +0.002); the table's Sun against the measured one makes it
-/// brighter (about +0.0023, Wiki study 35); the two-stream layer's
+/// about +0.002); the table's Sun against the measured one made it
+/// brighter (about +0.0023, Wiki study 35; −0.0002 since issue #877); the two-stream layer's
 /// Rayleigh reflection makes it darker (about −0.0028 against an exact
 /// column, issue #727); the aerosols' reflection it does not carry makes
 /// it darker (about 0.017, a documented departure,
@@ -77,7 +82,7 @@ mod tests;
 /// lands. See
 /// `docs/science/radiative-transfer.md`, "The cloud's water, the deck and
 /// the haze", and `docs/science/ozone.md`, "Calibrations".
-pub(crate) const CLOUD_ALBEDO: f64 = 0.321;
+pub(crate) const CLOUD_ALBEDO: f64 = 0.317;
 
 /// Definition: airs a [`ShortwaveCache`] remembers, the legacy memo's size
 /// (a numerical choice with no source: audit, Wiki study 19).

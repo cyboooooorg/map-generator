@@ -60,14 +60,28 @@ heights in metres: blues under water, green at the coast, then ochre,
 brown and white at 6000 m. `Ramp::dry()` is the tint of a world without
 a sea (no blue: dark brown in the lows to pale in the highs), and
 `Ramp::sea_mask()` colours `relief.sea` (land, sea). `Ramp::temperature()`
-colours the three `climate.temperature.*` fields on a fixed scale in kelvin
-(blue, white at 273.15 K, then yellow to dark red) and `Ramp::sea_ice()`
+is the fixed temperature scale in kelvin (blue from 180 K, white at
+273.15 K, then yellow to dark red at 350 K), kept public for worlds that
+must compare. `Ramp::temperature_over(low, high)` scales it to a body: the
+fixed ramp when the body stays within 180 to 350 K, so Earth-like worlds
+compare; white kept at 273.15 K with each overflowing side stretched to
+`low` or `high` when the body spans freezing; the six colours spread over
+`low` to `high` otherwise, so an 822 K dry body or a cold outer body shows
+its structure instead of one flat colour (a uniform body keeps the fixed
+ramp). The three
+`climate.temperature.*` fields share the scale from the lowest coldest to
+the highest warmest temperature of the body. `Ramp::stops()` gives the
+stops, which the CLI prints as the PNG's legend. `Ramp::sea_ice()`
 colours `climate.sea-ice` (open sea, ice, and land at `LAND`, which
-`export` sets on the cells of the sea mask that are land). `ramp_for(world,
+`export` sets on the cells of the sea mask that are land).
+`Ramp::precipitation()` colours the three `climate.precipitation.*` fields
+on a fixed scale in kg m⁻² s⁻¹ (stops at 0, 1, 3, 6, 12 and 25 mm a day,
+from dry tan through green to deep blue). `ramp_for(world,
 field)` picks the ramp a field is drawn with, the same for the CLI and
 the previews: the relief ramp for the height of a world with a sea cell,
-the dry one otherwise, the mask's for the mask, the temperature and
-sea-ice ramps for the climate fields, a grey scale over the finite
+the dry one otherwise, the mask's for the mask, the temperature
+ramp scaled to the body, the sea-ice and precipitation ramps for the
+climate fields, a grey scale over the finite
 values for any other field. Errors display their code first
 (`adapters.export.io: ..` or the world error's own code; the format is in
 the [timeline README](../timeline/README.md#error-codes)). `export` panics on a
@@ -76,8 +90,8 @@ zero or odd `width`: callers check it (the CLI refuses it with
 
 ## Cross-sections
 
-`cross_section_svg(body, profile)` draws the SVG cross-section of a
-body's `InteriorProfile` (the layers only: radial profiles wait on
+`cross_section_svg(body, profile, style)` draws the SVG cross-section of
+a body's `InteriorProfile` (the layers only: radial profiles wait on
 issue #772). The body is a half disc cut along its vertical diameter, the
 centre on the left; each layer is a nested half disc at its true
 radius, coloured by material and state, or by zone for a star (its
@@ -93,13 +107,36 @@ lists every layer from the surface in: its label from the English
 text catalogue (`layer_label`: "Iron, liquid", "Rock (olivine,
 pyroxene), solid", "Ice VII, solid", "Plasma, convective zone"), its
 inner and outer radii and thickness in km, and its share of the
-radius. The bytes depend only on the profile.
+radius. A leader line runs from a dot in the middle of each drawn ring
+to its legend swatch, along the ray from the centre of the cut, so no
+two leaders cross, even over thin rings. The bytes depend only on the
+profile and the style.
 
-`write_cross_section(out, body, profile)` writes it to
+`CrossSectionStyle` picks the look; the layout above is the same in
+both:
+
+- `Textured` (the default): each ring has a radial gradient, lighter at
+  its inner edge and darker at its outer one, a sphere shading darkens
+  the rim of the disc, and a texture tells materials, phases and zones
+  apart: coarse grain for the upper mantle and other rock, a finer,
+  darker grain for the lower mantle, a lattice per crystal system for
+  the ices (Ih hexagonal, III and VI tetragonal, V monoclinic, VII
+  cubic) over pale facets, a sheen for liquid iron and water, a brushed
+  grain for solid iron, wisps for steam, concentric bands for
+  envelopes, cells for a star's convective zones and radial streaks for
+  its radiative zones. The legend swatches carry the same texture.
+  Textures are `feTurbulence` noises with fixed seeds and `<pattern>`
+  lattices: no randomness, and only the definitions a drawing uses are
+  written.
+- `Schematic`: one flat fill per material and state, phase or zone, as
+  described above.
+
+`write_cross_section(out, body, profile, style)` writes it to
 `<out>/<body slug>-interior.svg` (`MGS-12345-b-interior.svg`) through
 the same staged write as the store, creating `out` when missing; the
 profile is checked and drawn first, so a bad profile writes nothing.
-The CLI writes one per body with `system --cross-sections DIR`.
+The CLI writes one per body with `system --cross-sections DIR`
+(`--cross-section-style schematic` for the flat style).
 
 The English text catalogue (`material`, `state`, `transport`, `phase`,
 `layer_label`) holds only these labels for now. A phase adds its words

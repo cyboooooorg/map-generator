@@ -66,6 +66,26 @@ pub enum Storage {
     },
 }
 
+impl Storage {
+    /// Definition: the quantization step count of [`Storage::U16`], the
+    /// largest `u16`.
+    pub const STEPS: f32 = 65535.0;
+
+    /// The step a value of `[min, max]` is stored at: `0..=STEPS`, the
+    /// rounding and the clamp of the codec (a NaN becomes 0).
+    pub fn quantize(min: f32, max: f32, v: f32) -> f32 {
+        ((v - min) / (max - min) * Self::STEPS)
+            .round()
+            .clamp(0.0, Self::STEPS)
+    }
+
+    /// Whether `v` is stored at the top step of `[min, max]`, that is
+    /// whether it is within half a step of `max` or above it.
+    pub fn is_stored_at_top(min: f32, max: f32, v: f32) -> bool {
+        Self::quantize(min, max, v) >= Self::STEPS
+    }
+}
+
 /// One layer of the world.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Field {

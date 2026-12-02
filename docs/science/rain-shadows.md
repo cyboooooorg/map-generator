@@ -185,10 +185,10 @@ light and the mass of the atmosphere all change the circulation.
 > follows the upwind land and the distance from the sea. The new method,
 > its calibrations and its departures are in
 > [Where does the rain fall, and how much?](precipitation.md) (Wiki
-> study 44, issue #798). Until W3b (#798) lands, the rewrite has no map
-> precipitation; the text below stays as the record of the legacy
-> behaviour and of its departures, marked where study 44 resolves or
-> changes them.
+> study 44, issue #798). W3b (#798) lands the map precipitation, with
+> the local-base windward rule described there; the text below stays as
+> the record of the legacy behaviour and of its departures, marked where
+> study 44 resolves or changes them.
 
 ### What you see
 
@@ -325,9 +325,11 @@ called from the moisture pass of
 
 - **The depth of the shadow is tuned, not derived.** Study 44 changes
   this: the lee's rain is $\exp(-h_r / (k H_m))$ of the windward rain,
-  with $h_r$ the height of the highest cell upwind within 600 km above
-  the cell, $H_m$ the saturation scale
-  height at the crest's temperature and $k = 0.578$ fitted on the
+  with $h_r$ the height of the highest land upwind within 600 km above
+  the cell, up to the sea, which resets it
+  ([precipitation](precipitation.md#how-a-shadow-fades-downwind)),
+  $H_m$ the saturation scale
+  height at the crest's temperature and $k = 0.570$ fitted on the
   Olympics' shadow (Minder et al. 2008, source 20); the 80 % humidity of sea air becomes the model
   assumption of Siler, Roe & Armour (2018, source 18). The new law is also a
   calibration, and the southern Andes' shadow is 3.5 times deeper than

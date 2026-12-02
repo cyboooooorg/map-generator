@@ -25,9 +25,10 @@ use std::sync::LazyLock;
 
 /// Calibration: how far Earth's clear-sky albedo under the table's Sun may
 /// lie from its value under the measured Sun (TSIS-1 HSRS, Coddington et
-/// al. 2021, doi:10.1029/2020GL091709, `data/tsis-sun.tsv`), 0.003: the
-/// PHOENIX Sun's 0.0023, measured by study 35, rounded up; decided by the
-/// user on 2026-11-25. Searched and not found: a model library's error
+/// al. 2021, doi:10.1029/2020GL091709, version 2 since issue #877,
+/// `data/tsis-sun.tsv`), 0.003: the PHOENIX Sun's 0.0023, measured by
+/// study 35, rounded up; decided by the user on 2026-11-25. Since the
+/// table's ultraviolet was corrected (#877) the gap is 0.0002. Searched and not found: a model library's error
 /// against the measured Sun on a planet's albedo (study 35, Wiki
 /// `35-stellar-spectra-audit`).
 const TSIS_CLEAR_SKY_TOLERANCE: f64 = 0.003;

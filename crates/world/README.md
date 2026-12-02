@@ -105,7 +105,40 @@ The laws and the departures are in
 that the map's temperature needs: the zonal seasonal profile
 (`Surface.zonal`, 36 bands, 12 steps, land and sea), the ice edge the
 albedo used and the surface lapse rate `Gamma_s`
-(`science::energy_balance::spatial`). A body with no zonal profile (no
+(`science::energy_balance::spatial`). It also carries the published water
+cycle (`water`, none when the keyframe publishes none), the air's gas
+weights, the surface pressure and gravity, which the precipitation reads.
+`climate::upwind` finds, for each cell, the window upwind along its
+parallel (east inside the Hadley edge, west poleward of it) and returns
+the shadow (the window's highest height above the cell's, over the land
+up to the first sea sample upwind: the sea resets it) and the crest,
+the top of that land run, where the lee's reach is read.
+It samples each parallel once, every half cell, on rows half a cell apart
+in latitude; a cell reads the row nearest its latitude, and sliding
+maxima over the row (the shadow's emptied at each sea sample) give every
+window at once.
+`climate::local_rise` returns the cell's rise above the lowest height
+within 40 km of it (Daly et al. 2002's effective terrain), so a plateau
+rises only along its slopes. It scans a square of cells on the cell's own
+face that holds every cell within reach, and walks the neighbours only
+near a face's edge.
+
+`climate::precipitation` spreads the engine's band rain over the cells at
+each step: the band rain read linearly in `x = sin(lat)`, times the inland
+decay of the distance to the sea and the relief weight (the `local_rise`
+and the upwind `shadow`, over a surface whose sea cells stand at 0, the
+lee's reach read from a table of the moist adiabat's saturation scale
+height by band, step and crest height). The weights are then scaled so
+each band's area-weighted mean is the engine's value, by a scale linear in
+`x` between the band centres over each run of consecutive bands with rain
+(a tridiagonal solve per run, constant beyond its outermost centres), so
+the rain does not step at the edges inside a run. It returns `None`
+without a water cycle; the weights fall back (decay, band rain, relief)
+where they vanish, so a world without sea keeps its rain too. Such a band,
+a dry band, and a band whose node would go negative (peeled off its run,
+the rest solved again) keep one factor of their own.
+
+A body with no zonal profile (no
 surface, or a tidally locked rotator) is
 `ClimateError::NoZonalProfile`, and the world holds its relief only.
 
@@ -114,7 +147,8 @@ place a cell's temperature is computed: the band rows read linearly in
 `x = sin(lat)` (`band_value`), a sea cell takes the sea row, a land cell
 `T_sea + (T_land - T_sea) w/<w>` (`coast_factors`: the coast weight at the
 distance to the nearest sea cell over the band's land mean, no cap), then
-`T -= Gamma_s h`. `climate::fields` stores, from those steps, four fields:
+`T -= Gamma_s h`. `climate::fields` stores, from those steps, four fields,
+and `climate::precipitation_fields` three more from the rain:
 
 | Code | Content |
 | --- | --- |
@@ -122,11 +156,24 @@ distance to the nearest sea cell over the band's land mean, no cap), then
 | `climate.temperature.warmest` | Warmest step, K |
 | `climate.temperature.coldest` | Coldest step, K |
 | `climate.sea-ice` | 1 on a sea cell inside the ice edge, `u8` |
+| `climate.precipitation.mean` | Mean of the twelve steps, kg m⁻² s⁻¹, `u16` over 0 to 9300 mm in 31 days |
+| `climate.precipitation.wettest` | Wettest step, kg m⁻² s⁻¹ |
+| `climate.precipitation.driest` | Driest step, kg m⁻² s⁻¹ |
 
 A step temperature outside 20 to 4300 K is
 `ClimateError::TemperatureOutOfRange`, never clamped; the CLI reports it
 as a note and keeps the relief. See [the surface temperature
 page](../../docs/science/surface-temperature.md#the-stored-range).
+
+The precipitation range tops at the wettest calendar month on record,
+9300 mm at Cherrapunji, July 1861 (WMO-No. 168), as a flux: 65 535 steps
+over it. A value past the top is clamped to it, and
+`precipitation_fields` returns the number of cells where that happened
+(`ClimateError::PrecipitationClamped`, which the CLI reports as a note).
+
+`ENGINE_VERSION` is 6: it stores the precipitation (3 added the
+temperature statistics and the sea ice, 5 widened the temperature range
+to 4300 K).
 
 ## Error codes
 
@@ -144,6 +191,8 @@ page](../../docs/science/surface-temperature.md#the-stored-range).
 | `world.climate.no-zonal-profile` | | The keyframe has no zonal climate |
 | `world.climate.unknown-gas` | `gas` | The air holds a gas without a weight field in the radiation laws; fatal |
 | `world.climate.unknown-ice-edge` | | The ice edge is of a kind the map does not know; fatal |
+| `world.climate.no-water-cycle` | | The keyframe publishes no water cycle, so no precipitation is laid |
+| `world.climate.precipitation-clamped` | `cells` | Precipitation was clamped to the stored range on this many cells |
 | `world.climate.temperature-out-of-range` | `cell`, `kelvin` | A cell's step temperature is outside 20 to 4300 K or not a number; the CLI keeps the relief and reports it as a note |
 
 ## Ports
