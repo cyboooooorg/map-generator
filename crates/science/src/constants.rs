@@ -149,6 +149,10 @@ pub const DEGREES_PER_HALF_TURN: f64 = 180.0;
 /// 6 371 000.79 m, 8 m smaller; no law here is sensitive to that.
 pub const EARTH_MEAN_RADIUS: Metre = Metre(6_371_008.771_4);
 
+/// Source: the mean density of the Earth, 5 514 kg/m³ (NASA Earth fact
+/// sheet), to turn a stand-in density into Earth radii.
+pub const EARTH_DENSITY: f64 = 5514.0;
+
 /// Definition: IAU 2015 Resolution B3 nominal solar effective temperature,
 /// 5772 K (Prša et al. 2016, AJ 152, 41).
 pub const SOLAR_EFFECTIVE_TEMPERATURE: Kelvin = Kelvin(5772.0);

@@ -12,19 +12,14 @@ use rand_chacha::ChaCha8Rng;
 use rand_core::SeedableRng;
 use science::constants::{AGE_OF_UNIVERSE, SOLAR_MASS, SOLAR_RADIUS};
 use science::stellar::{
-    Lifetime, MAX_MASS, MAX_METALLICITY, MIN_MASS, MIN_METALLICITY, StellarError, StellarProfile,
-    life, main_sequence, profile,
+    CLASS_BOUNDS, Lifetime, MAX_MASS, MAX_METALLICITY, MIN_MASS, MIN_METALLICITY, StellarError,
+    StellarProfile, life, main_sequence, profile,
 };
 use science::units::{Dex, Gyr, Kilogram, Metre, SolarMass};
 use timeline::{
     Code, InteriorProfile, Layer, Material, MatterState, Provenance, RadialSample, RadialSamples,
     Seed, StarPhase, StarState, Trace, Traced, Transport,
 };
-
-/// Source: Pecaut & Mamajek 2013 (ApJS 208, 9), table version
-/// 2022.04.16, mass at the start of each class: M 0.08, K 0.57, G 0.88,
-/// F 1.06, A 1.61, B 2.18 M☉; the last bound is the top of the tables.
-pub(crate) const CLASS_BOUNDS: [f64; 7] = [0.08, 0.57, 0.88, 1.06, 1.61, 2.18, 8.0];
 
 /// A star at the present, with the date and the end of its life.
 pub struct Star {
