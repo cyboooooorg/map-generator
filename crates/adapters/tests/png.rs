@@ -1,7 +1,9 @@
 use adapters::{Ramp, encode_png, ramp_for};
 use timeline::{Code, Designation, EngineVersion, SystemNumber};
 use world::climate::{
-    COLDEST, MEAN, PRECIPITATION_DRIEST, PRECIPITATION_MEAN, PRECIPITATION_WETTEST, SEA_ICE,
+    COLDEST, KOPPEN, MEAN, PRECIPITATION_DRIEST, PRECIPITATION_MEAN, PRECIPITATION_SUMMER_DRIEST,
+    PRECIPITATION_SUMMER_MEAN, PRECIPITATION_SUMMER_WETTEST, PRECIPITATION_WETTEST,
+    PRECIPITATION_WINTER_DRIEST, PRECIPITATION_WINTER_WETTEST, SEA_ICE, SUMMER, WARM_SEASON,
     WARMEST,
 };
 use world::relief::{HEIGHT, SEA};
@@ -291,5 +293,38 @@ fn precipitation_ramp_runs_dry_to_wet() {
         for mm in [0.0, 0.5, 3.0, 10.0, 25.0, 40.0] {
             assert_eq!(got.colour(mm / DAY), ramp.colour(mm / DAY), "{code}");
         }
+    }
+}
+
+#[test]
+fn koppen_ramp_has_beck_colours() {
+    let stops = Ramp::koppen().stops().to_vec();
+    assert_eq!(stops.len(), 31);
+    assert!(stops.iter().enumerate().all(|(k, s)| s.0 == k as f32));
+    assert_eq!(stops[0], Ramp::sea_ice().stops()[0]);
+    assert_eq!(stops[1].1, [0, 0, 255]);
+    assert_eq!(stops[15].1, [100, 255, 80]);
+    assert_eq!(stops[30].1, [102, 102, 102]);
+}
+
+#[test]
+fn ramp_for_maps_the_seasonal_fields() {
+    let mut w = world();
+    let cells = w.grid().cell_count();
+    let rain = Ramp::precipitation();
+    for (code, expected) in [
+        (KOPPEN, Ramp::koppen()),
+        (SUMMER, Ramp::summer()),
+        (WARM_SEASON, Ramp::warm_season()),
+        (PRECIPITATION_SUMMER_MEAN, rain.clone()),
+        (PRECIPITATION_SUMMER_DRIEST, rain.clone()),
+        (PRECIPITATION_SUMMER_WETTEST, rain.clone()),
+        (PRECIPITATION_WINTER_DRIEST, rain.clone()),
+        (PRECIPITATION_WINTER_WETTEST, rain.clone()),
+    ] {
+        w.insert(FieldId(Code::of(code)), continuous(vec![1.0; cells]))
+            .unwrap();
+        let got = ramp_for(&w, &FieldId(Code::of(code)));
+        assert_eq!(got.stops(), expected.stops(), "{code}");
     }
 }
