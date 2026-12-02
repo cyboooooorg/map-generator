@@ -17,8 +17,7 @@
 //!
 //! The result is an [`UpperProfile`] built from every level's
 //! temperature and adiabat (rule C, study 46 § 9). Ported from the
-//! study's probe (`column_rce.rs`, uncommitted, in the worktree
-//! `~/Developer/mg-t11-loop`: `run_anderson`, `gains`, `solve_dense`,
+//! study's probe (`column_rce.rs`, never committed: `run_anderson`, `gains`, `solve_dense`,
 //! `solve`), with the heating as an argument.
 
 use super::column::{
@@ -57,7 +56,7 @@ pub(crate) const STEP_CAP_K: f64 = 15.0;
 pub(crate) const TOLERANCE_SHARE: f64 = 1e-4;
 
 /// Calibration: the least tolerance, W/m², 1e-6: the probe's floor
-/// (`column_rce.rs`, uncommitted, in the worktree `~/Developer/mg-t11-loop`:
+/// (`column_rce.rs`, never committed:
 /// `(TOLERANCE_SHARE * olr).max(1e-6)`; not in Wiki study 46 § 2's
 /// numerical settings), so that an air that sends out next to nothing still has a tolerance
 /// a step can meet (far under Earth's 0.024 W/m² and Titan's).

@@ -654,7 +654,7 @@ ones study 46's probe fitted, kept as measured, and the tests' windows.
 For each, what was searched and not found. Study 46 § 2 lists the
 probe's numerical settings ("numerical settings"); two the port takes
 are not in that list, and are cited from the probe itself
-(`column_rce.rs`, uncommitted, in the worktree `~/Developer/mg-t11-loop`).
+(`column_rce.rs`, never committed).
 
 - **`KEY_GASES` = 3, `KEY_DEPTH` = 1e-2, `WEAK_DEPTH` = 1e-6**
   (`column_sweep`). Study 46 § 2 searched the radiative-transfer codes it
@@ -2912,8 +2912,8 @@ until it is re-measured. Solved on system engine 8 (#828).
 127. Wiki study 46, "The column's upper atmosphere, per-level sunlight
      and a radiative-convective equilibrium",
      <https://github.com/cyboooooorg/map-generator/wiki/46-column-upper-atmosphere>
-     (§§ 2, 4, 5, 7, 9 and 10; its probe, `column_rce.rs`, is
-     uncommitted, in the worktree `~/Developer/mg-t11-loop`).
+     (§§ 2, 4, 5, 7, 9 and 10; its probe, `column_rce.rs`, was
+     never committed).
 128. Anderson, D. G. 1965, the mixing the equilibrium's Λ-iteration
      takes (Anderson mixing): named by Wiki study 46 as the method's
      origin, not read; nothing is quoted from it.

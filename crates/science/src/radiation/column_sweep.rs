@@ -64,9 +64,8 @@ const WEAK_DEPTH: f32 = 1e-6;
 
 /// Calibration: the span, K, of the central difference that gives each
 /// band's `dB/dT` for [`LevelFluxes::lambda`], `B(T + ½) − B(T − ½)`, 1 K:
-/// a numerical choice of the probe (`column_rce.rs`, uncommitted, in the
-/// worktree `~/Developer/mg-t11-loop`; not in Wiki study 46 § 2's
-/// numerical settings).
+/// a numerical choice of the probe (`column_rce.rs`, never committed; not in Wiki
+/// study 46 § 2's numerical settings).
 ///
 /// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".
 const PLANCK_STEP_K: f64 = 1.0;
