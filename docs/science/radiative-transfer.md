@@ -552,6 +552,20 @@ the climate's loop that calls it is part 2 of #852.
   reflects `cover × CLOUD_ALBEDO` of the light at the cloud tops, as the
   albedo does. It costs 12.8 ms in a release build and 15.3 ms in the
   test build.
+  - *The haze is left out of the heating* (a departure, the user's
+    option G of 2026-12-02, until #750). The methane haze is one slab on
+    top of the column (`veils::haze`), so all it absorbs would land on
+    the top level: 2.38 W/m² on Titan, which kept Titan's first
+    equilibrium from converging. `upper_shortwave` takes the slab's
+    absorption out of the top layer and returns it apart
+    (`UpperLight::haze`, from the fluxes at the top through the slab's
+    own reflectance and transmittance), in the same computation. The
+    albedo and the air's absorbed share keep it: the haze still reflects
+    and absorbs in the balance; only the equilibrium's heating leaves it
+    out. On Titan's column the gases then heat next to nothing (under
+    1e-8 of the light a layer), so its stratosphere, which the haze heats
+    over a span of heights, is colder than observed until #750 spreads
+    the haze by height.
 - *The solve* (`rce`). Each level owns half of each layer around it.
   Convection is Manabe & Wetherald's (1967) adjustment, `T = max(T
   radiative, adiabat)` at a fixed surface temperature, the adiabat the

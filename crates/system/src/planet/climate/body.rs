@@ -321,7 +321,8 @@ impl<'a> ClimateBody<'a> {
     /// same [`Underneath`] with the climate's own ice) and the
     /// [`Heating`] it gives the column, each layer's share of each star's
     /// light times that star's global-mean insolation at the top (its
-    /// flux in W/m² over 4, as [`ClimateBody::starlight`]). The stars
+    /// flux in W/m² over 4, as [`ClimateBody::starlight`]), the haze's
+    /// slab left out (`UpperLight::haze`, #750). The stars
     /// share the profile's interfaces. `None` when no light heats the
     /// air (a whole deck, no air).
     pub(crate) fn upper_light(

@@ -200,7 +200,8 @@ atmosphere (#852, [radiative transfer](../../docs/science/radiative-transfer.md)
 `RceFailure`) from `column::skin_profile`; `UpperProfile::relaxed` pulls a
 profile toward the previous one at the same σ = p / p_s, and
 `UpperProfile::largest_move` says how far it moved; `albedo::upper_shortwave`
-gives the heating at every level (`UpperLight`); `outgoing_longwave` and `surface_temperature` take an
+gives the heating at every level (`UpperLight`, the methane haze's slab apart
+until #750); `outgoing_longwave` and `surface_temperature` take an
 `upper: Option<&UpperProfile>`, `None` keeping the skin.
 `radiation::gases::PartialPressures` holds the eight gases of a column (N₂,
 CO₂, H₂O, CH₄, NH₃, SO₂, O₂, Ar) as partial pressures, shares of the moles
