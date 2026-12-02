@@ -81,6 +81,10 @@ pub const DAY: Second = Second(86_400.0);
 /// Definition: days in a Julian year (IAU).
 pub const JULIAN_YEAR_DAYS: f64 = 365.25;
 
+/// Definition: the kelvin value of 0 °C, 273.15 K exactly (SI Brochure,
+/// 9th edition 2019, § 2.3.1).
+pub const ZERO_CELSIUS: f64 = 273.15;
+
 /// Definition: a centimetre per Julian year in metres per second, 0.01 m
 /// over [`JULIAN_YEAR_DAYS`] days of [`DAY`].
 pub const CENTIMETRE_PER_YEAR: MetrePerSecond = MetrePerSecond(0.01 / (JULIAN_YEAR_DAYS * DAY.0));
