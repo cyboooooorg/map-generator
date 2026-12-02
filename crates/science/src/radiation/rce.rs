@@ -368,6 +368,10 @@ impl Equilibrium {
     /// The largest gain, W/m², of a radiative level, or of a level on the
     /// adiabat that the infrared would warm.
     fn residual(&self, gain: &[f64]) -> f64 {
+        // A gain that is not a number is never balanced (`f64::max` would drop it).
+        if gain.iter().any(|g| g.is_nan()) {
+            return f64::INFINITY;
+        }
         (1..gain.len()).fold(0.0, |r: f64, i| {
             if self.temperature_k[i] > self.adiabat_k[i] + RADIATIVE_MARGIN_K {
                 r.max(gain[i].abs())

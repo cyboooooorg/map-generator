@@ -358,6 +358,32 @@ fn a_capped_solve_says_it_did_not_converge() {
     );
 }
 
+/// A heating that is not a number never comes back as an equilibrium:
+/// the levels it reaches cannot be balanced, so the solve runs to its
+/// cap and says so.
+#[test]
+fn a_heating_that_is_not_a_number_does_not_converge() {
+    let earth = earth();
+    let mut heating = earth.heating.clone();
+    let middle = heating.absorbed_w_m2.len() / 2;
+    heating.absorbed_w_m2[middle] = f64::NAN;
+    let solved = solve_rce_with(
+        &earth.gases,
+        EARTH_OZONE_COLUMN,
+        Kelvin(EARTH_SURFACE_K),
+        earth.skin,
+        STANDARD_GRAVITY,
+        &heating,
+        None,
+        Profile::CLIMATE,
+        TOO_FEW_ITERATIONS,
+    );
+    assert!(
+        matches!(solved, Err(RceFailure::NotConverged { .. })),
+        "{solved:?}"
+    );
+}
+
 #[test]
 fn no_air_no_profile() {
     let solved = solve_rce(
