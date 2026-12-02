@@ -57,12 +57,13 @@
 use super::clouds::cloud_cover_share;
 use super::fast_math;
 use super::gases::heat_capacity::{HeatGas, molar_heat_capacity};
-use super::gases::{AR_HEAT_CAPACITY, PartialPressures};
+use super::gases::{AR_HEAT_CAPACITY, H2O_MOLAR_MASS, PartialPressures};
 use super::ozone::{OzoneProfile, molecules_per_cm2};
 use super::spectrum::{
     self, BANDS, BINS, DIFFUSIVITY, FastLevel, G, LINE_GASES, LineGas, POINTS, TAIL,
     planck_spectrum,
 };
+use super::upper::{RADIATIVE_MARGIN_K, UpperProfile};
 use crate::constants::{MOLAR_GAS_CONSTANT, PASCALS_PER_BAR, STEFAN_BOLTZMANN};
 use crate::units::{Bar, DobsonUnit, Kelvin, MetrePerSecondSquared, WattPerSquareMetre};
 use crate::volatiles::{
@@ -79,6 +80,11 @@ use crate::water::{
 
 #[path = "column_beyond.rs"]
 mod beyond;
+
+#[path = "column_sweep.rs"]
+mod sweep;
+
+pub(crate) use sweep::{LevelFluxes, Sweep, SweepWork};
 
 #[cfg(test)]
 #[path = "column_tests.rs"]
@@ -945,9 +951,19 @@ impl Profile {
 /// temperature and `gases.h2o`), send out the cloudy column's radiation,
 /// the rest the clear column's: `(1 − f) OLR_clear + f OLR_cloudy`.
 ///
+/// Under an `upper` profile (the upper atmosphere of a
+/// radiative-convective equilibrium, issue #852), the column takes its
+/// temperatures and its cold trap instead of the skin's ([`with_column`]);
+/// with `None`, the skin's, as before.
+///
 /// `cache` keeps the last columns solved with their outgoing radiation,
-/// keyed on the exact bits of their inputs, and the workspace of the sum:
-/// a hit returns the bits a fresh column gives.
+/// keyed on the exact bits of their inputs (the profile's
+/// [`UpperProfile::fingerprint`] among them), and the workspace of the
+/// sum: a hit returns the bits a fresh column gives.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the inputs of one column, and the caller's cache"
+)]
 pub fn outgoing_longwave(
     gases: &PartialPressures,
     ozone: DobsonUnit,
@@ -955,10 +971,11 @@ pub fn outgoing_longwave(
     skin: Kelvin,
     gravity: MetrePerSecondSquared,
     profile: Profile,
+    upper: Option<&UpperProfile>,
     cache: &mut ColumnCache,
 ) -> WattPerSquareMetre {
     let (surface_k, skin_k) = (surface.0, skin.0);
-    let key = [
+    let inputs = [
         gases.n2,
         gases.co2,
         gases.h2o,
@@ -977,12 +994,15 @@ pub fn outgoing_longwave(
         profile.sky.key(),
     ]
     .map(f64::to_bits);
+    let mut key: ColumnKey = [0; KEY_LENGTH];
+    key[..inputs.len()].copy_from_slice(&inputs);
+    key[inputs.len()] = upper.map_or(0, UpperProfile::fingerprint);
     let memory = cache.memory.get_or_insert_with(Memory::new);
     if let Some(olr) = memory.find(&key) {
         return WattPerSquareMetre(olr);
     }
     let scratch = cache.scratch.get_or_insert_with(Scratch::new);
-    let column = with_column(gases, surface_k, skin_k, gravity.0, profile, |c| {
+    let column = with_column(gases, surface_k, skin_k, gravity.0, profile, upper, |c| {
         radiate(&c.with_ozone(ozone), scratch)
     });
     let olr = match column {
@@ -997,10 +1017,17 @@ pub fn outgoing_longwave(
 /// size (a numerical choice with no source: audit, Wiki study 19).
 const REMEMBERED: usize = 1024;
 
+/// Definition: the entries of a [`ColumnKey`]: the eight partial
+/// pressures, the ozone column, the surface and skin temperatures, the
+/// gravity, the profile's levels per decade, top and sky, and the upper
+/// profile's fingerprint.
+const KEY_LENGTH: usize = 17;
+
 /// The inputs of a column, as bits: the eight partial pressures, the
-/// ozone column, the surface and skin temperatures, the gravity, and the
-/// profile's levels per decade, top and sky.
-type ColumnKey = [u64; 16];
+/// ozone column, the surface and skin temperatures, the gravity, the
+/// profile's levels per decade, top and sky, and the upper profile's
+/// [`UpperProfile::fingerprint`] (0 for none).
+type ColumnKey = [u64; KEY_LENGTH];
 
 /// What [`outgoing_longwave`] keeps between calls, owned by the caller:
 /// the last [`REMEMBERED`] columns and their outgoing radiation, the
@@ -1034,7 +1061,7 @@ struct Memory {
 impl Memory {
     fn new() -> Box<Self> {
         Box::new(Self {
-            keys: [[0; 16]; REMEMBERED],
+            keys: [[0; KEY_LENGTH]; REMEMBERED],
             olr: [0.0; REMEMBERED],
             len: 0,
             next: 0,
@@ -1081,6 +1108,10 @@ pub(crate) struct Levels {
     /// it), which the levels' `ozone_bar` lay out
     /// ([`OzoneProfile`]).
     pub(crate) ozone_cm2: f64,
+    /// Whether the levels' temperatures are the atmosphere's own (an
+    /// upper profile's, [`levels_under`]) rather than the adiabat's with
+    /// no stratosphere ([`levels`]).
+    pub(crate) real_temperatures: bool,
 }
 
 /// The levels of the column of `gases` over a surface at `surface_k` on a
@@ -1097,7 +1128,34 @@ pub(crate) fn levels(
     ozone: DobsonUnit,
     profile: Profile,
 ) -> Option<Levels> {
-    with_column(gases, surface_k, 0.0, gravity_m_s2, profile, |c| {
+    column_levels(gases, surface_k, gravity_m_s2, ozone, profile, None)
+}
+
+/// [`levels`] under the `upper` profile ([`with_column`]): the levels of a
+/// column whose temperatures are the upper atmosphere's from its
+/// tropopause up, and its adiabat plus the profile's excess under it.
+/// `None` without air.
+pub(crate) fn levels_under(
+    gases: &PartialPressures,
+    surface_k: f64,
+    gravity_m_s2: f64,
+    ozone: DobsonUnit,
+    profile: Profile,
+    upper: &UpperProfile,
+) -> Option<Levels> {
+    column_levels(gases, surface_k, gravity_m_s2, ozone, profile, Some(upper))
+}
+
+/// The levels of [`levels`] and [`levels_under`].
+fn column_levels(
+    gases: &PartialPressures,
+    surface_k: f64,
+    gravity_m_s2: f64,
+    ozone: DobsonUnit,
+    profile: Profile,
+    upper: Option<&UpperProfile>,
+) -> Option<Levels> {
+    with_column(gases, surface_k, 0.0, gravity_m_s2, profile, upper, |c| {
         let c = c.with_ozone(ozone);
         Levels {
             levels: (0..=c.top()).map(|i| c.level(i)).collect(),
@@ -1107,20 +1165,130 @@ pub(crate) fn levels(
             } else {
                 0.0
             },
+            real_temperatures: upper.is_some(),
         }
     })
 }
+
+/// The upper profile of today's column (Wiki study 46 § 3, the first
+/// pass of issue #852's equilibrium): the column of `gases` over
+/// `surface` under a stratosphere at `skin`, on `gravity`, built as
+/// `profile` says, against its adiabat (the same column with no skin
+/// hold), through [`UpperProfile::new`]. Where the column reaches the
+/// skin it holds it, warmer than the adiabat above, so the tropopause
+/// falls there. `None` without air, or where the column never reaches
+/// the skin.
+pub fn skin_profile(
+    gases: &PartialPressures,
+    surface: Kelvin,
+    skin: Kelvin,
+    gravity: MetrePerSecondSquared,
+    profile: Profile,
+) -> Option<UpperProfile> {
+    let column = |skin_k: f64| column_temperatures(gases, surface.0, skin_k, gravity.0, profile);
+    let (pressure, temperature) = column(skin.0)?;
+    let (_, adiabat) = column(0.0)?;
+    let reaches = matches!(
+        (temperature.last(), adiabat.last()),
+        (Some(&t), Some(&a)) if t > a + RADIATIVE_MARGIN_K
+    );
+    if !reaches {
+        return None;
+    }
+    UpperProfile::new(pressure, temperature, adiabat)
+}
+
+/// The pressures, bar, and temperatures, K, of the levels of the column
+/// of `gases` over a surface at `surface_k` under a stratosphere at
+/// `skin_k` (0 K for none: the adiabat continued), on a body of surface
+/// gravity `gravity_m_s2`, built as `profile` says, from the ground up.
+/// `None` without air.
+pub(crate) fn column_temperatures(
+    gases: &PartialPressures,
+    surface_k: f64,
+    skin_k: f64,
+    gravity_m_s2: f64,
+    profile: Profile,
+) -> Option<(Vec<f64>, Vec<f64>)> {
+    with_column(gases, surface_k, skin_k, gravity_m_s2, profile, None, |c| {
+        let pressure: Vec<f64> = c.levels.iter().map(PartialPressures::total).collect();
+        (pressure, c.temperature.to_vec())
+    })
+}
+
+/// The infrared [`Sweep`] of the column [`outgoing_longwave`] radiates
+/// (under the `upper` profile, its temperatures and its water, or held at
+/// the skin without one), with the ozone column `ozone` laid out in it,
+/// and its levels' pressures, bar, and temperatures, K: the start of the
+/// radiative-convective equilibrium ([`super::rce::solve_rce`]). `None`
+/// without air.
+pub(crate) fn column_sweep(
+    gases: &PartialPressures,
+    ozone: DobsonUnit,
+    surface_k: f64,
+    skin_k: f64,
+    gravity_m_s2: f64,
+    profile: Profile,
+    upper: Option<&UpperProfile>,
+) -> Option<(Sweep, Vec<f64>, Vec<f64>)> {
+    with_column(
+        gases,
+        surface_k,
+        skin_k,
+        gravity_m_s2,
+        profile,
+        upper,
+        |c| {
+            let pressure: Vec<f64> = c.levels.iter().map(PartialPressures::total).collect();
+            (
+                Sweep::new(&c.with_ozone(ozone)),
+                pressure,
+                c.temperature.to_vec(),
+            )
+        },
+    )
+}
+
+/// Source: the least water of the stratosphere, 3e-6 g per g of air
+/// (Manabe & Wetherald 1967, *J. Atmos. Sci.* 24, 241,
+/// doi:10.1175/1520-0469(1967)024<0241:TEOTAW>2.0.CO;2, eq. 3: "the
+/// minimum value of mixing ratio r_min"), which the column under an
+/// upper profile keeps at its cold trap where the ice can hold it (Wiki
+/// study 46 § 5).
+const R_MIN_MASS_SHARE: f64 = 3e-6;
 
 /// Builds the column of [`outgoing_longwave`] under a stratosphere at
 /// `skin_k` as `profile` says and hands it to `use_column` (the fast sum
 /// [`radiate`], the shortwave's [`levels`], or the tests' reference sum);
 /// `None` without air.
+///
+/// Under an `upper` profile (rule C, Wiki study 46 § 9) the skin is not
+/// held (it still sets the methane that radiates): each level takes the
+/// adiabat's temperature plus the profile's excess
+/// ([`UpperProfile::excess_at`]), the humidity law read at it, while the
+/// adiabat itself climbs untouched, until the switch, the first level at
+/// or above the tropopause where the adiabat plus the excess is no warmer
+/// than the profile; from there the profile's temperatures
+/// ([`UpperProfile::at`]). "At or above the tropopause" is read in
+/// `σ = p / p_s`, against the ground the profile was solved over
+/// ([`UpperProfile::reaches_tropopause`]): where the vapour lifts the
+/// surface pressure, a level would otherwise slide under the tropopause's
+/// pressure and take the adiabat, a step in the outgoing flux. The
+/// temperatures are still read in pressure. The switch rises with a
+/// warmer surface, the temperature continuous there; with a colder one it
+/// is the tropopause.
+/// Above the switch the water is `min(saturation, max(humidity law,
+/// r_min))` ([`R_MIN_MASS_SHARE`] as a share of the air through the dry
+/// air's molar mass), the least kept up to the profile's cold point (which
+/// counts as a level of its own) and held above it (study 46 § 5); CO₂
+/// and N₂ keep the least share their saturation leaves, as under the skin.
 fn with_column<R>(
     gases: &PartialPressures,
     surface_k: f64,
     skin_k: f64,
     gravity_m_s2: f64,
     profile: Profile,
+    upper: Option<&UpperProfile>,
     use_column: impl FnOnce(&Column) -> R,
 ) -> Option<R> {
     let Profile {
@@ -1197,14 +1365,36 @@ fn with_column<R>(
         1.0
     };
     let mut trapped_share: Option<f64> = None;
+    // Under an upper profile: whether the column has switched to its
+    // temperatures, the water's floor as a share of the air, and the
+    // profile's cold point (bar, K).
+    let mut switched = false;
+    let floor_share = R_MIN_MASS_SHARE * air.gases.molar_mass() / H2O_MOLAR_MASS;
+    let cold = upper.map(|u| {
+        let (p, t) = u.cold_point();
+        (p.0, t.0)
+    });
+    // The water above the switch at `p` and `t`: the humidity law, at
+    // least the floor, at most the saturation.
+    let trap_share = |p: f64, t: f64| {
+        let saturation = vapour_saturation_bar(t).min(p) / p;
+        let law = relative_humidity(surface_humidity, p / surface_bar) * saturation;
+        saturation.min(law.max(floor_share))
+    };
     for i in 0..=n {
+        // Under an upper profile, below the switch: the profile's excess
+        // over its adiabat added to this adiabat, the humidity read there.
+        let t_level = match upper {
+            Some(upper) if !switched => t + upper.excess_at(p),
+            _ => t,
+        };
         let mut v = vapour_share * p;
         if falling {
             if let Some(share) = trapped_share {
                 v = v.min(share * p);
             } else if t < WATER_CRITICAL_K {
                 let profile = relative_humidity(surface_humidity, p / surface_bar);
-                v = v.min(profile * vapour_saturation_bar(t));
+                v = v.min(profile * vapour_saturation_bar(t_level));
             }
         }
         let dry_here = p - v;
@@ -1212,7 +1402,7 @@ fn with_column<R>(
             None => air.with_co2(dry_here, v, co2_share * dry_here),
             Some(n2) => air.with_condensed(dry_here, v, co2_share * dry_here, n2 * dry_here),
         };
-        temperature[i] = t;
+        temperature[i] = t_level;
         levels[i] = level;
         if i == n {
             break;
@@ -1228,107 +1418,135 @@ fn with_column<R>(
             continue;
         }
         let start = t;
-        // Midpoint (second-order Runge–Kutta) step up the adiabat. Where
-        // CO₂ saturates (so cold an air holds next to no water), its
-        // pseudo-adiabat; the step in which it first saturates is split
-        // where it does (the excess `ln(p_CO₂ / p_sat)` taken linear
-        // across the step), so that the column moves smoothly with its
-        // CO₂.
-        if n2_saturated {
-            t = n2_step(&air, t, p_here, h);
-        } else if co2_saturated {
-            t = co2_step(&air, t, p_here, h);
+        if let Some(upper) = upper.filter(|_| switched) {
+            t = upper.at(p);
         } else {
-            let mut next = if saturated {
-                saturated_step(&air, t, p_here, h)
+            // Midpoint (second-order Runge–Kutta) step up the adiabat. Where
+            // CO₂ saturates (so cold an air holds next to no water), its
+            // pseudo-adiabat; the step in which it first saturates is split
+            // where it does (the excess `ln(p_CO₂ / p_sat)` taken linear
+            // across the step), so that the column moves smoothly with its
+            // CO₂.
+            if n2_saturated {
+                t = n2_step(&air, t, p_here, h);
+            } else if co2_saturated {
+                t = co2_step(&air, t, p_here, h);
             } else {
-                let half = t - 0.5 * h * lapse(&air, t, vapour_share);
-                t - h * lapse(&air, half, vapour_share)
-            };
-            // The step in which the vapour first saturates is split where
-            // it does (the excess `ln(e / e_sat)` taken linear across the
-            // step), the rest taken on the moist adiabat: the vapour the
-            // column keeps above then moves smoothly with the grid and the
-            // surface, instead of jumping by a step's condensation.
-            if !saturated && vapour_share > 0.0 && next < WATER_CRITICAL_K {
-                let excess = |t: f64, p: f64| {
-                    (vapour_share * p / vapour_saturation_bar(t.min(WATER_CRITICAL_K))).ln()
+                let mut next = if saturated {
+                    saturated_step(&air, t, p_here, h)
+                } else {
+                    let half = t - 0.5 * h * lapse(&air, t, vapour_share);
+                    t - h * lapse(&air, half, vapour_share)
                 };
-                let (below, above) = (excess(t, p_here), excess(next, p));
-                if above >= 0.0 {
+                // The step in which the vapour first saturates is split where
+                // it does (the excess `ln(e / e_sat)` taken linear across the
+                // step), the rest taken on the moist adiabat: the vapour the
+                // column keeps above then moves smoothly with the grid and the
+                // surface, instead of jumping by a step's condensation.
+                if !saturated && vapour_share > 0.0 && next < WATER_CRITICAL_K {
+                    let excess = |t: f64, p: f64| {
+                        (vapour_share * p / vapour_saturation_bar(t.min(WATER_CRITICAL_K))).ln()
+                    };
+                    let (below, above) = (excess(t, p_here), excess(next, p));
+                    if above >= 0.0 {
+                        let f = if below >= 0.0 {
+                            0.0
+                        } else {
+                            below / (below - above)
+                        };
+                        let crossed = t + f * (next - t);
+                        let from = p_here * (-f * h).exp();
+                        let rest = (1.0 - f) * h;
+                        next = saturated_step(&air, crossed, from, rest);
+                        saturated = true;
+                    }
+                }
+                // Above CO₂'s critical point it does not condense: a step
+                // that starts above it saturates where it cools through it at
+                // the earliest, just below it, as N₂'s does below.
+                let critical = CO2_CRITICAL_TEMPERATURE;
+                let below = co2_excess(t, level.co2);
+                let above = co2_excess(next, co2_share * p * (1.0 - vapour_share));
+                if level.co2 > 0.0 && next < critical && above >= 0.0 {
+                    let cooled = if t >= critical {
+                        (t - critical) / (t - next)
+                    } else {
+                        0.0
+                    };
                     let f = if below >= 0.0 {
                         0.0
                     } else {
                         below / (below - above)
+                    }
+                    .max(cooled);
+                    let crossed = (t + f * (next - t)).min(critical.next_down());
+                    t = co2_step(&air, crossed, p_here * (-f * h).exp(), (1.0 - f) * h);
+                    co2_saturated = true;
+                } else {
+                    t = next;
+                }
+            }
+            // The step in which N₂ first saturates is split where it does, as
+            // CO₂'s is (the excess `ln(p_N₂ / p_sat)` taken linear across the
+            // step), the rest taken on N₂'s pseudo-adiabat. Above N₂'s
+            // critical point it does not condense: a step that starts above
+            // it saturates where it cools through it at the earliest, just
+            // below it (the excess, held at the critical pressure above it,
+            // would put an N₂ thicker than that at the start, where the
+            // pseudo-adiabat has no curve and no latent heat).
+            let critical = NITROGEN_CRITICAL_TEMPERATURE.0;
+            if !n2_saturated && level.n2 > 0.0 && t < critical {
+                let share = n2_share.unwrap_or_else(|| air.n2_share(co2_share));
+                let below = n2_excess(start, level.n2);
+                let above = n2_excess(t, share * p * (1.0 - vapour_share));
+                if above >= 0.0 {
+                    let cooled = if start >= critical {
+                        (start - critical) / (start - t)
+                    } else {
+                        0.0
                     };
-                    let crossed = t + f * (next - t);
-                    let from = p_here * (-f * h).exp();
-                    let rest = (1.0 - f) * h;
-                    next = saturated_step(&air, crossed, from, rest);
-                    saturated = true;
+                    let f = if below >= 0.0 {
+                        0.0
+                    } else {
+                        below / (below - above)
+                    }
+                    .max(cooled);
+                    let crossed = (start + f * (t - start)).min(critical.next_down());
+                    t = n2_step(&air, crossed, p_here * (-f * h).exp(), (1.0 - f) * h);
+                    n2_saturated = true;
                 }
             }
-            // Above CO₂'s critical point it does not condense: a step
-            // that starts above it saturates where it cools through it at
-            // the earliest, just below it, as N₂'s does below.
-            let critical = CO2_CRITICAL_TEMPERATURE;
-            let below = co2_excess(t, level.co2);
-            let above = co2_excess(next, co2_share * p * (1.0 - vapour_share));
-            if level.co2 > 0.0 && next < critical && above >= 0.0 {
-                let cooled = if t >= critical {
-                    (t - critical) / (t - next)
-                } else {
-                    0.0
-                };
-                let f = if below >= 0.0 {
-                    0.0
-                } else {
-                    below / (below - above)
-                }
-                .max(cooled);
-                let crossed = (t + f * (next - t)).min(critical.next_down());
-                t = co2_step(&air, crossed, p_here * (-f * h).exp(), (1.0 - f) * h);
-                co2_saturated = true;
-            } else {
-                t = next;
-            }
-        }
-        // The step in which N₂ first saturates is split where it does, as
-        // CO₂'s is (the excess `ln(p_N₂ / p_sat)` taken linear across the
-        // step), the rest taken on N₂'s pseudo-adiabat. Above N₂'s
-        // critical point it does not condense: a step that starts above
-        // it saturates where it cools through it at the earliest, just
-        // below it (the excess, held at the critical pressure above it,
-        // would put an N₂ thicker than that at the start, where the
-        // pseudo-adiabat has no curve and no latent heat).
-        let critical = NITROGEN_CRITICAL_TEMPERATURE.0;
-        if !n2_saturated && level.n2 > 0.0 && t < critical {
-            let share = n2_share.unwrap_or_else(|| air.n2_share(co2_share));
-            let below = n2_excess(start, level.n2);
-            let above = n2_excess(t, share * p * (1.0 - vapour_share));
-            if above >= 0.0 {
-                let cooled = if start >= critical {
-                    (start - critical) / (start - t)
-                } else {
-                    0.0
-                };
-                let f = if below >= 0.0 {
-                    0.0
-                } else {
-                    below / (below - above)
-                }
-                .max(cooled);
-                let crossed = (start + f * (t - start)).min(critical.next_down());
-                t = n2_step(&air, crossed, p_here * (-f * h).exp(), (1.0 - f) * h);
-                n2_saturated = true;
+            // The switch to the upper profile's temperatures, at or above
+            // its tropopause in σ.
+            if let Some(upper) = upper
+                && upper.reaches_tropopause(p, surface_bar)
+                && t + upper.excess_at(p) <= upper.at(p)
+            {
+                t = upper.at(p);
+                switched = true;
             }
         }
         // The cold trap: where the air reaches the skin, its vapour, its
         // CO₂ and its N₂ keep the mixing ratio saturation leaves there, at
         // the pressure where it does (`t` taken linear across the step), so
-        // that it moves smoothly with the grid and the surface.
+        // that it moves smoothly with the grid and the surface. Under an
+        // upper profile, the least water of the levels above the switch up
+        // to its cold point, the cold point itself counted where a step
+        // crosses it.
         let mut trap = p;
-        if t <= skin_k {
+        let share_below = vapour_share;
+        if let Some((cold_bar, cold_k)) = cold {
+            if switched && falling {
+                let mut least = trapped_share.unwrap_or(f64::INFINITY);
+                if trapped_share.is_none() || p >= cold_bar {
+                    least = least.min(trap_share(p, t));
+                }
+                if p < cold_bar && cold_bar < p_here {
+                    least = least.min(trap_share(cold_bar, cold_k));
+                }
+                trapped_share = Some(least);
+            }
+        } else if t <= skin_k {
             if start > skin_k {
                 trap = p_here * (-h * (start - skin_k) / (start - t)).exp();
             }
@@ -1345,6 +1563,9 @@ fn with_column<R>(
                 saturated = true;
                 vapour_share = e.min(trap) / trap;
             }
+        }
+        if switched {
+            vapour_share = vapour_share.min(share_below);
         }
         let dry = trap * (1.0 - vapour_share);
         if dry > 0.0 {

@@ -902,6 +902,7 @@ fn the_fixed_point_converges_until_the_nitrogen_frost_melts() {
                 skin(light),
                 at.gravity,
                 Profile::CLIMATE,
+                None,
                 &mut cache.borrow_mut(),
             )
             .0;
@@ -1276,6 +1277,7 @@ fn doubling_the_nitrogen_warms_a_late_archean_earth_by_a_few_kelvin() {
                     skin,
                     faint.gravity,
                     profile,
+                    None,
                     &mut cache,
                 )
                 .0

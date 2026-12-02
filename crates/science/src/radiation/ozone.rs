@@ -11,10 +11,12 @@
 //! g-points (`crates/science/data/ozone.tsv`, built by `tools/opacity-table
 //! --ozone`, provenance in `crates/science/data/OPACITY.md`): a band's
 //! mean transmission through a column `N` is `Σ w_g exp(−D σ_g N)`. The
-//! shortwave lays the column in every layer of the air, each at
-//! [`OZONE_LAYER_K`] (`super::shortwave::Paths::through`, #851; the
-//! temperature decided with the user on 2026-11-25,
-//! `docs/science/ozone.md`, "Where it departs").
+//! shortwave lays the column in every layer of the air
+//! (`super::shortwave::Paths::through`, #851): for the albedo each layer
+//! at [`OZONE_LAYER_K`] (decided with the user on 2026-11-25,
+//! `docs/science/ozone.md`, "Where it departs"); under an upper profile
+//! (#852) each piece at its own temperature, the mean of its two levels'
+//! ([`CrossSections::sigma`], held at the table's ends, 193 and 293 K).
 
 use std::sync::LazyLock;
 
@@ -40,8 +42,9 @@ const TABLE: &str = include_str!("../../data/ozone.tsv");
 /// measured on the table's Sun), and study 34's probe found that 243 K
 /// moves Earth's Bond albedo by 0.0002 or less. Searched and not found:
 /// an ozone-layer temperature for a planet of another host. See
-/// `docs/science/ozone.md`, "Calibrations". The table also holds 233 K,
-/// which a test compares.
+/// `docs/science/ozone.md`, "Calibrations". Only the column without an
+/// upper profile takes it; the table holds Serdyuchenko et al.'s eleven
+/// temperatures, 193 to 293 K, for the heating under one (#852).
 pub(crate) const OZONE_LAYER_K: f64 = 223.0;
 
 /// Definition: the thickness of a column of one Dobson unit brought to
@@ -223,6 +226,11 @@ impl CrossSections {
             };
             out.bands[at][band] = std::array::from_fn(|g| fields[g + 2]);
         }
+        // Coldest first, whatever the order of the rows, for `sigma`.
+        let mut order: Vec<usize> = (0..out.temperatures.len()).collect();
+        order.sort_by(|&a, &b| out.temperatures[a].total_cmp(&out.temperatures[b]));
+        out.bands = order.iter().map(|&i| out.bands[i].clone()).collect();
+        out.temperatures = order.iter().map(|&i| out.temperatures[i]).collect();
         out
     }
 
@@ -235,6 +243,26 @@ impl CrossSections {
             .position(|t| *t == t_k)
             .unwrap_or_else(|| panic!("ozone.tsv holds no {t_k} K"));
         &self.bands[i]
+    }
+
+    /// The g-points of `band` at `t_k`: linear in temperature between the
+    /// table's temperatures, held at the coldest (193 K) and the warmest
+    /// (293 K) outside them; `None` past the table's bands. The
+    /// measurements are 10 K apart, so the line is the table's only
+    /// assumption between them.
+    pub(crate) fn sigma(&self, band: usize, t_k: f64) -> Option<[f64; G]> {
+        let last = self.temperatures.len() - 1;
+        let hi = self.temperatures.partition_point(|&t| t <= t_k);
+        if hi == 0 {
+            return self.bands[0].get(band).copied();
+        }
+        if hi > last {
+            return self.bands[last].get(band).copied();
+        }
+        let (t0, t1) = (self.temperatures[hi - 1], self.temperatures[hi]);
+        let (a, b) = (self.bands[hi - 1].get(band)?, self.bands[hi].get(band)?);
+        let f = (t_k - t0) / (t1 - t0);
+        Some(std::array::from_fn(|g| a[g] + f * (b[g] - a[g])))
     }
 }
 

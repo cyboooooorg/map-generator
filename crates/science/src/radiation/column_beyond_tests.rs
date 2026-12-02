@@ -58,6 +58,7 @@ fn bands(gases: &PartialPressures, surface_k: f64) -> [f64; BANDS] {
         0.0,
         STANDARD_GRAVITY.0,
         Profile::CLEAR,
+        None,
         |c| radiate(c, &mut scratch),
     )
     .expect("an air")
@@ -164,9 +165,15 @@ fn a_hot_steam_column_lets_its_surface_out_past_2_um() {
     };
     let mut ws = Workspace::new();
     for (t, scff) in BOUKROUCHE_SURFACE_SENT {
-        let sent = with_column(&steam, t, 0.0, STANDARD_GRAVITY.0, Profile::CLEAR, |c| {
-            sent(c, &mut ws)
-        })
+        let sent = with_column(
+            &steam,
+            t,
+            0.0,
+            STANDARD_GRAVITY.0,
+            Profile::CLEAR,
+            None,
+            |c| sent(c, &mut ws),
+        )
         .expect("an air");
         println!(
             "{t} K: the ground's light past 2 µm {:.4e} W/m² (all {:.4e}), Boukrouche's SCFF {scff:.1e}",

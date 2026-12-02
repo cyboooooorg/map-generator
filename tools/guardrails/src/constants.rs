@@ -1,5 +1,5 @@
-//! Every number in `science` is sourced, calibrated or a definition (No
-//! invented data, rule 3).
+//! Every number in `science`, `system` and `world` is sourced, calibrated
+//! or a definition (No invented data, rule 3).
 
 use syn::visit::{self, Visit};
 use syn::{Attribute, Expr, ImplItemConst, ItemConst, ItemImpl, ItemMod, ItemStatic, Lit, Type};
@@ -25,14 +25,29 @@ pub const EXEMPT: [f64; 4] = [0.0, 0.5, 1.0, 2.0];
 /// `macro_rules!` are not seen, since macros are not expanded. Panics when
 /// `source` does not parse: the compiler would reject it first.
 pub fn undocumented(source: &str) -> Vec<String> {
-    let file = syn::parse_file(source).expect("science source parses");
-    let mut visitor = Finder::default();
+    scan(source, false)
+}
+
+/// Like [`undocumented`], without `#[cfg(test)]` modules: the rule for the
+/// engine crates `system` and `world`, whose test seeds and grid sizes are
+/// not data. Separate `*_tests.rs` files are left out by the caller.
+pub fn undocumented_outside_tests(source: &str) -> Vec<String> {
+    scan(source, true)
+}
+
+fn scan(source: &str, skip_tests: bool) -> Vec<String> {
+    let file = syn::parse_file(source).expect("source parses");
+    let mut visitor = Finder {
+        skip_tests,
+        ..Finder::default()
+    };
     visitor.visit_file(&file);
     visitor.found
 }
 
 #[derive(Default)]
 struct Finder {
+    skip_tests: bool,
     path: Vec<String>,
     found: Vec<String>,
 }
@@ -90,6 +105,9 @@ impl<'ast> Visit<'ast> for Finder {
     }
 
     fn visit_item_mod(&mut self, item: &'ast ItemMod) {
+        if self.skip_tests && is_cfg_test(&item.attrs) {
+            return;
+        }
         self.path.push(item.ident.to_string());
         visit::visit_item_mod(self, item);
         self.path.pop();
@@ -115,6 +133,15 @@ impl<'ast> Visit<'ast> for Finder {
         visit::visit_item_trait(self, item);
         self.path.pop();
     }
+}
+
+fn is_cfg_test(attrs: &[Attribute]) -> bool {
+    attrs.iter().any(|attr| {
+        attr.path().is_ident("cfg")
+            && attr
+                .parse_args::<syn::Ident>()
+                .is_ok_and(|ident| ident == "test")
+    })
 }
 
 fn documented(attrs: &[Attribute]) -> bool {
@@ -239,6 +266,23 @@ mod tests {
                 "SOLAR",
                 "law::INNER"
             ]
+        );
+    }
+
+    #[test]
+    fn engine_crates_skip_test_modules() {
+        let source = r#"
+            const X: f64 = 3.0;
+            #[cfg(test)]
+            mod tests {
+                const SEED: u64 = 42;
+                fn t() { let grid = Grid::new(16); }
+            }
+        "#;
+        assert_eq!(undocumented_outside_tests(source), ["X"]);
+        assert_eq!(
+            undocumented(source),
+            ["X", "tests::SEED", "tests::t::let grid"]
         );
     }
 

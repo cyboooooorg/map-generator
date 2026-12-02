@@ -29,21 +29,40 @@ fn dependency_graph_points_inwards() {
 
 #[test]
 fn science_constants_are_sourced() {
+    assert_sourced("crates/science/src", false);
+}
+
+/// `system` and `world` hold physical and engine constants too; their test
+/// code (seeds, grid sizes) is left out.
+#[test]
+fn system_and_world_constants_are_sourced() {
+    assert_sourced("crates/system/src", true);
+    assert_sourced("crates/world/src", true);
+}
+
+fn assert_sourced(dir: &str, skip_tests: bool) {
     let mut missing = Vec::new();
     let mut scanned = 0;
-    for entry in walkdir::WalkDir::new(root().join("crates/science/src"))
+    for entry in walkdir::WalkDir::new(root().join(dir))
         .into_iter()
         .filter_map(Result::ok)
     {
-        if entry.path().extension().is_some_and(|ext| ext == "rs") {
+        let name = entry.file_name().to_string_lossy();
+        let test_file = name == "tests.rs" || name.ends_with("_tests.rs");
+        if name.ends_with(".rs") && !(skip_tests && test_file) {
             scanned += 1;
             let source = fs::read_to_string(entry.path()).unwrap();
-            for name in constants::undocumented(&source) {
+            let found = if skip_tests {
+                constants::undocumented_outside_tests(&source)
+            } else {
+                constants::undocumented(&source)
+            };
+            for name in found {
                 missing.push(format!("{}: {name}", entry.path().display()));
             }
         }
     }
-    assert!(scanned > 0, "no source file found under crates/science/src");
+    assert!(scanned > 0, "no source file found under {dir}");
     assert!(
         missing.is_empty(),
         "constants without a doc comment starting with {:?}:\n{}",

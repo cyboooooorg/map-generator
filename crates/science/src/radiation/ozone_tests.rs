@@ -78,7 +78,6 @@ fn band_of(lambda_m: f64) -> usize {
 #[test]
 fn the_bands_keep_serdyuchenkos_peaks() {
     let table = &*CROSS_SECTIONS;
-    assert_eq!(table.temperatures, [223.0, 233.0]);
     assert!((table.weights.iter().sum::<f64>() - 1.0).abs() < EXACT);
     let check = |t_k: f64, (lambda_m, peak): (f64, f64)| {
         let band = &table.at(t_k)[band_of(lambda_m)];
@@ -207,4 +206,51 @@ fn a_laid_out_column_holds_its_dobson_units() {
     }
     assert!(!OzoneProfile::of(DobsonUnit(0.0), 1.0, DRY_AIR_MOLAR_MASS, g).holds());
     assert_eq!(OzoneProfile::NONE.bar_at(0.01), 0.0);
+}
+
+/// Definition: the temperatures of Serdyuchenko et al. 2014's file, K, 193
+/// to 293 K in steps of 10 K (its header).
+const FILE_TEMPERATURES_K: [f64; 11] = [
+    193.0, 203.0, 213.0, 223.0, 233.0, 243.0, 253.0, 263.0, 273.0, 283.0, 293.0,
+];
+
+#[test]
+fn the_table_holds_eleven_temperatures() {
+    let mut held = CROSS_SECTIONS.temperatures.clone();
+    held.sort_by(f64::total_cmp);
+    assert_eq!(held, FILE_TEMPERATURES_K);
+    // Sorted at parse time, whatever the order of the rows.
+    assert_eq!(CROSS_SECTIONS.temperatures, FILE_TEMPERATURES_K);
+}
+
+#[test]
+fn sigma_is_the_table_at_its_temperatures() {
+    let table = &*CROSS_SECTIONS;
+    for t in FILE_TEMPERATURES_K {
+        for b in 0..BANDS {
+            assert_eq!(table.sigma(b, t), Some(table.at(t)[b]), "{t} K, band {b}");
+        }
+        assert_eq!(table.sigma(BANDS, t), None);
+    }
+}
+
+#[test]
+fn sigma_is_linear_between_temperatures() {
+    let table = &*CROSS_SECTIONS;
+    let b = band_of(HARTLEY_PEAK.0);
+    let (cold, warm) = (table.at(223.0)[b], table.at(233.0)[b]);
+    let mid = table.sigma(b, 228.0).unwrap();
+    for g in 0..G {
+        let mean = 0.5 * (cold[g] + warm[g]);
+        assert!((mid[g] / mean - 1.0).abs() < 1e-15, "g {g}: {mid:?}");
+    }
+}
+
+#[test]
+fn sigma_is_held_outside_the_table() {
+    let table = &*CROSS_SECTIONS;
+    for b in [0, band_of(HARTLEY_PEAK.0), band_of(CHAPPUIS_PEAK.0)] {
+        assert_eq!(table.sigma(b, 150.0), Some(table.at(193.0)[b]));
+        assert_eq!(table.sigma(b, 320.0), Some(table.at(293.0)[b]));
+    }
 }

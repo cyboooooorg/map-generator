@@ -30,8 +30,9 @@ pub use planet::KeptChain;
 
 use timeline::EngineVersion;
 
-/// The version of the engines: bumped whenever a timeline or a world
-/// could change for the same inputs. A cache key, never migrated.
+/// Definition: the version of the engines, a counter bumped whenever a
+/// timeline or a world could change for the same inputs. A cache key,
+/// never migrated.
 ///
 /// 2: the system draw places planets (designations, body seeds, spins),
 /// so the same `Inputs` give another system.

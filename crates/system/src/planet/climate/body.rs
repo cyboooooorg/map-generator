@@ -601,6 +601,7 @@ impl<'a> ClimateBody<'a> {
                 skin(light),
                 i.gravity,
                 Profile::CLIMATE,
+                None,
                 &mut body.columns,
             )
             .0

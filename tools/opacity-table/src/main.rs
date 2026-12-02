@@ -21,7 +21,7 @@
 //! `crates/science/data/` (or the directory of `--out`).
 //!
 //! `--ozone` writes, instead of a table, `ozone.tsv`: ozone's
-//! cross-sections of Serdyuchenko et al. (2014) at 223 and 233 K reduced
+//! cross-sections of Serdyuchenko et al. (2014) at their eleven temperatures reduced
 //! to g-points on every band of the albedo's spectrum that they cover
 //! ([`ozone`]).
 

@@ -466,16 +466,20 @@ four minutes on four threads.
   0.6, 0.8, 0.9, 0.96, 0.99, 0.998, 1). A negative sample (the file's
   noise around zero) counts as zero. The four bands below 213.33 nm take
   the first band's g-points; the bands past 1100 nm are not written (the
-  science crate reads them as zero). Only 223 K (the layer's) and 233 K
-  (for a test) are kept.
+  science crate reads them as zero). All eleven temperatures of the file
+  are kept, 193 to 293 K every 10 K; the science crate
+  (`CrossSections::sigma`) interpolates linearly in temperature between
+  them and holds the 193 K row below and the 293 K row above.
 - **Layout:** comment lines (`#`), a `bands` line (count and outer
   edges, m, checked against the star's bands when the crate loads it), a
   `g` line (the g-intervals' edges), then one row per temperature and
   band, `temperature_k band sigma_1 … sigma_8`, cm² per molecule, band 0
-  the bluest. 26.6 kB.
+  the bluest. 145 889 bytes (27 271 bytes at two temperatures; the 223
+  and 233 K rows are byte for byte the same).
 - **Checked by:** `radiation::ozone`'s tests (the Hartley peak
   1.165e-17 cm² at 255.3 nm and the Chappuis peak 5.16e-21 cm² at
-  602.5 nm at 223 K, and the file's 233 K peaks, within 1e-3) and the
+  602.5 nm at 223 K, and the file's 233 K peaks, within 1e-3; the eleven
+  temperatures and the interpolation) and the
   tool's (the bands and g lines, the SHA-256).
 
 Regeneration, from the repository root:

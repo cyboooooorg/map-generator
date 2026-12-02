@@ -208,9 +208,11 @@ Their troposphere follows a critical lapse rate of 6.5 K/km, and their
 $e_s(T)$ is "the saturation vapor pressure of water vapor", with no word
 on ice. (Read in the scan GFDL hosts, `sm6701.pdf`, by optical character
 recognition, study 33; earlier pages quoted the formula from `climlab`
-and arXiv:2006.03098.) The app's column keeps the line but ends it at
-its cold trap instead of the 3 × 10⁻⁶ floor and follows the moist
-adiabat instead of 6.5 K/km.
+and arXiv:2006.03098.) The app's column keeps the line and follows the
+moist adiabat instead of 6.5 K/km. Under its skin it ends the line at
+its cold trap instead of the 3 × 10⁻⁶ floor; under an upper profile it
+keeps the floor, bounded by the saturation ("The upper atmosphere's
+equilibrium", the cold trap).
 
 Kluft et al. (2019, §2b) give the same profile as Manabe & Wetherald's
 "Eq. (3)", a numbering the page followed for a while after study 32
@@ -513,6 +515,228 @@ the mean top temperature is 261.5 K. CERES measures the longwave effect
 of all of them: 28.0 W/m² against the cloud-free scenes, 25.7 W/m²
 against the same air without its clouds (above).
 
+### The upper atmosphere's equilibrium
+
+Above its troposphere, the column's temperatures are the ones a
+radiative–convective equilibrium (RCE) gives. The equilibrium is solved in
+`science` (`radiation::rce`, `radiation::upper`, `radiation::column_sweep`,
+issue #852, Wiki study
+[46](https://github.com/cyboooooorg/map-generator/wiki/46-column-upper-atmosphere));
+the climate's loop that calls it is part 2 of #852.
+
+- *The sweep* (`column_sweep`). Every level's up and down infrared flux
+  comes from one upward and one downward pass per band and g-point,
+  $F_\uparrow(i+1) = F_\uparrow(i)\,t + \bar B\,(1 - t)$ with each
+  layer's transmission $t$ and its mean Planck flux
+  $\bar B = \tfrac12 (B_i + B_{i+1})$ (study 46 § 2 calls it "linear in
+  level"), the diffusivity 1.66 and the random
+  overlap of `radiate`, with each bin's gases expanded as the product of
+  their g-points. To stay cheap (16 ms rather than 1.5 s for Earth's
+  air) the product keeps at most `KEY_GASES` = 3 gases per bin, takes
+  the weaker ones as a layer-mean overlap and drops the weakest.
+  - The error of that choice, measured on Earth's air. Under a clear
+    sky the sweep misses `radiate`'s outgoing flux by 3.41e-4 W/m² and
+    the full expansion of every gas by up to 3.26e-4 W/m² at a level,
+    so the tests hold 4e-4 W/m². Under the cloud screen it is within
+    2.5e-4 W/m². Study 46 § 2 first reported "within 0.0003"; the port's
+    unrounded figures are the ones above, and the user decided on
+    2026-12-01 to keep three key gases and the 4e-4 threshold rather
+    than pay the 91 ms of four.
+  - The cloud is the climate's: a grey screen at the cloud top, weighted
+    by the cover times the emissivity, in the light going up and in the
+    light going down (study 46 § 9). Without it the clear sweep sent
+    out 264.36 W/m² where `radiate` sends 237.58.
+- *The heating* (`upper_shortwave`) is the shortwave column's fluxes at
+  every level, lit by diffuse light at the top (above, "The shortwave
+  half") and with the ozone at eleven temperatures (`ozone.md`). It
+  reflects `cover × CLOUD_ALBEDO` of the light at the cloud tops, as the
+  albedo does. It costs 12.8 ms in a release build and 15.3 ms in the
+  test build.
+- *The solve* (`rce`). Each level owns half of each layer around it.
+  Convection is Manabe & Wetherald's (1967) adjustment, `T = max(T
+  radiative, adiabat)` at a fixed surface temperature, the adiabat the
+  column's own continued without the skin. The Λ-iteration of study 40
+  takes a step per level, mixed with its `ANDERSON_DEPTH` past steps
+  (Anderson mixing, after Anderson 1965, not read; restarted when the
+  gain grows) and capped at
+  `STEP_CAP_K`. A full Jacobian costs a sweep per level and a banded one
+  is wrong where the coupling is not local (study 46 § 2).
+- *The tropopause and the pockets* (rule C, study 46 § 9, decided with
+  the user on 2026-12-01). The tropopause is the base of the topmost
+  unbroken radiative region. Above it the column takes the equilibrium's
+  temperatures. Under it the column keeps the equilibrium's excess over
+  its own adiabat, zero where convective, as Manabe & Wetherald's
+  requirement 4 asks ("whenever the lapse rate is subcritical, the
+  condition of local radiative equilibrium is satisfied"), so that the
+  troposphere still follows the surface.
+  - *The cloud in the heating.* The cloud reflects sunlight at its top,
+    which cuts the heating of each layer under it by 21 % (1.3 to
+    1.8 W/m² per layer from 0.65 to 1.03 bar on Earth with 300 DU). The
+    screen's back-radiation adds 7.6 to 9.7 W/m² of infrared to each
+    level under it against a clear sky, but on the adiabat each of those
+    levels still loses more to the infrared than the shaded Sun gives
+    it: the closest, 0.816 bar, is 0.34 W/m² short of a pocket (0.39
+    before #877). **The mean Earth has no stable pocket under its
+    cloud.** Study 46's probe had one (+0.84 K at 0.78 bar)
+    only because it left the clouds out of the sunlight; it is a
+    correction of § 9, made when the code was ported. Rule C stays for
+    the cases where a pocket remains. The other planets' pockets (the
+    M-dwarf Earth's 5.41 K, the Earth without O₂'s 1.34 K, Titan's
+    3.04 K) are the probe's and are measured again with the outer loop,
+    in part 2.
+- *The switch.* Under an upper profile the column climbs its own
+  adiabat, each level warmed by the profile's excess, up to the first
+  level at or above the tropopause where the adiabat plus the excess is
+  no warmer than the profile; from there it takes the profile's
+  temperatures. "At or above the tropopause" is decided in
+  $\sigma = p / p_s$ against the ground the profile was solved over, not
+  in pressure: where the vapour lifts the surface pressure, a level on
+  the tropopause would otherwise slide under it and take the adiabat, a
+  step in the outgoing flux (`UpperProfile::reaches_tropopause`). The
+  temperatures are still read in pressure.
+- *The cold trap* (study 46 § 5, the user's decision of 2026-11-30 as
+  the study's review corrected it). Above the switch the water is
+
+  ```text
+  min(saturation over ice, max(humidity law, r_min))
+  ```
+
+  read at each level, the least kept up to the profile's cold point and
+  held above it. `r_min` is `R_MIN_MASS_SHARE`, 3 × 10⁻⁶ g/g, Manabe &
+  Wetherald's (1967, eq. 3) floor (above, "Water: saturation, humidity
+  and the limit"), converted to a volume share by the air's molar mass:
+  4.82 ppmv in Earth's air with its argon. On Earth-like airs the floor
+  binds (the humidity law is zero above 2 % of the surface pressure), so
+  the rule amounts to 4.82 ppmv wherever the cold point is warm enough
+  to hold it; at a cold point of 146 K (the Earth without O₂) the ice
+  saturates under 0.005 ppmv and the saturation binds. CO₂ and N₂ keep
+  the least share their saturation leaves, as under the skin. Without an
+  upper profile the column still traps its water at the skin.
+- *The cold point* is the first local minimum of the profile walking up
+  from the tropopause, not its lowest point: the column traps its water
+  where the air first stops cooling. Study 46 § 5 says only "the
+  profile's cold point"; the first local minimum is the probe's (§ 2,
+  "numerical settings"), taken by the port in a fix of this branch.
+
+Earth at 288 K with diffuse light, its loop let settle (measured
+after #877): the solve from the skin column takes seven iterations, then
+each pass starts from the last one's profile and radiates its water,
+and the passes take 4, 1 and 0. Against the U.S. Standard Atmosphere
+(AFGL `afglus.dat`) and, at 1 hPa, RFMIP's global mean (262.18 K,
+study 46 § 10):
+
+| Pressure (bar) | Settled (K) | First pass (K) | U.S. Standard (K) | Departure, settled (K) |
+| --- | --- | --- | --- | --- |
+| 0.001 | 264.47 | 262.60 | 270.6 | −6.1 (+2.3 from RFMIP's) |
+| 0.010 | 220.50 | 217.79 | 227.9 | −7.4 |
+| 0.100 | 205.51 | 202.55 | 216.7 | −11.2 |
+
+Settled, the tropopause is at 0.258 bar, 211.97 K, and the cold point
+at 0.0915 bar, 205.47 K (first pass: 212.67 K and 202.50 K). The first
+pass radiates the skin's water, not its own profile's, and does not
+balance its heating (the balance test settles the loop first). Before
+the model Sun took TSIS-1's ultraviolet (#877), the first pass took six
+iterations and gave 275.32, 223.33 and 203.45 K, the tropopause at
+213.06 K and the cold point at 0.1027 bar, 203.44 K.
+
+The stratopause is held to RFMIP's global mean (the test's target since
+2026-12-02, `STRATOPAUSE_WINDOW_K` below); the U.S. Standard Atmosphere's
+270.6 K is a 45° N profile. The settled lower stratosphere is 11.2 K
+under the U.S. Standard at 0.1 bar, outside the 5 to 10 K study 46 § 7 expects
+of a single global-mean column: the column is a global mean under a
+cloud screen at the global mean cover, colder than the observed mean
+where the observed tropical cold point is colder still. The user
+accepted the departure on 2026-12-01, at 13.2 K on the first pass
+before #877, and on 2026-12-02 at 11.2 K settled (7.4 K at 0.01 bar);
+it is not asserted. The probe's 13.8 K (study 46 § 9) used the beam
+and no cloud in the sunlight; the diffuse light and the cloud
+reflection moved it to 13.2, and #877's Sun to 14.2 on the first pass.
+
+#### Calibrations of the equilibrium
+
+No sourced law gives the constants of a numerical scheme: they are the
+ones study 46's probe fitted, kept as measured, and the tests' windows.
+For each, what was searched and not found. Study 46 § 2 lists the
+probe's numerical settings ("numerical settings"), all of which the
+port takes.
+
+- **`KEY_GASES` = 3, `KEY_DEPTH` = 1e-2, `WEAK_DEPTH` = 1e-6**
+  (`column_sweep`). Study 46 § 2 searched the radiative-transfer codes it
+  reviews (PICASO, AGNI, HELIOS, petitCODE) and found no published count
+  of key gases or depth threshold for a sweep that expands the overlap
+  from the column's own slant depths, so the values are the probe's,
+  fitted against the full expansion on Earth's air only: three
+  key gases give a net flux within 3.26e-4 W/m² of it at every level
+  in 16 ms, two give 1.14 W/m² and four are exact in 91 ms. The depth
+  thresholds were checked on Earth's air only, not on the other
+  planets.
+- **`ANDERSON_DEPTH` = 3, `STEP_CAP_K` = 15, `RESTART_GROWTH` = 1.5,
+  `MAX_ITERATIONS` = 60** (`rce`). Study 46 § 2 reviewed the schemes of
+  PICASO, AGNI, HELIOS and petitCODE (Newton, time marching, a limit on
+  the layers turning convective): none gives an iteration count, a mixing
+  depth or a step cap to take. It measured on Earth: 12 iterations
+  with depth 3 against 26 for the plain accelerated Λ-iteration, both
+  converged; Earth, the M-dwarf Earth, the Earth without O₂, Mars and
+  Titan all converged under the probe's settings. The restart changes
+  the path, not the equilibrium reached; 60 steps is five times Earth's.
+- **`TOLERANCE_SHARE` = 1e-4** (`rce`). The stop at a share of the
+  outgoing infrared flux was searched for in the same codes and not
+  found stated as a share. A tolerance of 0.002 W/m² is 8e-6 of Earth's
+  outgoing flux but 1e-3 of Titan's; 1e-4 of the flux (0.025 W/m² on
+  Earth) moves Earth's levels by under 0.4 K and halves the sweeps.
+- **`TOLERANCE_FLOOR_W_M2` = 1e-6** (`rce`). The least tolerance, so
+  that an air sending out next to nothing still has one a step can
+  meet: the probe's `(TOLERANCE_SHARE * olr).max(1e-6)`, the tolerance
+  fixed on the start's outgoing flux (study 46 § 2's numerical
+  settings). Far under Earth's 0.024 W/m²; nothing to search for, a
+  guard of the scheme.
+- **`ANDERSON_RIDGE_K2` = 1e-10, `LAMBDA_FLOOR_W_M2_K` = 1e-9**
+  (`rce`), **`RADIATIVE_MARGIN_K` = 1e-6** (`upper`). Guards of the
+  scheme, study 46 § 2's numerical settings: a ridge on the mixing's
+  normal equations so that two equal past steps leave them solvable
+  (far under the squared steps), a floor on the Λ diagonal so that a
+  level that neither emits nor absorbs divides by no zero, and the
+  margin over the adiabat by which a level counts as radiative (the
+  solve holds convective levels on the adiabat exactly). No source
+  gives such guards.
+- **`PLANCK_STEP_K` = 1** (`column_sweep`). The span of the central
+  difference `B(T + ½) − B(T − ½)` that gives each band's `dB/dT` for
+  the Λ diagonal. The probe's (study 46 § 2's numerical settings).
+  The diagonal only scales the steps; the equilibrium is
+  where the gains vanish, whatever the span.
+- **`SIGMA_ROUNDING` = 1e-9** (`upper`, a
+  bound rather than a fit). The share by which a level's
+  $\sigma = p / p_s$ may exceed the tropopause's and still count as at
+  it (the switch, above). A column's levels are products of at most
+  1280 steps from its surface, each rounded within $2^{-53}$, so one
+  level of two columns over different surfaces differs by under
+  3 × 10⁻¹³; 1e-9 is far over that and far under a level's 11 % step.
+- **The tests' windows.**
+  - `SWEEP_TOLERANCE_W_M2` = 4e-4 and `CLOUDY_TOLERANCE_W_M2` = 3e-4
+    (`column_sweep_tests`): the sweep's error measured above (3.41e-4
+    and 3.26e-4 clear, 2.5e-4 cloudy), clear sky raised from the
+    study's 3e-4 by the user on 2026-12-01. No published error of a
+    key-gas sweep was found to hold it to.
+  - `SMOOTH_FACTOR` = 3 (`column_tests`): the largest change of the
+    outgoing flux between neighbouring surfaces may be at most 3 times
+    the median, where a step at the switch would stand far above a
+    smooth curve's changes (the spec's tier-1 test, approved by the
+    user on 2026-12-01). The switch's fix measured 1.02 times; the step
+    it removed, 17.2 times.
+  - `STRATOPAUSE_WINDOW_K` = 5 (`rce_tests`): how far Earth's 1 hPa may
+    lie from RFMIP's global mean, 262.18 K, the target since 2026-12-02
+    (it was the U.S. Standard Atmosphere's 270.6 K). The user's choice
+    (2026-12-01, kept on 2026-12-02), on the scale of study 46 § 4's
+    departure from the standard atmosphere, 5 to 10 K. That scale is the
+    lower stratosphere's, applied here at 1 hPa, where § 4 found the
+    upper stratosphere right: it is a choice, not a measured error of
+    the column at 1 hPa. Earth's settled loop gives 264.47 K, 2.29 K
+    from the target (its first pass 262.60 K); open errors of opposite
+    sign remain (ozone's shape #878, methane's water #879, the shortwave
+    deficit #880; study 46 § 10).
+    Searched and not found: a stated accuracy for a single global-mean
+    column's stratopause.
+
 ### The shortwave half: the Bond albedo
 
 Starlight is visible and near infrared. The air does three things to it:
@@ -549,7 +773,9 @@ $e^{-D\tau}$ and reflects nothing; a layer that only scatters ($\omega = 1$)
 reflects $(D/2)\tau/(1+(D/2)\tau)$ and absorbs nothing.
 
 **The direct beam.** The diffuse layer above lights every layer from
-every direction at once. Heating at each level needs the Sun as a beam:
+every direction at once. A single Sun at a zenith angle is a beam
+(the albedo and the heating are lit by diffuse light at the top, below;
+the beam serves the tests and the RFMIP sites' own angles):
 starlight arriving at a cosine of zenith angle $\mu_0$ crosses a layer
 unscattered with probability $e^{-\tau/\mu_0}$, and the part it scatters
 feeds the two diffuse streams. With $\gamma_3$ the share of the beam's
@@ -619,29 +845,47 @@ diffuse streams.
   its flux times $\mu_0$ is $S_0/4$, biases the albedo by −1.40 to +0.37
   percentage points there (−0.53 for RRTM's clear U.S. Standard
   Atmosphere), the daytime-weighted $1/2$ by +0.56 to +7.77.
-- *The light at the top* (the user's choice at the end of #851). The
-  albedo (`Paths::budget`) is lit by diffuse light at the top, the beam
-  only the fluxes and the heating (`Paths::fluxes`), through the same
-  layers and paths: only the light at the top differs.
+- *The light at the top* (the user's choice at the end of #851, extended
+  to the heating by #852). The albedo (`Paths::budget`) and the fluxes
+  and the heating (`Paths::fluxes` with `TopLight::Diffuse`) are lit by
+  diffuse light at the top, through the same layers and paths: the beam
+  stays available (`TopLight::Beam`, at $\mu_0$) for the tests.
   - Diffuse light from every direction is the exact set-up of a Bond
     albedo, the planet's spherical albedo (above). A single beam at
     $\mu_0 = 2/3$ falls 0.0075 below the exact column's clear-sky albedo
     of Earth (study 34, issue #727), and Cronin (2014, § 5) finds that,
     under clouds, "a single value of μ cannot simultaneously match both
     the planetary albedo and the partitioning of absorbed shortwave
-    radiation". The beam stays for the heating, which needs the light's
-    path through each layer.
-  - What the two differ by, on Earth's all-sky column at 288 K (its
-    ground 0.1448, its cloud cover 0.6816 times `CLOUD_ALBEDO` 0.321, the
-    300 DU, the table's Sun before #877, 340.25 W/m²): under diffuse light the Bond
-    albedo is 0.29314 and the air absorbs 0.17212 of the light, 58.56
-    W/m²; under the beam the albedo is 0.29092 and the heating sums to
-    0.16764, 57.04 W/m². The beam's heating takes 1.52 W/m² less than
-    the albedo's column says the air absorbs. Under a clear sky the two
+    radiation".
+  - The heating takes the same light. The global mean over the sunlit
+    hemisphere weights each zenith angle by $\mu_0\,d\mu_0$, which is
+    diffuse light from every direction: the argument that makes the
+    diffuse set-up exact for a Bond albedo makes it exact for the
+    global-mean heating too. Cronin (2014)'s $\mu_0 = 2/3$ is the best
+    single angle; the diffuse light's effective cosine is
+    $1/1.66 = 0.60$, inside his absorption-weighted range of 0.550 to
+    0.686 (Table 1). Lit by the beam, the fluxes' closure on the albedo
+    fell short (below).
+  - What the two lights differ by, measured on the column of
+    `the_fluxes_close_on_the_budget` (Earth's all-sky column at 288 K,
+    its humidity the surface law's `RELATIVE_HUMIDITY`, under the
+    table's Sun after #877, of 340.25 W/m²), the light absorbed above
+    each level, W/m² (before #877: 12.26 and 12.70, 13.94 and 14.44,
+    56.76 and 58.30, the climate's column then giving 58.56):
+
+    | Above | Beam, $\mu_0 = 2/3$ | Diffuse |
+    | --- | --- | --- |
+    | 0.10 bar | 10.50 | 10.93 |
+    | 0.22 bar | 12.14 | 12.62 |
+    | The ground | 55.27 | 56.80 |
+
+    On the climate's column (ground 0.1448, cloud cover 0.6816 times
+    `CLOUD_ALBEDO` 0.321, 300 DU, the table's Sun before #877, 340.25 W/m²), under
+    diffuse light the Bond albedo is 0.29314 and the air absorbs 0.17212
+    of the light, 58.56 W/m²; under the beam the albedo is 0.29092 and
+    the heating sums to 0.16764, 57.04 W/m². Under a clear sky the two
     albedos are 0.15643 and 0.15296, the air's shares 0.18682 and
-    0.18173 (1.73 W/m² apart). A departure, for the
-    radiative-convective equilibrium of #852 to reconcile when it reads
-    the heating.
+    0.18173. The diffuse fluxes close on the budget within $10^{-6}$.
 - *The pairs with no angle:* the haze on top and the water clouds' layer
   are each one calibrated reflectance and transmission pair, which says
   nothing of angles. They reflect the beam into the diffuse stream at
@@ -659,22 +903,30 @@ diffuse streams.
   up to the whole column. Where the air's column is less than the
   levels lay out (the trapezoid's own error), every piece is scaled down
   by the same share instead. Its cross-sections are those of 223 K in every
-  layer, merged with the CO₂ and the water under the same overlap as the
+  layer for the albedo (`OZONE_LAYER_K`); under an upper profile each
+  piece takes its own temperature, the mean of its two levels' (the top
+  piece its lower level's), interpolated in the table's eleven
+  temperatures and held at 193 and 293 K outside them (#852). They are
+  merged with the CO₂ and the water under the same overlap as the
   gases'. Ozone at the top of the air alone would have heated the
   stratosphere's levels as if they sat under all of it.
 - *The fluxes at every level* (`Paths::fluxes`): the same layers, paths
-  and weights as the albedo, lit by the beam, give by the adding method
-  the downward and the upward flux at each interface of the column, from
-  which the heating of a layer follows. Under the same beam, the light
-  reflected at the top and the light the air absorbs (the net flux at
-  the top less that at the ground) are the budget's, to rounding (the
-  test `the_fluxes_close_on_the_budget`).
+  and weights as the albedo, lit by diffuse light at the top (or by the
+  beam), give by the adding method the downward and the upward flux at
+  each interface of the column, from which the heating of a layer
+  follows. Under the same light, the light reflected at the top and the
+  light the air absorbs (the net flux at the top less that at the
+  ground) are the budget's, to rounding (the tests
+  `diffuse_fluxes_close_on_the_budget` and
+  `the_fluxes_close_on_the_budget`).
   - The heating is checked against LBLRTM on RFMIP's field at present
     day, each site lit at its own zenith angle (study 46, § 1). The
-    app's own figures: the mean absolute error above 200 hPa is
-    0.243 K/day, and the layer around 1 hPa is 10.5 % below LBLRTM
-    (`the_heating_above_200_hpa_follows_line_by_line` prints them; 0.426
-    and +15.0 % before #877 gave the table's Sun TSIS-1's ultraviolet).
+    app's own figures, with ozone's cross-sections at each site's
+    temperatures: the mean absolute error above 200 hPa is 0.223 K/day,
+    and the layer around 1 hPa is 9.4 % below LBLRTM
+    (`the_heating_above_200_hpa_follows_line_by_line` prints them; 0.243
+    and −10.5 % with ozone at 223 K, 0.426 and +15.0 % before #877 gave
+    the table's Sun TSIS-1's ultraviolet).
   - That +15 % (before #877) was the sum of two errors of opposite sign, which study
     46's probe measured on the same layer: under the measured Sun
     (TSIS-1) it was 9.8 % under LBLRTM, an error of the model not
@@ -946,9 +1198,9 @@ then it is compared with LBLRTM on RFMIP's field (#715). Meanwhile:
   quoted, their files' licence keeping derived data out). Each site's
   column takes the beam at its own zenith angle, as LBLRTM does
   (`crates/science/data/rfmip-sun.tsv`), and its diffuse light at the
-  fixed slant: the light it absorbs, as the heating takes it, though
-  the albedo is lit by diffuse light ("The direct beam", the light at
-  the top). From
+  fixed slant: the light it absorbs at the site's own angle, though
+  the global-mean albedo and heating are lit by diffuse light ("The
+  direct beam", the light at the top). From
   pre-industrial to present-day CO₂ the column gains 0.212 W/m², LBLRTM
   0.201 and RRTMGP 0.168: within RRTMGP's error (0.033, the tolerance).
   From 0.5 to 8 times present-day CO₂ it gains 2.195, LBLRTM 2.077 and
@@ -998,11 +1250,13 @@ fitted on the column:
   line-by-line codes differ by a factor of 2.7). The study's probe
   measured 0.448 K/day under the model Sun, with the beam approximated
   by depths scaled to the slant, and 0.203 under TSIS-1. The app
-  measured 0.426, and 0.243 since #877 corrected the table's ultraviolet.
+  measured 0.426, 0.243 since #877 corrected the table's ultraviolet,
+  and 0.223 with ozone at the sites' temperatures (#852).
 - `STRATOPAUSE_OVER`, +25 % on the layer from 0.956 to 1.345 hPa. The
   probe measured +15.3 % under the model Sun, the model Sun raising the
   layer by 27.7 % over its value under TSIS-1. The app measured +15.0 %,
-  and −10.5 % since #877, 4.5 points above `STRATOPAUSE_UNDER`.
+  −10.5 % since #877, and −9.4 % with ozone at the sites' temperatures
+  (#852), 5.6 points above `STRATOPAUSE_UNDER`.
 - `STRATOPAUSE_UNDER`, −15 % on the same layer. The probe measured
   −9.8 % under TSIS-1, a deficit not explained, so that the column
   under a measured Sun still passes.
@@ -1074,8 +1328,9 @@ CH₄/CO₂ ratio of 0.2.
   Ramanathan 2008, scaled to 340.25), and the aerosols' 0.017 of albedo
   (a departure, decided 2026-11-25). Ozone's shortwave is modelled
   (study 34): its column against the star is a calibration, and its
-  300 DU take 10.25 W/m² of the measured Sun in Earth's clear sky (under
-  the beam, as the heating takes it; 10.71 under diffuse light),
+  300 DU take 10.72 W/m² of the measured Sun in Earth's clear sky (under
+  diffuse light, as the heating takes it since #852; 10.26 under the
+  beam),
   against Kiehl & Trenberth's 13.9, for reasons not known (their
   cross-sections, their geometry and the scaling from their 342 W/m²
   are candidates, none verified): see [ozone.md](ozone.md).
@@ -1183,7 +1438,7 @@ and never by the generator:
 | --- | --- | --- |
 | `opacity.bin` | The infrared: CO₂, water, methane (each broadened by air and by itself), ozone and N₂O (by air) lines as 8 $g$-points in each 20 cm⁻¹ bin, on 15 pressures (1e-5 to 100 bar) and 16 temperatures (100 to 900 K), plus MT_CKD's CO₂ continuum | 7.7 MB |
 | `shortwave.bin` (2b-2) | The same lines and sets on the 147 albedo bands from 0.7 to 5 µm (2000 to 14 364 cm⁻¹), plus MT_CKD's water and CO₂ continua | 1.8 MB |
-| `ozone.tsv` (#653) | Ozone's cross-sections (Serdyuchenko et al. 2014) at 223 and 233 K as 8 $g$-points on each of the 240 albedo bands, 0.2 to 1.1 µm | 27 kB |
+| `ozone.tsv` (#653, #852) | Ozone's cross-sections (Serdyuchenko et al. 2014) at its eleven temperatures, 193 to 293 K, as 8 $g$-points on each of the 240 albedo bands, 0.2 to 1.1 µm | 145 889 B |
 | `co2-cia.tsv` | HITRAN's CO₂–CO₂ pairs on 20 cm⁻¹ cells at 200, 300, 450 and 800 K | 7 kB |
 | `pairs-cia.tsv` (#703) | HITRAN's N₂–N₂, O₂–O₂, O₂–N₂, N₂–CH₄ and CH₄–CH₄ pairs on 20 cm⁻¹ cells at every 10 K from 70 to 400 K | 131 kB |
 
@@ -1255,21 +1510,23 @@ the Bond albedo are there too (change 2b-2).
 
 - **What the shortwave column keeps of the diffuse one** (#851 gave it a
   direct beam at $\mu_0 = 2/3$ for its heating, ozone in every layer and
-  its fluxes at every level, in "The shortwave half").
-  - *The albedo and the heating are lit differently.* The albedo is lit
-    by diffuse light, the exact set-up of a Bond albedo; the heating by
-    the beam. On Earth's all-sky column the beam's heating sums to
-    57.04 W/m², 1.52 less than the 58.56 W/m² the albedo's column
-    absorbs ("The direct beam", the light at the top). #852 reconciles
-    them.
+  its fluxes at every level, in "The shortwave half"; the heating is lit
+  by diffuse light at the top like the albedo since #852).
   - *The haze and the clouds carry no angle.* Each is one calibrated
     reflectance and transmission pair: it reflects the beam into the
     diffuse light and passes it on as a beam at its transmission, with
     no slant of its own.
-  - *Ozone's cross-sections are at 223 K* in every layer, one
-    temperature (Calibration 4 of [ozone.md](ozone.md)), though the
-    stratosphere runs warmer above and the troposphere's ozone is warmer
-    still.
+  - *Ozone's cross-sections at one temperature in the albedo.* The
+    albedo (no upper profile) takes 223 K in every layer (`OZONE_LAYER_K`,
+    Calibration 4 of [ozone.md](ozone.md)), though the stratosphere runs
+    warmer above and the troposphere's ozone is warmer still. The
+    heating under an upper profile (`upper_shortwave`, #852) gives each
+    piece its own temperature, the mean of its two levels' (the top
+    piece its lower level's), read in the table's eleven temperatures.
+  - *Ozone held at the table's ends.* Outside 193 to 293 K, the range of
+    Serdyuchenko et al.'s measurements, the cross-sections are held at
+    the nearest end (`CrossSections::sigma`): a departure, since no
+    measurement says how they move further (spec of #852, decision 2).
   - *The model Sun's ultraviolet.* The table's Sun put 31 % more light
     in ozone's Hartley band than the measured one. Study 46 (§ 1) found
     it raised the stratopause's heating by 27.7 %, from 9.8 % under
@@ -1277,7 +1534,9 @@ the Bond albedo are there too (change 2b-2).
     to 15.3 % over it; the app's own figure was +15.0 %. Since #877 the
     table carries TSIS-1's ultraviolet (study 47): the 1 hPa layer heats
     at 8.150 K/day against LBLRTM's 9.107 (−10.5 %), and the mean error
-    over the 29 layers above 200 hPa fell from 0.426 to 0.243 K/day. The
+    over the 29 layers above 200 hPa fell from 0.426 to 0.243 K/day; with
+    ozone at the sites' temperatures (#852) the layer heats at 8.248
+    K/day (−9.4 %) and the mean error is 0.223 K/day. The
     10 % left under the measured Sun is #880.
   - *The albedo's grid stops at 1 % of the surface pressure.* The levels
     stop there, as before: the air above is folded into the top piece.
@@ -1484,7 +1743,8 @@ the Bond albedo are there too (change 2b-2).
     (−0.0145) in the study's probe, 0.1411 in the app then (0.1416 since #851,
     which lays the ozone in every layer), the ozone
     absorbing 10.8 W/m² of 340.25 (10.83 in the app then, 10.25 since
-    #851 under the beam; Kiehl & Trenberth give 13.9, scaled, for reasons not known:
+    #851 under the beam, 10.72 under diffuse light since #852 and
+    #877; Kiehl & Trenberth give 13.9, scaled, for reasons not known:
     their cross-sections, their geometry and the scaling from
     their 342 W/m² are candidates, none verified). ±30 DU moves the top of the
     atmosphere by ±0.17 W/m² in the study and by 0.2 in Kim & Ramanathan's Table
@@ -1507,8 +1767,8 @@ the Bond albedo are there too (change 2b-2).
     diffuse geometry is not the cause: it is the exact set-up for a Bond
     albedo, and a single direct beam at μ₀ = 2/3 (the insolation-weighted
     angle, Cronin 2014) falls 0.0075 below the exact value. That bias is
-    why the albedo stays lit by diffuse light since #851, the beam only
-    lighting the heating ("The direct beam", the light at the top). The
+    why the albedo stays lit by diffuse light since #851, and the
+    heating too since #852 ("The direct beam", the light at the top). The
     error of treating Rayleigh light as scalar was not quantified. Issue
     #727.
   - *Together:* 0.1701 − 0.0147 − 0.0145 − 0.0018 + 0.0028 ≈ 0.142, at the
@@ -1561,6 +1821,26 @@ the Bond albedo are there too (change 2b-2).
   observed mean relative humidity near the ground, 0.79 at 0.95 of the
   surface pressure (RFMIP, study 33), is only a little wetter than the
   line's 0.73 there.
+- **The upper atmosphere's equilibrium** (#852, study 46; "The upper
+  atmosphere's equilibrium" above).
+  - *Earth's water floor on every air.* Above the switch the column
+    keeps at least Manabe & Wetherald's 3 × 10⁻⁶ g/g, Earth's dry
+    stratosphere (Mastenbrook 1963 and Houghton 1963 through them),
+    whatever the air: a departure (study 46 § 5, decided with the user
+    on 2026-11-30), bounded by the saturation over ice at each level,
+    so that the floor never puts in more water than a cold trap can
+    hold.
+  - *The sweep's bins left out and its tail band.* The bins a cold
+    column cannot send out (`summed_bins`) and the band beyond the
+    table are the ground's, clear, in the sweep, as `radiate` takes them
+    for a column that leaves bins out. A column warm enough to sum every
+    bin has `radiate` send its tail through the near infrared's
+    absorption (`beyond`); the sweep leaves it clear. The difference was
+    not measured on a hot column.
+  - *The lower stratosphere.* Earth's settled equilibrium is 11.2 K
+    under the U.S. Standard Atmosphere at 0.1 bar (the first pass 14.2
+    K, 13.2 K before #877), outside the 5 to 10 K of study 46 § 7;
+    accepted by the user on 2026-12-01 and 2026-12-02, not asserted.
 - **The methane anti-greenhouse.** The share of the star's light that the
   methane of the stratosphere absorbs, `methane::stratospheric_share`,
   takes its near-infrared half-saturation, `CH4_NEAR_IR_HALF_BAR`, from a
@@ -2433,7 +2713,11 @@ until it is re-measured. Solved on system engine 8 (#828).
     doi:10.1175/1520-0469(1967)024<0241:TEOTAW>2.0.CO;2 (read in the scan
     GFDL hosts, `sm6701.pdf`, by optical character recognition: eqs. 2
     and 3, Fig. 3, with its sources Telegadas & London 1954, Murgatroyd
-    1960, Mastenbrook 1963 and Houghton 1963, which were not opened).
+    1960, Mastenbrook 1963 and Houghton 1963, which were not opened; for
+    the upper atmosphere's equilibrium, as Wiki study 46 read them,
+    requirement 4, p. 242, the convective adjustment, and Table 1, the
+    clouds black in the infrared; the study also read § 2's eq. 1,
+    Fig. 6, Appendix 1, § 4f, Tables 4 and 9 and Figs. 21-22).
 66. McCubbin, T. K., Mooney, T. R. 1968, *J. Quant. Spectrosc. Radiat.
     Transf.* 8, 1255 (as Reichle 1969 quotes it).
 67. McKay, C. P., Pollack, J. B., Courtin, R. 1991, *Science* 253, 1118,
@@ -2636,6 +2920,16 @@ until it is re-measured. Solved on system engine 8 (#828).
 126. Zdunkowski, W. et al. 1980, *Contrib. Atmos. Phys.* 53, 147–166, as
      `ecRad`'s `calc_two_stream_gammas_sw` cites it for the PIFM closure,
      $\gamma_3 = 1/2 - \tfrac34 g\mu_0$ (not read).
+127. Wiki study 46, "The column's upper atmosphere, per-level sunlight
+     and a radiative-convective equilibrium",
+     <https://github.com/cyboooooorg/map-generator/wiki/46-column-upper-atmosphere>
+     (§§ 2, 4, 5, 7, 9 and 10; its probe, `column_rce.rs`, was
+     never committed).
+128. Anderson, D. G. 1965, "Iterative procedures for nonlinear integral
+     equations", *Journal of the ACM* 12(4), 547-560,
+     doi:10.1145/321296.321305. The mixing the equilibrium's Λ-iteration
+     takes (Anderson mixing): named by Wiki study 46 as the method's
+     origin, not read; nothing is quoted from it.
 
 ## See also
 

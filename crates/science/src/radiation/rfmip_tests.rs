@@ -24,7 +24,7 @@ use crate::radiation::column::Levels;
 use crate::radiation::gases::PartialPressures;
 use crate::radiation::ozone::CM2_PER_M2;
 use crate::radiation::rayleigh::rayleigh_depth_550;
-use crate::radiation::shortwave::{Air, Paths};
+use crate::radiation::shortwave::{Air, Paths, TopLight};
 use crate::radiation::spectrum::Level;
 use crate::radiation::starlight::{SOLAR_METALLICITY, star_bands};
 use crate::radiation::test_points::EARTH_AIR;
@@ -118,7 +118,8 @@ const HEATING_MAE_K_DAY: f64 = 0.6;
 /// TSIS-1. The bound leaves the measured +15.3 % about 10 points of room
 /// (`docs/science/radiative-transfer.md`, "Calibration of the heating's
 /// bounds"). Since #877 the table's Sun carries TSIS-1's ultraviolet and
-/// the layer reads −10.5 %, 4.5 points above [`STRATOPAUSE_UNDER`].
+/// the layer reads −10.5 %; with ozone at the sites' temperatures,
+/// −9.4 %, 5.6 points above [`STRATOPAUSE_UNDER`].
 const STRATOPAUSE_OVER: f64 = 0.25;
 
 /// Calibration: how far under LBLRTM the same layer may be, as a share,
@@ -317,7 +318,8 @@ impl Field {
     /// The sunlight the column absorbs over the field, W/m², with the
     /// temperatures and water of columns `t` and `x` of the levels and
     /// `co2_ppmv` of CO₂: each site's absorbed share of its sunlight,
-    /// weighted as the reference weights it.
+    /// weighted as the reference weights it. The levels' temperatures are
+    /// the site's own (they hold no ozone, whose cross-sections read them).
     fn absorbed(&self, t: usize, x: usize, co2_ppmv: f64) -> f64 {
         let bands = star_bands(SOLAR_EFFECTIVE_TEMPERATURE.0, SOLAR_METALLICITY).bands;
         let others = EARTH_AIR.n2 + EARTH_AIR.o2;
@@ -357,6 +359,7 @@ impl Field {
                     levels,
                     spans,
                     ozone_cm2: 0.0,
+                    real_temperatures: true,
                 };
                 let air = Air {
                     haze: (0.0, 1.0),
@@ -493,7 +496,8 @@ fn ozone_of(index: usize) -> Vec<(f64, f64)> {
 /// as the reference weights it (the night sites count as zero). Each site
 /// is lit at its own zenith angle, with present-day CO₂, its water and
 /// its ozone at every level (`ozone_bar`, from [`LONGWAVE`]) and its
-/// ozone column the one its levels lay out. The top level's flux is the
+/// ozone column the one its levels lay out, ozone's cross-sections taken
+/// at the site's own temperatures, as under an upper profile. The top level's flux is the
 /// column's top's, whose piece holds the air above it.
 fn net_fluxes(field: &Field) -> Vec<f64> {
     let bands = star_bands(SOLAR_EFFECTIVE_TEMPERATURE.0, SOLAR_METALLICITY).bands;
@@ -551,6 +555,7 @@ fn net_fluxes(field: &Field) -> Vec<f64> {
             levels,
             spans,
             ozone_cm2,
+            real_temperatures: true,
         };
         let air = Air {
             haze: (0.0, 1.0),
@@ -558,7 +563,7 @@ fn net_fluxes(field: &Field) -> Vec<f64> {
             column: Some(&column),
             mu0: site.mu0,
         };
-        let f = Paths::fluxes(&air, &bands, site.albedo, 0.0);
+        let f = Paths::fluxes(&air, &bands, site.albedo, 0.0, TopLight::Beam);
         for (k, level) in column.levels.iter().enumerate() {
             let p = if k + 1 == n {
                 0.0
