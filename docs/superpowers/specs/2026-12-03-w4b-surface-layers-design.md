@@ -89,10 +89,12 @@ All from study 50 and the page; constants with their tags.
 
 - The monthly snowpack of Bartolini et al. (2011): snowfall is the
   step's precipitation over the share of the step below 0 °C, from a
-  normal distribution of temperature around the step mean with their
-  standard deviation σ; potential melt `c·(T⁺)²` per day with
-  c = 0.7 mm °C⁻² d⁻¹, T⁺ from the same distribution. σ: the value their
-  paper uses, read in the plan's first task (`Source:`).
+  logistic distribution of daily temperature around the step mean (their
+  Eq. 3, scale s = √3·σ/π; snow share 1/(1 + e^(μ/s)), Eq. 4), σ = 3 °C;
+  potential melt `c·(T⁺)²` per day (Eq. 6-7, the mean of T² over the
+  days above 0 °C times their share), c = 0.22 mm °C⁻² d⁻¹, their
+  regional calibration (Sect. 4.2; user, 2026-12-03, over the reference
+  case's 0.7).
 - Spin-up: the year is run twice from an empty pack; the second year is
   kept.
 - Snow days: a step counts in full when the pack stays above zero
