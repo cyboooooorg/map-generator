@@ -292,8 +292,9 @@ found; its `Calibration:` doc comment points here (study 50, § 6).
    age below which bare rock dominates, on any body.
 2. **The rock placement order** (`world::surface::rock`). Where young
    lava lies on a body is chosen, not measured: nearest the cones, the
-   highest cone first, then the highest ground. No source gives where
-   young flows lie; the search above found none either.
+   highest cone first, then the highest ground. No study was made of
+   where young flows lie on a body: the order is a choice that puts the
+   lava next to the cones W2 raised.
 3. **Runoff share, α = 0.13** (`science::surface::RUNOFF_SHARE`). The
    Great Salt Lake's value in Huybers, Rupper & Roe (2015), one basin
    used for all. Searched: Mason et al. 1994 (abstract only),
