@@ -19,7 +19,9 @@ mod spin;
 pub mod stand_in;
 pub mod star;
 
-pub use archetype::ArchetypeId;
+pub use archetype::{
+    ArchetypeId, composition as archetype_composition, placement as archetype_placement,
+};
 pub use draw::{Drawn, draw_with};
 pub use engine::{Generated, generate, generate_with};
 pub use error::SystemError;

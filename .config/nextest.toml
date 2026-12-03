@@ -4,18 +4,13 @@
 # test:tier2 and test:heavy pick the profile and check the budget. Tier 1
 # also caps each test (below); tier1-ci is the same cap doubled, for CI.
 
-# Exception: two tests of the system crate run in tier 2 although they
-# live outside crates/regression, because they need system's crate-private
-# helpers (named in the tier1 and tier2 filters). Each takes about 5.6 s
-# since the outer RCE loop (#852), over tier 1's per-test cap.
-
 [profile.default]
 # Shared machine: stay at four threads locally. CI passes
 # --test-threads num-cpus.
 test-threads = 4
 
 [profile.tier1]
-default-filter = "not package(regression) and not (package(system) and (test(=planet::chain_tests::an_asked_composition_reaches_both_paths) or test(=planet::chain_tests::an_asked_obliquity_reaches_both_paths)))"
+default-filter = "not package(regression)"
 junit.path = "junit.xml"
 # A per-test ceiling (#793): a warning at 5 s, the test terminated (so
 # failed) at 10 s. A test over it is sorted (tier 3, merged, reduced or
@@ -29,7 +24,7 @@ inherits = "tier1"
 slow-timeout = { period = "10s", terminate-after = 2 }
 
 [profile.tier2]
-default-filter = "package(regression) or (package(system) and (test(=planet::chain_tests::an_asked_composition_reaches_both_paths) or test(=planet::chain_tests::an_asked_obliquity_reaches_both_paths)))"
+default-filter = "package(regression)"
 junit.path = "junit.xml"
 
 [profile.heavy]
