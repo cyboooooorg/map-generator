@@ -59,7 +59,8 @@ of running it again (#771).
   sourced laws in `families/laws.rs`; each has a `Source:`,
   `Calibration:` or `Definition:`. Orbit laws (Kepler, ice line
   `2.7 au x M / Msun`, Roche floor, mutual Hill spacing, `K50`) are in
-  `science::orbit`.
+  `science::orbit`; the Jupiter to Earth mass ratio that turns a drawn
+  giant into Earth masses is `science::constants::EARTH_MASSES_PER_JUPITER_MASS`.
 - **Spin.** Rocky: Kokubo & Genda's Gaussian spin vector, drawn in units
   of the break-up rate (the obliquity depends on the seed alone); giants
   (ice giants too): a log-uniform fraction of break-up, 0.07 to 0.40;

@@ -15,13 +15,10 @@ use crate::random::{
 };
 use rand_chacha::ChaCha8Rng;
 use science::classes::HOT_GIANT_MAX_PERIOD;
+use science::constants::EARTH_MASSES_PER_JUPITER_MASS;
 use science::orbit::{self, ICE_LINE_OF_THE_SUN};
 use science::units::{AstronomicalUnit, Day, EarthMass, Kilogram, SolarMass};
 use timeline::PlanetClass;
-
-/// Source: one Jupiter mass is 317.8 Earth masses (NASA Jupiter fact
-/// sheet, ratio-to-Earth table; G 3.2, G 4.2).
-pub(crate) const EARTH_MASSES_PER_JUPITER_MASS: f64 = 317.8;
 
 /// Source: the lower bound of Neil & Rogers 2020's mass fit, 0.1 M⊕
 /// (p3; B9).

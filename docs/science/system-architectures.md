@@ -267,6 +267,11 @@ from, with the mass.
 A `Definition:` picks what to draw, never a physical rule. These are the
 choices this draw makes where no source gives one:
 
+- A giant's mass drawn in Jupiter masses becomes Earth masses through
+  the ratio of the IAU 2015 nominal mass parameters, 317.83
+  (`science::constants::EARTH_MASSES_PER_JUPITER_MASS`), the ratio the
+  planet model's heavy-element fit uses too; before system engine 15
+  the draw used NASA's rounded 317.8.
 - Small-planet masses from Neil & Rogers (2020) model 2 (the planet
   interior study recommends model 2 or 3).
 - A compact system takes one mass and scatters each planet's radius by

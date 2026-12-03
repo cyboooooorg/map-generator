@@ -66,4 +66,7 @@ use timeline::EngineVersion;
 /// 14: the table of stellar spectra carries the ultraviolet measured on
 /// nearby dwarfs below 320 nm, and the measured Sun is TSIS-1 HSRS v2
 /// (#877).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(14);
+/// 15: a giant drawn in Jupiter masses turns into Earth masses with
+/// science's ratio of the IAU mass parameters, 317.83, instead of 317.8
+/// (#920): its mass moves by 0.01 %.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(15);
