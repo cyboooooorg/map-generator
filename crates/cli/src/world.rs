@@ -15,11 +15,13 @@ use catalogue::{
     WorldKey,
 };
 use science::koppen::Class;
+use science::surface::Material;
 use science::units::{Day, Metre};
 use system::{ENGINE_VERSION, Inputs};
-use timeline::{BodyState, Code, Designation, EngineVersion, Seed, Timeline};
+use timeline::{BodyState, Code, Designation, EngineVersion, LiquidKind, Seed, Timeline};
 use world::climate::{self, ClimateError, Forcing};
 use world::relief::{self, HEIGHT, SEA};
+use world::surface::{self, LIQUID, LIQUIDS, MATERIAL, SurfaceError};
 use world::{Field, FieldId, Grid, Storage, Values, World};
 
 use crate::args::{GlobalArgs, SystemArgs};
@@ -63,7 +65,14 @@ pub struct WorldCommand {
     /// the summary's `labels` give each code's symbol). The climate fields
     /// exist only for a body with a zonal climate, the precipitation ones
     /// only when it also has a water cycle, the halves' and the class only
-    /// when its temperatures are also within the stored range.
+    /// when its temperatures are also within the stored range. The surface
+    /// fields: `surface.liquid` (the liquid of the sea: 0 on land, then
+    /// 1 water, 2 hydrocarbons, 3 nitrogen, 4 lava), `surface.material`
+    /// (0 sea, 1 ice, 2 regolith, 3 rock, 4 soil, 5 salt, 6 sand),
+    /// `surface.snow-season` (days of snow cover) and `surface.vegetation`
+    /// (cover, 0 to 1); the summary's `labels` name the codes of the first
+    /// two. They exist only for a body with a surface; the snow season
+    /// needs a water cycle and the vegetation also a living biosphere.
     #[arg(long, value_name = "CODE", default_value = HEIGHT, value_parser = parse_field)]
     pub field: FieldId,
     /// The PNG width in pixels, even and above 0; the height is half.
@@ -187,13 +196,38 @@ pub fn command(
 /// The legend's class symbols: the 30 of `climate.koppen`, none for
 /// another field.
 fn labels(field: &FieldId) -> Vec<(f32, &'static str)> {
-    if field.0.as_str() != climate::KOPPEN {
-        return Vec::new();
+    match field.0.as_str() {
+        climate::KOPPEN => Class::ALL
+            .iter()
+            .map(|c| (f32::from(c.code()), c.symbol()))
+            .collect(),
+        MATERIAL => std::iter::once((0.0, "sea"))
+            .chain(
+                Material::ALL
+                    .iter()
+                    .map(|m| (f32::from(m.code()), m.name())),
+            )
+            .collect(),
+        LIQUID => std::iter::once((0.0, "land"))
+            .chain(
+                LIQUIDS
+                    .iter()
+                    .map(|&k| (f32::from(surface::liquid_code(k)), liquid_name(k))),
+            )
+            .collect(),
+        _ => Vec::new(),
     }
-    Class::ALL
-        .iter()
-        .map(|c| (f32::from(c.code()), c.symbol()))
-        .collect()
+}
+
+/// The contract code of a liquid.
+fn liquid_name(kind: LiquidKind) -> &'static str {
+    match kind {
+        LiquidKind::Water => "water",
+        LiquidKind::Hydrocarbons => "hydrocarbons",
+        LiquidKind::Nitrogen => "nitrogen",
+        LiquidKind::Lava => "lava",
+        _ => unreachable!("LIQUIDS lists the liquids the map knows"),
+    }
 }
 
 /// What to build and where to write it.
@@ -311,6 +345,12 @@ where
         _ => Vec::new(),
     };
     let radius = Metre::from(*state.bulk.radius.value());
+    let surface = match surface::Forcing::read(state) {
+        Ok(forcing) => Some(forcing),
+        // A body without a surface keeps its other fields.
+        Err(SurfaceError::NoSurface) => None,
+        Err(error) => return Err(CliError::Surface(error)),
+    };
     let (world, world_cached) = match WorldCache::get(store, &key)? {
         Some(world) => {
             // A world without its climate fields and with a forcing is one
@@ -331,6 +371,7 @@ where
                             &height.values,
                             &sea.values,
                             *state.orbit.period.value(),
+                            None,
                         )?
                         .1,
                     );
@@ -338,6 +379,7 @@ where
             } else {
                 notes.extend(hit_notes(forcing.is_ok(), &world));
             }
+            notes.extend(surface_hit_notes(surface.as_ref(), &world));
             (world, true)
         }
         None => {
@@ -349,6 +391,9 @@ where
                 &relief.height.values,
                 &relief.sea.values,
                 *state.orbit.period.value(),
+                surface
+                    .as_ref()
+                    .map(|surface| (surface, relief.cones.as_slice())),
             )?;
             notes.extend(said);
             let mut world = World::new(grid, key.body, key.keyframe, key.engine, key.world);
@@ -360,6 +405,20 @@ where
                 .map_err(CliError::World)?;
             for (id, field) in climate {
                 world.insert(id, field).map_err(CliError::World)?;
+            }
+            // `layers` stores the liquid with the others; without steps
+            // (no zonal climate) the liquid is all the surface holds.
+            if let Some(surface) = &surface {
+                let id = FieldId(Code::of(LIQUID));
+                if world.field(&id).is_none() {
+                    let Some(Values::U8(sea)) =
+                        world.field(&FieldId(Code::of(SEA))).map(|f| &f.values)
+                    else {
+                        unreachable!("the relief stores its sea mask as u8")
+                    };
+                    let (id, field) = surface::liquid(surface, sea);
+                    world.insert(id, field).map_err(CliError::World)?;
+                }
             }
             WorldCache::put(store, &key, &world)?;
             // The cache stores the fields quantised: export what a later
@@ -419,6 +478,7 @@ fn climate_outcome(
     height: &Values,
     sea: &Values,
     year: Day,
+    surface: Option<(&surface::Forcing, &[f32])>,
 ) -> Result<Outcome, CliError> {
     let forcing = match forcing {
         Ok(forcing) => forcing,
@@ -439,14 +499,15 @@ fn climate_outcome(
         }
         Err(error) => return Err(CliError::Climate(error)),
     };
-    match climate::precipitation(&forcing, grid, radius, height, sea) {
+    let rain = climate::precipitation(&forcing, grid, radius, height, sea);
+    match &rain {
         None => notes.push(ClimateError::NoWaterCycle.to_string()),
         Some(rain) => {
-            let wetness = climate::wetness(&rain);
+            let wetness = climate::wetness(rain);
             let (rain_fields, cells) = climate::precipitation_fields(&wetness);
             fields.extend(rain_fields);
             if let Some(seasons) = &seasons {
-                let halves = climate::halves(&rain, &seasons.summer);
+                let halves = climate::halves(rain, &seasons.summer);
                 fields.extend(climate::half_fields(&halves));
                 fields.push(climate::koppen(seasons, &wetness, &halves, sea));
             }
@@ -454,6 +515,25 @@ fn climate_outcome(
                 notes.push(ClimateError::PrecipitationClamped { cells }.to_string());
             }
         }
+    }
+    if let Some((surface, cones)) = surface {
+        let layers = surface::layers(
+            surface,
+            &forcing,
+            grid,
+            radius,
+            &steps,
+            rain.as_ref(),
+            height,
+            sea,
+            cones,
+        )
+        .map_err(|error| match error {
+            SurfaceError::Climate(error) => CliError::Climate(error),
+            error => CliError::Surface(error),
+        })?;
+        fields.extend(layers.fields);
+        notes.extend(layers.notes);
     }
     Ok((fields, notes))
 }
@@ -485,6 +565,21 @@ fn hit_notes(forcing_read: bool, world: &World) -> Vec<String> {
         }
     }
     notes
+}
+
+/// The surface notes of a world read from the cache: what its stored
+/// fields say about the water cycle and the sea.
+fn surface_hit_notes(surface: Option<&surface::Forcing>, world: &World) -> Vec<String> {
+    let (Some(surface), Some(sea)) = (surface, world.field(&FieldId(Code::of(SEA)))) else {
+        return Vec::new();
+    };
+    let Values::U8(sea) = &sea.values else {
+        unreachable!("the relief stores its sea mask as u8")
+    };
+    let water_cycle = world
+        .field(&FieldId(Code::of(climate::PRECIPITATION_MEAN)))
+        .is_some();
+    surface::notes(surface, water_cycle, sea)
 }
 
 #[cfg(test)]
@@ -636,7 +731,7 @@ mod tests {
         assert_eq!(run.notes, ["world.climate.no-zonal-profile"]);
         let stored = WorldCache::get(&store, &run.key).unwrap().unwrap();
         let codes: Vec<&str> = stored.fields().map(|(id, _)| id.0.as_str()).collect();
-        assert_eq!(codes, [HEIGHT, SEA]);
+        assert_eq!(codes, [HEIGHT, SEA, LIQUID]);
         // A cache hit says it too.
         let again = super::run(
             &store,
@@ -762,6 +857,45 @@ mod tests {
     }
 
     #[test]
+    fn the_material_legend_names_every_code() {
+        let material = labels(&FieldId(Code::of(MATERIAL)));
+        let names: Vec<_> = material.iter().map(|l| l.1).collect();
+        assert_eq!(
+            names,
+            ["sea", "ice", "regolith", "rock", "soil", "salt", "sand"]
+        );
+        assert!(material.iter().enumerate().all(|(i, l)| l.0 == i as f32));
+        let liquid = labels(&FieldId(Code::of(LIQUID)));
+        let names: Vec<_> = liquid.iter().map(|l| l.1).collect();
+        assert_eq!(names, ["land", "water", "hydrocarbons", "nitrogen", "lava"]);
+        assert!(liquid.iter().enumerate().all(|(i, l)| l.0 == i as f32));
+    }
+
+    #[test]
+    fn a_hit_says_the_surface_notes_again() {
+        use science::units::{Day, Fraction, Radian};
+        let forcing = surface::Forcing {
+            liquid: Some(LiquidKind::Water),
+            plants: false,
+            young_lava: Fraction::new(0.0).unwrap(),
+            obliquity: Radian(0.4),
+            year: Day(365.25),
+        };
+        let mut world = rain_world(1e-5, true);
+        let sea = Field {
+            values: Values::U8(vec![1; world.grid().cell_count()]),
+            categorical: true,
+            storage: Storage::Exact,
+        };
+        world.insert(FieldId(Code::of(SEA)), sea).unwrap();
+        assert_eq!(
+            surface_hit_notes(Some(&forcing), &world),
+            ["world.surface.no-plants"]
+        );
+        assert!(surface_hit_notes(None, &world).is_empty());
+    }
+
+    #[test]
     fn the_koppen_legend_names_its_classes() {
         let koppen = labels(&FieldId(Code::of(climate::KOPPEN)));
         assert_eq!(koppen.len(), 30);
@@ -862,6 +996,7 @@ mod tests {
             &relief.height.values,
             &relief.sea.values,
             Day(365.25),
+            None,
         )
     }
 
