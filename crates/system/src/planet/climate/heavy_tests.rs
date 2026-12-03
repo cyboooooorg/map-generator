@@ -1561,6 +1561,7 @@ fn a_snowball_holds_the_co2_its_thermostat_reaches() {
             settle: c,
             state,
             bistable,
+            ..
         } = solve(&inputs, COLD_DRAW).unwrap();
         let Some(b) = bistable else { continue };
         let cap = ClimateBody::new(&inputs, Numerics::DEFAULT)

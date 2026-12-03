@@ -62,6 +62,20 @@ pub(crate) struct Solved {
     pub state: ClimateState,
     /// Its frozen branch, where it is bistable.
     pub bistable: Option<Bistable>,
+    /// Whether `settle` was solved on the frozen branch, at its
+    /// `still_frozen` CO₂ (the draw fell under the chance), whatever the
+    /// state it came to.
+    pub frozen: bool,
+}
+
+impl Solved {
+    /// The CO₂ its climate holds on the frozen branch, its
+    /// `still_frozen`; `None` on the temperate branch.
+    pub(crate) fn frozen_co2(&self) -> Option<Bar> {
+        self.bistable
+            .filter(|_| self.frozen)
+            .map(|b| b.still_frozen)
+    }
 }
 
 /// What an icy start comes to at a given CO₂ ([`frozen_at`]).
@@ -267,16 +281,18 @@ pub(crate) fn solve_with(
 ) -> Result<Solved, InteriorError> {
     let mut body = ClimateBody::new(inputs, *numerics);
     let (warm, bistable) = branches(&mut body)?;
+    let mut frozen = false;
     let (settle, state) = match bistable {
         _ if inputs.runaway && inputs.water.0 > 0.0 => (warm, ClimateState::Runaway),
         Some(b) if draw < b.chance.get() => {
-            let frozen = frozen_at(&mut body, b.still_frozen)?;
-            let state = match (frozen_over(&frozen), b.thaw) {
+            frozen = true;
+            let settle = frozen_at(&mut body, b.still_frozen)?;
+            let state = match (frozen_over(&settle), b.thaw) {
                 (true, Some(_)) => ClimateState::Snowball,
                 (true, None) => ClimateState::Frozen,
                 (false, _) => ClimateState::Temperate,
             };
-            (frozen, state)
+            (settle, state)
         }
         Some(_) => (warm, ClimateState::Temperate),
         None if body.wet() && inputs.plates && frozen_over(&warm) => (warm, ClimateState::Frozen),
@@ -286,5 +302,6 @@ pub(crate) fn solve_with(
         settle,
         state,
         bistable,
+        frozen,
     })
 }

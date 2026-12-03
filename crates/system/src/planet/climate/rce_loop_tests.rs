@@ -1,10 +1,12 @@
 //! Tier 1: the upper atmosphere's loop on Mars, the cheapest air of the
 //! reference planets, and its oscillation rule.
 
-use super::branches::solve;
+use super::branches::{Bistable, Solved, solve};
 use super::fixture::mars;
 use super::rce_loop::{LoopEnd, oscillates, upper_loop, upper_loop_with};
 use super::settle_tests::{MARS_SURFACE, MARS_WINDOW};
+use science::units::{Bar, Fraction};
+use timeline::ClimateState;
 
 /// Definition: a snowball draw over any chance, 1: never frozen where a
 /// temperate branch exists.
@@ -43,4 +45,33 @@ fn mars_settles_under_its_upper_air() {
     assert!(looped.upper.is_some());
     let t = looped.solved.settle.temperature.0;
     assert!((t - MARS_SURFACE.0).abs() <= MARS_WINDOW.0, "{t} K");
+}
+
+/// Definition: a frozen branch's CO₂, bar: froze with, still frozen,
+/// thawed.
+const BRANCH_CO2: [f64; 3] = [1e-3, 2e-3, 3e-3];
+
+#[test]
+fn the_frozen_branch_holds_its_co2_whatever_its_state() {
+    let [froze, still_frozen, thaw] = BRANCH_CO2.map(Bar);
+    // The frozen branch's climate that thawed is Temperate, and still
+    // holds the branch's CO₂; the warm one holds none, whatever its state.
+    let frozen = Solved {
+        state: ClimateState::Temperate,
+        bistable: Some(Bistable {
+            froze,
+            still_frozen,
+            thaw: Some(thaw),
+            chance: Fraction::new(1.0).unwrap(),
+        }),
+        frozen: true,
+        ..solve(&mars(), WARM_DRAW).unwrap()
+    };
+    assert_eq!(frozen.frozen_co2(), Some(still_frozen));
+    let warm = Solved {
+        state: ClimateState::Snowball,
+        frozen: false,
+        ..frozen
+    };
+    assert_eq!(warm.frozen_co2(), None);
 }

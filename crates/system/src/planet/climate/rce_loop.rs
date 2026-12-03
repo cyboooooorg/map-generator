@@ -19,7 +19,6 @@ use science::radiation::rce::{RceFailure, solve_rce};
 use science::radiation::upper::UpperProfile;
 use science::units::Kelvin;
 use science::water::CRITICAL_POINT_TEMPERATURE;
-use timeline::ClimateState;
 
 /// How the loop ended.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -150,10 +149,7 @@ pub(crate) fn upper_loop_observed(
     };
     let mut solved = solved;
     let mut body = ClimateBody::new(inputs, Numerics::DEFAULT);
-    body.co2 = match (solved.state, solved.bistable) {
-        (ClimateState::Snowball | ClimateState::Frozen, Some(b)) => Some(b.still_frozen),
-        _ => None,
-    };
+    body.co2 = solved.frozen_co2();
     let emissivity = solved.settle.emissivity;
     let gases_of = |body: &mut ClimateBody, air: &Weights, t: Kelvin| {
         if body.wet() {
