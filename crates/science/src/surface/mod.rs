@@ -11,7 +11,11 @@
 mod condense;
 mod cover;
 mod liquids;
+mod thornthwaite;
+mod vegetation;
 
 pub use condense::*;
 pub use cover::*;
 pub use liquids::*;
+pub use thornthwaite::*;
+pub use vegetation::*;
