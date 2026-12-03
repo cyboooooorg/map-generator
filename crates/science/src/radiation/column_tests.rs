@@ -1101,10 +1101,13 @@ const LEVEL_SHARE: f64 = 1e-12;
 /// there, the switch being the first level at or above the tropopause
 /// where the adiabat plus the excess is no warmer than the profile.
 /// Returns the switch's index and the index of the first level at or
-/// above the tropopause.
+/// above the tropopause. The excess is read in σ, as the code reads it
+/// ([`UpperProfile::excess_in_sigma`]): the oracle restates the code's
+/// rule and cites no source.
 fn check_switch(surface_k: f64, upper: &UpperProfile) -> (usize, usize) {
     let adiabat = column_under(surface_k, None);
     let column = column_under(surface_k, Some(upper));
+    let ground = adiabat[0].p;
     let tropopause = upper.tropopause().0.0;
     let first = adiabat
         .iter()
@@ -1113,7 +1116,7 @@ fn check_switch(surface_k: f64, upper: &UpperProfile) -> (usize, usize) {
     let switch = (first..adiabat.len())
         .find(|&i| {
             let l = &adiabat[i];
-            l.t + upper.excess_at(l.p) <= upper.at(l.p)
+            l.t + upper.excess_in_sigma(l.p, ground) <= upper.at(l.p)
         })
         .expect("a switch");
     for (i, (a, c)) in adiabat.iter().zip(&column).enumerate() {
@@ -1124,7 +1127,7 @@ fn check_switch(surface_k: f64, upper: &UpperProfile) -> (usize, usize) {
             a.p
         );
         let expected = if i < switch {
-            a.t + upper.excess_at(a.p)
+            a.t + upper.excess_in_sigma(a.p, ground)
         } else {
             upper.at(a.p)
         };
@@ -1422,6 +1425,38 @@ fn a_cold_point_too_cold_for_the_floor_holds_its_saturation() {
         assert!(
             (water / saturation - 1.0).abs() < LEVEL_SHARE,
             "{water} against {saturation}"
+        );
+    }
+}
+
+/// Definition: a cold point (bar, K) high and cold enough that the
+/// humidity law gives less than the floor under the switch while the ice
+/// there holds more.
+const HIGH_COLD_POINT: (f64, f64) = (0.05, 190.0);
+
+#[test]
+fn the_floor_holds_under_the_switch_where_the_law_gives_less() {
+    let upper = cold_point_profile(HIGH_COLD_POINT);
+    let (switch, _) = check_switch(EARTH_SURFACE_K, &upper);
+    let gases = earth_upper_air(EARTH_SURFACE_K);
+    let dry = PartialPressures { h2o: 0.0, ..gases }.molar_mass();
+    let floor = MANABE_WETHERALD_FLOOR * dry / H2O_MOLAR_MASS;
+    // Without a profile, the level under the switch holds the humidity law.
+    let law = column_under(EARTH_SURFACE_K, None)[switch - 1].water;
+    let column = column_under(EARTH_SURFACE_K, Some(&upper));
+    let rule = |l: &UpperLevel| floor.min(vapour_saturation_bar(l.t).min(l.p) / l.p);
+    let (under, at) = (&column[switch - 1], &column[switch]);
+    assert!(
+        law < floor && rule(under) == floor,
+        "law {law}, floor {floor}"
+    );
+    for level in [under, at] {
+        assert!(
+            (level.water / rule(level) - 1.0).abs() < LEVEL_SHARE,
+            "{} bar: {} against {}",
+            level.p,
+            level.water,
+            rule(level)
         );
     }
 }

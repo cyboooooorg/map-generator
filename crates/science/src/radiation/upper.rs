@@ -150,6 +150,15 @@ impl UpperProfile {
         e[i] + share(p[i], p[i + 1], p_bar) * (e[i + 1] - e[i])
     }
 
+    /// [`UpperProfile::excess_at`] for a level at `p_bar` of a column over
+    /// a ground at `surface_bar` (both bar), read in `σ = p / p_s` against
+    /// the profile's own ground, as [`UpperProfile::reaches_tropopause`]:
+    /// a column whose surface pressure moves keeps reading the same level
+    /// of the profile (Wiki study 49 § 4).
+    pub fn excess_in_sigma(&self, p_bar: f64, surface_bar: f64) -> f64 {
+        self.excess_at(p_bar / surface_bar * self.surface().0)
+    }
+
     /// The pressure of the ground the profile was solved over, its first
     /// level's.
     pub fn surface(&self) -> Bar {
@@ -181,6 +190,80 @@ impl UpperProfile {
     /// The cold point: its pressure and temperature.
     pub fn cold_point(&self) -> (Bar, Kelvin) {
         (Bar(self.cold.0), Kelvin(self.cold.1))
+    }
+
+    /// This profile pulled toward `previous` for the outer loop's
+    /// relaxation: on `self`'s levels, `T = T_prev(σ) + weight (T_self −
+    /// T_prev(σ))`, with `T_prev(σ)` the previous profile read at the same
+    /// `σ = p / p_s` of its own ground (the upper levels' temperatures and
+    /// the excess under the tropopause alike). A level on the other side
+    /// of the previous profile's tropopause is relaxed too, toward what the
+    /// previous profile holds there: its tropopause's temperature under it
+    /// ([`UpperProfile::at`]), no excess above it
+    /// ([`UpperProfile::excess_at`]). `self`'s adiabat is kept: it is the
+    /// adiabat of the new surface. Where `σ` lies above the previous
+    /// profile's top level, `self`'s temperature is kept. The cold point is
+    /// found again on the relaxed temperatures.
+    pub fn relaxed(&self, previous: &UpperProfile, weight: f64) -> UpperProfile {
+        let (own_ground, ground) = (self.surface().0, previous.surface().0);
+        let blend = |new: f64, old: f64| old + weight * (new - old);
+        let top = previous.pressure_bar[previous.pressure_bar.len() - 1];
+        // The pressure at the same σ on the previous profile, if it holds it.
+        let on_previous = |p: f64| {
+            let at = p / own_ground * ground;
+            (at >= top * (1.0 - SIGMA_ROUNDING)).then_some(at)
+        };
+        let mut relaxed = self.clone();
+        for (p, t) in self.pressure_bar.iter().zip(&mut relaxed.temperature_k) {
+            if let Some(at) = on_previous(*p) {
+                *t = blend(*t, previous.at(at));
+            }
+        }
+        for (p, e) in self.under_bar.iter().zip(&mut relaxed.excess_k) {
+            if let Some(at) = on_previous(*p) {
+                *e = blend(*e, previous.excess_at(at));
+            }
+        }
+        let (p, t) = (&relaxed.pressure_bar, &relaxed.temperature_k);
+        let mut cold = 0;
+        while cold + 1 < t.len() && t[cold + 1] < t[cold] {
+            cold += 1;
+        }
+        relaxed.cold = (p[cold], t[cold]);
+        relaxed
+    }
+
+    /// The move, K, of each of `self`'s levels from `previous`, from the
+    /// ground up (the excess under the tropopause, then the temperatures
+    /// above it), `previous` read at the same `σ = p / p_s` as
+    /// [`UpperProfile::relaxed`] reads it. A level under `self`'s
+    /// tropopause that the previous profile holds above its own moves by
+    /// the temperature `self` holds there ([`UpperProfile::at`], its
+    /// tropopause's) against the previous one's, as an excess cannot be
+    /// read against a temperature: a tropopause that moves a level moves
+    /// that level either way. A level above the previous profile's top
+    /// counts as not moved, as `relaxed` keeps it.
+    pub fn moves(&self, previous: &UpperProfile) -> Vec<f64> {
+        // A weight of 0 reads `previous` at each of `self`'s levels.
+        let read = self.relaxed(previous, 0.0);
+        let (own_ground, ground) = (self.surface().0, previous.surface().0);
+        let under = self
+            .under_bar
+            .iter()
+            .zip(self.excess_k.iter().zip(&read.excess_k))
+            .map(|(&p, (new, old))| {
+                if previous.reaches_tropopause(p, own_ground) {
+                    (self.at(p) - previous.at(p / own_ground * ground)).abs()
+                } else {
+                    (new - old).abs()
+                }
+            });
+        let upper = self
+            .temperature_k
+            .iter()
+            .zip(&read.temperature_k)
+            .map(|(new, old)| (new - old).abs());
+        under.chain(upper).collect()
     }
 
     /// A hash of the bits of every level, for the column's cache key: the

@@ -4,7 +4,7 @@ use super::*;
 use crate::{ArchetypeId, Trial, TrialOutcome};
 use rand_chacha::ChaCha8Rng;
 use rand_core::SeedableRng;
-use science::constants::AGE_OF_UNIVERSE;
+use science::constants::{AGE_OF_UNIVERSE, EARTH_MASSES_PER_JUPITER_MASS};
 use science::stellar::life;
 use science::units::{
     Degree, Dex, EarthFlux, EarthMass, EarthRadius, Fraction, Gyr, JoulePerSquareMetre, Kelvin,

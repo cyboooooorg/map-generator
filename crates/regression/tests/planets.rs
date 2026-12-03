@@ -20,12 +20,15 @@ use science::surface::ICE_LINE_TEMPERATURE;
 use science::units::{Gyr, Kelvin, Metre, Second};
 use serde_json::{Value, json};
 use system::planet::{ALBEDO_TOLERANCE_K, Chain, is_giant, model};
-use system::{ArchetypeId, ENGINE_VERSION, Placement, generate_with};
+use system::{
+    ArchetypeId, ENGINE_VERSION, Placement, archetype_composition, archetype_placement,
+    generate_with,
+};
 use timeline::fixtures::earth_like_fixture;
 use timeline::{
     Biosphere, BodyState, CauseGraph, Code, Designation, IceEdge, Keyframe, LiquidKind, Node,
-    NodeId, NodeValue, NodeValueOf, Origin, PRECIPITATION_MARGIN, PlanetState, SEASON_STEPS, Seed,
-    SystemNumber, Timeline, Trace, ZONAL_BANDS, ZonalClimate,
+    NodeId, NodeValue, NodeValueOf, Origin, PRECIPITATION_MARGIN, PlanetState, Provenance,
+    SEASON_STEPS, Seed, SystemNumber, Timeline, Trace, ZONAL_BANDS, ZonalClimate,
 };
 use world::climate::{
     BAND_WIDTH, ClimateError, Forcing, SEA_ICE, TEMPERATURE_RANGE, band_value, fields, halves,
@@ -92,6 +95,7 @@ fn the_reference_planets() {
     every_reference_planet_is_modelled();
     every_trial_seed_is_unique();
     the_earth_like_reference_has_a_surface();
+    the_asked_earth_like_reaches_both_paths();
     the_obliquity_class_of_read_is_the_placements();
     the_draw_class_is_the_state_class();
     every_reference_placement_carries_its_chain();
@@ -190,19 +194,22 @@ fn every_land_cell_has_a_class() {
 /// trial; before it, the stand-in classifier and spins from the body
 /// seed). Re-pinned for engine 6 (#796: the thresholds and the fixed point
 /// read the energy balance's ice extent, so references 4 and 7 moved).
+/// Re-pinned for system engine 15 (#920: a giant drawn in Jupiter masses
+/// uses the ratio 317.83 instead of 317.8, so every reference that draws
+/// one moved).
 /// Pinned from a local macOS run: CI runs on Linux only on pull
 /// requests. macOS and Linux gave the same values for the stand-in
 /// digests (PR #629); if their libm differs by an ulp and flips a
 /// threshold of the draw, split this table per `target_os`.
 const EXPECTED: [u64; 8] = [
-    7626336777444637389,
-    8737319115274722860,
-    7124112249129409937,
-    7803782532846774245,
-    7590059253716574365,
+    12195463808692147773,
+    687600382345501732,
+    18138787488980420263,
+    2767247942530894283,
+    15900232453967403358,
     6233997479138571296,
     1667836057336647156,
-    10466620500757705813,
+    9958189402077440598,
 ];
 
 /// The digests of the reference systems match the table. A change means
@@ -410,6 +417,43 @@ fn the_earth_like_reference_has_a_surface() {
         state.class
     );
     assert_eq!(state.envelope_fraction.value().get(), 0.0);
+}
+
+/// An asked earth-like reaches both paths (moved from the system crate's
+/// tier 1, where its climate part took 5.6 s since the outer RCE loop,
+/// #852): the state holds the archetype's composition and obliquity as
+/// input leaves of its keyframe's graph, and `class_of`'s read of the
+/// trial agrees with the state on the class and has an obliquity.
+fn the_asked_earth_like_reaches_both_paths() {
+    let earth_like = ArchetypeId(Code::of("earth-like"));
+    let composition = archetype_composition(&earth_like).expect("earth-like asks a composition");
+    let asked_obliquity = archetype_placement(&earth_like)
+        .and_then(|p| p.obliquity)
+        .expect("earth-like asks an obliquity");
+    let (r, placement, state, graph) = planets()
+        .find(|(.., placement, _, _)| placement.trial.archetype.as_ref() == Some(&earth_like))
+        .map(|(_, r, placement, state, graph)| (r, placement, state, graph))
+        .expect("reference 7 asks an earth-like");
+    let input = |id: NodeId| graph.node(id).unwrap().origin == Origin::Leaf(Provenance::Input);
+    for (leaf, asked) in [
+        (
+            state.composition.core_mass_fraction,
+            composition.core_mass_fraction,
+        ),
+        (state.composition.water_fraction, composition.water_fraction),
+        (state.envelope_fraction, composition.envelope_fraction),
+    ] {
+        assert_eq!(Some(leaf.value().get()), asked);
+        assert!(input(leaf.node()), "{leaf:?}");
+    }
+    assert_eq!(state.spin.obliquity.value().0, asked_obliquity.0);
+    assert!(input(state.spin.obliquity.node()));
+    let reads = reads_of(r, placement);
+    assert!(!reads.is_empty());
+    for read in reads {
+        assert_eq!(read.read.outcome.class, *state.class.value());
+        assert!(read.read.obliquity.is_some());
+    }
 }
 
 fn the_obliquity_class_of_read_is_the_placements() {

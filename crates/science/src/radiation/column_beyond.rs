@@ -45,6 +45,7 @@ use super::super::rayleigh::rayleigh_depth_550;
 use super::super::shortwave::{LevelAbsorption, SHORTWAVE};
 use super::super::spectrum::{self, DIFFUSIVITY, G, SPECTRUM_TOP_CM};
 use super::super::starlight::{self, band_edge_m, rayleigh_scale};
+use super::sweep::{LevelFluxes, StreamWork, Streams, sweep_streams};
 use super::{Column, NEGLIGIBLE, OPAQUE};
 use crate::constants::STEFAN_BOLTZMANN;
 
@@ -113,6 +114,12 @@ pub(super) struct Workspace {
     out: Vec<f64>,
     seen_above: Vec<f64>,
     out_above: Vec<f64>,
+    /// [`level_fluxes`]'s: each level's Planck flux per interval, each
+    /// layer's slant depths.
+    levels_planck: Vec<f64>,
+    layers_co2: Vec<f64>,
+    layers_water: Vec<f64>,
+    layers_smooth: Vec<f64>,
 }
 
 impl Workspace {
@@ -130,6 +137,10 @@ impl Workspace {
             out: Vec::new(),
             seen_above: Vec::new(),
             out_above: Vec::new(),
+            levels_planck: Vec::new(),
+            layers_co2: Vec::new(),
+            layers_water: Vec::new(),
+            layers_smooth: Vec::new(),
         }
     }
 }
@@ -154,21 +165,17 @@ pub(super) fn beyond(column: &Column, ws: &mut Workspace) -> f64 {
     sent(column, ws).total
 }
 
-/// [`beyond`], with the ground's share of it.
-pub(super) fn sent(column: &Column, ws: &mut Workspace) -> Sent {
-    let Edges {
-        edges,
-        first_bin,
-        visible_from,
-    } = &*EDGES;
-    let (first_bin, visible_from) = (*first_bin, *visible_from);
+/// The intervals of [`EDGES`] that `column` sums: all but the last ones
+/// whose flux at its warmest level, with the rest past them, is
+/// negligible ([`NEGLIGIBLE`]); with the ground's Planck flux on every
+/// interval in `ws.ground`.
+fn summed(column: &Column, ws: &mut Workspace) -> usize {
+    let edges = &EDGES.edges;
     let len = edges.len();
     for v in [&mut ws.planck, &mut ws.planck_below, &mut ws.ground] {
         v.resize(len, 0.0);
     }
     let warmest = column.temperature.iter().copied().fold(0.0, f64::max);
-    // The intervals summed: all but the last ones whose flux at the
-    // warmest level, with the rest past them, is negligible.
     spectrum::planck_over(warmest, edges, &mut ws.planck);
     let floor = NEGLIGIBLE * STEFAN_BOLTZMANN * warmest.powi(4);
     let mut summed = len;
@@ -178,10 +185,28 @@ pub(super) fn sent(column: &Column, ws: &mut Workspace) -> Sent {
         summed -= 1;
     }
     spectrum::planck_over(ground_k(column), edges, &mut ws.ground);
-    let left_out: f64 = ws.ground[summed..]
+    summed
+}
+
+/// The ground's light in the intervals `column` leaves out (from
+/// `summed`), clear, W/m².
+fn left_out(column: &Column, summed: usize, ws: &Workspace) -> f64 {
+    ws.ground[summed..]
         .iter()
         .map(|b| column.ground_sent(*b, 1.0))
-        .sum();
+        .sum()
+}
+
+/// [`beyond`], with the ground's share of it.
+pub(super) fn sent(column: &Column, ws: &mut Workspace) -> Sent {
+    let Edges {
+        edges,
+        first_bin,
+        visible_from,
+    } = &*EDGES;
+    let (first_bin, visible_from) = (*first_bin, *visible_from);
+    let summed = summed(column, ws);
+    let left_out = left_out(column, summed, ws);
     let nir = summed.min(visible_from);
     let (air, air_cloud, nir_ground) = near_infrared(column, &edges[..=nir], first_bin, ws);
     let (light, light_cloud) = visible(column, edges, visible_from, summed, ws);
@@ -193,6 +218,139 @@ pub(super) fn sent(column: &Column, ws: &mut Workspace) -> Sent {
         total: blend(air, air_cloud) + blend(light, light_cloud) + left_out,
         ground: nir_ground + light + left_out,
     }
+}
+
+/// What `column` sends past [`SPECTRUM_TOP_CM`] at every level, added to
+/// `out.up` and `out.down` ([`super::sweep`]): the near infrared's
+/// intervals swept up and down per stream, each stream a pair of CO₂'s
+/// and water's g-points (the random overlap of [`beyond`] written as the
+/// product it is), the continua with them, on [`beyond`]'s layer depths
+/// and Planck fluxes and under the sweep's cloud screen; the scattering
+/// part's net flux, which neither emits nor absorbs in the air, the
+/// same at every level ([`beyond`]'s, clear under the cloud's layer and
+/// screened above it) and counted upward; the intervals left out, the
+/// ground's, clear. Returns what leaves the top: [`beyond`]'s, to
+/// rounding (the test `the_tail_at_every_level_is_beyond_s`).
+pub(super) fn level_fluxes(
+    column: &Column,
+    ws: &mut Workspace,
+    streams: &mut StreamWork,
+    layers: &mut Vec<f64>,
+    out: &mut LevelFluxes,
+) -> f64 {
+    let Edges {
+        edges,
+        first_bin,
+        visible_from,
+    } = &*EDGES;
+    let (first_bin, visible_from) = (*first_bin, *visible_from);
+    let summed = summed(column, ws);
+    let left_out = left_out(column, summed, ws);
+    let nir = summed.min(visible_from);
+    let n = column.top();
+    let mut top = left_out;
+    if nir > 0 {
+        let table = &*SHORTWAVE;
+        let w = table.weights;
+        let parts = nir;
+        let near = &edges[..=nir];
+        let bins = first_bin..first_bin + parts;
+        ws.rate.resize(bins.clone());
+        ws.rate_below.resize(bins);
+        // Each level's Planck flux per interval, and each layer's slant
+        // depths per g-point of CO₂ and of water and of the continua.
+        ws.levels_planck.resize((n + 1) * (parts + 1), 0.0);
+        ws.layers_co2.resize(n * parts * G, 0.0);
+        ws.layers_water.resize(n * parts * G, 0.0);
+        ws.layers_smooth.resize(n * parts, 0.0);
+        for i in 0..=n {
+            let at = &mut ws.levels_planck[i * (parts + 1)..(i + 1) * (parts + 1)];
+            spectrum::planck_over(column.temperature[i], near, at);
+        }
+        ws.rate_below.fill(table, &column.level(0));
+        for j in 0..n {
+            ws.rate.fill(table, &column.level(j + 1));
+            let slant = DIFFUSIVITY * column.span(j);
+            let layer = |depth: &mut [f64], top: &[f32], bottom: &[f32]| {
+                for ((d, a), b) in depth.iter_mut().zip(top).zip(bottom) {
+                    *d = slant * spectrum::log_mean(f64::from(*a), f64::from(*b));
+                }
+            };
+            let g = j * parts * G..(j + 1) * parts * G;
+            layer(
+                &mut ws.layers_co2[g.clone()],
+                &ws.rate.co2,
+                &ws.rate_below.co2,
+            );
+            layer(
+                &mut ws.layers_water[g],
+                &ws.rate.water,
+                &ws.rate_below.water,
+            );
+            layer(
+                &mut ws.layers_smooth[j * parts..(j + 1) * parts],
+                &ws.rate.smooth,
+                &ws.rate_below.smooth,
+            );
+            std::mem::swap(&mut ws.rate, &mut ws.rate_below);
+        }
+        // `rate_below` is now the top level's: the uniform air above it,
+        // half its rate.
+        let points = G * G;
+        let weight: Vec<f64> = (0..points).map(|c| w[c / G] * w[c % G]).collect();
+        layers.resize(n * points, 0.0);
+        let mut above = vec![0.0; points];
+        let through = |co2: &[f64], water: &[f64], smooth: f64, into: &mut [f64]| {
+            for (c, t) in into.iter_mut().enumerate() {
+                *t = (-(co2[c / G] + water[c % G] + smooth)).exp();
+            }
+        };
+        for b in 0..parts {
+            let p = b * G..(b + 1) * G;
+            for j in 0..n {
+                let g = j * parts * G + b * G..j * parts * G + (b + 1) * G;
+                through(
+                    &ws.layers_co2[g.clone()],
+                    &ws.layers_water[g],
+                    ws.layers_smooth[j * parts + b],
+                    &mut layers[j * points..(j + 1) * points],
+                );
+            }
+            let half = |r: &[f32]| -> Vec<f64> {
+                r.iter()
+                    .map(|r| DIFFUSIVITY * 0.5 * f64::from(*r))
+                    .collect()
+            };
+            through(
+                &half(&ws.rate_below.co2[p.clone()]),
+                &half(&ws.rate_below.water[p]),
+                DIFFUSIVITY * spectrum::smooth_above(f64::from(ws.rate_below.smooth[b])),
+                &mut above,
+            );
+            let planck = &ws.levels_planck;
+            top += sweep_streams(
+                &Streams {
+                    weight: &weight,
+                    layers: &layers[..n * points],
+                    above: &above,
+                    planck: &|i| planck[i * (parts + 1) + b],
+                    cloud: column.cloud,
+                },
+                streams,
+                out,
+            );
+        }
+    }
+    let (light, light_cloud) = visible(column, edges, visible_from, summed, ws);
+    let screened = match (column.cloud, light_cloud) {
+        (Some(cloud), Some(sent)) => light - cloud.weight * (light - sent),
+        _ => light,
+    };
+    for (i, up) in out.up.iter_mut().enumerate() {
+        let above_cloud = column.cloud.is_some_and(|c| i > c.layer);
+        *up += left_out + if above_cloud { screened } else { light };
+    }
+    top + screened
 }
 
 /// The temperature, K, of `column`'s ground.
@@ -247,6 +405,7 @@ fn near_infrared(
         out,
         seen_above,
         out_above,
+        ..
     } = ws;
     let (mut planck, mut planck_below) = (&mut planck[..edges_len], &mut planck_below[..edges_len]);
     let through = |co2: &[f64], water: &[f64], smooth: &[f64], b: usize| {

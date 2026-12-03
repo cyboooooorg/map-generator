@@ -13,6 +13,7 @@ use super::classify::classify;
 use super::climate::Rotation;
 use super::climate::branches::{Bistable, Solved, solve};
 use super::climate::fixture::{EARTH_OBLIQUITY, MARS_OBLIQUITY, TITAN_OBLIQUITY, rotation};
+use super::climate::rce_loop::{LoopEnd, Looped};
 use super::climate::record::{Climate, record, record_hides_surface, sea_share};
 use super::climate::{ClimateInputs, Light, Numerics};
 use super::codes;
@@ -557,7 +558,13 @@ fn an_oxygen_air_records_its_ozone() {
     surface.atmosphere.partial.insert(Gas::O2, o2);
     let inputs = ClimateInputs::of(&bare, &rot, Bar(0.0)).unwrap();
     let solved = solve(&inputs, DRAW).unwrap();
-    let c = record(&solved, &inputs, &bare, &rot, DRAW, &mut trace).unwrap();
+    let looped = Looped {
+        solved,
+        upper: None,
+        passes: 0,
+        end: LoopEnd::Skipped,
+    };
+    let c = record(&looped, &inputs, &bare, &rot, DRAW, &mut trace).unwrap();
     let ozone = nodes_of(&trace, codes::CLIMATE_OZONE_COLUMN);
     assert_eq!(ozone.len(), bare.trial.sources.len());
     let star = bare
@@ -604,7 +611,13 @@ fn an_unreachable_thaw_records_no_infinity() {
         }),
         ..solve(&inputs, DRAW).unwrap()
     };
-    let c = record(&solved, &inputs, &bare, &rot, DRAW, &mut trace).unwrap();
+    let looped = Looped {
+        solved,
+        upper: None,
+        passes: 0,
+        end: LoopEnd::Skipped,
+    };
+    let c = record(&looped, &inputs, &bare, &rot, DRAW, &mut trace).unwrap();
     let nodes = c.snowball.as_ref().expect("a bistable body");
     assert_eq!(*nodes.froze.value(), FROZE);
     assert!(!nodes.thaws.value());

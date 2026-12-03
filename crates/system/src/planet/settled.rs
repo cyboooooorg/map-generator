@@ -21,6 +21,7 @@ use super::bare::{Ground, formed};
 use super::climate::ClimateInputs;
 use super::climate::Rotation;
 use super::climate::branches::solve;
+use super::climate::rce_loop::upper_loop;
 use super::climate::record::{
     Climate, record, record_boils, record_hides_surface, record_titan_like,
 };
@@ -34,6 +35,7 @@ use super::interior::{InteriorError, steam_interior};
 use super::water::{boiled, recondensed, water};
 #[cfg(test)]
 use crate::Trial;
+use science::radiation::upper::UpperProfile;
 use science::units::Bar;
 #[cfg(test)]
 use timeline::Seed;
@@ -84,6 +86,9 @@ pub(super) struct Run {
     pub inputs: ClimateInputs,
     /// The settled state the solver found, which [`verdict`] reads.
     pub settle: Settle,
+    /// The upper profile the climate settled under ([`upper_loop`]),
+    /// which [`verdict`] reads; `None`: the column's own.
+    pub upper: Option<UpperProfile>,
     /// Whether its air held its CO2 back (the fallback's choice).
     pub hold_back: bool,
 }
@@ -304,7 +309,7 @@ pub(super) fn run(
 ) -> Result<Run, InteriorError> {
     let ground = surface_pass(formed, water, None, trace)?;
     let held = bare_air(&ground, true, trace)?;
-    let (climate, inputs, settle) = climate_of(&held, rotation, draw, trace)?;
+    let (climate, inputs, settle, upper) = climate_of(&held, rotation, draw, trace)?;
     let surface = held.surface.as_ref().expect("a ground has a surface");
     let keeps_held = !*surface.reducing.value()
         || *record_titan_like(&climate, &settle.air, &surface.reducing, trace)?.value();
@@ -314,31 +319,39 @@ pub(super) fn run(
             climate,
             inputs,
             settle,
+            upper,
             hold_back: true,
         });
     }
     let bare = bare_air(&ground, false, trace)?;
-    let (climate, inputs, settle) = climate_of(&bare, rotation, draw, trace)?;
+    let (climate, inputs, settle, upper) = climate_of(&bare, rotation, draw, trace)?;
     Ok(Run {
         bare,
         climate,
         inputs,
         settle,
+        upper,
         hold_back: false,
     })
 }
 
 /// The run's verdict: [`boils`] of its settled state (its air, Bond
 /// albedo and emissivity, read from the solver's [`Settle`], not solved
-/// again; a regulated climate is judged too), recorded
-/// ([`record_boils`]).
+/// again, on the upper profile it settled under; a regulated climate is
+/// judged too), recorded ([`record_boils`]).
 ///
 /// # Errors
 ///
 /// The errors of the trace.
 pub(super) fn verdict(run: &Run, trace: &mut Trace) -> Result<Traced<bool>, InteriorError> {
     let s = &run.settle;
-    let verdict = boils(&run.inputs, &s.air, s.bond_albedo, s.emissivity);
+    let verdict = boils(
+        &run.inputs,
+        &s.air,
+        s.bond_albedo,
+        s.emissivity,
+        run.upper.as_ref(),
+    );
     record_boils(&run.climate, &run.bare, verdict, trace)
 }
 
@@ -375,9 +388,10 @@ pub(super) fn after_boil(
     }
 }
 
-/// The climate of `bare` under `rotation`: solved ([`solve`]) and recorded
-/// ([`record`]), with the inputs it was solved from and the settled state
-/// the solver found. `ClimateInputs::of` takes no SO2 frost: the volcanic
+/// The climate of `bare` under `rotation`: solved ([`solve`]), looped
+/// under its upper air ([`upper_loop`]) and recorded ([`record`]), with
+/// the inputs it was solved from, the settled state the solver found and
+/// the upper profile it settled under. `ClimateInputs::of` takes no SO2 frost: the volcanic
 /// SO2 frost has no port (#678).
 ///
 /// # Errors
@@ -389,9 +403,9 @@ pub(crate) fn climate_of(
     rotation: &Rotation,
     draw: f64,
     trace: &mut Trace,
-) -> Result<(Climate, ClimateInputs, Settle), InteriorError> {
+) -> Result<(Climate, ClimateInputs, Settle, Option<UpperProfile>), InteriorError> {
     let inputs = ClimateInputs::of(bare, rotation, Bar(0.0)).expect("a ground has a surface");
-    let solved = solve(&inputs, draw)?;
-    let climate = record(&solved, &inputs, bare, rotation, draw, trace)?;
-    Ok((climate, inputs, solved.settle))
+    let looped = upper_loop(&inputs, solve(&inputs, draw)?);
+    let climate = record(&looped, &inputs, bare, rotation, draw, trace)?;
+    Ok((climate, inputs, looped.solved.settle, looped.upper))
 }

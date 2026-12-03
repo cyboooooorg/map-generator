@@ -7,16 +7,18 @@ use super::*;
 use crate::constants::{EARTH_MEAN_RADIUS, SOLAR_EFFECTIVE_TEMPERATURE, STANDARD_GRAVITY};
 use crate::habitable::OCEAN_MASS;
 use crate::radiation::clouds::cloud_cover;
-use crate::radiation::column::{Levels, Profile, STEAM_MAX_BAR, levels, skin_profile};
+use crate::radiation::column::{
+    Levels, Profile, STEAM_MAX_BAR, levels, skin_profile, skin_temperature,
+};
 use crate::radiation::gases::{H2O_MOLAR_MASS, PartialPressures};
 use crate::radiation::ozone::{EARTH_OZONE_COLUMN, ozone_column};
 use crate::radiation::rayleigh::rayleigh_depth_550;
 use crate::radiation::shortwave::{Air, Budget, Paths};
 use crate::radiation::starlight::{BANDS, SOLAR_METALLICITY, SPECTRA, measured_sun, star_bands};
 use crate::radiation::test_points::{
-    EARTH_AIR, EARTH_GROUND_ALBEDO, EARTH_INCOMING_W_M2, EARTH_SURFACE_K, TITAN_GRAVITY,
-    TITAN_SURFACE_AIR, TITAN_SURFACE_K, VENUS_GRAVITY, VENUS_PRESSURE_BAR, VENUS_SURFACE_K,
-    earth_ice,
+    EARTH_AIR, EARTH_GROUND_ALBEDO, EARTH_INCOMING_W_M2, EARTH_SURFACE_K, TITAN_EFFECTIVE_K,
+    TITAN_GRAVITY, TITAN_SURFACE_AIR, TITAN_SURFACE_K, VENUS_GRAVITY, VENUS_PRESSURE_BAR,
+    VENUS_SURFACE_K, earth_ice,
 };
 use crate::surface::{Ice, RELATIVE_HUMIDITY, cover, ground_albedo};
 use crate::units::{Bar, Degree, Dex, DobsonUnit, Radian};
@@ -964,8 +966,49 @@ fn the_upper_light_closes_on_its_budget() {
     assert!(light.absorbed.iter().all(|a| *a >= -1e-12), "{light:?}");
     let sum: f64 = light.absorbed.iter().sum();
     let air = light.budget.absorbed_by_air.get();
-    assert!((sum - air).abs() < 1e-9, "{sum} against {air}");
+    assert!((sum + light.haze - air).abs() < 1e-9, "{sum} against {air}");
     assert!(air > 0.0 && light.budget.bond_albedo.get() > 0.0);
+}
+
+/// Titan's haze slab absorbs at least its share of the light coming down
+/// (`1 − r − t` of a unit of diffuse light, more with the light going back
+/// up), counted in the budget and left out of the layers (#750).
+#[test]
+fn titans_haze_stays_out_of_the_layers() {
+    let upper = skin_profile(
+        &TITAN_SURFACE_AIR,
+        Kelvin(TITAN_SURFACE_K),
+        skin_temperature(Kelvin(TITAN_EFFECTIVE_K)),
+        TITAN_GRAVITY,
+        Profile::CLEAR,
+    )
+    .expect("Titan's column reaches the skin");
+    let light = upper_shortwave(
+        &TITAN_SURFACE_AIR,
+        ozone_of(&TITAN_SURFACE_AIR, SOLAR_EFFECTIVE_TEMPERATURE),
+        Kelvin(TITAN_SURFACE_K),
+        TITAN_GRAVITY,
+        SOLAR_EFFECTIVE_TEMPERATURE,
+        Dex(SOLAR_METALLICITY),
+        clear(),
+        &upper,
+    );
+    let slab = haze(&TITAN_SURFACE_AIR) * HAZE_ABSORPTION;
+    assert!(
+        slab > 0.0 && light.haze >= slab,
+        "{} against {slab}",
+        light.haze
+    );
+    // The rounding of the fluxes' differences, up to 3.3e-9 a layer here:
+    // the haze taken off the top layer leaves it no more negative.
+    assert!(light.absorbed.iter().all(|a| *a >= -1e-8), "{light:?}");
+    let sum: f64 = light.absorbed.iter().sum();
+    let air = light.budget.absorbed_by_air.get();
+    assert!(
+        (sum + light.haze - air).abs() < 1e-9,
+        "{sum} + {} against {air}",
+        light.haze
+    );
 }
 
 #[test]

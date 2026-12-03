@@ -96,6 +96,20 @@ const ANDERSON_RIDGE_K2: f64 = 1e-10;
 /// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".
 const LAMBDA_FLOOR_W_M2_K: f64 = 1e-9;
 
+/// The temperature, K, the solve leaves undetermined at each level once it
+/// stops: `ε_i = tolerance / max(λ_i, LAMBDA_FLOOR_W_M2_K)`, the step it
+/// declines to take where a level gains under `tolerance` (W/m²), each
+/// level's Λ diagonal `lambda` (W/m²/K) floored as a step divides by it
+/// (Wiki study 49 § 6). A diagonal (Jacobi) estimate: it ignores the
+/// coupling of the levels through Λ's other terms, so it is not a strict
+/// bound.
+pub(crate) fn resolved(tolerance_w_m2: f64, lambda: &[f64]) -> Vec<f64> {
+    lambda
+        .iter()
+        .map(|l| tolerance_w_m2 / l.max(LAMBDA_FLOOR_W_M2_K))
+        .collect()
+}
+
 /// The star's heating of an air, as [`super::albedo::upper_shortwave`]
 /// lays it out: `absorbed_w_m2[i]` is absorbed between the interfaces
 /// `pressure_bar[i]` and `pressure_bar[i + 1]`, bar, from the ground up
@@ -138,7 +152,10 @@ pub enum RceFailure {
 /// with its upper profile), or without one under the profile of the
 /// column held at the skin `skin` ([`skin_profile`]); it is heated by
 /// `heating`, laid onto its layers by pressure. `Err(NoAir)` without air,
-/// `Err(NotConverged)` when the steps run out.
+/// `Err(NotConverged)` when the steps run out. Returns the profile, the
+/// steps taken, and the temperature, K, the solve resolves at each of the
+/// profile's levels from the ground up ([`resolved`], from the solve's
+/// tolerance and its last Λ diagonal).
 ///
 /// The column radiates the stratospheric water of its start, study 46
 /// § 5's `min(saturation, max(humidity law, r_min))` from the start's cold
@@ -153,7 +170,7 @@ pub fn solve_rce(
     gravity: MetrePerSecondSquared,
     heating: &Heating,
     previous: Option<&UpperProfile>,
-) -> Result<UpperProfile, RceFailure> {
+) -> Result<(UpperProfile, usize, Vec<f64>), RceFailure> {
     solve_rce_with(
         gases,
         ozone,
@@ -165,11 +182,10 @@ pub fn solve_rce(
         Profile::CLIMATE,
         MAX_ITERATIONS,
     )
-    .map(|(profile, _)| profile)
 }
 
 /// [`solve_rce`] on the column `profile` builds, with at most
-/// `max_iterations` steps, with the steps it took.
+/// `max_iterations` steps, with the steps it took and what it resolves.
 #[expect(
     clippy::too_many_arguments,
     reason = "the inputs of one column, its heating, its start and the solve's cap"
@@ -184,13 +200,13 @@ pub(crate) fn solve_rce_with(
     previous: Option<&UpperProfile>,
     profile: Profile,
     max_iterations: usize,
-) -> Result<(UpperProfile, usize), RceFailure> {
+) -> Result<(UpperProfile, usize, Vec<f64>), RceFailure> {
     let mut equilibrium = Equilibrium::start(
         gases, ozone, surface, skin, gravity, heating, previous, profile,
     )?;
     let iterations = equilibrium.run(max_iterations)?;
     let profile = equilibrium.profile().ok_or(RceFailure::LevelsNotFalling)?;
-    Ok((profile, iterations))
+    Ok((profile, iterations, equilibrium.resolved_k))
 }
 
 /// An equilibrium being solved: the column's sweep at its current
@@ -207,6 +223,9 @@ struct Equilibrium {
     /// The star's heating of each level, W/m²: half of each layer around
     /// it, the top level all the air above it; none at the ground.
     heat_w_m2: Vec<f64>,
+    /// What the solve resolves at each level, K ([`resolved`]): empty
+    /// until it converges.
+    resolved_k: Vec<f64>,
 }
 
 impl Equilibrium {
@@ -249,6 +268,7 @@ impl Equilibrium {
             temperature_k,
             adiabat_k,
             heat_w_m2,
+            resolved_k: Vec::new(),
         };
         for i in 1..equilibrium.pressure_bar.len() {
             let t = equilibrium.temperature_k[i].max(equilibrium.adiabat_k[i]);
@@ -297,6 +317,7 @@ impl Equilibrium {
             self.gains(&fluxes, &mut gain);
             let residual = self.residual(&gain);
             if residual < tolerance {
+                self.resolved_k = resolved(tolerance, &fluxes.lambda);
                 return Ok(iteration);
             }
             if iteration == max_iterations {

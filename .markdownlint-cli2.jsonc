@@ -15,6 +15,7 @@
     "tools/figures/**/*.md",
     ".claude/agents/*.md",
     "docs/superpowers/plans/2026-11-20-rewrite-*.md",
+    "docs/superpowers/plans/2026-12-02-t11-rce-loop.md",
     "docs/science/SUMMARY.md",
     "docs/science/energy-balance-climate.md",
     "docs/science/surface-temperature.md",

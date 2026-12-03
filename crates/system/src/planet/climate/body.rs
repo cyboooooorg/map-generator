@@ -23,10 +23,14 @@ use science::energy_balance::diffusion::diffusion;
 use science::energy_balance::insolation::AnnualInsolation;
 use science::energy_balance::seasonal::Columns;
 use science::outgassing::column_pressure;
-use science::radiation::albedo::{ShortwaveBudget, ShortwaveCache, Underneath, shortwave_budget};
+use science::radiation::albedo::{
+    ShortwaveBudget, ShortwaveCache, Underneath, shortwave_budget, upper_shortwave,
+};
 use science::radiation::clouds::cloud_cover;
 use science::radiation::column::{ColumnCache, Profile, outgoing_longwave};
 use science::radiation::gases::{PartialPressures, Weights};
+use science::radiation::rce::Heating;
+use science::radiation::upper::UpperProfile;
 use science::radiation::veils::sulphuric_deck;
 use science::surface::{
     ICE_COVERED_TEMPERATURE, ICE_FREE_TEMPERATURE, ICE_LINE_TEMPERATURE, Ice, condensables,
@@ -177,6 +181,10 @@ pub(crate) struct ClimateBody<'a> {
     /// temperature and the air ([`ClimateBody::longwave_slope`],
     /// [`ClimateBody::co_albedos`]): a repeat returns the same bits.
     linear: BTreeMap<LinearKey, Linear>,
+    /// The upper atmosphere's temperatures the balance reads, once a
+    /// loop has found them ([`ClimateBody::set_upper`]); `None`: the
+    /// column's own.
+    pub upper: Option<UpperProfile>,
 }
 
 impl<'a> ClimateBody<'a> {
@@ -194,7 +202,18 @@ impl<'a> ClimateBody<'a> {
             shortwave: ShortwaveCache::default(),
             insolation: OnceCell::new(),
             linear: BTreeMap::new(),
+            upper: None,
         }
+    }
+
+    /// Sets the upper profile; what was found under the last one (the
+    /// slopes, the wet balance's seed, the maximum greenhouse) no longer
+    /// holds.
+    pub(crate) fn set_upper(&mut self, upper: Option<UpperProfile>) {
+        self.upper = upper;
+        self.linear.clear();
+        self.last_balance = None;
+        self.greenhouse = None;
     }
 
     /// The exact annual insolation of its obliquity
@@ -296,6 +315,60 @@ impl<'a> ClimateBody<'a> {
         self.shortwave_mean(t, air, ice, |budget| {
             1.0 - budget.bond_albedo.get() - budget.absorbed_by_air.get()
         })
+    }
+
+    /// The light of one pass of the outer loop at `t` under `air` and
+    /// `upper`: the flux-weighted mean Bond albedo of
+    /// [`upper_shortwave`] (as [`ClimateBody::derived_albedo`], over the
+    /// same [`Underneath`] with the climate's own ice) and the
+    /// [`Heating`] it gives the column, each layer's share of each star's
+    /// light times that star's global-mean insolation at the top (its
+    /// flux in W/m² over 4, as [`ClimateBody::starlight`]), the haze's
+    /// slab left out (`UpperLight::haze`, #750). The stars
+    /// share the profile's interfaces. `None` when no light heats the
+    /// air (a whole deck, no air).
+    pub(crate) fn upper_light(
+        &mut self,
+        t: Kelvin,
+        air: &Weights,
+        upper: &UpperProfile,
+    ) -> Option<(Fraction, Heating)> {
+        let ice = self.ice(t, air);
+        let under = self.underneath(t, air, ice);
+        let weights = self.weights();
+        let i = self.inputs;
+        let gases = air.partial_pressures();
+        let mut albedo = 0.0;
+        let mut heating = Heating::default();
+        let mut shared = true;
+        for (s, w) in i.sources.iter().zip(weights) {
+            let light = upper_shortwave(
+                &gases,
+                s.ozone,
+                t,
+                i.gravity,
+                s.effective_temperature,
+                s.metallicity,
+                under,
+                upper,
+            );
+            albedo += w * light.budget.bond_albedo.get();
+            if light.absorbed.is_empty() {
+                shared = false;
+                continue;
+            }
+            let top = WattPerSquareMetre::from(science::units::EarthFlux(s.flux.0)).0 / 4.0;
+            if heating.pressure_bar.is_empty() {
+                heating.pressure_bar = light.pressure_bar;
+                heating.absorbed_w_m2 = vec![0.0; light.absorbed.len()];
+            }
+            for (sum, share) in heating.absorbed_w_m2.iter_mut().zip(&light.absorbed) {
+                *sum += share * top;
+            }
+        }
+        let albedo =
+            Fraction::new(albedo.clamp(0.0, 1.0)).expect("a mean of fractions is a fraction");
+        (shared && !heating.pressure_bar.is_empty()).then_some((albedo, heating))
     }
 
     /// The mean over the stars, weighted by their flux, of `share` of
@@ -601,7 +674,7 @@ impl<'a> ClimateBody<'a> {
                 skin(light),
                 i.gravity,
                 Profile::CLIMATE,
-                None,
+                body.upper.as_ref(),
                 &mut body.columns,
             )
             .0

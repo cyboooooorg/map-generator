@@ -12,7 +12,7 @@
 //! The radius is at 1 bar and uninflated (no extra heating of hot
 //! Jupiters); the luminosity is the model's internal luminosity `L`.
 
-use crate::constants::{EARTH_EQUATORIAL_RADIUS, EARTH_MASS_PARAMETER, JUPITER_MASS_PARAMETER};
+use crate::constants::{EARTH_EQUATORIAL_RADIUS, EARTH_MASSES_PER_JUPITER_MASS};
 use crate::units::{EarthFlux, EarthMass, EarthRadius, Gyr, Metre, Watt};
 use std::sync::LazyLock;
 
@@ -391,8 +391,10 @@ fn parse(text: &str) -> Grid {
 /// `mass`, `57.9 (M / M_J)^0.61` M⊕, the centre of its 1-sigma scatter
 /// [`HEAVY_MASS_SPREAD`]. The paper fits 20 M⊕ to 20 M_J.
 pub fn heavy_mass_fit(mass: EarthMass) -> EarthMass {
-    let jupiter = JUPITER_MASS_PARAMETER / EARTH_MASS_PARAMETER;
-    EarthMass(HEAVY_MASS_AT_ONE_JUPITER * (mass.0 / jupiter).powf(HEAVY_MASS_EXPONENT))
+    EarthMass(
+        HEAVY_MASS_AT_ONE_JUPITER
+            * (mass.0 / EARTH_MASSES_PER_JUPITER_MASS).powf(HEAVY_MASS_EXPONENT),
+    )
 }
 
 #[cfg(test)]

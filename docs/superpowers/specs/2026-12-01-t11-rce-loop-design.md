@@ -326,7 +326,13 @@ left as decided on 2026-12-01.
   in a balance whose surface pressure follows the vapour, the
   tropopause's level slid under the tropopause's pressure and took the
   adiabat, a step in the outgoing flux at the root (test
-  `the_switch_holds_when_the_vapour_lifts_the_surface_pressure`).
+  `the_switch_holds_when_the_vapour_lifts_the_surface_pressure`). The
+  excess under the tropopause is read in σ too (user, 2026-12-02;
+  `UpperProfile::excess_in_sigma`, Wiki study 49 § 4): read in
+  pressure, the thermostat's move of the surface pressure (about 2e-6
+  bar a pass) made the first level read a sliver of the pocket above,
+  over `RADIATIVE_MARGIN_K`, which forced one RCE step every pass and
+  kept seed 7 and the Earth without O₂ from settling within the cap.
 - **The RCE radiates its start's water.** The solve builds its column
   under the profile it starts from (the skin's on a first pass), so its
   stratospheric water is the cold trap of that profile and lags one
@@ -336,3 +342,72 @@ left as decided on 2026-12-01.
 - **The tolerance at the start.** The stop is 1e-4 of the outgoing flux
   at the start, at least 1e-6 W/m² (the probe's), not re-read at each
   step.
+- **The stop, part 2 (user, 2026-12-02).** The loop's stop goes back to
+  "Stops" above: the surface under 0.01 K and the profile under 0.05 K
+  at every level between two passes, read at the same σ
+  (`UpperProfile::largest_move`), the excess under the tropopause
+  included. The wait for a pass with no step (the water lag, above) is
+  dropped: a profile that moves under 0.05 K has caught up with its
+  water to within the stop.
+- **The stop "2f" (user, 2026-12-03).** The profile's part of the stop
+  is now per level: each level (the excess under the tropopause, the
+  temperature above it, at the same σ, `UpperProfile::moves`) may move
+  between two passes by at most max(ε_i, 0.05 K), with
+  ε_i = τ / max(λ_i, `LAMBDA_FLOOR_W_M2_K`), τ the pass's RCE tolerance
+  and λ_i its Λ diagonal at level i (`solve_rce` returns ε_i). The
+  0.05 K is kept as a floor; the surface's 0.01 K is unchanged. ε_i is a
+  diagonal estimate, not a strict bound (Wiki study 49 § 6).
+
+## Amendments (2026-12-03): part 2 and the open questions as decided
+
+What `feat/852-rce-loop` changed against this design and the plan's open
+questions (D1 to D6), decided with the user on 2026-12-02 and 2026-12-03.
+
+- **D1, #916** (`CLOUD_EMISSIVITY` refit under the RCE profile): right
+  after this pull request, in its own, tried on `develop` with this one.
+- **D2, #910** (the sweep's tail band on a hot column): measured and fixed
+  here; the sweep's levels take the tail through `beyond` (radiative
+  transfer page, "Where it departs").
+- **D3** (pockets of Mars, Titan, the M-dwarf Earth, the ozone Earth,
+  remeasured with the loop): done here, a tier-3 census; rule C stays.
+- **D4, #850** (no root under an RCE profile on a hot unregulated planet):
+  a guard only. The loop ends `oscillating` or `failed` and the pre-loop
+  climate is kept, with the codes `planet.climate.upper.passes` and
+  `planet.climate.upper.end`; #850 is traced after, on this loop.
+- **D5** (the stop): superseded by the stop "2f" above (the surface under
+  0.01 K, every level under max(ε_i, 0.05 K)).
+- **D6** (tier 1 over its budget): the two chain tests that looped the
+  RCE (about 5.6 s each) were split instead of moved: the draw-level part
+  of the asked composition stays in tier 1, and the paths of the asked
+  earth-like (composition and obliquity as input leaves, the class read
+  against the state) are asserted on reference 7 of `regression`
+  (user, 2026-12-03). No nextest exception remains.
+- **Where the loop runs.** On every settled climate except airless
+  bodies, runaways that keep water, surfaces above water's critical
+  point and climates that did not converge. It ends `settled`, `capped`
+  (8 passes), `oscillating`, `failed` or `skipped`; any end but
+  `settled` and `skipped` restores the pre-loop climate. Oscillation
+  ignores surface moves under the balance's tolerance.
+- **Water, option A.** The `r_min` floor applies under rule C's switch
+  too, and the profile's excess is read in σ as the switch is.
+- **Titan's haze.** The haze slab is out of the RCE's heating until #750.
+- **The sweep's tail band** goes through `beyond` at every level (#910).
+- **Engine version.** `ENGINE_VERSION` is 16 (15 went to #920, merged first).
+- **The levels across a moved tropopause.** `UpperProfile::relaxed`
+  reads the previous profile at every level, through its held ends, and
+  `moves` compares a level that changed side of the tropopause by the
+  temperature the profile holds there, so a tropopause that moves one
+  level is neither skipped nor counted as 0.
+- **The state after the loop.** The state (temperate, runaway,
+  snowball...) is derived again on the climate the loop settles
+  (`state_of`); the frozen branch keeps the CO₂ of the branch solved
+  (`Solved::frozen_co2`), not the one its state would suggest; the
+  boil's verdict reads the profile the loop settled on; a new profile
+  clears the maximum greenhouse found under the last.
+- **The cause trace** records `planet.climate.upper.passes` and
+  `planet.climate.upper.end` for every end, not only a failed one (the
+  "On failure" paragraph above); `largest_move`, named in the amendment
+  "The stop, part 2", became `UpperProfile::moves` with the stop "2f".
+- **Where the loop fails on light.** `Failed(Light)` also covers a
+  column that never reaches its skin on the first pass, not only a whole
+  sulphuric deck (study 49 § 6: the planets from 0.42 to 0.95 au).

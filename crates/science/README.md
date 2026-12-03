@@ -10,6 +10,10 @@ Every constant has a doc comment starting with `Source:` (a citation),
 definition or a unit conversion); a test fails otherwise. Physics is ported from
 the tag `legacy-final` with its citation and tests, never rewritten from memory.
 
+Dependencies: only `serde` (units serialise as bare numbers), `serde_json` in
+tests. The engines, `catalogue`, `adapters`, `cli` and `regression` may depend
+on it; `tools/guardrails` checks both. Design: [Architecture > Science](../../docs/superpowers/specs/2026-11-20-architecture-rewrite-design.md).
+
 ## Units
 
 `science::units` holds one newtype per unit, over a public `f64` (`Kelvin`,
@@ -28,7 +32,8 @@ mass flux: evaporation, precipitation, runoff.
 `science::constants` holds the sourced values the conversions use: the IAU 2012
 astronomical unit and IAU 2015 B3 nominal values (Prša et al. 2016) as
 `Definition:`; the CODATA 2018 constants (Tiesinga et al. 2021) as `Source:`;
-the solar and Earth masses as the nominal mass parameter over `G`.
+the solar and Earth masses as the nominal mass parameter over `G`, and the one
+`EARTH_MASSES_PER_JUPITER_MASS` (317.83) as Jupiter's over Earth's.
 `EARTH_MEAN_RADIUS` is the IUGG mean radius R1 of GRS80 (6 371 008.7714 m,
 Moritz 2000); `EarthRadius` stays the IAU equatorial; `EARTH_DENSITY`, NASA's.
 
@@ -196,10 +201,13 @@ from `data/ozone.tsv`, in every layer of the shortwave column since #851),
 `rayleigh`, `veils`, `methane::stratospheric_share`. The upper
 atmosphere (#852, [radiative transfer](../../docs/science/radiative-transfer.md),
 "The upper atmosphere's equilibrium"): `radiation::rce::solve_rce` turns a
-`Heating` into a `radiation::upper::UpperProfile` (or an `RceFailure`) from
-`column::skin_profile`; `albedo::upper_shortwave` gives the heating at every
-level (`UpperLight`); `outgoing_longwave` and `surface_temperature` take an
-`upper: Option<&UpperProfile>`, `None` keeping the skin.
+`Heating` into a `radiation::upper::UpperProfile`, the steps it took and the
+temperature it resolves at each level (or an `RceFailure`) from
+`column::skin_profile`; `UpperProfile::relaxed` pulls a profile toward the
+previous one at the same σ = p / p_s, and `UpperProfile::moves` says how far
+each level moved; `albedo::upper_shortwave` gives the heating at every level
+(`UpperLight`, the haze's slab apart until #750); `outgoing_longwave` and
+`surface_temperature` take an `upper: Option<&UpperProfile>`, `None` the skin.
 `radiation::gases::PartialPressures` holds the eight gases of a column (N₂,
 CO₂, H₂O, CH₄, NH₃, SO₂, O₂, Ar) as partial pressures, shares of the moles
 times the pressure; argon absorbs nothing, weighs, scatters, has a monatomic
@@ -272,7 +280,8 @@ page](../../docs/science/surface-temperature.md). `science::koppen`: `Class`,
 
 Every error displays a code with named parameters ([format](../timeline/README.md#error-codes)),
 checked variant by variant in `src/error_codes_tests.rs` with
-`assert_error_codes!`, the macro this crate exports to every crate's tests.
+`assert_error_codes!`, the macro this crate exports to every crate's tests;
+`StructureError::Eos` shows the equation of state's own code.
 
 | Code | Parameters | When |
 | --- | --- | --- |
@@ -289,11 +298,3 @@ checked variant by variant in `src/error_codes_tests.rs` with
 | `science.envelope.out-of-table` | `mass` (M⊕), `envelope` (fraction) | Outside Lopez & Fortney's tables |
 | `science.giant.out-of-table` | `mass`, `core` (M⊕) | Outside the giant tables |
 | `science.units.fraction-out-of-range` | `value` | A number outside 0 to 1 offered as a `Fraction` |
-
-`StructureError::Eos` shows the equation of state's own code.
-
-## Dependencies
-
-`serde` (units serialise as bare numbers), and `serde_json` in tests. Nothing
-else. The engines, `catalogue`, `adapters`, `cli` and `regression` may depend
-on it; `tools/guardrails` checks both. Design: [Architecture > Science](../../docs/superpowers/specs/2026-11-20-architecture-rewrite-design.md).
