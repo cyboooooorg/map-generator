@@ -43,26 +43,62 @@ S_j = S_{j-1} - M_j + N_j P_j
 $$
 
 with $P_j$ the step's precipitation, $N_j$ the share of the step whose
-temperature is below 0 °C, and $M_j$ the melt. The potential melt grows
-with the square of the warmth above 0 °C:
+temperature is below 0 °C, and $M_j$ the melt. Their model is explicit
+about the spread: "a constant temperature within the month is
+inappropriate to describe the processes of snow accumulation and
+melting", so "the average daily temperature T is assumed to follow a
+logistic distribution" (Sect. 2, Eq. 2) of mean $\mu_j$ and scale
+$s_j$, "directly related to the standard deviation of the daily
+temperature within the month, $\sigma_j$" by $s_j = \sqrt{3}\,\sigma_j/\pi$
+(Eq. 3). "The standard deviation ... is assumed to be constant across
+different months" and "will be treated as a model parameter to be
+calibrated". The cold share is "the probability to have T < 0 °C"
+(Eq. 4):
 
 $$
-M^{pot}_j = c \, \overline{(T^+_j)^2} \, \Delta t_j
+N_j = \frac{1}{1 + e^{\mu_j / s}}, \qquad PT_j = 1 - N_j
 $$
 
-where $\overline{(T^+_j)^2}$ is the mean squared temperature above zero
-over a spread of temperatures around the step's mean (the days of a
-month are not all at its mean), $\Delta t_j$ the step's length in days,
-and $c$ the melt rate, "set to 0.7 mm/C2 day" in their reference case.
-The actual melt is the smaller of the potential melt and the pack.
+and "During this time, precipitation falls as snow". The potential melt
+"is modelled as a parabolic function of temperature" (Eq. 6):
+
+$$
+M^{pot}_j = c \, \overline{(T^+_j)^2} \, PT_j
+$$
+
+"where c is a coefficient expressing the melting rate ... $(T^+_j)^2$,
+which is used as a proxy for melting energy, is the squared average
+temperature (conditional above zero)", defined by Eq. 7 as the ratio
+$\int_0^\infty T^2 p\,dT \big/ \int_0^\infty p\,dT$: the mean of $T^2$
+over the positive part of the distribution, not the square of the mean.
+Times $PT_j$ it is the expectation $\mathrm{E}[(T^+)^2]$ of the whole
+distribution. "The actual monthly snowmelt ... is equal to its
+corresponding potential value when the amount of the stored SWE is
+sufficient ...; otherwise it equals SWE" (Eq. 8). The paper has no other
+melt threshold than the 0 °C of the distribution. Its reference case
+fixes "the standard deviation of daily temperature σ ... to be 3 °C and
+the melting rate c ... 0.7 mm/°C² day, corresponding, for $T^+_j$ = 5 °C,
+to a melt factor of 3.5 mm/°C day" (Sect. 3.1); its regional calibration
+over 39 basins gives "σ = 3 °C and c = 0.22 mm/°C² day". Eq. 6 has no
+days: with c in mm/°C² day it is a rate per day, and a step's melt is
+the rate times its days $\Delta t_j$ (the page's reading; the paper is
+monthly).
+
+**A check.** At $\mu = 0$ the distribution is symmetric, so $N = 1/2$
+and $\overline{(T^+)^2} = \sigma^2$; with σ = 3 °C, c = 0.7 and 30 days,
+half the precipitation falls as snow and the potential melt is
+0.7 × 9 × 0.5 × 30 = 94.5 mm. At $\mu$ = 5 °C it is 708 mm
+(numerical integral of Eq. 2, not a figure of the paper); the paper
+gives no worked number of its own.
 
 **In words.** Snow falls in the cold part of a step; the warm part melts
 it, faster and faster as it warms. Because the step's temperatures are
 spread around the mean, a step whose mean is just above freezing still
 snows a little, and one just below still melts a little.
 
-**Orders of magnitude.** At c = 0.7 mm °C⁻² day⁻¹, a month of days at
-5 °C melts 0.7 × 25 × 30 ≈ 525 mm of water. The authors call it "a
+**Orders of magnitude.** At c = 0.7 mm °C⁻² day⁻¹ and σ = 3 °C, a
+month with a mean of 5 °C melts about 708 mm of water; without the
+spread (all days at 5 °C) 0.7 × 25 × 30 = 525 mm. The authors call it "a
 variant of the classical degree-day approach"; they validated it on the
 runoff of 40 Alpine catchments, not on how long the snow lies.
 
@@ -98,6 +134,12 @@ and surface age can be established" (Joulaud et al., CRPG). On Mars,
 bare bedrock is "more common on Mars than the Moon" and the regolith is
 in places "weathering-limited": the wind carries the fines away (Fassett
 et al., a poster, not peer reviewed).
+
+On Venus, resurfacing sets the age: "only ~1000 impact craters are
+preserved on the surface of Venus, yielding a remarkably young average
+age for the planet of ~750 Ma (Schaber et al., 1992; McKinnon et al.,
+1997)" (Kane et al. 2019). That mean surface age, 0.75 Gyr, is the
+anchor for the age below which a lava surface is bare rock.
 
 **Orders of magnitude.** A few metres of rubble over billions of years
 on the Moon; the map's cells are about 15 km wide, so any surface that
@@ -250,9 +292,10 @@ cells store 0.
 
 The map stores the number of days a year the ground holds snow, stored
 exactly like the warm season of W4a. The pack is stepped through the
-twelve steps with Bartolini et al.'s equations, c = 0.7 mm °C⁻² day⁻¹,
-over a two-year spin-up. Only water snow is counted, so a world without
-a water cycle has no snow layer. A cell whose pack never melts out is
+twelve steps with Bartolini et al.'s equations, c = 0.7 mm °C⁻² day⁻¹ and
+σ = 3 °C (their reference case), over a two-year spin-up.
+Only water snow is counted, so a world without a water cycle has no
+snow layer. A cell whose pack never melts out is
 not seasonal snow: its material is ice. Ohmura et al. (1992)'s
 equilibrium line is the check of where that ice begins, not a second
 rule. CO₂ frost, as on Mars, waits for #818.
@@ -370,6 +413,9 @@ Earth's, with no tolerance:
 - Joulaud, et al. Regolith thickness across the Borealis Planitia
   region of Mercury, CRPG.
   [Page](https://crpg.univ-lorraine.fr/regolith-thickness-across-the-borealis-planitia-region-of-mercury/).
+- Kane, S. R., et al. (2019). Venus as a Laboratory for Exoplanetary
+  Science. *Journal of Geophysical Research: Planets*.
+  [arXiv:1908.02783](https://arxiv.org/abs/1908.02783).
 - Kok, J. F., Parteli, E. J. R., Michaels, T. I., Karam, D. B. (2012).
   *Reports on Progress in Physics*.
   [arXiv:1201.4353](https://arxiv.org/abs/1201.4353).
