@@ -112,3 +112,110 @@ fn the_cold_point_is_the_first_minimum_above_the_tropopause() {
         (Bar(FIRST_MINIMUM.0), Kelvin(FIRST_MINIMUM.1))
     );
 }
+
+/// Definition: two radiative columns on the same σ grid over grounds of
+/// 1 and 2 bar (every level warmer than the 100 K adiabat): the σ grid.
+const RELAX_SIGMA: [f64; 3] = [1.0, 0.5, 0.1];
+
+/// Definition: the new column's temperatures, K.
+const RELAX_NEW_K: [f64; 3] = [300.0, 250.0, 210.0];
+
+/// Definition: the previous column's temperatures, K.
+const RELAX_OLD_K: [f64; 3] = [290.0, 240.0, 230.0];
+
+fn radiative(ground_bar: f64, temperature: &[f64]) -> UpperProfile {
+    UpperProfile::new(
+        RELAX_SIGMA.iter().map(|s| s * ground_bar).collect(),
+        temperature.to_vec(),
+        vec![100.0; 3],
+    )
+    .unwrap()
+}
+
+#[test]
+fn relaxing_by_one_keeps_the_new_profile() {
+    let new = radiative(2.0, &RELAX_NEW_K);
+    let old = radiative(1.0, &RELAX_OLD_K);
+    assert_eq!(new.relaxed(&old, 1.0), new);
+}
+
+#[test]
+fn relaxing_by_zero_keeps_the_old_temperatures() {
+    let new = radiative(2.0, &RELAX_NEW_K);
+    let old = radiative(1.0, &RELAX_OLD_K);
+    let relaxed = new.relaxed(&old, 0.0);
+    for (s, t) in RELAX_SIGMA.iter().zip(RELAX_OLD_K) {
+        assert_eq!(relaxed.at(s * 2.0), t);
+    }
+}
+
+#[test]
+fn the_moves_are_read_at_the_same_sigma() {
+    let new = radiative(2.0, &RELAX_NEW_K);
+    let old = radiative(1.0, &RELAX_OLD_K);
+    // |300 − 290|, |250 − 240|, |210 − 230| at σ = 1, 0.5, 0.1, over
+    // grounds 1 bar apart.
+    assert_eq!(new.moves(&old), vec![10.0, 10.0, 20.0]);
+    assert_eq!(new.moves(&new), vec![0.0; 3]);
+}
+
+/// Definition: the temperature, K, at 0.3 bar of the column whose
+/// tropopause moved down a level to it (warmer than the adiabat there,
+/// 218 K).
+const MOVED_TROPOPAUSE_K: f64 = 220.0;
+
+/// Definition: the level, bar, where the two columns' tropopauses differ.
+const MOVED_TROPOPAUSE_BAR: f64 = 0.3;
+
+/// Definition: two columns on [`PRESSURES_BAR`] over the same 1 bar
+/// ground, on the adiabat up to their tropopause and at
+/// [`STRATOSPHERE_K`] above it: one with its tropopause at
+/// [`TROPOPAUSE_BAR`], the other a level lower, at
+/// [`MOVED_TROPOPAUSE_BAR`] and [`MOVED_TROPOPAUSE_K`].
+fn tropopauses_a_level_apart() -> (UpperProfile, UpperProfile) {
+    let adiabat: Vec<f64> = PRESSURES_BAR
+        .iter()
+        .map(|p| GROUND_K - FALL_K_PER_BAR * (1.0 - p))
+        .collect();
+    let column = |moved: bool| {
+        let temperature = PRESSURES_BAR
+            .iter()
+            .zip(&adiabat)
+            .map(|(&p, &a)| match p {
+                _ if p <= TROPOPAUSE_BAR => STRATOSPHERE_K,
+                _ if moved && p == MOVED_TROPOPAUSE_BAR => MOVED_TROPOPAUSE_K,
+                _ => a,
+            })
+            .collect();
+        UpperProfile::new(PRESSURES_BAR.to_vec(), temperature, adiabat.clone()).unwrap()
+    };
+    (column(false), column(true))
+}
+
+#[test]
+fn a_level_that_changes_side_of_the_tropopause_moves() {
+    let (high, low) = tropopauses_a_level_apart();
+    assert_eq!(high.tropopause().0, Bar(TROPOPAUSE_BAR));
+    assert_eq!(low.tropopause().0, Bar(MOVED_TROPOPAUSE_BAR));
+    // The level at 0.3 bar is the only one that differs: either way its
+    // move is |220 − 215|, the temperature above the tropopause against
+    // the other column's tropopause, where `at` holds it.
+    let level = PRESSURES_BAR
+        .iter()
+        .position(|&p| p == MOVED_TROPOPAUSE_BAR)
+        .unwrap();
+    let mut expected = vec![0.0; PRESSURES_BAR.len()];
+    expected[level] = MOVED_TROPOPAUSE_K - STRATOSPHERE_K;
+    assert_eq!(low.moves(&high), expected);
+    assert_eq!(high.moves(&low), expected);
+    // Relaxed halfway toward the column whose tropopause is higher, the
+    // lower tropopause takes half of that move.
+    let relaxed = low.relaxed(&high, 0.5);
+    assert_eq!(
+        relaxed.tropopause(),
+        (
+            Bar(MOVED_TROPOPAUSE_BAR),
+            Kelvin(STRATOSPHERE_K + 0.5 * (MOVED_TROPOPAUSE_K - STRATOSPHERE_K))
+        )
+    );
+}

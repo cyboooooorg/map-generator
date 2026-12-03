@@ -4524,6 +4524,9 @@ discretisation is a `Calibration:` held by a convergence test.
 | `THERMOSTAT_TOLERANCE` | 1e-3 in ln CO₂ | Calibration | at 1e-4 Earth moves under 0.01 K (`the_thermostat_tolerance_is_converged`) | 1 |
 | `GREENHOUSE_DECADES` | 4 | Definition | the reference maxima lie inside the range (`the_maximum_greenhouse_lies_inside_its_range`) | 1 |
 | `GREENHOUSE_STEPS` | 18 | Calibration | at 30 steps the outer edge moves under 0.001 AU | 3 |
+| `RCE_RELAXATION` | 0.7 | Calibration | Titan settles in 4 passes at 0.7, 8 at 1 and 6 at 0.5 (study 46 § 3); seed 7 and the fixture Earth in study 49 § 4 (`the_upper_air_census`) | 3 |
+| `RCE_PASS_CAP` | 8 | Calibration | the planets measured settle in 3 to 6 passes (study 49 § 6's stop "2f"; `the_upper_air_census`) | 3 |
+| `RCE_PROFILE_TOLERANCE_K` | 0.05 K, the floor of each level's stop | Calibration | the loop probe's stop (study 46 § 9); study 49 § 6: without it the deep levels bind at 2.7e-3 K | 3 |
 
 The study's criterion for `THERMOSTAT_TOLERANCE` also asked that Earth's
 CO₂ move under 0.1 % at a tenth of it. The test holds the temperature

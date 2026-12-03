@@ -300,11 +300,19 @@ pub struct UpperLight {
     /// up (0 at the top); empty when no light heats the air (a whole
     /// deck, no air).
     pub pressure_bar: Vec<f64>,
-    /// The share of the star's light absorbed between interface `i` and
-    /// `i + 1` of `pressure_bar` (the cloud cover and the deck's share
-    /// applied); its sum is `budget.absorbed_by_air`. Empty with
-    /// `pressure_bar`.
+    /// The share of the star's light the air's gases absorb between
+    /// interface `i` and `i + 1` of `pressure_bar` (the cloud cover and
+    /// the deck's share applied), the haze's slab left out (`haze`): the
+    /// heating the equilibrium takes. Its sum and `haze` make
+    /// `budget.absorbed_by_air`. Empty with `pressure_bar`.
     pub absorbed: Vec<f64>,
+    /// The share of the star's light the methane haze's slab absorbs on
+    /// top of the column (the deck's share applied), in the albedo and
+    /// `budget.absorbed_by_air` but not in `absorbed`: one slab at the top
+    /// would land all of it on the top level, where Titan's haze heats a
+    /// span of heights (issue #750; `docs/science/radiative-transfer.md`,
+    /// "The upper atmosphere's equilibrium").
+    pub haze: f64,
 }
 
 /// [`shortwave_budget`] over the levels of an `upper` profile, with the
@@ -344,6 +352,7 @@ pub fn upper_shortwave(
         ),
         pressure_bar: Vec::new(),
         absorbed: Vec::new(),
+        haze: 0.0,
     };
     let deck = underneath.deck.get();
     let airy = gravity.0 > 0.0 && gravity.0.is_finite();
@@ -382,9 +391,22 @@ pub fn upper_shortwave(
     );
     let net = |i: usize| fluxes.down[i] - fluxes.up[i];
     let top = fluxes.pressure_bar.len() - 1;
-    let absorbed: Vec<f64> = (0..top)
+    let mut absorbed: Vec<f64> = (0..top)
         .map(|i| (1.0 - deck) * (net(i + 1) - net(i)))
         .collect();
+    // The haze is a symmetric slab (r, t) over the top layer: the light
+    // going up under it is `(up − r down) / t` at the top, and it absorbs
+    // `1 − r − t` of the light crossing it either way.
+    let (r, t) = air.haze;
+    let haze = if h > 0.0 && t > 0.0 {
+        let under = (fluxes.up[top] - r * fluxes.down[top]) / t;
+        (1.0 - deck) * (1.0 - r - t) * (fluxes.down[top] + under)
+    } else {
+        0.0
+    };
+    if let Some(layer) = absorbed.last_mut() {
+        *layer -= haze;
+    }
     let albedo = fraction(deck * DECK_ALBEDO + (1.0 - deck) * fluxes.up[top]);
     UpperLight {
         budget: ShortwaveBudget {
@@ -393,6 +415,7 @@ pub fn upper_shortwave(
         },
         pressure_bar: fluxes.pressure_bar,
         absorbed,
+        haze,
     }
 }
 

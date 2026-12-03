@@ -308,36 +308,6 @@ fn a_giant_is_modelled_without_a_surface() {
     }
 }
 
-#[test]
-fn an_asked_obliquity_reaches_both_paths() {
-    let earth_like = ArchetypeId(Code::of("earth-like"));
-    let asked = archetype::placement(&earth_like)
-        .and_then(|p| p.obliquity)
-        .expect("earth-like asks an obliquity");
-    let mut trace = Trace::new();
-    let t = Trial {
-        archetype: Some(earth_like),
-        ..trial(&mut trace, HOT_SEED, ROCKY_MASS, HOT_ORBIT_AU, 0.0)
-    };
-    let drawn = draw(t.seed, &t, &mut trace).unwrap();
-    let outcome = TrialOutcome {
-        class: PlanetClass::Rocky,
-        radius: science::units::EarthRadius(1.0),
-        mean_density: science::units::KilogramPerCubicMetre(5514.0),
-    };
-    let placement = placed(&t, &outcome, &mut trace);
-    for spun in [Spun::Trial, Spun::Placed(&placement.spin)] {
-        let chained = chain_with(&t, &drawn, spun, HALF, HALF, &mut trace).unwrap();
-        let obliquity = chained.rotation.expect("a surface").obliquity;
-        assert_eq!(*obliquity.value(), asked, "{spun:?}");
-        assert_eq!(
-            trace.node(obliquity.node()).unwrap().origin,
-            Origin::Leaf(Provenance::Input),
-            "{spun:?}"
-        );
-    }
-}
-
 /// Definition: the earth-like trial, 1 Earth mass at 1 au (the
 /// archetype's mass and its one Earth flux round the trial's Sun-like
 /// source).
@@ -397,7 +367,7 @@ fn assert_both_paths(trace: &mut Trace, t: &Trial) {
 }
 
 #[test]
-fn an_asked_composition_reaches_both_paths() {
+fn an_asked_composition_reaches_the_draw() {
     // At 1 M_E and 1 au: the draws give way to the archetype's inputs,
     // and the ground keeps a surface.
     let (mass, au) = EARTH_LIKE;
@@ -413,11 +383,6 @@ fn an_asked_composition_reaches_both_paths() {
         formed(&t, &drawn, &mut trace).unwrap(),
         Ground::Formed(_)
     ));
-    // Both paths, on the hot orbit that settles in seconds (a 1 au Earth
-    // is a bistable solve: tier 3, below).
-    let mut trace = Trace::new();
-    let (t, _) = earth_like_at(&mut trace, mass, HOT_ORBIT_AU);
-    assert_both_paths(&mut trace, &t);
 }
 
 #[test]

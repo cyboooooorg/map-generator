@@ -199,3 +199,101 @@ fn setting_a_temperature_is_rebuilding() {
     assert_eq!(moved.lambda, rebuilt.lambda);
     assert_eq!(moved.outgoing.to_bits(), rebuilt.outgoing.to_bits());
 }
+
+/// Definition: the surface temperatures, K, of the tail-band
+/// measurement on hot wet columns (issue #910), 320, 335 and 350 K: the
+/// range past Earth's where the vapour's far wing carries the outgoing
+/// flux.
+const HOT_SURFACES_K: [f64; 3] = [320.0, 335.0, 350.0];
+
+/// Definition: the water the hot columns may hold, bar, 1e9: more than
+/// any surface at [`HOT_SURFACES_K`] saturates, so the vapour is the
+/// climate's saturated surface air ([`crate::surface::surface_vapour`]).
+const UNLIMITED_WATER_BAR: f64 = 1e9;
+
+/// Definition: the share of the tail's flux within which its sweep at
+/// every level must give [`beyond::beyond`]'s at the top and the black
+/// ground's at the ground (rounding of a sum over the streams).
+const TAIL_SHARE: f64 = 1e-9;
+
+#[test]
+fn the_tail_at_every_level_is_beyond_s() {
+    // Definitions: what leaves the top is `beyond`'s (one value, one
+    // path), and the ground sends up its black body's tail (at 335 K the
+    // scattering part is left out, the ground's).
+    let (top, beyond_top, ground, black) = on_hot_wet(HOT_SURFACES_K[1], |c| {
+        let n = c.top();
+        let mut out = LevelFluxes {
+            up: vec![0.0; n + 1],
+            down: vec![0.0; n + 1],
+            ..LevelFluxes::default()
+        };
+        let mut work = SweepWork::new();
+        let mut ws = beyond::Workspace::new();
+        let top = beyond::level_fluxes(c, &mut ws, &mut work.streams, &mut work.layers, &mut out);
+        let mut all = [0.0; BANDS];
+        spectrum::planck_spectrum(c.temperature[0], &mut all);
+        (top, beyond::beyond(c, &mut ws), out.up[0], all[BANDS - 1])
+    });
+    assert!(
+        (top - beyond_top).abs() <= TAIL_SHARE * beyond_top,
+        "top {top} against beyond's {beyond_top} W/m²"
+    );
+    assert!(
+        (ground - black).abs() <= TAIL_SHARE * black,
+        "ground {ground} against its black body's {black} W/m²"
+    );
+}
+
+/// `f` on a hot wet column at `surface_k`: CERES's air with the
+/// climate's saturated surface vapour, under Earth's skin and clouds, on
+/// Earth's gravity.
+fn on_hot_wet<R>(surface_k: f64, f: impl FnOnce(&Column) -> R) -> R {
+    let gases = crate::radiation::gases::PartialPressures {
+        h2o: crate::surface::surface_vapour(
+            crate::units::Kelvin(surface_k),
+            crate::units::Bar(UNLIMITED_WATER_BAR),
+        )
+        .0,
+        ..ceres_air()
+    };
+    with_column(
+        &gases,
+        surface_k,
+        earth_skin().0,
+        EARTH.0,
+        Profile::CLIMATE,
+        None,
+        |c| f(&c.with_ozone(EARTH_OZONE_COLUMN)),
+    )
+    .expect("a hot wet column")
+}
+
+/// The sweep's outgoing flux and [`radiate`]'s, W/m², on [`on_hot_wet`]'s
+/// column.
+fn hot_wet(surface_k: f64) -> (f64, f64) {
+    on_hot_wet(surface_k, both_out)
+}
+
+#[test]
+fn a_hot_columns_sweep_sends_out_what_radiate_does() {
+    // The coolest of the hot columns whose tail band, left clear, strayed
+    // past the threshold (issue #910: 4.77e-4 W/m²).
+    let (swept, radiated) = hot_wet(HOT_SURFACES_K[1]);
+    assert!(
+        (swept - radiated).abs() <= SWEEP_TOLERANCE_W_M2,
+        "{swept} against {radiated}"
+    );
+}
+
+#[test]
+#[ignore = "heavy: tail band on a hot column"]
+fn the_sweep_on_a_hot_wet_column_against_radiate() {
+    for t in HOT_SURFACES_K {
+        let (swept, radiated) = hot_wet(t);
+        println!(
+            "tail band {t} K: sweep {swept:.5} W/m2, radiate {radiated:.5}, |diff| {:.2e} W/m2 (against {SWEEP_TOLERANCE_W_M2:.0e})",
+            (swept - radiated).abs()
+        );
+    }
+}

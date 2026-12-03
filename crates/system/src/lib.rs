@@ -19,7 +19,9 @@ mod spin;
 pub mod stand_in;
 pub mod star;
 
-pub use archetype::ArchetypeId;
+pub use archetype::{
+    ArchetypeId, composition as archetype_composition, placement as archetype_placement,
+};
 pub use draw::{Drawn, draw_with};
 pub use engine::{Generated, generate, generate_with};
 pub use error::SystemError;
@@ -69,4 +71,6 @@ use timeline::EngineVersion;
 /// 15: a giant drawn in Jupiter masses turns into Earth masses with
 /// science's ratio of the IAU mass parameters, 317.83, instead of 317.8
 /// (#920): its mass moves by 0.01 %.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(15);
+/// 16: the upper atmosphere's radiative-convective equilibrium runs over
+/// the settled climate and the surface settles under it (#852).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(16);

@@ -332,6 +332,7 @@ fn boils_earth(inputs: &ClimateInputs) -> bool {
         &EARTH_DRY_AIR.weights(),
         Fraction::new(EARTH_BOND).unwrap(),
         Fraction::new(1.0).unwrap(),
+        None,
     )
 }
 
@@ -401,7 +402,7 @@ fn a_regulated_climate_with_a_wet_balance_does_not_boil() {
     let light = body.starlight(bond);
     let (air, _, regulated) = thermostat(&mut body, light, &inputs.air, black);
     assert!(regulated, "{air:?}");
-    assert!(!boils(&inputs, &air, bond, black));
+    assert!(!boils(&inputs, &air, bond, black, None));
 }
 
 #[test]

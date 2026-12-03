@@ -71,6 +71,7 @@ pub(crate) fn thermostat(
     let skin = skin(starlight);
     let e = emissivity.get().clamp(LEAST_EMISSIVITY, 1.0);
     let ozone = i.longwave_ozone();
+    let upper = body.upper.as_ref();
     let columns = &mut body.columns;
     // What a surface at `THERMOSTAT_K` under `co2` absorbs less what it
     // sends out, both on that air: its methane's stratosphere takes a
@@ -86,7 +87,7 @@ pub(crate) fn thermostat(
                 skin,
                 i.gravity,
                 Profile::CLIMATE,
-                None,
+                upper,
                 columns,
             )
             .0
@@ -133,7 +134,7 @@ pub(crate) fn thermostat(
         i.gravity,
         numerics.solver,
         i.ceiling(),
-        None,
+        body.upper.as_ref(),
         &mut body.columns,
     );
     (regulated, t, true)
@@ -184,7 +185,7 @@ pub(crate) fn maximum_greenhouse(body: &mut ClimateBody, air: &Weights) -> Bar {
                 skin(light),
                 i.gravity,
                 Profile::CLIMATE,
-                None,
+                body.upper.as_ref(),
                 &mut body.columns,
             )
             .0

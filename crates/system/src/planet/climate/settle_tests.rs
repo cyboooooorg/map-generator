@@ -42,12 +42,12 @@ const MARS_AIR: PartialPressures = PartialPressures {
 
 /// Source: Mars's average surface temperature, ~214 K (NASA Mars fact
 /// sheet).
-const MARS_SURFACE: Kelvin = Kelvin(214.0);
+pub(super) const MARS_SURFACE: Kelvin = Kelvin(214.0);
 
 /// Source: the window on Mars's temperature, 5 K (study 25, "Test air
 /// and Solar System bounds": 214 ± 5 K, decided with the user on
 /// 2026-11-24, over the fact sheet's "~").
-const MARS_WINDOW: Kelvin = Kelvin(5.0);
+pub(super) const MARS_WINDOW: Kelvin = Kelvin(5.0);
 
 /// Source: Mars's Bond albedo, 0.250 (NASA Mars fact sheet).
 const MARS_BOND: f64 = 0.250;

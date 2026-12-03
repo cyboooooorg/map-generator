@@ -16,6 +16,7 @@ use science::energy_balance::diffusion::{D_E, EARTH_SIDEREAL_DAY};
 use science::habitable::OCEAN_MASS;
 use science::radiation::gases::Weights;
 use science::radiation::ozone::ozone_column;
+use science::radiation::upper::UpperProfile;
 use science::surface::{ICE_LINE_TEMPERATURE, Ice, cover, surface_vapour};
 use science::units::{Bar, Degree, Kelvin, Kilogram, Radian};
 
@@ -411,4 +412,58 @@ fn a_threshold_with_no_finite_probe_fails() {
         ),
         "{found:?}"
     );
+}
+
+#[test]
+fn a_new_profile_clears_the_slopes_found() {
+    let inputs = earth_inputs();
+    let mut body = ClimateBody::new(&inputs, Numerics::DEFAULT);
+    let air = air_at(&mut body, EARTH_SURFACE);
+    let before = body.longwave_slope(EARTH_SURFACE, &air).0;
+    let p = air.total();
+    // Isothermal at 260 K, its adiabat the same: every level is its
+    // tropopause or above.
+    let upper = UpperProfile::new(vec![p, 1e-2, 1e-4], vec![260.0; 3], vec![260.0; 3]);
+    body.set_upper(Some(upper.expect("a falling profile")));
+    let after = body.longwave_slope(EARTH_SURFACE, &air).0;
+    assert_ne!(before.to_bits(), after.to_bits());
+}
+
+#[test]
+fn a_new_profile_clears_the_maximum_greenhouse_found() {
+    // The maximum greenhouse is searched on the climate's column, which
+    // reads the upper profile: one found under another profile is stale.
+    let inputs = earth_inputs();
+    let mut body = ClimateBody::new(&inputs, Numerics::DEFAULT);
+    // Definition: any CO₂ found before, bar.
+    body.greenhouse = Some(Bar(1.0));
+    body.set_upper(None);
+    assert_eq!(body.greenhouse, None);
+}
+
+#[test]
+fn the_passes_light_weights_its_stars_by_their_flux() {
+    let one = earth_inputs();
+    let mut two = earth_inputs();
+    let sun = two.sources[0];
+    two.sources = vec![sun, sun];
+    for light in &mut two.sources {
+        light.flux.0 /= 2.0;
+    }
+    let (mut a, mut b) = (
+        ClimateBody::new(&one, Numerics::DEFAULT),
+        ClimateBody::new(&two, Numerics::DEFAULT),
+    );
+    let air = air_at(&mut a, EARTH_SURFACE);
+    let p = air.total();
+    let upper = UpperProfile::new(vec![p, 1e-2, 1e-4], vec![260.0; 3], vec![260.0; 3])
+        .expect("a falling profile");
+    let (alone, heat) = a.upper_light(EARTH_SURFACE, &air, &upper).expect("air");
+    let (pair, heats) = b.upper_light(EARTH_SURFACE, &air, &upper).expect("air");
+    assert!((alone.get() - pair.get()).abs() < 1e-12);
+    assert_eq!(heat.pressure_bar, heats.pressure_bar);
+    assert!(heat.absorbed_w_m2.iter().sum::<f64>() > 0.0);
+    for (x, y) in heat.absorbed_w_m2.iter().zip(&heats.absorbed_w_m2) {
+        assert!((x - y).abs() < 1e-12, "{x} {y}");
+    }
 }

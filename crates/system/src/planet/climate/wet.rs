@@ -13,6 +13,7 @@ use science::balance::{
 use science::constants::STEFAN_BOLTZMANN;
 use science::radiation::column::{Profile, outgoing_longwave};
 use science::radiation::gases::{CO2_MOLAR_MASS, Weights};
+use science::radiation::upper::UpperProfile;
 use science::surface::surface_vapour;
 use science::units::{Bar, Fraction, Kelvin, WattPerSquareMetre};
 use science::volatiles::co2_saturation_pressure;
@@ -69,6 +70,7 @@ pub(crate) fn wet_balance(
     }
     let ozone = body.inputs.longwave_ozone();
     let seed = body.last_balance.map(|t| t.0);
+    let upper = body.upper.as_ref();
     let columns = &mut body.columns;
     let mut excess_of = |t: f64, profile: Profile| {
         let gases = with_vapour(air, t, water).partial_pressures();
@@ -79,7 +81,7 @@ pub(crate) fn wet_balance(
             skin,
             gravity,
             profile,
-            None,
+            upper,
             columns,
         )
         .0 - absorbed(starlight, &gases, heat).0
@@ -249,7 +251,7 @@ pub(crate) fn wet_climate(
         i.gravity,
         body.numerics.solver,
         i.ceiling(),
-        None,
+        body.upper.as_ref(),
         &mut body.columns,
     );
     (steam, t)
@@ -257,9 +259,10 @@ pub(crate) fn wet_climate(
 
 /// Whether a body that keeps water out of a runaway boils it (legacy
 /// `climate::boils`): under the light its `bond_albedo` lets in plus its
-/// internal heat, with `air` (the air its climate left) and its
-/// surface's `emissivity`, no wet balance exists ([`wet_balance`] is
-/// `None`).
+/// internal heat, with `air` (the air its climate left), its surface's
+/// `emissivity` and the upper profile its climate settled under
+/// (`upper`, [`ClimateBody::set_upper`]; `None`: the column's own), no
+/// wet balance exists ([`wet_balance`] is `None`).
 ///
 /// Source: Kasting 1988 (Icarus 74, 472, doi:10.1016/0019-1035(88)90116-9,
 /// section 3a, a moist atmosphere that cannot radiate what it absorbs
@@ -292,11 +295,13 @@ pub(crate) fn boils(
     air: &Weights,
     bond_albedo: Fraction,
     emissivity: Fraction,
+    upper: Option<&UpperProfile>,
 ) -> bool {
     let mut body = ClimateBody::new(inputs, Numerics::DEFAULT);
     if !body.wet() {
         return false;
     }
+    body.set_upper(upper.cloned());
     let light = body.starlight(bond_albedo);
     wet_balance(&mut body, light, air, emissivity).is_none()
 }
