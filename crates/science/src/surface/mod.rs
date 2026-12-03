@@ -8,16 +8,20 @@
 //! liquid". The laws take a temperature, a water inventory and a radius,
 //! and no solver.
 
+mod basin;
 mod condense;
 mod cover;
 mod liquids;
+mod material;
 mod snowpack;
 mod thornthwaite;
 mod vegetation;
 
+pub use basin::*;
 pub use condense::*;
 pub use cover::*;
 pub use liquids::*;
+pub use material::*;
 pub use snowpack::*;
 pub use thornthwaite::*;
 pub use vegetation::*;
