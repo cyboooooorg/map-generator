@@ -29,10 +29,10 @@
 //! band are the ground's, clear, as [`radiate`] takes them for a column
 //! that leaves bins out. A column warm enough to sum every bin sends its
 //! tail through the near infrared's absorption, as [`radiate`] does
-//! (issue #910): what leaves the top is [`beyond::beyond`]'s, and each
-//! level's tail is the same sweep per stream on its layer depths
-//! ([`beyond::level_fluxes`], [`sweep_streams`]), so that the air takes
-//! the tail where its gases absorb it. The tail adds nothing to the Λ
+//! (issue #910): each level's tail is the same sweep per stream on its
+//! layer depths ([`beyond::level_fluxes`], [`sweep_streams`]), so that
+//! the air takes the tail where its gases absorb it, and what leaves the
+//! top is that sweep's, [`beyond::beyond`]'s to rounding, computed once. The tail adds nothing to the Λ
 //! diagonal.
 
 use super::spectrum::{self, BANDS, BINS, DIFFUSIVITY, FastLevel, G, LINE_GASES, POINTS};
@@ -138,7 +138,7 @@ pub(crate) struct SweepWork {
     above: Vec<f64>,
     layers: Vec<f64>,
     streams: StreamWork,
-    /// The tail's sum ([`beyond::beyond`]).
+    /// The tail's sweep ([`beyond::level_fluxes`]).
     beyond: beyond::Workspace,
 }
 
@@ -286,14 +286,13 @@ impl Sweep {
             // A column that sums every bin sends its tail through the near
             // infrared's absorption, as `radiate` does (`with_tail`).
             let column = self.column();
-            beyond::level_fluxes(
+            out.outgoing += beyond::level_fluxes(
                 &column,
                 &mut work.beyond,
                 &mut work.streams,
                 &mut work.layers,
                 out,
             );
-            out.outgoing += beyond::beyond(&column, &mut work.beyond);
         } else {
             for up in &mut out.up {
                 *up += self.rest;
