@@ -13,17 +13,15 @@ pub struct StoredSystem {
     pub inputs: Inputs,
     /// The engine version that first generated it.
     pub engine: EngineVersion,
-    pub name: Option<String>,
 }
 
 impl StoredSystem {
-    /// A record for `inputs`, unnamed, its id derived from them.
+    /// A record for `inputs`, its id derived from them.
     pub fn new(inputs: Inputs, engine: EngineVersion) -> StoredSystem {
         StoredSystem {
             id: SystemId::of(&inputs),
             inputs,
             engine,
-            name: None,
         }
     }
 

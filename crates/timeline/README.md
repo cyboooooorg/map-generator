@@ -172,8 +172,7 @@ section Fields left to later tracks.
 
 ## Ports
 
-None: the map generator reads timelines through its own `TimelineSource`
-port.
+None: the map generator receives timeline states as arguments.
 
 ## Dependencies
 

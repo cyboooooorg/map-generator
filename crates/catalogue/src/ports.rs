@@ -24,10 +24,6 @@ pub trait SystemRepository {
     type Error: std::error::Error;
     fn put(&self, system: &StoredSystem) -> Result<(), Self::Error>;
     fn get(&self, id: SystemId) -> Result<Option<StoredSystem>, Self::Error>;
-    /// The ids, sorted.
-    fn list(&self) -> Result<Vec<SystemId>, Self::Error>;
-    /// Whether the system existed.
-    fn remove(&self, id: SystemId) -> Result<bool, Self::Error>;
 }
 
 /// Where the timelines of a system are cached, per engine version.

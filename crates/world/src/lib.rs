@@ -1,5 +1,5 @@
-//! The map generator: turns one keyframe or event state of one body,
-//! read through its `TimelineSource` port, into a world on the
+//! The map generator: turns one keyframe or event state of one body
+//! (a `timeline::PlanetState` its caller passes in) into a world on the
 //! cube-sphere simulation grid.
 //!
 //! It spatializes the global state and never feeds anything back into the

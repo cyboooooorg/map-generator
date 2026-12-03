@@ -60,8 +60,7 @@ fn files_under(dir: &Path, out: &mut Vec<String>) {
 fn a_system_round_trips() {
     let dir = TempDir::new().unwrap();
     let store = store(&dir);
-    let mut system = stored(7);
-    system.name = Some("Home".to_string());
+    let system = stored(7);
     SystemRepository::put(&store, &system).unwrap();
     assert_eq!(
         SystemRepository::get(&store, system.id).unwrap(),
@@ -69,26 +68,6 @@ fn a_system_round_trips() {
     );
     let missing = stored(8).id;
     assert_eq!(SystemRepository::get(&store, missing).unwrap(), None);
-}
-
-#[test]
-fn list_is_sorted_and_remove_reports() {
-    let dir = TempDir::new().unwrap();
-    let store = store(&dir);
-    assert!(SystemRepository::list(&store).unwrap().is_empty());
-    let systems = [stored(1), stored(2), stored(3)];
-    for system in &systems {
-        SystemRepository::put(&store, system).unwrap();
-    }
-    let mut expected: Vec<SystemId> = systems.iter().map(|s| s.id).collect();
-    expected.sort();
-    assert_eq!(SystemRepository::list(&store).unwrap(), expected);
-    assert!(SystemRepository::remove(&store, expected[0]).unwrap());
-    assert!(!SystemRepository::remove(&store, expected[0]).unwrap());
-    assert_eq!(
-        SystemRepository::list(&store).unwrap(),
-        expected[1..].to_vec()
-    );
 }
 
 #[test]
@@ -150,7 +129,7 @@ fn a_record_with_the_wrong_id_is_refused() {
         error,
         StoreError::Catalogue(CatalogueError::IdMismatch { .. })
     ));
-    assert!(SystemRepository::list(&store).unwrap().is_empty());
+    assert_eq!(SystemRepository::get(&store, system.id).unwrap(), None);
 }
 
 #[test]
@@ -307,7 +286,8 @@ fn eviction_drops_caches_of_removed_systems() {
     SystemRepository::put(&store, &removed).unwrap();
     TimelineCache::put(&store, kept.id, ENGINE, &[]).unwrap();
     TimelineCache::put(&store, removed.id, ENGINE, &[]).unwrap();
-    SystemRepository::remove(&store, removed.id).unwrap();
+    // A system is removed by deleting its directory by hand.
+    fs::remove_dir_all(dir.path().join("systems").join(removed.id.to_string())).unwrap();
     let gone = store.evict(engines(ENGINE)).unwrap();
     assert_eq!(
         gone,
