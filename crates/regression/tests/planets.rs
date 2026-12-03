@@ -190,19 +190,22 @@ fn every_land_cell_has_a_class() {
 /// trial; before it, the stand-in classifier and spins from the body
 /// seed). Re-pinned for engine 6 (#796: the thresholds and the fixed point
 /// read the energy balance's ice extent, so references 4 and 7 moved).
+/// Re-pinned for system engine 15 (#920: a giant drawn in Jupiter masses
+/// uses the ratio 317.83 instead of 317.8, so every reference that draws
+/// one moved).
 /// Pinned from a local macOS run: CI runs on Linux only on pull
 /// requests. macOS and Linux gave the same values for the stand-in
 /// digests (PR #629); if their libm differs by an ulp and flips a
 /// threshold of the draw, split this table per `target_os`.
 const EXPECTED: [u64; 8] = [
-    7626336777444637389,
-    8737319115274722860,
-    7124112249129409937,
-    7803782532846774245,
-    7590059253716574365,
+    12195463808692147773,
+    687600382345501732,
+    18138787488980420263,
+    2767247942530894283,
+    15900232453967403358,
     6233997479138571296,
     1667836057336647156,
-    10466620500757705813,
+    9958189402077440598,
 ];
 
 /// The digests of the reference systems match the table. A change means

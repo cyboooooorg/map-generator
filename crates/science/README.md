@@ -32,7 +32,8 @@ mass flux: evaporation, precipitation, runoff.
 `science::constants` holds the sourced values the conversions use: the IAU 2012
 astronomical unit and IAU 2015 B3 nominal values (Prša et al. 2016) as
 `Definition:`; the CODATA 2018 constants (Tiesinga et al. 2021) as `Source:`;
-the solar and Earth masses as the nominal mass parameter over `G`.
+the solar and Earth masses as the nominal mass parameter over `G`, and the one
+`EARTH_MASSES_PER_JUPITER_MASS` (317.83) as Jupiter's over Earth's.
 `EARTH_MEAN_RADIUS` is the IUGG mean radius R1 of GRS80 (6 371 008.7714 m,
 Moritz 2000); `EarthRadius` stays the IAU equatorial; `EARTH_DENSITY`, NASA's.
 

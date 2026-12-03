@@ -388,4 +388,4 @@ questions (D1 to D6), decided with the user on 2026-12-02 and 2026-12-03.
   too, and the profile's excess is read in σ as the switch is.
 - **Titan's haze.** The haze slab is out of the RCE's heating until #750.
 - **The sweep's tail band** goes through `beyond` at every level (#910).
-- **Engine version.** `ENGINE_VERSION` is 15.
+- **Engine version.** `ENGINE_VERSION` is 16 (15 went to #920, merged first).

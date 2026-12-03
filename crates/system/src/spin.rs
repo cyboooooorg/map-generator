@@ -264,6 +264,7 @@ mod tests {
     use super::*;
     use crate::ArchetypeId;
     use crate::archetype::placement;
+    use science::constants::EARTH_MASSES_PER_JUPITER_MASS;
     use timeline::Origin;
 
     const SAMPLES: u64 = 2_000;
@@ -276,7 +277,11 @@ mod tests {
 
     fn jupiter(trace: &mut Trace) -> Traced<EarthMass> {
         trace
-            .leaf(Code::of("test.mass"), EarthMass(317.8), Provenance::Input)
+            .leaf(
+                Code::of("test.mass"),
+                EarthMass(EARTH_MASSES_PER_JUPITER_MASS),
+                Provenance::Input,
+            )
             .unwrap()
     }
 
@@ -383,8 +388,8 @@ mod tests {
 
     #[test]
     fn giant_period_stays_in_the_fraction_range() {
-        let slow = break_up_days(317.8, 11.2, 3) / 0.07;
-        let fast = break_up_days(317.8, 11.2, 3) / 0.40;
+        let slow = break_up_days(EARTH_MASSES_PER_JUPITER_MASS, 11.2, 3) / 0.07;
+        let fast = break_up_days(EARTH_MASSES_PER_JUPITER_MASS, 11.2, 3) / 0.40;
         for seed in 0..SAMPLES {
             let (spin, _) = draw(PlanetClass::GasGiant, seed);
             let period = spin.rotation_period.value().0;
@@ -403,7 +408,7 @@ mod tests {
                     .rotation_period
                     .value()
                     .0;
-                (break_up_days(317.8, 11.2, 3) / period).ln()
+                (break_up_days(EARTH_MASSES_PER_JUPITER_MASS, 11.2, 3) / period).ln()
             })
             .sum::<f64>()
             / SAMPLES as f64;
@@ -416,7 +421,8 @@ mod tests {
         // A giant period is far above break-up (f <= 0.40); a rocky one
         // can come close to it. Same stream, same mass: only the law differs.
         let giant = draw(PlanetClass::HotJupiter, 7).0;
-        let ratio = break_up_days(317.8, 11.2, 3) / giant.rotation_period.value().0;
+        let ratio =
+            break_up_days(EARTH_MASSES_PER_JUPITER_MASS, 11.2, 3) / giant.rotation_period.value().0;
         assert!((0.07..=0.40).contains(&ratio) || (ratio - 0.40).abs() < 1e-9);
         let fast_rocky = (0..SAMPLES)
             .map(|seed| {

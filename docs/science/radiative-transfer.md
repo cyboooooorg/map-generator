@@ -3026,10 +3026,11 @@ until it is re-measured. Solved on system engine 8 (#828).
      doi:10.1145/321296.321305. The mixing the equilibrium's Λ-iteration
      takes (Anderson mixing): named by Wiki study 46 as the method's
      origin, not read; nothing is quoted from it.
-129. Wiki study 49, "The outer loop's two-cycle and Titan's first
-     equilibrium" (issue #852 part 2; §§ 1 and 3: the water's jump at
-     the switch, the cycle it drives and options A and B measured; § 4:
-     the slow settling and the excess read in σ).
+129. Wiki study 49, "Converging the outer RCE loop" (issue #852 part
+     2; §§ 1 and 3: the water's jump at the switch, the cycle it drives
+     and options A and B measured; § 4: the slow settling and the excess
+     read in σ; §§ 5 and 6: the hot Earth and the stop 2f),
+     <https://github.com/cyboooooorg/map-generator/wiki/49-rce-loop-convergence>.
 
 ## See also
 

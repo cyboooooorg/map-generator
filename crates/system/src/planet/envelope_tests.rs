@@ -1,6 +1,7 @@
 //! Tier 1: the primordial envelope draw, by mass regime.
 
 use super::envelope::{EnvelopeDraw, envelope_fraction};
+use science::constants::EARTH_MASSES_PER_JUPITER_MASS;
 use science::giants::core_bounds;
 use science::units::EarthMass;
 use timeline::Seed;
@@ -57,8 +58,8 @@ fn a_gas_giant_core_stays_in_the_tables() {
     let band = 1.82_f64.powi(2);
     for mass in [20.0, 50.0, 318.0, 3_000.0] {
         let (low, high) = core_bounds(EarthMass(mass)).unwrap();
-        // Thorngren et al. 2016, Mz = 57.9 (M / M_J)^0.61 M_E, M_J = 317.83.
-        let fit = 57.9 * (mass / 317.828_4).powf(0.61);
+        // Thorngren et al. 2016, Mz = 57.9 (M / M_J)^0.61 M_E.
+        let fit = 57.9 * (mass / EARTH_MASSES_PER_JUPITER_MASS).powf(0.61);
         for d in draws(mass) {
             let z = d.heavy_mass.unwrap().0;
             assert!(
