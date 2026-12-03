@@ -371,10 +371,9 @@ exactly like the warm season of W4a. The pack is stepped through the
 twelve steps with Bartolini et al.'s equations (the logistic spread of
 daily temperature within a step), c = 0.22 mm °C⁻² day⁻¹ and σ = 3 °C
 (their regional calibration, decided by the user on 2026-12-03 over the
-reference case's 0.7), over a two-year spin-up. A step counts as under
-snow for its whole length while a pack remains at its end; when the pack melts out within
-it, for the share min(1, (pack at its start + its snowfall) / its
-potential melt) (the page's rule, a definition).
+reference case's 0.7), over a two-year spin-up. A step counts as under snow for
+its whole length while a pack remains at its end; when the pack melts out
+within it, for the share min(1, (pack at its start + its snowfall) / itspotential melt) (the page's rule, a definition).
 Only water snow is counted, so a world without a water cycle has no
 snow layer. A cell whose pack never melts out is
 not seasonal snow: its material is ice. Ohmura et al. (1992)'s
