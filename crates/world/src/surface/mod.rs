@@ -13,7 +13,9 @@ use std::fmt;
 use crate::climate::ClimateError;
 
 pub use basins::{Basin, basins, salt};
-pub use fields::{LIQUID, LIQUIDS, MATERIAL, SNOW_SEASON, VEGETATION, liquid, liquid_code};
+pub use fields::{
+    LIQUID, LIQUIDS, Layers, MATERIAL, SNOW_SEASON, VEGETATION, layers, liquid, liquid_code,
+};
 pub use forcing::{Forcing, notes};
 pub use rock::rock;
 

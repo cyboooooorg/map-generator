@@ -182,7 +182,8 @@ over it. A value past the top is clamped to it, and
 `precipitation_fields` returns the number of cells where that happened
 (`ClimateError::PrecipitationClamped`, which the CLI reports as a note).
 
-`ENGINE_VERSION` is 7: it stores the seasonal statistics and the
+`ENGINE_VERSION` is 8: it adds the surface layers (W4b: liquid, snow
+season, material, vegetation). 7 stored the seasonal statistics and the
 Köppen-Geiger class (3 added the temperature statistics and the sea ice,
 5 widened the temperature range to 4300 K, 6 stored the precipitation).
 The summer and warm-season fields need only the temperature; the five

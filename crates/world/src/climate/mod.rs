@@ -24,6 +24,7 @@ use science::radiation::gases::Weights;
 use science::units::{Bar, MetrePerSecondSquared};
 use timeline::{Atmosphere, Gas, IceEdge, PlanetState, SeasonalProfile, ZONAL_BANDS, ZonalWater};
 
+pub(crate) use fields::iced;
 pub use fields::{
     COLDEST, KOPPEN, MEAN, PRECIPITATION_DRIEST, PRECIPITATION_MEAN, PRECIPITATION_RANGE,
     PRECIPITATION_SUMMER_DRIEST, PRECIPITATION_SUMMER_MEAN, PRECIPITATION_SUMMER_WETTEST,
