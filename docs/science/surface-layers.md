@@ -89,7 +89,9 @@ and $\overline{(T^+)^2} = \sigma^2$; with σ = 3 °C, c = 0.7 and 30 days,
 half the precipitation falls as snow and the potential melt is
 0.7 × 9 × 0.5 × 30 = 94.5 mm. At $\mu$ = 5 °C it is 708 mm
 (numerical integral of Eq. 2, not a figure of the paper); the paper
-gives no worked number of its own.
+gives no worked number of its own. With the map's c = 0.22 the same
+checks give 0.22 × 9 × 0.5 × 30 = 29.7 mm at $\mu = 0$ and about
+222.7 mm at $\mu$ = 5 °C (708.48 × 0.22 / 0.7).
 
 **In words.** Snow falls in the cold part of a step; the warm part melts
 it, faster and faster as it warms. Because the step's temperatures are
@@ -247,7 +249,9 @@ $$
 with a root-mean-square error of 0.051 over 26 bins ($R^2$ = 0.985).
 
 **In words.** Half the ground is covered at AI ≈ 0.16, nine tenths at
-AI ≈ 0.31; below AI ≈ 0.08 hardly anything grows.
+AI ≈ 0.31; below AI ≈ 0.08 hardly anything grows. These are where the
+bin medians cross (study 50, § 4.2); the law itself gives 0.9 at
+AI 0.27 and 0.94 at AI 0.31, 0.06 at AI 0.08 and 0.05 at AI 0.076.
 
 **Orders of magnitude.** The transition is sharp: the median goes from
 0.07 at AI 0.1 to 0.99 at AI 0.5. Within one bin the cells still differ
@@ -279,8 +283,9 @@ found for how much land the early crusts covered.
 
 ## Calibrations
 
-Each value below was fitted or chosen because no published value was
-found; its `Calibration:` doc comment points here (study 50, § 6).
+Each value below was fitted or chosen by the project because no
+published value was found; its `Calibration:` doc comment points here
+(study 50, § 6).
 
 1. **Young lava age, 0.75 Gyr** (`science::surface::YOUNG_LAVA`).
    Fitted against nothing: it is Venus's mean surface age (Schaber et
@@ -295,20 +300,26 @@ found; its `Calibration:` doc comment points here (study 50, § 6).
    highest cone first, then the highest ground. No study was made of
    where young flows lie on a body: the order is a choice that puts the
    lava next to the cones W2 raised.
-3. **Runoff share, α = 0.13** (`science::surface::RUNOFF_SHARE`). The
+3. **The young-lava share of the land** (`world::surface::rock`). The
+   planet gives the share of its *surface* that is young lava (the
+   units younger than the age above); the map applies it to the land
+   cells, as if the unit spread evenly between land and sea. Nothing
+   was found on how lava splits between land and sea.
+4. **Runoff share, α = 0.13** (`science::surface::RUNOFF_SHARE`). The
    Great Salt Lake's value in Huybers, Rupper & Roe (2015), one basin
    used for all. Searched: Mason et al. 1994 (abstract only),
    Street-Perrott (not found), Bracht-Flyr et al. 2013 (named in a
    search summary, not read). Not found: α for another basin, or a
    global value.
-4. **The CAVM midpoints** (`science::surface::COLD_POINTS`): the middle
+5. **The CAVM midpoints** (`science::surface::COLD_POINTS`), chosen by us: the middle
    of each subzone's SWI range (3, 7.5, 10.5, 16, 27.5) against the
    middle of its vascular cover range (0.025, 0.15, 0.275, 0.65, 0.9),
    with 0 at SWI 0 and 1 at 35. Searched: Walker et al. 2003 (LAI,
    NDVI and phytomass against SWI, no cover), Raynolds et al. 2006
    (NDVI per subzone, phytomass), Raynolds et al. 2008 (paywalled, not
    read). Not found: a continuous relation of vascular cover to SWI.
-5. **The water-limit law** ($f_w$, `science::surface::vegetation_cover`):
+6. **The water-limit law** ($f_w$: `AI_HALF` and `AI_SLOPE` in
+   `science::surface::vegetation`):
    fitted by the project on the Copernicus land cover and WorldClim, as
    described in
    [Plants against drought](#plants-against-drought). Searched: Berdugo
@@ -316,12 +327,13 @@ found; its `Calibration:` doc comment points here (study 50, § 6).
    Hirota et al. 2011, Staver et al. 2011, Donohue's foliage-cover
    equation, Eagleson. Not found: a global law of cover against
    aridity.
-6. **The melt rate, c = 0.22 mm °C⁻² day⁻¹** (`science::surface::MELT_RATE`).
-   The regional calibration of Bartolini et al. (2011) over 39 basins,
-   not our own fit, chosen by the user on 2026-12-03 over the reference
-   case's 0.7; the paper's calibration is smaller because its time scale
-   is monthly. Searched: a monthly snow model validated on how long the
-   snow lies. Not found: one; the paper validates on runoff.
+
+The melt rate, c = 0.22 mm °C⁻² day⁻¹ (`science::surface::MELT_RATE`),
+is not in this list: it is a published value, the regional calibration
+of Bartolini et al. (2011) over 39 basins, chosen by the user on
+2026-12-03 over the reference case's 0.7 (the paper's calibration is
+smaller because its time scale is monthly). The paper validates on
+runoff, not on how long the snow lies.
 
 ## In the app
 
@@ -373,23 +385,27 @@ The map stores one material per cell, the dominant one:
 - **ice** where the snowpack never melts out;
 - **rock** where lava renewed the ground more recently than 0.75 Gyr,
   Venus's mean surface age, a calibration (no source gives one). The
-  share of the land that is young lava comes from the planet, and the
+  share of the surface that is young lava comes from the planet and is
+  applied to the land cells, and the
   rock is placed on the cells nearest the volcanic cones, highest cone
   first (on a body with no cone, the highest ground): a calibration
   too;
 - **regolith** on a body with no atmosphere, or an atmosphere without a
-  liquid cycle;
+  water cycle (a world whose only liquid cycle is another liquid's, as
+  a methane one, gets regolith too);
 - **salt** in closed basins: the basins are found by priority-flood
   filling of the height grid with the sea as sink (Barnes et al. 2014).
   A basin whose evaporation is no more than its rain ($E \le P$)
-  overflows and gets no salt. In the others, the lowest cells in the
+  overflows and gets no salt; so does a basin whose lake would be
+  larger than the depression's floor, since it would rise above its
+  spill level and the basin spills. In the others, the lowest cells in the
   order of filling are salt, over the share $A_L/A_B$ of the basin's
   area given above, with α = 0.13, the Great Salt Lake's value (a
   calibration). Salt lakes and playas are one class: the map has no
   lake layer. E is Thornthwaite's PET (the vegetation's formula)
   averaged over the basin by area, and P the basin's mean
   precipitation;
-- **soil** on the rest of the land of a world with a liquid cycle.
+- **soil** on the rest of the land of a world with a water cycle.
 
 Ice has the first claim, then salt, then rock; a world with no water
 cycle has neither salt nor snow, and its ice is the land inside the
@@ -432,6 +448,11 @@ nothing changes.
 - **Plants arrive early.** Modern starts at 4.0 Gyr, about 570 million
   years ago on Earth's clock, while land plants came 515 to 470 million
   years ago. A world just past 4.0 Gyr is green before Earth was.
+- **Thornthwaite on another planet.** A year is read as 12 steps of
+  P/12; the heat index is summed over those 12 steps, and the day
+  length comes from the solar declination at the step's middle on a
+  circular orbit (a shortcut: the climate's own seasons would carry the
+  eccentricity and the perihelion).
 - **No crusts.** Microbial and lichen crusts are not mapped, at any
   stage.
 - **Evaporation of a basin.** The map has no evaporation of open water
@@ -453,7 +474,7 @@ Earth's, with no tolerance:
 | Quantity | Earth | Source |
 | --- | --- | --- |
 | Perennial ice, share of land | 12.5 % | Bamber et al. 2018, as cited |
-| Northern Hemisphere snow extent in January | 46.6 million km² (47.24 for 1991-2020) | Robinson 1993; Rutgers Global Snow Lab, the study's mean |
+| Northern Hemisphere snow extent in January | 46.6 million km² (47.24 for 1991-2020) | Robinson (1993); Rutgers Global Snow Lab, the study's mean |
 | Vegetated share of dry ground, SWI > 35, crops ≤ 20 % | 0.786 | study 50, § 7 |
 | Vegetated share of dry ground, SWI ≤ 35 | 0.736 | study 50, § 7 |
 | Closed basins, share of land | a fifth (32.67 million km²) | Wang et al. 2018 |
