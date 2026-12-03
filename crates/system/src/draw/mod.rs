@@ -52,7 +52,8 @@ pub struct Drawn {
 /// the asked archetypes' host), then the family on
 /// `seed.derive("family")`, then the planets, sorted by semi-major axis:
 /// the closest is rank 0 (`Designation::planet(system, rank)`), its body
-/// seed is `seed.derive(<designation text>)`; its spin is drawn from the
+/// seed is `seed.derive(&designation.seed_key())` (frozen, never the
+/// `Display`); its spin is drawn from the
 /// trial's seed, the one the planet chain draws from, so that both see
 /// the same obliquity.
 ///
@@ -71,7 +72,7 @@ pub fn draw_with(
     let system = drawn.designation.system;
     for (rank, planet) in (0_u32..).zip(placed) {
         let designation = Designation::planet(system, rank)?;
-        let seed = inputs.seed.derive(&designation.to_string());
+        let seed = inputs.seed.derive(&designation.seed_key());
         let archetype = planet.asked.as_ref().and_then(archetype::placement);
         // A planet with a surface whose chain was carried reuses the
         // period and obliquity nodes its climate read (the formed

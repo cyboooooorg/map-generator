@@ -700,7 +700,7 @@ fn designations_follow_distance() {
             assert_eq!(placement.designation, designation);
             assert_eq!(
                 placement.seed,
-                Seed::new(seed).derive(&designation.to_string())
+                Seed::new(seed).derive(&designation.seed_key())
             );
             checked += 1;
         }
