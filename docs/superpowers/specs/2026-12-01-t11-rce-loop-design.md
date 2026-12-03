@@ -376,8 +376,12 @@ questions (D1 to D6), decided with the user on 2026-12-02 and 2026-12-03.
   `planet.climate.upper.end`; #850 is traced after, on this loop.
 - **D5** (the stop): superseded by the stop "2f" above (the surface under
   0.01 K, every level under max(ε_i, 0.05 K)).
-- **D6** (tier 1 over its budget): measured +0.63 s over `main` after two
-  chain tests moved to tier 2 (nextest filters in `.config/nextest.toml`).
+- **D6** (tier 1 over its budget): the two chain tests that looped the
+  RCE (about 5.6 s each) were split instead of moved: the draw-level part
+  of the asked composition stays in tier 1, and the paths of the asked
+  earth-like (composition and obliquity as input leaves, the class read
+  against the state) are asserted on reference 7 of `regression`
+  (user, 2026-12-03). No nextest exception remains.
 - **Where the loop runs.** On every settled climate except airless
   bodies, runaways that keep water, surfaces above water's critical
   point and climates that did not converge. It ends `settled`, `capped`
@@ -389,3 +393,21 @@ questions (D1 to D6), decided with the user on 2026-12-02 and 2026-12-03.
 - **Titan's haze.** The haze slab is out of the RCE's heating until #750.
 - **The sweep's tail band** goes through `beyond` at every level (#910).
 - **Engine version.** `ENGINE_VERSION` is 16 (15 went to #920, merged first).
+- **The levels across a moved tropopause.** `UpperProfile::relaxed`
+  reads the previous profile at every level, through its held ends, and
+  `moves` compares a level that changed side of the tropopause by the
+  temperature the profile holds there, so a tropopause that moves one
+  level is neither skipped nor counted as 0.
+- **The state after the loop.** The state (temperate, runaway,
+  snowball...) is derived again on the climate the loop settles
+  (`state_of`); the frozen branch keeps the CO₂ of the branch solved
+  (`Solved::frozen_co2`), not the one its state would suggest; the
+  boil's verdict reads the profile the loop settled on; a new profile
+  clears the maximum greenhouse found under the last.
+- **The cause trace** records `planet.climate.upper.passes` and
+  `planet.climate.upper.end` for every end, not only a failed one (the
+  "On failure" paragraph above); `largest_move`, named in the amendment
+  "The stop, part 2", became `UpperProfile::moves` with the stop "2f".
+- **Where the loop fails on light.** `Failed(Light)` also covers a
+  column that never reaches its skin on the first pass, not only a whole
+  sulphuric deck (study 49 § 6: the planets from 0.42 to 0.95 au).

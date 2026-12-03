@@ -216,7 +216,10 @@ pub(crate) const GREENHOUSE_DECADES: f64 = 4.0;
 /// `T ← T + 0.7 (T_RCE − T)` at each pass ([`rce_loop`]). Study
 /// [46](https://github.com/cyboooooorg/map-generator/wiki/46-column-upper-atmosphere)
 /// § 3 fitted it on the loop probe: Titan settles in 4 passes at 0.7,
-/// against 8 at 1 and 6 at 0.5. No source sets a relaxation.
+/// against 8 at 1 and 6 at 0.5; study 49 § 4 measured it again on seed 7
+/// and the fixture Earth. No source sets a relaxation. What was searched:
+/// `docs/science/radiative-transfer.md`, "Calibrations of the
+/// equilibrium".
 pub(crate) const RCE_RELAXATION: f64 = 0.7;
 
 /// Calibration: the most passes of the upper atmosphere's loop, 8
@@ -224,8 +227,10 @@ pub(crate) const RCE_RELAXATION: f64 = 0.7;
 /// state before the loop. The design's "Stops"
 /// (`docs/superpowers/specs/2026-12-01-t11-rce-loop-design.md`) on study
 /// [46](https://github.com/cyboooooorg/map-generator/wiki/46-column-upper-atmosphere)
-/// § 3: Titan, the slowest of the probe's planets, took 4 passes at
-/// [`RCE_RELAXATION`] and 8 at a weight of 1.
+/// § 3, and study 49 § 6's table of the stop "2f": the planets measured
+/// settle in 3 to 6 passes, so 8 leaves two. What was searched:
+/// `docs/science/radiative-transfer.md`, "Calibrations of the
+/// equilibrium".
 pub(crate) const RCE_PASS_CAP: usize = 8;
 
 /// Calibration: the floor, 0.05 K, of what the upper profile may move at
@@ -238,7 +243,11 @@ pub(crate) const RCE_PASS_CAP: usize = 8;
 /// (`docs/superpowers/specs/2026-12-01-t11-rce-loop-design.md`), the loop
 /// probe's rule, study
 /// [46](https://github.com/cyboooooorg/map-generator/wiki/46-column-upper-atmosphere)
-/// § 9, "Cost". No source sets a stop for such a loop.
+/// § 9, "Cost", which the design extends to every level. No source sets
+/// a stop for such a loop (study 49 § 6, "The literature"). What was
+/// searched:
+/// `docs/science/radiative-transfer.md`, "Calibrations of the
+/// equilibrium".
 pub(crate) const RCE_PROFILE_TOLERANCE_K: f64 = 0.05;
 
 /// The light of one star on the planet, as plain values
