@@ -74,7 +74,7 @@ pub fn summer_warmth(celsius: &[f64], window: Day) -> f64 {
 
 /// The cover the climate allows: the smaller of the two limits. (Named
 /// apart from [`super::cover`], the cover of a body's surface.)
-pub fn allowed_cover(ai: f64, swi: f64) -> f64 {
+pub fn vegetation_cover(ai: f64, swi: f64) -> f64 {
     water_limit(ai).min(cold_limit(swi))
 }
 

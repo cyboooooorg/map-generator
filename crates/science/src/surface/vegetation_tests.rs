@@ -51,6 +51,6 @@ fn swi_uses_the_window() {
 
 #[test]
 fn cover_takes_the_smaller_limit() {
-    assert_eq!(allowed_cover(10.0, 3.0), cold_limit(3.0));
-    assert_eq!(allowed_cover(0.157, 40.0), water_limit(0.157));
+    assert_eq!(vegetation_cover(10.0, 3.0), cold_limit(3.0));
+    assert_eq!(vegetation_cover(0.157, 40.0), water_limit(0.157));
 }

@@ -59,7 +59,7 @@
   - `pub fn water_limit(ai: f64) -> f64` — 1/(1 + (ai/0.157)^(−4.06)); 0 at ai = 0.
   - `pub fn cold_limit(swi: f64) -> f64` — piecewise linear through (0, 0), (3, 0.025), (7.5, 0.15), (10.5, 0.275), (16, 0.65), (27.5, 0.9), (35, 1), 1 beyond, 0 below 0.
   - `pub fn summer_warmth(celsius: &[f64], window: Day) -> f64` — Σ max(T, 0) × (window/len)/30.4375.
-  - `pub fn cover(ai: f64, swi: f64) -> f64` — min of the two.
+  - `pub fn vegetation_cover(ai: f64, swi: f64) -> f64` — min of the two (renamed from `cover`, which `surface::cover` already names).
 - Constants (each with its tag): `HEAT_EXPONENT = 1.514`, the four `a` coefficients, `PET_SCALE = 16.0`, `HOT_BRANCH = 26.5` and its three coefficients (`Source:` Willmott et al. 1985 via the page; the 32.24/32.25 note), `MONTH_DAYS_30 = 30.0` and `DAY_HOURS_12` as `Definition:`, `AI_HALF = 0.157` and `AI_SLOPE = 4.06` (`Source:` study 50's fit), the CAVM points (`Source:` Walker et al. 2005 Table 1 for the bounds, `Calibration:` the midpoints), `koppen::MONTH_DAYS` reused for 30.4375.
 
 - [ ] **Step 1: Write failing tests** in the two `_tests.rs` files:
@@ -194,7 +194,7 @@
 - Per cell (one pass over its `SEASON_STEPS`): Celsius from `Steps::at`; step days = year/12; window = max(year, 365.25 d); declination of step k = `insolation::declination(obliquity, 2π(k + 0.5)/12)` (shortcut comment: circular orbit, Thornthwaite's day-length factor only); latitude from `grid.point(k)[2]`; with rain: precipitation mm = flux × step seconds; `snow_year`, PET per step and annual PET, annual P, SWI.
 - `layers` runs whenever `Steps` exist, also when W4a's `seasons` failed with `TemperatureOutOfRange` (a Venus-like world still gets its material; such a world has no rain, so no snowpack or PET is computed on out-of-range temperatures).
 - Material order exactly as the spec: sea 0; ice (perennial with rain; `iced(climate.ice_edge, x)` without rain); salt (rain only, from `basins`/`salt`); rock (`rock` over the land cells left, share `forcing.young_lava`); regolith (no rain); soil (rain).
-- Fields: material always; snow season only with rain (0 on sea); vegetation only with rain and `plants` (0 on sea, ice, salt; else `cover(P/PET, swi)`; a cell whose PET is 0 has every step at or below 0 °C, so SWI = 0 and the cover is 0: pass `ai = f64::INFINITY` there); notes from Task 6's `notes`.
+- Fields: material always; snow season only with rain (0 on sea); vegetation only with rain and `plants` (0 on sea, ice, salt; else `vegetation_cover(P/PET, swi)`; a cell whose PET is 0 has every step at or below 0 °C, so SWI = 0 and the cover is 0: pass `ai = f64::INFINITY` there); notes from Task 6's `notes`.
 
 - [ ] **Step 1: Failing tests** with `world::fixtures` forcings on `Grid::new(8)`: `every_land_cell_has_a_material` (codes 1-5, sea 0, never 6); `a_dry_world_has_no_snow_or_plants` (rain None → two fields absent, material ∈ {1, 2, 3}); `ice_wins_over_rock`; `plants_need_modern_life`; `vegetation_is_zero_on_ice_and_salt`; `the_engine_is_eight` (`ENGINE_VERSION == EngineVersion(8)`).
 - [ ] **Steps 2-4:** FAIL, implement, PASS.
