@@ -430,6 +430,18 @@ fn a_new_profile_clears_the_slopes_found() {
 }
 
 #[test]
+fn a_new_profile_clears_the_maximum_greenhouse_found() {
+    // The maximum greenhouse is searched on the climate's column, which
+    // reads the upper profile: one found under another profile is stale.
+    let inputs = earth_inputs();
+    let mut body = ClimateBody::new(&inputs, Numerics::DEFAULT);
+    // Definition: any CO₂ found before, bar.
+    body.greenhouse = Some(Bar(1.0));
+    body.set_upper(None);
+    assert_eq!(body.greenhouse, None);
+}
+
+#[test]
 fn the_passes_light_weights_its_stars_by_their_flux() {
     let one = earth_inputs();
     let mut two = earth_inputs();

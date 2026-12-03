@@ -207,11 +207,13 @@ impl<'a> ClimateBody<'a> {
     }
 
     /// Sets the upper profile; what was found under the last one (the
-    /// slopes, the wet balance's seed) no longer holds.
+    /// slopes, the wet balance's seed, the maximum greenhouse) no longer
+    /// holds.
     pub(crate) fn set_upper(&mut self, upper: Option<UpperProfile>) {
         self.upper = upper;
         self.linear.clear();
         self.last_balance = None;
+        self.greenhouse = None;
     }
 
     /// The exact annual insolation of its obliquity
