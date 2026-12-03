@@ -51,7 +51,8 @@ of running it again (#771).
   stay empty, with no retry. More
   than 649 planets is `TooManyPlanets`, before any allocation.
 - **Streams.** The perihelion longitude draws from `orbit/<trial label>`;
-  the body seed is `derive(<designation text>)`, the spin
+  the body seed is `derive(designation.seed_key())`, a frozen text
+  (`MGS 12345 b`) that stays put when `Display` changes, the spin
   `trial_seed.derive("spin")` (the trial seed, as the planet chain, so
   both see one obliquity); the system number comes from
   `derive("designation")`. Adding a draw never shifts another.

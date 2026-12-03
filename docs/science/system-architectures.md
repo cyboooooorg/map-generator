@@ -209,7 +209,7 @@ flowchart TD
    (never a giant the eccentric family placed first), one per pass.
    Asked planets are never dropped.
 5. **Names and spin.** The planets are sorted by axis, `Designation::planet`
-   gives the closest rank 0, the body seed is `derive(<designation text>)`
+   gives the closest rank 0, the body seed is `derive(designation.seed_key())`
    and the spin comes from `trial_seed.derive("spin")`, the stream the
    planet model's climate read the obliquity from (one obliquity node for
    both). The system number is
