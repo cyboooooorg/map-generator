@@ -40,9 +40,16 @@ fn a_failed_loop_keeps_the_climate_it_started_from() {
 fn mars_settles_under_its_upper_air() {
     let inputs = mars();
     let solved = solve(&inputs, WARM_DRAW).unwrap();
-    let looped = upper_loop(&inputs, solved);
+    // Given a state its climate does not have (Mars keeps no water to run
+    // away), the loop derives the state again on the climate it settles.
+    let wrong = Solved {
+        state: ClimateState::Runaway,
+        ..solved
+    };
+    let looped = upper_loop(&inputs, wrong);
     assert_eq!(looped.end, LoopEnd::Settled, "{looped:?}");
     assert!(looped.upper.is_some());
+    assert_eq!(looped.solved.state, solved.state);
     let t = looped.solved.settle.temperature.0;
     assert!((t - MARS_SURFACE.0).abs() <= MARS_WINDOW.0, "{t} K");
 }

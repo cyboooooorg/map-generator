@@ -8,7 +8,7 @@
 //! keeps the climate found before the loop.
 
 use super::body::ClimateBody;
-use super::branches::Solved;
+use super::branches::{Solved, state_of};
 use super::settle::{settled_from, under_light};
 use super::wet::with_vapour;
 use super::{ClimateInputs, Numerics, RCE_PASS_CAP, RCE_PROFILE_TOLERANCE_K, RCE_RELAXATION};
@@ -92,9 +92,12 @@ pub(crate) fn oscillates(previous_move: f64, this_move: f64) -> bool {
 /// column itself on the first pass), relaxes it toward the current one by
 /// [`RCE_RELAXATION`] from the second pass on, and solves the balance
 /// under it at the pass's albedo and the settled emissivity
-/// ([`under_light`]), the thermostat moving its CO₂ and a snowball
-/// keeping its frozen CO₂; the settled climate is rebuilt from that
-/// balance as [`super::settle::settle`] builds it ([`settled_from`]).
+/// ([`under_light`]), the thermostat moving its CO₂ and a climate of the
+/// frozen branch keeping that branch's CO₂ ([`Solved::frozen_co2`]); the
+/// settled climate is rebuilt from that balance as
+/// [`super::settle::settle`] builds it ([`settled_from`]). A loop that
+/// settles derives the state again on the climate it settled
+/// ([`state_of`]), as [`super::branches::solve_with`] does.
 pub(crate) fn upper_loop_with(inputs: &ClimateInputs, solved: Solved, cap: usize) -> Looped {
     upper_loop_observed(inputs, solved, cap, &mut |_| {})
 }
@@ -236,6 +239,7 @@ pub(crate) fn upper_loop_observed(
             upper: &current,
         });
         if this_move.abs() < TOLERANCE.0 && profile_settled {
+            solved.state = state_of(&mut body, &solved.settle, solved.bistable, solved.frozen);
             return Looped {
                 solved,
                 upper: Some(current),
