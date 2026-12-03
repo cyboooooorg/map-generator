@@ -636,7 +636,7 @@ the climate's loop that calls it is part 2 of #852.
   own temperature (the adiabat plus the profile's excess), so the water
   is continuous across the switch (Wiki study 49 § 1, the user's
   decision of 2026-12-02; a departure, below; study 46 § 5, written for
-  the floor above the switch, was not updated for it). `r_min` is
+  the floor above the switch, points to study 49 for it). `r_min` is
   `R_MIN_MASS_SHARE`, 3 × 10⁻⁶ g/g, Manabe & Wetherald's (1967, eq. 3)
   floor (above, "Water: saturation, humidity and the limit"), converted
   to a volume share by the air's molar mass: 4.82 ppmv in Earth's air
