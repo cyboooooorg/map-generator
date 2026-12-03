@@ -1845,17 +1845,87 @@ fn a_co2_step_across_its_triple_point_takes_each_phase_on_its_part() {
 /// [`CERES_ALL_SKY_W_M2`], 28.0 W/m².
 const TOTAL_REGION_CLOUD_EFFECT_W_M2: f64 = 25.7;
 
+/// Definition: the most passes [`ceres_settled_profile`] takes before it
+/// gives up, a numerical choice with no source, the system loop's own cap
+/// (`RCE_PASS_CAP`, Wiki study 49 § 6).
+const CERES_SETTLE_PASSES: usize = 8;
+
+/// The upper profile of the column of `air` over Earth's 288 K surface,
+/// held there, settled under its own light (issue #916): from the column
+/// held at CERES's skin ([`skin_profile`]), each pass lights the profile
+/// as the climate does ([`upper_shortwave`]: the table's Sun at Earth's
+/// mean flux, the climate's ground, the cover law's clouds, no deck) and
+/// solves the equilibrium from it ([`solve_rce`]), until a pass after the
+/// first takes no step: the profile is then the equilibrium of its own
+/// light and its own water. With the surface held, that fixed point does
+/// not depend on the relaxation the system loop takes on its way.
+fn ceres_settled_profile(air: &PartialPressures) -> UpperProfile {
+    use crate::constants::SOLAR_EFFECTIVE_TEMPERATURE;
+    use crate::radiation::albedo::{Underneath, tests::earth_cover_ground, upper_shortwave};
+    use crate::radiation::clouds::cloud_cover;
+    use crate::radiation::rce::{Heating, solve_rce};
+    use crate::radiation::starlight::SOLAR_METALLICITY;
+    use crate::radiation::test_points::EARTH_INCOMING_W_M2;
+    use crate::units::{Dex, Fraction};
+    let surface = Kelvin(EARTH_SURFACE_K);
+    let under = Underneath {
+        ground: earth_cover_ground(),
+        clouds: cloud_cover(surface, Bar(air.h2o)),
+        deck: Fraction::new(0.0).expect("a fraction"),
+    };
+    let mut current = skin_profile(air, surface, earth_skin(), EARTH, Profile::CLIMATE)
+        .expect("Earth's skin profile");
+    for pass in 1..=CERES_SETTLE_PASSES {
+        let light = upper_shortwave(
+            air,
+            EARTH_OZONE_COLUMN,
+            surface,
+            EARTH,
+            SOLAR_EFFECTIVE_TEMPERATURE,
+            Dex(SOLAR_METALLICITY),
+            under,
+            &current,
+        );
+        let heating = Heating {
+            pressure_bar: light.pressure_bar,
+            absorbed_w_m2: light
+                .absorbed
+                .iter()
+                .map(|a| a * EARTH_INCOMING_W_M2)
+                .collect(),
+        };
+        let start = (pass > 1).then_some(&current);
+        let (next, steps, _) = solve_rce(
+            air,
+            EARTH_OZONE_COLUMN,
+            surface,
+            earth_skin(),
+            EARTH,
+            &heating,
+            start,
+        )
+        .expect("Earth's equilibrium");
+        current = next;
+        if pass > 1 && steps == 0 {
+            return current;
+        }
+    }
+    panic!("Earth's column did not settle in {CERES_SETTLE_PASSES} passes");
+}
+
 #[test]
 fn earths_clouds_take_what_ceres_measures() {
-    // Issue #705: the clouds' longwave effect of the column of CERES's
-    // years (Earth's measured air at 288 K, 389 ppm, CERES's methane and
-    // N₂O, 300 DU, under CERES's skin), the clear sky less the all-sky,
-    // between CERES's two clear skies. `CLOUD_EMISSIVITY` is fitted on
-    // the lower one, so this holds the fit.
+    // Issues #705 and #916: the clouds' longwave effect of the column of
+    // CERES's years (Earth's measured air at 288 K, 389 ppm, CERES's
+    // methane and N₂O, 300 DU, under CERES's skin) under its settled
+    // upper atmosphere ([`ceres_settled_profile`]), the clear sky less
+    // the all-sky, between CERES's two clear skies. `CLOUD_EMISSIVITY` is
+    // fitted on the lower one, so this holds the fit.
     let air = PartialPressures {
         ch4: CERES_CH4_PPB * 1e-9 * EARTH_PRESSURE_BAR,
         ..earth_at(CERES_CO2_PPM, EARTH_SURFACE_K)
     };
+    let upper = ceres_settled_profile(&air);
     let sky = |profile: Profile| -> f64 {
         let mut scratch = Scratch::new();
         with_column(
@@ -1864,7 +1934,7 @@ fn earths_clouds_take_what_ceres_measures() {
             earth_skin().0,
             EARTH.0,
             profile,
-            None,
+            Some(&upper),
             |c| {
                 let column = c.with_ozone(EARTH_OZONE_COLUMN);
                 radiate(&column.with_n2o(CERES_N2O_PPB * 1e-9), &mut scratch)

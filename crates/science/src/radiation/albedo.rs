@@ -21,7 +21,7 @@ use crate::units::{Dex, DobsonUnit, Fraction, Kelvin, MetrePerSecondSquared};
 
 #[cfg(test)]
 #[path = "albedo_tests.rs"]
-mod tests;
+pub(crate) mod tests;
 
 /// Calibration: albedo of the tops of a water cloud layer, as the
 /// reflectance of the cloud cover's share of the disc, 0.321. Fitted on
@@ -79,7 +79,9 @@ mod tests;
 /// longwave, where its absorbed sunlight would need about 2.4 cm (about
 /// 0.0025 of Bond albedo, brighter; Wiki study 33, issue #654). The
 /// clouds' reflectance makes up the rest: refit it when any of these
-/// lands. See
+/// lands. Checked under the upper atmosphere the climate's column settles
+/// to (issue #916): Earth's Bond albedo on this fit's air moves from
+/// 0.29294 to 0.29304, under the fit's three digits, so it is kept. See
 /// `docs/science/radiative-transfer.md`, "The cloud's water, the deck and
 /// the haze", and `docs/science/ozone.md`, "Calibrations".
 pub(crate) const CLOUD_ALBEDO: f64 = 0.317;

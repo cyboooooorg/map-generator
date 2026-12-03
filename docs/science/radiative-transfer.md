@@ -501,8 +501,8 @@ cloud-top pressure (Rossow & Schiffer 1999, §6a and Table 4), that is
 2005). ISCCP's mean visible optical thickness 3.8 and its empirical
 $\tau_{ir} = \tau/2$ (same paper, §5) give the emissivity of the mean
 depth, $\varepsilon = 1 - e^{-1.66\,\tau_{ir}}$ = 0.957. The column
-takes 0.848 instead (`CLOUD_EMISSIVITY`), a calibration on CERES's
-longwave cloud effect (issue #705, "Where it departs", *Cloud
+takes 0.847 instead (`CLOUD_EMISSIVITY`), a calibration on CERES's
+longwave cloud effect (issues #705 and #916, "Where it departs", *Cloud
 emissivity*): with 0.957 its clouds took 29.03 W/m² from the air of
 CERES's years against CERES's 25.7.
 
@@ -1783,10 +1783,11 @@ the Bond albedo are there too (change 2b-2).
   O₂'s near-infrared bands.
 - **The cloud's water, the deck and the haze.** These are calibrations,
   not laws. What was searched and not found:
-  - *Cloud emissivity* (`CLOUD_EMISSIVITY`, 0.848, #705's longwave
-    part, decided by the user on 2026-11-27 for study 36's second pull
-    request). Fitted so that the clouds' longwave effect (the clear sky
-    less the all-sky) of the column of CERES's years is CERES's 25.7 W/m²
+  - *Cloud emissivity* (`CLOUD_EMISSIVITY`, 0.847 since #916, decided by
+    the user on 2026-12-03; 0.848 from #705's longwave part, decided on
+    2026-11-27 for study 36's second pull request). Fitted so that the
+    clouds' longwave effect (the clear sky less the all-sky) of the
+    column of CERES's years is CERES's 25.7 W/m²
     (Loeb et al. 2020's clear sky of the same air without its clouds,
     which is what a column computes; 28.0 against the cloud-free scenes):
     Earth's measured air at 288 K, 389 ppm of CO₂, 1803 ppb of methane,
@@ -1795,8 +1796,17 @@ the Bond albedo are there too (change 2b-2).
     The effect is linear in the emissivity: 29.028 W/m² under ISCCP's
     0.957 gives 0.8475, rounded up to 0.848, which gives 25.71 W/m²
     (the tier-1 test `earths_clouds_take_what_ceres_measures` holds it in
-    25.7 to 28.0). That is the emissivity of an infrared depth of 1.13,
-    a visible 2.27 by ISCCP's ratio, against ISCCP's mean 3.8. Why
+    25.7 to 28.0). That was on the column held at the skin. Since #916
+    the column takes the upper atmosphere it settles to under its own
+    light (the equilibrium of #852, surface held at 288 K, from the skin
+    column until a pass takes no step: tropopause 0.256 bar and 212.7 K,
+    cold point 0.091 bar and 204.9 K): there the effect is 25.757 W/m²
+    at 0.848 and the ratio gives 0.8461, which the equilibrium, where
+    the emissivity weighs the cloud, gives back on its own profile;
+    rounded up, 0.847 gives 25.726 W/m². The clear sky of that column
+    moves from 259.61 to 259.23 W/m². 0.847 is the emissivity of an
+    infrared depth of 1.13, a visible 2.26 by ISCCP's ratio, against
+    ISCCP's mean 3.8. Why
     ISCCP's clouds in a mean column take more than CERES measures was
     not found (study 32); its candidate, that the mean emissivity of
     clouds spread over optical depths, thin cirrus among them, is under
@@ -1805,10 +1815,11 @@ the Bond albedo are there too (change 2b-2).
     so the fit takes the emissivity, a longwave-only constant, and
     `CLOUD_ALBEDO`'s fit does not move. Searched and not found: a global
     mean emissivity of a single cloud layer for a one-column model. The
-    fit reads the single column's profile above the clouds, which track
-    T11 (issue #757) will change (the stratosphere, the lapse rate
-    aloft, the cold trap's water): `CLOUD_EMISSIVITY` is refitted then,
-    by the same method.
+    fit reads the column's profile above the clouds and its humidity
+    aloft: `CLOUD_EMISSIVITY` is refitted by the same method when they
+    change (issue #680). `CLOUD_ALBEDO` was checked under the settled
+    equilibrium and kept (#916): on its own fit's air Earth's Bond albedo
+    moves from 0.29294 to 0.29304.
   - *Cloud cover.* The cover is $RH^{0.25}\,(1 - e^{-p_{H_2O}/p_c})$ with
     $p_c$ = 0.01 bar. The $RH^{0.25}$ factor is Xu & Randall's (1996)
     cloudiness, as coded in NCEP's physics; their second factor, a
@@ -2537,7 +2548,8 @@ under a 214.4 K skin (the test's 214.51 K moves each by about
   the air of CERES's years (389 ppm, 1803 ppb, 324.2 ppb, 300 DU) and
   30.72 at 280 ppm without methane or N₂O; since #705's longwave refit
   (`CLOUD_EMISSIVITY` 0.848, *Cloud emissivity* above) it is 25.71 on
-  the first.
+  the first; since #916's refit under the settled upper atmosphere
+  (0.847) it is 25.726 on that air's settled column.
   Splitting the clouds into ISCCP's four types
   (Rossow & Schiffer 1999, Table 4) does not help: placed at their top pressures
   they give 42.9 W/m², at their top temperatures 36.3 W/m². Why ISCCP's
