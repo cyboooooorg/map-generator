@@ -96,7 +96,8 @@ fn melt_follows_bartolini() {
     // and E[T^2 | T > 0] = sigma^2, so the potential is 0.22 x 9 x 0.5 x 30.
     assert!((snow_share(0.0) - 0.5).abs() < TIGHT);
     assert!((melt_potential_mm(0.0, Day(MONTH)) - 29.7).abs() < TIGHT * 29.7);
-    // The page: at mu = -3 °C, 1 / (1 + e^(-3/s)) is about 0.860.
+    // Eq. 4 of Bartolini et al. (2011): at mu = -3 °C, 1 / (1 + e^(-3/s))
+    // is about 0.860.
     assert!((snow_share(-3.0) - 0.860).abs() < 1e-3);
 }
 
@@ -116,4 +117,20 @@ fn the_positive_moment_is_whole_at_zero() {
     // and both branches meet there.
     assert!((warm_square(0.0) - SIGMA * SIGMA / 2.0).abs() < TIGHT);
     assert!((warm_square(1e-12) - warm_square(-1e-12)).abs() < TIGHT);
+}
+
+#[test]
+fn a_step_that_melts_out_counts_the_snow_over_the_melt() {
+    // One step, no carry-over: the snow there is the snowfall, the melt
+    // that takes it is the potential, so the share is their ratio.
+    let step = SnowStep {
+        celsius: 2.0,
+        precipitation_mm: 100.0,
+        days: Day(MONTH),
+    };
+    let snowfall = 100.0 * snow_share(2.0);
+    let potential = melt_potential_mm(2.0, Day(MONTH));
+    assert!(snowfall < potential);
+    let y = snow_year(&[step], Day(MONTH));
+    assert!((y.snow_days - MONTH * snowfall / potential).abs() < TIGHT);
 }

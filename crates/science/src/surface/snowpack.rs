@@ -4,8 +4,8 @@
 //!
 //! Reference: `docs/science/surface-layers.md`, "Snow on a monthly climate"
 //! (study [50](https://github.com/cyboooooorg/map-generator/wiki/50-surface-layers)),
-//! which quotes the paper's Eq. 2-8 (Bartolini, Claps & D'Odorico 2011,
-//! Hydrol. Earth Syst. Sci.).
+//! which quotes the paper's Eq. 2-8 (Bartolini, Allamano, Laio & Claps
+//! 2011, Hydrol. Earth Syst. Sci. 15, 1661).
 //!
 //! Within a step the daily temperature is logistic, of mean the step's
 //! temperature and scale `s = sqrt(3) sigma / pi` (Eq. 2-3). The cold share
@@ -108,8 +108,8 @@ fn dilog(w: f64) -> f64 {
 /// Each step adds its snowfall, then melts `min(pack, potential)`. The
 /// steps run twice from an empty pack and the second pass is kept. A step
 /// is under snow for its whole length when the pack outlasts it; when the
-/// pack melts out, for the share `min(1, pack at start / potential)`, or
-/// `min(1, snowfall / potential)` when only its fresh snow melts. The days
+/// pack melts out, for the share `min(1, (pack at start + snowfall) /
+/// potential)`: the snow there is, over the melt that takes it. The days
 /// are the shares times `window / steps`. A pack that ends the second pass
 /// larger than it started is perennial, under snow the whole window.
 pub fn snow_year(steps: &[SnowStep], window: Day) -> SnowYear {
@@ -128,10 +128,8 @@ pub fn snow_year(steps: &[SnowStep], window: Day) -> SnowYear {
             pack -= pack.min(potential);
             shares += if pack > 0.0 {
                 1.0
-            } else if start > 0.0 {
-                (start / potential).min(1.0)
-            } else if snowfall > 0.0 {
-                (snowfall / potential).min(1.0)
+            } else if start + snowfall > 0.0 {
+                ((start + snowfall) / potential).min(1.0)
             } else {
                 0.0
             };

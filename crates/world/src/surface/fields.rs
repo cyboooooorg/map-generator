@@ -138,8 +138,8 @@ pub fn layers(
     cones: &[f32],
 ) -> Result<Layers, SurfaceError> {
     let n = grid.cell_count();
-    // shortcut: a circular orbit, the declination of the step's midpoint
-    // true longitude; it only feeds Thornthwaite's day-length factor.
+    // shortcut: circular orbit for the day length, upgrade to the climate's
+    // Seasons (eccentricity, perihelion) if a W4 census shows it matters.
     let declinations: Vec<Radian> = (0..SEASON_STEPS)
         .map(|s| {
             let lon = std::f64::consts::TAU * (s as f64 + MIDPOINT) / SEASON_STEPS as f64;

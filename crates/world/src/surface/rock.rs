@@ -20,7 +20,11 @@ use crate::stats::distance_to;
 /// flows lie: flows start at a vent and cover the ground nearest to it,
 /// and a body with no cone gets the highest ground first. What was
 /// searched and not found is in `docs/science/surface-layers.md`.
-/// The count is `round(share x candidates)`, ties away from zero.
+///
+/// Calibration: the count is `round(share x candidates)`, ties away from
+/// zero: the planet's share of the surface applied to the land, as if the
+/// young unit spread evenly between land and sea (see the page,
+/// "Calibrations").
 ///
 /// # Panics
 ///
@@ -39,6 +43,9 @@ pub fn rock(
     assert_eq!(candidates.len(), n, "one candidate flag per cell");
     let count = candidates.iter().filter(|&&c| c).count();
     let take = (share.get() * count as f64).round() as usize;
+    if take == 0 {
+        return vec![false; n];
+    }
     let on_cone: Vec<bool> = cones.iter().map(|&c| c > 0.0).collect();
     let dist = distance_to(grid, radius, &on_cone, None);
     let mut order: Vec<usize> = (0..n).filter(|&k| candidates[k]).collect();

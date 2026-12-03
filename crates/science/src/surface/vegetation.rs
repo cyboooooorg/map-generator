@@ -8,13 +8,14 @@
 use crate::koppen::MONTH_DAYS;
 use crate::units::Day;
 
-/// Source: study 50, section 4.2: the aridity index at which half the
+/// Calibration: fitted by us (study 50, section 4.2, no published law of
+/// cover against AI): the aridity index at which half the
 /// dry ground is vegetated, 0.157, the fit of the medians of 26 bins of
 /// AI over 359 881 cells (Copernicus 100 m land cover against WorldClim
 /// 2.1 aridity); root-mean-square error 0.051.
 pub const AI_HALF: f64 = 0.157;
 
-/// Source: study 50, section 4.2: the steepness of the logistic fit of the
+/// Calibration: fitted by us (study 50, section 4.2): the steepness of the logistic fit of the
 /// vegetated share against AI, 4.06 (see [`AI_HALF`]).
 pub const AI_SLOPE: f64 = 4.06;
 
@@ -29,10 +30,11 @@ pub fn water_limit(ai: f64) -> f64 {
     }
 }
 
-/// Source: the CAVM subzone middles as `(SWI, cover)`: Walker et al. 2005 (CAVM), Table 1, p. 270, for the bounds of
+/// Calibration: the CAVM subzone middles as `(SWI, cover)`, chosen by us.
+/// Source of the bounds: Walker et al. 2005 (CAVM), Table 1, p. 270, for
 /// the subzones: A under 6, B 6-9, C 9-12, D 12-20, E 20-35 °C month, and
 /// their vascular cover "<5%", "5-25%", "5-50%", "50-80%", "80-100%".
-/// Calibration: the points are the middles of the subzones (3, 7.5, 10.5,
+/// The points are the middles of the subzones (3, 7.5, 10.5,
 /// 16 and 27.5) with the middle of each cover range (0.025, 0.15, 0.275,
 /// 0.65, 0.9), 0 at SWI 0 and 1 at 35, the top of E; searched and not
 /// found: a published cover as a continuous function of SWI (see the page,
