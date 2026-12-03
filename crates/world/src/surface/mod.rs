@@ -2,6 +2,7 @@
 //! each cell, read from the keyframe's physical forcings. The map never
 //! reads the kind of the central object.
 
+mod basins;
 mod fields;
 mod forcing;
 
@@ -10,6 +11,7 @@ use std::fmt;
 
 use crate::climate::ClimateError;
 
+pub use basins::{Basin, basins, salt};
 pub use fields::{LIQUID, LIQUIDS, MATERIAL, SNOW_SEASON, VEGETATION, liquid, liquid_code};
 pub use forcing::{Forcing, notes};
 
