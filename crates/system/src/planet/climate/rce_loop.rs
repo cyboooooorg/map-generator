@@ -27,9 +27,11 @@ pub(crate) enum LoopEnd {
     /// Not run: no air, a runaway that keeps water, a surface above
     /// water's critical point, or a climate that did not converge.
     Skipped,
-    /// The surface moved under `science::balance::TOLERANCE` and the
-    /// profile under [`RCE_PROFILE_TOLERANCE_K`] at every level
-    /// ([`UpperProfile::largest_move`]) between two successive passes.
+    /// The surface moved under `science::balance::TOLERANCE` and every
+    /// level of the profile ([`UpperProfile::moves`]) by at most what the
+    /// pass's equilibrium resolves there, or [`RCE_PROFILE_TOLERANCE_K`]
+    /// where it resolves finer, between two successive passes (Wiki study
+    /// 49 § 6).
     Settled,
     /// [`RCE_PASS_CAP`] passes without settling.
     Capped,
@@ -184,7 +186,7 @@ pub(crate) fn upper_loop_observed(
         };
         let light = body.starlight(albedo);
         let start = (passes > 1).then_some(&current);
-        let (new, steps) = match solve_rce(
+        let (new, steps, resolved) = match solve_rce(
             &gases.partial_pressures(),
             inputs.longwave_ozone(),
             t,
@@ -201,7 +203,16 @@ pub(crate) fn upper_loop_observed(
         } else {
             new
         };
-        let profile_move = next.largest_move(&current);
+        let moves = next.moves(&current);
+        debug_assert_eq!(
+            moves.len(),
+            resolved.len(),
+            "the RCE's levels are the profile's"
+        );
+        let profile_settled = moves
+            .iter()
+            .zip(&resolved)
+            .all(|(m, e)| *m <= e.max(RCE_PROFILE_TOLERANCE_K));
         current = next;
         body.set_upper(Some(current.clone()));
         let pass = under_light(&mut body, light, emissivity);
@@ -228,7 +239,7 @@ pub(crate) fn upper_loop_observed(
             albedo: albedo.get(),
             upper: &current,
         });
-        if this_move.abs() < TOLERANCE.0 && profile_move < RCE_PROFILE_TOLERANCE_K {
+        if this_move.abs() < TOLERANCE.0 && profile_settled {
             return Looped {
                 solved,
                 upper: Some(current),

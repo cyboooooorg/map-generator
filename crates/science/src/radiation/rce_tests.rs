@@ -29,7 +29,7 @@ fn settled() -> &'static (UpperProfile, Vec<usize>) {
         let mut profile = earth().profile.clone();
         let mut passes = Vec::new();
         loop {
-            let (next, iterations) =
+            let (next, iterations, _) =
                 solve_earth(Some(&profile), MAX_ITERATIONS).expect("Earth's warm start converges");
             passes.push(iterations);
             if iterations == 0 {
@@ -170,7 +170,7 @@ fn earth() -> &'static Earth {
 fn solve_earth(
     previous: Option<&UpperProfile>,
     max_iterations: usize,
-) -> Result<(UpperProfile, usize), RceFailure> {
+) -> Result<(UpperProfile, usize, Vec<f64>), RceFailure> {
     let earth = earth();
     solve_rce_with(
         &earth.gases,
@@ -336,7 +336,7 @@ fn the_cloud_screen_sends_heat_down_to_the_air_under_it() {
 #[test]
 fn a_warm_start_takes_fewer_iterations() {
     let earth = earth();
-    let (_, again) =
+    let (_, again, _) =
         solve_earth(Some(&earth.profile), MAX_ITERATIONS).expect("Earth's warm start converges");
     println!("from the skin {}, warm {again}", earth.iterations);
     assert!(
@@ -435,4 +435,17 @@ fn no_air_no_profile() {
         None,
     );
     assert_eq!(solved, Err(RceFailure::NoAir));
+}
+
+/// Definition: a tolerance, W/m², for the resolution's test.
+const RESOLVED_TOLERANCE_W_M2: f64 = 0.02;
+
+/// Definition: a Λ diagonal well above the floor, W/m²/K, and one under it.
+const RESOLVED_LAMBDA_W_M2_K: [f64; 2] = [4.0, 1e-12];
+
+#[test]
+fn a_level_resolves_the_tolerance_over_its_floored_lambda() {
+    let eps = resolved(RESOLVED_TOLERANCE_W_M2, &RESOLVED_LAMBDA_W_M2_K);
+    assert_eq!(eps[0], RESOLVED_TOLERANCE_W_M2 / RESOLVED_LAMBDA_W_M2_K[0]);
+    assert_eq!(eps[1], RESOLVED_TOLERANCE_W_M2 / LAMBDA_FLOOR_W_M2_K);
 }

@@ -349,3 +349,11 @@ left as decided on 2026-12-01.
   included. The wait for a pass with no step (the water lag, above) is
   dropped: a profile that moves under 0.05 K has caught up with its
   water to within the stop.
+- **The stop "2f" (user, 2026-12-03).** The profile's part of the stop
+  is now per level: each level (the excess under the tropopause, the
+  temperature above it, at the same σ, `UpperProfile::moves`) may move
+  between two passes by at most max(ε_i, 0.05 K), with
+  ε_i = τ / max(λ_i, `LAMBDA_FLOOR_W_M2_K`), τ the pass's RCE tolerance
+  and λ_i its Λ diagonal at level i (`solve_rce` returns ε_i). The
+  0.05 K is kept as a floor; the surface's 0.01 K is unchanged. ε_i is a
+  diagonal estimate, not a strict bound (Wiki study 49 § 6).

@@ -643,6 +643,29 @@ the climate's loop that calls it is part 2 of #852.
   where the air first stops cooling. Study 46 § 5 says only "the
   profile's cold point"; the first local minimum is the probe's (§ 2,
   "numerical settings"), taken by the port in a fix of this branch.
+- *The loop's stop* (`system`'s outer loop, Wiki study 49 § 6, the
+  user's option "2f" of 2026-12-03). The loop settles when the surface
+  moves under the balance's 0.01 K and every level of the profile (the
+  excess under the tropopause, the temperature above it, read at the
+  same $\sigma$) moves between two passes by at most
+
+  $$\max\left(\frac{\tau}{\max(\lambda_i, \Lambda_{floor})},\ 0.05\ \mathrm{K}\right)$$
+
+  with $\tau$ the pass's equilibrium tolerance (`TOLERANCE_SHARE` of its
+  outgoing flux at the start, floored) and $\lambda_i$ its Λ diagonal at
+  level $i$ at its last iterate, floored as a step divides by it
+  (`LAMBDA_FLOOR_W_M2_K`). The first term is the step the solve declines
+  to take where a level gains under $\tau$: what it resolves there
+  (`rce::resolved`). It runs from a few thousandths of a kelvin at thick
+  levels to kelvins near the top of a thin air, where the 0.05 K stop
+  alone asked the top level for fifty times what the solve resolves
+  (study 49 § 5); the 0.05 K (`RCE_PROFILE_TOLERANCE_K`, the design's
+  "Stops") is kept as the floor, so the stop is never stricter than it
+  was. A departure: the first term is a diagonal (Jacobi) estimate that
+  ignores the coupling of the levels through Λ's other terms, not a
+  strict bound (study 49 § 6). Measured with it (cap 8): the census
+  settles the Earth without O₂ in 4 passes, Earth in 4, the M-dwarf
+  Earth in 3, Mars in 4 and Titan in 5, and seed 7 in 5.
 
 Earth at 288 K with diffuse light, its loop let settle (measured
 after #877): the solve from the skin column takes seven iterations, then
