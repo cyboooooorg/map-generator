@@ -277,10 +277,73 @@ found for how much land the early crusts covered.
 - **Whether other life follows Earth's limits.** Both vegetation limits
   are Earth's plants.
 
+## Calibrations
+
+Each value below was fitted or chosen because no published value was
+found; its `Calibration:` doc comment points here (study 50, § 6).
+
+1. **Young lava age, 0.75 Gyr** (`science::surface::YOUNG_LAVA`).
+   Fitted against nothing: it is Venus's mean surface age (Schaber et
+   al. 1992, McKinnon et al. 1997, quoted by Kane et al. 2019), the one
+   resurfacing age found. Searched: Bart 2025 (no law, no data under
+   2 Gyr), Joulaud et al. (no age correlation on Mercury), Fassett et
+   al. (a poster), lunar growth rates (search summaries only); Shoemaker,
+   Hörz, Quaide & Oberbeck and McKay were not obtained. Not found: an
+   age below which bare rock dominates, on any body.
+2. **The rock placement order** (`world::surface::rock`). Where young
+   lava lies on a body is chosen, not measured: nearest the cones, the
+   highest cone first, then the highest ground. No source gives where
+   young flows lie; the search above found none either.
+3. **Runoff share, α = 0.13** (`science::surface::RUNOFF_SHARE`). The
+   Great Salt Lake's value in Huybers, Rupper & Roe (2015), one basin
+   used for all. Searched: Mason et al. 1994 (abstract only),
+   Street-Perrott (not found), Bracht-Flyr et al. 2013 (named in a
+   search summary, not read). Not found: α for another basin, or a
+   global value.
+4. **The CAVM midpoints** (`science::surface::COLD_POINTS`): the middle
+   of each subzone's SWI range (3, 7.5, 10.5, 16, 27.5) against the
+   middle of its vascular cover range (0.025, 0.15, 0.275, 0.65, 0.9),
+   with 0 at SWI 0 and 1 at 35. Searched: Walker et al. 2003 (LAI,
+   NDVI and phytomass against SWI, no cover), Raynolds et al. 2006
+   (NDVI per subzone, phytomass), Raynolds et al. 2008 (paywalled, not
+   read). Not found: a continuous relation of vascular cover to SWI.
+5. **The water-limit law** ($f_w$, `science::surface::vegetation_cover`):
+   fitted by the project on the Copernicus land cover and WorldClim, as
+   described in
+   [Plants against drought](#plants-against-drought). Searched: Berdugo
+   et al. 2020 and 2022, Sankaran et al. 2005, Good & Caylor 2011,
+   Hirota et al. 2011, Staver et al. 2011, Donohue's foliage-cover
+   equation, Eagleson. Not found: a global law of cover against
+   aridity.
+6. **The melt rate, c = 0.22 mm °C⁻² day⁻¹** (`science::surface::MELT_RATE`).
+   The regional calibration of Bartolini et al. (2011) over 39 basins,
+   not our own fit, chosen by the user on 2026-12-03 over the reference
+   case's 0.7; the paper's calibration is smaller because its time scale
+   is monthly. Searched: a monthly snow model validated on how long the
+   snow lies. Not found: one; the paper validates on runoff.
+
 ## In the app
 
 The rules W4b (#862) implements, decided by the user on 2026-12-02 and
-2026-12-03 (study 50, § 8). The field names are left to W4b's design.
+2026-12-03 (study 50, § 8). The map stores four fields, laid by
+`world::surface::layers` (world engine 8):
+
+| Field | Code | Values | Stored |
+| --- | --- | --- | --- |
+| Surface liquid | `surface.liquid` | 0 land, 1 water, 2 hydrocarbons, 3 nitrogen, 4 lava | exact |
+| Seasonal snow | `surface.snow-season` | days a year | exact |
+| Material | `surface.material` | 0 sea, 1 ice, 2 regolith, 3 rock, 4 soil, 5 salt, 6 sand | exact |
+| Vegetation | `surface.vegetation` | cover, 0 to 1 | 16 bits over 0 to 1 |
+
+The notes (`world.surface.no-plants`, `world.surface.no-outlet`) are in
+the world crate's error codes.
+Sea cells hold 0 in the snow and vegetation fields and 0 in the
+material. The layers read the map's season steps, which the map still
+has when a step temperature leaves the stored range (a Venus-like
+world): the climate fields are then dropped, and the liquid and the
+material are still stored, with the snow and the vegetation when the
+keyframe has a water cycle. A body with no zonal climate has no steps:
+it stores the liquid only.
 
 ### Surface liquid
 
@@ -307,8 +370,12 @@ rule. CO₂ frost, as on Mars, waits for #818.
 The map stores one material per cell, the dominant one:
 
 - **ice** where the snowpack never melts out;
-- **rock** where lava renewed the ground more recently than an age
-  that is a calibration (no source gives one);
+- **rock** where lava renewed the ground more recently than 0.75 Gyr,
+  Venus's mean surface age, a calibration (no source gives one). The
+  share of the land that is young lava comes from the planet, and the
+  rock is placed on the cells nearest the volcanic cones, highest cone
+  first (on a body with no cone, the highest ground): a calibration
+  too;
 - **regolith** on a body with no atmosphere, or an atmosphere without a
   liquid cycle;
 - **salt** in closed basins: the basins are found by priority-flood
@@ -323,13 +390,17 @@ The map stores one material per cell, the dominant one:
   precipitation;
 - **soil** on the rest of the land of a world with a liquid cycle.
 
+Ice has the first claim, then salt, then rock; a world with no water
+cycle has neither salt nor snow, and its ice is the land inside the
+climate's ice edge.
+
 A code is reserved for sand (#924).
 
 ### Vegetation
 
 Only on a world whose biosphere has reached the Modern stage (from
 4.0 Gyr, `science::life::MODERN_OXYGEN_AFTER_GYR`), the map stores the
-share of each land cell plants cover, 0 to 1:
+share of each land cell plants cover, 0 to 1 (`vegetation_cover`):
 
 $$
 f = \min(f_w, f_c)
@@ -345,7 +416,9 @@ $$
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | $f_c$ | 0 | 0.025 | 0.15 | 0.275 | 0.65 | 0.9 | 1 |
 
-and is 1 beyond SWI = 35. The middles are a calibration. On a year that
+and is 1 beyond SWI = 35. The middles are a calibration. Vegetation is
+0 on the sea, on ice and on salt, and is kept on bare rock (the cover
+is the climate's limit, not a reading of the material). On a year that
 is not Earth's, SWI is counted like W4a's warm season
 ([The growing season as a duration](climate-classes.md#the-growing-season-as-a-duration)):
 over a window of max(P, 365.25 days), so each step's warmth counts for
