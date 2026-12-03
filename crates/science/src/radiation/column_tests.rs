@@ -1846,8 +1846,8 @@ fn a_co2_step_across_its_triple_point_takes_each_phase_on_its_part() {
 const TOTAL_REGION_CLOUD_EFFECT_W_M2: f64 = 25.7;
 
 /// Definition: the most passes [`ceres_settled_profile`] takes before it
-/// gives up, a numerical choice with no source, the system loop's own cap
-/// (`RCE_PASS_CAP`, Wiki study 49 § 6).
+/// fails, a guard with no source so that a column that never settles
+/// fails the test instead of looping; Earth's settles in 4.
 const CERES_SETTLE_PASSES: usize = 8;
 
 /// The upper profile of the column of `air` over Earth's 288 K surface,
@@ -1926,6 +1926,11 @@ fn earths_clouds_take_what_ceres_measures() {
         ..earth_at(CERES_CO2_PPM, EARTH_SURFACE_K)
     };
     let upper = ceres_settled_profile(&air);
+    let ((tropopause, tropopause_k), (cold, cold_k)) = (upper.tropopause(), upper.cold_point());
+    println!(
+        "Settled: tropopause {:.4} bar, {:.2} K; cold point {:.4} bar, {:.2} K",
+        tropopause.0, tropopause_k.0, cold.0, cold_k.0
+    );
     let sky = |profile: Profile| -> f64 {
         let mut scratch = Scratch::new();
         with_column(
@@ -1944,7 +1949,9 @@ fn earths_clouds_take_what_ceres_measures() {
         .iter()
         .sum()
     };
-    let effect = sky(Profile::CLEAR) - sky(Profile::CLIMATE);
+    let (clear, all) = (sky(Profile::CLEAR), sky(Profile::CLIMATE));
+    let effect = clear - all;
+    println!("Clear sky {clear:.3} W/m², all sky {all:.3} W/m²");
     let high = CERES_CLEAR_SKY_W_M2 - CERES_ALL_SKY_W_M2;
     println!(
         "Earth's clouds take {effect:.3} W/m², CERES {TOTAL_REGION_CLOUD_EFFECT_W_M2} to {high:.1}"

@@ -24,7 +24,7 @@ use crate::units::{Dex, DobsonUnit, Fraction, Kelvin, MetrePerSecondSquared};
 pub(crate) mod tests;
 
 /// Calibration: albedo of the tops of a water cloud layer, as the
-/// reflectance of the cloud cover's share of the disc, 0.321. Fitted on
+/// reflectance of the cloud cover's share of the disc, 0.317. Fitted on
 /// Earth's Bond albedo, 0.293 (CERES; Stephens et al. 2015,
 /// doi:10.1002/2014RG000449; Kato et al. 2018,
 /// doi:10.1175/JCLI-D-17-0523.1, give 0.2915), by bisection to three

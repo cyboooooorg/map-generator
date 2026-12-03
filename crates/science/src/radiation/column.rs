@@ -204,8 +204,9 @@ pub(crate) const CLOUD_TOP_SHARE: f64 = 580.0 / 985.5;
 /// ISCCP's clouds in a mean column take more than CERES measures (Wiki
 /// study 32; its candidate, the mean emissivity over a spread of thin
 /// cirrus being under the emissivity of their mean depth, goes the way
-/// of this fit). The fit reads the column's clear sky and its humidity
-/// aloft (issue #680): refit it by the same method when they change.
+/// of this fit). The fit reads the column's clear sky, its humidity
+/// aloft (issue #680) and the light that settles its upper atmosphere:
+/// refit it by the same method when any of them changes.
 /// `docs/science/radiative-transfer.md`, "Clouds in the infrared".
 const CLOUD_EMISSIVITY: f64 = 0.847;
 

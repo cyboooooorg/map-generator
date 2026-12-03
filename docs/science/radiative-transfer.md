@@ -709,7 +709,7 @@ the climate's loop that calls it is part 2 of #852.
   pass). Any end but `settled` and `skipped` restores the
   climate found before the loop, so a planet the loop cannot settle keeps
   the skin's temperature rather than a half-settled profile (a guard, not
-  a fix: #850 and #916 stay open). The passes and the end are recorded, for
+  a fix: #850 stays open). The passes and the end are recorded, for
   every end, as `planet.climate.upper.passes` and
   `planet.climate.upper.end`. On a settled end the state (temperate,
   runaway, snowball...) is derived again on the climate the loop settles
@@ -719,7 +719,8 @@ the climate's loop that calls it is part 2 of #852.
   column once the loop has run.
 
 Earth at 288 K with diffuse light, its loop let settle (measured
-after #877, in `science`'s test, which repeats the equilibrium from the
+after #877, under `CLOUD_EMISSIVITY` 0.848, before #916, in
+`science`'s test, which repeats the equilibrium from the
 last profile until one takes no step, not `system`'s loop): the solve
 from the skin column takes seven iterations, then each repeat starts from
 the last one's profile and radiates its water, and the repeats take 4, 1
@@ -1798,13 +1799,15 @@ the Bond albedo are there too (change 2b-2).
     (the tier-1 test `earths_clouds_take_what_ceres_measures` holds it in
     25.7 to 28.0). That was on the column held at the skin. Since #916
     the column takes the upper atmosphere it settles to under its own
-    light (the equilibrium of #852, surface held at 288 K, from the skin
-    column until a pass takes no step: tropopause 0.256 bar and 212.7 K,
-    cold point 0.091 bar and 204.9 K): there the effect is 25.757 W/m²
+    light (the equilibrium of #852, surface held at 288 K, lit again by
+    `upper_shortwave` at each pass as the climate's loop lights it, from
+    the skin column until a pass takes no step: tropopause 0.256 bar and
+    212.8 K, cold point 0.091 bar and 205.2 K): there the effect is
+    25.757 W/m²
     at 0.848 and the ratio gives 0.8461, which the equilibrium, where
     the emissivity weighs the cloud, gives back on its own profile;
     rounded up, 0.847 gives 25.726 W/m². The clear sky of that column
-    moves from 259.61 to 259.23 W/m². 0.847 is the emissivity of an
+    moves from 259.61 to 259.33 W/m². 0.847 is the emissivity of an
     infrared depth of 1.13, a visible 2.26 by ISCCP's ratio, against
     ISCCP's mean 3.8. Why
     ISCCP's clouds in a mean column take more than CERES measures was
