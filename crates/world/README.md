@@ -28,7 +28,8 @@ object.
   deterministic; colours and PNG encoding live in `adapters`.
 - `relief::generate(state, seed, grid)`: a `Relief` with the height field
   `relief.height` of one body, in metres **above sea level**, and its sea
-  mask `relief.sea` (see below).
+  mask `relief.sea` (see below), and the metres of its volcanoes pass per
+  cell (`cones`, in memory only, never stored in the world).
 
 ## Fixtures
 

@@ -190,3 +190,13 @@ fn the_mask_is_the_cells_at_or_under_the_sea() {
     assert!(sea.contains(&0) && sea.contains(&1));
     assert!(h.iter().zip(&sea).all(|(&h, &m)| (m == 1) == (h <= 0.0)));
 }
+
+#[test]
+fn the_relief_keeps_its_cones() {
+    let mut trace = Trace::new();
+    let state = earth_like_fixture(&mut trace, 4.57);
+    let grid = Grid::new(1);
+    let relief = generate(&state, Seed::new(1), &grid).unwrap();
+    assert_eq!(relief.cones.len(), grid.cell_count());
+    assert!(relief.cones.iter().all(|&c| c.is_finite() && c >= 0.0));
+}

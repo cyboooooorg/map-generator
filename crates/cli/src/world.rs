@@ -902,6 +902,7 @@ mod tests {
                 categorical: true,
                 storage: Storage::Exact,
             },
+            cones: vec![0.0; cells],
         }
     }
 

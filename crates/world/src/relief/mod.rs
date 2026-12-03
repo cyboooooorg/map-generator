@@ -50,6 +50,10 @@ pub struct Relief {
     pub height: Field,
     /// [`SEA`]: `u8`, categorical, stored exactly.
     pub sea: Field,
+    /// Metres the volcanoes pass added to each cell's height, before the
+    /// sea-level shift. Kept in memory for the surface layers: never
+    /// stored in the world.
+    pub cones: Vec<f32>,
 }
 
 /// The sea mask of `heights`, given above the sea: 1 where a cell is at
@@ -124,7 +128,7 @@ pub fn generate(state: &PlanetState, seed: Seed, grid: &Grid) -> Result<Relief, 
             max: range,
         },
     };
-    Ok(Relief { height, sea })
+    Ok(Relief { height, sea, cones })
 }
 
 /// The mountains' weight of a world without plates: its [`highlands`].
