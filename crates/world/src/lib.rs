@@ -14,6 +14,7 @@ pub mod grid;
 pub mod project;
 pub mod relief;
 pub mod stats;
+pub mod surface;
 
 use timeline::EngineVersion;
 

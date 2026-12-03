@@ -289,7 +289,7 @@ pub fn koppen(
 ///
 /// [`ClimateError::UnknownIceEdge`] for an edge kind this engine does
 /// not know.
-fn iced(edge: IceEdge, x: f64) -> Result<bool, ClimateError> {
+pub(crate) fn iced(edge: IceEdge, x: f64) -> Result<bool, ClimateError> {
     Ok(match edge {
         IceEdge::None => false,
         IceEdge::Cap { x: edge } => x.abs() >= edge,

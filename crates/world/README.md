@@ -210,6 +210,11 @@ class page](../../docs/science/climate-classes.md#in-the-map).
 | `world.climate.no-water-cycle` | | The keyframe publishes no water cycle, so no precipitation is laid |
 | `world.climate.precipitation-clamped` | `cells` | Precipitation was clamped to the stored range on this many cells |
 | `world.climate.temperature-out-of-range` | `cell`, `kelvin` | A cell's step temperature is outside 20 to 4300 K or not a number; the CLI keeps the relief and reports it as a note |
+| `world.surface.no-surface` | | The body has no solid surface |
+| `world.surface.no-plants` | | A water cycle on a world without plants; a note |
+| `world.surface.no-outlet` | | A water cycle with no sea for the rivers; a note |
+| `world.surface.unknown-liquid` | | The sea liquid is of a kind the map does not know; fatal |
+| `world.surface.unknown-renewal` | | A terrain unit renewed in a way the map does not know; fatal |
 
 ## Ports
 
