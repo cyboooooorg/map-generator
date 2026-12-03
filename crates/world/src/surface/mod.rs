@@ -5,6 +5,7 @@
 mod basins;
 mod fields;
 mod forcing;
+mod rock;
 
 use std::error::Error;
 use std::fmt;
@@ -14,6 +15,7 @@ use crate::climate::ClimateError;
 pub use basins::{Basin, basins, salt};
 pub use fields::{LIQUID, LIQUIDS, MATERIAL, SNOW_SEASON, VEGETATION, liquid, liquid_code};
 pub use forcing::{Forcing, notes};
+pub use rock::rock;
 
 /// Why the surface of a body cannot be laid on the map.
 #[derive(Clone, Debug, PartialEq)]
