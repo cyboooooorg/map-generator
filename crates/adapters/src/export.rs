@@ -8,9 +8,10 @@ use catalogue::SystemId;
 use timeline::Code;
 use world::climate::SEA_ICE;
 use world::relief::SEA;
+use world::surface::{SNOW_SEASON, VEGETATION};
 use world::{FieldId, World, WorldError, project};
 
-use crate::png::{LAND, Ramp, encode_png};
+use crate::png::{LAND, Ramp, SEA_PIXEL, encode_png};
 use crate::store::paths::export_stem;
 use crate::store::write_atomic;
 use crate::world_codec::encode;
@@ -69,6 +70,9 @@ impl From<WorldError> for ExportError {
 /// mask, the land pixels of that projection are set to [`LAND`] so the
 /// sea ice's ramp draws them apart.
 ///
+/// The snow season and the vegetation are 0 on the sea as on bare land:
+/// the sea pixels are set to [`SEA_PIXEL`] so their ramps draw the sea.
+///
 /// # Panics
 ///
 /// When `width` is zero or odd (the projection of [`world::project`]
@@ -88,6 +92,15 @@ pub fn export(
         for (pixel, sea) in raster.values.iter_mut().zip(&sea.values) {
             if *sea == 0.0 {
                 *pixel = LAND;
+            }
+        }
+    }
+    if matches!(field.0.as_str(), SNOW_SEASON | VEGETATION)
+        && let Ok(sea) = project(world, &FieldId(Code::of(SEA)), width)
+    {
+        for (pixel, sea) in raster.values.iter_mut().zip(&sea.values) {
+            if *sea == 1.0 {
+                *pixel = SEA_PIXEL;
             }
         }
     }

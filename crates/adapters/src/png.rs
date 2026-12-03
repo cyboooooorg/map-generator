@@ -2,6 +2,7 @@
 
 use std::path::Path;
 
+use science::surface::Material;
 use timeline::Code;
 use world::climate::{
     COLDEST, KOPPEN, MEAN, PRECIPITATION_DRIEST, PRECIPITATION_MEAN, PRECIPITATION_SUMMER_DRIEST,
@@ -10,6 +11,7 @@ use world::climate::{
     WARMEST,
 };
 use world::relief::{HEIGHT, SEA};
+use world::surface::{LIQUID, LIQUIDS, MATERIAL, SNOW_SEASON, VEGETATION, liquid_code};
 use world::{FieldId, Raster, World};
 
 use crate::store::write_atomic;
@@ -17,6 +19,12 @@ use crate::store::write_atomic;
 /// The value of a land pixel on the sea ice's ramp: the field is 0 on
 /// land, like open sea, so the export marks land apart.
 pub const LAND: f32 = 2.0;
+
+/// The value of a sea pixel on the ramps of the layers that are 0 on the
+/// sea as on a bare land cell (`surface.snow-season`,
+/// `surface.vegetation`): the export sets it, the ramps draw it in the
+/// sea colour.
+pub const SEA_PIXEL: f32 = -1.0;
 
 /// Definition: the freezing point of water at standard pressure, 0 °C in
 /// kelvin, where the temperature ramp is white.
@@ -242,6 +250,61 @@ impl Ramp {
         ])
     }
 
+    /// The material of the ground, one colour per code of
+    /// `surface.material`: the sea colour of [`Ramp::sea_ice`] at
+    /// `SEA_CODE` (0), then ice, regolith, rock, soil and salt. Sand (6)
+    /// is reserved and never written. A display choice.
+    pub fn material() -> Ramp {
+        let mut stops = vec![Ramp::sea_ice().stops[0]];
+        stops.extend(
+            [
+                (Material::Ice, [240, 244, 248]),
+                (Material::Regolith, [150, 145, 138]),
+                (Material::Rock, [74, 69, 64]),
+                (Material::Soil, [139, 107, 74]),
+                (Material::Salt, [232, 224, 208]),
+            ]
+            .map(|(m, c)| (f32::from(m.code()), c)),
+        );
+        Ramp::new(stops)
+    }
+
+    /// The liquid of the sea, one colour per code of `surface.liquid`:
+    /// the land colour of [`Ramp::sea_ice`] at 0, then water,
+    /// hydrocarbons, nitrogen and lava in the order of `LIQUIDS`. A
+    /// display choice.
+    pub fn liquid() -> Ramp {
+        let mut stops = vec![(0.0, Ramp::sea_ice().colour(LAND))];
+        stops.extend(
+            LIQUIDS
+                .iter()
+                .zip([[40, 90, 170], [110, 70, 20], [170, 220, 230], [230, 90, 20]])
+                .map(|(&k, c)| (f32::from(liquid_code(k)), c)),
+        );
+        Ramp::new(stops)
+    }
+
+    /// The days of snow cover: the sea colour at [`SEA_PIXEL`], then grey
+    /// at 0 days to white at `max` days (the world's largest value, at
+    /// least 1). A display choice.
+    pub fn snow_season(max: f32) -> Ramp {
+        Ramp::new(vec![
+            (SEA_PIXEL, Ramp::sea_ice().stops[0].1),
+            (0.0, [120, 120, 120]),
+            (max.max(1.0), [255, 255, 255]),
+        ])
+    }
+
+    /// The plant cover, 0 to 1: the sea colour at [`SEA_PIXEL`], then
+    /// tan at 0 to green at 1. A display choice.
+    pub fn vegetation() -> Ramp {
+        Ramp::new(vec![
+            (SEA_PIXEL, Ramp::sea_ice().stops[0].1),
+            (0.0, [210, 190, 140]),
+            (1.0, [30, 120, 40]),
+        ])
+    }
+
     /// The colour of `v`; NaN is black.
     pub fn colour(&self, v: f32) -> [u8; 3] {
         if v.is_nan() {
@@ -281,6 +344,9 @@ impl Ramp {
 ///   too): [`Ramp::precipitation`];
 /// - `climate.koppen`: [`Ramp::koppen`]; `climate.summer`:
 ///   [`Ramp::summer`]; `climate.warm-season`: [`Ramp::warm_season`];
+/// - `surface.material`: [`Ramp::material`]; `surface.liquid`:
+///   [`Ramp::liquid`]; `surface.vegetation`: [`Ramp::vegetation`];
+///   `surface.snow-season`: [`Ramp::snow_season`] up to its largest value;
 /// - another field: grey over the min and max of its finite values (0
 ///   to 1 when it has none); an absent field gets [`Ramp::relief`], and
 ///   the export refuses it.
@@ -315,6 +381,13 @@ pub fn ramp_for(world: &World, field: &FieldId) -> Ramp {
         KOPPEN => return Ramp::koppen(),
         SUMMER => return Ramp::summer(),
         WARM_SEASON => return Ramp::warm_season(),
+        MATERIAL => return Ramp::material(),
+        LIQUID => return Ramp::liquid(),
+        VEGETATION => return Ramp::vegetation(),
+        SNOW_SEASON => {
+            let max = world.field(field).map_or(1.0, |f| finite_range(f).1);
+            return Ramp::snow_season(max);
+        }
         PRECIPITATION_MEAN
         | PRECIPITATION_WETTEST
         | PRECIPITATION_DRIEST

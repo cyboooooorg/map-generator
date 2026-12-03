@@ -197,3 +197,37 @@ fn two_systems_with_the_same_number_write_two_worlds() {
     assert_ne!(a.world, b.world);
     assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 4);
 }
+
+#[test]
+fn sea_pixels_of_the_vegetation_are_sea_coloured() {
+    let dir = TempDir::new().unwrap();
+    let mut world = sample();
+    let cells = world.grid().cell_count();
+    let field = |values: Vec<u8>, categorical| Field {
+        values: Values::U8(values),
+        categorical,
+        storage: Storage::Exact,
+    };
+    let sea = (0..cells).map(|k| u8::from(k >= cells / 2)).collect();
+    world.insert(id("relief.sea"), field(sea, true)).unwrap();
+    world
+        .insert(id("surface.vegetation"), field(vec![0; cells], false))
+        .unwrap();
+    let exported = export(
+        dir.path(),
+        &world,
+        system(),
+        &id("surface.vegetation"),
+        16,
+        &Ramp::vegetation(),
+    )
+    .unwrap();
+    let decoder = png::Decoder::new(std::io::Cursor::new(fs::read(&exported.png).unwrap()));
+    let mut reader = decoder.read_info().unwrap();
+    let mut data = vec![0; reader.output_buffer_size().unwrap()];
+    reader.next_frame(&mut data).unwrap();
+    let colours: std::collections::BTreeSet<[u8; 3]> =
+        data.chunks(3).map(|c| [c[0], c[1], c[2]]).collect();
+    assert!(colours.contains(&Ramp::sea_ice().colour(0.0)));
+    assert!(colours.contains(&Ramp::vegetation().colour(0.0)));
+}
