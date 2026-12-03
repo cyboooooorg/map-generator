@@ -158,3 +158,64 @@ fn the_moves_are_read_at_the_same_sigma() {
     assert_eq!(new.moves(&old), vec![10.0, 10.0, 20.0]);
     assert_eq!(new.moves(&new), vec![0.0; 3]);
 }
+
+/// Definition: the temperature, K, at 0.3 bar of the column whose
+/// tropopause moved down a level to it (warmer than the adiabat there,
+/// 218 K).
+const MOVED_TROPOPAUSE_K: f64 = 220.0;
+
+/// Definition: the level, bar, where the two columns' tropopauses differ.
+const MOVED_TROPOPAUSE_BAR: f64 = 0.3;
+
+/// Definition: two columns on [`PRESSURES_BAR`] over the same 1 bar
+/// ground, on the adiabat up to their tropopause and at
+/// [`STRATOSPHERE_K`] above it: one with its tropopause at
+/// [`TROPOPAUSE_BAR`], the other a level lower, at
+/// [`MOVED_TROPOPAUSE_BAR`] and [`MOVED_TROPOPAUSE_K`].
+fn tropopauses_a_level_apart() -> (UpperProfile, UpperProfile) {
+    let adiabat: Vec<f64> = PRESSURES_BAR
+        .iter()
+        .map(|p| GROUND_K - FALL_K_PER_BAR * (1.0 - p))
+        .collect();
+    let column = |moved: bool| {
+        let temperature = PRESSURES_BAR
+            .iter()
+            .zip(&adiabat)
+            .map(|(&p, &a)| match p {
+                _ if p <= TROPOPAUSE_BAR => STRATOSPHERE_K,
+                _ if moved && p == MOVED_TROPOPAUSE_BAR => MOVED_TROPOPAUSE_K,
+                _ => a,
+            })
+            .collect();
+        UpperProfile::new(PRESSURES_BAR.to_vec(), temperature, adiabat.clone()).unwrap()
+    };
+    (column(false), column(true))
+}
+
+#[test]
+fn a_level_that_changes_side_of_the_tropopause_moves() {
+    let (high, low) = tropopauses_a_level_apart();
+    assert_eq!(high.tropopause().0, Bar(TROPOPAUSE_BAR));
+    assert_eq!(low.tropopause().0, Bar(MOVED_TROPOPAUSE_BAR));
+    // The level at 0.3 bar is the only one that differs: either way its
+    // move is |220 − 215|, the temperature above the tropopause against
+    // the other column's tropopause, where `at` holds it.
+    let level = PRESSURES_BAR
+        .iter()
+        .position(|&p| p == MOVED_TROPOPAUSE_BAR)
+        .unwrap();
+    let mut expected = vec![0.0; PRESSURES_BAR.len()];
+    expected[level] = MOVED_TROPOPAUSE_K - STRATOSPHERE_K;
+    assert_eq!(low.moves(&high), expected);
+    assert_eq!(high.moves(&low), expected);
+    // Relaxed halfway toward the column whose tropopause is higher, the
+    // lower tropopause takes half of that move.
+    let relaxed = low.relaxed(&high, 0.5);
+    assert_eq!(
+        relaxed.tropopause(),
+        (
+            Bar(MOVED_TROPOPAUSE_BAR),
+            Kelvin(STRATOSPHERE_K + 0.5 * (MOVED_TROPOPAUSE_K - STRATOSPHERE_K))
+        )
+    );
+}
