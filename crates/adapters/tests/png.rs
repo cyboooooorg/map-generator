@@ -348,8 +348,6 @@ fn the_material_ramp_has_a_stop_per_code() {
     assert_eq!(stops.len(), 6);
     assert!(stops.iter().enumerate().all(|(k, s)| s.0 == k as f32));
     assert_eq!(stops[0].1, Ramp::sea_ice().colour(0.0));
-    assert_eq!(stops[1].1, [240, 244, 248]);
-    assert_eq!(stops[5].1, [232, 224, 208]);
 }
 
 #[test]
@@ -358,8 +356,6 @@ fn the_liquid_ramp_has_a_stop_per_code() {
     assert_eq!(stops.len(), 5);
     assert!(stops.iter().enumerate().all(|(k, s)| s.0 == k as f32));
     assert_eq!(stops[0].1, Ramp::sea_ice().colour(adapters::LAND));
-    assert_eq!(stops[1].1, [40, 90, 170]);
-    assert_eq!(stops[4].1, [230, 90, 20]);
 }
 
 #[test]

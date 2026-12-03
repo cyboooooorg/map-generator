@@ -1,3 +1,5 @@
+// Expected values are the rules of docs/superpowers/specs/2026-12-03-w4b-surface-layers-design.md, "Material, in this order", rock share"; the inputs are hand-built.
+
 use super::*;
 use crate::fields::Values;
 use crate::surface::{LIQUID, liquid};

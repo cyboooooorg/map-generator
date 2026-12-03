@@ -1,3 +1,5 @@
+// Expected values are the rules of docs/superpowers/specs/2026-12-03-w4b-surface-layers-design.md, "Material, in this order", rock"; the inputs are hand-built.
+
 use super::*;
 
 fn setup() -> (Grid, Metre, usize) {

@@ -1,3 +1,5 @@
+// Expected values are the rules of docs/superpowers/specs/2026-12-03-w4b-surface-layers-design.md, "Material, in this order", salt in closed basins"; the inputs are hand-built.
+
 use super::*;
 
 /// The grid, its centre cell and each cell's angular distance from it.

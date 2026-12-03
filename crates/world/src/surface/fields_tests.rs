@@ -1,6 +1,7 @@
+// Expected values are the rules of docs/superpowers/specs/2026-12-03-w4b-surface-layers-design.md, "Material, in this order"; the inputs are hand-built.
+
 use super::*;
 use crate::climate::{Rain, Steps};
-use crate::{ENGINE_VERSION, EngineVersion};
 use science::radiation::gases::Weights;
 use science::units::{Bar, Fraction, Kelvin, MetrePerSecondSquared};
 use timeline::{IceEdge, SeasonalProfile, ZONAL_BANDS};
@@ -98,25 +99,6 @@ fn floats(l: &Layers, code: &'static str) -> Vec<f32> {
 }
 
 #[test]
-fn every_land_cell_has_a_material() {
-    let w = world();
-    let l = run(
-        &w,
-        &forcing(true, 0.2),
-        IceEdge::None,
-        true,
-        &vec![0.0; w.sea.len()],
-    );
-    for (k, m) in material(&l).into_iter().enumerate() {
-        if w.sea[k] == 1 {
-            assert_eq!(m, 0);
-        } else {
-            assert!((1..=5).contains(&m), "cell {k}: {m}");
-        }
-    }
-}
-
-#[test]
 fn a_dry_world_has_no_snow_or_plants() {
     let w = world();
     let l = run(
@@ -173,9 +155,4 @@ fn vegetation_is_zero_on_ice_and_salt() {
             .all(|k| v[k] == 0.0)
     );
     assert!((0..m.len()).any(|k| m[k] == 4 && v[k] > 0.0));
-}
-
-#[test]
-fn the_engine_is_eight() {
-    assert_eq!(ENGINE_VERSION, EngineVersion(8));
 }

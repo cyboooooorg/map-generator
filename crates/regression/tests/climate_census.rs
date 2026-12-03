@@ -366,12 +366,13 @@ fn the_koppen_census() {
 /// "The Earth check".
 const EARTH_ICE_SHARE: f64 = 0.125;
 /// Source: the Northern Hemisphere snow extent in late December to
-/// January, 46.6 million km^2 (Robinson et al. 1993, Annals of Glaciology
+/// January, 46.6 million km^2 (Robinson 1993, Annals of Glaciology
 /// 17); `docs/science/surface-layers.md`, "The Earth check".
 const EARTH_JANUARY_SNOW_MKM2: f64 = 46.6;
 /// Source: the vegetated share of the dry ground on Earth, for land with
-/// a summer warmth index above 35 and at most 35 (study 50, § 7, crops at
-/// most 20 %); `docs/science/surface-layers.md`, "The Earth check".
+/// a summer warmth index above 35 and at most 35 (study 50, § 7), as
+/// `(high, low)`: 0.786 is the cells with SWI > 35 and crops at most 20 %,
+/// 0.736 all the cells with SWI <= 35; `docs/science/surface-layers.md`, "The Earth check".
 const EARTH_VEGETATED: (f64, f64) = (0.786, 0.736);
 /// Source: the closed (endorheic) basins cover a fifth of the Earth's land
 /// surface, 32.67 million km^2 (Wang et al. 2018, Nature Geoscience 11,
