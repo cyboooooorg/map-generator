@@ -117,7 +117,9 @@ All from study 50 and the page; constants with their tags.
    precipitation, both over the basin's cells), the lowest cells in
    filling order, over the share A_L/A_B = αP / (E − (1 − α)P) of the
    basin's area, are salt; α = 0.13 (`Calibration:`, Great Salt Lake,
-   Huybers et al. 2015). A basin with E ≤ P overflows: no salt.
+   Huybers et al. 2015). A basin with E ≤ P overflows: no salt. A lake
+   larger than the depression's floor would rise above its spill level:
+   the basin spills, no salt either.
 4. Rock: the young lava share s = Σ share of the terrain units renewed
    by `Episodic`, `HeatPipe` or `TidalEpisode` and younger than 0.75 Gyr
    (`Calibration:` Venus's mean surface age, the youngest planet-wide
@@ -177,6 +179,10 @@ All from study 50 and the page; constants with their tags.
   `climate.sea-ice`'s land cells are special-cased in `export.rs`.
 
 ## What the map shows where a layer means nothing
+
+- Temperatures out of W4a's stored range (Venus-like): no climate
+  field, but the material is still laid from the season steps (such a
+  world has no water cycle, so only ice edge, rock and regolith).
 
 - Sea cells: `surface.material` 0 and `surface.liquid` the kind; the
   snow season and the vegetation are 0 and drawn in the sea colour.

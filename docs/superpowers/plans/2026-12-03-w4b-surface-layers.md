@@ -67,13 +67,13 @@
   - `pet_scales_with_day_and_month_length`: `pet_mm(T, J, 0.5, Day(30.0))` equals `16 (10T/J)^a` exactly; doubling days doubles it.
   - `the_hot_branch_starts_at_26_5`: `pet_mm(27.0, …)` with daylight 0.5 and 30 days equals −415.85 + 32.24·27 − 0.43·27² within 1e-9.
   - `daylight_is_half_at_the_equinox` (δ = 0 any φ → 0.5), `polar_night_and_day` (φ = 80°, δ = ±23.44° → 0 and 1).
-  - `the_water_limit_crosses_the_fit`: `water_limit(0.157) == 0.5` within 1e-12; `water_limit(0.083)` within 0.02 of 0.05, `water_limit(0.306)` within 0.02 of 0.9 (study 50's median crossings 0.083 / 0.160 / 0.306; the tolerance is the fit's RMSE-level rounding stated there — cite it in the test comment).
+  - `the_water_limit_crosses_the_fit`: `water_limit(0.157) == 0.5` within 1e-12 (the fit's midpoint); at the observed median crossings of study 50 (AI 0.083, 0.160, 0.306 for 0.05, 0.5, 0.9) the law is within 0.051 of the observed value, the fit's RMSE over all bins quoted in the study (the law gives about 0.07, 0.52, 0.94 there; cite the RMSE in the test comment). `water_limit` is increasing.
   - `the_cold_limit_passes_the_cavm_midpoints`: each point exact; `cold_limit(40.0) == 1.0`; `cold_limit(-1.0) == 0.0`.
   - `swi_uses_the_window`: 12 steps at 10 °C, window 365.25 d → 120.0 within 1e-9; same steps, window 730.5 d → 240.0.
   - `cover_takes_the_smaller_limit`.
-- [ ] **Step 2:** `cargo nextest run -p science surface::` — FAIL (unresolved items).
+- [ ] **Step 2:** `cargo nextest run -p science surface` — FAIL (unresolved items).
 - [ ] **Step 3:** Implement the functions and constants above in `thornthwaite.rs` and `vegetation.rs`.
-- [ ] **Step 4:** `cargo nextest run -p science surface::` — PASS; `cargo nextest run -p guardrails` — PASS (every number tagged).
+- [ ] **Step 4:** `cargo nextest run -p science surface` — PASS; `cargo nextest run -p guardrails` — PASS (every number tagged).
 - [ ] **Step 5:** Commit `feat(science): add Thornthwaite PET and the vegetation cover limits`.
 
 ### Task 3 (hard, opus): The monthly snowpack in `science`
@@ -84,9 +84,9 @@
 **Interfaces:**
 - Produces:
   - `pub struct SnowStep { pub celsius: f64, pub precipitation_mm: f64, pub days: Day }` — one season step: mean temperature, precipitation total over the step, step length P/12.
-  - `pub struct SnowYear { pub snow_days: f64, pub perennial: bool, pub pack_end: Vec<f64> }` — `pack_end` the pack (mm) at each step end of the second pass
+  - `pub struct SnowYear { pub snow_days: f64, pub perennial: bool, pub pack_end: Vec<f64> }` — `pack_end` the pack (mm) at each step end of the second pass (read by the tier-3 census)
   - `pub fn snow_year(steps: &[SnowStep], window: Day) -> SnowYear`
-- Algorithm (not fixed by the signature): daily temperature within a step ~ N(T, σ²) (σ and form from Task 1). Snowfall = P × Φ(−T/σ). Melt potential = c × E[(T⁺)²] × days, E[(T⁺)²] = (T² + σ²)Φ(T/σ) + Tσφ(T/σ), c = 0.7 mm °C⁻² d⁻¹. Each step: pack += snowfall, melt = min(pack, potential). Run the steps twice from 0; keep the second pass. Step snow share: 1 when the pack stays > 0 at the step's end; else min(1, pack at start / melt potential) (0 when pack at start is 0 and no snowfall). `snow_days = Σ share × window/len`. `perennial` = pack > 0 at every step end of the second pass; then `snow_days = window`.
+- Algorithm (not fixed by the signature): daily temperature within a step ~ N(T, σ²) (σ and form from Task 1). Snowfall = P × Φ(−T/σ). Melt potential = c × E[(T⁺)²] × days, E[(T⁺)²] = (T² + σ²)Φ(T/σ) + Tσφ(T/σ), c = 0.7 mm °C⁻² d⁻¹. Each step: pack += snowfall, melt = min(pack, potential). Run the steps twice from 0; keep the second pass. Step snow share: 1 when the pack stays > 0 at the step's end; else min(1, pack at start / melt potential) (0 when pack at start is 0 and no snowfall). `snow_days = Σ share × window/len`. `perennial` = the pack at the end of the second pass is larger than at its start (the year's net balance is positive: accumulation beats ablation, so the pack never melts out over the years; the spec's rule); then `snow_days = window`.
 - Constants: `MELT_RATE = 0.7` (`Source:` Bartolini et al. 2011), `SIGMA` (`Source:` Task 1's quote).
 
 - [ ] **Step 1: Write failing tests:**
@@ -94,7 +94,7 @@
   - `a_warm_year_has_no_snow`: 12 steps at 25 °C, 100 mm → 0 days.
   - `a_cold_wet_year_is_perennial`: 12 steps at −15 °C, 50 mm → `perennial`, `snow_days == window`.
   - `a_winter_pack_melts_in_spring`: an Earth-like seasonal cycle (six steps at −5 °C, six at +10 °C, 60 mm each, 30.44 d) → 0 < snow_days < 365.25 and not perennial; the count is between 6 and 9 steps' worth.
-  - `a_long_year_counts_its_whole_window`: same cycle with step days ×10, window 3652.5 d → `snow_days` scales with the window (ratio to the Earth case within 1e-6 of the window ratio when the per-step shares match — build the case so they do).
+  - `a_long_year_counts_its_whole_window`: the seasonal cycle above with the same steps and window 730.5 d gives exactly twice the snow days of window 365.25 d (the window only weights the steps); the perennial case with window 3652.5 d gives 3652.5.
   - `melt_follows_bartolini`: one step from Bartolini's paper (Task 1) with their published melt for given T and σ, within the quoted rounding.
 - [ ] **Step 2:** run — FAIL. **Step 3:** implement. **Step 4:** run — PASS, guardrails PASS.
 - [ ] **Step 5:** Commit `feat(science): add the monthly snowpack of Bartolini et al. (2011)`.
@@ -138,8 +138,9 @@
   - Codes `pub const LIQUID: &str = "surface.liquid"`, `SNOW_SEASON = "surface.snow-season"`, `MATERIAL = "surface.material"`, `VEGETATION = "surface.vegetation"`.
   - `pub struct Forcing { pub liquid: Option<LiquidKind>, pub plants: bool, pub young_lava: Fraction, pub obliquity: Radian, pub year: Day }`
   - `impl Forcing { pub fn read(state: &PlanetState) -> Result<Forcing, SurfaceError> }` — `plants` = `Biosphere::Modern`; `young_lava` = Σ share of units with renewal `Episodic | HeatPipe | TidalEpisode` and age < `YOUNG_LAVA`, capped at 1.
-  - `pub enum SurfaceError { NoSurface, NoPlants, NoOutlet, UnknownLiquid, UnknownRenewal }` with `Display` codes `world.surface.no-surface`, `world.surface.no-plants`, `world.surface.no-outlet`, …
+  - `pub enum SurfaceError { NoSurface, NoPlants, NoOutlet, UnknownLiquid, UnknownRenewal, Climate(ClimateError) }` (the last wraps `iced`'s `UnknownIceEdge`) with `Display` codes `world.surface.no-surface`, `world.surface.no-plants`, `world.surface.no-outlet`, …
   - `pub fn liquid(forcing: &Forcing, sea: &[u8]) -> (FieldId, Field)` — U8 categorical exact; 0 on land; on sea the kind's code (1 water, 2 hydrocarbons, 3 nitrogen, 4 lava); all 0 when `liquid` is `None`.
+  - `pub const LIQUIDS: [LiquidKind; 4]` (water, hydrocarbons, nitrogen, lava) and `pub fn liquid_code(kind: LiquidKind) -> u8` (its index + 1): the one place the numbers 1-4 are set, read by `liquid` and the CLI legend.
   - `pub fn notes(forcing: &Forcing, water_cycle: bool, sea: &[u8]) -> Vec<String>` — `no-plants` when `water_cycle && !plants`; `no-outlet` when `water_cycle` and no sea cell.
 
 - [ ] **Step 1: Failing tests** (fixtures from `timeline::fixtures`): `modern_life_grows_plants` / `oxidising_life_does_not`; `only_young_lava_units_count` (units: Plates 0.6 at 0.1 Gyr, Episodic 0.3 at 0.5 Gyr, HeatPipe 0.1 at 2 Gyr → 0.3); `the_liquid_field_marks_the_sea` (water on sea cells 1, land 0; no liquid → all 0); `the_notes_follow_the_cases` (four combinations).
@@ -155,9 +156,9 @@
 - Produces:
   - `pub struct Basin { pub cells: Vec<usize>, pub floor: Vec<usize> }` — `cells` the catchment draining into the depression; `floor` the depression's cells (filled level above height) sorted by height ascending (ties by index).
   - `pub fn basins(grid: &Grid, height: &[f32], sea: &[u8]) -> Vec<Basin>` — priority-flood (Barnes et al. 2014) seeded with every sea cell; filled level W(k) = max(h(k), W of the cell it was reached from). Depressions = connected components (over `Grid::neighbours`) of land cells with W > h. Catchment: each land cell follows steepest descent on the original height to a lower neighbour; a cell with none (a pit) belongs to the depression containing it; the cell joins the basin of the depression its path reaches; paths reaching the sea or no depression join none. Empty when there is no sea cell.
-  - `pub fn salt(grid: &Grid, basins: &[Basin], precipitation_mm: &[f32], pet_mm: &[f32]) -> Vec<bool>` — per basin: P and E the area means (weights `grid.area`) over `cells`; `lake_share(RUNOFF_SHARE, P, E)`; `None` → no salt; else mark floor cells in order while their summed area ≤ share × basin area; if the lake area exceeds the floor's total area the basin spills: no salt.
+  - `pub fn salt(grid: &Grid, basins: &[Basin], precipitation_mm: &[f32], pet_mm: &[f32]) -> Vec<bool>` — per basin: P and E the area means (weights `grid.area`) over `cells`; `lake_share(RUNOFF_SHARE, P, E)`; `None` → no salt; else mark floor cells in order while their summed area ≤ share × basin area; if share × basin area exceeds the floor's total area, the lake would rise above the depression's spill level: the basin spills and gets no salt (the same overflow as E ≤ P, one level up).
 
-- [ ] **Step 1: Failing tests** on constructed height arrays over `Grid::new(8)` (sea = cells below a plane; heights built from `grid.point`):
+- [ ] **Step 1: Failing tests** on constructed height arrays over `Grid::new(16)` (sea = cells below a plane; heights built from `grid.point`):
   - `an_open_slope_has_no_basin`: heights rising monotonically from the sea → `basins` empty.
   - `a_bowl_is_one_basin`: a land bowl (height = distance from a point, rim higher than its surroundings, sea outside) → one basin whose floor is the bowl's sub-rim cells, lowest first.
   - `a_bowl_with_a_notch_drains`: same bowl with a channel cut to the sea → empty.
@@ -174,7 +175,7 @@
 
 **Interfaces:**
 - Consumes: `stats::distance_to(grid, radius, sources, None)`.
-- Produces: `pub fn rock(grid: &Grid, radius: Metre, cones: &[f32], height: &[f32], candidates: &[bool], share: Fraction) -> Vec<bool>` — n = round(share × count(candidates)); order: candidates with `cones > 0` by cone height descending, then by distance to the nearest cone ascending, then (no cone at all) by height descending; ties by index; the first n are rock.
+- Produces: `pub fn rock(grid: &Grid, radius: Metre, cones: &[f32], height: &[f32], candidates: &[bool], share: Fraction) -> Vec<bool>` — n = round(share × count(candidates)); order: candidates with `cones > 0` by cone height descending, then by distance to the nearest cone ascending (`distance_to` with sources = every cell with `cones > 0`, candidate or not), then (no cone at all) by height descending; ties by index; the first n are rock.
 
 - [ ] **Step 1: Failing tests:** `zero_share_no_rock`; `cones_come_first` (two cones of different heights, share giving 1 cell → the taller cone); `then_the_nearest_to_a_cone`; `without_cones_rock_follows_height`; `the_count_is_the_rounded_share` (share 0.25 of 40 candidates → 10).
 - [ ] **Steps 2-4:** FAIL, implement, PASS.
@@ -191,6 +192,7 @@
   - `pub struct Layers { pub fields: Vec<(FieldId, Field)>, pub notes: Vec<String> }`
   - `pub fn layers(forcing: &Forcing, climate: &ClimateForcing, grid: &Grid, radius: Metre, steps: &Steps, rain: Option<&Rain>, height: &[f32], sea: &[u8], cones: &[f32]) -> Result<Layers, SurfaceError>`
 - Per cell (one pass over its `SEASON_STEPS`): Celsius from `Steps::at`; step days = year/12; window = max(year, 365.25 d); declination of step k = `insolation::declination(obliquity, 2π(k + 0.5)/12)` (shortcut comment: circular orbit, Thornthwaite's day-length factor only); latitude from `grid.point(k)[2]`; with rain: precipitation mm = flux × step seconds; `snow_year`, PET per step and annual PET, annual P, SWI.
+- `layers` runs whenever `Steps` exist, also when W4a's `seasons` failed with `TemperatureOutOfRange` (a Venus-like world still gets its material; such a world has no rain, so no snowpack or PET is computed on out-of-range temperatures).
 - Material order exactly as the spec: sea 0; ice (perennial with rain; `iced(climate.ice_edge, x)` without rain); salt (rain only, from `basins`/`salt`); rock (`rock` over the land cells left, share `forcing.young_lava`); regolith (no rain); soil (rain).
 - Fields: material always; snow season only with rain (0 on sea); vegetation only with rain and `plants` (0 on sea, ice, salt; else `cover(P/PET, swi)`; a cell whose PET is 0 has every step at or below 0 °C, so SWI = 0 and the cover is 0: pass `ai = f64::INFINITY` there); notes from Task 6's `notes`.
 
@@ -201,10 +203,10 @@
 ### Task 10: CLI wiring
 
 **Files:**
-- Modify: `crates/cli/src/world.rs` (`climate_outcome` takes the surface forcing and cones and calls `surface::layers` when `Steps` exist; `run` inserts `surface::liquid` always when the state has a surface; `hit_notes` replays `surface::notes`), `labels` (material and liquid names), `--field` help (`crates/cli/src/world.rs:51-64`), `crates/cli/src/args.rs:312-319` test.
+- Modify: `crates/cli/src/world.rs` (on a miss, `climate_outcome` takes the surface forcing and `Some(&relief.cones)` and calls `surface::layers` when `Steps` exist; on the hit path that re-runs `climate_outcome` for its notes, it passes `None` and skips `layers`; `run` inserts `surface::liquid` on a miss whenever `world::surface::Forcing::read` succeeds, tidally locked worlds included; on a hit, `surface::notes` gives the surface notes, from the state and the stored sea mask), `labels` (material and liquid names), `--field` help (`crates/cli/src/world.rs:51-64`), `crates/cli/src/args.rs:312-319` test.
 
 **Interfaces:**
-- `labels(field)` returns `(code as f32, name)` for `surface.material` from `Material::ALL` (with `(0.0, "sea")`) and for `surface.liquid` from the `LiquidKind` codes (with `(0.0, "land")`).
+- `labels(field)` returns `(code as f32, name)` for `surface.material` from `Material::ALL` (with `(0.0, "sea")`) and for `surface.liquid` from `LIQUIDS` and `liquid_code` (with `(0.0, "land")`); the names are the contract codes (`water`, …).
 
 - [ ] **Step 1: Failing tests:** `world_help_lists_the_surface_fields` (extend the existing test with the four codes); `the_material_legend_names_every_code`; `a_hit_says_the_surface_notes_again` (a world without vegetation on a water-cycle, pre-Modern forcing → `no-plants` in `hit_notes`).
 - [ ] **Steps 2-4:** FAIL, implement, PASS; `cargo nextest run -p cli`.
@@ -213,7 +215,7 @@
 ### Task 11: PNG ramps
 
 **Files:**
-- Modify: `crates/adapters/src/png.rs` (`Ramp::material`, `Ramp::liquid`, `Ramp::snow_season(window: f32)`, `Ramp::vegetation`, `ramp_for` arms), `crates/adapters/src/export.rs:85-90` (sea pixels of `surface.snow-season` and `surface.vegetation` set to `SEA_PIXEL = -1.0`, which their ramps colour as the sea colour of `Ramp::sea_ice`).
+- Modify: `crates/adapters/src/png.rs` (`Ramp::material`, `Ramp::liquid`, `Ramp::snow_season(max: f32)` (0 to the field's largest value in the world, at least 1 day: `ramp_for` has the world, not the year), `Ramp::vegetation`, `ramp_for` arms), `crates/adapters/src/export.rs:85-90` (sea pixels of `surface.snow-season` and `surface.vegetation` set to `SEA_PIXEL = -1.0`, a stop of their ramps in the sea colour of `Ramp::sea_ice`; the liquid ramp's code 0 uses `Ramp::sea_ice`'s land colour).
 
 - [ ] **Step 1: Failing tests:** `the_material_ramp_has_a_stop_per_code` (0-5); `the_liquid_ramp_has_a_stop_per_code` (0-4); `sea_pixels_of_the_vegetation_are_sea_coloured` (an exported raster's sea pixel gets the sea colour).
 - [ ] **Steps 2-4:** FAIL, implement (colours are display choices: ice 240 244 248, regolith 150 145 138, rock 74 69 64, soil 139 107 74, salt 232 224 208; water 40 90 170, hydrocarbons 110 70 20, nitrogen 170 220 230, lava 230 90 20; snow grey 120 120 120 → white; vegetation tan 210 190 140 → green 30 120 40), PASS.
@@ -225,7 +227,7 @@
 - Modify: `crates/regression/tests/planets.rs` (two named checks called from `the_reference_planets`), `crates/regression/tests/climate_census.rs` (one heavy census).
 
 - [ ] **Step 1: Tier 2** (on `CHECK_GRID`, flat height, probe sea mask as `every_land_cell_has_a_class` does): `every_land_cell_has_a_material` (all references with a zonal profile: codes 0 on sea, 1-5 on land, `surface.liquid` on sea = the state's kind code); `plants_only_with_modern_life` (vegetation present iff `Modern` and water cycle; values in [0, 1]; snow season in [0, window]).
-- [ ] **Step 2: Tier 3** `the_surface_census` (`#[ignore = "heavy: generates the 15 km earth-like worlds"]`), on the earth-like references at 15 km, printed next to Earth: perennial ice share of land (Earth 12.5 %, Bamber et al. 2018 as cited); northern midwinter snow extent — the northern land area, in 10⁶ km², whose snowpack is above zero at the end of the step holding the northern winter solstice (Earth's January: 46.6, Robinson et al. 1993; the earth-like radius is Earth's within the draw, so areas compare directly; print the radius too). This needs `snow_year` to expose the pack per step: add `pub pack_end: Vec<f64>` to `SnowYear` in Task 3; vegetated share of dry ground (Earth: study 50's global shares); salt-basin share of land (Earth: endorheic a fifth, Wang et al. 2018). No assertion beyond "ran".
+- [ ] **Step 2: Tier 3** `the_surface_census` (`#[ignore = "heavy: generates the 15 km earth-like worlds"]`), on the earth-like references at 15 km, printed next to Earth: perennial ice share of land (Earth 12.5 %, Bamber et al. 2018 as cited); northern midwinter snow extent — the northern land area, in 10⁶ km², whose snowpack is above zero at the end of step 9 (the first after the northern winter solstice, steps starting at the northern spring equinox; Earth's late December to January: 46.6, Robinson et al. 1993; the earth-like radius is Earth's within the draw, so areas compare directly; print the radius too). It reads `SnowYear::pack_end` (Task 3); vegetated share of the dry ground of land cells with SWI > 35 and with SWI ≤ 35 (Earth: 0.786 and 0.736, study 50's global shares); the closed basins' catchment share of land (Earth: endorheic basins a fifth, Wang et al. 2018), and the salt share of land printed without a reference. No assertion beyond "ran".
 - [ ] **Step 3:** `cargo nextest run -p regression` within tier 2's budget; `mise run test:heavy` runs the census.
 - [ ] **Step 4:** Commit `test(regression): check and census the surface layers`.
 
