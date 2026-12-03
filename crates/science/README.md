@@ -206,9 +206,8 @@ temperature it resolves at each level (or an `RceFailure`) from
 `column::skin_profile`; `UpperProfile::relaxed` pulls a profile toward the
 previous one at the same σ = p / p_s, and `UpperProfile::moves` says how far
 each level moved; `albedo::upper_shortwave` gives the heating at every level
-(`UpperLight`, the methane haze's slab apart until #750); `outgoing_longwave`
-and `surface_temperature` take an `upper: Option<&UpperProfile>`, `None`
-keeping the skin.
+(`UpperLight`, the haze's slab apart until #750); `outgoing_longwave` and
+`surface_temperature` take an `upper: Option<&UpperProfile>`, `None` the skin.
 `radiation::gases::PartialPressures` holds the eight gases of a column (N₂,
 CO₂, H₂O, CH₄, NH₃, SO₂, O₂, Ar) as partial pressures, shares of the moles
 times the pressure; argon absorbs nothing, weighs, scatters, has a monatomic
