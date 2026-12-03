@@ -357,3 +357,35 @@ left as decided on 2026-12-01.
   and λ_i its Λ diagonal at level i (`solve_rce` returns ε_i). The
   0.05 K is kept as a floor; the surface's 0.01 K is unchanged. ε_i is a
   diagonal estimate, not a strict bound (Wiki study 49 § 6).
+
+## Amendments (2026-12-03): part 2 and the open questions as decided
+
+What `feat/852-rce-loop` changed against this design and the plan's open
+questions (D1 to D6), decided with the user on 2026-12-02 and 2026-12-03.
+
+- **D1, #916** (`CLOUD_EMISSIVITY` refit under the RCE profile): right
+  after this pull request, in its own, tried on `develop` with this one.
+- **D2, #910** (the sweep's tail band on a hot column): measured and fixed
+  here; the sweep's levels take the tail through `beyond` (radiative
+  transfer page, "Where it departs").
+- **D3** (pockets of Mars, Titan, the M-dwarf Earth, the ozone Earth,
+  remeasured with the loop): done here, a tier-3 census; rule C stays.
+- **D4, #850** (no root under an RCE profile on a hot unregulated planet):
+  a guard only. The loop ends `oscillating` or `failed` and the pre-loop
+  climate is kept, with the codes `planet.climate.upper.passes` and
+  `planet.climate.upper.end`; #850 is traced after, on this loop.
+- **D5** (the stop): superseded by the stop "2f" above (the surface under
+  0.01 K, every level under max(ε_i, 0.05 K)).
+- **D6** (tier 1 over its budget): measured +0.63 s over `main` after two
+  chain tests moved to tier 2 (nextest filters in `.config/nextest.toml`).
+- **Where the loop runs.** On every settled climate except airless
+  bodies, runaways that keep water, surfaces above water's critical
+  point and climates that did not converge. It ends `settled`, `capped`
+  (8 passes), `oscillating`, `failed` or `skipped`; any end but
+  `settled` and `skipped` restores the pre-loop climate. Oscillation
+  ignores surface moves under the balance's tolerance.
+- **Water, option A.** The `r_min` floor applies under rule C's switch
+  too, and the profile's excess is read in σ as the switch is.
+- **Titan's haze.** The haze slab is out of the RCE's heating until #750.
+- **The sweep's tail band** goes through `beyond` at every level (#910).
+- **Engine version.** `ENGINE_VERSION` is 15.

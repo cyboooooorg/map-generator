@@ -666,6 +666,25 @@ the climate's loop that calls it is part 2 of #852.
   strict bound (study 49 § 6). Measured with it (cap 8): the census
   settles the Earth without O₂ in 4 passes, Earth in 4, the M-dwarf
   Earth in 3, Mars in 4 and Titan in 5, and seed 7 in 5.
+- *Where the loop runs and how it ends* (`system`'s `rce_loop`, Wiki study
+  49). It runs on every settled climate except an airless body, a runaway
+  that keeps its water, a surface above water's critical point (647.096 K,
+  `Source:` IAPWS R6-95) and a climate that did not converge: those end
+  `skipped`. Each pass relaxes the new equilibrium toward the last profile
+  by 0.7 (`RCE_RELAXATION`, `Calibration:` study 46 § 3: Titan settles in 4
+  passes at 0.7, 8 at 1 and 6 at 0.5; no source sets a relaxation), then
+  solves the balance again under it. The loop ends `settled` (the stop
+  above), `capped` after 8 passes (`RCE_PASS_CAP`, `Calibration:` the
+  slowest probe planet took 4 at 0.7 and 8 at 1), `oscillating` (two
+  successive surface moves of opposite sign, the second no smaller, both
+  at least the balance's 0.01 K: a smaller move is the root search's noise,
+  not a cycle) or `failed` (the equilibrium finds none, the balance under
+  the profile does not converge, or no light heats the air, as under a
+  whole sulphuric deck). Any end but `settled` and `skipped` restores the
+  climate found before the loop, so a planet the loop cannot settle keeps
+  the skin's temperature rather than a half-settled profile (a guard, not
+  a fix: #850 and #916 stay open). The passes and the end are recorded as
+  `planet.climate.upper.passes` and `planet.climate.upper.end`.
 
 Earth at 288 K with diffuse light, its loop let settle (measured
 after #877): the solve from the skin column takes seven iterations, then
