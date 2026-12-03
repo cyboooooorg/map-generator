@@ -75,6 +75,17 @@ impl Designation {
         Ok(designation)
     }
 
+    /// The text a body's seed is derived from: `MGS <number> A` for the
+    /// star, `MGS <number> <letters>` for a planet. Frozen, whatever
+    /// `Display` becomes: changing it redraws every system without an
+    /// `ENGINE_VERSION` bump. Pinned by `seed_key_is_frozen`.
+    pub fn seed_key(&self) -> String {
+        match self.body {
+            BodyPath::Star => format!("MGS {} A", self.system.0),
+            BodyPath::Planet { rank } => format!("MGS {} {}", self.system.0, planet_letters(rank)),
+        }
+    }
+
     /// A planet rank below 650 (the fields are public, so a value built
     /// by hand is checked here; a parsed one is checked by `FromStr`).
     pub(crate) fn validate(&self) -> Result<(), ContractError> {
@@ -182,6 +193,17 @@ mod tests {
         assert_eq!(planet_letters(0), "b");
         assert_eq!(planet_letters(24), "z");
         assert_eq!(planet_letters(25), "bb");
+    }
+
+    #[test]
+    fn seed_key_is_frozen() {
+        let system = SystemNumber::new(12345).unwrap();
+        let planet = |rank| Designation::planet(system, rank).unwrap().seed_key();
+        assert_eq!(Designation::star(system).seed_key(), "MGS 12345 A");
+        assert_eq!(planet(0), "MGS 12345 b");
+        assert_eq!(planet(24), "MGS 12345 z");
+        assert_eq!(planet(25), "MGS 12345 bb");
+        assert_eq!(planet(649), "MGS 12345 zz");
     }
 
     #[test]
