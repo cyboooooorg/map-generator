@@ -740,7 +740,9 @@ pub(crate) fn zonal(
 /// Records the water cycle's nodes: the Hadley edge (and a node for each
 /// input its fit clamped, and one when the pole capped it), the flux
 /// equator, the surface light, the efficiency, how many band-steps the
-/// ocean's divergence bounded, the available energy,
+/// ocean's divergence bounded, the available energy, how many band-steps
+/// the bulk formula bounded the evaporation (`limited`, which the cap and
+/// the clamp cite),
 /// whether the evaporation cap acted and how many band-steps the clamp
 /// raised, then the cycle itself on all of them. The `bounded` count has
 /// the profile, the Hadley edge, the ice edge, the pressure, the ocean
@@ -830,10 +832,23 @@ fn water_nodes(
         WattPerSquareMetre(available),
         &divergence_inputs,
     )?;
+    let mut limited_inputs = vec![profile, pressure];
+    limited_inputs.extend(dry_gas_nodes(climate));
+    limited_inputs.extend([efficiency.node(), available.node()]);
+    let limited = trace.record(
+        Code::of(codes::ZONAL_WATER_LIMITED),
+        BandSteps(cycle.water.limited),
+        &limited_inputs,
+    )?;
     let capped = trace.record(
         Code::of(codes::ZONAL_WATER_CAPPED),
         cycle.water.capped,
-        &[light.node(), efficiency.node(), available.node()],
+        &[
+            light.node(),
+            efficiency.node(),
+            available.node(),
+            limited.node(),
+        ],
     )?;
     let clamped = trace.record(
         Code::of(codes::ZONAL_WATER_CLAMPED),
@@ -845,6 +860,7 @@ fn water_nodes(
             flux_equator.node(),
             efficiency.node(),
             available.node(),
+            limited.node(),
             capped.node(),
         ],
     )?;
@@ -857,6 +873,7 @@ fn water_nodes(
         efficiency.node(),
         available.node(),
         bounded.node(),
+        limited.node(),
         capped.node(),
         clamped.node(),
     ];

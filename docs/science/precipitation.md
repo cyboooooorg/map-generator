@@ -24,7 +24,9 @@ the sea do to it.
 another planet, no source gives a law. The map takes the part of the
 absorbed sunlight that a warm, wet surface can spend on evaporation (the
 Penman form), with the fraction set by the planet's own temperature and
-air, and fits its size on Earth's 80 W m⁻².
+air, and fits its size on Earth's 80 W m⁻². In thin air that share
+grows without limit, so it is capped by what a wind can carry away
+from a wet surface, with Earth's ocean wind and surface warmth.
 
 **Where.** Rain follows the winds that carry the water. Rising air at
 the equator and in the storm tracks rains, and sinking air in the
@@ -74,6 +76,198 @@ found:
   Romps 2018; O'Gorman et al. 2012). It gives a slope, about 3 % per
   kelvin at 300 K, not an absolute value, and "outside the 290 ≤ T_s ≤
   310 K range, additional physics must be invoked". Not used.
+
+### The evaporation limit at low pressure
+
+The Penman share has no limit in thin air
+([Wiki study 51](https://github.com/cyboooooorg/map-generator/wiki/51-evaporation-limit-low-pressure),
+issue #937). $\beta_0 = c_p / (\alpha L q^*)$ falls with the pressure,
+since $q^* \propto e_s / p_s$, so $\eta$ tends to 1 as $p_s$ falls:
+under 600 Pa of CO₂ at 210 K, with an illustrative $A$ = 55 W m⁻², the
+Penman share alone evaporates 348 µm of water a sol. The air cannot
+carry that much away. The flux a wind can carry is the bulk formula,
+$\rho_a\,C_E\,U\,\Delta q$, and $\rho_a q^*$ is the density of
+saturated vapour, which does not depend on the pressure: thin air
+carries away as much vapour as thick air at the same wind, not more.
+Mars climate models set the surface water flux with that bulk form
+(Navarro et al. 2014, Eq. 1, $\rho C_d u_* (q_{sat} - q_w)$), and Naar
+et al. (2026, p. 5) note that the latent heat of ice sublimation is
+"usually neglected in PCM studies of the Martian global water cycle
+because of the low temperatures of water ice frost on Mars,
+corresponding to small energy fluxes": on Mars the energy is not what
+limits evaporation.
+
+**The law.** Per band and step, the evaporation is the smaller of the
+Penman share and the bulk flux:
+
+$$L E = \min\big(\eta(\bar T, p_s)\,A,\; L\,\rho_a\,V\,d\big),$$
+
+$$d = q^*(\bar T + \Delta T) - \mathrm{RH}\,q^*(\bar T)$$
+
+with $\rho_a = p_s M / (R \bar T)$ the density of the planet's dry air
+($M$ its molar mass), $q^*$ the saturation specific humidity of the Penman
+share at $p_s$, $\mathrm{RH}$ = 0.8 the relative humidity the cycle
+already uses (Siler, Roe & Armour 2018), $V$ = 9.14 × 10⁻³ m s⁻¹ and
+$\Delta T$ = 0.76 K. The deficit is the bulk formula's own: "$E =
+[q^*(T_s) - r q^*(T_a)]\rho C_H u$ … where $q^*$ is the specific
+humidity at saturation, $T_s$ and $T_a$ are the temperatures of the
+ocean surface and near-surface atmosphere, $r$ is the near-surface
+relative humidity" (Siler, Roe, Armour & Feldl 2018, Eq. 2, p. 3984);
+Richter & Xie (2008, Eq. 2, p. 2) write the same, "$Q_E = L_v C_E
+\rho_a W [q_s(T) - \mathrm{RH}\,q_s(T + S)]$ … where $T$ is sea surface
+temperature (SST), $S = T_a - T$". The relative humidity is referenced
+to the air, and Siler et al.'s $\eta$ is "a function of $T_a$ alone"
+(p. 3985), so $\bar T$ plays $T_a$ and the surface is $\Delta T$ warmer:
+"On long timescales, $T_s - T_a$ is generally positive over the ocean"
+(footnote 1), and "over most parts of the global ocean, SSTs are higher
+than the overlying air temperature" (Richter & Xie, pp. 4 and 6). With
+$\Delta T = 0$ the deficit is $(1 - \mathrm{RH})\,q^*(\bar T)$, which
+neither source gives a value for either. Where $e_s(\bar T + \Delta T)
+\ge p_s$ while $e_s(\bar T) < p_s$, $q^*(\bar T + \Delta T)$ has no
+value, but its form $q^* = \mu e_s / (p_s - (1 - \mu) e_s)$ tends to 1
+as $e_s$ nears $p_s$: the bulk flux continues there with $q^*_s = 1$,
+its own limit, $L E = \min\big(\eta A,\; L\,\rho_a\,V\,(1 -
+\mathrm{RH}\,q^*(\bar T))\big)$, with no jump (study 51 § 7). Where
+$e_s(\bar T) \ge p_s$ too, $\eta$ has no value and the cycle's rule
+stays: $E = 0$ ([Departures](#departures)).
+
+**$V$, from Earth's ocean.** $V = C_E U$ is a transfer coefficient
+times a wind. Large & Yeager (2004) give the neutral 10 m coefficients
+over the ocean, $1000\,C_D = 2.70/U_{10N} + 0.142 + U_{10N}/13.09$
+and $1000\,C_E = 34.6\,\sqrt{C_D}$ (Eqs. 6a–b, p. 7, with $U_{10N}$
+in m s⁻¹; "the dependence of $C_E$ and $C_H$ on the square root of
+$C_D$ is also theoretical", p. 8).
+The global ocean's mean wind follows from Wentz et al. (2007, p. 234):
+"over all oceans the increase was 0.08 m s⁻¹ (1.0%) decade⁻¹", so the
+mean SSM/I wind is 0.08 / 0.010 = 8 m s⁻¹ (derived). At 8 m s⁻¹,
+$C_D$ = 1.091 × 10⁻³, $C_E$ = 1.143 × 10⁻³ and $V$ = 9.14 × 10⁻³
+m s⁻¹ (derived). The "1.0 %" is rounded: 0.95 to 1.05 % puts the mean
+wind between 7.62 and 8.42 m s⁻¹, and $V$ within −5 % and +6 % (derived);
+on Earth the refit share absorbs it, on Mars nothing does. Kent et al.
+(2013) warn that "we cannot presently be
+confident that the mean wind speed over the ocean is known to the
+accuracy required for the calculation of air–sea heat fluxes"; no
+global mean of $C_E U$ was found. No source gives a transfer velocity
+without a wind:
+every low-pressure limit found needs a wind, a boundary-layer height
+or a surface–air temperature difference (study 51 § 2).
+
+**$\Delta T$, from ICOADS.** No published global-ocean mean of $T_s -
+T_a$ was found: Siler et al. give none (their $\kappa$ is a residual),
+Richter & Xie none, Large & Yeager none. Study 51 computes it from the
+International Comprehensive Ocean-Atmosphere Data Set, Release 3, the
+1° enhanced monthly summaries (Freeman et al. 2017; NOAA PSL ERDDAP
+dataset `esrlIcoads1ge`): the variable `smina` ("Sea-air Temperature
+Difference"), with `qsminq`, `rhum` and `shum`, every month from 2005
+to 2014, on every third degree of latitude and longitude (89.5° N to
+87.5° S, 0.5° E to 357.5° E). A month-cell counts when `smina`,
+`qsminq`, `rhum` and `shum` are all reported; each latitude row is
+averaged over its month-cells (a row needs at least 30), and the rows
+are then weighted by the cosine of their latitude, which removes the
+weight the shipping lanes give some latitudes. The result (derived):
+
+| $T_s - T_a$ | $q_s - q$ | RH of the air | $q / q_s(T_s)$ | SST |
+| --- | --- | --- | --- | --- |
+| 0.76 K | 3.86 g/kg | 80.1 % | 0.769 | 19.1 °C |
+
+Each 30° belt from 60° S to 60° N lies between 0.69 and 0.85 K; the
+plain mean over month-cells, which the shipping lanes weight, gives
+0.81 K. The air's 80.1 % confirms the 0.8 of Siler et al. as a humidity
+of the air, not of the surface. The script and the download are in
+study 51, so the number can be reproduced.
+
+**On Earth.** On the energy balance's Earth profile (that of
+`available_share_gives_earth_80`), the limit binds in 132 of the 432
+band-steps and lowers $L\langle E\rangle$ from 80.009 to 74.40 W m⁻² at
+`AVAILABLE_SHARE` 0.500 (study 51, before the ocean's share of study
+53). On the engine with the ocean's share (engine 19), it binds in 158
+band-steps and lowers 79.999 to 73.19 W m⁻² at 0.5015; the share refit
+to 0.579 gives back 80.024 W m⁻², with the limit binding in 204
+band-steps ([Calibrations](#calibrations)). The gap is not a missing term: the
+engine's mean deficit at sea is 3.48 g/kg with $\Delta T$ (2.94
+without), against ICOADS's 3.86. A band and season step averages the
+temperature over longitude and over the month, and $q^*$ is convex, so
+the deficit of the mean is smaller than the mean deficit.
+
+**Earth's zonal shape.** The refit keeps the global mean; where it
+moves $E$ is checked against the ocean's latent heat from ICOADS (study
+51 § 6.1, derived): the "Latent Heat Parameter" `lflx`, the mean of
+$U(q_s - q)$, of the same 1° enhanced monthly summaries, 2005–2014,
+averaged per latitude row and calendar month, then into the 36 bands
+with a cosine weight, times $L\,\rho\,C_E$ (Large & Yeager's 2.5 × 10⁶
+J kg⁻¹, 1.22 kg m⁻³, and $C_E$ at 8 m s⁻¹). ICOADS is the sea only and
+the engine land and sea, so the shape divides each by its own mean over
+44° S–59° N, the bands ICOADS reports every month. Annual $L E$, W m⁻²,
+northern bands (the profile is symmetric), on the engine with the ocean's
+share of study 53:
+
+| Band | No limit, 0.5015 | Limit, 0.579 | ICOADS | Shape: no limit / limit / ICOADS |
+| --- | --- | --- | --- | --- |
+| 1.6° | 90.4 | 108.2 | 117.5 | 0.98 / 1.15 / 1.00 |
+| 17.8° | 113.3 | 123.6 | 152.3 | 1.23 / 1.32 / 1.29 |
+| 31.9° | 86.8 | 84.2 | 123.3 | 0.94 / 0.90 / 1.05 |
+| 44.0° | 64.3 | 51.9 | 64.1 | 0.70 / 0.55 / 0.54 |
+| 53.7° | 47.4 | 33.1 | 46.3 | 0.52 / 0.35 / 0.39 |
+| 59.4° | 38.5 | 24.6 | 48.4 | 0.42 / 0.26 / 0.41 |
+| 66.4° | 20.4 | 16.5 | 51.2 | 0.22 / 0.18 / 0.43 |
+
+In study 51 § 6.1 (before the ocean's share) the limit never bound
+equatorward of 16°; poleward it binds in the
+local spring and summer (study 51 § 6.1 gives the steps). There it
+brings the mid-latitudes onto ICOADS's shape (44.0°: 0.55 against 0.54)
+and every summer value nearer to ICOADS's (59.4° N, 20 May to 20
+August: 84 to 45 W m⁻², ICOADS's June to August 26). The engine's $E$
+follows the sunlight and peaks in summer, ICOADS's peaks in winter:
+poleward of 55° the annual deficit is the winter's (59.4° N, 20
+November to 20 February: 5 W m⁻², ICOADS's December to February 68),
+which the limit does not touch (A polar night evaporates nothing, in
+[Departures](#departures)). The annual agreement of the mid-latitudes
+is therefore in part a compensation: at 44.0° N the summer stays twice
+ICOADS's (73 against 36) and the winter a third of it (29 against 85),
+not a seasonal cycle that matches. The tropics get worse: the ocean's
+share had brought the equator onto ICOADS's (0.98 against 1.00), and
+the share's rise lifts it by 20 %; over 44° S–59° N the shape's RMS
+deviation goes from 0.079 to 0.103 (before the ocean's share, study 51
+found 0.13 to 0.16). $P - E$ does not change (the transport sets it),
+so $P$ moves with $E$: the ITCZ stays at the equator, wetter (1370 to
+1600 mm a year), and the mid-latitude maximum of $P$ flattens from
+44° (1000 mm) to a plateau from 32° to 40° (867 to 876 mm).
+
+**On Mars.** Under 600 Pa of CO₂, with the illustrative $A$ = 55 W m⁻²
+(derived, µm of water a sol):
+
+| $\bar T$ | Penman share | Limited | With $\Delta T$ = 20 K |
+| --- | --- | --- | --- |
+| 200 K | 106 | 0.46 | 22 |
+| 210 K | 348 | 1.8 | 71 |
+| 220 K | 798 | 6.4 | 207 |
+| 240 K | 1516 | 59 | 1516 |
+
+For scale, Naar et al. (2026, p. 16) find that "the 10 milimeters of
+ice are sublimated after 162 sols" of a Martian summer, and Dundas &
+Byrne (2010) "a total of 6.9 millimeters in their most extreme scenario
+for the same duration", 43 to 62 µm of ice a sol (derived). The limit
+reaches that only near 240 K: Earth's $\Delta T$ is far below Mars's,
+where Kling et al. (2020, Appendix) find "a noontime temperature
+difference $T_{surf} - T_{atm} \sim 24$ K", from $T_{atm} =
+T_{min}^b\,T_{surf}^{1-b}$, which is 0 when the surface is at its
+minimum. No daily or band mean was found.
+
+**Set aside.** Free convection (Ingersoll 1971, Eqs. 1–3; Kling et al.
+2020, Eq. 31) needs no wind and is fully sourced, but Ingersoll calls
+it "a lower bound on the evaporation rate" (p. 247): on a seasonal
+stand-in of Earth it gives 10.2 W m⁻², 88 % below the Penman share's
+83.2. A calibrated $V$ keeping
+Earth at 80 W m⁻² with the share at 0.500 would need $V \ge$ 0.0238
+m s⁻¹ (2.6 times Large & Yeager's), or $\Delta T \approx$ 4 K (5 times
+ICOADS's): a value made up against the data. Schneider, O'Gorman &
+Levine's form, "$q^*_s - q \approx (1 - H)\,q^*_s$" (2010, p. 3), folds
+$\Delta T$ into $H$ referenced to the surface (ICOADS: $1 - 0.769$): it
+gives 72.7 W m⁻² at share 0.500, within 2 W m⁻² of the law, but hides
+$\Delta T$ in a humidity the cycle uses elsewhere at 0.8 of the air.
+Monteith's radiatively coupled Penman (1981, Eqs. 8–9) is the more
+physical follow-up: at low pressure it tends to a limit set by the
+sensible-heat conductance $g_H$, which still needs a wind.
 
 ### Where it comes down: the zonal pattern
 
@@ -324,9 +518,12 @@ evaporation "does not hold over land" (Byrne & O'Gorman 2015).
   report none).
 - **Evaporation in thin air.** On a Mars-like surface the vapour
   pressure at the triple point exceeds the air pressure: the Penman
-  form has no value there, and the evaporation is free convection in a
-  heavier gas, a different law (Kling et al. 2020, quoting Ingersoll
-  1971, not reached).
+  form has no value there. Below it, the map caps the Penman share with
+  Earth's bulk flux ([The evaporation limit at low
+  pressure](#the-evaporation-limit-at-low-pressure)); free convection
+  (Ingersoll 1971) is only a lower bound. Not found: a planet's mean
+  wind or surface–air temperature difference from its climate, Mars's
+  daily or band mean $T_s - T_a$.
 - **The latitude of the surface wind reversal** against rotation.
 - **The share of the time that moist air flows upslope**, which turns
   a storm's drying ratio into a climate's.
@@ -354,7 +551,9 @@ descending branch $\Phi_w$. It also publishes the available energy
 $A$ per band and step, before the global evaporation cap (Siler et al.
 2018 Eq. 10): $A$ bounds the potential evaporation $\eta A / L$, which
 the surface layers will read as the potential evapotranspiration
-(W4b, issue 862). $A$ is the calibrated share (`AVAILABLE_SHARE`, 0.500) of the
+(W4b, issue 862), now `min(η A / L, the bulk limit)`, the
+`evaporation_limit` of `science`. $A$ is the calibrated share
+(`AVAILABLE_SHARE`, 0.579) of the
 band's sunlight absorbed at the top of the atmosphere, standing for
 $R_s - G + \kappa$ (study 44 § 1), not the net surface radiation.
 The energy-flux equator $x_0$,
@@ -405,7 +604,7 @@ when nothing can evaporate, $e_s \ge p_s$ in every band and step.
    A = A_E\,\frac{Q \hat H\, a}{\langle Q \hat H\, a \rangle_\text{Earth}}$$
 
    $\eta = 1/(1 + \beta_0)$ is evaluated with the planet's own air: the
-   saturation mixing ratio $q^*$ at the surface pressure, the heat
+   saturation specific humidity $q^*$ at the surface pressure, the heat
    capacity of the dry air from the published gas weights, and the
    saturation curve and latent heat of `science::water`. $A$ follows the
    band's absorbed sunlight at the top of the atmosphere, the energy
@@ -416,7 +615,13 @@ when nothing can evaporate, $e_s \ge p_s$ in every band and step.
    a band in polar night has no absorbed sunlight and, on Earth, $A = 0$
    and no evaporation. Where water cannot stay liquid at the
    surface ($e_s \ge p_s$, where $q^*$ has no value) there is no
-   evaporation. The global rain is capped at $(1 - a) S_\text{sfc} / L$,
+   evaporation. Then the limit at low pressure (#937): $L E$ is at most
+   $L\,\rho_a\,V\,[q^*(\bar T + \Delta T) - \mathrm{RH}\,q^*(\bar T)]$,
+   with $V$ = 9.14 × 10⁻³ m s⁻¹ and $\Delta T$ = 0.76 K; where
+   $q^*(\bar T + \Delta T)$ has no value the limit takes $q^*_s = 1$ (no
+   jump), and only where $q^*(\bar T)$ has none does $E$ fall to 0
+   ([The evaporation limit at low pressure](#the-evaporation-limit-at-low-pressure)).
+   The global rain is then capped at $(1 - a) S_\text{sfc} / L$,
    with the engine's own surface share of the light.
 2. *The Hadley share of the flux.* The engine's flux $F$ is split into a
    Hadley part $w F$ and an eddy part $(1 - w) F$, with
@@ -763,8 +968,10 @@ Other checks (derived):
   in the engine (the share of the absorbed sunlight that is available at
   the surface, fitted with the ocean's share of the transport; see
   [Calibrations](#calibrations)), against the study's 0.510, which
-  gives 81.6 W m⁻² in the engine's model and not 80. The engine's
-  80 W m⁻² is asserted.
+  gives 81.6 W m⁻² in the model without the ocean's share or the limit,
+  and not 80. In the engine `AVAILABLE_SHARE` is 0.579, fitted with the
+  ocean's share and the evaporation limit (see
+  [Calibrations](#calibrations)). The engine's 80 W m⁻² is asserted.
 - **The Earth check, in the engine.** The study's script is lost. The
   engine reproduces the structure (the signs, the minima, no clamp) and,
   with $E$ converted at $L$(288 K) as the study did, the rows of the table
@@ -899,7 +1106,7 @@ equatorial minimum appears: $E$ at 1.6° over $E$ at 17.8° goes from
 1.09 to 0.80 (ICOADS 0.77). The ocean's heat converges poleward of
 12.8°, most strongly near the Hadley edge, which lifts the 24.6° and
 28.2° bands past ICOADS. With the
-evaporation limit of issue #937 (not yet in the engine) the RMS goes
+evaporation limit of issue #937 (in the engine since engine 22) the RMS goes
 from 0.160 to 0.103 and the ratio to 0.88.
 
 **What it does not do.**
@@ -961,9 +1168,12 @@ numbers of the page are sourced, derived or definitions.
   study 53 (issue #943) the same fit gives 0.501507: neither 0.501 nor
   0.502 is within the test's 0.05 W m⁻² (79.919 and 80.079), so it is
   kept to four decimals, 0.5015 (79.999 W m⁻²), the engine's
-  `AVAILABLE_SHARE` since engine 19. With the evaporation limit of
-  issue #937 as well, the fit gives 0.578693, 0.579 (80.024 W m⁻²);
-  that issue refits it again when it lands. It keeps Earth's ratio of surface
+  `AVAILABLE_SHARE` in engine 19. With the evaporation limit of
+  issue #937 as well (study 51 § 6.2), the fit gives 0.578693, kept to
+  three decimals, **0.579** (80.024 W m⁻², the limit binding in 204 of
+  the 432 band-steps). The share now
+  also absorbs the deficit the band-step's averaging loses (3.48 g/kg
+  against ICOADS's 3.86). It keeps Earth's ratio of surface
   available energy to absorbed sunlight for every planet. *Searched and
   not found:* a law
   $P(T_s, S, p_s)$, in three passes; whether $R_s$ and $\kappa$ scale
@@ -1083,6 +1293,24 @@ and $k \le 0.337$.
   pressure by definition only, and nothing checks it off Earth. $A$ keeps
   Earth's ratio of available energy to sunlight; the downward longwave
   and the ocean's storage are not modelled.
+- **One ocean $V$ and $\Delta T$ for every planet** (#937). The limit at
+  low pressure takes Earth's mean ocean wind and coefficient (Large &
+  Yeager 2004; Wentz et al. 2007) and ICOADS's mean sea–air difference
+  for every planet, and for land and ice as for the sea: no source gives
+  a planet's wind or its surface–air difference from what the engine
+  has. On Mars $\Delta T$ follows the day, about 24 K at noon (Kling et
+  al. 2020) and 0 at the surface's minimum; at 210 K a $\Delta T$ of
+  20 K would raise the limit from 1.8 to 71 µm a sol. The relative
+  humidity of 0.8 is Earth's: Mars's air is much drier, so its deficit
+  is larger than the law's (with RH = 0, 5.9 µm a sol at 210 K).
+- **The band-step deficit is smaller than the mean one.** The engine's
+  mean deficit at sea is 3.48 g/kg against ICOADS's 3.86: the variance
+  within a band and step (longitude, weather, the day) is lost, and
+  `AVAILABLE_SHARE` absorbs it on Earth (0.579 instead of 0.5015).
+  Monteith's (1981) radiatively coupled Penman, with a sensible-heat
+  conductance, would be the more physical limit; it still needs a wind.
+- **Earth's surface–air difference is the ocean's.** ICOADS is ships
+  and buoys; no land or ice climatology of $T_s - T_a$ was found.
 - **The transport is the engine's dry-diffusive $F$,** a diffusion of
   the temperature fitted on $T_2$, not of the moist static energy: they
   differ most in the tropics, where the Hadley partition carries the flux
@@ -1102,14 +1330,15 @@ and $k \le 0.337$.
   Held's form (2026-12-04, mapgen1's review); why the engine's
   stability is so large at the equator is left to issue #947.
 - **Where $P$ is clamped to 0, the band's $E$ is raised** past the Penman
-  share of its energy. It does not act on Earth's check, but it can lift
-  the global rain past the cap on another planet. It also acts in a band
-  and step where nothing may evaporate, in polar night ($A = 0$) or past
-  boiling ($e_s \ge p_s$, no $\eta$): there $E$ is raised from 0 to
-  $-(P - E)$ (`water_cycle` in `science::energy_balance::moisture`).
-  It is kept because it conserves the water: the band's $E - P$, which
-  the transport fixes, and $\langle E \rangle = \langle P \rangle$ both
-  hold; dropping the clamp there would leave a negative rain.
+  share of its energy, and past the limit at low pressure. It does not
+  act on Earth's check, but it can lift the global rain past the cap on
+  another planet. It also acts in a band and step where nothing may
+  evaporate, in polar night ($A = 0$) or past boiling ($e_s \ge p_s$, no
+  $\eta$): there $E$ is raised from 0 to $-(P - E)$ (`water_cycle` in
+  `science::energy_balance::moisture`). It is kept because it conserves
+  the water: the band's $E - P$, which the transport fixes, and $\langle
+  E \rangle = \langle P \rangle$ both hold; dropping the clamp there
+  would leave a negative rain.
 - **The surface share of the light moves with T11.** The engine's
   share of the light that reaches the surface (0.4966 on the reference
   Earth-like system, 0.4962 before #851) changes when the upper
@@ -1127,8 +1356,10 @@ and $k \le 0.337$.
   (and $P$ 1.240 against 1.22 at 76.5°); with sublimation's latent heat
   in $h$ those rows match the table within 0.014, so the study's lost
   script likely took it.
-- **$E$ jumps to 0** where $e_s$ reaches $p_s$, from a Penman value near
-  1 of $\eta$: a band or step that crosses it is discontinuous by design.
+- **$E$ jumps to 0** where $e_s(\bar T)$ reaches $p_s$, from the
+  smaller of a Penman value near 1 of $\eta$ and the limit at low
+  pressure, which tends to $L\,\rho_a\,V\,(1 - \mathrm{RH})$ there: a
+  band or step that crosses it is discontinuous by design.
   The boiled and runaway planets have no sea anyway.
 - **Land evaporates as the sea does.** No supply limit: the land's lower
   rain comes from the inland decay and the relief only, checked (not
@@ -1353,7 +1584,9 @@ Read levels are in the study's own list (study 44, Sources).
     [doi:10.5194/hess-20-4867-2016](https://doi.org/10.5194/hess-20-4867-2016).
 40. Kling, A. M. et al. 2020, *Icarus* 339, 113495,
     [doi:10.1016/j.icarus.2019.113495](https://doi.org/10.1016/j.icarus.2019.113495).
-    Secondary for Ingersoll's Mars evaporation.
+    Secondary for Ingersoll's Mars evaporation. Read in the arXiv copy
+    ([arXiv:1910.07014](https://arxiv.org/abs/1910.07014), 2019):
+    Appendix, Eq. 31 and the noon $T_{surf} - T_{atm} \sim 24$ K.
 41. Studies 42 ([seasonal energy
     balance](https://github.com/cyboooooorg/map-generator/wiki/42-seasonal-energy-balance))
     and 43 ([spatial
@@ -1489,7 +1722,62 @@ Read levels are in the study's own list (study 44, Sources).
     Climatology* 37, 2211–2232,
     [doi:10.1002/joc.4775](https://doi.org/10.1002/joc.4775). The data
     of the zonal latent heat, wind and humidity deficit, 2005–2014
-    (computed for study 53).
+    (computed for study 53); the 1° enhanced monthly summaries read
+    through NOAA's ERDDAP: the CoastWatch dataset `esrlIcoads1ge`, 2005–2014,
+    for $T_s - T_a$ = 0.76 K (derived, study 51 § 4), and PSL's copy
+    `noaa_psl_4b78_4d1d_ecdd` for the latent heat parameter `lflx`, Earth's
+    zonal shape (derived, study 51 § 6.1).
+
+64. Large, W. G. & Yeager, S. G. 2004, "Diurnal to decadal global
+    forcing for ocean and sea-ice models: the data sets and flux
+    climatologies", NCAR Technical Note NCAR/TN-460+STR,
+    [doi:10.5065/D6KK98Q6](https://doi.org/10.5065/D6KK98Q6). The bulk
+    formulae (Eqs. 4a, 5) and the ocean's $C_D$ and $C_E$ (Eqs. 6a–b).
+65. Wentz, F. J., Ricciardulli, L., Hilburn, K. & Mears, C. 2007, "How
+    much more rain will global warming bring?", *Science* 317, 233–235,
+    [doi:10.1126/science.1140746](https://doi.org/10.1126/science.1140746).
+    The ocean wind's trend, 0.08 m s⁻¹ or 1.0 % a decade (p. 234).
+66. Richter, I. & Xie, S.-P. 2008, "Muted precipitation increase in
+    global warming simulations: a surface evaporation perspective",
+    *Journal of Geophysical Research* 113, D24118,
+    [doi:10.1029/2008JD010561](https://doi.org/10.1029/2008JD010561).
+    The deficit with the sea–air difference (Eq. 2).
+67. Schneider, T., O'Gorman, P. A. & Levine, X. J. 2010, "Water vapor
+    and the dynamics of climate changes", *Reviews of Geophysics* 48,
+    RG3001,
+    [doi:10.1029/2009RG000302](https://doi.org/10.1029/2009RG000302).
+    The deficit folded into $H$ (p. 3; not taken).
+68. Navarro, T. et al. 2014, "Global climate modeling of the Martian
+    water cycle with improved microphysics and radiatively active water
+    ice clouds", *Journal of Geophysical Research: Planets* 119,
+    1479–1495,
+    [doi:10.1002/2013JE004550](https://doi.org/10.1002/2013JE004550).
+    Mars's surface water flux in bulk form (Eq. 1).
+69. Naar, J. et al. 2026, "Global climate modeling of the Martian water
+    cycle. I) Improved parameterizations of physical processes",
+    [arXiv:2611.16760](https://arxiv.org/abs/2611.16760). The latent heat
+    of sublimation neglected (p. 5); summer sublimation of exposed ice
+    (p. 16).
+70. Ingersoll, A. P. 1971, "Mars: occurrence of liquid water", in Sagan,
+    C. et al. (eds.), *Planetary Atmospheres* (IAU Symposium 40),
+    247–250,
+    [doi:10.1017/S0074180900102840](https://doi.org/10.1017/S0074180900102840).
+    Free convection, "a lower bound" (p. 247; not taken).
+71. Monteith, J. L. 1981, "Evaporation and surface temperature",
+    *Quarterly Journal of the Royal Meteorological Society* 107, 1–27,
+    [doi:10.1002/qj.49710745102](https://doi.org/10.1002/qj.49710745102).
+    The radiatively coupled Penman, the follow-up.
+
+72. Kent, E. C., Fangohr, S. & Berry, D. I. 2013, "A comparative
+    assessment of monthly mean wind speed products over the global
+    ocean", *International Journal of Climatology* 33, 2520–2541,
+    [doi:10.1002/joc.3606](https://doi.org/10.1002/joc.3606). The ocean's
+    mean wind, not known to the accuracy fluxes need.
+73. Dundas, C. M. & Byrne, S. 2010, "Modeling sublimation of ice exposed
+    by new impacts in the martian mid-latitudes", *Icarus* 206, 716–728,
+    [doi:10.1016/j.icarus.2009.09.007](https://doi.org/10.1016/j.icarus.2009.09.007).
+    Its 6.9 mm, through Naar et al. (2026, p. 16); the paper not read,
+    its EPSC 2009 abstract read.
 
 The values marked "derived" were computed for study 44 from these
 sources (`precip_check.py`, not committed). The values of
@@ -1502,6 +1790,9 @@ not reached (among them Held & Hou 1980, Smith 1979 and Smith & Barstad
 
 - [44-precipitation (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/44-precipitation):
   the study, with every number's derivation and what was not found.
+- [51-evaporation-limit-low-pressure (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/51-evaporation-limit-low-pressure):
+  the limit at low pressure, its three research passes, the ICOADS
+  computation and the refit.
 - [53-ocean-heat-transport (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/53-ocean-heat-transport):
   the ocean's share of the heat transport, its options and the probe.
 - [How warm is each latitude, and how much do the seasons
