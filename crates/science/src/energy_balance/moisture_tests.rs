@@ -373,8 +373,25 @@ fn mean(values: impl Iterator<Item = f64>) -> f64 {
     sum / n as f64
 }
 
+/// Definition: no ocean transport, the model of study 44.
+const NO_OCEAN: [WattPerSquareMetre; ZONAL_EDGES] = [WattPerSquareMetre(0.0); ZONAL_EDGES];
+
+/// Source: ICOADS Release 3 (Freeman et al. 2017), 2005–2014, the ocean's
+/// latent heat flux (`lflx`), W m⁻², annual band means of bands 5
+/// (44° S) to 33 (59° N), Wiki study 51 § 6.1 and its appendix "the zonal
+/// check of § 6.1, reproducible" (the column study 53 compares against).
+const ICOADS_LATENT: [f64; 29] = [
+    71.5, 88.9, 110.8, 118.9, 128.2, 137.4, 144.9, 156.9, 153.3, 146.3, 136.8, 130.1, 113.6, 117.5,
+    122.3, 133.9, 144.1, 148.8, 152.3, 148.5, 139.9, 131.4, 123.3, 113.5, 95.4, 64.1, 51.8, 46.3,
+    48.4,
+];
+
+/// Definition: the band of `ICOADS_LATENT[0]`.
+const ICOADS_FIRST_BAND: usize = 5;
+
 /// The inputs of study 44's Earth check on `profile`, 1 atm of Earth's
-/// dry air, `Φ_w = 30°`, the whole light at the surface.
+/// dry air, `Φ_w = 30°`, the whole light at the surface, no ocean
+/// transport.
 fn inputs(profile: &Profile, available_share: f64) -> WaterInputs<'_> {
     WaterInputs {
         profile,
@@ -385,6 +402,7 @@ fn inputs(profile: &Profile, available_share: f64) -> WaterInputs<'_> {
         surface_light: fraction(1.0),
         insolation: WattPerSquareMetre(EARTH_Q),
         hadley: degrees(EARTH_HADLEY),
+        ocean_transport: &NO_OCEAN,
     }
 }
 
@@ -803,15 +821,26 @@ fn snowball_runs_on_the_ice_curve() {
     assert_conserves(&water);
 }
 
+/// Study 44's inputs on `profile` with Earth's `F_O` (`ocean`).
+fn with_ocean<'a>(profile: &'a Profile, ocean: &'a [WattPerSquareMetre]) -> WaterInputs<'a> {
+    WaterInputs {
+        ocean_transport: ocean,
+        ..inputs(profile, AVAILABLE_SHARE.get())
+    }
+}
+
 /// [`AVAILABLE_SHARE`] gives Earth's 80 W m⁻² of latent heat in the model
-/// that runs, where the study's own share (122.1 / 239.6, 0.510) does not
-/// (81.6); on that seasonal profile every step's `P − E` integrates to
-/// zero and no rain is negative.
+/// that runs, with Earth's ocean transport, where the study's own share
+/// (122.1 / 239.6, 0.510) does not (81.6, without it); on that seasonal
+/// profile every step's `P − E` integrates to zero and no rain is
+/// negative.
 #[test]
 fn available_share_gives_earth_80() {
     let profile = earth_profile();
-    let water = water_cycle(&inputs(&profile, AVAILABLE_SHARE.get())).expect("a water cycle");
+    let ocean = earth_ocean(&profile, earth_extent().edge);
+    let water = water_cycle(&with_ocean(&profile, &ocean)).expect("a water cycle");
     let latent = global_latent(&profile, &water);
+    println!("L⟨E⟩ {latent:.3} W m⁻²");
     assert!(
         (latent - EARTH_LATENT).abs() <= LATENT_ROUNDING,
         "L⟨E⟩ {latent} W m⁻²"
@@ -825,6 +854,90 @@ fn available_share_gives_earth_80() {
     );
     assert_conserves(&water);
     assert_finite(&water);
+}
+
+/// Definition: the band of 1.6° N, the equator's.
+const EQUATOR_BAND: usize = 18;
+
+/// Definition: the band of 17.8° N, the subtropics'.
+const SUBTROPICS_BAND: usize = 23;
+
+/// With Earth's ocean transport, the evaporation has its equatorial
+/// minimum, as ICOADS's (117.5 W m⁻² at 1.6°, 152.3 at 17.8°): the
+/// annual mean `L E` of the equator's band is below the subtropics'.
+/// Prints the ratio (0.80 on the page, ICOADS 0.77) and the shape's RMS
+/// against ICOADS over bands 5 to 33, each series over its own mean.
+#[test]
+fn the_equatorial_evaporation_minimum() {
+    let profile = earth_profile();
+    let ocean = earth_ocean(&profile, earth_extent().edge);
+    let water = water_cycle(&with_ocean(&profile, &ocean)).expect("a water cycle");
+    let latent: Vec<f64> = (0..ZONAL_BANDS)
+        .map(|b| {
+            mean((0..SEASON_STEPS).map(|s| {
+                latent_heat(Kelvin(band_mean(&profile, b, s))) * water.evaporation[b][s].0
+            }))
+        })
+        .collect();
+    let (equator, subtropics) = (latent[EQUATOR_BAND], latent[SUBTROPICS_BAND]);
+    let bands = ICOADS_FIRST_BAND..ICOADS_FIRST_BAND + ICOADS_LATENT.len();
+    let model_mean = mean(bands.clone().map(|b| latent[b]));
+    let icoads_mean = mean(ICOADS_LATENT.iter().copied());
+    let rms = mean(
+        bands
+            .zip(ICOADS_LATENT)
+            .map(|(b, observed)| (latent[b] / model_mean - observed / icoads_mean).powi(2)),
+    )
+    .sqrt();
+    println!(
+        "ratio {:.2}, shape RMS {rms:.3} (equator {equator:.1}, subtropics {subtropics:.1} W m⁻²)",
+        equator / subtropics
+    );
+    assert!(equator < subtropics, "{equator} against {subtropics}");
+}
+
+/// The ocean's share stays inside `F`, so `P − E` does not see it.
+#[test]
+fn the_ocean_leaves_p_minus_e() {
+    let profile = earth_profile();
+    let ocean = earth_ocean(&profile, earth_extent().edge);
+    let without = water_cycle(&inputs(&profile, AVAILABLE_SHARE.get())).expect("a water cycle");
+    let with = water_cycle(&with_ocean(&profile, &ocean)).expect("a water cycle");
+    assert_eq!(with.net, without.net);
+}
+
+/// Definition: a constructed step of the ocean transport, W m⁻², whose
+/// divergence (18 000 W m⁻²) passes any band's absorbed sunlight.
+const OCEAN_STEP: f64 = 1000.0;
+
+/// Definition: the edge of the step, the north edge of band 18.
+const STEP_EDGE: usize = 19;
+
+/// Where the ocean's divergence passes the available share of the
+/// absorbed sunlight, `A` is bounded at 0 and counted (Review Focus 1).
+#[test]
+fn available_is_bounded_at_zero() {
+    let profile = earth_profile();
+    let mut ocean = NO_OCEAN;
+    for f in &mut ocean[STEP_EDGE..] {
+        *f = WattPerSquareMetre(OCEAN_STEP);
+    }
+    let water = water_cycle(&with_ocean(&profile, &ocean)).expect("a water cycle");
+    for s in 0..SEASON_STEPS {
+        assert_eq!(water.available[STEP_EDGE - 1][s].0, 0.0, "step {s}");
+    }
+    assert!(water.bounded >= SEASON_STEPS, "{}", water.bounded);
+    assert!(water.available.iter().flatten().all(|a| a.0 >= 0.0));
+}
+
+/// A slice of `ocean_transport` per band, not per edge, is a programming
+/// error (Review Focus 5).
+#[test]
+#[should_panic(expected = "an ocean transport per band edge")]
+fn a_short_ocean_transport_panics() {
+    let profile = earth_profile();
+    let short = [WattPerSquareMetre(0.0); ZONAL_BANDS];
+    let _ = water_cycle(&with_ocean(&profile, &short));
 }
 
 /// Definition: a thin air, 0.05 bar, where water boils near 306 K, Pa.

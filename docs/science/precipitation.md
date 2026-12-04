@@ -747,11 +747,11 @@ Other checks (derived):
   300 K, at 1 atm) and $k$ (0.570 against the study's 0.578) move only
   through the engine's $\Gamma_m$. The page keeps the study's values
   beside the engine's.
-- **$A_E$ is refit in the model that runs.** `AVAILABLE_SHARE` is 0.500
+- **$A_E$ is refit in the model that runs.** `AVAILABLE_SHARE` is 0.5015
   in the engine (the share of the absorbed sunlight that is available at
-  the surface; the fit gives 0.499946, kept to three decimals like the
-  study's own), against the study's 0.510, which gives 81.6 W m⁻² in the
-  engine's model and not 80. The engine's 80 W m⁻² is asserted.
+  the surface, fitted with the ocean's share of the transport; see
+  [Calibrations](#calibrations)), against the study's 0.510, which
+  gives 81.6 W m⁻² in the engine's model and not 80. The engine's 80 W m⁻² is asserted.
 - **The Earth check, in the engine.** The study's script is lost. The
   engine reproduces the structure (the signs, the minima, no clamp) and,
   with $E$ converted at $L$(288 K) as the study did, the rows of the table
@@ -786,8 +786,9 @@ Other checks (derived):
 
 Decided on 2026-12-04 (issue #943,
 [Wiki study 53](https://github.com/cyboooooorg/map-generator/wiki/53-ocean-heat-transport)),
-not yet in the engine. The figures below come from a temporary patch
-of the engine's tests (never committed) on the Earth profile of
+in the engine since engine 18. The figures below are the engine's own
+tests' (`available_share_gives_earth_80`,
+`the_equatorial_evaporation_minimum`) on the Earth profile of
 `available_share_gives_earth_80`.
 
 **Why.** The engine's $F$ is the whole transport, air and sea: $D_E$
@@ -925,12 +926,13 @@ numbers of the page are sourced, derived or definitions.
   128.4, a uniform $A$ with $\eta$ per band gives 130.4, and $A$ per band
   in proportion to the annual absorbed sunlight (239.6 W m⁻² globally)
   gives 122.1, the one taken. The engine refits it in the model that
-  runs: `AVAILABLE_SHARE` is 0.500 there (fitted 0.499946, kept to three
-  decimals like the study's 0.510; 80.009 W m⁻²), against the study's
-  0.510 (81.6 W m⁻² in that model). With the ocean's share of study 53
-  (issue #943) the same fit gives 0.501507: neither 0.501 nor 0.502 is
-  within the test's 0.05 W m⁻² (79.919 and 80.079), so it is kept to
-  four decimals, 0.5015 (79.999 W m⁻²). With the evaporation limit of
+  runs: before the ocean's share it was 0.500 (fitted 0.499946, kept to
+  three decimals like the study's 0.510; 80.009 W m⁻²), against the
+  study's 0.510 (81.6 W m⁻² in that model). With the ocean's share of
+  study 53 (issue #943) the same fit gives 0.501507: neither 0.501 nor
+  0.502 is within the test's 0.05 W m⁻² (79.919 and 80.079), so it is
+  kept to four decimals, 0.5015 (79.999 W m⁻²), the engine's
+  `AVAILABLE_SHARE` since engine 18. With the evaporation limit of
   issue #937 as well, the fit gives 0.578693, 0.579 (80.024 W m⁻²);
   That issue refits it again when it lands. It keeps Earth's ratio of surface
   available energy to absorbed sunlight for every planet. *Searched and
@@ -1055,10 +1057,10 @@ and $k \le 0.337$.
 - **The transport is the engine's dry-diffusive $F$,** a diffusion of
   the temperature fitted on $T_2$, not of the moist static energy: they
   differ most in the tropics, where the Hadley partition carries the flux
-  anyway. It includes the ocean's share, all taken as the atmosphere's,
-  until the ocean's share of study 53 (issue #943) lands: then the
-  ocean's part leaves the available energy, inside the Hadley cell
-  only, and the moisture flux still partitions the whole $F$ (see
+  anyway. It includes the ocean's share: since engine 18 (issue #943,
+  study 53) the divergence of the ocean's part leaves the available
+  energy inside the Hadley cell, bounded at $A = 0$, and none past it;
+  $P - E$ still partitions the whole $F$ (see
   [The ocean's share of the transport](#the-oceans-share-of-the-transport)).
 - **Two gross stabilities for one Hadley cell.** The ocean's share
   takes Held's atmospheric stability $S_A = (dh/dT)\,\Delta T\,y^2$,
