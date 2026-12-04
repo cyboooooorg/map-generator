@@ -53,9 +53,12 @@
 //! every edge that has a value is colder than that point and `g_ms > 0.06
 //! h_b` there.
 
+use super::annual::Edge as IceEdge;
 use super::diffusion::EARTH_ANGULAR_VELOCITY;
 use super::insolation::{MODES, legendre};
-use super::seasonal::{Profile, SEASON_STEPS, ZONAL_BANDS};
+use super::seasonal::{
+    Profile, SEASON_STEPS, SEAWATER_HEAT_CAPACITY, ZONAL_BANDS, ZONAL_EDGES, ice_intervals,
+};
 use crate::constants::{DAY, MOLAR_GAS_CONSTANT, PASCALS_PER_BAR, STANDARD_ATMOSPHERE};
 use crate::radiation::gases::{H2O_MOLAR_MASS, PartialPressures};
 use crate::units::{
@@ -273,6 +276,70 @@ impl Saturation {
 /// p_s`: water cannot stay at the surface.
 pub fn evaporation_efficiency(t: Kelvin, pressure: Pascal, air: &PartialPressures) -> Option<f64> {
     Saturation::at(t, pressure, air).map(|s| 1.0 / (1.0 + s.cp / (s.alpha * s.latent * s.q)))
+}
+
+/// The atmosphere's share of the Hadley cell's poleward energy transport
+/// at `y`, the latitude over the cell's edge, with `gamma` the ratio of
+/// the two media's gross stabilities: `f_A = 3γy² / (1 + y + (3γ − 2)
+/// y²)`, 0 at the equator and 1 at the edge. Source: Held 2001, "The
+/// partitioning of the poleward energy transport between the tropical
+/// ocean and atmosphere", *J. Atmos. Sci.* 58, 943–948, Eq. 12 (p. 946).
+/// The extracted text of the paper lost the symbols of its equations:
+/// Eq. 12 was reconstructed from his steps (Eqs. 6 and 9, `f_A = S_A /
+/// (S_A + β S_O)`) and checked against his 3/13 at `y = 1/3`, `γ = 1`
+/// (`docs/science/precipitation.md`, "How much of the heat the ocean
+/// carries").
+pub fn atmosphere_share(y: f64, gamma: f64) -> f64 {
+    3.0 * gamma * y * y / (1.0 + y + (3.0 * gamma - 2.0) * y * y)
+}
+
+/// The ocean's northward transport `F_O` at every band edge (the
+/// [`ZONAL_EDGES`] values, south to north, over `2πa²` like
+/// [`Profile::edge_flux`]), the same in every step: Held's argument is an
+/// annual mean (Held 2001, p. 944). At an edge of latitude `φ`, with `y =
+/// |φ| / Φ_w` (`hadley`), `F̄` and `T̄` the annual means of the edge's
+/// flux and temperature, `F_O = (1 − f_A(y, γ)) F̄` inside the cell (`y <
+/// 1`, [`atmosphere_share`]) and 0 past it; `γ = (dh/dT)(T̄) / (β c_O)`
+/// (Held's Eq. 11, his `c_p Γ_d / Γ_m` taken as the moist static energy's
+/// slope at 80 % relative humidity, `c_O` the sea's
+/// [`SEAWATER_HEAT_CAPACITY`]). `β` is the open sea at the edge: `ocean`,
+/// or 0 under the annual `ice` (the closed intervals the co-albedo uses),
+/// where "the ocean heat transport goes to zero at the ice edge" (Rose &
+/// Marshall 2009, *J. Atmos. Sci.* 66, p. 2835). `F_O` is 0 where `β` is
+/// 0 (before `γ` is formed) and where `T̄` is past boiling (the edge
+/// carries no water). `docs/science/precipitation.md`, "The ocean's share
+/// of the transport"; study 53 of the Wiki.
+pub fn ocean_transport(
+    profile: &Profile,
+    ocean: Fraction,
+    ice: IceEdge,
+    pressure: Pascal,
+    air: &PartialPressures,
+    hadley: Radian,
+) -> Vec<WattPerSquareMetre> {
+    let ice = ice_intervals(ice);
+    let annual = |values: &[f64; SEASON_STEPS]| values.iter().sum::<f64>() / SEASON_STEPS as f64;
+    (0..ZONAL_EDGES)
+        .map(|e| {
+            let x = edge_x(e);
+            let beta = if ice.iter().any(|&(low, high)| low <= x && x <= high) {
+                0.0
+            } else {
+                ocean.get()
+            };
+            let y = x.clamp(-1.0, 1.0).asin().abs() / hadley.0;
+            if y >= 1.0 || beta <= 0.0 {
+                return WattPerSquareMetre(0.0);
+            }
+            let t = annual(&profile.edge_mean[e].map(|k| k.0));
+            let Some(saturation) = Saturation::at(Kelvin(t), pressure, air) else {
+                return WattPerSquareMetre(0.0);
+            };
+            let gamma = saturation.energy_slope() / (beta * SEAWATER_HEAT_CAPACITY);
+            let flux = annual(&profile.edge_flux[e].map(|f| f.0));
+            WattPerSquareMetre((1.0 - atmosphere_share(y, gamma)) * flux)
+        })
+        .collect()
 }
 
 /// The inputs of [`water_cycle`].

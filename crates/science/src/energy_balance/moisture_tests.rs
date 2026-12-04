@@ -408,17 +408,25 @@ fn earth_profile() -> Profile {
     let obliquity = degrees(EARTH_TILT);
     let ins = AnnualInsolation::new(obliquity);
     let mean = Kelvin(EARTH_MEAN);
-    let extent: IceExtent = annual.extent(mean, &ins);
     seasonal(
         &annual,
         &ins,
-        &extent,
+        &earth_extent(),
         &Seasons::new(obliquity, fraction(0.0), Radian(0.0)),
         &[EARTH_Q],
         fraction(OCEAN),
         Columns::of(&EARTH_AIR, STANDARD_GRAVITY, mean),
         mean,
         earth_year(),
+    )
+}
+
+/// The annual ice of [`earth_profile`]: Earth's law inputs, the edge at
+/// 288 K.
+fn earth_extent() -> IceExtent {
+    earth_annual(0.0).extent(
+        Kelvin(EARTH_MEAN),
+        &AnnualInsolation::new(degrees(EARTH_TILT)),
     )
 }
 
@@ -1096,4 +1104,196 @@ fn the_pressure_clamp_is_in_bar() {
     let expected = EARTH_HADLEY_EDGE.0 * half.powf(PRESSURE_EXPONENT);
     assert!((edge(0.5).latitude.0 - expected).abs() < ANCHOR_ROUNDING);
     assert_eq!(edge(0.006).latitude, edge(0.5).latitude);
+}
+
+/// Source: Held 2001, *J. Atmos. Sci.* 58, p. 946, "the atmosphere
+/// transports 3/13 ≈ 23%" at y = 1/3 with γ = 1.
+const HELD_THIRD: (f64, f64, f64) = (1.0 / 3.0, 1.0, 3.0 / 13.0);
+
+/// Definition: the floating-point tolerance of a closed form, 1e-12.
+const EXACT: f64 = 1e-12;
+
+/// Source: Held 2001, p. 946: the ocean carries 77 % at 10°, so it
+/// dominates equatorward of it, degrees.
+const HELD_OCEAN_DOMINANT: f64 = 10.0;
+
+/// Source: Trenberth & Caron 2001, *J. Climate* 14, p. 3433: the ocean
+/// dominates from 0 to 17° N, degrees.
+const TRENBERTH_CARON_CROSSOVER: f64 = 17.0;
+
+/// Definition: a constructed polar cap's edge inside Earth's Hadley cell,
+/// degrees.
+const CAP_INSIDE_CELL: f64 = 20.0;
+
+/// Definition: a constructed equatorial belt's edge inside Earth's Hadley
+/// cell, degrees.
+const BELT_INSIDE_CELL: f64 = 10.0;
+
+/// Definition: the edges printed for Earth's `γ`, 0° to about 30° N.
+const PRINTED_EDGES: std::ops::RangeInclusive<usize> = 18..=27;
+
+/// Earth's `F_O` with the annual `ice` and Earth's Hadley edge.
+fn earth_ocean(profile: &Profile, ice: IceEdge) -> Vec<WattPerSquareMetre> {
+    let inputs = inputs(profile, AVAILABLE_SHARE.get());
+    ocean_transport(
+        profile,
+        inputs.ocean,
+        ice,
+        inputs.pressure,
+        inputs.air,
+        inputs.hadley,
+    )
+}
+
+/// The annual mean of `values`.
+fn annual_mean(values: &[f64; SEASON_STEPS]) -> f64 {
+    mean(values.iter().copied())
+}
+
+/// `|φ|` of band edge `e`, radians.
+fn edge_latitude(e: usize) -> f64 {
+    edge_x(e).asin().abs()
+}
+
+#[test]
+fn held_share_at_a_third() {
+    let (y, gamma, share) = HELD_THIRD;
+    assert!((atmosphere_share(y, gamma) - share).abs() < EXACT);
+    // Definition: Eq. 12's ends.
+    assert_eq!(atmosphere_share(0.0, 1.0), 0.0);
+    assert!((atmosphere_share(1.0, 1.0) - 1.0).abs() < EXACT);
+}
+
+/// `F_O` stops at the Hadley edge and under the ice, of either shape
+/// (Review Focus 2).
+#[test]
+fn ocean_transport_stops() {
+    let profile = earth_profile();
+    let hadley = degrees(EARTH_HADLEY).0;
+    let earth = earth_ocean(&profile, earth_extent().edge);
+    for (e, f) in earth.iter().enumerate() {
+        if edge_latitude(e) >= hadley {
+            assert_eq!(f.0, 0.0, "edge {e} past the cell");
+        }
+    }
+    assert!(
+        earth_ocean(&profile, IceEdge::Global)
+            .iter()
+            .all(|f| f.0 == 0.0)
+    );
+    let cap = degrees(CAP_INSIDE_CELL).0.sin();
+    let capped = earth_ocean(&profile, IceEdge::Cap(cap));
+    for (e, f) in capped.iter().enumerate() {
+        if edge_x(e).abs() >= cap {
+            assert_eq!(f.0, 0.0, "edge {e} under the cap");
+        }
+    }
+    assert!(
+        (0..ZONAL_EDGES).any(|e| edge_x(e).abs() < cap && capped[e].0 != 0.0),
+        "no transport equatorward of the cap"
+    );
+    let belt = degrees(BELT_INSIDE_CELL).0.sin();
+    let belted = earth_ocean(&profile, IceEdge::Belt(belt));
+    for (e, f) in belted.iter().enumerate() {
+        if edge_x(e).abs() <= belt {
+            assert_eq!(f.0, 0.0, "edge {e} under the belt");
+        }
+    }
+    assert!(
+        (0..ZONAL_EDGES)
+            .any(|e| edge_x(e).abs() > belt && edge_latitude(e) < hadley && belted[e].0 != 0.0),
+        "no transport between the belt and the cell's edge"
+    );
+}
+
+/// The ocean carries most of the Hadley transport near the equator (Held
+/// 2001), up to near 17° (Trenberth & Caron 2001), southward in the south
+/// (Review Focus 4).
+#[test]
+fn the_ocean_dominates_near_the_equator() {
+    let profile = earth_profile();
+    let inputs = inputs(&profile, AVAILABLE_SHARE.get());
+    let ocean = earth_ocean(&profile, earth_extent().edge);
+    let flux: Vec<f64> = profile
+        .edge_flux
+        .iter()
+        .map(|f| annual_mean(&f.map(|v| v.0)))
+        .collect();
+    for e in PRINTED_EDGES {
+        let t = annual_mean(&profile.edge_mean[e].map(|k| k.0));
+        let slope = Saturation::at(Kelvin(t), inputs.pressure, inputs.air)
+            .expect("Earth's edges are below boiling")
+            .energy_slope();
+        let gamma = slope / (OCEAN * SEAWATER_HEAT_CAPACITY);
+        println!(
+            "edge {e} at {:.1}°: γ {gamma:.3}, ocean share {:.3}",
+            edge_latitude(e).to_degrees(),
+            ocean[e].0 / flux[e]
+        );
+    }
+    for e in 0..ZONAL_EDGES {
+        if ocean[e].0 != 0.0 {
+            assert_eq!(ocean[e].0.signum(), flux[e].signum(), "edge {e}");
+        }
+        let latitude = edge_latitude(e).to_degrees();
+        if latitude > 0.0 && latitude < HELD_OCEAN_DOMINANT {
+            // Definition: dominant is more than half.
+            assert!(ocean[e].0 / flux[e] > 0.5, "edge {e} at {latitude:.1}°");
+        }
+    }
+    let equator = ZONAL_BANDS / 2;
+    let share = |e: usize| ocean[e].0 / flux[e];
+    let below = (equator + 1..ZONAL_EDGES)
+        .find(|&e| share(e) <= 0.5)
+        .expect("a crossover in the north");
+    let (a, b) = (
+        edge_latitude(below - 1).to_degrees(),
+        edge_latitude(below).to_degrees(),
+    );
+    let crossover = a + (share(below - 1) - 0.5) / (share(below - 1) - share(below)) * (b - a);
+    let spacing = (BAND / degrees(TRENBERTH_CARON_CROSSOVER).0.cos()).to_degrees();
+    println!("crossover {crossover:.2}°, within {spacing:.2}° of {TRENBERTH_CARON_CROSSOVER}°");
+    assert!(
+        (crossover - TRENBERTH_CARON_CROSSOVER).abs() <= spacing,
+        "crossover {crossover}°"
+    );
+}
+
+/// An edge past boiling carries no ocean transport either, and nothing
+/// is NaN (Review Focus 3).
+#[test]
+fn ocean_transport_past_boiling() {
+    let profile = profile_of(&boiling_equator().0, &earth_absorbed());
+    let inputs = inputs(&profile, AVAILABLE_SHARE.get());
+    let ocean = earth_ocean(&profile, IceEdge::None);
+    assert!(ocean.iter().all(|f| f.0.is_finite()));
+    let boiling: Vec<usize> = (0..ZONAL_EDGES)
+        .filter(|&e| {
+            let t = annual_mean(&profile.edge_mean[e].map(|k| k.0));
+            Saturation::at(Kelvin(t), inputs.pressure, inputs.air).is_none()
+        })
+        .collect();
+    assert!(!boiling.is_empty(), "no edge past boiling");
+    for e in boiling {
+        assert_eq!(ocean[e].0, 0.0, "edge {e}");
+    }
+}
+
+/// A cell as wide as the law allows: every value finite, nothing at the
+/// poles (Review Focus 1).
+#[test]
+fn ocean_transport_on_a_wide_cell() {
+    let profile = earth_profile();
+    let inputs = inputs(&profile, AVAILABLE_SHARE.get());
+    let ocean = ocean_transport(
+        &profile,
+        inputs.ocean,
+        IceEdge::None,
+        inputs.pressure,
+        inputs.air,
+        HADLEY_CAP,
+    );
+    assert!(ocean.iter().all(|f| f.0.is_finite()));
+    assert_eq!(ocean[0].0, 0.0);
+    assert_eq!(ocean[ZONAL_EDGES - 1].0, 0.0);
 }
