@@ -749,15 +749,16 @@ the model Sun took TSIS-1's ultraviolet (#877), the first pass took six
 iterations and gave 275.32, 223.33 and 203.45 K, the tropopause at
 213.06 K and the cold point at 0.1027 bar, 203.44 K.
 
-The stratopause and the lower stratosphere are held to RFMIP's global mean
-(`STRATOPAUSE_WINDOW_K` and `LOWER_STRATOSPHERE_WINDOW_K` below). Read against
-the U.S. Standard, the lower stratosphere looked 11.2 K cold at 0.1 bar
-(accepted by the user on 2026-12-01 and 2026-12-02); RFMIP's global mean is
-11.1 K colder than the 45° N profile there, and the settled column lies 2.3 K
-under it (0.1 K before #878; study 54 § 1; study 40's RFMIP mean, interpolated
-differently, gives 205.6 K at 0.102 bar, below). The emission-weighted mean,
-`(mean of T⁴)^¼`, is 0.5 to 0.9 K warmer (206.47 K at 0.1 bar); the tests keep
-the mean of T.
+The stratopause and the lower stratosphere are held to RFMIP's global
+mean (`STRATOPAUSE_WINDOW_K` and `LOWER_STRATOSPHERE_WINDOW_K` below).
+Read against the U.S. Standard, the lower stratosphere looked 11.2 K cold
+at 0.1 bar (accepted by the user on 2026-12-01 and 2026-12-02); RFMIP's
+global mean is 11.1 K colder than the 45° N profile there, and the
+settled column lies 2.3 K under it (0.1 K before #878; study 54 § 1;
+study 40's RFMIP
+mean, interpolated differently, gives 205.6 K at 0.102 bar, below). The
+emission-weighted mean, `(mean of T⁴)^¼`, is 0.5 to 0.9 K warmer
+(206.47 K at 0.1 bar); the tests keep the mean of T.
 
 At 0.01 bar the settled column is 4.0 K under RFMIP (8.0 K before
 issue #878), a departure, documented and not asserted. Wiki study 54
@@ -896,33 +897,37 @@ port takes.
     smooth curve's changes (the spec's tier-1 test, approved by the
     user on 2026-12-01). The switch's fix measured 1.02 times; the step
     it removed, 17.2 times.
-  - `STRATOPAUSE_WINDOW_K` = 5 (`rce_tests`): how far Earth's 1 hPa may lie
-    from RFMIP's global mean, 262.18 K, the target since 2026-12-02 (it was
-    the U.S. Standard Atmosphere's 270.6 K). The user's choice (2026-12-01,
-    kept on 2026-12-02), on the scale of study 46 § 4's departure from the
-    standard atmosphere, 5 to 10 K. That scale is the lower stratosphere's,
-    applied here at 1 hPa, where § 4 found the upper stratosphere right: it is
-    a choice, not a measured error of the column at 1 hPa. Earth's settled
-    loop gives 262.58 K, 0.40 K from the target (its first pass 260.80 K;
-    264.47 K before #878 laid Earth's ozone in RFMIP's global shape); open
-    errors remain: methane's water #879 (+0.7 K) warms the column, and
-    LBLRTM's net −0.72 K/day on ERA-Interim's temperatures (about
-    −3 K) lies in the target (study 46 § 10). The shortwave deficit § 10 also
-    counted (#880) was the RFMIP field's, not the column's (Wiki study 52).
+  - `STRATOPAUSE_WINDOW_K` = 5 (`rce_tests`): how far Earth's 1 hPa may
+    lie from RFMIP's global mean, 262.18 K, the target since 2026-12-02
+    (it was the U.S. Standard Atmosphere's 270.6 K). The user's choice
+    (2026-12-01, kept on 2026-12-02), on the scale of study 46 § 4's
+    departure from the standard atmosphere, 5 to 10 K. That scale is the
+    lower stratosphere's, applied here at 1 hPa, where § 4 found the
+    upper stratosphere right: it is a choice, not a measured error of
+    the column at 1 hPa. Earth's settled loop gives 262.58 K, 0.40 K
+    from the target (its first pass 260.80 K; 264.47 K before #878 laid
+    Earth's ozone in RFMIP's global shape); two open errors remain:
+    methane's water #879 (+0.7 K) warms the column, and LBLRTM's net
+    −0.72 K/day on
+    ERA-Interim's temperatures (about −3 K) lies in the target (study 46
+    § 10). The shortwave deficit § 10 also counted (#880) was the RFMIP
+    field's, not the column's (Wiki study 52).
     Searched and not found: a stated accuracy for a single global-mean
     column's stratopause.
-  - `LOWER_STRATOSPHERE_WINDOW_K` = 3.5 (`rce_tests`): how far Earth's 0.1 bar
-    may lie from RFMIP's global mean, 205.59 K (study 54 § 1). Chosen on
-    2026-12-04 (the user left the value to the session): it holds Earth on both
-    loops with the largest change an open issue was measured to bring, RFMIP's
-    ozone shape of #878 (study 54 § 3), now in the code (study 55 § 3, the 0.845
-    refit included). On the test's loop, the heating fixed on the skin column:
-    203.29 K (2.30 K under; 205.52 K before #878). On `system`'s loop, the
-    heating recomputed each pass: 202.49 K (3.10 K under, 0.40 K to spare;
-    204.76 K before). A reference off by the 11.1 K of the 45° N profile falls
-    outside. Searched and not found: a stated accuracy for a single global-mean
-    column's lower stratosphere (study 46 § 7's 5 to 10 K is an expectation,
-    against the U.S. Standard).
+  - `LOWER_STRATOSPHERE_WINDOW_K` = 3.5 (`rce_tests`): how far Earth's
+    0.1 bar may lie from RFMIP's global mean, 205.59 K (study 54 § 1).
+    Chosen on 2026-12-04 (the user left the value to the session): it
+    holds Earth on both loops with the largest change an open issue was
+    measured to bring, RFMIP's ozone shape of #878 (study 54 § 3), now in
+    the code (study 55 § 3, the 0.845 refit included). On the test's
+    loop, the heating fixed on the skin column: 203.29 K (2.30 K under;
+    205.52 K before #878). On `system`'s loop, the heating recomputed
+    each pass: 202.49 K (3.10 K under, 0.40 K to spare; 204.76 K
+    before). A
+    reference off by the 11.1 K of the 45° N profile falls outside.
+    Searched and not found: a stated accuracy
+    for a single global-mean column's lower stratosphere (study 46 § 7's
+    5 to 10 K is an expectation, against the U.S. Standard).
 
 ### The shortwave half: the Bond albedo
 
@@ -2456,24 +2461,26 @@ replaces `earth_clear_sky_olr`, which ran a fixed 6.5 K/km profile with a
 uniform 77 % humidity, 11 W/m² darker than the climate's, against
 267.9 ± 10 W/m² (a calibrated tolerance).
 
-**Since #704 it fails** (study 36's second pull request, before #741). Ozone,
-methane and N₂O take 12.98 W/m² from the column (274.22 to 261.24), inside the
-sum of the sources' removals (ozone 4.2 to 10, methane 1.5 to 1.87, N₂O 1.5 to
-1.88: 7.2 to 13.75) but near its top, and the column without them was already
-1 W/m² under the nominal range. Two parts of it are measured: in the column's
-stratosphere, held at the skin temperature (214.51 K, no ozone heating), ozone
-takes 8.37 W/m² where it takes 7.46 on RFMIP's own temperatures, and N₂O takes
-2.18 where the sources give at most 1.88. On RFMIP's 100 profiles with all its
-gases but the halocarbons, the column gives 263.90 W/m² against LBLRTM's
-263.20 with them (0.39 W/m² for the halocarbons): there it is right (over a
-black ground; over RFMIP's grey grounds it gives 263.300 since #878, 262.934
-before, against the line-by-line codes' 263.429 without the halocarbons,
-below). The single column, not the radiation code, is dark. The cloud refits
-of #705 do not touch a clear sky. Study 40 (below) found the stratosphere's
-heat is not the cause, and the user decided on 2026-11-27 to hold the
-radiation on RFMIP's field instead and to leave the single column's profile to
-track T11, "the climate column's upper atmosphere" (issue #757, with #750
-and #752).
+**Since #704 it fails** (study 36's second pull request, before #741).
+Ozone, methane and N₂O take 12.98 W/m² from the column (274.22 to
+261.24), inside the sum of the sources' removals (ozone 4.2 to 10,
+methane 1.5 to 1.87, N₂O 1.5 to 1.88: 7.2 to 13.75) but near its top,
+and the column without them was already 1 W/m² under the nominal range.
+Two parts of it are measured: in the column's stratosphere, held at the
+skin temperature (214.51 K, no ozone heating), ozone takes 8.37 W/m²
+where it takes 7.46 on RFMIP's own temperatures, and N₂O takes 2.18
+where the sources give at most 1.88. On RFMIP's 100 profiles with all
+its gases but the halocarbons, the column gives 263.90 W/m² against
+LBLRTM's 263.20 with them (0.39 W/m² for the halocarbons): there it is
+right (over a black ground; over RFMIP's grey grounds it gives
+263.300 since #878, 262.934 before, against the line-by-line codes'
+263.429 without the halocarbons, below). The single column, not the
+radiation code, is dark. The cloud refits of #705 do not touch a clear
+sky. Study 40
+(below) found the stratosphere's heat is not the cause, and the user
+decided on 2026-11-27 to hold the radiation on RFMIP's field instead
+and to leave the single column's profile to track T11, "the climate
+column's upper atmosphere" (issue #757, with #750 and #752).
 
 **The radiation on RFMIP's field (tier 3).** The test
 `column::rfmip_tests::the_columns_clear_sky_is_the_line_by_line_codes_on_rfmips_field`

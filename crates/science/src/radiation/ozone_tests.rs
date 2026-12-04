@@ -196,6 +196,60 @@ fn the_global_shape_holds_rfmips_column() {
     );
 }
 
+/// The field [`GLOBAL_OZONE`] is read from: RFMIP's 100 present-day sites
+/// (`crates/science/data/RFMIP.md`), each an `S` row (its weight third)
+/// followed by its `L` rows (pressure in Pa second, ozone in mol/mol
+/// fifth), from the surface up.
+const RFMIP_FIELD: &str = include_str!("../../data/rfmip-longwave.tsv");
+
+/// Definition: how far a row of [`GLOBAL_OZONE`] may lie from the mean it
+/// rounds, relative: half a unit of its fifth significant digit over a
+/// mantissa of at least 1, 5e-5.
+const TABLE_ROUNDING: f64 = 5e-5;
+
+/// A site's ozone at `p_bar`: linear in `ln p` between its levels, held
+/// at its ends, as Wiki study 55 § 1 reads it.
+fn site_ozone(levels: &[(f64, f64)], p_bar: f64) -> f64 {
+    let (first, last) = (levels[0], levels[levels.len() - 1]);
+    if p_bar >= first.0 {
+        return first.1;
+    }
+    if p_bar <= last.0 {
+        return last.1;
+    }
+    let i = levels.partition_point(|l| l.0 > p_bar);
+    let (a, b) = (levels[i - 1], levels[i]);
+    a.1 + (p_bar / a.0).ln() / (b.0 / a.0).ln() * (b.1 - a.1)
+}
+
+/// Every row of [`GLOBAL_OZONE`] is the `profile_weight` mean of RFMIP's
+/// sites at its pressure (Wiki study 55 § 1), so that a typo in one row,
+/// which the column test cannot see, fails, and the table can be built
+/// again from the field.
+#[test]
+fn the_global_shape_is_rfmips_weighted_sites() {
+    let mut sites: Vec<(f64, Vec<(f64, f64)>)> = Vec::new();
+    for line in RFMIP_FIELD.lines() {
+        let f: Vec<&str> = line.split('\t').collect();
+        match f[0] {
+            "S" => sites.push((f[2].parse().expect("a weight"), Vec::new())),
+            "L" => sites.last_mut().expect("a site before its levels").1.push((
+                f[1].parse::<f64>().expect("a pressure") / PASCALS_PER_BAR,
+                f[4].parse().expect("an ozone mixing ratio"),
+            )),
+            _ => {}
+        }
+    }
+    assert_eq!(sites.len(), 100);
+    for &(p, row) in &GLOBAL_OZONE {
+        let mean: f64 = sites.iter().map(|(w, l)| w * site_ozone(l, p)).sum();
+        assert!(
+            (row / mean - 1.0).abs() < TABLE_ROUNDING,
+            "{p} bar: the table holds {row}, the sites {mean}"
+        );
+    }
+}
+
 #[test]
 fn a_laid_out_column_holds_its_dobson_units() {
     // Calibration 5: the shape scaled to the column, from the surface to
