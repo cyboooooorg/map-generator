@@ -36,6 +36,10 @@ probe and the decisions below.
 - #680 and #757: under the settled RCE, study 40's clear column (280 ppm)
   gives 261.323 W/m² against 261.230. It stays 3.32 W/m² under the window
   of 264.64 to 273.08. Report it, add no test.
+- Measured by the test after the change (no relaxation, 0.847): 25.726
+  W/m², where the probe's 25.727 used the loop's relaxation; study 40's
+  clear column 261.43 W/m² (261.425 against 261.230 at the skin), 3.2
+  W/m² under the window. The code, the docs and the Wiki use these.
 
 ## Probe figures (release, `origin/main` 75885adc, throwaway worktree)
 
