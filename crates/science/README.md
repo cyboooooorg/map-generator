@@ -167,7 +167,7 @@ saturation allows at a temperature (nitrogen, methane and argon, in rounds
 since each raises the others' shares) and returns the condensate;
 `condensables` puts an inventory's three condensing gases over an air's
 others; `cold_trapped` caps an air's CO₂ and NH₃ at their frost pressures
-(the chain's cold trap). Values:
+(the chain's cold trap); `surface_age`: ages by renewal. Values:
 [planet atmospheres](../../docs/science/planet-atmospheres.md#climate-and-surface-liquid).
 Surface layers: `snowpack`, `evaporation` (`potential_mm`, the PET),
 `vegetation` (`water_limit`, `cold_limit`), `basin` (`lake_share`,
@@ -187,7 +187,7 @@ Earth's air and the runaway albedo. `science::snowball`:
 
 `science::radiation::column`: `outgoing_longwave` (a column's infrared: the
 lines of CO₂, water, methane, ozone and N₂O from `data/opacity.bin`, the ozone
-column laid out on Earth's AFGL shape, continua, pairs, clouds; past
+column laid out on Earth's global-mean shape, continua, pairs, clouds; past
 5000 cm⁻¹ CO₂'s and water's lines and continua from `data/shortwave.bin` to
 0.7 µm and Rayleigh scattering past it; the caller owns the `ColumnCache`) and
 `skin_temperature`; `radiation::clouds::cloud_cover`; `science::volatiles`: CO₂,
@@ -259,12 +259,12 @@ shares carrying the latent part of the engine's own `F`; `hadley_edge` the
 descending edge of the Hadley cell (Guendelman & Kaspi 2019, clamped to the
 fit's range, capped at the pole); `evaporation_efficiency` the Penman share `η`
 (Siler, Roe, Armour & Feldl 2018), `..._at_edge` its value at `e_s = p_s`;
-`latent_heat` the latent heat of the evaporation (over the stable condensate);
+`latent_heat` its evaporation's latent heat (over the stable condensate);
 `AVAILABLE_SHARE` the share of the absorbed sunlight available to evaporate,
-calibrated on Earth's 80 W m⁻² (0.500). `water_cycle` publishes no cycle should
-the Hadley branch's stability fail at an edge (unreachable by construction).
-`orography`: the map's rain weights (inland decay, relief, `H_m`). See [the
-precipitation page](../../docs/science/precipitation.md).
+calibrated on Earth's 80 W m⁻² (0.579); `atmosphere_share` and
+`ocean_transport` the ocean's part of the Hadley transport, whose divergence
+`A` loses (bounded at 0); `evaporation_limit` caps `E` (bulk formula).
+`orography`: the map's rain weights. See [precipitation](../../docs/science/precipitation.md).
 
 `science::energy_balance::spatial`: the map's laws. `lapse_share`
 (gamma(p_s): 0 at or below 0.01 bar, 0.30 at 0.5 bar, 0.50 at or above

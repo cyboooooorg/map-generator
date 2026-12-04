@@ -60,8 +60,7 @@ fn files_under(dir: &Path, out: &mut Vec<String>) {
 fn a_system_round_trips() {
     let dir = TempDir::new().unwrap();
     let store = store(&dir);
-    let mut system = stored(7);
-    system.name = Some("Home".to_string());
+    let system = stored(7);
     SystemRepository::put(&store, &system).unwrap();
     assert_eq!(
         SystemRepository::get(&store, system.id).unwrap(),
@@ -69,26 +68,6 @@ fn a_system_round_trips() {
     );
     let missing = stored(8).id;
     assert_eq!(SystemRepository::get(&store, missing).unwrap(), None);
-}
-
-#[test]
-fn list_is_sorted_and_remove_reports() {
-    let dir = TempDir::new().unwrap();
-    let store = store(&dir);
-    assert!(SystemRepository::list(&store).unwrap().is_empty());
-    let systems = [stored(1), stored(2), stored(3)];
-    for system in &systems {
-        SystemRepository::put(&store, system).unwrap();
-    }
-    let mut expected: Vec<SystemId> = systems.iter().map(|s| s.id).collect();
-    expected.sort();
-    assert_eq!(SystemRepository::list(&store).unwrap(), expected);
-    assert!(SystemRepository::remove(&store, expected[0]).unwrap());
-    assert!(!SystemRepository::remove(&store, expected[0]).unwrap());
-    assert_eq!(
-        SystemRepository::list(&store).unwrap(),
-        expected[1..].to_vec()
-    );
 }
 
 #[test]
@@ -114,7 +93,9 @@ fn an_unknown_schema_on_disk_is_an_error() {
 }
 
 #[test]
-fn an_edited_inputs_file_no_longer_matches_its_id() {
+fn a_stored_system_keeps_its_id_when_its_inputs_no_longer_hash_to_it() {
+    // What an `Inputs` migration does: the inputs on disk change, the id
+    // and the directory stay.
     let dir = TempDir::new().unwrap();
     let store = store(&dir);
     let system = stored(7);
@@ -128,29 +109,57 @@ fn an_edited_inputs_file_no_longer_matches_its_id() {
         serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
     value["inputs"]["seed"] = serde_json::to_value(Seed::new(8)).unwrap();
     fs::write(&path, value.to_string()).unwrap();
-    let error = SystemRepository::get(&store, system.id).unwrap_err();
-    assert!(
-        matches!(
-            error,
-            StoreError::Catalogue(CatalogueError::IdMismatch { stored, computed })
-                if stored == system.id && computed == stored_id(8)
-        ),
-        "{error}"
+    let loaded = SystemRepository::get(&store, system.id).unwrap().unwrap();
+    assert_eq!(loaded.id, system.id);
+    assert_eq!(loaded.inputs, stored(8).inputs);
+}
+
+#[test]
+fn a_record_keeps_an_id_its_inputs_do_not_hash_to() {
+    let dir = TempDir::new().unwrap();
+    let store = store(&dir);
+    let mut system = stored(7);
+    // Any id but the hash of its inputs.
+    system.id = "0123456789abcdef".parse().unwrap();
+    SystemRepository::put(&store, &system).unwrap();
+    assert_eq!(
+        SystemRepository::get(&store, system.id).unwrap(),
+        Some(system)
     );
 }
 
 #[test]
-fn a_record_with_the_wrong_id_is_refused() {
+fn resolve_finds_the_stored_system_of_equal_inputs() {
     let dir = TempDir::new().unwrap();
     let store = store(&dir);
-    let mut system = stored(7);
-    system.id = stored(8).id;
-    let error = SystemRepository::put(&store, &system).unwrap_err();
-    assert!(matches!(
-        error,
-        StoreError::Catalogue(CatalogueError::IdMismatch { .. })
-    ));
-    assert!(SystemRepository::list(&store).unwrap().is_empty());
+    let system = stored(7);
+    assert_eq!(
+        catalogue::resolve(&store, &system.inputs).unwrap(),
+        (system.id, false)
+    );
+    SystemRepository::put(&store, &system).unwrap();
+    assert_eq!(
+        catalogue::resolve(&store, &system.inputs).unwrap(),
+        (system.id, true)
+    );
+}
+
+#[test]
+fn resolve_refuses_an_id_taken_by_other_inputs() {
+    // A 64-bit collision, or a system migrated under the id of new inputs.
+    let dir = TempDir::new().unwrap();
+    let store = store(&dir);
+    let mut other = stored(8);
+    other.id = stored_id(7);
+    SystemRepository::put(&store, &other).unwrap();
+    let error = catalogue::resolve(&store, &stored(7).inputs).unwrap_err();
+    assert!(
+        matches!(
+            error,
+            StoreError::Catalogue(CatalogueError::IdTaken { id }) if id == stored_id(7)
+        ),
+        "{error}"
+    );
 }
 
 #[test]
@@ -307,7 +316,8 @@ fn eviction_drops_caches_of_removed_systems() {
     SystemRepository::put(&store, &removed).unwrap();
     TimelineCache::put(&store, kept.id, ENGINE, &[]).unwrap();
     TimelineCache::put(&store, removed.id, ENGINE, &[]).unwrap();
-    SystemRepository::remove(&store, removed.id).unwrap();
+    // A system is removed by deleting its directory by hand.
+    fs::remove_dir_all(dir.path().join("systems").join(removed.id.to_string())).unwrap();
     let gone = store.evict(engines(ENGINE)).unwrap();
     assert_eq!(
         gone,

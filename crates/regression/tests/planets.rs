@@ -17,6 +17,7 @@ use science::energy_balance::diffusion::EARTH_ANGULAR_VELOCITY;
 use science::energy_balance::moisture::latent_heat;
 use science::escape::MIN_ENVELOPE;
 use science::surface::ICE_LINE_TEMPERATURE;
+use science::surface_age::{EPISODIC_SURFACE_AGE, HEAT_PIPE_SURFACE_AGE, PLATES_SURFACE_AGE};
 use science::units::{Gyr, Kelvin, Metre, Second};
 use serde_json::{Value, json};
 use system::planet::{ALBEDO_TOLERANCE_K, Chain, is_giant, model};
@@ -26,9 +27,9 @@ use system::{
 };
 use timeline::fixtures::earth_like_fixture;
 use timeline::{
-    Biosphere, BodyState, CauseGraph, Code, Designation, IceEdge, Keyframe, LiquidKind, Node,
-    NodeId, NodeValue, NodeValueOf, Origin, PRECIPITATION_MARGIN, PlanetState, Provenance,
-    SEASON_STEPS, Seed, SystemNumber, Timeline, Trace, ZONAL_BANDS, ZonalClimate,
+    Biosphere, BodyState, CauseGraph, Code, Designation, Gas, IceEdge, Keyframe, LiquidKind, Node,
+    NodeId, NodeValue, NodeValueOf, Origin, PRECIPITATION_MARGIN, PlanetState, Provenance, Renewal,
+    SEASON_STEPS, Seed, SystemNumber, TectonicRegime, Timeline, Trace, ZONAL_BANDS, ZonalClimate,
 };
 use world::climate::{
     BAND_WIDTH, ClimateError, Forcing, SEA_ICE, TEMPERATURE_RANGE, band_value, fields, halves,
@@ -107,6 +108,7 @@ fn the_reference_planets() {
     living_planets_keep_their_stage();
     boiled_off_placements_end_bare();
     every_surface_has_a_zonal_climate();
+    every_surface_has_one_terrain_unit();
     land_and_sea_annual_means_are_equal();
     the_map_mean_matches_the_global_mean();
     the_sea_ice_bounds_its_zone();
@@ -1100,6 +1102,73 @@ fn every_surface_has_a_zonal_climate() {
     assert!(checked > 0, "no reference planet has a surface");
 }
 
+/// Every surface is one terrain unit over the whole of it (#957), renewed
+/// the way its regime allows and no older than its planet: plates, an
+/// episodic or a heat-pipe regime at their sourced ages
+/// (`science::surface_age`), a stagnant lid by its formation, an ice lid
+/// or a liquid cycle, the formation at the planet's age.
+fn every_surface_has_one_terrain_unit() {
+    let mut renewals = BTreeSet::new();
+    let mut bounded = 0;
+    for (_, r, placement, state, _) in planets() {
+        let Some(surface) = &state.surface else {
+            continue;
+        };
+        let who = name(r, placement);
+        let [unit] = surface.terrain.units.as_slice() else {
+            panic!("{who}: {:?}", surface.terrain);
+        };
+        assert_eq!(unit.share.value().get(), 1.0, "{who}");
+        let age = unit.age.value().0;
+        let planet = state.age.value().0;
+        assert!(age <= planet, "{who}: {age}");
+        if age == planet && renewal_is_regime(*unit.renewal.value()) {
+            bounded += 1;
+        }
+        let renewal = *unit.renewal.value();
+        match *surface.regime.value() {
+            TectonicRegime::Plates => {
+                assert_eq!(renewal, Renewal::Plates, "{who}");
+                assert_eq!(age, PLATES_SURFACE_AGE.0, "{who}");
+            }
+            TectonicRegime::Episodic => {
+                assert_eq!(renewal, Renewal::Episodic, "{who}");
+                assert_eq!(age, middle(EPISODIC_SURFACE_AGE).min(planet), "{who}");
+            }
+            TectonicRegime::HeatPipe => {
+                assert_eq!(renewal, Renewal::HeatPipe, "{who}");
+                assert_eq!(age, middle(HEAT_PIPE_SURFACE_AGE).min(planet), "{who}");
+            }
+            _ => match renewal {
+                Renewal::Formation => assert_eq!(age, planet, "{who}"),
+                Renewal::IceLid | Renewal::LiquidCycle => {}
+                other => panic!("{who}: a stagnant lid renewed by {other:?}"),
+            },
+        }
+        renewals.insert(format!("{renewal:?}"));
+    }
+    // A regression net on the shared references: every regime is
+    // reached, and a young episodic planet is bounded by its own age.
+    for kind in ["Episodic", "Formation", "HeatPipe", "Plates"] {
+        assert!(renewals.contains(kind), "{kind} not reached: {renewals:?}");
+    }
+    assert!(bounded > 0, "no regime age bounded by its planet's");
+}
+
+/// Whether `renewal` takes a regime's sourced age, which the planet's
+/// age may bound.
+fn renewal_is_regime(renewal: Renewal) -> bool {
+    matches!(
+        renewal,
+        Renewal::Episodic | Renewal::HeatPipe | Renewal::Plates
+    )
+}
+
+/// The middle of a range of ages, Ga, as the engine takes it.
+fn middle([low, high]: [Gyr; 2]) -> f64 {
+    (low.0 + high.0) / 2.0
+}
+
 /// Definition: how far the 12-step means of a band's land and sea may
 /// differ, K (mapgen1's condition, 10^-6 K).
 const EQUAL_MEANS_K: f64 = 1e-6;
@@ -1629,8 +1698,13 @@ fn causes_with<'a>(graph: &'a CauseGraph, node: &Node, code: &str) -> Vec<&'a No
 /// Each `planet.surface.zonal.water` node is derived from the seasonal
 /// profile, the surface pressure, the surface light, the Hadley edge, the
 /// flux equator, the efficiency, the available energy, the cap and clamp
-/// nodes and the ocean share. The available energy cites the profile
-/// only (`AVAILABLE_SHARE` times the absorbed sunlight); the surface
+/// nodes and the ocean share. The available energy and the `bounded`
+/// count cite the profile, the Hadley edge, the ocean share, the ice
+/// edge, the pressure and the dry gases, and `available` the `bounded`
+/// node too (the ocean's divergence is taken off it); the `limited`
+/// count cites the profile, the pressure, the dry gases, the efficiency
+/// and the available energy, and the cap, the clamp and the water node
+/// cite it; the surface
 /// light, re-run at the settled air and ice, cites the ice edge and not
 /// the published bond albedo.
 fn the_water_node_cites_its_causes() {
@@ -1655,6 +1729,8 @@ fn the_water_node_cites_its_causes() {
             "flux-equator",
             "efficiency",
             "available",
+            "bounded",
+            "limited",
             "capped",
             "clamped",
         ] {
@@ -1667,14 +1743,81 @@ fn the_water_node_cites_its_causes() {
             );
         }
         let available = causes_with(graph, node, &format!("{WATER_PREFIX}.available"))[0];
-        assert_eq!(
-            available.origin,
-            Origin::Derived {
-                from: vec![zonal.profile.node()]
-            },
-            "{}: available",
-            name(r, placement)
+        let bounded = causes_with(graph, node, &format!("{WATER_PREFIX}.bounded"))[0];
+        let id_of = |code: &str| {
+            *from
+                .iter()
+                .find(|id| {
+                    graph_node(graph, **id).code.as_str() == format!("{WATER_PREFIX}.{code}")
+                })
+                .unwrap()
+        };
+        let (hadley, bounded_id) = (id_of("hadley-edge"), id_of("bounded"));
+        let mut inputs = vec![
+            zonal.profile.node(),
+            hadley,
+            ocean,
+            zonal.ice_edge.node(),
+            pressure,
+        ];
+        inputs.extend(
+            surface
+                .atmosphere
+                .as_ref()
+                .unwrap()
+                .partial
+                .iter()
+                .filter(|(gas, _)| **gas != Gas::H2o)
+                .map(|(_, weight)| weight.node()),
         );
+        for (label, cause, extra) in [("available", available, true), ("bounded", bounded, false)] {
+            let Origin::Derived { from } = &cause.origin else {
+                panic!("{}: {label} is derived", name(r, placement));
+            };
+            for input in &inputs {
+                assert!(
+                    from.contains(input),
+                    "{}: {label} lacks {input:?}",
+                    name(r, placement)
+                );
+            }
+            assert_eq!(
+                from.contains(&bounded_id),
+                extra,
+                "{}: {label} and the bound",
+                name(r, placement)
+            );
+        }
+        let limited = causes_with(graph, node, &format!("{WATER_PREFIX}.limited"))[0];
+        let limited_id = id_of("limited");
+        let Origin::Derived { from: limited_from } = &limited.origin else {
+            panic!("{}: limited is derived", name(r, placement));
+        };
+        let mut limited_inputs = vec![
+            zonal.profile.node(),
+            pressure,
+            id_of("efficiency"),
+            id_of("available"),
+        ];
+        limited_inputs.extend(inputs[5..].iter().copied());
+        for input in &limited_inputs {
+            assert!(
+                limited_from.contains(input),
+                "{}: limited lacks {input:?}",
+                name(r, placement)
+            );
+        }
+        for code in ["capped", "clamped"] {
+            let cause = causes_with(graph, node, &format!("{WATER_PREFIX}.{code}"))[0];
+            let Origin::Derived { from } = &cause.origin else {
+                panic!("{}: {code} is derived", name(r, placement));
+            };
+            assert!(
+                from.contains(&limited_id),
+                "{}: {code} lacks limited",
+                name(r, placement)
+            );
+        }
         // A regression net: the published rows and the summary node are one
         // code path (the system's `band_mean`, every band and step equally
         // weighted).
@@ -1742,6 +1885,9 @@ fn the_earth_like_water_cycle() {
         NodeValue::Flag(capped) => *capped,
         other => panic!("the cap holds {other:?}"),
     };
+    let limited = number(cause("limited")).0;
+    // The limit binds on Earth's mid-latitude summers (study 51 § 6.2).
+    assert!(limited > 0.0, "the limit never bound");
     let hadley_node = cause("hadley-edge");
     let (hadley, _) = number(hadley_node);
     let flux_equator = number(cause("flux-equator")).0;
@@ -1772,7 +1918,7 @@ fn the_earth_like_water_cycle() {
     }
     println!(
         "{}: efficiency {efficiency:.3}, available {available:.2} W m-2, \
-         L<E> {latent:.2} W m-2 ({:.2} mm/day), surface light {light:.4} \
+         limited {limited} band-steps, L<E> {latent:.2} W m-2 ({:.2} mm/day), surface light {light:.4} \
          (capped: {capped}), Hadley edge {hadley:.2} deg \
          (clamped: {clamps:?}), annual mean flux equator {flux_equator:.2} deg",
         name(r, placement),

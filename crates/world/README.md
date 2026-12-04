@@ -30,6 +30,16 @@ object.
   `relief.height` of one body, in metres **above sea level**, and its sea
   mask `relief.sea` (see below), and the metres of its volcanoes pass per
   cell (`cones`, in memory only, never stored in the world).
+- `build(state, seed, grid, body, keyframe, engine)`: the whole flow of
+  one planet keyframe to its `World` (the relief, then the climate steps,
+  seasonal fields, precipitation and class, then the surface layers) and
+  its notes: the codes of non-fatal outcomes
+  (`world.climate.no-zonal-profile`, `.temperature-out-of-range`,
+  `.no-water-cycle`, `.precipitation-clamped`, then
+  `world.surface.no-plants`, `.no-outlet`), in that order. A caller (the
+  CLI, later the server) adds only the cache, the store and the export
+  around it, and stores the notes with the world (the `MGWORLD` codec of
+  `adapters`): nothing recomputes them on a cache hit.
 
 ## Fixtures
 
@@ -172,15 +182,15 @@ rest:
 | `climate.koppen` | Köppen-Geiger class, 1 to 30, 0 on the sea, `u8` |
 
 A step temperature outside 20 to 4300 K is
-`ClimateError::TemperatureOutOfRange`, never clamped; the CLI reports it
-as a note and keeps the relief. See [the surface temperature
+`ClimateError::TemperatureOutOfRange`, never clamped; `build` keeps the
+relief and returns it as a note. See [the surface temperature
 page](../../docs/science/surface-temperature.md#the-stored-range).
 
 The precipitation range tops at the wettest calendar month on record,
 9300 mm at Cherrapunji, July 1861 (WMO-No. 168), as a flux: 65 535 steps
 over it. A value past the top is clamped to it, and
 `precipitation_fields` returns the number of cells where that happened
-(`ClimateError::PrecipitationClamped`, which the CLI reports as a note).
+(`ClimateError::PrecipitationClamped`, which `build` returns as a note).
 
 `ENGINE_VERSION` is 8: it adds the surface layers (W4b: liquid, snow
 season, material, vegetation). 7 stored the seasonal statistics and the
@@ -228,8 +238,9 @@ page](../../docs/science/surface-layers.md#in-the-app).
 
 ## Error codes
 
-`WorldError` and `ReliefError` display a code with named parameters
-([format](../timeline/README.md#error-codes)).
+`WorldError`, `ReliefError` and `ClimateError` display a code with named
+parameters ([format](../timeline/README.md#error-codes)). `BuildError`,
+the error of `build`, displays the code of the error it wraps.
 
 | Code | Parameters | When |
 | --- | --- | --- |
@@ -244,7 +255,7 @@ page](../../docs/science/surface-layers.md#in-the-app).
 | `world.climate.unknown-ice-edge` | | The ice edge is of a kind the map does not know; fatal |
 | `world.climate.no-water-cycle` | | The keyframe publishes no water cycle, so no precipitation is laid |
 | `world.climate.precipitation-clamped` | `cells` | Precipitation was clamped to the stored range on this many cells |
-| `world.climate.temperature-out-of-range` | `cell`, `kelvin` | A cell's step temperature is outside 20 to 4300 K or not a number; the CLI keeps the relief and reports it as a note |
+| `world.climate.temperature-out-of-range` | `cell`, `kelvin` | A cell's step temperature is outside 20 to 4300 K or not a number; `build` keeps the relief and returns it as a note |
 | `world.surface.no-surface` | | The body has no solid surface |
 | `world.surface.no-plants` | | A water cycle on a world without plants; a note |
 | `world.surface.no-outlet` | | A water cycle with no sea for the rivers; a note |
@@ -254,8 +265,8 @@ page](../../docs/science/surface-layers.md#in-the-app).
 
 ## Ports
 
-`TimelineSource` (read a body's keyframes and events up to a date) comes
-with W2; `ReliefSource` (imported relief) with track T9.
+None: the caller passes a body's state (`timeline::PlanetState`) in. An
+imported-relief port (`ReliefSource`) is planned with track T9.
 
 ## Dependencies
 

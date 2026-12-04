@@ -149,7 +149,7 @@ map-generator [--root PATH] [--cache-budget SIZE] world --body BODY --out DIR
 | `--cell-km KM` | The grid's cell size in km, finite and above 0. Default 15 |
 | `--field CODE` | The field to project: `relief.height` (default), `relief.sea` (the sea mask), `climate.temperature.mean`, `climate.temperature.warmest`, `climate.temperature.coldest` (K), `climate.sea-ice` (0 or 1), or `climate.precipitation.mean`, `climate.precipitation.wettest`, `climate.precipitation.driest` (kg m⁻² s⁻¹), `climate.precipitation.summer-mean`, `.summer-driest`, `.summer-wettest`, `.winter-driest`, `.winter-wettest` (the half-years, same unit), `climate.summer` (0 or 1), `climate.warm-season` (days above 10 °C) `climate.koppen` (Köppen-Geiger class, 1-30, 0 on the sea), `surface.liquid` (the sea's liquid: 0 land, 1 water, 2 hydrocarbons, 3 nitrogen, 4 lava), `surface.material` (0 sea, 1 ice, 2 regolith, 3 rock, 4 soil, 5 salt, 6 sand), `surface.snow-season` (days of snow cover) or `surface.vegetation` (cover, 0-1). The surface fields exist only for a body with a surface (the liquid and the material also without a zonal climate; the snow season needs a water cycle, the vegetation also a living biosphere). The climate fields exist only for a body with a zonal climate; the precipitation fields and the class only when its keyframe also carries a water cycle; the half-year fields and the class also need the temperatures in range. The summary of `climate.koppen` also carries a `labels` array, `[value, "Af"]`, naming each class; `surface.material` and `surface.liquid` carry one too |
 | `--width PIXELS` | The PNG width, even and above 0; the height is half. Default 2048 |
-| `--root PATH` | The store's root directory. Default `map-generator-store` |
+| `--root PATH` | The store's root directory. Default `$XDG_DATA_HOME/map-generator` when `XDG_DATA_HOME` is an absolute path, else `~/.local/share/map-generator` (`map-generator-store` in the working directory when there is no home), so every working directory shares one store |
 | `--cache-budget SIZE` | The cache budget in bytes, with `KiB`, `MiB`, `GiB` or `TiB`. Default 2 GiB. SI suffixes (`MB`) are refused |
 
 The height of a world without a sea (no liquid, a liquid other than
@@ -170,17 +170,31 @@ is not a body part is refused before the system is drawn
 (`world.relief.no-surface`). Multiple-star systems (#585) will name their
 stars `A`, `B`… with no change to the flag.
 
-The first run stores the inputs, then caches the timelines and the
-world; a second run with the same flags reads both from the cache and
-writes the same bytes. After each run, the eviction deletes every cache
-entry of another engine version (a cache is never migrated), then the
-least recently used ones until the cache fits the budget.
+With `--seed`, the first run stores the inputs, then caches the
+timelines and the world; a second run with the same flags reads both
+from the cache and writes the same bytes. Without `--seed`, the run
+writes its files to `--out` but adds nothing to the store: each run draws a
+new system, and keeping them all would fill the store with systems never
+asked for again. Rerun with the printed `--seed N` to keep one. After
+each run, the eviction deletes every cache entry of another engine
+version (a cache is never migrated), then the least recently used ones
+until the cache fits the budget.
+
+The command builds the world with `world::build` (see the [world
+crate](../world/README.md)) and only adds the store, the caches, the
+eviction and the export around it. The notes `world::build` returns are
+stored with the world in its cache entry (and in the exported `.world`):
+a cache hit prints them as read back, never recomputed.
+
+A store under the old default (`map-generator-store` in the working
+directory) is not moved: pass `--root map-generator-store` to keep using
+it, or move it to the new default path.
 
 It prints a JSON summary on stdout:
 
 | Field | Meaning |
 | --- | --- |
-| `system` | The system's id in the store (16 hex digits) |
+| `system` | The system's id (16 hex digits): the stored system's for these inputs, else the id it gets once stored; a drawn seed is not stored, rerun with its `--seed` to store it under this id |
 | `body` | The full designation |
 | `keyframe` | The index of the present keyframe in the body's timeline |
 | `grid` | The grid's subdivision count |
@@ -189,7 +203,7 @@ It prints a JSON summary on stdout:
 | `evicted` | How many cache entries the eviction removed |
 | `world`, `png` | The files written |
 | `ramp` | The PNG's legend: the stops of its colour ramp, each `[value, [r, g, b]]` in the field's unit (kelvin for a temperature), linear between stops and clamped at the ends |
-| `notes` | Codes of non-fatal outcomes, empty when none: `world.climate.no-zonal-profile` when the body has no zonal climate (a tidally locked rotator; a body with no surface fails earlier with `world.relief.no-surface`), so the world holds the relief only and a `climate.*` `--field` is refused; `world.climate.temperature-out-of-range: cell=…, kelvin=…` when a step temperature leaves the stored 20 to 4300 K range (a runaway greenhouse past the hottest published surface) or is not a number, with the same outcome: the relief is kept, no temperature field is stored; `world.climate.no-water-cycle` when the keyframe carries no water cycle, so no precipitation field is stored (the temperature fields are); `world.climate.precipitation-clamped: cells=…` when a step's precipitation passed the stored range's top (9300 mm a month) and was clamped to it. The precipitation fields are stored even when the temperature left its range. `world.surface.no-plants` when a water cycle meets no plants (no vegetation field), `world.surface.no-outlet` when it has no sea for its rivers to reach. A cache hit repeats the notes |
+| `notes` | Codes of non-fatal outcomes, empty when none: `world.climate.no-zonal-profile` when the body has no zonal climate (a tidally locked rotator; a body with no surface fails earlier with `world.relief.no-surface`), so the world holds the relief only and a `climate.*` `--field` is refused; `world.climate.temperature-out-of-range: cell=…, kelvin=…` when a step temperature leaves the stored 20 to 4300 K range (a runaway greenhouse past the hottest published surface) or is not a number, with the same outcome: the relief is kept, no temperature field is stored; `world.climate.no-water-cycle` when the keyframe carries no water cycle, so no precipitation field is stored (the temperature fields are); `world.climate.precipitation-clamped: cells=…` when a step's precipitation passed the stored range's top (9300 mm a month) and was clamped to it. The precipitation fields are stored even when the temperature left its range. `world.surface.no-plants` when a water cycle meets no plants (no vegetation field), `world.surface.no-outlet` when it has no sea for its rivers to reach. A cache hit prints the notes stored with the world, the same as the run that built it |
 
 Map planet c of seed 15, which has surface water with engine 4:
 

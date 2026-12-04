@@ -22,12 +22,10 @@ pub struct WorldKey {
 /// Where the stored systems live.
 pub trait SystemRepository {
     type Error: std::error::Error;
+    /// Writes `system` under its id, replacing what that id held: give a
+    /// new system the id [`crate::resolve`] returns.
     fn put(&self, system: &StoredSystem) -> Result<(), Self::Error>;
     fn get(&self, id: SystemId) -> Result<Option<StoredSystem>, Self::Error>;
-    /// The ids, sorted.
-    fn list(&self) -> Result<Vec<SystemId>, Self::Error>;
-    /// Whether the system existed.
-    fn remove(&self, id: SystemId) -> Result<bool, Self::Error>;
 }
 
 /// Where the timelines of a system are cached, per engine version.

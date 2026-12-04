@@ -26,6 +26,7 @@ fn preview(name: &str, rank: u32, state: &PlanetState) {
     let exported = export(
         &out,
         &world,
+        &[],
         "0000000000000000".parse().unwrap(),
         &id,
         WIDTH,

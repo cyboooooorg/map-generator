@@ -135,11 +135,31 @@ Hadley edge and the evaporation and P - E by band and month, published as
 `e_s >= p_s` everywhere) and recorded as
 `planet.surface.zonal.water{,.hadley-edge,.hadley-edge.clamped,
 .hadley-edge.capped,.flux-equator,.surface-light,.efficiency,.available,
-.capped,.clamped}`: one `.hadley-edge.clamped` node per input the Hadley
-law clamped, `.hadley-edge.capped` when the pole capped it, and on every
-cycle `.capped` (whether the evaporation cap scaled E) and `.clamped` (the
-number of band-months raised to P = 0). The flux equator's node holds the
+.capped,.clamped}`: one `.hadley-edge.clamped` node per input the
+Hadley law clamped, `.hadley-edge.capped` when the pole capped it, and on
+every cycle `.capped` (whether the evaporation cap scaled E) and
+`.clamped` (the number of band-months raised to P = 0). Since engine 19
+every cycle also has `.water.bounded` (the number of band-steps where the
+ocean's divergence took all of `A`, bounded at 0), a cause of
+`.available`. Since engine 22 it also has `.water.limited` (the number of
+band-steps where the bulk formula bounded E below the Penman share), a cause
+of `.capped`, `.clamped` and the water node.
+The flux equator's node holds the
 annual mean latitude, the trace having no list value.
+
+Since engine 21 `state_of` publishes the surface's terrain
+(`planet::terrain`, `Surface::terrain`): one unit over the whole surface,
+what last renewed it and its age, recorded as
+`planet.terrain.{renewal,age,share}`. A liquid cycle under a stagnant lid
+(air of 0.01 bar or more over water, hydrocarbons or nitrogen) ages it by
+Titan's law; otherwise the regime does: plates at the ocean floor's mean
+64.2 Myr, episodic at the middle of Venus's 0.3 to 0.8 Ga, a heat pipe at
+the middle of Io's 0 to 1 Myr, and a stagnant lid at the planet's age,
+shortened over an ice crust by the ice lid's share of its internal heat
+flux (`science::surface_age`, [impact craters](../../docs/science/impact-craters.md#where-it-departs-from-the-science)).
+The volatile ice and the tidal episode of legacy's units are not ported
+yet: the first needs the climate's frost cover published, the second a
+moon (T2).
 
 `SystemError` (`error.rs`) is the error type of the engine, `non_exhaustive`;
 it wraps `ContractError` and the host errors of `science::stellar`.
@@ -173,33 +193,42 @@ variant that carries a
 
 - `INPUTS_SCHEMA` versions the shape of the stored `Inputs`. The inputs
   are the only stored truth.
-- `ENGINE_VERSION` (17 since the zonal water cycle publishes its available
-  energy, #933; 16 since the upper atmosphere's radiative-convective
-  equilibrium runs over the settled climate and the surface settles under
-  it, #852; 15 since a giant drawn in Jupiter masses turns into Earth
-  masses with science's ratio of the IAU mass parameters, 317.83, #920;
-  14 since the table of stellar spectra carries the ultraviolet measured
-  on nearby dwarfs and the measured Sun is TSIS-1 HSRS v2, #877; 13
-  since a layer cut from an equation of state names its phase, a field
-  of the timelines and no drawn value changed, #868;
-  12 since the shortwave lays ozone in every layer of
-  its column and refits the cloud albedo, its albedo lit by diffuse
-  light and its new fluxes by a direct beam, #851; 11 since a planet's
-  zonal climate publishes its water cycle, #798; 9 and 10 were reserved
-  for #851 and #852, which landed after 11: unused; 8 since each gas of
-  the air takes its heat capacity at the temperature where it is used,
-  from the NIST-JANAF tables, #828; 7 made the wet balance start from
-  the last root and the condense search stop at 0.01 K; 6 made the
-  surface publish its zonal and seasonal climate; 5 carried the planet
-  chain to the model, 4 classified the draw and drew spins from the
-  trial seed, 3 was the 1071 d end of compact chains) is bumped
-  whenever a timeline or a world could change for the same inputs; it
-  invalidates the caches, which are never migrated.
+- `ENGINE_VERSION` (23 since the infrared lays an air's ozone on Earth's
+  global-mean shape, RFMIP's weighted sites, and the clouds' infrared
+  emissivity is refitted to 0.845 under it, #878; 22 since the water cycle's
+  evaporation is bounded by the bulk formula and `AVAILABLE_SHARE` is
+  refit to 0.579, #937; 21 since a
+  planet's surface publishes its terrain unit, #957; 19 since the water cycle's
+  available energy loses the divergence of the ocean's share of the transport
+  inside the Hadley cell and `AVAILABLE_SHARE` is refit to 0.5015, #943; 18
+  since the zonal water cycle publishes its available energy, #933; 17 since the
+  clouds' infrared emissivity is refitted to 0.847 under the settled upper
+  atmosphere, #916; 16 since the upper atmosphere's radiative-convective
+  equilibrium runs over the settled climate and the surface settles under it,
+  #852; 15 since a giant drawn in Jupiter masses turns into Earth masses with
+  science's ratio of the IAU mass parameters, 317.83, #920; 14 since the table
+  of stellar spectra carries the ultraviolet measured on nearby dwarfs and the
+  measured Sun is TSIS-1 HSRS v2, #877; 13 since a layer cut from an equation of
+  state names its phase, a field of the timelines and no drawn value changed,
+  #868; 12 since the shortwave lays ozone in every layer of its column and
+  refits the cloud albedo, its albedo lit by diffuse light and its new fluxes by
+  a direct beam, #851; 11 since a planet's zonal climate publishes its water
+  cycle, #798; 9 and 10 were reserved for #851 and #852, which landed after 11:
+  unused; 20 never used, #957 took 21 first and #937 22; 8 since each gas of
+  the air takes its heat capacity at the temperature
+  where it is used, from the NIST-JANAF tables, #828; 7 made the wet balance
+  start from the last root and the condense search stop at 0.01 K; 6 made the
+  surface publish its zonal and seasonal climate; 5 carried the planet chain to
+  the model, 4 classified the draw and drew spins from the trial seed, 3 was the
+  1071 d end of compact chains) is bumped whenever a timeline or a world could
+  change for the same inputs; it invalidates the caches, which are never
+  migrated.
 
 ## Ports
 
-`EnvironmentSource` (the galactic place and birth cluster) arrives with
-the external events track (T6, #608).
+None yet. A port for the galactic place and birth cluster
+(`EnvironmentSource`) is planned with the external events track
+(T6, #608).
 
 ## Dependencies
 

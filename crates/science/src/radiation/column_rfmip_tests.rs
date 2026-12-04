@@ -86,7 +86,7 @@ const HALOCARBON_EQUIVALENTS_PPT: [[f64; 2]; 3] = [
 /// Calibration: how far the light [`Ground::sent`] takes the air to send
 /// down to RFMIP's grey grounds (an air at the ground's temperature)
 /// exceeds what the air sends down, in the outgoing infrared of the
-/// field: 0.0968 W/m², measured by
+/// field: 0.0956 W/m² (0.0968 before #878), measured by
 /// `the_grounds_reflection_bound_is_within_its_calibration` (the
 /// double-precision sum from the ground up), rounded up. A term of the
 /// field test's tolerance (`docs/science/radiative-transfer.md`, "The

@@ -30,14 +30,6 @@ pub struct Engines {
 }
 
 impl CacheKey {
-    /// The engine version that produced the entry.
-    pub fn engine(&self) -> EngineVersion {
-        match self {
-            CacheKey::Timelines { engine, .. } => *engine,
-            CacheKey::World(key) => key.engine,
-        }
-    }
-
     /// Whether the entry was made by the engines `current`: timelines
     /// depend on the system engine, worlds on both.
     pub fn is_current(&self, current: Engines) -> bool {

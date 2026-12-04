@@ -1,8 +1,8 @@
 //! Tests of the upper atmosphere's radiative-convective equilibrium
-//! ([`solve_rce`]) on Earth's column (Wiki study 46 §§ 2, 4 and 9): its
-//! balance, its convective floor, its stratopause against RFMIP's global
-//! mean, the heat its cloud screen sends down, its warm start, its
-//! failures.
+//! ([`solve_rce`]) on Earth's column (Wiki study 46 §§ 2, 4 and 9, study
+//! 54): its balance, its convective floor, its stratopause and lower
+//! stratosphere against RFMIP's global mean, the heat its cloud screen
+//! sends down, its warm start, its failures.
 
 use std::sync::OnceLock;
 
@@ -55,20 +55,50 @@ const ONE_HPA_BAR: f64 = 1e-3;
 /// [`RFMIP_GLOBAL_1_HPA_K`], 5 K: the user's choice of 2026-12-01, on the
 /// scale of Wiki study 46 § 4's departure from the standard atmosphere in
 /// the lower stratosphere (5 to 10 K), kept when the target moved to
-/// RFMIP (2026-12-02). Earth's settled loop gives 264.47 K after #877,
-/// 2.29 K over the target, inside by 2.71 K (its first pass, 262.60 K);
-/// the agreement holds open errors of opposite sign (ozone's shape #878,
-/// methane's water #879, the shortwave deficit #880, study 46 § 10). The
-/// departure at 0.1 bar (205.51 K, 11.2 K under the U.S. Standard,
-/// accepted by the user on 2026-12-02) is documented, not asserted.
+/// RFMIP (2026-12-02). Earth's settled loop gives 262.58 K after #878,
+/// 0.40 K over the target, inside by 4.60 K (its first pass, 260.80 K;
+/// 264.47 K settled before, on the U.S. Standard's 45° N ozone, Wiki
+/// study 55 § 3); two open errors remain: methane's water #879 (+0.7 K)
+/// warms the column, and LBLRTM's
+/// net −0.72 K/day on ERA-Interim's temperatures (about −3 K) lies in the
+/// target (study 46 § 10). The shortwave deficit § 10 also counted, #880,
+/// was the RFMIP field's (Wiki study 52). The lower stratosphere is
+/// held to RFMIP's mean too ([`LOWER_STRATOSPHERE_WINDOW_K`]).
 ///
 /// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".
 const STRATOPAUSE_WINDOW_K: f64 = 5.0;
 
+/// Source: the global-mean temperature at 0.1 bar of RFMIP's 100
+/// present-day sites, 205.59 K (Pincus et al. 2016, GMD 9, 3447; read the
+/// same way as [`RFMIP_GLOBAL_1_HPA_K`], each site interpolated linearly in
+/// ln p and weighted by its `profile_weight`, from
+/// `crates/science/data/rfmip-longwave.tsv`; Wiki study 54 § 1). The
+/// U.S. Standard Atmosphere's 216.7 K is a 45° N profile, 11.1 K warmer.
+const RFMIP_GLOBAL_0_1_BAR_K: f64 = 205.59;
+
+/// Definition: 0.1 bar, the lower stratosphere's level of the test.
+const LOWER_STRATOSPHERE_BAR: f64 = 0.1;
+
+/// Calibration: how far, K, Earth's equilibrium may lie from
+/// [`RFMIP_GLOBAL_0_1_BAR_K`], 3.5 K (2026-12-04, Wiki study 54 § 3): it
+/// holds Earth on both loops with the largest change an open issue was
+/// measured to bring, RFMIP's ozone shape of #878, now in the code (Wiki
+/// study 55 § 3). On this test's loop (heating fixed on the skin
+/// column): 203.29 K settled (2.30 K under; 205.52 K before #878). On
+/// `system`'s loop (heating recomputed each pass): 202.49 K (3.10 K
+/// under, 0.40 K to spare; 204.76 K before). The 45° N reference's
+/// 11.1 K falls outside. At 0.01 bar the column is 4.0 K under RFMIP's
+/// 228.49 K on this test's loop (4.4 K on `system`'s), a departure documented and not asserted (the diffuse light
+/// #954, the shortwave under LBLRTM #955, studies 54 and 55).
+///
+/// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".
+const LOWER_STRATOSPHERE_WINDOW_K: f64 = 3.5;
+
 /// Calibration: the most outer passes the balance test lets Earth's loop
 /// take to settle, each radiating the water of the last one's profile, a
-/// margin over what was measured: after #877 (2026-12-02) Earth settles
-/// in four (7 iterations from the skin, then 4, 1 and 0).
+/// margin over what was measured: after #878 (2026-12-04) Earth settles
+/// in four (6 iterations from the skin, then 4, 1 and 0; 7 from the skin
+/// before).
 const SETTLING_PASSES: usize = 6;
 
 /// Definition: an iteration cap too small for any equilibrium to
@@ -280,6 +310,17 @@ fn earths_stratopause_is_rfmips_global_mean() {
     assert!(
         (t - RFMIP_GLOBAL_1_HPA_K).abs() <= STRATOPAUSE_WINDOW_K,
         "{t} K at 1 hPa against {RFMIP_GLOBAL_1_HPA_K} K"
+    );
+}
+
+/// Earth's lower stratosphere is RFMIP's global mean at 0.1 bar, not the
+/// U.S. Standard Atmosphere's 45° N profile (Wiki study 54 § 1).
+#[test]
+fn earths_lower_stratosphere_is_rfmips_global_mean() {
+    let t = settled().0.at(LOWER_STRATOSPHERE_BAR);
+    assert!(
+        (t - RFMIP_GLOBAL_0_1_BAR_K).abs() <= LOWER_STRATOSPHERE_WINDOW_K,
+        "{t} K at 0.1 bar against {RFMIP_GLOBAL_0_1_BAR_K} K"
     );
 }
 

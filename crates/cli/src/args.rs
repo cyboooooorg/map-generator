@@ -1,6 +1,7 @@
 //! The command line: the flags, and their one conversion to `Inputs`.
 
 use std::collections::BTreeMap;
+use std::ffi::OsString;
 use std::path::PathBuf;
 
 use adapters::{CrossSectionStyle, FsStore};
@@ -33,6 +34,10 @@ pub enum Command {
     System(SystemCommand),
     /// Build the world of one planet of a system, export it as a world
     /// file and a PNG, and print a JSON summary.
+    ///
+    /// With `--seed`, the system, its timelines and the world are kept in
+    /// the store under `--root`. Without it, the run adds nothing to it: rerun
+    /// with the printed seed to keep the system.
     World(WorldCommand),
 }
 
@@ -131,8 +136,8 @@ pub fn parse_archetype(text: &str) -> Result<(ArchetypeId, u32), String> {
 /// its cache may grow.
 #[derive(clap::Args, Debug)]
 pub struct GlobalArgs {
-    /// The store's root directory.
-    #[arg(long, global = true, default_value = "map-generator-store")]
+    /// The store's root directory, per user rather than per working directory.
+    #[arg(long, global = true, default_value_os_t = default_root())]
     pub root: PathBuf,
     /// The cache budget: bytes with an optional IEC suffix (KiB, MiB, GiB,
     /// TiB), default 2 GiB.
@@ -152,6 +157,25 @@ impl GlobalArgs {
     pub fn store(&self) -> FsStore {
         FsStore::new(self.root.clone(), self.cache_budget)
     }
+}
+
+/// The store's root when `--root` is omitted, from the environment.
+fn default_root() -> PathBuf {
+    data_root(std::env::var_os("XDG_DATA_HOME"), std::env::home_dir())
+}
+
+/// `$XDG_DATA_HOME/map-generator`, else `$HOME/.local/share/map-generator`,
+/// else the relative `map-generator-store`. The XDG spec ignores a relative
+/// (or empty) `XDG_DATA_HOME`.
+fn data_root(xdg_data_home: Option<OsString>, home: Option<PathBuf>) -> PathBuf {
+    xdg_data_home
+        .map(PathBuf::from)
+        .filter(|dir| dir.is_absolute())
+        .or_else(|| home.map(|home| home.join(".local/share")))
+        .map_or_else(
+            || PathBuf::from("map-generator-store"),
+            |dir| dir.join("map-generator"),
+        )
 }
 
 /// Parses a size: a whole number of bytes with an optional IEC suffix
@@ -470,8 +494,31 @@ mod tests {
     #[test]
     fn global_options_default() {
         let cli = Cli::try_parse_from(["map-generator", "system"]).unwrap();
-        assert_eq!(cli.global.root, PathBuf::from("map-generator-store"));
+        // Wiring only: the paths are checked on `data_root`.
+        assert_eq!(cli.global.root, default_root());
         assert_eq!(cli.global.cache_budget, catalogue::DEFAULT_BUDGET);
+    }
+
+    #[test]
+    fn the_default_root_is_per_user_not_per_directory() {
+        let home = || Some(PathBuf::from("/home/u"));
+        let xdg = |dir: &str| Some(OsString::from(dir));
+        assert_eq!(
+            data_root(None, home()),
+            PathBuf::from("/home/u/.local/share/map-generator")
+        );
+        assert_eq!(
+            data_root(xdg("/data"), home()),
+            PathBuf::from("/data/map-generator")
+        );
+        // A relative or empty XDG_DATA_HOME is ignored, as the spec says.
+        for ignored in ["", "data"] {
+            assert_eq!(
+                data_root(xdg(ignored), home()),
+                PathBuf::from("/home/u/.local/share/map-generator")
+            );
+        }
+        assert_eq!(data_root(None, None), PathBuf::from("map-generator-store"));
     }
 
     #[test]

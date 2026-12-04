@@ -1,10 +1,11 @@
-//! The map generator: turns one keyframe or event state of one body,
-//! read through its `TimelineSource` port, into a world on the
+//! The map generator: turns one keyframe or event state of one body
+//! (a `timeline::PlanetState` its caller passes in) into a world on the
 //! cube-sphere simulation grid.
 //!
 //! It spatializes the global state and never feeds anything back into the
 //! system engine. It never reads the kind of the central object.
 
+pub mod build;
 pub mod climate;
 pub mod error;
 pub mod fields;
@@ -34,6 +35,7 @@ use timeline::EngineVersion;
 /// season, the material and the vegetation (W4b, #862).
 pub const ENGINE_VERSION: EngineVersion = EngineVersion(8);
 
+pub use build::{BuildError, build};
 pub use error::WorldError;
 pub use fields::{Field, FieldId, Storage, Values, World};
 pub use grid::{DEFAULT_CELL, Grid, MAX_CELLS, MAX_N};

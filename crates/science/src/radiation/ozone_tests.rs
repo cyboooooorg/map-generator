@@ -163,31 +163,91 @@ fn an_air_without_oxygen_holds_no_ozone() {
     }
 }
 
-/// Source: the ozone column of the U.S. Standard profile, 346 DU (study
-/// 34 integrated libRadtran's `afglus.dat`, `docs/science/ozone.md`,
-/// "Where ozone comes from"), at its surface, 1.013 bar.
-const AFGL_US_COLUMN: (f64, f64) = (1.013, 346.0);
+/// Source: the weighted ozone column of RFMIP's 100 present-day sites,
+/// 293.9 DU (Pincus et al. 2016, GMD 9, 3447; each site's column from
+/// `crates/science/data/rfmip-longwave.tsv` integrated linear in `ln p`
+/// and weighted by its `profile_weight`, as the tier-3
+/// `column::rfmip_tests` print it; study 54 § 1's 294.6 DU came from an
+/// earlier integration), laid from [`GLOBAL_OZONE`]'s first row,
+/// 1.013 bar.
+const RFMIP_GLOBAL_COLUMN: (f64, f64) = (1.013, 293.9);
 
-/// Calibration: how far [`AFGL_US_OZONE`]'s own column (342.9 DU) may
-/// lie from [`AFGL_US_COLUMN`] (−0.89 %), relative: 1 %, a chosen bound
-/// for its 42 rows to 80 km (the file runs to 120 km), its four digits
-/// and study 34's integration of the file's own number densities; no
-/// source gives the error of such a truncation (`docs/science/ozone.md`,
-/// calibration 5).
-const AFGL_COLUMN_TOLERANCE: f64 = 0.01;
+/// Calibration: how far [`GLOBAL_OZONE`]'s own column (294.40 DU) may lie
+/// from [`RFMIP_GLOBAL_COLUMN`] (+0.17 %), relative: 1 %, a chosen bound
+/// for the sites read at the table's 42 pressures, its four digits and
+/// the sites' own surfaces (the bound the U.S. Standard shape's test
+/// took before #878); no source gives the error of such a reading
+/// (`docs/science/ozone.md`, calibration 5).
+const GLOBAL_COLUMN_TOLERANCE: f64 = 0.01;
 
+/// The global shape holds RFMIP's weighted column: reading the sites at
+/// 42 pressures keeps the ozone they hold (Wiki study 55 § 1).
 #[test]
-fn the_afgl_shape_holds_the_us_standard_column() {
-    let (surface, column) = AFGL_US_COLUMN;
+fn the_global_shape_holds_rfmips_column() {
+    let (surface, column) = RFMIP_GLOBAL_COLUMN;
     let own = dobson_column(
-        |p| afgl_mixing_ratio(p) * p,
+        |p| shape_mixing_ratio(p) * p,
         surface,
         crate::constants::STANDARD_GRAVITY.0,
     );
     assert!(
-        (own / column - 1.0).abs() < AFGL_COLUMN_TOLERANCE,
+        (own / column - 1.0).abs() < GLOBAL_COLUMN_TOLERANCE,
         "{own} DU against {column}"
     );
+}
+
+/// The field [`GLOBAL_OZONE`] is read from: RFMIP's 100 present-day sites
+/// (`crates/science/data/RFMIP.md`), each an `S` row (its weight third)
+/// followed by its `L` rows (pressure in Pa second, ozone in mol/mol
+/// fifth), from the surface up.
+const RFMIP_FIELD: &str = include_str!("../../data/rfmip-longwave.tsv");
+
+/// Definition: how far a row of [`GLOBAL_OZONE`] may lie from the mean it
+/// rounds, relative: half a unit of its fifth significant digit over a
+/// mantissa of at least 1, 5e-5.
+const TABLE_ROUNDING: f64 = 5e-5;
+
+/// A site's ozone at `p_bar`: linear in `ln p` between its levels, held
+/// at its ends, as Wiki study 55 § 1 reads it.
+fn site_ozone(levels: &[(f64, f64)], p_bar: f64) -> f64 {
+    let (first, last) = (levels[0], levels[levels.len() - 1]);
+    if p_bar >= first.0 {
+        return first.1;
+    }
+    if p_bar <= last.0 {
+        return last.1;
+    }
+    let i = levels.partition_point(|l| l.0 > p_bar);
+    let (a, b) = (levels[i - 1], levels[i]);
+    a.1 + (p_bar / a.0).ln() / (b.0 / a.0).ln() * (b.1 - a.1)
+}
+
+/// Every row of [`GLOBAL_OZONE`] is the `profile_weight` mean of RFMIP's
+/// sites at its pressure (Wiki study 55 § 1), so that a typo in one row,
+/// which the column test cannot see, fails, and the table can be built
+/// again from the field.
+#[test]
+fn the_global_shape_is_rfmips_weighted_sites() {
+    let mut sites: Vec<(f64, Vec<(f64, f64)>)> = Vec::new();
+    for line in RFMIP_FIELD.lines() {
+        let f: Vec<&str> = line.split('\t').collect();
+        match f[0] {
+            "S" => sites.push((f[2].parse().expect("a weight"), Vec::new())),
+            "L" => sites.last_mut().expect("a site before its levels").1.push((
+                f[1].parse::<f64>().expect("a pressure") / PASCALS_PER_BAR,
+                f[4].parse().expect("an ozone mixing ratio"),
+            )),
+            _ => {}
+        }
+    }
+    assert_eq!(sites.len(), 100);
+    for &(p, row) in &GLOBAL_OZONE {
+        let mean: f64 = sites.iter().map(|(w, l)| w * site_ozone(l, p)).sum();
+        assert!(
+            (row / mean - 1.0).abs() < TABLE_ROUNDING,
+            "{p} bar: the table holds {row}, the sites {mean}"
+        );
+    }
 }
 
 #[test]

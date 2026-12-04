@@ -74,23 +74,6 @@ fn a_png_decodes_to_its_size_and_colours() {
 }
 
 #[test]
-fn write_png_stages_then_leaves_only_the_file() {
-    let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("out").join("map.png");
-    let raster = Raster {
-        width: 2,
-        height: 1,
-        values: vec![0.0, 1.0],
-    };
-    adapters::write_png(&path, &raster, &Ramp::grey(0.0, 1.0)).unwrap();
-    assert_eq!(
-        std::fs::read(&path).unwrap(),
-        encode_png(&raster, &Ramp::grey(0.0, 1.0))
-    );
-    assert!(!path.with_extension("png.tmp").exists());
-}
-
-#[test]
 fn the_dry_ramp_has_no_blue() {
     // A display choice (see `Ramp::dry`): no stop or blend is bluish.
     for step in 0..=72 {

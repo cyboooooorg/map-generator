@@ -18,11 +18,14 @@ use super::draws::{Drawn, LABELS, draw, life_draw, snowball_draw};
 use super::interior::InteriorError;
 use super::life::{Living, living};
 use super::settled::{enveloped, settled_on};
+use super::terrain::terrain;
 use crate::archetype;
 use crate::spin;
 use crate::{Placement, SystemError, Trial};
 use science::energy_balance::insolation::Seasons;
-use science::energy_balance::moisture::{AVAILABLE_SHARE, WaterInputs, hadley_edge, water_cycle};
+use science::energy_balance::moisture::{
+    AVAILABLE_SHARE, TRANSFER_VELOCITY, WaterInputs, hadley_edge, ocean_transport, water_cycle,
+};
 use science::energy_balance::seasonal::seasonal;
 use science::orbit::mean_flux_factor;
 use science::outgassing::column_mass;
@@ -31,7 +34,7 @@ use science::units::{
 };
 use timeline::{
     Bulk, Code, Composition, Gas, InteriorProfile, Layer, LiquidKind, PlanetClass, PlanetState,
-    Provenance, RadialSamples, Spin, Surface, SurfaceLiquid, Terrain, Trace, Traced, ZonalClimate,
+    Provenance, RadialSamples, Spin, Surface, SurfaceLiquid, Trace, Traced, ZonalClimate,
 };
 
 /// Where the chain's rotation comes from (B3).
@@ -260,7 +263,7 @@ pub(super) fn state_of(
             atmosphere: Some(climate.atmosphere.clone()),
             climate: climate.global.clone(),
             liquid: liquid(climate, &ground.water, &bulk, trace)?,
-            terrain: Terrain { units: Vec::new() },
+            terrain: terrain(bare, climate, trace)?,
             life: living.life.expect("a climate has a life node"),
             zonal,
         }),
@@ -370,6 +373,14 @@ fn zonal_of(
                 Second::from(*spin.rotation_period.value()),
                 Second::from(*orbit.period.value()),
             );
+            let transport = ocean_transport(
+                &profile,
+                ocean,
+                inputs.extent.edge,
+                Pascal::from(surface_pressure),
+                &inputs.air,
+                hadley.latitude,
+            );
             water_cycle(&WaterInputs {
                 profile: &profile,
                 ocean,
@@ -379,6 +390,8 @@ fn zonal_of(
                 surface_light: inputs.surface_light,
                 insolation: inputs.annual.q,
                 hadley: hadley.latitude,
+                ocean_transport: &transport,
+                transfer_velocity: TRANSFER_VELOCITY,
             })
             .map(|water| WaterCycle { hadley, water })
         })

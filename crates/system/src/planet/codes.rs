@@ -206,6 +206,16 @@ pub(crate) const WATER_KEPT_FRACTION: &str = "planet.water.kept-fraction";
 /// Tectonic regime: heat pipe, stagnant lid, plates or episodic, from the
 /// internal heat flux, the mass and the water kept.
 pub(crate) const REGIME: &str = "planet.regime";
+/// What last renewed the surface's terrain unit (`planet::terrain`): a
+/// liquid cycle, the regime, or an ice lid or the formation under a
+/// stagnant lid, from the nodes its rule read.
+pub(crate) const TERRAIN_RENEWAL: &str = "planet.terrain.renewal";
+/// Age of the terrain unit, Ga: the renewal's sourced age, or its law's
+/// (`science::surface_age`), from the renewal and the nodes the law read.
+pub(crate) const TERRAIN_AGE: &str = "planet.terrain.age";
+/// Share of the surface the terrain unit covers: the whole of it, one
+/// unit per surface.
+pub(crate) const TERRAIN_SHARE: &str = "planet.terrain.share";
 /// Volcanic intensity the snowball chance reads, from 0 to 1: the law of
 /// `science::relief::volcanoes` at the internal heat flux, scaled by
 /// `LID_SHARE / MOBILE_SHARE` under a stagnant lid. Derived from the
@@ -475,8 +485,8 @@ pub(crate) const ZONAL_PROFILE: &str = "planet.surface.zonal.profile";
 /// P - E by band and month and the Hadley edge, from the seasonal
 /// profile, the surface pressure, the ocean share, the surface light, the
 /// Hadley edge, the flux equator (which shapes P - E through the Hadley
-/// weight), the efficiency, the available energy, and the cap and clamp
-/// nodes. Recorded for a planet whose surface has air over a water sea
+/// weight), the efficiency, the available energy, the bounded and limited
+/// counts, and the cap and clamp nodes. Recorded for a planet whose surface has air over a water sea
 /// where some band can evaporate.
 pub(crate) const ZONAL_WATER: &str = "planet.surface.zonal.water";
 /// The poleward edge of the Hadley cell, degrees
@@ -511,17 +521,31 @@ pub(crate) const ZONAL_WATER_SURFACE_LIGHT: &str = "planet.surface.zonal.water.s
 /// mass).
 pub(crate) const ZONAL_WATER_EFFICIENCY: &str = "planet.surface.zonal.water.efficiency";
 /// The energy available for evaporation, W m-2, the global annual mean
-/// of `AVAILABLE_SHARE` times the absorbed sunlight, from the seasonal
-/// profile.
+/// of `AVAILABLE_SHARE` times the absorbed sunlight less the divergence
+/// of the ocean's heat transport, bounded at 0, from the seasonal
+/// profile, the Hadley edge, the ocean share, the ice edge, the surface
+/// pressure, the dry gases' weights and the bound.
 pub(crate) const ZONAL_WATER_AVAILABLE: &str = "planet.surface.zonal.water.available";
+/// The number of band-steps that evaporate where the ocean's divergence
+/// passed the available share of the sunlight and `A` was bounded at 0
+/// (a band past boiling, where nothing evaporates, is not counted), from the
+/// seasonal profile, the Hadley edge, the ocean share, the ice edge, the
+/// surface pressure and the dry gases' weights. Recorded on every water
+/// cycle.
+pub(crate) const ZONAL_WATER_BOUNDED: &str = "planet.surface.zonal.water.bounded";
+/// The number of band-steps where the bulk formula (`evaporation_limit`)
+/// bounded `E` below the Penman share, from the seasonal profile, the
+/// surface pressure, the dry gases' weights, the efficiency and the
+/// available energy. Recorded on every water cycle.
+pub(crate) const ZONAL_WATER_LIMITED: &str = "planet.surface.zonal.water.limited";
 /// Whether the evaporation cap scaled E (the global annual latent heat
-/// past the surface's light), from the surface light, the efficiency and
-/// the available energy. Recorded on every water cycle.
+/// past the surface's light), from the surface light, the efficiency, the
+/// available energy and the `limited` count. Recorded on every water cycle.
 pub(crate) const ZONAL_WATER_CAPPED: &str = "planet.surface.zonal.water.capped";
 /// The number of band-steps where P would be negative and E was raised to
 /// P = 0, from the seasonal profile, the surface pressure, the Hadley
-/// edge, the flux equator, the efficiency, the available energy and the
-/// cap. Recorded on every water cycle.
+/// edge, the flux equator, the efficiency, the available energy, the
+/// `limited` count and the cap. Recorded on every water cycle.
 pub(crate) const ZONAL_WATER_CLAMPED: &str = "planet.surface.zonal.water.clamped";
 /// What life has made of the planet (`timeline::Biosphere`), from the
 /// liquid (or, without one, the climate's state), the age and the life

@@ -501,8 +501,8 @@ cloud-top pressure (Rossow & Schiffer 1999, §6a and Table 4), that is
 2005). ISCCP's mean visible optical thickness 3.8 and its empirical
 $\tau_{ir} = \tau/2$ (same paper, §5) give the emissivity of the mean
 depth, $\varepsilon = 1 - e^{-1.66\,\tau_{ir}}$ = 0.957. The column
-takes 0.848 instead (`CLOUD_EMISSIVITY`), a calibration on CERES's
-longwave cloud effect (issue #705, "Where it departs", *Cloud
+takes 0.845 instead (`CLOUD_EMISSIVITY`), a calibration on CERES's
+longwave cloud effect (issues #705, #916 and #878, "Where it departs", *Cloud
 emissivity*): with 0.957 its clouds took 29.03 W/m² from the air of
 CERES's years against CERES's 25.7.
 
@@ -709,7 +709,7 @@ the climate's loop that calls it is part 2 of #852.
   pass). Any end but `settled` and `skipped` restores the
   climate found before the loop, so a planet the loop cannot settle keeps
   the skin's temperature rather than a half-settled profile (a guard, not
-  a fix: #850 and #916 stay open). The passes and the end are recorded, for
+  a fix: #850 stays open). The passes and the end are recorded, for
   every end, as `planet.climate.upper.passes` and
   `planet.climate.upper.end`. On a settled end the state (temperate,
   runaway, snowball...) is derived again on the climate the loop settles
@@ -719,41 +719,73 @@ the climate's loop that calls it is part 2 of #852.
   column once the loop has run.
 
 Earth at 288 K with diffuse light, its loop let settle (measured
-after #877, in `science`'s test, which repeats the equilibrium from the
+after #878, under `CLOUD_EMISSIVITY` 0.845, in
+`science`'s test, which repeats the equilibrium from the
 last profile until one takes no step, not `system`'s loop): the solve
-from the skin column takes seven iterations, then each repeat starts from
+from the skin column takes six iterations, then each repeat starts from
 the last one's profile and radiates its water, and the repeats take 4, 1
 and 0 iterations. `system`'s loop, with its own stop, settles Earth in 4
-passes (census). Against the U.S. Standard Atmosphere
-(AFGL `afglus.dat`) and, at 1 hPa, RFMIP's global mean (262.18 K,
-study 46 § 10):
+passes (census). Against the global mean of RFMIP's 100 present-day
+sites (each site interpolated linearly in `ln p`, then weighted by its
+`profile_weight`; Pincus et al. 2016; study 46 § 10 at 1 hPa, Wiki
+study 54 § 1 below) and the U.S. Standard Atmosphere (AFGL
+`afglus.dat`), a 45° N profile:
 
-| Pressure (bar) | Settled (K) | First pass (K) | U.S. Standard (K) | Departure, settled (K) |
-| --- | --- | --- | --- | --- |
-| 0.001 | 264.47 | 262.60 | 270.6 | −6.1 (+2.3 from RFMIP's) |
-| 0.010 | 220.50 | 217.79 | 227.9 | −7.4 |
-| 0.100 | 205.51 | 202.55 | 216.7 | −11.2 |
+| Pressure (bar) | Settled (K) | First pass (K) | RFMIP global mean (K) | U.S. Standard (K) | Departure from RFMIP, settled (K) |
+| --- | --- | --- | --- | --- | --- |
+| 0.001 | 262.58 | 260.80 | 262.18 | 270.6 | +0.4 |
+| 0.010 | 224.47 | 222.01 | 228.49 | 227.9 | −4.0 |
+| 0.100 | 203.29 | 200.49 | 205.59 | 216.7 | −2.3 |
 
-Settled, the tropopause is at 0.258 bar, 211.97 K, and the cold point
-at 0.0915 bar, 205.47 K (first pass: 212.67 K and 202.50 K). The first
+Settled, the tropopause is at 0.258 bar, 210.91 K, and the cold point
+at 0.1027 bar, 203.26 K (first pass: 211.45 K and 200.47 K). Before
+Earth's ozone took RFMIP's global-mean shape (#878, Wiki study 55), the
+first pass took seven iterations and the settled column gave 264.47,
+220.50 and 205.52 K, the tropopause at 211.97 K and the cold point at
+0.0915 bar, 205.47 K. The first
 pass radiates the skin's water, not its own profile's, and does not
 balance its heating (the balance test settles the loop first). Before
 the model Sun took TSIS-1's ultraviolet (#877), the first pass took six
 iterations and gave 275.32, 223.33 and 203.45 K, the tropopause at
 213.06 K and the cold point at 0.1027 bar, 203.44 K.
 
-The stratopause is held to RFMIP's global mean (the test's target since
-2026-12-02, `STRATOPAUSE_WINDOW_K` below); the U.S. Standard Atmosphere's
-270.6 K is a 45° N profile. The settled lower stratosphere is 11.2 K
-under the U.S. Standard at 0.1 bar, outside the 5 to 10 K study 46 § 7 expects
-of a single global-mean column: the column is a global mean under a
-cloud screen at the global mean cover, colder than the observed mean
-where the observed tropical cold point is colder still. The user
-accepted the departure on 2026-12-01, at 13.2 K on the first pass
-before #877, and on 2026-12-02 at 11.2 K settled (7.4 K at 0.01 bar);
-it is not asserted. The probe's 13.8 K (study 46 § 9) used the beam
-and no cloud in the sunlight; the diffuse light and the cloud
-reflection moved it to 13.2, and #877's Sun to 14.2 on the first pass.
+The stratopause and the lower stratosphere are held to RFMIP's global
+mean (`STRATOPAUSE_WINDOW_K` and `LOWER_STRATOSPHERE_WINDOW_K` below).
+Read against the U.S. Standard, the lower stratosphere looked 11.2 K cold
+at 0.1 bar (accepted by the user on 2026-12-01 and 2026-12-02); RFMIP's
+global mean is 11.1 K colder than the 45° N profile there, and the
+settled column lies 2.3 K under it (0.1 K before #878; study 54 § 1;
+study 40's RFMIP
+mean, interpolated differently, gives 205.6 K at 0.102 bar, below). The
+emission-weighted mean, `(mean of T⁴)^¼`, is 0.5 to 0.9 K warmer
+(206.47 K at 0.1 bar); the tests keep the mean of T.
+
+At 0.01 bar the settled column is 4.0 K under RFMIP (8.0 K before
+issue #878), a departure, documented and not asserted. Wiki study 54
+(§§ 2-3) settled it again one change at a time:
+
+- *Ozone's shape, +4.0 K, done by #878.* The column laid the U.S.
+  Standard's ozone (`afglus`) scaled to 300 DU: 5.94 ppmv at 10.27 hPa,
+  against RFMIP's global 7.69 ppmv there (RFMIP's own column is
+  294.6 DU). RFMIP's weighted shape at 300 DU settles 0.01 bar at
+  224.47 K, 0.1 bar 2.2 K colder (203.28 K) and 1 hPa 1.9 K colder
+  (262.58 K): the column lays it since #878 (Wiki study 55,
+  [ozone.md](ozone.md), calibration 5).
+- *Diffuse light, +1.7 K.* The sunlight integrated over the sunlit
+  hemisphere (24 beam cosines) instead of diffuse light settles 0.01 bar
+  1.6 to 1.7 K warmer, 0.1 bar 0.8 K warmer, 1 hPa 0.25 K warmer:
+  right at 1 hPa (study 46 § 10), it shades the layers deeper in the
+  Hartley band. Issue #954.
+- *About −2.3 K left*, closed by two estimates at the settled column's
+  damping of about 0.095 K/day per K at 10 hPa (measured in the probes):
+  the code heats RFMIP's 8.8-10.9 hPa layer 4 % under LBLRTM (2.324
+  against 2.419 K/day, about −1.0 K; issue #955), and LBLRTM's net on
+  RFMIP's observed temperatures is −0.145 K/day at 9.84 hPa (about
+  −1.5 K, the observed layer lying over its radiative equilibrium).
+
+The cloud screen is not a cause: the mean of a clear and an overcast
+column, weighted by the cover (0.682), settles within 0.03 K of the
+single column from 0.2 bar to 1 hPa (study 54 § 3).
 
 #### Calibrations of the equilibrium
 
@@ -872,12 +904,30 @@ port takes.
     departure from the standard atmosphere, 5 to 10 K. That scale is the
     lower stratosphere's, applied here at 1 hPa, where § 4 found the
     upper stratosphere right: it is a choice, not a measured error of
-    the column at 1 hPa. Earth's settled loop gives 264.47 K, 2.29 K
-    from the target (its first pass 262.60 K); open errors of opposite
-    sign remain (ozone's shape #878, methane's water #879, the shortwave
-    deficit #880; study 46 § 10).
+    the column at 1 hPa. Earth's settled loop gives 262.58 K, 0.40 K
+    from the target (its first pass 260.80 K; 264.47 K before #878 laid
+    Earth's ozone in RFMIP's global shape); two open errors remain:
+    methane's water #879 (+0.7 K) warms the column, and LBLRTM's net
+    −0.72 K/day on
+    ERA-Interim's temperatures (about −3 K) lies in the target (study 46
+    § 10). The shortwave deficit § 10 also counted (#880) was the RFMIP
+    field's, not the column's (Wiki study 52).
     Searched and not found: a stated accuracy for a single global-mean
     column's stratopause.
+  - `LOWER_STRATOSPHERE_WINDOW_K` = 3.5 (`rce_tests`): how far Earth's
+    0.1 bar may lie from RFMIP's global mean, 205.59 K (study 54 § 1).
+    Chosen on 2026-12-04 (the user left the value to the session): it
+    holds Earth on both loops with the largest change an open issue was
+    measured to bring, RFMIP's ozone shape of #878 (study 54 § 3), now in
+    the code (study 55 § 3, the 0.845 refit included). On the test's
+    loop, the heating fixed on the skin column: 203.29 K (2.30 K under;
+    205.52 K before #878). On `system`'s loop, the heating recomputed
+    each pass: 202.49 K (3.10 K under, 0.40 K to spare; 204.76 K
+    before). A
+    reference off by the 11.1 K of the 45° N profile falls outside.
+    Searched and not found: a stated accuracy
+    for a single global-mean column's lower stratosphere (study 46 § 7's
+    5 to 10 K is an expectation, against the U.S. Standard).
 
 ### The shortwave half: the Bond albedo
 
@@ -1064,16 +1114,26 @@ diffuse streams.
   - The heating is checked against LBLRTM on RFMIP's field at present
     day, each site lit at its own zenith angle (study 46, § 1). The
     app's own figures, with ozone's cross-sections at each site's
-    temperatures: the mean absolute error above 200 hPa is 0.223 K/day,
-    and the layer around 1 hPa is 9.4 % below LBLRTM
-    (`the_heating_above_200_hpa_follows_line_by_line` prints them; 0.243
-    and −10.5 % with ozone at 223 K, 0.426 and +15.0 % before #877 gave
-    the table's Sun TSIS-1's ultraviolet).
-  - That +15 % (before #877) was the sum of two errors of opposite sign, which study
-    46's probe measured on the same layer: under the measured Sun
-    (TSIS-1) it was 9.8 % under LBLRTM, an error of the model not
-    identified, and the model Sun, with 31 % more light in ozone's
-    Hartley band, raised it by 27.7 %, to +15.3 %.
+    temperatures and the field's top piece cut (below): the mean
+    absolute error above 200 hPa is 0.079 K/day, and the layer around 1
+    hPa is 0.45 % over LBLRTM
+    (`the_heating_above_200_hpa_follows_line_by_line` prints them).
+  - *The field's top piece.* RFMIP's top level lies at 0.01 Pa and the
+    next at 20 Pa, 3.3 decades apart. The shortwave lays a piece's ozone
+    as the mean of its two levels' per unit `ln p` times its span, which
+    across that one piece lays 7.4 times the ozone of RFMIP's top layer,
+    1.46 times RFMIP's ozone above 0.956 hPa, and shaded the stratopause:
+    the layer read 9.4 % under LBLRTM, and the mean error 0.223 K/day
+    (Wiki study 52, issue #880). The test cuts that piece into
+    `TOP_PIECE_LEVELS` more levels even in `ln p`, each row and its
+    ozone interpolated linearly in `ln p`. The engine's columns are even
+    in `ln p`: under an upper profile (20 levels per decade) the same
+    rule errs by about 0.1 % per piece; the albedo's column (3 per
+    decade) lays 4.9 % too much per piece, and its top piece takes the
+    rest of the whole column, so its total is exact. No output of the
+    engine changed (study 52 § 5).
+  - The +15 % before #877 was the model Sun's 31 % more light in
+    ozone's Hartley band (study 46 § 1) on top of that artefact.
   - The radiative-convective equilibrium of #852 reads the fluxes: its
     heating of each level and the albedo of the loop's passes.
 
@@ -1384,24 +1444,28 @@ reasons above).
 (`the_heating_above_200_hpa_follows_line_by_line`) holds the column's
 global-mean heating above 200 hPa, on RFMIP's field, against LBLRTM's
 (Pincus et al. 2020's published means). Its three bounds are
-calibrations, set against study 46 § 1's measured departures, not
-fitted on the column:
+calibrations, set against Wiki study 52's measured departures (#880),
+not fitted on the column; the user's decision of 2026-12-04, which
+tightened them from 0.6 K/day, +25 % and −15 %, set on the field's
+artefact (study 46 § 1):
 
-- `HEATING_MAE_K_DAY`, 0.6 K/day on the mean absolute error over the 29
+- `HEATING_MAE_K_DAY`, 0.15 K/day on the mean absolute error over the 29
   layers (the top one, above 0.2 hPa, left out: there the two
-  line-by-line codes differ by a factor of 2.7). The study's probe
-  measured 0.448 K/day under the model Sun, with the beam approximated
-  by depths scaled to the slant, and 0.203 under TSIS-1. The app
-  measured 0.426, 0.243 since #877 corrected the table's ultraviolet,
-  and 0.223 with ozone at the sites' temperatures (#852).
-- `STRATOPAUSE_OVER`, +25 % on the layer from 0.956 to 1.345 hPa. The
-  probe measured +15.3 % under the model Sun, the model Sun raising the
-  layer by 27.7 % over its value under TSIS-1. The app measured +15.0 %,
-  −10.5 % since #877, and −9.4 % with ozone at the sites' temperatures
-  (#852), 5.6 points above `STRATOPAUSE_UNDER`.
-- `STRATOPAUSE_UNDER`, −15 % on the same layer. The probe measured
-  −9.8 % under TSIS-1, a deficit not explained, so that the column
-  under a measured Sun still passes.
+  line-by-line codes differ by a factor of 2.7). The column measures
+  0.079 K/day with the field's top piece cut, 0.223 uncut; RFM-DISORT
+  is 0.066 from LBLRTM (study 46 § 1). The bound is about twice the
+  measurement.
+- `STRATOPAUSE_OVER` and `STRATOPAUSE_UNDER`, 5 % each way on the layer
+  from 0.956 to 1.345 hPa. The column measures +0.45 %. Three known
+  departures, of either sign, each under 4 %: the field's layer holds
+  3.6 % more ozone than RFMIP's (its layers moved to the levels and
+  laid back), which can raise the heating by at most that share; O₂'s
+  Herzberg continuum, which LBLRTM computes and the column lacks
+  (−0.4 %, study 52 § 3); and the two line-by-line codes' spread
+  (RFM-DISORT −0.5 %, study 46 § 1).
+- `TOP_PIECE_LEVELS`, 8: the levels the test adds inside the field's
+  top piece (9 sub-pieces); 32 moves the 1 hPa layer by 0.2 % (study 52
+  § 4).
 
 Searched and not found: a published bound on a band model's
 stratospheric shortwave heating against line-by-line.
@@ -1534,7 +1598,7 @@ reads the forcings, never the central object's kind).
    profiles](planet-atmospheres.md#runaway-surfaces-past-the-published-profiles-study-41-775)).
    In each bin,
    the lines of CO₂, water, methane, ozone and N₂O (eight $g$-points
-   each, overlapped at random; ozone laid out on Earth's AFGL shape, see
+   each, overlapped at random; ozone laid out on Earth's global-mean shape, see
    [ozone.md](ozone.md); N₂O in the tests' airs only, #737), the
    water and CO₂ continua, and the collision-induced pairs of CO₂, N₂, O₂
    and methane (HITRAN's CIA files, one optical depth per bin growing as
@@ -1672,14 +1736,18 @@ the Bond albedo are there too (change 2b-2).
   - *The model Sun's ultraviolet.* The table's Sun put 31 % more light
     in ozone's Hartley band than the measured one. Study 46 (§ 1) found
     it raised the stratopause's heating by 27.7 %, from 9.8 % under
-    LBLRTM under the measured Sun (an error of the model not identified)
-    to 15.3 % over it; the app's own figure was +15.0 %. Since #877 the
-    table carries TSIS-1's ultraviolet (study 47): the 1 hPa layer heats
-    at 8.150 K/day against LBLRTM's 9.107 (−10.5 %), and the mean error
-    over the 29 layers above 200 hPa fell from 0.426 to 0.243 K/day; with
-    ozone at the sites' temperatures (#852) the layer heats at 8.248
-    K/day (−9.4 %) and the mean error is 0.223 K/day. The
-    10 % left under the measured Sun is #880.
+    LBLRTM under the measured Sun (since found to be the field's, study
+    52) to 15.3 % over it; the app's own figure was +15.0 %. Since #877 the
+    table carries TSIS-1's ultraviolet (study 47). The 10 % left
+    under the measured Sun was the RFMIP field's ozone across its top
+    piece, not the column's (Wiki study 52, #880; "The fluxes at every
+    level" above).
+  - *No O₂ in the ultraviolet.* O₂'s Herzberg continuum (measured at
+    195-241 nm by Cheung et al. 1986) is not in the column; LBLRTM
+    computes it (`O2HERZ`). On RFMIP's field it would add 0.037 K/day in
+    the layer around 1 hPa and 0.079 in the 0.200-0.384 hPa layer (Wiki
+    study 52, § 3, a Beer-law probe); more in an air richer in O₂ or
+    poorer in ozone. Issue #945.
   - *The albedo's grid stops at 1 % of the surface pressure.* The levels
     stop there, as before: the air above is folded into the top piece.
     Heating above it needs levels higher up (#852).
@@ -1711,7 +1779,8 @@ the Bond albedo are there too (change 2b-2).
   constant since #806, see below), the one checked
   against Goldblatt et al.'s 282 W/m², holds no ozone by definition
   (`EARTH_PLATEAU_OZONE`, a `Definition:`), as their pure water
-  atmosphere holds none; Earth's 300 DU lower it to 289.356 W/m². It
+  atmosphere holds none; Earth's 300 DU lower it to 289.356 W/m² (on
+  the U.S. Standard's ozone shape, before #878, #970). It
   also holds Earth's N₂, O₂ and CO₂, which theirs does not: varying its
   CO₂ and N₂ moves it by under 3 %
   (`the_plateau_ignores_co2_and_nitrogen`). The floor at the body's own
@@ -1783,10 +1852,12 @@ the Bond albedo are there too (change 2b-2).
   O₂'s near-infrared bands.
 - **The cloud's water, the deck and the haze.** These are calibrations,
   not laws. What was searched and not found:
-  - *Cloud emissivity* (`CLOUD_EMISSIVITY`, 0.848, #705's longwave
-    part, decided by the user on 2026-11-27 for study 36's second pull
-    request). Fitted so that the clouds' longwave effect (the clear sky
-    less the all-sky) of the column of CERES's years is CERES's 25.7 W/m²
+  - *Cloud emissivity* (`CLOUD_EMISSIVITY`, 0.845 since #878, decided
+    by the user on 2026-12-04; 0.847 from #916, decided on 2026-12-03;
+    0.848 from #705's longwave part, decided on
+    2026-11-27 for study 36's second pull request). Fitted so that the
+    clouds' longwave effect (the clear sky less the all-sky) of the
+    column of CERES's years is CERES's 25.7 W/m²
     (Loeb et al. 2020's clear sky of the same air without its clouds,
     which is what a column computes; 28.0 against the cloud-free scenes):
     Earth's measured air at 288 K, 389 ppm of CO₂, 1803 ppb of methane,
@@ -1795,8 +1866,25 @@ the Bond albedo are there too (change 2b-2).
     The effect is linear in the emissivity: 29.028 W/m² under ISCCP's
     0.957 gives 0.8475, rounded up to 0.848, which gives 25.71 W/m²
     (the tier-1 test `earths_clouds_take_what_ceres_measures` holds it in
-    25.7 to 28.0). That is the emissivity of an infrared depth of 1.13,
-    a visible 2.27 by ISCCP's ratio, against ISCCP's mean 3.8. Why
+    25.7 to 28.0). That was on the column held at the skin. Since #916
+    the column takes the upper atmosphere it settles to under its own
+    light (the equilibrium of #852, surface held at 288 K, lit again by
+    `upper_shortwave` at each pass as the climate's loop lights it, from
+    the skin column until a pass takes no step: tropopause 0.256 bar and
+    212.8 K, cold point 0.091 bar and 205.2 K): there the effect is
+    25.757 W/m²
+    at 0.848 and the ratio gives 0.8461, which the equilibrium, where
+    the emissivity weighs the cloud, gives back on its own profile;
+    rounded up, 0.847 gives 25.726 W/m². The clear sky of that column
+    moves from 259.61 to 259.33 W/m². Since #878 Earth's ozone takes
+    RFMIP's global-mean shape, which sends out more under a clear sky
+    (259.87 W/m²) and settles a colder stratosphere (tropopause 0.256
+    bar and 211.7 K, cold point 0.091 bar and 203.3 K): the effect is
+    25.787 W/m² at 0.847, the ratio gives 0.8441 and the equilibrium
+    0.8442 on its own profile; rounded up, 0.845 gives 25.726 W/m²
+    (0.8441 gives 25.698, under CERES's). 0.845 is the emissivity of an
+    infrared depth of 1.12, a visible 2.25 by ISCCP's ratio, against
+    ISCCP's mean 3.8. Why
     ISCCP's clouds in a mean column take more than CERES measures was
     not found (study 32); its candidate, that the mean emissivity of
     clouds spread over optical depths, thin cirrus among them, is under
@@ -1805,10 +1893,13 @@ the Bond albedo are there too (change 2b-2).
     so the fit takes the emissivity, a longwave-only constant, and
     `CLOUD_ALBEDO`'s fit does not move. Searched and not found: a global
     mean emissivity of a single cloud layer for a one-column model. The
-    fit reads the single column's profile above the clouds, which track
-    T11 (issue #757) will change (the stratosphere, the lapse rate
-    aloft, the cold trap's water): `CLOUD_EMISSIVITY` is refitted then,
-    by the same method.
+    fit reads the column's profile above the clouds and its humidity
+    aloft: `CLOUD_EMISSIVITY` is refitted by the same method when they
+    change (issue #680). `CLOUD_ALBEDO` was checked under the settled
+    equilibrium and kept (#916): on its own fit's air Earth's Bond albedo
+    moves from 0.29294 to 0.29304. With the global-mean ozone shape
+    (#878), `earth_keeps_its_bond_albedo` gives 0.29295 (0.29294 before):
+    kept.
   - *Cloud cover.* The cover is $RH^{0.25}\,(1 - e^{-p_{H_2O}/p_c})$ with
     $p_c$ = 0.01 bar. The $RH^{0.25}$ factor is Xu & Randall's (1996)
     cloudiness, as coded in NCEP's physics; their second factor, a
@@ -2010,10 +2101,16 @@ the Bond albedo are there too (change 2b-2).
     the same at every level, upward (the air neither emits nor absorbs
     there; the cloud's layer takes what the screen stops). The tail adds
     nothing to the Λ diagonal the equilibrium divides by.
-  - *The lower stratosphere.* Earth's settled equilibrium is 11.2 K
-    under the U.S. Standard Atmosphere at 0.1 bar (the first pass 14.2
-    K, 13.2 K before #877), outside the 5 to 10 K of study 46 § 7;
-    accepted by the user on 2026-12-01 and 2026-12-02, not asserted.
+  - *The lower stratosphere.* Earth's settled equilibrium is 4.0 K
+    under RFMIP's global mean at 0.01 bar (224.47 against 228.49 K),
+    not asserted: the diffuse light (+1.7 K, #954) and about −2.3 K that
+    the code's 4 % under LBLRTM (#955) and LBLRTM's own imbalance close
+    (Wiki study 54); ozone's 45° N shape (+4.0 K) went with #878 (study
+    55). At 0.1 bar it lies 2.3 K under RFMIP's mean on the test's loop
+    (3.1 K on `system`'s, which recomputes the heating each pass),
+    asserted; the
+    11.2 K accepted on 2026-12-01 and 2026-12-02 were the 45° N
+    reference's.
 - **The methane anti-greenhouse.** The share of the star's light that the
   methane of the stratosphere absorbs, `methane::stratospheric_share`,
   takes its near-infrared half-saturation, `CH4_NEAR_IR_HALF_BAR`, from a
@@ -2376,9 +2473,10 @@ where the sources give at most 1.88. On RFMIP's 100 profiles with all
 its gases but the halocarbons, the column gives 263.90 W/m² against
 LBLRTM's 263.20 with them (0.39 W/m² for the halocarbons): there it is
 right (over a black ground; over RFMIP's grey grounds it gives
-262.934, against the line-by-line codes' 263.429 without the
-halocarbons, below). The single column, not the radiation code, is
-dark. The cloud refits of #705 do not touch a clear sky. Study 40
+263.300 since #878, 262.934 before, against the line-by-line codes'
+263.429 without the halocarbons, below). The single column, not the
+radiation code, is dark. The cloud refits of #705 do not touch a clear
+sky. Study 40
 (below) found the stratosphere's heat is not the cause, and the user
 decided on 2026-11-27 to hold the radiation on RFMIP's field instead
 and to leave the single column's profile to track T11, "the climate
@@ -2388,19 +2486,22 @@ column's upper atmosphere" (issue #757, with #750 and #752).
 `column::rfmip_tests::the_columns_clear_sky_is_the_line_by_line_codes_on_rfmips_field`
 runs the column's radiation on RFMIP's 100 present-day profiles, each
 at its own temperatures and water, its ozone column laid out on the
-AFGL shape the app uses (`OzoneProfile`, not RFMIP's own profile), with
+global-mean shape the app uses (`OzoneProfile`, RFMIP's weighted mean
+since #878, not each site's own profile), with
 RFMIP's CO₂, methane, N₂O and O₂ (the column of
 `crates/science/data/RFMIP.md`), each over its own ground: grey, at
 RFMIP's surface temperature and emissivity (0.98), the air at the
 surface at RFMIP's lowest level's temperature. Weighted by the sites'
-weights it gives 262.934 W/m². The column has no halocarbons, so the
+weights it gives 263.300 W/m² (262.934 on the U.S. Standard's ozone
+shape, before #878). The column has no halocarbons, so the
 reference is RFMIP's "PI HCs" experiment (12): present day with the
 halocarbons at their pre-industrial amounts. The five line-by-line
 codes of Pincus et al. (2020; their published fluxes, source 122) give
 262.4495 (ARTS 2.3), 263.5135 (GRTCODE), 263.7986 (RFM-DISORT),
 263.7139 (LBLRTM 12.8) and 263.6705 W/m² (4A/OP 1.5): a mean of
-263.429, sample standard deviation 0.557. The column is 0.495 W/m²
-(0.19 %) under their mean, 0.780 under LBLRTM's, 0.485 over ARTS's.
+263.429, sample standard deviation 0.557. The column is 0.129 W/m²
+(0.05 %) under their mean, 0.414 under LBLRTM's, 0.851 over ARTS's
+(0.495, 0.780 under and 0.485 over before #878).
 LBLRTM's ESGF files (source 121, weighted by `tools/rfmip-shortwave`)
 give 263.2287 for present day and 263.7138 for "PI HCs", its own
 `p1-f1` values; RTE-RRTMGP-181204's give 263.2301 and 263.6449.
@@ -2415,14 +2516,15 @@ What changed in the column, measured on the field, W/m²:
 | Grey ground, reflecting an air at the ground's temperature | 262.925 |
 | The same, reflecting the light the air sends down (double-precision sum from the ground up) | 262.828 |
 | The test: the grey ground's bound, each site's ozone column integrated linear in `ln p` (293.9 DU on average, 294.6 before) | 262.934 |
+| The same, the ozone laid on RFMIP's global-mean shape (#878) | 263.300 |
 
 The column sums its radiation to space and does not hold the light the
 air sends down, so the grey ground reflects that of an air at the
 ground's temperature (`Ground`, in `column.rs`), an upper bound: the
 real air is colder and sends down less. The heavy test
 `the_grounds_reflection_bound_is_within_its_calibration` measures the
-bound's excess with a double-precision sum from the ground up: 0.0968
-W/m² on the field.
+bound's excess with a double-precision sum from the ground up: 0.0956
+W/m² on the field (0.0968 before #878).
 
 *The user's decision (2026-11-27).* The tolerance of this test is a
 calibration built from what remains uncertain in the test's inputs,
@@ -2444,7 +2546,8 @@ within the sum of three terms of the line-by-line codes' mean
   lists, line shapes and continua; the column's HITRAN2024 and MT_CKD
   4.3 are one more such set.
 - **The ground's reflection**, 0.1 W/m² (`REFLECTION_BOUND_W_M2`): the
-  bound's measured excess, 0.0968, rounded up; the heavy test holds it.
+  bound's measured excess, 0.0956 (0.0968 before #878), rounded up;
+  the heavy test holds it.
 - **The pre-industrial halocarbons** that "PI HCs" keeps and the column
   lacks: at most 0.043 W/m². Their removal is linear in their amounts
   (the optically thin expressions of Ramaswamy et al. 2001, Table 6.2,
@@ -2537,7 +2640,9 @@ under a 214.4 K skin (the test's 214.51 K moves each by about
   the air of CERES's years (389 ppm, 1803 ppb, 324.2 ppb, 300 DU) and
   30.72 at 280 ppm without methane or N₂O; since #705's longwave refit
   (`CLOUD_EMISSIVITY` 0.848, *Cloud emissivity* above) it is 25.71 on
-  the first.
+  the first; since #916's refit under the settled upper atmosphere
+  (0.847) it is 25.726 on that air's settled column, and since #878's
+  refit under the global-mean ozone shape (0.845) 25.726 again.
   Splitting the clouds into ISCCP's four types
   (Rossow & Schiffer 1999, Table 4) does not help: placed at their top pressures
   they give 42.9 W/m², at their top temperatures 36.3 W/m². Why ISCCP's
@@ -3108,6 +3213,26 @@ until it is re-measured. Solved on system engine 8 (#828).
      and options A and B measured; § 4: the slow settling and the excess
      read in σ; §§ 5 and 6: the hot Earth and the stop 2f),
      <https://github.com/cyboooooorg/map-generator/wiki/49-rce-loop-convergence>.
+130. Wiki study 52, "Why the shortwave heated RFMIP's 1 hPa layer 10 %
+     under LBLRTM" (issue #880; § 3: O₂'s Herzberg continuum; § 4: the
+     field's top piece, measured),
+     <https://github.com/cyboooooorg/map-generator/wiki/52-shortwave-stratopause-rfmip>.
+131. Cheung, A. S.-C., Yoshino, K., Parkinson, W. H., Guberman, S. L.,
+     Freeman, D. E. 1986, "Absorption cross section measurements of
+     oxygen in the wavelength region 195-241 nm of the Herzberg
+     continuum", *Planet. Space Sci.* 34, 1007,
+     doi:10.1016/0032-0633(86)90011-5. Its data through the MPI-Mainz
+     atlas (Keller-Rudek et al. 2013, *Earth Syst. Sci. Data* 5, 365,
+     doi:10.5194/essd-5-365-2013), in study 52's probe only.
+132. Wiki study 54, "Why Earth's lower stratosphere was 7 to 11 K cold"
+     (issue #909; § 1: RFMIP's global mean at 0.1 and 0.01 bar; § 2:
+     the 10 hPa budget against LBLRTM; § 3: ozone's shape, the diffuse
+     light and the cloud screen settled again),
+     <https://github.com/cyboooooorg/map-generator/wiki/54-lower-stratosphere-rfmip>.
+133. Wiki study 55, "Earth's ozone in a global-mean shape" (issue #878;
+     § 1: the shape from RFMIP's weighted sites; § 2: what the other
+     airs take; § 3: what it moves),
+     <https://github.com/cyboooooorg/map-generator/wiki/55-ozone-global-shape>.
 
 ## See also
 

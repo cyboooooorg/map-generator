@@ -373,8 +373,12 @@ fn mean(values: impl Iterator<Item = f64>) -> f64 {
     sum / n as f64
 }
 
+/// Definition: no ocean transport, the model of study 44.
+const NO_OCEAN: [WattPerSquareMetre; ZONAL_EDGES] = [WattPerSquareMetre(0.0); ZONAL_EDGES];
+
 /// The inputs of study 44's Earth check on `profile`, 1 atm of Earth's
-/// dry air, `Φ_w = 30°`, the whole light at the surface.
+/// dry air, `Φ_w = 30°`, the whole light at the surface, no ocean
+/// transport.
 fn inputs(profile: &Profile, available_share: f64) -> WaterInputs<'_> {
     WaterInputs {
         profile,
@@ -385,6 +389,8 @@ fn inputs(profile: &Profile, available_share: f64) -> WaterInputs<'_> {
         surface_light: fraction(1.0),
         insolation: WattPerSquareMetre(EARTH_Q),
         hadley: degrees(EARTH_HADLEY),
+        ocean_transport: &NO_OCEAN,
+        transfer_velocity: f64::INFINITY,
     }
 }
 
@@ -408,17 +414,25 @@ fn earth_profile() -> Profile {
     let obliquity = degrees(EARTH_TILT);
     let ins = AnnualInsolation::new(obliquity);
     let mean = Kelvin(EARTH_MEAN);
-    let extent: IceExtent = annual.extent(mean, &ins);
     seasonal(
         &annual,
         &ins,
-        &extent,
+        &earth_extent(),
         &Seasons::new(obliquity, fraction(0.0), Radian(0.0)),
         &[EARTH_Q],
         fraction(OCEAN),
         Columns::of(&EARTH_AIR, STANDARD_GRAVITY, mean),
         mean,
         earth_year(),
+    )
+}
+
+/// The annual ice of [`earth_profile`]: Earth's law inputs, the edge at
+/// 288 K.
+fn earth_extent() -> IceExtent {
+    earth_annual(0.0).extent(
+        Kelvin(EARTH_MEAN),
+        &AnnualInsolation::new(degrees(EARTH_TILT)),
     )
 }
 
@@ -872,14 +886,25 @@ fn snowball_runs_on_the_ice_curve() {
     assert_conserves(&water);
 }
 
+/// Study 44's inputs on `profile` with Earth's `F_O` (`ocean`).
+fn with_ocean<'a>(profile: &'a Profile, ocean: &'a [WattPerSquareMetre]) -> WaterInputs<'a> {
+    WaterInputs {
+        ocean_transport: ocean,
+        transfer_velocity: TRANSFER_VELOCITY,
+        ..inputs(profile, AVAILABLE_SHARE.get())
+    }
+}
+
 /// [`AVAILABLE_SHARE`] gives Earth's 80 W m⁻² of latent heat in the model
-/// that runs, where the study's own share (122.1 / 239.6, 0.510) does not
-/// (81.6); on that seasonal profile every step's `P − E` integrates to
-/// zero and no rain is negative.
+/// that runs, with Earth's ocean transport, where the study's own share
+/// (122.1 / 239.6, 0.510) does not (81.6, without it); on that seasonal
+/// profile every step's `P − E` integrates to zero and no rain is
+/// negative.
 #[test]
 fn available_share_gives_earth_80() {
     let profile = earth_profile();
-    let water = water_cycle(&inputs(&profile, AVAILABLE_SHARE.get())).expect("a water cycle");
+    let ocean = earth_ocean(&profile, earth_extent().edge);
+    let water = water_cycle(&with_ocean(&profile, &ocean)).expect("a water cycle");
     let latent = global_latent(&profile, &water);
     assert!(
         (latent - EARTH_LATENT).abs() <= LATENT_ROUNDING,
@@ -892,8 +917,109 @@ fn available_share_gives_earth_80() {
         (study_latent - EARTH_LATENT).abs() > LATENT_ROUNDING,
         "the study's share gives L⟨E⟩ {study_latent} W m⁻²"
     );
+    // The page states the bound never acts on Earth ("Where it enters").
+    assert_eq!(water.bounded, 0);
+    println!("L⟨E⟩ {latent:.3} W m⁻², limited {}", water.limited);
+    // The limit binds on Earth (study 51 § 6.2).
+    assert!(water.limited > 0);
     assert_conserves(&water);
     assert_finite(&water);
+}
+
+/// An infinite transfer velocity is a model without the limit: the Penman
+/// share, bit for bit, and no band-step is limited.
+#[test]
+fn an_infinite_velocity_leaves_the_penman_share() {
+    let profile = earth_profile();
+    let ocean = earth_ocean(&profile, earth_extent().edge);
+    let water = water_cycle(&WaterInputs {
+        transfer_velocity: f64::INFINITY,
+        ..with_ocean(&profile, &ocean)
+    })
+    .expect("a water cycle");
+    assert_eq!(water.limited, 0);
+    assert_finite(&water);
+    for b in 0..ZONAL_BANDS {
+        for s in 0..SEASON_STEPS {
+            let t = Kelvin(band_mean(&profile, b, s));
+            let penman = water.efficiency[b][s] * water.available[b][s].0 / latent_heat(t);
+            assert_eq!(water.evaporation[b][s].0, penman, "band {b} step {s}");
+        }
+    }
+}
+
+/// Definition: the band of 1.6° N, the equator's.
+const EQUATOR_BAND: usize = 18;
+
+/// Definition: the band of 17.8° N, the subtropics'.
+const SUBTROPICS_BAND: usize = 23;
+
+/// With Earth's ocean transport, the evaporation has its equatorial
+/// minimum: the annual mean `L E` of the equator's band is below the
+/// subtropics'.
+///
+/// Source: ICOADS's minimum (Freeman et al. 2017), its ratio of the two
+/// bands' latent heat flux, 0.77 < 1 (Wiki study 51 § 6.1); the census
+/// (`climate_census.rs`) prints the ratio and the shape's RMS against
+/// ICOADS's table.
+#[test]
+fn the_equatorial_evaporation_minimum() {
+    let profile = earth_profile();
+    let ocean = earth_ocean(&profile, earth_extent().edge);
+    let water = water_cycle(&with_ocean(&profile, &ocean)).expect("a water cycle");
+    let band =
+        |b: usize| {
+            mean((0..SEASON_STEPS).map(|s| {
+                latent_heat(Kelvin(band_mean(&profile, b, s))) * water.evaporation[b][s].0
+            }))
+        };
+    let (equator, subtropics) = (band(EQUATOR_BAND), band(SUBTROPICS_BAND));
+    assert!(equator < subtropics, "{equator} against {subtropics}");
+}
+
+/// Definition: the spec's design property ("The law"), `F_O` stays inside
+/// `F`, so `P − E` does not see the ocean's share.
+#[test]
+fn the_ocean_leaves_p_minus_e() {
+    let profile = earth_profile();
+    let ocean = earth_ocean(&profile, earth_extent().edge);
+    let without = water_cycle(&inputs(&profile, AVAILABLE_SHARE.get())).expect("a water cycle");
+    let with = water_cycle(&with_ocean(&profile, &ocean)).expect("a water cycle");
+    assert_eq!(with.net, without.net);
+}
+
+/// Definition: a constructed step of the ocean transport, W m⁻², whose
+/// divergence (18 000 W m⁻²) passes any band's absorbed sunlight.
+const OCEAN_STEP: f64 = 1000.0;
+
+/// Definition: the edge of the step, the north edge of band 18.
+const STEP_EDGE: usize = 19;
+
+/// Where the ocean's divergence passes the available share of the
+/// absorbed sunlight, `A` is bounded at 0 and counted (Review Focus 1).
+#[test]
+fn available_is_bounded_at_zero() {
+    let profile = earth_profile();
+    let mut ocean = NO_OCEAN;
+    for f in &mut ocean[STEP_EDGE..] {
+        *f = WattPerSquareMetre(OCEAN_STEP);
+    }
+    let water = water_cycle(&with_ocean(&profile, &ocean)).expect("a water cycle");
+    for s in 0..SEASON_STEPS {
+        assert_eq!(water.available[STEP_EDGE - 1][s].0, 0.0, "step {s}");
+    }
+    assert!(water.bounded >= SEASON_STEPS, "{}", water.bounded);
+    assert!(water.available.iter().flatten().all(|a| a.0 >= 0.0));
+}
+
+/// A slice of `ocean_transport` per band, not per edge, is a programming
+/// error (Review Focus 5).
+#[test]
+#[should_panic(expected = "an ocean transport per band edge")]
+fn a_short_ocean_transport_panics() {
+    let profile = earth_profile();
+    let short = [WattPerSquareMetre(0.0); ZONAL_BANDS];
+    let _ = water_cycle(&with_ocean(&profile, &short));
 }
 
 /// Definition: a thin air, 0.05 bar, where water boils near 306 K, Pa.
@@ -1173,4 +1299,284 @@ fn the_pressure_clamp_is_in_bar() {
     let expected = EARTH_HADLEY_EDGE.0 * half.powf(PRESSURE_EXPONENT);
     assert!((edge(0.5).latitude.0 - expected).abs() < ANCHOR_ROUNDING);
     assert_eq!(edge(0.006).latitude, edge(0.5).latitude);
+}
+
+/// Source: Held 2001, *J. Atmos. Sci.* 58, p. 946, "the atmosphere
+/// transports 3/13 ≈ 23%" at y = 1/3 with γ = 1.
+const HELD_THIRD: (f64, f64, f64) = (1.0 / 3.0, 1.0, 3.0 / 13.0);
+
+/// Definition: the floating-point tolerance of a closed form, 1e-12.
+const EXACT: f64 = 1e-12;
+
+/// Source: Held 2001, p. 946: the ocean carries 77 % at 10°, so it
+/// dominates equatorward of it, degrees.
+const HELD_OCEAN_DOMINANT: f64 = 10.0;
+
+/// Source: Trenberth & Caron 2001, *J. Climate* 14, p. 3433: the ocean
+/// dominates from 0 to 17° N, degrees.
+const TRENBERTH_CARON_CROSSOVER: f64 = 17.0;
+
+/// Definition: a constructed polar cap's edge inside Earth's Hadley cell,
+/// degrees.
+const CAP_INSIDE_CELL: f64 = 20.0;
+
+/// Definition: a constructed equatorial belt's edge inside Earth's Hadley
+/// cell, degrees.
+const BELT_INSIDE_CELL: f64 = 10.0;
+
+/// Earth's `F_O` with the annual `ice` and Earth's Hadley edge.
+fn earth_ocean(profile: &Profile, ice: IceEdge) -> Vec<WattPerSquareMetre> {
+    let inputs = inputs(profile, AVAILABLE_SHARE.get());
+    ocean_transport(
+        profile,
+        inputs.ocean,
+        ice,
+        inputs.pressure,
+        inputs.air,
+        inputs.hadley,
+    )
+}
+
+/// The annual mean of `values`.
+fn annual_mean(values: &[f64; SEASON_STEPS]) -> f64 {
+    mean(values.iter().copied())
+}
+
+/// `|φ|` of band edge `e`, radians.
+fn edge_latitude(e: usize) -> f64 {
+    edge_x(e).asin().abs()
+}
+
+/// Held's share `f_A` at `y` = 1/3 (2001, Eq. 12).
+#[test]
+fn held_share_at_a_third() {
+    let (y, gamma, share) = HELD_THIRD;
+    assert!((atmosphere_share(y, gamma) - share).abs() < EXACT);
+    // Definition: Eq. 12's ends.
+    assert_eq!(atmosphere_share(0.0, 1.0), 0.0);
+    assert!((atmosphere_share(1.0, 1.0) - 1.0).abs() < EXACT);
+}
+
+/// `F_O` stops at the Hadley edge and under the ice, of either shape
+/// (Review Focus 2).
+#[test]
+fn ocean_transport_stops() {
+    let profile = earth_profile();
+    let hadley = degrees(EARTH_HADLEY).0;
+    let earth = earth_ocean(&profile, earth_extent().edge);
+    for (e, f) in earth.iter().enumerate() {
+        if edge_latitude(e) >= hadley {
+            assert_eq!(f.0, 0.0, "edge {e} past the cell");
+        }
+    }
+    assert!(
+        earth_ocean(&profile, IceEdge::Global)
+            .iter()
+            .all(|f| f.0 == 0.0)
+    );
+    let cap = degrees(CAP_INSIDE_CELL).0.sin();
+    let capped = earth_ocean(&profile, IceEdge::Cap(cap));
+    for (e, f) in capped.iter().enumerate() {
+        if edge_x(e).abs() >= cap {
+            assert_eq!(f.0, 0.0, "edge {e} under the cap");
+        }
+    }
+    assert!(
+        (0..ZONAL_EDGES).any(|e| edge_x(e).abs() < cap && capped[e].0 != 0.0),
+        "no transport equatorward of the cap"
+    );
+    let belt = degrees(BELT_INSIDE_CELL).0.sin();
+    let belted = earth_ocean(&profile, IceEdge::Belt(belt));
+    for (e, f) in belted.iter().enumerate() {
+        if edge_x(e).abs() <= belt {
+            assert_eq!(f.0, 0.0, "edge {e} under the belt");
+        }
+    }
+    assert!(
+        (0..ZONAL_EDGES)
+            .any(|e| edge_x(e).abs() > belt && edge_latitude(e) < hadley && belted[e].0 != 0.0),
+        "no transport between the belt and the cell's edge"
+    );
+}
+
+/// The ocean carries most of the Hadley transport near the equator (Held
+/// 2001), up to near 17° (Trenberth & Caron 2001), southward in the south
+/// (Review Focus 4).
+#[test]
+fn the_ocean_dominates_near_the_equator() {
+    let profile = earth_profile();
+    let ocean = earth_ocean(&profile, earth_extent().edge);
+    let flux: Vec<f64> = profile
+        .edge_flux
+        .iter()
+        .map(|f| annual_mean(&f.map(|v| v.0)))
+        .collect();
+    for e in 0..ZONAL_EDGES {
+        if ocean[e].0 != 0.0 {
+            assert_eq!(ocean[e].0.signum(), flux[e].signum(), "edge {e}");
+        }
+        let latitude = edge_latitude(e).to_degrees();
+        if latitude > 0.0 && latitude < HELD_OCEAN_DOMINANT {
+            // Definition: dominant is more than half.
+            assert!(ocean[e].0 / flux[e] > 0.5, "edge {e} at {latitude:.1}°");
+        }
+    }
+    let equator = ZONAL_BANDS / 2;
+    let share = |e: usize| ocean[e].0 / flux[e];
+    let below = (equator + 1..ZONAL_EDGES)
+        .find(|&e| share(e) <= 0.5)
+        .expect("a crossover in the north");
+    let (a, b) = (
+        edge_latitude(below - 1).to_degrees(),
+        edge_latitude(below).to_degrees(),
+    );
+    let crossover = a + (share(below - 1) - 0.5) / (share(below - 1) - share(below)) * (b - a);
+    let spacing = (BAND / degrees(TRENBERTH_CARON_CROSSOVER).0.cos()).to_degrees();
+    assert!(
+        (crossover - TRENBERTH_CARON_CROSSOVER).abs() <= spacing,
+        "crossover {crossover}°"
+    );
+}
+
+/// An edge past boiling carries no ocean transport either, and nothing
+/// is NaN (Review Focus 3).
+#[test]
+fn ocean_transport_past_boiling() {
+    let profile = profile_of(&boiling_equator().0, &earth_absorbed());
+    let inputs = inputs(&profile, AVAILABLE_SHARE.get());
+    let ocean = earth_ocean(&profile, IceEdge::None);
+    assert!(ocean.iter().all(|f| f.0.is_finite()));
+    let boiling: Vec<usize> = (0..ZONAL_EDGES)
+        .filter(|&e| {
+            let t = annual_mean(&profile.edge_mean[e].map(|k| k.0));
+            Saturation::at(Kelvin(t), inputs.pressure, inputs.air).is_none()
+        })
+        .collect();
+    assert!(!boiling.is_empty(), "no edge past boiling");
+    for e in boiling {
+        assert_eq!(ocean[e].0, 0.0, "edge {e}");
+    }
+}
+
+/// A cell as wide as the law allows: every value finite, nothing at the
+/// poles (Review Focus 1).
+#[test]
+fn ocean_transport_on_a_wide_cell() {
+    let profile = earth_profile();
+    let inputs = inputs(&profile, AVAILABLE_SHARE.get());
+    let ocean = ocean_transport(
+        &profile,
+        inputs.ocean,
+        IceEdge::None,
+        inputs.pressure,
+        inputs.air,
+        HADLEY_CAP,
+    );
+    assert!(ocean.iter().all(|f| f.0.is_finite()));
+    assert_eq!(ocean[0].0, 0.0);
+    assert_eq!(ocean[ZONAL_EDGES - 1].0, 0.0);
+}
+
+/// Source: ice Ih at its normal melting point, 916.72 kg m⁻³, as
+/// `eos.rs` cites it (that constant is private to `eos`).
+const ICE_DENSITY: f64 = 916.72;
+
+/// Source: Allison & McEwen 2000, *Planet. Space Sci.* 48, 215–235, the
+/// mean solar day of Mars, 88 775.244 s.
+const SOL: f64 = 88_775.244;
+
+/// Source: Wentz et al. 2007 (*Science* 317, 233), the mean ocean wind,
+/// m s⁻¹.
+const OCEAN_WIND: f64 = 8.0;
+
+/// Surface air density `p M_dry / (R T)` of the dry `air`, kg m⁻³.
+fn air_density(t: f64, p: f64, air: &PartialPressures) -> f64 {
+    let dry = PartialPressures { h2o: 0.0, ..*air };
+    p * dry.molar_mass() / (MOLAR_GAS_CONSTANT * t)
+}
+
+/// Source: Large & Yeager 2004, Eqs. 6a–b: `V = C_E U` at the mean wind.
+#[test]
+fn transfer_velocity_is_large_and_yeager() {
+    let u = OCEAN_WIND;
+    let c_d = (2.7 / u + 0.142 + u / 13.09) * 1e-3;
+    let c_e = 34.6 * c_d.sqrt() * 1e-3;
+    assert!((c_e * u - TRANSFER_VELOCITY).abs() < 5e-7);
+}
+
+/// Definition: the expected value is the bulk formula with `T_s = T_a`, a
+/// check of the algebra.
+#[test]
+fn the_limit_without_delta_t() {
+    let (t, p) = (288.0, ONE_ATM);
+    let q = Saturation::at(Kelvin(t), Pascal(p), &EARTH_DRY_AIR)
+        .expect("q")
+        .q;
+    let got = bulk_limit(Kelvin(t), Pascal(p), &EARTH_DRY_AIR, TRANSFER_VELOCITY, 0.0)
+        .expect("a limit")
+        .0;
+    let want =
+        air_density(t, p, &EARTH_DRY_AIR) * TRANSFER_VELOCITY * (1.0 - MOIST_RELATIVE_HUMIDITY) * q;
+    assert!(((got - want) / want).abs() < 1e-12, "{got} vs {want}");
+}
+
+/// Definition: the expected value at `T̄ + 0.1` is the law's own limit
+/// `q*_s = 1` (study 51 § 7.5); the test is about continuity.
+#[test]
+fn the_limit_continues_past_boiling_at_the_surface() {
+    let p = ONE_ATM;
+    let dt = SURFACE_AIR_DIFFERENCE.0;
+    let e_s = |t: f64| vapour_saturation_bar_over(t, Condensate::at(t)) * PASCALS_PER_BAR;
+    let (mut lo, mut hi) = (370.0, 374.0);
+    for _ in 0..100 {
+        let mid = 0.5 * (lo + hi);
+        if e_s(mid + dt) < p {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    let tb = lo;
+    let limit = |t: f64| evaporation_limit(Kelvin(t), Pascal(p), &EARTH_DRY_AIR);
+    let q = Saturation::at(Kelvin(tb + 0.1), Pascal(p), &EARTH_DRY_AIR)
+        .expect("q")
+        .q;
+    let want = air_density(tb + 0.1, p, &EARTH_DRY_AIR)
+        * TRANSFER_VELOCITY
+        * (1.0 - MOIST_RELATIVE_HUMIDITY * q);
+    let got = limit(tb + 0.1).expect("a limit").0;
+    assert!(((got - want) / want).abs() < 1e-12, "{got} vs {want}");
+    let (a, b) = (
+        limit(tb - 1e-6).expect("below").0,
+        limit(tb + 1e-6).expect("above").0,
+    );
+    assert!(((a - b) / a).abs() < 1e-5, "{a} vs {b}");
+}
+
+/// Naar et al. 2026 p. 16: "the 10 milimeters of ice are sublimated after
+/// 162 sols"; Dundas & Byrne 2010: 6.9 mm for the same duration, that is
+/// 43–62 µm of ice a sol (page, "On Mars"). The limit falls about 20×
+/// below that range because of the departures `ΔT` and `RH` (Earth's
+/// values on Mars, page Departures); a fix of those may rightly move this
+/// test. It prints what it does not assert.
+#[test]
+fn mars_sublimation_is_bounded() {
+    let air = PartialPressures {
+        co2: 0.006,
+        ..PartialPressures::default()
+    };
+    let (t, p, a) = (Kelvin(210.0), Pascal(600.0), 55.0);
+    let micrometres = |flux: f64| flux * SOL / ICE_DENSITY * 1e6;
+    let eta = evaporation_efficiency(t, p, &air).expect("η");
+    let latent = Saturation::at(t, p, &air).expect("L").latent;
+    let penman = micrometres(eta * a / latent);
+    let limit = micrometres(evaporation_limit(t, p, &air).expect("a limit").0);
+    println!("Penman {penman:.1}, limit {limit:.2} µm of ice a sol");
+    println!(
+        "in water: {:.1} and {:.2} µm",
+        penman * ICE_DENSITY / 1000.0,
+        limit * ICE_DENSITY / 1000.0
+    );
+    assert!(penman > 62.0, "{penman}");
+    assert!(limit < 43.0, "{limit}");
 }
