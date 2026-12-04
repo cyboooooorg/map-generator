@@ -135,12 +135,12 @@ fn resolve_finds_the_stored_system_of_equal_inputs() {
     let system = stored(7);
     assert_eq!(
         catalogue::resolve(&store, &system.inputs).unwrap(),
-        system.id
+        (system.id, false)
     );
     SystemRepository::put(&store, &system).unwrap();
     assert_eq!(
         catalogue::resolve(&store, &system.inputs).unwrap(),
-        system.id
+        (system.id, true)
     );
 }
 

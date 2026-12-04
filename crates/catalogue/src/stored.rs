@@ -38,9 +38,10 @@ impl StoredSystem {
     }
 }
 
-/// The id of `inputs`: the stored system's when `repo` holds them, else
-/// the id a new system gets ([`SystemId::of`]). Equal inputs are one
-/// system, so a rerun finds its caches.
+/// The id of `inputs` and whether `repo` already stores them: the stored
+/// system's id when it holds them, else the id a new system gets
+/// ([`SystemId::of`]). Equal inputs are one system, so a rerun finds its
+/// caches.
 ///
 /// shortcut: a migrated system keeps its old id while its migrated inputs
 /// hash to another, so a rerun after an `Inputs` migration makes a second
@@ -50,7 +51,7 @@ impl StoredSystem {
 ///
 /// `CatalogueError::IdTaken` when that id holds other inputs, or the
 /// repository's error.
-pub fn resolve<R>(repo: &R, inputs: &Inputs) -> Result<SystemId, R::Error>
+pub fn resolve<R>(repo: &R, inputs: &Inputs) -> Result<(SystemId, bool), R::Error>
 where
     R: SystemRepository,
     R::Error: From<CatalogueError>,
@@ -58,6 +59,6 @@ where
     let id = SystemId::of(inputs);
     match repo.get(id)? {
         Some(stored) if stored.inputs != *inputs => Err(CatalogueError::IdTaken { id }.into()),
-        _ => Ok(id),
+        found => Ok((id, found.is_some())),
     }
 }

@@ -272,7 +272,7 @@ where
     }
     // The stored system's id, or the one these inputs get: a drawn run is
     // not stored but reports it, the id a rerun with its `--seed` keeps.
-    let id = catalogue::resolve(store, inputs)?;
+    let (id, stored) = catalogue::resolve(store, inputs)?;
     let (all, timelines_cached) = match TimelineCache::get(store, id, ENGINE_VERSION)? {
         Some(all) => (all, true),
         None => (timelines(inputs)?, false),
@@ -280,7 +280,7 @@ where
     // The inputs become stored truth only once the engine has accepted
     // them, and before their cache entry (eviction drops the caches of
     // systems no longer stored).
-    if request.store && SystemRepository::get(store, id)?.is_none() {
+    if request.store && !stored {
         SystemRepository::put(store, &StoredSystem::new(inputs.clone(), ENGINE_VERSION))?;
     }
     if request.store && !timelines_cached {

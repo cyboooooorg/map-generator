@@ -16,9 +16,10 @@ inputs' JSON, shown as 16 hex digits. Inputs are hashed as given,
 defaults unresolved: `present: None` (draw the age) differs from a fixed
 date. A system's MGS number is not a key (it can collide).
 
-`resolve(&repo, &inputs)` gives the id of inputs: the stored system's
-when it holds equal inputs, so a rerun finds its caches (equal inputs are
-one system), else the id a new system gets. It refuses an id held by
+`resolve(&repo, &inputs)` gives the id of inputs and whether they are
+stored: the stored system's id when it holds equal inputs, so a rerun
+finds its caches (equal inputs are one system), else the id a new
+system gets. It refuses an id held by
 other inputs (`CatalogueError::IdTaken`). After an `Inputs` migration a
 migrated system keeps its old id, so rerunning its new inputs makes a
 second system; an inputs-to-id index can come with the first migration
