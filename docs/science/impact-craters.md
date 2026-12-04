@@ -590,11 +590,30 @@ more are flooded flat at a date of that window and darkened.
   of the same size do not. On Titan it thins craters only up to about
   6 km, where its air depletes them up to about 20 km (Wood et al. 2010):
   its methane rain's wear (erosion half Earth's) removes most of the rest.
+- **The rewrite's terrain: one unit per planet (#957).** The system
+  engine publishes each surface's terrain unit, what last renewed it and
+  its age (`system::planet::terrain`, laws and ages in
+  `science::surface_age`), from the rules below. A world with plates is
+  aged at the mean age of Earth's ocean crust, 64.2 Myr (Seton et al.
+  2020, `PLATES_SURFACE_AGE`): its sea floor, most of its surface, is
+  recycled within about 200 Myr, and its land keeps a crater record only
+  as long as erosion lets it (complete above 6 km only, Hergarten &
+  Kenkmann 2015). It replaces the legacy's 0.2 to 0.6 Ga, which cited no
+  source; continents are not a unit of their own. The episodic and
+  heat-pipe regimes take the middle of Venus's and Io's ranges, a dry
+  stagnant lid its planet's age. No unit is older than its planet (a
+  young episodic planet is not 0.55 Ga old), a bound the legacy did not
+  apply. The unit carries the model age; the legacy's draws of the map
+  age around it (`STAGNANT_SURFACE_AGE_SHARE`, `LIQUID_CYCLE_AGE_SHARE`,
+  the regime ranges) are left to the world's crater pass (#634). The
+  volatile ice and the tidal episode below are the legacy's: the rewrite
+  has neither yet (#964 needs the climate's frost cover published, #965
+  a moon, T2).
 - **An ice lid's age follows its heat by a calibration.** A world with an
   ice crust and a stagnant lid keeps `1 / (1 + (F / 10 mW/m²)⁴)` of the
   surface age a rock lid would (70 to 95 % of its system's age), `F` its
   internal heat flux, tidal and radiogenic
-  (`planet::interim::ICE_LID_HALF_FLUX_W_M2`). The law is a choice that
+  (`science::surface_age::ICE_LID_HALF_FLUX`). The law is a choice that
   puts Callisto (2 to 5 mW/m² in the model) and Ganymede's dark terrain
   near 4 Ga and Europa (about 35 mW/m² of tides) under 0.1 Ga; no study gives it.
   Ganymede's two terrains are two units (the tidal episode below);
@@ -658,7 +677,7 @@ more are flooded flat at a date of that window and darkened.
 - **A liquid cycle renews a stagnant lid's surface (Titan).** A world in
   the stagnant regime with air of 0.01 bar or more over liquid water,
   hydrocarbons or nitrogen gets one `LiquidCycle` terrain unit
-  (`planet::surface_age::liquid_cycle_age_gyr`), 0.2 to 1 Ga old instead
+  (`science::surface_age::liquid_cycle_age`), 0.2 to 1 Ga old instead
   of 70 to 95 % of its system's age: Titan keeps about 60 craters, a
   crater retention age of 0.2 to 1 Ga (Neish & Lorenz 2012,
   doi:10.1016/j.pss.2011.02.016; `LIQUID_CYCLE_RETENTION_GYR` = 1 Ga,
@@ -840,6 +859,22 @@ more are flooded flat at a date of that window and darkened.
     6.6 × 10⁻⁵, Ganymede 1.2 × 10⁻⁴, Callisto 6.1 × 10⁻⁵; Mimas
     1.7 × 10⁻⁶, Titan 5.4 × 10⁻⁵), and the rate per unit area of a moon
     far inside its planet's sphere of influence as $1/(a\,v_\infty^2)$.
+32. Seton, M., Müller, R. D., Zahirovic, S., Williams, S., Wright, N. M.,
+    Cannon, J., Whittaker, J. M., Matthews, K. J. & McGirr, R. 2020, "A
+    global data set of present-day oceanic crustal age and seafloor
+    spreading parameters", *Geochemistry, Geophysics, Geosystems* 21,
+    e2020GC009214,
+    [doi:10.1029/2020GC009214](https://doi.org/10.1029/2020GC009214). The
+    mean age of the ocean crust, 64.2 Myr (63.8 in Müller et al. 2008),
+    the plates' surface age; abstract and its record read, not the full
+    text.
+33. Hergarten, S. & Kenkmann, T. 2015, "The number of impact craters on
+    Earth: any room for further discoveries?", *Earth and Planetary
+    Science Letters* 425, 187–192,
+    [doi:10.1016/j.epsl.2015.06.009](https://doi.org/10.1016/j.epsl.2015.06.009).
+    Earth's land record is complete above 6 km, erosion erasing the
+    smaller craters; as later papers and the press release report it,
+    the article not read.
 
 ## See also
 

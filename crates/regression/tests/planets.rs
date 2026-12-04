@@ -17,6 +17,7 @@ use science::energy_balance::diffusion::EARTH_ANGULAR_VELOCITY;
 use science::energy_balance::moisture::latent_heat;
 use science::escape::MIN_ENVELOPE;
 use science::surface::ICE_LINE_TEMPERATURE;
+use science::surface_age::PLATES_SURFACE_AGE;
 use science::units::{Gyr, Kelvin, Metre, Second};
 use serde_json::{Value, json};
 use system::planet::{ALBEDO_TOLERANCE_K, Chain, is_giant, model};
@@ -27,8 +28,8 @@ use system::{
 use timeline::fixtures::earth_like_fixture;
 use timeline::{
     Biosphere, BodyState, CauseGraph, Code, Designation, Gas, IceEdge, Keyframe, LiquidKind, Node,
-    NodeId, NodeValue, NodeValueOf, Origin, PRECIPITATION_MARGIN, PlanetState, Provenance,
-    SEASON_STEPS, Seed, SystemNumber, Timeline, Trace, ZONAL_BANDS, ZonalClimate,
+    NodeId, NodeValue, NodeValueOf, Origin, PRECIPITATION_MARGIN, PlanetState, Provenance, Renewal,
+    SEASON_STEPS, Seed, SystemNumber, TectonicRegime, Timeline, Trace, ZONAL_BANDS, ZonalClimate,
 };
 use world::climate::{
     BAND_WIDTH, ClimateError, Forcing, SEA_ICE, TEMPERATURE_RANGE, band_value, fields, halves,
@@ -106,6 +107,7 @@ fn the_reference_planets() {
     living_planets_keep_their_stage();
     boiled_off_placements_end_bare();
     every_surface_has_a_zonal_climate();
+    every_surface_has_one_terrain_unit();
     land_and_sea_annual_means_are_equal();
     the_map_mean_matches_the_global_mean();
     the_sea_ice_bounds_its_zone();
@@ -968,6 +970,43 @@ fn every_surface_has_a_zonal_climate() {
         }
     }
     assert!(checked > 0, "no reference planet has a surface");
+}
+
+/// Every surface is one terrain unit over the whole of it (#957), renewed
+/// the way its regime allows and no older than its planet: plates, an
+/// episodic or a heat-pipe regime at their sourced ages
+/// (`science::surface_age`), a stagnant lid by its formation, an ice lid
+/// or a liquid cycle, the formation at the planet's age.
+fn every_surface_has_one_terrain_unit() {
+    let mut renewals = BTreeSet::new();
+    for (_, r, placement, state, _) in planets() {
+        let Some(surface) = &state.surface else {
+            continue;
+        };
+        let who = name(r, placement);
+        let [unit] = surface.terrain.units.as_slice() else {
+            panic!("{who}: {:?}", surface.terrain);
+        };
+        assert_eq!(unit.share.value().get(), 1.0, "{who}");
+        let age = unit.age.value().0;
+        assert!(age <= state.age.value().0, "{who}: {age}");
+        let renewal = *unit.renewal.value();
+        match *surface.regime.value() {
+            TectonicRegime::Plates => {
+                assert_eq!(renewal, Renewal::Plates, "{who}");
+                assert_eq!(age, PLATES_SURFACE_AGE.0, "{who}");
+            }
+            TectonicRegime::Episodic => assert_eq!(renewal, Renewal::Episodic, "{who}"),
+            TectonicRegime::HeatPipe => assert_eq!(renewal, Renewal::HeatPipe, "{who}"),
+            _ => match renewal {
+                Renewal::Formation => assert_eq!(age, state.age.value().0, "{who}"),
+                Renewal::IceLid | Renewal::LiquidCycle => {}
+                other => panic!("{who}: a stagnant lid renewed by {other:?}"),
+            },
+        }
+        renewals.insert(format!("{renewal:?}"));
+    }
+    assert!(renewals.len() > 1, "{renewals:?}");
 }
 
 /// Definition: how far the 12-step means of a band's land and sea may
