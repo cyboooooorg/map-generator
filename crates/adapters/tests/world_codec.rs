@@ -103,19 +103,31 @@ fn world_file(dir: &TempDir, id: SystemId) -> PathBuf {
 }
 
 #[test]
-fn a_world_round_trips() {
+fn a_world_round_trips_with_its_notes() {
     let world = sample_with(EngineVersion(3), EngineVersion(7));
-    let decoded = decode(&encode(&world)).unwrap();
+    let notes = [
+        "world.climate.temperature-out-of-range: cell=3, kelvin=5".to_string(),
+        "world.climate.precipitation-clamped: cells=12".to_string(),
+        "world.climate.no-water-cycle".to_string(),
+    ];
+    let (decoded, read) = decode(&encode(&world, &notes)).unwrap();
     assert_eq!(decoded.engine(), EngineVersion(3));
     assert_eq!(decoded.world_engine(), EngineVersion(7));
     assert_eq!(decoded, world);
+    assert_eq!(read, notes);
+    assert_eq!(
+        decode(&encode(&world, &[])).unwrap().1,
+        Vec::<String>::new()
+    );
 }
 
 #[test]
-fn mgworld1_is_refused() {
-    let mut bytes = encode(&sample());
-    bytes[..8].copy_from_slice(b"MGWORLD1");
-    assert!(matches!(decode(&bytes), Err(CodecError::Magic)));
+fn older_layouts_are_refused() {
+    for old in [b"MGWORLD1", b"MGWORLD2"] {
+        let mut bytes = encode(&sample(), &[]);
+        bytes[..8].copy_from_slice(old);
+        assert!(matches!(decode(&bytes), Err(CodecError::Magic)));
+    }
 }
 
 #[test]
@@ -134,7 +146,7 @@ fn u16_storage_round_trips_within_one_step() {
             ),
         )
         .unwrap();
-    let back = decode(&encode(&world)).unwrap();
+    let (back, _) = decode(&encode(&world, &[])).unwrap();
     let field = back
         .field(&FieldId(Code::of("climate.temperature")))
         .unwrap();
@@ -150,7 +162,7 @@ fn u16_storage_round_trips_within_one_step() {
 
 #[test]
 fn a_truncated_file_fails() {
-    let bytes = encode(&sample());
+    let bytes = encode(&sample(), &["world.climate.no-water-cycle".to_string()]);
     for len in 0..bytes.len() {
         assert!(
             matches!(decode(&bytes[..len]), Err(CodecError::Truncated)),
@@ -160,8 +172,15 @@ fn a_truncated_file_fails() {
 }
 
 #[test]
+fn bytes_after_the_notes_are_refused() {
+    let mut bytes = encode(&sample(), &["world.climate.no-water-cycle".to_string()]);
+    bytes.push(0);
+    assert!(matches!(decode(&bytes), Err(CodecError::Invalid(why)) if why == "trailing-bytes"));
+}
+
+#[test]
 fn a_wrong_magic_fails() {
-    let mut bytes = encode(&sample());
+    let mut bytes = encode(&sample(), &[]);
     bytes[0] = b'X';
     assert!(matches!(decode(&bytes), Err(CodecError::Magic)));
 }
@@ -172,9 +191,9 @@ fn a_world_put_is_got_back() {
     let store = FsStore::new(dir.path().to_path_buf(), u64::MAX);
     let key = key(system_id());
     assert!(WorldCache::get(&store, &key).unwrap().is_none());
-    let world = sample();
-    WorldCache::put(&store, &key, &world).unwrap();
-    assert_eq!(WorldCache::get(&store, &key).unwrap(), Some(world));
+    let entry = (sample(), vec!["world.climate.no-water-cycle".to_string()]);
+    WorldCache::put(&store, &key, &entry).unwrap();
+    assert_eq!(WorldCache::get(&store, &key).unwrap(), Some(entry));
     let other = WorldKey {
         engine: EngineVersion(2),
         ..key.clone()
@@ -192,7 +211,7 @@ fn a_corrupt_world_file_is_a_miss() {
     let dir = TempDir::new().unwrap();
     let store = FsStore::new(dir.path().to_path_buf(), u64::MAX);
     let key = key(system_id());
-    WorldCache::put(&store, &key, &sample()).unwrap();
+    WorldCache::put(&store, &key, &(sample(), Vec::new())).unwrap();
     let path = world_file(&dir, key.system);
     let bytes = fs::read(&path).unwrap();
     fs::write(&path, &bytes[..bytes.len() / 2]).unwrap();
@@ -208,7 +227,7 @@ fn world_files_are_evicted_by_the_policy() {
     let store = FsStore::new(dir.path().to_path_buf(), 0);
     SystemRepository::put(&store, &system).unwrap();
     let key = key(system.id);
-    WorldCache::put(&store, &key, &sample()).unwrap();
+    WorldCache::put(&store, &key, &(sample(), Vec::new())).unwrap();
     assert_eq!(
         store
             .evict(Engines {
@@ -226,7 +245,7 @@ fn a_world_put_under_another_key_is_refused() {
     let dir = TempDir::new().unwrap();
     let store = FsStore::new(dir.path().to_path_buf(), u64::MAX);
     let good = key(system_id());
-    let world = sample();
+    let world = (sample(), Vec::new());
     let wrong = [
         WorldKey {
             keyframe: 4,
@@ -259,7 +278,7 @@ fn a_world_put_under_another_key_is_refused() {
 #[test]
 fn a_grid_above_the_cap_is_refused_on_both_sides() {
     // Decoding: the header of the sample with n patched to MAX_N + 1.
-    let mut bytes = encode(&sample());
+    let mut bytes = encode(&sample(), &[]);
     let n_at = 8 + 4 + 4 + 2 + designation().to_string().len() + 4;
     bytes[n_at..n_at + 4].copy_from_slice(&(MAX_N + 1).to_le_bytes());
     assert!(matches!(decode(&bytes), Err(CodecError::Invalid(_))));
@@ -268,7 +287,10 @@ fn a_grid_above_the_cap_is_refused_on_both_sides() {
     // Caching: no unreadable file is written.
     let dir = TempDir::new().unwrap();
     let store = FsStore::new(dir.path().to_path_buf(), u64::MAX);
-    let big = World::new(Grid::new(MAX_N + 1), designation(), 3, ENGINE, WORLD_ENGINE);
+    let big = (
+        World::new(Grid::new(MAX_N + 1), designation(), 3, ENGINE, WORLD_ENGINE),
+        Vec::new(),
+    );
     let key = WorldKey {
         grid: MAX_N + 1,
         ..key(system_id())
@@ -280,8 +302,9 @@ fn a_grid_above_the_cap_is_refused_on_both_sides() {
 #[test]
 fn a_header_claiming_a_huge_grid_without_payload_is_truncated() {
     // The header of the sample with n patched to the cap, and no values.
-    let mut bytes = encode(&sample());
-    let header_len = bytes.len() - 96 * (4 + 2 + 1);
+    let mut bytes = encode(&sample(), &[]);
+    // The empty note count (4 bytes) follows the values.
+    let header_len = bytes.len() - 4 - 96 * (4 + 2 + 1);
     bytes.truncate(header_len);
     let n_at = 8 + 4 + 2 + designation().to_string().len() + 4;
     bytes[n_at..n_at + 4].copy_from_slice(&MAX_N.to_le_bytes());
@@ -292,7 +315,7 @@ fn a_header_claiming_a_huge_grid_without_payload_is_truncated() {
 fn a_field_the_world_refuses_is_a_world_error() {
     // The categorical flag of the `F32` height, set to 1: the bytes are
     // well formed, but a world refuses a categorical `F32` field.
-    let mut bytes = encode(&sample());
+    let mut bytes = encode(&sample(), &[]);
     let code = b"relief.height";
     let at = bytes
         .windows(code.len())

@@ -1,11 +1,7 @@
 use super::*;
+use crate::Storage;
 use crate::relief::Relief;
 use science::assert_error_codes;
-use timeline::SystemNumber;
-
-fn number() -> SystemNumber {
-    SystemNumber::new(10_001).unwrap()
-}
 
 #[test]
 fn a_build_error_displays_its_inner_code() {
@@ -61,11 +57,19 @@ fn a_temperature_outside_the_stored_range_keeps_the_relief_and_says_so() {
 /// `uniform_forcing` with a water cycle evaporating `flux` kg m-2 s-1
 /// everywhere and no net transport, so that the rain is `flux`.
 fn wet_forcing(flux: f64) -> Forcing {
-    use science::units::{KilogramPerSquareMetreSecond, Radian};
+    use science::units::{KilogramPerSquareMetreSecond, Radian, WattPerSquareMetre};
     use timeline::{SEASON_STEPS, ZONAL_BANDS, ZonalWater};
     let rows = |k: f64| vec![[KilogramPerSquareMetreSecond(k); SEASON_STEPS]; ZONAL_BANDS];
     let mut forcing = uniform_forcing(280.0, 285.0, 0.0065);
-    forcing.water = Some(ZonalWater::new(rows(flux), rows(0.0), Radian(0.4)).unwrap());
+    forcing.water = Some(
+        ZonalWater::new(
+            rows(flux),
+            rows(0.0),
+            vec![[WattPerSquareMetre(100.0); SEASON_STEPS]; ZONAL_BANDS],
+            Radian(0.4),
+        )
+        .unwrap(),
+    );
     forcing
 }
 
@@ -149,52 +153,6 @@ fn a_zonal_climate_without_water_says_so_and_a_missing_profile_says_nothing_here
     let relief = flat_relief(&grid);
     let none = outcome(Err(ClimateError::NoZonalProfile), &grid, &relief).unwrap();
     assert!(none.0.is_empty() && none.1.is_empty());
-}
-
-/// A world holding `wettest` (and the mean, unless `mean` is false),
-/// quantised as the cache codec stores it (`Storage::quantize`, which
-/// `adapters::world_codec` uses).
-fn rain_world(wettest: f32, mean: bool) -> World {
-    let grid = Grid::new(1);
-    let cells = grid.cell_count();
-    let body = Designation::planet(number(), 1).unwrap();
-    let mut world = World::new(grid, body, 0, EngineVersion(1), EngineVersion(1));
-    let (min, max) = climate::PRECIPITATION_RANGE;
-    let stored = |v: f32| min + Storage::quantize(min, max, v) / Storage::STEPS * (max - min);
-    let field = |v: f32| Field {
-        values: Values::F32(vec![stored(v); cells]),
-        categorical: false,
-        storage: Storage::U16 { min, max },
-    };
-    if mean {
-        let id = FieldId(Code::of(climate::PRECIPITATION_MEAN));
-        world.insert(id, field(1e-5)).unwrap();
-    }
-    let id = FieldId(Code::of(climate::PRECIPITATION_WETTEST));
-    world.insert(id, field(wettest)).unwrap();
-    world
-}
-
-#[test]
-fn a_cache_hit_says_the_precipitation_notes_again() {
-    let top = climate::PRECIPITATION_RANGE.1;
-    let cells = Grid::new(1).cell_count();
-    // Clamped cells sit at the top of the range once stored.
-    assert_eq!(
-        hit_notes(true, &rain_world(top, true)),
-        [format!(
-            "world.climate.precipitation-clamped: cells={cells}"
-        )]
-    );
-    // A world within the range says nothing.
-    assert!(hit_notes(true, &rain_world(top / 2.0, true)).is_empty());
-    // No stored precipitation under a forcing that was read: no water cycle.
-    let mut dry = rain_world(top / 2.0, false);
-    assert_eq!(hit_notes(true, &dry), ["world.climate.no-water-cycle"]);
-    // Without a forcing the zonal note already said it.
-    assert!(hit_notes(false, &dry).is_empty());
-    dry = rain_world(top / 2.0, true);
-    assert!(hit_notes(false, &dry).is_empty());
 }
 
 #[test]

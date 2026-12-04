@@ -405,9 +405,10 @@ diffusion $D$ and the slope $B$ are cause nodes (`diffusion`,
 published planet, never in the trials or the probes. A tidally locked
 rotator publishes none until #604. Since engine 11, `ZonalClimate.water`
 (`planet.surface.zonal.water`) holds the zonal water cycle over a water
-sea under air: the evaporation and $P - E$ by band and step, and the
-Hadley cell's edge, a partition of the same transport $F$; see [Where
-does the rain fall, and how much?](precipitation.md).
+sea under air: the evaporation and $P - E$ by band and step, the
+available energy $A$ by band and step, and the Hadley cell's edge, a
+partition of the same transport $F$; see [Where does the rain fall, and
+how much?](precipitation.md).
 
 **What it checks on Earth.** With modes 2 to 6, the annual
 equator-to-pole contrast is 44.5 K and $T_4$ is −3.0 °C at the ice edge

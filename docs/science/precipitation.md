@@ -350,8 +350,16 @@ The study changed the design's split. The system engine computes the
 evaporation $E$ and $P - E$ per latitude band and season step, next to
 the temperature profile and from the same energy transport, and the
 timeline publishes them, with the latitude of the Hadley cell's
-descending branch $\Phi_w$. The energy-flux equator $x_0$, where the
-energy flux $F$ changes sign (step 2 below), is not a timeline value: it
+descending branch $\Phi_w$. It also publishes the available energy
+$A$ per band and step, before the global evaporation cap (Siler et al.
+2018 Eq. 10): $A$ bounds the potential evaporation $\eta A / L$, which
+the surface layers will read as the potential evapotranspiration
+(W4b, issue 862). $A$ is the calibrated share (`AVAILABLE_SHARE`, 0.500) of the
+band's sunlight absorbed at the top of the atmosphere, standing for
+$R_s - G + \kappa$ (study 44 § 1), not the net surface radiation.
+The energy-flux equator $x_0$,
+where the energy flux $F$ changes sign (step 2 below), is not a timeline
+value: it
 is a node of the cause trace (`planet.surface.zonal.water.flux-equator`),
 which holds its annual mean, the latitude $\arcsin$ of the mean of the
 twelve monthly $x_0 = \sin\varphi$ (the trace has no list value, so the
@@ -793,7 +801,7 @@ Other checks (derived):
 
 Decided on 2026-12-04 (issue #943,
 [Wiki study 53](https://github.com/cyboooooorg/map-generator/wiki/53-ocean-heat-transport)),
-in the engine since engine 18. The figures below are the engine's own
+in the engine since engine 19. The figures below are the engine's own
 tests' (`available_share_gives_earth_80`,
 `the_equatorial_evaporation_minimum`) on the Earth profile of
 `available_share_gives_earth_80`.
@@ -947,7 +955,7 @@ numbers of the page are sourced, derived or definitions.
   study 53 (issue #943) the same fit gives 0.501507: neither 0.501 nor
   0.502 is within the test's 0.05 W m⁻² (79.919 and 80.079), so it is
   kept to four decimals, 0.5015 (79.999 W m⁻²), the engine's
-  `AVAILABLE_SHARE` since engine 18. With the evaporation limit of
+  `AVAILABLE_SHARE` since engine 19. With the evaporation limit of
   issue #937 as well, the fit gives 0.578693, 0.579 (80.024 W m⁻²);
   that issue refits it again when it lands. It keeps Earth's ratio of surface
   available energy to absorbed sunlight for every planet. *Searched and
@@ -1072,7 +1080,7 @@ and $k \le 0.337$.
 - **The transport is the engine's dry-diffusive $F$,** a diffusion of
   the temperature fitted on $T_2$, not of the moist static energy: they
   differ most in the tropics, where the Hadley partition carries the flux
-  anyway. It includes the ocean's share: since engine 18 (issue #943,
+  anyway. It includes the ocean's share: since engine 19 (issue #943,
   study 53) the divergence of the ocean's part leaves the available
   energy inside the Hadley cell, bounded at $A = 0$, and none past it;
   $P - E$ still partitions the whole $F$ (see

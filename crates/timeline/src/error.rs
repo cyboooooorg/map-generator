@@ -48,12 +48,19 @@ pub enum ContractError {
     /// A seasonal profile whose land or sea does not have one row per
     /// band: `land` and `sea` are the row counts it was given.
     ProfileBands { land: usize, sea: usize },
-    /// A zonal water cycle whose evaporation or net flux does not have
-    /// one row per band: the row counts it was given.
-    WaterBands { evaporation: usize, net: usize },
+    /// A zonal water cycle whose evaporation, net flux or available
+    /// energy does not have one row per band: the row counts it was given.
+    WaterBands {
+        evaporation: usize,
+        net: usize,
+        available: usize,
+    },
     /// A zonal water cycle whose evaporation plus net flux is negative
     /// (rain below zero) at `band` and `step`, beyond a rounding margin.
     NegativePrecipitation { band: usize, step: usize },
+    /// A zonal water cycle whose available energy is negative at `band`
+    /// and `step`.
+    NegativeAvailable { band: usize, step: usize },
 }
 
 impl fmt::Display for ContractError {
@@ -91,10 +98,14 @@ impl fmt::Display for ContractError {
             ContractError::ProfileBands { land, sea } => {
                 write!(f, "contract.profile-bands: land={land}, sea={sea}")
             }
-            ContractError::WaterBands { evaporation, net } => {
+            ContractError::WaterBands {
+                evaporation,
+                net,
+                available,
+            } => {
                 write!(
                     f,
-                    "contract.water-bands: evaporation={evaporation}, net={net}"
+                    "contract.water-bands: evaporation={evaporation}, net={net}, available={available}"
                 )
             }
             ContractError::NegativePrecipitation { band, step } => {
@@ -102,6 +113,9 @@ impl fmt::Display for ContractError {
                     f,
                     "contract.negative-precipitation: band={band}, step={step}"
                 )
+            }
+            ContractError::NegativeAvailable { band, step } => {
+                write!(f, "contract.negative-available: band={band}, step={step}")
             }
         }
     }
@@ -166,11 +180,14 @@ mod tests {
                 => ContractError::ProfileBands { land: 35, sea: 36 }
                 => "contract.profile-bands: land=35, sea=36",
             ContractError::WaterBands { .. }
-                => ContractError::WaterBands { evaporation: 35, net: 36 }
-                => "contract.water-bands: evaporation=35, net=36",
+                => ContractError::WaterBands { evaporation: 35, net: 36, available: 34 }
+                => "contract.water-bands: evaporation=35, net=36, available=34",
             ContractError::NegativePrecipitation { .. }
                 => ContractError::NegativePrecipitation { band: 7, step: 2 }
                 => "contract.negative-precipitation: band=7, step=2",
+            ContractError::NegativeAvailable { .. }
+                => ContractError::NegativeAvailable { band: 7, step: 2 }
+                => "contract.negative-available: band=7, step=2",
         });
     }
 }

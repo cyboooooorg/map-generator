@@ -1,14 +1,19 @@
 //! The binary layout of a cached world, little-endian:
 //!
 //! ```text
-//! b"MGWORLD2"  u32 engine  u32 world engine
+//! b"MGWORLD3"  u32 engine  u32 world engine
 //! u16 len + designation text  u32 keyframe
 //! u32 grid n   u32 field count
 //! per field, in code order:
 //!   u16 len + code text, u8 type (0 F32, 1 U16, 2 U8),
 //!   u8 categorical (0/1), u8 storage (0 exact, 1 U16 then f32 min, f32 max)
 //! then the values of each field, one per cell
+//! then u32 note count, per note: u16 len + note text
 //! ```
+//!
+//! The notes are those [`world::build`] returned with the world, as the
+//! CLI prints them (`code` or `code: key=value, ...`): a cache hit reads
+//! them back instead of recomputing them.
 //!
 //! An `F32` field with `Storage::U16` is written as `u16`
 //! (`round((v - min) / (max - min) * 65535)`, clamped): the file keeps
@@ -19,10 +24,10 @@ use std::fmt;
 use timeline::{Code, Designation, EngineVersion};
 use world::{Field, FieldId, Grid, MAX_N, Storage, Values, World, WorldError};
 
-/// The file magic. Change it (`MGWORLD3`, ...) whenever the layout above
+/// The file magic. Change it (`MGWORLD4`, ...) whenever the layout above
 /// changes: an old file then reads as another file (a cache miss), never
 /// as a damaged one.
-const MAGIC: &[u8; 8] = b"MGWORLD2";
+const MAGIC: &[u8; 8] = b"MGWORLD3";
 
 /// Why a world file could not be decoded.
 #[derive(Debug)]
@@ -61,14 +66,14 @@ fn put_text(out: &mut Vec<u8>, text: &str) {
 /// The quantization step count of `Storage::U16`, owned by `world`.
 const STEPS: f32 = Storage::STEPS;
 
-/// The bytes of `world`.
+/// The bytes of `world` and its `notes`.
 ///
 /// # Panics
 ///
-/// When a text is longer than 65 535 bytes, the field count does not fit
-/// a `u32`, or the grid is above `MAX_N` (the decoder refuses it):
+/// When a text is longer than 65 535 bytes, the field or note count does
+/// not fit a `u32`, or the grid is above `MAX_N` (the decoder refuses it):
 /// none can come out of the generator.
-pub fn encode(world: &World) -> Vec<u8> {
+pub fn encode(world: &World, notes: &[String]) -> Vec<u8> {
     assert!(world.grid().n() <= MAX_N, "grid above the cell cap");
     let mut out = Vec::new();
     out.extend_from_slice(MAGIC);
@@ -117,6 +122,11 @@ pub fn encode(world: &World) -> Vec<u8> {
             }
             (Values::U8(values), _) => out.extend_from_slice(values),
         }
+    }
+    let count = u32::try_from(notes.len()).expect("note count");
+    out.extend_from_slice(&count.to_le_bytes());
+    for note in notes {
+        put_text(&mut out, note);
     }
     out
 }
@@ -176,13 +186,13 @@ struct Header {
     storage: Storage,
 }
 
-/// The world in `bytes`.
+/// The world in `bytes`, and its notes.
 ///
 /// # Errors
 ///
 /// `Magic` for another file, `Truncated` when it ends early, `Invalid`
 /// for anything else that is not a world (trailing bytes included).
-pub fn decode(bytes: &[u8]) -> Result<World, CodecError> {
+pub fn decode(bytes: &[u8]) -> Result<(World, Vec<String>), CodecError> {
     if bytes.len() < MAGIC.len() {
         return Err(if MAGIC.starts_with(bytes) {
             CodecError::Truncated
@@ -290,8 +300,15 @@ pub fn decode(bytes: &[u8]) -> Result<World, CodecError> {
             )
             .map_err(CodecError::World)?;
     }
+    // Each note takes at least its 2 length bytes, so the file bounds
+    // the count: nothing is allocated from it up front.
+    let count = r.u32()?;
+    let mut notes = Vec::new();
+    for _ in 0..count {
+        notes.push(r.text()?);
+    }
     if !r.bytes.is_empty() {
         return Err(invalid("trailing-bytes"));
     }
-    Ok(world)
+    Ok((world, notes))
 }
