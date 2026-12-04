@@ -172,6 +172,13 @@ fn a_truncated_file_fails() {
 }
 
 #[test]
+fn bytes_after_the_notes_are_refused() {
+    let mut bytes = encode(&sample(), &["world.climate.no-water-cycle".to_string()]);
+    bytes.push(0);
+    assert!(matches!(decode(&bytes), Err(CodecError::Invalid(why)) if why == "trailing-bytes"));
+}
+
+#[test]
 fn a_wrong_magic_fails() {
     let mut bytes = encode(&sample(), &[]);
     bytes[0] = b'X';

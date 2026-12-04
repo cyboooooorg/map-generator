@@ -591,6 +591,9 @@ mod tests {
         .unwrap();
         assert!(hit.world_cached);
         assert_eq!(hit.notes, miss.notes);
+        // The exported file carries them too, the same bytes as the miss's.
+        let exported = adapters::decode(&fs::read(&hit.exported.world).unwrap()).unwrap();
+        assert_eq!(exported.1, miss.notes);
         assert_eq!(
             fs::read(&hit.exported.world).unwrap(),
             fs::read(&miss.exported.world).unwrap()

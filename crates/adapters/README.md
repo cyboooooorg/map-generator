@@ -58,9 +58,9 @@ PNG projections: `encode_png(raster, ramp)` colours a `world::Raster`
 through a `Ramp` (linear stops, `Ramp::grey` for a grey scale; NaN is
 black) into the bytes of an 8-bit RGB PNG.
 
-Export: `export(out, world, notes, system, field, width, ramp)` projects `field`
-first (a missing field is `ExportError::World` and nothing is created),
-then writes `<out>/<slug>-<id8>-n<grid>-<keyframe>.world` (the codec
+Export: `export(out, world, notes, system, field, width, ramp)` projects
+`field` first (a missing field is `ExportError::World` and nothing is
+created), then writes `<out>/<slug>-<id8>-n<grid>-<keyframe>.world` (the codec
 bytes) and `<out>/<slug>-<id8>-n<grid>-<keyframe>-<field code>.png`
 (`width` by `width / 2` pixels), creating `out` when needed. `<id8>` is
 the first 8 hex digits of the `SystemId` and `<grid>` the grid's

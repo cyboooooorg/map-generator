@@ -24,7 +24,7 @@ use std::fmt;
 use timeline::{Code, Designation, EngineVersion};
 use world::{Field, FieldId, Grid, MAX_N, Storage, Values, World, WorldError};
 
-/// The file magic. Change it (`MGWORLD3`, ...) whenever the layout above
+/// The file magic. Change it (`MGWORLD4`, ...) whenever the layout above
 /// changes: an old file then reads as another file (a cache miss), never
 /// as a damaged one.
 const MAGIC: &[u8; 8] = b"MGWORLD3";
