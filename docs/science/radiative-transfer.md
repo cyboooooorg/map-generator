@@ -1774,7 +1774,8 @@ the Bond albedo are there too (change 2b-2).
   constant since #806, see below), the one checked
   against Goldblatt et al.'s 282 W/m², holds no ozone by definition
   (`EARTH_PLATEAU_OZONE`, a `Definition:`), as their pure water
-  atmosphere holds none; Earth's 300 DU lower it to 289.356 W/m². It
+  atmosphere holds none; Earth's 300 DU lower it to 289.356 W/m² (on
+  the U.S. Standard's ozone shape, before #878, #970). It
   also holds Earth's N₂, O₂ and CO₂, which theirs does not: varying its
   CO₂ and N₂ moves it by under 3 %
   (`the_plateau_ignores_co2_and_nitrogen`). The floor at the body's own

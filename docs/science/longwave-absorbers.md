@@ -309,7 +309,9 @@ Höpfner et al.'s: Earth's test column takes more than the sources' from
 both, which points at the column (its upper air, its stratosphere at
 the skin temperature) more than at the lines. Ozone's 8.4 W/m² sits
 under that stratosphere (on RFMIP's own temperatures it takes
-7.46 W/m²). The CERES test's clear sky was 3.41 W/m² under its window,
+7.46 W/m²; both measured on the U.S. Standard's ozone shape, before
+issue #878, see issue #970). The CERES test's clear sky was 3.41 W/m²
+under its window,
 while on RFMIP's 100 profiles the column is 0.50 W/m² under the
 line-by-line codes' mean, inside their spread: the single column's
 profile, not the lines, is dark. Study 40 found the stratosphere's heat
