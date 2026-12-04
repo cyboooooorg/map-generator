@@ -129,10 +129,11 @@ const STRATOPAUSE_OVER: f64 = 0.05;
 const STRATOPAUSE_UNDER: f64 = 0.05;
 
 /// Calibration: the levels the test adds inside the field's top piece,
-/// even in `ln p` (`cut_top_piece`; 8 levels, 9 sub-pieces). Wiki study 52, § 4, measured the 1
-/// hPa layer at 9.148 K/day with 8 and 9.169 with 32 (LBLRTM 9.107), and
-/// the mean absolute error above 200 hPa at 0.079 and 0.081 K/day: 8 is
-/// converged to 0.2 %, where the uncut piece gave 8.248 and 0.223.
+/// even in `ln p` (`cut_top_piece`; 8 levels, 9 sub-pieces). Wiki study
+/// 52, § 4, measured the 1 hPa layer at 9.148 K/day with 8 and 9.169
+/// with 32 (LBLRTM 9.107), and the mean absolute error above 200 hPa at
+/// 0.079 and 0.081 K/day: 8 is converged to 0.2 %, where the uncut piece
+/// gave 8.248 and 0.223.
 const TOP_PIECE_LEVELS: usize = 8;
 
 /// Definition: the top of the layer the stratopause's heating is compared
