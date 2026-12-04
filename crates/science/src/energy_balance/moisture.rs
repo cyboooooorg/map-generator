@@ -10,7 +10,9 @@
 //!   Eqs. 10–13), of the energy available at the surface, `A`, a fixed
 //!   share of the band's absorbed sunlight ([`AVAILABLE_SHARE`]). The
 //!   global annual `L⟨E⟩` is capped at the surface's light, `(1 − a)
-//!   S_sfc` (O'Gorman & Schneider 2008, Eq. 6).
+//!   S_sfc` (O'Gorman & Schneider 2008, Eq. 6). Where the bulk formula
+//!   of the wind ([`evaporation_limit`]) is lower than `η A / L`, it is
+//!   the evaporation (study 51 § 3).
 //! - *Transport* (§ 2): the engine's northward flux `F` is split into a
 //!   Hadley part `w F` and an eddy part `(1 − w) F` (Siler, Roe & Armour
 //!   2018, Eqs. 4–9), the eddies carrying their latent share
@@ -35,7 +37,10 @@
 //! clamped, with Earth's width for faster rotators; the ITCZ is the
 //! energy-flux equator, which slow rotators break (Faulk et al. 2017);
 //! where `P` would be negative it is raised to 0 and the band's `E` with
-//! it, past the Penman share of its energy (O5). And one of the design
+//! it, past the Penman share of its energy (O5). The limit's (study 51): one Earth-ocean `V` and `ΔT` for
+//! every planet, land and ice included; the band-step deficit smaller than
+//! the mean one (3.48 against 3.86 g/kg), absorbed by `AVAILABLE_SHARE`;
+//! the clamp can raise `E` past the limit. And one of the design
 //! (W3b, "Calls settled after the builder check"): the cap acts before
 //! that clamp, so the clamp can lift the global rain past the cap again;
 //! no source resolves it and it is not iterated.
@@ -77,13 +82,13 @@ use std::f64::consts::{FRAC_PI_2, FRAC_PI_6, TAU};
 /// Earth's seasonal profile of the energy balance (Earth's law inputs, a
 /// circular orbit at 23.44°, the edge at 288 K, the sea at 0.7, 1 atm of
 /// `EARTH_DRY_AIR`, the whole light at the surface) through
-/// [`water_cycle`], fitted with the ocean's share of the transport
-/// ([`ocean_transport`]) taken out of `A`: the fit gives 0.501507; 0.501
-/// and 0.502 give 79.919 and 80.079 W m⁻², out of 0.05 W m⁻², so it is
-/// kept to four decimals, 0.5015, which gives 79.999 W m⁻² (the study's
-/// own 0.510 is on Earth's observed annual profile, 122.1 W m⁻² over
-/// 239.6; `docs/science/precipitation.md#calibrations`).
-pub const AVAILABLE_SHARE: Fraction = match Fraction::new(0.5015) {
+/// [`water_cycle`], with the ocean's share of the transport
+/// ([`ocean_transport`]) taken out of `A` and the bulk limit
+/// ([`evaporation_limit`]) applied: the fit gives 0.578693, kept to three
+/// decimals, 0.579, which gives 80.024 W m⁻² with the limit binding in 204
+/// of the 432 band-steps (the study's own 0.510 is on Earth's observed
+/// annual profile, without the limit; `docs/science/precipitation.md#calibrations`).
+pub const AVAILABLE_SHARE: Fraction = match Fraction::new(0.579) {
     Some(share) => share,
     None => panic!("a share"),
 };
@@ -92,6 +97,17 @@ pub const AVAILABLE_SHARE: Fraction = match Fraction::new(0.5015) {
 /// the model's relative humidity, "fixed at 80%" (distinct from
 /// `science::surface::RELATIVE_HUMIDITY`, the cloud model's 0.77).
 pub const MOIST_RELATIVE_HUMIDITY: f64 = 0.8;
+
+/// Source: Large & Yeager 2004 (NCAR/TN-460+STR), Eqs. 6a–b, `C_E = 34.6
+/// √C_D × 10⁻³` with `C_D = (2.7/U + 0.142 + U/13.09) × 10⁻³`, at `U` =
+/// 8 m s⁻¹, the mean ocean wind of Wentz et al. 2007 (*Science* 317,
+/// 233; 0.08 m s⁻¹ a decade being 1.0 %): `V = C_E U`, m s⁻¹.
+pub const TRANSFER_VELOCITY: f64 = 9.141e-3;
+
+/// Source: ICOADS Release 3 (Freeman et al. 2017, *Int. J. Climatol.*
+/// 37, 2211), 1° enhanced monthly summaries 2005–2014, the area-weighted
+/// mean of `T_s − T_a` (study 51 § 4, which holds the script).
+pub const SURFACE_AIR_DIFFERENCE: Kelvin = Kelvin(0.76);
 
 /// Calibration: Siler, Roe & Armour 2018's `h_T = 1.06 h`, the top of the
 /// Hadley cell's moist static energy, which "results in the best agreement
@@ -215,7 +231,7 @@ struct Saturation {
     /// `L_v`, J kg⁻¹, the latent heat of vaporisation, over the liquid
     /// at any temperature: the one in the moist static energy.
     vaporisation: f64,
-    /// `q*`, the saturation mixing ratio at the surface pressure.
+    /// `q*`, the saturation specific humidity at the surface pressure.
     q: f64,
     /// `dq*/dT`, K⁻¹.
     dq: f64,
@@ -280,6 +296,46 @@ impl Saturation {
 /// p_s`: water cannot stay at the surface.
 pub fn evaporation_efficiency(t: Kelvin, pressure: Pascal, air: &PartialPressures) -> Option<f64> {
     Saturation::at(t, pressure, air).map(|s| 1.0 / (1.0 + s.cp / (s.alpha * s.latent * s.q)))
+}
+
+/// What the wind can carry away from a wet surface, kg m⁻² s⁻¹: the bulk
+/// formula `ρ_a V [q*(T̄ + ΔT) − RH q*(T̄)]` (Siler, Roe, Armour & Feldl
+/// 2018, Eq. 2; Richter & Xie 2008, Eq. 2), at the band temperature `t`
+/// under `pressure` of the dry `air`, `V` = [`TRANSFER_VELOCITY`] and `ΔT`
+/// = [`SURFACE_AIR_DIFFERENCE`]. Where `e_s(T̄ + ΔT)` reaches `p_s` the
+/// surface specific humidity is 1, the form's own limit (study 51 § 7.5), so
+/// the limit goes on past the boiling of the warm skin. A mass flux: `L`
+/// cancels, so it holds over ice as over water. `None` where `e_s(T̄) ≥
+/// p_s`. `docs/science/precipitation.md`, "The evaporation limit at low pressure".
+pub fn evaporation_limit(
+    t: Kelvin,
+    pressure: Pascal,
+    air: &PartialPressures,
+) -> Option<KilogramPerSquareMetreSecond> {
+    bulk_limit(
+        t,
+        pressure,
+        air,
+        TRANSFER_VELOCITY,
+        SURFACE_AIR_DIFFERENCE.0,
+    )
+}
+
+/// [`evaporation_limit`] with its two constants given.
+fn bulk_limit(
+    t: Kelvin,
+    pressure: Pascal,
+    air: &PartialPressures,
+    velocity: f64,
+    difference: f64,
+) -> Option<KilogramPerSquareMetreSecond> {
+    let air_q = Saturation::at(t, pressure, air)?.q;
+    let surface_q = Saturation::at(Kelvin(t.0 + difference), pressure, air).map_or(1.0, |s| s.q);
+    let dry = PartialPressures { h2o: 0.0, ..*air };
+    let density = pressure.0 * dry.molar_mass() / (MOLAR_GAS_CONSTANT * t.0);
+    Some(KilogramPerSquareMetreSecond(
+        density * velocity * (surface_q - MOIST_RELATIVE_HUMIDITY * air_q),
+    ))
 }
 
 /// The atmosphere's share of the Hadley cell's poleward energy transport
@@ -371,6 +427,9 @@ pub struct WaterInputs<'a> {
     /// `F_O` per band edge ([`ocean_transport`]) in the engine; zeros in
     /// study 44's reproductions.
     pub ocean_transport: &'a [WattPerSquareMetre],
+    /// `V`, m s⁻¹: [`TRANSFER_VELOCITY`] in the engine; `f64::INFINITY`
+    /// reproduces a model without the limit (study 44's).
+    pub transfer_velocity: f64,
 }
 
 /// The zonal water cycle, per band (south to north) and season step.
@@ -394,6 +453,9 @@ pub struct Water {
     /// (the ocean's divergence passed the available share of the absorbed
     /// sunlight).
     pub bounded: usize,
+    /// Band-steps that evaporate where the bulk limit
+    /// ([`evaporation_limit`]) was below the Penman share and replaced it.
+    pub limited: usize,
 }
 
 /// Definition: the width of a band in `x = sin φ`, `2/36`.
@@ -616,7 +678,9 @@ fn transport(inputs: &WaterInputs, step: usize) -> Step {
 /// 0)`: the divergence of the ocean's share of the transport
 /// (`ocean_transport`, the same in every step) leaves the energy the
 /// surface evaporates with, and `A` is bounded at 0 where it would pass
-/// it. `F_O` stays inside `F`, so `P − E` is unchanged. Then the cap: if
+/// it. `F_O` stays inside `F`, so `P − E` is unchanged. Then the limit:
+/// where [`evaporation_limit`] (with `transfer_velocity`) is below that
+/// `E`, it replaces it, and the band-step counts in `limited`. Then the cap: if
 /// the global annual `L⟨E⟩` passes `surface_light × insolation`, every `E`
 /// is scaled down to it; then the clamp: where `E + (P − E) < 0`, `E` is
 /// raised to `−(P − E)`.
@@ -674,6 +738,7 @@ pub fn water_cycle(inputs: &WaterInputs) -> Option<Water> {
     let mut latent_total = 0.0;
     let mut evaporates = false;
     let mut bounded = 0;
+    let mut limited = 0;
     for b in 0..ZONAL_BANDS {
         let divergence = (ocean[b + 1].0 - ocean[b].0) / BAND;
         for s in 0..SEASON_STEPS {
@@ -688,8 +753,23 @@ pub fn water_cycle(inputs: &WaterInputs) -> Option<Water> {
                 }
                 evaporates = true;
                 efficiency[b][s] = eta;
-                evaporation[b][s] = KilogramPerSquareMetreSecond(eta * a / latent_heat(t));
-                latent_total += eta * a;
+                let penman = eta * a / latent_heat(t);
+                let limit = bulk_limit(
+                    t,
+                    inputs.pressure,
+                    inputs.air,
+                    inputs.transfer_velocity,
+                    SURFACE_AIR_DIFFERENCE.0,
+                )
+                .map_or(f64::INFINITY, |limit| limit.0);
+                if limit < penman {
+                    evaporation[b][s] = KilogramPerSquareMetreSecond(limit);
+                    latent_total += latent_heat(t) * limit;
+                    limited += 1;
+                } else {
+                    evaporation[b][s] = KilogramPerSquareMetreSecond(penman);
+                    latent_total += eta * a;
+                }
             }
         }
     }
@@ -726,6 +806,7 @@ pub fn water_cycle(inputs: &WaterInputs) -> Option<Water> {
         capped,
         clamped,
         bounded,
+        limited,
     })
 }
 
