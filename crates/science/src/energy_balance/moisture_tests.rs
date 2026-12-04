@@ -390,6 +390,7 @@ fn inputs(profile: &Profile, available_share: f64) -> WaterInputs<'_> {
         insolation: WattPerSquareMetre(EARTH_Q),
         hadley: degrees(EARTH_HADLEY),
         ocean_transport: &NO_OCEAN,
+        transfer_velocity: f64::INFINITY,
     }
 }
 
@@ -812,6 +813,7 @@ fn snowball_runs_on_the_ice_curve() {
 fn with_ocean<'a>(profile: &'a Profile, ocean: &'a [WattPerSquareMetre]) -> WaterInputs<'a> {
     WaterInputs {
         ocean_transport: ocean,
+        transfer_velocity: TRANSFER_VELOCITY,
         ..inputs(profile, AVAILABLE_SHARE.get())
     }
 }
@@ -840,8 +842,33 @@ fn available_share_gives_earth_80() {
     );
     // The page states the bound never acts on Earth ("Where it enters").
     assert_eq!(water.bounded, 0);
+    println!("L⟨E⟩ {latent:.3} W m⁻², limited {}", water.limited);
+    // The limit binds on Earth (study 51 § 6.2).
+    assert!(water.limited > 0);
     assert_conserves(&water);
     assert_finite(&water);
+}
+
+/// An infinite transfer velocity is a model without the limit: the Penman
+/// share, bit for bit, and no band-step is limited.
+#[test]
+fn an_infinite_velocity_leaves_the_penman_share() {
+    let profile = earth_profile();
+    let ocean = earth_ocean(&profile, earth_extent().edge);
+    let water = water_cycle(&WaterInputs {
+        transfer_velocity: f64::INFINITY,
+        ..with_ocean(&profile, &ocean)
+    })
+    .expect("a water cycle");
+    assert_eq!(water.limited, 0);
+    assert_finite(&water);
+    for b in 0..ZONAL_BANDS {
+        for s in 0..SEASON_STEPS {
+            let t = Kelvin(band_mean(&profile, b, s));
+            let penman = water.efficiency[b][s] * water.available[b][s].0 / latent_heat(t);
+            assert_eq!(water.evaporation[b][s].0, penman, "band {b} step {s}");
+        }
+    }
 }
 
 /// Definition: the band of 1.6° N, the equator's.

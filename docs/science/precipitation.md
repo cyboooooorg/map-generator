@@ -1100,7 +1100,7 @@ equatorial minimum appears: $E$ at 1.6° over $E$ at 17.8° goes from
 1.09 to 0.80 (ICOADS 0.77). The ocean's heat converges poleward of
 12.8°, most strongly near the Hadley edge, which lifts the 24.6° and
 28.2° bands past ICOADS. With the
-evaporation limit of issue #937 (not yet in the engine) the RMS goes
+evaporation limit of issue #937 (in the engine since engine 22) the RMS goes
 from 0.160 to 0.103 and the ratio to 0.88.
 
 **What it does not do.**

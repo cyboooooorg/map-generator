@@ -24,7 +24,7 @@ use crate::spin;
 use crate::{Placement, SystemError, Trial};
 use science::energy_balance::insolation::Seasons;
 use science::energy_balance::moisture::{
-    AVAILABLE_SHARE, WaterInputs, hadley_edge, ocean_transport, water_cycle,
+    AVAILABLE_SHARE, TRANSFER_VELOCITY, WaterInputs, hadley_edge, ocean_transport, water_cycle,
 };
 use science::energy_balance::seasonal::seasonal;
 use science::orbit::mean_flux_factor;
@@ -391,6 +391,7 @@ fn zonal_of(
                 insolation: inputs.annual.q,
                 hadley: hadley.latitude,
                 ocean_transport: &transport,
+                transfer_velocity: TRANSFER_VELOCITY,
             })
             .map(|water| WaterCycle { hadley, water })
         })
