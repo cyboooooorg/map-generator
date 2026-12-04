@@ -822,7 +822,11 @@ Marshall's rule) or where the planet has no sea.
 
 **Where it enters.** Only the available energy changes: per band and
 step, $A = s \cdot \text{absorbed} - \nabla\cdot F_O$, the divergence
-taken over the band in $x$ like the water flux's. $P - E$ does not
+taken over the band in $x$ like the water flux's, bounded below at 0
+(user's decision, 2026-12-04; no source covers it): where the ocean
+would bring more heat than the band's share of the sunlight, the band
+evaporates nothing from energy and the existing clamp keeps $P \ge 0$.
+It never binds on Earth. $P - E$ does not
 change: in Held's reading the ocean's cell rides on the Hadley cell's
 own mass flux, so the air still carries the same mass and the same
 vapour; taking $F_O$ out of the Hadley flux instead dries the ITCZ
