@@ -179,8 +179,8 @@ variant that carries a
   are the only stored truth.
 - `ENGINE_VERSION` (19 since the water cycle's available energy loses the
   divergence of the ocean's share of the transport inside the Hadley cell
-  and `AVAILABLE_SHARE` is refit to 0.5015, #943; 18 since the zonal water cycle publishes its available
-  energy, #933; 17 since the clouds' infrared emissivity is refitted to 0.847
+  and `AVAILABLE_SHARE` is refit to 0.5015, #943; 18 since the zonal water cycle publishes its
+  available energy, #933; 17 since the clouds' infrared emissivity is refitted to 0.847
   under the settled upper atmosphere, #916; 16 since the upper atmosphere's
   radiative-convective equilibrium runs over the settled climate and the surface
   settles under it, #852; 15 since a giant drawn in Jupiter masses turns into
