@@ -526,20 +526,62 @@ mod tests {
         assert_eq!(again.notes, run.notes);
     }
 
+    /// The planet of [`timelines`] with a zonal climate far past the
+    /// stored ranges: 5000 K everywhere (above the 4300 K top) and an
+    /// evaporation of 1e-2 kg m⁻² s⁻¹ (about 26 000 mm a month, above the
+    /// 9300 mm top), so its build notes both.
+    fn hot_and_wet() -> Result<Vec<Timeline>, ContractError> {
+        use science::units::{Fraction, KilogramPerSquareMetreSecond, Radian};
+        use timeline::{
+            IceEdge, SEASON_STEPS, SeasonalProfile, ZONAL_BANDS, ZonalClimate, ZonalWater,
+        };
+        let mut trace = Trace::new();
+        let mut state = earth_like_fixture(&mut trace, 4.57);
+        let hot = vec![[Kelvin(5000.0); SEASON_STEPS]; ZONAL_BANDS];
+        let rows = |k: f64| vec![[KilogramPerSquareMetreSecond(k); SEASON_STEPS]; ZONAL_BANDS];
+        let zonal = ZonalClimate {
+            ice_edge: leaf(&mut trace, "zonal.ice-edge", IceEdge::None),
+            ice_share: leaf(&mut trace, "zonal.ice-share", Fraction::new(0.0).unwrap()),
+            profile: leaf(
+                &mut trace,
+                "zonal.profile",
+                SeasonalProfile::new(hot.clone(), hot)?,
+            ),
+            water: Some(leaf(
+                &mut trace,
+                "zonal.water",
+                ZonalWater::new(rows(1e-2), rows(0.0), Radian(0.4))?,
+            )),
+        };
+        state.surface.as_mut().expect("a surface").zonal = Some(zonal);
+        let keyframe = Keyframe::new(Gyr(4.57), BodyState::Planet(state), &trace)?;
+        Ok(vec![Timeline::new(
+            designation(1),
+            Seed::new(1),
+            ENGINE_VERSION,
+            Gyr(4.57),
+            vec![keyframe],
+        )?])
+    }
+
     #[test]
-    fn a_cache_hit_reads_the_stored_notes_back() {
+    fn a_cache_hit_gives_the_notes_of_the_miss() {
         let dir = TempDir::new().unwrap();
         let store = FsStore::new(dir.path().join("store"), u64::MAX);
         let request = request(dir.path(), "c");
-        let first = run(&store, &inputs(), &request, |_| timelines(false)).unwrap();
-        // Notes the fixture cannot produce: a hit returns what was stored,
-        // never a guess from the stored fields.
-        let notes = vec![
-            "world.climate.temperature-out-of-range: cell=3, kelvin=5".to_string(),
-            "world.climate.precipitation-clamped: cells=12".to_string(),
+        let miss = run(&store, &inputs(), &request, |_| hot_and_wet()).unwrap();
+        assert!(!miss.world_cached);
+        let prefixes = [
+            "world.climate.temperature-out-of-range: cell=",
+            "world.climate.precipitation-clamped: cells=",
         ];
-        let (world, _) = WorldCache::get(&store, &first.key).unwrap().unwrap();
-        WorldCache::put(&store, &first.key, &(world, notes.clone())).unwrap();
+        for prefix in prefixes {
+            assert!(
+                miss.notes.iter().any(|note| note.starts_with(prefix)),
+                "{prefix} in {:?}",
+                miss.notes
+            );
+        }
         let hit = super::run(
             &store,
             &inputs(),
@@ -548,7 +590,11 @@ mod tests {
         )
         .unwrap();
         assert!(hit.world_cached);
-        assert_eq!(hit.notes, notes);
+        assert_eq!(hit.notes, miss.notes);
+        assert_eq!(
+            fs::read(&hit.exported.world).unwrap(),
+            fs::read(&miss.exported.world).unwrap()
+        );
     }
 
     #[test]

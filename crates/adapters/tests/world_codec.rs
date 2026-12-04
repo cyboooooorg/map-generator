@@ -131,17 +131,6 @@ fn older_layouts_are_refused() {
 }
 
 #[test]
-fn a_truncated_note_fails() {
-    let bytes = encode(&sample(), &["world.climate.no-water-cycle".to_string()]);
-    for len in 0..bytes.len() {
-        assert!(
-            matches!(decode(&bytes[..len]), Err(CodecError::Truncated)),
-            "prefix of {len} bytes"
-        );
-    }
-}
-
-#[test]
 fn u16_storage_round_trips_within_one_step() {
     let (min, max) = (20.0_f32, 3000.0_f32);
     let grid = Grid::new(1);
@@ -173,7 +162,7 @@ fn u16_storage_round_trips_within_one_step() {
 
 #[test]
 fn a_truncated_file_fails() {
-    let bytes = encode(&sample(), &[]);
+    let bytes = encode(&sample(), &["world.climate.no-water-cycle".to_string()]);
     for len in 0..bytes.len() {
         assert!(
             matches!(decode(&bytes[..len]), Err(CodecError::Truncated)),
