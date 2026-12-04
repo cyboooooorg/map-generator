@@ -1571,7 +1571,10 @@ fn causes_with<'a>(graph: &'a CauseGraph, node: &Node, code: &str) -> Vec<&'a No
 /// nodes and the ocean share. The available energy and the `bounded`
 /// count cite the profile, the Hadley edge, the ocean share, the ice
 /// edge, the pressure and the dry gases, and `available` the `bounded`
-/// node too (the ocean's divergence is taken off it); the surface
+/// node too (the ocean's divergence is taken off it); the `limited`
+/// count cites the profile, the pressure, the dry gases, the efficiency
+/// and the available energy, and the cap, the clamp and the water node
+/// cite it; the surface
 /// light, re-run at the settled air and ice, cites the ice edge and not
 /// the published bond albedo.
 fn the_water_node_cites_its_causes() {
@@ -1597,6 +1600,7 @@ fn the_water_node_cites_its_causes() {
             "efficiency",
             "available",
             "bounded",
+            "limited",
             "capped",
             "clamped",
         ] {
@@ -1651,6 +1655,36 @@ fn the_water_node_cites_its_causes() {
                 from.contains(&bounded_id),
                 extra,
                 "{}: {label} and the bound",
+                name(r, placement)
+            );
+        }
+        let limited = causes_with(graph, node, &format!("{WATER_PREFIX}.limited"))[0];
+        let limited_id = id_of("limited");
+        let Origin::Derived { from: limited_from } = &limited.origin else {
+            panic!("{}: limited is derived", name(r, placement));
+        };
+        let mut limited_inputs = vec![
+            zonal.profile.node(),
+            pressure,
+            id_of("efficiency"),
+            id_of("available"),
+        ];
+        limited_inputs.extend(inputs[5..].iter().copied());
+        for input in &limited_inputs {
+            assert!(
+                limited_from.contains(input),
+                "{}: limited lacks {input:?}",
+                name(r, placement)
+            );
+        }
+        for code in ["capped", "clamped"] {
+            let cause = causes_with(graph, node, &format!("{WATER_PREFIX}.{code}"))[0];
+            let Origin::Derived { from } = &cause.origin else {
+                panic!("{}: {code} is derived", name(r, placement));
+            };
+            assert!(
+                from.contains(&limited_id),
+                "{}: {code} lacks limited",
                 name(r, placement)
             );
         }
@@ -1721,6 +1755,7 @@ fn the_earth_like_water_cycle() {
         NodeValue::Flag(capped) => *capped,
         other => panic!("the cap holds {other:?}"),
     };
+    let limited = number(cause("limited")).0;
     let hadley_node = cause("hadley-edge");
     let (hadley, _) = number(hadley_node);
     let flux_equator = number(cause("flux-equator")).0;
@@ -1751,7 +1786,7 @@ fn the_earth_like_water_cycle() {
     }
     println!(
         "{}: efficiency {efficiency:.3}, available {available:.2} W m-2, \
-         L<E> {latent:.2} W m-2 ({:.2} mm/day), surface light {light:.4} \
+         limited {limited} band-steps, L<E> {latent:.2} W m-2 ({:.2} mm/day), surface light {light:.4} \
          (capped: {capped}), Hadley edge {hadley:.2} deg \
          (clamped: {clamps:?}), annual mean flux equator {flux_equator:.2} deg",
         name(r, placement),

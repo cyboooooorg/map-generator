@@ -81,5 +81,7 @@ use timeline::EngineVersion;
 /// ocean's share of the transport inside the Hadley cell and is bounded
 /// below at zero (#943), and `AVAILABLE_SHARE` is refit to 0.5015.
 /// 21: a planet's surface publishes its terrain unit, what last renewed
-/// it and its age (#957); 20 is #937's.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(21);
+/// it and its age (#957).
+/// 22: the water cycle's evaporation is bounded by the bulk formula
+/// (#937), and `AVAILABLE_SHARE` is refit to 0.579.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(22);

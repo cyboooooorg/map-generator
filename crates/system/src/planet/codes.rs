@@ -485,8 +485,8 @@ pub(crate) const ZONAL_PROFILE: &str = "planet.surface.zonal.profile";
 /// P - E by band and month and the Hadley edge, from the seasonal
 /// profile, the surface pressure, the ocean share, the surface light, the
 /// Hadley edge, the flux equator (which shapes P - E through the Hadley
-/// weight), the efficiency, the available energy, the bounded count, and
-/// the cap and clamp nodes. Recorded for a planet whose surface has air over a water sea
+/// weight), the efficiency, the available energy, the bounded and limited
+/// counts, and the cap and clamp nodes. Recorded for a planet whose surface has air over a water sea
 /// where some band can evaporate.
 pub(crate) const ZONAL_WATER: &str = "planet.surface.zonal.water";
 /// The poleward edge of the Hadley cell, degrees
@@ -533,6 +533,11 @@ pub(crate) const ZONAL_WATER_AVAILABLE: &str = "planet.surface.zonal.water.avail
 /// surface pressure and the dry gases' weights. Recorded on every water
 /// cycle.
 pub(crate) const ZONAL_WATER_BOUNDED: &str = "planet.surface.zonal.water.bounded";
+/// The number of band-steps where the bulk formula (`evaporation_limit`)
+/// bounded `E` below the Penman share, from the seasonal profile, the
+/// surface pressure, the dry gases' weights, the efficiency and the
+/// available energy. Recorded on every water cycle.
+pub(crate) const ZONAL_WATER_LIMITED: &str = "planet.surface.zonal.water.limited";
 /// Whether the evaporation cap scaled E (the global annual latent heat
 /// past the surface's light), from the surface light, the efficiency and
 /// the available energy. Recorded on every water cycle.
