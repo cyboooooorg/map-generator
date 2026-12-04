@@ -1675,6 +1675,21 @@ fn the_water_node_cites_its_causes() {
             "{}: available",
             name(r, placement)
         );
+        // A regression net: the published rows and the summary node are one
+        // code path (the system's `band_mean`, every band and step equally
+        // weighted).
+        let rows = water.value();
+        let mean = (0..ZONAL_BANDS)
+            .flat_map(|b| (0..SEASON_STEPS).map(move |s| (b, s)))
+            .map(|(b, s)| rows.available(b, s).0)
+            .sum::<f64>()
+            / (ZONAL_BANDS * SEASON_STEPS) as f64;
+        let (node_mean, _) = number(available);
+        assert!(
+            (mean - node_mean).abs() <= 1e-12 * node_mean.abs().max(1.0),
+            "{}: published rows {mean}, node {node_mean}",
+            name(r, placement)
+        );
         let light = causes_with(graph, node, &format!("{WATER_PREFIX}.surface-light"))[0];
         let Origin::Derived { from: light_from } = &light.origin else {
             panic!("{}: the surface light is derived", name(r, placement));

@@ -4,7 +4,9 @@ use crate::relief::sea_mask;
 use crate::stats::distance_to;
 use science::energy_balance::spatial::surface_lapse_rate;
 use science::radiation::gases::Weights;
-use science::units::{Bar, Fraction, Kelvin, KilogramPerSquareMetreSecond, Metre, Radian};
+use science::units::{
+    Bar, Fraction, Kelvin, KilogramPerSquareMetreSecond, Metre, Radian, WattPerSquareMetre,
+};
 use timeline::fixtures::{earth_like_fixture, leaf};
 use timeline::{SEASON_STEPS, Trace, ZONAL_BANDS, ZonalWater};
 
@@ -278,7 +280,13 @@ fn the_forcing_reads_the_present_surface() {
     assert_eq!(forcing.gravity, *state.bulk.surface_gravity.value());
     // A published cycle is carried as it is.
     let flux = |f: f64| vec![[KilogramPerSquareMetreSecond(f); SEASON_STEPS]; ZONAL_BANDS];
-    let water = ZonalWater::new(flux(3e-5), flux(0.0), Radian(0.5)).unwrap();
+    let water = ZonalWater::new(
+        flux(3e-5),
+        flux(0.0),
+        vec![[WattPerSquareMetre(100.0); SEASON_STEPS]; ZONAL_BANDS],
+        Radian(0.5),
+    )
+    .unwrap();
     state
         .surface
         .as_mut()

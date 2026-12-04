@@ -73,4 +73,6 @@ use timeline::EngineVersion;
 /// (#920): its mass moves by 0.01 %.
 /// 16: the upper atmosphere's radiative-convective equilibrium runs over
 /// the settled climate and the surface settles under it (#852).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(16);
+/// 17: the zonal water cycle publishes its available energy, the
+/// published rows of the surface layers' potential evaporation (#933).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(17);
