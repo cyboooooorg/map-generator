@@ -58,8 +58,8 @@ const ONE_HPA_BAR: f64 = 1e-3;
 /// RFMIP (2026-12-02). Earth's settled loop gives 262.58 K after #878,
 /// 0.40 K over the target, inside by 4.60 K (its first pass, 260.80 K;
 /// 264.47 K settled before, on the U.S. Standard's 45° N ozone, Wiki
-/// study 55 § 3); open errors of opposite sign remain: methane's water
-/// #879 (+0.7 K) warms the column, LBLRTM's
+/// study 55 § 3); two open errors remain: methane's water #879 (+0.7 K)
+/// warms the column, and LBLRTM's
 /// net −0.72 K/day on ERA-Interim's temperatures (about −3 K) lies in the
 /// target (study 46 § 10). The shortwave deficit § 10 also counted, #880,
 /// was the RFMIP field's (Wiki study 52). The lower stratosphere is
@@ -84,11 +84,11 @@ const LOWER_STRATOSPHERE_BAR: f64 = 0.1;
 /// holds Earth on both loops with the largest change an open issue was
 /// measured to bring, RFMIP's ozone shape of #878, now in the code (Wiki
 /// study 55 § 3). On this test's loop (heating fixed on the skin
-/// column): 203.28 K settled (2.31 K under; 205.52 K before #878). On
+/// column): 203.29 K settled (2.30 K under; 205.52 K before #878). On
 /// `system`'s loop (heating recomputed each pass): 202.49 K (3.10 K
 /// under, 0.40 K to spare; 204.76 K before). The 45° N reference's
 /// 11.1 K falls outside. At 0.01 bar the column is 4.0 K under RFMIP's
-/// 228.49 K, a departure documented and not asserted (the diffuse light
+/// 228.49 K on this test's loop (4.4 K on `system`'s), a departure documented and not asserted (the diffuse light
 /// #954, the shortwave under LBLRTM #955, studies 54 and 55).
 ///
 /// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".

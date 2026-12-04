@@ -164,14 +164,16 @@ fn an_air_without_oxygen_holds_no_ozone() {
 }
 
 /// Source: the weighted ozone column of RFMIP's 100 present-day sites,
-/// 294.6 DU (Pincus et al. 2016, GMD 9, 3447; each site's column from
-/// `crates/science/data/rfmip-longwave.tsv`, weighted by its
-/// `profile_weight`, Wiki study 54 § 1), laid from [`GLOBAL_OZONE`]'s
-/// first row, 1.013 bar.
-const RFMIP_GLOBAL_COLUMN: (f64, f64) = (1.013, 294.6);
+/// 293.9 DU (Pincus et al. 2016, GMD 9, 3447; each site's column from
+/// `crates/science/data/rfmip-longwave.tsv` integrated linear in `ln p`
+/// and weighted by its `profile_weight`, as the tier-3
+/// `column::rfmip_tests` print it; study 54 § 1's 294.6 DU came from an
+/// earlier integration), laid from [`GLOBAL_OZONE`]'s first row,
+/// 1.013 bar.
+const RFMIP_GLOBAL_COLUMN: (f64, f64) = (1.013, 293.9);
 
 /// Calibration: how far [`GLOBAL_OZONE`]'s own column (294.40 DU) may lie
-/// from [`RFMIP_GLOBAL_COLUMN`] (−0.07 %), relative: 1 %, a chosen bound
+/// from [`RFMIP_GLOBAL_COLUMN`] (+0.17 %), relative: 1 %, a chosen bound
 /// for the sites read at the table's 42 pressures, its four digits and
 /// the sites' own surfaces (the bound the U.S. Standard shape's test
 /// took before #878); no source gives the error of such a reading

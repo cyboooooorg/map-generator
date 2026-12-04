@@ -153,7 +153,12 @@ from 0.956 to 1.345 hPa heats by 9.1075 K/day.
   moved from the layers to the levels, the values rounded.
   `rfmip-sun.tsv` takes them too; its changes: the 51 sunlit sites
   only, the cosine taken of the zenith angle, the values printed to
-  eight significant digits.
+  eight significant digits. The table `GLOBAL_OZONE` of
+  `crates/science/src/radiation/ozone.rs` (#878) is an adaptation of
+  `rfmip-longwave.tsv` and takes the same terms and attribution, for the
+  table only; its changes: each site's ozone read at the U.S. Standard
+  profile's 42 pressures (linear in `ln p`, held at the site's ends),
+  the mean weighted by `profile_weight`, four digits.
 - **Terms of the fluxes**: the LBLRTM and RRTMGP files are licensed under
   CC BY-NC-SA 4.0 (and the CMIP6 terms of use,
   `https://pcmdi.llnl.gov/CMIP6/TermsOfUse`). No data derived from them

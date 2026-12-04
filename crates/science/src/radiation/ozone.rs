@@ -283,7 +283,10 @@ pub(crate) static CROSS_SECTIONS: LazyLock<CrossSections> =
 /// digits; Wiki study 55 § 1). Its column is 294.40 DU on the standard
 /// gravity (derived here: the mixing ratio linear in `ln p` between rows,
 /// integrated exactly over the pressure); the sites' weighted column is
-/// 294.6 DU (Wiki study 54 § 1).
+/// 293.9 DU (`column_rfmip_tests`' integration). Like the file it is
+/// read from, this table is shared under CC BY-SA 4.0
+/// (https://creativecommons.org/licenses/by-sa/4.0/), with the
+/// attribution above; the licence covers the table only.
 const GLOBAL_OZONE: [(f64, f64); 42] = [
     (1.013, 2.8656e-8),
     (0.8988, 3.0754e-8),
@@ -387,10 +390,11 @@ fn shape_integral(p_bar: f64) -> f64 {
 /// pressure for every air and host, so that the layer stays above the
 /// tropopause's 0.1 bar of a thick air; Earth's global-mean shape since
 /// #878 (Wiki study 55), the U.S. Standard's 45° N one before. Kozakis et
-/// al. 2022 (§4.1, Fig. 4) and Ji et al. 2023 (§4.1) show the layer
-/// moving down as the O₂ falls, more under a hotter host; no law for its
-/// height or width was found (study 55 § 2). The layer takes the column's own temperatures, its
-/// stratosphere at the skin temperature (214 K for Earth, colder than the
+/// al. 2022 (§4.1, Fig. 4) and Ji et al. 2023 (§3.2, Fig. 4) show the
+/// layer moving down as the O₂ falls, Kozakis et al. more under a hotter
+/// host; no law for its height or width was found (study 55 § 2). The
+/// layer takes the column's own temperatures, its stratosphere at the
+/// skin temperature (214 K for Earth, colder than the
 /// 225 to 232 K of the real layer: a departure, "No ozone heating").
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct OzoneProfile {

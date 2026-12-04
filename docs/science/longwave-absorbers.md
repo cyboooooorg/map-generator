@@ -289,7 +289,7 @@ do now.
 
 | Case | Column without N₂O | Column with N₂O | Reference | Verdict |
 | --- | --- | --- | --- | --- |
-| Ozone's 300 DU taken out, Earth clear | 8.371 W/m² | 8.048 W/m² (8.366 on the U.S. Standard's shape, before #878) | 4.185 to 10 (Schmidt et al. 2010; Kiehl & Trenberth 1997) | inside |
+| Ozone's 300 DU taken out, Earth clear | 8.371 W/m² (on the U.S. Standard's shape) | 8.048 W/m² (8.366 on the U.S. Standard's shape, before #878) | 4.185 to 10 (Schmidt et al. 2010; Kiehl & Trenberth 1997) | inside |
 | Methane's 1803 ppb taken out, Earth clear | 2.436 W/m² | 1.977 W/m² | 1.5 (Hogan & Matricardi 2020, 1921 ppb) to 1.87 (Höpfner et al. 2012), ± 8.2 % (RRTMGP's 0.563 against 0.613): 1.378 to 2.023 | inside (20 % over without N₂O) |
 | RFMIP, methane's step "PI CH4" − "PD" | 0.7479 W/m² | 0.6206 W/m² (OLR 263.920 − 263.300, grey grounds; 0.6262 over black ones) | 0.613 ± 0.050 (line by line; RRTMGP 0.563) | +1.2 %, inside (22 % over without N₂O) |
 | RFMIP, N₂O's step "PI N2O" − "PD" | | 0.2094 W/m² (OLR 263.509 − 263.300; 0.2117 over black grounds) | 0.204 ± 0.024 (line by line; RRTMGP 0.180) | +2.6 %, inside |

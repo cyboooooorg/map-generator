@@ -82,7 +82,8 @@ use timeline::EngineVersion;
 /// below at zero (#943), and `AVAILABLE_SHARE` is refit to 0.5015.
 /// 21: a planet's surface publishes its terrain unit, what last renewed
 /// it and its age (#957); 20 is #937's.
-/// 22: the infrared lays an air's ozone on Earth's global-mean shape,
+/// 23: the infrared lays an air's ozone on Earth's global-mean shape,
 /// RFMIP's weighted sites, instead of the U.S. Standard's 45° N one, and
-/// the clouds' infrared emissivity is refitted to 0.845 under it (#878).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(22);
+/// the clouds' infrared emissivity is refitted to 0.845 under it (#878);
+/// 22 is #937's.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(23);

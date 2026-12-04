@@ -47,7 +47,7 @@ libRadtran's files, give:
 
 | Profile | Column | Above 100 hPa | Densest at | Ozone-weighted temperature |
 | --- | --- | --- | --- | --- |
-| U.S. Standard 1976 (`afglus.dat`) | 346 DU (342.9 in the code's 42 rows to 80 km) | 79 % | 22 km, 40 hPa | 225 K |
+| U.S. Standard 1976 (`afglus.dat`) | 346 DU (342.9 in the 42 rows to 80 km the code read before #878) | 79 % | 22 km, 40 hPa | 225 K |
 | Mid-latitude summer (`afglms.dat`) | 336 DU | 78 % | 25 km, 28 hPa | 232 K |
 | Tropical (`afglt.dat`) | 284 DU | 88 % | 25 km, 26 hPa | 230 K |
 
@@ -328,15 +328,17 @@ surface albedo raised to reproduce Earth.
   and CO₂, which theirs does not; the column's test holds that its CO₂
   (400 ppm to 1 %) and N₂ (one to three Earth's) move it by under 3 %
   (`the_plateau_ignores_co2_and_nitrogen`; its O₂ is not varied).
-  Measured: Earth's 300 DU lower Earth's air's plateau by 0.354 W/m²
+  Measured on the U.S. Standard's ozone shape, before #878: Earth's
+  300 DU lower Earth's air's plateau by 0.354 W/m²
   (289.710 to 289.356 W/m², the fine column `Profile::PLATEAU`) and the
   saturated column's by 0.353 (289.718 to 289.365), the drop's sign
   Goldblatt et al.'s, its size the column's own (no published plateau
   with ozone was found). A runaway of Earth's air and gravity holding
-  300 DU now takes 289.365 W/m², where before #761 the floor, ozone-free,
-  gave it 289.710 (`a_runaways_ozone_lowers_its_plateau`); round the
-  Sun (`S_rg` about 1.107 S⊕, 1507 W/m²) its runaway albedo rises by
-  4 × 0.345 / 1507, 0.0009. Each ozone-bearing runaway solves one more
+  300 DU takes 289.387 W/m² on the global-mean shape (289.365 before
+  #878), where before #761 the floor, ozone-free, gave it 289.710
+  (`a_runaways_ozone_lowers_its_plateau`); round the Sun (`S_rg` about
+  1.107 S⊕, 1507 W/m²) its runaway albedo rises by 4 × 0.324 / 1507,
+  0.0009. Each ozone-bearing runaway solves one more
   plateau, Earth's air's under its ozone.
 - **Decision (user, 2026-11-27): the floor at the body's own ozone.**
   Two other fixes were set aside. Anchoring the floor on Earth's 300 DU
@@ -381,7 +383,8 @@ Ozone takes 10.83 W/m² of the clear-sky light under TSIS-1 and 12.67
 under the table's Sun (study 34's probe, ozone as one absorber above the
 air; 10.25 W/m² under TSIS-1 in the app since #851, which lays it in
 every layer, under the direct beam, and 10.72 under diffuse light, as
-the heating takes it since #852 and as measured after #877; the clear sky, lit by diffuse light, is 0.1408 under the
+the heating takes it since #852 and as measured after #877, 10.73 on the
+global-mean shape since #878; the clear sky, lit by diffuse light, is 0.1408 under the
 table's Sun and 0.1416 under TSIS-1, 0.1415 and 0.1417 since #877
 corrected the table's ultraviolet), against Kiehl & Trenberth 1997's 13.9. Why they find more is not known; the candidate differences, none
 verified, are their cross-sections, their geometry (one column and its
@@ -485,7 +488,8 @@ O₂'s bands. The order of the radiation studies' pull requests is 33, 35,
   layer at the band's centre (the Planck ratios above), and overstates
   ozone's longwave greenhouse: measured, 8.37 W/m² on Earth's column
   against 7.46 on RFMIP's own temperatures (above), both on the U.S.
-  Standard's shape (8.05 on the global shape since #878). Study 40
+  Standard's shape (8.05 on the global shape since #878; the pair was
+  not measured again on it). Study 40
   ([radiative-transfer.md](radiative-transfer.md#where-it-departs-from-the-science),
   "The column's stratosphere") found that an ozone-heated stratosphere in
   radiative equilibrium takes 8.00 W/m², and sends out less, not more:
@@ -584,8 +588,8 @@ probe, 10.84, rounded down, not a source. Searched and not found: a
 global-mean line-by-line value of ozone's shortwave absorption with
 current cross-sections and a measured Sun. Measured: 10.26 W/m² since
 #877's TSIS-1 version 2 under the direct beam (10.25 W/m² since #851
-under version 1), and 10.72 under diffuse light, which the test takes
-since #852, as the heating does (10.83 before #851, with the ozone above
+under version 1), and 10.72 under diffuse light (10.73 on the
+global-mean shape since #878), which the test takes since #852, as the heating does (10.83 before #851, with the ozone above
 the air and a diffuse Sun).
 
 ### Calibration 4: the layer's temperature (`OZONE_LAYER_K`, 223 K)
@@ -618,21 +622,24 @@ rule as its third calibration, decided with the user on 2026-11-25 on
 the U.S. Standard's 45° N shape; #878 (2026-12-04, study 55) put the
 global mean in its place, the shape RFMIP's tests hold Earth's
 equilibrium to: its ozone peaks at 8.3 hPa (the 45° N shape at
-4.0 hPa), with 41 % less at 0.1 bar and 25 % less at 1 hPa. The rule
+4.0 hPa); laid out to the same column (300 DU), it holds 31 % less at
+0.1 bar, 30 % more at 10.2 hPa and 11 % less at 1 hPa. The rule
 keeps the layer above the tropopause's 0.1 bar in a thick air, and in a
 thin one (under 0.5 bar) it crowds the layer into the whole air.
-Kozakis et al. 2022 (§4.1, Fig. 4) and Ji et al. 2023 (§4.1, Fig. 4)
-show the layer moving down when O₂ falls, more under a hotter host;
+Kozakis et al. 2022 (§4.1, Fig. 4) and Ji et al. 2023 (§3.2, Fig. 4)
+show the layer moving down when O₂ falls, Kozakis et al. more under a
+hotter host;
 Gebauer et al. 2017 (Fig. 7) put Earth's maximum near 0.01 bar and that
 of 10⁻⁵ PAL near 0.2 bar. No law of the layer's height or width
 against the O₂, the host, the surface pressure or the column was found
-(study 55 § 2). Tests: `earths_ozone_takes_what_the_sources_find`
+([Wiki study 55](https://github.com/cyboooooorg/map-generator/wiki/55-ozone-global-shape) § 2). Tests: `earths_ozone_takes_what_the_sources_find`
 (Earth's 300 DU within the sources' 4.185 to 10 W/m²); `OzoneProfile`'s
 own tests hold the column it lays out to its Dobson units, and
 `the_global_shape_holds_rfmips_column` holds the rows' own column,
 294.40 DU on the standard gravity (the rows' mixing ratio linear in
-`ln p`, integrated exactly), within 1 % of RFMIP's weighted 294.6 DU
-(study 54 § 1; −0.07 %): a chosen bound (`Calibration:`), the one the
+`ln p`, integrated exactly), within 1 % of RFMIP's weighted 293.9 DU
+(the sites' own columns, integrated linear in `ln p`; +0.17 %): a
+chosen bound (`Calibration:`), the one the
 U.S. Standard shape's test took before (342.9 DU against study 34's
 346 DU, −0.89 %), wide enough for the sites read at 42 pressures and
 the rows' four digits.

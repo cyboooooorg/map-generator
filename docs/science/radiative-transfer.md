@@ -501,8 +501,8 @@ cloud-top pressure (Rossow & Schiffer 1999, §6a and Table 4), that is
 2005). ISCCP's mean visible optical thickness 3.8 and its empirical
 $\tau_{ir} = \tau/2$ (same paper, §5) give the emissivity of the mean
 depth, $\varepsilon = 1 - e^{-1.66\,\tau_{ir}}$ = 0.957. The column
-takes 0.847 instead (`CLOUD_EMISSIVITY`), a calibration on CERES's
-longwave cloud effect (issues #705 and #916, "Where it departs", *Cloud
+takes 0.845 instead (`CLOUD_EMISSIVITY`), a calibration on CERES's
+longwave cloud effect (issues #705, #916 and #878, "Where it departs", *Cloud
 emissivity*): with 0.957 its clouds took 29.03 W/m² from the air of
 CERES's years against CERES's 25.7.
 
@@ -719,7 +719,7 @@ the climate's loop that calls it is part 2 of #852.
   column once the loop has run.
 
 Earth at 288 K with diffuse light, its loop let settle (measured
-after #877, under `CLOUD_EMISSIVITY` 0.848, before #916, in
+after #878, under `CLOUD_EMISSIVITY` 0.845, in
 `science`'s test, which repeats the equilibrium from the
 last profile until one takes no step, not `system`'s loop): the solve
 from the skin column takes six iterations, then each repeat starts from
@@ -735,10 +735,10 @@ study 54 § 1 below) and the U.S. Standard Atmosphere (AFGL
 | --- | --- | --- | --- | --- | --- |
 | 0.001 | 262.58 | 260.80 | 262.18 | 270.6 | +0.4 |
 | 0.010 | 224.47 | 222.01 | 228.49 | 227.9 | −4.0 |
-| 0.100 | 203.28 | 200.48 | 205.59 | 216.7 | −2.3 |
+| 0.100 | 203.29 | 200.49 | 205.59 | 216.7 | −2.3 |
 
 Settled, the tropopause is at 0.258 bar, 210.91 K, and the cold point
-at 0.1027 bar, 203.26 K (first pass: 211.45 K and 200.46 K). Before
+at 0.1027 bar, 203.26 K (first pass: 211.45 K and 200.47 K). Before
 Earth's ozone took RFMIP's global-mean shape (#878, Wiki study 55), the
 first pass took seven iterations and the settled column gave 264.47,
 220.50 and 205.52 K, the tropopause at 211.97 K and the cold point at
@@ -905,25 +905,24 @@ port takes.
     a choice, not a measured error of the column at 1 hPa. Earth's settled
     loop gives 262.58 K, 0.40 K from the target (its first pass 260.80 K;
     264.47 K before #878 laid Earth's ozone in RFMIP's global shape); open
-    errors of opposite sign remain: methane's water #879 (+0.7 K) warms the
-    column, and LBLRTM's net −0.72 K/day on ERA-Interim's temperatures (about
+    errors remain: methane's water #879 (+0.7 K) warms the column, and
+    LBLRTM's net −0.72 K/day on ERA-Interim's temperatures (about
     −3 K) lies in the target (study 46 § 10). The shortwave deficit § 10 also
     counted (#880) was the RFMIP field's, not the column's (Wiki study 52).
     Searched and not found: a stated accuracy for a single global-mean
     column's stratopause.
-  - `LOWER_STRATOSPHERE_WINDOW_K` = 3.5 (`rce_tests`): how far Earth's
-    0.1 bar may lie from RFMIP's global mean, 205.59 K (study 54 § 1).
-    Chosen on 2026-12-04 (the user left the value to the session): it
-    holds Earth on both loops with the largest change an open issue was
-    measured to bring, RFMIP's ozone shape of #878 (study 54 § 3), now in
-    the code (study 55 § 3). On the test's loop, the heating fixed on the
-    skin column: 203.28 K (2.31 K under; 205.52 K before #878). On
-    `system`'s loop, the heating recomputed each pass: 202.49 K (3.10 K
-    under, 0.40 K to spare; 204.76 K before). A
-    reference off by the 11.1 K of the 45° N profile falls outside.
-    Searched and not found: a stated accuracy
-    for a single global-mean column's lower stratosphere (study 46 § 7's
-    5 to 10 K is an expectation, against the U.S. Standard).
+  - `LOWER_STRATOSPHERE_WINDOW_K` = 3.5 (`rce_tests`): how far Earth's 0.1 bar
+    may lie from RFMIP's global mean, 205.59 K (study 54 § 1). Chosen on
+    2026-12-04 (the user left the value to the session): it holds Earth on both
+    loops with the largest change an open issue was measured to bring, RFMIP's
+    ozone shape of #878 (study 54 § 3), now in the code (study 55 § 3, the 0.845
+    refit included). On the test's loop, the heating fixed on the skin column:
+    203.29 K (2.30 K under; 205.52 K before #878). On `system`'s loop, the
+    heating recomputed each pass: 202.49 K (3.10 K under, 0.40 K to spare;
+    204.76 K before). A reference off by the 11.1 K of the 45° N profile falls
+    outside. Searched and not found: a stated accuracy for a single global-mean
+    column's lower stratosphere (study 46 § 7's 5 to 10 K is an expectation,
+    against the U.S. Standard).
 
 ### The shortwave half: the Bond albedo
 
@@ -1847,8 +1846,9 @@ the Bond albedo are there too (change 2b-2).
   O₂'s near-infrared bands.
 - **The cloud's water, the deck and the haze.** These are calibrations,
   not laws. What was searched and not found:
-  - *Cloud emissivity* (`CLOUD_EMISSIVITY`, 0.847 since #916, decided by
-    the user on 2026-12-03; 0.848 from #705's longwave part, decided on
+  - *Cloud emissivity* (`CLOUD_EMISSIVITY`, 0.845 since #878, decided
+    by the user on 2026-12-04; 0.847 from #916, decided on 2026-12-03;
+    0.848 from #705's longwave part, decided on
     2026-11-27 for study 36's second pull request). Fitted so that the
     clouds' longwave effect (the clear sky less the all-sky) of the
     column of CERES's years is CERES's 25.7 W/m²
@@ -1870,8 +1870,14 @@ the Bond albedo are there too (change 2b-2).
     at 0.848 and the ratio gives 0.8461, which the equilibrium, where
     the emissivity weighs the cloud, gives back on its own profile;
     rounded up, 0.847 gives 25.726 W/m². The clear sky of that column
-    moves from 259.61 to 259.33 W/m². 0.847 is the emissivity of an
-    infrared depth of 1.13, a visible 2.26 by ISCCP's ratio, against
+    moves from 259.61 to 259.33 W/m². Since #878 Earth's ozone takes
+    RFMIP's global-mean shape, which sends out more under a clear sky
+    (259.87 W/m²) and settles a colder stratosphere (tropopause 0.256
+    bar and 211.7 K, cold point 0.091 bar and 203.3 K): the effect is
+    25.787 W/m² at 0.847, the ratio gives 0.8441 and the equilibrium
+    0.8442 on its own profile; rounded up, 0.845 gives 25.726 W/m²
+    (0.8441 gives 25.698, under CERES's). 0.845 is the emissivity of an
+    infrared depth of 1.12, a visible 2.25 by ISCCP's ratio, against
     ISCCP's mean 3.8. Why
     ISCCP's clouds in a mean column take more than CERES measures was
     not found (study 32); its candidate, that the mean emissivity of
@@ -1885,7 +1891,9 @@ the Bond albedo are there too (change 2b-2).
     aloft: `CLOUD_EMISSIVITY` is refitted by the same method when they
     change (issue #680). `CLOUD_ALBEDO` was checked under the settled
     equilibrium and kept (#916): on its own fit's air Earth's Bond albedo
-    moves from 0.29294 to 0.29304.
+    moves from 0.29294 to 0.29304. With the global-mean ozone shape
+    (#878), `earth_keeps_its_bond_albedo` gives 0.29295 (0.29294 before):
+    kept.
   - *Cloud cover.* The cover is $RH^{0.25}\,(1 - e^{-p_{H_2O}/p_c})$ with
     $p_c$ = 0.01 bar. The $RH^{0.25}$ factor is Xu & Randall's (1996)
     cloudiness, as coded in NCEP's physics; their second factor, a
@@ -2625,7 +2633,8 @@ under a 214.4 K skin (the test's 214.51 K moves each by about
   30.72 at 280 ppm without methane or N₂O; since #705's longwave refit
   (`CLOUD_EMISSIVITY` 0.848, *Cloud emissivity* above) it is 25.71 on
   the first; since #916's refit under the settled upper atmosphere
-  (0.847) it is 25.726 on that air's settled column.
+  (0.847) it is 25.726 on that air's settled column, and since #878's
+  refit under the global-mean ozone shape (0.845) 25.726 again.
   Splitting the clouds into ISCCP's four types
   (Rossow & Schiffer 1999, Table 4) does not help: placed at their top pressures
   they give 42.9 W/m², at their top temperatures 36.3 W/m². Why ISCCP's
@@ -3212,6 +3221,10 @@ until it is re-measured. Solved on system engine 8 (#828).
      the 10 hPa budget against LBLRTM; § 3: ozone's shape, the diffuse
      light and the cloud screen settled again),
      <https://github.com/cyboooooorg/map-generator/wiki/54-lower-stratosphere-rfmip>.
+133. Wiki study 55, "Earth's ozone in a global-mean shape" (issue #878;
+     § 1: the shape from RFMIP's weighted sites; § 2: what the other
+     airs take; § 3: what it moves),
+     <https://github.com/cyboooooorg/map-generator/wiki/55-ozone-global-shape>.
 
 ## See also
 
