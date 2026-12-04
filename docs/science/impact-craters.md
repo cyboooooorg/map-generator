@@ -444,7 +444,7 @@ to $C$, never above it.
   whole flux's so that the Solar System's look-alikes lose only 2 to 3 %
   of their flux to it.
 - The crater of the same impactor follows π-scaling in the gravity regime
-  (Holsapple 1993), with $\mu$ = 0.55 for wet and rocky targets (0.4 for dry
+  (Holsapple 1993), with $\mu$ = 0.55 for wet and rocky targets (0.41 for dry
   sands and soils) and the impact speed $v = \sqrt{v_\infty^2 + v_{esc}^2}$
   against the Moon's cited $v_m$ = 19.7 km/s. The Moon is not rebuilt from
   the same $v_\infty$: Le Feuvre & Wieczorek's Moon and Earth do not share
@@ -611,6 +611,25 @@ more are flooded flat at a date of that window and darkened.
   volatile ice and the tidal episode below are the legacy's: the rewrite
   has neither yet (#964 needs the climate's frost cover published, #965
   a moon, T2).
+- **The rewrite's impacts: the Solar System's impactors, a belt at the
+  ice line (#958).** The system engine publishes each surface's impact
+  flux and crater size against the Moon's (`Surface::impacts`,
+  `system::planet::impacts`, laws and constants in `science::impacts`),
+  by the rule of the flux from the orbit above, with two changes. The
+  impactors $I$ are the Solar System's, 1, for every planet: the legacy's
+  system impact factor (`belts::impact_factor` times
+  `giants::impact_factor`) needs the drawn belts, which come with T8, and
+  a view of the giant beyond the orbit. The belt sits at the disk's ice
+  line, $2.7 M_\star$ au (Ida & Lin 2005, `science::orbit::ice_line`), the
+  system's only ice line, not at the legacy's $2.7\sqrt{L}$ au: the two
+  agree for the Sun, so the Solar System's look-alikes keep their values,
+  but around a 0.2 M☉ dwarf of 0.005 L☉ the belt moves from 0.19 to 0.54 au. Moons,
+  a giant's among them (`giant_moon_flux`), wait for T2. The values are
+  those of the keyframe's date; how they add up over a surface's age is
+  the world's (#634, then #960 across keyframes). The Moon itself gets
+  exactly its own flux, but a crater 0.95 times its own: its impact speed
+  rebuilt from Earth's encounter speed (17.3 km/s) is not its cited
+  19.7 km/s, the gap noted above.
 - **An ice lid's age follows its heat by a calibration.** A world with an
   ice crust and a stagnant lid keeps `1 / (1 + (F / 10 mW/m²)⁴)` of the
   surface age a rock lid would (its planet's age; the legacy's map drew
@@ -826,7 +845,8 @@ more are flooded flat at a date of that window and darkened.
     *Icarus* 214, 1–20,
     [doi:10.1016/j.icarus.2011.03.010](https://doi.org/10.1016/j.icarus.2011.03.010).
     Read in the [HAL copy](https://hal.science/hal-00768797): the Moon's
-    mean impact speed of 19.7 km/s (§ 4.1) and Table 3, impact rate, mean
+    mean impact speed of 19.7 km/s (the text beside Table 3; checked
+    again for #958 in the HAL accepted manuscript) and Table 3, impact rate, mean
     impact speed and gravity against the Moon's.
 24. Holsapple, K. A. & Housen, K. R., "Craters from impacts and
     explosions", the notes behind Holsapple's cratering calculator (read):
@@ -902,6 +922,17 @@ more are flooded flat at a date of that window and darkened.
     Europa's surface 40 to 90 Ma old, which the ice lid's calibration
     aims at; as the legacy code cites it, the chapter, its authors and
     pages not checked.
+37. Singer, K. N., Jolliff, B. L. & McKinnon, W. B. 2020, "Lunar secondary
+    craters and estimated ejecta block sizes reveal a scale-dependent
+    fragmentation trend", *Journal of Geophysical Research: Planets* 125,
+    e2019JE006313, doi:10.1029/2019JE006313 (arXiv:2008.10132, Table S1
+    read): Holsapple's scaling parameters "from a website maintained by
+    Dr. Holsapple", μ = 0.55 for hard rock, wet soil and water, 0.41 for
+    dry sand and lunar regolith. Read for #958, Holsapple's own site being
+    unreachable.
+38. NASA, [Moon Fact Sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html):
+    the Moon's surface gravity, 1.62 m/s², and volumetric mean radius,
+    1737.4 km, the chronology's reference body.
 
 ## See also
 

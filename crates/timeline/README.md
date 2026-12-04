@@ -20,7 +20,9 @@ the kind of the central object.
   since the star's birth in J/m²; `band_total` sums them).
 - `StarState`, `PlanetState` (and their parts: `Orbit`, `Spin`, `Bulk`,
   `Composition`, `Heat`, `Surface`, `Atmosphere`, `GlobalClimate`,
-  `SurfaceLiquid`, `Terrain`, `Biosphere`): the state of a body at a date.
+  `SurfaceLiquid`, `Terrain`, `Impacts`, `Biosphere`): the state of a body
+  at a date. `Impacts` holds the impact flux and crater size against the
+  Moon's (`MoonFlux`, `MoonCrater`), the inputs of the world's craters.
   `Biosphere` is the air life has made, from `Lifeless` (none) through
   `Anoxic` (the air it found) and `Oxidising` (methane gone) to `Modern`
   (oxygen); it is a `Traced` leaf of `Surface`, drawn by the planet model,
