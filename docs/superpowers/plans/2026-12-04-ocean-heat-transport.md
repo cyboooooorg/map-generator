@@ -58,6 +58,9 @@ Every other variant in it was not taken.
   and solve nothing else heavy.
 - Markdown passes markdownlint; `mise run docs:figures` is unchanged (no
   figure draws the water cycle).
+- Every commit ends with the attribution footer after its `Refs: #943`:
+  `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` and
+  `Claude-Session: https://claude.ai/code/session_01NRxWVdciTecCe8JKgycSVq`.
 
 ## Review Focus
 
@@ -286,8 +289,9 @@ In `moisture_tests.rs`:
 /// Definition: no ocean transport, the model of study 44.
 const NO_OCEAN: [WattPerSquareMetre; ZONAL_EDGES] = [WattPerSquareMetre(0.0); ZONAL_EDGES];
 /// Source: ICOADS Release 3 (Freeman et al. 2017), 2005–2014, the ocean's
-/// latent heat flux, W m⁻², annual band means of bands 5 (44° S) to 33
-/// (59° N), Wiki study 53's computation.
+/// latent heat flux (`lflx`), W m⁻², annual band means of bands 5
+/// (44° S) to 33 (59° N), Wiki study 51 § 6.1 and its appendix "the zonal
+/// check of § 6.1, reproducible" (the column study 53 compares against).
 const ICOADS_LATENT: [f64; 29] = [/* the probe's ICO[5..=33], line 15 */];
 /// Definition: the band of ICOADS_LATENT[0].
 const ICOADS_FIRST_BAND: usize = 5;
@@ -367,9 +371,13 @@ it; `P − E` keeps the whole `F`); the Calibrations item (line 931) says
 - [ ] **Step 7: Run the tests and the pipeline**
 
 Run: `cargo nextest run -p science moisture`, then `mise run ci`.
-Expected: PASS; `available_share_gives_earth_80` prints 79.999; the
-tier-2 regression nets on the water cycle pass or need no new pin (the
-cap still does not bind on the earth-like planet).
+Expected: PASS; `available_share_gives_earth_80` prints 79.999. The
+earth-like reference planets' `E` and `P` change (that is the change),
+so any tier-2 regression net that pins them fails: update each pin to
+the new output and list every updated test with its old and new value
+in the commit body (tier 2 is the only place a pin of the code's output
+is allowed). A tier-2 test that asserts a sourced value and fails is a
+finding: stop and report, do not repin it.
 
 - [ ] **Step 8: Commit**
 
@@ -495,9 +503,16 @@ git commit -m "test(regression): print the zonal evaporation against ICOADS" \
 
 ## After the tasks
 
-The end-of-branch agents of `CLAUDE.md` (`branch-reviewer`,
-`test-reviewer`, `science-coherence-checker`, then `issue-auditor`). The
-PR description: `Closes #943`; a "Calibration" heading for
+1. Push Wiki studies 51 and 53 (the page and the constants cite both;
+   study 52 is mapgen1's, already pushed) from the scratchpad clone,
+   after a `git pull --rebase` there.
+2. The end-of-branch agents of `CLAUDE.md` (`branch-reviewer`,
+   `test-reviewer`, `science-coherence-checker`, then `issue-auditor`),
+   the fixes, `mise run ci` again.
+3. `develop`: warn mapgen1 and mapgen3, rebuild it from `main` with this
+   branch (and #934 if it is still under test), then the oracle and the
+   2:1 projections from a detached worktree.
+4. The PR description: `Closes #943`; a "Calibration" heading for
 `AVAILABLE_SHARE` 0.5015; the output of `mise run test:heavy`; the
 departures of the spec, and the deviation above (`ocean_transport`
 takes its inputs, `WaterInputs` has no `ice`).

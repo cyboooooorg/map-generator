@@ -240,5 +240,6 @@ two gross stabilities for one cell (#947).
 ## Decisions
 
 1. The bound at 0 gets a cause node, `zonal.water.bounded`, like
-   `clamped` (user, 2026-12-04). Its code is listed with the other
-   error and cause codes and translated in `adapters`.
+   `clamped` (user, 2026-12-04). Its code is documented with the other
+   `zonal.water.*` codes in `codes.rs` and the system README; like them it
+   has no translation in `adapters` yet.
