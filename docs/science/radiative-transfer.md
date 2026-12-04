@@ -875,8 +875,11 @@ port takes.
     upper stratosphere right: it is a choice, not a measured error of
     the column at 1 hPa. Earth's settled loop gives 264.47 K, 2.29 K
     from the target (its first pass 262.60 K); open errors of opposite
-    sign remain (ozone's shape #878, methane's water #879, the shortwave
-    deficit #880; study 46 § 10).
+    sign remain: ozone's shape #878 (+2.0 K) and methane's water #879
+    (+0.7 K) warm the column, and LBLRTM's net −0.72 K/day on
+    ERA-Interim's temperatures (about −3 K) lies in the target (study 46
+    § 10). The shortwave deficit § 10 also counted (#880) was the RFMIP
+    field's, not the column's (Wiki study 52).
     Searched and not found: a stated accuracy for a single global-mean
     column's stratopause.
 
@@ -1065,16 +1068,26 @@ diffuse streams.
   - The heating is checked against LBLRTM on RFMIP's field at present
     day, each site lit at its own zenith angle (study 46, § 1). The
     app's own figures, with ozone's cross-sections at each site's
-    temperatures: the mean absolute error above 200 hPa is 0.223 K/day,
-    and the layer around 1 hPa is 9.4 % below LBLRTM
-    (`the_heating_above_200_hpa_follows_line_by_line` prints them; 0.243
-    and −10.5 % with ozone at 223 K, 0.426 and +15.0 % before #877 gave
-    the table's Sun TSIS-1's ultraviolet).
-  - That +15 % (before #877) was the sum of two errors of opposite sign, which study
-    46's probe measured on the same layer: under the measured Sun
-    (TSIS-1) it was 9.8 % under LBLRTM, an error of the model not
-    identified, and the model Sun, with 31 % more light in ozone's
-    Hartley band, raised it by 27.7 %, to +15.3 %.
+    temperatures and the field's top piece cut (below): the mean
+    absolute error above 200 hPa is 0.079 K/day, and the layer around 1
+    hPa is 0.45 % over LBLRTM
+    (`the_heating_above_200_hpa_follows_line_by_line` prints them).
+  - *The field's top piece.* RFMIP's top level lies at 0.01 Pa and the
+    next at 20 Pa, 3.3 decades apart. The shortwave lays a piece's ozone
+    as the mean of its two levels' per unit `ln p` times its span, which
+    across that one piece lays 7.4 times the ozone of RFMIP's top layer,
+    1.46 times RFMIP's ozone above 0.956 hPa, and shaded the stratopause:
+    the layer read 9.4 % under LBLRTM, and the mean error 0.223 K/day
+    (Wiki study 52, issue #880). The test cuts that piece into
+    `TOP_PIECE_LEVELS` more levels even in `ln p`, each row and its
+    ozone interpolated linearly in `ln p`. The engine's columns are even
+    in `ln p`: under an upper profile (20 levels per decade) the same
+    rule errs by about 0.1 % per piece; the albedo's column (3 per
+    decade) lays 4.9 % too much per piece, and its top piece takes the
+    rest of the whole column, so its total is exact. No output of the
+    engine changed (study 52 § 5).
+  - The +15 % before #877 was the model Sun's 31 % more light in
+    ozone's Hartley band (study 46 § 1) on top of that artefact.
   - The radiative-convective equilibrium of #852 reads the fluxes: its
     heating of each level and the albedo of the loop's passes.
 
@@ -1385,24 +1398,28 @@ reasons above).
 (`the_heating_above_200_hpa_follows_line_by_line`) holds the column's
 global-mean heating above 200 hPa, on RFMIP's field, against LBLRTM's
 (Pincus et al. 2020's published means). Its three bounds are
-calibrations, set against study 46 § 1's measured departures, not
-fitted on the column:
+calibrations, set against Wiki study 52's measured departures (#880),
+not fitted on the column; the user's decision of 2026-12-04, which
+tightened them from 0.6 K/day, +25 % and −15 %, set on the field's
+artefact (study 46 § 1):
 
-- `HEATING_MAE_K_DAY`, 0.6 K/day on the mean absolute error over the 29
+- `HEATING_MAE_K_DAY`, 0.15 K/day on the mean absolute error over the 29
   layers (the top one, above 0.2 hPa, left out: there the two
-  line-by-line codes differ by a factor of 2.7). The study's probe
-  measured 0.448 K/day under the model Sun, with the beam approximated
-  by depths scaled to the slant, and 0.203 under TSIS-1. The app
-  measured 0.426, 0.243 since #877 corrected the table's ultraviolet,
-  and 0.223 with ozone at the sites' temperatures (#852).
-- `STRATOPAUSE_OVER`, +25 % on the layer from 0.956 to 1.345 hPa. The
-  probe measured +15.3 % under the model Sun, the model Sun raising the
-  layer by 27.7 % over its value under TSIS-1. The app measured +15.0 %,
-  −10.5 % since #877, and −9.4 % with ozone at the sites' temperatures
-  (#852), 5.6 points above `STRATOPAUSE_UNDER`.
-- `STRATOPAUSE_UNDER`, −15 % on the same layer. The probe measured
-  −9.8 % under TSIS-1, a deficit not explained, so that the column
-  under a measured Sun still passes.
+  line-by-line codes differ by a factor of 2.7). The column measures
+  0.079 K/day with the field's top piece cut, 0.223 uncut; RFM-DISORT
+  is 0.066 from LBLRTM (study 46 § 1). The bound is about twice the
+  measurement.
+- `STRATOPAUSE_OVER` and `STRATOPAUSE_UNDER`, 5 % each way on the layer
+  from 0.956 to 1.345 hPa. The column measures +0.45 %. Three known
+  departures, of either sign, each under 4 %: the field's layer holds
+  3.6 % more ozone than RFMIP's (its layers moved to the levels and
+  laid back), which can raise the heating by at most that share; O₂'s
+  Herzberg continuum, which LBLRTM computes and the column lacks
+  (−0.4 %, study 52 § 3); and the two line-by-line codes' spread
+  (RFM-DISORT −0.5 %, study 46 § 1).
+- `TOP_PIECE_LEVELS`, 8: the levels the test adds inside the field's
+  top piece (9 sub-pieces); 32 moves the 1 hPa layer by 0.2 % (study 52
+  § 4).
 
 Searched and not found: a published bound on a band model's
 stratospheric shortwave heating against line-by-line.
@@ -1673,14 +1690,18 @@ the Bond albedo are there too (change 2b-2).
   - *The model Sun's ultraviolet.* The table's Sun put 31 % more light
     in ozone's Hartley band than the measured one. Study 46 (§ 1) found
     it raised the stratopause's heating by 27.7 %, from 9.8 % under
-    LBLRTM under the measured Sun (an error of the model not identified)
-    to 15.3 % over it; the app's own figure was +15.0 %. Since #877 the
-    table carries TSIS-1's ultraviolet (study 47): the 1 hPa layer heats
-    at 8.150 K/day against LBLRTM's 9.107 (−10.5 %), and the mean error
-    over the 29 layers above 200 hPa fell from 0.426 to 0.243 K/day; with
-    ozone at the sites' temperatures (#852) the layer heats at 8.248
-    K/day (−9.4 %) and the mean error is 0.223 K/day. The
-    10 % left under the measured Sun is #880.
+    LBLRTM under the measured Sun (since found to be the field's, study
+    52) to 15.3 % over it; the app's own figure was +15.0 %. Since #877 the
+    table carries TSIS-1's ultraviolet (study 47). The 10 % left
+    under the measured Sun was the RFMIP field's ozone across its top
+    piece, not the column's (Wiki study 52, #880; "The fluxes at every
+    level" above).
+  - *No O₂ in the ultraviolet.* O₂'s Herzberg continuum (measured at
+    195-241 nm by Cheung et al. 1986) is not in the column; LBLRTM
+    computes it (`O2HERZ`). On RFMIP's field it would add 0.037 K/day in
+    the layer around 1 hPa and 0.079 in the 0.200-0.384 hPa layer (Wiki
+    study 52, § 3, a Beer-law probe); more in an air richer in O₂ or
+    poorer in ozone. Issue #945.
   - *The albedo's grid stops at 1 % of the surface pressure.* The levels
     stop there, as before: the air above is folded into the top piece.
     Heating above it needs levels higher up (#852).
@@ -3123,6 +3144,17 @@ until it is re-measured. Solved on system engine 8 (#828).
      and options A and B measured; § 4: the slow settling and the excess
      read in σ; §§ 5 and 6: the hot Earth and the stop 2f),
      <https://github.com/cyboooooorg/map-generator/wiki/49-rce-loop-convergence>.
+130. Wiki study 52, "Why the shortwave heated RFMIP's 1 hPa layer 10 %
+     under LBLRTM" (issue #880; § 3: O₂'s Herzberg continuum; § 4: the
+     field's top piece, measured),
+     <https://github.com/cyboooooorg/map-generator/wiki/52-shortwave-stratopause-rfmip>.
+131. Cheung, A. S.-C., Yoshino, K., Parkinson, W. H., Guberman, S. L.,
+     Freeman, D. E. 1986, "Absorption cross section measurements of
+     oxygen in the wavelength region 195-241 nm of the Herzberg
+     continuum", *Planet. Space Sci.* 34, 1007,
+     doi:10.1016/0032-0633(86)90011-5. Its data through the MPI-Mainz
+     atlas (Keller-Rudek et al. 2013, *Earth Syst. Sci. Data* 5, 365,
+     doi:10.5194/essd-5-365-2013), in study 52's probe only.
 
 ## See also
 
