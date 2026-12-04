@@ -811,10 +811,19 @@ fn water_nodes(
             .chain(dry_gas_nodes(climate))
             .collect::<Vec<_>>(),
     )?;
+    let mut divergence_inputs = vec![profile, hadley.node(), ice_edge, pressure];
+    divergence_inputs.extend(causes.ocean_share);
+    divergence_inputs.extend(dry_gas_nodes(climate));
+    let bounded = trace.record(
+        Code::of(codes::ZONAL_WATER_BOUNDED),
+        BandSteps(cycle.water.bounded),
+        &divergence_inputs,
+    )?;
+    divergence_inputs.push(bounded.node());
     let available = trace.record(
         Code::of(codes::ZONAL_WATER_AVAILABLE),
         WattPerSquareMetre(available),
-        &[profile],
+        &divergence_inputs,
     )?;
     let capped = trace.record(
         Code::of(codes::ZONAL_WATER_CAPPED),
@@ -842,6 +851,7 @@ fn water_nodes(
         flux_equator.node(),
         efficiency.node(),
         available.node(),
+        bounded.node(),
         capped.node(),
         clamped.node(),
     ];

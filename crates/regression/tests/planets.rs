@@ -26,7 +26,7 @@ use system::{
 };
 use timeline::fixtures::earth_like_fixture;
 use timeline::{
-    Biosphere, BodyState, CauseGraph, Code, Designation, IceEdge, Keyframe, LiquidKind, Node,
+    Biosphere, BodyState, CauseGraph, Code, Designation, Gas, IceEdge, Keyframe, LiquidKind, Node,
     NodeId, NodeValue, NodeValueOf, Origin, PRECIPITATION_MARGIN, PlanetState, Provenance,
     SEASON_STEPS, Seed, SystemNumber, Timeline, Trace, ZONAL_BANDS, ZonalClimate,
 };
@@ -1499,8 +1499,10 @@ fn causes_with<'a>(graph: &'a CauseGraph, node: &Node, code: &str) -> Vec<&'a No
 /// Each `planet.surface.zonal.water` node is derived from the seasonal
 /// profile, the surface pressure, the surface light, the Hadley edge, the
 /// flux equator, the efficiency, the available energy, the cap and clamp
-/// nodes and the ocean share. The available energy cites the profile
-/// only (`AVAILABLE_SHARE` times the absorbed sunlight); the surface
+/// nodes and the ocean share. The available energy and the `bounded`
+/// count cite the profile, the Hadley edge, the ocean share, the ice
+/// edge, the pressure and the dry gases, and `available` the `bounded`
+/// node too (the ocean's divergence is taken off it); the surface
 /// light, re-run at the settled air and ice, cites the ice edge and not
 /// the published bond albedo.
 fn the_water_node_cites_its_causes() {
@@ -1525,6 +1527,7 @@ fn the_water_node_cites_its_causes() {
             "flux-equator",
             "efficiency",
             "available",
+            "bounded",
             "capped",
             "clamped",
         ] {
@@ -1537,14 +1540,51 @@ fn the_water_node_cites_its_causes() {
             );
         }
         let available = causes_with(graph, node, &format!("{WATER_PREFIX}.available"))[0];
-        assert_eq!(
-            available.origin,
-            Origin::Derived {
-                from: vec![zonal.profile.node()]
-            },
-            "{}: available",
-            name(r, placement)
+        let bounded = causes_with(graph, node, &format!("{WATER_PREFIX}.bounded"))[0];
+        let id_of = |code: &str| {
+            *from
+                .iter()
+                .find(|id| {
+                    graph_node(graph, **id).code.as_str() == format!("{WATER_PREFIX}.{code}")
+                })
+                .unwrap()
+        };
+        let (hadley, bounded_id) = (id_of("hadley-edge"), id_of("bounded"));
+        let mut inputs = vec![
+            zonal.profile.node(),
+            hadley,
+            ocean,
+            zonal.ice_edge.node(),
+            pressure,
+        ];
+        inputs.extend(
+            surface
+                .atmosphere
+                .as_ref()
+                .unwrap()
+                .partial
+                .iter()
+                .filter(|(gas, _)| **gas != Gas::H2o)
+                .map(|(_, weight)| weight.node()),
         );
+        for (label, cause, extra) in [("available", available, true), ("bounded", bounded, false)] {
+            let Origin::Derived { from } = &cause.origin else {
+                panic!("{}: {label} is derived", name(r, placement));
+            };
+            for input in &inputs {
+                assert!(
+                    from.contains(input),
+                    "{}: {label} lacks {input:?}",
+                    name(r, placement)
+                );
+            }
+            assert_eq!(
+                from.contains(&bounded_id),
+                extra,
+                "{}: {label} and the bound",
+                name(r, placement)
+            );
+        }
         let light = causes_with(graph, node, &format!("{WATER_PREFIX}.surface-light"))[0];
         let Origin::Derived { from: light_from } = &light.origin else {
             panic!("{}: the surface light is derived", name(r, placement));
