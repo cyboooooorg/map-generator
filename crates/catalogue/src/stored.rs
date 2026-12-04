@@ -44,8 +44,7 @@ impl StoredSystem {
 ///
 /// shortcut: a migrated system keeps its old id while its migrated inputs
 /// hash to another, so a rerun after an `Inputs` migration makes a second
-/// system; add an inputs-to-id index with the first migration if one
-/// system per inputs must hold.
+/// system; add an inputs-to-id index with the first migration (#941).
 ///
 /// # Errors
 ///

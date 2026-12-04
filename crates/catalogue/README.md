@@ -22,7 +22,7 @@ one system), else the id a new system gets. It refuses an id held by
 other inputs (`CatalogueError::IdTaken`). After an `Inputs` migration a
 migrated system keeps its old id, so rerunning its new inputs makes a
 second system; an inputs-to-id index can come with the first migration
-if one system per inputs must hold.
+(#941).
 
 `StoredSystem` holds the id, the inputs and the engine version that first
 generated them; a repository refuses an unknown inputs schema
