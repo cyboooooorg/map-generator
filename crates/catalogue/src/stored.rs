@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use system::{INPUTS_SCHEMA, Inputs};
 use timeline::EngineVersion;
 
-use crate::{CatalogueError, SystemId};
+use crate::{CatalogueError, SystemId, SystemRepository};
 
 /// The stored record of a system.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -16,27 +16,12 @@ pub struct StoredSystem {
 }
 
 impl StoredSystem {
-    /// A record for `inputs`, its id derived from them.
+    /// A new system for `inputs`: its id is assigned here, once.
     pub fn new(inputs: Inputs, engine: EngineVersion) -> StoredSystem {
         StoredSystem {
             id: SystemId::of(&inputs),
             inputs,
             engine,
-        }
-    }
-
-    /// Refuses a record whose id is not the hash of its inputs: the id
-    /// is derived, so a mismatch means the inputs were edited by hand or
-    /// the record was built wrong.
-    pub fn check_id(&self) -> Result<(), CatalogueError> {
-        let computed = SystemId::of(&self.inputs);
-        if self.id == computed {
-            Ok(())
-        } else {
-            Err(CatalogueError::IdMismatch {
-                stored: self.id,
-                computed,
-            })
         }
     }
 
@@ -50,5 +35,30 @@ impl StoredSystem {
                 expected: INPUTS_SCHEMA,
             })
         }
+    }
+}
+
+/// The id of `inputs`: the stored system's when `repo` holds them, else
+/// the id a new system gets ([`SystemId::of`]). Equal inputs are one
+/// system, so a rerun finds its caches.
+///
+/// shortcut: a migrated system keeps its old id while its migrated inputs
+/// hash to another, so a rerun after an `Inputs` migration makes a second
+/// system; add an inputs-to-id index with the first migration if one
+/// system per inputs must hold.
+///
+/// # Errors
+///
+/// `CatalogueError::IdTaken` when that id holds other inputs, or the
+/// repository's error.
+pub fn resolve<R>(repo: &R, inputs: &Inputs) -> Result<SystemId, R::Error>
+where
+    R: SystemRepository,
+    R::Error: From<CatalogueError>,
+{
+    let id = SystemId::of(inputs);
+    match repo.get(id)? {
+        Some(stored) if stored.inputs != *inputs => Err(CatalogueError::IdTaken { id }.into()),
+        _ => Ok(id),
     }
 }
