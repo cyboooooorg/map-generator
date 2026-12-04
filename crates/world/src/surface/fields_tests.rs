@@ -197,8 +197,25 @@ fn warm_land(w: &World) -> usize {
         .unwrap()
 }
 
+/// The PET of a step at 288 K under the test air at 1 bar with `A`
+/// available, mm.
+fn step_pet(available: f64, seconds: f64) -> f64 {
+    let air = climate(IceEdge::None).air.partial_pressures();
+    let edge = evaporation_efficiency_at_edge(Pascal(1e5), &air).unwrap();
+    potential_mm(
+        Kelvin(288.0),
+        Pascal(1e5),
+        &air,
+        WattPerSquareMetre(available),
+        seconds,
+        edge,
+    )
+}
+
+/// A wiring test: the vegetation reads [`potential_mm`] (its values are
+/// the evaporation tests' in `science`).
 #[test]
-fn vegetation_reads_the_engine_pet() {
+fn vegetation_is_wired_to_potential_mm() {
     let w = world();
     let cones = vec![0.0; w.sea.len()];
     let l = run(&w, &forcing(true, 0.0), IceEdge::None, true, &cones);
@@ -207,16 +224,7 @@ fn vegetation_reads_the_engine_pet() {
     // By hand: twelve steps of η(288 K, 1 bar)·A/L(288 K) over a twelfth
     // of the year, A being the same in every band.
     let seconds = Second::from(Day(365.25 / 12.0)).0;
-    let air = climate(IceEdge::None).air.partial_pressures();
-    let step = potential_mm(
-        Kelvin(288.0),
-        Pascal(1e5),
-        &air,
-        WattPerSquareMetre(AVAILABLE),
-        seconds,
-    )
-    .unwrap();
-    let pet = 12.0 * step;
+    let pet = 12.0 * step_pet(AVAILABLE, seconds);
     let precipitation = 12.0 * 3e-5 * seconds;
     let swi = summer_warmth(&[288.0 - ZERO_CELSIUS; 12], Day(365.25));
     let expected = vegetation_cover(precipitation / pet, swi);
@@ -248,18 +256,75 @@ fn a_non_finite_step_temperature_is_an_error() {
     );
 }
 
+/// `A` is read by latitude: with no energy in the southern bands and
+/// [`AVAILABLE`] in the northern ones, a southern land cell has no PET
+/// (its aridity index is infinite) and a northern one the PET of the
+/// uniform case, so the southern cell is greener.
 #[test]
-fn no_boiling_edge_under_the_triple_point_is_an_error() {
+fn vegetation_reads_the_available_energy_of_its_band() {
+    let w = world();
+    let cones = vec![0.0; w.sea.len()];
+    let mut c = climate(IceEdge::None);
+    let flux = || vec![[KilogramPerSquareMetreSecond(3e-5); SEASON_STEPS]; ZONAL_BANDS];
+    let available = (0..ZONAL_BANDS)
+        .map(|b| {
+            let a = if b < ZONAL_BANDS / 2 { 0.0 } else { AVAILABLE };
+            [WattPerSquareMetre(a); SEASON_STEPS]
+        })
+        .collect();
+    c.water = Some(
+        ZonalWater::new(
+            flux(),
+            vec![[KilogramPerSquareMetreSecond(0.0); SEASON_STEPS]; ZONAL_BANDS],
+            available,
+            Radian(0.5),
+        )
+        .unwrap(),
+    );
+    let l = try_run(&w, &forcing(true, 0.0), &c, true, &cones, |_, _| None).unwrap();
+    let (m, v) = (material(&l), floats(&l, VEGETATION));
+    // Away from the equator, where the bands' values are interpolated.
+    let at = |south: bool| {
+        (0..m.len())
+            .find(|&k| {
+                let x = w.grid.point(k)[2];
+                m[k] == 4 && !w.cold[k] && if south { x < -0.2 } else { x > 0.2 }
+            })
+            .unwrap()
+    };
+    let seconds = Second::from(Day(365.25 / 12.0)).0;
+    let swi = summer_warmth(&[288.0 - ZERO_CELSIUS; 12], Day(365.25));
+    let precipitation = 12.0 * 3e-5 * seconds;
+    let north = vegetation_cover(precipitation / (12.0 * step_pet(AVAILABLE, seconds)), swi);
+    let south = vegetation_cover(f64::INFINITY, swi);
+    let (ks, kn) = (at(true), at(false));
+    assert!(
+        (f64::from(v[ks]) - south).abs() < 1e-6,
+        "{} against {south}",
+        v[ks]
+    );
+    assert!(
+        (f64::from(v[kn]) - north).abs() < 1e-6,
+        "{} against {north}",
+        v[kn]
+    );
+    assert!(v[ks] > v[kn]);
+}
+
+/// A thin air over a frozen sea (6 hPa, under water's triple point):
+/// 288 K is past `e_s = p_s`, `η` holds its edge value at the frost
+/// point, and the layers are laid.
+#[test]
+fn a_thin_air_holds_eta_at_the_frost_point() {
     let w = world();
     let cones = vec![0.0; w.sea.len()];
     let mut thin = climate(IceEdge::None);
-    // 6 hPa, under water's triple point (611.657 Pa): 288 K is past
-    // e_s = p_s and water has no boiling edge.
     thin.pressure = Bar(0.006);
-    let error = try_run(&w, &forcing(true, 0.0), &thin, true, &cones, |_, _| None).unwrap_err();
+    let l = try_run(&w, &forcing(true, 0.0), &thin, true, &cones, |_, _| None).unwrap();
     assert!(
-        matches!(error, SurfaceError::NoEvaporationEdge { .. }),
-        "{error}"
+        floats(&l, VEGETATION)
+            .iter()
+            .all(|v| (0.0..=1.0).contains(v))
     );
 }
 
@@ -271,9 +336,13 @@ fn polar_extrapolation_of_the_available_energy_is_held_at_zero() {
         pressure: Pascal(1e5),
         air: climate(IceEdge::None).air.partial_pressures(),
         available,
+        edge: 1.0,
     };
-    // Poleward of the first band centre the line through 0 and 10 W m⁻²
-    // dips below 0.
+    // Expected: the spec's rule, `A` "read between band centres by
+    // `band_value` and held at 0 or more"
+    // (docs/superpowers/specs/2026-12-03-w4b-surface-layers-design.md,
+    // The rules). Poleward of the first band centre the line through 0
+    // and 10 W m⁻² dips below 0.
     assert!(band_value(&evaporation.available[0], -0.999) < 0.0);
-    assert_eq!(evaporation.step(0, -0.999, 288.0, 1.0), Some(0.0));
+    assert_eq!(evaporation.step(0, -0.999, 288.0, 1.0), 0.0);
 }

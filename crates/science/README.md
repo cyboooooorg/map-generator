@@ -258,7 +258,7 @@ step (`None` where no band can hold water), the energy flux's Hadley and eddy
 shares carrying the latent part of the engine's own `F`; `hadley_edge` the
 descending edge of the Hadley cell (Guendelman & Kaspi 2019, clamped to the
 fit's range, capped at the pole); `evaporation_efficiency` the Penman share `η`
-(Siler, Roe, Armour & Feldl 2018), `..._at_boiling` its value at `e_s = p_s`;
+(Siler, Roe, Armour & Feldl 2018), `..._at_edge` its value at `e_s = p_s`;
 `latent_heat` the latent heat of the evaporation (over the stable condensate);
 `AVAILABLE_SHARE` the share of the absorbed sunlight available to evaporate,
 calibrated on Earth's 80 W m⁻² (0.500). `water_cycle` publishes no cycle should

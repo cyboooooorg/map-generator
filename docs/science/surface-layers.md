@@ -258,16 +258,21 @@ engine law rises with temperature, is capped by the energy, and reads
 the pressure.
 
 **Domain.** $\eta$ is defined while water can stay at the surface,
-$e_s < p_s$. At the boiling edge $q^* = \mu e_s / (p_s - (1 - \mu) e_s)$
-tends to 1, not to infinity, so $\eta$ tends to $\eta_b = 1/(1 + c_p /
-(\alpha L))$ with $\alpha$, $L$, $c_p$ at the boiling temperature
-$T_b(p_s)$: 0.98773 at 1 atm and 0.96509 at 100 bar of Earth's dry air.
-Above $T_b$, $\eta$ holds $\eta_b$ (a definition: the formula's own
-value at the edge, held flat beyond it, so PET is continuous), and $L$
-stays $L(T)$. Under water's triple-point pressure there is no boiling
-edge: a step past $e_s = p_s$ there is an error
-(`world.surface.no-evaporation-edge`), as is a step temperature that is
-not finite (`world.surface.not-finite`).
+$e_s < p_s$. Its edge is the temperature $T_e(p_s)$ where the engine's
+own saturation curve reaches $p_s$: the boiling point at and above
+water's triple-point pressure (611.657 Pa), the frost point under it
+(the curve over ice). At the edge $q^* = \mu e_s / (p_s - (1 - \mu)
+e_s)$ tends to 1, not to infinity, so $\eta$ tends to $\eta_e = 1/(1 +
+c_p / (\alpha L))$ with $\alpha$, $L$, $c_p$ at $T_e$ ($L$ of
+sublimation on the frost branch): about 0.9877 at 1 atm of Earth's dry
+air, the closed form with IAPWS's slope of the saturation curve at the
+normal boiling point. Above $T_e$, $\eta$ holds $\eta_e$ and $L$ stays
+$L(T)$, so PET is continuous. This rule is a choice made by the main
+session on 2026-12-04, not a decision of the user (study 50, decision
+11), and it departs from the engine's own $E$, which stops at $e_s \ge
+p_s$ (study 44, O6): a thin air over a frozen sea still has a PET. It is
+computed once per world. Only a step temperature that is not finite is
+an error (`world.surface.not-finite`).
 
 **$A$ at the poles.** Poleward of the outermost band centres the
 interpolation extrapolates linearly and can dip below 0 in polar night;

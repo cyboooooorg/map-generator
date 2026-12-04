@@ -152,11 +152,16 @@ All from study 50 and the page; constants with their tags.
   seconds, the climate engine's evaporation law (study 44 § 1), with T
   the cell's step temperature, p_s and the dry air of the climate
   forcing, and A the timeline's `ZonalWater::available` read between
-  band centres by `band_value` and held at 0 or more. Above the
-  boiling point η holds its edge value η_b = 1/(1 + c_p/(α L)) (q* = 1,
-  α, L, c_p at T_b(p_s)); a step past e_s = p_s under the triple-point
-  pressure is an error (`world.surface.no-evaporation-edge`), as is a
-  non-finite step temperature (`world.surface.not-finite`). The annual
+  band centres by `band_value` and held at 0 or more. Above the edge
+  temperature T_e(p_s), where the engine's saturation curve reaches p_s
+  (the boiling point at and above water's triple-point pressure, the
+  frost point under it), η holds its edge value η_e = 1/(1 + c_p/(α L))
+  (q* = 1, α, L, c_p at T_e, L of sublimation on the frost branch),
+  computed once per world. The edge rule is a choice made by the main
+  session on 2026-12-04, not the user's decision (study 50, decision
+  11), unlike the engine's own E, which stops at e_s ≥ p_s (study 44,
+  O6). Only a non-finite step temperature is an error
+  (`world.surface.not-finite`). The annual
   PET is the sum of the 12 steps, the same for the vegetation and the
   salt. f_w was refit with it (0.157 and 4.06 before), Earth's A from
   CERES EBAF-TOA Ed4.2.1 × 0.500; `docs/science/surface-layers.md`,
@@ -223,7 +228,9 @@ All from study 50 and the page; constants with their tags.
 
 - Tier 1 (`science`): Bartolini's model against cases from the paper;
   the PET against η and L by hand at 288 K and 1 atm and its
-  continuity at the boiling edge; f_w at the fit's crossings (0.081,
+  continuity at the edge (boiling and frost branch), η_e against its
+  closed form with IAPWS values at 1 atm, PET not falling with T; f_w
+  at the fit's crossings (0.081,
   0.147, 0.274 give 0.05, 0.5, 0.9 within the fit's RMSE 0.046); f_c at the table's points; A_L/A_B limits (E = P gives 1).
   `world`: priority-flood on constructed grids (a closed bowl, a bowl
   with an outlet), the rock order on a constructed cone set, the

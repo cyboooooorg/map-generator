@@ -1,10 +1,11 @@
 //! Tests of the potential evaporation against the engine's own law, `L E
-//! = η A` (study 44 § 1), and its edge at the boiling point.
+//! = η A` (study 44 § 1), and its edge where `e_s = p_s`.
 
 use super::*;
 use crate::balance::EARTH_DRY_AIR;
 use crate::constants::DAY;
-use crate::water::boiling_temperature;
+use crate::energy_balance::moisture::evaporation_efficiency_at_edge;
+use crate::water::{boiling_temperature, frost_temperature};
 
 /// Definition: one standard atmosphere, Pa (CGPM 1954).
 const ONE_ATM: Pascal = Pascal(101_325.0);
@@ -34,19 +35,36 @@ const AVAILABLE: WattPerSquareMetre = WattPerSquareMetre(100.0);
 /// Definition: the tolerance of an identity, relative.
 const TIGHT: f64 = 1e-12;
 
-/// Definition: a step around the boiling point, K.
+/// Definition: a step around the edge temperature, K.
 const AROUND: f64 = 1e-6;
 
 /// Definition: a pressure under water's triple point (611.657 Pa), Pa.
 const THIN: Pascal = Pascal(600.0);
 
-/// Definition: a surface warmer than the frost point at [`THIN`], K.
-const WARM: Kelvin = Kelvin(300.0);
+/// Definition: the coldest and warmest temperatures of the check that
+/// the PET does not fall as the cell warms, K: 0 °C and 150 °C at 1 atm,
+/// across the triple point and the boiling point.
+const WARMING: (f64, f64) = (273.15, 423.15);
+
+/// Definition: the step of that check, K.
+const WARMING_STEP: f64 = 0.5;
+
+/// The edge value of `η` at `pressure` of Earth's dry air.
+fn edge(pressure: Pascal) -> f64 {
+    evaporation_efficiency_at_edge(pressure, &EARTH_DRY_AIR).expect("an edge")
+}
 
 #[test]
 fn potential_is_eta_a_over_l() {
     let day = DAY.0;
-    let mm = potential_mm(T_288, ONE_ATM, &EARTH_DRY_AIR, AVAILABLE, day).expect("a PET");
+    let mm = potential_mm(
+        T_288,
+        ONE_ATM,
+        &EARTH_DRY_AIR,
+        AVAILABLE,
+        day,
+        edge(ONE_ATM),
+    );
     // By hand: 0.623 × 100 W m⁻² / 2.4654e6 J/kg × 86 400 s = 2.183 mm.
     let hand = ETA_288 * AVAILABLE.0 / LATENT_288 * day;
     let spread = (ETA_ROUNDING / ETA_288) + LATENT_SPREAD;
@@ -55,27 +73,53 @@ fn potential_is_eta_a_over_l() {
     let exact = eta * AVAILABLE.0 / latent_heat(T_288) * day;
     assert!((mm / exact - 1.0).abs() <= TIGHT);
     assert_eq!(
-        potential_mm(T_288, ONE_ATM, &EARTH_DRY_AIR, WattPerSquareMetre(0.0), day),
-        Some(0.0)
+        potential_mm(
+            T_288,
+            ONE_ATM,
+            &EARTH_DRY_AIR,
+            WattPerSquareMetre(0.0),
+            day,
+            edge(ONE_ATM)
+        ),
+        0.0
     );
 }
 
+/// Past the edge `e_s = p_s`, the PET holds `η` at its edge value and is
+/// continuous across it: at the boiling point at 1 atm, at the frost
+/// point under the triple-point pressure (a thin air over a frozen sea).
 #[test]
-fn potential_holds_eta_at_the_boiling_edge() {
-    let boiling = boiling_temperature(ONE_ATM).expect("a boiling point").0;
-    let at =
-        |t: f64| potential_mm(Kelvin(t), ONE_ATM, &EARTH_DRY_AIR, AVAILABLE, DAY.0).expect("a PET");
-    let (below, above) = (at(boiling - AROUND), at(boiling + AROUND));
-    assert!(
-        (above / below - 1.0).abs() <= AROUND,
-        "{below} then {above}"
-    );
-    let edge = evaporation_efficiency_at_boiling(ONE_ATM, &EARTH_DRY_AIR).expect("an edge");
-    let hot = Kelvin(boiling + 1.0);
-    let expected = edge * AVAILABLE.0 / latent_heat(hot) * DAY.0;
-    assert!((at(hot.0) / expected - 1.0).abs() <= TIGHT);
-    assert_eq!(
-        potential_mm(WARM, THIN, &EARTH_DRY_AIR, AVAILABLE, DAY.0),
-        None
-    );
+fn potential_holds_eta_past_the_edge() {
+    let boiling = boiling_temperature(ONE_ATM).expect("a boiling point");
+    let frost = frost_temperature(THIN).expect("a frost point");
+    for (pressure, t_e) in [(ONE_ATM, boiling.0), (THIN, frost.0)] {
+        let eta = edge(pressure);
+        let at = |t: f64| potential_mm(Kelvin(t), pressure, &EARTH_DRY_AIR, AVAILABLE, DAY.0, eta);
+        let (below, above) = (at(t_e - AROUND), at(t_e + AROUND));
+        assert!(
+            (above / below - 1.0).abs() <= AROUND,
+            "{below} then {above} at {} Pa",
+            pressure.0
+        );
+        let hot = Kelvin(t_e + 1.0);
+        let expected = eta * AVAILABLE.0 / latent_heat(hot) * DAY.0;
+        assert!((at(hot.0) / expected - 1.0).abs() <= TIGHT);
+    }
+}
+
+/// The PET does not fall as the cell warms at a fixed `A` (the fault of
+/// Thornthwaite's hot branch, `docs/science/surface-layers.md`, "Why
+/// not Thornthwaite"):
+/// `η` grows with `T`, then holds; `L` falls.
+#[test]
+fn potential_does_not_fall_with_warmth() {
+    let eta = edge(ONE_ATM);
+    let mut previous = 0.0;
+    let mut t = WARMING.0;
+    while t <= WARMING.1 {
+        let mm = potential_mm(Kelvin(t), ONE_ATM, &EARTH_DRY_AIR, AVAILABLE, DAY.0, eta);
+        assert!(mm >= previous, "{mm} mm at {t} K after {previous}");
+        previous = mm;
+        t += WARMING_STEP;
+    }
 }

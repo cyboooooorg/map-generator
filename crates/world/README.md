@@ -217,7 +217,6 @@ class page](../../docs/science/climate-classes.md#in-the-map).
 | `world.surface.unknown-liquid` | | The sea liquid is of a kind the map does not know; fatal |
 | `world.surface.unknown-renewal` | | A terrain unit renewed in a way the map does not know; fatal |
 | `world.surface.not-finite` | `cell`, `step` | A land cell's step temperature is not finite under a water cycle; fatal |
-| `world.surface.no-evaporation-edge` | `cell`, `step` | A land cell's step is past `e_s = p_s` under water's triple-point pressure, where the potential evaporation has no boiling edge; fatal |
 
 ## Ports
 

@@ -41,15 +41,6 @@ pub enum SurfaceError {
         /// The season step.
         step: usize,
     },
-    /// A land cell's step is past `e_s = p_s` under the triple-point
-    /// pressure: water has no boiling edge there, so the potential
-    /// evaporation has no value.
-    NoEvaporationEdge {
-        /// The cell.
-        cell: usize,
-        /// The season step.
-        step: usize,
-    },
 }
 
 impl fmt::Display for SurfaceError {
@@ -63,12 +54,6 @@ impl fmt::Display for SurfaceError {
             SurfaceError::Climate(e) => e.fmt(f),
             SurfaceError::NotFinite { cell, step } => {
                 write!(f, "world.surface.not-finite: cell={cell}, step={step}")
-            }
-            SurfaceError::NoEvaporationEdge { cell, step } => {
-                write!(
-                    f,
-                    "world.surface.no-evaporation-edge: cell={cell}, step={step}"
-                )
             }
         }
     }

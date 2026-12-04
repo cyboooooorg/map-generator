@@ -1,6 +1,7 @@
 //! The stored surface fields.
 
 use science::constants::{JULIAN_YEAR_DAYS, ZERO_CELSIUS};
+use science::energy_balance::moisture::evaporation_efficiency_at_edge;
 use science::radiation::gases::PartialPressures;
 use science::surface::{
     Material, SnowStep, potential_mm, snow_year, summer_warmth, vegetation_cover,
@@ -74,12 +75,14 @@ struct Year {
 }
 
 /// What the potential evaporation of a cell reads of the climate: the
-/// surface pressure, the dry air and the available energy `A` of every
-/// band (W m⁻²) by step.
+/// surface pressure, the dry air, the available energy `A` of every band
+/// (W m⁻²) by step, and `η`'s edge value at that pressure and air
+/// ([`evaporation_efficiency_at_edge`]), computed once per world.
 struct Evaporation {
     pressure: Pascal,
     air: PartialPressures,
     available: Vec<[f64; ZONAL_BANDS]>,
+    edge: f64,
 }
 
 impl Evaporation {
@@ -87,15 +90,20 @@ impl Evaporation {
     /// temperature `kelvin` and `x = sin φ`: [`potential_mm`] with `A`
     /// read between band centres by [`band_value`] (as the rain is), the
     /// same law and the same annual PET for the vegetation and the salt.
-    /// `None` where water has no boiling edge (under the triple-point
-    /// pressure) and the step is past `e_s = p_s`.
-    fn step(&self, step: usize, x: f64, kelvin: f64, seconds: f64) -> Option<f64> {
+    fn step(&self, step: usize, x: f64, kelvin: f64, seconds: f64) -> f64 {
         // Definition: `A ≥ 0` by the contract of `ZonalWater::available`;
         // the linear extrapolation poleward of the outermost band centres
         // can dip below 0 in polar night, and is held at 0 (as study 50's
         // fit did).
         let available = WattPerSquareMetre(band_value(&self.available[step], x).max(0.0));
-        potential_mm(Kelvin(kelvin), self.pressure, &self.air, available, seconds)
+        potential_mm(
+            Kelvin(kelvin),
+            self.pressure,
+            &self.air,
+            available,
+            seconds,
+            self.edge,
+        )
     }
 }
 
@@ -106,8 +114,7 @@ impl Evaporation {
 /// # Errors
 ///
 /// [`SurfaceError::NotFinite`] for a step temperature that is not
-/// finite; [`SurfaceError::NoEvaporationEdge`] where [`Evaporation::step`]
-/// has no value.
+/// finite.
 fn year(
     forcing: &Forcing,
     evaporation: &Evaporation,
@@ -130,12 +137,9 @@ fn year(
             days,
         })
         .collect();
-    let mut pet = 0.0;
-    for (s, &t) in kelvin.iter().enumerate() {
-        pet += evaporation
-            .step(s, x, t, seconds)
-            .ok_or(SurfaceError::NoEvaporationEdge { cell: k, step: s })?;
-    }
+    let pet = (0..SEASON_STEPS)
+        .map(|s| evaporation.step(s, x, kelvin[s], seconds))
+        .sum();
     let snow = snow_year(&steps, window);
     Ok(Year {
         snow_days: snow.snow_days,
@@ -159,8 +163,7 @@ fn year(
 /// [`SurfaceError::Climate`] for an ice edge this engine does not know,
 /// or for `rain` on a climate that publishes no water cycle;
 /// [`SurfaceError::NotFinite`] for a land cell's step temperature that
-/// is not finite under the rain; [`SurfaceError::NoEvaporationEdge`]
-/// for a step past `e_s = p_s` under the triple-point pressure.
+/// is not finite under the rain.
 ///
 /// # Panics
 ///
@@ -181,9 +184,16 @@ pub fn layers(
     let evaporation = match rain {
         Some(_) => {
             let water = climate.water.as_ref().ok_or(ClimateError::NoWaterCycle)?;
+            let pressure = Pascal::from(climate.pressure);
+            let air = climate.air.partial_pressures();
+            // A water cycle runs only under air, `p_s > 0` (the system's
+            // `water_runs`): no edge means a cycle published without it.
+            let edge =
+                evaporation_efficiency_at_edge(pressure, &air).ok_or(ClimateError::NoWaterCycle)?;
             Some(Evaporation {
-                pressure: Pascal::from(climate.pressure),
-                air: climate.air.partial_pressures(),
+                pressure,
+                air,
+                edge,
                 available: (0..SEASON_STEPS)
                     .map(|s| std::array::from_fn(|b| water.available(b, s).0))
                     .collect(),

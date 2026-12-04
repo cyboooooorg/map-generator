@@ -63,7 +63,8 @@ use crate::units::{
     WattPerSquareMetre, Year,
 };
 use crate::water::{
-    Condensate, boiling_temperature, vapour_latent_j_mol_over, vapour_saturation_bar_over,
+    Condensate, boiling_temperature, frost_temperature, vapour_latent_j_mol_over,
+    vapour_saturation_bar_over,
 };
 use std::f64::consts::{FRAC_PI_2, FRAC_PI_6, TAU};
 
@@ -290,20 +291,25 @@ pub fn evaporation_efficiency(t: Kelvin, pressure: Pascal, air: &PartialPressure
     Saturation::at(t, pressure, air).map(|s| s.efficiency())
 }
 
-/// The Penman share at the edge of its domain, where `e_s = p_s`: `η_b =
+/// The Penman share at the edge of its domain, where `e_s = p_s`: `η_e =
 /// 1/(1 + c_p/(α L q*))` with `q* = μ e_s/(p_s − (1 − μ) e_s) = 1` and
-/// `α`, `L`, `c_p` at the boiling temperature `T_b(p_s)`
-/// ([`boiling_temperature`]). [`evaporation_efficiency`] tends to it as
-/// `T → T_b` from below: `q*` tends to 1 there, not to infinity, so `η_b`
-/// stays under 1 (0.98773 at 1 atm, 0.96509 at 100 bar of Earth's dry
-/// air). `None` under the triple-point pressure, where water does not
-/// boil, and for a NaN pressure.
-pub fn evaporation_efficiency_at_boiling(pressure: Pascal, air: &PartialPressures) -> Option<f64> {
-    if pressure.0.is_nan() {
+/// `α`, `L`, `c_p` at the edge temperature `T_e(p_s)`, where the curve
+/// [`Saturation::at`] reads reaches `p_s`: the boiling point at and above
+/// water's triple-point pressure ([`boiling_temperature`]), the frost
+/// point under it ([`frost_temperature`], with the latent heat of
+/// sublimation). [`evaporation_efficiency`] tends to it as `T → T_e` from
+/// below: `q*` tends to 1 there, not to infinity, so `η_e` stays under 1.
+/// The potential evaporation holds it above `T_e`: a choice of the main
+/// session on 2026-12-04, not the user's decision (study 50, decision
+/// 11), unlike the engine's own `E`, which stops at `e_s ≥ p_s` (study
+/// 44, O6). `None` for a pressure that is not
+/// finite or not above 0.
+pub fn evaporation_efficiency_at_edge(pressure: Pascal, air: &PartialPressures) -> Option<f64> {
+    if !pressure.0.is_finite() {
         return None;
     }
-    let boiling = boiling_temperature(pressure)?;
-    Some(Saturation::with_vapour(boiling, pressure.0, pressure.0, air).efficiency())
+    let edge = boiling_temperature(pressure).or_else(|| frost_temperature(pressure))?;
+    Some(Saturation::with_vapour(edge, pressure.0, pressure.0, air).efficiency())
 }
 
 /// The inputs of [`water_cycle`].
