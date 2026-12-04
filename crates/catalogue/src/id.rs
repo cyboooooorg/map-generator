@@ -1,4 +1,4 @@
-//! The identity of a stored system: a hash of its inputs.
+//! The identity of a stored system: assigned once, then stored with it.
 
 use std::fmt;
 use std::str::FromStr;
@@ -14,13 +14,9 @@ pub enum CatalogueError {
     UnknownSchema { found: u32, expected: u32 },
     /// Text that is not a system id.
     BadId(String),
-    /// A stored record whose id is not the hash of its inputs.
-    IdMismatch {
-        /// The id the record carries.
-        stored: SystemId,
-        /// The id its inputs hash to.
-        computed: SystemId,
-    },
+    /// New inputs whose id is already held by a stored system with other
+    /// inputs (a hash collision, or a system migrated under that id).
+    IdTaken { id: SystemId },
 }
 
 impl fmt::Display for CatalogueError {
@@ -33,23 +29,22 @@ impl fmt::Display for CatalogueError {
                 )
             }
             CatalogueError::BadId(text) => write!(f, "catalogue.bad-id: text={text:?}"),
-            CatalogueError::IdMismatch { stored, computed } => write!(
-                f,
-                "catalogue.id-mismatch: stored={stored}, computed={computed}"
-            ),
+            CatalogueError::IdTaken { id } => write!(f, "catalogue.id-taken: id={id}"),
         }
     }
 }
 
 impl std::error::Error for CatalogueError {}
 
-/// The id of a system: FNV-1a 64 of the JSON of its [`Inputs`]. Equal
-/// inputs give the same id; the text form is 16 lowercase hex digits.
+/// The id of a system, assigned when it is created and stored with it: it
+/// is never recomputed, so a change of the [`Inputs`] schema leaves stored
+/// systems where they are. The text form is 16 lowercase hex digits.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct SystemId(u64);
 
 impl SystemId {
-    /// The id of `inputs`.
+    /// The id a new system with `inputs` gets: FNV-1a 64 of their JSON.
+    /// Use [`crate::resolve`] to find the id of inputs already stored.
     pub fn of(inputs: &Inputs) -> SystemId {
         // Inputs are plain data: serialising them cannot fail.
         let json = serde_json::to_string(inputs).expect("inputs serialise to JSON");
@@ -107,9 +102,9 @@ mod tests {
             CatalogueError::BadId(_)
                 => CatalogueError::BadId("xyz".into())
                 => r#"catalogue.bad-id: text="xyz""#,
-            CatalogueError::IdMismatch { .. }
-                => CatalogueError::IdMismatch { stored: SystemId(1), computed: SystemId(0xab) }
-                => "catalogue.id-mismatch: stored=0000000000000001, computed=00000000000000ab",
+            CatalogueError::IdTaken { .. }
+                => CatalogueError::IdTaken { id: SystemId(0xab) }
+                => "catalogue.id-taken: id=00000000000000ab",
         });
     }
 }

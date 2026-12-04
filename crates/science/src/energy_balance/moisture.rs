@@ -27,8 +27,10 @@
 //! sourced, the Penman share carries the pressure by definition only; `A`
 //! keeps Earth's ratio of surface available energy to absorbed sunlight,
 //! with no downward longwave and no ocean storage, so a polar night
-//! evaporates nothing; the transport is the engine's dry-diffusive `F`,
-//! ocean included, all taken as the atmosphere's; land evaporates as the
+//! evaporates nothing on Earth (an ice-free polar-night band within the
+//! Hadley cell, where the ocean's transport converges, gets `A > 0`); the transport is the engine's dry-diffusive `F`;
+//! the ocean's share inside the Hadley cell leaves `A` only (Held 2001),
+//! none past it; land evaporates as the
 //! sea does; `σ_x` and `h_T` are Earth's, the width law one GCM's fit,
 //! clamped, with Earth's width for faster rotators; the ITCZ is the
 //! energy-flux equator, which slow rotators break (Faulk et al. 2017);
@@ -53,9 +55,12 @@
 //! every edge that has a value is colder than that point and `g_ms > 0.06
 //! h_b` there.
 
+use super::annual::Edge as IceEdge;
 use super::diffusion::EARTH_ANGULAR_VELOCITY;
 use super::insolation::{MODES, legendre};
-use super::seasonal::{Profile, SEASON_STEPS, ZONAL_BANDS};
+use super::seasonal::{
+    Profile, SEASON_STEPS, SEAWATER_HEAT_CAPACITY, ZONAL_BANDS, ZONAL_EDGES, ice_intervals,
+};
 use crate::constants::{DAY, MOLAR_GAS_CONSTANT, PASCALS_PER_BAR, STANDARD_ATMOSPHERE};
 use crate::radiation::gases::{H2O_MOLAR_MASS, PartialPressures};
 use crate::units::{
@@ -72,11 +77,13 @@ use std::f64::consts::{FRAC_PI_2, FRAC_PI_6, TAU};
 /// Earth's seasonal profile of the energy balance (Earth's law inputs, a
 /// circular orbit at 23.44°, the edge at 288 K, the sea at 0.7, 1 atm of
 /// `EARTH_DRY_AIR`, the whole light at the surface) through
-/// [`water_cycle`]: the fit gives 0.499946, kept to three decimals,
-/// 0.500, like the study's own 0.510 (on Earth's observed annual profile,
-/// 122.1 W m⁻² over 239.6), and gives 80.009 W m⁻²
-/// (`docs/science/precipitation.md#calibrations`).
-pub const AVAILABLE_SHARE: Fraction = match Fraction::new(0.500) {
+/// [`water_cycle`], fitted with the ocean's share of the transport
+/// ([`ocean_transport`]) taken out of `A`: the fit gives 0.501507; 0.501
+/// and 0.502 give 79.919 and 80.079 W m⁻², out of 0.05 W m⁻², so it is
+/// kept to four decimals, 0.5015, which gives 79.999 W m⁻² (the study's
+/// own 0.510 is on Earth's observed annual profile, 122.1 W m⁻² over
+/// 239.6; `docs/science/precipitation.md#calibrations`).
+pub const AVAILABLE_SHARE: Fraction = match Fraction::new(0.5015) {
     Some(share) => share,
     None => panic!("a share"),
 };
@@ -275,6 +282,71 @@ pub fn evaporation_efficiency(t: Kelvin, pressure: Pascal, air: &PartialPressure
     Saturation::at(t, pressure, air).map(|s| 1.0 / (1.0 + s.cp / (s.alpha * s.latent * s.q)))
 }
 
+/// The atmosphere's share of the Hadley cell's poleward energy transport
+/// at `y`, the latitude over the cell's edge, with `gamma` the ratio of
+/// the two media's gross stabilities: `f_A = 3γy² / (1 + y + (3γ − 2)
+/// y²)`, 0 at the equator and 1 at the edge. Source: Held 2001, "The
+/// partitioning of the poleward energy transport between the tropical
+/// ocean and atmosphere", *J. Atmos. Sci.* 58, 943–948, Eq. 12 (p. 946).
+/// The extracted text of the paper lost the symbols of its equations:
+/// Eq. 12 was reconstructed from his steps (Eqs. 6 and 9, `f_A = S_A /
+/// (S_A + β S_O)`) and checked against his 3/13 at `y = 1/3`, `γ = 1`
+/// (`docs/science/precipitation.md`, "How much of the heat the ocean
+/// carries").
+pub fn atmosphere_share(y: f64, gamma: f64) -> f64 {
+    3.0 * gamma * y * y / (1.0 + y + (3.0 * gamma - 2.0) * y * y)
+}
+
+/// The ocean's northward transport `F_O` at every band edge (the
+/// [`ZONAL_EDGES`] values, south to north, over `2πa²` like
+/// [`Profile::edge_flux`]), the same in every step: Held's argument is an
+/// annual mean (Held 2001, p. 944). At an edge of latitude `φ`, with `y =
+/// |φ| / Φ_w` (`hadley`), `F̄` and `T̄` the annual means of the edge's
+/// flux and temperature, `F_O = (1 − f_A(y, γ)) F̄` inside the cell (`y <
+/// 1`, [`atmosphere_share`]) and 0 past it; `γ = (dh/dT)(T̄) / (β c_O)`
+/// (Held's Eq. 11, his `c_p Γ_d / Γ_m` taken as the moist static energy's
+/// slope at 80 % relative humidity, `c_O` the sea's
+/// [`SEAWATER_HEAT_CAPACITY`]). `β` is the open sea at the edge: `ocean`,
+/// or 0 under the annual `ice` (the closed intervals the co-albedo uses),
+/// where "the ocean heat transport goes to zero at the ice edge" (Rose &
+/// Marshall 2009, *J. Atmos. Sci.* 66, p. 2835). `F_O` is 0 where `β` is
+/// 0 (before `γ` is formed) and where `T̄` is past boiling (the edge
+/// carries no water). `docs/science/precipitation.md`, "The ocean's share
+/// of the transport"; study 53 of the Wiki.
+pub fn ocean_transport(
+    profile: &Profile,
+    ocean: Fraction,
+    ice: IceEdge,
+    pressure: Pascal,
+    air: &PartialPressures,
+    hadley: Radian,
+) -> Vec<WattPerSquareMetre> {
+    let ice = ice_intervals(ice);
+    let annual = |values: &[f64; SEASON_STEPS]| values.iter().sum::<f64>() / SEASON_STEPS as f64;
+    (0..ZONAL_EDGES)
+        .map(|e| {
+            let x = edge_x(e);
+            let beta = if ice.iter().any(|&(low, high)| low <= x && x <= high) {
+                0.0
+            } else {
+                ocean.get()
+            };
+            let y = x.clamp(-1.0, 1.0).asin().abs() / hadley.0;
+            // A zero Hadley edge makes `y` NaN: no ocean share there.
+            if y.is_nan() || y >= 1.0 || beta <= 0.0 {
+                return WattPerSquareMetre(0.0);
+            }
+            let t = annual(&profile.edge_mean[e].map(|k| k.0));
+            let Some(saturation) = Saturation::at(Kelvin(t), pressure, air) else {
+                return WattPerSquareMetre(0.0);
+            };
+            let gamma = saturation.energy_slope() / (beta * SEAWATER_HEAT_CAPACITY);
+            let flux = annual(&profile.edge_flux[e].map(|f| f.0));
+            WattPerSquareMetre((1.0 - atmosphere_share(y, gamma)) * flux)
+        })
+        .collect()
+}
+
 /// The inputs of [`water_cycle`].
 #[derive(Clone, Copy, Debug)]
 pub struct WaterInputs<'a> {
@@ -296,6 +368,9 @@ pub struct WaterInputs<'a> {
     pub insolation: WattPerSquareMetre,
     /// `Φ_w`.
     pub hadley: Radian,
+    /// `F_O` per band edge ([`ocean_transport`]) in the engine; zeros in
+    /// study 44's reproductions.
+    pub ocean_transport: &'a [WattPerSquareMetre],
 }
 
 /// The zonal water cycle, per band (south to north) and season step.
@@ -309,12 +384,16 @@ pub struct Water {
     pub flux_equator: [f64; SEASON_STEPS],
     /// η per band and step, 0 where it has no value.
     pub efficiency: Vec<[f64; SEASON_STEPS]>,
-    /// A per band and step.
+    /// A per band and step, bounded at 0.
     pub available: Vec<[WattPerSquareMetre; SEASON_STEPS]>,
     /// Whether the cap scaled E.
     pub capped: bool,
     /// Band-steps where P was raised to 0.
     pub clamped: usize,
+    /// Band-steps that evaporate (`η` has a value) where A was raised to 0
+    /// (the ocean's divergence passed the available share of the absorbed
+    /// sunlight).
+    pub bounded: usize,
 }
 
 /// Definition: the width of a band in `x = sin φ`, `2/36`.
@@ -532,17 +611,28 @@ fn transport(inputs: &WaterInputs, step: usize) -> Step {
 ///
 /// (0 at an edge where `e_s ≥ p_s`), and per band `E − P = (F_m(x_{b+1})
 /// − F_m(x_b)) / (2/36)`, so the step's water is conserved exactly. Per
-/// band, `E = η(T̄) A / L(T̄)`, `A = available_share × absorbed`, 0 where
-/// `η` has no value. Then the cap: if the global annual `L⟨E⟩` passes
-/// `surface_light × insolation`, every `E` is scaled down to it; then the
-/// clamp: where `E + (P − E) < 0`, `E` is raised to `−(P − E)`.
+/// band, `E = η(T̄) A / L(T̄)`, 0 where `η` has no value, with `A =
+/// max(available_share × absorbed − (F_O(x_{b+1}) − F_O(x_b)) / (2/36),
+/// 0)`: the divergence of the ocean's share of the transport
+/// (`ocean_transport`, the same in every step) leaves the energy the
+/// surface evaporates with, and `A` is bounded at 0 where it would pass
+/// it. `F_O` stays inside `F`, so `P − E` is unchanged. Then the cap: if
+/// the global annual `L⟨E⟩` passes `surface_light × insolation`, every `E`
+/// is scaled down to it; then the clamp: where `E + (P − E) < 0`, `E` is
+/// raised to `−(P − E)`.
 ///
 /// `None` when no band in any step can hold water at the surface (`e_s ≥
 /// p_s` everywhere, no `η`): nothing evaporates and no cycle runs. `None`
 /// too should the Hadley branch's stability `h_T − h` not be positive at
 /// an edge, which [`flux_equator`] makes unreachable (a debug assertion).
+///
+/// # Panics
+///
+/// If `ocean_transport` does not hold [`ZONAL_EDGES`] values.
 pub fn water_cycle(inputs: &WaterInputs) -> Option<Water> {
     let profile = inputs.profile;
+    let ocean = inputs.ocean_transport;
+    assert_eq!(ocean.len(), ZONAL_EDGES, "an ocean transport per band edge");
     let f_w = inputs.ocean.get();
     let sigma = WIDTH_PER_SINE * inputs.hadley.0.sin();
     let mut net = vec![[KilogramPerSquareMetreSecond(0.0); SEASON_STEPS]; ZONAL_BANDS];
@@ -583,12 +673,19 @@ pub fn water_cycle(inputs: &WaterInputs) -> Option<Water> {
     let mut evaporation = vec![[KilogramPerSquareMetreSecond(0.0); SEASON_STEPS]; ZONAL_BANDS];
     let mut latent_total = 0.0;
     let mut evaporates = false;
+    let mut bounded = 0;
     for b in 0..ZONAL_BANDS {
+        let divergence = (ocean[b + 1].0 - ocean[b].0) / BAND;
         for s in 0..SEASON_STEPS {
             let t = Kelvin((1.0 - f_w) * profile.land[b][s].0 + f_w * profile.sea[b][s].0);
-            let a = inputs.available_share.get() * profile.absorbed[b][s].0;
+            let unbounded = inputs.available_share.get() * profile.absorbed[b][s].0 - divergence;
+            let a = unbounded.max(0.0);
             available[b][s] = WattPerSquareMetre(a);
             if let Some(eta) = evaporation_efficiency(t, inputs.pressure, inputs.air) {
+                // Counted only where the bound changes E.
+                if unbounded < 0.0 {
+                    bounded += 1;
+                }
                 evaporates = true;
                 efficiency[b][s] = eta;
                 evaporation[b][s] = KilogramPerSquareMetreSecond(eta * a / latent_heat(t));
@@ -628,6 +725,7 @@ pub fn water_cycle(inputs: &WaterInputs) -> Option<Water> {
         available,
         capped,
         clamped,
+        bounded,
     })
 }
 

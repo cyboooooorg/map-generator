@@ -1,7 +1,9 @@
 use super::*;
 use crate::climate::BAND_WIDTH;
 use science::radiation::gases::Weights;
-use science::units::{Bar, Kelvin, KilogramPerSquareMetreSecond, MetrePerSecondSquared, Radian};
+use science::units::{
+    Bar, Kelvin, KilogramPerSquareMetreSecond, MetrePerSecondSquared, Radian, WattPerSquareMetre,
+};
 use timeline::{IceEdge, SeasonalProfile, ZonalWater};
 
 const RADIUS: Metre = Metre(6.371e6);
@@ -31,7 +33,15 @@ fn forcing(sea: impl Fn(usize) -> f64, rain: impl Fn(usize, usize) -> f64) -> Fo
         profile: SeasonalProfile::new(rows(&|_| 288.0), rows(&sea)).unwrap(),
         ice_edge: IceEdge::None,
         lapse: 0.0,
-        water: Some(ZonalWater::new(evaporation, net, Radian(EDGE)).unwrap()),
+        water: Some(
+            ZonalWater::new(
+                evaporation,
+                net,
+                vec![[WattPerSquareMetre(100.0); SEASON_STEPS]; ZONAL_BANDS],
+                Radian(EDGE),
+            )
+            .unwrap(),
+        ),
         air: Weights {
             n2: 0.78,
             o2: 0.21,

@@ -739,9 +739,14 @@ pub(crate) fn zonal(
 
 /// Records the water cycle's nodes: the Hadley edge (and a node for each
 /// input its fit clamped, and one when the pole capped it), the flux
-/// equator, the surface light, the efficiency, the available energy,
+/// equator, the surface light, the efficiency, how many band-steps the
+/// ocean's divergence bounded, the available energy,
 /// whether the evaporation cap acted and how many band-steps the clamp
-/// raised, then the cycle itself on all of them. `(efficiency, available, x0)` are the cycle's summaries, the
+/// raised, then the cycle itself on all of them. The `bounded` count has
+/// the profile, the Hadley edge, the ice edge, the pressure, the ocean
+/// share and the dry gases as causes; `available` has those and `bounded`
+/// too (the ocean's divergence and its bound leave it).
+/// `(efficiency, available, x0)` are the cycle's summaries, the
 /// sunlight-weighted mean `eta`, the global annual mean `A` in W m-2 and
 /// the annual mean of the flux equator's `x0 = sin(latitude)`.
 fn water_nodes(
@@ -811,10 +816,19 @@ fn water_nodes(
             .chain(dry_gas_nodes(climate))
             .collect::<Vec<_>>(),
     )?;
+    let mut divergence_inputs = vec![profile, hadley.node(), ice_edge, pressure];
+    divergence_inputs.extend(causes.ocean_share);
+    divergence_inputs.extend(dry_gas_nodes(climate));
+    let bounded = trace.record(
+        Code::of(codes::ZONAL_WATER_BOUNDED),
+        BandSteps(cycle.water.bounded),
+        &divergence_inputs,
+    )?;
+    divergence_inputs.push(bounded.node());
     let available = trace.record(
         Code::of(codes::ZONAL_WATER_AVAILABLE),
         WattPerSquareMetre(available),
-        &[profile],
+        &divergence_inputs,
     )?;
     let capped = trace.record(
         Code::of(codes::ZONAL_WATER_CAPPED),
@@ -842,6 +856,7 @@ fn water_nodes(
         flux_equator.node(),
         efficiency.node(),
         available.node(),
+        bounded.node(),
         capped.node(),
         clamped.node(),
     ];
@@ -849,6 +864,7 @@ fn water_nodes(
     let value = ZonalWater::new(
         cycle.water.evaporation.clone(),
         cycle.water.net.clone(),
+        cycle.water.available.clone(),
         cycle.hadley.latitude,
     )?;
     Ok(trace.record(Code::of(codes::ZONAL_WATER), value, &from)?)

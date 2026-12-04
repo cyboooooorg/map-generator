@@ -22,7 +22,9 @@ use crate::archetype;
 use crate::spin;
 use crate::{Placement, SystemError, Trial};
 use science::energy_balance::insolation::Seasons;
-use science::energy_balance::moisture::{AVAILABLE_SHARE, WaterInputs, hadley_edge, water_cycle};
+use science::energy_balance::moisture::{
+    AVAILABLE_SHARE, WaterInputs, hadley_edge, ocean_transport, water_cycle,
+};
 use science::energy_balance::seasonal::seasonal;
 use science::orbit::mean_flux_factor;
 use science::outgassing::column_mass;
@@ -370,6 +372,14 @@ fn zonal_of(
                 Second::from(*spin.rotation_period.value()),
                 Second::from(*orbit.period.value()),
             );
+            let transport = ocean_transport(
+                &profile,
+                ocean,
+                inputs.extent.edge,
+                Pascal::from(surface_pressure),
+                &inputs.air,
+                hadley.latitude,
+            );
             water_cycle(&WaterInputs {
                 profile: &profile,
                 ocean,
@@ -379,6 +389,7 @@ fn zonal_of(
                 surface_light: inputs.surface_light,
                 insolation: inputs.annual.q,
                 hadley: hadley.latitude,
+                ocean_transport: &transport,
             })
             .map(|water| WaterCycle { hadley, water })
         })

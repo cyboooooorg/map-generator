@@ -475,8 +475,8 @@ pub(crate) const ZONAL_PROFILE: &str = "planet.surface.zonal.profile";
 /// P - E by band and month and the Hadley edge, from the seasonal
 /// profile, the surface pressure, the ocean share, the surface light, the
 /// Hadley edge, the flux equator (which shapes P - E through the Hadley
-/// weight), the efficiency, the available energy, and the cap and clamp
-/// nodes. Recorded for a planet whose surface has air over a water sea
+/// weight), the efficiency, the available energy, the bounded count, and
+/// the cap and clamp nodes. Recorded for a planet whose surface has air over a water sea
 /// where some band can evaporate.
 pub(crate) const ZONAL_WATER: &str = "planet.surface.zonal.water";
 /// The poleward edge of the Hadley cell, degrees
@@ -511,9 +511,18 @@ pub(crate) const ZONAL_WATER_SURFACE_LIGHT: &str = "planet.surface.zonal.water.s
 /// mass).
 pub(crate) const ZONAL_WATER_EFFICIENCY: &str = "planet.surface.zonal.water.efficiency";
 /// The energy available for evaporation, W m-2, the global annual mean
-/// of `AVAILABLE_SHARE` times the absorbed sunlight, from the seasonal
-/// profile.
+/// of `AVAILABLE_SHARE` times the absorbed sunlight less the divergence
+/// of the ocean's heat transport, bounded at 0, from the seasonal
+/// profile, the Hadley edge, the ocean share, the ice edge, the surface
+/// pressure, the dry gases' weights and the bound.
 pub(crate) const ZONAL_WATER_AVAILABLE: &str = "planet.surface.zonal.water.available";
+/// The number of band-steps that evaporate where the ocean's divergence
+/// passed the available share of the sunlight and `A` was bounded at 0
+/// (a band past boiling, where nothing evaporates, is not counted), from the
+/// seasonal profile, the Hadley edge, the ocean share, the ice edge, the
+/// surface pressure and the dry gases' weights. Recorded on every water
+/// cycle.
+pub(crate) const ZONAL_WATER_BOUNDED: &str = "planet.surface.zonal.water.bounded";
 /// Whether the evaporation cap scaled E (the global annual latent heat
 /// past the surface's light), from the surface light, the efficiency and
 /// the available energy. Recorded on every water cycle.

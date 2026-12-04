@@ -41,6 +41,7 @@ fn writes_the_world_and_the_png() {
     let exported = export(
         &out,
         &world,
+        &["world.climate.no-water-cycle".to_string()],
         system(),
         &id("relief.height"),
         16,
@@ -55,7 +56,10 @@ fn writes_the_world_and_the_png() {
         exported.png.file_name().unwrap().to_str().unwrap(),
         "MGS-10001-c-01234567-n4-3-relief.height.png"
     );
-    assert_eq!(decode(&fs::read(&exported.world).unwrap()).unwrap(), world);
+    assert_eq!(
+        decode(&fs::read(&exported.world).unwrap()).unwrap(),
+        (world, vec!["world.climate.no-water-cycle".to_string()])
+    );
     let decoder = png::Decoder::new(std::io::Cursor::new(fs::read(&exported.png).unwrap()));
     let reader = decoder.read_info().unwrap();
     let info = reader.info();
@@ -69,6 +73,7 @@ fn a_missing_field_creates_nothing() {
     let result = export(
         &out,
         &sample(),
+        &[],
         system(),
         &id("relief.nope"),
         16,
@@ -107,6 +112,7 @@ fn the_sea_ice_projection_draws_land_apart_from_open_sea() {
     let exported = export(
         dir.path(),
         &world,
+        &[],
         system(),
         &id("climate.sea-ice"),
         16,
@@ -150,6 +156,7 @@ fn two_grids_of_the_same_body_write_two_worlds() {
     let a = export(
         dir.path(),
         &coarse,
+        &[],
         system(),
         &id("relief.height"),
         16,
@@ -159,6 +166,7 @@ fn two_grids_of_the_same_body_write_two_worlds() {
     let b = export(
         dir.path(),
         &fine,
+        &[],
         system(),
         &id("relief.height"),
         16,
@@ -166,7 +174,7 @@ fn two_grids_of_the_same_body_write_two_worlds() {
     )
     .unwrap();
     assert_ne!(a.world, b.world);
-    assert_eq!(decode(&fs::read(&a.world).unwrap()).unwrap(), coarse);
+    assert_eq!(decode(&fs::read(&a.world).unwrap()).unwrap().0, coarse);
     assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 4);
 }
 
@@ -179,6 +187,7 @@ fn two_systems_with_the_same_number_write_two_worlds() {
     let a = export(
         dir.path(),
         &world,
+        &[],
         system(),
         &id("relief.height"),
         16,
@@ -188,6 +197,7 @@ fn two_systems_with_the_same_number_write_two_worlds() {
     let b = export(
         dir.path(),
         &world,
+        &[],
         other,
         &id("relief.height"),
         16,

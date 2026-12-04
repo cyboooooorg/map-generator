@@ -6,7 +6,8 @@
 //! each planet's land and the area-weighted mean (which must be 1).
 
 use regression::references;
-use science::units::Metre;
+use science::energy_balance::moisture::latent_heat;
+use science::units::{Kelvin, Metre};
 use system::ArchetypeId;
 use timeline::{BodyState, Code, SEASON_STEPS, ZONAL_BANDS};
 use world::Values;
@@ -103,6 +104,25 @@ const ADLER_TROPICS: (f64, f64) = (2.81, 3.00);
 /// monthly precipitation 1991-2020 with the NOAA OISST land-sea mask,
 /// Wiki study 44, § 11 (the decision is recorded in issue #869).
 const EARTH_EQUAL_LATITUDE: (f64, f64) = (0.783, 0.916);
+/// Source: ICOADS Release 3 (Freeman et al. 2017), 2005–2014, the ocean's
+/// latent heat flux (`lflx`), W m⁻², annual band means of bands 5
+/// (44° S) to 33 (59° N), Wiki study 51 § 6.1 and its appendix "the zonal
+/// check of § 6.1, reproducible" (the column study 53 compares against).
+const ICOADS_LATENT: [f64; 29] = [
+    71.5, 88.9, 110.8, 118.9, 128.2, 137.4, 144.9, 156.9, 153.3, 146.3, 136.8, 130.1, 113.6, 117.5,
+    122.3, 133.9, 144.1, 148.8, 152.3, 148.5, 139.9, 131.4, 123.3, 113.5, 95.4, 64.1, 51.8, 46.3,
+    48.4,
+];
+
+/// Definition: the band of `ICOADS_LATENT[0]`.
+const ICOADS_FIRST_BAND: usize = 5;
+
+/// Source: the equator band and the subtropical band of the ICOADS
+/// comparison, bands 18 and 23, and ICOADS's ratio of their latent heat
+/// flux, 0.77 (`ICOADS_LATENT[13] / ICOADS_LATENT[18]`, Wiki study 51
+/// § 6.1).
+const EQUATOR_SUBTROPICS: (usize, usize, f64) = (18, 23, 0.77);
+
 /// Definition: `sin 40 degrees`, the edge of the tropics' belt in
 /// `x = sin φ`.
 const TROPICS_X: f64 = 0.642_787_609_686_539_3;
@@ -136,6 +156,55 @@ fn the_precipitation_census() {
                 continue;
             };
             let water = forcing.water.as_ref().unwrap();
+            // The annual mean latent heat flux L E, W m⁻² (ICOADS's lflx
+            // is one), with L at the band's mean temperature.
+            let ocean = state.surface.as_ref().unwrap().water.ocean_share;
+            let ocean = ocean.map_or(0.0, |share| share.value().get());
+            let annual: Vec<f64> = (0..ZONAL_BANDS)
+                .map(|b| {
+                    (0..SEASON_STEPS)
+                        .map(|s| {
+                            let t = (1.0 - ocean) * forcing.profile.land(b, s).0
+                                + ocean * forcing.profile.sea(b, s).0;
+                            latent_heat(Kelvin(t)) * water.evaporation(b, s).0
+                        })
+                        .sum::<f64>()
+                        / SEASON_STEPS as f64
+                })
+                .collect();
+            let bands = ICOADS_FIRST_BAND..ICOADS_FIRST_BAND + ICOADS_LATENT.len();
+            let mean_of = |values: &mut dyn Iterator<Item = f64>| {
+                let (sum, n) = values.fold((0.0, 0usize), |(s, n), v| (s + v, n + 1));
+                sum / n as f64
+            };
+            let model_mean = mean_of(&mut bands.clone().map(|b| annual[b]));
+            let icoads_mean = mean_of(&mut ICOADS_LATENT.iter().copied());
+            let rms = mean_of(
+                &mut bands
+                    .clone()
+                    .zip(ICOADS_LATENT)
+                    .map(|(b, o)| (annual[b] / model_mean - o / icoads_mean).powi(2)),
+            )
+            .sqrt();
+            let (equator, subtropics, observed) = EQUATOR_SUBTROPICS;
+            println!(
+                "{name}: L E over its mean, bands 5-33: model {:.2?}",
+                bands
+                    .clone()
+                    .map(|b| annual[b] / model_mean)
+                    .collect::<Vec<_>>()
+            );
+            println!(
+                "  ICOADS {:.2?}",
+                ICOADS_LATENT
+                    .iter()
+                    .map(|o| o / icoads_mean)
+                    .collect::<Vec<_>>()
+            );
+            println!(
+                "  L E vs ICOADS: shape RMS {rms:.3}, L E(band {equator}) / L E(band {subtropics}) {:.3} (ICOADS {observed})",
+                annual[equator] / annual[subtropics]
+            );
             let cells = grid.cell_count();
             let bands: Vec<usize> = (0..cells).map(|k| band_of(grid.point(k)[2])).collect();
             // Area sums by band and step, then by band and land or sea.

@@ -123,6 +123,10 @@ of tilt, 0.15 at 54°). No source gives an exponent for the radius.
 Earth's value is fitted in every model to Earth's gradient: 0.649
 (NCC81), 0.58 (WK97), 0.54 (Spiegel et al. 2008), 0.600 (Vladilo et al.
 2013) W m⁻² K⁻¹, each with its own $B$ and albedo.
+Fitted so, $D$ carries the whole transport, the ocean's with the air's;
+the water cycle takes the ocean's share back out of the tropics'
+available energy (study 53,
+[the ocean's share](precipitation.md#the-oceans-share-of-the-transport)).
 
 ### The ice line
 
@@ -401,9 +405,10 @@ diffusion $D$ and the slope $B$ are cause nodes (`diffusion`,
 published planet, never in the trials or the probes. A tidally locked
 rotator publishes none until #604. Since engine 11, `ZonalClimate.water`
 (`planet.surface.zonal.water`) holds the zonal water cycle over a water
-sea under air: the evaporation and $P - E$ by band and step, and the
-Hadley cell's edge, a partition of the same transport $F$; see [Where
-does the rain fall, and how much?](precipitation.md).
+sea under air: the evaporation and $P - E$ by band and step, the
+available energy $A$ by band and step, and the Hadley cell's edge, a
+partition of the same transport $F$; see [Where does the rain fall, and
+how much?](precipitation.md).
 
 **What it checks on Earth.** With modes 2 to 6, the annual
 equator-to-pole contrast is 44.5 K and $T_4$ is −3.0 °C at the ice edge

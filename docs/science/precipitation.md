@@ -328,6 +328,67 @@ maximum precipitation remains within 3 degrees of the equator during all
 seasons"; with 2.4 m it "extends to approximately 30 degrees" (Donohoe,
 Frierson & Battisti 2014).
 
+### How much of the heat the ocean carries
+
+Near the equator the ocean, not the air, carries most of the heat
+poleward. Trenberth & Caron (2001) find that "poleward ocean heat
+transports are dominant only between 0 and 17°N" (p. 3433); at 35°,
+near the peak of the total transport, the atmosphere carries 78 % of
+it in the north and 92 % in the south (pp. 3433 and 3441). Their world-ocean
+estimates at 24° N range "from 1.5 ± 0.3 PW … to 2.0 ± 0.3 PW"
+(p. 3439); the total peaks near 5.5 PW at 35° (Enderton & Marshall
+2009, p. 1593). Held (2001, p. 943) quotes Trenberth & Solomon (1994):
+"no more than 20 W m⁻² being transported out of the equatorial belt
+(10°N–10°S) by the atmosphere".
+
+Held (2001) explains why. The trade winds push the surface air toward
+the equator and the surface water away from it, by the same stress:
+"the near-surface branches of both the atmospheric and oceanic
+overturnings can be thought of as the Ekman drift associated with the
+same surface stress" (p. 943). The two cells then move the same mass
+(times $\beta$, "the fraction of the total stress that is exerted on
+the ocean", p. 944; 70 % in a GCM he examined, p. 943), and each carries its
+energy by its own gross stability: the atmosphere's grows from 0 at
+the ITCZ to its largest at the Hadley edge, the ocean's is largest at
+the equator and small at the subtropical subduction latitudes. With
+$y$ the latitude over the Hadley edge, a quadratic surface temperature
+and uniform subsidence, the atmosphere's share of the transport is his
+Eq. 12:
+
+$$
+f_A(y) = \frac{3\gamma y^2}{1 + y + (3\gamma - 2)\,y^2},
+\qquad \gamma = \frac{c_p\,\Gamma_d}{\beta\,c_O\,\Gamma_m}
+$$
+
+(Eq. 11 for $\gamma$). "Since $c_O \approx 4c_p$ and $\Gamma_d \approx
+3\Gamma_m$, and given the estimate $\beta \approx 0.7$, one has $\gamma
+\approx 1$", and "at $y = 1/3$ (corresponding to 10° latitude), the
+prediction is that the atmosphere transports 3/13 ≈ 23% and the oceans
+10/13 ≈ 77% of the energy" (p. 946). The extracted text of the paper
+lost the symbols of its equations: they were reconstructed from his
+steps ($S_A = c_p (\Gamma_d/\Gamma_m)\,\Delta T\,y^2$, Eq. 6; $S_O =
+c_O \Delta T\,(1 + y - 2y^2)/3$, Eq. 9; $f_A = S_A/(S_A + \beta S_O)$)
+and checked against his 3/13 at $y = 1/3$ with $\gamma = 1$; an
+independent derivation from his assumptions (uniform subsidence $V = 1 -
+y$, subducted water returning at the mean temperature poleward of $y$,
+$T_s = T_0 - \Delta T\,y^2$) gives the same $S_O$ and Eq. 12 exactly
+(review of study 53, 2026-12-04). He calls
+it "a framework for discussion and analysis rather than … a convincing
+theory for the partitioning of the flux" (p. 947), and it is an annual
+mean: "the partitioning of the seasonally or interannually varying
+energy transports in the two media will generally be different"
+(p. 944).
+
+Under sea ice the ocean is cut off from the air. In Rose & Marshall's
+energy balance model, with the ice a perfect insulator and the water
+beneath at freezing, "the ocean heat transport goes to zero at the ice
+edge" (2009, p. 2835).
+
+Poleward of the Hadley cell the ocean's heat goes by gyres. Rose &
+Marshall drive them with the wind's curl, through a constant $m^{\ast}$
+that "is an adjustable parameter that sets the magnitude of the ocean
+heat transport (the shape being set by the wind)" (p. 2836).
+
 ### Mountains: a wet side and a dry side
 
 Air forced up a slope cools and its vapour condenses. In the simplest
@@ -462,8 +523,9 @@ evaporation "does not hold over land" (Byrne & O'Gorman 2015).
 - **The share of the time that moist air flows upslope**, which turns
   a storm's drying ratio into a climate's.
 - **The supply limit over land**, in a form for bands and seasons.
-- **The atmosphere's share of Earth's heat transport,** the ocean
-  carrying the rest (Trenberth & Caron 2001, no open copy was reached).
+- **A law for the ocean's heat transport past the Hadley cell.** The
+  gyres' magnitude is a tuned constant in every model read (Rose &
+  Marshall 2009's $m^{\ast}$); no zonal law for another planet was found.
 
 ## In the app
 
@@ -480,8 +542,16 @@ The study changed the design's split. The system engine computes the
 evaporation $E$ and $P - E$ per latitude band and season step, next to
 the temperature profile and from the same energy transport, and the
 timeline publishes them, with the latitude of the Hadley cell's
-descending branch $\Phi_w$. The energy-flux equator $x_0$, where the
-energy flux $F$ changes sign (step 2 below), is not a timeline value: it
+descending branch $\Phi_w$. It also publishes the available energy
+$A$ per band and step, before the global evaporation cap (Siler et al.
+2018 Eq. 10): $A$ bounds the potential evaporation $\eta A / L$, which
+the surface layers will read as the potential evapotranspiration
+(W4b, issue 862). $A$ is the calibrated share (`AVAILABLE_SHARE`, 0.500) of the
+band's sunlight absorbed at the top of the atmosphere, standing for
+$R_s - G + \kappa$ (study 44 § 1), not the net surface radiation.
+The energy-flux equator $x_0$,
+where the energy flux $F$ changes sign (step 2 below), is not a timeline
+value: it
 is a node of the cause trace (`planet.surface.zonal.water.flux-equator`),
 which holds its annual mean, the latitude $\arcsin$ of the mean of the
 twelve monthly $x_0 = \sin\varphi$ (the trace has no list value, so the
@@ -531,8 +601,12 @@ when nothing can evaporate, $e_s \ge p_s$ in every band and step.
    capacity of the dry air from the published gas weights, and the
    saturation curve and latent heat of `science::water`. $A$ follows the
    band's absorbed sunlight at the top of the atmosphere, the energy
-   balance's own insolation times its co-albedo; a band in polar night
-   has $A = 0$ and no evaporation. Where water cannot stay liquid at the
+   balance's own insolation times its co-albedo, less the divergence of
+   the ocean's share of the transport inside the Hadley cell and bounded
+   at 0, $A = \max(s \cdot \text{absorbed} - \nabla\!\cdot\!F_O, 0)$ (see
+   [The ocean's share of the transport](#the-oceans-share-of-the-transport));
+   a band in polar night has no absorbed sunlight and, on Earth, $A = 0$
+   and no evaporation. Where water cannot stay liquid at the
    surface ($e_s \ge p_s$, where $q^*$ has no value) there is no
    evaporation. Then the limit at low pressure (#937): $L E$ is at most
    $L\,\rho_a\,V\,[q^*(\bar T + \Delta T) - \mathrm{RH}\,q^*(\bar T)]$,
@@ -882,13 +956,12 @@ Other checks (derived):
   300 K, at 1 atm) and $k$ (0.570 against the study's 0.578) move only
   through the engine's $\Gamma_m$. The page keeps the study's values
   beside the engine's.
-- **$A_E$ is refit in the model that runs.** `AVAILABLE_SHARE` is 0.554
-  with the limit at low pressure (#937; the share of the absorbed
-  sunlight that is available at the surface; the fit gives 0.553883,
-  kept to three decimals like the study's own). Without the limit it was
-  0.500 (fitted 0.499946), against the study's 0.510, which gives
-  81.6 W m⁻² in that model and not 80. The engine's 80 W m⁻² is
-  asserted.
+- **$A_E$ is refit in the model that runs.** `AVAILABLE_SHARE` is 0.5015
+  in the engine (the share of the absorbed sunlight that is available at
+  the surface, fitted with the ocean's share of the transport; see
+  [Calibrations](#calibrations)), against the study's 0.510, which
+  gives 81.6 W m⁻² in the engine's model and not 80. The engine's
+  80 W m⁻² is asserted.
 - **The Earth check, in the engine.** The study's script is lost. The
   engine reproduces the structure (the signs, the minima, no clamp) and,
   with $E$ converted at $L$(288 K) as the study did, the rows of the table
@@ -914,11 +987,157 @@ Other checks (derived):
   system the engine gives $\eta$ 0.719, $A$ 109.35 W m⁻² and 78.59 W m⁻²
   of evaporation (2.81 mm a day), a surface share of the light of 0.4966
   (the cap does not bind), $\Phi_w$ = 29.70° (the rotation clamp) and an
-  annual $x_0$ of 0.07°. These figures are from before the limit at
-  low pressure (#937) and its share of 0.554, and those of engine 12, with #851's
+  annual $x_0$ of 0.07°. These figures are those of engine 12, from
+  before #937 and #943 (not re-measured: the page has no way to keep
+  them current), with #851's
   per-level sunlight (0.718, 109.29 W m⁻², 78.52 W m⁻² and 0.4962 before
   it); #852 will move them again, through the Bond albedo and the air's
   absorbed share of the light.
+
+### The ocean's share of the transport
+
+Decided on 2026-12-04 (issue #943,
+[Wiki study 53](https://github.com/cyboooooorg/map-generator/wiki/53-ocean-heat-transport)),
+in the engine since engine 19. The figures below are the engine's own
+tests' (`available_share_gives_earth_80`,
+`the_equatorial_evaporation_minimum`) on the Earth profile of
+`available_share_gives_earth_80`.
+
+**Why.** The engine's $F$ is the whole transport, air and sea: $D_E$
+is fitted to Earth's observed temperatures, which both media shape
+(Earth's annual $F$ is 3.50 PW at 30° and peaks at 3.85 PW near 42°,
+against an observed 5.5 PW at 35°). The available energy $A$ follows
+the absorbed sunlight, so it peaks at the equator, and so does $E$:
+114.7 W m⁻² at 1.6° against 105.7 at 17.8°. The ocean's latent heat
+in ICOADS (the column of the evaporation limit's study, Wiki study 51)
+has a minimum there instead: 117.5 against 152.3 W m⁻², a ratio of
+0.77. The minimum comes from the wind (5.89 against 7.61 m s⁻¹, 0.77),
+not from the humidity deficit (5.74 against 5.68 g kg⁻¹; ICOADS
+Release 3, 2005–2014, this study's own computation). The engine has no
+wind, but the heat the ocean exports from the equator is energy the
+surface there does not spend on evaporation.
+
+**The law.** At a band edge of latitude $\varphi$, with $y =
+|\varphi|/\Phi_w$ and $\Phi_w$ the engine's Hadley edge, the ocean's
+northward transport is
+
+$$
+F_O = \left(1 - f_A(y)\right) F \quad (y < 1), \qquad F_O = 0 \quad
+(y \ge 1)
+$$
+
+with $f_A$ Held's Eq. 12 and $F$ the annual mean of the edge flux.
+$\gamma$ comes from the engine: Held's $c_p\,\Gamma_d/\Gamma_m$ is
+$c_p + L\,dq_s/dT$ at saturation (his Eq. 3), so the engine takes
+$dh/dT = c_p + L_v\,\mathrm{RH}\,dq^*/dT$ (`Saturation::energy_slope`, at the
+annual mean edge temperature, with the 80 % of $h$) over $\beta$ times
+`SEAWATER_HEAT_CAPACITY`. On Earth $\gamma$ is 1.33 at the equator,
+1.21 at 16° and 1.10 at 23° (Held's estimate: about 1). $\beta$ is the
+share of the band edge's surface that is open sea: the ocean share
+where the edge is free of ice, 0 where it is ice-covered (Rose &
+Marshall's rule) or where the planet has no sea.
+
+**Where it enters.** Only the available energy changes: per band and
+step, $A = s \cdot \text{absorbed} - \nabla\cdot F_O$, the divergence
+taken over the band in $x$ like the water flux's, bounded below at 0
+(user's decision, 2026-12-04; no source covers it): where the ocean
+would bring more heat than the band's share of the sunlight, the band
+evaporates nothing from energy and the existing clamp keeps $P \ge 0$.
+It never binds on Earth. $P - E$ does not change, a departure from
+Held: in his model the two cells share one mass flux, $V = F/(S_A +
+\beta S_O)$, so the air's moisture transport falls with its share
+$f_A$; in the engine that dries the ITCZ ($P - E$ at 2° from +0.54 to
+−1.67 mm a day), the wrong sign. The engine keeps its $P - E$ because
+its total $F$ is low (3.50 PW at 30° against 5.5 PW observed at 35°)
+and its $P - E$ is what study 44 calibrated. The band temperatures do
+not change either: they already come from the fitted total $F$.
+
+**On Earth** ($\Phi_w$ = 30°, sea 0.7, the ice edge at $x_s$ = 0.893,
+so no ice inside the cell; derived):
+
+| Edge | $F$ (PW) | Ocean's share | $F_O$ (PW) |
+| --- | --- | --- | --- |
+| 3.2° | 0.47 | 0.960 | 0.45 |
+| 6.4° | 0.94 | 0.863 | 0.81 |
+| 9.6° | 1.39 | 0.739 | 1.03 |
+| 12.8° | 1.83 | 0.607 | 1.11 |
+| 16.1° | 2.23 | 0.478 | 1.07 |
+| 19.5° | 2.61 | 0.356 | 0.93 |
+| 22.9° | 2.95 | 0.238 | 0.70 |
+| 26.4° | 3.25 | 0.121 | 0.39 |
+| 30.0° | 3.50 | 0 | 0 |
+
+The ocean dominates up to about 15.5°, against Trenberth & Caron's
+17° N. $F_O$ peaks at 1.11 PW at 12.8°; the observed world ocean
+carries 1.5 to 2.0 PW at 24° N, where the engine gives 0.70 to 0.39:
+the engine's total is low too, and its ocean has no gyre (below). At
+35° the engine's ocean carries nothing, the observed one 22 % of the
+total in the north.
+
+The evaporation's zonal shape (annual band means over their mean
+across 44° S–59° N, at the refit share; the bands ICOADS reports in
+every month):
+
+| Band | No ocean | With $F_O$ | ICOADS |
+| --- | --- | --- | --- |
+| 1.6° | 1.25 | 0.98 | 1.00 |
+| 8.0° | 1.23 | 1.11 | 1.14 |
+| 14.5° | 1.18 | 1.21 | 1.26 |
+| 17.8° | 1.15 | 1.23 | 1.29 |
+| 21.2° | 1.11 | 1.24 | 1.26 |
+| 24.6° | 1.06 | 1.23 | 1.19 |
+| 28.2° | 1.01 | 1.22 | 1.11 |
+| 31.9° | 0.94 | 0.94 | 1.05 |
+| 44.0° | 0.70 | 0.70 | 0.54 |
+| 59.4° | 0.42 | 0.42 | 0.41 |
+
+The RMS deviation over those bands falls from 0.129 to 0.079, and the
+equatorial minimum appears: $E$ at 1.6° over $E$ at 17.8° goes from
+1.09 to 0.80 (ICOADS 0.77). The ocean's heat converges poleward of
+12.8°, most strongly near the Hadley edge, which lifts the 24.6° and
+28.2° bands past ICOADS. With the
+evaporation limit of issue #937 (not yet in the engine) the RMS goes
+from 0.160 to 0.103 and the ratio to 0.88.
+
+**What it does not do.**
+
+- **No gyres or deep overturning.** Nothing past the Hadley edge,
+  where the observed ocean still carries 22 % of the total at 35° N.
+- **An annual mean.** $F_O$ is the same in every step, as Held's
+  argument is.
+- **$\gamma$ takes $dh/dT$ at RH 0.8** (the engine's $h$), where Held's
+  Eq. 3 is at saturation.
+- **$\beta$ is an area share.** Held's $\beta$ is the share of the
+  surface stress the ocean feels (70 % in his GCM, close to Earth's sea
+  share of 0.7); the engine has no surface stress. At the equator's
+  edge $y = 0$, so $f_A = 0$ whatever $\beta$: any open sea, however
+  small, takes the whole annual $\bar F$ there, and the next edge
+  little of it. On a planet with a few per cent of sea and an annual
+  flux across the equator (an eccentric orbit), the two equatorial
+  bands get a large divergence, and $A$ there is bounded at 0 or
+  raised. That is Held's form, not a defect of the code.
+- **Held's own caveat:** a framework rather than a theory (p. 947).
+- **The ocean's heat is not fed back** into the sea's column or its
+  temperatures: only $A$ moves.
+- **$P - E$ keeps the whole $F$** where Held's shared mass flux would
+  scale the air's moisture transport by $f_A$ (above).
+- **$A$ is bounded at 0** where the divergence exceeds $s$ times the
+  absorbed sunlight (user's decision, no source). Not on Earth (no
+  band-step does).
+
+**Not taken.** Held's share applied to the Hadley part $w F$ alone
+(he works in the tropics, where the eddies carry little): a weaker
+ocean, RMS 0.093 (0.083 for the annual Held share on the flux's
+$w F$). The sensitivity runs of $\beta$ (study 53 § 4): $\beta$ = 0.3
+gives an Earth RMS of 0.069, $\beta$ = 0.1 gives 0.092, and a $\beta$
+recomputed at every step 0.081. The user decided that $\beta$ is the
+open-sea (area) share (2026-12-04): a better Earth RMS at $\beta$ = 0.3
+is no reason to take a value with no source. Merlis et al.'s ocean flux
+divergence (2013, Part II, Eq. 2, with $Q_0$ = 50 W m⁻² and
+$\varphi_0$ = 16°, p. 756–757), which "is inspired by reanalysis
+estimates": Earth's, prescribed, so not a law for another planet; kept as
+a check (RMS 0.080, ratio 0.64). Rose & Marshall's gyre law: its
+$m^{\ast}$ is tuned on Earth.
 
 ### Calibrations
 
@@ -933,19 +1152,17 @@ numbers of the page are sourced, derived or definitions.
   128.4, a uniform $A$ with $\eta$ per band gives 130.4, and $A$ per band
   in proportion to the annual absorbed sunlight (239.6 W m⁻² globally)
   gives 122.1, the one taken. The engine refits it in the model that
-  runs, `AVAILABLE_SHARE`: the share of the absorbed sunlight, the same
-  for every planet, such that Earth's global annual $L\langle E\rangle$
-  is 80.0 W m⁻² on the energy balance's Earth profile (Earth's law
-  inputs, a circular orbit at 23.44°, the sea at 0.7, 1 atm of Earth's
-  dry air) through the water cycle with the limit at low pressure. A
-  bisection gives 0.553883, kept to three decimals, **0.554**, which
-  gives 80.011 W m⁻² (within the test's 0.05). It was 0.500 (fitted
-  0.499946; 80.009 W m⁻²) before the limit, which lowers that to 74.40
-  W m⁻² (#937, study 51 § 6); the study's 0.510 gave 81.6 W m⁻² in that
-  model. It keeps Earth's ratio of surface available energy to absorbed
-  sunlight for every planet, and it now also absorbs the deficit the
-  band-step's averaging loses (3.48 g/kg against ICOADS's 3.86).
-  *Searched and not found:* a law
+  runs: before the ocean's share it was 0.500 (fitted 0.499946, kept to
+  three decimals like the study's 0.510; 80.009 W m⁻²), against the
+  study's 0.510 (81.6 W m⁻² in that model). With the ocean's share of
+  study 53 (issue #943) the same fit gives 0.501507: neither 0.501 nor
+  0.502 is within the test's 0.05 W m⁻² (79.919 and 80.079), so it is
+  kept to four decimals, 0.5015 (79.999 W m⁻²), the engine's
+  `AVAILABLE_SHARE` since engine 19. With the evaporation limit of
+  issue #937 as well, the fit gives 0.578693, 0.579 (80.024 W m⁻²);
+  that issue refits it again when it lands. It keeps Earth's ratio of surface
+  available energy to absorbed sunlight for every planet. *Searched and
+  not found:* a law
   $P(T_s, S, p_s)$, in three passes; whether $R_s$ and $\kappa$ scale
   with the surface pressure is "not in any source read".
 - **$\sigma_x = 0.3$ and its 30° anchor; $h_T = 1.06\,h$.** Chosen or
@@ -1084,8 +1301,21 @@ and $k \le 0.337$.
 - **The transport is the engine's dry-diffusive $F$,** a diffusion of
   the temperature fitted on $T_2$, not of the moist static energy: they
   differ most in the tropics, where the Hadley partition carries the flux
-  anyway. It includes the ocean's share, all taken as the atmosphere's;
-  the sign of the error on the moisture flux is not established.
+  anyway. It includes the ocean's share: since engine 19 (issue #943,
+  study 53) the divergence of the ocean's part leaves the available
+  energy inside the Hadley cell, bounded at $A = 0$, and none past it;
+  $P - E$ still partitions the whole $F$ (see
+  [The ocean's share of the transport](#the-oceans-share-of-the-transport)).
+- **Two gross stabilities for one Hadley cell.** The ocean's share
+  takes Held's atmospheric stability $S_A = (dh/dT)\,\Delta T\,y^2$,
+  zero at the ITCZ, while the moisture flux takes the engine's own
+  $h_T - h$ (Siler et al.), 23.4 kJ/kg at the ITCZ and 50.8 kJ/kg at
+  30°, about twice Held's 0 and 23.9. With the engine's $h_T - h$ in
+  the partition the ocean never carries more than 27 %, never dominates
+  (observed: up to 17° N, Trenberth & Caron 2001), and the equatorial
+  minimum of $E$ is lost (shape RMS 0.101 against 0.079). The user kept
+  Held's form (2026-12-04, mapgen1's review); why the engine's
+  stability is so large at the equator is left to issue #947.
 - **Where $P$ is clamped to 0, the band's $E$ is raised** past the Penman
   share of its energy, and past the limit at low pressure. It does not
   act on Earth's check, but it can lift the global rain past the cap on
@@ -1123,8 +1353,10 @@ and $k \le 0.337$.
   fitted) against Adler et al. A Budyko supply limit was set aside
   because its shape parameter has no source; it is left to a later issue
   (#824).
-- **A polar night evaporates nothing,** though the sea's stored heat does
-  on Earth; no source sets how much.
+- **A polar night evaporates nothing on Earth,** though the sea's stored
+  heat does; no source sets how much. On a planet whose Hadley cell
+  (`HADLEY_CAP`, 90°) reaches an ice-free polar-night band, $F_O$ can
+  converge there and give $A > 0$.
 - **The width law is one GCM's fit,** clamped to its range. Faster
   rotators than Earth get Earth's width, a Mars-like and a Venus-like
   planet sit at or past the clamps (the Mars-like case hits the pressure
@@ -1430,6 +1662,54 @@ Read levels are in the study's own list (study 44, Sources).
     27, 541–553,
     [doi:10.1002/joc.1414](https://doi.org/10.1002/joc.1414). Searched,
     full text not reached.
+57. Held, I. M. 2001, "The partitioning of the poleward energy transport
+    between the tropical ocean and atmosphere", *Journal of the
+    Atmospheric Sciences* 58, 943–948,
+    [doi:10.1175/1520-0469(2001)058<0943:TPOTPE>2.0.CO;2](https://doi.org/10.1175/1520-0469(2001)058%3C0943:TPOTPE%3E2.0.CO;2).
+    pp. 943–947: the shared Ekman mass flux, $\gamma$ (Eq. 11), the
+    atmosphere's share (Eq. 12), 3/13 at $y = 1/3$, the "framework"
+    caveat. The equations were reconstructed (their symbols were lost
+    in extraction) and checked against 3/13.
+58. Trenberth, K. E. & Caron, J. M. 2001, "Estimates of meridional
+    atmosphere and ocean heat transports", *Journal of Climate* 14,
+    3433–3443,
+    [doi:10.1175/1520-0442(2001)014<3433:EOMAAO>2.0.CO;2](https://doi.org/10.1175/1520-0442(2001)014%3C3433:EOMAAO%3E2.0.CO;2).
+    p. 3433: the ocean dominant from 0 to 17° N; p. 3439: the world
+    ocean at 24° N, 1.5–2.0 PW; pp. 3433 (abstract) and 3441: 78 % and 92 %
+    atmospheric at 35°.
+59. Enderton, D. & Marshall, J. 2009, "Explorations of
+    atmosphere–ocean–ice climates on an aquaplanet and their meridional
+    energy transports", *Journal of the Atmospheric Sciences* 66,
+    1593–1611,
+    [doi:10.1175/2008JAS2680.1](https://doi.org/10.1175/2008JAS2680.1).
+    p. 1593: the observed total peaks near 5.5 PW at 35°.
+60. Rose, B. E. J. & Marshall, J. 2009, "Ocean heat transport, sea ice,
+    and multiple climate states: insights from energy balance models",
+    *Journal of the Atmospheric Sciences* 66, 2828–2843,
+    [doi:10.1175/2009JAS3039.1](https://doi.org/10.1175/2009JAS3039.1).
+    p. 2835: the ocean's transport goes to zero at the ice edge;
+    p. 2836: the gyres' $m^{\ast}$, an adjustable parameter.
+61. Merlis, T. M., Schneider, T., Bordoni, S. & Eisenman, I. 2013,
+    "Hadley circulation response to orbital precession. Part I:
+    Aquaplanets", *Journal of Climate* 26, 740–753,
+    [doi:10.1175/JCLI-D-11-00716.1](https://doi.org/10.1175/JCLI-D-11-00716.1).
+    p. 741: a prescribed ocean flux divergence, "similar to the zonal
+    mean of estimates based on reanalyses".
+62. Merlis, T. M., Schneider, T., Bordoni, S. & Eisenman, I. 2013,
+    "Hadley circulation response to orbital precession. Part II:
+    Subtropical continent", *Journal of Climate* 26, 754–771,
+    [doi:10.1175/JCLI-D-12-00149.1](https://doi.org/10.1175/JCLI-D-12-00149.1).
+    pp. 756–757, Eqs. 2–3: the ocean flux divergence, 50 W m⁻² and 16°
+    over the ocean hemisphere (not taken, a check).
+63. Freeman, E., Woodruff, S. D., Worley, S. J., Lubker, S. J., Kent,
+    E. C., Angel, W. E., Berry, D. I., Brohan, P., Eastman, R., Gates,
+    L., Gloeden, W., Ji, Z., Lawrimore, J., Rayner, N. A., Rosenhagen,
+    G. & Smith, S. R. 2017, "ICOADS Release 3.0: a major update to the
+    historical marine climate record", *International Journal of
+    Climatology* 37, 2211–2232,
+    [doi:10.1002/joc.4775](https://doi.org/10.1002/joc.4775). The data
+    of the zonal latent heat, wind and humidity deficit, 2005–2014
+    (computed for study 53).
 
 57. Large, W. G. & Yeager, S. G. 2004, "Diurnal to decadal global
     forcing for ocean and sea-ice models: the data sets and flux
@@ -1494,8 +1774,8 @@ The values marked "derived" were computed for study 44 from these
 sources (`precip_check.py`, not committed). The values of
 [Calibrations](#calibrations) are calibrations. Study 44's sources
 list says how far each source was read, and which were searched and
-not reached (among them Held & Hou 1980, Smith 1979, Smith & Barstad
-2004 and Trenberth & Caron 2001).
+not reached (among them Held & Hou 1980, Smith 1979 and Smith & Barstad
+2004); Trenberth & Caron 2001 was read for study 53.
 
 ## See also
 
@@ -1504,6 +1784,8 @@ not reached (among them Held & Hou 1980, Smith 1979, Smith & Barstad
 - [51-evaporation-limit-low-pressure (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/51-evaporation-limit-low-pressure):
   the limit at low pressure, its three research passes, the ICOADS
   computation and the refit.
+- [53-ocean-heat-transport (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/53-ocean-heat-transport):
+  the ocean's share of the heat transport, its options and the probe.
 - [How warm is each latitude, and how much do the seasons
   swing?](energy-balance-climate.md): the energy flux and the
   temperature the water cycle partitions.

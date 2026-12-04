@@ -73,4 +73,11 @@ use timeline::EngineVersion;
 /// (#920): its mass moves by 0.01 %.
 /// 16: the upper atmosphere's radiative-convective equilibrium runs over
 /// the settled climate and the surface settles under it (#852).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(16);
+/// 17: the clouds' infrared emissivity is refitted to 0.847 under the
+/// settled upper atmosphere (#916).
+/// 18: the zonal water cycle publishes its available energy, the
+/// published rows of the surface layers' potential evaporation (#933).
+/// 19: the water cycle's available energy loses the divergence of the
+/// ocean's share of the transport inside the Hadley cell and is bounded
+/// below at zero (#943), and `AVAILABLE_SHARE` is refit to 0.5015.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(19);

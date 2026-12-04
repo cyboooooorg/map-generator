@@ -379,7 +379,6 @@ impl SystemRepository for FsStore {
     type Error = StoreError;
 
     fn put(&self, system: &StoredSystem) -> Result<(), StoreError> {
-        system.check_id()?;
         let bytes = serde_json::to_vec_pretty(system)?;
         write_atomic(&paths::inputs_file(&self.root, system.id), &bytes)?;
         Ok(())
@@ -391,7 +390,6 @@ impl SystemRepository for FsStore {
         };
         let system: StoredSystem = serde_json::from_slice(&bytes)?;
         system.check_schema()?;
-        system.check_id()?;
         Ok(Some(system))
     }
 }
@@ -429,16 +427,17 @@ impl TimelineCache for FsStore {
 }
 
 impl WorldCache for FsStore {
-    type World = world::World;
+    /// A world and the notes [`world::build`] returned with it.
+    type World = (world::World, Vec<String>);
     type Error = StoreError;
 
-    fn get(&self, key: &WorldKey) -> Result<Option<world::World>, StoreError> {
+    fn get(&self, key: &WorldKey) -> Result<Option<Self::World>, StoreError> {
         let world = read_optional(&paths::world_file(&self.root, key))
             .ok()
             .flatten()
             .and_then(|bytes| world_codec::decode(&bytes).ok())
             // A file that holds another world than its name says is a miss.
-            .filter(|world| world_matches(key, world));
+            .filter(|(world, _)| world_matches(key, world));
         if world.is_some() {
             // A lost tick only makes the entry look older.
             let _ = self.touch(paths::world_use_key(key));
@@ -446,7 +445,7 @@ impl WorldCache for FsStore {
         Ok(world)
     }
 
-    fn put(&self, key: &WorldKey, world: &world::World) -> Result<(), StoreError> {
+    fn put(&self, key: &WorldKey, (world, notes): &Self::World) -> Result<(), StoreError> {
         if !world_matches(key, world) {
             return Err(StoreError::KeyMismatch);
         }
@@ -457,7 +456,7 @@ impl WorldCache for FsStore {
         }
         write_atomic(
             &paths::world_file(&self.root, key),
-            &world_codec::encode(world),
+            &world_codec::encode(world, notes),
         )?;
         self.touch(paths::world_use_key(key))
     }
