@@ -42,12 +42,6 @@ impl From<ReliefError> for BuildError {
     }
 }
 
-impl From<ClimateError> for BuildError {
-    fn from(error: ClimateError) -> Self {
-        Self::Climate(error)
-    }
-}
-
 impl From<WorldError> for BuildError {
     fn from(error: WorldError) -> Self {
         Self::World(error)
@@ -145,7 +139,7 @@ fn zonal_note(forcing: &Result<Forcing, ClimateError>) -> Vec<String> {
 }
 
 /// The climate fields and the notes of [`climate_outcome`].
-pub(crate) type Outcome = (Vec<(FieldId, Field)>, Vec<String>);
+type Outcome = (Vec<(FieldId, Field)>, Vec<String>);
 
 /// The climate fields of a relief and the notes of what left them out:
 ///
@@ -163,7 +157,7 @@ pub(crate) type Outcome = (Vec<(FieldId, Field)>, Vec<String>);
 /// # Errors
 ///
 /// [`BuildError::Climate`] for an unknown gas or ice edge.
-pub(crate) fn climate_outcome(
+fn climate_outcome(
     forcing: Result<Forcing, ClimateError>,
     grid: &Grid,
     radius: Metre,
@@ -215,7 +209,7 @@ pub(crate) fn climate_outcome(
 /// no precipitation, `precipitation-clamped` when its wettest step sits at
 /// the top of the stored range (the cells there, within half a storage
 /// step, were clamped).
-pub(crate) fn hit_notes(forcing_read: bool, world: &World) -> Vec<String> {
+fn hit_notes(forcing_read: bool, world: &World) -> Vec<String> {
     let mut notes = Vec::new();
     if !forcing_read {
         return notes;
