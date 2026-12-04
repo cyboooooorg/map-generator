@@ -394,24 +394,6 @@ impl SystemRepository for FsStore {
         system.check_id()?;
         Ok(Some(system))
     }
-
-    fn list(&self) -> Result<Vec<SystemId>, StoreError> {
-        let mut ids: Vec<SystemId> = subdirs(&paths::systems_dir(&self.root))?
-            .into_iter()
-            .filter_map(|(name, _)| name.parse().ok())
-            .collect();
-        ids.sort();
-        Ok(ids)
-    }
-
-    fn remove(&self, id: SystemId) -> Result<bool, StoreError> {
-        let dir = paths::systems_dir(&self.root).join(id.to_string());
-        match fs::remove_dir_all(&dir) {
-            Ok(()) => Ok(true),
-            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(false),
-            Err(error) => Err(error.into()),
-        }
-    }
 }
 
 impl TimelineCache for FsStore {

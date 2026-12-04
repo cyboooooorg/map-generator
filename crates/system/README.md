@@ -191,8 +191,9 @@ variant that carries a
 
 ## Ports
 
-`EnvironmentSource` (the galactic place and birth cluster) arrives with
-the external events track (T6, #608).
+None yet. A port for the galactic place and birth cluster
+(`EnvironmentSource`) is planned with the external events track
+(T6, #608).
 
 ## Dependencies
 

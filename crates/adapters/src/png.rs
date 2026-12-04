@@ -1,7 +1,5 @@
 //! A raster as an 8-bit RGB PNG.
 
-use std::path::Path;
-
 use timeline::Code;
 use world::climate::{
     COLDEST, KOPPEN, MEAN, PRECIPITATION_DRIEST, PRECIPITATION_MEAN, PRECIPITATION_SUMMER_DRIEST,
@@ -11,8 +9,6 @@ use world::climate::{
 };
 use world::relief::{HEIGHT, SEA};
 use world::{FieldId, Raster, World};
-
-use crate::store::write_atomic;
 
 /// The value of a land pixel on the sea ice's ramp: the field is 0 on
 /// land, like open sea, so the export marks land apart.
@@ -367,9 +363,4 @@ pub fn encode_png(raster: &Raster, ramp: &Ramp) -> Vec<u8> {
         .expect("the raster holds width * height values");
     writer.finish().expect("a PNG into memory cannot fail");
     out
-}
-
-/// Writes the PNG of `raster` to `path`, staged then renamed.
-pub fn write_png(path: &Path, raster: &Raster, ramp: &Ramp) -> std::io::Result<()> {
-    write_atomic(path, &encode_png(raster, ramp))
 }

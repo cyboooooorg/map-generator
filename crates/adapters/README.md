@@ -46,10 +46,9 @@ and fields. A truncated, corrupt or mismatching file is a cache miss.
 A grid above `world::MAX_N` is refused on both sides: `put` errors and
 `decode` returns `Invalid`.
 
-PNG projections: `write_png(path, raster, ramp)` colours a `world::Raster`
+PNG projections: `encode_png(raster, ramp)` colours a `world::Raster`
 through a `Ramp` (linear stops, `Ramp::grey` for a grey scale; NaN is
-black) and writes an 8-bit RGB PNG with the same staged write as the
-store.
+black) into the bytes of an 8-bit RGB PNG.
 
 Export: `export(out, world, system, field, width, ramp)` projects `field`
 first (a missing field is `ExportError::World` and nothing is created),
