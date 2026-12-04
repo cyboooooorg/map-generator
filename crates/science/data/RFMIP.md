@@ -105,8 +105,11 @@ Study 46 § 1 derived them from `sw-lbl-models.nc` (realization
 `(g / c_p) ΔF_net / Δp` between its levels `plev`, `F_net = rsd − rsu`,
 g = 9.80665 m/s², c_p = 1004 J/(kg K). The test forms the column's
 heating on the same bounds, from its fluxes at each site's own levels
-weighted over the field. Around 1 hPa, for instance, the layer from
-0.956 to 1.345 hPa heats by 9.1075 K/day.
+weighted over the field, the field's top piece (0.01 to 20 Pa, 3.3
+decades) cut into `TOP_PIECE_LEVELS` levels even in `ln p`: uncut, the
+shortwave's mean-of-two-levels rule lays 7.4 times RFMIP's ozone across
+it (Wiki study 52, issue #880). Around 1 hPa, for instance, the layer
+from 0.956 to 1.345 hPa heats by 9.1075 K/day.
 
 ## Sources and terms
 

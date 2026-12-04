@@ -58,7 +58,8 @@ const ONE_HPA_BAR: f64 = 1e-3;
 /// RFMIP (2026-12-02). Earth's settled loop gives 264.47 K after #877,
 /// 2.29 K over the target, inside by 2.71 K (its first pass, 262.60 K);
 /// the agreement holds open errors of opposite sign (ozone's shape #878,
-/// methane's water #879, the shortwave deficit #880, study 46 § 10). The
+/// methane's water #879, study 46 § 10; the shortwave deficit it also
+/// counted, #880, was the RFMIP field's, Wiki study 52). The
 /// departure at 0.1 bar (205.51 K, 11.2 K under the U.S. Standard,
 /// accepted by the user on 2026-12-02) is documented, not asserted.
 ///
