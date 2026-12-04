@@ -50,8 +50,10 @@ cargo run -q -p map-generator -- system --seed 1 \
 relief, its sea mask, the temperature statistics and the sea ice), writes
 a world file and an equirectangular PNG to `--out`, and keeps the
 system, its timelines and the world in a store (`--root`, default
-`map-generator-store`) whose cache stays under `--cache-budget` (default
-2 GiB):
+`$XDG_DATA_HOME/map-generator`, else `~/.local/share/map-generator`) whose
+cache stays under `--cache-budget` (default 2 GiB). A run without `--seed`
+adds nothing to the store: rerun it with the printed seed to keep the
+system:
 
 ```bash
 cargo run -q -p map-generator -- world --seed 15 --body c --out out

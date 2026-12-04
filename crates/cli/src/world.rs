@@ -17,12 +17,12 @@ use catalogue::{
 use science::koppen::Class;
 use science::units::{Day, Metre};
 use system::{ENGINE_VERSION, Inputs};
-use timeline::{BodyState, Code, Designation, EngineVersion, Seed, Timeline};
+use timeline::{BodyState, Code, Designation, EngineVersion, Timeline};
 use world::climate::{self, ClimateError, Forcing};
 use world::relief::{self, HEIGHT, SEA};
 use world::{Field, FieldId, Grid, Storage, Values, World};
 
-use crate::args::{GlobalArgs, SystemArgs};
+use crate::args::{GlobalArgs, RootSeed, SystemArgs};
 use crate::error::CliError;
 
 /// Definition: metres in a kilometre, for `--cell-km`.
@@ -142,7 +142,8 @@ struct Summary {
 }
 
 /// Runs the command with the real system engine and returns the JSON
-/// summary for stdout. `main` resolves the seed first.
+/// summary for stdout. `main` resolves the seed first; a drawn seed
+/// adds nothing to the store (rerun with `--seed` to keep the system).
 ///
 /// # Errors
 ///
@@ -150,7 +151,7 @@ struct Summary {
 pub fn command(
     command: &WorldCommand,
     global: &GlobalArgs,
-    seed: Seed,
+    root: RootSeed,
 ) -> Result<String, CliError> {
     let request = WorldRequest {
         body: command.body.clone(),
@@ -158,10 +159,11 @@ pub fn command(
         field: command.field.clone(),
         width: command.width,
         out: command.out.clone(),
+        store: !root.drawn,
     };
     let done = run(
         &global.store(),
-        &command.system.inputs(seed),
+        &command.system.inputs(root.seed),
         &request,
         system::generate,
     )?;
@@ -209,6 +211,9 @@ pub struct WorldRequest {
     /// The PNG width in pixels: even and above 0, 2048 by default.
     pub width: u32,
     pub out: PathBuf,
+    /// Whether the run writes the store: false for a drawn seed, whose
+    /// inputs would fill it with systems never asked for again.
+    pub store: bool,
 }
 
 /// What a run did.
@@ -273,10 +278,10 @@ where
     // The inputs become stored truth only once the engine has accepted
     // them, and before their cache entry (eviction drops the caches of
     // systems no longer stored).
-    if SystemRepository::get(store, id)?.is_none() {
+    if request.store && SystemRepository::get(store, id)?.is_none() {
         SystemRepository::put(store, &StoredSystem::new(inputs.clone(), ENGINE_VERSION))?;
     }
-    if !timelines_cached {
+    if request.store && !timelines_cached {
         TimelineCache::put(store, id, ENGINE_VERSION, &all)?;
     }
     let no_such_body = || CliError::NoSuchBody(request.body.clone());
@@ -361,7 +366,9 @@ where
             for (id, field) in climate {
                 world.insert(id, field).map_err(CliError::World)?;
             }
-            WorldCache::put(store, &key, &world)?;
+            if request.store {
+                WorldCache::put(store, &key, &world)?;
+            }
             // The cache stores the fields quantised: export what a later
             // run will read back, so a hit and a miss write the same bytes.
             let world = adapters::decode(&adapters::encode(&world))?;
@@ -499,7 +506,7 @@ mod tests {
     use system::{BodyRequest, INPUTS_SCHEMA, Request};
     use tempfile::TempDir;
     use timeline::fixtures::{earth_like_fixture, leaf};
-    use timeline::{ContractError, Keyframe, StarPhase, StarState, SystemNumber, Trace};
+    use timeline::{ContractError, Keyframe, Seed, StarPhase, StarState, SystemNumber, Trace};
 
     use super::*;
 
@@ -595,6 +602,7 @@ mod tests {
             field: FieldId(Code::of(HEIGHT)),
             width: WIDTH,
             out: out.join("out"),
+            store: true,
         }
     }
 
@@ -647,6 +655,26 @@ mod tests {
         .unwrap();
         assert!(again.world_cached);
         assert_eq!(again.notes, run.notes);
+    }
+
+    #[test]
+    fn a_drawn_seed_stores_nothing_but_still_exports() {
+        let dir = TempDir::new().unwrap();
+        let store = FsStore::new(dir.path().join("store"), u64::MAX);
+        let request = WorldRequest {
+            store: false,
+            ..request(dir.path(), "c")
+        };
+        let run = run(&store, &inputs(), &request, |_| timelines(false)).unwrap();
+        assert!(run.exported.png.is_file());
+        assert!(SystemRepository::get(&store, run.system).unwrap().is_none());
+        assert!(
+            TimelineCache::get(&store, run.system, ENGINE_VERSION)
+                .unwrap()
+                .is_none()
+        );
+        assert!(WorldCache::get(&store, &run.key).unwrap().is_none());
+        assert!(!dir.path().join("store").exists());
     }
 
     #[test]
