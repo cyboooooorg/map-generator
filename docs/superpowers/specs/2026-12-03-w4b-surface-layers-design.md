@@ -148,8 +148,12 @@ All from study 50 and the page; constants with their tags.
   WorldClim 2.1). AI above 3 uses the law as it is (monotone).
 - PET (changed on 2026-12-04, issue 933; first Thornthwaite 1948 with
   Willmott et al. 1985's hot branch, which leaves its data above
-  37.5 °C): per cell and step, PET = η(T, p_s) · A / L(T) × the step's
-  seconds, the climate engine's evaporation law (study 44 § 1), with T
+  37.5 °C; capped on 2026-12-05 after #937): per cell and step, PET =
+  min(η(T, p_s) · A / L(T), E_max(T)) × the step's seconds, the climate
+  engine's evaporation law (study 44 § 1) under the bulk limit of the
+  wind, `E_max` = `energy_balance::moisture::evaporation_limit` (Siler,
+  Roe, Armour & Feldl 2018, Eq. 2; study 51 § 3), the same function and
+  constants as the water cycle's `min` (no second path), with T
   the cell's step temperature, p_s and the dry air of the climate
   forcing, and A the timeline's `ZonalWater::available` read between
   band centres by `band_value` and held at 0 or more. Above the edge
@@ -157,14 +161,30 @@ All from study 50 and the page; constants with their tags.
   (the boiling point at and above water's triple-point pressure, the
   frost point under it), η holds its edge value η_e = 1/(1 + c_p/(α L))
   (q* = 1, α, L, c_p at T_e, L of sublimation on the frost branch),
-  computed once per world. The edge rule is a choice made by the main
+  computed once per world. Above T_e the cap has no value either
+  (`evaporation_limit` is `None` where e_s(T) ≥ p_s): it holds its edge
+  value, its limit as T → T_e from below, E_e = ρ_a(T_e) V (1 − RH)
+  (both humidities reach `q* = 1`; ρ_a of the dry air at p_s and T_e, V
+  and RH the limit's own constants), also once per world. Without it
+  the PET would jump at T_e wherever the cap binds just below it: ×2.5
+  at 600 Pa (1.21 → 3.03 mm/day at A = 100 W m⁻²). Proposed on
+  2026-12-05, to be decided by the user. The cap binds where the air is
+  cold for its A, on Earth too: at 1 atm, up to 283.5 K at A = 100
+  W m⁻² (261 K at 50, 301.5 K at 200, never at 10); at 600 Pa, up to
+  the frost point at A ≥ 50 W m⁻². So the vegetation fit is expected
+  to move. In the last
+  kelvin under T_e the cap falls with T (1.61 → 1.21 mm/day at 600 Pa):
+  the bulk formula's own shape, kept. The edge rule of η is a choice
+  made by the main
   session on 2026-12-04, not the user's decision (study 50, decision
   11), unlike the engine's own E, which stops at e_s ≥ p_s (study 44,
   O6). Only a non-finite step temperature is an error
   (`world.surface.not-finite`). The annual
   PET is the sum of the 12 steps, the same for the vegetation and the
   salt. f_w was refit with it (0.157 and 4.06 before), Earth's A from
-  CERES EBAF-TOA Ed4.2.1 × 0.500; `docs/science/surface-layers.md`,
+  CERES EBAF-TOA Ed4.2.1 × `AVAILABLE_SHARE` (0.579 since #937, 0.500
+  before; the fit is checked again with the cap and 0.579, and refit if
+  it moves); `docs/science/surface-layers.md`,
   "Plants against drought".
 - f_c: the CAVM table (Walker et al. 2005, Table 1), linear between the
   subzones' midpoints (0; 0), (3; 0.025), (7.5; 0.15), (10.5; 0.275),
@@ -176,8 +196,8 @@ All from study 50 and the page; constants with their tags.
 
 - **`science::surface`** (new files next to `cover.rs`, `liquids.rs`):
   `snowpack` (the year's pack, snow days, perennial), `evaporation`
-  (PET per step, with `energy_balance::moisture`'s η and its edge
-  value), `vegetation` (f_w, f_c, swi),
+  (PET per step, with `energy_balance::moisture`'s η, its cap
+  `evaporation_limit` and their edge values), `vegetation` (f_w, f_c, swi),
   `closed_lake` (A_L/A_B), `Material` (codes and names). Pure functions
   in Earth units.
 - **`world::relief`**: `Relief` gains the cone heights of W2's
@@ -188,8 +208,10 @@ All from study 50 and the page; constants with their tags.
   over its steps gives the snowpack, the PET and the SWI; `basins`
   (priority-flood on `Grid::neighbours`); `fields(...)` returns the four
   fields. Notes: `world.surface.no-plants`, `world.surface.no-outlet`.
-- **`cli`** (`climate_outcome`): calls `world::surface` after the class,
-  inserts the fields; `--field` help and `labels` gain the material and
+- **`world::build`** (`climate_outcome`, moved out of the CLI by #946):
+  calls `world::surface` after the class and inserts the fields; the
+  notes are stored with the world (#950), so a cache hit reads them.
+- **`cli`**: `--field` help and `labels` gain the material and
   liquid names; the help-listing test grows.
 - **`adapters::png`**: `Ramp::material`, `Ramp::liquid` (categorical,
   code 0 the sea or land colour), `Ramp::snow_season` (land grey to
@@ -223,17 +245,21 @@ All from study 50 and the page; constants with their tags.
   engine 7 are evicted, never migrated.
 - The world codec already stores U8 categorical, F32 exact and U16
   fields: no format change.
-- The system engine goes to 17 (from #934, merged into this branch:
-  `ZonalWater::available`), the world engine to 8.
+- The system engine is main's (23 at the merge of 2026-12-05; W4b does
+  not change it), the world engine goes to 8.
 
 ## Tests
 
 - Tier 1 (`science`): Bartolini's model against cases from the paper;
   the PET against η and L by hand at 288 K and 1 atm and its
-  continuity at the edge (boiling and frost branch), η_e against its
-  closed form with IAPWS values at 1 atm, PET not falling with T; f_w
-  at the fit's crossings (0.081,
-  0.147, 0.274 give 0.05, 0.5, 0.9 within the fit's RMSE 0.046); f_c at the table's points; A_L/A_B limits (E = P gives 1).
+  continuity at the edge (boiling and frost branch, the frost branch
+  with the cap binding), η_e against its closed form with IAPWS values
+  at 1 atm, E_e against ρ_a V (1 − RH) by hand, the PET equal to
+  `evaporation_limit` × seconds where the cap binds (600 Pa), PET not
+  falling with T at 1 atm (the cap binding below 283.5 K at A = 100
+  W m⁻²); f_w at the fit's crossings (0.081, 0.147, 0.274 give 0.05,
+  0.5, 0.9 within the fit's RMSE 0.046); f_c at the table's points;
+  A_L/A_B limits (E = P gives 1).
   `world`: priority-flood on constructed grids (a closed bowl, a bowl
   with an outlet), the rock order on a constructed cone set, the
   material order, the not-stored cases.
@@ -247,8 +273,9 @@ All from study 50 and the page; constants with their tags.
   al. 2018 as cited), northern-hemisphere January snow extent
   (46.6 × 10⁶ km², Robinson et al. 1993), vegetated share of dry ground
   (the fit's global shares), endorheic share (a fifth, Wang et al.
-  2018), global mean annual `ZonalWater::available` (120.8 W m⁻², CERES
-  EBAF-TOA Ed4.2.1 × 0.500, study 50). No tolerance.
+  2018), global mean annual `ZonalWater::available` (139.9 W m⁻², CERES
+  EBAF-TOA Ed4.2.1 241.6 W m⁻² × 0.579, study 50), and the share of
+  land cell-steps where the cap binds. No tolerance.
 
 ## Documentation
 

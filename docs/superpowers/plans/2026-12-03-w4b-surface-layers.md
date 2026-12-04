@@ -2,6 +2,7 @@
 
 > **Superseded in part:** its Thornthwaite tasks were superseded on
 > 2026-12-04 by the climate engine's PET (commit 1b73b6eb, #933).
+> Task 15 (2026-12-05) caps that PET with the water cycle's limit.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -246,3 +247,44 @@
 
 - [ ] **Step 1:** `git fetch origin && git merge -m "chore: merge main into feat/w4b-surface-layers" origin/main` if main moved; resolve.
 - [ ] **Step 2:** `mise run ci` — all green within the tier budgets.
+
+### Task 15: Cap the PET with the water cycle's evaporation limit
+
+After #937 (main 96df4e80): the PET takes the same `min` as the water
+cycle. Spec: "Vegetation cover", PET.
+
+**Files:**
+
+- Modify: `crates/science/src/energy_balance/moisture.rs`
+  (`evaporation_limit_at_edge(pressure, air) -> Option<KilogramPerSquareMetreSecond>`:
+  `ρ_a(T_e) V (1 − RH)`, `T_e` as `evaporation_efficiency_at_edge`
+  finds it, `None` for a pressure not finite or not above 0), its tests;
+  `crates/science/src/surface/evaporation.rs` (`potential_mm` takes the
+  two edge values as one `Edge { efficiency, limit }`, returns
+  `min(η A / L, E_max) × seconds`, each held at its edge value past
+  `T_e`), its tests; `crates/world/src/surface/fields.rs` (`Evaporation`
+  keeps the `Edge`, computed once per world); the census
+  (`crates/regression/tests/climate_census.rs`: Earth's `A` reference
+  139.9 W m⁻², the capped share of land cell-steps).
+- Docs: `docs/science/surface-layers.md` ("Plants against drought":
+  the cap, its edge value, where it binds), `docs/science/precipitation.md`
+  ("The evaporation limit at low pressure": its edge value, read by the
+  PET only), study 50 on the Wiki, `crates/world/README.md` and
+  `crates/science/README.md` (one clause each).
+
+- [ ] **Step 1: Failing tests** (`science`): `the_limit_holds_its_edge_value`
+  (E_e against `ρ_a V (1 − RH)` by hand at 600 Pa, and
+  `evaporation_limit(T_e − δ)` tends to it); `potential_is_capped_by_the_limit`
+  (600 Pa, 250 K, A = 100 W m⁻²: PET = `evaporation_limit` × day within
+  1e-12); `potential_holds_eta_past_the_edge` extended: continuous at the
+  frost point of 600 Pa with the cap binding; `potential_does_not_fall_with_warmth`
+  unchanged at 1 atm (the cap binds there below 283.5 K at A = 100:
+  check the `min` stays non-decreasing over the test's range).
+- [ ] **Step 2:** FAIL, implement, PASS; `world`'s wiring test reads the
+  capped PET.
+- [ ] **Step 3:** Re-check study 50's vegetation fit on the capped PET
+  with Earth's `A` × 0.579 (scripts in the 2026-12-04 session's
+  `vegfit/`); refit, and update study 50, the page and `AI_HALF`/`AI_SLOPE`
+  if it moves (the user decides on a new fit).
+- [ ] **Step 4:** Docs above; `mise run ci`.
+- [ ] **Step 5:** Commit `feat(science): cap the potential evaporation with the bulk limit`.
