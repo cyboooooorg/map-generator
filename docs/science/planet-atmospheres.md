@@ -4056,6 +4056,10 @@ Not refitted for #916's cloud emissivity (0.848 to 0.847, under the
 settled upper atmosphere): the reference Earth freezes with 0.010908 bar
 and thaws at 0.119710 bar (`d⊕` = 0.108803 bar), a chance of 0.01366,
 inside the window.
+Not refitted for #878's global-mean ozone shape and cloud emissivity
+(0.847 to 0.845): the reference Earth freezes with 0.011007 bar and
+thaws at 0.119768 bar (`d⊕` = 0.108761 bar), a chance of 0.01366,
+inside the window.
 Hoffman et al. quote Walker et al. 1981: "Even the present rate of
 release would yield 1 bar of carbon dioxide in only 20 million years",
 so 6.4 bar would be about 130 My of today's outgassing per temperate

@@ -239,7 +239,7 @@ do now.
   HITRAN's summed intensities within 1.3 % at 300 K and 0.1 % at 200 to
   250 K (checked on the built table). Ozone's column
   (`outgoing_longwave`'s `ozone`, `ozone_column` of the air's O₂ and
-  its stars) is laid out on Earth's AFGL shape against the pressure
+  its stars) is laid out on Earth's global-mean shape against the pressure
   ([ozone.md](ozone.md), calibration 5).
 - **The pairs.** `tools/opacity-table --continua` bins each HITRAN file
   (SHA-256 in `crates/science/data/OPACITY.md`) on the column's 20 cm⁻¹
@@ -289,14 +289,14 @@ do now.
 
 | Case | Column without N₂O | Column with N₂O | Reference | Verdict |
 | --- | --- | --- | --- | --- |
-| Ozone's 300 DU taken out, Earth clear | 8.371 W/m² | 8.366 W/m² | 4.185 to 10 (Schmidt et al. 2010; Kiehl & Trenberth 1997) | inside |
+| Ozone's 300 DU taken out, Earth clear | 8.371 W/m² (on the U.S. Standard's shape) | 8.048 W/m² (8.366 on the U.S. Standard's shape, before #878) | 4.185 to 10 (Schmidt et al. 2010; Kiehl & Trenberth 1997) | inside |
 | Methane's 1803 ppb taken out, Earth clear | 2.436 W/m² | 1.977 W/m² | 1.5 (Hogan & Matricardi 2020, 1921 ppb) to 1.87 (Höpfner et al. 2012), ± 8.2 % (RRTMGP's 0.563 against 0.613): 1.378 to 2.023 | inside (20 % over without N₂O) |
-| RFMIP, methane's step "PI CH4" − "PD" | 0.7479 W/m² | 0.6206 W/m² (OLR 263.555 − 262.934, grey grounds; 0.6262 over black ones) | 0.613 ± 0.050 (line by line; RRTMGP 0.563) | +1.2 %, inside (22 % over without N₂O) |
-| RFMIP, N₂O's step "PI N2O" − "PD" | | 0.2094 W/m² (OLR 263.143 − 262.934; 0.2117 over black grounds) | 0.204 ± 0.024 (line by line; RRTMGP 0.180) | +2.6 %, inside |
+| RFMIP, methane's step "PI CH4" − "PD" | 0.7479 W/m² | 0.6206 W/m² (OLR 263.920 − 263.300, grey grounds; 0.6262 over black ones) | 0.613 ± 0.050 (line by line; RRTMGP 0.563) | +1.2 %, inside (22 % over without N₂O) |
+| RFMIP, N₂O's step "PI N2O" − "PD" | | 0.2094 W/m² (OLR 263.509 − 263.300; 0.2117 over black grounds) | 0.204 ± 0.024 (line by line; RRTMGP 0.180) | +2.6 %, inside |
 | N₂O's 324.2 ppb taken out, Earth clear (a probe, no test) | | 2.179 W/m² | 1.5 (Hogan & Matricardi 2020, 332 ppb); 1.88 (Höpfner et al. 2012) | 16 % over the larger |
 | RFMIP, CO₂'s step "PI CO2" − "PD" (a probe, without N₂O) | 1.379 W/m² | | LBLRTM 12.8 1.322 (Pincus et al. 2020's fluxes) | 4.3 % over |
 | Earth's clear sky against CERES like for like (test removed by study 40) | 263.41 W/m² (window 266.14 to 274.58) | 261.24 W/m² | 264.64 to 273.08 (N₂O's 1.5 W/m² out of `MINOR_GASES_W_M2`) | 3.41 under |
-| RFMIP's present-day clear sky without the halocarbons, the column on the 100 profiles over grey grounds (tier 3; added in tier 1 after study 40, moved for the budget on 2026-11-27) | | 262.934 W/m² (263.903 over black grounds) | the five line-by-line codes' "PI HCs", 263.429, within 0.700 (a calibration, radiative-transfer.md) | −0.495, inside |
+| RFMIP's present-day clear sky without the halocarbons, the column on the 100 profiles over grey grounds (tier 3; added in tier 1 after study 40, moved for the budget on 2026-11-27) | | 263.300 W/m² on the global-mean ozone shape (262.934 on the U.S. Standard's, before #878; 263.903 over black grounds before) | the five line-by-line codes' "PI HCs", 263.429, within 0.700 (a calibration, radiative-transfer.md) | −0.129, inside |
 | Titan's sourced column | 92.300 K | 92.300 K (91.813 K since N₂ condenses, #741) | 92.296 K before the lines (91.809 K on `main` with #741); measured 93.65 ± 0.25 | +0.004 K |
 
 The methane step hardly depends on the bins (0.710 on 20 cm⁻¹, 0.720
@@ -309,7 +309,9 @@ Höpfner et al.'s: Earth's test column takes more than the sources' from
 both, which points at the column (its upper air, its stratosphere at
 the skin temperature) more than at the lines. Ozone's 8.4 W/m² sits
 under that stratosphere (on RFMIP's own temperatures it takes
-7.46 W/m²). The CERES test's clear sky was 3.41 W/m² under its window,
+7.46 W/m²; both measured on the U.S. Standard's ozone shape, before
+issue #878, see issue #970). The CERES test's clear sky was 3.41 W/m²
+under its window,
 while on RFMIP's 100 profiles the column is 0.50 W/m² under the
 line-by-line codes' mean, inside their spread: the single column's
 profile, not the lines, is dark. Study 40 found the stratosphere's heat

@@ -189,17 +189,18 @@ pub(crate) const CLOUD_TOP_SHARE: f64 = 580.0 / 985.5;
 /// with the upper atmosphere that column settles to under its own light
 /// (the radiative-convective equilibrium of issue #852, the surface
 /// held; issue #916, decided by the user on 2026-12-03; first fitted on
-/// the column held at the skin, issue #705, 2026-11-27). For a given
-/// profile the effect is linear in the emissivity, so the fit is one
-/// ratio: 25.757 W/m² at 0.848 gives 0.8461; the emissivity also weighs
-/// the cloud in the equilibrium, and the fit settles at 0.8461 again on
-/// the profile that ratio gives. It is rounded up to 0.847 (25.726
-/// W/m²), as 0.848 was before, so that the effect does not fall under
-/// CERES's. ISCCP's mean visible optical thickness, 3.8, over its
+/// the column held at the skin, issue #705, 2026-11-27; refitted when
+/// the ozone took Earth's global-mean shape, issue #878, decided by the
+/// user on 2026-12-04). For a given profile the effect is linear in the
+/// emissivity, so the fit is one ratio: 25.787 W/m² at 0.847 gives
+/// 0.8441; the emissivity also weighs the cloud in the equilibrium, and
+/// the fit settles at 0.8442 on the profile that ratio gives. It is
+/// rounded up to 0.845 (25.726 W/m²), as 0.847 and 0.848 were before, so
+/// that the effect does not fall under CERES's (0.8441 gives 25.698). ISCCP's mean visible optical thickness, 3.8, over its
 /// `τ_ir = τ / 2` (Rossow & Schiffer 1999, §5, §6a and Table 4) gives
 /// `1 − exp(−1.66 × 1.9)` = 0.957, the emissivity of the mean optical
-/// depth, which took 29.03 W/m² on the column held at the skin; 0.847
-/// is that of an infrared depth of 1.13. What was searched and not
+/// depth, which took 29.03 W/m² on the column held at the skin; 0.845
+/// is that of an infrared depth of 1.12. What was searched and not
 /// found: a global mean cloud emissivity for a single layer, and why
 /// ISCCP's clouds in a mean column take more than CERES measures (Wiki
 /// study 32; its candidate, the mean emissivity over a spread of thin
@@ -208,7 +209,7 @@ pub(crate) const CLOUD_TOP_SHARE: f64 = 580.0 / 985.5;
 /// aloft (issue #680) and the light that settles its upper atmosphere:
 /// refit it by the same method when any of them changes.
 /// `docs/science/radiative-transfer.md`, "Clouds in the infrared".
-const CLOUD_EMISSIVITY: f64 = 0.847;
+const CLOUD_EMISSIVITY: f64 = 0.845;
 
 /// The clouds' infrared emissivity for the column's fluxes,
 /// [`CLOUD_EMISSIVITY`]. A cloud is grey in the infrared.

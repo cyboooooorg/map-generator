@@ -193,8 +193,11 @@ variant that carries a
 
 - `INPUTS_SCHEMA` versions the shape of the stored `Inputs`. The inputs
   are the only stored truth.
-- `ENGINE_VERSION` (22 since the water cycle's evaporation is bounded by the
-  bulk formula and `AVAILABLE_SHARE` is refit to 0.579, #937; 21 since a
+- `ENGINE_VERSION` (23 since the infrared lays an air's ozone on Earth's
+  global-mean shape, RFMIP's weighted sites, and the clouds' infrared
+  emissivity is refitted to 0.845 under it, #878; 22 since the water cycle's
+  evaporation is bounded by the bulk formula and `AVAILABLE_SHARE` is
+  refit to 0.579, #937; 21 since a
   planet's surface publishes its terrain unit, #957; 19 since the water cycle's
   available energy loses the divergence of the ocean's share of the transport
   inside the Hadley cell and `AVAILABLE_SHARE` is refit to 0.5015, #943; 18

@@ -153,7 +153,12 @@ from 0.956 to 1.345 hPa heats by 9.1075 K/day.
   moved from the layers to the levels, the values rounded.
   `rfmip-sun.tsv` takes them too; its changes: the 51 sunlit sites
   only, the cosine taken of the zenith angle, the values printed to
-  eight significant digits.
+  eight significant digits. The table `GLOBAL_OZONE` of
+  `crates/science/src/radiation/ozone.rs` (#878) is an adaptation of
+  `rfmip-longwave.tsv` and takes the same terms and attribution, for the
+  table only; its changes: each site's ozone read at the U.S. Standard
+  profile's 42 pressures (linear in `ln p`, held at the site's ends),
+  the mean weighted by `profile_weight`, four digits.
 - **Terms of the fluxes**: the LBLRTM and RRTMGP files are licensed under
   CC BY-NC-SA 4.0 (and the CMIP6 terms of use,
   `https://pcmdi.llnl.gov/CMIP6/TermsOfUse`). No data derived from them
@@ -210,12 +215,13 @@ weighted fluxes to four decimals.
   lowest at the file's lowest level, the air's); the ground grey, at the
   file's surface temperature and emissivity (0.98), reflecting the light
   of an air at its temperature (the column's test-only `Ground`, an
-  upper bound 0.0968 W/m² over the light the air sends down on the
+  upper bound 0.0956 W/m² over the light the air sends down on the
   field); N₂ the rest of the dry air, argon in its place;
   the experiment's N₂O as a share of the dry air at every level (the
   column's test-only `with_n2o`, since no air of the model holds N₂O);
   the ozone column integrated from the file and laid out on the app's
-  AFGL shape (`docs/science/ozone.md`, calibration 5); weighted over the
+  global-mean shape, itself this file's weighted mean since #878
+  (`docs/science/ozone.md`, calibration 5); weighted over the
   sites.
 
 ## How far it can be trusted
