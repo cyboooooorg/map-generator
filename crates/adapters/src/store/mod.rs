@@ -379,7 +379,6 @@ impl SystemRepository for FsStore {
     type Error = StoreError;
 
     fn put(&self, system: &StoredSystem) -> Result<(), StoreError> {
-        system.check_id()?;
         let bytes = serde_json::to_vec_pretty(system)?;
         write_atomic(&paths::inputs_file(&self.root, system.id), &bytes)?;
         Ok(())
@@ -391,7 +390,6 @@ impl SystemRepository for FsStore {
         };
         let system: StoredSystem = serde_json::from_slice(&bytes)?;
         system.check_schema()?;
-        system.check_id()?;
         Ok(Some(system))
     }
 }

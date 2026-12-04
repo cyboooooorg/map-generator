@@ -188,7 +188,7 @@ It prints a JSON summary on stdout:
 
 | Field | Meaning |
 | --- | --- |
-| `system` | The system's id in the store (16 hex digits); not stored for a drawn seed |
+| `system` | The system's id (16 hex digits): the stored system's for these inputs, else the id it gets once stored; a drawn seed is not stored, rerun with its `--seed` to store it under this id |
 | `body` | The full designation |
 | `keyframe` | The index of the present keyframe in the body's timeline |
 | `grid` | The grid's subdivision count |

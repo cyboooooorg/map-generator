@@ -20,8 +20,10 @@ cache/uses.json
 `<slug>` is the body's designation with `-` for spaces (`MGS-12345-b`),
 `<keyframe>` its index in the timeline and `<grid>` the cells per face
 side, `<world>` the map generator version (`world::ENGINE_VERSION`) that
-made it. Never write under `root` by hand: inputs are the only truth, the
-rest is rebuilt.
+made it. `<id>` is the id stored in `inputs.json`, assigned when the
+system was created and never recomputed from the inputs, so migrated
+inputs stay in their directory. Never write under `root` by hand:
+inputs are the only truth, the rest is rebuilt.
 
 Writes are staged in `<file>.<pid>-<n>.tmp`, synced, then renamed; there
 is no lock, so two writers of one file race and the last rename wins.

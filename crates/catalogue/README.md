@@ -7,15 +7,27 @@ migrated; only the inputs carry a schema version.
 
 ## Identity
 
-`SystemId::of(&inputs)` is the FNV-1a 64 hash (`timeline::fnv1a64`) of the
-inputs' JSON, shown as 16 hex digits. Equal inputs give the same id, so
-a regeneration finds its caches. Inputs are hashed as given, defaults
-unresolved: `present: None` (draw the age) differs from a fixed date. A
-system's MGS number is not a key (it can collide). `StoredSystem` holds
-the id, the inputs and the engine version that first generated them; a
-repository refuses an unknown inputs schema
-(`CatalogueError::UnknownSchema`) and a record whose id is not the hash
-of its inputs (`CatalogueError::IdMismatch`), on `put` and on `get`.
+A system's id is assigned once, when it is created, and stored with its
+inputs: it is never recomputed, so a change of the `Inputs` schema (a
+migration, a renamed field) leaves stored systems and their caches where
+they are. `StoredSystem::new(inputs, engine)` gives a new system the id
+`SystemId::of(&inputs)`, the FNV-1a 64 hash (`timeline::fnv1a64`) of the
+inputs' JSON, shown as 16 hex digits. Inputs are hashed as given,
+defaults unresolved: `present: None` (draw the age) differs from a fixed
+date. A system's MGS number is not a key (it can collide).
+
+`resolve(&repo, &inputs)` gives the id of inputs and whether they are
+stored: the stored system's id when it holds equal inputs, so a rerun
+finds its caches (equal inputs are one system), else the id a new
+system gets. It refuses an id held by
+other inputs (`CatalogueError::IdTaken`). After an `Inputs` migration a
+migrated system keeps its old id, so rerunning its new inputs makes a
+second system; an inputs-to-id index can come with the first migration
+(#941).
+
+`StoredSystem` holds the id, the inputs and the engine version that first
+generated them; a repository refuses an unknown inputs schema
+(`CatalogueError::UnknownSchema`) on `get`.
 
 ## Error codes
 
@@ -25,11 +37,12 @@ of its inputs (`CatalogueError::IdMismatch`), on `put` and on `get`.
 | --- | --- | --- |
 | `catalogue.unknown-schema` | `found`, `expected` | Stored inputs of a schema this build does not read |
 | `catalogue.bad-id` | `text` (quoted) | Text that is not a system id |
-| `catalogue.id-mismatch` | `stored`, `computed` | A record whose id is not the hash of its inputs |
+| `catalogue.id-taken` | `id` | New inputs whose id a stored system with other inputs holds |
 
 ## Ports
 
-- `SystemRepository`: `put` and `get` of stored systems.
+- `SystemRepository`: `put` and `get` of stored systems. `put` replaces
+  what the id held: store new inputs under the id `resolve` returns.
 - `TimelineCache`: the timelines of a system for an engine version.
 - `WorldCache`: a world by `WorldKey` (system, body, keyframe index, grid
   `n` after the cap, system engine version, world engine version). It

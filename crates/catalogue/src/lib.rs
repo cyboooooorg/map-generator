@@ -13,7 +13,7 @@ mod stored;
 pub use evict::{CacheEntry, CacheKey, DEFAULT_BUDGET, Engines, evict};
 pub use id::{CatalogueError, SystemId};
 pub use ports::{SystemRepository, TimelineCache, WorldCache, WorldKey};
-pub use stored::StoredSystem;
+pub use stored::{StoredSystem, resolve};
 
 #[cfg(test)]
 #[path = "catalogue_tests.rs"]
