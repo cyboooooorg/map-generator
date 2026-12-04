@@ -107,7 +107,7 @@ The code is documented with the other `zonal.water.*` codes in
 
 ### `crates/system/src/lib.rs`
 
-`ENGINE_VERSION` 20 (reserved for #937): "the water cycle's evaporation
+`ENGINE_VERSION` 22 (main is at 21 since #957): "the water cycle's evaporation
 is bounded by the bulk formula (#937), and `AVAILABLE_SHARE` is refit
 to 0.579". Every world with a sea changes.
 
@@ -166,7 +166,7 @@ test:heavy`.
   the limit's sections; the Departures say what the engine now does.
 - `moisture.rs` module, constants and `water_cycle` docs.
 - `crates/science/README.md` (`AVAILABLE_SHARE`), `crates/system/README.md`
-  (version 20, the `limited` node), `crates/system/src/lib.rs` version
+  (version 22, the `limited` node), `crates/system/src/lib.rs` version
   history, `crates/timeline/src/planet.rs` doc of `available` (the
   potential evaporation is now limited).
 - Figures: none draws the water cycle; `mise run docs:figures`
@@ -186,5 +186,5 @@ where `e_s(T̄)` reaches `p_s`.
   0.103): the share's rise lifts the equator by 20 %. Known when the law
   was decided (study 51 § 6.1 found the same direction); watch the
   census.
-- `ENGINE_VERSION` 20 is reserved; #957 (mapgen3) takes 21.
+- `ENGINE_VERSION`: #957 merged first with 21, so #937 takes 22.
 - W4b's rebase depends on `evaporation_limit`'s signature.

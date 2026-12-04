@@ -14,7 +14,7 @@ min(η A / L, ρ_a V [q*(T̄ + ΔT) − RH q*(T̄)])`, and refit
 PET). `WaterInputs` carries the transfer velocity so the study 44
 reproductions pass `f64::INFINITY` (no limit) without a switch in the
 engine. The system engine wires the constant, records a
-`zonal.water.limited` cause node and takes engine version 20.
+`zonal.water.limited` cause node and takes engine version 22.
 
 **Tech Stack:** Rust workspace, cargo-nextest tiers, mise tasks.
 
@@ -29,7 +29,7 @@ engine. The system engine wires the constant, records a
 - `TRANSFER_VELOCITY` = 9.141e-3 m s⁻¹; `SURFACE_AIR_DIFFERENCE` =
   0.76 K; `RH` is the existing `MOIST_RELATIVE_HUMIDITY` (0.8);
   `AVAILABLE_SHARE` = 0.579.
-- `ENGINE_VERSION` = 20 (reserved for #937).
+- `ENGINE_VERSION` = 22 (main is at 21).
 - No world or system generated outside tier 3; tier 2 asserts on the
   shared reference systems only.
 - Tier 1: 10 s per test locally.
@@ -215,7 +215,7 @@ engine. The system engine wires the constant, records a
   `feat(science): limit the water cycle's evaporation and refit the share`
   with `Refs: #937`.
 
-### Task 3: The engine wires it, version 20
+### Task 3: The engine wires it, version 22
 
 **Files:**
 
@@ -256,10 +256,10 @@ engine. The system engine wires the constant, records a
     BandSteps(cycle.water.limited)` from `[profile, pressure, dry gases…,
     efficiency, available]`; add `limited.node()` to `capped`'s,
     `clamped`'s and the final `from`. Update the `water_nodes` doc.
-  - `lib.rs`: entry 20, "the water cycle's evaporation is bounded by
+  - `lib.rs`: entry 22, "the water cycle's evaporation is bounded by
     the bulk formula (#937), and `AVAILABLE_SHARE` is refit to 0.579";
-    `EngineVersion(20)`.
-  - `crates/system/README.md`: version 20, the `.water.limited` node
+    `EngineVersion(22)`.
+  - `crates/system/README.md`: version 22, the `.water.limited` node
     next to `.water.bounded`.
   - `timeline/src/planet.rs`: the `available` doc says the potential
     evaporation is `min(η A / L, evaporation_limit)`.
@@ -273,7 +273,7 @@ engine. The system engine wires the constant, records a
 
 - [ ] **Step 5: Commit**
 
-  `feat(system): wire the evaporation limit, engine 20` with `Refs:
+  `feat(system): wire the evaporation limit, engine 22` with `Refs:
   #937`.
 
 ### Task 4 (main session): end of branch
