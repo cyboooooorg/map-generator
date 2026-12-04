@@ -1756,6 +1756,8 @@ fn the_earth_like_water_cycle() {
         other => panic!("the cap holds {other:?}"),
     };
     let limited = number(cause("limited")).0;
+    // The limit binds on Earth's mid-latitude summers (study 51 § 6.2).
+    assert!(limited > 0.0, "the limit never bound");
     let hadley_node = cause("hadley-edge");
     let (hadley, _) = number(hadley_node);
     let flux_equator = number(cause("flux-equator")).0;
