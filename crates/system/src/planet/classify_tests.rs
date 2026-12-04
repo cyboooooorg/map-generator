@@ -217,10 +217,17 @@ fn the_solar_system_classifies_as_itself() {
     // Venus, Mercury, Mars and Titan are classified in the tests that
     // settle them (`settled_tests.rs`), which adds no solve (#793).
     // Photolysis leaves Callisto no methane, so no seas of it.
-    let (callisto, settled, _) = reference_class(&CALLISTO, EARTH_OBLIQUITY);
+    let (callisto, settled, mut trace) = reference_class(&CALLISTO, EARTH_OBLIQUITY);
     assert_eq!(callisto, IceWorld);
     let climate = settled.climate.as_ref().unwrap();
     assert!(climate.liquid.is_none(), "{climate:?}");
+    // Its ice lid, on a few mW/m2 of radiogenic heat, keeps an old
+    // surface, saturated with craters, about 4 Ga (Zahnle et al. 2003);
+    // the legacy's `callisto_has_one_old_unit` bound.
+    let terrain = super::terrain::terrain(&settled.bare, climate, &mut trace).unwrap();
+    let unit = &terrain.units[0];
+    assert_eq!(*unit.renewal.value(), timeline::Renewal::IceLid);
+    assert!(unit.age.value().0 >= 3.0, "{terrain:?}");
     assert_eq!(
         climate.atmosphere.partial[&timeline::Gas::Ch4].value().0,
         0.0

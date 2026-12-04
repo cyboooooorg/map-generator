@@ -590,13 +590,39 @@ more are flooded flat at a date of that window and darkened.
   of the same size do not. On Titan it thins craters only up to about
   6 km, where its air depletes them up to about 20 km (Wood et al. 2010):
   its methane rain's wear (erosion half Earth's) removes most of the rest.
+- **The rewrite's terrain: one unit per planet (#957).** The system
+  engine publishes each surface's terrain unit, what last renewed it and
+  its age (`system::planet::terrain`, laws and ages in
+  `science::surface_age`), from the rules below. A world with plates is
+  aged at the mean age of Earth's ocean crust, 64.2 Myr (Seton et al.
+  2020, `PLATES_SURFACE_AGE`): its sea floor is most of its surface, and
+  its land keeps a crater record only as long as erosion lets it
+  (complete above 6 km only, as later papers report Hergarten & Kenkmann
+  2015). It replaces the legacy's 0.2 to 0.6 Ga, which cited no
+  source; continents are not a unit of their own. The episodic and
+  heat-pipe regimes take the middle of Venus's 0.3 to 0.8 Ga (Strom,
+  Schaber & Dawson 1994; McKinnon et al. 1997), 0.55 Ga, and of Io's 0 to
+  1 Myr (no impact crater, resurfaced near 0.1 cm a year, Johnson et
+  al. 1979), and a dry stagnant lid its planet's age. No unit is older than its planet (a
+  young episodic planet is not 0.55 Ga old), a bound the legacy did not
+  apply. The unit carries the model age; the legacy's draws of the map
+  age around it (`STAGNANT_SURFACE_AGE_SHARE`, `LIQUID_CYCLE_AGE_SHARE`,
+  the regime ranges) are left to the world's crater pass (#634). The
+  volatile ice and the tidal episode below are the legacy's: the rewrite
+  has neither yet (#964 needs the climate's frost cover published, #965
+  a moon, T2).
 - **An ice lid's age follows its heat by a calibration.** A world with an
   ice crust and a stagnant lid keeps `1 / (1 + (F / 10 mW/m²)⁴)` of the
-  surface age a rock lid would (70 to 95 % of its system's age), `F` its
-  internal heat flux, tidal and radiogenic
-  (`planet::interim::ICE_LID_HALF_FLUX_W_M2`). The law is a choice that
-  puts Callisto (2 to 5 mW/m² in the model) and Ganymede's dark terrain
-  near 4 Ga and Europa (about 35 mW/m² of tides) under 0.1 Ga; no study gives it.
+  surface age a rock lid would (its planet's age; the legacy's map drew
+  70 to 95 % of its system's age), `F` its internal heat flux, radiogenic,
+  tidal and secular (`science::surface_age::ICE_LID_HALF_FLUX`). The law
+  is a calibration that puts Callisto (2 to 5 mW/m² in the model) and
+  Ganymede's dark terrain near 4 Ga and Europa (about 35 mW/m² of tides)
+  under 0.1 Ga, near its 40 to 90 Ma (Zahnle et al. 2003; Bierhaus et al.
+  2009). No study read for these pages gives a surface age as a function
+  of an ice shell's heat flux: the crater counts of the Galilean moons
+  (Zahnle et al. 2003) give ages, not the law, so the law was fitted to
+  them.
   Ganymede's two terrains are two units (the tidal episode below);
   Enceladus's young south pole (its model's tides give it a quarter of the
   heat it radiates) is not told apart, Enceladus taking its old plains'
@@ -612,7 +638,7 @@ more are flooded flat at a date of that window and darkened.
   locked in a 2:1 pair alone gets no episode (an outer moon's forced
   eccentricity in a pair is small, Dione's about 0.002). Over an ice
   crust the episode leaves a `TidalEpisode` terrain unit
-  (`planet::surface_age::tidal_episode`, the same in `icy_estimate`
+  (`legacy-final` `planet::surface_age::tidal_episode`, the same in `icy_estimate`
   before the climate and in `terrain` after it):
   - **when**: a drawn moon at its capture. `resonance::capture` closes
     its pair's period ratio at a constant rate over the age, so a pair
@@ -658,14 +684,17 @@ more are flooded flat at a date of that window and darkened.
 - **A liquid cycle renews a stagnant lid's surface (Titan).** A world in
   the stagnant regime with air of 0.01 bar or more over liquid water,
   hydrocarbons or nitrogen gets one `LiquidCycle` terrain unit
-  (`planet::surface_age::liquid_cycle_age_gyr`), 0.2 to 1 Ga old instead
-  of 70 to 95 % of its system's age: Titan keeps about 60 craters, a
+  (`science::surface_age::liquid_cycle_age`), 0.2 to 1 Ga old instead
+  of its planet's age: Titan keeps about 60 craters, a
   crater retention age of 0.2 to 1 Ga (Neish & Lorenz 2012,
-  doi:10.1016/j.pss.2011.02.016; `LIQUID_CYCLE_RETENTION_GYR` = 1 Ga,
+  doi:10.1016/j.pss.2011.02.016; `LIQUID_CYCLE_RETENTION` = 1 Ga,
   scattered by `LIQUID_CYCLE_AGE_SHARE` = 0.2 to 1). The age is 1 Ga from
-  0.1 bar up and rises with the log of the pressure to the system's age
-  at 0.01 bar, so that it is continuous in pressure (a choice, no source
-  for the interpolation). Plate, episodic and heat-pipe regimes keep
+  0.1 bar up and rises with the log of the pressure to the planet's age
+  at 0.01 bar, so that it is continuous in pressure (a calibration, no
+  source for the interpolation). The 0.01 bar (`ERODING_PRESSURE`) is a
+  calibration too: water's triple point, 0.006 bar, rounded up, under
+  which the legacy kept no liquid; no source gives the pressure under
+  which a liquid cycle stops renewing a surface. Plate, episodic and heat-pipe regimes keep
   their own, faster, ages; Mars and Mercury (no liquid) stay old. A
   nitrogen sea takes the hydrocarbons' age and erosion
   (`HYDROCARBON_EROSION`, 0.5, as `NITROGEN_EROSION`): nitrogen rain and
@@ -840,6 +869,39 @@ more are flooded flat at a date of that window and darkened.
     6.6 × 10⁻⁵, Ganymede 1.2 × 10⁻⁴, Callisto 6.1 × 10⁻⁵; Mimas
     1.7 × 10⁻⁶, Titan 5.4 × 10⁻⁵), and the rate per unit area of a moon
     far inside its planet's sphere of influence as $1/(a\,v_\infty^2)$.
+32. Seton, M., Müller, R. D., Zahirovic, S., Williams, S., Wright, N. M.,
+    Cannon, J., Whittaker, J. M., Matthews, K. J. & McGirr, R. 2020, "A
+    global data set of present-day oceanic crustal age and seafloor
+    spreading parameters", *Geochemistry, Geophysics, Geosystems* 21,
+    e2020GC009214,
+    [doi:10.1029/2020GC009214](https://doi.org/10.1029/2020GC009214). The
+    mean age of the ocean crust, 64.2 Myr, the plates' surface age;
+    abstract read, not the full text.
+33. Hergarten, S. & Kenkmann, T. 2015, "The number of impact craters on
+    Earth: any room for further discoveries?", *Earth and Planetary
+    Science Letters* 425, 187–192,
+    [doi:10.1016/j.epsl.2015.06.009](https://doi.org/10.1016/j.epsl.2015.06.009).
+    Earth's land record is complete above 6 km, erosion erasing the
+    smaller craters; as later papers and the press release report it,
+    the article not read.
+34. McKinnon, W. B. et al. 1997, chapter on Venus's cratering in *Venus
+    II* (Bougher et al., eds.), University of Arizona Press. Venus's
+    surface about 0.75 Ga old, the upper end of the episodic regime's
+    age; as the legacy code cites it, the chapter, its authors and pages
+    not checked.
+35. Johnson, T. V., Cook, A. F., Sagan, C. & Soderblom, L. A. 1979,
+    "Volcanic resurfacing rates and implications for volatiles on Io",
+    *Nature* 280, 746–750,
+    [doi:10.1038/280746a0](https://doi.org/10.1038/280746a0). Io's
+    surface resurfaced faster than craters form, at a rate near 0.1 cm a
+    year (the NASA technical report's abstract; the legacy's "about 1 cm"
+    is not the abstract's), the heat-pipe regime's age; the article not
+    read.
+36. Bierhaus, E. B. et al. 2009, chapter on Europa's craters in *Europa*
+    (Pappalardo, McKinnon & Khurana, eds.), University of Arizona Press.
+    Europa's surface 40 to 90 Ma old, which the ice lid's calibration
+    aims at; as the legacy code cites it, the chapter, its authors and
+    pages not checked.
 
 ## See also
 
