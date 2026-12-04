@@ -62,7 +62,9 @@ use crate::units::{
     Bar, Degree, Fraction, Kelvin, KilogramPerSquareMetreSecond, Pascal, Radian, Second,
     WattPerSquareMetre, Year,
 };
-use crate::water::{Condensate, vapour_latent_j_mol_over, vapour_saturation_bar_over};
+use crate::water::{
+    Condensate, boiling_temperature, vapour_latent_j_mol_over, vapour_saturation_bar_over,
+};
 use std::f64::consts::{FRAC_PI_2, FRAC_PI_6, TAU};
 
 /// Calibration: the share of the absorbed sunlight available at the
@@ -233,19 +235,32 @@ impl Saturation {
         if e >= p || p.is_nan() {
             return None;
         }
+        Some(Self::with_vapour(t, e, p, air))
+    }
+
+    /// The state at `t` under `p` (Pa) of the dry `air`, the saturation
+    /// vapour pressure being `e` (Pa, at most `p`): the formulas of
+    /// [`Saturation::at`], whose `q*` is 1 at `e = p`.
+    fn with_vapour(t: Kelvin, e: f64, p: f64, air: &PartialPressures) -> Self {
+        let condensate = Condensate::at(t.0);
         let molar_latent = vapour_latent_j_mol_over(t.0, condensate);
         let alpha = molar_latent / (MOLAR_GAS_CONSTANT * t.0 * t.0);
         let dry = PartialPressures { h2o: 0.0, ..*air };
         let mu = H2O_MOLAR_MASS / dry.molar_mass();
         let below = p - (1.0 - mu) * e;
-        Some(Self {
+        Self {
             latent: molar_latent / H2O_MOLAR_MASS,
             vaporisation: vapour_latent_j_mol_over(t.0, Condensate::Liquid) / H2O_MOLAR_MASS,
             q: mu * e / below,
             dq: mu * p * alpha * e / (below * below),
             cp: dry.dry_heat_capacity(t),
             alpha,
-        })
+        }
+    }
+
+    /// `η = 1/(1 + β₀)`, `β₀ = c_p / (α L q*)`.
+    fn efficiency(&self) -> f64 {
+        1.0 / (1.0 + self.cp / (self.alpha * self.latent * self.q))
     }
 
     /// The moist static energy at 80 % relative humidity, `c_p T + L_v RH
@@ -272,7 +287,23 @@ impl Saturation {
 /// temperature `t` under `pressure` of the dry `air`. `None` where `e_s ≥
 /// p_s`: water cannot stay at the surface.
 pub fn evaporation_efficiency(t: Kelvin, pressure: Pascal, air: &PartialPressures) -> Option<f64> {
-    Saturation::at(t, pressure, air).map(|s| 1.0 / (1.0 + s.cp / (s.alpha * s.latent * s.q)))
+    Saturation::at(t, pressure, air).map(|s| s.efficiency())
+}
+
+/// The Penman share at the edge of its domain, where `e_s = p_s`: `η_b =
+/// 1/(1 + c_p/(α L q*))` with `q* = μ e_s/(p_s − (1 − μ) e_s) = 1` and
+/// `α`, `L`, `c_p` at the boiling temperature `T_b(p_s)`
+/// ([`boiling_temperature`]). [`evaporation_efficiency`] tends to it as
+/// `T → T_b` from below: `q*` tends to 1 there, not to infinity, so `η_b`
+/// stays under 1 (0.98773 at 1 atm, 0.96509 at 100 bar of Earth's dry
+/// air). `None` under the triple-point pressure, where water does not
+/// boil, and for a NaN pressure.
+pub fn evaporation_efficiency_at_boiling(pressure: Pascal, air: &PartialPressures) -> Option<f64> {
+    if pressure.0.is_nan() {
+        return None;
+    }
+    let boiling = boiling_temperature(pressure)?;
+    Some(Saturation::with_vapour(boiling, pressure.0, pressure.0, air).efficiency())
 }
 
 /// The inputs of [`water_cycle`].

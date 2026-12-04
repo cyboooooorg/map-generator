@@ -169,9 +169,9 @@ since each raises the others' shares) and returns the condensate;
 others; `cold_trapped` caps an air's CO₂ and NH₃ at their frost pressures
 (the chain's cold trap). Values:
 [planet atmospheres](../../docs/science/planet-atmospheres.md#climate-and-surface-liquid).
-Surface layers: `snowpack`, `thornthwaite` (PET), `vegetation`
-(`water_limit`, `cold_limit`), `basin` (`lake_share`, `RUNOFF_SHARE`),
-`material` (`Material`, `YOUNG_LAVA`); see
+Surface layers: `snowpack`, `evaporation` (`potential_mm`, the PET),
+`vegetation` (`water_limit`, `cold_limit`), `basin` (`lake_share`,
+`RUNOFF_SHARE`), `material` (`Material`, `YOUNG_LAVA`); see
 [the page](../../docs/science/surface-layers.md).
 
 ## Radiative balance
@@ -258,8 +258,8 @@ step (`None` where no band can hold water), the energy flux's Hadley and eddy
 shares carrying the latent part of the engine's own `F`; `hadley_edge` the
 descending edge of the Hadley cell (Guendelman & Kaspi 2019, clamped to the
 fit's range, capped at the pole); `evaporation_efficiency` the Penman share `η`
-(Siler, Roe, Armour & Feldl 2018); `latent_heat` the latent heat its evaporation
-is converted with (over the condensate stable at the temperature);
+(Siler, Roe, Armour & Feldl 2018), `..._at_boiling` its value at `e_s = p_s`;
+`latent_heat` the latent heat of the evaporation (over the stable condensate);
 `AVAILABLE_SHARE` the share of the absorbed sunlight available to evaporate,
 calibrated on Earth's 80 W m⁻² (0.500). `water_cycle` publishes no cycle should
 the Hadley branch's stability fail at an edge (unreachable by construction).

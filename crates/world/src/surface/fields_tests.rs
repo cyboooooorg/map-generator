@@ -3,8 +3,10 @@
 use super::*;
 use crate::climate::{Rain, Steps};
 use science::radiation::gases::Weights;
-use science::units::{Bar, Fraction, Kelvin, MetrePerSecondSquared};
-use timeline::{IceEdge, SeasonalProfile, ZONAL_BANDS};
+use science::units::{
+    Bar, Fraction, Kelvin, KilogramPerSquareMetreSecond, MetrePerSecondSquared, Radian,
+};
+use timeline::{IceEdge, SeasonalProfile, ZONAL_BANDS, ZonalWater};
 
 const RADIUS: Metre = Metre(6.0e6);
 
@@ -13,23 +15,40 @@ fn forcing(plants: bool, young: f64) -> Forcing {
         liquid: Some(LiquidKind::Water),
         plants,
         young_lava: Fraction::new(young).unwrap(),
-        obliquity: Radian(0.4),
         year: Day(365.25),
     }
 }
 
+/// The available energy of every band and step, W m⁻².
+const AVAILABLE: f64 = 100.0;
+
+/// An Earth-like air at 1 bar over 288 K bands, with a water cycle whose
+/// available energy is [`AVAILABLE`] everywhere.
 fn climate(ice_edge: IceEdge) -> climate::Forcing {
     let rows = || {
         (0..ZONAL_BANDS)
             .map(|_| std::array::from_fn(|_| Kelvin(288.0)))
             .collect::<Vec<_>>()
     };
+    let flux = || vec![[KilogramPerSquareMetreSecond(3e-5); SEASON_STEPS]; ZONAL_BANDS];
+    let water = ZonalWater::new(
+        flux(),
+        vec![[KilogramPerSquareMetreSecond(0.0); SEASON_STEPS]; ZONAL_BANDS],
+        vec![[WattPerSquareMetre(AVAILABLE); SEASON_STEPS]; ZONAL_BANDS],
+        Radian(0.5),
+    )
+    .unwrap();
     climate::Forcing {
         profile: SeasonalProfile::new(rows(), rows()).unwrap(),
         ice_edge,
         lapse: 0.0,
-        water: None,
-        air: Weights::default(),
+        water: Some(water),
+        air: Weights {
+            n2: 0.78,
+            o2: 0.21,
+            ar: 0.01,
+            ..Weights::default()
+        },
         pressure: Bar(1.0),
         gravity: MetrePerSecondSquared(9.81),
     }
@@ -60,12 +79,27 @@ fn world() -> World {
 }
 
 fn run(w: &World, f: &Forcing, ice_edge: IceEdge, wet: bool, cones: &[f32]) -> Layers {
+    try_run(w, f, &climate(ice_edge), wet, cones, |_, _| None).unwrap()
+}
+
+/// [`run`] on the climate `c`, the step temperature of `(step, cell)`
+/// replaced by `kelvin`'s where it gives one.
+fn try_run(
+    w: &World,
+    f: &Forcing,
+    c: &climate::Forcing,
+    wet: bool,
+    cones: &[f32],
+    kelvin: impl Fn(usize, usize) -> Option<f32>,
+) -> Result<Layers, SurfaceError> {
     let n = w.grid.cell_count();
-    let steps = Steps::from_fn(n, |_, k| if w.cold[k] { 250.0 } else { 288.0 });
+    let steps = Steps::from_fn(n, |s, k| {
+        kelvin(s, k).unwrap_or(if w.cold[k] { 250.0 } else { 288.0 })
+    });
     let rain = Rain::from_fn(n, |_, _| 3e-5);
     layers(
         f,
-        &climate(ice_edge),
+        c,
         &w.grid,
         RADIUS,
         &steps,
@@ -74,7 +108,6 @@ fn run(w: &World, f: &Forcing, ice_edge: IceEdge, wet: bool, cones: &[f32]) -> L
         &w.sea,
         cones,
     )
-    .unwrap()
 }
 
 fn get<'a>(l: &'a Layers, code: &'static str) -> Option<&'a Field> {
@@ -155,4 +188,92 @@ fn vegetation_is_zero_on_ice_and_salt() {
             .all(|k| v[k] == 0.0)
     );
     assert!((0..m.len()).any(|k| m[k] == 4 && v[k] > 0.0));
+}
+
+/// The first land cell that is not cold.
+fn warm_land(w: &World) -> usize {
+    (0..w.sea.len())
+        .find(|&k| w.sea[k] == 0 && !w.cold[k])
+        .unwrap()
+}
+
+#[test]
+fn vegetation_reads_the_engine_pet() {
+    let w = world();
+    let cones = vec![0.0; w.sea.len()];
+    let l = run(&w, &forcing(true, 0.0), IceEdge::None, true, &cones);
+    let (m, v) = (material(&l), floats(&l, VEGETATION));
+    let k = (0..m.len()).find(|&k| m[k] == 4 && !w.cold[k]).unwrap();
+    // By hand: twelve steps of η(288 K, 1 bar)·A/L(288 K) over a twelfth
+    // of the year, A being the same in every band.
+    let seconds = Second::from(Day(365.25 / 12.0)).0;
+    let air = climate(IceEdge::None).air.partial_pressures();
+    let step = potential_mm(
+        Kelvin(288.0),
+        Pascal(1e5),
+        &air,
+        WattPerSquareMetre(AVAILABLE),
+        seconds,
+    )
+    .unwrap();
+    let pet = 12.0 * step;
+    let precipitation = 12.0 * 3e-5 * seconds;
+    let swi = summer_warmth(&[288.0 - ZERO_CELSIUS; 12], Day(365.25));
+    let expected = vegetation_cover(precipitation / pet, swi);
+    assert!(
+        (f64::from(v[k]) - expected).abs() < 1e-6,
+        "{} against {expected}",
+        v[k]
+    );
+}
+
+#[test]
+fn a_non_finite_step_temperature_is_an_error() {
+    let w = world();
+    let cones = vec![0.0; w.sea.len()];
+    let k = warm_land(&w);
+    let error = try_run(
+        &w,
+        &forcing(true, 0.0),
+        &climate(IceEdge::None),
+        true,
+        &cones,
+        |s, c| (s == 3 && c == k).then_some(f32::NAN),
+    )
+    .unwrap_err();
+    assert_eq!(error, SurfaceError::NotFinite { cell: k, step: 3 });
+    assert_eq!(
+        error.to_string(),
+        format!("world.surface.not-finite: cell={k}, step=3")
+    );
+}
+
+#[test]
+fn no_boiling_edge_under_the_triple_point_is_an_error() {
+    let w = world();
+    let cones = vec![0.0; w.sea.len()];
+    let mut thin = climate(IceEdge::None);
+    // 6 hPa, under water's triple point (611.657 Pa): 288 K is past
+    // e_s = p_s and water has no boiling edge.
+    thin.pressure = Bar(0.006);
+    let error = try_run(&w, &forcing(true, 0.0), &thin, true, &cones, |_, _| None).unwrap_err();
+    assert!(
+        matches!(error, SurfaceError::NoEvaporationEdge { .. }),
+        "{error}"
+    );
+}
+
+#[test]
+fn polar_extrapolation_of_the_available_energy_is_held_at_zero() {
+    let mut available = vec![[0.0; ZONAL_BANDS]; SEASON_STEPS];
+    available[0][1] = 10.0;
+    let evaporation = Evaporation {
+        pressure: Pascal(1e5),
+        air: climate(IceEdge::None).air.partial_pressures(),
+        available,
+    };
+    // Poleward of the first band centre the line through 0 and 10 W m⁻²
+    // dips below 0.
+    assert!(band_value(&evaporation.available[0], -0.999) < 0.0);
+    assert_eq!(evaporation.step(0, -0.999, 288.0, 1.0), Some(0.0));
 }

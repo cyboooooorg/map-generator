@@ -34,6 +34,22 @@ pub enum SurfaceError {
     UnknownRenewal,
     /// The climate the layers read failed.
     Climate(ClimateError),
+    /// A land cell's step temperature is not finite.
+    NotFinite {
+        /// The cell.
+        cell: usize,
+        /// The season step.
+        step: usize,
+    },
+    /// A land cell's step is past `e_s = p_s` under the triple-point
+    /// pressure: water has no boiling edge there, so the potential
+    /// evaporation has no value.
+    NoEvaporationEdge {
+        /// The cell.
+        cell: usize,
+        /// The season step.
+        step: usize,
+    },
 }
 
 impl fmt::Display for SurfaceError {
@@ -45,6 +61,15 @@ impl fmt::Display for SurfaceError {
             SurfaceError::UnknownLiquid => write!(f, "world.surface.unknown-liquid"),
             SurfaceError::UnknownRenewal => write!(f, "world.surface.unknown-renewal"),
             SurfaceError::Climate(e) => e.fmt(f),
+            SurfaceError::NotFinite { cell, step } => {
+                write!(f, "world.surface.not-finite: cell={cell}, step={step}")
+            }
+            SurfaceError::NoEvaporationEdge { cell, step } => {
+                write!(
+                    f,
+                    "world.surface.no-evaporation-edge: cell={cell}, step={step}"
+                )
+            }
         }
     }
 }

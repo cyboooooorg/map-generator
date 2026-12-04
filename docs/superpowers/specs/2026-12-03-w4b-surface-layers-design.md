@@ -115,7 +115,7 @@ All from study 50 and the page; constants with their tags.
 3. Salt (water cycle only): closed basins by priority-flood
    depression filling (Barnes et al. 2014) on the height grid, the sea
    (or, on a dry world, nothing) as outlet. For a basin with
-   E > P (E the area mean of the Thornthwaite PET, P the area mean of the
+   E > P (E the area mean of the PET, P the area mean of the
    precipitation, both over the basin's cells), the lowest cells in
    filling order, over the share A_L/A_B = αP / (E − (1 − α)P) of the
    basin's area, are salt; α = 0.13 (`Calibration:`, Great Salt Lake,
@@ -143,13 +143,24 @@ All from study 50 and the page; constants with their tags.
 - Stored only at biosphere stage `Modern` and with a water cycle.
   Otherwise not stored, note `world.surface.no-plants`.
 - f = min(f_w, f_c) on land, 0 on the sea and on ice and salt cells.
-- f_w = 1 / (1 + (AI/0.157)^(−4.06)), AI = P/PET over the year, the
-  project's fit (study 50, `Source:` the fit, CGLS-LC100 2019 and
+- f_w = 1 / (1 + (AI/0.148)^(−4.19)), AI = P/PET over the year, the
+  project's fit (study 50, `Calibration:` the fit, CGLS-LC100 2019 and
   WorldClim 2.1). AI above 3 uses the law as it is (monotone).
-- PET: Thornthwaite (1948) per step, Willmott et al. (1985)'s branch
-  above 26.5 °C with 32.24 as in the fit; the day length from the
-  step's solar declination (`science::energy_balance` `Seasons`) and
-  the latitude, the step length P/12 in days.
+- PET (changed on 2026-12-04, issue 933; first Thornthwaite 1948 with
+  Willmott et al. 1985's hot branch, which leaves its data above
+  37.5 °C): per cell and step, PET = η(T, p_s) · A / L(T) × the step's
+  seconds, the climate engine's evaporation law (study 44 § 1), with T
+  the cell's step temperature, p_s and the dry air of the climate
+  forcing, and A the timeline's `ZonalWater::available` read between
+  band centres by `band_value` and held at 0 or more. Above the
+  boiling point η holds its edge value η_b = 1/(1 + c_p/(α L)) (q* = 1,
+  α, L, c_p at T_b(p_s)); a step past e_s = p_s under the triple-point
+  pressure is an error (`world.surface.no-evaporation-edge`), as is a
+  non-finite step temperature (`world.surface.not-finite`). The annual
+  PET is the sum of the 12 steps, the same for the vegetation and the
+  salt. f_w was refit with it (0.157 and 4.06 before), Earth's A from
+  CERES EBAF-TOA Ed4.2.1 × 0.500; `docs/science/surface-layers.md`,
+  "Plants against drought".
 - f_c: the CAVM table (Walker et al. 2005, Table 1), linear between the
   subzones' midpoints (0; 0), (3; 0.025), (7.5; 0.15), (10.5; 0.275),
   (16; 0.65), (27.5; 0.9), (35; 1), 1 beyond (`Calibration:` the
@@ -159,15 +170,16 @@ All from study 50 and the page; constants with their tags.
 ## Where the code goes
 
 - **`science::surface`** (new files next to `cover.rs`, `liquids.rs`):
-  `snowpack` (the year's pack, snow days, perennial), `thornthwaite`
-  (heat index, exponent, PET per step), `vegetation` (f_w, f_c, swi),
+  `snowpack` (the year's pack, snow days, perennial), `evaporation`
+  (PET per step, with `energy_balance::moisture`'s η and its edge
+  value), `vegetation` (f_w, f_c, swi),
   `closed_lake` (A_L/A_B), `Material` (codes and names). Pure functions
   in Earth units.
 - **`world::relief`**: `Relief` gains the cone heights of W2's
   `volcanoes` pass, in memory only (not inserted as a field), so the
   rock order reads the value W2 computed.
 - **`world::surface`** (new): `Forcing` reads `surface.liquid`,
-  `surface.life`, `surface.terrain`, `spin.obliquity`; one pass per cell
+  `surface.life`, `surface.terrain`; one pass per cell
   over its steps gives the snowpack, the PET and the SWI; `basins`
   (priority-flood on `Grid::neighbours`); `fields(...)` returns the four
   fields. Notes: `world.surface.no-plants`, `world.surface.no-outlet`.
@@ -210,9 +222,9 @@ All from study 50 and the page; constants with their tags.
 ## Tests
 
 - Tier 1 (`science`): Bartolini's model against cases from the paper;
-  Thornthwaite against a published worked example; f_w at the fit's
-  crossings (0.083, 0.160, 0.306 give 0.05, 0.5, 0.9 within the fit's
-  rounding); f_c at the table's points; A_L/A_B limits (E = P gives 1).
+  the PET against η and L by hand at 288 K and 1 atm and its
+  continuity at the boiling edge; f_w at the fit's crossings (0.081,
+  0.147, 0.274 give 0.05, 0.5, 0.9 within the fit's RMSE 0.046); f_c at the table's points; A_L/A_B limits (E = P gives 1).
   `world`: priority-flood on constructed grids (a closed bowl, a bowl
   with an outlet), the rock order on a constructed cone set, the
   material order, the not-stored cases.

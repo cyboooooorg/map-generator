@@ -504,6 +504,56 @@ fn no_eta_past_boiling() {
     );
 }
 
+/// Definition: 100 bar of surface pressure, Pa.
+const HUNDRED_BAR: f64 = 1e7;
+
+/// Source: the limit of [`evaporation_efficiency`] as `T → T_b(p_s)` from
+/// below, measured at `T_b − 1 nK` (#933, 2026-12-04), Earth's dry air:
+/// `η_b` = 0.98773 at 1 atm and 0.96509 at 100 bar, as `(Pa, η_b)`; the
+/// formula's `q* → 1` there, not infinity, so `η_b < 1`.
+const ETA_AT_BOILING: [(f64, f64); 2] = [(ONE_ATM, 0.98773), (HUNDRED_BAR, 0.96509)];
+
+/// Definition: the rounding of [`ETA_AT_BOILING`], half its last digit.
+const EDGE_ROUNDING: f64 = 5e-6;
+
+/// Definition: a step below the boiling point small enough to read the
+/// limit, K.
+const JUST_BELOW: f64 = 1e-6;
+
+/// Definition: the gap allowed between `η` just below `T_b` and `η_b`,
+/// past the change of `η` over [`JUST_BELOW`].
+const CONTINUITY: f64 = 1e-6;
+
+/// The Penman share at the boiling edge is the limit of `η` from below,
+/// under 1, and has no value under the triple-point pressure.
+#[test]
+fn eta_at_boiling_is_the_limit_of_eta() {
+    for (p, expected) in ETA_AT_BOILING {
+        let edge = evaporation_efficiency_at_boiling(Pascal(p), &EARTH_DRY_AIR).expect("an edge");
+        assert!(
+            (edge - expected).abs() <= EDGE_ROUNDING,
+            "η_b({p} Pa) = {edge}"
+        );
+        assert!(edge < 1.0);
+        let boiling = boiling_temperature(Pascal(p)).expect("a boiling point").0;
+        let below = evaporation_efficiency(Kelvin(boiling - JUST_BELOW), Pascal(p), &EARTH_DRY_AIR)
+            .expect("an η below boiling");
+        assert!((below - edge).abs() <= CONTINUITY, "{below} against {edge}");
+    }
+    assert_eq!(
+        evaporation_efficiency_at_boiling(Pascal(MARS_PRESSURE), &EARTH_DRY_AIR),
+        None
+    );
+    assert_eq!(
+        evaporation_efficiency_at_boiling(Pascal(f64::NAN), &EARTH_DRY_AIR),
+        None
+    );
+}
+
+/// Definition: a surface pressure under water's triple point (611.657
+/// Pa, IAPWS), Pa.
+const MARS_PRESSURE: f64 = 600.0;
+
 /// The factor a pressure-clamped latitude takes from clamping in bar
 /// rather than in units of `p_E` (study 44's table): the clamped ratio
 /// is `1 bar / 1 atm` times the table's, so the latitude is

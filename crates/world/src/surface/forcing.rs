@@ -1,7 +1,7 @@
 //! What the surface layers read of a keyframe.
 
 use science::surface::YOUNG_LAVA;
-use science::units::{Day, Fraction, Radian};
+use science::units::{Day, Fraction};
 use timeline::{Biosphere, LiquidKind, PlanetState, Renewal};
 
 use super::SurfaceError;
@@ -17,8 +17,6 @@ pub struct Forcing {
     /// The share of the surface renewed by lava younger than
     /// [`YOUNG_LAVA`].
     pub young_lava: Fraction,
-    /// The axial tilt.
-    pub obliquity: Radian,
     /// The orbital period.
     pub year: Day,
 }
@@ -64,7 +62,6 @@ impl Forcing {
             plants: *surface.life.value() == Biosphere::Modern,
             // A sum of shares can pass 1 by rounding: clamp, never fail.
             young_lava: Fraction::new(young.min(1.0)).ok_or(SurfaceError::UnknownRenewal)?,
-            obliquity: Radian::from(*state.spin.obliquity.value()),
             year: *state.orbit.period.value(),
         })
     }

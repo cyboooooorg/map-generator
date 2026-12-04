@@ -8,13 +8,14 @@ const TIGHT: f64 = 1e-12;
 
 #[test]
 fn the_water_limit_crosses_the_fit() {
-    assert!((water_limit(0.157) - 0.5).abs() < TIGHT);
+    assert!((water_limit(AI_HALF) - 0.5).abs() < TIGHT);
     assert_eq!(water_limit(0.0), 0.0);
-    // Study 50, section 4.2: the medians of the bins cross 0.05, 0.5 and
-    // 0.9 at AI 0.083, 0.160 and 0.306; the fit's RMSE over all bins is
-    // 0.051 (the law gives about 0.07, 0.52 and 0.94 there).
-    for (ai, observed) in [(0.083, 0.05), (0.160, 0.5), (0.306, 0.9)] {
-        assert!((water_limit(ai) - observed).abs() < 0.051, "ai {ai}");
+    // Study 50, section 4.2: with the engine's PET the medians of the
+    // bins cross 0.05, 0.5 and 0.9 at AI 0.081, 0.147 and 0.274; the
+    // fit's RMSE over all bins is 0.046 (the law gives about 0.07, 0.49
+    // and 0.93 there).
+    for (ai, observed) in [(0.081, 0.05), (0.147, 0.5), (0.274, 0.9)] {
+        assert!((water_limit(ai) - observed).abs() < 0.046, "ai {ai}");
     }
     let mut last = 0.0;
     for k in 1..400 {
@@ -52,5 +53,5 @@ fn swi_uses_the_window() {
 #[test]
 fn cover_takes_the_smaller_limit() {
     assert_eq!(vegetation_cover(10.0, 3.0), cold_limit(3.0));
-    assert_eq!(vegetation_cover(0.157, 40.0), water_limit(0.157));
+    assert_eq!(vegetation_cover(AI_HALF, 40.0), water_limit(AI_HALF));
 }

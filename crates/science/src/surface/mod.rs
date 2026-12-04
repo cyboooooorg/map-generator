@@ -11,17 +11,17 @@
 mod basin;
 mod condense;
 mod cover;
+mod evaporation;
 mod liquids;
 mod material;
 mod snowpack;
-mod thornthwaite;
 mod vegetation;
 
 pub use basin::*;
 pub use condense::*;
 pub use cover::*;
+pub use evaporation::*;
 pub use liquids::*;
 pub use material::*;
 pub use snowpack::*;
-pub use thornthwaite::*;
 pub use vegetation::*;

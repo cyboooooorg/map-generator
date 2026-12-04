@@ -225,11 +225,54 @@ almost bare; above 35, cold no longer limits the cover.
 ### Plants against drought
 
 Aridity is measured by the aridity index $AI = P / PET$, the year's
-precipitation over the year's potential evapotranspiration, the water
-the air could take from a well-watered surface. Thornthwaite's (1948)
-formula computes PET from the monthly temperatures and the day length,
-with the adjustment of Willmott et al. (1985) above 26.5 °C (as given
-by Aschonitis et al. 2022; the originals were not read).
+precipitation over the year's potential evaporation, the water the air
+could take from a wet surface. The map computes PET with the climate
+engine's own evaporation law
+([Where does the rain fall?](precipitation.md), study 44 § 1; Siler,
+Roe, Armour & Feldl 2018, Eqs. 10–13), at each cell and season step:
+
+$$
+PET = \sum_{\text{12 steps}} \eta(T, p_s)\,\frac{A}{L(T)}\,\Delta t,
+\qquad \eta = \frac{1}{1 + \beta_0},\quad
+\beta_0 = \frac{c_p}{\alpha L q^*}
+$$
+
+with $T$ the cell's step temperature, $p_s$ the surface pressure and
+the planet's dry air, $L$ the latent heat of vapour over the stable
+condensate, $\Delta t$ the step's length, and $A$ the energy available
+at the surface that the timeline publishes per band and step
+(`ZonalWater::available`), read between band centres as the rain is.
+$\eta A$ is already a Penman-type potential: $A$ carries Siler's wind
+term $\kappa$, so no Priestley–Taylor factor goes on top (issue 933).
+1 kg m⁻² of water is 1 mm.
+
+**Why not Thornthwaite.** The map first used Thornthwaite's (1948)
+temperature formula with Willmott et al.'s (1985) hot branch. That
+branch leaves its data: Thornthwaite & Mather's (1957, Table 5) hot
+relation stops at 38.0 °C, and Willmott's quadratic (32.24 in the 1984
+manuscript) peaks at 37.49 °C and turns negative at 58.4 °C, which hot
+water worlds reach. Thornthwaite also underestimates PET in arid
+climates: its aridity index is 0.169 too high at non-humid stations
+against FAO Penman–Monteith (Aschonitis et al. 2022, Table 2). The
+engine law rises with temperature, is capped by the energy, and reads
+the pressure.
+
+**Domain.** $\eta$ is defined while water can stay at the surface,
+$e_s < p_s$. At the boiling edge $q^* = \mu e_s / (p_s - (1 - \mu) e_s)$
+tends to 1, not to infinity, so $\eta$ tends to $\eta_b = 1/(1 + c_p /
+(\alpha L))$ with $\alpha$, $L$, $c_p$ at the boiling temperature
+$T_b(p_s)$: 0.98773 at 1 atm and 0.96509 at 100 bar of Earth's dry air.
+Above $T_b$, $\eta$ holds $\eta_b$ (a definition: the formula's own
+value at the edge, held flat beyond it, so PET is continuous), and $L$
+stays $L(T)$. Under water's triple-point pressure there is no boiling
+edge: a step past $e_s = p_s$ there is an error
+(`world.surface.no-evaporation-edge`), as is a step temperature that is
+not finite (`world.surface.not-finite`).
+
+**$A$ at the poles.** Poleward of the outermost band centres the
+interpolation extrapolates linearly and can dip below 0 in polar night;
+$A$ is held at 0 there (a definition: the timeline's $A$ is never
+negative), as the fit below did.
 
 No published global law of vegetation cover against aridity was found.
 Berdugo et al. (2020) report "abrupt decays in ... plant cover ... at
@@ -239,25 +282,45 @@ So the project fitted one (study 50, § 4.2): on 359 881 cells of
 10′ (crops under 20 %, warm enough that cold does not limit), the
 vegetated share of the dry, snow-free, unbuilt ground from the
 Copernicus 100 m land cover of 2019 (Buchhorn et al. 2020), against AI
-from WorldClim 2.1's monthly normals (Fick & Hijmans 2017). The median
-of each bin of AI follows
+from WorldClim 2.1's monthly normals (Fick & Hijmans 2017) and the
+engine's PET above. Earth's $A$ for the fit is the engine's share 0.500
+of the sunlight absorbed at the top of the atmosphere observed by CERES
+EBAF-TOA Ed4.2.1 (Loeb et al. 2018), 2001–2024, per band of the
+engine's 36 and calendar month; $p_s$ is 1 atm everywhere. The median
+of each of 26 log bins of AI follows
 
 $$
-f_w = \frac{1}{1 + (AI / 0.157)^{-4.06}}
+f_w = \frac{1}{1 + (AI / 0.148)^{-4.19}}
 $$
 
-with a root-mean-square error of 0.051 over 26 bins ($R^2$ = 0.985).
+with a root-mean-square error of 0.046 over the bins ($R^2$ = 0.988).
+The same data with Thornthwaite's PET gave the earlier fit:
 
-**In words.** Half the ground is covered at AI ≈ 0.16, nine tenths at
-AI ≈ 0.31; below AI ≈ 0.08 hardly anything grows. These are where the
-bin medians cross (study 50, § 4.2); the law itself gives 0.9 at
-AI 0.27 and 0.94 at AI 0.31, 0.06 at AI 0.08 and 0.05 at AI 0.076.
+| PET | AI at half cover | Slope | RMSE | $R^2$ | Bin medians cross 0.05 / 0.5 / 0.9 at AI |
+| --- | --- | --- | --- | --- | --- |
+| Engine, $\eta A / L$ | 0.148 | 4.19 | 0.046 | 0.988 | 0.081 / 0.147 / 0.274 |
+| Thornthwaite–Willmott | 0.157 | 4.06 | 0.051 | 0.985 | 0.083 / 0.160 / 0.306 |
+
+The annual PET of the fit's cells is 365, 519, 1060, 1444 and 1548 mm
+at the 5th, 25th, 50th, 75th and 95th percentiles (Thornthwaite: 420,
+500, 799, 1306 and 1653).
+
+**In words.** Half the ground is covered at AI ≈ 0.15, nine tenths at
+AI ≈ 0.27; below AI ≈ 0.08 hardly anything grows. These are where the
+bin medians cross (study 50, § 4.2); the law itself gives 0.49 at
+AI 0.147, 0.93 at AI 0.274 and 0.07 at AI 0.081.
 
 **Orders of magnitude.** The transition is sharp: the median goes from
-0.07 at AI 0.1 to 0.99 at AI 0.5. Within one bin the cells still differ
-a lot (at AI 0.12 a quarter are under 3 %, a quarter over 56 %): the
-law is the typical land, not one place. The fit, its
+near 0 at AI 0.08 to 0.9 at AI 0.27. Within one bin the cells still
+differ a lot: the law is the typical land, not one place. The fit, its
 figure and the scripts that reproduce it are in study 50.
+
+**Limits of the PET.** No advection or vapour-pressure-deficit term:
+the dry air of a hot desert adds nothing, so hot deserts are capped near
+1550 mm a year (they stay in the bins where $f_w \approx 0$). The fit
+used CERES's observed $A$, not the engine's own $A$ for a reference
+Earth (not compared); CERES covers 2001–2024 and WorldClim 1970–2000.
+$p_s$ is uniform over the map: the pressure does not fall with height.
 
 ### When land turned green
 
@@ -318,11 +381,14 @@ published value was found; its `Calibration:` doc comment points here
    NDVI and phytomass against SWI, no cover), Raynolds et al. 2006
    (NDVI per subzone, phytomass), Raynolds et al. 2008 (paywalled, not
    read). Not found: a continuous relation of vascular cover to SWI.
-6. **The water-limit law** ($f_w$: `AI_HALF` and `AI_SLOPE` in
-   `science::surface::vegetation`):
-   fitted by the project on the Copernicus land cover and WorldClim, as
-   described in
-   [Plants against drought](#plants-against-drought). Searched: Berdugo
+6. **The water-limit law** ($f_w$: `AI_HALF` = 0.148 and `AI_SLOPE` =
+   4.19 in `science::surface::vegetation`): fitted by the project on the
+   Copernicus land cover and WorldClim, with AI from the engine's PET
+   and Earth's $A$ from CERES EBAF-TOA Ed4.2.1 × 0.500, least squares
+   on the medians of 26 log bins, as described in
+   [Plants against drought](#plants-against-drought) (refit on
+   2026-12-04, issue 933, from 0.157 and 4.06 with Thornthwaite's PET).
+   Searched: Berdugo
    et al. 2020 and 2022, Sankaran et al. 2005, Good & Caylor 2011,
    Hirota et al. 2011, Staver et al. 2011, Donohue's foliage-cover
    equation, Eagleson. Not found: a global law of cover against
@@ -405,9 +471,10 @@ The map stores one material per cell, the dominant one:
   order of filling are salt, over the share $A_L/A_B$ of the basin's
   area given above, with α = 0.13, the Great Salt Lake's value (a
   calibration). Salt lakes and playas are one class: the map has no
-  lake layer. E is Thornthwaite's PET (the vegetation's formula)
-  averaged over the basin by area, and P the basin's mean
-  precipitation;
+  lake layer. E is the potential evaporation of
+  [Plants against drought](#plants-against-drought) (the vegetation's,
+  the same annual value per cell) averaged over the basin by area, and
+  P the basin's mean precipitation;
 - **soil** on the rest of the land of a world with a water cycle.
 
 Ice has the first claim, then salt, then rock; a world with no water
@@ -426,8 +493,8 @@ $$
 f = \min(f_w, f_c)
 $$
 
-- $f_w$ is the fitted law above, AI from Thornthwaite's PET with the
-  same constants as the fit (32.24 in Willmott's hot branch). Above
+- $f_w$ is the fitted law above, AI from the engine's PET as in the
+  fit. Above
   AI ≈ 3 the Earth data dip (cold, high cells) but the law keeps rising
   to 1.
 - $f_c$ runs straight between the middles of the CAVM subzones:
@@ -451,18 +518,16 @@ nothing changes.
 - **Plants arrive early.** Modern starts at 4.0 Gyr, about 570 million
   years ago on Earth's clock, while land plants came 515 to 470 million
   years ago. A world just past 4.0 Gyr is green before Earth was.
-- **Thornthwaite on another planet.** A year is read as 12 steps of
-  P/12; the heat index is summed over those 12 steps, and the day
-  length comes from the solar declination at the step's middle on a
-  circular orbit (a shortcut: the climate's own seasons would carry the
-  eccentricity and the perihelion).
+- **Earth's PET on another planet.** A year is read as 12 steps of
+  P/12, and $A$ keeps Earth's ratio of available energy to absorbed
+  sunlight (study 44 § 1); $f_w$ is fitted on Earth's $A$ from CERES,
+  not on the engine's own reference Earth.
 - **No crusts.** Microbial and lichen crusts are not mapped, at any
   stage.
 - **Evaporation of a basin.** The map has no evaporation of open water
-  per cell, so a basin's E is its Thornthwaite PET, the loss of a
-  vegetated surface rather than a lake's. Thornthwaite's formula is said
-  to underestimate PET in arid climates (Aschonitis et al. 2022, seen in
-  a search excerpt), which would give fewer salt cells.
+  per cell, so a basin's E is its potential evaporation, without the
+  advection a desert lake gets: hot basins evaporate less than a real
+  lake would, which gives fewer salt cells.
 - **Moss counts on one side.** The land cover behind $f_w$ counts moss
   and lichen as vegetation; CAVM's cover is vascular plants. The fit
   keeps only cells too warm for that to matter.
@@ -524,6 +589,11 @@ Earth's, with no tolerance:
   [Excerpt](https://assets.cambridge.org/97811084/20884/excerpt/9781108420884_excerpt.pdf).
 - Lancaster, N., Helm, P. (2000). *Earth Surface Processes and
   Landforms*. [USGS record](https://pubs.usgs.gov/publication/70022901).
+- Loeb, N. G., et al. (2018). *Journal of Climate* 31, 895.
+  [doi:10.1175/JCLI-D-17-0208.1](https://doi.org/10.1175/JCLI-D-17-0208.1).
+  Data: CERES EBAF-TOA Ed4.2.1,
+  [doi:10.5067/TERRA-AQUA-NOAA20/CERES/EBAF_L3B004.2.1](https://doi.org/10.5067/TERRA-AQUA-NOAA20/CERES/EBAF_L3B004.2.1),
+  the obs4MIPs copy (rsdt, rsut).
 - McCabe, G. J., Markstrom, S. L. (2007). USGS Open-File Report
   2007-1088.
   [PDF](https://pubs.usgs.gov/of/2007/1088/pdf/of07-1088_508.pdf).
@@ -545,14 +615,23 @@ Earth's, with no tolerance:
   [doi:10.1594/PANGAEA.913152](https://doi.org/10.1594/PANGAEA.913152).
 - Sankaran, M., et al. (2005). *Nature* 438, 846.
   [PDF](https://researchspace.csir.co.za/bitstream/handle/10204/2072/sankaran_2005.pdf).
-- Thornthwaite, C. W. (1948) and Willmott, C. J., et al. (1985), as
-  given by Aschonitis et al. (2022); not read.
+- Siler, N., Roe, G. H., Armour, K. C., Feldl, N. (2018). *Climate
+  Dynamics* 52, 3983.
+  [doi:10.1007/s00382-018-4359-0](https://doi.org/10.1007/s00382-018-4359-0).
 - Strother, P. K., et al. (2011). *Nature* 473, 505.
   [doi:10.1038/nature09943](https://doi.org/10.1038/nature09943).
+- Thornthwaite, C. W. (1948). *Geographical Review* 38, 55.
+  [doi:10.2307/210739](https://doi.org/10.2307/210739); not read.
+- Thornthwaite, C. W., Mather, J. R. (1957). *Publications in
+  Climatology* 10(3), Table 5. University of Delaware.
 - Walker, D. A., et al. (2005). *Journal of Vegetation Science* 16, 267.
   [PDF](https://www.geobotany.uaf.edu/library/pubs/WalkerDA2005_jvs16_267.pdf).
 - Wang, J., et al. (2018). *Nature Geoscience* 11, 926.
   [PMC6267997](https://pmc.ncbi.nlm.nih.gov/articles/PMC6267997/).
+- Willmott, C. J., Rowe, C. M., Mintz, Y. (1985). *Journal of
+  Climatology* 5, 589.
+  [doi:10.1002/joc.3370050602](https://doi.org/10.1002/joc.3370050602);
+  read in the 1984 manuscript, NASA-CR-173289.
 - [Wiki study 50: surface layers of the map](https://github.com/cyboooooorg/map-generator/wiki/50-surface-layers).
 
 ## See also

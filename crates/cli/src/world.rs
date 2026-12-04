@@ -868,12 +868,11 @@ mod tests {
 
     #[test]
     fn a_hit_says_the_surface_notes_again() {
-        use science::units::{Day, Fraction, Radian};
+        use science::units::{Day, Fraction};
         let forcing = surface::Forcing {
             liquid: Some(LiquidKind::Water),
             plants: false,
             young_lava: Fraction::new(0.0).unwrap(),
-            obliquity: Radian(0.4),
             year: Day(365.25),
         };
         let mut world = rain_world(1e-5, true);

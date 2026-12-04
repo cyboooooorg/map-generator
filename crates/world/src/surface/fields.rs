@@ -1,15 +1,15 @@
 //! The stored surface fields.
 
 use science::constants::{JULIAN_YEAR_DAYS, ZERO_CELSIUS};
-use science::energy_balance::insolation::declination;
+use science::radiation::gases::PartialPressures;
 use science::surface::{
-    Material, SnowStep, daylight, heat_index, pet_mm, snow_year, summer_warmth, vegetation_cover,
+    Material, SnowStep, potential_mm, snow_year, summer_warmth, vegetation_cover,
 };
-use science::units::{Day, Metre, Radian, Second};
-use timeline::{Code, LiquidKind, SEASON_STEPS};
+use science::units::{Day, Kelvin, Metre, Pascal, Second, WattPerSquareMetre};
+use timeline::{Code, LiquidKind, SEASON_STEPS, ZONAL_BANDS};
 
 use super::{Forcing, SurfaceError, basins, notes, rock, salt};
-use crate::climate::{self, Rain, Steps};
+use crate::climate::{self, ClimateError, Rain, Steps, band_value};
 use crate::fields::{Field, FieldId, Storage, Values};
 use crate::grid::Grid;
 
@@ -55,9 +55,6 @@ pub fn liquid(forcing: &Forcing, sea: &[u8]) -> (FieldId, Field) {
     )
 }
 
-/// Definition: a step's midpoint is half a step after its start.
-const MIDPOINT: f64 = 0.5;
-
 /// The surface fields of a body and the notes of the layers left out.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Layers {
@@ -76,20 +73,56 @@ struct Year {
     swi: f64,
 }
 
-/// The snow year, the annual precipitation and evapotranspiration (mm)
-/// and the summer warmth of cell `k`, from its `celsius` steps and rain.
+/// What the potential evaporation of a cell reads of the climate: the
+/// surface pressure, the dry air and the available energy `A` of every
+/// band (W m⁻²) by step.
+struct Evaporation {
+    pressure: Pascal,
+    air: PartialPressures,
+    available: Vec<[f64; ZONAL_BANDS]>,
+}
+
+impl Evaporation {
+    /// The potential evaporation of a step of `seconds`, mm, at the
+    /// temperature `kelvin` and `x = sin φ`: [`potential_mm`] with `A`
+    /// read between band centres by [`band_value`] (as the rain is), the
+    /// same law and the same annual PET for the vegetation and the salt.
+    /// `None` where water has no boiling edge (under the triple-point
+    /// pressure) and the step is past `e_s = p_s`.
+    fn step(&self, step: usize, x: f64, kelvin: f64, seconds: f64) -> Option<f64> {
+        // Definition: `A ≥ 0` by the contract of `ZonalWater::available`;
+        // the linear extrapolation poleward of the outermost band centres
+        // can dip below 0 in polar night, and is held at 0 (as study 50's
+        // fit did).
+        let available = WattPerSquareMetre(band_value(&self.available[step], x).max(0.0));
+        potential_mm(Kelvin(kelvin), self.pressure, &self.air, available, seconds)
+    }
+}
+
+/// The snow year, the annual precipitation and potential evaporation
+/// (mm) and the summer warmth of cell `k` at `x = sin φ`, from its
+/// `kelvin` steps and rain.
+///
+/// # Errors
+///
+/// [`SurfaceError::NotFinite`] for a step temperature that is not
+/// finite; [`SurfaceError::NoEvaporationEdge`] where [`Evaporation::step`]
+/// has no value.
 fn year(
     forcing: &Forcing,
+    evaporation: &Evaporation,
     rain: &Rain,
     k: usize,
-    latitude: Radian,
-    celsius: &[f64],
-    declinations: &[Radian],
-) -> Year {
+    x: f64,
+    kelvin: &[f64],
+) -> Result<Year, SurfaceError> {
+    if let Some(step) = kelvin.iter().position(|t| !t.is_finite()) {
+        return Err(SurfaceError::NotFinite { cell: k, step });
+    }
+    let celsius: Vec<f64> = kelvin.iter().map(|t| t - ZERO_CELSIUS).collect();
     let window = Day(forcing.year.0.max(JULIAN_YEAR_DAYS));
     let days = Day(forcing.year.0 / SEASON_STEPS as f64);
     let seconds = Second::from(days).0;
-    let j = heat_index(celsius);
     let steps: Vec<SnowStep> = (0..SEASON_STEPS)
         .map(|s| SnowStep {
             celsius: celsius[s],
@@ -97,17 +130,20 @@ fn year(
             days,
         })
         .collect();
-    let pet = (0..SEASON_STEPS)
-        .map(|s| pet_mm(celsius[s], j, daylight(latitude, declinations[s]), days))
-        .sum();
+    let mut pet = 0.0;
+    for (s, &t) in kelvin.iter().enumerate() {
+        pet += evaporation
+            .step(s, x, t, seconds)
+            .ok_or(SurfaceError::NoEvaporationEdge { cell: k, step: s })?;
+    }
     let snow = snow_year(&steps, window);
-    Year {
+    Ok(Year {
         snow_days: snow.snow_days,
         perennial: snow.perennial,
         precipitation: steps.iter().map(|s| s.precipitation_mm).sum(),
         pet,
-        swi: summer_warmth(celsius, window),
-    }
+        swi: summer_warmth(&celsius, window),
+    })
 }
 
 /// The four surface fields of a body: the sea's liquid, the snow season,
@@ -120,7 +156,11 @@ fn year(
 ///
 /// # Errors
 ///
-/// [`SurfaceError::Climate`] for an ice edge this engine does not know.
+/// [`SurfaceError::Climate`] for an ice edge this engine does not know,
+/// or for `rain` on a climate that publishes no water cycle;
+/// [`SurfaceError::NotFinite`] for a land cell's step temperature that
+/// is not finite under the rain; [`SurfaceError::NoEvaporationEdge`]
+/// for a step past `e_s = p_s` under the triple-point pressure.
 ///
 /// # Panics
 ///
@@ -138,24 +178,33 @@ pub fn layers(
     cones: &[f32],
 ) -> Result<Layers, SurfaceError> {
     let n = grid.cell_count();
-    // shortcut: circular orbit for the day length, upgrade to the climate's
-    // Seasons (eccentricity, perihelion) if a W4 census shows it matters.
-    let declinations: Vec<Radian> = (0..SEASON_STEPS)
-        .map(|s| {
-            let lon = std::f64::consts::TAU * (s as f64 + MIDPOINT) / SEASON_STEPS as f64;
-            declination(forcing.obliquity, Radian(lon))
-        })
-        .collect();
+    let evaporation = match rain {
+        Some(_) => {
+            let water = climate.water.as_ref().ok_or(ClimateError::NoWaterCycle)?;
+            Some(Evaporation {
+                pressure: Pascal::from(climate.pressure),
+                air: climate.air.partial_pressures(),
+                available: (0..SEASON_STEPS)
+                    .map(|s| std::array::from_fn(|b| water.available(b, s).0))
+                    .collect(),
+            })
+        }
+        None => None,
+    };
     let years: Vec<Option<Year>> = (0..n)
         .map(|k| {
-            let rain = rain.filter(|_| sea[k] == 0)?;
-            let celsius: Vec<f64> = (0..SEASON_STEPS)
-                .map(|s| f64::from(steps.at(s, k)) - ZERO_CELSIUS)
+            let (Some(rain), Some(evaporation)) = (rain, &evaporation) else {
+                return Ok(None);
+            };
+            if sea[k] != 0 {
+                return Ok(None);
+            }
+            let kelvin: Vec<f64> = (0..SEASON_STEPS)
+                .map(|s| f64::from(steps.at(s, k)))
                 .collect();
-            let latitude = Radian(grid.point(k)[2].clamp(-1.0, 1.0).asin());
-            Some(year(forcing, rain, k, latitude, &celsius, &declinations))
+            year(forcing, evaporation, rain, k, grid.point(k)[2], &kelvin).map(Some)
         })
-        .collect();
+        .collect::<Result<_, SurfaceError>>()?;
     let per = |f: fn(&Year) -> f64| -> Vec<f32> {
         years
             .iter()
