@@ -238,6 +238,8 @@ pub struct WorldRun {
     /// stored); `world.climate.no-water-cycle` when the keyframe has no
     /// water cycle and `world.climate.precipitation-clamped: cells=…` when
     /// precipitation was clamped to the stored range. Empty otherwise.
+    /// A cache hit reads them back from the world's cache entry, where the
+    /// build that made the world stored them.
     pub notes: Vec<String>,
 }
 
@@ -313,13 +315,10 @@ where
         engine: timeline.engine,
         world: world::ENGINE_VERSION,
     };
-    let (world, world_cached, notes) = match WorldCache::get(store, &key)? {
-        Some(world) => {
-            let notes = world::cached_notes(state, &world)?;
-            (world, true, notes)
-        }
+    let ((world, notes), world_cached) = match WorldCache::get(store, &key)? {
+        Some(cached) => (cached, true),
         None => {
-            let (world, notes) = world::build(
+            let built = world::build(
                 state,
                 timeline.seed,
                 grid,
@@ -328,12 +327,14 @@ where
                 key.engine,
             )?;
             if request.store {
-                WorldCache::put(store, &key, &world)?;
+                WorldCache::put(store, &key, &built)?;
             }
             // The cache stores the fields quantised: export what a later
             // run will read back, so a hit and a miss write the same bytes.
-            let world = adapters::decode(&adapters::encode(&world))?;
-            (world, false, notes)
+            (
+                adapters::decode(&adapters::encode(&built.0, &built.1))?,
+                false,
+            )
         }
     };
     let evicted = store.evict(Engines {
@@ -344,6 +345,7 @@ where
     let exported = export(
         &request.out,
         &world,
+        &notes,
         id,
         &request.field,
         request.width,
@@ -487,7 +489,7 @@ mod tests {
         assert!(!first.timelines_cached && !first.world_cached);
         assert_eq!(first.system, first.key.system);
         let stored = WorldCache::get(&store, &first.key).unwrap().unwrap();
-        assert!(stored.field(&FieldId(Code::of(SEA))).is_some());
+        assert!(stored.0.field(&FieldId(Code::of(SEA))).is_some());
         let bytes = fs::read(&first.exported.png).unwrap();
 
         let second = run(
@@ -510,7 +512,7 @@ mod tests {
         let run = run(&store, &inputs(), &request, |_| timelines(false)).unwrap();
         assert_eq!(run.notes, ["world.climate.no-zonal-profile"]);
         let stored = WorldCache::get(&store, &run.key).unwrap().unwrap();
-        let codes: Vec<&str> = stored.fields().map(|(id, _)| id.0.as_str()).collect();
+        let codes: Vec<&str> = stored.0.fields().map(|(id, _)| id.0.as_str()).collect();
         assert_eq!(codes, [HEIGHT, SEA]);
         // A cache hit says it too.
         let again = super::run(
@@ -522,6 +524,31 @@ mod tests {
         .unwrap();
         assert!(again.world_cached);
         assert_eq!(again.notes, run.notes);
+    }
+
+    #[test]
+    fn a_cache_hit_reads_the_stored_notes_back() {
+        let dir = TempDir::new().unwrap();
+        let store = FsStore::new(dir.path().join("store"), u64::MAX);
+        let request = request(dir.path(), "c");
+        let first = run(&store, &inputs(), &request, |_| timelines(false)).unwrap();
+        // Notes the fixture cannot produce: a hit returns what was stored,
+        // never a guess from the stored fields.
+        let notes = vec![
+            "world.climate.temperature-out-of-range: cell=3, kelvin=5".to_string(),
+            "world.climate.precipitation-clamped: cells=12".to_string(),
+        ];
+        let (world, _) = WorldCache::get(&store, &first.key).unwrap().unwrap();
+        WorldCache::put(&store, &first.key, &(world, notes.clone())).unwrap();
+        let hit = super::run(
+            &store,
+            &inputs(),
+            &request,
+            |_| -> Result<_, ContractError> { panic!("cached") },
+        )
+        .unwrap();
+        assert!(hit.world_cached);
+        assert_eq!(hit.notes, notes);
     }
 
     #[test]

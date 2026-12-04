@@ -11,7 +11,7 @@ use timeline::{Code, Designation, EngineVersion, PlanetState, Seed};
 
 use crate::climate::{self, ClimateError, Forcing};
 use crate::relief::{self, HEIGHT, ReliefError, SEA};
-use crate::{ENGINE_VERSION, Field, FieldId, Grid, Storage, Values, World, WorldError};
+use crate::{ENGINE_VERSION, Field, FieldId, Grid, Values, World, WorldError};
 
 /// Why a world could not be built; it displays the inner error's code.
 #[derive(Clone, Debug, PartialEq)]
@@ -89,43 +89,6 @@ pub fn build(
     Ok((world, notes))
 }
 
-/// The notes of a world read back from a cache, said again: the zonal
-/// note, then, for a world without its mean temperature (whose
-/// temperatures left the stored range), the climate re-run on its stored
-/// relief, or else [`hit_notes`]'s guess from the stored precipitation.
-///
-/// Removed by #893, which stores the notes with the world.
-///
-/// # Errors
-///
-/// [`BuildError::Climate`] for an unknown gas or ice edge.
-pub fn cached_notes(state: &PlanetState, world: &World) -> Result<Vec<String>, BuildError> {
-    let forcing = Forcing::read(state);
-    let mut notes = zonal_note(&forcing);
-    if let (Ok(forcing), None) = (&forcing, world.field(&FieldId(Code::of(climate::MEAN)))) {
-        let (height, sea) = (
-            world.field(&FieldId(Code::of(HEIGHT))),
-            world.field(&FieldId(Code::of(SEA))),
-        );
-        if let (Some(height), Some(sea)) = (height, sea) {
-            notes.extend(
-                climate_outcome(
-                    Ok(forcing.clone()),
-                    world.grid(),
-                    radius(state),
-                    &height.values,
-                    &sea.values,
-                    *state.orbit.period.value(),
-                )?
-                .1,
-            );
-        }
-    } else {
-        notes.extend(hit_notes(forcing.is_ok(), world));
-    }
-    Ok(notes)
-}
-
 fn radius(state: &PlanetState) -> Metre {
     Metre::from(*state.bulk.radius.value())
 }
@@ -201,35 +164,6 @@ fn climate_outcome(
         }
     }
     Ok((fields, notes))
-}
-
-/// The notes a cache hit says again about a world that holds its mean
-/// temperature (a world without it is re-run whole): `no-water-cycle`
-/// when the keyframe's forcing was read (`forcing_read`) and the world has
-/// no precipitation, `precipitation-clamped` when its wettest step sits at
-/// the top of the stored range (the cells there, within half a storage
-/// step, were clamped).
-fn hit_notes(forcing_read: bool, world: &World) -> Vec<String> {
-    let mut notes = Vec::new();
-    if !forcing_read {
-        return notes;
-    }
-    if world
-        .field(&FieldId(Code::of(climate::PRECIPITATION_MEAN)))
-        .is_none()
-    {
-        notes.push(ClimateError::NoWaterCycle.to_string());
-    }
-    if let Some(wettest) = world.field(&FieldId(Code::of(climate::PRECIPITATION_WETTEST))) {
-        let (low, top) = climate::PRECIPITATION_RANGE;
-        let cells = (0..wettest.values.len())
-            .filter(|&k| Storage::is_stored_at_top(low, top, wettest.values.get_f32(k)))
-            .count();
-        if cells > 0 {
-            notes.push(ClimateError::PrecipitationClamped { cells }.to_string());
-        }
-    }
-    notes
 }
 
 #[cfg(test)]

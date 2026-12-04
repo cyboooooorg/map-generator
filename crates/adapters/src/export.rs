@@ -56,7 +56,8 @@ impl From<WorldError> for ExportError {
     }
 }
 
-/// Writes `world` of system `system` and the PNG of `field` (`width`
+/// Writes `world` of system `system` with its `notes` (one MGWORLD file)
+/// and the PNG of `field` (`width`
 /// pixels wide, coloured through `ramp`) under `out`, creating it when
 /// missing. The names carry the body, the first 8 hex digits of the
 /// system's id, the grid's subdivision count and the keyframe
@@ -76,6 +77,7 @@ impl From<WorldError> for ExportError {
 pub fn export(
     out: &Path,
     world: &World,
+    notes: &[String],
     system: SystemId,
     field: &FieldId,
     width: u32,
@@ -99,7 +101,7 @@ pub fn export(
     );
     let world_path = out.join(format!("{stem}.world"));
     let png_path = out.join(format!("{stem}-{}.png", field.0.as_str()));
-    write_atomic(&world_path, &encode(world))?;
+    write_atomic(&world_path, &encode(world, notes))?;
     write_atomic(&png_path, &encode_png(&raster, ramp))?;
     Ok(Exported {
         world: world_path,

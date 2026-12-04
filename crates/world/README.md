@@ -35,9 +35,9 @@ object.
   non-fatal outcomes (`world.climate.no-zonal-profile`,
   `.temperature-out-of-range`, `.no-water-cycle`, `.precipitation-clamped`),
   in that order. A caller (the CLI, later the server) adds only the cache,
-  the store and the export around it. `cached_notes(state, world)` says
-  those notes again for a world read back from a cache; #893 removes it
-  when it stores the notes with the world.
+  the store and the export around it, and stores the notes with the world
+  (the `MGWORLD` codec of `adapters`): nothing recomputes them on a cache
+  hit.
 
 ## Fixtures
 

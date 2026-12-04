@@ -41,10 +41,16 @@ leaves empty) and the cache entries of any system whose `inputs.json`
 no longer exists, so removing a system frees its caches at the next
 eviction.
 
-A `.world` file is the binary layout of `encode`/`decode` (see
-`src/world_codec.rs`): magic `MGWORLD2` (an `MGWORLD1` file is a miss),
-then the system and world engine versions, then the little-endian header
-and fields. A truncated, corrupt or mismatching file is a cache miss.
+A `.world` file is the binary layout of `encode(world, notes)` and
+`decode(bytes) -> (World, notes)` (see `src/world_codec.rs`): magic
+`MGWORLD3` (an `MGWORLD1` or `MGWORLD2` file is a miss, rebuilt and
+overwritten at the same path), then the system and world engine
+versions, then the little-endian header and fields, then the notes
+`world::build` returned with the world (each as the CLI prints it). The
+world cache stores the pair: `FsStore`'s `WorldCache::World` is
+`(world::World, Vec<String>)`, so a cache hit reads its notes back
+instead of recomputing them. A truncated, corrupt or mismatching file is
+a cache miss.
 A grid above `world::MAX_N` is refused on both sides: `put` errors and
 `decode` returns `Invalid`.
 
@@ -52,7 +58,7 @@ PNG projections: `encode_png(raster, ramp)` colours a `world::Raster`
 through a `Ramp` (linear stops, `Ramp::grey` for a grey scale; NaN is
 black) into the bytes of an 8-bit RGB PNG.
 
-Export: `export(out, world, system, field, width, ramp)` projects `field`
+Export: `export(out, world, notes, system, field, width, ramp)` projects `field`
 first (a missing field is `ExportError::World` and nothing is created),
 then writes `<out>/<slug>-<id8>-n<grid>-<keyframe>.world` (the codec
 bytes) and `<out>/<slug>-<id8>-n<grid>-<keyframe>-<field code>.png`
