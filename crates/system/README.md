@@ -135,12 +135,13 @@ Hadley edge and the evaporation and P - E by band and month, published as
 `e_s >= p_s` everywhere) and recorded as
 `planet.surface.zonal.water{,.hadley-edge,.hadley-edge.clamped,
 .hadley-edge.capped,.flux-equator,.surface-light,.efficiency,.available,
-.bounded,.capped,.clamped}`: one `.hadley-edge.clamped` node per input the
+.capped,.clamped}`: one `.hadley-edge.clamped` node per input the
 Hadley law clamped, `.hadley-edge.capped` when the pole capped it, and on
-every cycle `.bounded` (the number of band-steps where the ocean's
-divergence took all of `A`, bounded at 0), `.capped` (whether the
-evaporation cap scaled E) and `.clamped` (the number of band-months raised
-to P = 0).
+every cycle `.capped` (whether the evaporation cap scaled E) and
+`.clamped` (the number of band-months raised to P = 0). Since engine 18
+every cycle also has `.water.bounded` (the number of band-steps where the
+ocean's divergence took all of `A`, bounded at 0), a cause of
+`.available`.
 The flux equator's node holds the
 annual mean latitude, the trace having no list value.
 

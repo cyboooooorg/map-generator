@@ -27,7 +27,8 @@
 //! sourced, the Penman share carries the pressure by definition only; `A`
 //! keeps Earth's ratio of surface available energy to absorbed sunlight,
 //! with no downward longwave and no ocean storage, so a polar night
-//! evaporates nothing; the transport is the engine's dry-diffusive `F`;
+//! evaporates nothing on Earth (an ice-free polar-night band within the
+//! Hadley cell, where the ocean's transport converges, gets `A > 0`); the transport is the engine's dry-diffusive `F`;
 //! the ocean's share inside the Hadley cell leaves `A` only (Held 2001),
 //! none past it; land evaporates as the
 //! sea does; `σ_x` and `h_T` are Earth's, the width law one GCM's fit,
@@ -614,9 +615,10 @@ fn transport(inputs: &WaterInputs, step: usize) -> Step {
 /// 0)`: the divergence of the ocean's share of the transport
 /// (`ocean_transport`, the same in every step) leaves the energy the
 /// surface evaporates with, and `A` is bounded at 0 where it would pass
-/// it. `F_O` stays inside `F`, so `P − E` is unchanged. Then the cap: if the global annual `L⟨E⟩` passes
-/// `surface_light × insolation`, every `E` is scaled down to it; then the
-/// clamp: where `E + (P − E) < 0`, `E` is raised to `−(P − E)`.
+/// it. `F_O` stays inside `F`, so `P − E` is unchanged. Then the cap: if
+/// the global annual `L⟨E⟩` passes `surface_light × insolation`, every `E`
+/// is scaled down to it; then the clamp: where `E + (P − E) < 0`, `E` is
+/// raised to `−(P − E)`.
 ///
 /// `None` when no band in any step can hold water at the surface (`e_s ≥
 /// p_s` everywhere, no `η`): nothing evaporates and no cycle runs. `None`

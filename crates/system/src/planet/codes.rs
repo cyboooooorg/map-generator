@@ -475,8 +475,8 @@ pub(crate) const ZONAL_PROFILE: &str = "planet.surface.zonal.profile";
 /// P - E by band and month and the Hadley edge, from the seasonal
 /// profile, the surface pressure, the ocean share, the surface light, the
 /// Hadley edge, the flux equator (which shapes P - E through the Hadley
-/// weight), the efficiency, the available energy, and the cap and clamp
-/// nodes. Recorded for a planet whose surface has air over a water sea
+/// weight), the efficiency, the available energy, the bounded count, and
+/// the cap and clamp nodes. Recorded for a planet whose surface has air over a water sea
 /// where some band can evaporate.
 pub(crate) const ZONAL_WATER: &str = "planet.surface.zonal.water";
 /// The poleward edge of the Hadley cell, degrees

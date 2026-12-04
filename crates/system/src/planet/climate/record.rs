@@ -739,9 +739,14 @@ pub(crate) fn zonal(
 
 /// Records the water cycle's nodes: the Hadley edge (and a node for each
 /// input its fit clamped, and one when the pole capped it), the flux
-/// equator, the surface light, the efficiency, the available energy,
+/// equator, the surface light, the efficiency, how many band-steps the
+/// ocean's divergence bounded, the available energy,
 /// whether the evaporation cap acted and how many band-steps the clamp
-/// raised, then the cycle itself on all of them. `(efficiency, available, x0)` are the cycle's summaries, the
+/// raised, then the cycle itself on all of them. The `bounded` count has
+/// the profile, the Hadley edge, the ice edge, the pressure, the ocean
+/// share and the dry gases as causes; `available` has those and `bounded`
+/// too (the ocean's divergence and its bound leave it).
+/// `(efficiency, available, x0)` are the cycle's summaries, the
 /// sunlight-weighted mean `eta`, the global annual mean `A` in W m-2 and
 /// the annual mean of the flux equator's `x0 = sin(latitude)`.
 fn water_nodes(

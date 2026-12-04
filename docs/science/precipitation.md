@@ -145,7 +145,7 @@ Near the equator the ocean, not the air, carries most of the heat
 poleward. Trenberth & Caron (2001) find that "poleward ocean heat
 transports are dominant only between 0 and 17°N" (p. 3433); at 35°,
 near the peak of the total transport, the atmosphere carries 78 % of
-it in the north and 92 % in the south (p. 3441). Their world-ocean
+it in the north and 92 % in the south (pp. 3433 and 3441). Their world-ocean
 estimates at 24° N range "from 1.5 ± 0.3 PW … to 2.0 ± 0.3 PW"
 (p. 3439); the total peaks near 5.5 PW at 35° (Enderton & Marshall
 2009, p. 1593). Held (2001, p. 943) quotes Trenberth & Solomon (1994):
@@ -401,8 +401,12 @@ when nothing can evaporate, $e_s \ge p_s$ in every band and step.
    capacity of the dry air from the published gas weights, and the
    saturation curve and latent heat of `science::water`. $A$ follows the
    band's absorbed sunlight at the top of the atmosphere, the energy
-   balance's own insolation times its co-albedo; a band in polar night
-   has $A = 0$ and no evaporation. Where water cannot stay liquid at the
+   balance's own insolation times its co-albedo, less the divergence of
+   the ocean's share of the transport inside the Hadley cell and bounded
+   at 0, $A = \max(s \cdot \text{absorbed} - \nabla\!\cdot\!F_O, 0)$ (see
+   [The ocean's share of the transport](#the-oceans-share-of-the-transport));
+   a band in polar night has no absorbed sunlight and, on Earth, $A = 0$
+   and no evaporation. Where water cannot stay liquid at the
    surface ($e_s \ge p_s$, where $q^*$ has no value) there is no
    evaporation. The global rain is capped at $(1 - a) S_\text{sfc} / L$,
    with the engine's own surface share of the light.
@@ -751,7 +755,8 @@ Other checks (derived):
   in the engine (the share of the absorbed sunlight that is available at
   the surface, fitted with the ocean's share of the transport; see
   [Calibrations](#calibrations)), against the study's 0.510, which
-  gives 81.6 W m⁻² in the engine's model and not 80. The engine's 80 W m⁻² is asserted.
+  gives 81.6 W m⁻² in the engine's model and not 80. The engine's
+  80 W m⁻² is asserted.
 - **The Earth check, in the engine.** The study's script is lost. The
   engine reproduces the structure (the signs, the minima, no clamp) and,
   with $E$ converted at $L$(288 K) as the study did, the rows of the table
@@ -777,7 +782,9 @@ Other checks (derived):
   system the engine gives $\eta$ 0.719, $A$ 109.35 W m⁻² and 78.59 W m⁻²
   of evaporation (2.81 mm a day), a surface share of the light of 0.4966
   (the cap does not bind), $\Phi_w$ = 29.70° (the rotation clamp) and an
-  annual $x_0$ of 0.07°. These figures are those of engine 12, with #851's
+  annual $x_0$ of 0.07°. These figures are those of engine 12, from
+  before #937 and #943 (not re-measured: the page has no way to keep
+  them current), with #851's
   per-level sunlight (0.718, 109.29 W m⁻², 78.52 W m⁻² and 0.4962 before
   it); #852 will move them again, through the Bond albedo and the air's
   absorbed share of the light.
@@ -893,6 +900,8 @@ from 0.160 to 0.103 and the ratio to 0.88.
   where the observed ocean still carries 22 % of the total at 35° N.
 - **An annual mean.** $F_O$ is the same in every step, as Held's
   argument is.
+- **$\gamma$ takes $dh/dT$ at RH 0.8** (the engine's $h$), where Held's
+  Eq. 3 is at saturation.
 - **$\beta$ is an area share.** Held's $\beta$ is the share of the
   surface stress the ocean feels (70 % in his GCM, close to Earth's sea
   share of 0.7); the engine has no surface stress.
@@ -907,11 +916,17 @@ from 0.160 to 0.103 and the ratio to 0.88.
 
 **Not taken.** Held's share applied to the Hadley part $w F$ alone
 (he works in the tropics, where the eddies carry little): a weaker
-ocean, RMS 0.093. Merlis et al.'s ocean flux divergence (2013, Part II,
-Eq. 2, with $Q_0$ = 50 W m⁻² and $\varphi_0$ = 16°, p. 756–757), which
-"is inspired by reanalysis estimates": Earth's, prescribed, so not a law
-for another planet; kept as a check (RMS 0.080, ratio 0.64). Rose &
-Marshall's gyre law: its $m^{\ast}$ is tuned on Earth.
+ocean, RMS 0.093 (0.083 for the annual Held share on the flux's
+$w F$). The sensitivity runs of $\beta$ (study 53 § 4): $\beta$ = 0.3
+gives an Earth RMS of 0.069, $\beta$ = 0.1 gives 0.092, and a $\beta$
+recomputed at every step 0.081. The user decided that $\beta$ is the
+open-sea (area) share (2026-12-04): a better Earth RMS at $\beta$ = 0.3
+is no reason to take a value with no source. Merlis et al.'s ocean flux
+divergence (2013, Part II, Eq. 2, with $Q_0$ = 50 W m⁻² and
+$\varphi_0$ = 16°, p. 756–757), which "is inspired by reanalysis
+estimates": Earth's, prescribed, so not a law for another planet; kept as
+a check (RMS 0.080, ratio 0.64). Rose & Marshall's gyre law: its
+$m^{\ast}$ is tuned on Earth.
 
 ### Calibrations
 
@@ -934,7 +949,7 @@ numbers of the page are sourced, derived or definitions.
   kept to four decimals, 0.5015 (79.999 W m⁻²), the engine's
   `AVAILABLE_SHARE` since engine 18. With the evaporation limit of
   issue #937 as well, the fit gives 0.578693, 0.579 (80.024 W m⁻²);
-  That issue refits it again when it lands. It keeps Earth's ratio of surface
+  that issue refits it again when it lands. It keeps Earth's ratio of surface
   available energy to absorbed sunlight for every planet. *Searched and
   not found:* a law
   $P(T_s, S, p_s)$, in three passes; whether $R_s$ and $\kappa$ scale
@@ -1106,8 +1121,10 @@ and $k \le 0.337$.
   fitted) against Adler et al. A Budyko supply limit was set aside
   because its shape parameter has no source; it is left to a later issue
   (#824).
-- **A polar night evaporates nothing,** though the sea's stored heat does
-  on Earth; no source sets how much.
+- **A polar night evaporates nothing on Earth,** though the sea's stored
+  heat does; no source sets how much. On a planet whose Hadley cell
+  (`HADLEY_CAP`, 90°) reaches an ice-free polar-night band, $F_O$ can
+  converge there and give $A > 0$.
 - **The width law is one GCM's fit,** clamped to its range. Faster
   rotators than Earth get Earth's width, a Mars-like and a Venus-like
   planet sit at or past the clamps (the Mars-like case hits the pressure
@@ -1424,8 +1441,8 @@ Read levels are in the study's own list (study 44, Sources).
     3433–3443,
     [doi:10.1175/1520-0442(2001)014<3433:EOMAAO>2.0.CO;2](https://doi.org/10.1175/1520-0442(2001)014%3C3433:EOMAAO%3E2.0.CO;2).
     p. 3433: the ocean dominant from 0 to 17° N; p. 3439: the world
-    ocean at 24° N, 1.5–2.0 PW; p. 3441: 78 % and 92 % atmospheric at
-    35°.
+    ocean at 24° N, 1.5–2.0 PW; pp. 3433 (abstract) and 3441: 78 % and 92 %
+    atmospheric at 35°.
 59. Enderton, D. & Marshall, J. 2009, "Explorations of
     atmosphere–ocean–ice climates on an aquaplanet and their meridional
     energy transports", *Journal of the Atmospheric Sciences* 66,
