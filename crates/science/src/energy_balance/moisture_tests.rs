@@ -1372,3 +1372,96 @@ fn ocean_transport_on_a_wide_cell() {
     assert_eq!(ocean[0].0, 0.0);
     assert_eq!(ocean[ZONAL_EDGES - 1].0, 0.0);
 }
+
+/// Source: ice Ih at its normal melting point, 916.72 kg m⁻³, as
+/// `eos.rs` cites it (that constant is private to `eos`).
+const ICE_DENSITY: f64 = 916.72;
+
+/// Definition: the Martian solar day, s.
+const SOL: f64 = 88_775.244;
+
+/// Source: Wentz et al. 2007 (*Science* 317, 233), the mean ocean wind,
+/// m s⁻¹.
+const OCEAN_WIND: f64 = 8.0;
+
+/// Surface air density `p M_dry / (R T)` of the dry `air`, kg m⁻³.
+fn air_density(t: f64, p: f64, air: &PartialPressures) -> f64 {
+    let dry = PartialPressures { h2o: 0.0, ..*air };
+    p * dry.molar_mass() / (MOLAR_GAS_CONSTANT * t)
+}
+
+/// Source: Large & Yeager 2004, Eqs. 6a–b: `V = C_E U` at the mean wind.
+#[test]
+fn transfer_velocity_is_large_and_yeager() {
+    let u = OCEAN_WIND;
+    let c_d = (2.7 / u + 0.142 + u / 13.09) * 1e-3;
+    let c_e = 34.6 * c_d.sqrt() * 1e-3;
+    assert!((c_e * u - TRANSFER_VELOCITY).abs() < 5e-7);
+}
+
+#[test]
+fn the_limit_without_delta_t() {
+    let (t, p) = (288.0, ONE_ATM);
+    let q = Saturation::at(Kelvin(t), Pascal(p), &EARTH_DRY_AIR)
+        .expect("q")
+        .q;
+    let got = bulk_limit(Kelvin(t), Pascal(p), &EARTH_DRY_AIR, TRANSFER_VELOCITY, 0.0)
+        .expect("a limit")
+        .0;
+    let want =
+        air_density(t, p, &EARTH_DRY_AIR) * TRANSFER_VELOCITY * (1.0 - MOIST_RELATIVE_HUMIDITY) * q;
+    assert!(((got - want) / want).abs() < 1e-12, "{got} vs {want}");
+}
+
+#[test]
+fn the_limit_continues_past_boiling_at_the_surface() {
+    let p = ONE_ATM;
+    let dt = SURFACE_AIR_DIFFERENCE.0;
+    let e_s = |t: f64| vapour_saturation_bar_over(t, Condensate::at(t)) * PASCALS_PER_BAR;
+    let (mut lo, mut hi) = (370.0, 374.0);
+    for _ in 0..100 {
+        let mid = 0.5 * (lo + hi);
+        if e_s(mid + dt) < p {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    let tb = lo;
+    let limit = |t: f64| evaporation_limit(Kelvin(t), Pascal(p), &EARTH_DRY_AIR);
+    let q = Saturation::at(Kelvin(tb + 0.1), Pascal(p), &EARTH_DRY_AIR)
+        .expect("q")
+        .q;
+    let want = air_density(tb + 0.1, p, &EARTH_DRY_AIR)
+        * TRANSFER_VELOCITY
+        * (1.0 - MOIST_RELATIVE_HUMIDITY * q);
+    let got = limit(tb + 0.1).expect("a limit").0;
+    assert!(((got - want) / want).abs() < 1e-12, "{got} vs {want}");
+    let (a, b) = (
+        limit(tb - 1e-6).expect("below").0,
+        limit(tb + 1e-6).expect("above").0,
+    );
+    assert!(((a - b) / a).abs() < 1e-5, "{a} vs {b}");
+}
+
+#[test]
+fn mars_sublimation_is_bounded() {
+    let air = PartialPressures {
+        co2: 0.006,
+        ..PartialPressures::default()
+    };
+    let (t, p, a) = (Kelvin(210.0), Pascal(600.0), 55.0);
+    let micrometres = |flux: f64| flux * SOL / ICE_DENSITY * 1e6;
+    let eta = evaporation_efficiency(t, p, &air).expect("η");
+    let latent = Saturation::at(t, p, &air).expect("L").latent;
+    let penman = micrometres(eta * a / latent);
+    let limit = micrometres(evaporation_limit(t, p, &air).expect("a limit").0);
+    println!("Penman {penman:.1}, limit {limit:.2} µm of ice a sol");
+    println!(
+        "in water: {:.1} and {:.2} µm",
+        penman * ICE_DENSITY / 1000.0,
+        limit * ICE_DENSITY / 1000.0
+    );
+    assert!(penman > 62.0, "{penman}");
+    assert!(limit < 43.0, "{limit}");
+}

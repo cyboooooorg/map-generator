@@ -93,6 +93,17 @@ pub const AVAILABLE_SHARE: Fraction = match Fraction::new(0.5015) {
 /// `science::surface::RELATIVE_HUMIDITY`, the cloud model's 0.77).
 pub const MOIST_RELATIVE_HUMIDITY: f64 = 0.8;
 
+/// Source: Large & Yeager 2004 (NCAR/TN-460+STR), Eqs. 6a–b, `C_E = 34.6
+/// √C_D × 10⁻³` with `C_D = (2.7/U + 0.142 + U/13.09) × 10⁻³`, at `U` =
+/// 8 m s⁻¹, the mean ocean wind of Wentz et al. 2007 (*Science* 317,
+/// 233; 0.08 m s⁻¹ a decade being 1.0 %): `V = C_E U`, m s⁻¹.
+pub const TRANSFER_VELOCITY: f64 = 9.141e-3;
+
+/// Source: ICOADS Release 3 (Freeman et al. 2017, *Int. J. Climatol.*
+/// 37, 2211), 1° enhanced monthly summaries 2005–2014, the area-weighted
+/// mean of `T_s − T_a` (study 51 § 4, which holds the script).
+pub const SURFACE_AIR_DIFFERENCE: Kelvin = Kelvin(0.76);
+
 /// Calibration: Siler, Roe & Armour 2018's `h_T = 1.06 h`, the top of the
 /// Hadley cell's moist static energy, which "results in the best agreement
 /// with observed moisture transport" (p. 7484; study 44 § 2), taken at the
@@ -280,6 +291,46 @@ impl Saturation {
 /// p_s`: water cannot stay at the surface.
 pub fn evaporation_efficiency(t: Kelvin, pressure: Pascal, air: &PartialPressures) -> Option<f64> {
     Saturation::at(t, pressure, air).map(|s| 1.0 / (1.0 + s.cp / (s.alpha * s.latent * s.q)))
+}
+
+/// What the wind can carry away from a wet surface, kg m⁻² s⁻¹: the bulk
+/// formula `ρ_a V [q*(T̄ + ΔT) − RH q*(T̄)]` (Siler, Roe, Armour & Feldl
+/// 2018, Eq. 2; Richter & Xie 2008, Eq. 2), at the band temperature `t`
+/// under `pressure` of the dry `air`, `V` = [`TRANSFER_VELOCITY`] and `ΔT`
+/// = [`SURFACE_AIR_DIFFERENCE`]. Where `e_s(T̄ + ΔT)` reaches `p_s` the
+/// surface mixing ratio is 1, the form's own limit (study 51 § 7.5), so
+/// the limit goes on past the boiling of the warm skin. A mass flux: `L`
+/// cancels, so it holds over ice as over water. `None` where `e_s(T̄) ≥
+/// p_s`. `docs/science/precipitation.md`, "The limit at low pressure".
+pub fn evaporation_limit(
+    t: Kelvin,
+    pressure: Pascal,
+    air: &PartialPressures,
+) -> Option<KilogramPerSquareMetreSecond> {
+    bulk_limit(
+        t,
+        pressure,
+        air,
+        TRANSFER_VELOCITY,
+        SURFACE_AIR_DIFFERENCE.0,
+    )
+}
+
+/// [`evaporation_limit`] with its two constants given.
+fn bulk_limit(
+    t: Kelvin,
+    pressure: Pascal,
+    air: &PartialPressures,
+    velocity: f64,
+    difference: f64,
+) -> Option<KilogramPerSquareMetreSecond> {
+    let air_q = Saturation::at(t, pressure, air)?.q;
+    let surface_q = Saturation::at(Kelvin(t.0 + difference), pressure, air).map_or(1.0, |s| s.q);
+    let dry = PartialPressures { h2o: 0.0, ..*air };
+    let density = pressure.0 * dry.molar_mass() / (MOLAR_GAS_CONSTANT * t.0);
+    Some(KilogramPerSquareMetreSecond(
+        density * velocity * (surface_q - MOIST_RELATIVE_HUMIDITY * air_q),
+    ))
 }
 
 /// The atmosphere's share of the Hadley cell's poleward energy transport
