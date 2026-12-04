@@ -192,6 +192,40 @@ world without a water cycle has no class. The class is the one of
 `science::koppen::classify` on the unclamped values. See [the climate
 class page](../../docs/science/climate-classes.md#in-the-map).
 
+## Surface
+
+`surface::layers` lays what lies on the ground and in the sea of each
+cell (W4b, engine 8). It reads `surface::Forcing::read(state)` (the sea's
+liquid, `SurfaceLiquid.kind`; the life, plants only under a `Modern`
+biosphere; the terrain units, whose share renewed by lava younger than
+0.75 Gyr becomes rock; the orbital period, the snow's window), the
+climate's forcing (the season steps, the rain, the ice edge, the surface
+pressure `p_s`, the dry air and the available energy
+`ZonalWater::available` of every band and step), the relief's height and
+sea mask, and the cones. It stores four fields:
+
+| Code | Values | Storage |
+| --- | --- | --- |
+| `surface.liquid` | 0 land, 1 water, 2 hydrocarbons, 3 nitrogen, 4 lava, `u8` | exact, categorical |
+| `surface.snow-season` | Days a year under snow, `f32` | exact |
+| `surface.material` | 0 sea, 1 ice, 2 regolith, 3 rock, 4 soil, 5 salt, 6 sand, `u8` | exact, categorical |
+| `surface.vegetation` | Cover, 0 to 1, `f32` | `u16` over 0 to 1 |
+
+The snow season and the vegetation need a water cycle (the vegetation
+also plants); with one, the material is ice, salt, rock or soil;
+without one, ice inside the ice edge, then rock or regolith. A body
+with no zonal climate stores the liquid only.
+The vegetation's aridity reads the potential evaporation
+`science::surface::potential_mm`, the climate engine's `η A / L` at the
+cell's step temperature, with `A` read between band centres and held at
+0 or more; past the edge `e_s = p_s` (the boiling point, or the frost
+point under water's triple-point pressure) `η` holds its edge value,
+computed once per world. Two notes leave the layers laid:
+`world.surface.no-plants` (a water cycle without plants) and
+`world.surface.no-outlet` (a water cycle with no water sea for the
+rivers). See [the surface layers
+page](../../docs/science/surface-layers.md#in-the-app).
+
 ## Error codes
 
 `WorldError` and `ReliefError` display a code with named parameters
