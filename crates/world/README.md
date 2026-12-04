@@ -29,6 +29,15 @@ object.
 - `relief::generate(state, seed, grid)`: a `Relief` with the height field
   `relief.height` of one body, in metres **above sea level**, and its sea
   mask `relief.sea` (see below).
+- `build(state, seed, grid, body, keyframe, engine)`: the whole flow of
+  one planet keyframe to its `World` (the relief, then the climate steps,
+  seasonal fields, precipitation and class) and its notes: the codes of
+  non-fatal outcomes (`world.climate.no-zonal-profile`,
+  `.temperature-out-of-range`, `.no-water-cycle`, `.precipitation-clamped`),
+  in that order. A caller (the CLI, later the server) adds only the cache,
+  the store and the export around it. `cached_notes(state, world)` says
+  those notes again for a world read back from a cache; #893 removes it
+  when it stores the notes with the world.
 
 ## Fixtures
 
@@ -171,15 +180,15 @@ rest:
 | `climate.koppen` | Köppen-Geiger class, 1 to 30, 0 on the sea, `u8` |
 
 A step temperature outside 20 to 4300 K is
-`ClimateError::TemperatureOutOfRange`, never clamped; the CLI reports it
-as a note and keeps the relief. See [the surface temperature
+`ClimateError::TemperatureOutOfRange`, never clamped; `build` keeps the
+relief and returns it as a note. See [the surface temperature
 page](../../docs/science/surface-temperature.md#the-stored-range).
 
 The precipitation range tops at the wettest calendar month on record,
 9300 mm at Cherrapunji, July 1861 (WMO-No. 168), as a flux: 65 535 steps
 over it. A value past the top is clamped to it, and
 `precipitation_fields` returns the number of cells where that happened
-(`ClimateError::PrecipitationClamped`, which the CLI reports as a note).
+(`ClimateError::PrecipitationClamped`, which `build` returns as a note).
 
 `ENGINE_VERSION` is 7: it stores the seasonal statistics and the
 Köppen-Geiger class (3 added the temperature statistics and the sea ice,
@@ -192,8 +201,9 @@ class page](../../docs/science/climate-classes.md#in-the-map).
 
 ## Error codes
 
-`WorldError` and `ReliefError` display a code with named parameters
-([format](../timeline/README.md#error-codes)).
+`WorldError`, `ReliefError` and `ClimateError` display a code with named
+parameters ([format](../timeline/README.md#error-codes)). `BuildError`,
+the error of `build`, displays the code of the error it wraps.
 
 | Code | Parameters | When |
 | --- | --- | --- |
@@ -208,7 +218,7 @@ class page](../../docs/science/climate-classes.md#in-the-map).
 | `world.climate.unknown-ice-edge` | | The ice edge is of a kind the map does not know; fatal |
 | `world.climate.no-water-cycle` | | The keyframe publishes no water cycle, so no precipitation is laid |
 | `world.climate.precipitation-clamped` | `cells` | Precipitation was clamped to the stored range on this many cells |
-| `world.climate.temperature-out-of-range` | `cell`, `kelvin` | A cell's step temperature is outside 20 to 4300 K or not a number; the CLI keeps the relief and reports it as a note |
+| `world.climate.temperature-out-of-range` | `cell`, `kelvin` | A cell's step temperature is outside 20 to 4300 K or not a number; `build` keeps the relief and returns it as a note |
 
 ## Ports
 
