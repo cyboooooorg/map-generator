@@ -10,14 +10,14 @@ use super::climate::record::Climate;
 use super::codes;
 use super::heat::ICY_MIN_WATER;
 use super::interior::InteriorError;
+use super::regime::internal_flux;
 use science::classes::ICE_WORLD_MIN_OCEANS;
 use science::habitable::OCEAN_MASS;
-use science::relief::volcanoes::heat_flux;
 use science::surface_age::{
     EPISODIC_SURFACE_AGE, HEAT_PIPE_SURFACE_AGE, PLATES_SURFACE_AGE, ice_lid_age_share,
     liquid_cycle_age,
 };
-use science::units::{Fraction, Gyr, Metre, Watt};
+use science::units::{Fraction, Gyr};
 use timeline::{
     Code, LiquidKind, NodeId, Provenance, Renewal, TectonicRegime, Terrain, TerrainUnit, Trace,
 };
@@ -66,11 +66,13 @@ pub(crate) fn terrain(
     let mut age_from: Vec<NodeId> = Vec::new();
     let cycle = if regime == TectonicRegime::Stagnant {
         from.push(liquid_node(climate));
-        from.push(pressure.node());
         let cycles = matches!(
             liquid,
             Some(LiquidKind::Water | LiquidKind::Hydrocarbons | LiquidKind::Nitrogen)
         );
+        if cycles {
+            from.push(pressure.node());
+        }
         cycles
             .then(|| liquid_cycle_age(*pressure.value(), *age.value()))
             .flatten()
@@ -87,6 +89,8 @@ pub(crate) fn terrain(
             TectonicRegime::HeatPipe => (Renewal::HeatPipe, middle(HEAT_PIPE_SURFACE_AGE)),
             _ => {
                 let water = bare.drawn.water_fraction;
+                // The oceans as `classify` counts them (its ice world reads
+                // the same two thresholds).
                 let oceans = ground.water.inventory.value().0 / OCEAN_MASS.0;
                 from.extend([water.node(), ground.water.inventory.node()]);
                 let ice = water.value().get() >= ICY_MIN_WATER
@@ -95,14 +99,7 @@ pub(crate) fn terrain(
                 if ice {
                     let heat = &bare.heat;
                     let radius = bare.body.bulk().radius;
-                    let flux = heat_flux(
-                        Watt(
-                            heat.radiogenic.value().0
-                                + heat.tidal.value().0
-                                + heat.secular.value().0,
-                        ),
-                        Metre::from(*radius.value()),
-                    );
+                    let flux = internal_flux(heat, *radius.value());
                     age_from.extend([
                         heat.radiogenic.node(),
                         heat.tidal.node(),
