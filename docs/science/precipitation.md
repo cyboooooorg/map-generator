@@ -1060,6 +1060,16 @@ and $k \le 0.337$.
   ocean's part leaves the available energy, inside the Hadley cell
   only, and the moisture flux still partitions the whole $F$ (see
   [The ocean's share of the transport](#the-oceans-share-of-the-transport)).
+- **Two gross stabilities for one Hadley cell.** The ocean's share
+  takes Held's atmospheric stability $S_A = (dh/dT)\,\Delta T\,y^2$,
+  zero at the ITCZ, while the moisture flux takes the engine's own
+  $h_T - h$ (Siler et al.), 23.4 kJ/kg at the ITCZ and 50.8 kJ/kg at
+  30°, about twice Held's 0 and 23.9. With the engine's $h_T - h$ in
+  the partition the ocean never carries more than 27 %, never dominates
+  (observed: up to 17° N, Trenberth & Caron 2001), and the equatorial
+  minimum of $E$ is lost (shape RMS 0.101 against 0.079). The user kept
+  Held's form (2026-12-04, mapgen1's review); why the engine's
+  stability is so large at the equator is left to issue #947.
 - **Where $P$ is clamped to 0, the band's $E$ is raised** past the Penman
   share of its energy. It does not act on Earth's check, but it can lift
   the global rain past the cap on another planet. It also acts in a band
