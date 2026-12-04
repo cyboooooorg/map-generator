@@ -85,6 +85,7 @@ mod interior;
 mod life;
 mod regime;
 mod settled;
+mod terrain;
 mod volcanism;
 mod water;
 

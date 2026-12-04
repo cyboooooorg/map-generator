@@ -145,6 +145,20 @@ ocean's divergence took all of `A`, bounded at 0), a cause of
 The flux equator's node holds the
 annual mean latitude, the trace having no list value.
 
+Since engine 21 `state_of` publishes the surface's terrain
+(`planet::terrain`, `Surface::terrain`): one unit over the whole surface,
+what last renewed it and its age, recorded as
+`planet.terrain.{renewal,age,share}`. A liquid cycle under a stagnant lid
+(air of 0.01 bar or more over water, hydrocarbons or nitrogen) ages it by
+Titan's law; otherwise the regime does: plates at the ocean floor's mean
+64.2 Myr, episodic at the middle of Venus's 0.3 to 0.8 Ga, a heat pipe at
+the middle of Io's 0 to 1 Myr, and a stagnant lid at the planet's age,
+shortened over an ice crust by the ice lid's share of its internal heat
+flux (`science::surface_age`, [impact craters](../../docs/science/impact-craters.md#where-it-departs-from-the-science)).
+The volatile ice and the tidal episode of legacy's units are not ported
+yet: the first needs the climate's frost cover published, the second a
+moon (T2).
+
 `SystemError` (`error.rs`) is the error type of the engine, `non_exhaustive`;
 it wraps `ContractError` and the host errors of `science::stellar`.
 
@@ -178,8 +192,9 @@ variant that carries a
 - `INPUTS_SCHEMA` versions the shape of the stored `Inputs`. The inputs
   are the only stored truth.
 - `ENGINE_VERSION` (22 since the infrared lays an air's ozone on Earth's
-  global-mean shape, RFMIP's weighted sites, #878, 20 and 21 being held by #937
-  and #957; 19 since the water cycle's available energy loses the
+  global-mean shape, RFMIP's weighted sites, and the clouds' infrared emissivity
+  is refitted to 0.845 under it, #878; 21 since a planet's surface publishes
+  its terrain unit, #957, 20 being #937's; 19 since the water cycle's available energy loses the
   divergence of the ocean's share of the transport inside the Hadley cell and
   `AVAILABLE_SHARE` is refit to 0.5015, #943; 18 since the zonal water cycle
   publishes its available energy, #933; 17 since the clouds' infrared emissivity

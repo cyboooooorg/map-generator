@@ -20,6 +20,7 @@ use super::codes;
 use super::draws::{Drawn, LABELS, draw};
 use super::enveloped::Body;
 use super::settled::{Entry, Settled, after_boil, run, settled, settled_with, steam_world};
+use super::terrain::terrain;
 use super::tests::{
     EARTH, MARS, MERCURY, ReferenceBody, TITAN, VENUS, WET_VENUS, ancestry, derived_from,
     reference_trial, with_fluence,
@@ -38,7 +39,7 @@ use science::units::{
 use std::collections::BTreeSet;
 use timeline::{
     ClimateState, Code, Gas, LiquidKind, Material, NodeId, NodeValue, Origin, PlanetClass,
-    Provenance, Seed, Trace,
+    Provenance, Renewal, Seed, Trace,
 };
 
 /// Definition: the seed of the tests, whose snowball draw
@@ -355,6 +356,13 @@ fn mercury_sits_at_its_equilibrium_temperature() {
         (albedo(&mercury) - MERCURY_BOND).abs() <= MERCURY_BOND_WINDOW,
         "{c:?}"
     );
+    // A dry stagnant lid keeps its surface since its formation: Mercury's
+    // oldest terrains are about 4 Ga (Fassett 2016), the legacy's
+    // `mars_and_mercury_stay_old` bound.
+    let terrain = terrain(&mercury.bare, c, &mut trace).unwrap();
+    let unit = &terrain.units[0];
+    assert_eq!(*unit.renewal.value(), Renewal::Formation);
+    assert!(unit.age.value().0 >= 3.0, "{terrain:?}");
 }
 
 #[test]
@@ -380,6 +388,12 @@ fn titan_has_its_seas() {
     );
     assert_eq!(c.liquid.map(|l| *l.value()), Some(LiquidKind::Hydrocarbons));
     assert!(c.condensate.contains_key(&Gas::Ch4), "{c:?}");
+    // Its methane cycle renews its surface: Titan's crater retention age
+    // is 0.2 to 1 Ga (Neish & Lorenz 2012).
+    let terrain = terrain(&titan.bare, c, &mut trace).unwrap();
+    let unit = &terrain.units[0];
+    assert_eq!(*unit.renewal.value(), Renewal::LiquidCycle);
+    assert!((0.2..=1.0).contains(&unit.age.value().0), "{terrain:?}");
     // The air keeps at most what condense lets it keep at that
     // temperature, the inventory being the air the chain made.
     let inventory = ClimateInputs::of(&titan.bare, &rot, Bar(0.0)).unwrap().air;

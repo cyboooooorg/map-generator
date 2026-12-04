@@ -171,7 +171,7 @@ saturation allows at a temperature (nitrogen, methane and argon, in rounds
 since each raises the others' shares) and returns the condensate;
 `condensables` puts an inventory's three condensing gases over an air's
 others; `cold_trapped` caps an air's CO₂ and NH₃ at their frost pressures
-(the chain's cold trap). Values:
+(the chain's cold trap); `surface_age`: ages by renewal. Values:
 [planet atmospheres](../../docs/science/planet-atmospheres.md#climate-and-surface-liquid).
 
 ## Radiative balance
