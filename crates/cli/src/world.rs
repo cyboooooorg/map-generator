@@ -238,6 +238,8 @@ pub struct WorldRun {
     /// stored); `world.climate.no-water-cycle` when the keyframe has no
     /// water cycle and `world.climate.precipitation-clamped: cells=…` when
     /// precipitation was clamped to the stored range. Empty otherwise.
+    /// A cache hit reads them back from the world's cache entry, where the
+    /// build that made the world stored them.
     pub notes: Vec<String>,
 }
 
@@ -313,13 +315,10 @@ where
         engine: timeline.engine,
         world: world::ENGINE_VERSION,
     };
-    let (world, world_cached, notes) = match WorldCache::get(store, &key)? {
-        Some(world) => {
-            let notes = world::cached_notes(state, &world)?;
-            (world, true, notes)
-        }
+    let ((world, notes), world_cached) = match WorldCache::get(store, &key)? {
+        Some(cached) => (cached, true),
         None => {
-            let (world, notes) = world::build(
+            let built = world::build(
                 state,
                 timeline.seed,
                 grid,
@@ -328,12 +327,14 @@ where
                 key.engine,
             )?;
             if request.store {
-                WorldCache::put(store, &key, &world)?;
+                WorldCache::put(store, &key, &built)?;
             }
             // The cache stores the fields quantised: export what a later
             // run will read back, so a hit and a miss write the same bytes.
-            let world = adapters::decode(&adapters::encode(&world))?;
-            (world, false, notes)
+            (
+                adapters::decode(&adapters::encode(&built.0, &built.1))?,
+                false,
+            )
         }
     };
     let evicted = store.evict(Engines {
@@ -344,6 +345,7 @@ where
     let exported = export(
         &request.out,
         &world,
+        &notes,
         id,
         &request.field,
         request.width,
@@ -487,7 +489,7 @@ mod tests {
         assert!(!first.timelines_cached && !first.world_cached);
         assert_eq!(first.system, first.key.system);
         let stored = WorldCache::get(&store, &first.key).unwrap().unwrap();
-        assert!(stored.field(&FieldId(Code::of(SEA))).is_some());
+        assert!(stored.0.field(&FieldId(Code::of(SEA))).is_some());
         let bytes = fs::read(&first.exported.png).unwrap();
 
         let second = run(
@@ -510,7 +512,7 @@ mod tests {
         let run = run(&store, &inputs(), &request, |_| timelines(false)).unwrap();
         assert_eq!(run.notes, ["world.climate.no-zonal-profile"]);
         let stored = WorldCache::get(&store, &run.key).unwrap().unwrap();
-        let codes: Vec<&str> = stored.fields().map(|(id, _)| id.0.as_str()).collect();
+        let codes: Vec<&str> = stored.0.fields().map(|(id, _)| id.0.as_str()).collect();
         assert_eq!(codes, [HEIGHT, SEA]);
         // A cache hit says it too.
         let again = super::run(
@@ -522,6 +524,80 @@ mod tests {
         .unwrap();
         assert!(again.world_cached);
         assert_eq!(again.notes, run.notes);
+    }
+
+    /// The planet of [`timelines`] with a zonal climate far past the
+    /// stored ranges: 5000 K everywhere (above the 4300 K top) and an
+    /// evaporation of 1e-2 kg m⁻² s⁻¹ (about 26 000 mm a month, above the
+    /// 9300 mm top), so its build notes both.
+    fn hot_and_wet() -> Result<Vec<Timeline>, ContractError> {
+        use science::units::{Fraction, KilogramPerSquareMetreSecond, Radian};
+        use timeline::{
+            IceEdge, SEASON_STEPS, SeasonalProfile, ZONAL_BANDS, ZonalClimate, ZonalWater,
+        };
+        let mut trace = Trace::new();
+        let mut state = earth_like_fixture(&mut trace, 4.57);
+        let hot = vec![[Kelvin(5000.0); SEASON_STEPS]; ZONAL_BANDS];
+        let rows = |k: f64| vec![[KilogramPerSquareMetreSecond(k); SEASON_STEPS]; ZONAL_BANDS];
+        let zonal = ZonalClimate {
+            ice_edge: leaf(&mut trace, "zonal.ice-edge", IceEdge::None),
+            ice_share: leaf(&mut trace, "zonal.ice-share", Fraction::new(0.0).unwrap()),
+            profile: leaf(
+                &mut trace,
+                "zonal.profile",
+                SeasonalProfile::new(hot.clone(), hot)?,
+            ),
+            water: Some(leaf(
+                &mut trace,
+                "zonal.water",
+                ZonalWater::new(rows(1e-2), rows(0.0), Radian(0.4))?,
+            )),
+        };
+        state.surface.as_mut().expect("a surface").zonal = Some(zonal);
+        let keyframe = Keyframe::new(Gyr(4.57), BodyState::Planet(state), &trace)?;
+        Ok(vec![Timeline::new(
+            designation(1),
+            Seed::new(1),
+            ENGINE_VERSION,
+            Gyr(4.57),
+            vec![keyframe],
+        )?])
+    }
+
+    #[test]
+    fn a_cache_hit_gives_the_notes_of_the_miss() {
+        let dir = TempDir::new().unwrap();
+        let store = FsStore::new(dir.path().join("store"), u64::MAX);
+        let request = request(dir.path(), "c");
+        let miss = run(&store, &inputs(), &request, |_| hot_and_wet()).unwrap();
+        assert!(!miss.world_cached);
+        let prefixes = [
+            "world.climate.temperature-out-of-range: cell=",
+            "world.climate.precipitation-clamped: cells=",
+        ];
+        for prefix in prefixes {
+            assert!(
+                miss.notes.iter().any(|note| note.starts_with(prefix)),
+                "{prefix} in {:?}",
+                miss.notes
+            );
+        }
+        let hit = super::run(
+            &store,
+            &inputs(),
+            &request,
+            |_| -> Result<_, ContractError> { panic!("cached") },
+        )
+        .unwrap();
+        assert!(hit.world_cached);
+        assert_eq!(hit.notes, miss.notes);
+        // The exported file carries them too, the same bytes as the miss's.
+        let exported = adapters::decode(&fs::read(&hit.exported.world).unwrap()).unwrap();
+        assert_eq!(exported.1, miss.notes);
+        assert_eq!(
+            fs::read(&hit.exported.world).unwrap(),
+            fs::read(&miss.exported.world).unwrap()
+        );
     }
 
     #[test]

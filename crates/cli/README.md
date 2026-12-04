@@ -182,8 +182,9 @@ until the cache fits the budget.
 
 The command builds the world with `world::build` (see the [world
 crate](../world/README.md)) and only adds the store, the caches, the
-eviction and the export around it. A cache hit reads its notes from
-`world::cached_notes` until #893 stores them with the world.
+eviction and the export around it. The notes `world::build` returns are
+stored with the world in its cache entry (and in the exported `.world`):
+a cache hit prints them as read back, never recomputed.
 
 A store under the old default (`map-generator-store` in the working
 directory) is not moved: pass `--root map-generator-store` to keep using
@@ -202,7 +203,7 @@ It prints a JSON summary on stdout:
 | `evicted` | How many cache entries the eviction removed |
 | `world`, `png` | The files written |
 | `ramp` | The PNG's legend: the stops of its colour ramp, each `[value, [r, g, b]]` in the field's unit (kelvin for a temperature), linear between stops and clamped at the ends |
-| `notes` | Codes of non-fatal outcomes, empty when none: `world.climate.no-zonal-profile` when the body has no zonal climate (a tidally locked rotator; a body with no surface fails earlier with `world.relief.no-surface`), so the world holds the relief only and a `climate.*` `--field` is refused; `world.climate.temperature-out-of-range: cell=…, kelvin=…` when a step temperature leaves the stored 20 to 4300 K range (a runaway greenhouse past the hottest published surface) or is not a number, with the same outcome: the relief is kept, no temperature field is stored; `world.climate.no-water-cycle` when the keyframe carries no water cycle, so no precipitation field is stored (the temperature fields are); `world.climate.precipitation-clamped: cells=…` when a step's precipitation passed the stored range's top (9300 mm a month) and was clamped to it. The precipitation fields are stored even when the temperature left its range. A cache hit repeats the notes |
+| `notes` | Codes of non-fatal outcomes, empty when none: `world.climate.no-zonal-profile` when the body has no zonal climate (a tidally locked rotator; a body with no surface fails earlier with `world.relief.no-surface`), so the world holds the relief only and a `climate.*` `--field` is refused; `world.climate.temperature-out-of-range: cell=…, kelvin=…` when a step temperature leaves the stored 20 to 4300 K range (a runaway greenhouse past the hottest published surface) or is not a number, with the same outcome: the relief is kept, no temperature field is stored; `world.climate.no-water-cycle` when the keyframe carries no water cycle, so no precipitation field is stored (the temperature fields are); `world.climate.precipitation-clamped: cells=…` when a step's precipitation passed the stored range's top (9300 mm a month) and was clamped to it. The precipitation fields are stored even when the temperature left its range. A cache hit prints the notes stored with the world, the same as the run that built it |
 
 Map planet c of seed 15, which has surface water with engine 4:
 
