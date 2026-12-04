@@ -179,7 +179,11 @@ prediction is that the atmosphere transports 3/13 ≈ 23% and the oceans
 lost the symbols of its equations: they were reconstructed from his
 steps ($S_A = c_p (\Gamma_d/\Gamma_m)\,\Delta T\,y^2$, Eq. 6; $S_O =
 c_O \Delta T\,(1 + y - 2y^2)/3$, Eq. 9; $f_A = S_A/(S_A + \beta S_O)$)
-and checked against his 3/13 at $y = 1/3$ with $\gamma = 1$. He calls
+and checked against his 3/13 at $y = 1/3$ with $\gamma = 1$; an
+independent derivation from his assumptions (uniform subsidence $V = 1 -
+y$, subducted water returning at the mean temperature poleward of $y$,
+$T_s = T_0 - \Delta T\,y^2$) gives the same $S_O$ and Eq. 12 exactly
+(review of study 53, 2026-12-04). He calls
 it "a framework for discussion and analysis rather than … a convincing
 theory for the partitioning of the flux" (p. 947), and it is an annual
 mean: "the partitioning of the seasonally or interannually varying
@@ -826,13 +830,14 @@ taken over the band in $x$ like the water flux's, bounded below at 0
 (user's decision, 2026-12-04; no source covers it): where the ocean
 would bring more heat than the band's share of the sunlight, the band
 evaporates nothing from energy and the existing clamp keeps $P \ge 0$.
-It never binds on Earth. $P - E$ does not
-change: in Held's reading the ocean's cell rides on the Hadley cell's
-own mass flux, so the air still carries the same mass and the same
-vapour; taking $F_O$ out of the Hadley flux instead dries the ITCZ
-($P - E$ at 2° from +0.54 to −1.67 mm a day), the wrong sign. The band
-temperatures do not change either: they already come from the fitted
-total $F$.
+It never binds on Earth. $P - E$ does not change, a departure from
+Held: in his model the two cells share one mass flux, $V = F/(S_A +
+\beta S_O)$, so the air's moisture transport falls with its share
+$f_A$; in the engine that dries the ITCZ ($P - E$ at 2° from +0.54 to
+−1.67 mm a day), the wrong sign. The engine keeps its $P - E$ because
+its total $F$ is low (3.50 PW at 30° against 5.5 PW observed at 35°)
+and its $P - E$ is what study 44 calibrated. The band temperatures do
+not change either: they already come from the fitted total $F$.
 
 **On Earth** ($\Phi_w$ = 30°, sea 0.7, the ice edge at $x_s$ = 0.893,
 so no ice inside the cell; derived):
@@ -893,9 +898,11 @@ from 0.160 to 0.103 and the ratio to 0.88.
 - **Held's own caveat:** a framework rather than a theory (p. 947).
 - **The ocean's heat is not fed back** into the sea's column or its
   temperatures: only $A$ moves.
-- **$A$ could fall below zero** where the divergence exceeds $s$ times
-  the absorbed sunlight. Not on Earth (no band-step does); the engine
-  will have to say what happens there.
+- **$P - E$ keeps the whole $F$** where Held's shared mass flux would
+  scale the air's moisture transport by $f_A$ (above).
+- **$A$ is bounded at 0** where the divergence exceeds $s$ times the
+  absorbed sunlight (user's decision, no source). Not on Earth (no
+  band-step does).
 
 **Not taken.** Held's share applied to the Hadley part $w F$ alone
 (he works in the tropics, where the eddies carry little): a weaker
