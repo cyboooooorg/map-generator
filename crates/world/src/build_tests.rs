@@ -57,11 +57,19 @@ fn a_temperature_outside_the_stored_range_keeps_the_relief_and_says_so() {
 /// `uniform_forcing` with a water cycle evaporating `flux` kg m-2 s-1
 /// everywhere and no net transport, so that the rain is `flux`.
 fn wet_forcing(flux: f64) -> Forcing {
-    use science::units::{KilogramPerSquareMetreSecond, Radian};
+    use science::units::{KilogramPerSquareMetreSecond, Radian, WattPerSquareMetre};
     use timeline::{SEASON_STEPS, ZONAL_BANDS, ZonalWater};
     let rows = |k: f64| vec![[KilogramPerSquareMetreSecond(k); SEASON_STEPS]; ZONAL_BANDS];
     let mut forcing = uniform_forcing(280.0, 285.0, 0.0065);
-    forcing.water = Some(ZonalWater::new(rows(flux), rows(0.0), Radian(0.4)).unwrap());
+    forcing.water = Some(
+        ZonalWater::new(
+            rows(flux),
+            rows(0.0),
+            vec![[WattPerSquareMetre(100.0); SEASON_STEPS]; ZONAL_BANDS],
+            Radian(0.4),
+        )
+        .unwrap(),
+    );
     forcing
 }
 

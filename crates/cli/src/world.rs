@@ -531,7 +531,7 @@ mod tests {
     /// evaporation of 1e-2 kg m⁻² s⁻¹ (about 26 000 mm a month, above the
     /// 9300 mm top), so its build notes both.
     fn hot_and_wet() -> Result<Vec<Timeline>, ContractError> {
-        use science::units::{Fraction, KilogramPerSquareMetreSecond, Radian};
+        use science::units::{Fraction, KilogramPerSquareMetreSecond, Radian, WattPerSquareMetre};
         use timeline::{
             IceEdge, SEASON_STEPS, SeasonalProfile, ZONAL_BANDS, ZonalClimate, ZonalWater,
         };
@@ -550,7 +550,12 @@ mod tests {
             water: Some(leaf(
                 &mut trace,
                 "zonal.water",
-                ZonalWater::new(rows(1e-2), rows(0.0), Radian(0.4))?,
+                ZonalWater::new(
+                    rows(1e-2),
+                    rows(0.0),
+                    vec![[WattPerSquareMetre(100.0); SEASON_STEPS]; ZONAL_BANDS],
+                    Radian(0.4),
+                )?,
             )),
         };
         state.surface.as_mut().expect("a surface").zonal = Some(zonal);
