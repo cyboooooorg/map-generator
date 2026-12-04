@@ -174,8 +174,14 @@ variant that carries a
 - `INPUTS_SCHEMA` versions the shape of the stored `Inputs`. The inputs
   are the only stored truth.
 - `ENGINE_VERSION` (17 since the zonal water cycle publishes its available
-  energy, #933; 13 since a layer cut from an equation of state names
-  its phase, a field of the timelines and no drawn value changed, #868;
+  energy, #933; 16 since the upper atmosphere's radiative-convective
+  equilibrium runs over the settled climate and the surface settles under
+  it, #852; 15 since a giant drawn in Jupiter masses turns into Earth
+  masses with science's ratio of the IAU mass parameters, 317.83, #920;
+  14 since the table of stellar spectra carries the ultraviolet measured
+  on nearby dwarfs and the measured Sun is TSIS-1 HSRS v2, #877; 13
+  since a layer cut from an equation of state names its phase, a field
+  of the timelines and no drawn value changed, #868;
   12 since the shortwave lays ozone in every layer of
   its column and refits the cloud albedo, its albedo lit by diffuse
   light and its new fluxes by a direct beam, #851; 11 since a planet's

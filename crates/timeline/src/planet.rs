@@ -590,9 +590,12 @@ impl ZonalWater {
     }
 
     /// The available energy A of `band`'s surface-energy budget at `step`,
-    /// before the global evaporation cap (Siler et al. 2018 Eq. 10; study
-    /// 44): it bounds the potential evaporation η·A/L. In W m⁻², never
-    /// below 0.
+    /// before the global evaporation cap (Siler, Roe, Armour & Feldl 2018,
+    /// Eq. 10; study 44): it bounds the potential evaporation η·A/L. It is
+    /// the calibrated share (`AVAILABLE_SHARE`, 0.500) of the band's
+    /// sunlight absorbed at the top of the atmosphere, standing for
+    /// R_s − G + κ (study 44 § 1), not the net surface radiation. In
+    /// W m⁻², never below 0.
     ///
     /// # Panics
     ///
@@ -830,6 +833,19 @@ mod tests {
                 available: 36
             })
         );
+        assert_eq!(
+            ZonalWater::new(
+                flux(ZONAL_BANDS, 3e-5),
+                flux(ZONAL_BANDS, 0.0),
+                avail(35, 1.0),
+                Radian(0.5)
+            ),
+            Err(ContractError::WaterBands {
+                evaporation: 36,
+                net: 36,
+                available: 35
+            })
+        );
         let short = serde_json::json!({
             "evaporation": flux(ZONAL_BANDS, 3e-5),
             "net": flux(ZONAL_BANDS - 1, 0.0),
@@ -868,6 +884,17 @@ mod tests {
                 flux(ZONAL_BANDS, 0.0),
                 avail(ZONAL_BANDS, 1.0),
                 Radian(f64::NAN)
+            ),
+            not_finite
+        );
+        let mut a = avail(ZONAL_BANDS, 1.0);
+        a[0][0] = WattPerSquareMetre(f64::NAN);
+        assert_eq!(
+            ZonalWater::new(
+                flux(ZONAL_BANDS, 1e-5),
+                flux(ZONAL_BANDS, 0.0),
+                a,
+                Radian(0.5)
             ),
             not_finite
         );
@@ -911,17 +938,6 @@ mod tests {
                 Radian(0.5)
             ),
             Err(ContractError::NegativeAvailable { band: 2, step: 5 })
-        );
-        let mut a = avail(ZONAL_BANDS, 1.0);
-        a[0][0] = WattPerSquareMetre(f64::NAN);
-        assert!(
-            ZonalWater::new(
-                flux(ZONAL_BANDS, 1e-5),
-                flux(ZONAL_BANDS, 0.0),
-                a,
-                Radian(0.5)
-            )
-            .is_err()
         );
     }
 

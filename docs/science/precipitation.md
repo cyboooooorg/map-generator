@@ -291,7 +291,10 @@ timeline publishes them, with the latitude of the Hadley cell's
 descending branch $\Phi_w$. It also publishes the available energy
 $A$ per band and step, before the global evaporation cap (Siler et al.
 2018 Eq. 10): $A$ bounds the potential evaporation $\eta A / L$, which
-the surface layers read as the potential evapotranspiration (#933).
+the surface layers will read as the potential evapotranspiration
+(W4b, issue 862). $A$ is the calibrated share (`AVAILABLE_SHARE`, 0.500) of the
+band's sunlight absorbed at the top of the atmosphere, standing for
+$R_s - G + \kappa$ (study 44 § 1), not the net surface radiation.
 The energy-flux equator $x_0$,
 where the energy flux $F$ changes sign (step 2 below), is not a timeline
 value: it
