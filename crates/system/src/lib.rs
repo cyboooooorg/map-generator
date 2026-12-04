@@ -2,8 +2,8 @@
 //! (a hierarchical tree of orbits, stars with phases, global climate,
 //! interiors, events) and publishes one timeline per body.
 //!
-//! Owns the request and archetype types (the inputs) and the
-//! `EnvironmentSource` port. Never depends on the map generator.
+//! Owns the request and archetype types (the inputs). Never depends on
+//! the map generator.
 
 mod archetype;
 mod draw;
@@ -73,6 +73,8 @@ use timeline::EngineVersion;
 /// (#920): its mass moves by 0.01 %.
 /// 16: the upper atmosphere's radiative-convective equilibrium runs over
 /// the settled climate and the surface settles under it (#852).
-/// 17: the zonal water cycle publishes its available energy, the
+/// 17: the clouds' infrared emissivity is refitted to 0.847 under the
+/// settled upper atmosphere (#916).
+/// 18: the zonal water cycle publishes its available energy, the
 /// published rows of the surface layers' potential evaporation (#933).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(17);
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(18);

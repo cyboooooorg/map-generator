@@ -212,8 +212,8 @@ class page](../../docs/science/climate-classes.md#in-the-map).
 
 ## Ports
 
-`TimelineSource` (read a body's keyframes and events up to a date) comes
-with W2; `ReliefSource` (imported relief) with track T9.
+None: the caller passes a body's state (`timeline::PlanetState`) in. An
+imported-relief port (`ReliefSource`) is planned with track T9.
 
 ## Dependencies
 

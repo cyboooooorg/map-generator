@@ -12,8 +12,8 @@ inputs' JSON, shown as 16 hex digits. Equal inputs give the same id, so
 a regeneration finds its caches. Inputs are hashed as given, defaults
 unresolved: `present: None` (draw the age) differs from a fixed date. A
 system's MGS number is not a key (it can collide). `StoredSystem` holds
-the id, the inputs, the engine version that first generated them and an
-optional name; a repository refuses an unknown inputs schema
+the id, the inputs and the engine version that first generated them; a
+repository refuses an unknown inputs schema
 (`CatalogueError::UnknownSchema`) and a record whose id is not the hash
 of its inputs (`CatalogueError::IdMismatch`), on `put` and on `get`.
 
@@ -29,7 +29,7 @@ of its inputs (`CatalogueError::IdMismatch`), on `put` and on `get`.
 
 ## Ports
 
-- `SystemRepository`: `put`, `get`, `list`, `remove` of stored systems.
+- `SystemRepository`: `put` and `get` of stored systems.
 - `TimelineCache`: the timelines of a system for an engine version.
 - `WorldCache`: a world by `WorldKey` (system, body, keyframe index, grid
   `n` after the cap, system engine version, world engine version). It

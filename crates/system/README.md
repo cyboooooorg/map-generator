@@ -173,8 +173,9 @@ variant that carries a
 
 - `INPUTS_SCHEMA` versions the shape of the stored `Inputs`. The inputs
   are the only stored truth.
-- `ENGINE_VERSION` (17 since the zonal water cycle publishes its available
-  energy, #933; 16 since the upper atmosphere's radiative-convective
+- `ENGINE_VERSION` (18 since the zonal water cycle publishes its available
+  energy, #933; 17 since the clouds' infrared emissivity is refitted to
+  0.847 under the settled upper atmosphere, #916; 16 since the upper atmosphere's radiative-convective
   equilibrium runs over the settled climate and the surface settles under
   it, #852; 15 since a giant drawn in Jupiter masses turns into Earth
   masses with science's ratio of the IAU mass parameters, 317.83, #920;
@@ -198,8 +199,9 @@ variant that carries a
 
 ## Ports
 
-`EnvironmentSource` (the galactic place and birth cluster) arrives with
-the external events track (T6, #608).
+None yet. A port for the galactic place and birth cluster
+(`EnvironmentSource`) is planned with the external events track
+(T6, #608).
 
 ## Dependencies
 

@@ -162,13 +162,6 @@ pub fn references() -> &'static [Reference] {
     })
 }
 
-/// The systems of [`reference_requests`], read from the one draw of
-/// [`references`].
-#[must_use]
-pub fn reference_systems() -> Vec<&'static Drawn> {
-    references().iter().map(|r| &r.drawn).collect()
-}
-
 fn real(value: f64) -> String {
     format!("{value:.8e}")
 }
