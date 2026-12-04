@@ -253,7 +253,8 @@ relation stops at 38.0 °C, and Willmott's quadratic (32.24 in the 1984
 manuscript) peaks at 37.49 °C and turns negative at 58.4 °C, which hot
 water worlds reach. Thornthwaite also underestimates PET in arid
 climates: its aridity index is 0.169 too high at non-humid stations
-against FAO Penman–Monteith (Aschonitis et al. 2022, Table 2). The
+against the ASCE-standardized Penman–Monteith (formerly FAO-56)
+(Aschonitis et al. 2022, Table 2). The
 engine law rises with temperature, is capped by the energy, and reads
 the pressure.
 
@@ -408,8 +409,9 @@ runoff, not on how long the snow lies.
 
 ## In the app
 
-The rules W4b (#862) implements, decided by the user on 2026-12-02 and
-2026-12-03 (study 50, § 8). The map stores four fields, laid by
+The rules W4b (#862) implements, decided on 2026-12-02 to 2026-12-04
+(study 50, § 8; the edge rule of "Plants against drought" is the main
+session's choice). The map stores four fields, laid by
 `world::surface::layers` (world engine 8):
 
 | Field | Code | Values | Stored |

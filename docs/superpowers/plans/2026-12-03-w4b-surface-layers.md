@@ -1,5 +1,8 @@
 # W4b Surface Layers Implementation Plan
 
+> **Superseded in part:** its Thornthwaite tasks were superseded on
+> 2026-12-04 by the climate engine's PET (commit 1b73b6eb, #933).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Four surface fields per cell (`surface.liquid`, `surface.snow-season`, `surface.material`, `surface.vegetation`) from the climate of W3/W4a and the timeline's state, with `world::ENGINE_VERSION` 8.

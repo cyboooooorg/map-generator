@@ -222,7 +222,9 @@ All from study 50 and the page; constants with their tags.
 - `world::ENGINE_VERSION` 7 → 8 ("8 = surface layers"). Cached worlds of
   engine 7 are evicted, never migrated.
 - The world codec already stores U8 categorical, F32 exact and U16
-  fields: no format change. No system engine change.
+  fields: no format change.
+- The system engine goes to 17 (from #934, merged into this branch:
+  `ZonalWater::available`), the world engine to 8.
 
 ## Tests
 
