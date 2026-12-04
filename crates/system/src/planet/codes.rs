@@ -516,8 +516,9 @@ pub(crate) const ZONAL_WATER_EFFICIENCY: &str = "planet.surface.zonal.water.effi
 /// profile, the Hadley edge, the ocean share, the ice edge, the surface
 /// pressure, the dry gases' weights and the bound.
 pub(crate) const ZONAL_WATER_AVAILABLE: &str = "planet.surface.zonal.water.available";
-/// The number of band-steps where the ocean's divergence passed the
-/// available share of the sunlight and `A` was bounded at 0, from the
+/// The number of band-steps that evaporate where the ocean's divergence
+/// passed the available share of the sunlight and `A` was bounded at 0
+/// (a band past boiling, where nothing evaporates, is not counted), from the
 /// seasonal profile, the Hadley edge, the ocean share, the ice edge, the
 /// surface pressure and the dry gases' weights. Recorded on every water
 /// cycle.

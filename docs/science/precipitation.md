@@ -912,7 +912,13 @@ from 0.160 to 0.103 and the ratio to 0.88.
   Eq. 3 is at saturation.
 - **$\beta$ is an area share.** Held's $\beta$ is the share of the
   surface stress the ocean feels (70 % in his GCM, close to Earth's sea
-  share of 0.7); the engine has no surface stress.
+  share of 0.7); the engine has no surface stress. At the equator's
+  edge $y = 0$, so $f_A = 0$ whatever $\beta$: any open sea, however
+  small, takes the whole annual $\bar F$ there, and the next edge
+  little of it. On a planet with a few per cent of sea and an annual
+  flux across the equator (an eccentric orbit), the two equatorial
+  bands get a large divergence, and $A$ there is bounded at 0 or
+  raised. That is Held's form, not a defect of the code.
 - **Held's own caveat:** a framework rather than a theory (p. 947).
 - **The ocean's heat is not fed back** into the sea's column or its
   temperatures: only $A$ moves.

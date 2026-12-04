@@ -390,8 +390,9 @@ pub struct Water {
     pub capped: bool,
     /// Band-steps where P was raised to 0.
     pub clamped: usize,
-    /// Band-steps where A was raised to 0 (the ocean's divergence passed
-    /// the available share of the absorbed sunlight).
+    /// Band-steps that evaporate (`η` has a value) where A was raised to 0
+    /// (the ocean's divergence passed the available share of the absorbed
+    /// sunlight).
     pub bounded: usize,
 }
 
@@ -678,12 +679,13 @@ pub fn water_cycle(inputs: &WaterInputs) -> Option<Water> {
         for s in 0..SEASON_STEPS {
             let t = Kelvin((1.0 - f_w) * profile.land[b][s].0 + f_w * profile.sea[b][s].0);
             let unbounded = inputs.available_share.get() * profile.absorbed[b][s].0 - divergence;
-            if unbounded < 0.0 {
-                bounded += 1;
-            }
             let a = unbounded.max(0.0);
             available[b][s] = WattPerSquareMetre(a);
             if let Some(eta) = evaporation_efficiency(t, inputs.pressure, inputs.air) {
+                // Counted only where the bound changes E.
+                if unbounded < 0.0 {
+                    bounded += 1;
+                }
                 evaporates = true;
                 efficiency[b][s] = eta;
                 evaporation[b][s] = KilogramPerSquareMetreSecond(eta * a / latent_heat(t));
