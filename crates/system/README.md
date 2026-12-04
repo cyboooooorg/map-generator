@@ -177,7 +177,9 @@ variant that carries a
 
 - `INPUTS_SCHEMA` versions the shape of the stored `Inputs`. The inputs
   are the only stored truth.
-- `ENGINE_VERSION` (19 since the water cycle's available energy loses the
+- `ENGINE_VERSION` (22 since the infrared lays an air's ozone on Earth's
+  global-mean shape, RFMIP's weighted sites, #878, 20 and 21 being held by #937
+  and #957; 19 since the water cycle's available energy loses the
   divergence of the ocean's share of the transport inside the Hadley cell and
   `AVAILABLE_SHARE` is refit to 0.5015, #943; 18 since the zonal water cycle
   publishes its available energy, #933; 17 since the clouds' infrared emissivity

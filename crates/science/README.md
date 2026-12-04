@@ -187,7 +187,7 @@ Earth's air and the runaway albedo. `science::snowball`:
 
 `science::radiation::column`: `outgoing_longwave` (a column's infrared: the
 lines of CO₂, water, methane, ozone and N₂O from `data/opacity.bin`, the ozone
-column laid out on Earth's AFGL shape, continua, pairs, clouds; past
+column laid out on Earth's global-mean shape, continua, pairs, clouds; past
 5000 cm⁻¹ CO₂'s and water's lines and continua from `data/shortwave.bin` to
 0.7 µm and Rayleigh scattering past it; the caller owns the `ColumnCache`) and
 `skin_temperature`; `radiation::clouds::cloud_cover`; `science::volatiles`: CO₂,

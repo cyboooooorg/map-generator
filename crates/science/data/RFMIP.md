@@ -210,12 +210,13 @@ weighted fluxes to four decimals.
   lowest at the file's lowest level, the air's); the ground grey, at the
   file's surface temperature and emissivity (0.98), reflecting the light
   of an air at its temperature (the column's test-only `Ground`, an
-  upper bound 0.0968 W/m² over the light the air sends down on the
+  upper bound 0.0956 W/m² over the light the air sends down on the
   field); N₂ the rest of the dry air, argon in its place;
   the experiment's N₂O as a share of the dry air at every level (the
   column's test-only `with_n2o`, since no air of the model holds N₂O);
   the ozone column integrated from the file and laid out on the app's
-  AFGL shape (`docs/science/ozone.md`, calibration 5); weighted over the
+  global-mean shape, itself this file's weighted mean since #878
+  (`docs/science/ozone.md`, calibration 5); weighted over the
   sites.
 
 ## How far it can be trusted

@@ -163,29 +163,33 @@ fn an_air_without_oxygen_holds_no_ozone() {
     }
 }
 
-/// Source: the ozone column of the U.S. Standard profile, 346 DU (study
-/// 34 integrated libRadtran's `afglus.dat`, `docs/science/ozone.md`,
-/// "Where ozone comes from"), at its surface, 1.013 bar.
-const AFGL_US_COLUMN: (f64, f64) = (1.013, 346.0);
+/// Source: the weighted ozone column of RFMIP's 100 present-day sites,
+/// 294.6 DU (Pincus et al. 2016, GMD 9, 3447; each site's column from
+/// `crates/science/data/rfmip-longwave.tsv`, weighted by its
+/// `profile_weight`, Wiki study 54 § 1), laid from [`GLOBAL_OZONE`]'s
+/// first row, 1.013 bar.
+const RFMIP_GLOBAL_COLUMN: (f64, f64) = (1.013, 294.6);
 
-/// Calibration: how far [`AFGL_US_OZONE`]'s own column (342.9 DU) may
-/// lie from [`AFGL_US_COLUMN`] (−0.89 %), relative: 1 %, a chosen bound
-/// for its 42 rows to 80 km (the file runs to 120 km), its four digits
-/// and study 34's integration of the file's own number densities; no
-/// source gives the error of such a truncation (`docs/science/ozone.md`,
-/// calibration 5).
-const AFGL_COLUMN_TOLERANCE: f64 = 0.01;
+/// Calibration: how far [`GLOBAL_OZONE`]'s own column (294.40 DU) may lie
+/// from [`RFMIP_GLOBAL_COLUMN`] (−0.07 %), relative: 1 %, a chosen bound
+/// for the sites read at the table's 42 pressures, its four digits and
+/// the sites' own surfaces (the bound the U.S. Standard shape's test
+/// took before #878); no source gives the error of such a reading
+/// (`docs/science/ozone.md`, calibration 5).
+const GLOBAL_COLUMN_TOLERANCE: f64 = 0.01;
 
+/// The global shape holds RFMIP's weighted column: reading the sites at
+/// 42 pressures keeps the ozone they hold (Wiki study 55 § 1).
 #[test]
-fn the_afgl_shape_holds_the_us_standard_column() {
-    let (surface, column) = AFGL_US_COLUMN;
+fn the_global_shape_holds_rfmips_column() {
+    let (surface, column) = RFMIP_GLOBAL_COLUMN;
     let own = dobson_column(
-        |p| afgl_mixing_ratio(p) * p,
+        |p| shape_mixing_ratio(p) * p,
         surface,
         crate::constants::STANDARD_GRAVITY.0,
     );
     assert!(
-        (own / column - 1.0).abs() < AFGL_COLUMN_TOLERANCE,
+        (own / column - 1.0).abs() < GLOBAL_COLUMN_TOLERANCE,
         "{own} DU against {column}"
     );
 }

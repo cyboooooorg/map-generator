@@ -270,69 +270,70 @@ impl CrossSections {
 pub(crate) static CROSS_SECTIONS: LazyLock<CrossSections> =
     LazyLock::new(|| CrossSections::parse(TABLE));
 
-/// Source: the ozone mixing ratio of the U.S. Standard Atmosphere 1976 in
-/// the AFGL atmospheric constituent profiles (Anderson, G. P., Clough,
-/// S. A., Kneizys, F. X., Chetwynd, J. H., Shettle, E. P. 1986, "AFGL
-/// atmospheric constituent profiles (0-120 km)", AFGL-TR-86-0110), read in
-/// libRadtran's `afglus.dat` (SHA-256
-/// `dab26290ed81c762ed0c607e5dc2d53393c1462a0c3a528bc5e3f5935191cfb5`,
-/// study 32's download): pressure, bar, and ozone over air number
-/// density, from the surface (0 km) to 80 km, every kilometre to 25 km,
-/// then every 2.5 and 5 km (derived here, the file's `o3` over its `air`
-/// column, four digits). Its column is 342.9 DU on the standard gravity
-/// (343.2 on 9.798 m/s²; derived here: the mixing ratio linear in `ln p`
-/// between rows, integrated exactly over the pressure); study 34 gives
-/// 346 DU for the whole file.
-const AFGL_US_OZONE: [(f64, f64); 42] = [
-    (1.013, 2.6623e-8),
-    (0.8988, 2.9336e-8),
-    (0.795, 3.2396e-8),
-    (0.7012, 3.3196e-8),
-    (0.6166, 3.3885e-8),
-    (0.5405, 3.7704e-8),
-    (0.4722, 4.1137e-8),
-    (0.4111, 5.0137e-8),
-    (0.3565, 5.9705e-8),
-    (0.308, 9.1748e-8),
-    (0.265, 1.3140e-7),
-    (0.227, 2.1505e-7),
-    (0.194, 3.0973e-7),
-    (0.1658, 3.8490e-7),
-    (0.1417, 5.0331e-7),
-    (0.1211, 6.5089e-7),
-    (0.1035, 8.7077e-7),
-    (0.0885, 1.1878e-6),
-    (0.07565, 1.5879e-6),
-    (0.06467, 2.0314e-6),
-    (0.05529, 2.5804e-6),
-    (0.04729, 3.0298e-6),
-    (0.04047, 3.6500e-6),
-    (0.03467, 4.1699e-6),
-    (0.02972, 4.6304e-6),
-    (0.02549, 5.1215e-6),
-    (0.01743, 5.8072e-6),
-    (0.01197, 6.5569e-6),
-    (8.2573e-3, 7.1437e-6),
-    (5.746e-3, 7.8427e-6),
-    (4.0412e-3, 8.0310e-6),
-    (2.871e-3, 7.3049e-6),
-    (2.06e-3, 6.2045e-6),
-    (1.491e-3, 5.2532e-6),
-    (1.09e-3, 4.1035e-6),
-    (7.978e-4, 3.1020e-6),
-    (4.25e-4, 1.8011e-6),
-    (2.19e-4, 1.1007e-6),
-    (1.09e-4, 7.0042e-7),
-    (5.22e-5, 3.0023e-7),
-    (2.4e-5, 2.5018e-7),
-    (1.05e-5, 3.0021e-7),
+/// Source: the global-mean ozone mixing ratio of RFMIP's 100 present-day
+/// sites (Pincus, R., Forster, P. M., Stevens, B. 2016, "The Radiative
+/// Forcing Model Intercomparison Project (RFMIP)", Geosci. Model Dev. 9,
+/// 3447, doi:10.5194/gmd-9-3447-2016; input file UColorado-RFMIP-1-2,
+/// v20190401, CC BY-SA 4.0, through `crates/science/data/rfmip-longwave.tsv`,
+/// see `crates/science/data/RFMIP.md`): pressure, bar, and ozone over dry
+/// air, mol/mol, each site interpolated linearly in `ln p` at the 42
+/// pressures of the U.S. Standard profile (Anderson et al. 1986,
+/// AFGL-TR-86-0110, libRadtran's `afglus.dat`, 0 to 80 km), held at its
+/// ends, then weighted by its `profile_weight` (derived here, four
+/// digits; Wiki study 55 § 1). Its column is 294.40 DU on the standard
+/// gravity (derived here: the mixing ratio linear in `ln p` between rows,
+/// integrated exactly over the pressure); the sites' weighted column is
+/// 294.6 DU (Wiki study 54 § 1).
+const GLOBAL_OZONE: [(f64, f64); 42] = [
+    (1.013, 2.8656e-8),
+    (0.8988, 3.0754e-8),
+    (0.795, 3.4372e-8),
+    (0.7012, 3.8310e-8),
+    (0.6166, 4.1970e-8),
+    (0.5405, 4.5387e-8),
+    (0.4722, 4.8611e-8),
+    (0.4111, 5.2024e-8),
+    (0.3565, 5.6709e-8),
+    (0.308, 6.5207e-8),
+    (0.265, 8.3949e-8),
+    (0.227, 1.2247e-7),
+    (0.194, 1.7424e-7),
+    (0.1658, 2.3797e-7),
+    (0.1417, 3.0753e-7),
+    (0.1211, 3.9252e-7),
+    (0.1035, 5.1548e-7),
+    (0.0885, 7.0346e-7),
+    (0.07565, 9.9703e-7),
+    (0.06467, 1.3928e-6),
+    (0.05529, 1.8711e-6),
+    (0.04729, 2.4099e-6),
+    (0.04047, 2.9943e-6),
+    (0.03467, 3.6345e-6),
+    (0.02972, 4.3138e-6),
+    (0.02549, 5.0250e-6),
+    (0.01743, 6.6250e-6),
+    (0.01197, 7.5173e-6),
+    (8.2573e-3, 7.7290e-6),
+    (5.746e-3, 7.4613e-6),
+    (4.0412e-3, 6.8186e-6),
+    (2.871e-3, 5.8403e-6),
+    (2.06e-3, 4.8005e-6),
+    (1.491e-3, 3.8647e-6),
+    (1.09e-3, 3.0948e-6),
+    (7.978e-4, 2.4754e-6),
+    (4.25e-4, 1.5609e-6),
+    (2.19e-4, 9.6986e-7),
+    (1.09e-4, 8.6053e-7),
+    (5.22e-5, 8.1836e-7),
+    (2.4e-5, 7.7385e-7),
+    (1.05e-5, 7.2650e-7),
 ];
 
-/// The mixing ratio of [`AFGL_US_OZONE`] at `p_bar`: linear in `ln p`
-/// between its rows, held at its first row below the surface's 1.013 bar
-/// and at its last above 80 km.
-fn afgl_mixing_ratio(p_bar: f64) -> f64 {
-    let rows = &AFGL_US_OZONE;
+/// The mixing ratio of [`GLOBAL_OZONE`] at `p_bar`: linear in `ln p`
+/// between its rows, held at its first row below 1.013 bar and at its
+/// last above 80 km's pressure.
+fn shape_mixing_ratio(p_bar: f64) -> f64 {
+    let rows = &GLOBAL_OZONE;
     let (first, last) = (rows[0], rows[rows.len() - 1]);
     if p_bar >= first.0 {
         return first.1;
@@ -348,11 +349,11 @@ fn afgl_mixing_ratio(p_bar: f64) -> f64 {
     a.1 + f * (b.1 - a.1)
 }
 
-/// `∫₀^p x(p') dp'` of [`afgl_mixing_ratio`], bar: exact on each piece
+/// `∫₀^p x(p') dp'` of [`shape_mixing_ratio`], bar: exact on each piece
 /// where `x` is linear in `ln p` (`∫ (A + B ln p) dp = A p + B (p ln p −
 /// p)`), the mixing ratio held above 80 km and below the surface.
-fn afgl_integral(p_bar: f64) -> f64 {
-    let rows = &AFGL_US_OZONE;
+fn shape_integral(p_bar: f64) -> f64 {
+    let rows = &GLOBAL_OZONE;
     let last = rows[rows.len() - 1];
     let mut sum = last.1 * p_bar.min(last.0);
     // `∫` of `x = a.1 + (b.1 − a.1) ln(p/a.0)/ln(b.0/a.0)` from `lo` to
@@ -377,21 +378,23 @@ fn afgl_integral(p_bar: f64) -> f64 {
 }
 
 /// How the infrared column lays out an air's ozone column: the mixing
-/// ratio of [`AFGL_US_OZONE`] against the pressure, scaled so that the
+/// ratio of [`GLOBAL_OZONE`] against the pressure, scaled so that the
 /// air from its surface to space holds the column.
 ///
 /// Calibration: the vertical shape, calibration 5 of
 /// `docs/science/ozone.md` (study 34's third proposal, decided for PR 2
 /// of the plan with the user on 2026-11-25): Earth's shape in absolute
 /// pressure for every air and host, so that the layer stays above the
-/// tropopause's 0.1 bar of a thick air. Kozakis et al. 2022 (§4.1,
-/// Fig. 4) show the layer moving with the O₂ and the host; no law for its
-/// height was found. The layer takes the column's own temperatures, its
+/// tropopause's 0.1 bar of a thick air; Earth's global-mean shape since
+/// #878 (Wiki study 55), the U.S. Standard's 45° N one before. Kozakis et
+/// al. 2022 (§4.1, Fig. 4) and Ji et al. 2023 (§4.1) show the layer
+/// moving down as the O₂ falls, more under a hotter host; no law for its
+/// height or width was found (study 55 § 2). The layer takes the column's own temperatures, its
 /// stratosphere at the skin temperature (214 K for Earth, colder than the
 /// 225 to 232 K of the real layer: a departure, "No ozone heating").
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct OzoneProfile {
-    /// Factor on [`AFGL_US_OZONE`]'s mixing ratio.
+    /// Factor on [`GLOBAL_OZONE`]'s mixing ratio.
     scale: f64,
 }
 
@@ -413,7 +416,7 @@ impl OzoneProfile {
     ) -> OzoneProfile {
         let per_m2 = molecules_per_cm2(column) * CM2_PER_M2;
         let shape =
-            afgl_integral(surface_bar) * PASCALS_PER_BAR * AVOGADRO / (molar_kg * gravity_m_s2);
+            shape_integral(surface_bar) * PASCALS_PER_BAR * AVOGADRO / (molar_kg * gravity_m_s2);
         let scale = per_m2 / shape;
         if scale.is_finite() && scale > 0.0 {
             OzoneProfile { scale }
@@ -431,7 +434,7 @@ impl OzoneProfile {
     /// pressure.
     pub(crate) fn bar_at(self, p_bar: f64) -> f64 {
         if self.scale > 0.0 {
-            self.scale * afgl_mixing_ratio(p_bar) * p_bar
+            self.scale * shape_mixing_ratio(p_bar) * p_bar
         } else {
             0.0
         }

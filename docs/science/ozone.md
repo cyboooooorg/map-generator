@@ -271,7 +271,7 @@ surface albedo raised to reproduce Earth.
   holds no ozone past 1.1 µm
   (the file's end) and takes the first band's values before 213 nm.
 - **The layers.** Since #851 the column lies in every layer of the
-  shortwave column, laid out on the U.S. Standard profile as in the
+  shortwave column, laid out on Earth's global-mean profile as in the
   infrared (`OzoneProfile`, below): each piece of the column holds the
   mean of its two levels' ozone per unit $\ln p$ times its span, and the
   top piece also what lies above the top level, so that the pieces hold
@@ -295,8 +295,9 @@ surface albedo raised to reproduce Earth.
   g-points per 20 cm⁻¹ bin, overlapped at random with the other gases
   (`crates/science/data/OPACITY.md`).
 - **The layer.** `outgoing_longwave` takes the air's ozone column and
-  lays it out on the U.S. Standard profile's mixing ratio against the
-  pressure (`ozone::OzoneProfile`, `AFGL_US_OZONE`, 0-80 km), scaled so
+  lays it out on Earth's global-mean mixing ratio against the pressure
+  (`ozone::OzoneProfile`, `GLOBAL_OZONE`, RFMIP's weighted sites at the
+  U.S. Standard profile's 42 pressures, 0-80 km), scaled so
   that the air from its surface to space holds the column: calibration 5
   below. Each level holds `x(p) p` of ozone, a trace left out of its
   pressure, at the level's own temperature: under the column's
@@ -347,13 +348,15 @@ surface albedo raised to reproduce Earth.
   the five heavy-test runaways that take the floor today), a runaway
   albedo bound to a plateau that air does not have.
 - **Measured** (the CERES test's clear column, 288 K, 280 ppm, 1803 ppb
-  of methane, 324.2 ppb of N₂O): Earth's 300 DU take 8.366 W/m² of the
-  outgoing radiation (8.371 before N₂O's lines), inside 4.185 to
+  of methane, 324.2 ppb of N₂O): Earth's 300 DU take 8.048 W/m² of the
+  outgoing radiation on the global-mean shape (8.366 on the U.S.
+  Standard's before #878, 8.371 before N₂O's lines), inside 4.185 to
   10 W/m² (`earths_ozone_takes_what_the_sources_find`). On RFMIP's 100
   sites, each with its own column (294.6 DU on average, 293.9 since the
-  columns are integrated linear in `ln p`) on the AFGL
+  columns are integrated linear in `ln p`) on the U.S. Standard's
   shape and the sites' own temperatures, ozone takes 7.46 W/m² (over
-  black grounds, before #704's grey ones): the column's cold
+  black grounds, before #704's grey ones, not measured again on the
+  global shape): the column's cold
   stratosphere adds about 0.9 W/m² (the "No ozone heating" departure).
 
 O₂ enters the infrared only through its pairs and as a broadener (its
@@ -481,7 +484,8 @@ O₂'s bands. The order of the radiation studies' pull requests is 33, 35,
   band then emits about a quarter to two fifths less than the real
   layer at the band's centre (the Planck ratios above), and overstates
   ozone's longwave greenhouse: measured, 8.37 W/m² on Earth's column
-  against 7.46 on RFMIP's own temperatures (above). Study 40
+  against 7.46 on RFMIP's own temperatures (above), both on the U.S.
+  Standard's shape (8.05 on the global shape since #878). Study 40
   ([radiative-transfer.md](radiative-transfer.md#where-it-departs-from-the-science),
   "The column's stratosphere") found that an ozone-heated stratosphere in
   radiative equilibrium takes 8.00 W/m², and sends out less, not more:
@@ -601,28 +605,37 @@ ozone-layer temperature for a planet of another host.
 
 ### Calibration 5: the layer's height in the infrared (`OzoneProfile`)
 
-What: every air lays its ozone column out on the mixing ratio of the
-U.S. Standard profile (Anderson et al. 1986, libRadtran's `afglus.dat`,
-42 levels from 0 to 80 km, SHA-256
-`dab26290…cfb5` as study 34 recorded it), against the absolute pressure,
-scaled so that the air from its surface to space holds the column; the
-ratio is linear in `ln p` between the levels and held past them. Study 34
-proposed it as its third calibration, decided with the user on
-2026-11-25 for this pull request. It keeps the layer above the
-tropopause's 0.1 bar in a thick air, and in a thin one (under 0.5 bar)
-it crowds the layer into the whole air. Kozakis et al. 2022 (§4.1,
-Fig. 4) show the layer moving down when O₂ falls and with the host; no
-law of its height against the O₂, the host and the surface pressure was
-found. Tests: `earths_ozone_takes_what_the_sources_find` (Earth's
-300 DU within the sources' 4.185 to 10 W/m²); `OzoneProfile`'s own
-tests hold the column it lays out to its Dobson units, and
-`the_afgl_shape_holds_the_us_standard_column` holds the rows' own
-column, 342.9 DU on the standard gravity (343.2 on 9.798 m/s², the
-rows' mixing ratio linear in `ln p`, integrated exactly), within 1 %
-of study 34's 346 DU (−0.89 %): a chosen bound (`Calibration:`), wide
-enough for the rows' end at 80 km where the file runs to 120 km, their
-four digits, and study 34's integration of the file's own number
-densities.
+What: every air lays its ozone column out on Earth's global-mean
+mixing ratio (`GLOBAL_OZONE`): RFMIP's 100 present-day sites (Pincus et
+al. 2016, the input file in `crates/science/data/rfmip-longwave.tsv`,
+CC BY-SA 4.0), each interpolated linearly in `ln p` at the 42 pressures
+of the U.S. Standard profile (Anderson et al. 1986, libRadtran's
+`afglus.dat`, 0 to 80 km) and weighted by its `profile_weight` (Wiki
+study 55 § 1), against the absolute pressure, scaled so that the air
+from its surface to space holds the column; the ratio is linear in
+`ln p` between the levels and held past them. Study 34 proposed the
+rule as its third calibration, decided with the user on 2026-11-25 on
+the U.S. Standard's 45° N shape; #878 (2026-12-04, study 55) put the
+global mean in its place, the shape RFMIP's tests hold Earth's
+equilibrium to: its ozone peaks at 8.3 hPa (the 45° N shape at
+4.0 hPa), with 41 % less at 0.1 bar and 25 % less at 1 hPa. The rule
+keeps the layer above the tropopause's 0.1 bar in a thick air, and in a
+thin one (under 0.5 bar) it crowds the layer into the whole air.
+Kozakis et al. 2022 (§4.1, Fig. 4) and Ji et al. 2023 (§4.1, Fig. 4)
+show the layer moving down when O₂ falls, more under a hotter host;
+Gebauer et al. 2017 (Fig. 7) put Earth's maximum near 0.01 bar and that
+of 10⁻⁵ PAL near 0.2 bar. No law of the layer's height or width
+against the O₂, the host, the surface pressure or the column was found
+(study 55 § 2). Tests: `earths_ozone_takes_what_the_sources_find`
+(Earth's 300 DU within the sources' 4.185 to 10 W/m²); `OzoneProfile`'s
+own tests hold the column it lays out to its Dobson units, and
+`the_global_shape_holds_rfmips_column` holds the rows' own column,
+294.40 DU on the standard gravity (the rows' mixing ratio linear in
+`ln p`, integrated exactly), within 1 % of RFMIP's weighted 294.6 DU
+(study 54 § 1; −0.07 %): a chosen bound (`Calibration:`), the one the
+U.S. Standard shape's test took before (342.9 DU against study 34's
+346 DU, −0.89 %), wide enough for the sites read at 42 pressures and
+the rows' four digits.
 
 ### Calibration 6: withdrawn (#761)
 
@@ -668,61 +681,70 @@ of the stars' ultraviolet is not modelled.
    #877, version 2's `tsis1_hsrs_binned_fs.csv` since).
 7. Cooke, G. J. et al. 2022, *R. Soc. Open Sci.* 9, 211165,
    doi:10.1098/rsos.211165, arXiv:2102.11675.
-8. Goldblatt, C., Robinson, T. D., Zahnle, K. J., Crisp, D. 2013,
+8. Gebauer, S., Grenfell, J. L. et al. 2017, *Astrobiology* 17, 27,
+   doi:10.1089/ast.2015.1384, arXiv:1807.06844 (Fig. 7 as its text
+   reads it).
+9. Goldblatt, C., Robinson, T. D., Zahnle, K. J., Crisp, D. 2013,
    *Nature Geosci.* 6, 661, doi:10.1038/ngeo1892 (the accepted
    manuscript in the University of Victoria's repository, read).
-9. Gordon, I. E. et al. 2026, *J. Quant. Spectrosc. Radiat. Transf.* 353,
-   109807, doi:10.1016/j.jqsrt.2026.109807 (HITRAN2024; line counts from
-   its line-by-line API, <https://hitran.org/lbl/api>, and its CIA files
-   and 2024 readme, <https://hitran.org/cia/>, read 2026-11-25).
-10. Gorshelev, V. et al. 2014, *Atmos. Meas. Tech.* 7, 609,
+10. Gordon, I. E. et al. 2026, *J. Quant. Spectrosc. Radiat. Transf.* 353,
+    109807, doi:10.1016/j.jqsrt.2026.109807 (HITRAN2024; line counts from
+    its line-by-line API, <https://hitran.org/lbl/api>, and its CIA files
+    and 2024 readme, <https://hitran.org/cia/>, read 2026-11-25).
+11. Gorshelev, V. et al. 2014, *Atmos. Meas. Tech.* 7, 609,
     doi:10.5194/amt-7-609-2014.
-11. Gregory, B. S., Claire, M. W., Rugheimer, S. 2021, *Earth Planet. Sci.
+12. Gregory, B. S., Claire, M. W., Rugheimer, S. 2021, *Earth Planet. Sci.
     Lett.* 561, 116818, doi:10.1016/j.epsl.2021.116818.
-12. Hogan, R. J., Matricardi, M. 2020, *Geosci. Model Dev.* 13, 6501,
+13. Hogan, R. J., Matricardi, M. 2020, *Geosci. Model Dev.* 13, 6501,
     doi:10.5194/gmd-13-6501-2020.
-13. Jaeglé, L. et al. 2011, *Atmos. Chem. Phys.* 11, 3137,
+14. Jaeglé, L. et al. 2011, *Atmos. Chem. Phys.* 11, 3137,
     doi:10.5194/acp-11-3137-2011.
-14. Karman, T. et al. 2019, *Icarus* 328, 160,
+15. Ji, A., Kasting, J. F., Cooke, G. J. et al. 2023, *R. Soc. Open Sci.*
+    10, 230056, doi:10.1098/rsos.230056.
+16. Karman, T. et al. 2019, *Icarus* 328, 160,
     doi:10.1016/j.icarus.2019.02.034 (as the HITRAN CIA readme cites it).
-15. Keller-Rudek, H. et al. 2013, *Earth Syst. Sci. Data* 5, 365,
+17. Keller-Rudek, H. et al. 2013, *Earth Syst. Sci. Data* 5, 365,
     doi:10.5194/essd-5-365-2013 (the MPI-Mainz UV/VIS Spectral Atlas, its
     O₃ listing read 2026-11-25).
-16. Kiehl, J. T., Trenberth, K. E. 1997, *Bull. Am. Meteorol. Soc.* 78,
+18. Kiehl, J. T., Trenberth, K. E. 1997, *Bull. Am. Meteorol. Soc.* 78,
     197, doi:10.1175/1520-0477(1997)078<0197:EAGMEB>2.0.CO;2 (Tables 3 and
     4, as read for `radiative-transfer.md`).
-17. Kim, D., Ramanathan, V. 2008, *J. Geophys. Res.* 113, D02203,
+19. Kim, D., Ramanathan, V. 2008, *J. Geophys. Res.* 113, D02203,
     doi:10.1029/2007JD008434.
-18. Kinne, S. 2019, *Tellus B* 71, 1623639,
+20. Kinne, S. 2019, *Tellus B* 71, 1623639,
     doi:10.1080/16000889.2019.1623639 (MACv2).
-19. Kopparapu, R. K. et al. 2013, *ApJ* 765, 131,
+21. Kopparapu, R. K. et al. 2013, *ApJ* 765, 131,
     doi:10.1088/0004-637X/765/2/131.
-20. Kozakis, T., Mendonça, J. M., Buchhave, L. A. 2022, *A&A* 665, A156,
+22. Kozakis, T., Mendonça, J. M., Buchhave, L. A. 2022, *A&A* 665, A156,
     doi:10.1051/0004-6361/202244164, arXiv:2208.09415.
-21. NASA Ozone Watch, "What is a Dobson Unit?" and "Ozone facts",
+23. NASA Ozone Watch, "What is a Dobson Unit?" and "Ozone facts",
     <https://ozonewatch.gsfc.nasa.gov/> (read 2026-11-25).
-22. Rugheimer, S., Kaltenegger, L., Zsom, A., Segura, A., Sasselov, D.
+24. Pincus, R., Forster, P. M., Stevens, B. 2016, *Geosci. Model Dev.* 9,
+    3447, doi:10.5194/gmd-9-3447-2016 (the RFMIP-IRF input file,
+    UColorado-RFMIP-1-2 v20190401, through
+    `crates/science/data/rfmip-longwave.tsv`: its weights and ozone).
+25. Rugheimer, S., Kaltenegger, L., Zsom, A., Segura, A., Sasselov, D.
     2013, *Astrobiology* 13, 251, doi:10.1089/ast.2012.0888,
     arXiv:1212.2638.
-23. Rugheimer, S., Kaltenegger, L., Segura, A., Linsky, J., Mohanty, S.
+26. Rugheimer, S., Kaltenegger, L., Segura, A., Linsky, J., Mohanty, S.
     2015a, *ApJ* 809, 57, doi:10.1088/0004-637X/809/1/57,
     arXiv:1506.07202.
-24. Rugheimer, S., Segura, A., Kaltenegger, L., Sasselov, D. 2015b, *ApJ*
+27. Rugheimer, S., Segura, A., Kaltenegger, L., Sasselov, D. 2015b, *ApJ*
     806, 137, doi:10.1088/0004-637X/806/1/137, arXiv:1506.07200.
-25. Schmidt, G. A., Ruedy, R. A., Miller, R. L., Lacis, A. A. 2010, *J.
+28. Schmidt, G. A., Ruedy, R. A., Miller, R. L., Lacis, A. A. 2010, *J.
     Geophys. Res.* 115, D20106, doi:10.1029/2010JD014287 (Table 1).
-26. Segura, A. et al. 2005, *Astrobiology* 5, 706,
+29. Segura, A. et al. 2005, *Astrobiology* 5, 706,
     doi:10.1089/ast.2005.5.706, arXiv:astro-ph/0510224.
-27. Serdyuchenko, A., Gorshelev, V., Weber, M., Chehade, W., Burrows, J. P.
+30. Serdyuchenko, A., Gorshelev, V., Weber, M., Chehade, W., Burrows, J. P.
     2014, *Atmos. Meas. Tech.* 7, 625, doi:10.5194/amt-7-625-2014 (data:
     `serdyuchenkogorshelev5digits.dat`, IUP Bremen,
     <https://www.iup.uni-bremen.de/gruppen/molspec/databases/referencespectra/o3spectra2011/index.html>,
     SHA-256 `4dfbf021…f0ce7092`; the page states no licence).
-28. Way, M. J. et al. 2017, *ApJS* 231, 12, doi:10.3847/1538-4365/aa7a06.
-29. WMO 2014, *Scientific Assessment of Ozone Depletion: 2014*, chapter 2.
-30. Yu, H. et al. 2006, *Atmos. Chem. Phys.* 6, 613,
+31. Way, M. J. et al. 2017, *ApJS* 231, 12, doi:10.3847/1538-4365/aa7a06.
+32. WMO 2014, *Scientific Assessment of Ozone Depletion: 2014*, chapter 2.
+33. Yu, H. et al. 2006, *Atmos. Chem. Phys.* 6, 613,
     doi:10.5194/acp-6-613-2006.
-31. Zender, C. S. 1999, *J. Geophys. Res.* 104, 24471,
+34. Zender, C. S. 1999, *J. Geophys. Res.* 104, 24471,
     doi:10.1029/1999JD900797 (abstract).
 
 ## See also
