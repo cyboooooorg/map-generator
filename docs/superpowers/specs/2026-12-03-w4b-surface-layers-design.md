@@ -245,7 +245,8 @@ All from study 50 and the page; constants with their tags.
   al. 2018 as cited), northern-hemisphere January snow extent
   (46.6 × 10⁶ km², Robinson et al. 1993), vegetated share of dry ground
   (the fit's global shares), endorheic share (a fifth, Wang et al.
-  2018). No tolerance.
+  2018), global mean annual `ZonalWater::available` (120.8 W m⁻², CERES
+  EBAF-TOA Ed4.2.1 × 0.500, study 50). No tolerance.
 
 ## Documentation
 

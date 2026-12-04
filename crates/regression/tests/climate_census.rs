@@ -378,6 +378,12 @@ const EARTH_VEGETATED: (f64, f64) = (0.786, 0.736);
 /// surface, 32.67 million km^2 (Wang et al. 2018, Nature Geoscience 11,
 /// 926); `docs/science/surface-layers.md`, "The Earth check".
 const EARTH_ENDORHEIC_SHARE: f64 = 0.2;
+/// Source: Earth's available energy for the PET, 0.500 (the engine's
+/// `AVAILABLE_SHARE`) of the global mean sunlight absorbed at the top of
+/// the atmosphere, 241.6 W m^-2 over 2001-2024 (CERES EBAF-TOA Ed4.2.1,
+/// Loeb et al. 2018), W m^-2: the `A` of study 50's fit (§ 4.2);
+/// `docs/science/surface-layers.md`, "Plants against drought".
+const EARTH_AVAILABLE: f64 = 120.8;
 /// Definition: the step that ends first after the northern winter
 /// solstice, counting 12 steps from the northern spring equinox (step 9
 /// ends about 10/12 of a year after March, in January).
@@ -526,6 +532,17 @@ fn the_surface_census() {
                 EARTH_ENDORHEIC_SHARE * 100.0
             );
             println!("  salt, share of land: {:.2} %", salt / land * 100.0);
+            // The bands are equal in sin(latitude), so equal in area, and
+            // the steps equal in length: the plain mean is the global one.
+            let water = climate.water.as_ref().unwrap();
+            let available: f64 = (0..ZONAL_BANDS)
+                .flat_map(|b| (0..SEASON_STEPS).map(move |s| (b, s)))
+                .map(|(b, s)| water.available(b, s).0)
+                .sum::<f64>()
+                / (ZONAL_BANDS * SEASON_STEPS) as f64;
+            println!(
+                "  global mean annual available energy A: {available:.1} W m^-2 (Earth {EARTH_AVAILABLE})"
+            );
             done += 1;
         }
     }
