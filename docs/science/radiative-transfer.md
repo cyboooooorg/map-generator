@@ -725,15 +725,17 @@ last profile until one takes no step, not `system`'s loop): the solve
 from the skin column takes seven iterations, then each repeat starts from
 the last one's profile and radiates its water, and the repeats take 4, 1
 and 0 iterations. `system`'s loop, with its own stop, settles Earth in 4
-passes (census). Against the U.S. Standard Atmosphere
-(AFGL `afglus.dat`) and, at 1 hPa, RFMIP's global mean (262.18 K,
-study 46 § 10):
+passes (census). Against the global mean of RFMIP's 100 present-day
+sites (each site interpolated linearly in `ln p`, then weighted by its
+`profile_weight`; Pincus et al. 2016; study 46 § 10 at 1 hPa, Wiki
+study 54 § 1 below) and the U.S. Standard Atmosphere (AFGL
+`afglus.dat`), a 45° N profile:
 
-| Pressure (bar) | Settled (K) | First pass (K) | U.S. Standard (K) | Departure, settled (K) |
-| --- | --- | --- | --- | --- |
-| 0.001 | 264.47 | 262.60 | 270.6 | −6.1 (+2.3 from RFMIP's) |
-| 0.010 | 220.50 | 217.79 | 227.9 | −7.4 |
-| 0.100 | 205.51 | 202.55 | 216.7 | −11.2 |
+| Pressure (bar) | Settled (K) | First pass (K) | RFMIP global mean (K) | U.S. Standard (K) | Departure from RFMIP, settled (K) |
+| --- | --- | --- | --- | --- | --- |
+| 0.001 | 264.47 | 262.60 | 262.18 | 270.6 | +2.3 |
+| 0.010 | 220.50 | 217.79 | 228.49 | 227.9 | −8.0 |
+| 0.100 | 205.52 | 202.55 | 205.59 | 216.7 | −0.1 |
 
 Settled, the tropopause is at 0.258 bar, 211.97 K, and the cold point
 at 0.0915 bar, 205.47 K (first pass: 212.67 K and 202.50 K). The first
@@ -743,18 +745,40 @@ the model Sun took TSIS-1's ultraviolet (#877), the first pass took six
 iterations and gave 275.32, 223.33 and 203.45 K, the tropopause at
 213.06 K and the cold point at 0.1027 bar, 203.44 K.
 
-The stratopause is held to RFMIP's global mean (the test's target since
-2026-12-02, `STRATOPAUSE_WINDOW_K` below); the U.S. Standard Atmosphere's
-270.6 K is a 45° N profile. The settled lower stratosphere is 11.2 K
-under the U.S. Standard at 0.1 bar, outside the 5 to 10 K study 46 § 7 expects
-of a single global-mean column: the column is a global mean under a
-cloud screen at the global mean cover, colder than the observed mean
-where the observed tropical cold point is colder still. The user
-accepted the departure on 2026-12-01, at 13.2 K on the first pass
-before #877, and on 2026-12-02 at 11.2 K settled (7.4 K at 0.01 bar);
-it is not asserted. The probe's 13.8 K (study 46 § 9) used the beam
-and no cloud in the sunlight; the diffuse light and the cloud
-reflection moved it to 13.2, and #877's Sun to 14.2 on the first pass.
+The stratopause and the lower stratosphere are held to RFMIP's global
+mean (`STRATOPAUSE_WINDOW_K` and `LOWER_STRATOSPHERE_WINDOW_K` below).
+Read against the U.S. Standard, the lower stratosphere looked 11.2 K cold
+at 0.1 bar (accepted by the user on 2026-12-01 and 2026-12-02); RFMIP's
+global mean is 11.1 K colder than the 45° N profile there, and the
+settled column lies 0.1 K under it (study 54 § 1; study 40's RFMIP
+mean, interpolated differently, gives 205.6 K at 0.102 bar, below). The
+emission-weighted mean, `(mean of T⁴)^¼`, is 0.5 to 0.9 K warmer
+(206.47 K at 0.1 bar); the tests keep the mean of T.
+
+At 0.01 bar the settled column is 8.0 K under RFMIP, a departure,
+documented and not asserted. Wiki study 54 (§§ 2-3) settles it again
+one change at a time:
+
+- *Ozone's shape, +4.0 K.* The column lays the U.S. Standard's ozone
+  (`afglus`) scaled to 300 DU: 5.94 ppmv at 10.27 hPa, against RFMIP's
+  global 7.69 ppmv there (RFMIP's own column is 294.6 DU). RFMIP's weighted
+  shape at 300 DU settles 0.01 bar at 224.47 K, 0.1 bar 2.2 K colder
+  (203.28 K) and 1 hPa 1.9 K colder (262.58 K). Issue #878.
+- *Diffuse light, +1.7 K.* The sunlight integrated over the sunlit
+  hemisphere (24 beam cosines) instead of diffuse light settles 0.01 bar
+  1.6 to 1.7 K warmer, 0.1 bar 0.8 K warmer, 1 hPa 0.25 K warmer:
+  right at 1 hPa (study 46 § 10), it shades the layers deeper in the
+  Hartley band. Issue #954.
+- *About −2.3 K left*, closed by two estimates at the settled column's
+  damping of about 0.095 K/day per K at 10 hPa (measured in the probes):
+  the code heats RFMIP's 8.8-10.9 hPa layer 4 % under LBLRTM (2.324
+  against 2.419 K/day, about −1.0 K; issue #955), and LBLRTM's net on
+  RFMIP's observed temperatures is −0.145 K/day at 9.84 hPa (about
+  −1.5 K, the observed layer lying over its radiative equilibrium).
+
+The cloud screen is not a cause: the mean of a clear and an overcast
+column, weighted by the cover (0.682), settles within 0.03 K of the
+single column from 0.2 bar to 1 hPa (study 54 § 3).
 
 #### Calibrations of the equilibrium
 
@@ -882,6 +906,19 @@ port takes.
     field's, not the column's (Wiki study 52).
     Searched and not found: a stated accuracy for a single global-mean
     column's stratopause.
+  - `LOWER_STRATOSPHERE_WINDOW_K` = 3.5 (`rce_tests`): how far Earth's
+    0.1 bar may lie from RFMIP's global mean, 205.59 K (study 54 § 1).
+    Chosen on 2026-12-04 (the user left the value to the session): it
+    holds Earth on both loops, now and with the largest change an open
+    issue is measured to bring, RFMIP's ozone shape of #878 (study 54
+    § 3). On the test's loop, the heating fixed on the skin column:
+    205.52 K (0.07 K under), 203.28 K with #878 (2.31 K under). On
+    `system`'s loop, the heating recomputed each pass: 204.76 K (0.83 K
+    under), 202.49 K with #878 (3.10 K under, 0.40 K to spare). A
+    reference off by the 11.1 K of the 45° N profile falls outside.
+    Searched and not found: a stated accuracy
+    for a single global-mean column's lower stratosphere (study 46 § 7's
+    5 to 10 K is an expectation, against the U.S. Standard).
 
 ### The shortwave half: the Bond albedo
 
@@ -2045,10 +2082,15 @@ the Bond albedo are there too (change 2b-2).
     the same at every level, upward (the air neither emits nor absorbs
     there; the cloud's layer takes what the screen stops). The tail adds
     nothing to the Λ diagonal the equilibrium divides by.
-  - *The lower stratosphere.* Earth's settled equilibrium is 11.2 K
-    under the U.S. Standard Atmosphere at 0.1 bar (the first pass 14.2
-    K, 13.2 K before #877), outside the 5 to 10 K of study 46 § 7;
-    accepted by the user on 2026-12-01 and 2026-12-02, not asserted.
+  - *The lower stratosphere.* Earth's settled equilibrium is 8.0 K
+    under RFMIP's global mean at 0.01 bar (220.50 against 228.49 K),
+    not asserted: ozone's 45° N shape (+4.0 K, #878), the diffuse light
+    (+1.7 K, #954) and about −2.3 K that the code's 4 % under LBLRTM
+    (#955) and LBLRTM's own imbalance close (Wiki study 54). At 0.1 bar
+    it lies 0.1 K under RFMIP's mean on the test's loop (0.8 K on
+    `system`'s, which recomputes the heating each pass), asserted; the
+    11.2 K accepted on 2026-12-01 and 2026-12-02 were the 45° N
+    reference's.
 - **The methane anti-greenhouse.** The share of the star's light that the
   methane of the stratosphere absorbs, `methane::stratospheric_share`,
   takes its near-infrared half-saturation, `CH4_NEAR_IR_HALF_BAR`, from a
@@ -3155,6 +3197,11 @@ until it is re-measured. Solved on system engine 8 (#828).
      doi:10.1016/0032-0633(86)90011-5. Its data through the MPI-Mainz
      atlas (Keller-Rudek et al. 2013, *Earth Syst. Sci. Data* 5, 365,
      doi:10.5194/essd-5-365-2013), in study 52's probe only.
+132. Wiki study 54, "Why Earth's lower stratosphere was 7 to 11 K cold"
+     (issue #909; § 1: RFMIP's global mean at 0.1 and 0.01 bar; § 2:
+     the 10 hPa budget against LBLRTM; § 3: ozone's shape, the diffuse
+     light and the cloud screen settled again),
+     <https://github.com/cyboooooorg/map-generator/wiki/54-lower-stratosphere-rfmip>.
 
 ## See also
 
