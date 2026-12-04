@@ -875,9 +875,11 @@ port takes.
     upper stratosphere right: it is a choice, not a measured error of
     the column at 1 hPa. Earth's settled loop gives 264.47 K, 2.29 K
     from the target (its first pass 262.60 K); open errors of opposite
-    sign remain (ozone's shape #878, methane's water #879; study 46
-    § 10). The shortwave deficit study 46 § 10 also counted there (#880)
-    was the RFMIP field's, not the column's (Wiki study 52).
+    sign remain: ozone's shape #878 (+2.0 K) and methane's water #879
+    (+0.7 K) warm the column, and LBLRTM's net −0.72 K/day on
+    ERA-Interim's temperatures (about −3 K) lies in the target (study 46
+    § 10). The shortwave deficit § 10 also counted (#880) was the RFMIP
+    field's, not the column's (Wiki study 52).
     Searched and not found: a stated accuracy for a single global-mean
     column's stratopause.
 
@@ -1077,10 +1079,13 @@ diffuse streams.
     1.46 times RFMIP's ozone above 0.956 hPa, and shaded the stratopause:
     the layer read 9.4 % under LBLRTM, and the mean error 0.223 K/day
     (Wiki study 52, issue #880). The test cuts that piece into
-    `TOP_PIECE_LEVELS` levels even in `ln p`. The engine's columns are
-    even in `ln p` (20 levels per decade under an upper profile), where
-    the same rule errs by about 0.1 % per piece: no output of the
-    engine changed.
+    `TOP_PIECE_LEVELS` more levels even in `ln p`, each row and its
+    ozone interpolated linearly in `ln p`. The engine's columns are even
+    in `ln p`: under an upper profile (20 levels per decade) the same
+    rule errs by about 0.1 % per piece; the albedo's column (3 per
+    decade) lays 4.9 % too much per piece, and its top piece takes the
+    rest of the whole column, so its total is exact. No output of the
+    engine changed (study 52 § 5).
   - The +15 % before #877 was the model Sun's 31 % more light in
     ozone's Hartley band (study 46 § 1) on top of that artefact.
   - The radiative-convective equilibrium of #852 reads the fluxes: its
@@ -1405,13 +1410,16 @@ artefact (study 46 § 1):
   is 0.066 from LBLRTM (study 46 § 1). The bound is about twice the
   measurement.
 - `STRATOPAUSE_OVER` and `STRATOPAUSE_UNDER`, 5 % each way on the layer
-  from 0.956 to 1.345 hPa. The column measures +0.45 %, with two known
-  departures of about 4 % together: the field's 3.6 % more ozone in the
-  layer than RFMIP's (its layers moved to the levels and laid back) and
-  O₂'s Herzberg continuum, which LBLRTM computes and the column lacks
-  (0.4 % of the layer's heating, study 52 § 3).
-- `TOP_PIECE_LEVELS`, 8: the levels the test cuts the field's top piece
-  into; 32 moves the 1 hPa layer by 0.2 % (study 52 § 4).
+  from 0.956 to 1.345 hPa. The column measures +0.45 %. Three known
+  departures, of either sign, each under 4 %: the field's layer holds
+  3.6 % more ozone than RFMIP's (its layers moved to the levels and
+  laid back), which can raise the heating by at most that share; O₂'s
+  Herzberg continuum, which LBLRTM computes and the column lacks
+  (−0.4 %, study 52 § 3); and the two line-by-line codes' spread
+  (RFM-DISORT −0.5 %, study 46 § 1).
+- `TOP_PIECE_LEVELS`, 8: the levels the test adds inside the field's
+  top piece (9 sub-pieces); 32 moves the 1 hPa layer by 0.2 % (study 52
+  § 4).
 
 Searched and not found: a published bound on a band model's
 stratospheric shortwave heating against line-by-line.
@@ -1682,17 +1690,18 @@ the Bond albedo are there too (change 2b-2).
   - *The model Sun's ultraviolet.* The table's Sun put 31 % more light
     in ozone's Hartley band than the measured one. Study 46 (§ 1) found
     it raised the stratopause's heating by 27.7 %, from 9.8 % under
-    LBLRTM under the measured Sun (an error of the model not identified)
-    to 15.3 % over it; the app's own figure was +15.0 %. Since #877 the
+    LBLRTM under the measured Sun (since found to be the field's, study
+    52) to 15.3 % over it; the app's own figure was +15.0 %. Since #877 the
     table carries TSIS-1's ultraviolet (study 47). The 10 % left
     under the measured Sun was the RFMIP field's ozone across its top
     piece, not the column's (Wiki study 52, #880; "The fluxes at every
     level" above).
-  - *No O₂ in the ultraviolet.* O₂'s Herzberg continuum (195-242 nm,
-    Cheung et al. 1986) is not in the column; LBLRTM computes it
-    (`O2HERZ`). On RFMIP's field it would add 0.037 K/day at 1 hPa
-    and 0.079 above 0.38 hPa (Wiki study 52, § 3, a Beer-law probe);
-    more in an air richer in O₂ or poorer in ozone.
+  - *No O₂ in the ultraviolet.* O₂'s Herzberg continuum (measured at
+    195-241 nm by Cheung et al. 1986) is not in the column; LBLRTM
+    computes it (`O2HERZ`). On RFMIP's field it would add 0.037 K/day in
+    the layer around 1 hPa and 0.079 in the 0.200-0.384 hPa layer (Wiki
+    study 52, § 3, a Beer-law probe); more in an air richer in O₂ or
+    poorer in ozone. Issue #945.
   - *The albedo's grid stops at 1 % of the surface pressure.* The levels
     stop there, as before: the air above is folded into the top piece.
     Heating above it needs levels higher up (#852).

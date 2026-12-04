@@ -111,10 +111,13 @@ const HEATING_MAE_K_DAY: f64 = 0.15;
 /// Calibration: how far above LBLRTM the heating of the layer from 0.956
 /// to 1.345 hPa may be, as a share, 5 %, set against Wiki study 52's
 /// measured departure, not fitted: with the field's top piece cut the
-/// layer reads +0.45 % (study 52 § 4), with two known departures of about
-/// 4 % together: the field's 3.6 % more ozone in the layer than RFMIP's
-/// (its layers moved to the levels and laid back) and O₂'s Herzberg
-/// continuum, which LBLRTM has and the column lacks (0.4 %, study 52 § 3)
+/// layer reads +0.45 % (study 52 § 4). Three known departures, of either
+/// sign, each under 4 %: the field's layer holds 3.6 % more ozone than
+/// RFMIP's (its layers moved to the levels and laid back), which can raise
+/// the heating by at most that share; O₂'s Herzberg continuum, which
+/// LBLRTM has and the column lacks (−0.4 %, study 52 § 3); and the two
+/// line-by-line codes' spread (RFM-DISORT −0.5 %, study 46 § 1). The
+/// bound is the user's decision of 2026-12-04
 /// (`docs/science/radiative-transfer.md`, "Calibration of the heating's
 /// bounds").
 const STRATOPAUSE_OVER: f64 = 0.05;
@@ -125,8 +128,8 @@ const STRATOPAUSE_OVER: f64 = 0.05;
 /// bounds").
 const STRATOPAUSE_UNDER: f64 = 0.05;
 
-/// Calibration: the levels the test cuts the field's top piece into,
-/// even in `ln p` (`cut_top_piece`). Wiki study 52, § 4, measured the 1
+/// Calibration: the levels the test adds inside the field's top piece,
+/// even in `ln p` (`cut_top_piece`; 8 levels, 9 sub-pieces). Wiki study 52, § 4, measured the 1
 /// hPa layer at 9.148 K/day with 8 and 9.169 with 32 (LBLRTM 9.107), and
 /// the mean absolute error above 200 hPa at 0.079 and 0.081 K/day: 8 is
 /// converged to 0.2 %, where the uncut piece gave 8.248 and 0.223.
@@ -534,8 +537,10 @@ fn cut_top_piece(rows: &[[f64; 6]], ozone: &[(f64, f64)]) -> CutField {
 /// is lit at its own zenith angle, with present-day CO₂, its water and
 /// its ozone at every level (`ozone_bar`, from [`LONGWAVE`]) and its
 /// ozone column the one its levels lay out, ozone's cross-sections taken
-/// at the site's own temperatures, as under an upper profile. The top level's flux is the
-/// column's top's, whose piece holds the air above it.
+/// at the site's own temperatures, as under an upper profile. The
+/// field's top piece, 20 to 0.01 Pa, is cut first ([`cut_top_piece`]);
+/// the fluxes are kept at the field's own levels. The top level's flux is
+/// the column's top's, whose piece holds the air above it.
 fn net_fluxes(field: &Field) -> Vec<f64> {
     let bands = star_bands(SOLAR_EFFECTIVE_TEMPERATURE.0, SOLAR_METALLICITY).bands;
     let others = EARTH_AIR.n2 + EARTH_AIR.o2;
@@ -616,7 +621,7 @@ fn net_fluxes(field: &Field) -> Vec<f64> {
 }
 
 /// The global-mean shortwave heating above 200 hPa follows LBLRTM's
-/// within study 46 § 1's measured departures: the mean absolute error
+/// within Wiki study 52 § 4's measured departures: the mean absolute error
 /// over the layers of [`LBLRTM_HEATING_K_DAY`] (whose top lies above
 /// 200 hPa; the top layer, above 0.2 hPa, where the line-by-line codes
 /// disagree, LBLRTM 3.910 K/day and RFM-DISORT 10.597, left out), and the
@@ -649,7 +654,7 @@ fn the_heating_above_200_hpa_follows_line_by_line() {
     );
     let (lbl_1hpa, ours_1hpa) = stratopause.expect("the layer around 1 hPa");
     println!(
-        "1 hPa layer: LBLRTM {lbl_1hpa:.3}, column {ours_1hpa:.3} K/day ({:+.1} %)",
+        "1 hPa layer: LBLRTM {lbl_1hpa:.3}, column {ours_1hpa:.3} K/day ({:+.2} %)",
         100.0 * (ours_1hpa / lbl_1hpa - 1.0)
     );
     assert!(mae <= HEATING_MAE_K_DAY, "{mae}");
