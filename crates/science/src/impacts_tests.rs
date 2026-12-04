@@ -2,6 +2,7 @@ use super::*;
 
 /// A planet as `rates` reads it: surface gravity (m/s²), mean radius (km)
 /// and semi-major axis (au), around the Sun.
+#[derive(Clone, Copy)]
 struct Planet {
     name: &'static str,
     gravity: f64,
@@ -152,6 +153,39 @@ fn no_orbit_or_star_pushes_the_impacts_past_their_ceilings() {
                     r.crater_scale.0
                 );
             }
+        }
+    }
+}
+
+#[test]
+fn no_orbit_gets_more_than_a_few_times_marss_flux() {
+    // Ported from legacy: from 0.3 to 3 au of the Sun, a Mars-sized and an
+    // Earth-sized planet stay within 3.5 times Mars's 2.6, the crossers'
+    // ceiling at work near the belt.
+    /// Source: Mars's flux against the Moon's, 2.6 (Hartmann 2005).
+    const MARS_FLUX: f64 = 2.6;
+    /// Definition: legacy's bound, a few times Mars's flux.
+    const FEW: f64 = 3.5;
+    /// Definition: the swept orbits, au, and the steps, as legacy swept
+    /// them.
+    const ORBITS: (f64, f64, i32) = (0.3, 0.01, 270);
+    for p in [&PLANETS[2], &PLANETS[3]] {
+        for k in 0..=ORBITS.2 {
+            let orbit = ORBITS.0 + ORBITS.1 * f64::from(k);
+            let flux = rates_of(
+                &Planet {
+                    orbit_au: orbit,
+                    ..*p
+                },
+                SolarMass(1.0),
+            )
+            .flux
+            .0;
+            assert!(
+                flux.is_finite() && flux > 0.0 && flux < FEW * MARS_FLUX,
+                "{} at {orbit} au: {flux}",
+                p.name
+            );
         }
     }
 }

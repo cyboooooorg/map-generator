@@ -1051,6 +1051,8 @@ fn every_surface_has_its_orbits_impacts() {
             surface.impacts.flux.value(),
             surface.impacts.crater_scale.value(),
         );
+        // A wiring net: the published values are the law's at the state's
+        // own inputs; the law's values are tested against sources in tier 1.
         assert_eq!(*flux, law.flux, "{who}");
         assert_eq!(*scale, law.crater_scale, "{who}");
         assert!(

@@ -204,8 +204,9 @@ variant that carries a
 - `INPUTS_SCHEMA` versions the shape of the stored `Inputs`. The inputs
   are the only stored truth.
 - `ENGINE_VERSION` (24 since a planet's surface publishes its impact flux
-  and crater size against the Moon's, #958; 23 since the infrared lays an air's ozone on Earth's
-  global-mean shape, RFMIP's weighted sites, and the clouds' infrared
+  and crater size against the Moon's, #958; 23 since the infrared lays an
+  air's ozone on Earth's global-mean shape, RFMIP's weighted sites, and the
+  clouds' infrared
   emissivity is refitted to 0.845 under it, #878; 22 since the water cycle's
   evaporation is bounded by the bulk formula and `AVAILABLE_SHARE` is
   refit to 0.579, #937; 21 since a

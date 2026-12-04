@@ -13,7 +13,7 @@
 //! (T2).
 
 use crate::constants::{
-    EARTH_EQUATORIAL_RADIUS, MOON_MEAN_RADIUS, MOON_SURFACE_GRAVITY, STANDARD_GRAVITY,
+    EARTH_EQUATORIAL_RADIUS, EARTH_MASS_PARAMETER, MOON_MEAN_RADIUS, MOON_SURFACE_GRAVITY,
 };
 use crate::orbit::{ICE_LINE_OF_THE_SUN, ice_line};
 use crate::units::{
@@ -48,11 +48,12 @@ pub const BELT_PER_CROSSER: f64 = 1.2e6 / 981.0;
 
 /// Calibration: the spread of the belt's eccentricities, as a Rayleigh
 /// law's σ: how far inside the belt its asteroids still cross an orbit.
-/// No source gives it; set so that a Mars-like planet at 1.5 au of a
-/// Sun-like star gets Hartmann's 2.6 times the Moon's flux (Hartmann 2005,
-/// *Icarus* 174, 294, the PSI isochron page) under [`MOST_CROSSERS`] and
-/// [`MOST_IMPACTS`].
-pub const BELT_ECCENTRICITY: f64 = 0.135;
+/// No source gives it; set so that Mars (NASA fact sheet: 1.524 au from
+/// the Sun, 3.71 m/s², 3389.5 km) gets Hartmann's 2.6 times the Moon's
+/// flux (Hartmann 2005, *Icarus* 174, 294, the PSI isochron page) under
+/// [`MOST_CROSSERS`] and [`MOST_IMPACTS`]: 2.61. Legacy's 0.135 was set on
+/// its `mars-like` archetype's inputs and gives the real Mars 2.91.
+pub const BELT_ECCENTRICITY: f64 = 0.1305;
 
 /// Calibration: the most crossers an orbit gets against the Moon's, the
 /// ceiling of [`bounded`]. A planet near the belt clears it or is
@@ -103,12 +104,11 @@ pub fn escape_speed(g: MetrePerSecondSquared, radius: Metre) -> MetrePerSecond {
 /// Encounter speed of the impactors far from a body (`v∞`) on an orbit of
 /// semi-major axis `orbit` around a star of mass `star`: Earth's, its mean
 /// impact speed ([`MOON_IMPACT_SPEED`] × [`EARTH_IMPACT_RATIO`]) without
-/// its own escape speed, 17.2 km/s, scaled as the orbital speed
-/// `√(G M★ / a)`.
+/// its own escape speed `√(2 G M⊕ / R⊕)` (11.2 km/s), 17.2 km/s, scaled as
+/// the orbital speed `√(G M★ / a)`.
 pub fn encounter_speed(star: SolarMass, orbit: AstronomicalUnit) -> MetrePerSecond {
-    let earth_escape = escape_speed(STANDARD_GRAVITY, EARTH_EQUATORIAL_RADIUS);
-    let earth =
-        ((MOON_IMPACT_SPEED.0 * EARTH_IMPACT_RATIO).powi(2) - earth_escape.0.powi(2)).sqrt();
+    let earth_escape = (2.0 * EARTH_MASS_PARAMETER / EARTH_EQUATORIAL_RADIUS.0).sqrt();
+    let earth = ((MOON_IMPACT_SPEED.0 * EARTH_IMPACT_RATIO).powi(2) - earth_escape.powi(2)).sqrt();
     MetrePerSecond(earth * (star.0 / orbit.0).sqrt())
 }
 
