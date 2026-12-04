@@ -22,6 +22,8 @@ pub struct WorldKey {
 /// Where the stored systems live.
 pub trait SystemRepository {
     type Error: std::error::Error;
+    /// Writes `system` under its id, replacing what that id held: give a
+    /// new system the id [`crate::resolve`] returns.
     fn put(&self, system: &StoredSystem) -> Result<(), Self::Error>;
     fn get(&self, id: SystemId) -> Result<Option<StoredSystem>, Self::Error>;
 }

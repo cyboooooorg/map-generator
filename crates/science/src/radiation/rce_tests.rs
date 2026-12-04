@@ -57,8 +57,11 @@ const ONE_HPA_BAR: f64 = 1e-3;
 /// the lower stratosphere (5 to 10 K), kept when the target moved to
 /// RFMIP (2026-12-02). Earth's settled loop gives 264.47 K after #877,
 /// 2.29 K over the target, inside by 2.71 K (its first pass, 262.60 K);
-/// the agreement holds open errors of opposite sign (ozone's shape #878,
-/// methane's water #879, the shortwave deficit #880, study 46 § 10). The
+/// the agreement holds open errors of opposite sign: ozone's shape #878
+/// (+2.0 K) and methane's water #879 (+0.7 K) warm the column, LBLRTM's
+/// net −0.72 K/day on ERA-Interim's temperatures (about −3 K) lies in the
+/// target (study 46 § 10). The shortwave deficit § 10 also counted, #880,
+/// was the RFMIP field's (Wiki study 52). The
 /// departure at 0.1 bar (205.51 K, 11.2 K under the U.S. Standard,
 /// accepted by the user on 2026-12-02) is documented, not asserted.
 ///

@@ -49,7 +49,7 @@ pub fn dispatch(cli: &Cli) -> Run {
         Command::World(command) => match command.system.root_seed() {
             Ok(root) => Run {
                 drawn_seed: root.drawn.then_some(root.seed),
-                output: world::command(command, &cli.global, root.seed),
+                output: world::command(command, &cli.global, root),
             },
             Err(error) => Run {
                 drawn_seed: None,
