@@ -25,9 +25,10 @@ fn the_reference_seeds_are_those_of_the_requests() {
 
 #[test]
 fn the_system_id_of_a_fixed_input_is_pinned() {
-    // A regression net, not a source: it pins the current output. A
-    // change means every stored system id changes, which orphans the
-    // stored data and its caches: decide it on purpose.
+    // A regression net, not a source: it pins the current output. Stored
+    // systems keep their id (#894), but a change gives equal inputs a new
+    // id, so a rerun no longer finds its stored system: decide it on
+    // purpose.
     use system::{ArchetypeId, BodyRequest, INPUTS_SCHEMA, Inputs, Request};
     use timeline::{Code, Seed};
 

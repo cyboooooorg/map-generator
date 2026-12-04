@@ -40,7 +40,8 @@ generated them; a repository refuses an unknown inputs schema
 
 ## Ports
 
-- `SystemRepository`: `put` and `get` of stored systems.
+- `SystemRepository`: `put` and `get` of stored systems. `put` replaces
+  what the id held: store new inputs under the id `resolve` returns.
 - `TimelineCache`: the timelines of a system for an engine version.
 - `WorldCache`: a world by `WorldKey` (system, body, keyframe index, grid
   `n` after the cap, system engine version, world engine version). It

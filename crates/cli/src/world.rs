@@ -270,8 +270,8 @@ where
     if request.width == 0 || !request.width.is_multiple_of(2) {
         return Err(CliError::Width(request.width));
     }
-    // A drawn run is not stored: it reports the id the system gets once
-    // stored with its `--seed`.
+    // The stored system's id, or the one these inputs get: a drawn run is
+    // not stored but reports it, the id a rerun with its `--seed` keeps.
     let id = catalogue::resolve(store, inputs)?;
     let (all, timelines_cached) = match TimelineCache::get(store, id, ENGINE_VERSION)? {
         Some(all) => (all, true),

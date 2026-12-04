@@ -119,6 +119,7 @@ fn a_record_keeps_an_id_its_inputs_do_not_hash_to() {
     let dir = TempDir::new().unwrap();
     let store = store(&dir);
     let mut system = stored(7);
+    // Any id but the hash of its inputs.
     system.id = "0123456789abcdef".parse().unwrap();
     SystemRepository::put(&store, &system).unwrap();
     assert_eq!(
