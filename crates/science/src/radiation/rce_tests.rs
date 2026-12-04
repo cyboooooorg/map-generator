@@ -68,9 +68,10 @@ const ONE_HPA_BAR: f64 = 1e-3;
 const STRATOPAUSE_WINDOW_K: f64 = 5.0;
 
 /// Source: the global-mean temperature at 0.1 bar of RFMIP's 100
-/// present-day sites, 205.59 K (Pincus et al. 2016, GMD 9, 3447; read as
-/// [`RFMIP_GLOBAL_1_HPA_K`], from `crates/science/data/rfmip-longwave.tsv`;
-/// Wiki study 54 § 1). The U.S. Standard Atmosphere's 216.7 K is a 45° N
+/// present-day sites, 205.59 K (Pincus et al. 2016, GMD 9, 3447; read the
+/// same way as [`RFMIP_GLOBAL_1_HPA_K`], each site interpolated linearly in
+/// ln p and weighted by its `profile_weight`, from
+/// `crates/science/data/rfmip-longwave.tsv`; Wiki study 54 § 1). The U.S. Standard Atmosphere's 216.7 K is a 45° N
 /// profile, 11.1 K warmer.
 const RFMIP_GLOBAL_0_1_BAR_K: f64 = 205.59;
 
@@ -78,16 +79,19 @@ const RFMIP_GLOBAL_0_1_BAR_K: f64 = 205.59;
 const LOWER_STRATOSPHERE_BAR: f64 = 0.1;
 
 /// Calibration: how far, K, Earth's equilibrium may lie from
-/// [`RFMIP_GLOBAL_0_1_BAR_K`], 3 K (2026-12-04, Wiki study 54): it holds
-/// the settled 205.52 K (0.07 K under) and the largest change an open
-/// issue is measured to bring, RFMIP's ozone shape of #878 (203.28 K,
-/// 2.31 K under), with 0.69 K to spare; the 45° N reference's 11.1 K and
-/// the cloud screen's 3.5 K (study 54 § 3) fall outside. At 0.01 bar the
-/// column is 8.0 K under RFMIP's 228.49 K, a departure documented and not
-/// asserted (ozone's shape #878, the diffuse light #954, study 54).
+/// [`RFMIP_GLOBAL_0_1_BAR_K`], 3.5 K (2026-12-04, Wiki study 54 § 3): it
+/// holds Earth on both loops, now and with the largest change an open
+/// issue is measured to bring, RFMIP's ozone shape of #878. On this
+/// test's loop (heating fixed on the skin column): 205.52 K settled (0.07
+/// K under), 203.28 K with #878 (2.31 K under). On `system`'s loop
+/// (heating recomputed each pass): 204.76 K (0.83 K under), 202.49 K with
+/// #878 (3.10 K under, 0.40 K to spare). The 45° N reference's 11.1 K
+/// falls outside. At 0.01 bar the column is 8.0 K under RFMIP's 228.49 K,
+/// a departure documented and not asserted (ozone's shape #878, the
+/// diffuse light #954, the shortwave under LBLRTM #955, study 54).
 ///
 /// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".
-const LOWER_STRATOSPHERE_WINDOW_K: f64 = 3.0;
+const LOWER_STRATOSPHERE_WINDOW_K: f64 = 3.5;
 
 /// Calibration: the most outer passes the balance test lets Earth's loop
 /// take to settle, each radiating the water of the last one's profile, a

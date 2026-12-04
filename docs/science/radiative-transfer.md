@@ -735,7 +735,7 @@ study 54 § 1 below) and the U.S. Standard Atmosphere (AFGL
 | --- | --- | --- | --- | --- | --- |
 | 0.001 | 264.47 | 262.60 | 262.18 | 270.6 | +2.3 |
 | 0.010 | 220.50 | 217.79 | 228.49 | 227.9 | −8.0 |
-| 0.100 | 205.51 | 202.55 | 205.59 | 216.7 | −0.1 |
+| 0.100 | 205.52 | 202.55 | 205.59 | 216.7 | −0.1 |
 
 Settled, the tropopause is at 0.258 bar, 211.97 K, and the cold point
 at 0.0915 bar, 205.47 K (first pass: 212.67 K and 202.50 K). The first
@@ -761,7 +761,7 @@ one change at a time:
 
 - *Ozone's shape, +4.0 K.* The column lays the U.S. Standard's ozone
   (`afglus`) scaled to 300 DU: 5.94 ppmv at 10.27 hPa, against RFMIP's
-  global 7.79 ppmv (RFMIP's own column is 294.6 DU). RFMIP's weighted
+  global 7.69 ppmv there (RFMIP's own column is 294.6 DU). RFMIP's weighted
   shape at 300 DU settles 0.01 bar at 224.47 K, 0.1 bar 2.2 K colder
   (203.28 K) and 1 hPa 1.9 K colder (262.58 K). Issue #878.
 - *Diffuse light, +1.7 K.* The sunlight integrated over the sunlit
@@ -772,9 +772,9 @@ one change at a time:
 - *About −2.3 K left*, closed by two estimates at the settled column's
   damping of about 0.095 K/day per K at 10 hPa (measured in the probes):
   the code heats RFMIP's 8.8-10.9 hPa layer 4 % under LBLRTM (2.324
-  against 2.419 K/day, about −1.0 K), and LBLRTM's net on RFMIP's
-  observed temperatures is −0.145 K/day at 9.84 hPa (about −1.5 K, the
-  observed layer lying over its radiative equilibrium).
+  against 2.419 K/day, about −1.0 K; issue #955), and LBLRTM's net on
+  RFMIP's observed temperatures is −0.145 K/day at 9.84 hPa (about
+  −1.5 K, the observed layer lying over its radiative equilibrium).
 
 The cloud screen is not a cause: the mean of a clear and an overcast
 column, weighted by the cover (0.682), settles within 0.03 K of the
@@ -906,14 +906,17 @@ port takes.
     field's, not the column's (Wiki study 52).
     Searched and not found: a stated accuracy for a single global-mean
     column's stratopause.
-  - `LOWER_STRATOSPHERE_WINDOW_K` = 3 (`rce_tests`): how far Earth's
+  - `LOWER_STRATOSPHERE_WINDOW_K` = 3.5 (`rce_tests`): how far Earth's
     0.1 bar may lie from RFMIP's global mean, 205.59 K (study 54 § 1).
     Chosen on 2026-12-04 (the user left the value to the session): it
-    holds the settled 205.52 K (0.07 K under) and the largest change an
-    open issue is measured to bring, RFMIP's ozone shape of #878 (203.28
-    K, 2.31 K under), with 0.69 K to spare; a reference off by the 11.1 K
-    of the 45° N profile, or a cloud screen of the 3.5 K study 54 § 3
-    measured, falls outside. Searched and not found: a stated accuracy
+    holds Earth on both loops, now and with the largest change an open
+    issue is measured to bring, RFMIP's ozone shape of #878 (study 54
+    § 3). On the test's loop, the heating fixed on the skin column:
+    205.52 K (0.07 K under), 203.28 K with #878 (2.31 K under). On
+    `system`'s loop, the heating recomputed each pass: 204.76 K (0.83 K
+    under), 202.49 K with #878 (3.10 K under, 0.40 K to spare). A
+    reference off by the 11.1 K of the 45° N profile falls outside.
+    Searched and not found: a stated accuracy
     for a single global-mean column's lower stratosphere (study 46 § 7's
     5 to 10 K is an expectation, against the U.S. Standard).
 
@@ -2083,9 +2086,11 @@ the Bond albedo are there too (change 2b-2).
     under RFMIP's global mean at 0.01 bar (220.50 against 228.49 K),
     not asserted: ozone's 45° N shape (+4.0 K, #878), the diffuse light
     (+1.7 K, #954) and about −2.3 K that the code's 4 % under LBLRTM
-    and LBLRTM's own imbalance close (Wiki study 54). At 0.1 bar it lies
-    0.1 K under RFMIP's mean, asserted; the 11.2 K accepted on
-    2026-12-01 and 2026-12-02 were the 45° N reference's.
+    (#955) and LBLRTM's own imbalance close (Wiki study 54). At 0.1 bar
+    it lies 0.1 K under RFMIP's mean on the test's loop (0.8 K on
+    `system`'s, which recomputes the heating each pass), asserted; the
+    11.2 K accepted on 2026-12-01 and 2026-12-02 were the 45° N
+    reference's.
 - **The methane anti-greenhouse.** The share of the star's light that the
   methane of the stratosphere absorbs, `methane::stratospheric_share`,
   takes its near-infrared half-saturation, `CH4_NEAR_IR_HALF_BAR`, from a
