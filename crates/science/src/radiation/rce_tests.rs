@@ -71,8 +71,8 @@ const STRATOPAUSE_WINDOW_K: f64 = 5.0;
 /// present-day sites, 205.59 K (Pincus et al. 2016, GMD 9, 3447; read the
 /// same way as [`RFMIP_GLOBAL_1_HPA_K`], each site interpolated linearly in
 /// ln p and weighted by its `profile_weight`, from
-/// `crates/science/data/rfmip-longwave.tsv`; Wiki study 54 § 1). The U.S. Standard Atmosphere's 216.7 K is a 45° N
-/// profile, 11.1 K warmer.
+/// `crates/science/data/rfmip-longwave.tsv`; Wiki study 54 § 1). The
+/// U.S. Standard Atmosphere's 216.7 K is a 45° N profile, 11.1 K warmer.
 const RFMIP_GLOBAL_0_1_BAR_K: f64 = 205.59;
 
 /// Definition: 0.1 bar, the lower stratosphere's level of the test.
