@@ -176,8 +176,8 @@ variant that carries a
 - `ENGINE_VERSION` (18 since the zonal water cycle publishes its available
   energy, #933; 17 since the clouds' infrared emissivity is refitted to
   0.847 under the settled upper atmosphere, #916; 16 since the upper atmosphere's
-  radiative-convective equilibrium runs over the settled climate and the surface settles under
-  it, #852; 15 since a giant drawn in Jupiter masses turns into Earth
+  radiative-convective equilibrium runs over the settled climate and
+  the surface settles under it, #852; 15 since a giant drawn in Jupiter masses turns into Earth
   masses with science's ratio of the IAU mass parameters, 317.83, #920;
   14 since the table of stellar spectra carries the ultraviolet measured
   on nearby dwarfs and the measured Sun is TSIS-1 HSRS v2, #877; 13
