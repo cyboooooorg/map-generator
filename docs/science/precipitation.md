@@ -1404,7 +1404,7 @@ Read levels are in the study's own list (study 44, Sources).
 61. Freeman, E. et al. 2017, "ICOADS Release 3.0: a major update to the
     historical marine climate record", *International Journal of
     Climatology* 37, 2211–2232,
-    [doi:10.1002/joc.5003](https://doi.org/10.1002/joc.5003). The data
+    [doi:10.1002/joc.4775](https://doi.org/10.1002/joc.4775). The data
     set; the 1° enhanced monthly summaries read through NOAA PSL's ERDDAP
     (`esrlIcoads1ge`), 2005–2014: $T_s - T_a$ = 0.76 K (derived, study
     51 § 4).
