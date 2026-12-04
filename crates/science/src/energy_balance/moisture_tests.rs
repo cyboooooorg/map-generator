@@ -376,19 +376,6 @@ fn mean(values: impl Iterator<Item = f64>) -> f64 {
 /// Definition: no ocean transport, the model of study 44.
 const NO_OCEAN: [WattPerSquareMetre; ZONAL_EDGES] = [WattPerSquareMetre(0.0); ZONAL_EDGES];
 
-/// Source: ICOADS Release 3 (Freeman et al. 2017), 2005–2014, the ocean's
-/// latent heat flux (`lflx`), W m⁻², annual band means of bands 5
-/// (44° S) to 33 (59° N), Wiki study 51 § 6.1 and its appendix "the zonal
-/// check of § 6.1, reproducible" (the column study 53 compares against).
-const ICOADS_LATENT: [f64; 29] = [
-    71.5, 88.9, 110.8, 118.9, 128.2, 137.4, 144.9, 156.9, 153.3, 146.3, 136.8, 130.1, 113.6, 117.5,
-    122.3, 133.9, 144.1, 148.8, 152.3, 148.5, 139.9, 131.4, 123.3, 113.5, 95.4, 64.1, 51.8, 46.3,
-    48.4,
-];
-
-/// Definition: the band of `ICOADS_LATENT[0]`.
-const ICOADS_FIRST_BAND: usize = 5;
-
 /// The inputs of study 44's Earth check on `profile`, 1 atm of Earth's
 /// dry air, `Φ_w = 30°`, the whole light at the surface, no ocean
 /// transport.
@@ -840,7 +827,6 @@ fn available_share_gives_earth_80() {
     let ocean = earth_ocean(&profile, earth_extent().edge);
     let water = water_cycle(&with_ocean(&profile, &ocean)).expect("a water cycle");
     let latent = global_latent(&profile, &water);
-    println!("L⟨E⟩ {latent:.3} W m⁻²");
     assert!(
         (latent - EARTH_LATENT).abs() <= LATENT_ROUNDING,
         "L⟨E⟩ {latent} W m⁻²"
@@ -852,6 +838,8 @@ fn available_share_gives_earth_80() {
         (study_latent - EARTH_LATENT).abs() > LATENT_ROUNDING,
         "the study's share gives L⟨E⟩ {study_latent} W m⁻²"
     );
+    // The page states the bound never acts on Earth ("Where it enters").
+    assert_eq!(water.bounded, 0);
     assert_conserves(&water);
     assert_finite(&water);
 }
@@ -863,40 +851,30 @@ const EQUATOR_BAND: usize = 18;
 const SUBTROPICS_BAND: usize = 23;
 
 /// With Earth's ocean transport, the evaporation has its equatorial
-/// minimum, as ICOADS's (117.5 W m⁻² at 1.6°, 152.3 at 17.8°): the
-/// annual mean `L E` of the equator's band is below the subtropics'.
-/// Prints the ratio (0.80 on the page, ICOADS 0.77) and the shape's RMS
-/// against ICOADS over bands 5 to 33, each series over its own mean.
+/// minimum: the annual mean `L E` of the equator's band is below the
+/// subtropics'.
+///
+/// Source: ICOADS's minimum (Freeman et al. 2017), its ratio of the two
+/// bands' latent heat flux, 0.77 < 1 (Wiki study 51 § 6.1); the census
+/// (`climate_census.rs`) prints the ratio and the shape's RMS against
+/// ICOADS's table.
 #[test]
 fn the_equatorial_evaporation_minimum() {
     let profile = earth_profile();
     let ocean = earth_ocean(&profile, earth_extent().edge);
     let water = water_cycle(&with_ocean(&profile, &ocean)).expect("a water cycle");
-    let latent: Vec<f64> = (0..ZONAL_BANDS)
-        .map(|b| {
+    let band =
+        |b: usize| {
             mean((0..SEASON_STEPS).map(|s| {
                 latent_heat(Kelvin(band_mean(&profile, b, s))) * water.evaporation[b][s].0
             }))
-        })
-        .collect();
-    let (equator, subtropics) = (latent[EQUATOR_BAND], latent[SUBTROPICS_BAND]);
-    let bands = ICOADS_FIRST_BAND..ICOADS_FIRST_BAND + ICOADS_LATENT.len();
-    let model_mean = mean(bands.clone().map(|b| latent[b]));
-    let icoads_mean = mean(ICOADS_LATENT.iter().copied());
-    let rms = mean(
-        bands
-            .zip(ICOADS_LATENT)
-            .map(|(b, observed)| (latent[b] / model_mean - observed / icoads_mean).powi(2)),
-    )
-    .sqrt();
-    println!(
-        "ratio {:.2}, shape RMS {rms:.3} (equator {equator:.1}, subtropics {subtropics:.1} W m⁻²)",
-        equator / subtropics
-    );
+        };
+    let (equator, subtropics) = (band(EQUATOR_BAND), band(SUBTROPICS_BAND));
     assert!(equator < subtropics, "{equator} against {subtropics}");
 }
 
-/// The ocean's share stays inside `F`, so `P − E` does not see it.
+/// Definition: the spec's design property ("The law"), `F_O` stays inside
+/// `F`, so `P − E` does not see the ocean's share.
 #[test]
 fn the_ocean_leaves_p_minus_e() {
     let profile = earth_profile();
@@ -1242,9 +1220,6 @@ const CAP_INSIDE_CELL: f64 = 20.0;
 /// cell, degrees.
 const BELT_INSIDE_CELL: f64 = 10.0;
 
-/// Definition: the edges printed for Earth's `γ`, 0° to about 30° N.
-const PRINTED_EDGES: std::ops::RangeInclusive<usize> = 18..=27;
-
 /// Earth's `F_O` with the annual `ice` and Earth's Hadley edge.
 fn earth_ocean(profile: &Profile, ice: IceEdge) -> Vec<WattPerSquareMetre> {
     let inputs = inputs(profile, AVAILABLE_SHARE.get());
@@ -1268,6 +1243,7 @@ fn edge_latitude(e: usize) -> f64 {
     edge_x(e).asin().abs()
 }
 
+/// Held's share `f_A` at `y` = 1/3 (2001, Eq. 12).
 #[test]
 fn held_share_at_a_third() {
     let (y, gamma, share) = HELD_THIRD;
@@ -1325,25 +1301,12 @@ fn ocean_transport_stops() {
 #[test]
 fn the_ocean_dominates_near_the_equator() {
     let profile = earth_profile();
-    let inputs = inputs(&profile, AVAILABLE_SHARE.get());
     let ocean = earth_ocean(&profile, earth_extent().edge);
     let flux: Vec<f64> = profile
         .edge_flux
         .iter()
         .map(|f| annual_mean(&f.map(|v| v.0)))
         .collect();
-    for e in PRINTED_EDGES {
-        let t = annual_mean(&profile.edge_mean[e].map(|k| k.0));
-        let slope = Saturation::at(Kelvin(t), inputs.pressure, inputs.air)
-            .expect("Earth's edges are below boiling")
-            .energy_slope();
-        let gamma = slope / (OCEAN * SEAWATER_HEAT_CAPACITY);
-        println!(
-            "edge {e} at {:.1}°: γ {gamma:.3}, ocean share {:.3}",
-            edge_latitude(e).to_degrees(),
-            ocean[e].0 / flux[e]
-        );
-    }
     for e in 0..ZONAL_EDGES {
         if ocean[e].0 != 0.0 {
             assert_eq!(ocean[e].0.signum(), flux[e].signum(), "edge {e}");
@@ -1365,7 +1328,6 @@ fn the_ocean_dominates_near_the_equator() {
     );
     let crossover = a + (share(below - 1) - 0.5) / (share(below - 1) - share(below)) * (b - a);
     let spacing = (BAND / degrees(TRENBERTH_CARON_CROSSOVER).0.cos()).to_degrees();
-    println!("crossover {crossover:.2}°, within {spacing:.2}° of {TRENBERTH_CARON_CROSSOVER}°");
     assert!(
         (crossover - TRENBERTH_CARON_CROSSOVER).abs() <= spacing,
         "crossover {crossover}°"

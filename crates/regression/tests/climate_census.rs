@@ -6,7 +6,8 @@
 //! each planet's land and the area-weighted mean (which must be 1).
 
 use regression::references;
-use science::units::Metre;
+use science::energy_balance::moisture::latent_heat;
+use science::units::{Kelvin, Metre};
 use system::ArchetypeId;
 use timeline::{BodyState, Code, SEASON_STEPS, ZONAL_BANDS};
 use world::Values;
@@ -155,10 +156,18 @@ fn the_precipitation_census() {
                 continue;
             };
             let water = forcing.water.as_ref().unwrap();
+            // The annual mean latent heat flux L E, W m⁻² (ICOADS's lflx
+            // is one), with L at the band's mean temperature.
+            let ocean = state.surface.as_ref().unwrap().water.ocean_share;
+            let ocean = ocean.map_or(0.0, |share| share.value().get());
             let annual: Vec<f64> = (0..ZONAL_BANDS)
                 .map(|b| {
                     (0..SEASON_STEPS)
-                        .map(|s| water.evaporation(b, s).0)
+                        .map(|s| {
+                            let t = (1.0 - ocean) * forcing.profile.land(b, s).0
+                                + ocean * forcing.profile.sea(b, s).0;
+                            latent_heat(Kelvin(t)) * water.evaporation(b, s).0
+                        })
                         .sum::<f64>()
                         / SEASON_STEPS as f64
                 })
@@ -179,7 +188,7 @@ fn the_precipitation_census() {
             .sqrt();
             let (equator, subtropics, observed) = EQUATOR_SUBTROPICS;
             println!(
-                "{name}: E over its mean, bands 5-33: model {:.2?}",
+                "{name}: L E over its mean, bands 5-33: model {:.2?}",
                 bands
                     .clone()
                     .map(|b| annual[b] / model_mean)
@@ -193,7 +202,7 @@ fn the_precipitation_census() {
                     .collect::<Vec<_>>()
             );
             println!(
-                "  E vs ICOADS: shape RMS {rms:.3}, E(band {equator}) / E(band {subtropics}) {:.3} (ICOADS {observed})",
+                "  L E vs ICOADS: shape RMS {rms:.3}, L E(band {equator}) / L E(band {subtropics}) {:.3} (ICOADS {observed})",
                 annual[equator] / annual[subtropics]
             );
             let cells = grid.cell_count();
