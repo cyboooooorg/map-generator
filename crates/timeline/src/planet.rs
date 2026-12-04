@@ -592,10 +592,11 @@ impl ZonalWater {
     /// The available energy A of `band`'s surface-energy budget at `step`,
     /// before the global evaporation cap (Siler, Roe, Armour & Feldl 2018,
     /// Eq. 10; study 44): it bounds the potential evaporation η·A/L. It is
-    /// the calibrated share (`AVAILABLE_SHARE`, 0.500) of the band's
-    /// sunlight absorbed at the top of the atmosphere, standing for
-    /// R_s − G + κ (study 44 § 1), not the net surface radiation. In
-    /// W m⁻², never below 0.
+    /// the calibrated share (`AVAILABLE_SHARE`) of the band's sunlight
+    /// absorbed at the top of the atmosphere, standing for R_s − G + κ
+    /// (study 44 § 1), less the divergence of the ocean's heat transport
+    /// inside the Hadley cell, then bounded at 0 (study 53). In W m⁻²,
+    /// never below 0.
     ///
     /// # Panics
     ///

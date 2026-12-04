@@ -77,4 +77,7 @@ use timeline::EngineVersion;
 /// settled upper atmosphere (#916).
 /// 18: the zonal water cycle publishes its available energy, the
 /// published rows of the surface layers' potential evaporation (#933).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(18);
+/// 19: the water cycle's available energy loses the divergence of the
+/// ocean's share of the transport inside the Hadley cell and is bounded
+/// below at zero (#943), and `AVAILABLE_SHARE` is refit to 0.5015.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(19);

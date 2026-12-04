@@ -135,10 +135,14 @@ Hadley edge and the evaporation and P - E by band and month, published as
 `e_s >= p_s` everywhere) and recorded as
 `planet.surface.zonal.water{,.hadley-edge,.hadley-edge.clamped,
 .hadley-edge.capped,.flux-equator,.surface-light,.efficiency,.available,
-.capped,.clamped}`: one `.hadley-edge.clamped` node per input the Hadley
-law clamped, `.hadley-edge.capped` when the pole capped it, and on every
-cycle `.capped` (whether the evaporation cap scaled E) and `.clamped` (the
-number of band-months raised to P = 0). The flux equator's node holds the
+.capped,.clamped}`: one `.hadley-edge.clamped` node per input the
+Hadley law clamped, `.hadley-edge.capped` when the pole capped it, and on
+every cycle `.capped` (whether the evaporation cap scaled E) and
+`.clamped` (the number of band-months raised to P = 0). Since engine 19
+every cycle also has `.water.bounded` (the number of band-steps where the
+ocean's divergence took all of `A`, bounded at 0), a cause of
+`.available`.
+The flux equator's node holds the
 annual mean latitude, the trace having no list value.
 
 `SystemError` (`error.rs`) is the error type of the engine, `non_exhaustive`;
@@ -173,27 +177,29 @@ variant that carries a
 
 - `INPUTS_SCHEMA` versions the shape of the stored `Inputs`. The inputs
   are the only stored truth.
-- `ENGINE_VERSION` (18 since the zonal water cycle publishes its available
-  energy, #933; 17 since the clouds' infrared emissivity is refitted to 0.847
-  under the settled upper atmosphere, #916; 16 since the upper atmosphere's
-  radiative-convective equilibrium runs over the settled climate and the surface
-  settles under it, #852; 15 since a giant drawn in Jupiter masses turns into
-  Earth masses with science's ratio of the IAU mass parameters, 317.83, #920; 14
-  since the table of stellar spectra carries the ultraviolet measured on nearby
-  dwarfs and the measured Sun is TSIS-1 HSRS v2, #877; 13 since a layer cut from
-  an equation of state names its phase, a field of the timelines and no drawn
-  value changed, #868; 12 since the shortwave lays ozone in every layer of its
-  column and refits the cloud albedo, its albedo lit by diffuse light and its
-  new fluxes by a direct beam, #851; 11 since a planet's zonal climate publishes
-  its water cycle, #798; 9 and 10 were reserved for #851 and #852, which landed
-  after 11: unused; 8 since each gas of the air takes its heat capacity at the
-  temperature where it is used, from the NIST-JANAF tables, #828; 7 made the wet
-  balance start from the last root and the condense search stop at 0.01 K; 6
-  made the surface publish its zonal and seasonal climate; 5 carried the planet
-  chain to the model, 4 classified the draw and drew spins from the trial seed,
-  3 was the 1071 d end of compact chains) is bumped whenever a timeline or a
-  world could change for the same inputs; it invalidates the caches, which are
-  never migrated.
+- `ENGINE_VERSION` (19 since the water cycle's available energy loses the
+  divergence of the ocean's share of the transport inside the Hadley cell and
+  `AVAILABLE_SHARE` is refit to 0.5015, #943; 18 since the zonal water cycle
+  publishes its available energy, #933; 17 since the clouds' infrared emissivity
+  is refitted to 0.847 under the settled upper atmosphere, #916; 16 since the
+  upper atmosphere's radiative-convective equilibrium runs over the settled
+  climate and the surface settles under it, #852; 15 since a giant drawn in
+  Jupiter masses turns into Earth masses with science's ratio of the IAU mass
+  parameters, 317.83, #920; 14 since the table of stellar spectra carries the
+  ultraviolet measured on nearby dwarfs and the measured Sun is TSIS-1 HSRS v2,
+  #877; 13 since a layer cut from an equation of state names its phase, a field
+  of the timelines and no drawn value changed, #868; 12 since the shortwave lays
+  ozone in every layer of its column and refits the cloud albedo, its albedo lit
+  by diffuse light and its new fluxes by a direct beam, #851; 11 since a
+  planet's zonal climate publishes its water cycle, #798; 9 and 10 were reserved
+  for #851 and #852, which landed after 11: unused; 8 since each gas of the air
+  takes its heat capacity at the temperature where it is used, from the
+  NIST-JANAF tables, #828; 7 made the wet balance start from the last root and
+  the condense search stop at 0.01 K; 6 made the surface publish its zonal and
+  seasonal climate; 5 carried the planet chain to the model, 4 classified the
+  draw and drew spins from the trial seed, 3 was the 1071 d end of compact
+  chains) is bumped whenever a timeline or a world could change for the same
+  inputs; it invalidates the caches, which are never migrated.
 
 ## Ports
 

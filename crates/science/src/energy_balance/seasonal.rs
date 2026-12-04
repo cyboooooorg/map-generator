@@ -454,7 +454,7 @@ impl Solution {
 }
 
 /// The ice's intervals of `x ∈ [−1, 1]`.
-fn ice_intervals(edge: Edge) -> Vec<(f64, f64)> {
+pub(super) fn ice_intervals(edge: Edge) -> Vec<(f64, f64)> {
     match edge {
         Edge::None => Vec::new(),
         Edge::Cap(s) => vec![(-1.0, -s), (s, 1.0)],
