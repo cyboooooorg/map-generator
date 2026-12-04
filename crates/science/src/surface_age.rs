@@ -11,11 +11,11 @@ use crate::units::{Bar, Fraction, Gyr, WattPerSquareMetre};
 /// Source: the mean age of the ocean crust, 64.2 Myr, from the global
 /// age grid of Seton et al. 2020 (*Geochemistry, Geophysics,
 /// Geosystems* 21, e2020GC009214, doi:10.1029/2020GC009214). The surface
-/// age of a world with plates: its sea floor, most of its surface, is
-/// recycled within about 200 Myr, and its land's crater record is erased
-/// by erosion (complete only above 6 km, Hergarten & Kenkmann 2015,
-/// *EPSL* 425, 187, doi:10.1016/j.epsl.2015.06.009). It replaces the
-/// legacy's unsourced 0.2 to 0.6 Ga.
+/// age of a world with plates: its sea floor is most of its surface, and
+/// its land's crater record is erased by erosion (complete only above
+/// 6 km, as later papers report Hergarten & Kenkmann 2015, *EPSL* 425,
+/// 187, doi:10.1016/j.epsl.2015.06.009). It replaces the legacy's
+/// unsourced 0.2 to 0.6 Ga.
 pub const PLATES_SURFACE_AGE: Gyr = Gyr(0.0642);
 
 /// Source: the age of Venus's surface, from its craters, 0.3 to 0.8 Ga
@@ -26,8 +26,10 @@ pub const EPISODIC_SURFACE_AGE: [Gyr; 2] = [Gyr(0.3), Gyr(0.8)];
 
 /// Source: the age of Io's surface, which shows no impact crater, so
 /// that its volcanoes resurface it faster than craters form: younger
-/// than about a million years (Johnson et al. 1979, *Nature* 280, 746:
-/// about 1 cm of lava a year). The heat-pipe regime's, as the range's
+/// than about a million years (Johnson et al. 1979, *Nature* 280, 746,
+/// doi:10.1038/280746a0:
+/// resurfaced at a rate near 0.1 cm a year, the abstract of its NASA
+/// technical report). The heat-pipe regime's, as the range's
 /// bounds.
 pub const HEAT_PIPE_SURFACE_AGE: [Gyr; 2] = [Gyr(0.0), Gyr(0.001)];
 
@@ -38,9 +40,10 @@ pub const HEAT_PIPE_SURFACE_AGE: [Gyr; 2] = [Gyr(0.0), Gyr(0.001)];
 /// resurfaces (convection, diapirs, cryovolcanism) far more readily than
 /// rock, and its conductive lid thins as `1 / F`. Fitted on the Galilean
 /// moons, no source for the law itself: 10 mW/m² and 4 keep Callisto's
-/// surface (2 to 5 mW/m² of radiogenic heat) about 4 Ga old, saturated
+/// surface (2 to 5 mW/m² of radiogenic heat in the model) about 4 Ga old, saturated
 /// with craters (Zahnle et al. 2003, doi:10.1016/S0019-1035(03)00048-4),
-/// and put Europa's (35 mW/m² of tides) under 0.1 Ga, near its 40 to
+/// and put Europa's (35 mW/m² of tides in the model, `ICY_K2_OVER_Q`)
+/// under 0.1 Ga, near its 40 to
 /// 90 Ma (Zahnle et al. 2003; Bierhaus et al. 2009, *Europa*, University
 /// of Arizona Press). A rock lid keeps its age (Mars and Mercury, about
 /// 20 mW/m², keep 4 Ga surfaces).

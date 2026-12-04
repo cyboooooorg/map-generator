@@ -6,12 +6,13 @@ const SOLAR_AGE: Gyr = Gyr(4.57);
 
 #[test]
 fn callisto_keeps_an_old_surface_and_europa_a_young_one() {
-    // Zahnle et al. 2003: Callisto saturated with craters, about 4 Ga, on
-    // 2 to 5 mW/m2 of radiogenic heat; Europa 40 to 90 Ma on about
-    // 35 mW/m2 of tides.
-    /// Source: Callisto's radiogenic flux, upper end, W/m2 (Zahnle et al. 2003, as the page gives it).
+    // Zahnle et al. 2003: Callisto saturated with craters, about 4 Ga;
+    // Europa 40 to 90 Ma. The fluxes are the model's, not measured.
+    /// Calibration: Callisto's radiogenic flux in the model, upper end,
+    /// W/m2, as the page gives it (`ICE_LID_HALF_FLUX`).
     const CALLISTO: WattPerSquareMetre = WattPerSquareMetre(0.005);
-    /// Source: Europa's tidal flux, W/m2 (as the page gives it).
+    /// Calibration: Europa's tidal flux in the model, W/m2, from
+    /// `ICY_K2_OVER_Q`, as the page gives it.
     const EUROPA: WattPerSquareMetre = WattPerSquareMetre(0.035);
     let callisto = SOLAR_AGE.0 * ice_lid_age_share(CALLISTO).get();
     let europa = SOLAR_AGE.0 * ice_lid_age_share(EUROPA).get();
@@ -40,12 +41,12 @@ fn titan_keeps_its_retention_age_in_thick_air() {
 #[test]
 fn the_liquid_cycle_age_is_continuous_in_pressure() {
     // Ported from legacy `liquid_cycle_age_is_continuous_in_pressure`.
-    /// Calibration: the sampled pressures, from under the eroding
+    /// Definition: the sampled pressures, from under the eroding
     /// pressure to past ten times it, as the legacy test sampled them.
     const LOW: f64 = 0.0099;
-    /// Calibration: see [`LOW`].
+    /// Definition: see [`LOW`].
     const HIGH: f64 = 0.11;
-    /// Calibration: the number of steps the legacy test took.
+    /// Definition: the number of steps the legacy test took.
     const STEPS: i32 = 50;
     let ages: Vec<f64> = (0..=STEPS)
         .map(|i| {

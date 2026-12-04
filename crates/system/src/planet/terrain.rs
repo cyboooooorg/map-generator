@@ -5,6 +5,7 @@
 //! every surface is one unit.
 
 use super::bare::Bare;
+use super::classify::liquid_node;
 use super::climate::record::Climate;
 use super::codes;
 use super::heat::ICY_MIN_WATER;
@@ -64,7 +65,7 @@ pub(crate) fn terrain(
     let mut from: Vec<NodeId> = vec![ground.regime.node()];
     let mut age_from: Vec<NodeId> = Vec::new();
     let cycle = if regime == TectonicRegime::Stagnant {
-        from.extend(climate.liquid.iter().map(|l| l.node()));
+        from.push(liquid_node(climate));
         from.push(pressure.node());
         let cycles = matches!(
             liquid,

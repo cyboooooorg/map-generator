@@ -17,7 +17,7 @@ use science::energy_balance::diffusion::EARTH_ANGULAR_VELOCITY;
 use science::energy_balance::moisture::latent_heat;
 use science::escape::MIN_ENVELOPE;
 use science::surface::ICE_LINE_TEMPERATURE;
-use science::surface_age::PLATES_SURFACE_AGE;
+use science::surface_age::{EPISODIC_SURFACE_AGE, HEAT_PIPE_SURFACE_AGE, PLATES_SURFACE_AGE};
 use science::units::{Gyr, Kelvin, Metre, Second};
 use serde_json::{Value, json};
 use system::planet::{ALBEDO_TOLERANCE_K, Chain, is_giant, model};
@@ -979,6 +979,7 @@ fn every_surface_has_a_zonal_climate() {
 /// or a liquid cycle, the formation at the planet's age.
 fn every_surface_has_one_terrain_unit() {
     let mut renewals = BTreeSet::new();
+    let mut bounded = 0;
     for (_, r, placement, state, _) in planets() {
         let Some(surface) = &state.surface else {
             continue;
@@ -989,24 +990,53 @@ fn every_surface_has_one_terrain_unit() {
         };
         assert_eq!(unit.share.value().get(), 1.0, "{who}");
         let age = unit.age.value().0;
-        assert!(age <= state.age.value().0, "{who}: {age}");
+        let planet = state.age.value().0;
+        assert!(age <= planet, "{who}: {age}");
+        if age == planet && renewal_is_regime(*unit.renewal.value()) {
+            bounded += 1;
+        }
         let renewal = *unit.renewal.value();
         match *surface.regime.value() {
             TectonicRegime::Plates => {
                 assert_eq!(renewal, Renewal::Plates, "{who}");
                 assert_eq!(age, PLATES_SURFACE_AGE.0, "{who}");
             }
-            TectonicRegime::Episodic => assert_eq!(renewal, Renewal::Episodic, "{who}"),
-            TectonicRegime::HeatPipe => assert_eq!(renewal, Renewal::HeatPipe, "{who}"),
+            TectonicRegime::Episodic => {
+                assert_eq!(renewal, Renewal::Episodic, "{who}");
+                assert_eq!(age, middle(EPISODIC_SURFACE_AGE).min(planet), "{who}");
+            }
+            TectonicRegime::HeatPipe => {
+                assert_eq!(renewal, Renewal::HeatPipe, "{who}");
+                assert_eq!(age, middle(HEAT_PIPE_SURFACE_AGE).min(planet), "{who}");
+            }
             _ => match renewal {
-                Renewal::Formation => assert_eq!(age, state.age.value().0, "{who}"),
+                Renewal::Formation => assert_eq!(age, planet, "{who}"),
                 Renewal::IceLid | Renewal::LiquidCycle => {}
                 other => panic!("{who}: a stagnant lid renewed by {other:?}"),
             },
         }
         renewals.insert(format!("{renewal:?}"));
     }
-    assert!(renewals.len() > 1, "{renewals:?}");
+    // A regression net on the shared references: every regime is
+    // reached, and a young episodic planet is bounded by its own age.
+    for kind in ["Episodic", "Formation", "HeatPipe", "Plates"] {
+        assert!(renewals.contains(kind), "{kind} not reached: {renewals:?}");
+    }
+    assert!(bounded > 0, "no regime age bounded by its planet's");
+}
+
+/// Whether `renewal` takes a regime's sourced age, which the planet's
+/// age may bound.
+fn renewal_is_regime(renewal: Renewal) -> bool {
+    matches!(
+        renewal,
+        Renewal::Episodic | Renewal::HeatPipe | Renewal::Plates
+    )
+}
+
+/// The middle of a range of ages, Ga, as the engine takes it.
+fn middle([low, high]: [Gyr; 2]) -> f64 {
+    (low.0 + high.0) / 2.0
 }
 
 /// Definition: how far the 12-step means of a band's land and sea may
