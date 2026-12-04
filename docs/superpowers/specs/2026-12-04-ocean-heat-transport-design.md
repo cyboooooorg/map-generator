@@ -133,8 +133,9 @@ At `chain.rs:373`: compute `ocean_transport` once, pass it and
 The `available` node (`record.rs:814`) cites today only the profile.
 `A` now also reads the Hadley edge, the ocean share, the ice edge, the
 surface pressure and the dry gases (`γ`): cite them (one code path, the
-node built where the value is). Whether `bounded` gets its own node is
-an open question below.
+node built where the value is). The bound gets its own cause node,
+`zonal.water.bounded`, built like `clamped` where the bound acts (user,
+2026-12-04).
 
 ### `crates/system/src/lib.rs`
 
@@ -236,8 +237,8 @@ two gross stabilities for one cell (#947).
 - `ENGINE_VERSION` collides with #934's if both bump to 18: the second
   to merge takes the next.
 
-## Open questions for the user
+## Decisions
 
-1. Does the bound at 0 get a cause node (`zonal.water.bounded`, like
-   `clamped`) or stay a field of `Water` only? A node is a new code in
-   the trace.
+1. The bound at 0 gets a cause node, `zonal.water.bounded`, like
+   `clamped` (user, 2026-12-04). Its code is listed with the other
+   error and cause codes and translated in `adapters`.
