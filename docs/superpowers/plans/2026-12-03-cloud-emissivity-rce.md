@@ -1,6 +1,9 @@
 # Cloud emissivity under the RCE profile (#916) Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps
+> use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Refit `CLOUD_EMISSIVITY` from 0.848 to 0.847 on the CERES-years
 column under its settled radiative-convective equilibrium (RCE) profile, and
@@ -85,6 +88,7 @@ The settled profile: tropopause at 0.256 bar and 212.70 K, cold point at
 ### Task 1: The fit on the settled column
 
 **Files:**
+
 - Modify: `crates/science/src/radiation/column_tests.rs`, in
   `earths_clouds_take_what_ceres_measures` (line 1814) and a new helper
   beside it.
@@ -106,6 +110,7 @@ The settled profile: tropopause at 0.256 bar and 212.70 K, cold point at
   alone: they record past measurements.
 
 **Interfaces:**
+
 - Consumes: `skin_profile`, `upper_shortwave`, `solve_rce`, `Heating`
   (`pressure_bar`, `absorbed_w_m2`), `cloud_cover`, `Underneath`,
   `crate::radiation::albedo::tests::earth_cover_ground`.
