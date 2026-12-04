@@ -105,7 +105,7 @@ $$L E = \min\big(\eta(\bar T, p_s)\,A,\; L\,\rho_a\,V\,d\big),$$
 $$d = q^*(\bar T + \Delta T) - \mathrm{RH}\,q^*(\bar T)$$
 
 with $\rho_a = p_s M / (R \bar T)$ the density of the planet's dry air
-($M$ its molar mass), $q^*$ the saturation mixing ratio of the Penman
+($M$ its molar mass), $q^*$ the saturation specific humidity of the Penman
 share at $p_s$, $\mathrm{RH}$ = 0.8 the relative humidity the cycle
 already uses (Siler, Roe & Armour 2018), $V$ = 9.14 × 10⁻³ m s⁻¹ and
 $\Delta T$ = 0.76 K. The deficit is the bulk formula's own: "$E =
@@ -211,7 +211,8 @@ share of study 53:
 | 59.4° | 38.5 | 24.6 | 48.4 | 0.42 / 0.26 / 0.41 |
 | 66.4° | 20.4 | 16.5 | 51.2 | 0.22 / 0.18 / 0.43 |
 
-The limit never binds equatorward of 16°; poleward it binds in the
+In study 51 § 6.1 (before the ocean's share) the limit never bound
+equatorward of 16°; poleward it binds in the
 local spring and summer (study 51 § 6.1 gives the steps). There it
 brings the mid-latitudes onto ICOADS's shape (44.0°: 0.55 against 0.54)
 and every summer value nearer to ICOADS's (59.4° N, 20 May to 20
@@ -550,7 +551,9 @@ descending branch $\Phi_w$. It also publishes the available energy
 $A$ per band and step, before the global evaporation cap (Siler et al.
 2018 Eq. 10): $A$ bounds the potential evaporation $\eta A / L$, which
 the surface layers will read as the potential evapotranspiration
-(W4b, issue 862). $A$ is the calibrated share (`AVAILABLE_SHARE`, 0.579) of the
+(W4b, issue 862), now `min(η A / L, the bulk limit)`, the
+`evaporation_limit` of `science`. $A$ is the calibrated share
+(`AVAILABLE_SHARE`, 0.579) of the
 band's sunlight absorbed at the top of the atmosphere, standing for
 $R_s - G + \kappa$ (study 44 § 1), not the net surface radiation.
 The energy-flux equator $x_0$,
@@ -601,7 +604,7 @@ when nothing can evaporate, $e_s \ge p_s$ in every band and step.
    A = A_E\,\frac{Q \hat H\, a}{\langle Q \hat H\, a \rangle_\text{Earth}}$$
 
    $\eta = 1/(1 + \beta_0)$ is evaluated with the planet's own air: the
-   saturation mixing ratio $q^*$ at the surface pressure, the heat
+   saturation specific humidity $q^*$ at the surface pressure, the heat
    capacity of the dry air from the published gas weights, and the
    saturation curve and latent heat of `science::water`. $A$ follows the
    band's absorbed sunlight at the top of the atmosphere, the energy
@@ -614,8 +617,9 @@ when nothing can evaporate, $e_s \ge p_s$ in every band and step.
    surface ($e_s \ge p_s$, where $q^*$ has no value) there is no
    evaporation. Then the limit at low pressure (#937): $L E$ is at most
    $L\,\rho_a\,V\,[q^*(\bar T + \Delta T) - \mathrm{RH}\,q^*(\bar T)]$,
-   with $V$ = 9.14 × 10⁻³ m s⁻¹ and $\Delta T$ = 0.76 K, and no limit
-   where $q^*(\bar T + \Delta T)$ has no value
+   with $V$ = 9.14 × 10⁻³ m s⁻¹ and $\Delta T$ = 0.76 K; where
+   $q^*(\bar T + \Delta T)$ has no value the limit takes $q^*_s = 1$ (no
+   jump), and only where $q^*(\bar T)$ has none does $E$ fall to 0
    ([The evaporation limit at low pressure](#the-evaporation-limit-at-low-pressure)).
    The global rain is then capped at $(1 - a) S_\text{sfc} / L$,
    with the engine's own surface share of the light.
@@ -964,8 +968,10 @@ Other checks (derived):
   in the engine (the share of the absorbed sunlight that is available at
   the surface, fitted with the ocean's share of the transport; see
   [Calibrations](#calibrations)), against the study's 0.510, which
-  gives 81.6 W m⁻² in the engine's model and not 80. The engine's
-  80 W m⁻² is asserted.
+  gives 81.6 W m⁻² in the model without the ocean's share or the limit,
+  and not 80. In the engine `AVAILABLE_SHARE` is 0.579, fitted with the
+  ocean's share and the evaporation limit (see
+  [Calibrations](#calibrations)). The engine's 80 W m⁻² is asserted.
 - **The Earth check, in the engine.** The study's script is lost. The
   engine reproduces the structure (the signs, the minima, no clamp) and,
   with $E$ converted at $L$(288 K) as the study did, the rows of the table
@@ -1717,9 +1723,10 @@ Read levels are in the study's own list (study 44, Sources).
     [doi:10.1002/joc.4775](https://doi.org/10.1002/joc.4775). The data
     of the zonal latent heat, wind and humidity deficit, 2005–2014
     (computed for study 53); the 1° enhanced monthly summaries read
-    through NOAA PSL's ERDDAP (`esrlIcoads1ge`), 2005–2014: $T_s - T_a$
-    = 0.76 K (derived, study 51 § 4), and the latent heat parameter
-    `lflx` for Earth's zonal shape (derived, study 51 § 6.1).
+    through NOAA's ERDDAP: the CoastWatch dataset `esrlIcoads1ge`, 2005–2014,
+    for $T_s - T_a$ = 0.76 K (derived, study 51 § 4), and PSL's copy
+    `noaa_psl_4b78_4d1d_ecdd` for the latent heat parameter `lflx`, Earth's
+    zonal shape (derived, study 51 § 6.1).
 
 64. Large, W. G. & Yeager, S. G. 2004, "Diurnal to decadal global
     forcing for ocean and sea-ice models: the data sets and flux
