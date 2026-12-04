@@ -58,10 +58,10 @@ impl From<WorldError> for ExportError {
 
 /// Writes `world` of system `system` with its `notes` (one MGWORLD file)
 /// and the PNG of `field` (`width` pixels wide, coloured through `ramp`)
-/// under `out`, creating it when missing. The names carry the body, the first 8 hex digits of the
-/// system's id, the grid's subdivision count and the keyframe
-/// (`MGS-12345-b-0123abcd-n64-3.world`), so exports of another system
-/// or grid never replace each other.
+/// under `out`, creating it when missing. The names carry the body, the
+/// first 8 hex digits of the system's id, the grid's subdivision count
+/// and the keyframe (`MGS-12345-b-0123abcd-n64-3.world`), so exports of
+/// another system or grid never replace each other.
 ///
 /// The projection is made first: when it fails, nothing is created.
 ///

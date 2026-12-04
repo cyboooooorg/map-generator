@@ -74,7 +74,7 @@ pub fn build(
     let (climate, said) = climate_outcome(
         forcing,
         &grid,
-        radius(state),
+        Metre::from(*state.bulk.radius.value()),
         &relief.height.values,
         &relief.sea.values,
         *state.orbit.period.value(),
@@ -87,10 +87,6 @@ pub fn build(
         world.insert(id, field)?;
     }
     Ok((world, notes))
-}
-
-fn radius(state: &PlanetState) -> Metre {
-    Metre::from(*state.bulk.radius.value())
 }
 
 /// `world.climate.no-zonal-profile` when the forcing says so, else none.
