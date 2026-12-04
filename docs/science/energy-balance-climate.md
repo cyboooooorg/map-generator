@@ -123,6 +123,10 @@ of tilt, 0.15 at 54°). No source gives an exponent for the radius.
 Earth's value is fitted in every model to Earth's gradient: 0.649
 (NCC81), 0.58 (WK97), 0.54 (Spiegel et al. 2008), 0.600 (Vladilo et al.
 2013) W m⁻² K⁻¹, each with its own $B$ and albedo.
+Fitted so, $D$ carries the whole transport, the ocean's with the air's;
+the water cycle takes the ocean's share back out of the tropics'
+available energy (study 53,
+[the ocean's share](precipitation.md#the-oceans-share-of-the-transport)).
 
 ### The ice line
 
