@@ -2,7 +2,8 @@
 //!
 //! The pipeline [`run`] takes the timelines from an injected producer so
 //! it is tested without running the system engine; [`command`] wires the
-//! real one in.
+//! real one in. The world itself is built by [`world::build`]: this
+//! module only adds the store, the caches, the eviction and the export.
 
 use std::path::PathBuf;
 
@@ -15,12 +16,12 @@ use catalogue::{
     WorldKey,
 };
 use science::koppen::Class;
-use science::units::{Day, Metre};
+use science::units::Metre;
 use system::{ENGINE_VERSION, Inputs};
 use timeline::{BodyState, Code, Designation, EngineVersion, Timeline};
-use world::climate::{self, ClimateError, Forcing};
-use world::relief::{self, HEIGHT, SEA};
-use world::{Field, FieldId, Grid, Storage, Values, World};
+use world::climate;
+use world::relief::HEIGHT;
+use world::{FieldId, Grid};
 
 use crate::args::{GlobalArgs, RootSeed, SystemArgs};
 use crate::error::CliError;
@@ -312,69 +313,27 @@ where
         engine: timeline.engine,
         world: world::ENGINE_VERSION,
     };
-    let forcing = Forcing::read(state);
-    let mut notes = match &forcing {
-        Err(error @ ClimateError::NoZonalProfile) => vec![error.to_string()],
-        _ => Vec::new(),
-    };
-    let radius = Metre::from(*state.bulk.radius.value());
-    let (world, world_cached) = match WorldCache::get(store, &key)? {
+    let (world, world_cached, notes) = match WorldCache::get(store, &key)? {
         Some(world) => {
-            // A world without its climate fields and with a forcing is one
-            // whose temperatures left the stored range: say it again, with
-            // the precipitation's notes.
-            if let (Ok(forcing), None) = (&forcing, world.field(&FieldId(Code::of(climate::MEAN))))
-            {
-                let (height, sea) = (
-                    world.field(&FieldId(Code::of(HEIGHT))),
-                    world.field(&FieldId(Code::of(SEA))),
-                );
-                if let (Some(height), Some(sea)) = (height, sea) {
-                    notes.extend(
-                        climate_outcome(
-                            Ok(forcing.clone()),
-                            world.grid(),
-                            radius,
-                            &height.values,
-                            &sea.values,
-                            *state.orbit.period.value(),
-                        )?
-                        .1,
-                    );
-                }
-            } else {
-                notes.extend(hit_notes(forcing.is_ok(), &world));
-            }
-            (world, true)
+            let notes = world::cached_notes(state, &world)?;
+            (world, true, notes)
         }
         None => {
-            let relief = relief::generate(state, timeline.seed, &grid)?;
-            let (climate, said) = climate_outcome(
-                forcing,
-                &grid,
-                radius,
-                &relief.height.values,
-                &relief.sea.values,
-                *state.orbit.period.value(),
+            let (world, notes) = world::build(
+                state,
+                timeline.seed,
+                grid,
+                key.body,
+                key.keyframe,
+                key.engine,
             )?;
-            notes.extend(said);
-            let mut world = World::new(grid, key.body, key.keyframe, key.engine, key.world);
-            world
-                .insert(FieldId(Code::of(HEIGHT)), relief.height)
-                .map_err(CliError::World)?;
-            world
-                .insert(FieldId(Code::of(SEA)), relief.sea)
-                .map_err(CliError::World)?;
-            for (id, field) in climate {
-                world.insert(id, field).map_err(CliError::World)?;
-            }
             if request.store {
                 WorldCache::put(store, &key, &world)?;
             }
             // The cache stores the fields quantised: export what a later
             // run will read back, so a hit and a miss write the same bytes.
             let world = adapters::decode(&adapters::encode(&world))?;
-            (world, false)
+            (world, false, notes)
         }
     };
     let evicted = store.evict(Engines {
@@ -402,106 +361,12 @@ where
     })
 }
 
-/// The climate fields and the notes of [`climate_outcome`].
-type Outcome = (Vec<(FieldId, Field)>, Vec<String>);
-
-/// The climate fields of a relief and the notes of what left them out:
-///
-/// - the six of [`climate::fields`] (`year` is the orbital period, which
-///   the warm season reads), or none when the keyframe has no
-///   zonal climate (no note here: the caller reports it) or a temperature
-///   leaves the stored range (the note is the error's code);
-/// - the three of [`climate::precipitation_fields`] when the keyframe has
-///   a water cycle, and only when the temperatures were in range the
-///   five of [`climate::half_fields`] and the Koppen class (when they
-///   were not, only the three year precipitation fields are kept), with
-///   `world.climate.precipitation-clamped` when some cells were clamped;
-///   `world.climate.no-water-cycle` otherwise.
-///
-/// # Errors
-///
-/// [`CliError::Climate`] for an unknown gas or ice edge.
-fn climate_outcome(
-    forcing: Result<Forcing, ClimateError>,
-    grid: &Grid,
-    radius: Metre,
-    height: &Values,
-    sea: &Values,
-    year: Day,
-) -> Result<Outcome, CliError> {
-    let forcing = match forcing {
-        Ok(forcing) => forcing,
-        Err(ClimateError::NoZonalProfile) => return Ok((Vec::new(), Vec::new())),
-        Err(error) => return Err(CliError::Climate(error)),
-    };
-    let (Values::F32(height), Values::U8(sea)) = (height, sea) else {
-        unreachable!("the relief stores its height as f32 and its sea mask as u8")
-    };
-    let steps = climate::steps(&forcing, grid, radius, height, sea);
-    let seasons = climate::seasons(&steps, year);
-    let (mut fields, mut notes, seasons) = match seasons
-        .and_then(|seasons| Ok((climate::fields(&seasons, &forcing, grid, sea)?, seasons)))
-    {
-        Ok((fields, seasons)) => (Vec::from(fields), Vec::new(), Some(seasons)),
-        Err(error @ ClimateError::TemperatureOutOfRange { .. }) => {
-            (Vec::new(), vec![error.to_string()], None)
-        }
-        Err(error) => return Err(CliError::Climate(error)),
-    };
-    match climate::precipitation(&forcing, grid, radius, height, sea) {
-        None => notes.push(ClimateError::NoWaterCycle.to_string()),
-        Some(rain) => {
-            let wetness = climate::wetness(&rain);
-            let (rain_fields, cells) = climate::precipitation_fields(&wetness);
-            fields.extend(rain_fields);
-            if let Some(seasons) = &seasons {
-                let halves = climate::halves(&rain, &seasons.summer);
-                fields.extend(climate::half_fields(&halves));
-                fields.push(climate::koppen(seasons, &wetness, &halves, sea));
-            }
-            if cells > 0 {
-                notes.push(ClimateError::PrecipitationClamped { cells }.to_string());
-            }
-        }
-    }
-    Ok((fields, notes))
-}
-
-/// The notes a cache hit says again about a world that holds its mean
-/// temperature (a world without it is re-run whole): `no-water-cycle`
-/// when the keyframe's forcing was read (`forcing_read`) and the world has
-/// no precipitation, `precipitation-clamped` when its wettest step sits at
-/// the top of the stored range (the cells there, within half a storage
-/// step, were clamped).
-fn hit_notes(forcing_read: bool, world: &World) -> Vec<String> {
-    let mut notes = Vec::new();
-    if !forcing_read {
-        return notes;
-    }
-    if world
-        .field(&FieldId(Code::of(climate::PRECIPITATION_MEAN)))
-        .is_none()
-    {
-        notes.push(ClimateError::NoWaterCycle.to_string());
-    }
-    if let Some(wettest) = world.field(&FieldId(Code::of(climate::PRECIPITATION_WETTEST))) {
-        let (low, top) = climate::PRECIPITATION_RANGE;
-        let cells = (0..wettest.values.len())
-            .filter(|&k| Storage::is_stored_at_top(low, top, wettest.values.get_f32(k)))
-            .count();
-        if cells > 0 {
-            notes.push(ClimateError::PrecipitationClamped { cells }.to_string());
-        }
-    }
-    notes
-}
-
 #[cfg(test)]
 mod tests {
     use std::cell::Cell;
     use std::fs;
     use std::path::Path;
-    use world::relief::Relief;
+    use world::relief::{self, SEA};
 
     use science::units::Gyr;
     use science::units::{Dex, Kelvin, SolarLuminosity, SolarMass, SolarRadius};
@@ -680,118 +545,6 @@ mod tests {
     }
 
     #[test]
-    fn a_zonal_climate_gives_the_six_climate_fields() {
-        let grid = Grid::new(1);
-        let relief = flat_relief(&grid);
-        let forcing = uniform_forcing(280.0, 285.0, 0.0065);
-        let (fields, notes) = outcome(Ok(forcing), &grid, &relief).unwrap();
-        // The forcing has no water cycle: the temperature fields only.
-        assert_eq!(notes, ["world.climate.no-water-cycle"]);
-        let codes: Vec<&str> = fields.iter().map(|(id, _)| id.0.as_str()).collect();
-        assert_eq!(
-            codes,
-            [
-                climate::MEAN,
-                climate::WARMEST,
-                climate::COLDEST,
-                climate::SUMMER,
-                climate::WARM_SEASON,
-                climate::SEA_ICE
-            ]
-        );
-    }
-
-    #[test]
-    fn a_temperature_outside_the_stored_range_keeps_the_relief_and_says_so() {
-        let grid = Grid::new(1);
-        let relief = flat_relief(&grid);
-        let forcing = uniform_forcing(5.0, 5.0, 0.0);
-        let (fields, notes) = outcome(Ok(forcing), &grid, &relief).unwrap();
-        assert!(fields.is_empty());
-        let note = &notes[0];
-        assert!(
-            note.starts_with("world.climate.temperature-out-of-range: cell="),
-            "{note}"
-        );
-    }
-
-    /// `uniform_forcing` with a water cycle evaporating `flux` kg m-2 s-1
-    /// everywhere and no net transport, so that the rain is `flux`.
-    fn wet_forcing(flux: f64) -> Forcing {
-        use science::units::{KilogramPerSquareMetreSecond, Radian};
-        use timeline::{SEASON_STEPS, ZONAL_BANDS, ZonalWater};
-        let rows = |k: f64| vec![[KilogramPerSquareMetreSecond(k); SEASON_STEPS]; ZONAL_BANDS];
-        let mut forcing = uniform_forcing(280.0, 285.0, 0.0065);
-        forcing.water = Some(ZonalWater::new(rows(flux), rows(0.0), Radian(0.4)).unwrap());
-        forcing
-    }
-
-    #[test]
-    fn a_water_cycle_adds_the_three_precipitation_fields_and_keeps_them_without_a_temperature() {
-        let grid = Grid::new(1);
-        let relief = flat_relief(&grid);
-        let rain = [
-            climate::PRECIPITATION_MEAN,
-            climate::PRECIPITATION_WETTEST,
-            climate::PRECIPITATION_DRIEST,
-        ];
-        let codes = |fields: &[(FieldId, Field)]| -> Vec<String> {
-            fields
-                .iter()
-                .map(|(id, _)| id.0.as_str().to_owned())
-                .collect()
-        };
-        // In range: the temperature fields, then the rain, and no note.
-        let (fields, notes) = outcome(Ok(wet_forcing(3e-5)), &grid, &relief).unwrap();
-        assert!(notes.is_empty(), "{notes:?}");
-        let temperature = [
-            climate::MEAN,
-            climate::WARMEST,
-            climate::COLDEST,
-            climate::SUMMER,
-            climate::WARM_SEASON,
-            climate::SEA_ICE,
-        ];
-        let halves = [
-            climate::PRECIPITATION_SUMMER_MEAN,
-            climate::PRECIPITATION_SUMMER_DRIEST,
-            climate::PRECIPITATION_SUMMER_WETTEST,
-            climate::PRECIPITATION_WINTER_DRIEST,
-            climate::PRECIPITATION_WINTER_WETTEST,
-        ];
-        assert_eq!(
-            codes(&fields),
-            [
-                temperature.as_slice(),
-                rain.as_slice(),
-                halves.as_slice(),
-                [climate::KOPPEN].as_slice()
-            ]
-            .concat()
-        );
-    }
-
-    #[test]
-    fn an_out_of_range_world_stores_no_class() {
-        let grid = Grid::new(1);
-        let relief = flat_relief(&grid);
-        let mut forcing = wet_forcing(3e-5);
-        forcing.profile = uniform_forcing(5.0, 5.0, 0.0).profile;
-        let (fields, notes) = outcome(Ok(forcing), &grid, &relief).unwrap();
-        let codes: Vec<&str> = fields.iter().map(|(id, _)| id.0.as_str()).collect();
-        assert_eq!(
-            codes,
-            [
-                climate::PRECIPITATION_MEAN,
-                climate::PRECIPITATION_WETTEST,
-                climate::PRECIPITATION_DRIEST,
-            ]
-        );
-        assert_eq!(notes.len(), 1);
-        assert!(notes[0].starts_with("world.climate.temperature-out-of-range"));
-    }
-
-    #[test]
     fn the_koppen_legend_names_its_classes() {
         let koppen = labels(&FieldId(Code::of(climate::KOPPEN)));
         assert_eq!(koppen.len(), 30);
@@ -804,135 +557,6 @@ mod tests {
                 .all(|(i, l)| l.0 == (i + 1) as f32)
         );
         assert!(labels(&FieldId(Code::of(HEIGHT))).is_empty());
-    }
-
-    #[test]
-    fn rain_past_the_stored_range_is_clamped_and_noted() {
-        let grid = Grid::new(1);
-        let relief = flat_relief(&grid);
-        let (_, notes) = outcome(Ok(wet_forcing(1e-2)), &grid, &relief).unwrap();
-        assert_eq!(notes.len(), 1, "{notes:?}");
-        assert!(notes[0].starts_with("world.climate.precipitation-clamped: cells="));
-    }
-
-    #[test]
-    fn a_zonal_climate_without_water_says_so_and_a_missing_profile_says_nothing_here() {
-        let grid = Grid::new(1);
-        let relief = flat_relief(&grid);
-        let none = outcome(Err(ClimateError::NoZonalProfile), &grid, &relief).unwrap();
-        assert!(none.0.is_empty() && none.1.is_empty());
-    }
-
-    /// A world holding `wettest` (and the mean, unless `mean` is false),
-    /// through the cache's quantisation.
-    fn rain_world(wettest: f32, mean: bool) -> World {
-        let grid = Grid::new(1);
-        let cells = grid.cell_count();
-        let body = Designation::planet(number(), 1).unwrap();
-        let mut world = World::new(grid, body, 0, EngineVersion(1), EngineVersion(1));
-        let field = |v: f32| Field {
-            values: Values::F32(vec![v; cells]),
-            categorical: false,
-            storage: Storage::U16 {
-                min: climate::PRECIPITATION_RANGE.0,
-                max: climate::PRECIPITATION_RANGE.1,
-            },
-        };
-        if mean {
-            let id = FieldId(Code::of(climate::PRECIPITATION_MEAN));
-            world.insert(id, field(1e-5)).unwrap();
-        }
-        let id = FieldId(Code::of(climate::PRECIPITATION_WETTEST));
-        world.insert(id, field(wettest)).unwrap();
-        adapters::decode(&adapters::encode(&world)).unwrap()
-    }
-
-    #[test]
-    fn a_cache_hit_says_the_precipitation_notes_again() {
-        let top = climate::PRECIPITATION_RANGE.1;
-        let cells = Grid::new(1).cell_count();
-        // Clamped cells sit at the top of the range once stored.
-        assert_eq!(
-            hit_notes(true, &rain_world(top, true)),
-            [format!(
-                "world.climate.precipitation-clamped: cells={cells}"
-            )]
-        );
-        // A world within the range says nothing.
-        assert!(hit_notes(true, &rain_world(top / 2.0, true)).is_empty());
-        // No stored precipitation under a forcing that was read: no water cycle.
-        let mut dry = rain_world(top / 2.0, false);
-        assert_eq!(hit_notes(true, &dry), ["world.climate.no-water-cycle"]);
-        // Without a forcing the zonal note already said it.
-        assert!(hit_notes(false, &dry).is_empty());
-        dry = rain_world(top / 2.0, true);
-        assert!(hit_notes(false, &dry).is_empty());
-    }
-
-    #[test]
-    fn an_unknown_ice_edge_is_fatal() {
-        let grid = Grid::new(1);
-        let relief = flat_relief(&grid);
-        let error = outcome(Err(ClimateError::UnknownIceEdge), &grid, &relief).unwrap_err();
-        assert!(matches!(
-            error,
-            CliError::Climate(ClimateError::UnknownIceEdge)
-        ));
-    }
-
-    fn outcome(
-        forcing: Result<Forcing, ClimateError>,
-        grid: &Grid,
-        relief: &Relief,
-    ) -> Result<Outcome, CliError> {
-        climate_outcome(
-            forcing,
-            grid,
-            Metre(6.371e6),
-            &relief.height.values,
-            &relief.sea.values,
-            Day(365.25),
-        )
-    }
-
-    /// A forcing without ice, at `land` K on land and `sea` K at sea in
-    /// every band and step.
-    fn uniform_forcing(land: f64, sea: f64, lapse: f64) -> Forcing {
-        use science::radiation::gases::Weights;
-        use science::units::{Bar, Kelvin, MetrePerSecondSquared};
-        use timeline::{IceEdge, SeasonalProfile, ZONAL_BANDS};
-        let rows = |k: f64| -> Vec<[Kelvin; timeline::SEASON_STEPS]> {
-            (0..ZONAL_BANDS)
-                .map(|_| std::array::from_fn(|_| Kelvin(k)))
-                .collect()
-        };
-        Forcing {
-            profile: SeasonalProfile::new(rows(land), rows(sea)).unwrap(),
-            ice_edge: IceEdge::None,
-            lapse,
-            water: None,
-            air: Weights::default(),
-            pressure: Bar(0.0),
-            gravity: MetrePerSecondSquared(9.81),
-        }
-    }
-
-    /// A flat relief of an all-sea grid.
-    fn flat_relief(grid: &Grid) -> Relief {
-        use world::{Storage, Values};
-        let cells = grid.cell_count();
-        Relief {
-            height: Field {
-                values: Values::F32(vec![0.0; cells]),
-                categorical: false,
-                storage: Storage::Exact,
-            },
-            sea: Field {
-                values: Values::U8(vec![1; cells]),
-                categorical: true,
-                storage: Storage::Exact,
-            },
-        }
     }
 
     #[test]

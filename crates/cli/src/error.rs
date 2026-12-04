@@ -6,9 +6,9 @@ use std::fmt;
 use adapters::{CodecError, CrossSectionError, ExportError, StoreError};
 use system::SystemError;
 use timeline::{ContractError, Designation};
-use world::WorldError;
 use world::climate::ClimateError;
 use world::relief::ReliefError;
+use world::{BuildError, WorldError};
 
 use crate::explain::ExplainError;
 
@@ -141,6 +141,17 @@ impl From<ReliefError> for CliError {
 impl From<WorldError> for CliError {
     fn from(error: WorldError) -> Self {
         Self::World(error)
+    }
+}
+
+/// Each build failure keeps its own variant, so its code is unchanged.
+impl From<BuildError> for CliError {
+    fn from(error: BuildError) -> Self {
+        match error {
+            BuildError::Relief(error) => Self::Relief(error),
+            BuildError::Climate(error) => Self::Climate(error),
+            BuildError::World(error) => Self::World(error),
+        }
     }
 }
 

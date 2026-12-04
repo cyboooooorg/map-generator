@@ -180,6 +180,11 @@ each run, the eviction deletes every cache entry of another engine
 version (a cache is never migrated), then the least recently used ones
 until the cache fits the budget.
 
+The command builds the world with `world::build` (see the [world
+crate](../world/README.md)) and only adds the store, the caches, the
+eviction and the export around it. A cache hit reads its notes from
+`world::cached_notes` until #893 stores them with the world.
+
 A store under the old default (`map-generator-store` in the working
 directory) is not moved: pass `--root map-generator-store` to keep using
 it, or move it to the new default path.
