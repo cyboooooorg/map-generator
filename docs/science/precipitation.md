@@ -123,9 +123,13 @@ to the air, and Siler et al.'s $\eta$ is "a function of $T_a$ alone"
 than the overlying air temperature" (Richter & Xie, pp. 4 and 6). With
 $\Delta T = 0$ the deficit is $(1 - \mathrm{RH})\,q^*(\bar T)$, which
 neither source gives a value for either. Where $e_s(\bar T + \Delta T)
-\ge p_s$ while $e_s(\bar T) < p_s$, the bulk flux has no value: $q^*$
-grows without bound as $e_s$ nears $p_s$, so its limit there is no cap,
-and $E$ is the Penman share.
+\ge p_s$ while $e_s(\bar T) < p_s$, $q^*(\bar T + \Delta T)$ has no
+value, but its form $q^* = \mu e_s / (p_s - (1 - \mu) e_s)$ tends to 1
+as $e_s$ nears $p_s$: the bulk flux continues there with $q^*_s = 1$,
+its own limit, $L E = \min\big(\eta A,\; L\,\rho_a\,V\,(1 -
+\mathrm{RH}\,q^*(\bar T))\big)$, with no jump (study 51 § 7). Where
+$e_s(\bar T) \ge p_s$ too, $\eta$ has no value and the cycle's rule
+stays: $E = 0$ ([Departures](#departures)).
 
 **$V$, from Earth's ocean.** $V = C_E U$ is a transfer coefficient
 times a wind. Large & Yeager (2004) give the neutral 10 m coefficients
@@ -137,7 +141,10 @@ The global ocean's mean wind follows from Wentz et al. (2007, p. 234):
 "over all oceans the increase was 0.08 m s⁻¹ (1.0%) decade⁻¹", so the
 mean SSM/I wind is 0.08 / 0.010 = 8 m s⁻¹ (derived). At 8 m s⁻¹,
 $C_D$ = 1.091 × 10⁻³, $C_E$ = 1.143 × 10⁻³ and $V$ = 9.14 × 10⁻³
-m s⁻¹ (derived). Kent et al. (2013) warn that "we cannot presently be
+m s⁻¹ (derived). The "1.0 %" is rounded: 0.95 to 1.05 % puts the mean
+wind between 7.6 and 8.4 m s⁻¹, and $V$ within −5 % and +6 % (derived);
+on Earth the refit share absorbs it, on Mars nothing does. Kent et al.
+(2013) warn that "we cannot presently be
 confident that the mean wind speed over the ocean is known to the
 accuracy required for the calculation of air–sea heat fluxes"; no
 global mean of $C_E U$ was found. No source gives a transfer velocity
@@ -179,6 +186,47 @@ engine's mean deficit at sea is 3.48 g/kg with $\Delta T$ (2.94
 without), against ICOADS's 3.86. A band and season step averages the
 temperature over longitude and over the month, and $q^*$ is convex, so
 the deficit of the mean is smaller than the mean deficit.
+
+**Earth's zonal shape.** The refit keeps the global mean; where it
+moves $E$ is checked against the ocean's latent heat from ICOADS (study
+51 § 6.1, derived): the "Latent Heat Parameter" `lflx`, the mean of
+$U(q_s - q)$, of the same 1° enhanced monthly summaries, 2005–2014,
+averaged per latitude row and calendar month, then into the 36 bands
+with a cosine weight, times $L\,\rho\,C_E$ (Large & Yeager's 2.5 × 10⁶
+J kg⁻¹, 1.22 kg m⁻³, and $C_E$ at 8 m s⁻¹). ICOADS is the sea only and
+the engine land and sea, so the shape divides each by its own mean over
+44° S–59° N, the bands ICOADS reports every month. Annual $L E$, W m⁻²,
+northern bands (the profile is symmetric):
+
+| Band | No limit, 0.500 | Limit, 0.554 | ICOADS | Shape: no limit / limit / ICOADS |
+| --- | --- | --- | --- | --- |
+| 1.6° | 114.7 | 127.1 | 117.5 | 1.25 / 1.35 / 1.00 |
+| 17.8° | 105.7 | 116.4 | 152.3 | 1.15 / 1.24 / 1.29 |
+| 31.9° | 86.6 | 83.0 | 123.3 | 0.94 / 0.88 / 1.05 |
+| 44.0° | 64.1 | 51.3 | 64.1 | 0.70 / 0.55 / 0.54 |
+| 53.7° | 47.2 | 32.7 | 46.3 | 0.51 / 0.35 / 0.39 |
+| 59.4° | 38.3 | 24.4 | 48.4 | 0.42 / 0.26 / 0.41 |
+| 66.4° | 20.4 | 16.3 | 51.2 | 0.22 / 0.17 / 0.43 |
+
+The limit never binds equatorward of 16°; poleward it binds in the
+local spring and summer (from about 20 February to 20 May at 17.8° N,
+to 20 September from 28° to 59° N). There it brings the mid-latitudes
+onto ICOADS's shape (44.0°: 0.55 against 0.54) and every summer value
+nearer to ICOADS's (59.4° N, 20 May to 20 August: 83 to 45 W m⁻²,
+ICOADS's June to August 26). The engine's $E$ follows the sunlight and
+peaks in summer, ICOADS's
+peaks in winter: poleward of 55° the annual deficit is the winter's
+(59.4° N, 20 November to 20 February: 5 W m⁻², ICOADS's December
+to February 68), which the limit
+does not touch (A polar night evaporates nothing, in
+[Departures](#departures)). The tropics get worse: the share's rise
+lifts the equator by 11 % where ICOADS has its equatorial minimum,
+which the engine lacks either way; over 44° S–59° N the shape's RMS
+deviation goes from 0.13 to 0.16. $P - E$ does not change (the
+transport sets it), so $P$ moves with $E$: the ITCZ stays at the
+equator, wetter (1680 to 1840 mm a year), and the mid-latitude maximum
+of $P$ flattens and moves from 44° (998 mm) to a plateau from 32° to
+40° (853 to 862 mm).
 
 **On Mars.** Under 600 Pa of CO₂, with the illustrative $A$ = 55 W m⁻²
 (derived, µm of water a sol):
@@ -1065,8 +1113,9 @@ and $k \le 0.337$.
   (and $P$ 1.240 against 1.22 at 76.5°); with sublimation's latent heat
   in $h$ those rows match the table within 0.014, so the study's lost
   script likely took it.
-- **$E$ jumps to 0** where $e_s$ reaches $p_s$, from a Penman value near
-  1 of $\eta$ (the limit at low pressure grows without bound there): a
+- **$E$ jumps to 0** where $e_s(\bar T)$ reaches $p_s$, from the
+  smaller of a Penman value near 1 of $\eta$ and the limit at low
+  pressure, which tends to $L\,\rho_a\,V\,(1 - \mathrm{RH})$ there: a
   band or step that crosses it is discontinuous by design.
   The boiled and runaway planets have no sea anyway.
 - **Land evaporates as the sea does.** No supply limit: the land's lower
@@ -1407,7 +1456,8 @@ Read levels are in the study's own list (study 44, Sources).
     [doi:10.1002/joc.4775](https://doi.org/10.1002/joc.4775). The data
     set; the 1° enhanced monthly summaries read through NOAA PSL's ERDDAP
     (`esrlIcoads1ge`), 2005–2014: $T_s - T_a$ = 0.76 K (derived, study
-    51 § 4).
+    51 § 4), and the latent heat parameter `lflx` for Earth's zonal
+    shape (derived, study 51 § 6.1).
 62. Navarro, T. et al. 2014, "Global climate modeling of the Martian
     water cycle with improved microphysics and radiatively active water
     ice clouds", *Journal of Geophysical Research: Planets* 119,
@@ -1434,6 +1484,11 @@ Read levels are in the study's own list (study 44, Sources).
     ocean", *International Journal of Climatology* 33, 2520–2541,
     [doi:10.1002/joc.3606](https://doi.org/10.1002/joc.3606). The ocean's
     mean wind, not known to the accuracy fluxes need.
+67. Dundas, C. M. & Byrne, S. 2010, "Modeling sublimation of ice exposed
+    by new impacts in the martian mid-latitudes", *Icarus* 206, 716–728,
+    [doi:10.1016/j.icarus.2009.09.007](https://doi.org/10.1016/j.icarus.2009.09.007).
+    Its 6.9 mm, through Naar et al. (2026, p. 16); the paper not read,
+    its EPSC 2009 abstract read.
 
 The values marked "derived" were computed for study 44 from these
 sources (`precip_check.py`, not committed). The values of
