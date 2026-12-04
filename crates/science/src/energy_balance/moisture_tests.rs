@@ -1404,7 +1404,8 @@ fn ocean_transport_on_a_wide_cell() {
 /// `eos.rs` cites it (that constant is private to `eos`).
 const ICE_DENSITY: f64 = 916.72;
 
-/// Definition: the Martian solar day, s.
+/// Source: Allison & McEwen 2000, *Planet. Space Sci.* 48, 215–235, the
+/// mean solar day of Mars, 88 775.244 s.
 const SOL: f64 = 88_775.244;
 
 /// Source: Wentz et al. 2007 (*Science* 317, 233), the mean ocean wind,
@@ -1426,6 +1427,8 @@ fn transfer_velocity_is_large_and_yeager() {
     assert!((c_e * u - TRANSFER_VELOCITY).abs() < 5e-7);
 }
 
+/// Definition: the expected value is the bulk formula with `T_s = T_a`, a
+/// check of the algebra.
 #[test]
 fn the_limit_without_delta_t() {
     let (t, p) = (288.0, ONE_ATM);
@@ -1440,6 +1443,8 @@ fn the_limit_without_delta_t() {
     assert!(((got - want) / want).abs() < 1e-12, "{got} vs {want}");
 }
 
+/// Definition: the expected value at `T̄ + 0.1` is the law's own limit
+/// `q*_s = 1` (study 51 § 7.5); the test is about continuity.
 #[test]
 fn the_limit_continues_past_boiling_at_the_surface() {
     let p = ONE_ATM;
@@ -1471,6 +1476,12 @@ fn the_limit_continues_past_boiling_at_the_surface() {
     assert!(((a - b) / a).abs() < 1e-5, "{a} vs {b}");
 }
 
+/// Naar et al. 2026 p. 16: "the 10 milimeters of ice are sublimated after
+/// 162 sols"; Dundas & Byrne 2010: 6.9 mm for the same duration, that is
+/// 43–62 µm of ice a sol (page, "On Mars"). The limit falls about 20×
+/// below that range because of the departures `ΔT` and `RH` (Earth's
+/// values on Mars, page Departures); a fix of those may rightly move this
+/// test. It prints what it does not assert.
 #[test]
 fn mars_sublimation_is_bounded() {
     let air = PartialPressures {
