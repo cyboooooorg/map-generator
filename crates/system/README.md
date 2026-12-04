@@ -211,7 +211,8 @@ variant that carries a
   refits the cloud albedo, its albedo lit by diffuse light and its new fluxes by
   a direct beam, #851; 11 since a planet's zonal climate publishes its water
   cycle, #798; 9 and 10 were reserved for #851 and #852, which landed after 11:
-  unused; 8 since each gas of the air takes its heat capacity at the temperature
+  unused; 20 never used, #957 took 21 first and #937 22; 8 since each gas of
+  the air takes its heat capacity at the temperature
   where it is used, from the NIST-JANAF tables, #828; 7 made the wet balance
   start from the last root and the condense search stop at 0.01 K; 6 made the
   surface publish its zonal and seasonal climate; 5 carried the planet chain to

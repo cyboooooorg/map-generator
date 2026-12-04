@@ -12,7 +12,7 @@
 //!   global annual `L⟨E⟩` is capped at the surface's light, `(1 − a)
 //!   S_sfc` (O'Gorman & Schneider 2008, Eq. 6). Where the bulk formula
 //!   of the wind ([`evaporation_limit`]) is lower than `η A / L`, it is
-//!   the evaporation (study 51 § 6.2).
+//!   the evaporation (study 51 § 3).
 //! - *Transport* (§ 2): the engine's northward flux `F` is split into a
 //!   Hadley part `w F` and an eddy part `(1 − w) F` (Siler, Roe & Armour
 //!   2018, Eqs. 4–9), the eddies carrying their latent share
@@ -37,7 +37,10 @@
 //! clamped, with Earth's width for faster rotators; the ITCZ is the
 //! energy-flux equator, which slow rotators break (Faulk et al. 2017);
 //! where `P` would be negative it is raised to 0 and the band's `E` with
-//! it, past the Penman share of its energy (O5). And one of the design
+//! it, past the Penman share of its energy (O5). The limit's (study 51): one Earth-ocean `V` and `ΔT` for
+//! every planet, land and ice included; the band-step deficit smaller than
+//! the mean one (3.48 against 3.86 g/kg), absorbed by `AVAILABLE_SHARE`;
+//! the clamp can raise `E` past the limit. And one of the design
 //! (W3b, "Calls settled after the builder check"): the cap acts before
 //! that clamp, so the clamp can lift the global rain past the cap again;
 //! no source resolves it and it is not iterated.
@@ -228,7 +231,7 @@ struct Saturation {
     /// `L_v`, J kg⁻¹, the latent heat of vaporisation, over the liquid
     /// at any temperature: the one in the moist static energy.
     vaporisation: f64,
-    /// `q*`, the saturation mixing ratio at the surface pressure.
+    /// `q*`, the saturation specific humidity at the surface pressure.
     q: f64,
     /// `dq*/dT`, K⁻¹.
     dq: f64,
@@ -300,10 +303,10 @@ pub fn evaporation_efficiency(t: Kelvin, pressure: Pascal, air: &PartialPressure
 /// 2018, Eq. 2; Richter & Xie 2008, Eq. 2), at the band temperature `t`
 /// under `pressure` of the dry `air`, `V` = [`TRANSFER_VELOCITY`] and `ΔT`
 /// = [`SURFACE_AIR_DIFFERENCE`]. Where `e_s(T̄ + ΔT)` reaches `p_s` the
-/// surface mixing ratio is 1, the form's own limit (study 51 § 7.5), so
+/// surface specific humidity is 1, the form's own limit (study 51 § 7.5), so
 /// the limit goes on past the boiling of the warm skin. A mass flux: `L`
 /// cancels, so it holds over ice as over water. `None` where `e_s(T̄) ≥
-/// p_s`. `docs/science/precipitation.md`, "The limit at low pressure".
+/// p_s`. `docs/science/precipitation.md`, "The evaporation limit at low pressure".
 pub fn evaporation_limit(
     t: Kelvin,
     pressure: Pascal,

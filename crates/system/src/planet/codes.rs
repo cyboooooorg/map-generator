@@ -539,13 +539,13 @@ pub(crate) const ZONAL_WATER_BOUNDED: &str = "planet.surface.zonal.water.bounded
 /// available energy. Recorded on every water cycle.
 pub(crate) const ZONAL_WATER_LIMITED: &str = "planet.surface.zonal.water.limited";
 /// Whether the evaporation cap scaled E (the global annual latent heat
-/// past the surface's light), from the surface light, the efficiency and
-/// the available energy. Recorded on every water cycle.
+/// past the surface's light), from the surface light, the efficiency, the
+/// available energy and the `limited` count. Recorded on every water cycle.
 pub(crate) const ZONAL_WATER_CAPPED: &str = "planet.surface.zonal.water.capped";
 /// The number of band-steps where P would be negative and E was raised to
 /// P = 0, from the seasonal profile, the surface pressure, the Hadley
-/// edge, the flux equator, the efficiency, the available energy and the
-/// cap. Recorded on every water cycle.
+/// edge, the flux equator, the efficiency, the available energy, the
+/// `limited` count and the cap. Recorded on every water cycle.
 pub(crate) const ZONAL_WATER_CLAMPED: &str = "planet.surface.zonal.water.clamped";
 /// What life has made of the planet (`timeline::Biosphere`), from the
 /// liquid (or, without one, the climate's state), the age and the life
