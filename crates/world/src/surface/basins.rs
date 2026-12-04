@@ -135,11 +135,51 @@ pub fn basins(grid: &Grid, height: &[f32], sea: &[u8]) -> Vec<Basin> {
         .collect()
 }
 
-/// Which cells hold salt: in each basin drier than its rain (`lake_share`
-/// of the area means of `precipitation_mm` and `pet_mm`, annual totals in
-/// mm), the floor's lowest cells as long as their area stays within the
-/// lake's share of the basin's area. A basin whose lake would cover more
-/// than its floor spills over its rim and holds no salt.
+/// The lake of a basin that holds its water, in the same unit as the grid's
+/// areas: `None` when the basin overflows, because it is not drier than its
+/// rain (`lake_share` of the area means of the annual `precipitation_mm`
+/// and `pet_mm`), or because the lake would cover more than its floor and
+/// spill over its rim.
+fn lake(grid: &Grid, basin: &Basin, precipitation_mm: &[f32], pet_mm: &[f32]) -> Option<f64> {
+    let total: f64 = basin.cells.iter().map(|&k| grid.area(k)).sum();
+    let mean = |v: &[f32]| {
+        basin
+            .cells
+            .iter()
+            .map(|&k| grid.area(k) * f64::from(v[k]))
+            .sum::<f64>()
+            / total
+    };
+    let lake = lake_share(RUNOFF_SHARE, mean(precipitation_mm), mean(pet_mm))? * total;
+    (lake <= basin.floor.iter().map(|&k| grid.area(k)).sum::<f64>()).then_some(lake)
+}
+
+/// Which basins hold their water (one flag per basin of `basins`): those
+/// drier than their rain whose lake fits their floor, so that the water
+/// reaches no sea. The other basins overflow. Annual totals in mm.
+///
+/// # Panics
+///
+/// Panics when `precipitation_mm` or `pet_mm` does not hold one value per
+/// cell.
+pub fn closed(
+    grid: &Grid,
+    basins: &[Basin],
+    precipitation_mm: &[f32],
+    pet_mm: &[f32],
+) -> Vec<bool> {
+    let n = grid.cell_count();
+    assert_eq!(precipitation_mm.len(), n, "one precipitation per cell");
+    assert_eq!(pet_mm.len(), n, "one evaporation per cell");
+    basins
+        .iter()
+        .map(|b| lake(grid, b, precipitation_mm, pet_mm).is_some())
+        .collect()
+}
+
+/// Which cells hold salt: in each basin that holds its water ([`closed`]),
+/// the floor's lowest cells as long as their area stays within the lake's
+/// share of the basin's area.
 ///
 /// # Panics
 ///
@@ -151,22 +191,9 @@ pub fn salt(grid: &Grid, basins: &[Basin], precipitation_mm: &[f32], pet_mm: &[f
     assert_eq!(pet_mm.len(), n, "one evaporation per cell");
     let mut salt = vec![false; n];
     for basin in basins {
-        let total: f64 = basin.cells.iter().map(|&k| grid.area(k)).sum();
-        let mean = |v: &[f32]| {
-            basin
-                .cells
-                .iter()
-                .map(|&k| grid.area(k) * f64::from(v[k]))
-                .sum::<f64>()
-                / total
-        };
-        let Some(share) = lake_share(RUNOFF_SHARE, mean(precipitation_mm), mean(pet_mm)) else {
+        let Some(lake) = lake(grid, basin, precipitation_mm, pet_mm) else {
             continue;
         };
-        let lake = share * total;
-        if lake > basin.floor.iter().map(|&k| grid.area(k)).sum::<f64>() {
-            continue;
-        }
         let mut covered = 0.0;
         for &k in &basin.floor {
             covered += grid.area(k);

@@ -125,6 +125,21 @@ fn a_dry_bowl_holds_salt_at_its_bottom() {
 }
 
 #[test]
+fn only_a_dry_bowl_is_closed() {
+    let (grid, _, theta) = setup();
+    let found = basins(&grid, &bowl(&theta), &sea(&theta));
+    let n = grid.cell_count();
+    assert_eq!(
+        closed(&grid, &found, &vec![50.0; n], &vec![2000.0; n]),
+        [true]
+    );
+    assert_eq!(
+        closed(&grid, &found, &vec![1000.0; n], &vec![800.0; n]),
+        [false]
+    );
+}
+
+#[test]
 fn a_wet_bowl_overflows() {
     let (grid, _, theta) = setup();
     let found = basins(&grid, &bowl(&theta), &sea(&theta));

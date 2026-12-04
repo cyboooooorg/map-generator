@@ -552,7 +552,7 @@ Earth's, with no tolerance:
 | Northern Hemisphere snow extent in January | 46.6 million km² (47.24 for 1991-2020) | Robinson (1993); Rutgers Global Snow Lab, the study's mean |
 | Vegetated share of dry ground, SWI > 35, crops ≤ 20 % | 0.786 | study 50, § 7 |
 | Vegetated share of dry ground, SWI ≤ 35 | 0.736 | study 50, § 7 |
-| Closed basins, share of land | a fifth (32.67 million km²) | Wang et al. 2018 |
+| Closed basins, share of land (basins that overflow or spill excluded; the census prints the share of all depressions apart) | a fifth (32.67 million km²) | Wang et al. 2018 |
 
 ## Sources
 

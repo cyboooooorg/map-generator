@@ -390,7 +390,10 @@ const EARTH_AVAILABLE: f64 = 120.8;
 const MIDWINTER_STEP: usize = 9;
 
 /// Prints the surface layers of the earth-like worlds next to Earth's
-/// values; it does not gate on them. The references are `Lifeless`, so
+/// values; it does not gate on them. The endorheic share counts only the
+/// catchments of the basins that hold their water (`surface::closed`, the
+/// rule of the salt); the depressions that overflow are printed apart.
+/// The references are `Lifeless`, so
 /// the vegetation is laid as if their biosphere were `Modern`.
 #[test]
 #[ignore = "heavy: generates the 15 km earth-like worlds"]
@@ -460,7 +463,7 @@ fn the_surface_census() {
             let seconds = Second::from(days).0;
             let km2 = radius.0 * radius.0 / 1e6;
             let (mut land, mut ice, mut snow) = (0.0, 0.0, 0.0);
-            let (mut salt, mut closed) = (0.0, 0.0);
+            let (mut salt, mut closed, mut depressions) = (0.0, 0.0, 0.0);
             // (area, area-weighted cover) of the dry ground above and
             // at or below SWI 35.
             let (mut warm, mut cold) = ((0.0, 0.0), (0.0, 0.0));
@@ -497,7 +500,10 @@ fn the_surface_census() {
                 }
             }
             for basin in surface::basins(&grid, height, sea) {
-                closed += basin.cells.iter().map(|&k| grid.area(k)).sum::<f64>();
+                depressions += basin.cells.iter().map(|&k| grid.area(k)).sum::<f64>();
+            }
+            for (k, _) in layers.closed_catchment.iter().enumerate().filter(|c| *c.1) {
+                closed += grid.area(k);
             }
             if land == 0.0 {
                 println!("{name}: no land, skipped");
@@ -527,9 +533,13 @@ fn the_surface_census() {
                 EARTH_VEGETATED.1
             );
             println!(
-                "  closed basins' catchment, share of land: {:.1} % (Earth {:.0} %)",
+                "  closed basins' catchment (water not reaching the sea), share of land: {:.1} % (Earth {:.0} %)",
                 closed / land * 100.0,
                 EARTH_ENDORHEIC_SHARE * 100.0
+            );
+            println!(
+                "  all depressions' catchment, overflowing ones included, share of land: {:.1} %",
+                depressions / land * 100.0
             );
             println!("  salt, share of land: {:.2} %", salt / land * 100.0);
             // The bands are equal in sin(latitude), so equal in area, and
