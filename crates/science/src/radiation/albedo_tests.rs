@@ -360,7 +360,7 @@ fn more_water_reflects_less_as_kim_and_ramanathan_say() {
 /// energy balance gives at Earth's obliquity ([`earth_ice`], from
 /// `Annual::extent`; [`cover`], [`ground_albedo`]; its ice weighted by
 /// sunlight).
-fn earth_cover_ground() -> Fraction {
+pub(crate) fn earth_cover_ground() -> Fraction {
     let air = earth_air();
     let t = Kelvin(EARTH_SURFACE_K);
     let covered = cover(
