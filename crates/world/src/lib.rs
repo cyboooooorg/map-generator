@@ -5,6 +5,7 @@
 //! It spatializes the global state and never feeds anything back into the
 //! system engine. It never reads the kind of the central object.
 
+pub mod build;
 pub mod climate;
 pub mod error;
 pub mod fields;
@@ -32,6 +33,7 @@ use timeline::EngineVersion;
 /// (#861).
 pub const ENGINE_VERSION: EngineVersion = EngineVersion(7);
 
+pub use build::{BuildError, build, cached_notes};
 pub use error::WorldError;
 pub use fields::{Field, FieldId, Storage, Values, World};
 pub use grid::{DEFAULT_CELL, Grid, MAX_CELLS, MAX_N};
