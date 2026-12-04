@@ -18,6 +18,7 @@ use super::draws::{Drawn, LABELS, draw, life_draw, snowball_draw};
 use super::interior::InteriorError;
 use super::life::{Living, living};
 use super::settled::{enveloped, settled_on};
+use super::terrain::terrain;
 use crate::archetype;
 use crate::spin;
 use crate::{Placement, SystemError, Trial};
@@ -33,7 +34,7 @@ use science::units::{
 };
 use timeline::{
     Bulk, Code, Composition, Gas, InteriorProfile, Layer, LiquidKind, PlanetClass, PlanetState,
-    Provenance, RadialSamples, Spin, Surface, SurfaceLiquid, Terrain, Trace, Traced, ZonalClimate,
+    Provenance, RadialSamples, Spin, Surface, SurfaceLiquid, Trace, Traced, ZonalClimate,
 };
 
 /// Where the chain's rotation comes from (B3).
@@ -262,7 +263,7 @@ pub(super) fn state_of(
             atmosphere: Some(climate.atmosphere.clone()),
             climate: climate.global.clone(),
             liquid: liquid(climate, &ground.water, &bulk, trace)?,
-            terrain: Terrain { units: Vec::new() },
+            terrain: terrain(bare, climate, trace)?,
             life: living.life.expect("a climate has a life node"),
             zonal,
         }),

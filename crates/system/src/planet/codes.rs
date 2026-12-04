@@ -206,6 +206,16 @@ pub(crate) const WATER_KEPT_FRACTION: &str = "planet.water.kept-fraction";
 /// Tectonic regime: heat pipe, stagnant lid, plates or episodic, from the
 /// internal heat flux, the mass and the water kept.
 pub(crate) const REGIME: &str = "planet.regime";
+/// What last renewed the surface's terrain unit (`planet::terrain`): a
+/// liquid cycle, the regime, or an ice lid or the formation under a
+/// stagnant lid, from the nodes its rule read.
+pub(crate) const TERRAIN_RENEWAL: &str = "planet.terrain.renewal";
+/// Age of the terrain unit, Ga: the renewal's sourced age, or its law's
+/// (`science::surface_age`), from the renewal and the nodes the law read.
+pub(crate) const TERRAIN_AGE: &str = "planet.terrain.age";
+/// Share of the surface the terrain unit covers: the whole of it, one
+/// unit per surface.
+pub(crate) const TERRAIN_SHARE: &str = "planet.terrain.share";
 /// Volcanic intensity the snowball chance reads, from 0 to 1: the law of
 /// `science::relief::volcanoes` at the internal heat flux, scaled by
 /// `LID_SHARE / MOBILE_SHARE` under a stagnant lid. Derived from the

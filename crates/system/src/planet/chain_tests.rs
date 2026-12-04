@@ -23,7 +23,7 @@ use science::surface::ocean_fraction;
 use science::units::{AstronomicalUnit, Bar, Day, Dex, EarthMass, Fraction, Gyr, SolarMass};
 use timeline::{
     Biosphere, ClimateState, Code, ContractError, Designation, Orbit, Origin, PlanetClass,
-    PlanetState, Provenance, Seed, SystemNumber, Trace,
+    PlanetState, Provenance, Renewal, Seed, SystemNumber, Trace,
 };
 
 /// Definition: the seed of the hot rocky trial, chosen once.
@@ -432,7 +432,14 @@ fn the_planet_state_holds_the_chain() {
     assert_eq!(surface.water, settled_water);
     assert_eq!(surface.liquid, None);
     assert_eq!(*surface.life.value(), Biosphere::Lifeless);
-    assert!(surface.terrain.units.is_empty());
+    // Venus is episodic (plates' mass, its water run away): one unit at
+    // the middle of Venus's 0.3 to 0.8 Ga (`science::surface_age`).
+    let [unit] = surface.terrain.units.as_slice() else {
+        panic!("{:?}", surface.terrain);
+    };
+    assert_eq!(*unit.renewal.value(), Renewal::Episodic);
+    assert!((unit.age.value().0 - 0.55).abs() < 1e-12, "{:?}", unit.age);
+    assert_eq!(unit.share.value().get(), 1.0);
     assert_eq!(surface.atmosphere.as_ref(), Some(&climate.atmosphere));
     assert_eq!(surface.climate, climate.global);
     trace.freeze(&mut state).unwrap();
