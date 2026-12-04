@@ -849,6 +849,7 @@ fn water_nodes(
     let value = ZonalWater::new(
         cycle.water.evaporation.clone(),
         cycle.water.net.clone(),
+        cycle.water.available.clone(),
         cycle.hadley.latitude,
     )?;
     Ok(trace.record(Code::of(codes::ZONAL_WATER), value, &from)?)

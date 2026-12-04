@@ -288,8 +288,13 @@ The study changed the design's split. The system engine computes the
 evaporation $E$ and $P - E$ per latitude band and season step, next to
 the temperature profile and from the same energy transport, and the
 timeline publishes them, with the latitude of the Hadley cell's
-descending branch $\Phi_w$. The energy-flux equator $x_0$, where the
-energy flux $F$ changes sign (step 2 below), is not a timeline value: it
+descending branch $\Phi_w$. It also publishes the available energy
+$A$ per band and step, before the global evaporation cap (Siler et al.
+2018 Eq. 10): $A$ bounds the potential evaporation $\eta A / L$, which
+the surface layers read as the potential evapotranspiration (#933).
+The energy-flux equator $x_0$,
+where the energy flux $F$ changes sign (step 2 below), is not a timeline
+value: it
 is a node of the cause trace (`planet.surface.zonal.water.flux-equator`),
 which holds its annual mean, the latitude $\arcsin$ of the mean of the
 twelve monthly $x_0 = \sin\varphi$ (the trace has no list value, so the

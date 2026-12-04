@@ -5,7 +5,7 @@ use crate::{ContractError, InteriorProfile, NodeValue, NodeValueOf, StellarSourc
 use science::units::{
     AstronomicalUnit, Bar, Day, Degree, EarthMass, EarthRadius, Fraction, Gyr, Kelvin, Kilogram,
     KilogramPerCubicMetre, KilogramPerSquareMetreSecond, MetrePerSecondSquared, Radian, Tesla,
-    Watt,
+    Watt, WattPerSquareMetre,
 };
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
@@ -492,6 +492,7 @@ traced_fields!(ZonalClimate {
 pub struct ZonalWater {
     evaporation: Vec<[KilogramPerSquareMetreSecond; SEASON_STEPS]>,
     net: Vec<[KilogramPerSquareMetreSecond; SEASON_STEPS]>,
+    available: Vec<[WattPerSquareMetre; SEASON_STEPS]>,
     hadley_edge: Radian,
 }
 
@@ -500,6 +501,7 @@ pub struct ZonalWater {
 struct RawWater {
     evaporation: Vec<[KilogramPerSquareMetreSecond; SEASON_STEPS]>,
     net: Vec<[KilogramPerSquareMetreSecond; SEASON_STEPS]>,
+    available: Vec<[WattPerSquareMetre; SEASON_STEPS]>,
     hadley_edge: Radian,
 }
 
@@ -507,7 +509,7 @@ impl TryFrom<RawWater> for ZonalWater {
     type Error = ContractError;
 
     fn try_from(raw: RawWater) -> Result<Self, Self::Error> {
-        ZonalWater::new(raw.evaporation, raw.net, raw.hadley_edge)
+        ZonalWater::new(raw.evaporation, raw.net, raw.available, raw.hadley_edge)
     }
 }
 
@@ -516,19 +518,25 @@ impl ZonalWater {
     ///
     /// # Errors
     ///
-    /// `WaterBands` when either has not [`ZONAL_BANDS`] rows, `NotFinite`
-    /// (`surface.zonal.water`) for a NaN or an infinity, and
+    /// `WaterBands` when any of the three has not [`ZONAL_BANDS`] rows,
+    /// `NotFinite` (`surface.zonal.water`) for a NaN or an infinity,
+    /// `NegativeAvailable` when `available` is below zero, and
     /// `NegativePrecipitation` when `E + net` is below zero by more than
     /// a rounding margin (1e-12 of `E`).
     pub fn new(
         evaporation: Vec<[KilogramPerSquareMetreSecond; SEASON_STEPS]>,
         net: Vec<[KilogramPerSquareMetreSecond; SEASON_STEPS]>,
+        available: Vec<[WattPerSquareMetre; SEASON_STEPS]>,
         hadley_edge: Radian,
     ) -> Result<Self, ContractError> {
-        if evaporation.len() != ZONAL_BANDS || net.len() != ZONAL_BANDS {
+        if evaporation.len() != ZONAL_BANDS
+            || net.len() != ZONAL_BANDS
+            || available.len() != ZONAL_BANDS
+        {
             return Err(ContractError::WaterBands {
                 evaporation: evaporation.len(),
                 net: net.len(),
+                available: available.len(),
             });
         }
         if evaporation
@@ -536,6 +544,7 @@ impl ZonalWater {
             .chain(&net)
             .flatten()
             .any(|f| !f.0.is_finite())
+            || available.iter().flatten().any(|a| !a.0.is_finite())
             || !hadley_edge.0.is_finite()
         {
             return Err(ContractError::NotFinite {
@@ -549,9 +558,15 @@ impl ZonalWater {
                 }
             }
         }
+        for (band, row) in available.iter().enumerate() {
+            if let Some(step) = row.iter().position(|a| a.0 < 0.0) {
+                return Err(ContractError::NegativeAvailable { band, step });
+            }
+        }
         Ok(Self {
             evaporation,
             net,
+            available,
             hadley_edge,
         })
     }
@@ -572,6 +587,18 @@ impl ZonalWater {
     /// When `band` or `step` is out of range.
     pub fn net(&self, band: usize, step: usize) -> KilogramPerSquareMetreSecond {
         self.net[band][step]
+    }
+
+    /// The available energy A of `band`'s surface-energy budget at `step`,
+    /// before the global evaporation cap (Siler et al. 2018 Eq. 10; study
+    /// 44): it bounds the potential evaporation η·A/L. In W m⁻², never
+    /// below 0.
+    ///
+    /// # Panics
+    ///
+    /// When `band` or `step` is out of range.
+    pub fn available(&self, band: usize, step: usize) -> WattPerSquareMetre {
+        self.available[band][step]
     }
 
     /// P = E + (P − E), the only place P is formed; never below 0.
@@ -765,14 +792,25 @@ mod tests {
         vec![[KilogramPerSquareMetreSecond(v); SEASON_STEPS]; n]
     }
 
+    fn avail(n: usize, v: f64) -> Vec<[WattPerSquareMetre; SEASON_STEPS]> {
+        vec![[WattPerSquareMetre(v); SEASON_STEPS]; n]
+    }
+
     #[test]
     fn zonal_water_round_trips() {
         let mut net = flux(ZONAL_BANDS, -1e-5);
         net[3][4] = KilogramPerSquareMetreSecond(2e-5);
-        let water = ZonalWater::new(flux(ZONAL_BANDS, 3e-5), net, Radian(0.5)).unwrap();
+        let water = ZonalWater::new(
+            flux(ZONAL_BANDS, 3e-5),
+            net,
+            avail(ZONAL_BANDS, 100.0),
+            Radian(0.5),
+        )
+        .unwrap();
         let json = serde_json::to_string(&water).unwrap();
         assert_eq!(serde_json::from_str::<ZonalWater>(&json).unwrap(), water);
         assert_eq!(water.hadley_edge(), Radian(0.5));
+        assert_eq!(water.available(3, 4), WattPerSquareMetre(100.0));
         assert_eq!(
             water.node_value(),
             NodeValue::Number {
@@ -785,15 +823,17 @@ mod tests {
     #[test]
     fn zonal_water_rejects_35_rows() {
         assert_eq!(
-            ZonalWater::new(flux(35, 3e-5), flux(36, 0.0), Radian(0.5)),
+            ZonalWater::new(flux(35, 3e-5), flux(36, 0.0), avail(36, 1.0), Radian(0.5)),
             Err(ContractError::WaterBands {
                 evaporation: 35,
-                net: 36
+                net: 36,
+                available: 36
             })
         );
         let short = serde_json::json!({
             "evaporation": flux(ZONAL_BANDS, 3e-5),
             "net": flux(ZONAL_BANDS - 1, 0.0),
+            "available": avail(ZONAL_BANDS, 1.0),
             "hadley_edge": 0.5,
         });
         assert!(serde_json::from_value::<ZonalWater>(short).is_err());
@@ -808,6 +848,7 @@ mod tests {
             ZonalWater::new(
                 flux(ZONAL_BANDS, f64::NAN),
                 flux(ZONAL_BANDS, 0.0),
+                avail(ZONAL_BANDS, 1.0),
                 Radian(0.5)
             ),
             not_finite
@@ -816,6 +857,7 @@ mod tests {
             ZonalWater::new(
                 flux(ZONAL_BANDS, 1e-5),
                 flux(ZONAL_BANDS, f64::INFINITY),
+                avail(ZONAL_BANDS, 1.0),
                 Radian(0.5)
             ),
             not_finite
@@ -824,6 +866,7 @@ mod tests {
             ZonalWater::new(
                 flux(ZONAL_BANDS, 1e-5),
                 flux(ZONAL_BANDS, 0.0),
+                avail(ZONAL_BANDS, 1.0),
                 Radian(f64::NAN)
             ),
             not_finite
@@ -835,21 +878,64 @@ mod tests {
         let mut net = flux(ZONAL_BANDS, 0.0);
         net[7][2] = KilogramPerSquareMetreSecond(-1.1e-5);
         assert_eq!(
-            ZonalWater::new(flux(ZONAL_BANDS, 1e-5), net, Radian(0.5)),
+            ZonalWater::new(
+                flux(ZONAL_BANDS, 1e-5),
+                net,
+                avail(ZONAL_BANDS, 1.0),
+                Radian(0.5)
+            ),
             Err(ContractError::NegativePrecipitation { band: 7, step: 2 })
         );
         // A rounding-sized deficit is accepted and clamped to 0.
         let mut net = flux(ZONAL_BANDS, 0.0);
         net[0][0] = KilogramPerSquareMetreSecond(-1e-5 * (1.0 + 1e-13));
-        let water = ZonalWater::new(flux(ZONAL_BANDS, 1e-5), net, Radian(0.5)).unwrap();
+        let water = ZonalWater::new(
+            flux(ZONAL_BANDS, 1e-5),
+            net,
+            avail(ZONAL_BANDS, 1.0),
+            Radian(0.5),
+        )
+        .unwrap();
         assert_eq!(water.precipitation(0, 0), KilogramPerSquareMetreSecond(0.0));
+    }
+
+    #[test]
+    fn zonal_water_rejects_negative_available() {
+        let mut a = avail(ZONAL_BANDS, 1.0);
+        a[2][5] = WattPerSquareMetre(-0.1);
+        assert_eq!(
+            ZonalWater::new(
+                flux(ZONAL_BANDS, 1e-5),
+                flux(ZONAL_BANDS, 0.0),
+                a,
+                Radian(0.5)
+            ),
+            Err(ContractError::NegativeAvailable { band: 2, step: 5 })
+        );
+        let mut a = avail(ZONAL_BANDS, 1.0);
+        a[0][0] = WattPerSquareMetre(f64::NAN);
+        assert!(
+            ZonalWater::new(
+                flux(ZONAL_BANDS, 1e-5),
+                flux(ZONAL_BANDS, 0.0),
+                a,
+                Radian(0.5)
+            )
+            .is_err()
+        );
     }
 
     #[test]
     fn precipitation_is_e_plus_net() {
         let mut net = flux(ZONAL_BANDS, -1e-5);
         net[5][6] = KilogramPerSquareMetreSecond(4e-5);
-        let water = ZonalWater::new(flux(ZONAL_BANDS, 3e-5), net, Radian(0.4)).unwrap();
+        let water = ZonalWater::new(
+            flux(ZONAL_BANDS, 3e-5),
+            net,
+            avail(ZONAL_BANDS, 1.0),
+            Radian(0.4),
+        )
+        .unwrap();
         assert_eq!(water.evaporation(5, 6), KilogramPerSquareMetreSecond(3e-5));
         assert_eq!(water.net(5, 6), KilogramPerSquareMetreSecond(4e-5));
         assert_eq!(
