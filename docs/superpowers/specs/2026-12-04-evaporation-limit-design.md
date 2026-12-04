@@ -157,7 +157,8 @@ Not asserted anywhere: the 204 limited band-steps, the zonal shape
 ### Tier 3 (`climate_census.rs`)
 
 The census already prints the zonal shape against ICOADS (#943): rerun.
-Add the count of limited band-steps per planet. The PR pastes `mise run
+It reads the timeline, which has no `limited`, so the count stays in the
+tier-2 print of the Earth-like reference. The PR pastes `mise run
 test:heavy`.
 
 ## Docs

@@ -91,21 +91,28 @@ engine. The system engine wires the constant, records a
     `assert!((c_e * U - TRANSFER_VELOCITY).abs() < 5e-7)`.
   - `the_limit_without_delta_t`: at 288 K, 1 atm, `EARTH_DRY_AIR`,
     `bulk_limit(.., TRANSFER_VELOCITY, 0.0)` equals `ρ_a V (1 − RH)
-    q*(288)` within 1e-15 relative, `ρ_a = p M_dry / (R T)`.
+    q*(288)` within 1e-12 relative (the order of the operations may
+    differ by a few ulps), `ρ_a = p M_dry / (R T)`.
   - `the_limit_continues_past_boiling_at_the_surface`: under
     `EARTH_DRY_AIR` at 1 atm, find by bisection the `T̄` where
     `e_s(T̄ + 0.76) = p_s` (between 370 and 374 K). At `T̄ + 0.1` (still
     `e_s(T̄) < p_s`) the limit is `Some` and equals `ρ_a V (1 − RH
-    q*(T̄))`; at `T̄ − 1e-6` and `T̄ + 1e-6` it differs by less than 1e-6
-    relative (no jump).
+    q*(T̄))`; at `T̄ − 1e-6` and `T̄ + 1e-6` it differs by less than 1e-5
+    relative (no jump; the smooth change over 2 × 10⁻⁶ K is about
+    5 × 10⁻⁷ relative there, `dq*/dT` ≈ 0.06 K⁻¹ as `e_s` nears `p_s`).
   - `mars_sublimation_is_bounded`: `air = PartialPressures { co2:
-    0.006, ..` zero for the rest `}`, `p_s` = 600 Pa, `T̄` = 210 K, `A`
-    = 55 W m⁻² (the page's illustration, a test input). A sol is
-    88 775.244 s (Definition: the Martian solar day, Allison & McEwen
-    2000); µm of water a sol = kg m⁻² s⁻¹ × sol × 1000. Assert the
-    Penman share `η A / L` > 62 and the limit < 43 (Source: Naar et al.
-    2026 p. 16 and Dundas & Byrne 2010, 43–62 µm a sol, derived on the
-    page). Print both (the page: 348 and 1.8).
+    0.006, ..PartialPressures::default() }`, `p_s` = 600 Pa, `T̄` = 210
+    K, `A` = 55 W m⁻² (the page's illustration, a test input). The
+    sources' range is 43–62 µm of **ice** a sol (Naar et al. 2026 p. 16
+    and Dundas & Byrne 2010, derived on the page). Convert both fluxes
+    to µm of ice a sol: kg m⁻² s⁻¹ × sol / `ICE_DENSITY` × 10⁶, with a
+    sol of 88 775.244 s (Definition: the Martian solar day) and
+    `ICE_DENSITY` = 916.72 kg m⁻³ (Source: ice Ih at its normal
+    melting point, as `eos.rs:747` cites it; that constant is private
+    to `eos`, so the test keeps its own with the same citation). Assert
+    the Penman share `η A / L` > 62 and the limit < 43. Print both
+    (the page, in µm of water: 348 and 1.8). The test constants carry
+    their doc comments like the file's other test constants.
 
 - [ ] **Step 2: Run them; they fail to compile**
 
@@ -163,17 +170,21 @@ engine. The system engine wires the constant, records a
   - `an_infinite_velocity_leaves_the_penman_share`: Earth's profile,
     `with_ocean` but `transfer_velocity: f64::INFINITY`: `limited` = 0,
     no NaN, and every `evaporation[b][s]` equals `efficiency[b][s] ×
-    available[b][s] / latent_heat(t)` bit for bit (`t` the band-step's
-    land and sea mean; on Earth the cap does not bind and no band-step
-    is clamped).
+    available[b][s] / latent_heat(Kelvin(band_mean(&profile, b, s)))`
+    bit for bit (`band_mean`, `moisture_tests.rs:397`, is the cycle's
+    own land and sea mix; on Earth the cap does not bind and no
+    band-step is clamped).
   - `available_share_gives_earth_80`: unchanged body, now with
     `with_ocean` passing `TRANSFER_VELOCITY`; add `println!` of
     `water.limited`, `assert!(water.limited > 0)` (the page: the limit
     binds on Earth, study 51 § 6.2), `assert_eq!(water.bounded, 0)`
     stays.
-  - `the_equatorial_evaporation_minimum` (#943): runs through
-    `with_ocean`, so it now has the limit; leave it, it must still pass
-    (108.2 against 123.6 W m⁻² in the probe).
+  - The other tests built on `with_ocean` now run the limit and must
+    still pass unchanged: `the_equatorial_evaporation_minimum` (108.2
+    against 123.6 W m⁻² in the probe), `the_ocean_leaves_p_minus_e`
+    (`net` does not read `E`), `available_is_bounded_at_zero` (`bounded`
+    counts before the limit) and the short-transport panic test
+    (`:918`).
 
 - [ ] **Step 2: Run them; they fail**
 
@@ -189,10 +200,11 @@ engine. The system engine wires the constant, records a
     keeps study 44's model unchanged).
   - In the `A` loop: `let penman = eta * a / latent_heat(t);` then the
     limit `bulk_limit(t, inputs.pressure, inputs.air,
-    inputs.transfer_velocity, SURFACE_AIR_DIFFERENCE.0)`; `E =
-    penman.min(limit)`, `limited += 1` where `limit < penman`;
-    `latent_total += latent_heat(t) * E`. The limit is `Some` wherever
-    `eta` is.
+    inputs.transfer_velocity, SURFACE_AIR_DIFFERENCE.0)`, `Some`
+    wherever `eta` is. Where `limit < penman`: `E = limit`, `latent_total
+    += latent_heat(t) * limit`, `limited += 1`; otherwise `E = penman`
+    and `latent_total += eta * a` as today, so a band-step the limit
+    does not touch stays bit for bit what engine 21 gives.
   - `Water::limited: usize`, doc like `bounded`'s.
   - `AVAILABLE_SHARE` → `Fraction::new(0.579)`, its `Calibration:`
     comment per the spec (0.578693, 80.024 W m⁻², with the ocean's share
@@ -222,10 +234,9 @@ engine. The system engine wires the constant, records a
 - Modify: `crates/system/src/planet/chain.rs:383-393`
 - Modify: `crates/system/src/planet/climate/record.rs:742-870`
 - Modify: `crates/system/src/planet/codes.rs:474-530`
-- Modify: `crates/system/src/lib.rs:40-83`, `crates/system/README.md:141-182`
+- Modify: `crates/system/src/lib.rs:40-85`, `crates/system/README.md:141-196`
 - Modify: `crates/timeline/src/planet.rs:590-597` (doc of `available`)
 - Test: `crates/regression/tests/planets.rs:1502-1600, 1634-1700`
-- Modify: `crates/regression/tests/climate_census.rs:158-215`
 
 **Interfaces:**
 
@@ -239,7 +250,7 @@ engine. The system engine wires the constant, records a
   pressure, the dry gases, `efficiency` and `available`; `capped`,
   `clamped` and the `zonal.water` node each cite `limited`. Update the
   test's doc comment. In `the_earth_like_water_cycle`, print
-  `limited`.
+  `limited` with the test's `cause("limited")` (`planets.rs:1712`).
 
 - [ ] **Step 2: Run it; it fails**
 
@@ -256,15 +267,18 @@ engine. The system engine wires the constant, records a
     BandSteps(cycle.water.limited)` from `[profile, pressure, dry gases…,
     efficiency, available]`; add `limited.node()` to `capped`'s,
     `clamped`'s and the final `from`. Update the `water_nodes` doc.
-  - `lib.rs`: entry 22, "the water cycle's evaporation is bounded by
-    the bulk formula (#937), and `AVAILABLE_SHARE` is refit to 0.579";
-    `EngineVersion(22)`.
-  - `crates/system/README.md`: version 22, the `.water.limited` node
-    next to `.water.bounded`.
+  - `lib.rs`: drop "; 20 is #937's" from entry 21 (`:84`); add entry
+    22, "the water cycle's evaporation is bounded by the bulk formula
+    (#937), and `AVAILABLE_SHARE` is refit to 0.579";
+    `EngineVersion(22)`. There is no 20: #957 took 21 first.
+  - `crates/system/README.md`: "Versions" (`:195`) says 22 since #937
+    and drops "20 being #937's"; the `.water.limited` node next to
+    `.water.bounded` (`:142`).
   - `timeline/src/planet.rs`: the `available` doc says the potential
     evaporation is `min(η A / L, evaporation_limit)`.
-  - `climate_census.rs`: print each sea planet's limited band-steps
-    (`limited` node or `water.limited` as the census reads the cycle).
+  - The census (`climate_census.rs`) reads the timeline's
+    `ZonalWater`, which has no `limited`, and no cause graph: leave it;
+    it already prints the zonal shape against ICOADS, rerun in Task 4.
 
 - [ ] **Step 4: Run tiers 1 and 2, then the CI**
 
