@@ -12,7 +12,7 @@ use std::fmt;
 
 use crate::climate::ClimateError;
 
-pub use basins::{Basin, basins, closed, salt};
+pub use basins::{Basin, basins, lakes, salt};
 pub use fields::{
     LIQUID, LIQUIDS, Layers, MATERIAL, SNOW_SEASON, VEGETATION, layers, liquid, liquid_code,
 };

@@ -8,7 +8,7 @@ use science::surface::{
 use science::units::{Day, Kelvin, Metre, Pascal, Second, WattPerSquareMetre};
 use timeline::{Code, LiquidKind, SEASON_STEPS, ZONAL_BANDS};
 
-use super::{Forcing, SurfaceError, basins, closed, notes, rock, salt};
+use super::{Forcing, SurfaceError, basins, lakes, notes, rock, salt};
 use crate::climate::{self, ClimateError, Rain, Steps, band_value};
 use crate::fields::{Field, FieldId, Storage, Values};
 use crate::grid::Grid;
@@ -63,7 +63,7 @@ pub struct Layers {
     /// The codes of the layers that could not be laid.
     pub notes: Vec<String>,
     /// The cells of the catchments of the basins that hold their water
-    /// ([`closed`]); empty without a water cycle.
+    /// (their [`lakes`] entry is `Some`); empty without a water cycle.
     pub closed_catchment: Vec<bool>,
 }
 
@@ -233,13 +233,10 @@ pub fn layers(
         }
         let found = basins(grid, height, sea);
         let (p, pet) = (per(|y| y.precipitation), per(|y| y.pet));
-        salty = salt(grid, &found, &p, &pet);
+        let lakes = lakes(grid, &found, &p, &pet);
+        salty = salt(grid, &found, &lakes);
         closed_catchment = vec![false; n];
-        for (b, _) in found
-            .iter()
-            .zip(closed(grid, &found, &p, &pet))
-            .filter(|x| x.1)
-        {
+        for (b, _) in found.iter().zip(&lakes).filter(|x| x.1.is_some()) {
             for &k in &b.cells {
                 closed_catchment[k] = true;
             }

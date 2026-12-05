@@ -154,44 +154,37 @@ fn lake(grid: &Grid, basin: &Basin, precipitation_mm: &[f32], pet_mm: &[f32]) ->
     (lake <= basin.floor.iter().map(|&k| grid.area(k)).sum::<f64>()).then_some(lake)
 }
 
-/// Which basins hold their water (one flag per basin of `basins`): those
-/// drier than their rain whose lake fits their floor, so that the water
-/// reaches no sea. The other basins overflow. Annual totals in mm.
+/// The lake of each basin of `basins`, in the same unit as the grid's
+/// areas: `Some` for a basin that holds its water, drier than its rain
+/// with a lake that fits its floor, so that the water reaches no sea;
+/// `None` for one that overflows. Annual totals in mm.
 ///
 /// # Panics
 ///
 /// Panics when `precipitation_mm` or `pet_mm` does not hold one value per
 /// cell.
-pub fn closed(
+pub fn lakes(
     grid: &Grid,
     basins: &[Basin],
     precipitation_mm: &[f32],
     pet_mm: &[f32],
-) -> Vec<bool> {
+) -> Vec<Option<f64>> {
     let n = grid.cell_count();
     assert_eq!(precipitation_mm.len(), n, "one precipitation per cell");
     assert_eq!(pet_mm.len(), n, "one evaporation per cell");
     basins
         .iter()
-        .map(|b| lake(grid, b, precipitation_mm, pet_mm).is_some())
+        .map(|b| lake(grid, b, precipitation_mm, pet_mm))
         .collect()
 }
 
-/// Which cells hold salt: in each basin that holds its water ([`closed`]),
-/// the floor's lowest cells as long as their area stays within the lake's
-/// share of the basin's area.
-///
-/// # Panics
-///
-/// Panics when `precipitation_mm` or `pet_mm` does not hold one value per
-/// cell.
-pub fn salt(grid: &Grid, basins: &[Basin], precipitation_mm: &[f32], pet_mm: &[f32]) -> Vec<bool> {
-    let n = grid.cell_count();
-    assert_eq!(precipitation_mm.len(), n, "one precipitation per cell");
-    assert_eq!(pet_mm.len(), n, "one evaporation per cell");
-    let mut salt = vec![false; n];
-    for basin in basins {
-        let Some(lake) = lake(grid, basin, precipitation_mm, pet_mm) else {
+/// Which cells hold salt: in each basin that holds its water (its entry
+/// of [`lakes`] is `Some`), the floor's lowest cells as long as their area
+/// stays within the lake.
+pub fn salt(grid: &Grid, basins: &[Basin], lakes: &[Option<f64>]) -> Vec<bool> {
+    let mut salt = vec![false; grid.cell_count()];
+    for (basin, &lake) in basins.iter().zip(lakes) {
+        let Some(lake) = lake else {
             continue;
         };
         let mut covered = 0.0;

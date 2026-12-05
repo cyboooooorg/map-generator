@@ -105,7 +105,11 @@ fn a_dry_bowl_holds_salt_at_its_bottom() {
     let (grid, centre, theta) = setup();
     let found = basins(&grid, &bowl(&theta), &sea(&theta));
     let n = grid.cell_count();
-    let salty = salt(&grid, &found, &vec![50.0; n], &vec![2000.0; n]);
+    let salty = salt(
+        &grid,
+        &found,
+        &lakes(&grid, &found, &vec![50.0; n], &vec![2000.0; n]),
+    );
     let floor = &found[0].floor;
     let m = floor.iter().take_while(|&&k| salty[k]).count();
     assert!(salty[centre]);
@@ -129,14 +133,14 @@ fn only_a_dry_bowl_is_closed() {
     let (grid, _, theta) = setup();
     let found = basins(&grid, &bowl(&theta), &sea(&theta));
     let n = grid.cell_count();
-    assert_eq!(
-        closed(&grid, &found, &vec![50.0; n], &vec![2000.0; n]),
-        [true]
-    );
-    assert_eq!(
-        closed(&grid, &found, &vec![1000.0; n], &vec![800.0; n]),
-        [false]
-    );
+    let closed = |p: f32, pet: f32| -> Vec<bool> {
+        lakes(&grid, &found, &vec![p; n], &vec![pet; n])
+            .iter()
+            .map(Option::is_some)
+            .collect()
+    };
+    assert_eq!(closed(50.0, 2000.0), [true]);
+    assert_eq!(closed(1000.0, 800.0), [false]);
 }
 
 #[test]
@@ -144,6 +148,10 @@ fn a_wet_bowl_overflows() {
     let (grid, _, theta) = setup();
     let found = basins(&grid, &bowl(&theta), &sea(&theta));
     let n = grid.cell_count();
-    let salty = salt(&grid, &found, &vec![1000.0; n], &vec![800.0; n]);
+    let salty = salt(
+        &grid,
+        &found,
+        &lakes(&grid, &found, &vec![1000.0; n], &vec![800.0; n]),
+    );
     assert!(salty.iter().all(|&s| !s));
 }

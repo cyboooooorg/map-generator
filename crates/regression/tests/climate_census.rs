@@ -460,7 +460,7 @@ const MIDWINTER_STEP: usize = 9;
 
 /// Prints the surface layers of the earth-like worlds next to Earth's
 /// values; it does not gate on them. The endorheic share counts only the
-/// catchments of the basins that hold their water (`surface::closed`, the
+/// catchments of the basins that hold their water (`surface::lakes`, the
 /// rule of the salt); the depressions that overflow are printed apart.
 /// The references are `Lifeless`, so
 /// the vegetation is laid as if their biosphere were `Modern`.

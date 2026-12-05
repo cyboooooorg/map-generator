@@ -217,7 +217,7 @@ sea mask, and the cones. It stores four fields:
 | Code | Values | Storage |
 | --- | --- | --- |
 | `surface.liquid` | 0 land, 1 water, 2 hydrocarbons, 3 nitrogen, 4 lava, `u8` | exact, categorical |
-| `surface.snow-season` | Days a year under snow, `f32` | exact |
+| `surface.snow-season` | Days a year under snow, `f32`; never exactly 0 on land under a water cycle (the logistic snow share), so compare it to a number of days | exact |
 | `surface.material` | 0 sea, 1 ice, 2 regolith, 3 rock, 4 soil, 5 salt, 6 sand, `u8` | exact, categorical |
 | `surface.vegetation` | Cover, 0 to 1, `f32` | `u16` over 0 to 1 |
 
