@@ -1,14 +1,20 @@
 # W4b Surface Layers Implementation Plan
 
 > **Superseded in part:** its Thornthwaite tasks were superseded on
-> 2026-12-04 by the climate engine's PET (commit 1b73b6eb, #933).
-> Task 15 (2026-12-05) caps that PET with the water cycle's limit.
+> 2026-12-04 by the climate engine's PET (commit 1b73b6eb, #933): no
+> `thornthwaite.rs`, no obliquity or day length; `science::surface::evaporation`
+> gives the PET and the vegetation law was refit (`AI_HALF` 0.148,
+> `AI_SLOPE` 4.19). Task 10's CLI wiring moved into `world::build` at the
+> merge of main on 2026-12-05 (#946), and the notes are stored with the
+> world (#950). Task 15 (2026-12-05) caps the PET with the water
+> cycle's limit. Notes marked *Built:* say where the code differs from
+> a task as first written.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Four surface fields per cell (`surface.liquid`, `surface.snow-season`, `surface.material`, `surface.vegetation`) from the climate of W3/W4a and the timeline's state, with `world::ENGINE_VERSION` 8.
 
-**Architecture:** Pure laws in `science::surface` (Thornthwaite PET, vegetation limits, monthly snowpack, closed-lake share, material codes); a new `world::surface` module assembles them per cell from W4a's in-memory `Steps` and `Rain`, a priority-flood basin pass and W2's cone heights; the CLI inserts the fields after the Köppen class; `adapters::png` gets their ramps.
+**Architecture:** Pure laws in `science::surface` (the climate engine's PET capped by its evaporation limit, vegetation limits, monthly snowpack, closed-lake share, material codes); a new `world::surface` module assembles them per cell from W4a's in-memory `Steps` and `Rain`, a priority-flood basin pass and W2's cone heights; `world::build` inserts the fields after the Köppen class; `adapters::png` gets their ramps.
 
 **Tech Stack:** Rust workspace (crates `science`, `timeline`, `world`, `adapters`, `cli`, `regression`), cargo-nextest tiers, `mise run ci`.
 
@@ -25,7 +31,7 @@
 - Notes: `world.surface.no-plants`, `world.surface.no-outlet`.
 - `world::ENGINE_VERSION` = 8, History line "8 = surface layers (W4b)".
 - Commits: Conventional Commits, footer `Refs: #862`, plus the session's attribution lines.
-- Implementers on sonnet; Tasks 3 and 7 are marked hard (opus).
+- Implementers on sonnet; Tasks 3, 7 and 15 are marked hard (opus).
 
 ## Review Focus
 
@@ -33,7 +39,8 @@
 2. An eccentric or long-year world (P ≫ 365.25 d): snow days and SWI use the window max(P, 365.25 d) — Task 3 test `a_long_year_counts_its_whole_window`, Task 2 test `swi_uses_the_window`.
 3. Temperatures far below freezing all year with no precipitation (dry polar cell): pack stays 0, no perennial ice from an empty pack — Task 3 test `no_snow_without_precipitation`.
 4. A world with no cone at all but a young lava share (Venus-like plateless): rock still placed, by height — Task 8 test `without_cones_rock_follows_height`.
-5. A cache hit replays the surface notes — Task 10 test `a_hit_says_the_surface_notes_again`.
+5. The surface notes reach the stored notes — `world::build`'s test `the_surface_notes_join_the_climate_notes` (Task 10's `a_hit_says_the_surface_notes_again` was deleted with the hit path, #950).
+6. A thin air past the edge `e_s = p_s` (600 Pa, a frozen sea): the capped PET does not jump at the frost point — Task 15.
 
 ---
 
@@ -60,7 +67,7 @@
   - `pub fn exponent(j: f64) -> f64` — a = 6.75e-7 J³ − 7.71e-5 J² + 1.792e-2 J + 0.49239.
   - `pub fn pet_mm(celsius: f64, j: f64, daylight: Fraction, days: Day) -> f64` — 0 for T ≤ 0; 16 (10T/J)^a for 0 < T < 26.5; −415.85 + 32.24 T − 0.43 T² for T ≥ 26.5; times (2·daylight)·(days/30).
   - `pub fn daylight(latitude: Radian, declination: Radian) -> Fraction` — ω₀/π with ω₀ = acos(clamp(−tan φ tan δ, −1, 1)).
-  - `pub fn water_limit(ai: f64) -> f64` — 1/(1 + (ai/0.157)^(−4.06)); 0 at ai = 0.
+  - `pub fn water_limit(ai: f64) -> f64` — 1/(1 + (ai/0.157)^(−4.06)); 0 at ai = 0. *Built:* refit on the engine's PET, 1/(1 + (ai/0.148)^(−4.19)) (#933); Task 15 may refit it again.
   - `pub fn cold_limit(swi: f64) -> f64` — piecewise linear through (0, 0), (3, 0.025), (7.5, 0.15), (10.5, 0.275), (16, 0.65), (27.5, 0.9), (35, 1), 1 beyond, 0 below 0.
   - `pub fn summer_warmth(celsius: &[f64], window: Day) -> f64` — Σ max(T, 0) × (window/len)/30.4375.
   - `pub fn vegetation_cover(ai: f64, swi: f64) -> f64` — min of the two (renamed from `cover`, which `surface::cover` already names).
@@ -79,6 +86,8 @@
 - [ ] **Step 3:** Implement the functions and constants above in `thornthwaite.rs` and `vegetation.rs`.
 - [ ] **Step 4:** `cargo nextest run -p science surface` — PASS; `cargo nextest run -p guardrails` — PASS (every number tagged).
 - [ ] **Step 5:** Commit `feat(science): add Thornthwaite PET and the vegetation cover limits`.
+
+*Built:* `thornthwaite.rs` was replaced by `evaporation.rs` (`potential_mm`, the engine's `η A / L`); its tests and constants went with it; `the_water_limit_crosses_the_fit` checks the refit's crossings (0.081, 0.147, 0.274).
 
 ### Task 3 (hard, opus): The monthly snowpack in `science`
 
@@ -140,9 +149,9 @@
 - Consumes: `timeline::PlanetState` (`surface.liquid`, `surface.life`, `surface.terrain`, `spin.obliquity`, `orbit.period`), `Material`, `YOUNG_LAVA`.
 - Produces:
   - Codes `pub const LIQUID: &str = "surface.liquid"`, `SNOW_SEASON = "surface.snow-season"`, `MATERIAL = "surface.material"`, `VEGETATION = "surface.vegetation"`.
-  - `pub struct Forcing { pub liquid: Option<LiquidKind>, pub plants: bool, pub young_lava: Fraction, pub obliquity: Radian, pub year: Day }`
+  - `pub struct Forcing { pub liquid: Option<LiquidKind>, pub plants: bool, pub young_lava: Fraction, pub obliquity: Radian, pub year: Day }` (*Built:* no `obliquity`, read only by Thornthwaite's day length)
   - `impl Forcing { pub fn read(state: &PlanetState) -> Result<Forcing, SurfaceError> }` — `plants` = `Biosphere::Modern`; `young_lava` = Σ share of units with renewal `Episodic | HeatPipe | TidalEpisode` and age < `YOUNG_LAVA`, capped at 1.
-  - `pub enum SurfaceError { NoSurface, NoPlants, NoOutlet, UnknownLiquid, UnknownRenewal, Climate(ClimateError) }` (the last wraps `iced`'s `UnknownIceEdge`) with `Display` codes `world.surface.no-surface`, `world.surface.no-plants`, `world.surface.no-outlet`, …
+  - `pub enum SurfaceError { NoSurface, NoPlants, NoOutlet, UnknownLiquid, UnknownRenewal, Climate(ClimateError) }` (`Climate` wraps `iced`'s `UnknownIceEdge` and a missing water cycle; *Built:* plus `NotFinite { cell, step }`, `world.surface.not-finite`) with `Display` codes `world.surface.no-surface`, `world.surface.no-plants`, `world.surface.no-outlet`, …
   - `pub fn liquid(forcing: &Forcing, sea: &[u8]) -> (FieldId, Field)` — U8 categorical exact; 0 on land; on sea the kind's code (1 water, 2 hydrocarbons, 3 nitrogen, 4 lava); all 0 when `liquid` is `None`.
   - `pub const LIQUIDS: [LiquidKind; 4]` (water, hydrocarbons, nitrogen, lava) and `pub fn liquid_code(kind: LiquidKind) -> u8` (its index + 1): the one place the numbers 1-4 are set, read by `liquid` and the CLI legend.
   - `pub fn notes(forcing: &Forcing, water_cycle: bool, sea: &[u8]) -> Vec<String>` — `no-plants` when `water_cycle && !plants`; `no-outlet` when `water_cycle` and no sea cell.
@@ -161,6 +170,8 @@
   - `pub struct Basin { pub cells: Vec<usize>, pub floor: Vec<usize> }` — `cells` the catchment draining into the depression; `floor` the depression's cells (filled level above height) sorted by height ascending (ties by index).
   - `pub fn basins(grid: &Grid, height: &[f32], sea: &[u8]) -> Vec<Basin>` — priority-flood (Barnes et al. 2014) seeded with every sea cell; filled level W(k) = max(h(k), W of the cell it was reached from). Depressions = connected components (over `Grid::neighbours`) of land cells with W > h. Catchment: each land cell follows steepest descent on the original height to a lower neighbour; a cell with none (a pit) belongs to the depression containing it; the cell joins the basin of the depression its path reaches; paths reaching the sea or no depression join none. Empty when there is no sea cell.
   - `pub fn salt(grid: &Grid, basins: &[Basin], precipitation_mm: &[f32], pet_mm: &[f32]) -> Vec<bool>` — per basin: P and E the area means (weights `grid.area`) over `cells`; `lake_share(RUNOFF_SHARE, P, E)`; `None` → no salt; else mark floor cells in order while their summed area ≤ share × basin area; if share × basin area exceeds the floor's total area, the lake would rise above the depression's spill level: the basin spills and gets no salt (the same overflow as E ≤ P, one level up).
+
+*Built:* plus `pub fn closed(grid, basins, precipitation_mm, pet_mm) -> Vec<bool>` (which basins hold their water), read by the census.
 
 - [ ] **Step 1: Failing tests** on constructed height arrays over `Grid::new(16)` (sea = cells below a plane; heights built from `grid.point`):
   - `an_open_slope_has_no_basin`: heights rising monotonically from the sea → `basins` empty.
@@ -195,16 +206,23 @@
 - Produces:
   - `pub struct Layers { pub fields: Vec<(FieldId, Field)>, pub notes: Vec<String> }`
   - `pub fn layers(forcing: &Forcing, climate: &ClimateForcing, grid: &Grid, radius: Metre, steps: &Steps, rain: Option<&Rain>, height: &[f32], sea: &[u8], cones: &[f32]) -> Result<Layers, SurfaceError>`
-- Per cell (one pass over its `SEASON_STEPS`): Celsius from `Steps::at`; step days = year/12; window = max(year, 365.25 d); declination of step k = `insolation::declination(obliquity, 2π(k + 0.5)/12)` (shortcut comment: circular orbit, Thornthwaite's day-length factor only); latitude from `grid.point(k)[2]`; with rain: precipitation mm = flux × step seconds; `snow_year`, PET per step and annual PET, annual P, SWI.
+- Per cell (one pass over its `SEASON_STEPS`): Celsius from `Steps::at`; step days = year/12; window = max(year, 365.25 d); declination of step k = `insolation::declination(obliquity, 2π(k + 0.5)/12)` (shortcut comment: circular orbit, Thornthwaite's day-length factor only); latitude from `grid.point(k)[2]`; with rain: precipitation mm = flux × step seconds; `snow_year`, PET per step and annual PET, annual P, SWI. *Built:* no declination or day length; the PET of a step is `potential_mm` at the cell's temperature, with `A` read between band centres (`band_value`, held at 0 or more) and `η`'s edge value computed once per world (`Evaporation`).
 - `layers` runs whenever `Steps` exist, also when W4a's `seasons` failed with `TemperatureOutOfRange` (a Venus-like world still gets its material; such a world has no rain, so no snowpack or PET is computed on out-of-range temperatures).
 - Material order exactly as the spec: sea 0; ice (perennial with rain; `iced(climate.ice_edge, x)` without rain); salt (rain only, from `basins`/`salt`); rock (`rock` over the land cells left, share `forcing.young_lava`); regolith (no rain); soil (rain).
 - Fields: material always; snow season only with rain (0 on sea); vegetation only with rain and `plants` (0 on sea, ice, salt; else `vegetation_cover(P/PET, swi)`; a cell whose PET is 0 has every step at or below 0 °C, so SWI = 0 and the cover is 0: pass `ai = f64::INFINITY` there); notes from Task 6's `notes`.
 
-- [ ] **Step 1: Failing tests** with `world::fixtures` forcings on `Grid::new(8)`: `every_land_cell_has_a_material` (codes 1-5, sea 0, never 6); `a_dry_world_has_no_snow_or_plants` (rain None → two fields absent, material ∈ {1, 2, 3}); `ice_wins_over_rock`; `plants_need_modern_life`; `vegetation_is_zero_on_ice_and_salt`; `the_engine_is_eight` (`ENGINE_VERSION == EngineVersion(8)`).
+- [ ] **Step 1: Failing tests** with `world::fixtures` forcings on `Grid::new(8)`: `every_land_cell_has_a_material` (codes 1-5, sea 0, never 6); `a_dry_world_has_no_snow_or_plants` (rain None → two fields absent, material ∈ {1, 2, 3}); `ice_wins_over_rock`; `plants_need_modern_life`; `vegetation_is_zero_on_ice_and_salt`; `the_engine_is_eight` (`ENGINE_VERSION == EngineVersion(8)`; *Built:* deleted at the test review, it pinned a constant).
 - [ ] **Steps 2-4:** FAIL, implement, PASS.
 - [ ] **Step 5:** Commit `feat(world): lay the surface layers (W4b)` with body noting engine 8.
 
 ### Task 10: CLI wiring
+
+*Built, then moved:* since the merge of main on 2026-12-05, the miss path
+is `world::build` (#946): its `climate_outcome` takes the surface forcing
+and the cones and calls `surface::layers`, `build` lays `surface::liquid`
+when no layer did, and `BuildError::Surface` maps to `CliError::Surface`.
+The hit path and `surface_hit_notes` are gone: the notes are stored with
+the world (#950). The CLI keeps `labels` and the `--field` help.
 
 **Files:**
 - Modify: `crates/cli/src/world.rs` (on a miss, `climate_outcome` takes the surface forcing and `Some(&relief.cones)` and calls `surface::layers` when `Steps` exist; on the hit path that re-runs `climate_outcome` for its notes, it passes `None` and skips `layers`; `run` inserts `surface::liquid` on a miss whenever `world::surface::Forcing::read` succeeds, tidally locked worlds included; on a hit, `surface::notes` gives the surface notes, from the state and the stored sea mask), `labels` (material and liquid names), `--field` help (`crates/cli/src/world.rs:51-64`), `crates/cli/src/args.rs:312-319` test.
@@ -248,26 +266,33 @@
 - [ ] **Step 1:** `git fetch origin && git merge -m "chore: merge main into feat/w4b-surface-layers" origin/main` if main moved; resolve.
 - [ ] **Step 2:** `mise run ci` — all green within the tier budgets.
 
-### Task 15: Cap the PET with the water cycle's evaporation limit
+### Task 15 (hard, opus): Cap the PET with the water cycle's evaporation limit
 
 After #937 (main 96df4e80): the PET takes the same `min` as the water
-cycle. Spec: "Vegetation cover", PET.
+cycle. Spec: "Vegetation cover", PET. The edge value of the cap is a
+proposal until the user decides it (spec, 2026-12-05).
 
 **Files:**
 
 - Modify: `crates/science/src/energy_balance/moisture.rs`
   (`evaporation_limit_at_edge(pressure, air) -> Option<KilogramPerSquareMetreSecond>`:
-  `ρ_a(T_e) V (1 − RH)`, `T_e` as `evaporation_efficiency_at_edge`
-  finds it, `None` for a pressure not finite or not above 0), its tests;
+  `ρ_a(T_e) V (1 − RH)`, `ρ_a` of the dry air as `bulk_limit` computes
+  it, `T_e` as `evaporation_efficiency_at_edge` finds it, `None` where
+  that one is `None`), its tests;
   `crates/science/src/surface/evaporation.rs` (`potential_mm` takes the
   two edge values as one `Edge { efficiency, limit }`, returns
   `min(η A / L, E_max) × seconds`, each held at its edge value past
   `T_e`), its tests; `crates/world/src/surface/fields.rs` (`Evaporation`
-  keeps the `Edge`, computed once per world); the census
-  (`crates/regression/tests/climate_census.rs`: Earth's `A` reference
-  139.9 W m⁻², the capped share of land cell-steps).
+  keeps the `Edge`, computed once per world) and `fields_tests.rs`
+  (`step_pet` builds the `Edge`; `a_thin_air_holds_eta_at_the_frost_point`
+  also holds the cap there); the census
+  (`crates/regression/tests/climate_census.rs`: `EARTH_AVAILABLE`
+  139.9 W m⁻², 241.6 × 0.579, its `Source:` with it; the capped share
+  of land cell-steps; `EARTH_VEGETATED` if the refit changes the
+  shares).
 - Docs: `docs/science/surface-layers.md` ("Plants against drought":
-  the cap, its edge value, where it binds), `docs/science/precipitation.md`
+  the cap, its edge value, where it binds; Earth's `A` × 0.579 there and
+  in the calibration of the water-limit law), `docs/science/precipitation.md`
   ("The evaporation limit at low pressure": its edge value, read by the
   PET only), study 50 on the Wiki, `crates/world/README.md` and
   `crates/science/README.md` (one clause each).
@@ -284,7 +309,8 @@ cycle. Spec: "Vegetation cover", PET.
   capped PET.
 - [ ] **Step 3:** Re-check study 50's vegetation fit on the capped PET
   with Earth's `A` × 0.579 (scripts in the 2026-12-04 session's
-  `vegfit/`); refit, and update study 50, the page and `AI_HALF`/`AI_SLOPE`
-  if it moves (the user decides on a new fit).
+  `vegfit/`); if it moves, submit the new fit to the user, then update
+  study 50, the page, `AI_HALF`/`AI_SLOPE` and the crossings of
+  `the_water_limit_crosses_the_fit`.
 - [ ] **Step 4:** Docs above; `mise run ci`.
 - [ ] **Step 5:** Commit `feat(science): cap the potential evaporation with the bulk limit`.
