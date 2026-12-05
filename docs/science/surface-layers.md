@@ -199,9 +199,15 @@ integral is taken over the mean ± 22.8 °C, where the logistic leaves a
 millionth of the days on each side (a choice of the code, not of a
 source): on an air of 610 Pa, just under ice's 611 Pa at 0 °C, every
 step warmer than about −23 °C is unbounded, and every step colder keeps
-a finite loss. For one planet the flux depends on the temperature alone,
-so the code tabulates the step's expectation by its mean, every 0.5 °C
-from −150 °C, and interpolates (within 1 % of the integral, tested).
+a finite loss. The cut does not matter in practice: at 610 Pa of Mars's
+air a Mars-month step (57.2 days) without spread loses about 11.5 mm at
+240 K, 23 mm at 245 K and 46 mm at 250 K (computed), and the engine's
+largest Mars-like mean precipitation, 4.7e-6 kg m⁻² s⁻¹ (issue #979), is
+about 23 mm a step. The finite loss takes such a pack from about 245 K,
+before the cut makes it unbounded from about 250 K. For one planet the
+flux depends on the temperature alone, so the code tabulates the
+step's expectation by its mean, every 0.5 °C from −150 °C, and
+interpolates (within 1 % of the integral, tested).
 At 610 Pa of Mars's air, a step at −60 °C loses about 0.003 mm a day,
 one at −30 °C about 0.3 mm (computed).
 

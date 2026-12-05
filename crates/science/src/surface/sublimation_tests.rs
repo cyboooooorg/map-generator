@@ -89,6 +89,21 @@ const FROZEN_STEP: f64 = -200.0;
 /// Definition: a step of 30 days.
 const MONTH: Day = Day(30.0);
 
+/// Source: Mars's tropical orbit period, 686.972 days (NASA Mars Fact
+/// Sheet, nssdc.gsfc.nasa.gov/planetary/factsheet/marsfact.html, read
+/// 2026-12-05).
+const MARS_YEAR: Day = Day(686.972);
+
+/// Definition: the season steps of a year.
+const STEPS: f64 = 12.0;
+
+/// Source: issue #979, the largest stored `climate.precipitation.mean`
+/// of the Mars-like bodies (seeds 1-12, after #937), 4.7e-6 kg m⁻² s⁻¹.
+const LARGEST_MARS_PRECIPITATION: f64 = 4.7e-6;
+
+/// Definition: a step at 245 K, −28.15 °C.
+const STEP_245K: f64 = -28.15;
+
 fn pure_co2(p: Pascal) -> PartialPressures {
     PartialPressures {
         co2: Bar::from(p).0,
@@ -209,4 +224,19 @@ fn empty_air_does_not_panic() {
         let table = Sublimation::new(p, &nothing, STANDARD_GRAVITY);
         assert_eq!(table.step_mm(COLD_STEP, MONTH), f64::INFINITY);
     }
+}
+
+#[test]
+fn the_tail_cut_comes_after_the_finite_loss() {
+    // At 245 K, below the ~250 K where the quadrature's range reaches the
+    // boiling ice, a Mars-month step already loses more than the largest
+    // Mars-like precipitation brings in a step.
+    let table = Sublimation::new(MARS_PRESSURE, &mars_air(), MARS_SURFACE_GRAVITY);
+    let step = Day(MARS_YEAR.0 / STEPS);
+    let loss = table.step_mm(STEP_245K, step);
+    let snowfall = LARGEST_MARS_PRECIPITATION * step.0 * DAY.0;
+    assert!(
+        loss.is_finite() && loss > snowfall,
+        "{loss} mm against {snowfall}"
+    );
 }

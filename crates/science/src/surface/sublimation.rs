@@ -33,7 +33,13 @@ pub const FREE_CONVECTION: f64 = 0.14;
 /// logistic by the quadrature, 1e-6 (under 3 s of a 30-day step). It
 /// bounds the quadrature's range to the mean ± `s ln((1 − 1e-6) / 1e-6)`,
 /// about ±22.8 °C: a step warmer than that has no cold day counted, and a
-/// step is unbounded only when ice boils inside that range.
+/// step is unbounded only when ice boils inside that range. The cut does
+/// not matter in practice: at 610 Pa of Mars's air a Mars-month step
+/// (57.2 days) without spread loses about 11.5 mm at 240 K, 23 mm at
+/// 245 K and 46 mm at 250 K (computed), and the engine's largest
+/// Mars-like mean precipitation, 4.7e-6 kg m⁻² s⁻¹ (issue #979), is about
+/// 23 mm a step: the finite loss takes such a pack from about 245 K,
+/// before the cut makes it unbounded from about 250 K.
 const TAIL: f64 = 1e-6;
 
 /// Definition: the intervals of the composite Simpson rule over the
