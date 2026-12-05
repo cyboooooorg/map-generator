@@ -2,8 +2,9 @@
 
 Builds `crates/science/data/opacity.bin`, and with `--shortwave`
 `crates/science/data/shortwave.bin`. The second table covers the star's
-near infrared on the Bond albedo's bands from 0.7 to 5 µm, with MT_CKD's
-water continuum binned in. With `--continua` it writes instead the three
+near infrared and red light on the Bond albedo's bands from 0.6 to 5 µm,
+with MT_CKD's water continuum and O₂'s collision-induced pairs binned
+in. With `--continua` it writes instead the three
 text files of the continua and the collision-induced pairs,
 `mt-ckd-water.tsv`, `co2-cia.tsv` and `pairs-cia.tsv`, and
 with `--ozone` ozone's shortwave cross-sections on the same bands,
@@ -21,7 +22,8 @@ and citations are in `crates/science/data/OPACITY.md`.
 For each absorber set (CO₂ broadened by air, water broadened by air, water
 broadened by itself, CO₂ broadened by itself, methane broadened by air,
 methane broadened by itself, ozone broadened by air, N₂O broadened by
-air; the shortwave table keeps the first four), each pressure and each
+air; the shortwave table keeps all but N₂O's and adds O₂ broadened by
+air), each pressure and each
 temperature of the grid, the tool sums the HITRAN lines of every 20 cm⁻¹
 bin from 0 to 5000 cm⁻¹ line by line (Voigt profiles cut at 25 cm⁻¹, less
 the pedestal LBLRTM removes: water's, methane's, ozone's and N₂O's flat one at
@@ -50,24 +52,28 @@ tools/opacity-table/fetch.sh
 It fetches:
 
 - HITRAN line lists through HITRAN's public line-by-line API, in pieces of
-  250 cm⁻¹ from 0 to 14 500 cm⁻¹ for water and CO₂ and from 0 to
-  5250 cm⁻¹ for ozone, methane and N₂O (a piece without lines is answered 404
-  and kept as an empty file), for the main isotopologues (global ids 1-4:
+  250 cm⁻¹ from 0 to 17 000 cm⁻¹ for water, CO₂, methane and ozone, from
+  0 to 5250 cm⁻¹ for N₂O, and from 1750 to 17 000 cm⁻¹ for O₂ (a
+  piece without lines is answered 404 and kept as an empty file), for
+  the main isotopologues (global ids 1-4:
   H₂¹⁶O, H₂¹⁸O, H₂¹⁷O, HD¹⁶O; 7-10: ¹²C¹⁶O₂, ¹³C¹⁶O₂, ¹⁶O¹²C¹⁸O,
   ¹⁶O¹²C¹⁷O; 16-20: ¹⁶O₃ and its four ¹⁸O and ¹⁷O isotopologues
   (666, 668, 686, 667, 676); 21-25: N₂O 446, 456, 546, 448, 447;
-  32-35: ¹²CH₄, ¹³CH₄, ¹²CH₃D, ¹³CH₃D), as
+  32-35: ¹²CH₄, ¹³CH₄, ¹²CH₃D, ¹³CH₃D; 36-38: ¹⁶O₂, ¹⁶O¹⁸O,
+  ¹⁶O¹⁷O), as
   160-character `.par` records:
   `https://hitran.org/lbl/api?iso_ids_list=1,2,3,4&numin=0&numax=250&head=False&fixwidth=0&sep=[comma]&request_params=par_line`
   (and so on for each piece, `iso_ids_list=7,8,9,10` for CO₂,
   `16,17,18,19,20` for ozone, `21,22,23,24,25` for N₂O,
-  `32,33,34,35` for methane). The
+  `32,33,34,35` for methane, `36,37,38` for O₂). The
   server's `Content-Length` overstates each body by one byte per line, so
   `curl` reports exit code 18 on complete files; the script accepts it.
   Check the pieces before building: on 2026-11-27 three water pieces came
   back mixed with another molecule's records (CO₂ and CO lines, some cut
-  short); the tool refuses a malformed record but keeps going on a
-  well-formed one of another molecule, which it drops. A piece whose
+  short), and on 2026-12-05 `co2_1750_2000.par` came back with 27 498
+  water records among its 12 115 CO₂ ones; the tool refuses a malformed
+  record but keeps going on a well-formed one of another molecule,
+  which it drops. A piece whose
   records are not all 160 characters, or whose first two characters are
   not its molecule's number, is to be deleted and fetched again
   (`awk 'length($0) != 160'`, `cut -c1-2 | sort | uniq -c`).
@@ -84,7 +90,8 @@ It fetches:
 - HITRAN2024's CO₂–CO₂ collision-induced absorption,
   `https://hitran.org/data/CIA/main/CO2-CO2_2024.cia` (read by
   `--continua`).
-- HITRAN's nitrogen, oxygen and methane pairs (read by `--continua`):
+- HITRAN's nitrogen, oxygen and methane pairs (read by `--continua`;
+  `--shortwave` reads the two O₂ files):
   `https://hitran.org/data/CIA/main/N2-N2_2021.cia`, `O2-O2_2024.cia`,
   `O2-N2_2024.cia` and `N2-CH4_2024.cia` from the same directory, and
   `https://hitran.org/data/CIA/alternate/CH4-CH4_2011.cia` (the only
@@ -122,8 +129,12 @@ To build the shortwave table:
 cargo run --release -j 4 -p opacity-table -- --shortwave
 ```
 
-It writes `crates/science/data/shortwave.bin` in about four minutes on
-four threads; the albedo tests of `science` check it.
+It writes `crates/science/data/shortwave.bin` in about eight minutes on
+four threads; the albedo tests of `science` check it. Beside the line
+sets it bins O₂–O₂ and O₂–N₂ (`O2-O2_2024.cia`, `O2-N2_2024.cia`) on
+the table's bins at every 10 K from 70 to 400 K, as `pairs-cia.tsv`
+(`cia::Cia::on_bins`; provenance in `crates/science/data/OPACITY.md`,
+"Shortwave table").
 
 To write the continuum files:
 
@@ -168,7 +179,7 @@ Then run the spectrum and column tests of `science` (`mise run test:tier1`).
 | Option | Default | Meaning |
 | --- | --- | --- |
 | `--continua` | off | Write `mt-ckd-water.tsv`, `co2-cia.tsv` and `pairs-cia.tsv` instead of a table |
-| `--shortwave` | off | Build `shortwave.bin`: the albedo's bands over 0.7-5 µm, 13 temperatures, MT_CKD's water continuum |
+| `--shortwave` | off | Build `shortwave.bin`: the albedo's bands over 0.6-5 µm, 13 temperatures, MT_CKD's water continuum, O₂'s pairs |
 | `--ozone` | off | Write `ozone.tsv`: ozone's cross-sections as g-points on the albedo's bands, 223 and 233 K |
 | `--raw DIR` | `tools/opacity-table/raw` | Where `fetch.sh` put the downloads |
 | `--out FILE` | `crates/science/data/opacity.bin` (`shortwave.bin` with `--shortwave`, `ozone.tsv` with `--ozone`) | The table to write |
@@ -192,7 +203,8 @@ They run on embedded or synthetic lines and never download anything: the
 HITRAN record format, the temperature scaling of a line strength against
 HITRAN's documented formula, the Voigt function against its integral,
 the CO₂ pedestal against LBLRTM's formula, the parsing and binning of the
-CO₂ continuum and of the CIA files (nearest set, and the bands
-interpolated in temperature), the
+CO₂ continuum and of the CIA files (nearest set, the bands interpolated
+in temperature, abutting measurements kept apart on uneven bins), the
+format's round trip (with the shortwave table's pairs), the
 layered line sum against the direct sum, and the g-points against the
 line-by-line mean transmission over paths of 1e-4 to 1e2 kg/m².

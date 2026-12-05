@@ -1,7 +1,8 @@
 //! HITRAN's collision-induced absorption files, binned on 20 cm⁻¹
 //! cells: CO₂–CO₂ (`CO2-CO2_2024.cia`) at four temperatures
 //! ([`Cia::binned`]), and the nitrogen, oxygen and methane pairs at
-//! every 10 K from 70 to 400 K ([`Cia::interpolated`]).
+//! every 10 K from 70 to 400 K ([`Cia::interpolated`]), O₂'s on the
+//! shortwave table's bins too ([`Cia::on_bins`]).
 //!
 //! HITRAN's `.cia` format (Karman et al. 2019, *Icarus* 328, 160,
 //! doi:10.1016/j.icarus.2019.02.034, section 2): a block per
@@ -171,28 +172,51 @@ impl Cia {
     /// each and its mean coefficient at each of `temperatures`
     /// (cm⁵/molecule²), the method of study 36's binning (Wiki study 36,
     /// "Data and cost"), for files whose blocks cover one band at many
-    /// temperatures.
-    ///
-    /// The blocks are grouped into bands: a block joins the first band
-    /// one of whose blocks shares wavenumbers with it, or starts its own.
-    /// In each band, each block's coefficient is averaged over the cell
-    /// (the trapezoid integral of its piecewise linear curve, a negative
-    /// point of the file's noise taken as zero, zero outside the block's
-    /// points); blocks of one band at the same temperature are averaged
-    /// (none of the five pair files has two);
-    /// then the band's means are interpolated linearly in temperature
-    /// between its blocks, held at its coldest and warmest. The bands
-    /// that reach a cell add up. Cells under [`NEGLIGIBLE`] at every
-    /// temperature are left out.
+    /// temperatures ([`Cia::on_bins`]). Cells under [`NEGLIGIBLE`] at
+    /// every temperature are left out.
     pub fn interpolated(
         &self,
         cell_cm: f64,
         top_cm: f64,
         temperatures: &[f64],
     ) -> Vec<(f64, Vec<f64>)> {
+        let cells = (top_cm / cell_cm).round() as usize;
+        let edges: Vec<f64> = (0..=cells).map(|c| c as f64 * cell_cm).collect();
+        edges
+            .iter()
+            .zip(self.on_bins(&edges, temperatures))
+            .filter(|(_, values)| values.iter().any(|&v| v >= NEGLIGIBLE))
+            .map(|(&lo, values)| (lo, values))
+            .collect()
+    }
+
+    /// The mean coefficient (cm⁵/molecule²) of each bin between
+    /// successive `edges` (cm⁻¹, ascending) at each of `temperatures`,
+    /// every bin kept.
+    ///
+    /// The blocks that reach the edges' range are grouped into bands: a
+    /// block joins the first band one of whose blocks shares more than
+    /// half of the narrower block's wavenumbers with it, or starts its
+    /// own. That keeps one measurement's blocks, whose ends differ a
+    /// little with temperature (O₂–O₂'s 1.27 µm blocks, 7545 or 7583 to
+    /// 8355 cm⁻¹), in one band, and two series of blocks that only abut
+    /// apart (O₂–O₂'s 15290-16664 cm⁻¹ blocks at 203-287 K and its
+    /// 16645-29837 cm⁻¹ ones at 203-293 K, both of Thalman & Volkamer
+    /// 2013), which averaged together would halve each other.
+    /// In each band, each block's coefficient is averaged over the bin
+    /// (the trapezoid integral of its piecewise linear curve, a negative
+    /// point of the file's noise taken as zero, zero outside the block's
+    /// points); blocks of one band at the same temperature are averaged
+    /// (none of the files the tool reads has two);
+    /// then the band's means are interpolated linearly in temperature
+    /// between its blocks, held at its coldest and warmest. The bands
+    /// that reach a bin add up.
+    pub fn on_bins(&self, edges: &[f64], temperatures: &[f64]) -> Vec<Vec<f64>> {
+        let (bottom, top) = (edges[0], edges[edges.len() - 1]);
         let clamped: Vec<Set> = self
             .sets
             .iter()
+            .filter(|s| s.band_cm.1 >= bottom && s.band_cm.0 <= top)
             .map(|s| Set {
                 points: s.points.iter().map(|&(nu, k)| (nu, k.max(0.0))).collect(),
                 ..s.clone()
@@ -201,17 +225,21 @@ impl Cia {
         let mut bands: Vec<Vec<&Set>> = Vec::new();
         for set in &clamped {
             let shares = |other: &&Set| {
-                !(set.band_cm.1 < other.band_cm.0 || set.band_cm.0 > other.band_cm.1)
+                let shared =
+                    set.band_cm.1.min(other.band_cm.1) - set.band_cm.0.max(other.band_cm.0);
+                let narrower =
+                    (set.band_cm.1 - set.band_cm.0).min(other.band_cm.1 - other.band_cm.0);
+                shared >= 0.0 && shared >= 0.5 * narrower
             };
             match bands.iter_mut().find(|band| band.iter().any(shares)) {
                 Some(band) => band.push(set),
                 None => bands.push(vec![set]),
             }
         }
-        let cells = (top_cm / cell_cm).round() as usize;
-        (0..cells)
-            .filter_map(|c| {
-                let (lo, hi) = (c as f64 * cell_cm, (c + 1) as f64 * cell_cm);
+        edges
+            .windows(2)
+            .map(|w| {
+                let (lo, hi) = (w[0], w[1]);
                 let mut values = vec![0.0; temperatures.len()];
                 for band in &bands {
                     if band.iter().all(|s| s.band_cm.1 < lo || s.band_cm.0 > hi) {
@@ -239,9 +267,6 @@ impl Cia {
                     }
                 }
                 values
-                    .iter()
-                    .any(|&v| v >= NEGLIGIBLE)
-                    .then_some((lo, values))
             })
             .collect()
     }
@@ -430,6 +455,28 @@ mod tests {
         let edge = at(1840.0);
         let want = 1e-45 * 9.0 / 20.0 + 3e-45 * 10.0 / 20.0;
         assert!((edge / want - 1.0).abs() < 1e-12, "{edge}");
+    }
+
+    #[test]
+    fn abutting_measurements_stay_apart_on_uneven_bins() {
+        // O₂–O₂'s 15290-16664 and 16645-29837 cm⁻¹ blocks share 19 cm⁻¹:
+        // two bands, each interpolated at its own temperatures, that add
+        // where both reach; a block past the edges is left out.
+        let cia = Cia {
+            sets: vec![
+                flat_block(200.0, (100.0, 300.0), 1e-46),
+                flat_block(300.0, (100.0, 300.0), 3e-46),
+                flat_block(200.0, (290.0, 900.0), 4e-46),
+                flat_block(250.0, (1000.0, 1200.0), 9e-46),
+            ],
+        };
+        let bins = cia.on_bins(&[100.0, 250.0, 290.0, 300.0, 400.0], &[200.0, 250.0]);
+        assert_eq!(bins.len(), 4);
+        let close =
+            |got: &[f64], want: [f64; 2]| got.iter().zip(want).all(|(g, w)| (g - w).abs() < 1e-58);
+        assert!(close(&bins[0], [1e-46, 2e-46]), "{bins:?}");
+        assert!(close(&bins[2], [5e-46, 6e-46]), "{bins:?}");
+        assert!(close(&bins[3], [4e-46, 4e-46]), "{bins:?}");
     }
 
     #[test]
