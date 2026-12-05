@@ -161,6 +161,16 @@ The volatile ice and the tidal episode of legacy's units are not ported
 yet: the first needs the climate's frost cover published, the second a
 moon (T2).
 
+Since engine 24 `state_of` publishes the surface's impacts
+(`planet::impacts`, `Surface::impacts`): the impact flux per unit area and
+the crater size of the same impactor, both against the Moon's, from the
+primary's mass, the semi-major axis, the surface gravity and the radius
+(`science::impacts::rates`), recorded as
+`planet.impacts.{flux,crater-scale}`. The impactors are the Solar System's
+(the system's belts and their impact factor come with T8) and their belt
+sits at the star's ice line; a moon's impacts wait for T2
+([impact craters](../../docs/science/impact-craters.md#where-it-departs-from-the-science)).
+
 `SystemError` (`error.rs`) is the error type of the engine, `non_exhaustive`;
 it wraps `ContractError` and the host errors of `science::stellar`.
 
@@ -193,8 +203,10 @@ variant that carries a
 
 - `INPUTS_SCHEMA` versions the shape of the stored `Inputs`. The inputs
   are the only stored truth.
-- `ENGINE_VERSION` (23 since the infrared lays an air's ozone on Earth's
-  global-mean shape, RFMIP's weighted sites, and the clouds' infrared
+- `ENGINE_VERSION` (24 since a planet's surface publishes its impact flux
+  and crater size against the Moon's, #958; 23 since the infrared lays an
+  air's ozone on Earth's global-mean shape, RFMIP's weighted sites, and the
+  clouds' infrared
   emissivity is refitted to 0.845 under it, #878; 22 since the water cycle's
   evaporation is bounded by the bulk formula and `AVAILABLE_SHARE` is
   refit to 0.579, #937; 21 since a

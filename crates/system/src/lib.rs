@@ -88,4 +88,6 @@ use timeline::EngineVersion;
 /// 23: the infrared lays an air's ozone on Earth's global-mean shape,
 /// RFMIP's weighted sites, instead of the U.S. Standard's 45° N one, and
 /// the clouds' infrared emissivity is refitted to 0.845 under it (#878).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(23);
+/// 24: a planet's surface publishes its impact flux and crater size
+/// against the Moon's (#958).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(24);

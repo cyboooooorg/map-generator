@@ -15,6 +15,7 @@ use super::climate::body::{annual_insolation, annual_tilt};
 use super::climate::record::{Climate, WaterCycle, ZonalCauses, sea_share, zonal};
 use super::codes;
 use super::draws::{Drawn, LABELS, draw, life_draw, snowball_draw};
+use super::impacts::impacts;
 use super::interior::InteriorError;
 use super::life::{Living, living};
 use super::settled::{enveloped, settled_on};
@@ -264,6 +265,7 @@ pub(super) fn state_of(
             climate: climate.global.clone(),
             liquid: liquid(climate, &ground.water, &bulk, trace)?,
             terrain: terrain(bare, climate, trace)?,
+            impacts: impacts(&trial.sources, &trial.orbit, &bulk, trace)?,
             life: living.life.expect("a climate has a life node"),
             zonal,
         }),

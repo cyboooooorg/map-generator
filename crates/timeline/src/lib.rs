@@ -32,9 +32,9 @@ pub use interior::{
 pub use keyframe::{BodyState, EngineVersion, Keyframe, Timeline};
 pub use planet::{
     Atmosphere, Biosphere, Bulk, ClimateState, Composition, Core, CoreState, Gas, GlobalClimate,
-    Heat, IceEdge, LiquidKind, Orbit, PRECIPITATION_MARGIN, PlanetClass, PlanetState, Renewal,
-    SEASON_STEPS, SeasonalProfile, Spin, Surface, SurfaceLiquid, TargetOutcome, TectonicRegime,
-    Terrain, TerrainUnit, Water, ZONAL_BANDS, ZonalClimate, ZonalWater,
+    Heat, IceEdge, Impacts, LiquidKind, Orbit, PRECIPITATION_MARGIN, PlanetClass, PlanetState,
+    Renewal, SEASON_STEPS, SeasonalProfile, Spin, Surface, SurfaceLiquid, TargetOutcome,
+    TectonicRegime, Terrain, TerrainUnit, Water, ZONAL_BANDS, ZonalClimate, ZonalWater,
 };
 pub use seed::{Seed, fnv1a64};
 pub use sources::{BandLight, StellarSource, StellarSources};

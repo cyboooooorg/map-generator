@@ -109,6 +109,7 @@ fn the_reference_planets() {
     boiled_off_placements_end_bare();
     every_surface_has_a_zonal_climate();
     every_surface_has_one_terrain_unit();
+    every_surface_has_its_orbits_impacts();
     land_and_sea_annual_means_are_equal();
     the_map_mean_matches_the_global_mean();
     the_sea_ice_bounds_its_zone();
@@ -1153,6 +1154,49 @@ fn every_surface_has_one_terrain_unit() {
         assert!(renewals.contains(kind), "{kind} not reached: {renewals:?}");
     }
     assert!(bounded > 0, "no regime age bounded by its planet's");
+}
+
+/// Every surface publishes its impacts against the Moon's (#958): the law
+/// of `science::impacts` at the state's own star, orbit and bulk, the flux
+/// under its ceiling and the crater under the one the fastest impact
+/// gives. A giant has no surface, so no impacts.
+fn every_surface_has_its_orbits_impacts() {
+    use science::impacts::{MOST_IMPACTS, crater_ceiling, rates};
+    let mut surfaces = 0;
+    for (_, r, placement, state, _) in planets() {
+        let Some(surface) = &state.surface else {
+            continue;
+        };
+        surfaces += 1;
+        let who = name(r, placement);
+        let gravity = *state.bulk.surface_gravity.value();
+        let law = rates(
+            *state.sources.primary().mass.value(),
+            *state.orbit.semi_major_axis.value(),
+            gravity,
+            (*state.bulk.radius.value()).into(),
+        );
+        let (flux, scale) = (
+            surface.impacts.flux.value(),
+            surface.impacts.crater_scale.value(),
+        );
+        // A wiring net: the published values are the law's at the state's
+        // own inputs; the law's values are tested against sources in tier 1.
+        assert_eq!(*flux, law.flux, "{who}");
+        assert_eq!(*scale, law.crater_scale, "{who}");
+        assert!(
+            flux.0 > 0.0 && flux.0 <= MOST_IMPACTS,
+            "{who}: flux {}",
+            flux.0
+        );
+        let ceiling = crater_ceiling(gravity).0;
+        assert!(
+            scale.0 > 0.0 && scale.0 <= ceiling * (1.0 + 1e-12),
+            "{who}: crater {} over {ceiling}",
+            scale.0
+        );
+    }
+    assert!(surfaces > 0, "no reference planet has a surface");
 }
 
 /// Whether `renewal` takes a regime's sourced age, which the planet's
