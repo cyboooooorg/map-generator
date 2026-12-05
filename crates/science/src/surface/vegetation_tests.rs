@@ -10,12 +10,12 @@ const TIGHT: f64 = 1e-12;
 fn the_water_limit_crosses_the_fit() {
     assert!((water_limit(AI_HALF) - 0.5).abs() < TIGHT);
     assert_eq!(water_limit(0.0), 0.0);
-    // Study 50, section 4.2: with the engine's PET the medians of the
-    // bins cross 0.05, 0.5 and 0.9 at AI 0.081, 0.147 and 0.274; the
-    // fit's RMSE over all bins is 0.046 (the law gives about 0.07, 0.49
-    // and 0.93 there).
-    for (ai, observed) in [(0.081, 0.05), (0.147, 0.5), (0.274, 0.9)] {
-        assert!((water_limit(ai) - observed).abs() < 0.046, "ai {ai}");
+    // Study 50, section 4.2: with the engine's capped PET the medians
+    // of the bins cross 0.05, 0.5 and 0.9 at AI 0.075, 0.132 and 0.253;
+    // the fit's RMSE over all bins is 0.039 (the law gives about 0.08,
+    // 0.48 and 0.93 there).
+    for (ai, observed) in [(0.075, 0.05), (0.132, 0.5), (0.253, 0.9)] {
+        assert!((water_limit(ai) - observed).abs() < 0.039, "ai {ai}");
     }
     let mut last = 0.0;
     for k in 1..400 {

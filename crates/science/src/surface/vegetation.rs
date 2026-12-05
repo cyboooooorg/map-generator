@@ -10,21 +10,22 @@ use crate::units::Day;
 
 /// Calibration: fitted by us (study 50, section 4.2, no published law of
 /// cover against AI): the aridity index at which half the dry ground is
-/// vegetated, 0.148, the least-squares logistic fit of the medians of 26
+/// vegetated, 0.135, the least-squares logistic fit of the medians of 26
 /// log bins of AI over 359 881 cells: CGLS-LC100 v3.0.1 2019 (Copernicus
 /// 100 m land cover) against WorldClim 2.1 10′, with AI = P over the
-/// engine's PET ([`super::potential_mm`]), Earth's `A` taken from CERES
-/// EBAF-TOA Ed4.2.1 (doi:10.5067/TERRA-AQUA-NOAA20/CERES/EBAF_L3B004.2.1)
-/// absorbed sunlight × 0.500; RMSE 0.046, R² 0.988.
-pub const AI_HALF: f64 = 0.148;
+/// engine's PET ([`super::potential_mm`], capped by the bulk limit),
+/// Earth's `A` taken from CERES EBAF-TOA Ed4.2.1
+/// (doi:10.5067/TERRA-AQUA-NOAA20/CERES/EBAF_L3B004.2.1) absorbed
+/// sunlight × 0.579; RMSE 0.039, R² 0.991 (refit on 2026-12-05).
+pub const AI_HALF: f64 = 0.135;
 
 /// Calibration: fitted by us (study 50, section 4.2): the steepness of
-/// the logistic fit of the vegetated share against AI, 4.19 (see
+/// the logistic fit of the vegetated share against AI, 4.23 (see
 /// [`AI_HALF`]).
-pub const AI_SLOPE: f64 = 4.19;
+pub const AI_SLOPE: f64 = 4.23;
 
 /// The share of the ground the water allows to be covered at an aridity
-/// index `ai` (precipitation over PET): `1 / (1 + (ai / 0.148)^-4.19)`,
+/// index `ai` (precipitation over PET): `1 / (1 + (ai / 0.135)^-4.23)`,
 /// 0 when `ai` is 0.
 pub fn water_limit(ai: f64) -> f64 {
     if ai <= 0.0 {

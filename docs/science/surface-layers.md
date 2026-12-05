@@ -310,35 +310,41 @@ So the project fitted one (study 50, § 4.2): on 359 881 cells of
 vegetated share of the dry, snow-free, unbuilt ground from the
 Copernicus 100 m land cover of 2019 (Buchhorn et al. 2020), against AI
 from WorldClim 2.1's monthly normals (Fick & Hijmans 2017) and the
-engine's PET above. Earth's $A$ for the fit is the engine's share 0.500
-of the sunlight absorbed at the top of the atmosphere observed by CERES
-EBAF-TOA Ed4.2.1 (Loeb et al. 2018), 2001–2024, per band of the
+engine's PET above, capped. Earth's $A$ for the fit is the engine's
+share 0.579 (`AVAILABLE_SHARE` since issue 937) of the sunlight
+absorbed at the top of the atmosphere observed by CERES EBAF-TOA
+Ed4.2.1 (Loeb et al. 2018), 2001–2024, per band of the
 engine's 36 and calendar month; $p_s$ is 1 atm everywhere. The median
 of each of 26 log bins of AI follows
 
 $$
-f_w = \frac{1}{1 + (AI / 0.148)^{-4.19}}
+f_w = \frac{1}{1 + (AI / 0.135)^{-4.23}}
 $$
 
-with a root-mean-square error of 0.046 over the bins ($R^2$ = 0.988).
-The same data with Thornthwaite's PET gave the earlier fit:
+with a root-mean-square error of 0.039 over the bins ($R^2$ = 0.991),
+refit on 2026-12-05 when the PET took the bulk limit and the share
+0.579. The same data gave the earlier fits:
 
 | PET | AI at half cover | Slope | RMSE | $R^2$ | Bin medians cross 0.05 / 0.5 / 0.9 at AI |
 | --- | --- | --- | --- | --- | --- |
-| Engine, $\eta A / L$ | 0.148 | 4.19 | 0.046 | 0.988 | 0.081 / 0.147 / 0.274 |
+| Engine, $\min(\eta A / L, E_{max})$, share 0.579 | 0.135 | 4.23 | 0.039 | 0.991 | 0.075 / 0.132 / 0.253 |
+| Engine, $\eta A / L$, share 0.579 | 0.1285 | 4.35 | 0.046 | 0.987 | 0.071 / 0.128 / 0.237 |
+| Engine, $\eta A / L$, share 0.500 | 0.148 | 4.19 | 0.046 | 0.988 | 0.081 / 0.147 / 0.274 |
 | Thornthwaite–Willmott | 0.157 | 4.06 | 0.051 | 0.985 | 0.083 / 0.160 / 0.306 |
 
-The annual PET of the fit's cells is 365, 519, 1060, 1444 and 1548 mm
-at the 5th, 25th, 50th, 75th and 95th percentiles (Thornthwaite: 420,
-500, 799, 1306 and 1653).
+The annual PET of the fit's cells is 304, 432, 987, 1562 and 1767 mm
+at the 5th, 25th, 50th, 75th and 95th percentiles (uncapped at the
+share 0.500: 365, 519, 1060, 1444 and 1548; Thornthwaite: 420, 500,
+799, 1306 and 1653). The limit is under $\eta A / L$ in 58 % of the
+month-cells of the land, mostly cold ones.
 
-**In words.** Half the ground is covered at AI ≈ 0.15, nine tenths at
-AI ≈ 0.27; below AI ≈ 0.08 hardly anything grows. These are where the
-bin medians cross (study 50, § 4.2); the law itself gives 0.49 at
-AI 0.147, 0.93 at AI 0.274 and 0.07 at AI 0.081.
+**In words.** Half the ground is covered at AI ≈ 0.13, nine tenths at
+AI ≈ 0.25; below AI ≈ 0.075 hardly anything grows. These are where the
+bin medians cross (study 50, § 4.2); the law itself gives 0.48 at
+AI 0.132, 0.93 at AI 0.253 and 0.08 at AI 0.075.
 
 **Orders of magnitude.** The transition is sharp: the median goes from
-near 0 at AI 0.08 to 0.9 at AI 0.27. Within one bin the cells still
+near 0 at AI 0.075 to 0.9 at AI 0.25. Within one bin the cells still
 differ a lot: the law is the typical land, not one place. The fit, its
 figure and the scripts that reproduce it are in study 50.
 
@@ -408,13 +414,15 @@ published value was found; its `Calibration:` doc comment points here
    NDVI and phytomass against SWI, no cover), Raynolds et al. 2006
    (NDVI per subzone, phytomass), Raynolds et al. 2008 (paywalled, not
    read). Not found: a continuous relation of vascular cover to SWI.
-6. **The water-limit law** ($f_w$: `AI_HALF` = 0.148 and `AI_SLOPE` =
-   4.19 in `science::surface::vegetation`): fitted by the project on the
+6. **The water-limit law** ($f_w$: `AI_HALF` = 0.135 and `AI_SLOPE` =
+   4.23 in `science::surface::vegetation`): fitted by the project on the
    Copernicus land cover and WorldClim, with AI from the engine's PET
-   and Earth's $A$ from CERES EBAF-TOA Ed4.2.1 × 0.500, least squares
-   on the medians of 26 log bins, as described in
-   [Plants against drought](#plants-against-drought) (refit on
-   2026-12-04, issue 933, from 0.157 and 4.06 with Thornthwaite's PET).
+   capped by the bulk limit and Earth's $A$ from CERES EBAF-TOA Ed4.2.1
+   × 0.579, least squares on the medians of 26 log bins, as described
+   in [Plants against drought](#plants-against-drought) (refit on
+   2026-12-05, the user's decision, from 0.148 and 4.19 uncapped at the
+   share 0.500; on 2026-12-04, issue 933, from 0.157 and 4.06 with
+   Thornthwaite's PET).
    Searched: Berdugo
    et al. 2020 and 2022, Sankaran et al. 2005, Good & Caylor 2011,
    Hirota et al. 2011, Staver et al. 2011, Donohue's foliage-cover

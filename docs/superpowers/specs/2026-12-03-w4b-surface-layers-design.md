@@ -143,7 +143,7 @@ All from study 50 and the page; constants with their tags.
 - Stored only at biosphere stage `Modern` and with a water cycle.
   Otherwise not stored, note `world.surface.no-plants`.
 - f = min(f_w, f_c) on land, 0 on the sea and on ice and salt cells.
-- f_w = 1 / (1 + (AI/0.148)^(−4.19)), AI = P/PET over the year, the
+- f_w = 1 / (1 + (AI/0.135)^(−4.23)), AI = P/PET over the year, the
   project's fit (study 50, `Calibration:` the fit, CGLS-LC100 2019 and
   WorldClim 2.1). AI above 3 uses the law as it is (monotone).
 - PET (changed on 2026-12-04, issue 933; first Thornthwaite 1948 with
@@ -181,10 +181,10 @@ All from study 50 and the page; constants with their tags.
   O6). Only a non-finite step temperature is an error
   (`world.surface.not-finite`). The annual
   PET is the sum of the 12 steps, the same for the vegetation and the
-  salt. f_w was refit with it (0.157 and 4.06 before), Earth's A from
-  CERES EBAF-TOA Ed4.2.1 × `AVAILABLE_SHARE` (0.579 since #937, 0.500
-  before; the fit is checked again with the cap and 0.579, and refit if
-  it moves); `docs/science/surface-layers.md`,
+  salt. f_w was refit with it (0.157 and 4.06 with Thornthwaite, then
+  0.148 and 4.19 uncapped at the share 0.500; refit on 2026-12-05 with
+  the cap, the user's decision), Earth's A from CERES EBAF-TOA Ed4.2.1
+  × `AVAILABLE_SHARE` (0.579 since #937); `docs/science/surface-layers.md`,
   "Plants against drought".
 - f_c: the CAVM table (Walker et al. 2005, Table 1), linear between the
   subzones' midpoints (0; 0), (3; 0.025), (7.5; 0.15), (10.5; 0.275),
@@ -257,8 +257,8 @@ All from study 50 and the page; constants with their tags.
   at 1 atm, E_e against ρ_a V (1 − RH) by hand, the PET equal to
   `evaporation_limit` × seconds where the cap binds (600 Pa), PET not
   falling with T at 1 atm (the cap binding below 283.5 K at A = 100
-  W m⁻²); f_w at the fit's crossings (0.081, 0.147, 0.274 give 0.05,
-  0.5, 0.9 within the fit's RMSE 0.046); f_c at the table's points;
+  W m⁻²); f_w at the fit's crossings (0.075, 0.132, 0.253 give 0.05,
+  0.5, 0.9 within the fit's RMSE 0.039); f_c at the table's points;
   A_L/A_B limits (E = P gives 1).
   `world`: priority-flood on constructed grids (a closed bowl, a bowl
   with an outlet), the rock order on a constructed cone set, the
