@@ -4,8 +4,8 @@ use crate::macros::{contract_enum, traced_fields};
 use crate::{ContractError, InteriorProfile, NodeValue, NodeValueOf, StellarSources, Traced};
 use science::units::{
     AstronomicalUnit, Bar, Day, Degree, EarthMass, EarthRadius, Fraction, Gyr, Kelvin, Kilogram,
-    KilogramPerCubicMetre, KilogramPerSquareMetreSecond, MetrePerSecondSquared, Radian, Tesla,
-    Watt, WattPerSquareMetre,
+    KilogramPerCubicMetre, KilogramPerSquareMetreSecond, MetrePerSecondSquared, MoonCrater,
+    MoonFlux, Radian, Tesla, Watt, WattPerSquareMetre,
 };
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
@@ -170,6 +170,21 @@ pub struct Terrain {
 
 traced_fields!(Terrain { units });
 
+/// A surface's impacts against the Moon's, the reference of the lunar
+/// crater chronology (`science::impacts`), at the keyframe's date. The
+/// impactors are the Solar System's until the system draws its belts
+/// (T8); a moon's, a giant's moon's among them, wait for the moons (T2,
+/// #604).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Impacts {
+    /// Impactors striking the surface per unit area and time.
+    pub flux: Traced<MoonFlux>,
+    /// Diameter of the crater the same impactor digs on it.
+    pub crater_scale: Traced<MoonCrater>,
+}
+
+traced_fields!(Impacts { flux, crater_scale });
+
 contract_enum! {
     /// How the lithosphere renews itself.
     TectonicRegime {
@@ -306,6 +321,7 @@ pub struct Surface {
     pub climate: GlobalClimate,
     pub liquid: Option<SurfaceLiquid>,
     pub terrain: Terrain,
+    pub impacts: Impacts,
     pub life: Traced<Biosphere>,
     /// The zonal and seasonal climate; `None` for a tidally locked
     /// rotator (its day side is not a zonal band, #604).
@@ -320,6 +336,7 @@ traced_fields!(Surface {
     climate,
     liquid,
     terrain,
+    impacts,
     life,
     zonal
 });

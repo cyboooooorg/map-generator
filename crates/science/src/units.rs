@@ -125,6 +125,14 @@ unit!(
     EarthRadius, "Rearth");
 unit!(/// Irradiance in Earth fluxes: one is the nominal solar irradiance at 1 au.
     EarthFlux, "Searth");
+unit!(
+    /// Impact flux per unit area in Moon fluxes: one is the Moon's, the
+    /// reference of the lunar crater chronology (`crate::impacts`).
+    MoonFlux, "Fmoon");
+unit!(
+    /// Crater diameter in Moon craters: the diameter the same impactor
+    /// digs, one being the crater it digs on the Moon (`crate::impacts`).
+    MoonCrater, "Dmoon");
 unit!(/// Pressure, bar (exactly 100 000 Pa).
     Bar, "bar");
 unit!(/// Time, day of exactly 86 400 s.

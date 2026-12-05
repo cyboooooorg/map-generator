@@ -6,8 +6,8 @@ use crate::ContractError;
 use science::units::{
     AstronomicalUnit, Bar, Day, Degree, Dex, DobsonUnit, EarthFlux, EarthMass, EarthRadius,
     Fraction, Gyr, JoulePerSquareMetre, Kelvin, Kilogram, KilogramPerCubicMetre, Metre,
-    MetrePerSecondSquared, Pascal, Radian, Second, SolarLuminosity, SolarMass, SolarRadius, Tesla,
-    Watt, WattPerSquareMetre, WattPerSquareMetreKelvin, Year,
+    MetrePerSecondSquared, MoonCrater, MoonFlux, Pascal, Radian, Second, SolarLuminosity,
+    SolarMass, SolarRadius, Tesla, Watt, WattPerSquareMetre, WattPerSquareMetreKelvin, Year,
 };
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::borrow::Cow;
@@ -130,6 +130,8 @@ number_node_value!(
     EarthMass,
     EarthRadius,
     EarthFlux,
+    MoonFlux,
+    MoonCrater,
     Bar,
     Day,
     Year,

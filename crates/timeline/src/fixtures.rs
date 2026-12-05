@@ -3,10 +3,10 @@
 
 use crate::{
     Atmosphere, BandLight, Biosphere, Bulk, ClimateState, Code, Composition, Core, CoreState, Gas,
-    GlobalClimate, Heat, InteriorProfile, Layer, LayerPhase, LiquidKind, Material, MatterState,
-    NodeValueOf, Orbit, PlanetClass, PlanetState, Provenance, RadialSample, RadialSamples, Renewal,
-    Spin, StellarSource, StellarSources, Surface, SurfaceLiquid, TargetOutcome, TectonicRegime,
-    Terrain, TerrainUnit, Trace, Traced, Transport, Water,
+    GlobalClimate, Heat, Impacts, InteriorProfile, Layer, LayerPhase, LiquidKind, Material,
+    MatterState, NodeValueOf, Orbit, PlanetClass, PlanetState, Provenance, RadialSample,
+    RadialSamples, Renewal, Spin, StellarSource, StellarSources, Surface, SurfaceLiquid,
+    TargetOutcome, TectonicRegime, Terrain, TerrainUnit, Trace, Traced, Transport, Water,
 };
 use science::units::{
     AstronomicalUnit, Bar, Day, Degree, EarthFlux, EarthMass, EarthRadius, Fraction, Gyr,
@@ -122,6 +122,15 @@ pub fn earth_like_fixture(trace: &mut Trace, age: f64) -> PlanetState {
                 share: leaf(trace, "terrain.share", frac(1.0)),
                 renewal: leaf(trace, "terrain.renewal", Renewal::Plates),
             }],
+        },
+        impacts: Impacts {
+            // Earth's values by `science::impacts::rates`.
+            flux: leaf(trace, "impacts.flux", science::units::MoonFlux(1.37)),
+            crater_scale: leaf(
+                trace,
+                "impacts.crater-scale",
+                science::units::MoonCrater(0.69),
+            ),
         },
         life: leaf(trace, "life", Biosphere::Modern),
         zonal: None,

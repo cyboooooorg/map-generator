@@ -425,7 +425,9 @@ to $C$, never above it.
   that speed, through a cross-section $\pi R^2 (1 + v_{esc}^2/v_\infty^2)$
   (gravitational focusing).
 - $n(a)$ is the asteroids crossing the orbit: the near-Earth ones
-  everywhere, plus the belt's own (at $2.7\sqrt{L}$ AU, inside the ice line)
+  everywhere, plus the belt's own (at $2.7\sqrt{L}$ AU in legacy, inside
+  the ice line; the rewrite puts it at the ice line, $2.7 M_\star$ au, see
+  below)
   where their eccentricity reaches the orbit,
   $n = 1 + N \exp(-(1 - a/a_{belt})^2 / 2\sigma^2)$. $N$ = 1223 is the main
   belt's (1.2 ± 0.5) × 10⁶ asteroids of 1 km or more (Tedesco & Désert
@@ -438,13 +440,16 @@ to $C$, never above it.
   bounded the same way by a ceiling of 20, $B_{20}$: the speed grows as
   $\sqrt{M_\star / a}$ without end close to a star (an Earth-sized world
   at 0.005 AU of the Sun would get about 14 times the Moon's flux, and more
-  around a heavier star). The spread $\sigma$ = 0.135 and both ceilings are
-  calibrations with no source: $\sigma$ is set on Mars's 2.6 under both
-  ceilings, the crossers' ceiling at about twice what Mars gets, the
+  around a heavier star). The spread $\sigma$ = 0.1305 and both ceilings
+  are calibrations with no source: $\sigma$ is set on Mars's 2.6 under both
+  ceilings, with Mars's own orbit, gravity and radius (NASA fact sheet; the
+  legacy's 0.135 was set on its `mars-like` archetype and gives Mars 2.91),
+  the crossers' ceiling at about twice what Mars gets, the
   whole flux's so that the Solar System's look-alikes lose only 2 to 3 %
   of their flux to it.
 - The crater of the same impactor follows π-scaling in the gravity regime
-  (Holsapple 1993), with $\mu$ = 0.55 for wet and rocky targets (0.4 for dry
+  (Holsapple 1993; values read in Singer, Jolliff & McKinnon 2020's copy of
+  Holsapple's table), with $\mu$ = 0.55 for wet and rocky targets (0.41 for dry
   sands and soils) and the impact speed $v = \sqrt{v_\infty^2 + v_{esc}^2}$
   against the Moon's cited $v_m$ = 19.7 km/s. The Moon is not rebuilt from
   the same $v_\infty$: Le Feuvre & Wieczorek's Moon and Earth do not share
@@ -481,14 +486,16 @@ crater density still follows its surface age through the lunar
 chronology: a Callisto of 3.4 Ga keeps about a thirtieth of the craters of
 20 km of one of 4.2 Ga, saturated.
 
-Among the Solar System's impactors ($I$ = 1), the archetypes get:
+Among the Solar System's impactors ($I$ = 1), the planets themselves (orbit,
+gravity and radius from the NASA fact sheets) get, by the rewrite's
+`science::impacts`:
 
 | World | Flux (rule) | Target | Crater size (rule) | Target |
 |---|---|---|---|---|
-| `mercury-like` | 1.55 | 1.82 | 0.98 | 1.18 |
-| `venus-like` | 1.42 | 1.75 | 0.74 | 0.78 |
-| `earth-like` | 1.38 | 1.58 | 0.69 | 0.69 |
-| `mars-like` | 2.60 | 2.6 | 0.74 | 0.751 |
+| Mercury | 1.55 | 1.82 | 0.97 | 1.18 |
+| Venus | 1.41 | 1.75 | 0.74 | 0.78 |
+| Earth | 1.37 | 1.58 | 0.69 | 0.69 |
+| Mars | 2.61 | 2.6 | 0.74 | 0.751 |
 
 Mars's targets are Hartmann's isochron page (2.6 for asteroid impactors;
 Mars's craters against the Moon's for the same impactor, 0.865 × 0.868 =
@@ -502,7 +509,7 @@ a crater 0.64 times as wide), Hartmann's values are kept, as before. The
 tests hold each value within 20 %. A world closer to the belt than Mars
 gets more impactors, up to the ceiling: from 0.3 to 3 AU around a Sun-like
 star, a Mars-sized world peaks at 4.0 times the Moon's flux (near 2 AU), an
-Earth-sized one, which focuses more, at 5.9 (at 3 AU). Closer to the star
+Earth-sized one, which focuses more, at 5.8 (at 3 AU). Closer to the star
 the speed raises the flux and the craters, both bounded: at 0.005 AU, the
 closest orbit a request takes, an Earth-sized world gets 8.4 times the
 Moon's flux around the Sun and 10.3 around an A0V star, never above 20,
@@ -541,7 +548,8 @@ more are flooded flat at a date of that window and darkened.
   their onset does not scale as $1/g$ and no rule scales it from the Moon.
 - **The flux from the orbit is a sketch.** The chronology is the Moon's,
   scaled by a flux and a crater size drawn from the orbit. The asteroids'
-  supply is one belt at $2.7\sqrt{L}$ AU whose crossers spread as a
+  supply is one belt (at $2.7\sqrt{L}$ AU in legacy, at the ice line in
+  the rewrite) whose crossers spread as a
   Rayleigh law of eccentricity, its spread calibrated on Mars and bounded
   by a calibrated ceiling of six times the Moon's crossers (no source gives
   the impact rate of a planet between Mars and the belt), not the
@@ -551,7 +559,8 @@ more are flooded flat at a date of that window and darkened.
   where Le Feuvre & Wieczorek find about 10, and Mercury's at 28 where
   they find 43: the rule's crater sizes stay within 20 % of the targets
   above, but its speeds are not theirs. Mercury, Venus and Earth come out
-  10 to 16 % below Le Feuvre & Wieczorek's fluxes. Moons keep the Moon's
+  13 to 19 % below Le Feuvre & Wieczorek's fluxes (Venus at the edge of
+  the tests' 20 %). Moons keep the Moon's
   craters at their planet's rate, a giant's moons at its comets'.
 - **A giant's comets are the asteroids' rule moved out.** Its moons'
   heliocentric flux is the asteroid rule's at the giant's orbit (its
@@ -611,6 +620,26 @@ more are flooded flat at a date of that window and darkened.
   volatile ice and the tidal episode below are the legacy's: the rewrite
   has neither yet (#964 needs the climate's frost cover published, #965
   a moon, T2).
+- **The rewrite's impacts: the Solar System's impactors, a belt at the
+  ice line (#958).** The system engine publishes each surface's impact
+  flux and crater size against the Moon's (`Surface::impacts`,
+  `system::planet::impacts`, laws and constants in `science::impacts`),
+  by the rule of the flux from the orbit above, with two changes. The
+  impactors $I$ are the Solar System's, 1, for every planet: the legacy's
+  system impact factor (`belts::impact_factor` times
+  `giants::impact_factor`) needs the drawn belts, which come with T8, and
+  a view of the giant beyond the orbit. The belt sits at the disk's ice
+  line, $2.7 M_\star$ au (Ida & Lin 2005, `science::orbit::ice_line`), the
+  system's only ice line, not at the legacy's $2.7\sqrt{L}$ au: the two
+  agree for the Sun, so the Solar System's look-alikes keep their values,
+  but around a 0.2 M☉ dwarf of 0.005 L☉ the belt moves from 0.19 to
+  0.54 au. Moons,
+  a giant's among them (`giant_moon_flux`), wait for T2. The values are
+  those of the keyframe's date; how they add up over a surface's age is
+  the world's (#634, then #960 across keyframes). The Moon itself gets
+  exactly its own flux, but a crater 0.95 times its own: its impact speed
+  rebuilt from Earth's encounter speed (17.3 km/s) is not its cited
+  19.7 km/s, the gap noted above.
 - **An ice lid's age follows its heat by a calibration.** A world with an
   ice crust and a stagnant lid keeps `1 / (1 + (F / 10 mW/m²)⁴)` of the
   surface age a rock lid would (its planet's age; the legacy's map drew
@@ -826,10 +855,14 @@ more are flooded flat at a date of that window and darkened.
     *Icarus* 214, 1–20,
     [doi:10.1016/j.icarus.2011.03.010](https://doi.org/10.1016/j.icarus.2011.03.010).
     Read in the [HAL copy](https://hal.science/hal-00768797): the Moon's
-    mean impact speed of 19.7 km/s (§ 4.1) and Table 3, impact rate, mean
+    mean impact speed of 19.7 km/s (the text beside Table 3; checked
+    again for #958 in the HAL accepted manuscript) and Table 3, impact
+    rate, mean
     impact speed and gravity against the Moon's.
 24. Holsapple, K. A. & Housen, K. R., "Craters from impacts and
-    explosions", the notes behind Holsapple's cratering calculator (read):
+    explosions", the notes behind Holsapple's cratering calculator (read
+    for the legacy; the site was unreachable when #958 checked it again,
+    see 37):
     the gravity-regime π-scaling and "for wet and rocky targets [µ] is about
     0.55", after Holsapple, K. A. 1993, "The scaling of impact processes in
     planetary sciences", *Annual Review of Earth and Planetary Sciences*
@@ -902,6 +935,22 @@ more are flooded flat at a date of that window and darkened.
     Europa's surface 40 to 90 Ma old, which the ice lid's calibration
     aims at; as the legacy code cites it, the chapter, its authors and
     pages not checked.
+37. Singer, K. N., Jolliff, B. L. & McKinnon, W. B. 2020, "Lunar secondary
+    craters and estimated ejecta block sizes reveal a scale-dependent
+    fragmentation trend", *Journal of Geophysical Research: Planets* 125,
+    e2019JE006313, doi:10.1029/2019JE006313 (arXiv:2008.10132, Table S1
+    read): Holsapple's scaling parameters "from a website maintained by
+    Dr. Holsapple", μ = 0.55 for hard rock, wet soil and water, 0.41 for
+    dry sand and lunar regolith. Read for #958, Holsapple's own site being
+    unreachable.
+38. Ida, S. & Lin, D. N. C. 2005, as quoted by Kennedy, G. M. & Kenyon,
+    S. J. 2008, *ApJ* 673, 502,
+    [arXiv:0710.1065](https://arxiv.org/abs/0710.1065): the ice line
+    $2.7\,\mathrm{au} \times M_\star$ the rewrite puts the asteroid belt at.
+39. NASA,
+    [Moon Fact Sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html):
+    the Moon's surface gravity, 1.62 m/s², and volumetric mean radius,
+    1737.4 km, the chronology's reference body.
 
 ## See also
 

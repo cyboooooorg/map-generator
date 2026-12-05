@@ -22,6 +22,17 @@ pub(crate) const STANDARD_ATMOSPHERE: Pascal = Pascal(101_325.0);
 /// rotation included: 3.69 at the equator, 3.73 at the pole.
 pub const MARS_SURFACE_GRAVITY: MetrePerSecondSquared = MetrePerSecondSquared(3.73);
 
+/// Source: the Moon's surface gravity, 1.62 m/s² (NASA Moon Fact Sheet,
+/// nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html, "Surface
+/// gravity"): the reference of the crater chronology
+/// (`crate::impacts`).
+pub const MOON_SURFACE_GRAVITY: MetrePerSecondSquared = MetrePerSecondSquared(1.62);
+
+/// Source: the Moon's volumetric mean radius, 1737.4 km (NASA Moon Fact
+/// Sheet, nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html,
+/// "Volumetric mean radius").
+pub const MOON_MEAN_RADIUS: Metre = Metre(1_737_400.0);
+
 /// Definition: IAU 2015 Resolution B3 nominal solar radius (Prša et al.
 /// 2016, AJ 152, 41).
 pub const SOLAR_RADIUS: Metre = Metre(6.957e8);

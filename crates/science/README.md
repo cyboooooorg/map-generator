@@ -166,12 +166,12 @@ study](../../docs/superpowers/studies/2026-11-22-relief/README.md). Laws:
 `science::surface`: `cover` and `ground_albedo` (ocean, land, ice, frost),
 `RELATIVE_HUMIDITY`, and `liquid`, `frost`, `melting` (the freezing of methane
 and nitrogen seas included), all on an air of `Weights`; `surface::condense`:
-`condense` keeps in the air the weight whose partial pressure a gas's
-saturation allows at a temperature (nitrogen, methane and argon, in rounds
-since each raises the others' shares) and returns the condensate;
-`condensables` puts an inventory's three condensing gases over an air's
-others; `cold_trapped` caps an air's CO₂ and NH₃ at their frost pressures
-(the chain's cold trap); `surface_age`: ages by renewal. Values:
+`condense` keeps in the air the weight whose partial pressure a gas's saturation
+allows at a temperature (nitrogen, methane and argon, in rounds since each
+raises the others' shares) and returns the condensate; `condensables` puts an
+inventory's three condensing gases over an air's others; `cold_trapped` caps an
+air's CO₂ and NH₃ at their frost pressures (the chain's cold trap);
+`surface_age`: ages by renewal; `impacts`: impacts against the Moon's. Values:
 [planet atmospheres](../../docs/science/planet-atmospheres.md#climate-and-surface-liquid).
 
 ## Radiative balance
