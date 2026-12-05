@@ -554,7 +554,9 @@ climate's ground at 288 K, 0.1448 since #796's ice, the cloud cover
   0.326, which gave 0.29315.
 - On 2026-12-01, with the albedo lit by diffuse light again, the exact
   set-up of a Bond albedo, and only the heating by the beam (the user's
-  choice then; the heating is lit by diffuse light too since #852; [radiative-transfer.md](radiative-transfer.md), "The direct
+  choice then; the heating is lit by diffuse light too since #852, its
+  shape by the hemisphere's beams since #954;
+  [radiative-transfer.md](radiative-transfer.md), "The direct
   beam", the light at the top): under 0.326 Earth's Bond albedo rose to
   0.29535. Fit 0.32069, kept 0.321, which gives 0.29314.
 

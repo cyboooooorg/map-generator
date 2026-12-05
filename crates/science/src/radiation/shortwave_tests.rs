@@ -664,3 +664,27 @@ fn ozone_at_223_k_everywhere_is_todays_ozone() {
         assert_eq!(bits(&fixed), bits(&own), "band {band}");
     }
 }
+
+/// Definition: the highest power `n` of `μ` for which the four-point rule
+/// integrates `2 μ · μⁿ` exactly over `[0, 1]`: a Gauss rule of four points
+/// is exact for polynomials up to degree 7 (Abramowitz & Stegun 1964,
+/// § 25.4.29), and `2 μ · μ⁶` is of degree 7.
+const HEMISPHERE_EXACT_POWER: i32 = 6;
+
+/// Definition: the rounding the rule's sums may carry, far under any
+/// misprinted digit of [`HEMISPHERE_BEAMS`].
+const HEMISPHERE_ROUNDING: f64 = 1e-12;
+
+/// [`HEMISPHERE_BEAMS`] is the Gauss-Legendre rule it says: its weights
+/// sum to 1 and it integrates `2 ∫₀¹ μ · μⁿ dμ = 2 / (n + 2)` exactly.
+#[test]
+fn the_hemispheres_beams_are_the_gauss_legendre_rule() {
+    for n in 0..=HEMISPHERE_EXACT_POWER {
+        let sum: f64 = HEMISPHERE_BEAMS.iter().map(|(mu, w)| w * mu.powi(n)).sum();
+        let exact = 2.0 / f64::from(n + 2);
+        assert!(
+            (sum - exact).abs() < HEMISPHERE_ROUNDING,
+            "μ^{n}: {sum} against {exact}"
+        );
+    }
+}

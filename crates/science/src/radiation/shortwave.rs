@@ -16,11 +16,11 @@
 //! absorbed ([`Paths::budget`], folded into stacks), lit by diffuse light
 //! at the top, the set-up of a Bond albedo, and the fluxes at every
 //! interface of the column ([`Paths::fluxes`], by the adding method's
-//! recursion), from which the heating at each level follows, lit by
-//! diffuse light too ([`TopLight::Diffuse`]) or by the beam
-//! ([`TopLight::Beam`]) when a test asks. Only the light at the top
-//! differs between the two
-//! (`docs/science/radiative-transfer.md`, "The direct beam").
+//! recursion), lit by diffuse light ([`TopLight::Diffuse`]) or by the
+//! beam ([`TopLight::Beam`]). The heating at each level takes the shape
+//! of the sunlit hemisphere's beams ([`HEMISPHERE_BEAMS`]) and the
+//! diffuse light's total. Only the light at the top differs between the
+//! two (`docs/science/radiative-transfer.md`, "The direct beam").
 //!
 //! Within a band, ozone's, CO2's and water's g-points overlap at random,
 //! as in the longwave column (Lacis & Oinas 1991, *JGR* 96, 9027): each
@@ -321,9 +321,9 @@ pub(crate) const INSOLATION_WEIGHTED_COS: f64 = 2.0 / 3.0;
 /// a cosine `μᵢ = (1 ± xᵢ)/2` and its weight `wᵢ = μᵢ aᵢ`, from the roots
 /// `xᵢ = ±√(3/7 ∓ (2/7)√(6/5))` of the Legendre polynomial `P₄` and their
 /// weights `aᵢ = (18 ± √30)/36` (Abramowitz & Stegun 1964, § 25.4.29).
-/// The weights sum to 1. It holds the heating of 24 midpoint cosines
-/// within 0.22 % on every reference column, and Earth's equilibrium within
-/// 0.06 K (Wiki study 56, issue #954;
+/// The weights sum to 1. Scaled to the diffuse light's total, it holds
+/// the heating's shape of 24 midpoint cosines within 0.22 % on every
+/// reference column, and Earth's equilibrium within 0.06 K (Wiki study 56, issue #954;
 /// `docs/science/radiative-transfer.md`, "The direct beam", the light at
 /// the top).
 pub(crate) const HEMISPHERE_BEAMS: [(f64, f64); 4] = [
@@ -894,7 +894,8 @@ fn pair(r: f64, t: f64) -> Beam {
 pub(crate) enum TopLight {
     /// Diffuse light at the top (a unit flux going down, no beam): the
     /// set-up of [`Paths::budget`], whose albedo is the Bond albedo. The
-    /// heating it gives is the one the albedo closes on
+    /// light the air absorbs under it is the heating's total, which the
+    /// albedo closes on; the layers take the beams' shape
     /// (`docs/science/radiative-transfer.md`, "The direct beam", the
     /// light at the top).
     #[default]

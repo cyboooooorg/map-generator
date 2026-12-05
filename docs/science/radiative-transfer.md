@@ -547,8 +547,9 @@ the climate's loop that calls it is part 2 of #852.
     light going down (study 46 § 9). Without it the clear sweep sent
     out 264.36 W/m² where `radiate` sends 237.58.
 - *The heating* (`upper_shortwave`) is the shortwave column's fluxes at
-  every level, lit by diffuse light at the top (above, "The shortwave
-  half") and with the ozone at eleven temperatures (`ozone.md`). It
+  every level, its total lit by diffuse light at the top and its shape by
+  the sunlit hemisphere's beams (below, "The shortwave half", the light
+  at the top), with the ozone at eleven temperatures (`ozone.md`). It
   reflects `cover × CLOUD_ALBEDO` of the light at the cloud tops, as the
   albedo does. It costs 62.1 ms in a release build and 79.0 ms in the
   test build: five sweeps of the column, the diffuse light and the
@@ -976,8 +977,9 @@ reflects $(D/2)\tau/(1+(D/2)\tau)$ and absorbs nothing.
 
 **The direct beam.** The diffuse layer above lights every layer from
 every direction at once. A single Sun at a zenith angle is a beam
-(the albedo and the heating are lit by diffuse light at the top, below;
-the beam serves the tests and the RFMIP sites' own angles):
+(the albedo and the heating's total are lit by diffuse light at the
+top, below; the beam shapes the heating at four cosines and serves the
+tests and the RFMIP sites' own angles):
 starlight arriving at a cosine of zenith angle $\mu_0$ crosses a layer
 unscattered with probability $e^{-\tau/\mu_0}$, and the part it scatters
 feeds the two diffuse streams. With $\gamma_3$ the share of the beam's
@@ -1440,8 +1442,9 @@ then it is compared with LBLRTM on RFMIP's field (#715). Meanwhile:
   column takes the beam at its own zenith angle, as LBLRTM does
   (`crates/science/data/rfmip-sun.tsv`), and its diffuse light at the
   fixed slant: the light it absorbs at the site's own angle, though
-  the global-mean albedo and heating are lit by diffuse light ("The
-  direct beam", the light at the top). From
+  the global-mean albedo and heating's total are lit by diffuse light,
+  the heating's shape by the hemisphere's beams ("The direct beam", the
+  light at the top). From
   pre-industrial to present-day CO₂ the column gains 0.212 W/m², LBLRTM
   0.201 and RRTMGP 0.168: within RRTMGP's error (0.033, the tolerance).
   From 0.5 to 8 times present-day CO₂ it gains 2.195, LBLRTM 2.077 and

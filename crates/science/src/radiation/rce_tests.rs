@@ -58,9 +58,9 @@ const ONE_HPA_BAR: f64 = 1e-3;
 /// RFMIP (2026-12-02). Earth's settled loop gives 262.17 K since #954,
 /// 0.01 K under the target (its first pass, 260.45 K; 262.58 K under
 /// diffuse light, Wiki study 56 § 3; 264.47 K before #878, on the U.S.
-/// Standard's 45° N ozone, Wiki study 55 § 3); two open errors remain: methane's water #879 (+0.7 K)
-/// warms the column, and LBLRTM's
-/// net −0.72 K/day on ERA-Interim's temperatures (about −3 K) lies in the
+/// Standard's 45° N ozone, Wiki study 55 § 3); two open errors remain:
+/// methane's water #879 (+0.7 K) warms the column, and LBLRTM's net
+/// −0.72 K/day on ERA-Interim's temperatures (about −3 K) lies in the
 /// target (study 46 § 10). The shortwave deficit § 10 also counted, #880,
 /// was the RFMIP field's (Wiki study 52). The lower stratosphere is
 /// held to RFMIP's mean too ([`LOWER_STRATOSPHERE_WINDOW_K`]).
