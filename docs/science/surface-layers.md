@@ -182,6 +182,22 @@ measurements on pure ice in still air, in a Mars chamber (Chittenden
 et al. 2008) and in a permafrost tunnel (Douglas & Mellon 2019), are
 about 4 to 6 times higher.
 
+**Over a step.** The pack's steps have a logistic spread of daily
+temperatures (Bartolini et al. 2011, above), so a step sublimates the
+expectation of $E(T)$ over its days below 0 °C, times its length:
+$\Delta t \int_{-\infty}^{0} E(T)\, p(T)\, dT$. Where the vapour
+pressure over the ice reaches the surface pressure the ice boils and
+$E$ is unbounded: a step with such days loses its whole pack. The
+integral is taken over the mean ± 22.8 °C, where the logistic leaves a
+millionth of the days on each side (a choice of the code, not of a
+source): on an air of 610 Pa, just under ice's 611 Pa at 0 °C, every
+step warmer than about −23 °C is unbounded, and every step colder keeps
+a finite loss. For one planet the flux depends on the temperature alone,
+so the code tabulates the step's expectation by its mean, every 0.5 °C
+from −150 °C, and interpolates (within 1 % of the integral, tested).
+At 610 Pa of Mars's air, a step at −60 °C loses about 0.003 mm a day,
+one at −30 °C about 0.3 mm (computed).
+
 ### Regolith and rock
 
 On a body without weather, meteorites grind its surface. "A fresh basalt

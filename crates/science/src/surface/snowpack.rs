@@ -56,7 +56,9 @@ pub struct SnowYear {
     pub pack_end: Vec<f64>,
 }
 
-fn scale() -> f64 {
+/// The scale of the logistic of the step's daily temperatures, °C:
+/// `sqrt(3) sigma / pi` (Bartolini et al. 2011, Eq. 3).
+pub(crate) fn scale() -> f64 {
     LOGISTIC_SCALE * SIGMA
 }
 
