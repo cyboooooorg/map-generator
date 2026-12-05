@@ -1031,8 +1031,7 @@ fn every_surface_has_one_terrain_unit() {
 /// under its ceiling and the crater under the one the fastest impact
 /// gives. A giant has no surface, so no impacts.
 fn every_surface_has_its_orbits_impacts() {
-    use science::constants::MOON_SURFACE_GRAVITY;
-    use science::impacts::{FASTEST_IMPACT, MOST_IMPACTS, MU, rates};
+    use science::impacts::{MOST_IMPACTS, crater_ceiling, rates};
     let mut surfaces = 0;
     for (_, r, placement, state, _) in planets() {
         let Some(surface) = &state.surface else {
@@ -1060,8 +1059,7 @@ fn every_surface_has_its_orbits_impacts() {
             "{who}: flux {}",
             flux.0
         );
-        let ceiling = (gravity.0 / MOON_SURFACE_GRAVITY.0).powf(-MU / (2.0 + MU))
-            * FASTEST_IMPACT.powf(2.0 * MU / (2.0 + MU));
+        let ceiling = crater_ceiling(gravity).0;
         assert!(
             scale.0 > 0.0 && scale.0 <= ceiling * (1.0 + 1e-12),
             "{who}: crater {} over {ceiling}",

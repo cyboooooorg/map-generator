@@ -133,7 +133,7 @@ fn no_orbit_or_star_pushes_the_impacts_past_their_ceilings() {
     /// Sun and an A star.
     const STARS: [f64; 3] = [0.15, 1.0, 2.5];
     for p in &PLANETS {
-        let ceiling = pi_scaled(p.gravity / MOON_SURFACE_GRAVITY.0, FASTEST_IMPACT);
+        let ceiling = crater_ceiling(MetrePerSecondSquared(p.gravity)).0;
         for star in STARS {
             let (lo, hi, steps) = (ORBITS.0.ln(), ORBITS.1.ln(), ORBITS.2);
             for k in 0..=steps {

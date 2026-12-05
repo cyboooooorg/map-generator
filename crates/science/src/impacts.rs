@@ -97,7 +97,7 @@ pub struct ImpactRates {
 
 /// Escape speed of a body of surface gravity `g` and radius `radius`,
 /// `√(2 g R)`.
-pub fn escape_speed(g: MetrePerSecondSquared, radius: Metre) -> MetrePerSecond {
+fn escape_speed(g: MetrePerSecondSquared, radius: Metre) -> MetrePerSecond {
     MetrePerSecond((2.0 * g.0 * radius.0).sqrt())
 }
 
@@ -106,7 +106,7 @@ pub fn escape_speed(g: MetrePerSecondSquared, radius: Metre) -> MetrePerSecond {
 /// impact speed ([`MOON_IMPACT_SPEED`] × [`EARTH_IMPACT_RATIO`]) without
 /// its own escape speed `√(2 G M⊕ / R⊕)` (11.2 km/s), 17.2 km/s, scaled as
 /// the orbital speed `√(G M★ / a)`.
-pub fn encounter_speed(star: SolarMass, orbit: AstronomicalUnit) -> MetrePerSecond {
+fn encounter_speed(star: SolarMass, orbit: AstronomicalUnit) -> MetrePerSecond {
     let earth_escape = (2.0 * EARTH_MASS_PARAMETER / EARTH_EQUATORIAL_RADIUS.0).sqrt();
     let earth = ((MOON_IMPACT_SPEED.0 * EARTH_IMPACT_RATIO).powi(2) - earth_escape.powi(2)).sqrt();
     MetrePerSecond(earth * (star.0 / orbit.0).sqrt())
@@ -116,7 +116,7 @@ pub fn encounter_speed(star: SolarMass, orbit: AstronomicalUnit) -> MetrePerSeco
 /// the near-Earth ones: those everywhere (1), and the belt's own where
 /// their eccentricity reaches it, `1 − x` for a Rayleigh law of spread
 /// [`BELT_ECCENTRICITY`].
-pub fn crossers(x: f64) -> f64 {
+fn crossers(x: f64) -> f64 {
     let e = 1.0 - x;
     1.0 + BELT_PER_CROSSER * (-e * e / (2.0 * BELT_ECCENTRICITY * BELT_ECCENTRICITY)).exp()
 }
@@ -124,14 +124,14 @@ pub fn crossers(x: f64) -> f64 {
 /// A ratio `s` against the Moon's bounded smoothly by `ceiling`:
 /// `s C / (s + C − 1)`, 1 at the Moon's and rising to the ceiling, never
 /// above it.
-pub fn bounded(s: f64, ceiling: f64) -> f64 {
+fn bounded(s: f64, ceiling: f64) -> f64 {
     s * ceiling / (s + ceiling - 1.0)
 }
 
 /// An impact speed ratio `s` against the Moon's, unchanged up to
 /// [`SPEED_KNEE`] and bounded smoothly beyond it by [`FASTEST_IMPACT`]
 /// (`tanh`, its slope continuous at the knee).
-pub fn bounded_speed(s: f64) -> f64 {
+fn bounded_speed(s: f64) -> f64 {
     if s <= SPEED_KNEE {
         return s;
     }
@@ -176,12 +176,27 @@ pub fn rates(
     // encounter speed (17.3 km/s): Le Feuvre & Wieczorek's Moon and Earth
     // do not share one v∞.
     let impact = (v_inf.powi(2) + v_esc.powi(2)).sqrt();
-    let crater_scale = (gravity.0 / MOON_SURFACE_GRAVITY.0).powf(-MU / (2.0 + MU))
-        * bounded_speed(impact / MOON_IMPACT_SPEED.0).powf(2.0 * MU / (2.0 + MU));
     ImpactRates {
         flux: MoonFlux(flux),
-        crater_scale: MoonCrater(crater_scale),
+        crater_scale: pi_scaled(gravity, bounded_speed(impact / MOON_IMPACT_SPEED.0)),
     }
+}
+
+/// The largest crater [`rates`] gives a planet of surface gravity
+/// `gravity` against the Moon's: the π-scaled crater at the fastest
+/// impact, [`FASTEST_IMPACT`].
+pub fn crater_ceiling(gravity: MetrePerSecondSquared) -> MoonCrater {
+    pi_scaled(gravity, FASTEST_IMPACT)
+}
+
+/// The crater of the same impactor against the Moon's, on a surface of
+/// gravity `gravity` struck `speed` times as fast as the Moon:
+/// `(g / g_m)^(−μ/(2+μ)) (v / v_m)^(2μ/(2+μ))`.
+fn pi_scaled(gravity: MetrePerSecondSquared, speed: f64) -> MoonCrater {
+    MoonCrater(
+        (gravity.0 / MOON_SURFACE_GRAVITY.0).powf(-MU / (2.0 + MU))
+            * speed.powf(2.0 * MU / (2.0 + MU)),
+    )
 }
 
 #[cfg(test)]
