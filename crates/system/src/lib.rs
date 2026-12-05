@@ -90,4 +90,7 @@ use timeline::EngineVersion;
 /// the clouds' infrared emissivity is refitted to 0.845 under it (#878).
 /// 24: a planet's surface publishes its impact flux and crater size
 /// against the Moon's (#958).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(24);
+/// 25: the upper column's heating takes the shape of the sunlit
+/// hemisphere's beams (four Gauss-Legendre cosines), scaled to the
+/// diffuse light's total (#954).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(25);

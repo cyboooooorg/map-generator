@@ -13,7 +13,7 @@
 use super::column::{Profile, levels, levels_under};
 use super::gases::PartialPressures;
 use super::rayleigh::rayleigh_depth_550;
-use super::shortwave::{Air, INSOLATION_WEIGHTED_COS, Paths, TopLight};
+use super::shortwave::{Air, HEMISPHERE_BEAMS, INSOLATION_WEIGHTED_COS, Paths, TopLight};
 use super::starlight::{StarBands, star_bands};
 use super::upper::UpperProfile;
 use super::veils::{DECK_ALBEDO, HAZE_ABSORPTION, HAZE_ALBEDO, haze};
@@ -321,17 +321,51 @@ pub struct UpperLight {
 /// light each layer absorbs: the column is the climate's clear grid
 /// ([`Profile::CLEAR`]) under the profile ([`levels_under`]), its ozone
 /// at each layer's own temperature, the water clouds those of
-/// `underneath` (the column holds none of its own), lit by diffuse light
-/// at the top ([`TopLight::Diffuse`]), the set-up of the Bond albedo. The
-/// inputs are read as [`shortwave_budget`] reads them. Without air, or
-/// under a whole deck, no light heats the air: the budget is
-/// [`shortwave_budget`]'s and the vectors are empty. No cache: one call
-/// per pass of the equilibrium.
+/// `underneath` (the column holds none of its own). The albedo, the light
+/// the air absorbs and the haze's share are lit by diffuse light at the
+/// top ([`TopLight::Diffuse`]), the set-up of the Bond albedo; the layers
+/// take the shape of the sunlit hemisphere's beams ([`HEMISPHERE_BEAMS`]),
+/// scaled to the diffuse light's total, so that the budget still closes
+/// (Wiki study 56, issue #954). The inputs are read as
+/// [`shortwave_budget`] reads them. Without air, or under a whole deck, no
+/// light heats the air: the budget is [`shortwave_budget`]'s and the
+/// vectors are empty. No cache: one call per pass of the equilibrium.
 #[expect(
     clippy::too_many_arguments,
     reason = "one argument per input of the budget, as the climate holds them"
 )]
 pub fn upper_shortwave(
+    gases: &PartialPressures,
+    ozone: DobsonUnit,
+    surface: Kelvin,
+    gravity: MetrePerSecondSquared,
+    star: Kelvin,
+    metallicity: Dex,
+    underneath: Underneath,
+    upper: &UpperProfile,
+) -> UpperLight {
+    upper_shortwave_lit(
+        &HEMISPHERE_BEAMS,
+        gases,
+        ozone,
+        surface,
+        gravity,
+        star,
+        metallicity,
+        underneath,
+        upper,
+    )
+}
+
+/// [`upper_shortwave`] with the layers shaped by `beams`, pairs of a
+/// cosine and a weight summing to 1: the tests compare the rule with a
+/// finer one.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "upper_shortwave's inputs and the beams"
+)]
+pub(crate) fn upper_shortwave_lit(
+    beams: &[(f64, f64)],
     gases: &PartialPressures,
     ozone: DobsonUnit,
     surface: Kelvin,
@@ -384,13 +418,8 @@ pub fn upper_shortwave(
         column: Some(&column),
         mu0: INSOLATION_WEIGHTED_COS,
     };
-    let fluxes = Paths::fluxes(
-        &air,
-        &bands.bands,
-        underneath.ground.get(),
-        cloud_reflectance(underneath),
-        TopLight::Diffuse,
-    );
+    let (ground, cloud) = (underneath.ground.get(), cloud_reflectance(underneath));
+    let fluxes = Paths::fluxes(&air, &bands.bands, ground, cloud, TopLight::Diffuse);
     let net = |i: usize| fluxes.down[i] - fluxes.up[i];
     let top = fluxes.pressure_bar.len() - 1;
     let mut absorbed: Vec<f64> = (0..top)
@@ -400,14 +429,44 @@ pub fn upper_shortwave(
     // going up under it is `(up − r down) / t` at the top, and it absorbs
     // `1 − r − t` of the light crossing it either way.
     let (r, t) = air.haze;
-    let haze = if h > 0.0 && t > 0.0 {
-        let under = (fluxes.up[top] - r * fluxes.down[top]) / t;
-        (1.0 - deck) * (1.0 - r - t) * (fluxes.down[top] + under)
-    } else {
-        0.0
+    let slab = |down: f64, up: f64| {
+        if h > 0.0 && t > 0.0 {
+            (1.0 - r - t) * (down + (up - r * down) / t)
+        } else {
+            0.0
+        }
     };
+    let haze = (1.0 - deck) * slab(fluxes.down[top], fluxes.up[top]);
     if let Some(layer) = absorbed.last_mut() {
         *layer -= haze;
+    }
+    // The layers' shape under the hemisphere's beams, the haze's slab taken
+    // off its top layer, scaled to the diffuse light's total (study 56, § 4).
+    let (mut down, mut up) = (vec![0.0; top + 1], vec![0.0; top + 1]);
+    for &(mu0, weight) in beams {
+        let beam = Paths::fluxes(
+            &Air { mu0, ..air },
+            &bands.bands,
+            ground,
+            cloud,
+            TopLight::Beam,
+        );
+        for i in 0..=top {
+            down[i] += weight * beam.down[i];
+            up[i] += weight * beam.up[i];
+        }
+    }
+    let mut shape: Vec<f64> = (0..top)
+        .map(|i| (down[i + 1] - up[i + 1]) - (down[i] - up[i]))
+        .collect();
+    if let Some(layer) = shape.last_mut() {
+        *layer -= slab(down[top], up[top]);
+    }
+    let (lit, total): (f64, f64) = (shape.iter().sum(), absorbed.iter().sum());
+    // A column whose layers absorb nothing under the beams keeps the
+    // diffuse light's layers.
+    if lit > 0.0 {
+        absorbed = shape.iter().map(|a| a * total / lit).collect();
     }
     let albedo = fraction(deck * DECK_ALBEDO + (1.0 - deck) * fluxes.up[top]);
     UpperLight {
