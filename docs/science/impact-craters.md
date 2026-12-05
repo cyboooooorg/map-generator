@@ -77,9 +77,14 @@ one erases about as many as it adds: the surface reaches *saturation
 equilibrium* (Gault 1970). Head et al. (2010) found that "the most-densely
 cratered portion of the highlands reached a state of saturation
 equilibrium". For craters of a single size packed edge to edge, a hexagonal
-packing holds $2/(\sqrt3\,D^2) \approx 1.15\,D^{-2}$ craters per km²; real
-surfaces saturate well below that, at densities that vary from one surface to
-another (Xiao & Werner 2015).
+packing holds $2/(\sqrt3\,D^2) \approx 1.15\,D^{-2}$ craters per km²; for a
+power law of sizes, Gault's geometric saturation is $1.54\,D^{-2}$ (Gault 1970,
+as Minton et al. 2019 give it). Real surfaces saturate well below that, at 1 to
+10 % of it in Gault's experiments, at densities that vary from one surface to
+another (Xiao & Werner 2015). The lunar highlands, with craters of tens of km,
+sit near a tenth of it: Hartmann's (1984) empirical equilibrium,
+$n = 0.0064\,r^{-1.83}$ per m², is $0.148\,D^{-2}$ at 60 km and
+$0.16\,D^{-2}$ at 100 km (as quoted by Minton et al. 2019).
 
 ### Simple and complex craters
 
@@ -99,6 +104,9 @@ $$
 D_t = 9.0\,\frac{Y}{\rho\,g}
 $$
 
+(9.0 in their abstract; their 1992 preprint writes 8.6, and the paper itself
+was not read.)
+
 **In words.** The stronger the rock, the larger a crater it can hold up; the
 stronger the gravity, the sooner it collapses. For the same rock, $D_t$
 scales as $1/g$. The strength that matters is not that of intact rock: the
@@ -108,9 +116,12 @@ only a few bars"; the Bingham fluid that reproduces the collapsed craters
 needs a yield stress "in the vicinity of 30 bars" (3 MPa).
 
 **Orders of magnitude.** The transition lies at about 15 km on the Moon
-(Melosh & Ivanov 1999), 15 to 20 km by other counts (Silber et al. 2017,
-"approximately 20 km"). Earth (9.8 m/s²) turns complex at 3 to 5 km
-depending on the rock (Melosh & Ivanov 1999), Mars (3.7 m/s²) at 7 to 8 km
+(Melosh & Ivanov 1999; Pike 1980, the mean of three transition centres), 15
+to 20 km by other counts (Silber et al. 2017, "approximately 20 km"). Earth
+(9.8 m/s²) turns complex at 2 km in sedimentary and 4 km in crystalline
+rock (Dence 1972), about 3 km in both by the newer Impact Earth database
+(Osinski et al. 2022), 3 to 5 km for Melosh & Ivanov (1999); Mars (3.7 m/s²)
+at 7 to 8 km
 (Barnouin et al. 2012). Mercury breaks the rule: with the same gravity as
 Mars it turns complex at about 12 km. Barnouin et al. (2012) recall Pike's
 explanation: Mars's crust, richer in volatiles and sediments, is weaker.
@@ -130,6 +141,11 @@ craters barely get deeper as they widen: their collapse spreads them out.
 
 **Orders of magnitude.** A 10 km lunar crater is 2.0 km deep (1 : 5). A
 100 km one is 4.2 km deep (1 : 24): a shallow dish with a central peak.
+
+Their rims follow two fits too (Pike 1980): $0.036\,D$ for the simple
+craters, $0.236\,D^{0.399}$ for the complex ones, which meet near 21 km (22.8
+km with the simple fit's exponent taken as 1): a 100 km crater's rim stands
+1.48 km above the plain.
 
 Larger still, the central peak gives way to a ring of peaks. On the Moon,
 Baker et al. (2011) count "3 protobasins (137-170 km", with a ring and a
@@ -280,8 +296,9 @@ depends only on the planet and the seed:
    draws the craters of 4 pixels or more; the detail tiles add the smaller
    ones.
 3. **Saturation.** Each octave is capped on its own at
-   $0.75 \times 0.115 / D^2$ craters per km² (`SATURATION`, 0.115: a tenth
-   of the hexagonal packing). The craters kept are the youngest formed: the
+   $0.75 \times 0.115 / D^2$ craters per km² (`SATURATION`, 0.115: "a tenth
+   of the hexagonal packing", in fact 7.5 % of Gault's saturation; the
+   rewrite takes 0.15, Hartmann's highlands at 60 km). The craters kept are the youngest formed: the
    oldest are erased first. At an epoch, the craters formed by then are kept
    youngest first, so erased ones come back in the past. Up to twice the
    kept count is drawn (`ERASED_DRAWN`), so that the detail tiles stay
@@ -299,7 +316,8 @@ depends only on the planet and the seed:
    density of its crust, read from its model (`generation::crust_kind`):
    - **dry rock** (Mercury, Venus, and plate worlds like Earth, whose
      crust is recycled): $Y$ = 12.5 MPa at 2.8 g/cm³, which gives Earth
-     4.0 km, Mercury 10.9 km and Venus 4.4 km;
+     4.0 km, Mercury 10.9 km and Venus 4.4 km (no transition is measured
+     on Venus: its air screens the craters under it);
    - **wet rock**, a crust rich in volatiles: no plates, no runaway and
      over 0.001 Earth oceans of water kept (Mars, about 0.006), 1.5 times
      weaker, the low end of Barnouin et al.'s factor between Mercury and
@@ -324,11 +342,14 @@ depends only on the planet and the seed:
    0.4). A central peak grows with the complex crater; a ring
    replaces it from 137/15 = 9.1 transitions (protobasins) to
    207/15 = 13.8 (peak-ring basins), the Moon's onsets of Baker et al. (2011)
-   over its 15 km transition. A rim of $0.036\,D$ and ejecta thinning as
+   over its 15 km transition. A rim of $0.036\,D$ ($0.036\,D_t\,(D/D_t)^{0.4}$
+   above the transition, 20 to 25 % under Pike's complex rims; the rewrite
+   joins Pike's two fits where they meet) and ejecta thinning as
    $(r/R)^{-3}$ surround it, with irregular outlines. On an airless body
    without plates heavier than a Moon analogue, basins keep only the share of
    their relief its impact cap keeps (Mercury about half, see [Why are mountains
-   lower on heavier planets?](mountains-and-gravity.md), small bodies).
+   lower on heavier planets?](mountains-and-gravity.md), small bodies; the
+   rewrite takes Baker et al.'s basin depths instead, below).
 7. **Small craters.** The rim and ejecta of a crater only a few pixels wide
    would be caught or missed by chance by the pixel under the crest, a ring
    of dots. They fade in with the crater's size in pixels: nothing at 4
@@ -391,6 +412,53 @@ at erosion 1.
 Moon). A
 crater of 170 m or less is worn out (below 3 % of its relief, `WORN_OUT`)
 after 3 Ga.
+
+**On the rewrite's world grid (#634).** `world::relief::craters` digs the
+craters into the relief as a pass of `relief::generate`, after the mountains
+and the volcanoes and before the sea level, from the seed
+`relief.craters`; the laws are `science::craters`'. What it reads and how it
+departs from legacy:
+
+- **Inputs from the timeline.** Each terrain unit of the surface
+  (`surface.terrain.units`, #957) at its model age, without legacy's draw of
+  a map age around it (#982), and the surface's flux and crater size against
+  the Moon's (`surface.impacts`, #958). A unit has no place on the map yet:
+  each spreads its craters over the sphere at its share of the density (one
+  unit per planet today).
+- **The crust.** Ice under an ice lid (`Renewal::IceLid`); wet rock without
+  plates, without a runaway and with over 0.001 Earth oceans of water; dry
+  rock otherwise. The strengths are legacy's calibrations.
+- **Sizes.** Only the craters of 4 cells or more: 60 km on the 15 km grid.
+  The rest (and the air, which screens nothing that wide under a column
+  less than 235 times Earth's) wait for detail at a finer grid.
+- **Saturation** at $0.15\,D^{-2}$, Hartmann's highlands at 60 km, a tenth of
+  Gault's saturation: about 30 % more craters on saturated surfaces than
+  legacy's 0.115. The craters kept are the youngest; no erased one is drawn
+  (`ERASED_DRAWN` served the epochs, #960).
+- **Rims** follow Pike's two fits, joined where they meet, 1.52 transitions
+  (22.8 km on the Moon): Pike's own rims on the Moon, where legacy's were 20
+  to 25 % low.
+- **Basins** keep $(1.62\ \mathrm{m/s^2} / g)^{0.5}$ of their relief on an
+  airless body without plates, $g$ held between the Moon's and Mercury's,
+  from the protobasins on: 0.66 on Mercury, where Baker et al. (2012) find
+  its peak-ring basins 0.67 as deep as the Moon's at 100 km (their fits
+  meet near 300 km, and the Moon's has $R^2$ = 0.37). Legacy's
+  $(2.03/g)^{1.2}$ fitted the whole relief of Mercury, 9.85 km (Zuber et
+  al. 2012, its northern hemisphere), against the Moon's: its 1.2 needs
+  LOLA's 19.9 km (Smith et al. 2010), not the 13 km it cited.
+- **The sea.** On a world with liquid, a crater whose site lies under the
+  sea's height before the craters (the same area quantile as the sea level)
+  leaves nothing.
+- **Drawn oldest first, one at a time**, each over the cells within its
+  ejecta's reach (a flood fill over the grid's neighbours, which crosses
+  the cube's seams). No wear, no diffusion (#962), no rays nor maria (#959),
+  no epoch (#960), no leading hemisphere (#961).
+
+**Orders of magnitude, seed 1 of each archetype** (tier-3 census
+`crates/regression/tests/craters_census.rs`): a `mercury-like` of 4.57 Ga
+holds about 4,200 craters of 60 km or more, a `mars-like` of 4.5 Ga (an ice
+lid, 3.7 times the Moon's flux) about 8,100, an `earth-like` (plates, 64 Myr)
+one.
 
 **The flux from the orbit.** [`impacts.rs`](https://github.com/cyboooooorg/map-generator/blob/legacy-final/crates/mapgen/src/impacts.rs)
 gives a world with a model its flux per unit area and its crater size
@@ -586,7 +654,8 @@ more are flooded flat at a date of that window and darkened.
   $1/e$ of its relief after 0.1 Ga of water, larger ones in proportion) gives
   worn Noachian craters on `mars-like`, but no study fixes these numbers.
   `SATURATION` (a tenth of hexagonal packing) is a choice: real equilibrium
-  densities vary. The rays fade with `1/e` in 250 Ma, gone in about 1 Ga,
+  densities vary. The rewrite's 0.15 is Hartmann's (1984) lunar highlands at
+  60 km, read through Minton et al. (2019); the original was not read. The rays fade with `1/e` in 250 Ma, gone in about 1 Ga,
   chosen for the time scale of the Moon's young craters, not fitted. The ice
   factor 0.4 is one crater depth ratio, 1.1 km on Ganymede against
   2.8 km from Pike's law on the Moon at 26 km, which Schenk (2002) gives
@@ -951,6 +1020,37 @@ more are flooded flat at a date of that window and darkened.
     [Moon Fact Sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html):
     the Moon's surface gravity, 1.62 m/s², and volumetric mean radius,
     1737.4 km, the chronology's reference body.
+40. Pike, R. J. 1980, "Geometric interpretation of lunar craters", USGS
+    Professional Paper 1046-C (read): simple depths $0.196\,D^{1.010}$, rims
+    $0.036\,D$ and $0.236\,D^{0.399}$, the transition near 15 km. Read for
+    #634.
+41. Minton, D. A., Fassett, C. I., Hirabayashi, M., Howl, B. A. &
+    Richardson, J. E. 2019, "The equilibrium size-frequency distribution of
+    small craters reveals the effects of distal ejecta on lunar landscape
+    morphology", *Icarus* 326, 63–87,
+    [arXiv:1902.07746](https://arxiv.org/abs/1902.07746) (read): Gault's
+    geometric saturation and Hartmann's (1984) highlands equilibrium, as
+    `SATURATION` takes them.
+42. Hartmann, W. K. 1984, "Does crater 'saturation equilibrium' occur in the
+    solar system?", *Icarus* 60, 56–74 (not read; through Minton et al.
+    2019).
+43. Baker, D. M. H., Head, J. W., Prockter, L. M. et al. 2012, "New
+    morphometric measurements of peak-ring basins on Mercury and the Moon:
+    results from MLA and LOLA", LPSC 43, abstract 1238 (read, NTRS
+    20120009918): the basin depth fits the rewrite's basin relief follows.
+44. Smith, D. E., Zuber, M. T., Neumann, G. A. et al. 2010, "Initial
+    observations from the Lunar Orbiter Laser Altimeter (LOLA)", *GRL* 37,
+    L18204, [doi:10.1029/2010GL043751](https://doi.org/10.1029/2010GL043751)
+    (read): the Moon's range, 10.78 km to −9.12 km, 19.9 km.
+45. Zuber, M. T. et al. 2012, "Topography of the northern hemisphere of
+    Mercury from MESSENGER laser altimetry", *Science* 336, 217–220,
+    [doi:10.1126/science.1218805](https://doi.org/10.1126/science.1218805)
+    (read): the northern hemisphere's range, 9.85 km.
+46. Osinski, G. R. et al. 2022, "Impact Earth: a review of the terrestrial
+    impact record", *Earth-Science Reviews* 232, 104112,
+    [doi:10.1016/j.earscirev.2022.104112](https://doi.org/10.1016/j.earscirev.2022.104112)
+    (section 9.1 read): Earth's transition, about 3 km, and Dence's (1972)
+    2 and 4 km.
 
 ## See also
 

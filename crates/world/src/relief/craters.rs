@@ -1,0 +1,541 @@
+//! Impact craters on the relief: how many each terrain unit holds, where
+//! they fall, and the shape each one digs, drawn oldest first. The laws
+//! are `science::craters`'; what is here places and draws them. See
+//! `docs/science/impact-craters.md` (How it computes them).
+//!
+//! Ported from the tag `legacy-final` (`craters.rs`): the crater lattice,
+//! the profile and its superposition. Left out with their issues: wear
+//! and diffusion (#962), rays and maria (#959), craters at another date
+//! (#960), a locked planet's leading hemisphere (#961).
+
+use crate::grid::Grid;
+use science::craters::{
+    AIRLESS, Crust, ICE_COMPLEX_DEPTH, age_at, air_screen, air_survival, basin_relief,
+    crater_density, crust, depth_km, rim_km, ring_share, saturated_octave, size_share, smoothstep,
+    transition_km,
+};
+use science::habitable::OCEAN_MASS;
+use science::units::{Bar, Gyr, Metre};
+use std::f64::consts::{FRAC_PI_2, PI};
+use timeline::{PlanetState, Renewal, Seed, TectonicRegime};
+
+/// Calibration: the smallest crater drawn, in cells across: smaller
+/// ones are sampled, not drawn (a rim a cell or two wide is a ring of
+/// dots). Legacy's four pixels; 60 km on the 15 km grid.
+pub const MIN_CELLS: f64 = 4.0;
+
+/// Calibration: how far ejecta reach, in crater radii: the continuous
+/// blanket about one radius beyond the rim, fading out by three. No
+/// source (legacy).
+const EJECTA_RADII: f64 = 3.0;
+/// Calibration: the irregularity of the rim outline, as a share of the
+/// radius. No source (legacy).
+const RIM_JITTER: f64 = 0.06;
+/// Calibration: the irregularity of the ejecta blanket (its lobes), as a
+/// share of its thickness. No source (legacy).
+const EJECTA_LOBES: f64 = 0.4;
+/// Calibration: the share of the previous relief kept inside a new
+/// crater. No source (legacy).
+const INHERITANCE: f64 = 0.15;
+/// Calibration: between these radii (in crater radii) the ground a
+/// crater's profile stands on passes from the site's mean level, under
+/// its floor, to the ground at the cell, under its rim. No source
+/// (legacy).
+const RIM_GROUND: (f64, f64) = (0.5, 1.0);
+/// Calibration: the shape of a complex crater, no source (legacy): its
+/// central peak's height and the peak ring's, as shares of its depth;
+/// its flat floor's radius from a crater at the transition to one
+/// sixteen transitions wide, in crater radii.
+const PEAK_HEIGHT: f64 = 0.3;
+/// Calibration: see [`PEAK_HEIGHT`].
+const RING_HEIGHT: f64 = 0.18;
+/// Calibration: see [`PEAK_HEIGHT`].
+const FLOOR_RADIUS: (f64, f64) = (0.25, 0.6);
+
+/// What the craters of a body are drawn from, read from its state.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Impacts {
+    /// Radius of the body, km.
+    pub radius_km: f64,
+    /// Each terrain unit: its age and its share of the surface.
+    pub units: Vec<(Gyr, f64)>,
+    /// Impact flux against the Moon's.
+    pub flux: f64,
+    /// Crater diameter against the Moon's for the same impactor.
+    pub crater_scale: f64,
+    /// Simple-to-complex transition, km.
+    pub transition_km: f64,
+    /// Complex depth against rock's (less on ice).
+    pub complex_depth: f64,
+    /// Share of their relief basins keep against the Moon's.
+    pub basin_relief: f64,
+    /// Smallest crater the air lets through, km.
+    pub air_km: f64,
+}
+
+impl Impacts {
+    /// The impacts of a planet's state; `None` without a solid surface.
+    pub fn read(state: &PlanetState) -> Option<Impacts> {
+        let surface = state.surface.as_ref()?;
+        let gravity = *state.bulk.surface_gravity.value();
+        let plates = *surface.regime.value() == TectonicRegime::Plates;
+        let units = &surface.terrain.units;
+        let ice_lid = units.iter().any(|u| *u.renewal.value() == Renewal::IceLid);
+        let oceans = surface.water.inventory.value().0 / OCEAN_MASS.0;
+        let crust = crust(ice_lid, plates, *surface.water.runaway.value(), oceans);
+        let pressure = surface
+            .atmosphere
+            .as_ref()
+            .map_or(Bar(0.0), |a| *a.surface_pressure.value());
+        Some(Impacts {
+            radius_km: Metre::from(*state.bulk.radius.value()).0 / 1000.0,
+            units: units
+                .iter()
+                .map(|u| (*u.age.value(), u.share.value().get()))
+                .collect(),
+            flux: surface.impacts.flux.value().0,
+            crater_scale: surface.impacts.crater_scale.value().0,
+            transition_km: transition_km(crust, gravity),
+            complex_depth: if crust == Crust::Ice {
+                ICE_COMPLEX_DEPTH
+            } else {
+                1.0
+            },
+            basin_relief: basin_relief(gravity, pressure.0 < AIRLESS.0, plates),
+            air_km: air_screen(pressure, gravity),
+        })
+    }
+}
+
+/// One impact crater.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Crater {
+    /// Centre on the unit sphere.
+    pub centre: [f64; 3],
+    pub diameter_km: f64,
+    pub age: Gyr,
+    /// Hash of the crater, for its rim and ejecta irregularities.
+    shape: u64,
+}
+
+/// SplitMix64 finaliser.
+fn mix(mut z: u64) -> u64 {
+    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    z ^ (z >> 31)
+}
+
+/// A small deterministic generator for the draws of one lattice cell.
+struct Rng(u64);
+
+impl Rng {
+    fn cell(seed: Seed, keys: [u64; 5]) -> Self {
+        let mut z = seed.get();
+        for v in keys {
+            z = mix(z ^ v.wrapping_add(0x9E37_79B9_7F4A_7C15));
+        }
+        Rng(z)
+    }
+
+    fn next(&mut self) -> u64 {
+        self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        mix(self.0)
+    }
+
+    /// Uniform in `[0, 1)`.
+    fn unit(&mut self) -> f64 {
+        (self.next() >> 11) as f64 / (1u64 << 53) as f64
+    }
+
+    /// Poisson draw of mean `lambda` (Knuth: the means are a few at most).
+    fn poisson(&mut self, lambda: f64) -> u32 {
+        let limit = (-lambda).exp();
+        let (mut k, mut p) = (0, self.unit());
+        while p > limit {
+            k += 1;
+            p *= self.unit();
+        }
+        k
+    }
+}
+
+/// The point of cube face `face` at gnomonic coordinates `(a, b)` in
+/// `[-1, 1]²`, on the unit sphere. The six faces cover the sphere once.
+fn cube_point(face: u32, a: f64, b: f64) -> [f64; 3] {
+    let p = match face {
+        0 => [1.0, a, b],
+        1 => [-1.0, -a, b],
+        2 => [-a, 1.0, b],
+        3 => [a, -1.0, b],
+        4 => [a, b, 1.0],
+        _ => [a, -b, -1.0],
+    };
+    let n = dot(p, p).sqrt();
+    p.map(|c| c / n)
+}
+
+/// Solid angle of the gnomonic rectangle `[a0, a1] × [b0, b1]` of a cube
+/// face.
+fn solid_angle(a0: f64, a1: f64, b0: f64, b1: f64) -> f64 {
+    let corner = |a: f64, b: f64| (a * b).atan2((1.0 + a * a + b * b).sqrt());
+    corner(a1, b1) - corner(a0, b1) - corner(a1, b0) + corner(a0, b0)
+}
+
+fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
+    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+}
+
+/// How an octave `[2^k, 2^(k+1))` km of a terrain unit fills, per km² of
+/// the planet: the craters formed, those kept up to saturation, and the
+/// slope of `N(>D)` within it.
+#[derive(Clone, Copy, Debug)]
+struct OctaveFill {
+    formed: f64,
+    kept: f64,
+    slope: f64,
+}
+
+impl OctaveFill {
+    /// A unit of age `age` over `share` of the surface: the Moon's craters
+    /// at its age times the flux, at `D / crater_scale`, capped at its
+    /// share of saturation.
+    fn new(impacts: &Impacts, (age, share): (Gyr, f64), octave: i32) -> Self {
+        let low = 2f64.powi(octave);
+        let scale = impacts.crater_scale;
+        let (a, b) = (size_share(low / scale), size_share(2.0 * low / scale));
+        let formed = crater_density(age) * impacts.flux * share * (a - b);
+        OctaveFill {
+            formed,
+            kept: formed.min(share * saturated_octave(low)),
+            slope: (a / b).log2(),
+        }
+    }
+}
+
+/// Lattice cells per face edge of an octave: about two craters a cell,
+/// at least one cell a face.
+fn cells(fill: &OctaveFill, radius_km: f64) -> u32 {
+    let face_area = 4.0 * PI * radius_km * radius_km / 6.0;
+    ((fill.kept * face_area / 2.0).sqrt().ceil() as u32).max(1)
+}
+
+/// Every crater of `min_km` or more the body keeps today, oldest first,
+/// drawn from `seed`.
+///
+/// Diameters are split into octaves `[2^k, 2^(k+1))` km. Each octave of
+/// each terrain unit has a lattice on the six faces of a cube projected
+/// on the sphere; each lattice cell holds a Poisson number of craters,
+/// expected from its solid angle, drawn from its own hash. The lattices
+/// depend on the body and the seed, not on the grid. Each octave keeps
+/// no more than its saturation, the youngest: a kept crater's age is
+/// drawn among the youngest `kept / formed` of the chronology.
+///
+/// Terrain units have no place on the map yet: each spreads its craters
+/// over the whole sphere at its share of the density.
+// shortcut: units are mixed over the sphere, place them once the system
+// maps them (one unit per planet until then).
+pub fn field(impacts: &Impacts, seed: Seed, min_km: f64) -> Vec<Crater> {
+    let mut craters = Vec::new();
+    let first = min_km.max(1e-3).log2().floor() as i32;
+    let largest = impacts.radius_km.log2().floor() as i32;
+    for (u, &unit) in impacts.units.iter().enumerate() {
+        if unit.0.0 <= 0.0 || unit.1 <= 0.0 {
+            continue;
+        }
+        for octave in first..=largest {
+            let fill = OctaveFill::new(impacts, unit, octave);
+            if fill.kept <= 0.0 {
+                continue;
+            }
+            let cells = cells(&fill, impacts.radius_km);
+            for face in 0..6 {
+                for i in 0..cells {
+                    for j in 0..cells {
+                        let keys = [
+                            u as u64,
+                            octave as i64 as u64,
+                            face.into(),
+                            i.into(),
+                            j.into(),
+                        ];
+                        let rng = Rng::cell(seed, keys);
+                        craters.extend(
+                            cell_craters(impacts, unit, octave, &fill, cells, face, i, j, rng)
+                                .filter(|c| c.diameter_km >= min_km),
+                        );
+                    }
+                }
+            }
+        }
+    }
+    craters.sort_by(|a, b| b.age.0.total_cmp(&a.age.0).then(a.shape.cmp(&b.shape)));
+    craters
+}
+
+/// The craters of one lattice cell that the air lets through.
+#[allow(clippy::too_many_arguments)]
+fn cell_craters(
+    impacts: &Impacts,
+    (age, _): (Gyr, f64),
+    octave: i32,
+    fill: &OctaveFill,
+    cells: u32,
+    face: u32,
+    i: u32,
+    j: u32,
+    mut rng: Rng,
+) -> impl Iterator<Item = Crater> {
+    let step = 2.0 / f64::from(cells);
+    let (a0, b0) = (-1.0 + step * f64::from(i), -1.0 + step * f64::from(j));
+    let omega = solid_angle(a0, a0 + step, b0, b0 + step);
+    let count = rng.poisson(fill.kept * omega * impacts.radius_km * impacts.radius_km);
+    let low = 2f64.powi(octave);
+    let kept_share = fill.kept / fill.formed;
+    let (slope, air_km) = (fill.slope, impacts.air_km);
+    (0..count).filter_map(move |_| {
+        let centre = cube_point(face, a0 + step * rng.unit(), b0 + step * rng.unit());
+        // Power law within the octave: N(>D) ∝ D^-slope.
+        let diameter_km = low * (1.0 - (1.0 - 0.5f64.powf(slope)) * rng.unit()).powf(-1.0 / slope);
+        let age = age_at(kept_share * rng.unit(), age);
+        let survives = rng.unit() < air_survival(diameter_km, air_km);
+        let shape = rng.next();
+        survives.then_some(Crater {
+            centre,
+            diameter_km,
+            age,
+            shape,
+        })
+    })
+}
+
+/// Draws `craters` (oldest first) into `height` (metres), one after the
+/// other. A crater whose site lies under `sea` (the sea's height before
+/// the craters, on a world with a sea) leaves nothing: sediment buries
+/// it. Returns how many were drawn.
+pub fn draw(
+    grid: &Grid,
+    impacts: &Impacts,
+    craters: &[Crater],
+    height: &mut [f32],
+    sea: Option<f32>,
+) -> usize {
+    let cell = FRAC_PI_2 / f64::from(grid.n());
+    let mut stamp = vec![u32::MAX; grid.cell_count()];
+    let mut frontier = Vec::new();
+    let mut drawn = 0;
+    for (index, crater) in craters.iter().enumerate() {
+        let c = crater.centre;
+        let radius = 0.5 * crater.diameter_km / impacts.radius_km;
+        let (east, north) = tangent_basis(c);
+        let level = reference_level(grid, height, c, radius, east, north);
+        if sea.is_some_and(|s| level < f64::from(s)) {
+            continue;
+        }
+        drawn += 1;
+        let profile = Profile::shaped(crater, impacts, cell / radius);
+        let cos_reach = reach(radius).cos();
+        let start = grid.index_of(c);
+        stamp[start] = index as u32;
+        frontier.push(start);
+        while let Some(k) = frontier.pop() {
+            let v = grid.point(k);
+            let along = dot(v, c).clamp(-1.0, 1.0);
+            if along < cos_reach {
+                continue;
+            }
+            let (e, n) = (dot(v, east), dot(v, north));
+            let len = (e * e + n * n).sqrt();
+            let direction = if len > 1e-12 {
+                (e / len, n / len)
+            } else {
+                (1.0, 0.0)
+            };
+            let old = f64::from(height[k]);
+            height[k] = profile.blend(along.acos() / radius, direction, old, level) as f32;
+            for j in grid.neighbours(k) {
+                if stamp[j] != index as u32 {
+                    stamp[j] = index as u32;
+                    frontier.push(j);
+                }
+            }
+        }
+    }
+    drawn
+}
+
+/// Angular reach of a crater of angular radius `radius`: no cell
+/// farther from its centre changes.
+fn reach(radius: f64) -> f64 {
+    (EJECTA_RADII * (1.0 + 2.0 * RIM_JITTER) * radius).min(PI)
+}
+
+/// Mean height over a crater's site before it forms: its centre and six
+/// points at 0.7 radii.
+fn reference_level(
+    grid: &Grid,
+    height: &[f32],
+    c: [f64; 3],
+    radius: f64,
+    east: [f64; 3],
+    north: [f64; 3],
+) -> f64 {
+    let (s, k) = (0.7 * radius).sin_cos();
+    let mut sum = f64::from(height[grid.index_of(c)]);
+    for i in 0..6 {
+        let (sp, cp) = (f64::from(i) * PI / 3.0).sin_cos();
+        let p = [0, 1, 2].map(|a| k * c[a] + s * (cp * east[a] + sp * north[a]));
+        sum += f64::from(height[grid.index_of(p)]);
+    }
+    sum / 7.0
+}
+
+/// East and north unit vectors of the tangent plane at `c` (any pair at
+/// the poles).
+fn tangent_basis(c: [f64; 3]) -> ([f64; 3], [f64; 3]) {
+    let len = (c[0] * c[0] + c[1] * c[1]).sqrt();
+    let east = if len < 1e-9 {
+        [1.0, 0.0, 0.0]
+    } else {
+        [-c[1] / len, c[0] / len, 0.0]
+    };
+    let north = [
+        c[1] * east[2] - c[2] * east[1],
+        c[2] * east[0] - c[0] * east[2],
+        c[0] * east[1] - c[1] * east[0],
+    ];
+    (east, north)
+}
+
+/// The radial profile of one crater, metres.
+#[derive(Clone, Debug)]
+struct Profile {
+    /// Depth from the rim crest to the floor.
+    depth: f64,
+    /// Rim height above the surrounding ground.
+    rim: f64,
+    /// Radius of the flat floor, in crater radii (0 for a bowl).
+    floor: f64,
+    /// Height of the central peak and of the peak ring.
+    peak: f64,
+    ring: f64,
+    /// Rim outline and ejecta lobes: harmonics of the azimuth, each as
+    /// `(a cos φ, a sin φ)` for amplitude `a` and phase `φ`.
+    outline: [(f64, f64); 4],
+    lobes: [(f64, f64); 4],
+}
+
+impl Profile {
+    /// The profile of `crater` on the body of `impacts`, drawn on cells
+    /// `cell` crater radii wide (0: infinitely fine).
+    fn shaped(crater: &Crater, impacts: &Impacts, cell: f64) -> Self {
+        let d = crater.diameter_km;
+        let t = impacts.transition_km;
+        let complex = smoothstep(1.0, 1.5, d / t);
+        let depth = depth_km(d, t, impacts.complex_depth);
+        let full_rim = rim_km(d, t);
+        // A rim a cell or two wide is sampled, not drawn: it grows from
+        // nothing at the smallest crater drawn to its height at three
+        // times that. The floor stays where it was.
+        let rim = full_rim * smoothstep(MIN_CELLS, 3.0 * MIN_CELLS, 2.0 / cell.max(1e-9));
+        let complexity = ((d / t).log2() / 4.0).clamp(0.0, 1.0);
+        let ring = ring_share(d, t);
+        // Basins keep `basin_relief` of their relief, from the
+        // protobasins on: fresh complex craters keep Pike's depths.
+        let metres = 1000.0 * (1.0 + ring * (impacts.basin_relief - 1.0));
+        let mut rng = Rng(crater.shape);
+        let mut harmonics = || {
+            [(); 4].map(|_| {
+                let (a, phase) = (2.0 * rng.unit() - 1.0, 2.0 * PI * rng.unit());
+                (a * phase.cos(), a * phase.sin())
+            })
+        };
+        Profile {
+            depth: (depth - (full_rim - rim)) * metres,
+            rim: rim * metres,
+            floor: complex * (FLOOR_RADIUS.0 + (FLOOR_RADIUS.1 - FLOOR_RADIUS.0) * complexity),
+            peak: complex * (1.0 - ring) * PEAK_HEIGHT * depth * metres,
+            ring: complex * ring * RING_HEIGHT * depth * metres,
+            outline: harmonics(),
+            lobes: harmonics(),
+        }
+    }
+
+    /// Sum of harmonics `k = first..first + 4` (each weighted `2 / k`) at
+    /// the azimuth of unit direction `(cos θ, sin θ)`, about `[-1, 1]`,
+    /// from powers of `e^iθ`.
+    fn wave(terms: &[(f64, f64); 4], first: u32, (c1, s1): (f64, f64)) -> f64 {
+        let (mut c, mut s) = (1.0, 0.0);
+        for _ in 0..first {
+            (c, s) = (c * c1 - s * s1, c * s1 + s * c1);
+        }
+        let mut sum = 0.0;
+        for (&(ac, as_), k) in terms.iter().zip(first..) {
+            sum += (ac * c - as_ * s) * 2.0 / f64::from(k);
+            (c, s) = (c * c1 - s * s1, c * s1 + s * c1);
+        }
+        sum
+    }
+
+    /// The new height at `r` crater radii from the centre, in the unit
+    /// direction `(cos θ, sin θ)` of the tangent plane, over `old`, for a
+    /// crater formed on ground at `level`.
+    fn blend(&self, r: f64, direction: (f64, f64), old: f64, level: f64) -> f64 {
+        let r = r / (1.0 + RIM_JITTER * Self::wave(&self.outline, 2, direction));
+        // Share of the cavity, against the ejecta, across the rim.
+        let w = 1.0 - smoothstep(0.92, 1.08, r);
+        let inside = if w > 0.0 {
+            let x = r.min(1.0);
+            let wall = if self.floor > 0.0 {
+                ((x - self.floor) / (1.0 - self.floor)).max(0.0).powf(1.6)
+            } else {
+                x * x
+            };
+            let mut cavity = self.rim - self.depth * (1.0 - wall);
+            if self.peak > 0.0 {
+                cavity += self.peak * (-(x / 0.13).powi(2)).exp();
+            }
+            if self.ring > 0.0 {
+                cavity += self.ring * (-((x - 0.5) / 0.07).powi(2)).exp();
+            }
+            // The floor lies flat at the site's level, the wall and the
+            // rim on the ground they are dug in.
+            let ground = smoothstep(RIM_GROUND.0, RIM_GROUND.1, x);
+            level + cavity + (old - level) * (ground + INHERITANCE * (1.0 - ground))
+        } else {
+            0.0
+        };
+        let outside = if w < 1.0 {
+            let lobes = (1.0 + EJECTA_LOBES * Self::wave(&self.lobes, 3, direction)).max(0.0);
+            let ejecta =
+                self.rim * lobes * r.max(1.0).powi(-3) * (1.0 - smoothstep(2.0, EJECTA_RADII, r));
+            old + ejecta
+        } else {
+            0.0
+        };
+        w * inside + (1.0 - w) * outside
+    }
+}
+
+/// The craters of the body whose state is `state`, drawn into `height`
+/// (metres, before the sea level), from `seed`: every crater of
+/// [`MIN_CELLS`] cells or more. On a world with liquid (`ocean_share`
+/// above 0), those whose site lies under the sea's height before the
+/// craters leave nothing.
+pub fn craters(
+    grid: &Grid,
+    seed: Seed,
+    state: &PlanetState,
+    height: &mut [f32],
+    sea: Option<f32>,
+) -> usize {
+    let Some(impacts) = Impacts::read(state) else {
+        return 0;
+    };
+    let min_km = MIN_CELLS * impacts.radius_km * FRAC_PI_2 / f64::from(grid.n());
+    let field = field(&impacts, seed, min_km);
+    draw(grid, &impacts, &field, height, sea)
+}
+
+#[cfg(test)]
+#[path = "craters_tests.rs"]
+mod tests;

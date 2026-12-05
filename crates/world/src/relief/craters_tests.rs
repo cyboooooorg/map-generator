@@ -1,0 +1,291 @@
+// Ported from the tag `legacy-final` (`craters.rs` tests), with the cube
+// seam test new: the expected values are the laws of `science::craters`.
+
+use super::*;
+use science::craters::MOON_TRANSITION_KM;
+use science::units::MetrePerSecondSquared;
+use timeline::Trace;
+use timeline::fixtures::earth_like_fixture;
+
+/// Source: the Moon's mean radius, 1737.4 km (NASA Moon fact sheet).
+const MOON_RADIUS_KM: f64 = 1737.4;
+
+/// The Moon: one unit `age` old, its own flux and craters, airless,
+/// lunar transition.
+fn moon(age: f64) -> Impacts {
+    Impacts {
+        radius_km: MOON_RADIUS_KM,
+        units: vec![(Gyr(age), 1.0)],
+        flux: 1.0,
+        crater_scale: 1.0,
+        transition_km: MOON_TRANSITION_KM,
+        complex_depth: 1.0,
+        basin_relief: 1.0,
+        air_km: 0.0,
+    }
+}
+
+fn crater(diameter_km: f64, shape: u64) -> Crater {
+    Crater {
+        centre: [1.0, 0.0, 0.0],
+        diameter_km,
+        age: Gyr(1.0),
+        shape,
+    }
+}
+
+/// A profile on an infinitely fine grid, with the basins' share `share`.
+fn profile(diameter_km: f64, transition: f64, share: f64) -> Profile {
+    let impacts = Impacts {
+        transition_km: transition,
+        basin_relief: share,
+        ..moon(4.0)
+    };
+    Profile::shaped(&crater(diameter_km, 3), &impacts, 0.0)
+}
+
+#[test]
+fn counts_follow_the_chronology() {
+    // The Moon: about 6 000 craters of 20 km or more on a 4 Ga surface
+    // (5 185 counted by Head et al. 2010), below saturation.
+    let found = field(&moon(4.0), Seed::new(7), 20.0);
+    let area = 4.0 * PI * MOON_RADIUS_KM * MOON_RADIUS_KM;
+    let expected = crater_density(Gyr(4.0)) * size_share(20.0) * area;
+    let n = found.len() as f64;
+    assert!((n / expected - 1.0).abs() < 0.05, "{n} vs {expected}");
+    assert!(found.iter().all(|c| c.diameter_km >= 20.0));
+    assert!(found.windows(2).all(|w| w[0].age.0 >= w[1].age.0));
+    assert!(field(&moon(0.0), Seed::new(7), 20.0).is_empty());
+}
+
+#[test]
+fn craters_depend_on_the_seed() {
+    let a = field(&moon(3.0), Seed::new(7), 30.0);
+    assert_eq!(a, field(&moon(3.0), Seed::new(7), 30.0));
+    assert_ne!(a, field(&moon(3.0), Seed::new(8), 30.0));
+}
+
+#[test]
+fn saturation_keeps_the_youngest_craters() {
+    // Craters of a quarter km on a 4 Ga surface are saturated: those
+    // kept are the youngest formed. A small moon, 50 km in radius.
+    let small = Impacts {
+        radius_km: 50.0,
+        ..moon(4.0)
+    };
+    let fill = OctaveFill::new(&small, small.units[0], -2);
+    assert!(fill.kept < 0.5 * fill.formed, "{fill:?}");
+    let cutoff = age_at(fill.kept / fill.formed * 1.0001, Gyr(4.0));
+    let quarter: Vec<Crater> = field(&small, Seed::new(1), 0.25)
+        .into_iter()
+        .filter(|c| c.diameter_km < 0.5)
+        .collect();
+    assert!(!quarter.is_empty());
+    assert!(quarter.iter().all(|c| c.age.0 <= cutoff.0));
+}
+
+#[test]
+fn the_flux_raises_the_craters_up_to_saturation_only() {
+    let kept = |age: f64, flux: f64| {
+        let impacts = Impacts { flux, ..moon(age) };
+        OctaveFill::new(&impacts, impacts.units[0], -2).kept
+    };
+    for flux in [0.7, 1.0, 1.8] {
+        assert_eq!(kept(4.0, flux), saturated_octave(0.25));
+    }
+    let young = kept(0.1, 1.8) / kept(0.1, 0.7);
+    assert!((young - 1.8 / 0.7).abs() < 1e-9, "{young}");
+}
+
+#[test]
+fn dense_air_filters_small_impactors() {
+    let count = |air_km| {
+        let impacts = Impacts {
+            air_km,
+            ..moon(0.5)
+        };
+        field(&impacts, Seed::new(3), 1.0)
+            .iter()
+            .filter(|c| c.diameter_km < 4.0)
+            .count()
+    };
+    // Venus's column screens craters under about 3.2 km.
+    let (airless, dense) = (count(0.0), count(3.2));
+    assert!(airless > 1000, "{airless}");
+    assert!(dense * 100 < airless, "{dense} of {airless}");
+}
+
+#[test]
+fn cube_cells_cover_the_sphere() {
+    let n = 7;
+    let step = 2.0 / f64::from(n);
+    let mut total = 0.0;
+    for i in 0..n {
+        for j in 0..n {
+            let (a, b) = (-1.0 + step * f64::from(i), -1.0 + step * f64::from(j));
+            total += solid_angle(a, a + step, b, b + step);
+        }
+    }
+    assert!((6.0 * total - 4.0 * PI).abs() < 1e-9);
+    for face in 0..6 {
+        let p = cube_point(face, 0.3, -0.8);
+        let axis = (face / 2) as usize;
+        assert!(p[axis].abs() >= p[(axis + 1) % 3].abs().max(p[(axis + 2) % 3].abs()));
+    }
+}
+
+#[test]
+fn a_fresh_crater_has_a_cavity_a_rim_and_ejecta() {
+    // On the Moon a 10 km crater is a simple bowl, 2 km deep under a rim
+    // of 0.36 km.
+    let p = profile(10.0, MOON_TRANSITION_KM, 1.0);
+    let at = |r: f64| p.blend(r, (1.0, 0.0), 0.0, 0.0);
+    assert!((at(0.0) - (360.0 - 2000.0)).abs() < 1.0, "{}", at(0.0));
+    let rim = at(1.0);
+    assert!(rim > 200.0 && rim > at(0.5) && rim > at(1.5), "{rim}");
+    assert!(at(1.5) > at(2.4) && at(2.4) > 0.0);
+    assert_eq!(at(3.5), 0.0);
+}
+
+#[test]
+fn a_small_craters_rim_does_not_alias() {
+    // The highest cell of the rim must not depend on where the cells
+    // fall by more than a third of the rim at any resolution.
+    let full = profile(10.0, MOON_TRANSITION_KM, 1.0).rim;
+    for cells in [4.0, 6.0, 8.0, 12.0] {
+        let p = Profile::shaped(&crater(10.0, 0), &moon(4.0), 2.0 / cells);
+        let crest = |offset: f64| {
+            (-40..=40)
+                .map(|i| {
+                    let r = ((f64::from(i) + offset) / (0.5 * cells)).abs();
+                    p.blend(r, (1.0, 0.0), 0.0, 0.0)
+                })
+                .fold(f64::MIN, f64::max)
+        };
+        let (lo, hi) = (0..20)
+            .map(|k| crest(f64::from(k) / 20.0))
+            .fold((f64::MAX, f64::MIN), |(a, b), c| (a.min(c), b.max(c)));
+        assert!(
+            hi - lo <= full / 3.0,
+            "{cells}: crest {lo}..{hi}, rim {full}"
+        );
+    }
+}
+
+#[test]
+fn large_craters_have_flat_floors_and_peaks() {
+    let t = MOON_TRANSITION_KM;
+    let complex = profile(50.0, t, 1.0);
+    assert!(complex.floor > 0.25 && complex.peak > 0.0 && complex.ring == 0.0);
+    assert!(complex.depth < 0.5 * 0.2 * 50_000.0);
+    // Pike: a 100 km lunar crater is about 4.2 km deep.
+    assert!((profile(100.0, t, 1.0).depth - 4200.0).abs() < 100.0);
+    // No ring below the protobasins (137 km), a ring and a peak in
+    // between, a peak ring alone from 207 km (Baker et al. 2011).
+    assert_eq!(profile(130.0, t, 1.0).ring, 0.0);
+    let proto = profile(160.0, t, 1.0);
+    assert!(proto.ring > 0.0 && proto.peak > 0.0);
+    let basin = profile(210.0, t, 1.0);
+    assert!(basin.ring > 0.0 && basin.peak == 0.0);
+    // A lower transition turns an 8 km crater complex.
+    assert_eq!(profile(8.0, t, 1.0).floor, 0.0);
+    assert!(profile(8.0, 4.0, 1.0).floor > 0.0);
+}
+
+#[test]
+fn basins_keep_their_share_of_relief_and_craters_their_depth() {
+    let t = MOON_TRANSITION_KM;
+    assert_eq!(profile(100.0, t, 0.5).depth, profile(100.0, t, 1.0).depth);
+    assert_eq!(profile(100.0, t, 0.5).rim, profile(100.0, t, 1.0).rim);
+    let (half, whole) = (profile(400.0, t, 0.5), profile(400.0, t, 1.0));
+    for (a, b) in [
+        (half.depth, whole.depth),
+        (half.rim, whole.rim),
+        (half.ring, whole.ring),
+    ] {
+        assert!((a - 0.5 * b).abs() < 1e-9, "{a} {b}");
+    }
+}
+
+#[test]
+fn harmonics_match_their_trigonometric_form() {
+    let terms = [(0.3, -0.2), (0.5, 0.1), (-0.4, 0.4), (0.2, 0.0)];
+    for theta in [0.0f64, 0.7, 2.0, -2.9] {
+        let direct: f64 = terms
+            .iter()
+            .zip(3u32..)
+            .map(|(&(ac, as_), k)| {
+                let k = f64::from(k);
+                (ac * (k * theta).cos() - as_ * (k * theta).sin()) * 2.0 / k
+            })
+            .sum();
+        let fast = Profile::wave(&terms, 3, (theta.cos(), theta.sin()));
+        assert!((direct - fast).abs() < 1e-12);
+    }
+}
+
+/// The face of cell `k` of `grid`.
+fn face(grid: &Grid, k: usize) -> usize {
+    k / (grid.n() as usize).pow(2)
+}
+
+#[test]
+fn a_crater_crosses_the_cube_seams_whole() {
+    // On a cube edge and on a corner, the crater digs every cell within
+    // its floor whatever their face, and nothing beyond its reach.
+    let grid = Grid::new(32);
+    let impacts = moon(4.0);
+    let s = 1.0 / 3.0_f64.sqrt();
+    let h = 1.0 / 2.0_f64.sqrt();
+    for (centre, faces) in [([h, h, 0.0], 2), ([s, s, s], 3)] {
+        let crater = Crater {
+            centre,
+            diameter_km: 400.0,
+            age: Gyr(1.0),
+            shape: 5,
+        };
+        let radius = 0.5 * crater.diameter_km / impacts.radius_km;
+        let mut height = vec![0.0_f32; grid.cell_count()];
+        assert_eq!(draw(&grid, &impacts, &[crater], &mut height, None), 1);
+        let angle = |k: usize| dot(grid.point(k), centre).clamp(-1.0, 1.0).acos();
+        let mut floor_faces = std::collections::BTreeSet::new();
+        for (k, &hk) in height.iter().enumerate() {
+            let r = angle(k) / radius;
+            if r < 0.8 {
+                assert!(hk < 0.0, "{centre:?} cell {k} at {r}: {hk}");
+                floor_faces.insert(face(&grid, k));
+            }
+            if angle(k) > reach(radius) {
+                assert_eq!(hk, 0.0, "{centre:?} cell {k} at {r}");
+            }
+        }
+        assert_eq!(floor_faces.len(), faces, "{centre:?}");
+    }
+}
+
+#[test]
+fn a_crater_under_the_sea_leaves_nothing() {
+    let grid = Grid::new(16);
+    let mut height = vec![-1000.0_f32; grid.cell_count()];
+    let craters = [crater(400.0, 1)];
+    assert_eq!(draw(&grid, &moon(4.0), &craters, &mut height, Some(0.0)), 0);
+    assert!(height.iter().all(|&h| h == -1000.0));
+    assert_eq!(draw(&grid, &moon(4.0), &craters, &mut height, None), 1);
+}
+
+#[test]
+fn impacts_are_read_from_the_state() {
+    let mut trace = Trace::new();
+    let state = earth_like_fixture(&mut trace, 4.57);
+    let impacts = Impacts::read(&state).unwrap();
+    // A plate world: dry rock at 9.8 m/s², air, Earth's column.
+    assert!(
+        (impacts.transition_km - transition_km(Crust::DryRock, MetrePerSecondSquared(9.8))).abs()
+            < 1e-12
+    );
+    assert_eq!(impacts.basin_relief, 1.0);
+    assert_eq!(impacts.complex_depth, 1.0);
+    assert!((impacts.air_km - 0.1).abs() < 1e-3);
+    assert_eq!(impacts.units, vec![(Gyr(0.1), 1.0)]);
+    assert_eq!((impacts.flux, impacts.crater_scale), (1.37, 0.69));
+}
