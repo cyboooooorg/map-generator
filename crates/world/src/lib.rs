@@ -33,8 +33,10 @@ use timeline::EngineVersion;
 /// season, the precipitation of each half) and the Köppen-Geiger class
 /// (#861); 8 stores the surface layers: the sea's liquid, the snow
 /// season, the material and the vegetation (W4b, #862); 9 adds the
-/// impact craters to the relief (#634).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(9);
+/// impact craters to the relief (#634); 10 is #979's; 11 caps the relief
+/// of impact-shaped bodies before their craters and gives basins
+/// Williams & Zuber's depths (#984).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(11);
 
 pub use build::{BuildError, build};
 pub use error::WorldError;

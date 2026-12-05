@@ -126,6 +126,14 @@ pub const ICE_STRENGTH: f64 = 0.37e6;
 /// bowl: Schenk gives their depth only in a figure.
 pub const ICE_COMPLEX_DEPTH: f64 = 0.4;
 
+/// Source: Williams & Zuber 1998 (*Icarus* 131, 107,
+/// doi:10.1006/icar.1997.5856, abstract read; the full text was not
+/// reachable): the depths of 29 lunar craters and basins from Clementine
+/// altimetry fit `log d = 0.41 (log D)^0.57`, km, "a slope lower than
+/// that of the complex craters". Read as km; the fit's range and its
+/// depth's definition are not read.
+pub const WILLIAMS_ZUBER_BASIN_DEPTH: (f64, f64) = (0.41, 0.57);
+
 /// Calibration: the exponent of the relief basins keep on an airless
 /// body without plates against the Moon's, `(g_moon / g)^n`
 /// ([`basin_relief`]). Baker et al. 2012 (LPSC 43, abstract 1238, NTRS
@@ -141,8 +149,9 @@ pub const BASIN_RELIEF_EXPONENT: f64 = 0.5;
 /// ones keep Mercury's share.
 pub const MERCURY_GRAVITY: MetrePerSecondSquared = MetrePerSecondSquared(3.70);
 
-/// Definition: below this surface pressure a body is airless for
-/// [`basin_relief`] (legacy's `AIRLESS_BAR`, "no sky, no clouds").
+/// Definition: below this surface pressure a body is airless, and with
+/// a stagnant or episodic lid impact-shaped, for [`basin_relief`]
+/// (legacy's `AIRLESS_BAR`, "no sky, no clouds").
 pub const AIRLESS: Bar = Bar(1e-4);
 
 /// Calibration: the smallest crater Earth's air lets through, km;
@@ -295,17 +304,38 @@ pub fn ring_share(d: f64, transition: f64) -> f64 {
 }
 
 /// The share of their relief basins keep on a body under gravity
-/// `gravity`, against the Moon's: `(g_moon / g)^n` on an airless body
-/// without plates ([`BASIN_RELIEF_EXPONENT`]), `g` held between the
-/// Moon's and Mercury's; 1 elsewhere. Infilling and the faster viscous
-/// relaxation of a heavier body lower its basins; on a body with air or
-/// plates, the rest of its relief has no lunar reference.
-pub fn basin_relief(gravity: MetrePerSecondSquared, airless: bool, plates: bool) -> f64 {
-    if !airless || plates {
+/// `gravity`, against the Moon's: `(g_moon / g)^n` on an impact-shaped
+/// body ([`BASIN_RELIEF_EXPONENT`]), `g` held between the Moon's and
+/// Mercury's; 1 elsewhere. Infilling and the faster viscous relaxation of
+/// a heavier body lower its basins; on a body with air, plates or a heat
+/// pipe, the rest of its relief has no lunar reference. The world caps
+/// the relief an impact-shaped body has before its craters by the same
+/// share (#984).
+pub fn basin_relief(gravity: MetrePerSecondSquared, impact_shaped: bool) -> f64 {
+    if !impact_shaped {
         return 1.0;
     }
     let g = gravity.0.clamp(MOON_SURFACE_GRAVITY.0, MERCURY_GRAVITY.0);
     (MOON_SURFACE_GRAVITY.0 / g).powf(BASIN_RELIEF_EXPONENT)
+}
+
+/// The share of Pike's complex relief (depth, rim, peak and rings) a
+/// crater `d` km wide keeps over a transition of `transition` km: 1 below
+/// the protobasins, the ratio of [`WILLIAMS_ZUBER_BASIN_DEPTH`]'s depth
+/// to [`PIKE_COMPLEX_DEPTH`]'s from the peak-ring basins on, faded by
+/// [`ring_share`]. Both laws are lunar and written in transitions, as
+/// [`depth_km`] is. Pike's law, extrapolated past 300 km, digs a 2 000 km
+/// basin 10 km deep where Williams & Zuber's gives 6.5 km (#984).
+pub fn basin_share(d: f64, transition: f64) -> f64 {
+    let ring = ring_share(d, transition);
+    if ring == 0.0 {
+        return 1.0;
+    }
+    let lunar = d * MOON_TRANSITION_KM / transition;
+    let (k, e) = WILLIAMS_ZUBER_BASIN_DEPTH;
+    let basin = 10f64.powf(k * lunar.log10().powf(e));
+    let (pk, pe) = PIKE_COMPLEX_DEPTH;
+    1.0 + ring * (basin / (pk * lunar.powf(pe)) - 1.0)
 }
 
 /// The smallest crater an atmosphere of surface pressure `pressure`
