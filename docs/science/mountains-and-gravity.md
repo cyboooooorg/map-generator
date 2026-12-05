@@ -605,7 +605,8 @@ without it is 24-29 % at 350 km).
 - **Small bodies rest on weak numbers.** The 8 % comes from one figure,
   Vesta's mound, in an EGU abstract that is not peer-reviewed. The 9 km cap
   of airless bodies without plates is a calibration on the Moon's 13 km
-  span (the NASA fact sheet's; LOLA measures 19.9 km, Smith et al. 2010) (it gives a Moon-sized moon 15.7 km with its craters), and the 0.4 of ice
+  span, the NASA fact sheet's (LOLA measures 19.9 km, Smith et al. 2010):
+  it gives a Moon-sized moon 15.7 km with its craters. The 0.4 of ice
   extrapolates one crater depth ratio to all relief (1.1 km on Ganymede
   against 2.8 km on the Moon at 26 km across; Schenk 2002, see [How do
   impact craters form and fade?](impact-craters.md)).

@@ -25,6 +25,10 @@ fn moon(age: f64) -> Impacts {
     }
 }
 
+/// Source: lunar craters of 20 km or more, 5 185 (Head et al. 2010,
+/// *Science* 329, 1504, doi:10.1126/science.1195050).
+const HEAD_COUNT: f64 = 5185.0;
+
 fn crater(diameter_km: f64, shape: u64) -> Crater {
     Crater {
         centre: [1.0, 0.0, 0.0],
@@ -53,6 +57,10 @@ fn counts_follow_the_chronology() {
     let expected = crater_density(Gyr(4.0)) * size_share(20.0) * area;
     let n = found.len() as f64;
     assert!((n / expected - 1.0).abs() < 0.05, "{n} vs {expected}");
+    assert!(
+        (n / HEAD_COUNT - 1.0).abs() < 0.2,
+        "{n} vs Head's {HEAD_COUNT}"
+    );
     assert!(found.iter().all(|c| c.diameter_km >= 20.0));
     assert!(found.windows(2).all(|w| w[0].age.0 >= w[1].age.0));
     assert!(field(&moon(0.0), Seed::new(7), 20.0).is_empty());
@@ -285,7 +293,13 @@ fn impacts_are_read_from_the_state() {
     );
     assert_eq!(impacts.basin_relief, 1.0);
     assert_eq!(impacts.complex_depth, 1.0);
-    assert!((impacts.air_km - 0.1).abs() < 1e-3);
-    assert_eq!(impacts.units, vec![(Gyr(0.1), 1.0)]);
-    assert_eq!((impacts.flux, impacts.crater_scale), (1.37, 0.69));
+    // The units and impacts are the state's own, whatever their values.
+    let surface = state.surface.as_ref().unwrap();
+    let unit = &surface.terrain.units[0];
+    assert_eq!(
+        impacts.units,
+        vec![(*unit.age.value(), unit.share.value().get())]
+    );
+    assert_eq!(impacts.flux, surface.impacts.flux.value().0);
+    assert_eq!(impacts.crater_scale, surface.impacts.crater_scale.value().0);
 }

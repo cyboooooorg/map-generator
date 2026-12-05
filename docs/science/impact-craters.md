@@ -298,8 +298,8 @@ depends only on the planet and the seed:
 3. **Saturation.** Each octave is capped on its own at
    $0.75 \times 0.115 / D^2$ craters per km² (`SATURATION`, 0.115: "a tenth
    of the hexagonal packing", in fact 7.5 % of Gault's saturation; the
-   rewrite takes 0.15, Hartmann's highlands at 60 km). The craters kept are the youngest formed: the
-   oldest are erased first. At an epoch, the craters formed by then are kept
+   rewrite takes 0.15, Hartmann's highlands at 60 km). The craters kept
+   are the youngest formed: the oldest are erased first. At an epoch, the craters formed by then are kept
    youngest first, so erased ones come back in the past. Up to twice the
    kept count is drawn (`ERASED_DRAWN`), so that the detail tiles stay
    cheap.
@@ -442,7 +442,9 @@ departs from legacy:
   airless body without plates, $g$ held between the Moon's and Mercury's,
   from the protobasins on: 0.66 on Mercury, where Baker et al. (2012) find
   its peak-ring basins 0.67 as deep as the Moon's at 100 km (their fits
-  meet near 300 km, and the Moon's has $R^2$ = 0.37). Legacy's
+  meet near 300 km, and the Moon's has $R^2$ = 0.37). It is the upper end
+  of their fits: at the protobasins' onset, 137 km, they give an exponent
+  of 0.33, at 200 km 0.16. Legacy's
   $(2.03/g)^{1.2}$ fitted the whole relief of Mercury, 9.85 km (Zuber et
   al. 2012, its northern hemisphere), against the Moon's: its 1.2 needs
   LOLA's 19.9 km (Smith et al. 2010), not the 13 km it cited.
@@ -456,8 +458,9 @@ departs from legacy:
 
 **Orders of magnitude, seed 1 of each archetype** (tier-3 census
 `crates/regression/tests/craters_census.rs`): a `mercury-like` of 4.57 Ga
-holds about 4,200 craters of 60 km or more, a `mars-like` of 4.5 Ga (an ice
-lid, 3.7 times the Moon's flux) about 8,100, an `earth-like` (plates, 64 Myr)
+(2,800 km in radius) holds about 4,200 craters of 60 km or more, a
+`mars-like` of 4.5 Ga (an ice lid, so an ice crust, #985; 3.7 times the
+Moon's flux) about 8,100, an `earth-like` (plates, 64 Myr)
 one.
 
 **The flux from the orbit.** [`impacts.rs`](https://github.com/cyboooooorg/map-generator/blob/legacy-final/crates/mapgen/src/impacts.rs)
@@ -655,14 +658,23 @@ more are flooded flat at a date of that window and darkened.
   worn Noachian craters on `mars-like`, but no study fixes these numbers.
   `SATURATION` (a tenth of hexagonal packing) is a choice: real equilibrium
   densities vary. The rewrite's 0.15 is Hartmann's (1984) lunar highlands at
-  60 km, read through Minton et al. (2019); the original was not read. The rays fade with `1/e` in 250 Ma, gone in about 1 Ga,
+  60 km, read through Minton et al. (2019); the original was not read.
+  The shape of a crater past Pike's depth and rim is legacy's, with no
+  source found in the constants study of #634: the ejecta's reach (3
+  radii), the rim's and the ejecta's irregularity (6 % and 40 %), the
+  15 % of the old relief kept inside, the rim standing on its ground from
+  half a radius, the central peak at 0.3 and the peak ring at 0.18 of the
+  depth, the flat floor from 0.25 to 0.6 radii. So is the smallest crater
+  the world draws, 4 cells, below which a rim is a ring of dots. The rays fade with `1/e` in 250 Ma, gone in about 1 Ga,
   chosen for the time scale of the Moon's young craters, not fitted. The ice
   factor 0.4 is one crater depth ratio, 1.1 km on Ganymede against
   2.8 km from Pike's law on the Moon at 26 km, which Schenk (2002) gives
   as a depth that begins to fall below the complex-crater trend, applied to
   every complex crater.
 - **The air filter is a fit.** `0.1 km × c^0.75` on the column matches
-  Venus's smallest craters (3.2 km against 1.5 km observed) and Mars's
+  Venus's smallest craters (3.2 km, where the air stops primary craters
+  under 2 to 3 km, Phillips et al. 1991 and Herrick & Phillips 1994; the
+  smallest observed is 1.5 km) and Mars's
   (4 m against craters of a few metres) roughly. It ignores what the
   impactor is made of: on Earth iron bodies get through where stony ones
   of the same size do not. On Titan it thins craters only up to about
@@ -1051,6 +1063,16 @@ more are flooded flat at a date of that window and darkened.
     [doi:10.1016/j.earscirev.2022.104112](https://doi.org/10.1016/j.earscirev.2022.104112)
     (section 9.1 read): Earth's transition, about 3 km, and Dence's (1972)
     2 and 4 km.
+47. Phillips, R. J. et al. 1991, "Impact craters on Venus: initial analysis
+    from Magellan", *Science* 252, 288–297,
+    [doi:10.1126/science.252.5003.288](https://doi.org/10.1126/science.252.5003.288)
+    (abstract read): the air "appears to have prevented the formation of
+    primary impact craters smaller than about 3 km".
+48. Herrick, R. R. & Phillips, R. J. 1994, "Effects of the Venusian
+    atmosphere on incoming meteoroids and the impact crater population",
+    *Icarus* 112, 253–281,
+    [doi:10.1006/icar.1994.1180](https://doi.org/10.1006/icar.1994.1180)
+    (abstract read): no craters under about 2 km form.
 
 ## See also
 

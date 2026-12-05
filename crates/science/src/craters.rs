@@ -92,11 +92,11 @@ pub const ROCK_DENSITY: f64 = 2800.0;
 /// [`STRENGTH_TRANSITION`]'s law. No published strength matches it
 /// (Melosh & Ivanov 1999 give an effective "few bars"): it is the
 /// strength that puts the measured transitions where they are, Earth's
-/// 9.8 m/s² at 4.1 km within its 2 to 4 km (Dence 1972; Osinski et
-/// al. 2022 about 3 km), Mercury's 3.70 m/s² at 10.9 km within 10 to
+/// 9.8 m/s² at 4.1 km, at the top of its 2 to 4 km (Dence 1972; Osinski
+/// et al. 2022 about 3 km; 3 to 5 km for Melosh & Ivanov 1999), Mercury's 3.70 m/s² at 10.9 km within 10 to
 /// 12 km (Barnouin et al. 2012, *Icarus* 219, 414,
-/// doi:10.1016/j.icarus.2012.02.029). Earth's 3 km would take 9.4 MPa
-/// and put Mercury at 8.2 km. It leaves the Moon at 24.8 km, against
+/// doi:10.1016/j.icarus.2012.02.029). Earth's 3 km would take 9.2 MPa
+/// and put Mercury at 8.0 km. It leaves the Moon at 24.8 km, against
 /// its 15.
 pub const ROCK_STRENGTH: f64 = 12.5e6;
 
