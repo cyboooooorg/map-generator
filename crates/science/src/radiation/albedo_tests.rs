@@ -13,7 +13,7 @@ use crate::radiation::column::{
 use crate::radiation::gases::{H2O_MOLAR_MASS, PartialPressures};
 use crate::radiation::ozone::{EARTH_OZONE_COLUMN, ozone_column};
 use crate::radiation::rayleigh::rayleigh_depth_550;
-use crate::radiation::shortwave::{Air, Budget, Paths};
+use crate::radiation::shortwave::{Air, Budget, HEMISPHERE_BEAMS, Paths};
 use crate::radiation::starlight::{BANDS, SOLAR_METALLICITY, SPECTRA, measured_sun, star_bands};
 use crate::radiation::test_points::{
     EARTH_AIR, EARTH_GROUND_ALBEDO, EARTH_INCOMING_W_M2, EARTH_SURFACE_K, TITAN_EFFECTIVE_K,
@@ -934,6 +934,11 @@ const SKIN_K: [f64; 2] = [223.0, 233.0];
 /// Earth's air, ozone and sun over a stratosphere at `skin_k`, as
 /// [`upper_shortwave`] takes them, under `below`.
 fn earth_upper_light(skin_k: f64, below: Underneath) -> UpperLight {
+    earth_upper_light_lit(skin_k, below, &HEMISPHERE_BEAMS)
+}
+
+/// [`earth_upper_light`] with the layers shaped by `beams`.
+fn earth_upper_light_lit(skin_k: f64, below: Underneath, beams: &[(f64, f64)]) -> UpperLight {
     let air = earth_air();
     let upper = skin_profile(
         &air,
@@ -943,7 +948,8 @@ fn earth_upper_light(skin_k: f64, below: Underneath) -> UpperLight {
         Profile::CLEAR,
     )
     .expect("Earth's column reaches the skin");
-    upper_shortwave(
+    upper_shortwave_lit(
+        beams,
         &air,
         ozone_of(&air, SOLAR_EFFECTIVE_TEMPERATURE),
         Kelvin(EARTH_SURFACE_K),
@@ -958,6 +964,58 @@ fn earth_upper_light(skin_k: f64, below: Underneath) -> UpperLight {
 /// Earth's clear-sky upper light at each of [`SKIN_K`], solved once.
 static EARTH_LIGHT: LazyLock<[UpperLight; 2]> =
     LazyLock::new(|| SKIN_K.map(|skin| earth_upper_light(skin, clear())));
+
+/// Definition: the reference light of the heating's shape, 24 beams at
+/// the midpoints of `[0, 1]` in `μ`, each weighted `2 μ / 24`: the sunlit
+/// hemisphere's mean of Wiki study 46 § 10 and study 54 § 3, within 0.11 %
+/// of 96 beams (study 56 § 1).
+const REFERENCE_BEAMS: usize = 24;
+
+/// Definition: how far the heating's shape may lie from the reference's
+/// at each of [`SHAPE_LEVELS_BAR`], a share: the criterion the user set
+/// for the rule (Wiki study 56 § 3, 2026-12-05).
+const SHAPE_TOLERANCE: f64 = 0.02;
+
+/// Definition: the levels the shape is held at, bar: 1, 10 and 100 hPa
+/// (Wiki study 56 § 3).
+const SHAPE_LEVELS_BAR: [f64; 3] = [1e-3, 1e-2, 1e-1];
+
+/// The heating per unit of pressure of the layer holding `p` bar.
+fn heating_at(light: &UpperLight, p: f64) -> f64 {
+    let i = light
+        .pressure_bar
+        .windows(2)
+        .position(|w| w[0] >= p && w[1] < p)
+        .expect("the column reaches the level");
+    light.absorbed[i] / (light.pressure_bar[i] - light.pressure_bar[i + 1])
+}
+
+/// The four beams shape Earth's heating as the sunlit hemisphere's 24 do,
+/// under a clear sky and under Earth's cloud cover (issue #954).
+#[test]
+fn the_hemispheres_beams_shape_the_heating() {
+    let n = REFERENCE_BEAMS as f64;
+    let reference: Vec<(f64, f64)> = (0..REFERENCE_BEAMS)
+        .map(|k| {
+            let mu = (k as f64 + 0.5) / n;
+            (mu, 2.0 * mu / n)
+        })
+        .collect();
+    let air = earth_air();
+    let cloudy = under(
+        EARTH_GROUND_ALBEDO,
+        cloud_cover(Kelvin(EARTH_SURFACE_K), Bar(air.h2o)).get(),
+        0.0,
+    );
+    for below in [clear(), cloudy] {
+        let rule = earth_upper_light(SKIN_K[0], below);
+        let fine = earth_upper_light_lit(SKIN_K[0], below, &reference);
+        for p in SHAPE_LEVELS_BAR {
+            let share = heating_at(&rule, p) / heating_at(&fine, p) - 1.0;
+            assert!(share.abs() <= SHAPE_TOLERANCE, "{p} bar: {share:+.4}");
+        }
+    }
+}
 
 #[test]
 fn the_upper_light_closes_on_its_budget() {

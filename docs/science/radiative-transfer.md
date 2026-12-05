@@ -550,8 +550,10 @@ the climate's loop that calls it is part 2 of #852.
   every level, lit by diffuse light at the top (above, "The shortwave
   half") and with the ozone at eleven temperatures (`ozone.md`). It
   reflects `cover × CLOUD_ALBEDO` of the light at the cloud tops, as the
-  albedo does. It costs 12.8 ms in a release build and 15.3 ms in the
-  test build.
+  albedo does. It costs 62.1 ms in a release build and 79.0 ms in the
+  test build: five sweeps of the column, the diffuse light and the
+  hemisphere's four beams (#954; 12.8 and 15.8 ms with the diffuse light
+  alone, measured on Earth's clear column of `albedo_tests`).
   - *The haze is left out of the heating* (a departure, the user's
     option G of 2026-12-02, until #750). The methane haze is one slab on
     top of the column (`veils::haze`), so all it absorbs would land on
@@ -718,8 +720,8 @@ the climate's loop that calls it is part 2 of #852.
   profile the loop settled on, so that no value is read on the skin's
   column once the loop has run.
 
-Earth at 288 K with diffuse light, its loop let settle (measured
-after #878, under `CLOUD_EMISSIVITY` 0.845, in
+Earth at 288 K, its heating shaped by the sunlit hemisphere's beams
+(#954), its loop let settle (measured under `CLOUD_EMISSIVITY` 0.845, in
 `science`'s test, which repeats the equilibrium from the
 last profile until one takes no step, not `system`'s loop): the solve
 from the skin column takes six iterations, then each repeat starts from
@@ -733,12 +735,15 @@ study 54 § 1 below) and the U.S. Standard Atmosphere (AFGL
 
 | Pressure (bar) | Settled (K) | First pass (K) | RFMIP global mean (K) | U.S. Standard (K) | Departure from RFMIP, settled (K) |
 | --- | --- | --- | --- | --- | --- |
-| 0.001 | 262.58 | 260.80 | 262.18 | 270.6 | +0.4 |
-| 0.010 | 224.47 | 222.01 | 228.49 | 227.9 | −4.0 |
-| 0.100 | 203.29 | 200.49 | 205.59 | 216.7 | −2.3 |
+| 0.001 | 262.17 | 260.45 | 262.18 | 270.6 | 0.0 |
+| 0.010 | 225.75 | 223.32 | 228.49 | 227.9 | −2.7 |
+| 0.100 | 203.86 | 201.06 | 205.59 | 216.7 | −1.7 |
 
-Settled, the tropopause is at 0.258 bar, 210.91 K, and the cold point
-at 0.1027 bar, 203.26 K (first pass: 211.45 K and 200.47 K). Before
+Settled, the tropopause is at 0.258 bar, 211.07 K, and the cold point
+at 0.1027 bar, 203.82 K (first pass: 211.65 K and 201.03 K). Under
+diffuse light (before #954, Wiki study 56) the settled column gave
+262.58, 224.47 and 203.29 K, the tropopause at 210.91 K and the cold
+point at 203.26 K (first pass 260.80, 222.01 and 200.49 K). Before
 Earth's ozone took RFMIP's global-mean shape (#878, Wiki study 55), the
 first pass took seven iterations and the settled column gave 264.47,
 220.50 and 205.52 K, the tropopause at 211.97 K and the cold point at
@@ -754,15 +759,16 @@ mean (`STRATOPAUSE_WINDOW_K` and `LOWER_STRATOSPHERE_WINDOW_K` below).
 Read against the U.S. Standard, the lower stratosphere looked 11.2 K cold
 at 0.1 bar (accepted by the user on 2026-12-01 and 2026-12-02); RFMIP's
 global mean is 11.1 K colder than the 45° N profile there, and the
-settled column lies 2.3 K under it (0.1 K before #878; study 54 § 1;
+settled column lies 1.7 K under it (2.3 K under diffuse light before
+issue #954; 0.1 K before #878; study 54 § 1;
 study 40's RFMIP
 mean, interpolated differently, gives 205.6 K at 0.102 bar, below). The
 emission-weighted mean, `(mean of T⁴)^¼`, is 0.5 to 0.9 K warmer
 (206.47 K at 0.1 bar); the tests keep the mean of T.
 
-At 0.01 bar the settled column is 4.0 K under RFMIP (8.0 K before
-issue #878), a departure, documented and not asserted. Wiki study 54
-(§§ 2-3) settled it again one change at a time:
+At 0.01 bar the settled column is 2.7 K under RFMIP (4.0 K before
+issue #954, 8.0 K before #878), a departure, documented and not
+asserted. Wiki study 54 (§§ 2-3) settled it again one change at a time:
 
 - *Ozone's shape, +4.0 K, done by #878.* The column laid the U.S.
   Standard's ozone (`afglus`) scaled to 300 DU: 5.94 ppmv at 10.27 hPa,
@@ -771,11 +777,14 @@ issue #878), a departure, documented and not asserted. Wiki study 54
   224.47 K, 0.1 bar 2.2 K colder (203.28 K) and 1 hPa 1.9 K colder
   (262.58 K): the column lays it since #878 (Wiki study 55,
   [ozone.md](ozone.md), calibration 5).
-- *Diffuse light, +1.7 K.* The sunlight integrated over the sunlit
-  hemisphere (24 beam cosines) instead of diffuse light settles 0.01 bar
-  1.6 to 1.7 K warmer, 0.1 bar 0.8 K warmer, 1 hPa 0.25 K warmer:
-  right at 1 hPa (study 46 § 10), it shades the layers deeper in the
-  Hartley band. Issue #954.
+- *Diffuse light, +1.7 K, +1.3 K of it done by #954.* The sunlight
+  integrated over the sunlit hemisphere (24 beam cosines) instead of
+  diffuse light settles 0.01 bar 1.6 to 1.7 K warmer, 0.1 bar 0.8 K
+  warmer, 1 hPa 0.25 K warmer: right at 1 hPa (study 46 § 10), it
+  shades the layers deeper in the Hartley band. The heating takes the
+  beams' shape since #954, scaled to the diffuse light's total so that
+  the budget closes: +1.28 K at 0.01 bar, +0.57 K at 0.1 bar, −0.41 K
+  at 1 hPa (Wiki study 56; "The direct beam", the light at the top).
 - *About −2.3 K left*, closed by two estimates at the settled column's
   damping of about 0.095 K/day per K at 10 hPa (measured in the probes):
   the code heats RFMIP's 8.8-10.9 hPa layer 4 % under LBLRTM (2.324
@@ -904,9 +913,10 @@ port takes.
     departure from the standard atmosphere, 5 to 10 K. That scale is the
     lower stratosphere's, applied here at 1 hPa, where § 4 found the
     upper stratosphere right: it is a choice, not a measured error of
-    the column at 1 hPa. Earth's settled loop gives 262.58 K, 0.40 K
-    from the target (its first pass 260.80 K; 264.47 K before #878 laid
-    Earth's ozone in RFMIP's global shape); two open errors remain:
+    the column at 1 hPa. Earth's settled loop gives 262.17 K, 0.01 K
+    from the target (its first pass 260.45 K; 262.58 K under diffuse
+    light, before #954; 264.47 K before #878 laid Earth's ozone in
+    RFMIP's global shape); two open errors remain:
     methane's water #879 (+0.7 K) warms the column, and LBLRTM's net
     −0.72 K/day on
     ERA-Interim's temperatures (about −3 K) lies in the target (study 46
@@ -920,10 +930,10 @@ port takes.
     holds Earth on both loops with the largest change an open issue was
     measured to bring, RFMIP's ozone shape of #878 (study 54 § 3), now in
     the code (study 55 § 3, the 0.845 refit included). On the test's
-    loop, the heating fixed on the skin column: 203.29 K (2.30 K under;
-    205.52 K before #878). On `system`'s loop, the heating recomputed
-    each pass: 202.49 K (3.10 K under, 0.40 K to spare; 204.76 K
-    before). A
+    loop, the heating fixed on the skin column: 203.86 K since #954
+    (1.73 K under; 203.29 K under diffuse light, 205.52 K before #878).
+    On `system`'s loop, the heating recomputed each pass: 203.15 K
+    (2.44 K under, 1.06 K to spare; 202.49 K under diffuse light). A
     reference off by the 11.1 K of the 45° N profile falls outside.
     Searched and not found: a stated accuracy
     for a single global-mean column's lower stratosphere (study 46 § 7's
@@ -1038,10 +1048,13 @@ diffuse streams.
   percentage points there (−0.53 for RRTM's clear U.S. Standard
   Atmosphere), the daytime-weighted $1/2$ by +0.56 to +7.77.
 - *The light at the top* (the user's choice at the end of #851, extended
-  to the heating by #852). The albedo (`Paths::budget`) and the fluxes
-  and the heating (`Paths::fluxes` with `TopLight::Diffuse`) are lit by
-  diffuse light at the top, through the same layers and paths: the beam
-  stays available (`TopLight::Beam`, at $\mu_0$) for the tests.
+  to the heating by #852, its shape changed by #954). The albedo
+  (`Paths::budget`), the light the air absorbs and the haze's share
+  (`Paths::fluxes` with `TopLight::Diffuse`) are lit by diffuse light at
+  the top; the heating of each layer takes the shape of the sunlit
+  hemisphere's beams (`TopLight::Beam` at each of `HEMISPHERE_BEAMS`'s
+  four cosines), scaled to the diffuse light's total, through the same
+  layers and paths.
   - Diffuse light from every direction is the exact set-up of a Bond
     albedo, the planet's spherical albedo (above). A single beam at
     $\mu_0 = 2/3$ falls 0.0075 below the exact column's clear-sky albedo
@@ -1049,15 +1062,41 @@ diffuse streams.
     under clouds, "a single value of μ cannot simultaneously match both
     the planetary albedo and the partitioning of absorbed shortwave
     radiation".
-  - The heating takes the same light. The global mean over the sunlit
-    hemisphere weights each zenith angle by $\mu_0\,d\mu_0$, which is
-    diffuse light from every direction: the argument that makes the
-    diffuse set-up exact for a Bond albedo makes it exact for the
-    global-mean heating too. Cronin (2014)'s $\mu_0 = 2/3$ is the best
-    single angle; the diffuse light's effective cosine is
-    $1/1.66 = 0.60$, inside his absorption-weighted range of 0.550 to
-    0.686 (Table 1). Lit by the beam, the fluxes' closure on the albedo
-    fell short (below).
+  - The heating's shape is the hemisphere's. The global mean over the
+    sunlit hemisphere is $2\int_0^1 \mu_0 F(\mu_0)\,d\mu_0$, $F$ the
+    heating under a beam at $\mu_0$: in an exact transfer that is
+    diffuse light from every direction, but the two-stream layers do not
+    keep the identity. Diffuse light crosses each layer at one slant
+    (an effective cosine of $1/1.66 = 0.60$), where the hemisphere's
+    beams transmit $2E_3(\tau)$; on Earth the two agree at 1 hPa and
+    part at 10 hPa, deeper in ozone's Hartley band, where the diffuse
+    light heats 3.8 % short of 24 beams' shape (Wiki study 56 § 3;
+    study 54 § 3). Cronin (2014)'s $\mu_0 = 2/3$, the best single
+    angle, is the one-point Gauss rule with the weight $\mu_0$ and does
+    worse (study 56 § 2).
+  - The rule, `HEMISPHERE_BEAMS`: four Gauss-Legendre points on
+    $[0, 1]$ of $2\mu_0 F(\mu_0)$ (Abramowitz & Stegun 1964,
+    § 25.4.29), $\mu_0$ = 0.0694, 0.3300, 0.6700 and 0.9306, weighted
+    0.0242, 0.2152, 0.4369 and 0.3237. Against 24 beams at the midpoints
+    of $[0, 1]$ (within 0.11 % of 96), it holds the heating's shape
+    within 0.22 % at $10^{-3}$, $10^{-2}$ and $10^{-1}$ of the surface
+    pressure on the census's columns (Earth with and without O₂, under
+    a 3300 K host, Mars, a 52 bar CO₂ Earth), and Earth's equilibrium
+    within 0.06 K from 0.2 bar to 1 hPa on both loops. Two points also
+    met the user's criterion (0.1 K at 0.1 bar, 0.01 bar and 1 hPa,
+    2 % of heating) but moved the oxygenated Earth's cold point in the
+    census from 0.117 to 0.147 bar; four were chosen for about the same
+    cost (study 56 §§ 3, 6; `the_hemispheres_beams_shape_the_heating`).
+  - The total stays the diffuse light's. The beams' air absorbs 0.0022
+    more of the light than the diffuse light's and their albedo is
+    0.0010 higher (Earth's skin column): heating the layers by the beams
+    alone would count that light both in the air and at the ground. The
+    layers take the beams' shape, the haze's slab taken off the top
+    layer, scaled to the diffuse light's layers' total; the haze keeps
+    the diffuse light's share, so that the budget closes as before (the
+    user's choice, study 56 § 4). Which total lies nearer an exact
+    column was not measured. A column whose layers absorb nothing under
+    the beams keeps the diffuse light's layers.
   - What the two lights differ by, measured on the column of
     `the_fluxes_close_on_the_budget` (Earth's all-sky column at 288 K,
     its humidity the surface law's `RELATIVE_HUMIDITY`, under the
@@ -1103,8 +1142,8 @@ diffuse streams.
   gases'. Ozone at the top of the air alone would have heated the
   stratosphere's levels as if they sat under all of it.
 - *The fluxes at every level* (`Paths::fluxes`): the same layers, paths
-  and weights as the albedo, lit by diffuse light at the top (or by the
-  beam), give by the adding method the downward and the upward flux at
+  and weights as the albedo, lit by diffuse light at the top or by the
+  beam, give by the adding method the downward and the upward flux at
   each interface of the column, from which the heating of a layer
   follows. Under the same light, the light reflected at the top and the
   light the air absorbs (the net flux at the top less that at the
@@ -2101,14 +2140,16 @@ the Bond albedo are there too (change 2b-2).
     the same at every level, upward (the air neither emits nor absorbs
     there; the cloud's layer takes what the screen stops). The tail adds
     nothing to the Λ diagonal the equilibrium divides by.
-  - *The lower stratosphere.* Earth's settled equilibrium is 4.0 K
-    under RFMIP's global mean at 0.01 bar (224.47 against 228.49 K),
-    not asserted: the diffuse light (+1.7 K, #954) and about −2.3 K that
-    the code's 4 % under LBLRTM (#955) and LBLRTM's own imbalance close
-    (Wiki study 54); ozone's 45° N shape (+4.0 K) went with #878 (study
-    55). At 0.1 bar it lies 2.3 K under RFMIP's mean on the test's loop
-    (3.1 K on `system`'s, which recomputes the heating each pass),
-    asserted; the
+  - *The lower stratosphere.* Earth's settled equilibrium is 2.7 K
+    under RFMIP's global mean at 0.01 bar (225.75 against 228.49 K),
+    not asserted: the diffuse light's total, which the heating keeps so
+    that the budget closes (about +0.45 K, Wiki study 56 § 4), and about
+    −2.3 K that the code's 4 % under LBLRTM (#955) and LBLRTM's own
+    imbalance close (Wiki study 54); ozone's 45° N shape (+4.0 K) went
+    with #878 (study 55), the diffuse light's shape (+1.3 K) with #954
+    (study 56). At 0.1 bar it lies 1.7 K under RFMIP's mean on the
+    test's loop (2.4 K on `system`'s, which recomputes the heating each
+    pass), asserted; the
     11.2 K accepted on 2026-12-01 and 2026-12-02 were the 45° N
     reference's.
 - **The methane anti-greenhouse.** The share of the star's light that the
@@ -3233,6 +3274,15 @@ until it is re-measured. Solved on system engine 8 (#828).
      § 1: the shape from RFMIP's weighted sites; § 2: what the other
      airs take; § 3: what it moves),
      <https://github.com/cyboooooorg/map-generator/wiki/55-ozone-global-shape>.
+134. Wiki study 56, "The upper column's heating over the sunlit
+     hemisphere" (issue #954; § 1: the 24 beams' reference; §§ 2-3: the
+     rules, Earth settled under each; § 4: the beams' shape on the
+     diffuse light's total; § 5: what it moves),
+     <https://github.com/cyboooooorg/map-generator/wiki/56-heating-zenith-quadrature>.
+135. Abramowitz, M., Stegun, I. A. 1964, *Handbook of Mathematical
+     Functions*, NBS Applied Mathematics Series 55, § 25.4.29 (the
+     Gauss-Legendre rule; its four points computed in study 56 from
+     `P₄`'s roots, the table not consulted).
 
 ## See also
 

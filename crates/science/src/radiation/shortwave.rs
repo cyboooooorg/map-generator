@@ -312,8 +312,26 @@ pub(crate) fn layer_fast(absorption: f32, scattering: f32) -> (f32, f32) {
 /// daytime-weighted 1/2 to the angle that gives the planet's mean
 /// absorbed light (0.550 to 0.686 in his Table 1;
 /// `docs/science/radiative-transfer.md`, "The direct beam", the angle).
-/// It lights the heating ([`Paths::fluxes`]), not the albedo.
+/// It sets the tests' beam ([`TopLight::Beam`]); the heating is lit by
+/// [`HEMISPHERE_BEAMS`] and the albedo by diffuse light.
 pub(crate) const INSOLATION_WEIGHTED_COS: f64 = 2.0 / 3.0;
+
+/// Definition: the four-point Gauss-Legendre rule on `[0, 1]` for the
+/// sunlit hemisphere's mean, `2 ∫₀¹ μ F(μ) dμ ≈ Σ wᵢ F(μᵢ)`: each pair is
+/// a cosine `μᵢ = (1 ± xᵢ)/2` and its weight `wᵢ = μᵢ aᵢ`, from the roots
+/// `xᵢ = ±√(3/7 ∓ (2/7)√(6/5))` of the Legendre polynomial `P₄` and their
+/// weights `aᵢ = (18 ± √30)/36` (Abramowitz & Stegun 1964, § 25.4.29).
+/// The weights sum to 1. It holds the heating of 24 midpoint cosines
+/// within 0.22 % on every reference column, and Earth's equilibrium within
+/// 0.06 K (Wiki study 56, issue #954;
+/// `docs/science/radiative-transfer.md`, "The direct beam", the light at
+/// the top).
+pub(crate) const HEMISPHERE_BEAMS: [(f64, f64); 4] = [
+    (0.069_431_844_202_973_71, 0.024_152_203_412_833_244),
+    (0.330_009_478_207_571_87, 0.215_214_082_271_785),
+    (0.669_990_521_792_428_1, 0.436_931_072_590_761_14),
+    (0.930_568_155_797_026_3, 0.323_702_641_724_620_6),
+];
 
 /// Source: ECMWF's ecRad, `calc_two_stream_gammas_sw`
 /// (`radiation_two_stream.F90`), which writes the PIFM closure of
@@ -881,8 +899,8 @@ pub(crate) enum TopLight {
     /// light at the top).
     #[default]
     Diffuse,
-    /// The Sun's beam at [`Air::mu0`].
-    #[cfg_attr(not(test), expect(dead_code))]
+    /// The Sun's beam at [`Air::mu0`]: the heating's
+    /// ([`HEMISPHERE_BEAMS`]) and the tests'.
     Beam,
 }
 
