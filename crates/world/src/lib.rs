@@ -15,6 +15,7 @@ pub mod grid;
 pub mod project;
 pub mod relief;
 pub mod stats;
+pub mod surface;
 
 use timeline::EngineVersion;
 
@@ -30,8 +31,9 @@ use timeline::EngineVersion;
 /// (#841); 6 stores the precipitation: mean, wettest and driest step (W3b,
 /// #798); 7 stores the seasonal statistics (the summer half, the warm
 /// season, the precipitation of each half) and the Köppen-Geiger class
-/// (#861).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(7);
+/// (#861); 8 stores the surface layers: the sea's liquid, the snow
+/// season, the material and the vegetation (W4b, #862).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(8);
 
 pub use build::{BuildError, build};
 pub use error::WorldError;

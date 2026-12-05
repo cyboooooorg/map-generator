@@ -6,17 +6,20 @@
 //! each planet's land and the area-weighted mean (which must be 1).
 
 use regression::references;
-use science::energy_balance::moisture::latent_heat;
-use science::units::{Kelvin, Metre};
+use science::constants::{JULIAN_YEAR_DAYS, ZERO_CELSIUS};
+use science::energy_balance::moisture::{evaporation_efficiency, evaporation_limit, latent_heat};
+use science::surface::{Material, SnowStep, snow_year, summer_warmth};
+use science::units::{Day, Kelvin, Metre, Pascal, Second};
 use system::ArchetypeId;
 use timeline::{BodyState, Code, SEASON_STEPS, ZONAL_BANDS};
 use world::Values;
 use world::climate::{
-    BAND_WIDTH, Forcing, band_of, coast_factors, halves, koppen, precipitation,
+    BAND_WIDTH, Forcing, band_of, band_value, coast_factors, halves, koppen, precipitation,
     precipitation_fields, seasons, steps, wetness,
 };
 use world::grid::Grid;
 use world::relief::generate;
+use world::surface::{self, MATERIAL, VEGETATION};
 
 /// Definition: the census grid's cell size, 15 km, the heavy tier's
 /// world resolution.
@@ -425,4 +428,227 @@ fn the_koppen_census() {
         }
     }
     assert!(classed > 0, "no earth-like world was classed");
+}
+
+/// Source: the share of the land under perennial ice, 12.5 % (Bamber et
+/// al. 2018, as cited on a Cambridge Core page); `docs/science/surface-layers.md`,
+/// "The Earth check".
+const EARTH_ICE_SHARE: f64 = 0.125;
+/// Source: the Northern Hemisphere snow extent in late December to
+/// January, 46.6 million km^2 (Robinson 1993, Annals of Glaciology
+/// 17); `docs/science/surface-layers.md`, "The Earth check".
+const EARTH_JANUARY_SNOW_MKM2: f64 = 46.6;
+/// Source: the vegetated share of the dry ground on Earth, for land with
+/// a summer warmth index above 35 and at most 35 (study 50, § 7), as
+/// `(high, low)`: 0.786 is the cells with SWI > 35 and crops at most 20 %,
+/// 0.736 all the cells with SWI <= 35; `docs/science/surface-layers.md`, "The Earth check".
+const EARTH_VEGETATED: (f64, f64) = (0.786, 0.736);
+/// Source: the closed (endorheic) basins cover a fifth of the Earth's land
+/// surface, 32.67 million km^2 (Wang et al. 2018, Nature Geoscience 11,
+/// 926); `docs/science/surface-layers.md`, "The Earth check".
+const EARTH_ENDORHEIC_SHARE: f64 = 0.2;
+/// Source: Earth's available energy for the PET, 0.579 (the engine's
+/// `AVAILABLE_SHARE` since #937) of the global mean sunlight absorbed at
+/// the top of the atmosphere, 241.6 W m^-2 over 2001-2024 (CERES EBAF-TOA
+/// Ed4.2.1, Loeb et al. 2018), W m^-2: the `A` of study 50's fit (§ 4.2);
+/// `docs/science/surface-layers.md`, "Plants against drought".
+const EARTH_AVAILABLE: f64 = 139.9;
+/// Definition: the step that ends first after the northern winter
+/// solstice, counting 12 steps from the northern spring equinox (step 9
+/// ends about 10/12 of a year after March, in January).
+const MIDWINTER_STEP: usize = 9;
+
+/// Prints the surface layers of the earth-like worlds next to Earth's
+/// values; it does not gate on them. The endorheic share counts only the
+/// catchments of the basins that hold their water (`surface::lakes`, the
+/// rule of the salt); the depressions that overflow are printed apart.
+/// The references are `Lifeless`, so
+/// the vegetation is laid as if their biosphere were `Modern`.
+#[test]
+#[ignore = "heavy: generates the 15 km earth-like worlds"]
+fn the_surface_census() {
+    let earth_like = ArchetypeId(Code::of("earth-like"));
+    let mut done = 0;
+    for reference in references() {
+        for (placement, timeline) in reference
+            .drawn
+            .placements
+            .iter()
+            .zip(&reference.timelines[1..])
+        {
+            if placement.trial.archetype.as_ref() != Some(&earth_like) {
+                continue;
+            }
+            let BodyState::Planet(state) = timeline.keyframes[0].state() else {
+                continue;
+            };
+            let name = format!("{} (seed {})", timeline.body, reference.inputs.seed.get());
+            let (Ok(climate), Ok(mut forcing)) =
+                (Forcing::read(state), surface::Forcing::read(state))
+            else {
+                println!("{name}: no surface layers, skipped");
+                continue;
+            };
+            forcing.plants = true;
+            let radius = Metre::from(*state.bulk.radius.value());
+            let grid = Grid::for_radius(radius, CELL);
+            let relief = generate(state, timeline.seed, &grid).unwrap();
+            let (Values::F32(height), Values::U8(sea)) =
+                (&relief.height.values, &relief.sea.values)
+            else {
+                panic!("the height is f32 and the sea mask u8")
+            };
+            let Some(rain) = precipitation(&climate, &grid, radius, height, sea) else {
+                println!("{name}: no water cycle, skipped");
+                continue;
+            };
+            let map = steps(&climate, &grid, radius, height, sea);
+            let layers = surface::layers(
+                &forcing,
+                &climate,
+                &grid,
+                radius,
+                &map,
+                Some(&rain),
+                height,
+                sea,
+                &relief.cones,
+            )
+            .unwrap();
+            let field = |code: &'static str| {
+                let (_, f) = layers
+                    .fields
+                    .iter()
+                    .find(|(id, _)| id.0 == Code::of(code))
+                    .unwrap();
+                f.values.clone()
+            };
+            let (Values::U8(material), Values::F32(cover)) = (field(MATERIAL), field(VEGETATION))
+            else {
+                panic!("the material is u8 and the vegetation f32")
+            };
+            let window = Day(forcing.year.0.max(JULIAN_YEAR_DAYS));
+            let days = Day(forcing.year.0 / SEASON_STEPS as f64);
+            let seconds = Second::from(days).0;
+            let km2 = radius.0 * radius.0 / 1e6;
+            let (mut land, mut ice, mut snow) = (0.0, 0.0, 0.0);
+            let (mut salt, mut closed, mut depressions) = (0.0, 0.0, 0.0);
+            // (area, area-weighted cover) of the dry ground above and
+            // at or below SWI 35.
+            let (mut warm, mut cold) = ((0.0, 0.0), (0.0, 0.0));
+            // Area-weighted land steps where the bulk limit is under
+            // `η A / L`: where it caps the PET.
+            let water = climate.water.as_ref().unwrap();
+            let rows: Vec<[f64; ZONAL_BANDS]> = (0..SEASON_STEPS)
+                .map(|s| std::array::from_fn(|b| water.available(b, s).0))
+                .collect();
+            let (pressure, air) = (
+                Pascal::from(climate.pressure),
+                climate.air.partial_pressures(),
+            );
+            let mut capped = 0.0;
+            for k in (0..grid.cell_count()).filter(|&k| sea[k] == 0) {
+                let a = grid.area(k);
+                land += a;
+                for (s, row) in rows.iter().enumerate() {
+                    let t = Kelvin(f64::from(map.at(s, k)));
+                    let available = band_value(row, grid.point(k)[2]).max(0.0);
+                    if let (Some(eta), Some(limit)) = (
+                        evaporation_efficiency(t, pressure, &air),
+                        evaporation_limit(t, pressure, &air),
+                    ) && limit.0 < eta * available / latent_heat(t)
+                    {
+                        capped += a / SEASON_STEPS as f64;
+                    }
+                }
+                let celsius: Vec<f64> = (0..SEASON_STEPS)
+                    .map(|s| f64::from(map.at(s, k)) - ZERO_CELSIUS)
+                    .collect();
+                let year: Vec<SnowStep> = (0..SEASON_STEPS)
+                    .map(|s| SnowStep {
+                        celsius: celsius[s],
+                        precipitation_mm: f64::from(rain.at(s, k)) * seconds,
+                        days,
+                    })
+                    .collect();
+                if grid.point(k)[2] > 0.0 && snow_year(&year, window).pack_end[MIDWINTER_STEP] > 0.0
+                {
+                    snow += a;
+                }
+                match material[k] {
+                    m if m == Material::Ice.code() => ice += a,
+                    m if m == Material::Salt.code() => salt += a,
+                    _ => {}
+                }
+                if material[k] != Material::Ice.code() && material[k] != Material::Salt.code() {
+                    let bin = if summer_warmth(&celsius, window) > 35.0 {
+                        &mut warm
+                    } else {
+                        &mut cold
+                    };
+                    bin.0 += a;
+                    bin.1 += a * f64::from(cover[k]);
+                }
+            }
+            for basin in surface::basins(&grid, height, sea) {
+                depressions += basin.cells.iter().map(|&k| grid.area(k)).sum::<f64>();
+            }
+            for (k, _) in layers.closed_catchment.iter().enumerate().filter(|c| *c.1) {
+                closed += grid.area(k);
+            }
+            if land == 0.0 {
+                println!("{name}: no land, skipped");
+                continue;
+            }
+            println!(
+                "{name}: land {:.3} of the sphere, radius {:.0} km, {:.1} million km^2 of land",
+                land / (4.0 * std::f64::consts::PI),
+                radius.0 / 1e3,
+                land * km2 / 1e6
+            );
+            println!(
+                "  perennial ice, share of land: {:.1} % (Earth {:.1} %)",
+                ice / land * 100.0,
+                EARTH_ICE_SHARE * 100.0
+            );
+            println!(
+                "  northern midwinter snow extent (end of step {MIDWINTER_STEP}): {:.1} million km^2 (Earth {EARTH_JANUARY_SNOW_MKM2})",
+                snow * km2 / 1e6
+            );
+            let mean = |t: (f64, f64)| if t.0 > 0.0 { t.1 / t.0 } else { f64::NAN };
+            println!(
+                "  mean cover of the dry ground, SWI > 35: {:.3} (Earth {}), SWI <= 35: {:.3} (Earth {})",
+                mean(warm),
+                EARTH_VEGETATED.0,
+                mean(cold),
+                EARTH_VEGETATED.1
+            );
+            println!(
+                "  closed basins' catchment (water not reaching the sea), share of land: {:.1} % (Earth {:.0} %)",
+                closed / land * 100.0,
+                EARTH_ENDORHEIC_SHARE * 100.0
+            );
+            println!(
+                "  all depressions' catchment, overflowing ones included, share of land: {:.1} %",
+                depressions / land * 100.0
+            );
+            println!("  salt, share of land: {:.2} %", salt / land * 100.0);
+            println!(
+                "  land steps whose PET the bulk limit caps: {:.1} %",
+                capped / land * 100.0
+            );
+            // The bands are equal in sin(latitude), so equal in area, and
+            // the steps equal in length: the plain mean is the global one.
+            let available: f64 = (0..ZONAL_BANDS)
+                .flat_map(|b| (0..SEASON_STEPS).map(move |s| (b, s)))
+                .map(|(b, s)| water.available(b, s).0)
+                .sum::<f64>()
+                / (ZONAL_BANDS * SEASON_STEPS) as f64;
+            println!(
+                "  global mean annual available energy A: {available:.1} W m^-2 (Earth {EARTH_AVAILABLE})"
+            );
+            done += 1;
+        }
+    }
+    assert!(done > 0, "no earth-like world was laid");
 }

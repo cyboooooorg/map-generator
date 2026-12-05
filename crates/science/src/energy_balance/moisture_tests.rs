@@ -12,7 +12,7 @@ use crate::energy_balance::insolation::{
 use crate::energy_balance::seasonal::{Columns, ZONAL_BANDS, ZONAL_EDGES, seasonal};
 use crate::radiation::test_points::{EARTH_CO_ALBEDOS, EARTH_Q};
 use crate::units::{Degree, Year};
-use crate::water::boiling_temperature;
+use crate::water::{boiling_temperature, frost_temperature};
 
 /// Definition: one bar of surface pressure, Pa.
 const ONE_BAR: f64 = 1e5;
@@ -514,6 +514,83 @@ fn eta_slope_inside_ogorman() {
 fn no_eta_past_boiling() {
     assert_eq!(
         evaporation_efficiency(Kelvin(PAST_BOILING), Pascal(ONE_BAR), &EARTH_DRY_AIR),
+        None
+    );
+}
+
+/// Source: water's normal boiling point, 373.124 K at 101 325 Pa (IAPWS
+/// SR1-86(1992), Table 1 of the saturation line), K.
+const NORMAL_BOILING: f64 = 373.124;
+
+/// Source: the slope of water's saturation curve at its normal boiling
+/// point, `dp/dT` = 3.6166 kPa K⁻¹ (IAPWS-95 saturation tables, Wagner &
+/// Pruss 2002), Pa K⁻¹.
+const BOILING_SLOPE: f64 = 3616.6;
+
+/// Source: `c_p` of the model's Earth dry air at the normal boiling
+/// point, 1016.9 J kg⁻¹ K⁻¹: its gases' molar heat capacities (NIST
+/// Shomate fits, `docs/science/gas-heat-capacity.md`) weighted by their
+/// mole fractions, over the mean molar mass, at 373.124 K.
+const BOILING_CP: f64 = 1016.9;
+
+/// Definition: the gap allowed between the engine's `η_e` at 1 atm and
+/// the hand value from the IAPWS figures above, 1e-3: the engine reads
+/// `α`, `L` and `T_b` off its own IAPWS curve (`L` in its ideal-vapour
+/// Clausius–Clapeyron form, as the hand value), so the two differ by the
+/// rounding of the printed figures (about 1e-6 on `η`); 1e-3 also covers
+/// the gap between the model's `c_p` and measured air's (about 1010 J
+/// kg⁻¹ K⁻¹ at 100 °C, under 1e-4 on `η`).
+const EDGE_HAND: f64 = 1e-3;
+
+/// Definition: 100 bar of surface pressure, Pa.
+const HUNDRED_BAR: f64 = 1e7;
+
+/// Definition: a surface pressure under water's triple point, on the
+/// frost branch of the edge, Pa.
+const FROST_PRESSURE: f64 = 300.0;
+
+/// Definition: a step below the edge temperature small enough to read
+/// the limit, K.
+const JUST_BELOW: f64 = 1e-6;
+
+/// Definition: the gap allowed between `η` just below `T_e` and `η_e`,
+/// past the change of `η` over [`JUST_BELOW`].
+const CONTINUITY: f64 = 1e-6;
+
+/// The Penman share at the edge `e_s = p_s` matches its closed form at
+/// the normal boiling point (`q* = 1`: `η_e = 1/(1 + c_p/(α L))`, `α =
+/// (dp/dT)/p`, `L = α R_v T_b²`, Clausius–Clapeyron), is the limit of `η`
+/// from below on the boiling and the frost branch, is under 1, and has
+/// no value for a pressure that is not finite.
+#[test]
+fn eta_at_the_edge_is_the_limit_of_eta() {
+    let alpha = BOILING_SLOPE / ONE_ATM;
+    let latent = alpha * MOLAR_GAS_CONSTANT / H2O_MOLAR_MASS * NORMAL_BOILING * NORMAL_BOILING;
+    let hand = 1.0 / (1.0 + BOILING_CP / (alpha * latent));
+    let at_one_atm =
+        evaporation_efficiency_at_edge(Pascal(ONE_ATM), &EARTH_DRY_AIR).expect("an edge");
+    assert!(
+        (at_one_atm - hand).abs() <= EDGE_HAND,
+        "η_e(1 atm) = {at_one_atm} against {hand}"
+    );
+    let boiling = |p: f64| boiling_temperature(Pascal(p)).expect("a boiling point").0;
+    let frost = |p: f64| frost_temperature(Pascal(p)).expect("a frost point").0;
+    for (p, t_e) in [
+        (ONE_ATM, boiling(ONE_ATM)),
+        (HUNDRED_BAR, boiling(HUNDRED_BAR)),
+        (FROST_PRESSURE, frost(FROST_PRESSURE)),
+    ] {
+        let edge = evaporation_efficiency_at_edge(Pascal(p), &EARTH_DRY_AIR).expect("an edge");
+        assert!(edge < 1.0, "η_e({p} Pa) = {edge}");
+        let below = evaporation_efficiency(Kelvin(t_e - JUST_BELOW), Pascal(p), &EARTH_DRY_AIR)
+            .expect("an η below the edge");
+        assert!(
+            (below - edge).abs() <= CONTINUITY,
+            "{below} against {edge} at {p} Pa"
+        );
+    }
+    assert_eq!(
+        evaporation_efficiency_at_edge(Pascal(f64::NAN), &EARTH_DRY_AIR),
         None
     );
 }
@@ -1416,6 +1493,43 @@ const OCEAN_WIND: f64 = 8.0;
 fn air_density(t: f64, p: f64, air: &PartialPressures) -> f64 {
     let dry = PartialPressures { h2o: 0.0, ..*air };
     p * dry.molar_mass() / (MOLAR_GAS_CONSTANT * t)
+}
+
+/// The bulk limit at the edge `e_s = p_s` is its closed form `ρ_a V (1 −
+/// RH)` at the edge temperature (both humidities reach `q* = 1`), the
+/// limit of [`evaporation_limit`] from below on the boiling and the frost
+/// branch, and has no value for a pressure that is not finite.
+#[test]
+fn the_limit_at_the_edge_is_its_limit_from_below() {
+    let boiling = boiling_temperature(Pascal(ONE_ATM))
+        .expect("a boiling point")
+        .0;
+    let frost = frost_temperature(Pascal(FROST_PRESSURE))
+        .expect("a frost point")
+        .0;
+    for (p, t_e) in [(ONE_ATM, boiling), (FROST_PRESSURE, frost)] {
+        let edge = evaporation_limit_at_edge(Pascal(p), &EARTH_DRY_AIR)
+            .expect("an edge")
+            .0;
+        let hand = air_density(t_e, p, &EARTH_DRY_AIR)
+            * TRANSFER_VELOCITY
+            * (1.0 - MOIST_RELATIVE_HUMIDITY);
+        assert!(
+            ((edge - hand) / hand).abs() < 1e-12,
+            "{edge} against {hand}"
+        );
+        let below = evaporation_limit(Kelvin(t_e - JUST_BELOW), Pascal(p), &EARTH_DRY_AIR)
+            .expect("a limit below the edge")
+            .0;
+        assert!(
+            ((below - edge) / edge).abs() <= CONTINUITY,
+            "{below} against {edge} at {p} Pa"
+        );
+    }
+    assert_eq!(
+        evaporation_limit_at_edge(Pascal(f64::NAN), &EARTH_DRY_AIR),
+        None
+    );
 }
 
 /// Source: Large & Yeager 2004, Eqs. 6a–b: `V = C_E U` at the mean wind.

@@ -28,16 +28,18 @@ object.
   deterministic; colours and PNG encoding live in `adapters`.
 - `relief::generate(state, seed, grid)`: a `Relief` with the height field
   `relief.height` of one body, in metres **above sea level**, and its sea
-  mask `relief.sea` (see below).
+  mask `relief.sea` (see below), and the metres of its volcanoes pass per
+  cell (`cones`, in memory only, never stored in the world).
 - `build(state, seed, grid, body, keyframe, engine)`: the whole flow of
   one planet keyframe to its `World` (the relief, then the climate steps,
-  seasonal fields, precipitation and class) and its notes: the codes of
-  non-fatal outcomes (`world.climate.no-zonal-profile`,
-  `.temperature-out-of-range`, `.no-water-cycle`, `.precipitation-clamped`),
-  in that order. A caller (the CLI, later the server) adds only the cache,
-  the store and the export around it, and stores the notes with the world
-  (the `MGWORLD` codec of `adapters`): nothing recomputes them on a cache
-  hit.
+  seasonal fields, precipitation and class, then the surface layers) and
+  its notes: the codes of non-fatal outcomes
+  (`world.climate.no-zonal-profile`, `.temperature-out-of-range`,
+  `.no-water-cycle`, `.precipitation-clamped`, then
+  `world.surface.no-plants`, `.no-outlet`), in that order. A caller (the
+  CLI, later the server) adds only the cache, the store and the export
+  around it, and stores the notes with the world (the `MGWORLD` codec of
+  `adapters`): nothing recomputes them on a cache hit.
 
 ## Fixtures
 
@@ -190,7 +192,8 @@ over it. A value past the top is clamped to it, and
 `precipitation_fields` returns the number of cells where that happened
 (`ClimateError::PrecipitationClamped`, which `build` returns as a note).
 
-`ENGINE_VERSION` is 7: it stores the seasonal statistics and the
+`ENGINE_VERSION` is 8: it adds the surface layers (W4b: liquid, snow
+season, material, vegetation). 7 stored the seasonal statistics and the
 Köppen-Geiger class (3 added the temperature statistics and the sea ice,
 5 widened the temperature range to 4300 K, 6 stored the precipitation).
 The summer and warm-season fields need only the temperature; the five
@@ -198,6 +201,41 @@ half-year precipitation fields and the class need the rain too, so a
 world without a water cycle has no class. The class is the one of
 `science::koppen::classify` on the unclamped values. See [the climate
 class page](../../docs/science/climate-classes.md#in-the-map).
+
+## Surface
+
+`surface::layers` lays what lies on the ground and in the sea of each
+cell (W4b, engine 8). It reads `surface::Forcing::read(state)` (the sea's
+liquid, `SurfaceLiquid.kind`; the life, plants only under a `Modern`
+biosphere; the terrain units, whose share renewed by lava younger than
+0.75 Gyr becomes rock; the orbital period, the snow's window), the
+climate's forcing (the season steps, the rain, the ice edge, the surface
+pressure `p_s`, the dry air and the available energy
+`ZonalWater::available` of every band and step), the relief's height and
+sea mask, and the cones. It stores four fields:
+
+| Code | Values | Storage |
+| --- | --- | --- |
+| `surface.liquid` | 0 land, 1 water, 2 hydrocarbons, 3 nitrogen, 4 lava, `u8` | exact, categorical |
+| `surface.snow-season` | Days a year under snow, `f32`; never exactly 0 on land under a water cycle (the logistic snow share), so compare it to a number of days | exact |
+| `surface.material` | 0 sea, 1 ice, 2 regolith, 3 rock, 4 soil, 5 salt, 6 sand, `u8` | exact, categorical |
+| `surface.vegetation` | Cover, 0 to 1, `f32` | `u16` over 0 to 1 |
+
+The snow season and the vegetation need a water cycle (the vegetation
+also plants); with one, the material is ice, salt, rock or soil;
+without one, ice inside the ice edge, then rock or regolith. A body
+with no zonal climate stores the liquid only.
+The vegetation's aridity reads the potential evaporation
+`science::surface::potential_mm`, the climate engine's `η A / L` under
+its bulk limit (the water cycle's `min`) at the cell's step
+temperature, with `A` read between band centres and held at 0 or more;
+past the edge `e_s = p_s` (the boiling point, or the frost point under
+water's triple-point pressure) `η` and the limit hold their edge values
+(`science::surface::Edge`), computed once per world. Two notes leave
+the layers laid: `world.surface.no-plants` (a water cycle without
+plants) and `world.surface.no-outlet` (a water cycle with no water sea
+for the rivers). See [the surface layers
+page](../../docs/science/surface-layers.md#in-the-app).
 
 ## Error codes
 
@@ -219,6 +257,12 @@ the error of `build`, displays the code of the error it wraps.
 | `world.climate.no-water-cycle` | | The keyframe publishes no water cycle, so no precipitation is laid |
 | `world.climate.precipitation-clamped` | `cells` | Precipitation was clamped to the stored range on this many cells |
 | `world.climate.temperature-out-of-range` | `cell`, `kelvin` | A cell's step temperature is outside 20 to 4300 K or not a number; `build` keeps the relief and returns it as a note |
+| `world.surface.no-surface` | | The body has no solid surface |
+| `world.surface.no-plants` | | A water cycle on a world without plants; a note |
+| `world.surface.no-outlet` | | A water cycle with no sea for the rivers; a note |
+| `world.surface.unknown-liquid` | | The sea liquid is of a kind the map does not know; fatal |
+| `world.surface.unknown-renewal` | | A terrain unit renewed in a way the map does not know; fatal |
+| `world.surface.not-finite` | `cell`, `step` | A land cell's step temperature is not finite under a water cycle; fatal |
 
 ## Ports
 

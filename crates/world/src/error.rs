@@ -55,6 +55,7 @@ mod tests {
     use super::*;
     use crate::climate::ClimateError;
     use crate::relief::ReliefError;
+    use crate::surface::SurfaceError;
     use science::assert_error_codes;
 
     #[test]
@@ -99,6 +100,23 @@ mod tests {
             ClimateError::PrecipitationClamped { .. }
                 => ClimateError::PrecipitationClamped { cells: 3 }
                 => "world.climate.precipitation-clamped: cells=3",
+        });
+        assert_error_codes!(SurfaceError {
+            SurfaceError::NoSurface => SurfaceError::NoSurface => "world.surface.no-surface",
+            SurfaceError::NoPlants => SurfaceError::NoPlants => "world.surface.no-plants",
+            SurfaceError::NoOutlet => SurfaceError::NoOutlet => "world.surface.no-outlet",
+            SurfaceError::UnknownLiquid
+                => SurfaceError::UnknownLiquid
+                => "world.surface.unknown-liquid",
+            SurfaceError::UnknownRenewal
+                => SurfaceError::UnknownRenewal
+                => "world.surface.unknown-renewal",
+            SurfaceError::Climate(_)
+                => SurfaceError::Climate(ClimateError::NoWaterCycle)
+                => "world.climate.no-water-cycle",
+            SurfaceError::NotFinite { .. }
+                => SurfaceError::NotFinite { cell: 7, step: 3 }
+                => "world.surface.not-finite: cell=7, step=3",
         });
     }
 }

@@ -38,6 +38,7 @@ use world::climate::{
 use world::fields::Values;
 use world::grid::Grid;
 use world::relief::sea_mask;
+use world::surface::{self, MATERIAL, SNOW_SEASON, VEGETATION};
 
 /// Definition: the index of the `earth-like` request in
 /// `regression::reference_requests()` (seed 7).
@@ -117,6 +118,8 @@ fn the_reference_planets() {
     the_diffusion_reads_the_surface_temperature();
     the_earth_like_profile();
     every_land_cell_has_a_class();
+    every_land_cell_has_a_material();
+    plants_only_with_modern_life();
     every_water_sea_has_a_water_cycle();
     the_water_cycle_balances();
     the_water_node_cites_its_causes();
@@ -187,6 +190,133 @@ fn every_land_cell_has_a_class() {
         checked += 1;
     }
     assert!(checked > 0, "no reference planet has a water cycle");
+}
+
+/// The surface layers of `state` on the probe layout of
+/// [`every_land_cell_has_a_class`] (flat height, `k % 2` sea, no cones),
+/// with the water cycle's presence: none when the reference has no zonal
+/// climate or no surface.
+fn probe_layers(
+    state: &PlanetState,
+    plants: bool,
+) -> Option<(surface::Forcing, bool, surface::Layers, Vec<u8>)> {
+    let grid = Grid::new(CHECK_GRID);
+    let climate = Forcing::read(state).ok()?;
+    let mut forcing = surface::Forcing::read(state).ok()?;
+    // No reference is past the Lifeless stage: `plants` asks the layers as
+    // if its biosphere were Modern.
+    forcing.plants |= plants;
+    let radius = Metre::from(*state.bulk.radius.value());
+    let cells = grid.cell_count();
+    let height = vec![0.0_f32; cells];
+    let sea: Vec<u8> = (0..cells).map(|k| (k % 2) as u8).collect();
+    let rain = precipitation(&climate, &grid, radius, &height, &sea);
+    let map = steps(&climate, &grid, radius, &height, &sea);
+    let layers = surface::layers(
+        &forcing,
+        &climate,
+        &grid,
+        radius,
+        &map,
+        rain.as_ref(),
+        &height,
+        &sea,
+        &vec![0.0_f32; cells],
+    )
+    .unwrap();
+    Some((forcing, rain.is_some(), layers, sea))
+}
+
+fn layer<'a>(layers: &'a surface::Layers, code: &'static str) -> Option<&'a Values> {
+    let id = world::fields::FieldId(Code::of(code));
+    layers
+        .fields
+        .iter()
+        .find(|(i, _)| *i == id)
+        .map(|(_, f)| &f.values)
+}
+
+/// Every land cell of a reference with a zonal climate has a material in
+/// 1 to 5, the sea has 0, and the liquid layer is the state's liquid code
+/// on the sea and 0 on land. Same probe layout as the class check.
+fn every_land_cell_has_a_material() {
+    let mut checked = 0;
+    for (_, r, placement, state, _) in planets() {
+        let Some((forcing, _, layers, sea)) = probe_layers(state, false) else {
+            continue;
+        };
+        let name = name(r, placement);
+        let Some(Values::U8(material)) = layer(&layers, MATERIAL) else {
+            panic!("{name}: no material layer")
+        };
+        let Some(Values::U8(liquid)) = layer(&layers, surface::LIQUID) else {
+            panic!("{name}: no liquid layer")
+        };
+        let code = forcing.liquid.map_or(0, surface::liquid_code);
+        for (k, &s) in sea.iter().enumerate() {
+            if s == 1 {
+                assert_eq!(material[k], 0, "{name}: sea cell {k} has a material");
+                assert_eq!(liquid[k], code, "{name}: sea cell {k} liquid");
+            } else {
+                assert!(
+                    (1..=5).contains(&material[k]),
+                    "{name}: land cell {k} has material {}",
+                    material[k]
+                );
+                assert_eq!(liquid[k], 0, "{name}: land cell {k} has a liquid");
+            }
+        }
+        checked += 1;
+    }
+    assert!(checked > 0, "no reference planet has a surface layer");
+}
+
+/// The vegetation layer exists iff the biosphere is `Modern` and the
+/// planet has a water cycle; its values are in [0, 1], and the snow
+/// season (present with the water cycle alone) is in [0, the window,
+/// max(P, 365.25) days]. No reference is past `Lifeless`, so a second
+/// pass asks the same layers as if every biosphere were Modern.
+fn plants_only_with_modern_life() {
+    let mut vegetated = 0;
+    for (_, r, placement, state, _) in planets() {
+        for asked in [false, true] {
+            let Some((forcing, water, layers, _)) = probe_layers(state, asked) else {
+                continue;
+            };
+            let name = name(r, placement);
+            let modern = state
+                .surface
+                .as_ref()
+                .is_some_and(|s| *s.life.value() == Biosphere::Modern);
+            assert_eq!(forcing.plants, modern || asked, "{name}: plants");
+            assert_eq!(
+                layer(&layers, VEGETATION).is_some(),
+                forcing.plants && water,
+                "{name}: vegetation layer against life and water cycle"
+            );
+            assert_eq!(
+                layer(&layers, SNOW_SEASON).is_some(),
+                water,
+                "{name}: snow season"
+            );
+            if let Some(Values::F32(cover)) = layer(&layers, VEGETATION) {
+                assert!(
+                    cover.iter().all(|c| (0.0..=1.0).contains(c)),
+                    "{name}: cover"
+                );
+                vegetated += 1;
+            }
+            if let Some(Values::F32(days)) = layer(&layers, SNOW_SEASON) {
+                let window = forcing.year.0.max(science::constants::JULIAN_YEAR_DAYS);
+                assert!(
+                    days.iter()
+                        .all(|&d| (0.0..=window as f32 * 1.000_001).contains(&d)),
+                    "{name}: snow season beyond the window {window}"
+                );
+            }
+        }
+    }
+    assert!(vegetated > 0, "no reference planet has a water cycle");
 }
 
 /// The pinned digests of the reference systems (a regression net, not a

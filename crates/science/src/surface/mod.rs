@@ -7,11 +7,26 @@
 //! see `docs/science/planet-atmospheres.md`, "Climate and surface
 //! liquid". The laws take a temperature, a water inventory and a radius,
 //! and no solver.
+//!
+//! The map's surface layers (`snowpack`, `evaporation`, `vegetation`,
+//! `basin`, `material`) are not ported: they follow study
+//! [50](https://github.com/cyboooooorg/map-generator/wiki/50-surface-layers);
+//! see `docs/science/surface-layers.md`.
 
+mod basin;
 mod condense;
 mod cover;
+mod evaporation;
 mod liquids;
+mod material;
+mod snowpack;
+mod vegetation;
 
+pub use basin::*;
 pub use condense::*;
 pub use cover::*;
+pub use evaporation::*;
 pub use liquids::*;
+pub use material::*;
+pub use snowpack::*;
+pub use vegetation::*;

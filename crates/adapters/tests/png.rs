@@ -324,3 +324,31 @@ fn ramp_for_maps_the_seasonal_fields() {
         assert_eq!(got.stops(), expected.stops(), "{code}");
     }
 }
+
+#[test]
+fn the_material_ramp_has_a_stop_per_code() {
+    let stops = Ramp::material().stops().to_vec();
+    assert_eq!(stops.len(), 6);
+    assert!(stops.iter().enumerate().all(|(k, s)| s.0 == k as f32));
+    assert_eq!(stops[0].1, Ramp::sea_ice().colour(0.0));
+}
+
+#[test]
+fn the_liquid_ramp_has_a_stop_per_code() {
+    let stops = Ramp::liquid().stops().to_vec();
+    assert_eq!(stops.len(), 5);
+    assert!(stops.iter().enumerate().all(|(k, s)| s.0 == k as f32));
+    assert_eq!(stops[0].1, Ramp::sea_ice().colour(adapters::LAND));
+}
+
+#[test]
+fn the_snow_and_vegetation_ramps_draw_the_sea_apart() {
+    let sea = Ramp::sea_ice().colour(0.0);
+    for ramp in [Ramp::snow_season(0.0), Ramp::vegetation()] {
+        assert_eq!(ramp.colour(adapters::SEA_PIXEL), sea);
+        assert_ne!(ramp.colour(0.0), sea);
+    }
+    // A world with no snow still has a ramp: at least 1 day.
+    assert_eq!(Ramp::snow_season(0.0).colour(1.0), [255, 255, 255]);
+    assert_eq!(Ramp::snow_season(200.0).colour(200.0), [255, 255, 255]);
+}

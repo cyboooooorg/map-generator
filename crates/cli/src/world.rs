@@ -16,11 +16,13 @@ use catalogue::{
     WorldKey,
 };
 use science::koppen::Class;
+use science::surface::Material;
 use science::units::Metre;
 use system::{ENGINE_VERSION, Inputs};
 use timeline::{BodyState, Code, Designation, EngineVersion, Timeline};
 use world::climate;
 use world::relief::HEIGHT;
+use world::surface::{self, LIQUID, LIQUIDS, MATERIAL};
 use world::{FieldId, Grid};
 
 use crate::args::{GlobalArgs, RootSeed, SystemArgs};
@@ -64,7 +66,14 @@ pub struct WorldCommand {
     /// the summary's `labels` give each code's symbol). The climate fields
     /// exist only for a body with a zonal climate, the precipitation ones
     /// only when it also has a water cycle, the halves' and the class only
-    /// when its temperatures are also within the stored range.
+    /// when its temperatures are also within the stored range. The surface
+    /// fields: `surface.liquid` (the liquid of the sea: 0 on land, then
+    /// 1 water, 2 hydrocarbons, 3 nitrogen, 4 lava), `surface.material`
+    /// (0 sea, 1 ice, 2 regolith, 3 rock, 4 soil, 5 salt, 6 sand),
+    /// `surface.snow-season` (days of snow cover) and `surface.vegetation`
+    /// (cover, 0 to 1); the summary's `labels` name the codes of the first
+    /// two. They exist only for a body with a surface; the snow season
+    /// needs a water cycle and the vegetation also a modern biosphere.
     #[arg(long, value_name = "CODE", default_value = HEIGHT, value_parser = parse_field)]
     pub field: FieldId,
     /// The PNG width in pixels, even and above 0; the height is half.
@@ -187,16 +196,31 @@ pub fn command(
     Ok(serde_json::to_string_pretty(&summary)?)
 }
 
-/// The legend's class symbols: the 30 of `climate.koppen`, none for
+/// The legend's class names: the 30 of `climate.koppen`, the materials
+/// of `surface.material` and the liquids of `surface.liquid`, none for
 /// another field.
 fn labels(field: &FieldId) -> Vec<(f32, &'static str)> {
-    if field.0.as_str() != climate::KOPPEN {
-        return Vec::new();
+    match field.0.as_str() {
+        climate::KOPPEN => Class::ALL
+            .iter()
+            .map(|c| (f32::from(c.code()), c.symbol()))
+            .collect(),
+        MATERIAL => std::iter::once((0.0, "sea"))
+            .chain(
+                Material::ALL
+                    .iter()
+                    .map(|m| (f32::from(m.code()), m.name())),
+            )
+            .collect(),
+        LIQUID => std::iter::once((0.0, "land"))
+            .chain(
+                LIQUIDS
+                    .iter()
+                    .map(|&k| (f32::from(surface::liquid_code(k)), k.code())),
+            )
+            .collect(),
+        _ => Vec::new(),
     }
-    Class::ALL
-        .iter()
-        .map(|c| (f32::from(c.code()), c.symbol()))
-        .collect()
 }
 
 /// What to build and where to write it.
@@ -513,7 +537,7 @@ mod tests {
         assert_eq!(run.notes, ["world.climate.no-zonal-profile"]);
         let stored = WorldCache::get(&store, &run.key).unwrap().unwrap();
         let codes: Vec<&str> = stored.0.fields().map(|(id, _)| id.0.as_str()).collect();
-        assert_eq!(codes, [HEIGHT, SEA]);
+        assert_eq!(codes, [HEIGHT, SEA, LIQUID]);
         // A cache hit says it too.
         let again = super::run(
             &store,
@@ -780,5 +804,17 @@ mod tests {
         let error = run(&store, &inputs(), &request, |_| two_keyframes(4.3)).unwrap_err();
         assert!(matches!(error, CliError::NoPresentKeyframe(_)), "{error}");
         assert_eq!(count(&request.out), 0);
+    }
+
+    #[test]
+    fn the_material_legend_names_every_code() {
+        let material = labels(&FieldId(Code::of(MATERIAL)));
+        assert_eq!(material.len(), 7);
+        assert_eq!(material[0].1, "sea");
+        assert!(material.iter().enumerate().all(|(i, l)| l.0 == i as f32));
+        let liquid = labels(&FieldId(Code::of(LIQUID)));
+        assert_eq!(liquid.len(), 5);
+        assert_eq!(liquid[0].1, "land");
+        assert!(liquid.iter().enumerate().all(|(i, l)| l.0 == i as f32));
     }
 }

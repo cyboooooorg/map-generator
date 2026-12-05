@@ -341,6 +341,10 @@ mod tests {
             "climate.precipitation.winter-driest",
             "climate.precipitation.winter-wettest",
             "climate.koppen",
+            "surface.liquid",
+            "surface.snow-season",
+            "surface.material",
+            "surface.vegetation",
         ] {
             assert!(help.contains(code), "{code}\n{help}");
         }

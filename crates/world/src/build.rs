@@ -1,5 +1,6 @@
 //! The build flow: one planet keyframe to its world (relief, then the
-//! climate steps, fields and precipitation) and the notes of what was
+//! climate steps, fields and precipitation, then the surface layers) and
+//! the notes of what was
 //! left out. Its callers (the CLI, later the server) only add the cache,
 //! the store and the export around it.
 
@@ -11,6 +12,7 @@ use timeline::{Code, Designation, EngineVersion, PlanetState, Seed};
 
 use crate::climate::{self, ClimateError, Forcing};
 use crate::relief::{self, HEIGHT, ReliefError, SEA};
+use crate::surface::{self, LIQUID, SurfaceError};
 use crate::{ENGINE_VERSION, Field, FieldId, Grid, Values, World, WorldError};
 
 /// Why a world could not be built; it displays the inner error's code.
@@ -22,6 +24,9 @@ pub enum BuildError {
     Climate(ClimateError),
     /// A field was refused by the world.
     World(WorldError),
+    /// A fatal surface outcome (an unknown liquid or renewal, a step
+    /// temperature that is not finite).
+    Surface(SurfaceError),
 }
 
 impl fmt::Display for BuildError {
@@ -30,6 +35,7 @@ impl fmt::Display for BuildError {
             BuildError::Relief(error) => write!(f, "{error}"),
             BuildError::Climate(error) => write!(f, "{error}"),
             BuildError::World(error) => write!(f, "{error}"),
+            BuildError::Surface(error) => write!(f, "{error}"),
         }
     }
 }
@@ -50,7 +56,9 @@ impl From<WorldError> for BuildError {
 
 /// Builds the world of `state`, keyframe `keyframe` of `body`'s timeline
 /// (made by system engine `engine`, drawn with `seed`), on `grid`: the
-/// relief, then the climate fields of [`climate_outcome`].
+/// relief, then the climate and surface fields of [`climate_outcome`];
+/// without a zonal climate, the liquid of [`surface::liquid`] is the only
+/// surface field.
 ///
 /// The notes are the codes of non-fatal outcomes, in this order:
 /// `world.climate.no-zonal-profile` when the keyframe has no zonal
@@ -59,7 +67,8 @@ impl From<WorldError> for BuildError {
 /// # Errors
 ///
 /// [`BuildError::Relief`] for a body without a solid surface,
-/// [`BuildError::Climate`] for an unknown gas or ice edge.
+/// [`BuildError::Climate`] for an unknown gas or ice edge,
+/// [`BuildError::Surface`] for a fatal surface outcome.
 pub fn build(
     state: &PlanetState,
     seed: Seed,
@@ -70,6 +79,12 @@ pub fn build(
 ) -> Result<(World, Vec<String>), BuildError> {
     let forcing = Forcing::read(state);
     let mut notes = zonal_note(&forcing);
+    let surface = match surface::Forcing::read(state) {
+        Ok(forcing) => Some(forcing),
+        // A body without a surface keeps its other fields.
+        Err(SurfaceError::NoSurface) => None,
+        Err(error) => return Err(BuildError::Surface(error)),
+    };
     let relief = relief::generate(state, seed, &grid)?;
     let (climate, said) = climate_outcome(
         forcing,
@@ -78,12 +93,26 @@ pub fn build(
         &relief.height.values,
         &relief.sea.values,
         *state.orbit.period.value(),
+        surface
+            .as_ref()
+            .map(|surface| (surface, relief.cones.as_slice())),
     )?;
     notes.extend(said);
     let mut world = World::new(grid, body, keyframe, engine, ENGINE_VERSION);
     world.insert(FieldId(Code::of(HEIGHT)), relief.height)?;
     world.insert(FieldId(Code::of(SEA)), relief.sea)?;
     for (id, field) in climate {
+        world.insert(id, field)?;
+    }
+    // `layers` stores the liquid with the others; without steps (no zonal
+    // climate) the liquid is all the surface holds.
+    if let Some(surface) = &surface
+        && world.field(&FieldId(Code::of(LIQUID))).is_none()
+    {
+        let Some(Values::U8(sea)) = world.field(&FieldId(Code::of(SEA))).map(|f| &f.values) else {
+            unreachable!("the relief stores its sea mask as u8")
+        };
+        let (id, field) = surface::liquid(surface, sea);
         world.insert(id, field)?;
     }
     Ok((world, notes))
@@ -111,11 +140,15 @@ type Outcome = (Vec<(FieldId, Field)>, Vec<String>);
 ///   five of [`climate::half_fields`] and the Koppen class (when they
 ///   were not, only the three year precipitation fields are kept), with
 ///   `world.climate.precipitation-clamped` when some cells were clamped;
-///   `world.climate.no-water-cycle` otherwise.
+///   `world.climate.no-water-cycle` otherwise;
+/// - with a `surface` forcing (and the volcanoes' `cones`), the fields
+///   and notes of [`surface::layers`] (`world.surface.no-plants`,
+///   `.no-outlet`).
 ///
 /// # Errors
 ///
-/// [`BuildError::Climate`] for an unknown gas or ice edge.
+/// [`BuildError::Climate`] for an unknown gas or ice edge,
+/// [`BuildError::Surface`] for a fatal surface outcome.
 fn climate_outcome(
     forcing: Result<Forcing, ClimateError>,
     grid: &Grid,
@@ -123,6 +156,7 @@ fn climate_outcome(
     height: &Values,
     sea: &Values,
     year: Day,
+    surface: Option<(&surface::Forcing, &[f32])>,
 ) -> Result<Outcome, BuildError> {
     let forcing = match forcing {
         Ok(forcing) => forcing,
@@ -143,14 +177,15 @@ fn climate_outcome(
         }
         Err(error) => return Err(BuildError::Climate(error)),
     };
-    match climate::precipitation(&forcing, grid, radius, height, sea) {
+    let rain = climate::precipitation(&forcing, grid, radius, height, sea);
+    match &rain {
         None => notes.push(ClimateError::NoWaterCycle.to_string()),
         Some(rain) => {
-            let wetness = climate::wetness(&rain);
+            let wetness = climate::wetness(rain);
             let (rain_fields, cells) = climate::precipitation_fields(&wetness);
             fields.extend(rain_fields);
             if let Some(seasons) = &seasons {
-                let halves = climate::halves(&rain, &seasons.summer);
+                let halves = climate::halves(rain, &seasons.summer);
                 fields.extend(climate::half_fields(&halves));
                 fields.push(climate::koppen(seasons, &wetness, &halves, sea));
             }
@@ -158,6 +193,25 @@ fn climate_outcome(
                 notes.push(ClimateError::PrecipitationClamped { cells }.to_string());
             }
         }
+    }
+    if let Some((surface, cones)) = surface {
+        let layers = surface::layers(
+            surface,
+            &forcing,
+            grid,
+            radius,
+            &steps,
+            rain.as_ref(),
+            height,
+            sea,
+            cones,
+        )
+        .map_err(|error| match error {
+            SurfaceError::Climate(error) => BuildError::Climate(error),
+            error => BuildError::Surface(error),
+        })?;
+        fields.extend(layers.fields);
+        notes.extend(layers.notes);
     }
     Ok((fields, notes))
 }

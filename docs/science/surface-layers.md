@@ -1,0 +1,688 @@
+# What covers the ground: rock, soil, ice, snow or plants?
+
+Seen from: the map's surface layers, cell by cell, once W4b (issue #862)
+lays them on the relief of W2 and the climate of W3 and W4a. The study
+behind this page is
+[Wiki study 50](https://github.com/cyboooooorg/map-generator/wiki/50-surface-layers).
+It starts from the season steps of
+[How warm is each latitude?](energy-balance-climate.md), the map's
+temperature of [How cold is a mountaintop?](surface-temperature.md),
+its precipitation of [Where does the rain fall?](precipitation.md) and
+the statistics of
+[What climate class is it?](climate-classes.md).
+[In the app](#in-the-app) says what the map will do with it.
+
+## Short answer
+
+A reader looking at a world wants to know what its ground is made of
+and what grows on it. The map answers with four layers: what liquid
+fills the sea, how many days a year snow lies, the ground's dominant
+material (ice, regolith, bare rock, soil or salt) and the share of the
+ground plants cover.
+
+Each rule reads what the map already has: the height, the temperature
+and the precipitation of twelve season steps, and the planet's state.
+Snow piles up when the air is below freezing and melts with the square
+of the warmth (Bartolini et al. 2011). Airless or dry worlds are covered
+in regolith, the rubble that impacts make of fresh rock (Bart 2025).
+Salt lies in closed basins where the lake dries up. Plants stop where it
+is too cold (the Arctic vegetation map of Walker et al. 2005) or too dry
+(a law fitted by the project on satellite land cover, since no published
+one was found). Sand waits for a wind field (#924).
+
+## The science
+
+### Snow on a monthly climate
+
+The map's climate has twelve steps, so the snowpack is a running total
+from step to step. Bartolini et al. (2011) built such a monthly model
+for Alpine catchments. The pack $S$ after step $j$ is
+
+$$
+S_j = S_{j-1} - M_j + N_j P_j
+$$
+
+with $P_j$ the step's precipitation, $N_j$ the share of the step whose
+temperature is below 0 °C, and $M_j$ the melt. Their model is explicit
+about the spread: "a constant temperature within the month is
+inappropriate to describe the processes of snow accumulation and
+melting", so "the average daily temperature T is assumed to follow a
+logistic distribution" (Sect. 2, Eq. 2) of mean $\mu_j$ and scale
+$s_j$, "directly related to the standard deviation of the daily
+temperature within the month, $\sigma_j$" by $s_j = \sqrt{3}\,\sigma_j/\pi$
+(Eq. 3). "The standard deviation ... is assumed to be constant across
+different months" and "will be treated as a model parameter to be
+calibrated". The cold share is "the probability to have T < 0 °C"
+(Eq. 4):
+
+$$
+N_j = \frac{1}{1 + e^{\mu_j / s}}, \qquad PT_j = 1 - N_j
+$$
+
+and "During this time, precipitation falls as snow". The potential melt
+"is modelled as a parabolic function of temperature" (Eq. 6):
+
+$$
+M^{pot}_j = c \, \overline{(T^+_j)^2} \, PT_j
+$$
+
+"where c is a coefficient expressing the melting rate ... $(T^+_j)^2$,
+which is used as a proxy for melting energy, is the squared average
+temperature (conditional above zero)", defined by Eq. 7 as the ratio
+$\int_0^\infty T^2 p\,dT \big/ \int_0^\infty p\,dT$: the mean of $T^2$
+over the positive part of the distribution, not the square of the mean.
+Times $PT_j$ it is the expectation $\mathrm{E}[(T^+)^2]$ of the whole
+distribution. "The actual monthly snowmelt ... is equal to its
+corresponding potential value when the amount of the stored SWE is
+sufficient ...; otherwise it equals SWE" (Eq. 8). The paper has no other
+melt threshold than the 0 °C of the distribution. Its reference case
+fixes "the standard deviation of daily temperature σ ... to be 3 °C and
+the melting rate c ... 0.7 mm/°C² day, corresponding, for $T^+_j$ = 5 °C,
+to a melt factor of 3.5 mm/°C day" (Sect. 3.1); its regional calibration
+over 39 basins gives "σ = 3 °C and c = 0.22 mm/°C² day". Eq. 6 has no
+days: with c in mm/°C² day it is a rate per day, and a step's melt is
+the rate times its days $\Delta t_j$ (the page's reading; the paper is
+monthly).
+
+**A check.** At $\mu = 0$ the distribution is symmetric, so $N = 1/2$
+and $\overline{(T^+)^2} = \sigma^2$; with σ = 3 °C, c = 0.7 and 30 days,
+half the precipitation falls as snow and the potential melt is
+0.7 × 9 × 0.5 × 30 = 94.5 mm. At $\mu$ = 5 °C it is 708 mm
+(numerical integral of Eq. 2, not a figure of the paper); the paper
+gives no worked number of its own. With the map's c = 0.22 the same
+checks give 0.22 × 9 × 0.5 × 30 = 29.7 mm at $\mu = 0$ and about
+222.7 mm at $\mu$ = 5 °C (708.48 × 0.22 / 0.7).
+
+**In words.** Snow falls in the cold part of a step; the warm part melts
+it, faster and faster as it warms. Because the step's temperatures are
+spread around the mean, a step whose mean is just above freezing still
+snows a little, and one just below still melts a little.
+
+**Orders of magnitude.** At c = 0.7 mm °C⁻² day⁻¹ and σ = 3 °C, a
+month with a mean of 5 °C melts about 708 mm of water; without the
+spread (all days at 5 °C) 0.7 × 25 × 30 = 525 mm. The authors call it "a
+variant of the classical degree-day approach"; they validated it on the
+runoff of 40 Alpine catchments, not on how long the snow lies.
+
+A simpler model, McCabe & Markstrom (2007), melts a share of the pack
+each month (at most half): a pack then never quite empties, so it
+cannot count snow-free days.
+
+### Ice that lasts
+
+A place where more snow falls each year than can melt keeps it: that is
+a glacier or an ice sheet. Ohmura, Kasser & Funk (1992) measured where
+the balance tips on 70 glaciers: at the equilibrium line, the annual
+precipitation P and the summer temperature T of the free air follow
+"P = a + bT + cT2, whereby a = 645, b = 296 and c = 9, and P and T are
+in mm w.e. and C, respectively", with a standard error of 200 mm.
+
+**In words.** The warmer the summer, the more snow a glacier needs to
+survive: about 645 mm a year at 0 °C, about 2.35 m at 5 °C.
+
+On Earth, "Ice sheets and glaciers currently cover 12.5% of Earth's
+land surface" (Bamber et al. 2018, as cited on a Cambridge Core page).
+
+### Regolith and rock
+
+On a body without weather, meteorites grind its surface. "A fresh basalt
+unit or other new solid surface will have no regolith atop it. But a
+regolith will immediately start to develop as meteorites bombard the
+solid surface" (Bart 2025). On the Moon "both younger and older lunar
+surfaces have median regolith depths ranging from about 3 to 9 m", and
+a line of depth against age explains almost none of the scatter
+($R^2$ = 0.082). On Mercury "No correlation between regolith thickness
+and surface age can be established" (Joulaud et al., CRPG). On Mars,
+bare bedrock is "more common on Mars than the Moon" and the regolith is
+in places "weathering-limited": the wind carries the fines away (Fassett
+et al., a poster, not peer reviewed).
+
+On Venus, resurfacing sets the age: "only ~1000 impact craters are
+preserved on the surface of Venus, yielding a remarkably young average
+age for the planet of ~750 Ma (Schaber et al., 1992; McKinnon et al.,
+1997)" (Kane et al. 2019). That mean surface age, 0.75 Gyr, is the
+anchor for the age below which a lava surface is bare rock.
+
+**Orders of magnitude.** A few metres of rubble over billions of years
+on the Moon; the map's cells are about 15 km wide, so any surface that
+has had time to be hit is regolith, and only a young lava surface shows
+bare rock.
+
+On Earth, soil is made by water and life: global soil production rates
+"range from 1 to 1300 t km-2 yr-1 ... median of 70 t km-2 yr-1
+(equivalent to 27 mm ky-1)" (Dixon & von Blanckenburg 2012). Bare
+bedrock there comes with steep slopes and fast erosion: "the percentage
+of outcropping bedrock increases with catchment erosion rate" (same
+paper), on hillslopes of more than about 35° in southern California
+(Neely, DiBiase et al., preprint), measured over square kilometres, far
+below the map's cells.
+
+### Salt in closed basins
+
+Where a basin has no outlet to the sea, its water leaves only by
+evaporation and leaves its salts behind. "Global endorheic basins ...
+cover a fifth of the Earth's land surface" (Wang et al. 2018), 32.67
+million km². Barnes, Lehman & Mulla (2014) find such basins on a
+height grid by flooding it "inwards from their edges using a priority
+queue": what fills without reaching the edge (here, the sea) is closed.
+
+Whether the basin holds a lake or a dry salt flat (a playa) is a water
+balance. Huybers, Rupper & Roe (2015) feed a closed lake with the rain
+on its basin, of which a share α runs in ("For the GSL an alpha of
+0.13"), and drain it by evaporation E from its surface. With $A_L$ the
+lake's area, $A_B$ the basin's and P the precipitation, a steady lake
+balances inflow, its own rain and its evaporation (derived in study 50
+from Huybers et al.'s balance):
+
+$$
+\alpha P (A_B - A_L) + P A_L = E A_L
+$$
+
+so the lake covers
+
+$$
+\frac{A_L}{A_B} = \frac{\alpha P}{E - (1-\alpha) P}
+$$
+
+**In words.** The stronger the evaporation against the rain, the
+smaller the lake. When evaporation is no more than the rain ($E \le P$)
+the lake would be at least as large as its basin: the water spills over
+the rim and the basin is not closed after all. Past that, the lake
+shrinks towards a salt flat as evaporation grows.
+
+**Orders of magnitude.** In the western United States, salt pans and
+playas cover about 10 000 km² of an endorheic region of about
+700 000 km², 1.4 % (Safaee & Wang 2020).
+
+### Sand
+
+Dunes need sand-sized grains, wind strong enough to lift them, and a
+dry, bare surface (Kok et al. 2012; Lancaster 2023). "The majority of
+desert dunes (>95%) occur in accumulations known as sand seas or ergs"
+(Lancaster 2023). Without a wind field the map cannot place them; the
+climatic index of dune mobility also needs the wind, and its test found
+it "a relatively poor predictor of the magnitude of actual sand
+transport on a year-to-year basis" (Lancaster & Helm 2000).
+Sand is issue #924.
+
+### Plants against cold
+
+The Circumpolar Arctic Vegetation Map (Walker et al. 2005, Table 1)
+sorts the tundra into five subzones by the summer warmth index (SWI), the
+"Sum of mean monthly temperatures greater than 0°C":
+
+| Subzone | SWI (°C month) | Cover of vascular plants (Table 1) |
+| --- | --- | --- |
+| A | < 6 | "<5%", mosses and lichens up to 40 % |
+| B | 6-9 | "5-25%" |
+| C | 9-12 | "5-50%" |
+| D | 12-20 | "50-80%" |
+| E | 20-35 | "80-100%", "closed canopy" |
+
+**In words.** Below about 6 °C months of summer warmth, the ground is
+almost bare; above 35, cold no longer limits the cover.
+
+### Plants against drought
+
+Aridity is measured by the aridity index $AI = P / PET$, the year's
+precipitation over the year's potential evaporation, the water the air
+could take from a wet surface. The map computes PET with the climate
+engine's own evaporation law
+([Where does the rain fall?](precipitation.md), study 44 § 1; Siler,
+Roe, Armour & Feldl 2018, Eqs. 10–13), at each cell and season step:
+
+$$
+PET = \sum_{\text{12 steps}} \min\!\Big(\eta(T, p_s)\,\frac{A}{L(T)},\;
+E_{max}(T)\Big)\,\Delta t,
+\qquad \eta = \frac{1}{1 + \beta_0},\quad
+\beta_0 = \frac{c_p}{\alpha L q^*}
+$$
+
+with $T$ the cell's step temperature, $p_s$ the surface pressure and
+the planet's dry air, $L$ the latent heat of vapour over the stable
+condensate, $\Delta t$ the step's length, and $A$ the energy available
+at the surface that the timeline publishes per band and step
+(`ZonalWater::available`), read between band centres as the rain is.
+$\eta A$ is already a Penman-type potential: $A$ carries Siler's wind
+term $\kappa$, so no Priestley–Taylor factor goes on top (issue 933).
+1 kg m⁻² of water is 1 mm.
+
+**The cap.** $E_{max}$ is the bulk formula of the wind,
+$\rho_a V [q^*(T + \Delta T) - RH\,q^*(T)]$ (Siler, Roe, Armour &
+Feldl 2018, Eq. 2; `evaporation_limit`), the limit the water cycle puts
+on its own $E$ since issue 937 ([The evaporation limit at low
+pressure](precipitation.md#the-evaporation-limit-at-low-pressure)): the
+same function and constants, so the map's PET and the engine's $E$ take
+the same `min`. It binds where the air is cold for its $A$, on Earth
+too: at 1 atm of Earth's dry air, $E_{max}$ is under $\eta A / L$ up to
+261 K at $A$ = 50 W m⁻², 283.5 K at 100 and 301.5 K at 200 (never at
+10); at 600 Pa, up to the frost point from $A$ = 50 W m⁻². In the last
+kelvin under the edge $T_e$ (below) it falls with $T$, as $RH\,q^*(T)$
+nears 1: 1.61 then 1.21 mm a day at 600 Pa, the bulk formula's own
+shape.
+
+**Why not Thornthwaite.** The map first used Thornthwaite's (1948)
+temperature formula with Willmott et al.'s (1985) hot branch. That
+branch leaves its data: Thornthwaite & Mather's (1957, Table 5) hot
+relation stops at 38.0 °C, and Willmott's quadratic (32.24 in the 1984
+manuscript) peaks at 37.49 °C and turns negative at 58.4 °C, which hot
+water worlds reach. Thornthwaite also underestimates PET in arid
+climates: its aridity index is 0.169 too high at non-humid stations
+against the ASCE-standardized Penman–Monteith (formerly FAO-56)
+(Aschonitis et al. 2022, Table 2). The
+engine law rises with temperature, is capped by the energy, and reads
+the pressure.
+
+**Domain.** $\eta$ is defined while water can stay at the surface,
+$e_s < p_s$. Its edge is the temperature $T_e(p_s)$ where the engine's
+own saturation curve reaches $p_s$: the boiling point at and above
+water's triple-point pressure (611.657 Pa), the frost point under it
+(the curve over ice). At the edge $q^* = \mu e_s / (p_s - (1 - \mu)
+e_s)$ tends to 1, not to infinity, so $\eta$ tends to $\eta_e = 1/(1 +
+c_p / (\alpha L))$ with $\alpha$, $L$, $c_p$ at $T_e$ ($L$ of
+sublimation on the frost branch): about 0.9877 at 1 atm of Earth's dry
+air, the closed form with IAPWS's slope of the saturation curve at the
+normal boiling point. Above $T_e$, $\eta$ holds $\eta_e$ and $L$ stays
+$L(T)$. This rule is a choice made by the main
+session on 2026-12-04, not a decision of the user (study 50, decision
+11). $E_{max}$ has no value above $T_e$ either: it holds its edge value
+$E_e = \rho_a(T_e)\,V\,(1 - RH)$, its limit from below (both
+humidities reach $q^* = 1$; `evaporation_limit_at_edge`), so PET is
+continuous. Without it PET would jump at $T_e$ wherever the cap binds
+under it: ×2.5 at 600 Pa (1.21 to 3.03 mm a day at $A$ = 100 W m⁻²).
+This rule is the user's decision of 2026-12-05 (study 50). Both rules
+depart from the engine's own $E$, which stops at $e_s \ge p_s$ (study
+44, O6): a thin air over a frozen sea still has a PET. Both edge values
+are computed once per world, as one `Edge`. Only a step temperature
+that is not finite is an error (`world.surface.not-finite`).
+
+**$A$ at the poles.** Poleward of the outermost band centres the
+interpolation extrapolates linearly and can dip below 0 in polar night;
+$A$ is held at 0 there (a definition: the timeline's $A$ is never
+negative), as the fit below did.
+
+No published global law of vegetation cover against aridity was found.
+Berdugo et al. (2020) report "abrupt decays in ... plant cover ... at
+aridity values of ... 0.8", an AI of 0.2, without cover values;
+Sankaran et al. (2005) bound the woody cover of African savannas only.
+So the project fitted one (study 50, § 4.2): on 359 881 cells of
+10′ (crops under 20 %, warm enough that cold does not limit), the
+vegetated share of the dry, snow-free, unbuilt ground from the
+Copernicus 100 m land cover of 2019 (Buchhorn et al. 2020), against AI
+from WorldClim 2.1's monthly normals (Fick & Hijmans 2017) and the
+engine's PET above, capped. Earth's $A$ for the fit is the engine's
+share 0.579 (`AVAILABLE_SHARE` since issue 937) of the sunlight
+absorbed at the top of the atmosphere observed by CERES EBAF-TOA
+Ed4.2.1 (Loeb et al. 2018), 2001–2024, per band of the
+engine's 36 and calendar month; $p_s$ is 1 atm everywhere. The median
+of each of 26 log bins of AI follows
+
+$$
+f_w = \frac{1}{1 + (AI / 0.135)^{-4.23}}
+$$
+
+with a root-mean-square error of 0.039 over the bins ($R^2$ = 0.991),
+refit on 2026-12-05 when the PET took the bulk limit and the share
+0.579. The same data gave the earlier fits:
+
+| PET | AI at half cover | Slope | RMSE | $R^2$ | Bin medians cross 0.05 / 0.5 / 0.9 at AI |
+| --- | --- | --- | --- | --- | --- |
+| Engine, $\min(\eta A / L, E_{max})$, share 0.579 | 0.135 | 4.23 | 0.039 | 0.991 | 0.075 / 0.132 / 0.253 |
+| Engine, $\eta A / L$, share 0.579 | 0.1285 | 4.35 | 0.046 | 0.987 | 0.071 / 0.128 / 0.237 |
+| Engine, $\eta A / L$, share 0.500 | 0.148 | 4.19 | 0.046 | 0.988 | 0.081 / 0.147 / 0.274 |
+| Thornthwaite–Willmott | 0.157 | 4.06 | 0.051 | 0.985 | 0.083 / 0.160 / 0.306 |
+
+The annual PET of the fit's cells is 304, 432, 987, 1562 and 1767 mm
+at the 5th, 25th, 50th, 75th and 95th percentiles (uncapped at the
+share 0.500: 365, 519, 1060, 1444 and 1548; Thornthwaite: 420, 500,
+799, 1306 and 1653). The limit is under $\eta A / L$ in 58 % of the
+month-cells of the land, mostly cold ones.
+
+**In words.** Half the ground is covered at AI ≈ 0.13, nine tenths at
+AI ≈ 0.25; below AI ≈ 0.075 hardly anything grows. These are where the
+bin medians cross (study 50, § 4.2); the law itself gives 0.48 at
+AI 0.132, 0.93 at AI 0.253 and 0.08 at AI 0.075.
+
+**Orders of magnitude.** The transition is sharp: the median goes from
+near 0 at AI 0.075 to 0.9 at AI 0.25. Within one bin the cells still
+differ a lot: the law is the typical land, not one place. The fit, its
+figure and the scripts that reproduce it are in study 50.
+
+**Limits of the PET.** No advection or vapour-pressure-deficit term:
+the dry air of a hot desert adds nothing, so hot deserts are capped near
+1770 mm a year, the 95th percentile of the fit's cells (they stay in the
+bins where $f_w \approx 0$). The fit used CERES's observed $A$, not the
+engine's own $A$ for a reference Earth: the tier-3 census prints the
+earth-like worlds' global mean $A$ next to CERES's (The Earth check
+below). CERES covers 2001–2024 and WorldClim 1970–2000. A cell whose
+PET is 0 reads as fully watered ($AI = \infty$, $f_w = 1$): with the
+bulk limit above 0 this does not happen, and no Earth cell of the fit
+had it.
+$p_s$ is uniform over the map: the pressure does not fall with height.
+
+### When land turned green
+
+Plants came onto land late: "the origin of crown embryophytes is dated
+to 515.1 Ma to 470.0 Ma", and the first certain land-plant fossil,
+Cooksonia, has a "minimum age of 426.9 Ma" (Morris et al. 2018). Before
+them, life on land was microbial; eukaryotes lived in "freshwater
+aquatic and subaerially exposed habitats" 1.2 to 1.0 billion years ago
+(Strother et al. 2011). Today crusts of lichens and algae "cover 12% of
+Earth's land surface" (Rodriguez-Caballero et al. 2018). No source was
+found for how much land the early crusts covered.
+
+### What we do not know
+
+- **How long snow lies, on a monthly model.** No monthly snow model
+  validated on the duration of cover was found.
+- **When bare rock turns to regolith.** No age below which bare rock
+  dominates was found, on any body.
+- **How much of a closed basin is salt.** No global area of playas;
+  one basin's α.
+- **Whether other life follows Earth's limits.** Both vegetation limits
+  are Earth's plants.
+
+## Calibrations
+
+Each value below was fitted or chosen by the project because no
+published value was found; its `Calibration:` doc comment points here
+(study 50, § 6).
+
+1. **Young lava age, 0.75 Gyr** (`science::surface::YOUNG_LAVA`).
+   Fitted against nothing: it is Venus's mean surface age (Schaber et
+   al. 1992, McKinnon et al. 1997, quoted by Kane et al. 2019), the one
+   resurfacing age found. Searched: Bart 2025 (no law, no data under
+   2 Gyr), Joulaud et al. (no age correlation on Mercury), Fassett et
+   al. (a poster), lunar growth rates (search summaries only); Shoemaker,
+   Hörz, Quaide & Oberbeck and McKay were not obtained. Not found: an
+   age below which bare rock dominates, on any body.
+2. **The rock placement order** (`world::surface::rock`). Where young
+   lava lies on a body is chosen, not measured: nearest the cones, the
+   highest cone first, then the highest ground. No study was made of
+   where young flows lie on a body: the order is a choice that puts the
+   lava next to the cones W2 raised.
+3. **The young-lava share of the land** (`world::surface::rock`). The
+   planet gives the share of its *surface* that is young lava (the
+   units younger than the age above); the map applies it to the land
+   cells, as if the unit spread evenly between land and sea. Nothing
+   was found on how lava splits between land and sea.
+4. **Runoff share, α = 0.13** (`science::surface::RUNOFF_SHARE`). The
+   Great Salt Lake's value in Huybers, Rupper & Roe (2015), one basin
+   used for all. Searched: Mason et al. 1994 (abstract only),
+   Street-Perrott (not found), Bracht-Flyr et al. 2013 (named in a
+   search summary, not read). Not found: α for another basin, or a
+   global value.
+5. **The CAVM midpoints** (`science::surface::COLD_POINTS`), chosen by us: the middle
+   of each subzone's SWI range (3, 7.5, 10.5, 16, 27.5) against the
+   middle of its vascular cover range (0.025, 0.15, 0.275, 0.65, 0.9),
+   with 0 at SWI 0 and 1 at 35. Searched: Walker et al. 2003 (LAI,
+   NDVI and phytomass against SWI, no cover), Raynolds et al. 2006
+   (NDVI per subzone, phytomass), Raynolds et al. 2008 (paywalled, not
+   read). Not found: a continuous relation of vascular cover to SWI.
+6. **The water-limit law** ($f_w$: `AI_HALF` = 0.135 and `AI_SLOPE` =
+   4.23 in `science::surface::vegetation`): fitted by the project on the
+   Copernicus land cover and WorldClim, with AI from the engine's PET
+   capped by the bulk limit and Earth's $A$ from CERES EBAF-TOA Ed4.2.1
+   × 0.579, least squares on the medians of 26 log bins, as described
+   in [Plants against drought](#plants-against-drought) (refit on
+   2026-12-05, the user's decision, from 0.148 and 4.19 uncapped at the
+   share 0.500; on 2026-12-04, issue 933, from 0.157 and 4.06 with
+   Thornthwaite's PET).
+   Searched: Berdugo
+   et al. 2020 and 2022, Sankaran et al. 2005, Good & Caylor 2011,
+   Hirota et al. 2011, Staver et al. 2011, Donohue's foliage-cover
+   equation, Eagleson. Not found: a global law of cover against
+   aridity.
+
+The melt rate, c = 0.22 mm °C⁻² day⁻¹ (`science::surface::MELT_RATE`),
+is not in this list: it is a published value, the regional calibration
+of Bartolini et al. (2011) over 39 basins, chosen by the user on
+2026-12-03 over the reference case's 0.7 (the paper's calibration is
+smaller because its time scale is monthly). The paper validates on
+runoff, not on how long the snow lies.
+
+## In the app
+
+The rules W4b (#862) implements, decided on 2026-12-02 to 2026-12-05
+(study 50, § 8; the edge rule of $\eta$ in "Plants against drought" is
+the main session's choice, the edge value of the limit the user's).
+The map stores four fields, laid by `world::surface::layers` (world
+engine 8):
+
+| Field | Code | Values | Stored |
+| --- | --- | --- | --- |
+| Surface liquid | `surface.liquid` | 0 land, 1 water, 2 hydrocarbons, 3 nitrogen, 4 lava | exact |
+| Seasonal snow | `surface.snow-season` | days a year | exact |
+| Material | `surface.material` | 0 sea, 1 ice, 2 regolith, 3 rock, 4 soil, 5 salt, 6 sand | exact |
+| Vegetation | `surface.vegetation` | cover, 0 to 1 | 16 bits over 0 to 1 |
+
+The notes (`world.surface.no-plants`, `world.surface.no-outlet`) are in
+the world crate's error codes.
+Sea cells hold 0 in the snow and vegetation fields and 0 in the
+material. The layers read the map's season steps, which the map still
+has when a step temperature leaves the stored range (a Venus-like
+world): the climate fields are then dropped, and the liquid and the
+material are still stored, with the snow and the vegetation when the
+keyframe has a water cycle. A body with no zonal climate has no steps:
+it stores the liquid only.
+
+### Surface liquid
+
+The map stores, on each sea cell, what fills the sea: water,
+hydrocarbons, nitrogen or lava, the planet's `SurfaceLiquid.kind`; land
+cells store 0.
+
+### Seasonal snow
+
+The map stores the number of days the ground holds snow over the window
+max(year, 365.25 days), as W4a's warm season: a short year is repeated
+over one Earth year, a long year counted whole, so a long orbit's
+snow season counts its days over the orbit. The pack is stepped through the
+twelve steps with Bartolini et al.'s equations (the logistic spread of
+daily temperature within a step), c = 0.22 mm °C⁻² day⁻¹ and σ = 3 °C
+(their regional calibration, decided by the user on 2026-12-03 over the
+reference case's 0.7), over a two-year spin-up. A step counts as under snow for
+its whole length while a pack remains at its end; when the pack melts out
+within it, for the share min(1, (pack at its start + its snowfall) / its
+potential melt) (the page's rule, a definition).
+Only water snow is counted, so a world without a water cycle has no
+snow layer. A cell whose pack never melts out is
+not seasonal snow: its material is ice. Ohmura et al. (1992)'s
+equilibrium line is the check of where that ice begins, not a second
+rule. CO₂ frost, as on Mars, waits for #818.
+
+### Material
+
+The map stores one material per cell, the dominant one:
+
+- **ice** where the snowpack never melts out;
+- **rock** where lava renewed the ground more recently than 0.75 Gyr,
+  Venus's mean surface age, a calibration (no source gives one). The
+  share of the surface that is young lava comes from the planet and is
+  applied to the land cells, and the
+  rock is placed on the cells nearest the volcanic cones, highest cone
+  first (on a body with no cone, the highest ground): a calibration
+  too;
+- **regolith** on a body with no atmosphere, or an atmosphere without a
+  water cycle (a world whose only liquid cycle is another liquid's, as
+  a methane one, gets regolith too);
+- **salt** in closed basins: the basins are found by priority-flood
+  filling of the height grid with the sea as sink (Barnes et al. 2014).
+  A basin whose evaporation is no more than its rain ($E \le P$)
+  overflows and gets no salt; so does a basin whose lake would be
+  larger than the depression's floor, since it would rise above its
+  spill level and the basin spills. In the others, the lowest cells in the
+  order of filling are salt, over the share $A_L/A_B$ of the basin's
+  area given above, with α = 0.13, the Great Salt Lake's value (a
+  calibration). Salt lakes and playas are one class: the map has no
+  lake layer. E is the potential evaporation of
+  [Plants against drought](#plants-against-drought) (the vegetation's,
+  the same annual value per cell) averaged over the basin by area, and
+  P the basin's mean precipitation;
+- **soil** on the rest of the land of a world with a water cycle.
+
+Ice has the first claim, then salt, then rock; a world with no water
+cycle has neither salt nor snow, and its ice is the land inside the
+climate's ice edge.
+
+A code is reserved for sand (#924).
+
+### Vegetation
+
+Only on a world whose biosphere has reached the Modern stage (from
+4.0 Gyr, `science::life::MODERN_OXYGEN_AFTER_GYR`), the map stores the
+share of each land cell plants cover, 0 to 1 (`vegetation_cover`):
+
+$$
+f = \min(f_w, f_c)
+$$
+
+- $f_w$ is the fitted law above, AI from the engine's PET as in the
+  fit. Above
+  AI ≈ 3 the Earth data dip (cold, high cells) but the law keeps rising
+  to 1.
+- $f_c$ runs straight between the middles of the CAVM subzones:
+
+| SWI (°C month) | 0 | 3 | 7.5 | 10.5 | 16 | 27.5 | 35 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| $f_c$ | 0 | 0.025 | 0.15 | 0.275 | 0.65 | 0.9 | 1 |
+
+and is 1 beyond SWI = 35. The middles are a calibration. Vegetation is
+0 on the sea, on ice and on salt, and is kept on bare rock (the cover
+is the climate's limit, not a reading of the material). On a year that
+is not Earth's, SWI is counted like W4a's warm season
+([The growing season as a duration](climate-classes.md#the-growing-season-as-a-duration)):
+over a window of max(P, 365.25 days), so each step's warmth counts for
+max(P, 365.25 d)/12 of time, in months of 30.4375 days. A short year is
+repeated over one Earth year; a long year is counted whole; on Earth
+nothing changes.
+
+### Where it departs from the science
+
+- **Plants arrive early.** Modern starts at 4.0 Gyr, about 570 million
+  years ago on Earth's clock, while land plants came 515 to 470 million
+  years ago. A world just past 4.0 Gyr is green before Earth was.
+- **Earth's PET on another planet.** A year is read as 12 steps of
+  P/12, and $A$ keeps Earth's ratio of available energy to absorbed
+  sunlight (study 44 § 1); $f_w$ is fitted on Earth's $A$ from CERES,
+  not on the engine's own reference Earth.
+- **No crusts.** Microbial and lichen crusts are not mapped, at any
+  stage.
+- **Evaporation of a basin.** The map has no evaporation of open water
+  per cell, so a basin's E is its potential evaporation, without the
+  advection a desert lake gets: hot basins evaporate less than a real
+  lake would, which gives fewer salt cells.
+- **Moss counts on one side.** The land cover behind $f_w$ counts moss
+  and lichen as vegetation; CAVM's cover is vascular plants. The fit
+  keeps only cells too warm for that to matter.
+- **Earth's present.** $f_w$ is fitted on today's vegetation, under
+  1970-2000 climate normals, with some farmland left in.
+
+### The Earth check
+
+The tier-3 census prints the reference earth-like worlds' values next to
+Earth's, with no tolerance:
+
+| Quantity | Earth | Source |
+| --- | --- | --- |
+| Perennial ice, share of land | 12.5 % | Bamber et al. 2018, as cited |
+| Northern Hemisphere snow extent in January | 46.6 million km² (47.24 for 1991-2020) | Robinson (1993); Rutgers Global Snow Lab, the study's mean |
+| Vegetated share of dry ground, SWI > 35, crops ≤ 20 % | 0.786 | study 50, § 7 |
+| Vegetated share of dry ground, SWI ≤ 35 | 0.736 | study 50, § 7 |
+| Closed basins, share of land (basins that overflow or spill excluded; the census prints the share of all depressions apart) | a fifth (32.67 million km²) | Wang et al. 2018 |
+| Global mean annual available energy $A$ | 139.9 W m⁻² (0.579 × 241.6) | CERES EBAF-TOA Ed4.2.1, Loeb et al. 2018 |
+
+## Sources
+
+- Aschonitis, V., et al. (2022). *Earth System Science Data* 14, 163.
+  [Article](https://essd.copernicus.org/articles/14/163/2022/essd-14-163-2022.html).
+- Bamber, J. L., et al. (2018), as cited on a page of Cambridge Core.
+  [Page](https://www.cambridge.org/core/product/202DD32784F5798505B1CCAB279225E4).
+- Barnes, R., Lehman, C., Mulla, D. (2014). *Computers & Geosciences*
+  62, 117. [arXiv:1511.04463](https://arxiv.org/abs/1511.04463).
+- Bart, G. D. (2025). *The Planetary Science Journal* 6, 36.
+  [doi:10.3847/PSJ/ada24e](https://doi.org/10.3847/PSJ/ada24e).
+- Bartolini, E., Allamano, P., Laio, F., Claps, P. (2011). *Hydrology
+  and Earth System Sciences* 15, 1661.
+  [PDF](https://hess.copernicus.org/articles/15/1661/2011/hess-15-1661-2011.pdf).
+- Berdugo, M., et al. (2020). *Science*.
+  [doi:10.1126/science.aay5958](https://doi.org/10.1126/science.aay5958).
+- Buchhorn, M., et al. (2020). Copernicus Global Land Service: Land
+  Cover 100m: collection 3: epoch 2019: Globe, V3.0.1.
+  [doi:10.5281/zenodo.3939050](https://doi.org/10.5281/zenodo.3939050).
+- Dixon, J. L., von Blanckenburg, F. (2012). *Comptes Rendus
+  Geoscience* 344, 597.
+  [doi:10.1016/j.crte.2012.10.012](https://doi.org/10.1016/j.crte.2012.10.012).
+- Fassett, C. I., et al. Conference poster on the depth to bedrock on
+  Mars, not peer reviewed.
+  [NTRS PDF](https://ntrs.nasa.gov/api/citations/20170012357/downloads/20170012357.pdf).
+- Fick, S. E., Hijmans, R. J. (2017). *International Journal of
+  Climatology*. [doi:10.1002/joc.5086](https://doi.org/10.1002/joc.5086).
+- Huybers, K., Rupper, S., Roe, G. H. (2015). *Climate Dynamics*.
+  [PDF](https://earthweb.ess.washington.edu/roe/GerardWeb/Publications_files/HuybersRupperRoe_Lakes_ClimDyn15.pdf).
+- Joulaud, et al. Regolith thickness across the Borealis Planitia
+  region of Mercury, CRPG.
+  [Page](https://crpg.univ-lorraine.fr/regolith-thickness-across-the-borealis-planitia-region-of-mercury/).
+- Kane, S. R., et al. (2019). Venus as a Laboratory for Exoplanetary
+  Science. *Journal of Geophysical Research: Planets*.
+  [arXiv:1908.02783](https://arxiv.org/abs/1908.02783).
+- Kok, J. F., Parteli, E. J. R., Michaels, T. I., Karam, D. B. (2012).
+  *Reports on Progress in Physics*.
+  [arXiv:1201.4353](https://arxiv.org/abs/1201.4353).
+- Lancaster, N. (2023). *Geomorphology of Desert Dunes*. Cambridge
+  University Press, ch. 1.
+  [Excerpt](https://assets.cambridge.org/97811084/20884/excerpt/9781108420884_excerpt.pdf).
+- Lancaster, N., Helm, P. (2000). *Earth Surface Processes and
+  Landforms*. [USGS record](https://pubs.usgs.gov/publication/70022901).
+- Loeb, N. G., et al. (2018). *Journal of Climate* 31, 895.
+  [doi:10.1175/JCLI-D-17-0208.1](https://doi.org/10.1175/JCLI-D-17-0208.1).
+  Data: CERES EBAF-TOA Ed4.2.1,
+  [doi:10.5067/TERRA-AQUA-NOAA20/CERES/EBAF_L3B004.2.1](https://doi.org/10.5067/TERRA-AQUA-NOAA20/CERES/EBAF_L3B004.2.1),
+  the obs4MIPs copy (rsdt, rsut).
+- McCabe, G. J., Markstrom, S. L. (2007). USGS Open-File Report
+  2007-1088.
+  [PDF](https://pubs.usgs.gov/of/2007/1088/pdf/of07-1088_508.pdf).
+- Morris, J. L., et al. (2018). *PNAS* 115, E2274.
+  [doi:10.1073/pnas.1719588115](https://doi.org/10.1073/pnas.1719588115).
+- Neely, A. B., DiBiase, R. A., et al. "Bedrock fracture density
+  controls on hillslope erodibility in steep, rocky landscapes".
+  Preprint. [NSF PAR](https://par.nsf.gov/servlets/purl/10133074).
+- Ohmura, A., Kasser, P., Funk, M. (1992). "Climate at the equilibrium
+  line of glaciers". *Journal of Glaciology* 38(130), 397.
+  [PDF](https://www.cambridge.org/core/services/aop-cambridge-core/content/view/8DCF1C24E32A6781CC365853535CD16F/S0022143000002276a.pdf/climate-at-the-equilibrium-line-of-glaciers.pdf).
+- Robinson, D. A. (1993). *Annals of Glaciology* 17.
+  [PDF](https://climate.rutgers.edu/stateclim_v1/robinson_pubs/refereed/Robinson_1993_hemispheric.pdf).
+- Rodriguez-Caballero, E., et al. (2018). *Nature Geoscience* 11, 185.
+  [doi:10.1038/s41561-018-0072-1](https://doi.org/10.1038/s41561-018-0072-1).
+- Rutgers University Global Snow Lab. Monthly area of snow extent.
+  [Table](https://climate.rutgers.edu/snowcover/table_area.php?ui_set=1&ui_sort=0).
+- Safaee, S., Wang, J. (2020). PANGAEA.
+  [doi:10.1594/PANGAEA.913152](https://doi.org/10.1594/PANGAEA.913152).
+- Sankaran, M., et al. (2005). *Nature* 438, 846.
+  [PDF](https://researchspace.csir.co.za/bitstream/handle/10204/2072/sankaran_2005.pdf).
+- Siler, N., Roe, G. H., Armour, K. C., Feldl, N. (2018). *Climate
+  Dynamics* 52, 3983.
+  [doi:10.1007/s00382-018-4359-0](https://doi.org/10.1007/s00382-018-4359-0).
+- Strother, P. K., et al. (2011). *Nature* 473, 505.
+  [doi:10.1038/nature09943](https://doi.org/10.1038/nature09943).
+- Thornthwaite, C. W. (1948). *Geographical Review* 38, 55.
+  [doi:10.2307/210739](https://doi.org/10.2307/210739); not read.
+- Thornthwaite, C. W., Mather, J. R. (1957). *Publications in
+  Climatology* 10(3), Table 5. University of Delaware.
+- Walker, D. A., et al. (2005). *Journal of Vegetation Science* 16, 267.
+  [PDF](https://www.geobotany.uaf.edu/library/pubs/WalkerDA2005_jvs16_267.pdf).
+- Wang, J., et al. (2018). *Nature Geoscience* 11, 926.
+  [PMC6267997](https://pmc.ncbi.nlm.nih.gov/articles/PMC6267997/).
+- Willmott, C. J., Rowe, C. M., Mintz, Y. (1985). *Journal of
+  Climatology* 5, 589.
+  [doi:10.1002/joc.3370050602](https://doi.org/10.1002/joc.3370050602);
+  read in the 1984 manuscript, NASA-CR-173289.
+- [Wiki study 50: surface layers of the map](https://github.com/cyboooooorg/map-generator/wiki/50-surface-layers).
+
+## See also
+
+- [What climate class is it, on a year that is not Earth's?](climate-classes.md),
+  the season statistics the layers share.
+- [Where does the rain fall, and how much?](precipitation.md), the
+  precipitation the snow, salt and vegetation rules read.
+- [What colour would plants be under another star?](plant-colours.md).

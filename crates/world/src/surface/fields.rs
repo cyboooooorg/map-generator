@@ -1,0 +1,320 @@
+//! The stored surface fields.
+
+use science::constants::{JULIAN_YEAR_DAYS, ZERO_CELSIUS};
+use science::radiation::gases::PartialPressures;
+use science::surface::{
+    Edge, Material, SnowStep, potential_mm, snow_year, summer_warmth, vegetation_cover,
+};
+use science::units::{Day, Kelvin, Metre, Pascal, Second, WattPerSquareMetre};
+use timeline::{Code, LiquidKind, SEASON_STEPS, ZONAL_BANDS};
+
+use super::{Forcing, SurfaceError, basins, lakes, notes, rock, salt};
+use crate::climate::{self, ClimateError, Rain, Steps, band_value};
+use crate::fields::{Field, FieldId, Storage, Values};
+use crate::grid::Grid;
+
+/// The sea's liquid: 0 on land, else [`liquid_code`].
+pub const LIQUID: &str = "surface.liquid";
+/// The season the snow lies in.
+pub const SNOW_SEASON: &str = "surface.snow-season";
+/// What covers the ground.
+pub const MATERIAL: &str = "surface.material";
+/// The vegetation of the land.
+pub const VEGETATION: &str = "surface.vegetation";
+
+/// Definition: the liquids in the order of their codes (water,
+/// hydrocarbons, nitrogen, lava).
+pub const LIQUIDS: [LiquidKind; 4] = [
+    LiquidKind::Water,
+    LiquidKind::Hydrocarbons,
+    LiquidKind::Nitrogen,
+    LiquidKind::Lava,
+];
+
+/// Definition: the code of a liquid on the map, its place in [`LIQUIDS`]
+/// plus 1 (0 is land); 0 for a kind the engine does not know.
+pub fn liquid_code(kind: LiquidKind) -> u8 {
+    LIQUIDS
+        .iter()
+        .position(|&k| k == kind)
+        .map_or(0, |i| i as u8 + 1)
+}
+
+/// The liquid of each cell: the kind's code on the sea, 0 on land and
+/// everywhere when the surface has no liquid.
+pub fn liquid(forcing: &Forcing, sea: &[u8]) -> (FieldId, Field) {
+    let code = forcing.liquid.map_or(0, liquid_code);
+    let values = sea.iter().map(|&s| if s == 1 { code } else { 0 }).collect();
+    (
+        FieldId(Code::of(LIQUID)),
+        Field {
+            values: Values::U8(values),
+            categorical: true,
+            storage: Storage::Exact,
+        },
+    )
+}
+
+/// The surface fields of a body and the notes of the layers left out.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Layers {
+    /// The fields to store, by id.
+    pub fields: Vec<(FieldId, Field)>,
+    /// The codes of the layers that could not be laid.
+    pub notes: Vec<String>,
+    /// The cells of the catchments of the basins that hold their water
+    /// (their [`lakes`] entry is `Some`); empty without a water cycle.
+    pub closed_catchment: Vec<bool>,
+}
+
+/// What one land cell's year does with water and cold.
+struct Year {
+    snow_days: f64,
+    perennial: bool,
+    precipitation: f64,
+    pet: f64,
+    swi: f64,
+}
+
+/// What the potential evaporation of a cell reads of the climate: the
+/// surface pressure, the dry air, the available energy `A` of every band
+/// (W m⁻²) by step, and the edge values of `η` and of the bulk limit at
+/// that pressure and air ([`Edge`]), computed once per world.
+struct Evaporation {
+    pressure: Pascal,
+    air: PartialPressures,
+    available: Vec<[f64; ZONAL_BANDS]>,
+    edge: Edge,
+}
+
+impl Evaporation {
+    /// The potential evaporation of a step of `seconds`, mm, at the
+    /// temperature `kelvin` and `x = sin φ`: [`potential_mm`] with `A`
+    /// read between band centres by [`band_value`] (as the rain is), the
+    /// same law and the same annual PET for the vegetation and the salt.
+    fn step(&self, step: usize, x: f64, kelvin: f64, seconds: f64) -> f64 {
+        // Definition: `A ≥ 0` by the contract of `ZonalWater::available`;
+        // the linear extrapolation poleward of the outermost band centres
+        // can dip below 0 in polar night, and is held at 0 (as study 50's
+        // fit did).
+        let available = WattPerSquareMetre(band_value(&self.available[step], x).max(0.0));
+        potential_mm(
+            Kelvin(kelvin),
+            self.pressure,
+            &self.air,
+            available,
+            seconds,
+            self.edge,
+        )
+    }
+}
+
+/// The snow year, the annual precipitation and potential evaporation
+/// (mm) and the summer warmth of cell `k` at `x = sin φ`, from its
+/// `kelvin` steps and rain.
+///
+/// # Errors
+///
+/// [`SurfaceError::NotFinite`] for a step temperature that is not
+/// finite.
+fn year(
+    forcing: &Forcing,
+    evaporation: &Evaporation,
+    rain: &Rain,
+    k: usize,
+    x: f64,
+    kelvin: &[f64],
+) -> Result<Year, SurfaceError> {
+    if let Some(step) = kelvin.iter().position(|t| !t.is_finite()) {
+        return Err(SurfaceError::NotFinite { cell: k, step });
+    }
+    let celsius: Vec<f64> = kelvin.iter().map(|t| t - ZERO_CELSIUS).collect();
+    let window = Day(forcing.year.0.max(JULIAN_YEAR_DAYS));
+    let days = Day(forcing.year.0 / SEASON_STEPS as f64);
+    let seconds = Second::from(days).0;
+    let steps: Vec<SnowStep> = (0..SEASON_STEPS)
+        .map(|s| SnowStep {
+            celsius: celsius[s],
+            precipitation_mm: f64::from(rain.at(s, k)) * seconds,
+            days,
+        })
+        .collect();
+    let pet = (0..SEASON_STEPS)
+        .map(|s| evaporation.step(s, x, kelvin[s], seconds))
+        .sum();
+    let snow = snow_year(&steps, window);
+    Ok(Year {
+        snow_days: snow.snow_days,
+        perennial: snow.perennial,
+        precipitation: steps.iter().map(|s| s.precipitation_mm).sum(),
+        pet,
+        swi: summer_warmth(&celsius, window),
+    })
+}
+
+/// The four surface fields of a body: the sea's liquid, the snow season,
+/// the material and the vegetation, and the notes of what is missing.
+///
+/// Without `rain` (no water cycle) there is no snow season, no
+/// vegetation and no salt: the ice is the land inside the climate's ice
+/// edge, and the rest is regolith or young rock. The vegetation needs
+/// the rain and `forcing.plants`.
+///
+/// # Errors
+///
+/// [`SurfaceError::Climate`] for an ice edge this engine does not know,
+/// or for `rain` on a climate that publishes no water cycle;
+/// [`SurfaceError::NotFinite`] for a land cell's step temperature that
+/// is not finite under the rain.
+///
+/// # Panics
+///
+/// Panics when a slice does not hold one value per cell.
+#[allow(clippy::too_many_arguments)]
+pub fn layers(
+    forcing: &Forcing,
+    climate: &climate::Forcing,
+    grid: &Grid,
+    radius: Metre,
+    steps: &Steps,
+    rain: Option<&Rain>,
+    height: &[f32],
+    sea: &[u8],
+    cones: &[f32],
+) -> Result<Layers, SurfaceError> {
+    let n = grid.cell_count();
+    let evaporation = match rain {
+        Some(_) => {
+            let water = climate.water.as_ref().ok_or(ClimateError::NoWaterCycle)?;
+            let pressure = Pascal::from(climate.pressure);
+            let air = climate.air.partial_pressures();
+            // A water cycle runs only under air, `p_s > 0` (the system's
+            // `water_runs`), so the edge always exists under one.
+            let edge = Edge::at(pressure, &air)
+                .expect("a published water cycle runs under a finite pressure above 0");
+            Some(Evaporation {
+                pressure,
+                air,
+                edge,
+                available: (0..SEASON_STEPS)
+                    .map(|s| std::array::from_fn(|b| water.available(b, s).0))
+                    .collect(),
+            })
+        }
+        None => None,
+    };
+    let years: Vec<Option<Year>> = (0..n)
+        .map(|k| {
+            let (Some(rain), Some(evaporation)) = (rain, &evaporation) else {
+                return Ok(None);
+            };
+            if sea[k] != 0 {
+                return Ok(None);
+            }
+            let kelvin: Vec<f64> = (0..SEASON_STEPS)
+                .map(|s| f64::from(steps.at(s, k)))
+                .collect();
+            year(forcing, evaporation, rain, k, grid.point(k)[2], &kelvin).map(Some)
+        })
+        .collect::<Result<_, SurfaceError>>()?;
+    let per = |f: fn(&Year) -> f64| -> Vec<f32> {
+        years
+            .iter()
+            .map(|y| y.as_ref().map_or(0.0, |y| f(y) as f32))
+            .collect()
+    };
+
+    let mut ice = vec![false; n];
+    let mut salty = vec![false; n];
+    let mut closed_catchment = Vec::new();
+    if rain.is_some() {
+        for (k, y) in years.iter().enumerate() {
+            ice[k] = y.as_ref().is_some_and(|y| y.perennial);
+        }
+        let found = basins(grid, height, sea);
+        let (p, pet) = (per(|y| y.precipitation), per(|y| y.pet));
+        let lakes = lakes(grid, &found, &p, &pet);
+        salty = salt(grid, &found, &lakes);
+        closed_catchment = vec![false; n];
+        for (b, _) in found.iter().zip(&lakes).filter(|x| x.1.is_some()) {
+            for &k in &b.cells {
+                closed_catchment[k] = true;
+            }
+        }
+    } else {
+        for k in (0..n).filter(|&k| sea[k] == 0) {
+            ice[k] = climate::iced(climate.ice_edge, grid.point(k)[2])?;
+        }
+    }
+    let candidates: Vec<bool> = (0..n)
+        .map(|k| sea[k] == 0 && !ice[k] && !salty[k])
+        .collect();
+    let bare = rock(grid, radius, cones, height, &candidates, forcing.young_lava);
+    let ground = if rain.is_some() {
+        Material::Soil
+    } else {
+        Material::Regolith
+    };
+    let material: Vec<u8> = (0..n)
+        .map(|k| match () {
+            () if sea[k] != 0 => science::surface::SEA_CODE,
+            () if ice[k] => Material::Ice.code(),
+            () if salty[k] => Material::Salt.code(),
+            () if bare[k] => Material::Rock.code(),
+            () => ground.code(),
+        })
+        .collect();
+
+    let mut fields = vec![liquid(forcing, sea)];
+    if rain.is_some() {
+        fields.push(field(SNOW_SEASON, per(|y| y.snow_days), Storage::Exact));
+    }
+    fields.push((
+        FieldId(Code::of(MATERIAL)),
+        Field {
+            values: Values::U8(material.clone()),
+            categorical: true,
+            storage: Storage::Exact,
+        },
+    ));
+    if rain.is_some() && forcing.plants {
+        let cover = (0..n)
+            .map(|k| match &years[k] {
+                Some(y) if material[k] != Material::Ice.code() && !salty[k] => {
+                    let ai = if y.pet > 0.0 {
+                        y.precipitation / y.pet
+                    } else {
+                        f64::INFINITY
+                    };
+                    vegetation_cover(ai, y.swi) as f32
+                }
+                _ => 0.0,
+            })
+            .collect();
+        fields.push(field(
+            VEGETATION,
+            cover,
+            Storage::U16 { min: 0.0, max: 1.0 },
+        ));
+    }
+    Ok(Layers {
+        fields,
+        notes: notes(forcing, rain.is_some(), sea),
+        closed_catchment,
+    })
+}
+
+fn field(code: &'static str, values: Vec<f32>, storage: Storage) -> (FieldId, Field) {
+    (
+        FieldId(Code::of(code)),
+        Field {
+            values: Values::F32(values),
+            categorical: false,
+            storage,
+        },
+    )
+}
+
+#[cfg(test)]
+#[path = "fields_tests.rs"]
+mod tests;

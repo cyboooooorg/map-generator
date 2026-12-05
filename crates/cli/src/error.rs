@@ -8,6 +8,7 @@ use system::SystemError;
 use timeline::{ContractError, Designation};
 use world::climate::ClimateError;
 use world::relief::ReliefError;
+use world::surface::SurfaceError;
 use world::{BuildError, WorldError};
 
 use crate::explain::ExplainError;
@@ -36,6 +37,8 @@ pub enum CliError {
     Relief(ReliefError),
     /// The climate fields could not be stored; its text is the world's own code.
     Climate(ClimateError),
+    /// The surface layers could not be laid; its text is the world's own code.
+    Surface(SurfaceError),
     /// A field was refused by the world; its text is the world's own code.
     World(WorldError),
     /// The world could not be quantised through the cache codec.
@@ -68,6 +71,7 @@ impl fmt::Display for CliError {
             Self::Export(error) => write!(f, "{error}"),
             Self::Relief(error) => write!(f, "{error}"),
             Self::Climate(error) => write!(f, "{error}"),
+            Self::Surface(error) => write!(f, "{error}"),
             Self::World(error) => write!(f, "{error}"),
             Self::Codec(error) => write!(f, "{error}"),
             Self::CrossSection(error) => write!(f, "{error}"),
@@ -138,6 +142,12 @@ impl From<ReliefError> for CliError {
     }
 }
 
+impl From<SurfaceError> for CliError {
+    fn from(error: SurfaceError) -> Self {
+        Self::Surface(error)
+    }
+}
+
 impl From<WorldError> for CliError {
     fn from(error: WorldError) -> Self {
         Self::World(error)
@@ -151,6 +161,7 @@ impl From<BuildError> for CliError {
             BuildError::Relief(error) => Self::Relief(error),
             BuildError::Climate(error) => Self::Climate(error),
             BuildError::World(error) => Self::World(error),
+            BuildError::Surface(error) => Self::Surface(error),
         }
     }
 }
@@ -207,6 +218,9 @@ mod tests {
             CliError::Climate(_)
                 => CliError::Climate(ClimateError::TemperatureOutOfRange { cell: 3, kelvin: 5.0 })
                 => "world.climate.temperature-out-of-range: cell=3, kelvin=5",
+            CliError::Surface(_)
+                => CliError::Surface(SurfaceError::NoOutlet)
+                => "world.surface.no-outlet",
             CliError::World(_)
                 => CliError::World(WorldError::Duplicate(field()))
                 => "world.duplicate: field=a.b",

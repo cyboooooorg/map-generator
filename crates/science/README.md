@@ -82,7 +82,6 @@ pressure the density is the zero-pressure one.
 
 ```rust
 use science::{constants::EARTH_MASS, eos::{core_alloy, mantle}, structure::{LayerSpec, integrate}, units::Pascal};
-
 // Earth: core mass fraction 0.325 (PREM), 1 bar at the surface.
 let (core, rock) = (core_alloy(), mantle());
 let layers = [
@@ -173,15 +172,16 @@ inventory's three condensing gases over an air's others; `cold_trapped` caps an
 air's CO₂ and NH₃ at their frost pressures (the chain's cold trap);
 `surface_age`: ages by renewal; `impacts`: impacts against the Moon's. Values:
 [planet atmospheres](../../docs/science/planet-atmospheres.md#climate-and-surface-liquid).
+Map layers: `snowpack`, `evaporation` (`potential_mm`, `Edge`), `vegetation`,
+`basin`, `material`; see [surface layers](../../docs/science/surface-layers.md).
 
 ## Radiative balance
 
 `science::balance`: the radiative balance of one column (`surface_temperature`
-and its root finders, up to the ceiling of `second_law_ceiling`, the
-hottest lighting star's effective temperature), the moist plateau of
-Earth's air and the runaway albedo. `science::snowball`:
-`SNOWBALL_WARM_BAR` and the snowball chance. The solver that uses them is
-`system::planet::climate`.
+and its root finders, up to the ceiling of `second_law_ceiling`, the hottest
+lighting star's effective temperature), the moist plateau of Earth's air and the
+runaway albedo. `science::snowball`: `SNOWBALL_WARM_BAR` and the snowball
+chance. The solver that uses them is `system::planet::climate`.
 
 ## Radiation
 

@@ -1,0 +1,361 @@
+// Expected values are the rules of docs/superpowers/specs/2026-12-03-w4b-surface-layers-design.md, "Material, in this order"; the inputs are hand-built.
+
+use super::*;
+use crate::climate::{Rain, Steps};
+use science::energy_balance::moisture::latent_heat;
+use science::radiation::gases::Weights;
+use science::units::{
+    Bar, Fraction, Kelvin, KilogramPerSquareMetreSecond, MetrePerSecondSquared, Radian,
+};
+use timeline::{IceEdge, SeasonalProfile, ZONAL_BANDS, ZonalWater};
+
+const RADIUS: Metre = Metre(6.0e6);
+
+fn forcing(plants: bool, young: f64) -> Forcing {
+    Forcing {
+        liquid: Some(LiquidKind::Water),
+        plants,
+        young_lava: Fraction::new(young).unwrap(),
+        year: Day(365.25),
+    }
+}
+
+/// The available energy of every band and step, W m⁻².
+const AVAILABLE: f64 = 100.0;
+
+/// An Earth-like air at 1 bar over 288 K bands, with a water cycle whose
+/// available energy is [`AVAILABLE`] everywhere.
+fn climate(ice_edge: IceEdge) -> climate::Forcing {
+    let rows = || {
+        (0..ZONAL_BANDS)
+            .map(|_| std::array::from_fn(|_| Kelvin(288.0)))
+            .collect::<Vec<_>>()
+    };
+    let flux = || vec![[KilogramPerSquareMetreSecond(3e-5); SEASON_STEPS]; ZONAL_BANDS];
+    let water = ZonalWater::new(
+        flux(),
+        vec![[KilogramPerSquareMetreSecond(0.0); SEASON_STEPS]; ZONAL_BANDS],
+        vec![[WattPerSquareMetre(AVAILABLE); SEASON_STEPS]; ZONAL_BANDS],
+        Radian(0.5),
+    )
+    .unwrap();
+    climate::Forcing {
+        profile: SeasonalProfile::new(rows(), rows()).unwrap(),
+        ice_edge,
+        lapse: 0.0,
+        water: Some(water),
+        air: Weights {
+            n2: 0.78,
+            o2: 0.21,
+            ar: 0.01,
+            ..Weights::default()
+        },
+        pressure: Bar(1.0),
+        gravity: MetrePerSecondSquared(9.81),
+    }
+}
+
+/// Sea where the sine of the latitude is below -0.8; land elsewhere,
+/// at 288 K and 3e-5 kg m^-2 s^-1 (about 950 mm a year) except on the
+/// cells `cold` picks, at 250 K.
+struct World {
+    grid: Grid,
+    height: Vec<f32>,
+    sea: Vec<u8>,
+    cold: Vec<bool>,
+}
+
+fn world() -> World {
+    let grid = Grid::new(8);
+    let n = grid.cell_count();
+    let sea = (0..n).map(|k| u8::from(grid.point(k)[2] < -0.8)).collect();
+    let height = (0..n).map(|k| grid.point(k)[2] as f32).collect();
+    let cold = (0..n).map(|k| grid.point(k)[2] > 0.8).collect();
+    World {
+        grid,
+        height,
+        sea,
+        cold,
+    }
+}
+
+fn run(w: &World, f: &Forcing, ice_edge: IceEdge, wet: bool, cones: &[f32]) -> Layers {
+    try_run(w, f, &climate(ice_edge), wet, cones, |_, _| None).unwrap()
+}
+
+/// [`run`] on the climate `c`, the step temperature of `(step, cell)`
+/// replaced by `kelvin`'s where it gives one.
+fn try_run(
+    w: &World,
+    f: &Forcing,
+    c: &climate::Forcing,
+    wet: bool,
+    cones: &[f32],
+    kelvin: impl Fn(usize, usize) -> Option<f32>,
+) -> Result<Layers, SurfaceError> {
+    let n = w.grid.cell_count();
+    let steps = Steps::from_fn(n, |s, k| {
+        kelvin(s, k).unwrap_or(if w.cold[k] { 250.0 } else { 288.0 })
+    });
+    let rain = Rain::from_fn(n, |_, _| 3e-5);
+    layers(
+        f,
+        c,
+        &w.grid,
+        RADIUS,
+        &steps,
+        wet.then_some(&rain),
+        &w.height,
+        &w.sea,
+        cones,
+    )
+}
+
+fn get<'a>(l: &'a Layers, code: &'static str) -> Option<&'a Field> {
+    l.fields
+        .iter()
+        .find(|(id, _)| id.0 == Code::of(code))
+        .map(|(_, f)| f)
+}
+
+fn material(l: &Layers) -> Vec<u8> {
+    match &get(l, MATERIAL).unwrap().values {
+        Values::U8(v) => v.clone(),
+        _ => panic!("material is U8"),
+    }
+}
+
+fn floats(l: &Layers, code: &'static str) -> Vec<f32> {
+    match &get(l, code).unwrap().values {
+        Values::F32(v) => v.clone(),
+        _ => panic!("F32 field"),
+    }
+}
+
+#[test]
+fn a_dry_world_has_no_snow_or_plants() {
+    let w = world();
+    let l = run(
+        &w,
+        &forcing(true, 0.2),
+        IceEdge::None,
+        false,
+        &vec![0.0; w.sea.len()],
+    );
+    assert!(get(&l, SNOW_SEASON).is_none() && get(&l, VEGETATION).is_none());
+    assert!(material(&l).iter().all(|m| [0, 2, 3].contains(m)));
+}
+
+#[test]
+fn ice_wins_over_rock() {
+    let w = world();
+    let n = w.sea.len();
+    let l = run(
+        &w,
+        &forcing(true, 1.0),
+        IceEdge::Cap { x: 0.8 },
+        false,
+        &vec![0.0; n],
+    );
+    let m = material(&l);
+    assert!((0..n).filter(|&k| w.cold[k]).all(|k| m[k] == 1));
+    assert!(
+        (0..n)
+            .filter(|&k| w.sea[k] == 0 && !w.cold[k])
+            .all(|k| m[k] == 3)
+    );
+}
+
+#[test]
+fn plants_need_modern_life() {
+    let w = world();
+    let cones = vec![0.0; w.sea.len()];
+    let l = run(&w, &forcing(false, 0.0), IceEdge::None, true, &cones);
+    assert!(get(&l, VEGETATION).is_none());
+    assert!(get(&l, SNOW_SEASON).is_some());
+    assert!(l.notes.contains(&SurfaceError::NoPlants.to_string()));
+}
+
+#[test]
+fn vegetation_is_zero_on_ice_and_salt() {
+    let w = world();
+    let cones = vec![0.0; w.sea.len()];
+    let l = run(&w, &forcing(true, 0.0), IceEdge::None, true, &cones);
+    let (m, v) = (material(&l), floats(&l, VEGETATION));
+    assert!(m.contains(&1), "the cold cells hold ice");
+    assert!(
+        (0..m.len())
+            .filter(|&k| [0, 1, 5].contains(&m[k]))
+            .all(|k| v[k] == 0.0)
+    );
+    assert!((0..m.len()).any(|k| m[k] == 4 && v[k] > 0.0));
+}
+
+/// The first land cell that is not cold.
+fn warm_land(w: &World) -> usize {
+    (0..w.sea.len())
+        .find(|&k| w.sea[k] == 0 && !w.cold[k])
+        .unwrap()
+}
+
+/// The PET of a step at 288 K under the test air at 1 bar with `A`
+/// available, mm.
+fn step_pet(available: f64, seconds: f64) -> f64 {
+    let air = climate(IceEdge::None).air.partial_pressures();
+    let edge = Edge::at(Pascal(1e5), &air).unwrap();
+    potential_mm(
+        Kelvin(288.0),
+        Pascal(1e5),
+        &air,
+        WattPerSquareMetre(available),
+        seconds,
+        edge,
+    )
+}
+
+/// A wiring test: the vegetation reads [`potential_mm`] (its values are
+/// the evaporation tests' in `science`).
+#[test]
+fn vegetation_is_wired_to_potential_mm() {
+    let w = world();
+    let cones = vec![0.0; w.sea.len()];
+    let l = run(&w, &forcing(true, 0.0), IceEdge::None, true, &cones);
+    let (m, v) = (material(&l), floats(&l, VEGETATION));
+    let k = (0..m.len()).find(|&k| m[k] == 4 && !w.cold[k]).unwrap();
+    // By hand: twelve steps of η(288 K, 1 bar)·A/L(288 K) over a twelfth
+    // of the year, A being the same in every band.
+    let seconds = Second::from(Day(365.25 / 12.0)).0;
+    let pet = 12.0 * step_pet(AVAILABLE, seconds);
+    let precipitation = 12.0 * 3e-5 * seconds;
+    let swi = summer_warmth(&[288.0 - ZERO_CELSIUS; 12], Day(365.25));
+    let expected = vegetation_cover(precipitation / pet, swi);
+    assert!(
+        (f64::from(v[k]) - expected).abs() < 1e-6,
+        "{} against {expected}",
+        v[k]
+    );
+}
+
+#[test]
+fn a_non_finite_step_temperature_is_an_error() {
+    let w = world();
+    let cones = vec![0.0; w.sea.len()];
+    let k = warm_land(&w);
+    let error = try_run(
+        &w,
+        &forcing(true, 0.0),
+        &climate(IceEdge::None),
+        true,
+        &cones,
+        |s, c| (s == 3 && c == k).then_some(f32::NAN),
+    )
+    .unwrap_err();
+    assert_eq!(error, SurfaceError::NotFinite { cell: k, step: 3 });
+    assert_eq!(
+        error.to_string(),
+        format!("world.surface.not-finite: cell={k}, step=3")
+    );
+}
+
+/// `A` is read by latitude: with no energy in the southern bands and
+/// [`AVAILABLE`] in the northern ones, a southern land cell has no PET
+/// (its aridity index is infinite) and a northern one the PET of the
+/// uniform case, so the southern cell is greener.
+#[test]
+fn vegetation_reads_the_available_energy_of_its_band() {
+    let w = world();
+    let cones = vec![0.0; w.sea.len()];
+    let mut c = climate(IceEdge::None);
+    let flux = || vec![[KilogramPerSquareMetreSecond(3e-5); SEASON_STEPS]; ZONAL_BANDS];
+    let available = (0..ZONAL_BANDS)
+        .map(|b| {
+            let a = if b < ZONAL_BANDS / 2 { 0.0 } else { AVAILABLE };
+            [WattPerSquareMetre(a); SEASON_STEPS]
+        })
+        .collect();
+    c.water = Some(
+        ZonalWater::new(
+            flux(),
+            vec![[KilogramPerSquareMetreSecond(0.0); SEASON_STEPS]; ZONAL_BANDS],
+            available,
+            Radian(0.5),
+        )
+        .unwrap(),
+    );
+    let l = try_run(&w, &forcing(true, 0.0), &c, true, &cones, |_, _| None).unwrap();
+    let (m, v) = (material(&l), floats(&l, VEGETATION));
+    // Away from the equator, where the bands' values are interpolated.
+    let at = |south: bool| {
+        (0..m.len())
+            .find(|&k| {
+                let x = w.grid.point(k)[2];
+                m[k] == 4 && !w.cold[k] && if south { x < -0.2 } else { x > 0.2 }
+            })
+            .unwrap()
+    };
+    let seconds = Second::from(Day(365.25 / 12.0)).0;
+    let swi = summer_warmth(&[288.0 - ZERO_CELSIUS; 12], Day(365.25));
+    let precipitation = 12.0 * 3e-5 * seconds;
+    let north = vegetation_cover(precipitation / (12.0 * step_pet(AVAILABLE, seconds)), swi);
+    let south = vegetation_cover(f64::INFINITY, swi);
+    let (ks, kn) = (at(true), at(false));
+    assert!(
+        (f64::from(v[ks]) - south).abs() < 1e-6,
+        "{} against {south}",
+        v[ks]
+    );
+    assert!(
+        (f64::from(v[kn]) - north).abs() < 1e-6,
+        "{} against {north}",
+        v[kn]
+    );
+    assert!(v[ks] > v[kn]);
+}
+
+/// A thin air over a frozen sea (6 hPa, under water's triple point):
+/// 288 K is past `e_s = p_s`, `η` and the bulk limit hold their edge
+/// values at the frost point, and the layers are laid. The limit binds
+/// there (`E_e` under `η_e A / L`), so the PET of a step is `E_e` × its
+/// seconds.
+#[test]
+fn a_thin_air_holds_eta_at_the_frost_point() {
+    let w = world();
+    let cones = vec![0.0; w.sea.len()];
+    let mut thin = climate(IceEdge::None);
+    thin.pressure = Bar(0.006);
+    let l = try_run(&w, &forcing(true, 0.0), &thin, true, &cones, |_, _| None).unwrap();
+    let (m, v) = (material(&l), floats(&l, VEGETATION));
+    let k = (0..m.len()).find(|&k| m[k] == 4 && !w.cold[k]).unwrap();
+    let edge = Edge::at(Pascal::from(thin.pressure), &thin.air.partial_pressures()).unwrap();
+    let seconds = Second::from(Day(365.25 / 12.0)).0;
+    let pet = 12.0 * edge.limit.0 * seconds;
+    let uncapped = edge.efficiency * AVAILABLE / latent_heat(Kelvin(288.0));
+    assert!(edge.limit.0 < uncapped, "the limit binds");
+    let precipitation = 12.0 * 3e-5 * seconds;
+    let swi = summer_warmth(&[288.0 - ZERO_CELSIUS; 12], Day(365.25));
+    let expected = vegetation_cover(precipitation / pet, swi);
+    assert!(
+        (f64::from(v[k]) - expected).abs() < 1e-6,
+        "{} against {expected}",
+        v[k]
+    );
+}
+
+#[test]
+fn polar_extrapolation_of_the_available_energy_is_held_at_zero() {
+    let mut available = vec![[0.0; ZONAL_BANDS]; SEASON_STEPS];
+    available[0][1] = 10.0;
+    let evaporation = Evaporation {
+        pressure: Pascal(1e5),
+        air: climate(IceEdge::None).air.partial_pressures(),
+        available,
+        edge: Edge::at(Pascal(1e5), &climate(IceEdge::None).air.partial_pressures()).unwrap(),
+    };
+    // Expected: the spec's rule, `A` "read between band centres by
+    // `band_value` and held at 0 or more"
+    // (docs/superpowers/specs/2026-12-03-w4b-surface-layers-design.md,
+    // The rules). Poleward of the first band centre the line through 0
+    // and 10 W m⁻² dips below 0.
+    assert!(band_value(&evaporation.available[0], -0.999) < 0.0);
+    assert_eq!(evaporation.step(0, -0.999, 288.0, 1.0), 0.0);
+}

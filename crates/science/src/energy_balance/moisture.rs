@@ -72,7 +72,10 @@ use crate::units::{
     Bar, Degree, Fraction, Kelvin, KilogramPerSquareMetreSecond, Pascal, Radian, Second,
     WattPerSquareMetre, Year,
 };
-use crate::water::{Condensate, vapour_latent_j_mol_over, vapour_saturation_bar_over};
+use crate::water::{
+    Condensate, boiling_temperature, frost_temperature, vapour_latent_j_mol_over,
+    vapour_saturation_bar_over,
+};
 use std::f64::consts::{FRAC_PI_2, FRAC_PI_6, TAU};
 
 /// Calibration: the share of the absorbed sunlight available at the
@@ -256,19 +259,32 @@ impl Saturation {
         if e >= p || p.is_nan() {
             return None;
         }
+        Some(Self::with_vapour(t, e, p, air))
+    }
+
+    /// The state at `t` under `p` (Pa) of the dry `air`, the saturation
+    /// vapour pressure being `e` (Pa, at most `p`): the formulas of
+    /// [`Saturation::at`], whose `q*` is 1 at `e = p`.
+    fn with_vapour(t: Kelvin, e: f64, p: f64, air: &PartialPressures) -> Self {
+        let condensate = Condensate::at(t.0);
         let molar_latent = vapour_latent_j_mol_over(t.0, condensate);
         let alpha = molar_latent / (MOLAR_GAS_CONSTANT * t.0 * t.0);
         let dry = PartialPressures { h2o: 0.0, ..*air };
         let mu = H2O_MOLAR_MASS / dry.molar_mass();
         let below = p - (1.0 - mu) * e;
-        Some(Self {
+        Self {
             latent: molar_latent / H2O_MOLAR_MASS,
             vaporisation: vapour_latent_j_mol_over(t.0, Condensate::Liquid) / H2O_MOLAR_MASS,
             q: mu * e / below,
             dq: mu * p * alpha * e / (below * below),
             cp: dry.dry_heat_capacity(t),
             alpha,
-        })
+        }
+    }
+
+    /// `η = 1/(1 + β₀)`, `β₀ = c_p / (α L q*)`.
+    fn efficiency(&self) -> f64 {
+        1.0 / (1.0 + self.cp / (self.alpha * self.latent * self.q))
     }
 
     /// The moist static energy at 80 % relative humidity, `c_p T + L_v RH
@@ -295,7 +311,28 @@ impl Saturation {
 /// temperature `t` under `pressure` of the dry `air`. `None` where `e_s ≥
 /// p_s`: water cannot stay at the surface.
 pub fn evaporation_efficiency(t: Kelvin, pressure: Pascal, air: &PartialPressures) -> Option<f64> {
-    Saturation::at(t, pressure, air).map(|s| 1.0 / (1.0 + s.cp / (s.alpha * s.latent * s.q)))
+    Saturation::at(t, pressure, air).map(|s| s.efficiency())
+}
+
+/// The Penman share at the edge of its domain, where `e_s = p_s`: `η_e =
+/// 1/(1 + c_p/(α L q*))` with `q* = μ e_s/(p_s − (1 − μ) e_s) = 1` and
+/// `α`, `L`, `c_p` at the edge temperature `T_e(p_s)`, where the curve
+/// [`Saturation::at`] reads reaches `p_s`: the boiling point at and above
+/// water's triple-point pressure ([`boiling_temperature`]), the frost
+/// point under it ([`frost_temperature`], with the latent heat of
+/// sublimation). [`evaporation_efficiency`] tends to it as `T → T_e` from
+/// below: `q*` tends to 1 there, not to infinity, so `η_e` stays under 1.
+/// The potential evaporation holds it above `T_e`: a choice of the main
+/// session on 2026-12-04, not the user's decision (study 50, decision
+/// 11), unlike the engine's own `E`, which stops at `e_s ≥ p_s` (study
+/// 44, O6). `None` for a pressure that is not
+/// finite or not above 0.
+pub fn evaporation_efficiency_at_edge(pressure: Pascal, air: &PartialPressures) -> Option<f64> {
+    if !pressure.0.is_finite() {
+        return None;
+    }
+    let edge = boiling_temperature(pressure).or_else(|| frost_temperature(pressure))?;
+    Some(Saturation::with_vapour(edge, pressure.0, pressure.0, air).efficiency())
 }
 
 /// What the wind can carry away from a wet surface, kg m⁻² s⁻¹: the bulk
@@ -321,6 +358,34 @@ pub fn evaporation_limit(
     )
 }
 
+/// [`evaporation_limit`] at the edge `e_s = p_s`, where it has no value:
+/// its limit from below, `ρ_a(T_e) V (1 − RH)`, both humidities having
+/// reached `q* = 1` (the skin's past its own boiling, the air's at it),
+/// with `T_e` the edge temperature of [`evaporation_efficiency_at_edge`].
+/// The potential evaporation holds it above `T_e`, as it holds `η_e`: a
+/// choice of the user on 2026-12-05 (study 50), not the engine's `E`,
+/// which stops at `e_s ≥ p_s`. `None` for a pressure that is not finite
+/// or not above 0.
+pub fn evaporation_limit_at_edge(
+    pressure: Pascal,
+    air: &PartialPressures,
+) -> Option<KilogramPerSquareMetreSecond> {
+    if !pressure.0.is_finite() {
+        return None;
+    }
+    let edge = boiling_temperature(pressure).or_else(|| frost_temperature(pressure))?;
+    Some(KilogramPerSquareMetreSecond(
+        dry_air_density(edge, pressure, air) * TRANSFER_VELOCITY * (1.0 - MOIST_RELATIVE_HUMIDITY),
+    ))
+}
+
+/// The density of the dry `air` at `t` under `pressure`, kg m⁻³ (ideal
+/// gas), the `ρ_a` of the bulk limit.
+fn dry_air_density(t: Kelvin, pressure: Pascal, air: &PartialPressures) -> f64 {
+    let dry = PartialPressures { h2o: 0.0, ..*air };
+    pressure.0 * dry.molar_mass() / (MOLAR_GAS_CONSTANT * t.0)
+}
+
 /// [`evaporation_limit`] with its two constants given.
 fn bulk_limit(
     t: Kelvin,
@@ -331,8 +396,7 @@ fn bulk_limit(
 ) -> Option<KilogramPerSquareMetreSecond> {
     let air_q = Saturation::at(t, pressure, air)?.q;
     let surface_q = Saturation::at(Kelvin(t.0 + difference), pressure, air).map_or(1.0, |s| s.q);
-    let dry = PartialPressures { h2o: 0.0, ..*air };
-    let density = pressure.0 * dry.molar_mass() / (MOLAR_GAS_CONSTANT * t.0);
+    let density = dry_air_density(t, pressure, air);
     Some(KilogramPerSquareMetreSecond(
         density * velocity * (surface_q - MOIST_RELATIVE_HUMIDITY * air_q),
     ))

@@ -131,6 +131,15 @@ its own limit, $L E = \min\big(\eta A,\; L\,\rho_a\,V\,(1 -
 $e_s(\bar T) \ge p_s$ too, $\eta$ has no value and the cycle's rule
 stays: $E = 0$ ([Departures](#departures)).
 
+**Its edge value, for the map's PET.** The surface layers' potential
+evaporation takes the same `min` at each cell's temperature
+([Plants against drought](surface-layers.md#plants-against-drought)),
+but keeps a value above $T_e$, where $e_s(T_e) = p_s$. There the
+limit holds its value at the edge, its limit from below: both
+humidities reach $q^* = 1$, so $E_e = \rho_a(T_e)\,V\,(1 -
+\mathrm{RH})$ (`evaporation_limit_at_edge`; the user's decision of
+2026-12-05, study 50). The water cycle never reads it.
+
 **$V$, from Earth's ocean.** $V = C_E U$ is a transfer coefficient
 times a wind. Large & Yeager (2004) give the neutral 10 m coefficients
 over the ocean, $1000\,C_D = 2.70/U_{10N} + 0.142 + U_{10N}/13.09$
@@ -550,10 +559,11 @@ timeline publishes them, with the latitude of the Hadley cell's
 descending branch $\Phi_w$. It also publishes the available energy
 $A$ per band and step, before the global evaporation cap (Siler et al.
 2018 Eq. 10): $A$ bounds the potential evaporation $\eta A / L$, which
-the surface layers will read as the potential evapotranspiration
-(W4b, issue 862), now `min(η A / L, the bulk limit)`, the
-`evaporation_limit` of `science`. $A$ is the calibrated share
-(`AVAILABLE_SHARE`, 0.579) of the
+the surface layers read as the potential evapotranspiration
+(W4b, issue 862;
+[Plants against drought](surface-layers.md#plants-against-drought)),
+`min(η A / L, the bulk limit)`, the `evaporation_limit` of `science`.
+$A$ is the calibrated share (`AVAILABLE_SHARE`, 0.579) of the
 band's sunlight absorbed at the top of the atmosphere, standing for
 $R_s - G + \kappa$ (study 44 § 1), not the net surface radiation.
 The energy-flux equator $x_0$,

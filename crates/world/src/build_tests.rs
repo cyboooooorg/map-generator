@@ -15,6 +15,9 @@ fn a_build_error_displays_its_inner_code() {
         BuildError::World(_)
             => BuildError::World(WorldError::Missing(Code::of("a.b")))
             => "world.missing: field=a.b",
+        BuildError::Surface(_)
+            => BuildError::Surface(SurfaceError::UnknownLiquid)
+            => "world.surface.unknown-liquid",
     });
 }
 
@@ -178,6 +181,7 @@ fn outcome(
         &relief.height.values,
         &relief.sea.values,
         Day(365.25),
+        None,
     )
 }
 
@@ -217,5 +221,36 @@ fn flat_relief(grid: &Grid) -> Relief {
             categorical: true,
             storage: Storage::Exact,
         },
+        cones: vec![0.0; cells],
     }
+}
+
+#[test]
+fn the_surface_notes_join_the_climate_notes() {
+    use science::units::{Bar, Fraction};
+    let grid = Grid::new(1);
+    let relief = flat_relief(&grid);
+    let mut forcing = wet_forcing(1e-5);
+    forcing.pressure = Bar(1.0);
+    let surface = surface::Forcing {
+        liquid: Some(timeline::LiquidKind::Water),
+        plants: false,
+        young_lava: Fraction::new(0.0).unwrap(),
+        year: Day(365.25),
+    };
+    let (fields, notes) = climate_outcome(
+        Ok(forcing),
+        &grid,
+        Metre(6.371e6),
+        &relief.height.values,
+        &relief.sea.values,
+        Day(365.25),
+        Some((&surface, &relief.cones)),
+    )
+    .unwrap();
+    // Definition: a water cycle without plants notes `no-plants` (spec,
+    // "Vegetation cover"; `surface::notes`), and the all-sea grid has an
+    // outlet.
+    assert_eq!(notes, ["world.surface.no-plants"]);
+    assert!(fields.iter().any(|(id, _)| id.0.as_str() == LIQUID));
 }

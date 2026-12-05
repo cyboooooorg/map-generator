@@ -898,6 +898,27 @@ pub fn boiling_temperature(p: Pascal) -> Option<Kelvin> {
     Some(Kelvin(0.5 * (cold + warm)))
 }
 
+/// Frost point of water at pressure `p`: the inverse of
+/// [`sublimation_pressure`] by bisection from 0 K to the triple point
+/// (the same IAPWS curve, no second one). `None` at and above the
+/// triple-point pressure (where water boils instead,
+/// [`boiling_temperature`]), at and below 0 Pa, and for a NaN pressure.
+pub fn frost_temperature(p: Pascal) -> Option<Kelvin> {
+    if p.0.is_nan() || p.0 <= 0.0 || p.0 >= TRIPLE_POINT_PRESSURE.0 {
+        return None;
+    }
+    let (mut cold, mut warm) = (0.0, TRIPLE_POINT_TEMPERATURE.0);
+    for _ in 0..BISECTIONS {
+        let mid = 0.5 * (cold + warm);
+        if sublimation_pa(mid) < p.0 {
+            cold = mid;
+        } else {
+            warm = mid;
+        }
+    }
+    Some(Kelvin(0.5 * (cold + warm)))
+}
+
 /// Sublimation pressure of ice Ih at `t` (Wagner et al. 2011, IAPWS
 /// R14-08(2011), eq. 6), valid from 50 K to the triple point; 0 at 0 K.
 pub fn sublimation_pressure(t: Kelvin) -> Pascal {
@@ -1034,6 +1055,22 @@ mod tests {
             let back = saturation_pressure(t).0;
             assert!(((back - p) / p).abs() < 1e-9, "{p} Pa -> {back}");
         }
+    }
+
+    /// Definition: pressures, Pa, of the frost point's round trip, from
+    /// a thin Martian air to just under the triple point.
+    const FROST_ROUND_TRIP: [f64; 3] = [1.0, 300.0, 611.0];
+
+    #[test]
+    fn frost_point_inverts_the_sublimation_curve() {
+        for p in FROST_ROUND_TRIP {
+            let t = frost_temperature(Pascal(p)).unwrap();
+            let back = sublimation_pressure(t).0;
+            assert!(((back - p) / p).abs() < 1e-9, "{p} Pa -> {back}");
+        }
+        assert!(frost_temperature(TRIPLE_POINT_PRESSURE).is_none());
+        assert!(frost_temperature(Pascal(0.0)).is_none());
+        assert!(frost_temperature(Pascal(f64::NAN)).is_none());
     }
 
     /// Source: IAPWS R6-95(2018), Table 7: (T in K, rho in kg/m3, p in Pa)

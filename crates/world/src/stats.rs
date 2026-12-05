@@ -46,7 +46,7 @@ pub fn area_mean(grid: &Grid, values: &[f32]) -> f32 {
 
 /// A distance as a totally ordered key for the priority queue.
 #[derive(PartialEq)]
-struct Key(f64);
+pub(crate) struct Key(pub(crate) f64);
 
 impl Eq for Key {}
 
