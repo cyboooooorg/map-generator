@@ -93,7 +93,9 @@ pub fn build(
         &relief.height.values,
         &relief.sea.values,
         *state.orbit.period.value(),
-        surface.as_ref().map(|surface| (surface, relief.cones.as_slice())),
+        surface
+            .as_ref()
+            .map(|surface| (surface, relief.cones.as_slice())),
     )?;
     notes.extend(said);
     let mut world = World::new(grid, body, keyframe, engine, ENGINE_VERSION);

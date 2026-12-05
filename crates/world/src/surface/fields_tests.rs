@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::climate::{Rain, Steps};
+use science::energy_balance::moisture::latent_heat;
 use science::radiation::gases::Weights;
 use science::units::{
     Bar, Fraction, Kelvin, KilogramPerSquareMetreSecond, MetrePerSecondSquared, Radian,
@@ -201,7 +202,7 @@ fn warm_land(w: &World) -> usize {
 /// available, mm.
 fn step_pet(available: f64, seconds: f64) -> f64 {
     let air = climate(IceEdge::None).air.partial_pressures();
-    let edge = evaporation_efficiency_at_edge(Pascal(1e5), &air).unwrap();
+    let edge = Edge::at(Pascal(1e5), &air).unwrap();
     potential_mm(
         Kelvin(288.0),
         Pascal(1e5),
@@ -312,8 +313,10 @@ fn vegetation_reads_the_available_energy_of_its_band() {
 }
 
 /// A thin air over a frozen sea (6 hPa, under water's triple point):
-/// 288 K is past `e_s = p_s`, `η` holds its edge value at the frost
-/// point, and the layers are laid.
+/// 288 K is past `e_s = p_s`, `η` and the bulk limit hold their edge
+/// values at the frost point, and the layers are laid. The limit binds
+/// there (`E_e` under `η_e A / L`), so the PET of a step is `E_e` × its
+/// seconds.
 #[test]
 fn a_thin_air_holds_eta_at_the_frost_point() {
     let w = world();
@@ -321,10 +324,20 @@ fn a_thin_air_holds_eta_at_the_frost_point() {
     let mut thin = climate(IceEdge::None);
     thin.pressure = Bar(0.006);
     let l = try_run(&w, &forcing(true, 0.0), &thin, true, &cones, |_, _| None).unwrap();
+    let (m, v) = (material(&l), floats(&l, VEGETATION));
+    let k = (0..m.len()).find(|&k| m[k] == 4 && !w.cold[k]).unwrap();
+    let edge = Edge::at(Pascal::from(thin.pressure), &thin.air.partial_pressures()).unwrap();
+    let seconds = Second::from(Day(365.25 / 12.0)).0;
+    let pet = 12.0 * edge.limit.0 * seconds;
+    let uncapped = edge.efficiency * AVAILABLE / latent_heat(Kelvin(288.0));
+    assert!(edge.limit.0 < uncapped, "the limit binds");
+    let precipitation = 12.0 * 3e-5 * seconds;
+    let swi = summer_warmth(&[288.0 - ZERO_CELSIUS; 12], Day(365.25));
+    let expected = vegetation_cover(precipitation / pet, swi);
     assert!(
-        floats(&l, VEGETATION)
-            .iter()
-            .all(|v| (0.0..=1.0).contains(v))
+        (f64::from(v[k]) - expected).abs() < 1e-6,
+        "{} against {expected}",
+        v[k]
     );
 }
 
@@ -336,7 +349,7 @@ fn polar_extrapolation_of_the_available_energy_is_held_at_zero() {
         pressure: Pascal(1e5),
         air: climate(IceEdge::None).air.partial_pressures(),
         available,
-        edge: 1.0,
+        edge: Edge::at(Pascal(1e5), &climate(IceEdge::None).air.partial_pressures()).unwrap(),
     };
     // Expected: the spec's rule, `A` "read between band centres by
     // `band_value` and held at 0 or more"

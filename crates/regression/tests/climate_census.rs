@@ -7,14 +7,14 @@
 
 use regression::references;
 use science::constants::{JULIAN_YEAR_DAYS, ZERO_CELSIUS};
-use science::energy_balance::moisture::latent_heat;
+use science::energy_balance::moisture::{evaporation_efficiency, evaporation_limit, latent_heat};
 use science::surface::{Material, SnowStep, snow_year, summer_warmth};
-use science::units::{Day, Kelvin, Metre, Second};
+use science::units::{Day, Kelvin, Metre, Pascal, Second};
 use system::ArchetypeId;
 use timeline::{BodyState, Code, SEASON_STEPS, ZONAL_BANDS};
 use world::Values;
 use world::climate::{
-    BAND_WIDTH, Forcing, band_of, coast_factors, halves, koppen, precipitation,
+    BAND_WIDTH, Forcing, band_of, band_value, coast_factors, halves, koppen, precipitation,
     precipitation_fields, seasons, steps, wetness,
 };
 use world::grid::Grid;
@@ -447,12 +447,12 @@ const EARTH_VEGETATED: (f64, f64) = (0.786, 0.736);
 /// surface, 32.67 million km^2 (Wang et al. 2018, Nature Geoscience 11,
 /// 926); `docs/science/surface-layers.md`, "The Earth check".
 const EARTH_ENDORHEIC_SHARE: f64 = 0.2;
-/// Source: Earth's available energy for the PET, 0.500 (the engine's
-/// `AVAILABLE_SHARE`) of the global mean sunlight absorbed at the top of
-/// the atmosphere, 241.6 W m^-2 over 2001-2024 (CERES EBAF-TOA Ed4.2.1,
-/// Loeb et al. 2018), W m^-2: the `A` of study 50's fit (§ 4.2);
+/// Source: Earth's available energy for the PET, 0.579 (the engine's
+/// `AVAILABLE_SHARE` since #937) of the global mean sunlight absorbed at
+/// the top of the atmosphere, 241.6 W m^-2 over 2001-2024 (CERES EBAF-TOA
+/// Ed4.2.1, Loeb et al. 2018), W m^-2: the `A` of study 50's fit (§ 4.2);
 /// `docs/science/surface-layers.md`, "Plants against drought".
-const EARTH_AVAILABLE: f64 = 120.8;
+const EARTH_AVAILABLE: f64 = 139.9;
 /// Definition: the step that ends first after the northern winter
 /// solstice, counting 12 steps from the northern spring equinox (step 9
 /// ends about 10/12 of a year after March, in January).
@@ -536,9 +536,31 @@ fn the_surface_census() {
             // (area, area-weighted cover) of the dry ground above and
             // at or below SWI 35.
             let (mut warm, mut cold) = ((0.0, 0.0), (0.0, 0.0));
+            // Area-weighted land steps where the bulk limit is under
+            // `η A / L`: where it caps the PET.
+            let water = climate.water.as_ref().unwrap();
+            let rows: Vec<[f64; ZONAL_BANDS]> = (0..SEASON_STEPS)
+                .map(|s| std::array::from_fn(|b| water.available(b, s).0))
+                .collect();
+            let (pressure, air) = (
+                Pascal::from(climate.pressure),
+                climate.air.partial_pressures(),
+            );
+            let mut capped = 0.0;
             for k in (0..grid.cell_count()).filter(|&k| sea[k] == 0) {
                 let a = grid.area(k);
                 land += a;
+                for (s, row) in rows.iter().enumerate() {
+                    let t = Kelvin(f64::from(map.at(s, k)));
+                    let available = band_value(row, grid.point(k)[2]).max(0.0);
+                    if let (Some(eta), Some(limit)) = (
+                        evaporation_efficiency(t, pressure, &air),
+                        evaporation_limit(t, pressure, &air),
+                    ) && limit.0 < eta * available / latent_heat(t)
+                    {
+                        capped += a / SEASON_STEPS as f64;
+                    }
+                }
                 let celsius: Vec<f64> = (0..SEASON_STEPS)
                     .map(|s| f64::from(map.at(s, k)) - ZERO_CELSIUS)
                     .collect();
@@ -611,9 +633,12 @@ fn the_surface_census() {
                 depressions / land * 100.0
             );
             println!("  salt, share of land: {:.2} %", salt / land * 100.0);
+            println!(
+                "  land steps whose PET the bulk limit caps: {:.1} %",
+                capped / land * 100.0
+            );
             // The bands are equal in sin(latitude), so equal in area, and
             // the steps equal in length: the plain mean is the global one.
-            let water = climate.water.as_ref().unwrap();
             let available: f64 = (0..ZONAL_BANDS)
                 .flat_map(|b| (0..SEASON_STEPS).map(move |s| (b, s)))
                 .map(|(b, s)| water.available(b, s).0)

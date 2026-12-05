@@ -358,6 +358,34 @@ pub fn evaporation_limit(
     )
 }
 
+/// [`evaporation_limit`] at the edge `e_s = p_s`, where it has no value:
+/// its limit from below, `ρ_a(T_e) V (1 − RH)`, both humidities having
+/// reached `q* = 1` (the skin's past its own boiling, the air's at it),
+/// with `T_e` the edge temperature of [`evaporation_efficiency_at_edge`].
+/// The potential evaporation holds it above `T_e`, as it holds `η_e`: a
+/// choice of the user on 2026-12-05 (study 50), not the engine's `E`,
+/// which stops at `e_s ≥ p_s`. `None` for a pressure that is not finite
+/// or not above 0.
+pub fn evaporation_limit_at_edge(
+    pressure: Pascal,
+    air: &PartialPressures,
+) -> Option<KilogramPerSquareMetreSecond> {
+    if !pressure.0.is_finite() {
+        return None;
+    }
+    let edge = boiling_temperature(pressure).or_else(|| frost_temperature(pressure))?;
+    Some(KilogramPerSquareMetreSecond(
+        dry_air_density(edge, pressure, air) * TRANSFER_VELOCITY * (1.0 - MOIST_RELATIVE_HUMIDITY),
+    ))
+}
+
+/// The density of the dry `air` at `t` under `pressure`, kg m⁻³ (ideal
+/// gas), the `ρ_a` of the bulk limit.
+fn dry_air_density(t: Kelvin, pressure: Pascal, air: &PartialPressures) -> f64 {
+    let dry = PartialPressures { h2o: 0.0, ..*air };
+    pressure.0 * dry.molar_mass() / (MOLAR_GAS_CONSTANT * t.0)
+}
+
 /// [`evaporation_limit`] with its two constants given.
 fn bulk_limit(
     t: Kelvin,
@@ -368,8 +396,7 @@ fn bulk_limit(
 ) -> Option<KilogramPerSquareMetreSecond> {
     let air_q = Saturation::at(t, pressure, air)?.q;
     let surface_q = Saturation::at(Kelvin(t.0 + difference), pressure, air).map_or(1.0, |s| s.q);
-    let dry = PartialPressures { h2o: 0.0, ..*air };
-    let density = pressure.0 * dry.molar_mass() / (MOLAR_GAS_CONSTANT * t.0);
+    let density = dry_air_density(t, pressure, air);
     Some(KilogramPerSquareMetreSecond(
         density * velocity * (surface_q - MOIST_RELATIVE_HUMIDITY * air_q),
     ))

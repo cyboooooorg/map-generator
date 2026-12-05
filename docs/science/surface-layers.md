@@ -232,7 +232,8 @@ engine's own evaporation law
 Roe, Armour & Feldl 2018, Eqs. 10–13), at each cell and season step:
 
 $$
-PET = \sum_{\text{12 steps}} \eta(T, p_s)\,\frac{A}{L(T)}\,\Delta t,
+PET = \sum_{\text{12 steps}} \min\!\Big(\eta(T, p_s)\,\frac{A}{L(T)},\;
+E_{max}(T)\Big)\,\Delta t,
 \qquad \eta = \frac{1}{1 + \beta_0},\quad
 \beta_0 = \frac{c_p}{\alpha L q^*}
 $$
@@ -245,6 +246,20 @@ at the surface that the timeline publishes per band and step
 $\eta A$ is already a Penman-type potential: $A$ carries Siler's wind
 term $\kappa$, so no Priestley–Taylor factor goes on top (issue 933).
 1 kg m⁻² of water is 1 mm.
+
+**The cap.** $E_{max}$ is the bulk formula of the wind,
+$\rho_a V [q^*(T + \Delta T) - RH\,q^*(T)]$ (Siler, Roe, Armour &
+Feldl 2018, Eq. 2; `evaporation_limit`), the limit the water cycle puts
+on its own $E$ since issue 937 ([The evaporation limit at low
+pressure](precipitation.md#the-evaporation-limit-at-low-pressure)): the
+same function and constants, so the map's PET and the engine's $E$ take
+the same `min`. It binds where the air is cold for its $A$, on Earth
+too: at 1 atm of Earth's dry air, $E_{max}$ is under $\eta A / L$ up to
+261 K at $A$ = 50 W m⁻², 283.5 K at 100 and 301.5 K at 200 (never at
+10); at 600 Pa, up to the frost point from $A$ = 50 W m⁻². In the last
+kelvin under the edge $T_e$ (below) it falls with $T$, as $RH\,q^*(T)$
+nears 1: 1.61 then 1.21 mm a day at 600 Pa, the bulk formula's own
+shape.
 
 **Why not Thornthwaite.** The map first used Thornthwaite's (1948)
 temperature formula with Willmott et al.'s (1985) hot branch. That
@@ -268,12 +283,18 @@ c_p / (\alpha L))$ with $\alpha$, $L$, $c_p$ at $T_e$ ($L$ of
 sublimation on the frost branch): about 0.9877 at 1 atm of Earth's dry
 air, the closed form with IAPWS's slope of the saturation curve at the
 normal boiling point. Above $T_e$, $\eta$ holds $\eta_e$ and $L$ stays
-$L(T)$, so PET is continuous. This rule is a choice made by the main
+$L(T)$. This rule is a choice made by the main
 session on 2026-12-04, not a decision of the user (study 50, decision
-11), and it departs from the engine's own $E$, which stops at $e_s \ge
-p_s$ (study 44, O6): a thin air over a frozen sea still has a PET. It is
-computed once per world. Only a step temperature that is not finite is
-an error (`world.surface.not-finite`).
+11). $E_{max}$ has no value above $T_e$ either: it holds its edge value
+$E_e = \rho_a(T_e)\,V\,(1 - RH)$, its limit from below (both
+humidities reach $q^* = 1$; `evaporation_limit_at_edge`), so PET is
+continuous. Without it PET would jump at $T_e$ wherever the cap binds
+under it: ×2.5 at 600 Pa (1.21 to 3.03 mm a day at $A$ = 100 W m⁻²).
+This rule is the user's decision of 2026-12-05 (study 50). Both rules
+depart from the engine's own $E$, which stops at $e_s \ge p_s$ (study
+44, O6): a thin air over a frozen sea still has a PET. Both edge values
+are computed once per world, as one `Edge`. Only a step temperature
+that is not finite is an error (`world.surface.not-finite`).
 
 **$A$ at the poles.** Poleward of the outermost band centres the
 interpolation extrapolates linearly and can dip below 0 in polar night;

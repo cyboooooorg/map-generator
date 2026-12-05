@@ -1,10 +1,9 @@
 //! The stored surface fields.
 
 use science::constants::{JULIAN_YEAR_DAYS, ZERO_CELSIUS};
-use science::energy_balance::moisture::evaporation_efficiency_at_edge;
 use science::radiation::gases::PartialPressures;
 use science::surface::{
-    Material, SnowStep, potential_mm, snow_year, summer_warmth, vegetation_cover,
+    Edge, Material, SnowStep, potential_mm, snow_year, summer_warmth, vegetation_cover,
 };
 use science::units::{Day, Kelvin, Metre, Pascal, Second, WattPerSquareMetre};
 use timeline::{Code, LiquidKind, SEASON_STEPS, ZONAL_BANDS};
@@ -79,13 +78,13 @@ struct Year {
 
 /// What the potential evaporation of a cell reads of the climate: the
 /// surface pressure, the dry air, the available energy `A` of every band
-/// (W m⁻²) by step, and `η`'s edge value at that pressure and air
-/// ([`evaporation_efficiency_at_edge`]), computed once per world.
+/// (W m⁻²) by step, and the edge values of `η` and of the bulk limit at
+/// that pressure and air ([`Edge`]), computed once per world.
 struct Evaporation {
     pressure: Pascal,
     air: PartialPressures,
     available: Vec<[f64; ZONAL_BANDS]>,
-    edge: f64,
+    edge: Edge,
 }
 
 impl Evaporation {
@@ -191,8 +190,7 @@ pub fn layers(
             let air = climate.air.partial_pressures();
             // A water cycle runs only under air, `p_s > 0` (the system's
             // `water_runs`): no edge means a cycle published without it.
-            let edge =
-                evaporation_efficiency_at_edge(pressure, &air).ok_or(ClimateError::NoWaterCycle)?;
+            let edge = Edge::at(pressure, &air).ok_or(ClimateError::NoWaterCycle)?;
             Some(Evaporation {
                 pressure,
                 air,

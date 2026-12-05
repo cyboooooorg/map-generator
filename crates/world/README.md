@@ -226,14 +226,15 @@ also plants); with one, the material is ice, salt, rock or soil;
 without one, ice inside the ice edge, then rock or regolith. A body
 with no zonal climate stores the liquid only.
 The vegetation's aridity reads the potential evaporation
-`science::surface::potential_mm`, the climate engine's `η A / L` at the
-cell's step temperature, with `A` read between band centres and held at
-0 or more; past the edge `e_s = p_s` (the boiling point, or the frost
-point under water's triple-point pressure) `η` holds its edge value,
-computed once per world. Two notes leave the layers laid:
-`world.surface.no-plants` (a water cycle without plants) and
-`world.surface.no-outlet` (a water cycle with no water sea for the
-rivers). See [the surface layers
+`science::surface::potential_mm`, the climate engine's `η A / L` under
+its bulk limit (the water cycle's `min`) at the cell's step
+temperature, with `A` read between band centres and held at 0 or more;
+past the edge `e_s = p_s` (the boiling point, or the frost point under
+water's triple-point pressure) `η` and the limit hold their edge values
+(`science::surface::Edge`), computed once per world. Two notes leave
+the layers laid: `world.surface.no-plants` (a water cycle without
+plants) and `world.surface.no-outlet` (a water cycle with no water sea
+for the rivers). See [the surface layers
 page](../../docs/science/surface-layers.md#in-the-app).
 
 ## Error codes

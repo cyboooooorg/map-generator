@@ -169,7 +169,7 @@ since each raises the others' shares) and returns the condensate;
 others; `cold_trapped` caps an air's CO₂ and NH₃ at their frost pressures
 (the chain's cold trap); `surface_age`: ages by renewal. Values:
 [planet atmospheres](../../docs/science/planet-atmospheres.md#climate-and-surface-liquid).
-Surface layers: `snowpack`, `evaporation` (`potential_mm`, the PET),
+Surface layers: `snowpack`, `evaporation` (`potential_mm`, the PET; `Edge`),
 `vegetation` (`water_limit`, `cold_limit`), `basin` (`lake_share`,
 `RUNOFF_SHARE`), `material` (`Material`, `YOUNG_LAVA`); see
 [the page](../../docs/science/surface-layers.md).
@@ -263,7 +263,7 @@ fit's range, capped at the pole); `evaporation_efficiency` the Penman share `η`
 `AVAILABLE_SHARE` the share of the absorbed sunlight available to evaporate,
 calibrated on Earth's 80 W m⁻² (0.579); `atmosphere_share` and
 `ocean_transport` the ocean's part of the Hadley transport, whose divergence
-`A` loses (bounded at 0); `evaporation_limit` caps `E` (bulk formula).
+`A` loses (bounded at 0); `evaporation_limit` caps `E` (bulk formula), `..._at_edge`.
 `orography`: the map's rain weights. See [precipitation](../../docs/science/precipitation.md).
 
 `science::energy_balance::spatial`: the map's laws. `lapse_share`

@@ -1495,6 +1495,43 @@ fn air_density(t: f64, p: f64, air: &PartialPressures) -> f64 {
     p * dry.molar_mass() / (MOLAR_GAS_CONSTANT * t)
 }
 
+/// The bulk limit at the edge `e_s = p_s` is its closed form `ρ_a V (1 −
+/// RH)` at the edge temperature (both humidities reach `q* = 1`), the
+/// limit of [`evaporation_limit`] from below on the boiling and the frost
+/// branch, and has no value for a pressure that is not finite.
+#[test]
+fn the_limit_at_the_edge_is_its_limit_from_below() {
+    let boiling = boiling_temperature(Pascal(ONE_ATM))
+        .expect("a boiling point")
+        .0;
+    let frost = frost_temperature(Pascal(FROST_PRESSURE))
+        .expect("a frost point")
+        .0;
+    for (p, t_e) in [(ONE_ATM, boiling), (FROST_PRESSURE, frost)] {
+        let edge = evaporation_limit_at_edge(Pascal(p), &EARTH_DRY_AIR)
+            .expect("an edge")
+            .0;
+        let hand = air_density(t_e, p, &EARTH_DRY_AIR)
+            * TRANSFER_VELOCITY
+            * (1.0 - MOIST_RELATIVE_HUMIDITY);
+        assert!(
+            ((edge - hand) / hand).abs() < 1e-12,
+            "{edge} against {hand}"
+        );
+        let below = evaporation_limit(Kelvin(t_e - JUST_BELOW), Pascal(p), &EARTH_DRY_AIR)
+            .expect("a limit below the edge")
+            .0;
+        assert!(
+            ((below - edge) / edge).abs() <= CONTINUITY,
+            "{below} against {edge} at {p} Pa"
+        );
+    }
+    assert_eq!(
+        evaporation_limit_at_edge(Pascal(f64::NAN), &EARTH_DRY_AIR),
+        None
+    );
+}
+
 /// Source: Large & Yeager 2004, Eqs. 6a–b: `V = C_E U` at the mean wind.
 #[test]
 fn transfer_velocity_is_large_and_yeager() {
