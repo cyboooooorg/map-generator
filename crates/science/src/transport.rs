@@ -7,9 +7,9 @@
 //!
 //! The viscosity of each gas is Chapman-Enskog's with a Lennard-Jones
 //! potential (Svehla 1962, Eq. 1; Svehla's σ and ε/k, his Table I(a)),
-//! with the collision integral of Neufeld, Janzen & Aziz (Poling,
-//! Prausnitz & O'Connell 2001, Eq. 9-4.3); an air's is Wilke's (1950)
-//! mixture (Poling Eqs. 9-5.13 to 9-5.15). The diffusivity of vapour in
+//! with the collision integral of Neufeld, Janzen & Aziz as Poling,
+//! Prausnitz & O'Connell (2001, Eq. 9-4.3) print it; an air's is Wilke's
+//! (1950) mixture (Poling Eqs. 9-5.13 to 9-5.15). The diffusivity of vapour in
 //! N₂ and CO₂ is Burgess's (2024) fit to Hellmann's first-principles
 //! values; O₂ and Ar take N₂'s; CH₄, NH₃ and SO₂ scale a reference by the
 //! ratio of Fuller et al.'s (1966) correlation (Poling Eq. 11-4.4), and
@@ -113,10 +113,11 @@ const H2O_LJ: LennardJones = LennardJones {
 /// K, σ in Å (Poling et al. 2001 print 26.69, Eq. 9-3.9).
 const CHAPMAN_ENSKOG: f64 = 26.693;
 
-/// Source: Neufeld, Janzen & Aziz (1972), the viscosity collision
-/// integral `Ω = A T*^−B + C e^(−D T*) + E e^(−F T*)`, A to F, as Poling
-/// et al. (2001) print it (Eq. 9-4.3), for 0.3 ≤ T* ≤ 100 (average
-/// deviation 0.064 % from the tabulated values).
+/// Source: Poling, Prausnitz & O'Connell (2001), Eq. 9-4.3, Neufeld,
+/// Janzen & Aziz's (1972) viscosity collision integral `Ω = A T*^−B +
+/// C e^(−D T*) + E e^(−F T*)`, A to F, for 0.3 ≤ T* ≤ 100 (average
+/// deviation 0.064 % from the tabulated values); read in Poling, the
+/// 1972 paper not read.
 const NEUFELD: [f64; 6] = [1.16145, 0.14874, 0.52487, 0.77320, 2.16178, 2.43787];
 
 /// Definition: a micropoise is 1e-7 Pa s (1 P = 0.1 Pa s).
@@ -273,14 +274,16 @@ fn fuller_ratio(gas: Gas, reference: Gas) -> f64 {
 
 /// The diffusivity of water vapour in pure `gas` at `t` and `p`, m² s⁻¹:
 /// Burgess's (2024) fit for N₂ (also O₂ and Ar) and CO₂; CH₄ and NH₃ as
-/// N₂'s, SO₂ as CO₂'s, times [`fuller_ratio`] (vapour in vapour, never a
-/// dry air's, as N₂'s too); scaled from 101.325 kPa as 1/p.
+/// N₂'s, SO₂ as CO₂'s, times [`fuller_ratio`]; scaled from 101.325 kPa
+/// as 1/p. Only the dry gases ([`DRY`]) are asked: vapour in vapour has
+/// no value here.
 fn binary_diffusivity(gas: Gas, t: Kelvin, p: Pascal) -> f64 {
     let at_one_atmosphere = match gas {
         Gas::N2 | Gas::O2 | Gas::Ar => burgess(H2O_IN_N2, t.0),
         Gas::Co2 => burgess(H2O_IN_CO2, t.0),
         Gas::So2 => burgess(H2O_IN_CO2, t.0) * fuller_ratio(gas, Gas::Co2),
-        Gas::Ch4 | Gas::Nh3 | Gas::H2o => burgess(H2O_IN_N2, t.0) * fuller_ratio(gas, Gas::N2),
+        Gas::Ch4 | Gas::Nh3 => burgess(H2O_IN_N2, t.0) * fuller_ratio(gas, Gas::N2),
+        Gas::H2o => unreachable!("a dry air holds no vapour: only `DRY` gases reach here"),
     };
     at_one_atmosphere * SQUARE_CENTIMETRE * STANDARD_ATMOSPHERE.0 / p.0
 }
