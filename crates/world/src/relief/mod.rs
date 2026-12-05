@@ -112,16 +112,12 @@ pub fn generate(state: &PlanetState, seed: Seed, grid: &Grid) -> Result<Relief, 
     for ((h, m), c) in height.iter_mut().zip(&ranges).zip(&cones) {
         *h += m + c;
     }
-    // Craters on the sea floor leave nothing: the sea's height before
-    // them tells which.
-    let wet = forcing.ocean_share.is_some_and(|s| s.get() > 0.0);
-    let before = wet.then(|| sea_level(grid, &height, forcing.ocean_share));
     craters::craters(
         grid,
         seed.derive("relief.craters"),
         state,
         &mut height,
-        before,
+        forcing.ocean_share,
     );
     let level = sea_level(grid, &height, forcing.ocean_share);
     for h in &mut height {

@@ -8,7 +8,7 @@
 //! Tier 3: each world takes a few seconds in a release build.
 
 use science::craters::{
-    SATURATION, air_survival, basin_relief, crater_density, depth_km, ring_share, size_share,
+    AIRLESS, SATURATION, air_survival, crater_density, depth_km, ring_share, size_share,
 };
 use science::units::Metre;
 use system::{ArchetypeId, INPUTS_SCHEMA, Inputs, Request, SystemRequest};
@@ -110,7 +110,7 @@ fn airless(state: &PlanetState) -> bool {
         .unwrap()
         .atmosphere
         .as_ref()
-        .is_none_or(|a| a.surface_pressure.value().0 < 1e-4)
+        .is_none_or(|a| a.surface_pressure.value().0 < AIRLESS.0)
 }
 
 fn worlds() -> [World; 3] {
@@ -222,16 +222,7 @@ fn young_craters_are_as_deep_as_pikes() {
             let depth = (rim / rims - floor) / 1000.0;
             let t = w.impacts.transition_km;
             let ring = ring_share(crater.diameter_km, t);
-            let surface = w.state.surface.as_ref().unwrap();
-            let pressure = surface
-                .atmosphere
-                .as_ref()
-                .map_or(0.0, |a| a.surface_pressure.value().0);
-            let share = basin_relief(
-                *w.state.bulk.surface_gravity.value(),
-                pressure < 1e-4,
-                regime(&w.state) == TectonicRegime::Plates,
-            );
+            let share = w.impacts.basin_relief;
             let pike = depth_km(crater.diameter_km, t, w.impacts.complex_depth)
                 * (1.0 + ring * (share - 1.0));
             eprintln!(

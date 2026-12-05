@@ -15,7 +15,7 @@ use science::craters::{
     transition_km,
 };
 use science::habitable::OCEAN_MASS;
-use science::units::{Bar, Gyr, Metre};
+use science::units::{Bar, Fraction, Gyr, Metre};
 use std::f64::consts::{FRAC_PI_2, PI};
 use timeline::{PlanetState, Renewal, Seed, TectonicRegime};
 
@@ -541,13 +541,20 @@ pub fn craters(
     seed: Seed,
     state: &PlanetState,
     height: &mut [f32],
-    sea: Option<f32>,
+    ocean_share: Option<Fraction>,
 ) -> usize {
     let Some(impacts) = Impacts::read(state) else {
         return 0;
     };
     let min_km = MIN_CELLS * impacts.radius_km * FRAC_PI_2 / f64::from(grid.n());
     let field = field(&impacts, seed, min_km);
+    if field.is_empty() {
+        return 0;
+    }
+    // The sea's height before the craters: a sort of every cell, so only
+    // when there is a crater to place.
+    let wet = ocean_share.is_some_and(|s| s.get() > 0.0);
+    let sea = wet.then(|| super::sea_level(grid, height, ocean_share));
     draw(grid, &impacts, &field, height, sea)
 }
 
