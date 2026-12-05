@@ -136,6 +136,8 @@ fn year(
         .map(|s| SnowStep {
             celsius: celsius[s],
             precipitation_mm: f64::from(rain.at(s, k)) * seconds,
+            // No sublimation yet: #979 wires `Sublimation` here.
+            sublimation_mm: 0.0,
             days,
         })
         .collect();

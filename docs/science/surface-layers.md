@@ -185,7 +185,9 @@ about 4 to 6 times higher.
 **Over a step.** The pack's steps have a logistic spread of daily
 temperatures (Bartolini et al. 2011, above), so a step sublimates the
 expectation of $E(T)$ over its days below 0 °C, times its length:
-$\Delta t \int_{-\infty}^{0} E(T)\, p(T)\, dT$. Where the vapour
+$\Delta t \int_{-\infty}^{0} E(T)\, p(T)\, dT$, and the pack's loss
+in the step is its melt plus that sublimation, at most the pack (the
+code's `snow_year`). Where the vapour
 pressure over the ice reaches the surface pressure the ice boils and
 $E$ is unbounded: a step with such days loses its whole pack. The
 integral is taken over the mean ± 22.8 °C, where the logistic leaves a

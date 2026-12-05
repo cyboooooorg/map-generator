@@ -29,10 +29,30 @@ fn year(celsius: f64, precipitation_mm: f64) -> Vec<SnowStep> {
         SnowStep {
             celsius,
             precipitation_mm,
+            sublimation_mm: 0.0,
             days: Day(STEP),
         };
         12
     ]
+}
+
+/// Definition: a cold, dry step of a thin air, −60 °C.
+const THIN_AIR_COLD: f64 = -60.0;
+
+/// Definition: a trace of snow, 0.1 mm a step.
+const TRACE_MM: f64 = 0.1;
+
+/// Definition: a step's sublimation ten times its trace snowfall, 1 mm.
+const SUBLIMATION_MM: f64 = 1.0;
+
+fn sublimating(sublimation_mm: f64) -> Vec<SnowStep> {
+    year(THIN_AIR_COLD, TRACE_MM)
+        .into_iter()
+        .map(|step| SnowStep {
+            sublimation_mm,
+            ..step
+        })
+        .collect()
 }
 
 fn seasons() -> Vec<SnowStep> {
@@ -40,6 +60,7 @@ fn seasons() -> Vec<SnowStep> {
         .map(|k| SnowStep {
             celsius: if k < 6 { WINTER } else { SUMMER },
             precipitation_mm: SEASON_MM,
+            sublimation_mm: 0.0,
             days: Day(STEP),
         })
         .collect()
@@ -126,6 +147,7 @@ fn a_step_that_melts_out_counts_the_snow_over_the_melt() {
     let step = SnowStep {
         celsius: 2.0,
         precipitation_mm: 100.0,
+        sublimation_mm: 0.0,
         days: Day(MONTH),
     };
     let snowfall = 100.0 * snow_share(2.0);
@@ -133,4 +155,21 @@ fn a_step_that_melts_out_counts_the_snow_over_the_melt() {
     assert!(snowfall < potential);
     let y = snow_year(&[step], Day(MONTH));
     assert!((y.snow_days - MONTH * snowfall / potential).abs() < TIGHT);
+}
+
+#[test]
+fn sublimation_beyond_snowfall_leaves_no_ice() {
+    // Without sublimation the trace is perennial: nothing melts at −60 °C.
+    assert!(snow_year(&year(THIN_AIR_COLD, TRACE_MM), Day(YEAR)).perennial);
+    let y = snow_year(&sublimating(SUBLIMATION_MM), Day(YEAR));
+    assert!(!y.perennial);
+    assert!(y.snow_days < YEAR, "{}", y.snow_days);
+}
+
+#[test]
+fn unbounded_sublimation_empties_the_pack() {
+    let y = snow_year(&sublimating(f64::INFINITY), Day(YEAR));
+    assert!(!y.perennial);
+    assert_eq!(y.snow_days, 0.0);
+    assert!(y.pack_end.iter().all(|&p| p == 0.0));
 }
