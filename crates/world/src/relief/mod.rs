@@ -1,7 +1,9 @@
 //! The relief of a body: noise over the sphere, shaped by the spectrum of
 //! the science crate, the plates whose boundaries raise and sink it, and
-//! the continents, mountains and volcanoes built on them.
+//! the continents, mountains and volcanoes built on them, and the impact
+//! craters dug over them.
 
+pub mod craters;
 pub mod noise;
 pub mod passes;
 pub mod plates;
@@ -110,6 +112,13 @@ pub fn generate(state: &PlanetState, seed: Seed, grid: &Grid) -> Result<Relief, 
     for ((h, m), c) in height.iter_mut().zip(&ranges).zip(&cones) {
         *h += m + c;
     }
+    craters::craters(
+        grid,
+        seed.derive("relief.craters"),
+        state,
+        &mut height,
+        forcing.ocean_share,
+    );
     let level = sea_level(grid, &height, forcing.ocean_share);
     for h in &mut height {
         *h -= level;

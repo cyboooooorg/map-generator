@@ -8,6 +8,7 @@
 pub mod balance;
 pub mod classes;
 pub mod constants;
+pub mod craters;
 pub mod dynamo;
 pub mod energy_balance;
 pub mod envelope;

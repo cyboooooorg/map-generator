@@ -1,0 +1,339 @@
+//! Impact craters: how many a surface of a given age holds (the lunar
+//! chronology and the size–frequency distribution, capped at
+//! saturation), the diameter at which they turn complex, their depth
+//! and rim, the onset of peak rings, the share of their relief basins
+//! keep on heavier airless bodies, and the smallest crater an atmosphere
+//! lets through. See `docs/science/impact-craters.md`.
+//!
+//! Ported from the tag `legacy-final` (`craters.rs`, and
+//! `generation.rs` for the crust and the basins' relief), with the
+//! changes decided for #634: the saturation, the complex rim and the
+//! basins' relief follow the constants study (`impact-craters.md`,
+//! Where it departs from the science).
+//!
+//! Diameters are in km and densities in craters per km², the units the
+//! chronology and Pike's fits are published in.
+
+use crate::constants::{MOON_SURFACE_GRAVITY, STANDARD_GRAVITY};
+use crate::units::{Bar, Gyr, MetrePerSecondSquared};
+
+/// Source: Neukum, Ivanov & Hartmann 2001, "Cratering records in the
+/// inner Solar System in relation to the lunar reference system", *Space
+/// Sci. Rev.* 96, 55, doi:10.1023/A:1011989004263, eq. 5: the cumulative
+/// density of lunar craters of 1 km or more on a surface `T` Ga old,
+/// `N(≥1 km) = a (e^{bT} − 1) + c T` per km². The three coefficients.
+pub const NEUKUM_CHRONOLOGY: (f64, f64, f64) = (5.44e-14, 6.93, 8.38e-4);
+
+/// Source: the breaks of the lunar crater size–frequency distribution,
+/// km, and the slope of `N(>D)` below, between and above them: −3.82
+/// below 1.4 km, −1.80 from 1.4 to 64 km, −2.2 above (Hartmann 2005,
+/// "Martian cratering 8: Isochron refinement and the chronology of
+/// Mars", *Icarus* 174, 294, doi:10.1016/j.icarus.2004.11.023, as given
+/// on his PSI isochron page).
+pub const SIZE_BREAKS_KM: (f64, f64) = (1.4, 64.0);
+/// Source: see [`SIZE_BREAKS_KM`].
+pub const SIZE_SLOPES: (f64, f64, f64) = (3.82, 1.80, 2.2);
+
+/// Source: the empirical equilibrium of the lunar highlands, Hartmann
+/// 1984 (*Icarus* 60, 56), `n = 0.0064 r^-1.83` per m², as quoted by
+/// Minton et al. 2019 (*Icarus* 326, 63, arXiv:1902.07746, § 1.1):
+/// 0.148 as `c` of `N(>D) = c D⁻²` at 60 km, the smallest crater the
+/// world grid draws (0.16 at 100 km). About a tenth of Gault's
+/// geometric saturation, 1.54 D⁻² (Gault 1970, via Minton et al.), within
+/// his 1 to 10 %. Hartmann 1984 itself was not read. Legacy's 0.115,
+/// "a tenth of 1.15", took a single-size packing count for Gault's.
+pub const SATURATION: f64 = 0.15;
+
+/// Source: the Moon's simple-to-complex transition, 15 km (Pike 1980,
+/// USGS Prof. Paper 1046-C, the mean of three transition centres;
+/// Melosh & Ivanov 1999, *Annu. Rev. Earth Planet. Sci.* 27, 385,
+/// doi:10.1146/annurev.earth.27.1.385).
+pub const MOON_TRANSITION_KM: f64 = 15.0;
+
+/// Source: Pike 1980 (USGS Prof. Paper 1046-C, eqs. 1 and 3): fresh
+/// simple lunar craters are `0.196 D^1.010`, about 0.2 D, deep from rim
+/// crest to floor, with a rim `0.036 D` high.
+pub const SIMPLE_DEPTH: f64 = 0.2;
+/// Source: see [`SIMPLE_DEPTH`].
+pub const SIMPLE_RIM: f64 = 0.036;
+
+/// Source: complex lunar craters are `d = 1.044 D^0.301` km deep (Pike
+/// 1977, as quoted by Feoktistova & Ipatov 2021, doi:10.1007/s11038-021-
+/// 09538-y; the exponent read in Pike 1980's regression table), 4.2 km
+/// at 100 km: `(1.044, 0.301)`.
+pub const PIKE_COMPLEX_DEPTH: (f64, f64) = (1.044, 0.301);
+
+/// Source: complex lunar craters have a rim `0.236 D^0.399` km high
+/// (Pike 1980, USGS Prof. Paper 1046-C, eq. 4 and its regression
+/// table): `(0.236, 0.399)`. It meets [`SIMPLE_RIM`]'s line at 22.8 km
+/// (Pike: "about 21 km"), 1.52 lunar transitions, where [`rim`] joins
+/// the two. Legacy joined them at the transition, 20 to 25 % low.
+pub const PIKE_COMPLEX_RIM: (f64, f64) = (0.236, 0.399);
+
+/// Source: the onset of peak rings on the Moon, km: protobasins (a ring
+/// and a peak) from 137 km, peak-ring basins from 207 km (Baker et al.
+/// 2011, *Icarus* 214, 377, doi:10.1016/j.icarus.2011.05.030), scaled
+/// with the transition, which also goes as `1/g` (Melosh & Ivanov 1999).
+pub const RING_ONSET_KM: (f64, f64) = (137.0, 207.0);
+
+/// Source: the coefficient of O'Keefe & Ahrens 1993 (*JGR* 98, 17011,
+/// doi:10.1029/93JE01330, abstract): "the diameter for this transition
+/// to occur is given by D_t = 9.0 Y/ρg" for a crust of effective
+/// strength `Y` and density `ρ`. Not verified in the paper: its 1992
+/// preprint writes 8.6.
+pub const STRENGTH_TRANSITION: f64 = 9.0;
+
+/// Definition: the density of a rock crust, kg/m³: 2.8 g/cm³, the
+/// typical crust of `docs/science/mountains-and-gravity.md` (Isostasy).
+/// Only `Y / ρ` sets the transition, so [`ROCK_STRENGTH`] absorbs it.
+pub const ROCK_DENSITY: f64 = 2800.0;
+
+/// Calibration: the effective strength of a dry rock crust, Pa, in
+/// [`STRENGTH_TRANSITION`]'s law. No published strength matches it
+/// (Melosh & Ivanov 1999 give an effective "few bars"): it is the
+/// strength that puts the measured transitions where they are, Earth's
+/// 9.8 m/s² at 4.1 km, at the top of its 2 to 4 km (Dence 1972; Osinski
+/// et al. 2022 about 3 km; 3 to 5 km for Melosh & Ivanov 1999), Mercury's 3.70 m/s² at 10.9 km within 10 to
+/// 12 km (Barnouin et al. 2012, *Icarus* 219, 414,
+/// doi:10.1016/j.icarus.2012.02.029). Earth's 3 km would take 9.2 MPa
+/// and put Mercury at 8.0 km. It leaves the Moon at 24.8 km, against
+/// its 15.
+pub const ROCK_STRENGTH: f64 = 12.5e6;
+
+/// Calibration: how much weaker a crust rich in volatiles is than dry
+/// rock. Barnouin et al. 2012 give Mercury's and Mars's transitions a
+/// factor of 1.5 (Garvin & Frawley 1998) to 2 apart at nearly the same
+/// gravity, Mars's crust being "richer in volatiles"; the low end puts
+/// Mars at 7.2 km, within its 7 to 8 km. The range is sourced, the
+/// choice of its low end and its use for every wet crust are not.
+pub const WET_ROCK_WEAKENING: f64 = 1.5;
+
+/// Source: the density of ice Ih at 0 °C, 917 kg/m³ (CRC Handbook of
+/// Chemistry and Physics, 61st edition, 1981, F-1).
+pub const ICE_DENSITY: f64 = 917.0;
+
+/// Calibration: the effective strength of an ice crust, Pa, so that a
+/// body of Ganymede's gravity (1.43 m/s²) turns complex at 2.5 km,
+/// within the 2 to 3 km secondary sources give it (Schenk 1991 not
+/// read; Barnouin et al. 2012 give the icy satellites' "small values of
+/// Dt" only in a figure).
+pub const ICE_STRENGTH: f64 = 0.37e6;
+
+/// Calibration: the depth of an icy crust's complex craters against
+/// rock's: Ganymede's are about 1.1 km deep at 26 km (Schenk 2002,
+/// *Nature* 417, 419, doi:10.1038/417419a), where Pike's lunar law gives
+/// 2.8 km at nearly the same gravity. Its simple craters keep rock's
+/// bowl: Schenk gives their depth only in a figure.
+pub const ICE_COMPLEX_DEPTH: f64 = 0.4;
+
+/// Calibration: the exponent of the relief basins keep on an airless
+/// body without plates against the Moon's, `(g_moon / g)^n`
+/// ([`basin_relief`]). Baker et al. 2012 (LPSC 43, abstract 1238, NTRS
+/// 20120009918) fit peak-ring basin depths on Mercury and the Moon:
+/// their ratio is 0.67 at 100 km, an exponent of 0.48 for the two
+/// gravities, falling to none near 300 km (the lunar fit's R² is 0.37).
+/// Legacy's 1.2 fitted the whole relief of Mercury against a Moon
+/// analogue of 2.03 m/s², not the basins.
+pub const BASIN_RELIEF_EXPONENT: f64 = 0.5;
+
+/// Source: Mercury's surface gravity, 3.70 m/s² (NASA Mercury fact
+/// sheet): the heaviest body [`basin_relief`] is calibrated on; heavier
+/// ones keep Mercury's share.
+pub const MERCURY_GRAVITY: MetrePerSecondSquared = MetrePerSecondSquared(3.70);
+
+/// Definition: below this surface pressure a body is airless for
+/// [`basin_relief`] (legacy's `AIRLESS_BAR`, "no sky, no clouds").
+pub const AIRLESS: Bar = Bar(1e-4);
+
+/// Calibration: the smallest crater Earth's air lets through, km;
+/// [`air_screen`] scales it with the air's column. Fitted on Venus: it
+/// gives 3.2 km under Venus's column, against the 2 to 3 km where its
+/// craters stop, and fades out by 32 km, against the 25 to 32 km where
+/// its crater curve turns down (Herrick & Phillips 1994; Bland &
+/// Artemieva 2006, *Meteorit. Planet. Sci.* 41, 607,
+/// doi:10.1111/j.1945-5100.2006.tb00485.x). It underestimates Titan's
+/// deficit about 3.5 times (Wood et al. 2010).
+pub const AIR_FILTER_KM: f64 = 0.1;
+
+/// Calibration: the exponent of the air column in [`air_screen`],
+/// fitted on Venus with [`AIR_FILTER_KM`]; the physics (the air swept
+/// against the impactor's mass) gives 0.5 to 1.
+pub const AIR_FILTER_EXPONENT: f64 = 0.75;
+
+/// Calibration: how far past [`air_screen`] the air still thins
+/// craters: none below it, all from this many times it, a smoothstep
+/// between. Venus and Titan both put the fade's end about ten times its
+/// start.
+pub const AIR_FADE: f64 = 10.0;
+
+/// What a crust is made of, as its craters feel it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Crust {
+    /// Dry rock, or crust recycled by plates (Mercury, Venus, Earth).
+    DryRock,
+    /// Rock rich in volatiles under a stagnant lid, weaker (Mars).
+    WetRock,
+    /// An ice shell (Ganymede).
+    Ice,
+}
+
+/// Calibration: the Earth oceans of water ([`crate::habitable::OCEAN_MASS`])
+/// over which a body without plates and without a runaway has a crust
+/// rich in volatiles ([`Crust::WetRock`]). No source: Mars's polar
+/// deposits and ground ice, about 0.004 oceans (Carr & Head 2015), lie
+/// above it, Mercury's none below it.
+pub const WET_CRUST_MIN_OCEANS: f64 = 1e-3;
+
+/// The crust of a body: ice under an ice lid, wet rock without plates
+/// and without a runaway with more than [`WET_CRUST_MIN_OCEANS`] of
+/// water, dry rock otherwise.
+pub fn crust(ice_lid: bool, plates: bool, runaway: bool, oceans: f64) -> Crust {
+    if ice_lid {
+        Crust::Ice
+    } else if !plates && !runaway && oceans > WET_CRUST_MIN_OCEANS {
+        Crust::WetRock
+    } else {
+        Crust::DryRock
+    }
+}
+
+/// The cumulative density of craters of 1 km or more on a lunar surface
+/// `age` old, per km² ([`NEUKUM_CHRONOLOGY`]): 0.063 at 4 Ga.
+pub fn crater_density(age: Gyr) -> f64 {
+    let (a, b, c) = NEUKUM_CHRONOLOGY;
+    a * ((b * age.0).exp() - 1.0) + c * age.0
+}
+
+/// The age at which a surface `surface` old had formed `1 − fraction`
+/// of its craters: the crater at `fraction` of the count, counting from
+/// the youngest. The inverse of [`crater_density`], by bisection.
+pub fn age_at(fraction: f64, surface: Gyr) -> Gyr {
+    let target = fraction * crater_density(surface);
+    let (mut lo, mut hi) = (0.0, surface.0);
+    for _ in 0..40 {
+        let mid = 0.5 * (lo + hi);
+        if crater_density(Gyr(mid)) < target {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    Gyr(0.5 * (lo + hi))
+}
+
+/// `N(>D) / N(>1 km)` for a diameter `d` km: [`SIZE_SLOPES`]'s piecewise
+/// power law, continuous at its breaks.
+pub fn size_share(d: f64) -> f64 {
+    let (small, large) = SIZE_BREAKS_KM;
+    let (s0, s1, s2) = SIZE_SLOPES;
+    if d < small {
+        d.powf(-s0)
+    } else if d < large {
+        small.powf(-s0) * (d / small).powf(-s1)
+    } else {
+        small.powf(-s0) * (large / small).powf(-s1) * (d / large).powf(-s2)
+    }
+}
+
+/// The most craters of `[d, 2d)` km a surface keeps, per km²: the octave
+/// of [`SATURATION`]'s `c D⁻²`, `c (d⁻² − (2d)⁻²) = 0.75 c / d²`.
+pub fn saturated_octave(d: f64) -> f64 {
+    0.75 * SATURATION / (d * d)
+}
+
+/// The simple-to-complex transition diameter, km, of a crust `crust`
+/// under gravity `gravity`: `9.0 Y / (ρ g)` ([`STRENGTH_TRANSITION`]).
+pub fn transition_km(crust: Crust, gravity: MetrePerSecondSquared) -> f64 {
+    let (strength, density) = match crust {
+        Crust::DryRock => (ROCK_STRENGTH, ROCK_DENSITY),
+        Crust::WetRock => (ROCK_STRENGTH / WET_ROCK_WEAKENING, ROCK_DENSITY),
+        Crust::Ice => (ICE_STRENGTH, ICE_DENSITY),
+    };
+    STRENGTH_TRANSITION * strength / (density * gravity.0) / 1000.0
+}
+
+/// Depth from rim crest to floor of a fresh crater `d` km wide, km, over
+/// a transition of `transition` km: Pike's simple `0.2 D` below it, his
+/// complex law written in transitions above, `1.044 × 15^0.301 / 15 × D_t
+/// × (D / D_t)^0.301` (so that other gravities scale it with the
+/// transition), times `complex_share` (less on ice). The two fits do not
+/// meet at the transition (3.0 and 2.4 km at 15 km on the Moon): the
+/// depth passes from one to the other between 1 and 1.5 transitions.
+pub fn depth_km(d: f64, transition: f64, complex_share: f64) -> f64 {
+    let (k, e) = PIKE_COMPLEX_DEPTH;
+    let per_transition = k * MOON_TRANSITION_KM.powf(e) / MOON_TRANSITION_KM;
+    let simple = SIMPLE_DEPTH * d;
+    let complex = complex_share * per_transition * transition * (d / transition).powf(e);
+    simple + smoothstep(1.0, 1.5, d / transition) * (complex - simple)
+}
+
+/// Where Pike's two rim fits meet, in lunar transitions: `(0.236 /
+/// 0.036)^(1 / (1 − 0.399)) / 15`, 1.52.
+pub fn rim_onset() -> f64 {
+    let (k, e) = PIKE_COMPLEX_RIM;
+    (k / SIMPLE_RIM).powf(1.0 / (1.0 - e)) / MOON_TRANSITION_KM
+}
+
+/// Rim height of a fresh crater `d` km wide, km, over a transition of
+/// `transition` km: `0.036 D` up to [`rim_onset`] transitions, Pike's
+/// complex `D^0.399` beyond, joined there: Pike's own fits on the Moon.
+pub fn rim_km(d: f64, transition: f64) -> f64 {
+    let onset = rim_onset() * transition;
+    if d < onset {
+        SIMPLE_RIM * d
+    } else {
+        SIMPLE_RIM * onset * (d / onset).powf(PIKE_COMPLEX_RIM.1)
+    }
+}
+
+/// How far a crater `d` km wide is into the peak-ring basins, over a
+/// transition of `transition` km: 0 below the protobasins, 1 from the
+/// peak-ring basins, a smoothstep between ([`RING_ONSET_KM`]).
+pub fn ring_share(d: f64, transition: f64) -> f64 {
+    let scale = transition / MOON_TRANSITION_KM;
+    smoothstep(RING_ONSET_KM.0 * scale, RING_ONSET_KM.1 * scale, d)
+}
+
+/// The share of their relief basins keep on a body under gravity
+/// `gravity`, against the Moon's: `(g_moon / g)^n` on an airless body
+/// without plates ([`BASIN_RELIEF_EXPONENT`]), `g` held between the
+/// Moon's and Mercury's; 1 elsewhere. Infilling and the faster viscous
+/// relaxation of a heavier body lower its basins; on a body with air or
+/// plates, the rest of its relief has no lunar reference.
+pub fn basin_relief(gravity: MetrePerSecondSquared, airless: bool, plates: bool) -> f64 {
+    if !airless || plates {
+        return 1.0;
+    }
+    let g = gravity.0.clamp(MOON_SURFACE_GRAVITY.0, MERCURY_GRAVITY.0);
+    (MOON_SURFACE_GRAVITY.0 / g).powf(BASIN_RELIEF_EXPONENT)
+}
+
+/// The smallest crater an atmosphere of surface pressure `pressure`
+/// under gravity `gravity` lets through, km: [`AIR_FILTER_KM`] times its
+/// column `P / g` against Earth's (1 bar under standard gravity) to the
+/// power [`AIR_FILTER_EXPONENT`]. The column, not the pressure, stops an
+/// impactor: the air it sweeps outweighs it.
+pub fn air_screen(pressure: Bar, gravity: MetrePerSecondSquared) -> f64 {
+    let column = pressure.0.max(0.0) / (gravity.0 / STANDARD_GRAVITY.0).max(1e-3);
+    AIR_FILTER_KM * column.powf(AIR_FILTER_EXPONENT)
+}
+
+/// The share of craters `d` km wide that survive the air of screen
+/// `screen` km ([`air_screen`]): none below it, all from [`AIR_FADE`]
+/// times it.
+pub fn air_survival(d: f64, screen: f64) -> f64 {
+    if screen <= 0.0 {
+        return 1.0;
+    }
+    smoothstep(screen, AIR_FADE * screen, d)
+}
+
+/// `3t² − 2t³` of `x` between `lo` and `hi`, clamped to `[0, 1]`.
+pub fn smoothstep(lo: f64, hi: f64, x: f64) -> f64 {
+    let t = ((x - lo) / (hi - lo)).clamp(0.0, 1.0);
+    t * t * (3.0 - 2.0 * t)
+}
+
+#[cfg(test)]
+#[path = "craters_tests.rs"]
+mod tests;

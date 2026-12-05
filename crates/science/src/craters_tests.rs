@@ -1,0 +1,162 @@
+use super::*;
+
+/// Source: NASA Planetary Fact Sheets, surface gravity, m/s².
+const EARTH: MetrePerSecondSquared = MetrePerSecondSquared(9.80);
+/// Source: see [`EARTH`].
+const MARS: MetrePerSecondSquared = MetrePerSecondSquared(3.71);
+/// Source: see [`EARTH`].
+const MERCURY: MetrePerSecondSquared = MetrePerSecondSquared(3.70);
+/// Source: see [`EARTH`].
+const VENUS: MetrePerSecondSquared = MetrePerSecondSquared(8.87);
+/// Source: Ganymede's surface gravity, 1.43 m/s² (NASA Jovian satellite
+/// fact sheet).
+const GANYMEDE: MetrePerSecondSquared = MetrePerSecondSquared(1.43);
+/// Source: Titan's surface gravity, 1.35 m/s², and pressure, 1.5 bar
+/// (Huygens, Fulchignoni et al. 2005).
+const TITAN: MetrePerSecondSquared = MetrePerSecondSquared(1.35);
+
+#[test]
+fn the_chronology_matches_the_lunar_highlands() {
+    // Neukum et al. 2001: about 0.063 craters of 1 km per km² at 4 Ga,
+    // a constant flux over the last 3 Ga.
+    assert!((crater_density(Gyr(4.0)) - 0.063).abs() < 0.002);
+    assert!((crater_density(Gyr(1.0)) - 8.38e-4).abs() < 1e-5);
+    assert_eq!(crater_density(Gyr(0.0)), 0.0);
+}
+
+#[test]
+fn ages_invert_the_chronology() {
+    for f in [0.1, 0.5, 0.9] {
+        let a = age_at(f, Gyr(4.0));
+        let back = crater_density(a) / crater_density(Gyr(4.0));
+        assert!((back - f).abs() < 1e-6, "{f}: {back}");
+    }
+    // Most craters of an old surface are old.
+    assert!(age_at(0.5, Gyr(4.0)).0 > 3.8);
+}
+
+#[test]
+fn sizes_follow_hartmanns_piecewise_slopes() {
+    assert_eq!(size_share(1.0), 1.0);
+    let slope = |a: f64, b: f64| (size_share(a) / size_share(b)).ln() / (b / a).ln();
+    assert!((slope(0.25, 0.5) - 3.82).abs() < 1e-9);
+    assert!((slope(2.0, 32.0) - 1.80).abs() < 1e-9);
+    assert!((slope(100.0, 400.0) - 2.2).abs() < 1e-9);
+    for b in [1.4, 64.0] {
+        assert!((size_share(b * (1.0 - 1e-9)) / size_share(b) - 1.0).abs() < 1e-6);
+    }
+}
+
+/// Definition: the radius of a 60 km crater, m, Hartmann's `r`.
+const HALF_OF_SIXTY_KM_IN_M: f64 = 30_000.0;
+
+#[test]
+fn saturation_is_hartmanns_highlands_line_at_sixty_km() {
+    // Hartmann 1984 via Minton et al. 2019: n = 0.0064 r^-1.83 per m²,
+    // r in m, read as c of N(>D) = c D⁻² at 60 km.
+    let c = 0.0064 * HALF_OF_SIXTY_KM_IN_M.powf(-1.83) * 1e6 * 60.0_f64.powi(2);
+    assert!((c - SATURATION).abs() < 0.005, "{c}");
+    // A tenth of Gault's geometric saturation, 1.54 D⁻².
+    assert!((SATURATION / 1.54 - 0.1).abs() < 0.01);
+    assert!((saturated_octave(10.0) - 0.75 * SATURATION / 100.0).abs() < 1e-15);
+}
+
+#[test]
+fn transitions_fall_in_their_measured_ranges() {
+    let t = transition_km;
+    // Earth 2 to 4 km (Dence 1972), up to 5 for Melosh & Ivanov 1999.
+    let earth = t(Crust::DryRock, EARTH);
+    assert!((2.0..=4.5).contains(&earth), "earth {earth}");
+    // Mercury 10 to 12 km (Barnouin et al. 2012).
+    let mercury = t(Crust::DryRock, MERCURY);
+    assert!((10.0..=12.0).contains(&mercury), "mercury {mercury}");
+    // Mars 7 to 8 km (Garvin & Frawley, via Barnouin et al. 2012).
+    let mars = t(Crust::WetRock, MARS);
+    assert!((7.0..=8.0).contains(&mars), "mars {mars}");
+    // Ganymede 2 to 3 km (secondary sources).
+    let ganymede = t(Crust::Ice, GANYMEDE);
+    assert!((2.0..=3.0).contains(&ganymede), "ganymede {ganymede}");
+    // The law goes as 1/g.
+    let ratio = t(Crust::DryRock, VENUS) / t(Crust::DryRock, EARTH);
+    assert!((ratio - EARTH.0 / VENUS.0).abs() < 1e-12);
+}
+
+#[test]
+fn depths_follow_pike() {
+    // Simple: 0.2 D. Complex: 4.2 km at 100 km on the Moon.
+    assert!((depth_km(10.0, MOON_TRANSITION_KM, 1.0) - 2.0).abs() < 1e-12);
+    let hundred = depth_km(100.0, MOON_TRANSITION_KM, 1.0);
+    assert!(
+        (hundred - 1.044 * 100.0_f64.powf(0.301)).abs() < 1e-9,
+        "{hundred}"
+    );
+    assert!((hundred - 4.2).abs() < 0.05, "{hundred}");
+    // Ice keeps rock's bowl and 0.4 of its complex depth.
+    assert_eq!(depth_km(1.0, 2.5, ICE_COMPLEX_DEPTH), 0.2);
+    let ice = depth_km(26.0, 2.5, ICE_COMPLEX_DEPTH) / depth_km(26.0, 2.5, 1.0);
+    assert!((ice - ICE_COMPLEX_DEPTH).abs() < 1e-12);
+}
+
+#[test]
+fn rims_follow_pikes_two_fits_on_the_moon() {
+    let t = MOON_TRANSITION_KM;
+    assert!((rim_km(10.0, t) - 0.36).abs() < 1e-12);
+    for d in [30.0, 100.0, 300.0] {
+        let pike = 0.236 * f64::powf(d, 0.399);
+        assert!((rim_km(d, t) / pike - 1.0).abs() < 1e-9, "{d}");
+    }
+    // Continuous where the fits meet, about 1.5 transitions.
+    let onset = rim_onset() * t;
+    assert!((22.0..24.0).contains(&onset), "{onset}");
+    assert!((rim_km(onset * (1.0 - 1e-9), t) / rim_km(onset, t) - 1.0).abs() < 1e-6);
+}
+
+#[test]
+fn rings_start_at_bakers_basins() {
+    let t = MOON_TRANSITION_KM;
+    assert_eq!(ring_share(130.0, t), 0.0);
+    assert!(ring_share(160.0, t) > 0.0 && ring_share(160.0, t) < 1.0);
+    assert_eq!(ring_share(210.0, t), 1.0);
+    // Scaled with the transition.
+    assert_eq!(ring_share(210.0 / 2.0, t / 2.0), 1.0);
+}
+
+#[test]
+fn basins_keep_bakers_share_on_mercury() {
+    // Baker et al. 2012: Mercury's basins 0.67 as deep as the Moon's at
+    // 100 km.
+    let mercury = basin_relief(MERCURY, true, false);
+    assert!((mercury - 0.67).abs() < 0.02, "{mercury}");
+    assert_eq!(basin_relief(MOON_SURFACE_GRAVITY, true, false), 1.0);
+    // Held at Mercury's share above its gravity, 1 with air or plates.
+    assert_eq!(basin_relief(EARTH, true, false), mercury);
+    assert_eq!(basin_relief(MERCURY, false, false), 1.0);
+    assert_eq!(basin_relief(MERCURY, true, true), 1.0);
+}
+
+#[test]
+fn the_air_screens_by_its_column() {
+    let earth = air_screen(Bar(1.0), STANDARD_GRAVITY);
+    assert!((earth - AIR_FILTER_KM).abs() < 1e-12);
+    // Venus's craters stop at 2 to 3 km, its curve turns down by 25 to
+    // 32 km.
+    let venus = air_screen(Bar(92.0), VENUS);
+    assert!((2.9..3.4).contains(&venus), "{venus}");
+    assert!((25.0..=34.0).contains(&(AIR_FADE * venus)));
+    let titan = air_screen(Bar(1.5), TITAN);
+    assert!((0.5..0.7).contains(&titan), "{titan}");
+    assert_eq!(air_screen(Bar(0.0), MERCURY), 0.0);
+    assert_eq!(air_survival(1.0, 0.0), 1.0);
+    assert_eq!(air_survival(2.0, venus), 0.0);
+    assert_eq!(air_survival(40.0, venus), 1.0);
+}
+
+#[test]
+fn the_crust_follows_the_lid_the_plates_and_the_water() {
+    assert_eq!(crust(true, false, false, 0.0), Crust::Ice);
+    // Mars keeps about 0.004 oceans under a stagnant lid; Mercury none.
+    assert_eq!(crust(false, false, false, 0.004), Crust::WetRock);
+    assert_eq!(crust(false, false, false, 0.0), Crust::DryRock);
+    assert_eq!(crust(false, true, false, 1.0), Crust::DryRock);
+    assert_eq!(crust(false, false, true, 1.0), Crust::DryRock);
+}

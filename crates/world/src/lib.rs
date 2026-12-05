@@ -32,8 +32,9 @@ use timeline::EngineVersion;
 /// #798); 7 stores the seasonal statistics (the summer half, the warm
 /// season, the precipitation of each half) and the Köppen-Geiger class
 /// (#861); 8 stores the surface layers: the sea's liquid, the snow
-/// season, the material and the vegetation (W4b, #862).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(8);
+/// season, the material and the vegetation (W4b, #862); 9 adds the
+/// impact craters to the relief (#634).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(9);
 
 pub use build::{BuildError, build};
 pub use error::WorldError;
