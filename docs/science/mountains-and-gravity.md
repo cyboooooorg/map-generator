@@ -52,7 +52,9 @@ mean radius of 6,051.84 km (Ford & Pettengill 1992).
 
 The whole range of heights, from the deepest point to the highest, follows
 gravity only loosely: it spans 30 km on Mars, 20.4 km on Earth (sea floors
-included), 13 km on Venus and the Moon, and only 7 km on Mercury, whose
+included), 13 km on Venus, 19.9 km on the Moon (LOLA, Smith et al. 2010;
+the NASA fact sheet's 13 km has no traceable source), and only 7 km on
+Mercury, whose
 gravity equals Mars's (NASA fact sheets). Gravity sets a ceiling; whether a
 world comes near it depends on what builds its relief.
 
@@ -372,7 +374,13 @@ flowchart LR
    complex craters shallower the more degraded, mostly from infilling) and
    their long-wavelength relief relaxes faster under a stronger gravity,
    while fresh complex craters keep Pike's depths. The exponent is fitted
-   on Mercury's 9.85 km (Becker et al. 2016): `mercury-like` on a surface
+   on Mercury's 9.85 km (the range of its northern hemisphere, Zuber et al.
+   2012; 9.86 km globally in Becker et al. 2016) against the Moon's: with
+   the analogue's gravity, 1.2 needs LOLA's 19.9 km for the Moon (1.17),
+   not the 13 km the cap is set on. The rewrite does not port the cap; its
+   basins keep $(1.62\ \mathrm{m/s^2}/g)^{0.5}$ of their relief, from
+   Baker et al.'s basin depths (see [How do impact craters form and
+   fade?](impact-craters.md)): `mercury-like` on a surface
    4 Ga old or more spans 9.6–11.3 km at 256 × 128 (19.7–22.7 km with the
    Moon's relief), and a heavier airless dry world keeps Mercury's share
    rather than the `1/g` that would flatten it. A heat-pipe body (Io) is
@@ -597,7 +605,8 @@ without it is 24-29 % at 350 km).
 - **Small bodies rest on weak numbers.** The 8 % comes from one figure,
   Vesta's mound, in an EGU abstract that is not peer-reviewed. The 9 km cap
   of airless bodies without plates is a calibration on the Moon's 13 km
-  span (it gives a Moon-sized moon 15.7 km with its craters), and the 0.4 of ice
+  span, the NASA fact sheet's (LOLA measures 19.9 km, Smith et al. 2010):
+  it gives a Moon-sized moon 15.7 km with its craters. The 0.4 of ice
   extrapolates one crater depth ratio to all relief (1.1 km on Ganymede
   against 2.8 km on the Moon at 26 km across; Schenk 2002, see [How do
   impact craters form and fade?](impact-craters.md)).
@@ -735,6 +744,14 @@ without it is 24-29 % at 350 km).
 27. Relief study of the rewrite, 2026-11-22:
     [`docs/superpowers/studies/2026-11-22-relief/`](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/studies/2026-11-22-relief/README.md),
     with its retained values, its scripts and its calibration list.
+28. Smith, D. E., Zuber, M. T., Neumann, G. A. et al. 2010, "Initial
+    observations from the Lunar Orbiter Laser Altimeter (LOLA)", *GRL* 37,
+    L18204, [doi:10.1029/2010GL043751](https://doi.org/10.1029/2010GL043751)
+    (read for #634): the Moon's range, 19.9 km.
+29. Zuber, M. T. et al. 2012, "Topography of the northern hemisphere of
+    Mercury from MESSENGER laser altimetry", *Science* 336, 217–220,
+    [doi:10.1126/science.1218805](https://doi.org/10.1126/science.1218805)
+    (read for #634): the northern hemisphere's range, 9.85 km.
 
 ## See also
 

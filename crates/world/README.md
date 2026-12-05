@@ -76,7 +76,15 @@ the body seed (no shared stream):
    orogeny, bounded at `MOUNTAIN_RELIEF`.
 4. `volcanoes` (`relief.volcanoes`): cones from the heat flux, and along
    the arcs.
-5. Sea level: the area quantile that leaves `ocean_share` of the sphere
+5. `craters` (`relief.craters`): the impact craters of each terrain unit,
+   from its age and the surface's flux and crater size against the Moon's
+   (`science::craters`: the lunar chronology, Hartmann's sizes capped at
+   saturation, the transition of the crust, Pike's depths and rims, peak
+   rings, the basins' share of relief, the air's screen), 4 cells across or
+   more, dug oldest first. On a world with liquid, those under the sea's
+   height before them leave nothing. `craters::field` gives the crater
+   list for tests (`crates/regression/tests/craters_census.rs`).
+6. Sea level: the area quantile that leaves `ocean_share` of the sphere
    below it (the area mean on a world without liquid) is subtracted, so
    0 m is the sea.
 
