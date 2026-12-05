@@ -3,7 +3,7 @@
 use science::constants::{JULIAN_YEAR_DAYS, ZERO_CELSIUS};
 use science::radiation::gases::PartialPressures;
 use science::surface::{
-    Edge, Material, SnowStep, potential_mm, snow_year, summer_warmth, vegetation_cover,
+    Edge, Material, SnowStep, Sublimation, potential_mm, snow_year, summer_warmth, vegetation_cover,
 };
 use science::units::{Day, Kelvin, Metre, Pascal, Second, WattPerSquareMetre};
 use timeline::{Code, LiquidKind, SEASON_STEPS, ZONAL_BANDS};
@@ -85,6 +85,8 @@ struct Evaporation {
     air: PartialPressures,
     available: Vec<[f64; ZONAL_BANDS]>,
     edge: Edge,
+    /// The snowpack's sublimation table at this pressure, air and gravity.
+    sublimation: Sublimation,
 }
 
 impl Evaporation {
@@ -136,8 +138,7 @@ fn year(
         .map(|s| SnowStep {
             celsius: celsius[s],
             precipitation_mm: f64::from(rain.at(s, k)) * seconds,
-            // No sublimation yet: #979 wires `Sublimation` here.
-            sublimation_mm: 0.0,
+            sublimation_mm: evaporation.sublimation.step_mm(celsius[s], days),
             days,
         })
         .collect();
@@ -196,6 +197,7 @@ pub fn layers(
                 .expect("a published water cycle runs under a finite pressure above 0");
             Some(Evaporation {
                 pressure,
+                sublimation: Sublimation::new(pressure, &air, climate.gravity),
                 air,
                 edge,
                 available: (0..SEASON_STEPS)

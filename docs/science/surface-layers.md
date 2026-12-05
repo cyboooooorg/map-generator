@@ -538,7 +538,7 @@ The rules W4b (#862) implements, decided on 2026-12-02 to 2026-12-05
 (study 50, § 8; the edge rule of $\eta$ in "Plants against drought" is
 the main session's choice, the edge value of the limit the user's).
 The map stores four fields, laid by `world::surface::layers` (world
-engine 8):
+engine 10):
 
 | Field | Code | Values | Stored |
 | --- | --- | --- | --- |
@@ -572,7 +572,9 @@ snow season counts its days over the orbit. The pack is stepped through the
 twelve steps with Bartolini et al.'s equations (the logistic spread of
 daily temperature within a step), c = 0.22 mm °C⁻² day⁻¹ and σ = 3 °C
 (their regional calibration, decided by the user on 2026-12-03 over the
-reference case's 0.7), over a two-year spin-up. A step counts as under snow for
+reference case's 0.7), over a two-year spin-up. The pack loses its
+melt plus its sublimation in a step (study 50 § 2.5, "Snow that turns to
+vapour" above), at most the pack. A step counts as under snow for
 its whole length while a pack remains at its end; when the pack melts out
 within it, for the share min(1, (pack at its start + its snowfall) / its
 potential melt) (the page's rule, a definition).
@@ -586,7 +588,8 @@ rule. CO₂ frost, as on Mars, waits for #818.
 
 The map stores one material per cell, the dominant one:
 
-- **ice** where the snowpack never melts out;
+- **ice** where the snowpack never melts out, after its melt and its
+  sublimation (world engine 10);
 - **rock** where lava renewed the ground more recently than 0.75 Gyr,
   Venus's mean surface age, a calibration (no source gives one). The
   share of the surface that is young lava comes from the planet and is
@@ -666,6 +669,10 @@ nothing changes.
 - **Moss counts on one side.** The land cover behind $f_w$ counts moss
   and lichen as vegetation; CAVM's cover is vascular plants. The fit
   keeps only cells too warm for that to matter.
+- **Sublimation is a lower bound.** The table has no wind, no diurnal
+  cycle and a dry far field, so the pack loses no more than it would in
+  still, dry air by day and night: a real pack sublimates at least this
+  much, and a cold dry world's ice share is an upper bound.
 - **Earth's present.** $f_w$ is fitted on today's vegetation, under
   1970-2000 climate normals, with some farmland left in.
 

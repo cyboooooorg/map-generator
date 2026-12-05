@@ -8,7 +8,7 @@
 use regression::references;
 use science::constants::{JULIAN_YEAR_DAYS, ZERO_CELSIUS};
 use science::energy_balance::moisture::{evaporation_efficiency, evaporation_limit, latent_heat};
-use science::surface::{Material, SnowStep, snow_year, summer_warmth};
+use science::surface::{Material, SnowStep, Sublimation, snow_year, summer_warmth};
 use science::units::{Day, Kelvin, Metre, Pascal, Second};
 use system::ArchetypeId;
 use timeline::{BodyState, Code, SEASON_STEPS, ZONAL_BANDS};
@@ -546,6 +546,7 @@ fn the_surface_census() {
                 Pascal::from(climate.pressure),
                 climate.air.partial_pressures(),
             );
+            let sublimation = Sublimation::new(pressure, &air, climate.gravity);
             let mut capped = 0.0;
             for k in (0..grid.cell_count()).filter(|&k| sea[k] == 0) {
                 let a = grid.area(k);
@@ -568,8 +569,7 @@ fn the_surface_census() {
                     .map(|s| SnowStep {
                         celsius: celsius[s],
                         precipitation_mm: f64::from(rain.at(s, k)) * seconds,
-                        // No sublimation yet: #979 wires `Sublimation` here.
-                        sublimation_mm: 0.0,
+                        sublimation_mm: sublimation.step_mm(celsius[s], days),
                         days,
                     })
                     .collect();
