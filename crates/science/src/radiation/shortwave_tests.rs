@@ -20,12 +20,23 @@ use crate::water::vapour_saturation_bar;
 /// gases' absorption and the ground alone.
 const NO_RAYLEIGH: f64 = 0.0;
 
+/// Source: `crates/science/data/OPACITY.md`, Shortwave table: the table
+/// runs from the star's band that holds 0.6 µm to 5 µm (2000 cm⁻¹).
+const TABLE_FROM_M: f64 = 0.6e-6;
+
 #[test]
 fn the_table_is_on_the_albedo_bands() {
     let table = &*SHORTWAVE;
-    assert_eq!(table.bins, 147);
-    assert!((table.edges_cm[0] - 2000.0).abs() < 1e-6);
-    assert!(table.edges_cm[table.bins] > 14_300.0);
+    // The star's bands run from 0.2 µm (edge 0) to 5 µm (edge `BANDS`).
+    let first = (0..BANDS)
+        .find(|&b| band_edge_m(b + 1) > TABLE_FROM_M)
+        .expect("a band holds 0.6 µm");
+    assert_eq!(table.bins, BANDS - first);
+    assert!((table.edges_cm[0] - 1e-2 / band_edge_m(BANDS)).abs() < 1e-6);
+    assert!((table.edges_cm[table.bins] - 1e-2 / band_edge_m(first)).abs() < 1e-6);
+    assert!(table.edges_cm[table.bins] > 1e-2 / TABLE_FROM_M);
+    assert_eq!(table.sets, crate::radiation::ktable::SHORTWAVE_SETS);
+    assert_eq!(table.pairs.len(), 2 * table.bins * table.pair_t_k.len());
     assert!((table.weights.iter().sum::<f64>() - 1.0).abs() < 1e-12);
 }
 
@@ -687,4 +698,237 @@ fn the_hemispheres_beams_are_the_gauss_legendre_rule() {
             "μ^{n}: {sum} against {exact}"
         );
     }
+}
+
+/// Source: CKDMIP's median profile (Hogan & Matricardi 2020, *Geosci.
+/// Model Dev.* 13, 6501, doi:10.5194/gmd-13-6501-2020; the dataset's
+/// `ckdmip_mmm_concentrations.nc`, column 0, free to use for any
+/// purpose citing that article), its half levels from the top down to
+/// 103.2 hPa: pressure, Pa; temperature, K; methane's mole fraction in
+/// dry air. The direct beam heats a layer from what lies above it only.
+const CKDMIP_MEDIAN: [(f64, f64, f64); 35] = [
+    (0.01, 191.05884, 3.137266e-07),
+    (1.0, 191.05884, 3.137266e-07),
+    (2.0, 198.27174, 3.137266e-07),
+    (3.359967, 205.5402, 3.137266e-07),
+    (5.437085, 215.06627, 3.137266e-07),
+    (8.51759, 226.03882, 3.1381742e-07),
+    (12.9707365, 235.66177, 3.167429e-07),
+    (19.265081, 243.22675, 3.2227626e-07),
+    (27.986637, 248.43886, 3.297618e-07),
+    (39.85896, 252.75264, 3.4463147e-07),
+    (55.765266, 256.42615, 3.6755458e-07),
+    (76.77266, 259.73972, 3.9976413e-07),
+    (104.15853, 261.44708, 4.4093485e-07),
+    (139.43918, 261.4161, 4.8880156e-07),
+    (184.40079, 259.64554, 5.4035775e-07),
+    (241.13286, 255.77667, 5.967905e-07),
+    (312.0639, 250.84325, 6.6107174e-07),
+    (400.0, 245.42522, 7.330126e-07),
+    (509.51035, 240.29462, 8.116325e-07),
+    (643.5238, 236.14055, 8.940736e-07),
+    (806.3879, 232.68939, 9.782177e-07),
+    (1003.03467, 229.72714, 1.06148e-06),
+    (1239.0355, 227.09871, 1.1418931e-06),
+    (1520.66, 224.68146, 1.2188082e-06),
+    (1854.9366, 222.28444, 1.2914843e-06),
+    (2249.7183, 219.93062, 1.3572807e-06),
+    (2713.7502, 217.6526, 1.421928e-06),
+    (3256.7412, 215.41058, 1.4829463e-06),
+    (3889.4395, 213.09628, 1.5425185e-06),
+    (4623.71, 210.7118, 1.6018943e-06),
+    (5472.618, 208.09099, 1.6603707e-06),
+    (6450.5146, 205.39311, 1.7168672e-06),
+    (7573.1255, 203.04002, 1.7681351e-06),
+    (8857.645, 202.00723, 1.8107029e-06),
+    (10322.833, 202.53157, 1.8427136e-06),
+];
+
+/// Source: `ckdmip_mmm_concentrations.nc` (as [`CKDMIP_MEDIAN`]): O₂'s
+/// mole fraction, the same at every level, and N₂'s.
+const CKDMIP_O2: f64 = 0.20946;
+/// Source: see [`CKDMIP_O2`].
+const CKDMIP_N2: f64 = 0.78102;
+
+/// Source: LBLRTM's gravity, m/s², with which CKDMIP's optical depths
+/// were computed (Hogan's erratum to the CKDMIP dataset, 2026-11-30, § 3;
+/// Wiki study 57 § 1).
+const LBLRTM_GRAVITY: f64 = 9.78079;
+
+/// Source: the heat capacity of CKDMIP's heating rates, J/(kg K), as
+/// study 57 § 4 took it (Hogan & Matricardi 2020).
+const CKDMIP_CP: f64 = 1004.0;
+
+/// Definition: seconds per day.
+const DAY_S: f64 = 86_400.0;
+
+/// Definition: the hemisphere's 24 midpoints in the cosine of the
+/// zenith angle, as study 57 § 4 lit the line-by-line spectra.
+const MIDPOINTS: usize = 24;
+
+/// Definition: the user's tolerance of the new gases' heating per band
+/// against line by line, 2026-12-05 (study 57 § 4b: the column's water,
+/// CO₂ and ozone hold their bands within 7 % in the same set-up).
+const NEW_GAS_TOLERANCE: f64 = 0.10;
+
+/// Source: the light of the Sun of CKDMIP (NRL2's mean spectrum,
+/// `mean-ssi_nrl2.nc`, Coddington et al. 2016, *Bull. Amer. Meteor.
+/// Soc.* 97, 1265, doi:10.1175/BAMS-D-14-00265.1; Apache 2.0)
+/// integrated over each CKDMIP band (Hogan & Matricardi 2020's edges,
+/// cm⁻¹), W/m²: the band's edges and light.
+const CKDMIP_BANDS: [(f64, f64, f64); 5] = [
+    (2600.0, 3250.0, 11.994),
+    (4000.0, 4650.0, 23.741),
+    (5150.0, 6150.0, 56.336),
+    (6150.0, 8050.0, 128.84),
+    (12_850.0, 16_000.0, 216.05),
+];
+
+/// A gas alone on CKDMIP's median profile.
+#[derive(Clone, Copy, Debug)]
+enum Alone {
+    O2,
+    Ch4,
+}
+
+/// Source: LBLRTM's direct-beam heating, K/day, of one gas alone on
+/// CKDMIP's median profile (`ckdmip_mmm_sw_spectra_o2_constant.h5`,
+/// `ckdmip_mmm_sw_spectra_ch4_present.h5`, Hogan & Matricardi 2020)
+/// under NRL2's Sun, the hemisphere's mean by [`MIDPOINTS`], no Rayleigh
+/// scattering, no ground (Wiki study 57 § 4): the gas, the layer's
+/// half levels (indices in [`CKDMIP_MEDIAN`], 8.064-10.03 and
+/// 88.58-103.2 hPa), the band in [`CKDMIP_BANDS`], the heating.
+const LINE_BY_LINE: [(Alone, (usize, usize), usize, f64); 10] = [
+    (Alone::O2, (20, 21), 3, 0.006_59),
+    (Alone::O2, (20, 21), 4, 0.045_8),
+    (Alone::O2, (33, 34), 3, 0.005_21),
+    (Alone::O2, (33, 34), 4, 0.036_91),
+    (Alone::Ch4, (20, 21), 0, 0.013_04),
+    (Alone::Ch4, (20, 21), 1, 0.005_55),
+    (Alone::Ch4, (20, 21), 2, 0.001_55),
+    (Alone::Ch4, (33, 34), 0, 0.009_3),
+    (Alone::Ch4, (33, 34), 1, 0.007_76),
+    (Alone::Ch4, (33, 34), 2, 0.002_48),
+];
+
+/// The column of [`CKDMIP_MEDIAN`] holding `gas` alone among the
+/// absorbers (the rest nitrogen and argon), on LBLRTM's gravity.
+fn ckdmip_alone(gas: Alone) -> Levels {
+    let levels: Vec<Level> = CKDMIP_MEDIAN
+        .iter()
+        .rev()
+        .map(|&(p_pa, t, ch4)| {
+            let p = p_pa * 1e-5;
+            let n2 = CKDMIP_N2 * p;
+            let (o2, ch4) = match gas {
+                Alone::O2 => (CKDMIP_O2 * p, 0.0),
+                Alone::Ch4 => (0.0, ch4 * p),
+            };
+            Level {
+                temperature_k: t,
+                ozone_bar: 0.0,
+                n2o_bar: 0.0,
+                gravity_m_s2: LBLRTM_GRAVITY,
+                gases: PartialPressures {
+                    n2,
+                    o2,
+                    ch4,
+                    ar: p - n2 - o2 - ch4,
+                    ..PartialPressures::default()
+                },
+            }
+        })
+        .collect();
+    let spans = levels
+        .windows(2)
+        .map(|w| (w[0].pressure_bar() / w[1].pressure_bar()).ln())
+        .collect();
+    Levels {
+        levels,
+        spans,
+        ozone_cm2: 0.0,
+        real_temperatures: true,
+    }
+}
+
+/// The column's direct-beam heating, K/day, of the layer between the
+/// half levels `layer` of [`CKDMIP_MEDIAN`] in CKDMIP band `band`: its
+/// bands whose centres fall in it lit alone (the others weighted zero),
+/// per unit of its own light there times CKDMIP's, the hemisphere's
+/// mean over [`MIDPOINTS`] beams, no Rayleigh, a black ground.
+fn ckdmip_heating(column: &Levels, layer: (usize, usize), band: usize) -> f64 {
+    let (lo, hi, light) = CKDMIP_BANDS[band];
+    let sun = star_bands(SOLAR_EFFECTIVE_TEMPERATURE.0, SOLAR_METALLICITY).bands;
+    let lit: Vec<(f64, f64)> = sun
+        .iter()
+        .enumerate()
+        .map(|(i, &(scale, w))| {
+            let centre = 1e-2 / (band_edge_m(i) * band_edge_m(i + 1)).sqrt();
+            (scale, if (lo..hi).contains(&centre) { w } else { 0.0 })
+        })
+        .collect();
+    let own: f64 = lit.iter().map(|b| b.1).sum();
+    let p_bar = |i: usize| CKDMIP_MEDIAN[i].0 * 1e-5;
+    let (upper, lower) = (p_bar(layer.0), p_bar(layer.1));
+    let mut absorbed = 0.0;
+    for k in 0..MIDPOINTS {
+        let mu0 = (k as f64 + 0.5) / MIDPOINTS as f64;
+        let air = Air {
+            haze: (0.0, 1.0),
+            rayleigh_550: NO_RAYLEIGH,
+            column: Some(column),
+            mu0,
+        };
+        let f = Paths::fluxes(&air, &lit, 0.0, 0.0, TopLight::Beam);
+        let net = |p: f64| {
+            let i = f
+                .pressure_bar
+                .iter()
+                .position(|q| (q / p - 1.0).abs() < 1e-12)
+                .expect("an interface at the half level");
+            f.down[i] - f.up[i]
+        };
+        // The beam's flux on a horizontal plane, mu0 S, over the sunlit
+        // hemisphere: weight 2 mu0 / 24, times S / 2.
+        absorbed += 2.0 * mu0 / MIDPOINTS as f64 * (net(upper) - net(lower));
+    }
+    let flux = 0.5 * light * absorbed / own;
+    STANDARD_GRAVITY.0 / CKDMIP_CP * flux / ((lower - upper) * 1e5) * DAY_S
+}
+
+/// Each case of [`LINE_BY_LINE`] for `gas` against the column, within
+/// [`NEW_GAS_TOLERANCE`].
+fn alone_holds_its_bands(gas: Alone) {
+    let column = ckdmip_alone(gas);
+    for (g, layer, band, reference) in LINE_BY_LINE {
+        if std::mem::discriminant(&g) != std::mem::discriminant(&gas) {
+            continue;
+        }
+        let heating = ckdmip_heating(&column, layer, band);
+        let gap = heating / reference - 1.0;
+        println!(
+            "{gas:?}, layer {layer:?}, {:.0}-{:.0} cm-1: {heating:.5} K/day against {reference} ({:+.1} %)",
+            CKDMIP_BANDS[band].0,
+            CKDMIP_BANDS[band].1,
+            100.0 * gap
+        );
+        assert!(
+            gap.abs() <= NEW_GAS_TOLERANCE,
+            "{gas:?} {layer:?} band {band}: {heating} against {reference}"
+        );
+    }
+}
+
+/// O₂'s A, B, γ and 1.27 µm bands and its pairs heat the stratosphere as
+/// LBLRTM does (issue #955, study 57 § 4).
+#[test]
+fn o2_alone_heats_as_line_by_line() {
+    alone_holds_its_bands(Alone::O2);
+}
+
+/// Methane's 3.3, 2.3 and 1.66 µm bands heat the stratosphere as LBLRTM
+/// does (issue #955, study 57 § 4).
+#[test]
+fn methane_alone_heats_as_line_by_line() {
+    alone_holds_its_bands(Alone::Ch4);
 }

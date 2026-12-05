@@ -736,6 +736,26 @@ fn absorbs(i: usize) -> bool {
     }
 }
 
+/// Definition: index of O₂–O₂ in [`PAIRS`].
+const O2_O2_PAIR: usize = 2;
+/// Definition: index of O₂–N₂ in [`PAIRS`].
+const O2_N2_PAIR: usize = 3;
+
+/// The factors of O₂–O₂ and O₂–N₂ at `level` ([`Pair::factor`], 0 when a
+/// gas is absent or a test leaves the pair out), for the shortwave
+/// table's binned coefficients of the same pairs past
+/// [`SPECTRUM_TOP_CM`] (`super::shortwave`).
+pub(crate) fn o2_pair_factors(level: &Level) -> (f64, f64) {
+    let of = |i: usize| {
+        if absorbs(i) {
+            PAIRS[i].factor(level).unwrap_or(0.0)
+        } else {
+            0.0
+        }
+    };
+    (of(O2_O2_PAIR), of(O2_N2_PAIR))
+}
+
 /// Optical depth per `ln p` of CO₂–CO₂ pairs at `nu` cm⁻¹ at `level`
 /// ([`Pair::depth`]), the only pair the shortwave table takes.
 pub(crate) fn co2_pairs(nu: f64, level: &Level) -> f64 {
@@ -835,7 +855,7 @@ pub(crate) const BANDS: usize = BINS + 1;
 /// infinity: 0.4 % of a black body at 640 K, 40 % at 1800 K, 74 % at
 /// 3000 K. The longwave table holds no absorption there; the column sums
 /// it on its own (`column::beyond`, study 41): the near infrared on the
-/// shortwave table's bins up to 14 364 cm⁻¹ (0.7 µm), and past them the
+/// shortwave table's bins up to 16 872 cm⁻¹ (0.6 µm), and past them the
 /// ground's light through Rayleigh scattering alone, so that a column of
 /// transparent air still sends out exactly the surface's `σT⁴`, as an
 /// airless one does. Its absorption in [`reference::Spectrum`] is none.

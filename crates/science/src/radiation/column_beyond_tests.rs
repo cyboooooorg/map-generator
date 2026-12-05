@@ -31,7 +31,7 @@ const SHARE_TOLERANCE: f64 = 5e-5;
 /// Definition: how far from `σT⁴` the whole column of
 /// [`TRANSPARENT_AIR`] may send out, a share, 1e-5: its 1 mbar of
 /// nitrogen, a Rayleigh depth of 1e-4 at 550 nm, scatters back under
-/// 1e-5 of the light past 0.7 µm (8 % of the black body at 3000 K), and
+/// 1e-5 of the light past 0.6 µm (4 % of the black body at 3000 K), and
 /// absorbs less of the longwave bins.
 const TOTAL_TOLERANCE: f64 = 1e-5;
 
@@ -87,13 +87,13 @@ const SCATTERING_AIR: PartialPressures = PartialPressures {
 };
 
 /// Definition: the surface of [`SCATTERING_AIR`]'s column, K, at which
-/// 8 % of the black body lies past 0.7 µm (derived from Planck's law).
+/// 4 % of the black body lies past 0.6 µm (derived from Planck's law).
 const SCATTERING_SURFACE_K: f64 = 3000.0;
 
 #[test]
-fn past_0_7_um_the_air_only_scatters() {
+fn past_0_6_um_the_air_only_scatters() {
     // Nitrogen absorbs nothing past 2 µm: the near infrared is the
-    // ground's, and past 0.7 µm each band of the star's lets it out
+    // ground's, and past 0.6 µm each band of the star's lets it out
     // through a conservative two-stream layer of its Rayleigh depth,
     // `1 / (1 + (D/2) τ)` (Meador & Weaver 1980).
     let t = SCATTERING_SURFACE_K;
@@ -143,7 +143,7 @@ const BOUKROUCHE_STEAM_BAR: f64 = 260.0;
 /// model averages ExoMol's water opacities over each band and tunes them
 /// to SOCRATES (their Table 2) and scatters nothing; the column caps the
 /// steam at 70 bar (`STEAM_MAX_BAR`), takes the shortwave table's lines
-/// at 900 K and scatters past 0.7 µm. No source sets how close two such
+/// at 900 K and scatters past 0.6 µm. No source sets how close two such
 /// models agree; one decade is the bound of a window that is open, which
 /// the copied tail of the longwave table (the absorption of its last
 /// bin, on CO₂'s and water's bands at 2 µm) fails by about four decades:
@@ -155,7 +155,7 @@ fn a_hot_steam_column_lets_its_surface_out_past_2_um() {
     // Like with like: Boukrouche et al.'s SCFF is the surface's own light
     // that escapes the whole column; the column's is the ground's light
     // past 2 µm that reaches space through its clear sky ([`Sent::ground`]:
-    // the near infrared's transmission from the ground, and past 0.7 µm
+    // the near infrared's transmission from the ground, and past 0.6 µm
     // the Rayleigh transmission), not the air's emission. Theirs starts
     // at 12 500 cm⁻¹, the column's at 5000 cm⁻¹.
     let steam = PartialPressures {

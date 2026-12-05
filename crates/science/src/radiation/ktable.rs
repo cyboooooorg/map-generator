@@ -8,12 +8,14 @@
 //! - for each set (CO₂ broadened by air, water broadened by air, water
 //!   broadened by itself, CO₂ broadened by itself; in the longwave table
 //!   also methane broadened by air and by itself, ozone broadened by air
-//!   and N₂O broadened by air: [`N2O_SET`], the eighth, index 7), each
-//!   pressure and
+//!   and N₂O broadened by air: [`N2O_SET`], the eighth, index 7; in the
+//!   shortwave table methane's two sets, O₂ broadened by air and ozone
+//!   broadened by air: [`SW_O2_SET`], [`SW_O3_SET`]), each pressure and
 //!   temperature of the grid, each bin and each g-point, the mass
 //!   absorption coefficient of the gas, m²/kg, as a 16-bit code of `ln k`;
 //! - MT_CKD 4.3's CO₂ continuum binned on the table's bins, and, in the
-//!   shortwave table, its water continuum too.
+//!   shortwave table, its water continuum and O₂'s collision-induced
+//!   pairs (O₂–O₂, O₂–N₂) too.
 //!
 //! Between the grid's nodes `ln k` is interpolated linearly in `ln p` and
 //! in `T`; past its edges the temperature is clamped and `k` scales as
@@ -30,8 +32,9 @@ pub(crate) const G: usize = 8;
 pub(crate) const LONGWAVE_MAGIC: &[u8; 8] = b"MGOPACK3";
 
 /// Definition: the file signature of the shortwave table, on bins of uneven
-/// width.
-pub(crate) const SHORTWAVE_MAGIC: &[u8; 8] = b"MGSWCK01";
+/// width, with [`SHORTWAVE_SETS`] sets and O₂'s pairs (`OPACITY.md`,
+/// Shortwave table).
+pub(crate) const SHORTWAVE_MAGIC: &[u8; 8] = b"MGSWCK02";
 
 /// Definition: the `ln k` given to the code 0 (a coefficient under the table's floor,
 /// 9.4e-14 m²/kg): 2e-22 m²/kg (`e⁻⁵⁰`), nothing at any column
@@ -58,15 +61,23 @@ pub(crate) const O3_SET: usize = 6;
 pub(crate) const N2O_SET: usize = 7;
 /// Definition: the number of sets of the longwave table, eight.
 pub(crate) const LONGWAVE_SETS: usize = 8;
-/// Definition: the number of sets of the shortwave table, four: CO₂'s
-/// and water's.
-const SHORTWAVE_SETS: usize = 4;
+/// Definition: index of O₂ broadened by air in the shortwave table, whose
+/// first six sets are the longwave's (`OPACITY.md`, Shortwave table).
+pub(crate) const SW_O2_SET: usize = 6;
+/// Definition: index of ozone broadened by air in the shortwave table,
+/// see [`SW_O2_SET`].
+pub(crate) const SW_O3_SET: usize = 7;
+/// Definition: the number of sets of the shortwave table, eight: CO₂'s,
+/// water's, methane's, O₂'s and ozone's.
+pub(crate) const SHORTWAVE_SETS: usize = 8;
+/// Definition: the pairs of the shortwave table, O₂–O₂ then O₂–N₂.
+const SHORTWAVE_PAIRS: usize = 2;
 
 /// A table, decoded.
 pub(crate) struct Table {
     /// Number of bins.
     pub(crate) bins: usize,
-    /// Number of sets ([`LONGWAVE_SETS`] or the shortwave's four).
+    /// Number of sets ([`LONGWAVE_SETS`] or [`SHORTWAVE_SETS`]).
     pub(crate) sets: usize,
     /// Width of a bin, cm⁻¹, of a table of even bins from 0 cm⁻¹ (the
     /// longwave); 0 for uneven bins.
@@ -93,6 +104,13 @@ pub(crate) struct Table {
     /// at 296 K, cm² per molecule per cm⁻¹ at 1013 mbar. Empty for the
     /// longwave table, whose continuum `spectrum::MT_CKD` holds.
     pub(crate) water_continuum: Vec<(f64, f64, f64)>,
+    /// Temperatures of O₂'s pairs in the shortwave table, K, ascending;
+    /// empty for the longwave table, whose pairs `spectrum::PAIRS` holds.
+    pub(crate) pair_t_k: Vec<f64>,
+    /// O₂'s pairs of the shortwave table, `[pair][bin][temperature]`
+    /// (O₂–O₂ then O₂–N₂), each the mean binary absorption coefficient
+    /// over the bin, cm⁵/molecule²; empty for the longwave table.
+    pub(crate) pairs: Vec<f64>,
 }
 
 impl Table {
@@ -153,13 +171,30 @@ impl Table {
         let co2_continuum = (0..bins)
             .map(|_| Some((float()?, float()?)))
             .collect::<Option<Vec<_>>>()?;
-        let water_continuum = if shortwave {
-            (0..bins)
+        let (water_continuum, pair_t_k, pairs) = if shortwave {
+            let water = (0..bins)
                 .map(|_| Some((float()?, float()?, float()?)))
-                .collect::<Option<Vec<_>>>()?
+                .collect::<Option<Vec<_>>>()?;
+            let mut int = || -> Option<usize> {
+                Some(u32::from_le_bytes(take(4)?.try_into().ok()?) as usize)
+            };
+            let (n_pairs, n_pt) = (int()?, int()?);
+            if n_pairs != SHORTWAVE_PAIRS || n_pt < 2 {
+                return None;
+            }
+            let mut float =
+                || -> Option<f64> { Some(f64::from_le_bytes(take(8)?.try_into().ok()?)) };
+            let pair_t = (0..n_pt).map(|_| float()).collect::<Option<Vec<_>>>()?;
+            let pairs = (0..n_pairs * bins * n_pt)
+                .map(|_| float())
+                .collect::<Option<Vec<_>>>()?;
+            (water, pair_t, pairs)
         } else {
-            Vec::new()
+            (Vec::new(), Vec::new(), Vec::new())
         };
+        if at != bytes.len() {
+            return None;
+        }
         Some(Table {
             bins,
             sets,
@@ -172,7 +207,21 @@ impl Table {
             co2_continuum,
             co2_continuum_t_eff_k,
             water_continuum,
+            pair_t_k,
+            pairs,
         })
+    }
+
+    /// O₂'s pair `pair` (0 O₂–O₂, 1 O₂–N₂) of the shortwave table in bin
+    /// `b` at `t_k`, cm⁵/molecule²: linear in temperature between the
+    /// file's, held at its ends (as the file holds each band's blocks).
+    pub(crate) fn pair(&self, pair: usize, b: usize, t_k: f64) -> f64 {
+        let n = self.pair_t_k.len();
+        let row = &self.pairs[(pair * self.bins + b) * n..][..n];
+        let t = t_k.clamp(self.pair_t_k[0], self.pair_t_k[n - 1]);
+        let i = self.pair_t_k.partition_point(|&x| x <= t).clamp(1, n - 1) - 1;
+        let f = (t - self.pair_t_k[i]) / (self.pair_t_k[i + 1] - self.pair_t_k[i]);
+        row[i] + f * (row[i + 1] - row[i])
     }
 
     /// Start in [`Table::ln_k`] of a set's coefficients at a node.

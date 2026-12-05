@@ -3,9 +3,12 @@
 //!
 //! Each band of the star's light crosses the column ([`Levels`], built
 //! as [`super::column::Profile::SHORTWAVE`] says) in pieces cut at the
-//! cloud tops ([`CLOUD_TOP_SHARE`] of the surface pressure): CO2's and
-//! water's lines and continua absorb from 0.7 um to 5 um, ozone's
-//! cross-sections take each band's light from 0.2 to 1.1 um
+//! cloud tops ([`CLOUD_TOP_SHARE`] of the surface pressure): the lines of
+//! CO2, water, methane, O2 and ozone ([`LINE_GASES`]), the water and CO2
+//! continua and the O2 pairs absorb from 0.6 um to 5 um, ozone's
+//! cross-sections take each band's light from 0.2 to 1.1 um (its lines,
+//! which HITRAN gives to about 7000 cm-1, 1.4 um, and its cross-sections,
+//! from 8983 cm-1, share no bin)
 //! ([`super::ozone`]) in every piece, as the column lays the air's ozone
 //! out ([`ozone_columns`]), Rayleigh scattering is shared among the
 //! pieces by their mass, and each piece is a two-stream layer under
@@ -22,11 +25,12 @@
 //! diffuse light's total. Only the light at the top differs between the
 //! two (`docs/science/radiative-transfer.md`, "The direct beam").
 //!
-//! Within a band, ozone's, CO2's and water's g-points overlap at random,
-//! as in the longwave column (Lacis & Oinas 1991, *JGR* 96, 9027): each
-//! triple of g-points is a stack of its own, weighted by the product of
-//! their weights (ozone's alone with Rayleigh in the bands the gases'
-//! table does not reach). The g-points of a gas whose whole column is
+//! Within a band, the g-points of ozone's cross-sections and of each gas
+//! with lines overlap at random, as in the longwave column (Lacis & Oinas
+//! 1991, *JGR* 96, 9027): each combination of one g-point per gas is a
+//! stack of its own, weighted by the product of their weights (ozone's
+//! cross-sections alone with Rayleigh in the bands the gases' table does
+//! not reach). The g-points of a gas whose whole column is
 //! thin (slant depth under [`THIN`]) are merged into one first, which
 //! leaves their mean transmission unchanged to the square of their
 //! depth; ozone's ([`super::ozone::CROSS_SECTIONS`]) are merged by the
@@ -36,8 +40,11 @@ use std::sync::LazyLock;
 
 use super::column::{CLOUD_TOP_SHARE, Levels};
 use super::fast_math;
-use super::gases::{CO2_MOLAR_MASS, H2O_MOLAR_MASS};
-use super::ktable::{CO2_SELF_SET, CO2_SET, G, Table, WATER_FOREIGN_SET, WATER_SELF_SET};
+use super::gases::{CH4_MOLAR_MASS, CO2_MOLAR_MASS, H2O_MOLAR_MASS, O2_MOLAR_MASS, O3_MOLAR_MASS};
+use super::ktable::{
+    CH4_SELF_SET, CH4_SET, CO2_SELF_SET, CO2_SET, G, SW_O2_SET, SW_O3_SET, Table,
+    WATER_FOREIGN_SET, WATER_SELF_SET,
+};
 use super::ozone::{CM2_PER_M2, CROSS_SECTIONS, OZONE_LAYER_K};
 use super::spectrum::{self, DIFFUSIVITY, Level};
 use super::starlight::{BANDS, band_edge_m};
@@ -46,10 +53,10 @@ use super::starlight::{BANDS, band_edge_m};
 #[path = "shortwave_tests.rs"]
 mod tests;
 
-/// The shortwave table of CO2's and water's lines
+/// The shortwave table of the lines of [`LINE_GASES`]
 /// (`crates/science/data/shortwave.bin`, see [`super::ktable`]), with
-/// MT_CKD 4.3's water and CO2 continua binned on its bins, checked
-/// against the star's bands.
+/// MT_CKD 4.3's water and CO2 continua and O2's pairs binned on its bins,
+/// checked against the star's bands.
 pub(crate) static SHORTWAVE: LazyLock<Table> = LazyLock::new(|| {
     let table = Table::parse(include_bytes!("../../data/shortwave.bin"))
         .expect("crates/science/data/shortwave.bin is a shortwave table of 8 g-points");
@@ -81,17 +88,45 @@ pub(crate) static SHORTWAVE: LazyLock<Table> = LazyLock::new(|| {
 /// g-points to stack by a third; measured on this port (under the table's
 /// Sun, cloud albedo 0.296), Earth's all-sky Bond albedo is 0.292859
 /// without merging and 0.292846 with it (1.3e-5).
-const THIN: f64 = 0.1;
+pub(crate) const THIN: f64 = 0.1;
+
+/// Definition: the number of gases whose lines the shortwave table holds
+/// ([`LINE_GASES`]).
+pub(crate) const LINE_GAS_COUNT: usize = 5;
+
+/// Definition: the gases whose lines the shortwave table holds, in the
+/// order of [`LevelAbsorption::lines`]: CO₂, water, methane, O₂ and
+/// ozone, each with its sets broadened by air and by itself (O₂ and
+/// ozone have their air set only, given twice, as the longwave's ozone)
+/// and its molar mass, kg/mol (`OPACITY.md`, Shortwave table).
+const LINE_GASES: [(usize, usize, f64); LINE_GAS_COUNT] = [
+    (CO2_SET, CO2_SELF_SET, CO2_MOLAR_MASS),
+    (WATER_FOREIGN_SET, WATER_SELF_SET, H2O_MOLAR_MASS),
+    (CH4_SET, CH4_SELF_SET, CH4_MOLAR_MASS),
+    (SW_O2_SET, SW_O2_SET, O2_MOLAR_MASS),
+    (SW_O3_SET, SW_O3_SET, O3_MOLAR_MASS),
+];
+
+/// The partial pressure, bar, of gas `gas` of [`LINE_GASES`] at `level`.
+fn line_gas_bar(gas: usize, level: &Level) -> f64 {
+    match gas {
+        0 => level.gases.co2,
+        1 => level.gases.h2o,
+        2 => level.gases.ch4,
+        3 => level.gases.o2,
+        _ => level.ozone_bar,
+    }
+}
 
 /// The absorption of one level of the column, per unit `ln p` (vertical
-/// optical depths), in the bins `bins` of the table: each gas's lines at
-/// each bin and g-point (`(b − bins.start) * G + g`), and the continua at
-/// each bin. The column's sum past the longwave table
-/// (`column::beyond`) reads it on its near-infrared bins.
+/// optical depths), in the bins `bins` of the table: the lines of each
+/// gas of [`LINE_GASES`] at each bin and g-point
+/// (`(b − bins.start) * G + g`), and the continua and O₂'s pairs at each
+/// bin. The column's sum past the longwave table (`column::beyond`)
+/// reads it on its near-infrared bins.
 pub(crate) struct LevelAbsorption {
     pub(crate) bins: std::ops::Range<usize>,
-    pub(crate) co2: Vec<f32>,
-    pub(crate) water: Vec<f32>,
+    pub(crate) lines: [Vec<f32>; LINE_GAS_COUNT],
     pub(crate) smooth: Vec<f32>,
     by_air: Vec<f32>,
     by_self: Vec<f32>,
@@ -109,8 +144,7 @@ impl LevelAbsorption {
     pub(crate) fn new(bins: std::ops::Range<usize>) -> Self {
         let m = bins.len() * G;
         Self {
-            co2: vec![0.0; m],
-            water: vec![0.0; m],
+            lines: std::array::from_fn(|_| vec![0.0; m]),
             smooth: vec![0.0; bins.len()],
             by_air: vec![0.0; m],
             by_self: vec![0.0; m],
@@ -123,12 +157,11 @@ impl LevelAbsorption {
     /// nothing).
     pub(crate) fn resize(&mut self, bins: std::ops::Range<usize>) {
         let m = bins.len() * G;
-        for v in [
-            &mut self.co2,
-            &mut self.water,
-            &mut self.by_air,
-            &mut self.by_self,
-        ] {
+        for v in self
+            .lines
+            .iter_mut()
+            .chain([&mut self.by_air, &mut self.by_self])
+        {
             v.resize(m, 0.0);
         }
         self.smooth.resize(bins.len(), 0.0);
@@ -137,8 +170,9 @@ impl LevelAbsorption {
 
     /// The absorption of `level` in its bins of `table`.
     pub(crate) fn fill(&mut self, table: &Table, level: &Level) {
-        self.co2.fill(0.0);
-        self.water.fill(0.0);
+        for v in &mut self.lines {
+            v.fill(0.0);
+        }
         self.smooth.fill(0.0);
         let p = level.pressure_bar();
         let t = level.temperature_k;
@@ -146,39 +180,30 @@ impl LevelAbsorption {
             return;
         }
         let points = self.bins.start * G..self.bins.end * G;
-        let (by_air, by_self) = (&mut self.by_air, &mut self.by_self);
         // Each gas's lines ([`Table::lines`]).
-        let mut gas = |partial: f64, molar: f64, sets: (usize, usize), out: &mut [f32]| {
+        for (gas, (&(by_air_set, by_self_set, molar), out)) in
+            LINE_GASES.iter().zip(&mut self.lines).enumerate()
+        {
+            let partial = line_gas_bar(gas, level);
             if partial > 0.0 {
                 table.lines(
                     level,
                     partial,
                     molar,
-                    sets,
+                    (by_air_set, by_self_set),
                     points.clone(),
-                    by_air,
-                    by_self,
+                    &mut self.by_air,
+                    &mut self.by_self,
                     out,
                 );
             }
-        };
-        let g = level.gases;
-        gas(
-            g.co2,
-            CO2_MOLAR_MASS,
-            (CO2_SET, CO2_SELF_SET),
-            &mut self.co2,
-        );
-        gas(
-            g.h2o,
-            H2O_MOLAR_MASS,
-            (WATER_FOREIGN_SET, WATER_SELF_SET),
-            &mut self.water,
-        );
+        }
+        let o2_pairs = spectrum::o2_pair_factors(level);
         for (smooth, b) in self.smooth.iter_mut().zip(self.bins.clone()) {
             *smooth = (water_continuum(table, b, level)
                 + co2_continuum(table, b, level)
-                + co2_pairs(table, b, level)) as f32;
+                + co2_pairs(table, b, level)
+                + o2_pairs_depth(table, b, level, o2_pairs)) as f32;
         }
     }
 }
@@ -233,6 +258,23 @@ fn co2_pairs(table: &Table, b: usize, level: &Level) -> f64 {
         .map(|i| spectrum::co2_pairs(lo + (i as f64 + 0.5) * step, level))
         .sum::<f64>()
         / n as f64
+}
+
+/// Optical depth per `ln p` of O₂–O₂ and O₂–N₂ collision-induced
+/// absorption in bin `b` at `level`, given the two pairs' factors
+/// ([`spectrum::o2_pair_factors`]): the bin's mean coefficients of the
+/// shortwave table (HITRAN's `O2-O2_2024.cia` and `O2-N2_2024.cia`,
+/// `OPACITY.md`, Shortwave table) at the level's temperature times each
+/// factor. Only in the bins past [`spectrum::SPECTRUM_TOP_CM`]: below it
+/// the longwave column takes the same files' pairs from `pairs-cia.tsv`
+/// ([`spectrum::PAIRS`]), and the shortwave none, as before the pairs
+/// were binned (the bin that straddles 5000 cm⁻¹ holds none).
+fn o2_pairs_depth(table: &Table, b: usize, level: &Level, (o2_o2, o2_n2): (f64, f64)) -> f64 {
+    if table.edges_cm[b] < spectrum::SPECTRUM_TOP_CM || o2_o2 + o2_n2 <= 0.0 {
+        return 0.0;
+    }
+    let t = level.temperature_k;
+    table.pair(0, b, t) * o2_o2 + table.pair(1, b, t) * o2_n2
 }
 
 /// Reflectance and transmission of a homogeneous layer of absorption
@@ -827,10 +869,13 @@ fn walk(air: &Air, bands: &[(f64, f64)], walker: &mut impl Walker) -> Vec<f64> {
             })
             .collect()
     });
-    let mut ozone = Points::new(pieces.len());
-    let mut co2 = Points::new(pieces.len());
-    let mut water = Points::new(pieces.len());
+    // Ozone's cross-sections, then each gas of `LINE_GASES`.
+    let mut gases: Vec<Points> = (0..=LINE_GAS_COUNT)
+        .map(|_| Points::new(pieces.len()))
+        .collect();
     let mut smooth = vec![0.0; pieces.len()];
+    let mut sum = vec![0.0; pieces.len()];
+    let mut at = [0usize; LINE_GAS_COUNT + 1];
     let mut emit = |weight: f64, depths: &dyn Fn(usize) -> f64, scale: f64| {
         for (i, piece) in pieces.iter().enumerate() {
             let layer = beam_layer_fast(
@@ -843,6 +888,11 @@ fn walk(air: &Air, bands: &[(f64, f64)], walker: &mut impl Walker) -> Vec<f64> {
         walker.path(weight);
     };
     for (i, &(scale, weight)) in bands.iter().enumerate() {
+        // A band without light lights no path.
+        if weight == 0.0 {
+            continue;
+        }
+        let (ozone, lines) = gases.split_first_mut().expect("ozone's points");
         ozone.ozone(i, &ozone_cm2, temperatures.as_deref());
         if i < first_absorbed {
             for (wo, d_o) in ozone.points() {
@@ -854,24 +904,36 @@ fn walk(air: &Air, bands: &[(f64, f64)], walker: &mut impl Walker) -> Vec<f64> {
         for (k, piece) in pieces.iter().enumerate() {
             let (lower, upper) = (&absorption[piece.lower], &absorption[piece.lower + 1]);
             smooth[k] = piece_depth_fast(piece, lower.smooth[bin], upper.smooth[bin]);
-            for g in 0..G {
-                let at = bin * G + g;
-                co2.depth[g][k] = piece_depth_fast(piece, lower.co2[at], upper.co2[at]);
-                water.depth[g][k] = piece_depth_fast(piece, lower.water[at], upper.water[at]);
-            }
-        }
-        co2.merge(&table.weights);
-        water.merge(&table.weights);
-        for (wo, d_o) in ozone.points() {
-            for (wc, dc) in co2.points() {
-                for (ww, dw) in water.points() {
-                    emit(
-                        weight * wo * wc * ww,
-                        &|k| d_o[k] + dc[k] + dw[k] + smooth[k],
-                        scale,
-                    );
+            for (gas, points) in lines.iter_mut().enumerate() {
+                let (lower, upper) = (&lower.lines[gas], &upper.lines[gas]);
+                for g in 0..G {
+                    let at = bin * G + g;
+                    points.depth[g][k] = piece_depth_fast(piece, lower[at], upper[at]);
                 }
             }
+        }
+        for points in lines.iter_mut() {
+            points.merge(&table.weights);
+        }
+        // Every combination of the gases' points kept (an odometer over
+        // `at`), each a path of the product of their weights.
+        at.fill(0);
+        loop {
+            let mut w = weight;
+            sum.copy_from_slice(&smooth);
+            for (points, &p) in gases.iter().zip(&at) {
+                let (wp, d) = &points.kept[p];
+                w *= wp;
+                for (s, d) in sum.iter_mut().zip(d) {
+                    *s += d;
+                }
+            }
+            emit(w, &|k| sum[k], scale);
+            let Some(next) = (0..at.len()).find(|&j| at[j] + 1 < gases[j].count) else {
+                break;
+            };
+            at[next] += 1;
+            at[..next].fill(0);
         }
     }
     bases
