@@ -123,6 +123,60 @@ survive: about 645 mm a year at 0 °C, about 2.35 m at 5 °C.
 On Earth, "Ice sheets and glaciers currently cover 12.5% of Earth's
 land surface" (Bamber et al. 2018, as cited on a Cambridge Core page).
 
+### Snow that turns to vapour
+
+Below 0 °C snow does not melt, but it still goes: it sublimates. On
+Mars that is the only way out. The seasonal frost Viking Lander 2 saw
+at 48° N, "almost continuous early frost 10–20 µm thick, and later
+patchy frost probably 100–200 µm thick" (Svitek & Murray 1990, as
+quoted by Schorghofer 2020), was gone each spring, and "ice is unstable
+outside polar regions" (Naar et al. 2023). The whole atmosphere holds
+13 µm of water on average (Smith 2002).
+
+In still air, vapour leaves an ice surface by free convection: air
+laden with vapour is lighter than dry CO₂ or N₂, so it rises and drier
+air replaces it. Schorghofer (2020) writes the flux as
+
+$$
+E = C\, D \left(\frac{\Delta\rho}{\rho}\,\frac{g}{\nu^2}\right)^{1/3}
+\left(\frac{\nu}{D}\right)^{1/3} \rho_w,
+\qquad
+\frac{\Delta\rho}{\rho} = \frac{(M - M_w)\, p_w}{M p_0 - (M - M_w)\, p_w}
+$$
+
+(his Eqs. 18-19), with $D$ the diffusivity of vapour in the air, $\nu$
+its kinematic viscosity, $g$ the gravity, $\rho_w$ and $p_w$ the
+vapour's density and pressure over the ice, $p_0$ the surface pressure
+and $M$, $M_w$ the molar masses of the air and of water. The size of
+the surface cancels. Of the prefactors in his Table 2 (Ingersoll 1970,
+0.17; Mills 2001, 0.14; Hecht 2002, 0.15 Sc^(1/3)), "in this work we
+adopt C = 0.14"; he finds Ingersoll's 0.17 unexplained. Far from the
+ice the air is taken as dry, as Ingersoll does.
+
+The viscosity of each gas is the Chapman-Enskog one, η × 10⁶ =
+26.693 √(MT) / (σ² Ω) in micropoise (Svehla 1962, Eq. 1), with Neufeld
+et al.'s collision integral (Poling et al. 2001, Eq. 9-4.3) and
+Svehla's Lennard-Jones σ and ε/k, fitted on measured viscosities; the
+air's is Wilke's (1950) mixture. The diffusivity of vapour is Burgess's
+(2024) fit to first-principles values for N₂ and CO₂, Fuller et al.'s
+(1966) correlation as a ratio for the other gases, and Blanc's law in
+the mixture (Poling et al., Eq. 11-7.4). Against references the
+viscosities are within about 1 % at 300 K (study 50, § 2.5).
+
+**In words.** Vapour-laden air is light, so it rises off the ice and
+dry air takes its place. The warmer the ice, the more vapour, and the
+faster it goes: at Mars's pressure, about six times faster from 210 K
+to 220 K.
+
+**Orders of magnitude.** At 610 Pa of Mars's air, ice at 210 K loses
+about 1 mm of water a Mars year, at 220 K about 6 mm (computed, study
+50 § 2.5). In Earth's air at −10 °C it loses about 0.17 mm a day; the
+measured rate on Alaska's snow is "0.08–0.15 mm d−1" (Stockert et al.
+2025), with wind and humid air. The law is a lower bound: the few
+measurements on pure ice in still air, in a Mars chamber (Chittenden
+et al. 2008) and in a permafrost tunnel (Douglas & Mellon 2019), are
+about 4 to 6 times higher.
+
 ### Regolith and rock
 
 On a body without weather, meteorites grind its surface. "A fresh basalt
@@ -375,6 +429,9 @@ found for how much land the early crusts covered.
 
 - **How long snow lies, on a monthly model.** No monthly snow model
   validated on the duration of cover was found.
+- **How fast ice sublimates in still air.** The few measurements on
+  pure ice are 4 to 6 times above the free-convection law; no annual
+  snowfall per m² on Mars was found.
 - **When bare rock turns to regolith.** No age below which bare rock
   dominates was found, on any body.
 - **How much of a closed basin is salt.** No global area of playas;
@@ -594,6 +651,7 @@ Earth's, with no tolerance:
 
 ## Sources
 
+- [Wiki study 50: surface layers of the map](https://github.com/cyboooooorg/map-generator/wiki/50-surface-layers).
 - Aschonitis, V., et al. (2022). *Earth System Science Data* 14, 163.
   [Article](https://essd.copernicus.org/articles/14/163/2022/essd-14-163-2022.html).
 - Bamber, J. L., et al. (2018), as cited on a page of Cambridge Core.
@@ -607,19 +665,29 @@ Earth's, with no tolerance:
   [PDF](https://hess.copernicus.org/articles/15/1661/2011/hess-15-1661-2011.pdf).
 - Berdugo, M., et al. (2020). *Science*.
   [doi:10.1126/science.aay5958](https://doi.org/10.1126/science.aay5958).
+- Blanc, A. (1908). *Journal de Physique Théorique et Appliquée* 7,
+  825.
 - Buchhorn, M., et al. (2020). Copernicus Global Land Service: Land
   Cover 100m: collection 3: epoch 2019: Globe, V3.0.1.
   [doi:10.5281/zenodo.3939050](https://doi.org/10.5281/zenodo.3939050).
+- Burgess, D. R. (2024). NIST Technical Note 2279.
+  [doi:10.6028/NIST.TN.2279](https://doi.org/10.6028/NIST.TN.2279).
+- Chittenden, J. D., et al. (2008). *Icarus* 196, 477.
 - Dixon, J. L., von Blanckenburg, F. (2012). *Comptes Rendus
   Geoscience* 344, 597.
   [doi:10.1016/j.crte.2012.10.012](https://doi.org/10.1016/j.crte.2012.10.012).
+- Douglas, T. A., Mellon, M. T. (2019). *Nature Communications* 10,
+  1716. [Article](https://pmc.ncbi.nlm.nih.gov/articles/PMC6461685).
 - Fassett, C. I., et al. Conference poster on the depth to bedrock on
   Mars, not peer reviewed.
   [NTRS PDF](https://ntrs.nasa.gov/api/citations/20170012357/downloads/20170012357.pdf).
 - Fick, S. E., Hijmans, R. J. (2017). *International Journal of
   Climatology*. [doi:10.1002/joc.5086](https://doi.org/10.1002/joc.5086).
+- Fuller, E. N., Schettler, P. D., Giddings, J. C. (1966). *Industrial
+  & Engineering Chemistry* 58(5), 18.
 - Huybers, K., Rupper, S., Roe, G. H. (2015). *Climate Dynamics*.
   [PDF](https://earthweb.ess.washington.edu/roe/GerardWeb/Publications_files/HuybersRupperRoe_Lakes_ClimDyn15.pdf).
+- Ingersoll, A. P. (1970). *Science* 168, 972.
 - Joulaud, et al. Regolith thickness across the Borealis Planitia
   region of Mercury, CRPG.
   [Page](https://crpg.univ-lorraine.fr/regolith-thickness-across-the-borealis-planitia-region-of-mercury/).
@@ -644,12 +712,15 @@ Earth's, with no tolerance:
   [PDF](https://pubs.usgs.gov/of/2007/1088/pdf/of07-1088_508.pdf).
 - Morris, J. L., et al. (2018). *PNAS* 115, E2274.
   [doi:10.1073/pnas.1719588115](https://doi.org/10.1073/pnas.1719588115).
+- Naar, J., et al. (2023). SF2A 2023, 387.
 - Neely, A. B., DiBiase, R. A., et al. "Bedrock fracture density
   controls on hillslope erodibility in steep, rocky landscapes".
   Preprint. [NSF PAR](https://par.nsf.gov/servlets/purl/10133074).
 - Ohmura, A., Kasser, P., Funk, M. (1992). "Climate at the equilibrium
   line of glaciers". *Journal of Glaciology* 38(130), 397.
   [PDF](https://www.cambridge.org/core/services/aop-cambridge-core/content/view/8DCF1C24E32A6781CC365853535CD16F/S0022143000002276a.pdf/climate-at-the-equilibrium-line-of-glaciers.pdf).
+- Poling, B. E., Prausnitz, J. M., O'Connell, J. P. (2001). *The
+  Properties of Gases and Liquids*, 5th ed. McGraw-Hill.
 - Robinson, D. A. (1993). *Annals of Glaciology* 17.
   [PDF](https://climate.rutgers.edu/stateclim_v1/robinson_pubs/refereed/Robinson_1993_hemispheric.pdf).
 - Rodriguez-Caballero, E., et al. (2018). *Nature Geoscience* 11, 185.
@@ -660,11 +731,17 @@ Earth's, with no tolerance:
   [doi:10.1594/PANGAEA.913152](https://doi.org/10.1594/PANGAEA.913152).
 - Sankaran, M., et al. (2005). *Nature* 438, 846.
   [PDF](https://researchspace.csir.co.za/bitstream/handle/10204/2072/sankaran_2005.pdf).
+- Schorghofer, N. (2020). *The Astrophysical Journal* 890, 49.
+  [doi:10.3847/1538-4357/ab612f](https://doi.org/10.3847/1538-4357/ab612f).
 - Siler, N., Roe, G. H., Armour, K. C., Feldl, N. (2018). *Climate
   Dynamics* 52, 3983.
   [doi:10.1007/s00382-018-4359-0](https://doi.org/10.1007/s00382-018-4359-0).
+- Smith, M. D. (2002). *Journal of Geophysical Research* 107(E11).
+- Stockert, F., Euskirchen, E. S., Stuefer, S. L. (2025). *The
+  Cryosphere* 19, 1739.
 - Strother, P. K., et al. (2011). *Nature* 473, 505.
   [doi:10.1038/nature09943](https://doi.org/10.1038/nature09943).
+- Svehla, R. A. (1962). NASA Technical Report R-132.
 - Thornthwaite, C. W. (1948). *Geographical Review* 38, 55.
   [doi:10.2307/210739](https://doi.org/10.2307/210739); not read.
 - Thornthwaite, C. W., Mather, J. R. (1957). *Publications in
@@ -673,11 +750,12 @@ Earth's, with no tolerance:
   [PDF](https://www.geobotany.uaf.edu/library/pubs/WalkerDA2005_jvs16_267.pdf).
 - Wang, J., et al. (2018). *Nature Geoscience* 11, 926.
   [PMC6267997](https://pmc.ncbi.nlm.nih.gov/articles/PMC6267997/).
+- Wilke, C. R. (1950). *Journal of Chemical Physics* 18, 517.
+  [doi:10.1063/1.1747673](https://doi.org/10.1063/1.1747673).
 - Willmott, C. J., Rowe, C. M., Mintz, Y. (1985). *Journal of
   Climatology* 5, 589.
   [doi:10.1002/joc.3370050602](https://doi.org/10.1002/joc.3370050602);
   read in the 1984 manuscript, NASA-CR-173289.
-- [Wiki study 50: surface layers of the map](https://github.com/cyboooooorg/map-generator/wiki/50-surface-layers).
 
 ## See also
 
