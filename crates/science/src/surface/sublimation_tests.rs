@@ -1,10 +1,10 @@
 //! Tests of the free-convection sublimation (Schorghofer 2020, Eqs.
-//! 18-19) against the laboratory and field rates the page quotes, and of
+//! 18-19, 29-30) against the laboratory and field rates the page quotes, and of
 //! the step table against its own quadrature.
 
 use super::*;
 use crate::constants::{DAY, MARS_SURFACE_GRAVITY, STANDARD_GRAVITY};
-use crate::radiation::gases::PartialPressures;
+use crate::radiation::gases::{CO2_MOLAR_MASS, PartialPressures};
 use crate::radiation::test_points::{EARTH_N2_O2_SHARES, EARTH_PRESSURE_BAR};
 use crate::units::Bar;
 use crate::units::{Day, Kelvin, Pascal};
@@ -103,6 +103,21 @@ const LARGEST_MARS_PRECIPITATION: f64 = 4.7e-6;
 
 /// Definition: a step at 245 K, −28.15 °C.
 const STEP_245K: f64 = -28.15;
+
+/// Definition: a vapour pressure a millionth of the surface's.
+const SMALL_VAPOUR: f64 = 1e-6;
+
+/// Definition: a small factor, 3.
+const FEW: f64 = 3.0;
+
+/// Definition: a micro-kelvin, K.
+const HAIR: f64 = 1e-6;
+
+/// Definition: a surface 5 K below the boiling ice.
+const KELVIN_BELOW: f64 = 5.0;
+
+/// Definition: a step mean far above the table, 1e300 °C.
+const HUGE: f64 = 1e300;
 
 fn pure_co2(p: Pascal) -> PartialPressures {
     PartialPressures {
@@ -218,11 +233,51 @@ fn a_step_colder_than_the_table_sublimates_nothing() {
 }
 
 #[test]
-fn empty_air_does_not_panic() {
+fn an_air_of_vapour_alone_does_not_sublimate() {
+    // Above p_w the vapour is supersaturated over the ice: no loss.
     let nothing = PartialPressures::default();
-    for p in [Pascal::from(ONE_BAR), Pascal(0.0)] {
-        let table = Sublimation::new(p, &nothing, STANDARD_GRAVITY);
-        assert_eq!(table.step_mm(COLD_STEP, MONTH), f64::INFINITY);
+    let one_bar = Pascal::from(ONE_BAR);
+    let flux = free_convection_flux(COLD, one_bar, &nothing, STANDARD_GRAVITY);
+    assert_eq!(flux.0, 0.0);
+    let table = Sublimation::new(one_bar, &nothing, STANDARD_GRAVITY);
+    assert_eq!(table.step_mm(COLD_STEP, MONTH), 0.0);
+    // At zero pressure the ice boils: unbounded, without a panic.
+    let table = Sublimation::new(Pascal(0.0), &nothing, STANDARD_GRAVITY);
+    assert_eq!(table.step_mm(COLD_STEP, MONTH), f64::INFINITY);
+}
+
+#[test]
+fn small_vapour_pressures_keep_equation_18() {
+    // Schorghofer (2020): Eq. 29 "gives almost identical results for
+    // small p_w" as Eq. 18, (M − M_w) p_w / (M p − (M − M_w) p_w).
+    let (m, p) = (CO2_MOLAR_MASS, MARS_PRESSURE.0);
+    let p_w = p * SMALL_VAPOUR;
+    let excess = (m - H2O_MOLAR_MASS) * p_w;
+    let eq_18 = excess / (m * p - excess);
+    assert!((buoyancy(m, p_w, p) / eq_18 - 1.0).abs() < SMALL_VAPOUR * FEW);
+}
+
+#[test]
+fn the_flux_diverges_as_the_ice_nears_boiling() {
+    // Eq. 29 "diverges at p_w = p_0, as desired": the flux grows without
+    // bound, finite until the vapour pressure reaches the surface's.
+    let p = MARS_PRESSURE;
+    // A hair below where p_w = p: the frost point of the surface pressure.
+    let near = Kelvin(crate::water::frost_temperature(p).unwrap().0 - HAIR);
+    let flux = free_convection_flux(near, p, &mars_air(), MARS_SURFACE_GRAVITY).0;
+    let share = sublimation_pressure(near).0 / p.0;
+    assert!(flux.is_finite(), "{flux}");
+    let below = Kelvin(near.0 - KELVIN_BELOW);
+    let farther = free_convection_flux(below, p, &mars_air(), MARS_SURFACE_GRAVITY).0;
+    assert!(share > 1.0 - SMALL_VAPOUR, "{share}");
+    assert!(flux > FEW * farther, "{flux} against {farther}");
+}
+
+#[test]
+fn steps_beyond_the_table_lose_nothing() {
+    let table = Sublimation::new(MARS_PRESSURE, &mars_air(), MARS_SURFACE_GRAVITY);
+    for celsius in [HUGE, f64::INFINITY, f64::NEG_INFINITY, f64::NAN] {
+        assert_eq!(table.step_mm(celsius, MONTH), 0.0, "{celsius}");
     }
 }
 

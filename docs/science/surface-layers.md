@@ -141,17 +141,28 @@ $$
 E = C\, D \left(\frac{\Delta\rho}{\rho}\,\frac{g}{\nu^2}\right)^{1/3}
 \left(\frac{\nu}{D}\right)^{1/3} \rho_w,
 \qquad
-\frac{\Delta\rho}{\rho} = \frac{(M - M_w)\, p_w}{M p_0 - (M - M_w)\, p_w}
+\frac{\Delta\rho}{\rho} = \frac{p_w}{p_0 - p_w}
+\left(1 - \frac{M_w}{M}\right)
 $$
 
-(his Eqs. 18-19), with $D$ the diffusivity of vapour in the air, $\nu$
-its kinematic viscosity, $g$ the gravity, $\rho_w$ and $p_w$ the
-vapour's density and pressure over the ice, $p_0$ the surface pressure
-and $M$, $M_w$ the molar masses of the air and of water. The size of
-the surface cancels. Of the prefactors in his Table 2 (Ingersoll 1970,
-0.17; Mills 2001, 0.14; Hecht 2002, 0.15 Sc^(1/3)), "in this work we
-adopt C = 0.14"; he finds Ingersoll's 0.17 unexplained. Far from the
-ice the air is taken as dry, as Ingersoll does.
+(his Eq. 30 on a flat surface into a dry air, with the buoyancy of his
+Eq. 29), with $D$ the diffusivity of vapour in the air, $\nu$ its
+kinematic viscosity, $g$ the gravity, $\rho_w$ and $p_w$ the vapour's
+density and pressure over the ice, $p_0$ the surface pressure and $M$,
+$M_w$ the molar masses of the air and of water. The size of the surface
+cancels. Eq. 29 replaces his Eq. 18,
+$(M - M_w)\, p_w / (M p_0 - (M - M_w)\, p_w)$: "which gives almost
+identical results for small $p_w$, but diverges at $p_w = p_0$, as
+desired", since "in the limit $p_w \to p_0$, the sublimation rate must
+diverge" (his § 2.3, his adopted
+parameterisation). At and beyond $p_w \geq p_0$ the ice boils: the loss
+is unbounded. An air lighter than vapour ($M < M_w$) has no free
+convection and no loss; an air with no dry gas has none either, its
+vapour above $p_w$ being supersaturated over the ice. Of the prefactors
+in his Table 2 (Ingersoll 1970, 0.17; Mills 2001, 0.14; Hecht 2002, 0.15
+Sc^(1/3)), "in this work we adopt C = 0.14"; he finds Ingersoll's 0.17
+unexplained. Far from the ice the air is taken as dry, as Ingersoll
+does.
 
 The viscosity of each gas is the Chapman-Enskog one, η × 10⁶ =
 26.693 √(MT) / (σ² Ω) in micropoise (Svehla 1962, Eq. 1), with Neufeld
@@ -182,26 +193,31 @@ to 220 K.
 about 1 mm of water a Mars year, at 220 K about 6 mm (computed, study
 50 § 2.5). In Earth's air at −10 °C it loses about 0.17 mm a day; the
 measured rate on Alaska's snow is "0.08–0.15 mm d−1" (Stockert et al.
-2025), with wind and humid air. The law is a lower bound: the few
-measurements on pure ice in still air, in a Mars chamber (Chittenden
-et al. 2008) and in a permafrost tunnel (Douglas & Mellon 2019), are
-about 4 to 6 times higher.
+2025), with wind and humid air. Without wind and the diurnal cycle the
+law is low: the few measurements on pure ice in still air, in a Mars
+chamber (Chittenden et al. 2008) and in a permafrost tunnel (Douglas &
+Mellon 2019), are about 4 to 6 times higher. Its dry far field errs the
+other way near the frost point: Mars's air holds about 0.13 Pa of
+vapour, so at 210 K the law overstates the loss by about a fifth, and
+it still sublimates near 198 K, where real ice is in balance (study 50
+§ 2.5). It is a bound neither way.
 
 **Over a step.** The pack's steps have a logistic spread of daily
 temperatures (Bartolini et al. 2011, above), so a step sublimates the
 expectation of $E(T)$ over its days below 0 °C, times its length:
 $\Delta t \int_{-\infty}^{0} E(T)\, p(T)\, dT$, and the pack's loss
 in the step is its melt plus that sublimation, at most the pack (the
-code's `snow_year`). Where the vapour
-pressure over the ice reaches the surface pressure the ice boils and
-$E$ is unbounded: a step with such days loses its whole pack. The
+code's `snow_year`). As the vapour pressure over the ice nears the
+surface pressure $E$ grows without bound; where it reaches it the ice
+boils and the loss is unbounded: a step with such days loses its whole
+pack. The
 integral is taken over the mean ± 22.8 °C, where the logistic leaves a
 millionth of the days on each side (a choice of the code, not of a
 source): on an air of 610 Pa, just under ice's 611 Pa at 0 °C, every
 step warmer than about −23 °C is unbounded, and every step colder keeps
 a finite loss. The cut does not matter in practice: at 610 Pa of Mars's
-air a Mars-month step (57.2 days) without spread loses about 11.5 mm at
-240 K, 23 mm at 245 K and 46 mm at 250 K (computed), and the engine's
+air a Mars-month step (57.2 days) without spread loses about 11.6 mm at
+240 K, 24 mm at 245 K and 47 mm at 250 K (computed), and the engine's
 largest Mars-like mean precipitation, 4.7e-6 kg m⁻² s⁻¹ (issue #979), is
 about 23 mm a step. The finite loss takes such a pack from about 245 K,
 before the cut makes it unbounded from about 250 K. For one planet the
@@ -669,10 +685,12 @@ nothing changes.
 - **Moss counts on one side.** The land cover behind $f_w$ counts moss
   and lichen as vegetation; CAVM's cover is vascular plants. The fit
   keeps only cells too warm for that to matter.
-- **Sublimation is a lower bound.** The table has no wind, no diurnal
-  cycle and a dry far field, so the pack loses no more than it would in
-  still, dry air by day and night: a real pack sublimates at least this
-  much, and a cold dry world's ice share is an upper bound.
+- **Sublimation in still, dry air.** The table has no wind and no
+  diurnal cycle, which make a real pack lose more, and a dry far field,
+  which makes it lose more than a real pack near the frost point (about
+  a fifth at 210 K on Mars, and a loss near 198 K where real ice is in
+  balance; study 50 § 2.5). So a cold dry world's ice share is bounded
+  neither way.
 - **Earth's present.** $f_w$ is fitted on today's vegetation, under
   1970-2000 climate normals, with some farmland left in.
 

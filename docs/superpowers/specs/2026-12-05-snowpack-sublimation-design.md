@@ -14,15 +14,18 @@ bodies of 12 have ice on 99 % of their land or more in the W4b oracle.
 
 ## Decision
 
-Add the free-convection sublimation of Schorghofer (2020), Eqs. 18-19,
-C = 0.14, to the pack:
+Add the free-convection sublimation of Schorghofer (2020), Eqs. 19 and
+29-30 (his adopted buoyancy, which diverges as p_w nears p₀), C = 0.14,
+to the pack (user, 2026-12-05, after review):
 
 - dry far field: the vapour density is the saturation density over ice
   at the temperature (`science::water::sublimation_pressure`);
 - no thermal buoyancy, no wind, no diurnal cycle;
 - the flux is zero when the dry air is lighter than water vapour
-  (Δρ/ρ ≤ 0), and unbounded (the whole pack goes) when the vapour
-  pressure reaches the surface pressure;
+  (Δρ/ρ ≤ 0) or when the air has no dry gas (its vapour is
+  supersaturated over the ice); it grows without bound as the vapour
+  pressure nears the surface pressure, and is unbounded (the whole pack
+  goes) at and beyond it;
 - each step sublimates the expectation of the flux over the days below
   0 °C of its logistic temperature (σ = 3 °C), times its length; melt
   keeps the days above.
@@ -39,7 +42,10 @@ water, renormalised):
   N₂ for CH₄ and NH₃ and to CO₂ for SO₂; Blanc's law (Poling Eq.
   11-7.4) in the mixture; D ∝ 1/p.
 
-No factor is fitted to the laboratory rates; the law is a lower bound.
+No factor is fitted to the laboratory rates. Without wind and the
+diurnal cycle the law is low; its dry far field makes it high near the
+frost point (about a fifth at 210 K on Mars): it is a bound neither
+way.
 
 ## Where the code goes
 
