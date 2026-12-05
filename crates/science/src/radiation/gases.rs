@@ -53,6 +53,23 @@ impl PartialPressures {
         .sum()
     }
 
+    /// The dry gases' partial pressures, each clamped at zero (a NaN part
+    /// counts as none), with their molar masses, in the order N₂, CO₂,
+    /// CH₄, NH₃, SO₂, O₂, Ar (as [`Weights`]'s): the air without its
+    /// vapour. The transport properties read it (`crate::transport`).
+    pub(crate) fn dry(&self) -> [(f64, f64); 7] {
+        let part = |p: f64| if p > 0.0 { p } else { 0.0 };
+        [
+            (part(self.n2), N2_MOLAR_MASS),
+            (part(self.co2), CO2_MOLAR_MASS),
+            (part(self.ch4), CH4_MOLAR_MASS),
+            (part(self.nh3), NH3_MOLAR_MASS),
+            (part(self.so2), SO2_MOLAR_MASS),
+            (part(self.o2), O2_MOLAR_MASS),
+            (part(self.ar), AR_MOLAR_MASS),
+        ]
+    }
+
     /// The weights of the air whose partial pressures are `self`, the
     /// inverse of [`Weights::partial_pressures`]: each dry gas's share of
     /// the dry air's mass times the dry air's pressure,
@@ -67,16 +84,7 @@ impl PartialPressures {
     /// by volume, becomes an air as the system keeps it. The vapour `h2o`
     /// passes through; a negative or NaN part counts as none.
     pub fn weights(&self) -> Weights {
-        let part = |p: f64| if p > 0.0 { p } else { 0.0 };
-        let dry = [
-            (part(self.n2), N2_MOLAR_MASS),
-            (part(self.co2), CO2_MOLAR_MASS),
-            (part(self.ch4), CH4_MOLAR_MASS),
-            (part(self.nh3), NH3_MOLAR_MASS),
-            (part(self.so2), SO2_MOLAR_MASS),
-            (part(self.o2), O2_MOLAR_MASS),
-            (part(self.ar), AR_MOLAR_MASS),
-        ];
+        let dry = self.dry();
         let pressure: f64 = dry.iter().map(|(p, _)| p).sum();
         let mass: f64 = dry.iter().map(|(p, m)| p * m).sum();
         let w = |(p, m): (f64, f64)| {

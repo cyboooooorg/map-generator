@@ -161,7 +161,12 @@ air's is Wilke's (1950) mixture. The diffusivity of vapour is Burgess's
 (2024) fit to first-principles values for N₂ and CO₂, Fuller et al.'s
 (1966) correlation as a ratio for the other gases, and Blanc's law in
 the mixture (Poling et al., Eq. 11-7.4). Against references the
-viscosities are within about 1 % at 300 K (study 50, § 2.5).
+viscosities are within about 1 % at 300 K (study 50, § 2.5): the code
+(`science::transport`) gives 17.70 µPa s for N₂ against 17.88 (Lemmon
+& Jacobsen 2004, Table V), 18.35 for air against 18.52 (same table),
+15.18 for CO₂ against 15.02 at 0.1 MPa (Fenghour et al. 1998, Appendix
+IV), and stays within 0.5 % of Svehla's own Table III at 200 and
+300 K, computed with tabulated collision integrals.
 
 **In words.** Vapour-laden air is light, so it rises off the ice and
 dry air takes its place. The warmer the ice, the more vapour, and the
@@ -681,6 +686,9 @@ Earth's, with no tolerance:
 - Fassett, C. I., et al. Conference poster on the depth to bedrock on
   Mars, not peer reviewed.
   [NTRS PDF](https://ntrs.nasa.gov/api/citations/20170012357/downloads/20170012357.pdf).
+- Fenghour, A., Wakeham, W. A., Vesovic, V. (1998). *Journal of
+  Physical and Chemical Reference Data* 27, 31.
+  [doi:10.1063/1.556013](https://doi.org/10.1063/1.556013).
 - Fick, S. E., Hijmans, R. J. (2017). *International Journal of
   Climatology*. [doi:10.1002/joc.5086](https://doi.org/10.1002/joc.5086).
 - Fuller, E. N., Schettler, P. D., Giddings, J. C. (1966). *Industrial
@@ -702,6 +710,9 @@ Earth's, with no tolerance:
   [Excerpt](https://assets.cambridge.org/97811084/20884/excerpt/9781108420884_excerpt.pdf).
 - Lancaster, N., Helm, P. (2000). *Earth Surface Processes and
   Landforms*. [USGS record](https://pubs.usgs.gov/publication/70022901).
+- Lemmon, E. W., Jacobsen, R. T. (2004). *International Journal of
+  Thermophysics* 25, 21.
+  [doi:10.1023/B:IJOT.0000022327.04529.f3](https://doi.org/10.1023/B:IJOT.0000022327.04529.f3).
 - Loeb, N. G., et al. (2018). *Journal of Climate* 31, 895.
   [doi:10.1175/JCLI-D-17-0208.1](https://doi.org/10.1175/JCLI-D-17-0208.1).
   Data: CERES EBAF-TOA Ed4.2.1,
