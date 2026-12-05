@@ -4,6 +4,7 @@
 //! law reproduces; and the definitions of the dry air and Blanc's law.
 
 use super::*;
+use crate::constants::MOLAR_GAS_CONSTANT;
 use crate::radiation::gases::PartialPressures;
 use crate::units::{Bar, Kelvin, Pascal};
 
@@ -60,6 +61,29 @@ const SVEHLA_TABLE_III: [(Gas, Kelvin, f64); 4] = [
 /// against his Table III, 1 %, leaves room for his molar masses (N₂ 28.02
 /// against 28.014 g/mol) and his rounding.
 const TABLE_TOLERANCE: f64 = 0.01;
+
+/// Source: Hellmann (2019), Fluid Phase Equilib. 485, 251, Table 4
+/// (preprint p. 11), `10⁴ × ρ_m D` in mol m⁻¹ s⁻¹ of H₂O in CO₂ in the
+/// dilute gas limit, column `x1 → 0` (vapour dilute in CO₂), rows 250 K,
+/// 273.15 K and 298.15 K: 5.472, 6.066, 6.712. Burgess (2024) fits these
+/// values (his ref. 27).
+const HELLMANN_H2O_CO2: [(Kelvin, f64); 3] = [
+    (Kelvin(250.0), 5.472e-4),
+    (Kelvin(273.15), 6.066e-4),
+    (Kelvin(298.15), 6.712e-4),
+];
+
+/// Source: Burgess (2024), NIST TN 2279, Table 1a, row H₂O in N₂: D_ref
+/// = 0.254 cm² s⁻¹ at T_ref = 298 K and 101.325 kPa, in m² s⁻¹ (the only
+/// value of the pair the note prints; from Hellmann 2019, J. Chem. Eng.
+/// Data 64, 5959, his ref. 25).
+const BURGESS_H2O_N2_298K: (Kelvin, f64) = (Kelvin(298.0), 0.254e-4);
+
+/// Source: Burgess (2024), NIST TN 2279, Table 1a, column U of the rows
+/// H₂O in N₂ and H₂O in CO₂: an expanded uncertainty of "2-3%", taken at
+/// its top (Hellmann's own Table 4 footnote: 2 % from 300 to 700 K, 3 %
+/// otherwise).
+const DIFFUSIVITY_TOLERANCE: f64 = 0.03;
 
 /// Definition: the tolerance of an identity of floating-point sums.
 const TIGHT: f64 = 1e-12;
@@ -179,4 +203,24 @@ fn air_of_nothing_has_no_properties() {
         assert_eq!(air_viscosity(&air, ROOM), None);
         assert_eq!(vapour_diffusivity(&air, ROOM, p), None);
     }
+}
+
+#[test]
+fn vapour_diffusivity_matches_its_sources() {
+    let p = STANDARD_ATMOSPHERE;
+    // Hellmann tabulates ρ_m D; an ideal dilute gas has ρ_m = p / (R T).
+    for (t, rho_d) in HELLMANN_H2O_CO2 {
+        let expected = rho_d * MOLAR_GAS_CONSTANT * t.0 / p.0;
+        within(
+            vapour_diffusivity(&pure(Gas::Co2), t, p).unwrap(),
+            expected,
+            DIFFUSIVITY_TOLERANCE,
+        );
+    }
+    let (t, expected) = BURGESS_H2O_N2_298K;
+    within(
+        vapour_diffusivity(&pure(Gas::N2), t, p).unwrap(),
+        expected,
+        DIFFUSIVITY_TOLERANCE,
+    );
 }

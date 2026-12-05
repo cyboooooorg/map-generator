@@ -87,8 +87,10 @@ pack and counts no snow day after the snowfall.
   at the table's temperatures), Lemmon & Jacobsen (2004) for N₂ and air
   and Fenghour et al. (1998) for CO₂ at 300 K, within the sources'
   stated accuracy.
-- Diffusivities against the values Burgess (2024) tabulates, not the
-  fit evaluated against itself.
+- Diffusivities against Hellmann's (2019) H₂O-CO₂ values (his Table 4,
+  250 to 298.15 K) and the single H₂O-N₂ value Burgess (2024) prints at
+  298 K, not the fit evaluated against itself (the TN has no table of
+  Hellmann's values).
 - Flux: zero for an air lighter than vapour; unbounded at p_w ≥ p_0;
   below Chittenden et al.'s (2008) 0.68 mm h⁻¹ at −15 °C, at 600 and
   1000 Pa (the chamber's pressure was not read), and above a tenth of

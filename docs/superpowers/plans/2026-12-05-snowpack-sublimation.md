@@ -131,13 +131,14 @@ Values (study 50 § 2.5):
     0.0092 Ar at 300 K within 2 % of 18.523e-6.
   - `water_vapour_is_left_out_of_the_air`: the same air plus 0.01 bar of
     H₂O gives the same viscosity and diffusivity.
-  - `burgess_values_are_reproduced`: H₂O in pure N₂ and pure CO₂ at
-    101 325 Pa, at two temperatures the TN tabulates (its own table of
-    Hellmann's values, read at
-    <https://doi.org/10.6028/NIST.TN.2279>), within the TN's stated
-    fit deviation. Not the fit evaluated at 298 K (about 0.254e-4 and
-    0.166e-4 m² s⁻¹), which would test the fit against itself. If the
-    TN gives no table, stop and report.
+  - `vapour_diffusivity_matches_its_sources` (the TN prints no table of
+    Hellmann's values, so the plan's `burgess_values_are_reproduced`
+    became this; user, 2026-12-05): H₂O in pure CO₂ at 101 325 Pa
+    against Hellmann (2019, Fluid Phase Equilib. 485, 251) Table 4,
+    column `x1 → 0`, rows 250, 273.15 and 298.15 K, with
+    `D = ρ_m D × R T / p`; H₂O in pure N₂ against the single 298 K value
+    the TN prints (Table 1a, 0.254 cm² s⁻¹). Tolerance: the TN's 2-3 %,
+    at 3 %. Below 250 K the fit is extrapolated (a departure).
   - `diffusivity_scales_as_inverse_pressure`.
   - `blanc_of_one_gas_is_that_gas`.
   - `air_of_nothing_has_no_properties`: all partial pressures 0, or

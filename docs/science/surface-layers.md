@@ -166,7 +166,12 @@ viscosities are within about 1 % at 300 K (study 50, § 2.5): the code
 & Jacobsen 2004, Table V), 18.35 for air against 18.52 (same table),
 15.18 for CO₂ against 15.02 at 0.1 MPa (Fenghour et al. 1998, Appendix
 IV), and stays within 0.5 % of Svehla's own Table III at 200 and
-300 K, computed with tabulated collision integrals.
+300 K, computed with tabulated collision integrals. The diffusivity of
+vapour in CO₂ is within 1.4 % of Hellmann's (2019) first-principles
+values at 250, 273.15 and 298.15 K (his Table 4, vapour dilute), and in
+N₂ within 0.7 % of the 0.254 cm² s⁻¹ Burgess prints at 298 K; the note
+prints no other value of that pair. Below 250 K, the low end of
+Hellmann's H₂O-CO₂ table, Burgess's fit is extrapolated.
 
 **In words.** Vapour-laden air is light, so it rises off the ice and
 dry air takes its place. The warmer the ice, the more vapour, and the
@@ -711,6 +716,8 @@ Earth's, with no tolerance:
   Climatology*. [doi:10.1002/joc.5086](https://doi.org/10.1002/joc.5086).
 - Fuller, E. N., Schettler, P. D., Giddings, J. C. (1966). *Industrial
   & Engineering Chemistry* 58(5), 18.
+- Hellmann, R. (2019). *Fluid Phase Equilibria* 485, 251.
+  [doi:10.1016/j.fluid.2018.11.033](https://doi.org/10.1016/j.fluid.2018.11.033).
 - Huybers, K., Rupper, S., Roe, G. H. (2015). *Climate Dynamics*.
   [PDF](https://earthweb.ess.washington.edu/roe/GerardWeb/Publications_files/HuybersRupperRoe_Lakes_ClimDyn15.pdf).
 - Ingersoll, A. P. (1970). *Science* 168, 972.
