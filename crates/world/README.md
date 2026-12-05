@@ -200,8 +200,10 @@ over it. A value past the top is clamped to it, and
 `precipitation_fields` returns the number of cells where that happened
 (`ClimateError::PrecipitationClamped`, which `build` returns as a note).
 
-`ENGINE_VERSION` is 8: it adds the surface layers (W4b: liquid, snow
-season, material, vegetation). 7 stored the seasonal statistics and the
+`ENGINE_VERSION` is 10: it sublimates the snowpack before calling ice
+perennial (#979); 9 added the impact craters to the relief (#634), and 8
+the surface layers (W4b: liquid, snow season, material, vegetation). 7
+stored the seasonal statistics and the
 Köppen-Geiger class (3 added the temperature statistics and the sea ice,
 5 widened the temperature range to 4300 K, 6 stored the precipitation).
 The summer and warm-season fields need only the temperature; the five
@@ -212,15 +214,18 @@ class page](../../docs/science/climate-classes.md#in-the-map).
 
 ## Surface
 
-`surface::layers` lays what lies on the ground and in the sea of each
-cell (W4b, engine 8). It reads `surface::Forcing::read(state)` (the sea's
-liquid, `SurfaceLiquid.kind`; the life, plants only under a `Modern`
-biosphere; the terrain units, whose share renewed by lava younger than
-0.75 Gyr becomes rock; the orbital period, the snow's window), the
-climate's forcing (the season steps, the rain, the ice edge, the surface
-pressure `p_s`, the dry air and the available energy
-`ZonalWater::available` of every band and step), the relief's height and
-sea mask, and the cones. It stores four fields:
+`surface::layers` lays what lies on the ground and in the sea of each cell (W4b,
+engine 8; the pack sublimates from engine 10). It reads
+`surface::Forcing::read(state)` (the sea's liquid, `SurfaceLiquid.kind`; the
+life, plants only under a `Modern` biosphere; the terrain units, whose share
+renewed by lava younger than 0.75 Gyr becomes rock; the orbital period, the
+snow's window), the climate's forcing (the season steps, the rain, the ice edge,
+the surface pressure `p_s`, the dry air, the surface gravity and the available
+energy `ZonalWater::available` of every band and step), the relief's height and
+sea mask, and the cones. The snowpack loses its melt and its sublimation
+(`science::surface::Sublimation`, one table per world from `p_s`, the dry air
+and the gravity), so a cold, dry cell whose snowfall sublimates every year is
+not ice. It stores four fields:
 
 | Code | Values | Storage |
 | --- | --- | --- |

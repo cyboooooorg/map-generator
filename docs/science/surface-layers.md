@@ -169,9 +169,10 @@ The viscosity of each gas is the Chapman-Enskog one, η × 10⁶ =
 et al.'s collision integral (Poling et al. 2001, Eq. 9-4.3) and
 Svehla's Lennard-Jones σ and ε/k, fitted on measured viscosities; the
 air's is Wilke's (1950) mixture. The diffusivity of vapour is Burgess's
-(2024) fit to first-principles values for N₂ and CO₂, Fuller et al.'s
-(1966) correlation as a ratio for the other gases, and Blanc's law in
-the mixture (Poling et al., Eq. 11-7.4). Against references the
+(2024) fit to first-principles values for N₂ and CO₂; O₂ and Ar take
+N₂'s fit as it is; CH₄ and NH₃ take N₂'s, and SO₂ CO₂'s, times the
+ratio of Fuller et al.'s (1966) correlation; Blanc's law gives the
+mixture (Poling et al., Eq. 11-7.4). Against references the
 viscosities are within about 1 % at 300 K (study 50, § 2.5): the code
 (`science::transport`) gives 17.70 µPa s for N₂ against 17.88 (Lemmon
 & Jacobsen 2004, Table V), 18.35 for air against 18.52 (same table),
@@ -591,12 +592,13 @@ daily temperature within a step), c = 0.22 mm °C⁻² day⁻¹ and σ = 3 °C
 reference case's 0.7), over a two-year spin-up. The pack loses its
 melt plus its sublimation in a step (study 50 § 2.5, "Snow that turns to
 vapour" above), at most the pack. A step counts as under snow for
-its whole length while a pack remains at its end; when the pack melts out
+its whole length while a pack remains at its end; when the pack empties
 within it, for the share min(1, (pack at its start + its snowfall) / its
-potential melt) (the page's rule, a definition).
+loss), the loss being its potential melt plus its sublimation, and 0
+when the sublimation is unbounded (the page's rule, a definition).
 Only water snow is counted, so a world without a water cycle has no
-snow layer. A cell whose pack never melts out is
-not seasonal snow: its material is ice. Ohmura et al. (1992)'s
+snow layer. A cell whose pack is never emptied by melt and sublimation
+is not seasonal snow: its material is ice. Ohmura et al. (1992)'s
 equilibrium line is the check of where that ice begins, not a second
 rule. CO₂ frost, as on Mars, waits for #818.
 
@@ -604,7 +606,7 @@ rule. CO₂ frost, as on Mars, waits for #818.
 
 The map stores one material per cell, the dominant one:
 
-- **ice** where the snowpack never melts out, after its melt and its
+- **ice** where the snowpack is never emptied by its melt and its
   sublimation (world engine 10);
 - **rock** where lava renewed the ground more recently than 0.75 Gyr,
   Venus's mean surface age, a calibration (no source gives one). The
@@ -691,6 +693,15 @@ nothing changes.
   a fifth at 210 K on Mars, and a loss near 198 K where real ice is in
   balance; study 50 § 2.5). So a cold dry world's ice share is bounded
   neither way.
+- **Sublimation outside its data.** Burgess's H₂O-N₂ fit covers 150 to
+  2000 K and his H₂O-CO₂ fit 250 to 2000 K; the table reaches −150 °C
+  (123 K), so both are extrapolated below them. Neufeld et al.'s
+  collision integral is fitted for 0.3 ≤ T\* ≤ 100 and used beyond it
+  (NH₃ at 123 K has T\* ≈ 0.22). Below about 10 Pa the mean free path
+  nears the boundary layer's scale and the continuum laws fail; above a
+  few tens of bars the gases are dense and the dilute-gas viscosity and
+  diffusivity no longer hold. The table uses the laws there as they
+  are.
 - **Earth's present.** $f_w$ is fitted on today's vegetation, under
   1970-2000 climate normals, with some farmland left in.
 
