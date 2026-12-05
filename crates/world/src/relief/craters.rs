@@ -321,6 +321,17 @@ pub fn draw(
 ) -> usize {
     let cell = FRAC_PI_2 / f64::from(grid.n());
     let mut stamp = vec![u32::MAX; grid.cell_count()];
+    // Cell centres, computed on first visit: a saturated surface visits
+    // each cell about ten times. Zeroed pages cost nothing until touched,
+    // and no centre is the zero vector.
+    let mut points = vec![
+        [0.0_f64; 3];
+        if craters.is_empty() {
+            0
+        } else {
+            grid.cell_count()
+        }
+    ];
     let mut frontier = Vec::new();
     let mut drawn = 0;
     for (index, crater) in craters.iter().enumerate() {
@@ -338,7 +349,10 @@ pub fn draw(
         stamp[start] = index as u32;
         frontier.push(start);
         while let Some(k) = frontier.pop() {
-            let v = grid.point(k);
+            if points[k] == [0.0; 3] {
+                points[k] = grid.point(k);
+            }
+            let v = points[k];
             let along = dot(v, c).clamp(-1.0, 1.0);
             if along < cos_reach {
                 continue;
@@ -352,7 +366,8 @@ pub fn draw(
             };
             let old = f64::from(height[k]);
             height[k] = profile.blend(along.acos() / radius, direction, old, level) as f32;
-            for j in grid.neighbours(k) {
+            // A cap is 4-connected: the four sides reach every cell of it.
+            for j in [(-1, 0), (1, 0), (0, -1), (0, 1)].map(|(dx, dy)| grid.offset(k, dx, dy)) {
                 if stamp[j] != index as u32 {
                     stamp[j] = index as u32;
                     frontier.push(j);
