@@ -87,11 +87,13 @@ pack and counts no snow day after the snowfall.
   at the table's temperatures), Lemmon & Jacobsen (2004) for N₂ and air
   and Fenghour et al. (1998) for CO₂ at 300 K, within the sources'
   stated accuracy.
-- Diffusivities against Burgess's tabulated values at 298 K.
+- Diffusivities against the values Burgess (2024) tabulates, not the
+  fit evaluated against itself.
 - Flux: zero for an air lighter than vapour; unbounded at p_w ≥ p_0;
-  below Chittenden et al.'s (2008) 0.68 mm h⁻¹ at −15 °C and Mars
-  pressure (a lower bound); in Earth's air at −10 °C, the same order as
-  Stockert et al.'s (2025) 0.08-0.15 mm d⁻¹.
+  below Chittenden et al.'s (2008) 0.68 mm h⁻¹ at −15 °C, at 600 and
+  1000 Pa (the chamber's pressure was not read), and above a tenth of
+  it; in Earth's air at −10 °C, the same order as Stockert et al.'s
+  (2025) 0.08-0.15 mm d⁻¹.
 - Snowpack: a cold year whose snowfall is below its sublimation is not
   perennial; the existing tests still pass (`a_cold_wet_year_is_perennial`).
 

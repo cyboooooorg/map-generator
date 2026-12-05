@@ -31,8 +31,16 @@ that turns to vapour").
   each `Source:`. Local copies, read-only: `~/Downloads/979/`
   (`the-properties-of-gases-and-liquids.pdf` = Poling 5th ed.,
   `CR_MIKE.pdf` = Wilke 1950, `document.pdf` = Fuller 1966), and
-  Svehla's report in the session scratchpad `svehla/svehla.pdf` (scanned;
-  render pages with `scratchpad/render.swift`). Never write there.
+  Svehla's report at
+  `/private/tmp/claude-501/-Users-cyborg-Developer-map-generator/551778f6-f45e-44d3-81d5-ae026b2263f6/scratchpad/svehla/svehla.pdf`
+  (scanned; Table I(a) is on PDF pages 22-26, the printed page plus 2).
+  Render pages to PNG, never write next to the sources:
+
+  ```bash
+  S=/private/tmp/claude-501/-Users-cyborg-Developer-map-generator/551778f6-f45e-44d3-81d5-ae026b2263f6/scratchpad
+  swift "$S/render.swift" "$S/svehla/svehla.pdf" <outdir> 1400 <pages…>
+  ```
+
 - `world` never reads the central object's kind and sends nothing back
   to the system engine. No random draw, no I/O in domain crates.
 - No world or system generated outside tier 3.
@@ -71,13 +79,16 @@ that turns to vapour").
 
 - Produces:
   - `pub fn viscosity(gas: Gas, t: Kelvin) -> f64` (Pa s), one gas.
-  - `pub fn air_viscosity(air: &PartialPressures, t: Kelvin) -> f64`
-    (Pa s), Wilke over the dry gases.
-  - `vapour_diffusivity(air: &PartialPressures, t: Kelvin, p: Pascal)`
-    `-> f64`
-    (m² s⁻¹), Blanc over the dry gases.
-  - `pub enum Gas { N2, Co2, Ch4, Nh3, So2, O2, Ar, H2o }` if no such
-    enum exists already in `science` (grep first; reuse one if found).
+  - `pub fn air_viscosity(air: &PartialPressures, t: Kelvin)`
+    `-> Option<f64>` (Pa s), Wilke over the dry gases; `None` when the
+    dry partial pressures are all 0.
+  - `pub fn vapour_diffusivity(air: &PartialPressures, t: Kelvin,`
+    `p: Pascal) -> Option<f64>` (m² s⁻¹), Blanc over the dry gases;
+    `None` likewise.
+  - `pub enum Gas { N2, Co2, Ch4, Nh3, So2, O2, Ar, H2o }` (none exists
+    in `science`), with its molar mass from the existing
+    `radiation::gases::*_MOLAR_MASS` constants (`AR_MOLAR_MASS`
+    included).
 
 Values (study 50 § 2.5):
 
@@ -96,15 +107,22 @@ Values (study 50 § 2.5):
   CH₄ and NH₃ to N₂, SO₂ to CO₂; volumes (Table 11-1) H₂O 13.1, N₂ 18.5,
   CO₂ 26.9, NH₃ 20.7, SO₂ 41.8, CH₄ = C 15.9 + 4 × H 2.31.
 - Blanc: 1/D = Σ x_j / D_j over the dry gases (Poling Eq. 11-7.4).
-- Argon's molar mass: reuse it if `science` has one; else
-  `Source:` IUPAC standard atomic weight.
+- The dry air: the partial pressures without `h2o`, as
+  `PartialPressures::dry` (`radiation/gases.rs:217`, private: make it
+  `pub(crate)` rather than write a second one). `molar_mass()` counts
+  the vapour, so the dry molar mass comes from the dry pairs. An air
+  whose dry partial pressures are all 0 has no transport properties:
+  return `None` from the air functions (the caller of Task 2 treats it
+  as unbounded sublimation).
 
 - [ ] **Step 1: Write the failing tests** in `transport_tests.rs`:
   - `nitrogen_viscosity_matches_lemmon_jacobsen`: `viscosity(N2, 300 K)`
     within 2 % of 17.877e-6 Pa s (Lemmon & Jacobsen 2004, Table V; their
     stated uncertainty 2 %).
   - `carbon_dioxide_viscosity_matches_fenghour`: `viscosity(Co2, 300 K)`
-    within 2 % of 15.014e-6 (Fenghour et al. 1998 zero-density value).
+    within 2 % of Fenghour et al.'s (1998) zero-density value at 300 K,
+    read in the paper's table (not recomputed from its equation: the
+    research recomputation restored lost signs, about 15.01e-6).
   - `svehla_table_iii_is_reproduced`: N₂ and CO₂ at two temperatures of
     Svehla's Table III, within 1 % (read the values from the PDF; the
     table's collision integrals are tabulated, ours are Neufeld's fit,
@@ -113,11 +131,17 @@ Values (study 50 § 2.5):
     0.0092 Ar at 300 K within 2 % of 18.523e-6.
   - `water_vapour_is_left_out_of_the_air`: the same air plus 0.01 bar of
     H₂O gives the same viscosity and diffusivity.
-  - `burgess_values_at_298_k`: H₂O in pure N₂ and pure CO₂ at 298.15 K
-    and 101 325 Pa: 0.254e-4 and 0.166e-4 m² s⁻¹ within 1 % (Burgess
-    2024; check the TN's own table values if it tabulates them).
+  - `burgess_values_are_reproduced`: H₂O in pure N₂ and pure CO₂ at
+    101 325 Pa, at two temperatures the TN tabulates (its own table of
+    Hellmann's values, read at
+    <https://doi.org/10.6028/NIST.TN.2279>), within the TN's stated
+    fit deviation. Not the fit evaluated at 298 K (about 0.254e-4 and
+    0.166e-4 m² s⁻¹), which would test the fit against itself. If the
+    TN gives no table, stop and report.
   - `diffusivity_scales_as_inverse_pressure`.
   - `blanc_of_one_gas_is_that_gas`.
+  - `air_of_nothing_has_no_properties`: all partial pressures 0, or
+    only `h2o` → `None` from both air functions.
 - [ ] **Step 2: Run** `cargo nextest run -p science transport` — FAIL
   (module missing).
 - [ ] **Step 3: Implement** the functions above.
@@ -169,12 +193,14 @@ step's value is `f64::INFINITY`.
     250 K → 0.0.
   - `vapour_at_the_surface_pressure_is_unbounded`: CO₂ at 100 Pa,
     272 K → `INFINITY`; zero pressure → `INFINITY`.
-  - `below_chittenden_lab_rate`: CO₂ at 700 Pa, 258.15 K, Earth gravity
-    (the chamber) gives less than 0.68 mm h⁻¹ (Chittenden et al. 2008:
-    0.68 at zero wind, 1 % RH) and more than a tenth of it (the law is
-    4-10× low per the same source).
+  - `below_chittenden_lab_rate`: pure CO₂, 258.15 K (−15 °C),
+    `STANDARD_GRAVITY` (a chamber on Earth), at 600 Pa and at 1000 Pa
+    (the chamber's pressure was not read, "Mars pressure" only: the
+    test brackets it): less than 0.68 mm h⁻¹ (Chittenden et al. 2008,
+    0.68 at zero wind, about 1 % RH, abstract) and more than 0.68 / 10
+    ("4-10 times higher than predicted by theory", same source).
   - `earth_snow_same_order_as_alaska`: air (0.7808 N₂, 0.2095 O₂,
-    0.0093 Ar), 101 325 Pa, −10 °C, 9.81 m s⁻²: between 0.08 / 3 and
+    0.0093 Ar), 101 325 Pa, −10 °C, `STANDARD_GRAVITY`: between 0.08 / 3 and
     0.15 × 3 mm d⁻¹ (Stockert et al. 2025, 0.08-0.15 mm d⁻¹, wind and
     humid air: same order).
   - `table_matches_direct_quadrature`: `step_mm` within 1 % of the
@@ -220,8 +246,11 @@ pack -= pack.min(loss)`; the share of a step that empties is
   sublimation, study 50 § 2.5).
 - [ ] **Step 4: Run** — PASS.
 - [ ] **Step 5: Commit** `feat(science): let the snowpack sublimate`
-  (`Refs: #979`). Fold into Task 4's commit if the workspace does not
-  build in between (the callers change in Task 4).
+  (`Refs: #979`). The new field breaks the two other constructions
+  (`crates/world/src/surface/fields.rs` `year()`,
+  `crates/regression/tests/climate_census.rs` near line 567): set
+  `sublimation_mm: 0.0` there in this task, no change of behaviour, so
+  `mise run ci` stays green; Task 4 wires them.
 
 ### Task 4: wire the world and the census, bump the world engine
 
@@ -230,19 +259,22 @@ pack -= pack.min(loss)`; the share of a step that empties is
 - Modify: `crates/world/src/surface/fields.rs` (`Evaporation` gains
   `sublimation: Sublimation`, built where `Evaporation` is built, from
   `Pascal::from(forcing.pressure)`, the dry `air`, `forcing.gravity`;
-  `year()` fills `sublimation_mm: evaporation.sublimation.step_mm(celsius[s], days)`)
-- Modify: `crates/regression/tests/climate_census.rs:567-574` (same
-  field, from the reference world's forcing)
+  `year()` fills `sublimation_mm` with
+  `evaporation.sublimation.step_mm(celsius[s], days)`)
+- Modify: `crates/regression/tests/climate_census.rs` near line 567 (a
+  tier-3 census, `#[ignore = "heavy…"]`): one `Sublimation` per world,
+  built from the `pressure` and `air` it already reads and
+  `climate.gravity`, before the cell loop
 - Modify: `crates/world/src/lib.rs:36` `ENGINE_VERSION` 8 → 9 (10 if
   #634 is on main first: check `git log origin/main` before)
 - Modify: `docs/science/surface-layers.md`, "In the app" → "Seasonal
   snow" and "Material" (the pack loses its sublimation; world engine
   version), "Where it departs from the science" (no wind, no diurnal
-  cycle, dry far field, lower bound), and the CHANGELOG if the repo
-  keeps one.
+  cycle, dry far field, lower bound) (the repo keeps no
+  CHANGELOG).
 
-- [ ] **Step 1:** grep every `SnowStep {` construction in the workspace
-  and update each.
+- [ ] **Step 1:** replace the two `sublimation_mm: 0.0` of Task 3 with
+  the table; grep `SnowStep {` to be sure no other construction exists.
 - [ ] **Step 2:** `mise run ci` green (tier 2 included: a world-engine
   bump may invalidate pinned regression values; update only those that
   pin the engine version or the ice share, and say which in the commit
