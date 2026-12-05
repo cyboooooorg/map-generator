@@ -99,8 +99,10 @@ All from study 50 and the page; constants with their tags.
   kept.
 - Snow days: a step counts in full when the pack stays above zero
   through it; in a step where it melts out, the share
-  min(1, pack at start / melt of the step), as if the melt were even
-  through the step (`Definition:`).
+  min(1, (pack at start + snowfall of the step) / melt potential of the
+  step), as if the melt were even through the step (`Definition:`;
+  changed at the review of 2026-12-04, commit 15fc3527, from the pack
+  at start alone).
 - Perennial: the pack is larger at the end of the second year than at
   its start (it never melts out): the cell is ice.
 - On a non-Earth year a step lasts P/12; snow days are summed over the
@@ -125,8 +127,8 @@ All from study 50 and the page; constants with their tags.
 4. Rock: the young lava share s = Σ share of the terrain units renewed
    by `Episodic`, `HeatPipe` or `TidalEpisode` and younger than 0.75 Gyr
    (`Calibration:` Venus's mean surface age, the youngest planet-wide
-   surface seen at ground level, bare rock in the Venera images;
-   McKinnon et al. 1997 as cited by Kane et al. 2019). `Plates`
+   surface; Schaber et al. 1992 and McKinnon et al. 1997 as cited by
+   Kane et al. 2019). `Plates`
    (sea floor), `Formation`, `IceLid`, `LiquidCycle` and `VolatileIce`
    do not count. The number of rock cells is round(s × the land cells
    left), as if the unit spread evenly between land and sea
@@ -167,8 +169,8 @@ All from study 50 and the page; constants with their tags.
   (both humidities reach `q* = 1`; ρ_a of the dry air at p_s and T_e, V
   and RH the limit's own constants), also once per world. Without it
   the PET would jump at T_e wherever the cap binds just below it: ×2.5
-  at 600 Pa (1.21 → 3.03 mm/day at A = 100 W m⁻²). Proposed on
-  2026-12-05, to be decided by the user. The cap binds where the air is
+  at 600 Pa (1.21 → 3.03 mm/day at A = 100 W m⁻²). The user's
+  decision of 2026-12-05 (study 50, decision 12). The cap binds where the air is
   cold for its A, on Earth too: at 1 atm, up to 283.5 K at A = 100
   W m⁻² (261 K at 50, 301.5 K at 200, never at 10); at 600 Pa, up to
   the frost point at A ≥ 50 W m⁻². So the vegetation fit is expected
@@ -245,7 +247,7 @@ All from study 50 and the page; constants with their tags.
   engine 7 are evicted, never migrated.
 - The world codec already stores U8 categorical, F32 exact and U16
   fields: no format change.
-- The system engine is main's (23 at the merge of 2026-12-05; W4b does
+- The system engine is main's (24 at the merge of 2026-12-05; W4b does
   not change it), the world engine goes to 8.
 
 ## Tests

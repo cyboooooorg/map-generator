@@ -23,18 +23,19 @@ number, adds and subtracts within its own type, multiplies and divides by an
 private and rejects out-of-range values, also when deserialised. A field stores
 the unit the domain thinks in (au for an orbit, solar masses for a star); `From`
 converts both ways between such a unit and its SI one. `EarthRadius` is the IAU
-nominal equatorial radius (6378.1 km): a law fitted against the mean (6371 km)
-converts explicitly. `KilogramPerSquareMetreSecond` is a mass flux (`kg/m2/s`).
+nominal equatorial radius (6378.1 km): a law fitted against the mean radius
+(6371 km) converts explicitly. `KilogramPerSquareMetreSecond` (`kg/m2/s`) is a
+mass flux: evaporation, precipitation, runoff.
 
 ## Constants
 
 `science::constants` holds the sourced values the conversions use: the IAU 2012
 astronomical unit and IAU 2015 B3 nominal values (Prša et al. 2016) as
 `Definition:`; the CODATA 2018 constants (Tiesinga et al. 2021) as `Source:`;
-the solar and Earth masses as the nominal mass parameter over `G`;
+the solar and Earth masses as the nominal mass parameter over `G`, and the one
 `EARTH_MASSES_PER_JUPITER_MASS` (317.83) as Jupiter's over Earth's.
-`EARTH_MEAN_RADIUS` is the IUGG R1 of GRS80 (Moritz 2000); `EarthRadius` stays
-the IAU equatorial; `EARTH_DENSITY`, NASA's.
+`EARTH_MEAN_RADIUS` is the IUGG mean radius R1 of GRS80 (6 371 008.7714 m,
+Moritz 2000); `EarthRadius` stays the IAU equatorial; `EARTH_DENSITY`, NASA's.
 
 ## Equations of state
 
@@ -58,9 +59,9 @@ run-time material fits. The materials are `core_alloy()` (Valencia et al. 2006),
 `science::water` holds the laws (`liquid_pressure`, `ice_ih_density`, the melting,
 saturation and sublimation pressures, the ice VI / VII boundary), each checked
 against its IAPWS table; values and ranges: [What are planets made of?](../../docs/science/planet-interiors.md#from-layers-to-radius).
-Limits: cold laws (no thermal pressure), no transition-zone phases in the
-mantle (-7.5 % / +3.5 % at 23.83 GPa), ices III, V and VI are 0 K curves, and
-nothing for water above 355 K.
+Limits: the laws are cold (no thermal pressure), the mantle has no
+transition-zone phases (-7.5 % / +3.5 % at 23.83 GPa), ices III, V and VI are
+0 K curves, and water has nothing above 355 K.
 
 ## Hydrostatic structure
 
@@ -91,22 +92,22 @@ let earth = integrate(&layers, Pascal(1e5)).expect("Earth integrates");
 println!("R = {} m, C/MR^2 = {}", earth.radius.0, earth.moment_of_inertia);
 ```
 
-Against measured values (page above): Earth R -0.29 %, C/MR^2 -0.24 %, the
-others within 2 %, Titan's C/MR^2 not reproduced. The core alloy (PREM, 364
-GPa) is used to 7.85 TPa: converged, not validated.
+Against measured values (table on the page above): Earth R -0.29 %, C/MR^2
+-0.24 %; the other bodies within 2 %, Titan's C/MR^2 not reproduced. The core
+alloy (PREM, 364 GPa) is used to 7.85 TPa: converged, not validated.
 
 ## Internal heat
 
 `science::heat`: `radiogenic`, `secular` and `tidal` power, and
 `k2_over_q(TidalKind)` (rocky, icy, enveloped; the system engine picks the
 kind). Radiogenic power comes from the abundances of U, Th and K and the Dye
-2012 half-lives and heats (K-40's half-life and heat per kilogram are DDEP
-2025's, shared with the air's argon, `potassium_40_decayed`); secular cooling
-scales Earth's 26.4 TW by the silicate mass; tidal heat is Peale, Cassen and
-Reynolds (1979). The `Calibration:` constants (U and Th abundances, cooling
-time and mass exponent, rocky and icy k2/Q) say what was searched and not
-found; [The heat inside](../../docs/science/planet-interiors.md#the-heat-inside)
-lists them.
+2012 half-lives and heats (K-40's half-life is DDEP 2025's, which the air's
+argon shares, `potassium_40_decayed`, and potassium's heat per kilogram is
+derived from DDEP 2025's decay data); secular cooling scales Earth's 26.4 TW by
+the silicate mass; tidal heat is Peale, Cassen and Reynolds (1979). The
+`Calibration:` constants (U and Th abundances, cooling time and mass exponent,
+rocky and icy k2/Q) say what was searched and not found; the page [The heat
+inside](../../docs/science/planet-interiors.md#the-heat-inside) lists them.
 
 ## Stars, light and orbits
 
@@ -116,8 +117,9 @@ M☉ and [Fe/H] −1 to +0.5, from the tables of `data/`, and `CLASS_BOUNDS`
 (Pecaut & Mamajek); see [STELLAR.md](data/STELLAR.md#reading-the-tables).
 `science::xuv` (`history`): a star's XUV and Lyman α history; see [XUV fluence](../../docs/science/planet-atmospheres.md#xuv-fluence).
 `science::orbit`: Kepler, flux, ice line, Roche period, Hill spacing floors.
-`science::outgassing` also makes the air's argon. `science::{escape, dynamo,
-outgassing, volatiles, habitable, tectonics, photochemistry, snowball}`: [planet
+`science::outgassing` also makes the air's argon (`radiogenic_argon`,
+`argon_degassed_share`). `science::{escape, dynamo, outgassing, volatiles,
+habitable, tectonics, photochemistry, snowball}`: [planet
 atmospheres](../../docs/science/planet-atmospheres.md). `science::life_gases`:
 `modern_methane` (the methane a `Modern` biosphere keeps, from Earth's flux, the
 lifetime under the stars and the gravity), `methane_lifetime`,
@@ -126,7 +128,8 @@ lifetime under the stars and the gravity), `methane_lifetime`,
 `Anoxic`, `Oxidising`, `Modern`) and `oxygenate` (no methane, then O₂ at
 `O2_PER_N2` of the N₂ by weight and `modern_methane` under the stars on the
 gravity); see [Life](../../docs/science/planet-atmospheres.md#life).
-`science::classes`: the class thresholds (`HOT_GIANT_MAX_PERIOD`, ...) and
+`science::classes`: the class thresholds (`HOT_GIANT_MAX_PERIOD`,
+`SUPER_EARTH_MIN_RADIUS`, `DENSE_AIR_BAR`, `ICE_WORLD_MIN_OCEANS`) and
 `basin_capacity_oceans`; see
 [Classes](../../docs/science/planet-interiors.md#classes).
 
@@ -169,19 +172,16 @@ inventory's three condensing gases over an air's others; `cold_trapped` caps an
 air's CO₂ and NH₃ at their frost pressures (the chain's cold trap);
 `surface_age`: ages by renewal; `impacts`: impacts against the Moon's. Values:
 [planet atmospheres](../../docs/science/planet-atmospheres.md#climate-and-surface-liquid).
-Surface layers: `snowpack`, `evaporation` (`potential_mm`, the PET; `Edge`),
-`vegetation` (`water_limit`, `cold_limit`), `basin` (`lake_share`,
-`RUNOFF_SHARE`), `material` (`Material`, `YOUNG_LAVA`); see
-[the page](../../docs/science/surface-layers.md).
+Map layers: `snowpack`, `evaporation` (`potential_mm`, `Edge`), `vegetation`,
+`basin`, `material`; see [surface layers](../../docs/science/surface-layers.md).
 
 ## Radiative balance
 
 `science::balance`: the radiative balance of one column (`surface_temperature`
-and its root finders, up to the ceiling of `second_law_ceiling`, the
-hottest lighting star's effective temperature), the moist plateau of
-Earth's air and the runaway albedo. `science::snowball`:
-`SNOWBALL_WARM_BAR` and the snowball chance. The solver that uses them is
-`system::planet::climate`.
+and its root finders, up to the ceiling of `second_law_ceiling`, the hottest
+lighting star's effective temperature), the moist plateau of Earth's air and the
+runaway albedo. `science::snowball`: `SNOWBALL_WARM_BAR` and the snowball
+chance. The solver that uses them is `system::planet::climate`.
 
 ## Radiation
 
@@ -258,13 +258,13 @@ step (`None` where no band can hold water), the energy flux's Hadley and eddy
 shares carrying the latent part of the engine's own `F`; `hadley_edge` the
 descending edge of the Hadley cell (Guendelman & Kaspi 2019, clamped to the
 fit's range, capped at the pole); `evaporation_efficiency` the Penman share `η`
-(Siler, Roe, Armour & Feldl 2018), `..._at_edge` its value at `e_s = p_s`;
-`latent_heat` its evaporation's latent heat (over the stable condensate);
-`AVAILABLE_SHARE` the share of the absorbed sunlight available to evaporate,
-calibrated on Earth's 80 W m⁻² (0.579); `atmosphere_share` and
-`ocean_transport` the ocean's part of the Hadley transport, whose divergence
-`A` loses (bounded at 0); `evaporation_limit` caps `E` (bulk formula), `..._at_edge`.
-`orography`: the map's rain weights. See [precipitation](../../docs/science/precipitation.md).
+(Siler, Roe, Armour & Feldl 2018); `latent_heat` the latent heat its evaporation
+is converted with (over the stable condensate); `AVAILABLE_SHARE` the share of
+the absorbed sunlight available to evaporate, calibrated on Earth's 80 W m⁻²
+(0.579); `atmosphere_share` and `ocean_transport` give the ocean's part of the
+Hadley transport, whose divergence `A` loses (bounded at 0); `evaporation_limit`
+caps `E` (bulk formula). `orography`: the map's rain weights (inland decay,
+relief, `H_m`). See [precipitation](../../docs/science/precipitation.md).
 
 `science::energy_balance::spatial`: the map's laws. `lapse_share`
 (gamma(p_s): 0 at or below 0.01 bar, 0.30 at 0.5 bar, 0.50 at or above

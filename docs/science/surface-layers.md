@@ -350,9 +350,14 @@ figure and the scripts that reproduce it are in study 50.
 
 **Limits of the PET.** No advection or vapour-pressure-deficit term:
 the dry air of a hot desert adds nothing, so hot deserts are capped near
-1550 mm a year (they stay in the bins where $f_w \approx 0$). The fit
-used CERES's observed $A$, not the engine's own $A$ for a reference
-Earth (not compared); CERES covers 2001–2024 and WorldClim 1970–2000.
+1770 mm a year, the 95th percentile of the fit's cells (they stay in the
+bins where $f_w \approx 0$). The fit used CERES's observed $A$, not the
+engine's own $A$ for a reference Earth: the tier-3 census prints the
+earth-like worlds' global mean $A$ next to CERES's (The Earth check
+below). CERES covers 2001–2024 and WorldClim 1970–2000. A cell whose
+PET is 0 reads as fully watered ($AI = \infty$, $f_w = 1$): with the
+bulk limit above 0 this does not happen, and no Earth cell of the fit
+had it.
 $p_s$ is uniform over the map: the pressure does not fall with height.
 
 ### When land turned green
@@ -438,10 +443,11 @@ runoff, not on how long the snow lies.
 
 ## In the app
 
-The rules W4b (#862) implements, decided on 2026-12-02 to 2026-12-04
-(study 50, § 8; the edge rule of "Plants against drought" is the main
-session's choice). The map stores four fields, laid by
-`world::surface::layers` (world engine 8):
+The rules W4b (#862) implements, decided on 2026-12-02 to 2026-12-05
+(study 50, § 8; the edge rule of $\eta$ in "Plants against drought" is
+the main session's choice, the edge value of the limit the user's).
+The map stores four fields, laid by `world::surface::layers` (world
+engine 8):
 
 | Field | Code | Values | Stored |
 | --- | --- | --- | --- |
@@ -468,8 +474,10 @@ cells store 0.
 
 ### Seasonal snow
 
-The map stores the number of days a year the ground holds snow, stored
-exactly like the warm season of W4a. The pack is stepped through the
+The map stores the number of days the ground holds snow over the window
+max(year, 365.25 days), as W4a's warm season: a short year is repeated
+over one Earth year, a long year counted whole, so a long orbit's
+snow season counts its days over the orbit. The pack is stepped through the
 twelve steps with Bartolini et al.'s equations (the logistic spread of
 daily temperature within a step), c = 0.22 mm °C⁻² day⁻¹ and σ = 3 °C
 (their regional calibration, decided by the user on 2026-12-03 over the
@@ -582,6 +590,7 @@ Earth's, with no tolerance:
 | Vegetated share of dry ground, SWI > 35, crops ≤ 20 % | 0.786 | study 50, § 7 |
 | Vegetated share of dry ground, SWI ≤ 35 | 0.736 | study 50, § 7 |
 | Closed basins, share of land (basins that overflow or spill excluded; the census prints the share of all depressions apart) | a fifth (32.67 million km²) | Wang et al. 2018 |
+| Global mean annual available energy $A$ | 139.9 W m⁻² (0.579 × 241.6) | CERES EBAF-TOA Ed4.2.1, Loeb et al. 2018 |
 
 ## Sources
 

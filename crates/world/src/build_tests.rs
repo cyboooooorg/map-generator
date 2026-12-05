@@ -248,6 +248,9 @@ fn the_surface_notes_join_the_climate_notes() {
         Some((&surface, &relief.cones)),
     )
     .unwrap();
+    // Definition: a water cycle without plants notes `no-plants` (spec,
+    // "Vegetation cover"; `surface::notes`), and the all-sea grid has an
+    // outlet.
     assert_eq!(notes, ["world.surface.no-plants"]);
     assert!(fields.iter().any(|(id, _)| id.0.as_str() == LIQUID));
 }

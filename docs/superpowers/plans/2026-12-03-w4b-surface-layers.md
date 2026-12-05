@@ -4,7 +4,7 @@
 > 2026-12-04 by the climate engine's PET (commit 1b73b6eb, #933): no
 > `thornthwaite.rs`, no obliquity or day length; `science::surface::evaporation`
 > gives the PET and the vegetation law was refit (`AI_HALF` 0.148,
-> `AI_SLOPE` 4.19). Task 10's CLI wiring moved into `world::build` at the
+> `AI_SLOPE` 4.19; refit again by Task 15 to 0.135 and 4.23). Task 10's CLI wiring moved into `world::build` at the
 > merge of main on 2026-12-05 (#946), and the notes are stored with the
 > world (#950). Task 15 (2026-12-05) caps the PET with the water
 > cycle's limit. Notes marked *Built:* say where the code differs from
@@ -99,7 +99,7 @@
   - `pub struct SnowStep { pub celsius: f64, pub precipitation_mm: f64, pub days: Day }` — one season step: mean temperature, precipitation total over the step, step length P/12.
   - `pub struct SnowYear { pub snow_days: f64, pub perennial: bool, pub pack_end: Vec<f64> }` — `pack_end` the pack (mm) at each step end of the second pass (read by the tier-3 census)
   - `pub fn snow_year(steps: &[SnowStep], window: Day) -> SnowYear`
-- Algorithm (not fixed by the signature): daily temperature within a step is logistic with mean μ = the step's temperature and scale s = √3·σ/π (Bartolini et al. 2011 Eq. 3), σ = 3 °C. Snowfall = P × 1/(1 + e^(μ/s)) (Eq. 4). Melt potential = c × E[(T⁺)²] × days (Eq. 6-7: the mean of T² over days above 0 °C times their share), c = 0.22 mm °C⁻² d⁻¹ (regional calibration, Sect. 4.2; user decision 2026-12-03). E[(T⁺)²] = ∫₀^∞ t² f(t) dt for the logistic density f: use its closed form in the dilogarithm or a fixed-order Gauss-Laguerre/Simpson quadrature accurate to 1e-9 relative (the implementer's choice; the test values below pin it). Each step: pack += snowfall, melt = min(pack, potential). Run the steps twice from 0; keep the second pass. Step snow share: 1 when the pack stays > 0 at the step's end; else min(1, pack at start / melt potential) (0 when pack at start is 0 and no snowfall). `snow_days = Σ share × window/len`. `perennial` = the pack at the end of the second pass is larger than at its start (the year's net balance is positive: accumulation beats ablation, so the pack never melts out over the years; the spec's rule); then `snow_days = window`.
+- Algorithm (not fixed by the signature): daily temperature within a step is logistic with mean μ = the step's temperature and scale s = √3·σ/π (Bartolini et al. 2011 Eq. 3), σ = 3 °C. Snowfall = P × 1/(1 + e^(μ/s)) (Eq. 4). Melt potential = c × E[(T⁺)²] × days (Eq. 6-7: the mean of T² over days above 0 °C times their share), c = 0.22 mm °C⁻² d⁻¹ (regional calibration, Sect. 4.2; user decision 2026-12-03). E[(T⁺)²] = ∫₀^∞ t² f(t) dt for the logistic density f: use its closed form in the dilogarithm or a fixed-order Gauss-Laguerre/Simpson quadrature accurate to 1e-9 relative (the implementer's choice; the test values below pin it). Each step: pack += snowfall, melt = min(pack, potential). Run the steps twice from 0; keep the second pass. Step snow share: 1 when the pack stays > 0 at the step's end; else min(1, pack at start / melt potential) (0 when pack at start is 0 and no snowfall; *Built:* min(1, (pack at start + snowfall) / melt potential), commit 15fc3527). `snow_days = Σ share × window/len`. `perennial` = the pack at the end of the second pass is larger than at its start (the year's net balance is positive: accumulation beats ablation, so the pack never melts out over the years; the spec's rule); then `snow_days = window`.
 - Constants: `MELT_RATE = 0.22` (`Source:` Bartolini et al. 2011, Sect. 4.2, regional calibration), `SIGMA = 3.0` (`Source:` Bartolini et al. 2011, Sect. 3.1 and 4.2), the logistic scale factor √3/π as `Definition:`.
 
 - [ ] **Step 1: Write failing tests:**
@@ -269,8 +269,8 @@ the world (#950). The CLI keeps `labels` and the `--field` help.
 ### Task 15 (hard, opus): Cap the PET with the water cycle's evaporation limit
 
 After #937 (main 96df4e80): the PET takes the same `min` as the water
-cycle. Spec: "Vegetation cover", PET. The edge value of the cap is a
-proposal until the user decides it (spec, 2026-12-05).
+cycle. Spec: "Vegetation cover", PET. The edge value of the cap is the
+user's decision of 2026-12-05 (study 50, decision 12).
 
 **Files:**
 

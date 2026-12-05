@@ -73,7 +73,7 @@ pub struct WorldCommand {
     /// `surface.snow-season` (days of snow cover) and `surface.vegetation`
     /// (cover, 0 to 1); the summary's `labels` name the codes of the first
     /// two. They exist only for a body with a surface; the snow season
-    /// needs a water cycle and the vegetation also a living biosphere.
+    /// needs a water cycle and the vegetation also a modern biosphere.
     #[arg(long, value_name = "CODE", default_value = HEIGHT, value_parser = parse_field)]
     pub field: FieldId,
     /// The PNG width in pixels, even and above 0; the height is half.

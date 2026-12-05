@@ -189,8 +189,9 @@ pub fn layers(
             let pressure = Pascal::from(climate.pressure);
             let air = climate.air.partial_pressures();
             // A water cycle runs only under air, `p_s > 0` (the system's
-            // `water_runs`): no edge means a cycle published without it.
-            let edge = Edge::at(pressure, &air).ok_or(ClimateError::NoWaterCycle)?;
+            // `water_runs`), so the edge always exists under one.
+            let edge = Edge::at(pressure, &air)
+                .expect("a published water cycle runs under a finite pressure above 0");
             Some(Evaporation {
                 pressure,
                 air,

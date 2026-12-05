@@ -92,7 +92,8 @@ fn potential_is_eta_a_over_l() {
 /// Past the edge `e_s = p_s`, the PET holds `η` and the bulk limit at
 /// their edge values and is continuous across it: at the boiling point
 /// at 1 atm, at the frost point under the triple-point pressure (a thin
-/// air over a frozen sea, where the limit binds).
+/// air over a frozen sea, where the limit binds); under the edge the
+/// limit caps the PET where it is below `η A / L`.
 #[test]
 fn potential_holds_eta_past_the_edge() {
     let boiling = boiling_temperature(ONE_ATM).expect("a boiling point");
@@ -110,6 +111,19 @@ fn potential_holds_eta_past_the_edge() {
         let expected = (edge.efficiency * AVAILABLE.0 / latent_heat(hot)).min(edge.limit.0) * DAY.0;
         assert!((at(hot.0) / expected - 1.0).abs() <= TIGHT);
     }
+    // Under the edge, where the bulk limit is below `η A / L` (a thin air
+    // under its frost point), the PET is the limit, as the water cycle's
+    // `E` is.
+    let limit = evaporation_limit(CAPPED, THIN, &EARTH_DRY_AIR)
+        .expect("a limit")
+        .0;
+    let eta = evaporation_efficiency(CAPPED, THIN, &EARTH_DRY_AIR).expect("an η");
+    assert!(
+        limit < eta * AVAILABLE.0 / latent_heat(CAPPED),
+        "the limit binds"
+    );
+    let mm = potential_mm(CAPPED, THIN, &EARTH_DRY_AIR, AVAILABLE, DAY.0, edge(THIN));
+    assert!((mm / (limit * DAY.0) - 1.0).abs() <= TIGHT, "{mm} mm");
 }
 
 /// The PET does not fall as the cell warms at a fixed `A` (the fault of
@@ -127,20 +141,4 @@ fn potential_does_not_fall_with_warmth() {
         previous = mm;
         t += WARMING_STEP;
     }
-}
-
-/// Where the bulk limit of the wind is below `η A / L` (a thin air under
-/// its frost point), the PET is the limit, as the water cycle's `E` is.
-#[test]
-fn potential_is_capped_by_the_limit() {
-    let limit = evaporation_limit(CAPPED, THIN, &EARTH_DRY_AIR)
-        .expect("a limit")
-        .0;
-    let eta = evaporation_efficiency(CAPPED, THIN, &EARTH_DRY_AIR).expect("an η");
-    assert!(
-        limit < eta * AVAILABLE.0 / latent_heat(CAPPED),
-        "the limit binds"
-    );
-    let mm = potential_mm(CAPPED, THIN, &EARTH_DRY_AIR, AVAILABLE, DAY.0, edge(THIN));
-    assert!((mm / (limit * DAY.0) - 1.0).abs() <= TIGHT, "{mm} mm");
 }
