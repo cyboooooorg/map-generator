@@ -28,8 +28,10 @@ stand at the surface: both need it.
   share, once the climate is published (`record_ocean_share`); `None`
   before and on a body without a surface.
 - `world::surface::Forcing` reads it (`None` reads as false). Where it
-  is false the map lays no soil (the ground is regolith) and no salt.
-  Ice, rock, the snowpack and the water cycle are unchanged.
+  is false the map lays no soil (the ground is regolith) and finds no
+  closed-basin lake, so no salt: those cells go to regolith, or to rock
+  where young lava claims them. Ice, the snowpack and the water cycle
+  are unchanged.
 - No new law or constant: the threshold is `science::water`'s.
 
 ## Effects (study 50 § 3.7, main 8579c850)
@@ -38,7 +40,8 @@ stand at the surface: both need it.
   seed 2, 461 Pa), MGS 99401 d and e (default seed 15), MGS 85937 e
   (default seed 60). None has soil or salt today (seed 2: 0 % and 0 %;
   the others at 133-178 K), so no measured world changes.
-- No tier-2 reference body is below the triple point: `PINNED_ICE`
+- No tier-2 reference body with air is below the triple point (the
+  airless ones are, with no water cycle): `PINNED_ICE`
   and the references' worlds do not move. The vegetation fit
   (`AI_HALF`, `AI_SLOPE`) is on Earth data, off the engine.
 - The system's output gains a node: system `ENGINE_VERSION` 32
@@ -57,8 +60,8 @@ stand at the surface: both need it.
 - `crates/world/src/surface/fields.rs`: no soil, no salt without it.
 - `crates/world/src/lib.rs`: world `ENGINE_VERSION` 14.
 - Tests: tier 1 in `system` (the flag on each side of the triple
-  point, its cause) and `world` (soil and salt refused); tier 2 contract
-  that every reference planet with a climate publishes it, true above
-  the triple point.
+  point, its cause), `world` (soil and salt refused; the forcing reads
+  `None` as false); tier 2 contract that every reference surface
+  publishes it, with the pressure as cause under an air.
 - Docs: `docs/science/surface-layers.md`, `docs/science/precipitation.md`,
   `crates/system/README.md` where it lists the water fields.

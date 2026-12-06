@@ -610,8 +610,8 @@ a GCM fitted to Viking moves "roughly 1.5 10^15 g of water ... backward
 and forward between the hemispheres each year" (Richardson & Wilson
 2002, p. 7-11), and "Fall streaks in the cloud structure traced the
 precipitation of ice crystals toward the ground" (Whiteway et al. 2009,
-abstract). Its precipitation falls as snow: the map lays no soil and no
-salt where liquid water cannot stand
+abstract). Whatever the map counts as rain there sublimates with the
+pack, and the map lays no soil and no salt where liquid water cannot stand
 ([Material](surface-layers.md#material), issue #1011). Cutting the cycle
 there instead, as legacy did under 0.01 bar, was measured to cover a
 Mars-like at 461 Pa with ice (study 50 § 3.7, #1018).

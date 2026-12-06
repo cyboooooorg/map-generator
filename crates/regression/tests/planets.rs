@@ -1679,7 +1679,9 @@ fn the_earth_like_profile() {
 /// liquid water can stand there, true from water's triple-point pressure
 /// (IAPWS R10-06(2009), `science::water::TRIPLE_POINT_PRESSURE`), false
 /// below it and without air; under an air, its cause is the surface
-/// pressure. Both sides occur among the references.
+/// pressure. The system records it on every surface it publishes. The
+/// references' false side is their airless bodies: none has air below
+/// the triple point (the threshold itself is tier 1's, in `system`).
 fn every_surface_says_whether_water_can_be_liquid() {
     let mut seen = [false; 2];
     for (_, r, placement, state, graph) in planets() {

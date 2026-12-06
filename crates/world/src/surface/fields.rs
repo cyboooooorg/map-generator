@@ -237,17 +237,18 @@ pub fn layers(
         for (k, y) in years.iter().enumerate() {
             ice[k] = y.as_ref().is_some_and(|y| y.perennial);
         }
-        let found = basins(grid, height, sea);
-        let (p, pet) = (per(|y| y.precipitation), per(|y| y.pet));
-        let lakes = lakes(grid, &found, &p, &pet);
-        // A closed basin's salt is the floor of a lake: none without liquid water.
-        if forcing.can_be_liquid {
-            salty = salt(grid, &found, &lakes);
-        }
         closed_catchment = vec![false; n];
-        for (b, _) in found.iter().zip(&lakes).filter(|x| x.1.is_some()) {
-            for &k in &b.cells {
-                closed_catchment[k] = true;
+        // A closed basin holds a lake, and its salt is the lake's floor:
+        // neither without liquid water (IAPWS R10-06's triple point, #1011).
+        if forcing.can_be_liquid {
+            let found = basins(grid, height, sea);
+            let (p, pet) = (per(|y| y.precipitation), per(|y| y.pet));
+            let lakes = lakes(grid, &found, &p, &pet);
+            salty = salt(grid, &found, &lakes);
+            for (b, _) in found.iter().zip(&lakes).filter(|x| x.1.is_some()) {
+                for &k in &b.cells {
+                    closed_catchment[k] = true;
+                }
             }
         }
     } else {
@@ -262,9 +263,9 @@ pub fn layers(
     // Calibration: soil where liquid water can weather the ground, read
     // as a season step's mean above 0 °C (SWI > 0), not as warm days;
     // regolith elsewhere (study 50 § 3.4 and § 6, #992;
-    // docs/science/surface-layers.md, "Calibrations"), and everywhere
-    // liquid water cannot stand at the surface (below water's triple
-    // point, #1011).
+    // docs/science/surface-layers.md, "Calibrations"). Regolith too
+    // wherever liquid water cannot stand at the surface: below water's
+    // triple point (IAPWS R10-06, #1011).
     let ground = |k: usize| match &years[k] {
         Some(y) if forcing.can_be_liquid && y.swi > 0.0 => Material::Soil,
         _ => Material::Regolith,

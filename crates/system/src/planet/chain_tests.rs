@@ -782,16 +782,10 @@ fn the_contract_has_the_solve_s_bands_and_steps() {
 
 /// #1011: liquid water can stand at the surface only at or above
 /// water's triple-point pressure, 611.657 Pa (IAPWS R10-06(2009),
-/// Table 1), and the flag's cause is the pressure. 460.8 Pa is the
-/// Mars-like of `--seed 2 --archetype mars-like=1`.
+/// Table 1), and the flag's cause is the pressure.
 #[test]
 fn liquid_water_stands_only_from_the_triple_point() {
-    for (pascal, liquid) in [
-        (460.8, false),
-        (611.5, false),
-        (611.8, true),
-        (101_325.0, true),
-    ] {
+    for (pascal, liquid) in [(611.5, false), (611.8, true), (101_325.0, true)] {
         let mut trace = Trace::new();
         let pressure = trace
             .leaf(
