@@ -191,6 +191,55 @@ fn vegetation_is_zero_on_ice_and_salt() {
     assert!((0..m.len()).any(|k| m[k] == 4 && v[k] > 0.0));
 }
 
+/// #992 (study 50 § 3.4): under a water cycle, land whose every step
+/// is below 0 °C is regolith, land with one step above it is soil. The
+/// cold cells and the once-thawed one get no precipitation, so no pack
+/// makes them ice.
+#[test]
+fn land_that_never_thaws_is_regolith() {
+    let w = world();
+    let n = w.sea.len();
+    let once = warm_land(&w);
+    let steps = Steps::from_fn(n, |s, k| match () {
+        () if w.cold[k] => 250.0,
+        () if k == once => {
+            if s == 0 {
+                280.0
+            } else {
+                250.0
+            }
+        }
+        () => 288.0,
+    });
+    let rain = Rain::from_fn(n, |_, k| if w.cold[k] || k == once { 0.0 } else { 3e-5 });
+    let l = layers(
+        &forcing(false, 0.0),
+        &climate(IceEdge::None),
+        &w.grid,
+        RADIUS,
+        &steps,
+        Some(&rain),
+        &w.height,
+        &w.sea,
+        &vec![0.0; n],
+    )
+    .unwrap();
+    let m = material(&l);
+    let land = |k: usize| w.sea[k] == 0;
+    assert!((0..n).any(|k| land(k) && w.cold[k]));
+    assert!(
+        (0..n)
+            .filter(|&k| land(k) && w.cold[k])
+            .all(|k| m[k] == Material::Regolith.code())
+    );
+    assert_eq!(m[once], Material::Soil.code());
+    assert!(
+        (0..n)
+            .filter(|&k| land(k) && !w.cold[k])
+            .all(|k| m[k] == Material::Soil.code())
+    );
+}
+
 /// The first land cell that is not cold.
 fn warm_land(w: &World) -> usize {
     (0..w.sea.len())
