@@ -2267,7 +2267,7 @@ const LIVING_DRAW: f64 = 0.0;
 #[ignore = "heavy: the bistable Earth settled, then solved twice more on its oxygenated air, about 243 s at opt-level 0, 8.3 s in release"]
 fn the_reference_earth_lives_and_reaches_its_climate() {
     use crate::planet::climate::fixture::EARTH_OBLIQUITY as OBLIQUITY;
-    use crate::planet::draws::snowball_draw;
+    use crate::planet::draws::uniform_draw;
     use crate::planet::life::living;
     use crate::planet::settled::climate_of;
     use crate::planet::settled_tests::{PREINDUSTRIAL_CO2, PREINDUSTRIAL_RANGE};
@@ -2279,7 +2279,7 @@ fn the_reference_earth_lives_and_reaches_its_climate() {
     let rot = rotation(&mut trace, OBLIQUITY, false);
     let seed = Seed::new(1).derive(LABELS.snowball);
     let settled = settled_with(&t, &d, &rot, seed, &mut trace).unwrap();
-    let snowball = snowball_draw(seed);
+    let snowball = uniform_draw(seed);
     let life = living(settled, &t.age, LIVING_DRAW, &rot, snowball, &mut trace).unwrap();
     assert_eq!(*life.life.unwrap().value(), Biosphere::Modern);
     // The stop rule of the plan: the climate the class reads, solved

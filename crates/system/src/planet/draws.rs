@@ -175,6 +175,7 @@ pub(crate) struct Labels {
     pub volatiles: &'static str,
     pub snowball: &'static str,
     pub life: &'static str,
+    pub terrain: &'static str,
 }
 
 /// The labels of the engine.
@@ -186,6 +187,7 @@ pub(crate) const LABELS: Labels = Labels {
     volatiles: "planet/volatiles",
     snowball: "planet/snowball",
     life: "planet/life",
+    terrain: "planet/terrain",
 };
 
 /// Draws the composition of `trial` from `seed` and records it. The
@@ -357,23 +359,16 @@ pub(crate) fn radiogenic_abundance(seed: Seed) -> f64 {
     )
 }
 
-/// The snowball draw: one uniform number in the open interval (0, 1),
-/// which the climate of a bistable planet compares with its snowball
-/// chance (`science::snowball::snowball_chance`): frozen when the draw is
-/// under it. The caller passes `seed.derive(LABELS.snowball)`. It reads
-/// nothing of the trace, so the same planet gets the same answer.
-pub(crate) fn snowball_draw(seed: Seed) -> f64 {
-    let mut rng = ChaCha8Rng::seed_from_u64(seed.get());
-    uniform(&mut rng)
-}
-
-/// The life draw: one uniform number in the open interval (0, 1), which
-/// the life stage compares with its chance (`science::life::stage`):
-/// life arose where it could when the draw is under
-/// `science::life::LIFE_CHANCE`. The caller passes
-/// `seed.derive(LABELS.life)`. It reads nothing of the trace, so the same
-/// planet gets the same answer.
-pub(crate) fn life_draw(seed: Seed) -> f64 {
+/// One uniform number in the open interval (0, 1) from `seed`: the
+/// snowball draw (`seed.derive(LABELS.snowball)`), which a bistable
+/// planet's climate compares with its snowball chance
+/// (`science::snowball::snowball_chance`), frozen under it; the life draw
+/// (`LABELS.life`), which the life stage compares with
+/// `science::life::LIFE_CHANCE`; the terrain draw (`LABELS.terrain`),
+/// which places a terrain unit's age within its renewal's range
+/// (`planet::terrain`). It reads nothing of the trace, so the same planet
+/// gets the same answer.
+pub(crate) fn uniform_draw(seed: Seed) -> f64 {
     let mut rng = ChaCha8Rng::seed_from_u64(seed.get());
     uniform(&mut rng)
 }

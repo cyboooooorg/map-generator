@@ -2,7 +2,7 @@
 
 Issue #955 (track T11, #757); study: Wiki study 57
 (`57-shortwave-missing-absorbers`). Branch `fix/955-shortwave-o2-ch4` from
-main `0637749c`. System engine 26 (confirmed free with mapgen3).
+main `0637749c`. System engine 27 (26 went to #995, merged first; 27 agreed with mapgen3).
 
 ## Why
 
@@ -74,7 +74,7 @@ stays in its cross-sections, which hold within 1 % (Wiki study 57
   branch's results), shown to the user before it is pushed.
 - `OPACITY.md` (sources, SHA-256, size, layout), `docs/science/`
   (radiative-transfer, ozone, longwave-absorbers, planet-atmospheres),
-  the READMEs; `ENGINE_VERSION` of `system` to 26.
+  the READMEs; `ENGINE_VERSION` of `system` to 27 (26 went to #995).
 - develop with the oracle (before and after, same base), 2:1
   projections, `mise run test:heavy` and the census in the PR.
 
@@ -92,7 +92,7 @@ stays in its cross-sections, which hold within 1 % (Wiki study 57
 - Cost: one heating 100 to 119 ms on the probe (61 ms on main by study
   56's measure). The release cost was brought to the user, as decision 4
   asks.
-- System engine 26, with its doc comment. The science page is
+- System engine 27, with its doc comment. The science page is
   `docs/science/radiative-transfer.md`, "Oxygen, methane and ozone's
   lines in the shortwave (#955)".
 - Still open: `SNOWBALL_WARM_BAR` and the other fits are measured in the

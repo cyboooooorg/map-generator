@@ -46,7 +46,9 @@ pub const HEAT_PIPE_SURFACE_AGE: [Gyr; 2] = [Gyr(0.0), Gyr(0.001)];
 /// under 0.1 Ga, near its 40 to
 /// 90 Ma (Zahnle et al. 2003; Bierhaus et al. 2009, *Europa*, University
 /// of Arizona Press). A rock lid keeps its age (Mars and Mercury, about
-/// 20 mW/m², keep 4 Ga surfaces).
+/// 20 mW/m², keep 4 Ga surfaces). These are model ages: the system draws
+/// a lid's share of them (`system::planet::STAGNANT_AGE_SHARE`), as the
+/// legacy's map did.
 pub const ICE_LID_HALF_FLUX: WattPerSquareMetre = WattPerSquareMetre(0.010);
 
 /// Calibration: the steepness of [`ICE_LID_HALF_FLUX`]'s law, fitted
@@ -74,18 +76,26 @@ pub const LIQUID_CYCLE_RETENTION: Gyr = Gyr(1.0);
 /// `LIQUID_WATER_BAR`).
 pub const ERODING_PRESSURE: Bar = Bar(0.01);
 
+/// How far a liquid cycle in air of `pressure` has gone from no erosion
+/// to Titan's: 0 at [`ERODING_PRESSURE`], 1 from ten times it up, linear
+/// in the log of the pressure between. Calibration, no source for the
+/// interpolation ([`liquid_cycle_age`]).
+pub fn eroding_ramp(pressure: Bar) -> f64 {
+    (pressure.0 / ERODING_PRESSURE.0).log10().clamp(0.0, 1.0)
+}
+
 /// The age of a surface renewed by a liquid cycle, in air of `pressure`
 /// on a body `age` old, or `None` under [`ERODING_PRESSURE`]: which
 /// liquids cycle is the caller's rule. Calibration, no source for the
 /// interpolation: [`LIQUID_CYCLE_RETENTION`] from ten times
-/// [`ERODING_PRESSURE`] up, rising with the log of the pressure to the
-/// body's age at [`ERODING_PRESSURE`], so that the age is continuous in
+/// [`ERODING_PRESSURE`] up, rising along [`eroding_ramp`] to the body's
+/// age at [`ERODING_PRESSURE`], so that the age is continuous in
 /// pressure.
 pub fn liquid_cycle_age(pressure: Bar, age: Gyr) -> Option<Gyr> {
     if pressure.0 < ERODING_PRESSURE.0 {
         return None;
     }
-    let t = (pressure.0 / ERODING_PRESSURE.0).log10().clamp(0.0, 1.0);
+    let t = eroding_ramp(pressure);
     let ramp = (age.0 / LIQUID_CYCLE_RETENTION.0).max(1.0).powf(1.0 - t);
     Some(Gyr(age.0.min(LIQUID_CYCLE_RETENTION.0 * ramp)))
 }

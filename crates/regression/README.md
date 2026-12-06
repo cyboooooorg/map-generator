@@ -43,12 +43,15 @@ analogue stay in `crates/world/tests/relief_heavy.rs` (tier 3).
 `tests/contracts.rs` checks the reference seeds, a pinned system id and
 that the workspace builds.
 
-`tests/climate_census.rs` holds the two heavy censuses (tier 3, ignored
-by default, run by `mise run test:heavy`): the coast factors of the
-15 km reliefs of the reference planets, and the land and sea rain of
-their 15 km worlds against GPCP (Adler et al. 2018) and Earth's
-equal-latitude ratios. They generate their own worlds, which tier 3
-allows.
+`tests/climate_census.rs` holds the heavy climate censuses (tier 3,
+ignored by default, run by `mise run test:heavy`). On the 15 km worlds
+of the reference planets: the coast factors, the land and sea rain
+against GPCP (Adler et al. 2018) and Earth's equal-latitude ratios, the
+Köppen classes and the surface layers against Earth. They generate
+their own worlds, which tier 3 allows. `the_mars_like_snowfall_census`
+lays no world: it draws the systems of the twelve Mars-like seeds of
+the #979 oracle and prints each one's zonal snowfall against Earth's
+cold end (study 50 § 2.6, #983).
 
 `tests/cli.rs` runs the `map-generator system` command through the
 library (`report`, `explain`, `dispatch`) on reference 1's inputs only:

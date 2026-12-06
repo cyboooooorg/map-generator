@@ -432,13 +432,13 @@ fn the_planet_state_holds_the_chain() {
     assert_eq!(surface.water, settled_water);
     assert_eq!(surface.liquid, None);
     assert_eq!(*surface.life.value(), Biosphere::Lifeless);
-    // Venus is episodic (plates' mass, its water run away): one unit at
-    // the middle of Venus's 0.3 to 0.8 Ga (`science::surface_age`).
+    // Venus is episodic (plates' mass, its water run away): one unit
+    // drawn within Venus's 0.3 to 0.8 Ga (`science::surface_age`, #982).
     let [unit] = surface.terrain.units.as_slice() else {
         panic!("{:?}", surface.terrain);
     };
     assert_eq!(*unit.renewal.value(), Renewal::Episodic);
-    assert!((unit.age.value().0 - 0.55).abs() < 1e-12, "{:?}", unit.age);
+    assert!((0.3..=0.8).contains(&unit.age.value().0), "{:?}", unit.age);
     assert_eq!(unit.share.value().get(), 1.0);
     assert_eq!(surface.atmosphere.as_ref(), Some(&climate.atmosphere));
     assert_eq!(surface.climate, climate.global);

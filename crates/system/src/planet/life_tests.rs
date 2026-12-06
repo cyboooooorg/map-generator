@@ -12,7 +12,7 @@ use super::bare::bare_with;
 use super::climate::Rotation;
 use super::climate::fixture::rotation;
 use super::codes;
-use super::draws::{LABELS, life_draw, snowball_draw};
+use super::draws::{LABELS, uniform_draw};
 use super::life::{Living, living, oxygenated};
 use super::settled::{Settled, settled_with};
 use super::settled_tests::{SMALL_MASS, nodes_of};
@@ -60,7 +60,7 @@ fn settled_of(body: &ReferenceBody) -> (Settled, Rotation, f64, Trace) {
     let rot = rotation(&mut trace, OBLIQUITY, false);
     let seed = Seed::new(SEED).derive(LABELS.snowball);
     let settled = settled_with(&t, &d, &rot, seed, &mut trace).unwrap();
-    (settled, rot, snowball_draw(seed), trace)
+    (settled, rot, uniform_draw(seed), trace)
 }
 
 /// An age leaf of `trace`.
@@ -94,7 +94,7 @@ fn small_water_world() -> (Settled, Rotation, f64, Trace) {
     let rot = rotation(&mut trace, OBLIQUITY, false);
     let seed = Seed::new(SEED).derive(LABELS.snowball);
     let settled = settled_with(&t, &d, &rot, seed, &mut trace).unwrap();
-    (settled, rot, snowball_draw(seed), trace)
+    (settled, rot, uniform_draw(seed), trace)
 }
 
 /// The methane of a modern biosphere on `bare`
@@ -120,10 +120,10 @@ fn causes(trace: &Trace, node: timeline::NodeId) -> BTreeSet<String> {
 #[test]
 fn life_draws_from_its_own_sub_seed() {
     let seed = Seed::new(SEED);
-    let draw = life_draw(seed.derive("planet/life"));
+    let draw = uniform_draw(seed.derive("planet/life"));
     assert!(draw > 0.0 && draw < 1.0, "{draw}");
-    assert_ne!(draw, snowball_draw(seed.derive(LABELS.snowball)));
-    assert_eq!(draw, life_draw(seed.derive(LABELS.life)));
+    assert_ne!(draw, uniform_draw(seed.derive(LABELS.snowball)));
+    assert_eq!(draw, uniform_draw(seed.derive(LABELS.life)));
 }
 
 #[test]

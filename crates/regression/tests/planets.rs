@@ -21,7 +21,7 @@ use science::surface::Material;
 use science::surface_age::{EPISODIC_SURFACE_AGE, HEAT_PIPE_SURFACE_AGE, PLATES_SURFACE_AGE};
 use science::units::{Gyr, Kelvin, Metre, Second};
 use serde_json::{Value, json};
-use system::planet::{ALBEDO_TOLERANCE_K, Chain, is_giant, model};
+use system::planet::{ALBEDO_TOLERANCE_K, Chain, STAGNANT_AGE_SHARE, is_giant, model};
 use system::{
     ArchetypeId, ENGINE_VERSION, Placement, archetype_composition, archetype_placement,
     generate_with,
@@ -278,7 +278,7 @@ fn every_land_cell_has_a_material() {
 /// ice cells and its land cells on the probe layout of
 /// [`every_land_cell_has_a_material`]. Only the earth-like reference has a
 /// water cycle; before the sublimation (#979) it had 166 ice cells, and
-/// 136 before system engine 26 (#955: the shortwave's O₂, CH₄ and
+/// 136 before system engine 27 (#955: the shortwave's O₂, CH₄ and
 /// ozone's lines; re-pinned with the user's approval of 2026-12-06).
 const PINNED_ICE: &[(&str, usize, usize)] = &[("MGS 20230 b (seed 7)", 134, 768)];
 
@@ -1151,13 +1151,13 @@ fn every_surface_has_a_zonal_climate() {
 }
 
 /// Every surface is one terrain unit over the whole of it (#957), renewed
-/// the way its regime allows and no older than its planet: plates, an
-/// episodic or a heat-pipe regime at their sourced ages
-/// (`science::surface_age`), a stagnant lid by its formation, an ice lid
-/// or a liquid cycle, the formation at the planet's age.
+/// the way its regime allows and no older than its planet: plates at
+/// their sourced age, an episodic or a heat-pipe regime drawn within
+/// their sourced ranges (`science::surface_age`, #982), a stagnant lid by
+/// its formation, an ice lid or a liquid cycle, the formation at a drawn
+/// share of the planet's age.
 fn every_surface_has_one_terrain_unit() {
     let mut renewals = BTreeSet::new();
-    let mut bounded = 0;
     for (_, r, placement, state, _) in planets() {
         let Some(surface) = &state.surface else {
             continue;
@@ -1170,9 +1170,6 @@ fn every_surface_has_one_terrain_unit() {
         let age = unit.age.value().0;
         let planet = state.age.value().0;
         assert!(age <= planet, "{who}: {age}");
-        if age == planet && renewal_is_regime(*unit.renewal.value()) {
-            bounded += 1;
-        }
         let renewal = *unit.renewal.value();
         match *surface.regime.value() {
             TectonicRegime::Plates => {
@@ -1181,14 +1178,17 @@ fn every_surface_has_one_terrain_unit() {
             }
             TectonicRegime::Episodic => {
                 assert_eq!(renewal, Renewal::Episodic, "{who}");
-                assert_eq!(age, middle(EPISODIC_SURFACE_AGE).min(planet), "{who}");
+                assert!(within(age, EPISODIC_SURFACE_AGE, planet), "{who}: {age}");
             }
             TectonicRegime::HeatPipe => {
                 assert_eq!(renewal, Renewal::HeatPipe, "{who}");
-                assert_eq!(age, middle(HEAT_PIPE_SURFACE_AGE).min(planet), "{who}");
+                assert!(within(age, HEAT_PIPE_SURFACE_AGE, planet), "{who}: {age}");
             }
             _ => match renewal {
-                Renewal::Formation => assert_eq!(age, planet, "{who}"),
+                Renewal::Formation => {
+                    let [low, high] = STAGNANT_AGE_SHARE.map(|share| Gyr(share * planet));
+                    assert!(within(age, [low, high], planet), "{who}: {age}");
+                }
                 Renewal::IceLid | Renewal::LiquidCycle => {}
                 other => panic!("{who}: a stagnant lid renewed by {other:?}"),
             },
@@ -1196,11 +1196,11 @@ fn every_surface_has_one_terrain_unit() {
         renewals.insert(format!("{renewal:?}"));
     }
     // A regression net on the shared references: every regime is
-    // reached, and a young episodic planet is bounded by its own age.
+    // reached (the bound by a young planet's age is a tier-1 test,
+    // `terrain_tests.rs`).
     for kind in ["Episodic", "Formation", "HeatPipe", "Plates"] {
         assert!(renewals.contains(kind), "{kind} not reached: {renewals:?}");
     }
-    assert!(bounded > 0, "no regime age bounded by its planet's");
 }
 
 /// Every surface publishes its impacts against the Moon's (#958): the law
@@ -1246,18 +1246,10 @@ fn every_surface_has_its_orbits_impacts() {
     assert!(surfaces > 0, "no reference planet has a surface");
 }
 
-/// Whether `renewal` takes a regime's sourced age, which the planet's
-/// age may bound.
-fn renewal_is_regime(renewal: Renewal) -> bool {
-    matches!(
-        renewal,
-        Renewal::Episodic | Renewal::HeatPipe | Renewal::Plates
-    )
-}
-
-/// The middle of a range of ages, Ga, as the engine takes it.
-fn middle([low, high]: [Gyr; 2]) -> f64 {
-    (low.0 + high.0) / 2.0
+/// Whether `age`, Ga, lies in the range the engine draws it from, each
+/// bound no older than the planet.
+fn within(age: f64, [low, high]: [Gyr; 2], planet: f64) -> bool {
+    (low.0.min(planet)..=high.0.min(planet)).contains(&age)
 }
 
 /// Definition: how far the 12-step means of a band's land and sea may

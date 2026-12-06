@@ -420,8 +420,8 @@ and the volcanoes and before the sea level, from the seed
 departs from legacy:
 
 - **Inputs from the timeline.** Each terrain unit of the surface
-  (`surface.terrain.units`, #957) at its model age, without legacy's draw of
-  a map age around it (#982), and the surface's flux and crater size against
+  (`surface.terrain.units`, #957) at the age the system drew around its
+  model age (#982), and the surface's flux and crater size against
   the Moon's (`surface.impacts`, #958). A unit has no place on the map yet:
   each spreads its craters over the sphere at its share of the density (one
   unit per planet today).
@@ -471,11 +471,11 @@ departs from legacy:
   no epoch (#960), no leading hemisphere (#961).
 
 **Orders of magnitude, seed 1 of each archetype** (tier-3 census
-`crates/regression/tests/craters_census.rs`): a `mercury-like` of 4.57 Ga
-(2,800 km in radius) holds about 4,200 craters of 60 km or more, a
-`mars-like` of 4.5 Ga (an ice lid, so an ice crust, #985; 3.7 times the
-Moon's flux) about 8,100, an `earth-like` (plates, 64 Myr)
-one.
+`crates/regression/tests/craters_census.rs`): a `mercury-like` whose
+surface drew 3.95 Ga (0.86 of its age, #982; 2,800 km in radius) holds
+about 2,100 craters of 60 km or more, a `mars-like` of 3.66 Ga (an ice
+lid, so an ice crust, #985; 3.7 times the Moon's flux) about 1,050, an
+`earth-like` (plates, 64 Myr) one.
 
 **The flux from the orbit.** [`impacts.rs`](https://github.com/cyboooooorg/map-generator/blob/legacy-final/crates/mapgen/src/impacts.rs)
 gives a world with a model its flux per unit area and its crater size
@@ -638,7 +638,9 @@ more are flooded flat at a date of that window and darkened.
   gravity, radius and flux, its unit the age at which the lunar
   chronology gives the Moon Head et al.'s 5,185 craters of 20 km or
   more, 3.99 Ga) spans 20.8 km against LOLA's 19.9 km; `mercury-like`
-  14.9 km (tier-3 oracle `craters_census.rs`, medians of seeds 1–8).
+  9.95 km since its surface age is drawn (#982; 14.9 km at its planet's
+  whole age), just above Mercury's 9.85 km (tier-3 oracle
+  `craters_census.rs`, medians of seeds 1–8).
   `mars-like`, which has air and keeps its whole noise, loses through its
   shallower basins: 17.4 to 14.5 km (same medians, world-coherence-checker),
   further from Mars's 30 km, which its volcanoes and Tharsis would carry
@@ -720,14 +722,35 @@ more are flooded flat at a date of that window and darkened.
   (complete above 6 km only, as later papers report Hergarten & Kenkmann
   2015). It replaces the legacy's 0.2 to 0.6 Ga, which cited no
   source; continents are not a unit of their own. The episodic and
-  heat-pipe regimes take the middle of Venus's 0.3 to 0.8 Ga (Strom,
-  Schaber & Dawson 1994; McKinnon et al. 1997), 0.55 Ga, and of Io's 0 to
+  heat-pipe regimes draw their age within Venus's 0.3 to 0.8 Ga (Strom,
+  Schaber & Dawson 1994; McKinnon et al. 1997) and Io's 0 to
   1 Myr (no impact crater, resurfaced near 0.1 cm a year, Johnson et
-  al. 1979), and a dry stagnant lid its planet's age. No unit is older than its planet (a
-  young episodic planet is not 0.55 Ga old), a bound the legacy did not
-  apply. The unit carries the model age; the legacy's draws of the map
-  age around it (`STAGNANT_SURFACE_AGE_SHARE`, `LIQUID_CYCLE_AGE_SHARE`,
-  the regime ranges) are left to the world's crater pass (#634). The
+  al. 1979). No unit is older than its planet (a
+  young episodic planet is not 0.3 Ga old), a bound the legacy did not
+  apply.
+- **A stagnant lid keeps 0.80 to 0.95 of its planet's age (#982).** As
+  the legacy's map did, the system draws each unit's age within its
+  renewal's range, from the body's own sub-seed (`planet/terrain`), so
+  that the timeline carries the drawn age and the craters read it
+  (`system::planet::terrain`). A stagnant lid, rock or ice, keeps a share
+  of its model age (`STAGNANT_AGE_SHARE`); plates keep their mean, which
+  no source spreads. The share is the age that gives the surface's mean
+  density of large craters, which its oldest units set, and the whole
+  range is a calibration. Its upper bound, 0.95, lets a surface be as old
+  as the Moon's saturated highlands, above Mercury's oldest surfaces,
+  4.0 to 4.1 Ga, 0.90 of 4.57 Ga (Marchi et al. 2013). Its lower bound,
+  0.80, sits a little under Mars, whose Hesperian and Amazonian plains
+  cover 55 % of it (Tanaka et al. 2014) and which comes to about 0.84 by
+  Neukum's chronology ([the study on #982](https://github.com/cyboooooorg/map-generator/issues/982#issuecomment-7457942661), a computation on
+  assumed unit ages, not a published value): no source read gives a
+  stagnant lid whose large craters are younger than about 3.5 Ga. The
+  legacy's 0.7, unsourced, is dropped: a 3.2 Ga surface keeps about 5 %
+  of the large craters of a 4.0 Ga one. A liquid cycle draws its share
+  within Titan's 0.2 to 1 (`LIQUID_CYCLE_AGE_SHARE`, Neish & Lorenz 2012)
+  in air of 0.1 bar or more, sliding to the stagnant lid's range at
+  0.01 bar along the same log-pressure ramp as its age, so that the
+  drawn age is continuous in pressure too (a calibration, no source for
+  the slide; the legacy's jumped from 0.7 to 0.2). The
   volatile ice and the tidal episode below are the legacy's: the rewrite
   has neither yet (#964 needs the climate's frost cover published, #965
   a moon, T2).
@@ -753,8 +776,9 @@ more are flooded flat at a date of that window and darkened.
   19.7 km/s, the gap noted above.
 - **An ice lid's age follows its heat by a calibration.** A world with an
   ice crust and a stagnant lid keeps `1 / (1 + (F / 10 mW/m²)⁴)` of the
-  surface age a rock lid would (its planet's age; the legacy's map drew
-  70 to 95 % of its system's age), `F` its internal heat flux, radiogenic,
+  surface age a rock lid would (its drawn share of its planet's age,
+  `STAGNANT_AGE_SHARE`, as the legacy's map did), `F` its internal heat
+  flux, radiogenic,
   tidal and secular (`science::surface_age::ICE_LID_HALF_FLUX`). The law
   is a calibration that puts Callisto (2 to 5 mW/m² in the model) and
   Ganymede's dark terrain near 4 Ga and Europa (about 35 mW/m² of tides)
@@ -809,7 +833,7 @@ more are flooded flat at a date of that window and darkened.
   chain. The map shows the main unit: Ganymede's grooved terrain, 2.0 Ga
   scattered once by `TIDAL_EPISODE_AGE_SPREAD` (0.9 to 1.1, a stated
   spread of about 10 % on a calibrated age, not a calibration; the
-  stagnant lid's 0.7 to 0.95 does not apply a second time, issue #566),
+  legacy stagnant lid's 0.7 to 0.95 does not apply a second time, issue #566),
   about 1.8 to 2.2 Ga over seeds 1 to 40 (median 2.0), where it showed
   2 to 4.4 Ga before the episode and 1.4 to 1.9 Ga when the scatter was
   applied twice; the explain tree's root holds the unit's model age,
@@ -828,10 +852,11 @@ more are flooded flat at a date of that window and darkened.
   of its planet's age: Titan keeps about 60 craters, a
   crater retention age of 0.2 to 1 Ga (Neish & Lorenz 2012,
   doi:10.1016/j.pss.2011.02.016; `LIQUID_CYCLE_RETENTION` = 1 Ga,
-  scattered by `LIQUID_CYCLE_AGE_SHARE` = 0.2 to 1). The age is 1 Ga from
-  0.1 bar up and rises with the log of the pressure to the planet's age
-  at 0.01 bar, so that it is continuous in pressure (a calibration, no
-  source for the interpolation). The 0.01 bar (`ERODING_PRESSURE`) is a
+  scattered by `LIQUID_CYCLE_AGE_SHARE` = 0.2 to 1). The model age is
+  1 Ga from 0.1 bar up and rises with the log of the pressure to the
+  planet's age at 0.01 bar, so that it is continuous in pressure (a
+  calibration, no source for the interpolation); the rewrite slides the
+  drawn share the same way (#982, above), where the legacy's jumped. The 0.01 bar (`ERODING_PRESSURE`) is a
   calibration too: water's triple point, 0.006 bar, rounded up, under
   which the legacy kept no liquid; no source gives the pressure under
   which a liquid cycle stops renewing a surface. Plate, episodic and heat-pipe regimes keep
@@ -1110,6 +1135,20 @@ more are flooded flat at a date of that window and darkened.
     (abstract read): 29 lunar craters and basins, depths fit by
     $\log d = 0.41 (\log D)^{0.57}$, a slope lower than the complex
     craters'.
+50. Marchi, S., Chapman, C. R., Fassett, C. I., Head, J. W., Bottke, W. F.
+    & Strom, R. G. 2013, "Global resurfacing of Mercury 4.0–4.1 billion
+    years ago by heavy bombardment and volcanism", *Nature* 499, 59–61,
+    [doi:10.1038/nature12280](https://doi.org/10.1038/nature12280)
+    (read): Mercury's oldest surfaces, 4.0 to 4.1 Ga; its northern and
+    Caloris-exterior smooth plains, 3.55 to 3.8 Ga.
+51. Tanaka, K. L., Robbins, S. J., Fortezzo, C. M., Skinner, J. A. &
+    Hare, T. M. 2014, "The digital global geologic map of Mars:
+    chronostratigraphic ages, topographic and crater morphologic
+    characteristics, and updated resurfacing history", *Planetary and
+    Space Science* 95, 11–24,
+    [doi:10.1016/j.pss.2013.03.006](https://doi.org/10.1016/j.pss.2013.03.006)
+    (USGS SIM 3292 pamphlet, table 1, read): Noachian, Hesperian and
+    Amazonian units cover 45, 29 and 26 % of Mars.
 
 ## See also
 
