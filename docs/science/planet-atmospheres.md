@@ -5246,10 +5246,10 @@ climate and life, and `classify` reads the class off it. Nothing derives
 from the class.
 
 The first rule that holds wins. Its thresholds are in `science::classes`:
-`HOT_GIANT_MAX_PERIOD`, `SUPER_EARTH_MIN_RADIUS`, `DENSE_AIR_BAR` and the
-basins' capacity `basin_capacity_oceans` (`BASIN_OCEANS`); the ice
-world's are in `system::planet::classify` (`ICE_CRUST_MIN_LAYER`, beside
-`ICY_MIN_WATER`); methane's triple-point pressure is
+`HOT_GIANT_MAX_PERIOD`, `SUPER_EARTH_MIN_RADIUS`, `DENSE_AIR_BAR`, the
+ice crust's `ICE_CRUST_MIN_LAYER` and the basins' capacity
+`basin_capacity_oceans` (`BASIN_OCEANS`); the icy bulk's share is the
+tides' `ICY_MIN_WATER`; methane's triple-point pressure is
 `science::volatiles::methane_triple_pressure`, which `titan_like_air`
 reads too.
 

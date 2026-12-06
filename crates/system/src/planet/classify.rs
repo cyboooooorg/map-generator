@@ -19,33 +19,15 @@ use super::interior::InteriorError;
 use super::settled::Settled;
 use crate::Trial;
 use science::classes::{
-    DENSE_AIR_BAR, HOT_GIANT_MAX_PERIOD, SUPER_EARTH_MIN_RADIUS, basin_capacity_oceans,
+    DENSE_AIR_BAR, HOT_GIANT_MAX_PERIOD, ICE_CRUST_MIN_LAYER, SUPER_EARTH_MIN_RADIUS,
+    basin_capacity_oceans,
 };
 use science::habitable::{OCEAN_MASS, global_equivalent_layer};
-use science::units::{Bar, Day, EarthMass, EarthRadius, Kilogram, Metre};
+use science::units::{Bar, Day, EarthMass, EarthRadius, Kilogram};
 use science::volatiles::methane_triple_pressure;
 use timeline::{Code, LiquidKind, NodeId, PlanetClass, TectonicRegime, Trace, Traced};
 
 use super::codes;
-
-/// Calibration: the least global equivalent layer of surface water
-/// (`science::habitable::global_equivalent_layer`) that makes an icy
-/// body's crust ice, 3 km, for the ice world class and the ice lid alike
-/// ([`ice_crust`], #1006). Not a published value: no paper read gives a
-/// surface water at which a crust craters as ice rather than rock. It is
-/// inferred from three results: an ice crust shapes the craters about
-/// twice as wide as it is deep (Europa's ~8 km shell gives its ~17 km
-/// craters, Silber & Johnson 2017, doi:10.1002/2017JE005456; Schenk 2002,
-/// doi:10.1038/417419a, ties its 4 and 8 km transitions to warm ice at 7
-/// to 8 km); a shell under 3 to 4 km keeps no central peaks (Turtle &
-/// Pierazzo 2001, as Silber & Johnson report it); and a crust with 30 to
-/// 40 % of ice still keeps rock-like craters (Ceres, Bland et al. 2016,
-/// doi:10.1038/ngeo2743; Durham et al. 1992, doi:10.1029/92JE02326, for
-/// the stiffening). 3 km is the low end of the central-peak shell: about
-/// 1.1 Earth oceans on an Earth-size body, 0.3 on a Mars-size one. Page:
-/// `docs/science/planet-interiors.md`, "Calibration of the ice crust's
-/// surface water".
-pub(crate) const ICE_CRUST_MIN_LAYER: Metre = Metre(3_000.0);
 
 /// Whether a body's crust is ice: at least [`ICY_MIN_WATER`] of its mass
 /// in water and ices, and at least [`ICE_CRUST_MIN_LAYER`] of global

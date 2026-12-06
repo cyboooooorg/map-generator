@@ -1,8 +1,8 @@
 //! The thresholds of the planet classes: the hot giants' period, the
-//! super-Earth's radius, the ocean world's basins and the runaway's dense
-//! air. The class itself is read in `system::planet`, off the chain's
-//! result; the ice world's thresholds tune its rule there (`ICY_MIN_WATER`,
-//! `ICE_CRUST_MIN_LAYER`, #1006).
+//! super-Earth's radius, the ocean world's basins, the runaway's dense
+//! air and the ice crust's surface water. The class itself is read in
+//! `system::planet`, off the chain's result, with the icy bulk's share
+//! (`ICY_MIN_WATER`, #1006).
 //!
 //! Values of study
 //! [27](https://github.com/cyboooooorg/map-generator/wiki/27-life-and-class-audit),
@@ -11,7 +11,7 @@
 //! surface classes".
 
 use crate::constants::STANDARD_GRAVITY;
-use crate::units::{Bar, Day, EarthRadius, MetrePerSecondSquared};
+use crate::units::{Bar, Day, EarthRadius, Metre, MetrePerSecondSquared};
 
 /// Source: a hot Jupiter has "P < 10 d" (Wright et al. 2012, *ApJ* 753,
 /// 160, doi:10.1088/0004-637X/753/2/160, § 3); Dawson & Johnson 2018
@@ -50,6 +50,25 @@ pub fn basin_capacity_oceans(radius: EarthRadius, gravity: MetrePerSecondSquared
 /// 2013). Kept from legacy (study 27). Page:
 /// `docs/science/planet-atmospheres.md`, "The dense air".
 pub const DENSE_AIR_BAR: Bar = Bar(1.0);
+
+/// Calibration: the least global equivalent layer of surface water
+/// (`science::habitable::global_equivalent_layer`) that makes an icy
+/// body's crust ice, 3 km, for the ice world class and the ice lid alike
+/// (`system::planet::classify::ice_crust`, #1006). Not a published value: no paper read gives a
+/// surface water at which a crust craters as ice rather than rock. It is
+/// inferred from three results: an ice crust shapes the craters about
+/// twice as wide as it is deep (Europa's ~8 km shell gives its ~17 km
+/// craters, Silber & Johnson 2017, doi:10.1002/2017JE005456; Schenk 2002,
+/// doi:10.1038/417419a, ties its 4 and 8 km transitions to warm ice at 7
+/// to 8 km); a shell under 3 to 4 km keeps no central peaks (Turtle &
+/// Pierazzo 2001, as Silber & Johnson report it); and a crust with 30 to
+/// 40 % of ice still keeps rock-like craters (Ceres, Bland et al. 2016,
+/// doi:10.1038/ngeo2743; Durham et al. 1992, doi:10.1029/92JE02326, for
+/// the stiffening). 3 km is the low end of the central-peak shell: about
+/// 1.1 Earth oceans on an Earth-size body, 0.3 on a Mars-size one. Page:
+/// `docs/science/planet-interiors.md`, "Calibration of the ice crust's
+/// surface water".
+pub const ICE_CRUST_MIN_LAYER: Metre = Metre(3_000.0);
 
 #[cfg(test)]
 #[path = "classes_tests.rs"]
