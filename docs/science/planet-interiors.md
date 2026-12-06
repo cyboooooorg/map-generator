@@ -1427,9 +1427,9 @@ checked them and the user decided on 2026-11-24, with the giant and
 small-planet rules only; the surface classes are in
 [the atmospheres page](planet-atmospheres.md#the-chain-and-the-surface-classes).
 The thresholds are in `science::classes` (`HOT_GIANT_MAX_PERIOD`,
-`SUPER_EARTH_MIN_RADIUS`, the ice crust's `ICE_CRUST_MIN_LAYER`), but the
-icy bulk's share, the tides' `ICY_MIN_WATER`; the families draw their
-hot Jupiters within the same `HOT_GIANT_MAX_PERIOD`.
+`SUPER_EARTH_MIN_RADIUS`, the ice crust's `ICY_MIN_WATER` and
+`ICE_CRUST_MIN_LAYER`; the tides read `ICY_MIN_WATER` too); the families
+draw their hot Jupiters within the same `HOT_GIANT_MAX_PERIOD`.
 
 | Class | Rule | Source of the threshold |
 | --- | --- | --- |
@@ -1438,7 +1438,7 @@ hot Jupiters within the same `HOT_GIANT_MAX_PERIOD`.
 | Giant: ice giant | a `Body::MiniNeptune` drawn at 10 $M_\oplus$ or more (the trial's mass, see below) | Lopez & Fortney 2014 p. 8 (`MINI_NEPTUNE_MAX_MASS`) |
 | Giant: hot Neptune | an ice giant with a period of 10 days or less (the sparse "Neptune desert") | Wright et al. 2012; Mazeh, Holczer & Faigler 2016 put the desert "below ~5–10 d" |
 | Mini-Neptune | a `Body::MiniNeptune` under 10 $M_\oplus$: it kept at least 0.1 % of its mass in gas | `MIN_ENVELOPE`, a calibration of the escape |
-| Ice world | an ice crust: at least 5 % water and ices, and surface water of at least 3 km of global equivalent layer | `ICY_MIN_WATER`, the tides' calibration; `ICE_CRUST_MIN_LAYER`, a calibration (#1006, below) |
+| Ice world | an ice crust: at least 5 % water and ices, surface water of at least 3 km of global equivalent layer, no liquid water at the surface and a surface under 273.15 K | `ICY_MIN_WATER`, a calibration shared with the tides; `ICE_CRUST_MIN_LAYER`, a calibration (#1006, below) |
 | Super-Earth | 1.25 $R_\oplus$ or more | Borucki et al. 2011: "Earth-size (Rp < 1.25 R⊕)" |
 | Rocky | the rest | |
 
@@ -1494,10 +1494,11 @@ Legacy's rules, and why the rewrite departs from them:
 equivalent layer (GEL), that makes an icy body's crust ice. The ice world
 class and the terrain's ice lid (`Renewal::IceLid`) read the same test,
 `system::planet::classify::ice_crust`: at least 5 % water and ices
-(`ICY_MIN_WATER`) and that layer. The ice lid also needs no liquid water
-at the surface and a surface under water's melting point, so that a
-steam world's hot column is no crust. The GEL is the inventory spread as
-liquid water over the body's bulk radius,
+(`ICY_MIN_WATER`), that layer, no liquid water at the surface and a
+surface under water's melting point, so that a steam world's hot column
+or a warm body's vapour is no crust (the class reads the last two
+since #1015, engine 35, the ice lid since #1006). The GEL is the
+inventory spread as liquid water over the body's bulk radius,
 `m / (ρ 4π R²)` (`science::habitable::global_equivalent_layer`,
 ρ = 1000 kg/m³, IAPWS R6-95(2018) Table 8: 999.887 kg/m³ for saturated
 liquid at 275 K): the same water is a thicker layer on a smaller body.

@@ -3,7 +3,7 @@
 Spec: `docs/superpowers/specs/2026-12-06-ice-reach-edge-design.md`.
 Study: Wiki 60 (`60-ice-reach-placement`). Branch
 `fix/1018-ice-reach-edge`, worktree `~/Developer/mg-1018`. Engines:
-system 34, world 15 (reserved with mapgen1 and mapgen3, 2026-12-06).
+system 37, world 15 (reserved with mapgen1 and mapgen3, 2026-12-06; 34 at first, moved past main's 35).
 
 Each task writes its tests first, sees them fail, then the code, then
 `cargo nextest run -p <crate>`; `mise run ci` at the end of tasks 3, 5
@@ -21,7 +21,7 @@ and 7.
    brackets the crossing.
 3. **system.** `linear` with `Ice::Pure`; `ice_extent` through
    `Annual::ice`; `ZonalInputs.line`; ocean transport on the line;
-   `record::zonal` with `ice_sheet_edge` and its code; engine 34.
+   `record::zonal` with `ice_sheet_edge` and its code; engine 37.
    Tests: the recorded sheet edge and share, the causes of `ice_share`.
 4. **timeline.** `ZonalClimate.ice_sheet_edge`, docs, fixtures
    (`crates/timeline`, `crates/cli`, `crates/world` tests).

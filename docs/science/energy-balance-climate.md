@@ -409,7 +409,7 @@ Option<ZonalClimate>` holds the profile's ice line
 (`planet.surface.zonal.ice-edge`: none, a cap poleward of $x_s$, a belt
 equatorward of it, or global), the edge of the ice sheets the albedo
 used (`ice-sheet-edge`, the extent as far as the water reaches, at the
-coldest end, since system engine 34, #1018; the ice line when the water
+coldest end, since system engine 37, #1018; the ice line when the water
 reaches that far; see "Where the reach puts the ice" in
 [planet-atmospheres.md](planet-atmospheres.md)), their area share
 (`ice-share`) and the seasonal profile (`profile`): the temperature of

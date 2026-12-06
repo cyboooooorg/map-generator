@@ -108,13 +108,17 @@ use timeline::EngineVersion;
 /// 30: an ice world and an ice lid need a 3 km global equivalent layer
 /// of surface water instead of 0.01 Earth ocean, one test for both, and
 /// an ice lid a surface under water's melting point (#1006).
-/// 31 is reserved by #989.
+/// 31 is unused (#989 moved to 33).
 /// 32: a planet's water publishes whether liquid water can stand at its
 /// surface, `planet.water.can-be-liquid`: its pressure is at or above
 /// water's triple point (#1011).
-/// 33 is reserved by #989.
-/// 34: the water's reach no longer thins the ice: its sheets lie at the
+/// 33 is reserved by #989; 34 is unused (#1018 moved to 37).
+/// 35: an ice world, like the ice lid, needs no liquid water at the
+/// surface and a surface under water's melting point (#1015); the class
+/// reads the surface temperature.
+/// 36 is reserved by #1023.
+/// 37: the water's reach no longer thins the ice: its sheets lie at the
 /// coldest end of the annual profile, pure, and the zonal climate
 /// publishes their edge, `planet.surface.zonal.ice-sheet-edge`, beside
 /// the profile's ice line (#1018).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(34);
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(37);

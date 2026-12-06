@@ -124,7 +124,7 @@ Since engine 6 `state_of` publishes the surface's zonal climate
 with (`ZonalInputs`), then one seasonal solve
 (`science::energy_balance::seasonal::seasonal`) on the placement's orbit
 and spin, recorded as `planet.surface.zonal.{diffusion,longwave-slope,
-ice-edge,ice-sheet-edge,ice-share,profile}` (engine 34, #1018: the
+ice-edge,ice-sheet-edge,ice-share,profile}` (engine 37, #1018: the
 sheets as far as the water reaches, the profile's ice line for the sea
 ice). The trials' and the probes' solves never run the seasons.
 
@@ -164,11 +164,12 @@ Titan's law; otherwise the regime does: plates at the ocean floor's mean
 0 to 1 Myr, and a stagnant lid at 0.80 to 0.95 of the planet's age
 (`STAGNANT_AGE_SHARE`), shortened over an ice crust by the ice lid's share
 of its internal heat flux. The crust is ice by the ice world's own test
-(`classify::ice_crust`: at least 5 % water and ices, and surface water
+(`classify::ice_crust`: at least 5 % water and ices, surface water
 of at least 3 km of global equivalent layer,
-`science::classes::ICE_CRUST_MIN_LAYER`),
-with no liquid water at the surface and the surface under water's
-melting point (since engine 30, #1006). Since engine 26 every age but the
+`science::classes::ICY_MIN_WATER` and `ICE_CRUST_MIN_LAYER`,
+no liquid water at the surface and the surface under water's
+melting point; since engine 30, #1006, and for the class too since
+engine 35, #1015). Since engine 26 every age but the
 plates' is drawn within its range from the body's `planet/terrain` sub-seed
 (`planet.terrain.draw`, #982); a liquid cycle's share slides from the
 stagnant lid's range at 0.01 bar to Titan's 0.2 to 1 at 0.1 bar

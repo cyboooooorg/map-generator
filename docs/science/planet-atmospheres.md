@@ -2794,7 +2794,7 @@ legacy's `OCEAN_LAYER_KM` is not ported.
 
 **Where the reach puts the ice** (#1018, decision of 2026-12-06,
 [study 60](https://github.com/cyboooooorg/map-generator/wiki/60-ice-reach-placement)).
-Until system engine 34 the reach thinned the ice: the area and the
+Until system engine 37 the reach thinned the ice: the area and the
 light of the climate's extent were both multiplied by it, and the
 energy balance's co-albedo under ice (`Ice::Full`) was diluted by it
 too, so a Mars-like below its snowball threshold was a planet under a
@@ -2838,7 +2838,7 @@ distribution" (Wordsworth et al. 2013, § 3.2.2). So:
   more ice-albedo feedback. A planet whose water covers a fiftieth of
   its sphere has no unstable branch and no snowball: its stable branch
   runs down to a global line over cold, bare ground.
-- **Measured** (tier-3 `the_ice_reach_census`, system engine 34): the
+- **Measured** (tier-3 `the_ice_reach_census`, system engine 37): the
   twelve Mars-likes keep a global ice line under caps of 2.1 % past
   78.3°, their global mean within 1 K of engine 32's (seed 2, 214 to
   215 K); the default seeds' bodies tilted past 54° (26 f and g, 51 c,
@@ -5309,9 +5309,9 @@ from the class.
 
 The first rule that holds wins. Its thresholds are in `science::classes`:
 `HOT_GIANT_MAX_PERIOD`, `SUPER_EARTH_MIN_RADIUS`, `DENSE_AIR_BAR`, the
-ice crust's `ICE_CRUST_MIN_LAYER` and the basins' capacity
-`basin_capacity_oceans` (`BASIN_OCEANS`); the icy bulk's share is the
-tides' `ICY_MIN_WATER`; methane's triple-point pressure is
+ice crust's `ICY_MIN_WATER` (the icy bulk's share, which the tides read
+too) and `ICE_CRUST_MIN_LAYER`, and the basins' capacity
+`basin_capacity_oceans` (`BASIN_OCEANS`); methane's triple-point pressure is
 `science::volatiles::methane_triple_pressure`, which `titan_like_air`
 reads too.
 
@@ -5324,7 +5324,7 @@ reads too.
 | 5 | `runaway-greenhouse` | in runaway (the insolation is over the runaway limit, or the climate boiled the ocean) and the air is over 1 bar |
 | 6 | `hydrocarbon-world` | surface liquid is hydrocarbons and the air is over methane's triple-point pressure (0.117 bar) |
 | 7 | `ocean-world` | surface liquid is water and the oceans kept exceed the basins' capacity, `3.7 (R/R⊕)² (g⊕/g)` Earth oceans (Cowan & Abbot 2014, below) |
-| 8 | `ice-world` | at least 5 % water and ices (`ICY_MIN_WATER`, the tides' line) in the water fraction the chain kept (`drawn.water_fraction`, the node the class reads, not the trial's draw), and surface water of at least 3 km of global equivalent layer over the body's radius (`ICE_CRUST_MIN_LAYER`, a calibration, see [Classes](planet-interiors.md#classes)); the terrain's ice lid reads the same test (`classify::ice_crust`) |
+| 8 | `ice-world` | at least 5 % water and ices (`ICY_MIN_WATER`, shared with the tides) in the water fraction the chain kept (`drawn.water_fraction`, the node the class reads, not the trial's draw), and surface water of at least 3 km of global equivalent layer over the body's radius (`ICE_CRUST_MIN_LAYER`, a calibration, see [Classes](planet-interiors.md#classes)), no liquid water at the surface and a mean surface temperature under water's melting point (#1015); the terrain's ice lid reads the same test (`classify::ice_crust`) |
 | 9 | `volcanic-world` | a solid surface in the heat-pipe regime, none of the classes above, no ice world |
 | 10 | `super-earth`, `rocky` | radius of at least 1.25 R⊕ (Borucki et al. 2011), rocky below |
 

@@ -37,7 +37,7 @@ the kind of the central object.
   (`ice_edge`, an `IceEdge`: `None`, `Cap { x }`, `Belt { x }` or
   `Global`, with `x = sin φ`), the edge of the ice sheets the albedo
   used, as far as the water reaches (`ice_sheet_edge`, since system
-  engine 34, #1018), their area share, and the `SeasonalProfile`: the surface
+  engine 37, #1018), their area share, and the `SeasonalProfile`: the surface
   temperature of the land and of the sea in `ZONAL_BANDS` (36) bands
   equal in `x = sin φ`, from south to north, at each of `SEASON_STEPS`
   (12) equal-time steps from the northern spring equinox (`land(band,
