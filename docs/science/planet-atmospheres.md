@@ -3961,16 +3961,20 @@ now under 4300 K (3701.8 K), so no tier-2 reference body carries
 
 **Calibration.** One, a test tolerance: `STEAM_WINDOW_SHARE`, 1 %, the
 share of the ground's black body past 2 µm that may reach space through
-the steam column. Goldblatt et al. 2013 (line by line, HITEMP2010): past
-a surface of about 1600 K "No surface radiation escapes directly to
-space"; Lichtenberg et al. 2021 (SOCRATES, 260 bar) hold 282.5 W/m² out
-to 2000 K, at most about 1.6 % of the ground's light from 0.25 to
-0.8 µm; the bound lies under it. What was searched and not found: a
-published transmission of a 70 bar steam column past 2000 K (Boukrouche
-et al. 2021, Goldblatt et al. 2013, Lichtenberg et al. 2021, Selsis et
-al. 2023, Nicholls et al. 2024). The column lets out more than ExoMol's
-hot water (POKAZATEL) would: its lines stop at 900 K and below 0.6 µm
-(#781).
+the steam column: a loose ceiling that guards against the window
+reopening (it catches the old open window, 1.9 % at 3000 K, though not
+its 0.67 % at 2300 K). The literature lets out far less: Goldblatt et
+al. 2013 (line by line, HITEMP2010): past a surface of about 1600 K "No
+surface radiation escapes directly to space"; Lichtenberg et al. 2021
+(SOCRATES, 260 bar) send out 282.5 W/m² in all at 2000 K, about 0.065 %
+of the test's denominator (the black body below 2 µm,
+$F(0 \to 4000\ \mu\mathrm{m\,K}) = 0.4809$ of $\sigma (2000\ \mathrm{K})^4$).
+The column lets out more than the literature (1.22e3 W/m² at 2300 K),
+because the table lacks water's hot lines and its lines below 0.6 µm
+(#781): the bound is to be tightened when #781 lands. What was searched
+and not found: a published transmission of a 70 bar steam column past
+2000 K (Boukrouche et al. 2021, Goldblatt et al. 2013, Lichtenberg et
+al. 2021, Selsis et al. 2023, Nicholls et al. 2024).
 
 **Limitations of the fix.** The surfaces stay on the imposed convective
 profile, which the radiative-convective sources put 1000-2000 K too hot

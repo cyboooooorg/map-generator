@@ -136,19 +136,23 @@ const RUNAWAY_STEAM_BAR: f64 = 260.0;
 const HOT_GROUNDS_K: [f64; 2] = [2300.0, 3000.0];
 
 /// Calibration: the share of the ground's black-body light past 2 µm
-/// that may reach space through the steam column, 1 %. Goldblatt et al.
-/// 2013 (*Nature Geosci.* 6, 661, doi:10.1038/ngeo1892; line by line,
-/// HITEMP2010 to 30 000 cm⁻¹): past a surface of about 1600 K "No surface
-/// radiation escapes directly to space"; Lichtenberg et al. 2021 (*JGR
-/// Planets* 126, e2020JE006711, SOCRATES, 260 bar) hold 282.5 W/m² out
-/// to 2000 K, at most about 1.6 % of the ground's light from 0.25 to
-/// 0.8 µm. No published transmission of a 70 bar column exists; the
-/// bound lies under Lichtenberg et al.'s share. Measured on #955's
-/// table (0.6 µm, 9 g-points): 0.13 % at 2300 K and 0.54 % at 3000 K;
-/// ExoMol's hot water (POKAZATEL) would close it further (#781). Wiki
-/// study 41, correction of 2026-12-06, which also says why Boukrouche et
-/// al.'s `SCFF` (one grey band tuned to SOCRATES' outgoing flux) is no
-/// floor.
+/// that may reach space through the steam column, 1 %: a loose ceiling
+/// that guards against the window reopening (it catches the old open
+/// window, 1.9 % at 3000 K, though not its 0.67 % at 2300 K). The
+/// literature lets out far less: Goldblatt et al. 2013 (*Nature Geosci.*
+/// 6, 661, doi:10.1038/ngeo1892; line by line, HITEMP2010 to
+/// 30 000 cm⁻¹): past a surface of about 1600 K "No surface radiation
+/// escapes directly to space"; Lichtenberg et al. 2021 (*JGR Planets*
+/// 126, e2020JE006711, SOCRATES, 260 bar) send out 282.5 W/m² in all at
+/// 2000 K, about 0.065 % of this test's denominator (the black body
+/// below 2 µm, `F(0 → 4000 µm K) = 0.4809` of `σ (2000 K)⁴`). The column
+/// lets out more than the literature (0.13 % at 2300 K, 1.22e3 W/m², and
+/// 0.54 % at 3000 K on #955's table, 0.6 µm, 9 g-points), because the
+/// table lacks water's hot lines and its lines below 0.6 µm (#781):
+/// tighten the bound when #781 lands. No published transmission of a
+/// 70 bar column exists. Wiki study 41, correction of 2026-12-06, which
+/// also says why Boukrouche et al.'s `SCFF` (one grey band tuned to
+/// SOCRATES' outgoing flux) is no floor.
 const STEAM_WINDOW_SHARE: f64 = 0.01;
 
 #[test]
