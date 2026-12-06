@@ -835,9 +835,10 @@ const DAY_S: f64 = 86_400.0;
 /// zenith angle, as study 57 § 4 lit the line-by-line spectra.
 const MIDPOINTS: usize = 24;
 
-/// Definition: the user's tolerance of the new gases' heating per band
-/// against line by line, 2026-12-05 (study 57 § 4b: the column's water,
-/// CO₂ and ozone hold their bands within 7 % in the same set-up).
+/// Calibration: the user's tolerance of the new gases' heating per band
+/// against line by line, 2026-12-05, on the yardstick of study 57 § 4b
+/// (the column's water, CO₂ and ozone hold their bands within 7 % in the
+/// same set-up).
 const NEW_GAS_TOLERANCE: f64 = 0.10;
 
 /// Source: the light of the Sun of CKDMIP (NRL2's mean spectrum,
