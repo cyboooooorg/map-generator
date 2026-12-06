@@ -175,6 +175,7 @@ pub(crate) struct Labels {
     pub volatiles: &'static str,
     pub snowball: &'static str,
     pub life: &'static str,
+    pub terrain: &'static str,
 }
 
 /// The labels of the engine.
@@ -186,6 +187,7 @@ pub(crate) const LABELS: Labels = Labels {
     volatiles: "planet/volatiles",
     snowball: "planet/snowball",
     life: "planet/life",
+    terrain: "planet/terrain",
 };
 
 /// Draws the composition of `trial` from `seed` and records it. The
@@ -374,6 +376,14 @@ pub(crate) fn snowball_draw(seed: Seed) -> f64 {
 /// `seed.derive(LABELS.life)`. It reads nothing of the trace, so the same
 /// planet gets the same answer.
 pub(crate) fn life_draw(seed: Seed) -> f64 {
+    let mut rng = ChaCha8Rng::seed_from_u64(seed.get());
+    uniform(&mut rng)
+}
+
+/// The terrain draw: one uniform number in the open interval (0, 1),
+/// which places the terrain unit's age within its renewal's range
+/// (`planet::terrain`). The caller passes `seed.derive(LABELS.terrain)`.
+pub(crate) fn terrain_draw(seed: Seed) -> f64 {
     let mut rng = ChaCha8Rng::seed_from_u64(seed.get());
     uniform(&mut rng)
 }

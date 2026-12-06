@@ -17,7 +17,9 @@ use science::energy_balance::diffusion::EARTH_ANGULAR_VELOCITY;
 use science::energy_balance::moisture::latent_heat;
 use science::escape::MIN_ENVELOPE;
 use science::surface::ICE_LINE_TEMPERATURE;
-use science::surface_age::{EPISODIC_SURFACE_AGE, HEAT_PIPE_SURFACE_AGE, PLATES_SURFACE_AGE};
+use science::surface_age::{
+    EPISODIC_SURFACE_AGE, HEAT_PIPE_SURFACE_AGE, PLATES_SURFACE_AGE, STAGNANT_AGE_SHARE,
+};
 use science::units::{Gyr, Kelvin, Metre, Second};
 use serde_json::{Value, json};
 use system::planet::{ALBEDO_TOLERANCE_K, Chain, is_giant, model};
@@ -1104,10 +1106,11 @@ fn every_surface_has_a_zonal_climate() {
 }
 
 /// Every surface is one terrain unit over the whole of it (#957), renewed
-/// the way its regime allows and no older than its planet: plates, an
-/// episodic or a heat-pipe regime at their sourced ages
-/// (`science::surface_age`), a stagnant lid by its formation, an ice lid
-/// or a liquid cycle, the formation at the planet's age.
+/// the way its regime allows and no older than its planet: plates at
+/// their sourced age, an episodic or a heat-pipe regime drawn within
+/// their sourced ranges (`science::surface_age`, #982), a stagnant lid by
+/// its formation, an ice lid or a liquid cycle, the formation at a drawn
+/// share of the planet's age.
 fn every_surface_has_one_terrain_unit() {
     let mut renewals = BTreeSet::new();
     let mut bounded = 0;
@@ -1134,14 +1137,17 @@ fn every_surface_has_one_terrain_unit() {
             }
             TectonicRegime::Episodic => {
                 assert_eq!(renewal, Renewal::Episodic, "{who}");
-                assert_eq!(age, middle(EPISODIC_SURFACE_AGE).min(planet), "{who}");
+                assert!(within(age, EPISODIC_SURFACE_AGE, planet), "{who}: {age}");
             }
             TectonicRegime::HeatPipe => {
                 assert_eq!(renewal, Renewal::HeatPipe, "{who}");
-                assert_eq!(age, middle(HEAT_PIPE_SURFACE_AGE).min(planet), "{who}");
+                assert!(within(age, HEAT_PIPE_SURFACE_AGE, planet), "{who}: {age}");
             }
             _ => match renewal {
-                Renewal::Formation => assert_eq!(age, planet, "{who}"),
+                Renewal::Formation => {
+                    let [low, high] = STAGNANT_AGE_SHARE.map(|share| Gyr(share * planet));
+                    assert!(within(age, [low, high], planet), "{who}: {age}");
+                }
                 Renewal::IceLid | Renewal::LiquidCycle => {}
                 other => panic!("{who}: a stagnant lid renewed by {other:?}"),
             },
@@ -1208,9 +1214,10 @@ fn renewal_is_regime(renewal: Renewal) -> bool {
     )
 }
 
-/// The middle of a range of ages, Ga, as the engine takes it.
-fn middle([low, high]: [Gyr; 2]) -> f64 {
-    (low.0 + high.0) / 2.0
+/// Whether `age`, Ga, lies in the range the engine draws it from, each
+/// bound no older than the planet.
+fn within(age: f64, [low, high]: [Gyr; 2], planet: f64) -> bool {
+    (low.0.min(planet)..=high.0.min(planet)).contains(&age)
 }
 
 /// Definition: how far the 12-step means of a band's land and sea may

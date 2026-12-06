@@ -720,14 +720,33 @@ more are flooded flat at a date of that window and darkened.
   (complete above 6 km only, as later papers report Hergarten & Kenkmann
   2015). It replaces the legacy's 0.2 to 0.6 Ga, which cited no
   source; continents are not a unit of their own. The episodic and
-  heat-pipe regimes take the middle of Venus's 0.3 to 0.8 Ga (Strom,
-  Schaber & Dawson 1994; McKinnon et al. 1997), 0.55 Ga, and of Io's 0 to
+  heat-pipe regimes draw their age within Venus's 0.3 to 0.8 Ga (Strom,
+  Schaber & Dawson 1994; McKinnon et al. 1997) and Io's 0 to
   1 Myr (no impact crater, resurfaced near 0.1 cm a year, Johnson et
-  al. 1979), and a dry stagnant lid its planet's age. No unit is older than its planet (a
-  young episodic planet is not 0.55 Ga old), a bound the legacy did not
-  apply. The unit carries the model age; the legacy's draws of the map
-  age around it (`STAGNANT_SURFACE_AGE_SHARE`, `LIQUID_CYCLE_AGE_SHARE`,
-  the regime ranges) are left to the world's crater pass (#634). The
+  al. 1979). No unit is older than its planet (a
+  young episodic planet is not 0.3 Ga old), a bound the legacy did not
+  apply.
+- **A stagnant lid keeps 0.80 to 0.95 of its planet's age (#982).** As
+  the legacy's map did, the system draws each unit's age within its
+  renewal's range, from the body's own sub-seed (`planet/terrain`), so
+  that the timeline carries the drawn age and the craters read it: a
+  stagnant lid, rock or ice, a share of its planet's age
+  (`STAGNANT_AGE_SHARE`), a liquid cycle 0.2 to 1 of its age
+  (`LIQUID_CYCLE_AGE_SHARE`, Titan's 0.2 to 1 Ga, Neish & Lorenz 2012).
+  Plates keep their mean, which no source spreads. The share is the
+  age that gives the surface's mean density of large craters, which its
+  oldest units set: Mercury's oldest surfaces are 4.0 to 4.1 Ga (Marchi
+  et al. 2013), the Moon's highlands 0.88 to 0.95 of 4.5 Ga, and Mars,
+  whose Hesperian and Amazonian plains cover 55 % (Tanaka et al. 2014),
+  comes to about 0.84 by Neukum's chronology. The upper bound, 0.95, is
+  sourced; the lower one, 0.80, is a calibration a little under Mars, for
+  hotter lids that erupt longer (Kite, Manga & Gaidos 2009 find a
+  stagnant lid's melting stops after a few Gyr, later for larger
+  planets): no source gives a stagnant lid whose large craters are
+  younger than about 3.5 Ga. The legacy's 0.7, unsourced, is dropped: a
+  3.2 Ga surface keeps about 5 % of the large craters of a 4.0 Ga one,
+  where a whole planet at 4.57 Ga is saturated at every size the base
+  map draws. The
   volatile ice and the tidal episode below are the legacy's: the rewrite
   has neither yet (#964 needs the climate's frost cover published, #965
   a moon, T2).
@@ -753,8 +772,9 @@ more are flooded flat at a date of that window and darkened.
   19.7 km/s, the gap noted above.
 - **An ice lid's age follows its heat by a calibration.** A world with an
   ice crust and a stagnant lid keeps `1 / (1 + (F / 10 mW/m²)⁴)` of the
-  surface age a rock lid would (its planet's age; the legacy's map drew
-  70 to 95 % of its system's age), `F` its internal heat flux, radiogenic,
+  surface age a rock lid would (its drawn share of its planet's age,
+  `STAGNANT_AGE_SHARE`, as the legacy's map did), `F` its internal heat
+  flux, radiogenic,
   tidal and secular (`science::surface_age::ICE_LID_HALF_FLUX`). The law
   is a calibration that puts Callisto (2 to 5 mW/m² in the model) and
   Ganymede's dark terrain near 4 Ga and Europa (about 35 mW/m² of tides)
@@ -1110,6 +1130,26 @@ more are flooded flat at a date of that window and darkened.
     (abstract read): 29 lunar craters and basins, depths fit by
     $\log d = 0.41 (\log D)^{0.57}$, a slope lower than the complex
     craters'.
+50. Marchi, S., Chapman, C. R., Fassett, C. I., Head, J. W., Bottke, W. F.
+    & Strom, R. G. 2013, "Global resurfacing of Mercury 4.0–4.1 billion
+    years ago by heavy bombardment and volcanism", *Nature* 499, 59–61,
+    [doi:10.1038/nature12280](https://doi.org/10.1038/nature12280)
+    (read): Mercury's oldest surfaces, 4.0 to 4.1 Ga; its northern and
+    Caloris-exterior smooth plains, 3.55 to 3.8 Ga.
+51. Tanaka, K. L., Robbins, S. J., Fortezzo, C. M., Skinner, J. A. &
+    Hare, T. M. 2014, "The digital global geologic map of Mars:
+    chronostratigraphic ages, topographic and crater morphologic
+    characteristics, and updated resurfacing history", *Planetary and
+    Space Science* 95, 11–24,
+    [doi:10.1016/j.pss.2013.03.006](https://doi.org/10.1016/j.pss.2013.03.006)
+    (USGS SIM 3292 pamphlet, table 1, read): Noachian, Hesperian and
+    Amazonian units cover 45, 29 and 26 % of Mars.
+52. Kite, E. S., Manga, M. & Gaidos, E. 2009, "Geodynamics and rate of
+    volcanism on massive Earth-like planets", *The Astrophysical Journal*
+    700, 1732–1749,
+    [doi:10.1088/0004-637X/700/2/1732](https://doi.org/10.1088/0004-637X/700/2/1732)
+    (read): a stagnant lid's melting shuts down after a few Gyr, only
+    moderately later on larger planets.
 
 ## See also
 

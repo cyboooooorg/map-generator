@@ -8,14 +8,15 @@ use super::bare::Bare;
 use super::classify::liquid_node;
 use super::climate::record::Climate;
 use super::codes;
+use super::draws::{LABELS, terrain_draw};
 use super::heat::ICY_MIN_WATER;
 use super::interior::InteriorError;
 use super::regime::internal_flux;
 use science::classes::ICE_WORLD_MIN_OCEANS;
 use science::habitable::OCEAN_MASS;
 use science::surface_age::{
-    EPISODIC_SURFACE_AGE, HEAT_PIPE_SURFACE_AGE, PLATES_SURFACE_AGE, ice_lid_age_share,
-    liquid_cycle_age,
+    EPISODIC_SURFACE_AGE, HEAT_PIPE_SURFACE_AGE, LIQUID_CYCLE_AGE_SHARE, PLATES_SURFACE_AGE,
+    STAGNANT_AGE_SHARE, ice_lid_age_share, liquid_cycle_age,
 };
 use science::units::{Fraction, Gyr};
 use timeline::{
@@ -29,21 +30,26 @@ use timeline::{
 ///   `science::surface_age::ERODING_PRESSURE` or more over water,
 ///   hydrocarbons or nitrogen (nitrogen's rain is taken as Titan's
 ///   methane's, see `docs/science/impact-craters.md`), aged by
-///   [`liquid_cycle_age`];
-/// - the regime's age otherwise: [`PLATES_SURFACE_AGE`], the middle of
-///   [`EPISODIC_SURFACE_AGE`] or of [`HEAT_PIPE_SURFACE_AGE`]; for a
-///   stagnant lid, the planet's age, shortened over an ice crust by
+///   [`liquid_cycle_age`] times a share drawn in
+///   [`LIQUID_CYCLE_AGE_SHARE`];
+/// - the regime's age otherwise: [`PLATES_SURFACE_AGE`], an age drawn in
+///   [`EPISODIC_SURFACE_AGE`] or in [`HEAT_PIPE_SURFACE_AGE`]; for a
+///   stagnant lid, the planet's age times a share drawn in
+///   [`STAGNANT_AGE_SHARE`], shortened over an ice crust by
 ///   [`ice_lid_age_share`] of its internal heat flux;
 ///
-/// and no older than the planet.
+/// and no older than the planet. The draw is one uniform number from the
+/// trial seed's `planet/terrain` sub-seed (`planet.terrain.draw`), placed
+/// linearly in the renewal's range, as legacy's `params_for`; plates have
+/// no range.
 ///
 /// An ice crust is legacy's (`generation::model_crust_kind`): at least
 /// [`ICY_MIN_WATER`] of water and ices, at least [`ICE_WORLD_MIN_OCEANS`]
 /// kept at the surface, and no liquid water there.
 ///
 /// The renewal derives from the nodes its rule read; the age from the
-/// renewal, the planet's age and the nodes its law read; the share, the whole surface, is
-/// imposed.
+/// renewal, the planet's age, the draw and the nodes its law read; the
+/// share, the whole surface, is imposed.
 ///
 /// # Errors
 ///
@@ -64,6 +70,7 @@ pub(crate) fn terrain(
     let liquid = climate.liquid.map(|l| *l.value());
     let mut from: Vec<NodeId> = vec![ground.regime.node()];
     let mut age_from: Vec<NodeId> = Vec::new();
+    let draw = terrain_draw(bare.trial.seed.derive(LABELS.terrain));
     let cycle = if regime == TectonicRegime::Stagnant {
         from.push(liquid_node(climate));
         let cycles = matches!(
@@ -81,13 +88,17 @@ pub(crate) fn terrain(
     };
     let (renewal, years) = if let Some(years) = cycle {
         age_from.push(pressure.node());
-        (Renewal::LiquidCycle, years)
+        (
+            Renewal::LiquidCycle,
+            Gyr(years.0 * within(LIQUID_CYCLE_AGE_SHARE, draw)),
+        )
     } else {
         match regime {
             TectonicRegime::Plates => (Renewal::Plates, PLATES_SURFACE_AGE),
-            TectonicRegime::Episodic => (Renewal::Episodic, middle(EPISODIC_SURFACE_AGE)),
-            TectonicRegime::HeatPipe => (Renewal::HeatPipe, middle(HEAT_PIPE_SURFACE_AGE)),
+            TectonicRegime::Episodic => (Renewal::Episodic, at(EPISODIC_SURFACE_AGE, draw)),
+            TectonicRegime::HeatPipe => (Renewal::HeatPipe, at(HEAT_PIPE_SURFACE_AGE, draw)),
             _ => {
+                let kept = age.value().0 * within(STAGNANT_AGE_SHARE, draw);
                 let water = bare.drawn.water_fraction;
                 // The oceans as `classify` counts them (its ice world reads
                 // the same two thresholds).
@@ -106,12 +117,9 @@ pub(crate) fn terrain(
                         heat.secular.node(),
                         radius.node(),
                     ]);
-                    (
-                        Renewal::IceLid,
-                        Gyr(age.value().0 * ice_lid_age_share(flux).get()),
-                    )
+                    (Renewal::IceLid, Gyr(kept * ice_lid_age_share(flux).get()))
                 } else {
-                    (Renewal::Formation, *age.value())
+                    (Renewal::Formation, Gyr(kept))
                 }
             }
         }
@@ -120,6 +128,14 @@ pub(crate) fn terrain(
     // No surface is older than its planet: a young planet's regime age
     // (Venus's, 0.55 Ga) is its own age (a bound legacy did not apply).
     let years = Gyr(years.0.min(age.value().0));
+    if *renewal.value() != Renewal::Plates {
+        let draw = trace.leaf(
+            Code::of(codes::TERRAIN_DRAW),
+            Fraction::new(draw).expect("the terrain draw is a fraction"),
+            Provenance::Drawn,
+        )?;
+        age_from.push(draw.node());
+    }
     age_from.splice(0..0, [renewal.node(), age.node()]);
     let unit = TerrainUnit {
         age: trace.record(Code::of(codes::TERRAIN_AGE), years, &age_from)?,
@@ -133,7 +149,12 @@ pub(crate) fn terrain(
     Ok(Terrain { units: vec![unit] })
 }
 
-/// The middle of a range of ages, as legacy's `midpoint`.
-fn middle([low, high]: [Gyr; 2]) -> Gyr {
-    Gyr((low.0 + high.0) / 2.0)
+/// The age at `draw` in a range of ages, linearly.
+fn at([low, high]: [Gyr; 2], draw: f64) -> Gyr {
+    Gyr(within([low.0, high.0], draw))
+}
+
+/// The value at `draw` in the range `[low, high]`, linearly.
+fn within([low, high]: [f64; 2], draw: f64) -> f64 {
+    low + (high - low) * draw
 }

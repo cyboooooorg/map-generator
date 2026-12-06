@@ -66,6 +66,26 @@ pub fn ice_lid_age_share(flux: WattPerSquareMetre) -> Fraction {
 /// Lorenz 2012, doi:10.1016/j.pss.2011.02.016). Titan keeps about 60
 /// craters, as if its methane rain and its dunes buried the rest.
 pub const LIQUID_CYCLE_RETENTION: Gyr = Gyr(1.0);
+/// Source: the share of [`liquid_cycle_age`] a liquid cycle's surface
+/// keeps, drawn: Titan's crater retention age, 0.2 to 1 Ga (Neish &
+/// Lorenz 2012, doi:10.1016/j.pss.2011.02.016), over
+/// [`LIQUID_CYCLE_RETENTION`]. Legacy's `LIQUID_CYCLE_AGE_SHARE`.
+pub const LIQUID_CYCLE_AGE_SHARE: [f64; 2] = [0.2, 1.0];
+/// Calibration: the share of the planet's age a stagnant lid's surface
+/// keeps, rock or ice, drawn: the age that gives the surface's mean
+/// density of large craters, which its oldest units set.
+///
+/// The upper bound is sourced: Mercury's oldest surfaces, 4.0 to 4.1 Ga
+/// (Marchi et al. 2013, *Nature* 499, 59, doi:10.1038/nature12280), and
+/// the Moon's highlands, 0.88 to 0.95 of 4.5 Ga.
+///
+/// The lower bound is the calibration: no source gives a stagnant lid whose
+/// large craters are younger than about 3.5 Ga; Mars, the youngest of the
+/// three, comes to 0.84 from its units' areas and ages (Tanaka et al.
+/// 2014, doi:10.1016/j.pss.2013.03.006, #982's study), and 0.80 leaves
+/// room for hotter lids that erupt longer (Kite, Manga & Gaidos 2009,
+/// doi:10.1088/0004-637X/700/2/1732). Legacy's 0.7, unsourced, is dropped.
+pub const STAGNANT_AGE_SHARE: [f64; 2] = [0.80, 0.95];
 
 /// Calibration: the surface pressure under which a liquid cycle carves
 /// and buries less, water's triple point (611.657 Pa, 0.006 bar,

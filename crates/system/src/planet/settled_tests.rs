@@ -357,12 +357,18 @@ fn mercury_sits_at_its_equilibrium_temperature() {
         "{c:?}"
     );
     // A dry stagnant lid keeps its surface since its formation: Mercury's
-    // oldest terrains are about 4 Ga (Fassett 2016), the legacy's
+    // oldest terrains are 4.0 to 4.1 Ga (Marchi et al. 2013), the legacy's
     // `mars_and_mercury_stay_old` bound.
     let terrain = terrain(&mercury.bare, c, &mut trace).unwrap();
     let unit = &terrain.units[0];
     assert_eq!(*unit.renewal.value(), Renewal::Formation);
     assert!(unit.age.value().0 >= 3.0, "{terrain:?}");
+    // Its age is drawn within the stagnant lid's share of the planet's
+    // (#982), and the draw is a cause of it.
+    let share = unit.age.value().0 / mercury.bare.trial.age.value().0;
+    let [low, high] = science::surface_age::STAGNANT_AGE_SHARE;
+    assert!((low..=high).contains(&share), "{share}");
+    assert_eq!(nodes_of(&trace, codes::TERRAIN_DRAW).len(), 1);
 }
 
 #[test]
