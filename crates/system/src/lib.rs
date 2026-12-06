@@ -103,6 +103,8 @@ use timeline::EngineVersion;
 /// refit to 0.323.
 /// 28: an asked `mars-like` imposes Mars's composition, its core, bulk
 /// water and no envelope (#985), instead of drawing it.
+/// 29: Mars's core mass fraction is 0.21 (Khan et al. 2023), not 0.24
+/// (#1008).
 /// 30: an ice world and an ice lid need a 3 km global equivalent layer
 /// of surface water instead of 0.01 Earth ocean, one test for both, and
 /// an ice lid a surface under water's melting point (#1006).

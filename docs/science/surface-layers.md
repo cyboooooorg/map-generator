@@ -273,9 +273,24 @@ weathering" (Levy 2021, p. 533); there "only during the short summer do
 the air and ground temperatures rise above 0 °C" (Hopkins et al.
 2006). The word is a matter of definition, not of a measured line:
 Certini et al. (2020) call the altered sediment of Mars soil, while the
-planetary usage, and legacy, call it regolith. No source gives the
-amount of liquid water, the number of thawed days or the age that makes
-regolith into soil.
+planetary usage, and legacy, call it regolith.
+
+Cold ground that never thaws is still called soil. University Valley
+has a "mean temperature −23 °C; no degree days above freezing"; its
+ground surface rises above 0 °C "only for a few hours during clear
+summer days [...] (<80 total h per year)", and "the soils are
+perennially cryotic lacking a seasonal thaw layer" (Goordial et al.
+2016). There "Thin films of water do not appear to be a relevant source
+of water" (same paper); bulk water ("temperature > −15 °C, RH >95%") is
+present "for ∼0.84% of the year (74 h per year)", and the ground ice
+comes "from vapour deposition rather than liquid water". The upper Dry
+Valleys, at "about −33 °C" a year, are described by "soil horizons" in
+their ultraxerous zone (Kounaves et al. 2010). The only temperature
+zonation found sorts landforms, not soil: a Stable Upland Zone where
+summer "temperatures are <−10° C" (Marchant & Head 2007, as quoted by
+Salvatore & Levy 2021). No source gives the amount of liquid water, the
+number of thawed days or hours, the temperature or the age below which
+the ground stays regolith (study 50 § 3.4, #1005).
 
 ### Salt in closed basins
 
@@ -501,7 +516,9 @@ found for how much land the early crusts covered.
 - **When bare rock turns to regolith.** No age below which bare rock
   dominates was found, on any body.
 - **How much liquid water makes soil.** No amount of water, number of
-  thawed days or age was found that turns regolith into soil.
+  thawed days or hours, temperature or age was found that turns
+  regolith into soil; ground that never thaws for a day is still
+  called soil.
 - **How much of a closed basin is salt.** No global area of playas;
   one basin's α.
 - **Whether other life follows Earth's limits.** Both vegetation limits
@@ -563,10 +580,12 @@ published value was found; its `Calibration:` doc comment points here
    Soil needs one season step whose mean is above 0 °C (the melting
    point, a definition); taking it on the step's mean rather than on
    warm days is chosen. Searched: Levy 2021, Hopkins et al. 2006,
-   Tamppari et al. (University Valley, below 0 °C all year, has soil),
-   Amundson et al. 2008 and Certini et al. 2020 (abstracts). Not found:
-   an amount of liquid water, a number of thawed days or an age that
-   turns regolith into soil.
+   Goordial et al. 2016 (University Valley, no degree day above 0 °C,
+   is soil), Kounaves et al. 2010, Salvatore & Levy 2021, Amundson et
+   al. 2008 and Certini et al. 2020 (abstracts). Not found: an amount
+   of liquid water, a number of thawed days, a temperature or an age
+   that turns regolith into soil (#1005 kept this calibration: no line
+   the engine can read was found).
 
 The melt rate, c = 0.22 mm °C⁻² day⁻¹ (`science::surface::MELT_RATE`),
 is not in this list: it is a published value, the regional calibration
@@ -737,9 +756,10 @@ nothing changes.
 - **Soil at the monthly mean.** Soil needs one season step whose mean
   is above 0 °C, a calibration: a cell whose monthly mean stays below
   0 °C can still thaw on warm days (Hopkins et al. 2006), and University
-  Valley, below 0 °C all year, "shows soil pedogenesis" by thin films
-  of water (Tamppari et al., a conference abstract). Such cells are
-  regolith on the map.
+  Valley, with no degree day above 0 °C and its ground above 0 °C for
+  under 80 hours a year, is soil (Goordial et al. 2016). Such cells are
+  regolith on the map: the engine has no diurnal range to see those
+  hours, and no source gives a colder line to read instead.
 - **Earth's present.** $f_w$ is fitted on today's vegetation, under
   1970-2000 climate normals, with some farmland left in.
 
@@ -794,9 +814,10 @@ snowfall of the dry seeds 2 to 5 times; it is left to its own issue.
 
 The land those bodies keep free of ice was soil on every seed until
 world engine 13. It is now regolith where no season step is above 0 °C.
-With their composition pinned (#985, system engine 28), the twelve seeds
-have regolith on 74 to 100 % of their land and soil on 2.1 % at most
-(seed 9); before #985, seeds 2 and 6 kept soil on about 31 % and 60 %
+With their composition pinned (#985, system engine 28; core 0.21
+since #1008, engine 29), the twelve seeds have regolith on 76 to 100 % of
+their land and soil on 1.8 % at most (seed 9; engine 28: 74 to 100 %,
+2.1 %); before #985, seeds 2 and 6 kept soil on about 31 % and 60 %
 (study 50 § 3.4). Legacy has no soil there either: DustPlain and
 RockyWaste on 62 to 91 % of the land, Mountain on the rest. The tier-3
 census `the_mars_like_material_census` prints each seed's shares of ice,
@@ -853,6 +874,8 @@ soil, regolith, rock and salt.
   available, after Robin 1977.
 - Fuller, E. N., Schettler, P. D., Giddings, J. C. (1966). *Industrial
   & Engineering Chemistry* 58(5), 18.
+- Goordial, J., et al. (2016). *The ISME Journal* 10, 1613.
+  [PMC4918446](https://pmc.ncbi.nlm.nih.gov/articles/PMC4918446/).
 - Hellmann, R. (2019). *Fluid Phase Equilibria* 485, 251.
   [doi:10.1016/j.fluid.2018.11.033](https://doi.org/10.1016/j.fluid.2018.11.033).
 - Hopkins, D. W., et al. (2006). *Proceedings of the Royal Society B*
@@ -869,6 +892,9 @@ soil, regolith, rock and salt.
 - Kok, J. F., Parteli, E. J. R., Michaels, T. I., Karam, D. B. (2012).
   *Reports on Progress in Physics*.
   [arXiv:1201.4353](https://arxiv.org/abs/1201.4353).
+- Kounaves, S. P., et al. (2010). *Environmental Science &
+  Technology* 44, 2360.
+  [doi:10.1021/es9033606](https://doi.org/10.1021/es9033606).
 - Lancaster, N. (2023). *Geomorphology of Desert Dunes*. Cambridge
   University Press, ch. 1.
   [Excerpt](https://assets.cambridge.org/97811084/20884/excerpt/9781108420884_excerpt.pdf).
@@ -884,6 +910,8 @@ soil, regolith, rock and salt.
   Data: CERES EBAF-TOA Ed4.2.1,
   [doi:10.5067/TERRA-AQUA-NOAA20/CERES/EBAF_L3B004.2.1](https://doi.org/10.5067/TERRA-AQUA-NOAA20/CERES/EBAF_L3B004.2.1),
   the obs4MIPs copy (rsdt, rsut).
+- Marchant, D. R., Head, J. W. (2007). *Icarus* 192, 187. Not read:
+  its zones as quoted by Salvatore & Levy (2021).
 - McCabe, G. J., Markstrom, S. L. (2007). USGS Open-File Report
   2007-1088.
   [PDF](https://pubs.usgs.gov/of/2007/1088/pdf/of07-1088_508.pdf).
@@ -911,6 +939,10 @@ soil, regolith, rock and salt.
   [Table](https://climate.rutgers.edu/snowcover/table_area.php?ui_set=1&ui_sort=0).
 - Safaee, S., Wang, J. (2020). PANGAEA.
   [doi:10.1594/PANGAEA.913152](https://doi.org/10.1594/PANGAEA.913152).
+- Salvatore, M. R., Levy, J. S. (2021). The McMurdo Dry Valleys of
+  Antarctica: a geological, environmental, and ecological analog to the
+  Martian surface and near surface. Chapter 11, Elsevier.
+  [doi:10.1016/B978-0-12-820245-6.00011-2](https://doi.org/10.1016/B978-0-12-820245-6.00011-2).
 - Sankaran, M., et al. (2005). *Nature* 438, 846.
   [PDF](https://researchspace.csir.co.za/bitstream/handle/10204/2072/sankaran_2005.pdf).
 - Schorghofer, N. (2020). *The Astrophysical Journal* 890, 49.
@@ -926,10 +958,6 @@ soil, regolith, rock and salt.
 - Strother, P. K., et al. (2011). *Nature* 473, 505.
   [doi:10.1038/nature09943](https://doi.org/10.1038/nature09943).
 - Svehla, R. A. (1962). NASA Technical Report R-132.
-- Tamppari, L. K., et al. McMurdo Dry Valleys, Antarctica – A Mars
-  Phoenix Mission Analog. Lunar and Planetary Science Conference
-  abstract, not peer reviewed.
-  [NSF PAR](https://par.nsf.gov/servlets/purl/10322589).
 - Thornthwaite, C. W. (1948). *Geographical Review* 38, 55.
   [doi:10.2307/210739](https://doi.org/10.2307/210739); not read.
 - Thornthwaite, C. W., Mather, J. R. (1957). *Publications in

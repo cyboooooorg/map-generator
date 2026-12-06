@@ -624,9 +624,9 @@ mod tests {
     const MARS_MASS: Kilogram = Kilogram(0.64169e24);
     /// Source: Mars mean radius 3389.5 km (same fact sheet).
     const MARS_RADIUS: Metre = Metre(3389.5e3);
-    /// Source: Mars core mass fraction 0.21 (Khan et al. 2023, as quoted by
-    /// Skinner et al. 2026, section 3.2; `prototype-report.md`).
-    const MARS_CMF: f64 = 0.21;
+    /// Source: Mars core mass fraction (`MARS_CORE_MASS_FRACTION`, Khan et
+    /// al. 2023 as quoted by Skinner et al. 2026, section 3.2).
+    const MARS_CMF: f64 = crate::constants::MARS_CORE_MASS_FRACTION;
     /// Source: Mars C/MR^2 0.3638 +/- 0.0001 (Konopliv et al. 2016, quoted
     /// by Dehant et al. 2020, arXiv:1910.03899; study section 4).
     const MARS_MOMENT: f64 = 0.3638;

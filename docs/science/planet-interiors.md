@@ -158,8 +158,13 @@ of `earth-like` (life, the temperate branch, CO₂, N₂, NH₃, radiogenic
 abundance) are not ported yet (#695).
 
 A planet asked as `mars-like` likewise takes Mars's composition as
-inputs (#985): no envelope, its core (0.24, `MARS_CORE_MASS_FRACTION`:
-the 1830 km, 5.7 to 6.3 g/cm³ core of Stähler et al. 2021) and its bulk
+inputs (#985): no envelope, its core (0.21, `MARS_CORE_MASS_FRACTION`:
+Khan et al. 2023 as Skinner et al. 2026 quote it, the value of the
+validation table above; its abstract's 1675 ± 30 km, 6.65 g/cm³ core
+under a molten silicate layer of about 150 km weighs 0.204, 0.19 to
+0.22 of Mars's mass; Samuel et al. 2023's 1650 km, 6.5 g/cm³ core gives
+0.19; the 1830 km core of Stähler et al. 2021, read without that layer,
+gave 0.24, #1008) and its bulk
 water (1e-4, `MARS_BULK_WATER_FRACTION`: McCubbin et al. 2016's crust of
 about 1400 ppm, a 229 m global layer, plus mantle sources of 14 to
 73 ppm from the samples without crustal contamination, under the 73 to
@@ -1915,7 +1920,9 @@ be replaced by a primary source when one is reached.
 - Potassium's abundance is from the abstract of Arevalo et al. (2009),
   Earth's age (4.5673 Gyr) from the abstract of Connelly et al. (2012).
 - Venus's, Mars's, Mercury's and the Moon's core mass fractions are read
-  through Skinner et al. (2026) and the prototype report; the planets'
+  through Skinner et al. (2026) and the prototype report (Mars's checked
+  against the abstracts of Khan et al. 2023 and Samuel et al. 2023,
+  entries 151 and 152); the planets'
   masses and radii through the NASA fact sheets as read there.
 
 **The earlier model, still described above.** The departures that follow are
@@ -2601,7 +2608,19 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
      229 m global layer, from the samples without crustal contamination
      (read in its GSA 2016 abstract,
      [NTRS 20160011250](https://ntrs.nasa.gov/citations/20160011250)).
-151. Silber, E. A. & Johnson, B. C. 2017, "Impact crater morphology and
+151. Khan, A. et al. 2023, "Evidence for a liquid silicate layer atop
+     the Martian core", *Nature* 622, 718,
+     [doi:10.1038/s41586-023-06586-4](https://doi.org/10.1038/s41586-023-06586-4):
+     a core of radius 1675 ± 30 km and density 6.65 ± 0.1 g/cm³ under a
+     molten silicate layer 150 ± 15 km thick, 0.204 (0.19 to 0.22) of
+     Mars's mass (derived; abstract read). `MARS_CORE_MASS_FRACTION`
+     takes the 0.21 that Skinner et al. 2026 (entry 92) quote from it.
+152. Samuel, H. et al. 2023, "Geophysical evidence for an enriched molten
+     silicate layer above Mars's core", *Nature* 622, 712,
+     [doi:10.1038/s41586-023-06601-8](https://doi.org/10.1038/s41586-023-06601-8):
+     a core of radius 1650 ± 20 km and density 6.5 g/cm³, 0.19 of Mars's
+     mass (abstract read).
+153. Silber, E. A. & Johnson, B. C. 2017, "Impact crater morphology and
      the structure of Europa's ice shell", *Journal of Geophysical
      Research: Planets* 122, 2685–2701,
      [doi:10.1002/2017JE005456](https://doi.org/10.1002/2017JE005456)
@@ -2610,30 +2629,30 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
      depth-diameter trend and gives craters of 17 km; Turtle & Pierazzo
      2001 (*Science* 294, 1326), read only through it: a shell under 3
      to 4 km keeps no central peaks.
-152. Schenk, P. M. 2002, "Thickness constraints on the icy shells of the
+154. Schenk, P. M. 2002, "Thickness constraints on the icy shells of the
      Galilean satellites from a comparison of crater shapes", *Nature*
      417, 419–421, [doi:10.1038/417419a](https://doi.org/10.1038/417419a)
      (abstract read): Europa's transitions at about 4 and 8 km, warm ice
      at 7 to 8 km.
-153. Bland, M. T. et al. 2016, "Composition and structure of the shallow
+155. Bland, M. T. et al. 2016, "Composition and structure of the shallow
      subsurface of Ceres revealed by crater morphology", *Nature
      Geoscience* 9, 538–542,
      [doi:10.1038/ngeo2743](https://doi.org/10.1038/ngeo2743) (abstract,
      rheology paragraph and Methods read): at most 30 to 40 % ice by
      volume in Ceres's shallow crust, whose craters stay several km deep.
-154. Durham, W. B., Kirby, S. H. & Stern, L. A. 1992, "Effects of
+156. Durham, W. B., Kirby, S. H. & Stern, L. A. 1992, "Effects of
      dispersed particulates on the rheology of water ice at planetary
      conditions", *Journal of Geophysical Research* 97, 20883–20897,
      [doi:10.1029/92JE02326](https://doi.org/10.1029/92JE02326) (abstract
      read): particles stiffen ice from a tenth of the volume.
-155. Robbins, S. J. & Hynek, B. M. 2012, "A new global database of Mars
+157. Robbins, S. J. & Hynek, B. M. 2012, "A new global database of Mars
      impact craters ≥1 km: 2. Global crater properties and regional
      variations of the simple-to-complex transition diameter", *Journal
      of Geophysical Research* 117, E06001,
      [doi:10.1029/2011JE003967](https://doi.org/10.1029/2011JE003967)
      (abstract read): Mars's transition depends on the terrain and is
      attributed to ground ice.
-156. Léger, A. et al. 2004, "A new family of planets? 'Ocean-Planets'",
+158. Léger, A. et al. 2004, "A new family of planets? 'Ocean-Planets'",
      *Icarus* 169, 499–504
      ([arXiv:astro-ph/0308324](https://arxiv.org/abs/astro-ph/0308324),
      abstract read): ocean planets defined without a water fraction.
