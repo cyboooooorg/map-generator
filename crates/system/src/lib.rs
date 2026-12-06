@@ -93,4 +93,7 @@ use timeline::EngineVersion;
 /// 25: the upper column's heating takes the shape of the sunlit
 /// hemisphere's beams (four Gauss-Legendre cosines), scaled to the
 /// diffuse light's total (#954).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(25);
+/// 26: the shortwave table reaches 0.6 µm on nine g-points and takes
+/// O2, CH4 and ozone's lines and the O2 pairs (#955), `CLOUD_ALBEDO` is
+/// refit to 0.323.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(26);
