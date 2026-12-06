@@ -11,7 +11,7 @@ use science::energy_balance::moisture::{evaporation_efficiency, evaporation_limi
 use science::surface::{Material, SnowStep, Sublimation, snow_year, summer_warmth};
 use science::units::{Day, Kelvin, Metre, Pascal, Second};
 use system::ArchetypeId;
-use timeline::{BodyState, Code, Renewal, SEASON_STEPS, ZONAL_BANDS};
+use timeline::{BodyState, Code, Renewal, SEASON_STEPS, Timeline, ZONAL_BANDS};
 use world::Values;
 use world::climate::{
     BAND_WIDTH, Forcing, band_of, band_value, coast_factors, halves, koppen, precipitation,
@@ -539,6 +539,7 @@ fn the_surface_census() {
             let km2 = radius.0 * radius.0 / 1e6;
             let (mut land, mut ice, mut snow) = (0.0, 0.0, 0.0);
             let (mut salt, mut closed, mut depressions) = (0.0, 0.0, 0.0);
+            let mut regolith = 0.0;
             // (area, area-weighted cover) of the dry ground above and
             // at or below SWI 35.
             let (mut warm, mut cold) = ((0.0, 0.0), (0.0, 0.0));
@@ -586,6 +587,7 @@ fn the_surface_census() {
                 match material[k] {
                     m if m == Material::Ice.code() => ice += a,
                     m if m == Material::Salt.code() => salt += a,
+                    m if m == Material::Regolith.code() => regolith += a,
                     _ => {}
                 }
                 if material[k] != Material::Ice.code() && material[k] != Material::Salt.code() {
@@ -642,6 +644,10 @@ fn the_surface_census() {
             );
             println!("  salt, share of land: {:.2} %", salt / land * 100.0);
             println!(
+                "  regolith (land that never thaws, not ice), share of land: {:.1} %",
+                regolith / land * 100.0
+            );
+            println!(
                 "  land steps whose PET the bulk limit caps: {:.1} %",
                 capped / land * 100.0
             );
@@ -692,6 +698,110 @@ fn inversion_snowfall(t: f64) -> f64 {
     DOME_C.1 * top(t) / top(DOME_C.0)
 }
 
+/// The Mars-like planet of `seed`, drawn as `map-generator system --seed
+/// N --archetype mars-like=1` draws it.
+fn mars_like(seed: u64) -> Timeline {
+    use std::collections::BTreeMap;
+    use system::planet::Chain;
+    use system::{INPUTS_SCHEMA, Inputs, Request, SystemRequest, generate_with};
+    use timeline::Seed;
+
+    let mars_like = ArchetypeId(Code::of("mars-like"));
+    let inputs = Inputs {
+        schema: INPUTS_SCHEMA,
+        seed: Seed::new(seed),
+        present: None,
+        request: Request::System(SystemRequest {
+            host_mass: None,
+            metallicity: None,
+            archetypes: BTreeMap::from([(mars_like.clone(), 1)]),
+        }),
+    };
+    let mut generated = generate_with(&inputs, Chain).unwrap();
+    let rank = generated
+        .drawn
+        .placements
+        .iter()
+        .position(|p| p.trial.archetype.as_ref() == Some(&mars_like))
+        .expect("the asked mars-like is placed");
+    generated.timelines.swap_remove(rank + 1)
+}
+
+/// #992: the material of the Mars-like planets' land, per seed (study
+/// 50 § 3.4): the shares of ice, soil, regolith, rock and salt.
+/// Printed, not asserted; legacy-final gives no soil there (DustPlain and
+/// RockyWaste 62-91 %, Mountain the rest).
+#[test]
+#[ignore = "heavy: generates the 15 km worlds of twelve Mars-like seeds"]
+fn the_mars_like_material_census() {
+    let mut done = 0;
+    for seed in MARS_LIKE_SEEDS {
+        let timeline = mars_like(seed);
+        let BodyState::Planet(state) = timeline.keyframes[0].state() else {
+            panic!("{}: not a planet", timeline.body)
+        };
+        let name = format!("{} (seed {seed})", timeline.body);
+        let (Ok(climate), Ok(forcing)) = (Forcing::read(state), surface::Forcing::read(state))
+        else {
+            println!("{name}: no surface layers, skipped");
+            continue;
+        };
+        let radius = Metre::from(*state.bulk.radius.value());
+        let grid = Grid::for_radius(radius, CELL);
+        let relief = generate(state, timeline.seed, &grid).unwrap();
+        let (Values::F32(height), Values::U8(sea)) = (&relief.height.values, &relief.sea.values)
+        else {
+            panic!("the height is f32 and the sea mask u8")
+        };
+        let rain = precipitation(&climate, &grid, radius, height, sea);
+        let map = steps(&climate, &grid, radius, height, sea);
+        let layers = surface::layers(
+            &forcing,
+            &climate,
+            &grid,
+            radius,
+            &map,
+            rain.as_ref(),
+            height,
+            sea,
+            &relief.cones,
+        )
+        .unwrap();
+        let Some((_, field)) = layers
+            .fields
+            .iter()
+            .find(|(id, _)| id.0 == Code::of(MATERIAL))
+        else {
+            panic!("the surface layers hold a material")
+        };
+        let Values::U8(material) = &field.values else {
+            panic!("the material is u8")
+        };
+        let mut land = 0.0;
+        let mut share = [0.0; 7];
+        for k in (0..grid.cell_count()).filter(|&k| sea[k] == 0) {
+            let a = grid.area(k);
+            land += a;
+            share[usize::from(material[k])] += a;
+        }
+        if land == 0.0 {
+            println!("{name}: no land, skipped");
+            continue;
+        }
+        let pct = |m: Material| share[usize::from(m.code())] / land * 100.0;
+        println!(
+            "{name}: share of land: ice {:.1} %, soil {:.1} %, regolith {:.1} %, rock {:.1} %, salt {:.1} %",
+            pct(Material::Ice),
+            pct(Material::Soil),
+            pct(Material::Regolith),
+            pct(Material::Rock),
+            pct(Material::Salt),
+        );
+        done += 1;
+    }
+    assert!(done > 0, "no mars-like had surface layers");
+}
+
 /// #983: the snowfall of the Mars-like planets against Earth's cold end
 /// (study 50 § 2.6). Per seed, the annual P of the band at 47.5° (both
 /// hemispheres' mean) and of the coldest band, at the band's zonal mean
@@ -701,33 +811,10 @@ fn inversion_snowfall(t: f64) -> f64 {
 #[test]
 #[ignore = "heavy: draws the systems of twelve Mars-like seeds"]
 fn the_mars_like_snowfall_census() {
-    use std::collections::BTreeMap;
-    use system::planet::Chain;
-    use system::{INPUTS_SCHEMA, Inputs, Request, SystemRequest, generate_with};
-    use timeline::Seed;
-
     let year = JULIAN_YEAR_DAYS * DAY.0;
-    let mars_like = ArchetypeId(Code::of("mars-like"));
     let mut done = 0;
     for seed in MARS_LIKE_SEEDS {
-        let inputs = Inputs {
-            schema: INPUTS_SCHEMA,
-            seed: Seed::new(seed),
-            present: None,
-            request: Request::System(SystemRequest {
-                host_mass: None,
-                metallicity: None,
-                archetypes: BTreeMap::from([(mars_like.clone(), 1)]),
-            }),
-        };
-        let generated = generate_with(&inputs, Chain).unwrap();
-        let rank = generated
-            .drawn
-            .placements
-            .iter()
-            .position(|p| p.trial.archetype.as_ref() == Some(&mars_like))
-            .expect("the asked mars-like is placed");
-        let timeline = &generated.timelines[rank + 1];
+        let timeline = &mars_like(seed);
         let BodyState::Planet(state) = timeline.keyframes[0].state() else {
             panic!("{}: not a planet", timeline.body)
         };
