@@ -82,7 +82,8 @@ pack and counts no snow day after the snowfall.
 
 ## Versions and compatibility
 
-- World engine version: 8 → 9, or 10 if #634 (mapgen3) merges first.
+- World engine version: 12 (#634 took 9 and #984 11 before this merged;
+  10 was reserved for #979 and left unused).
   System engine unchanged.
 - Stored worlds are caches, invalidated by the version; nothing is
   migrated.

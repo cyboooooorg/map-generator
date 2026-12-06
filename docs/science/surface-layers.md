@@ -555,7 +555,7 @@ The rules W4b (#862) implements, decided on 2026-12-02 to 2026-12-05
 (study 50, § 8; the edge rule of $\eta$ in "Plants against drought" is
 the main session's choice, the edge value of the limit the user's).
 The map stores four fields, laid by `world::surface::layers` (world
-engine 10):
+engine 12):
 
 | Field | Code | Values | Stored |
 | --- | --- | --- | --- |
@@ -607,7 +607,7 @@ rule. CO₂ frost, as on Mars, waits for #818.
 The map stores one material per cell, the dominant one:
 
 - **ice** where the snowpack is never emptied by its melt and its
-  sublimation (world engine 10);
+  sublimation (world engine 12);
 - **rock** where lava renewed the ground more recently than 0.75 Gyr,
   Venus's mean surface age, a calibration (no source gives one). The
   share of the surface that is young lava comes from the planet and is

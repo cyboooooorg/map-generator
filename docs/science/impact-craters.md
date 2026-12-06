@@ -444,10 +444,24 @@ departs from legacy:
   its peak-ring basins 0.67 as deep as the Moon's at 100 km (their fits
   meet near 300 km, and the Moon's has $R^2$ = 0.37). It is the upper end
   of their fits: at the protobasins' onset, 137 km, they give an exponent
-  of 0.33, at 200 km 0.16. Legacy's
+  of 0.33, at 200 km 0.16. Only airless bodies under a stagnant or
+  episodic lid take it, as in legacy: a heat pipe (Io) is resurfaced by
+  lava, not impacts. Legacy's
   $(2.03/g)^{1.2}$ fitted the whole relief of Mercury, 9.85 km (Zuber et
   al. 2012, its northern hemisphere), against the Moon's: its 1.2 needs
   LOLA's 19.9 km (Smith et al. 2010), not the 13 km it cited.
+- **Basin depths** follow Williams & Zuber (1998), $\log d = 0.41
+  (\log D)^{0.57}$ (km, read in their abstract only), from the peak-ring
+  basins on, faded in over the protobasins with the rings
+  (`science::craters::basin_share`); their rim, peak and rings shrink in
+  the same ratio. Pike's complex law, extrapolated, dug a 2,000 km lunar
+  basin 10.3 km deep where their fit gives 6.5 km; the Moon's deepest
+  point, −9.1 km, lies in Antoniadi, a 143 km crater on the floor of
+  South Pole–Aitken (Smith et al. 2010). Legacy kept Pike's (#507).
+- **The relief before the craters** of those airless bodies is capped
+  at the depth and rim of the largest crater not drawn (#984, see [Why
+  are mountains lower on heavier planets?](mountains-and-gravity.md)):
+  the noise stands for the craters under the grid.
 - **The sea.** On a world with liquid, a crater whose site lies under the
   sea's height before the craters (the same area quantile as the sea level)
   leaves nothing.
@@ -614,6 +628,22 @@ more are flooded flat at a date of that window and darkened.
   model (part 4). The impact speed, which Barnouin et al. (2012) name as a
   second cause of the gap between Mercury and Mars, is folded into wet
   rock's weakening. Icy simple craters keep rock's bowl (#311).
+- **Basin depths rest on one abstract.** Williams & Zuber's (1998) full
+  text was not reachable: their fit is read as km, and its range and
+  depth's definition are not read. It is applied past the 29 lunar
+  craters and basins it was fitted on, to every body through the
+  transition, and the basins' rims take the same ratio as their depth: no
+  law of rim height for basins was found. Checked on the Moon and
+  Mercury only: a Moon analogue (a `mercury-like` state at the Moon's
+  gravity, radius and flux, its unit the age at which the lunar
+  chronology gives the Moon Head et al.'s 5,185 craters of 20 km or
+  more, 3.99 Ga) spans 20.8 km against LOLA's 19.9 km; `mercury-like`
+  14.9 km (tier-3 oracle `craters_census.rs`, medians of seeds 1–8).
+  `mars-like`, which has air and keeps its whole noise, loses through its
+  shallower basins: 17.4 to 14.5 km (same medians, world-coherence-checker),
+  further from Mars's 30 km, which its volcanoes and Tharsis would carry
+  (#422). An icy crust's basins take both the ratio and ice's 0.4
+  (`ICE_COMPLEX_DEPTH`), a product no source checks.
 - **No multi-ring basins.** The largest basins, up to the planet's radius,
   are peak-ring craters scaled up. Orientale's rings of scarps are not drawn:
   their onset does not scale as $1/g$ and no rule scales it from the Moon.
@@ -1053,7 +1083,8 @@ more are flooded flat at a date of that window and darkened.
 44. Smith, D. E., Zuber, M. T., Neumann, G. A. et al. 2010, "Initial
     observations from the Lunar Orbiter Laser Altimeter (LOLA)", *GRL* 37,
     L18204, [doi:10.1029/2010GL043751](https://doi.org/10.1029/2010GL043751)
-    (read): the Moon's range, 10.78 km to −9.12 km, 19.9 km.
+    (read): the Moon's range, 10.78 km to −9.12 km, 19.9 km; the lowest
+    point at 70.36° S, 187.5° E, in Antoniadi.
 45. Zuber, M. T. et al. 2012, "Topography of the northern hemisphere of
     Mercury from MESSENGER laser altimetry", *Science* 336, 217–220,
     [doi:10.1126/science.1218805](https://doi.org/10.1126/science.1218805)
@@ -1073,6 +1104,12 @@ more are flooded flat at a date of that window and darkened.
     *Icarus* 112, 253–281,
     [doi:10.1006/icar.1994.1180](https://doi.org/10.1006/icar.1994.1180)
     (abstract read): no craters under about 2 km form.
+49. Williams, K. K. & Zuber, M. T. 1998, "Measurement and analysis of
+    lunar basin depths from Clementine altimetry", *Icarus* 131, 107–122,
+    [doi:10.1006/icar.1997.5856](https://doi.org/10.1006/icar.1997.5856)
+    (abstract read): 29 lunar craters and basins, depths fit by
+    $\log d = 0.41 (\log D)^{0.57}$, a slope lower than the complex
+    craters'.
 
 ## See also
 

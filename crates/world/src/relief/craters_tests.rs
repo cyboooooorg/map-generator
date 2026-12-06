@@ -2,10 +2,11 @@
 // seam test new: the expected values are the laws of `science::craters`.
 
 use super::*;
+use crate::fixtures::relief_body;
 use science::craters::MOON_TRANSITION_KM;
 use science::units::MetrePerSecondSquared;
 use timeline::Trace;
-use timeline::fixtures::earth_like_fixture;
+use timeline::fixtures::{earth_like_fixture, leaf};
 
 /// Source: the Moon's mean radius, 1737.4 km (NASA Moon fact sheet).
 const MOON_RADIUS_KM: f64 = 1737.4;
@@ -22,6 +23,7 @@ fn moon(age: f64) -> Impacts {
         complex_depth: 1.0,
         basin_relief: 1.0,
         air_km: 0.0,
+        impact_shaped: true,
     }
 }
 
@@ -302,4 +304,56 @@ fn impacts_are_read_from_the_state() {
     );
     assert_eq!(impacts.flux, surface.impacts.flux.value().0);
     assert_eq!(impacts.crater_scale, surface.impacts.crater_scale.value().0);
+}
+
+/// An airless body of the Moon's gravity and radius, `regime`, no liquid.
+fn airless(trace: &mut Trace, regime: TectonicRegime) -> PlanetState {
+    let mut state = relief_body(trace, regime, Metre(MOON_RADIUS_KM * 1e3), 1.62, None);
+    state.surface.as_mut().unwrap().atmosphere = None;
+    state
+}
+
+#[test]
+fn airless_worlds_without_plates_are_impact_shaped() {
+    let mut trace = Trace::new();
+    for regime in [TectonicRegime::Stagnant, TectonicRegime::Episodic] {
+        let impacts = Impacts::read(&airless(&mut trace, regime)).unwrap();
+        assert!(impacts.impact_shaped, "{regime:?}");
+    }
+    // A heat pipe (Io), plates or air: whole relief, whole basins.
+    for regime in [TectonicRegime::HeatPipe, TectonicRegime::Plates] {
+        let impacts = Impacts::read(&airless(&mut trace, regime)).unwrap();
+        assert!(!impacts.impact_shaped, "{regime:?}");
+        assert_eq!(impacts.basin_relief, 1.0, "{regime:?}");
+    }
+    let mut state = earth_like_fixture(&mut trace, 4.57);
+    state.surface.as_mut().unwrap().regime =
+        leaf(&mut trace, "surface.regime", TectonicRegime::Stagnant);
+    assert!(!Impacts::read(&state).unwrap().impact_shaped);
+}
+
+#[test]
+fn the_noise_stands_for_the_craters_not_drawn() {
+    // On the Moon, the largest crater not drawn at 60 km: Pike's depth
+    // 1.044 D^0.301 and rim 0.236 D^0.399, 4.8 km.
+    let cap = noise_cap_km(&moon(4.0), 60.0);
+    let pike = 1.044 * f64::powf(60.0, 0.301) + 0.236 * f64::powf(60.0, 0.399);
+    assert!((cap - pike).abs() < 1e-9, "{cap} vs {pike}");
+    // Less on ice, whose complex craters are 0.4 as deep.
+    let ice = Impacts {
+        complex_depth: ICE_COMPLEX_DEPTH,
+        ..moon(4.0)
+    };
+    assert!(noise_cap_km(&ice, 60.0) < cap);
+    // Less with a finer grid, which draws smaller craters.
+    assert!(noise_cap_km(&moon(4.0), 30.0) < cap);
+}
+
+#[test]
+fn the_cap_shrinks_only_a_wider_relief() {
+    let mut height = vec![-3000.0, 0.0, 5000.0];
+    cap_relief(&mut height, 4.0);
+    assert_eq!(height, vec![-1500.0, 0.0, 2500.0]);
+    cap_relief(&mut height, 4.0);
+    assert_eq!(height, vec![-1500.0, 0.0, 2500.0]);
 }
