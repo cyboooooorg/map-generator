@@ -63,7 +63,8 @@ pub struct Layers {
     /// The codes of the layers that could not be laid.
     pub notes: Vec<String>,
     /// The cells of the catchments of the basins that hold their water
-    /// (their [`lakes`] entry is `Some`); empty without a water cycle.
+    /// (their [`lakes`] entry is `Some`); empty without a water cycle, and
+    /// all false where liquid water cannot stand at the surface (#1011).
     pub closed_catchment: Vec<bool>,
 }
 
