@@ -188,8 +188,8 @@ chance. The solver that uses them is `system::planet::climate`.
 `science::radiation::column`: `outgoing_longwave` (a column's infrared: the
 lines of CO₂, water, methane, ozone and N₂O from `data/opacity.bin`, the ozone
 column laid out on Earth's global-mean shape, continua, pairs, clouds; past
-5000 cm⁻¹ CO₂'s and water's lines and continua from `data/shortwave.bin` to
-0.6 µm and Rayleigh scattering past it; the caller owns the `ColumnCache`) and
+5000 cm⁻¹ `data/shortwave.bin`'s gases, continua and pairs to 0.6 µm and
+Rayleigh scattering past it; the caller owns the `ColumnCache`) and
 `skin_temperature`; `radiation::clouds::cloud_cover`; `science::volatiles`: CO₂,
 methane, nitrogen and argon saturation. Shortwave: `albedo::shortwave_budget`
 (Bond albedo and absorbed light, for a star's temperature and metallicity,

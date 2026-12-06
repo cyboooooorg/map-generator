@@ -27,7 +27,10 @@ not in the shortwave at all. Water's and CO₂'s near infrared are right.
    early and brought to the user if it exceeds today's 62 ms per heating
    (release, Earth's clear column) clearly.
 
-The light past 5 µm (#988) and the Chappuis band (#989) are out of scope.
+The light past 5 µm (#988) and the diffuse light's slant (#989, 1.66
+against line-by-line codes' 2) are out of scope; ozone's Chappuis band
+stays in its cross-sections, which hold within 1 % (Wiki study 57
+§ 4b-4c).
 
 ## Tasks
 
@@ -93,5 +96,5 @@ The light past 5 µm (#988) and the Chappuis band (#989) are out of scope.
   `docs/science/radiative-transfer.md`, "Oxygen, methane and ozone's
   lines in the shortwave (#955)".
 - Still open: `SNOWBALL_WARM_BAR` and the other fits are measured in the
-  PR, not changed here; the Chappuis band (#989) and the light past 5 µm
-  (#988).
+  PR, not changed here; the diffuse light's slant (#989) and the light
+  past 5 µm (#988).

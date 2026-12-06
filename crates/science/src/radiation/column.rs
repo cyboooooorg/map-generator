@@ -1127,7 +1127,7 @@ pub(crate) struct Levels {
 /// body of surface gravity `gravity_m_s2`, built as `profile` says, with
 /// no stratosphere ([`Profile::SHORTWAVE`]: the albedo is solved before
 /// the skin it sets, and the air above the tropopause absorbs next to
-/// none of the near infrared that CO₂ and water take), and the ozone
+/// none of the near infrared that its gases' lines take), and the ozone
 /// column `ozone` laid out in it ([`OzoneProfile`], as the infrared column
 /// lays it out). `None` without air.
 pub(crate) fn levels(

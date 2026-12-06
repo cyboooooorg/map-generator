@@ -547,8 +547,9 @@ kind of line lists, partition sums and line shapes as `opacity.bin`:
   absorption. `--continua` writes `pairs-cia.tsv` byte for byte as
   before with the same binning.
 - **Not in it:** CO₂–CO₂ collision-induced absorption, which the science
-  crate takes from `co2-cia.tsv` (see Continua); ozone's Chappuis band
-  (#989) and the cross-sections of `ozone.tsv`; N₂O; the nitrogen and
+  crate takes from `co2-cia.tsv` (see Continua); ozone's Chappuis band,
+  which its cross-sections (`ozone.tsv`) hold within 1 % (Wiki study 57
+  § 4b-4c); N₂O; the nitrogen and
   methane pairs of `pairs-cia.tsv` (N₂'s fundamental at 4.3 µm and
   first overtone at 2.2 µm); the light past 5 µm (#988).
 - **Read by the infrared too:** the longwave column's sum past

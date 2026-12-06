@@ -6,7 +6,7 @@ air holds oxygen (the `Modern` biosphere of planet PR 2d-4; its
 the shortwave) and #704 (ozone in the longwave),
 [Wiki study 34](https://github.com/cyboooooorg/map-generator/wiki/34-ozone-oxygen-aerosols-audit).
 Ozone's shortwave and its longwave (since #704) are in the app (see
-[In the app](#in-the-app)); O₂'s bands are not yet.
+[In the app](#in-the-app)), and O₂'s bands since #955.
 
 ## Short answer
 
@@ -363,8 +363,8 @@ surface albedo raised to reproduce Earth.
   global shape): the column's cold
   stratosphere adds about 0.9 W/m² (the "No ozone heating" departure).
 
-O₂ enters the infrared only through its pairs and as a broadener (its
-bands are the third pull request of the plan below). `CLOUD_ALBEDO`
+O₂ enters the infrared only through its pairs and as a broadener; its
+bands and pairs are in the shortwave since #955. `CLOUD_ALBEDO`
 (0.323 since #955) is fitted on Earth's Bond albedo with ozone in, over the
 climate's own ground (calibration 2 below). See
 [radiative-transfer.md](radiative-transfer.md#where-it-departs-from-the-science).
@@ -445,8 +445,8 @@ Coddington et al. 2021). Measured, 340.25 W/m²:
 ### Where it departs
 
 The departures of ozone's shortwave and longwave are in the code (the
-longwave's since #704); those of O₂'s bands and the aerosols' are the
-plan's (below).
+longwave's since #704), and those of O₂'s bands since #955; the
+aerosols' are the plan's (below).
 
 **Decided with the user (2026-11-25).** The measured Sun (#655) lands
 before ozone's shortwave; #705 refits `CLOUD_ALBEDO` over the climate's
@@ -499,8 +499,11 @@ O₂'s bands. The order of the radiation studies' pull requests is 33, 35,
   the clear sky's gap with CERES is not the stratosphere's heat.
 - **O₂ bands.** `shortwave.bin` starts at 0.6 µm (16 872 cm⁻¹) since
   #955: the A, B, γ and 1.27 µm bands and the collision pairs past
-  5000 cm⁻¹ are in it ([radiative-transfer.md](radiative-transfer.md#oxygen-methane-and-ozones-lines-in-the-shortwave-955)). The Chappuis band
-  (#989) and the light past 5 µm (#988) are not.
+  5000 cm⁻¹ are in it ([radiative-transfer.md](radiative-transfer.md#oxygen-methane-and-ozones-lines-in-the-shortwave-955)).
+  Ozone's Chappuis band stays in its cross-sections, which hold within
+  1 % (Wiki study 57 § 4b-4c). The light past 5 µm (#988) is not in it,
+  and the diffuse light crosses the layers at a slant of 1.66 where
+  line-by-line codes take 2 (#989).
 - **No background aerosol (a departure, decided 2026-11-25).** Earth's
   aerosols reflect 5.9 W/m² and absorb 4.8 under clear skies (Kim &
   Ramanathan 2008), but no source gives a background aerosol for a

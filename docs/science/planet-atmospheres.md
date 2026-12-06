@@ -3868,11 +3868,14 @@ volatiles' question (E) a comment on #685.
 
 - **B, the column past 5000 cm⁻¹** (`science::radiation::column`, its
   module `beyond`). The tail band no longer copies the last bin. From
-  5000 to 16 872 cm⁻¹ (14 364 before #955) the column sums the shortwave table's bins, up
-  to 79 near-infrared parts (78 bins above 5000 cm⁻¹ and the one that
-  straddles it, counted from 5000 cm⁻¹ only): CO₂'s
-  and water's lines, nine g-points each overlapped at random (the other gases of the table too since #955), and
-  MT_CKD 4.3's continua with the CO₂–CO₂ pairs, emitting and absorbing
+  5000 to 16 872 cm⁻¹ (14 364 before #955) the column sums the
+  shortwave table's bins, up to 91 near-infrared parts (90 bins above
+  5000 cm⁻¹ and the one that straddles it, counted from 5000 cm⁻¹ only;
+  79 before #955): the lines of CO₂, water and, since #955, methane, O₂
+  and ozone, nine g-points each overlapped at random, the thin g-points
+  of methane, O₂ and ozone merged while CO₂'s and water's are kept
+  (`MERGED_FROM`), and MT_CKD 4.3's continua with the CO₂–CO₂ pairs and,
+  since #955, the O₂–O₂ and O₂–N₂ pairs, emitting and absorbing
   layer by layer as in the longwave bins (log-mean depths, the uniform
   air above the top, the diffusivity 1.66), without scattering. Past
   0.6 µm (0.7 µm before #955) the air only scatters: in each of the star's bands from 0.2
@@ -3970,7 +3973,8 @@ surface radiation escapes directly to space"; Lichtenberg et al. 2021
 of the test's denominator (the black body below 2 µm,
 $F(0 \to 4000\ \mu\mathrm{m\,K}) = 0.4809$ of $\sigma (2000\ \mathrm{K})^4$).
 The column lets out more than the literature (1.22e3 W/m² at 2300 K),
-because the table lacks water's hot lines and its lines below 0.6 µm
+because the table lacks water's hot lines (ExoMol's POKAZATEL, Polyansky
+et al. 2018, would close it further) and its lines below 0.6 µm
 (#781): the bound is to be tightened when #781 lands. What was searched
 and not found: a published transmission of a 70 bar steam column past
 2000 K (Boukrouche et al. 2021, Goldblatt et al. 2013, Lichtenberg et
@@ -6194,6 +6198,9 @@ another paper, from memory) is said where it is used.
   RRTMGP's data; study 32).
 - Plaut et al. 2007, *Science* 316, 92, doi:10.1126/science.1139672,
   Mars's south polar layered deposits (abstract read).
+- Polyansky, Kyuberis, Zobov, Tennyson, Yurchenko and Lodi 2018,
+  *MNRAS* 480, 2597, doi:10.1093/mnras/sty1877, POKAZATEL, ExoMol's hot
+  water line list (Wiki study 41).
 - Prather, Holmes and Hsu 2012, *GRL* 39, L09803,
   doi:10.1029/2012GL051440, methane's lifetime, 9.1 ± 0.9 years
   (read).

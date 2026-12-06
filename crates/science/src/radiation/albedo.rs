@@ -76,9 +76,11 @@ pub(crate) mod tests;
 /// thick cloud reflects 0.5 to 0.7; Earth's cover counts thin clouds
 /// too).
 ///
-/// The fit absorbs five errors of the port, in clear-sky albedo against
-/// the observed sky: its O₂ bands, missing when it was first fitted, made it
-/// brighter (issue #653, about +0.002; they are in since #955); the table's Sun against the measured one made it
+/// The fit absorbed five errors of the port, in clear-sky albedo against
+/// the observed sky, and absorbs four since #955: its O₂ bands, missing
+/// when it was first fitted, made it brighter (issue #653, about +0.002);
+/// they are in since #955, whose refit removes them. The four left: the
+/// table's Sun against the measured one made it
 /// brighter (about +0.0023, Wiki study 35; −0.0002 since issue #877); the two-stream layer's
 /// Rayleigh reflection makes it darker (about −0.0028 against an exact
 /// column, issue #727); the aerosols' reflection it does not carry makes

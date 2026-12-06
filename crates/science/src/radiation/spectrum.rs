@@ -764,7 +764,8 @@ pub(crate) fn o2_pair_factors(level: &Level) -> (f64, f64) {
 }
 
 /// Optical depth per `ln p` of CO₂–CO₂ pairs at `nu` cm⁻¹ at `level`
-/// ([`Pair::depth`]), the only pair the shortwave table takes.
+/// ([`Pair::depth`]), which the shortwave table takes with O₂'s pairs
+/// ([`o2_pair_factors`]).
 pub(crate) fn co2_pairs(nu: f64, level: &Level) -> f64 {
     PAIRS[CO2_PAIR].depth(nu, level)
 }
