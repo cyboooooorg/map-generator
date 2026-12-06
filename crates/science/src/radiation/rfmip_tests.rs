@@ -24,7 +24,7 @@ use crate::radiation::column::Levels;
 use crate::radiation::gases::PartialPressures;
 use crate::radiation::ozone::CM2_PER_M2;
 use crate::radiation::rayleigh::rayleigh_depth_550;
-use crate::radiation::shortwave::{Air, Paths, TopLight};
+use crate::radiation::shortwave::{Air, Paths};
 use crate::radiation::spectrum::Level;
 use crate::radiation::starlight::{SOLAR_METALLICITY, star_bands};
 use crate::radiation::test_points::EARTH_AIR;
@@ -374,7 +374,7 @@ impl Field {
                 };
                 // The light absorbed, lit as the reference lights the site:
                 // by the beam at its own zenith angle.
-                let budget = Paths::through(&air, &bands).budget_under_beam(site.albedo, 0.0);
+                let budget = Paths::through_beam(&air, &bands).budget(site.albedo, 0.0);
                 site.weight * site.sunlight * budget.air
             })
             .sum()
@@ -602,7 +602,7 @@ fn net_fluxes(field: &Field) -> Vec<f64> {
             column: Some(&column),
             mu0: site.mu0,
         };
-        let f = Paths::fluxes(&air, &bands, site.albedo, 0.0, TopLight::Beam);
+        let f = Paths::fluxes(&air, &bands, site.albedo, 0.0);
         for (level, k) in column.levels.iter().zip(original) {
             let Some(k) = k else { continue };
             let p = if k + 1 == n {

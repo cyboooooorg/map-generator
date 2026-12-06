@@ -103,4 +103,9 @@ use timeline::EngineVersion;
 /// refit to 0.323.
 /// 28: an asked `mars-like` imposes Mars's composition, its core, bulk
 /// water and no envelope (#985), instead of drawing it.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(28);
+/// 29 and 30 are taken by #1008 and #1006 (reserved 2026-12-06).
+/// 31: the shortwave's two-stream layers take PIFM's closure, and the
+/// albedo and the upper column's heating are lit by the sunlit
+/// hemisphere's four beams instead of diffuse light (#989, #727);
+/// `CLOUD_ALBEDO` is refit to 0.325.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(31);

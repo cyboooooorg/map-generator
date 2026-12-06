@@ -39,10 +39,14 @@ const EARTH_B: (f64, f64) = (1.98, 0.03);
 /// since #955 added O₂, CH₄ and ozone's lines to the shortwave (measured
 /// 0.4761: the light bright ice reflects crosses the air twice, and the
 /// new absorbers take part of it; re-pinned with the user's approval on
-/// 2026-12-06, as #877 did).
+/// 2026-12-06, as #877 did); under ice 0.480 since the shortwave took
+/// PIFM's closure under the hemisphere's beams (#989 and #727,
+/// `CLOUD_ALBEDO` 0.325; measured 0.4805, free 0.7199: the air takes less
+/// of the light bright ice sends back; re-pinned with the user's approval
+/// on 2026-12-06).
 /// Not a published value: study 42 derived it in an independent run
 /// of the model.
-const EARTH_CO_ALBEDOS: (f64, f64, f64) = (0.720, 0.476, 0.002);
+const EARTH_CO_ALBEDOS: (f64, f64, f64) = (0.720, 0.480, 0.002);
 
 /// Calibration: the band of Earth's ice share at 288 K the user approved
 /// for `ICE_LINE_TEMPERATURE` (plan of #796, "The ice edge"; study 42,

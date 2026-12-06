@@ -405,8 +405,8 @@ fn earth_keeps_its_bond_albedo() {
 /// Earth's ozone takes 10 to 14 W/m² of the measured Sun's light under
 /// clear skies ([`OZONE_CLEAR_SKY_W_M2`]): its clear sky with its 300 DU
 /// against the same sky without. The light absorbed, as the heating takes
-/// it: lit by diffuse light at the top ([`Paths::budget`], the totals of
-/// [`Paths::fluxes`] under [`TopLight::Diffuse`]).
+/// it: lit by the sunlit hemisphere's beams ([`Paths::budget`], the
+/// weighted totals of [`Paths::fluxes`] at their cosines).
 #[test]
 fn earths_ozone_takes_its_share_of_the_measured_sun() {
     let air = earth_air();

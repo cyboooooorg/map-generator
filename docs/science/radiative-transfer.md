@@ -956,10 +956,14 @@ was not opened).
 
 **The two-stream solution.** In a homogeneous layer of optical depth
 $\tau$ and single-scattering albedo $\omega$, the two-stream approximation
-follows an upward and a downward diffuse flux. With the hemispheric-mean
-coefficients (Toon et al. 1989), $\gamma_1 = D(1-\omega/2)$ and
-$\gamma_2 = D\omega/2$, with $D = 1.66$ in place of 2, and with
-$\lambda = \sqrt{\gamma_1^2 - \gamma_2^2}$, the layer's reflectance and
+follows an upward and a downward diffuse flux. The shortwave takes the
+PIFM closure of Zdunkowski et al. (1980), as ECMWF's `ecRad` writes it
+in `calc_two_stream_gammas_sw` (`radiation_two_stream.F90`, read
+2026-12-06; the article itself was not opened):
+$\gamma_1 = 2 - \omega(1.25 + 0.75g)$, $\gamma_2 = \omega(0.75 - 0.75g)$,
+that is $\gamma_1 = 2 - 1.25\omega$ and $\gamma_2 = 0.75\omega$ for
+Rayleigh's $g = 0$. With $\lambda = \sqrt{\gamma_1^2 - \gamma_2^2} =
+\sqrt{(1-\omega)(4-\omega)}$, the layer's reflectance and
 transmittance are (Meador & Weaver 1980, eqs. 25 and 26, quoted from the
 ECMWF `ecRad` code that implements them):
 
@@ -974,14 +978,44 @@ Stacking the layers, each with its own absorption and scattering, gives
 the reflectance of the whole air over a surface of albedo $A_g$.
 
 **In words.** A layer that only absorbs ($\omega = 0$) transmits
-$e^{-D\tau}$ and reflects nothing; a layer that only scatters ($\omega = 1$)
-reflects $(D/2)\tau/(1+(D/2)\tau)$ and absorbs nothing.
+$e^{-2\tau}$ and reflects nothing: in a thin layer, isotropic light's
+exact slant, $2E_3(\tau) \approx 1 - 2\tau$. A layer that only scatters
+($\omega = 1$) reflects $0.75\tau/(1+0.75\tau)$ and absorbs nothing.
+
+**Why PIFM under the beams** (issues #989 and #727, Wiki study 59, the
+user's decision of 2026-12-06). Until then the layers took the
+hemispheric coefficients of Toon et al. (1989) at the longwave's
+diffusivity, $\gamma_1 = 1.66(1-\omega/2)$, $\gamma_2 = 0.83\omega$, lit
+by diffuse light at the top. Study 59 measured five published closures
+(Heng et al. 2014, Table 3; PIFM from `ecRad`) against an exact column
+(its own scalar adding-doubling, 16 Gauss streams per hemisphere,
+Rayleigh's phase function, on the shortwave column's own layers for
+Earth), under diffuse light and under the four beams below:
+
+| Closure, light | Clear albedo | Clear air | Layers, 1 to 300 hPa |
+| --- | --- | --- | --- |
+| $D$ = 1.66, diffuse total, beams' shape (before) | −0.0020 | −2.3 % | −1.4 to −4.8 % |
+| $D$ = 2 (hemispheric), diffuse total, beams' shape | +0.0034 | +3.8 % | +2.4 to +4.2 % |
+| Quadrature ($D = \sqrt3$), diffuse total, beams' shape | −0.0008 | −1.0 % | −0.2 to −3.1 % |
+| Eddington, beams | −0.0004 | −0.5 % | −0.1 to −2.1 % |
+| PIFM, beams (now) | −0.0010 | −0.5 % | −0.1 to −1.9 % |
+
+The exact column gives 0.14179 of albedo and 0.19547 of air under a
+clear sky (under Earth's cloud layer, 0.28292 and 0.18027: PIFM under
+the beams −0.0005 and −0.2 %). Setting the diffusivity to 2, as #989
+first asked, overshoots: the light that has crossed absorbing layers is
+no longer isotropic. Eddington's albedo lies nearer, but its $\gamma_2$
+is −1/4 in a layer that only absorbs, which then reflects a negative
+share (Heng et al. 2014, § 5.1); PIFM is `ecRad`'s closure and CKDMIP's
+reference's (Hogan & Matricardi 2020). The longwave keeps $D$ = 1.66
+(its own studies), and so does the scattering part of the column's sum
+past the longwave table (`column::beyond`).
 
 **The direct beam.** The diffuse layer above lights every layer from
 every direction at once. A single Sun at a zenith angle is a beam
-(the albedo and the heating's total are lit by diffuse light at the
-top, below; the beam shapes the heating at four cosines and serves the
-tests and the RFMIP sites' own angles):
+(the albedo and the heating are lit by four beams over the sunlit
+hemisphere, below; one beam serves the tests and the RFMIP sites' own
+angles):
 starlight arriving at a cosine of zenith angle $\mu_0$ crosses a layer
 unscattered with probability $e^{-\tau/\mu_0}$, and the part it scatters
 feeds the two diffuse streams. With $\gamma_3$ the share of the beam's
@@ -1016,9 +1050,8 @@ forward and backward ($g = 0$): it scatters as much of the beam into each
 hemisphere, so $\gamma_3 = 1/2$. That is the value of the PIFM closure
 `ecRad` writes in `calc_two_stream_gammas_sw`,
 $\gamma_3 = 1/2 - \tfrac34 g\mu_0$ (Zdunkowski et al. 1980, as cited
-there; the article itself was not opened), at $g = 0$. The column keeps
-its hemispheric-mean $\gamma_1$ and $\gamma_2$ at $D = 1.66$ for the
-diffuse streams.
+there; the article itself was not opened), at $g = 0$, with PIFM's
+$\gamma_1$ and $\gamma_2$ above.
 
 - *Its limits, the tests:* a pure absorber ($\omega = 0$) sends nothing
   into the diffuse streams and transmits $E_0$; a layer that only
@@ -1051,76 +1084,48 @@ diffuse streams.
   its flux times $\mu_0$ is $S_0/4$, biases the albedo by −1.40 to +0.37
   percentage points there (−0.53 for RRTM's clear U.S. Standard
   Atmosphere), the daytime-weighted $1/2$ by +0.56 to +7.77.
-- *The light at the top* (the user's choice at the end of #851, extended
-  to the heating by #852, its shape changed by #954). The albedo
-  (`Paths::budget`), the light the air absorbs and the haze's share
-  (`Paths::fluxes` with `TopLight::Diffuse`) are lit by diffuse light at
-  the top; the heating of each layer takes the shape of the sunlit
-  hemisphere's beams (`TopLight::Beam` at each of `HEMISPHERE_BEAMS`'s
-  four cosines), scaled to the diffuse light's total, through the same
-  layers and paths.
-  - Diffuse light from every direction is the exact set-up of a Bond
-    albedo, the planet's spherical albedo (above). A single beam at
-    $\mu_0 = 2/3$ falls 0.0075 below the exact column's clear-sky albedo
-    of Earth (study 34, issue #727), and Cronin (2014, § 5) finds that,
-    under clouds, "a single value of μ cannot simultaneously match both
-    the planetary albedo and the partitioning of absorbed shortwave
-    radiation".
-  - The heating's shape is the hemisphere's. The global mean over the
-    sunlit hemisphere is $2\int_0^1 \mu_0 F(\mu_0)\,d\mu_0$, $F$ the
-    heating under a beam at $\mu_0$: in an exact transfer that is
-    diffuse light from every direction, but the two-stream layers do not
-    keep the identity. Diffuse light crosses each layer at one slant
-    (an effective cosine of $1/1.66 = 0.60$), where the hemisphere's
-    beams transmit $2E_3(\tau)$; on Earth the two agree at 1 hPa and
-    part at 10 hPa, deeper in ozone's Hartley band, where the diffuse
-    light heats 3.8 % short of 24 beams' shape (Wiki study 56 § 3;
-    study 54 § 3). Cronin (2014)'s $\mu_0 = 2/3$, the best single
-    angle, is the one-point Gauss rule with the weight $\mu_0$ and does
-    worse (study 56 § 2).
+- *The light at the top* (#989 and #727, Wiki study 59, the user's
+  decision of 2026-12-06; before, since #851, #852 and #954, the albedo
+  and the heating's total were lit by diffuse light and the heating took
+  the beams' shape scaled to it). The albedo (`Paths::budget`), the light
+  the air absorbs, the haze's share and the heating of each layer
+  (`Paths::fluxes`) are lit by the sunlit hemisphere's four beams
+  (`TopLight::Beam` at each of `HEMISPHERE_BEAMS`'s cosines, weighted),
+  through the same layers and paths.
+  - The global mean over the sunlit hemisphere is
+    $2\int_0^1 \mu_0 F(\mu_0)\,d\mu_0$, $F$ the light under a beam at
+    $\mu_0$. In an exact transfer that is diffuse light from every
+    direction, the set-up of a Bond albedo: study 59's exact column gives
+    the same albedo under both within 0.0001. The two-stream layers do
+    not keep the identity: under diffuse light their closure carries the
+    whole light, under the beams only what the air scatters, the beam
+    itself crossing each layer exactly ($e^{-\tau/\mu_0}$). Lit by the
+    beams, the old layers already came within 0.0002 of the exact
+    clear-sky albedo where diffuse light gave −0.0020 (study 59 § 4).
+  - One beam is not enough. A single beam at $\mu_0 = 2/3$ falls 0.0075
+    below the exact column's clear-sky albedo of Earth (study 34, issue
+    #727), and Cronin (2014, § 5) finds that, under clouds, "a single
+    value of μ cannot simultaneously match both the planetary albedo and
+    the partitioning of absorbed shortwave radiation". Cronin's
+    $\mu_0 = 2/3$ is the one-point Gauss rule with the weight $\mu_0$
+    (study 56 § 2).
   - The rule, `HEMISPHERE_BEAMS`: four Gauss-Legendre points on
     $[0, 1]$ of $2\mu_0 F(\mu_0)$ (Abramowitz & Stegun 1964,
     § 25.4.29), $\mu_0$ = 0.0694, 0.3300, 0.6700 and 0.9306, weighted
     0.0242, 0.2152, 0.4369 and 0.3237. Against 24 beams at the midpoints
-    of $[0, 1]$ (within 0.11 % of 96), it holds the heating's shape
+    of $[0, 1]$ (within 0.11 % of 96), it held the heating's shape
     within 0.22 % at $10^{-3}$, $10^{-2}$ and $10^{-1}$ of the surface
     pressure on the census's columns (Earth with and without O₂, under
     a 3300 K host, Mars, a 52 bar CO₂ Earth), and Earth's equilibrium
-    within 0.06 K from 0.2 bar to 1 hPa on both loops. Two points also
-    met the user's criterion (0.1 K at 0.1 bar, 0.01 bar and 1 hPa,
-    2 % of heating) but moved the oxygenated Earth's cold point in the
-    census from 0.117 to 0.147 bar; four were chosen for about the same
-    cost (study 56 §§ 3, 6; `the_hemispheres_beams_shape_the_heating`).
-  - The total stays the diffuse light's. The beams' air absorbs 0.0022
-    more of the light than the diffuse light's and their albedo is
-    0.0010 higher (Earth's skin column): heating the layers by the beams
-    alone would count that light both in the air and at the ground. The
-    layers take the beams' shape, the haze's slab taken off the top
-    layer, scaled to the diffuse light's layers' total; the haze keeps
-    the diffuse light's share, so that the budget closes as before (the
-    user's choice, study 56 § 4). Which total lies nearer an exact
-    column was not measured. A column whose layers absorb nothing under
-    the beams keeps the diffuse light's layers.
-  - What the two lights differ by, measured on the column of
-    `the_fluxes_close_on_the_budget` (Earth's all-sky column at 288 K,
-    its humidity the surface law's `RELATIVE_HUMIDITY`, under the
-    table's Sun after #877, of 340.25 W/m²), the light absorbed above
-    each level, W/m² (before #877: 12.26 and 12.70, 13.94 and 14.44,
-    56.76 and 58.30, the climate's column then giving 58.56):
-
-    | Above | Beam, $\mu_0 = 2/3$ | Diffuse |
-    | --- | --- | --- |
-    | 0.10 bar | 10.50 | 10.93 |
-    | 0.22 bar | 12.14 | 12.62 |
-    | The ground | 55.27 | 56.80 |
-
-    On the climate's column (ground 0.1448, cloud cover 0.6816 times
-    `CLOUD_ALBEDO` 0.321, 300 DU, the table's Sun before #877, 340.25 W/m²), under
-    diffuse light the Bond albedo is 0.29314 and the air absorbs 0.17212
-    of the light, 58.56 W/m²; under the beam the albedo is 0.29092 and
-    the heating sums to 0.16764, 57.04 W/m². Under a clear sky the two
-    albedos are 0.15643 and 0.15296, the air's shares 0.18682 and
-    0.18173. The diffuse fluxes close on the budget within $10^{-6}$.
+    within 0.06 K from 0.2 bar to 1 hPa on both loops; the exact
+    column's four beams give its diffuse light's albedo within 0.0001.
+    Two points also met the user's criterion (0.1 K at 0.1 bar, 0.01 bar
+    and 1 hPa, 2 % of heating) but moved the oxygenated Earth's cold
+    point in the census from 0.117 to 0.147 bar; four were chosen for
+    about the same cost (study 56 §§ 3, 6;
+    `the_hemispheres_beams_shape_the_heating`).
+  - The albedo's paths are walked under each beam: the layers' beam
+    fractions depend on $\mu_0$, their depths do not.
 - *The pairs with no angle:* the haze on top and the water clouds' layer
   are each one calibrated reflectance and transmission pair, which says
   nothing of angles. They reflect the beam into the diffuse stream at
