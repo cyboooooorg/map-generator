@@ -280,12 +280,10 @@ has a "mean temperature −23 °C; no degree days above freezing"; its
 ground surface rises above 0 °C "only for a few hours during clear
 summer days [...] (<80 total h per year)", and "the soils are
 perennially cryotic lacking a seasonal thaw layer" (Goordial et al.
-2016). There "Thin films of water do not
-appear to be a relevant source of water" (same paper): its liquid is
-bulk water, present "for ∼0.84% of the year (74 h per year)", and its
-ground ice comes "from vapour deposition rather than liquid water".
-Liquid water still makes the soil, in hours the monthly means do not
-show. The upper Dry
+2016). There "Thin films of water do not appear to be a relevant source
+of water" (same paper); bulk water ("temperature > −15 °C, RH >95%") is
+present "for ∼0.84% of the year (74 h per year)", and the ground ice
+comes "from vapour deposition rather than liquid water". The upper Dry
 Valleys, at "about −33 °C" a year, are described by "soil horizons" in
 their ultraxerous zone (Kounaves et al. 2010). The only temperature
 zonation found sorts landforms, not soil: a Stable Upland Zone where
