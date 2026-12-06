@@ -83,7 +83,7 @@ pub(crate) struct Table {
     /// shortwave); empty for even bins.
     pub(crate) edges_cm: Vec<f64>,
     /// Weight of each g-point (its interval of `g`); they sum to 1. Each
-    /// file records its own g-points: eight in the longwave table, ten in
+    /// file records its own g-points: eight in the longwave table, nine in
     /// the shortwave (`OPACITY.md`).
     pub(crate) weights: Vec<f64>,
     /// `ln p` of the pressures of the grid, bar.

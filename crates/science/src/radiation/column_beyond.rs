@@ -160,7 +160,7 @@ impl Workspace {
 /// g-points whose slant depth through the whole column is under
 /// [`THIN`] are merged into one, as the shortwave merges them
 /// ([`super::super::shortwave`]): what the random overlap of the five
-/// gases' g-points would cost (10⁵ streams a bin in [`level_fluxes`]) is
+/// gases' g-points would cost (9⁵ streams a bin in [`level_fluxes`]) is
 /// then spent where a gas is thick.
 #[derive(Clone, Copy, Debug, Default)]
 struct GasPoints {
@@ -169,7 +169,7 @@ struct GasPoints {
 }
 
 /// Definition: the most g-points per bin [`GasPoints`] holds, the bits of
-/// its mask; the shortwave table has ten (`OPACITY.md`).
+/// its mask; the shortwave table has nine (`OPACITY.md`).
 const MAX_G: usize = 16;
 
 impl GasPoints {

@@ -24,9 +24,9 @@ const NO_RAYLEIGH: f64 = 0.0;
 /// runs from the star's band that holds 0.6 µm to 5 µm (2000 cm⁻¹).
 const TABLE_FROM_M: f64 = 0.6e-6;
 
-/// Source: `crates/science/data/OPACITY.md`, "Shortwave table": ten
+/// Source: `crates/science/data/OPACITY.md`, "Shortwave table": nine
 /// g-points per bin.
-const SHORTWAVE_G_POINTS: usize = 10;
+const SHORTWAVE_G_POINTS: usize = 9;
 
 /// Source: `crates/science/data/OPACITY.md`, "Shortwave table": the grid's
 /// 15 pressures and 13 temperatures.
