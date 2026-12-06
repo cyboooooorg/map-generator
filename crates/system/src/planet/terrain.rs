@@ -12,13 +12,12 @@ use super::draws::{LABELS, uniform_draw};
 use super::interior::InteriorError;
 use super::regime::internal_flux;
 use science::classes::ICY_MIN_WATER;
-use science::constants::ZERO_CELSIUS;
 use science::habitable::{MARS_BULK_WATER_FRACTION, OCEAN_MASS};
 use science::surface_age::{
     EPISODIC_SURFACE_AGE, HEAT_PIPE_SURFACE_AGE, PLATES_SURFACE_AGE, eroding_ramp,
     ice_lid_age_share, liquid_cycle_age,
 };
-use science::units::{EarthRadius, Fraction, Gyr, Kelvin};
+use science::units::{Fraction, Gyr};
 use timeline::{
     Code, LiquidKind, NodeId, Provenance, Renewal, TectonicRegime, Terrain, TerrainUnit, Trace,
 };
@@ -71,9 +70,9 @@ pub const LIQUID_CYCLE_AGE_SHARE: [f64; 2] = [0.2, 1.0];
 /// linearly in the renewal's range, as legacy's `params_for`; plates have
 /// no range.
 ///
-/// A stagnant lid is an ice lid over an ice crust ([`ice_lid`]): the ice
-/// world's test (`classify::ice_crust`), no liquid water at the surface,
-/// and a surface under water's melting point.
+/// A stagnant lid is an ice lid over an ice crust: the ice world's test
+/// (`classify::ice_crust`), which also wants no liquid water at the
+/// surface and a surface under water's melting point.
 ///
 /// The renewal derives from the nodes its rule read; the age from the
 /// renewal, the planet's age, the draw and the nodes its law read; the
@@ -137,7 +136,7 @@ pub(crate) fn terrain(
                 if water.value().get() >= ICY_MIN_WATER {
                     from.extend([radius.node(), temperature.node()]);
                 }
-                let ice = ice_lid(
+                let ice = ice_crust(
                     water.value().get(),
                     oceans,
                     *radius.value(),
@@ -181,25 +180,6 @@ pub(crate) fn terrain(
         renewal,
     };
     Ok(Terrain { units: vec![unit] })
-}
-
-/// Whether a stagnant lid of `water_fraction` water and ices, `oceans`
-/// Earth oceans kept at the surface of a body of `radius`, under the
-/// surface `liquid` at `temperature`, is an ice lid: an ice crust
-/// (`classify::ice_crust`, the ice world's test), no liquid water, and a
-/// surface under water's melting point, 273.152 519 K at one atmosphere
-/// (IAPWS R10-06(2009), section 1), [`ZERO_CELSIUS`] to 3 mK. A steam
-/// world keeps its water as a hot column, not a crust (#1006).
-fn ice_lid(
-    water_fraction: f64,
-    oceans: f64,
-    radius: EarthRadius,
-    liquid: Option<LiquidKind>,
-    temperature: Kelvin,
-) -> bool {
-    ice_crust(water_fraction, oceans, radius)
-        && liquid != Some(LiquidKind::Water)
-        && temperature.0 < ZERO_CELSIUS
 }
 
 /// `years`, no older than its planet's `age`: a young planet's regime
