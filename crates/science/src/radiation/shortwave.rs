@@ -94,29 +94,25 @@ pub(crate) const THIN: f64 = 0.1;
 /// ([`LINE_GASES`]).
 pub(crate) const LINE_GAS_COUNT: usize = 5;
 
+/// A gas of [`LINE_GASES`]: its sets by air and by itself, its molar
+/// mass and its partial pressure at a level.
+type LineGas = (usize, usize, f64, fn(&Level) -> f64);
+
 /// Definition: the gases whose lines the shortwave table holds, in the
 /// order of [`LevelAbsorption::lines`]: CO₂, water, methane, O₂ and
 /// ozone, each with its sets broadened by air and by itself (O₂ and
-/// ozone have their air set only, given twice, as the longwave's ozone)
-/// and its molar mass, kg/mol (`OPACITY.md`, Shortwave table).
-const LINE_GASES: [(usize, usize, f64); LINE_GAS_COUNT] = [
-    (CO2_SET, CO2_SELF_SET, CO2_MOLAR_MASS),
-    (WATER_FOREIGN_SET, WATER_SELF_SET, H2O_MOLAR_MASS),
-    (CH4_SET, CH4_SELF_SET, CH4_MOLAR_MASS),
-    (SW_O2_SET, SW_O2_SET, O2_MOLAR_MASS),
-    (SW_O3_SET, SW_O3_SET, O3_MOLAR_MASS),
+/// ozone have their air set only, given twice, as the longwave's ozone),
+/// its molar mass, kg/mol, and its partial pressure at a level, bar
+/// (`OPACITY.md`, Shortwave table).
+const LINE_GASES: [LineGas; LINE_GAS_COUNT] = [
+    (CO2_SET, CO2_SELF_SET, CO2_MOLAR_MASS, |l| l.gases.co2),
+    (WATER_FOREIGN_SET, WATER_SELF_SET, H2O_MOLAR_MASS, |l| {
+        l.gases.h2o
+    }),
+    (CH4_SET, CH4_SELF_SET, CH4_MOLAR_MASS, |l| l.gases.ch4),
+    (SW_O2_SET, SW_O2_SET, O2_MOLAR_MASS, |l| l.gases.o2),
+    (SW_O3_SET, SW_O3_SET, O3_MOLAR_MASS, |l| l.ozone_bar),
 ];
-
-/// The partial pressure, bar, of gas `gas` of [`LINE_GASES`] at `level`.
-fn line_gas_bar(gas: usize, level: &Level) -> f64 {
-    match gas {
-        0 => level.gases.co2,
-        1 => level.gases.h2o,
-        2 => level.gases.ch4,
-        3 => level.gases.o2,
-        _ => level.ozone_bar,
-    }
-}
 
 /// The absorption of one level of the column, per unit `ln p` (vertical
 /// optical depths), in the bins `bins` of the table: the lines of each
@@ -188,10 +184,9 @@ impl LevelAbsorption {
         }
         let points = self.bins.start * self.g..self.bins.end * self.g;
         // Each gas's lines ([`Table::lines`]).
-        for (gas, (&(by_air_set, by_self_set, molar), out)) in
-            LINE_GASES.iter().zip(&mut self.lines).enumerate()
+        for (&(by_air_set, by_self_set, molar, bar), out) in LINE_GASES.iter().zip(&mut self.lines)
         {
-            let partial = line_gas_bar(gas, level);
+            let partial = bar(level);
             if partial > 0.0 {
                 table.lines(
                     level,
