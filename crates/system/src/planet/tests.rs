@@ -1321,12 +1321,11 @@ pub(super) const EARTH: ReferenceBody = ReferenceBody {
 };
 
 /// Source: NASA planetary fact sheet: 0.107 M_E at 1.524 au, eccentricity
-/// 0.0934; a core of about 24 % (Stähler et al. 2021,
-/// doi:10.1126/science.abi7730, core radius about 1830 km); dry, as
-/// legacy's reference table.
+/// 0.0934; its core (`science::constants::MARS_CORE_MASS_FRACTION`, Khan
+/// et al. 2023); dry, as legacy's reference table.
 pub(super) const MARS: ReferenceBody = ReferenceBody {
     mass: 0.107,
-    core_mass_fraction: 0.24,
+    core_mass_fraction: science::constants::MARS_CORE_MASS_FRACTION,
     water_fraction: 0.0,
     orbit: 1.524,
     eccentricity: 0.0934,

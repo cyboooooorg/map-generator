@@ -515,7 +515,7 @@ core, printed in Christensen, Holzwarth & Reiners 2009) and `k = 4 W/(m K)` (a
 calibration of the order of the mantle's value: Stevenson et al. 1983 were not
 reached). The legacy set the calibrated `τ` thresholds below and the Nusselt
 numbers with `c = 800` and its own interior. With 840 and the system engine's
-structure, `τ` is 4.88 Gyr for Earth (plates), 20.9 for Venus (episodic), 9.90
+structure, `τ` is 4.88 Gyr for Earth (plates), 20.9 for Venus (episodic), 9.98
 for Mars, 3.18 for Mercury and 1.58 for a rocky body of the Moon's mass and 2 %
 core (all three under a lid), about a fifth longer than the legacy's for
 Earth and Mars: two of the three thresholds were refitted on their targets (below),
@@ -548,7 +548,7 @@ Stevenson 2000, doi:10.1029/1999JE001216). Under a lid:
 **Calibration of the thresholds.** Each threshold is a share of `τ` fitted
 on one body, checked with the cooling times above (`c = 840`):
 
-- `THERMAL_DYNAMO_END` 0.055 (legacy 0.075): Mars's dynamo ends at 0.545 Gyr,
+- `THERMAL_DYNAMO_END` 0.055 (legacy 0.075): Mars's dynamo ends at 0.549 Gyr,
   4.02 Ga ago, inside the 4.0 to 4.1 Ga of Lillis et al. 2013; the legacy
   value ended it at 0.74 Gyr (3.82 Ga ago), only within Mittelholz et al.
   2020's late field.
@@ -609,7 +609,7 @@ Calibration targets, with the regimes of the previous section:
 |---|---|---|---|
 | Earth | 4.567 Gyr | dynamo, 28 µT, core heat flow 11.6 TW; inner core from 4.0 Gyr | about 30 µT (the surface field runs 25 to 60 µT); inner core about 0.5 Gyr old (Bono et al. 2019: 565 Ma; older, to about 1 Ga, in other work: not reached) |
 | Mercury | 4.567 Gyr | deep dynamo, 0.25 µT | about 0.2 µT (Anderson et al. 2011, doi:10.1126/science.1211001, p. 1861: dipole moment 195 ± 10 nT R_M³, offset about 0.2 R_M north; read) |
-| Mars | 0.3 Gyr | dynamo, 14 µT | magnetised old crust |
+| Mars | 0.3 Gyr | dynamo, 12 µT | magnetised old crust |
 | Mars | 4.567 Gyr | liquid core, no dynamo (ends at 0.55 Gyr) | none since 4.0 to 4.1 Ga (Lillis et al. 2013); a late field near 3.7 Ga from one crater (Mittelholz et al. 2020); both reached as abstracts only |
 | Venus | 4.567 Gyr | liquid core, no dynamo (ends near 1.15 Gyr) | none |
 | Moon | 4.567 Gyr | frozen core (at 3.55 Gyr), no dynamo | dynamo from 4.25 to at least 3.56 Ga, weak (about 5 µT) at 1 to 2.5 Ga (Weiss & Tikoo 2014; Tikoo et al. 2017; abstracts as quoted) |
@@ -3401,7 +3401,7 @@ their measured air (see "Test air and Solar System bounds" below):
 |---|---|---|---|
 | Earth | 288 K, water, regulated, thermostat CO₂ 0.012919 bar by weight, a partial pressure of 8.316e-3 bar, Bond albedo 0.3103 (no O₂, so no ozone); on the measured air, with its 300 DU of ozone in the light and in the infrared (#704), Bond albedo 0.2921 and 289.18 K at 280 ppm (engine 12, #851, the tier-3 `earth_has_its_climate`; engine 8, #828: 0.013223 bar, 8.513e-3 bar, 0.3108, 0.2919 and 289.21 K; engine 7: 0.013241 bar, 8.524e-3 bar, 0.3108, 0.2919 and 289.20 K; earlier: 0.010605 bar, 6.819e-3 bar, 0.3066, 0.2907 and 289.38 K; before #749, which keeps the air in weights: 6.910e-3 bar read as a partial pressure, 0.3064, 0.2906 and 289.39 K; before #704 and the clouds' infrared emissivity of #705: 4.071e-3 bar, 0.3071, 0.2914 and 288.18 K; before the N₂ and O₂ pairs of #703: 4.206e-3 bar and 288.02 K; on `main` after #655, before #705: 2.058e-3 bar, 0.2961 and 287.27 K under the reference Earth's albedo) | 288 ± 6 K, water, regulated; 286-290 K at 280 ppm, and the thermostat's CO₂ between the CO₂ that gives 286 K and 290 K | 288 K, 280 ppm before industry |
 | Venus | 544.621 K, none (engine 12, #851, unchanged from engine 8, #828: CO₂'s heat capacity at the column's temperature flattens its adiabat; 579.282 K on engine 7) | Bond albedo 0.76 ± 0.05 and no liquid (tier 1); the model's own 544.621 K, its tier-3 output (printed by the tier-3 `venus_prints_its_temperature`, release, #594) is a tier-3 number, not a tier-2 pin | 737 K |
-| Mars | 214.15 K, Bond albedo 0.2482, no liquid, on the imposed 6.36 mbar air (engine 12, #851, the same as engine 8, #828, `mars_sits_at_its_measured_temperature`; engine 7: 214.11 K, 0.2482; earlier 214.06 K, T_eq 209.90 K, 0.2487) | 214 ± 5 K, none | about 214 K |
+| Mars | 214.17 K, Bond albedo 0.2481, no liquid, on the imposed 6.36 mbar air (engine 29, #1008, its 0.21 core; engine 12: 214.15 K, 0.2482, #851, the same as engine 8, #828, `mars_sits_at_its_measured_temperature`; engine 7: 214.11 K, 0.2482; earlier 214.06 K, T_eq 209.90 K, 0.2487) | 214 ± 5 K, none | about 214 K |
 | Titan | 92.36 K on the measured air (not measured again since: no test settles it), hydrocarbons; the reference Titan settles at 92.42 K and 1.4644 bar on the chain's own air (engine 12, #851, the same as engine 8, #828, `titan_has_its_seas`; 92.39 K and 1.4643 bar on engine 7; 92.33 K and 92.62 K before #749, whose chain methane, 2.11 bar by weight, the column read as a partial pressure; 92.64 K and 92.97 K before N₂ condensed in the column, #741; 93.86 K and 94.24 K under methane's grey stand-in, before #703; 104.8 K before #679) | 94 ± 8 K, hydrocarbons | 94 K, methane and ethane lakes |
 | Mercury | its equilibrium temperature, dry, temperate | within 1 K of it | airless |
 
