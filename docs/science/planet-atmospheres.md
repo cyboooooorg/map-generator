@@ -2889,8 +2889,10 @@ takes the plain ice cover of the surface albedo. The ice crust is now
 the ice world's test, `system::planet::classify::ice_crust` (class rule
 8: 5 % of water or more, a global layer of 3 km or more, no liquid
 water at the surface and a surface under water's melting point), which
-`terrain` reads for its ice lid; the legacy test below (0.01 oceans, a
-stagnant lid) is gone. What follows describes legacy.
+`terrain` reads for its ice lid; the legacy test below (0.01 oceans)
+is gone, and the class reads no regime. What follows, down to **How the
+card explains the albedo** included, describes legacy: its tests and
+its card are not in the rewrite either.
 
 In legacy, the exposed water ice of an ice crust darkens with its age
 and its rock, and the body's Bond albedo is the area-weighted mix of its

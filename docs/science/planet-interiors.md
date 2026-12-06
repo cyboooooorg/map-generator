@@ -1318,7 +1318,8 @@ otherwise freeze through; a shell thick enough to convect sheds its heat
 faster than it comes and freezes its ocean, unless ammonia stops it.
 
 **Orders of magnitude** (asked moons, seeds 1 to 40, under the surface
-temperatures their icy albedos give, `albedo::icy_unit_albedo`). Europa
+temperatures their icy albedos give, legacy's `albedo::icy_unit_albedo`,
+not ported, #560). Europa
 (8 % water, its tides from its resonances) gets a shell of 12 to 34 km,
 6 to 19 km at the poles, over an ocean of 80 to 158 km. Enceladus, 11 to
 17 GW from its resonance with Dione, under a surface at 60 to 64 K, gets
