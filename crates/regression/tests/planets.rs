@@ -17,6 +17,7 @@ use science::energy_balance::diffusion::EARTH_ANGULAR_VELOCITY;
 use science::energy_balance::moisture::latent_heat;
 use science::escape::MIN_ENVELOPE;
 use science::surface::ICE_LINE_TEMPERATURE;
+use science::surface::Material;
 use science::surface_age::{EPISODIC_SURFACE_AGE, HEAT_PIPE_SURFACE_AGE, PLATES_SURFACE_AGE};
 use science::units::{Gyr, Kelvin, Metre, Second};
 use serde_json::{Value, json};
@@ -120,6 +121,7 @@ fn the_reference_planets() {
     every_land_cell_has_a_class();
     every_land_cell_has_a_material();
     plants_only_with_modern_life();
+    the_ice_shares_are_pinned();
     every_water_sea_has_a_water_cycle();
     the_water_cycle_balances();
     the_water_node_cites_its_causes();
@@ -269,6 +271,44 @@ fn every_land_cell_has_a_material() {
         checked += 1;
     }
     assert!(checked > 0, "no reference planet has a surface layer");
+}
+
+/// Calibration: not a source, a regression net pinned from the code's
+/// output (world engine 12, #979): per reference with a water cycle, its
+/// ice cells and its land cells on the probe layout of
+/// [`every_land_cell_has_a_material`]. Only the earth-like reference has a
+/// water cycle; before the sublimation (#979) it had 166 ice cells.
+const PINNED_ICE: &[(&str, usize, usize)] = &[("MGS 20230 b (seed 7)", 136, 768)];
+
+/// The land cells whose material is ice, per reference with a water
+/// cycle, match [`PINNED_ICE`]: a net on the snowpack (its melt and its
+/// sublimation).
+fn the_ice_shares_are_pinned() {
+    let mut shares = Vec::new();
+    for (_, r, placement, state, _) in planets() {
+        let Some((_, true, layers, sea)) = probe_layers(state, false) else {
+            continue;
+        };
+        let Some(Values::U8(material)) = layer(&layers, MATERIAL) else {
+            continue;
+        };
+        let land: Vec<u8> = material
+            .iter()
+            .zip(&sea)
+            .filter(|&(_, &s)| s == 0)
+            .map(|(&m, _)| m)
+            .collect();
+        let ice = land.iter().filter(|&&m| m == Material::Ice.code()).count();
+        shares.push((name(r, placement), ice, land.len()));
+    }
+    let pinned: Vec<(String, usize, usize)> = PINNED_ICE
+        .iter()
+        .map(|&(n, ice, land)| (n.to_owned(), ice, land))
+        .collect();
+    assert_eq!(
+        shares, pinned,
+        "the references' ice cells against their land cells"
+    );
 }
 
 /// The vegetation layer exists iff the biosphere is `Modern` and the

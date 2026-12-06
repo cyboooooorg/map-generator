@@ -345,11 +345,14 @@ fn a_thin_air_holds_eta_at_the_frost_point() {
 fn polar_extrapolation_of_the_available_energy_is_held_at_zero() {
     let mut available = vec![[0.0; ZONAL_BANDS]; SEASON_STEPS];
     available[0][1] = 10.0;
+    let c = climate(IceEdge::None);
+    let air = c.air.partial_pressures();
     let evaporation = Evaporation {
         pressure: Pascal(1e5),
-        air: climate(IceEdge::None).air.partial_pressures(),
+        air,
+        sublimation: Sublimation::new(Pascal(1e5), &air, c.gravity),
         available,
-        edge: Edge::at(Pascal(1e5), &climate(IceEdge::None).air.partial_pressures()).unwrap(),
+        edge: Edge::at(Pascal(1e5), &air).unwrap(),
     };
     // Expected: the spec's rule, `A` "read between band centres by
     // `band_value` and held at 0 or more"

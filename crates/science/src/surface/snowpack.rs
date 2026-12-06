@@ -13,6 +13,11 @@
 //! potential melt is `c E[(T+)^2]` per day (Eq. 6-7: the mean of T^2 over
 //! the days above 0 °C times their share), and the melt is at most the pack
 //! (Eq. 8).
+//!
+//! The pack also sublimates: each step carries its expected sublimation over
+//! its days below 0 °C (`super::sublimation`, Schorghofer 2020; study 50
+//! § 2.5), and the step's loss is the melt plus the sublimation, at most
+//! the pack. Without it, any snowfall below 0 °C would make ice.
 
 use crate::units::Day;
 
@@ -33,13 +38,17 @@ const LOGISTIC_SCALE: f64 = 1.732_050_807_568_877_2 / std::f64::consts::PI;
 /// k-th is below `2^-k / k^2`, so 60 leave less than 1e-21.
 const DILOG_TERMS: u32 = 60;
 
-/// One season step: its mean temperature, its precipitation and its length.
+/// One season step: its mean temperature, its precipitation, its
+/// sublimation and its length.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct SnowStep {
     /// The step's mean temperature, °C.
     pub celsius: f64,
     /// The precipitation over the step, mm.
     pub precipitation_mm: f64,
+    /// The expected sublimation over the step's days below 0 °C, mm
+    /// (`super::Sublimation::step_mm`); unbounded where the ice boils.
+    pub sublimation_mm: f64,
     /// The step's length.
     pub days: Day,
 }
@@ -56,7 +65,9 @@ pub struct SnowYear {
     pub pack_end: Vec<f64>,
 }
 
-fn scale() -> f64 {
+/// The scale of the logistic of the step's daily temperatures, °C:
+/// `sqrt(3) sigma / pi` (Bartolini et al. 2011, Eq. 3).
+pub(crate) fn scale() -> f64 {
     LOGISTIC_SCALE * SIGMA
 }
 
@@ -105,13 +116,15 @@ fn dilog(w: f64) -> f64 {
 
 /// The snow year of `steps` over a year of `window` days.
 ///
-/// Each step adds its snowfall, then melts `min(pack, potential)`. The
-/// steps run twice from an empty pack and the second pass is kept. A step
-/// is under snow for its whole length when the pack outlasts it; when the
-/// pack melts out, for the share `min(1, (pack at start + snowfall) /
-/// potential)`: the snow there is, over the melt that takes it. The days
-/// are the shares times `window / steps`. A pack that ends the second pass
-/// larger than it started is perennial, under snow the whole window.
+/// Each step adds its snowfall, then loses `min(pack, loss)`, the loss
+/// being the potential melt plus the step's sublimation. The steps run
+/// twice from an empty pack and the second pass is kept. A step is under
+/// snow for its whole length when the pack outlasts it; when the pack goes,
+/// for the share `min(1, (pack at start + snowfall) / loss)`: the snow
+/// there is, over the loss that takes it (0 when the loss is unbounded).
+/// The days are the shares times `window / steps`. A pack that ends the
+/// second pass larger than it started is perennial, under snow the whole
+/// window.
 pub fn snow_year(steps: &[SnowStep], window: Day) -> SnowYear {
     let mut pack = 0.0;
     let mut pack_end = Vec::with_capacity(steps.len());
@@ -123,13 +136,13 @@ pub fn snow_year(steps: &[SnowStep], window: Day) -> SnowYear {
         for step in steps {
             let start = pack;
             let snowfall = step.precipitation_mm * snow_share(step.celsius);
-            let potential = melt_potential_mm(step.celsius, step.days);
+            let loss = melt_potential_mm(step.celsius, step.days) + step.sublimation_mm;
             pack += snowfall;
-            pack -= pack.min(potential);
+            pack -= pack.min(loss);
             shares += if pack > 0.0 {
                 1.0
             } else if start + snowfall > 0.0 {
-                ((start + snowfall) / potential).min(1.0)
+                ((start + snowfall) / loss).min(1.0)
             } else {
                 0.0
             };

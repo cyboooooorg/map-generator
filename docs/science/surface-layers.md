@@ -123,6 +123,111 @@ survive: about 645 mm a year at 0 °C, about 2.35 m at 5 °C.
 On Earth, "Ice sheets and glaciers currently cover 12.5% of Earth's
 land surface" (Bamber et al. 2018, as cited on a Cambridge Core page).
 
+### Snow that turns to vapour
+
+Below 0 °C snow does not melt, but it still goes: it sublimates. On
+Mars that is the only way out. The seasonal frost Viking Lander 2 saw
+at 48° N, "almost continuous early frost 10–20 µm thick, and later
+patchy frost probably 100–200 µm thick" (Svitek & Murray 1990, as
+quoted by Schorghofer 2020), was gone each spring, and "ice is unstable
+outside polar regions" (Naar et al. 2023). The whole atmosphere holds
+13 µm of water on average (Smith 2002).
+
+In still air, vapour leaves an ice surface by free convection: air
+laden with vapour is lighter than dry CO₂ or N₂, so it rises and drier
+air replaces it. Schorghofer (2020) writes the flux as
+
+$$
+E = C\, D \left(\frac{\Delta\rho}{\rho}\,\frac{g}{\nu^2}\right)^{1/3}
+\left(\frac{\nu}{D}\right)^{1/3} \rho_w,
+\qquad
+\frac{\Delta\rho}{\rho} = \frac{p_w}{p_0 - p_w}
+\left(1 - \frac{M_w}{M}\right)
+$$
+
+(his Eq. 30 on a flat surface into a dry air, with the buoyancy of his
+Eq. 29), with $D$ the diffusivity of vapour in the air, $\nu$ its
+kinematic viscosity, $g$ the gravity, $\rho_w$ and $p_w$ the vapour's
+density and pressure over the ice, $p_0$ the surface pressure and $M$,
+$M_w$ the molar masses of the air and of water. The size of the surface
+cancels. Eq. 29 replaces his Eq. 18,
+$(M - M_w)\, p_w / (M p_0 - (M - M_w)\, p_w)$: "which gives almost
+identical results for small $p_w$, but diverges at $p_w = p_0$, as
+desired", since "in the limit $p_w \to p_0$, the sublimation rate must
+diverge" (his § 2.3, his adopted
+parameterisation). At and beyond $p_w \geq p_0$ the ice boils: the loss
+is unbounded. An air lighter than vapour ($M < M_w$) has no free
+convection and no loss; an air with no dry gas has none either, its
+vapour above $p_w$ being supersaturated over the ice. Of the prefactors
+in his Table 2 (Ingersoll 1970, 0.17; Mills 2001, 0.14; Hecht 2002, 0.15
+Sc^(1/3)), "in this work we adopt C = 0.14"; he finds Ingersoll's 0.17
+unexplained. Far from the ice the air is taken as dry, as Ingersoll
+does.
+
+The viscosity of each gas is the Chapman-Enskog one, η × 10⁶ =
+26.693 √(MT) / (σ² Ω) in micropoise (Svehla 1962, Eq. 1), with Neufeld
+et al.'s collision integral (Poling et al. 2001, Eq. 9-4.3) and
+Svehla's Lennard-Jones σ and ε/k, fitted on measured viscosities; the
+air's is Wilke's (1950) mixture. The diffusivity of vapour is Burgess's
+(2024) fit to first-principles values for N₂ and CO₂; O₂ and Ar take
+N₂'s fit as it is; CH₄ and NH₃ take N₂'s, and SO₂ CO₂'s, times the
+ratio of Fuller et al.'s (1966) correlation; Blanc's law gives the
+mixture (Poling et al., Eq. 11-7.4). Against references the
+viscosities are within about 1 % at 300 K (study 50, § 2.5): the code
+(`science::transport`) gives 17.70 µPa s for N₂ against 17.88 (Lemmon
+& Jacobsen 2004, Table V), 18.35 for air against 18.52 (same table),
+15.18 for CO₂ against 15.02 at 0.1 MPa (Fenghour et al. 1998, Appendix
+IV), and stays within 0.5 % of Svehla's own Table III at 200 and
+300 K, computed with tabulated collision integrals. The diffusivity of
+vapour in CO₂ is within 1.4 % of Hellmann's (2019) first-principles
+values at 250, 273.15 and 298.15 K (his Table 4, vapour dilute), and in
+N₂ within 0.7 % of the 0.254 cm² s⁻¹ Burgess prints at 298 K; the note
+prints no other value of that pair. Below 250 K, the low end of
+Hellmann's H₂O-CO₂ table, Burgess's fit is extrapolated.
+
+**In words.** Vapour-laden air is light, so it rises off the ice and
+dry air takes its place. The warmer the ice, the more vapour, and the
+faster it goes: at Mars's pressure, about six times faster from 210 K
+to 220 K.
+
+**Orders of magnitude.** At 610 Pa of Mars's air, ice at 210 K loses
+about 1 mm of water a Mars year, at 220 K about 6 mm (computed, study
+50 § 2.5). In Earth's air at −10 °C it loses about 0.17 mm a day; the
+measured rate on Alaska's snow is "0.08–0.15 mm d−1" (Stockert et al.
+2025), with wind and humid air. Without wind and the diurnal cycle the
+law is low: the few measurements on pure ice in still air, in a Mars
+chamber (Chittenden et al. 2008) and in a permafrost tunnel (Douglas &
+Mellon 2019), are about 4 to 6 times higher. Its dry far field errs the
+other way near the frost point: Mars's air holds about 0.13 Pa of
+vapour, so at 210 K the law overstates the loss by about a fifth, and
+it still sublimates near 198 K, where real ice is in balance (study 50
+§ 2.5). It is a bound neither way.
+
+**Over a step.** The pack's steps have a logistic spread of daily
+temperatures (Bartolini et al. 2011, above), so a step sublimates the
+expectation of $E(T)$ over its days below 0 °C, times its length:
+$\Delta t \int_{-\infty}^{0} E(T)\, p(T)\, dT$, and the pack's loss
+in the step is its melt plus that sublimation, at most the pack (the
+code's `snow_year`). As the vapour pressure over the ice nears the
+surface pressure $E$ grows without bound; where it reaches it the ice
+boils and the loss is unbounded: a step with such days loses its whole
+pack. The
+integral is taken over the mean ± 22.8 °C, where the logistic leaves a
+millionth of the days on each side (a choice of the code, not of a
+source): on an air of 610 Pa, just under ice's 611 Pa at 0 °C, every
+step warmer than about −23 °C is unbounded, and every step colder keeps
+a finite loss. The cut does not matter in practice: at 610 Pa of Mars's
+air a Mars-month step (57.2 days) without spread loses about 11.6 mm at
+240 K, 24 mm at 245 K and 47 mm at 250 K (computed), and the engine's
+largest Mars-like mean precipitation, 4.7e-6 kg m⁻² s⁻¹ (issue #979), is
+about 23 mm a step. The finite loss takes such a pack from about 245 K,
+before the cut makes it unbounded from about 250 K. For one planet the
+flux depends on the temperature alone, so the code tabulates the
+step's expectation by its mean, every 0.5 °C from −150 °C, and
+interpolates (within 1 % of the integral, tested).
+At 610 Pa of Mars's air, a step at −60 °C loses about 0.003 mm a day,
+one at −30 °C about 0.3 mm (computed).
+
 ### Regolith and rock
 
 On a body without weather, meteorites grind its surface. "A fresh basalt
@@ -375,6 +480,9 @@ found for how much land the early crusts covered.
 
 - **How long snow lies, on a monthly model.** No monthly snow model
   validated on the duration of cover was found.
+- **How fast ice sublimates in still air.** The few measurements on
+  pure ice are 4 to 6 times above the free-convection law; no annual
+  snowfall per m² on Mars was found.
 - **When bare rock turns to regolith.** No age below which bare rock
   dominates was found, on any body.
 - **How much of a closed basin is salt.** No global area of playas;
@@ -447,7 +555,7 @@ The rules W4b (#862) implements, decided on 2026-12-02 to 2026-12-05
 (study 50, § 8; the edge rule of $\eta$ in "Plants against drought" is
 the main session's choice, the edge value of the limit the user's).
 The map stores four fields, laid by `world::surface::layers` (world
-engine 8):
+engine 12):
 
 | Field | Code | Values | Stored |
 | --- | --- | --- | --- |
@@ -481,13 +589,16 @@ snow season counts its days over the orbit. The pack is stepped through the
 twelve steps with Bartolini et al.'s equations (the logistic spread of
 daily temperature within a step), c = 0.22 mm °C⁻² day⁻¹ and σ = 3 °C
 (their regional calibration, decided by the user on 2026-12-03 over the
-reference case's 0.7), over a two-year spin-up. A step counts as under snow for
-its whole length while a pack remains at its end; when the pack melts out
+reference case's 0.7), over a two-year spin-up. The pack loses its
+melt plus its sublimation in a step (study 50 § 2.5, "Snow that turns to
+vapour" above), at most the pack. A step counts as under snow for
+its whole length while a pack remains at its end; when the pack empties
 within it, for the share min(1, (pack at its start + its snowfall) / its
-potential melt) (the page's rule, a definition).
+loss), the loss being its potential melt plus its sublimation, and 0
+when the sublimation is unbounded (the page's rule, a definition).
 Only water snow is counted, so a world without a water cycle has no
-snow layer. A cell whose pack never melts out is
-not seasonal snow: its material is ice. Ohmura et al. (1992)'s
+snow layer. A cell whose pack is never emptied by melt and sublimation
+is not seasonal snow: its material is ice. Ohmura et al. (1992)'s
 equilibrium line is the check of where that ice begins, not a second
 rule. CO₂ frost, as on Mars, waits for #818.
 
@@ -495,7 +606,8 @@ rule. CO₂ frost, as on Mars, waits for #818.
 
 The map stores one material per cell, the dominant one:
 
-- **ice** where the snowpack never melts out;
+- **ice** where the snowpack is never emptied by its melt and its
+  sublimation (world engine 12);
 - **rock** where lava renewed the ground more recently than 0.75 Gyr,
   Venus's mean surface age, a calibration (no source gives one). The
   share of the surface that is young lava comes from the planet and is
@@ -575,6 +687,21 @@ nothing changes.
 - **Moss counts on one side.** The land cover behind $f_w$ counts moss
   and lichen as vegetation; CAVM's cover is vascular plants. The fit
   keeps only cells too warm for that to matter.
+- **Sublimation in still, dry air.** The table has no wind and no
+  diurnal cycle, which make a real pack lose more, and a dry far field,
+  which makes it lose more than a real pack near the frost point (about
+  a fifth at 210 K on Mars, and a loss near 198 K where real ice is in
+  balance; study 50 § 2.5). So a cold dry world's ice share is bounded
+  neither way.
+- **Sublimation outside its data.** Burgess's H₂O-N₂ fit covers 150 to
+  2000 K and his H₂O-CO₂ fit 250 to 2000 K; the table reaches −150 °C
+  (123 K), so both are extrapolated below them. Neufeld et al.'s
+  collision integral is fitted for 0.3 ≤ T\* ≤ 100 and used beyond it
+  (NH₃ at 123 K has T\* ≈ 0.22). Below about 10 Pa the mean free path
+  nears the boundary layer's scale and the continuum laws fail; above a
+  few tens of bars the gases are dense and the dilute-gas viscosity and
+  diffusivity no longer hold. The table uses the laws there as they
+  are.
 - **Earth's present.** $f_w$ is fitted on today's vegetation, under
   1970-2000 climate normals, with some farmland left in.
 
@@ -594,6 +721,7 @@ Earth's, with no tolerance:
 
 ## Sources
 
+- [Wiki study 50: surface layers of the map](https://github.com/cyboooooorg/map-generator/wiki/50-surface-layers).
 - Aschonitis, V., et al. (2022). *Earth System Science Data* 14, 163.
   [Article](https://essd.copernicus.org/articles/14/163/2022/essd-14-163-2022.html).
 - Bamber, J. L., et al. (2018), as cited on a page of Cambridge Core.
@@ -607,19 +735,34 @@ Earth's, with no tolerance:
   [PDF](https://hess.copernicus.org/articles/15/1661/2011/hess-15-1661-2011.pdf).
 - Berdugo, M., et al. (2020). *Science*.
   [doi:10.1126/science.aay5958](https://doi.org/10.1126/science.aay5958).
+- Blanc, A. (1908). *Journal de Physique Théorique et Appliquée* 7,
+  825.
 - Buchhorn, M., et al. (2020). Copernicus Global Land Service: Land
   Cover 100m: collection 3: epoch 2019: Globe, V3.0.1.
   [doi:10.5281/zenodo.3939050](https://doi.org/10.5281/zenodo.3939050).
+- Burgess, D. R. (2024). NIST Technical Note 2279.
+  [doi:10.6028/NIST.TN.2279](https://doi.org/10.6028/NIST.TN.2279).
+- Chittenden, J. D., et al. (2008). *Icarus* 196, 477.
 - Dixon, J. L., von Blanckenburg, F. (2012). *Comptes Rendus
   Geoscience* 344, 597.
   [doi:10.1016/j.crte.2012.10.012](https://doi.org/10.1016/j.crte.2012.10.012).
+- Douglas, T. A., Mellon, M. T. (2019). *Nature Communications* 10,
+  1716. [Article](https://pmc.ncbi.nlm.nih.gov/articles/PMC6461685).
 - Fassett, C. I., et al. Conference poster on the depth to bedrock on
   Mars, not peer reviewed.
   [NTRS PDF](https://ntrs.nasa.gov/api/citations/20170012357/downloads/20170012357.pdf).
+- Fenghour, A., Wakeham, W. A., Vesovic, V. (1998). *Journal of
+  Physical and Chemical Reference Data* 27, 31.
+  [doi:10.1063/1.556013](https://doi.org/10.1063/1.556013).
 - Fick, S. E., Hijmans, R. J. (2017). *International Journal of
   Climatology*. [doi:10.1002/joc.5086](https://doi.org/10.1002/joc.5086).
+- Fuller, E. N., Schettler, P. D., Giddings, J. C. (1966). *Industrial
+  & Engineering Chemistry* 58(5), 18.
+- Hellmann, R. (2019). *Fluid Phase Equilibria* 485, 251.
+  [doi:10.1016/j.fluid.2018.11.033](https://doi.org/10.1016/j.fluid.2018.11.033).
 - Huybers, K., Rupper, S., Roe, G. H. (2015). *Climate Dynamics*.
   [PDF](https://earthweb.ess.washington.edu/roe/GerardWeb/Publications_files/HuybersRupperRoe_Lakes_ClimDyn15.pdf).
+- Ingersoll, A. P. (1970). *Science* 168, 972.
 - Joulaud, et al. Regolith thickness across the Borealis Planitia
   region of Mercury, CRPG.
   [Page](https://crpg.univ-lorraine.fr/regolith-thickness-across-the-borealis-planitia-region-of-mercury/).
@@ -634,6 +777,9 @@ Earth's, with no tolerance:
   [Excerpt](https://assets.cambridge.org/97811084/20884/excerpt/9781108420884_excerpt.pdf).
 - Lancaster, N., Helm, P. (2000). *Earth Surface Processes and
   Landforms*. [USGS record](https://pubs.usgs.gov/publication/70022901).
+- Lemmon, E. W., Jacobsen, R. T. (2004). *International Journal of
+  Thermophysics* 25, 21.
+  [doi:10.1023/B:IJOT.0000022327.04529.f3](https://doi.org/10.1023/B:IJOT.0000022327.04529.f3).
 - Loeb, N. G., et al. (2018). *Journal of Climate* 31, 895.
   [doi:10.1175/JCLI-D-17-0208.1](https://doi.org/10.1175/JCLI-D-17-0208.1).
   Data: CERES EBAF-TOA Ed4.2.1,
@@ -644,12 +790,15 @@ Earth's, with no tolerance:
   [PDF](https://pubs.usgs.gov/of/2007/1088/pdf/of07-1088_508.pdf).
 - Morris, J. L., et al. (2018). *PNAS* 115, E2274.
   [doi:10.1073/pnas.1719588115](https://doi.org/10.1073/pnas.1719588115).
+- Naar, J., et al. (2023). SF2A 2023, 387.
 - Neely, A. B., DiBiase, R. A., et al. "Bedrock fracture density
   controls on hillslope erodibility in steep, rocky landscapes".
   Preprint. [NSF PAR](https://par.nsf.gov/servlets/purl/10133074).
 - Ohmura, A., Kasser, P., Funk, M. (1992). "Climate at the equilibrium
   line of glaciers". *Journal of Glaciology* 38(130), 397.
   [PDF](https://www.cambridge.org/core/services/aop-cambridge-core/content/view/8DCF1C24E32A6781CC365853535CD16F/S0022143000002276a.pdf/climate-at-the-equilibrium-line-of-glaciers.pdf).
+- Poling, B. E., Prausnitz, J. M., O'Connell, J. P. (2001). *The
+  Properties of Gases and Liquids*, 5th ed. McGraw-Hill.
 - Robinson, D. A. (1993). *Annals of Glaciology* 17.
   [PDF](https://climate.rutgers.edu/stateclim_v1/robinson_pubs/refereed/Robinson_1993_hemispheric.pdf).
 - Rodriguez-Caballero, E., et al. (2018). *Nature Geoscience* 11, 185.
@@ -660,11 +809,17 @@ Earth's, with no tolerance:
   [doi:10.1594/PANGAEA.913152](https://doi.org/10.1594/PANGAEA.913152).
 - Sankaran, M., et al. (2005). *Nature* 438, 846.
   [PDF](https://researchspace.csir.co.za/bitstream/handle/10204/2072/sankaran_2005.pdf).
+- Schorghofer, N. (2020). *The Astrophysical Journal* 890, 49.
+  [doi:10.3847/1538-4357/ab612f](https://doi.org/10.3847/1538-4357/ab612f).
 - Siler, N., Roe, G. H., Armour, K. C., Feldl, N. (2018). *Climate
   Dynamics* 52, 3983.
   [doi:10.1007/s00382-018-4359-0](https://doi.org/10.1007/s00382-018-4359-0).
+- Smith, M. D. (2002). *Journal of Geophysical Research* 107(E11).
+- Stockert, F., Euskirchen, E. S., Stuefer, S. L. (2025). *The
+  Cryosphere* 19, 1739.
 - Strother, P. K., et al. (2011). *Nature* 473, 505.
   [doi:10.1038/nature09943](https://doi.org/10.1038/nature09943).
+- Svehla, R. A. (1962). NASA Technical Report R-132.
 - Thornthwaite, C. W. (1948). *Geographical Review* 38, 55.
   [doi:10.2307/210739](https://doi.org/10.2307/210739); not read.
 - Thornthwaite, C. W., Mather, J. R. (1957). *Publications in
@@ -673,11 +828,12 @@ Earth's, with no tolerance:
   [PDF](https://www.geobotany.uaf.edu/library/pubs/WalkerDA2005_jvs16_267.pdf).
 - Wang, J., et al. (2018). *Nature Geoscience* 11, 926.
   [PMC6267997](https://pmc.ncbi.nlm.nih.gov/articles/PMC6267997/).
+- Wilke, C. R. (1950). *Journal of Chemical Physics* 18, 517.
+  [doi:10.1063/1.1747673](https://doi.org/10.1063/1.1747673).
 - Willmott, C. J., Rowe, C. M., Mintz, Y. (1985). *Journal of
   Climatology* 5, 589.
   [doi:10.1002/joc.3370050602](https://doi.org/10.1002/joc.3370050602);
   read in the 1984 manuscript, NASA-CR-173289.
-- [Wiki study 50: surface layers of the map](https://github.com/cyboooooorg/map-generator/wiki/50-surface-layers).
 
 ## See also
 
