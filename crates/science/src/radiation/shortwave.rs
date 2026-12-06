@@ -771,15 +771,15 @@ pub(crate) struct Air<'a> {
     pub(crate) mu0: f64,
 }
 
-/// Ozone's column in each of `pieces` of `levels`, molecules per cm²:
-/// the mean of its two levels' ozone per unit `ln p`
+/// Ozone's column in each of `pieces` of `levels`, molecules per cm²
+/// ([`OzoneColumns`]): the mean of its two levels' ozone per unit `ln p`
 /// ([`Level::molecules_per_ln_p`]) times its span. The top piece also
 /// holds the rest of the air's column ([`Levels::ozone_cm2`]), the ozone
 /// above the top level, as it holds the air's mass above it. Where the
 /// air's column is less than the levels lay out (the trapezoid's error,
 /// or a column given with the levels), every piece is scaled down by the
 /// same share. Either way the pieces hold the whole column.
-fn ozone_columns(levels: &Levels, pieces: &[Piece]) -> Vec<f64> {
+fn ozone_columns(levels: &Levels, pieces: &[Piece]) -> OzoneColumns {
     let per_ln_p: Vec<f64> = levels
         .levels
         .iter()
@@ -791,16 +791,58 @@ fn ozone_columns(levels: &Levels, pieces: &[Piece]) -> Vec<f64> {
         .collect();
     let laid: f64 = out.iter().sum();
     let whole = levels.ozone_cm2.max(0.0);
-    if whole >= laid {
-        if let Some(top) = out.first_mut() {
-            *top += whole - laid;
-        }
+    let (above_top, share) = if whole >= laid {
+        (whole - laid, 1.0)
     } else {
-        let share = whole / laid;
-        out.iter_mut().for_each(|c| *c *= share);
+        (0.0, whole / laid)
+    };
+    if let Some(top) = out.first_mut() {
+        *top += above_top;
     }
-    out
+    out.iter_mut().for_each(|c| *c *= share);
+    let top_per_ln_p = per_ln_p.last().copied().unwrap_or(0.0);
+    OzoneColumns {
+        pieces: out,
+        share,
+        above_top_span: if top_per_ln_p > 0.0 {
+            above_top / top_per_ln_p
+        } else {
+            0.0
+        },
+    }
 }
+
+/// The ozone of each piece ([`ozone_columns`]): the column its
+/// cross-sections take, and what ozone's lines, integrated between the
+/// levels ([`piece_depth_fast`]), need to take the same column.
+struct OzoneColumns {
+    /// Each piece's ozone, molecules per cm², from the top down.
+    pieces: Vec<f64>,
+    /// The share of what the levels lay out every piece keeps (1 unless
+    /// the air's column is less).
+    share: f64,
+    /// The ozone above the top level, in spans of `ln p` of the top
+    /// level's ozone, which the top piece holds (0 when the top level
+    /// holds none).
+    above_top_span: f64,
+}
+
+impl OzoneColumns {
+    /// Ozone's line depths `depths` of the pieces, from the top down, as
+    /// the levels lay them, brought to the column the cross-sections
+    /// take: each kept at [`Self::share`], and the top piece given the
+    /// ozone above the top level at the top level's rate `top_rate` (its
+    /// depth per unit `ln p`).
+    fn hold(&self, depths: &mut [f64], top_rate: f32) {
+        depths.iter_mut().for_each(|d| *d *= self.share);
+        if let Some(top) = depths.first_mut() {
+            *top += f64::from(top_rate) * self.above_top_span;
+        }
+    }
+}
+
+/// Definition: the index of ozone in [`LINE_GASES`], its last gas.
+const OZONE_LINES: usize = LINE_GAS_COUNT - 1;
 
 /// The light's paths through an air ([`Air`]), whatever the ground and
 /// the clouds under it: for each band and each pair of g-points, its
@@ -900,7 +942,7 @@ fn walk(air: &Air, bands: &[(f64, f64)], walker: &mut impl Walker) -> Vec<f64> {
             continue;
         }
         let (ozone, lines) = gases.split_first_mut().expect("ozone's points");
-        ozone.ozone(i, &ozone_cm2, temperatures.as_deref());
+        ozone.ozone(i, &ozone_cm2.pieces, temperatures.as_deref());
         if i < first_absorbed {
             for (wo, d_o) in ozone.points() {
                 emit(weight * wo, &|k| d_o[k], scale);
@@ -919,6 +961,12 @@ fn walk(air: &Air, bands: &[(f64, f64)], walker: &mut impl Walker) -> Vec<f64> {
                     points.depth[g][k] = piece_depth_fast(piece, lower[at], upper[at]);
                 }
             }
+        }
+        // Ozone's lines take the column its cross-sections take, the
+        // ozone above the top level in the top piece.
+        let top = &absorption[absorption.len() - 1].lines[OZONE_LINES];
+        for (g, depths) in lines[OZONE_LINES].depth.iter_mut().enumerate() {
+            ozone_cm2.hold(depths, top[bin * table.g() + g]);
         }
         for points in lines.iter_mut() {
             points.merge(&table.weights);

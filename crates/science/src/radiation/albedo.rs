@@ -60,7 +60,9 @@ pub(crate) mod tests;
 /// 0.317; 0.322 gives 0.29248, 0.323 0.29292 and 0.324 0.29336, a fit
 /// of 0.3232, kept 0.323; decided by the user on 2026-12-06. Measured
 /// again on the shortwave table's nine g-points (same day): 0.29248,
-/// 0.29292 and 0.29337, the same fit.
+/// 0.29292 and 0.29337, the same fit. Once ozone's lines took the ozone
+/// above the column's top level (same day), Earth went from 0.2929247 to
+/// 0.2929210 under 0.323: the same fit.
 ///
 /// Refitted with ozone's shortwave (issues #653 and #705, Wiki study 34),
 /// over the climate's own ground rather than CERES's clear-sky surface,

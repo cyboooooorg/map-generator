@@ -1128,19 +1128,23 @@ diffuse streams.
   on Earth), a step the climate's root finders would meet. The water
   clouds' share is a cover times an albedo: most of what it passes is the
   clear sky's, still a beam.
-- *Ozone in every layer:* the ozone lies in the layers of the column,
-  each piece taking its share of the molecules of the air's ozone
-  profile, rather than above the air as one pure absorber. Each piece's
-  column is the mean of its two levels' ozone times its span; the top
-  piece also takes what lies above the top level, so that the pieces add
-  up to the whole column. Where the air's column is less than the
-  levels lay out (the trapezoid's own error), every piece is scaled down
-  by the same share instead. Its cross-sections are those of 223 K in every
-  layer for the albedo (`OZONE_LAYER_K`); under an upper profile each
-  piece takes its own temperature, the mean of its two levels' (the top
-  piece its lower level's), interpolated in the table's eleven
-  temperatures and held at 193 and 293 K outside them (#852). They are
-  merged with the CO₂ and the water under the same overlap as the
+- *Ozone in every layer:* the ozone lies in the layers of the column, each
+  piece taking its share of the molecules of the air's ozone profile,
+  rather than above the air as one pure absorber. Each piece's column is
+  the mean of its two levels' ozone times its span; the top piece also
+  takes what lies above the top level, so that the pieces add up to the
+  whole column. Ozone's lines in the shortwave table (#955), integrated
+  between the levels, take the same column: the top piece adds the ozone
+  above the top level at the top level's rate (`OzoneColumns::hold`;
+  Earth's shortwave column stops at 1 % of the surface pressure, above
+  which lies a large share of its ozone). Where the air's column is less
+  than the levels lay out (the trapezoid's own error), every piece is
+  scaled down by the same share instead. Its cross-sections are those of
+  223 K in every layer for the albedo (`OZONE_LAYER_K`); under an upper
+  profile each piece takes its own temperature, the mean of its two
+  levels' (the top piece its lower level's), interpolated in the table's
+  eleven temperatures and held at 193 and 293 K outside them (#852). They
+  are merged with the CO₂ and the water under the same overlap as the
   gases'. Ozone at the top of the air alone would have heated the
   stratosphere's levels as if they sat under all of it.
 - *The fluxes at every level* (`Paths::fluxes`): the same layers, paths

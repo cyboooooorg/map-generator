@@ -276,11 +276,67 @@ fn the_ozone_in_the_layers_is_the_column() {
     )
     .expect("Earth's air makes a column");
     let (pieces, _) = pieces(&column);
-    let columns = ozone_columns(&column, &pieces);
+    let columns = ozone_columns(&column, &pieces).pieces;
     assert!(columns.iter().all(|c| *c >= 0.0), "{columns:?}");
     let whole = molecules_per_cm2(ozone);
     let sum: f64 = columns.iter().sum();
     assert!((sum / whole - 1.0).abs() < 1e-6, "{sum} against {whole}");
+}
+
+/// Definition: a cross-section, cm² per molecule, the same at every
+/// level, for [`ozone_lines_take_the_ozone_above_the_top`]: a test value,
+/// not data (any positive value gives the same shares).
+const TEST_CROSS_SECTION_CM2: f64 = 1e-21;
+
+/// Ozone's lines, integrated between the levels ([`piece_depth_fast`]),
+/// take the column the cross-sections take ([`OzoneColumns::hold`]): the
+/// top piece gains the ozone above the top level times the top level's
+/// cross-section (on Earth's shortwave column, which stops at 1 % of the
+/// surface pressure, the ozone above holds a large share of the column),
+/// and the pieces then hold the whole column at the levels' cross-section.
+#[test]
+fn ozone_lines_take_the_ozone_above_the_top() {
+    let air = PartialPressures {
+        h2o: RELATIVE_HUMIDITY * vapour_saturation_bar(EARTH_SURFACE_K),
+        ..EARTH_AIR
+    };
+    let column = levels(
+        &air,
+        EARTH_SURFACE_K,
+        STANDARD_GRAVITY.0,
+        EARTH_OZONE_COLUMN,
+        Profile::SHORTWAVE,
+    )
+    .expect("Earth's air makes a column");
+    let (pieces, _) = pieces(&column);
+    let ozone = ozone_columns(&column, &pieces);
+    let sigma = TEST_CROSS_SECTION_CM2;
+    let rate: Vec<f32> = column
+        .levels
+        .iter()
+        .map(|level| (level.molecules_per_ln_p(level.ozone_bar) / CM2_PER_M2 * sigma) as f32)
+        .collect();
+    let mut depths: Vec<f64> = pieces
+        .iter()
+        .map(|p| piece_depth_fast(p, rate[p.lower], rate[p.lower + 1]))
+        .collect();
+    let between: f64 = depths.iter().sum();
+    ozone.hold(&mut depths, *rate.last().expect("a top level"));
+    let held: f64 = depths.iter().sum();
+    let whole = molecules_per_cm2(EARTH_OZONE_COLUMN);
+    let laid: f64 = pieces
+        .iter()
+        .map(|p| 0.5 * f64::from(rate[p.lower] + rate[p.lower + 1]) * p.span)
+        .sum::<f64>()
+        / sigma;
+    let above = whole - laid;
+    assert!(above > 0.1 * whole, "{above} of {whole}");
+    assert!(
+        ((held - between) / (sigma * above) - 1.0).abs() < 1e-5,
+        "{held} - {between} against {}",
+        sigma * above
+    );
+    assert!((held / (sigma * whole) - 1.0).abs() < 0.05, "{held}");
 }
 
 /// When the air's column ([`Levels::ozone_cm2`]) is less than what its
@@ -317,7 +373,7 @@ fn a_thinner_column_scales_the_pieces_down() {
     let in_levels: f64 = laid.iter().sum();
     for share in [0.5, 0.0] {
         column.ozone_cm2 = share * in_levels;
-        let columns = ozone_columns(&column, &pieces);
+        let columns = ozone_columns(&column, &pieces).pieces;
         for (c, l) in columns.iter().zip(&laid) {
             assert!(
                 (c - share * l).abs() <= 1e-12 * l,

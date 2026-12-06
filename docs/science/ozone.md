@@ -275,7 +275,9 @@ surface albedo raised to reproduce Earth.
   infrared (`OzoneProfile`, below): each piece of the column holds the
   mean of its two levels' ozone per unit $\ln p$ times its span, and the
   top piece also what lies above the top level, so that the pieces hold
-  the whole column (where the levels lay out more than the column, the
+  the whole column; ozone's lines take the same column, the ozone above
+  the top level at the top level's rate (#955, `OzoneColumns::hold`)
+  (where the levels lay out more than the column, the
   trapezoid's error, every piece is scaled down by the same share). In
   each band, each g-point `g` of the cross-sections at the piece's
   temperature (223 K without an upper profile) gives each
