@@ -495,9 +495,10 @@ O₂'s bands. The order of the radiation studies' pull requests is 33, 35,
   "The column's stratosphere") found that an ozone-heated stratosphere in
   radiative equilibrium takes 8.00 W/m², and sends out less, not more:
   the clear sky's gap with CERES is not the stratosphere's heat.
-- **O₂ bands outside the table.** `shortwave.bin` starts at 0.7 µm
-  (14 364 cm⁻¹): the A band and the 1.27 µm band fall inside it, the B
-  and γ bands and the visible collision pairs do not.
+- **O₂ bands.** `shortwave.bin` starts at 0.6 µm (16 872 cm⁻¹) since
+  #955: the A, B, γ and 1.27 µm bands and the collision pairs past
+  5000 cm⁻¹ are in it ([radiative-transfer.md](radiative-transfer.md#oxygen-methane-and-ozones-lines-in-the-shortwave-955)). The Chappuis band
+  (#989) and the light past 5 µm (#988) are not.
 - **No background aerosol (a departure, decided 2026-11-25).** Earth's
   aerosols reflect 5.9 W/m² and absorb 4.8 under clear skies (Kim &
   Ramanathan 2008), but no source gives a background aerosol for a

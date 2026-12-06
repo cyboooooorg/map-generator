@@ -3801,7 +3801,8 @@ The root was found and converged; the column it read was extrapolated:
 **Options** (numbers from the study's probes on the rounded inputs of
 the table, which reproduce the pinned surfaces within 3 K; the
 "near infrared" options sum the shortwave table's bins, 5000 to
-14 364 cm⁻¹, in a non-scattering two-stream emission, and treat the
+14 364 cm⁻¹ (the table then stopped at 0.7 µm; it reaches 0.6 µm, 16 872 cm⁻¹,
+since #955), in a non-scattering two-stream emission, and treat the
 light past 0.7 µm either as closed or as escaping through Rayleigh
 scattering alone, `1/(1 + 0.83 τ_R)`; all in K):
 
@@ -3821,7 +3822,7 @@ scattering alone, `1/(1 + 0.83 τ_R)`; all in K):
   impossible values only.
 - **B. Open the near infrared.** Sum the column past 5000 cm⁻¹ on the
   shortwave table's bins (`shortwave.bin`: the same HITRAN2024 lines of
-  water and CO₂ and MT_CKD 4.3's continua, to 14 364 cm⁻¹), and give
+  water and CO₂ and MT_CKD 4.3's continua, to 14 364 cm⁻¹ when the study was done, 16 872 cm⁻¹ since #955), and give
   the visible its Rayleigh scattering (`rayleigh.rs`). Sourced from
   data the crate holds; it roughly halves the hot surfaces but leaves
   them at about 1950 to 10 900 K, and the visible's treatment moves
@@ -3867,15 +3868,15 @@ volatiles' question (E) a comment on #685.
 
 - **B, the column past 5000 cm⁻¹** (`science::radiation::column`, its
   module `beyond`). The tail band no longer copies the last bin. From
-  5000 to 14 364 cm⁻¹ the column sums the shortwave table's bins, up
+  5000 to 16 872 cm⁻¹ (14 364 before #955) the column sums the shortwave table's bins, up
   to 79 near-infrared parts (78 bins above 5000 cm⁻¹ and the one that
   straddles it, counted from 5000 cm⁻¹ only): CO₂'s
-  and water's lines, eight g-points each overlapped at random, and
+  and water's lines, nine g-points each overlapped at random (the other gases of the table too since #955), and
   MT_CKD 4.3's continua with the CO₂–CO₂ pairs, emitting and absorbing
   layer by layer as in the longwave bins (log-mean depths, the uniform
   air above the top, the diffusivity 1.66), without scattering. Past
-  0.7 µm the air only scatters: in each of the star's 93 bands from 0.2
-  to 0.7 µm the ground's Planck flux leaves through
+  0.6 µm (0.7 µm before #955) the air only scatters: in each of the star's bands from 0.2
+  to 0.6 µm the ground's Planck flux leaves through
   `T = 1/(1 + (D/2) τ_R)`, `τ_R = τ_R(550 nm) (550 nm/λ)⁴` of the
   column's surface air (Meador & Weaver 1980's conservative two-stream
   layer, as the shortwave takes it), the light past 0.2 µm with the
@@ -3941,7 +3942,7 @@ now under 4300 K (3701.8 K), so no tier-2 reference body carries
   0.273 232, 0.480 877 and 0.737 818 at 1000, 1500, 2000 and 3000 K,
   within 5e-5 (the table strays from Planck's law with CODATA 2018's
   `c₂` by up to 2.9e-5), and `σT⁴` in all within 1e-5;
-- past 0.7 µm 10 bar of N₂ at 3000 K lets the ground's light out by the
+- past 0.6 µm 10 bar of N₂ at 3000 K lets the ground's light out by the
   conservative two-stream transmission band by band, within
   `NEGLIGIBLE` of `σT⁴`;
 - under 260 bar of steam (capped at 70 bar) at 2300 and 3000 K the
@@ -6055,7 +6056,7 @@ another paper, from memory) is said where it is used.
 - Meador and Weaver 1980, *J. Atmos. Sci.* 37, 630,
   doi:10.1175/1520-0469(1980)037<0630:TSATRT>2.0.CO;2, the two-stream
   layer whose conservative limit lets the ground's light out past
-  0.7 µm.
+  0.6 µm.
 - Menou 2015, *Earth Planet. Sci. Lett.* 429, 20,
   doi:10.1016/j.epsl.2015.07.046, climate stability of habitable
   Earth-like planets (cited for the departure of #729 and the thaw
