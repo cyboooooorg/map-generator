@@ -131,7 +131,7 @@ To build the shortwave table:
 cargo run --release -j 4 -p opacity-table -- --shortwave
 ```
 
-It writes `crates/science/data/shortwave.bin` in about eight minutes on
+It writes `crates/science/data/shortwave.bin` in about nine minutes on
 four threads; the albedo tests of `science` check it. Beside the line
 sets it bins O₂–O₂ and O₂–N₂ (`O2-O2_2024.cia`, `O2-N2_2024.cia`) on
 the table's bins at every 10 K from 70 to 400 K, as `pairs-cia.tsv`

@@ -67,6 +67,14 @@ with the same edges:
   it that 100 bar's pressure shift brings inside the cutoff were
   missing from it.
 
+It was rebuilt again on 2026-12-06 on the same branch and the same
+downloads with ten g-points instead of eight (see
+[Shortwave table](#shortwave-table)) and compared with the eight-point
+build (SHA-256 `3a3d34da…` below): the g-points of the intervals both
+share (0-0.3, 0.3-0.6, 0.6-0.8, 0.8-0.9, 0.9-0.96 and 0.998-1) equal
+the old ones code for code in every set, and the continua and the
+pairs are byte for byte the same.
+
 Before 2026-11-27 the tables were copied byte for byte from the tag
 `legacy-final`. The
 generator is `tools/opacity-table`, at the commit `ef6ef794` of 2026-11-19
@@ -83,7 +91,8 @@ SHA-256 of the files:
 | `opacity-halved.bin` (2026-11-27, eight sets) | `52f1b627feccca549ab4f9114116cc58f13437b0c8f01894054cd7b57774bd66` |
 | `opacity.bin` (`legacy-final`, four sets, the reference) | `d5645512b269292e752745056643c0a4faf1e4dd658cb0ddc8c141cdaaee2ae7` |
 | `opacity-halved.bin` (`legacy-final`, four sets) | `497afef8d6b3fce2b45a73449a766d3958f915de476a1ee3c69ad4644efc6ab1` |
-| `shortwave.bin` (2026-12-05, eight sets, `MGSWCK02`) | `3a3d34daf94e5055536022384aa0a80b55ad560873ed271c97b9872705665757` |
+| `shortwave.bin` (2026-12-06, eight sets, ten g-points, `MGSWCK02`) | `078043fb14b8cb9e95731f03c360797ea79e1a64976477fe26ab88f252e0eef9` |
+| `shortwave.bin` (2026-12-05, eight sets, eight g-points, `MGSWCK02`) | `3a3d34daf94e5055536022384aa0a80b55ad560873ed271c97b9872705665757` |
 | `shortwave.bin` (2026-11-19, four sets, `MGSWCK01`, the reference) | `de6ffe0a5069fc6fcbde77badace9377b40095c3352d3ba385b4aea12b1c2380` |
 
 The line lists cannot be fetched again identically: HITRAN serves its
@@ -330,7 +339,10 @@ Partition sums: `q36.txt`
   mean coefficient of its interval, with the interval's width as its
   weight. On synthetic bands this reproduces the line-by-line mean
   transmission within 0.02 for paths from 1e-4 to 1e2 kg/m² (the builder's
-  test).
+  test). The shortwave table splits at ten intervals instead,
+  0, 0.3, 0.6, 0.8, 0.9, 0.96, 0.98, 0.99, 0.995, 0.998, 1 (see
+  [Shortwave table](#shortwave-table)); each file records its own edges
+  and the science crate reads them.
 - **Units.** m²/kg of the gas at natural isotopic abundance (molar masses
   18.015, 44.009, 16.043, 47.997, 44.013 and 31.998 g/mol for water,
   CO₂, methane, ozone, N₂O and O₂, IUPAC 2021 standard atomic weights,
@@ -474,7 +486,17 @@ kind of line lists, partition sums and line shapes as `opacity.bin`:
   bands when it loads it.
 - **Grid:** the same 15 pressures; 13 temperatures, 150, 175, 200, 225,
   250, 275, 300, 325, 350, 400, 500, 650 and 900 K, so that the eight
-  sets stay near 4 MB.
+  sets stay near 5 MB.
+- **g-points:** ten, split at `g` = 0, 0.3, 0.6, 0.8, 0.9, 0.96, 0.98,
+  0.99, 0.995, 0.998, 1: `opacity.bin`'s eight with 0.98 and 0.995 added
+  (issue #955, the user's decision of 2026-12-06). A numerical
+  resolution: through the eight intervals, methane's 3.08-3.85 µm band
+  (CKDMIP's LBLRTM spectra, Hogan & Matricardi 2020, median profile)
+  heated the 8-10 hPa layer 10.6 % more than line by line (2.4 % at
+  89-103 hPa); through the ten, 2.5 % and 1.6 %, where a converged
+  split (400 points) gives −2.3 % and −2.2 %, the correlated-k
+  method's own error. The table was built with eight before that day
+  (SHA-256 `3a3d34da…` below).
 - **Sets:** CO₂ broadened by air; water broadened by air; water
   broadened by itself; CO₂ broadened by itself; methane broadened by
   air; methane broadened by itself; O₂ broadened by air; ozone
@@ -551,10 +573,10 @@ Layout, little-endian, as `opacity.bin` but for these fields:
 | pair temperatures, K (70 to 400 every 10) | pair temperatures × f64 |
 | per pair (O₂–O₂, then O₂–N₂), per bin, the mean binary absorption coefficient at each pair temperature, cm⁵/molecule² | pairs × bins × pair temperatures × f64 |
 
-`shortwave.bin` is 4 063 404 bytes (159 bins × 8 g-points × 15
+`shortwave.bin` is 5 055 580 bytes (159 bins × 10 g-points × 15
 pressures × 13 temperatures × 8 sets, then the continua and the
-pairs' 86 776 bytes). The build takes about eight minutes on four
-threads.
+pairs' 86 776 bytes; 4 063 404 bytes with eight g-points). The build
+takes about nine minutes on four threads.
 
 ## Ozone cross-sections
 
