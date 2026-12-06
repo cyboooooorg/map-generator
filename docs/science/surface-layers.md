@@ -687,7 +687,10 @@ The map stores one material per cell, the dominant one:
 
 Ice has the first claim, then salt, then rock; a world with no water
 cycle has neither salt nor snow, and its ice is the land inside the
-climate's ice edge.
+edge of the climate's ice sheets: as far as its water reaches, at the
+coldest end of the profile, not the whole region under the ice line
+(world engine 15, #1018; "Where the reach puts the ice" in
+[planet-atmospheres.md](planet-atmospheres.md), study 60 of the Wiki).
 
 Soil and salt need liquid water at the surface. Below water's
 triple-point pressure, 611.657 Pa (IAPWS R10-06(2009), Table 1;

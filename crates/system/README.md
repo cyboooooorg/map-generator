@@ -124,8 +124,9 @@ Since engine 6 `state_of` publishes the surface's zonal climate
 with (`ZonalInputs`), then one seasonal solve
 (`science::energy_balance::seasonal::seasonal`) on the placement's orbit
 and spin, recorded as `planet.surface.zonal.{diffusion,longwave-slope,
-ice-edge,ice-share,profile}`. The trials' and the probes' solves never
-run the seasons.
+ice-edge,ice-sheet-edge,ice-share,profile}` (engine 37, #1018: the
+sheets as far as the water reaches, the profile's ice line for the sea
+ice). The trials' and the probes' solves never run the seasons.
 
 Since engine 32, the water records whether liquid water can stand at the
 surface, `Water::can_be_liquid` (`planet.water.can-be-liquid`, caused by
@@ -219,7 +220,8 @@ variant that carries a
 
 - `INPUTS_SCHEMA` versions the shape of the stored `Inputs`. The inputs
   are the only stored truth.
-- `ENGINE_VERSION` (36 since a CO₂ collapse solves its balances within
+- `ENGINE_VERSION` (37 since the water's ice sheets lie at the coldest
+  end, #1018; 36 since a CO₂ collapse solves its balances within
   0.001 K, #1023; each version and why it changed is listed on
   `ENGINE_VERSION` in `src/lib.rs`) is bumped whenever a timeline or a
   world could change for the same inputs; it invalidates the caches,

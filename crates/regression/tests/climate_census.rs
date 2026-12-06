@@ -8,10 +8,10 @@
 use regression::references;
 use science::constants::{DAY, JULIAN_YEAR_DAYS, ZERO_CELSIUS};
 use science::energy_balance::moisture::{evaporation_efficiency, evaporation_limit, latent_heat};
-use science::surface::{Material, SnowStep, Sublimation, snow_year, summer_warmth};
+use science::surface::{Material, SnowStep, Sublimation, ice_reach, snow_year, summer_warmth};
 use science::units::{Day, Kelvin, Metre, Pascal, Second};
 use system::ArchetypeId;
-use timeline::{BodyState, Code, Renewal, SEASON_STEPS, Timeline, ZONAL_BANDS};
+use timeline::{BodyState, Code, IceEdge, Renewal, SEASON_STEPS, Timeline, ZONAL_BANDS};
 use world::Values;
 use world::climate::{
     BAND_WIDTH, Forcing, band_of, band_value, coast_factors, halves, koppen, precipitation,
@@ -867,4 +867,78 @@ fn the_mars_like_snowfall_census() {
         done += 1;
     }
     assert!(done > 0, "no mars-like had a water cycle");
+}
+
+/// Definition: the default seeds of the ice reach census, those of study
+/// 60's probe.
+const DEFAULT_SEEDS: std::ops::RangeInclusive<u64> = 1..=60;
+
+/// The planets of the default system of `seed`, as `map-generator system
+/// --seed N` draws it.
+fn default_system(seed: u64) -> Vec<Timeline> {
+    use std::collections::BTreeMap;
+    use system::planet::Chain;
+    use system::{INPUTS_SCHEMA, Inputs, Request, SystemRequest, generate_with};
+    use timeline::Seed;
+
+    let inputs = Inputs {
+        schema: INPUTS_SCHEMA,
+        seed: Seed::new(seed),
+        present: None,
+        request: Request::System(SystemRequest {
+            host_mass: None,
+            metallicity: None,
+            archetypes: BTreeMap::new(),
+        }),
+    };
+    generate_with(&inputs, Chain).unwrap().timelines
+}
+
+/// #1018: where the water's ice lies (study 60 of the Wiki). For every
+/// planet with an ice edge among the Mars-like seeds and the default
+/// seeds: the profile's ice line, the edge of the ice sheets, their
+/// share and the water's reach. Asserted: the sheets never cover more
+/// than the reach. Printed otherwise.
+#[test]
+#[ignore = "heavy: draws the systems of twelve Mars-like and sixty default seeds"]
+fn the_ice_reach_census() {
+    let mut timelines: Vec<(String, Timeline)> = MARS_LIKE_SEEDS
+        .map(|seed| (format!("mars-like seed {seed}"), mars_like(seed)))
+        .collect();
+    for seed in DEFAULT_SEEDS {
+        for timeline in default_system(seed).into_iter().skip(1) {
+            timelines.push((format!("default seed {seed}"), timeline));
+        }
+    }
+    let mut done = 0;
+    for (label, timeline) in &timelines {
+        let BodyState::Planet(state) = timeline.keyframes[0].state() else {
+            continue;
+        };
+        let Some(surface) = state.surface.as_ref() else {
+            continue;
+        };
+        let Some(zonal) = surface.zonal.as_ref() else {
+            continue;
+        };
+        if matches!(zonal.ice_edge.value(), IceEdge::None)
+            && matches!(zonal.ice_sheet_edge.value(), IceEdge::None)
+        {
+            continue;
+        }
+        let radius = Metre::from(*state.bulk.radius.value());
+        let reach = ice_reach(*surface.water.inventory.value(), radius).get();
+        let share = zonal.ice_share.value().get();
+        println!(
+            "{label} {}: T {:.0} K, cycle {}, line {:?}, sheets {:?}, share {share:.4}, reach {reach:.4}",
+            timeline.body,
+            surface.climate.surface_temperature.value().0,
+            zonal.water.is_some(),
+            zonal.ice_edge.value(),
+            zonal.ice_sheet_edge.value(),
+        );
+        assert!(share <= reach + 1e-12, "{label} {}", timeline.body);
+        done += 1;
+    }
+    assert!(done > 0, "no planet with an ice edge");
 }

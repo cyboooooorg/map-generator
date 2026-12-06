@@ -23,6 +23,7 @@ use super::terrain::terrain;
 use crate::archetype;
 use crate::spin;
 use crate::{Placement, SystemError, Trial};
+use science::energy_balance::annual::AnnualIce;
 use science::energy_balance::insolation::Seasons;
 use science::energy_balance::moisture::{
     AVAILABLE_SHARE, TRANSFER_VELOCITY, WaterInputs, hadley_edge, ocean_transport, water_cycle,
@@ -370,7 +371,10 @@ fn zonal_of(
     let profile = seasonal(
         &inputs.annual,
         &annual_insolation(tilt),
-        &inputs.extent,
+        &AnnualIce {
+            sheets: inputs.extent,
+            line: inputs.line,
+        },
         &Seasons::new(tilt, e, Radian::from(*orbit.perihelion_longitude.value())),
         &fluxes,
         ground
@@ -401,7 +405,7 @@ fn zonal_of(
             let transport = ocean_transport(
                 &profile,
                 ocean,
-                inputs.extent.edge,
+                inputs.line,
                 Pascal::from(surface_pressure),
                 &inputs.air,
                 hadley.latitude,

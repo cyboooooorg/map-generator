@@ -1,5 +1,5 @@
 //! The annual-mean diffusive energy balance of a planet by latitude, with
-//! a step co-albedo at its ice edge: the anomaly of each Legendre mode
+//! a step co-albedo at the edge of its ice sheets: the anomaly of each Legendre mode
 //! about the global mean, the mean at which the edge sits at a latitude,
 //! the stable branch of edges and the edge at a given mean.
 //!
@@ -13,9 +13,10 @@
 //! ```
 //!
 //! for the even modes `n ≥ 2`; the global mean `T₀` does not depend on `D`
-//! (eq. 31) and is the solver's, given. The edge solves
-//! `T₀ + Σₙ Tₙ(x_s) Pₙ(x_s) = T_ice` (eq. 37 with the mean given instead
-//! of `Q`). Study 42 of the Wiki, § 1 and § 5; reader's page
+//! (eq. 31) and is the solver's, given. The line solves
+//! `T₀ + Σₙ Tₙ(s(x_s)) Pₙ(x_s) = T_ice` (eq. 37 with the mean given
+//! instead of `Q`), `s(x_s)` the sheets' edge under the line
+//! ([`Annual::reach`]; `x_s` itself with water enough, #1018). Study 42 of the Wiki, § 1 and § 5; reader's page
 //! `docs/science/energy-balance-climate.md`, "One equation, mode by mode"
 //! and "The ice line".
 
@@ -57,6 +58,10 @@ pub struct Annual {
     pub free: Fraction,
     /// Co-albedo under ice.
     pub ice: Fraction,
+    /// The share of the sphere its water's ice sheets can cover at most
+    /// (`surface::ice_reach`; 1 for a planet with water enough): the ice,
+    /// and so the step of the co-albedo, stops there (#1018).
+    pub reach: Fraction,
 }
 
 /// Where a planet's ice forms: polar caps (`|x| > x_s`), where the annual
@@ -77,7 +82,8 @@ pub enum Orientation {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Branch {
     /// The branch's coldest end, the lowest mean with partial ice: below
-    /// it the planet is white.
+    /// it the planet is white (as far as its water reaches; with little
+    /// water the line is global there, at `x_s = 0`).
     pub covered: (Fraction, Kelvin),
     /// The branch's warmest end, the highest mean with ice: above it the
     /// planet keeps none.
@@ -110,6 +116,19 @@ pub struct IceExtent {
     pub edge: Edge,
 }
 
+/// The ice of a planet whose water may not reach as far as its climate
+/// would ice ([`Annual::ice`]; #1018, study 60 of the Wiki).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct AnnualIce {
+    /// Its ice sheets: the extent of its balance as far as its water
+    /// reaches, at the coldest end of the profile.
+    pub sheets: IceExtent,
+    /// The profile's ice line: where the annual-mean profile under the
+    /// sheets crosses [`ICE_LINE_TEMPERATURE`]. The sheets' edge when the
+    /// water reaches as far as the extent.
+    pub line: Edge,
+}
+
 impl Annual {
     /// Where the ice forms under `ins`: at the coldest end of the
     /// ice-free profile, the poles ([`Orientation::Cap`]) or the equator
@@ -125,7 +144,8 @@ impl Annual {
     }
 
     /// The anomaly `Tₙ = Q Hₙ(x_s) / (n(n + 1) D + B)` of the even mode
-    /// `n` of the shape (2, 4 or 6, [`SHAPE_MODES`]) with the edge at `s`
+    /// `n` of the shape (2, 4 or 6, [`SHAPE_MODES`]) with the co-albedo's
+    /// edge (the sheets') at `s`
     /// (NCC81 eq. 28–30). With `D = 0` it is the local balance `Q Hₙ / B`.
     /// The forcing `Hₙ` is taken over one hemisphere and doubled, which
     /// holds for the modes symmetric about the equator only.
@@ -142,14 +162,16 @@ impl Annual {
         Kelvin(self.mode_at(n, s.get(), self.orientation(ins), ins))
     }
 
-    /// The anomaly of the profile at `x = sin φ` with the edge at `s`,
+    /// The anomaly of the profile at `x = sin φ` with the co-albedo's edge
+    /// (the sheets') at `s`,
     /// over [`SHAPE_MODES`]: `Σₙ Tₙ(x_s) Pₙ(x)`, of zero global mean.
     pub fn shape(&self, s: Fraction, x: f64, ins: &AnnualInsolation) -> Kelvin {
         Kelvin(self.anomaly(s.get(), x, self.orientation(ins), ins))
     }
 
-    /// `T₀(s)`: the global mean at which the edge sits at `s`, where the
-    /// profile crosses [`ICE_LINE_TEMPERATURE`] (NCC81 eq. 37).
+    /// `T₀(s)`: the global mean at which the ice line sits at `s`, where
+    /// the profile crosses [`ICE_LINE_TEMPERATURE`] (NCC81 eq. 37), the
+    /// co-albedo stepping at the sheets' edge under it ([`Annual::reach`]).
     pub fn mean_at(&self, s: Fraction, ins: &AnnualInsolation) -> Kelvin {
         Kelvin(self.mean_on(s.get(), self.orientation(ins), ins))
     }
@@ -158,9 +180,9 @@ impl Annual {
     /// branch rule, study 42 § 5): the edge is the root on the branch
     /// where the mean rises as the ice retreats (`dT₀/dx_s > 0` for caps,
     /// `< 0` for a belt), between the lowest and the highest `T₀`; the
-    /// other root, a large ice cover where the mean falls as the ice
-    /// retreats, is the unstable branch of every Budyko–Sellers model
-    /// (NCC81 § 2). `T₀` is scanned on [`BRANCH_GRID`] intervals of `x_s`
+    /// other root, when the water reaches past it, a large ice cover
+    /// where the mean falls as the ice retreats, is the unstable branch of
+    /// every Budyko–Sellers model (NCC81 § 2). `T₀` is scanned on [`BRANCH_GRID`] intervals of `x_s`
     /// and each turning point refined by bisection on the sign of its
     /// slope.
     pub fn branch(&self, ins: &AnnualInsolation) -> Branch {
@@ -187,9 +209,11 @@ impl Annual {
         }
     }
 
-    /// The ice at the global mean `mean`: the root of `T₀(x_s) = mean` on
-    /// the stable branch ([`Annual::branch`]), by bisection; ice
-    /// everywhere below the branch, none above it.
+    /// The ice sheets at the global mean `mean` ([`Annual::ice`]): the
+    /// line is the root of `T₀(x_s) = mean` on the stable branch
+    /// ([`Annual::branch`]), by bisection; ice everywhere below the
+    /// branch, none above it; the sheets are the line's extent as far as
+    /// the water reaches.
     ///
     /// Between the mean at which an ice-free planet starts to exist (its
     /// coldest line at the ice-line temperature with no ice) and the
@@ -202,45 +226,89 @@ impl Annual {
     /// 17 % being unstable: Rose, Cronin & Bitz 2017's small ice-belt
     /// instability).
     pub fn extent(&self, mean: Kelvin, ins: &AnnualInsolation) -> IceExtent {
+        self.ice(mean, ins).sheets
+    }
+
+    /// Its ice at `mean` under `ins`: the profile's ice line, found as
+    /// [`Annual::extent`] says, and the ice sheets under it, as far as its
+    /// water reaches ([`Annual::reach`]).
+    ///
+    /// Limited water is cold-trapped in the coldest regions (Leconte et
+    /// al. 2013, § 4; Turbet et al. 2016, § 3), which the annual-mean
+    /// temperature ranks first (Wordsworth et al. 2013, § 3.2.2): when
+    /// the line lies past the reach, the sheets are one region of area
+    /// `reach` at the colder end of the profile, caps `Cap(1 − reach)` or
+    /// a belt `Belt(reach)`, and the rest of the region under the line is
+    /// bare, cold ground. The co-albedo steps at the sheets' edge, not at
+    /// the line ([`Annual::mean_at`]), so the ice-albedo feedback stops
+    /// with the water: the branch, its turning points and the line all
+    /// follow from it. With water enough the sheets are the line's
+    /// extent, bit for bit.
+    pub fn ice(&self, mean: Kelvin, ins: &AnnualInsolation) -> AnnualIce {
         let branch = self.branch(ins);
-        let none = Fraction::new(0.0).unwrap_or_else(|| unreachable!());
-        let all = Fraction::new(1.0).unwrap_or_else(|| unreachable!());
-        if mean.0 < branch.covered.1.0 {
-            return IceExtent {
-                share: all,
-                sunlit: all,
-                edge: Edge::Global,
-            };
-        }
-        if mean.0 > branch.free.1.0 {
-            return IceExtent {
-                share: none,
-                sunlit: none,
-                edge: Edge::None,
-            };
-        }
         let orientation = branch.orientation;
-        let (mut cold, mut warm) = (branch.covered.0.get(), branch.free.0.get());
-        for _ in 0..HALVINGS {
-            let middle = 0.5 * (cold + warm);
-            if self.mean_on(middle, orientation, ins) < mean.0 {
-                cold = middle;
-            } else {
-                warm = middle;
+        let line = if mean.0 < branch.covered.1.0 {
+            Edge::Global
+        } else if mean.0 > branch.free.1.0 {
+            Edge::None
+        } else {
+            let (mut cold, mut warm) = (branch.covered.0.get(), branch.free.0.get());
+            for _ in 0..HALVINGS {
+                let middle = 0.5 * (cold + warm);
+                if self.mean_on(middle, orientation, ins) < mean.0 {
+                    cold = middle;
+                } else {
+                    warm = middle;
+                }
             }
+            let edge = 0.5 * (cold + warm);
+            match orientation {
+                Orientation::Cap => Edge::Cap(edge),
+                Orientation::Belt => Edge::Belt(edge),
+            }
+        };
+        AnnualIce {
+            sheets: self.sheets(line, orientation, ins),
+            line,
         }
-        let edge = 0.5 * (cold + warm);
+    }
+
+    /// The ice sheets under the ice line `line`: the region the line
+    /// encloses, cut to [`Annual::reach`] at its colder end, with the
+    /// exact moment of the annual light over it.
+    fn sheets(&self, line: Edge, orientation: Orientation, ins: &AnnualInsolation) -> IceExtent {
+        let uniform = |area: f64, edge| IceExtent {
+            share: share(area),
+            sunlit: share(area),
+            edge,
+        };
+        let x = match (line, orientation) {
+            (Edge::None, _) => return uniform(0.0, Edge::None),
+            (Edge::Global, _) if self.reach.get() >= 1.0 => return uniform(1.0, Edge::Global),
+            (Edge::Global, Orientation::Cap) => 0.0,
+            (Edge::Global, Orientation::Belt) => 1.0,
+            (Edge::Cap(x) | Edge::Belt(x), _) => x,
+        };
+        let s = self.sheet(x, orientation);
+        let (area, light, edge) = match orientation {
+            Orientation::Cap => (1.0 - s, ins.moment(0, s, 1.0), Edge::Cap(s)),
+            Orientation::Belt => (s, ins.moment(0, 0.0, s), Edge::Belt(s)),
+        };
+        IceExtent {
+            share: share(area),
+            sunlit: share(light),
+            edge: if area > 0.0 { edge } else { Edge::None },
+        }
+    }
+
+    /// The edge of the sheets under an ice line at `x`: the line itself,
+    /// or the edge of a region of area [`Annual::reach`] at the colder end
+    /// when the line lies past it.
+    fn sheet(&self, x: f64, orientation: Orientation) -> f64 {
+        let r = self.reach.get();
         match orientation {
-            Orientation::Cap => IceExtent {
-                share: share(1.0 - edge),
-                sunlit: share(ins.moment(0, edge, 1.0)),
-                edge: Edge::Cap(edge),
-            },
-            Orientation::Belt => IceExtent {
-                share: share(edge),
-                sunlit: share(ins.moment(0, 0.0, edge)),
-                edge: Edge::Belt(edge),
-            },
+            Orientation::Cap => x.max(1.0 - r),
+            Orientation::Belt => x.min(r),
         }
     }
 
@@ -283,9 +351,10 @@ impl Annual {
             .sum()
     }
 
-    /// `T₀(x_s)`, K.
+    /// `T₀(x_s)`, K: the mean at which the line sits at `edge`, the
+    /// co-albedo stepping at the sheets' edge ([`Annual::sheet`]).
     fn mean_on(&self, edge: f64, orientation: Orientation, ins: &AnnualInsolation) -> f64 {
-        ICE_LINE_TEMPERATURE.0 - self.anomaly(edge, edge, orientation, ins)
+        ICE_LINE_TEMPERATURE.0 - self.anomaly(self.sheet(edge, orientation), edge, orientation, ins)
     }
 }
 

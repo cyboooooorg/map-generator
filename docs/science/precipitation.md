@@ -1067,8 +1067,9 @@ annual mean edge temperature, with the 80 % of $h$) over $\beta$ times
 `SEAWATER_HEAT_CAPACITY`. On Earth $\gamma$ is 1.33 at the equator,
 1.21 at 16° and 1.10 at 23° (Held's estimate: about 1). $\beta$ is the
 share of the band edge's surface that is open sea: the ocean share
-where the edge is free of ice, 0 where it is ice-covered (Rose &
-Marshall's rule) or where the planet has no sea.
+where the edge is free of ice, 0 inside the profile's ice line (Rose &
+Marshall's rule; the line, not the sheets, since #1018) or where the
+planet has no sea.
 
 **Where it enters.** Only the available energy changes: per band and
 step, $A = s \cdot \text{absorbed} - \nabla\cdot F_O$, the divergence

@@ -43,6 +43,7 @@ fn climate(ice_edge: IceEdge) -> climate::Forcing {
     climate::Forcing {
         profile: SeasonalProfile::new(rows(), rows()).unwrap(),
         ice_edge,
+        ice_sheet_edge: ice_edge,
         lapse: 0.0,
         water: Some(water),
         air: Weights {
@@ -158,6 +159,28 @@ fn ice_wins_over_rock() {
         false,
         &vec![0.0; n],
     );
+    let m = material(&l);
+    assert!((0..n).filter(|&k| w.cold[k]).all(|k| m[k] == 1));
+    assert!(
+        (0..n)
+            .filter(|&k| w.sea[k] == 0 && !w.cold[k])
+            .all(|k| m[k] == 3)
+    );
+}
+
+#[test]
+fn without_a_water_cycle_the_land_ice_is_the_sheets() {
+    // #1018: a profile cold everywhere (a global ice line) over a water
+    // that reaches the caps only; the land ice is the sheets, not the
+    // line.
+    let w = world();
+    let n = w.sea.len();
+    let mut c = climate(IceEdge::Global);
+    c.ice_sheet_edge = IceEdge::Cap { x: 0.8 };
+    let l = try_run(&w, &forcing(true, 1.0), &c, false, &vec![0.0; n], |_, _| {
+        None
+    })
+    .unwrap();
     let m = material(&l);
     assert!((0..n).filter(|&k| w.cold[k]).all(|k| m[k] == 1));
     assert!(

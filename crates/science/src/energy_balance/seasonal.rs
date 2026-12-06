@@ -5,7 +5,7 @@
 //! Source: North, Cahalan & Coakley 1981 (*Rev. Geophys. Space Phys.* 19,
 //! 91; NCC81), § 3, eqs. 54–59: two columns per band coupled by `ν`, the
 //! zonal mean `f_L T_L + f_W T_W` (eq. 56). With the co-albedo held at the
-//! annual ice edge the problem is linear, and each Legendre mode `n` and
+//! annual edge of the ice sheets the problem is linear, and each Legendre mode `n` and
 //! harmonic `k` of the year responds as a damped slab (NCC81 eq. 58;
 //! Battisti's lecture notes, eqs. 34–36):
 //!
@@ -17,13 +17,13 @@
 //!
 //! NCC81's coupling `(ν / f)(T_L − T_W)` multiplied by each column's share
 //! `f`, so that a missing column is a limit, not a division by zero. The
-//! sea's capacity steps at the ice edge (ice-covered sea counts as land),
+//! sea's capacity steps at the ice line (ice-covered sea counts as land),
 //! so `C_W` is a Galerkin matrix over modes 0–6. A discrete Fourier
 //! transform over the equal-time season steps is exact for the discrete
 //! periodic problem. Study 42 of the Wiki, § 7–8; reader's page
 //! `docs/science/energy-balance-climate.md`, "The seasons".
 
-use super::annual::{Annual, Edge, IceExtent, Orientation, SHAPE_MODES};
+use super::annual::{Annual, AnnualIce, Edge, IceExtent, Orientation, SHAPE_MODES};
 use super::insolation::{
     AnnualInsolation, MODES, Seasons, daily_insolation, integrate, legendre, legendre_integral,
     legendre_slope,
@@ -212,9 +212,10 @@ impl Sunlight {
 }
 
 /// The seasonal land and sea profile of a planet. `annual` and `ins` are
-/// its annual balance and insolation, `extent` its annual ice (the
-/// co-albedo of every step, shared by both columns, and where the sea
-/// takes land's capacity), `seasons` its equal-time steps, `fluxes` the
+/// its annual balance and insolation, `ice` its annual ice: its sheets
+/// set the co-albedo of every step, shared by both columns, and the sea
+/// takes land's capacity inside its ice line, frozen where it is cold
+/// whatever the sheets (#1018); `seasons` its equal-time steps, `fluxes` the
 /// circular-orbit flux of each star at the planet, W m⁻² (`S₀/4` each,
 /// [`Seasons::distance_factor`] carrying the eccentricity), `ocean` the
 /// sea's share of every band, `mean` the solver's global mean and `year`
@@ -233,7 +234,7 @@ impl Sunlight {
 pub fn seasonal(
     annual: &Annual,
     ins: &AnnualInsolation,
-    extent: &IceExtent,
+    ice: &AnnualIce,
     seasons: &Seasons,
     fluxes: &[f64],
     ocean: Fraction,
@@ -242,7 +243,7 @@ pub fn seasonal(
     year: Second,
 ) -> Profile {
     let solution = solve(
-        annual, ins, extent, seasons, fluxes, ocean, columns, mean, year,
+        annual, ins, ice, seasons, fluxes, ocean, columns, mean, year,
     );
     let steps = seasons.steps();
     let land = solution.samples(|h| &h.land, steps);
@@ -310,7 +311,7 @@ pub fn seasonal(
 
     // The band means of the forcing itself, not of its 7-mode projection,
     // which rings in the polar night.
-    let sunlight = Sunlight::new(annual, extent);
+    let sunlight = Sunlight::new(annual, &ice.sheets);
     let flux: f64 = fluxes.iter().sum();
     let lit: Vec<Vec<f64>> = (0..steps)
         .map(|j| {
@@ -481,7 +482,7 @@ fn edge_share(edge: Edge, orientation: Orientation) -> f64 {
 pub(super) fn solve(
     annual: &Annual,
     ins: &AnnualInsolation,
-    extent: &IceExtent,
+    ice: &AnnualIce,
     seasons: &Seasons,
     fluxes: &[f64],
     ocean: Fraction,
@@ -490,8 +491,9 @@ pub(super) fn solve(
     year: Second,
 ) -> Solution {
     let steps = seasons.steps();
+    let extent = &ice.sheets;
     let sunlight = Sunlight::new(annual, extent);
-    let ice = &sunlight.ice;
+    let frozen = ice_intervals(ice.line);
     let flux: f64 = fluxes.iter().sum();
 
     // Each step's forcing on modes 0–6, W m⁻² (the Legendre coefficients,
@@ -518,7 +520,7 @@ pub(super) fn solve(
     // capacity under ice.
     let sea_capacity: [[f64; MODES]; MODES] = std::array::from_fn(|n| {
         std::array::from_fn(|m| {
-            let under_ice: f64 = ice
+            let under_ice: f64 = frozen
                 .iter()
                 .map(|&(a, b)| integrate(|x| legendre(n, x) * legendre(m, x), a, b, &[]))
                 .sum();

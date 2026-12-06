@@ -199,6 +199,7 @@ fn uniform_forcing(land: f64, sea: f64, lapse: f64) -> Forcing {
     Forcing {
         profile: SeasonalProfile::new(rows(land), rows(sea)).unwrap(),
         ice_edge: IceEdge::None,
+        ice_sheet_edge: IceEdge::None,
         lapse,
         water: None,
         air: Weights::default(),
