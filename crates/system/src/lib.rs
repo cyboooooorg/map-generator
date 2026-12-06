@@ -98,4 +98,7 @@ use timeline::EngineVersion;
 /// 0.95 of its planet's age, a liquid cycle 0.2 to 1 of its own in thick
 /// air, sliding to the stagnant range at 0.01 bar, an episodic or
 /// heat-pipe surface an age within Venus's or Io's range.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(26);
+/// 27 is #955's.
+/// 28: an asked `mars-like` imposes Mars's composition, its core, bulk
+/// water and no envelope (#985), instead of drawing it.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(28);

@@ -157,6 +157,16 @@ promises that Earth, not a drawn planet of its mass. Legacy's other pins
 of `earth-like` (life, the temperate branch, CO₂, N₂, NH₃, radiogenic
 abundance) are not ported yet (#695).
 
+A planet asked as `mars-like` likewise takes Mars's composition as
+inputs (#985): no envelope, its core (0.24, `MARS_CORE_MASS_FRACTION`:
+the 1830 km, 5.7 to 6.3 g/cm³ core of Stähler et al. 2021) and its bulk
+water (1e-4, `MARS_BULK_WATER_FRACTION`: McCubbin et al. 2016's crust of
+about 1400 ppm, a 229 m global layer, plus mantle sources of 14 to
+73 ppm). Its surface then keeps 0.004 oceans, Mars's (Carr & Head 2015).
+Drawn, its water reached 38 to 64 % of its mass on 3 of 12 seeds, an ice
+world whose craters were icy; Mars's water, a few hundred metres of
+global layer at most, is far too thin to make its crust ice.
+
 The grid is by core mass, and the draw reads it at the planet's total
 mass: the two differ by the envelope's share, at most 35 % (the 0.35
 maximum at 5 $M_\oplus$; 20 % under the cap below). No grid by total

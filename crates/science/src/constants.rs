@@ -89,6 +89,13 @@ pub const EARTH_MASS: Kilogram = Kilogram(EARTH_MASS_PARAMETER / GRAVITATIONAL_C
 /// doi:10.3847/0004-637X/819/2/127, Table 1).
 pub const EARTH_CORE_MASS_FRACTION: f64 = 0.325;
 
+/// Source: Mars's core mass fraction, 0.24 of its mass: a core of radius
+/// 1830 ± 40 km and mean density 5.7 to 6.3 g/cm³ (Stähler et al. 2021,
+/// Science 373, 443, doi:10.1126/science.abi7730, abstract) weighs
+/// 1.46e23 to 1.62e23 kg, 0.23 to 0.25 of Mars's 6.417e23 kg (NASA Mars
+/// Fact Sheet); legacy-final archetypes/mars-like.toml pinned 0.24.
+pub const MARS_CORE_MASS_FRACTION: f64 = 0.24;
+
 /// Definition: the day of 86 400 SI seconds (IAU and SI).
 pub const DAY: Second = Second(86_400.0);
 

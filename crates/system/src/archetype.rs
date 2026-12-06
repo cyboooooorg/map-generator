@@ -16,10 +16,12 @@
 //! Beside the placement, [`composition`] gives what an archetype imposes
 //! on its planet's composition ([`ArchetypeComposition`]), read only by
 //! the planet chain (`planet::draws`): each value it sets replaces the
-//! draw as an input leaf, on `class_of`'s path and `model`'s alike. Only
-//! `earth-like` sets one so far (#695): Earth's core, its bulk water and
-//! no envelope. Legacy's other pins of `earth-like.toml` (life, snowball,
-//! CO2, N2, NH3, radiogenic, age) are not ported yet.
+//! draw as an input leaf, on `class_of`'s path and `model`'s alike.
+//! `earth-like` sets Earth's core, its bulk water and no envelope (#695);
+//! `mars-like` sets Mars's (#985), so that it never draws an icy bulk.
+//! Legacy's other pins of `earth-like.toml` (life, snowball, CO2, N2,
+//! NH3, radiogenic, age) and of `mars-like.toml` (CO2, N2) are not
+//! ported yet.
 //!
 //! The backward search moves only the planet's own inputs and records an
 //! unreachable target as an outcome with its cause, never as a silent
@@ -27,8 +29,8 @@
 
 use std::collections::BTreeMap;
 
-use science::constants::EARTH_CORE_MASS_FRACTION;
-use science::habitable::EARTH_BULK_WATER_FRACTION;
+use science::constants::{EARTH_CORE_MASS_FRACTION, MARS_CORE_MASS_FRACTION};
+use science::habitable::{EARTH_BULK_WATER_FRACTION, MARS_BULK_WATER_FRACTION};
 use science::units::{Day, Degree, EarthFlux, EarthMass, Gyr, SolarMass};
 use serde::{Deserialize, Serialize};
 use timeline::Code;
@@ -301,18 +303,37 @@ pub fn placement(id: &ArchetypeId) -> Option<&'static ArchetypePlacement> {
 
 /// The compositions archetypes impose, by id; an archetype absent here
 /// draws its whole composition.
-static COMPOSITIONS: [(&str, ArchetypeComposition); 1] = [(
-    // Earth's: its core (`EARTH_CORE_MASS_FRACTION`), its bulk water
-    // (Marty 2012, `EARTH_BULK_WATER_FRACTION`, of which the surface
-    // share is one Earth ocean) and no envelope. Legacy-final
-    // archetypes/earth-like.toml pinned the same three.
-    "earth-like",
-    ArchetypeComposition {
-        core_mass_fraction: Some(EARTH_CORE_MASS_FRACTION),
-        water_fraction: Some(EARTH_BULK_WATER_FRACTION),
-        envelope_fraction: Some(EARTH_ENVELOPE_FRACTION),
-    },
-)];
+static COMPOSITIONS: [(&str, ArchetypeComposition); 2] = [
+    (
+        // Earth's: its core (`EARTH_CORE_MASS_FRACTION`), its bulk water
+        // (Marty 2012, `EARTH_BULK_WATER_FRACTION`, of which the surface
+        // share is one Earth ocean) and no envelope. Legacy-final
+        // archetypes/earth-like.toml pinned the same three.
+        "earth-like",
+        ArchetypeComposition {
+            core_mass_fraction: Some(EARTH_CORE_MASS_FRACTION),
+            water_fraction: Some(EARTH_BULK_WATER_FRACTION),
+            envelope_fraction: Some(EARTH_ENVELOPE_FRACTION),
+        },
+    ),
+    (
+        // Mars's: its core (`MARS_CORE_MASS_FRACTION`), its bulk water
+        // (McCubbin et al. 2016, `MARS_BULK_WATER_FRACTION`) and no
+        // envelope (Earth's case, Lammer et al. 2014). Drawn, its water
+        // reached 64 % of its mass on some seeds, an ice world (#985).
+        // Legacy-final archetypes/mars-like.toml pinned its core, no
+        // envelope and 0.002 to 0.008 oceans at the surface.
+        "mars-like",
+        ArchetypeComposition {
+            core_mass_fraction: Some(MARS_CORE_MASS_FRACTION),
+            water_fraction: Some(MARS_BULK_WATER_FRACTION),
+            envelope_fraction: Some(EARTH_ENVELOPE_FRACTION),
+        },
+    ),
+];
+
+// #985: under the icy bulk's threshold, so a mars-like is never an ice world.
+const _: () = assert!(MARS_BULK_WATER_FRACTION < crate::planet::heat::ICY_MIN_WATER);
 
 /// The composition a planet archetype imposes; `None` when it imposes
 /// none (every value drawn), or for a moon or an unknown id.
@@ -412,12 +433,19 @@ mod tests {
     }
 
     #[test]
-    fn only_earth_like_imposes_a_composition() {
+    fn only_earth_like_and_mars_like_impose_a_composition() {
         let earth = composition(&id("earth-like")).unwrap();
         assert_eq!(earth.core_mass_fraction, Some(EARTH_CORE_MASS_FRACTION));
         assert_eq!(earth.water_fraction, Some(EARTH_BULK_WATER_FRACTION));
         assert_eq!(earth.envelope_fraction, Some(0.0));
-        for name in IDS.iter().filter(|&&n| n != "earth-like") {
+        let mars = composition(&id("mars-like")).unwrap();
+        assert_eq!(mars.core_mass_fraction, Some(MARS_CORE_MASS_FRACTION));
+        assert_eq!(mars.water_fraction, Some(MARS_BULK_WATER_FRACTION));
+        assert_eq!(mars.envelope_fraction, Some(0.0));
+        for name in IDS
+            .iter()
+            .filter(|&&n| n != "earth-like" && n != "mars-like")
+        {
             assert!(composition(&id(name)).is_none(), "{name}");
         }
     }
