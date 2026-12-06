@@ -36,8 +36,9 @@ use timeline::EngineVersion;
 /// impact craters to the relief (#634); 10 was reserved for #979, unused;
 /// 11 caps the relief of impact-shaped bodies before their craters and
 /// gives basins Williams & Zuber's depths (#984); 12 sublimates the
-/// snowpack before calling ice perennial (#979).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(12);
+/// snowpack before calling ice perennial (#979); 13 lays regolith, not
+/// soil, on land whose every step is below 0 °C (#992).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(13);
 
 pub use build::{BuildError, build};
 pub use error::WorldError;

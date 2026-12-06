@@ -204,24 +204,26 @@ over it. A value past the top is clamped to it, and
 `precipitation_fields` returns the number of cells where that happened
 (`ClimateError::PrecipitationClamped`, which `build` returns as a note).
 
-`ENGINE_VERSION` is 12: it sublimates the snowpack before calling ice
-perennial (#979). 11 capped the relief of impact-shaped bodies before
-their craters and gave basins Williams & Zuber's depths (#984); 10 was
-reserved for #979 and unused; 9 added the impact craters (#634), 8 the
-surface layers (W4b: liquid, snow season, material, vegetation). 7
-stored the seasonal statistics and the Köppen-Geiger class (3 added the
-temperature statistics and the sea ice, 5 widened the temperature range
-to 4300 K, 6 stored the precipitation). The summer and warm-season
-fields need only the temperature; the five half-year precipitation
-fields and the class need the rain too, so a world without a water cycle
-has no class. The class is the one of `science::koppen::classify` on the
-unclamped values. See [the climate class
-page](../../docs/science/climate-classes.md#in-the-map).
+`ENGINE_VERSION` is 13: under a water cycle, it lays regolith, not soil,
+on land whose every season step is below 0 °C (#992). 12 sublimated the
+snowpack before calling ice perennial (#979). 11 capped the relief of
+impact-shaped bodies before their craters and gave basins Williams &
+Zuber's depths (#984); 10 was reserved for #979 and unused; 9 added the
+impact craters (#634), 8 the surface layers (W4b: liquid, snow season,
+material, vegetation). 7 stored the seasonal statistics and the
+Köppen-Geiger class (3 added the temperature statistics and the sea ice,
+5 widened the temperature range to 4300 K, 6 stored the precipitation).
+The summer and warm-season fields need only the temperature; the five
+half-year precipitation fields and the class need the rain too, so a
+world without a water cycle has no class. The class is the one of
+`science::koppen::classify` on the unclamped values. See [the climate
+class page](../../docs/science/climate-classes.md#in-the-map).
 
 ## Surface
 
 `surface::layers` lays what lies on the ground and in the sea of each cell (W4b,
-engine 8; the pack sublimates from engine 12). It reads
+engine 8; the pack sublimates from engine 12; land that never thaws is
+regolith from engine 13). It reads
 `surface::Forcing::read(state)` (the sea's liquid, `SurfaceLiquid.kind`; the
 life, plants only under a `Modern` biosphere; the terrain units, whose share
 renewed by lava younger than 0.75 Gyr becomes rock; the orbital period, the
@@ -241,7 +243,8 @@ not ice. It stores four fields:
 | `surface.vegetation` | Cover, 0 to 1, `f32` | `u16` over 0 to 1 |
 
 The snow season and the vegetation need a water cycle (the vegetation
-also plants); with one, the material is ice, salt, rock or soil;
+also plants); with one, the material is ice, salt, rock, then soil
+where a season step's mean is above 0 °C and regolith where none is;
 without one, ice inside the ice edge, then rock or regolith. A body
 with no zonal climate stores the liquid only.
 The vegetation's aridity reads the potential evaporation
