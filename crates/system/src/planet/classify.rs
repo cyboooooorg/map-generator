@@ -19,15 +19,27 @@ use super::interior::InteriorError;
 use super::settled::Settled;
 use crate::Trial;
 use science::classes::{
-    DENSE_AIR_BAR, HOT_GIANT_MAX_PERIOD, ICE_WORLD_MIN_OCEANS, SUPER_EARTH_MIN_RADIUS,
+    DENSE_AIR_BAR, HOT_GIANT_MAX_PERIOD, ICE_CRUST_MIN_LAYER, SUPER_EARTH_MIN_RADIUS,
     basin_capacity_oceans,
 };
-use science::habitable::OCEAN_MASS;
-use science::units::{Bar, Day, EarthMass, EarthRadius};
+use science::habitable::{OCEAN_MASS, global_equivalent_layer};
+use science::units::{Bar, Day, EarthMass, EarthRadius, Kilogram};
 use science::volatiles::methane_triple_pressure;
 use timeline::{Code, LiquidKind, NodeId, PlanetClass, TectonicRegime, Trace, Traced};
 
 use super::codes;
+
+/// Whether a body's crust is ice: at least [`ICY_MIN_WATER`] of its mass
+/// in water and ices, and at least [`ICE_CRUST_MIN_LAYER`] of global
+/// equivalent layer in the `oceans` (Earth oceans, the inventory over
+/// `OCEAN_MASS`) kept at the surface of a body of `radius`. The one test
+/// of the ice world class and of the terrain's ice lid, so that they
+/// cannot diverge.
+pub(crate) fn ice_crust(water_fraction: f64, oceans: f64, radius: EarthRadius) -> bool {
+    let water = Kilogram(oceans * OCEAN_MASS.0);
+    water_fraction >= ICY_MIN_WATER
+        && global_equivalent_layer(water, radius.into()).0 >= ICE_CRUST_MIN_LAYER.0
+}
 
 /// The kind of body the chain built (legacy read the envelope share and
 /// the mass instead; the chain already decides them, study 27).
@@ -105,8 +117,8 @@ enum Read {
 ///    (runaway, air over [`DENSE_AIR_BAR`]), a hydrocarbon world
 ///    (hydrocarbons, air over methane's triple point), an ocean world
 ///    (water, oceans over the basins' capacity);
-/// 4. an ice world: [`ICY_MIN_WATER`] of water and ices and
-///    [`ICE_WORLD_MIN_OCEANS`] kept;
+/// 4. an ice world: an ice crust ([`ice_crust`]: [`ICY_MIN_WATER`] of
+///    water and ices and [`ICE_CRUST_MIN_LAYER`] of surface water);
 /// 5. a volcanic world: the heat-pipe regime;
 /// 6. a super-Earth from [`SUPER_EARTH_MIN_RADIUS`], rocky below.
 #[cfg(test)]
@@ -179,8 +191,8 @@ fn surface_class(s: &SurfaceView, reads: &mut Vec<Read>) -> PlanetClass {
     }
     reads.push(Read::WaterFraction);
     if s.water_fraction >= ICY_MIN_WATER {
-        reads.push(Read::Oceans);
-        if s.oceans >= ICE_WORLD_MIN_OCEANS {
+        reads.extend([Read::Oceans, Read::Radius]);
+        if ice_crust(s.water_fraction, s.oceans, s.radius) {
             return PlanetClass::IceWorld;
         }
     }

@@ -322,8 +322,9 @@ depends only on the planet and the seed:
      over 0.001 Earth oceans of water kept (Mars, about 0.006), 1.5 times
      weaker, the low end of Barnouin et al.'s factor between Mercury and
      Mars: 7.2 km on Mars;
-   - **ice**, an ice world (at least 5 % water and ices, 0.01 oceans of
-     them at the surface, no liquid water): 0.37 MPa at 0.917 g/cm³,
+   - **ice**, an ice world (at least 5 % water and ices, a global layer
+     of at least 3 km of them at the surface, no liquid water, a surface
+     under water's melting point; #1006): 0.37 MPa at 0.917 g/cm³,
      where an icy moon of the same gravity turns complex. An ocean world's
      sea floor and a frozen Earth's ground under its ice sheet stay rock.
 
@@ -425,7 +426,12 @@ departs from legacy:
   the Moon's (`surface.impacts`, #958). A unit has no place on the map yet:
   each spreads its craters over the sphere at its share of the density (one
   unit per planet today).
-- **The crust.** Ice under an ice lid (`Renewal::IceLid`); wet rock without
+- **The crust.** Ice under an ice lid (`Renewal::IceLid`: the ice
+  world's crust, at least 5 % water and ices and 3 km of global layer of
+  surface water, no liquid water and a surface under 273.15 K, #1006;
+  legacy's 0.01 Earth ocean was 20 to 100 times too thin for a crust to
+  crater as ice, see
+  [the calibration](planet-interiors.md#classes)); wet rock without
   plates, without a runaway and with over 0.001 Earth oceans of water; dry
   rock otherwise. The strengths are legacy's calibrations.
 - **Sizes.** Only the craters of 4 cells or more: 60 km on the 15 km grid.

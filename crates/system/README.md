@@ -156,8 +156,13 @@ Titan's law; otherwise the regime does: plates at the ocean floor's mean
 64.2 Myr, episodic within Venus's 0.3 to 0.8 Ga, a heat pipe within Io's
 0 to 1 Myr, and a stagnant lid at 0.80 to 0.95 of the planet's age
 (`STAGNANT_AGE_SHARE`), shortened over an ice crust by the ice lid's share
-of its internal heat flux. Since engine 26 every age but the plates' is
-drawn within its range from the body's `planet/terrain` sub-seed
+of its internal heat flux. The crust is ice by the ice world's own test
+(`classify::ice_crust`: at least 5 % water and ices, and surface water
+of at least 3 km of global equivalent layer,
+`science::classes::ICE_CRUST_MIN_LAYER`),
+with no liquid water at the surface and the surface under water's
+melting point (since engine 30, #1006). Since engine 26 every age but the
+plates' is drawn within its range from the body's `planet/terrain` sub-seed
 (`planet.terrain.draw`, #982); a liquid cycle's share slides from the
 stagnant lid's range at 0.01 bar to Titan's 0.2 to 1 at 0.1 bar
 (`science::surface_age`, [impact craters](../../docs/science/impact-craters.md#where-it-departs-from-the-science)).
