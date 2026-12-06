@@ -277,23 +277,14 @@ impl Annual {
     /// encloses, cut to [`Annual::reach`] at its colder end, with the
     /// exact moment of the annual light over it.
     fn sheets(&self, line: Edge, orientation: Orientation, ins: &AnnualInsolation) -> IceExtent {
+        let uniform = |area: f64, edge| IceExtent {
+            share: share(area),
+            sunlit: share(area),
+            edge,
+        };
         let x = match (line, orientation) {
-            (Edge::None, _) => {
-                let none = share(0.0);
-                return IceExtent {
-                    share: none,
-                    sunlit: none,
-                    edge: Edge::None,
-                };
-            }
-            (Edge::Global, _) if self.reach.get() >= 1.0 => {
-                let all = share(1.0);
-                return IceExtent {
-                    share: all,
-                    sunlit: all,
-                    edge: Edge::Global,
-                };
-            }
+            (Edge::None, _) => return uniform(0.0, Edge::None),
+            (Edge::Global, _) if self.reach.get() >= 1.0 => return uniform(1.0, Edge::Global),
             (Edge::Global, Orientation::Cap) => 0.0,
             (Edge::Global, Orientation::Belt) => 1.0,
             (Edge::Cap(x) | Edge::Belt(x), _) => x,
