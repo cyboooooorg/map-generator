@@ -749,7 +749,9 @@ study 54 § 1 below) and the U.S. Standard Atmosphere (AFGL
 Settled, the tropopause is at 0.258 bar, 212.32 K, and the cold point
 at 0.1152 bar, 205.94 K (first pass: 213.00 K, and 202.92 K at
 0.1027 bar). Before PIFM's closure and the beams' total (issues #989
-and #727, Wiki study 59) the settled column gave 262.17, 225.75 and
+and #727) the settled column gave 262.86, 226.43 and 205.33 K (Wiki
+study 59 § 6; first pass 261.13, 223.97 and 202.35 K); before O₂,
+CH₄ and ozone's lines entered the shortwave (#955), 262.17, 225.75 and
 203.86 K, the tropopause at 211.07 K and the cold point at 0.1027 bar,
 203.82 K (first pass 260.45, 223.32 and 201.06 K). Under
 diffuse light (before #954, Wiki study 56) the settled column gave
@@ -770,15 +772,17 @@ mean (`STRATOPAUSE_WINDOW_K` and `LOWER_STRATOSPHERE_WINDOW_K` below).
 Read against the U.S. Standard, the lower stratosphere looked 11.2 K cold
 at 0.1 bar (accepted by the user on 2026-12-01 and 2026-12-02); RFMIP's
 global mean is 11.1 K colder than the 45° N profile there, and the
-settled column lies 0.4 K over it (1.7 K under before #989, 2.3 K
+settled column lies 0.4 K over it (0.3 K under before #989, 1.7 K
+under before #955, 2.3 K
 under diffuse light before issue #954; 0.1 K before #878; study 54 § 1;
 study 40's RFMIP
 mean, interpolated differently, gives 205.6 K at 0.102 bar, below). The
 emission-weighted mean, `(mean of T⁴)^¼`, is 0.5 to 0.9 K warmer
 (206.47 K at 0.1 bar); the tests keep the mean of T.
 
-At 0.01 bar the settled column is 0.9 K under RFMIP (2.7 K before
-issue #989, 4.0 K before issue #954, 8.0 K before #878), a departure,
+At 0.01 bar the settled column is 0.9 K under RFMIP (2.1 K before
+issue #989, 2.7 K before #955, 4.0 K before issue #954, 8.0 K before
+issue #878), a departure,
 documented and not asserted. Wiki study 54 (§§ 2-3) settled it again
 one change at a time:
 
@@ -797,22 +801,25 @@ one change at a time:
   beams' shape since #954, scaled to the diffuse light's total so that
   the budget closes: +1.28 K at 0.01 bar, +0.57 K at 0.1 bar, −0.41 K
   at 1 hPa (Wiki study 56; "The direct beam", the light at the top).
-- *PIFM under the beams, +1.9 K, done by #989.* The layers' closure
+- *O₂, CH₄ and ozone's lines, +0.7 K, done by #955.* More of the
+  light taken in the stratosphere: 0.01 bar settles 0.68 K warmer,
+  0.1 bar 1.47 K, 1 hPa 0.69 K.
+- *PIFM under the beams, +1.2 K, done by #989.* The layers' closure
   and the beams' own total (Wiki study 59) bring the air's share of
   the light within 0.5 % of an exact column (2.3 % short before), and
   the layers' heating within 0.1 to 1.9 % (1.4 to 4.8 % short): 0.01
-  bar settles 1.88 K warmer, 0.1 bar 2.13 K, 1 hPa 1.59 K. The share
-  study 56 § 4 put on the diffuse light's total (about +0.45 K) is in
-  it; the rest is the layers' closure.
-- *About −2.3 K left before #989*, closed by two estimates at the settled column's
+  bar settles 1.20 K warmer, 0.1 bar 0.66 K, 1 hPa 0.90 K (study 59
+  § 6). The share study 56 § 4 put on the diffuse light's total
+  (about +0.45 K) is in it.
+- *About −2.3 K left before #955*, closed by two estimates at the settled column's
   damping of about 0.095 K/day per K at 10 hPa (measured in the probes):
   the code heats RFMIP's 8.8-10.9 hPa layer 4 % under LBLRTM (2.324
   against 2.419 K/day, about −1.0 K; issue #955), and LBLRTM's net on
   RFMIP's observed temperatures is −0.145 K/day at 9.84 hPa (about
   −1.5 K, the observed layer lying over its radiative equilibrium).
-  Since #989 the column heats that layer at 2.386 K/day, 1.4 % under
-  LBLRTM, and lies 0.9 K under RFMIP: the estimates no longer add up
-  to the gap, which is within their own spread.
+  #955 brought the code's heating there to 2.357 K/day, #989 to
+  2.386, 1.4 % under LBLRTM; the column lies 0.9 K under RFMIP, within
+  the observed layer's own imbalance.
 
 The cloud screen is not a cause: the mean of a clear and an overcast
 column, weighted by the cover (0.682), settles within 0.03 K of the
@@ -936,8 +943,9 @@ port takes.
     lower stratosphere's, applied here at 1 hPa, where § 4 found the
     upper stratosphere right: it is a choice, not a measured error of
     the column at 1 hPa. Earth's settled loop gives 263.76 K, 1.58 K
-    over the target, since #989 (its first pass 262.04 K; 262.17 K
-    before #989; 262.58 K under diffuse light, before #954; 264.47 K
+    over the target, since #989 (its first pass 262.04 K; 262.86 K
+    before #989, 262.17 K before #955; 262.58 K under diffuse light,
+    before #954; 264.47 K
     before #878 laid Earth's ozone in
     RFMIP's global shape); two open errors remain:
     methane's water #879 (+0.7 K) warms the column, and LBLRTM's net
@@ -1112,8 +1120,8 @@ $\gamma_1$ and $\gamma_2$ above.
   and the heating's total were lit by diffuse light and the heating took
   the beams' shape scaled to it). The albedo (`Paths::budget`), the light
   the air absorbs, the haze's share and the heating of each layer
-  (`Paths::fluxes`) are lit by the sunlit hemisphere's four beams
-  (`TopLight::Beam` at each of `HEMISPHERE_BEAMS`'s cosines, weighted),
+  (`Paths::fluxes_lit`) are lit by the sunlit hemisphere's four beams
+  (`Paths::fluxes_lit` over `HEMISPHERE_BEAMS`'s cosines, weighted),
   through the same layers and paths.
   - The global mean over the sunlit hemisphere is
     $2\int_0^1 \mu_0 F(\mu_0)\,d\mu_0$, $F$ the light under a beam at
@@ -2273,8 +2281,9 @@ and Hogan's CKDMIP erratum (source 137); Wiki study 57.
     not asserted, within the spread of LBLRTM's own imbalance there
     (Wiki study 54); ozone's 45° N shape (+4.0 K) went with #878
     (study 55), the diffuse light's shape (+1.3 K) with #954 (study
-    56), the layers' closure and the diffuse light's total (+1.9 K)
-    with #989 (study 59). At 0.1 bar it lies 0.4 K over RFMIP's mean
+    56), O₂, CH₄ and ozone's lines (+0.7 K) with #955, the layers'
+    closure and the diffuse light's total (+1.2 K) with #989 (study
+    59). At 0.1 bar it lies 0.4 K over RFMIP's mean
     on the test's loop, asserted; the
     11.2 K accepted on 2026-12-01 and 2026-12-02 were the 45° N
     reference's.

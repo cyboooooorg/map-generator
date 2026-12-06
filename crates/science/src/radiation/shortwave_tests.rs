@@ -70,7 +70,7 @@ fn a_layer_absorbs_or_scatters_as_the_two_stream_limits_say() {
     // Pure scattering: 0.75 tau / (1 + 0.75 tau), and nothing lost.
     for tau in [1e-6, 0.1, 3.0, 300.0] {
         let (r, t) = layer(0.0, tau);
-        let a = PIFM_GAMMA2 * tau;
+        let a = 0.75 * tau;
         assert!((r - a / (1.0 + a)).abs() < 1e-12, "{tau}: {r}");
         assert!((r + t - 1.0).abs() < 1e-12, "{tau}: {r} {t}");
     }
@@ -159,7 +159,6 @@ fn a_white_ground_under_a_conservative_air_reflects_everything() {
                 haze,
                 rayleigh_550: 0.5,
                 column: None,
-                mu0: INSOLATION_WEIGHTED_COS,
             },
             &bands,
         );
@@ -188,7 +187,6 @@ fn the_albedo_is_lit_by_the_hemispheres_beams() {
             haze: (0.0, 1.0),
             rayleigh_550: tau,
             column: None,
-            mu0: INSOLATION_WEIGHTED_COS,
         };
         let hemisphere = Paths::through(&air, &[(1.0, 1.0)]).budget(0.0, 0.0);
         let mean: f64 = HEMISPHERE_BEAMS
@@ -196,11 +194,13 @@ fn the_albedo_is_lit_by_the_hemispheres_beams() {
             .map(|&(mu0, w)| w * beam_layer(0.0, tau, mu0).ref_dir)
             .sum();
         assert!((hemisphere.albedo - mean).abs() < 1e-12, "{hemisphere:?}");
-        // The beam's diffuse pair is single precision (`layer_fast`), its
-        // beam fractions double: 2.8e-11 lost at tau = 1 (the user's
+        // A layer that only scatters is solved at ecRad's floor `k` =
+        // 1e-6 (`K_SQUARED_FLOOR`), not at `k` = 0: its beam fractions
+        // lose 2.7e-12 at tau = 0.1 and 2.8e-11 at tau = 1 (the user's
         // choice of 1e-10, 2026-12-06).
         assert!(hemisphere.air.abs() < 1e-10, "{hemisphere:?}");
-        let beam = Paths::through_beam(&air, &[(1.0, 1.0)]).budget(0.0, 0.0);
+        let beam =
+            Paths::through_beam(&air, INSOLATION_WEIGHTED_COS, &[(1.0, 1.0)]).budget(0.0, 0.0);
         let layer = beam_layer(0.0, tau, INSOLATION_WEIGHTED_COS);
         assert!((beam.albedo - layer.ref_dir).abs() < 1e-12, "{beam:?}");
     }
@@ -242,7 +242,6 @@ fn the_albedo_is_continuous_as_the_clouds_leave_zero() {
             haze: (0.0, 1.0),
             rayleigh_550: rayleigh_depth_550(&air, STANDARD_GRAVITY.0),
             column: Some(&column),
-            mu0: INSOLATION_WEIGHTED_COS,
         },
         &star_bands(SOLAR_EFFECTIVE_TEMPERATURE.0, SOLAR_METALLICITY).bands,
     );
@@ -448,7 +447,6 @@ fn paths_do_not_depend_on_the_ground() {
                 haze: (0.0, 1.0),
                 rayleigh_550,
                 column: Some(&column),
-                mu0: INSOLATION_WEIGHTED_COS,
             },
             &bands,
         );
@@ -631,12 +629,17 @@ fn the_fluxes_close_on_the_budget() {
             haze,
             rayleigh_550: rayleigh_depth_550(&gases, STANDARD_GRAVITY.0),
             column: Some(&column),
-            mu0: INSOLATION_WEIGHTED_COS,
         };
-        let paths = Paths::through_beam(&air, &bands);
+        let paths = Paths::through_beam(&air, INSOLATION_WEIGHTED_COS, &bands);
         for cloud in [0.0, clouds] {
             let budget = paths.budget(EARTH_GROUND_ALBEDO, cloud);
-            let f = Paths::fluxes(&air, &bands, EARTH_GROUND_ALBEDO, cloud);
+            let f = Paths::fluxes(
+                &air,
+                INSOLATION_WEIGHTED_COS,
+                &bands,
+                EARTH_GROUND_ALBEDO,
+                cloud,
+            );
             let top = f.pressure_bar.len() - 1;
             assert_eq!(f.pressure_bar[top], 0.0);
             assert_eq!(f.pressure_bar[0], column.levels[0].pressure_bar());
@@ -681,15 +684,15 @@ fn the_hemispheres_fluxes_close_on_the_budget() {
             haze,
             rayleigh_550: rayleigh_depth_550(&gases, STANDARD_GRAVITY.0),
             column: Some(&column),
-            mu0: INSOLATION_WEIGHTED_COS,
         };
         let paths = Paths::through(&air, &bands);
         for cloud in [0.0, clouds] {
             let budget = paths.budget(EARTH_GROUND_ALBEDO, cloud);
             let (mut albedo, mut air_share) = (0.0, 0.0);
             for &(mu0, w) in &HEMISPHERE_BEAMS {
-                let f = Paths::fluxes(&Air { mu0, ..air }, &bands, EARTH_GROUND_ALBEDO, cloud);
+                let f = Paths::fluxes(&air, mu0, &bands, EARTH_GROUND_ALBEDO, cloud);
                 let top = f.pressure_bar.len() - 1;
+                assert!((f.down[top] - 1.0).abs() < 1e-12, "{mu0}: {f:?}");
                 let net = |i: usize| f.down[i] - f.up[i];
                 albedo += w * f.up[top];
                 air_share += w * (net(top) - net(0));
@@ -715,11 +718,17 @@ fn an_airless_body_has_two_interfaces() {
         haze: (0.0, 1.0),
         rayleigh_550: 0.0,
         column: None,
-        mu0: INSOLATION_WEIGHTED_COS,
     };
     for cloud in [0.0, 0.3] {
-        let budget = Paths::through_beam(&air, &bands).budget(EARTH_GROUND_ALBEDO, cloud);
-        let f = Paths::fluxes(&air, &bands, EARTH_GROUND_ALBEDO, cloud);
+        let budget = Paths::through_beam(&air, INSOLATION_WEIGHTED_COS, &bands)
+            .budget(EARTH_GROUND_ALBEDO, cloud);
+        let f = Paths::fluxes(
+            &air,
+            INSOLATION_WEIGHTED_COS,
+            &bands,
+            EARTH_GROUND_ALBEDO,
+            cloud,
+        );
         assert_eq!(f.pressure_bar.len(), 2, "{f:?}");
         assert_eq!((f.down.len(), f.up.len()), (2, 2), "{f:?}");
         assert!((f.up[1] - budget.albedo).abs() < 1e-12, "{f:?} {budget:?}");
@@ -953,9 +962,8 @@ fn ckdmip_heating(column: &Levels, layer: (usize, usize), band: usize) -> f64 {
             haze: (0.0, 1.0),
             rayleigh_550: NO_RAYLEIGH,
             column: Some(column),
-            mu0,
         };
-        let f = Paths::fluxes(&air, &lit, 0.0, 0.0);
+        let f = Paths::fluxes(&air, mu0, &lit, 0.0, 0.0);
         let net = |p: f64| {
             let i = f
                 .pressure_bar

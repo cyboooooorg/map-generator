@@ -13,7 +13,7 @@
 use super::column::{Profile, levels, levels_under};
 use super::gases::PartialPressures;
 use super::rayleigh::rayleigh_depth_550;
-use super::shortwave::{Air, HEMISPHERE_BEAMS, INSOLATION_WEIGHTED_COS, Paths};
+use super::shortwave::{Air, Fluxes, HEMISPHERE_BEAMS, Paths};
 use super::starlight::{StarBands, star_bands};
 use super::upper::UpperProfile;
 use super::veils::{DECK_ALBEDO, HAZE_ABSORPTION, HAZE_ALBEDO, haze};
@@ -24,7 +24,7 @@ use crate::units::{Dex, DobsonUnit, Fraction, Kelvin, MetrePerSecondSquared};
 pub(crate) mod tests;
 
 /// Calibration: albedo of the tops of a water cloud layer, as the
-/// reflectance of the cloud cover's share of the disc, 0.323. Fitted on
+/// reflectance of the cloud cover's share of the disc, 0.325. Fitted on
 /// Earth's Bond albedo, 0.293 (CERES; Stephens et al. 2015,
 /// doi:10.1002/2014RG000449; Kato et al. 2018,
 /// doi:10.1175/JCLI-D-17-0523.1, give 0.2915), by bisection to three
@@ -213,7 +213,6 @@ impl ShortwaveCache {
             haze: (h * HAZE_ALBEDO, 1.0 - h * (HAZE_ALBEDO + HAZE_ABSORPTION)),
             rayleigh_550: rayleigh_depth_550(gases, gravity_m_s2),
             column: column.as_ref(),
-            mu0: INSOLATION_WEIGHTED_COS,
         };
         let paths = Paths::through(&air, &star.bands);
         if self.airs.capacity() == 0 {
@@ -433,26 +432,14 @@ pub(crate) fn upper_shortwave_lit(
         haze: (h * HAZE_ALBEDO, 1.0 - h * (HAZE_ALBEDO + HAZE_ABSORPTION)),
         rayleigh_550: rayleigh_depth_550(gases, gravity.0),
         column: Some(&column),
-        mu0: INSOLATION_WEIGHTED_COS,
     };
     let (ground, cloud) = (underneath.ground.get(), cloud_reflectance(underneath));
     // The fluxes of the hemisphere's beams, weighted (Wiki study 59).
-    let mut pressure_bar = Vec::new();
-    let (mut down, mut up): (Vec<f64>, Vec<f64>) = (Vec::new(), Vec::new());
-    for &(mu0, weight) in beams {
-        let beam = Paths::fluxes(&Air { mu0, ..air }, &bands.bands, ground, cloud);
-        if down.is_empty() {
-            down = vec![0.0; beam.down.len()];
-            up = vec![0.0; beam.up.len()];
-        }
-        for (d, b) in down.iter_mut().zip(&beam.down) {
-            *d += weight * b;
-        }
-        for (u, b) in up.iter_mut().zip(&beam.up) {
-            *u += weight * b;
-        }
-        pressure_bar = beam.pressure_bar;
-    }
+    let Fluxes {
+        pressure_bar,
+        down,
+        up,
+    } = Paths::fluxes_lit(&air, &bands.bands, beams, ground, cloud);
     let net = |i: usize| down[i] - up[i];
     let top = pressure_bar.len() - 1;
     let mut absorbed: Vec<f64> = (0..top)

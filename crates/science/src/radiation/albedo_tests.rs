@@ -311,7 +311,6 @@ fn clear_sky_through(
         haze: (0.0, 1.0),
         rayleigh_550: rayleigh_depth_550(air, STANDARD_GRAVITY.0),
         column,
-        mu0: INSOLATION_WEIGHTED_COS,
     };
     Paths::through(&through, light).budget(EARTH_GROUND_ALBEDO, 0.0)
 }
@@ -423,7 +422,6 @@ fn earths_ozone_takes_its_share_of_the_measured_sun() {
             haze: (0.0, 1.0),
             rayleigh_550: rayleigh_depth_550(&air, STANDARD_GRAVITY.0),
             column: column.as_ref(),
-            mu0: INSOLATION_WEIGHTED_COS,
         };
         Paths::through(&through, &sun)
             .budget(EARTH_GROUND_ALBEDO, 0.0)
@@ -468,7 +466,6 @@ fn an_m_stars_albedo_drops_more_than_a_g_stars() {
                     haze: (0.0, 1.0),
                     rayleigh_550: rayleigh_depth_550(&air, STANDARD_GRAVITY.0),
                     column,
-                    mu0: INSOLATION_WEIGHTED_COS,
                 };
                 Paths::through(&through, &light.bands)
                     .budget(EARTH_GROUND_ALBEDO, clouds * CLOUD_ALBEDO)
@@ -696,7 +693,6 @@ fn the_shortwave_column_is_converged() {
             haze: (0.0, 1.0),
             rayleigh_550: rayleigh_depth_550(&air, STANDARD_GRAVITY.0),
             column: column.as_ref(),
-            mu0: INSOLATION_WEIGHTED_COS,
         };
         Paths::through(&through, &light.bands).budget(EARTH_GROUND_ALBEDO, clouds * CLOUD_ALBEDO)
     };

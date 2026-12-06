@@ -563,8 +563,9 @@ climate's ground at 288 K, 0.1448 since #796's ice, the cloud cover
   0.326, which gave 0.29315.
 - On 2026-12-01, with the albedo lit by diffuse light again, the exact
   set-up of a Bond albedo, and only the heating by the beam (the user's
-  choice then; the heating is lit by diffuse light too since #852, its
-  shape by the hemisphere's beams since #954;
+  choice then; the heating was lit by diffuse light too from #852, its
+  shape by the hemisphere's beams from #954, and both by the four beams
+  since #989;
   [radiative-transfer.md](radiative-transfer.md), "The direct
   beam", the light at the top): under 0.326 Earth's Bond albedo rose to
   0.29535. Fit 0.32069, kept 0.321, which gives 0.29314.
@@ -610,7 +611,9 @@ under ice: the air takes less of the light bright ice sends back, and
 the test holds 0.480 under ice (decided by the user). The clouds'
 infrared emissivity keeps 0.845 (25.720 W/m², the same ratio, 0.8443);
 `SNOWBALL_WARM_BAR` is not refitted here: the pair barely moves
-(`d` 0.107319 to 0.107233 bar), and its drift from main is #998.
+(`d` 0.107319 to 0.107233 bar), and its drift from main is #998
+(decided by the user, 2026-12-06). The boil tests' `BOILING_MASS`
+(0.5 Earth masses) was re-checked: its five boil tests pass.
 
 ### Calibration 3: the test window of ozone's clear-sky share (10 to 14 W/m²)
 

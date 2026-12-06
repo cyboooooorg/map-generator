@@ -207,7 +207,12 @@ variant that carries a
 
 - `INPUTS_SCHEMA` versions the shape of the stored `Inputs`. The inputs
   are the only stored truth.
-- `ENGINE_VERSION` (27 since the shortwave takes O₂'s, methane's and
+- `ENGINE_VERSION` (31 since the shortwave's layers take PIFM's
+  closure and the albedo and the upper column's heating are lit by the
+  sunlit hemisphere's four beams, `CLOUD_ALBEDO` refitted to 0.325,
+  #989 and #727; 30 is reserved for #1006; 29 since Mars's core mass
+  fraction is 0.21, #1008; 28 since an asked `mars-like` imposes Mars's
+  composition, #985; 27 since the shortwave takes O₂'s, methane's and
   ozone's lines and O₂'s pairs, and the clouds' albedo is refitted to
   0.323 under them, #955; 26 since a terrain unit's age is drawn within
   its renewal's range from the body's `planet/terrain` sub-seed, #982; 25

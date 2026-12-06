@@ -10,8 +10,8 @@
 //! which the column lacks (#653); a difference between two experiments
 //! that change only CO₂, or only water, cancels them. Each site's column
 //! is lit by the beam at its own zenith angle, as the reference's
-//! (`crates/science/data/rfmip-sun.tsv`), its diffuse light at the
-//! column's fixed slant (`spectrum::DIFFUSIVITY`), under the table's Sun.
+//! (`crates/science/data/rfmip-sun.tsv`), its layers closed with PIFM's
+//! two-stream (`shortwave::pifm`), under the table's Sun.
 //!
 //! The heating at each level is compared above 200 hPa, where ozone heats
 //! the stratosphere: there the columns hold each site's ozone at every
@@ -370,11 +370,10 @@ impl Field {
                     haze: (0.0, 1.0),
                     rayleigh_550: rayleigh_depth_550(&column.levels[0].gases, STANDARD_GRAVITY.0),
                     column: Some(&column),
-                    mu0: site.mu0,
                 };
                 // The light absorbed, lit as the reference lights the site:
                 // by the beam at its own zenith angle.
-                let budget = Paths::through_beam(&air, &bands).budget(site.albedo, 0.0);
+                let budget = Paths::through_beam(&air, site.mu0, &bands).budget(site.albedo, 0.0);
                 site.weight * site.sunlight * budget.air
             })
             .sum()
@@ -600,9 +599,8 @@ fn net_fluxes(field: &Field) -> Vec<f64> {
             haze: (0.0, 1.0),
             rayleigh_550: rayleigh_depth_550(&column.levels[0].gases, STANDARD_GRAVITY.0),
             column: Some(&column),
-            mu0: site.mu0,
         };
-        let f = Paths::fluxes(&air, &bands, site.albedo, 0.0);
+        let f = Paths::fluxes(&air, site.mu0, &bands, site.albedo, 0.0);
         for (level, k) in column.levels.iter().zip(original) {
             let Some(k) = k else { continue };
             let p = if k + 1 == n {
