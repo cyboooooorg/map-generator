@@ -14,13 +14,12 @@
 
 use super::envelope::MINI_NEPTUNE_MAX_MASS;
 use super::enveloped::Body;
-use super::heat::ICY_MIN_WATER;
 use super::interior::InteriorError;
 use super::settled::Settled;
 use crate::Trial;
 use science::classes::{
-    DENSE_AIR_BAR, HOT_GIANT_MAX_PERIOD, ICE_CRUST_MIN_LAYER, SUPER_EARTH_MIN_RADIUS,
-    basin_capacity_oceans,
+    DENSE_AIR_BAR, HOT_GIANT_MAX_PERIOD, ICE_CRUST_MIN_LAYER, ICY_MIN_WATER,
+    SUPER_EARTH_MIN_RADIUS, basin_capacity_oceans,
 };
 use science::constants::ZERO_CELSIUS;
 use science::habitable::{OCEAN_MASS, global_equivalent_layer};

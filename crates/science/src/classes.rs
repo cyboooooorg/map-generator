@@ -1,8 +1,7 @@
 //! The thresholds of the planet classes: the hot giants' period, the
 //! super-Earth's radius, the ocean world's basins, the runaway's dense
-//! air and the ice crust's surface water. The class itself is read in
-//! `system::planet`, off the chain's result, with the icy bulk's share
-//! (`ICY_MIN_WATER`, #1006).
+//! air, and the ice crust's icy bulk and surface water. The class itself
+//! is read in `system::planet`, off the chain's result.
 //!
 //! Values of study
 //! [27](https://github.com/cyboooooorg/map-generator/wiki/27-life-and-class-audit),
@@ -69,6 +68,18 @@ pub const DENSE_AIR_BAR: Bar = Bar(1.0);
 /// `docs/science/planet-interiors.md`, "Calibration of the ice crust's
 /// surface water".
 pub const ICE_CRUST_MIN_LAYER: Metre = Metre(3_000.0);
+
+/// Calibration: least share of the mass in water and ices that makes a
+/// body without an envelope icy, 0.05: it responds to tides as an icy one
+/// (`system::planet::heat::tidal_kind`), and with [`ICE_CRUST_MIN_LAYER`]
+/// its crust is ice (`system::planet::classify::ice_crust`, the ice world
+/// class and the ice lid). Searched: a published threshold of the tidal
+/// response against the composition; none found (study
+/// `heat-and-composition.md` section A4). From legacy: Europa (about 8 %
+/// water) is icy, Io and Earth (0.02 %) are rocky. Page:
+/// `docs/science/planet-interiors.md`, "Classes" and "Calibrations of the
+/// interior and the heat".
+pub const ICY_MIN_WATER: f64 = 0.05;
 
 #[cfg(test)]
 #[path = "classes_tests.rs"]
