@@ -60,8 +60,9 @@ pub const INITIAL_EXCESS: f64 = 2_800.0;
 /// Stevenson 2000). Fitted on Mars's dynamo ending 4.0 to 4.1 Ga ago,
 /// 0.47 to 0.57 Gyr after its formation (Lillis et al. 2013; Mittelholz
 /// et al. 2020 argue for a field near 3.7 Ga; both abstracts only; study
-/// 21, part 4): with the system engine's Mars (`τ` = 9.90 Gyr under a
-/// lid, [`CORE_HEAT_CAPACITY`] 840) it ends at 0.545 Gyr, 4.02 Ga ago.
+/// 21, part 4): with the system engine's Mars (`τ` = 9.98 Gyr under a
+/// lid, [`CORE_HEAT_CAPACITY`] 840, core 0.21 since #1008, 9.90 with
+/// 0.24) it ends at 0.549 Gyr, 4.02 Ga ago.
 /// The legacy's 0.075, set with 800 J/(kg K) and its own interior, ends
 /// it at 0.74 Gyr here.
 pub const THERMAL_DYNAMO_END: f64 = 0.055;

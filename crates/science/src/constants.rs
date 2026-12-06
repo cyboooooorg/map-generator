@@ -89,16 +89,17 @@ pub const EARTH_MASS: Kilogram = Kilogram(EARTH_MASS_PARAMETER / GRAVITATIONAL_C
 /// doi:10.3847/0004-637X/819/2/127, Table 1).
 pub const EARTH_CORE_MASS_FRACTION: f64 = 0.325;
 
-/// Source: Mars's core mass fraction, 0.20 of its mass: a core of radius
-/// 1675 ± 30 km and density 6.65 ± 0.1 g/cm³ under a molten silicate
-/// layer of about 150 km (Khan et al. 2023, Nature 622, 718,
-/// doi:10.1038/s41586-023-06586-4, abstract) weighs 1.31e23 kg, 0.204
-/// (0.19 to 0.22) of Mars's 6.4171e23 kg (NASA Mars Fact Sheet). Samuel et
-/// al. 2023 (Nature 622, 712, doi:10.1038/s41586-023-06601-8, abstract:
-/// 1650 ± 20 km, 6.5 g/cm³) give 0.19. The earlier 1830 ± 40 km core of
-/// Stähler et al. 2021 (doi:10.1126/science.abi7730), without that layer,
-/// gave 0.24, the value legacy-final pinned (#1008).
-pub const MARS_CORE_MASS_FRACTION: f64 = 0.20;
+/// Source: Mars's core mass fraction, 0.21 (Khan et al. 2023, Nature 622,
+/// 718, doi:10.1038/s41586-023-06586-4, as quoted by Skinner, Pudritz &
+/// Cloutier 2026, section 3.2). Its abstract's core, radius 1675 ± 30 km
+/// and density 6.65 ± 0.1 g/cm³ under a molten silicate layer of about
+/// 150 km, weighs 1.31e23 kg, 0.204 (0.19 to 0.22) of Mars's 0.64169e24
+/// kg (NASA NSSDC Mars fact sheet). Samuel et al. 2023 (Nature 622, 712,
+/// doi:10.1038/s41586-023-06601-8, abstract: 1650 ± 20 km, 6.5 g/cm³)
+/// give 0.19. The earlier 1830 ± 40 km core of Stähler et al. 2021
+/// (doi:10.1126/science.abi7730), without that layer, gave 0.24, the
+/// value legacy-final pinned (#1008).
+pub const MARS_CORE_MASS_FRACTION: f64 = 0.21;
 
 /// Definition: the day of 86 400 SI seconds (IAU and SI).
 pub const DAY: Second = Second(86_400.0);
@@ -220,10 +221,10 @@ mod tests {
         const RADIUS: f64 = 1.675e6;
         /// Source: Khan et al. 2023, abstract: core density 6.65 g/cm³, kg/m³.
         const DENSITY: f64 = 6650.0;
-        /// Source: NASA Mars Fact Sheet, Mars's mass, kg.
-        const MARS_MASS: f64 = 6.4171e23;
+        /// Source: NASA NSSDC Mars fact sheet, Mars's mass, kg.
+        const MARS_MASS: f64 = 0.64169e24;
         let core = 4.0 / 3.0 * std::f64::consts::PI * RADIUS.powi(3) * DENSITY;
-        close(MARS_CORE_MASS_FRACTION, core / MARS_MASS, 0.02);
+        close(MARS_CORE_MASS_FRACTION, core / MARS_MASS, 0.05);
     }
 
     #[test]

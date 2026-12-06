@@ -794,9 +794,10 @@ snowfall of the dry seeds 2 to 5 times; it is left to its own issue.
 
 The land those bodies keep free of ice was soil on every seed until
 world engine 13. It is now regolith where no season step is above 0 °C.
-With their composition pinned (#985, system engine 28), the twelve seeds
-have regolith on 74 to 100 % of their land and soil on 2.1 % at most
-(seed 9); before #985, seeds 2 and 6 kept soil on about 31 % and 60 %
+With their composition pinned (#985, system engine 28; core 0.21
+since #1008, engine 29), the twelve seeds have regolith on 76 to 100 % of
+their land and soil on 1.8 % at most (seed 9; engine 28: 74 to 100 %,
+2.1 %); before #985, seeds 2 and 6 kept soil on about 31 % and 60 %
 (study 50 § 3.4). Legacy has no soil there either: DustPlain and
 RockyWaste on 62 to 91 % of the land, Mountain on the rest. The tier-3
 census `the_mars_like_material_census` prints each seed's shares of ice,
