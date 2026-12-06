@@ -17,12 +17,10 @@ use science::energy_balance::diffusion::EARTH_ANGULAR_VELOCITY;
 use science::energy_balance::moisture::latent_heat;
 use science::escape::MIN_ENVELOPE;
 use science::surface::ICE_LINE_TEMPERATURE;
-use science::surface_age::{
-    EPISODIC_SURFACE_AGE, HEAT_PIPE_SURFACE_AGE, PLATES_SURFACE_AGE, STAGNANT_AGE_SHARE,
-};
+use science::surface_age::{EPISODIC_SURFACE_AGE, HEAT_PIPE_SURFACE_AGE, PLATES_SURFACE_AGE};
 use science::units::{Gyr, Kelvin, Metre, Second};
 use serde_json::{Value, json};
-use system::planet::{ALBEDO_TOLERANCE_K, Chain, is_giant, model};
+use system::planet::{ALBEDO_TOLERANCE_K, Chain, STAGNANT_AGE_SHARE, is_giant, model};
 use system::{
     ArchetypeId, ENGINE_VERSION, Placement, archetype_composition, archetype_placement,
     generate_with,
@@ -1155,7 +1153,8 @@ fn every_surface_has_one_terrain_unit() {
         renewals.insert(format!("{renewal:?}"));
     }
     // A regression net on the shared references: every regime is
-    // reached, and a young episodic planet is bounded by its own age.
+    // reached, and a regime age drawn above a young planet's own age is
+    // bounded by it (some reference planet is, on these seeds).
     for kind in ["Episodic", "Formation", "HeatPipe", "Plates"] {
         assert!(renewals.contains(kind), "{kind} not reached: {renewals:?}");
     }

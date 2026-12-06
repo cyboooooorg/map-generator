@@ -96,6 +96,7 @@ use timeline::EngineVersion;
 /// 26 is held by #955.
 /// 27: a terrain unit's age is drawn within its renewal's range from the
 /// body's `planet/terrain` sub-seed (#982): a stagnant lid keeps 0.80 to
-/// 0.95 of its planet's age, a liquid cycle 0.2 to 1 of its own, an
-/// episodic or heat-pipe surface an age within Venus's or Io's range.
+/// 0.95 of its planet's age, a liquid cycle 0.2 to 1 of its own in thick
+/// air, sliding to the stagnant range at 0.01 bar, an episodic or
+/// heat-pipe surface an age within Venus's or Io's range.
 pub const ENGINE_VERSION: EngineVersion = EngineVersion(27);

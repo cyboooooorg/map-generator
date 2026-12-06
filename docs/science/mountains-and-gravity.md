@@ -507,8 +507,9 @@ More choices and departures of the rewrite:
   derivation, not a fit, and it moves the span little: with no noise at
   all, the drawn craters alone give within about 1 km of it (measured
   with a cap of 9 km against none).
-  With Williams & Zuber's basin depths, `mercury-like` spans 14.9 km
-  (median of seeds 1–8 at 15 km), between Mercury's 9.85 km (Zuber et
+  With Williams & Zuber's basin depths, `mercury-like` spans 9.95 km
+  (median of seeds 1–8 at 15 km, since #982 draws its surface age; 14.9 km
+  at its planet's whole age), between Mercury's 9.85 km (Zuber et
   al. 2012) and the Moon's 19.9 km (Smith et al. 2010), and a Moon
   analogue 20.8 km (tier-3 oracle `craters_census.rs`).
 

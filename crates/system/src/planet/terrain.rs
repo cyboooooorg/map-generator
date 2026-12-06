@@ -15,13 +15,35 @@ use super::regime::internal_flux;
 use science::classes::ICE_WORLD_MIN_OCEANS;
 use science::habitable::OCEAN_MASS;
 use science::surface_age::{
-    EPISODIC_SURFACE_AGE, HEAT_PIPE_SURFACE_AGE, LIQUID_CYCLE_AGE_SHARE, PLATES_SURFACE_AGE,
-    STAGNANT_AGE_SHARE, ice_lid_age_share, liquid_cycle_age,
+    EPISODIC_SURFACE_AGE, HEAT_PIPE_SURFACE_AGE, PLATES_SURFACE_AGE, eroding_ramp,
+    ice_lid_age_share, liquid_cycle_age,
 };
 use science::units::{Fraction, Gyr};
 use timeline::{
     Code, LiquidKind, NodeId, Provenance, Renewal, TectonicRegime, Terrain, TerrainUnit, Trace,
 };
+
+/// Calibration: the share of its model age a stagnant lid's surface keeps,
+/// rock or ice, drawn: the age that gives the surface's mean density of
+/// large craters, which its oldest units set (legacy's
+/// `STAGNANT_SURFACE_AGE_SHARE`, 0.7 to 0.95). The upper bound lets a
+/// surface be as old as the Moon's saturated highlands, above Mercury's
+/// oldest surfaces, 4.0 to 4.1 Ga, 0.90 of 4.57 Ga (Marchi et al. 2013,
+/// *Nature* 499, 59, doi:10.1038/nature12280). The lower bound sits a
+/// little under Mars, whose Hesperian and Amazonian plains cover 55 % of
+/// it (Tanaka et al. 2014, doi:10.1016/j.pss.2013.03.006) and which
+/// comes to about 0.84 by Neukum's chronology (the study on #982,
+/// <https://github.com/cyboooooorg/map-generator/issues/982#issuecomment-7457942661>): no source read gives a stagnant lid whose large craters are
+/// younger than about 3.5 Ga.
+pub const STAGNANT_AGE_SHARE: [f64; 2] = [0.80, 0.95];
+
+/// Source: the share of [`liquid_cycle_age`] a liquid cycle's surface
+/// keeps in thick air, drawn: Titan's crater retention age, 0.2 to 1 Ga
+/// under 1.5 bar (Neish & Lorenz 2012, doi:10.1016/j.pss.2011.02.016),
+/// over `science::surface_age::LIQUID_CYCLE_RETENTION`. Legacy's
+/// `LIQUID_CYCLE_AGE_SHARE`. In thinner air the range slides to
+/// [`STAGNANT_AGE_SHARE`] along [`eroding_ramp`] ([`cycle_share`]).
+pub const LIQUID_CYCLE_AGE_SHARE: [f64; 2] = [0.2, 1.0];
 
 /// The terrain of the bare planet `bare` under the climate `climate`, one
 /// unit over the whole surface, by the first rule that holds:
@@ -30,8 +52,9 @@ use timeline::{
 ///   `science::surface_age::ERODING_PRESSURE` or more over water,
 ///   hydrocarbons or nitrogen (nitrogen's rain is taken as Titan's
 ///   methane's, see `docs/science/impact-craters.md`), aged by
-///   [`liquid_cycle_age`] times a share drawn in
-///   [`LIQUID_CYCLE_AGE_SHARE`];
+///   [`liquid_cycle_age`] times a share drawn in [`cycle_share`]:
+///   [`LIQUID_CYCLE_AGE_SHARE`] in thick air, [`STAGNANT_AGE_SHARE`] at
+///   `ERODING_PRESSURE`, so that the age is continuous with a dry lid's;
 /// - the regime's age otherwise: [`PLATES_SURFACE_AGE`], an age drawn in
 ///   [`EPISODIC_SURFACE_AGE`] or in [`HEAT_PIPE_SURFACE_AGE`]; for a
 ///   stagnant lid, the planet's age times a share drawn in
@@ -88,10 +111,8 @@ pub(crate) fn terrain(
     };
     let (renewal, years) = if let Some(years) = cycle {
         age_from.push(pressure.node());
-        (
-            Renewal::LiquidCycle,
-            Gyr(years.0 * within(LIQUID_CYCLE_AGE_SHARE, draw)),
-        )
+        let share = cycle_share(eroding_ramp(*pressure.value()));
+        (Renewal::LiquidCycle, Gyr(years.0 * within(share, draw)))
     } else {
         match regime {
             TectonicRegime::Plates => (Renewal::Plates, PLATES_SURFACE_AGE),
@@ -126,7 +147,7 @@ pub(crate) fn terrain(
     };
     let renewal = trace.record(Code::of(codes::TERRAIN_RENEWAL), renewal, &from)?;
     // No surface is older than its planet: a young planet's regime age
-    // (Venus's, 0.55 Ga) is its own age (a bound legacy did not apply).
+    // (Venus's, up to 0.8 Ga) is its own age (a bound legacy did not apply).
     let years = Gyr(years.0.min(age.value().0));
     if *renewal.value() != Renewal::Plates {
         let draw = trace.leaf(
@@ -154,7 +175,21 @@ fn at([low, high]: [Gyr; 2], draw: f64) -> Gyr {
     Gyr(within([low.0, high.0], draw))
 }
 
-/// The value at `draw` in the range `[low, high]`, linearly.
+/// The value at `draw` in the range `[low, high]`, linearly, each bound
+/// exact at its end.
 fn within([low, high]: [f64; 2], draw: f64) -> f64 {
-    low + (high - low) * draw
+    low * (1.0 - draw) + high * draw
 }
+
+/// The range of a liquid cycle's share at `ramp` along
+/// [`eroding_ramp`]: [`STAGNANT_AGE_SHARE`] at 0, where the cycle starts
+/// to erode, [`LIQUID_CYCLE_AGE_SHARE`] at 1, each bound linear between.
+/// Calibration, no source for the slide: it keeps the drawn age
+/// continuous in pressure, as [`liquid_cycle_age`] keeps the model age.
+fn cycle_share(ramp: f64) -> [f64; 2] {
+    std::array::from_fn(|i| within([STAGNANT_AGE_SHARE[i], LIQUID_CYCLE_AGE_SHARE[i]], ramp))
+}
+
+#[cfg(test)]
+#[path = "terrain_tests.rs"]
+mod tests;

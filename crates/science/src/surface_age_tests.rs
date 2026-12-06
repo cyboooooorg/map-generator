@@ -69,3 +69,10 @@ fn thin_air_has_no_liquid_cycle() {
 fn the_eroding_pressure_lies_above_waters_triple_point() {
     assert!(ERODING_PRESSURE.0 > Bar::from(crate::water::TRIPLE_POINT_PRESSURE).0);
 }
+
+#[test]
+fn the_eroding_ramp_runs_from_its_pressure_to_ten_times_it() {
+    assert_eq!(eroding_ramp(ERODING_PRESSURE), 0.0);
+    assert_eq!(eroding_ramp(Bar(10.0 * ERODING_PRESSURE.0)), 1.0);
+    assert!((eroding_ramp(Bar(ERODING_PRESSURE.0 * 10f64.sqrt())) - 0.5).abs() < 1e-12);
+}
