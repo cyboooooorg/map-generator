@@ -39,6 +39,9 @@ vegetation's cold limit reads, so one code path gives both.
   on about 31 % of the land of seed 2 and 60 % of seed 6.
 - Earth-like reference (seed 7): about 5 % of its soil (4 % of its
   land) becomes regolith.
+- After #985 pinned the Mars-like composition (main 1c21f441, system
+  engine 28), the twelve Mars-like seeds have regolith on 74.5-99.9 %
+  of their land and soil on 0-2.1 %: seeds 2 and 6 no longer thaw.
 - Ice is unchanged, so tier 2's `PINNED_ICE` does not move. The cells
   that turn to regolith have SWI 0, where the cold limit of the
   vegetation is already 0, so the vegetation field does not move, and

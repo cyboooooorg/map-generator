@@ -728,9 +728,8 @@ fn mars_like(seed: u64) -> Timeline {
 }
 
 /// #992: the material of the Mars-like planets' land, per seed (study
-/// 50 § 3.4): the shares of ice, soil, regolith, rock and salt, and
-/// the share of the land whose warmest step is above 0 °C. Printed,
-/// not asserted; legacy-final gives no soil there (DustPlain and
+/// 50 § 3.4): the shares of ice, soil, regolith, rock and salt.
+/// Printed, not asserted; legacy-final gives no soil there (DustPlain and
 /// RockyWaste 62-91 %, Mountain the rest).
 #[test]
 #[ignore = "heavy: generates the 15 km worlds of twelve Mars-like seeds"]
@@ -778,15 +777,12 @@ fn the_mars_like_material_census() {
         let Values::U8(material) = &field.values else {
             panic!("the material is u8")
         };
-        let (mut land, mut thawed) = (0.0, 0.0);
+        let mut land = 0.0;
         let mut share = [0.0; 7];
         for k in (0..grid.cell_count()).filter(|&k| sea[k] == 0) {
             let a = grid.area(k);
             land += a;
             share[usize::from(material[k])] += a;
-            if (0..SEASON_STEPS).any(|s| f64::from(map.at(s, k)) > ZERO_CELSIUS) {
-                thawed += a;
-            }
         }
         if land == 0.0 {
             println!("{name}: no land, skipped");
@@ -794,13 +790,12 @@ fn the_mars_like_material_census() {
         }
         let pct = |m: Material| share[usize::from(m.code())] / land * 100.0;
         println!(
-            "{name}: share of land: ice {:.1} %, soil {:.1} %, regolith {:.1} %, rock {:.1} %, salt {:.1} %; thawed (a step above 0 C) {:.1} %",
+            "{name}: share of land: ice {:.1} %, soil {:.1} %, regolith {:.1} %, rock {:.1} %, salt {:.1} %",
             pct(Material::Ice),
             pct(Material::Soil),
             pct(Material::Regolith),
             pct(Material::Rock),
             pct(Material::Salt),
-            thawed / land * 100.0,
         );
         done += 1;
     }
