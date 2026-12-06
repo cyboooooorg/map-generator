@@ -122,6 +122,7 @@ mod water_tests;
 pub use crate::spin::is_giant;
 pub use climate::ALBEDO_TOLERANCE_K;
 pub use interior::InteriorError;
+pub use terrain::{LIQUID_CYCLE_AGE_SHARE, STAGNANT_AGE_SHARE};
 
 use crate::spin::RockySpin;
 use crate::{Classified, Classify, Placement, SystemError, Trial, TrialOutcome};

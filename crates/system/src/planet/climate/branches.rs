@@ -263,7 +263,7 @@ pub(crate) fn state_of(
 }
 
 /// The climate of `inputs` with the snowball draw `draw` (uniform in
-/// (0, 1), `draws::snowball_draw`), under the solver's constants
+/// (0, 1), `draws::uniform_draw`), under the solver's constants
 /// ([`solve_with`] of [`Numerics::DEFAULT`]).
 ///
 /// # Errors

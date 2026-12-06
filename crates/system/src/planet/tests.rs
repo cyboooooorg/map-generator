@@ -174,14 +174,14 @@ fn different_labels_draw_independently() {
 #[test]
 fn the_snowball_draw_is_a_seed_draw() {
     let seed = Seed::new(7);
-    let draw = draws::snowball_draw(seed.derive(LABELS.snowball));
+    let draw = draws::uniform_draw(seed.derive(LABELS.snowball));
     assert!(draw > 0.0 && draw < 1.0);
-    assert_eq!(draw, draws::snowball_draw(seed.derive(LABELS.snowball)));
+    assert_eq!(draw, draws::uniform_draw(seed.derive(LABELS.snowball)));
     assert_ne!(
         draw,
-        draws::snowball_draw(Seed::new(43).derive(LABELS.snowball))
+        draws::uniform_draw(Seed::new(43).derive(LABELS.snowball))
     );
-    assert_ne!(draw, draws::snowball_draw(seed.derive(LABELS.water)));
+    assert_ne!(draw, draws::uniform_draw(seed.derive(LABELS.water)));
 }
 
 #[test]

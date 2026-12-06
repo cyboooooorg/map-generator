@@ -213,6 +213,9 @@ pub(crate) const TERRAIN_RENEWAL: &str = "planet.terrain.renewal";
 /// Age of the terrain unit, Ga: the renewal's sourced age, or its law's
 /// (`science::surface_age`), from the renewal and the nodes the law read.
 pub(crate) const TERRAIN_AGE: &str = "planet.terrain.age";
+/// The terrain draw, uniform in (0, 1), from the `planet/terrain`
+/// sub-seed: where the unit's age falls within its renewal's range.
+pub(crate) const TERRAIN_DRAW: &str = "planet.terrain.draw";
 /// Share of the surface the terrain unit covers: the whole of it, one
 /// unit per surface.
 pub(crate) const TERRAIN_SHARE: &str = "planet.terrain.share";

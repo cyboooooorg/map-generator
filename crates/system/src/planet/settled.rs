@@ -29,7 +29,7 @@ use super::climate::settle::Settle;
 use super::climate::wet::boils;
 use super::codes;
 #[cfg(test)]
-use super::draws::{Drawn, LABELS, draw, snowball_draw};
+use super::draws::{Drawn, LABELS, draw, uniform_draw};
 use super::enveloped::Body;
 use super::interior::{InteriorError, steam_interior};
 use super::water::{boiled, recondensed, water};
@@ -113,7 +113,7 @@ pub(crate) fn settled(
 
 /// The planet `trial` of composition `drawn`, chained to its climate
 /// under `rotation`, with the snowball draw of the seed `snowball`
-/// (`snowball_draw`): its ground ([`formed`]), a planet that kept an
+/// (`uniform_draw`): its ground ([`formed`]), a planet that kept an
 /// envelope stopping there, then [`settled_on`]. The tests' entry; the
 /// chain forms the ground itself, so that it draws the spin in between.
 ///
@@ -130,7 +130,7 @@ pub(crate) fn settled_with(
 ) -> Result<Settled, InteriorError> {
     match formed(trial, drawn, trace)? {
         Ground::Enveloped(bare) => Ok(enveloped(*bare)),
-        Ground::Formed(f) => settled_on(*f, rotation, snowball_draw(snowball), trace),
+        Ground::Formed(f) => settled_on(*f, rotation, uniform_draw(snowball), trace),
     }
 }
 

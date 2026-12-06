@@ -14,7 +14,7 @@ use super::climate::Rotation;
 use super::climate::body::{annual_insolation, annual_tilt};
 use super::climate::record::{Climate, WaterCycle, ZonalCauses, sea_share, zonal};
 use super::codes;
-use super::draws::{Drawn, LABELS, draw, life_draw, snowball_draw};
+use super::draws::{Drawn, LABELS, draw, uniform_draw};
 use super::impacts::impacts;
 use super::interior::InteriorError;
 use super::life::{Living, living};
@@ -81,8 +81,8 @@ pub(super) fn chain(
     trace: &mut Trace,
 ) -> Result<Chained, SystemError> {
     let drawn = draw(trial.seed, trial, trace)?;
-    let snowball = snowball_draw(trial.seed.derive(LABELS.snowball));
-    let life = life_draw(trial.seed.derive(LABELS.life));
+    let snowball = uniform_draw(trial.seed.derive(LABELS.snowball));
+    let life = uniform_draw(trial.seed.derive(LABELS.life));
     chain_with(trial, &drawn, spun, snowball, life, trace)
 }
 

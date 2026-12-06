@@ -48,6 +48,12 @@ const DEPTH_TOLERANCE_KM: f64 = 0.25;
 /// their floor and rim.
 const MEASURED_CELLS: f64 = 10.0;
 
+/// Definition: the share of a young crater's floor cells under the height
+/// taken as its floor: a low percentile, not the minimum, which sinks
+/// with the number of cells into the relief the floor inherits (a 1024 km
+/// basin's 1,686 cells span about 1 km of it, #982).
+const FLOOR_PERCENTILE: f64 = 0.05;
+
 /// One planet of an archetype's system and what its craters are drawn
 /// from.
 struct World {
@@ -220,19 +226,21 @@ fn young_craters_are_as_deep_as_pikes() {
                     .acos()
                     / radius
             };
-            let (mut floor, mut rim, mut rims) = (f64::MAX, 0.0, 0.0);
+            let (mut floors, mut rim, mut rims) = (Vec::new(), 0.0, 0.0);
             for (k, &h) in height.iter().enumerate() {
                 let r = r(k);
                 if r < 0.6 {
-                    floor = floor.min(f64::from(h));
+                    floors.push(f64::from(h));
                 } else if (0.95..1.05).contains(&r) {
                     rim += f64::from(h);
                     rims += 1.0;
                 }
             }
-            if rims == 0.0 {
+            if rims == 0.0 || floors.is_empty() {
                 continue;
             }
+            floors.sort_by(f64::total_cmp);
+            let floor = floors[(FLOOR_PERCENTILE * floors.len() as f64) as usize];
             measured += 1;
             let depth = (rim / rims - floor) / 1000.0;
             let t = w.impacts.transition_km;
