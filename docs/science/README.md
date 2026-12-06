@@ -50,6 +50,8 @@ wants to understand it, and link back to those studies.
 - [What climate class is it, on a year that is not Earth's?](climate-classes.md)
 - [What covers the ground: rock, soil, ice, snow or
   plants?](surface-layers.md)
+- [Which biome is it: forest, steppe, ice sheet or hydrocarbon
+  sea?](biomes.md)
 - [How do impact craters form and fade?](impact-craters.md)
 - [Do all rocky planets have plate tectonics?](plate-tectonics.md)
 - [Why are mountains lower on heavier planets?](mountains-and-gravity.md)

@@ -345,6 +345,7 @@ mod tests {
             "surface.snow-season",
             "surface.material",
             "surface.vegetation",
+            "surface.biome",
         ] {
             assert!(help.contains(code), "{code}\n{help}");
         }

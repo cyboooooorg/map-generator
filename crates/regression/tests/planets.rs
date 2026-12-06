@@ -123,6 +123,7 @@ fn the_reference_planets() {
     every_land_cell_has_a_material();
     plants_only_with_modern_life();
     the_ice_shares_are_pinned();
+    every_cell_has_the_biome_of_its_layers();
     every_water_sea_has_a_water_cycle();
     every_surface_says_whether_water_can_be_liquid();
     the_water_cycle_balances();
@@ -268,6 +269,106 @@ fn every_land_cell_has_a_material() {
                     material[k]
                 );
                 assert_eq!(liquid[k], 0, "{name}: land cell {k} has a liquid");
+            }
+        }
+        checked += 1;
+    }
+    assert!(checked > 0, "no reference planet has a surface layer");
+}
+
+/// The Köppen class field of `state` on the probe layout of
+/// [`every_land_cell_has_a_class`]; none without a zonal climate or a
+/// water cycle.
+fn probe_class(state: &PlanetState) -> Option<world::Field> {
+    let grid = Grid::new(CHECK_GRID);
+    let forcing = Forcing::read(state).ok()?;
+    let radius = Metre::from(*state.bulk.radius.value());
+    let cells = grid.cell_count();
+    let height = vec![0.0_f32; cells];
+    let sea: Vec<u8> = (0..cells).map(|k| (k % 2) as u8).collect();
+    let rain = precipitation(&forcing, &grid, radius, &height, &sea)?;
+    let map = steps(&forcing, &grid, radius, &height, &sea);
+    let seasons = seasons(&map, *state.orbit.period.value()).ok()?;
+    let halves = halves(&rain, &seasons.summer);
+    Some(koppen(&seasons, &wetness(&rain), &halves, &sea).1)
+}
+
+/// The biome of every cell of a reference with a surface agrees with its
+/// layers (study 61, § 5): a sea is named by its liquid (the probe has no
+/// sea-ice field, so a water sea is ocean), the ice, salt, rock and
+/// regolith by their material, and soil is a desert iff its class is BW,
+/// a formation (12 to 20) only under a cover of at least 0.1, else bare
+/// ground. Same probe layout, with plants asked as if Modern.
+fn every_cell_has_the_biome_of_its_layers() {
+    use science::biome::{BARE_COVER, Biome};
+    let mut checked = 0;
+    for (_, r, placement, state, _) in planets() {
+        let Some((forcing, _, layers, sea)) = probe_layers(state, true) else {
+            continue;
+        };
+        let name = name(r, placement);
+        let body = Designation::star(SystemNumber::new(12_345).unwrap());
+        let mut map = world::World::new(
+            Grid::new(CHECK_GRID),
+            body,
+            0,
+            ENGINE_VERSION,
+            world::ENGINE_VERSION,
+        );
+        for (id, field) in layers.fields.iter().cloned() {
+            map.insert(id, field).unwrap();
+        }
+        let class = probe_class(state);
+        if let Some(class) = &class {
+            map.insert(
+                world::FieldId(Code::of(world::climate::KOPPEN)),
+                class.clone(),
+            )
+            .unwrap();
+        }
+        let (_, field) = surface::biomes(&map).unwrap();
+        let Values::U8(biome) = field.values else {
+            panic!("{name}: u8")
+        };
+        let at = |code: &'static str, k: usize| layer(&layers, code).map(|v| v.get_f32(k));
+        let sea_biome = match forcing.liquid {
+            Some(LiquidKind::Water) => Biome::Ocean,
+            Some(LiquidKind::Hydrocarbons) => Biome::HydrocarbonSea,
+            Some(LiquidKind::Nitrogen) => Biome::NitrogenSea,
+            Some(LiquidKind::Lava) => Biome::LavaSea,
+            _ => Biome::None,
+        };
+        for k in 0..sea.len() {
+            let b = Biome::from_code(biome[k]).unwrap();
+            if sea[k] == 1 {
+                assert_eq!(b, sea_biome, "{name}: sea cell {k}");
+                continue;
+            }
+            let material = at(MATERIAL, k).unwrap() as u8;
+            let expected = match Material::ALL[usize::from(material) - 1] {
+                Material::Ice => Some(Biome::IceSheet),
+                Material::Salt => Some(Biome::SaltFlat),
+                Material::Rock => Some(Biome::LavaFlows),
+                Material::Regolith => Some(Biome::RegolithPlain),
+                Material::Soil | Material::Sand => None,
+            };
+            if let Some(expected) = expected {
+                assert_eq!(b, expected, "{name}: land cell {k}");
+                continue;
+            }
+            let bw = class
+                .as_ref()
+                .is_some_and(|c| (4..=5).contains(&(c.values.get_f32(k) as u8)));
+            let cover = at(VEGETATION, k).map_or(0.0, f64::from);
+            if bw {
+                assert_eq!(b, Biome::Desert, "{name}: BW cell {k}");
+            } else if b.code() >= Biome::TropicalRainforest.code() {
+                assert!(
+                    cover >= BARE_COVER,
+                    "{name}: cell {k} is {b:?} under {cover}"
+                );
+            } else {
+                assert_eq!(b, Biome::BareGround, "{name}: soil cell {k}");
             }
         }
         checked += 1;

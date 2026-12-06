@@ -2,10 +2,38 @@
 //! codes of the contract.
 //!
 //! Only what the exports print today is here: the labels of interior
-//! layers and their phases. A variant added to the contract later and missing here
+//! layers and their phases, and the names of the map's biomes. A variant added to the contract later and missing here
 //! falls back to its contract code, so an export never fails on it.
 
+use science::biome::Biome;
 use timeline::{Layer, LayerPhase, Material, MatterState, Transport};
+
+/// The English name of a named biome of the map, lowercase.
+pub fn biome(biome: Biome) -> &'static str {
+    match biome {
+        Biome::None => "none",
+        Biome::Ocean => "ocean",
+        Biome::SeaIce => "sea ice",
+        Biome::HydrocarbonSea => "hydrocarbon sea",
+        Biome::NitrogenSea => "nitrogen sea",
+        Biome::LavaSea => "lava sea",
+        Biome::IceSheet => "ice sheet",
+        Biome::SaltFlat => "salt flat",
+        Biome::LavaFlows => "lava flows",
+        Biome::RegolithPlain => "regolith plain",
+        Biome::Desert => "desert",
+        Biome::BareGround => "bare ground",
+        Biome::TropicalRainforest => "tropical rainforest",
+        Biome::Savanna => "savanna",
+        Biome::Steppe => "steppe",
+        Biome::MediterraneanScrub => "mediterranean scrub",
+        Biome::SubtropicalForest => "subtropical forest",
+        Biome::OceanicForest => "oceanic forest",
+        Biome::ContinentalForest => "continental forest",
+        Biome::Taiga => "taiga",
+        Biome::Tundra => "tundra",
+    }
+}
 
 /// The English name of a material, lowercase.
 pub fn material(material: Material) -> &'static str {

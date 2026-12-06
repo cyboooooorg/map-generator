@@ -1,5 +1,6 @@
 //! A raster as an 8-bit RGB PNG.
 
+use science::biome::Biome;
 use science::surface::Material;
 use timeline::Code;
 use world::climate::{
@@ -9,7 +10,9 @@ use world::climate::{
     WARMEST,
 };
 use world::relief::{HEIGHT, SEA};
-use world::surface::{LIQUID, LIQUIDS, MATERIAL, SNOW_SEASON, VEGETATION, liquid_code};
+use world::surface::{
+    BIOME, LIQUID, LIQUIDS, MATERIAL, SNOW_SEASON, VEGETATION, liquid_code,
+};
 use world::{FieldId, Raster, World};
 
 /// The value of a land pixel on the sea ice's ramp: the field is 0 on
@@ -280,6 +283,49 @@ impl Ramp {
         Ramp::new(stops)
     }
 
+    /// The named biomes, one colour per code of `surface.biome`: the land
+    /// colour of [`Ramp::liquid`] at 0 (none), the liquid's colour for
+    /// each sea, the ice of [`Ramp::sea_ice`] for sea ice, the material's
+    /// colour for the ice sheet, the salt flat, the lava flows, the
+    /// regolith plain and bare ground (soil), and for each formation
+    /// [`Ramp::koppen`]'s colour of a class it covers (BWh, Af, Aw, BSk,
+    /// Csa, Cfa, Cfb, Dfb, Dfc, ET). A display choice.
+    pub fn biome() -> Ramp {
+        let (liquid, material, koppen) = (Ramp::liquid(), Ramp::material(), Ramp::koppen());
+        let m = |m: Material| material.colour(f32::from(m.code()));
+        let k = |code: f32| koppen.colour(code);
+        let colours = [
+            liquid.colour(0.0),
+            liquid.colour(1.0),
+            Ramp::sea_ice().colour(1.0),
+            liquid.colour(2.0),
+            liquid.colour(3.0),
+            liquid.colour(4.0),
+            m(Material::Ice),
+            m(Material::Salt),
+            m(Material::Rock),
+            m(Material::Regolith),
+            k(4.0),
+            m(Material::Soil),
+            k(1.0),
+            k(3.0),
+            k(7.0),
+            k(8.0),
+            k(14.0),
+            k(15.0),
+            k(26.0),
+            k(27.0),
+            k(29.0),
+        ];
+        Ramp::new(
+            Biome::ALL
+                .iter()
+                .zip(colours)
+                .map(|(b, c)| (f32::from(b.code()), c))
+                .collect(),
+        )
+    }
+
     /// The days of snow cover: the sea colour at [`SEA_PIXEL`], then grey
     /// at 0 days to white at `max` days (the world's largest value, at
     /// least 1). A display choice.
@@ -342,6 +388,7 @@ impl Ramp {
 ///   [`Ramp::summer`]; `climate.warm-season`: [`Ramp::warm_season`];
 /// - `surface.material`: [`Ramp::material`]; `surface.liquid`:
 ///   [`Ramp::liquid`]; `surface.vegetation`: [`Ramp::vegetation`];
+///   `surface.biome`: [`Ramp::biome`];
 ///   `surface.snow-season`: [`Ramp::snow_season`] up to its largest value;
 /// - another field: grey over the min and max of its finite values (0
 ///   to 1 when it has none); an absent field gets [`Ramp::relief`], and
@@ -380,6 +427,7 @@ pub fn ramp_for(world: &World, field: &FieldId) -> Ramp {
         MATERIAL => return Ramp::material(),
         LIQUID => return Ramp::liquid(),
         VEGETATION => return Ramp::vegetation(),
+        BIOME => return Ramp::biome(),
         SNOW_SEASON => {
             let max = world.field(field).map_or(1.0, |f| finite_range(f).1);
             return Ramp::snow_season(max);

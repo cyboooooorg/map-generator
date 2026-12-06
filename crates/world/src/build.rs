@@ -58,7 +58,8 @@ impl From<WorldError> for BuildError {
 /// (made by system engine `engine`, drawn with `seed`), on `grid`: the
 /// relief, then the climate and surface fields of [`climate_outcome`];
 /// without a zonal climate, the liquid of [`surface::liquid`] is the only
-/// surface field.
+/// surface field. The named biome of [`surface::biomes`] is read from
+/// those fields, last.
 ///
 /// The notes are the codes of non-fatal outcomes, in this order:
 /// `world.climate.no-zonal-profile` when the keyframe has no zonal
@@ -113,6 +114,9 @@ pub fn build(
             unreachable!("the relief stores its sea mask as u8")
         };
         let (id, field) = surface::liquid(surface, sea);
+        world.insert(id, field)?;
+    }
+    if let Some((id, field)) = surface::biomes(&world) {
         world.insert(id, field)?;
     }
     Ok((world, notes))

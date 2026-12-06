@@ -204,8 +204,9 @@ over it. A value past the top is clamped to it, and
 `precipitation_fields` returns the number of cells where that happened
 (`ClimateError::PrecipitationClamped`, which `build` returns as a note).
 
-`ENGINE_VERSION` is 14: no soil or salt below water's triple point
-(#1011). 13 laid regolith on land that never thaws (#992). 12 sublimated
+`ENGINE_VERSION` is 16: the named biome (W4c, #863). 15 iced the land
+of a world with no water cycle inside the edge of its ice sheets (#1018).
+14 laid no soil or salt below water's triple point (#1011). 13 laid regolith on land that never thaws (#992). 12 sublimated
 the snowpack before calling ice perennial (#979). 11 capped the relief of
 impact-shaped bodies before their craters and gave basins Williams &
 Zuber's depths (#984); 10 was reserved for #979 and unused; 9 added the
@@ -258,6 +259,19 @@ the layers laid: `world.surface.no-plants` (a water cycle without
 plants) and `world.surface.no-outlet` (a water cycle with no water sea
 for the rivers). See [the surface layers
 page](../../docs/science/surface-layers.md#in-the-app).
+
+`surface::biomes` names each cell (W4c, engine 16), read from the fields
+above and the climate's (`surface.liquid`, `climate.sea-ice`,
+`surface.material`, `climate.koppen`, `surface.vegetation`) with the
+rules of `science::biome`; `build` adds it last, whenever the world has
+a `surface.liquid`:
+
+| Code | Values | Storage |
+| --- | --- | --- |
+| `surface.biome` | 0 none, 1-5 the seas (ocean, sea ice, hydrocarbon, nitrogen, lava), 6-11 the bare grounds (ice sheet, salt flat, lava flows, regolith plain, desert, bare ground), 12-20 the formations (tropical rainforest to tundra), `u8` | exact, categorical |
+
+A body with no zonal climate gets its seas named and its land 0. See
+[the biomes page](../../docs/science/biomes.md#in-the-app).
 
 ## Error codes
 
