@@ -3944,26 +3944,32 @@ now under 4300 K (3701.8 K), so no tier-2 reference body carries
 - past 0.7 µm 10 bar of N₂ at 3000 K lets the ground's light out by the
   conservative two-stream transmission band by band, within
   `NEGLIGIBLE` of `σT⁴`;
-- under 260 bar of steam at 2300 and 3000 K the ground's own light that
-  reaches space past 2 µm through the clear column is 6.13e3 and
-  6.45e4 W/m² (6.26e3 and 6.73e4 with the air's), against the surface
-  light Boukrouche et al. 2021 find escaping (their `SCFF`, 3.8e4 and
-  3.3e5 W/m², past 12 500 cm⁻¹, § 4.2 and Appendix A), held within a
-  calibrated decade; the copied tail sent out 1.5 and 53 W/m² in all;
+- under 260 bar of steam (capped at 70 bar) at 2300 and 3000 K the
+  ground's own light that reaches space past 2 µm through the clear
+  column stays under 1 % of its black body past 2 µm (0.13 % and 0.54 %
+  on #955's table, 1.22e3 and 1.85e4 W/m²); the copied tail sent out 1.5
+  and 53 W/m² in all. Until #955 the test asked for at least a tenth of
+  Boukrouche et al. 2021's surface light (`SCFF`); Wiki study 41's
+  correction of 2026-12-06 shows why that is no floor (one grey band
+  tuned to SOCRATES' outgoing flux, 2.1 times the ground's own light at
+  10 bar) and that the line lists close the window;
 - a dry runaway's balance under a fixed light, lit by a 3000 K star,
   stops at 3000 K (the same balance settles at 3834 K under a Sun-like
   star); a surface under 4300 K records the code false, from its
   temperature alone.
 
-**Calibration.** One, a test tolerance: `BOUKROUCHE_FACTOR`, the decade
-within which the ground's light that the column lets out past 2 µm
-must reach Boukrouche et al.'s. Their band-grey model averages ExoMol's water opacities per band
-and tunes them to SOCRATES; the column caps the steam at 70 bar, reads
-the 900 K lines and scatters past 0.7 µm. What was searched and not
-found: a published spectrally resolved outgoing radiation of a steam or
-CO₂ column past 2000 K that a k-distribution column could be held to
-more tightly (Selsis et al. 2023, Nicholls et al. 2024 and Lichtenberg
-et al. 2021 give figures, not tables).
+**Calibration.** One, a test tolerance: `STEAM_WINDOW_SHARE`, 1 %, the
+share of the ground's black body past 2 µm that may reach space through
+the steam column. Goldblatt et al. 2013 (line by line, HITEMP2010): past
+a surface of about 1600 K "No surface radiation escapes directly to
+space"; Lichtenberg et al. 2021 (SOCRATES, 260 bar) hold 282.5 W/m² out
+to 2000 K, at most about 1.6 % of the ground's light from 0.25 to
+0.8 µm; the bound lies under it. What was searched and not found: a
+published transmission of a 70 bar steam column past 2000 K (Boukrouche
+et al. 2021, Goldblatt et al. 2013, Lichtenberg et al. 2021, Selsis et
+al. 2023, Nicholls et al. 2024). The column lets out more than ExoMol's
+hot water (POKAZATEL) would: its lines stop at 900 K and below 0.6 µm
+(#781).
 
 **Limitations of the fix.** The surfaces stay on the imposed convective
 profile, which the radiative-convective sources put 1000-2000 K too hot

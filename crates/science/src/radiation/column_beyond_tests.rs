@@ -1,6 +1,6 @@
 //! Tests of the column past the longwave table ([`beyond`]): how it
 //! splits the black body, its scattering-only visible, and a hot steam
-//! column against Boukrouche et al. 2021.
+//! column's window, closed past 1600 K (Goldblatt et al. 2013).
 
 use super::super::{Profile, Scratch, radiate, with_column};
 use super::*;
@@ -125,46 +125,45 @@ fn past_0_6_um_the_air_only_scatters() {
     );
 }
 
-/// Source: the surface's light that reaches space through 260 bar of
-/// pure steam on 1 g, W/m², at a surface of 2300 and 3000 K: their
-/// "surface contribution" `SCFF = I⁺(0) e^{−τ∞}`, 3.8e4 and 3.3e5,
-/// all of it past 12 500 cm⁻¹ ("Only the SW band including the visible
-/// and UV regions is contributing to these values"), Boukrouche,
-/// Lichtenberg & Pierrehumbert 2021, *ApJ* 919, 130,
-/// doi:10.3847/1538-4357/ac1345, §4.2 and Appendix A.
-const BOUKROUCHE_SURFACE_SENT: [(f64, f64); 2] = [(2300.0, 3.8e4), (3000.0, 3.3e5)];
+/// Source: the steam column of Lichtenberg et al. 2021's and Boukrouche,
+/// Lichtenberg & Pierrehumbert 2021's runaways, 260 bar of water on 1 g
+/// (Boukrouche et al. 2021, *ApJ* 919, 130, doi:10.3847/1538-4357/ac1345,
+/// § 4.2); the column caps it at 70 bar (`STEAM_MAX_BAR`).
+const RUNAWAY_STEAM_BAR: f64 = 260.0;
 
-/// Source: the steam column of [`BOUKROUCHE_SURFACE_SENT`], bar.
-const BOUKROUCHE_STEAM_BAR: f64 = 260.0;
+/// Source: the two magma-ocean grounds of Boukrouche et al. 2021's
+/// § 4.2 (2300 and 3000 K), past Goldblatt et al. 2013's 1600 K.
+const HOT_GROUNDS_K: [f64; 2] = [2300.0, 3000.0];
 
-/// Calibration: how far under Boukrouche et al.'s surface light the
-/// ground's light that the column lets out past 2 µm may fall, a factor
-/// of 10. Their band-grey
-/// model averages ExoMol's water opacities over each band and tunes them
-/// to SOCRATES (their Table 2) and scatters nothing; the column caps the
-/// steam at 70 bar (`STEAM_MAX_BAR`), takes the shortwave table's lines
-/// at 900 K and scatters past 0.6 µm. No source sets how close two such
-/// models agree; one decade is the bound of a window that is open, which
-/// the copied tail of the longwave table (the absorption of its last
-/// bin, on CO₂'s and water's bands at 2 µm) fails by about four decades:
-/// it sent out 1.5 W/m² at 2300 K and 53 W/m² at 3000 K (study 41).
-const BOUKROUCHE_FACTOR: f64 = 10.0;
+/// Calibration: the share of the ground's black-body light past 2 µm
+/// that may reach space through the steam column, 1 %. Goldblatt et al.
+/// 2013 (*Nature Geosci.* 6, 661, doi:10.1038/ngeo1892; line by line,
+/// HITEMP2010 to 30 000 cm⁻¹): past a surface of about 1600 K "No surface
+/// radiation escapes directly to space"; Lichtenberg et al. 2021 (*JGR
+/// Planets* 126, e2020JE006711, SOCRATES, 260 bar) hold 282.5 W/m² out
+/// to 2000 K, at most about 1.6 % of the ground's light from 0.25 to
+/// 0.8 µm. No published transmission of a 70 bar column exists; the
+/// bound lies under Lichtenberg et al.'s share. Measured on #955's
+/// table (0.6 µm, 9 g-points): 0.13 % at 2300 K and 0.54 % at 3000 K;
+/// ExoMol's hot water (POKAZATEL) would close it further (#781). Wiki
+/// study 41, correction of 2026-12-06, which also says why Boukrouche et
+/// al.'s `SCFF` (one grey band tuned to SOCRATES' outgoing flux) is no
+/// floor.
+const STEAM_WINDOW_SHARE: f64 = 0.01;
 
 #[test]
-fn a_hot_steam_column_lets_its_surface_out_past_2_um() {
-    // Like with like: Boukrouche et al.'s SCFF is the surface's own light
-    // that escapes the whole column; the column's is the ground's light
-    // past 2 µm that reaches space through its clear sky ([`Sent::ground`]:
-    // the near infrared's transmission from the ground, and past 0.6 µm
-    // the Rayleigh transmission), not the air's emission. Theirs starts
-    // at 12 500 cm⁻¹, the column's at 5000 cm⁻¹.
+fn a_hot_steam_column_keeps_its_surface_light_in_past_2_um() {
+    // The ground's light past 2 µm that reaches space through the clear
+    // sky ([`Sent::ground`]: the near infrared's transmission from the
+    // ground, and past 0.6 µm the Rayleigh transmission), not the air's
+    // emission, against the ground's black body past 2 µm.
     let steam = PartialPressures {
-        h2o: BOUKROUCHE_STEAM_BAR,
+        h2o: RUNAWAY_STEAM_BAR,
         n2: 0.0,
         ..TRANSPARENT_AIR
     };
     let mut ws = Workspace::new();
-    for (t, scff) in BOUKROUCHE_SURFACE_SENT {
+    for t in HOT_GROUNDS_K {
         let sent = with_column(
             &steam,
             t,
@@ -175,11 +174,14 @@ fn a_hot_steam_column_lets_its_surface_out_past_2_um() {
             |c| sent(c, &mut ws),
         )
         .expect("an air");
+        let black = STEFAN_BOLTZMANN * t.powi(4) - planck_between(0.0, SPECTRUM_TOP_CM, t);
         println!(
-            "{t} K: the ground's light past 2 µm {:.4e} W/m² (all {:.4e}), Boukrouche's SCFF {scff:.1e}",
-            sent.ground, sent.total
+            "{t} K: the ground's light past 2 µm {:.4e} W/m² (all {:.4e}), {:.2e} of its black body",
+            sent.ground,
+            sent.total,
+            sent.ground / black
         );
-        assert!(sent.ground >= scff / BOUKROUCHE_FACTOR, "{t} K: {sent:?}");
+        assert!(sent.ground <= STEAM_WINDOW_SHARE * black, "{t} K: {sent:?}");
         assert!(sent.ground <= sent.total, "{t} K: {sent:?}");
     }
 }
