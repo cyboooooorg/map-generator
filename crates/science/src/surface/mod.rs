@@ -20,6 +20,7 @@ mod evaporation;
 mod liquids;
 mod material;
 mod snowpack;
+mod sublimation;
 mod vegetation;
 
 pub use basin::*;
@@ -29,4 +30,5 @@ pub use evaporation::*;
 pub use liquids::*;
 pub use material::*;
 pub use snowpack::*;
+pub use sublimation::*;
 pub use vegetation::*;

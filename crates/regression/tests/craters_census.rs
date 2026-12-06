@@ -5,14 +5,20 @@
 //! wrote them (`legacy-final:crates/mapgen/src/craters.rs`), and the
 //! depth of the youngest ones in the relief against Pike's (#634).
 //!
+//! The span of `mercury-like`'s relief and a Moon analogue's, craters
+//! included, against Mercury's and the Moon's (#984).
+//!
 //! Tier 3: each world takes a few seconds in a release build.
 
+use science::constants::MOON_SURFACE_GRAVITY;
 use science::craters::{
-    AIRLESS, SATURATION, air_survival, crater_density, depth_km, ring_share, size_share,
+    AIRLESS, SATURATION, age_at, air_survival, basin_share, crater_density, depth_km, ring_share,
+    size_share,
 };
-use science::units::Metre;
+use science::units::{EarthRadius, Gyr, Metre, MoonCrater, MoonFlux};
 use system::{ArchetypeId, INPUTS_SCHEMA, Inputs, Request, SystemRequest};
-use timeline::{BodyState, Code, PlanetState, Seed, TectonicRegime};
+use timeline::fixtures::leaf;
+use timeline::{BodyState, Code, PlanetState, Seed, TectonicRegime, Trace};
 use world::Values;
 use world::grid::{DEFAULT_CELL, Grid};
 use world::relief::craters::{Crater, Impacts, MIN_CELLS, field};
@@ -68,9 +74,14 @@ impl World {
 
 /// The first planet of `archetype`'s system that `pick` accepts.
 fn world(archetype: &'static str, pick: impl Fn(&PlanetState) -> bool) -> World {
+    world_of(archetype, SEED, pick)
+}
+
+/// The same, for the system of seed `seed`.
+fn world_of(archetype: &'static str, seed: u64, pick: impl Fn(&PlanetState) -> bool) -> World {
     let inputs = Inputs {
         schema: INPUTS_SCHEMA,
-        seed: Seed::new(SEED),
+        seed: Seed::new(seed),
         present: None,
         request: Request::System(SystemRequest {
             host_mass: None,
@@ -88,6 +99,10 @@ fn world(archetype: &'static str, pick: impl Fn(&PlanetState) -> bool) -> World 
             _ => None,
         })
         .unwrap_or_else(|| panic!("{archetype}: no planet to measure"));
+    at(archetype, state, seed)
+}
+
+fn at(archetype: &'static str, state: PlanetState, seed: Seed) -> World {
     let grid = Grid::for_radius(Metre::from(*state.bulk.radius.value()), DEFAULT_CELL);
     let impacts = Impacts::read(&state).unwrap();
     World {
@@ -224,6 +239,7 @@ fn young_craters_are_as_deep_as_pikes() {
             let ring = ring_share(crater.diameter_km, t);
             let share = w.impacts.basin_relief;
             let pike = depth_km(crater.diameter_km, t, w.impacts.complex_depth)
+                * basin_share(crater.diameter_km, t)
                 * (1.0 + ring * (share - 1.0));
             eprintln!(
                 "{}: {:.0} km crater, {depth:.2} km deep, Pike {pike:.2} km",
@@ -239,4 +255,107 @@ fn young_craters_are_as_deep_as_pikes() {
     }
     assert!(measured >= 3, "only {measured} craters measured");
     assert!(failures.is_empty(), "{failures:#?}");
+}
+
+/// Source: the Moon's span, 10.78 km above its reference sphere to
+/// 9.12 km below, 19.9 km (LOLA, Smith et al. 2010, *GRL* 37, L18204).
+const MOON_SPAN_KM: f64 = 19.9;
+
+/// Source: Mercury's span, 9.85 km (MLA, Zuber et al. 2012, *Science*
+/// 336, 217, its northern hemisphere; 9.86 km globally in Becker et al.
+/// 2016, LPSC 47, abstract 2959).
+const MERCURY_SPAN_KM: f64 = 9.85;
+
+/// Definition: how far the Moon analogue's median span may stray from
+/// the Moon's, as a share: the cap is fitted on it, the seeds scatter it.
+const MOON_TOLERANCE: f64 = 0.15;
+
+/// Source: the Moon's mean radius, 1737.4 km (NASA Moon fact sheet).
+const MOON_RADIUS: Metre = Metre(1737.4e3);
+
+/// Source: lunar craters of 20 km or more, 5 185 (Head et al. 2010,
+/// *Science* 329, 1504, doi:10.1126/science.1195050).
+const HEAD_COUNT: f64 = 5185.0;
+
+/// The age of the Moon analogue's one unit: the age at which the lunar
+/// chronology gives the whole Moon [`HEAD_COUNT`] craters of 20 km or
+/// more. Its maria are not drawn (#959).
+fn moon_age() -> Gyr {
+    let area = 4.0 * std::f64::consts::PI * (MOON_RADIUS.0 / 1000.0).powi(2);
+    let n1 = HEAD_COUNT / (size_share(20.0) * area);
+    let oldest = Gyr(4.57);
+    age_at(n1 / crater_density(oldest), oldest)
+}
+
+/// Definition: the mass range `mercury-like` draws its planet from,
+/// Earth masses (`system::archetype`): its system may hold heavier
+/// airless planets closer in (seeds 5, 6 and 8).
+const MERCURY_LIKE_MASS: std::ops::RangeInclusive<f64> = 0.05..=0.06;
+
+/// Definition: the seeds of the span census.
+const SPAN_SEEDS: std::ops::RangeInclusive<u64> = 1..=8;
+
+/// The span of `w`'s relief with its craters, km.
+fn span_km(w: &World) -> f64 {
+    let Values::F32(height) = generate(&w.state, w.seed, &w.grid).unwrap().height.values else {
+        panic!("heights are f32")
+    };
+    let (lo, hi) = height
+        .iter()
+        .fold((f32::MAX, f32::MIN), |(a, b), &h| (a.min(h), b.max(h)));
+    f64::from(hi - lo) / 1000.0
+}
+
+/// A Moon analogue: `w`'s state with the Moon's gravity, radius, flux
+/// and crater size, its unit [`moon_age`] old.
+fn moon_analogue(w: &World) -> World {
+    let mut trace = Trace::new();
+    let mut state = w.state.clone();
+    state.bulk.surface_gravity = leaf(&mut trace, "bulk.gravity", MOON_SURFACE_GRAVITY);
+    state.bulk.radius = leaf(&mut trace, "bulk.radius", EarthRadius::from(MOON_RADIUS));
+    let surface = state.surface.as_mut().unwrap();
+    surface.impacts.flux = leaf(&mut trace, "impacts.flux", MoonFlux(1.0));
+    surface.impacts.crater_scale = leaf(&mut trace, "impacts.crater", MoonCrater(1.0));
+    for unit in &mut surface.terrain.units {
+        unit.age = leaf(&mut trace, "unit.age", moon_age());
+    }
+    at("moon analogue", state, w.seed)
+}
+
+fn median(mut v: Vec<f64>) -> f64 {
+    v.sort_by(f64::total_cmp);
+    0.5 * (v[(v.len() - 1) / 2] + v[v.len() / 2])
+}
+
+#[test]
+#[ignore = "heavy: sixteen airless worlds at 15 km"]
+fn impact_shaped_worlds_span_between_mercury_and_the_moon() {
+    let (mut mercury, mut moon) = (Vec::new(), Vec::new());
+    for seed in SPAN_SEEDS {
+        // The archetype's own planet: only it carries targets.
+        let w = world_of("mercury-like", seed, |s| {
+            MERCURY_LIKE_MASS.contains(&s.bulk.mass.value().0)
+        });
+        let analogue = moon_analogue(&w);
+        let (a, b) = (span_km(&w), span_km(&analogue));
+        eprintln!(
+            "seed {seed}: mercury-like {:.2} m/s², {a:.2} km; moon analogue {b:.2} km",
+            w.state.bulk.surface_gravity.value().0
+        );
+        mercury.push(a);
+        moon.push(b);
+    }
+    let (mercury, moon) = (median(mercury), median(moon));
+    eprintln!(
+        "medians: mercury-like {mercury:.2} km, moon analogue {moon:.2} km (unit {:.2} Ga)",
+        moon_age().0
+    );
+    assert!(
+        (MERCURY_SPAN_KM..=MOON_SPAN_KM).contains(&mercury),
+        "mercury-like {mercury:.2} km"
+    );
+    assert!(
+        (moon / MOON_SPAN_KM - 1.0).abs() <= MOON_TOLERANCE,
+        "moon analogue {moon:.2} km"
+    );
 }

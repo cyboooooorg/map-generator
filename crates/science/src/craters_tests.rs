@@ -125,13 +125,30 @@ fn rings_start_at_bakers_basins() {
 fn basins_keep_bakers_share_on_mercury() {
     // Baker et al. 2012: Mercury's basins 0.67 as deep as the Moon's at
     // 100 km.
-    let mercury = basin_relief(MERCURY, true, false);
+    let mercury = basin_relief(MERCURY, true);
     assert!((mercury - 0.67).abs() < 0.02, "{mercury}");
-    assert_eq!(basin_relief(MOON_SURFACE_GRAVITY, true, false), 1.0);
+    assert_eq!(basin_relief(MOON_SURFACE_GRAVITY, true), 1.0);
     // Held at Mercury's share above its gravity, 1 with air or plates.
-    assert_eq!(basin_relief(EARTH, true, false), mercury);
-    assert_eq!(basin_relief(MERCURY, false, false), 1.0);
-    assert_eq!(basin_relief(MERCURY, true, true), 1.0);
+    assert_eq!(basin_relief(EARTH, true), mercury);
+    assert_eq!(basin_relief(MERCURY, false), 1.0);
+}
+
+#[test]
+fn basins_follow_williams_and_zuber() {
+    let t = MOON_TRANSITION_KM;
+    // Complex craters and protobasins below the rings keep Pike's.
+    assert_eq!(basin_share(100.0, t), 1.0);
+    // Williams & Zuber 1998: 10^(0.41 (log D)^0.57) km, against Pike's
+    // 1.044 D^0.301.
+    for d in [300.0, 1000.0, 2000.0] {
+        let want = 10f64.powf(0.41 * f64::log10(d).powf(0.57)) / (1.044 * f64::powf(d, 0.301));
+        assert!((basin_share(d, t) - want).abs() < 1e-12, "{d}");
+    }
+    // A 2 000 km lunar basin about 6.5 km deep, not Pike's 10.3.
+    let depth = depth_km(2000.0, t, 1.0) * basin_share(2000.0, t);
+    assert!((6.3..6.7).contains(&depth), "{depth}");
+    // Written in transitions.
+    assert_eq!(basin_share(1000.0, t), basin_share(2000.0, 2.0 * t));
 }
 
 #[test]

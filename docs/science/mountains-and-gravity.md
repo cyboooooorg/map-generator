@@ -377,10 +377,11 @@ flowchart LR
    on Mercury's 9.85 km (the range of its northern hemisphere, Zuber et al.
    2012; 9.86 km globally in Becker et al. 2016) against the Moon's: with
    the analogue's gravity, 1.2 needs LOLA's 19.9 km for the Moon (1.17),
-   not the 13 km the cap is set on. The rewrite does not port the cap; its
+   not the 13 km the cap is set on. The rewrite caps the same bodies
+   another way (#984, see Where it departs, The rewrite); its
    basins keep $(1.62\ \mathrm{m/s^2}/g)^{0.5}$ of their relief, from
    Baker et al.'s basin depths (see [How do impact craters form and
-   fade?](impact-craters.md)): `mercury-like` on a surface
+   fade?](impact-craters.md)). In legacy, `mercury-like` on a surface
    4 Ga old or more spans 9.6–11.3 km at 256 × 128 (19.7–22.7 km with the
    Moon's relief), and a heavier airless dry world keeps Mercury's share
    rather than the `1/g` that would flatten it. A heat-pipe body (Io) is
@@ -495,6 +496,21 @@ More choices and departures of the rewrite:
   five-octave noise, 0.187 of a unit-variance fBm), not in metres of the
   rewrite's noise.
 - **`PLATE_WEIGHT` is not fitted yet** (see the plates page).
+- **Impact-shaped bodies** (airless, under a stagnant or episodic lid;
+  not a heat pipe) keep, before their craters, at most the relief of the
+  largest crater the grid does not draw: Pike's depth and rim at the
+  smallest drawn size, about 5 km on the Moon at 60 km
+  (`world::relief::craters::noise_cap_km`, #984). Their noise and
+  highland ranges stand for those small craters; neither plates nor
+  volcanism build ranges there. Legacy capped them at 9 km, calibrated
+  on a Moon span of 13 km with no traceable source. The cap is a
+  derivation, not a fit, and it moves the span little: with no noise at
+  all, the drawn craters alone give within about 1 km of it (measured
+  with a cap of 9 km against none).
+  With Williams & Zuber's basin depths, `mercury-like` spans 14.9 km
+  (median of seeds 1–8 at 15 km), between Mercury's 9.85 km (Zuber et
+  al. 2012) and the Moon's 19.9 km (Smith et al. 2010), and a Moon
+  analogue 20.8 km (tier-3 oracle `craters_census.rs`).
 
 #### W2 hypsometry departures
 
@@ -711,7 +727,7 @@ without it is 24-29 % at 350 km).
     [doi:10.1006/icar.1997.5856](https://doi.org/10.1006/icar.1997.5856)
     (abstract read): lunar basins are shallower than the complex craters'
     law, most likely from "the increasing influence of gravity with
-    diameter".
+    diameter"; the rewrite's basins follow their fit (#984).
 21. Marinova, M. M., Aharonson, O. & Asphaug, E. 2008, "Mega-impact
     formation of the Mars hemispheric dichotomy", *Nature* 453,
     1216–1219,
