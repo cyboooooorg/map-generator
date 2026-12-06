@@ -1924,7 +1924,7 @@ the Bond albedo are there too (change 2b-2).
     bar and 211.7 K, cold point 0.091 bar and 203.3 K): the effect is
     25.787 W/m² at 0.847, the ratio gives 0.8441 and the equilibrium
     0.8442 on its own profile; rounded up, 0.845 gives 25.726 W/m²
-    (25.721 since #955 added O₂, CH₄ and ozone's lines to the
+    (25.720 since #955 added O₂, CH₄ and ozone's lines to the
     shortwave, which settles the profile: the ratio gives 0.8443, kept
     0.845)
     (0.8441 gives 25.698, under CERES's). 0.845 is the emissivity of an
@@ -2691,7 +2691,7 @@ under a 214.4 K skin (the test's 214.51 K moves each by about
   (`CLOUD_EMISSIVITY` 0.848, *Cloud emissivity* above) it is 25.71 on
   the first; since #916's refit under the settled upper atmosphere
   (0.847) it is 25.726 on that air's settled column, and since #878's
-  refit under the global-mean ozone shape (0.845) 25.726 again, 25.721
+  refit under the global-mean ozone shape (0.845) 25.726 again, 25.720
   since #955's shortwave.
   Splitting the clouds into ISCCP's four types
   (Rossow & Schiffer 1999, Table 4) does not help: placed at their top pressures

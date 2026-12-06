@@ -195,7 +195,7 @@ pub(crate) const CLOUD_TOP_SHARE: f64 = 580.0 / 985.5;
 /// emissivity, so the fit is one ratio: 25.787 W/m² at 0.847 gives
 /// 0.8441; the emissivity also weighs the cloud in the equilibrium, and
 /// the fit settles at 0.8442 on the profile that ratio gives. It is
-/// rounded up to 0.845 (25.726 W/m²; 25.721 since O₂, CH₄ and ozone's
+/// rounded up to 0.845 (25.726 W/m²; 25.720 since O₂, CH₄ and ozone's
 /// lines entered the shortwave, issue #955, where the ratio gives 0.8443
 /// and the rounding keeps 0.845), as 0.847 and 0.848 were before, so
 /// that the effect does not fall under CERES's (0.8441 gives 25.698). ISCCP's mean visible optical thickness, 3.8, over its

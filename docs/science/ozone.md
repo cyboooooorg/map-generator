@@ -585,7 +585,9 @@ Refitted for #955, by the same inputs, when O₂, CH₄ and ozone's lines
 entered the shortwave (decided by the user on 2026-12-06): under 0.317
 Earth's Bond albedo fell to 0.29027, out of its 0.0015 of 0.293; 0.322
 gives 0.29248, 0.323 0.29292 and 0.324 0.29336, a fit of 0.3232: kept
-0.323. The co-albedos at 288 K are then 0.7204 ice-free and 0.4761
+0.323. Measured again once the shortwave table took nine g-points
+(0.995 added to the eight intervals, same day): 0.29248, 0.29292 and
+0.29337, the same fit. The co-albedos at 288 K are then 0.7204 ice-free and 0.4761
 under ice (0.4771 under 0.317): the light bright ice reflects crosses
 the air twice and the new absorbers take part of it, so the test now
 holds 0.476 under ice, its window kept at 0.002 (decided by the user).
