@@ -80,10 +80,14 @@ the body seed (no shared stream):
    from its age and the surface's flux and crater size against the Moon's
    (`science::craters`: the lunar chronology, Hartmann's sizes capped at
    saturation, the transition of the crust, Pike's depths and rims, peak
-   rings, the basins' share of relief, the air's screen), 4 cells across or
-   more, dug oldest first. On a world with liquid, those under the sea's
-   height before them leave nothing. `craters::field` gives the crater
-   list for tests (`crates/regression/tests/craters_census.rs`).
+   rings, Williams & Zuber's basin depths, the basins' share of relief,
+   the air's screen), 4 cells across or more, dug oldest first. On an
+   impact-shaped body (airless, a stagnant or episodic lid) the relief
+   before them is first scaled down to the depth and rim of the largest
+   crater not drawn (`noise_cap_km`, #984). On a world with liquid,
+   those under the sea's height before them leave nothing.
+   `craters::field` gives the crater list for tests
+   (`crates/regression/tests/craters_census.rs`).
 6. Sea level: the area quantile that leaves `ocean_share` of the sphere
    below it (the area mean on a world without liquid) is subtracted, so
    0 m is the sea.
@@ -200,15 +204,18 @@ over it. A value past the top is clamped to it, and
 `precipitation_fields` returns the number of cells where that happened
 (`ClimateError::PrecipitationClamped`, which `build` returns as a note).
 
-`ENGINE_VERSION` is 8: it adds the surface layers (W4b: liquid, snow
-season, material, vegetation). 7 stored the seasonal statistics and the
-Köppen-Geiger class (3 added the temperature statistics and the sea ice,
-5 widened the temperature range to 4300 K, 6 stored the precipitation).
-The summer and warm-season fields need only the temperature; the five
-half-year precipitation fields and the class need the rain too, so a
-world without a water cycle has no class. The class is the one of
-`science::koppen::classify` on the unclamped values. See [the climate
-class page](../../docs/science/climate-classes.md#in-the-map).
+`ENGINE_VERSION` is 11: it caps the relief of impact-shaped bodies
+before their craters and gives basins Williams & Zuber's depths (#984).
+10 is #979's, 9 added the impact craters (#634), 8 the surface layers
+(W4b: liquid, snow season, material, vegetation). 7 stored the seasonal
+statistics and the Köppen-Geiger class (3 added the temperature
+statistics and the sea ice, 5 widened the temperature range to 4300 K, 6
+stored the precipitation). The summer and warm-season fields need only
+the temperature; the five half-year precipitation fields and the class
+need the rain too, so a world without a water cycle has no class. The
+class is the one of `science::koppen::classify` on the unclamped values.
+See [the climate class
+page](../../docs/science/climate-classes.md#in-the-map).
 
 ## Surface
 

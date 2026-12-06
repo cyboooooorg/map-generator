@@ -10,7 +10,7 @@
 
 use crate::grid::Grid;
 use science::craters::{
-    AIRLESS, Crust, ICE_COMPLEX_DEPTH, age_at, air_screen, air_survival, basin_relief,
+    AIRLESS, Crust, ICE_COMPLEX_DEPTH, age_at, air_screen, air_survival, basin_relief, basin_share,
     crater_density, crust, depth_km, rim_km, ring_share, saturated_octave, size_share, smoothstep,
     transition_km,
 };
@@ -71,6 +71,9 @@ pub struct Impacts {
     pub basin_relief: f64,
     /// Smallest crater the air lets through, km.
     pub air_km: f64,
+    /// Whether impacts shape the body's relief: airless, with a stagnant
+    /// or episodic lid ([`noise_cap_km`]).
+    pub impact_shaped: bool,
 }
 
 impl Impacts {
@@ -87,6 +90,18 @@ impl Impacts {
             .atmosphere
             .as_ref()
             .map_or(Bar(0.0), |a| *a.surface_pressure.value());
+        // Legacy's `impact_shaped`: a heat-pipe lid sinks under its lava,
+        // which, not impacts, resurfaces it (Io).
+        let shaped = matches!(
+            surface.regime.value(),
+            TectonicRegime::Stagnant | TectonicRegime::Episodic
+        ) && pressure.0 < AIRLESS.0;
+        let complex_depth = if crust == Crust::Ice {
+            ICE_COMPLEX_DEPTH
+        } else {
+            1.0
+        };
+        let basin_relief = basin_relief(gravity, shaped);
         Some(Impacts {
             radius_km: Metre::from(*state.bulk.radius.value()).0 / 1000.0,
             units: units
@@ -96,13 +111,10 @@ impl Impacts {
             flux: surface.impacts.flux.value().0,
             crater_scale: surface.impacts.crater_scale.value().0,
             transition_km: transition_km(crust, gravity),
-            complex_depth: if crust == Crust::Ice {
-                ICE_COMPLEX_DEPTH
-            } else {
-                1.0
-            },
-            basin_relief: basin_relief(gravity, pressure.0 < AIRLESS.0, plates),
+            complex_depth,
+            basin_relief,
             air_km: air_screen(pressure, gravity),
+            impact_shaped: shaped,
         })
     }
 }
@@ -454,9 +466,10 @@ impl Profile {
         let rim = full_rim * smoothstep(MIN_CELLS, 3.0 * MIN_CELLS, 2.0 / cell.max(1e-9));
         let complexity = ((d / t).log2() / 4.0).clamp(0.0, 1.0);
         let ring = ring_share(d, t);
-        // Basins keep `basin_relief` of their relief, from the
-        // protobasins on: fresh complex craters keep Pike's depths.
-        let metres = 1000.0 * (1.0 + ring * (impacts.basin_relief - 1.0));
+        // Basins follow Williams & Zuber's depths, not Pike's, and keep
+        // `basin_relief` of them, from the protobasins on: fresh complex
+        // craters keep Pike's depths.
+        let metres = 1000.0 * basin_share(d, t) * (1.0 + ring * (impacts.basin_relief - 1.0));
         let mut rng = Rng(crater.shape);
         let mut harmonics = || {
             [(); 4].map(|_| {
@@ -535,7 +548,8 @@ impl Profile {
 /// (metres, before the sea level), from `seed`: every crater of
 /// [`MIN_CELLS`] cells or more. On a world with liquid (`ocean_share`
 /// above 0), those whose site lies under the sea's height before the
-/// craters leave nothing.
+/// craters leave nothing. On an impact-shaped body, the whole relief is
+/// first capped to [`noise_cap_km`].
 pub fn craters(
     grid: &Grid,
     seed: Seed,
@@ -547,6 +561,9 @@ pub fn craters(
         return 0;
     };
     let min_km = MIN_CELLS * impacts.radius_km * FRAC_PI_2 / f64::from(grid.n());
+    if impacts.impact_shaped {
+        cap_relief(height, noise_cap_km(&impacts, min_km));
+    }
     let field = field(&impacts, seed, min_km);
     if field.is_empty() {
         return 0;
@@ -556,6 +573,34 @@ pub fn craters(
     let wet = ocean_share.is_some_and(|s| s.get() > 0.0);
     let sea = wet.then(|| super::sea_level(grid, height, ocean_share));
     draw(grid, &impacts, &field, height, sea)
+}
+
+/// The span of the relief an impact-shaped body keeps before its
+/// craters, km, when the smallest crater drawn is `min_km` wide: the
+/// relief of the largest crater not drawn, Pike's depth and rim at
+/// `min_km` (less on ice). The noise stands for the craters too small
+/// for the grid; neither plates nor volcanism build ranges there, and
+/// the drawn craters carry the rest (#984). Legacy capped it at 9 km at
+/// a Moon analogue's gravity, calibrated on a Moon span of 13 km with no
+/// traceable source.
+pub fn noise_cap_km(impacts: &Impacts, min_km: f64) -> f64 {
+    let t = impacts.transition_km;
+    depth_km(min_km, t, impacts.complex_depth) + rim_km(min_km, t)
+}
+
+/// Shrinks `height` (m) so that its span is at most `cap_km`: neither
+/// plates nor volcanism build ranges on an impact-shaped body, its craters
+/// carry its relief (legacy's `relief_share`). Scaled about 0: a dry
+/// world is measured from its mean afterwards.
+pub(crate) fn cap_relief(height: &mut [f32], cap_km: f64) {
+    let (lo, hi) = height
+        .iter()
+        .fold((f32::MAX, f32::MIN), |(a, b), &h| (a.min(h), b.max(h)));
+    let span_km = f64::from(hi - lo) / 1000.0;
+    if span_km > cap_km {
+        let share = (cap_km / span_km) as f32;
+        height.iter_mut().for_each(|h| *h *= share);
+    }
 }
 
 #[cfg(test)]
