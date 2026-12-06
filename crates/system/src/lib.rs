@@ -112,4 +112,8 @@ use timeline::EngineVersion;
 /// 32: a planet's water publishes whether liquid water can stand at its
 /// surface, `planet.water.can-be-liquid`: its pressure is at or above
 /// water's triple point (#1011).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(32);
+/// 33, 34 and 35 are reserved by #989, #1018 and #1015.
+/// 36: a CO₂ collapse solves its balances within 0.001 K
+/// (`COLLAPSE_BALANCE_TOLERANCE`) instead of the solver's 0.01 K, so that
+/// its root holds within the albedo's tolerance (#1023).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(36);

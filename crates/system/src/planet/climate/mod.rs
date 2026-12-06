@@ -129,6 +129,25 @@ pub(crate) const COLLAPSE_ITERATIONS: usize = 300;
 /// Zero steps the collapse plainly, as legacy did.
 pub(crate) const COLLAPSE_STEP: f64 = 0.05;
 
+/// Calibration: the tolerance, K, of the balances a CO₂ collapse solves
+/// ([`wet::collapsed_climate`]), 0.001 K, finer than the solver's 0.01 K.
+/// The collapse stops where the air's CO₂ is what the surface keeps, and
+/// near a frozen collapse's root the gap between them rises by only about
+/// 0.07 bar per bar of CO₂, while a balance off by its tolerance moves
+/// what the surface keeps by its `noise` (about 0.008 bar at 0.01 K round
+/// 255 K): the root spreads over noise / slope, about 0.1 bar, or 0.2 K
+/// of surface at 1.6 K per bar, past [`ALBEDO_TOLERANCE_K`]. Held to
+/// 0.1 K, the root needs about 0.005 K; 0.001 K leaves a factor of 5.
+/// Measured on #989's branch round a 3300 K star (issue #1023): the
+/// default numerics' frozen climate at 1.30665 AU was 256.95 K at 0.01 K
+/// against 257.18 K solved finer and 257.23 K for the plain-step
+/// reference (0.28 K off); at 0.001 K, 0.054 K off, and 0.001 and
+/// 0.000 K at the two other orbits (0.011 and 0.003 K before). Decided
+/// by the user on 2026-12-06. Searched and not found: a published
+/// tolerance for a condensing atmosphere's collapse root, a numerical
+/// setting of this solver. A finer solver keeps its own tolerance.
+pub(crate) const COLLAPSE_BALANCE_TOLERANCE: Kelvin = Kelvin(0.001);
+
 /// Calibration: the bisection steps of the thaw search, 13 (legacy
 /// `THAW_STEPS` was 12). Study 25 ("Solver constants"): at 16 steps
 /// Earth's thaw CO₂ must move under 0.1 %, held by a convergence test in
@@ -440,6 +459,8 @@ pub(crate) struct Numerics {
     pub collapse_iterations: usize,
     /// [`COLLAPSE_STEP`]; zero steps the collapse plainly.
     pub collapse_step: f64,
+    /// [`COLLAPSE_BALANCE_TOLERANCE`].
+    pub collapse_balance_tolerance: Kelvin,
     /// [`THAW_STEPS`].
     pub thaw_steps: usize,
     /// [`ALBEDO_TOLERANCE_K`].
@@ -480,6 +501,7 @@ impl Numerics {
         collapse_tolerance: COLLAPSE_TOLERANCE,
         collapse_iterations: COLLAPSE_ITERATIONS,
         collapse_step: COLLAPSE_STEP,
+        collapse_balance_tolerance: COLLAPSE_BALANCE_TOLERANCE,
         thaw_steps: THAW_STEPS,
         albedo_tolerance: ALBEDO_TOLERANCE_K,
         albedo_iterations: ALBEDO_ITERATIONS,

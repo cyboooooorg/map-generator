@@ -4340,6 +4340,18 @@ rules land frozen (215.73 K) and the plain step warm (316.14 K); at
 warm (384.96 K). The frozen branch a snowball is stored on sits at that
 CO₂.
 
+Since #1023 the balances a collapse solves are held to 0.001 K
+(`COLLAPSE_BALANCE_TOLERANCE`) instead of the solver's 0.01 K. Near a
+frozen collapse's root the gap rises by only about 0.07 bar per bar of
+CO₂, and a balance off by its tolerance moves what the surface keeps by
+its noise (about 0.008 bar at 0.01 K): the root spread over about
+0.1 bar, 0.2 K of surface, past `ALBEDO_TOLERANCE_K`. Under #989's
+shortwave a frozen climate round the 3300 K star (1.30665 AU) came out
+0.28 K under the plain step's; at 0.001 K, 0.054 K. On main e652e7cf
+the test's frozen climates were 0.035, 0.000 and 0.009 K from the plain
+step, and with the finer collapse 0.001, 0.004 and 0.000 K (their orbits
+and CO₂ move with it: the thaw search runs the same collapses).
+
 Before #703's pairs, at
 half the step the methane Earth's climates at 1.42875, 1.4355 and
 1.44 AU, around its outer edge, did not move (tier 3,

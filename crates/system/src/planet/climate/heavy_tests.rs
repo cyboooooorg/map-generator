@@ -2056,7 +2056,10 @@ const COOL_FROZEN_COUNT: usize = 3;
 /// default step at 1.3137 AU and 10 K at 1.3097 AU (a first gap of
 /// 0.0072 bar under its 0.0078 noise: no collapse at all); at 0.001 K,
 /// 0.036 and 0.011 K, the default step moving under 0.002 K. Present on
-/// main too: 0.081 K at main's root on the same inputs.
+/// main too: 0.081 K at main's root on the same inputs. Since #1023 the
+/// collapse itself solves its balances at 0.001 K
+/// (`COLLAPSE_BALANCE_TOLERANCE`), so the default numerics' root is as
+/// fine as this reference's.
 const PLAIN_REFERENCE_TOLERANCE: Kelvin = Kelvin(0.001);
 
 /// Earth at `au` round a star of `teff` with Titan's methane in its air
