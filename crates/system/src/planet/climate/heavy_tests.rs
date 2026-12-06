@@ -52,7 +52,7 @@ use crate::planet::water::boiled;
 use crate::{Placement, Trial};
 use science::balance::{
     EARTH_DRY_AIR, EARTH_MOIST_PLATEAU, EARTH_PLATEAU_OZONE, PLATEAU_SURFACES,
-    SIMPSON_NAKAJIMA_W_M2, TOLERANCE, absorbed, moist_plateau, skin,
+    SIMPSON_NAKAJIMA_W_M2, Solver, TOLERANCE, absorbed, moist_plateau, skin,
 };
 use science::constants::{PASCALS_PER_BAR, STANDARD_GRAVITY, STEFAN_BOLTZMANN};
 use science::energy_balance::annual::Edge;
@@ -2043,6 +2043,22 @@ const COOL_STAR: Kelvin = COOL_STARS[1];
 /// and 0.98 of an edge at 1.4147 AU).
 const COOL_FROZEN_COUNT: usize = 3;
 
+/// Definition: the balance solver's tolerance on the plain-step reference
+/// path of `collapse_step_is_converged`, 0.001 K (a tenth of
+/// [`TOLERANCE`]), a numerical resolution of the reference, not of the
+/// climate. Above a frozen collapse's root the gap of its CO₂ rises by
+/// only about 0.07 of a bar per bar (the surface warms 1.6 K per bar, the
+/// saturation it keeps 0.58 bar per K): the 0.01 K noise of the balance
+/// spreads the root over about 0.08 bar. The default step brackets the
+/// root from its steep side; the plain step comes down the shallow one
+/// and stops inside the noise, where the seeded balance returns its seed.
+/// Measured on #955's branch round the 3300 K star: 0.135 K off the
+/// default step at 1.3137 AU and 10 K at 1.3097 AU (a first gap of
+/// 0.0072 bar under its 0.0078 noise: no collapse at all); at 0.001 K,
+/// 0.036 and 0.011 K, the default step moving under 0.002 K. Present on
+/// main too: 0.081 K at main's root on the same inputs.
+const PLAIN_REFERENCE_TOLERANCE: Kelvin = Kelvin(0.001);
+
 /// Earth at `au` round a star of `teff` with Titan's methane in its air
 /// (the methane Earth of #729 and #731).
 fn methane_earth_at(au: f64, teff: Kelvin) -> ClimateInputs {
@@ -2199,9 +2215,14 @@ fn collapse_step_is_converged() {
             |numerics: Numerics| frozen_at(&mut ClimateBody::new(&inputs, numerics), co2).unwrap();
         // Half the step holds the rising cap. The falling step goes to the
         // secant's zero, with no constant to halve: the plain step, which
-        // finds every root, holds it.
+        // finds every root, holds it, solved finer
+        // ([`PLAIN_REFERENCE_TOLERANCE`]).
         let plain = Numerics {
             collapse_step: 0.0,
+            solver: Solver {
+                tolerance: PLAIN_REFERENCE_TOLERANCE,
+                ..Numerics::DEFAULT.solver
+            },
             ..Numerics::DEFAULT
         };
         for (name, numerics) in [("half the step", half), ("the plain step", plain)] {
