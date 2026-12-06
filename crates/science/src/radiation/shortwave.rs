@@ -42,10 +42,10 @@ use super::column::{CLOUD_TOP_SHARE, Levels};
 use super::fast_math;
 use super::gases::{CH4_MOLAR_MASS, CO2_MOLAR_MASS, H2O_MOLAR_MASS, O2_MOLAR_MASS, O3_MOLAR_MASS};
 use super::ktable::{
-    CH4_SELF_SET, CH4_SET, CO2_SELF_SET, CO2_SET, G, SW_O2_SET, SW_O3_SET, Table,
-    WATER_FOREIGN_SET, WATER_SELF_SET,
+    CH4_SELF_SET, CH4_SET, CO2_SELF_SET, CO2_SET, SW_O2_SET, SW_O3_SET, Table, WATER_FOREIGN_SET,
+    WATER_SELF_SET,
 };
-use super::ozone::{CM2_PER_M2, CROSS_SECTIONS, OZONE_LAYER_K};
+use super::ozone::{self, CM2_PER_M2, CROSS_SECTIONS, OZONE_LAYER_K};
 use super::spectrum::{self, DIFFUSIVITY, Level};
 use super::starlight::{BANDS, band_edge_m};
 
@@ -59,7 +59,7 @@ mod tests;
 /// checked against the star's bands.
 pub(crate) static SHORTWAVE: LazyLock<Table> = LazyLock::new(|| {
     let table = Table::parse(include_bytes!("../../data/shortwave.bin"))
-        .expect("crates/science/data/shortwave.bin is a shortwave table of 8 g-points");
+        .expect("crates/science/data/shortwave.bin is a shortwave table");
     assert!(
         !table.edges_cm.is_empty(),
         "shortwave.bin is a longwave table"
@@ -121,7 +121,7 @@ fn line_gas_bar(gas: usize, level: &Level) -> f64 {
 /// The absorption of one level of the column, per unit `ln p` (vertical
 /// optical depths), in the bins `bins` of the table: the lines of each
 /// gas of [`LINE_GASES`] at each bin and g-point
-/// (`(b − bins.start) * G + g`), and the continua and O₂'s pairs at each
+/// (`(b − bins.start) * g-points + g`, the table's g-points), and the continua and O₂'s pairs at each
 /// bin. The column's sum past the longwave table (`column::beyond`)
 /// reads it on its near-infrared bins.
 pub(crate) struct LevelAbsorption {
@@ -130,33 +130,37 @@ pub(crate) struct LevelAbsorption {
     pub(crate) smooth: Vec<f32>,
     by_air: Vec<f32>,
     by_self: Vec<f32>,
+    /// The table's g-points per bin.
+    g: usize,
 }
 
 impl LevelAbsorption {
     /// The absorption of `level` in every bin of `table`.
     fn of(table: &Table, level: &Level) -> Self {
-        let mut out = Self::new(0..table.bins);
+        let mut out = Self::new(0..table.bins, table.g());
         out.fill(table, level);
         out
     }
 
-    /// No absorption in the bins `bins`, a buffer for [`Self::fill`].
-    pub(crate) fn new(bins: std::ops::Range<usize>) -> Self {
-        let m = bins.len() * G;
+    /// No absorption in the bins `bins` of a table of `g` g-points per
+    /// bin, a buffer for [`Self::fill`].
+    pub(crate) fn new(bins: std::ops::Range<usize>, g: usize) -> Self {
+        let m = bins.len() * g;
         Self {
             lines: std::array::from_fn(|_| vec![0.0; m]),
             smooth: vec![0.0; bins.len()],
             by_air: vec![0.0; m],
             by_self: vec![0.0; m],
             bins,
+            g,
         }
     }
 
-    /// This buffer for the bins `bins`, its vectors resized (they keep
-    /// their capacity, so a buffer reused on fewer bins allocates
-    /// nothing).
-    pub(crate) fn resize(&mut self, bins: std::ops::Range<usize>) {
-        let m = bins.len() * G;
+    /// This buffer for the bins `bins` of a table of `g` g-points per
+    /// bin, its vectors resized (they keep their capacity, so a buffer
+    /// reused on fewer bins allocates nothing).
+    pub(crate) fn resize(&mut self, bins: std::ops::Range<usize>, g: usize) {
+        let m = bins.len() * g;
         for v in self
             .lines
             .iter_mut()
@@ -166,10 +170,13 @@ impl LevelAbsorption {
         }
         self.smooth.resize(bins.len(), 0.0);
         self.bins = bins;
+        self.g = g;
     }
 
-    /// The absorption of `level` in its bins of `table`.
+    /// The absorption of `level` in its bins of `table`, whose g-points
+    /// the buffer was sized for.
     pub(crate) fn fill(&mut self, table: &Table, level: &Level) {
+        debug_assert_eq!(self.g, table.g());
         for v in &mut self.lines {
             v.fill(0.0);
         }
@@ -179,7 +186,7 @@ impl LevelAbsorption {
         if p <= 0.0 || t <= 0.0 || level.gravity_m_s2 <= 0.0 {
             return;
         }
-        let points = self.bins.start * G..self.bins.end * G;
+        let points = self.bins.start * self.g..self.bins.end * self.g;
         // Each gas's lines ([`Table::lines`]).
         for (gas, (&(by_air_set, by_self_set, molar), out)) in
             LINE_GASES.iter().zip(&mut self.lines).enumerate()
@@ -871,7 +878,7 @@ fn walk(air: &Air, bands: &[(f64, f64)], walker: &mut impl Walker) -> Vec<f64> {
     });
     // Ozone's cross-sections, then each gas of `LINE_GASES`.
     let mut gases: Vec<Points> = (0..=LINE_GAS_COUNT)
-        .map(|_| Points::new(pieces.len()))
+        .map(|i| Points::new(pieces.len(), if i == 0 { ozone::G } else { table.g() }))
         .collect();
     let mut smooth = vec![0.0; pieces.len()];
     let mut sum = vec![0.0; pieces.len()];
@@ -906,8 +913,9 @@ fn walk(air: &Air, bands: &[(f64, f64)], walker: &mut impl Walker) -> Vec<f64> {
             smooth[k] = piece_depth_fast(piece, lower.smooth[bin], upper.smooth[bin]);
             for (gas, points) in lines.iter_mut().enumerate() {
                 let (lower, upper) = (&lower.lines[gas], &upper.lines[gas]);
-                for g in 0..G {
-                    let at = bin * G + g;
+                let n = table.g();
+                for g in 0..n {
+                    let at = bin * n + g;
                     points.depth[g][k] = piece_depth_fast(piece, lower[at], upper[at]);
                 }
             }
@@ -1267,12 +1275,13 @@ impl Paths {
     }
 }
 
-/// A gas's g-points in one band: each one's vertical depth in each piece
-/// of the column, and, once merged ([`Points::merge`]), the points kept
-/// with their weights.
+/// A gas's g-points in one band (the shortwave table's, or ozone's
+/// cross-sections'): each one's vertical depth in each piece of the
+/// column, and, once merged ([`Points::merge`]), the points kept with
+/// their weights.
 struct Points {
     /// Depth of each g-point in each piece.
-    depth: [Vec<f64>; G],
+    depth: Vec<Vec<f64>>,
     /// The points kept: their weights and depths per piece (the first
     /// `count` of them; the rest are buffers).
     kept: Vec<(f64, Vec<f64>)>,
@@ -1280,10 +1289,11 @@ struct Points {
 }
 
 impl Points {
-    fn new(pieces: usize) -> Self {
+    /// Buffers for `g` g-points over `pieces` pieces.
+    fn new(pieces: usize, g: usize) -> Self {
         Self {
-            depth: std::array::from_fn(|_| vec![0.0; pieces]),
-            kept: (0..=G).map(|_| (0.0, vec![0.0; pieces])).collect(),
+            depth: (0..g).map(|_| vec![0.0; pieces]).collect(),
+            kept: (0..=g).map(|_| (0.0, vec![0.0; pieces])).collect(),
             count: 0,
         }
     }
@@ -1291,10 +1301,11 @@ impl Points {
     /// Keeps each g-point whose whole column is thicker than [`THIN`]
     /// along the slant, and merges the others into one, of their total
     /// weight and their weighted mean depth in each piece.
-    fn merge(&mut self, weights: &[f64; G]) {
+    fn merge(&mut self, weights: &[f64]) {
+        debug_assert_eq!(weights.len(), self.depth.len());
         self.count = 0;
         let mut thin_weight = 0.0;
-        let thin_at = G;
+        let thin_at = weights.len();
         self.kept[thin_at].1.iter_mut().for_each(|d| *d = 0.0);
         for (g, &w) in weights.iter().enumerate() {
             let column: f64 = self.depth[g].iter().sum();
@@ -1344,7 +1355,7 @@ impl Points {
                     }
                     Some(temperatures) => {
                         for (k, (c, t)) in columns.iter().zip(temperatures).enumerate() {
-                            let s = table.sigma(band, *t).unwrap_or([0.0; G]);
+                            let s = table.sigma(band, *t).unwrap_or([0.0; ozone::G]);
                             for (depth, s) in self.depth.iter_mut().zip(s) {
                                 depth[k] = s * c;
                             }

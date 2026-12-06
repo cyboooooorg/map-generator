@@ -45,7 +45,7 @@ use std::sync::LazyLock;
 
 use super::super::rayleigh::rayleigh_depth_550;
 use super::super::shortwave::{LINE_GAS_COUNT, LevelAbsorption, SHORTWAVE, THIN};
-use super::super::spectrum::{self, DIFFUSIVITY, G, SPECTRUM_TOP_CM};
+use super::super::spectrum::{self, DIFFUSIVITY, SPECTRUM_TOP_CM};
 use super::super::starlight::{self, band_edge_m, rayleigh_scale};
 use super::sweep::{LevelFluxes, StreamWork, Streams, sweep_streams};
 use super::{Column, NEGLIGIBLE, OPAQUE};
@@ -134,8 +134,8 @@ pub(super) struct Workspace {
 impl Workspace {
     pub(super) fn new() -> Self {
         Self {
-            rate: LevelAbsorption::new(0..0),
-            rate_below: LevelAbsorption::new(0..0),
+            rate: LevelAbsorption::new(0..0, 0),
+            rate_below: LevelAbsorption::new(0..0, 0),
             planck: Vec::new(),
             planck_below: Vec::new(),
             ground: Vec::new(),
@@ -160,20 +160,25 @@ impl Workspace {
 /// g-points whose slant depth through the whole column is under
 /// [`THIN`] are merged into one, as the shortwave merges them
 /// ([`super::super::shortwave`]): what the random overlap of the five
-/// gases' g-points would cost (8⁵ streams a bin in [`level_fluxes`]) is
+/// gases' g-points would cost (10⁵ streams a bin in [`level_fluxes`]) is
 /// then spent where a gas is thick.
 #[derive(Clone, Copy, Debug, Default)]
 struct GasPoints {
     count: usize,
-    points: [(f64, u8); G],
+    points: [(f64, u16); MAX_G],
 }
+
+/// Definition: the most g-points per bin [`GasPoints`] holds, the bits of
+/// its mask; the shortwave table has ten (`OPACITY.md`).
+const MAX_G: usize = 16;
 
 impl GasPoints {
     /// The points of gas `gas` of a bin whose slant depths through the
     /// whole column are `column`, under the g-points' `weights`.
-    fn of(gas: usize, column: &[f64], weights: &[f64; G]) -> Self {
+    fn of(gas: usize, column: &[f64], weights: &[f64]) -> Self {
+        assert!(weights.len() <= MAX_G, "over {MAX_G} g-points");
         let mut out = Self::default();
-        let mut thin = (0.0, 0u8);
+        let mut thin = (0.0, 0u16);
         for (g, (&w, &d)) in weights.iter().zip(column).enumerate() {
             if gas < MERGED_FROM || d > THIN {
                 out.points[out.count] = (w, 1 << g);
@@ -191,12 +196,12 @@ impl GasPoints {
     }
 
     /// The depth of point `p` in a layer of g-point depths `depths`.
-    fn depth(&self, p: usize, depths: &[f64], weights: &[f64; G]) -> f64 {
+    fn depth(&self, p: usize, depths: &[f64], weights: &[f64]) -> f64 {
         let (w, mask) = self.points[p];
         if mask.is_power_of_two() {
             return depths[mask.trailing_zeros() as usize];
         }
-        (0..G)
+        (0..weights.len())
             .filter(|g| mask & (1 << g) != 0)
             .map(|g| weights[g] * depths[g])
             .sum::<f64>()
@@ -219,10 +224,11 @@ fn layer_depths(column: &Column, edges: &[f64], first_bin: usize, ws: &mut Works
     let table = &*SHORTWAVE;
     let parts = edges.len() - 1;
     let n = column.top();
-    let m = parts * G;
+    let g = table.g();
+    let m = parts * g;
     let bins = first_bin..first_bin + parts;
-    ws.rate.resize(bins.clone());
-    ws.rate_below.resize(bins);
+    ws.rate.resize(bins.clone(), g);
+    ws.rate_below.resize(bins, g);
     for v in &mut ws.layers_lines {
         v.resize((n + 1) * m, 0.0);
     }
@@ -267,9 +273,9 @@ fn layer_depths(column: &Column, edges: &[f64], first_bin: usize, ws: &mut Works
     ws.points.resize(parts, Default::default());
     for (b, points) in ws.points.iter_mut().enumerate() {
         for (gas, (point, layers)) in points.iter_mut().zip(&ws.layers_lines).enumerate() {
-            let mut column = [0.0; G];
+            let mut column = [0.0; MAX_G];
             for j in 0..=n {
-                for (c, d) in column.iter_mut().zip(&layers[j * m + b * G..][..G]) {
+                for (c, d) in column.iter_mut().zip(&layers[j * m + b * g..][..g]) {
                     *c += d;
                 }
             }
@@ -384,9 +390,10 @@ pub(super) fn level_fluxes(
     let mut top = left_out;
     if nir > 0 {
         let w = &SHORTWAVE.weights;
+        let g = w.len();
         let parts = nir;
         let near = &edges[..=nir];
-        let m = parts * G;
+        let m = parts * g;
         layer_depths(column, near, first_bin, ws);
         // Each level's Planck flux per interval.
         ws.levels_planck.resize((n + 1) * (parts + 1), 0.0);
@@ -412,7 +419,7 @@ pub(super) fn level_fluxes(
                 for j in 0..=n {
                     let mut depth = 0.0;
                     for ((point, &p), layer) in points.iter().zip(&at).zip(&ws.layers_lines) {
-                        depth += point.depth(p, &layer[j * m + b * G..][..G], w);
+                        depth += point.depth(p, &layer[j * m + b * g..][..g], w);
                     }
                     layers[j * count + c] = (-(depth + ws.layers_smooth[j * parts + b])).exp();
                 }
@@ -476,8 +483,9 @@ fn near_infrared(
     }
     layer_depths(column, edges, first_bin, ws);
     let w = &SHORTWAVE.weights;
+    let g = w.len();
     let n = column.top();
-    let m = parts * G;
+    let m = parts * g;
     // Each bin's slant depth to space per point of each gas, and of the
     // smooth part; its transmission to space and its radiation.
     ws.depth.resize(m * LINE_GAS_COUNT, 0.0);
@@ -505,9 +513,9 @@ fn near_infrared(
     let deepen = |depth: &mut [f64], smooth: &mut [f64], j: usize| {
         for b in 0..parts {
             for (gas, (point, layer)) in points[b].iter().zip(&*layers_lines).enumerate() {
-                let at = (b * LINE_GAS_COUNT + gas) * G;
+                let at = (b * LINE_GAS_COUNT + gas) * g;
                 for p in 0..point.count {
-                    depth[at + p] += point.depth(p, &layer[j * m + b * G..][..G], w);
+                    depth[at + p] += point.depth(p, &layer[j * m + b * g..][..g], w);
                 }
             }
             smooth[b] += layers_smooth[j * parts + b];
@@ -516,7 +524,7 @@ fn near_infrared(
     let through = |depth: &[f64], smooth: &[f64], b: usize| {
         let mut t = 1.0;
         for (gas, point) in points[b].iter().enumerate() {
-            let at = (b * LINE_GAS_COUNT + gas) * G;
+            let at = (b * LINE_GAS_COUNT + gas) * g;
             t *= (0..point.count)
                 .map(|p| point.points[p].0 * (-depth[at + p]).exp())
                 .sum::<f64>();

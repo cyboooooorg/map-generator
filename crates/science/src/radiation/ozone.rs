@@ -20,10 +20,13 @@
 
 use std::sync::LazyLock;
 
-use super::ktable::G;
 use super::starlight::{BANDS, check_layout};
 use crate::constants::{AVOGADRO, LOSCHMIDT, PASCALS_PER_BAR, SOLAR_EFFECTIVE_TEMPERATURE};
 use crate::units::{Bar, DobsonUnit, Kelvin};
+
+/// Definition: the number of g-points of `ozone.tsv`'s bands, the
+/// longwave table's eight intervals (`OPACITY.md`, "Ozone cross-sections").
+pub(crate) const G: usize = 8;
 
 #[cfg(test)]
 #[path = "ozone_tests.rs"]

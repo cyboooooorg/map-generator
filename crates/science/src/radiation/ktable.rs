@@ -24,9 +24,6 @@
 use super::fast_math;
 use super::spectrum::Level;
 
-/// Definition: the number of g-points per bin of the table files.
-pub(crate) const G: usize = 8;
-
 /// Definition: the file signature of the longwave table, on even bins from
 /// 0 cm⁻¹, with [`LONGWAVE_SETS`] sets (`OPACITY.md`, Layout).
 pub(crate) const LONGWAVE_MAGIC: &[u8; 8] = b"MGOPACK3";
@@ -85,8 +82,10 @@ pub(crate) struct Table {
     /// Edges of the bins, cm⁻¹, ascending, of a table of uneven bins (the
     /// shortwave); empty for even bins.
     pub(crate) edges_cm: Vec<f64>,
-    /// Weight of each g-point (its interval of `g`); they sum to 1.
-    pub(crate) weights: [f64; G],
+    /// Weight of each g-point (its interval of `g`); they sum to 1. Each
+    /// file records its own g-points: eight in the longwave table, ten in
+    /// the shortwave (`OPACITY.md`).
+    pub(crate) weights: Vec<f64>,
     /// `ln p` of the pressures of the grid, bar.
     ln_p: Vec<f64>,
     /// Temperatures of the grid, K.
@@ -115,7 +114,7 @@ pub(crate) struct Table {
 
 impl Table {
     /// Decodes a table file of either kind, by its signature; `None` if it
-    /// is not one, or not of [`G`] g-points and its kind's sets.
+    /// is not one, or not of its kind's sets.
     pub(crate) fn parse(bytes: &[u8]) -> Option<Table> {
         let mut at = 0usize;
         let mut take = |n: usize| -> Option<&[u8]> {
@@ -138,7 +137,7 @@ impl Table {
         } else {
             LONGWAVE_SETS
         };
-        if g != G || sets != expected || n_p < 2 || n_t < 2 || bins == 0 {
+        if g == 0 || sets != expected || n_p < 2 || n_t < 2 || bins == 0 {
             return None;
         }
         let mut float = || -> Option<f64> { Some(f64::from_le_bytes(take(8)?.try_into().ok()?)) };
@@ -148,14 +147,11 @@ impl Table {
         } else {
             (float()?, Vec::new())
         };
-        let mut bounds = [0.0; G + 1];
-        for b in &mut bounds {
-            *b = float()?;
-        }
+        let bounds = (0..=g).map(|_| float()).collect::<Option<Vec<_>>>()?;
         let ln_p = (0..n_p).map(|_| float()).collect::<Option<Vec<_>>>()?;
         let t_k = (0..n_t).map(|_| float()).collect::<Option<Vec<_>>>()?;
         let (k0, step) = (float()?, float()?);
-        let count = sets * n_p * n_t * bins * G;
+        let count = sets * n_p * n_t * bins * g;
         let codes = take(2 * count)?;
         let ln_k = codes
             .as_chunks::<2>()
@@ -200,7 +196,7 @@ impl Table {
             sets,
             bin_width_cm,
             edges_cm,
-            weights: std::array::from_fn(|i| bounds[i + 1] - bounds[i]),
+            weights: bounds.windows(2).map(|b| b[1] - b[0]).collect(),
             ln_p,
             t_k,
             ln_k,
@@ -224,9 +220,14 @@ impl Table {
         row[i] + f * (row[i + 1] - row[i])
     }
 
+    /// Number of g-points per bin.
+    pub(crate) fn g(&self) -> usize {
+        self.weights.len()
+    }
+
     /// Start in [`Table::ln_k`] of a set's coefficients at a node.
     fn offset(&self, set: usize, p: usize, t: usize) -> usize {
-        ((set * self.ln_p.len() + p) * self.t_k.len() + t) * self.bins * G
+        ((set * self.ln_p.len() + p) * self.t_k.len() + t) * self.bins * self.g()
     }
 
     /// Where `(p_bar, t_k)` falls on the grid: the four corners' offsets
@@ -270,7 +271,7 @@ impl Table {
 
     /// The lines of one gas, of partial pressure `partial_bar` and molar
     /// mass `molar_kg`, at `level` in the g-points `points` (over the
-    /// bins, `b * G + g`) into `out`, per unit `ln p` (vertical optical
+    /// bins, `b * g-points + g`) into `out`, per unit `ln p` (vertical optical
     /// depths), in
     /// single precision: its set broadened by the air (`sets.0`) and its
     /// set broadened by itself (`sets.1`), mixed by its share of the
@@ -334,6 +335,7 @@ fn add_exp(a: &[f32], b: &[f32], out: &mut [f32]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::radiation::spectrum::G;
 
     /// Source: `crates/science/data/OPACITY.md` (250 bins of 20 cm⁻¹ from 0
     /// to 5000 cm⁻¹).

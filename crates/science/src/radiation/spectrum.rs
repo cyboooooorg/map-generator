@@ -63,7 +63,9 @@ use std::sync::LazyLock;
 use super::gases::{
     CH4_MOLAR_MASS, CO2_MOLAR_MASS, H2O_MOLAR_MASS, N2O_MOLAR_MASS, O3_MOLAR_MASS, PartialPressures,
 };
-pub(crate) use super::ktable::G;
+/// Definition: the number of g-points per bin of the longwave table,
+/// `opacity.bin` (`OPACITY.md`, Layout), which its file records.
+pub(crate) const G: usize = 8;
 use super::ktable::{
     CH4_SELF_SET, CH4_SET, CO2_SELF_SET, CO2_SET, LONGWAVE_SETS, N2O_SET, O3_SET, Table,
     WATER_FOREIGN_SET, WATER_SELF_SET,
@@ -322,8 +324,9 @@ pub(crate) static OPACITY: LazyLock<Table> = LazyLock::new(|| {
         table.edges_cm.is_empty()
             && table.bins == BINS
             && table.bin_width_cm == BIN_WIDTH_CM
-            && table.sets == LONGWAVE_SETS,
-        "the opacity table's bins or sets are not the model's"
+            && table.sets == LONGWAVE_SETS
+            && table.g() == G,
+        "the opacity table's bins, sets or g-points are not the model's"
     );
     table
 });
@@ -331,7 +334,11 @@ pub(crate) static OPACITY: LazyLock<Table> = LazyLock::new(|| {
 /// Weight of each g-point: the share of its bin's wavenumbers it stands
 /// for; they sum to 1.
 pub(crate) fn weights() -> &'static [f64; G] {
-    &OPACITY.weights
+    OPACITY
+        .weights
+        .as_slice()
+        .try_into()
+        .expect("the opacity table has G g-points")
 }
 
 /// Definition: spacing of [`MT_CKD`]'s nodes, cm⁻¹, the rows of

@@ -24,6 +24,14 @@ const NO_RAYLEIGH: f64 = 0.0;
 /// runs from the star's band that holds 0.6 µm to 5 µm (2000 cm⁻¹).
 const TABLE_FROM_M: f64 = 0.6e-6;
 
+/// Source: `crates/science/data/OPACITY.md`, "Shortwave table": ten
+/// g-points per bin.
+const SHORTWAVE_G_POINTS: usize = 10;
+
+/// Source: `crates/science/data/OPACITY.md`, "Shortwave table": the grid's
+/// 15 pressures and 13 temperatures.
+const SHORTWAVE_NODES: usize = 15 * 13;
+
 #[test]
 fn the_table_is_on_the_albedo_bands() {
     let table = &*SHORTWAVE;
@@ -37,6 +45,11 @@ fn the_table_is_on_the_albedo_bands() {
     assert!(table.edges_cm[table.bins] > 1e-2 / TABLE_FROM_M);
     assert_eq!(table.sets, crate::radiation::ktable::SHORTWAVE_SETS);
     assert_eq!(table.pairs.len(), 2 * table.bins * table.pair_t_k.len());
+    assert_eq!(table.g(), SHORTWAVE_G_POINTS);
+    assert_eq!(
+        table.ln_k.len(),
+        table.sets * table.bins * SHORTWAVE_G_POINTS * SHORTWAVE_NODES
+    );
     assert!((table.weights.iter().sum::<f64>() - 1.0).abs() < 1e-12);
 }
 
@@ -662,8 +675,8 @@ const OZONE_TEST_COLUMNS: [f64; OZONE_TEST_PIECES] = [3e17, 1e18, 4e18, 2e18, 5e
 #[test]
 fn ozone_at_223_k_everywhere_is_todays_ozone() {
     let temperatures = [OZONE_LAYER_K; OZONE_TEST_PIECES];
-    let mut fixed = Points::new(OZONE_TEST_PIECES);
-    let mut own = Points::new(OZONE_TEST_PIECES);
+    let mut fixed = Points::new(OZONE_TEST_PIECES, super::ozone::G);
+    let mut own = Points::new(OZONE_TEST_PIECES, super::ozone::G);
     for band in 0..BANDS {
         fixed.ozone(band, &OZONE_TEST_COLUMNS, None);
         own.ozone(band, &OZONE_TEST_COLUMNS, Some(&temperatures));
