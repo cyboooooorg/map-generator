@@ -101,4 +101,6 @@ use timeline::EngineVersion;
 /// 27: the shortwave table reaches 0.6 µm on nine g-points and takes
 /// O2, CH4 and ozone's lines and the O2 pairs (#955), `CLOUD_ALBEDO` is
 /// refit to 0.323.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(27);
+/// 28: an asked `mars-like` imposes Mars's composition, its core, bulk
+/// water and no envelope (#985), instead of drawing it.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(28);

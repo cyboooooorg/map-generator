@@ -135,6 +135,17 @@ const EARTH_OCEAN_FRACTION: f64 = 2.3e-4;
 /// planet's water log-uniform from 1e-5 to 1e-2, not around it).
 pub const EARTH_BULK_WATER_FRACTION: f64 = 2.7e-3;
 
+/// Source: Mars's bulk water as a share of its mass, 1e-4, the wet end
+/// of McCubbin et al. 2016 (GSA Annual Meeting abstract,
+/// <https://ntrs.nasa.gov/citations/20160011250>; the paper: Meteorit.
+/// Planet. Sci. 51, 2036, doi:10.1111/maps.12639): the crust's
+/// "approximately 1400 ppm H2O", a 229 m global equivalent layer, is
+/// 5.2e-5 of Mars's mass, and mantle sources of 14 to 73 ppm over its
+/// 0.72 of the mass add 1.0e-5 to 5.3e-5; the sum is 6e-5 to 1.05e-4,
+/// and the value its wet end, rounded. It is 0.04 of
+/// [`EARTH_BULK_WATER_FRACTION`], under the 5 % of an icy body.
+pub const MARS_BULK_WATER_FRACTION: f64 = 1e-4;
+
 /// Calibration: share of a rocky planet's bulk water that is at its
 /// surface (its ocean), the rest bound in its mantle: Earth's ocean over
 /// its bulk water, [`EARTH_OCEAN_FRACTION`] / [`EARTH_BULK_WATER_FRACTION`]

@@ -11,7 +11,7 @@ use science::energy_balance::moisture::{evaporation_efficiency, evaporation_limi
 use science::surface::{Material, SnowStep, Sublimation, snow_year, summer_warmth};
 use science::units::{Day, Kelvin, Metre, Pascal, Second};
 use system::ArchetypeId;
-use timeline::{BodyState, Code, SEASON_STEPS, Timeline, ZONAL_BANDS};
+use timeline::{BodyState, Code, Renewal, SEASON_STEPS, Timeline, ZONAL_BANDS};
 use world::Values;
 use world::climate::{
     BAND_WIDTH, Forcing, band_of, band_value, coast_factors, halves, koppen, precipitation,
@@ -811,7 +811,8 @@ fn the_mars_like_material_census() {
 /// (study 50 § 2.6). Per seed, the annual P of the band at 47.5° (both
 /// hemispheres' mean) and of the coldest band, at the band's zonal mean
 /// temperature, beside the inversion law. Printed, not asserted: the
-/// law is Earth's, for air fed by an ocean.
+/// law is Earth's, for air fed by an ocean. Asserted: no Mars-like
+/// surface is an ice lid (#985).
 #[test]
 #[ignore = "heavy: draws the systems of twelve Mars-like seeds"]
 fn the_mars_like_snowfall_census() {
@@ -823,6 +824,11 @@ fn the_mars_like_snowfall_census() {
             panic!("{}: not a planet", timeline.body)
         };
         let name = format!("{} (seed {seed})", timeline.body);
+        // #985: Mars's crust is rock; an asked mars-like never draws an ice lid.
+        let surface = state.surface.as_ref().expect("a Mars-like has a surface");
+        for unit in &surface.terrain.units {
+            assert_ne!(*unit.renewal.value(), Renewal::IceLid, "{name}");
+        }
         let (Ok(forcing), Some(surface)) = (Forcing::read(state), state.surface.as_ref()) else {
             println!("{name}: no zonal climate, skipped");
             continue;
