@@ -96,8 +96,12 @@ impl Error for ClimateError {}
 pub struct Forcing {
     /// The land and sea temperatures by band and step.
     pub profile: SeasonalProfile,
-    /// The ice extent the zonal climate's albedo used.
+    /// The profile's ice line: the edge of the sea ice.
     pub ice_edge: IceEdge,
+    /// The edge of the ice sheets the zonal climate's albedo used, as far
+    /// as the water reaches (#1018): the land ice of a world with no
+    /// water cycle.
+    pub ice_sheet_edge: IceEdge,
     /// The surface lapse rate `Γ_s`, K/m, positive as the surface cools
     /// with height ([`surface_lapse_rate`]).
     pub lapse: f64,
@@ -137,6 +141,7 @@ impl Forcing {
         Ok(Forcing {
             profile: zonal.profile.value().clone(),
             ice_edge: *zonal.ice_edge.value(),
+            ice_sheet_edge: *zonal.ice_sheet_edge.value(),
             lapse,
             water: zonal.water.as_ref().map(|water| water.value().clone()),
             air,

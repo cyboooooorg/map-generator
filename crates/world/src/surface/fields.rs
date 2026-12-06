@@ -160,8 +160,9 @@ fn year(
 /// the material and the vegetation, and the notes of what is missing.
 ///
 /// Without `rain` (no water cycle) there is no snow season, no
-/// vegetation and no salt: the ice is the land inside the climate's ice
-/// edge, and the rest is regolith or young rock. Under `rain`, the land
+/// vegetation and no salt: the ice is the land inside the edge of the
+/// climate's ice sheets, as far as its water reaches (#1018), and the
+/// rest is regolith or young rock. Under `rain`, the land
 /// left is soil where one step's mean is above 0 °C (its summer warmth
 /// index is above 0) and regolith where none is. The vegetation needs
 /// the rain and `forcing.plants`.
@@ -254,7 +255,7 @@ pub fn layers(
         }
     } else {
         for k in (0..n).filter(|&k| sea[k] == 0) {
-            ice[k] = climate::iced(climate.ice_edge, grid.point(k)[2])?;
+            ice[k] = climate::iced(climate.ice_sheet_edge, grid.point(k)[2])?;
         }
     }
     let candidates: Vec<bool> = (0..n)

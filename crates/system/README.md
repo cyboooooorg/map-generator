@@ -124,8 +124,9 @@ Since engine 6 `state_of` publishes the surface's zonal climate
 with (`ZonalInputs`), then one seasonal solve
 (`science::energy_balance::seasonal::seasonal`) on the placement's orbit
 and spin, recorded as `planet.surface.zonal.{diffusion,longwave-slope,
-ice-edge,ice-share,profile}`. The trials' and the probes' solves never
-run the seasons.
+ice-edge,ice-sheet-edge,ice-share,profile}` (engine 34, #1018: the
+sheets as far as the water reaches, the profile's ice line for the sea
+ice). The trials' and the probes' solves never run the seasons.
 
 Since engine 32, the water records whether liquid water can stand at the
 surface, `Water::can_be_liquid` (`planet.water.can-be-liquid`, caused by

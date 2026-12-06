@@ -2605,7 +2605,8 @@ balance profile for a rapid rotator, [How warm is each
 latitude?](energy-balance-climate.md), and from the ice line at -5 °C
 and the equator-to-pole contrast of an Earth-like planet,
 `ice_line_share`, for a tidally locked rotator only; as far as the
-body's water reaches as ice sheets: see "The ice reach" below), weighted by the
+body's water reaches as ice sheets, at the coldest end: see "The ice
+reach" below), weighted by the
 light it receives, not by its area (see "Ice weighted by sunlight"),
 frosts of N₂, CH₄ and
 CO₂ (0.75, the share `frost / 0.02 bar` of the disc, all frosts together)
@@ -2646,9 +2647,9 @@ far:
   included, 1937 m (Fretwell et al. 2013, Bedmap2, *The Cryosphere* 7,
   375, doi:10.5194/tc-7-375-2013; full text read, Table 7; 2126 m
   without the shelves). Plaut et al. 2007 (*Science* 316, 92,
-  doi:10.1126/science.1139672; abstract read) sound Mars's south polar
-  layered deposits to more than 3.7 km, 1.6e6 km³ in all; their mean
-  thickness and area were not reached. A thicker sheet covers less: a
+  doi:10.1126/science.1139672; full text read for study 60, p. 4) sound
+  Mars's south polar layered deposits to more than 3.7 km, 1.6e6 km³ in
+  all; they give no area, so no mean thickness follows. A thicker sheet covers less: a
   nearly dry body whitens about 16 % less of its disc than at 1.5 km:
   the thickness alone gives 23 % less, and the reach also changes
   density, from legacy's 1000 kg/m³ of liquid to 917 kg/m³ of ice Ih
@@ -2708,7 +2709,8 @@ profile takes the exact moment of the annual insolation instead,
 `IceExtent::sunlit`, and a locked rotator uses `locked_sunlit_ice`). `Cover`
 keeps both: `ice`, by area,
 which the map will read, and `ice_sunlit`, the share the ground albedo
-mixes, times the reach and `(1 − frost)`. Counted by area, Earth's ground came out at 0.165
+mixes, times `(1 − frost)`; since #1018 the reach bounds the
+extent's area before the cover (see "The ice reach"). Counted by area, Earth's ground came out at 0.165
 against the 0.122 of CERES under clear skies, its Bond albedo at 0.314
 against 0.29 to 0.31. Counted by sunlight, Earth's ground is 0.1445
 (derived, from the code's own cover: the cap receives 6.07 % of the
@@ -2779,7 +2781,7 @@ of the 42 K cover it was used with.
   to 133°) the insolation takes a "W" shape that the degree two misses;
   the degree six is the first to catch it.
 
-**The ice reach** (`surface::cover`, decision of 2026-11-24). The water
+**The ice reach** (`surface::ice_reach`, decision of 2026-11-24). The water
 inventory spreads as ice over the whole body, to the share
 `inventory / (ρ_ice · 4π R² · ICE_SHEET_THICKNESS)`, capped at 1. The
 ice is ice: `ρ_ice` is `water::ice_ih_density` at one standard
@@ -2789,6 +2791,66 @@ about 917 kg/m³. Legacy spread liquid water at 1000 kg/m³ over Earth's
 area scaled by `R⁻²`, a density with no source; the function now reads
 the planet's radius in metres, so no Earth-area constant is needed and
 legacy's `OCEAN_LAYER_KM` is not ported.
+
+**Where the reach puts the ice** (#1018, decision of 2026-12-06,
+[study 60](https://github.com/cyboooooorg/map-generator/wiki/60-ice-reach-placement)).
+Until system engine 34 the reach thinned the ice: the area and the
+light of the climate's extent were both multiplied by it, and the
+energy balance's co-albedo under ice (`Ice::Full`) was diluted by it
+too, so a Mars-like below its snowball threshold was a planet under a
+thin, dim ice everywhere. Limited water is instead cold-trapped: "the
+water vapor is transported by the atmosphere until it condenses and
+precipitates ... onto the ground in cold regions. This mechanism tends
+to dry warmer regions and to accumulate condensed water in cold traps"
+(Leconte et al. 2013, § 4); "When water is in very limited supplies,
+its state is mostly determined by the temperatures of the coldest
+regions of the surface" (Turbet et al. 2016, § 3); "the primary factor
+in the H2O ice distribution is the annual mean surface temperature
+distribution" (Wordsworth et al. 2013, § 3.2.2). So:
+
+- **The sheets** (`Annual::ice`). When the extent covers more than the
+  reach, the ice is one zonal region of the reach's area at the colder
+  end of the annual profile (`Annual::orientation`, study 42 § 10):
+  caps `Cap(1 − reach)`, or a belt `Belt(reach)` when the equator is
+  the colder end (a tilt past about 54°; Jakosky & Carr 1985 describe
+  the move of Mars's ice to low latitudes at high obliquity, and
+  Madeleine et al. 2009 quote Levrard et al. 2004's polar cap unstable
+  past about 35°). Its light is the exact moment of the annual
+  insolation over it. The rest of the region the climate would ice is
+  cold bare ground. The cover lays the sheets as given; it caps at the
+  reach only the whole disc of a frozen start (`Ice::Full`) and a locked
+  rotator's ice line, from its night side (`Ice::Locked`).
+- **Pure ice.** The co-albedo under ice is that of a disc wholly under
+  ice (`Ice::Pure`), whatever the reach: the ice where it lies is ice.
+- **Two edges.** `planet.surface.zonal.ice-sheet-edge` is the sheets'
+  edge, which the albedo, the seasonal profile and a world without a
+  water cycle read; `planet.surface.zonal.ice-edge` is the profile's ice
+  line, where the annual-mean profile under the sheets crosses
+  `ICE_LINE_TEMPERATURE`, which the sea ice and the ocean's transport
+  read (a sea freezes where it is cold, whatever the sheets), and the
+  seasonal solve, whose sea takes the land column's capacity inside it.
+  They are the same edge when the water reaches as far as the extent; a
+  body whose reach is 1, as Earth, is unchanged bit for bit.
+- **The feedback stops with the water.** The co-albedo steps at the
+  sheets' edge, not at the line, so the branch of edges
+  (`Annual::branch`, its turning points `T_cov` and `T_free`) is the
+  balance's own with that step: past the reach the line moves with no
+  more ice-albedo feedback. A planet whose water covers a fiftieth of
+  its sphere has no unstable branch and no snowball: its stable branch
+  runs down to a global line over cold, bare ground.
+- **Measured** (tier-3 `the_ice_reach_census`, system engine 34): the
+  twelve Mars-likes keep a global ice line under caps of 2.1 % past
+  78.3°, their global mean within 1 K of engine 32's (seed 2, 214 to
+  215 K); the default seeds' bodies tilted past 54° (26 f and g, 51 c,
+  60 e) lay belts. Before, with the water cycle cut in the map, the
+  Mars-like of seed 2 iced 100 % of its land; the sheets ice 2.1 %.
+- **Departures.** The profile is zonal: under a thick air the coldest
+  places are high ("at 1 bar ... the correlation is primarily
+  altitude-dependent", Wordsworth et al. 2013, § 3.2.1), which the
+  sheets do not follow. No circulation, ice flow or basal melting (Menou
+  2013's 320 to 770 m on locked planets, as Turbet et al. 2016 quote
+  it). Ranking the cold traps by the annual-mean saturation pressure
+  over ice instead of the temperature is left open (study 60).
 
 **Calibration of `ocean_fraction`** (kept). `1 − exp(−k oceans)` with
 `k = −ln(1 − 0.71)`: the sea level of a body follows its hypsometry,
@@ -5912,6 +5974,8 @@ another paper, from memory) is said where it is used.
   5000 cm⁻¹, study 41).
 - Jackson, Davis and Wheatley 2012, *MNRAS* 422, 2024,
   Table 2.
+- Jakosky and Carr 1985, *Nature* 315, 559, doi:10.1038/315559a0,
+  ice at low latitudes at high obliquity (an OCR of the scan read; study 60).
 - Jakosky, Slipski, Benna, Mahaffy et al. 2017, *Science* 355, 1408,
   doi:10.1126/science.aai7721, 66 % of Mars's argon lost (abstract
   read).
@@ -5989,6 +6053,9 @@ another paper, from memory) is said where it is used.
 - Lay, Hernlund and Buffett 2008, doi:10.1038/ngeo.2007.44,
   the core's heat flow.
 - Lecavelier des Etangs 2007, energy-limited escape.
+- Leconte, Forget, Charnay, Wordsworth, Selsis, Millour and Spiga 2013,
+  *A&A* 554, A69, doi:10.1051/0004-6361/201321317, arXiv:1303.7079,
+  water cold-trapped on land planets (full text read; study 60).
 - Lee, Marti, Severinghaus, Kawamura et al. 2006, *Geochim. Cosmochim.
   Acta* 70, 4507, doi:10.1016/j.gca.2006.06.1563, the air's argon
   isotopes (as Avice and Marty 2020 quote it).
@@ -6037,6 +6104,9 @@ another paper, from memory) is said where it is used.
 - Lyubetskaya and Korenaga 2007; McDonough and Arevalo 2008; Palme and
   O'Neill 2014: models of the primitive mantle's potassium (as Wang,
   Lineweaver and Ireland 2018 combine them).
+- Madeleine, Forget, Head, Levrard, Montmessin and Millour 2009,
+  *Icarus* 203, 390, doi:10.1016/j.icarus.2009.04.037, Mars's
+  glaciations with obliquity (full text read; study 60).
 - Mahaffy, Webster, Atreya, Franz et al. 2013, *Science* 341, 263,
   doi:10.1126/science.1237966, Mars's air from Curiosity (abstract
   read).
@@ -6066,6 +6136,8 @@ another paper, from memory) is said where it is used.
   doi:10.1175/1520-0469(1980)037<0630:TSATRT>2.0.CO;2, the two-stream
   layer whose conservative limit lets the ground's light out past
   0.6 µm.
+- Menou 2013, as Turbet et al. 2016 quote it: the basal-melting limit of a
+  locked planet's ice.
 - Menou 2015, *Earth Planet. Sci. Lett.* 429, 20,
   doi:10.1016/j.epsl.2015.07.046, climate stability of habitable
   Earth-like planets (cited for the departure of #729 and the thaw
@@ -6198,7 +6270,7 @@ another paper, from memory) is said where it is used.
   doi:10.5194/gmd-9-3447-2016, the 100 RFMIP profiles (read in
   RRTMGP's data; study 32).
 - Plaut et al. 2007, *Science* 316, 92, doi:10.1126/science.1139672,
-  Mars's south polar layered deposits (abstract read).
+  Mars's south polar layered deposits (full text read; study 60).
 - Polyansky, Kyuberis, Zobov, Tennyson, Yurchenko and Lodi 2018,
   *MNRAS* 480, 2597, doi:10.1093/mnras/sty1877, POKAZATEL, ExoMol's hot
   water line list (Wiki study 41).
@@ -6310,6 +6382,10 @@ another paper, from memory) is said where it is used.
   Lovis 2020, *A&A* 638, A41, doi:10.1051/0004-6361/201937151,
   arXiv:1911.08878v3, Eqs. 2 and 3, Table 2, Appendices A, C and D (read
   in full; v1 and v2 read for Eq. 2 and Table 2).
+- Turbet, Leconte, Selsis, Bolmont, Forget, Ribas, Raymond and
+  Anglada-Escudé 2016, *A&A* 596, A112, doi:10.1051/0004-6361/201629577,
+  arXiv:1608.06827, Proxima b's water in cold traps (full text read;
+  study 60).
 - Turbet, Ehrenreich, Lovis, Bolmont and Fauchez 2019, *A&A* 628, A12,
   doi:10.1051/0004-6361/201935585, arXiv:1906.03527, Appendix A (read):
   the climate model behind Turbet et al. 2020's fits, run under the
@@ -6359,6 +6435,9 @@ another paper, from memory) is said where it is used.
 - Witt and Kemp 1937, *J. Am. Chem. Soc.* 59, 273, ethane's enthalpy
   of vaporisation, through the NIST Chemistry WebBook.
 - Wolf and Toon 2014, doi:10.1089/ast.2013.1112.
+- Wordsworth, Forget, Millour, Head, Madeleine and Charnay 2013,
+  *Icarus* 222, 1, doi:10.1016/j.icarus.2012.09.036, arXiv:1207.3993,
+  where early Mars's ice migrates (full text read; study 60).
 - Wright et al. 2011, *ApJ* 743, 48.
 - Wright et al. 2012, *ApJ* 753, 160, doi:10.1088/0004-637X/753/2/160,
   the frequency of hot Jupiters and their period under 10 days.

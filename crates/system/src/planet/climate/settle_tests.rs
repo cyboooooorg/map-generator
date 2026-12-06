@@ -877,7 +877,7 @@ fn earth_near_its_snowball_threshold() {
         let mut body = ClimateBody::new(&scaled, Numerics::DEFAULT);
         let start = warm_start(&mut body).unwrap();
         let c = settle(&mut body, start);
-        let extent = body.ice_extent(c.temperature, &c.air);
+        let extent = body.ice_extent(c.temperature, &c.air).sheets;
         println!(
             "{flux:.3} S⊕: {:.3} K, ice {:.4} {:?}, converged {}, cycles {}, {} steps",
             c.temperature.0,

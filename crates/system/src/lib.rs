@@ -112,4 +112,9 @@ use timeline::EngineVersion;
 /// 32: a planet's water publishes whether liquid water can stand at its
 /// surface, `planet.water.can-be-liquid`: its pressure is at or above
 /// water's triple point (#1011).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(32);
+/// 33 is reserved by #989.
+/// 34: the water's reach no longer thins the ice: its sheets lie at the
+/// coldest end of the annual profile, pure, and the zonal climate
+/// publishes their edge, `planet.surface.zonal.ice-sheet-edge`, beside
+/// the profile's ice line (#1018).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(34);

@@ -480,11 +480,19 @@ impl NodeValueOf for SeasonalProfile {
 /// cause: the ice its albedo used, and the seasonal temperature.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ZonalClimate {
-    /// The ice extent the albedo used (`planet.surface.zonal.ice-edge`):
-    /// none on a body that lays no ice (dry, or in a runaway).
+    /// The profile's ice line (`planet.surface.zonal.ice-edge`): where
+    /// the annual-mean profile, solved under the ice sheets, crosses the
+    /// ice-line temperature, the edge
+    /// of the sea ice; none on a body that lays no ice (dry, or in a
+    /// runaway).
     pub ice_edge: Traced<IceEdge>,
-    /// Its area share (`planet.surface.zonal.ice-share`), as far as the
-    /// water's ice sheets reach; 0 on a body that lays no ice.
+    /// The edge of its ice sheets (`planet.surface.zonal.ice-sheet-edge`):
+    /// the ice the albedo used, as far as the water reaches, at the
+    /// coldest end of the profile; the ice line when the water reaches
+    /// that far (#1018).
+    pub ice_sheet_edge: Traced<IceEdge>,
+    /// The sheets' area share (`planet.surface.zonal.ice-share`); 0 on a
+    /// body that lays no ice.
     pub ice_share: Traced<Fraction>,
     /// Temperature per band and season step
     /// (`planet.surface.zonal.profile`). The diffusion and the longwave
@@ -500,6 +508,7 @@ pub struct ZonalClimate {
 
 traced_fields!(ZonalClimate {
     ice_edge,
+    ice_sheet_edge,
     ice_share,
     profile,
     water
@@ -995,6 +1004,11 @@ mod tests {
         let p = SeasonalProfile::new(rows(ZONAL_BANDS, 280.0), rows(ZONAL_BANDS, 285.0)).unwrap();
         let climate = ZonalClimate {
             ice_edge: crate::fixtures::leaf(&mut trace, "zonal.ice-edge", IceEdge::None),
+            ice_sheet_edge: crate::fixtures::leaf(
+                &mut trace,
+                "zonal.ice-sheet-edge",
+                IceEdge::None,
+            ),
             ice_share: crate::fixtures::leaf(
                 &mut trace,
                 "zonal.ice-share",

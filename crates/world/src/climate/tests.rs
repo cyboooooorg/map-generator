@@ -35,6 +35,7 @@ fn forcing(profile: SeasonalProfile, lapse: f64) -> Forcing {
     Forcing {
         profile,
         ice_edge: IceEdge::None,
+        ice_sheet_edge: IceEdge::None,
         lapse,
         water: None,
         air: Weights::default(),
@@ -251,6 +252,7 @@ fn the_forcing_reads_the_present_surface() {
     let surface = state.surface.as_mut().unwrap();
     surface.zonal = Some(timeline::ZonalClimate {
         ice_edge: leaf(&mut trace, "zonal.ice-edge", IceEdge::Cap { x: 0.9 }),
+        ice_sheet_edge: leaf(&mut trace, "zonal.ice-sheet-edge", IceEdge::Cap { x: 0.95 }),
         ice_share: leaf(&mut trace, "zonal.ice-share", Fraction::new(0.05).unwrap()),
         profile: leaf(&mut trace, "zonal.profile", p.clone()),
         water: None,
@@ -258,6 +260,7 @@ fn the_forcing_reads_the_present_surface() {
     let forcing = Forcing::read(&state).unwrap();
     assert_eq!(forcing.profile, p);
     assert_eq!(forcing.ice_edge, IceEdge::Cap { x: 0.9 });
+    assert_eq!(forcing.ice_sheet_edge, IceEdge::Cap { x: 0.95 });
     // The fixture's air: N₂ 0.78 bar, O₂ 0.21 bar, 1 bar, 288 K.
     let air = Weights {
         n2: 0.78,

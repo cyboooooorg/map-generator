@@ -19,6 +19,7 @@ fn forcing(sea: impl Fn(usize) -> f64, edge: IceEdge, lapse: f64) -> Forcing {
     Forcing {
         profile: SeasonalProfile::new(rows(&|s| f64::from(s as u32) + 250.0), rows(&sea)).unwrap(),
         ice_edge: edge,
+        ice_sheet_edge: edge,
         lapse,
         water: None,
         air: Weights::default(),
@@ -52,7 +53,12 @@ fn f32s(field: &Field) -> &[f32] {
 }
 
 fn ice(edge: IceEdge, grid: &Grid, sea: &[u8]) -> Vec<u8> {
-    let f = forcing(|_| 280.0, edge, 0.0);
+    // The sea ice follows the profile's ice line, whatever the sheets
+    // (#1018): the sheets here are none.
+    let f = Forcing {
+        ice_sheet_edge: IceEdge::None,
+        ..forcing(|_| 280.0, edge, 0.0)
+    };
     let (st, _) = sea_steps(&f, grid);
     let [.., (id, field)] = stored(&st, &f, grid, sea).unwrap();
     assert_eq!(id.0.as_str(), SEA_ICE);

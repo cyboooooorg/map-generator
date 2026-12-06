@@ -38,8 +38,10 @@ use timeline::EngineVersion;
 /// gives basins Williams & Zuber's depths (#984); 12 sublimates the
 /// snowpack before calling ice perennial (#979); 13 lays regolith, not
 /// soil, on land whose every step is below 0 °C (#992); 14 lays no soil
-/// and no salt where liquid water cannot stand at the surface (#1011).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(14);
+/// and no salt where liquid water cannot stand at the surface (#1011); 15
+/// ices the land of a world with no water cycle inside the edge of its
+/// ice sheets, not its ice line (#1018).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(15);
 
 pub use build::{BuildError, build};
 pub use error::WorldError;

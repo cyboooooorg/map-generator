@@ -32,6 +32,7 @@ fn forcing(sea: impl Fn(usize) -> f64, rain: impl Fn(usize, usize) -> f64) -> Fo
     Forcing {
         profile: SeasonalProfile::new(rows(&|_| 288.0), rows(&sea)).unwrap(),
         ice_edge: IceEdge::None,
+        ice_sheet_edge: IceEdge::None,
         lapse: 0.0,
         water: Some(
             ZonalWater::new(

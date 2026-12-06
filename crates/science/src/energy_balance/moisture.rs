@@ -427,7 +427,8 @@ pub fn atmosphere_share(y: f64, gamma: f64) -> f64 {
 /// (Held's Eq. 11, his `c_p Γ_d / Γ_m` taken as the moist static energy's
 /// slope at 80 % relative humidity, `c_O` the sea's
 /// [`SEAWATER_HEAT_CAPACITY`]). `β` is the open sea at the edge: `ocean`,
-/// or 0 under the annual `ice` (the closed intervals the co-albedo uses),
+/// or 0 under the annual `ice`, the profile's ice line (the sea ice's
+/// edge, the co-albedo's too when the water reaches that far, #1018),
 /// where "the ocean heat transport goes to zero at the ice edge" (Rose &
 /// Marshall 2009, *J. Atmos. Sci.* 66, p. 2835). `F_O` is 0 where `β` is
 /// 0 (before `γ` is formed) and where `T̄` is past boiling (the edge

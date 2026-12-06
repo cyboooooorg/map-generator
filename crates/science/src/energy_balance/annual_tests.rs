@@ -155,6 +155,7 @@ fn earth_with(d: f64) -> Annual {
         d: WattPerSquareMetreKelvin(d),
         free: Fraction::new(EARTH_CO_ALBEDOS.0).expect("a co-albedo"),
         ice: Fraction::new(EARTH_CO_ALBEDOS.1).expect("a co-albedo"),
+        reach: Fraction::new(1.0).expect("a share"),
     }
 }
 
@@ -461,4 +462,140 @@ fn an_odd_mode_is_refused() {
     // modes symmetric about the equator only.
     let ins = tilt(EARTH_TILT);
     earth_with(0.0).mode(3, fraction(AIRLESS_EDGE), &ins);
+}
+
+/// Definition: a water reach of the tests, 2 % of the sphere, about a
+/// Mars-like's 2.1 % (study 60 of the Wiki).
+const SMALL_REACH: f64 = 0.02;
+
+/// Earth's balance of the tests whose water reaches `reach` of the sphere.
+fn earth_reaching(reach: f64) -> Annual {
+    Annual {
+        reach: fraction(reach),
+        ..earth_with(D_E.0)
+    }
+}
+
+/// The profile's ice line `line` of `annual` at `mean`, checked against
+/// the profile under its sheets (edge `s`): past its warmer end for a
+/// global line, before its colder end for none, at the line temperature
+/// otherwise.
+fn assert_line(annual: &Annual, mean: Kelvin, s: f64, line: Edge, ins: &AnnualInsolation) {
+    let profile = |x: f64| mean.0 + annual.shape(fraction(s), x, ins).0;
+    let (cold, warm) = match annual.orientation(ins) {
+        Orientation::Cap => (1.0, 0.0),
+        Orientation::Belt => (0.0, 1.0),
+    };
+    let t = ICE_LINE_TEMPERATURE.0;
+    match line {
+        Edge::Global => assert!(profile(warm) < t, "{line:?}"),
+        Edge::None => assert!(profile(cold) > t, "{line:?}"),
+        Edge::Cap(x) | Edge::Belt(x) => {
+            assert!((profile(x) - t).abs() < 1e-6, "{line:?}: {}", profile(x));
+        }
+    }
+}
+
+#[test]
+fn the_ice_lies_at_the_coldest_end_as_far_as_the_water_reaches() {
+    for (degrees, orientation) in [
+        (EARTH_TILT, Orientation::Cap),
+        (BELT_TILT, Orientation::Belt),
+    ] {
+        let ins = tilt(degrees);
+        let small = earth_reaching(SMALL_REACH);
+        assert_eq!(small.orientation(&ins), orientation);
+        // A mean under the snowball threshold of a planet with water enough.
+        let mean = Kelvin(earth_with(D_E.0).branch(&ins).covered.1.0 - PAST_BRANCH);
+        let ice = small.ice(mean, &ins);
+        let (edge, s, sunlit) = match orientation {
+            Orientation::Cap => (
+                Edge::Cap(1.0 - SMALL_REACH),
+                1.0 - SMALL_REACH,
+                ins.moment(0, 1.0 - SMALL_REACH, 1.0),
+            ),
+            Orientation::Belt => (
+                Edge::Belt(SMALL_REACH),
+                SMALL_REACH,
+                ins.moment(0, 0.0, SMALL_REACH),
+            ),
+        };
+        assert_eq!(ice.sheets.edge, edge);
+        assert!((ice.sheets.share.get() - SMALL_REACH).abs() < EXACT);
+        assert!((ice.sheets.sunlit.get() - sunlit).abs() < EXACT);
+        assert_line(&small, mean, s, ice.line, &ins);
+    }
+}
+
+#[test]
+fn water_enough_leaves_the_ice_where_it_was() {
+    // A reach of 1 changes no bit. Earth's cap is about a tenth of the
+    // sphere: a reach of a half moves the branch's coldest end (its
+    // snowball side) but not its cap, to the bisection's rounding.
+    let ins = tilt(EARTH_TILT);
+    let earth = earth_with(D_E.0);
+    let extent = earth.extent(Kelvin(EARTH_MEAN), &ins);
+    let all = earth_reaching(1.0).ice(Kelvin(EARTH_MEAN), &ins);
+    assert_eq!(all.sheets, extent);
+    assert_eq!(all.line, extent.edge);
+    let half = earth_reaching(0.5).ice(Kelvin(EARTH_MEAN), &ins);
+    assert_eq!(half.line, half.sheets.edge);
+    assert!(
+        (half.sheets.share.get() - extent.share.get()).abs() < EXACT,
+        "{half:?}"
+    );
+}
+
+#[test]
+fn a_capped_cap_keeps_its_line_on_the_profile() {
+    // Earth's balance with a fifth of its cap's water: the sheets shrink
+    // to the pole, the line sits where the profile under them crosses.
+    let ins = tilt(EARTH_TILT);
+    let reach = earth_with(D_E.0)
+        .extent(Kelvin(EARTH_MEAN), &ins)
+        .share
+        .get()
+        / 5.0;
+    let small = earth_reaching(reach);
+    let ice = small.ice(Kelvin(EARTH_MEAN), &ins);
+    assert_eq!(ice.sheets.edge, Edge::Cap(1.0 - reach));
+    assert!(
+        matches!(ice.line, Edge::Cap(x) if x < 1.0 - reach),
+        "{ice:?}"
+    );
+    assert_line(&small, Kelvin(EARTH_MEAN), 1.0 - reach, ice.line, &ins);
+}
+
+#[test]
+fn little_water_has_no_snowball_branch() {
+    // The co-albedo steps at the sheets: past the reach the line moves
+    // with no more feedback, so no unstable branch is left: the mean
+    // rises as the line retreats from the equator to the branch's top,
+    // and the stable branch reaches a global line. With water enough,
+    // Earth's branch stops at its turning point, a fifth of the way.
+    let ins = tilt(EARTH_TILT);
+    let earth = earth_with(D_E.0).branch(&ins);
+    assert!(earth.covered.0.get() > 0.0, "{earth:?}");
+    let small = earth_reaching(SMALL_REACH);
+    let branch = small.branch(&ins);
+    assert_eq!(branch.covered.0.get(), 0.0, "{branch:?}");
+    let top = (branch.free.0.get() * FINE_GRID as f64) as usize;
+    let means: Vec<f64> = (0..=top)
+        .map(|j| small.mean_at(fraction(j as f64 / FINE_GRID as f64), &ins).0)
+        .collect();
+    assert!(means.windows(2).all(|w| w[1] >= w[0]), "{means:?}");
+}
+
+#[test]
+fn no_water_no_sheets() {
+    let ins = tilt(EARTH_TILT);
+    let dry = earth_reaching(0.0);
+    let mean = Kelvin(STUDY_COVERED.0 - PAST_BRANCH);
+    let ice = dry.ice(mean, &ins);
+    assert_eq!(ice.sheets.edge, Edge::None);
+    assert_eq!(
+        (ice.sheets.share.get(), ice.sheets.sunlit.get()),
+        (0.0, 0.0)
+    );
+    assert_line(&dry, mean, 1.0, ice.line, &ins);
 }
