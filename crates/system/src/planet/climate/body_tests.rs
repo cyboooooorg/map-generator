@@ -35,10 +35,14 @@ const EARTH_B: (f64, f64) = (1.98, 0.03);
 /// ice, 1 − 0.2796 and 1 − 0.5271 (study 42, § 4), rounded as the plan
 /// of #796 takes them, with its tolerance; under ice 0.470 since the
 /// table's ultraviolet was corrected and the clouds refitted (#877,
-/// measured 0.4701, decided by the user on 2026-12-02).
+/// measured 0.4701, decided by the user on 2026-12-02); under ice 0.476
+/// since #955 added O₂, CH₄ and ozone's lines to the shortwave (measured
+/// 0.4761: the light bright ice reflects crosses the air twice, and the
+/// new absorbers take part of it; re-pinned with the user's approval on
+/// 2026-12-06, as #877 did).
 /// Not a published value: study 42 derived it in an independent run
 /// of the model.
-const EARTH_CO_ALBEDOS: (f64, f64, f64) = (0.720, 0.470, 0.002);
+const EARTH_CO_ALBEDOS: (f64, f64, f64) = (0.720, 0.476, 0.002);
 
 /// Calibration: the band of Earth's ice share at 288 K the user approved
 /// for `ICE_LINE_TEMPERATURE` (plan of #796, "The ice edge"; study 42,

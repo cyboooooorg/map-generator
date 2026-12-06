@@ -24,7 +24,7 @@ use crate::units::{Dex, DobsonUnit, Fraction, Kelvin, MetrePerSecondSquared};
 pub(crate) mod tests;
 
 /// Calibration: albedo of the tops of a water cloud layer, as the
-/// reflectance of the cloud cover's share of the disc, 0.317. Fitted on
+/// reflectance of the cloud cover's share of the disc, 0.323. Fitted on
 /// Earth's Bond albedo, 0.293 (CERES; Stephens et al. 2015,
 /// doi:10.1002/2014RG000449; Kato et al. 2018,
 /// doi:10.1175/JCLI-D-17-0523.1, give 0.2915), by bisection to three
@@ -55,6 +55,11 @@ pub(crate) mod tests;
 /// under 0.321, and 0.317 gives 0.29294 (0.315 gave 0.29205, 0.318
 /// 0.29338); decided by the user on 2026-12-02.
 ///
+/// Refitted for issue #955, when O₂, CH₄ and ozone's lines entered the
+/// shortwave (more light taken by the air): Earth fell to 0.29027 under
+/// 0.317; 0.322 gives 0.29248, 0.323 0.29292 and 0.324 0.29336, a fit
+/// of 0.3232, kept 0.323; decided by the user on 2026-12-06.
+///
 /// Refitted with ozone's shortwave (issues #653 and #705, Wiki study 34),
 /// over the climate's own ground rather than CERES's clear-sky surface,
 /// 0.122 (Kato et al. 2018, Table 5), as decided by the user on
@@ -84,7 +89,7 @@ pub(crate) mod tests;
 /// 0.29294 to 0.29304, under the fit's three digits, so it is kept. See
 /// `docs/science/radiative-transfer.md`, "The cloud's water, the deck and
 /// the haze", and `docs/science/ozone.md`, "Calibrations".
-pub(crate) const CLOUD_ALBEDO: f64 = 0.317;
+pub(crate) const CLOUD_ALBEDO: f64 = 0.323;
 
 /// Definition: airs a [`ShortwaveCache`] remembers, the legacy memo's size
 /// (a numerical choice with no source: audit, Wiki study 19).

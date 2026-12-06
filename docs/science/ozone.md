@@ -363,7 +363,7 @@ surface albedo raised to reproduce Earth.
 
 O₂ enters the infrared only through its pairs and as a broadener (its
 bands are the third pull request of the plan below). `CLOUD_ALBEDO`
-(0.317 since #877) is fitted on Earth's Bond albedo with ozone in, over the
+(0.323 since #955) is fitted on Earth's Bond albedo with ozone in, over the
 climate's own ground (calibration 2 below). See
 [radiative-transfer.md](radiative-transfer.md#where-it-departs-from-the-science).
 
@@ -394,7 +394,8 @@ absorbs 0.33 % more, a single pass measured on the table's Sun. With
 albedo of 0.2929. Since #796 the cover takes the ice of the planet's
 energy balance profile and that ground is 0.1448; `CLOUD_ALBEDO` was
 refitted on it for #851 (0.321, which gives 0.29314: calibration 2)
-and for #877 (0.317, which gives 0.29294),
+and for #877 (0.317, which gave 0.29294) and #955 (0.323, which gives
+0.29292),
 and `earth_keeps_its_bond_albedo` holds Earth's Bond albedo within
 0.0015 of 0.293.
 
@@ -523,7 +524,7 @@ of O₂ (the app's oxygen airs are `Modern`). Decided with the user on
 2026-11-25. Tests: the column at each grid point of both tables and at
 the Sun (`the_column_follows_rugheimers_and_seguras_ratios`).
 
-### Calibration 2: `CLOUD_ALBEDO` (0.296 to 0.322 to 0.321 to 0.317)
+### Calibration 2: `CLOUD_ALBEDO` (0.296 to 0.322 to 0.321 to 0.317 to 0.323)
 
 The method is unchanged: bisection to three digits on Earth's Bond
 albedo, 0.293 (Stephens et al. 2015, cited in
@@ -579,6 +580,15 @@ and 0.4701 under ice; the latter left study 42's 0.473 by more than
 Earth freezes with 0.010859 bar of CO₂ and thaws at 0.119655 bar
 (`d⊕` 0.108796 bar), a chance of 0.01366, inside Hoffman et al.'s:
 `SNOWBALL_WARM_BAR` is not refitted.
+
+Refitted for #955, by the same inputs, when O₂, CH₄ and ozone's lines
+entered the shortwave (decided by the user on 2026-12-06): under 0.317
+Earth's Bond albedo fell to 0.29027, out of its 0.0015 of 0.293; 0.322
+gives 0.29248, 0.323 0.29292 and 0.324 0.29336, a fit of 0.3232: kept
+0.323. The co-albedos at 288 K are then 0.7204 ice-free and 0.4761
+under ice (0.4771 under 0.317): the light bright ice reflects crosses
+the air twice and the new absorbers take part of it, so the test now
+holds 0.476 under ice, its window kept at 0.002 (decided by the user).
 
 ### Calibration 3: the test window of ozone's clear-sky share (10 to 14 W/m²)
 

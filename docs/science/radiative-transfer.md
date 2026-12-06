@@ -1672,7 +1672,7 @@ reads the forcings, never the central object's kind).
    (0.1448 since #796's ice; 0.165 counted by area, the old figure),
    0.023 over it, and gave a Bond albedo of 0.304 under the cloud albedo
    fitted over 0.122. Since #705 the cloud albedo is fitted over that
-   cover with Earth's ozone (0.317 since #877), which gives 0.2929. The
+   cover with Earth's ozone (0.317 since #877, 0.323 since #955), which gives 0.2929. The
    air's cloud, haze and deck terms then add to it.
 5. **The balance** is solved for the surface temperature with the Bond
    albedo as a fixed point: the albedo reads the column (its humidity, its
@@ -1924,6 +1924,9 @@ the Bond albedo are there too (change 2b-2).
     bar and 211.7 K, cold point 0.091 bar and 203.3 K): the effect is
     25.787 W/m² at 0.847, the ratio gives 0.8441 and the equilibrium
     0.8442 on its own profile; rounded up, 0.845 gives 25.726 W/m²
+    (25.721 since #955 added O₂, CH₄ and ozone's lines to the
+    shortwave, which settles the profile: the ratio gives 0.8443, kept
+    0.845)
     (0.8441 gives 25.698, under CERES's). 0.845 is the emissivity of an
     infrared depth of 1.12, a visible 2.25 by ISCCP's ratio, against
     ISCCP's mean 3.8. Why
@@ -1954,9 +1957,11 @@ the Bond albedo are there too (change 2b-2).
     figure as the column's test profile, which the paper takes from
     observed hemispheric means (read in study 33; *Water: saturation,
     humidity and the limit*).
-  - *Cloud albedo.* The water clouds reflect 0.317 of the light falling on their
+  - *Cloud albedo.* The water clouds reflect 0.323 of the light falling on their
     share of the sky, fitted so that Earth's Bond albedo is 0.293
-    (Stephens et al. 2015; 0.317 gives 0.29294 since #877's ultraviolet,
+    (Stephens et al. 2015; 0.323 gives 0.29292 since #955's O₂, CH₄
+    and ozone lines, which took 0.317 to 0.29027; 0.317 gave 0.29294
+    since #877's ultraviolet,
     which took 0.321 to 0.29471; 0.32069, kept 0.321, gave 0.29314 since
     #851,
     whose albedo lit by diffuse light took the 0.326 of its first refit,
@@ -2686,7 +2691,8 @@ under a 214.4 K skin (the test's 214.51 K moves each by about
   (`CLOUD_EMISSIVITY` 0.848, *Cloud emissivity* above) it is 25.71 on
   the first; since #916's refit under the settled upper atmosphere
   (0.847) it is 25.726 on that air's settled column, and since #878's
-  refit under the global-mean ozone shape (0.845) 25.726 again.
+  refit under the global-mean ozone shape (0.845) 25.726 again, 25.721
+  since #955's shortwave.
   Splitting the clouds into ISCCP's four types
   (Rossow & Schiffer 1999, Table 4) does not help: placed at their top pressures
   they give 42.9 W/m², at their top temperatures 36.3 W/m². Why ISCCP's
