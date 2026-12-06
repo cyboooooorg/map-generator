@@ -63,7 +63,8 @@ pub struct Layers {
     /// The codes of the layers that could not be laid.
     pub notes: Vec<String>,
     /// The cells of the catchments of the basins that hold their water
-    /// (their [`lakes`] entry is `Some`); empty without a water cycle.
+    /// (their [`lakes`] entry is `Some`); empty without a water cycle, and
+    /// all false where liquid water cannot stand at the surface (#1011).
     pub closed_catchment: Vec<bool>,
 }
 
@@ -237,14 +238,18 @@ pub fn layers(
         for (k, y) in years.iter().enumerate() {
             ice[k] = y.as_ref().is_some_and(|y| y.perennial);
         }
-        let found = basins(grid, height, sea);
-        let (p, pet) = (per(|y| y.precipitation), per(|y| y.pet));
-        let lakes = lakes(grid, &found, &p, &pet);
-        salty = salt(grid, &found, &lakes);
         closed_catchment = vec![false; n];
-        for (b, _) in found.iter().zip(&lakes).filter(|x| x.1.is_some()) {
-            for &k in &b.cells {
-                closed_catchment[k] = true;
+        // A closed basin holds a lake, and its salt is the lake's floor:
+        // neither without liquid water (IAPWS R10-06's triple point, #1011).
+        if forcing.can_be_liquid {
+            let found = basins(grid, height, sea);
+            let (p, pet) = (per(|y| y.precipitation), per(|y| y.pet));
+            let lakes = lakes(grid, &found, &p, &pet);
+            salty = salt(grid, &found, &lakes);
+            for (b, _) in found.iter().zip(&lakes).filter(|x| x.1.is_some()) {
+                for &k in &b.cells {
+                    closed_catchment[k] = true;
+                }
             }
         }
     } else {
@@ -259,9 +264,11 @@ pub fn layers(
     // Calibration: soil where liquid water can weather the ground, read
     // as a season step's mean above 0 °C (SWI > 0), not as warm days;
     // regolith elsewhere (study 50 § 3.4 and § 6, #992;
-    // docs/science/surface-layers.md, "Calibrations").
+    // docs/science/surface-layers.md, "Calibrations"). Regolith too
+    // wherever liquid water cannot stand at the surface: below water's
+    // triple point (IAPWS R10-06, #1011).
     let ground = |k: usize| match &years[k] {
-        Some(y) if y.swi > 0.0 => Material::Soil,
+        Some(y) if forcing.can_be_liquid && y.swi > 0.0 => Material::Soil,
         _ => Material::Regolith,
     };
     let material: Vec<u8> = (0..n)

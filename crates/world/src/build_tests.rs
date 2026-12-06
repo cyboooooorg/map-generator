@@ -237,6 +237,7 @@ fn the_surface_notes_join_the_climate_notes() {
         plants: false,
         young_lava: Fraction::new(0.0).unwrap(),
         year: Day(365.25),
+        can_be_liquid: true,
     };
     let (fields, notes) = climate_outcome(
         Ok(forcing),

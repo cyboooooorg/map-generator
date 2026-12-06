@@ -1089,6 +1089,7 @@ fn a_wet_surface_records_its_sea_share() {
         runaway: flag(&mut trace, "test.runaway"),
         boiled: flag(&mut trace, "test.boiled"),
         ocean_share: None,
+        can_be_liquid: None,
     };
     let liquid = trace
         .record(
@@ -1145,6 +1146,7 @@ fn a_frozen_sea_keeps_its_ocean_share() {
         runaway: flag(&mut trace, "test.runaway"),
         boiled: flag(&mut trace, "test.boiled"),
         ocean_share: None,
+        can_be_liquid: None,
     };
     let share = sea_share(&water, None, true, &mut trace)
         .unwrap()

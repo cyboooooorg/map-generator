@@ -27,7 +27,7 @@ of the warmth (Bartolini et al. 2011). Airless or dry worlds are covered
 in regolith, the rubble that impacts make of fresh rock (Bart 2025), and
 so is land too cold for liquid water to weather it: soil needs liquid
 water (Levy 2021), which the map reads as one season step above 0 °C,
-a calibration.
+a calibration, and none stands below water's triple-point pressure.
 Salt lies in closed basins where the lake dries up. Plants stop where it
 is too cold (the Arctic vegetation map of Walker et al. 2005) or too dry
 (a law fitted by the project on satellite land cover, since no published
@@ -682,11 +682,28 @@ The map stores one material per cell, the dominant one:
   with at least one season step above 0 °C, where liquid water can
   weather the ground. It reads the summer warmth index the vegetation
   reads, so the cold limit of the plants is 0 wherever the ground is
-  regolith.
+  regolith for want of a thawed step (where it is for want of liquid
+  water, there are no plants: a modern biosphere needs a water sea).
 
 Ice has the first claim, then salt, then rock; a world with no water
 cycle has neither salt nor snow, and its ice is the land inside the
 climate's ice edge.
+
+Soil and salt need liquid water at the surface. Below water's
+triple-point pressure, 611.657 Pa (IAPWS R10-06(2009), Table 1;
+`science::water::TRIPLE_POINT_PRESSURE`), there is none at any
+temperature: ice turns straight to vapour. The system engine publishes
+whether liquid water can stand at the surface
+(`planet.water.can-be-liquid`, from the same law as the surface liquid:
+the boiling point exists at that pressure), and where it cannot the map
+lays neither soil nor salt and finds no closed lake: the ground is
+regolith, or rock where young lava claims it (world engine 14,
+issue #1011; study 50 § 3.7). The snowpack, the ice and the water cycle
+stay: on such a world the cycle stands for sublimation and deposition,
+as on Mars ([Where it runs](precipitation.md#where-it-runs)), and the
+pack's melt has no effect of its own, since its sublimation is
+unbounded from the frost point, under 0 °C there ([Snow that turns to
+vapour](#snow-that-turns-to-vapour)).
 
 A code is reserved for sand (#924).
 
@@ -883,6 +900,9 @@ soil, regolith, rock and salt.
 - Huybers, K., Rupper, S., Roe, G. H. (2015). *Climate Dynamics*.
   [PDF](https://earthweb.ess.washington.edu/roe/GerardWeb/Publications_files/HuybersRupperRoe_Lakes_ClimDyn15.pdf).
 - Ingersoll, A. P. (1970). *Science* 168, 972.
+- IAPWS R10-06(2009), Revised Release on the Equation of State 2006
+  for H₂O Ice Ih, Table 1: the triple point, 611.657 Pa, as
+  `science::water` takes it (`TRIPLE_POINT_PRESSURE`).
 - Joulaud, et al. Regolith thickness across the Borealis Planitia
   region of Mercury, CRPG.
   [Page](https://crpg.univ-lorraine.fr/regolith-thickness-across-the-borealis-planitia-region-of-mercury/).

@@ -97,6 +97,7 @@ pub fn earth_like_fixture(trace: &mut Trace, age: f64) -> PlanetState {
             runaway: leaf(trace, "water.runaway", false),
             boiled: leaf(trace, "water.boiled", false),
             ocean_share: None,
+            can_be_liquid: Some(leaf(trace, "water.can-be-liquid", true)),
         },
         atmosphere: Some(Atmosphere {
             surface_pressure: leaf(trace, "atmosphere.pressure", Bar(1.0)),

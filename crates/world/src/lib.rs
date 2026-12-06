@@ -37,8 +37,9 @@ use timeline::EngineVersion;
 /// 11 caps the relief of impact-shaped bodies before their craters and
 /// gives basins Williams & Zuber's depths (#984); 12 sublimates the
 /// snowpack before calling ice perennial (#979); 13 lays regolith, not
-/// soil, on land whose every step is below 0 °C (#992).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(13);
+/// soil, on land whose every step is below 0 °C (#992); 14 lays no soil
+/// and no salt where liquid water cannot stand at the surface (#1011).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(14);
 
 pub use build::{BuildError, build};
 pub use error::WorldError;

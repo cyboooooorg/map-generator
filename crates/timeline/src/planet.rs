@@ -125,13 +125,19 @@ pub struct Water {
     /// water is not a sea (no liquid water, no frozen sea). When the
     /// liquid is water it is [`SurfaceLiquid::ocean_share`]'s node.
     pub ocean_share: Option<Traced<Fraction>>,
+    /// Whether liquid water can stand at the surface: the surface
+    /// pressure is at or above water's triple point, so the boiling
+    /// point exists (`planet.water.can-be-liquid`). `None` until the
+    /// climate is published.
+    pub can_be_liquid: Option<Traced<bool>>,
 }
 
 traced_fields!(Water {
     inventory,
     runaway,
     boiled,
-    ocean_share
+    ocean_share,
+    can_be_liquid
 });
 
 contract_enum! {

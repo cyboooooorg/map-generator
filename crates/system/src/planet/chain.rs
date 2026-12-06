@@ -33,6 +33,7 @@ use science::outgassing::column_mass;
 use science::units::{
     Bar, Degree, EarthFlux, Fraction, Kilogram, Metre, Pascal, Radian, Second, WattPerSquareMetre,
 };
+use science::water::boiling_temperature;
 use timeline::{
     Bulk, Code, Composition, Gas, InteriorProfile, Layer, LiquidKind, PlanetClass, PlanetState,
     Provenance, RadialSamples, Spin, Surface, SurfaceLiquid, Trace, Traced, ZonalClimate,
@@ -216,7 +217,29 @@ fn record_ocean_share(living: &mut Living, trace: &mut Trace) -> Result<(), Inte
         && !*ground.water.runaway.value()
         && climate.frozen_over;
     ground.water.ocean_share = sea_share(&ground.water, climate.liquid.as_ref(), frozen, trace)?;
+    ground.water.can_be_liquid = Some(can_be_liquid(climate.atmosphere.surface_pressure, trace)?);
     Ok(())
+}
+
+/// Whether liquid water can stand at the surface
+/// ([`WATER_CAN_BE_LIQUID`](codes::WATER_CAN_BE_LIQUID)): the boiling
+/// point exists at `pressure`, at or above water's triple point, the law
+/// [`science::surface::liquid`] reads (#1011). The world lays no soil and
+/// no salt without it.
+///
+/// # Errors
+///
+/// The errors of the trace.
+pub(crate) fn can_be_liquid(
+    pressure: Traced<Bar>,
+    trace: &mut Trace,
+) -> Result<Traced<bool>, InteriorError> {
+    let liquid = boiling_temperature(Pascal::from(*pressure.value())).is_some();
+    Ok(trace.record(
+        Code::of(codes::WATER_CAN_BE_LIQUID),
+        liquid,
+        &[pressure.node()],
+    )?)
 }
 
 /// The [`PlanetState`] of `placement` from the chain `chained` run on its
