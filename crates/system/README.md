@@ -165,7 +165,7 @@ Titan's law; otherwise the regime does: plates at the ocean floor's mean
 of its internal heat flux. The crust is ice by the ice world's own test
 (`classify::ice_crust`: at least 5 % water and ices, and surface water
 of at least 3 km of global equivalent layer,
-`science::classes::ICE_CRUST_MIN_LAYER`),
+`science::classes::ICY_MIN_WATER` and `ICE_CRUST_MIN_LAYER`),
 with no liquid water at the surface and the surface under water's
 melting point (since engine 30, #1006). Since engine 26 every age but the
 plates' is drawn within its range from the body's `planet/terrain` sub-seed

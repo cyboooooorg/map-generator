@@ -6,25 +6,17 @@ use super::enveloped::Body;
 use super::interior::Water;
 use super::interior::{Interior, InteriorError};
 use crate::Trial;
+use science::classes::ICY_MIN_WATER;
 use science::constants::ASTRONOMICAL_UNIT;
 use science::heat::{TidalKind, k2_over_q, radiogenic, secular, tidal};
 use science::units::{Dex, Fraction, Kilogram, Metre, Watt};
 use timeline::{Code, Heat, Trace, Traced};
 
-/// Calibration: least share of the mass in water and ices that makes a
-/// body without an envelope respond to tides as an icy one, 0.05. Searched:
-/// a published threshold of the tidal response against the composition;
-/// none found (study `heat-and-composition.md` section A4). From legacy:
-/// Europa (about 8 % water) is icy, Io and Earth (0.02 %) are rocky. The
-/// ice world class reads it too (`classify`), from the kept planet's
-/// water share.
-pub(crate) const ICY_MIN_WATER: f64 = 0.05;
-
 /// Calibration: least share of the mass in hydrogen and helium that makes
 /// a body respond to tides as an enveloped one, 0.001. Searched: a
-/// published threshold; none found (same study section). From legacy: from
-/// 0.1 % the envelope lifts a 5 Earth-mass core by about 0.15 Earth radii
-/// (Lopez & Fortney 2014, ApJ 792, 1).
+/// published threshold; none found (study `heat-and-composition.md`
+/// section A4). From legacy: from 0.1 % the envelope lifts a 5 Earth-mass
+/// core by about 0.15 Earth radii (Lopez & Fortney 2014, ApJ 792, 1).
 pub(crate) const ENVELOPED_MIN_ENVELOPE: f64 = 1e-3;
 
 /// The kind of body that sets its tidal response: enveloped from
