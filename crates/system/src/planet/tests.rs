@@ -1320,6 +1320,12 @@ pub(super) const EARTH: ReferenceBody = ReferenceBody {
     eccentricity: 0.0167,
 };
 
+/// Definition: a Ganymede-size test body, 2634 km (the radius the #1006
+/// study's layer table takes for Ganymede), in Earth equatorial radii
+/// (6378.1 km).
+pub(super) const GANYMEDE_RADIUS: science::units::EarthRadius =
+    science::units::EarthRadius(2_634.0 / 6_378.1);
+
 /// Source: NASA planetary fact sheet: 0.107 M_E at 1.524 au, eccentricity
 /// 0.0934; its core (`science::constants::MARS_CORE_MASS_FRACTION`, Khan
 /// et al. 2023); dry, as legacy's reference table.
