@@ -2173,6 +2173,7 @@ fn collapse_step_is_converged() {
         teff.0
     );
     let mut frozen = Vec::new();
+    let mut skipped = 0;
     for i in 0..SCAN_STEPS {
         let au = cool_edge - SCAN_AU * i as f64;
         let inputs = methane_earth_at(au, teff);
@@ -2235,21 +2236,27 @@ fn collapse_step_is_converged() {
                 _ => String::new(),
             }
         );
+        skipped += usize::from(settles && !one_branch);
         let settles = settles && one_branch;
         if settles {
-            frozen.push((au, co2, icy));
+            frozen.push((au, co2, icy, reference));
             if frozen.len() == COOL_FROZEN_COUNT {
                 break;
             }
         }
     }
+    // Skips alone must not leave the test with nothing checked.
+    assert!(
+        !frozen.is_empty() || skipped == 0,
+        "every frozen climate that settles was skipped on a basin boundary ({skipped})"
+    );
     if frozen.is_empty() {
         println!(
             "no frozen climate that settles within {:.3} AU inside the edge (feature absent)",
             SCAN_AU * SCAN_STEPS as f64
         );
     }
-    for (au, co2, a) in frozen {
+    for (au, co2, a, reference) in frozen {
         let inputs = methane_earth_at(au, teff);
         let frozen =
             |numerics: Numerics| frozen_at(&mut ClimateBody::new(&inputs, numerics), co2).unwrap();
@@ -2265,12 +2272,12 @@ fn collapse_step_is_converged() {
             ),
             ..Numerics::DEFAULT
         };
-        for (name, numerics) in [
-            ("half the step", half),
-            ("the plain step", plain_reference()),
-            ("a tenth of the balance tolerance", balance),
+        // The plain step's climate is the reference the scan solved.
+        for (name, b) in [
+            ("half the step", frozen(half)),
+            ("the plain step", reference),
+            ("a tenth of the balance tolerance", frozen(balance)),
         ] {
-            let b = frozen(numerics);
             println!(
                 "{} K, {au:.4} AU, {:.4} bar: {:.4} K against {:.4} K at {name}, CO2 {:.4} and \
                  {:.4} bar, cycles {} and {}",

@@ -481,12 +481,13 @@ fn paths_do_not_depend_on_the_ground() {
 }
 
 /// The vertical scattering depth that, with `absorption` = `tau` − it,
-/// gives the beam layer `k μ₀ = target` at `μ₀` = 2/3: `k² = D² (1 − ω)`
-/// (Meador & Weaver 1980, eq. 18, with `γ₁ − γ₂ = D (1 − ω)` and
-/// `γ₁ + γ₂ = D`).
+/// gives the beam layer `k μ₀ = target` at `μ₀` = 2/3. Under PIFM's
+/// closure ([`pifm`]) `k² = 2 (1 − ω)(γ₁ + γ₂) = (1 − ω)(4 − ω)`
+/// (Meador & Weaver 1980, eq. 18), so `ω = (5 − √(9 + 4k²)) / 2`.
 fn depths_at_k_mu0(tau: f64, target: f64) -> (f64, f64) {
     let k = target / INSOLATION_WEIGHTED_COS;
-    let absorption = tau * (k / DIFFUSIVITY).powi(2);
+    let omega = (5.0 - (9.0 + 4.0 * k * k).sqrt()) / 2.0;
+    let absorption = tau * (1.0 - omega);
     (absorption, tau - absorption)
 }
 
@@ -542,6 +543,13 @@ fn the_beam_layer_is_continuous_at_its_singularity() {
     for tau in [0.05, 1.0, 20.0] {
         let (a_lo, s_lo) = depths_at_k_mu0(tau, 1.0 - 1e-6);
         let (a_hi, s_hi) = depths_at_k_mu0(tau, 1.0 + 1e-6);
+        // The depths reach the singularity under the closure the layer takes.
+        for (a, s, target) in [(a_lo, s_lo, 1.0 - 1e-6), (a_hi, s_hi, 1.0 + 1e-6)] {
+            let omega = s / (a + s);
+            let (g1, g2) = pifm(omega);
+            let k = (2.0 * (1.0 - omega) * (g1 + g2)).sqrt();
+            assert!((k * mu0 - target).abs() < 1e-9, "{tau}: {k}");
+        }
         let lo = beam_layer(a_lo, s_lo, mu0);
         let hi = beam_layer(a_hi, s_hi, mu0);
         for (x, y) in [

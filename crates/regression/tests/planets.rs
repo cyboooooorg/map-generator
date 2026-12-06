@@ -282,7 +282,7 @@ fn every_land_cell_has_a_material() {
 /// water cycle; before the sublimation (#979) it had 166 ice cells, and
 /// 136 before system engine 27 (#955: the shortwave's O₂, CH₄ and
 /// ozone's lines; re-pinned with the user's approval of 2026-12-06), and
-/// 134 before system engine 31 (#989 and #727: the shortwave's PIFM
+/// 134 before system engine 38 (#989 and #727: the shortwave's PIFM
 /// closure under the hemisphere's beams, `CLOUD_ALBEDO` 0.325; re-pinned
 /// with the user's approval of 2026-12-06).
 const PINNED_ICE: &[(&str, usize, usize)] = &[("MGS 20230 b (seed 7)", 128, 768)];

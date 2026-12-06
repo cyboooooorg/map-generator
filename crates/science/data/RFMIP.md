@@ -231,7 +231,8 @@ weighted fluxes to four decimals.
   cancel. The total cannot be compared until the column holds ozone and
   O₂ (#653, then #715).
 - The column takes the beam at each site's zenith angle
-  (`rfmip-sun.tsv`) and its diffuse light at its fixed slant
-  (diffusivity 1.66), under the table's Sun, not the reference's solar
+  (`rfmip-sun.tsv`), its layers closed with PIFM's two-stream since
+  #989 (the diffuse light at the diffusivity 1.66 before), under the
+  table's Sun, not the reference's solar
   spectrum.
 - Weighted, not per site: the column's error at each site is not tested.

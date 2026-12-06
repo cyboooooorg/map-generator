@@ -82,12 +82,14 @@ pub(crate) static SHORTWAVE: LazyLock<Table> = LazyLock::new(|| {
 /// physical constant, with no source: merging changes their mean
 /// transmission by at most half the square of their depth, 5e-3 of their
 /// weight, at the diffusivity's slant (a beam at a cosine of 0.069 slants
-/// 14 times more, so the bound does not hold there); on Earth's air the legacy measured that it moves the Bond
+/// 1/0.069 = 14.4 times the vertical depth, 8.7 times the diffusivity's,
+/// so the bound does not hold there); on Earth's air the legacy measured that it moves the Bond
 /// albedo by 2e-5 against a tolerance of 1e-2, and cuts the pairs of
 /// g-points to stack by a third; measured on this port (under the table's
 /// Sun, cloud albedo 0.296), Earth's all-sky Bond albedo is 0.292859
 /// without merging and 0.292846 with it (1.3e-5); under PIFM and the hemisphere's
-/// four beams, whose lowest cosine (0.069) stretches the slant 14 times,
+/// four beams, whose lowest cosine (0.069) stretches the slant 14 times
+/// the vertical depth,
 /// 0.29318 with and without it to five digits (#989, `CLOUD_ALBEDO`
 /// 0.325).
 pub(crate) const THIN: f64 = 0.1;

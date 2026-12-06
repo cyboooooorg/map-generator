@@ -112,7 +112,7 @@ use timeline::EngineVersion;
 /// 32: a planet's water publishes whether liquid water can stand at its
 /// surface, `planet.water.can-be-liquid`: its pressure is at or above
 /// water's triple point (#1011).
-/// 33 is unused (#989 moved to 38); 34 is reserved by #1018.
+/// 33 is unused (#989 moved to 38); 34 is unused (#1018 moved to 37).
 /// 35: an ice world, like the ice lid, needs no liquid water at the
 /// surface and a surface under water's melting point (#1015); the class
 /// reads the surface temperature.

@@ -385,7 +385,7 @@ Ozone takes 10.83 W/m² of the clear-sky light under TSIS-1 and 12.67
 under the table's Sun (study 34's probe, ozone as one absorber above the
 air; 10.25 W/m² under TSIS-1 in the app since #851, which lays it in
 every layer, under the direct beam, and 10.72 under diffuse light, as
-the heating takes it since #852 and as measured after #877, 10.73 on the
+the heating took it from #852 to #989 and as measured after #877, 10.73 on the
 global-mean shape since #878, 11.45 under the hemisphere's four beams
 since #989, as the albedo and the heating take it; the clear sky, lit by diffuse light, was 0.1408 under the
 table's Sun and 0.1416 under TSIS-1, 0.1415 and 0.1417 since #877

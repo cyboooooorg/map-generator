@@ -3882,7 +3882,8 @@ volatiles' question (E) a comment on #685.
   to 0.6 µm the ground's Planck flux leaves through
   `T = 1/(1 + (D/2) τ_R)`, `τ_R = τ_R(550 nm) (550 nm/λ)⁴` of the
   column's surface air (Meador & Weaver 1980's conservative two-stream
-  layer, as the shortwave takes it), the light past 0.2 µm with the
+  layer at the diffusivity, as the shortwave took it before #989's
+  PIFM closure), the light past 0.2 µm with the
   bluest band's `T`; a scattering air emits nothing. The three parts
   split the black body at their edges exactly
   (`spectrum::planck_over`), so a transparent air sends out `σT⁴`.

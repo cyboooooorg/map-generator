@@ -1027,6 +1027,7 @@ Earth), under diffuse light and under the four beams below:
 | --- | --- | --- | --- |
 | $D$ = 1.66, diffuse total, beams' shape (before) | −0.0020 | −2.3 % | −1.4 to −4.8 % |
 | $D$ = 2 (hemispheric), diffuse total, beams' shape | +0.0034 | +3.8 % | +2.4 to +4.2 % |
+| $D$ = 2 (hemispheric), beams | −0.0020 | −0.5 % | −0.1 to −1.8 % |
 | Quadrature ($D = \sqrt3$), diffuse total, beams' shape | −0.0008 | −1.0 % | −0.2 to −3.1 % |
 | Eddington, beams | −0.0004 | −0.5 % | −0.1 to −2.1 % |
 | PIFM, beams (now) | −0.0010 | −0.5 % | −0.1 to −1.9 % |
@@ -1034,8 +1035,10 @@ Earth), under diffuse light and under the four beams below:
 The exact column gives 0.14179 of albedo and 0.19547 of air under a
 clear sky (under Earth's cloud layer, 0.28292 and 0.18027: PIFM under
 the beams −0.0005 and −0.2 %). Setting the diffusivity to 2, as #989
-first asked, overshoots: the light that has crossed absorbing layers is
-no longer isotropic. Eddington's albedo lies nearer, but its $\gamma_2$
+first asked, overshoots under diffuse light: the light that has crossed
+absorbing layers is no longer isotropic. Under the beams its air and
+layers are as close as PIFM's, but its albedo lies 0.0020 under the
+exact column's, twice PIFM's gap (study 59 § 4). Eddington's albedo lies nearer, but its $\gamma_2$
 is −1/4 in a layer that only absorbs, which then reflects a negative
 share (Heng et al. 2014, § 5.1); PIFM is `ecRad`'s closure and CKDMIP's
 reference's (Hogan & Matricardi 2020). The longwave keeps $D$ = 1.66
@@ -1185,7 +1188,7 @@ $\gamma_1$ and $\gamma_2$ above.
   are merged with the CO₂ and the water under the same overlap as the
   gases'. Ozone at the top of the air alone would have heated the
   stratosphere's levels as if they sat under all of it.
-- *The fluxes at every level* (`Paths::fluxes`): the same layers, paths
+- *The fluxes at every level* (`Paths::fluxes_lit`): the same layers, paths
   and weights as the albedo, lit by one beam at the top, give by the
   adding method the downward and the upward flux at each interface of
   the column, from which the heating of a layer follows; the heating
@@ -1627,7 +1630,7 @@ CH₄/CO₂ ratio of 0.2.
   (study 34): its column against the star is a calibration, and its
   300 DU take 11.45 W/m² of the measured Sun in Earth's clear sky
   (under the hemisphere's beams, as the albedo and the heating take it
-  since #989; 10.71 under diffuse light before, 10.26 under one beam),
+  since #989; 10.72 under diffuse light before, 10.26 under one beam),
   against Kiehl & Trenberth's 13.9, for reasons not known (their
   cross-sections, their geometry and the scaling from their 342 W/m²
   are candidates, none verified): see [ozone.md](ozone.md).

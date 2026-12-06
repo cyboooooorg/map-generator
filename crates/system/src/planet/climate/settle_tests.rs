@@ -990,8 +990,9 @@ fn a_runaway_is_never_hotter_than_its_star() {
 /// documents, even where the excess at the end `regula_falsi` returns
 /// lies just over the solver's tolerance: the excess `x − T(x)` of a
 /// nitrogen world near its frost rises about 1.8 times as fast as `x`
-/// (#989's probe on Titan's sweep: bracket −0.01287 to +0.01014 over
-/// 58.55707 to 58.56994 K, which gave its upper end, 0.01014 over).
+/// (a constructed bracket in the shape #989's probe found on Titan's
+/// sweep, −0.01287 to +0.01014 over 58.55707 to 58.56994 K: its upper
+/// excess just over the solver's 0.01 K).
 #[test]
 fn a_closed_bracket_converges_whatever_its_upper_excess() {
     let solver = Numerics::DEFAULT.solver;
