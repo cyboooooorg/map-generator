@@ -10,8 +10,9 @@
 //! ```
 //!
 //! `--shortwave` builds the shortwave table instead (`shortwave.bin`):
-//! the bands of the albedo's stellar spectrum from 0.7 to 5 µm
-//! ([`shortwave_edges`]), with MT_CKD's water continuum binned in.
+//! the bands of the albedo's stellar spectrum from 0.6 to 5 µm
+//! ([`shortwave_edges`]; CO₂, water, methane, O₂ and ozone), with MT_CKD's water continuum and O₂'s
+//! collision-induced pairs binned in.
 //!
 //! `--continua` writes, instead of a table, the three text files the
 //! spectrum reads: `mt-ckd-water.tsv` (MT_CKD's water continuum at every
@@ -39,7 +40,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use hitran::{Line, PartitionSum, T_REF, parse_line, strength_at};
-use kdist::{G, reduce};
+use kdist::reduce;
 use lbl::{Cutoff, Pedestal, Shape, bin_spectrum};
 use table::{Header, Set, encode};
 
@@ -73,12 +74,14 @@ struct Isotopologue {
     molar_kg: f64,
 }
 
-/// The main isotopologues of H₂O (161, 181, 171, 162) and CO₂ (626, 636,
-/// 628, 627), each over 1e-4 of its gas; every isotopologue HITRAN lists
-/// for O₃ (666, 668, 686, 667, 676), CH₄ (211, 311, 212, 312) and N₂O
-/// (446, 456, 546, 448, 447), the molar masses of its isotopologue table
-/// (hitran.org/docs/iso-meta, read 2026-11-26).
-const ISOTOPOLOGUES: [Isotopologue; 22] = [
+/// Source: the main isotopologues of H₂O (161, 181, 171, 162) and CO₂
+/// (626, 636, 628, 627), each over 1e-4 of its gas; every isotopologue
+/// HITRAN lists for O₃ (666, 668, 686, 667, 676), CH₄ (211, 311, 212,
+/// 312), N₂O (446, 456, 546, 448, 447) and O₂ (66, 68, 67: global ids
+/// 36-38, abundances 0.995262, 3.99141e-3 and 7.42235e-4), the molar
+/// masses of its isotopologue table (hitran.org/docs/iso-meta, read
+/// 2026-11-26, O₂'s 2026-12-05).
+const ISOTOPOLOGUES: [Isotopologue; 25] = [
     Isotopologue {
         molecule: 1,
         local: 1,
@@ -211,6 +214,24 @@ const ISOTOPOLOGUES: [Isotopologue; 22] = [
         global: 25,
         molar_kg: 45.005_278e-3,
     },
+    Isotopologue {
+        molecule: 7,
+        local: 1,
+        global: 36,
+        molar_kg: 31.989_830e-3,
+    },
+    Isotopologue {
+        molecule: 7,
+        local: 2,
+        global: 37,
+        molar_kg: 33.994_076e-3,
+    },
+    Isotopologue {
+        molecule: 7,
+        local: 3,
+        global: 38,
+        molar_kg: 32.994_045e-3,
+    },
 ];
 
 /// One gas: its lines (sorted by wavenumber), the partition sum of each of
@@ -307,15 +328,16 @@ fn options() -> Result<Options, String> {
 /// its own).
 const SPECTRUM_UM: (f64, f64, usize) = (0.2, 5.0, 240);
 
-/// Shortest wavelength, µm, of the shortwave table: the bands of the
-/// spectrum from the one that holds 0.7 µm up, where CO₂ and water
-/// absorb the star's near infrared (water's weakest band, near 0.72 µm,
-/// and everything redder).
-const SHORTWAVE_FROM_UM: f64 = 0.7;
+/// Definition: shortest wavelength, µm, of the shortwave table: the bands
+/// of the spectrum from the one that holds 0.6 µm up, where CO₂, water,
+/// methane and O₂ absorb the star's near infrared and red light (O₂'s B
+/// band at 688 nm and γ band at 628 nm, water's weak visible lines;
+/// study 57, issue #955).
+const SHORTWAVE_FROM_UM: f64 = 0.6;
 
 /// Edges, cm⁻¹, ascending, of the shortwave table's bins: the bands of
 /// the albedo's spectrum ([`SPECTRUM_UM`]) from the one holding
-/// [`SHORTWAVE_FROM_UM`] to 5 µm, 147 bands over 2 000-14 388 cm⁻¹.
+/// [`SHORTWAVE_FROM_UM`] to 5 µm, 159 bands over 2 000-16 872 cm⁻¹.
 fn shortwave_edges() -> Vec<f64> {
     let (from, to, n) = SPECTRUM_UM;
     let step = (to / from).ln() / n as f64;
@@ -448,7 +470,7 @@ fn job(gas: &Gas, set: Set, header: &Header, p_bar: f64, t_k: f64) -> Vec<u16> {
         pedestal: gas.pedestal,
     };
     let to_mass = 1e-4 * AVOGADRO / gas.molar_kg;
-    let mut codes = Vec::with_capacity(header.bins * G);
+    let mut codes = Vec::with_capacity(header.bins * header.g_points());
     for b in 0..header.bins {
         let (lo, hi) = header.bin(b);
         let first = lines.partition_point(|l| l.centre < lo - CUTOFF_CM);
@@ -459,7 +481,7 @@ fn job(gas: &Gas, set: Set, header: &Header, p_bar: f64, t_k: f64) -> Vec<u16> {
         } else {
             bin_spectrum(near, lo, hi, cutoff, MAX_SAMPLES)
         };
-        let g = reduce(&mut k);
+        let g = reduce(&mut k, header.bounds());
         codes.extend(g.iter().map(|k| encode(k * to_mass)));
     }
     codes
@@ -518,6 +540,13 @@ const PAIR_FILES: [(&str, &str); 5] = [
     ("N2-CH4", "N2-CH4_2024.cia"),
     ("CH4-CH4", "CH4-CH4_2011.cia"),
 ];
+
+/// The pairs binned into the shortwave table, in its order, and HITRAN's
+/// files (`fetch.sh`; sources in `crates/science/data/OPACITY.md`): O₂'s
+/// collision-induced bands (1.27, 1.06 µm, A band and redder) at
+/// [`PAIR_TEMPERATURES_K`].
+const SHORTWAVE_PAIR_FILES: [(&str, &str); 2] =
+    [("O2-O2", "O2-O2_2024.cia"), ("O2-N2", "O2-N2_2024.cia")];
 
 /// The first line of `pairs-cia.tsv`: its columns, the temperatures
 /// named.
@@ -644,6 +673,8 @@ fn run() -> Result<(), String> {
         temperatures_k: o.temperatures_k.clone(),
         co2_continuum: Vec::new(),
         water_continuum: Vec::new(),
+        pair_temperatures_k: Vec::new(),
+        pairs: Vec::new(),
     };
     header.co2_continuum = (0..bins)
         .map(|b| {
@@ -663,29 +694,46 @@ fn run() -> Result<(), String> {
                 water.bin(lo, hi)
             })
             .collect();
+        let edges = header.edges_cm.as_deref().expect("shortwave edges");
+        header.pair_temperatures_k = PAIR_TEMPERATURES_K.to_vec();
+        for (name, file) in SHORTWAVE_PAIR_FILES {
+            let path = o.raw.join(file);
+            let text =
+                std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+            let cia = cia::Cia::parse(&text).ok_or(format!("{file}: unreadable"))?;
+            let bins = cia.on_bins(edges, &PAIR_TEMPERATURES_K);
+            let held = bins.iter().filter(|k| k.iter().any(|&v| v > 0.0)).count();
+            eprintln!("{name}: {held} bins hold absorption");
+            header.pairs.push(bins);
+        }
     }
     let water = read_gas(&o, "h2o_", 1, 18.015e-3, Pedestal::Flat)?;
     let co2 = read_gas(&o, "co2_", 2, 44.009e-3, Pedestal::Quadratic)?;
-    // Methane, ozone and N₂O enter the longwave table only; LBLRTM cuts
-    // their lines with the flat pedestal of every molecule but CO₂
-    // ([`Pedestal`]).
-    let (ch4, o3, n2o) = if o.shortwave {
-        (None, None, None)
+    // LBLRTM cuts the lines of every molecule but CO₂ with the flat
+    // pedestal ([`Pedestal`]). Methane and ozone enter both tables, N₂O
+    // the longwave one only, O₂ the shortwave one only.
+    let ch4 = read_gas(&o, "ch4_", 6, 16.043e-3, Pedestal::Flat)?;
+    let o3 = read_gas(&o, "o3_", 3, 47.997e-3, Pedestal::Flat)?;
+    let (n2o, o2) = if o.shortwave {
+        (
+            None,
+            Some(read_gas(&o, "o2_", 7, 31.998e-3, Pedestal::Flat)?),
+        )
     } else {
         (
-            Some(read_gas(&o, "ch4_", 6, 16.043e-3, Pedestal::Flat)?),
-            Some(read_gas(&o, "o3_", 3, 47.997e-3, Pedestal::Flat)?),
             Some(read_gas(&o, "n2o_", 4, 44.013e-3, Pedestal::Flat)?),
+            None,
         )
     };
     eprintln!(
-        "{} H2O lines, {} CO2 lines, {} CH4 lines, {} O3 lines, {} N2O lines; {} bins over \
-         {:?} cm-1, {} pressures, {} temperatures",
+        "{} H2O lines, {} CO2 lines, {} CH4 lines, {} O3 lines, {} N2O lines, {} O2 lines; \
+         {} bins over {:?} cm-1, {} pressures, {} temperatures",
         water.lines.len(),
         co2.lines.len(),
-        ch4.as_ref().map_or(0, |g| g.lines.len()),
-        o3.as_ref().map_or(0, |g| g.lines.len()),
+        ch4.lines.len(),
+        o3.lines.len(),
         n2o.as_ref().map_or(0, |g| g.lines.len()),
+        o2.as_ref().map_or(0, |g| g.lines.len()),
         header.bins,
         (header.bin(0).0, header.bin(header.bins - 1).1),
         header.pressures_bar.len(),
@@ -713,9 +761,10 @@ fn run() -> Result<(), String> {
                         let gas = match set {
                             Set::Co2 | Set::Co2Self => &co2,
                             Set::WaterForeign | Set::WaterSelf => &water,
-                            Set::Ch4 | Set::Ch4Self => ch4.as_ref().expect("longwave"),
-                            Set::O3 => o3.as_ref().expect("longwave"),
+                            Set::Ch4 | Set::Ch4Self => &ch4,
+                            Set::O3 => &o3,
                             Set::N2o => n2o.as_ref().expect("longwave"),
+                            Set::O2 => o2.as_ref().expect("shortwave"),
                         };
                         let (p_bar, t_k) = (header.pressures_bar[p], header.temperatures_k[t]);
                         let codes = job(gas, set, &header, p_bar, t_k);
@@ -765,12 +814,16 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_shortwave_bins_are_the_spectrum_bands_from_0_7_um() {
+    fn the_shortwave_bins_are_the_spectrum_bands_from_0_6_um() {
         let edges = shortwave_edges();
-        assert_eq!(edges.len(), 148);
+        // The bands of index 81 (the one holding 0.6 µm, ln 3 / step =
+        // 81.9) to 240: 159 bins, 160 edges.
+        assert_eq!(edges.len(), 160);
         assert!((edges[0] - 2000.0).abs() < 1e-9, "{}", edges[0]);
-        let last = edges[147];
-        assert!((14_300.0..14_400.0).contains(&last), "{last}");
+        let last = edges[159];
+        // 0.2 µm × 25^(81/240) = 0.5927 µm.
+        assert!((16_800.0..16_900.0).contains(&last), "{last}");
+        assert!(1e4 / last < 0.6 && 1e4 / edges[158] > 0.6);
         assert!(edges.windows(2).all(|w| w[1] > w[0]));
         // Even in ln λ: each band spans ln(25)/240.
         for w in edges.windows(2) {

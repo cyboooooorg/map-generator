@@ -11,9 +11,10 @@ g-points, on a grid of pressure and temperature.
 200-300 K, read only by the test `halving_bins_keeps_the_forcing`.
 `shortwave.bin` is the table of the star's near infrared that the Bond
 albedo absorbs (read by `crates/science/src/radiation/shortwave.rs`;
-task 7.6 of legacy issue #523): the same lines and sets on the albedo's
-own spectral bands from 0.7 to 5 µm, with MT_CKD's water and CO₂
-continua (see [Shortwave table](#shortwave-table)).
+task 7.6 of legacy issue #523): the lines of CO₂, water, methane, O₂
+and ozone on the albedo's own spectral bands from 0.6 to 5 µm, with
+MT_CKD's water and CO₂ continua and O₂'s collision-induced pairs (see
+[Shortwave table](#shortwave-table)).
 
 Both are built by `tools/opacity-table` (see its README) and never by the
 generator, as are the text tables of the continua and the
@@ -47,6 +48,35 @@ reference in `git show a97c1ca1:crates/science/data/opacity.bin` (and
   overlap before the decision, is the committed `opacity.bin` byte for
   byte.
 
+`shortwave.bin` was rebuilt on 2026-12-05 (issue #955, study 57) on the
+branch `fix/955-shortwave-o2-ch4`, from the downloads of that day
+(below): from 0.6 µm instead of 0.7 µm (159 bins instead of 147), with
+methane's two sets, O₂'s, ozone's and O₂'s pairs (magic `MGSWCK02`). It
+was compared code by code with the file it replaces
+(`git show 0637749c:crates/science/data/shortwave.bin`, magic
+`MGSWCK01`, SHA-256 `de6ffe0a…` below), whose bins are its first 147
+with the same edges:
+
+- CO₂'s two sets equal the old ones code for code, and so do the CO₂
+  and water continua of the 147 bins.
+- Water's two sets equal them but in the old top bin, 14 172-14 364
+  cm⁻¹, where 15 codes of the foreign set and 20 of the self set (of
+  229 320 each) differ, all at 100 bar and in the last g-point, by up
+  to 15 codes (1.1 % in `k`): the old build read water's lines up to
+  14 389 cm⁻¹ only (its top plus the cutoff), so the lines just past
+  it that 100 bar's pressure shift brings inside the cutoff were
+  missing from it.
+
+It was rebuilt again on 2026-12-06 on the same branch and the same
+downloads with nine g-points instead of eight (see
+[Shortwave table](#shortwave-table)) and compared with the eight-point
+build (SHA-256 `3a3d34da…` below): the g-points of the intervals both
+share (0-0.3, 0.3-0.6, 0.6-0.8, 0.8-0.9, 0.9-0.96, 0.96-0.99
+and 0.998-1) equal the old ones code for code in every set,
+and the continua and the pairs are byte for byte the same. A ten-point
+build of the same day (SHA-256 `078043fb…`, commit `b4685bc1`) was
+replaced by it.
+
 Before 2026-11-27 the tables were copied byte for byte from the tag
 `legacy-final`. The
 generator is `tools/opacity-table`, at the commit `ef6ef794` of 2026-11-19
@@ -63,7 +93,9 @@ SHA-256 of the files:
 | `opacity-halved.bin` (2026-11-27, eight sets) | `52f1b627feccca549ab4f9114116cc58f13437b0c8f01894054cd7b57774bd66` |
 | `opacity.bin` (`legacy-final`, four sets, the reference) | `d5645512b269292e752745056643c0a4faf1e4dd658cb0ddc8c141cdaaee2ae7` |
 | `opacity-halved.bin` (`legacy-final`, four sets) | `497afef8d6b3fce2b45a73449a766d3958f915de476a1ee3c69ad4644efc6ab1` |
-| `shortwave.bin` | `de6ffe0a5069fc6fcbde77badace9377b40095c3352d3ba385b4aea12b1c2380` |
+| `shortwave.bin` (2026-12-06, eight sets, nine g-points, `MGSWCK02`) | `5e9e112b509cf8f0ba06801f902fd6ed3e3f744073f8d5fbfeba0b26dfcf314a` |
+| `shortwave.bin` (2026-12-05, eight sets, eight g-points, `MGSWCK02`) | `3a3d34daf94e5055536022384aa0a80b55ad560873ed271c97b9872705665757` |
+| `shortwave.bin` (2026-11-19, four sets, `MGSWCK01`, the reference) | `de6ffe0a5069fc6fcbde77badace9377b40095c3352d3ba385b4aea12b1c2380` |
 
 The line lists cannot be fetched again identically: HITRAN serves its
 current data, so a new download may differ from the one the tables were
@@ -125,6 +157,9 @@ is git-ignored.
 | O₃ lines: ¹⁶O₃ and its ¹⁸O and ¹⁷O isotopologues 668, 686, 667, 676 (ids 16-20), 0-5250 cm⁻¹ in 21 pieces, 471 481 records up to 5025 cm⁻¹ (298 198, 57 907, 18 887, 65 467, 31 022), 446 231 lines read by the tool | HITRAN2024, as served | same API, `iso_ids_list=16,17,18,19,20` | 2026-11-27 |
 | N₂O lines: ¹⁴N₂¹⁶O, ¹⁴N¹⁵N¹⁶O, ¹⁵N¹⁴N¹⁶O, ¹⁴N₂¹⁸O, ¹⁴N₂¹⁷O (ids 21-25), 0-5250 cm⁻¹ in 21 pieces, 440 211 records up to 5025 cm⁻¹ (228 788, 57 286, 62 405, 58 183, 33 549 by isotopologue), 433 434 lines read by the tool | HITRAN2024, as served | same API, `iso_ids_list=21,22,23,24,25` | 2026-11-27 |
 | Partition sums of ids 16-25 and 32-35 | TIPS, as HITRAN serves it | `https://hitran.org/data/Q/q<id>.txt` | 2026-11-27 |
+| Shortwave (`shortwave.bin` of 2026-12-05), 1975-16 897 cm⁻¹: H₂O (ids 1-4) 285 203 records (182 820, 34 511, 22 911, 44 961 by isotopologue), 285 196 lines read by the tool; CO₂ (ids 7-10) 316 987 records (132 152, 50 225, 84 881, 49 729), 314 233 read; CH₄ (ids 32-35) 338 555 records (243 154, 43 512, 51 889, none of ¹³CH₃D), 338 284 read; O₃ (ids 16-20) 216 256 records (173 475, 29 921, 9 905, 2 135, 820), 209 882 read | HITRAN2024, as served | same API, pieces of 250 cm⁻¹ from 0 to 17 000 cm⁻¹ | 2026-12-05 |
+| O₂ lines: ¹⁶O₂, ¹⁶O¹⁸O, ¹⁶O¹⁷O (ids 36-38; abundances 0.995262, 3.99141e-3, 7.42235e-4 and molar masses 31.989830, 33.994076, 32.994045 g/mol of HITRAN's isotopologue table), 1750-17 000 cm⁻¹ in 61 pieces (35 empty), 3 225 records, 3 223 of them over 1975-16 897 cm⁻¹ (2 017, 678, 528), 3 223 lines read | HITRAN2024, as served | same API, `iso_ids_list=36,37,38` | 2026-12-05 |
+| Partition sums of ids 36-38 | TIPS, as HITRAN serves it | `https://hitran.org/data/Q/q<id>.txt` | 2026-12-05 |
 
 The design named HITRAN2020 (Gordon et al. 2022); HITRAN's server now
 serves only its successor, HITRAN2024, so the table is built from it.
@@ -182,6 +217,35 @@ gives `a506a99b60f816e250c85d395cc6845a91e6fab80214cba230ee917dc965b9a3`
 and `cat raw/lines/co2_*.par`
 `03faa6af0b219c1d9e1b5a62202fde3825d108a1c5672defd1d3cfe4525215d9`.
 
+The downloads of 2026-12-05 (`shortwave.bin`'s rebuild, every piece
+fetched again up to 17 000 cm⁻¹; SHA-256 of the pieces concatenated in
+file-name order, byte order, `.empty` markers holding nothing): water
+`5cef5be7db428f442a37255c3042f10d59d008c982abbbbc24ef5a773b2ef44b`
+(52 417 575 bytes, 68 pieces), CO₂
+`29656c1c70aae892ccafc4a7e98e6a94a21968be26bae59ab6b1f972b481116d`
+(70 721 343 bytes, 68 pieces, 6 empty: 13 000-13 500, 14 250-14 750,
+15 500-15 750 and 16 750-17 000 cm⁻¹), methane
+`41a08edb9655f8295bedee80f86a4d262dfed4d0f578bac0d46efb281c10f22c`
+(76 237 042 bytes, 68 pieces, 15 empty), ozone
+`518284707782765e429b04ce6af0c21140a28fcae5ed12b87ac4c6f167ad1195`
+(78 478 806 bytes, 68 pieces, empty from 7000 cm⁻¹ up), O₂
+`4a18de53cac40170ea9345ca14c5a39a5d57f76394c38145cbff7f4f59cad514`
+(519 225 bytes, 61 pieces from 1750 cm⁻¹, 35 empty). The water and
+CO₂ pieces up to 14 500 cm⁻¹ give
+`4c98845ccf040b41a99be13ea732d0e3fff2b439572ec6b8a15981e4ba9cb498` and
+`cc3a99b27cadbdf540b0febfb891bfa8c2477d267c3334d254b3d86e2cfbeb15`,
+not the hashes of 2026-11-19: the bytes HITRAN serves changed, the
+codes they give did not (see [Provenance](#provenance)).
+`co2_1750_2000.par` first came back with 27 498 water records among
+its 12 115 CO₂ ones; it was deleted and fetched again, after which
+every record of every piece is 160 characters of its own molecule.
+Partition sums: `q36.txt`
+`cfee961a1ed969799d451c609993d8266f3362ee45210a1c2627cfc1c6018166`,
+`q37.txt`
+`06e902498613e3e01d3c42f4603d03a43b837b4333dd13e00fca036d5d25455c`,
+`q38.txt`
+`e4b62e3b8dec5095f226562721c302a18ee297fd180c3b81bfa65c7be15b4476`.
+
 ## Citations
 
 - I. E. Gordon et al., "The HITRAN2024 molecular spectroscopic database",
@@ -220,6 +284,23 @@ and `cat raw/lines/co2_*.par`
   *Astrophys. J. Suppl.* 258, 33 (2022), doi:10.3847/1538-4365/ac36d3
   (N₂–CH₄); A. Borysow and L. Frommhold, *Astrophys. J.* 318, 940
   (1987), doi:10.1086/165426 (CH₄–CH₄).
+- The sources of O₂'s pair blocks past 5000 cm⁻¹ in `shortwave.bin`, as
+  `CIA_References_2024.pdf` gives them (its reference numbers in the
+  files' headers): D. Mondelain, S. Kassi and A. Campargue, *J. Geophys.
+  Res. Atmos.* 124, 414 (2019), doi:10.1029/2018JD029317, and S. Kassi
+  et al., *J. Geophys. Res. Atmos.* 126, e2021JD034860 (2021),
+  doi:10.1029/2021JD034860 (1.27 µm, 246-346 K, [53]); E. M. Adkins et
+  al., *J. Quant. Spectrosc. Radiat. Transf.* 310, 108732 (2023),
+  doi:10.1016/j.jqsrt.2023.108732 (1.27 µm, 206-236 K, [58]);
+  T. Karman et al., *Nature Chem.* 10, 549 (2018),
+  doi:10.1038/s41557-018-0015-x (O₂–O₂ 1.06 µm, [27]); F. R. Spiering
+  and W. J. van der Zande, *Phys. Chem. Chem. Phys.* 14, 9923 (2012),
+  doi:10.1039/c2cp40961e (O₂–O₂ 0.92 µm, [29]); H. Tran, C. Boulet and
+  J.-M. Hartmann, *J. Geophys. Res.* 111, D15210 (2006),
+  doi:10.1029/2005JD006869 (A band, [4]); F. R. Spiering et al., *Phys.
+  Chem. Chem. Phys.* 13, 9616 (2011), doi:10.1039/C1CP20403C (B band,
+  [30]); R. Thalman and R. Volkamer, *Phys. Chem. Chem. Phys.* 15,
+  15371 (2013), doi:10.1039/c3cp50968k (O₂–O₂ from 15 290 cm⁻¹, [32]).
 
 ## How the coefficients are made
 
@@ -260,10 +341,14 @@ and `cat raw/lines/co2_*.par`
   mean coefficient of its interval, with the interval's width as its
   weight. On synthetic bands this reproduces the line-by-line mean
   transmission within 0.02 for paths from 1e-4 to 1e2 kg/m² (the builder's
-  test).
+  test). The shortwave table splits at nine intervals instead,
+  0, 0.3, 0.6, 0.8, 0.9, 0.96, 0.99, 0.995, 0.998, 1 (see
+  [Shortwave table](#shortwave-table)); each file records its own edges
+  and the science crate reads them.
 - **Units.** m²/kg of the gas at natural isotopic abundance (molar masses
-  18.015, 44.009, 16.043, 47.997 and 44.013 g/mol for water, CO₂,
-  methane, ozone and N₂O).
+  18.015, 44.009, 16.043, 47.997, 44.013 and 31.998 g/mol for water,
+  CO₂, methane, ozone, N₂O and O₂, IUPAC 2021 standard atomic weights,
+  as `science`'s `gases.rs`).
 
 ## Grid
 
@@ -308,7 +393,7 @@ A code `q` ≥ 1 stands for `ln k = −30 + (q − 1) × 48/65534` (k from
 9.4e-14 m²/kg, taken as nothing. `opacity.bin` is 7 684 380 bytes
 (250 bins × 8 g-points × 15 pressures × 16 temperatures × 8 sets, then
 the continuum's 250 bins); `opacity-halved.bin` 2 404 292 bytes. The
-shortwave table keeps its four sets (magic `MGSWCK01`).
+shortwave table has its own eight sets (magic `MGSWCK02`, below).
 `crates/science/src/radiation/ktable.rs` decodes and interpolates both this
 layout and the shortwave one below.
 
@@ -390,30 +475,87 @@ and a negative mean (the file's noise) counts as zero.
 ## Shortwave table
 
 `shortwave.bin` is built by `opacity-table --shortwave` from the same
-line lists, partition sums and line shapes as `opacity.bin`:
+kind of line lists, partition sums and line shapes as `opacity.bin`:
 
 - **Bins:** the bands of the Bond albedo's stellar spectrum
   (`crates/science/src/radiation/starlight.rs`, ported from the legacy
   `planet::albedo::spectrum`; 240 bands even in `ln λ` from 0.2 to
-  5 µm), from the one that holds 0.7 µm to 5 µm: 147 bins over
-  2000-14 364 cm⁻¹, 27 to 193 cm⁻¹ wide. The science crate checks the
-  table's edges against its bands when it loads it.
-- **Grid:** the same 15 pressures and 4 sets; 13 temperatures, 150, 175,
-  200, 225, 250, 275, 300, 325, 350, 400, 500, 650 and 900 K, so that the
-  table stays under 2 MB.
+  5 µm), from the one that holds 0.6 µm to 5 µm: 159 bins over
+  2000-16 872 cm⁻¹, 27 to 225 cm⁻¹ wide. 0.6 µm takes in O₂'s B band
+  (688 nm) and γ band (628 nm) and water's weak visible lines (issue
+  #955, study 57); it was 0.7 µm (147 bins to 14 364 cm⁻¹) before
+  2026-12-05. The science crate checks the table's edges against its
+  bands when it loads it.
+- **Grid:** the same 15 pressures; 13 temperatures, 150, 175, 200, 225,
+  250, 275, 300, 325, 350, 400, 500, 650 and 900 K, so that the eight
+  sets stay near 5 MB.
+- **g-points:** nine, split at `g` = 0, 0.3, 0.6, 0.8, 0.9, 0.96,
+  0.99, 0.995, 0.998, 1: `opacity.bin`'s eight with 0.995 added (issue
+  #955, the user's decision of 2026-12-06). A numerical resolution:
+  through the eight intervals, methane's 3.08-3.85 µm band (CKDMIP's
+  LBLRTM spectra, Hogan & Matricardi 2020, median profile) heated the
+  8-10 hPa layer 10.6 % more than line by line; through the nine,
+  5.0 % (2.5 % at 89-103 hPa). Ten, with 0.98 added too, gave 2.5 %
+  and 1.6 % but made Earth's heating half again as costly (150 ms
+  against 100 ms) and were turned down; a converged split (400 points)
+  gives −2.3 % and −2.2 %, the correlated-k method's own error. The
+  table was built with eight before that day (SHA-256 `3a3d34da…`
+  below).
+- **Sets:** CO₂ broadened by air; water broadened by air; water
+  broadened by itself; CO₂ broadened by itself; methane broadened by
+  air; methane broadened by itself; O₂ broadened by air; ozone
+  broadened by air. O₂'s and ozone's lines are cut with the flat
+  pedestal, as methane's (`CONVF4`, see How the coefficients are made);
+  O₂'s lines are its A, B and γ bands and its 1.27 and 1.06 µm bands,
+  ozone's stop near 7000 cm⁻¹ in HITRAN (its 4.7, 3.3 and 2.7 µm
+  bands).
 - **Continua:** MT_CKD 4.3's CO₂ continuum (`contnm.f90`, to 10 000
   cm⁻¹) as in `opacity.bin`, and its water continuum, the mean over each
   bin of the file's `self_absco_ref` and `for_absco_ref` and the
   coefficient-weighted mean of `self_texp` (read from
   `absco-ref_wv-mt-ckd.nc`, NetCDF classic).
+- **O₂'s pairs:** O₂–O₂ and O₂–N₂ (`O2-O2_2024.cia`, `O2-N2_2024.cia`,
+  the files and SHA-256 of [Continua](#continua)), each file's mean
+  coefficient over each bin at every 10 K from 70 to 400 K, the
+  temperatures of `pairs-cia.tsv`, cm⁵/molecule²
+  (`cia::Cia::on_bins`: each block's trapezoid mean over the bin, a
+  band's blocks interpolated linearly in temperature and held at their
+  ends, the bands that reach a bin added). Past 5000 cm⁻¹ the files'
+  blocks are (temperatures, K; sources under [Citations](#citations)):
+
+  | Band, cm⁻¹ | O₂–O₂ | O₂–N₂ |
+  | --- | --- | --- |
+  | 1.27 µm, 7545/7583-8355 (O₂–N₂ 7583/7670-8139/8355) | 206-236 (Adkins et al. 2023), 246-346 (Mondelain et al. 2019, Kassi et al. 2021), every 10 K | the same temperatures and sources |
+  | 1.06 µm, 9091-9596 | 293 (Karman et al. 2018) | none |
+  | 0.92 µm, 10 512-11 228 | 293 (Spiering & van der Zande 2012) | none |
+  | A band, 12 600-13 840 | 296 (Tran et al. 2006) | 296 (Tran et al. 2006) |
+  | B band, 14 206-14 898 | 293 (Spiering et al. 2011) | none |
+  | 15 290-16 664 | 203, 233, 253, 287 (Thalman & Volkamer 2013) | none |
+  | 16 645-29 837 (to the table's top) | 203, 233, 253, 273, 293 (Thalman & Volkamer 2013) | none |
+
+  A band of a single temperature is held at every temperature. The two
+  Thalman & Volkamer series abut (19 cm⁻¹ shared): they are two bands
+  that add, not one (a block joins a band only when it shares more
+  than half of the narrower block's wavenumbers), and their blocks
+  start 16 645 to 16 791 cm⁻¹ by temperature, so the last bin's
+  coefficient (16 647-16 872 cm⁻¹, at most 3.1e-48 cm⁵) is uneven in
+  temperature. The O₂–O₂ blocks from 20 000 cm⁻¹ (Finkenzeller &
+  Volkamer 2022) lie past the table. Below 5000 cm⁻¹ the section holds
+  the same files' fundamentals (O₂–N₂'s N₂ band at 2000-3000 cm⁻¹, as
+  in `pairs-cia.tsv`), so a reader that also takes `pairs-cia.tsv` there
+  must take one of the two. 40 bins of O₂–O₂ and 45 of O₂–N₂ hold
+  absorption. `--continua` writes `pairs-cia.tsv` byte for byte as
+  before with the same binning.
 - **Not in it:** CO₂–CO₂ collision-induced absorption, which the science
-  crate takes from `co2-cia.tsv` (see Continua); ozone and O₂. The
-  shortwave takes the CO₂–CO₂ pairs only, not those of `pairs-cia.tsv`
-  (N₂'s fundamental at 4.3 µm and first overtone at 2.2 µm).
+  crate takes from `co2-cia.tsv` (see Continua); ozone's Chappuis band,
+  which its cross-sections (`ozone.tsv`) hold within 1 % (Wiki study 57
+  § 4b-4c); N₂O; the nitrogen and
+  methane pairs of `pairs-cia.tsv` (N₂'s fundamental at 4.3 µm and
+  first overtone at 2.2 µm); the light past 5 µm (#988).
 - **Read by the infrared too:** the longwave column's sum past
   `opacity.bin`'s 5000 cm⁻¹ (`column::beyond`, study 41, #775) takes the
-  air's emission and absorption on this table's bins from 5000 to
-  14 364 cm⁻¹, the bin that straddles 5000 cm⁻¹ from 5000 cm⁻¹ only. Its
+  air's emission and absorption on this table's bins from 5000 cm⁻¹ to
+  its top, the bin that straddles 5000 cm⁻¹ from 5000 cm⁻¹ only. Its
   grid tops out at 900 K and 100 bar as `opacity.bin`'s does, and is
   read past them the same way: a hotter level takes the 900 K lines, a
   deeper one scales them as `p`. HITRAN2024 has no hot lines (a hot
@@ -425,17 +567,21 @@ Layout, little-endian, as `opacity.bin` but for these fields:
 
 | Field | Type |
 | --- | --- |
-| magic `MGSWCK01` | 8 bytes |
+| magic `MGSWCK02` (`MGSWCK01` for the four sets to 0.7 µm, without the pairs) | 8 bytes |
 | bins, g-points, pressures, temperatures, sets | 5 × u32 |
 | bin edges, cm⁻¹, ascending | (bins + 1) × f64 |
 | g-interval edges, `ln p`, temperatures, `ln k` of code 1 and step | as `opacity.bin` |
-| codes | sets × pressures × temperatures × bins × g-points × u16 |
+| codes, sets in the order above | sets × pressures × temperatures × bins × g-points × u16 |
 | CO₂ continuum: its `T_eff` and per bin coefficient and exponent | as `opacity.bin` |
 | water continuum per bin: self coefficient at 296 K, self exponent, foreign coefficient at 296 K (cm² per molecule per cm⁻¹ at 1013 mbar) | bins × 3 × f64 |
+| pairs, pair temperatures (2, 34) | 2 × u32 |
+| pair temperatures, K (70 to 400 every 10) | pair temperatures × f64 |
+| per pair (O₂–O₂, then O₂–N₂), per bin, the mean binary absorption coefficient at each pair temperature, cm⁵/molecule² | pairs × bins × pair temperatures × f64 |
 
-`shortwave.bin` is 1 841 972 bytes (147 bins × 8 g-points × 15 pressures
-× 13 temperatures × 4 sets, then the continua). The build takes about
-four minutes on four threads.
+`shortwave.bin` is 4 559 492 bytes (159 bins × 9 g-points × 15
+pressures × 13 temperatures × 8 sets, then the continua and the
+pairs' 86 776 bytes; 4 063 404 bytes with eight g-points). The build
+takes about seven minutes on four threads.
 
 ## Ozone cross-sections
 

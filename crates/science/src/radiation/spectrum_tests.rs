@@ -565,7 +565,7 @@ fn the_planck_flux_over_any_edges_is_their_integrals_and_the_rest() {
     // column's sum past the longwave table takes them: each interval is
     // its exact integral, the last slot the rest, and the whole `σT⁴`
     // from the first edge at 0.
-    let edges = [0.0, 1000.0, 5000.0, 7311.0, 14_364.0, 50_000.0];
+    let edges = [0.0, 1000.0, 5000.0, 7311.0, 16_872.0, 50_000.0];
     let mut out = [0.0; 6];
     for t in PLANCK_BANDS_K {
         planck_over(t, &edges, &mut out);

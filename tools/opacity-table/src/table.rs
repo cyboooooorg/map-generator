@@ -20,21 +20,30 @@
 //! 0 is a coefficient under `exp(ln_k0)`, taken as zero.
 //!
 //! The shortwave table (`shortwave.bin`, [`SHORTWAVE_MAGIC`]) has bins of
-//! uneven width, the bands of the albedo's stellar spectrum: its bin
+//! uneven width, the bands of the albedo's stellar spectrum, and nine
+//! g-points ([`SHORTWAVE_BOUNDS`]) where the longwave has eight: its bin
 //! width field is replaced by the `bins + 1` edges (cm⁻¹, ascending), and
 //! MT_CKD's water continuum follows the CO₂ continuum, per bin its self
 //! coefficient at 296 K, the self exponent and the foreign coefficient at
-//! 296 K (cm² per molecule per cm⁻¹), `bins × 3 × f64`.
+//! 296 K (cm² per molecule per cm⁻¹), `bins × 3 × f64`. O₂'s
+//! collision-induced pairs follow it: the number of pairs and of
+//! temperatures (2 × u32), the temperatures, K (temperatures × f64), and
+//! per pair (O₂–O₂, then O₂–N₂), per bin, the bin's mean binary
+//! absorption coefficient at each temperature, cm⁵/molecule²
+//! (pairs × bins × temperatures × f64).
 
-use crate::kdist::{BOUNDS, G};
+use crate::kdist::{BOUNDS, SHORTWAVE_BOUNDS};
 
 /// File signature of the longwave table: `MGOPACK2` held the first four
 /// sets of [`SETS`], `MGOPACK3` adds methane's two, ozone's and N₂O's
 /// (study 36, issues #703 and #737; study 34, issue #704).
 pub const MAGIC: &[u8; 8] = b"MGOPACK3";
 
-/// File signature of the shortwave table.
-pub const SHORTWAVE_MAGIC: &[u8; 8] = b"MGSWCK01";
+/// File signature of the shortwave table: `MGSWCK01` held CO₂'s and
+/// water's four sets from 0.7 µm, `MGSWCK02` reaches 0.6 µm and adds
+/// methane's two sets, O₂'s, ozone's and O₂'s pairs (study 57, issue
+/// #955).
+pub const SHORTWAVE_MAGIC: &[u8; 8] = b"MGSWCK02";
 
 /// `ln k` of code 1: k = 9.4e-14 m²/kg. Venus's 92 bar of CO₂ weigh
 /// 1e6 kg/m², so a coefficient under it adds under 1e-7 to any depth.
@@ -69,6 +78,9 @@ pub enum Set {
     O3,
     /// N₂O's lines broadened by air (a trace too: no self set).
     N2o,
+    /// O₂'s lines broadened by air (O₂ is air: HITRAN's `γ_air` holds
+    /// its self-broadening too).
+    O2,
 }
 
 impl Set {
@@ -91,9 +103,18 @@ pub const SETS: [Set; 8] = [
     Set::N2o,
 ];
 
-/// The sets of the shortwave table, in file order: CO₂'s and water's only
-/// (methane's near infrared is a later change).
-pub const SHORTWAVE_SETS: [Set; 4] = [Set::Co2, Set::WaterForeign, Set::WaterSelf, Set::Co2Self];
+/// The sets of the shortwave table, in file order: CO₂'s and water's
+/// four, then methane's two, O₂'s and ozone's.
+pub const SHORTWAVE_SETS: [Set; 8] = [
+    Set::Co2,
+    Set::WaterForeign,
+    Set::WaterSelf,
+    Set::Co2Self,
+    Set::Ch4,
+    Set::Ch4Self,
+    Set::O2,
+    Set::O3,
+];
 
 /// Pressures of the grid, bar: every `step` decades from 1e-5 to 100
 /// (the table's: every half decade).
@@ -117,7 +138,7 @@ pub const TEMPERATURES: [f64; 16] = [
 ];
 
 /// Temperatures of the shortwave table's grid, K: thirteen, so that its
-/// 147 bins fit in 2 MB. The star's near infrared is absorbed low in the
+/// 159 bins and eight sets fit in 4 MB. The star's near infrared is absorbed low in the
 /// column, where the air is 150 to 350 K on the temperate and cold
 /// bodies the albedo matters for; the wider steps above reach the
 /// steam columns (a runaway's albedo blends towards the moist one,
@@ -163,6 +184,13 @@ pub struct Header {
     /// [`crate::continuum::WaterContinuum::bin`]); empty for the
     /// longwave table, whose continuum `science` holds.
     pub water_continuum: Vec<(f64, f64, f64)>,
+    /// Temperatures, K, of [`Header::pairs`] (shortwave table only).
+    pub pair_temperatures_k: Vec<f64>,
+    /// O₂'s collision-induced pairs of the shortwave table: per pair, per
+    /// bin, the mean coefficient at each of
+    /// [`Header::pair_temperatures_k`], cm⁵/molecule²; empty for the
+    /// longwave table.
+    pub pairs: Vec<Vec<Vec<f64>>>,
 }
 
 impl Header {
@@ -187,10 +215,27 @@ impl Header {
         }
     }
 
+    /// The edges of the table's g-intervals: [`SHORTWAVE_BOUNDS`] for
+    /// uneven bins (the shortwave table), [`BOUNDS`] for even ones.
+    pub fn bounds(&self) -> &'static [f64] {
+        if self.edges_cm.is_some() {
+            &SHORTWAVE_BOUNDS
+        } else {
+            &BOUNDS
+        }
+    }
+
+    /// Number of g-points per bin.
+    pub fn g_points(&self) -> usize {
+        self.bounds().len() - 1
+    }
+
     /// Index of the codes of `(set, pressure, temperature)`, whose
-    /// `bins × G` codes follow in bin-major order.
+    /// `bins × g-points` codes follow in bin-major order.
     pub fn offset(&self, set: usize, p: usize, t: usize) -> usize {
-        ((set * self.pressures_bar.len() + p) * self.temperatures_k.len() + t) * self.bins * G
+        ((set * self.pressures_bar.len() + p) * self.temperatures_k.len() + t)
+            * self.bins
+            * self.g_points()
     }
 
     /// Number of codes.
@@ -211,7 +256,7 @@ pub fn write(header: &Header, codes: &[u16]) -> Vec<u8> {
     out.extend_from_slice(if shortwave { SHORTWAVE_MAGIC } else { MAGIC });
     for n in [
         header.bins,
-        G,
+        header.g_points(),
         header.pressures_bar.len(),
         header.temperatures_k.len(),
         header.sets().len(),
@@ -226,7 +271,7 @@ pub fn write(header: &Header, codes: &[u16]) -> Vec<u8> {
         }
         None => float(header.bin_width_cm),
     }
-    BOUNDS.iter().for_each(|&b| float(b));
+    header.bounds().iter().for_each(|&b| float(b));
     header.pressures_bar.iter().for_each(|&p| float(p.ln()));
     header.temperatures_k.iter().for_each(|&t| float(t));
     float(LN_K0);
@@ -243,6 +288,21 @@ pub fn write(header: &Header, codes: &[u16]) -> Vec<u8> {
         for (s, n, f) in &header.water_continuum {
             for x in [s, n, f] {
                 out.extend_from_slice(&x.to_le_bytes());
+            }
+        }
+        let n_t = header.pair_temperatures_k.len();
+        for n in [header.pairs.len(), n_t] {
+            out.extend_from_slice(&(n as u32).to_le_bytes());
+        }
+        for t in &header.pair_temperatures_k {
+            out.extend_from_slice(&t.to_le_bytes());
+        }
+        for pair in &header.pairs {
+            assert_eq!(pair.len(), header.bins);
+            for bin in pair {
+                assert_eq!(bin.len(), n_t);
+                bin.iter()
+                    .for_each(|k| out.extend_from_slice(&k.to_le_bytes()));
             }
         }
     }
@@ -273,7 +333,12 @@ pub fn read(bytes: &[u8]) -> Option<(Header, Vec<u16>)> {
     } else {
         SETS.len()
     };
-    if g != G || sets != expected {
+    let expected_g = if shortwave {
+        SHORTWAVE_BOUNDS.len()
+    } else {
+        BOUNDS.len()
+    } - 1;
+    if g != expected_g || sets != expected {
         return None;
     }
     let mut float = || -> Option<f64> { Some(f64::from_le_bytes(take(8)?.try_into().ok()?)) };
@@ -283,7 +348,7 @@ pub fn read(bytes: &[u8]) -> Option<(Header, Vec<u16>)> {
     } else {
         (float()?, None)
     };
-    for _ in 0..=G {
+    for _ in 0..=g {
         float()?;
     }
     let pressures_bar = (0..n_p)
@@ -302,6 +367,8 @@ pub fn read(bytes: &[u8]) -> Option<(Header, Vec<u16>)> {
         temperatures_k,
         co2_continuum: Vec::new(),
         water_continuum: Vec::new(),
+        pair_temperatures_k: Vec::new(),
+        pairs: Vec::new(),
     };
     let rest = take(2 * header.codes())?;
     let codes = rest
@@ -321,8 +388,20 @@ pub fn read(bytes: &[u8]) -> Option<(Header, Vec<u16>)> {
         header.water_continuum = (0..bins)
             .map(|_| Some((float()?, float()?, float()?)))
             .collect::<Option<Vec<_>>>()?;
+        let mut int =
+            || -> Option<usize> { Some(u32::from_le_bytes(take(4)?.try_into().ok()?) as usize) };
+        let (n_pairs, n_t) = (int()?, int()?);
+        let mut float = || -> Option<f64> { Some(f64::from_le_bytes(take(8)?.try_into().ok()?)) };
+        header.pair_temperatures_k = (0..n_t).map(|_| float()).collect::<Option<Vec<_>>>()?;
+        header.pairs = (0..n_pairs)
+            .map(|_| {
+                (0..bins)
+                    .map(|_| (0..n_t).map(|_| float()).collect::<Option<Vec<_>>>())
+                    .collect::<Option<Vec<_>>>()
+            })
+            .collect::<Option<Vec<_>>>()?;
     }
-    Some((header, codes))
+    (at == bytes.len()).then_some((header, codes))
 }
 
 #[cfg(test)]
@@ -350,6 +429,8 @@ mod tests {
             temperatures_k: vec![200.0, 300.0],
             co2_continuum: vec![(1e-25, 0.0), (2e-26, 0.5), (0.0, 0.0)],
             water_continuum: Vec::new(),
+            pair_temperatures_k: Vec::new(),
+            pairs: Vec::new(),
         };
         let codes: Vec<u16> = (0..header.codes()).map(|i| i as u16 * 7).collect();
         let (h, c) = read(&write(&header, &codes)).expect("reads");
@@ -373,6 +454,11 @@ mod tests {
             temperatures_k: vec![200.0, 300.0],
             co2_continuum: vec![(1e-25, 0.0), (0.0, 0.0)],
             water_continuum: vec![(1e-24, 4.0, 1e-26), (2e-24, 3.5, 0.0)],
+            pair_temperatures_k: vec![200.0, 300.0, 400.0],
+            pairs: vec![
+                vec![vec![1e-46, 2e-46, 3e-46], vec![0.0; 3]],
+                vec![vec![4e-47; 3], vec![5e-47, 6e-47, 7e-47]],
+            ],
         };
         let codes: Vec<u16> = (0..header.codes()).map(|i| i as u16 * 3).collect();
         let bytes = write(&header, &codes);
@@ -383,5 +469,7 @@ mod tests {
         assert_eq!(h.bin(1), (2027.0, 2054.5));
         assert_eq!(h.water_continuum, header.water_continuum);
         assert_eq!(h.co2_continuum, header.co2_continuum);
+        assert_eq!(h.pair_temperatures_k, header.pair_temperatures_k);
+        assert_eq!(h.pairs, header.pairs);
     }
 }
