@@ -32,7 +32,11 @@ fn each_class_has_the_formation_of_the_study() {
     ];
     for (classes, biome) in table {
         for &class in classes {
-            assert_eq!(land(Material::Soil, Some(class), Some(1.0)), biome, "{class:?}");
+            assert_eq!(
+                land(Material::Soil, Some(class), Some(1.0)),
+                biome,
+                "{class:?}"
+            );
         }
     }
     assert_eq!(land(Material::Soil, Some(ET), Some(1.0)), Tundra);
@@ -45,7 +49,10 @@ fn the_ground_comes_before_the_climate() {
     assert_eq!(land(Material::Ice, af, Some(1.0)), Biome::IceSheet);
     assert_eq!(land(Material::Salt, af, Some(1.0)), Biome::SaltFlat);
     assert_eq!(land(Material::Rock, af, Some(1.0)), Biome::LavaFlows);
-    assert_eq!(land(Material::Regolith, af, Some(1.0)), Biome::RegolithPlain);
+    assert_eq!(
+        land(Material::Regolith, af, Some(1.0)),
+        Biome::RegolithPlain
+    );
 }
 
 #[test]
@@ -67,5 +74,8 @@ fn a_desert_stays_a_desert_without_plants() {
 #[test]
 fn sand_follows_the_soil() {
     let bsh = Some(Class::BSh);
-    assert_eq!(land(Material::Sand, bsh, Some(0.5)), land(Material::Soil, bsh, Some(0.5)));
+    assert_eq!(
+        land(Material::Sand, bsh, Some(0.5)),
+        land(Material::Soil, bsh, Some(0.5))
+    );
 }

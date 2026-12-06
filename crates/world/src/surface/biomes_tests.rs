@@ -30,7 +30,9 @@ fn codes(w: &World) -> Vec<u8> {
     let (id, field) = biomes(w).unwrap();
     assert_eq!(id.0.as_str(), BIOME);
     assert!(field.categorical);
-    let Values::U8(v) = field.values else { panic!("u8") };
+    let Values::U8(v) = field.values else {
+        panic!("u8")
+    };
     v
 }
 

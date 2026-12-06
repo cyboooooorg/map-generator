@@ -10,9 +10,7 @@ use world::climate::{
     WARMEST,
 };
 use world::relief::{HEIGHT, SEA};
-use world::surface::{
-    BIOME, LIQUID, LIQUIDS, MATERIAL, SNOW_SEASON, VEGETATION, liquid_code,
-};
+use world::surface::{BIOME, LIQUID, LIQUIDS, MATERIAL, SNOW_SEASON, VEGETATION, liquid_code};
 use world::{FieldId, Raster, World};
 
 /// The value of a land pixel on the sea ice's ramp: the field is 0 on
