@@ -158,8 +158,13 @@ of `earth-like` (life, the temperate branch, CO₂, N₂, NH₃, radiogenic
 abundance) are not ported yet (#695).
 
 A planet asked as `mars-like` likewise takes Mars's composition as
-inputs (#985): no envelope, its core (0.24, `MARS_CORE_MASS_FRACTION`:
-the 1830 km, 5.7 to 6.3 g/cm³ core of Stähler et al. 2021) and its bulk
+inputs (#985): no envelope, its core (0.21, `MARS_CORE_MASS_FRACTION`:
+Khan et al. 2023 as Skinner et al. 2026 quote it, the value of the
+validation table above; its abstract's 1675 ± 30 km, 6.65 g/cm³ core
+under a molten silicate layer of about 150 km weighs 0.204, 0.19 to
+0.22 of Mars's mass; Samuel et al. 2023's 1650 km, 6.5 g/cm³ core gives
+0.19; the 1830 km core of Stähler et al. 2021, read without that layer,
+gave 0.24, #1008) and its bulk
 water (1e-4, `MARS_BULK_WATER_FRACTION`: McCubbin et al. 2016's crust of
 about 1400 ppm, a 229 m global layer, plus mantle sources of 14 to
 73 ppm from the samples without crustal contamination, under the 73 to
@@ -1875,7 +1880,9 @@ be replaced by a primary source when one is reached.
 - Potassium's abundance is from the abstract of Arevalo et al. (2009),
   Earth's age (4.5673 Gyr) from the abstract of Connelly et al. (2012).
 - Venus's, Mars's, Mercury's and the Moon's core mass fractions are read
-  through Skinner et al. (2026) and the prototype report; the planets'
+  through Skinner et al. (2026) and the prototype report (Mars's checked
+  against the abstracts of Khan et al. 2023 and Samuel et al. 2023,
+  entries 151 and 152); the planets'
   masses and radii through the NASA fact sheets as read there.
 
 **The earlier model, still described above.** The departures that follow are
@@ -2561,6 +2568,18 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
      229 m global layer, from the samples without crustal contamination
      (read in its GSA 2016 abstract,
      [NTRS 20160011250](https://ntrs.nasa.gov/citations/20160011250)).
+151. Khan, A. et al. 2023, "Evidence for a liquid silicate layer atop
+     the Martian core", *Nature* 622, 718,
+     [doi:10.1038/s41586-023-06586-4](https://doi.org/10.1038/s41586-023-06586-4):
+     a core of radius 1675 ± 30 km and density 6.65 ± 0.1 g/cm³ under a
+     molten silicate layer 150 ± 15 km thick, 0.204 (0.19 to 0.22) of
+     Mars's mass (derived; abstract read). `MARS_CORE_MASS_FRACTION`
+     takes the 0.21 that Skinner et al. 2026 (entry 92) quote from it.
+152. Samuel, H. et al. 2023, "Geophysical evidence for an enriched molten
+     silicate layer above Mars's core", *Nature* 622, 712,
+     [doi:10.1038/s41586-023-06601-8](https://doi.org/10.1038/s41586-023-06601-8):
+     a core of radius 1650 ± 20 km and density 6.5 g/cm³, 0.19 of Mars's
+     mass (abstract read).
 
 Entry 148 was read in Plotnykov & Valencia 2020 (entry 89). The values,
 tables and pages read for entries 143 to 147 are in
