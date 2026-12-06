@@ -108,11 +108,14 @@ use timeline::EngineVersion;
 /// 30: an ice world and an ice lid need a 3 km global equivalent layer
 /// of surface water instead of 0.01 Earth ocean, one test for both, and
 /// an ice lid a surface under water's melting point (#1006).
-/// 31 is reserved by #989.
+/// 31 is unused (#989 moved to 33).
 /// 32: a planet's water publishes whether liquid water can stand at its
 /// surface, `planet.water.can-be-liquid`: its pressure is at or above
 /// water's triple point (#1011).
-/// 33, 34 and 35 are reserved by #989, #1018 and #1015.
+/// 33 is reserved by #989, 34 by #1018.
+/// 35: an ice world, like the ice lid, needs no liquid water at the
+/// surface and a surface under water's melting point (#1015); the class
+/// reads the surface temperature.
 /// 36: a CO₂ collapse solves its balances within 0.001 K
 /// (`COLLAPSE_BALANCE_TOLERANCE`) instead of the solver's 0.01 K, so that
 /// its root holds within the albedo's tolerance (#1023).
