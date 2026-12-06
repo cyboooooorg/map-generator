@@ -28,7 +28,7 @@ pub(crate) struct Living {
 }
 
 /// The life of `settled`, `age` old, with the life draw `life`
-/// (`draws::life_draw` of the trial seed's `planet/life` sub-seed), and
+/// (`draws::uniform_draw` of the trial seed's `planet/life` sub-seed), and
 /// the climate solved again under `rotation` and the snowball draw
 /// `snowball` (the value the first solve read) when life changed the air:
 ///

@@ -8,7 +8,7 @@ use super::bare::Bare;
 use super::classify::liquid_node;
 use super::climate::record::Climate;
 use super::codes;
-use super::draws::{LABELS, terrain_draw};
+use super::draws::{LABELS, uniform_draw};
 use super::heat::ICY_MIN_WATER;
 use super::interior::InteriorError;
 use super::regime::internal_flux;
@@ -33,8 +33,9 @@ use timeline::{
 /// little under Mars, whose Hesperian and Amazonian plains cover 55 % of
 /// it (Tanaka et al. 2014, doi:10.1016/j.pss.2013.03.006) and which
 /// comes to about 0.84 by Neukum's chronology (the study on #982,
-/// <https://github.com/cyboooooorg/map-generator/issues/982#issuecomment-7457942661>): no source read gives a stagnant lid whose large craters are
-/// younger than about 3.5 Ga.
+/// <https://github.com/cyboooooorg/map-generator/issues/982#issuecomment-7457942661>):
+/// no source read gives a stagnant lid whose large craters are younger
+/// than about 3.5 Ga.
 pub const STAGNANT_AGE_SHARE: [f64; 2] = [0.80, 0.95];
 
 /// Source: the share of [`liquid_cycle_age`] a liquid cycle's surface
@@ -93,7 +94,7 @@ pub(crate) fn terrain(
     let liquid = climate.liquid.map(|l| *l.value());
     let mut from: Vec<NodeId> = vec![ground.regime.node()];
     let mut age_from: Vec<NodeId> = Vec::new();
-    let draw = terrain_draw(bare.trial.seed.derive(LABELS.terrain));
+    let draw = uniform_draw(bare.trial.seed.derive(LABELS.terrain));
     let cycle = if regime == TectonicRegime::Stagnant {
         from.push(liquid_node(climate));
         let cycles = matches!(
@@ -146,9 +147,7 @@ pub(crate) fn terrain(
         }
     };
     let renewal = trace.record(Code::of(codes::TERRAIN_RENEWAL), renewal, &from)?;
-    // No surface is older than its planet: a young planet's regime age
-    // (Venus's, up to 0.8 Ga) is its own age (a bound legacy did not apply).
-    let years = Gyr(years.0.min(age.value().0));
+    let years = no_older(years, *age.value());
     if *renewal.value() != Renewal::Plates {
         let draw = trace.leaf(
             Code::of(codes::TERRAIN_DRAW),
@@ -168,6 +167,13 @@ pub(crate) fn terrain(
         renewal,
     };
     Ok(Terrain { units: vec![unit] })
+}
+
+/// `years`, no older than its planet's `age`: a young planet's regime
+/// age (Venus's, up to 0.8 Ga) is its own age, a bound legacy did not
+/// apply.
+fn no_older(years: Gyr, age: Gyr) -> Gyr {
+    Gyr(years.0.min(age.0))
 }
 
 /// The age at `draw` in a range of ages, linearly.

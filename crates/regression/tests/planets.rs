@@ -1111,7 +1111,6 @@ fn every_surface_has_a_zonal_climate() {
 /// share of the planet's age.
 fn every_surface_has_one_terrain_unit() {
     let mut renewals = BTreeSet::new();
-    let mut bounded = 0;
     for (_, r, placement, state, _) in planets() {
         let Some(surface) = &state.surface else {
             continue;
@@ -1124,9 +1123,6 @@ fn every_surface_has_one_terrain_unit() {
         let age = unit.age.value().0;
         let planet = state.age.value().0;
         assert!(age <= planet, "{who}: {age}");
-        if age == planet && renewal_is_regime(*unit.renewal.value()) {
-            bounded += 1;
-        }
         let renewal = *unit.renewal.value();
         match *surface.regime.value() {
             TectonicRegime::Plates => {
@@ -1153,12 +1149,11 @@ fn every_surface_has_one_terrain_unit() {
         renewals.insert(format!("{renewal:?}"));
     }
     // A regression net on the shared references: every regime is
-    // reached, and a regime age drawn above a young planet's own age is
-    // bounded by it (some reference planet is, on these seeds).
+    // reached (the bound by a young planet's age is a tier-1 test,
+    // `terrain_tests.rs`).
     for kind in ["Episodic", "Formation", "HeatPipe", "Plates"] {
         assert!(renewals.contains(kind), "{kind} not reached: {renewals:?}");
     }
-    assert!(bounded > 0, "no regime age bounded by its planet's");
 }
 
 /// Every surface publishes its impacts against the Moon's (#958): the law
@@ -1202,15 +1197,6 @@ fn every_surface_has_its_orbits_impacts() {
         );
     }
     assert!(surfaces > 0, "no reference planet has a surface");
-}
-
-/// Whether `renewal` takes a regime's sourced age, which the planet's
-/// age may bound.
-fn renewal_is_regime(renewal: Renewal) -> bool {
-    matches!(
-        renewal,
-        Renewal::Episodic | Renewal::HeatPipe | Renewal::Plates
-    )
 }
 
 /// Whether `age`, Ga, lies in the range the engine draws it from, each
