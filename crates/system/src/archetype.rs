@@ -301,8 +301,9 @@ pub fn placement(id: &ArchetypeId) -> Option<&'static ArchetypePlacement> {
         .map(|(_, placement)| placement)
 }
 
-/// The compositions archetypes impose, by id; an archetype absent here
-/// draws its whole composition.
+/// Source: the compositions archetypes impose, by id, each with its
+/// sources beside it; an archetype absent here draws its whole
+/// composition.
 static COMPOSITIONS: [(&str, ArchetypeComposition); 2] = [
     (
         // Earth's: its core (`EARTH_CORE_MASS_FRACTION`), its bulk water
