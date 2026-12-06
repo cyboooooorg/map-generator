@@ -1165,6 +1165,9 @@ own tide (an asked Europa: 27 to 52 mW/m²).
 
 ### The ice shell and the ocean beneath
 
+Legacy's model (`legacy-final:crates/mapgen/src/planet/ice_shell.rs`), not
+ported yet: the rewrite brings the ice shell with track T3 (#605).
+
 A body with a water layer whose surface is frozen (no liquid water on it,
 a mean surface temperature under 273 K) carries its internal heat out
 through an ice shell. The conductivity of ice rises as it gets colder,

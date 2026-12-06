@@ -2886,9 +2886,8 @@ climate pass lot 3C-1, goal 4). **Not ported:** the rewrite left the
 whole law out (planet model PR 2d, decided on 2026-11-23, #602), for
 every regime, and issue #560 brings it back. Until then every ice crust
 takes the plain ice cover of the surface albedo. The ice crust is now
-the ice world's test, `system::planet::classify::ice_crust` (class rule
-8: 5 % of water or more, a global layer of 3 km or more, no liquid
-water at the surface and a surface under water's melting point), which
+the ice world's test, `system::planet::classify::ice_crust` (rule 8 of
+[the surface classes](#the-chain-and-the-surface-classes)), which
 `terrain` reads for its ice lid; the legacy test below (0.01 oceans)
 is gone, and the class reads no regime. What follows, down to **How the
 card explains the albedo** included, describes legacy: its tests and
