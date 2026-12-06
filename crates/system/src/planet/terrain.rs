@@ -131,12 +131,12 @@ pub(crate) fn terrain(
                 let oceans = ground.water.inventory.value().0 / OCEAN_MASS.0;
                 let radius = bare.body.bulk().radius;
                 let temperature = climate.global.surface_temperature;
-                from.extend([
-                    water.node(),
-                    ground.water.inventory.node(),
-                    radius.node(),
-                    temperature.node(),
-                ]);
+                from.extend([water.node(), ground.water.inventory.node()]);
+                // The layer and the melting point are read only past the
+                // icy bulk, as `classify` reads the radius.
+                if water.value().get() >= ICY_MIN_WATER {
+                    from.extend([radius.node(), temperature.node()]);
+                }
                 let ice = ice_lid(
                     water.value().get(),
                     oceans,

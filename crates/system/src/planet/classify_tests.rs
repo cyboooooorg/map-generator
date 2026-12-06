@@ -14,8 +14,9 @@ use super::draws::{Drawn, LABELS};
 use super::heat::ICY_MIN_WATER;
 use super::settled::{Settled, settled_with};
 use super::tests::{
-    CALLISTO, EARTH_CORE_MASS_FRACTION, EARTH_WATER_FRACTION, HOT_ORBIT_AU, ReferenceBody,
-    WATER_WORLD_FRACTION, jupiter_at, neptune_at, reference_trial, trial, water_world_trial,
+    CALLISTO, EARTH_CORE_MASS_FRACTION, EARTH_WATER_FRACTION, GANYMEDE_RADIUS, HOT_ORBIT_AU,
+    ReferenceBody, WATER_WORLD_FRACTION, jupiter_at, neptune_at, reference_trial, trial,
+    water_world_trial,
 };
 use crate::Trial;
 use science::classes::{DENSE_AIR_BAR, HOT_GIANT_MAX_PERIOD, SUPER_EARTH_MIN_RADIUS};
@@ -45,11 +46,6 @@ fn oceans_for(layer: f64, radius: EarthRadius) -> f64 {
     let r = Metre::from(radius).0;
     layer * LIQUID_WATER_DENSITY.0 * 4.0 * std::f64::consts::PI * r * r / OCEAN_MASS.0
 }
-
-/// Definition: a Ganymede-size test body, 2634 km (the radius the #1006
-/// study's layer table takes for Ganymede), in Earth equatorial radii
-/// (6378.1 km).
-const GANYMEDE_RADIUS: EarthRadius = EarthRadius(2_634.0 / 6_378.1);
 
 /// Definition: a surface that matches no rule of the table: dry, no
 /// runaway, thin air, a bulk without ice, plates, a small radius. Each

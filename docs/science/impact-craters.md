@@ -322,8 +322,9 @@ depends only on the planet and the seed:
      over 0.001 Earth oceans of water kept (Mars, about 0.006), 1.5 times
      weaker, the low end of Barnouin et al.'s factor between Mercury and
      Mars: 7.2 km on Mars;
-   - **ice**, an ice world (at least 5 % water and ices, 0.01 oceans of
-     them at the surface, no liquid water): 0.37 MPa at 0.917 g/cm³,
+   - **ice**, an ice world (at least 5 % water and ices, a global layer
+     of at least 3 km of them at the surface, no liquid water, a surface
+     under water's melting point; #1006): 0.37 MPa at 0.917 g/cm³,
      where an icy moon of the same gravity turns complex. An ocean world's
      sea floor and a frozen Earth's ground under its ice sheet stay rock.
 

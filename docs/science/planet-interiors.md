@@ -1495,7 +1495,10 @@ at the surface and a surface under water's melting point, so that a
 steam world's hot column is no crust. The GEL is the inventory spread as
 liquid water over the body's bulk radius,
 `m / (ρ 4π R²)` (`science::habitable::global_equivalent_layer`,
-ρ = 1000 kg/m³): the same water is a thicker layer on a smaller body.
+ρ = 1000 kg/m³, IAPWS R6-95(2018) Table 8: 999.887 kg/m³ for saturated
+liquid at 275 K): the same water is a thicker layer on a smaller body.
+The melting point is 273.15 K (`science::constants::ZERO_CELSIUS`,
+within 3 mK of IAPWS R10-06's 273.152519 K at one atmosphere).
 
 - **What it was fitted against.** Three results, none of which gives the
   threshold itself:

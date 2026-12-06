@@ -1324,6 +1324,12 @@ pub(super) const EARTH: ReferenceBody = ReferenceBody {
 /// 0.0934; a core of about 24 % (Stähler et al. 2021,
 /// doi:10.1126/science.abi7730, core radius about 1830 km); dry, as
 /// legacy's reference table.
+/// Definition: a Ganymede-size test body, 2634 km (the radius the #1006
+/// study's layer table takes for Ganymede), in Earth equatorial radii
+/// (6378.1 km).
+pub(super) const GANYMEDE_RADIUS: science::units::EarthRadius =
+    science::units::EarthRadius(2_634.0 / 6_378.1);
+
 pub(super) const MARS: ReferenceBody = ReferenceBody {
     mass: 0.107,
     core_mass_fraction: 0.24,

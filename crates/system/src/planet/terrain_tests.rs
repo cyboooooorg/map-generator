@@ -3,6 +3,7 @@
 //! Titan's as the air thickens.
 
 use super::*;
+use crate::planet::tests::GANYMEDE_RADIUS;
 
 #[test]
 fn a_draw_spans_its_range() {
@@ -26,11 +27,6 @@ fn a_young_planet_bounds_its_regime_age() {
     assert_eq!(no_older(drawn, Gyr(0.5)), Gyr(0.5));
     assert_eq!(no_older(drawn, Gyr(4.5)), drawn);
 }
-
-/// Definition: a Ganymede-size test body, 2634 km (the radius the #1006
-/// study's layer table takes for Ganymede), in Earth equatorial radii
-/// (6378.1 km).
-const GANYMEDE_RADIUS: EarthRadius = EarthRadius(2_634.0 / 6_378.1);
 
 #[test]
 fn a_steam_world_keeps_no_ice_lid() {
