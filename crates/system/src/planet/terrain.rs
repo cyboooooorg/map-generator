@@ -5,20 +5,20 @@
 //! every surface is one unit.
 
 use super::bare::Bare;
-use super::classify::liquid_node;
+use super::classify::{ice_crust, liquid_node};
 use super::climate::record::Climate;
 use super::codes;
 use super::draws::{LABELS, uniform_draw};
 use super::heat::ICY_MIN_WATER;
 use super::interior::InteriorError;
 use super::regime::internal_flux;
-use science::classes::ICE_WORLD_MIN_OCEANS;
+use science::constants::ZERO_CELSIUS;
 use science::habitable::{MARS_BULK_WATER_FRACTION, OCEAN_MASS};
 use science::surface_age::{
     EPISODIC_SURFACE_AGE, HEAT_PIPE_SURFACE_AGE, PLATES_SURFACE_AGE, eroding_ramp,
     ice_lid_age_share, liquid_cycle_age,
 };
-use science::units::{Fraction, Gyr};
+use science::units::{EarthRadius, Fraction, Gyr, Kelvin};
 use timeline::{
     Code, LiquidKind, NodeId, Provenance, Renewal, TectonicRegime, Terrain, TerrainUnit, Trace,
 };
@@ -71,9 +71,9 @@ pub const LIQUID_CYCLE_AGE_SHARE: [f64; 2] = [0.2, 1.0];
 /// linearly in the renewal's range, as legacy's `params_for`; plates have
 /// no range.
 ///
-/// An ice crust is legacy's (`generation::model_crust_kind`): at least
-/// [`ICY_MIN_WATER`] of water and ices, at least [`ICE_WORLD_MIN_OCEANS`]
-/// kept at the surface, and no liquid water there.
+/// A stagnant lid is an ice lid over an ice crust ([`ice_lid`]): the ice
+/// world's test (`classify::ice_crust`), no liquid water at the surface,
+/// and a surface under water's melting point.
 ///
 /// The renewal derives from the nodes its rule read; the age from the
 /// renewal, the planet's age, the draw and the nodes its law read; the
@@ -127,15 +127,25 @@ pub(crate) fn terrain(
                 let kept = age.value().0 * within(STAGNANT_AGE_SHARE, draw);
                 let water = bare.drawn.water_fraction;
                 // The oceans as `classify` counts them (its ice world reads
-                // the same two thresholds).
+                // the same `ice_crust`).
                 let oceans = ground.water.inventory.value().0 / OCEAN_MASS.0;
-                from.extend([water.node(), ground.water.inventory.node()]);
-                let ice = water.value().get() >= ICY_MIN_WATER
-                    && oceans >= ICE_WORLD_MIN_OCEANS
-                    && liquid != Some(LiquidKind::Water);
+                let radius = bare.body.bulk().radius;
+                let temperature = climate.global.surface_temperature;
+                from.extend([
+                    water.node(),
+                    ground.water.inventory.node(),
+                    radius.node(),
+                    temperature.node(),
+                ]);
+                let ice = ice_lid(
+                    water.value().get(),
+                    oceans,
+                    *radius.value(),
+                    liquid,
+                    *temperature.value(),
+                );
                 if ice {
                     let heat = &bare.heat;
-                    let radius = bare.body.bulk().radius;
                     let flux = internal_flux(heat, *radius.value());
                     age_from.extend([
                         heat.radiogenic.node(),
@@ -171,6 +181,25 @@ pub(crate) fn terrain(
         renewal,
     };
     Ok(Terrain { units: vec![unit] })
+}
+
+/// Whether a stagnant lid of `water_fraction` water and ices, `oceans`
+/// Earth oceans kept at the surface of a body of `radius`, under the
+/// surface `liquid` at `temperature`, is an ice lid: an ice crust
+/// (`classify::ice_crust`, the ice world's test), no liquid water, and a
+/// surface under water's melting point, 273.152 519 K at one atmosphere
+/// (IAPWS R10-06(2009), section 1), [`ZERO_CELSIUS`] to 3 mK. A steam
+/// world keeps its water as a hot column, not a crust (#1006).
+fn ice_lid(
+    water_fraction: f64,
+    oceans: f64,
+    radius: EarthRadius,
+    liquid: Option<LiquidKind>,
+    temperature: Kelvin,
+) -> bool {
+    ice_crust(water_fraction, oceans, radius)
+        && liquid != Some(LiquidKind::Water)
+        && temperature.0 < ZERO_CELSIUS
 }
 
 /// `years`, no older than its planet's `age`: a young planet's regime

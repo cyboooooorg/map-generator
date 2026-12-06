@@ -1,5 +1,5 @@
 use super::*;
-use crate::constants::EARTH_MASS;
+use crate::constants::{EARTH_MASS, EARTH_MEAN_RADIUS};
 
 /// Source: the runaway greenhouse flux of a Sun-like star in Kopparapu et
 /// al. 2014 (ApJL 787, L29, doi:10.1088/2041-8205/787/2/L29), Table 1,
@@ -125,4 +125,13 @@ fn an_earth_drawn_at_martys_bulk_water_holds_earths_ocean() {
         (surface / ocean - 1.0).abs() < TWO_DIGIT_ROUNDING,
         "{surface} {ocean}"
     );
+}
+
+#[test]
+fn earths_ocean_spread_over_earth_is_2_6_km_deep() {
+    // Charette & Smith's volume over Earth's mean sphere: 1.332e18 m³ /
+    // (4π (6371 km)²) = 2.61 km of liquid water.
+    let water = Kilogram(CHARETTE_SMITH_OCEAN_VOLUME * LIQUID_WATER_DENSITY.0);
+    let layer = global_equivalent_layer(water, EARTH_MEAN_RADIUS).0;
+    assert!((layer / 2_611.0 - 1.0).abs() < 1e-3, "{layer}");
 }

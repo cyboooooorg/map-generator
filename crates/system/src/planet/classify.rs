@@ -19,15 +19,45 @@ use super::interior::InteriorError;
 use super::settled::Settled;
 use crate::Trial;
 use science::classes::{
-    DENSE_AIR_BAR, HOT_GIANT_MAX_PERIOD, ICE_WORLD_MIN_OCEANS, SUPER_EARTH_MIN_RADIUS,
-    basin_capacity_oceans,
+    DENSE_AIR_BAR, HOT_GIANT_MAX_PERIOD, SUPER_EARTH_MIN_RADIUS, basin_capacity_oceans,
 };
-use science::habitable::OCEAN_MASS;
-use science::units::{Bar, Day, EarthMass, EarthRadius};
+use science::habitable::{OCEAN_MASS, global_equivalent_layer};
+use science::units::{Bar, Day, EarthMass, EarthRadius, Kilogram, Metre};
 use science::volatiles::methane_triple_pressure;
 use timeline::{Code, LiquidKind, NodeId, PlanetClass, TectonicRegime, Trace, Traced};
 
 use super::codes;
+
+/// Calibration: the least global equivalent layer of surface water
+/// (`science::habitable::global_equivalent_layer`) that makes an icy
+/// body's crust ice, 3 km, for the ice world class and the ice lid alike
+/// ([`ice_crust`], #1006). Not a published value: no paper read gives a
+/// surface water at which a crust craters as ice rather than rock. It is
+/// inferred from three results: an ice crust shapes the craters about
+/// twice as wide as it is deep (Europa's ~8 km shell gives its ~17 km
+/// craters, Silber & Johnson 2017, doi:10.1002/2017JE005456; Schenk 2002,
+/// doi:10.1038/417419a, ties its 4 and 8 km transitions to warm ice at 7
+/// to 8 km); a shell under 3 to 4 km keeps no central peaks (Turtle &
+/// Pierazzo 2001, as Silber & Johnson report it); and a crust with 30 to
+/// 40 % of ice still keeps rock-like craters (Ceres, Bland et al. 2016,
+/// doi:10.1038/ngeo2743; Durham et al. 1992, doi:10.1029/92JE02326, for
+/// the stiffening). 3 km is the low end of the central-peak shell: about
+/// 1.1 Earth oceans on an Earth-size body, 0.3 on a Mars-size one. Page:
+/// `docs/science/planet-interiors.md`, "Calibration of the ice crust's
+/// surface water".
+pub(crate) const ICE_CRUST_MIN_LAYER: Metre = Metre(3_000.0);
+
+/// Whether a body's crust is ice: at least [`ICY_MIN_WATER`] of its mass
+/// in water and ices, and at least [`ICE_CRUST_MIN_LAYER`] of global
+/// equivalent layer in the `oceans` (Earth oceans, the inventory over
+/// `OCEAN_MASS`) kept at the surface of a body of `radius`. The one test
+/// of the ice world class and of the terrain's ice lid, so that they
+/// cannot diverge.
+pub(crate) fn ice_crust(water_fraction: f64, oceans: f64, radius: EarthRadius) -> bool {
+    let water = Kilogram(oceans * OCEAN_MASS.0);
+    water_fraction >= ICY_MIN_WATER
+        && global_equivalent_layer(water, radius.into()).0 >= ICE_CRUST_MIN_LAYER.0
+}
 
 /// The kind of body the chain built (legacy read the envelope share and
 /// the mass instead; the chain already decides them, study 27).
@@ -105,8 +135,8 @@ enum Read {
 ///    (runaway, air over [`DENSE_AIR_BAR`]), a hydrocarbon world
 ///    (hydrocarbons, air over methane's triple point), an ocean world
 ///    (water, oceans over the basins' capacity);
-/// 4. an ice world: [`ICY_MIN_WATER`] of water and ices and
-///    [`ICE_WORLD_MIN_OCEANS`] kept;
+/// 4. an ice world: an ice crust ([`ice_crust`]: [`ICY_MIN_WATER`] of
+///    water and ices and [`ICE_CRUST_MIN_LAYER`] of surface water);
 /// 5. a volcanic world: the heat-pipe regime;
 /// 6. a super-Earth from [`SUPER_EARTH_MIN_RADIUS`], rocky below.
 #[cfg(test)]
@@ -179,8 +209,8 @@ fn surface_class(s: &SurfaceView, reads: &mut Vec<Read>) -> PlanetClass {
     }
     reads.push(Read::WaterFraction);
     if s.water_fraction >= ICY_MIN_WATER {
-        reads.push(Read::Oceans);
-        if s.oceans >= ICE_WORLD_MIN_OCEANS {
+        reads.extend([Read::Oceans, Read::Radius]);
+        if ice_crust(s.water_fraction, s.oceans, s.radius) {
             return PlanetClass::IceWorld;
         }
     }

@@ -5246,9 +5246,10 @@ climate and life, and `classify` reads the class off it. Nothing derives
 from the class.
 
 The first rule that holds wins. Its thresholds are in `science::classes`:
-`HOT_GIANT_MAX_PERIOD`, `SUPER_EARTH_MIN_RADIUS`, `DENSE_AIR_BAR`,
-`ICE_WORLD_MIN_OCEANS` and the basins' capacity `basin_capacity_oceans`
-(`BASIN_OCEANS`); methane's triple-point pressure is
+`HOT_GIANT_MAX_PERIOD`, `SUPER_EARTH_MIN_RADIUS`, `DENSE_AIR_BAR` and the
+basins' capacity `basin_capacity_oceans` (`BASIN_OCEANS`); the ice
+world's are in `system::planet::classify` (`ICE_CRUST_MIN_LAYER`, beside
+`ICY_MIN_WATER`); methane's triple-point pressure is
 `science::volatiles::methane_triple_pressure`, which `titan_like_air`
 reads too.
 
@@ -5261,7 +5262,7 @@ reads too.
 | 5 | `runaway-greenhouse` | in runaway (the insolation is over the runaway limit, or the climate boiled the ocean) and the air is over 1 bar |
 | 6 | `hydrocarbon-world` | surface liquid is hydrocarbons and the air is over methane's triple-point pressure (0.117 bar) |
 | 7 | `ocean-world` | surface liquid is water and the oceans kept exceed the basins' capacity, `3.7 (R/R⊕)² (g⊕/g)` Earth oceans (Cowan & Abbot 2014, below) |
-| 8 | `ice-world` | at least 5 % water and ices (`ICY_MIN_WATER`, the tides' line) in the water fraction the chain kept (`drawn.water_fraction`, the node the class reads, not the trial's draw), and at least 0.01 Earth ocean kept at the surface (`ICE_WORLD_MIN_OCEANS`) |
+| 8 | `ice-world` | at least 5 % water and ices (`ICY_MIN_WATER`, the tides' line) in the water fraction the chain kept (`drawn.water_fraction`, the node the class reads, not the trial's draw), and surface water of at least 3 km of global equivalent layer over the body's radius (`ICE_CRUST_MIN_LAYER`, a calibration, see [Classes](planet-interiors.md#classes)); the terrain's ice lid reads the same test (`classify::ice_crust`) |
 | 9 | `volcanic-world` | a solid surface in the heat-pipe regime, none of the classes above, no ice world |
 | 10 | `super-earth`, `rocky` | radius of at least 1.25 R⊕ (Borucki et al. 2011), rocky below |
 

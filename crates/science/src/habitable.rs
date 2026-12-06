@@ -24,7 +24,7 @@
 //! `planet/regime.rs`), with the sources checked in study
 //! [21](https://github.com/cyboooooorg/map-generator/wiki/21-escape-outgassing-audit).
 
-use crate::units::{EarthFlux, Kelvin, Kilogram};
+use crate::units::{EarthFlux, Kelvin, Kilogram, KilogramPerCubicMetre, Metre};
 
 /// Source: the solar-type runaway greenhouse flux, in units of Earth's,
 /// Kopparapu et al. 2014, Table 1, `S_eff,sun` of the runaway greenhouse.
@@ -119,6 +119,21 @@ pub fn maximum_greenhouse_flux(effective_temperature: Kelvin) -> EarthFlux {
 /// doi:10.5670/oceanog.2010.51, Table 1) rounded to 1.4e21 kg. At the
 /// usual 1027 kg/m³ (a density not read here) that volume is 1.37e21 kg.
 pub const OCEAN_MASS: Kilogram = Kilogram(1.4e21);
+
+/// Source: the density of liquid water near its melting point, 999.887
+/// kg/m³ for the saturated liquid at 275 K (IAPWS R6-95(2018), Table 8),
+/// rounded to 1000 kg/m³ (0.01 %): the density at which
+/// [`global_equivalent_layer`] spreads a water mass.
+pub const LIQUID_WATER_DENSITY: KilogramPerCubicMetre = KilogramPerCubicMetre(1000.0);
+
+/// The global equivalent layer of `water` on a body of `radius`: the
+/// depth of liquid water ([`LIQUID_WATER_DENSITY`]) that mass makes spread
+/// evenly over the sphere, `m / (ρ 4π R²)`. Mars's crustal water is
+/// quoted that way (229 m, McCubbin et al. 2016, see
+/// [`MARS_BULK_WATER_FRACTION`]).
+pub fn global_equivalent_layer(water: Kilogram, radius: Metre) -> Metre {
+    Metre(water.0 / (LIQUID_WATER_DENSITY.0 * 4.0 * std::f64::consts::PI * radius.0 * radius.0))
+}
 
 /// Source: Earth's ocean as a share of Earth's mass, `ω_o` = 2.3e-4
 /// (Cowan & Abbot 2014, ApJ 781, 27, doi:10.1088/0004-637X/781/1/27,

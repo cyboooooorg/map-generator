@@ -1,7 +1,8 @@
 //! The thresholds of the planet classes: the hot giants' period, the
-//! super-Earth's radius, the ocean world's basins, the runaway's dense air
-//! and the ice world's surface water. The class itself is read in
-//! `system::planet`, off the chain's result.
+//! super-Earth's radius, the ocean world's basins and the runaway's dense
+//! air. The class itself is read in `system::planet`, off the chain's
+//! result; the ice world's thresholds tune its rule there (`ICY_MIN_WATER`,
+//! `ICE_CRUST_MIN_LAYER`, #1006).
 //!
 //! Values of study
 //! [27](https://github.com/cyboooooorg/map-generator/wiki/27-life-and-class-audit),
@@ -49,15 +50,6 @@ pub fn basin_capacity_oceans(radius: EarthRadius, gravity: MetrePerSecondSquared
 /// 2013). Kept from legacy (study 27). Page:
 /// `docs/science/planet-atmospheres.md`, "The dense air".
 pub const DENSE_AIR_BAR: Bar = Bar(1.0);
-
-/// Calibration: the water kept at the surface, in Earth oceans, from which
-/// an icy body (rich enough in water and ices, see the page) is an ice
-/// world, 0.01 (issue #452): a little over twice Mars's 0.004, its polar
-/// deposits and ground ice of about 34 m of global layer (Carr & Head
-/// 2015, doi:10.1002/2014GL062464, not reached: the figure as the page
-/// quotes it). Searched and not found: a surface water that makes an ice
-/// world (study 27). Page: `docs/science/planet-interiors.md`, "Classes".
-pub const ICE_WORLD_MIN_OCEANS: f64 = 0.01;
 
 #[cfg(test)]
 #[path = "classes_tests.rs"]
