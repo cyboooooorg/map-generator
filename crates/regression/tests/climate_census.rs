@@ -733,10 +733,9 @@ fn the_mars_like_snowfall_census() {
         };
         let name = format!("{} (seed {seed})", timeline.body);
         // #985: Mars's crust is rock; an asked mars-like never draws an ice lid.
-        if let Some(surface) = state.surface.as_ref() {
-            for unit in &surface.terrain.units {
-                assert_ne!(*unit.renewal.value(), Renewal::IceLid, "{name}");
-            }
+        let surface = state.surface.as_ref().expect("a Mars-like has a surface");
+        for unit in &surface.terrain.units {
+            assert_ne!(*unit.renewal.value(), Renewal::IceLid, "{name}");
         }
         let (Ok(forcing), Some(surface)) = (Forcing::read(state), state.surface.as_ref()) else {
             println!("{name}: no zonal climate, skipped");

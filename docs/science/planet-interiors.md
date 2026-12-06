@@ -162,10 +162,13 @@ inputs (#985): no envelope, its core (0.24, `MARS_CORE_MASS_FRACTION`:
 the 1830 km, 5.7 to 6.3 g/cm³ core of Stähler et al. 2021) and its bulk
 water (1e-4, `MARS_BULK_WATER_FRACTION`: McCubbin et al. 2016's crust of
 about 1400 ppm, a 229 m global layer, plus mantle sources of 14 to
-73 ppm). Its surface then keeps 0.004 oceans, Mars's (Carr & Head 2015).
-Drawn, its water reached 38 to 64 % of its mass on 3 of 12 seeds, an ice
-world whose craters were icy; Mars's water, a few hundred metres of
-global layer at most, is far too thin to make its crust ice.
+73 ppm from the samples without crustal contamination, under the 73 to
+290 ppm of McCubbin et al. 2012 that Wiki study 22 quotes, which would
+give up to 2.6e-4, still far from an icy bulk). Its surface then keeps
+0.004 oceans, Mars's (Carr & Head 2015). Drawn, its water reached 38
+to 64 % of its mass on 3 of 12 seeds, an ice world whose craters were
+icy; Mars's water, a few hundred metres of global layer at most, is far
+too thin to make its crust ice.
 
 The grid is by core mass, and the draw reads it at the planet's total
 mass: the two differ by the envelope's share, at most 35 % (the 0.35
@@ -2546,6 +2549,18 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
      Earth's core mass fraction, 0.325, as Plotnykov & Valencia 2020 quote
      it ("the Earth (cmf = 0.325 Wang et al. (2018))", with their
      Figure 4; read in arXiv:2010.06480).
+149. Stähler, S. C. et al. 2021, "Seismic detection of the martian core",
+     *Science* 373, 443,
+     [doi:10.1126/science.abi7730](https://doi.org/10.1126/science.abi7730):
+     a core of radius 1830 ± 40 km and mean density 5.7 to 6.3 g/cm³
+     (abstract read).
+150. McCubbin, F. M. et al. 2016, "Heterogeneous distribution of H2O in
+     the Martian interior", *Meteoritics & Planetary Science* 51, 2036,
+     [doi:10.1111/maps.12639](https://doi.org/10.1111/maps.12639):
+     mantle sources of 14 to 73 ppm H₂O and a crust of about 1400 ppm, a
+     229 m global layer, from the samples without crustal contamination
+     (read in its GSA 2016 abstract,
+     [NTRS 20160011250](https://ntrs.nasa.gov/citations/20160011250)).
 
 Entry 148 was read in Plotnykov & Valencia 2020 (entry 89). The values,
 tables and pages read for entries 143 to 147 are in

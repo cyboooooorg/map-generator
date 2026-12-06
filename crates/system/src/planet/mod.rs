@@ -80,7 +80,7 @@ mod draws;
 mod envelope;
 mod enveloped;
 mod escape;
-pub(crate) mod heat;
+mod heat;
 mod impacts;
 mod interior;
 mod life;

@@ -51,7 +51,8 @@ Köppen classes and the surface layers against Earth. They generate
 their own worlds, which tier 3 allows. `the_mars_like_snowfall_census`
 lays no world: it draws the systems of the twelve Mars-like seeds of
 the #979 oracle and prints each one's zonal snowfall against Earth's
-cold end (study 50 § 2.6, #983).
+cold end (study 50 § 2.6, #983); it asserts that each has a surface and
+none an ice lid (#985).
 
 `tests/cli.rs` runs the `map-generator system` command through the
 library (`report`, `explain`, `dispatch`) on reference 1's inputs only:

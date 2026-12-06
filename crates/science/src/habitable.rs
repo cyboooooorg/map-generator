@@ -141,8 +141,8 @@ pub const EARTH_BULK_WATER_FRACTION: f64 = 2.7e-3;
 /// Planet. Sci. 51, 2036, doi:10.1111/maps.12639): the crust's
 /// "approximately 1400 ppm H2O", a 229 m global equivalent layer, is
 /// 5.2e-5 of Mars's mass, and mantle sources of 14 to 73 ppm over its
-/// 0.72 of the mass add 1.0e-5 to 5.3e-5; the sum, 6e-5 to 1.05e-4,
-/// rounded up for the water lost to space since. It is 0.04 of
+/// 0.72 of the mass add 1.0e-5 to 5.3e-5; the sum is 6e-5 to 1.05e-4,
+/// and the value its wet end, rounded. It is 0.04 of
 /// [`EARTH_BULK_WATER_FRACTION`], under the 5 % of an icy body.
 pub const MARS_BULK_WATER_FRACTION: f64 = 1e-4;
 

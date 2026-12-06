@@ -319,7 +319,8 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 2] = [
     (
         // Mars's: its core (`MARS_CORE_MASS_FRACTION`), its bulk water
         // (McCubbin et al. 2016, `MARS_BULK_WATER_FRACTION`) and no
-        // envelope (Earth's case, Lammer et al. 2014). Drawn, its water
+        // envelope (legacy's `envelope_fraction = 0.0`: Mars's air is
+        // 6.36 mbar, 95 % CO2, NASA Mars Fact Sheet). Drawn, its water
         // reached 64 % of its mass on some seeds, an ice world (#985).
         // Legacy-final archetypes/mars-like.toml pinned its core, no
         // envelope and 0.002 to 0.008 oceans at the surface.
@@ -327,13 +328,10 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 2] = [
         ArchetypeComposition {
             core_mass_fraction: Some(MARS_CORE_MASS_FRACTION),
             water_fraction: Some(MARS_BULK_WATER_FRACTION),
-            envelope_fraction: Some(EARTH_ENVELOPE_FRACTION),
+            envelope_fraction: Some(0.0),
         },
     ),
 ];
-
-// #985: under the icy bulk's threshold, so a mars-like is never an ice world.
-const _: () = assert!(MARS_BULK_WATER_FRACTION < crate::planet::heat::ICY_MIN_WATER);
 
 /// The composition a planet archetype imposes; `None` when it imposes
 /// none (every value drawn), or for a moon or an unknown id.
