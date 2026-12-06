@@ -1032,18 +1032,17 @@ Earth), under diffuse light and under the four beams below:
 | Eddington, beams | −0.0004 | −0.5 % | −0.1 to −2.1 % |
 | PIFM, beams (now) | −0.0010 | −0.5 % | −0.1 to −1.9 % |
 
-The exact column gives 0.14179 of albedo and 0.19547 of air under a
-clear sky (under Earth's cloud layer, 0.28292 and 0.18027: PIFM under
-the beams −0.0005 and −0.2 %). Setting the diffusivity to 2, as #989
-first asked, overshoots under diffuse light: the light that has crossed
-absorbing layers is no longer isotropic. Under the beams its air and
-layers are as close as PIFM's, but its albedo lies 0.0020 under the
-exact column's, twice PIFM's gap (study 59 § 4). Eddington's albedo
-lies nearer, but its $\gamma_2$ is −1/4 in a layer that only absorbs,
-which then reflects a negative share (Heng et al. 2014, § 5.1); PIFM is `ecRad`'s closure and CKDMIP's
-reference's (Hogan & Matricardi 2020). The longwave keeps $D$ = 1.66
-(its own studies), and so does the scattering part of the column's sum
-past the longwave table (`column::beyond`).
+The exact column gives 0.14179 of albedo and 0.19547 of air under a clear sky
+(under Earth's cloud layer, 0.28292 and 0.18027: PIFM under the beams −0.0005
+and −0.2 %). Setting the diffusivity to 2, as #989 first asked, overshoots under
+diffuse light: the light that has crossed absorbing layers is no longer
+isotropic. Under the beams its air and layers are as close as PIFM's, but its
+albedo lies 0.0020 under the exact column's, twice PIFM's gap (study 59 § 4).
+Eddington's albedo lies nearer, but its $\gamma_2$ is −1/4 in a layer that only
+absorbs, which then reflects a negative share (Heng et al. 2014, § 5.1); PIFM is
+`ecRad`'s closure and CKDMIP's reference's (Hogan & Matricardi 2020). The
+longwave keeps $D$ = 1.66 (its own studies), and so does the scattering part of
+the column's sum past the longwave table (`column::beyond`).
 
 **The direct beam.** The diffuse layer above lights every layer from
 every direction at once. A single Sun at a zenith angle is a beam

@@ -865,16 +865,32 @@ fn a_row_rebuilt_from_its_neighbours_lights_earth_alike() {
     let s = &*SPECTRA;
     let t = &s.temperatures;
     let m = &s.metallicities;
+    // The clear sky's albedo is linear in the light's shares: each band's
+    // albedo is solved once, and a row's albedo is their mean weighted by
+    // its shares (checked on the table's Sun below).
+    let sun = star_bands(SOLAR_EFFECTIVE_TEMPERATURE.0, SOLAR_METALLICITY).bands;
+    let per_band: Vec<f64> = (0..sun.len())
+        .map(|i| {
+            let one: Vec<(f64, f64)> = sun
+                .iter()
+                .enumerate()
+                .map(|(j, b)| (b.0, if j == i { 1.0 } else { 0.0 }))
+                .collect();
+            earth_clear_sky_under(&one).albedo
+        })
+        .collect();
     let albedo = |shares: &[f64]| -> f64 {
         let total: f64 = shares.iter().sum();
-        let light: Vec<(f64, f64)> = star_bands(SOLAR_EFFECTIVE_TEMPERATURE.0, SOLAR_METALLICITY)
-            .bands
+        shares
             .iter()
-            .zip(shares)
-            .map(|(b, x)| (b.0, x / total))
-            .collect();
-        earth_clear_sky_under(&light).albedo
+            .zip(&per_band)
+            .map(|(x, a)| x * a)
+            .sum::<f64>()
+            / total
     };
+    let sun_shares: Vec<f64> = sun.iter().map(|b| b.1).collect();
+    let whole = earth_clear_sky_under(&sun).albedo;
+    assert!((albedo(&sun_shares) - whole).abs() < 1e-12, "{whole}");
     let mix = |a: &[f64; BANDS], b: &[f64; BANDS], f: f64| -> Vec<f64> {
         a.iter()
             .zip(b)
