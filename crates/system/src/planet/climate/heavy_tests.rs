@@ -2077,7 +2077,7 @@ fn methane_earth_at(au: f64, teff: Kelvin) -> ClimateInputs {
 }
 
 #[test]
-#[ignore = "heavy: a methane Earth's outer edge round the Sun and round a 3300 K star, the orbits placed from them, and their climates twice"]
+#[ignore = "heavy: a methane Earth's outer edge round the Sun and round a 3300 K star, the orbits placed from them, and their climates against three references"]
 fn collapse_step_is_converged() {
     // The longest rising step of a collapse (`COLLAPSE_STEP`): at half of
     // it the climates around the edge, where collapses start at the fold,
