@@ -4340,6 +4340,26 @@ rules land frozen (215.73 K) and the plain step warm (316.14 K); at
 warm (384.96 K). The frozen branch a snowball is stored on sits at that
 CO₂.
 
+Since #1023 the balances a collapse solves are held to 0.001 K
+(`COLLAPSE_BALANCE_TOLERANCE`) instead of the solver's 0.01 K. Near a
+frozen collapse's root the gap rises by only about 0.07 bar per bar of
+CO₂, and a balance off by its tolerance moves what the surface keeps by
+its noise (about 0.008 bar at 0.01 K): the root spread over about
+0.1 bar, 0.2 K of surface, past `ALBEDO_TOLERANCE_K`. Under #989's
+shortwave a frozen climate round the 3300 K star (1.30665 AU) came out
+0.28 K under the plain step's; at 0.001 K, 0.054 K. On main e652e7cf
+the test's frozen climates were 0.035, 0.000 and 0.009 K from the plain
+step, and with the finer collapse 0.001, 0.004 and 0.000 K (their orbits
+and CO₂ move with it: the thaw search runs the same collapses).
+
+Calibration of `COLLAPSE_BALANCE_TOLERANCE`: searched and not found, a
+published tolerance for the root of a condensing atmosphere's collapse;
+it is a numerical setting of this solver. It was set from the spread
+above (the root held within `ALBEDO_TOLERANCE_K` needs about 0.005 K,
+0.001 K leaves a factor of 5) and the measurements on #989's branch,
+and decided by the user on 2026-12-06 (#1023). It is held at a tenth
+of it in tier 3 (`collapse_step_is_converged`).
+
 Before #703's pairs, at
 half the step the methane Earth's climates at 1.42875, 1.4355 and
 1.44 AU, around its outer edge, did not move (tier 3,
@@ -4415,8 +4435,9 @@ the step. `COLLAPSE_ITERATIONS` is 300 since #747, and a collapse
 stopped at it is not converged.
 
 The gap's noise is how much `φ` moves within the temperature tolerance
-of the climate solve, `φ(T + TOLERANCE_K) − φ(T)`: 0.005 bar at 248 K
-and 17 bar, the size of the oscillation measured at the fold. Legacy
+of the collapse's balances, `φ(T + COLLAPSE_BALANCE_TOLERANCE) − φ(T)`
+(`TOLERANCE_K` until #1023): 0.005 bar at 248 K and 17 bar at 0.01 K,
+the size of the oscillation measured at the fold. Legacy
 stopped wherever `g` fell under `COLLAPSE_TOLERANCE`, and at the fold
 that happened on its noise: whether a collapse stayed warm (248 K, at
 the fold) or fell cold depended on the solver's last digits. The
@@ -4439,8 +4460,9 @@ moved the edge to 1.2588 AU; not measured again): the rule costs that,
 for a result that no longer
 depends on the solver's last digits. Within the noise the steps stay
 at least the noise, and inside a bracket a point below the balance
-within its noise ends the search: the solve's 0.01 K tolerance lets the
-gap jump across a balance by up to that much.
+within its noise ends the search: the balances' tolerance (0.001 K
+since #1023, 0.01 K before) lets the gap jump across a balance by up to
+that much.
 
 A collapse can also run out of steps. With #703's pairs, a methane
 Earth just past its outer edge collapses from 14.2 to about 9.3 bar
@@ -4534,6 +4556,7 @@ discretisation is a `Calibration:` held by a convergence test.
 | `COLLAPSE_ITERATIONS` | 300 | Definition | a collapsing Earth at 1.6 AU settles under it (tier 1); a methane Earth just past its outer edge with #703's pairs needs up to 207 steps, plain; a collapse stopped at it leaves its climate not converged | 1, 3 |
 | `COLLAPSE_TOLERANCE` | 1e-4 | Calibration | at 1e-5 the temperature moves under 0.01 K | 3 |
 | `COLLAPSE_STEP` | 0.05 of the CO₂, while the gap rises (0.005 for every step before 2026-11-27) | Calibration | at 0.025, and against the plain step for the falling rule, a methane Earth's climates around its edge round the Sun and its frozen climates round a 3300 K star, placed at run time since #767, move by at most 0.06 K; earlier, frozen climates round 4500 and 3300 K stars moved by at most 0.084 K (#731); at the old 0.0025 its climates at 1.42875, 1.4355 and 1.44 AU did not move before #703's pairs; since them and #746, 1.25, 1.2534 and 1.264 AU do not move, and from 1.262 to 1.268 AU full, half, quarter and plain steps stay within 0.11 K on a converged climate and 0.33 K on a cycle's cold side (5.6 K before the cap of #747) | 3 |
+| `COLLAPSE_BALANCE_TOLERANCE` | 0.001 K (`TOLERANCE_K` before #1023) | Calibration | at 0.0001 K a methane Earth's frozen climates round a 3300 K star move under `ALBEDO_TOLERANCE_K` (`collapse_step_is_converged`) | 3 |
 | `POCKET_PROBE_NOISES` | 5 noises | Calibration | the synthetic pockets of #755: 5, 3, 1, 0 and 0 stops on an unstable root at 1.5, 2, 3, 5 and 8 noises, 26 unchecked; a stop on a stable root does not fire it | 1 |
 | `POCKET_PROBE_REACH` | 0.5 of the way to the point above | Definition | the probe stays inside the bracket | 1 |
 | `PHASE_BAND` | 1 K | Calibration | Titan-like and Triton-like sweeps settle across their points | 3 |

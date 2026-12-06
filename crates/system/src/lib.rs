@@ -116,4 +116,7 @@ use timeline::EngineVersion;
 /// 35: an ice world, like the ice lid, needs no liquid water at the
 /// surface and a surface under water's melting point (#1015); the class
 /// reads the surface temperature.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(35);
+/// 36: a CO₂ collapse solves its balances within 0.001 K
+/// (`COLLAPSE_BALANCE_TOLERANCE`) instead of the solver's 0.01 K, so that
+/// its root holds within the albedo's tolerance (#1023).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(36);

@@ -136,8 +136,9 @@ pub(super) const TRITON_RANGE: (Kelvin, Kelvin) = (Kelvin(37.0), Kelvin(39.0));
 
 /// Definition: the finer tolerances of the convergence tests, a tenth of
 /// [`TOLERANCE`] and of [`CONDENSE_TOLERANCE`], and [`ALBEDO_TOLERANCE_K`]
-/// at 0.01 K (study 25, "Solver constants").
-const TENTH: f64 = 0.1;
+/// at 0.01 K (study 25, "Solver constants"), and a tenth of the
+/// collapse's balance tolerance (#1023).
+pub(super) const TENTH: f64 = 0.1;
 
 /// Definition: the finer albedo tolerance, 0.01 K (study 25, "Solver
 /// constants").
