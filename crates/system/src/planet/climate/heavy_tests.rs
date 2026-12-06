@@ -27,7 +27,7 @@ use super::branches::{Bistable, Solved, frozen_over, solve, solve_with};
 use super::fixture::{EARTH_OBLIQUITY, earth, mars, moved, rotation, titan};
 use super::rce_loop::{LoopEnd, PassRecord, upper_loop_observed};
 use super::settle::{Settle, albedo_for, frozen_at, frozen_start, pair_residuals};
-use super::settle_tests::{cold_methane_world, settled, triton_like};
+use super::settle_tests::{TENTH, cold_methane_world, settled, triton_like};
 use super::wet::{collapsed_climate, wet_balance, wet_climate};
 use super::wet_tests::with_partial;
 use super::wet_tests::{COLLAPSE_ORBIT, EARTH_SURFACE, TEST_ALBEDO, modern_air};
@@ -2074,7 +2074,11 @@ const COOL_FROZEN_COUNT: usize = 3;
 /// default step at 1.3137 AU and 10 K at 1.3097 AU (a first gap of
 /// 0.0072 bar under its 0.0078 noise: no collapse at all); at 0.001 K,
 /// 0.036 and 0.011 K, the default step moving under 0.002 K. Present on
-/// main too: 0.081 K at main's root on the same inputs.
+/// main too: 0.081 K at main's root on the same inputs. Since #1023 the
+/// collapse itself solves its balances at 0.001 K
+/// (`COLLAPSE_BALANCE_TOLERANCE`), so the default numerics' root is as
+/// fine as this reference's, and the test holds that constant at a tenth
+/// of it.
 const PLAIN_REFERENCE_TOLERANCE: Kelvin = Kelvin(0.001);
 
 /// Earth at `au` round a star of `teff` with Titan's methane in its air
@@ -2091,7 +2095,7 @@ fn methane_earth_at(au: f64, teff: Kelvin) -> ClimateInputs {
 }
 
 #[test]
-#[ignore = "heavy: a methane Earth's outer edge round the Sun and round a 3300 K star, the orbits placed from them, and their climates twice"]
+#[ignore = "heavy: a methane Earth's outer edge round the Sun and round a 3300 K star, the orbits placed from them, and their climates against three references"]
 fn collapse_step_is_converged() {
     // The longest rising step of a collapse (`COLLAPSE_STEP`): at half of
     // it the climates around the edge, where collapses start at the fold,
@@ -2243,7 +2247,19 @@ fn collapse_step_is_converged() {
             },
             ..Numerics::DEFAULT
         };
-        for (name, numerics) in [("half the step", half), ("the plain step", plain)] {
+        // A tenth of the collapse's balance tolerance holds
+        // `COLLAPSE_BALANCE_TOLERANCE` (#1023).
+        let balance = Numerics {
+            collapse_balance_tolerance: Kelvin(
+                Numerics::DEFAULT.collapse_balance_tolerance.0 * TENTH,
+            ),
+            ..Numerics::DEFAULT
+        };
+        for (name, numerics) in [
+            ("half the step", half),
+            ("the plain step", plain),
+            ("a tenth of the balance tolerance", balance),
+        ] {
             let b = frozen(numerics);
             println!(
                 "{} K, {au:.4} AU, {:.4} bar: {:.4} K against {:.4} K at {name}, CO2 {:.4} and \
