@@ -622,7 +622,8 @@ fn pocket_above<S>(
 /// at most the numerics' `collapse_step` of the CO₂), until the air's CO₂
 /// exceeds what its surface keeps by under the numerics'
 /// `collapse_tolerance`, each balance solved within the numerics'
-/// `collapse_balance_tolerance` (#1023), at most `collapse_iterations` steps: they
+/// `collapse_balance_tolerance` (#1023), at most `collapse_iterations`
+/// steps: they
 /// converge on the warmest balance whose gap crosses zero by more than
 /// the solve's noise, the one a cooling planet reaches (the cold trap at
 /// the surface the climate solves).

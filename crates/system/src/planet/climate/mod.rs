@@ -145,7 +145,9 @@ pub(crate) const COLLAPSE_STEP: f64 = 0.05;
 /// 0.000 K at the two other orbits (0.011 and 0.003 K before). Decided
 /// by the user on 2026-12-06. Searched and not found: a published
 /// tolerance for a condensing atmosphere's collapse root, a numerical
-/// setting of this solver. A finer solver keeps its own tolerance.
+/// setting of this solver. A finer solver keeps its own tolerance. Held
+/// at a tenth of it in tier 3 (`collapse_step_is_converged`); "A
+/// collapse from the fold (#731)" in `docs/science/planet-atmospheres.md`.
 pub(crate) const COLLAPSE_BALANCE_TOLERANCE: Kelvin = Kelvin(0.001);
 
 /// Calibration: the bisection steps of the thaw search, 13 (legacy
