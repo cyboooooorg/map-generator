@@ -799,7 +799,7 @@ fn node_id(i: usize) -> NodeId {
 /// (60 to 63 J mol⁻¹ K⁻¹ from 1850 to 3700 K, against 37.13 before),
 /// whose flatter adiabat cools them by 120 to 675 K under study 41's
 /// predictions, which held it at 298.15 K. Re-pinned for system engine
-/// 26 (#955, the user's approval of 2026-12-06): the shortwave table
+/// 27 (#955, the user's approval of 2026-12-06): the shortwave table
 /// reaches 0.6 µm on 9 g-points, so water's visible lines close the
 /// steam's window (Wiki study 41, correction of 2026-12-06), and the
 /// seven runaway and steam rows move by −86 to +134 K; no other row
