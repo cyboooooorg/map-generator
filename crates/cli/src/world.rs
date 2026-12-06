@@ -565,6 +565,7 @@ mod tests {
         let rows = |k: f64| vec![[KilogramPerSquareMetreSecond(k); SEASON_STEPS]; ZONAL_BANDS];
         let zonal = ZonalClimate {
             ice_edge: leaf(&mut trace, "zonal.ice-edge", IceEdge::None),
+            ice_sheet_edge: leaf(&mut trace, "zonal.ice-sheet-edge", IceEdge::None),
             ice_share: leaf(&mut trace, "zonal.ice-share", Fraction::new(0.0).unwrap()),
             profile: leaf(
                 &mut trace,

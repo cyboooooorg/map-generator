@@ -242,12 +242,14 @@ publishes a surface pressure of 0. The map sets γ = 0 for any
 $p_s \le$ 0.01 bar before it takes a logarithm, so the first row covers
 it.
 
-**Ice.** Sea ice and the zonal ice edge on the map are the timeline's
-published ice, the one its albedo used; the map does not choose its own.
+**Ice.** Sea ice on the map is the timeline's published ice line
+(`ice_edge`), and the land ice of a world with no water cycle the
+published edge of the ice sheets its albedo used (`ice_sheet_edge`, issue
+1018); the map does not choose its own.
 
 **What it stores.** The mean, warmest and coldest step temperature of
 each cell (`climate.temperature.mean`, `.warmest`, `.coldest`, K) and
-the sea ice (`climate.sea-ice`: 1 on a sea cell inside the ice edge, 0
+the sea ice (`climate.sea-ice`: 1 on a sea cell inside the ice line, 0
 elsewhere), then `climate.summer` and `climate.warm-season` (see
 [climate-classes.md](climate-classes.md#in-the-map)). The twelve step
 temperatures are computed once, in one place, and the fields are read
@@ -303,8 +305,9 @@ is under its own 0.96 K tolerance, and each body has its own, from
 `the_sea_ice_bounds_its_zone` checks the sea ice's geometry on the same
 grid: the area share of all cells inside a cap's or a belt's edge
 against $1 - x$ or $x$, within the area of the cells the edge's latitude
-crosses (the published `ice_share` is capped by the water's reach and
-counts land ice, so it is not the sea ice's area).
+crosses (the published `ice_share` is the ice sheets', capped by the
+water's reach and counting land ice, so it is not the sea ice's area;
+the sea ice follows the ice line, `ice_edge`).
 
 The second term came from checking study 43 against what #796
 publishes: the profile holds band means, not point values.

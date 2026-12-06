@@ -487,11 +487,17 @@ pub(crate) const ZONAL_DIFFUSION: &str = "planet.surface.zonal.diffusion";
 /// The slope `B` of the outgoing longwave at the surface temperature, W
 /// m-2 K-1, from the temperature, the air, the emissivity and the water.
 pub(crate) const ZONAL_LONGWAVE_SLOPE: &str = "planet.surface.zonal.longwave-slope";
-/// The ice extent the albedo of the zonal climate used, as caps, a belt,
-/// none or global: from the surface temperature, `D`, `B`, the
-/// obliquity and the stars' fluxes.
+/// The profile's ice line, as caps, a belt, none or global: where the
+/// annual-mean profile under the ice sheets crosses the ice-line
+/// temperature, from the surface temperature, `D`, `B`, the obliquity,
+/// the stars' fluxes and the sheets' edge.
 pub(crate) const ZONAL_ICE_EDGE: &str = "planet.surface.zonal.ice-edge";
-/// The ice's share of the surface, from its edge.
+/// The edge of the ice sheets the albedo of the zonal climate used: the
+/// extent of the annual balance as far as the water reaches, at the
+/// coldest end (#1018), from the surface temperature, `D`, `B`, the
+/// obliquity, the stars' fluxes, the water and the radius.
+pub(crate) const ZONAL_ICE_SHEET_EDGE: &str = "planet.surface.zonal.ice-sheet-edge";
+/// The ice sheets' share of the surface, from their edge.
 pub(crate) const ZONAL_ICE_SHARE: &str = "planet.surface.zonal.ice-share";
 /// The land and sea temperature by band and season step: one solve per
 /// published planet, from the surface temperature, `D`, `B`, the ice edge,

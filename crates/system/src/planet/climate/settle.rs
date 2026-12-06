@@ -917,8 +917,10 @@ pub(crate) fn frozen_at(body: &mut ClimateBody, co2: Bar) -> Result<Settle, Inte
 /// ([`ClimateBody::threshold`] of what condenses of the body with that
 /// CO₂ in place of its own, [`inventory`]), the lowest mean with partial
 /// ice, so that the fixed point starts at the edge of the branch's
-/// coldest end. Its ice is global ([`Ice::Full`]), whatever the body: a
-/// snowball is ice everywhere, and from the cap the branch holds at
+/// coldest end. Its ice is the whole disc as far as its water reaches
+/// ([`Ice::Full`], spread evenly: a start, not a placed cap, #1024),
+/// whatever the body: a snowball with water enough is ice everywhere,
+/// and from the cap the branch holds at
 /// `T_cov` (79.3 % of the climate tests' Earth's disc at its icy start,
 /// 248.92 K on its inventory air with the CO₂ it froze with; an albedo of
 /// 0.48 against 0.59)

@@ -51,6 +51,7 @@ pub(crate) fn earth_annual() -> Annual {
         d: D_E,
         free: Fraction::new(EARTH_CO_ALBEDOS.0).expect("a co-albedo"),
         ice: Fraction::new(EARTH_CO_ALBEDOS.1).expect("a co-albedo"),
+        reach: Fraction::new(1.0).expect("a share"),
     }
 }
 

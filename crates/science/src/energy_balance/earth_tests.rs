@@ -37,5 +37,6 @@ pub(crate) fn earth_annual(e: f64) -> Annual {
         d: D_E,
         free: fraction(EARTH_CO_ALBEDOS.0),
         ice: fraction(EARTH_CO_ALBEDOS.1),
+        reach: fraction(1.0),
     }
 }

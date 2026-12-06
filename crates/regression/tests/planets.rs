@@ -1959,7 +1959,7 @@ fn the_water_node_cites_its_causes() {
             panic!("{}: the surface light is derived", name(r, placement));
         };
         assert!(
-            light_from.contains(&zonal.ice_edge.node())
+            light_from.contains(&zonal.ice_sheet_edge.node())
                 && !light_from.contains(&surface.climate.bond_albedo.node()),
             "{}: surface light causes {light_from:?}",
             name(r, placement)

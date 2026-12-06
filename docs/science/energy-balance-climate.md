@@ -1,7 +1,8 @@
 # How warm is each latitude, and how much do the seasons swing?
 
 Seen from: the climate of every planet with a surface, through its ice
-line (the share of its disc under ice, which sets its albedo) and, once
+line and the ice sheets under it (the share of its disc under ice, as
+far as its water reaches, which sets its albedo) and, once
 W3 lands, through the temperature of each latitude and each season on
 the map. The study behind this page is
 [Wiki study 42](https://github.com/cyboooooorg/map-generator/wiki/42-seasonal-energy-balance)
@@ -52,7 +53,8 @@ The first term is the heat carried poleward, a diffusion. $A + BT$ is
 the outgoing infrared, linear in the temperature (Budyko 1969). $Q$ is
 the global-mean light, $S(x)$ its share by latitude (mean 1), and $a$
 the co-albedo, the share of light absorbed, which drops at the ice edge
-$x_s$.
+$x_s$ (at the edge of the ice sheets when the water does not reach that
+far, see the ice line below).
 
 Written in even Legendre polynomials, $T = \sum T_n P_n(x)$, each mode
 solves on its own (eqs. 28–31):
@@ -134,10 +136,14 @@ The ice edge is where the annual-mean profile crosses a fixed
 temperature, −10 °C in NCC81 after Budyko (1969):
 
 $$
-T_0 + \sum_{n \ge 2} \frac{Q\,H_n(x_s)\,P_n(x_s)}{n(n+1)\,D + B} = T_\text{ice}
+T_0 + \sum_{n \ge 2} \frac{Q\,H_n(s(x_s))\,P_n(x_s)}{n(n+1)\,D + B} = T_\text{ice}
 $$
 
-a root in $x_s$. The ice makes the forcing $H_n$ depend on $x_s$, so the
+a root in $x_s$, with $s(x_s)$ the edge of the ice sheets under the line:
+$x_s$ itself while the water reaches that far, $\max(x_s, 1 - r)$ for
+caps and $\min(x_s, r)$ for a belt past the reach $r$ (#1018,
+[Planet atmospheres, "Where the reach puts the ice"](planet-atmospheres.md#climate-and-surface-liquid)).
+The ice makes the forcing $H_n$ depend on $x_s$, so the
 ice line and the profile are solved together, and the mean at which
 the edge sits at $x_s$ is not monotone. Going poleward from an
 ice-covered equator, it first falls, then rises: two edges solve the
@@ -150,7 +156,10 @@ physically unrealistic step function albedo" (p. 99).
 So the edge is the root on the stable branch, where the mean rises as
 the ice retreats. Below that branch's lowest mean, no partial-ice state
 exists and the planet freezes over; above its highest mean, it keeps no
-ice.
+ice. Past the reach the line moves with no more feedback: a planet with
+little water has no unstable branch, and below its lowest mean the line
+is global over cold, bare ground, the sheets still covering only the
+reach.
 
 Past a tilt of 53.9°, the poles receive more light in the annual mean
 than the equator (derived: the pole's $\sin\beta/\pi$ against the
@@ -197,8 +206,10 @@ cycle over the continents".
   75 m layer was fitted with. The model adds the air column above the
   sea: 3.20 × 10⁸ J m⁻² K⁻¹ for Earth, the value $\nu$
   is fitted with. Ice-covered sea takes the land column's capacity (ice
-  is a solid), and the step sits at the ice edge $x_s$ itself, where the
-  co-albedo steps, not at a band edge: $\nu$ depends on it (1.02 or
+  is a solid), and the step sits at the ice line $x_s$ itself, where the
+  co-albedo steps when the water reaches that far (past the reach the
+  co-albedo steps at the sheets' edge and the sea still freezes to the
+  line, #1018), not at a band edge: $\nu$ depends on it (1.02 or
   0.61 with the step on the band edge below or above, study 42, § 7).
 - **One co-albedo per band.** Land and sea share the band's co-albedo,
   as in NCC81 ("For simplicity we have assumed the co-albedos for land
@@ -225,7 +236,7 @@ $$
 so a large capacity shrinks the swing and delays it (amplitude
 $1/\sqrt{B^2 + (C\omega)^2}$, lag $\arctan(C\omega/B)$ for a lone
 slab). That form holds for a capacity uniform in latitude. Where the
-sea freezes, its capacity steps at the ice edge (see the sea above),
+sea freezes, its capacity steps at the ice line (see the sea above),
 and the capacity becomes a matrix over the modes,
 $C_{nm} = \frac{2n+1}{2}\int P_n\,C(x)\,P_m\,dx$ per column (a
 Galerkin projection, study 42, § 7): the modes then couple for every
@@ -312,7 +323,8 @@ is the solver's own infrared slope at its mean, a finite difference of
 its outgoing infrared with the relative humidity held (Earth's 1.98).
 The co-albedos on either side of the ice edge come from the solver's own
 albedo, not from NCC81's. The ice line is the root on the stable branch;
-the ice share feeds the albedo, weighted by the light the ice receives
+the share of the ice sheets under it, as far as the water reaches
+(#1018), feeds the albedo, weighted by the light the ice receives
 ([Planet atmospheres, "Ice weighted by sunlight"](planet-atmospheres.md)).
 The fixed 42 K profile no longer sets the ice of a planet with a profile
 (a tidally locked rotator still uses it, below). A body that keeps no
@@ -322,7 +334,9 @@ publishes no ice for it (its temperatures are still published).
 `ICE_LINE_TEMPERATURE`, −5 °C, was not refitted.
 
 **The two thresholds are the planet's own.** The mean at which the planet
-is white ($T_\text{cov}$, the lowest mean of the stable branch) and the
+is white ($T_\text{cov}$, the lowest mean of the stable branch; with
+little water, the mean at which the line goes global over bare ground,
+above) and the
 mean above which it keeps no ice ($T_\text{free}$, the highest) are
 computed for the body and for the air the solve uses; the frozen branch
 swaps its CO₂ in. Each is a bracketed root, found by regula falsi with
@@ -359,7 +373,8 @@ rotator keeps the fixed
 `ICE_COVERED_TEMPERATURE` and `ICE_FREE_TEMPERATURE` until #604 brings
 the lock flag.
 
-**The frozen branch** starts from global ice at the planet's own
+**The frozen branch** starts from global ice, as far as its water
+reaches, at the planet's own
 $T_\text{cov}$, on the air inventory the planet holds, not from the
 fixed 254 K. On the climate tests' Earth that start is 248.92 K, below
 the 255.082 K above, mostly because the inventory air holds no vapour:
@@ -390,13 +405,15 @@ radiative balance ($D = 0$). A tidally locked planet keeps the older
 single-mean behaviour until #604.
 
 **What the timeline publishes (engine 6).** `Surface.zonal:
-Option<ZonalClimate>` holds the ice edge the albedo used
+Option<ZonalClimate>` holds the profile's ice line
 (`planet.surface.zonal.ice-edge`: none, a cap poleward of $x_s$, a belt
-equatorward of it, or global), its area share (`ice-share`, the extent's share
-times the
-share of the disc the water's sheets reach, as the ground's cover lays
-it) and the seasonal profile (`profile`): the temperature of the land and of the
-sea
+equatorward of it, or global), the edge of the ice sheets the albedo
+used (`ice-sheet-edge`, the extent as far as the water reaches, at the
+coldest end, since system engine 37, #1018; the ice line when the water
+reaches that far; see "Where the reach puts the ice" in
+[planet-atmospheres.md](planet-atmospheres.md)), their area share
+(`ice-share`) and the seasonal profile (`profile`): the temperature of
+the land and of the sea
 in 36 bands equal in $x = \sin\varphi$, south to north, at 12 equal-time
 steps from the northern spring equinox, each the mean of its band and of
 its step. The 12-step mean of a band is the same for land and sea. The
@@ -491,8 +508,9 @@ The engine departs from the science in these ways:
   map (W3a, #797) relies on. The sea's capacity is the 75 m mixed layer
   plus the air column, 3.20 × 10⁸ J m⁻² K⁻¹, the value $\nu$ was fitted
   with.
-- **One ice extent per planet.** The albedo and the profile share one
-  ice edge for the whole planet, and the shape is built from the even
+- **One ice line and one sheet edge per planet.** The albedo and the
+  profile share one sheet edge, the frozen sea one ice line, for the
+  whole planet, and the shape is built from the even
   modes only, so the cap (or belt) is symmetric about the equator: the
   two hemispheres have the same edge. A planet whose orbit or land and
   sea split would ice the hemispheres differently (a strongly eccentric
