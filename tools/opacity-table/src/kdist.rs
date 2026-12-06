@@ -21,14 +21,15 @@ pub const G: usize = 8;
 pub const BOUNDS: [f64; G + 1] = [0.0, 0.3, 0.6, 0.8, 0.9, 0.96, 0.99, 0.998, 1.0];
 
 /// Definition: the edges of the shortwave table's g-intervals, a
-/// numerical resolution: [`BOUNDS`] with 0.98 and 0.995 added. Through
-/// [`BOUNDS`] the 3.08-3.85 µm band of methane (CKDMIP's LBLRTM spectra,
-/// Hogan & Matricardi 2020, *Geosci. Model Dev.* 13, 6501, median
-/// profile) heated 8-10 hPa 10.6 % over line by line (2.4 % at 89-103
-/// hPa); through these ten intervals 2.5 % and 1.6 %, against −2.3 % and
-/// −2.2 % converged (400 points, correlated-k's own error; issue #955).
-pub const SHORTWAVE_BOUNDS: [f64; 11] =
-    [0.0, 0.3, 0.6, 0.8, 0.9, 0.96, 0.98, 0.99, 0.995, 0.998, 1.0];
+/// numerical resolution: [`BOUNDS`] with 0.995 added. Through [`BOUNDS`]
+/// the 3.08-3.85 µm band of methane (CKDMIP's LBLRTM spectra, Hogan &
+/// Matricardi 2020, *Geosci. Model Dev.* 13, 6501, median profile)
+/// heated 8-10 hPa 10.6 % over line by line; through these nine
+/// intervals 5.0 % (2.5 % at 89-103 hPa); with 0.98 added too (ten)
+/// 2.5 % and 1.6 %, at half again the cost of a heating (150 ms against
+/// 100 ms, rejected by the user on 2026-12-06); converged (400 points)
+/// −2.3 % and −2.2 %, correlated-k's own error (issue #955).
+pub const SHORTWAVE_BOUNDS: [f64; 10] = [0.0, 0.3, 0.6, 0.8, 0.9, 0.96, 0.99, 0.995, 0.998, 1.0];
 
 /// Weight of each g-point: its interval's width (science reads them from
 /// the table's edges).
@@ -110,9 +111,9 @@ mod tests {
         assert!((g[G - 1] - 998.5).abs() < 1e-9, "{g:?}");
         let mut samples: Vec<f64> = (0..1000).map(|i| i as f64).collect();
         let g = reduce(&mut samples, &SHORTWAVE_BOUNDS);
-        // [0.98, 0.99) holds 980..990: mean 984.5.
+        // [0.99, 0.995) holds 990..995: mean 992.
         assert_eq!(g.len(), SHORTWAVE_BOUNDS.len() - 1);
-        assert!((g[6] - 984.5).abs() < 1e-9, "{g:?}");
+        assert!((g[6] - 992.0).abs() < 1e-9, "{g:?}");
         assert!((weights().iter().sum::<f64>() - 1.0).abs() < 1e-15);
     }
 }

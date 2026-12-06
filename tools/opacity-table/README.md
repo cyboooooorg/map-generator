@@ -28,7 +28,7 @@ temperature of the grid, the tool sums the HITRAN lines of every 20 cm⁻¹
 bin from 0 to 5000 cm⁻¹ line by line (Voigt profiles cut at 25 cm⁻¹, less
 the pedestal LBLRTM removes: water's, methane's, ozone's and N₂O's flat one at
 the cutoff, CO₂'s quadratic one), sorts the absorption coefficients of the bin
-and keeps the mean of each of 8 g-intervals (10 in the shortwave table,
+and keeps the mean of each of 8 g-intervals (9 in the shortwave table,
 whose methane and O₂ bands need the finer split near `g` = 1;
 `kdist::SHORTWAVE_BOUNDS`). It writes them, quantised in
 `ln k`, into one binary file, followed by MT_CKD's CO₂ continuum averaged
@@ -131,12 +131,12 @@ To build the shortwave table:
 cargo run --release -j 4 -p opacity-table -- --shortwave
 ```
 
-It writes `crates/science/data/shortwave.bin` in about nine minutes on
+It writes `crates/science/data/shortwave.bin` in about seven minutes on
 four threads; the albedo tests of `science` check it. Beside the line
 sets it bins O₂–O₂ and O₂–N₂ (`O2-O2_2024.cia`, `O2-N2_2024.cia`) on
 the table's bins at every 10 K from 70 to 400 K, as `pairs-cia.tsv`
 (`cia::Cia::on_bins`; provenance in `crates/science/data/OPACITY.md`,
-"Shortwave table"). Its g-points are ten, where `opacity.bin` and
+"Shortwave table"). Its g-points are nine, where `opacity.bin` and
 `ozone.tsv` keep eight.
 
 To write the continuum files:

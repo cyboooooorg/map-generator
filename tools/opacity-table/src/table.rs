@@ -20,7 +20,7 @@
 //! 0 is a coefficient under `exp(ln_k0)`, taken as zero.
 //!
 //! The shortwave table (`shortwave.bin`, [`SHORTWAVE_MAGIC`]) has bins of
-//! uneven width, the bands of the albedo's stellar spectrum, and ten
+//! uneven width, the bands of the albedo's stellar spectrum, and nine
 //! g-points ([`SHORTWAVE_BOUNDS`]) where the longwave has eight: its bin
 //! width field is replaced by the `bins + 1` edges (cm⁻¹, ascending), and
 //! MT_CKD's water continuum follows the CO₂ continuum, per bin its self
