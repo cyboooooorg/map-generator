@@ -529,15 +529,12 @@ fn the_ice_lies_at_the_coldest_end_as_far_as_the_water_reaches() {
 
 #[test]
 fn water_enough_leaves_the_ice_where_it_was() {
-    // A reach of 1 changes no bit. Earth's cap is about a tenth of the
-    // sphere: a reach of a half moves the branch's coldest end (its
-    // snowball side) but not its cap, to the bisection's rounding.
+    // Earth's cap is about a tenth of the sphere: a reach of a half moves
+    // the branch's coldest end (its snowball side) but not its cap, to the
+    // bisection's rounding. A reach of 1 is the tests' Earth itself, whose
+    // edge `earth_edge_and_turning_points` checks against the study's.
     let ins = tilt(EARTH_TILT);
-    let earth = earth_with(D_E.0);
-    let extent = earth.extent(Kelvin(EARTH_MEAN), &ins);
-    let all = earth_reaching(1.0).ice(Kelvin(EARTH_MEAN), &ins);
-    assert_eq!(all.sheets, extent);
-    assert_eq!(all.line, extent.edge);
+    let extent = earth_with(D_E.0).extent(Kelvin(EARTH_MEAN), &ins);
     let half = earth_reaching(0.5).ice(Kelvin(EARTH_MEAN), &ins);
     assert_eq!(half.line, half.sheets.edge);
     assert!(
