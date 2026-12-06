@@ -32,6 +32,22 @@ fn no_surface_is_an_error() {
     assert_eq!(Forcing::read(&state), Err(SurfaceError::NoSurface));
 }
 
+/// #1011: the published flag, and a keyframe that publishes none, which
+/// reads as false.
+#[test]
+fn liquid_water_is_read_from_the_water() {
+    let (mut trace, mut state) = state();
+    for (flag, read) in [(Some(true), true), (Some(false), false), (None, false)] {
+        state.surface.as_mut().unwrap().water.can_be_liquid =
+            flag.map(|f| leaf(&mut trace, "water.can-be-liquid", f));
+        assert_eq!(
+            Forcing::read(&state).unwrap().can_be_liquid,
+            read,
+            "{flag:?}"
+        );
+    }
+}
+
 #[test]
 fn only_young_lava_units_count() {
     let (mut trace, mut state) = state();

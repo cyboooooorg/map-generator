@@ -1427,8 +1427,9 @@ checked them and the user decided on 2026-11-24, with the giant and
 small-planet rules only; the surface classes are in
 [the atmospheres page](planet-atmospheres.md#the-chain-and-the-surface-classes).
 The thresholds are in `science::classes` (`HOT_GIANT_MAX_PERIOD`,
-`SUPER_EARTH_MIN_RADIUS`, `ICE_WORLD_MIN_OCEANS`); the families draw
-their hot Jupiters within the same `HOT_GIANT_MAX_PERIOD`.
+`SUPER_EARTH_MIN_RADIUS`, the ice crust's `ICY_MIN_WATER` and
+`ICE_CRUST_MIN_LAYER`; the tides read `ICY_MIN_WATER` too); the families
+draw their hot Jupiters within the same `HOT_GIANT_MAX_PERIOD`.
 
 | Class | Rule | Source of the threshold |
 | --- | --- | --- |
@@ -1437,7 +1438,7 @@ their hot Jupiters within the same `HOT_GIANT_MAX_PERIOD`.
 | Giant: ice giant | a `Body::MiniNeptune` drawn at 10 $M_\oplus$ or more (the trial's mass, see below) | Lopez & Fortney 2014 p. 8 (`MINI_NEPTUNE_MAX_MASS`) |
 | Giant: hot Neptune | an ice giant with a period of 10 days or less (the sparse "Neptune desert") | Wright et al. 2012; Mazeh, Holczer & Faigler 2016 put the desert "below ~5–10 d" |
 | Mini-Neptune | a `Body::MiniNeptune` under 10 $M_\oplus$: it kept at least 0.1 % of its mass in gas | `MIN_ENVELOPE`, a calibration of the escape |
-| Ice world | at least 5 % water and ices, and 0.01 Earth ocean kept at the surface | `ICY_MIN_WATER`, the tides' calibration; `ICE_WORLD_MIN_OCEANS`, a calibration (#452) |
+| Ice world | an ice crust: at least 5 % water and ices, surface water of at least 3 km of global equivalent layer, no liquid water at the surface and a surface under 273.15 K | `ICY_MIN_WATER`, a calibration shared with the tides; `ICE_CRUST_MIN_LAYER`, a calibration (#1006, below) |
 | Super-Earth | 1.25 $R_\oplus$ or more | Borucki et al. 2011: "Earth-size (Rp < 1.25 R⊕)" |
 | Rocky | the rest | |
 
@@ -1488,21 +1489,61 @@ Legacy's rules, and why the rewrite departs from them:
   class reads that one.
 - **The super-Earth.** Borucki et al. 2011 say what legacy cites.
 
-**Calibration of the ice world's surface water.** `ICE_WORLD_MIN_OCEANS`,
-0.01 Earth ocean (#452), is ported as legacy had it. What it was fitted
-against: Mars's water ice. Carr & Head 2015 put its polar deposits and
-shallow ground ice at about 34 m of global equivalent layer, about
-4.9e18 kg, 0.0035 of the rewrite's `OCEAN_MASS` (1.4e21 kg; derived,
-about 0.004). How: by hand, a little over twice that one body's share,
-so that a body keeping a Mars's worth of ice is not yet an ice world;
-no distribution was fitted. What was searched and not found
-([study 27](https://github.com/cyboooooorg/map-generator/wiki/27-life-and-class-audit),
-its table of the class constants and item 2 of its "New
-calibrations"): a surface water that makes an ice world; the definitions
-found (the COSPAR draft's icy worlds) are by the crust's volume. Carr &
-Head 2015 itself was not reached by study 27 (a 403 and an empty ADS
-record): the 34 m is the figure as study 22 reads it in the abstract,
-and as legacy quotes it.
+**Calibration of the ice crust's surface water (#1006).**
+`ICE_CRUST_MIN_LAYER`, 3 km, is the least surface water, as a global
+equivalent layer (GEL), that makes an icy body's crust ice. The ice world
+class and the terrain's ice lid (`Renewal::IceLid`) read the same test,
+`system::planet::classify::ice_crust`: at least 5 % water and ices
+(`ICY_MIN_WATER`), that layer, no liquid water at the surface and a
+surface under water's melting point, so that a steam world's hot column
+or a warm body's vapour is no crust (the class reads the last two
+since #1015, engine 35, the ice lid since #1006). The GEL is the
+inventory spread as liquid water over the body's bulk radius,
+`m / (ρ 4π R²)` (`science::habitable::global_equivalent_layer`,
+ρ = 1000 kg/m³, IAPWS R6-95(2018) Table 8: 999.887 kg/m³ for saturated
+liquid at 275 K): the same water is a thicker layer on a smaller body.
+The melting point is 273.15 K (`science::constants::ZERO_CELSIUS`,
+within 3 mK of IAPWS R10-06's 273.152519 K at one atmosphere).
+
+- **What it was fitted against.** Three results, none of which gives the
+  threshold itself:
+  - an ice crust shapes the craters about twice as wide as it is deep:
+    Europa's conductive shell of about 8 km fits its depth-diameter
+    trend and gives craters of 17 km (Silber & Johnson 2017), and
+    Schenk (2002) ties its shape transitions at about 4 and 8 km to warm
+    ice at 7 to 8 km;
+  - a shell thinner than 3 to 4 km lets the impact melt reach the ocean
+    and keeps no central peaks (Turtle & Pierazzo 2001, read only as
+    Silber & Johnson 2017 report it);
+  - ice mixed into rock stops flowing as ice: Ceres keeps craters
+    several km deep for over 1 Gyr, so its shallow crust holds at most
+    30 to 40 % ice by volume (Bland et al. 2016), and particles stiffen
+    ice from a tenth of the volume (Durham, Kirby & Stern 1992). A crust
+    is ice only where ice dominates it, not where a thin layer of it
+    soaks the regolith.
+- **How.** By hand: an ice-dominated crust at least about half as deep
+  as the craters meant to look icy are wide, at the low end of Turtle &
+  Pierazzo's 3 to 4 km. 3 km is about 1.1 Earth oceans on an Earth-size
+  body, 0.3 on a Mars-size one and 0.2 on a Ganymede-size one. No
+  distribution was fitted.
+- **What it replaces.** Legacy's `ICE_WORLD_MIN_OCEANS`, 0.01 Earth
+  ocean (#452): a little over twice Mars's 0.004, its polar deposits and
+  shallow ground ice of about 34 m of GEL (Carr & Head 2015, as study 22
+  reads it in the abstract). That is 27 m of GEL on an Earth-size body
+  and 0.16 km on a Ganymede-size one, 20 to 100 times under every figure
+  above: a body with 5 % of water but under an ocean at its surface was
+  an ice world, and got an ice lid, while its crust would crater as
+  rock. Mars's own ground ice only shifts its simple-to-complex
+  transition (Robbins & Hynek 2012), a rocky regime.
+- **Searched and not found**
+  ([58-ice-crust-threshold (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/58-ice-crust-threshold)):
+  a GEL, a surface
+  water mass or a crust thickness at which a planet's crust switches
+  from rocky to icy cratering; a planet classification that uses a
+  surface-ice thickness (Léger et al. 2004 define ocean planets without
+  a number; study 27 found the COSPAR draft's icy worlds defined by the
+  crust's volume). Not read: the primary text of Turtle & Pierazzo
+  2001 (paywalled); Schenk 2002 was read in its abstract.
 
 ## In the app
 
@@ -2580,6 +2621,42 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
      [doi:10.1038/s41586-023-06601-8](https://doi.org/10.1038/s41586-023-06601-8):
      a core of radius 1650 ± 20 km and density 6.5 g/cm³, 0.19 of Mars's
      mass (abstract read).
+153. Silber, E. A. & Johnson, B. C. 2017, "Impact crater morphology and
+     the structure of Europa's ice shell", *Journal of Geophysical
+     Research: Planets* 122, 2685–2701,
+     [doi:10.1002/2017JE005456](https://doi.org/10.1002/2017JE005456)
+     ([arXiv:1711.08997](https://arxiv.org/abs/1711.08997), abstract and
+     full text read): an 8 km conductive shell fits Europa's
+     depth-diameter trend and gives craters of 17 km; Turtle & Pierazzo
+     2001 (*Science* 294, 1326), read only through it: a shell under 3
+     to 4 km keeps no central peaks.
+154. Schenk, P. M. 2002, "Thickness constraints on the icy shells of the
+     Galilean satellites from a comparison of crater shapes", *Nature*
+     417, 419–421, [doi:10.1038/417419a](https://doi.org/10.1038/417419a)
+     (abstract read): Europa's transitions at about 4 and 8 km, warm ice
+     at 7 to 8 km.
+155. Bland, M. T. et al. 2016, "Composition and structure of the shallow
+     subsurface of Ceres revealed by crater morphology", *Nature
+     Geoscience* 9, 538–542,
+     [doi:10.1038/ngeo2743](https://doi.org/10.1038/ngeo2743) (abstract,
+     rheology paragraph and Methods read): at most 30 to 40 % ice by
+     volume in Ceres's shallow crust, whose craters stay several km deep.
+156. Durham, W. B., Kirby, S. H. & Stern, L. A. 1992, "Effects of
+     dispersed particulates on the rheology of water ice at planetary
+     conditions", *Journal of Geophysical Research* 97, 20883–20897,
+     [doi:10.1029/92JE02326](https://doi.org/10.1029/92JE02326) (abstract
+     read): particles stiffen ice from a tenth of the volume.
+157. Robbins, S. J. & Hynek, B. M. 2012, "A new global database of Mars
+     impact craters ≥1 km: 2. Global crater properties and regional
+     variations of the simple-to-complex transition diameter", *Journal
+     of Geophysical Research* 117, E06001,
+     [doi:10.1029/2011JE003967](https://doi.org/10.1029/2011JE003967)
+     (abstract read): Mars's transition depends on the terrain and is
+     attributed to ground ice.
+158. Léger, A. et al. 2004, "A new family of planets? 'Ocean-Planets'",
+     *Icarus* 169, 499–504
+     ([arXiv:astro-ph/0308324](https://arxiv.org/abs/astro-ph/0308324),
+     abstract read): ocean planets defined without a water fraction.
 
 Entry 148 was read in Plotnykov & Valencia 2020 (entry 89). The values,
 tables and pages read for entries 143 to 147 are in

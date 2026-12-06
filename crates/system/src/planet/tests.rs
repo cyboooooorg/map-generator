@@ -3,9 +3,10 @@
 use super::codes;
 use super::draws::{self, Drawn, LABELS, Labels};
 use super::enveloped::{Body, Exposed};
-use super::heat::{self, ENVELOPED_MIN_ENVELOPE, ICY_MIN_WATER};
+use super::heat::{self, ENVELOPED_MIN_ENVELOPE};
 use super::interior::{Interior, Water, interior};
 use crate::Trial;
+use science::classes::ICY_MIN_WATER;
 use science::constants::EARTH_MEAN_RADIUS;
 use science::heat::TidalKind;
 use science::units::{
@@ -1319,6 +1320,12 @@ pub(super) const EARTH: ReferenceBody = ReferenceBody {
     orbit: 1.0,
     eccentricity: 0.0167,
 };
+
+/// Definition: a Ganymede-size test body, 2634 km (the radius the #1006
+/// study's layer table takes for Ganymede), in Earth equatorial radii
+/// (6378.1 km).
+pub(super) const GANYMEDE_RADIUS: science::units::EarthRadius =
+    science::units::EarthRadius(2_634.0 / 6_378.1);
 
 /// Source: NASA planetary fact sheet: 0.107 M_E at 1.524 au, eccentricity
 /// 0.0934; its core (`science::constants::MARS_CORE_MASS_FRACTION`, Khan

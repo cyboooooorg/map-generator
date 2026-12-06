@@ -621,7 +621,9 @@ fn pocket_above<S>(
 /// CO₂ of `air` down to that of its surface ([`collapse_search`], steps of
 /// at most the numerics' `collapse_step` of the CO₂), until the air's CO₂
 /// exceeds what its surface keeps by under the numerics'
-/// `collapse_tolerance`, at most `collapse_iterations` steps: they
+/// `collapse_tolerance`, each balance solved within the numerics'
+/// `collapse_balance_tolerance` (#1023), at most `collapse_iterations`
+/// steps: they
 /// converge on the warmest balance whose gap crosses zero by more than
 /// the solve's noise, the one a cooling planet reaches (the cold trap at
 /// the surface the climate solves).
@@ -632,7 +634,17 @@ pub(crate) fn collapsed_climate(
     emissivity: Fraction,
 ) -> Collapsed {
     let numerics = body.numerics;
-    let within = numerics.solver.tolerance;
+    // The collapse's balances are solved finer than the solver's own
+    // tolerance (`COLLAPSE_BALANCE_TOLERANCE`, #1023), and the body's
+    // numerics given back after.
+    body.numerics.solver.tolerance = Kelvin(
+        numerics
+            .solver
+            .tolerance
+            .0
+            .min(numerics.collapse_balance_tolerance.0),
+    );
+    let within = body.numerics.solver.tolerance;
     let (_, (kept_air, t), iterations, held) = collapse_search(
         air.co2,
         |co2| {
@@ -664,6 +676,7 @@ pub(crate) fn collapsed_climate(
         numerics.collapse_iterations,
         numerics.collapse_step,
     );
+    body.numerics = numerics;
     if !held {
         body.collapse_capped = true;
     }

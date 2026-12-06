@@ -6,7 +6,7 @@
 //! inputs, an asked earth-like has a surface at 1 au.
 
 use super::bare::{Ground, formed};
-use super::chain::{Chained, Spun, chain_with, state_of, water_runs};
+use super::chain::{Chained, Spun, can_be_liquid, chain_with, state_of, water_runs};
 use super::climate::fixture::rotation;
 use super::draws::{Drawn, draw};
 use super::tests::{HOT_ORBIT_AU, VENUS, jupiter_at, neptune_at, reference_trial, trial};
@@ -778,6 +778,33 @@ fn the_contract_has_the_solve_s_bands_and_steps() {
     use science::energy_balance::seasonal::{SEASON_STEPS, ZONAL_BANDS};
     assert_eq!(timeline::ZONAL_BANDS, ZONAL_BANDS);
     assert_eq!(timeline::SEASON_STEPS, SEASON_STEPS);
+}
+
+/// #1011: liquid water can stand at the surface only at or above
+/// water's triple-point pressure, 611.657 Pa (IAPWS R10-06(2009),
+/// Table 1), and the flag's cause is the pressure.
+#[test]
+fn liquid_water_stands_only_from_the_triple_point() {
+    for (pascal, liquid) in [(611.5, false), (611.8, true), (101_325.0, true)] {
+        let mut trace = Trace::new();
+        let pressure = trace
+            .leaf(
+                Code::of("test.pressure"),
+                Bar(pascal / 1e5),
+                Provenance::Input,
+            )
+            .unwrap();
+        let flag = can_be_liquid(pressure, &mut trace).unwrap();
+        assert_eq!(*flag.value(), liquid, "{pascal} Pa");
+        let node = trace.node(flag.node()).expect("the flag's node");
+        assert_eq!(node.code.as_str(), "planet.water.can-be-liquid");
+        assert_eq!(
+            node.origin,
+            Origin::Derived {
+                from: vec![pressure.node()]
+            }
+        );
+    }
 }
 
 /// Review Focus 4: the water cycle runs only over a water sea, liquid or

@@ -19,7 +19,8 @@ use science::escape::MIN_ENVELOPE;
 use science::surface::ICE_LINE_TEMPERATURE;
 use science::surface::Material;
 use science::surface_age::{EPISODIC_SURFACE_AGE, HEAT_PIPE_SURFACE_AGE, PLATES_SURFACE_AGE};
-use science::units::{Gyr, Kelvin, Metre, Second};
+use science::units::{Gyr, Kelvin, Metre, Pascal, Second};
+use science::water::TRIPLE_POINT_PRESSURE;
 use serde_json::{Value, json};
 use system::planet::{ALBEDO_TOLERANCE_K, Chain, STAGNANT_AGE_SHARE, is_giant, model};
 use system::{
@@ -123,6 +124,7 @@ fn the_reference_planets() {
     plants_only_with_modern_life();
     the_ice_shares_are_pinned();
     every_water_sea_has_a_water_cycle();
+    every_surface_says_whether_water_can_be_liquid();
     the_water_cycle_balances();
     the_water_node_cites_its_causes();
     the_earth_like_water_cycle();
@@ -1674,6 +1676,40 @@ fn the_earth_like_profile() {
     let july: f64 = (half..ZONAL_BANDS).map(|b| profile.land(b, 3).0).sum();
     let january: f64 = (half..ZONAL_BANDS).map(|b| profile.land(b, 9).0).sum();
     assert!(july > january, "July {july}, January {january}");
+}
+
+/// #1011: every reference planet with a surface publishes whether
+/// liquid water can stand there, true from water's triple-point pressure
+/// (IAPWS R10-06(2009), `science::water::TRIPLE_POINT_PRESSURE`), false
+/// below it and without air; under an air, its cause is the surface
+/// pressure. The system records it on every surface it publishes. The
+/// references' false side is their airless bodies: none has air below
+/// the triple point (the threshold itself is tier 1's, in `system`).
+fn every_surface_says_whether_water_can_be_liquid() {
+    let mut seen = [false; 2];
+    for (_, r, placement, state, graph) in planets() {
+        let Some(surface) = &state.surface else {
+            continue;
+        };
+        let what = name(r, placement);
+        let flag = surface.water.can_be_liquid.expect(&what);
+        let air = surface.atmosphere.as_ref();
+        let liquid = air.is_some_and(|a| {
+            Pascal::from(*a.surface_pressure.value()).0 >= TRIPLE_POINT_PRESSURE.0
+        });
+        assert_eq!(*flag.value(), liquid, "{what}");
+        if let Some(a) = air {
+            assert_eq!(
+                graph.node(flag.node()).expect(&what).origin,
+                Origin::Derived {
+                    from: vec![a.surface_pressure.node()]
+                },
+                "{what}"
+            );
+        }
+        seen[usize::from(liquid)] = true;
+    }
+    assert_eq!(seen, [true, true], "both sides among the references");
 }
 
 /// The code every node of the water cycle starts with.

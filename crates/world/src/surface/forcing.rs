@@ -19,6 +19,10 @@ pub struct Forcing {
     pub young_lava: Fraction,
     /// The orbital period.
     pub year: Day,
+    /// Whether liquid water can stand at the surface
+    /// (`planet.water.can-be-liquid`): no soil and no salt without it.
+    /// A keyframe that does not publish it reads as false.
+    pub can_be_liquid: bool,
 }
 
 impl Forcing {
@@ -63,6 +67,7 @@ impl Forcing {
             // A sum of shares can pass 1 by rounding: clamp, never fail.
             young_lava: Fraction::new(young.min(1.0)).ok_or(SurfaceError::UnknownRenewal)?,
             year: *state.orbit.period.value(),
+            can_be_liquid: surface.water.can_be_liquid.is_some_and(|c| *c.value()),
         })
     }
 }

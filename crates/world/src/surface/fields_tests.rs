@@ -17,6 +17,7 @@ fn forcing(plants: bool, young: f64) -> Forcing {
         plants,
         young_lava: Fraction::new(young).unwrap(),
         year: Day(365.25),
+        can_be_liquid: true,
     }
 }
 
@@ -238,6 +239,65 @@ fn land_that_never_thaws_is_regolith() {
             .filter(|&k| land(k) && !w.cold[k])
             .all(|k| m[k] == Material::Soil.code())
     );
+}
+
+/// #1011 (study 50 § 3.7): where liquid water cannot stand at the
+/// surface (below water's triple point), the map lays no soil and no
+/// salt: the ground is regolith. A dry bowl (about 50 mm a year under a
+/// warm air) holds salt and soil when liquid water can stand.
+#[test]
+fn no_soil_or_salt_where_water_cannot_be_liquid() {
+    let grid = Grid::new(16);
+    let c = grid.point(grid.cell(0, 8, 8));
+    let n = grid.cell_count();
+    let theta: Vec<f64> = (0..n)
+        .map(|k| {
+            let p = grid.point(k);
+            (0..3)
+                .map(|a| p[a] * c[a])
+                .sum::<f64>()
+                .clamp(-1.0, 1.0)
+                .acos()
+        })
+        .collect();
+    let sea: Vec<u8> = theta.iter().map(|&t| u8::from(t > 2.5)).collect();
+    let height: Vec<f32> = theta
+        .iter()
+        .map(|&t| if t > 2.5 { -4.0 } else { t.min(4.0 - t) as f32 })
+        .collect();
+    let steps = Steps::from_fn(n, |_, _| 288.0);
+    let rain = Rain::from_fn(n, |_, _| 1.6e-6);
+    let lay = |f: &Forcing| {
+        material(
+            &layers(
+                f,
+                &climate(IceEdge::None),
+                &grid,
+                RADIUS,
+                &steps,
+                Some(&rain),
+                &height,
+                &sea,
+                &vec![0.0; n],
+            )
+            .unwrap(),
+        )
+    };
+    let wet = lay(&forcing(false, 0.0));
+    assert!(wet.contains(&Material::Soil.code()), "the land is soil");
+    assert!(wet.contains(&Material::Salt.code()), "the bowl holds salt");
+    let dry = lay(&Forcing {
+        can_be_liquid: false,
+        ..forcing(false, 0.0)
+    });
+    for k in (0..n).filter(|&k| sea[k] == 0) {
+        let expected = if [Material::Soil.code(), Material::Salt.code()].contains(&wet[k]) {
+            Material::Regolith.code()
+        } else {
+            wet[k]
+        };
+        assert_eq!(dry[k], expected, "cell {k}, {} with liquid water", wet[k]);
+    }
 }
 
 /// The first land cell that is not cold.

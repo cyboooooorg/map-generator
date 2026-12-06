@@ -105,9 +105,23 @@ use timeline::EngineVersion;
 /// water and no envelope (#985), instead of drawing it.
 /// 29: Mars's core mass fraction is 0.21 (Khan et al. 2023), not 0.24
 /// (#1008).
-/// 30 is taken by #1006 (reserved 2026-12-06, pull request #1014).
-/// 31: the shortwave's two-stream layers take PIFM's closure, and the
+/// 30: an ice world and an ice lid need a 3 km global equivalent layer
+/// of surface water instead of 0.01 Earth ocean, one test for both, and
+/// an ice lid a surface under water's melting point (#1006).
+/// 31 is unused (#989 moved to 33).
+/// 32: a planet's water publishes whether liquid water can stand at its
+/// surface, `planet.water.can-be-liquid`: its pressure is at or above
+/// water's triple point (#1011).
+/// 33 is unused (#989 moved to 38); 34 is reserved by #1018.
+/// 35: an ice world, like the ice lid, needs no liquid water at the
+/// surface and a surface under water's melting point (#1015); the class
+/// reads the surface temperature.
+/// 36: a CO₂ collapse solves its balances within 0.001 K
+/// (`COLLAPSE_BALANCE_TOLERANCE`) instead of the solver's 0.01 K, so that
+/// its root holds within the albedo's tolerance (#1023).
+/// 37 is reserved by #1018.
+/// 38: the shortwave's two-stream layers take PIFM's closure, and the
 /// albedo and the upper column's heating are lit by the sunlit
 /// hemisphere's four beams instead of diffuse light (#989, #727);
 /// `CLOUD_ALBEDO` is refit to 0.325.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(31);
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(38);

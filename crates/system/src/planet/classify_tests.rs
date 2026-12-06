@@ -5,23 +5,25 @@
 //! report of the task. The classes that need a bistable solve are tier 3
 //! (`climate::heavy_tests`), as are the two water worlds here over 5 s.
 
-use super::classify::{BodyKind, ClassView, SurfaceView, class, classify};
+use super::classify::{BodyKind, ClassView, SurfaceView, class, classify, ice_crust};
 use super::climate::fixture::{EARTH_OBLIQUITY, rotation};
 use super::codes;
 use super::draws::{Drawn, LABELS};
-use super::heat::ICY_MIN_WATER;
 use super::settled::{Settled, settled_with};
 use super::tests::{
-    CALLISTO, EARTH_CORE_MASS_FRACTION, EARTH_WATER_FRACTION, HOT_ORBIT_AU, ReferenceBody,
-    WATER_WORLD_FRACTION, jupiter_at, neptune_at, reference_trial, trial, water_world_trial,
+    CALLISTO, EARTH_CORE_MASS_FRACTION, EARTH_WATER_FRACTION, GANYMEDE_RADIUS, HOT_ORBIT_AU,
+    ReferenceBody, WATER_WORLD_FRACTION, jupiter_at, neptune_at, reference_trial, trial,
+    water_world_trial,
 };
 use crate::Trial;
 use science::classes::{
-    DENSE_AIR_BAR, HOT_GIANT_MAX_PERIOD, ICE_WORLD_MIN_OCEANS, SUPER_EARTH_MIN_RADIUS,
+    DENSE_AIR_BAR, HOT_GIANT_MAX_PERIOD, ICE_CRUST_MIN_LAYER, ICY_MIN_WATER, SUPER_EARTH_MIN_RADIUS,
 };
-use science::units::{Bar, Day, Degree, EarthMass, EarthRadius};
+use science::constants::ZERO_CELSIUS;
+use science::habitable::{LIQUID_WATER_DENSITY, OCEAN_MASS, global_equivalent_layer};
+use science::units::{Bar, Day, Degree, EarthMass, EarthRadius, Kelvin, Kilogram, Metre};
 use science::volatiles::methane_triple_pressure;
-use timeline::{Code, LiquidKind, NodeValue, PlanetClass, Seed, TectonicRegime, Trace};
+use timeline::{Code, LiquidKind, NodeValue, PlanetClass, Provenance, Seed, TectonicRegime, Trace};
 
 /// Definition: the least mass of an ice giant, 10 Earth masses
 /// (`envelope::MINI_NEPTUNE_MAX_MASS`), written out for the boundary tests.
@@ -37,6 +39,14 @@ const LONG_PERIOD: Day = Day(100.0);
 /// radii.
 const JUST_UNDER_SUPER_EARTH: f64 = 1.2499;
 
+/// Definition: the Earth oceans that make a global equivalent layer of
+/// `layer` metres on a body of `radius` (`global_equivalent_layer`
+/// inverted).
+fn oceans_for(layer: f64, radius: EarthRadius) -> f64 {
+    let r = Metre::from(radius).0;
+    layer * LIQUID_WATER_DENSITY.0 * 4.0 * std::f64::consts::PI * r * r / OCEAN_MASS.0
+}
+
 /// Definition: a surface that matches no rule of the table: dry, no
 /// runaway, thin air, a bulk without ice, plates, a small radius. Each
 /// test changes the fields of its row.
@@ -51,6 +61,8 @@ fn plain() -> SurfaceView {
         water_fraction: 0.0,
         regime: TectonicRegime::Plates,
         radius: EarthRadius(1.0),
+        // Cold, so that an ice crust reads only the water.
+        temperature: Kelvin(150.0),
     }
 }
 
@@ -158,7 +170,7 @@ fn each_rule_of_the_table() {
     // volcanic one.
     let icy = SurfaceView {
         water_fraction: ICY_MIN_WATER,
-        oceans: ICE_WORLD_MIN_OCEANS,
+        oceans: oceans_for(ICE_CRUST_MIN_LAYER.0 * 1.001, EarthRadius(1.0)),
         regime: TectonicRegime::HeatPipe,
         ..plain()
     };
@@ -180,13 +192,135 @@ fn each_rule_of_the_table() {
     };
     assert_eq!(class(&rocky(small)), Rocky);
     // An icy body with just under the surface water that makes an ice
-    // world has lost its ice to its star (#452).
+    // crust has lost its ice to its star (#452), or keeps too thin a
+    // layer for its craters to be ice's (#1006).
     let lost = SurfaceView {
         water_fraction: ICY_MIN_WATER,
-        oceans: ICE_WORLD_MIN_OCEANS * 0.99,
+        oceans: oceans_for(ICE_CRUST_MIN_LAYER.0 * 0.999, EarthRadius(1.0)),
         ..plain()
     };
     assert_eq!(class(&rocky(lost)), Rocky);
+}
+
+#[test]
+fn half_an_ocean_on_an_earth_is_too_thin_for_an_ice_crust() {
+    // 0.5 Earth ocean on an Earth-size body is a 1.37 km global layer,
+    // under the 3 km a crust needs to crater as ice (#1006); the old
+    // 0.01-ocean line made it an ice world.
+    let radius = EarthRadius(1.0);
+    let layer = global_equivalent_layer(Kilogram(0.5 * OCEAN_MASS.0), radius.into()).0;
+    assert!((layer / 1_369.0 - 1.0).abs() < 1e-3, "{layer}");
+    let thin = SurfaceView {
+        water_fraction: ICY_MIN_WATER,
+        oceans: 0.5,
+        ..plain()
+    };
+    assert!(!ice_crust(
+        thin.water_fraction,
+        thin.oceans,
+        thin.radius,
+        thin.liquid,
+        thin.temperature
+    ));
+    assert_eq!(class(&rocky(thin)), PlanetClass::Rocky);
+}
+
+#[test]
+fn a_ganymede_with_a_fifth_of_an_ocean_is_an_ice_world() {
+    // 0.2 Earth ocean over Ganymede's radius is a 3.2 km layer (the
+    // study's 16 km per ocean on Ganymede, #1006): an ice crust.
+    let layer = global_equivalent_layer(Kilogram(0.2 * OCEAN_MASS.0), GANYMEDE_RADIUS.into()).0;
+    assert!(layer > ICE_CRUST_MIN_LAYER.0, "{layer}");
+    let ganymede = SurfaceView {
+        water_fraction: ICY_MIN_WATER,
+        oceans: 0.2,
+        regime: TectonicRegime::Stagnant,
+        radius: GANYMEDE_RADIUS,
+        ..plain()
+    };
+    assert!(ice_crust(
+        ganymede.water_fraction,
+        ganymede.oceans,
+        ganymede.radius,
+        ganymede.liquid,
+        ganymede.temperature
+    ));
+    assert_eq!(class(&rocky(ganymede)), PlanetClass::IceWorld);
+    // The same water on a bulk under 5 % ices is no ice world.
+    let rocky_bulk = SurfaceView {
+        water_fraction: ICY_MIN_WATER * 0.99,
+        ..ganymede
+    };
+    assert_eq!(class(&rocky(rocky_bulk)), PlanetClass::Rocky);
+}
+
+#[test]
+fn a_steam_world_stays_a_steam_world_whatever_its_water() {
+    // Seed 44's fifth planet (#1006): 532 oceans, 59 % water, 3413 K
+    // under its steam. The steam rule comes before the ice world's.
+    let steam = SurfaceView {
+        hides_surface: true,
+        runaway: true,
+        air: Bar(2.6e5),
+        oceans: 532.0,
+        water_fraction: 0.59,
+        regime: TectonicRegime::Stagnant,
+        radius: EarthRadius(0.935),
+        temperature: Kelvin(3_413.0),
+        ..plain()
+    };
+    let crust = |view: &SurfaceView| {
+        ice_crust(
+            view.water_fraction,
+            view.oceans,
+            view.radius,
+            view.liquid,
+            view.temperature,
+        )
+    };
+    // Its hot column is no crust (the old lid, blind to the temperature,
+    // gave it one); cold, the same water would be, and the steam rule
+    // still wins; at water's melting point it no longer is.
+    assert!(!crust(&steam));
+    let cold = SurfaceView {
+        temperature: Kelvin(100.0),
+        ..steam
+    };
+    assert!(crust(&cold));
+    assert_eq!(class(&rocky(cold)), PlanetClass::SteamWorld);
+    let melting = SurfaceView {
+        temperature: Kelvin(ZERO_CELSIUS),
+        ..steam
+    };
+    assert!(!crust(&melting));
+    assert_eq!(class(&rocky(steam)), PlanetClass::SteamWorld);
+}
+
+#[test]
+fn a_crust_of_water_is_no_ice_world_when_warm_or_liquid() {
+    // #1015: the class reads the ice lid's test, so they cannot diverge.
+    // A Ganymede's crust water, cold and dry, is an ice world.
+    let icy = SurfaceView {
+        water_fraction: ICY_MIN_WATER,
+        oceans: 0.2,
+        regime: TectonicRegime::Stagnant,
+        radius: GANYMEDE_RADIUS,
+        ..plain()
+    };
+    assert_eq!(class(&rocky(icy)), PlanetClass::IceWorld);
+    // At water's melting point, without liquid, its water is no crust.
+    let warm = SurfaceView {
+        temperature: Kelvin(ZERO_CELSIUS),
+        ..icy
+    };
+    assert_eq!(class(&rocky(warm)), PlanetClass::Rocky);
+    // Under liquid water held in its basins, it is no crust either.
+    let wet = SurfaceView {
+        liquid: Some(LiquidKind::Water),
+        temperature: Kelvin(260.0),
+        ..icy
+    };
+    assert_eq!(class(&rocky(wet)), PlanetClass::Rocky);
 }
 
 /// The class of the trial `t` of composition `d`, settled with a
@@ -232,6 +366,23 @@ fn the_solar_system_classifies_as_itself() {
         climate.atmosphere.partial[&timeline::Gas::Ch4].value().0,
         0.0
     );
+    // At water's melting point the same Callisto is neither an ice world
+    // nor an ice lid: the class and the terrain read the same climate
+    // (#1015).
+    let mut warm = settled.clone();
+    let melting = trace
+        .leaf(
+            Code::of("test.melting"),
+            Kelvin(ZERO_CELSIUS),
+            Provenance::Input,
+        )
+        .unwrap();
+    warm.climate.as_mut().unwrap().global.surface_temperature = melting;
+    let class = classify(&warm.bare.trial, &warm, &mut trace).unwrap();
+    assert_ne!(*class.value(), IceWorld);
+    let climate = warm.climate.as_ref().unwrap();
+    let terrain = super::terrain::terrain(&warm.bare, climate, &mut trace).unwrap();
+    assert_ne!(*terrain.units[0].renewal.value(), timeline::Renewal::IceLid);
     // The giants, on their trial.
     let mut trace = Trace::new();
     let (t, d) = jupiter_at(&mut trace, 5.2);
@@ -375,8 +526,9 @@ fn a_planet_that_lost_its_water_is_not_an_ice_world() {
     let (t, d) = water_world_trial(&mut trace, 0.22, EARTH_CORE_MASS_FRACTION, 0.37, 0.6);
     let (class, settled) = class_of(&mut trace, &t, &d, EARTH_OBLIQUITY);
     let water = &settled.bare.surface.as_ref().unwrap().water;
-    let oceans = water.inventory.value().0 / science::habitable::OCEAN_MASS.0;
-    assert!(oceans < ICE_WORLD_MIN_OCEANS, "{oceans}");
+    let radius = *settled.bare.body.bulk().radius.value();
+    let layer = global_equivalent_layer(*water.inventory.value(), radius.into());
+    assert!(layer.0 < ICE_CRUST_MIN_LAYER.0, "{layer:?}");
     assert_ne!(class, PlanetClass::IceWorld);
 }
 

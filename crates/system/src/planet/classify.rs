@@ -14,20 +14,44 @@
 
 use super::envelope::MINI_NEPTUNE_MAX_MASS;
 use super::enveloped::Body;
-use super::heat::ICY_MIN_WATER;
 use super::interior::InteriorError;
 use super::settled::Settled;
 use crate::Trial;
 use science::classes::{
-    DENSE_AIR_BAR, HOT_GIANT_MAX_PERIOD, ICE_WORLD_MIN_OCEANS, SUPER_EARTH_MIN_RADIUS,
-    basin_capacity_oceans,
+    DENSE_AIR_BAR, HOT_GIANT_MAX_PERIOD, ICE_CRUST_MIN_LAYER, ICY_MIN_WATER,
+    SUPER_EARTH_MIN_RADIUS, basin_capacity_oceans,
 };
-use science::habitable::OCEAN_MASS;
-use science::units::{Bar, Day, EarthMass, EarthRadius};
+use science::constants::ZERO_CELSIUS;
+use science::habitable::{OCEAN_MASS, global_equivalent_layer};
+use science::units::{Bar, Day, EarthMass, EarthRadius, Kelvin, Kilogram};
 use science::volatiles::methane_triple_pressure;
 use timeline::{Code, LiquidKind, NodeId, PlanetClass, TectonicRegime, Trace, Traced};
 
 use super::codes;
+
+/// Whether a body's crust is ice: at least [`ICY_MIN_WATER`] of its mass
+/// in water and ices, at least [`ICE_CRUST_MIN_LAYER`] of global
+/// equivalent layer in the `oceans` (Earth oceans, the inventory over
+/// `OCEAN_MASS`) kept at the surface of a body of `radius`, no liquid
+/// water at the surface (`liquid`), and a mean surface `temperature`
+/// under water's melting point, 273.152 519 K at one atmosphere
+/// (IAPWS R10-06(2009), section 1), [`ZERO_CELSIUS`] to 3 mK: a steam
+/// world's or a warm body's water is no crust (#1006). The one test of
+/// the ice world class and of the terrain's ice lid, so that they cannot
+/// diverge (#1015).
+pub(crate) fn ice_crust(
+    water_fraction: f64,
+    oceans: f64,
+    radius: EarthRadius,
+    liquid: Option<LiquidKind>,
+    temperature: Kelvin,
+) -> bool {
+    let water = Kilogram(oceans * OCEAN_MASS.0);
+    water_fraction >= ICY_MIN_WATER
+        && global_equivalent_layer(water, radius.into()).0 >= ICE_CRUST_MIN_LAYER.0
+        && liquid != Some(LiquidKind::Water)
+        && temperature.0 < ZERO_CELSIUS
+}
 
 /// The kind of body the chain built (legacy read the envelope share and
 /// the mass instead; the chain already decides them, study 27).
@@ -72,6 +96,8 @@ pub(crate) struct SurfaceView {
     pub water_fraction: f64,
     pub regime: TectonicRegime,
     pub radius: EarthRadius,
+    /// The final climate's mean surface temperature.
+    pub temperature: Kelvin,
 }
 
 /// A value a rule read, to give [`classify`] the nodes of the rules up to
@@ -89,6 +115,7 @@ enum Read {
     WaterFraction,
     Regime,
     Radius,
+    Temperature,
 }
 
 /// The class of `view`: the first rule that holds wins. "At least" and
@@ -105,8 +132,9 @@ enum Read {
 ///    (runaway, air over [`DENSE_AIR_BAR`]), a hydrocarbon world
 ///    (hydrocarbons, air over methane's triple point), an ocean world
 ///    (water, oceans over the basins' capacity);
-/// 4. an ice world: [`ICY_MIN_WATER`] of water and ices and
-///    [`ICE_WORLD_MIN_OCEANS`] kept;
+/// 4. an ice world: an ice crust ([`ice_crust`]: [`ICY_MIN_WATER`] of
+///    water and ices, [`ICE_CRUST_MIN_LAYER`] of surface water, no liquid
+///    water and a surface under water's melting point);
 /// 5. a volcanic world: the heat-pipe regime;
 /// 6. a super-Earth from [`SUPER_EARTH_MIN_RADIUS`], rocky below.
 #[cfg(test)]
@@ -179,8 +207,14 @@ fn surface_class(s: &SurfaceView, reads: &mut Vec<Read>) -> PlanetClass {
     }
     reads.push(Read::WaterFraction);
     if s.water_fraction >= ICY_MIN_WATER {
-        reads.push(Read::Oceans);
-        if s.oceans >= ICE_WORLD_MIN_OCEANS {
+        reads.extend([Read::Oceans, Read::Radius, Read::Temperature]);
+        if ice_crust(
+            s.water_fraction,
+            s.oceans,
+            s.radius,
+            s.liquid,
+            s.temperature,
+        ) {
             return PlanetClass::IceWorld;
         }
     }
@@ -228,6 +262,7 @@ pub(crate) fn classify(
             water_fraction: settled.bare.drawn.water_fraction.value().get(),
             regime: *ground.regime.value(),
             radius: *bulk.radius.value(),
+            temperature: *climate.global.surface_temperature.value(),
         });
     let view = ClassView {
         kind,
@@ -269,6 +304,11 @@ pub(crate) fn classify(
                 .map(|s| s.regime.node())
                 .collect(),
             Read::Radius => vec![bulk.radius.node()],
+            Read::Temperature => settled
+                .climate
+                .iter()
+                .map(|c| c.global.surface_temperature.node())
+                .collect(),
         };
         for node in nodes {
             if !from.contains(&node) {

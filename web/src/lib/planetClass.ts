@@ -22,7 +22,7 @@ export const isGiantType = (type: string): boolean => GIANT_CLASSES.has(type);
 export const cloudDeckOf = (meta: Pick<WorldMetadata, 'giant' | 'cloud_deck'> | null | undefined): GiantInfo | null =>
   meta?.giant ?? meta?.cloud_deck ?? null;
 
-/** Earth oceans kept at the surface from which a body counts as holding ice (`ICE_WORLD_MIN_OCEANS`, classify.rs). */
+/** Earth oceans kept at the surface from which a body counts as holding ice: legacy's `ICE_WORLD_MIN_OCEANS` (calibration, #452), not the engine's ice world, which needs a 3 km global layer since #1006. */
 export const ICE_WORLD_MIN_OCEANS = 0.01;
 
 /** Freezing point of water, K. */
