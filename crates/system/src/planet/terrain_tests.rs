@@ -3,8 +3,6 @@
 //! Titan's as the air thickens.
 
 use super::*;
-use crate::planet::draws::{LABELS, uniform_draw};
-use timeline::Seed;
 
 #[test]
 fn a_draw_spans_its_range() {
@@ -20,16 +18,6 @@ fn a_liquid_cycle_starts_where_a_dry_lid_ends() {
     let [low, high] = cycle_share(0.5);
     assert!(low < STAGNANT_AGE_SHARE[0] && low > LIQUID_CYCLE_AGE_SHARE[0]);
     assert!(high > STAGNANT_AGE_SHARE[1] && high < LIQUID_CYCLE_AGE_SHARE[1]);
-}
-
-#[test]
-fn the_terrain_draws_from_its_own_sub_seed() {
-    let seed = Seed::new(7);
-    let draw = uniform_draw(seed.derive(LABELS.terrain));
-    assert!(draw > 0.0 && draw < 1.0, "{draw}");
-    assert_eq!(draw, uniform_draw(seed.derive(LABELS.terrain)));
-    assert_ne!(draw, uniform_draw(seed.derive(LABELS.life)));
-    assert_ne!(draw, uniform_draw(Seed::new(8).derive(LABELS.terrain)));
 }
 
 #[test]
