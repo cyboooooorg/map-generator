@@ -800,7 +800,7 @@ more are flooded flat at a date of that window and darkened.
   on an Earth, so mantle plates do not reach the surface; mobile ice
   tectonics, Europa's (Kattenhorn & Prockter 2014, *Nature Geoscience*
   7, 762, doi:10.1038/ngeo2245), is the ice shell's, driven by the heat
-  flux the law reads. Until engine 38 only a stagnant lid read the ice
+  flux the law reads. Before engine 39 only a stagnant lid read the ice
   crust: an ice world over plates kept the ocean floor's 64.2 Myr.
   Ganymede's two terrains are two units (the tidal episode below);
   Enceladus's young south pole (its model's tides give it a quarter of the
