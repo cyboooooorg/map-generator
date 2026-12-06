@@ -24,7 +24,10 @@ Each rule reads what the map already has: the height, the temperature
 and the precipitation of twelve season steps, and the planet's state.
 Snow piles up when the air is below freezing and melts with the square
 of the warmth (Bartolini et al. 2011). Airless or dry worlds are covered
-in regolith, the rubble that impacts make of fresh rock (Bart 2025).
+in regolith, the rubble that impacts make of fresh rock (Bart 2025), and
+so is land too cold for liquid water to weather it: soil needs liquid
+water (Levy 2021), which the map reads as one season step above 0 °C,
+a calibration.
 Salt lies in closed basins where the lake dries up. Plants stop where it
 is too cold (the Arctic vegetation map of Walker et al. 2005) or too dry
 (a law fitted by the project on satellite land cover, since no published
@@ -262,6 +265,18 @@ paper), on hillslopes of more than about 35° in southern California
 (Neely, DiBiase et al., preprint), measured over square kilometres, far
 below the map's cells.
 
+What turns rubble into soil is liquid water. In the McMurdo Dry Valleys
+"the presence of liquid water is considered to be a primary limiting
+resource in biological and geochemical processes", and soil moisture
+"controls geological and physical processes such as chemical
+weathering" (Levy 2021, p. 533); there "only during the short summer do
+the air and ground temperatures rise above 0 °C" (Hopkins et al.
+2006). The word is a matter of definition, not of a measured line:
+Certini et al. (2020) call the altered sediment of Mars soil, while the
+planetary usage, and legacy, call it regolith. No source gives the
+amount of liquid water, the number of thawed days or the age that makes
+regolith into soil.
+
 ### Salt in closed basins
 
 Where a basin has no outlet to the sea, its water leaves only by
@@ -485,6 +500,8 @@ found for how much land the early crusts covered.
   snowfall per m² on Mars was found.
 - **When bare rock turns to regolith.** No age below which bare rock
   dominates was found, on any body.
+- **How much liquid water makes soil.** No amount of water, number of
+  thawed days or age was found that turns regolith into soil.
 - **How much of a closed basin is salt.** No global area of playas;
   one basin's α.
 - **Whether other life follows Earth's limits.** Both vegetation limits
@@ -542,6 +559,15 @@ published value was found; its `Calibration:` doc comment points here
    equation, Eagleson. Not found: a global law of cover against
    aridity.
 
+7. **Soil at a season step's mean** (`world::surface::layers`, #992).
+   Soil needs one season step whose mean is above 0 °C (the melting
+   point, a definition); taking it on the step's mean rather than on
+   warm days is chosen. Searched: Levy 2021, Hopkins et al. 2006,
+   Tamppari et al. (University Valley, below 0 °C all year, has soil),
+   Amundson et al. 2008 and Certini et al. 2020 (abstracts). Not found:
+   an amount of liquid water, a number of thawed days or an age that
+   turns regolith into soil.
+
 The melt rate, c = 0.22 mm °C⁻² day⁻¹ (`science::surface::MELT_RATE`),
 is not in this list: it is a published value, the regional calibration
 of Bartolini et al. (2011) over 39 basins, chosen by the user on
@@ -555,7 +581,7 @@ The rules W4b (#862) implements, decided on 2026-12-02 to 2026-12-05
 (study 50, § 8; the edge rule of $\eta$ in "Plants against drought" is
 the main session's choice, the edge value of the limit the user's).
 The map stores four fields, laid by `world::surface::layers` (world
-engine 12):
+engine 13):
 
 | Field | Code | Values | Stored |
 | --- | --- | --- | --- |
@@ -617,7 +643,9 @@ The map stores one material per cell, the dominant one:
   too;
 - **regolith** on a body with no atmosphere, or an atmosphere without a
   water cycle (a world whose only liquid cycle is another liquid's, as
-  a methane one, gets regolith too);
+  a methane one, gets regolith too), and under a water cycle on land
+  whose every season step is at or below 0 °C (its summer warmth index is 0,
+  world engine 13);
 - **salt** in closed basins: the basins are found by priority-flood
   filling of the height grid with the sea as sink (Barnes et al. 2014).
   A basin whose evaporation is no more than its rain ($E \le P$)
@@ -631,7 +659,11 @@ The map stores one material per cell, the dominant one:
   [Plants against drought](#plants-against-drought) (the vegetation's,
   the same annual value per cell) averaged over the basin by area, and
   P the basin's mean precipitation;
-- **soil** on the rest of the land of a world with a water cycle.
+- **soil** on the rest of the land of a world with a water cycle: land
+  with at least one season step above 0 °C, where liquid water can
+  weather the ground. It reads the summer warmth index the vegetation
+  reads, so the cold limit of the plants is 0 wherever the ground is
+  regolith.
 
 Ice has the first claim, then salt, then rock; a world with no water
 cycle has neither salt nor snow, and its ice is the land inside the
@@ -702,6 +734,12 @@ nothing changes.
   few tens of bars the gases are dense and the dilute-gas viscosity and
   diffusivity no longer hold. The table uses the laws there as they
   are.
+- **Soil at the monthly mean.** Soil needs one season step whose mean
+  is above 0 °C, a calibration: a cell whose monthly mean stays below
+  0 °C can still thaw on warm days (Hopkins et al. 2006), and University
+  Valley, below 0 °C all year, "shows soil pedogenesis" by thin films
+  of water (Tamppari et al., a conference abstract). Such cells are
+  regolith on the map.
 - **Earth's present.** $f_w$ is fitted on today's vegetation, under
   1970-2000 climate normals, with some farmland left in.
 
@@ -754,9 +792,23 @@ each seed, without asserting it: the law is Earth's, for air fed by an
 ocean. A supply limit on land evaporation (#824) would lower the
 snowfall of the dry seeds 2 to 5 times; it is left to its own issue.
 
+The land those bodies keep free of ice was soil on every seed until
+world engine 13. It is now regolith where no season step is above 0 °C.
+With their composition pinned (#985, system engine 28), the twelve seeds
+have regolith on 74 to 100 % of their land and soil on 2.1 % at most
+(seed 9); before #985, seeds 2 and 6 kept soil on about 31 % and 60 %
+(study 50 § 3.4). Legacy has no soil there either: DustPlain and
+RockyWaste on 62 to 91 % of the land, Mountain on the rest. The tier-3
+census `the_mars_like_material_census` prints each seed's shares of ice,
+soil, regolith, rock and salt.
+
 ## Sources
 
 - [Wiki study 50: surface layers of the map](https://github.com/cyboooooorg/map-generator/wiki/50-surface-layers).
+- Amundson, R., et al. (2008). "On the in situ aqueous alteration of
+  soils on Mars". *Geochimica et Cosmochimica Acta* 72, 3845.
+  [USGS record](https://www.usgs.gov/publications/situ-aqueous-alteration-soils-mars).
+  Abstract only.
 - Aschonitis, V., et al. (2022). *Earth System Science Data* 14, 163.
   [Article](https://essd.copernicus.org/articles/14/163/2022/essd-14-163-2022.html).
 - Bamber, J. L., et al. (2018), as cited on a page of Cambridge Core.
@@ -777,6 +829,10 @@ snowfall of the dry seeds 2 to 5 times; it is left to its own issue.
   [doi:10.5281/zenodo.3939050](https://doi.org/10.5281/zenodo.3939050).
 - Burgess, D. R. (2024). NIST Technical Note 2279.
   [doi:10.6028/NIST.TN.2279](https://doi.org/10.6028/NIST.TN.2279).
+- Certini, G., et al. (2020). "Disambiguating the soils of Mars".
+  *Planetary and Space Science* 186, 104922.
+  [doi:10.1016/j.pss.2020.104922](https://doi.org/10.1016/j.pss.2020.104922).
+  Abstract only.
 - Chittenden, J. D., et al. (2008). *Icarus* 196, 477.
 - Dixon, J. L., von Blanckenburg, F. (2012). *Comptes Rendus
   Geoscience* 344, 597.
@@ -799,6 +855,8 @@ snowfall of the dry seeds 2 to 5 times; it is left to its own issue.
   & Engineering Chemistry* 58(5), 18.
 - Hellmann, R. (2019). *Fluid Phase Equilibria* 485, 251.
   [doi:10.1016/j.fluid.2018.11.033](https://doi.org/10.1016/j.fluid.2018.11.033).
+- Hopkins, D. W., et al. (2006). *Proceedings of the Royal Society B*
+  273, 2687. [PMC1635502](https://pmc.ncbi.nlm.nih.gov/articles/PMC1635502).
 - Huybers, K., Rupper, S., Roe, G. H. (2015). *Climate Dynamics*.
   [PDF](https://earthweb.ess.washington.edu/roe/GerardWeb/Publications_files/HuybersRupperRoe_Lakes_ClimDyn15.pdf).
 - Ingersoll, A. P. (1970). *Science* 168, 972.
@@ -819,6 +877,8 @@ snowfall of the dry seeds 2 to 5 times; it is left to its own issue.
 - Lemmon, E. W., Jacobsen, R. T. (2004). *International Journal of
   Thermophysics* 25, 21.
   [doi:10.1023/B:IJOT.0000022327.04529.f3](https://doi.org/10.1023/B:IJOT.0000022327.04529.f3).
+- Levy, J. (2021). *Antarctic Science* 33, 533.
+  [doi:10.1017/S0954102021000341](https://doi.org/10.1017/S0954102021000341).
 - Loeb, N. G., et al. (2018). *Journal of Climate* 31, 895.
   [doi:10.1175/JCLI-D-17-0208.1](https://doi.org/10.1175/JCLI-D-17-0208.1).
   Data: CERES EBAF-TOA Ed4.2.1,
@@ -866,6 +926,10 @@ snowfall of the dry seeds 2 to 5 times; it is left to its own issue.
 - Strother, P. K., et al. (2011). *Nature* 473, 505.
   [doi:10.1038/nature09943](https://doi.org/10.1038/nature09943).
 - Svehla, R. A. (1962). NASA Technical Report R-132.
+- Tamppari, L. K., et al. McMurdo Dry Valleys, Antarctica – A Mars
+  Phoenix Mission Analog. Lunar and Planetary Science Conference
+  abstract, not peer reviewed.
+  [NSF PAR](https://par.nsf.gov/servlets/purl/10322589).
 - Thornthwaite, C. W. (1948). *Geographical Review* 38, 55.
   [doi:10.2307/210739](https://doi.org/10.2307/210739); not read.
 - Thornthwaite, C. W., Mather, J. R. (1957). *Publications in

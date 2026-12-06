@@ -160,7 +160,9 @@ fn year(
 ///
 /// Without `rain` (no water cycle) there is no snow season, no
 /// vegetation and no salt: the ice is the land inside the climate's ice
-/// edge, and the rest is regolith or young rock. The vegetation needs
+/// edge, and the rest is regolith or young rock. Under `rain`, the land
+/// left is soil where one step's mean is above 0 °C (its summer warmth
+/// index is above 0) and regolith where none is. The vegetation needs
 /// the rain and `forcing.plants`.
 ///
 /// # Errors
@@ -254,10 +256,13 @@ pub fn layers(
         .map(|k| sea[k] == 0 && !ice[k] && !salty[k])
         .collect();
     let bare = rock(grid, radius, cones, height, &candidates, forcing.young_lava);
-    let ground = if rain.is_some() {
-        Material::Soil
-    } else {
-        Material::Regolith
+    // Calibration: soil where liquid water can weather the ground, read
+    // as a season step's mean above 0 °C (SWI > 0), not as warm days;
+    // regolith elsewhere (study 50 § 3.4 and § 6, #992;
+    // docs/science/surface-layers.md, "Calibrations").
+    let ground = |k: usize| match &years[k] {
+        Some(y) if y.swi > 0.0 => Material::Soil,
+        _ => Material::Regolith,
     };
     let material: Vec<u8> = (0..n)
         .map(|k| match () {
@@ -265,7 +270,7 @@ pub fn layers(
             () if ice[k] => Material::Ice.code(),
             () if salty[k] => Material::Salt.code(),
             () if bare[k] => Material::Rock.code(),
-            () => ground.code(),
+            () => ground(k).code(),
         })
         .collect();
 
