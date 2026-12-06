@@ -40,7 +40,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use hitran::{Line, PartitionSum, T_REF, parse_line, strength_at};
-use kdist::{G, reduce};
+use kdist::reduce;
 use lbl::{Cutoff, Pedestal, Shape, bin_spectrum};
 use table::{Header, Set, encode};
 
@@ -470,7 +470,7 @@ fn job(gas: &Gas, set: Set, header: &Header, p_bar: f64, t_k: f64) -> Vec<u16> {
         pedestal: gas.pedestal,
     };
     let to_mass = 1e-4 * AVOGADRO / gas.molar_kg;
-    let mut codes = Vec::with_capacity(header.bins * G);
+    let mut codes = Vec::with_capacity(header.bins * header.g_points());
     for b in 0..header.bins {
         let (lo, hi) = header.bin(b);
         let first = lines.partition_point(|l| l.centre < lo - CUTOFF_CM);
@@ -481,7 +481,7 @@ fn job(gas: &Gas, set: Set, header: &Header, p_bar: f64, t_k: f64) -> Vec<u16> {
         } else {
             bin_spectrum(near, lo, hi, cutoff, MAX_SAMPLES)
         };
-        let g = reduce(&mut k);
+        let g = reduce(&mut k, header.bounds());
         codes.extend(g.iter().map(|k| encode(k * to_mass)));
     }
     codes

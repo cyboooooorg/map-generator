@@ -20,7 +20,8 @@
 //! 0 is a coefficient under `exp(ln_k0)`, taken as zero.
 //!
 //! The shortwave table (`shortwave.bin`, [`SHORTWAVE_MAGIC`]) has bins of
-//! uneven width, the bands of the albedo's stellar spectrum: its bin
+//! uneven width, the bands of the albedo's stellar spectrum, and ten
+//! g-points ([`SHORTWAVE_BOUNDS`]) where the longwave has eight: its bin
 //! width field is replaced by the `bins + 1` edges (cm⁻¹, ascending), and
 //! MT_CKD's water continuum follows the CO₂ continuum, per bin its self
 //! coefficient at 296 K, the self exponent and the foreign coefficient at
@@ -31,7 +32,7 @@
 //! absorption coefficient at each temperature, cm⁵/molecule²
 //! (pairs × bins × temperatures × f64).
 
-use crate::kdist::{BOUNDS, G};
+use crate::kdist::{BOUNDS, SHORTWAVE_BOUNDS};
 
 /// File signature of the longwave table: `MGOPACK2` held the first four
 /// sets of [`SETS`], `MGOPACK3` adds methane's two, ozone's and N₂O's
@@ -214,10 +215,27 @@ impl Header {
         }
     }
 
+    /// The edges of the table's g-intervals: [`SHORTWAVE_BOUNDS`] for
+    /// uneven bins (the shortwave table), [`BOUNDS`] for even ones.
+    pub fn bounds(&self) -> &'static [f64] {
+        if self.edges_cm.is_some() {
+            &SHORTWAVE_BOUNDS
+        } else {
+            &BOUNDS
+        }
+    }
+
+    /// Number of g-points per bin.
+    pub fn g_points(&self) -> usize {
+        self.bounds().len() - 1
+    }
+
     /// Index of the codes of `(set, pressure, temperature)`, whose
-    /// `bins × G` codes follow in bin-major order.
+    /// `bins × g-points` codes follow in bin-major order.
     pub fn offset(&self, set: usize, p: usize, t: usize) -> usize {
-        ((set * self.pressures_bar.len() + p) * self.temperatures_k.len() + t) * self.bins * G
+        ((set * self.pressures_bar.len() + p) * self.temperatures_k.len() + t)
+            * self.bins
+            * self.g_points()
     }
 
     /// Number of codes.
@@ -238,7 +256,7 @@ pub fn write(header: &Header, codes: &[u16]) -> Vec<u8> {
     out.extend_from_slice(if shortwave { SHORTWAVE_MAGIC } else { MAGIC });
     for n in [
         header.bins,
-        G,
+        header.g_points(),
         header.pressures_bar.len(),
         header.temperatures_k.len(),
         header.sets().len(),
@@ -253,7 +271,7 @@ pub fn write(header: &Header, codes: &[u16]) -> Vec<u8> {
         }
         None => float(header.bin_width_cm),
     }
-    BOUNDS.iter().for_each(|&b| float(b));
+    header.bounds().iter().for_each(|&b| float(b));
     header.pressures_bar.iter().for_each(|&p| float(p.ln()));
     header.temperatures_k.iter().for_each(|&t| float(t));
     float(LN_K0);
@@ -315,7 +333,12 @@ pub fn read(bytes: &[u8]) -> Option<(Header, Vec<u16>)> {
     } else {
         SETS.len()
     };
-    if g != G || sets != expected {
+    let expected_g = if shortwave {
+        SHORTWAVE_BOUNDS.len()
+    } else {
+        BOUNDS.len()
+    } - 1;
+    if g != expected_g || sets != expected {
         return None;
     }
     let mut float = || -> Option<f64> { Some(f64::from_le_bytes(take(8)?.try_into().ok()?)) };
@@ -325,7 +348,7 @@ pub fn read(bytes: &[u8]) -> Option<(Header, Vec<u16>)> {
     } else {
         (float()?, None)
     };
-    for _ in 0..=G {
+    for _ in 0..=g {
         float()?;
     }
     let pressures_bar = (0..n_p)
