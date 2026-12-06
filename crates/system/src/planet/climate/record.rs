@@ -673,7 +673,7 @@ pub(crate) fn zonal(
         ],
     )?;
     // The co-albedos on either side of the edge have no node of their
-    // own: they are the albedo's, under no ice and under full ice.
+    // own: they are the albedo's, under no ice and under pure ice.
     let mut from = vec![
         temperature,
         diffusion.node(),
@@ -682,23 +682,39 @@ pub(crate) fn zonal(
         causes.obliquity,
     ];
     from.extend(&causes.fluxes);
-    let edge = match inputs.extent.edge {
+    let edge = |edge: Edge| match edge {
         Edge::None => IceEdge::None,
         Edge::Cap(x) => IceEdge::Cap { x },
         Edge::Belt(x) => IceEdge::Belt { x },
         Edge::Global => IceEdge::Global,
     };
-    let ice_edge = trace.record(Code::of(codes::ZONAL_ICE_EDGE), edge, &from)?;
+    // The sheets are the balance's extent as far as the water reaches;
+    // the line is where the profile under them crosses the ice line
+    // (`Annual::ice`, #1018).
+    let mut sheet_from = from.clone();
+    sheet_from.extend([causes.water, causes.radius]);
+    let ice_sheet_edge = trace.record(
+        Code::of(codes::ZONAL_ICE_SHEET_EDGE),
+        edge(inputs.extent.edge),
+        &sheet_from,
+    )?;
+    let mut line_from = from.clone();
+    line_from.push(ice_sheet_edge.node());
+    let ice_edge = trace.record(
+        Code::of(codes::ZONAL_ICE_EDGE),
+        edge(inputs.line),
+        &line_from,
+    )?;
     let ice_share = trace.record(
         Code::of(codes::ZONAL_ICE_SHARE),
         inputs.extent.share,
-        &[ice_edge.node(), causes.water, causes.radius],
+        &[ice_sheet_edge.node()],
     )?;
     let mut from = vec![
         temperature,
         diffusion.node(),
         slope.node(),
-        ice_edge.node(),
+        ice_sheet_edge.node(),
         causes.rotation_period,
         causes.obliquity,
     ];
@@ -722,7 +738,11 @@ pub(crate) fn zonal(
         (Some(cycle), Some((efficiency, available, x0))) => Some(water_nodes(
             &cycle,
             (efficiency, available, x0),
-            (inputs, profile.node(), ice_edge.node()),
+            (
+                inputs,
+                profile.node(),
+                (ice_edge.node(), ice_sheet_edge.node()),
+            ),
             climate,
             causes,
             trace,
@@ -731,6 +751,7 @@ pub(crate) fn zonal(
     };
     Ok(ZonalClimate {
         ice_edge,
+        ice_sheet_edge,
         ice_share,
         profile,
         water,
@@ -754,7 +775,7 @@ pub(crate) fn zonal(
 fn water_nodes(
     cycle: &WaterCycle,
     (efficiency, available, x0): (f64, f64, f64),
-    (inputs, profile, ice_edge): (&ZonalInputs, NodeId, NodeId),
+    (inputs, profile, (ice_edge, sheets)): (&ZonalInputs, NodeId, (NodeId, NodeId)),
     climate: &Climate,
     causes: &ZonalCauses,
     trace: &mut Trace,
@@ -800,9 +821,9 @@ fn water_nodes(
         &[profile],
     )?;
     // The light is the shortwave re-run at the settled temperature, air
-    // and ice, not the published albedo (the fixed point's).
+    // and ice sheets, not the published albedo (the fixed point's).
     let temperature = climate.global.surface_temperature.node();
-    let mut from = vec![temperature, pressure, ice_edge];
+    let mut from = vec![temperature, pressure, sheets];
     from.extend(dry_gas_nodes(climate));
     from.extend(&causes.fluxes);
     let light = trace.record(

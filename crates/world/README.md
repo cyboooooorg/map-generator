@@ -126,8 +126,8 @@ The laws and the departures are in
 
 `climate::Forcing::read(state)` reads the physical forcings of a keyframe
 that the map's temperature needs: the zonal seasonal profile
-(`Surface.zonal`, 36 bands, 12 steps, land and sea), the ice edge the
-albedo used and the surface lapse rate `Gamma_s`
+(`Surface.zonal`, 36 bands, 12 steps, land and sea), the ice line and
+the ice sheets' edge (#1018) and the surface lapse rate `Gamma_s`
 (`science::energy_balance::spatial`). It also carries the published water
 cycle (`water`, none when the keyframe publishes none), the air's gas
 weights, the surface pressure and gravity, which the precipitation reads.
@@ -182,7 +182,7 @@ rest:
 | `climate.temperature.mean` | Mean of the twelve steps, K, `u16` over 20 to 4300 K |
 | `climate.temperature.warmest` | Warmest step, K |
 | `climate.temperature.coldest` | Coldest step, K |
-| `climate.sea-ice` | 1 on a sea cell inside the ice edge, `u8` |
+| `climate.sea-ice` | 1 on a sea cell inside the profile's ice line (`ice_edge`), `u8` |
 | `climate.precipitation.mean` | Mean of the twelve steps, kg m⁻² s⁻¹, `u16` over 0 to 9300 mm in 31 days |
 | `climate.precipitation.wettest` | Wettest step, kg m⁻² s⁻¹ |
 | `climate.precipitation.driest` | Driest step, kg m⁻² s⁻¹ |
@@ -245,8 +245,8 @@ not ice. It stores four fields:
 The snow season and the vegetation need a water cycle (the vegetation
 also plants); with one, the material is ice, salt, rock, then soil
 where a step's mean is above 0 °C and water can be liquid (salt too),
-regolith elsewhere; without one, ice inside the ice edge, then rock or
-regolith. A body with no zonal climate stores the liquid only.
+regolith elsewhere; without one, ice inside the ice sheets' edge (#1018),
+then rock or regolith. A body with no zonal climate stores the liquid only.
 The vegetation's aridity reads the potential evaporation
 `science::surface::potential_mm`, the climate engine's `η A / L` under
 its bulk limit (the water cycle's `min`) at the cell's step

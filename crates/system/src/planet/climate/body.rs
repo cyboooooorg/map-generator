@@ -18,7 +18,7 @@ use science::balance::{
 use science::balance::{LEAST_EMISSIVITY, skin};
 use science::balance::{Point, regula_falsi_over};
 use science::constants::STEFAN_BOLTZMANN;
-use science::energy_balance::annual::{Annual, Edge, IceExtent};
+use science::energy_balance::annual::{Annual, AnnualIce, Edge, IceExtent};
 use science::energy_balance::diffusion::diffusion;
 use science::energy_balance::insolation::AnnualInsolation;
 use science::energy_balance::seasonal::Columns;
@@ -34,7 +34,7 @@ use science::radiation::upper::UpperProfile;
 use science::radiation::veils::sulphuric_deck;
 use science::surface::{
     ICE_COVERED_TEMPERATURE, ICE_FREE_TEMPERATURE, ICE_LINE_TEMPERATURE, Ice, condensables,
-    condense, cover, frost, frost_emissivity, ground_albedo,
+    condense, cover, frost, frost_emissivity, ground_albedo, ice_reach,
 };
 use science::units::{
     Bar, Fraction, Kelvin, Kilogram, Radian, WattPerSquareMetre, WattPerSquareMetreKelvin,
@@ -55,7 +55,8 @@ const SLOPE_STEP: Kelvin = Kelvin(1.0);
 const MOST_DOUBLINGS: usize = 30;
 
 /// The planet's own ice thresholds ([`ClimateBody::thresholds`]): the
-/// lowest mean with partial ice, under which it is white, and the
+/// lowest mean with partial ice, under which it is white (as far as its
+/// water reaches), and the
 /// highest mean with ice, over which it keeps none, each the turning
 /// point of the branch of edges taken with the slope and the co-albedos
 /// at that turning point; whether both root searches settled. The tests
@@ -105,9 +106,14 @@ pub(crate) struct ZonalInputs {
     /// The annual energy balance: `Q`, `B`, `D` and the co-albedos.
     pub annual: Annual,
     /// The ice its albedo read at the mean: none on a body that lays no
-    /// ice, the extent on its branch capped by its water's reach
-    /// otherwise. The seasonal profile is solved under it.
+    /// ice, its sheets otherwise, the extent on its branch as far as its
+    /// water reaches at the coldest end ([`Annual::ice`]). The seasonal
+    /// profile is solved under it.
     pub extent: IceExtent,
+    /// The profile's ice line ([`Annual::ice`]): the sea ice's edge, where
+    /// the ocean's transport stops; the sheets' edge when the water
+    /// reaches as far as the extent.
+    pub line: Edge,
     /// The heat capacities of its land and sea columns under the air.
     pub columns: Columns,
     /// The global mean the balance and the ice were taken at.
@@ -410,15 +416,15 @@ impl<'a> ClimateBody<'a> {
     /// whose ground [`ClimateBody::underneath`] lays out with no water and
     /// so with no ice whatever the extent (`cover`), so its profile is not
     /// solved for an ice it cannot hold; a tidally locked rotator's 42 K
-    /// ice line until #604 ([`Ice::Locked`]); the extent of its annual
-    /// energy balance profile otherwise ([`ClimateBody::ice_extent`]).
+    /// ice line until #604 ([`Ice::Locked`]); the ice sheets of its annual
+    /// energy balance otherwise ([`Annual::ice`], [`ClimateBody::ice_extent`]).
     pub(crate) fn ice(&mut self, t: Kelvin, air: &Weights) -> Ice {
         if !self.wet() {
             Ice::None
         } else if self.inputs.locked {
             Ice::Locked
         } else {
-            Ice::Extent(self.ice_extent(t, air))
+            Ice::Extent(self.ice_extent(t, air).sheets)
         }
     }
 
@@ -438,8 +444,9 @@ impl<'a> ClimateBody<'a> {
 
     /// Its co-albedos at `t` under `air`, free of ice and under ice: `1 −`
     /// its Bond albedo ([`ClimateBody::derived_albedo`]) with no ice on
-    /// its ground ([`Ice::None`]) and with ice over the whole disc as far
-    /// as its water reaches ([`Ice::Full`]).
+    /// its ground ([`Ice::None`]) and with pure ice over the whole disc
+    /// ([`Ice::Pure`]): the ice where it lies, whatever its water's reach
+    /// (#1018).
     pub(crate) fn co_albedos(&mut self, t: Kelvin, air: &Weights) -> (Fraction, Fraction) {
         let linear = self.linear(t, air);
         (fraction(linear.free), fraction(linear.ice))
@@ -449,8 +456,8 @@ impl<'a> ClimateBody<'a> {
     /// insolation `Q` ([`ClimateBody::starlight`] at albedo 0), the
     /// slope `B` ([`ClimateBody::longwave_slope`]), the diffusion `D`
     /// ([`diffusion`] of the air on its rotation period, its heat
-    /// capacity at `t`) and its
-    /// co-albedos ([`ClimateBody::co_albedos`]).
+    /// capacity at `t`), its co-albedos ([`ClimateBody::co_albedos`]) and
+    /// the reach of its water's ice sheets ([`ice_reach`], #1018).
     pub(crate) fn annual(&mut self, t: Kelvin, air: &Weights) -> Annual {
         let (free, ice) = self.co_albedos(t, air);
         Annual {
@@ -459,15 +466,17 @@ impl<'a> ClimateBody<'a> {
             d: diffusion(&air.partial_pressures(), self.inputs.rotation_period, t),
             free,
             ice,
+            reach: ice_reach(self.inputs.water, self.inputs.radius),
         }
     }
 
     /// Its ice at the global mean `t` under `air`: the edge on the stable
-    /// branch of its [`ClimateBody::annual`] balance there
-    /// ([`Annual::extent`]), before its water's reach caps it.
-    pub(crate) fn ice_extent(&mut self, t: Kelvin, air: &Weights) -> IceExtent {
+    /// branch of its [`ClimateBody::annual`] balance there, its sheets as
+    /// far as its water reaches ([`ice_reach`]) at the coldest end, and
+    /// the profile's ice line ([`Annual::ice`], #1018).
+    pub(crate) fn ice_extent(&mut self, t: Kelvin, air: &Weights) -> AnnualIce {
         let annual = self.annual(t, air);
-        annual.extent(t, self.insolation())
+        annual.ice(t, self.insolation())
     }
 
     /// Its ice thresholds under `air` (the plan of #796, "The ice edge"),
@@ -593,45 +602,39 @@ impl<'a> ClimateBody<'a> {
     /// What the climate publishes of its profile at the global mean `t`
     /// under `air` ([`ZonalInputs`]): its [`ClimateBody::annual`] balance
     /// and the ice its albedo read there ([`ClimateBody::ice`]). A body
-    /// that lays no ice (dry, or in a runaway) publishes none; a rotator's
-    /// extent is published as [`cover`] lays it, its area and light
-    /// capped by its water's reach (with no frost: the frost lies over
-    /// the ice, it does not melt it).
+    /// that lays no ice (dry, or in a runaway) publishes none; a rotator
+    /// publishes its sheets, as far as its water reaches at the coldest
+    /// end, and its profile's ice line ([`Annual::ice`], #1018).
     ///
     /// # Panics
     ///
     /// On a tidally locked rotator, which has no profile until #604.
     pub(crate) fn zonal(&mut self, t: Kelvin, air: &Weights) -> ZonalInputs {
+        assert!(
+            !self.inputs.locked,
+            "a locked rotator has no profile until #604"
+        );
         let annual = self.annual(t, air);
-        let ice = self.ice(t, air);
-        let extent = match ice {
-            Ice::None => IceExtent {
+        let (extent, line) = if self.wet() {
+            let ice = self.ice_extent(t, air);
+            (ice.sheets, ice.line)
+        } else {
+            let none = IceExtent {
                 share: fraction(0.0),
                 sunlit: fraction(0.0),
                 edge: Edge::None,
-            },
-            Ice::Extent(extent) => {
-                let i = self.inputs;
-                let laid = cover(
-                    t,
-                    i.water,
-                    i.radius,
-                    &Weights::default(),
-                    Ice::Extent(extent),
-                );
-                IceExtent {
-                    share: laid.ice,
-                    sunlit: laid.ice_sunlit,
-                    edge: extent.edge,
-                }
-            }
-            Ice::Full | Ice::Locked => {
-                unreachable!("a rotator lays no ice or its profile's extent")
-            }
+            };
+            (none, Edge::None)
+        };
+        let ice = if self.wet() {
+            Ice::Extent(extent)
+        } else {
+            Ice::None
         };
         ZonalInputs {
             annual,
             extent,
+            line,
             columns: Columns::of(&air.partial_pressures(), self.inputs.gravity, t),
             mean: t,
             air: air.partial_pressures(),
@@ -651,7 +654,7 @@ impl<'a> ClimateBody<'a> {
             return *found;
         }
         let free = self.derived_albedo(t, air, Ice::None);
-        let ice = self.derived_albedo(t, air, Ice::Full);
+        let ice = self.derived_albedo(t, air, Ice::Pure);
         let light = self.starlight(free);
         let e = self
             .emissivity_at(t, air)

@@ -142,12 +142,23 @@ fn a_nearly_dry_planet_whitens_only_its_poles() {
         co2: 6e-3,
         ..PartialPressures::default()
     };
+    // The annual balance lays the ice as far as the water reaches (#1018).
+    let reach = ice_reach(oceans(0.005), EARTH_MEAN_RADIUS);
+    let sheets = crate::energy_balance::annual::Annual {
+        reach,
+        ..earth_annual()
+    }
+    .extent(Kelvin(210.0), &AnnualInsolation::new(earth_obliquity()));
+    assert!(matches!(
+        sheets.edge,
+        crate::energy_balance::annual::Edge::Cap(_)
+    ));
     let caps = cover(
         Kelvin(210.0),
         oceans(0.005),
         EARTH_MEAN_RADIUS,
         &no_frost(),
-        earth_at(210.0),
+        Ice::Extent(sheets),
     );
     println!("0.005 oceans at 210 K: ice {:.5}", caps.ice.get());
     assert!(caps.ice.get() > 0.0 && caps.ice.get() < 0.02, "{caps:?}");
@@ -367,12 +378,41 @@ fn the_ice_takes_the_light_of_its_extent() {
     assert_eq!(earth.ice_sunlit, extent.sunlit);
     assert!((0.05..0.07).contains(&earth.ice_sunlit.get()), "{earth:?}");
     assert!(earth.ice_sunlit.get() < earth.ice.get(), "{earth:?}");
-    // The water's reach caps the area and the light alike.
+    // An extent is laid as given: the annual balance capped it already
+    // (#1018, `Annual::ice`).
     let thin = at(0.05, Ice::Extent(extent));
-    let reach = at(0.05, Ice::Full).ice.get();
-    assert!(reach < 1.0, "{reach}");
-    assert!((thin.ice.get() - extent.share.get() * reach).abs() < TIGHT);
-    assert!((thin.ice_sunlit.get() - extent.sunlit.get() * reach).abs() < TIGHT);
+    assert_eq!((thin.ice, thin.ice_sunlit), (extent.share, extent.sunlit));
+    // The whole disc is laid as far as the water reaches, the pure ice of
+    // the co-albedo under ice over all of it.
+    let reach = ice_reach(oceans(0.05), EARTH_MEAN_RADIUS);
+    assert!(reach.get() < 1.0, "{reach:?}");
+    let full = at(0.05, Ice::Full);
+    assert_eq!((full.ice, full.ice_sunlit), (reach, reach));
+    let pure = at(0.05, Ice::Pure);
+    assert_eq!((pure.ice.get(), pure.ice_sunlit.get()), (1.0, 1.0));
+    // A dry body has no ice, pure or not.
+    let dry = at(0.0, Ice::Pure);
+    assert_eq!((dry.ice.get(), dry.ice_sunlit.get()), (0.0, 0.0));
+}
+
+#[test]
+fn the_ice_reach_is_the_inventory_over_a_sheet() {
+    // Definition: the share `m / (rho 4 pi R^2 h)`, worked from the
+    // law's own inputs, and capped at 1.
+    let rho = crate::water::ice_ih_density(
+        crate::water::ice_ih_melting_temperature(STANDARD_ATMOSPHERE),
+        STANDARD_ATMOSPHERE,
+    );
+    let r = EARTH_MEAN_RADIUS.0;
+    let sphere = 4.0 * std::f64::consts::PI * r * r;
+    let expected = oceans(0.05).0 / (rho.0 * sphere * ICE_SHEET_THICKNESS.0);
+    let reach = ice_reach(oceans(0.05), EARTH_MEAN_RADIUS).get();
+    assert!(
+        (reach - expected).abs() < TIGHT * expected,
+        "{reach} {expected}"
+    );
+    assert_eq!(ice_reach(oceans(10.0), EARTH_MEAN_RADIUS).get(), 1.0);
+    assert_eq!(ice_reach(Kilogram(0.0), EARTH_MEAN_RADIUS).get(), 0.0);
 }
 
 /// Source: Triton's orbit-mean solar flux, 1.508 W/m2 (NASA Neptune Fact
@@ -446,6 +486,19 @@ fn a_locked_body_freezes_from_its_night_side() {
     // Under the ice-covered temperature it is white.
     let white = ICE_COVERED_TEMPERATURE.0 - 4.0;
     assert_eq!(at(white).ice_sunlit.get(), 1.0);
+    // With little water the ice stops at its reach, on the night side
+    // first (#1018): no light under half the disc.
+    let thin = cover(
+        Kelvin(COLD_EARTH_K),
+        oceans(0.05),
+        EARTH_MEAN_RADIUS,
+        &no_frost(),
+        Ice::Locked,
+    );
+    let reach = ice_reach(oceans(0.05), EARTH_MEAN_RADIUS);
+    assert!(reach.get() < COLD_EARTH_ICE_LINE, "{reach:?}");
+    assert_eq!(thin.ice, reach);
+    assert_eq!(thin.ice_sunlit, locked_sunlit_ice(reach));
 }
 
 #[test]

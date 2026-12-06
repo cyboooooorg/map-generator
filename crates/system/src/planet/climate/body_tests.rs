@@ -17,7 +17,7 @@ use science::habitable::OCEAN_MASS;
 use science::radiation::gases::Weights;
 use science::radiation::ozone::ozone_column;
 use science::radiation::upper::UpperProfile;
-use science::surface::{ICE_LINE_TEMPERATURE, Ice, cover, surface_vapour};
+use science::surface::{ICE_LINE_TEMPERATURE, Ice, ice_reach, surface_vapour};
 use science::units::{Bar, Degree, Kelvin, Kilogram, Radian};
 
 /// Source: Earth's average surface temperature, 288 K (NASA Earth fact
@@ -154,7 +154,7 @@ fn earth_ice_share_stays_in_its_band() {
     let inputs = earth_inputs();
     let mut body = ClimateBody::new(&inputs, Numerics::DEFAULT);
     let air = air_at(&mut body, EARTH_SURFACE);
-    let extent = body.ice_extent(EARTH_SURFACE, &air);
+    let extent = body.ice_extent(EARTH_SURFACE, &air).sheets;
     println!("Earth's ice at 288 K: {extent:?}");
     let share = extent.share.get();
     assert!(
@@ -179,7 +179,7 @@ fn earth_thresholds() {
     );
     // Just above `T_cov` the edge sits at the branch's coldest end.
     let above = Kelvin(covered + ABOVE_COVERED.0);
-    let extent = body.ice_extent(above, &air);
+    let extent = body.ice_extent(above, &air).sheets;
     let branch = body.annual(above, &air).branch(body.insolation());
     assert_eq!(branch.orientation, Orientation::Cap);
     let minimum = 1.0 - branch.covered.0.get();
@@ -204,7 +204,7 @@ fn a_high_tilt_body_belts() {
         "{thresholds:?}"
     );
     let middle = Kelvin(0.5 * (covered + free));
-    let extent = body.ice_extent(middle, &air);
+    let extent = body.ice_extent(middle, &air).sheets;
     println!("its ice at {:.2} K: {extent:?}", middle.0);
     assert!(matches!(extent.edge, Edge::Belt(_)), "{extent:?}");
 }
@@ -236,7 +236,7 @@ fn a_body_without_water_lays_no_ice() {
         let mut body = ClimateBody::new(&inputs, Numerics::DEFAULT);
         let air = air_at(&mut body, EARTH_SURFACE);
         assert_eq!(body.ice(EARTH_SURFACE, &air), Ice::None);
-        let extent = body.ice_extent(EARTH_SURFACE, &air);
+        let extent = body.ice_extent(EARTH_SURFACE, &air).sheets;
         let mut bits = |ice| {
             body.derived_albedo(EARTH_SURFACE, &air, ice)
                 .get()
@@ -264,7 +264,9 @@ fn a_dry_body_publishes_no_ice() {
     let inputs = dry();
     let mut body = ClimateBody::new(&inputs, Numerics::DEFAULT);
     let air = air_at(&mut body, COLD);
-    assert!(body.ice_extent(COLD, &air).share.get() > 0.0);
+    let ice = body.ice_extent(COLD, &air);
+    assert_ne!(ice.line, Edge::None, "{ice:?}");
+    assert_eq!(ice.sheets.share.get(), 0.0, "{ice:?}");
     let published = body.zonal(COLD, &air).extent;
     assert_eq!(published.edge, Edge::None, "{published:?}");
     assert_eq!(published.share.get(), 0.0, "{published:?}");
@@ -273,36 +275,34 @@ fn a_dry_body_publishes_no_ice() {
 
 #[test]
 fn a_shallow_ocean_publishes_the_ice_its_water_reaches() {
-    // The share is the extent's times the water's reach, as `cover`
-    // lays it under the albedo.
-    let inputs = ClimateInputs {
-        water: Kilogram(SHALLOW_OCEANS * OCEAN_MASS.0),
-        ..earth_inputs()
+    // A tenth of Earth's ocean reaches past Earth's cap: the sheets are
+    // the extent, the line its edge. A hundredth does not: the sheets
+    // are caps of the reach's area at the pole, pure (#1018).
+    let at = |oceans: f64| {
+        let inputs = ClimateInputs {
+            water: Kilogram(oceans * OCEAN_MASS.0),
+            ..earth_inputs()
+        };
+        let mut body = ClimateBody::new(&inputs, Numerics::DEFAULT);
+        let air = air_at(&mut body, EARTH_SURFACE);
+        let ice = body.ice_extent(EARTH_SURFACE, &air);
+        let zonal = body.zonal(EARTH_SURFACE, &air);
+        (ice_reach(inputs.water, inputs.radius).get(), ice, zonal)
     };
-    let mut body = ClimateBody::new(&inputs, Numerics::DEFAULT);
-    let air = air_at(&mut body, EARTH_SURFACE);
-    let extent = body.ice_extent(EARTH_SURFACE, &air);
-    let reach = cover(
-        EARTH_SURFACE,
-        inputs.water,
-        inputs.radius,
-        &Weights::default(),
-        Ice::Full,
-    )
-    .ice
-    .get();
-    assert!(reach < 1.0, "{reach}");
-    let published = body.zonal(EARTH_SURFACE, &air).extent;
-    assert_eq!(published.edge, extent.edge);
-    let want = extent.share.get() * reach;
+    let (reach, ice, zonal) = at(SHALLOW_OCEANS);
     assert!(
-        (published.share.get() - want).abs() < 1e-12,
-        "{published:?} against {want}"
+        reach < 1.0 && ice.sheets.share.get() < reach,
+        "{reach} {ice:?}"
     );
-    let sunlit = extent.sunlit.get() * reach;
+    assert_eq!(zonal.extent, ice.sheets);
+    assert_eq!(zonal.line, ice.sheets.edge);
+    let (reach, ice, zonal) = at(SHALLOW_OCEANS / 10.0);
+    println!("a hundredth of an ocean: reach {reach}, {ice:?}");
+    assert_eq!(zonal.extent.edge, Edge::Cap(1.0 - reach));
+    assert!((zonal.extent.share.get() - reach).abs() < 1e-12);
     assert!(
-        (published.sunlit.get() - sunlit).abs() < 1e-12,
-        "{published:?} against {sunlit}"
+        matches!(zonal.line, Edge::Cap(x) if x < 1.0 - reach),
+        "{zonal:?}"
     );
 }
 

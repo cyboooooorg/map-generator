@@ -1,7 +1,7 @@
 use super::*;
 use crate::balance::EARTH_DRY_AIR;
 use crate::constants::{DAY, STANDARD_ATMOSPHERE, STANDARD_GRAVITY};
-use crate::energy_balance::annual::IceExtent;
+use crate::energy_balance::annual::{AnnualIce, IceExtent};
 use crate::energy_balance::diffusion::{D_E, EARTH_AIR, EARTH_SIDEREAL_DAY};
 use crate::energy_balance::earth_tests::{
     EARTH_MEAN, EARTH_TILT, OCEAN, earth_annual, earth_year, fraction,
@@ -417,7 +417,10 @@ fn earth_profile() -> Profile {
     seasonal(
         &annual,
         &ins,
-        &earth_extent(),
+        &AnnualIce {
+            sheets: earth_extent(),
+            line: earth_extent().edge,
+        },
         &Seasons::new(obliquity, fraction(0.0), Radian(0.0)),
         &[EARTH_Q],
         fraction(OCEAN),

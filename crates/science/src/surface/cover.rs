@@ -234,22 +234,39 @@ pub fn locked_sunlit_ice(area: Fraction) -> Fraction {
     share(beyond * beyond)
 }
 
-/// The water ice a [`cover`] lays on the ground, before the water's reach
-/// caps it.
+/// The share of a sphere of `radius` that `water` (kg) covers as ice
+/// sheets: `water / (ρ_ice · 4πR² · ICE_SHEET_THICKNESS)`, capped at 1,
+/// `ρ_ice` the density of ice Ih at one atmosphere and its melting
+/// temperature ("The ice reach", `docs/science/planet-atmospheres.md`).
+pub fn ice_reach(water: Kilogram, radius: Metre) -> Fraction {
+    let rho = ice_ih_density(
+        ice_ih_melting_temperature(STANDARD_ATMOSPHERE),
+        STANDARD_ATMOSPHERE,
+    );
+    let area = 4.0 * std::f64::consts::PI * radius.0 * radius.0;
+    share(water.0.max(0.0) / (rho.0 * area * ICE_SHEET_THICKNESS.0))
+}
+
+/// The water ice a [`cover`] lays on the ground.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Ice {
     /// No ice: the ground of the ice-free co-albedo.
     None,
-    /// Ice over the whole disc, under the light of the whole disc: the
-    /// ground of the co-albedo under ice.
+    /// Ice over the whole disc as far as the water reaches ([`ice_reach`]),
+    /// under the light of the whole disc: a frozen start's snowball.
     Full,
-    /// The ice of a rapid rotator's annual energy balance profile
-    /// (`energy_balance::annual::Annual::extent`): its area share and its
-    /// share of the annual light, from the exact annual insolation of its
-    /// obliquity.
+    /// Pure ice over the whole disc, whatever the water's reach: the
+    /// ground of the co-albedo under ice, the albedo of iced ground
+    /// (#1018, study 60 of the Wiki).
+    Pure,
+    /// The ice of a rapid rotator's annual energy balance profile, as far
+    /// as its water reaches (`energy_balance::annual::Annual::ice`): its
+    /// area share and its share of the annual light, from the exact
+    /// annual insolation of its obliquity. Laid as given.
     Extent(IceExtent),
     /// A tidally locked rotator's ice until #604: [`ice_line_share`] of
-    /// the mean surface temperature, weighted by [`locked_sunlit_ice`].
+    /// the mean surface temperature as far as the water reaches, from the
+    /// night side ([`locked_sunlit_ice`]).
     Locked,
 }
 
@@ -259,39 +276,31 @@ pub enum Ice {
 /// CO2 and SO2 frost on its ground, and the `ice` its climate gives it.
 ///
 /// - The water is ice or snow over the area share of `ice` and its share
-///   of the light, `ice_sunlit` ([`Ice`]: none, the whole disc, the
-///   extent of the planet's energy balance profile, or a locked
-///   rotator's [`ice_line_share`] of `t` weighted by
+///   of the light, `ice_sunlit` ([`Ice`]: none, the whole disc as far as
+///   the water reaches, pure ice over the whole disc, the extent of the
+///   planet's energy balance profile as given, or a locked rotator's
+///   [`ice_line_share`] of `t` as far as the water reaches, weighted by
 ///   [`locked_sunlit_ice`]), and open ocean ([`ocean_fraction`] of its
-///   oceans) over the rest; the ice is limited by the sheets the water
-///   can make: it spreads as ice of [`ICE_SHEET_THICKNESS`] over the
-///   sphere, at the density of ice Ih at one atmosphere, and that reach
-///   scales its area and its light alike.
+///   oceans) over the rest. The water's reach ([`ice_reach`]) bounds the
+///   area of its ice: where it caps the ice, the ice is not thinned but
+///   lies where it is coldest (#1018, study 60 of the Wiki).
 /// - The frost lies over the ocean's ice and the land, [`frost_cover`] of
 ///   the disc; the SO2 frost takes its part of that share.
 /// - The rest is bare land.
 pub fn cover(t: Kelvin, water: Kilogram, radius: Metre, frost: &Weights, ice: Ice) -> Cover {
     let (sea, ice, sunlit) = if water.0 > 0.0 {
-        let rho = ice_ih_density(
-            ice_ih_melting_temperature(STANDARD_ATMOSPHERE),
-            STANDARD_ATMOSPHERE,
-        );
-        let area = 4.0 * std::f64::consts::PI * radius.0 * radius.0;
-        let reach = (water.0 / (rho.0 * area * ICE_SHEET_THICKNESS.0)).min(1.0);
+        let reach = ice_reach(water, radius);
         let (area, light) = match ice {
             Ice::None => (0.0, 0.0),
-            Ice::Full => (1.0, 1.0),
+            Ice::Full => (reach.get(), reach.get()),
+            Ice::Pure => (1.0, 1.0),
             Ice::Extent(extent) => (extent.share.get(), extent.sunlit.get()),
             Ice::Locked => {
-                let line = ice_line_share(t);
+                let line = share(ice_line_share(t).get().min(reach.get()));
                 (line.get(), locked_sunlit_ice(line).get())
             }
         };
-        (
-            ocean_fraction(water.0 / OCEAN_MASS.0).get(),
-            area * reach,
-            light * reach,
-        )
+        (ocean_fraction(water.0 / OCEAN_MASS.0).get(), area, light)
     } else {
         (0.0, 0.0, 0.0)
     };

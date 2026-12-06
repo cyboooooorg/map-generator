@@ -112,14 +112,17 @@ use timeline::EngineVersion;
 /// 32: a planet's water publishes whether liquid water can stand at its
 /// surface, `planet.water.can-be-liquid`: its pressure is at or above
 /// water's triple point (#1011).
-/// 33 is unused (#989 moved to 38); 34 is unused (#1018 moved to 37).
+/// 33 and 34 are unused (#989 moved to 38, #1018 to 37).
 /// 35: an ice world, like the ice lid, needs no liquid water at the
 /// surface and a surface under water's melting point (#1015); the class
 /// reads the surface temperature.
 /// 36: a CO₂ collapse solves its balances within 0.001 K
 /// (`COLLAPSE_BALANCE_TOLERANCE`) instead of the solver's 0.01 K, so that
 /// its root holds within the albedo's tolerance (#1023).
-/// 37 is reserved by #1018.
+/// 37: the water's reach no longer thins the ice: its sheets lie at the
+/// coldest end of the annual profile, pure, and the zonal climate
+/// publishes their edge, `planet.surface.zonal.ice-sheet-edge`, beside
+/// the profile's ice line (#1018).
 /// 38: the shortwave's two-stream layers take PIFM's closure, and the
 /// albedo and the upper column's heating are lit by the sunlit
 /// hemisphere's four beams instead of diffuse light (#989, #727);

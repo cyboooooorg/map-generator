@@ -1713,6 +1713,19 @@ const LEFTOVER: Bar = Bar(0.03);
 /// ([`HUNDREDTH_OF_N2`]) holds the band instead of a smaller fluence.
 const RECONDENSED_FLUENCE: f64 = 1.0e14;
 
+/// Definition: the obliquity of the boil tests' planets, 50°: a test
+/// input that keeps their first runs ice-free. Since #1018 the ice of a
+/// planet with little water is pure ice at the poles, no longer thinned
+/// by its reach (the escaping boil keeps 7.6e19 kg of surface water, a
+/// reach well under 1, measured), and at Earth's obliquity (and at 0°, the frozen state's)
+/// their small polar caps raised the first runs' Bond albedo past the
+/// boil band: 0.3745 for the escaping boil and 0.3846 for the recondensed
+/// one, against about 0.365 at most to boil. At 50° the annual profile
+/// is too flat for the line temperature at a 288 K mean (no ice, the
+/// same albedos at 60°): 0.3447 and 0.3572, and both boil; at 40° their
+/// caps remain (0.3734 and 0.3817). Measured in release, 2026-12-06.
+const BOIL_OBLIQUITY: Degree = Degree(50.0);
+
 /// Definition: the rounds of the recondensed boil's water sizing, 3
 /// (legacy `recondensed()`): the body barely moves with its water.
 const SIZING_ROUNDS: usize = 3;
@@ -1749,7 +1762,12 @@ fn f0v_earth(trace: &mut Trace, water: f64, scatter: Option<[f64; 5]>) -> (Trial
 /// The planet `t` of composition `d`, settled at Earth's obliquity with
 /// the snowball draw of seed 1.
 fn settle(trace: &mut Trace, t: &Trial, d: &Drawn) -> Settled {
-    let rot = rotation(trace, EARTH_OBLIQUITY, false);
+    settle_at(trace, t, d, EARTH_OBLIQUITY)
+}
+
+/// [`settle`] at `obliquity`.
+fn settle_at(trace: &mut Trace, t: &Trial, d: &Drawn, obliquity: Degree) -> Settled {
+    let rot = rotation(trace, obliquity, false);
     settled_with(t, d, &rot, Seed::new(1).derive(LABELS.snowball), trace).unwrap()
 }
 
@@ -1759,7 +1777,7 @@ fn a_boil_that_escapes_all_its_water_ends_dry() {
     assert!(F0V_BOILING_FLUX < runaway_flux(F0V).0);
     let mut trace = Trace::new();
     let (t, d) = f0v_earth(&mut trace, ESCAPING_WATER, Some(HUNDREDTH_OF_N2));
-    let s = settle(&mut trace, &t, &d);
+    let s = settle_at(&mut trace, &t, &d, BOIL_OBLIQUITY);
     let verdicts = nodes_of(&trace, codes::CLIMATE_BOILS);
     assert_eq!(verdicts[0].1, NodeValue::Flag(true), "{verdicts:?}");
     let water = &s.bare.surface.as_ref().unwrap().water;
@@ -1831,7 +1849,7 @@ fn a_boil_whose_leftover_recondenses_keeps_its_ocean() {
         panic!("an Earth has a surface");
     };
     let all = f.surface.value().0;
-    let s = settle(&mut trace, &t, &d);
+    let s = settle_at(&mut trace, &t, &d, BOIL_OBLIQUITY);
     let verdicts: Vec<_> = nodes_of(&trace, codes::CLIMATE_BOILS)
         .into_iter()
         .map(|(_, v)| v)
@@ -2470,12 +2488,13 @@ const SURVEY: u32 = 10_000;
 /// Definition: the rotation period of the tests below, one Earth day.
 const DAY: Day = Day(1.0);
 
-/// The planet `t` of composition `d` through the chain and into its
-/// state, with the state frozen: the state and its graph.
+/// The planet `t` of composition `d` at `obliquity` through the chain and
+/// into its state, with the state frozen: the state and its graph.
 fn frozen_state(
     trace: &mut Trace,
     t: Trial,
     d: &Drawn,
+    obliquity: Degree,
 ) -> (
     crate::planet::chain::Chained,
     timeline::PlanetState,
@@ -2486,7 +2505,7 @@ fn frozen_state(
             .leaf(Code::of("test.rotation"), DAY, Provenance::Input)
             .unwrap(),
         obliquity: trace
-            .leaf(Code::of("test.obliquity"), Degree(0.0), Provenance::Input)
+            .leaf(Code::of("test.obliquity"), obliquity, Provenance::Input)
             .unwrap(),
     };
     let chained = chain_with(&t, d, Spun::Placed(&spin), HALF, HALF, trace).unwrap();
@@ -2508,7 +2527,7 @@ fn a_recondensed_boil_shows_in_the_tree() {
     let mut trace = Trace::new();
     let (t, d) = f0v_earth(&mut trace, recondensing_water(), Some(HUNDREDTH_OF_N2));
     let t = with_fluence(&mut trace, &t, RECONDENSED_FLUENCE);
-    let (chained, state, graph) = frozen_state(&mut trace, t, &d);
+    let (chained, state, graph) = frozen_state(&mut trace, t, &d, BOIL_OBLIQUITY);
     let water = &chained.living.settled.bare.surface.as_ref().unwrap().water;
     assert!(
         *water.boiled.value() && !*water.runaway.value(),
@@ -2555,7 +2574,7 @@ fn the_steam_pass_boiled_node_is_not_kept() {
     let mut trace = Trace::new();
     let (t, d) = water_world_trial(&mut trace, MASS_492, CORE_492, WATER_492, AU_492);
     let t = with_star(&mut trace, &t, M9V);
-    let (_, state, graph) = frozen_state(&mut trace, t, &d);
+    let (_, state, graph) = frozen_state(&mut trace, t, &d, Degree(0.0));
     assert!(state.surface.is_some());
     let kept = graph
         .nodes

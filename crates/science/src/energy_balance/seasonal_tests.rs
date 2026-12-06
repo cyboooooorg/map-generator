@@ -103,7 +103,10 @@ impl Case {
         solve(
             &self.annual,
             &self.ins,
-            &self.extent,
+            &AnnualIce {
+                sheets: self.extent,
+                line: self.extent.edge,
+            },
             &self.seasons,
             &[EARTH_Q],
             fraction(ocean),
@@ -117,7 +120,10 @@ impl Case {
         seasonal(
             &self.annual,
             &self.ins,
-            &self.extent,
+            &AnnualIce {
+                sheets: self.extent,
+                line: self.extent.edge,
+            },
             &self.seasons,
             &[EARTH_Q],
             fraction(ocean),
