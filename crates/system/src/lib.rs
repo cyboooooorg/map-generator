@@ -108,7 +108,7 @@ use timeline::EngineVersion;
 /// 30: an ice world and an ice lid need a 3 km global equivalent layer
 /// of surface water instead of 0.01 Earth ocean, one test for both, and
 /// an ice lid a surface under water's melting point (#1006).
-/// 31 is reserved by #989.
+/// 31 is unused (#989 moved to 33).
 /// 32: a planet's water publishes whether liquid water can stand at its
 /// surface, `planet.water.can-be-liquid`: its pressure is at or above
 /// water's triple point (#1011).

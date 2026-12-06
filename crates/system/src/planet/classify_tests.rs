@@ -23,7 +23,7 @@ use science::constants::ZERO_CELSIUS;
 use science::habitable::{LIQUID_WATER_DENSITY, OCEAN_MASS, global_equivalent_layer};
 use science::units::{Bar, Day, Degree, EarthMass, EarthRadius, Kelvin, Kilogram, Metre};
 use science::volatiles::methane_triple_pressure;
-use timeline::{Code, LiquidKind, NodeValue, PlanetClass, Seed, TectonicRegime, Trace};
+use timeline::{Code, LiquidKind, NodeValue, PlanetClass, Provenance, Seed, TectonicRegime, Trace};
 
 /// Definition: the least mass of an ice giant, 10 Earth masses
 /// (`envelope::MINI_NEPTUNE_MAX_MASS`), written out for the boundary tests.
@@ -366,6 +366,23 @@ fn the_solar_system_classifies_as_itself() {
         climate.atmosphere.partial[&timeline::Gas::Ch4].value().0,
         0.0
     );
+    // At water's melting point the same Callisto is neither an ice world
+    // nor an ice lid: the class and the terrain read the same climate
+    // (#1015).
+    let mut warm = settled.clone();
+    let melting = trace
+        .leaf(
+            Code::of("test.melting"),
+            Kelvin(ZERO_CELSIUS),
+            Provenance::Input,
+        )
+        .unwrap();
+    warm.climate.as_mut().unwrap().global.surface_temperature = melting;
+    let class = classify(&warm.bare.trial, &warm, &mut trace).unwrap();
+    assert_ne!(*class.value(), IceWorld);
+    let climate = warm.climate.as_ref().unwrap();
+    let terrain = super::terrain::terrain(&warm.bare, climate, &mut trace).unwrap();
+    assert_ne!(*terrain.units[0].renewal.value(), timeline::Renewal::IceLid);
     // The giants, on their trial.
     let mut trace = Trace::new();
     let (t, d) = jupiter_at(&mut trace, 5.2);
