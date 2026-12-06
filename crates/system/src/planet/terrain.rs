@@ -9,9 +9,9 @@ use super::classify::{ice_crust, liquid_node};
 use super::climate::record::Climate;
 use super::codes;
 use super::draws::{LABELS, uniform_draw};
-use super::heat::ICY_MIN_WATER;
 use super::interior::InteriorError;
 use super::regime::internal_flux;
+use science::classes::ICY_MIN_WATER;
 use science::constants::ZERO_CELSIUS;
 use science::habitable::{MARS_BULK_WATER_FRACTION, OCEAN_MASS};
 use science::surface_age::{

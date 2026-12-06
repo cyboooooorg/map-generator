@@ -129,7 +129,7 @@ lifetime under the stars and the gravity), `methane_lifetime`,
 `O2_PER_N2` of the N₂ by weight and `modern_methane` under the stars on the
 gravity); see [Life](../../docs/science/planet-atmospheres.md#life).
 `science::classes`: the class thresholds (`HOT_GIANT_MAX_PERIOD`,
-`SUPER_EARTH_MIN_RADIUS`, `DENSE_AIR_BAR`, `ICE_CRUST_MIN_LAYER`),
+`SUPER_EARTH_MIN_RADIUS`, `DENSE_AIR_BAR`, `ICY_MIN_WATER`, `ICE_CRUST_MIN_LAYER`),
 `basin_capacity_oceans`, `habitable::global_equivalent_layer`; see
 [Classes](../../docs/science/planet-interiors.md#classes).
 
