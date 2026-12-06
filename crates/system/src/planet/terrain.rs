@@ -13,7 +13,7 @@ use super::heat::ICY_MIN_WATER;
 use super::interior::InteriorError;
 use super::regime::internal_flux;
 use science::classes::ICE_WORLD_MIN_OCEANS;
-use science::habitable::OCEAN_MASS;
+use science::habitable::{MARS_BULK_WATER_FRACTION, OCEAN_MASS};
 use science::surface_age::{
     EPISODIC_SURFACE_AGE, HEAT_PIPE_SURFACE_AGE, PLATES_SURFACE_AGE, eroding_ramp,
     ice_lid_age_share, liquid_cycle_age,
@@ -22,6 +22,10 @@ use science::units::{Fraction, Gyr};
 use timeline::{
     Code, LiquidKind, NodeId, Provenance, Renewal, TectonicRegime, Terrain, TerrainUnit, Trace,
 };
+
+// #985: an asked mars-like's water is under the icy bulk's threshold, so
+// it never draws an ice lid.
+const _: () = assert!(MARS_BULK_WATER_FRACTION < ICY_MIN_WATER);
 
 /// Calibration: the share of its model age a stagnant lid's surface keeps,
 /// rock or ice, drawn: the age that gives the surface's mean density of
