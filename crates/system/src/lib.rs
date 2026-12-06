@@ -112,4 +112,8 @@ use timeline::EngineVersion;
 /// 32: a planet's water publishes whether liquid water can stand at its
 /// surface, `planet.water.can-be-liquid`: its pressure is at or above
 /// water's triple point (#1011).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(32);
+/// 33 is reserved by #989, 34 by #1018.
+/// 35: an ice world, like the ice lid, needs no liquid water at the
+/// surface and a surface under water's melting point (#1015); the class
+/// reads the surface temperature.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(35);
