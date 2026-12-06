@@ -130,6 +130,13 @@ const EQUATOR_SUBTROPICS: (usize, usize, f64) = (18, 23, 0.77);
 /// `x = sin φ`.
 const TROPICS_X: f64 = 0.642_787_609_686_539_3;
 
+/// The band's zonal mean temperature at step `s`, K: land and sea mixed
+/// by the ocean share, `T̄ = f_L T_L + f_W T_W` (NCC81 eq. 56), the
+/// temperature the engine's water cycle reads.
+fn band_mean(forcing: &Forcing, ocean: f64, b: usize, s: usize) -> f64 {
+    (1.0 - ocean) * forcing.profile.land(b, s).0 + ocean * forcing.profile.sea(b, s).0
+}
+
 #[test]
 #[ignore = "heavy: generates the 15 km worlds of the reference planets"]
 fn the_precipitation_census() {
@@ -167,9 +174,8 @@ fn the_precipitation_census() {
                 .map(|b| {
                     (0..SEASON_STEPS)
                         .map(|s| {
-                            let t = (1.0 - ocean) * forcing.profile.land(b, s).0
-                                + ocean * forcing.profile.sea(b, s).0;
-                            latent_heat(Kelvin(t)) * water.evaporation(b, s).0
+                            latent_heat(Kelvin(band_mean(&forcing, ocean, b, s)))
+                                * water.evaporation(b, s).0
                         })
                         .sum::<f64>()
                         / SEASON_STEPS as f64
@@ -741,10 +747,7 @@ fn the_mars_like_snowfall_census() {
             |f: &dyn Fn(usize) -> f64| (0..SEASON_STEPS).map(f).sum::<f64>() / SEASON_STEPS as f64;
         let bands: Vec<(f64, f64)> = (0..ZONAL_BANDS)
             .map(|b| {
-                let t = annual(&|s| {
-                    (1.0 - ocean) * forcing.profile.land(b, s).0
-                        + ocean * forcing.profile.sea(b, s).0
-                });
+                let t = annual(&|s| band_mean(&forcing, ocean, b, s));
                 (t, annual(&|s| water.precipitation(b, s).0) * year)
             })
             .collect();
