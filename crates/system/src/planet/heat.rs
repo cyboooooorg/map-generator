@@ -15,9 +15,8 @@ use timeline::{Code, Heat, Trace, Traced};
 /// Calibration: least share of the mass in hydrogen and helium that makes
 /// a body respond to tides as an enveloped one, 0.001. Searched: a
 /// published threshold; none found (study `heat-and-composition.md`
-/// section A4). From legacy: from
-/// 0.1 % the envelope lifts a 5 Earth-mass core by about 0.15 Earth radii
-/// (Lopez & Fortney 2014, ApJ 792, 1).
+/// section A4). From legacy: from 0.1 % the envelope lifts a 5 Earth-mass
+/// core by about 0.15 Earth radii (Lopez & Fortney 2014, ApJ 792, 1).
 pub(crate) const ENVELOPED_MIN_ENVELOPE: f64 = 1e-3;
 
 /// The kind of body that sets its tidal response: enveloped from
