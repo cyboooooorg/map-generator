@@ -548,7 +548,8 @@ impl Profile {
 /// (metres, before the sea level), from `seed`: every crater of
 /// [`MIN_CELLS`] cells or more. On a world with liquid (`ocean_share`
 /// above 0), those whose site lies under the sea's height before the
-/// craters leave nothing.
+/// craters leave nothing. On an impact-shaped body, the whole relief is
+/// first capped to [`noise_cap_km`].
 pub fn craters(
     grid: &Grid,
     seed: Seed,

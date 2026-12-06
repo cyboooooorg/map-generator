@@ -308,9 +308,7 @@ pub fn ring_share(d: f64, transition: f64) -> f64 {
 /// body ([`BASIN_RELIEF_EXPONENT`]), `g` held between the Moon's and
 /// Mercury's; 1 elsewhere. Infilling and the faster viscous relaxation of
 /// a heavier body lower its basins; on a body with air, plates or a heat
-/// pipe, the rest of its relief has no lunar reference. The world caps
-/// the relief an impact-shaped body has before its craters by the same
-/// share (#984).
+/// pipe, the rest of its relief has no lunar reference.
 pub fn basin_relief(gravity: MetrePerSecondSquared, impact_shaped: bool) -> f64 {
     if !impact_shaped {
         return 1.0;
