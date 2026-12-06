@@ -119,4 +119,7 @@ use timeline::EngineVersion;
 /// 36: a CO₂ collapse solves its balances within 0.001 K
 /// (`COLLAPSE_BALANCE_TOLERANCE`) instead of the solver's 0.01 K, so that
 /// its root holds within the albedo's tolerance (#1023).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(36);
+/// 39: an ice crust gives its surface an ice lid whatever the silicate
+/// regime, plates, episodic or heat pipe included, after a liquid cycle
+/// and before the regime's renewal (#560).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(39);

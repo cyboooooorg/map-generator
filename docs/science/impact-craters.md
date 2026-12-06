@@ -781,7 +781,7 @@ more are flooded flat at a date of that window and darkened.
   rebuilt from Earth's encounter speed (17.3 km/s) is not its cited
   19.7 km/s, the gap noted above.
 - **An ice lid's age follows its heat by a calibration.** A world with an
-  ice crust and a stagnant lid keeps `1 / (1 + (F / 10 mW/m²)⁴)` of the
+  ice crust keeps `1 / (1 + (F / 10 mW/m²)⁴)` of the
   surface age a rock lid would (its drawn share of its planet's age,
   `STAGNANT_AGE_SHARE`, as the legacy's map did), `F` its internal heat
   flux, radiogenic,
@@ -793,6 +793,15 @@ more are flooded flat at a date of that window and darkened.
   of an ice shell's heat flux: the crater counts of the Galilean moons
   (Zahnle et al. 2003) give ages, not the law, so the law was fitted to
   them.
+  The ice crust renews its surface whatever its silicates do (#560,
+  engine 39): after a liquid cycle (Titan) and before the regime's own
+  renewal, plates, episodic or heat pipe included. 5 % of water or more
+  is a layer of water and ice about 85 km deep on a Ganymede and 600 km
+  on an Earth, so mantle plates do not reach the surface; mobile ice
+  tectonics, Europa's (Kattenhorn & Prockter 2014, *Nature Geoscience*
+  7, 762, doi:10.1038/ngeo2245), is the ice shell's, driven by the heat
+  flux the law reads. Until engine 38 only a stagnant lid read the ice
+  crust: an ice world over plates kept the ocean floor's 64.2 Myr.
   Ganymede's two terrains are two units (the tidal episode below);
   Enceladus's young south pole (its model's tides give it a quarter of the
   heat it radiates) is not told apart, Enceladus taking its old plains'
@@ -1155,6 +1164,11 @@ more are flooded flat at a date of that window and darkened.
     [doi:10.1016/j.pss.2013.03.006](https://doi.org/10.1016/j.pss.2013.03.006)
     (USGS SIM 3292 pamphlet, table 1, read): Noachian, Hesperian and
     Amazonian units cover 45, 29 and 26 % of Mars.
+52. Kattenhorn, S. A. & Prockter, L. M. 2014, "Evidence for subduction in
+    the ice shell of Europa", *Nature Geoscience* 7, 762–767,
+    [doi:10.1038/ngeo2245](https://doi.org/10.1038/ngeo2245)
+    (abstract read): plate-like motion and subduction within Europa's
+    ice shell, not its silicates.
 
 ## See also
 

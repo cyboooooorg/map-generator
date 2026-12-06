@@ -1156,8 +1156,8 @@ fn every_surface_has_a_zonal_climate() {
 /// the way its regime allows and no older than its planet: plates at
 /// their sourced age, an episodic or a heat-pipe regime drawn within
 /// their sourced ranges (`science::surface_age`, #982), a stagnant lid by
-/// its formation, an ice lid or a liquid cycle, the formation at a drawn
-/// share of the planet's age.
+/// its formation or a liquid cycle, the formation at a drawn share of the
+/// planet's age; an ice crust by its ice lid whatever the regime (#560).
 fn every_surface_has_one_terrain_unit() {
     let mut renewals = BTreeSet::new();
     for (_, r, placement, state, _) in planets() {
@@ -1174,6 +1174,8 @@ fn every_surface_has_one_terrain_unit() {
         assert!(age <= planet, "{who}: {age}");
         let renewal = *unit.renewal.value();
         match *surface.regime.value() {
+            // An ice crust renews itself whatever the silicates do (#560).
+            _ if renewal == Renewal::IceLid => {}
             TectonicRegime::Plates => {
                 assert_eq!(renewal, Renewal::Plates, "{who}");
                 assert_eq!(age, PLATES_SURFACE_AGE.0, "{who}");
@@ -1191,7 +1193,7 @@ fn every_surface_has_one_terrain_unit() {
                     let [low, high] = STAGNANT_AGE_SHARE.map(|share| Gyr(share * planet));
                     assert!(within(age, [low, high], planet), "{who}: {age}");
                 }
-                Renewal::IceLid | Renewal::LiquidCycle => {}
+                Renewal::LiquidCycle => {}
                 other => panic!("{who}: a stagnant lid renewed by {other:?}"),
             },
         }
