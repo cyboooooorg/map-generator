@@ -278,9 +278,14 @@ planetary usage, and legacy, call it regolith.
 Cold ground that never thaws is still called soil. University Valley
 has a "mean temperature −23 °C; no degree days above freezing"; its
 ground surface rises above 0 °C "only for a few hours during clear
-summer days [...] (<80 total h per year)", and its material is "dry
-cryotic soil" (Goordial et al. 2016). There "Thin films of water do not
-appear to be a relevant source of water" (same paper). The upper Dry
+summer days [...] (<80 total h per year)", and "the soils are
+perennially cryotic lacking a seasonal thaw layer" (Goordial et al.
+2016). There "Thin films of water do not
+appear to be a relevant source of water" (same paper): its liquid is
+bulk water, present "for ∼0.84% of the year (74 h per year)", and its
+ground ice comes "from vapour deposition rather than liquid water".
+Liquid water still makes the soil, in hours the monthly means do not
+show. The upper Dry
 Valleys, at "about −33 °C" a year, are described by "soil horizons" in
 their ultraxerous zone (Kounaves et al. 2010). The only temperature
 zonation found sorts landforms, not soil: a Stable Upland Zone where
@@ -513,7 +518,9 @@ found for how much land the early crusts covered.
 - **When bare rock turns to regolith.** No age below which bare rock
   dominates was found, on any body.
 - **How much liquid water makes soil.** No amount of water, number of
-  thawed days or age was found that turns regolith into soil.
+  thawed days or hours, temperature or age was found that turns
+  regolith into soil; ground that never thaws for a day is still
+  called soil.
 - **How much of a closed basin is salt.** No global area of playas;
   one basin's α.
 - **Whether other life follows Earth's limits.** Both vegetation limits
@@ -888,6 +895,7 @@ soil, regolith, rock and salt.
   [arXiv:1201.4353](https://arxiv.org/abs/1201.4353).
 - Kounaves, S. P., et al. (2010). *Environmental Science &
   Technology* 44, 2360.
+  [doi:10.1021/es9033606](https://doi.org/10.1021/es9033606).
 - Lancaster, N. (2023). *Geomorphology of Desert Dunes*. Cambridge
   University Press, ch. 1.
   [Excerpt](https://assets.cambridge.org/97811084/20884/excerpt/9781108420884_excerpt.pdf).
