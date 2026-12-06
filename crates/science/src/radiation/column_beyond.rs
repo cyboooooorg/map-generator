@@ -2,21 +2,23 @@
 //! [`SPECTRUM_TOP_CM`] (5000 cm⁻¹, 2 µm): the tail band (`spectrum::TAIL`) of
 //! [`super::radiate`] (study 41, issue #775).
 //!
-//! - **The near infrared, 5000 to 14 364 cm⁻¹ (2 to 0.7 µm)**, on the
+//! - **The near infrared, 5000 to 16 872 cm⁻¹ (2 to 0.6 µm)**, on the
 //!   bins of the shortwave table (`shortwave.bin`, [`SHORTWAVE`]): the
-//!   same HITRAN2024 lines of CO₂ and water and MT_CKD 4.3's continua the
-//!   column's light crosses (`OPACITY.md`, "Shortwave table"), the bin
-//!   that straddles 5000 cm⁻¹ counted from 5000 cm⁻¹ only. The air emits
-//!   and absorbs there as it does in the longwave bins: each layer sends
-//!   out its mean Planck flux times what it takes of the transmission to
-//!   space; within a bin CO₂'s and water's g-points overlap at random
-//!   (Lacis & Oinas 1991, *JGR* 96, 9027), the continua with them; a
+//!   same HITRAN2024 lines of CO₂, water, methane, O₂ and ozone, MT_CKD
+//!   4.3's continua and O₂'s pairs the column's light crosses
+//!   (`OPACITY.md`, "Shortwave table"), the bin that straddles 5000 cm⁻¹
+//!   counted from 5000 cm⁻¹ only. The air emits and absorbs there as it
+//!   does in the longwave bins: each layer sends out its mean Planck flux
+//!   times what it takes of the transmission to space; within a bin the
+//!   gases' g-points overlap at random (Lacis & Oinas 1991, *JGR* 96,
+//!   9027), the thin g-points of methane, O₂ and ozone merged
+//!   ([`GasPoints`]), the continua and pairs with them; a
 //!   layer's depth is the logarithmic mean of the rates at its two levels
 //!   times its span, and the air above the top is uniform (half the top's
 //!   rate). The air does not scatter there.
-//! - **Past 14 364 cm⁻¹ (0.7 µm)**, where the shortwave table holds no
+//! - **Past 16 872 cm⁻¹ (0.6 µm)**, where the shortwave table holds no
 //!   absorption, the air only scatters: each band of the star's light
-//!   ([`super::super::starlight`], 0.2 to 0.7 µm) lets the ground's
+//!   ([`super::super::starlight`], 0.2 to 0.6 µm) lets the ground's
 //!   Planck flux out through the Rayleigh depth of the air above it,
 //!   `τ_R(550 nm) (550 nm / λ)⁴` ([`rayleigh_depth_550`],
 //!   [`rayleigh_scale`]), with the transmission of a conservative
@@ -42,8 +44,8 @@
 use std::sync::LazyLock;
 
 use super::super::rayleigh::rayleigh_depth_550;
-use super::super::shortwave::{LevelAbsorption, SHORTWAVE};
-use super::super::spectrum::{self, DIFFUSIVITY, G, SPECTRUM_TOP_CM};
+use super::super::shortwave::{LINE_GAS_COUNT, LevelAbsorption, SHORTWAVE, THIN};
+use super::super::spectrum::{self, DIFFUSIVITY, SPECTRUM_TOP_CM};
 use super::super::starlight::{self, band_edge_m, rayleigh_scale};
 use super::sweep::{LevelFluxes, StreamWork, Streams, sweep_streams};
 use super::{Column, NEGLIGIBLE, OPAQUE};
@@ -60,13 +62,13 @@ fn wavenumber_cm(wavelength_m: f64) -> f64 {
 
 /// The edges of the region past [`SPECTRUM_TOP_CM`], ascending, cm⁻¹:
 /// the near infrared's (5000 cm⁻¹, then the shortwave table's edges
-/// above it) and the visible's (the star's bands from 0.7 µm to 0.2 µm).
+/// above it) and the visible's (the star's bands from 0.6 µm to 0.2 µm).
 struct Edges {
     edges: Vec<f64>,
     /// The first bin of the shortwave table counted.
     first_bin: usize,
-    /// The index of the edge at 14 364 cm⁻¹, where the near infrared
-    /// ends.
+    /// The index of the edge at 16 872 cm⁻¹ (the shortwave table's top),
+    /// where the near infrared ends.
     visible_from: usize,
 }
 
@@ -97,16 +99,14 @@ static EDGES: LazyLock<Edges> = LazyLock::new(|| {
     }
 });
 
-/// Workspace of [`beyond`]: the absorption at a layer's two levels, the
-/// depths, Planck fluxes and transmissions of each part. Kept in the
-/// caller's `ColumnCache` with the longwave's (`super::Scratch`), so that
-/// a column's sum allocates nothing once its vectors have grown.
+/// Workspace of [`beyond`]: the absorption at a layer's two levels, each
+/// layer's depths, each gas's points per bin, the Planck fluxes and
+/// transmissions of each part. Kept in the caller's `ColumnCache` with
+/// the longwave's (`super::Scratch`), so that a column's sum allocates
+/// nothing once its vectors have grown.
 pub(super) struct Workspace {
     rate: LevelAbsorption,
     rate_below: LevelAbsorption,
-    co2: Vec<f64>,
-    water: Vec<f64>,
-    smooth: Vec<f64>,
     planck: Vec<f64>,
     planck_below: Vec<f64>,
     ground: Vec<f64>,
@@ -114,22 +114,28 @@ pub(super) struct Workspace {
     out: Vec<f64>,
     seen_above: Vec<f64>,
     out_above: Vec<f64>,
-    /// [`level_fluxes`]'s: each level's Planck flux per interval, each
-    /// layer's slant depths.
+    /// [`level_fluxes`]'s: each level's Planck flux per interval.
     levels_planck: Vec<f64>,
-    layers_co2: Vec<f64>,
-    layers_water: Vec<f64>,
+    /// Each layer's slant depths ([`layer_depths`]): per gas with lines,
+    /// `[layer][bin][g-point]`, and of the smooth part, `[layer][bin]`;
+    /// the air above the top is the last layer.
+    layers_lines: [Vec<f64>; LINE_GAS_COUNT],
     layers_smooth: Vec<f64>,
+    /// Each gas's points in each bin ([`GasPoints`]).
+    points: Vec<[GasPoints; LINE_GAS_COUNT]>,
+    /// [`near_infrared`]'s slant depth to space of each gas's points,
+    /// `[bin][gas][point]`, and of the smooth part per bin.
+    depth: Vec<f64>,
+    smooth: Vec<f64>,
+    /// [`level_fluxes`]'s weight of each stream of a bin.
+    weight: Vec<f64>,
 }
 
 impl Workspace {
     pub(super) fn new() -> Self {
         Self {
-            rate: LevelAbsorption::new(0..0),
-            rate_below: LevelAbsorption::new(0..0),
-            co2: Vec::new(),
-            water: Vec::new(),
-            smooth: Vec::new(),
+            rate: LevelAbsorption::new(0..0, 0),
+            rate_below: LevelAbsorption::new(0..0, 0),
             planck: Vec::new(),
             planck_below: Vec::new(),
             ground: Vec::new(),
@@ -138,9 +144,142 @@ impl Workspace {
             seen_above: Vec::new(),
             out_above: Vec::new(),
             levels_planck: Vec::new(),
-            layers_co2: Vec::new(),
-            layers_water: Vec::new(),
+            layers_lines: std::array::from_fn(|_| Vec::new()),
             layers_smooth: Vec::new(),
+            points: Vec::new(),
+            depth: Vec::new(),
+            smooth: Vec::new(),
+            weight: Vec::new(),
+        }
+    }
+}
+
+/// A gas's points in one bin, over the whole column: each a weight and
+/// the g-points it holds (a bit per g-point), its depth in a layer their
+/// weighted mean. CO₂'s and water's are their g-points; another gas's
+/// g-points whose slant depth through the whole column is under
+/// [`THIN`] are merged into one, as the shortwave merges them
+/// ([`super::super::shortwave`]): what the random overlap of the five
+/// gases' g-points would cost (9⁵ streams a bin in [`level_fluxes`]) is
+/// then spent where a gas is thick.
+#[derive(Clone, Copy, Debug, Default)]
+struct GasPoints {
+    count: usize,
+    points: [(f64, u16); MAX_G],
+}
+
+/// Definition: the most g-points per bin [`GasPoints`] holds, the bits of
+/// its mask; the shortwave table has nine (`OPACITY.md`).
+const MAX_G: usize = 16;
+
+impl GasPoints {
+    /// The points of gas `gas` of a bin whose slant depths through the
+    /// whole column are `column`, under the g-points' `weights`.
+    fn of(gas: usize, column: &[f64], weights: &[f64]) -> Self {
+        assert!(weights.len() <= MAX_G, "over {MAX_G} g-points");
+        let mut out = Self::default();
+        let mut thin = (0.0, 0u16);
+        for (g, (&w, &d)) in weights.iter().zip(column).enumerate() {
+            if gas < MERGED_FROM || d > THIN {
+                out.points[out.count] = (w, 1 << g);
+                out.count += 1;
+            } else {
+                thin.0 += w;
+                thin.1 |= 1 << g;
+            }
+        }
+        if thin.1 != 0 {
+            out.points[out.count] = thin;
+            out.count += 1;
+        }
+        out
+    }
+
+    /// The depth of point `p` in a layer of g-point depths `depths`.
+    fn depth(&self, p: usize, depths: &[f64], weights: &[f64]) -> f64 {
+        let (w, mask) = self.points[p];
+        if mask.is_power_of_two() {
+            return depths[mask.trailing_zeros() as usize];
+        }
+        (0..weights.len())
+            .filter(|g| mask & (1 << g) != 0)
+            .map(|g| weights[g] * depths[g])
+            .sum::<f64>()
+            / w
+    }
+}
+
+/// Definition: the first gas of [`LevelAbsorption::lines`] whose thin
+/// g-points [`GasPoints`] merges, methane (CO₂'s and water's are kept,
+/// as before the other gases came in).
+const MERGED_FROM: usize = 2;
+
+/// Each layer's slant depths in the bins between the ascending `edges`
+/// of `column` (from `first_bin` of the shortwave table), into
+/// `ws.layers_lines` and `ws.layers_smooth`, the air above the top last
+/// (uniform, half the top's rate), and each gas's points per bin into
+/// `ws.points`: a layer's depth is the logarithmic mean of the rates at
+/// its two levels times its slant span.
+fn layer_depths(column: &Column, edges: &[f64], first_bin: usize, ws: &mut Workspace) {
+    let table = &*SHORTWAVE;
+    let parts = edges.len() - 1;
+    let n = column.top();
+    let g = table.g();
+    let m = parts * g;
+    let bins = first_bin..first_bin + parts;
+    ws.rate.resize(bins.clone(), g);
+    ws.rate_below.resize(bins, g);
+    for v in &mut ws.layers_lines {
+        v.resize((n + 1) * m, 0.0);
+    }
+    ws.layers_smooth.resize((n + 1) * parts, 0.0);
+    let layer = |depth: &mut [f64], slant: f64, top: &[f32], bottom: &[f32]| {
+        for ((d, a), b) in depth.iter_mut().zip(top).zip(bottom) {
+            *d = slant * spectrum::log_mean(f64::from(*a), f64::from(*b));
+        }
+    };
+    ws.rate_below.fill(table, &column.level(0));
+    for j in 0..n {
+        ws.rate.fill(table, &column.level(j + 1));
+        let slant = DIFFUSIVITY * column.span(j);
+        for (layers, (top, bottom)) in ws
+            .layers_lines
+            .iter_mut()
+            .zip(ws.rate.lines.iter().zip(&ws.rate_below.lines))
+        {
+            layer(&mut layers[j * m..(j + 1) * m], slant, top, bottom);
+        }
+        layer(
+            &mut ws.layers_smooth[j * parts..(j + 1) * parts],
+            slant,
+            &ws.rate.smooth,
+            &ws.rate_below.smooth,
+        );
+        std::mem::swap(&mut ws.rate, &mut ws.rate_below);
+    }
+    // `rate_below` is now the top level's: the uniform air above it, half
+    // its rate.
+    for (layers, rate) in ws.layers_lines.iter_mut().zip(&ws.rate_below.lines) {
+        for (d, r) in layers[n * m..].iter_mut().zip(rate) {
+            *d = DIFFUSIVITY * 0.5 * f64::from(*r);
+        }
+    }
+    for (d, r) in ws.layers_smooth[n * parts..]
+        .iter_mut()
+        .zip(&ws.rate_below.smooth)
+    {
+        *d = DIFFUSIVITY * spectrum::smooth_above(f64::from(*r));
+    }
+    ws.points.resize(parts, Default::default());
+    for (b, points) in ws.points.iter_mut().enumerate() {
+        for (gas, (point, layers)) in points.iter_mut().zip(&ws.layers_lines).enumerate() {
+            let mut column = [0.0; MAX_G];
+            for j in 0..=n {
+                for (c, d) in column.iter_mut().zip(&layers[j * m + b * g..][..g]) {
+                    *c += d;
+                }
+            }
+            *point = GasPoints::of(gas, &column, &table.weights);
         }
     }
 }
@@ -222,9 +361,9 @@ pub(super) fn sent(column: &Column, ws: &mut Workspace) -> Sent {
 
 /// What `column` sends past [`SPECTRUM_TOP_CM`] at every level, added to
 /// `out.up` and `out.down` ([`super::sweep`]): the near infrared's
-/// intervals swept up and down per stream, each stream a pair of CO₂'s
-/// and water's g-points (the random overlap of [`beyond`] written as the
-/// product it is), the continua with them, on [`beyond`]'s layer depths
+/// intervals swept up and down per stream, each stream one point of each
+/// gas ([`GasPoints`]: the random overlap of [`beyond`] written as the
+/// product it is), the continua and pairs with them, on [`beyond`]'s layer depths
 /// and Planck fluxes and under the sweep's cloud screen; the scattering
 /// part's net flux, which neither emits nor absorbs in the air, the
 /// same at every level ([`beyond`]'s, clear under the cloud's layer and
@@ -250,89 +389,54 @@ pub(super) fn level_fluxes(
     let n = column.top();
     let mut top = left_out;
     if nir > 0 {
-        let table = &*SHORTWAVE;
-        let w = table.weights;
+        let w = &SHORTWAVE.weights;
+        let g = w.len();
         let parts = nir;
         let near = &edges[..=nir];
-        let bins = first_bin..first_bin + parts;
-        ws.rate.resize(bins.clone());
-        ws.rate_below.resize(bins);
-        // Each level's Planck flux per interval, and each layer's slant
-        // depths per g-point of CO₂ and of water and of the continua.
+        let m = parts * g;
+        layer_depths(column, near, first_bin, ws);
+        // Each level's Planck flux per interval.
         ws.levels_planck.resize((n + 1) * (parts + 1), 0.0);
-        ws.layers_co2.resize(n * parts * G, 0.0);
-        ws.layers_water.resize(n * parts * G, 0.0);
-        ws.layers_smooth.resize(n * parts, 0.0);
         for i in 0..=n {
             let at = &mut ws.levels_planck[i * (parts + 1)..(i + 1) * (parts + 1)];
             spectrum::planck_over(column.temperature[i], near, at);
         }
-        ws.rate_below.fill(table, &column.level(0));
-        for j in 0..n {
-            ws.rate.fill(table, &column.level(j + 1));
-            let slant = DIFFUSIVITY * column.span(j);
-            let layer = |depth: &mut [f64], top: &[f32], bottom: &[f32]| {
-                for ((d, a), b) in depth.iter_mut().zip(top).zip(bottom) {
-                    *d = slant * spectrum::log_mean(f64::from(*a), f64::from(*b));
-                }
-            };
-            let g = j * parts * G..(j + 1) * parts * G;
-            layer(
-                &mut ws.layers_co2[g.clone()],
-                &ws.rate.co2,
-                &ws.rate_below.co2,
-            );
-            layer(
-                &mut ws.layers_water[g],
-                &ws.rate.water,
-                &ws.rate_below.water,
-            );
-            layer(
-                &mut ws.layers_smooth[j * parts..(j + 1) * parts],
-                &ws.rate.smooth,
-                &ws.rate_below.smooth,
-            );
-            std::mem::swap(&mut ws.rate, &mut ws.rate_below);
-        }
-        // `rate_below` is now the top level's: the uniform air above it,
-        // half its rate.
-        let points = G * G;
-        let weight: Vec<f64> = (0..points).map(|c| w[c / G] * w[c % G]).collect();
-        layers.resize(n * points, 0.0);
-        let mut above = vec![0.0; points];
-        let through = |co2: &[f64], water: &[f64], smooth: f64, into: &mut [f64]| {
-            for (c, t) in into.iter_mut().enumerate() {
-                *t = (-(co2[c / G] + water[c % G] + smooth)).exp();
-            }
-        };
         for b in 0..parts {
-            let p = b * G..(b + 1) * G;
-            for j in 0..n {
-                let g = j * parts * G + b * G..j * parts * G + (b + 1) * G;
-                through(
-                    &ws.layers_co2[g.clone()],
-                    &ws.layers_water[g],
-                    ws.layers_smooth[j * parts + b],
-                    &mut layers[j * points..(j + 1) * points],
-                );
+            let points = &ws.points[b];
+            let count: usize = points.iter().map(|p| p.count).product();
+            ws.weight.resize(count, 0.0);
+            layers.resize((n + 1) * count, 0.0);
+            // Every combination of the gases' points (an odometer over
+            // `at`, the last gas fastest), the layers' transmissions per
+            // stream, the air above the top last.
+            let mut at = [0usize; LINE_GAS_COUNT];
+            for c in 0..count {
+                let mut weight = 1.0;
+                for (point, &p) in points.iter().zip(&at) {
+                    weight *= point.points[p].0;
+                }
+                ws.weight[c] = weight;
+                for j in 0..=n {
+                    let mut depth = 0.0;
+                    for ((point, &p), layer) in points.iter().zip(&at).zip(&ws.layers_lines) {
+                        depth += point.depth(p, &layer[j * m + b * g..][..g], w);
+                    }
+                    layers[j * count + c] = (-(depth + ws.layers_smooth[j * parts + b])).exp();
+                }
+                if let Some(next) = (0..LINE_GAS_COUNT)
+                    .rev()
+                    .find(|&k| at[k] + 1 < points[k].count)
+                {
+                    at[next] += 1;
+                    at[next + 1..].fill(0);
+                }
             }
-            let half = |r: &[f32]| -> Vec<f64> {
-                r.iter()
-                    .map(|r| DIFFUSIVITY * 0.5 * f64::from(*r))
-                    .collect()
-            };
-            through(
-                &half(&ws.rate_below.co2[p.clone()]),
-                &half(&ws.rate_below.water[p]),
-                DIFFUSIVITY * spectrum::smooth_above(f64::from(ws.rate_below.smooth[b])),
-                &mut above,
-            );
             let planck = &ws.levels_planck;
             top += sweep_streams(
                 &Streams {
-                    weight: &weight,
-                    layers: &layers[..n * points],
-                    above: &above,
+                    weight: &ws.weight,
+                    layers: &layers[..n * count],
+                    above: &layers[n * count..(n + 1) * count],
                     planck: &|i| planck[i * (parts + 1) + b],
                     cloud: column.cloud,
                 },
@@ -377,27 +481,19 @@ fn near_infrared(
     if parts == 0 {
         return (0.0, None, 0.0);
     }
-    let table = &*SHORTWAVE;
-    let w = table.weights;
+    layer_depths(column, edges, first_bin, ws);
+    let w = &SHORTWAVE.weights;
+    let g = w.len();
     let n = column.top();
-    let bins = first_bin..first_bin + parts;
-    ws.rate.resize(bins.clone());
-    ws.rate_below.resize(bins);
-    // Each bin's slant depth to space per g-point of CO₂ and of water,
-    // and of the continua; its transmission to space and its radiation.
-    for v in [&mut ws.co2, &mut ws.water] {
-        v.resize(parts * G, 0.0);
-    }
+    let m = parts * g;
+    // Each bin's slant depth to space per point of each gas, and of the
+    // smooth part; its transmission to space and its radiation.
+    ws.depth.resize(m * LINE_GAS_COUNT, 0.0);
     for v in [&mut ws.smooth, &mut ws.seen, &mut ws.out] {
         v.resize(parts, 0.0);
     }
     let edges_len = edges.len();
     let Workspace {
-        rate,
-        rate_below,
-        co2,
-        water,
-        smooth,
         planck,
         planck_below,
         ground,
@@ -405,31 +501,43 @@ fn near_infrared(
         out,
         seen_above,
         out_above,
+        layers_lines,
+        layers_smooth,
+        points,
+        depth,
+        smooth,
         ..
     } = ws;
     let (mut planck, mut planck_below) = (&mut planck[..edges_len], &mut planck_below[..edges_len]);
-    let through = |co2: &[f64], water: &[f64], smooth: &[f64], b: usize| {
-        let gas = |depth: &[f64]| -> f64 {
-            w.iter()
-                .zip(&depth[b * G..(b + 1) * G])
-                .map(|(w, d)| w * (-d).exp())
-                .sum()
-        };
-        gas(co2) * gas(water) * (-smooth[b]).exp()
-    };
-    // The uniform air above the top: half the top's rate.
-    rate.fill(table, &column.level(n));
-    spectrum::planck_over(column.temperature[n], edges, planck);
-    for (depth, rates) in [(&mut *co2, &rate.co2), (&mut *water, &rate.water)] {
-        for (d, r) in depth.iter_mut().zip(rates) {
-            *d = DIFFUSIVITY * 0.5 * f64::from(*r);
+    // Adds layer `j`'s depths (`j = n`, the air above the top).
+    let deepen = |depth: &mut [f64], smooth: &mut [f64], j: usize| {
+        for b in 0..parts {
+            for (gas, (point, layer)) in points[b].iter().zip(&*layers_lines).enumerate() {
+                let at = (b * LINE_GAS_COUNT + gas) * g;
+                for p in 0..point.count {
+                    depth[at + p] += point.depth(p, &layer[j * m + b * g..][..g], w);
+                }
+            }
+            smooth[b] += layers_smooth[j * parts + b];
         }
-    }
-    for (d, r) in smooth.iter_mut().zip(&rate.smooth) {
-        *d = DIFFUSIVITY * spectrum::smooth_above(f64::from(*r));
-    }
+    };
+    let through = |depth: &[f64], smooth: &[f64], b: usize| {
+        let mut t = 1.0;
+        for (gas, point) in points[b].iter().enumerate() {
+            let at = (b * LINE_GAS_COUNT + gas) * g;
+            t *= (0..point.count)
+                .map(|p| point.points[p].0 * (-depth[at + p]).exp())
+                .sum::<f64>();
+        }
+        t * (-smooth[b]).exp()
+    };
+    // The uniform air above the top.
+    depth.fill(0.0);
+    smooth.fill(0.0);
+    deepen(depth, smooth, n);
+    spectrum::planck_over(column.temperature[n], edges, planck);
     for b in 0..parts {
-        seen[b] = through(co2, water, smooth, b);
+        seen[b] = through(depth, smooth, b);
         out[b] = planck[b] * (1.0 - seen[b]);
     }
     let mut cloud_top = None;
@@ -439,20 +547,11 @@ fn near_infrared(
             out_above.clone_from(out);
             seen_above.clone_from(seen);
         }
-        rate_below.fill(table, &column.level(i));
         spectrum::planck_over(column.temperature[i], edges, planck_below);
-        let slant = DIFFUSIVITY * column.span(i);
-        let deepen = |depth: &mut [f64], top: &[f32], bottom: &[f32]| {
-            for ((d, a), b) in depth.iter_mut().zip(top).zip(bottom) {
-                *d += slant * spectrum::log_mean(f64::from(*a), f64::from(*b));
-            }
-        };
-        deepen(co2, &rate.co2, &rate_below.co2);
-        deepen(water, &rate.water, &rate_below.water);
-        deepen(smooth, &rate.smooth, &rate_below.smooth);
+        deepen(depth, smooth, i);
         let mut open = false;
         for b in 0..parts {
-            let below = through(co2, water, smooth, b);
+            let below = through(depth, smooth, b);
             out[b] += 0.5 * (planck[b] + planck_below[b]) * (seen[b] - below);
             seen[b] = below;
             open |= below > OPAQUE;
@@ -467,7 +566,6 @@ fn near_infrared(
                 .sum();
             cloud_top = Some(sent);
         }
-        std::mem::swap(rate, rate_below);
         std::mem::swap(&mut planck, &mut planck_below);
         if !open {
             return (out.iter().sum(), cloud_top, 0.0);

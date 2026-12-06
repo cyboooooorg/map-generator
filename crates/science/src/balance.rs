@@ -586,7 +586,7 @@ pub const EARTH_PLATEAU_OZONE: DobsonUnit = DobsonUnit(0.0);
 /// fails until this value is re-measured. Page:
 /// `docs/science/radiative-transfer.md`, "Calibration of Earth's moist
 /// plateau".
-pub const EARTH_MOIST_PLATEAU: WattPerSquareMetre = WattPerSquareMetre(289.710_702_926_243_1);
+pub const EARTH_MOIST_PLATEAU: WattPerSquareMetre = WattPerSquareMetre(289.710_702_927_140_2);
 
 /// The moist plateau of Earth's dry air ([`EARTH_DRY_AIR`]) holding
 /// `ozone` in its infrared column, otherwise as [`EARTH_MOIST_PLATEAU`]

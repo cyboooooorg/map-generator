@@ -251,7 +251,8 @@ do now.
   added to every g-point, in the fast path and the double-precision
   reference alike. It grows as the pressure squared, so the air above
   the column's top takes half the top level's rate, as the lines and the
-  continua do. The shortwave table takes the CO₂–CO₂ pairs only.
+  continua do. The shortwave table takes the CO₂–CO₂ pairs, and since
+  #955 the O₂–O₂ and O₂–N₂ pairs past 5000 cm⁻¹.
 - **Titan's greenhouse is the pairs.** The grey stand-in (`CH4_OPACITY`
   15.1, `CH4_SATURATION_BAR` 0.01 bar, both calibrations on Titan) is
   gone. The sourced Titan column settles at 92.296 K against the
@@ -412,8 +413,8 @@ missing N₂-O₂ roto-translational band, which HITRAN does not give
 - **Methane's lines now, N₂O's later.** Ozone's longwave (issue #704,
   study 34) joins the lines work, so `opacity.bin` is rebuilt once.
   *Changed on 2026-11-27* (below): N₂O's lines join the same rebuild.
-- **Methane's near infrared** in `shortwave.bin` is a separate issue,
-  after #655.
+- **Methane's near infrared** in `shortwave.bin` was a separate issue,
+  after #655; its lines are in since #955.
 - **Tolerance of the line-by-line tests:** no worse than RRTMGP against
   the same line-by-line references, gas by gas, on RFMIP's step from
   pre-industrial to present day: methane 0.563 against 0.613 W/m²

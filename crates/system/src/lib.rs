@@ -98,4 +98,7 @@ use timeline::EngineVersion;
 /// 0.95 of its planet's age, a liquid cycle 0.2 to 1 of its own in thick
 /// air, sliding to the stagnant range at 0.01 bar, an episodic or
 /// heat-pipe surface an age within Venus's or Io's range.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(26);
+/// 27: the shortwave table reaches 0.6 µm on nine g-points and takes
+/// O2, CH4 and ozone's lines and the O2 pairs (#955), `CLOUD_ALBEDO` is
+/// refit to 0.323.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(27);

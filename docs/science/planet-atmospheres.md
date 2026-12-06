@@ -3420,7 +3420,7 @@ has none, and the climate is solved again after oxygenation (planet PR 2d-4,
 O₂ 20.95 % of 1.014 bar), under that air's own Bond albedo with the
 ozone its O₂ holds (`ozone_column`, [ozone.md](ozone.md)), taken at
 the reference Earth's temperature. Since #705 the cloud albedo is
-fitted with that ozone in (0.322; 0.321 since #851; 0.317 since #877), so the reference Earth without O₂
+fitted with that ozone in (0.322; 0.321 since #851; 0.317 since #877; 0.323 since #955), so the reference Earth without O₂
 is brighter (0.3070; 0.3071 since the N₂ and O₂ pairs of #703, the
 heavy tests' 0.30703 and 0.30708) and its thermostat holds 288 K with
 4.071e-3 bar of CO₂, about twice the 2.058e-3 bar it held before #705
@@ -3801,7 +3801,8 @@ The root was found and converged; the column it read was extrapolated:
 **Options** (numbers from the study's probes on the rounded inputs of
 the table, which reproduce the pinned surfaces within 3 K; the
 "near infrared" options sum the shortwave table's bins, 5000 to
-14 364 cm⁻¹, in a non-scattering two-stream emission, and treat the
+14 364 cm⁻¹ (the table then stopped at 0.7 µm; it reaches 0.6 µm, 16 872 cm⁻¹,
+since #955), in a non-scattering two-stream emission, and treat the
 light past 0.7 µm either as closed or as escaping through Rayleigh
 scattering alone, `1/(1 + 0.83 τ_R)`; all in K):
 
@@ -3821,7 +3822,7 @@ scattering alone, `1/(1 + 0.83 τ_R)`; all in K):
   impossible values only.
 - **B. Open the near infrared.** Sum the column past 5000 cm⁻¹ on the
   shortwave table's bins (`shortwave.bin`: the same HITRAN2024 lines of
-  water and CO₂ and MT_CKD 4.3's continua, to 14 364 cm⁻¹), and give
+  water and CO₂ and MT_CKD 4.3's continua, to 14 364 cm⁻¹ when the study was done, 16 872 cm⁻¹ since #955), and give
   the visible its Rayleigh scattering (`rayleigh.rs`). Sourced from
   data the crate holds; it roughly halves the hot surfaces but leaves
   them at about 1950 to 10 900 K, and the visible's treatment moves
@@ -3867,15 +3868,18 @@ volatiles' question (E) a comment on #685.
 
 - **B, the column past 5000 cm⁻¹** (`science::radiation::column`, its
   module `beyond`). The tail band no longer copies the last bin. From
-  5000 to 14 364 cm⁻¹ the column sums the shortwave table's bins, up
-  to 79 near-infrared parts (78 bins above 5000 cm⁻¹ and the one that
-  straddles it, counted from 5000 cm⁻¹ only): CO₂'s
-  and water's lines, eight g-points each overlapped at random, and
-  MT_CKD 4.3's continua with the CO₂–CO₂ pairs, emitting and absorbing
+  5000 to 16 872 cm⁻¹ (14 364 before #955) the column sums the
+  shortwave table's bins, up to 91 near-infrared parts (90 bins above
+  5000 cm⁻¹ and the one that straddles it, counted from 5000 cm⁻¹ only;
+  79 before #955): the lines of CO₂, water and, since #955, methane, O₂
+  and ozone, nine g-points each overlapped at random, the thin g-points
+  of methane, O₂ and ozone merged while CO₂'s and water's are kept
+  (`MERGED_FROM`), and MT_CKD 4.3's continua with the CO₂–CO₂ pairs and,
+  since #955, the O₂–O₂ and O₂–N₂ pairs, emitting and absorbing
   layer by layer as in the longwave bins (log-mean depths, the uniform
   air above the top, the diffusivity 1.66), without scattering. Past
-  0.7 µm the air only scatters: in each of the star's 93 bands from 0.2
-  to 0.7 µm the ground's Planck flux leaves through
+  0.6 µm (0.7 µm before #955) the air only scatters: in each of the star's bands from 0.2
+  to 0.6 µm the ground's Planck flux leaves through
   `T = 1/(1 + (D/2) τ_R)`, `τ_R = τ_R(550 nm) (550 nm/λ)⁴` of the
   column's surface air (Meador & Weaver 1980's conservative two-stream
   layer, as the shortwave takes it), the light past 0.2 µm with the
@@ -3941,29 +3945,40 @@ now under 4300 K (3701.8 K), so no tier-2 reference body carries
   0.273 232, 0.480 877 and 0.737 818 at 1000, 1500, 2000 and 3000 K,
   within 5e-5 (the table strays from Planck's law with CODATA 2018's
   `c₂` by up to 2.9e-5), and `σT⁴` in all within 1e-5;
-- past 0.7 µm 10 bar of N₂ at 3000 K lets the ground's light out by the
+- past 0.6 µm 10 bar of N₂ at 3000 K lets the ground's light out by the
   conservative two-stream transmission band by band, within
   `NEGLIGIBLE` of `σT⁴`;
-- under 260 bar of steam at 2300 and 3000 K the ground's own light that
-  reaches space past 2 µm through the clear column is 6.13e3 and
-  6.45e4 W/m² (6.26e3 and 6.73e4 with the air's), against the surface
-  light Boukrouche et al. 2021 find escaping (their `SCFF`, 3.8e4 and
-  3.3e5 W/m², past 12 500 cm⁻¹, § 4.2 and Appendix A), held within a
-  calibrated decade; the copied tail sent out 1.5 and 53 W/m² in all;
+- under 260 bar of steam (capped at 70 bar) at 2300 and 3000 K the
+  ground's own light that reaches space past 2 µm through the clear
+  column stays under 1 % of its black body past 2 µm (0.13 % and 0.54 %
+  on #955's table, 1.22e3 and 1.85e4 W/m²); the copied tail sent out 1.5
+  and 53 W/m² in all. Until #955 the test asked for at least a tenth of
+  Boukrouche et al. 2021's surface light (`SCFF`); Wiki study 41's
+  correction of 2026-12-06 shows why that is no floor (one grey band
+  tuned to SOCRATES' outgoing flux, 2.1 times the ground's own light at
+  10 bar) and that the line lists close the window;
 - a dry runaway's balance under a fixed light, lit by a 3000 K star,
   stops at 3000 K (the same balance settles at 3834 K under a Sun-like
   star); a surface under 4300 K records the code false, from its
   temperature alone.
 
-**Calibration.** One, a test tolerance: `BOUKROUCHE_FACTOR`, the decade
-within which the ground's light that the column lets out past 2 µm
-must reach Boukrouche et al.'s. Their band-grey model averages ExoMol's water opacities per band
-and tunes them to SOCRATES; the column caps the steam at 70 bar, reads
-the 900 K lines and scatters past 0.7 µm. What was searched and not
-found: a published spectrally resolved outgoing radiation of a steam or
-CO₂ column past 2000 K that a k-distribution column could be held to
-more tightly (Selsis et al. 2023, Nicholls et al. 2024 and Lichtenberg
-et al. 2021 give figures, not tables).
+**Calibration.** One, a test tolerance: `STEAM_WINDOW_SHARE`, 1 %, the
+share of the ground's black body past 2 µm that may reach space through
+the steam column: a loose ceiling that guards against the window
+reopening (it catches the old open window, 1.9 % at 3000 K, though not
+its 0.67 % at 2300 K). The literature lets out far less: Goldblatt et
+al. 2013 (line by line, HITEMP2010): past a surface of about 1600 K "No
+surface radiation escapes directly to space"; Lichtenberg et al. 2021
+(SOCRATES, 260 bar) send out 282.5 W/m² in all at 2000 K, about 0.065 %
+of the test's denominator (the black body below 2 µm,
+$F(0 \to 4000\ \mu\mathrm{m\,K}) = 0.4809$ of $\sigma (2000\ \mathrm{K})^4$).
+The column lets out more than the literature (1.22e3 W/m² at 2300 K),
+because the table lacks water's hot lines (ExoMol's POKAZATEL, Polyansky
+et al. 2018, would close it further) and its lines below 0.6 µm
+(#781): the bound is to be tightened when #781 lands. What was searched
+and not found: a published transmission of a 70 bar steam column past
+2000 K (Boukrouche et al. 2021, Goldblatt et al. 2013, Lichtenberg et
+al. 2021, Selsis et al. 2023, Nicholls et al. 2024).
 
 **Limitations of the fix.** The surfaces stay on the imposed convective
 profile, which the radiative-convective sources put 1000-2000 K too hot
@@ -6049,7 +6064,7 @@ another paper, from memory) is said where it is used.
 - Meador and Weaver 1980, *J. Atmos. Sci.* 37, 630,
   doi:10.1175/1520-0469(1980)037<0630:TSATRT>2.0.CO;2, the two-stream
   layer whose conservative limit lets the ground's light out past
-  0.7 µm.
+  0.6 µm.
 - Menou 2015, *Earth Planet. Sci. Lett.* 429, 20,
   doi:10.1016/j.epsl.2015.07.046, climate stability of habitable
   Earth-like planets (cited for the departure of #729 and the thaw
@@ -6183,6 +6198,9 @@ another paper, from memory) is said where it is used.
   RRTMGP's data; study 32).
 - Plaut et al. 2007, *Science* 316, 92, doi:10.1126/science.1139672,
   Mars's south polar layered deposits (abstract read).
+- Polyansky, Kyuberis, Zobov, Tennyson, Yurchenko and Lodi 2018,
+  *MNRAS* 480, 2597, doi:10.1093/mnras/sty1877, POKAZATEL, ExoMol's hot
+  water line list (Wiki study 41).
 - Prather, Holmes and Hsu 2012, *GRL* 39, L09803,
   doi:10.1029/2012GL051440, methane's lifetime, 9.1 ± 0.9 years
   (read).

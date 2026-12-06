@@ -93,7 +93,7 @@ pub fn bands(rows: &[Row], t_k: f64, spectrum: (f64, f64, usize)) -> Option<Vec<
     let last = samples.iter().rposition(|s| !s.is_empty())?;
     let mut out: Vec<[f64; G]> = samples[first..=last]
         .iter_mut()
-        .map(|s| reduce(s))
+        .map(|s| reduce(s, &BOUNDS).try_into().expect("G g-points"))
         .collect();
     let held = out[0];
     out.splice(0..0, std::iter::repeat_n(held, first));

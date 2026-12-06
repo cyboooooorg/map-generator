@@ -63,7 +63,9 @@ use std::sync::LazyLock;
 use super::gases::{
     CH4_MOLAR_MASS, CO2_MOLAR_MASS, H2O_MOLAR_MASS, N2O_MOLAR_MASS, O3_MOLAR_MASS, PartialPressures,
 };
-pub(crate) use super::ktable::G;
+/// Definition: the number of g-points per bin of the longwave table,
+/// `opacity.bin` (`OPACITY.md`, Layout), which its file records.
+pub(crate) const G: usize = 8;
 use super::ktable::{
     CH4_SELF_SET, CH4_SET, CO2_SELF_SET, CO2_SET, LONGWAVE_SETS, N2O_SET, O3_SET, Table,
     WATER_FOREIGN_SET, WATER_SELF_SET,
@@ -322,8 +324,9 @@ pub(crate) static OPACITY: LazyLock<Table> = LazyLock::new(|| {
         table.edges_cm.is_empty()
             && table.bins == BINS
             && table.bin_width_cm == BIN_WIDTH_CM
-            && table.sets == LONGWAVE_SETS,
-        "the opacity table's bins or sets are not the model's"
+            && table.sets == LONGWAVE_SETS
+            && table.g() == G,
+        "the opacity table's bins, sets or g-points are not the model's"
     );
     table
 });
@@ -331,7 +334,11 @@ pub(crate) static OPACITY: LazyLock<Table> = LazyLock::new(|| {
 /// Weight of each g-point: the share of its bin's wavenumbers it stands
 /// for; they sum to 1.
 pub(crate) fn weights() -> &'static [f64; G] {
-    &OPACITY.weights
+    OPACITY
+        .weights
+        .as_slice()
+        .try_into()
+        .expect("the opacity table has G g-points")
 }
 
 /// Definition: spacing of [`MT_CKD`]'s nodes, cm⁻¹, the rows of
@@ -736,8 +743,29 @@ fn absorbs(i: usize) -> bool {
     }
 }
 
+/// Definition: index of O₂–O₂ in [`PAIRS`].
+const O2_O2_PAIR: usize = 2;
+/// Definition: index of O₂–N₂ in [`PAIRS`].
+const O2_N2_PAIR: usize = 3;
+
+/// The factors of O₂–O₂ and O₂–N₂ at `level` ([`Pair::factor`], 0 when a
+/// gas is absent or a test leaves the pair out), for the shortwave
+/// table's binned coefficients of the same pairs past
+/// [`SPECTRUM_TOP_CM`] (`super::shortwave`).
+pub(crate) fn o2_pair_factors(level: &Level) -> (f64, f64) {
+    let of = |i: usize| {
+        if absorbs(i) {
+            PAIRS[i].factor(level).unwrap_or(0.0)
+        } else {
+            0.0
+        }
+    };
+    (of(O2_O2_PAIR), of(O2_N2_PAIR))
+}
+
 /// Optical depth per `ln p` of CO₂–CO₂ pairs at `nu` cm⁻¹ at `level`
-/// ([`Pair::depth`]), the only pair the shortwave table takes.
+/// ([`Pair::depth`]), which the shortwave table takes with O₂'s pairs
+/// ([`o2_pair_factors`]).
 pub(crate) fn co2_pairs(nu: f64, level: &Level) -> f64 {
     PAIRS[CO2_PAIR].depth(nu, level)
 }
@@ -835,7 +863,7 @@ pub(crate) const BANDS: usize = BINS + 1;
 /// infinity: 0.4 % of a black body at 640 K, 40 % at 1800 K, 74 % at
 /// 3000 K. The longwave table holds no absorption there; the column sums
 /// it on its own (`column::beyond`, study 41): the near infrared on the
-/// shortwave table's bins up to 14 364 cm⁻¹ (0.7 µm), and past them the
+/// shortwave table's bins up to 16 872 cm⁻¹ (0.6 µm), and past them the
 /// ground's light through Rayleigh scattering alone, so that a column of
 /// transparent air still sends out exactly the surface's `σT⁴`, as an
 /// airless one does. Its absorption in [`reference::Spectrum`] is none.
