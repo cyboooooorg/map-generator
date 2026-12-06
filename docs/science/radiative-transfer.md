@@ -547,16 +547,20 @@ the climate's loop that calls it is part 2 of #852.
     light going down (study 46 § 9). Without it the clear sweep sent
     out 264.36 W/m² where `radiate` sends 237.58.
 - *The heating* (`upper_shortwave`) is the shortwave column's fluxes at
-  every level, its total lit by diffuse light at the top and its shape by
-  the sunlit hemisphere's beams (below, "The shortwave half", the light
-  at the top), with the ozone at eleven temperatures (`ozone.md`). It
+  every level, lit by the sunlit hemisphere's four beams, total and shape
+  alike, as the albedo is (#989 and #727; below, "The shortwave half",
+  the light at the top), with the ozone at eleven temperatures
+  (`ozone.md`). It
   reflects `cover × CLOUD_ALBEDO` of the light at the cloud tops, as the
   albedo does. It costs 62.1 ms in a release build and 79.0 ms in the
   test build: five sweeps of the column, the diffuse light and the
   hemisphere's four beams (#954; 12.8 and 15.8 ms with the diffuse light
   alone, measured on Earth's clear column of `albedo_tests`). With O₂'s,
   methane's and ozone's lines on 9 $g$-points (#955) one heating costs
-  119 ms in a release build, on the probe of #955.
+  119 ms in a release build, on the probe of #955. Since #989 the
+  diffuse sweep is gone and each path's depths and diffuse pairs are
+  made once for the four beams: tier 2 runs in 32.8 s against main's
+  32.6 s.
   - *The haze is left out of the heating* (a departure, the user's
     option G of 2026-12-02, until #750). The methane haze is one slab on
     top of the column (`veils::haze`), so all it absorbs would land on
@@ -738,12 +742,16 @@ study 54 § 1 below) and the U.S. Standard Atmosphere (AFGL
 
 | Pressure (bar) | Settled (K) | First pass (K) | RFMIP global mean (K) | U.S. Standard (K) | Departure from RFMIP, settled (K) |
 | --- | --- | --- | --- | --- | --- |
-| 0.001 | 262.17 | 260.45 | 262.18 | 270.6 | 0.0 |
-| 0.010 | 225.75 | 223.32 | 228.49 | 227.9 | −2.7 |
-| 0.100 | 203.86 | 201.06 | 205.59 | 216.7 | −1.7 |
+| 0.001 | 263.76 | 262.04 | 262.18 | 270.6 | +1.6 |
+| 0.010 | 227.63 | 225.17 | 228.49 | 227.9 | −0.9 |
+| 0.100 | 205.99 | 202.95 | 205.59 | 216.7 | +0.4 |
 
-Settled, the tropopause is at 0.258 bar, 211.07 K, and the cold point
-at 0.1027 bar, 203.82 K (first pass: 211.65 K and 201.03 K). Under
+Settled, the tropopause is at 0.258 bar, 212.32 K, and the cold point
+at 0.1152 bar, 205.94 K (first pass: 213.00 K, and 202.92 K at
+0.1027 bar). Before PIFM's closure and the beams' total (issues #989
+and #727, Wiki study 59) the settled column gave 262.17, 225.75 and
+203.86 K, the tropopause at 211.07 K and the cold point at 0.1027 bar,
+203.82 K (first pass 260.45, 223.32 and 201.06 K). Under
 diffuse light (before #954, Wiki study 56) the settled column gave
 262.58, 224.47 and 203.29 K, the tropopause at 210.91 K and the cold
 point at 203.26 K (first pass 260.80, 222.01 and 200.49 K). Before
@@ -762,16 +770,17 @@ mean (`STRATOPAUSE_WINDOW_K` and `LOWER_STRATOSPHERE_WINDOW_K` below).
 Read against the U.S. Standard, the lower stratosphere looked 11.2 K cold
 at 0.1 bar (accepted by the user on 2026-12-01 and 2026-12-02); RFMIP's
 global mean is 11.1 K colder than the 45° N profile there, and the
-settled column lies 1.7 K under it (2.3 K under diffuse light before
-issue #954; 0.1 K before #878; study 54 § 1;
+settled column lies 0.4 K over it (1.7 K under before #989, 2.3 K
+under diffuse light before issue #954; 0.1 K before #878; study 54 § 1;
 study 40's RFMIP
 mean, interpolated differently, gives 205.6 K at 0.102 bar, below). The
 emission-weighted mean, `(mean of T⁴)^¼`, is 0.5 to 0.9 K warmer
 (206.47 K at 0.1 bar); the tests keep the mean of T.
 
-At 0.01 bar the settled column is 2.7 K under RFMIP (4.0 K before
-issue #954, 8.0 K before #878), a departure, documented and not
-asserted. Wiki study 54 (§§ 2-3) settled it again one change at a time:
+At 0.01 bar the settled column is 0.9 K under RFMIP (2.7 K before
+issue #989, 4.0 K before issue #954, 8.0 K before #878), a departure,
+documented and not asserted. Wiki study 54 (§§ 2-3) settled it again
+one change at a time:
 
 - *Ozone's shape, +4.0 K, done by #878.* The column laid the U.S.
   Standard's ozone (`afglus`) scaled to 300 DU: 5.94 ppmv at 10.27 hPa,
@@ -788,12 +797,22 @@ asserted. Wiki study 54 (§§ 2-3) settled it again one change at a time:
   beams' shape since #954, scaled to the diffuse light's total so that
   the budget closes: +1.28 K at 0.01 bar, +0.57 K at 0.1 bar, −0.41 K
   at 1 hPa (Wiki study 56; "The direct beam", the light at the top).
-- *About −2.3 K left*, closed by two estimates at the settled column's
+- *PIFM under the beams, +1.9 K, done by #989.* The layers' closure
+  and the beams' own total (Wiki study 59) bring the air's share of
+  the light within 0.5 % of an exact column (2.3 % short before), and
+  the layers' heating within 0.1 to 1.9 % (1.4 to 4.8 % short): 0.01
+  bar settles 1.88 K warmer, 0.1 bar 2.13 K, 1 hPa 1.59 K. The share
+  study 56 § 4 put on the diffuse light's total (about +0.45 K) is in
+  it; the rest is the layers' closure.
+- *About −2.3 K left before #989*, closed by two estimates at the settled column's
   damping of about 0.095 K/day per K at 10 hPa (measured in the probes):
   the code heats RFMIP's 8.8-10.9 hPa layer 4 % under LBLRTM (2.324
   against 2.419 K/day, about −1.0 K; issue #955), and LBLRTM's net on
   RFMIP's observed temperatures is −0.145 K/day at 9.84 hPa (about
   −1.5 K, the observed layer lying over its radiative equilibrium).
+  Since #989 the column heats that layer at 2.386 K/day, 1.4 % under
+  LBLRTM, and lies 0.9 K under RFMIP: the estimates no longer add up
+  to the gap, which is within their own spread.
 
 The cloud screen is not a cause: the mean of a clear and an overcast
 column, weighted by the cover (0.682), settles within 0.03 K of the
@@ -916,9 +935,10 @@ port takes.
     departure from the standard atmosphere, 5 to 10 K. That scale is the
     lower stratosphere's, applied here at 1 hPa, where § 4 found the
     upper stratosphere right: it is a choice, not a measured error of
-    the column at 1 hPa. Earth's settled loop gives 262.17 K, 0.01 K
-    from the target (its first pass 260.45 K; 262.58 K under diffuse
-    light, before #954; 264.47 K before #878 laid Earth's ozone in
+    the column at 1 hPa. Earth's settled loop gives 263.76 K, 1.58 K
+    over the target, since #989 (its first pass 262.04 K; 262.17 K
+    before #989; 262.58 K under diffuse light, before #954; 264.47 K
+    before #878 laid Earth's ozone in
     RFMIP's global shape); two open errors remain:
     methane's water #879 (+0.7 K) warms the column, and LBLRTM's net
     −0.72 K/day on
@@ -933,11 +953,14 @@ port takes.
     holds Earth on both loops with the largest change an open issue was
     measured to bring, RFMIP's ozone shape of #878 (study 54 § 3), now in
     the code (study 55 § 3, the 0.845 refit included). On the test's
-    loop, the heating fixed on the skin column: 203.86 K since #954
-    (1.73 K under; 203.29 K under diffuse light, 205.52 K before #878).
-    On `system`'s loop, the heating recomputed each pass: 203.15 K
-    (2.44 K under, 1.06 K to spare; 202.49 K under diffuse light). A
-    reference off by the 11.1 K of the 45° N profile falls outside.
+    loop, the heating fixed on the skin column: 205.99 K since #989
+    (0.40 K over; 203.86 K since #954, 203.29 K under diffuse light,
+    205.52 K before #878). On `system`'s loop, the heating recomputed
+    each pass, it was 203.15 K before #989 (2.44 K under; 202.49 K
+    under diffuse light), measured on #878's probe; the upper air
+    census's Earth (0.21 bar of O₂, its CO₂ under the thermostat) gives
+    206.52 K since #989, 205.84 K before. A reference off by the
+    11.1 K of the 45° N profile falls outside.
     Searched and not found: a stated accuracy
     for a single global-mean column's lower stratosphere (study 46 § 7's
     5 to 10 K is an expectation, against the U.S. Standard).
@@ -1155,14 +1178,14 @@ $\gamma_1$ and $\gamma_2$ above.
   gases'. Ozone at the top of the air alone would have heated the
   stratosphere's levels as if they sat under all of it.
 - *The fluxes at every level* (`Paths::fluxes`): the same layers, paths
-  and weights as the albedo, lit by diffuse light at the top or by the
-  beam, give by the adding method the downward and the upward flux at
-  each interface of the column, from which the heating of a layer
-  follows. Under the same light, the light reflected at the top and the
-  light the air absorbs (the net flux at the top less that at the
-  ground) are the budget's, to rounding (the tests
-  `diffuse_fluxes_close_on_the_budget` and
-  `the_fluxes_close_on_the_budget`).
+  and weights as the albedo, lit by one beam at the top, give by the
+  adding method the downward and the upward flux at each interface of
+  the column, from which the heating of a layer follows; the heating
+  sums them over the hemisphere's four beams, weighted. Under the same
+  light, the light reflected at the top and the light the air absorbs
+  (the net flux at the top less that at the ground) are the budget's,
+  to rounding (the tests `the_fluxes_close_on_the_budget`, one beam,
+  and `the_hemispheres_fluxes_close_on_the_budget`, the four).
   - The heating is checked against LBLRTM on RFMIP's field at present
     day, each site lit at its own zenith angle (study 46, § 1). The
     app's own figures, with ozone's cross-sections at each site's
@@ -1455,18 +1478,19 @@ Meanwhile:
   see `crates/science/data/RFMIP.md`; the references' six values are
   quoted, their files' licence keeping derived data out). Each site's
   column takes the beam at its own zenith angle, as LBLRTM does
-  (`crates/science/data/rfmip-sun.tsv`), and its diffuse light at the
-  fixed slant: the light it absorbs at the site's own angle, though
-  the global-mean albedo and heating's total are lit by diffuse light,
-  the heating's shape by the hemisphere's beams ("The direct beam", the
-  light at the top). From
-  pre-industrial to present-day CO₂ the column gains 0.212 W/m², LBLRTM
-  0.201 and RRTMGP 0.168: within RRTMGP's error (0.033, the tolerance).
-  From 0.5 to 8 times present-day CO₂ it gains 2.195, LBLRTM 2.077 and
-  RRTMGP 2.139: 0.118 off, worse than RRTMGP's 0.062. From +4 K to +4 K
-  at constant relative humidity, the water alone, it gains 3.985, LBLRTM
-  4.210 and RRTMGP 4.165: 0.225 (5 %) short, against RRTMGP's 1 %. Both
-  tolerances are calibrations (below). Under the diffuse slant alone,
+  (`crates/science/data/rfmip-sun.tsv`): the light it absorbs at the
+  site's own angle, where the global-mean albedo and heating are lit by
+  the hemisphere's four beams ("The direct beam", the light at the
+  top). Since #989 (PIFM's closure), from pre-industrial to present-day
+  CO₂ the column gains 0.2135 W/m², LBLRTM 0.2008 and RRTMGP 0.1679:
+  within RRTMGP's error (0.033, the tolerance). From 0.5 to 8 times
+  present-day CO₂ it gains 2.2057, LBLRTM 2.0772 and RRTMGP 2.1394:
+  0.1285 off, worse than RRTMGP's 0.062. From +4 K to +4 K at constant
+  relative humidity, the water alone, it gains 4.1661, LBLRTM 4.2098
+  and RRTMGP 4.1653: 0.044 (1.0 %) short, RRTMGP's own error. Before
+  #989 they were 0.2130, 2.2004 and 4.1556 (and 0.212, 2.195 and 3.985
+  before O₂, CH₄ and ozone's lines, #955). Both tolerances are
+  calibrations (below). Under the diffuse slant alone,
   before the beam (#851), the column gained 0.208, 2.154 and 3.955.
 
 Kim & Ramanathan's Table 2 stays a test for the light reflected at the
@@ -1484,12 +1508,14 @@ error, without hiding its present departure:
 
 - `CO2_RANGE_TOLERANCE_W_M2`, 0.14: 0.0763 + 0.0622 W/m², rounded up,
   set on study 35's measurement under the diffuse slant. Since #851 each
-  site takes the beam at its own angle and the column's error is
+  site takes the beam at its own angle and the column's error was
   +0.1179 W/m² (2.1951 against 2.0772), 0.022 inside the tolerance,
-  which the user kept (2026-12-01);
+  which the user kept (2026-12-01); +0.1285 since #989 (2.2057), 0.011
+  inside it;
 - `WATER_TOLERANCE_W_M2`, 0.30: 0.2550 + 0.0445 W/m², rounded up, set
-  the same way. Since #851 the column's error is −0.2245 W/m² (3.9853
-  against 4.2098, 5.3 % short), a known departure with an issue of its
+  the same way. Since #851 the column's error was −0.2245 W/m² (3.9853
+  against 4.2098, 5.3 % short; −0.0437 since #989, 4.1661), a known
+  departure with an issue of its
   own.
 
 Searched and not found: a published bound on a band model's shortwave
@@ -1591,9 +1617,9 @@ CH₄/CO₂ ratio of 0.2.
   Ramanathan 2008, scaled to 340.25), and the aerosols' 0.017 of albedo
   (a departure, decided 2026-11-25). Ozone's shortwave is modelled
   (study 34): its column against the star is a calibration, and its
-  300 DU take 10.72 W/m² of the measured Sun in Earth's clear sky (under
-  diffuse light, as the heating takes it since #852; 10.26 under the
-  beam),
+  300 DU take 11.45 W/m² of the measured Sun in Earth's clear sky
+  (under the hemisphere's beams, as the albedo and the heating take it
+  since #989; 10.71 under diffuse light before, 10.26 under one beam),
   against Kiehl & Trenberth's 13.9, for reasons not known (their
   cross-sections, their geometry and the scaling from their 342 W/m²
   are candidates, none verified): see [ozone.md](ozone.md).
@@ -1687,8 +1713,9 @@ reads the forcings, never the central object's kind).
    (0.1448 since #796's ice; 0.165 counted by area, the old figure),
    0.023 over it, and gave a Bond albedo of 0.304 under the cloud albedo
    fitted over 0.122. Since #705 the cloud albedo is fitted over that
-   cover with Earth's ozone (0.317 since #877, 0.323 since #955), which
-   gives 0.2929. The air's cloud, haze and deck terms then add to it.
+   cover with Earth's ozone (0.317 since #877, 0.323 since #955, 0.325
+   since #989), which gives 0.2932. The air's cloud, haze and deck
+   terms then add to it.
 5. **The balance** is solved for the surface temperature with the Bond
    albedo as a fixed point: the albedo reads the column (its humidity, its
    clouds), and the column reads the temperature.
@@ -1841,8 +1868,8 @@ and Hogan's CKDMIP erratum (source 137); Wiki study 57.
 
 - **What the shortwave column keeps of the diffuse one** (#851 gave it a
   direct beam at $\mu_0 = 2/3$ for its heating, ozone in every layer and
-  its fluxes at every level, in "The shortwave half"; the heating is lit
-  by diffuse light at the top like the albedo since #852).
+  its fluxes at every level, in "The shortwave half"; the albedo and the
+  heating are lit by the hemisphere's four beams since #989).
   - *The haze and the clouds carry no angle.* Each is one calibrated
     reflectance and transmission pair: it reflects the beam into the
     diffuse light and passes it on as a beam at its transmission, with
@@ -2040,9 +2067,12 @@ and Hogan's CKDMIP erratum (source 137); Wiki study 57.
     figure as the column's test profile, which the paper takes from
     observed hemispheric means (read in study 33; *Water: saturation,
     humidity and the limit*).
-  - *Cloud albedo.* The water clouds reflect 0.323 of the light falling on their
+  - *Cloud albedo.* The water clouds reflect 0.325 of the light falling on their
     share of the sky, fitted so that Earth's Bond albedo is 0.293
-    (Stephens et al. 2015; 0.323 gives 0.29292 since #955's O₂, CH₄
+    (Stephens et al. 2015; 0.325 gives 0.29318 since #989's PIFM under
+    the hemisphere's beams, which took 0.323 to 0.29230 (0.324 gives
+    0.29274, 0.326 0.29362, a fit of 0.3246); 0.323 gave 0.29292
+    since #955's O₂, CH₄
     and ozone lines, which took 0.317 to 0.29027; 0.317 gave 0.29294
     since #877's ultraviolet,
     which took 0.321 to 0.29471; 0.32069, kept 0.321, gave 0.29314 since
@@ -2063,7 +2093,8 @@ and Hogan's CKDMIP erratum (source 137); Wiki study 57.
     about +0.002), are in since #955, which refits 0.323; the four left
     are the table's Sun against the measured one (study
     35, about +0.0023; −0.0002 since #877), the two-stream layer's Rayleigh
-    reflection (#727, about −0.0028 against an exact column), the aerosols'
+    reflection (#727, about −0.0028 against an exact column; −0.0010
+    since #989's PIFM under the beams, Wiki study 59), the aerosols'
     reflection it does not carry (about −0.017, a departure), and the
     sunlight the column's 1.735 cm of water leaves unabsorbed against the
     2.4 cm a single column needs for the observed field (#654, study 33):
@@ -2109,7 +2140,8 @@ and Hogan's CKDMIP erratum (source 137); Wiki study 57.
     which lays the ozone in every layer), the ozone
     absorbing 10.8 W/m² of 340.25 (10.83 in the app then, 10.25 since
     #851 under the beam, 10.72 under diffuse light since #852 and
-    #877; Kiehl & Trenberth give 13.9, scaled, for reasons not known:
+    #877, 11.45 under the hemisphere's beams since #989; Kiehl &
+    Trenberth give 13.9, scaled, for reasons not known:
     their cross-sections, their geometry and the scaling from
     their 342 W/m² are candidates, none verified). ±30 DU moves the top of the
     atmosphere by ±0.17 W/m² in the study and by 0.2 in Kim & Ramanathan's Table
@@ -2120,11 +2152,14 @@ and Hogan's CKDMIP erratum (source 137); Wiki study 57.
     of the atmosphere over a daytime mean of 680.5, that is −0.0018.
     Their N₂ collision-induced absorption, 0.062 W/m², is negligible.
     Issue #653.
-  - *The two-stream layer reflects too little.* For a thin layer it
-    reflects 0.83 τ where the exact spherical albedo is about τ (the
-    layer reflects $(D/2)\tau$ with $D$ = 1.66). At Earth's 550 nm depth
-    (0.0965) it reflects 9 % too little; it reflects too much only above
-    τ ≈ 0.7, below 330 nm. The exact column is the study's own scalar
+  - *The two-stream layer reflected too little* (closed by #989 and
+    #727, Wiki study 59, PIFM under the hemisphere's beams: the clear
+    sky now lies 0.0010 under the exact column, and the bands' sum
+    below is study 33's, before it). For a thin layer under diffuse
+    light it reflected 0.83 τ where the exact spherical albedo is about
+    τ (the layer reflected $(D/2)\tau$ with $D$ = 1.66). At Earth's
+    550 nm depth (0.0965) it reflected 9 % too little; it reflected too
+    much only above τ ≈ 0.7, below 330 nm. The exact column is the study's own scalar
     adding-doubling (12 Gauss streams per hemisphere, Rayleigh phase
     function, no polarization), which matches the DISORT fit of
     Kokhanovsky, Mayer & Rozanov (2005) within 0.5 % up to τ = 0.5. Over
@@ -2132,10 +2167,10 @@ and Hogan's CKDMIP erratum (source 137); Wiki study 57.
     diffuse geometry is not the cause: it is the exact set-up for a Bond
     albedo, and a single direct beam at μ₀ = 2/3 (the insolation-weighted
     angle, Cronin 2014) falls 0.0075 below the exact value. That bias is
-    why the albedo stays lit by diffuse light since #851, and the
-    heating too since #852 ("The direct beam", the light at the top). The
-    error of treating Rayleigh light as scalar was not quantified. Issue
-    #727.
+    why the albedo was lit by diffuse light from #851, and the heating
+    from #852, until the hemisphere's four beams took both (#989; "The
+    direct beam", the light at the top). The error of treating Rayleigh
+    light as scalar was not quantified. Issue #727.
   - *Together:* 0.1701 − 0.0147 − 0.0145 − 0.0018 + 0.0028 ≈ 0.142, at the
     top of the aerosol-free window (0.129-0.142). The window the test
     took, now retired, is above.
@@ -2233,16 +2268,14 @@ and Hogan's CKDMIP erratum (source 137); Wiki study 57.
     the same at every level, upward (the air neither emits nor absorbs
     there; the cloud's layer takes what the screen stops). The tail adds
     nothing to the Λ diagonal the equilibrium divides by.
-  - *The lower stratosphere.* Earth's settled equilibrium is 2.7 K
-    under RFMIP's global mean at 0.01 bar (225.75 against 228.49 K),
-    not asserted: the diffuse light's total, which the heating keeps so
-    that the budget closes (about +0.45 K, Wiki study 56 § 4), and about
-    −2.3 K that the code's 4 % under LBLRTM (#955) and LBLRTM's own
-    imbalance close (Wiki study 54); ozone's 45° N shape (+4.0 K) went
-    with #878 (study 55), the diffuse light's shape (+1.3 K) with #954
-    (study 56). At 0.1 bar it lies 1.7 K under RFMIP's mean on the
-    test's loop (2.4 K on `system`'s, which recomputes the heating each
-    pass), asserted; the
+  - *The lower stratosphere.* Earth's settled equilibrium is 0.9 K
+    under RFMIP's global mean at 0.01 bar (227.63 against 228.49 K),
+    not asserted, within the spread of LBLRTM's own imbalance there
+    (Wiki study 54); ozone's 45° N shape (+4.0 K) went with #878
+    (study 55), the diffuse light's shape (+1.3 K) with #954 (study
+    56), the layers' closure and the diffuse light's total (+1.9 K)
+    with #989 (study 59). At 0.1 bar it lies 0.4 K over RFMIP's mean
+    on the test's loop, asserted; the
     11.2 K accepted on 2026-12-01 and 2026-12-02 were the 45° N
     reference's.
 - **The methane anti-greenhouse.** The share of the star's light that the
@@ -3335,7 +3368,9 @@ until it is re-measured. Solved on system engine 8 (#828).
      `master` read 2026-11-30.
 126. Zdunkowski, W. et al. 1980, *Contrib. Atmos. Phys.* 53, 147–166, as
      `ecRad`'s `calc_two_stream_gammas_sw` cites it for the PIFM closure,
-     $\gamma_3 = 1/2 - \tfrac34 g\mu_0$ (not read).
+     $\gamma_1 = 2 - \omega(1.25 + 0.75 g)$, $\gamma_2 = 0.75\,\omega(1 - g)$,
+     $\gamma_3 = 1/2 - \tfrac34 g\mu_0$ (not read; the shortwave's layers
+     take $g$ = 0, Rayleigh light).
 127. Wiki study 46, "The column's upper atmosphere, per-level sunlight
      and a radiative-convective equilibrium",
      <https://github.com/cyboooooorg/map-generator/wiki/46-column-upper-atmosphere>
@@ -3395,6 +3430,11 @@ until it is re-measured. Solved on system engine 8 (#828).
 139. NASA PDS Atmospheres Node, Huygens HASI mission data,
      `HP-SSA-HASI-2-3-4-MISSION-V1.1` (Titan's temperature profile; as
      Wiki study 57 § 7 reads it).
+140. Wiki study 59, "The shortwave's two-stream closure" (issues #989
+     and #727; the exact adding-doubling column, five closures against
+     it under diffuse light and the hemisphere's beams, Earth settled
+     under PIFM),
+     <https://github.com/cyboooooorg/map-generator/wiki/59-shortwave-two-stream-closure>.
 
 ## See also
 
