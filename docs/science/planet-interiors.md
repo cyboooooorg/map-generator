@@ -1527,7 +1527,9 @@ liquid water over the body's bulk radius,
   an ice world, and got an ice lid, while its crust would crater as
   rock. Mars's own ground ice only shifts its simple-to-complex
   transition (Robbins & Hynek 2012), a rocky regime.
-- **Searched and not found** (the study on #1006): a GEL, a surface
+- **Searched and not found**
+  ([58-ice-crust-threshold (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/58-ice-crust-threshold)):
+  a GEL, a surface
   water mass or a crust thickness at which a planet's crust switches
   from rocky to icy cratering; a planet classification that uses a
   surface-ice thickness (Léger et al. 2004 define ocean planets without
