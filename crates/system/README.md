@@ -156,7 +156,7 @@ Titan's law; otherwise the regime does: plates at the ocean floor's mean
 64.2 Myr, episodic within Venus's 0.3 to 0.8 Ga, a heat pipe within Io's
 0 to 1 Myr, and a stagnant lid at 0.80 to 0.95 of the planet's age
 (`STAGNANT_AGE_SHARE`), shortened over an ice crust by the ice lid's share
-of its internal heat flux. Since engine 27 every age but the plates' is
+of its internal heat flux. Since engine 26 every age but the plates' is
 drawn within its range from the body's `planet/terrain` sub-seed
 (`planet.terrain.draw`, #982); a liquid cycle's share slides from the
 stagnant lid's range at 0.01 bar to Titan's 0.2 to 1 at 0.1 bar
@@ -207,10 +207,10 @@ variant that carries a
 
 - `INPUTS_SCHEMA` versions the shape of the stored `Inputs`. The inputs
   are the only stored truth.
-- `ENGINE_VERSION` (27 since a terrain unit's age is drawn within its
-  renewal's range from the body's `planet/terrain` sub-seed, #982; 26 is
-  #955's; 25 since the upper column's heating takes the shape of
-  the sunlit hemisphere's beams, scaled to the diffuse light's total, #954;
+- `ENGINE_VERSION` (26 since a terrain unit's age is drawn within its
+  renewal's range from the body's `planet/terrain` sub-seed, #982; 25
+  since the upper column's heating takes the shape of the sunlit
+  hemisphere's beams, scaled to the diffuse light's total, #954;
   24 since a planet's surface publishes its impact flux
   and crater size against the Moon's, #958; 23 since the infrared lays an
   air's ozone on Earth's global-mean shape, RFMIP's weighted sites, and the
