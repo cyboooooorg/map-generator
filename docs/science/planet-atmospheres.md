@@ -4436,7 +4436,8 @@ stopped at it is not converged.
 
 The gap's noise is how much `φ` moves within the temperature tolerance
 of the collapse's balances, `φ(T + COLLAPSE_BALANCE_TOLERANCE) − φ(T)`
-(`TOLERANCE_K` until #1023): 0.005 bar at 248 K and 17 bar at 0.01 K, the size of the oscillation measured at the fold. Legacy
+(`TOLERANCE_K` until #1023): 0.005 bar at 248 K and 17 bar at 0.01 K,
+the size of the oscillation measured at the fold. Legacy
 stopped wherever `g` fell under `COLLAPSE_TOLERANCE`, and at the fold
 that happened on its noise: whether a collapse stayed warm (248 K, at
 the fold) or fell cold depended on the solver's last digits. The
