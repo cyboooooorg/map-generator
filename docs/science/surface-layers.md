@@ -719,6 +719,38 @@ Earth's, with no tolerance:
 | Closed basins, share of land (basins that overflow or spill excluded; the census prints the share of all depressions apart) | a fifth (32.67 million km²) | Wang et al. 2018 |
 | Global mean annual available energy $A$ | 139.9 W m⁻² (0.579 × 241.6) | CERES EBAF-TOA Ed4.2.1, Loeb et al. 2018 |
 
+### The Mars-like check
+
+The Mars-like bodies snow 0.2 to 150 mm of water a year, which is 20 to
+10⁴ times the seasonal frost of tens to hundreds of µm on Mars
+(issue #983). Measured seed by seed in
+[study 50 § 2.6](https://github.com/cyboooooorg/map-generator/wiki/50-surface-layers#26-snowfall-on-the-mars-like-bodies-issue-983),
+that excess comes from comparing them with the wrong planet:
+
+- **They are not Mars.** The archetype spans 0.7 kPa to 2.9 bar and
+  188 to 263 K. Most of them are covered by sea or ice, while Mars's
+  surface is dry, with ice exposed only on its caps. Mars moves about
+  10 µm of water a year over the globe between its hemispheres, out of
+  a vapour load of 1 to 2 × 10¹⁵ g (Richardson & Wilson 2002, pp. 7-2
+  and 7-11).
+- **Their snow is their own evaporation.** In every band P/E is 1.00
+  within 2 %. The meridional transport is almost nil because the
+  planets keep a primordial spin of 1.4 to 7 h (#953). The same lack of
+  transport leaves the coldest cells without snow.
+- **Against Earth's cold end, they are not too snowy.** The
+  accumulation of the Antarctic interior follows the ice saturation
+  pressure at the top of the inversion, $T_f = 0.67\,T_s + 88.9$ K
+  (Jouzel & Merlivat 1984, as quoted by Fortuin & Oerlemans 1990,
+  p. 80). Anchored on Dome C's 25 mm a year at −54.5 °C (Stenni et al.
+  2016), it gives 0.09 to 1.4 times the engine's snowfall at 47.5° on
+  the twelve seeds of the #979 oracle, and 0.01 to 6.7 times in their
+  coldest band.
+
+The tier-3 census `the_mars_like_snowfall_census` prints that ratio for
+each seed, without asserting it: the law is Earth's, for air fed by an
+ocean. A supply limit on land evaporation (#824) would lower the
+snowfall of the dry seeds 2 to 5 times; it is left to its own issue.
+
 ## Sources
 
 - [Wiki study 50: surface layers of the map](https://github.com/cyboooooorg/map-generator/wiki/50-surface-layers).
@@ -756,6 +788,10 @@ Earth's, with no tolerance:
   [doi:10.1063/1.556013](https://doi.org/10.1063/1.556013).
 - Fick, S. E., Hijmans, R. J. (2017). *International Journal of
   Climatology*. [doi:10.1002/joc.5086](https://doi.org/10.1002/joc.5086).
+- Fortuin, J. P. F., Oerlemans, J. (1990). *Annals of Glaciology* 14,
+  78. Read: p. 80, Eq. 1, the inversion temperature after Jouzel &
+  Merlivat 1984, and its saturation pressure as the limit of the vapour
+  available, after Robin 1977.
 - Fuller, E. N., Schettler, P. D., Giddings, J. C. (1966). *Industrial
   & Engineering Chemistry* 58(5), 18.
 - Hellmann, R. (2019). *Fluid Phase Equilibria* 485, 251.
@@ -799,6 +835,11 @@ Earth's, with no tolerance:
   [PDF](https://www.cambridge.org/core/services/aop-cambridge-core/content/view/8DCF1C24E32A6781CC365853535CD16F/S0022143000002276a.pdf/climate-at-the-equilibrium-line-of-glaciers.pdf).
 - Poling, B. E., Prausnitz, J. M., O'Connell, J. P. (2001). *The
   Properties of Gases and Liquids*, 5th ed. McGraw-Hill.
+- Richardson, M. I., Wilson, R. J. (2002). *Journal of Geophysical
+  Research* 107(E5), 5031.
+  [PDF](https://www.gfdl.noaa.gov/bibliography/related_files/richardson0202.pdf).
+  Read: pp. 7-2 and 7-11, the vapour load and the water exchanged
+  between the hemispheres in a year.
 - Robinson, D. A. (1993). *Annals of Glaciology* 17.
   [PDF](https://climate.rutgers.edu/stateclim_v1/robinson_pubs/refereed/Robinson_1993_hemispheric.pdf).
 - Rodriguez-Caballero, E., et al. (2018). *Nature Geoscience* 11, 185.
@@ -815,6 +856,8 @@ Earth's, with no tolerance:
   Dynamics* 52, 3983.
   [doi:10.1007/s00382-018-4359-0](https://doi.org/10.1007/s00382-018-4359-0).
 - Smith, M. D. (2002). *Journal of Geophysical Research* 107(E11).
+- Stenni, B., et al. (2016). *The Cryosphere* 10, 2415. Read: § 2,
+  Dome C's temperature at 10 m and its accumulation.
 - Stockert, F., Euskirchen, E. S., Stuefer, S. L. (2025). *The
   Cryosphere* 19, 1739.
 - Strother, P. K., et al. (2011). *Nature* 473, 505.

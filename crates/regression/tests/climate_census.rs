@@ -654,3 +654,120 @@ fn the_surface_census() {
     }
     assert!(done > 0, "no earth-like world was laid");
 }
+
+/// Definition: the Mars-like seeds of the #979 oracle and of study 50
+/// § 2.6, drawn as `map-generator system --seed N --archetype
+/// mars-like=1` draws them.
+const MARS_LIKE_SEEDS: std::ops::RangeInclusive<u64> = 1..=12;
+
+/// Source: Jouzel & Merlivat 1984, as quoted by Fortuin & Oerlemans
+/// 1990, Ann. Glaciol. 14, p. 80, Eq. 1: the temperature of the top of
+/// the Antarctic inversion, `T_f = 0.67 T_s + 88.9 K`, whose saturation
+/// pressure over ice "sets an upper limit to the amount of vapour
+/// available for precipitation" (after Robin 1977).
+const INVERSION: (f64, f64) = (0.67, 88.9);
+
+/// Source: Stenni et al. 2016, The Cryosphere 10, 2415, § 2: Dome C,
+/// "temperature at -10 m: -54.5 C; snow accumulation rate: ~25 mm w.e.
+/// year-1" (K, mm a year).
+const DOME_C: (f64, f64) = (218.65, 25.0);
+
+/// Definition: the latitude of the mid-latitude check, 47.5°, the
+/// middle of the 45-50° belt of study 50 § 2.6.
+const MID_LATITUDE_DEG: f64 = 47.5;
+
+/// Earth's cold-end accumulation at a surface temperature `t`, mm a
+/// year: Dome C's, scaled by the ice saturation pressure at the
+/// inversion's top (study 50 § 2.6, a check on Earth's air, not a law).
+fn inversion_snowfall(t: f64) -> f64 {
+    let top =
+        |t: f64| science::water::sublimation_pressure(Kelvin(INVERSION.0 * t + INVERSION.1)).0;
+    DOME_C.1 * top(t) / top(DOME_C.0)
+}
+
+/// #983: the snowfall of the Mars-like planets against Earth's cold end
+/// (study 50 § 2.6). Per seed, the annual P of the band at 47.5° (both
+/// hemispheres' mean) and of the coldest band, at the band's zonal mean
+/// temperature, beside the inversion law. Printed, not asserted: the
+/// law is Earth's, for air fed by an ocean.
+#[test]
+#[ignore = "heavy: draws the systems of twelve Mars-like seeds"]
+fn the_mars_like_snowfall_census() {
+    use std::collections::BTreeMap;
+    use system::planet::Chain;
+    use system::{INPUTS_SCHEMA, Inputs, Request, SystemRequest, generate_with};
+    use timeline::Seed;
+
+    let year = JULIAN_YEAR_DAYS * 86_400.0;
+    let mars_like = ArchetypeId(Code::of("mars-like"));
+    let mut done = 0;
+    for seed in MARS_LIKE_SEEDS {
+        let inputs = Inputs {
+            schema: INPUTS_SCHEMA,
+            seed: Seed::new(seed),
+            present: None,
+            request: Request::System(SystemRequest {
+                host_mass: None,
+                metallicity: None,
+                archetypes: BTreeMap::from([(mars_like.clone(), 1)]),
+            }),
+        };
+        let generated = generate_with(&inputs, Chain).unwrap();
+        let rank = generated
+            .drawn
+            .placements
+            .iter()
+            .position(|p| p.trial.archetype.as_ref() == Some(&mars_like))
+            .expect("the asked mars-like is placed");
+        let timeline = &generated.timelines[rank + 1];
+        let BodyState::Planet(state) = timeline.keyframes[0].state() else {
+            panic!("{}: not a planet", timeline.body)
+        };
+        let name = format!("{} (seed {seed})", timeline.body);
+        let (Ok(forcing), Some(surface)) = (Forcing::read(state), state.surface.as_ref()) else {
+            println!("{name}: no zonal climate, skipped");
+            continue;
+        };
+        let Some(water) = forcing.water.as_ref() else {
+            println!("{name}: no water cycle, skipped");
+            continue;
+        };
+        let ocean = surface
+            .water
+            .ocean_share
+            .map_or(0.0, |share| share.value().get());
+        let annual =
+            |f: &dyn Fn(usize) -> f64| (0..SEASON_STEPS).map(f).sum::<f64>() / SEASON_STEPS as f64;
+        let bands: Vec<(f64, f64)> = (0..ZONAL_BANDS)
+            .map(|b| {
+                let t = annual(&|s| {
+                    (1.0 - ocean) * forcing.profile.land(b, s).0
+                        + ocean * forcing.profile.sea(b, s).0
+                });
+                (t, annual(&|s| water.precipitation(b, s).0) * year)
+            })
+            .collect();
+        let north = band_of(MID_LATITUDE_DEG.to_radians().sin());
+        let mid = [north, ZONAL_BANDS - 1 - north];
+        let mid_t = mid.iter().map(|&b| bands[b].0).sum::<f64>() / 2.0;
+        let mid_p = mid.iter().map(|&b| bands[b].1).sum::<f64>() / 2.0;
+        let (cold_t, cold_p) = bands
+            .iter()
+            .copied()
+            .min_by(|a, b| a.0.total_cmp(&b.0))
+            .expect("36 bands");
+        println!(
+            "{name}: p_s {:.3} bar; at 47.5 deg T {mid_t:.0} K, P {mid_p:.3} mm/a, law {:.3} (ratio {:.2}); coldest band T {cold_t:.0} K, P {cold_p:.3} mm/a, law {:.3} (ratio {:.2})",
+            surface
+                .atmosphere
+                .as_ref()
+                .map_or(0.0, |air| air.surface_pressure.value().0),
+            inversion_snowfall(mid_t),
+            mid_p / inversion_snowfall(mid_t),
+            inversion_snowfall(cold_t),
+            cold_p / inversion_snowfall(cold_t),
+        );
+        done += 1;
+    }
+    assert!(done > 0, "no mars-like had a water cycle");
+}
