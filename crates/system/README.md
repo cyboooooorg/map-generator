@@ -207,8 +207,10 @@ variant that carries a
 
 - `INPUTS_SCHEMA` versions the shape of the stored `Inputs`. The inputs
   are the only stored truth.
-- `ENGINE_VERSION` (26 since a terrain unit's age is drawn within its
-  renewal's range from the body's `planet/terrain` sub-seed, #982; 25
+- `ENGINE_VERSION` (27 since the shortwave takes O₂'s, methane's and
+  ozone's lines and O₂'s pairs, and the clouds' albedo is refitted to
+  0.323 under them, #955; 26 since a terrain unit's age is drawn within
+  its renewal's range from the body's `planet/terrain` sub-seed, #982; 25
   since the upper column's heating takes the shape of the sunlit
   hemisphere's beams, scaled to the diffuse light's total, #954;
   24 since a planet's surface publishes its impact flux

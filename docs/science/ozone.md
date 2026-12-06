@@ -6,7 +6,7 @@ air holds oxygen (the `Modern` biosphere of planet PR 2d-4; its
 the shortwave) and #704 (ozone in the longwave),
 [Wiki study 34](https://github.com/cyboooooorg/map-generator/wiki/34-ozone-oxygen-aerosols-audit).
 Ozone's shortwave and its longwave (since #704) are in the app (see
-[In the app](#in-the-app)); O₂'s bands are not yet.
+[In the app](#in-the-app)), and O₂'s bands since #955.
 
 ## Short answer
 
@@ -275,7 +275,9 @@ surface albedo raised to reproduce Earth.
   infrared (`OzoneProfile`, below): each piece of the column holds the
   mean of its two levels' ozone per unit $\ln p$ times its span, and the
   top piece also what lies above the top level, so that the pieces hold
-  the whole column (where the levels lay out more than the column, the
+  the whole column; ozone's lines take the same column, the ozone above
+  the top level at the top level's rate (#955, `OzoneColumns::hold`)
+  (where the levels lay out more than the column, the
   trapezoid's error, every piece is scaled down by the same share). In
   each band, each g-point `g` of the cross-sections at the piece's
   temperature (223 K without an upper profile) gives each
@@ -361,9 +363,9 @@ surface albedo raised to reproduce Earth.
   global shape): the column's cold
   stratosphere adds about 0.9 W/m² (the "No ozone heating" departure).
 
-O₂ enters the infrared only through its pairs and as a broadener (its
-bands are the third pull request of the plan below). `CLOUD_ALBEDO`
-(0.317 since #877) is fitted on Earth's Bond albedo with ozone in, over the
+O₂ enters the infrared only through its pairs and as a broadener; its
+bands and pairs are in the shortwave since #955. `CLOUD_ALBEDO`
+(0.323 since #955) is fitted on Earth's Bond albedo with ozone in, over the
 climate's own ground (calibration 2 below). See
 [radiative-transfer.md](radiative-transfer.md#where-it-departs-from-the-science).
 
@@ -394,7 +396,8 @@ absorbs 0.33 % more, a single pass measured on the table's Sun. With
 albedo of 0.2929. Since #796 the cover takes the ice of the planet's
 energy balance profile and that ground is 0.1448; `CLOUD_ALBEDO` was
 refitted on it for #851 (0.321, which gives 0.29314: calibration 2)
-and for #877 (0.317, which gives 0.29294),
+and for #877 (0.317, which gave 0.29294) and #955 (0.323, which gives
+0.29292),
 and `earth_keeps_its_bond_albedo` holds Earth's Bond albedo within
 0.0015 of 0.293.
 
@@ -442,8 +445,8 @@ Coddington et al. 2021). Measured, 340.25 W/m²:
 ### Where it departs
 
 The departures of ozone's shortwave and longwave are in the code (the
-longwave's since #704); those of O₂'s bands and the aerosols' are the
-plan's (below).
+longwave's since #704), and those of O₂'s bands since #955; the
+aerosols' are the plan's (below).
 
 **Decided with the user (2026-11-25).** The measured Sun (#655) lands
 before ozone's shortwave; #705 refits `CLOUD_ALBEDO` over the climate's
@@ -494,9 +497,13 @@ O₂'s bands. The order of the radiation studies' pull requests is 33, 35,
   "The column's stratosphere") found that an ozone-heated stratosphere in
   radiative equilibrium takes 8.00 W/m², and sends out less, not more:
   the clear sky's gap with CERES is not the stratosphere's heat.
-- **O₂ bands outside the table.** `shortwave.bin` starts at 0.7 µm
-  (14 364 cm⁻¹): the A band and the 1.27 µm band fall inside it, the B
-  and γ bands and the visible collision pairs do not.
+- **O₂ bands.** `shortwave.bin` starts at 0.6 µm (16 872 cm⁻¹) since
+  #955: the A, B, γ and 1.27 µm bands and the collision pairs past
+  5000 cm⁻¹ are in it ([radiative-transfer.md](radiative-transfer.md#oxygen-methane-and-ozones-lines-in-the-shortwave-955)).
+  Ozone's Chappuis band stays in its cross-sections, which hold within
+  1 % (Wiki study 57 § 4b-4c). The light past 5 µm (#988) is not in it,
+  and the diffuse light crosses the layers at a slant of 1.66 where
+  line-by-line codes take 2 (#989).
 - **No background aerosol (a departure, decided 2026-11-25).** Earth's
   aerosols reflect 5.9 W/m² and absorb 4.8 under clear skies (Kim &
   Ramanathan 2008), but no source gives a background aerosol for a
@@ -523,7 +530,7 @@ of O₂ (the app's oxygen airs are `Modern`). Decided with the user on
 2026-11-25. Tests: the column at each grid point of both tables and at
 the Sun (`the_column_follows_rugheimers_and_seguras_ratios`).
 
-### Calibration 2: `CLOUD_ALBEDO` (0.296 to 0.322 to 0.321 to 0.317)
+### Calibration 2: `CLOUD_ALBEDO` (0.296 to 0.322 to 0.321 to 0.317 to 0.323)
 
 The method is unchanged: bisection to three digits on Earth's Bond
 albedo, 0.293 (Stephens et al. 2015, cited in
@@ -579,6 +586,17 @@ and 0.4701 under ice; the latter left study 42's 0.473 by more than
 Earth freezes with 0.010859 bar of CO₂ and thaws at 0.119655 bar
 (`d⊕` 0.108796 bar), a chance of 0.01366, inside Hoffman et al.'s:
 `SNOWBALL_WARM_BAR` is not refitted.
+
+Refitted for #955, by the same inputs, when O₂, CH₄ and ozone's lines
+entered the shortwave (decided by the user on 2026-12-06): under 0.317
+Earth's Bond albedo fell to 0.29027, out of its 0.0015 of 0.293; 0.322
+gives 0.29248, 0.323 0.29292 and 0.324 0.29336, a fit of 0.3232: kept
+0.323. Measured again once the shortwave table took nine g-points
+(0.995 added to the eight intervals, same day): 0.29248, 0.29292 and
+0.29337, the same fit. The co-albedos at 288 K are then 0.7204 ice-free and 0.4761
+under ice (0.4771 under 0.317): the light bright ice reflects crosses
+the air twice and the new absorbers take part of it, so the test now
+holds 0.476 under ice, its window kept at 0.002 (decided by the user).
 
 ### Calibration 3: the test window of ozone's clear-sky share (10 to 14 W/m²)
 

@@ -554,7 +554,9 @@ the climate's loop that calls it is part 2 of #852.
   albedo does. It costs 62.1 ms in a release build and 79.0 ms in the
   test build: five sweeps of the column, the diffuse light and the
   hemisphere's four beams (#954; 12.8 and 15.8 ms with the diffuse light
-  alone, measured on Earth's clear column of `albedo_tests`).
+  alone, measured on Earth's clear column of `albedo_tests`). With O₂'s,
+  methane's and ozone's lines on 9 $g$-points (#955) one heating costs
+  119 ms in a release build, on the probe of #955.
   - *The haze is left out of the heating* (a departure, the user's
     option G of 2026-12-02, until #750). The methane haze is one slab on
     top of the column (`veils::haze`), so all it absorbs would land on
@@ -943,8 +945,8 @@ port takes.
 ### The shortwave half: the Bond albedo
 
 Starlight is visible and near infrared. The air does three things to it:
-Rayleigh scattering, absorption (by water vapour and CO₂, from 0.7 µm
-redward) and the scattering of clouds, hazes and decks. A planet's Bond
+Rayleigh scattering, absorption (by water vapour, CO₂, O₂ and methane,
+from 0.6 µm redward) and the scattering of clouds, hazes and decks. A planet's Bond
 albedo is the share of all the starlight it reflects, over all directions
 and all phases. It is also the *spherical albedo* of the planet, the
 reflectance under light that comes from every direction, which is the
@@ -1128,19 +1130,23 @@ diffuse streams.
   on Earth), a step the climate's root finders would meet. The water
   clouds' share is a cover times an albedo: most of what it passes is the
   clear sky's, still a beam.
-- *Ozone in every layer:* the ozone lies in the layers of the column,
-  each piece taking its share of the molecules of the air's ozone
-  profile, rather than above the air as one pure absorber. Each piece's
-  column is the mean of its two levels' ozone times its span; the top
-  piece also takes what lies above the top level, so that the pieces add
-  up to the whole column. Where the air's column is less than the
-  levels lay out (the trapezoid's own error), every piece is scaled down
-  by the same share instead. Its cross-sections are those of 223 K in every
-  layer for the albedo (`OZONE_LAYER_K`); under an upper profile each
-  piece takes its own temperature, the mean of its two levels' (the top
-  piece its lower level's), interpolated in the table's eleven
-  temperatures and held at 193 and 293 K outside them (#852). They are
-  merged with the CO₂ and the water under the same overlap as the
+- *Ozone in every layer:* the ozone lies in the layers of the column, each
+  piece taking its share of the molecules of the air's ozone profile,
+  rather than above the air as one pure absorber. Each piece's column is
+  the mean of its two levels' ozone times its span; the top piece also
+  takes what lies above the top level, so that the pieces add up to the
+  whole column. Ozone's lines in the shortwave table (#955), integrated
+  between the levels, take the same column: the top piece adds the ozone
+  above the top level at the top level's rate (`OzoneColumns::hold`;
+  Earth's shortwave column stops at 1 % of the surface pressure, above
+  which lies a large share of its ozone). Where the air's column is less
+  than the levels lay out (the trapezoid's own error), every piece is
+  scaled down by the same share instead. Its cross-sections are those of
+  223 K in every layer for the albedo (`OZONE_LAYER_K`); under an upper
+  profile each piece takes its own temperature, the mean of its two
+  levels' (the top piece its lower level's), interpolated in the table's
+  eleven temperatures and held at 193 and 293 K outside them (#852). They
+  are merged with the CO₂ and the water under the same overlap as the
   gases'. Ozone at the top of the air alone would have heated the
   stratosphere's levels as if they sat under all of it.
 - *The fluxes at every level* (`Paths::fluxes`): the same layers, paths
@@ -1331,8 +1337,8 @@ times better than air" (air scatters 2.7 % less than N₂ per molecule).
 This makes a thick CO₂ air cool the planet by reflecting
 its light, the cause of the maximum greenhouse.
 
-**Absorption of the near infrared.** Past 0.7 µm, water vapour and CO₂
-absorb in bands, with the same ingredients as in the infrared: a
+**Absorption of the near infrared.** Past 0.6 µm, water vapour, CO₂, O₂
+and methane absorb in bands, with the same ingredients as in the infrared: a
 correlated-k table of lines (in the app's case, built from the same HITRAN
 lists), the MT_CKD continua and, for CO₂ pairs, CIA. The light that the air
 absorbs is absorbed by the planet, so it counts as absorbed, not reflected.
@@ -1341,16 +1347,18 @@ a lower albedo: Kopparapu et al. (2013, §4.1) credit it to "the minimal
 amount of Rayleigh scattering and the high near-IR absorption". Blue light
 is scattered here, and ultraviolet and visible light are absorbed by the
 ozone an oxygen air holds, in every layer of the column
-([ozone.md](ozone.md)); O₂'s own bands are not modelled.
+([ozone.md](ozone.md)); O₂'s bands (A, B, γ, 1.27 µm) and pairs are in
+the shortwave table since #955 (below, "Oxygen, methane and ozone's lines
+in the shortwave").
 
 **Orders of magnitude.** Earth's clear-sky air absorbs 72 ± 3 W/m² of the
 340 that reach it, with its ozone and aerosols (Kim & Ramanathan 2008);
 CERES gives 73.0 W/m² clear-sky and 77.1 all-sky (Kato et al. 2018).
 
 **Clear-sky absorption by absorber.** The app's shortwave absorbs only
-in water vapour and CO₂ (`shortwave.bin` holds no O₂, O₃ or aerosol),
-so its Earth is checked against the share of those two, not against the
-whole observed absorption. What the sources read give:
+in water vapour, CO₂, O₂, methane and ozone (cross-sections and lines),
+but holds no aerosol; its Earth is checked against the share of the
+gases, not against the whole observed absorption. What the sources read give:
 
 - Kim & Ramanathan (2008), global annual clear skies under 341.8 W/m²
   (S₀ = 1367, Fig. 8 caption): the air absorbs 72.1 W/m², the top of the
@@ -1429,7 +1437,9 @@ Matricardi 2020) gives each gas's spectra, not its absorbed flux; ICRCCM
 (Fouquart et al. 1991) has water-only line-by-line cases, but with 1982
 lines, at fixed zenith angles the column cannot take. So the total has
 no test until the column holds O₂ too (ozone's shortwave is in, #653):
-then it is compared with LBLRTM on RFMIP's field (#715). Meanwhile:
+then it is compared with LBLRTM on RFMIP's field (#715). The column holds
+O₂ since #955, and #715 is still open: the comparison is not made yet.
+Meanwhile:
 
 - Earth's Bond albedo test guards the shortwave budget, and the
   clear-sky albedo under the measured Sun (TSIS-1) holds the table's Sun;
@@ -1632,9 +1642,9 @@ reads the forcings, never the central object's kind).
 2. **The infrared.** 250 bins of 20 cm⁻¹ from 0 to 5000 cm⁻¹ (a black
    body at 640 K emits 99.6 % of its light below 5000 cm⁻¹) and a tail
    past 5000 cm⁻¹ (74 % of a black body at 3000 K): the near infrared on
-   the shortwave table's bins up to 14 364 cm⁻¹ (0.7 µm), its lines and
+   the shortwave table's bins up to 16 872 cm⁻¹ (0.6 µm), its lines and
    continua of water and CO₂ emitting and absorbing as in the bins, and
-   past 0.7 µm the ground's light through the air's Rayleigh scattering
+   past 0.6 µm the ground's light through the air's Rayleigh scattering
    alone, $1/(1 + 0.83\,\tau_R)$ per band of the star's (study 41, #775; see
    [Runaway surfaces past the published
    profiles](planet-atmospheres.md#runaway-surfaces-past-the-published-profiles-study-41-775)).
@@ -1672,8 +1682,8 @@ reads the forcings, never the central object's kind).
    (0.1448 since #796's ice; 0.165 counted by area, the old figure),
    0.023 over it, and gave a Bond albedo of 0.304 under the cloud albedo
    fitted over 0.122. Since #705 the cloud albedo is fitted over that
-   cover with Earth's ozone (0.317 since #877), which gives 0.2929. The
-   air's cloud, haze and deck terms then add to it.
+   cover with Earth's ozone (0.317 since #877, 0.323 since #955), which
+   gives 0.2929. The air's cloud, haze and deck terms then add to it.
 5. **The balance** is solved for the surface temperature with the Bond
    albedo as a fixed point: the albedo reads the column (its humidity, its
    clouds), and the column reads the temperature.
@@ -1685,7 +1695,7 @@ and never by the generator:
 | Table | What it holds | Size |
 | --- | --- | --- |
 | `opacity.bin` | The infrared: CO₂, water, methane (each broadened by air and by itself), ozone and N₂O (by air) lines as 8 $g$-points in each 20 cm⁻¹ bin, on 15 pressures (1e-5 to 100 bar) and 16 temperatures (100 to 900 K), plus MT_CKD's CO₂ continuum | 7.7 MB |
-| `shortwave.bin` (2b-2) | The same lines and sets on the 147 albedo bands from 0.7 to 5 µm (2000 to 14 364 cm⁻¹), plus MT_CKD's water and CO₂ continua | 1.8 MB |
+| `shortwave.bin` (2b-2) | CO₂'s, water's, methane's (each broadened by air and by itself) and O₂'s lines, and ozone's lines by air, on 9 $g$-points in each of the 159 albedo bands from 0.6 to 5 µm (2000 to 16 872 cm⁻¹), plus MT_CKD's water and CO₂ continua and the O₂–O₂ and O₂–N₂ pairs (#955) | 4.56 MB (4 559 492 bytes) |
 | `ozone.tsv` (#653, #852) | Ozone's cross-sections (Serdyuchenko et al. 2014) at its eleven temperatures, 193 to 293 K, as 8 $g$-points on each of the 240 albedo bands, 0.2 to 1.1 µm | 145 889 B |
 | `co2-cia.tsv` | HITRAN's CO₂–CO₂ pairs on 20 cm⁻¹ cells at 200, 300, 450 and 800 K | 7 kB |
 | `pairs-cia.tsv` (#703) | HITRAN's N₂–N₂, O₂–O₂, O₂–N₂, N₂–CH₄ and CH₄–CH₄ pairs on 20 cm⁻¹ cells at every 10 K from 70 to 400 K | 131 kB |
@@ -1751,6 +1761,74 @@ the Bond albedo are there too (change 2b-2).
   surface cover (the ground albedo) comes with the global climate.
 - **Speed.** Against the legacy code, on 999 columns in a release build,
   the median of 5 runs is 1.008 times the legacy time.
+
+### Oxygen, methane and ozone's lines in the shortwave (#955)
+
+Against line-by-line codes, the shortwave column heated the lower
+stratosphere 3 % (10 hPa) to 17-19 % (100 hPa) too little on RFMIP's field
+and CKDMIP's 50 profiles. [Wiki study
+57](https://github.com/cyboooooorg/map-generator/wiki/57-shortwave-missing-absorbers)
+splits the gap: O₂'s bands (A, B, γ and 1.27 µm, about 0.05 K/day from 9
+to 150 hPa) and methane's (3.3, 2.3 and 1.66 µm, about 0.022 K/day) were
+not in the table. Water's and CO₂'s near infrared were right. What the
+table holds now:
+
+- **From 0.6 µm** (16 872 cm⁻¹, 159 bins), instead of 0.7 µm: it takes in
+  O₂'s B band (688 nm), its γ band (628 nm) and water's weak visible
+  lines. Past 0.6 µm the ground's emission (`column_beyond`) meets
+  Rayleigh scattering alone; the starlight there meets ozone's
+  cross-sections too.
+- **Eight line sets:** CO₂ (by air and by itself), water (foreign and
+  self), methane (by air and by itself), O₂ (by air) and ozone's lines by
+  air. Ozone's 4.7 and 3.3 µm bands heat 9 hPa by 0.017 K/day line by
+  line, which the cross-sections (0.2 to 1.1 µm) leave out.
+- **O₂–O₂ and O₂–N₂ pairs** (HITRAN CIA 2024) past 5000 cm⁻¹, in the
+  smooth part of the shortwave beside the continua.
+- **Nine $g$-points**, in the shortwave table only (the infrared keeps
+  eight). Methane's 3.3 µm band needs the finer split near $g = 1$: on
+  CKDMIP's median profile (methane's 3.08-3.85 µm at 8-10 hPa),
+  CKDMIP's LBLRTM spectra pushed through the intervals are +10.6 %
+  against LBLRTM with eight points, +5.0 % with 0.995 added, and -2.3 %
+  converged; the table itself gave +10.3 % on eight points and +4.8 % on
+  nine.
+- **The random overlap** takes a list of gases (thin ones merged as
+  before) instead of ozone, CO₂ and water.
+- `CLOUD_ALBEDO` is refit from 0.317 to 0.323 (the O₂ bands darken the
+  clear sky by about 0.002; see "Where it departs from the science"),
+  the under-ice co-albedo is pinned again at 0.476 and Earth's moist
+  plateau is measured again.
+
+The tests' band errors against LBLRTM, at 8-10 and 89-103 hPa
+respectively:
+
+| Band (cm⁻¹) | 8-10 hPa | 89-103 hPa |
+| --- | --- | --- |
+| O₂ 6150-8050 | +2.4 % | +4.9 % |
+| O₂ 12 850-16 000 | +9.2 % | +4.1 % |
+| CH₄ 2600-3250 | +4.8 % | +2.0 % |
+| CH₄ 4000-4650 | -2.2 % | +2.1 % |
+| CH₄ 5150-6150 | -4.2 % | -0.4 % |
+
+**Cost.** One heating takes 119 ms on the probe, against 100 ms before the
+ninth point and 61 ms on main by study 56's measure.
+
+**What it changes in the upper air.** Titan's stratosphere now heats
+through methane's near infrared: on the census, its temperature at
+0.001 of the surface pressure goes from 44.6 K to 150.0 K, against
+172.9 K measured by Huygens at 1.47 hPa (HASI, source 139); it stays
+cold because Titan's haze is not modelled in the heating (#750).
+Earth's: study 57 § 6 estimated about +1 K at 0.01 bar from O₂'s and
+methane's bands; the census measures 223.2 K before and 223.1 K after,
+with `CLOUD_ALBEDO` refitted and the radiative-convective equilibrium
+solved again. The change was not split between the new absorbers, the
+refit and the equilibrium's response.
+
+**Sources.** Hogan & Matricardi 2020 (CKDMIP; LBLRTM's references, source
+45); HITRAN2024's O₂ and methane lines and ozone's (Gordon et al. 2022
+and its 2024 update, `crates/science/data/OPACITY.md`); HITRAN CIA
+2024's `O2-O2_2024.cia` and `O2-N2_2024.cia` (source 44, Karman et al.
+2019, source 138); CKDMIP's Sun (Coddington et al. 2016, source 136)
+and Hogan's CKDMIP erratum (source 137); Wiki study 57.
 
 ### Where it departs from the science
 
@@ -1924,6 +2002,9 @@ the Bond albedo are there too (change 2b-2).
     bar and 211.7 K, cold point 0.091 bar and 203.3 K): the effect is
     25.787 W/m² at 0.847, the ratio gives 0.8441 and the equilibrium
     0.8442 on its own profile; rounded up, 0.845 gives 25.726 W/m²
+    (25.720 since #955 added O₂, CH₄ and ozone's lines to the
+    shortwave, which settles the profile: the ratio gives 0.8443, kept
+    0.845)
     (0.8441 gives 25.698, under CERES's). 0.845 is the emissivity of an
     infrared depth of 1.12, a visible 2.25 by ISCCP's ratio, against
     ISCCP's mean 3.8. Why
@@ -1954,9 +2035,11 @@ the Bond albedo are there too (change 2b-2).
     figure as the column's test profile, which the paper takes from
     observed hemispheric means (read in study 33; *Water: saturation,
     humidity and the limit*).
-  - *Cloud albedo.* The water clouds reflect 0.317 of the light falling on their
+  - *Cloud albedo.* The water clouds reflect 0.323 of the light falling on their
     share of the sky, fitted so that Earth's Bond albedo is 0.293
-    (Stephens et al. 2015; 0.317 gives 0.29294 since #877's ultraviolet,
+    (Stephens et al. 2015; 0.323 gives 0.29292 since #955's O₂, CH₄
+    and ozone lines, which took 0.317 to 0.29027; 0.317 gave 0.29294
+    since #877's ultraviolet,
     which took 0.321 to 0.29471; 0.32069, kept 0.321, gave 0.29314 since
     #851,
     whose albedo lit by diffuse light took the 0.326 of its first refit,
@@ -1969,9 +2052,11 @@ the Bond albedo are there too (change 2b-2).
     its 300 DU of ozone, the law's cloud cover of 0.682 and the Sun of the table
     of spectra (#705, decided 2026-11-25: over CERES's 0.122 the climate's Earth
     came out at 0.304 whatever the air held). No observation gives a single
-    cloud reflectance for one column. The fit absorbs five errors of the port,
-    in clear-sky albedo against the observed sky: its missing O₂ bands
-    (#653, about +0.002), the table's Sun against the measured one (study
+    cloud reflectance for one column. The fit absorbed five errors of the
+    port, in clear-sky albedo against the observed sky, and absorbs four
+    since #955: its O₂ bands, absent when it was fitted at 0.317 (#653,
+    about +0.002), are in since #955, which refits 0.323; the four left
+    are the table's Sun against the measured one (study
     35, about +0.0023; −0.0002 since #877), the two-stream layer's Rayleigh
     reflection (#727, about −0.0028 against an exact column), the aerosols'
     reflection it does not carry (about −0.017, a departure), and the
@@ -2139,7 +2224,7 @@ the Bond albedo are there too (change 2b-2).
     sweep strayed from `radiate` by 1.16e-4, 4.77e-4 and 1.38e-3 W/m² on
     hot wet columns at 320, 335 and 350 K, past the sweep's 4e-4 from
     335 K; now by 1.9e-5, 2.4e-5 and 2.7e-5 W/m². Two parts stay
-    simplified. The scattering part past 0.7 µm counts its net flux,
+    simplified. The scattering part past 0.6 µm counts its net flux,
     the same at every level, upward (the air neither emits nor absorbs
     there; the cloud's layer takes what the screen stops). The tail adds
     nothing to the Λ diagonal the equilibrium divides by.
@@ -2686,7 +2771,8 @@ under a 214.4 K skin (the test's 214.51 K moves each by about
   (`CLOUD_EMISSIVITY` 0.848, *Cloud emissivity* above) it is 25.71 on
   the first; since #916's refit under the settled upper atmosphere
   (0.847) it is 25.726 on that air's settled column, and since #878's
-  refit under the global-mean ozone shape (0.845) 25.726 again.
+  refit under the global-mean ozone shape (0.845) 25.726 again, 25.720
+  since #955's shortwave.
   Splitting the clouds into ISCCP's four types
   (Rossow & Schiffer 1999, Table 4) does not help: placed at their top pressures
   they give 42.9 W/m², at their top temperatures 36.3 W/m². Why ISCCP's
@@ -2841,7 +2927,9 @@ study 33. The page no longer relies on the CRC polarizabilities. Bucholtz
 publisher's page (Tables 1 to 5).
 
 **Calibration of Earth's moist plateau** (#806). `EARTH_MOIST_PLATEAU`,
-289.7107029262431 W/m², is the column's own moist plateau on Earth's
+289.7107029271402 W/m² (re-measured on #955's
+shortwave table, 0.6 µm and 9 g-points: 3.1e-12 above the
+289.7107029262431 before), is the column's own moist plateau on Earth's
 dry air, without ozone, solved by `balance::moist_plateau` from the
 Simpson–Nakajima limit and written down to the last bit, so that no
 process pays the 0.2 s of its solve (10 of the draws of seeds 1 to 40
@@ -2981,7 +3069,8 @@ until it is re-measured. Solved on system engine 8 (#828).
     of 1190-1420 cm⁻¹ (main isotopologue), their air widths, read
     2026-11-25.
 44. HITRAN collision-induced absorption, 2024 files:
-    `CO2-CO2_2024.cia`, <https://hitran.org/cia/>, documented by Terragni,
+    `CO2-CO2_2024.cia`, `O2-O2_2024.cia` and `O2-N2_2024.cia` (#955),
+    <https://hitran.org/cia/>, documented by Terragni,
     Gordon et al., "Collision Induced Absorption in HITRAN2024: Enhanced and
     Improved Data for Atmospheric and Astrophysical Applications", through
     <https://hitran.org/data/CIA/CIA_Readme_2024.pdf>.
@@ -3286,6 +3375,21 @@ until it is re-measured. Solved on system engine 8 (#828).
      Functions*, NBS Applied Mathematics Series 55, § 25.4.29 (the
      Gauss-Legendre rule; its four points computed in study 56 from
      `P₄`'s roots, the table not consulted).
+136. Coddington, O., Lean, J. L., Pilewskie, P., Snow, M., Lindholm, D.
+     2016, *Bull. Amer. Meteor. Soc.* 97, 1265,
+     doi:10.1175/BAMS-D-14-00265.1 (NRL2, CKDMIP's Sun, read from
+     `data/mean-ssi_nrl2.nc` of `rjhogan/ckdmip`, as Wiki study 57 cites
+     it).
+137. Hogan, R. J. 2026, *The CKDMIP database, erratum*, 2026-11-30, on
+     the CKDMIP page, <https://confluence.ecmwf.int/display/CKDMIP>
+     (`ckdmip_v2.pdf`; as Wiki study 57 cites it).
+138. Karman, T. et al. 2019, "Update of the HITRAN collision-induced
+     absorption section", *Icarus* 328, 160,
+     doi:10.1016/j.icarus.2019.02.034 (the CIA files' format and
+     definitions, as `crates/science/data/OPACITY.md` cites it).
+139. NASA PDS Atmospheres Node, Huygens HASI mission data,
+     `HP-SSA-HASI-2-3-4-MISSION-V1.1` (Titan's temperature profile; as
+     Wiki study 57 § 7 reads it).
 
 ## See also
 

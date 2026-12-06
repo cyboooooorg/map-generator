@@ -195,7 +195,9 @@ pub(crate) const CLOUD_TOP_SHARE: f64 = 580.0 / 985.5;
 /// emissivity, so the fit is one ratio: 25.787 W/m² at 0.847 gives
 /// 0.8441; the emissivity also weighs the cloud in the equilibrium, and
 /// the fit settles at 0.8442 on the profile that ratio gives. It is
-/// rounded up to 0.845 (25.726 W/m²), as 0.847 and 0.848 were before, so
+/// rounded up to 0.845 (25.726 W/m²; 25.720 since O₂, CH₄ and ozone's
+/// lines entered the shortwave, issue #955, where the ratio gives 0.8443
+/// and the rounding keeps 0.845), as 0.847 and 0.848 were before, so
 /// that the effect does not fall under CERES's (0.8441 gives 25.698). ISCCP's mean visible optical thickness, 3.8, over its
 /// `τ_ir = τ / 2` (Rossow & Schiffer 1999, §5, §6a and Table 4) gives
 /// `1 − exp(−1.66 × 1.9)` = 0.957, the emissivity of the mean optical
@@ -1125,7 +1127,7 @@ pub(crate) struct Levels {
 /// body of surface gravity `gravity_m_s2`, built as `profile` says, with
 /// no stratosphere ([`Profile::SHORTWAVE`]: the albedo is solved before
 /// the skin it sets, and the air above the tropopause absorbs next to
-/// none of the near infrared that CO₂ and water take), and the ozone
+/// none of the near infrared that its gases' lines take), and the ozone
 /// column `ozone` laid out in it ([`OzoneProfile`], as the infrared column
 /// lays it out). `None` without air.
 pub(crate) fn levels(
