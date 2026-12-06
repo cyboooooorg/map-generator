@@ -127,8 +127,14 @@ and spin, recorded as `planet.surface.zonal.{diffusion,longwave-slope,
 ice-edge,ice-share,profile}`. The trials' and the probes' solves never
 run the seasons.
 
+Since engine 32, the water records whether liquid water can stand at the
+surface, `Water::can_be_liquid` (`planet.water.can-be-liquid`, caused by
+the surface pressure): the boiling point exists, at or above water's
+triple point (#1011). The world lays no soil and no salt without it.
+
 Since engine 11, over air and a water sea (`water_runs`: a pressure above
-0 and an ocean share above 0, a frozen sea included), `zonal_of` also
+0 and an ocean share above 0, a frozen sea included, below the triple
+point too, where the cycle stands for sublimation and deposition), `zonal_of` also
 solves the zonal water cycle (`science::energy_balance::moisture`): the
 Hadley edge and the evaporation and P - E by band and month, published as
 `ZonalClimate::water` (`None` when no band in any month can hold water,

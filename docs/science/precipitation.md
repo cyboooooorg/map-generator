@@ -603,6 +603,19 @@ a planet with air but no water sea has no water cycle (`None`),
 until #855 (a dry world or another liquid's sea). It is also `None`
 when nothing can evaporate, $e_s \ge p_s$ in every band and step.
 
+Below water's triple-point pressure (611.657 Pa, IAPWS R10-06(2009))
+the cycle still runs over a frozen sea: no liquid can stand there, and
+the cycle stands for sublimation and deposition. Mars has such a cycle:
+a GCM fitted to Viking moves "roughly 1.5 10^15 g of water ... backward
+and forward between the hemispheres each year" (Richardson & Wilson
+2002, p. 7-11), and "Fall streaks in the cloud structure traced the
+precipitation of ice crystals toward the ground" (Whiteway et al. 2009,
+abstract). Its precipitation falls as snow: the map lays no soil and no
+salt where liquid water cannot stand
+([Material](surface-layers.md#material), issue #1011). Cutting the cycle
+there instead, as legacy did under 0.01 bar, was measured to cover a
+Mars-like at 461 Pa with ice (study 50 § 3.7, #1018).
+
 ### What the map does
 
 **The engine, per band and step.**
@@ -1788,6 +1801,17 @@ Read levels are in the study's own list (study 44, Sources).
     [doi:10.1016/j.icarus.2009.09.007](https://doi.org/10.1016/j.icarus.2009.09.007).
     Its 6.9 mm, through Naar et al. (2026, p. 16); the paper not read,
     its EPSC 2009 abstract read.
+74. Richardson, M. I. & Wilson, R. J. 2002, *Journal of Geophysical
+    Research* 107(E5), 5031, doi:10.1029/2001JE001536,
+    [PDF](https://www.gfdl.noaa.gov/bibliography/related_files/richardson0202.pdf).
+    Read for study 50: p. 7-11, the water exchanged between the
+    hemispheres in a year.
+75. Whiteway, J. A. et al. 2009, "Mars water-ice clouds and
+    precipitation", *Science* 325, 68, doi:10.1126/science.1172344.
+    Abstract read: the fall streaks of ice crystals toward the ground.
+76. IAPWS R10-06(2009), Revised Release on the Equation of State 2006
+    for H₂O Ice Ih, Table 1: the triple point, 611.657 Pa, as
+    `science::water` takes it.
 
 The values marked "derived" were computed for study 44 from these
 sources (`precip_check.py`, not committed). The values of

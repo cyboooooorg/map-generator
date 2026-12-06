@@ -197,6 +197,11 @@ pub(crate) const WATER_INVENTORY: &str = "planet.water.inventory";
 /// climate (`water`); derived from the boil loop's verdict once settled
 /// (`water::boiled`, `settled`).
 pub(crate) const WATER_BOILED: &str = "planet.water.boiled";
+/// Whether liquid water can stand at the surface: the boiling point
+/// exists at the surface pressure, at or above water's triple point
+/// (`science::water::boiling_temperature`), recorded with the ocean
+/// share once the climate is published (#1011).
+pub(crate) const WATER_CAN_BE_LIQUID: &str = "planet.water.can-be-liquid";
 /// Mass of the planet once the steam is gone: its mass less the surface
 /// water lost, `M - (surface - kept)`; the mantle's water stays.
 pub(crate) const MASS_AFTER_STEAM: &str = "planet.mass.after-steam";

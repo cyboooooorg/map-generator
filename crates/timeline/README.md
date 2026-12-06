@@ -56,7 +56,9 @@ the kind of the central object.
   rounding margin (`PRECIPITATION_MARGIN`, a share of E) is
   `contract.negative-precipitation`. `zonal` is `None`
   for a tidally locked rotator (#604). `Water::ocean_share` is the share
-  of the surface the water covers, liquid or frozen.
+  of the surface the water covers, liquid or frozen;
+  `Water::can_be_liquid`, whether liquid water can stand at the surface
+  (the pressure at or above water's triple point).
 - `InteriorProfile`: layers with their stored mass, and radial samples.
   A `Layer` has an outer radius, a mass, a `Material` and a
   `MatterState`; a star's zone adds its `Transport`, and a layer cut from

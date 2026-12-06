@@ -105,4 +105,8 @@ use timeline::EngineVersion;
 /// water and no envelope (#985), instead of drawing it.
 /// 29: Mars's core mass fraction is 0.21 (Khan et al. 2023), not 0.24
 /// (#1008).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(29);
+/// 30 is reserved by #1014 and 31 by #989.
+/// 32: a planet's water publishes whether liquid water can stand at its
+/// surface, `planet.water.can-be-liquid`: its pressure is at or above
+/// water's triple point (#1011).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(32);
