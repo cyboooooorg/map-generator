@@ -6,7 +6,7 @@
 //! each planet's land and the area-weighted mean (which must be 1).
 
 use regression::references;
-use science::constants::{JULIAN_YEAR_DAYS, ZERO_CELSIUS};
+use science::constants::{DAY, JULIAN_YEAR_DAYS, ZERO_CELSIUS};
 use science::energy_balance::moisture::{evaporation_efficiency, evaporation_limit, latent_heat};
 use science::surface::{Material, SnowStep, Sublimation, snow_year, summer_warmth};
 use science::units::{Day, Kelvin, Metre, Pascal, Second};
@@ -667,13 +667,14 @@ const MARS_LIKE_SEEDS: std::ops::RangeInclusive<u64> = 1..=12;
 /// available for precipitation" (after Robin 1977).
 const INVERSION: (f64, f64) = (0.67, 88.9);
 
-/// Source: Stenni et al. 2016, The Cryosphere 10, 2415, § 2: Dome C,
+/// Source: Stenni et al. 2016, The Cryosphere 10, 2415, § 1, p. 2418: Dome C,
 /// "temperature at -10 m: -54.5 C; snow accumulation rate: ~25 mm w.e.
 /// year-1" (K, mm a year).
 const DOME_C: (f64, f64) = (218.65, 25.0);
 
-/// Definition: the latitude of the mid-latitude check, 47.5°, the
-/// middle of the 45-50° belt of study 50 § 2.6.
+/// Definition: the latitude of the mid-latitude check, 47.5°: the
+/// census reads the band containing it (46.2-51.1°, bands equal in
+/// sin(latitude)), study 50 § 2.6's mid-latitude band.
 const MID_LATITUDE_DEG: f64 = 47.5;
 
 /// Earth's cold-end accumulation at a surface temperature `t`, mm a
@@ -698,7 +699,7 @@ fn the_mars_like_snowfall_census() {
     use system::{INPUTS_SCHEMA, Inputs, Request, SystemRequest, generate_with};
     use timeline::Seed;
 
-    let year = JULIAN_YEAR_DAYS * 86_400.0;
+    let year = JULIAN_YEAR_DAYS * DAY.0;
     let mars_like = ArchetypeId(Code::of("mars-like"));
     let mut done = 0;
     for seed in MARS_LIKE_SEEDS {

@@ -729,22 +729,25 @@ that excess comes from comparing them with the wrong planet:
 
 - **They are not Mars.** The archetype spans 0.7 kPa to 2.9 bar and
   188 to 263 K. Most of them are covered by sea or ice, while Mars's
-  surface is dry, with ice exposed only on its caps. Mars moves about
-  10 µm of water a year over the globe between its hemispheres, out of
-  a vapour load of 1 to 2 × 10¹⁵ g (Richardson & Wilson 2002, pp. 7-2
-  and 7-11).
+  surface is dry, with ice exposed only on its caps. A GCM fitted to
+  Viking moves 1.5 × 10¹⁵ g of water a year between the hemispheres,
+  out of a vapour load of 1 to 2 × 10¹⁵ g (Richardson & Wilson 2002,
+  pp. 7-11 and 7-2): about 10 µm over the globe (derived).
 - **Their snow is their own evaporation.** In every band P/E is 1.00
   within 2 %. The meridional transport is almost nil because the
   planets keep a primordial spin of 1.4 to 7 h (#953). The same lack of
-  transport leaves the coldest cells without snow.
+  transport leaves the coldest band of the thick, mild seeds (5 and 6)
+  and of seed 1 with a quarter of the law or less; seed 6, the wettest,
+  gets a hundredth.
 - **Against Earth's cold end, they are not too snowy.** The
   accumulation of the Antarctic interior follows the ice saturation
   pressure at the top of the inversion, $T_f = 0.67\,T_s + 88.9$ K
   (Jouzel & Merlivat 1984, as quoted by Fortuin & Oerlemans 1990,
   p. 80). Anchored on Dome C's 25 mm a year at −54.5 °C (Stenni et al.
-  2016), it gives 0.09 to 1.4 times the engine's snowfall at 47.5° on
-  the twelve seeds of the #979 oracle, and 0.01 to 6.7 times in their
-  coldest band.
+  2016) and scaled by the ice saturation pressure of IAPWS R14-08
+  (`science::water::sublimation_pressure`), on the twelve seeds of the
+  #979 oracle the engine's snowfall is 0.09 to 1.4 times the law in the
+  band containing 47.5°, and 0.01 to 6.7 times in the coldest band.
 
 The tier-3 census `the_mars_like_snowfall_census` prints that ratio for
 each seed, without asserting it: the law is Earth's, for air fed by an
@@ -856,8 +859,8 @@ snowfall of the dry seeds 2 to 5 times; it is left to its own issue.
   Dynamics* 52, 3983.
   [doi:10.1007/s00382-018-4359-0](https://doi.org/10.1007/s00382-018-4359-0).
 - Smith, M. D. (2002). *Journal of Geophysical Research* 107(E11).
-- Stenni, B., et al. (2016). *The Cryosphere* 10, 2415. Read: § 2,
-  Dome C's temperature at 10 m and its accumulation.
+- Stenni, B., et al. (2016). *The Cryosphere* 10, 2415. Read: § 1,
+  p. 2418, Dome C's temperature at 10 m and its accumulation.
 - Stockert, F., Euskirchen, E. S., Stuefer, S. L. (2025). *The
   Cryosphere* 19, 1739.
 - Strother, P. K., et al. (2011). *Nature* 473, 505.
