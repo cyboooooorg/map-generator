@@ -77,11 +77,11 @@ pub const LIQUID_CYCLE_AGE_SHARE: [f64; 2] = [0.2, 1.0];
 /// liquid water at the surface and a surface under water's melting point.
 /// It comes before the regime (#560): 5 % of water or more is a layer of
 /// water and ice about 85 km deep on a Ganymede, 600 km on an Earth, over
-/// the silicates, so mantle plates do not reach the surface. Mobile ice tectonics, Europa's
-/// (Kattenhorn & Prockter 2014, *Nature Geoscience* 7, 762,
-/// doi:10.1038/ngeo2245), is the ice shell's, driven by its heat flux,
-/// which [`ice_lid_age_share`] already reads. A liquid cycle comes first:
-/// Titan's ice crust is renewed by erosion and burial.
+/// the silicates, so mantle plates do not reach the surface. Mobile ice
+/// tectonics, Europa's (Kattenhorn & Prockter 2014, *Nature Geoscience*
+/// 7, 762, doi:10.1038/ngeo2245), is the ice shell's, driven by its heat
+/// flux, which [`ice_lid_age_share`] already reads. A liquid cycle comes
+/// first: Titan's ice crust is renewed by erosion and burial.
 ///
 /// The renewal derives from the nodes its rule read; the age from the
 /// renewal, the planet's age, the draw and the nodes its law read; the
@@ -104,11 +104,11 @@ pub(crate) fn terrain(
     let age = bare.trial.age;
     let pressure = climate.atmosphere.surface_pressure;
     let liquid = climate.liquid.map(|l| *l.value());
-    // Every rule reads the liquid: the cycle's, and the ice crust's test.
-    let mut from: Vec<NodeId> = vec![ground.regime.node(), liquid_node(climate)];
+    let mut from: Vec<NodeId> = vec![ground.regime.node()];
     let mut age_from: Vec<NodeId> = Vec::new();
     let draw = uniform_draw(bare.trial.seed.derive(LABELS.terrain));
     let cycle = if regime == TectonicRegime::Stagnant {
+        from.push(liquid_node(climate));
         let cycles = matches!(
             liquid,
             Some(LiquidKind::Water | LiquidKind::Hydrocarbons | LiquidKind::Nitrogen)
@@ -135,9 +135,13 @@ pub(crate) fn terrain(
         let radius = bare.body.bulk().radius;
         let temperature = climate.global.surface_temperature;
         from.extend([water.node(), ground.water.inventory.node()]);
-        // The layer and the melting point are read only past the icy
-        // bulk, as `classify` reads the radius.
+        // The layer, the liquid and the melting point are read only past
+        // the icy bulk, as `classify` reads the radius (a stagnant lid's
+        // cycle has read the liquid already).
         if water.value().get() >= ICY_MIN_WATER {
+            if regime != TectonicRegime::Stagnant {
+                from.push(liquid_node(climate));
+            }
             from.extend([radius.node(), temperature.node()]);
         }
         let ice = ice_crust(
