@@ -1175,7 +1175,11 @@ fn every_surface_has_one_terrain_unit() {
         let renewal = *unit.renewal.value();
         match *surface.regime.value() {
             // An ice crust renews itself whatever the silicates do (#560).
-            _ if renewal == Renewal::IceLid => {}
+            _ if renewal == Renewal::IceLid => {
+                // At most the stagnant share, which the ice lid shortens.
+                let high = STAGNANT_AGE_SHARE[1] * planet;
+                assert!(age <= high, "{who}: {age}");
+            }
             TectonicRegime::Plates => {
                 assert_eq!(renewal, Renewal::Plates, "{who}");
                 assert_eq!(age, PLATES_SURFACE_AGE.0, "{who}");

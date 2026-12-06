@@ -721,8 +721,8 @@ more are flooded flat at a date of that window and darkened.
 - **The rewrite's terrain: one unit per planet (#957).** The system
   engine publishes each surface's terrain unit, what last renewed it and
   its age (`system::planet::terrain`, laws and ages in
-  `science::surface_age`), from the rules below. A world with plates is
-  aged at the mean age of Earth's ocean crust, 64.2 Myr (Seton et al.
+  `science::surface_age`), from the rules below. A world with plates,
+  unless an ice crust covers it (see the ice lid below), is aged at the mean age of Earth's ocean crust, 64.2 Myr (Seton et al.
   2020, `PLATES_SURFACE_AGE`): its sea floor is most of its surface, and
   its land keeps a crater record only as long as erosion lets it
   (complete above 6 km only, as later papers report Hergarten & Kenkmann
@@ -738,8 +738,9 @@ more are flooded flat at a date of that window and darkened.
   the legacy's map did, the system draws each unit's age within its
   renewal's range, from the body's own sub-seed (`planet/terrain`), so
   that the timeline carries the drawn age and the craters read it
-  (`system::planet::terrain`). A stagnant lid, rock or ice, keeps a share
-  of its model age (`STAGNANT_AGE_SHARE`); plates keep their mean, which
+  (`system::planet::terrain`). A stagnant lid, rock or ice, and an ice lid
+  over any regime keep a share of their model age
+  (`STAGNANT_AGE_SHARE`); plates keep their mean, which
   no source spreads. The share is the age that gives the surface's mean
   density of large craters, which its oldest units set, and the whole
   range is a calibration. Its upper bound, 0.95, lets a surface be as old

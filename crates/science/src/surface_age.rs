@@ -1,6 +1,7 @@
 //! How old a surface is, by what last renewed it: the crater retention
 //! ages of the Solar System's surfaces, and the laws that shorten a
-//! stagnant lid's age over an ice crust or under a liquid cycle. See
+//! stagnant lid's age under a liquid cycle, or over an ice crust
+//! whatever the regime (#560). See
 //! `docs/science/impact-craters.md` (Where it departs from the science).
 //!
 //! Ported from the tag `legacy-final` (`planet/surface_age.rs`,
@@ -33,7 +34,7 @@ pub const EPISODIC_SURFACE_AGE: [Gyr; 2] = [Gyr(0.3), Gyr(0.8)];
 /// bounds.
 pub const HEAT_PIPE_SURFACE_AGE: [Gyr; 2] = [Gyr(0.0), Gyr(0.001)];
 
-/// Calibration: the internal heat flux under which a stagnant ice lid
+/// Calibration: the internal heat flux under which an ice lid
 /// keeps half the surface age a rock lid would, with
 /// [`ICE_LID_EXPONENT`] the steepness of the fall past it: the share
 /// kept is `1 / (1 + (F / F½)^n)` ([`ice_lid_age_share`]). An ice shell
@@ -55,7 +56,7 @@ pub const ICE_LID_HALF_FLUX: WattPerSquareMetre = WattPerSquareMetre(0.010);
 /// with it on the Galilean moons.
 pub const ICE_LID_EXPONENT: i32 = 4;
 
-/// The share of a rock lid's surface age that a stagnant ice lid losing
+/// The share of a rock lid's surface age that an ice lid losing
 /// `flux` keeps, `1 / (1 + (F / F½)^n)` ([`ICE_LID_HALF_FLUX`]).
 pub fn ice_lid_age_share(flux: WattPerSquareMetre) -> Fraction {
     let share = 1.0 / (1.0 + (flux.0.max(0.0) / ICE_LID_HALF_FLUX.0).powi(ICE_LID_EXPONENT));

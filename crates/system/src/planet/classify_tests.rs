@@ -401,6 +401,18 @@ fn the_solar_system_classifies_as_itself() {
             .unwrap();
     assert_eq!(*terrain.units[0].renewal.value(), timeline::Renewal::IceLid);
     assert_eq!(terrain.units[0].age.value(), unit.age.value());
+    let episodic = trace
+        .leaf(
+            Code::of("test.episodic"),
+            TectonicRegime::Episodic,
+            Provenance::Input,
+        )
+        .unwrap();
+    mobile.bare.surface.as_mut().unwrap().regime = episodic;
+    let terrain =
+        super::terrain::terrain(&mobile.bare, mobile.climate.as_ref().unwrap(), &mut trace)
+            .unwrap();
+    assert_eq!(*terrain.units[0].renewal.value(), timeline::Renewal::IceLid);
     warm.bare.surface.as_mut().unwrap().regime = plates;
     let terrain =
         super::terrain::terrain(&warm.bare, warm.climate.as_ref().unwrap(), &mut trace).unwrap();
