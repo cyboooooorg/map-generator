@@ -51,8 +51,8 @@ pub const ENGINE_VERSION: EngineVersion = EngineVersion(18);
 
 /// Every field code [`build`] can store: a world holds a subset of
 /// them, by its body. A caller can refuse any other code before it
-/// builds (the CLI's `--field`, #787); `build` asserts that its fields
-/// are listed.
+/// builds (the CLI's `--field`, #787); `build` checks in debug builds
+/// that its fields are listed.
 pub const FIELDS: &[&str] = &[
     relief::HEIGHT,
     relief::SEA,
