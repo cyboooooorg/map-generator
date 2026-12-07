@@ -331,7 +331,8 @@ The map does not switch the wind at the edge itself. Over one zonal band
 of $x = \sin\varphi$ centred on it (2/36, about 3.7° of latitude at
 Earth's 30° edge, wider toward the poles) a cell's shadow mixes the two
 winds', linearly in $x$: the westerlies' share is
-$\mathrm{clamp}((|x| - \sin\Phi_w)/\Delta x + 1/2, 0, 1)$. Before world engine 18 the wind turned at a single parallel, so
+$\mathrm{clamp}((|x| - \sin\Phi_w)/\Delta x + 1/2, 0, 1)$. Before world
+engine 18 the wind turned at a single parallel, so
 on a range the windward and the lee sides swapped between two rows of
 cells, and the rain, and the snow and ice that follow it, stepped along
 that parallel (issue #997). NOAA puts the trades to about 30° and the
