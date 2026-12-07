@@ -55,6 +55,8 @@ mod branches_tests;
 #[cfg(test)]
 mod carbon_tests;
 #[cfg(test)]
+mod ceres_tests;
+#[cfg(test)]
 pub(crate) mod fixture;
 #[cfg(test)]
 mod heavy_tests;

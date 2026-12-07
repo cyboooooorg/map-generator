@@ -543,6 +543,10 @@ The engine departs from the science in these ways:
   planet that came from a warmer past would stay ice-free.
 - **No latitude shape of the albedo** but the ice step: a warm planet
   with no ice is somewhat flatter than its clouds would make it (#801).
+  On the reference Earth the global absorbed sunlight is CERES's within
+  1 %, but the tropics absorb 9 to 24 W m⁻² less and 40° to 60° 18 to
+  42 W m⁻² more (`docs/science/surface-layers.md`, "Earth's A against
+  CERES").
 - **Slow rotators that are not locked keep the zonal form**: no
   published guard was found.
 - **Mars's CO₂ caps are not part of the profile**: the profile draws a
