@@ -361,6 +361,12 @@ called from the moisture pass of
   drawn down from aloft and turbulent mixing also warm the lee, and these
   are not modelled. The 200 km over which the warmth fades is a calibration,
   with no source.
+- **The belts meet over one zonal band.** Since world engine 18 the
+  east and west winds mix over one band of $\sin\varphi$ round the
+  Hadley edge, rather than swapping at one parallel, which made the
+  rain step along it (#997; [precipitation](precipitation.md#departures)).
+  The width, one zonal band, is a definition: no source read gives the
+  width of the transition between the trades and the westerlies.
 - **Winds are a steady annual mean.** Study 44 keeps this for the winds
   (one direction per belt, no storms, no monsoon) but moves the rain's
   bands with the season through the energy-flux equator. The legacy:

@@ -783,6 +783,17 @@ nothing changes.
   hours, and no source gives a colder line to read instead.
 - **Earth's present.** $f_w$ is fitted on today's vegetation, under
   1970-2000 climate normals, with some farmland left in.
+- **No variability under the cell.** A cell's pack has one climate
+  year, with no year-to-year spread and no wind or relief below the
+  cell, which blur a real snow line. Where the yearly snowfall nearly
+  balances the loss, as on cold dry worlds whose pack only sublimates
+  slowly, a small change of the rain moves the snow season by weeks,
+  and a cell whose pack gains a trace each year turns to perennial ice
+  (the whole year). This is the balance's own sensitivity, not a step
+  of the method: when the wind band round the Hadley edge changed
+  (#997), the rain of the two bands it touches moved slightly and a
+  Mars-like's snow season moved by a median of 0.04 day, at most
+  33 days, outside the band itself.
 
 ### The Earth check
 
