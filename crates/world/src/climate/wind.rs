@@ -183,9 +183,9 @@ fn trailing_land_max(
 /// sample but the cell's own: the cell stands for that one). The shadow
 /// stops at the first sea sample of the window, or at the cell itself
 /// when it is sea, and the crest is the top of that land run (mixed in
-/// the band). A cell whose nearest row is a pole has a window of itself. Each parallel is sampled once and swept with
-/// sliding maxima, so the cost is a few samples per cell, whatever the
-/// window.
+/// the band). A cell whose nearest row is a pole has a window of
+/// itself. Each parallel is sampled once and swept with sliding maxima,
+/// so the cost is a few samples per cell, whatever the window.
 ///
 /// # Panics
 ///
