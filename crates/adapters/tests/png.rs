@@ -379,10 +379,18 @@ fn rgb_distance(a: [u8; 3], b: [u8; 3]) -> f32 {
 #[test]
 fn salt_reads_apart_from_ice_and_the_rest() {
     const APART: f32 = 80.0;
-    let salt = Ramp::material().colour(f32::from(science::surface::Material::Salt.code()));
+    let salt_code = f32::from(science::surface::Material::Salt.code());
+    let flat_code = f32::from(science::biome::Biome::SaltFlat.code());
+    let salt = Ramp::material().colour(salt_code);
     let material = Ramp::material().stops().to_vec();
     let biome = Ramp::biome().stops().to_vec();
-    for (code, colour) in material.iter().chain(&biome).filter(|s| s.1 != salt) {
+    // Every stop but salt's own and the salt flat's, by code, so a
+    // colour equal to salt's elsewhere still fails.
+    let others = material
+        .iter()
+        .filter(|s| s.0 != salt_code)
+        .chain(biome.iter().filter(|s| s.0 != flat_code));
+    for (code, colour) in others {
         let d = rgb_distance(salt, *colour);
         assert!(d >= APART, "salt is {d} from code {code}");
     }
