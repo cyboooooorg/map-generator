@@ -250,7 +250,8 @@ impl Ramp {
     /// The material of the ground, one colour per code of
     /// `surface.material`: the sea colour of [`Ramp::sea_ice`] at
     /// `SEA_CODE` (0), then ice, regolith, rock, soil and salt. Sand (6)
-    /// is reserved and never written. A display choice.
+    /// is reserved and never written. A display choice; salt is pink, a
+    /// salt-lake playa's colour, so a salt flat is not read as ice (#996).
     pub fn material() -> Ramp {
         let mut stops = vec![Ramp::sea_ice().stops[0]];
         stops.extend(
@@ -259,7 +260,7 @@ impl Ramp {
                 (Material::Regolith, [150, 145, 138]),
                 (Material::Rock, [74, 69, 64]),
                 (Material::Soil, [139, 107, 74]),
-                (Material::Salt, [232, 224, 208]),
+                (Material::Salt, [240, 120, 180]),
             ]
             .map(|(m, c)| (f32::from(m.code()), c)),
         );

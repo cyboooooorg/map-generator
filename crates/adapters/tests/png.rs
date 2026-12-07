@@ -364,3 +364,34 @@ fn the_snow_and_vegetation_ramps_draw_the_sea_apart() {
     assert_eq!(Ramp::snow_season(0.0).colour(1.0), [255, 255, 255]);
     assert_eq!(Ramp::snow_season(200.0).colour(200.0), [255, 255, 255]);
 }
+
+/// The distance between two colours, Euclidean in RGB.
+fn rgb_distance(a: [u8; 3], b: [u8; 3]) -> f32 {
+    (0..3)
+        .map(|c| (f32::from(a[c]) - f32::from(b[c])).powi(2))
+        .sum::<f32>()
+        .sqrt()
+}
+
+/// Salt stands apart from every other material and biome colour (#996:
+/// salt flats were taken for ice). 80 is a display choice, about a third
+/// of a channel's range.
+#[test]
+fn salt_reads_apart_from_ice_and_the_rest() {
+    const APART: f32 = 80.0;
+    let salt_code = f32::from(science::surface::Material::Salt.code());
+    let flat_code = f32::from(science::biome::Biome::SaltFlat.code());
+    let salt = Ramp::material().colour(salt_code);
+    let material = Ramp::material().stops().to_vec();
+    let biome = Ramp::biome().stops().to_vec();
+    // Every stop but salt's own and the salt flat's, by code, so a
+    // colour equal to salt's elsewhere still fails.
+    let others = material
+        .iter()
+        .filter(|s| s.0 != salt_code)
+        .chain(biome.iter().filter(|s| s.0 != flat_code));
+    for (code, colour) in others {
+        let d = rgb_distance(salt, *colour);
+        assert!(d >= APART, "salt is {d} from code {code}");
+    }
+}
