@@ -2943,23 +2943,32 @@ Kopparapu's 2013 fit. The rewrite's own measure against the 2014 fit is
 in "The outer edge" below; issue #595 holds the rest of the gap (see
 **Carbonate thermostat** above).
 
-**Icy albedo from surface age** (`albedo::icy_unit_albedo`, climate
-pass lot 3C-1, goal 4). The exposed water ice of an ice crust darkens
-with its age and its rock, and the body's Bond albedo is the
-area-weighted mix of its terrain units. The crust is a stagnant-lid ice
-crust read before the model exists (`planet::ice_crust`): the ice test
-of `generation::model_crust_kind` (5 % of water or more, 0.01 oceans of
-it kept) narrowed to a stagnant lid out of a runaway, the bodies whose
-terrain units `surface_age::icy_estimate` gives. The ice test's third
-condition, no liquid water at the surface, is the climate's: the
-crust's albedo replaces only the cover's ice and land, never open
-water, and only under an air thinner than `ERODING_BAR` (0.01 bar),
-where nothing erodes or buries the ice. The units are those of
+**Icy albedo from surface age** (legacy's `albedo::icy_unit_albedo`,
+climate pass lot 3C-1, goal 4). **Not ported:** the rewrite left the
+whole law out (planet model PR 2d, decided on 2026-11-23, #602), for
+every regime, and issue #560 brings it back. Until then every ice crust
+takes the plain ice cover of the surface albedo. The ice crust is now
+the ice world's test, `system::planet::classify::ice_crust` (rule 8 of
+[the surface classes](#the-chain-and-the-surface-classes)), which
+`terrain` reads for its ice lid; the legacy test below (0.01 oceans)
+is gone, and the class reads no regime. What follows, down to **How the
+card explains the albedo** included, describes legacy: its tests and
+its card are not in the rewrite either.
+
+In legacy, the exposed water ice of an ice crust darkens with its age
+and its rock, and the body's Bond albedo is the area-weighted mix of its
+terrain units. The crust was a stagnant-lid ice crust read before the
+model existed (`planet::ice_crust`): the ice test of
+`generation::model_crust_kind` (5 % of water or more, 0.01 oceans of it
+kept) narrowed to a stagnant lid out of a runaway. The crust's albedo
+replaced only the cover's ice and land, never open water, and only
+under an air thinner than `ERODING_BAR` (0.01 bar), where nothing
+erodes or buries the ice. The units were those of
 `surface_age::icy_estimate`, before the climate: an ice lid, and on a
 member of a Laplace-like chain the unit its past tidal episode renewed.
 Rocky planets with ice caps, snowballs (water under 5 % of the mass),
 Titan (its haze, over 0.01 bar), Triton (its N₂ frost covers its disc)
-and Io (a heat pipe, its SO₂ frost) keep their paths. Each unit:
+and Io (a heat pipe, its SO₂ frost) kept their paths. Each unit:
 
 - **Fresh ice** is an intimate mix of clean ice (`PURE_ICE_ALBEDO`
   0.85, calibration: brighter than Enceladus's 0.81) and rock dust at
