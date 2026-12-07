@@ -1,5 +1,5 @@
 use super::*;
-use std::f64::consts::{FRAC_PI_2, PI, TAU};
+use std::f64::consts::{FRAC_PI_2, FRAC_PI_4, PI, TAU};
 
 const RADIUS: Metre = Metre(1.0e6);
 
@@ -247,9 +247,10 @@ fn the_wind_turns_over_a_band_round_the_hadley_edge() {
     // band of `x = sin φ` centred on the edge, so a cell's shadow does
     // not step where the edge crosses its parallel. Cell 3 is in the
     // westerlies' lee (2000 m) and in the easterlies' open air (0 m).
-    for s in scenes() {
+    let south = Scene::new(-PI / 4.0, 0.0);
+    for s in scenes().into_iter().chain([south]) {
         let k = s.at(3);
-        let x = s.grid.point(k)[2];
+        let x = s.grid.point(k)[2].abs();
         for (offset, share) in [
             (-0.5, 0.0),
             (-0.25, 0.25),
@@ -267,6 +268,29 @@ fn the_wind_turns_over_a_band_round_the_hadley_edge() {
             );
             assert_eq!(u.crest[k] - s.surface[k], u.shadow[k], "offset {offset}");
         }
+    }
+}
+
+#[test]
+fn a_hadley_cell_up_to_the_pole_leaves_no_westerlies() {
+    // A slow rotator's edge is capped at the pole: the easterlies cover
+    // the hemisphere, the band round the edge included.
+    let s = Scene::new(80_f64.to_radians(), 0.0);
+    let u = s.upwind(FRAC_PI_2, s.window);
+    assert_eq!(u.shadow[s.at(3)], 0.0);
+    assert_eq!(u.shadow[s.at(-3)], 2000.0);
+}
+
+#[test]
+fn a_cell_that_is_its_own_crest_casts_no_shadow_in_the_band() {
+    // Both winds' crests are the cell's own height: the mix gives it
+    // back exactly, so no shadow of an ulp either way.
+    let mut s = Scene::new(PI / 4.0, 0.0);
+    s.surface.fill(3071.37);
+    for i in 0..40 {
+        let edge = (FRAC_PI_4 - 0.05 + 0.0025 * f64::from(i)).min(1.5);
+        let u = s.upwind(edge, s.window);
+        assert!(u.shadow.iter().all(|&d| d == 0.0), "edge {edge}");
     }
 }
 
@@ -289,7 +313,7 @@ fn the_window_stops_at_its_length() {
 /// So the bound: every cell's crest and shadow are the walk's, or else the
 /// walk's from a start moved by at most half a sample in latitude and one
 /// sample in longitude with a window one sample shorter or longer; and
-/// the moved ones stay a small share of the cells (1.8 % here, asserted
+/// the moved ones stay a small share of the cells (1.7 % here, asserted
 /// below 2.5 %), on the cells whose sampled row of cells or window end
 /// meets a ridge the other misses.
 #[test]
@@ -427,7 +451,8 @@ fn the_sweep_matches_a_direct_walk_of_the_ring() {
             };
             // The two winds meet over a band round the edge (#997).
             let westerly = ((p[2].abs() - hadley.sin()) / BAND_WIDTH + 0.5).clamp(0.0, 1.0) as f32;
-            top = (1.0 - westerly) * walk(true) + westerly * walk(false);
+            let from_east = walk(true);
+            top = from_east + westerly * (walk(false) - from_east);
         }
         assert_eq!(w.shadow[k], top - h, "cell {k}");
         assert_eq!(w.crest[k], top, "cell {k}");
