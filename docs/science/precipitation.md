@@ -327,6 +327,19 @@ read, but tying the edge of the descending branch to the boundary
 between the two is an inference: no source read states it, and none
 gives the latitude of the boundary against rotation.
 
+The map does not switch the wind at the edge itself. Over one zonal band
+of $x = \sin\varphi$ centred on it (2/36, about 3.8° of latitude at
+36°) a cell's shadow mixes the two winds', linearly in $x$: the
+westerlies' share is $\mathrm{clamp}((|x| - \sin\Phi_w)/\Delta x + 1/2,
+0, 1)$. Before world engine 18 the wind turned at a single parallel, so
+on a range the windward and the lee sides swapped between two rows of
+cells, and the rain, and the snow and ice that follow it, stepped along
+that parallel (issue #997). NOAA's belts leave a calm gap between the
+trades (to about 30°) and the westerlies (from 35°) (see
+[rain shadows](rain-shadows.md#which-side-is-windward-the-wind-belts));
+the band's width is the climate's own zonal band, a definition, not a
+measured width of that gap.
+
 ### Where the ITCZ is
 
 The zonal-mean ITCZ lies close to the latitude where the atmosphere's
@@ -1278,6 +1291,11 @@ and $k \le 0.337$.
 
 ### Departures
 
+- **The two winds meet over one band, a definition.** The easterlies
+  and the westerlies mix over one zonal band round the Hadley edge
+  (*How wide is the tropical belt*, above; #997). The band's width is the
+  climate's zonal resolution, not a sourced width of the calm between
+  the belts.
 - **The southern Andes' lee bound fails.** With $k = 0.570$ the model's
   lee is 0.173 of the windward rain against an observed bound of 0.050:
   the real shadow is 3.5 times deeper (0.269 with the Argentine lee at an

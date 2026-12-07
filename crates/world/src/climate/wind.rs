@@ -23,6 +23,7 @@ use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
 use science::units::{Metre, Radian};
 
+use super::BAND_WIDTH;
 use crate::grid::Grid;
 
 /// What the air meets upwind of each cell, over its window: the shadow
@@ -250,16 +251,17 @@ pub fn upwind(
                 Some(ring) if w > 0 => {
                     let p = grid.point(k);
                     let j = ring.sample_of(p);
-                    let eastward = p[2].abs() < edge;
-                    // East: samples j + 1 ..= j + w; west: j - w ..= j - 1.
-                    let run = if eastward {
-                        // Sample j is at m - 1 - j on the reversed ring.
-                        east[(2 * m - 2 - j) % m]
-                    } else {
-                        west[(j + m - 1) % m]
-                    };
-                    let top = if sea[k] { h } else { run.max(h) };
-                    (top, top - h)
+                    // The westerlies' share: 0 a half band equatorward
+                    // of the edge, 1 a half band poleward, linear in x
+                    // between (#997).
+                    let westerly =
+                        ((p[2].abs() - edge) / BAND_WIDTH + 0.5).clamp(0.0, 1.0) as f32;
+                    // East: samples j + 1 ..= j + w (sample j is at
+                    // m - 1 - j on the reversed ring); west: j - w ..= j - 1.
+                    let top = |run: f32| if sea[k] { h } else { run.max(h) };
+                    let crest = (1.0 - westerly) * top(east[(2 * m - 2 - j) % m])
+                        + westerly * top(west[(j + m - 1) % m]);
+                    (crest, crest - h)
                 }
                 _ => (h, 0.0),
             };

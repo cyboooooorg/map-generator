@@ -242,6 +242,29 @@ fn a_one_cell_ridge_is_never_missed() {
 }
 
 #[test]
+fn the_wind_turns_over_a_band_round_the_hadley_edge() {
+    // #997: the easterlies' and the westerlies' windows meet over one
+    // band of `x = sin φ` centred on the edge, so a cell's shadow does
+    // not step where the edge crosses its parallel. Cell 3 is in the
+    // westerlies' lee (2000 m) and in the easterlies' open air (0 m).
+    for s in scenes() {
+        let k = s.at(3);
+        let x = s.grid.point(k)[2];
+        for (offset, share) in [(-0.5, 0.0), (-0.25, 0.25), (0.0, 0.5), (0.25, 0.75), (0.5, 1.0)] {
+            let edge = (x - offset * BAND_WIDTH).asin();
+            let u = s.upwind(edge, s.window);
+            let expected = 2000.0 * share;
+            assert!(
+                (f64::from(u.shadow[k]) - expected).abs() < 1e-3,
+                "offset {offset}: shadow {} against {expected}",
+                u.shadow[k]
+            );
+            assert_eq!(u.crest[k] - s.surface[k], u.shadow[k], "offset {offset}");
+        }
+    }
+}
+
+#[test]
 fn the_window_stops_at_its_length() {
     for s in scenes() {
         let one = Metre(RADIUS.0 * cell_angle(&s.grid));
@@ -301,6 +324,11 @@ fn the_sweep_reads_what_the_walk_read() {
         let p = grid.point(k);
         let east = p[2].abs() < hadley.sin();
         assert_eq!(shadow, crest - surface[k], "cell {k}");
+        // Within a half band of the edge the two winds' crests mix
+        // (#997, `the_wind_turns_over_a_band_round_the_hadley_edge`).
+        if (p[2].abs() - hadley.sin()).abs() < BAND_WIDTH / 2.0 {
+            continue;
+        }
         if crest_from(p, k, east, reach) == crest {
             continue;
         }
@@ -376,19 +404,25 @@ fn the_sweep_matches_a_direct_walk_of_the_ring() {
         if let Some(ring) = &rings[row_of(&grid, p)] {
             let m = ring.cells.len();
             let j = ring.sample_of(p);
-            let east = p[2].abs() < hadley.sin();
-            let mut land = !wet[k];
-            for i in 1..=ring.window(window.0 / RADIUS.0) {
-                let c = ring.cells[if east {
-                    (j + i) % m
-                } else {
-                    (j + m * i - i) % m
-                }];
-                land &= !wet[c];
-                if land {
-                    top = top.max(surface[c]);
+            let walk = |east: bool| {
+                let (mut top, mut land) = (h, !wet[k]);
+                for i in 1..=ring.window(window.0 / RADIUS.0) {
+                    let c = ring.cells[if east {
+                        (j + i) % m
+                    } else {
+                        (j + m * i - i) % m
+                    }];
+                    land &= !wet[c];
+                    if land {
+                        top = top.max(surface[c]);
+                    }
                 }
-            }
+                top
+            };
+            // The two winds meet over a band round the edge (#997).
+            let westerly =
+                ((p[2].abs() - hadley.sin()) / BAND_WIDTH + 0.5).clamp(0.0, 1.0) as f32;
+            top = (1.0 - westerly) * walk(true) + westerly * walk(false);
         }
         assert_eq!(w.shadow[k], top - h, "cell {k}");
         assert_eq!(w.crest[k], top, "cell {k}");
