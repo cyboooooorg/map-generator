@@ -150,13 +150,16 @@ const CERES_ABSORBED: [[f64; SEASON_STEPS]; ZONAL_BANDS] = [
 /// (`science::energy_balance::insolation::Seasons`).
 const EARTH_PERIHELION: Degree = Degree(282.947);
 
-/// Definition: the snowball draw's seed and the life draw of the living
+/// Definition: the snowball draw's seed of the living
 /// reference Earth, as `the_reference_earth_lives_and_reaches_its_climate`
-/// draws them: seed 1 and a draw of 0 under any chance of life.
+/// draws it: seed 1.
 const SEED: u64 = 1;
+
+/// Definition: the life draw of the living reference Earth, 0: life
+/// under any chance of life.
 const LIVING_DRAW: f64 = 0.0;
 
-/// Definition: the relative tolerance on the reference Earth's global
+/// Calibration: the relative tolerance on the reference Earth's global
 /// annual A against CERES's, 2 %: three times the gap measured when the
 /// test was written (−0.65 %, #935), so that a change of the albedo or of
 /// `AVAILABLE_SHARE` that moves Earth's global A shows. The bands are only
@@ -249,6 +252,8 @@ fn the_reference_earth_available_energy_against_ceres() {
         let c = year(&|s| row[s]);
         let q = year(&|s| absorbed(b, s));
         for (s, ceres) in row.iter().enumerate() {
+            // The published A is the bounded one (#935, study 53).
+            assert!(available(b, s) >= 0.0, "band {b}, step {s}");
             gaps.0 += (available(b, s) - share * ceres).powi(2);
             gaps.1 += (absorbed(b, s) - ceres).powi(2);
         }

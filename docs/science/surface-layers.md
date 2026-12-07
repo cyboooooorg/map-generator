@@ -804,7 +804,8 @@ The earth-like worlds of the census are generated planets, not Earth.
 The tier-3 test `the_reference_earth_available_energy_against_ceres`
 (`crates/system/src/planet/climate/ceres_tests.rs`, issue 935) runs
 the living reference Earth instead (1 au, $e$ = 0.0167, 23.44° of
-tilt, its perihelion at Earth's 282.9° from the spring equinox) and
+tilt, its perihelion at Earth's 282.9° from the spring equinox,
+the NASA Earth fact sheet's 102.947° seen from the Sun) and
 prints its $A$ and its absorbed sunlight per band and season step next
 to CERES EBAF-TOA Ed4.2.1, 2001–2024, taken per band and step as
 study 50 takes it per band and month. It gates only the global annual
@@ -815,26 +816,34 @@ $A$, within 2 %.
 | Global annual absorbed sunlight | 240.1 W m⁻² | 241.6 W m⁻² |
 | Global annual $A$ (share 0.579) | 139.0 W m⁻² | 139.9 W m⁻² |
 | Absorbed, tropics (to 14.5°) | 290–299 W m⁻² | 306–322 W m⁻² |
-| Absorbed, 40° to 60° | 172–224 W m⁻² | 130–206 W m⁻² |
+| Absorbed, bands centred 44° to 59° | 172–224 W m⁻² | 130–206 W m⁻² |
 | $A$ at the equator | 142 W m⁻² | 185–187 W m⁻² |
-| $A$ just inside the Hadley cell's edge (28°) | 182 W m⁻² | 158–163 W m⁻² |
+| $A$, band inside the Hadley edge (28°) | 182 W m⁻² | 158–163 W m⁻² |
 
 The global means agree within 1 %, and so does each step's global mean
-(within 5 W m⁻² of absorbed sunlight): the year and its phase are right.
+(within 5.3 W m⁻² of absorbed sunlight): the year and its phase are right.
 Two things move the bands:
 
 - **The albedo has no latitude shape** but the ice step (issue 801).
   The engine's tropics are brighter than Earth's, by 9 to 24 W m⁻² of
   absorbed sunlight, and its middle latitudes darker, by 18 to 42 W m⁻²
-  from 40° to 60°, where Earth's storm-track clouds sit. The engine's
-  two hemispheres are the same; CERES's south is brighter.
+  in the bands centred 44° to 59°, where Earth's storm-track clouds
+  sit. The engine's
+  two hemispheres are the same; CERES's south is brighter to about
+  40° and its north poleward of about 50°.
 - **The ocean's transport inside the Hadley cell** (study 53) takes
-  31 W m⁻² from $A$ at the equator and gives 27 W m⁻² just inside the
-  cell's edge, at 30.1°. The fit's $A$ from CERES has no such term.
+  31 W m⁻² from $A$ at the equator and gives 27 W m⁻² in the band just
+  inside the cell's edge (28°; the edge is at 30.1°). The fit's $A$
+  from CERES has no such term.
 
 So $f_w$, fitted on CERES's $A$, reads an $A$ about 23 % lower at the
-equator and 12 to 15 % higher at the cell's edge on a generated
-Earth, and 9 to 32 % higher from 40° to 60°.
+equator and 11 to 15 % higher at the cell's edge on a generated
+Earth, and 9 to 32 % higher in the bands centred 44° to 59°.
+
+Decision (issue 935, 2026-12-07): $f_w$ stays fitted on CERES's $A$.
+The band gaps of the absorbed sunlight are the energy balance's to
+close, through the albedo's latitude shape (issue 801); the ocean term
+the fit's $A$ lacks is left to issue 1067.
 
 ### The Mars-like check
 
@@ -979,6 +988,9 @@ soil, regolith, rock and salt.
   [PDF](https://pubs.usgs.gov/of/2007/1088/pdf/of07-1088_508.pdf).
 - Morris, J. L., et al. (2018). *PNAS* 115, E2274.
   [doi:10.1073/pnas.1719588115](https://doi.org/10.1073/pnas.1719588115).
+- NASA Goddard Space Flight Center. *Earth Fact Sheet*: longitude of
+  perihelion 102.947°.
+  [nssdc.gsfc.nasa.gov](https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html).
 - Naar, J., et al. (2023). SF2A 2023, 387.
 - Neely, A. B., DiBiase, R. A., et al. "Bedrock fracture density
   controls on hillslope erodibility in steep, rocky landscapes".
