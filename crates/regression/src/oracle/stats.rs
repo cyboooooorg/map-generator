@@ -3,24 +3,32 @@
 //! Scholz & Stephens (1987), midrank version, ported from SciPy 1.18.1
 //! `scipy.stats.anderson_ksamp(variant='midrank')`.
 
-/// The first value whose cumulative weight reaches `share` of the total
-/// weight, the values taken in ascending order.
-pub fn weighted_quantile(values: &[f64], weights: &[f64], share: f64) -> f64 {
+/// For each of `shares`, the first value whose cumulative weight reaches
+/// that share of the total weight, the values taken in ascending order.
+/// One sort for every share; NaN when `values` is empty.
+pub fn weighted_quantiles<const N: usize>(
+    values: &[f64],
+    weights: &[f64],
+    shares: [f64; N],
+) -> [f64; N] {
     let mut pairs: Vec<(f64, f64)> = values
         .iter()
         .copied()
         .zip(weights.iter().copied())
         .collect();
     pairs.sort_by(|a, b| a.0.total_cmp(&b.0));
-    let target = share * pairs.iter().map(|p| p.1).sum::<f64>();
-    let mut cumulative = 0.0;
-    for (value, weight) in &pairs {
-        cumulative += weight;
-        if cumulative >= target {
-            return *value;
-        }
+    let mut cumulative = Vec::with_capacity(pairs.len());
+    let mut sum = 0.0;
+    for (_, w) in &pairs {
+        sum += w;
+        cumulative.push(sum);
     }
-    pairs.last().map_or(f64::NAN, |p| p.0)
+    shares.map(|share| {
+        let k = cumulative.partition_point(|&c| c < share * sum);
+        pairs
+            .get(k.min(pairs.len().saturating_sub(1)))
+            .map_or(f64::NAN, |p| p.0)
+    })
 }
 
 /// The first quartile, median and third quartile, interpolated linearly

@@ -94,6 +94,8 @@ fn run(bin: &std::path::Path, archetype: &'static str) -> Pairs {
                 "legacy-oracle-{}-{archetype}-{seed}",
                 std::process::id()
             ));
+            // A run that crashed may have left this directory behind.
+            std::fs::remove_dir_all(&dir).ok();
             std::fs::create_dir_all(&dir).unwrap();
             let legacy = match run_legacy(bin, archetype, seed, &dir)
                 .unwrap_or_else(|e| panic!("legacy {archetype} seed {seed}: {e}"))

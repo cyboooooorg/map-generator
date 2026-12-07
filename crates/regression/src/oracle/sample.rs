@@ -10,7 +10,7 @@ use world::{FieldId, Values, World, relief, surface};
 
 use super::legacy::{ELEVATION_M, LegacyWorld};
 use super::mapping::{legacy_group, named_group};
-use super::stats::weighted_quantile;
+use super::stats::weighted_quantiles;
 
 #[cfg(test)]
 #[path = "sample_tests.rs"]
@@ -53,27 +53,15 @@ pub fn sample(
         }
     }
     let land_area: f64 = hw.iter().sum();
-    let relief_shape = (!h.is_empty())
-        .then(|| {
-            let q = |s| weighted_quantile(&h, &hw, s);
-            let (q50, q90, q99) = (q(0.5), q(0.9), q(0.99));
-            (q99 > q50).then(|| (q90 - q50) / (q99 - q50))
-        })
-        .flatten();
-    let land_height_m = (!h.is_empty()).then(|| {
-        [
-            weighted_quantile(&h, &hw, 0.5),
-            weighted_quantile(&h, &hw, 0.99),
-        ]
-    });
+    let land = (!h.is_empty()).then(|| weighted_quantiles(&h, &hw, [0.5, 0.9, 0.99]));
+    let relief_shape =
+        land.and_then(|[q50, q90, q99]| (q99 > q50).then(|| (q90 - q50) / (q99 - q50)));
+    let land_height_m = land.map(|[q50, _, q99]| [q50, q99]);
     let temperature_k = temperature_k.map(|t| {
         let t: Vec<f64> = t.iter().map(|&v| f64::from(v)).collect();
         let mean = t.iter().zip(weights).map(|(v, w)| v * w).sum::<f64>() / total;
-        [
-            mean,
-            weighted_quantile(&t, weights, 0.05),
-            weighted_quantile(&t, weights, 0.95),
-        ]
+        let [p5, p95] = weighted_quantiles(&t, weights, [0.05, 0.95]);
+        [mean, p5, p95]
     });
     let groups = groups.map(|g| {
         let mut shares = BTreeMap::new();
@@ -113,7 +101,8 @@ pub fn legacy_sample(w: &LegacyWorld) -> Sample {
         .iter()
         .map(|&c| c + ZERO_CELSIUS as f32)
         .collect();
-    let groups: Vec<&'static str> = w.biome_keys.iter().map(|k| legacy_group(k)).collect();
+    let table: Vec<&'static str> = w.biome_keys.iter().map(|k| legacy_group(k)).collect();
+    let groups: Vec<&'static str> = w.biome_ids.iter().map(|&i| table[usize::from(i)]).collect();
     // The shoreline is the zero: legacy water starts `waterline` below the sea.
     let datum = if w.dry { 0.0 } else { w.waterline };
     let metres: Vec<f32> = w

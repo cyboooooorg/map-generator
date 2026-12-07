@@ -41,7 +41,10 @@ pub struct LegacyWorld {
     pub temperature_c: Vec<f32>,
     /// The `(min, max)` °C the temperature layer is quantised over.
     pub temperature_range: (f32, f32),
-    /// The serde variant name of the legacy `Biome` of each pixel.
+    /// The legacy biome id of each pixel.
+    pub biome_ids: Vec<u8>,
+    /// The serde variant name of the legacy `Biome` of each id (index = id;
+    /// empty for an id `world.json` does not list, which no pixel holds).
     pub biome_keys: Vec<String>,
 }
 
@@ -120,15 +123,19 @@ pub fn read_raw_data(dir: &Path) -> Result<LegacyWorld, String> {
         .iter()
         .filter_map(|b| Some((b["id"].as_u64()?, b["key"].as_str()?)))
         .collect();
-    let biome_keys = ids
+    let mut biome_keys = vec![String::new(); 256];
+    for (id, key) in keys {
+        if let Some(slot) = usize::try_from(id).ok().and_then(|i| biome_keys.get_mut(i)) {
+            *slot = key.to_owned();
+        }
+    }
+    let biome_ids: Vec<u8> = ids.iter().map(|&id| id as u8).collect();
+    if let Some(id) = biome_ids
         .iter()
-        .map(|&id| {
-            keys.iter()
-                .find(|(k, _)| *k == u64::from(id))
-                .map(|(_, k)| (*k).to_owned())
-                .ok_or(format!("biome id {id} not in world.json"))
-        })
-        .collect::<Result<_, _>>()?;
+        .find(|&&i| biome_keys[usize::from(i)].is_empty())
+    {
+        return Err(format!("biome id {id} not in world.json"));
+    }
     Ok(LegacyWorld {
         width,
         height,
@@ -138,6 +145,7 @@ pub fn read_raw_data(dir: &Path) -> Result<LegacyWorld, String> {
         dry,
         temperature_c,
         temperature_range,
+        biome_ids,
         biome_keys,
     })
 }

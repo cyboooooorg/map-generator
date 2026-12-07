@@ -10,7 +10,8 @@ fn lw(elevation: Vec<f32>, waterline: f32, dry: bool) -> LegacyWorld {
         dry,
         temperature_c: vec![0.0; 4],
         temperature_range: (-200.0, 600.0),
-        biome_keys: vec!["Tundra".into(); 4],
+        biome_ids: vec![0; 4],
+        biome_keys: vec!["Tundra".into()],
     }
 }
 

@@ -32,7 +32,11 @@ fn reads_a_raw_data_directory() {
     assert_eq!((w.width, w.height), (2, 1));
     assert_eq!(w.elevation, [-1.0, 1.0]);
     assert_eq!(w.temperature_c, [-200.0, 600.0]);
-    assert_eq!(w.biome_keys, ["DeepOcean", "Tundra"]);
+    assert_eq!(w.biome_ids, [0, 5]);
+    assert_eq!(
+        (w.biome_keys[0].as_str(), w.biome_keys[5].as_str()),
+        ("DeepOcean", "Tundra")
+    );
     assert_eq!(w.sea_level, 0.1);
     assert_eq!(w.temperature_range, (-200.0, 600.0));
     // -0.15: legacy-final crates/mapgen/src/biome.rs:518, the waterline default.

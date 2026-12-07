@@ -52,13 +52,10 @@ fn magnitude_follows_romano() {
 #[test]
 fn weighted_quantile_reads_the_weights() {
     assert_eq!(
-        weighted_quantile(&[1.0, 2.0, 3.0], &[1.0, 1.0, 2.0], 0.5),
-        2.0
+        weighted_quantiles(&[3.0, 1.0, 2.0], &[2.0, 1.0, 1.0], [0.5, 0.51]),
+        [2.0, 3.0]
     );
-    assert_eq!(
-        weighted_quantile(&[1.0, 2.0, 3.0], &[1.0, 1.0, 2.0], 0.51),
-        3.0
-    );
+    assert!(weighted_quantiles(&[], &[], [0.5])[0].is_nan());
 }
 
 #[test]
