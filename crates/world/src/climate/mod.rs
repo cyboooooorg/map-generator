@@ -34,7 +34,7 @@ pub use fields::{
 };
 pub use rain::{Rain, precipitation};
 pub use seasons::{Halves, Seasons, Wetness, halves, seasons, wetness};
-pub use steps::{Steps, coast_factors, steps};
+pub use steps::{Steps, coast_factors, sea_distance, steps};
 pub use terrain::local_rise;
 pub use wind::{Upwind, upwind};
 

@@ -1,5 +1,5 @@
 use super::*;
-use crate::climate::{Rain, Steps, halves, seasons, steps, wetness};
+use crate::climate::{Rain, Steps, halves, sea_distance, seasons, steps, wetness};
 use crate::error::WorldError;
 use crate::fields::World;
 use crate::grid::Grid;
@@ -32,7 +32,10 @@ fn forcing(sea: impl Fn(usize) -> f64, edge: IceEdge, lapse: f64) -> Forcing {
 fn sea_steps(f: &Forcing, grid: &Grid) -> (Steps, Vec<u8>) {
     let sea = vec![1; grid.cell_count()];
     let height = vec![0.0; grid.cell_count()];
-    (steps(f, grid, RADIUS, &height, &sea), sea)
+    (
+        steps(f, grid, &height, &sea, &sea_distance(grid, RADIUS, &sea)),
+        sea,
+    )
 }
 
 /// The fields of `st` on a year of 365.25 days.
@@ -148,7 +151,7 @@ fn a_nan_temperature_is_an_error() {
     let grid = Grid::new(4);
     let sea = vec![0; grid.cell_count()];
     let height = vec![0.0; grid.cell_count()];
-    let st = steps(&f, &grid, RADIUS, &height, &sea);
+    let st = steps(&f, &grid, &height, &sea, &sea_distance(&grid, RADIUS, &sea));
     let err = stored(&st, &f, &grid, &sea).unwrap_err();
     assert!(matches!(
         err,
