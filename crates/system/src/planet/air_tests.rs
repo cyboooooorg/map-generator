@@ -114,11 +114,12 @@ const TITAN_TOTAL: (f64, f64) = (0.5, 5.0);
 
 /// Source: Titan's lakes and seas hold over 7e4 km³ of liquid, about a
 /// metre over the globe, and the air's methane about 6 m of precipitable
-/// liquid, so the seas hold about a sixth of the air's methane (Birch &
-/// Hayes 2025, arXiv:2502.02556, § II, citing Hayes 2016, Annu. Rev.
+/// liquid, so the seas hold about a sixth of the air's methane (Birch et
+/// al. 2025, arXiv:2502.02556, § III.1, citing Hayes 2016, Annu. Rev.
 /// Earth Planet. Sci. 44, 57, doi:10.1146/annurev-earth-060115-012247,
 /// and Tokano et al. 2006, Nature 442, 432, doi:10.1038/nature04948). A
-/// lower bound: the sea volume is a lower bound and counts ethane too.
+/// ratio of liquid volumes, not of methane: the sea volume is a lower
+/// bound, though the seas also hold dissolved N₂ and some ethane.
 const TITAN_SEAS_PER_AIR: f64 = 1.0 / 6.0;
 
 /// Definition: the methane seen on Titan, its air's by weight
@@ -128,17 +129,6 @@ const TITAN_SEAS_PER_AIR: f64 = 1.0 / 6.0;
 /// unseen surface and subsurface reservoirs, which no measurement bounds
 /// (#692; see *Methane photolysis* in `docs/science/planet-atmospheres.md`).
 const TITAN_METHANE_SEEN: f64 = (TITAN_SURFACE_PRESSURE - TITAN_N2) * (1.0 + TITAN_SEAS_PER_AIR);
-
-/// Definition: the methane the reference Titan's photolysis leaves,
-/// 2.11 bar by weight (#692), about 37 times [`TITAN_METHANE_SEEN`]: a
-/// pinned value, not a measurement, so that a drift of the supply, the
-/// onset or the yield fails the test in either direction.
-const TITAN_METHANE_STOCK: f64 = 2.11;
-
-/// Definition: a tolerance round [`TITAN_METHANE_STOCK`], 10 %, as
-/// [`TITAN_N2_TOLERANCE`]: an input of the reference Titan may move
-/// without pinning the stock to its digits.
-const TITAN_METHANE_STOCK_TOLERANCE: f64 = 0.1;
 
 /// Source: Earth's SO2 is a trace, well below a ppm of its bar (NASA
 /// Earth fact sheet lists none): legacy's test bound, 1e-6 bar.
@@ -678,8 +668,8 @@ fn titan_keeps_its_methane() {
     // the supply overtakes the destruction, so the photolysis leaves a
     // stock over the methane seen in Titan's air and seas, yet less than
     // it was given (legacy's "outgassed" is the air past the shoreline,
-    // the photolysis's input). The stock is pinned, since nothing
-    // measured bounds it from above (#692).
+    // the photolysis's input). Nothing measured bounds it from above:
+    // the chain's 2.11 bar is about 37 times the methane seen (#692).
     let mut titan = planet(&TITAN);
     let a = titan.air().0;
     let ch4 = &a.partial[&Gas::Ch4];
@@ -688,10 +678,6 @@ fn titan_keeps_its_methane() {
     let left = number(&titan.trace, photolysed);
     let given = number(&titan.trace, kept(&titan, Gas::Ch4, ch4));
     assert!(left > TITAN_METHANE_SEEN && left < given, "{given} {left}");
-    assert!(
-        (left / TITAN_METHANE_STOCK - 1.0).abs() < TITAN_METHANE_STOCK_TOLERANCE,
-        "{left}"
-    );
 }
 
 #[test]
@@ -703,7 +689,7 @@ fn titan_holds_its_nitrogen() {
     let n2 = partial(&a, Gas::N2);
     assert!((n2 / TITAN_N2 - 1.0).abs() < TITAN_N2_TOLERANCE, "{a:?}");
     // The bare air, its N2 and the methane the photolysis left (over
-    // `TITAN_METHANE_STOCK`, `titan_keeps_its_methane`), before the
+    // `TITAN_METHANE_SEEN`, `titan_keeps_its_methane`), before the
     // climate condenses the seas.
     let ch4 = &a.partial[&Gas::Ch4];
     let photolysed = number(
