@@ -132,9 +132,8 @@ the ice sheets' edge (#1018) and the surface lapse rate `Gamma_s`
 cycle (`water`, none when the keyframe publishes none), the air's gas
 weights, the surface pressure and gravity, which the precipitation reads.
 `climate::upwind` finds, for each cell, the window upwind along its
-parallel (east inside the Hadley edge, west poleward of it; over one
-zonal band of `x = sin(lat)` round the edge the crest is the two winds'
-crests mixed linearly in `x`, so the rain does not step there) and returns
+parallel (east inside the Hadley edge, west poleward of it, the two
+crests mixed linearly over one zonal band round the edge) and returns
 the shadow (the window's highest height above the cell's, over the land
 up to the first sea sample upwind: the sea resets it) and the crest,
 the top of that land run, where the lee's reach is read.
