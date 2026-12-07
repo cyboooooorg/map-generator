@@ -320,3 +320,19 @@ fn margins_step_only_where_plates_or_crust_change() {
     let found = steps(&grid, &draw(&grid, 7));
     assert!(found.iter().all(|(_, crosses)| *crosses), "{found:?}");
 }
+
+/// #1073: the relief's distance searches run on rayon's threads; the relief
+/// does not depend on the thread count.
+#[test]
+fn the_relief_does_not_depend_on_the_thread_count() {
+    let grid = Grid::new(24);
+    let map = draw(&grid, 3);
+    let on = |threads: usize| {
+        rayon::ThreadPoolBuilder::new()
+            .num_threads(threads)
+            .build()
+            .unwrap()
+            .install(|| map.relief(&grid, EARTH_MEAN_RADIUS, STANDARD_GRAVITY))
+    };
+    assert_eq!(on(1), on(4));
+}
