@@ -1024,3 +1024,55 @@ fn o2_alone_heats_as_line_by_line() {
 fn methane_alone_heats_as_line_by_line() {
     alone_holds_its_bands(Alone::Ch4);
 }
+
+/// The walk's lanes on rayon's threads give the bits of one lane walked
+/// alone, whatever the thread count (#1073): the paths ([`Folding`]) and
+/// the fluxes summed over them ([`Summing`]), through Earth's air with its
+/// ozone and its clouds and through no air, each on pools of 1, 3, 4 and
+/// [`LANES`] threads.
+#[test]
+fn the_walks_lanes_are_one_walk() {
+    let gases = PartialPressures {
+        h2o: RELATIVE_HUMIDITY * vapour_saturation_bar(EARTH_SURFACE_K),
+        ..EARTH_AIR
+    };
+    let column = levels(
+        &gases,
+        EARTH_SURFACE_K,
+        STANDARD_GRAVITY.0,
+        EARTH_OZONE_COLUMN,
+        Profile::SHORTWAVE,
+    )
+    .expect("Earth's air makes a column");
+    let rayleigh_550 = rayleigh_depth_550(&gases, STANDARD_GRAVITY.0);
+    let bands = star_bands(SOLAR_EFFECTIVE_TEMPERATURE.0, SOLAR_METALLICITY).bands;
+    for column in [Some(&column), None] {
+        let air = Air {
+            haze: (0.05, 0.9),
+            rayleigh_550,
+            column,
+        };
+        // The paths' and the fluxes' bits, as Debug prints every f64.
+        let run = |lanes: usize| {
+            let paths = Paths::lit(&air, &bands, &HEMISPHERE_BEAMS, lanes);
+            let fluxes = Paths::fluxes_in_lanes(
+                &air,
+                &bands,
+                &[(INSOLATION_WEIGHTED_COS, 1.0)],
+                EARTH_GROUND_ALBEDO,
+                0.5,
+                lanes,
+            );
+            format!("{paths:?} {fluxes:?}")
+        };
+        let alone = run(1);
+        for threads in [1, 3, 4, LANES] {
+            let lanes = rayon::ThreadPoolBuilder::new()
+                .num_threads(threads)
+                .build()
+                .unwrap()
+                .install(|| run(LANES));
+            assert!(lanes == alone, "{} on {threads} threads", column.is_some());
+        }
+    }
+}

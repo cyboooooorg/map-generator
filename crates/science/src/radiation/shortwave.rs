@@ -34,9 +34,11 @@
 //! depth; ozone's ([`super::ozone::CROSS_SECTIONS`]) are merged by the
 //! same rule.
 
+use rayon::prelude::*;
+use std::ops::Range;
 use std::sync::LazyLock;
 
-use super::column::{CLOUD_TOP_SHARE, Levels};
+use super::column::{CLOUD_TOP_SHARE, LANES, Levels};
 use super::fast_math;
 use super::gases::{CH4_MOLAR_MASS, CO2_MOLAR_MASS, H2O_MOLAR_MASS, O2_MOLAR_MASS, O3_MOLAR_MASS};
 use super::ktable::{
@@ -881,32 +883,53 @@ trait Walker {
 
 /// The layers of each path of `bands` (as [`Paths::through`] takes them)
 /// through `air`, from the top down, the haze and the clouds left out,
-/// handed to `walker` under each of `beams` (a cosine and a weight, the
+/// handed to a walker under each of `beams` (a cosine and a weight, the
 /// path's weight times the beam's): a path's depths and its diffuse pair
-/// are made once, its beam fractions once per beam. Returns the pressure at the base of each layer, bar (the
-/// surface's, or 0 without a column, under the one layer of an air
-/// without levels).
-fn walk(
+/// are made once, its beam fractions once per beam. The bands are split
+/// into `lanes` runs of neighbours, each walked on rayon's threads by a
+/// walker of its own (`walker()`); the walkers come back in band order,
+/// for the caller to gather in that order, so that the result does not
+/// depend on the thread count. Returns, with them, the pressure at the
+/// base of each layer, bar (the surface's, or 0 without a column, under
+/// the one layer of an air without levels).
+fn walk<W: Walker + Send>(
     air: &Air,
     bands: &[(f64, f64)],
     beams: &[(f64, f64)],
-    walker: &mut impl Walker,
-) -> Vec<f64> {
+    lanes: usize,
+    walker: impl Fn() -> W + Sync,
+) -> (Vec<f64>, Vec<W>) {
+    let share = bands.len().div_ceil(lanes);
+    let in_lanes = |run: &(dyn Fn(Range<usize>, &mut W) + Sync)| -> Vec<W> {
+        (0..lanes)
+            .into_par_iter()
+            .map(|j| {
+                let mut w = walker();
+                run(
+                    (j * share).min(bands.len())..((j + 1) * share).min(bands.len()),
+                    &mut w,
+                );
+                w
+            })
+            .collect()
+    };
     let column = air.column.filter(|c| !c.spans.is_empty());
     let Some(levels) = column else {
         // No air: the Rayleigh layer (none, or a trace) over the clouds,
         // and no ozone, which lies in an air.
-        for &(scale, weight) in bands {
-            for &(mu0, w) in beams {
-                walker.layer(0, beam_layer(0.0, air.rayleigh_550 * scale, mu0), 1);
-                walker.path(weight * w);
+        let walkers = in_lanes(&|range, walker| {
+            for &(scale, weight) in &bands[range] {
+                for &(mu0, w) in beams {
+                    walker.layer(0, beam_layer(0.0, air.rayleigh_550 * scale, mu0), 1);
+                    walker.path(weight * w);
+                }
             }
-        }
+        });
         let surface = air
             .column
             .and_then(|c| c.levels.first())
             .map_or(0.0, Level::pressure_bar);
-        return vec![surface];
+        return (vec![surface], walkers);
     };
     let table = &*SHORTWAVE;
     let (pieces, cloud_at) = pieces(levels);
@@ -941,87 +964,92 @@ fn walk(
             })
             .collect()
     });
-    // Ozone's cross-sections, then each gas of `LINE_GASES`.
-    let mut gases: Vec<Points> = (0..=LINE_GAS_COUNT)
-        .map(|i| Points::new(pieces.len(), if i == 0 { ozone::G } else { table.g() }))
-        .collect();
-    let mut smooth = vec![0.0; pieces.len()];
-    let mut sum = vec![0.0; pieces.len()];
-    let mut at = [0usize; LINE_GAS_COUNT + 1];
-    // Each piece's absorption, scattering and diffuse pair on the path.
-    let mut optics = vec![(0.0_f32, 0.0_f32, (0.0_f32, 1.0_f32)); pieces.len()];
-    let mut emit = |weight: f64, depths: &dyn Fn(usize) -> f64, scale: f64| {
-        for (k, (piece, o)) in pieces.iter().zip(optics.iter_mut()).enumerate() {
-            let (a, s) = (
-                depths(k) as f32,
-                (air.rayleigh_550 * scale * piece.mass) as f32,
-            );
-            *o = (a, s, layer_fast(a, s));
-        }
-        for &(mu0, w) in beams {
-            for (k, &(a, s, diffuse)) in optics.iter().enumerate() {
-                walker.layer(k, beam_layer_fast(a, s, diffuse, mu0 as f32), cloud_at);
+    // The tests' hooks (thread-locals) are read above, on this thread:
+    // a lane reads only the tables and the absorption at each level.
+    let walkers = in_lanes(&|range, walker| {
+        // Ozone's cross-sections, then each gas of `LINE_GASES`.
+        let mut gases: Vec<Points> = (0..=LINE_GAS_COUNT)
+            .map(|i| Points::new(pieces.len(), if i == 0 { ozone::G } else { table.g() }))
+            .collect();
+        let mut smooth = vec![0.0; pieces.len()];
+        let mut sum = vec![0.0; pieces.len()];
+        let mut at = [0usize; LINE_GAS_COUNT + 1];
+        // Each piece's absorption, scattering and diffuse pair on the path.
+        let mut optics = vec![(0.0_f32, 0.0_f32, (0.0_f32, 1.0_f32)); pieces.len()];
+        let mut emit = |weight: f64, depths: &dyn Fn(usize) -> f64, scale: f64| {
+            for (k, (piece, o)) in pieces.iter().zip(optics.iter_mut()).enumerate() {
+                let (a, s) = (
+                    depths(k) as f32,
+                    (air.rayleigh_550 * scale * piece.mass) as f32,
+                );
+                *o = (a, s, layer_fast(a, s));
             }
-            walker.path(weight * w);
-        }
-    };
-    for (i, &(scale, weight)) in bands.iter().enumerate() {
-        // A band without light lights no path.
-        if weight == 0.0 {
-            continue;
-        }
-        let (ozone, lines) = gases.split_first_mut().expect("ozone's points");
-        ozone.ozone(i, &ozone_cm2.pieces, temperatures.as_deref());
-        if i < first_absorbed {
-            for (wo, d_o) in ozone.points() {
-                emit(weight * wo, &|k| d_o[k], scale);
+            for &(mu0, w) in beams {
+                for (k, &(a, s, diffuse)) in optics.iter().enumerate() {
+                    walker.layer(k, beam_layer_fast(a, s, diffuse, mu0 as f32), cloud_at);
+                }
+                walker.path(weight * w);
             }
-            continue;
-        }
-        let bin = bands.len() - 1 - i;
-        for (k, piece) in pieces.iter().enumerate() {
-            let (lower, upper) = (&absorption[piece.lower], &absorption[piece.lower + 1]);
-            smooth[k] = piece_depth_fast(piece, lower.smooth[bin], upper.smooth[bin]);
-            for (gas, points) in lines.iter_mut().enumerate() {
-                let (lower, upper) = (&lower.lines[gas], &upper.lines[gas]);
-                let n = table.g();
-                for g in 0..n {
-                    let at = bin * n + g;
-                    points.depth[g][k] = piece_depth_fast(piece, lower[at], upper[at]);
+        };
+        for i in range {
+            let (scale, weight) = bands[i];
+            // A band without light lights no path.
+            if weight == 0.0 {
+                continue;
+            }
+            let (ozone, lines) = gases.split_first_mut().expect("ozone's points");
+            ozone.ozone(i, &ozone_cm2.pieces, temperatures.as_deref());
+            if i < first_absorbed {
+                for (wo, d_o) in ozone.points() {
+                    emit(weight * wo, &|k| d_o[k], scale);
+                }
+                continue;
+            }
+            let bin = bands.len() - 1 - i;
+            for (k, piece) in pieces.iter().enumerate() {
+                let (lower, upper) = (&absorption[piece.lower], &absorption[piece.lower + 1]);
+                smooth[k] = piece_depth_fast(piece, lower.smooth[bin], upper.smooth[bin]);
+                for (gas, points) in lines.iter_mut().enumerate() {
+                    let (lower, upper) = (&lower.lines[gas], &upper.lines[gas]);
+                    let n = table.g();
+                    for g in 0..n {
+                        let at = bin * n + g;
+                        points.depth[g][k] = piece_depth_fast(piece, lower[at], upper[at]);
+                    }
                 }
             }
-        }
-        // Ozone's lines take the column its cross-sections take, the
-        // ozone above the top level in the top piece.
-        let top = &absorption[absorption.len() - 1].lines[OZONE_LINES];
-        for (g, depths) in lines[OZONE_LINES].depth.iter_mut().enumerate() {
-            ozone_cm2.hold(depths, top[bin * table.g() + g]);
-        }
-        for points in lines.iter_mut() {
-            points.merge(&table.weights);
-        }
-        // Every combination of the gases' points kept (an odometer over
-        // `at`), each a path of the product of their weights.
-        at.fill(0);
-        loop {
-            let mut w = weight;
-            sum.copy_from_slice(&smooth);
-            for (points, &p) in gases.iter().zip(&at) {
-                let (wp, d) = &points.kept[p];
-                w *= wp;
-                for (s, d) in sum.iter_mut().zip(d) {
-                    *s += d;
-                }
+            // Ozone's lines take the column its cross-sections take, the
+            // ozone above the top level in the top piece.
+            let top = &absorption[absorption.len() - 1].lines[OZONE_LINES];
+            for (g, depths) in lines[OZONE_LINES].depth.iter_mut().enumerate() {
+                ozone_cm2.hold(depths, top[bin * table.g() + g]);
             }
-            emit(w, &|k| sum[k], scale);
-            let Some(next) = (0..at.len()).find(|&j| at[j] + 1 < gases[j].count) else {
-                break;
-            };
-            at[next] += 1;
-            at[..next].fill(0);
+            for points in lines.iter_mut() {
+                points.merge(&table.weights);
+            }
+            // Every combination of the gases' points kept (an odometer over
+            // `at`), each a path of the product of their weights.
+            at.fill(0);
+            loop {
+                let mut w = weight;
+                sum.copy_from_slice(&smooth);
+                for (points, &p) in gases.iter().zip(&at) {
+                    let (wp, d) = &points.kept[p];
+                    w *= wp;
+                    for (s, d) in sum.iter_mut().zip(d) {
+                        *s += d;
+                    }
+                }
+                emit(w, &|k| sum[k], scale);
+                let Some(next) = (0..at.len()).find(|&j| at[j] + 1 < gases[j].count) else {
+                    break;
+                };
+                at[next] += 1;
+                at[..next].fill(0);
+            }
         }
-    }
-    bases
+    });
+    (bases, walkers)
 }
 
 /// A pair with no angle ([`Stack::over`]) as a layer: it reflects the
@@ -1068,18 +1096,18 @@ struct Adding {
 }
 
 impl Adding {
-    /// Adds `weight` times the fluxes of `layers` (from the top down)
-    /// over a ground of albedo `ground` at the interfaces `at` (indices
-    /// of the interfaces between the layers, 0 at the top, `layers.len()`
-    /// at the ground) into `down` and `up`.
+    /// `weight` times the fluxes of `layers` (from the top down) over a
+    /// ground of albedo `ground` at the interfaces `at` (indices of the
+    /// interfaces between the layers, 0 at the top, `layers.len()` at the
+    /// ground), into `out`, a pair of the light going down and going up
+    /// per interface of `at`.
     fn add(
         &mut self,
         layers: &[Beam],
         ground: f64,
         weight: f64,
         at: &[usize],
-        down: &mut [f64],
-        up: &mut [f64],
+        out: &mut [(f64, f64)],
     ) {
         let n = layers.len();
         for v in [
@@ -1108,7 +1136,7 @@ impl Adding {
         }
         // The diffuse light going down: none at the top under the beam.
         let mut diffuse = 0.0;
-        let mut out = at.iter().zip(down.iter_mut().zip(up.iter_mut())).peekable();
+        let mut out = at.iter().zip(out.iter_mut()).peekable();
         for i in 0..=n {
             if i > 0 {
                 let layer = &layers[i - 1];
@@ -1118,8 +1146,8 @@ impl Adding {
                     * self.bounce[i - 1];
             }
             if let Some((_, (d, u))) = out.next_if(|(k, _)| **k == i) {
-                *d += weight * (self.direct[i] + diffuse);
-                *u += weight * (self.albedo[i] * diffuse + self.source[i]);
+                *d = weight * (self.direct[i] + diffuse);
+                *u = weight * (self.albedo[i] * diffuse + self.source[i]);
             }
         }
     }
@@ -1156,7 +1184,8 @@ impl Walker for Folding {
 /// layers above the cloud tops, the `cloud`, the layers below them) over
 /// a ground of albedo `ground`, its fluxes at the interfaces `at` (the
 /// top, then the base of each layer, above the clouds' pair at the cloud
-/// tops) summed into `down` and `up` with the paths' weights.
+/// tops) times the path's weight, kept in `fluxes` path after path, for
+/// [`Paths::fluxes_lit`] to sum in the paths' order.
 struct Summing {
     haze: Beam,
     cloud: Beam,
@@ -1164,8 +1193,9 @@ struct Summing {
     column: Vec<Beam>,
     at: Vec<usize>,
     adding: Adding,
-    down: Vec<f64>,
-    up: Vec<f64>,
+    /// Each path's light going down and going up at each interface of
+    /// `at`.
+    fluxes: Vec<(f64, f64)>,
     /// Whether the path's last layer lies under the cloud tops.
     under_clouds: bool,
 }
@@ -1198,15 +1228,14 @@ impl Walker for Summing {
             // the ground.
             self.column.push(self.cloud);
         }
-        self.down.resize(self.at.len(), 0.0);
-        self.up.resize(self.at.len(), 0.0);
+        let from = self.fluxes.len();
+        self.fluxes.resize(from + self.at.len(), (0.0, 0.0));
         self.adding.add(
             &self.column,
             self.ground,
             weight,
             &self.at,
-            &mut self.down,
-            &mut self.up,
+            &mut self.fluxes[from..],
         );
     }
 }
@@ -1220,7 +1249,7 @@ impl Paths {
     /// (`docs/science/radiative-transfer.md`, "The direct beam", the
     /// light at the top).
     pub(crate) fn through(air: &Air, bands: &[(f64, f64)]) -> Paths {
-        Paths::lit(air, bands, &HEMISPHERE_BEAMS)
+        Paths::lit(air, bands, &HEMISPHERE_BEAMS, LANES)
     }
 
     /// The paths of `bands` through `air` under the one beam at the
@@ -1228,23 +1257,24 @@ impl Paths {
     /// zenith angle (`rfmip_tests.rs`), and the tests' closures.
     #[cfg(test)]
     pub(crate) fn through_beam(air: &Air, mu0: f64, bands: &[(f64, f64)]) -> Paths {
-        Paths::lit(air, bands, &[(mu0, 1.0)])
+        Paths::lit(air, bands, &[(mu0, 1.0)], LANES)
     }
 
     /// The paths of `bands` through `air` under `beams`, pairs of a cosine
-    /// and a weight summing to 1.
-    fn lit(air: &Air, bands: &[(f64, f64)], beams: &[(f64, f64)]) -> Paths {
+    /// and a weight summing to 1, walked in `lanes` lanes ([`walk`]) and
+    /// laid end to end in band order.
+    fn lit(air: &Air, bands: &[(f64, f64)], beams: &[(f64, f64)], lanes: usize) -> Paths {
         let (hr, ht) = air.haze;
         let top = Stack::EMPTY.over(hr, ht);
-        let mut folding = Folding {
+        let share = bands.len().div_ceil(lanes);
+        let (_, lanes) = walk(air, bands, beams, lanes, || Folding {
             top,
             above: top,
             below: Stack::EMPTY,
-            paths: Vec::with_capacity(bands.len() * 4 * beams.len()),
-        };
-        walk(air, bands, beams, &mut folding);
+            paths: Vec::with_capacity(share * 4 * beams.len()),
+        });
         Paths {
-            paths: folding.paths,
+            paths: lanes.into_iter().flat_map(|lane| lane.paths).collect(),
         }
     }
 
@@ -1281,23 +1311,44 @@ impl Paths {
         ground: f64,
         cloud: f64,
     ) -> Fluxes {
+        Self::fluxes_in_lanes(air, bands, beams, ground, cloud, LANES)
+    }
+
+    /// [`Paths::fluxes_lit`] walked in `lanes` lanes ([`walk`]): each
+    /// lane keeps its paths' fluxes, summed here path after path in band
+    /// order, as one walk sums them.
+    fn fluxes_in_lanes(
+        air: &Air,
+        bands: &[(f64, f64)],
+        beams: &[(f64, f64)],
+        ground: f64,
+        cloud: f64,
+        lanes: usize,
+    ) -> Fluxes {
         let cloud = cloud.clamp(0.0, 1.0);
         let (hr, ht) = air.haze;
-        let mut summing = Summing {
+        let (bases, lanes) = walk(air, bands, beams, lanes, || Summing {
             haze: pair(hr, ht),
             cloud: pair(cloud, 1.0 - cloud),
             ground,
             column: Vec::new(),
             at: Vec::new(),
             adding: Adding::default(),
-            down: Vec::new(),
-            up: Vec::new(),
+            fluxes: Vec::new(),
             under_clouds: false,
-        };
-        let bases = walk(air, bands, beams, &mut summing);
-        let Summing {
-            mut down, mut up, ..
-        } = summing;
+        });
+        // Every path has the same interfaces, laid out by each lane's first.
+        let interfaces = lanes.iter().map(|l| l.at.len()).max().unwrap_or(0);
+        let (mut down, mut up) = (vec![0.0; interfaces], vec![0.0; interfaces]);
+        for lane in lanes.iter().filter(|l| !l.at.is_empty()) {
+            debug_assert_eq!(lane.at.len(), interfaces);
+            for path in lane.fluxes.chunks_exact(interfaces) {
+                for (k, &(d, u)) in path.iter().enumerate() {
+                    down[k] += d;
+                    up[k] += u;
+                }
+            }
+        }
         let mut pressure_bar = Vec::with_capacity(bases.len() + 1);
         pressure_bar.push(0.0);
         pressure_bar.extend(bases);

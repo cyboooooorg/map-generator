@@ -1830,10 +1830,11 @@ impl Scratch {
     }
 }
 
-/// Definition: number of lanes [`radiate`] splits the bins into, fixed
-/// rather than taken from the core count so that the bits never depend
-/// on the machine: each bin's sum is the same in any lane (#1073).
-const LANES: usize = 16;
+/// Definition: number of lanes [`radiate`] splits the bins into (and
+/// the shortwave's walk its bands, `super::shortwave`), fixed rather than
+/// taken from the core count so that the bits never depend on the
+/// machine: each bin's sum is the same in any lane (#1073).
+pub(super) const LANES: usize = 16;
 
 /// One share of the bins of [`radiate`]'s sum, walked from the top down
 /// on a thread of its own: the absorption at a layer's two levels, the
