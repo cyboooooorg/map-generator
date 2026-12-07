@@ -611,10 +611,10 @@ mod tests {
     const VENUS_MASS: Kilogram = Kilogram(4.8673e24);
     /// Source: Venus mean radius 6051.8 km (same fact sheet).
     const VENUS_RADIUS: Metre = Metre(6051.8e3);
-    /// Source: Venus core mass fraction 0.30 (Skinner, Pudritz and Cloutier
-    /// 2026, arXiv:2604.15304, section 3.4, citing Shah et al. 2022; read in
-    /// `prototype-report.md`).
-    const VENUS_CMF: f64 = 0.30;
+    /// Source: Venus core mass fraction (`VENUS_CORE_MASS_FRACTION`,
+    /// Skinner, Pudritz and Cloutier 2026, section 3.4, citing Shah et al.
+    /// 2022).
+    const VENUS_CMF: f64 = crate::constants::VENUS_CORE_MASS_FRACTION;
     /// Source: Venus C/MR^2 0.337 +/- 0.024 (Margot et al. 2021, Nature
     /// Astronomy 5, 676, Table 2; study section 4).
     const VENUS_MOMENT: f64 = 0.337;

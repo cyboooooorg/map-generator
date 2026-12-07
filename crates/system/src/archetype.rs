@@ -19,7 +19,8 @@
 //! draw as an input leaf, on `class_of`'s path and `model`'s alike.
 //! `earth-like` sets Earth's core, its bulk water and no envelope (#695);
 //! `mars-like` sets Mars's (#985), so that it never draws an icy bulk.
-//! `mercury-like` sets Mercury's core; `ocean-world` and `super-earth`
+//! `mercury-like` sets Mercury's core and stays dry, `venus-like` sets
+//! Venus's core; `ocean-world` and `super-earth`
 //! set no envelope and their migration
 //! flag (#695): the first is a water world, the second stays dry.
 //! Legacy's other pins of `earth-like.toml` (life, snowball, CO2, N2,
@@ -34,6 +35,7 @@ use std::collections::BTreeMap;
 
 use science::constants::{
     EARTH_CORE_MASS_FRACTION, MARS_CORE_MASS_FRACTION, MERCURY_CORE_MASS_FRACTION,
+    VENUS_CORE_MASS_FRACTION,
 };
 use science::habitable::{EARTH_BULK_WATER_FRACTION, MARS_BULK_WATER_FRACTION};
 use science::units::{Day, Degree, EarthFlux, EarthMass, Gyr, SolarMass};
@@ -315,7 +317,7 @@ pub fn placement(id: &ArchetypeId) -> Option<&'static ArchetypePlacement> {
 /// Source: the compositions archetypes impose, by id, each with its
 /// sources beside it; an archetype absent here draws its whole
 /// composition.
-static COMPOSITIONS: [(&str, ArchetypeComposition); 5] = [
+static COMPOSITIONS: [(&str, ArchetypeComposition); 6] = [
     (
         // Earth's: its core (`EARTH_CORE_MASS_FRACTION`), its bulk water
         // (Marty 2012, `EARTH_BULK_WATER_FRACTION`, of which the surface
@@ -347,13 +349,30 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 5] = [
     ),
     (
         // Mercury's core (`MERCURY_CORE_MASS_FRACTION`, Genova et al.
-        // 2019 via Skinner et al. 2026); its water and envelope stay drawn (below 0.1 Earth mass
-        // the envelope draw gives none). Drawn, its core had a median of
-        // 0.40 (#695). Legacy-final archetypes/mercury-like.toml pinned
-        // 0.70, no water and no envelope.
+        // 2019 via Skinner et al. 2026), and dry: its migration flag is
+        // false, so its water is drawn in the dry bounds, whose floor,
+        // 1e-5, is Mercury's (Raymond et al. 2007); drawn, one in ten
+        // took a water world's share at 6 to 7 Earth fluxes. Its envelope
+        // stays drawn (below 0.1 Earth mass the draw gives none). Drawn,
+        // its core had a median of 0.40 (#695). Legacy-final
+        // archetypes/mercury-like.toml pinned 0.70, no water and no
+        // envelope.
         "mercury-like",
         ArchetypeComposition {
             core_mass_fraction: Some(MERCURY_CORE_MASS_FRACTION),
+            water_fraction: None,
+            envelope_fraction: None,
+            migrated: Some(false),
+        },
+    ),
+    (
+        // Venus's core (`VENUS_CORE_MASS_FRACTION`, Skinner et al. 2026
+        // after Shah et al. 2022); the rest stays drawn. Legacy-final
+        // archetypes/venus-like.toml pinned 0.31, no envelope and 0 to
+        // 0.001 oceans.
+        "venus-like",
+        ArchetypeComposition {
+            core_mass_fraction: Some(VENUS_CORE_MASS_FRACTION),
             water_fraction: None,
             envelope_fraction: None,
             migrated: None,
@@ -540,13 +559,19 @@ mod tests {
             (Some(0.0), Some(false))
         );
         let mercury = composition(&id("mercury-like")).unwrap();
-        assert_eq!(mercury.core_mass_fraction, Some(MERCURY_CORE_MASS_FRACTION));
+        assert_eq!(
+            (mercury.core_mass_fraction, mercury.migrated),
+            (Some(MERCURY_CORE_MASS_FRACTION), Some(false))
+        );
+        let venus = composition(&id("venus-like")).unwrap();
+        assert_eq!(venus.core_mass_fraction, Some(VENUS_CORE_MASS_FRACTION));
         let listed = [
             "earth-like",
             "mars-like",
             "mercury-like",
             "ocean-world",
             "super-earth",
+            "venus-like",
         ];
         for name in IDS.iter().filter(|n| !listed.contains(n)) {
             assert!(composition(&id(name)).is_none(), "{name}");

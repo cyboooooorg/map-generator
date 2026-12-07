@@ -112,6 +112,16 @@ pub const MARS_CORE_MASS_FRACTION: f64 = 0.21;
 /// 0.70, unsourced.
 pub const MERCURY_CORE_MASS_FRACTION: f64 = 0.7136;
 
+/// Source: Venus's core mass fraction, 0.30 (Skinner, Pudritz & Cloutier
+/// 2026, arXiv:2604.15304, section 3.4: "a slightly lower wCore of 0.3
+/// near the median of the distribution reported by Shah et al. (2022)",
+/// ApJ 926, 217), the value the interior's validation uses. Venus's
+/// moment of inertia, 0.337 ± 0.024 (Margot et al. 2021), is too loose to
+/// settle it: their two-layer core of about 3500 km, ± more than 500 km,
+/// gives 0.27 to 0.51. Legacy-final archetypes/venus-like.toml pinned
+/// 0.31, unsourced.
+pub const VENUS_CORE_MASS_FRACTION: f64 = 0.30;
+
 /// Definition: the day of 86 400 SI seconds (IAU and SI).
 pub const DAY: Second = Second(86_400.0);
 
