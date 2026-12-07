@@ -56,7 +56,8 @@ pub fn external_allowed(package: &str) -> Option<&'static [&'static str]> {
         "science" => Some(&["serde", "serde_json"]),
         "timeline" => Some(&["serde", "serde_json"]),
         "system" => Some(&["serde", "serde_json", "rand_core", "rand_chacha"]),
-        "world" => Some(&["noise"]),
+        // rayon: per-cell passes run on its threads, output independent of their count (#1073).
+        "world" => Some(&["noise", "rayon"]),
         // serde_json: the system id hashes the inputs' JSON (#894).
         "catalogue" => Some(&["serde", "serde_json"]),
         _ => None,
