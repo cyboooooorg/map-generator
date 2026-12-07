@@ -5270,7 +5270,13 @@ thermostat's CO₂ at 2.4058e-4 bar by weight. These are the model's
 outputs for an Earth drawn alive, printed by the tier-3
 `the_reference_earth_lives_and_reaches_its_climate`; the tier-2
 `the_reference_planets` net does not pin them, as no reference planet is
-alive (reference 7's earth-like drew lifeless). The class does not read
+alive (reference 7's earth-like drew lifeless). Read by volume
+(`Weights::partial_pressures`), that settled air is the fact sheet's dry
+air: N₂ 78.085 % and O₂ 20.939 % (the CIPM-2007 shares that `O2_PER_N2`
+carries over, within 1e-3 of 78.08 % and 20.95 %) and argon 0.950 %,
+1.7 % over the measured 9340 ppm, inside the law's own 3.1 % excess
+(1.649e18 against 1.6e18 mol, "The share degassed"); the same tier-3
+test checks it (#768). The class does not read
 the O₂; the climate does, through the pressure. The second solve takes no
 boil verdict (a declared simplification): the class and the surface
 liquid read the second climate, the biosphere the first.
