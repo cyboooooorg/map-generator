@@ -328,17 +328,17 @@ between the two is an inference: no source read states it, and none
 gives the latitude of the boundary against rotation.
 
 The map does not switch the wind at the edge itself. Over one zonal band
-of $x = \sin\varphi$ centred on it (2/36, about 3.8° of latitude at
-36°) a cell's shadow mixes the two winds', linearly in $x$: the
-westerlies' share is $\mathrm{clamp}((|x| - \sin\Phi_w)/\Delta x + 1/2,
-0, 1)$. Before world engine 18 the wind turned at a single parallel, so
+of $x = \sin\varphi$ centred on it (2/36, about 3.7° of latitude at
+Earth's 30° edge, wider toward the poles) a cell's shadow mixes the two
+winds', linearly in $x$: the westerlies' share is
+$\mathrm{clamp}((|x| - \sin\Phi_w)/\Delta x + 1/2, 0, 1)$. Before world engine 18 the wind turned at a single parallel, so
 on a range the windward and the lee sides swapped between two rows of
 cells, and the rain, and the snow and ice that follow it, stepped along
-that parallel (issue #997). NOAA's belts leave a calm gap between the
-trades (to about 30°) and the westerlies (from 35°) (see
+that parallel (issue #997). NOAA puts the trades to about 30° and the
+westerlies from 35° (see
 [rain shadows](rain-shadows.md#which-side-is-windward-the-wind-belts));
 the band's width is the climate's own zonal band, a definition, not a
-measured width of that gap.
+measured width of the transition between them.
 
 ### Where the ITCZ is
 
@@ -728,7 +728,8 @@ Mars-like at 461 Pa with ice (study 50 § 3.7, #1018).
 
 1. *The band's value.* The cell's latitude picks the band's $P$,
    interpolated between bands as study 43's temperature is.
-2. *The wind.* Easterlies equatorward of $\Phi_w$, westerlies poleward.
+2. *The wind.* Easterlies equatorward of $\Phi_w$, westerlies poleward,
+   mixed over one band round $\Phi_w$ (above).
    "Upwind" is east or west along the band.
 3. *Inland decay.* A weight $\exp(-d / 600\ \text{km})$, with $d$ the
    distance to the nearest sea cell (`stats::distance_to`, the one study
