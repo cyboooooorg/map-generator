@@ -15,7 +15,7 @@ use science::craters::{
     transition_km,
 };
 use science::habitable::OCEAN_MASS;
-use science::units::{Bar, Fraction, Gyr, Metre};
+use science::units::{Bar, Fraction, Gyr, Metre, MetrePerSecondSquared};
 use std::f64::consts::{FRAC_PI_2, PI};
 use timeline::{PlanetState, Renewal, Seed, TectonicRegime};
 
@@ -67,8 +67,9 @@ pub struct Impacts {
     pub transition_km: f64,
     /// Complex depth against rock's (less on ice).
     pub complex_depth: f64,
-    /// Share of their relief basins keep against the Moon's.
-    pub basin_relief: f64,
+    /// Surface gravity, which sets the relief basins keep against the
+    /// Moon's ([`basin_relief`]).
+    pub gravity: MetrePerSecondSquared,
     /// Smallest crater the air lets through, km.
     pub air_km: f64,
     /// Whether impacts shape the body's relief: airless, with a stagnant
@@ -101,7 +102,6 @@ impl Impacts {
         } else {
             1.0
         };
-        let basin_relief = basin_relief(gravity, shaped);
         Some(Impacts {
             radius_km: Metre::from(*state.bulk.radius.value()).0 / 1000.0,
             units: units
@@ -112,7 +112,7 @@ impl Impacts {
             crater_scale: surface.impacts.crater_scale.value().0,
             transition_km: transition_km(crust, gravity),
             complex_depth,
-            basin_relief,
+            gravity,
             air_km: air_screen(pressure, gravity),
             impact_shaped: shaped,
         })
@@ -469,7 +469,8 @@ impl Profile {
         // Basins follow Williams & Zuber's depths, not Pike's, and keep
         // `basin_relief` of them, from the protobasins on: fresh complex
         // craters keep Pike's depths.
-        let metres = 1000.0 * basin_share(d, t) * (1.0 + ring * (impacts.basin_relief - 1.0));
+        let relief = basin_relief(d, impacts.gravity, impacts.impact_shaped);
+        let metres = 1000.0 * basin_share(d, t) * (1.0 + ring * (relief - 1.0));
         let mut rng = Rng(crater.shape);
         let mut harmonics = || {
             [(); 4].map(|_| {

@@ -123,14 +123,21 @@ fn rings_start_at_bakers_basins() {
 
 #[test]
 fn basins_keep_bakers_share_on_mercury() {
-    // Baker et al. 2012: Mercury's basins 0.67 as deep as the Moon's at
-    // 100 km.
-    let mercury = basin_relief(MERCURY, true);
-    assert!((mercury - 0.67).abs() < 0.02, "{mercury}");
-    assert_eq!(basin_relief(MOON_SURFACE_GRAVITY, true), 1.0);
+    // Baker et al. 2012: Mercury's peak-ring basins against the Moon's,
+    // 0.039 D^0.83 / (0.35 D^0.44): 0.671 at 100 km, 0.897 at 210 km,
+    // the Moon's from where the fits cross, near 280 km.
+    let mercury = basin_relief(100.0, MERCURY, true);
+    assert!((mercury - 0.671).abs() < 0.001, "{mercury}");
+    assert!((basin_relief(210.0, MERCURY, true) - 0.897).abs() < 0.001);
+    assert_eq!(basin_relief(400.0, MERCURY, true), 1.0);
+    // 1 at the Moon's gravity, log-interpolated between: half the
+    // logarithm at the geometric mean of the two gravities.
+    assert_eq!(basin_relief(100.0, MOON_SURFACE_GRAVITY, true), 1.0);
+    let between = MetrePerSecondSquared((MOON_SURFACE_GRAVITY.0 * MERCURY.0).sqrt());
+    assert!((basin_relief(100.0, between, true) - mercury.sqrt()).abs() < 1e-9);
     // Held at Mercury's share above its gravity, 1 with air or plates.
-    assert_eq!(basin_relief(EARTH, true), mercury);
-    assert_eq!(basin_relief(MERCURY, false), 1.0);
+    assert_eq!(basin_relief(100.0, EARTH, true), mercury);
+    assert_eq!(basin_relief(100.0, MERCURY, false), 1.0);
 }
 
 #[test]

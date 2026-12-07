@@ -134,19 +134,19 @@ pub const ICE_COMPLEX_DEPTH: f64 = 0.4;
 /// depth's definition are not read.
 pub const WILLIAMS_ZUBER_BASIN_DEPTH: (f64, f64) = (0.41, 0.57);
 
-/// Calibration: the exponent of the relief basins keep on an airless
-/// body without plates against the Moon's, `(g_moon / g)^n`
-/// ([`basin_relief`]). Baker et al. 2012 (LPSC 43, abstract 1238, NTRS
-/// 20120009918) fit peak-ring basin depths on Mercury and the Moon:
-/// their ratio is 0.67 at 100 km, an exponent of 0.48 for the two
-/// gravities, falling to none near 300 km (the lunar fit's R² is 0.37).
-/// Legacy's 1.2 fitted the whole relief of Mercury against a Moon
-/// analogue of 2.03 m/s², not the basins.
-pub const BASIN_RELIEF_EXPONENT: f64 = 0.5;
+/// Source: Baker et al. 2012 (LPSC 43, abstract 1238, "(1) Depth (d)
+/// versus diameter (Dr)"): the depths of Mercury's peak-ring basins
+/// from MLA, `d = (0.039 ± 0.040) Dr^(0.83 ± 0.19)`, km, R² = 0.88.
+pub const BAKER_MERCURY_BASIN_DEPTH: (f64, f64) = (0.039, 0.83);
+
+/// Source: Baker et al. 2012 (see [`BAKER_MERCURY_BASIN_DEPTH`]): the
+/// depths of the Moon's peak-ring basins from LOLA,
+/// `d = (0.35 ± 1.0) Dr^(0.44 ± 0.48)`, km, R² = 0.37.
+pub const BAKER_MOON_BASIN_DEPTH: (f64, f64) = (0.35, 0.44);
 
 /// Source: Mercury's surface gravity, 3.70 m/s² (NASA Mercury fact
-/// sheet): the heaviest body [`basin_relief`] is calibrated on; heavier
-/// ones keep Mercury's share.
+/// sheet): the gravity at which [`basin_relief`] takes Baker et al.'s
+/// Mercury fit; heavier bodies keep Mercury's share.
 pub const MERCURY_GRAVITY: MetrePerSecondSquared = MetrePerSecondSquared(3.70);
 
 /// Definition: below this surface pressure a body is airless, and with
@@ -303,18 +303,24 @@ pub fn ring_share(d: f64, transition: f64) -> f64 {
     smoothstep(RING_ONSET_KM.0 * scale, RING_ONSET_KM.1 * scale, d)
 }
 
-/// The share of their relief basins keep on a body under gravity
-/// `gravity`, against the Moon's: `(g_moon / g)^n` on an impact-shaped
-/// body ([`BASIN_RELIEF_EXPONENT`]), `g` held between the Moon's and
-/// Mercury's; 1 elsewhere. Infilling and the faster viscous relaxation of
-/// a heavier body lower its basins; on a body with air, plates or a heat
-/// pipe, the rest of its relief has no lunar reference.
-pub fn basin_relief(gravity: MetrePerSecondSquared, impact_shaped: bool) -> f64 {
+/// The share of their relief basins `d` km wide keep on a body under
+/// gravity `gravity`, against the Moon's. On an impact-shaped body it is
+/// the ratio of Baker et al.'s Mercury fit to their Moon fit at `d`
+/// ([`BAKER_MERCURY_BASIN_DEPTH`], [`BAKER_MOON_BASIN_DEPTH`]), at most
+/// 1 (the fits cross near 280 km), raised to `ln(g_moon / g) /
+/// ln(g_moon / g_mercury)`: 1 at the Moon's gravity, Baker's ratio at
+/// Mercury's, log-interpolated between, `g` held between the two. 1
+/// elsewhere: on a body with air, plates or a heat pipe, the rest of its
+/// relief has no lunar reference.
+pub fn basin_relief(d: f64, gravity: MetrePerSecondSquared, impact_shaped: bool) -> f64 {
     if !impact_shaped {
         return 1.0;
     }
+    let (mercury, moon) = (BAKER_MERCURY_BASIN_DEPTH, BAKER_MOON_BASIN_DEPTH);
+    let ratio = (mercury.0 * d.powf(mercury.1) / (moon.0 * d.powf(moon.1))).min(1.0);
     let g = gravity.0.clamp(MOON_SURFACE_GRAVITY.0, MERCURY_GRAVITY.0);
-    (MOON_SURFACE_GRAVITY.0 / g).powf(BASIN_RELIEF_EXPONENT)
+    let span = (MOON_SURFACE_GRAVITY.0 / MERCURY_GRAVITY.0).ln();
+    ratio.powf((MOON_SURFACE_GRAVITY.0 / g).ln() / span)
 }
 
 /// The share of Pike's complex relief (depth, rim, peak and rings) a

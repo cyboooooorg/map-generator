@@ -41,8 +41,9 @@ use timeline::EngineVersion;
 /// and no salt where liquid water cannot stand at the surface (#1011); 15
 /// ices the land of a world with no water cycle inside the edge of its
 /// ice sheets, not its ice line (#1018); 16 stores the named biome (W4c,
-/// #863).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(16);
+/// #863); 17 reads the relief basins keep at each basin's diameter, from
+/// Baker et al.'s Mercury and Moon fits (#1051).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(17);
 
 pub use build::{BuildError, build};
 pub use error::WorldError;

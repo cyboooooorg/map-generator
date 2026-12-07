@@ -350,7 +350,7 @@ depends only on the planet and the seed:
    without plates heavier than a Moon analogue, basins keep only the share of
    their relief its impact cap keeps (Mercury about half, see [Why are mountains
    lower on heavier planets?](mountains-and-gravity.md), small bodies; the
-   rewrite takes Baker et al.'s basin depths instead, below).
+   rewrite takes Baker et al.'s basin depth fits instead, below).
 7. **Small craters.** The rim and ejecta of a crater only a few pixels wide
    would be caught or missed by chance by the pixel under the crest, a ring
    of dots. They fade in with the crater's size in pixels: nothing at 4
@@ -444,18 +444,30 @@ departs from legacy:
 - **Rims** follow Pike's two fits, joined where they meet, 1.52 transitions
   (22.8 km on the Moon): Pike's own rims on the Moon, where legacy's were 20
   to 25 % low.
-- **Basins** keep $(1.62\ \mathrm{m/s^2} / g)^{0.5}$ of their relief on an
-  airless body without plates, $g$ held between the Moon's and Mercury's,
-  from the protobasins on: 0.66 on Mercury, where Baker et al. (2012) find
-  its peak-ring basins 0.67 as deep as the Moon's at 100 km (their fits
-  meet near 300 km, and the Moon's has $R^2$ = 0.37). It is the upper end
-  of their fits: at the protobasins' onset, 137 km, they give an exponent
-  of 0.33, at 200 km 0.16. Only airless bodies under a stagnant or
-  episodic lid take it, as in legacy: a heat pipe (Io) is resurfaced by
-  lava, not impacts. Legacy's
+- **Basins** keep a share of their relief, against the Moon's, on an
+  airless body without plates, from the protobasins on. At Mercury's
+  gravity it is the ratio of Baker et al.'s (2012) two fits of peak-ring
+  basin depths, read at the basin's diameter $D$ (km),
+  $r(D) = \min\left(1, \frac{0.039\,D^{0.83}}{0.35\,D^{0.44}}\right)$
+  (Mercury: $d = (0.039 \pm 0.040)\,D^{0.83 \pm 0.19}$, $R^2$ = 0.88;
+  Moon: $d = (0.35 \pm 1.0)\,D^{0.44 \pm 0.48}$, $R^2$ = 0.37): 0.67 at
+  100 km, 0.90 at 210 km, 1 from where the fits cross, near 280 km.
+  "Basins on Mercury also have slightly smaller d/Dr ratios for a given
+  diameter than does the Moon, which may be a function of global
+  differences in thermal evolution, surface gravitational acceleration,
+  or target properties." Under gravity $g$, held between the Moon's
+  1.62 and Mercury's 3.70 m/s², the share is
+  $r(D)^{\ln(1.62/g) / \ln(1.62/3.70)}$: 1 at the Moon's gravity,
+  Baker's ratio at Mercury's, interpolated in the logarithm of $g$
+  between (`science::craters::basin_relief`). Only airless bodies under
+  a stagnant or episodic lid take it, as in legacy: a heat pipe (Io) is
+  resurfaced by lava, not impacts. Legacy's
   $(2.03/g)^{1.2}$ fitted the whole relief of Mercury, 9.85 km (Zuber et
   al. 2012, its northern hemisphere), against the Moon's: its 1.2 needs
-  LOLA's 19.9 km (Smith et al. 2010), not the 13 km it cited.
+  LOLA's 19.9 km (Smith et al. 2010), not the 13 km it cited. The
+  rewrite first took $(1.62/g)^{0.5}$, a calibration on Baker's ratio
+  at 100 km for every basin: 0.66 on Mercury, too little relief once
+  Mercury's gravity was right (#1051).
 - **Basin depths** follow Williams & Zuber (1998), $\log d = 0.41
   (\log D)^{0.57}$ (km, read in their abstract only), from the peak-ring
   basins on, faded in over the protobasins with the rings
@@ -644,14 +656,28 @@ more are flooded flat at a date of that window and darkened.
   gravity, radius and flux, its unit the age at which the lunar
   chronology gives the Moon Head et al.'s 5,185 craters of 20 km or
   more, 3.99 Ga) spans 20.8 km against LOLA's 19.9 km; `mercury-like`
-  9.95 km since its surface age is drawn (#982; 14.9 km at its planet's
-  whole age), just above Mercury's 9.85 km (tier-3 oracle
-  `craters_census.rs`, medians of seeds 1–8).
+  12.1 km since its basins keep Baker et al.'s share at their own
+  diameter (#1051; 9.95 km with the earlier $(1.62/g)^{0.5}$, 14.9 km
+  at its planet's whole age before its surface age was drawn, #982),
+  above Mercury's 9.85 km (tier-3 oracle `craters_census.rs`, medians of
+  seeds 1–8, whose drawn cores give 2.69 to 3.43 m/s², under Mercury's
+  3.70).
   `mars-like`, which has air and keeps its whole noise, loses through its
   shallower basins: 17.4 to 14.5 km (same medians, world-coherence-checker),
   further from Mars's 30 km, which its volcanoes and Tharsis would carry
   (#422). An icy crust's basins take both the ratio and ice's 0.4
   (`ICE_COMPLEX_DEPTH`), a product no source checks.
+- **Basin relief rests on two fits of one abstract.** Baker et al.'s
+  (2012) lunar fit is loose ($R^2$ = 0.37, an exponent of 0.44 ± 0.48),
+  and they do not say which cause sets Mercury's shallower basins:
+  thermal evolution, gravity or the target. The rewrite reads the
+  difference as gravity's, interpolated in $\ln g$ between the two
+  bodies and held at Mercury's share above its gravity, a choice no
+  source checks. The fits are of the freshest basins, Mercury's in its
+  northern hemisphere only, and their diameter range is shown only in a
+  figure; the share is applied to every basin from the protobasins on,
+  through the ring transition, with the basins' rims, peaks and rings in
+  the same ratio.
 - **No multi-ring basins.** The largest basins, up to the planet's radius,
   are peak-ring craters scaled up. Orientale's rings of scarps are not drawn:
   their onset does not scale as $1/g$ and no rule scales it from the Moon.
@@ -1127,7 +1153,9 @@ more are flooded flat at a date of that window and darkened.
 43. Baker, D. M. H., Head, J. W., Prockter, L. M. et al. 2012, "New
     morphometric measurements of peak-ring basins on Mercury and the Moon:
     results from MLA and LOLA", LPSC 43, abstract 1238 (read, NTRS
-    20120009918): the basin depth fits the rewrite's basin relief follows.
+    20120009918, [PDF](https://www.lpi.usra.edu/meetings/lpsc2012/pdf/1238.pdf)):
+    the peak-ring basin depth fits of Mercury and the Moon the rewrite's
+    basin relief takes at each diameter.
 44. Smith, D. E., Zuber, M. T., Neumann, G. A. et al. 2010, "Initial
     observations from the Lunar Orbiter Laser Altimeter (LOLA)", *GRL* 37,
     L18204, [doi:10.1029/2010GL043751](https://doi.org/10.1029/2010GL043751)
