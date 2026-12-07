@@ -221,14 +221,20 @@ pub(crate) fn draw_with(
             (!beyond).then_some((false, Provenance::Input)),
         ),
         None => {
-            let fraction = if beyond || water.migrated {
+            // An archetype may set the migration flag alone (`migrated`).
+            let (migration, provenance) = asked
+                .and_then(|a| a.migrated)
+                .map_or((water.migrated, Provenance::Drawn), |m| {
+                    (m, Provenance::Input)
+                });
+            let fraction = if beyond || migration {
                 water.icy
             } else {
                 water.dry
             };
             (
                 (fraction, Provenance::Drawn),
-                (!beyond).then_some((water.migrated, Provenance::Drawn)),
+                (!beyond).then_some((migration, provenance)),
             )
         }
     };

@@ -842,6 +842,7 @@ fn the_photolysis_reads_the_timelines_lyman_alpha() {
     let (t, drawn) = reference_trial(&mut trace, &TITAN);
     let sun = star(
         Some(SolarMass(1.0)),
+        crate::star::CLASSES,
         Some(*t.metallicity.value()),
         Some(*t.age.value()),
         Seed::new(1),

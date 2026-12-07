@@ -130,7 +130,11 @@ use timeline::EngineVersion;
 /// 39: an ice crust gives its surface an ice lid whatever the silicate
 /// regime, plates, episodic or heat pipe included, after a liquid cycle
 /// and before the regime's renewal (#560).
+/// 40: unused (claimed by #695 before #1049 took 41).
 /// 41: a mini-Neptune's radius takes its own cause code,
 /// `planet.radius.with-envelope`, apart from the radius a stripped planet
 /// keeps (#1049): no drawn value changes.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(41);
+/// 42: an asked `ocean-world` and `super-earth` set no envelope and their
+/// migration flag, an asked `super-earth` draws an M, K or G host, and an
+/// asked `mercury-like` takes Mercury's core (#695).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(42);

@@ -109,7 +109,15 @@ pub(crate) fn draw_system(
         Request::Body(_) => return Err(SystemError::BodyRequestNotDrawn),
     };
     let (host_mass, present) = asked_host(&request.archetypes, request.host_mass, inputs.present)?;
-    let star = star::star(host_mass, request.metallicity, present, inputs.seed, trace)?;
+    let classes = archetype::host_classes(&request.archetypes);
+    let star = star::star(
+        host_mass,
+        classes,
+        request.metallicity,
+        present,
+        inputs.seed,
+        trace,
+    )?;
     let mut rng = ChaCha8Rng::seed_from_u64(inputs.seed.derive("family").get());
     let family = pick_family(&mut rng, |family| possible(family, &star.state));
     let ctx = FamilyContext::draw(family, &star.state, &mut rng);

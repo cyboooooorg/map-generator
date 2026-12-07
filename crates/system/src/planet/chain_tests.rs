@@ -162,6 +162,7 @@ fn the_same_giant_trial_gives_the_same_answer() {
 fn sun_trial(trace: &mut Trace, seed: u64, mass: f64, au: f64, e: f64) -> Trial {
     let sun = star(
         Some(SolarMass(1.0)),
+        crate::star::CLASSES,
         Some(Dex(0.0)),
         Some(Gyr(4.5673)),
         Seed::new(seed),
