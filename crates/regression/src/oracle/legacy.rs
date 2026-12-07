@@ -21,6 +21,16 @@ pub struct LegacyWorld {
     /// Elevation in the legacy unit range (-1, 1).
     pub elevation: Vec<f32>,
     pub sea_level: f32,
+    /// Land starts this far (elevation units) from the sea level.
+    ///
+    /// Source: `legacy-final:crates/mapgen/src/biome.rs:518`, the default
+    /// of `look.rules.waterline` when `world.json` has none.
+    pub waterline: f32,
+    /// Every pixel is land (no ocean).
+    ///
+    /// Source: `legacy-final:crates/mapgen/src/biome.rs:519`, the default
+    /// of `look.rules.dry` is false.
+    pub dry: bool,
     /// Annual mean temperature, °C.
     pub temperature_c: Vec<f32>,
     /// The serde variant name of the legacy `Biome` of each pixel.
@@ -79,6 +89,9 @@ pub fn read_raw_data(dir: &Path) -> Result<LegacyWorld, String> {
     let text = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
     let json: Value = serde_json::from_str(&text).map_err(|e| format!("world.json: {e}"))?;
     let sea_level = json["sea_level"].as_f64().ok_or("world.json: sea_level")? as f32;
+    let rules = &json["look"]["rules"];
+    let waterline = rules["waterline"].as_f64().unwrap_or(-0.15) as f32;
+    let dry = rules["dry"].as_bool().unwrap_or(false);
     let (width, height, elevation) = layer(&json, dir, "elevation")?;
     let (tw, th, temperature_c) = layer(&json, dir, "temperature")?;
     let (bw, bh, ids) = read_grey(&dir.join("biomes.png"), png::BitDepth::Eight)?;
@@ -105,6 +118,8 @@ pub fn read_raw_data(dir: &Path) -> Result<LegacyWorld, String> {
         height,
         elevation,
         sea_level,
+        waterline,
+        dry,
         temperature_c,
         biome_keys,
     })

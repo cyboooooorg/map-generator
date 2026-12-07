@@ -33,6 +33,26 @@ fn reads_a_raw_data_directory() {
     assert_eq!(w.temperature_c, [-200.0, 600.0]);
     assert_eq!(w.biome_keys, ["DeepOcean", "Tundra"]);
     assert_eq!(w.sea_level, 0.1);
+    assert_eq!((w.waterline, w.dry), (-0.15, false));
+}
+
+#[test]
+fn reads_the_look_rules() {
+    let dir = tempfile::tempdir().unwrap();
+    let d = dir.path();
+    fs::write(
+        d.join("world.json"),
+        r#"{"sea_level":0.0,"look":{"rules":{"waterline":-0.5,"dry":true}},
+            "layers":{
+              "elevation":{"file":"e.png","min":-1.0,"max":1.0},
+              "temperature":{"file":"e.png","min":0.0,"max":1.0}},
+            "biomes":[{"id":0,"key":"Tundra"}]}"#,
+    )
+    .unwrap();
+    write_png(&d.join("e.png"), png::BitDepth::Sixteen, &[0, 0, 0, 0]);
+    write_png(&d.join("biomes.png"), png::BitDepth::Eight, &[0, 0]);
+    let w = read_raw_data(d).unwrap();
+    assert_eq!((w.waterline, w.dry), (-0.5, true));
 }
 
 #[test]
