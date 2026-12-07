@@ -28,6 +28,7 @@ use super::climate::record::{
 use super::climate::settle::Settle;
 use super::climate::wet::boils;
 use super::codes;
+use super::draws::Leaf;
 #[cfg(test)]
 use super::draws::{Drawn, LABELS, draw, uniform_draw};
 use super::enveloped::Body;
@@ -37,6 +38,8 @@ use super::water::{boiled, recondensed, water};
 use crate::Trial;
 use science::radiation::upper::UpperProfile;
 use science::units::Bar;
+#[cfg(test)]
+use timeline::Provenance;
 #[cfg(test)]
 use timeline::Seed;
 use timeline::{Code, Gas, Trace, Traced, Water};
@@ -130,7 +133,12 @@ pub(crate) fn settled_with(
 ) -> Result<Settled, InteriorError> {
     match formed(trial, drawn, trace)? {
         Ground::Enveloped(bare) => Ok(enveloped(*bare)),
-        Ground::Formed(f) => settled_on(*f, rotation, uniform_draw(snowball), trace),
+        Ground::Formed(f) => settled_on(
+            *f,
+            rotation,
+            (uniform_draw(snowball), Provenance::Drawn),
+            trace,
+        ),
     }
 }
 
@@ -166,7 +174,7 @@ pub(super) fn enveloped(bare: Bare) -> Settled {
 pub(crate) fn settled_on(
     formed: Formed,
     rotation: &Rotation,
-    snowball: f64,
+    snowball: Leaf<f64>,
     trace: &mut Trace,
 ) -> Result<Settled, InteriorError> {
     let f = formed;
@@ -304,7 +312,7 @@ pub(super) fn run(
     formed: &Formed,
     water: Water,
     rotation: &Rotation,
-    draw: f64,
+    draw: Leaf<f64>,
     trace: &mut Trace,
 ) -> Result<Run, InteriorError> {
     let ground = surface_pass(formed, water, None, trace)?;
@@ -367,7 +375,7 @@ pub(super) fn after_boil(
     formed: &Formed,
     steam: Run,
     rotation: &Rotation,
-    draw: f64,
+    draw: Leaf<f64>,
     trace: &mut Trace,
 ) -> Result<Run, InteriorError> {
     let left = &steam
@@ -401,11 +409,11 @@ pub(super) fn after_boil(
 pub(crate) fn climate_of(
     bare: &Bare,
     rotation: &Rotation,
-    draw: f64,
+    draw: Leaf<f64>,
     trace: &mut Trace,
 ) -> Result<(Climate, ClimateInputs, Settle, Option<UpperProfile>), InteriorError> {
     let inputs = ClimateInputs::of(bare, rotation, Bar(0.0)).expect("a ground has a surface");
-    let looped = upper_loop(&inputs, solve(&inputs, draw)?);
+    let looped = upper_loop(&inputs, solve(&inputs, draw.0)?);
     let climate = record(&looped, &inputs, bare, rotation, draw, trace)?;
     Ok((climate, inputs, looped.solved.settle, looped.upper))
 }

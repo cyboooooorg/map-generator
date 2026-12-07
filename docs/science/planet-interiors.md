@@ -153,9 +153,13 @@ al. (2014) keep a nebular envelope round a 1 $M_\oplus$ core at 1 au in
 8 of their 12 cases, but take Earth's lack of one ("for the Earth there
 is no evidence that it was surrounded by a dense hydrogen envelope since
 the past 3.5 Gyr") as the constraint on its nebula: the archetype
-promises that Earth, not a drawn planet of its mass. Legacy's other pins
-of `earth-like` (life, the temperate branch, CO₂, N₂, NH₃, radiogenic
-abundance) are not ported yet (#695).
+promises that Earth, not a drawn planet of its mass. It also keeps the
+temperate branch (legacy's `snowball = false`: its snowball draw is
+imposed at 1, under no chance), and its volatiles follow their rule
+([planet atmospheres](planet-atmospheres.md), "Volatile inventory at
+formation"). Legacy's `life` pin is not ported: forcing life belongs
+to the request (#527); its radiogenic abundance pin is not ported yet
+(#695). An asked `ocean-world` keeps the temperate branch too.
 
 A planet asked as `mars-like` likewise takes Mars's composition as
 inputs (#985): no envelope, its core (0.21, `MARS_CORE_MASS_FRACTION`:

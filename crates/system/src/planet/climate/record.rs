@@ -10,6 +10,7 @@ use super::rce_loop::{LoopEnd, Looped};
 use super::{ClimateInputs, Rotation};
 use crate::planet::bare::Bare;
 use crate::planet::codes;
+use crate::planet::draws::Leaf;
 use crate::planet::interior::InteriorError;
 use science::energy_balance::annual::Edge;
 use science::energy_balance::moisture::HadleyEdge;
@@ -22,7 +23,7 @@ use science::units::{Bar, Degree, Fraction, Kelvin, WattPerSquareMetre};
 use std::collections::BTreeMap;
 use timeline::{
     Atmosphere, Code, Gas, GlobalClimate, IceEdge, LiquidKind, NodeId, NodeValue, NodeValueOf,
-    Provenance, SeasonalProfile, Trace, Traced, Water, ZonalClimate, ZonalWater,
+    SeasonalProfile, Trace, Traced, Water, ZonalClimate, ZonalWater,
 };
 
 /// The recorded climate of a planet with a surface.
@@ -164,7 +165,7 @@ pub(crate) fn record(
     inputs: &ClimateInputs,
     bare: &Bare,
     rotation: &Rotation,
-    draw: f64,
+    draw: Leaf<f64>,
     trace: &mut Trace,
 ) -> Result<Climate, InteriorError> {
     let surface = bare
@@ -230,8 +231,8 @@ pub(crate) fn record(
         let chance = trace.record(Code::of(codes::CLIMATE_SNOWBALL_CHANCE), b.chance, &from)?;
         let draw = trace.leaf(
             Code::of(codes::CLIMATE_SNOWBALL_DRAW),
-            Fraction::new(draw).expect("the snowball draw is a fraction"),
-            Provenance::Drawn,
+            Fraction::new(draw.0).expect("the snowball draw is a fraction"),
+            draw.1,
         )?;
         state_from.extend([chance.node(), draw.node()]);
         Some(SnowballNodes {
