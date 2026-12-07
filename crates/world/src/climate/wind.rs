@@ -6,7 +6,8 @@
 //!
 //! The wind is zonal: easterlies inside the Hadley edge `Φ_w`
 //! ([`timeline::ZonalWater::hadley_edge`]), westerlies poleward of it, so
-//! upwind is east in the first case and west in the second. The window of
+//! upwind is east in the first case and west in the second; the two mix
+//! over one zonal band round the edge ([`upwind`]). The window of
 //! cell `k` is `k` and the samples met by stepping upwind along a parallel
 //! while the arc stays within the window length.
 //!
@@ -23,6 +24,7 @@ use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
 use science::units::{Metre, Radian};
 
+use super::BAND_WIDTH;
 use crate::grid::Grid;
 
 /// What the air meets upwind of each cell, over its window: the shadow
@@ -31,11 +33,13 @@ use crate::grid::Grid;
 pub struct Upwind {
     /// The shadow `h_r`, m: the highest height above the cell's over
     /// the land the air crossed since the sea, the window's samples up to
-    /// the first sea sample upwind; 0 on a sea cell.
+    /// the first sea sample upwind; 0 on a sea cell. Round the Hadley
+    /// edge, the two winds' shadows mixed ([`upwind`]).
     pub shadow: Vec<f32>,
     /// The top of the land run, `h + shadow`, m: the crest that casts
     /// the shadow, where the lee's reach is read (the cell's own height
-    /// when nothing upwind on the land is higher).
+    /// when nothing upwind on the land is higher). Round the Hadley edge,
+    /// the two winds' crests mixed.
     pub crest: Vec<f32>,
 }
 
@@ -168,16 +172,20 @@ fn trailing_land_max(
 ///
 /// `surface` is the height with every sea cell at 0 and `sea` the sea
 /// flags, one value per cell, built by the caller. Upwind is east where
-/// `|φ| < hadley_edge` and west elsewhere. The window of a cell is the
+/// `|φ| < hadley_edge` and west elsewhere, the two mixed over one zonal
+/// band of `x = sin φ` centred on the edge: there the crest is the
+/// easterlies' crest plus the westerlies' share (0 to 1, linear in `x`)
+/// of the difference, so a shadow does not step at the edge (#997). An
+/// edge at the pole leaves no westerlies. The window of a cell is the
 /// cell itself and the samples of the [`Ring`] nearest its latitude that
 /// lie upwind of the sample nearest its longitude, as far as `window`
 /// along the parallel (the whole parallel when it is shorter, every
 /// sample but the cell's own: the cell stands for that one). The shadow
 /// stops at the first sea sample of the window, or at the cell itself
-/// when it is sea, and the crest is the top of that land run. A cell whose nearest row is a pole has a
-/// window of itself. Each parallel is sampled once and swept with
-/// sliding maxima, so the cost is a few samples per cell, whatever the
-/// window.
+/// when it is sea, and the crest is the top of that land run (mixed in
+/// the band). A cell whose nearest row is a pole has a window of
+/// itself. Each parallel is sampled once and swept with sliding maxima,
+/// so the cost is a few samples per cell, whatever the window.
 ///
 /// # Panics
 ///
@@ -250,16 +258,21 @@ pub fn upwind(
                 Some(ring) if w > 0 => {
                     let p = grid.point(k);
                     let j = ring.sample_of(p);
-                    let eastward = p[2].abs() < edge;
-                    // East: samples j + 1 ..= j + w; west: j - w ..= j - 1.
-                    let run = if eastward {
-                        // Sample j is at m - 1 - j on the reversed ring.
-                        east[(2 * m - 2 - j) % m]
+                    // The westerlies' share: 0 a half band equatorward
+                    // of the edge, 1 a half band poleward, linear in x
+                    // between (#997); none when the edge is the pole.
+                    let westerly = if edge >= 1.0 {
+                        0.0
                     } else {
-                        west[(j + m - 1) % m]
+                        ((p[2].abs() - edge) / BAND_WIDTH + 0.5).clamp(0.0, 1.0) as f32
                     };
-                    let top = if sea[k] { h } else { run.max(h) };
-                    (top, top - h)
+                    // East: samples j + 1 ..= j + w (sample j is at
+                    // m - 1 - j on the reversed ring); west: j - w ..= j - 1.
+                    let top = |run: f32| if sea[k] { h } else { run.max(h) };
+                    let from_east = top(east[(2 * m - 2 - j) % m]);
+                    // Exactly `h` when both crests are the cell's own.
+                    let crest = from_east + westerly * (top(west[(j + m - 1) % m]) - from_east);
+                    (crest, crest - h)
                 }
                 _ => (h, 0.0),
             };
