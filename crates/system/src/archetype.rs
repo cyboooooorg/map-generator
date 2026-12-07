@@ -16,7 +16,8 @@
 //! Beside the placement, [`composition`] gives what an archetype imposes
 //! on its planet's composition ([`ArchetypeComposition`]), read only by
 //! the planet chain (`planet::draws`): each value it sets replaces the
-//! draw as an input leaf, on `class_of`'s path and `model`'s alike.
+//! draw as an input leaf, on `class_of`'s path and `model`'s alike, but
+//! the snowball state, an outcome it forces, is an imposed leaf.
 //! `earth-like` sets Earth's core, its bulk water and no envelope (#695);
 //! `mars-like` sets Mars's (#985), so that it never draws an icy bulk.
 //! `mercury-like` and `venus-like` set their core and stay dry;
@@ -25,8 +26,10 @@
 //! flag (#695): the first is a water world, the second stays dry.
 //! `earth-like`, `mars-like` and `ocean-world` also set the factors on
 //! their volatile rules and, for the first and the last, their temperate
-//! state, as legacy's archetypes did (#695). Legacy's `life` and
-//! `radiogenic` pins of `earth-like.toml` are not ported.
+//! state, as legacy's archetypes did (#695). Legacy's `life` pin of
+//! `earth-like.toml` is not ported (the user's choice: forcing life
+//! belongs to the request, #527); its `radiogenic` pin is not ported
+//! yet.
 //!
 //! The backward search moves only the planet's own inputs and records an
 //! unreachable target as an outcome with its cause, never as a silent
@@ -371,9 +374,12 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 6] = [
         // envelope and 0.002 to 0.008 oceans at the surface.
         // Calibration: legacy-final archetypes/mars-like.toml's factors on
         // the CO2 and N2 rules, 0.4 and 0.3, fitted there to Mars's 6.36
-        // mbar mean surface pressure (NASA Mars Fact Sheet); its rock's
-        // CO2 rule (`ROCK_CO2`) is unchanged since. Here they give 7.7
-        // mbar, 4.1 to 29, on seeds 1-16 (20.7 drawn).
+        // mbar mean surface pressure (NASA Mars Fact Sheet). They still
+        // apply because its rock carries its volatiles: the rock rules
+        // (`ROCK_CO2`, `ROCK_N2`) are unchanged since, and its ice, the
+        // surface share of a bulk water of 1e-4, adds about 1 % to the
+        // CO2, though the ice rules grew. Here they give a median of
+        // 7.7 mbar, 4.1 to 29, on seeds 1-16 (20.7 drawn).
         "mars-like",
         ArchetypeComposition {
             core_mass_fraction: Some(MARS_CORE_MASS_FRACTION),

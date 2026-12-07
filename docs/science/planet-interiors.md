@@ -157,8 +157,9 @@ promises that Earth, not a drawn planet of its mass. It also keeps the
 temperate branch (legacy's `snowball = false`: its snowball draw is
 imposed at 1, under no chance), and its volatiles follow their rule
 ([planet atmospheres](planet-atmospheres.md), "Volatile inventory at
-formation"). Legacy's `life` and radiogenic abundance pins are not
-ported (#695); an asked `ocean-world` keeps the temperate branch too.
+formation"). Legacy's `life` pin is not ported: forcing life belongs
+to the request (#527); its radiogenic abundance pin is not ported yet
+(#695). An asked `ocean-world` keeps the temperate branch too.
 
 A planet asked as `mars-like` likewise takes Mars's composition as
 inputs (#985): no envelope, its core (0.21, `MARS_CORE_MASS_FRACTION`:

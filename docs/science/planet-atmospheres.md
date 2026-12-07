@@ -652,12 +652,16 @@ scatter, an input of `log10` the factor (legacy's `InputOverrides`,
 #695): `earth-like` sets 1 on CO₂, N₂ and NH₃, the rule itself;
 `ocean-world` 1 on CO₂; `mars-like` 0.4 on CO₂ and 0.3 on N₂, legacy's
 calibration on Mars's 6.36 mbar (NASA Mars Fact Sheet), whose rock rule
-is unchanged. On seeds 1 to 16 that gives Mars 7.7 mbar, 4.1 to 29 (20.7
-drawn), and Earth 0.746 bar of N₂ (0.79 measured) and 0.81 to 1.00 bar
-in all. Legacy's `earth-like` set 0.7 on NH₃, a calibration on Earth's
-1.013 bar of its ice ammonia of 0.01 kg/kg: 7e-3, the value `ICE_NH3`
-now takes from the comets (Biver et al. 2022), so the rewrite's 1 keeps
-it; 0.7 again would count it twice (0.657 bar of N₂).
+is unchanged. On seeds 1 to 16 that gives Mars a median of 7.7 mbar,
+4.1 to 29 (20.7 drawn), and Earth 0.746 bar of N₂ on every seed (0.79
+measured) and a median of 0.80 bar in all, 0.78 to 1.01 (the most where
+life arose and made its O₂). Legacy's `earth-like` set 0.7 on NH₃, fitted so that its air reached
+Earth's 1.013 bar (US Standard Atmosphere 1976) with an ice ammonia of
+0.01 kg/kg. Their product, 7e-3, is the value `ICE_NH3` now takes on its
+own from the comets (Biver et al. 2022), so the rewrite keeps the rule at
+1; 0.7 on top would lower Earth's N₂ to 0.657 bar. The rewrite keeps
+legacy's ammonia, not its calibrated air: its ice carries no N₂ at 1 au
+(`traps_nitrogen`).
 
 The rewrite's ice is the **surface water** (`planet.water.surface`, see
 [Surface water](#surface-water)): a dry planet's ocean, the surface share
@@ -6484,6 +6488,8 @@ another paper, from memory) is said where it is used.
 - Tyler et al. 1989, *Science* 246, 1466,
   doi:10.1126/science.246.4936.1466, Voyager 2's radio occultation of
   Triton: 1.6 ± 0.3 Pa and 38 K (abstract read).
+- U.S. Standard Atmosphere 1976 (NOAA, NASA and USAF), sea-level
+  pressure 1013.25 hPa: the target of legacy `earth-like`'s NH₃ factor.
 - Van Eylen et al. 2018, *MNRAS*, doi:10.1093/mnras/sty1783,
   arXiv:1710.05398, the valley's slope with period (abstract and
   conclusions read).
