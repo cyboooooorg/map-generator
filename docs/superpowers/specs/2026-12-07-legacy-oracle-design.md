@@ -55,8 +55,12 @@ how far it sits from the legacy.
 - Archetypes: earth-like, mars-like, venus-like, mercury-like, ocean-world,
   lava-world, super-earth (the rocky ones, the first pass of PR #1052).
 - Seeds 1 to 16 for each, fixed (continuity with PR #1052). On each seed
-  the compared body is the first planet of the system with a surface, on
-  both sides.
+  the compared body is the planet asked for: the placement whose trial
+  carries the archetype on the new side, the system's focus on the legacy
+  side (`--planet <archetype>` generates its focus).
+- Resolution: the new engine's 15 km grid (as the censuses); the legacy at
+  `--width 2048 --height 1024`, about 20 km a pixel at an Earth-sized
+  equator *(builder's call: the legacy relief depends on the resolution)*.
 - A seed the new engine refuses (`world.relief.no-surface`, most
   ocean-world and super-earth seeds, noted on #695) or the legacy fails on
   stays in the set: the refusals are counted and printed (`refused 10/16`),
@@ -74,13 +78,15 @@ equirectangular rasters. The two samples per archetype are then compared.
 | Statistic | Legacy | New | Comparable as |
 | --- | --- | --- | --- |
 | Land share | `elevation > sea_level` | `relief.sea` | share, directly |
-| Relief shape | index in [−1, 1] | metres | (p90 − p50) / (p99 − p50) of land height above sea level, a dimensionless definition |
+| Relief shape | index in [−1, 1] | metres | (p90 − p50) / (p99 − p50) of land height, a dimensionless definition |
 | Temperature | °C | K | mean, p5, p95 in K (legacy + 273.15) |
 | Biomes | `biomes.png` through study 61 § 6 | `surface.biome` | share of the surface per named biome, plus one `unmapped` row (#1042) |
 
-- The relief shape ratio is invariant only under an affine change of
-  scale. Whether the legacy index is affine in metres is checked in the
-  plan's first task; if it is not, the row is printed with that caveat.
+- The relief shape ratio is invariant under any affine change of scale,
+  so it needs neither the sea level nor a unit. The legacy index has no
+  conversion to metres (`legacy-final`: only the hillshade's exaggeration
+  `RELIEF_KM`), so whether it is affine in height is unknown: the row is
+  printed with that caveat. A planet without land has no ratio.
 - Humidity: the legacy writes a signed moisture index, the new engine a
   precipitation flux; they are not the same quantity. It is read through
   the desert and steppe shares of the biomes.
@@ -95,12 +101,16 @@ median, quartiles; then:
   negligible below 0.147, small below 0.33, medium below 0.474, large
   otherwise. The labels are printed, never asserted.
 - **The k-sample Anderson–Darling statistic** (Scholz and Stephens 1987,
-  JASA 82(399) 918–924), with its p-value, sensitive to the whole
-  distribution and not only the median.
+  JASA 82(399) 918–924), midrank version (ties allowed), standardized
+  (`T`), with its p-value interpolated from the paper's Table 2
+  coefficients as SciPy's `anderson_ksamp` does (quadratic fit of
+  `ln(α)` on the critical values), floored at 0.001 and capped at 0.25.
+  It is sensitive to the whole distribution and not only the median.
 
-Both are written in `crates/regression` with tier-1 tests against
-published worked examples (expected values from the sources, not from the
-code).
+Both are written in `crates/regression` (so their unit tests run in tier
+2, in milliseconds). Anderson–Darling is checked on the paper's
+four-laboratory example against SciPy 1.18.1's output; Cliff's δ on a
+case counted by hand from its definition.
 
 ## Build and wiring
 
@@ -121,17 +131,14 @@ code).
 
 ## Left to the builder
 
-- The exact legacy output path under `systems/<id>/bodies/<body>/…` and
-  how the first planet with a surface is chosen on the legacy side
-  (checked by running it once).
-- The worked examples used to test δ and Anderson–Darling.
 - The measured cost of the run, reported in the PR; the seed count may be
   revisited afterwards.
 
 ## Sources
 
 - Scholz, F. W. and Stephens, M. A. (1987). K-Sample Anderson–Darling
-  Tests. JASA 82(399), 918–924.
+  Tests. JASA 82(399), 918–924. Table 2 coefficients as quoted in SciPy
+  1.18.1, `scipy/stats/_morestats.py`, `anderson_ksamp`.
 - Vargha, A. and Delaney, H. D. (2000). A Critique and Improvement of the
   CL Common Language Effect Size Statistics of McGraw and Wong. JEBS
   25(2), 101–132.
