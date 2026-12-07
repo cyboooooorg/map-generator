@@ -116,12 +116,17 @@ pub fn parse_width(text: &str) -> Result<u32, String> {
     Ok(width)
 }
 
-/// Parses `--field`: the shape of a code only; the export refuses a field
-/// the world lacks.
+/// Parses `--field`: a code the world generator can store
+/// ([`world::FIELDS`]), refused before anything is drawn or built; the
+/// export still refuses a field this body's world lacks.
 pub fn parse_field(text: &str) -> Result<FieldId, String> {
-    Code::new(text.to_owned())
-        .map(FieldId)
-        .map_err(|error| format!("{error}"))
+    let code = Code::new(text.to_owned()).map_err(|error| format!("{error}"))?;
+    if !world::FIELDS.contains(&code.as_str()) {
+        return Err(format!(
+            "no world stores the field {text:?}; see --help for the fields"
+        ));
+    }
+    Ok(FieldId(code))
 }
 
 /// What the `world` command prints.
@@ -411,6 +416,17 @@ mod tests {
     use super::*;
 
     const WIDTH: u32 = 64;
+
+    #[test]
+    fn a_field_the_world_never_stores_is_refused_before_the_build() {
+        assert_eq!(
+            parse_field("surface.biome").unwrap().0.as_str(),
+            "surface.biome"
+        );
+        let error = parse_field("relief.slope").unwrap_err();
+        assert!(error.contains("relief.slope"), "{error}");
+        assert!(parse_field("not a code").is_err());
+    }
 
     fn inputs() -> Inputs {
         Inputs {

@@ -119,6 +119,13 @@ pub fn build(
     if let Some((id, field)) = surface::biomes(&world) {
         world.insert(id, field)?;
     }
+    // A few comparisons; tier 2's release builds check it too.
+    assert!(
+        world
+            .fields()
+            .all(|(id, _)| crate::FIELDS.contains(&id.0.as_str())),
+        "a field missing from world::FIELDS"
+    );
     Ok((world, notes))
 }
 
