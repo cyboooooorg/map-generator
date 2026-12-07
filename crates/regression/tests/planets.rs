@@ -384,8 +384,11 @@ fn every_cell_has_the_biome_of_its_layers() {
 /// [`every_land_cell_has_a_material`]. Only the earth-like reference has a
 /// water cycle; before the sublimation (#979) it had 166 ice cells, and
 /// 136 before system engine 27 (#955: the shortwave's O₂, CH₄ and
-/// ozone's lines; re-pinned with the user's approval of 2026-12-06).
-const PINNED_ICE: &[(&str, usize, usize)] = &[("MGS 20230 b (seed 7)", 134, 768)];
+/// ozone's lines; re-pinned with the user's approval of 2026-12-06), and
+/// 134 before system engine 38 (#989 and #727: the shortwave's PIFM
+/// closure under the hemisphere's beams, `CLOUD_ALBEDO` 0.325; re-pinned
+/// with the user's approval of 2026-12-06).
+const PINNED_ICE: &[(&str, usize, usize)] = &[("MGS 20230 b (seed 7)", 128, 768)];
 
 /// The land cells whose material is ice, per reference with a water
 /// cycle, match [`PINNED_ICE`]: a net on the snowpack (its melt and its
@@ -1259,8 +1262,8 @@ fn every_surface_has_a_zonal_climate() {
 /// the way its regime allows and no older than its planet: plates at
 /// their sourced age, an episodic or a heat-pipe regime drawn within
 /// their sourced ranges (`science::surface_age`, #982), a stagnant lid by
-/// its formation, an ice lid or a liquid cycle, the formation at a drawn
-/// share of the planet's age.
+/// its formation or a liquid cycle, the formation at a drawn share of the
+/// planet's age; an ice crust by its ice lid whatever the regime (#560).
 fn every_surface_has_one_terrain_unit() {
     let mut renewals = BTreeSet::new();
     for (_, r, placement, state, _) in planets() {
@@ -1277,6 +1280,12 @@ fn every_surface_has_one_terrain_unit() {
         assert!(age <= planet, "{who}: {age}");
         let renewal = *unit.renewal.value();
         match *surface.regime.value() {
+            // An ice crust renews itself whatever the silicates do (#560).
+            _ if renewal == Renewal::IceLid => {
+                // At most the stagnant share, which the ice lid shortens.
+                let high = STAGNANT_AGE_SHARE[1] * planet;
+                assert!(age <= high, "{who}: {age}");
+            }
             TectonicRegime::Plates => {
                 assert_eq!(renewal, Renewal::Plates, "{who}");
                 assert_eq!(age, PLATES_SURFACE_AGE.0, "{who}");
@@ -1294,7 +1303,7 @@ fn every_surface_has_one_terrain_unit() {
                     let [low, high] = STAGNANT_AGE_SHARE.map(|share| Gyr(share * planet));
                     assert!(within(age, [low, high], planet), "{who}: {age}");
                 }
-                Renewal::IceLid | Renewal::LiquidCycle => {}
+                Renewal::LiquidCycle => {}
                 other => panic!("{who}: a stagnant lid renewed by {other:?}"),
             },
         }

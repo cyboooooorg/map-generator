@@ -22,8 +22,11 @@
 //!   Planck flux out through the Rayleigh depth of the air above it,
 //!   `τ_R(550 nm) (550 nm / λ)⁴` ([`rayleigh_depth_550`],
 //!   [`rayleigh_scale`]), with the transmission of a conservative
-//!   two-stream layer, `1 / (1 + (D/2) τ)` (Meador & Weaver 1980,
-//!   [`super::super::shortwave::layer`] with no absorption). A scattering
+//!   two-stream layer, `1 / (1 + (D/2) τ)` (Meador & Weaver 1980, with
+//!   the longwave's diffusivity `D`: the light it carries is the ground's
+//!   own, diffuse, which the longwave crosses at 1.66; the shortwave's
+//!   layers take PIFM's closure under the star's beams since #989, Wiki
+//!   study 59, and keep this one out of it). A scattering
 //!   air emits nothing. Past 0.2 µm (50 000 cm⁻¹) the light takes the
 //!   bluest band's transmission.
 //!

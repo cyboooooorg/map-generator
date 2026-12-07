@@ -159,11 +159,16 @@ Since engine 21 `state_of` publishes the surface's terrain
 what last renewed it and its age, recorded as
 `planet.terrain.{renewal,age,share}`. A liquid cycle under a stagnant lid
 (air of 0.01 bar or more over water, hydrocarbons or nitrogen) ages it by
-Titan's law; otherwise the regime does: plates at the ocean floor's mean
+Titan's law; then an ice crust, whatever the silicate regime (since
+engine 39, #560), keeps 0.80 to 0.95 of the planet's age
+(`STAGNANT_AGE_SHARE`) shortened by the ice lid's share of its internal
+heat flux; otherwise the regime does: plates at the ocean floor's mean
 64.2 Myr, episodic within Venus's 0.3 to 0.8 Ga, a heat pipe within Io's
-0 to 1 Myr, and a stagnant lid at 0.80 to 0.95 of the planet's age
-(`STAGNANT_AGE_SHARE`), shortened over an ice crust by the ice lid's share
-of its internal heat flux. The crust is ice by the ice world's own test
+0 to 1 Myr, and a stagnant lid at 0.80 to 0.95 of the planet's age. With
+5 % of water or more, a layer of water and ice tens to hundreds of km
+deep covers the silicates, so their plates do not reach the surface; a
+mobile ice shell (Europa) renews it through its heat flux, which the ice
+lid's share already reads. The crust is ice by the ice world's own test
 (`classify::ice_crust`: at least 5 % water and ices, surface water
 of at least 3 km of global equivalent layer,
 `science::classes::ICY_MIN_WATER` and `ICE_CRUST_MIN_LAYER`,
@@ -220,12 +225,13 @@ variant that carries a
 
 - `INPUTS_SCHEMA` versions the shape of the stored `Inputs`. The inputs
   are the only stored truth.
-- `ENGINE_VERSION` (37 since the water's ice sheets lie at the coldest
-  end, #1018; 36 since a CO₂ collapse solves its balances within
-  0.001 K, #1023; each version and why it changed is listed on
-  `ENGINE_VERSION` in `src/lib.rs`) is bumped whenever a timeline or a
-  world could change for the same inputs; it invalidates the caches,
-  which are never migrated.
+- `ENGINE_VERSION` (38 since the shortwave's layers take PIFM's closure
+  and the albedo and the upper column's heating are lit by the sunlit
+  hemisphere's four beams, `CLOUD_ALBEDO` refitted to 0.325, #989 and
+  #727; 37 since the water's ice sheets lie at the coldest end, #1018;
+  each version and why it changed is listed on `ENGINE_VERSION` in
+  `src/lib.rs`) is bumped whenever a timeline or a world could change for
+  the same inputs; it invalidates the caches, which are never migrated.
 
 ## Ports
 

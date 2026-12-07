@@ -365,7 +365,7 @@ surface albedo raised to reproduce Earth.
 
 O₂ enters the infrared only through its pairs and as a broadener; its
 bands and pairs are in the shortwave since #955. `CLOUD_ALBEDO`
-(0.323 since #955) is fitted on Earth's Bond albedo with ozone in, over the
+(0.325 since #989) is fitted on Earth's Bond albedo with ozone in, over the
 climate's own ground (calibration 2 below). See
 [radiative-transfer.md](radiative-transfer.md#where-it-departs-from-the-science).
 
@@ -385,8 +385,9 @@ Ozone takes 10.83 W/m² of the clear-sky light under TSIS-1 and 12.67
 under the table's Sun (study 34's probe, ozone as one absorber above the
 air; 10.25 W/m² under TSIS-1 in the app since #851, which lays it in
 every layer, under the direct beam, and 10.72 under diffuse light, as
-the heating takes it since #852 and as measured after #877, 10.73 on the
-global-mean shape since #878; the clear sky, lit by diffuse light, is 0.1408 under the
+the heating took it from #852 to #989 and as measured after #877, 10.73 on the
+global-mean shape since #878, 11.45 under the hemisphere's four beams
+since #989, as the albedo and the heating take it; the clear sky, lit by diffuse light, was 0.1408 under the
 table's Sun and 0.1416 under TSIS-1, 0.1415 and 0.1417 since #877
 corrected the table's ultraviolet), against Kiehl & Trenberth 1997's 13.9. Why they find more is not known; the candidate differences, none
 verified, are their cross-sections, their geometry (one column and its
@@ -396,8 +397,8 @@ absorbs 0.33 % more, a single pass measured on the table's Sun. With
 albedo of 0.2929. Since #796 the cover takes the ice of the planet's
 energy balance profile and that ground is 0.1448; `CLOUD_ALBEDO` was
 refitted on it for #851 (0.321, which gives 0.29314: calibration 2)
-and for #877 (0.317, which gave 0.29294) and #955 (0.323, which gives
-0.29292),
+and for #877 (0.317, which gave 0.29294), #955 (0.323, which gave
+0.29292) and #989 (0.325, which gives 0.29318),
 and `earth_keeps_its_bond_albedo` holds Earth's Bond albedo within
 0.0015 of 0.293.
 
@@ -501,9 +502,10 @@ O₂'s bands. The order of the radiation studies' pull requests is 33, 35,
   #955: the A, B, γ and 1.27 µm bands and the collision pairs past
   5000 cm⁻¹ are in it ([radiative-transfer.md](radiative-transfer.md#oxygen-methane-and-ozones-lines-in-the-shortwave-955)).
   Ozone's Chappuis band stays in its cross-sections, which hold within
-  1 % (Wiki study 57 § 4b-4c). The light past 5 µm (#988) is not in it,
-  and the diffuse light crosses the layers at a slant of 1.66 where
-  line-by-line codes take 2 (#989).
+  1 % (Wiki study 57 § 4b-4c). The light past 5 µm (#988) is not in it.
+  The layers take PIFM's two-stream closure under the hemisphere's
+  four beams since #989 (they crossed at a diffuse slant of 1.66
+  before).
 - **No background aerosol (a departure, decided 2026-11-25).** Earth's
   aerosols reflect 5.9 W/m² and absorb 4.8 under clear skies (Kim &
   Ramanathan 2008), but no source gives a background aerosol for a
@@ -530,7 +532,7 @@ of O₂ (the app's oxygen airs are `Modern`). Decided with the user on
 2026-11-25. Tests: the column at each grid point of both tables and at
 the Sun (`the_column_follows_rugheimers_and_seguras_ratios`).
 
-### Calibration 2: `CLOUD_ALBEDO` (0.296 to 0.322 to 0.321 to 0.317 to 0.323)
+### Calibration 2: `CLOUD_ALBEDO` (0.296 to 0.322 to 0.321 to 0.317 to 0.323 to 0.325)
 
 The method is unchanged: bisection to three digits on Earth's Bond
 albedo, 0.293 (Stephens et al. 2015, cited in
@@ -561,8 +563,9 @@ climate's ground at 288 K, 0.1448 since #796's ice, the cloud cover
   0.326, which gave 0.29315.
 - On 2026-12-01, with the albedo lit by diffuse light again, the exact
   set-up of a Bond albedo, and only the heating by the beam (the user's
-  choice then; the heating is lit by diffuse light too since #852, its
-  shape by the hemisphere's beams since #954;
+  choice then; the heating was lit by diffuse light too from #852, its
+  shape by the hemisphere's beams from #954, and both by the four beams
+  since #989;
   [radiative-transfer.md](radiative-transfer.md), "The direct
   beam", the light at the top): under 0.326 Earth's Bond albedo rose to
   0.29535. Fit 0.32069, kept 0.321, which gives 0.29314.
@@ -598,6 +601,20 @@ under ice (0.4771 under 0.317): the light bright ice reflects crosses
 the air twice and the new absorbers take part of it, so the test now
 holds 0.476 under ice, its window kept at 0.002 (decided by the user).
 
+Refitted for #989 and #727 (Wiki study 59), by the same inputs, when
+the shortwave's layers took PIFM's closure and the albedo the
+hemisphere's four beams instead of diffuse light (decided by the user
+on 2026-12-06): under 0.323 Earth's Bond albedo fell to 0.29230; 0.324
+gives 0.29274, 0.325 0.29318 and 0.326 0.29362, a fit of 0.3246: kept
+0.325. The co-albedos at 288 K are then 0.7199 ice-free and 0.4805
+under ice: the air takes less of the light bright ice sends back, and
+the test holds 0.480 under ice (decided by the user). The clouds'
+infrared emissivity keeps 0.845 (25.720 W/m², the same ratio, 0.8443);
+`SNOWBALL_WARM_BAR` is not refitted here: the pair barely moves
+(`d` 0.107319 to 0.107233 bar), and its drift from main is #998
+(decided by the user, 2026-12-06). The boil tests' `BOILING_MASS`
+(0.5 Earth masses) was re-checked: its five boil tests pass.
+
 ### Calibration 3: the test window of ozone's clear-sky share (10 to 14 W/m²)
 
 `earths_ozone_takes_its_share_of_the_measured_sun` holds the light the
@@ -609,8 +626,10 @@ global-mean line-by-line value of ozone's shortwave absorption with
 current cross-sections and a measured Sun. Measured: 10.26 W/m² since
 #877's TSIS-1 version 2 under the direct beam (10.25 W/m² since #851
 under version 1), and 10.72 under diffuse light (10.73 on the
-global-mean shape since #878), which the test takes since #852, as the heating does (10.83 before #851, with the ozone above
-the air and a diffuse Sun).
+global-mean shape since #878), which the test took from #852, as the
+heating did (10.83 before #851, with the ozone above the air and a
+diffuse Sun); 11.45 since #989, under the hemisphere's four beams, as
+the albedo and the heating take it.
 
 ### Calibration 4: the layer's temperature (`OZONE_LAYER_K`, 223 K)
 

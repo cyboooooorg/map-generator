@@ -59,20 +59,29 @@ pub const LIQUID_CYCLE_AGE_SHARE: [f64; 2] = [0.2, 1.0];
 ///   [`liquid_cycle_age`] times a share drawn in [`cycle_share`]:
 ///   [`LIQUID_CYCLE_AGE_SHARE`] in thick air, [`STAGNANT_AGE_SHARE`] at
 ///   `ERODING_PRESSURE`, so that the age is continuous with a dry lid's;
+/// - an ice lid over an ice crust, whatever the silicate regime: the
+///   planet's age times a share drawn in [`STAGNANT_AGE_SHARE`], shortened
+///   by [`ice_lid_age_share`] of its internal heat flux;
 /// - the regime's age otherwise: [`PLATES_SURFACE_AGE`], an age drawn in
 ///   [`EPISODIC_SURFACE_AGE`] or in [`HEAT_PIPE_SURFACE_AGE`]; for a
-///   stagnant lid, the planet's age times a share drawn in
-///   [`STAGNANT_AGE_SHARE`], shortened over an ice crust by
-///   [`ice_lid_age_share`] of its internal heat flux;
+///   stagnant lid, its formation at the planet's age times a share drawn
+///   in [`STAGNANT_AGE_SHARE`];
 ///
 /// and no older than the planet. The draw is one uniform number from the
 /// trial seed's `planet/terrain` sub-seed (`planet.terrain.draw`), placed
 /// linearly in the renewal's range, as legacy's `params_for`; plates have
 /// no range.
 ///
-/// A stagnant lid is an ice lid over an ice crust: the ice world's test
-/// (`classify::ice_crust`), which also wants no liquid water at the
-/// surface and a surface under water's melting point.
+/// The ice crust is the ice world's test (`classify::ice_crust`): a bulk
+/// of [`ICY_MIN_WATER`] or more of water under a thick enough layer, no
+/// liquid water at the surface and a surface under water's melting point.
+/// It comes before the regime (#560): 5 % of water or more is a layer of
+/// water and ice about 85 km deep on a Ganymede, 600 km on an Earth, over
+/// the silicates, so mantle plates do not reach the surface. Mobile ice
+/// tectonics, Europa's (Kattenhorn & Prockter 2014, *Nature Geoscience*
+/// 7, 762, doi:10.1038/ngeo2245), is the ice shell's, driven by its heat
+/// flux, which [`ice_lid_age_share`] already reads. A liquid cycle comes
+/// first: Titan's ice crust is renewed by erosion and burial.
 ///
 /// The renewal derives from the nodes its rule read; the age from the
 /// renewal, the planet's age, the draw and the nodes its law read; the
@@ -118,44 +127,46 @@ pub(crate) fn terrain(
         let share = cycle_share(eroding_ramp(*pressure.value()));
         (Renewal::LiquidCycle, Gyr(years.0 * within(share, draw)))
     } else {
-        match regime {
-            TectonicRegime::Plates => (Renewal::Plates, PLATES_SURFACE_AGE),
-            TectonicRegime::Episodic => (Renewal::Episodic, at(EPISODIC_SURFACE_AGE, draw)),
-            TectonicRegime::HeatPipe => (Renewal::HeatPipe, at(HEAT_PIPE_SURFACE_AGE, draw)),
-            _ => {
-                let kept = age.value().0 * within(STAGNANT_AGE_SHARE, draw);
-                let water = bare.drawn.water_fraction;
-                // The oceans as `classify` counts them (its ice world reads
-                // the same `ice_crust`).
-                let oceans = ground.water.inventory.value().0 / OCEAN_MASS.0;
-                let radius = bare.body.bulk().radius;
-                let temperature = climate.global.surface_temperature;
-                from.extend([water.node(), ground.water.inventory.node()]);
-                // The layer and the melting point are read only past the
-                // icy bulk, as `classify` reads the radius.
-                if water.value().get() >= ICY_MIN_WATER {
-                    from.extend([radius.node(), temperature.node()]);
-                }
-                let ice = ice_crust(
-                    water.value().get(),
-                    oceans,
-                    *radius.value(),
-                    liquid,
-                    *temperature.value(),
-                );
-                if ice {
-                    let heat = &bare.heat;
-                    let flux = internal_flux(heat, *radius.value());
-                    age_from.extend([
-                        heat.radiogenic.node(),
-                        heat.tidal.node(),
-                        heat.secular.node(),
-                        radius.node(),
-                    ]);
-                    (Renewal::IceLid, Gyr(kept * ice_lid_age_share(flux).get()))
-                } else {
-                    (Renewal::Formation, Gyr(kept))
-                }
+        let kept = age.value().0 * within(STAGNANT_AGE_SHARE, draw);
+        let water = bare.drawn.water_fraction;
+        // The oceans as `classify` counts them (its ice world reads the
+        // same `ice_crust`).
+        let oceans = ground.water.inventory.value().0 / OCEAN_MASS.0;
+        let radius = bare.body.bulk().radius;
+        let temperature = climate.global.surface_temperature;
+        from.extend([water.node(), ground.water.inventory.node()]);
+        // The layer, the liquid and the melting point are read only past
+        // the icy bulk, as `classify` reads the radius (a stagnant lid's
+        // cycle has read the liquid already).
+        if water.value().get() >= ICY_MIN_WATER {
+            if regime != TectonicRegime::Stagnant {
+                from.push(liquid_node(climate));
+            }
+            from.extend([radius.node(), temperature.node()]);
+        }
+        let ice = ice_crust(
+            water.value().get(),
+            oceans,
+            *radius.value(),
+            liquid,
+            *temperature.value(),
+        );
+        if ice {
+            let heat = &bare.heat;
+            let flux = internal_flux(heat, *radius.value());
+            age_from.extend([
+                heat.radiogenic.node(),
+                heat.tidal.node(),
+                heat.secular.node(),
+                radius.node(),
+            ]);
+            (Renewal::IceLid, Gyr(kept * ice_lid_age_share(flux).get()))
+        } else {
+            match regime {
+                TectonicRegime::Plates => (Renewal::Plates, PLATES_SURFACE_AGE),
+                TectonicRegime::Episodic => (Renewal::Episodic, at(EPISODIC_SURFACE_AGE, draw)),
+                TectonicRegime::HeatPipe => (Renewal::HeatPipe, at(HEAT_PIPE_SURFACE_AGE, draw)),
+                _ => (Renewal::Formation, Gyr(kept)),
             }
         }
     };

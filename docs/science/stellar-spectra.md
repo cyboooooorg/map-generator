@@ -231,8 +231,9 @@ The cloud albedo (`albedo::CLOUD_ALBEDO`) is fitted on Earth's Bond
 albedo under the table's Sun: 0.296 (0.276 under the black body), and
 0.322 since #705 fitted it with ozone over the climate's own ground,
 0.321 since #851 laid the ozone in every layer ([ozone.md](ozone.md),
-"Calibrations"), 0.317 since #877 corrected the ultraviolet, and 0.323
-since #955 added O₂, CH₄ and ozone's lines to the shortwave.
+"Calibrations"), 0.317 since #877 corrected the ultraviolet, 0.323
+since #955 added O₂, CH₄ and ozone's lines to the shortwave, and 0.325
+since #989 closed the layers with PIFM under the hemisphere's beams.
 
 The tests hold the table's Sun against the measured one, TSIS-1 HSRS
 version 2 (Coddington et al. 2021, 2023), binned on the same bands by the
@@ -289,7 +290,8 @@ value; each is fitted on its own measurement, decided by the user on
   tolerances".
 - `CLOUD_ALBEDO`, 0.296 (`albedo.rs`; 0.322 since #705, with ozone, 0.321 since #851,
   0.317 since #877's ultraviolet, which made Earth 0.29471, 0.323 since
-  #955's O₂, CH₄ and ozone lines, which made it 0.29027,
+  #955's O₂, CH₄ and ozone lines, which made it 0.29027, 0.325 since
+  #989's PIFM under the beams, which made it 0.29230,
   see [ozone.md](ozone.md), "Calibrations"): refitted on Earth's Bond
   albedo 0.293 under the table's Sun. The refit was forced: with the black
   body's 0.276 the table's Sun gives Earth 0.2835, outside the 0.0015 of
