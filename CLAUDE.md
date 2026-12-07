@@ -132,7 +132,8 @@ the budgets.
   `guardrails generation-time` against the committed
   `crates/regression/data/generation-time.csv`. An archetype whose
   CPU time, summed over its cases, is past the reference by
-  `GENERATION_TIME_MARGIN` (`mise.toml`, the user's to fix) fails it, on the reference's machine only; unset, it only reports.
+  `GENERATION_TIME_MARGIN` (`mise.toml`, the user's to fix) fails it,
+  on the reference's machine only; unset, it only reports.
   `mise run test:heavy:reference` rewrites the reference, by hand, and
   the pull request says why the times moved.
 
