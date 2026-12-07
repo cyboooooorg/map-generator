@@ -160,7 +160,9 @@ establishing a carbon cycle that regulates climate", though plates remain
   describe it as a *heat-pipe* body and propose that the young Earth cooled
   the same way before plates began.
 - **Europa** may have plates of ice: Kattenhorn & Prockter (2014) report
-  evidence for subduction in its ice shell.
+  evidence for subduction in its ice shell. The generator gives any ice
+  crust an ice lid, whatever its regime, aged by its internal heat (see
+  [How do impact craters form and fade?](impact-craters.md)).
 
 ### What we do not know
 

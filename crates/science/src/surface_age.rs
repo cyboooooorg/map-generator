@@ -49,7 +49,11 @@ pub const HEAT_PIPE_SURFACE_AGE: [Gyr; 2] = [Gyr(0.0), Gyr(0.001)];
 /// of Arizona Press). A rock lid keeps its age (Mars and Mercury, about
 /// 20 mW/m², keep 4 Ga surfaces). These are model ages: the system draws
 /// a lid's share of them (`system::planet::STAGNANT_AGE_SHARE`), as the
-/// legacy's map did.
+/// legacy's map did. Past Europa's flux the law is an extrapolation, kept
+/// on purpose (#1041): the hottest young ice worlds reach 250 to
+/// 350 mW/m² and ages of decades to centuries, under Io's bound
+/// ([`HEAT_PIPE_SURFACE_AGE`]) and craterless; such an age is the law's
+/// arithmetic, not a resurfacing rate (#1046).
 pub const ICE_LID_HALF_FLUX: WattPerSquareMetre = WattPerSquareMetre(0.010);
 
 /// Calibration: the steepness of [`ICE_LID_HALF_FLUX`]'s law, fitted
