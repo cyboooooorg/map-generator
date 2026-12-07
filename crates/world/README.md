@@ -39,7 +39,7 @@ object.
   caller (the CLI, later the server) adds only the cache, the store and
   the export, and stores the notes with the world (the `MGWORLD` codec of
   `adapters`): nothing recomputes them on a cache hit. The surface
-  layers' per-cell pass runs on rayon, same output at any thread count.
+  layers and the plate relief's searches run on rayon, same at any thread count.
 
 ## Fixtures
 

@@ -24,6 +24,7 @@
 use crate::grid::Grid;
 use crate::stats::distance_to;
 use ::noise::{NoiseFn, Perlin};
+use rayon::prelude::*;
 use science::relief::plates::{
     BOUNDARY_WINDOW, Boundary, PLATE_COUNT, PLATE_RMS_SPEED, PLATE_WEIGHT, RELIEF_LEVELS,
     RELIEF_SPEED, SUBPLATE_FREQUENCY, SUBPLATE_WARP, SUBPLATE_WARP_FREQUENCY, arc_weight,
@@ -292,16 +293,27 @@ impl PlateMap {
             let gain = if kind == Boundary::Ridge { 1.0 } else { scale };
             let mut arc = vec![0.0f64; n];
             let mut orogeny = vec![0.0f64; n];
+            // The searches of all levels are independent: run them in
+            // parallel (a subduction's two sides too), collected in level
+            // order, then accumulate in order.
+            // Up to 2 * levels fields of `n` cells are alive at once.
+            let all_fields: Vec<[Option<Vec<f32>>; 2]> = (1..=levels)
+                .into_par_iter()
+                .map(|l| {
+                    if SUBDUCTIONS.contains(&kind) {
+                        let (over, under) = rayon::join(
+                            || distance(kind, Some(true), l),
+                            || distance(kind, Some(false), l),
+                        );
+                        [over, under]
+                    } else {
+                        [distance(kind, None, l), None]
+                    }
+                })
+                .collect();
             for l in 1..=levels {
                 let (lo, hi) = (speed(kind, l - 1), speed(kind, l));
-                let fields = if SUBDUCTIONS.contains(&kind) {
-                    [
-                        distance(kind, Some(true), l),
-                        distance(kind, Some(false), l),
-                    ]
-                } else {
-                    [distance(kind, None, l), None]
-                };
+                let fields = &all_fields[(l - 1) as usize];
                 if fields.iter().all(Option::is_none) {
                     continue;
                 }
@@ -336,7 +348,7 @@ impl PlateMap {
                         // Symmetric kinds: their one field.
                         _ => true,
                     };
-                    let Some(d) = signed(&fields, k, side) else {
+                    let Some(d) = signed(fields, k, side) else {
                         continue;
                     };
                     let d = Metre(d);
