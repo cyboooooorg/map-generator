@@ -1720,7 +1720,9 @@ fn an_asked_snowball_state_imposes_the_draw() {
 }
 
 /// Source: Davies & Davies 2010 (Solid Earth 1, 5), Earth's total surface
-/// heat flow, 47 +/- 2 TW: the window of an asked Earth's internal heat.
+/// heat flow, 47 +/- 2 TW: the window of an asked Earth's internal heat,
+/// whose radiogenic, secular and tidal parts (nil at e = 0) all reach the
+/// surface.
 const EARTH_HEAT_FLOW_TW: (f64, f64) = (45.0, 49.0);
 
 #[test]
