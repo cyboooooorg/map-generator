@@ -147,4 +147,7 @@ use timeline::EngineVersion;
 /// 20 M⊕, read in the giant tables instead of the mini-Neptune's, and a
 /// giant puffier than 0.1 g/cm³ under at least 100 F⊕ once escaped runs
 /// away to its core (Thorngren et al. 2023; #1045, study 62).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(45);
+/// 46: an asked `mini-neptune` is drawn at 5 to 10 M⊕, under the line at
+/// which an enveloped planet is an ice giant, instead of legacy's 5 to 12
+/// (#1047).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(46);

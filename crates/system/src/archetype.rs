@@ -249,11 +249,15 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
         },
     ),
     (
-        // Source: legacy-final archetypes/mini-neptune.toml
+        // Source: legacy-final archetypes/mini-neptune.toml, but for the
+        // mass's upper bound: legacy's 12 M⊕ crossed the class line at
+        // which an enveloped planet is an ice giant, Lopez & Fortney 2014's
+        // ~10 M⊕ (`MINI_NEPTUNE_MAX_MASS`), which legacy did not cross by
+        // its 1 to 5 % envelope pin (issue #1047).
         "mini-neptune",
         ArchetypePlacement {
             band: flux(5.0, 50.0),
-            mass: mass(5.0, 12.0),
+            mass: mass(5.0, crate::planet::MINI_NEPTUNE_MAX_MASS),
             eccentricity: Some((0.0, 0.05)),
             obliquity: None,
             host: host(K2V, None),
@@ -606,6 +610,19 @@ mod tests {
             assert!(placement(&id(name)).is_some(), "{name}");
         }
         assert_eq!(PLACEMENTS.len(), 14);
+    }
+
+    /// Source: Lopez & Fortney 2014 (ApJ 792, 1, arXiv:1311.0329) p. 8:
+    /// "there is a fundamental change in the relationship around ~10
+    /// M_earth", the line from which an enveloped planet is an ice giant.
+    const ICE_GIANT_LINE: f64 = 10.0;
+
+    // Issue #1047: an asked mini-Neptune is drawn under the class line that
+    // makes an enveloped planet an ice giant.
+    #[test]
+    fn a_mini_neptune_is_drawn_under_the_ice_giant_line() {
+        let (_, high) = placement(&id("mini-neptune")).unwrap().mass;
+        assert_eq!(high.0, ICE_GIANT_LINE);
     }
 
     #[test]
