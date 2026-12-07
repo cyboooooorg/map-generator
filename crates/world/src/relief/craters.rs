@@ -461,9 +461,8 @@ impl Profile {
         let d = crater.diameter_km;
         let t = impacts.transition_km;
         let complex = smoothstep(1.0, 1.5, d / t);
-        // Basins follow Williams & Zuber's depths, not Pike's, and keep
-        // `basin_relief` of them, from the protobasins on: fresh complex
-        // craters keep Pike's depths.
+        // Basins follow Williams & Zuber's depths through `with_basins`;
+        // fresh complex craters keep Pike's.
         let (g, crust, shaped) = (impacts.gravity, impacts.crust, impacts.impact_shaped);
         let depth = with_basins(d, t, g, crust, shaped, |t| {
             depth_km(d, t, impacts.complex_depth)

@@ -688,8 +688,10 @@ more are flooded flat at a date of that window and darkened.
   `mars-like`, which has air and keeps its whole noise, loses through its
   shallower basins: 17.4 to 14.5 km (same medians, world-coherence-checker),
   further from Mars's 30 km, which its volcanoes and Tharsis would carry
-  (#422). An icy crust's basins take both the ratio and ice's 0.4
-  (`ICE_COMPLEX_DEPTH`), a product no source checks.
+  (#422). An icy crust's basins take no share for gravity, since
+  Baker et al.'s ratio measures rock (before #1051, an impact-shaped
+  icy crust heavier than the Moon kept $(1.62/g)^{0.5}$ of them, 0.66
+  at Mercury's gravity); they keep ice's 0.4 (`ICE_COMPLEX_DEPTH`).
 - **Basin relief rests on two fits of one abstract.** Baker et al.'s
   (2012) lunar fit is loose ($R^2$ = 0.37, an exponent of 0.44 ± 0.48),
   and they do not say which cause sets Mercury's shallower basins:
