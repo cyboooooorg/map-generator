@@ -668,8 +668,8 @@ fn titan_keeps_its_methane() {
     // the supply overtakes the destruction, so the photolysis leaves a
     // stock over the methane seen in Titan's air and seas, yet less than
     // it was given (legacy's "outgassed" is the air past the shoreline,
-    // the photolysis's input). Nothing measured bounds it from above:
-    // the chain's 2.11 bar is about 37 times the methane seen (#692).
+    // the photolysis's input). Nothing measured bounds it from above
+    // (#692).
     let mut titan = planet(&TITAN);
     let a = titan.air().0;
     let ch4 = &a.partial[&Gas::Ch4];
