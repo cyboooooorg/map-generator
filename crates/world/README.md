@@ -36,9 +36,9 @@ object.
   `.temperature-out-of-range`, `.no-water-cycle`, `.precipitation-clamped`,
   then `world.surface.no-plants`, `.no-outlet`), in that order. `FIELDS`
   lists every code it can store, for a caller to refuse others early. A
-  caller (the CLI, later the server) adds the cache, the store and the
-  export, and stores the notes with the world (the `MGWORLD` codec of
-  `adapters`), so nothing recomputes them on a cache hit. The surface
+  caller (the CLI, later the server) adds only the cache, the store and
+  the export, and stores the notes with the world (the `MGWORLD` codec of
+  `adapters`): nothing recomputes them on a cache hit. The surface
   layers' per-cell pass runs on rayon, same output at any thread count.
 
 ## Fixtures
