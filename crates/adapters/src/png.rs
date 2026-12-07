@@ -293,7 +293,9 @@ impl Ramp {
     }
 
     /// The named biomes, one colour per code of `surface.biome` in the
-    /// order of `Biome::ALL`, drawn in `style`. Display choices, no source.
+    /// order of `Biome::ALL`, drawn in `style`. Display choices: the realistic
+    /// style after the legacy's satellite-based colours, the schematic one
+    /// for contrast.
     pub fn biome(style: BiomeStyle) -> Ramp {
         let colours = match style {
             // Flat colours of the ground from orbit, without light: the
@@ -304,53 +306,53 @@ impl Ramp {
             // darkest radar and near-infrared surfaces (Stofan et al.
             // 2007). Two biomes may look alike, as they do from orbit.
             BiomeStyle::Realistic => [
-                [166, 128, 88], // none
-                [18, 48, 86],   // ocean
-                [200, 214, 226],
-                [22, 17, 12],
-                [40, 48, 60], // nitrogen sea: clear, dark like water
-                [196, 52, 12],
-                [232, 238, 244],
+                [166, 128, 88],  // none
+                [18, 48, 86],    // ocean
+                [200, 214, 226], // sea ice
+                [22, 17, 12],    // hydrocarbon sea
+                [40, 48, 60],    // nitrogen sea: clear, dark like water
+                [196, 52, 12],   // lava sea
+                [232, 238, 244], // ice sheet
                 [222, 190, 178], // salt flat: a playa's pale pink, not ice (#996)
                 [58, 52, 48],    // lava flows: cooled basalt
-                [128, 118, 104],
-                [212, 184, 138],
-                [138, 116, 88],
-                [30, 58, 28],
-                [150, 132, 80],
-                [122, 124, 72],
-                [106, 104, 62],
-                [48, 72, 34],
-                [52, 74, 38],
-                [42, 62, 32],
-                [38, 56, 36],
-                [118, 112, 88],
+                [128, 118, 104], // regolith plain
+                [212, 184, 138], // desert
+                [138, 116, 88],  // bare ground
+                [30, 58, 28],    // tropical rainforest
+                [150, 132, 80],  // savanna
+                [122, 124, 72],  // steppe
+                [106, 104, 62],  // mediterranean scrub
+                [48, 72, 34],    // subtropical forest
+                [52, 74, 38],    // oceanic forest
+                [42, 62, 32],    // continental forest
+                [38, 56, 36],    // taiga
+                [118, 112, 88],  // tundra
             ],
             // Colours for telling the biomes apart, every two at least 80
             // apart in RGB (#1083): blues for water and ice, greens for
             // forests, yellows and browns for open and bare ground.
             BiomeStyle::Schematic => [
-                [255, 0, 255],
-                [30, 60, 180],
-                [180, 210, 255],
-                [135, 30, 0],
-                [105, 225, 195],
-                [255, 75, 0],
-                [255, 255, 255],
-                [240, 120, 180],
-                [60, 15, 30],
-                [135, 165, 120],
-                [240, 210, 120],
-                [180, 75, 60],
-                [0, 105, 0],
-                [195, 165, 60],
-                [180, 255, 165],
-                [120, 135, 45],
-                [45, 180, 30],
-                [60, 225, 120],
-                [30, 150, 105],
-                [15, 75, 75],
-                [165, 150, 195],
+                [255, 0, 255],   // none
+                [30, 60, 180],   // ocean
+                [180, 210, 255], // sea ice
+                [135, 30, 0],    // hydrocarbon sea
+                [105, 225, 195], // nitrogen sea
+                [255, 75, 0],    // lava sea
+                [255, 255, 255], // ice sheet
+                [240, 120, 180], // salt flat
+                [60, 15, 30],    // lava flows
+                [135, 165, 120], // regolith plain
+                [240, 210, 120], // desert
+                [180, 75, 60],   // bare ground
+                [0, 105, 0],     // tropical rainforest
+                [195, 165, 60],  // savanna
+                [180, 255, 165], // steppe
+                [120, 135, 45],  // mediterranean scrub
+                [45, 180, 30],   // subtropical forest
+                [60, 225, 120],  // oceanic forest
+                [30, 150, 105],  // continental forest
+                [15, 75, 75],    // taiga
+                [165, 150, 195], // tundra
             ],
         };
         Ramp::new(
