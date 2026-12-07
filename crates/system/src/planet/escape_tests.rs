@@ -8,12 +8,13 @@ use super::enveloped::Body;
 use super::escape::{Escaped, escaped};
 use super::interior::interior;
 use super::tests::{
-    EARTH_CORE_MASS_FRACTION, EARTH_WATER_FRACTION, derived_from, jupiter_at, trial, with_fluence,
+    EARTH_CORE_MASS_FRACTION, EARTH_WATER_FRACTION, JUPITER, derived_from, jupiter_at, leaf, trial,
+    with_fluence,
 };
 use crate::Trial;
-use science::escape::MIN_ENVELOPE;
+use science::escape::{MIN_ENVELOPE, RUNAWAY_DENSITY};
 use science::giants::GAS_GIANT_MIN_MASS;
-use science::units::EarthMass;
+use science::units::{EarthMass, Gyr, Kilogram};
 use timeline::{Code, Trace};
 
 /// Source: the mini-Neptune of the legacy tests, 5 M_E with 1 % of its
@@ -236,4 +237,95 @@ fn a_wisp_of_envelope_is_dropped_without_xuv() {
     );
     let from = derived_from(&trace, left.trial.mass.node());
     assert!(from.contains(&dark.mass.node()) && from.contains(&drawn.envelope_fraction.node()));
+}
+
+/// Source: issue #1045, the giant of seed 11's asked hot Neptune system
+/// once escaped (traced on main 2face021),
+/// 18.33 M⊕ with 8.59 M⊕ of heavy elements, its envelope `1 - Mz/M`.
+const ESCAPED_GIANT: (f64, f64) = (18.33, 8.59);
+
+/// Source: issue #1045, seed 7's asked hot Neptune as drawn (traced on
+/// main 2face021),
+/// 22.03 M⊕ with 6.22 M⊕ of heavy elements.
+const PUFFY_GIANT: (f64, f64) = (22.03, 6.22);
+
+/// Definition: an orbit of 0.026 au, `1 / 0.026²` ≈ 1 480 times Earth's
+/// flux, near the 1 472 F⊕ seed 7's hot Neptune receives (issue #1045).
+const HOT_NEPTUNE_AU: f64 = 0.026;
+
+/// Definition: an orbit of 0.07 au, about 200 times Earth's flux, inside
+/// the orbits of Thorngren et al. 2023 (0.03 to 0.1 au).
+const RUNAWAY_AU: f64 = 0.07;
+
+/// Definition: an orbit of 0.2 au, 25 times Earth's flux, beyond the
+/// orbits of Thorngren et al. 2023 (`science::escape::RUNAWAY_MIN_FLUX`).
+const BEYOND_RUNAWAY_AU: f64 = 0.2;
+
+/// Definition: a young age, 0.5 Gyr, at which [`PUFFY_GIANT`] is read in
+/// the Fortney et al. 2007 tables well under 0.1 g/cm³ (about 0.07), while
+/// the escape alone leaves it most of its envelope.
+const YOUNG_GYR: f64 = 0.5;
+
+/// A giant of `(mass, heavy)` M⊕ at `au`, aged `age` Gyr.
+fn giant_at(trace: &mut Trace, (mass, heavy): (f64, f64), au: f64, age: f64) -> (Trial, Drawn) {
+    let mut t = trial(trace, 1, mass, au, 0.0);
+    t.age = leaf(trace, "test.age", Gyr(age));
+    let drawn = Drawn::fixed(
+        &t,
+        trace,
+        EARTH_CORE_MASS_FRACTION,
+        EARTH_WATER_FRACTION,
+        0.0,
+        None,
+        1.0 - heavy / mass,
+        Some(EarthMass(heavy)),
+        None,
+    );
+    (t, drawn)
+}
+
+// Issue #1045: a giant that the escape brings under 20 M⊕ keeps its
+// structure, read in the giant tables, not the mini-Neptune's.
+#[test]
+fn a_giant_under_the_giant_mass_stays_a_giant() {
+    let mut trace = Trace::new();
+    let (_, _, age, _) = JUPITER;
+    let (t, drawn) = giant_at(&mut trace, ESCAPED_GIANT, HOT_NEPTUNE_AU, age);
+    assert!(t.mass.value().0 < GAS_GIANT_MIN_MASS.0);
+    let body = interior(&t, &drawn, &mut trace).unwrap();
+    assert!(matches!(body, Body::Giant(_)), "{body:?}");
+}
+
+// Issue #1045: a close giant puffier than 0.1 g/cm³ once escaped runs
+// away to its core (Thorngren et al. 2023), though the escape alone would
+// leave it most of its envelope.
+#[test]
+fn a_puffy_close_giant_runs_away_to_its_core() {
+    let mut trace = Trace::new();
+    let (t, drawn) = giant_at(&mut trace, PUFFY_GIANT, RUNAWAY_AU, YOUNG_GYR);
+    let body = interior(&t, &drawn, &mut trace).unwrap();
+    // The fixture: puffier than the edge before any loss, and the escape
+    // alone takes under half the envelope.
+    assert!(body.bulk().mean_density.value().0 < RUNAWAY_DENSITY.0);
+    let left = escaped(&t, &drawn, body, &mut trace).unwrap();
+    let envelope = Kilogram::from(*t.mass.value()).0 * drawn.envelope_fraction.value().get();
+    assert!(left.lost.unwrap().value().0 < 0.5 * envelope);
+    assert_eq!(left.drawn.envelope_fraction.value().get(), 0.0);
+    let heavy = drawn.heavy_mass.unwrap().value().0;
+    assert!((left.trial.mass.value().0 / heavy - 1.0).abs() < ROUNDING);
+    assert!(!matches!(left.body, Body::Giant(_)), "{:?}", left.body);
+    let from = derived_from(&trace, left.trial.mass.node());
+    assert!(
+        from.iter()
+            .any(|&n| trace.node(n).unwrap().code == Code::of(codes::ENVELOPE_RUNAWAY))
+    );
+}
+
+#[test]
+fn a_puffy_giant_beyond_the_papers_orbits_keeps_its_envelope() {
+    let mut trace = Trace::new();
+    let (t, drawn) = giant_at(&mut trace, PUFFY_GIANT, BEYOND_RUNAWAY_AU, YOUNG_GYR);
+    let body = interior(&t, &drawn, &mut trace).unwrap();
+    let left = escaped(&t, &drawn, body, &mut trace).unwrap();
+    assert!(matches!(left.body, Body::Giant(_)), "{:?}", left.body);
 }

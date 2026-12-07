@@ -632,9 +632,11 @@ The code is `science::envelope` (the law, over the tables of
 `crates/science/data/`, and Lammer et al. 2014's envelope bounds,
 `LAMMER_2014` and `lammer_bounds`), `system::planet::envelope` (the
 draw) and `system::planet::enveloped` (the layers). A
-planet with an envelope below 20 $M_\oplus$ is a rocky or icy core under
-a hydrogen-helium layer, and its radius is the core's plus the layer's
-thickness:
+planet drawn with an envelope below 20 $M_\oplus$ is a rocky or icy core
+under a hydrogen-helium layer, and its radius is the core's plus the
+layer's thickness (a giant the escape brings below 20 $M_\oplus$ stays a
+giant, see "Giants that run away" in
+[planet-atmospheres](planet-atmospheres.md#envelope-escape)):
 
 - **The core** holds $(1 - f)\,M$, with its water a share of that mass,
   and is built by the structure of the sections above, integrated at
@@ -702,8 +704,9 @@ Sect. 4). The radius is continuous at 1 $M_\oplus$: 1.7799 to
 The code is `science::giants` (the table, and Thorngren et al. 2016's
 heavy-element fit, `heavy_mass_fit`), `science::hydrogen` (the
 boundary), `system::planet::envelope` (the heavy-element draw) and
-`system::planet::enveloped` (the layers). From 20 $M_\oplus$
-a planet is a giant (the lower edge of the Thorngren et al. 2016 sample,
+`system::planet::enveloped` (the layers). A planet drawn from
+20 $M_\oplus$ is a giant, and stays one if the escape brings it lower
+(study 62) (the lower edge of the Thorngren et al. 2016 sample,
 not a physical threshold: the earlier model's 30 $M_\oplus$ has no
 source).
 
@@ -1480,7 +1483,7 @@ draw their hot Jupiters within the same `HOT_GIANT_MAX_PERIOD`.
 
 | Class | Rule | Source of the threshold |
 | --- | --- | --- |
-| Giant: gas giant | a `Body::Giant`: 20 $M_\oplus$ or more, with an envelope | Thorngren et al. 2016's sample bound (`GAS_GIANT_MIN_MASS`, the user's decision of 2026-11-21) |
+| Giant: gas giant | a `Body::Giant`: drawn at 20 $M_\oplus$ or more, with an envelope (it stays one when the escape brings it lower, study 62) | Thorngren et al. 2016's sample bound (`GAS_GIANT_MIN_MASS`, the user's decision of 2026-11-21) |
 | Giant: hot Jupiter | a gas giant with a period of 10 days or less | Wright et al. 2012, § 3: "P < 10 d" |
 | Giant: ice giant | a `Body::MiniNeptune` drawn at 10 $M_\oplus$ or more (the trial's mass, see below) | Lopez & Fortney 2014 p. 8 (`MINI_NEPTUNE_MAX_MASS`) |
 | Giant: hot Neptune | an ice giant with a period of 10 days or less (the sparse "Neptune desert") | Wright et al. 2012; Mazeh, Holczer & Faigler 2016 put the desert "below ~5–10 d" |
@@ -1808,11 +1811,15 @@ pull request add these:
   envelope reads the 1 $M_\oplus$ row (see the calibration above), and an
   envelope under $10^{-4}$ is scaled down linearly. The draw reaches both
   (under 1 $M_\oplus$ for the mass, under 3 for the share).
-- **A planet under 20 $M_\oplus$ with more than 20 % gas is refused**,
-  with a typed error, and `science::envelope` refuses a mass over 20
-  $M_\oplus$. No table covers 12 to 28 $M_\oplus$ with 20 to
-  60 % gas (study, Sect. 4): the draw does not go there, and the model
-  does not fill the gap with a fit. A third route, an integrated
+- **A mini-Neptune under 20 $M_\oplus$ with more than 20 % gas is
+  refused**, with a typed error, and `science::envelope` refuses a mass
+  over 20 $M_\oplus$. No mini-Neptune table covers 12 to 28 $M_\oplus$
+  with 20 to 60 % gas (study, Sect. 4): the draw does not go there, and
+  the model does not fill the gap with a fit. A giant the escape brings
+  there is read in the giant tables of Fortney et al. (2007), whose model
+  files hold rows from 10 $M_\oplus$ without a core and 12.92
+  $M_\oplus$ with a 10 $M_\oplus$ core; one outside those rows is
+  refused by them (study 62). A third route, an integrated
   structure, is issue #621.
 - **Two radius levels.** A mini-Neptune's radius is at 20 mbar (Lopez &
   Fortney), a giant's at 1 bar (Fortney et al.), about nine scale heights

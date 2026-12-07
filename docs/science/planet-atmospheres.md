@@ -103,8 +103,8 @@ L_HE / (4 π a² G M)` is the same law, integrated here over the fluence). The
 efficiency really falls for deep potential wells (their eq. 31, `η = 0.1 (v_esc
 / 15 km/s)^-2`, which their own footnote says is "only suitable in a narrow
 range of parameter space"); the
-model ignores that, since a giant loses next to nothing at `η = 0.1`
-already. `energy_limited_loss_kg` gives `ΔM`; the water loss of the next
+model ignores that: a dense giant loses next to nothing at `η = 0.1`
+already, and a puffy one runs away whatever the efficiency (below). `energy_limited_loss_kg` gives `ΔM`; the water loss of the next
 section reuses it.
 
 The rewrite ports the law to `science::escape::energy_limited_loss`
@@ -125,6 +125,40 @@ that keep one near 1 %, with no threshold under which it counts as gone, and no
 other paper read gives one ([study
 21](https://github.com/cyboooooorg/map-generator/wiki/21-escape-outgassing-audit)).
 The radius is the one before the loss, an upper bound.
+
+**Giants that run away (study 62).** A giant keeps its structure through
+the escape: one the escape brings under 20 M⊕ is still read in the giant
+tables at its kept mass and heavy-element mass, not in the
+mini-Neptune's, which stop at an envelope of 0.20 (issue #1045). A close
+giant puffier than 0.1 g/cm³ loses its whole envelope: "planets puffier
+than ∼ 0.1 g cm−3 experience a runaway mass loss caused by adiabatic
+radius expansion as the gas layer is stripped away" (Thorngren, Lee &
+Lopez 2023, abstract; their Fig. 3: "Runaway mass loss rapidly strips
+low-density planets down to their cores"). The edge holds "Even at a low
+η=0.01" (§ 3.1), so it does not hang on `η`. Kurokawa & Nakamoto 2014
+find the same split: "heavier planets remain as hot Jupiters, while
+smaller planets completely evaporate leaving naked core". The test reads
+the kept mass at the radius before the loss, the escape's own upper
+bound, and is made only when the floor above has not already dropped the
+envelope (`science::escape::runs_away`, `RUNAWAY_DENSITY`). It applies
+from 100 F⊕, the flux at 0.1 AU round the Sun, the farthest of
+Thorngren et al.'s orbits (0.03 to 0.1 AU round stars of 0.8 to
+1.2 M☉, `RUNAWAY_MIN_FLUX`); closer in, where the paper models nothing
+inside 0.03 AU, the test still applies, the paper finding "Short-period,
+low-density planets are particularly susceptible to runaway mass loss"
+(the user's decision of 2026-12-07). Without the bound, a far, young
+giant read at a few hundredths of a g/cm³ would be stripped by a loss of
+a few grams. Owen & Lai 2018 disagree: with lower loss rates, "catastrophic
+run-away mass-loss does not happen for close-in hot Jupiters" (§ 3.1),
+and planets "with X > 1 and a core mass of 10 M⊕" (over 20 M⊕) resist
+photoevaporation; but their lower-mass models "ignore any possible
+additional radius inflation mechanism", which "could increase their
+radii ... making photoevaporation more effective" (§ 2), while Thorngren
+et al. model that inflation. The rule follows Thorngren et al. The single step is a known
+departure: both papers integrate the mass, the radius and the entropy
+together, the radius growing as the mass falls; no source gives the
+error of a single step
+([study 62](https://github.com/cyboooooorg/map-generator/wiki/62-giants-below-the-giant-mass)).
 `planet_model` then derives the interior again from what is left, and
 records `xuv_fluence` and `envelope_lost`, the share of the initial
 envelope lost. Nothing is tuned to the radius valley's position; the
@@ -6128,6 +6162,8 @@ another paper, from memory) is said where it is used.
 - Krissansen-Totton, Fortney and Nimmo 2021, *Planet. Sci. J.* 2, 216,
   doi:10.3847/PSJ/ac2580, the argon degassing law of their Appendix A.3
   (read, open access).
+- Kurokawa and Nakamoto 2014, *ApJ* 783, 54, arXiv:1401.2511, runaway
+  escape of close giants with small cores (read).
 - Lacis and Oinas 1991, *J. Geophys. Res.* 96, 9027,
   doi:10.1029/90JD01945, the random overlap of the g-points.
 - Lacis et al. 2010, doi:10.1126/science.1190653.
@@ -6335,6 +6371,9 @@ another paper, from memory) is said where it is used.
   2010 quote it).
 - Owen and Schlichting 2024, *MNRAS*, arXiv:2308.00020, photoevaporation
   against core-powered loss (§ 1 to 4 read).
+- Owen and Lai 2018, *MNRAS*, doi:10.1093/mnras/sty1760,
+  arXiv:1807.00012, no runaway for close giants at their lower loss
+  rates, without radius inflation in their lower-mass models (read).
 - Owen and Wu 2016, *ApJ* 817, 107, doi:10.3847/0004-637X/817/2/107,
   arXiv:1506.02049, the boil-off (read).
 - Owen and Wu 2017, doi:10.3847/1538-4357/aa890a, eq. 19.
@@ -6456,6 +6495,9 @@ another paper, from memory) is said where it is used.
 - Tegler et al. 2019, arXiv:1905.13250, nitrogen's alpha-beta
   transition as Scott 1976 gives it (read).
 - Thomas et al. 2004, *Jupiter*, ch. 23, Io's plasma loss.
+- Thorngren, Lee and Lopez 2023, "Removal of Hot Saturns in Mass-Radius
+  Plane by Runaway Mass Loss", arXiv:2211.11770v2, the 0.1 g/cm³ edge of
+  the runaway and its orbits (read).
 - Tikoo et al. 2017, the lunar dynamo.
 - Tobie, Gautier and Hersant 2012, *ApJ* 752, 125,
   doi:10.1088/0004-637X/752/2/125.

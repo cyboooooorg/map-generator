@@ -143,4 +143,8 @@ use timeline::EngineVersion;
 /// `earth-like` and `ocean-world` keep their temperate state (#695).
 /// 44: an asked `earth-like` sets Earth's radiogenic abundance, 0 dex,
 /// in place of the draw (#695).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(44);
+/// 45: a giant keeps its structure when the escape brings it under
+/// 20 M⊕, read in the giant tables instead of the mini-Neptune's, and a
+/// giant puffier than 0.1 g/cm³ under at least 100 F⊕ once escaped runs
+/// away to its core (Thorngren et al. 2023; #1045, study 62).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(45);
