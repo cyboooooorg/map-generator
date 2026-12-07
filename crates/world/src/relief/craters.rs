@@ -10,12 +10,12 @@
 
 use crate::grid::Grid;
 use science::craters::{
-    AIRLESS, Crust, ICE_COMPLEX_DEPTH, age_at, air_screen, air_survival, basin_relief, basin_share,
-    crater_density, crust, depth_km, rim_km, ring_share, saturated_octave, size_share, smoothstep,
-    transition_km,
+    AIRLESS, Crust, ICE_COMPLEX_DEPTH, age_at, air_screen, air_survival, crater_density, crust,
+    depth_km, rim_km, ring_share, saturated_octave, size_share, smoothstep, transition_km,
+    with_basins,
 };
 use science::habitable::OCEAN_MASS;
-use science::units::{Bar, Fraction, Gyr, Metre};
+use science::units::{Bar, Fraction, Gyr, Metre, MetrePerSecondSquared};
 use std::f64::consts::{FRAC_PI_2, PI};
 use timeline::{PlanetState, Renewal, Seed, TectonicRegime};
 
@@ -65,10 +65,13 @@ pub struct Impacts {
     pub crater_scale: f64,
     /// Simple-to-complex transition, km.
     pub transition_km: f64,
+    /// What the crust is made of, as its craters feel it.
+    pub crust: Crust,
     /// Complex depth against rock's (less on ice).
     pub complex_depth: f64,
-    /// Share of their relief basins keep against the Moon's.
-    pub basin_relief: f64,
+    /// Surface gravity, which sets the relief basins keep against the
+    /// Moon's ([`with_basins`]).
+    pub gravity: MetrePerSecondSquared,
     /// Smallest crater the air lets through, km.
     pub air_km: f64,
     /// Whether impacts shape the body's relief: airless, with a stagnant
@@ -101,7 +104,6 @@ impl Impacts {
         } else {
             1.0
         };
-        let basin_relief = basin_relief(gravity, shaped);
         Some(Impacts {
             radius_km: Metre::from(*state.bulk.radius.value()).0 / 1000.0,
             units: units
@@ -111,8 +113,9 @@ impl Impacts {
             flux: surface.impacts.flux.value().0,
             crater_scale: surface.impacts.crater_scale.value().0,
             transition_km: transition_km(crust, gravity),
+            crust,
             complex_depth,
-            basin_relief,
+            gravity,
             air_km: air_screen(pressure, gravity),
             impact_shaped: shaped,
         })
@@ -458,18 +461,19 @@ impl Profile {
         let d = crater.diameter_km;
         let t = impacts.transition_km;
         let complex = smoothstep(1.0, 1.5, d / t);
-        let depth = depth_km(d, t, impacts.complex_depth);
-        let full_rim = rim_km(d, t);
+        // Basins follow Williams & Zuber's depths through `with_basins`;
+        // fresh complex craters keep Pike's.
+        let (g, crust, shaped) = (impacts.gravity, impacts.crust, impacts.impact_shaped);
+        let depth = with_basins(d, t, g, crust, shaped, |t| {
+            depth_km(d, t, impacts.complex_depth)
+        });
+        let full_rim = with_basins(d, t, g, crust, shaped, |t| rim_km(d, t));
         // A rim a cell or two wide is sampled, not drawn: it grows from
         // nothing at the smallest crater drawn to its height at three
         // times that. The floor stays where it was.
         let rim = full_rim * smoothstep(MIN_CELLS, 3.0 * MIN_CELLS, 2.0 / cell.max(1e-9));
         let complexity = ((d / t).log2() / 4.0).clamp(0.0, 1.0);
         let ring = ring_share(d, t);
-        // Basins follow Williams & Zuber's depths, not Pike's, and keep
-        // `basin_relief` of them, from the protobasins on: fresh complex
-        // craters keep Pike's depths.
-        let metres = 1000.0 * basin_share(d, t) * (1.0 + ring * (impacts.basin_relief - 1.0));
         let mut rng = Rng(crater.shape);
         let mut harmonics = || {
             [(); 4].map(|_| {
@@ -478,11 +482,11 @@ impl Profile {
             })
         };
         Profile {
-            depth: (depth - (full_rim - rim)) * metres,
-            rim: rim * metres,
+            depth: (depth - (full_rim - rim)) * 1000.0,
+            rim: rim * 1000.0,
             floor: complex * (FLOOR_RADIUS.0 + (FLOOR_RADIUS.1 - FLOOR_RADIUS.0) * complexity),
-            peak: complex * (1.0 - ring) * PEAK_HEIGHT * depth * metres,
-            ring: complex * ring * RING_HEIGHT * depth * metres,
+            peak: complex * (1.0 - ring) * PEAK_HEIGHT * depth * 1000.0,
+            ring: complex * ring * RING_HEIGHT * depth * 1000.0,
             outline: harmonics(),
             lobes: harmonics(),
         }

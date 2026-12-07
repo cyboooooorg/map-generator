@@ -3,7 +3,8 @@
 
 use super::*;
 use crate::fixtures::relief_body;
-use science::craters::MOON_TRANSITION_KM;
+use science::constants::MOON_SURFACE_GRAVITY;
+use science::craters::{MERCURY_GRAVITY, MOON_TRANSITION_KM};
 use science::units::MetrePerSecondSquared;
 use timeline::Trace;
 use timeline::fixtures::{earth_like_fixture, leaf};
@@ -20,8 +21,9 @@ fn moon(age: f64) -> Impacts {
         flux: 1.0,
         crater_scale: 1.0,
         transition_km: MOON_TRANSITION_KM,
+        crust: Crust::DryRock,
         complex_depth: 1.0,
-        basin_relief: 1.0,
+        gravity: MOON_SURFACE_GRAVITY,
         air_km: 0.0,
         impact_shaped: true,
     }
@@ -40,11 +42,12 @@ fn crater(diameter_km: f64, shape: u64) -> Crater {
     }
 }
 
-/// A profile on an infinitely fine grid, with the basins' share `share`.
-fn profile(diameter_km: f64, transition: f64, share: f64) -> Profile {
+/// A profile on an infinitely fine grid, on an impact-shaped body under
+/// gravity `gravity`.
+fn profile(diameter_km: f64, transition: f64, gravity: MetrePerSecondSquared) -> Profile {
     let impacts = Impacts {
         transition_km: transition,
-        basin_relief: share,
+        gravity,
         ..moon(4.0)
     };
     Profile::shaped(&crater(diameter_km, 3), &impacts, 0.0)
@@ -148,7 +151,7 @@ fn cube_cells_cover_the_sphere() {
 fn a_fresh_crater_has_a_cavity_a_rim_and_ejecta() {
     // On the Moon a 10 km crater is a simple bowl, 2 km deep under a rim
     // of 0.36 km.
-    let p = profile(10.0, MOON_TRANSITION_KM, 1.0);
+    let p = profile(10.0, MOON_TRANSITION_KM, MOON_SURFACE_GRAVITY);
     let at = |r: f64| p.blend(r, (1.0, 0.0), 0.0, 0.0);
     assert!((at(0.0) - (360.0 - 2000.0)).abs() < 1.0, "{}", at(0.0));
     let rim = at(1.0);
@@ -161,7 +164,7 @@ fn a_fresh_crater_has_a_cavity_a_rim_and_ejecta() {
 fn a_small_craters_rim_does_not_alias() {
     // The highest cell of the rim must not depend on where the cells
     // fall by more than a third of the rim at any resolution.
-    let full = profile(10.0, MOON_TRANSITION_KM, 1.0).rim;
+    let full = profile(10.0, MOON_TRANSITION_KM, MOON_SURFACE_GRAVITY).rim;
     for cells in [4.0, 6.0, 8.0, 12.0] {
         let p = Profile::shaped(&crater(10.0, 0), &moon(4.0), 2.0 / cells);
         let crest = |offset: f64| {
@@ -185,36 +188,49 @@ fn a_small_craters_rim_does_not_alias() {
 #[test]
 fn large_craters_have_flat_floors_and_peaks() {
     let t = MOON_TRANSITION_KM;
-    let complex = profile(50.0, t, 1.0);
+    let complex = profile(50.0, t, MOON_SURFACE_GRAVITY);
     assert!(complex.floor > 0.25 && complex.peak > 0.0 && complex.ring == 0.0);
     assert!(complex.depth < 0.5 * 0.2 * 50_000.0);
     // Pike: a 100 km lunar crater is about 4.2 km deep.
-    assert!((profile(100.0, t, 1.0).depth - 4200.0).abs() < 100.0);
+    assert!((profile(100.0, t, MOON_SURFACE_GRAVITY).depth - 4200.0).abs() < 100.0);
     // No ring below the protobasins (137 km), a ring and a peak in
     // between, a peak ring alone from 207 km (Baker et al. 2011).
-    assert_eq!(profile(130.0, t, 1.0).ring, 0.0);
-    let proto = profile(160.0, t, 1.0);
+    assert_eq!(profile(130.0, t, MOON_SURFACE_GRAVITY).ring, 0.0);
+    let proto = profile(160.0, t, MOON_SURFACE_GRAVITY);
     assert!(proto.ring > 0.0 && proto.peak > 0.0);
-    let basin = profile(210.0, t, 1.0);
+    let basin = profile(210.0, t, MOON_SURFACE_GRAVITY);
     assert!(basin.ring > 0.0 && basin.peak == 0.0);
     // A lower transition turns an 8 km crater complex.
-    assert_eq!(profile(8.0, t, 1.0).floor, 0.0);
-    assert!(profile(8.0, 4.0, 1.0).floor > 0.0);
+    assert_eq!(profile(8.0, t, MOON_SURFACE_GRAVITY).floor, 0.0);
+    assert!(profile(8.0, 4.0, MOON_SURFACE_GRAVITY).floor > 0.0);
 }
 
 #[test]
 fn basins_keep_their_share_of_relief_and_craters_their_depth() {
     let t = MOON_TRANSITION_KM;
-    assert_eq!(profile(100.0, t, 0.5).depth, profile(100.0, t, 1.0).depth);
-    assert_eq!(profile(100.0, t, 0.5).rim, profile(100.0, t, 1.0).rim);
-    let (half, whole) = (profile(400.0, t, 0.5), profile(400.0, t, 1.0));
+    let (mercury, moon) = (MERCURY_GRAVITY, MOON_SURFACE_GRAVITY);
+    // Below the protobasins, Pike's depth and rim whatever the gravity.
+    assert_eq!(
+        profile(100.0, t, mercury).depth,
+        profile(100.0, t, moon).depth
+    );
+    assert_eq!(profile(100.0, t, mercury).rim, profile(100.0, t, moon).rim);
+    // A 210 km peak-ring basin on Mercury keeps Baker et al.'s (2012)
+    // ratio of their fits, 0.039 D^0.83 / (0.35 D^0.44), of the Moon's.
+    let share = 0.039 * 210f64.powf(0.83) / (0.35 * 210f64.powf(0.44));
+    let (low, whole) = (profile(210.0, t, mercury), profile(210.0, t, moon));
     for (a, b) in [
-        (half.depth, whole.depth),
-        (half.rim, whole.rim),
-        (half.ring, whole.ring),
+        (low.depth, whole.depth),
+        (low.rim, whole.rim),
+        (low.ring, whole.ring),
     ] {
-        assert!((a - 0.5 * b).abs() < 1e-9, "{a} {b}");
+        assert!((a / b - share).abs() < 1e-9, "{a} {b}");
     }
+    // Past where the fits cross, near 280 km, the Moon's whole relief.
+    assert_eq!(
+        profile(400.0, t, mercury).depth,
+        profile(400.0, t, moon).depth
+    );
 }
 
 #[test]
@@ -293,7 +309,7 @@ fn impacts_are_read_from_the_state() {
         (impacts.transition_km - transition_km(Crust::DryRock, MetrePerSecondSquared(9.8))).abs()
             < 1e-12
     );
-    assert_eq!(impacts.basin_relief, 1.0);
+    assert_eq!(impacts.gravity, *state.bulk.surface_gravity.value());
     assert_eq!(impacts.complex_depth, 1.0);
     // The units and impacts are the state's own, whatever their values.
     let surface = state.surface.as_ref().unwrap();
@@ -324,7 +340,6 @@ fn airless_worlds_without_plates_are_impact_shaped() {
     for regime in [TectonicRegime::HeatPipe, TectonicRegime::Plates] {
         let impacts = Impacts::read(&airless(&mut trace, regime)).unwrap();
         assert!(!impacts.impact_shaped, "{regime:?}");
-        assert_eq!(impacts.basin_relief, 1.0, "{regime:?}");
     }
     let mut state = earth_like_fixture(&mut trace, 4.57);
     state.surface.as_mut().unwrap().regime =
@@ -341,6 +356,7 @@ fn the_noise_stands_for_the_craters_not_drawn() {
     assert!((cap - pike).abs() < 1e-9, "{cap} vs {pike}");
     // Less on ice, whose complex craters are 0.4 as deep.
     let ice = Impacts {
+        crust: Crust::Ice,
         complex_depth: ICE_COMPLEX_DEPTH,
         ..moon(4.0)
     };
