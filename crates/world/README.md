@@ -33,11 +33,11 @@ object.
 - `build(state, seed, grid, body, keyframe, engine)`: the whole flow of
   one planet keyframe to its `World` (the relief, then the climate steps,
   seasonal fields, precipitation and class, then the surface layers) and
-  its notes: the codes of non-fatal outcomes
-  (`world.climate.no-zonal-profile`, `.temperature-out-of-range`,
-  `.no-water-cycle`, `.precipitation-clamped`, then
-  `world.surface.no-plants`, `.no-outlet`), in that order. A caller (the
-  CLI, later the server) adds only the cache, the store and the export
+  its notes: the codes of non-fatal outcomes (`world.climate.no-zonal-profile`,
+  `.temperature-out-of-range`, `.no-water-cycle`, `.precipitation-clamped`,
+  then `world.surface.no-plants`, `.no-outlet`), in that order. `FIELDS`
+  lists every code it can store, for a caller to refuse others early. A
+  caller (the CLI, later the server) adds only the cache, the store and the export
   around it, and stores the notes with the world (the `MGWORLD` codec of
   `adapters`): nothing recomputes them on a cache hit.
 

@@ -20,7 +20,7 @@ use science::koppen::Class;
 use science::surface::Material;
 use science::units::Metre;
 use system::{ENGINE_VERSION, Inputs};
-use timeline::{BodyState, Code, Designation, EngineVersion, Timeline};
+use timeline::{BodyState, Code, Designation, EngineVersion, SystemNumber, Timeline};
 use world::climate;
 use world::relief::HEIGHT;
 use world::surface::{self, LIQUID, LIQUIDS, MATERIAL};
@@ -116,12 +116,17 @@ pub fn parse_width(text: &str) -> Result<u32, String> {
     Ok(width)
 }
 
-/// Parses `--field`: the shape of a code only; the export refuses a field
-/// the world lacks.
+/// Parses `--field`: a code the world generator can store
+/// ([`world::FIELDS`]), refused before anything is drawn or built; the
+/// export still refuses a field this body's world lacks.
 pub fn parse_field(text: &str) -> Result<FieldId, String> {
-    Code::new(text.to_owned())
-        .map(FieldId)
-        .map_err(|error| format!("{error}"))
+    let code = Code::new(text.to_owned()).map_err(|error| format!("{error}"))?;
+    if !world::FIELDS.contains(&code.as_str()) {
+        return Err(format!(
+            "no world stores the field {text:?}; see --help for the fields"
+        ));
+    }
+    Ok(FieldId(code))
 }
 
 /// What the `world` command prints.
@@ -295,7 +300,7 @@ where
 {
     // Any valid system number: the body part is checked before the engine
     // runs, the real number is known only once the timelines exist.
-    if format!("MGS 10000 {}", request.body)
+    if format!("MGS {} {}", SystemNumber::MIN.get(), request.body)
         .parse::<Designation>()
         .is_err()
     {
@@ -320,15 +325,16 @@ where
     if request.store && !timelines_cached {
         TimelineCache::put(store, id, ENGINE_VERSION, &all)?;
     }
-    let no_such_body = || CliError::NoSuchBody(request.body.clone());
-    let number = all.first().ok_or_else(no_such_body)?.body.system.get();
-    let body: Designation = format!("MGS {number} {}", request.body)
+    // A system always has its star; without any timeline the body is
+    // missing all the same, said under the lowest number.
+    let number = all.first().map_or(SystemNumber::MIN, |t| t.body.system);
+    let body: Designation = format!("MGS {} {}", number.get(), request.body)
         .parse()
         .map_err(|_| CliError::InvalidBody(request.body.clone()))?;
     let timeline = all
         .iter()
         .find(|timeline| timeline.body == body)
-        .ok_or_else(no_such_body)?;
+        .ok_or(CliError::NoSuchBody(body))?;
     let index = timeline
         .keyframes
         .iter()
@@ -411,6 +417,17 @@ mod tests {
     use super::*;
 
     const WIDTH: u32 = 64;
+
+    #[test]
+    fn a_field_the_world_never_stores_is_refused_before_the_build() {
+        assert_eq!(
+            parse_field("surface.biome").unwrap().0.as_str(),
+            "surface.biome"
+        );
+        let error = parse_field("relief.slope").unwrap_err();
+        assert!(error.contains("relief.slope"), "{error}");
+        assert!(parse_field("not a code").is_err());
+    }
 
     fn inputs() -> Inputs {
         Inputs {
@@ -711,7 +728,11 @@ mod tests {
         let store = FsStore::new(dir.path().join("store"), u64::MAX);
         let request = request(dir.path(), "d");
         let error = run(&store, &inputs(), &request, |_| timelines(false)).unwrap_err();
-        assert!(matches!(error, CliError::NoSuchBody(_)), "{error}");
+        let asked = format!("MGS {} d", number().get());
+        assert!(
+            matches!(&error, CliError::NoSuchBody(d) if d.to_string() == asked),
+            "{error}"
+        );
         assert_eq!(count(&request.out), 0);
     }
 

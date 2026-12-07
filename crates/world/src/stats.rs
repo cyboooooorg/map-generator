@@ -68,12 +68,21 @@ impl Ord for Key {
 /// source reaches (no source at all, or farther than `reach` when one is
 /// given: the pass stops expanding there) are infinite.
 ///
+/// A full search (no `reach`) computes each cell's point once, up front:
+/// it reads it once per pop and once per edge, and the cube-sphere mapping
+/// (two `tan`, a square root) costs more than the dot product that uses
+/// it. A capped search reaches few cells, so it maps only those it visits.
+///
 /// # Panics
 ///
 /// Panics when `sources` does not hold one flag per cell.
 pub fn distance_to(grid: &Grid, radius: Metre, sources: &[bool], reach: Option<Metre>) -> Vec<f32> {
-    let reach = reach.map_or(f64::INFINITY, |r| r.0);
     assert_eq!(sources.len(), grid.cell_count(), "one flag per cell");
+    let points: Option<Vec<[f64; 3]>> = reach
+        .is_none()
+        .then(|| (0..sources.len()).map(|k| grid.point(k)).collect());
+    let point = |k: usize| points.as_ref().map_or_else(|| grid.point(k), |p| p[k]);
+    let reach = reach.map_or(f64::INFINITY, |r| r.0);
     let mut best = vec![f64::INFINITY; sources.len()];
     let mut queue = BinaryHeap::new();
     for (k, _) in sources.iter().enumerate().filter(|(_, s)| **s) {
@@ -84,9 +93,9 @@ pub fn distance_to(grid: &Grid, radius: Metre, sources: &[bool], reach: Option<M
         if d > best[k] {
             continue;
         }
-        let p = grid.point(k);
+        let p = point(k);
         for j in grid.neighbours(k) {
-            let q = grid.point(j);
+            let q = point(j);
             let cos: f64 = p.iter().zip(q).map(|(a, b)| a * b).sum();
             let edge = radius.0 * cos.clamp(-1.0, 1.0).acos();
             if d + edge <= reach && d + edge < best[j] {

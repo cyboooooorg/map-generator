@@ -9,7 +9,7 @@
   import type { SystemPlanet } from '../lib/systemStar';
   import type { StarInfo } from '../lib/api/types/StarInfo';
   import type { StarActivity } from '../lib/api/types/StarActivity';
-  import { formatAge, formatAu, formatCelsius, formatEccentricity, formatInt, formatNumber, formatOrbit, formatUpTo, formatYear, withUnit } from '../lib/format';
+  import { EARTH_PER_JUPITER, formatAge, formatAu, formatCelsius, formatEccentricity, formatInt, formatNumber, formatOrbit, formatUpTo, formatYear, withUnit } from '../lib/format';
   import Glossed from './Glossed.svelte';
   import type { Moon } from '../lib/api/types/Moon';
   import type { Giant } from '../lib/api/types/Giant';
@@ -365,7 +365,7 @@
   $effect(() => view?.setWorldGiant(worldGiant, worldTiltDeg));
 
   /** Jupiter masses, from Earth masses. */
-  const jupiters = (earth: number) => earth / 317.8;
+  const jupiters = (earth: number) => earth / EARTH_PER_JUPITER;
   /** One line on a giant: its letter, kind, mass, orbit and year. */
   const giantText = (g: Giant & { kindLabel?: string | null }) =>
     t.starView.giantLine({
