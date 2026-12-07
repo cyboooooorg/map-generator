@@ -239,7 +239,7 @@ impl Sweep {
             let m = bins * G;
             for (k, gas) in self.above.iter_mut().enumerate() {
                 if self.has[k] {
-                    gas.above(&self.fast[i].lines[k], m);
+                    gas.above(&self.fast[i].lines[k], 0..m);
                 }
             }
         }

@@ -2426,3 +2426,67 @@ fn moist_ascent_of_zero_is_identity() {
     let (top_t, top_p) = moist_ascent(&air, t, ASCENT_SURFACE, EARTH, crate::units::Metre(0.0));
     assert_eq!((top_t.0, top_p.0), (t.0, ASCENT_SURFACE.0));
 }
+
+/// #1073: [`radiate`] walks its bins in lanes on rayon's threads; its
+/// bands do not depend on the thread count, on a column that stops where
+/// every bin is opaque (a steam runaway, whose lanes close at different
+/// layers) and on columns that reach the ground (Venus, Mars, an Earth
+/// under a cloud).
+#[test]
+fn the_radiation_does_not_depend_on_the_thread_count() {
+    let [steam, steam_co2, steam_k, steam_skin] = STEAM_COLUMN;
+    let [venus_k, venus_co2, venus_n2, venus_h2o, venus_eq] = VENUS_COLUMN;
+    let [mars_k, mars_co2, mars_eq] = MARS_COLUMN;
+    let [(earth_k, earth_skin), ..] = EARTH_CASES_K;
+    let cases = [
+        (
+            PartialPressures {
+                co2: venus_co2,
+                n2: venus_n2,
+                h2o: venus_h2o,
+                ..PartialPressures::default()
+            },
+            venus_k,
+            skin(venus_eq).0,
+            VENUS,
+        ),
+        (
+            PartialPressures {
+                h2o: steam,
+                co2: steam_co2,
+                ..EARTH_AIR
+            },
+            steam_k,
+            steam_skin,
+            EARTH,
+        ),
+        (
+            PartialPressures {
+                co2: mars_co2,
+                ..PartialPressures::default()
+            },
+            mars_k,
+            skin(mars_eq).0,
+            MARS,
+        ),
+        (moist(EARTH_AIR, earth_k), earth_k, earth_skin, EARTH),
+    ];
+    for (gases, t, skin, gravity) in cases {
+        let on = |threads: usize| {
+            rayon::ThreadPoolBuilder::new()
+                .num_threads(threads)
+                .build()
+                .unwrap()
+                .install(|| {
+                    with_column(&gases, t, skin, gravity.0, Profile::CLIMATE, None, |c| {
+                        radiate(c, &mut Scratch::new())
+                    })
+                    .expect("air")
+                    .map(f64::to_bits)
+                })
+        };
+        let one = on(1);
+        assert_eq!(on(3), one, "{gases:?} at {t} K");
+        assert_eq!(on(4), one, "{gases:?} at {t} K");
+    }
+}

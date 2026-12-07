@@ -757,3 +757,47 @@ fn the_fast_pairs_are_the_reference() {
         );
     }
 }
+
+/// #1073: the column's lanes take the bins in shares
+/// ([`fast_level_bins`], [`planck_bins`]); each bin's bits are those of
+/// the whole spectrum's, whatever the share it falls in.
+#[test]
+fn a_share_of_the_bins_is_the_whole_spectrums() {
+    let level = Level {
+        temperature_k: EARTH_SURFACE_K,
+        gases: PartialPressures {
+            h2o: vapour_saturation_bar(EARTH_SURFACE_K),
+            ..earth_air(PREINDUSTRIAL_PPM)
+        },
+        ozone_bar: 0.0,
+        n2o_bar: 0.0,
+        gravity_m_s2: EARTH_GRAVITY,
+    };
+    let mut whole = FastLevel::default();
+    fast_level(&level, BINS, &mut whole);
+    let mut whole_planck = [0.0; BANDS];
+    planck_spectrum_upto(EARTH_SURFACE_K, BINS, &mut whole_planck);
+    let mut shares = FastLevel::default();
+    let mut shares_planck = [0.0; BANDS];
+    let rates = LevelRates::of(&level);
+    for bins in [0..7, 7..100, 100..BINS] {
+        fast_level_bins(&level, &rates, bins.clone(), &mut shares);
+        planck_bins(EARTH_SURFACE_K, bins, &mut shares_planck);
+    }
+    let bits = |x: &[f32]| x.iter().map(|v| v.to_bits()).collect::<Vec<_>>();
+    for k in 0..LINE_GASES {
+        assert_eq!(bits(&shares.lines[k]), bits(&whole.lines[k]), "gas {k}");
+        assert_eq!(
+            bits(&shares.lines_ln[k]),
+            bits(&whole.lines_ln[k]),
+            "gas {k}"
+        );
+    }
+    assert_eq!(bits(&shares.smooth), bits(&whole.smooth));
+    assert_eq!(bits(&shares.smooth_ln), bits(&whole.smooth_ln));
+    let bits_64 = |x: &[f64]| x.iter().map(|v| v.to_bits()).collect::<Vec<_>>();
+    assert_eq!(
+        bits_64(&shares_planck[..BINS]),
+        bits_64(&whole_planck[..BINS])
+    );
+}
