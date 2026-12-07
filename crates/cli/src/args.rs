@@ -136,11 +136,12 @@ pub fn parse_archetype(text: &str) -> Result<(ArchetypeId, u32), String> {
 /// its cache may grow.
 #[derive(clap::Args, Debug)]
 pub struct GlobalArgs {
-    /// The store's root directory, per user rather than per working directory.
+    /// The store's root directory, per user rather than per working
+    /// directory. Only `world` reads it so far.
     #[arg(long, global = true, default_value_os_t = default_root())]
     pub root: PathBuf,
     /// The cache budget: bytes with an optional IEC suffix (KiB, MiB, GiB,
-    /// TiB), default 2 GiB.
+    /// TiB), default 2 GiB. Only `world` reads it so far.
     #[arg(
         long,
         global = true,
