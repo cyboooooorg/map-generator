@@ -180,7 +180,10 @@ fn report(archetype: &str, pairs: &Pairs) {
     };
     both("land share", &|s| Some(s.land_share));
     both("relief shape", &|s| s.relief_shape);
-    both("land height p50 m", &|s| s.land_height_m.map(|h| h[0]));
+    both(
+        "land height p50 m (dry worlds: each engine's own datum)",
+        &|s| s.land_height_m.map(|h| h[0]),
+    );
     both(
         "land height p99 m (dry worlds: each engine's own datum)",
         &|s| s.land_height_m.map(|h| h[1]),
