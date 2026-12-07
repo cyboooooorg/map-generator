@@ -7,8 +7,7 @@
 //! `docs/science/precipitation.md`).
 
 use crate::energy_balance::moisture::{
-    evaporation_efficiency, evaporation_efficiency_at_edge, evaporation_limit,
-    evaporation_limit_at_edge, latent_heat,
+    evaporation_efficiency_at_edge, evaporation_limit_at_edge, evaporation_terms, latent_heat,
 };
 use crate::radiation::gases::PartialPressures;
 use crate::units::{Kelvin, KilogramPerSquareMetreSecond, Pascal, WattPerSquareMetre};
@@ -51,9 +50,9 @@ pub fn potential_mm(
     seconds: f64,
     edge: Edge,
 ) -> f64 {
-    let eta = evaporation_efficiency(t, pressure, air).unwrap_or(edge.efficiency);
-    let limit = evaporation_limit(t, pressure, air).unwrap_or(edge.limit);
-    (eta * available.0 / latent_heat(t)).min(limit.0) * seconds
+    let (eta, limit, latent) = evaporation_terms(t, pressure, air)
+        .unwrap_or_else(|| (edge.efficiency, edge.limit, latent_heat(t)));
+    (eta * available.0 / latent).min(limit.0) * seconds
 }
 
 #[cfg(test)]
