@@ -63,7 +63,8 @@ how far it sits from the legacy.
   equator *(builder's call: the legacy relief depends on the resolution)*.
 - A seed the new engine refuses (`world.relief.no-surface`, most
   ocean-world and super-earth seeds, noted on #695) or the legacy refuses
-  (a non-zero exit other than a panic's 101) stays in the set: the refusals are counted and printed (`refused 10/16`),
+  (a non-zero exit other than a panic's 101) stays in the set: the
+  refusals are counted and printed (`refused 10/16`),
   and the statistics use the accepted seeds, with `n` printed. Drawing
   seeds until 16 are accepted would bias the sample.
 - With 16 seeds only large differences are detected reliably; more seeds
@@ -88,11 +89,11 @@ equirectangular rasters. The two samples per archetype are then compared.
   `RELIEF_KM`), so whether it is affine in height is unknown: the row is
   printed with that caveat. A planet without land has no ratio.
 - Humidity: the legacy writes a signed moisture index, the new engine a
-  precipitation flux; they are not the same quantity.
+  precipitation flux; they are not the same quantity. It is read through
+  the desert and steppe shares of the biomes.
 - A new world without a zonal climate or without a surface has no
   temperature or biome values: they are left out of those rows' `n`,
-  never read as 0. The legacy temperature layer is the annual mean in °C. It is read through
-  the desert and steppe shares of the biomes.
+  never read as 0. The legacy temperature layer is the annual mean in °C.
 
 ## Comparison
 
