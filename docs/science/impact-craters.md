@@ -794,9 +794,9 @@ more are flooded flat at a date of that window and darkened.
   of an ice shell's heat flux: the crater counts of the Galilean moons
   (Zahnle et al. 2003) give ages, not the law, so the law was fitted to
   them. Past Europa's flux the law is an extrapolation, kept on purpose
-  (#1041). Of the 8 ice lids of seeds 1 to 300, four lie past it. Two
-  are just past it, at 40 and 42 mW/m², aged 12 and 5.6 Myr, near
-  Europa's own age. Two are hot young worlds, at 249 and 343 mW/m², aged
+  (#1041). Of the 8 ice lids of seeds 1 to 300 (engine 39), four lie
+  past it. Two are just past it, at 40 and 42 mW/m², aged 12 and
+  5.6 Myr, younger than Europa's 40 to 90 Ma. Two are hot young worlds, at 249 and 343 mW/m², aged
   523 years and 19 years. These two ages stay under Io's bound (younger
   than 1 Myr) and keep no crater at any grid. An age of decades is the
   law's arithmetic, not a resurfacing rate: an age read from the rate at
