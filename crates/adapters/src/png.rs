@@ -283,7 +283,7 @@ impl Ramp {
 
     /// The named biomes, one colour per code of `surface.biome`: the land
     /// colour of [`Ramp::liquid`] at 0 (none), the liquid's colour for
-    /// each sea, the ice of [`Ramp::sea_ice`] for sea ice, the material's
+    /// each sea, a pale blue for sea ice, the material's
     /// colour for the ice sheet, the salt flat, the lava flows, the
     /// regolith plain and bare ground (soil), and for each formation
     /// [`Ramp::koppen`]'s colour of a class it covers (BWh, Af, Aw, BSk,
@@ -295,7 +295,8 @@ impl Ramp {
         let colours = [
             liquid.colour(0.0),
             liquid.colour(1.0),
-            Ramp::sea_ice().colour(1.0),
+            // Pale blue, apart from the ice sheet's white.
+            [170, 205, 235],
             liquid.colour(2.0),
             liquid.colour(3.0),
             liquid.colour(4.0),
