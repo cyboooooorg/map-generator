@@ -127,4 +127,7 @@ use timeline::EngineVersion;
 /// albedo and the upper column's heating are lit by the sunlit
 /// hemisphere's four beams instead of diffuse light (#989, #727);
 /// `CLOUD_ALBEDO` is refit to 0.325.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(38);
+/// 39: an ice crust gives its surface an ice lid whatever the silicate
+/// regime, plates, episodic or heat pipe included, after a liquid cycle
+/// and before the regime's renewal (#560).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(39);

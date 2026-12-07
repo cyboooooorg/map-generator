@@ -383,6 +383,40 @@ fn the_solar_system_classifies_as_itself() {
     let climate = warm.climate.as_ref().unwrap();
     let terrain = super::terrain::terrain(&warm.bare, climate, &mut trace).unwrap();
     assert_ne!(*terrain.units[0].renewal.value(), timeline::Renewal::IceLid);
+    // The ice crust, not the silicate regime, renews an ice world's
+    // surface (#560): Callisto over mantle plates keeps its ice lid, at
+    // the same drawn age, while the warm one, without an ice crust, takes
+    // the plates' age.
+    let plates = trace
+        .leaf(
+            Code::of("test.plates"),
+            TectonicRegime::Plates,
+            Provenance::Input,
+        )
+        .unwrap();
+    let mut mobile = settled.clone();
+    mobile.bare.surface.as_mut().unwrap().regime = plates;
+    let terrain =
+        super::terrain::terrain(&mobile.bare, mobile.climate.as_ref().unwrap(), &mut trace)
+            .unwrap();
+    assert_eq!(*terrain.units[0].renewal.value(), timeline::Renewal::IceLid);
+    assert_eq!(terrain.units[0].age.value(), unit.age.value());
+    let episodic = trace
+        .leaf(
+            Code::of("test.episodic"),
+            TectonicRegime::Episodic,
+            Provenance::Input,
+        )
+        .unwrap();
+    mobile.bare.surface.as_mut().unwrap().regime = episodic;
+    let terrain =
+        super::terrain::terrain(&mobile.bare, mobile.climate.as_ref().unwrap(), &mut trace)
+            .unwrap();
+    assert_eq!(*terrain.units[0].renewal.value(), timeline::Renewal::IceLid);
+    warm.bare.surface.as_mut().unwrap().regime = plates;
+    let terrain =
+        super::terrain::terrain(&warm.bare, warm.climate.as_ref().unwrap(), &mut trace).unwrap();
+    assert_eq!(*terrain.units[0].renewal.value(), timeline::Renewal::Plates);
     // The giants, on their trial.
     let mut trace = Trace::new();
     let (t, d) = jupiter_at(&mut trace, 5.2);
