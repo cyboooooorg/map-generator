@@ -10,8 +10,8 @@ Every constant has a doc comment starting with `Source:` (a citation),
 definition or a unit conversion); a test fails otherwise. Physics is ported from
 the tag `legacy-final` with its citation and tests, never rewritten from memory.
 
-Dependencies: only `serde` (units serialise as bare numbers), `serde_json` in
-tests. The engines, `catalogue`, `adapters`, `cli` and `regression` may depend
+Dependencies: `serde` (units serialise as bare numbers), `rayon` (#1073, same
+bits at any thread count), `serde_json` in tests. Every other crate may depend
 on it; `tools/guardrails` checks both. Design: [Architecture > Science](../../docs/superpowers/specs/2026-11-20-architecture-rewrite-design.md).
 
 ## Units

@@ -757,3 +757,50 @@ fn the_fast_pairs_are_the_reference() {
         );
     }
 }
+
+/// #1073: the column's lanes take the bins in shares
+/// ([`fast_level_bins`], [`planck_bins`]), each laid out from its first
+/// bin; each bin's bits are those of the whole spectrum's.
+#[test]
+fn a_share_of_the_bins_is_the_whole_spectrums() {
+    let level = Level {
+        temperature_k: EARTH_SURFACE_K,
+        gases: PartialPressures {
+            h2o: vapour_saturation_bar(EARTH_SURFACE_K),
+            ..earth_air(PREINDUSTRIAL_PPM)
+        },
+        ozone_bar: 0.0,
+        n2o_bar: 0.0,
+        gravity_m_s2: EARTH_GRAVITY,
+    };
+    let mut whole = FastLevel::default();
+    fast_level(&level, BINS, &mut whole);
+    let mut whole_planck = [0.0; BANDS];
+    planck_spectrum_upto(EARTH_SURFACE_K, BINS, &mut whole_planck);
+    let bits = |x: &[f32]| x.iter().map(|v| v.to_bits()).collect::<Vec<_>>();
+    let bits_64 = |x: &[f64]| x.iter().map(|v| v.to_bits()).collect::<Vec<_>>();
+    let rates = LevelRates::of(&level);
+    for bins in [0..7, 7..100, 100..BINS] {
+        let mut share = FastLevel::new(bins.len());
+        fast_level_bins(&level, &rates, bins.clone(), &mut share);
+        let mut planck = vec![0.0; bins.len()];
+        planck_bins(EARTH_SURFACE_K, bins.clone(), &mut planck);
+        let points = bins.start * G..bins.end * G;
+        for k in 0..LINE_GASES {
+            let gas = format!("gas {k}, bins {bins:?}");
+            assert_eq!(
+                bits(&share.lines[k]),
+                bits(&whole.lines[k][points.clone()]),
+                "{gas}"
+            );
+            assert_eq!(
+                bits(&share.lines_ln[k]),
+                bits(&whole.lines_ln[k][points.clone()]),
+                "{gas}"
+            );
+        }
+        assert_eq!(bits(&share.smooth), bits(&whole.smooth[bins.clone()]));
+        assert_eq!(bits(&share.smooth_ln), bits(&whole.smooth_ln[bins.clone()]));
+        assert_eq!(bits_64(&planck), bits_64(&whole_planck[bins]));
+    }
+}
