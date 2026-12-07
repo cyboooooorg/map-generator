@@ -1181,6 +1181,28 @@ departures: the outgassing is spread evenly over the age, and the
 larger Lyman α share of an M dwarf's light is not modelled (both
 understate the destruction round red dwarfs, if anything).
 
+**Titan's methane stock** (#692). The 2.11 bar the photolysis leaves
+the reference Titan is about 37 times the methane seen on Titan. Its
+air holds 0.049 bar by weight (5.65 % by volume of 1.467 bar, Niemann
+et al. 2010), and its lakes and seas over 7e4 km³ of liquid, about a
+metre over the globe, against about 6 m of precipitable methane in the
+air (Birch & Hayes 2025, arXiv:2502.02556, citing Hayes 2016, Annu.
+Rev. Earth Planet. Sci. 44, 57, and Tokano et al. 2006, Nature 442,
+432): the seas add about a sixth, 0.057 bar in all. The rest has no
+measured counterpart: the subsurface reservoirs proposed for Titan's
+resupply (clathrates, liquid in the regolith) are speculative, and the
+lakes and seas alone cannot have kept the air's methane over the
+Solar System's age, which the photolysis destroys in a few tens of
+millions of years. The stock is kept, not corrected: lowering it would
+mean fitting the comets' `ICE_CH4` or the yield `Y` on Titan against
+their own sources, and the episodic outgassing of Tobie et al. has no
+counterpart in a supply spread evenly over the age. The excess is
+hidden from the climate, which caps the air at its seas' vapour; it
+reaches only the hydrocarbon liquid inventory the chain records
+(`planet.surface.liquid-inventory`), which no world layer reads.
+`titan_keeps_its_methane` checks the stock above the methane seen and
+pins it at 2.11 bar within 10 %.
+
 **How the rewrite computes the photolysis** (`science::photochemistry::methane_left`;
 `system::planet::air`). The step reads the methane kept by the shoreline,
 the surface gravity and, per star, its flux at the planet and its Lyman α
