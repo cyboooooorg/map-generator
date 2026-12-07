@@ -62,3 +62,26 @@ fn distances_stop_at_their_reach() {
     }
     assert!(near.iter().any(|d| d.is_infinite()));
 }
+
+#[test]
+fn distances_take_the_nearest_of_several_sources_and_none_is_infinite() {
+    let grid = Grid::new(16);
+    let cells = grid.cell_count();
+    let (a, b) = (0, cells - 1);
+    let only = |k: usize| {
+        let mut s = vec![false; cells];
+        s[k] = true;
+        distance_to(&grid, Metre(1.0), &s, None)
+    };
+    let (da, db) = (only(a), only(b));
+    let mut both = vec![false; cells];
+    both[a] = true;
+    both[b] = true;
+    // By definition of a multi-source search: the nearest source wins.
+    let d = distance_to(&grid, Metre(1.0), &both, None);
+    for k in 0..cells {
+        assert_eq!(d[k], da[k].min(db[k]), "{k}");
+    }
+    let none = distance_to(&grid, Metre(1.0), &vec![false; cells], None);
+    assert!(none.iter().all(|d| d.is_infinite()));
+}
