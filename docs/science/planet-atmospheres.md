@@ -1167,8 +1167,8 @@ interior, in episodes where the model spreads it evenly. In the
 rewrite's chain (the reference Titan round the Sun at 4.567 Gyr), Titan
 outgasses 14.4 bar of methane, keeps 14.36 bar past the shoreline, and
 the photolysis leaves 2.11 bar of it (the supply overtakes the
-destruction at about 2.06 Gyr); the climate, which condenses it onto
-the ground, comes in 2d-3. Callisto gets 3.4 times Titan's light per
+destruction at about 2.06 Gyr); the climate condenses it onto the
+ground (see **Methane** under the climate below). Callisto gets 3.4 times Titan's light per
 unit area and keeps 0.30 bar past the shoreline: the destruction
 outruns it at every age and it keeps none. `legacy-final`, with
 `Y` = 13.9 and its own history, had Titan outgas 20.6 bar and keep
@@ -1180,6 +1180,32 @@ hydrocarbons on the ground, which the model does not carry. Two
 departures: the outgassing is spread evenly over the age, and the
 larger Lyman α share of an M dwarf's light is not modelled (both
 understate the destruction round red dwarfs, if anything).
+
+**Titan's methane stock** (#692). The 2.11 bar the photolysis leaves
+the reference Titan is about 37 times the methane seen on Titan, both
+as weights (25 times against the air's partial pressure of methane,
+0.083 bar, as #692 first put it). Its
+air holds 0.049 bar by weight (5.65 % by volume of 1.467 bar, Niemann
+et al. 2010), and its lakes and seas over 7e4 km³ of liquid, about a
+metre over the globe, against about 6 m of precipitable methane in the
+air (Birch et al. 2025, arXiv:2502.02556, § III.1, citing Hayes 2016, Annu.
+Rev. Earth Planet. Sci. 44, 57, and Tokano et al. 2006, Nature 442,
+432): the seas add about a sixth, 0.057 bar in all. The rest has no
+measured counterpart: the subsurface reservoirs proposed for Titan's
+resupply (clathrates, liquid in the regolith) are inferred from several
+lines of evidence but not measured, and nothing bounds them; the
+lakes and seas alone cannot have kept the air's methane over the
+Solar System's age, which the photolysis destroys in a few tens of
+millions of years. The stock is kept, not corrected: lowering it would
+mean fitting the comets' `ICE_CH4` or the yield `Y` on Titan against
+their own sources, and the episodic outgassing of Tobie et al. has no
+counterpart in a supply spread evenly over the age. The excess is
+hidden from the climate, which caps the air at its seas' vapour; it
+reaches only the hydrocarbon liquid inventory the chain records
+(`planet.surface.liquid-inventory`), which no world layer reads.
+`titan_keeps_its_methane` checks the stock above the methane seen and
+below the methane given to the photolysis; no reference system of tier
+2 has a Titan on which to pin it.
 
 **How the rewrite computes the photolysis** (`science::photochemistry::methane_left`;
 `system::planet::air`). The step reads the methane kept by the shoreline,
@@ -5809,6 +5835,9 @@ another paper, from memory) is said where it is used.
 - Berger, Schlieder, Huber and Barclay 2023, arXiv:2302.00009, the
   radius valley's slope with insolation and stellar mass (abstract read).
 - Bertrand et al. 2022, *Icarus* 373, 114764, Triton.
+- Birch, Hayes and Perron 2025, "Titan's Fluvial & Lacustrine
+  Landscapes", arXiv:2502.02556, § III.1, the volume of Titan's lakes
+  and seas against its air's methane (read).
 - Biver et al. 2022, *Comets III*, arXiv:2207.04800, Table 3.
 - Blakley et al. 2024, *Planet. Space Sci.*,
   doi:10.1016/j.pss.2024.105863, arXiv:2403.09917, NH₃'s sublimation
@@ -5986,6 +6015,9 @@ another paper, from memory) is said where it is used.
 - Hayashi 1981, *Prog. Theor. Phys. Suppl.* 70, 35,
   doi:10.1143/PTPS.70.35, eq. 2.3, the thin disc's `T ∝ L^¼` (not
   reached; as Ida & Lin 2005 and Kennedy & Kenyon 2008 quote it).
+- Hayes 2016, *Annu. Rev. Earth Planet. Sci.* 44, 57,
+  doi:10.1146/annurev-earth-060115-012247, Titan's lakes and seas (as
+  Birch, Hayes and Perron 2025 quote it).
 - Henderson-Sellers and Wilson 1983, *Rev. Geophys.* 21, 1743,
   doi:10.1029/RG021i008p01743, surface albedos (abstract read).
 - Hillier et al. 1990, *Science* 250, 419,
@@ -6274,6 +6306,9 @@ another paper, from memory) is said where it is used.
 - Ohtani 2021, *Annu. Rev. Earth Planet. Sci.* 49, 253,
   doi:10.1146/annurev-earth-080320-062509, the large and small water
   budgets (abstract, through study 22).
+- Tokano et al. 2006, *Nature* 442, 432, doi:10.1038/nature04948,
+  Titan's precipitable methane (as Birch, Hayes and Perron 2025 quote
+  it).
 - Öberg, Murray-Clay and Bergin 2011, *ApJL* 743, L16, arXiv:1110.5567,
   the disc temperature profile and its snowlines, eq. 1 and Table 1
   (read).
