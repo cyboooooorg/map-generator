@@ -243,10 +243,15 @@ fn young_craters_are_as_deep_as_pikes() {
             measured += 1;
             let depth = (rim / rims - floor) / 1000.0;
             let t = w.impacts.transition_km;
-            let (g, shaped) = (w.impacts.gravity, w.impacts.impact_shaped);
-            let pike = with_basins(crater.diameter_km, t, g, shaped, |t| {
-                depth_km(crater.diameter_km, t, w.impacts.complex_depth)
-            });
+            let i = &w.impacts;
+            let pike = with_basins(
+                crater.diameter_km,
+                t,
+                i.gravity,
+                i.crust,
+                i.impact_shaped,
+                |t| depth_km(crater.diameter_km, t, w.impacts.complex_depth),
+            );
             eprintln!(
                 "{}: {:.0} km crater, {depth:.2} km deep, Pike {pike:.2} km",
                 w.archetype, crater.diameter_km

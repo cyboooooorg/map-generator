@@ -65,6 +65,8 @@ pub struct Impacts {
     pub crater_scale: f64,
     /// Simple-to-complex transition, km.
     pub transition_km: f64,
+    /// What the crust is made of, as its craters feel it.
+    pub crust: Crust,
     /// Complex depth against rock's (less on ice).
     pub complex_depth: f64,
     /// Surface gravity, which sets the relief basins keep against the
@@ -111,6 +113,7 @@ impl Impacts {
             flux: surface.impacts.flux.value().0,
             crater_scale: surface.impacts.crater_scale.value().0,
             transition_km: transition_km(crust, gravity),
+            crust,
             complex_depth,
             gravity,
             air_km: air_screen(pressure, gravity),
@@ -461,9 +464,11 @@ impl Profile {
         // Basins follow Williams & Zuber's depths, not Pike's, and keep
         // `basin_relief` of them, from the protobasins on: fresh complex
         // craters keep Pike's depths.
-        let (g, shaped) = (impacts.gravity, impacts.impact_shaped);
-        let depth = with_basins(d, t, g, shaped, |t| depth_km(d, t, impacts.complex_depth));
-        let full_rim = with_basins(d, t, g, shaped, |t| rim_km(d, t));
+        let (g, crust, shaped) = (impacts.gravity, impacts.crust, impacts.impact_shaped);
+        let depth = with_basins(d, t, g, crust, shaped, |t| {
+            depth_km(d, t, impacts.complex_depth)
+        });
+        let full_rim = with_basins(d, t, g, crust, shaped, |t| rim_km(d, t));
         // A rim a cell or two wide is sampled, not drawn: it grows from
         // nothing at the smallest crater drawn to its height at three
         // times that. The floor stays where it was.

@@ -304,21 +304,17 @@ pub fn ring_share(d: f64, transition: f64) -> f64 {
     smoothstep(RING_ONSET_KM.0 * scale, RING_ONSET_KM.1 * scale, d)
 }
 
-/// The share of their relief basins `d` km wide keep on a body under
-/// gravity `gravity`, against the Moon's. On an impact-shaped body it is
-/// the ratio of Baker et al.'s Mercury fit to their Moon fit at `d`
+/// The share of their relief rock basins `d` km wide keep on an
+/// impact-shaped body under gravity `gravity`, against the Moon's: the
+/// ratio of Baker et al.'s Mercury fit to their Moon fit at `d`
 /// ([`BAKER_MERCURY_BASIN_DEPTH`], [`BAKER_MOON_BASIN_DEPTH`]), at most
 /// 1 (the fits cross near 280 km), raised to `ln(g_moon / g) /
-/// ln(g_moon / g_mercury)`: 1 at the Moon's gravity, Baker's ratio at
-/// Mercury's, log-interpolated between, `g` held between the two. The
+/// ln(g_moon / g_mercury)`: 1 at the Moon's gravity and below, Baker's
+/// ratio at Mercury's, log-interpolated between, held above. The
 /// interpolation in `ln g`, and reading the whole ratio as gravity's, are
 /// a modelling choice no source checks: Baker et al. name thermal
-/// evolution and the target too. 1 elsewhere: on a body with air, plates or a heat pipe, the rest of its
-/// relief has no lunar reference.
-pub fn basin_relief(d: f64, gravity: MetrePerSecondSquared, impact_shaped: bool) -> f64 {
-    if !impact_shaped {
-        return 1.0;
-    }
+/// evolution and the target too.
+pub fn basin_relief(d: f64, gravity: MetrePerSecondSquared) -> f64 {
     let (mercury, moon) = (BAKER_MERCURY_BASIN_DEPTH, BAKER_MOON_BASIN_DEPTH);
     let ratio = (mercury.0 * d.powf(mercury.1) / (moon.0 * d.powf(moon.1))).min(1.0);
     let g = gravity.0.clamp(MOON_SURFACE_GRAVITY.0, MERCURY_GRAVITY.0);
@@ -343,17 +339,24 @@ pub fn basin_share(d: f64, transition: f64) -> f64 {
 
 /// A relief of a crater `d` km wide, km, given as Pike's `pike(t)` over
 /// a transition `t` ([`depth_km`], [`rim_km`]), carried into the basins:
-/// the complex crater over `transition` below the protobasins, the basin
-/// ([`basin_share`] of it, then [`basin_relief`]) from the peak-ring
-/// basins on, faded by [`ring_share`]. On an impact-shaped body the basin
-/// is the Moon's at `d` itself, not one scaled with the transition:
-/// Baker et al.'s ratio compares Mercury's and the Moon's basins at one
-/// diameter, so gravity counts once. Elsewhere it is scaled with the
-/// transition.
+/// the complex crater over the body's `transition` below the
+/// protobasins, the basin ([`basin_share`] of it) from the peak-ring
+/// basins on, faded by [`ring_share`] over the body's transition.
+///
+/// A rock crust on an impact-shaped body anchors its basins on the
+/// Moon's: the Moon's measured transition ([`MOON_TRANSITION_KM`])
+/// scaled by gravity alone, `max(1, g_moon / g)` (the `1/g` of the
+/// transition law, [`STRENGTH_TRANSITION`], extrapolated below the
+/// Moon's gravity), then [`basin_relief`] of them above it. Baker et
+/// al.'s ratio compares Mercury's and the Moon's basins at one diameter,
+/// so gravity counts once. The anchoring is a modelling choice no source
+/// checks. An icy crust, or a body with air, plates or a heat pipe,
+/// scales its basins with its own transition.
 pub fn with_basins(
     d: f64,
     transition: f64,
     gravity: MetrePerSecondSquared,
+    crust: Crust,
     impact_shaped: bool,
     pike: impl Fn(f64) -> f64,
 ) -> f64 {
@@ -362,12 +365,13 @@ pub fn with_basins(
     if ring == 0.0 {
         return complex;
     }
-    let t = if impact_shaped {
-        MOON_TRANSITION_KM
+    let (t, share) = if impact_shaped && crust != Crust::Ice {
+        let moon = MOON_TRANSITION_KM * (MOON_SURFACE_GRAVITY.0 / gravity.0).max(1.0);
+        (moon, basin_relief(d, gravity))
     } else {
-        transition
+        (transition, 1.0)
     };
-    let basin = pike(t) * basin_share(d, t) * basin_relief(d, gravity, impact_shaped);
+    let basin = pike(t) * basin_share(d, t) * share;
     complex + ring * (basin - complex)
 }
 

@@ -126,20 +126,20 @@ fn basins_keep_bakers_share_on_mercury() {
     // Baker et al. 2012: Mercury's peak-ring basins against the Moon's,
     // 0.039 D^0.83 / (0.35 D^0.44): 0.671 at 100 km, 0.897 at 210 km,
     // the Moon's from where the fits cross, near 280 km.
-    let mercury = basin_relief(100.0, MERCURY, true);
+    let mercury = basin_relief(100.0, MERCURY);
     assert!((mercury - 0.671).abs() < 0.001, "{mercury}");
-    assert!((basin_relief(210.0, MERCURY, true) - 0.897).abs() < 0.001);
-    assert_eq!(basin_relief(400.0, MERCURY, true), 1.0);
+    assert!((basin_relief(210.0, MERCURY) - 0.897).abs() < 0.001);
+    assert_eq!(basin_relief(400.0, MERCURY), 1.0);
     // 1 at the Moon's gravity, log-interpolated between: half the
     // logarithm at the geometric mean of the two gravities.
     // The ln g interpolation is a modelling choice (#1051),
     // not a value of Baker et al.'s: no source checks it.
-    assert_eq!(basin_relief(100.0, MOON_SURFACE_GRAVITY, true), 1.0);
+    assert_eq!(basin_relief(100.0, MOON_SURFACE_GRAVITY), 1.0);
     let between = MetrePerSecondSquared((MOON_SURFACE_GRAVITY.0 * MERCURY.0).sqrt());
-    assert!((basin_relief(100.0, between, true) - mercury.sqrt()).abs() < 1e-9);
-    // Held at Mercury's share above its gravity, 1 with air or plates.
-    assert_eq!(basin_relief(100.0, EARTH, true), mercury);
-    assert_eq!(basin_relief(100.0, MERCURY, false), 1.0);
+    assert!((basin_relief(100.0, between) - mercury.sqrt()).abs() < 1e-9);
+    // Held at Mercury's share above its gravity, 1 below the Moon's.
+    assert_eq!(basin_relief(100.0, EARTH), mercury);
+    assert_eq!(basin_relief(100.0, GANYMEDE), 1.0);
 }
 
 #[test]
@@ -147,7 +147,10 @@ fn basins_follow_williams_and_zuber() {
     let t = MOON_TRANSITION_KM;
     // Complex craters and protobasins below the rings keep Pike's.
     let pike = |t| depth_km(100.0, t, 1.0);
-    assert_eq!(with_basins(100.0, t, MERCURY, true, pike), pike(t));
+    assert_eq!(
+        with_basins(100.0, t, MERCURY, Crust::DryRock, true, pike),
+        pike(t)
+    );
     // Williams & Zuber 1998: 10^(0.41 (log D)^0.57) km, against Pike's
     // 1.044 D^0.301.
     for d in [300.0, 1000.0, 2000.0] {
@@ -170,7 +173,11 @@ fn williams_zuber(d: f64) -> f64 {
 #[test]
 fn mercurys_basins_take_bakers_ratio_once() {
     let t = transition_km(Crust::DryRock, MERCURY);
-    let depth = |d: f64, shaped| with_basins(d, t, MERCURY, shaped, |t| depth_km(d, t, 1.0));
+    let depth = |d: f64, shaped| {
+        with_basins(d, t, MERCURY, Crust::DryRock, shaped, |t| {
+            depth_km(d, t, 1.0)
+        })
+    };
     assert_eq!(ring_share(200.0, t), 1.0);
     // A 200 km basin: the Moon's at 200 km (Williams & Zuber, 4.56 km)
     // times Baker et al.'s Mercury over Moon fits, 0.039 D^0.83 /
@@ -187,6 +194,30 @@ fn mercurys_basins_take_bakers_ratio_once() {
     let s = t / MOON_TRANSITION_KM;
     let scaled = s * williams_zuber(300.0 / s);
     assert!((depth(300.0, false) / scaled - 1.0).abs() < 1e-9);
+}
+
+#[test]
+fn rock_basins_are_anchored_on_the_moon() {
+    // At half the Moon's gravity rock's basins are the Moon's at twice
+    // the lunar transition, 30 km (the transition's 1/g): s W&Z(D/s),
+    // s = 2, whatever the body's own transition; no Baker share there.
+    let half = MetrePerSecondSquared(MOON_SURFACE_GRAVITY.0 / 2.0);
+    let t = transition_km(Crust::DryRock, half);
+    assert_eq!(ring_share(1000.0, t), 1.0);
+    let depth = with_basins(1000.0, t, half, Crust::DryRock, true, |t| {
+        depth_km(1000.0, t, 1.0)
+    });
+    assert!((depth / (2.0 * williams_zuber(500.0)) - 1.0).abs() < 1e-9);
+    // An icy crust keeps its own transition, and no Baker share, even on
+    // an impact-shaped body at Mercury's gravity: the scaled basin,
+    // faded in with the rings.
+    for (g, d) in [(GANYMEDE, 1000.0), (MERCURY, 150.0), (MERCURY, 400.0)] {
+        let t = transition_km(Crust::Ice, g);
+        let pike = |t| depth_km(d, t, ICE_COMPLEX_DEPTH);
+        let want = pike(t) * (1.0 + ring_share(d, t) * (basin_share(d, t) - 1.0));
+        let got = with_basins(d, t, g, Crust::Ice, true, pike);
+        assert!((got / want - 1.0).abs() < 1e-12, "{g:?} {d}");
+    }
 }
 
 #[test]

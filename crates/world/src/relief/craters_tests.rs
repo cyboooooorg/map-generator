@@ -21,6 +21,7 @@ fn moon(age: f64) -> Impacts {
         flux: 1.0,
         crater_scale: 1.0,
         transition_km: MOON_TRANSITION_KM,
+        crust: Crust::DryRock,
         complex_depth: 1.0,
         gravity: MOON_SURFACE_GRAVITY,
         air_km: 0.0,
@@ -355,6 +356,7 @@ fn the_noise_stands_for_the_craters_not_drawn() {
     assert!((cap - pike).abs() < 1e-9, "{cap} vs {pike}");
     // Less on ice, whose complex craters are 0.4 as deep.
     let ice = Impacts {
+        crust: Crust::Ice,
         complex_depth: ICE_COMPLEX_DEPTH,
         ..moon(4.0)
     };

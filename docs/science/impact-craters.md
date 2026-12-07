@@ -461,13 +461,20 @@ departs from legacy:
   Baker's ratio at Mercury's, interpolated in the logarithm of $g$
   between (`science::craters::basin_relief`), a modelling choice no
   source checks. Baker's ratio compares the two bodies' basins at one
-  diameter, so on these bodies it scales the Moon's basin at $D$ itself
-  (Williams & Zuber's depth at $D$, Pike's lunar rim in the same ratio),
-  not one already scaled with the transition: gravity counts once
-  (`science::craters::with_basins`). The protobasins still fade in from
-  the body's own transition-scaled complex crater. Only airless bodies under
-  a stagnant or episodic lid take it, as in legacy: a heat pipe (Io) is
-  resurfaced by lava, not impacts. Legacy's
+  diameter, so a rock crust on these bodies anchors its basins on the
+  Moon's: the Moon's basin written in transitions over the Moon's
+  measured 15 km transition scaled by gravity alone,
+  $15\,\max(1, 1.62/g)$ km (Williams & Zuber's depth at $D/s$ times
+  $s = \max(1, 1.62/g)$, Pike's lunar rim in the same ratio), not over
+  the body's own transition, then the share above: gravity counts once
+  (`science::craters::with_basins`). At and above the Moon's gravity it
+  is the Moon's basin at $D$ itself; below, the $1/g$ of the transition
+  law (O'Keefe & Ahrens 1993) is extrapolated from the Moon, continuous
+  there. The protobasins still fade in, over the body's own transition,
+  from its transition-scaled complex crater. Only airless rock bodies
+  under a stagnant or episodic lid take it, as in legacy: a heat pipe
+  (Io) is resurfaced by lava, not impacts, and an icy crust keeps its
+  basins scaled with its own transition, without Baker's share. Legacy's
   $(2.03/g)^{1.2}$ fitted the whole relief of Mercury, 9.85 km (Zuber et
   al. 2012, its northern hemisphere), against the Moon's: its 1.2 needs
   LOLA's 19.9 km (Smith et al. 2010), not the 13 km it cited. The
@@ -478,9 +485,10 @@ departs from legacy:
   (\log D)^{0.57}$ (km, read in their abstract only), from the peak-ring
   basins on, faded in over the protobasins with the rings
   (`science::craters::basin_share`, `with_basins`); their rim, peak and
-  rings shrink in the same ratio. A body with air, plates or a heat pipe
-  takes them written in transitions, as Pike's law is: a basin $D$ wide
-  is $s$ times the Moon's $D/s$ basin, $s = D_t / 15$ km. Pike's complex law, extrapolated, dug a 2,000 km lunar
+  rings shrink in the same ratio. An icy crust, or a body with air,
+  plates or a heat pipe, takes them written in its own transitions, as
+  Pike's law is: a basin $D$ wide is $s$ times the Moon's $D/s$ basin,
+  $s = D_t / 15$ km. Pike's complex law, extrapolated, dug a 2,000 km lunar
   basin 10.3 km deep where their fit gives 6.5 km; the Moon's deepest
   point, −9.1 km, lies in Antoniadi, a 143 km crater on the floor of
   South Pole–Aitken (Smith et al. 2010). Legacy kept Pike's (#507).
@@ -683,7 +691,10 @@ more are flooded flat at a date of that window and darkened.
   thermal evolution, gravity or the target. The rewrite reads the
   difference as gravity's, interpolated in $\ln g$ between the two
   bodies and held at Mercury's share above its gravity, a choice no
-  source checks. The fits are of the freshest basins, Mercury's in its
+  source checks. So is anchoring rock's basins on the Moon's measured
+  15 km transition (`MOON_TRANSITION_KM`) scaled by $1.62/g$ below the
+  Moon's gravity rather than on the body's own transition, which the
+  planets' rock strength puts at 24 km on the Moon. The fits are of the freshest basins, Mercury's in its
   northern hemisphere only, and their diameter range is shown only in a
   figure; the share is applied to every basin from the protobasins on,
   through the ring transition, with the basins' rims, peaks and rings in
