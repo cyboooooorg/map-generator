@@ -379,9 +379,11 @@ flowchart LR
    the analogue's gravity, 1.2 needs LOLA's 19.9 km for the Moon (1.17),
    not the 13 km the cap is set on. The rewrite caps the same bodies
    another way (#984, see Where it departs, The rewrite); its
-   basins are the Moon's at their own diameter, times the ratio of
-   Baker et al.'s Mercury and Moon basin depth fits at that diameter,
-   interpolated in $\ln g$ between the two bodies (#1051, see [How do
+   rock basins are the Moon's at their own diameter, times the ratio
+   of Baker et al.'s Mercury and Moon basin depth fits at that
+   diameter, interpolated in $\ln g$ between the two bodies, and
+   grow as $1.62/g$ below the Moon's gravity; an icy crust keeps its
+   own transition (#1051, see [How do
    impact craters form and fade?](impact-craters.md)). In legacy, `mercury-like` on a surface
    4 Ga old or more spans 9.6–11.3 km at 256 × 128 (19.7–22.7 km with the
    Moon's relief), and a heavier airless dry world keeps Mercury's share
@@ -773,7 +775,8 @@ without it is 24-29 % at 350 km).
     (read for #634): the northern hemisphere's range, 9.85 km.
 30. Baker, D. M. H., Head, J. W., Prockter, L. M. et al. 2012, "New
     morphometric measurements of peak-ring basins on Mercury and the Moon:
-    results from MLA and LOLA", LPSC 43, abstract 1238,
+    Results from the Mercury Laser Altimeter and Lunar
+    Orbiter Laser Altimeter", LPSC 43, abstract 1238,
     [PDF](https://www.lpi.usra.edu/meetings/lpsc2012/pdf/1238.pdf)
     (read for #1051): the peak-ring basin depth fits of Mercury and the
     Moon whose ratio the basins keep.

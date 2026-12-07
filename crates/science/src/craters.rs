@@ -151,7 +151,7 @@ pub const BAKER_MOON_BASIN_DEPTH: (f64, f64) = (0.35, 0.44);
 pub const MERCURY_GRAVITY: MetrePerSecondSquared = MetrePerSecondSquared(3.70);
 
 /// Definition: below this surface pressure a body is airless, and with
-/// a stagnant or episodic lid impact-shaped, for [`basin_relief`]
+/// a stagnant or episodic lid impact-shaped, for [`with_basins`]
 /// (legacy's `AIRLESS_BAR`, "no sky, no clouds").
 pub const AIRLESS: Bar = Bar(1e-4);
 

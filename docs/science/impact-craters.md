@@ -330,7 +330,7 @@ depends only on the planet and the seed:
 
    The strengths are calibrations on those bodies, not measured
    strengths. A moon keeps the lunar law, a round one whose model gives
-   it a crust too (the rock strength would put the Moon at 24 km):
+   it a crust too (the rock strength would put the Moon at 24.8 km):
    `15 km × 1.62 / g`, times 0.15 when its bulk density is under
    2.5 g/cm³ (ice). Below the transition, a bowl $0.2\,D$ deep. Above it, Pike's
    complex depth law, written in transition diameters,
@@ -658,7 +658,7 @@ more are flooded flat at a date of that window and darkened.
   that Earth, Mercury and Mars land in their measured ranges, and a crust
   is dry rock, wet rock or ice, with nothing in between. One rock strength
   cannot fit both Earth and the Moon: the planets' 12.5 MPa puts the Moon
-  at 24 km against its 15, so moons keep the lunar law until they get a
+  at 24.8 km against its 15, so moons keep the lunar law until they get a
   model (part 4). The impact speed, which Barnouin et al. (2012) name as a
   second cause of the gap between Mercury and Mars, is folded into wet
   rock's weakening. Icy simple craters keep rock's bowl (#311).
@@ -672,14 +672,19 @@ more are flooded flat at a date of that window and darkened.
   gravity, radius and flux, its unit the age at which the lunar
   chronology gives the Moon Head et al.'s 5,185 craters of 20 km or
   more, 3.99 Ga) spans 18.2 km against LOLA's 19.9 km (20.8 km while
-  its basins were scaled with its 24 km transition); `mercury-like`
+  its basins were scaled with its 24.8 km transition); `mercury-like`
   13.6 km since its basins are the Moon's at their own diameter times
   Baker et al.'s share (#1051; 9.95 km with the earlier
   $(1.62/g)^{0.5}$ on transition-scaled basins, 14.9 km at its planet's
   whole age before its surface age was drawn, #982), above Mercury's
   9.85 km (tier-3 oracle `craters_census.rs`, medians of seeds 1–8,
   whose drawn cores give 2.69 to 3.43 m/s², under Mercury's 3.70; with
-  Mercury's core, #695, 3.64 to 3.82 m/s², 12.7 km).
+  Mercury's core, #695, 3.64 to 3.82 m/s², 12.7 km). At Mercury's
+  gravity that is 29 % above Mercury's span, about the gap between
+  Williams & Zuber's lunar basin depths and Baker et al.'s own lunar
+  fit (4.56 against 3.60 km at 200 km, +27 %, see below); the model
+  also lacks the smooth plains that fill Mercury's craters and basins
+  (Barnouin et al. 2012), a departure.
   `mars-like`, which has air and keeps its whole noise, loses through its
   shallower basins: 17.4 to 14.5 km (same medians, world-coherence-checker),
   further from Mars's 30 km, which its volcanoes and Tharsis would carry
@@ -694,7 +699,7 @@ more are flooded flat at a date of that window and darkened.
   source checks. So is anchoring rock's basins on the Moon's measured
   15 km transition (`MOON_TRANSITION_KM`) scaled by $1.62/g$ below the
   Moon's gravity rather than on the body's own transition, which the
-  planets' rock strength puts at 24 km on the Moon. The fits are of the freshest basins, Mercury's in its
+  planets' rock strength puts at 24.8 km on the Moon. The fits are of the freshest basins, Mercury's in its
   northern hemisphere only, and their diameter range is shown only in a
   figure; the share is applied to every basin from the protobasins on,
   through the ring transition, with the basins' rims, peaks and rings in
@@ -1178,7 +1183,8 @@ more are flooded flat at a date of that window and darkened.
     2019).
 43. Baker, D. M. H., Head, J. W., Prockter, L. M. et al. 2012, "New
     morphometric measurements of peak-ring basins on Mercury and the Moon:
-    results from MLA and LOLA", LPSC 43, abstract 1238 (read, NTRS
+    Results from the Mercury Laser Altimeter and Lunar
+    Orbiter Laser Altimeter", LPSC 43, abstract 1238 (read, NTRS
     20120009918, [PDF](https://www.lpi.usra.edu/meetings/lpsc2012/pdf/1238.pdf)):
     the peak-ring basin depth fits of Mercury and the Moon the rewrite's
     basin relief takes at each diameter.
