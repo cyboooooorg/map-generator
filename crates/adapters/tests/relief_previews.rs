@@ -1,7 +1,7 @@
 //! Tier 3: PNG previews of the relief of Earth, Mars and Venus at 60 km
 //! cells, written under `target/relief-previews/<name>/` for the eye.
 
-use adapters::{export, ramp_for};
+use adapters::{BiomeStyle, export, ramp_for};
 use science::units::Metre;
 use timeline::{Designation, PlanetState, Seed, SystemNumber, Trace};
 use world::fixtures::{earth_relief_fixture, mars_relief_fixture, venus_relief_fixture};
@@ -30,7 +30,7 @@ fn preview(name: &str, rank: u32, state: &PlanetState) {
         "0000000000000000".parse().unwrap(),
         &id,
         WIDTH,
-        &ramp_for(&world, &id),
+        &ramp_for(&world, &id, BiomeStyle::default()),
     )
     .unwrap();
     assert!(

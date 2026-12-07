@@ -34,6 +34,16 @@ pub struct Ramp {
     stops: Vec<(f32, [u8; 3])>,
 }
 
+/// How `surface.biome` is drawn.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum BiomeStyle {
+    /// The ground's own colours, as seen from orbit.
+    #[default]
+    Realistic,
+    /// Colours chosen to tell every two biomes apart.
+    Schematic,
+}
+
 impl Ramp {
     /// A ramp through `stops`.
     ///
@@ -282,41 +292,67 @@ impl Ramp {
         Ramp::new(stops)
     }
 
-    /// The named biomes, one colour per code of `surface.biome`: the land
-    /// colour of [`Ramp::liquid`] at 0 (none), the liquid's colour for
-    /// each sea, a pale blue for sea ice, the material's
-    /// colour for the ice sheet, the salt flat, the lava flows, the
-    /// regolith plain and bare ground (soil), and for each formation
-    /// [`Ramp::koppen`]'s colour of a class it covers (BWh, Af, Aw, BSk,
-    /// Csa, Cfa, Cfb, Dfb, Dfc, ET). A display choice.
-    pub fn biome() -> Ramp {
-        let (liquid, material, koppen) = (Ramp::liquid(), Ramp::material(), Ramp::koppen());
-        let m = |m: Material| material.colour(f32::from(m.code()));
-        let k = |code: f32| koppen.colour(code);
-        let colours = [
-            liquid.colour(0.0),
-            liquid.colour(1.0),
-            // Pale blue, apart from the ice sheet's white.
-            [170, 205, 235],
-            liquid.colour(2.0),
-            liquid.colour(3.0),
-            liquid.colour(4.0),
-            m(Material::Ice),
-            m(Material::Salt),
-            m(Material::Rock),
-            m(Material::Regolith),
-            k(4.0),
-            m(Material::Soil),
-            k(1.0),
-            k(3.0),
-            k(7.0),
-            k(8.0),
-            k(14.0),
-            k(15.0),
-            k(26.0),
-            k(27.0),
-            k(29.0),
-        ];
+    /// The named biomes, one colour per code of `surface.biome` in the
+    /// order of `Biome::ALL`, drawn in `style`. Display choices, no source.
+    pub fn biome(style: BiomeStyle) -> Ramp {
+        let colours = match style {
+            // Flat colours of the ground from orbit, without light: the
+            // albedo a renderer shades. Vegetation dark and olive, water
+            // dark, after the legacy generator's surface colours
+            // (`legacy-final`, `mapgen::biome::surface_color`, which follow
+            // satellite imagery); hydrocarbon seas near black, Titan's
+            // darkest radar and near-infrared surfaces (Stofan et al.
+            // 2007). Two biomes may look alike, as they do from orbit.
+            BiomeStyle::Realistic => [
+                [166, 128, 88], // none
+                [18, 48, 86],   // ocean
+                [200, 214, 226],
+                [22, 17, 12],
+                [40, 48, 60], // nitrogen sea: clear, dark like water
+                [196, 52, 12],
+                [232, 238, 244],
+                [228, 224, 212], // salt flat: white, as playas are
+                [58, 52, 48],    // lava flows: cooled basalt
+                [128, 118, 104],
+                [212, 184, 138],
+                [138, 116, 88],
+                [30, 58, 28],
+                [150, 132, 80],
+                [122, 124, 72],
+                [106, 104, 62],
+                [48, 72, 34],
+                [52, 74, 38],
+                [42, 62, 32],
+                [38, 56, 36],
+                [118, 112, 88],
+            ],
+            // Colours for telling the biomes apart, every two at least 80
+            // apart in RGB (#1083): blues for water and ice, greens for
+            // forests, yellows and browns for open and bare ground.
+            BiomeStyle::Schematic => [
+                [255, 0, 255],
+                [30, 60, 180],
+                [180, 210, 255],
+                [135, 30, 0],
+                [105, 225, 195],
+                [255, 75, 0],
+                [255, 255, 255],
+                [240, 120, 180],
+                [60, 15, 30],
+                [135, 165, 120],
+                [240, 210, 120],
+                [180, 75, 60],
+                [0, 105, 0],
+                [195, 165, 60],
+                [180, 255, 165],
+                [120, 135, 45],
+                [45, 180, 30],
+                [60, 225, 120],
+                [30, 150, 105],
+                [15, 75, 75],
+                [165, 150, 195],
+            ],
+        };
         Ramp::new(
             Biome::ALL
                 .iter()
@@ -388,12 +424,12 @@ impl Ramp {
 ///   [`Ramp::summer`]; `climate.warm-season`: [`Ramp::warm_season`];
 /// - `surface.material`: [`Ramp::material`]; `surface.liquid`:
 ///   [`Ramp::liquid`]; `surface.vegetation`: [`Ramp::vegetation`];
-///   `surface.biome`: [`Ramp::biome`];
+///   `surface.biome`: [`Ramp::biome`] in the `biome` style;
 ///   `surface.snow-season`: [`Ramp::snow_season`] up to its largest value;
 /// - another field: grey over the min and max of its finite values (0
 ///   to 1 when it has none); an absent field gets [`Ramp::relief`], and
 ///   the export refuses it.
-pub fn ramp_for(world: &World, field: &FieldId) -> Ramp {
+pub fn ramp_for(world: &World, field: &FieldId, biome: BiomeStyle) -> Ramp {
     match field.0.as_str() {
         HEIGHT => {
             let sea = world.field(&FieldId(Code::of(SEA)));
@@ -427,7 +463,7 @@ pub fn ramp_for(world: &World, field: &FieldId) -> Ramp {
         MATERIAL => return Ramp::material(),
         LIQUID => return Ramp::liquid(),
         VEGETATION => return Ramp::vegetation(),
-        BIOME => return Ramp::biome(),
+        BIOME => return Ramp::biome(biome),
         SNOW_SEASON => {
             let max = world.field(field).map_or(1.0, |f| finite_range(f).1);
             return Ramp::snow_season(max);

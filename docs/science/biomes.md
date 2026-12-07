@@ -123,9 +123,10 @@ W4c (#863) stores one categorical field, `surface.biome` (world engine
   get 1, 3, 4 or 5 (no sea-ice field, so no code 2) and its land 0.
 - Sand, reserved for #924, follows the soil rules until it is laid.
 - The names are in `adapters` (`text::biome`); the domain stores codes.
-  The PNG ramp takes Beck et al.'s colour for each Köppen formation and
-  the liquid and material colours and a pale blue for sea ice for the
-  rest.
+  The PNG has two styles (#1083): realistic by default, the ground's
+  flat colours from orbit after the legacy's satellite-based surface
+  colours, and schematic, colours chosen so that every two biomes stand
+  apart. Both are display choices, not science values.
 
 The legacy oracle (#865) compares the share of each biome through the
 mapping of study 61, § 6: the legacy's relief and shore biomes

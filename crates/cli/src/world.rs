@@ -10,7 +10,7 @@ use std::path::PathBuf;
 use clap::Args;
 use serde::Serialize;
 
-use adapters::{Exported, FsStore, Ramp, export, ramp_for};
+use adapters::{BiomeStyle, Exported, FsStore, Ramp, export, ramp_for};
 use catalogue::{
     CacheKey, Engines, StoredSystem, SystemId, SystemRepository, TimelineCache, WorldCache,
     WorldKey,
@@ -26,7 +26,7 @@ use world::relief::HEIGHT;
 use world::surface::{self, LIQUID, LIQUIDS, MATERIAL};
 use world::{FieldId, Grid};
 
-use crate::args::{GlobalArgs, RootSeed, SystemArgs};
+use crate::args::{GlobalArgs, RootSeed, SystemArgs, parse_biome_style};
 use crate::error::CliError;
 
 /// Definition: metres in a kilometre, for `--cell-km`.
@@ -82,6 +82,11 @@ pub struct WorldCommand {
     /// The PNG width in pixels, even and above 0; the height is half.
     #[arg(long, value_name = "PIXELS", default_value_t = 2048, allow_negative_numbers = true, value_parser = parse_width)]
     pub width: u32,
+    /// How `surface.biome` is drawn: `realistic`, the ground's flat
+    /// colours as seen from orbit (no shading), or `schematic`, colours
+    /// that tell every two biomes apart. Other fields ignore it.
+    #[arg(long, value_name = "STYLE", default_value = "realistic", value_parser = parse_biome_style)]
+    pub biome_style: BiomeStyle,
     /// The directory the world file and the PNG are written to, as
     /// <body>-<id8>-n<grid>-<keyframe>.world and
     /// <body>-<id8>-n<grid>-<keyframe>-<field>.png (<id8>: the first 8 hex
@@ -176,6 +181,7 @@ pub fn command(
         cell: Metre(command.cell_km * METRES_PER_KM),
         field: command.field.clone(),
         width: command.width,
+        biome_style: command.biome_style,
         out: command.out.clone(),
         store: !root.drawn,
     };
@@ -247,6 +253,8 @@ pub struct WorldRequest {
     pub field: FieldId,
     /// The PNG width in pixels: even and above 0, 2048 by default.
     pub width: u32,
+    /// How `surface.biome` is drawn.
+    pub biome_style: BiomeStyle,
     pub out: PathBuf,
     /// Whether the run writes the store: false for a drawn seed, whose
     /// inputs would fill it with systems never asked for again.
@@ -378,7 +386,7 @@ where
         system: ENGINE_VERSION,
         world: world::ENGINE_VERSION,
     })?;
-    let ramp = ramp_for(&world, &request.field);
+    let ramp = ramp_for(&world, &request.field, request.biome_style);
     let exported = export(
         &request.out,
         &world,
@@ -518,6 +526,7 @@ mod tests {
             cell: Metre(2_000_000.0),
             field: FieldId(Code::of(HEIGHT)),
             width: WIDTH,
+            biome_style: BiomeStyle::default(),
             out: out.join("out"),
             store: true,
         }

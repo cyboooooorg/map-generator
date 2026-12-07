@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::path::PathBuf;
 
-use adapters::{CrossSectionStyle, FsStore};
+use adapters::{BiomeStyle, CrossSectionStyle, FsStore};
 use clap::{Parser, Subcommand};
 use science::units::{Dex, Gyr, SolarMass};
 use system::{ArchetypeId, INPUTS_SCHEMA, Inputs, Request, SystemRequest};
@@ -70,6 +70,15 @@ pub(crate) fn parse_cross_section_style(text: &str) -> Result<CrossSectionStyle,
         "textured" => Ok(CrossSectionStyle::Textured),
         "schematic" => Ok(CrossSectionStyle::Schematic),
         _ => Err("expected textured or schematic".to_owned()),
+    }
+}
+
+/// The value of `--biome-style`: `realistic` or `schematic`.
+pub(crate) fn parse_biome_style(text: &str) -> Result<BiomeStyle, String> {
+    match text {
+        "realistic" => Ok(BiomeStyle::Realistic),
+        "schematic" => Ok(BiomeStyle::Schematic),
+        _ => Err("expected realistic or schematic".to_owned()),
     }
 }
 
@@ -252,6 +261,29 @@ mod tests {
     #[test]
     fn system_writes_no_cross_section_by_default() {
         assert_eq!(system_command(&[]).unwrap().cross_sections, None);
+    }
+
+    #[test]
+    fn biomes_are_realistic_by_default_and_can_be_schematic() {
+        let base = ["--body", "b", "--out", "o"];
+        assert_eq!(
+            world_command(&base).unwrap().biome_style,
+            BiomeStyle::Realistic
+        );
+        let schematic = [&base[..], &["--biome-style", "schematic"]].concat();
+        assert_eq!(
+            world_command(&schematic).unwrap().biome_style,
+            BiomeStyle::Schematic
+        );
+        let flat = [&base[..], &["--biome-style", "flat"]].concat();
+        let error = world_command(&flat).unwrap_err();
+        assert_eq!(error.kind(), ErrorKind::ValueValidation);
+        assert!(
+            error
+                .to_string()
+                .contains("expected realistic or schematic"),
+            "{error}"
+        );
     }
 
     #[test]

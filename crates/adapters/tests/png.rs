@@ -1,4 +1,4 @@
-use adapters::{Ramp, encode_png, ramp_for};
+use adapters::{BiomeStyle, Ramp, encode_png, ramp_for};
 use timeline::{Code, Designation, EngineVersion, SystemNumber};
 use world::climate::{
     COLDEST, KOPPEN, MEAN, PRECIPITATION_DRIEST, PRECIPITATION_MEAN, PRECIPITATION_SUMMER_DRIEST,
@@ -88,7 +88,7 @@ fn a_world_with_sea_is_drawn_with_the_sea_ramp() {
     let mut sea = vec![0; 6];
     sea[0] = 1;
     let w = relief_world(Some(sea));
-    let ramp = ramp_for(&w, &FieldId(Code::of(HEIGHT)));
+    let ramp = ramp_for(&w, &FieldId(Code::of(HEIGHT)), BiomeStyle::default());
     assert_ne!(Ramp::relief().colour(-100.0), Ramp::dry().colour(-100.0));
     for v in [-100.0, 500.0] {
         assert_eq!(ramp.colour(v), Ramp::relief().colour(v));
@@ -99,7 +99,7 @@ fn a_world_with_sea_is_drawn_with_the_sea_ramp() {
 fn a_world_without_a_sea_cell_is_drawn_dry() {
     // A mask of zeros, and no mask at all.
     for w in [relief_world(Some(vec![0; 6])), relief_world(None)] {
-        let ramp = ramp_for(&w, &FieldId(Code::of(HEIGHT)));
+        let ramp = ramp_for(&w, &FieldId(Code::of(HEIGHT)), BiomeStyle::default());
         for v in [-100.0, 500.0] {
             assert_eq!(ramp.colour(v), Ramp::dry().colour(v));
         }
@@ -109,7 +109,7 @@ fn a_world_without_a_sea_cell_is_drawn_dry() {
 #[test]
 fn the_sea_mask_has_its_own_ramp() {
     let w = relief_world(Some(vec![1, 0, 0, 0, 0, 0]));
-    let ramp = ramp_for(&w, &FieldId(Code::of(SEA)));
+    let ramp = ramp_for(&w, &FieldId(Code::of(SEA)), BiomeStyle::default());
     assert_eq!(ramp.colour(0.0), [166, 128, 88]);
     assert_eq!(ramp.colour(1.0), [44, 127, 184]);
 }
@@ -134,10 +134,10 @@ fn temperature_world(cold: (f32, f32), warm: (f32, f32)) -> World {
 
 /// The value of each stop of the temperature ramp of `w`'s mean field.
 fn temperature_stops(w: &World) -> Vec<f32> {
-    let ramp = ramp_for(w, &FieldId(Code::of(MEAN)));
+    let ramp = ramp_for(w, &FieldId(Code::of(MEAN)), BiomeStyle::default());
     // The three fields of a body share one scale.
     for code in [WARMEST, COLDEST] {
-        let other = ramp_for(w, &FieldId(Code::of(code)));
+        let other = ramp_for(w, &FieldId(Code::of(code)), BiomeStyle::default());
         assert_eq!(other.stops(), ramp.stops());
     }
     assert_eq!(ramp.stops().len(), Ramp::temperature().stops().len());
@@ -194,7 +194,7 @@ fn a_body_clear_of_freezing_spreads_the_ramp_over_its_range() {
         &[180.0, 250.0, 273.15, 290.0, 310.0, 350.0].map(spread),
     );
     // The colours stay those of the fixed ramp.
-    let ramp = ramp_for(&w, &FieldId(Code::of(MEAN)));
+    let ramp = ramp_for(&w, &FieldId(Code::of(MEAN)), BiomeStyle::default());
     assert_eq!(ramp.colour(700.0), Ramp::temperature().colour(180.0));
     assert_eq!(ramp.colour(900.0), Ramp::temperature().colour(350.0));
     let cold = temperature_world((40.0, 45.0), (50.0, 60.0));
@@ -206,7 +206,7 @@ fn a_body_clear_of_freezing_spreads_the_ramp_over_its_range() {
 fn the_temperature_ramp_of_a_uniform_or_empty_field_does_not_panic() {
     let w = temperature_world((500.0, 500.0), (500.0, 500.0));
     // The fixed ramp: a hot body stays red, not the first stop's blue.
-    let ramp = ramp_for(&w, &FieldId(Code::of(MEAN)));
+    let ramp = ramp_for(&w, &FieldId(Code::of(MEAN)), BiomeStyle::default());
     assert_eq!(ramp.stops(), Ramp::temperature().stops());
     assert_eq!(ramp.colour(500.0), Ramp::temperature().colour(350.0));
     // No finite value: the fixed ramp.
@@ -214,7 +214,7 @@ fn the_temperature_ramp_of_a_uniform_or_empty_field_does_not_panic() {
     let cells = w.grid().cell_count();
     w.insert(FieldId(Code::of(MEAN)), continuous(vec![f32::NAN; cells]))
         .unwrap();
-    let ramp = ramp_for(&w, &FieldId(Code::of(MEAN)));
+    let ramp = ramp_for(&w, &FieldId(Code::of(MEAN)), BiomeStyle::default());
     assert_eq!(ramp.stops(), Ramp::temperature().stops());
 }
 
@@ -224,7 +224,7 @@ fn the_sea_ice_has_its_own_ramp() {
     let cells = w.grid().cell_count();
     w.insert(FieldId(Code::of(SEA_ICE)), mask(vec![0; cells]))
         .unwrap();
-    let ramp = ramp_for(&w, &FieldId(Code::of(SEA_ICE)));
+    let ramp = ramp_for(&w, &FieldId(Code::of(SEA_ICE)), BiomeStyle::default());
     assert_eq!(ramp.colour(0.0), Ramp::sea_ice().colour(0.0));
     assert_eq!(ramp.colour(1.0), Ramp::sea_ice().colour(1.0));
     assert_ne!(ramp.colour(0.0), ramp.colour(1.0));
@@ -237,7 +237,7 @@ fn a_ramp_over_non_finite_values_does_not_panic() {
     let id = FieldId(Code::of("test.nan"));
     w.insert(id.clone(), continuous(vec![f32::NAN; cells]))
         .unwrap();
-    let ramp = ramp_for(&w, &id);
+    let ramp = ramp_for(&w, &id, BiomeStyle::default());
     assert_eq!(ramp.colour(0.0), [0, 0, 0]);
     assert_eq!(ramp.colour(1.0), [255, 255, 255]);
     let mut mixed = vec![f32::NAN; cells];
@@ -245,7 +245,7 @@ fn a_ramp_over_non_finite_values_does_not_panic() {
     mixed[1] = 5.0;
     let other = FieldId(Code::of("test.mixed"));
     w.insert(other.clone(), continuous(mixed)).unwrap();
-    let ramp = ramp_for(&w, &other);
+    let ramp = ramp_for(&w, &other, BiomeStyle::default());
     assert_eq!(ramp.colour(-2.0), [0, 0, 0]);
     assert_eq!(ramp.colour(5.0), [255, 255, 255]);
 }
@@ -271,7 +271,7 @@ fn precipitation_ramp_runs_dry_to_wet() {
     ] {
         w.insert(FieldId(Code::of(code)), continuous(vec![1e-5; cells]))
             .unwrap();
-        let got = ramp_for(&w, &FieldId(Code::of(code)));
+        let got = ramp_for(&w, &FieldId(Code::of(code)), BiomeStyle::default());
         // A fixed scale, not the field's own range: worlds compare.
         for mm in [0.0, 0.5, 3.0, 10.0, 25.0, 40.0] {
             assert_eq!(got.colour(mm / DAY), ramp.colour(mm / DAY), "{code}");
@@ -320,7 +320,7 @@ fn ramp_for_maps_the_seasonal_fields() {
     ] {
         w.insert(FieldId(Code::of(code)), continuous(vec![1.0; cells]))
             .unwrap();
-        let got = ramp_for(&w, &FieldId(Code::of(code)));
+        let got = ramp_for(&w, &FieldId(Code::of(code)), BiomeStyle::default());
         assert_eq!(got.stops(), expected.stops(), "{code}");
     }
 }
@@ -342,11 +342,13 @@ fn the_liquid_ramp_has_a_stop_per_code() {
 }
 
 #[test]
-fn the_biome_ramp_has_a_stop_and_a_name_per_code() {
+fn the_biome_ramps_have_a_stop_and_a_name_per_code() {
     use science::biome::Biome;
-    let stops = Ramp::biome().stops().to_vec();
-    assert_eq!(stops.len(), Biome::ALL.len());
-    assert!(stops.iter().enumerate().all(|(k, s)| s.0 == k as f32));
+    for style in [BiomeStyle::Realistic, BiomeStyle::Schematic] {
+        let stops = Ramp::biome(style).stops().to_vec();
+        assert_eq!(stops.len(), Biome::ALL.len());
+        assert!(stops.iter().enumerate().all(|(k, s)| s.0 == k as f32));
+    }
     // The English names are the codes' words.
     for b in Biome::ALL {
         assert_eq!(adapters::biome_name(b), b.name().replace('-', " "));
@@ -383,7 +385,7 @@ fn salt_reads_apart_from_ice_and_the_rest() {
     let flat_code = f32::from(science::biome::Biome::SaltFlat.code());
     let salt = Ramp::material().colour(salt_code);
     let material = Ramp::material().stops().to_vec();
-    let biome = Ramp::biome().stops().to_vec();
+    let biome = Ramp::biome(BiomeStyle::Schematic).stops().to_vec();
     // Every stop but salt's own and the salt flat's, by code, so a
     // colour equal to salt's elsewhere still fails.
     let others = material
@@ -393,5 +395,70 @@ fn salt_reads_apart_from_ice_and_the_rest() {
     for (code, colour) in others {
         let d = rgb_distance(salt, *colour);
         assert!(d >= APART, "salt is {d} from code {code}");
+    }
+}
+
+/// The schematic biomes are for telling apart: every two at least 80
+/// apart (#1083; savanna and continental forest were 34).
+#[test]
+fn every_two_schematic_biomes_read_apart() {
+    let stops = Ramp::biome(BiomeStyle::Schematic).stops().to_vec();
+    for (i, a) in stops.iter().enumerate() {
+        for b in &stops[i + 1..] {
+            let d = rgb_distance(a.1, b.1);
+            assert!(d >= 80.0, "biomes {} and {} are {d} apart", a.0, b.0);
+        }
+    }
+}
+
+/// The realistic biomes look like the ground from orbit: no plant cover
+/// is bluer than it is green (the Köppen legend drew savanna and the
+/// continental forest blue, #1083), and the forests are darker than the
+/// open formations.
+#[test]
+fn the_realistic_biomes_look_like_the_ground() {
+    use science::biome::Biome::*;
+    let ramp = Ramp::biome(BiomeStyle::Realistic);
+    let rgb = |b: science::biome::Biome| ramp.colour(f32::from(b.code()));
+    let light = |c: [u8; 3]| c.iter().map(|&v| u32::from(v)).sum::<u32>();
+    let plants = [
+        TropicalRainforest,
+        Savanna,
+        Steppe,
+        MediterraneanScrub,
+        SubtropicalForest,
+        OceanicForest,
+        ContinentalForest,
+        Taiga,
+        Tundra,
+    ];
+    for b in plants {
+        let [_, g, blue] = rgb(b);
+        assert!(blue < g, "{b:?} is bluer than green: {:?}", rgb(b));
+    }
+    let darkest_open = [Savanna, Steppe, Tundra, Desert]
+        .map(|b| light(rgb(b)))
+        .into_iter()
+        .min();
+    for b in [
+        TropicalRainforest,
+        SubtropicalForest,
+        OceanicForest,
+        ContinentalForest,
+        Taiga,
+    ] {
+        assert!(Some(light(rgb(b))) < darkest_open, "{b:?}");
+    }
+}
+
+#[test]
+fn the_biome_field_takes_the_asked_style_realistic_by_default() {
+    assert_eq!(BiomeStyle::default(), BiomeStyle::Realistic);
+    let mut w = world();
+    let cells = w.grid().cell_count();
+    let id = FieldId(Code::of(world::surface::BIOME));
+    w.insert(id.clone(), continuous(vec![1.0; cells])).unwrap();
+    for style in [BiomeStyle::Realistic, BiomeStyle::Schematic] {
+        assert_eq!(ramp_for(&w, &id, style).stops(), Ramp::biome(style).stops());
     }
 }
