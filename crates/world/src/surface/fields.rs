@@ -1,5 +1,6 @@
 //! The stored surface fields.
 
+use rayon::prelude::*;
 use science::constants::{JULIAN_YEAR_DAYS, ZERO_CELSIUS};
 use science::radiation::gases::PartialPressures;
 use science::surface::{
@@ -211,7 +212,11 @@ pub fn layers(
         }
         None => None,
     };
-    let years: Vec<Option<Year>> = (0..n)
+    // Cells run in parallel, each reading only its own values; the results are
+    // collected in index order, and the first error in index order is the one
+    // returned, whatever the thread count.
+    let years: Vec<Result<Option<Year>, SurfaceError>> = (0..n)
+        .into_par_iter()
         .map(|k| {
             let (Some(rain), Some(evaporation)) = (rain, &evaporation) else {
                 return Ok(None);
@@ -224,7 +229,8 @@ pub fn layers(
                 .collect();
             year(forcing, evaporation, rain, k, grid.point(k)[2], &kelvin).map(Some)
         })
-        .collect::<Result<_, SurfaceError>>()?;
+        .collect();
+    let years: Vec<Option<Year>> = years.into_iter().collect::<Result<_, _>>()?;
     let per = |f: fn(&Year) -> f64| -> Vec<f32> {
         years
             .iter()

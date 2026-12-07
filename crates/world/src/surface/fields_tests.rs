@@ -494,3 +494,33 @@ fn polar_extrapolation_of_the_available_energy_is_held_at_zero() {
     assert!(band_value(&evaporation.available[0], -0.999) < 0.0);
     assert_eq!(evaporation.step(0, -0.999, 288.0, 1.0), 0.0);
 }
+
+/// #1073: the per-cell pass runs on rayon's threads; the layers, and the
+/// error of an input with two bad cells (the first in index order), do not
+/// depend on the thread count.
+#[test]
+fn the_layers_do_not_depend_on_the_thread_count() {
+    let w = world();
+    let f = forcing(true, 1.0);
+    let c = climate(IceEdge::None);
+    let n = w.grid.cell_count();
+    let bad = |s: usize, k: usize| (s == 3 && (k == n / 3 || k == n - 5)).then_some(f32::NAN);
+    let on = |threads: usize| {
+        rayon::ThreadPoolBuilder::new()
+            .num_threads(threads)
+            .build()
+            .unwrap()
+            .install(|| {
+                (
+                    try_run(&w, &f, &c, true, &vec![0.0; n], |_, _| None),
+                    try_run(&w, &f, &c, true, &vec![0.0; n], bad),
+                )
+            })
+    };
+    let (one, one_err) = on(1);
+    let (four, four_err) = on(4);
+    assert_eq!(one.unwrap(), four.unwrap());
+    let err = one_err.unwrap_err();
+    assert!(matches!(err, SurfaceError::NotFinite { cell, .. } if cell == n / 3));
+    assert_eq!(err, four_err.unwrap_err());
+}

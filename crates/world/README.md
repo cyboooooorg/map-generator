@@ -18,10 +18,9 @@ object.
   below) and named fields. `World::insert` refuses a field of the wrong
   length, a duplicate code, or a storage mode that does not fit (`u16`
   storage needs finite values); errors are `WorldError` codes, never
-  text. Fields are `f32`, `u16` or `u8`;
-  categorical ones (classes) are integers. Each field declares how it is
-  quantised for storage. The fields are the relief (W2), the climate
-  (W3a) and, later, the rest.
+  text. Fields are `f32`, `u16` or `u8`; categorical ones (classes) are
+  integers. Each field declares how it is quantised for storage. The
+  fields are the relief (W2), the climate (W3a) and, later, the rest.
 - `project(world, field, width)`: a plate carree `Raster` of
   `width x width/2`. Each pixel is the area-weighted mean of the cells in
   its footprint, or the weighted mode for a categorical field. Pure and
@@ -37,9 +36,10 @@ object.
   `.temperature-out-of-range`, `.no-water-cycle`, `.precipitation-clamped`,
   then `world.surface.no-plants`, `.no-outlet`), in that order. `FIELDS`
   lists every code it can store, for a caller to refuse others early. A
-  caller (the CLI, later the server) adds only the cache, the store and the export
-  around it, and stores the notes with the world (the `MGWORLD` codec of
-  `adapters`): nothing recomputes them on a cache hit.
+  caller (the CLI, later the server) adds only the cache, the store and
+  the export, and stores the notes with the world (the `MGWORLD` codec of
+  `adapters`): nothing recomputes them on a cache hit. The surface
+  layers' per-cell pass runs on rayon, same output at any thread count.
 
 ## Fixtures
 

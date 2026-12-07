@@ -507,6 +507,8 @@ convective envelope).
   draw outside this hierarchy; ambient or unseeded random sources are
   forbidden by a lint (clippy `disallowed_methods`) and a test that
   regenerates a system twice.
+- A parallel pass (rayon) must give the same bytes at any thread count,
+  checked by a test that runs it on pools of different sizes.
 - Tests that compare outputs use statistics or same-platform bytes, never
   cross-platform byte goldens.
 
