@@ -978,14 +978,15 @@ fn a_neptune_trial() {
             .iter()
             .all(|l| *l.material.value() != Material::Envelope)
     );
-    // The core's radius has its own code, the planet's is `planet.radius`.
+    // The core's radius has its own code, the planet's is
+    // `planet.radius.with-envelope`.
     assert_eq!(
         trace.node(core.bulk.radius.node()).unwrap().code,
         Code::of(codes::RADIUS_WITHOUT_ENVELOPE)
     );
     assert_eq!(
         trace.node(body.bulk().radius.node()).unwrap().code,
-        Code::of(codes::RADIUS)
+        Code::of(codes::RADIUS_WITH_ENVELOPE)
     );
     // The core holds (1 - f) M.
     let core_mass = core.bulk.mass.value().0;

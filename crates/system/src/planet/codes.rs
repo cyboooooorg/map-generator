@@ -110,10 +110,13 @@ pub(crate) const METALLIC_RADIUS: &str = "planet.giant.metallic-radius";
 /// The structure node: the central pressure that the integration finds
 /// for the layers, which every radius and shell of the structure follows.
 pub(crate) const CENTRAL_PRESSURE: &str = "planet.structure.central-pressure";
-/// Radius of the planet: from the integrated structure (a rocky planet or
-/// a mini-Neptune's core), the core plus the envelope's thickness (a
-/// mini-Neptune), or the giant tables.
+/// Radius of the planet: from the integrated structure (a rocky planet,
+/// a stripped mini-Neptune included) or the giant tables.
 pub(crate) const RADIUS: &str = "planet.radius";
+/// Radius of a mini-Neptune: its core's plus the envelope's thickness.
+/// Apart from [`RADIUS`], which a planet that loses its envelope records
+/// again for the planet it keeps (#1049).
+pub(crate) const RADIUS_WITH_ENVELOPE: &str = "planet.radius.with-envelope";
 /// Surface gravity, `G M / R^2`.
 pub(crate) const SURFACE_GRAVITY: &str = "planet.surface-gravity";
 /// Mean density, `M / (4/3 pi R^3)`.
