@@ -78,7 +78,7 @@ equirectangular rasters. The two samples per archetype are then compared.
 
 | Statistic | Legacy | New | Comparable as |
 | --- | --- | --- | --- |
-| Land share | `elevation > sea_level` | `relief.sea` | share, directly |
+| Land share | `elevation − sea_level ≥ waterline`, none under water when `dry` | `relief.sea` | share, directly |
 | Relief shape | index in [−1, 1] | metres | (p90 − p50) / (p99 − p50) of land height, a dimensionless definition |
 | Temperature | °C | K | mean, p5, p95 in K (legacy + 273.15) |
 | Biomes | `biomes.png` through study 61 § 6 | `surface.biome` | share of the surface per named biome, plus one `unmapped` row (#1042) |
@@ -91,6 +91,11 @@ equirectangular rasters. The two samples per archetype are then compared.
 - Humidity: the legacy writes a signed moisture index, the new engine a
   precipitation flux; they are not the same quantity. It is read through
   the desert and steppe shares of the biomes.
+- The legacy's open water is `elevation − sea_level < waterline`
+  (`look.rules.waterline` in `world.json`, −0.15 by default), and none on
+  a `dry` world (`BiomeRules::open_water`, `legacy-final`
+  `crates/mapgen/src/biome.rs:593`). On earth-like seed 1 this gives
+  30.9 % land against 30.7 % of non-water biomes.
 - A new world without a zonal climate or without a surface has no
   temperature or biome values: they are left out of those rows' `n`,
   never read as 0. The legacy temperature layer is the annual mean in °C.
