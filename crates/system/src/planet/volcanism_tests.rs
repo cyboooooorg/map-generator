@@ -26,8 +26,7 @@ fn recorded(body: &super::tests::ReferenceBody) -> (f64, f64, TectonicRegime) {
     let b = bare_with(&t, &d, &mut trace).unwrap();
     let s = b.surface.as_ref().unwrap();
     let radius = Metre::from(*b.body.bulk().radius.value());
-    let power =
-        Watt(b.heat.radiogenic.value().0 + b.heat.tidal.value().0 + b.heat.secular.value().0);
+    let power = b.heat.total();
     let mut intensity = volcanic_intensity(heat_flux(power, radius)).get();
     if *s.regime.value() == TectonicRegime::Stagnant {
         intensity *= LID_SHARE / MOBILE_SHARE;
