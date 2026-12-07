@@ -132,5 +132,5 @@ use timeline::EngineVersion;
 /// and before the regime's renewal (#560).
 /// 41: a mini-Neptune's radius takes its own cause code,
 /// `planet.radius.with-envelope`, apart from the radius a stripped planet
-/// keeps (#1049): no drawn value changes. (40 is #695's.)
+/// keeps (#1049): no drawn value changes.
 pub const ENGINE_VERSION: EngineVersion = EngineVersion(41);
