@@ -130,4 +130,7 @@ use timeline::EngineVersion;
 /// 39: an ice crust gives its surface an ice lid whatever the silicate
 /// regime, plates, episodic or heat pipe included, after a liquid cycle
 /// and before the regime's renewal (#560).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(39);
+/// 41: a mini-Neptune's radius takes its own cause code,
+/// `planet.radius.with-envelope`, apart from the radius a stripped planet
+/// keeps (#1049): no drawn value changes.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(41);

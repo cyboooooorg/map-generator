@@ -307,7 +307,7 @@ fn mini_neptune(trial: &Trial, drawn: &Drawn, trace: &mut Trace) -> Result<Body,
         &[mass.node(), f.node()],
     )?;
     let radius = trace.record(
-        Code::of(codes::RADIUS),
+        Code::of(codes::RADIUS_WITH_ENVELOPE),
         *core.bulk.radius.value() + *thickness.value(),
         &[core.bulk.radius.node(), thickness.node()],
     )?;

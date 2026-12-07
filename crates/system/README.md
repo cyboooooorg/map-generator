@@ -225,13 +225,11 @@ variant that carries a
 
 - `INPUTS_SCHEMA` versions the shape of the stored `Inputs`. The inputs
   are the only stored truth.
-- `ENGINE_VERSION` (38 since the shortwave's layers take PIFM's closure
-  and the albedo and the upper column's heating are lit by the sunlit
-  hemisphere's four beams, `CLOUD_ALBEDO` refitted to 0.325, #989 and
-  #727; 37 since the water's ice sheets lie at the coldest end, #1018;
-  each version and why it changed is listed on `ENGINE_VERSION` in
-  `src/lib.rs`) is bumped whenever a timeline or a world could change for
-  the same inputs; it invalidates the caches, which are never migrated.
+- `ENGINE_VERSION` (each version and why it changed is listed on
+  `ENGINE_VERSION` in `src/lib.rs`, the only place that keeps the current
+  number) is bumped whenever a timeline or a world could change for the
+  same inputs, a cause code included; it invalidates the caches, which
+  are never migrated.
 
 ## Ports
 
