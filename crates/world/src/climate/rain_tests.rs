@@ -1,5 +1,7 @@
 use super::*;
 use crate::climate::BAND_WIDTH;
+use crate::climate::sea_distance;
+use crate::stats::distance_to;
 use science::radiation::gases::Weights;
 use science::units::{
     Bar, Kelvin, KilogramPerSquareMetreSecond, MetrePerSecondSquared, Radian, WattPerSquareMetre,
@@ -155,7 +157,17 @@ fn no_water_no_rain() {
     let n = grid.cell_count();
     let mut f = forcing(|_| 288.0, varied);
     f.water = None;
-    assert!(precipitation(&f, &grid, RADIUS, &vec![0.0; n], &vec![0; n]).is_none());
+    assert!(
+        precipitation(
+            &f,
+            &grid,
+            RADIUS,
+            &vec![0.0; n],
+            &vec![0; n],
+            &sea_distance(&grid, RADIUS, &vec![0; n])
+        )
+        .is_none()
+    );
 }
 
 #[test]
@@ -168,7 +180,15 @@ fn each_band_keeps_the_engines_rain() {
         .map(|(&r, &s)| if s == 0 { r + 300.0 } else { -2000.0 })
         .collect();
     let f = forcing(|_| 288.0, varied);
-    let rain = precipitation(&f, &grid, RADIUS, &height, &sea).unwrap();
+    let rain = precipitation(
+        &f,
+        &grid,
+        RADIUS,
+        &height,
+        &sea,
+        &sea_distance(&grid, RADIUS, &sea),
+    )
+    .unwrap();
     assert_eq!(rain.cell_count(), grid.cell_count());
     assert_bands_kept(&f, &rain, &grid);
 }
@@ -179,7 +199,15 @@ fn inland_cells_are_drier() {
     let n = grid.cell_count();
     let sea = continent(&grid);
     let f = forcing(|_| 288.0, |_, _| 3e-5);
-    let rain = precipitation(&f, &grid, RADIUS, &vec![0.0; n], &sea).unwrap();
+    let rain = precipitation(
+        &f,
+        &grid,
+        RADIUS,
+        &vec![0.0; n],
+        &sea,
+        &sea_distance(&grid, RADIUS, &sea),
+    )
+    .unwrap();
     let wet: Vec<bool> = sea.iter().map(|&s| s == 1).collect();
     let distance = distance_to(&grid, RADIUS, &wet, None);
     let band = band_of(0.0);
@@ -218,7 +246,15 @@ fn the_lee_is_drier_than_the_windward_side() {
     let sea = continent(&grid);
     let height = ridge(&grid, &sea, 2000.0);
     let f = forcing(|_| 288.0, |_, _| 3e-5);
-    let rain = precipitation(&f, &grid, RADIUS, &height, &sea).unwrap();
+    let rain = precipitation(
+        &f,
+        &grid,
+        RADIUS,
+        &height,
+        &sea,
+        &sea_distance(&grid, RADIUS, &sea),
+    )
+    .unwrap();
     let cells = parallel(&grid);
     let ridge: Vec<usize> = cells
         .iter()
@@ -248,7 +284,15 @@ fn a_world_without_sea_keeps_its_rain() {
     let n = grid.cell_count();
     let height: Vec<f32> = (0..n).map(|k| (k % 7) as f32 * 300.0).collect();
     let f = forcing(|_| 288.0, varied);
-    let rain = precipitation(&f, &grid, RADIUS, &height, &vec![0; n]).unwrap();
+    let rain = precipitation(
+        &f,
+        &grid,
+        RADIUS,
+        &height,
+        &vec![0; n],
+        &sea_distance(&grid, RADIUS, &vec![0; n]),
+    )
+    .unwrap();
     assert_bands_kept(&f, &rain, &grid);
 }
 
@@ -258,7 +302,15 @@ fn a_boiling_band_casts_no_shadow() {
     let (sea, height) = strip(&grid);
     let band = band_of(WESTERLY_X);
     let f = forcing(|b| if b == band { 400.0 } else { 288.0 }, |_, _| 3e-5);
-    let rain = precipitation(&f, &grid, RADIUS, &height, &sea).unwrap();
+    let rain = precipitation(
+        &f,
+        &grid,
+        RADIUS,
+        &height,
+        &sea,
+        &sea_distance(&grid, RADIUS, &sea),
+    )
+    .unwrap();
     assert_bands_kept(&f, &rain, &grid);
     let cells = parallel(&grid);
     let in_band: Vec<(f64, usize)> = cells
@@ -296,8 +348,24 @@ fn a_trench_under_the_sea_casts_nothing() {
         .unwrap();
     let mut deep = height.clone();
     deep[trench] = -4000.0;
-    let flat = precipitation(&f, &grid, RADIUS, &height, &sea).unwrap();
-    let trenched = precipitation(&f, &grid, RADIUS, &deep, &sea).unwrap();
+    let flat = precipitation(
+        &f,
+        &grid,
+        RADIUS,
+        &height,
+        &sea,
+        &sea_distance(&grid, RADIUS, &sea),
+    )
+    .unwrap();
+    let trenched = precipitation(
+        &f,
+        &grid,
+        RADIUS,
+        &deep,
+        &sea,
+        &sea_distance(&grid, RADIUS, &sea),
+    )
+    .unwrap();
     assert_eq!(flat, trenched);
 }
 
@@ -341,8 +409,24 @@ fn the_sea_resets_the_shadow() {
         .collect();
     let height = ridge(&grid, &sea, 2000.0);
     let f = forcing(|_| 288.0, |_, _| 3e-5);
-    let shadowed = precipitation(&f, &grid, radius, &height, &sea).unwrap();
-    let flat = precipitation(&f, &grid, radius, &vec![0.0; n], &sea).unwrap();
+    let shadowed = precipitation(
+        &f,
+        &grid,
+        radius,
+        &height,
+        &sea,
+        &sea_distance(&grid, radius, &sea),
+    )
+    .unwrap();
+    let flat = precipitation(
+        &f,
+        &grid,
+        radius,
+        &vec![0.0; n],
+        &sea,
+        &sea_distance(&grid, radius, &sea),
+    )
+    .unwrap();
     let cells = parallel(&grid);
     let island = cells.iter().find(|c| c.0 > 0.4 && sea[c.1] == 0).unwrap().1;
     // The scale differs with the ridge: compare each cell to a sea cell
@@ -403,7 +487,15 @@ fn the_reach_is_read_at_the_land_runs_top() {
     let band = band_of(grid.point(lee)[2]);
     // A sea cell at the lee's own `x`: the same scale and band rain.
     let open = sea_twin(&grid, &sea, lee);
-    let rain = precipitation(&f, &grid, radius, &height, &sea).unwrap();
+    let rain = precipitation(
+        &f,
+        &grid,
+        radius,
+        &height,
+        &sea,
+        &sea_distance(&grid, radius, &sea),
+    )
+    .unwrap();
     let distance = distance_to(&grid, radius, &wet, None);
     let decay = inland_decay(Metre(f64::from(distance[lee])));
     let rise = local_rise(&grid, radius, &height, BASE_RADIUS)[lee];
@@ -548,7 +640,15 @@ fn the_sea_rain_does_not_step_at_band_edges() {
             |_| 288.0,
             |b, s| if Some(b) == dry { 0.0 } else { rain_of(b, s) },
         );
-        let rain = precipitation(&f, &grid, RADIUS, &vec![0.0; n], &sea).unwrap();
+        let rain = precipitation(
+            &f,
+            &grid,
+            RADIUS,
+            &vec![0.0; n],
+            &sea,
+            &sea_distance(&grid, RADIUS, &sea),
+        )
+        .unwrap();
         assert_bands_kept(&f, &rain, &grid);
         let rows = 4 * ZONAL_BANDS;
         for step in [0, 6] {
@@ -650,7 +750,15 @@ fn a_negative_node_peels_its_band_only() {
     }
     assert_runs_kept(&grid, &q, &engine, &scale);
     let f = forcing(|_| 288.0, rain_of);
-    let rain = precipitation(&f, &grid, RADIUS, &vec![0.0; n], &vec![1; n]).unwrap();
+    let rain = precipitation(
+        &f,
+        &grid,
+        RADIUS,
+        &vec![0.0; n],
+        &vec![1; n],
+        &sea_distance(&grid, RADIUS, &vec![1; n]),
+    )
+    .unwrap();
     assert_bands_kept(&f, &rain, &grid);
 }
 

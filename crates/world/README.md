@@ -170,10 +170,11 @@ place a cell's temperature is computed: the band rows read linearly in
 `x = sin(lat)` (`band_value`), a sea cell takes the sea row, a land cell
 `T_sea + (T_land - T_sea) w/<w>` (`coast_factors`: the coast weight at the
 distance to the nearest sea cell over the band's land mean, no cap), then
-`T -= Gamma_s h`. `climate::fields` stores, from `Seasons`, six fields,
-and `climate::precipitation_fields` three more from the rain. Since engine 7
+`T -= Gamma_s h`. That distance (`climate::sea_distance`) is computed once
+per world and handed to `climate::steps` and `climate::precipitation`.
+`climate::fields` stores, from `Seasons`, six fields, and
+`climate::precipitation_fields` three more from the rain. Since engine 7
 `climate::seasons` reduces the steps once (with the orbital period,
-`orbit.period`, passed by the caller), `climate::halves` the rain of each
 half-year, and `climate::half_fields` and `climate::koppen` store the
 rest:
 

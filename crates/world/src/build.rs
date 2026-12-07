@@ -170,7 +170,8 @@ fn climate_outcome(
     let (Values::F32(height), Values::U8(sea)) = (height, sea) else {
         unreachable!("the relief stores its height as f32 and its sea mask as u8")
     };
-    let steps = climate::steps(&forcing, grid, radius, height, sea);
+    let distance = climate::sea_distance(grid, radius, sea);
+    let steps = climate::steps(&forcing, grid, height, sea, &distance);
     let seasons = climate::seasons(&steps, year);
     let (mut fields, mut notes, seasons) = match seasons
         .and_then(|seasons| Ok((climate::fields(&seasons, &forcing, grid, sea)?, seasons)))
@@ -181,7 +182,7 @@ fn climate_outcome(
         }
         Err(error) => return Err(BuildError::Climate(error)),
     };
-    let rain = climate::precipitation(&forcing, grid, radius, height, sea);
+    let rain = climate::precipitation(&forcing, grid, radius, height, sea, &distance);
     match &rain {
         None => notes.push(ClimateError::NoWaterCycle.to_string()),
         Some(rain) => {

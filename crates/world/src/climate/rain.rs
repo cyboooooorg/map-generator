@@ -16,7 +16,6 @@ use timeline::{SEASON_STEPS, ZONAL_BANDS};
 
 use super::{Forcing, band_of, band_segment, band_value, local_rise, upwind};
 use crate::grid::Grid;
-use crate::stats::distance_to;
 
 /// Definition: the height between two rows of the reach table, 100 m
 /// (the table's numerical resolution; the reach is linear between rows).
@@ -141,20 +140,23 @@ impl ReachTable {
 ///
 /// # Panics
 ///
-/// When `height` or `sea` does not hold one value per cell.
+/// When `height`, `sea` or `distance` (the distance to the sea,
+/// [`sea_distance`](super::sea_distance)) does not hold one value per cell.
 pub fn precipitation(
     forcing: &Forcing,
     grid: &Grid,
     radius: Metre,
     height: &[f32],
     sea: &[u8],
+    distance: &[f32],
 ) -> Option<Rain> {
     let water = forcing.water.as_ref()?;
     let cells = grid.cell_count();
     assert_eq!(height.len(), cells, "one height per cell");
     assert_eq!(sea.len(), cells, "one flag per cell");
+    assert_eq!(distance.len(), cells, "one distance per cell");
     let wet: Vec<bool> = sea.iter().map(|&s| s == 1).collect();
-    let decay: Vec<f64> = distance_to(grid, radius, &wet, None)
+    let decay: Vec<f64> = distance
         .iter()
         .map(|&d| inland_decay(Metre(f64::from(d))))
         .collect();

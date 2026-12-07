@@ -51,9 +51,23 @@ impl Steps {
     }
 }
 
+/// The great-circle distance of every cell of `grid` to the nearest sea
+/// cell (mask 1) of `sea`, on a body of radius `radius`: infinite on a
+/// world without sea. Computed once per world, then passed to [`steps`]
+/// and [`precipitation`](super::precipitation).
+///
+/// # Panics
+///
+/// When `sea` does not hold one flag per cell.
+pub fn sea_distance(grid: &Grid, radius: Metre, sea: &[u8]) -> Vec<f32> {
+    assert_eq!(sea.len(), grid.cell_count(), "one flag per cell");
+    let wet: Vec<bool> = sea.iter().map(|&s| s == 1).collect();
+    distance_to(grid, radius, &wet, None)
+}
+
 /// The factor `w(d) / ⟨w⟩` of each cell's seasonal swing: on a land cell
 /// (mask 0), its [`coast_weight`] at its great-circle distance `d` to the
-/// nearest sea cell over the area-weighted mean `⟨w⟩` of the weights of
+/// nearest sea cell (`distance`, from [`sea_distance`]) over the area-weighted mean `⟨w⟩` of the weights of
 /// the land cells of its band, so the factors average to 1 over each
 /// band's land; 0 on a sea cell, which takes the sea row. A world
 /// without sea has `d` infinite, every factor 1. No cap (study 43; the
@@ -61,10 +75,11 @@ impl Steps {
 ///
 /// # Panics
 ///
-/// When `sea` does not hold one flag per cell.
-pub fn coast_factors(grid: &Grid, radius: Metre, sea: &[u8]) -> Vec<f64> {
+/// When `sea` or `distance` does not hold one value per cell.
+pub fn coast_factors(grid: &Grid, sea: &[u8], distance: &[f32]) -> Vec<f64> {
+    assert_eq!(sea.len(), grid.cell_count(), "one flag per cell");
+    assert_eq!(distance.len(), grid.cell_count(), "one distance per cell");
     let wet: Vec<bool> = sea.iter().map(|&s| s == 1).collect();
-    let distance = distance_to(grid, radius, &wet, None);
     let bands: Vec<usize> = (0..grid.cell_count())
         .map(|k| band_of(grid.point(k)[2]))
         .collect();
@@ -90,10 +105,10 @@ pub fn coast_factors(grid: &Grid, radius: Metre, sea: &[u8]) -> Vec<f64> {
         .collect()
 }
 
-/// The temperature of every cell of `grid` at every season step, K, on a
-/// body of radius `radius` whose cells stand at `height` metres above the
-/// datum, with the sea mask `sea` (1 under the sea; the mask, not the
-/// sign of a height, picks the row).
+/// The temperature of every cell of `grid` at every season step, K, whose
+/// cells stand at `height` metres above the datum, with the sea mask
+/// `sea` (1 under the sea; the mask, not the sign of a height, picks the
+/// row) and `distance`, the distance to the sea ([`sea_distance`]).
 ///
 /// Per step and cell, `T_sea` and `T_land` are the sea and land rows at
 /// the cell's `x` ([`band_value`]). A sea cell takes `T_sea`, not cooled
@@ -103,11 +118,17 @@ pub fn coast_factors(grid: &Grid, radius: Metre, sea: &[u8]) -> Vec<f64> {
 ///
 /// # Panics
 ///
-/// When `height` or `sea` does not hold one value per cell.
-pub fn steps(forcing: &Forcing, grid: &Grid, radius: Metre, height: &[f32], sea: &[u8]) -> Steps {
+/// When `height`, `sea` or `distance` does not hold one value per cell.
+pub fn steps(
+    forcing: &Forcing,
+    grid: &Grid,
+    height: &[f32],
+    sea: &[u8],
+    distance: &[f32],
+) -> Steps {
     let cells = grid.cell_count();
     assert_eq!(height.len(), cells, "one height per cell");
-    let factors = coast_factors(grid, radius, sea);
+    let factors = coast_factors(grid, sea, distance);
     let xs: Vec<f64> = (0..cells).map(|k| grid.point(k)[2]).collect();
     let profile = &forcing.profile;
     let mut kelvin = Vec::with_capacity(SEASON_STEPS * cells);

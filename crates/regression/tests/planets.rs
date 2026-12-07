@@ -35,7 +35,7 @@ use timeline::{
 };
 use world::climate::{
     BAND_WIDTH, ClimateError, Forcing, SEA_ICE, TEMPERATURE_RANGE, band_value, fields, halves,
-    koppen, precipitation, seasons, steps, wetness,
+    koppen, precipitation, sea_distance, seasons, steps, wetness,
 };
 use world::fields::Values;
 use world::grid::Grid;
@@ -148,10 +148,23 @@ fn every_land_cell_has_a_class() {
         let cells = grid.cell_count();
         let height = vec![0.0_f32; cells];
         let sea: Vec<u8> = (0..cells).map(|k| (k % 2) as u8).collect();
-        let Some(rain) = precipitation(&forcing, &grid, radius, &height, &sea) else {
+        let Some(rain) = precipitation(
+            &forcing,
+            &grid,
+            radius,
+            &height,
+            &sea,
+            &sea_distance(&grid, radius, &sea),
+        ) else {
             continue;
         };
-        let map = steps(&forcing, &grid, radius, &height, &sea);
+        let map = steps(
+            &forcing,
+            &grid,
+            &height,
+            &sea,
+            &sea_distance(&grid, radius, &sea),
+        );
         let seasons = seasons(&map, *state.orbit.period.value()).unwrap();
         let (_, field) = koppen(
             &seasons,
@@ -215,8 +228,21 @@ fn probe_layers(
     let cells = grid.cell_count();
     let height = vec![0.0_f32; cells];
     let sea: Vec<u8> = (0..cells).map(|k| (k % 2) as u8).collect();
-    let rain = precipitation(&climate, &grid, radius, &height, &sea);
-    let map = steps(&climate, &grid, radius, &height, &sea);
+    let rain = precipitation(
+        &climate,
+        &grid,
+        radius,
+        &height,
+        &sea,
+        &sea_distance(&grid, radius, &sea),
+    );
+    let map = steps(
+        &climate,
+        &grid,
+        &height,
+        &sea,
+        &sea_distance(&grid, radius, &sea),
+    );
     let layers = surface::layers(
         &forcing,
         &climate,
@@ -286,8 +312,21 @@ fn probe_class(state: &PlanetState) -> Option<world::Field> {
     let cells = grid.cell_count();
     let height = vec![0.0_f32; cells];
     let sea: Vec<u8> = (0..cells).map(|k| (k % 2) as u8).collect();
-    let rain = precipitation(&forcing, &grid, radius, &height, &sea)?;
-    let map = steps(&forcing, &grid, radius, &height, &sea);
+    let rain = precipitation(
+        &forcing,
+        &grid,
+        radius,
+        &height,
+        &sea,
+        &sea_distance(&grid, radius, &sea),
+    )?;
+    let map = steps(
+        &forcing,
+        &grid,
+        &height,
+        &sea,
+        &sea_distance(&grid, radius, &sea),
+    );
     let seasons = seasons(&map, *state.orbit.period.value()).ok()?;
     let halves = halves(&rain, &seasons.summer);
     Some(koppen(&seasons, &wetness(&rain), &halves, &sea).1)
@@ -1476,7 +1515,13 @@ fn the_map_mean_matches_the_global_mean() {
             .map(|k| ((k * 37) % 101) as f32 * 80.0 - 4000.0)
             .collect();
         let sea = sea_mask(&height, share);
-        let map = steps(&forcing, &grid, radius, &height, &sea);
+        let map = steps(
+            &forcing,
+            &grid,
+            &height,
+            &sea,
+            &sea_distance(&grid, radius, &sea),
+        );
         // The stored range: a planet is out of it only when a step value
         // lies outside `TEMPERATURE_RANGE` (20 to 4300 K).
         let (low, high) = TEMPERATURE_RANGE;
@@ -1578,7 +1623,13 @@ fn the_sea_ice_bounds_its_zone() {
         let cells = grid.cell_count();
         let height = vec![0.0_f32; cells];
         let sea = vec![1_u8; cells];
-        let map = steps(&forcing, &grid, radius, &height, &sea);
+        let map = steps(
+            &forcing,
+            &grid,
+            &height,
+            &sea,
+            &sea_distance(&grid, radius, &sea),
+        );
         let seasons = seasons(&map, *state.orbit.period.value()).unwrap();
         let stored = fields(&seasons, &forcing, &grid, &sea).unwrap();
         let (_, ice) = &stored[5];
