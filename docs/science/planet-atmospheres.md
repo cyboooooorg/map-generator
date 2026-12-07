@@ -5266,13 +5266,19 @@ reference Earth's air holds 0.2285 bar of O₂ by weight (`O2_PER_N2`,
 0.306 of its N₂, "The oxygenated air"), 0.01294 bar of argon (the
 chain's own, `earth_weighs_its_argon`, "Argon (study 29)") and the methane of
 `modern_methane` (above); the second solve settles at 288.000 K with its
-thermostat's CO₂ at 2.4058e-4 bar by weight. These are the model's
+thermostat's CO₂ at 3.8283e-4 bar by weight. These are the model's
 outputs for an Earth drawn alive, printed by the tier-3
 `the_reference_earth_lives_and_reaches_its_climate`; the tier-2
 `the_reference_planets` net does not pin them, as no reference planet is
-alive (reference 7's earth-like drew lifeless). The class does not read
-the O₂; the climate does, through the pressure. The second solve takes no
-boil verdict (a declared simplification): the class and the surface
+alive (reference 7's earth-like drew lifeless). Read by volume
+(`Weights::partial_pressures`), that settled air is the fact sheet's dry
+air: N₂ 78.085 % and O₂ 20.939 % (the CIPM-2007 shares that `O2_PER_N2`
+carries over, within 1e-3 of 78.08 % and 20.95 %) and argon 0.950 %,
+1.7 % over the measured 9340 ppm, the chain's own +1.9 % by weight
+(`earth_weighs_its_argon`, "Argon (study 29)"); the same tier-3 test
+checks it within 2 % (#768). The class does not read the O₂; the climate
+does, through the pressure. The second solve takes no boil verdict (a
+declared simplification): the class and the surface
 liquid read the second climate, the biosphere the first.
 
 | Case | Result |
