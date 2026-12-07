@@ -251,7 +251,15 @@ fn a_giant_is_modelled_without_a_surface() {
     for at in giants {
         let mut trace = Trace::new();
         let (t, drawn) = at(&mut trace, GIANT.1);
-        let chained = chain_with(&t, &drawn, Spun::Trial, HALF, HALF, &mut trace).unwrap();
+        let chained = chain_with(
+            &t,
+            &drawn,
+            Spun::Trial,
+            (HALF, Provenance::Drawn),
+            HALF,
+            &mut trace,
+        )
+        .unwrap();
         assert_eq!(chained.rotation, None, "no spin call without a surface");
         let class = *chained.class.value();
         let radius = *chained.living.settled.bare.body.bulk().radius.value();
@@ -406,8 +414,15 @@ fn the_planet_state_holds_the_chain() {
             .unwrap(),
         obliquity: rot.obliquity,
     };
-    let chained: Chained =
-        chain_with(&t, &drawn, Spun::Placed(&spin), HALF, HALF, &mut trace).unwrap();
+    let chained: Chained = chain_with(
+        &t,
+        &drawn,
+        Spun::Placed(&spin),
+        (HALF, Provenance::Drawn),
+        HALF,
+        &mut trace,
+    )
+    .unwrap();
     let settled_water = chained
         .living
         .settled

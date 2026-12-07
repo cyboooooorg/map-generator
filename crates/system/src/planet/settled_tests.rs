@@ -116,6 +116,9 @@ const STILL_FROZEN: Bar = Bar(0.02);
 /// chance of 1 always falls under.
 const DRAW: f64 = 0.5;
 
+/// [`DRAW`], drawn.
+const SNOWBALL: (f64, Provenance) = (DRAW, Provenance::Drawn);
+
 /// Source: Earth's Bond albedo, 0.306 (NASA Earth fact sheet,
 /// nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html).
 const EARTH_BOND: f64 = 0.306;
@@ -589,7 +592,7 @@ fn an_oxygen_air_records_its_ozone() {
         passes: 0,
         end: LoopEnd::Skipped,
     };
-    let c = record(&looped, &inputs, &bare, &rot, DRAW, &mut trace).unwrap();
+    let c = record(&looped, &inputs, &bare, &rot, SNOWBALL, &mut trace).unwrap();
     let ozone = nodes_of(&trace, codes::CLIMATE_OZONE_COLUMN);
     assert_eq!(ozone.len(), bare.trial.sources.len());
     let star = bare
@@ -642,7 +645,7 @@ fn an_unreachable_thaw_records_no_infinity() {
         passes: 0,
         end: LoopEnd::Skipped,
     };
-    let c = record(&looped, &inputs, &bare, &rot, DRAW, &mut trace).unwrap();
+    let c = record(&looped, &inputs, &bare, &rot, SNOWBALL, &mut trace).unwrap();
     let nodes = c.snowball.as_ref().expect("a bistable body");
     assert_eq!(*nodes.froze.value(), FROZE);
     assert!(!nodes.thaws.value());
@@ -962,7 +965,7 @@ fn a_dry_steam_run_is_not_condensed() {
         panic!("a wet Venus has a surface");
     };
     let w = water(&f.trial, &f.body.exposed(), f.surface, &mut trace).unwrap();
-    let mut steam = run(&f, w, &rot, DRAW, &mut trace).unwrap();
+    let mut steam = run(&f, w, &rot, SNOWBALL, &mut trace).unwrap();
     // Its air is not reducing: the air with its CO2 held back stands.
     assert!(steam.hold_back);
     let dry = trace
@@ -970,7 +973,7 @@ fn a_dry_steam_run_is_not_condensed() {
         .unwrap();
     steam.bare.surface.as_mut().unwrap().water.inventory = dry;
     let before = trace.len();
-    let kept = after_boil(&f, steam.clone(), &rot, DRAW, &mut trace).unwrap();
+    let kept = after_boil(&f, steam.clone(), &rot, SNOWBALL, &mut trace).unwrap();
     assert_eq!(kept, steam);
     assert_eq!(trace.len(), before);
     assert!(nodes_of(&trace, codes::CLIMATE_BOILS).is_empty());
@@ -1047,7 +1050,7 @@ fn a_steam_world_that_loses_its_steam_keeps_its_rock() {
         panic!("a wet Venus has a surface");
     };
     let light = water(&f.trial, &f.body.exposed(), f.surface, &mut trace).unwrap();
-    let mut kept = run(&f, light, &rot, DRAW, &mut trace).unwrap();
+    let mut kept = run(&f, light, &rot, SNOWBALL, &mut trace).unwrap();
     let h2o = trace
         .leaf(Code::of("test.h2o"), PAST_LINE_H2O, Provenance::Input)
         .unwrap();

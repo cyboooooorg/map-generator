@@ -23,9 +23,10 @@
 //! `ocean-world` and `super-earth`
 //! set no envelope and their migration
 //! flag (#695): the first is a water world, the second stays dry.
-//! Legacy's other pins of `earth-like.toml` (life, snowball, CO2, N2,
-//! NH3, radiogenic, age), of `mars-like.toml` (CO2, N2) and of
-//! `ocean-world.toml` (CO2, snowball) are not ported yet.
+//! `earth-like`, `mars-like` and `ocean-world` also set the factors on
+//! their volatile rules and, for the first and the last, their temperate
+//! state, as legacy's archetypes did (#695). Legacy's `life` and
+//! `radiogenic` pins of `earth-like.toml` are not ported.
 //!
 //! The backward search moves only the planet's own inputs and records an
 //! unreachable target as an outcome with its cause, never as a silent
@@ -89,6 +90,20 @@ pub struct ArchetypeComposition {
     /// ice line, where every planet is icy, and when `water_fraction` is
     /// set, which already makes the planet dry.
     pub migrated: Option<bool>,
+    /// Factor on the CO2 formation rule (`science::volatiles::inventory`),
+    /// in place of its log-normal scatter: 1 is the rule itself (legacy
+    /// `co2`, `planet/inputs.rs` `InputOverrides`).
+    pub co2: Option<f64>,
+    /// Factor on the N2 formation rule, as [`Self::co2`] (legacy `n2`).
+    pub n2: Option<f64>,
+    /// Factor on the NH3 formation rule, as [`Self::co2`] (legacy `nh3`).
+    pub nh3: Option<f64>,
+    /// Whether a bistable planet takes its frozen state: `Some(false)`
+    /// keeps the temperate one wherever its climate also has a frozen
+    /// one, `Some(true)` the frozen one wherever it exists. Sets the
+    /// snowball draw to 1 or 0 (legacy `snowball`), an imposed leaf: an
+    /// outcome the archetype forces, not an input.
+    pub snowball: Option<bool>,
 }
 
 /// Source: Lammer et al. 2014, MNRAS (arXiv:1401.2765), in their
@@ -324,12 +339,26 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 6] = [
         // (Marty 2012, `EARTH_BULK_WATER_FRACTION`, of which the surface
         // share is one Earth ocean) and no envelope. Legacy-final
         // archetypes/earth-like.toml pinned the same three.
+        // Its volatiles are the rule itself, factor 1 on CO2, N2 and NH3
+        // (`Definition:`), without the scatter that left its air between
+        // 0.50 and 3.23 bar on seeds 1-16; legacy pinned CO2 and N2 at 1
+        // and NH3 at 0.7, a calibration on its ice ammonia of 0.01 that
+        // gives 7e-3, the value `science::volatiles::ICE_NH3` now holds
+        // from Biver et al. 2022, so the rule already carries it. It
+        // keeps its temperate state (legacy `snowball = false`): Earth is
+        // temperate today, though its climate also has a frozen state at
+        // 1 AU (a snowball some 717 to 635 Ma ago, Hoffman et al. 2017,
+        // doi:10.1126/sciadv.1600983). Legacy's `life` is not ported.
         "earth-like",
         ArchetypeComposition {
             core_mass_fraction: Some(EARTH_CORE_MASS_FRACTION),
             water_fraction: Some(EARTH_BULK_WATER_FRACTION),
             envelope_fraction: Some(EARTH_ENVELOPE_FRACTION),
             migrated: None,
+            co2: Some(1.0),
+            n2: Some(1.0),
+            nh3: Some(1.0),
+            snowball: Some(false),
         },
     ),
     (
@@ -340,12 +369,21 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 6] = [
         // reached 64 % of its mass on some seeds, an ice world (#985).
         // Legacy-final archetypes/mars-like.toml pinned its core, no
         // envelope and 0.002 to 0.008 oceans at the surface.
+        // Calibration: legacy-final archetypes/mars-like.toml's factors on
+        // the CO2 and N2 rules, 0.4 and 0.3, fitted there to Mars's 6.36
+        // mbar mean surface pressure (NASA Mars Fact Sheet); its rock's
+        // CO2 rule (`ROCK_CO2`) is unchanged since. Here they give 7.7
+        // mbar, 4.1 to 29, on seeds 1-16 (20.7 drawn).
         "mars-like",
         ArchetypeComposition {
             core_mass_fraction: Some(MARS_CORE_MASS_FRACTION),
             water_fraction: Some(MARS_BULK_WATER_FRACTION),
             envelope_fraction: Some(0.0),
             migrated: None,
+            co2: Some(0.4),
+            n2: Some(0.3),
+            nh3: None,
+            snowball: None,
         },
     ),
     (
@@ -364,6 +402,10 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 6] = [
             water_fraction: None,
             envelope_fraction: None,
             migrated: Some(false),
+            co2: None,
+            n2: None,
+            nh3: None,
+            snowball: None,
         },
     ),
     (
@@ -379,6 +421,10 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 6] = [
             water_fraction: None,
             envelope_fraction: None,
             migrated: Some(false),
+            co2: None,
+            n2: None,
+            nh3: None,
+            snowball: None,
         },
     ),
     (
@@ -390,12 +436,21 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 6] = [
         // No envelope: an envelope would hide the ocean under hydrogen.
         // Legacy-final archetypes/ocean-world.toml pinned no envelope and
         // 300 to 2000 oceans, unsourced; the icy draw replaces them.
+        // Its CO2 is the rule itself, factor 1 (`Definition:`), and it
+        // keeps its temperate state: in the habitable zone its climate
+        // may also have a frozen one, which would make it an ice world
+        // (legacy-final archetypes/ocean-world.toml, `co2 = 1.0`,
+        // `snowball = false`).
         "ocean-world",
         ArchetypeComposition {
             core_mass_fraction: None,
             water_fraction: None,
             envelope_fraction: Some(0.0),
             migrated: Some(true),
+            co2: Some(1.0),
+            n2: None,
+            nh3: None,
+            snowball: Some(false),
         },
     ),
     (
@@ -410,6 +465,10 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 6] = [
             water_fraction: None,
             envelope_fraction: Some(0.0),
             migrated: Some(false),
+            co2: None,
+            n2: None,
+            nh3: None,
+            snowball: None,
         },
     ),
 ];
@@ -556,6 +615,12 @@ mod tests {
             (ocean.envelope_fraction, ocean.migrated),
             (Some(0.0), Some(true))
         );
+        // Legacy-final archetypes/*.toml, but earth-like's NH3 at 1, the
+        // rule that now holds legacy's 0.7.
+        let pins = |c: &ArchetypeComposition| (c.co2, c.n2, c.nh3, c.snowball);
+        assert_eq!(pins(earth), (Some(1.0), Some(1.0), Some(1.0), Some(false)));
+        assert_eq!(pins(mars), (Some(0.4), Some(0.3), None, None));
+        assert_eq!(pins(ocean), (Some(1.0), None, None, Some(false)));
         let super_earth = composition(&id("super-earth")).unwrap();
         assert_eq!(
             (super_earth.envelope_fraction, super_earth.migrated),

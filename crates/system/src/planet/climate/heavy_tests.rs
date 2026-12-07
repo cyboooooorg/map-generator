@@ -2366,7 +2366,7 @@ fn the_reference_earth_lives_and_reaches_its_climate() {
     let rot = rotation(&mut trace, OBLIQUITY, false);
     let seed = Seed::new(1).derive(LABELS.snowball);
     let settled = settled_with(&t, &d, &rot, seed, &mut trace).unwrap();
-    let snowball = uniform_draw(seed);
+    let snowball = (uniform_draw(seed), Provenance::Drawn);
     let life = living(settled, &t.age, LIVING_DRAW, &rot, snowball, &mut trace).unwrap();
     assert_eq!(*life.life.unwrap().value(), Biosphere::Modern);
     // The stop rule of the plan: the climate the class reads, solved
@@ -2537,7 +2537,15 @@ fn frozen_state(
             .leaf(Code::of("test.obliquity"), obliquity, Provenance::Input)
             .unwrap(),
     };
-    let chained = chain_with(&t, d, Spun::Placed(&spin), HALF, HALF, trace).unwrap();
+    let chained = chain_with(
+        &t,
+        d,
+        Spun::Placed(&spin),
+        (HALF, Provenance::Drawn),
+        HALF,
+        trace,
+    )
+    .unwrap();
     let placement = Placement {
         designation: Designation::planet(SystemNumber::new(SURVEY).unwrap(), 1).unwrap(),
         seed: t.seed,

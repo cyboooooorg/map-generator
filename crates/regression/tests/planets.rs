@@ -390,8 +390,12 @@ fn every_cell_has_the_biome_of_its_layers() {
 /// ozone's lines; re-pinned with the user's approval of 2026-12-06), and
 /// 134 before system engine 38 (#989 and #727: the shortwave's PIFM
 /// closure under the hemisphere's beams, `CLOUD_ALBEDO` 0.325; re-pinned
-/// with the user's approval of 2026-12-06).
-const PINNED_ICE: &[(&str, usize, usize)] = &[("MGS 20230 b (seed 7)", 128, 768)];
+/// with the user's approval of 2026-12-06), and 128 before system engine
+/// 43 (#695: earth-like's volatiles on their rule, its air 1.08 to 0.80
+/// bar without forced life; its polar summer peaks at +8.8 °C instead of
+/// -2.5 °C, so no snow lasts the year; re-pinned with the user's approval
+/// of 2026-12-07).
+const PINNED_ICE: &[(&str, usize, usize)] = &[("MGS 20230 b (seed 7)", 0, 768)];
 
 /// The land cells whose material is ice, per reference with a water
 /// cycle, match [`PINNED_ICE`]: a net on the snowpack (its melt and its

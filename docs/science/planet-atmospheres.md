@@ -647,6 +647,18 @@ composition, the condensed planet it kept, where legacy gave too few:
 it multiplied the shares per kg of the formed planet, envelope included,
 by the mass the escape left, taking the envelope off twice.
 
+An asked archetype may set the factor on a gas's rule in place of its
+scatter, an input of `log10` the factor (legacy's `InputOverrides`,
+#695): `earth-like` sets 1 on CO₂, N₂ and NH₃, the rule itself;
+`ocean-world` 1 on CO₂; `mars-like` 0.4 on CO₂ and 0.3 on N₂, legacy's
+calibration on Mars's 6.36 mbar (NASA Mars Fact Sheet), whose rock rule
+is unchanged. On seeds 1 to 16 that gives Mars 7.7 mbar, 4.1 to 29 (20.7
+drawn), and Earth 0.746 bar of N₂ (0.79 measured) and 0.81 to 1.00 bar
+in all. Legacy's `earth-like` set 0.7 on NH₃, a calibration on Earth's
+1.013 bar of its ice ammonia of 0.01 kg/kg: 7e-3, the value `ICE_NH3`
+now takes from the comets (Biver et al. 2022), so the rewrite's 1 keeps
+it; 0.7 again would count it twice (0.657 bar of N₂).
+
 The rewrite's ice is the **surface water** (`planet.water.surface`, see
 [Surface water](#surface-water)): a dry planet's ocean, the surface share
 of its bulk water, and a water world's whole water. It carries the
