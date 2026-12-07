@@ -6,6 +6,7 @@
 //! README). The laws arrive with the pull requests that use them.
 
 pub mod balance;
+pub mod biome;
 pub mod classes;
 pub mod constants;
 pub mod craters;

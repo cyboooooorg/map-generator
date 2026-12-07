@@ -40,8 +40,9 @@ use timeline::EngineVersion;
 /// soil, on land whose every step is below 0 °C (#992); 14 lays no soil
 /// and no salt where liquid water cannot stand at the surface (#1011); 15
 /// ices the land of a world with no water cycle inside the edge of its
-/// ice sheets, not its ice line (#1018).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(15);
+/// ice sheets, not its ice line (#1018); 16 stores the named biome (W4c,
+/// #863).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(16);
 
 pub use build::{BuildError, build};
 pub use error::WorldError;

@@ -1,0 +1,111 @@
+// Expected values are the rules of study 61, § 5 (docs/science/biomes.md); the inputs are hand-built.
+
+use super::*;
+use crate::climate::{KOPPEN, SEA_ICE};
+use crate::grid::Grid;
+use science::koppen::Class;
+use timeline::{Code, Designation, EngineVersion, SystemNumber};
+
+const CELLS: usize = 24;
+
+fn world(fields: &[(&'static str, Values)]) -> World {
+    let body = Designation::star(SystemNumber::new(12_345).unwrap());
+    let mut w = World::new(Grid::new(2), body, 0, EngineVersion(1), EngineVersion(1));
+    for (code, values) in fields {
+        let categorical = !matches!(values, Values::F32(_));
+        w.insert(
+            FieldId(Code::of(code)),
+            Field {
+                values: values.clone(),
+                categorical,
+                storage: Storage::Exact,
+            },
+        )
+        .unwrap();
+    }
+    w
+}
+
+fn codes(w: &World) -> Vec<u8> {
+    let (id, field) = biomes(w).unwrap();
+    assert_eq!(id.0.as_str(), BIOME);
+    assert!(field.categorical);
+    let Values::U8(v) = field.values else {
+        panic!("u8")
+    };
+    v
+}
+
+/// Cell 0 a water sea, 1 water under sea ice, 2 land: the rest land.
+fn layers(liquid: u8, material: u8) -> Vec<(&'static str, Values)> {
+    let mut l = vec![0; CELLS];
+    l[0] = liquid;
+    l[1] = liquid;
+    let mut ice = vec![0; CELLS];
+    ice[1] = 1;
+    let mut m = vec![material; CELLS];
+    m[0] = 0;
+    m[1] = 0;
+    vec![
+        (LIQUID, Values::U8(l)),
+        (SEA_ICE, Values::U8(ice)),
+        (MATERIAL, Values::U8(m)),
+    ]
+}
+
+#[test]
+fn no_liquid_field_no_biome() {
+    assert!(biomes(&world(&[])).is_none());
+}
+
+#[test]
+fn seas_are_named_by_their_liquid() {
+    let expected = [
+        (1, Biome::Ocean, Biome::SeaIce),
+        (2, Biome::HydrocarbonSea, Biome::HydrocarbonSea),
+        (3, Biome::NitrogenSea, Biome::NitrogenSea),
+        (4, Biome::LavaSea, Biome::LavaSea),
+    ];
+    for (liquid, open, iced) in expected {
+        let c = codes(&world(&layers(liquid, Material::Regolith.code())));
+        assert_eq!((c[0], c[1]), (open.code(), iced.code()), "liquid {liquid}");
+        assert_eq!(c[2], Biome::RegolithPlain.code());
+    }
+}
+
+#[test]
+fn land_without_material_is_none() {
+    let mut l = vec![0; CELLS];
+    l[0] = 1;
+    let c = codes(&world(&[(LIQUID, Values::U8(l))]));
+    assert_eq!(c[0], Biome::Ocean.code());
+    assert!(c[1..].iter().all(|&b| b == Biome::None.code()));
+}
+
+#[test]
+fn land_reads_class_and_cover() {
+    let mut f = layers(1, Material::Soil.code());
+    let mut class = vec![Class::Dfc.code(); CELLS];
+    class[0] = 0;
+    class[1] = 0;
+    class[3] = Class::BWh.code();
+    let mut cover = vec![0.5_f32; CELLS];
+    cover[4] = 0.05;
+    f.push((KOPPEN, Values::U8(class)));
+    f.push((VEGETATION, Values::F32(cover)));
+    let c = codes(&world(&f));
+    assert_eq!(c[2], Biome::Taiga.code());
+    assert_eq!(c[3], Biome::Desert.code());
+    assert_eq!(c[4], Biome::BareGround.code());
+}
+
+#[test]
+fn lifeless_soil_is_bare_or_desert() {
+    let mut f = layers(1, Material::Soil.code());
+    let mut class = vec![Class::Cfb.code(); CELLS];
+    class[3] = Class::BWk.code();
+    f.push((KOPPEN, Values::U8(class)));
+    let c = codes(&world(&f));
+    assert_eq!(c[2], Biome::BareGround.code());
+    assert_eq!(c[3], Biome::Desert.code());
+}

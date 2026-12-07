@@ -19,5 +19,5 @@ pub use cross_section::{
 pub use export::{ExportError, Exported, export};
 pub use png::{LAND, Ramp, SEA_PIXEL, encode_png, ramp_for};
 pub use store::{FsStore, StoreError};
-pub use text::layer_label;
+pub use text::{biome as biome_name, layer_label};
 pub use world_codec::{CodecError, decode, encode};

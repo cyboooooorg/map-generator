@@ -342,6 +342,18 @@ fn the_liquid_ramp_has_a_stop_per_code() {
 }
 
 #[test]
+fn the_biome_ramp_has_a_stop_and_a_name_per_code() {
+    use science::biome::Biome;
+    let stops = Ramp::biome().stops().to_vec();
+    assert_eq!(stops.len(), Biome::ALL.len());
+    assert!(stops.iter().enumerate().all(|(k, s)| s.0 == k as f32));
+    // The English names are the codes' words.
+    for b in Biome::ALL {
+        assert_eq!(adapters::biome_name(b), b.name().replace('-', " "));
+    }
+}
+
+#[test]
 fn the_snow_and_vegetation_ramps_draw_the_sea_apart() {
     let sea = Ramp::sea_ice().colour(0.0);
     for ramp in [Ramp::snow_season(0.0), Ramp::vegetation()] {

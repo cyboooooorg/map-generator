@@ -3,6 +3,7 @@
 //! reads the kind of the central object.
 
 mod basins;
+mod biomes;
 mod fields;
 mod forcing;
 mod rock;
@@ -13,6 +14,7 @@ use std::fmt;
 use crate::climate::ClimateError;
 
 pub use basins::{Basin, basins, lakes, salt};
+pub use biomes::{BIOME, biomes};
 pub use fields::{
     LIQUID, LIQUIDS, Layers, MATERIAL, SNOW_SEASON, VEGETATION, layers, liquid, liquid_code,
 };

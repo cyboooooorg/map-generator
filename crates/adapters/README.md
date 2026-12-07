@@ -101,10 +101,13 @@ precipitation fields use the precipitation ramp. The surface layers:
 `Ramp::material()` (`surface.material`, one colour per code, 0 the sea),
 `Ramp::liquid()` (`surface.liquid`, 0 land then water, hydrocarbons,
 nitrogen, lava), `Ramp::snow_season(max)` (grey at 0 days to white at the
-world's largest value, at least 1) and `Ramp::vegetation()` (tan at 0 to
-green at 1). The snow season and the vegetation are 0 on the sea too, so
-`export` sets their sea pixels to `SEA_PIXEL` (-1), which their ramps draw
-in the sea colour of `Ramp::sea_ice()`. Errors display their code first
+world's largest value, at least 1), `Ramp::vegetation()` (tan at 0 to
+green at 1) and `Ramp::biome()` (`surface.biome`: the liquid and
+material colours, a pale blue for sea ice, and for each formation Beck
+et al.'s colour of one of its classes). The snow season and the
+vegetation are 0 on the sea too, so `export` sets their sea pixels to
+`SEA_PIXEL` (-1), which their ramps draw in the sea colour of
+`Ramp::sea_ice()`. Errors display their code first
 (`adapters.export.io: ..` or the world error's own code; the format is in
 the [timeline README](../timeline/README.md#error-codes)). `export` panics on a
 zero or odd `width`: callers check it (the CLI refuses it with
@@ -162,7 +165,8 @@ The CLI writes one per body with `system --cross-sections DIR`
 (`--cross-section-style schematic` for the flat style).
 
 The English text catalogue (`material`, `state`, `transport`, `phase`,
-`layer_label`) holds only these labels for now. A phase adds its words
+`layer_label`, and `biome`, exported as `biome_name`, the names of the
+map's biomes) holds only these labels for now. A phase adds its words
 after the material, in parentheses ("Rock (bridgmanite, periclase)")
 except after "Ice" ("Ice Ih"), and nothing when the material and state
 already say it (a core's alloy, liquid water). A variant added to the

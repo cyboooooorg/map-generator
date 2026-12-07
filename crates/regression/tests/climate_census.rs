@@ -942,3 +942,85 @@ fn the_ice_reach_census() {
     }
     assert!(done > 0, "no planet with an ice edge");
 }
+
+/// #863: the share of each named biome (study 61) per archetype, over the
+/// 15 km worlds `world::build` lays for the reference planets, by area
+/// and in percent of the archetype's surface. Each world is built twice:
+/// as drawn (the references are `Lifeless`, so no formation grows) and
+/// as if its biosphere were `Modern`. Printed, not asserted beyond the
+/// codes: the oracle (#865) compares them with legacy-final.
+#[test]
+#[ignore = "heavy: builds the 15 km worlds of every reference planet twice"]
+fn the_biome_census() {
+    use science::biome::Biome;
+    use std::collections::BTreeMap;
+    use timeline::fixtures::leaf;
+    use timeline::{Biosphere, Trace};
+
+    // archetype -> (area per biome code), per pass.
+    let mut census: [BTreeMap<String, [f64; 21]>; 2] = Default::default();
+    for reference in references() {
+        for (placement, timeline) in reference
+            .drawn
+            .placements
+            .iter()
+            .zip(&reference.timelines[1..])
+        {
+            let BodyState::Planet(state) = timeline.keyframes[0].state() else {
+                continue;
+            };
+            let archetype = placement
+                .trial
+                .archetype
+                .as_ref()
+                .map_or("drawn".to_owned(), |a| a.0.as_str().to_owned());
+            let grid = Grid::for_radius(Metre::from(*state.bulk.radius.value()), CELL);
+            for (pass, modern) in [false, true].into_iter().enumerate() {
+                let mut state = state.clone();
+                if modern && let Some(surface) = state.surface.as_mut() {
+                    surface.life = leaf(&mut Trace::new(), "surface.life", Biosphere::Modern);
+                }
+                let Ok((world, _)) = world::build(
+                    &state,
+                    timeline.seed,
+                    grid.clone(),
+                    timeline.body,
+                    0,
+                    system::ENGINE_VERSION,
+                ) else {
+                    continue;
+                };
+                let Some(Values::U8(biome)) = world
+                    .field(&world::FieldId(Code::of(surface::BIOME)))
+                    .map(|f| &f.values)
+                else {
+                    continue;
+                };
+                let row = census[pass].entry(archetype.clone()).or_insert([0.0; 21]);
+                for (k, &b) in biome.iter().enumerate() {
+                    assert!(Biome::from_code(b).is_some(), "code {b}");
+                    row[usize::from(b)] += grid.area(k);
+                }
+            }
+        }
+    }
+    for (pass, label) in ["as drawn", "as if Modern"].iter().enumerate() {
+        println!("biome census, {label} (percent of the surface):");
+        for (archetype, row) in &census[pass] {
+            let total: f64 = row.iter().sum();
+            let shares: Vec<String> = Biome::ALL
+                .iter()
+                .filter(|b| row[usize::from(b.code())] > 0.0)
+                .map(|b| {
+                    format!(
+                        "{} {:.1}",
+                        b.name(),
+                        row[usize::from(b.code())] / total * 100.0
+                    )
+                })
+                .collect();
+            println!("  {archetype}: {}", shares.join(", "));
+        }
+    }
+    assert!(!census[0].is_empty(), "no reference planet has a surface");
+}

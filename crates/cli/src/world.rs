@@ -15,6 +15,7 @@ use catalogue::{
     CacheKey, Engines, StoredSystem, SystemId, SystemRepository, TimelineCache, WorldCache,
     WorldKey,
 };
+use science::biome::Biome;
 use science::koppen::Class;
 use science::surface::Material;
 use science::units::Metre;
@@ -70,10 +71,12 @@ pub struct WorldCommand {
     /// fields: `surface.liquid` (the liquid of the sea: 0 on land, then
     /// 1 water, 2 hydrocarbons, 3 nitrogen, 4 lava), `surface.material`
     /// (0 sea, 1 ice, 2 regolith, 3 rock, 4 soil, 5 salt, 6 sand),
-    /// `surface.snow-season` (days of snow cover) and `surface.vegetation`
-    /// (cover, 0 to 1); the summary's `labels` name the codes of the first
-    /// two. They exist only for a body with a surface; the snow season
-    /// needs a water cycle and the vegetation also a modern biosphere.
+    /// `surface.snow-season` (days of snow cover), `surface.vegetation`
+    /// (cover, 0 to 1) and `surface.biome` (the named biome, 0 to 20); the
+    /// summary's `labels` name the codes of the liquid, the material and
+    /// the biome. They exist only for a body with a surface; the snow
+    /// season needs a water cycle and the vegetation also a modern
+    /// biosphere.
     #[arg(long, value_name = "CODE", default_value = HEIGHT, value_parser = parse_field)]
     pub field: FieldId,
     /// The PNG width in pixels, even and above 0; the height is half.
@@ -142,8 +145,8 @@ struct Summary {
     /// The stops of the ramp the PNG is coloured with, as
     /// `[value, [r, g, b]]` in the field's unit: its legend.
     ramp: Vec<(f32, [u8; 3])>,
-    /// The symbol of each class code (`[1.0, "Af"]`), for `climate.koppen`
-    /// only.
+    /// The name of each class code (`[1.0, "Af"]`), for `climate.koppen`,
+    /// `surface.liquid`, `surface.material` and `surface.biome`.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     labels: Vec<(f32, &'static str)>,
     /// Codes of non-fatal outcomes (a world without climate fields);
@@ -197,8 +200,8 @@ pub fn command(
 }
 
 /// The legend's class names: the 30 of `climate.koppen`, the materials
-/// of `surface.material` and the liquids of `surface.liquid`, none for
-/// another field.
+/// of `surface.material`, the liquids of `surface.liquid` and the English
+/// names of the biomes of `surface.biome`, none for another field.
 fn labels(field: &FieldId) -> Vec<(f32, &'static str)> {
     match field.0.as_str() {
         climate::KOPPEN => Class::ALL
@@ -218,6 +221,10 @@ fn labels(field: &FieldId) -> Vec<(f32, &'static str)> {
                     .iter()
                     .map(|&k| (f32::from(surface::liquid_code(k)), k.code())),
             )
+            .collect(),
+        surface::BIOME => Biome::ALL
+            .iter()
+            .map(|&b| (f32::from(b.code()), adapters::biome_name(b)))
             .collect(),
         _ => Vec::new(),
     }
@@ -537,7 +544,7 @@ mod tests {
         assert_eq!(run.notes, ["world.climate.no-zonal-profile"]);
         let stored = WorldCache::get(&store, &run.key).unwrap().unwrap();
         let codes: Vec<&str> = stored.0.fields().map(|(id, _)| id.0.as_str()).collect();
-        assert_eq!(codes, [HEIGHT, SEA, LIQUID]);
+        assert_eq!(codes, [HEIGHT, SEA, surface::BIOME, LIQUID]);
         // A cache hit says it too.
         let again = super::run(
             &store,
@@ -817,5 +824,9 @@ mod tests {
         assert_eq!(liquid.len(), 5);
         assert_eq!(liquid[0].1, "land");
         assert!(liquid.iter().enumerate().all(|(i, l)| l.0 == i as f32));
+        let biome = labels(&FieldId(Code::of(surface::BIOME)));
+        assert_eq!(biome.len(), 21);
+        assert_eq!(biome[17], (17.0, "oceanic forest"));
+        assert!(biome.iter().enumerate().all(|(i, l)| l.0 == i as f32));
     }
 }

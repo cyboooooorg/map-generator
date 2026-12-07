@@ -204,15 +204,8 @@ over it. A value past the top is clamped to it, and
 `precipitation_fields` returns the number of cells where that happened
 (`ClimateError::PrecipitationClamped`, which `build` returns as a note).
 
-`ENGINE_VERSION` is 14: no soil or salt below water's triple point
-(#1011). 13 laid regolith on land that never thaws (#992). 12 sublimated
-the snowpack before calling ice perennial (#979). 11 capped the relief of
-impact-shaped bodies before their craters and gave basins Williams &
-Zuber's depths (#984); 10 was reserved for #979 and unused; 9 added the
-impact craters (#634), 8 the surface layers (W4b: liquid, snow season,
-material, vegetation). 7 stored the seasonal statistics and the
-Köppen-Geiger class (3 added the temperature statistics and the sea ice,
-5 widened the temperature range to 4300 K, 6 stored the precipitation).
+`ENGINE_VERSION` is 16 (the named biome, W4c, #863); its doc comment
+lists what each version changed.
 The summer and warm-season fields need only the temperature; the five
 half-year precipitation fields and the class need the rain too, so a
 world without a water cycle has no class. The class is the one of
@@ -258,6 +251,12 @@ the layers laid: `world.surface.no-plants` (a water cycle without
 plants) and `world.surface.no-outlet` (a water cycle with no water sea
 for the rivers). See [the surface layers
 page](../../docs/science/surface-layers.md#in-the-app).
+
+`surface::biomes` (W4c, engine 16) adds `surface.biome` (`u8`, exact,
+categorical; `science::biome::Biome`, 0 to 20), read from the fields
+above, `climate.sea-ice` and `climate.koppen`; without a zonal climate
+the seas are named and the land is 0. See [the biomes
+page](../../docs/science/biomes.md#in-the-app).
 
 ## Error codes
 
