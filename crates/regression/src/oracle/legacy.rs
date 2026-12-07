@@ -168,6 +168,8 @@ pub fn run_legacy(
     }
     let mut found = Vec::new();
     find_world_json(out, &mut found);
+    // Moons are exported too, at 512x256: keep the planet's 2048x1024.
+    found.retain(|p| p.components().any(|c| c.as_os_str() == "2048x1024"));
     match found.as_slice() {
         [one] => read_raw_data(one.parent().ok_or("world.json has no parent")?).map(Some),
         n => Err(format!(
