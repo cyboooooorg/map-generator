@@ -297,10 +297,13 @@ fn probe_class(state: &PlanetState) -> Option<world::Field> {
 /// layers (study 61, § 5): a sea is named by its liquid (the probe has no
 /// sea-ice field, so a water sea is ocean), the ice, salt, rock and
 /// regolith by their material, and soil is a desert iff its class is BW,
-/// a formation (12 to 20) only under a cover of at least 0.1, else bare
-/// ground. Same probe layout, with plants asked as if Modern.
+/// the class's formation only under a cover of at least 0.1, else bare
+/// ground. Same probe layout, with plants asked as if Modern. A
+/// consistency net of the stored fields against study 61's rules, not a
+/// sourced value.
 fn every_cell_has_the_biome_of_its_layers() {
-    use science::biome::{BARE_COVER, Biome};
+    use science::biome::{BARE_COVER, Biome, formation};
+    use science::koppen::Class;
     let mut checked = 0;
     for (_, r, placement, state, _) in planets() {
         let Some((forcing, _, layers, sea)) = probe_layers(state, true) else {
@@ -356,20 +359,19 @@ fn every_cell_has_the_biome_of_its_layers() {
                 assert_eq!(b, expected, "{name}: land cell {k}");
                 continue;
             }
-            let bw = class
+            let klass = class
                 .as_ref()
-                .is_some_and(|c| (4..=5).contains(&(c.values.get_f32(k) as u8)));
+                .and_then(|c| Class::from_code(c.values.get_f32(k) as u8));
             let cover = at(VEGETATION, k).map_or(0.0, f64::from);
-            if bw {
-                assert_eq!(b, Biome::Desert, "{name}: BW cell {k}");
-            } else if b.code() >= Biome::TropicalRainforest.code() {
-                assert!(
-                    cover >= BARE_COVER,
-                    "{name}: cell {k} is {b:?} under {cover}"
-                );
-            } else {
-                assert_eq!(b, Biome::BareGround, "{name}: soil cell {k}");
-            }
+            let expected = match klass {
+                Some(Class::BWh | Class::BWk) => Biome::Desert,
+                Some(c) if cover >= BARE_COVER => formation(c),
+                _ => Biome::BareGround,
+            };
+            assert_eq!(
+                b, expected,
+                "{name}: soil cell {k} ({klass:?}, cover {cover})"
+            );
         }
         checked += 1;
     }

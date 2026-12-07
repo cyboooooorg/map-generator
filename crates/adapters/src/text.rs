@@ -2,8 +2,9 @@
 //! codes of the contract.
 //!
 //! Only what the exports print today is here: the labels of interior
-//! layers and their phases, and the names of the map's biomes. A variant added to the contract later and missing here
-//! falls back to its contract code, so an export never fails on it.
+//! layers and their phases, and the names of the map's biomes. A variant
+//! added to the contract later and missing here falls back to its
+//! contract code, so an export never fails on it.
 
 use science::biome::Biome;
 use timeline::{Layer, LayerPhase, Material, MatterState, Transport};

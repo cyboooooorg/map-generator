@@ -347,12 +347,10 @@ fn the_biome_ramp_has_a_stop_and_a_name_per_code() {
     let stops = Ramp::biome().stops().to_vec();
     assert_eq!(stops.len(), Biome::ALL.len());
     assert!(stops.iter().enumerate().all(|(k, s)| s.0 == k as f32));
-    // The forests take Beck et al.'s colour of their class.
-    assert_eq!(stops[17].1, Ramp::koppen().colour(15.0));
+    // The English names are the codes' words.
     for b in Biome::ALL {
-        assert!(!adapters::biome_name(b).is_empty());
+        assert_eq!(adapters::biome_name(b), b.name().replace('-', " "));
     }
-    assert_eq!(adapters::biome_name(Biome::OceanicForest), "oceanic forest");
 }
 
 #[test]

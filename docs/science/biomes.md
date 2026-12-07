@@ -51,7 +51,8 @@ names its Köppen type and its natural vegetation:
 | Savanna | Aw | tropical savanna |
 | Rainforest | Af | rainforest |
 
-Bailey (1989) extends the divisions to the continents. Each 1980
+Bailey (1989) extends the divisions to the continents (not read: the
+fetch was refused). Each 1980
 division names the one Köppen type found in the United States; the map
 has thirty, so it extends each division to the classes that share the
 letters it is keyed on (study 61, § 2.3), a choice of the project.
@@ -78,6 +79,8 @@ frost plain. The map names what its layers hold in plain words.
   of Beck et al.; the extension is the project's.
 - Bailey's Prairie has no Köppen type, so the map has no prairie.
 - Frost plains of CO₂ or nitrogen need a frost layer (#818).
+- Bailey (1989) and the Forest Service's table of Köppen types against
+  ecoregions ("Ecoregion equivalents") could not be fetched.
 
 ## In the app
 
@@ -87,7 +90,7 @@ W4c (#863) stores one categorical field, `surface.biome` (world engine
 
 | Code | Biome | Rule |
 | --- | --- | --- |
-| 0 | none | land with no material layer |
+| 0 | none | land with no material layer, or a sea whose liquid has no code |
 | 1 | ocean | sea of water, no sea ice |
 | 2 | sea ice | sea of water inside the ice edge (`climate.sea-ice`) |
 | 3 | hydrocarbon sea | sea of hydrocarbons |
@@ -110,16 +113,18 @@ W4c (#863) stores one categorical field, `surface.biome` (world engine
 | 20 | tundra | ET |
 
 - A desert stays a desert with or without plants: Bailey's desert has
-  almost no cover, and Mars is a desert (the user's choice, 2026-12-07).
+  almost no cover (the user's choice, 2026-12-07). A Mars-like world
+  still gets none: its land that never thaws is regolith, and without a
+  water cycle it has no class.
 - A world without a modern biosphere has no vegetation layer, so its
   soil is a desert under BW and bare ground elsewhere: no forest grows
   on a lifeless world.
 - A body without a zonal climate stores only the sea's liquid: its seas
-  get 1 to 5 and its land 0.
+  get 1, 3, 4 or 5 (no sea-ice field, so no code 2) and its land 0.
 - Sand, reserved for #924, follows the soil rules until it is laid.
 - The names are in `adapters` (`text::biome`); the domain stores codes.
   The PNG ramp takes Beck et al.'s colour for each Köppen formation and
-  the material and liquid colours for the rest.
+  the liquid, sea-ice and material colours for the rest.
 
 The legacy oracle (#865) compares the share of each biome through the
 mapping of study 61, § 6: the legacy's relief and shore biomes
