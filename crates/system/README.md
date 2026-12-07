@@ -10,7 +10,7 @@ request, the archetype targets, the present date.
 | Module | Owner | Content |
 | --- | --- | --- |
 | `inputs` | shared | `Inputs`, `Request`, `SystemRequest`, `BodyRequest` |
-| `archetype` | mapgen3, mapgen1 | `ArchetypeId`; placement half (draw), composition half (`composition(id)`, read by the planet chain: the values an archetype imposes replace the draws as input leaves; `earth-like` and `mars-like` so far, #695, #985), targets half (planet model) |
+| `archetype` | mapgen3, mapgen1 | `ArchetypeId`; placement half (draw), composition half (`composition(id)`, read by the planet chain: the values an archetype imposes replace the draws as input leaves; `earth-like`, `mars-like` and `mercury-like` set their core, `ocean-world` and `super-earth` no envelope and their migration flag, #695, #985; `host_classes` bounds an asked `super-earth`'s host to M, K and G), targets half (planet model) |
 | `placement` | shared | `Trial`, `Placement`, `TrialOutcome`, `Classified`, `Classify`: the seam (the outcome holds plain values, since the chain runs on a scratch trace; `Classified` adds the kept chain, `Placement::chain` carries it to `planet::model`) |
 | `draw` | mapgen3 | `draw_with(inputs, trace, classify: impl Classify) -> Drawn`: the star, its system number, the family and one `Placement` per planet; a body request is `BodyRequestNotDrawn` |
 | `families` | mapgen3 | `Family`: the five system architectures, untraced engine data carried by `Drawn`; `families::table` holds every count range |
@@ -249,10 +249,13 @@ section Architecture > System engine.
 
 ## Star
 
-`star(host_mass, metallicity, present, seed, trace)` takes what is asked
-and draws the rest from `seed.derive("star")`, on one ChaCha8 stream, in
-this order: class, mass, metallicity, date. The class (M, K, G, F, A, B)
-is one chance in six each, only a bucket: the mass is log-uniform inside
+`star(host_mass, classes, metallicity, present, seed, trace)` takes what
+is asked and draws the rest from `seed.derive("star")`, on one ChaCha8
+stream, in this order: class, mass, metallicity, date. The class (M, K,
+G, F, A, B) is one chance in six each, or evenly among the `classes`
+coolest when an asked archetype bounds its host
+(`archetype::host_classes`: an asked `super-earth` keeps M, K and G), only
+a bucket: the mass is log-uniform inside
 the class (`CLASS_BOUNDS`, Pecaut & Mamajek 2013), and the temperature
 comes from the stellar models. The metallicity is uniform from -1 to
 +0.5 dex; the date uniform from the ZAMS to the end of the main sequence,

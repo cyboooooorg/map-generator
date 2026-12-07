@@ -6,6 +6,7 @@ use super::enveloped::{Body, Exposed};
 use super::heat::{self, ENVELOPED_MIN_ENVELOPE};
 use super::interior::{Interior, Water, interior};
 use crate::Trial;
+use crate::archetype::ArchetypeId;
 use science::classes::ICY_MIN_WATER;
 use science::constants::EARTH_MEAN_RADIUS;
 use science::heat::TidalKind;
@@ -1650,4 +1651,32 @@ fn a_mini_neptunes_core_has_phases_its_envelope_none() {
     let (envelope, core) = layers.split_last().unwrap();
     assert_eq!(envelope.phase, None);
     assert!(core.iter().all(|layer| layer.phase.is_some()));
+}
+
+#[test]
+fn an_asked_migration_flag_sets_the_water_bounds_as_an_input() {
+    // `ocean-world` sets the flag true, `super-earth` false (#695): the
+    // flag is an input leaf, and the water follows it, icy or dry.
+    for (name, migrated) in [("ocean-world", true), ("super-earth", false)] {
+        let mut trace = Trace::new();
+        let mut near = trial(&mut trace, 4, 1.0, 1.0, 0.0);
+        near.archetype = Some(ArchetypeId(Code::of(name)));
+        let water = draws::water_draws(near.seed.derive(LABELS.water));
+        let d = draws::draw(near.seed, &near, &mut trace).unwrap();
+        let flag = d.migrated.expect("inside the ice line");
+        assert_eq!(*flag.value(), migrated, "{name}");
+        let recorded = trace.node(flag.node()).unwrap();
+        assert_eq!(recorded.origin, Origin::Leaf(Provenance::Input), "{name}");
+        let expected = if migrated { water.icy } else { water.dry };
+        assert_eq!(d.water_fraction.value().get(), expected, "{name}");
+        // Beyond the ice line there is still no flag.
+        let mut far = trial(&mut trace, 4, 1.0, 5.0, 0.0);
+        far.archetype = Some(ArchetypeId(Code::of(name)));
+        assert!(
+            draws::draw(far.seed, &far, &mut trace)
+                .unwrap()
+                .migrated
+                .is_none()
+        );
+    }
 }

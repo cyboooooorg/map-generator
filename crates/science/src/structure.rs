@@ -636,9 +636,10 @@ mod tests {
     const MERCURY_MASS: Kilogram = Kilogram(0.33010e24);
     /// Source: Mercury mean radius 2439.7 km (same fact sheet).
     const MERCURY_RADIUS: Metre = Metre(2439.7e3);
-    /// Source: Mercury core mass fraction 0.7136 (Skinner et al. 2026, from
-    /// the 1975 km core radius of Genova et al. 2019; `prototype-report.md`).
-    const MERCURY_CMF: f64 = 0.7136;
+    /// Source: Mercury core mass fraction (`MERCURY_CORE_MASS_FRACTION`,
+    /// Skinner et al. 2026, from the 1975 km core radius of Genova et al.
+    /// 2019; `prototype-report.md`).
+    const MERCURY_CMF: f64 = crate::constants::MERCURY_CORE_MASS_FRACTION;
     /// Source: Mercury C/MR^2 0.346 +/- 0.009 (Margot et al. 2018,
     /// arXiv:1806.02024, eq. 19; study section 4).
     const MERCURY_MOMENT: f64 = 0.346;

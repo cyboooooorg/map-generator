@@ -23,8 +23,8 @@
 //! set no envelope and their migration
 //! flag (#695): the first is a water world, the second stays dry.
 //! Legacy's other pins of `earth-like.toml` (life, snowball, CO2, N2,
-//! NH3, radiogenic, age) and of `mars-like.toml` (CO2, N2) are not
-//! ported yet.
+//! NH3, radiogenic, age), of `mars-like.toml` (CO2, N2) and of
+//! `ocean-world.toml` (CO2, snowball) are not ported yet.
 //!
 //! The backward search moves only the planet's own inputs and records an
 //! unreachable target as an outcome with its cause, never as a silent
@@ -346,8 +346,8 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 5] = [
         },
     ),
     (
-        // Mercury's core (`MERCURY_CORE_MASS_FRACTION`, Margot et al.
-        // 2018); its water and envelope stay drawn (below 0.1 Earth mass
+        // Mercury's core (`MERCURY_CORE_MASS_FRACTION`, Genova et al.
+        // 2019 via Skinner et al. 2026); its water and envelope stay drawn (below 0.1 Earth mass
         // the envelope draw gives none). Drawn, its core had a median of
         // 0.40 (#695). Legacy-final archetypes/mercury-like.toml pinned
         // 0.70, no water and no envelope.
@@ -428,7 +428,7 @@ pub(crate) fn host_classes(asked: &BTreeMap<ArchetypeId, u32>) -> usize {
         .filter_map(|(id, _)| HOST_CLASSES.iter().find(|(name, _)| *name == id.0.as_str()))
         .map(|(_, classes)| *classes)
         .min()
-        .unwrap_or(science::stellar::CLASS_BOUNDS.len() - 1)
+        .unwrap_or(crate::star::CLASSES)
 }
 
 /// The host mass and date that the asked archetypes and the request
@@ -551,6 +551,20 @@ mod tests {
         for name in IDS.iter().filter(|n| !listed.contains(n)) {
             assert!(composition(&id(name)).is_none(), "{name}");
         }
+    }
+
+    #[test]
+    fn an_asked_super_earth_bounds_the_host_classes() {
+        assert_eq!(host_classes(&asked(&[])), crate::star::CLASSES);
+        assert_eq!(
+            host_classes(&asked(&[("super-earth", 0)])),
+            crate::star::CLASSES
+        );
+        assert_eq!(host_classes(&asked(&[("super-earth", 1)])), 3);
+        assert_eq!(
+            host_classes(&asked(&[("earth-like", 1), ("super-earth", 2)])),
+            3
+        );
     }
 
     #[test]

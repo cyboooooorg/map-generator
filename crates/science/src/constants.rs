@@ -101,18 +101,16 @@ pub const EARTH_CORE_MASS_FRACTION: f64 = 0.325;
 /// value legacy-final pinned (#1008).
 pub const MARS_CORE_MASS_FRACTION: f64 = 0.21;
 
-/// Source: Mercury's core mass fraction, 0.74, from the two-layer model
-/// fitted to MESSENGER's bulk density, moment of inertia and libration
-/// (Margot, Hauck, Mazarico, Padovan & Peale 2018, "Mercury's Internal
-/// Structure", in Mercury: The View after MESSENGER, Cambridge University
-/// Press, arXiv:1806.02024, section 5.3, eqs. 21 and 22: core radius
-/// Rc/R = 0.8209, 2002 km, and core density ρc/ρ = 1.3344, 7245 kg/m³).
-/// The fraction is (ρc/ρ)(Rc/R)³ = 0.738; they find it within one
-/// standard deviation of the more elaborate models. Hauck et al. 2013
-/// (JGR Planets 118, 1204, doi:10.1002/jgre.20091: core 2020 ± 30 km,
-/// 6980 ± 280 kg/m³) give 0.73. Legacy-final archetypes/mercury-like.toml
-/// pinned 0.70, unsourced.
-pub const MERCURY_CORE_MASS_FRACTION: f64 = 0.74;
+/// Source: Mercury's core mass fraction, 0.7136 (Skinner, Pudritz &
+/// Cloutier 2026, arXiv:2604.15304, from the 1975 km core radius of
+/// Genova et al. 2019; read in the interior study's
+/// `prototype-report.md`), the value the interior's validation uses.
+/// Earlier two-layer fits give a little more: Margot et al. 2018
+/// (arXiv:1806.02024, section 5.3, eqs. 21 and 22: Rc/R = 0.8209, ρc/ρ =
+/// 1.3344) 0.738, Hauck et al. 2013 (doi:10.1002/jgre.20091: 2020 km,
+/// 6980 kg/m³) 0.73. Legacy-final archetypes/mercury-like.toml pinned
+/// 0.70, unsourced.
+pub const MERCURY_CORE_MASS_FRACTION: f64 = 0.7136;
 
 /// Definition: the day of 86 400 SI seconds (IAU and SI).
 pub const DAY: Second = Second(86_400.0);
@@ -238,19 +236,6 @@ mod tests {
         const MARS_MASS: f64 = 0.64169e24;
         let core = 4.0 / 3.0 * std::f64::consts::PI * RADIUS.powi(3) * DENSITY;
         close(MARS_CORE_MASS_FRACTION, core / MARS_MASS, 0.05);
-    }
-
-    #[test]
-    fn mercury_core_fraction_follows_from_margot_2018_two_layer_model() {
-        /// Source: Margot et al. 2018, arXiv:1806.02024, eq. 21, Rc/R.
-        const RADIUS_RATIO: f64 = 0.8209;
-        /// Source: Margot et al. 2018, eq. 22, ρc/ρ.
-        const DENSITY_RATIO: f64 = 1.3344;
-        close(
-            MERCURY_CORE_MASS_FRACTION,
-            DENSITY_RATIO * RADIUS_RATIO.powi(3),
-            0.01,
-        );
     }
 
     #[test]

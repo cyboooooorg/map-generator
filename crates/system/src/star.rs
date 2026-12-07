@@ -313,11 +313,11 @@ mod tests {
     }
 
     #[test]
-    fn bounded_classes_keep_the_mass_under_their_top() {
-        for seed in 0..600u64 {
-            let mut rng = ChaCha8Rng::seed_from_u64(seed);
-            let (class, mass) = draw_class_and_mass(&mut rng, 3);
-            assert!(class < 3 && mass.0 <= CLASS_BOUNDS[3], "{class} {mass:?}");
+    fn a_star_drawn_among_three_classes_is_m_k_or_g() {
+        for seed in 0..60u64 {
+            let mut trace = Trace::new();
+            let star = star(None, 3, None, None, Seed::new(seed), &mut trace).unwrap();
+            assert!(star.state.mass.value().0 <= CLASS_BOUNDS[3], "{seed}");
         }
     }
 

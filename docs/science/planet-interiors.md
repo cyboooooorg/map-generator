@@ -175,13 +175,13 @@ to 64 % of its mass on 3 of 12 seeds, an ice world whose craters were
 icy; Mars's water, a few hundred metres of global layer at most, is far
 too thin to make its crust ice.
 
-A planet asked as `mercury-like` takes Mercury's core as an input (0.74,
-`MERCURY_CORE_MASS_FRACTION`: Margot et al. 2018's two-layer model of
-MESSENGER's density, moment of inertia and libration, a 2002 km core at
-1.3344 times the mean density, $1.3344 \times 0.8209^3 = 0.738$, within
-one standard deviation of their more elaborate models; Hauck et al.
-2013's 2020 km, 6980 kg/m³ core gives 0.73). Drawn, its core had a
-median of 0.40 (#695); legacy pinned 0.70, unsourced.
+A planet asked as `mercury-like` takes Mercury's core as an input
+(0.7136, `MERCURY_CORE_MASS_FRACTION`: Skinner et al. 2026 from Genova
+et al. 2019's 1975 km core, the value of the validation table above;
+the two-layer fits of Margot et al. 2018, a 2002 km core at 1.3344 times
+the mean density, and Hauck et al. 2013, 2020 km at 6980 kg/m³, give
+0.738 and 0.73). Drawn, its core had a median of 0.40 (#695); legacy
+pinned 0.70, unsourced.
 
 An asked `ocean-world` and an asked `super-earth` keep their drawn water
 and core but set no envelope, the archetype's definition (an ocean world
@@ -1608,8 +1608,9 @@ class trial of the backward search the trial's seed.
   the earlier model), is a water world and draws a uniform share between
   0.1 and 0.67 instead (Marboeuf et al. 2014; Zeng et al. 2019). The
   trace says why: a flag that the planet
-  formed beyond the ice line (from its orbit and the ice line) and a drawn
-  migration flag, from which the water fraction derives.
+  formed beyond the ice line (from its orbit and the ice line) and a
+  migration flag, drawn or set by an asked archetype (`ocean-world`
+  true, `super-earth` false), from which the water fraction derives.
 - **Radiogenic abundance.** Normal around Earth's, 0.23 dex.
 - **Layers.** Core alloy $c (1 - w) M$ and mantle $(1 - c)(1 - w) M$,
   integrated at zero surface pressure (the system has no atmosphere
@@ -2379,8 +2380,10 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
     [doi:10.1029/2019JE006176](https://doi.org/10.1029/2019JE006176).
 85. Luque, R. & Pallé, E. 2022, *Science* 377, 1211,
     [doi:10.1126/science.abl7164](https://doi.org/10.1126/science.abl7164).
-86. Margot, J.-L. et al. 2018, Mercury's moment of inertia,
-    [arXiv:1806.02024](https://arxiv.org/abs/1806.02024); Margot, J.-L. et
+86. Margot, J.-L. et al. 2018, "Mercury's Internal Structure", in
+    *Mercury: The View after MESSENGER*, Cambridge University Press,
+    [arXiv:1806.02024](https://arxiv.org/abs/1806.02024) (eq. 19, the
+    moment of inertia; section 5.3, the two-layer model); Margot, J.-L. et
     al. 2021, Venus's moment of inertia, *Nature Astronomy* 5, 676.
 87. Moritz, H. 2000, "Geodetic Reference System 1980", *Journal of
     Geodesy* 74, 128 (read at second hand, see "Secondary and partial
