@@ -1377,7 +1377,7 @@ rock and ice is thin, and whose dark surface is at 111 to 119 K, gets
 155 to 240 km of ice over 0 to 99 km of ocean. The Solar System's moon
 archetypes carry
 the chondritic radiogenic abundance of the solar nebula, 0.9 to 1.1
-times the Earth's (Lodders 2003), not the 0.15 dex drawn across stellar
+times the Earth's (Lodders 2003), not the ±0.5 dex drawn across stellar
 systems.
 
 **Geysers.** A shell over an ocean cracks through where it is thin
@@ -1627,7 +1627,10 @@ class trial of the backward search the trial's seed.
   formed beyond the ice line (from its orbit and the ice line) and a
   migration flag, drawn or set by an asked archetype (`ocean-world`
   true, `super-earth` false), from which the water fraction derives.
-- **Radiogenic abundance.** Normal around Earth's, 0.23 dex.
+- **Radiogenic abundance.** Uniform in dex from -0.5 to +0.5 around
+  Earth's (Nimmo et al. 2020, see [the draws and their
+  bounds](#the-draws-and-their-bounds)), or Earth's own, set by an asked
+  `earth-like` as an input.
 - **Layers.** Core alloy $c (1 - w) M$ and mantle $(1 - c)(1 - w) M$,
   integrated at zero surface pressure (the system has no atmosphere
   before the climate of the second pull request). The drawn $w$ is the

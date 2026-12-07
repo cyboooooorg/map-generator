@@ -517,7 +517,7 @@ fn mantle(
 /// The radiogenic argon of `body` (step 1 of [`air`]), weighed: the
 /// Ar-40 its mantle made over the trial's age ([`radiogenic_argon`] of the
 /// interior's mantle mass, the mass the heat's potassium is in, and the
-/// drawn radiogenic abundance, `10^dex`), times the share that reaches
+/// radiogenic abundance, drawn or asked, `10^dex`), times the share that reaches
 /// the air under the regime ([`argon_degassed_share`]: a stagnant lid
 /// degasses less, and so, by a documented choice, does an episodic lid,
 /// though its other volatiles take the plates' share in `mantle`) and the
