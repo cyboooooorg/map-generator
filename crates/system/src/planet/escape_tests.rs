@@ -78,8 +78,19 @@ fn a_stripped_mini_neptune_is_rebuilt_rocky() {
     let mut trace = Trace::new();
     let (mass, envelope) = MINI_NEPTUNE;
     let (t, drawn, body) = formed(&mut trace, mass, CLOSE_AU, envelope);
+    let enveloped_radius = body.bulk().radius.node();
     let left = escaped(&t, &drawn, body, &mut trace).unwrap();
     assert!(matches!(left.body, Body::Rocky(_)), "{:?}", left.body);
+    // The radius with the envelope and the kept one have their own codes
+    // (#1049), so `--explain` tells them apart.
+    assert_eq!(
+        trace.node(enveloped_radius).unwrap().code,
+        Code::of(codes::RADIUS_WITH_ENVELOPE)
+    );
+    assert_eq!(
+        trace.node(left.body.bulk().radius.node()).unwrap().code,
+        Code::of(codes::RADIUS)
+    );
     let core = mass * (1.0 - envelope);
     let kept = left.trial.mass.value().0;
     assert!(
