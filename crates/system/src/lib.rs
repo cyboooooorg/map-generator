@@ -150,4 +150,9 @@ use timeline::EngineVersion;
 /// 46: an asked `mini-neptune` is drawn at 5 to 10 M⊕, under the line at
 /// which an enveloped planet is an ice giant, instead of legacy's 5 to 12
 /// (#1047).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(46);
+/// 47: an asked `ocean-world` and `super-earth` draw their insolation
+/// under the host's runaway greenhouse limit (`runaway_flux` at its
+/// effective temperature, over the mean flux factor of their widest
+/// eccentricity), so that a cool host no longer turns them into a
+/// steam world or a runaway (#1066).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(47);

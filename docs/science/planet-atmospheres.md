@@ -414,6 +414,25 @@ sums the runaway greenhouse over every light source (#592: the threshold is
 reads `science::tectonics::{HEAT_PIPE_ONSET_FLUX, PLATES_MIN_MASS}`. Neither
 recomputes a value to explain it: the cause tree is the computation's.
 
+**Asked temperate archetypes (#1066).** Legacy chose the `ocean-world`
+band, 0.9 to 1.1 F⊕, inside the Sun's runaway edge, 1.107 F⊕. The
+rewrite draws its host's metallicity and age, and `super-earth` takes any
+M, K or G host, so the host's limit can fall inside the band (0.925 F⊕
+for a 3,143 K M dwarf, 1.040 F⊕ for a 1 M☉ star at 5,236 K): drawn past
+it, the asked planet became a runaway. Both bands are now
+`Band::BelowRunaway` (`system::archetype`): their top is cut at
+`runaway_flux` of the host's effective temperature, divided by the mean
+flux factor of the archetype's widest eccentricity (0.05), so that the
+orbit's mean flux stays at or under the limit and the rule above (`> 1`)
+never fires on the draw. The flux is log-uniform in
+`[low, min(high, cap)]`; a band the cap leaves empty spends every try,
+and the request is refused with `NoRoom`. The cap reads the host alone,
+the planet's only source for now, and the 1 M⊕ limit: a light ocean
+world can still boil below it in its own climate (see *Boiling and the
+steam envelope of the rewrite*), as `ocean-world` seed 13 does (5.7 m/s²,
+0.976 of the limit), until the limit depends on the planet's mass
+(#596).
+
 **Regime.** A labelled calibration, since the literature disagrees on the
 mass dependence (see [plate tectonics](plate-tectonics.md)):
 

@@ -29,7 +29,8 @@ use std::collections::BTreeMap;
 
 use rand_chacha::ChaCha8Rng;
 use rand_core::SeedableRng;
-use science::orbit::{self, Pair, TWO_PLANET_FLOOR};
+use science::habitable::runaway_flux;
+use science::orbit::{self, Pair, TWO_PLANET_FLOOR, mean_flux_factor};
 use science::units::{
     AstronomicalUnit, Day, Degree, EarthFlux, EarthMass, Fraction, Gyr, Radian, SolarMass,
 };
@@ -310,7 +311,10 @@ impl<C: Classify> Placer<'_, '_, C> {
         let ctx = self.system.ctx;
         let (proposed, provenance, archetype) = match slot {
             Slot::Asked(id, placement) => (
-                self.band(placement, rng),
+                match self.band(placement, rng) {
+                    Some(proposed) => proposed,
+                    None => return Ok(Try::Spent),
+                },
                 Provenance::Input,
                 Some((id, placement)),
             ),
@@ -435,14 +439,30 @@ impl<C: Classify> Placer<'_, '_, C> {
 
     /// An asked archetype's band and mass: the flux (or period)
     /// log-uniform in its band, then the mass log-uniform in its range.
-    fn band(&self, placement: &ArchetypePlacement, rng: &mut ChaCha8Rng) -> Proposed {
+    /// `None` when a [`Band::BelowRunaway`] is empty, its host's limit
+    /// below its low end: the try is spent, and the asked slot ends with
+    /// `NoRoom` once its tries are.
+    fn band(&self, placement: &ArchetypePlacement, rng: &mut ChaCha8Rng) -> Option<Proposed> {
         let state = &self.system.star.state;
         let host = *state.mass.value();
+        let insolation = |rng: &mut ChaCha8Rng, lo: f64, hi: f64| {
+            let flux = EarthFlux(log_uniform(rng, lo, hi));
+            let a = AstronomicalUnit((state.luminosity.value().0 / flux.0).sqrt());
+            (a, Some(flux))
+        };
         let (a, flux) = match placement.band {
-            Band::Insolation(lo, hi) => {
-                let flux = EarthFlux(log_uniform(rng, lo.0, hi.0));
-                let a = AstronomicalUnit((state.luminosity.value().0 / flux.0).sqrt());
-                (a, Some(flux))
+            Band::Insolation(lo, hi) => insolation(rng, lo.0, hi.0),
+            Band::BelowRunaway(lo, hi) => {
+                // The orbit's mean flux, the one `planet::water` tests, is
+                // the circular flux times the eccentricity's factor.
+                let widest = placement.eccentricity.map_or(0.0, |(_, e)| e);
+                let factor = mean_flux_factor(Fraction::new(widest)?);
+                let limit = runaway_flux(*state.effective_temperature.value()).0 / factor;
+                let cap = hi.0.min(limit);
+                if cap < lo.0 {
+                    return None;
+                }
+                insolation(rng, lo.0, cap)
             }
             Band::Period(lo, hi) => (
                 orbit::semi_major_axis(Day(log_uniform(rng, lo.0, hi.0)), host),
@@ -450,11 +470,11 @@ impl<C: Classify> Placer<'_, '_, C> {
             ),
         };
         let (lo, hi) = placement.mass;
-        Proposed {
+        Some(Proposed {
             mass: EarthMass(log_uniform(rng, lo.0, hi.0)),
             a,
             flux,
-        }
+        })
     }
 
     /// A compact planet's mass: the system mass scattered by
@@ -794,5 +814,102 @@ mod chain_end_tests {
             .unwrap();
         assert!(matches!(filled, Filled::ChainEnds));
         assert_eq!(calls.get(), 0, "the classifier is never called");
+    }
+}
+
+#[cfg(test)]
+mod band_tests {
+    use super::super::tests::parts;
+    use super::*;
+    use crate::stand_in::classify;
+
+    /// The fluxes of 2000 draws of `placement`'s band around a `host` M☉
+    /// star; `None` for a spent try.
+    fn draws(host: f64, placement: &ArchetypePlacement) -> Vec<Option<EarthFlux>> {
+        let (star, light, ctx, mut trace) = parts(3, host, Family::SolarLike);
+        let system = System {
+            star: &star,
+            light: &light,
+            ctx: &ctx,
+            seed: Seed::new(3),
+        };
+        let ice_line = trace
+            .record(
+                Code::of(codes::ICE_LINE),
+                ctx.ice_line,
+                &[star.state.mass.node()],
+            )
+            .unwrap();
+        let placer = Placer {
+            system: &system,
+            ice_line,
+            rules: Rules {
+                host: ctx.host,
+                age: *star.age.value(),
+                sigma_e: k50_sigma_e(&ctx),
+                total: 1,
+            },
+            slope: None,
+            classify: &classify,
+        };
+        let mut rng = ChaCha8Rng::seed_from_u64(5);
+        (0..2000)
+            .map(|_| placer.band(placement, &mut rng).map(|p| p.flux.unwrap()))
+            .collect()
+    }
+
+    fn super_earth() -> &'static ArchetypePlacement {
+        archetype::placement(&ArchetypeId(Code::of("super-earth"))).unwrap()
+    }
+
+    fn limit(host: f64) -> f64 {
+        let (star, ..) = parts(3, host, Family::SolarLike);
+        runaway_flux(*star.state.effective_temperature.value()).0
+    }
+
+    /// Around an M dwarf the limit cuts the super-earth's band: no draw,
+    /// at the widest eccentricity, passes it (#1066).
+    #[test]
+    fn a_cool_host_cuts_the_band_at_its_runaway_limit() {
+        let limit = limit(0.2);
+        assert!(limit < 1.0, "the limit {limit} cuts the band");
+        let widest = mean_flux_factor(Fraction::new(0.05).unwrap());
+        let fluxes = draws(0.2, super_earth());
+        for flux in &fluxes {
+            let flux = flux.unwrap().0;
+            assert!(
+                (0.4..=limit).contains(&(flux * widest)),
+                "{flux} vs {limit}"
+            );
+        }
+        let top = fluxes.iter().map(|f| f.unwrap().0).fold(0.0, f64::max);
+        assert!(top * widest > 0.99 * limit, "the band reaches the cap");
+    }
+
+    /// Above the band the limit changes nothing: the same draws as the
+    /// plain insolation band.
+    #[test]
+    fn a_limit_above_the_band_leaves_the_draw_unchanged() {
+        assert!(limit(1.2) > 1.01);
+        let Band::BelowRunaway(lo, hi) = super_earth().band else {
+            panic!("the super-earth's band is capped");
+        };
+        let plain = ArchetypePlacement {
+            band: Band::Insolation(lo, hi),
+            ..super_earth().clone()
+        };
+        assert_eq!(draws(1.2, super_earth()), draws(1.2, &plain));
+    }
+
+    /// A limit below the band's low end leaves nothing to draw: every try
+    /// is spent.
+    #[test]
+    fn a_limit_below_the_band_spends_the_try() {
+        let above = ArchetypePlacement {
+            band: Band::BelowRunaway(EarthFlux(2.0), EarthFlux(3.0)),
+            ..super_earth().clone()
+        };
+        assert!(limit(1.0) < 2.0);
+        assert!(draws(1.0, &above).iter().all(Option::is_none));
     }
 }
