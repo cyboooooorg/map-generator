@@ -17,6 +17,7 @@ use std::path::PathBuf;
 use regression::oracle::legacy::{Legacy, run_legacy};
 use regression::oracle::sample::{Sample, legacy_sample, new_sample};
 use regression::oracle::stats::{anderson_darling, cliff_delta, magnitude, quartiles};
+use regression::oracle::timing::{Timed, timed};
 use science::units::Metre;
 use system::planet::Chain;
 use system::{ArchetypeId, INPUTS_SCHEMA, Inputs, Request, SystemRequest, generate_with};
@@ -45,9 +46,10 @@ fn reason(e: impl std::fmt::Display) -> String {
     e.to_string().lines().next().unwrap_or("").to_owned()
 }
 
-/// The new world of `archetype` and `seed`; `Err` is a refusal, with its
-/// reason (the draw or `world::build` failed, no placement, no relief).
-fn new_world(archetype: &'static str, seed: u32) -> Result<Sample, String> {
+/// The new world of `archetype` and `seed`, with the times of the system
+/// draw and of the world; `Err` is a refusal, with its reason (the draw or
+/// `world::build` failed, no placement, no relief), and has no timing.
+fn new_world(archetype: &'static str, seed: u32) -> Result<(Sample, [Timed; 2]), String> {
     let id = ArchetypeId(Code::of(archetype));
     let inputs = Inputs {
         schema: INPUTS_SCHEMA,
@@ -59,7 +61,8 @@ fn new_world(archetype: &'static str, seed: u32) -> Result<Sample, String> {
             archetypes: [(id.clone(), 1)].into(),
         }),
     };
-    let generated = generate_with(&inputs, Chain).map_err(reason)?;
+    let (generated, system_time) = timed(|| generate_with(&inputs, Chain));
+    let generated = generated.map_err(reason)?;
     let i = generated
         .drawn
         .placements
@@ -71,24 +74,31 @@ fn new_world(archetype: &'static str, seed: u32) -> Result<Sample, String> {
         return Err("not a planet".into());
     };
     let grid = Grid::for_radius(Metre::from(*state.bulk.radius.value()), CELL);
-    let (world, _) = world::build(
-        state,
-        timeline.seed,
-        grid.clone(),
-        timeline.body,
-        0,
-        system::ENGINE_VERSION,
-    )
-    .map_err(reason)?;
-    new_sample(&grid, &world).ok_or_else(|| "no relief field".into())
+    let (built, world_time) = timed(|| {
+        world::build(
+            state,
+            timeline.seed,
+            grid.clone(),
+            timeline.body,
+            0,
+            system::ENGINE_VERSION,
+        )
+    });
+    let (world, _) = built.map_err(reason)?;
+    let sample = new_sample(&grid, &world).ok_or("no relief field")?;
+    Ok((sample, [system_time, world_time]))
 }
 
 /// Both sides' samples of one archetype, one entry per seed (`Err`: the
 /// refusal's reason).
 type Pairs = Vec<(Result<Sample, String>, Result<Sample, String>)>;
 
-fn run(bin: &std::path::Path, archetype: &'static str) -> Pairs {
-    SEEDS
+/// The times of the accepted cases of one archetype: seed, system, world.
+type Times = Vec<(u32, [Timed; 2])>;
+
+fn run(bin: &std::path::Path, archetype: &'static str) -> (Pairs, Times) {
+    let mut times = Times::new();
+    let pairs = SEEDS
         .map(|seed| {
             let dir = std::env::temp_dir().join(format!(
                 "legacy-oracle-{}-{archetype}-{seed}",
@@ -104,9 +114,14 @@ fn run(bin: &std::path::Path, archetype: &'static str) -> Pairs {
                 Legacy::Refused(why) => Err(why),
             };
             std::fs::remove_dir_all(&dir).ok();
-            (legacy, new_world(archetype, seed))
+            let new = new_world(archetype, seed).map(|(sample, steps)| {
+                times.push((seed, steps));
+                sample
+            });
+            (legacy, new)
         })
-        .collect()
+        .collect();
+    (pairs, times)
 }
 
 /// One report line: both sides' quartiles, delta, Anderson-Darling.
@@ -158,6 +173,50 @@ fn reasons(side: &str, refusals: Vec<&String>) {
     for (why, n) in counts {
         println!("  refused {side} x{n}: {why}");
     }
+}
+
+const STEPS: [&str; 2] = ["system", "world"];
+
+/// Median and max CPU seconds of each step over the accepted seeds.
+fn report_times(times: &Times) {
+    for (i, step) in STEPS.iter().enumerate() {
+        let mut cpu: Vec<f64> = times.iter().map(|t| t.1[i].cpu.as_secs_f64()).collect();
+        cpu.sort_by(f64::total_cmp);
+        if let Some(max) = cpu.last() {
+            let median = quartiles(&cpu)[1];
+            println!("  cpu {step:<6} median {median:.2} s, max {max:.2} s");
+        }
+    }
+}
+
+/// The measure file (guardrails `generation-time`, #866): machine and
+/// commit, then one row per accepted case.
+fn write_times(results: &[(Pairs, Times)]) {
+    let command = |program: &str, args: &[&str]| {
+        std::process::Command::new(program)
+            .args(args)
+            .output()
+            .ok()
+            .filter(|o| o.status.success())
+            .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_owned())
+    };
+    let machine = command("sysctl", &["-n", "machdep.cpu.brand_string"])
+        .unwrap_or_else(|| "unknown".to_owned());
+    let commit =
+        command("git", &["rev-parse", "--short", "HEAD"]).unwrap_or_else(|| "unknown".to_owned());
+    let mut csv =
+        format!("# machine: {machine}; commit: {commit}\narchetype,seed,step,cpu_s,wall_s\n");
+    for (archetype, (_, times)) in ARCHETYPES.iter().zip(results) {
+        for (seed, steps) in times {
+            for (step, t) in STEPS.iter().zip(steps) {
+                let (cpu, wall) = (t.cpu.as_secs_f64(), t.wall.as_secs_f64());
+                csv.push_str(&format!("{archetype},{seed},{step},{cpu:.3},{wall:.3}\n"));
+            }
+        }
+    }
+    // CARGO_MANIFEST_DIR is crates/regression: the target directory is two up.
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../target/generation-time.csv");
+    std::fs::write(&path, csv).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
 }
 
 fn report(archetype: &str, pairs: &Pairs) {
@@ -231,7 +290,7 @@ fn the_legacy_oracle() {
     );
     // One thread per archetype (a legacy world takes seconds); the report
     // keeps the fixed order.
-    let results: Vec<Pairs> = std::thread::scope(|scope| {
+    let results: Vec<(Pairs, Times)> = std::thread::scope(|scope| {
         let handles: Vec<_> = ARCHETYPES
             .map(|a| {
                 let bin = &bin;
@@ -241,7 +300,9 @@ fn the_legacy_oracle() {
         handles.into_iter().map(|h| h.join().unwrap()).collect()
     });
     println!("delta > 0: the legacy side is larger");
-    for (archetype, pairs) in ARCHETYPES.iter().zip(&results) {
+    for (archetype, (pairs, times)) in ARCHETYPES.iter().zip(&results) {
         report(archetype, pairs);
+        report_times(times);
     }
+    write_times(&results);
 }
