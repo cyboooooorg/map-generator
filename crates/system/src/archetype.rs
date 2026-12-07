@@ -19,9 +19,13 @@
 //! draw as an input leaf, on `class_of`'s path and `model`'s alike.
 //! `earth-like` sets Earth's core, its bulk water and no envelope (#695);
 //! `mars-like` sets Mars's (#985), so that it never draws an icy bulk.
+//! `mercury-like` and `venus-like` set their core and stay dry;
+//! `ocean-world` and `super-earth`
+//! set no envelope and their migration
+//! flag (#695): the first is a water world, the second stays dry.
 //! Legacy's other pins of `earth-like.toml` (life, snowball, CO2, N2,
-//! NH3, radiogenic, age) and of `mars-like.toml` (CO2, N2) are not
-//! ported yet.
+//! NH3, radiogenic, age), of `mars-like.toml` (CO2, N2) and of
+//! `ocean-world.toml` (CO2, snowball) are not ported yet.
 //!
 //! The backward search moves only the planet's own inputs and records an
 //! unreachable target as an outcome with its cause, never as a silent
@@ -29,7 +33,10 @@
 
 use std::collections::BTreeMap;
 
-use science::constants::{EARTH_CORE_MASS_FRACTION, MARS_CORE_MASS_FRACTION};
+use science::constants::{
+    EARTH_CORE_MASS_FRACTION, MARS_CORE_MASS_FRACTION, MERCURY_CORE_MASS_FRACTION,
+    VENUS_CORE_MASS_FRACTION,
+};
 use science::habitable::{EARTH_BULK_WATER_FRACTION, MARS_BULK_WATER_FRACTION};
 use science::units::{Day, Degree, EarthFlux, EarthMass, Gyr, SolarMass};
 use serde::{Deserialize, Serialize};
@@ -75,6 +82,13 @@ pub struct ArchetypeComposition {
     pub water_fraction: Option<f64>,
     /// Primordial hydrogen-helium envelope mass fraction of the planet.
     pub envelope_fraction: Option<f64>,
+    /// Whether a planet inside the ice line formed beyond it and migrated
+    /// in, when water is not set: `true` makes it a water world, its
+    /// water drawn in the icy bounds and all at its surface; `false`
+    /// keeps it dry, its water drawn in the dry bounds. Ignored beyond the
+    /// ice line, where every planet is icy, and when `water_fraction` is
+    /// set, which already makes the planet dry.
+    pub migrated: Option<bool>,
 }
 
 /// Source: Lammer et al. 2014, MNRAS (arXiv:1401.2765), in their
@@ -304,7 +318,7 @@ pub fn placement(id: &ArchetypeId) -> Option<&'static ArchetypePlacement> {
 /// Source: the compositions archetypes impose, by id, each with its
 /// sources beside it; an archetype absent here draws its whole
 /// composition.
-static COMPOSITIONS: [(&str, ArchetypeComposition); 2] = [
+static COMPOSITIONS: [(&str, ArchetypeComposition); 6] = [
     (
         // Earth's: its core (`EARTH_CORE_MASS_FRACTION`), its bulk water
         // (Marty 2012, `EARTH_BULK_WATER_FRACTION`, of which the surface
@@ -315,6 +329,7 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 2] = [
             core_mass_fraction: Some(EARTH_CORE_MASS_FRACTION),
             water_fraction: Some(EARTH_BULK_WATER_FRACTION),
             envelope_fraction: Some(EARTH_ENVELOPE_FRACTION),
+            migrated: None,
         },
     ),
     (
@@ -330,6 +345,71 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 2] = [
             core_mass_fraction: Some(MARS_CORE_MASS_FRACTION),
             water_fraction: Some(MARS_BULK_WATER_FRACTION),
             envelope_fraction: Some(0.0),
+            migrated: None,
+        },
+    ),
+    (
+        // Mercury's core (`MERCURY_CORE_MASS_FRACTION`, Genova et al.
+        // 2019 via Skinner et al. 2026), and dry: its migration flag is
+        // false, so its water is drawn in the dry bounds, whose floor,
+        // 1e-5, is Mercury's (Raymond et al. 2007); drawn, one in ten
+        // took a water world's share at 6 to 7 Earth fluxes. Its envelope
+        // stays drawn (below 0.1 Earth mass the draw gives none). Drawn,
+        // its core had a median of 0.40 (#695). Legacy-final
+        // archetypes/mercury-like.toml pinned 0.70, no water and no
+        // envelope.
+        "mercury-like",
+        ArchetypeComposition {
+            core_mass_fraction: Some(MERCURY_CORE_MASS_FRACTION),
+            water_fraction: None,
+            envelope_fraction: None,
+            migrated: Some(false),
+        },
+    ),
+    (
+        // Venus's core (`VENUS_CORE_MASS_FRACTION`, Skinner et al. 2026
+        // after Shah et al. 2022), and dry as Mercury: its migration flag
+        // is false, so its water is drawn in the dry bounds (drawn, one in
+        // ten would take a water world's share). Its envelope stays
+        // drawn. Legacy-final archetypes/venus-like.toml pinned 0.31, no
+        // envelope and 0 to 0.001 oceans.
+        "venus-like",
+        ArchetypeComposition {
+            core_mass_fraction: Some(VENUS_CORE_MASS_FRACTION),
+            water_fraction: None,
+            envelope_fraction: None,
+            migrated: Some(false),
+        },
+    ),
+    (
+        // An ocean world: water covers its whole surface, deep enough
+        // that no land stands above it (Léger et al. 2004, the ocean
+        // planet). Its water is a water world's, drawn in the icy bounds
+        // (`planet-interiors.md`, "The draws and their bounds") and held
+        // at the surface: it formed beyond the ice line and migrated in.
+        // No envelope: an envelope would hide the ocean under hydrogen.
+        // Legacy-final archetypes/ocean-world.toml pinned no envelope and
+        // 300 to 2000 oceans, unsourced; the icy draw replaces them.
+        "ocean-world",
+        ArchetypeComposition {
+            core_mass_fraction: None,
+            water_fraction: None,
+            envelope_fraction: Some(0.0),
+            migrated: Some(true),
+        },
+    ),
+    (
+        // A super-Earth: a rocky world of several Earth masses, so without
+        // an envelope (`envelope_fraction = 0.0` in legacy-final
+        // archetypes/super-earth.toml), and dry, its water drawn in the
+        // dry bounds (legacy: 0 to 2 oceans). Drawn, its envelope left 13
+        // of 16 asked planets without a surface (#695).
+        "super-earth",
+        ArchetypeComposition {
+            core_mass_fraction: None,
+            water_fraction: None,
+            envelope_fraction: Some(0.0),
+            migrated: Some(false),
         },
     ),
 ];
@@ -341,6 +421,36 @@ pub fn composition(id: &ArchetypeId) -> Option<&'static ArchetypeComposition> {
         .iter()
         .find(|(name, _)| *name == id.0.as_str())
         .map(|(_, composition)| composition)
+}
+
+/// Source: the spectral classes an archetype allows its drawn host,
+/// counted from the coolest (`science::stellar::CLASS_BOUNDS`, Pecaut &
+/// Mamajek 2013): a super-Earth keeps M, K and G hosts (up to 1.06 M☉).
+/// At solar metallicity its whole band (0.4 to 1 Earth flux) then lies
+/// inside the ice line (`science::orbit::ice_line`, Ida & Lin 2005)
+/// through the main sequence: at 1.06 M☉ the 0.4-flux orbit reaches at
+/// most 2.28 AU, against an ice line of 2.86 AU, while at the top of F
+/// (1.61 M☉) it crosses the line within the first Gyr (4.09 to 5.04 AU
+/// against 4.35). Beyond the ice line a planet forms icy, so an asked
+/// super-Earth drew ice worlds around A and B stars (6 of 16, #695). A
+/// metal-poor star is brighter: at [Fe/H] = −1 the band crosses the line
+/// late in the main sequence even for a K host (0.88 M☉: 2.59 AU against
+/// 2.38), and those super-Earths stay icy, as the ice line says (1 of 16
+/// asked on seeds 1 to 16).
+static HOST_CLASSES: [(&str, usize); 1] = [("super-earth", 3)];
+
+/// How many spectral classes, from the coolest, the drawn host may take
+/// given the asked archetypes: the fewest any of them allows, all six
+/// when none bounds it. An asked host mass is not bounded (the request
+/// wins, as for [`asked_host`]).
+pub(crate) fn host_classes(asked: &BTreeMap<ArchetypeId, u32>) -> usize {
+    asked
+        .iter()
+        .filter(|(_, count)| **count > 0)
+        .filter_map(|(id, _)| HOST_CLASSES.iter().find(|(name, _)| *name == id.0.as_str()))
+        .map(|(_, classes)| *classes)
+        .min()
+        .unwrap_or(crate::star::CLASSES)
 }
 
 /// The host mass and date that the asked archetypes and the request
@@ -432,7 +542,7 @@ mod tests {
     }
 
     #[test]
-    fn only_earth_like_and_mars_like_impose_a_composition() {
+    fn the_listed_archetypes_alone_impose_a_composition() {
         let earth = composition(&id("earth-like")).unwrap();
         assert_eq!(earth.core_mass_fraction, Some(EARTH_CORE_MASS_FRACTION));
         assert_eq!(earth.water_fraction, Some(EARTH_BULK_WATER_FRACTION));
@@ -441,12 +551,51 @@ mod tests {
         assert_eq!(mars.core_mass_fraction, Some(MARS_CORE_MASS_FRACTION));
         assert_eq!(mars.water_fraction, Some(MARS_BULK_WATER_FRACTION));
         assert_eq!(mars.envelope_fraction, Some(0.0));
-        for name in IDS
-            .iter()
-            .filter(|&&n| n != "earth-like" && n != "mars-like")
-        {
+        let ocean = composition(&id("ocean-world")).unwrap();
+        assert_eq!(
+            (ocean.envelope_fraction, ocean.migrated),
+            (Some(0.0), Some(true))
+        );
+        let super_earth = composition(&id("super-earth")).unwrap();
+        assert_eq!(
+            (super_earth.envelope_fraction, super_earth.migrated),
+            (Some(0.0), Some(false))
+        );
+        let mercury = composition(&id("mercury-like")).unwrap();
+        assert_eq!(
+            (mercury.core_mass_fraction, mercury.migrated),
+            (Some(MERCURY_CORE_MASS_FRACTION), Some(false))
+        );
+        let venus = composition(&id("venus-like")).unwrap();
+        assert_eq!(
+            (venus.core_mass_fraction, venus.migrated),
+            (Some(VENUS_CORE_MASS_FRACTION), Some(false))
+        );
+        let listed = [
+            "earth-like",
+            "mars-like",
+            "mercury-like",
+            "ocean-world",
+            "super-earth",
+            "venus-like",
+        ];
+        for name in IDS.iter().filter(|n| !listed.contains(n)) {
             assert!(composition(&id(name)).is_none(), "{name}");
         }
+    }
+
+    #[test]
+    fn an_asked_super_earth_bounds_the_host_classes() {
+        assert_eq!(host_classes(&asked(&[])), crate::star::CLASSES);
+        assert_eq!(
+            host_classes(&asked(&[("super-earth", 0)])),
+            crate::star::CLASSES
+        );
+        assert_eq!(host_classes(&asked(&[("super-earth", 1)])), 3);
+        assert_eq!(
+            host_classes(&asked(&[("earth-like", 1), ("super-earth", 2)])),
+            3
+        );
     }
 
     #[test]

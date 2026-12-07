@@ -6,8 +6,8 @@
 //!
 //! Why a planet is a water world is recorded beside its water: a flag
 //! derived from the orbit and the ice line (formed beyond it) and, inside
-//! the ice line only, a drawn flag (migrated in from beyond it). The water
-//! fraction is a drawn leaf of its own.
+//! the ice line only, a flag (migrated in from beyond it), drawn or set by
+//! an asked archetype. The water fraction is a leaf of its own.
 //!
 //! Every draw is uniform between published bounds (log-uniform for the dry
 //! water, which spans three decades): one uniform number in the open
@@ -103,8 +103,9 @@ pub(crate) struct Drawn {
     /// the semi-major axis and the ice line.
     pub formed_beyond_ice_line: Traced<bool>,
     /// Whether the planet migrated in from beyond the ice line, drawn with
-    /// [`MIGRATION_CHANCE`]. `None` beyond the ice line, where there is
-    /// nothing to migrate from (its uniform is still consumed).
+    /// [`MIGRATION_CHANCE`] or set by an asked archetype. `None` beyond the
+    /// ice line, where there is nothing to migrate from (its uniform is
+    /// still consumed).
     pub migrated: Option<Traced<bool>>,
     /// Water mass fraction of the planet without its envelope (bulk
     /// water): icy for a water world, dry otherwise. A planet with an
@@ -221,14 +222,20 @@ pub(crate) fn draw_with(
             (!beyond).then_some((false, Provenance::Input)),
         ),
         None => {
-            let fraction = if beyond || water.migrated {
+            // An archetype may set the migration flag alone (`migrated`).
+            let (migration, provenance) = asked
+                .and_then(|a| a.migrated)
+                .map_or((water.migrated, Provenance::Drawn), |m| {
+                    (m, Provenance::Input)
+                });
+            let fraction = if beyond || migration {
                 water.icy
             } else {
                 water.dry
             };
             (
                 (fraction, Provenance::Drawn),
-                (!beyond).then_some((water.migrated, Provenance::Drawn)),
+                (!beyond).then_some((migration, provenance)),
             )
         }
     };

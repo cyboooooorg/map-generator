@@ -44,14 +44,17 @@ mod codes {
 
 /// Definition: the number of spectral classes (M, K, G, F, A, B), one
 /// chance in six each.
-const CLASSES: usize = CLASS_BOUNDS.len() - 1;
+pub(crate) const CLASSES: usize = CLASS_BOUNDS.len() - 1;
 
 /// The star at the present date. `host_mass`, `metallicity` and `present`
 /// are taken as given when asked, drawn when `None`, on one ChaCha8
 /// stream of `seed.derive("star")` in this order: class (mass not
-/// asked), mass, metallicity, date.
+/// asked), mass, metallicity, date. A drawn class is one of the
+/// `classes` coolest (all of them, [`CLASSES`], unless an asked archetype
+/// bounds its host: `archetype::host_classes`).
 pub(crate) fn star(
     host_mass: Option<SolarMass>,
+    classes: usize,
     metallicity: Option<Dex>,
     present: Option<Gyr>,
     seed: Seed,
@@ -60,7 +63,7 @@ pub(crate) fn star(
     let mut rng = ChaCha8Rng::seed_from_u64(seed.derive("star").get());
     // The class, mass and metallicity are drawn even when asked, and the
     // drawn values discarded, so that asking one never moves another draw.
-    let drawn_mass = draw_class_and_mass(&mut rng).1;
+    let drawn_mass = draw_class_and_mass(&mut rng, classes).1;
     let drawn_metallicity =
         Dex(MIN_METALLICITY.0 + (MAX_METALLICITY.0 - MIN_METALLICITY.0) * uniform(&mut rng));
     let (mass_value, mass_provenance) = match host_mass {
@@ -167,10 +170,12 @@ fn present_error(error: StellarError, present: Gyr) -> SystemError {
     }
 }
 
-/// The class, one in six, then the mass log-uniform within the class
+/// The class, evenly among the `classes` coolest (one in six when all
+/// are allowed), then the mass log-uniform within the class
 /// (`Definition:`).
-fn draw_class_and_mass(rng: &mut ChaCha8Rng) -> (usize, SolarMass) {
-    let class = ((uniform(rng) * CLASSES as f64) as usize).min(CLASSES - 1);
+fn draw_class_and_mass(rng: &mut ChaCha8Rng, classes: usize) -> (usize, SolarMass) {
+    let classes = classes.clamp(1, CLASSES);
+    let class = ((uniform(rng) * classes as f64) as usize).min(classes - 1);
     let (low, high) = (CLASS_BOUNDS[class].ln(), CLASS_BOUNDS[class + 1].ln());
     let mass = (low + (high - low) * uniform(rng)).exp();
     (
@@ -242,7 +247,7 @@ mod tests {
 
     fn draw(seed: u64) -> (Star, Trace) {
         let mut trace = Trace::new();
-        let star = star(None, None, None, Seed::new(seed), &mut trace).unwrap();
+        let star = star(None, CLASSES, None, None, Seed::new(seed), &mut trace).unwrap();
         (star, trace)
     }
 
@@ -258,6 +263,7 @@ mod tests {
         let mut trace = Trace::new();
         let star = star(
             Some(SolarMass(1.0)),
+            CLASSES,
             Some(Dex(0.2)),
             Some(Gyr(3.0)),
             Seed::new(1),
@@ -281,7 +287,7 @@ mod tests {
         let mut counts = [0u32; 6];
         for seed in 0..6000u64 {
             let mut rng = ChaCha8Rng::seed_from_u64(seed);
-            counts[draw_class_and_mass(&mut rng).0] += 1;
+            counts[draw_class_and_mass(&mut rng, CLASSES).0] += 1;
         }
         for count in counts {
             assert!((900..=1100).contains(&count), "{counts:?}");
@@ -292,9 +298,18 @@ mod tests {
     fn masses_stay_in_their_class_bounds() {
         for seed in 0..600u64 {
             let mut rng = ChaCha8Rng::seed_from_u64(seed);
-            let (class, mass) = draw_class_and_mass(&mut rng);
+            let (class, mass) = draw_class_and_mass(&mut rng, CLASSES);
             assert!(mass.0 >= CLASS_BOUNDS[class] && mass.0 <= CLASS_BOUNDS[class + 1]);
             assert!((0.08..=8.0).contains(&mass.0));
+        }
+    }
+
+    #[test]
+    fn a_star_drawn_among_three_classes_is_m_k_or_g() {
+        for seed in 0..60u64 {
+            let mut trace = Trace::new();
+            let star = star(None, 3, None, None, Seed::new(seed), &mut trace).unwrap();
+            assert!(star.state.mass.value().0 <= CLASS_BOUNDS[3], "{seed}");
         }
     }
 
@@ -322,7 +337,15 @@ mod tests {
     #[test]
     fn a_b_star_draws_a_young_date() {
         let mut trace = Trace::new();
-        let star = star(Some(SolarMass(6.0)), None, None, Seed::new(5), &mut trace).unwrap();
+        let star = star(
+            Some(SolarMass(6.0)),
+            CLASSES,
+            None,
+            None,
+            Seed::new(5),
+            &mut trace,
+        )
+        .unwrap();
         assert!(star.age.value().0 < 0.1);
         assert_eq!(provenance(&trace, star.age.node()), Provenance::Drawn);
     }
@@ -332,6 +355,7 @@ mod tests {
         let mut trace = Trace::new();
         let error = star(
             Some(SolarMass(0.08)),
+            CLASSES,
             Some(Dex(0.0)),
             Some(Gyr(0.1)),
             Seed::new(1),
@@ -347,9 +371,16 @@ mod tests {
     #[test]
     fn a_nan_input_is_refused_by_name() {
         let nan_error = |host, metallicity, present| {
-            star(host, metallicity, present, Seed::new(1), &mut Trace::new())
-                .err()
-                .unwrap()
+            star(
+                host,
+                CLASSES,
+                metallicity,
+                present,
+                Seed::new(1),
+                &mut Trace::new(),
+            )
+            .err()
+            .unwrap()
         };
         assert_eq!(
             nan_error(None, None, Some(Gyr(f64::NAN))),
@@ -370,9 +401,16 @@ mod tests {
     #[test]
     fn an_infinite_input_still_gives_the_range_errors() {
         let error = |host, metallicity, present| {
-            star(host, metallicity, present, Seed::new(1), &mut Trace::new())
-                .err()
-                .unwrap()
+            star(
+                host,
+                CLASSES,
+                metallicity,
+                present,
+                Seed::new(1),
+                &mut Trace::new(),
+            )
+            .err()
+            .unwrap()
         };
         assert!(matches!(
             error(Some(SolarMass(f64::INFINITY)), None, None),
@@ -397,6 +435,7 @@ mod tests {
         let mut trace = Trace::new();
         let error = star(
             Some(SolarMass(2.0)),
+            CLASSES,
             Some(Dex(0.0)),
             Some(Gyr(5.0)),
             Seed::new(1),
@@ -410,6 +449,7 @@ mod tests {
         );
         let error = star(
             Some(SolarMass(0.5)),
+            CLASSES,
             Some(Dex(0.0)),
             Some(Gyr(14.0)),
             Seed::new(1),
@@ -425,13 +465,27 @@ mod tests {
     #[test]
     fn a_host_above_eight_is_refused() {
         let mut trace = Trace::new();
-        let error = star(Some(SolarMass(9.0)), None, None, Seed::new(1), &mut trace)
-            .err()
-            .unwrap();
+        let error = star(
+            Some(SolarMass(9.0)),
+            CLASSES,
+            None,
+            None,
+            Seed::new(1),
+            &mut trace,
+        )
+        .err()
+        .unwrap();
         assert!(matches!(error, SystemError::HostMassOutOfRange { .. }));
-        let error = star(None, Some(Dex(0.6)), None, Seed::new(1), &mut trace)
-            .err()
-            .unwrap();
+        let error = star(
+            None,
+            CLASSES,
+            Some(Dex(0.6)),
+            None,
+            Seed::new(1),
+            &mut trace,
+        )
+        .err()
+        .unwrap();
         assert!(matches!(error, SystemError::MetallicityOutOfRange { .. }));
     }
 
@@ -441,6 +495,7 @@ mod tests {
         let mut trace = Trace::new();
         let asked = star(
             Some(*free.state.mass.value()),
+            CLASSES,
             None,
             None,
             Seed::new(42),
@@ -461,6 +516,7 @@ mod tests {
                 let mut trace = Trace::new();
                 let star = star(
                     Some(SolarMass(mass)),
+                    CLASSES,
                     Some(Dex(metallicity)),
                     None,
                     Seed::new(3),

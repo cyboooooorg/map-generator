@@ -175,6 +175,41 @@ to 64 % of its mass on 3 of 12 seeds, an ice world whose craters were
 icy; Mars's water, a few hundred metres of global layer at most, is far
 too thin to make its crust ice.
 
+A planet asked as `mercury-like` takes Mercury's core as an input
+(0.7136, `MERCURY_CORE_MASS_FRACTION`: Skinner et al. 2026 from Genova
+et al. 2019's 1975 km core, the value of the validation table above;
+the two-layer fits of Margot et al. 2018, a 2002 km core at 1.3344 times
+the mean density, and Hauck et al. 2013, 2020 km at 6980 kg/m³, give
+0.738 and 0.73), and stays dry: its migration flag is an input `false`,
+so its water is drawn in the dry bounds, whose floor is Mercury's
+(drawn, one in ten took a water world's share). Drawn, its core had a
+median of 0.40 (#695); legacy pinned 0.70, unsourced. A planet asked as
+`venus-like` takes Venus's core, 0.30 (`VENUS_CORE_MASS_FRACTION`:
+Skinner et al. 2026 near the median of Shah et al. 2022's distribution,
+the value of the validation table; Margot et al. 2021's moment of
+inertia allows 0.27 to 0.51), and stays dry as Mercury does (its
+migration flag an input `false`); legacy pinned 0.31 and 0 to 0.001
+Earth oceans.
+
+An asked `ocean-world` and an asked `super-earth` keep their drawn water
+and core but set no envelope, the archetype's definition (an ocean world
+has its water at the surface, a super-Earth is rocky), and their
+migration flag (#695). Drawn, an envelope left 10 of 16 asked ocean
+worlds and 13 of 16 asked super-Earths without a surface. The ocean
+world is a water world (`migrated` an input `true`): its water is drawn
+in the icy bounds above, 0.1 to 0.67, and lies at its surface, where
+legacy pinned 300 to 2000 Earth oceans without a source. On seeds 1 to
+16 it gives 14 ocean worlds and 2 steam worlds, the two most irradiated
+(1.06 and 1.10 Earth fluxes). The super-Earth stays dry (`migrated` an
+input `false`, legacy's 0 to 2 oceans). Its host is drawn among M, K and
+G stars only (`archetype::host_classes`): around an A or B star its
+band, 0.4 to 1 Earth flux, lies beyond the ice line, where a planet
+forms icy (6 of 16 asked were ice worlds). At solar metallicity the band
+stays inside the line through a G star's main sequence; a metal-poor
+star is brighter and still puts it beyond late in life (1 of 16 asked).
+Seeds 1 to 16 then give 14 super-Earths, 1 ice world and 1 runaway
+greenhouse.
+
 The grid is by core mass, and the draw reads it at the planet's total
 mass: the two differ by the envelope's share, at most 35 % (the 0.35
 maximum at 5 $M_\oplus$; 20 % under the cap below). No grid by total
@@ -1581,8 +1616,9 @@ class trial of the backward search the trial's seed.
   the earlier model), is a water world and draws a uniform share between
   0.1 and 0.67 instead (Marboeuf et al. 2014; Zeng et al. 2019). The
   trace says why: a flag that the planet
-  formed beyond the ice line (from its orbit and the ice line) and a drawn
-  migration flag, from which the water fraction derives.
+  formed beyond the ice line (from its orbit and the ice line) and a
+  migration flag, drawn or set by an asked archetype (`ocean-world`
+  true, `super-earth` false), from which the water fraction derives.
 - **Radiogenic abundance.** Normal around Earth's, 0.23 dex.
 - **Layers.** Core alloy $c (1 - w) M$ and mantle $(1 - c)(1 - w) M$,
   integrated at zero surface pressure (the system has no atmosphere
@@ -2352,8 +2388,10 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
     [doi:10.1029/2019JE006176](https://doi.org/10.1029/2019JE006176).
 85. Luque, R. & Pallé, E. 2022, *Science* 377, 1211,
     [doi:10.1126/science.abl7164](https://doi.org/10.1126/science.abl7164).
-86. Margot, J.-L. et al. 2018, Mercury's moment of inertia,
-    [arXiv:1806.02024](https://arxiv.org/abs/1806.02024); Margot, J.-L. et
+86. Margot, J.-L. et al. 2018, "Mercury's Internal Structure", in
+    *Mercury: The View after MESSENGER*, Cambridge University Press,
+    [arXiv:1806.02024](https://arxiv.org/abs/1806.02024) (eq. 19, the
+    moment of inertia; section 5.3, the two-layer model); Margot, J.-L. et
     al. 2021, Venus's moment of inertia, *Nature Astronomy* 5, 676.
 87. Moritz, H. 2000, "Geodetic Reference System 1980", *Journal of
     Geodesy* 74, 128 (read at second hand, see "Secondary and partial
@@ -2661,6 +2699,10 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
      *Icarus* 169, 499–504
      ([arXiv:astro-ph/0308324](https://arxiv.org/abs/astro-ph/0308324),
      abstract read): ocean planets defined without a water fraction.
+159. Hauck, S. A. et al. 2013, "The curious case of Mercury's internal
+     structure", *Journal of Geophysical Research: Planets* 118, 1204,
+     [doi:10.1002/jgre.20091](https://doi.org/10.1002/jgre.20091) (its
+     abstract's core radius and density).
 
 Entry 148 was read in Plotnykov & Valencia 2020 (entry 89). The values,
 tables and pages read for entries 143 to 147 are in

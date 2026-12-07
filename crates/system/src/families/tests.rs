@@ -71,6 +71,7 @@ fn every_family_is_possible_on_every_host() {
             let mut trace = Trace::new();
             let star = crate::star::star(
                 Some(SolarMass(mass)),
+                crate::star::CLASSES,
                 Some(Dex(0.0)),
                 Some(age),
                 Seed::new(1),
@@ -238,6 +239,7 @@ fn the_context_draws_its_system_values_in_their_ranges() {
     let mut trace = Trace::new();
     let star = crate::star::star(
         Some(SolarMass(1.0)),
+        crate::star::CLASSES,
         Some(Dex(0.0)),
         Some(Gyr(4.6)),
         Seed::new(1),
