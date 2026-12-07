@@ -250,7 +250,13 @@ fn the_wind_turns_over_a_band_round_the_hadley_edge() {
     for s in scenes() {
         let k = s.at(3);
         let x = s.grid.point(k)[2];
-        for (offset, share) in [(-0.5, 0.0), (-0.25, 0.25), (0.0, 0.5), (0.25, 0.75), (0.5, 1.0)] {
+        for (offset, share) in [
+            (-0.5, 0.0),
+            (-0.25, 0.25),
+            (0.0, 0.5),
+            (0.25, 0.75),
+            (0.5, 1.0),
+        ] {
             let edge = (x - offset * BAND_WIDTH).asin();
             let u = s.upwind(edge, s.window);
             let expected = 2000.0 * share;
@@ -420,8 +426,7 @@ fn the_sweep_matches_a_direct_walk_of_the_ring() {
                 top
             };
             // The two winds meet over a band round the edge (#997).
-            let westerly =
-                ((p[2].abs() - hadley.sin()) / BAND_WIDTH + 0.5).clamp(0.0, 1.0) as f32;
+            let westerly = ((p[2].abs() - hadley.sin()) / BAND_WIDTH + 0.5).clamp(0.0, 1.0) as f32;
             top = (1.0 - westerly) * walk(true) + westerly * walk(false);
         }
         assert_eq!(w.shadow[k], top - h, "cell {k}");

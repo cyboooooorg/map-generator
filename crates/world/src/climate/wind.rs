@@ -254,8 +254,7 @@ pub fn upwind(
                     // The westerlies' share: 0 a half band equatorward
                     // of the edge, 1 a half band poleward, linear in x
                     // between (#997).
-                    let westerly =
-                        ((p[2].abs() - edge) / BAND_WIDTH + 0.5).clamp(0.0, 1.0) as f32;
+                    let westerly = ((p[2].abs() - edge) / BAND_WIDTH + 0.5).clamp(0.0, 1.0) as f32;
                     // East: samples j + 1 ..= j + w (sample j is at
                     // m - 1 - j on the reversed ring); west: j - w ..= j - 1.
                     let top = |run: f32| if sea[k] { h } else { run.max(h) };
