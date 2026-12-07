@@ -18,7 +18,8 @@ fn reads_a_raw_data_directory() {
         r#"{"sea_level":0.1,
             "layers":{
               "elevation":{"file":"elevation.png","encoding":"u16","min":-1.0,"max":1.0},
-              "temperature":{"file":"temperature.png","encoding":"u16","min":-200.0,"max":600.0}},
+              "temperature":{"file":"temperature.png","encoding":"u16","min":-200.0,"max":600.0},
+              "biomes":{"file":"biomes.png"}},
             "biomes":[{"id":0,"key":"DeepOcean"},{"id":5,"key":"Tundra"}]}"#,
     )
     .unwrap();
@@ -33,6 +34,8 @@ fn reads_a_raw_data_directory() {
     assert_eq!(w.temperature_c, [-200.0, 600.0]);
     assert_eq!(w.biome_keys, ["DeepOcean", "Tundra"]);
     assert_eq!(w.sea_level, 0.1);
+    assert_eq!(w.temperature_range, (-200.0, 600.0));
+    // -0.15: legacy-final crates/mapgen/src/biome.rs:518, the waterline default.
     assert_eq!((w.waterline, w.dry), (-0.15, false));
 }
 
@@ -45,7 +48,8 @@ fn reads_the_look_rules() {
         r#"{"sea_level":0.0,"look":{"rules":{"waterline":-0.5,"dry":true}},
             "layers":{
               "elevation":{"file":"e.png","min":-1.0,"max":1.0},
-              "temperature":{"file":"e.png","min":0.0,"max":1.0}},
+              "temperature":{"file":"e.png","min":0.0,"max":1.0},
+              "biomes":{"file":"biomes.png"}},
             "biomes":[{"id":0,"key":"Tundra"}]}"#,
     )
     .unwrap();
@@ -59,4 +63,20 @@ fn reads_the_look_rules() {
 fn an_unreadable_directory_is_an_error() {
     let dir = tempfile::tempdir().unwrap();
     assert!(read_raw_data(dir.path()).is_err());
+}
+
+#[test]
+fn the_focus_body_is_read_not_the_moon() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("mgs-1-1");
+    for body in ["e", "moon"] {
+        fs::create_dir_all(root.join(format!("bodies/{body}/sizes/2048x1024/raw_data"))).unwrap();
+    }
+    fs::write(
+        root.join("system.json"),
+        r#"{"focus":"e","bodies":["moon","e"]}"#,
+    )
+    .unwrap();
+    let got = focus_raw_data(&root.join("system.json")).unwrap();
+    assert_eq!(got, root.join("bodies/e/sizes/2048x1024/raw_data"));
 }

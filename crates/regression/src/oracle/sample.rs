@@ -8,7 +8,7 @@ use timeline::Code;
 use world::grid::Grid;
 use world::{FieldId, Values, World, relief, surface};
 
-use super::legacy::LegacyWorld;
+use super::legacy::{ELEVATION_M, LegacyWorld};
 use super::mapping::{legacy_group, named_group};
 use super::stats::weighted_quantile;
 
@@ -25,11 +25,18 @@ pub struct Sample {
     pub relief_shape: Option<f64>,
     /// Weighted mean, p5 and p95 of the temperature, K.
     pub temperature_k: Option<[f64; 3]>,
+    /// Weighted p50 and p99 of the land heights, m above the shoreline;
+    /// `None` without land.
+    pub land_height_m: Option<[f64; 2]>,
     /// Shares of the whole surface per biome group.
     pub groups: Option<BTreeMap<&'static str, f64>>,
+    /// The legacy export clamps temperatures to its range: p5 at the floor
+    /// or p95 at the ceiling. Always false on the new side.
+    pub temperature_clipped: bool,
 }
 
-/// The one code path: both sides feed it their per-cell arrays.
+/// The one code path: both sides feed it their per-cell arrays, `height`
+/// in metres above the shoreline.
 pub fn sample(
     height: &[f32],
     land: &[bool],
@@ -53,6 +60,12 @@ pub fn sample(
             (q99 > q50).then(|| (q90 - q50) / (q99 - q50))
         })
         .flatten();
+    let land_height_m = (!h.is_empty()).then(|| {
+        [
+            weighted_quantile(&h, &hw, 0.5),
+            weighted_quantile(&h, &hw, 0.99),
+        ]
+    });
     let temperature_k = temperature_k.map(|t| {
         let t: Vec<f64> = t.iter().map(|&v| f64::from(v)).collect();
         let mean = t.iter().zip(weights).map(|(v, w)| v * w).sum::<f64>() / total;
@@ -72,8 +85,10 @@ pub fn sample(
     Sample {
         land_share: land_area / total,
         relief_shape,
+        land_height_m,
         temperature_k,
         groups,
+        temperature_clipped: false,
     }
 }
 
@@ -99,7 +114,24 @@ pub fn legacy_sample(w: &LegacyWorld) -> Sample {
         .map(|&c| c + ZERO_CELSIUS as f32)
         .collect();
     let groups: Vec<&'static str> = w.biome_keys.iter().map(|k| legacy_group(k)).collect();
-    sample(&w.elevation, &land, Some(&kelvin), Some(&groups), &weights)
+    // The shoreline is the zero: legacy water starts `waterline` below the sea.
+    let datum = if w.dry { 0.0 } else { w.waterline };
+    let metres: Vec<f32> = w
+        .elevation
+        .iter()
+        .map(|&e| (e - w.sea_level - datum) * ELEVATION_M)
+        .collect();
+    let mut s = sample(&metres, &land, Some(&kelvin), Some(&groups), &weights);
+    // Definition: one quantisation step of the 16-bit temperature layer.
+    let step = f64::from(w.temperature_range.1 - w.temperature_range.0) / 65535.0;
+    let (floor, ceiling) = (
+        f64::from(w.temperature_range.0) + ZERO_CELSIUS,
+        f64::from(w.temperature_range.1) + ZERO_CELSIUS,
+    );
+    s.temperature_clipped = s
+        .temperature_k
+        .is_some_and(|t| t[1] <= floor + step || t[2] >= ceiling - step);
+    s
 }
 
 /// A new world; `None` only when a relief field is missing.
@@ -112,7 +144,7 @@ pub fn new_sample(grid: &Grid, world: &World) -> Option<Sample> {
     let land: Vec<bool> = (0..n).map(|k| sea.get_f32(k) == 0.0).collect();
     let weights: Vec<f64> = (0..n).map(|k| grid.area(k)).collect();
     let temperature: Option<Vec<f32>> =
-        values("climate.temperature.mean").map(|v| (0..n).map(|k| v.get_f32(k)).collect());
+        values(world::climate::MEAN).map(|v| (0..n).map(|k| v.get_f32(k)).collect());
     let groups: Option<Vec<&'static str>> = match values(surface::BIOME) {
         Some(Values::U8(codes)) => Some(
             codes

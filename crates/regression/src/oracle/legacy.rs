@@ -14,6 +14,12 @@ use serde_json::Value;
 #[path = "legacy_tests.rs"]
 mod tests;
 
+/// Metres per unit of the legacy height index.
+///
+/// Source: `legacy-final:crates/mapgen/src/craters.rs:56`, `ELEVATION_KM`
+/// = 25 ("a unit of height, the same on every world"), in metres.
+pub const ELEVATION_M: f32 = 25_000.0;
+
 /// A legacy world, rows from the north pole, pixel `i` = `y * width + x`.
 pub struct LegacyWorld {
     pub width: usize,
@@ -33,6 +39,8 @@ pub struct LegacyWorld {
     pub dry: bool,
     /// Annual mean temperature, °C.
     pub temperature_c: Vec<f32>,
+    /// The `(min, max)` °C the temperature layer is quantised over.
+    pub temperature_range: (f32, f32),
     /// The serde variant name of the legacy `Biome` of each pixel.
     pub biome_keys: Vec<String>,
 }
@@ -94,7 +102,15 @@ pub fn read_raw_data(dir: &Path) -> Result<LegacyWorld, String> {
     let dry = rules["dry"].as_bool().unwrap_or(false);
     let (width, height, elevation) = layer(&json, dir, "elevation")?;
     let (tw, th, temperature_c) = layer(&json, dir, "temperature")?;
-    let (bw, bh, ids) = read_grey(&dir.join("biomes.png"), png::BitDepth::Eight)?;
+    let biomes_file = json["layers"]["biomes"]["file"]
+        .as_str()
+        .ok_or("world.json: layers.biomes.file")?;
+    let (bw, bh, ids) = read_grey(&dir.join(biomes_file), png::BitDepth::Eight)?;
+    let range = |k: &str| json["layers"]["temperature"][k].as_f64().map(|v| v as f32);
+    let temperature_range = (
+        range("min").ok_or("layers.temperature.min")?,
+        range("max").ok_or("layers.temperature.max")?,
+    );
     if (tw, th) != (width, height) || (bw, bh) != (width, height) {
         return Err("raw_data layers differ in size".into());
     }
@@ -121,39 +137,53 @@ pub fn read_raw_data(dir: &Path) -> Result<LegacyWorld, String> {
         waterline,
         dry,
         temperature_c,
+        temperature_range,
         biome_keys,
     })
 }
 
-/// Every `raw_data/world.json` under `dir`.
-fn find_world_json(dir: &Path, found: &mut Vec<PathBuf>) {
+/// Every `system.json` under `dir` (one per legacy run).
+fn find_system_json(dir: &Path, found: &mut Vec<PathBuf>) {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return;
     };
     for e in entries.flatten() {
         let p = e.path();
         if p.is_dir() {
-            find_world_json(&p, found);
-        } else if p.file_name().is_some_and(|n| n == "world.json")
-            && p.parent()
-                .and_then(Path::file_name)
-                .is_some_and(|n| n == "raw_data")
-        {
+            find_system_json(&p, found);
+        } else if p.file_name().is_some_and(|n| n == "system.json") {
             found.push(p);
         }
     }
 }
 
+/// The `raw_data/` of the system's focus body (the planet asked for) at
+/// 2048x1024: a host giant or a moon is exported too, and is not it.
+fn focus_raw_data(system_json: &Path) -> Result<PathBuf, String> {
+    let text = std::fs::read_to_string(system_json)
+        .map_err(|e| format!("{}: {e}", system_json.display()))?;
+    let json: Value = serde_json::from_str(&text).map_err(|e| format!("system.json: {e}"))?;
+    let focus = json["focus"].as_str().ok_or("system.json: focus")?;
+    let root = system_json.parent().ok_or("system.json has no parent")?;
+    Ok(root
+        .join("bodies")
+        .join(focus)
+        .join("sizes/2048x1024/raw_data"))
+}
+
+/// What one legacy run gave.
+pub enum Legacy {
+    World(LegacyWorld),
+    /// The legacy refused (exit 1): its first stderr line.
+    Refused(String),
+}
+
 /// Run the legacy binary on one planet and seed, into `out`.
 ///
-/// `Ok(Some)`: exit 0 and the export reads. `Ok(None)`: a refusal (any
-/// non-zero exit but 101). `Err`: a Rust panic (101) or an unreadable export.
-pub fn run_legacy(
-    bin: &Path,
-    archetype: &str,
-    seed: u32,
-    out: &Path,
-) -> Result<Option<LegacyWorld>, String> {
+/// `Refused`: exit 1, the legacy CLI's `ExitCode::FAILURE` on an error it
+/// reports (`legacy-final:crates/cli/src/main.rs`). `Err`: a panic (101),
+/// any other code, a signal or an unreadable export.
+pub fn run_legacy(bin: &Path, archetype: &str, seed: u32, out: &Path) -> Result<Legacy, String> {
     let output = Command::new(bin)
         .args(["--planet", archetype, "--seed", &seed.to_string()])
         .args(["--width", "2048", "--height", "1024"])
@@ -161,19 +191,21 @@ pub fn run_legacy(
         .arg(out)
         .output()
         .map_err(|e| format!("{}: {e}", bin.display()))?;
+    let stderr = String::from_utf8_lossy(&output.stderr);
     match output.status.code() {
         Some(0) => {}
-        Some(101) => return Err(String::from_utf8_lossy(&output.stderr).into_owned()),
-        _ => return Ok(None),
+        Some(1) => {
+            let first = stderr.lines().next().unwrap_or("no message");
+            return Ok(Legacy::Refused(first.to_owned()));
+        }
+        code => return Err(format!("{archetype} seed {seed}: exit {code:?}: {stderr}")),
     }
     let mut found = Vec::new();
-    find_world_json(out, &mut found);
-    // Moons are exported too, at 512x256: keep the planet's 2048x1024.
-    found.retain(|p| p.components().any(|c| c.as_os_str() == "2048x1024"));
+    find_system_json(out, &mut found);
     match found.as_slice() {
-        [one] => read_raw_data(one.parent().ok_or("world.json has no parent")?).map(Some),
+        [one] => read_raw_data(&focus_raw_data(one)?).map(Legacy::World),
         n => Err(format!(
-            "{archetype} seed {seed}: {} raw_data found",
+            "{archetype} seed {seed}: {} system.json found",
             n.len()
         )),
     }

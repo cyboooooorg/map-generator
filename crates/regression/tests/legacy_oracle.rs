@@ -14,7 +14,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
-use regression::oracle::legacy::run_legacy;
+use regression::oracle::legacy::{Legacy, run_legacy};
 use regression::oracle::sample::{Sample, legacy_sample, new_sample};
 use regression::oracle::stats::{anderson_darling, cliff_delta, magnitude, quartiles};
 use science::units::Metre;
@@ -40,9 +40,14 @@ const SEEDS: std::ops::RangeInclusive<u32> = 1..=16;
 /// Definition: the cell size of the new side, as `map-generator world`.
 const CELL: Metre = Metre(15e3);
 
-/// The new world of `archetype` and `seed`; `None` is a refusal (an `Err`
-/// of the draw or of `world::build`, no such placement, no relief field).
-fn new_world(archetype: &'static str, seed: u32) -> Option<Sample> {
+/// The first line of an error's text: the reason of a refusal.
+fn reason(e: impl std::fmt::Display) -> String {
+    e.to_string().lines().next().unwrap_or("").to_owned()
+}
+
+/// The new world of `archetype` and `seed`; `Err` is a refusal, with its
+/// reason (the draw or `world::build` failed, no placement, no relief).
+fn new_world(archetype: &'static str, seed: u32) -> Result<Sample, String> {
     let id = ArchetypeId(Code::of(archetype));
     let inputs = Inputs {
         schema: INPUTS_SCHEMA,
@@ -54,15 +59,16 @@ fn new_world(archetype: &'static str, seed: u32) -> Option<Sample> {
             archetypes: [(id.clone(), 1)].into(),
         }),
     };
-    let generated = generate_with(&inputs, Chain).ok()?;
+    let generated = generate_with(&inputs, Chain).map_err(reason)?;
     let i = generated
         .drawn
         .placements
         .iter()
-        .position(|p| p.trial.archetype.as_ref() == Some(&id))?;
+        .position(|p| p.trial.archetype.as_ref() == Some(&id))
+        .ok_or("no placement")?;
     let timeline = &generated.timelines[i + 1];
     let BodyState::Planet(state) = timeline.keyframes[0].state() else {
-        return None;
+        return Err("not a planet".into());
     };
     let grid = Grid::for_radius(Metre::from(*state.bulk.radius.value()), CELL);
     let (world, _) = world::build(
@@ -73,12 +79,13 @@ fn new_world(archetype: &'static str, seed: u32) -> Option<Sample> {
         0,
         system::ENGINE_VERSION,
     )
-    .ok()?;
-    new_sample(&grid, &world)
+    .map_err(reason)?;
+    new_sample(&grid, &world).ok_or_else(|| "no relief field".into())
 }
 
-/// Both sides' samples of one archetype, one entry per seed (`None`: refused).
-type Pairs = Vec<(Option<Sample>, Option<Sample>)>;
+/// Both sides' samples of one archetype, one entry per seed (`Err`: the
+/// refusal's reason).
+type Pairs = Vec<(Result<Sample, String>, Result<Sample, String>)>;
 
 fn run(bin: &std::path::Path, archetype: &'static str) -> Pairs {
     SEEDS
@@ -88,13 +95,14 @@ fn run(bin: &std::path::Path, archetype: &'static str) -> Pairs {
                 std::process::id()
             ));
             std::fs::create_dir_all(&dir).unwrap();
-            let legacy = run_legacy(bin, archetype, seed, &dir)
-                .unwrap_or_else(|e| panic!("legacy {archetype} seed {seed}: {e}"));
+            let legacy = match run_legacy(bin, archetype, seed, &dir)
+                .unwrap_or_else(|e| panic!("legacy {archetype} seed {seed}: {e}"))
+            {
+                Legacy::World(w) => Ok(legacy_sample(&w)),
+                Legacy::Refused(why) => Err(why),
+            };
             std::fs::remove_dir_all(&dir).ok();
-            (
-                legacy.map(|w| legacy_sample(&w)),
-                new_world(archetype, seed),
-            )
+            (legacy, new_world(archetype, seed))
         })
         .collect()
 }
@@ -139,33 +147,50 @@ fn column(side: &[&Sample], pick: impl Fn(&Sample) -> Option<f64>) -> Vec<f64> {
     side.iter().filter_map(|s| pick(s)).collect()
 }
 
+/// The distinct refusal reasons of one side, with counts, on one line.
+fn reasons(side: &str, refusals: Vec<&String>) {
+    let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
+    for r in refusals {
+        *counts.entry(r).or_default() += 1;
+    }
+    for (why, n) in counts {
+        println!("  refused {side} x{n}: {why}");
+    }
+}
+
 fn report(archetype: &str, pairs: &Pairs) {
-    let legacy: Vec<&Sample> = pairs.iter().filter_map(|p| p.0.as_ref()).collect();
-    let new: Vec<&Sample> = pairs.iter().filter_map(|p| p.1.as_ref()).collect();
+    let legacy: Vec<&Sample> = pairs.iter().filter_map(|p| p.0.as_ref().ok()).collect();
+    let new: Vec<&Sample> = pairs.iter().filter_map(|p| p.1.as_ref().ok()).collect();
     println!(
         "\n{archetype}: refused legacy {}/{n}, new {}/{n}",
         pairs.len() - legacy.len(),
         pairs.len() - new.len(),
         n = pairs.len()
     );
+    reasons(
+        "legacy",
+        pairs.iter().filter_map(|p| p.0.as_ref().err()).collect(),
+    );
+    reasons(
+        "new",
+        pairs.iter().filter_map(|p| p.1.as_ref().err()).collect(),
+    );
     let both = |label: &str, pick: &dyn Fn(&Sample) -> Option<f64>| {
         line(label, &column(&legacy, pick), &column(&new, pick));
     };
     both("land share", &|s| Some(s.land_share));
+    both("relief shape", &|s| s.relief_shape);
+    both("land height p50 m", &|s| s.land_height_m.map(|h| h[0]));
     both(
-        "relief shape (legacy index not in metres; affine assumed)",
-        &|s| s.relief_shape,
+        "land height p99 m (dry worlds: each engine's own datum)",
+        &|s| s.land_height_m.map(|h| h[1]),
     );
-    // Source: legacy-final crates/mapgen/src/climate.rs:14, TEMPERATURE_RANGE
-    // (-200, 600) °C: its raw_data export clamps every temperature to it.
-    let ceiling_k = 600.0 + science::constants::ZERO_CELSIUS;
-    let clipped = legacy
-        .iter()
-        .filter(|s| s.temperature_k.is_some_and(|t| t[2] >= ceiling_k - 0.01))
-        .count();
+    // The legacy export clamps temperatures to its layer range (-200, 600 C
+    // for legacy-final `crates/mapgen/src/climate.rs:14`).
+    let clipped = legacy.iter().filter(|s| s.temperature_clipped).count();
     if clipped > 0 {
         println!(
-            "  note: legacy temperatures clipped at {ceiling_k} K on {clipped} seeds (its export's range): its T rows are lower bounds"
+            "  note: legacy temperatures clipped at the export's floor or ceiling on {clipped} seeds: its T rows are bounded there"
         );
     }
     both("T mean K", &|s| s.temperature_k.map(|t| t[0]));
@@ -210,6 +235,7 @@ fn the_legacy_oracle() {
             .into();
         handles.into_iter().map(|h| h.join().unwrap()).collect()
     });
+    println!("delta > 0: the legacy side is larger");
     for (archetype, pairs) in ARCHETYPES.iter().zip(&results) {
         report(archetype, pairs);
     }

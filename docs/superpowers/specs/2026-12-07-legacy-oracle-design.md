@@ -79,15 +79,17 @@ equirectangular rasters. The two samples per archetype are then compared.
 | Statistic | Legacy | New | Comparable as |
 | --- | --- | --- | --- |
 | Land share | `elevation − sea_level ≥ waterline`, none under water when `dry` | `relief.sea` | share, directly |
-| Relief shape | index in [−1, 1] | metres | (p90 − p50) / (p99 − p50) of land height, a dimensionless definition |
+| Relief shape | index, 25 km per unit (`legacy-final` `craters.rs:56`) | metres | (p90 − p50) / (p99 − p50) of land height, a dimensionless definition |
+| Land height p50, p99 | `(elevation − sea_level − waterline) × 25 000` m (dry: no waterline) | `relief.height`, m above the sea | area-weighted over land, m above the shoreline |
 | Temperature | °C | K | mean, p5, p95 in K (legacy + 273.15) |
 | Biomes | `biomes.png` through study 61 § 6 | `surface.biome` | share of the surface per named biome, plus one `unmapped` row (#1042) |
 
 - The relief shape ratio is invariant under any affine change of scale,
-  so it needs neither the sea level nor a unit. The legacy index has no
-  conversion to metres (`legacy-final`: only the hillshade's exaggeration
-  `RELIEF_KM`), so whether it is affine in height is unknown: the row is
-  printed with that caveat. A planet without land has no ratio.
+  so it needs neither the sea level nor a unit. The legacy height index
+  is linear, 25 km per unit (Source: `legacy-final`
+  `crates/mapgen/src/craters.rs:56`, `ELEVATION_KM`: "a unit of height,
+  the same on every world"; `biome.rs:512`): the shape ratio stays the
+  compared statistic, no conversion to metres is needed. A planet without land has no ratio.
 - Humidity: the legacy writes a signed moisture index, the new engine a
   precipitation flux; they are not the same quantity. It is read through
   the desert and steppe shares of the biomes.

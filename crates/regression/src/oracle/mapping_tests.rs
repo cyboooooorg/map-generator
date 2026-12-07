@@ -1,6 +1,8 @@
 use super::*;
 use science::biome::Biome;
 
+// Source of the table: Wiki study 61 section 6,
+// https://github.com/cyboooooorg/map-generator/wiki/61-named-biomes
 #[test]
 fn every_row_of_study_61_maps() {
     assert_eq!(legacy_group("DeepOcean"), "ocean");

@@ -34,11 +34,13 @@ diff base.sha new.sha
 
 The test weights every sample by its area (cos(latitude) on the legacy
 equirectangular map, the cell area on the new grid). Per archetype it
-prints, for both binaries: land share, relief shape, temperature (mean,
-p5, p95) and the share of each biome group (legacy biomes through the
-mapping of study 61 section 6), each with its quartiles, Cliff's delta and
-the Anderson-Darling test. The legacy relief is not in metres, so only the
-relief shape is compared. Moisture is not compared yet.
+prints, for both binaries: land share, relief shape, land height p50 and
+p99 (m above the shoreline), temperature (mean, p5, p95) and the share of
+each biome group (legacy biomes through the mapping of study 61 section 6),
+each with its quartiles, Cliff's delta and the Anderson-Darling test. The
+legacy height index is 25 km per unit (Source: legacy-final
+`craters.rs:56`); the shape stays a ratio, the heights are in metres
+above each engine's shoreline. Moisture is not compared yet.
 
 ## Shell pitfalls
 
