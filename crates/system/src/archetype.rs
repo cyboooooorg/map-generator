@@ -137,7 +137,9 @@ pub enum Band {
     /// the host alone: a planet has one source for now (`sources`). It
     /// reads the 1 M⊕ limit; a light water world can still boil below it
     /// (#596). When the cap falls below the band's low end, every try is
-    /// spent and the asked archetype is refused with `NoRoom`.
+    /// spent and the asked archetype is refused with `NoRoom`. The
+    /// placement must set its eccentricity range: a family-drawn
+    /// eccentricity is unbounded, and the cap could not hold.
     BelowRunaway(EarthFlux, EarthFlux),
     /// A range of orbital periods.
     Period(Day, Day),

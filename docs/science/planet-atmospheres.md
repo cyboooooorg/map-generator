@@ -423,15 +423,20 @@ it, the asked planet became a runaway. Both bands are now
 `Band::BelowRunaway` (`system::archetype`): their top is cut at
 `runaway_flux` of the host's effective temperature, divided by the mean
 flux factor of the archetype's widest eccentricity (0.05), so that the
-orbit's mean flux stays at or under the limit and the rule above (`> 1`)
-never fires on the draw. The flux is log-uniform in
+orbit's mean flux stays at or under the limit. `planet::water` makes a
+planet a runaway when `Σ S_i / runaway_flux(Teff_i) > 1` over its
+sources; a flux at the limit gives 1, not a runaway, so the rule never
+fires on the draw. The flux is log-uniform in
 `[low, min(high, cap)]`; a band the cap leaves empty spends every try,
 and the request is refused with `NoRoom`. The cap reads the host alone,
 the planet's only source for now, and the 1 M⊕ limit: a light ocean
 world can still boil below it in its own climate (see *Boiling and the
-steam envelope of the rewrite*), as `ocean-world` seed 13 does (5.7 m/s²,
-0.976 of the limit), until the limit depends on the planet's mass
-(#596).
+steam envelope of the rewrite*), as `ocean-world` seed 13 does (engine
+46: 5.7 m/s², 0.976 of the limit), until the limit depends on the
+planet's mass (#596). The other way, a heavy `super-earth` (2.5 to 6 M⊕)
+needs more flux to run away: Kopparapu et al. (2014, Table 1) put the
+5 M⊕ limit at 1.188 times the Sun's flux against 1.107 at 1 M⊕, so the
+cap sits up to about 7 % below that planet's own limit, pending #596.
 
 **Regime.** A labelled calibration, since the literature disagrees on the
 mass dependence (see [plate tectonics](plate-tectonics.md)):

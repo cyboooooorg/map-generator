@@ -153,6 +153,7 @@ use timeline::EngineVersion;
 /// 47: an asked `ocean-world` and `super-earth` draw their insolation
 /// under the host's runaway greenhouse limit (`runaway_flux` at its
 /// effective temperature, over the mean flux factor of their widest
-/// eccentricity), so that a cool host no longer turns them into a
-/// steam world or a runaway (#1066).
+/// eccentricity), so that a cool host no longer makes them a runaway
+/// by the flux rule of `planet::water` (#1066); a light ocean world can
+/// still boil through its own climate (`ocean-world` seed 13).
 pub const ENGINE_VERSION: EngineVersion = EngineVersion(47);
