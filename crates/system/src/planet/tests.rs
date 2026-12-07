@@ -1728,11 +1728,12 @@ const EARTH_HEAT_FLOW_TW: (f64, f64) = (45.0, 49.0);
 #[test]
 fn an_asked_earth_like_makes_earths_internal_heat() {
     // `earth-like` sets Earth's radiogenic abundance (legacy
-    // `radiogenic = 1.0`): an input leaf, and Earth's heat on every seed,
-    // where a drawn abundance (±0.5 dex) leaves it from about 33 to 90 TW.
-    for seed in 1..=16 {
+    // `radiogenic = 1.0`): an input leaf, and Earth's heat, where a drawn abundance (±0.5 dex) leaves it from about 33 to 90 TW.
+    // Every input of its heat is set (mass, age, core, abundance): one
+    // seed is every seed.
+    {
         let mut trace = Trace::new();
-        let mut t = trial(&mut trace, seed, 1.0, 1.0, 0.0);
+        let mut t = trial(&mut trace, 1, 1.0, 1.0, 0.0);
         // Unasked, or asked as an archetype that does not set it, it is drawn.
         for archetype in [None, Some("mars-like")] {
             t.archetype = archetype.map(|a| ArchetypeId(Code::of(a)));
@@ -1761,8 +1762,8 @@ fn an_asked_earth_like_makes_earths_internal_heat() {
             &mut trace,
         )
         .unwrap();
-        let tw = (heat.radiogenic.value().0 + heat.tidal.value().0 + heat.secular.value().0) / 1e12;
+        let tw = heat.total().0 / 1e12;
         let (low, high) = EARTH_HEAT_FLOW_TW;
-        assert!((low..=high).contains(&tw), "seed {seed}: {tw} TW");
+        assert!((low..=high).contains(&tw), "{tw} TW");
     }
 }
