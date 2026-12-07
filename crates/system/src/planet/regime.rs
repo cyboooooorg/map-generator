@@ -8,7 +8,7 @@ use super::interior::InteriorError;
 use crate::Trial;
 use science::relief::volcanoes::heat_flux;
 use science::tectonics::{HEAT_PIPE_ONSET_FLUX, PLATES_MIN_MASS};
-use science::units::{EarthRadius, Metre, Watt, WattPerSquareMetre};
+use science::units::{EarthRadius, Metre, WattPerSquareMetre};
 use timeline::{Code, Heat, NodeId, TectonicRegime, Trace, Traced, Water};
 
 /// The tectonic regime of the planet `trial` of body `body`, internal
@@ -66,8 +66,5 @@ pub(crate) fn regime(
 /// losing `heat`: its radiogenic, tidal and secular power over `4 π R²`.
 /// The regime and the ice lid's terrain read the same flux.
 pub(super) fn internal_flux(heat: &Heat, radius: EarthRadius) -> WattPerSquareMetre {
-    heat_flux(
-        Watt(heat.radiogenic.value().0 + heat.tidal.value().0 + heat.secular.value().0),
-        Metre::from(radius),
-    )
+    heat_flux(heat.total(), Metre::from(radius))
 }

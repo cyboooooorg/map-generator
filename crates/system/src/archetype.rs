@@ -28,8 +28,8 @@
 //! their volatile rules and, for the first and the last, their temperate
 //! state, as legacy's archetypes did (#695). Legacy's `life` pin of
 //! `earth-like.toml` is not ported (the user's choice: forcing life
-//! belongs to the request, #527); its `radiogenic` pin is not ported
-//! yet.
+//! belongs to the request, #527). `earth-like` also sets Earth's
+//! radiogenic abundance, as legacy's `radiogenic = 1.0` did.
 //!
 //! The backward search moves only the planet's own inputs and records an
 //! unreachable target as an outcome with its cause, never as a silent
@@ -86,6 +86,9 @@ pub struct ArchetypeComposition {
     pub water_fraction: Option<f64>,
     /// Primordial hydrogen-helium envelope mass fraction of the planet.
     pub envelope_fraction: Option<f64>,
+    /// Radiogenic abundance at formation, dex of Earth's (U, Th and K per
+    /// kilogram of silicate, `science::heat::radiogenic`): 0 is Earth's.
+    pub radiogenic_abundance: Option<f64>,
     /// Whether a planet inside the ice line formed beyond it and migrated
     /// in, when water is not set: `true` makes it a water world, its
     /// water drawn in the icy bounds and all at its surface; `false`
@@ -339,6 +342,7 @@ const FREE: ArchetypeComposition = ArchetypeComposition {
     core_mass_fraction: None,
     water_fraction: None,
     envelope_fraction: None,
+    radiogenic_abundance: None,
     migrated: None,
     co2: None,
     n2: None,
@@ -364,12 +368,17 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 6] = [
         // keeps its temperate state (legacy `snowball = false`): Earth is
         // temperate today, though its climate also has a frozen state at
         // 1 AU (a snowball some 717 to 635 Ma ago, Hoffman et al. 2017,
-        // doi:10.1126/sciadv.1600983). Legacy's `life` is not ported.
+        // doi:10.1126/sciadv.1600983). Its radiogenic abundance is
+        // Earth's, 0 dex (`Definition:`, Earth's is the unit), so that its
+        // internal heat is Earth's 46.7 TW (Davies & Davies 2010), not a
+        // drawn abundance's; legacy pinned `radiogenic = 1.0`, the same
+        // unit. Legacy's `life` is not ported.
         "earth-like",
         ArchetypeComposition {
             core_mass_fraction: Some(EARTH_CORE_MASS_FRACTION),
             water_fraction: Some(EARTH_BULK_WATER_FRACTION),
             envelope_fraction: Some(EARTH_ENVELOPE_FRACTION),
+            radiogenic_abundance: Some(0.0),
             migrated: None,
             co2: Some(1.0),
             n2: Some(1.0),
@@ -614,6 +623,7 @@ mod tests {
         assert_eq!(earth.core_mass_fraction, Some(EARTH_CORE_MASS_FRACTION));
         assert_eq!(earth.water_fraction, Some(EARTH_BULK_WATER_FRACTION));
         assert_eq!(earth.envelope_fraction, Some(0.0));
+        assert_eq!(earth.radiogenic_abundance, Some(0.0));
         let mars = composition(&id("mars-like")).unwrap();
         assert_eq!(mars.core_mass_fraction, Some(MARS_CORE_MASS_FRACTION));
         assert_eq!(mars.water_fraction, Some(MARS_BULK_WATER_FRACTION));

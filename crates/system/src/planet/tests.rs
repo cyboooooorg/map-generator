@@ -1718,3 +1718,52 @@ fn an_asked_snowball_state_imposes_the_draw() {
     t.archetype = Some(ArchetypeId(Code::of("earth-like")));
     assert_eq!(draws::snowball_draw(&t), (1.0, Provenance::Imposed));
 }
+
+/// Source: Davies & Davies 2010 (Solid Earth 1, 5), Earth's total surface
+/// heat flow, 47 +/- 2 TW: the window of an asked Earth's internal heat,
+/// whose radiogenic, secular and tidal parts (nil at e = 0) all reach the
+/// surface.
+const EARTH_HEAT_FLOW_TW: (f64, f64) = (45.0, 49.0);
+
+#[test]
+fn an_asked_earth_like_makes_earths_internal_heat() {
+    // `earth-like` sets Earth's radiogenic abundance (legacy
+    // `radiogenic = 1.0`): an input leaf, and Earth's heat, where a drawn abundance (±0.5 dex) leaves it from about 33 to 90 TW.
+    // Every input of its heat is set (mass, age, core, abundance): one
+    // seed is every seed.
+    {
+        let mut trace = Trace::new();
+        let mut t = trial(&mut trace, 1, 1.0, 1.0, 0.0);
+        // Unasked, or asked as an archetype that does not set it, it is drawn.
+        for archetype in [None, Some("mars-like")] {
+            t.archetype = archetype.map(|a| ArchetypeId(Code::of(a)));
+            let free = draws::draw(t.seed, &t, &mut trace).unwrap();
+            assert_eq!(
+                trace.node(free.radiogenic_abundance.node()).unwrap().origin,
+                Origin::Leaf(Provenance::Drawn)
+            );
+        }
+        t.archetype = Some(ArchetypeId(Code::of("earth-like")));
+        let drawn = draws::draw(t.seed, &t, &mut trace).unwrap();
+        assert_eq!(drawn.radiogenic_abundance.value().0, 0.0);
+        assert_eq!(
+            trace
+                .node(drawn.radiogenic_abundance.node())
+                .unwrap()
+                .origin,
+            Origin::Leaf(Provenance::Input)
+        );
+        let body = interior(&t, &drawn, &mut trace).unwrap();
+        let heat = heat::heat(
+            &t,
+            &body,
+            &drawn.radiogenic_abundance,
+            &drawn.envelope_fraction,
+            &mut trace,
+        )
+        .unwrap();
+        let tw = heat.total().0 / 1e12;
+        let (low, high) = EARTH_HEAT_FLOW_TW;
+        assert!((low..=high).contains(&tw), "{tw} TW");
+    }
+}

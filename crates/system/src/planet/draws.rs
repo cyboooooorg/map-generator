@@ -215,6 +215,7 @@ pub(crate) fn draw_with(
         asked.map_or((drawn, Provenance::Drawn), |v| (v, Provenance::Input))
     };
     let cmf = pick(asked.and_then(|a| a.core_mass_fraction), cmf);
+    let radiogenic = pick(asked.and_then(|a| a.radiogenic_abundance), radiogenic);
     let (fraction, migrated) = match asked.and_then(|a: &ArchetypeComposition| a.water_fraction) {
         // An asked water is held in the mantle: the planet did not migrate.
         Some(w) => (
@@ -285,7 +286,7 @@ fn record(
     (cmf, cmf_provenance): Leaf<f64>,
     (water_fraction, water_provenance): Leaf<f64>,
     migrated: Option<Leaf<bool>>,
-    radiogenic: f64,
+    (radiogenic, radiogenic_provenance): Leaf<f64>,
     ((envelope, envelope_provenance), heavy_mass): (Leaf<f64>, Option<EarthMass>),
     scatter: [Leaf<f64>; 5],
 ) -> Result<Drawn, InteriorError> {
@@ -338,7 +339,7 @@ fn record(
         radiogenic_abundance: trace.leaf(
             Code::of(codes::RADIOGENIC_ABUNDANCE),
             Dex(radiogenic),
-            Provenance::Drawn,
+            radiogenic_provenance,
         )?,
         envelope_fraction,
         heavy_mass,
@@ -444,7 +445,7 @@ impl Drawn {
             (core_mass_fraction, Provenance::Drawn),
             (water_fraction, Provenance::Drawn),
             migrated.map(|m| (m, Provenance::Drawn)),
-            radiogenic_abundance,
+            (radiogenic_abundance, Provenance::Drawn),
             ((envelope_fraction, Provenance::Drawn), heavy_mass),
             scatter.map_or([(0.0, Provenance::Imposed); 5], |s| {
                 s.map(|dex| (dex, Provenance::Drawn))
