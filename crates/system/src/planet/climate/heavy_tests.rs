@@ -37,6 +37,7 @@ use super::{
 };
 use crate::planet::bare::{Ground, bare_air, bare_with, formed, surface_pass};
 use crate::planet::chain::{Spun, chain_with, state_of};
+use crate::planet::chain_tests::SNOWBALL;
 use crate::planet::classify::classify;
 use crate::planet::codes;
 use crate::planet::draws::{Drawn, LABELS};
@@ -2537,15 +2538,7 @@ fn frozen_state(
             .leaf(Code::of("test.obliquity"), obliquity, Provenance::Input)
             .unwrap(),
     };
-    let chained = chain_with(
-        &t,
-        d,
-        Spun::Placed(&spin),
-        (HALF, Provenance::Drawn),
-        HALF,
-        trace,
-    )
-    .unwrap();
+    let chained = chain_with(&t, d, Spun::Placed(&spin), SNOWBALL, HALF, trace).unwrap();
     let placement = Placement {
         designation: Designation::planet(SystemNumber::new(SURVEY).unwrap(), 1).unwrap(),
         seed: t.seed,

@@ -333,6 +333,19 @@ pub fn placement(id: &ArchetypeId) -> Option<&'static ArchetypePlacement> {
         .map(|(_, placement)| placement)
 }
 
+/// What an archetype imposes when it imposes nothing: each entry of
+/// [`COMPOSITIONS`] sets its own fields over it.
+const FREE: ArchetypeComposition = ArchetypeComposition {
+    core_mass_fraction: None,
+    water_fraction: None,
+    envelope_fraction: None,
+    migrated: None,
+    co2: None,
+    n2: None,
+    nh3: None,
+    snowball: None,
+};
+
 /// Source: the compositions archetypes impose, by id, each with its
 /// sources beside it; an archetype absent here draws its whole
 /// composition.
@@ -388,8 +401,7 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 6] = [
             migrated: None,
             co2: Some(0.4),
             n2: Some(0.3),
-            nh3: None,
-            snowball: None,
+            ..FREE
         },
     ),
     (
@@ -408,10 +420,7 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 6] = [
             water_fraction: None,
             envelope_fraction: None,
             migrated: Some(false),
-            co2: None,
-            n2: None,
-            nh3: None,
-            snowball: None,
+            ..FREE
         },
     ),
     (
@@ -427,10 +436,7 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 6] = [
             water_fraction: None,
             envelope_fraction: None,
             migrated: Some(false),
-            co2: None,
-            n2: None,
-            nh3: None,
-            snowball: None,
+            ..FREE
         },
     ),
     (
@@ -454,9 +460,8 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 6] = [
             envelope_fraction: Some(0.0),
             migrated: Some(true),
             co2: Some(1.0),
-            n2: None,
-            nh3: None,
             snowball: Some(false),
+            ..FREE
         },
     ),
     (
@@ -471,10 +476,7 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 6] = [
             water_fraction: None,
             envelope_fraction: Some(0.0),
             migrated: Some(false),
-            co2: None,
-            n2: None,
-            nh3: None,
-            snowball: None,
+            ..FREE
         },
     ),
 ];
