@@ -89,7 +89,7 @@ pub(crate) struct Sweep {
     levels: Vec<spectrum::Level>,
     /// Span in `ln p` of each layer.
     span: Vec<f64>,
-    fast: Vec<Box<FastLevel>>,
+    fast: Vec<FastLevel>,
     /// Each layer's slant depths: the gases' lines and the smooth part.
     lines: Vec<Box<LayerLines>>,
     smooth: Vec<[f32; BINS]>,
@@ -166,12 +166,12 @@ impl Sweep {
             has: column.has_lines,
             levels: (0..=n).map(|i| column.level(i)).collect(),
             span: (0..n).map(|i| column.span(i)).collect(),
-            fast: (0..=n).map(|_| Box::default()).collect(),
+            fast: (0..=n).map(|_| FastLevel::default()).collect(),
             lines: (0..n)
                 .map(|_| Box::new([[0.0; POINTS]; LINE_GASES]))
                 .collect(),
             smooth: vec![[0.0; BINS]; n],
-            above: Box::new(std::array::from_fn(|_| Depths::new())),
+            above: Box::new(std::array::from_fn(|_| Depths::new(POINTS))),
             planck: vec![[0.0; BANDS]; n + 1],
             dplanck: vec![[0.0; BANDS]; n + 1],
             rest: 0.0,
@@ -239,7 +239,7 @@ impl Sweep {
             let m = bins * G;
             for (k, gas) in self.above.iter_mut().enumerate() {
                 if self.has[k] {
-                    gas.above(&self.fast[i].lines[k], 0..m);
+                    gas.above(&self.fast[i].lines[k][..m]);
                 }
             }
         }

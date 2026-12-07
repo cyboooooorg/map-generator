@@ -60,8 +60,7 @@ use super::gases::heat_capacity::{HeatGas, molar_heat_capacity};
 use super::gases::{AR_HEAT_CAPACITY, H2O_MOLAR_MASS, PartialPressures};
 use super::ozone::{OzoneProfile, molecules_per_cm2};
 use super::spectrum::{
-    self, BANDS, BINS, DIFFUSIVITY, FastLevel, G, LINE_GASES, LineGas, POINTS, TAIL,
-    planck_spectrum,
+    self, BANDS, BINS, DIFFUSIVITY, FastLevel, G, LINE_GASES, LineGas, TAIL, planck_spectrum,
 };
 use super::upper::{RADIATIVE_MARGIN_K, UpperProfile};
 use crate::constants::{MOLAR_GAS_CONSTANT, PASCALS_PER_BAR, STEFAN_BOLTZMANN};
@@ -1045,7 +1044,7 @@ type ColumnKey = [u64; KEY_LENGTH];
 /// What [`outgoing_longwave`] keeps between calls, owned by the caller:
 /// the last [`REMEMBERED`] columns and their outgoing radiation, the
 /// oldest replaced first, and the single-precision workspace of the sum
-/// (some 100 kB). Both are allocated on first use. A planet's solves ask
+/// (some 270 kB). Both are allocated on first use. A planet's solves ask
 /// for the same column more than once; one cache per thread of work.
 #[derive(Default)]
 pub struct ColumnCache {
@@ -1790,10 +1789,15 @@ impl Column<'_> {
         }
     }
 
-    /// The Planck flux of its ground in each band, up to `bins`.
-    fn ground_planck(&self, bins: usize, out: &mut [f64; BANDS]) {
+    /// The Planck flux of its ground in the bands `bands`, the tail's
+    /// too when they reach it, into `out` from index 0.
+    fn ground_planck(&self, bands: Range<usize>, out: &mut [f64]) {
         let t = self.ground.map_or(self.temperature[0], |g| g.temperature_k);
-        spectrum::planck_spectrum_upto(t, bins, out);
+        let bins = bands.start.min(BINS)..bands.end.min(BINS);
+        spectrum::planck_bins(t, bins.clone(), out);
+        if bands.end > BINS {
+            out[bins.len()] = spectrum::planck_beyond(t);
+        }
     }
 
     /// What reaches space of the ground's Planck flux `planck` in a band
@@ -1813,8 +1817,14 @@ struct Scratch {
 
 impl Scratch {
     fn new() -> Box<Self> {
+        Self::with_lanes(LANES)
+    }
+
+    /// `count` lanes, each sized for its share of every bin.
+    fn with_lanes(count: usize) -> Box<Self> {
+        let share = BINS.div_ceil(count);
         Box::new(Self {
-            lanes: (0..LANES).map(|_| Lane::new()).collect(),
+            lanes: (0..count).map(|_| Lane::new(share)).collect(),
             beyond: beyond::Workspace::new(),
         })
     }
@@ -1829,20 +1839,22 @@ const LANES: usize = 16;
 /// on a thread of its own: the absorption at a layer's two levels, the
 /// slant optical depth to space of each g-point of each gas with lines
 /// and of the smooth part, their transmissions, and the bins' running
-/// sums. Only the places of its `bins` are read or written.
+/// sums. Each array holds its `bins` from the first, index 0.
 struct Lane {
     bins: Range<usize>,
-    top: Box<FastLevel>,
-    bottom: Box<FastLevel>,
-    lines: Box<[Depths; LINE_GASES]>,
-    smooth: [f32; BINS],
-    out: [f64; BANDS],
-    seen: [f64; BINS],
-    planck: [f64; BANDS],
-    planck_below: [f64; BANDS],
-    above: [f64; BANDS],
-    seen_above: [f64; BINS],
-    cloud_top: Option<[f64; BANDS]>,
+    top: FastLevel,
+    bottom: FastLevel,
+    lines: [Depths; LINE_GASES],
+    smooth: Vec<f32>,
+    out: Vec<f64>,
+    seen: Vec<f64>,
+    planck: Vec<f64>,
+    planck_below: Vec<f64>,
+    above: Vec<f64>,
+    seen_above: Vec<f64>,
+    /// What the cloud top sends out, once the walk has passed it.
+    cloud_top: Vec<f64>,
+    passed_cloud: bool,
     weights: [f32; G],
     /// The layers left to walk (the next is `next - 1`), and whether one
     /// of its bins was open under the last one.
@@ -1853,51 +1865,39 @@ struct Lane {
 /// A gas's slant optical depth to space at each bin and g-point, and its
 /// transmission.
 struct Depths {
-    depth: [f32; POINTS],
-    through: [f32; POINTS],
+    depth: Vec<f32>,
+    through: Vec<f32>,
 }
 
 impl Depths {
-    fn new() -> Self {
+    /// Room for `points` g-points.
+    fn new(points: usize) -> Self {
         Self {
-            depth: [0.0; POINTS],
-            through: [0.0; POINTS],
+            depth: vec![0.0; points],
+            through: vec![0.0; points],
         }
     }
 
-    /// The depths of the g-points `points` (over the bins) in the uniform
-    /// air above the top, from its opacities `rate`: half its rate per
-    /// `ln p` (see `spectrum::reference::depth_above`), slanted.
-    fn above(&mut self, rate: &[f32; POINTS], points: Range<usize>) {
+    /// The depths of the first `rate.len()` g-points (over the bins) in
+    /// the uniform air above the top, from its opacities `rate`: half its
+    /// rate per `ln p` (see `spectrum::reference::depth_above`), slanted.
+    fn above(&mut self, rate: &[f32]) {
+        let m = rate.len();
         let half = 0.5 * DIFFUSIVITY as f32;
-        for (d, r) in self.depth[points.clone()]
-            .iter_mut()
-            .zip(&rate[points.clone()])
-        {
+        for (d, r) in self.depth[..m].iter_mut().zip(rate) {
             *d = half * r;
         }
-        transmissions(&self.depth[points.clone()], &mut self.through[points]);
+        transmissions(&self.depth[..m], &mut self.through[..m]);
     }
 
     /// One layer of `slant` (its span in `ln p` times [`DIFFUSIVITY`])
-    /// over the g-points `points`: each one's depth gains the log mean of
-    /// its opacities at the layer's top and bottom (each the opacity and
-    /// its logarithm).
-    fn deepen(
-        &mut self,
-        top: (&[f32; POINTS], &[f32; POINTS]),
-        bottom: (&[f32; POINTS], &[f32; POINTS]),
-        slant: f32,
-        points: Range<usize>,
-    ) {
-        let p = points.clone();
-        deepen(
-            &mut self.depth[p.clone()],
-            (&top.0[p.clone()], &top.1[p.clone()]),
-            (&bottom.0[p.clone()], &bottom.1[p]),
-            slant,
-        );
-        transmissions(&self.depth[points.clone()], &mut self.through[points]);
+    /// over the first `top.0.len()` g-points: each one's depth gains the
+    /// log mean of its opacities at the layer's top and bottom (each the
+    /// opacity and its logarithm).
+    fn deepen(&mut self, top: (&[f32], &[f32]), bottom: (&[f32], &[f32]), slant: f32) {
+        let m = top.0.len();
+        deepen(&mut self.depth[..m], top, bottom, slant);
+        transmissions(&self.depth[..m], &mut self.through[..m]);
     }
 
     /// The gas's transmission in bin `b`, summed over its g-points.
@@ -1967,7 +1967,7 @@ fn radiate(column: &Column, scratch: &mut Scratch) -> [f64; BANDS] {
     let mut out = [0.0; BANDS];
     if bins < BINS {
         let mut ground = [0.0; BANDS];
-        column.ground_planck(BINS, &mut ground);
+        column.ground_planck(bins..BANDS, &mut ground[bins..]);
         for b in bins..BANDS {
             out[b] = column.ground_sent(ground[b], 1.0);
         }
@@ -1978,7 +1978,7 @@ fn radiate(column: &Column, scratch: &mut Scratch) -> [f64; BANDS] {
         .map(|i| spectrum::LevelRates::of(&column.level(i)))
         .collect();
     let rates = &rates[..];
-    let share = bins.div_ceil(LANES);
+    let share = bins.div_ceil(lanes.len());
     for (j, lane) in lanes.iter_mut().enumerate() {
         lane.bins = (j * share).min(bins)..((j + 1) * share).min(bins);
     }
@@ -2025,10 +2025,11 @@ fn radiate(column: &Column, scratch: &mut Scratch) -> [f64; BANDS] {
         if !closed {
             lane.ground(column);
         }
-        out[lane.bins.clone()].copy_from_slice(&lane.out[lane.bins.clone()]);
-        if let Some(sent) = &lane.cloud_top {
+        let len = lane.bins.len();
+        out[lane.bins.clone()].copy_from_slice(&lane.out[..len]);
+        if lane.passed_cloud {
             let all = cloud_top.get_or_insert([0.0; BANDS]);
-            all[lane.bins.clone()].copy_from_slice(&sent[lane.bins.clone()]);
+            all[lane.bins.clone()].copy_from_slice(&lane.cloud_top[..len]);
         }
     }
     with_tail(
@@ -2040,20 +2041,22 @@ fn radiate(column: &Column, scratch: &mut Scratch) -> [f64; BANDS] {
 }
 
 impl Lane {
-    fn new() -> Self {
+    /// Room for `share` bins.
+    fn new(share: usize) -> Self {
         Self {
             bins: 0..0,
-            top: Box::default(),
-            bottom: Box::default(),
-            lines: Box::new(std::array::from_fn(|_| Depths::new())),
-            smooth: [0.0; BINS],
-            out: [0.0; BANDS],
-            seen: [0.0; BINS],
-            planck: [0.0; BANDS],
-            planck_below: [0.0; BANDS],
-            above: [0.0; BANDS],
-            seen_above: [0.0; BINS],
-            cloud_top: None,
+            top: FastLevel::new(share),
+            bottom: FastLevel::new(share),
+            lines: std::array::from_fn(|_| Depths::new(share * G)),
+            smooth: vec![0.0; share],
+            out: vec![0.0; share],
+            seen: vec![0.0; share],
+            planck: vec![0.0; share],
+            planck_below: vec![0.0; share],
+            above: vec![0.0; share],
+            seen_above: vec![0.0; share],
+            cloud_top: vec![0.0; share],
+            passed_cloud: false,
             weights: spectrum::weights().map(|w| w as f32),
             next: 0,
             open: true,
@@ -2064,30 +2067,29 @@ impl Lane {
     /// and the radiation of the air above it.
     fn start(&mut self, column: &Column, rates: &[spectrum::LevelRates]) {
         let n = column.top();
-        let bins = self.bins.clone();
-        let points = bins.start * G..bins.end * G;
-        spectrum::fast_level_bins(&column.level(n), &rates[n], bins.clone(), &mut self.top);
-        spectrum::planck_bins(column.temperature[n], bins.clone(), &mut self.planck);
+        let len = self.bins.len();
+        let level = column.level(n);
+        spectrum::fast_level_bins(&level, &rates[n], self.bins.clone(), &mut self.top);
+        spectrum::planck_bins(column.temperature[n], self.bins.clone(), &mut self.planck);
         for (k, gas) in self.lines.iter_mut().enumerate() {
             if column.has_lines[k] {
-                gas.above(&self.top.lines[k], points.clone());
+                gas.above(&self.top.lines[k][..len * G]);
             }
         }
-        for b in bins.clone() {
-            self.smooth[b] =
-                (DIFFUSIVITY * spectrum::smooth_above(f64::from(self.top.smooth[b]))) as f32;
+        for (depth, rate) in self.smooth.iter_mut().zip(&self.top.smooth).take(len) {
+            *depth = (DIFFUSIVITY * spectrum::smooth_above(f64::from(*rate))) as f32;
         }
-        for b in bins {
+        for b in 0..len {
             self.seen[b] = self.through(column, b);
             self.out[b] = self.planck[b] * (1.0 - self.seen[b]);
         }
-        self.cloud_top = None;
+        self.passed_cloud = false;
         self.next = n;
         // A lane without bins has none open.
-        self.open = !self.bins.is_empty();
+        self.open = len > 0;
     }
 
-    /// Its bins' transmission to space in bin `b`.
+    /// The transmission to space in its bin `b`.
     fn through(&self, column: &Column, b: usize) -> f64 {
         let mut through = fast_math::exp(-self.smooth[b]);
         for (gas, has) in self.lines.iter().zip(column.has_lines) {
@@ -2101,38 +2103,39 @@ impl Lane {
     /// The next layer down, `next - 1`.
     fn layer(&mut self, column: &Column, rates: &[spectrum::LevelRates]) {
         let i = self.next - 1;
-        let bins = self.bins.clone();
-        let points = bins.start * G..bins.end * G;
+        let len = self.bins.len();
+        let m = len * G;
         let at_cloud = column.cloud.filter(|c| c.layer == i);
         if at_cloud.is_some() {
-            self.above = self.out;
-            self.seen_above = self.seen;
+            self.above.copy_from_slice(&self.out);
+            self.seen_above.copy_from_slice(&self.seen);
         }
-        spectrum::fast_level_bins(&column.level(i), &rates[i], bins.clone(), &mut self.bottom);
-        spectrum::planck_bins(column.temperature[i], bins.clone(), &mut self.planck_below);
+        let level = column.level(i);
+        spectrum::fast_level_bins(&level, &rates[i], self.bins.clone(), &mut self.bottom);
+        spectrum::planck_bins(
+            column.temperature[i],
+            self.bins.clone(),
+            &mut self.planck_below,
+        );
         let slant = (DIFFUSIVITY * column.span(i)) as f32;
         let (top, bottom) = (&self.top, &self.bottom);
         deepen(
-            &mut self.smooth[bins.clone()],
-            (&top.smooth[bins.clone()], &top.smooth_ln[bins.clone()]),
-            (
-                &bottom.smooth[bins.clone()],
-                &bottom.smooth_ln[bins.clone()],
-            ),
+            &mut self.smooth[..len],
+            (&top.smooth[..len], &top.smooth_ln[..len]),
+            (&bottom.smooth[..len], &bottom.smooth_ln[..len]),
             slant,
         );
         for (k, gas) in self.lines.iter_mut().enumerate() {
             if column.has_lines[k] {
                 gas.deepen(
-                    (&top.lines[k], &top.lines_ln[k]),
-                    (&bottom.lines[k], &bottom.lines_ln[k]),
+                    (&top.lines[k][..m], &top.lines_ln[k][..m]),
+                    (&bottom.lines[k][..m], &bottom.lines_ln[k][..m]),
                     slant,
-                    points.clone(),
                 );
             }
         }
         let mut open = false;
-        for b in bins.clone() {
+        for b in 0..len {
             let below = self.through(column, b);
             self.out[b] += 0.5 * (self.planck[b] + self.planck_below[b]) * (self.seen[b] - below);
             self.seen[b] = below;
@@ -2141,13 +2144,12 @@ impl Lane {
         if let Some(cloud) = at_cloud {
             let x = cloud.up;
             let mid = |below: f64, above: f64| below + x * (above - below);
-            let mut sent = [0.0; BANDS];
-            for b in bins {
+            for b in 0..len {
                 let seen_c = mid(self.seen[b], self.seen_above[b]);
-                sent[b] = mid(self.out[b], self.above[b])
+                self.cloud_top[b] = mid(self.out[b], self.above[b])
                     + seen_c * mid(self.planck_below[b], self.planck[b]);
             }
-            self.cloud_top = Some(sent);
+            self.passed_cloud = true;
         }
         std::mem::swap(&mut self.top, &mut self.bottom);
         std::mem::swap(&mut self.planck, &mut self.planck_below);
@@ -2157,12 +2159,8 @@ impl Lane {
 
     /// The ground's radiation through its bins, under the last layer.
     fn ground(&mut self, column: &Column) {
-        // `planck` is now the lowest level's, at `temperature[0]`: the
-        // climate's black ground; a grey one has its own.
-        if let Some(g) = column.ground {
-            spectrum::planck_bins(g.temperature_k, self.bins.clone(), &mut self.planck);
-        }
-        for b in self.bins.clone() {
+        column.ground_planck(self.bins.clone(), &mut self.planck);
+        for b in 0..self.bins.len() {
             self.out[b] += column.ground_sent(self.planck[b], self.seen[b]);
         }
     }
@@ -2310,7 +2308,7 @@ fn radiate_reference(column: &Column) -> [f64; BANDS] {
         std::mem::swap(&mut planck, &mut planck_below);
     }
     if column.ground.is_some() {
-        column.ground_planck(BINS, &mut planck);
+        column.ground_planck(0..BINS, &mut planck);
     }
     for k in 0..BINS {
         out[k] += column.ground_sent(planck[k], seen[k]);

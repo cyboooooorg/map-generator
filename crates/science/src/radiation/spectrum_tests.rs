@@ -759,8 +759,8 @@ fn the_fast_pairs_are_the_reference() {
 }
 
 /// #1073: the column's lanes take the bins in shares
-/// ([`fast_level_bins`], [`planck_bins`]); each bin's bits are those of
-/// the whole spectrum's, whatever the share it falls in.
+/// ([`fast_level_bins`], [`planck_bins`]), each laid out from its first
+/// bin; each bin's bits are those of the whole spectrum's.
 #[test]
 fn a_share_of_the_bins_is_the_whole_spectrums() {
     let level = Level {
@@ -777,27 +777,30 @@ fn a_share_of_the_bins_is_the_whole_spectrums() {
     fast_level(&level, BINS, &mut whole);
     let mut whole_planck = [0.0; BANDS];
     planck_spectrum_upto(EARTH_SURFACE_K, BINS, &mut whole_planck);
-    let mut shares = FastLevel::default();
-    let mut shares_planck = [0.0; BANDS];
+    let bits = |x: &[f32]| x.iter().map(|v| v.to_bits()).collect::<Vec<_>>();
+    let bits_64 = |x: &[f64]| x.iter().map(|v| v.to_bits()).collect::<Vec<_>>();
     let rates = LevelRates::of(&level);
     for bins in [0..7, 7..100, 100..BINS] {
-        fast_level_bins(&level, &rates, bins.clone(), &mut shares);
-        planck_bins(EARTH_SURFACE_K, bins, &mut shares_planck);
+        let mut share = FastLevel::new(bins.len());
+        fast_level_bins(&level, &rates, bins.clone(), &mut share);
+        let mut planck = vec![0.0; bins.len()];
+        planck_bins(EARTH_SURFACE_K, bins.clone(), &mut planck);
+        let points = bins.start * G..bins.end * G;
+        for k in 0..LINE_GASES {
+            let gas = format!("gas {k}, bins {bins:?}");
+            assert_eq!(
+                bits(&share.lines[k]),
+                bits(&whole.lines[k][points.clone()]),
+                "{gas}"
+            );
+            assert_eq!(
+                bits(&share.lines_ln[k]),
+                bits(&whole.lines_ln[k][points.clone()]),
+                "{gas}"
+            );
+        }
+        assert_eq!(bits(&share.smooth), bits(&whole.smooth[bins.clone()]));
+        assert_eq!(bits(&share.smooth_ln), bits(&whole.smooth_ln[bins.clone()]));
+        assert_eq!(bits_64(&planck), bits_64(&whole_planck[bins]));
     }
-    let bits = |x: &[f32]| x.iter().map(|v| v.to_bits()).collect::<Vec<_>>();
-    for k in 0..LINE_GASES {
-        assert_eq!(bits(&shares.lines[k]), bits(&whole.lines[k]), "gas {k}");
-        assert_eq!(
-            bits(&shares.lines_ln[k]),
-            bits(&whole.lines_ln[k]),
-            "gas {k}"
-        );
-    }
-    assert_eq!(bits(&shares.smooth), bits(&whole.smooth));
-    assert_eq!(bits(&shares.smooth_ln), bits(&whole.smooth_ln));
-    let bits_64 = |x: &[f64]| x.iter().map(|v| v.to_bits()).collect::<Vec<_>>();
-    assert_eq!(
-        bits_64(&shares_planck[..BINS]),
-        bits_64(&whole_planck[..BINS])
-    );
 }

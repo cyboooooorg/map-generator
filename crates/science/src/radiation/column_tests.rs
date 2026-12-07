@@ -2428,9 +2428,9 @@ fn moist_ascent_of_zero_is_identity() {
 }
 
 /// #1073: [`radiate`] walks its bins in lanes on rayon's threads; its
-/// bands do not depend on the thread count, on a column that stops where
-/// every bin is opaque (a steam runaway, whose lanes close at different
-/// layers) and on columns that reach the ground (Venus, Mars, an Earth
+/// bands are those of a single lane, the sequential walk, at any thread
+/// count, on a column that stops where every bin is opaque (a steam
+/// runaway) and on columns that reach the ground (Venus, Mars, an Earth
 /// under a cloud).
 #[test]
 fn the_radiation_does_not_depend_on_the_thread_count() {
@@ -2472,21 +2472,31 @@ fn the_radiation_does_not_depend_on_the_thread_count() {
         (moist(EARTH_AIR, earth_k), earth_k, earth_skin, EARTH),
     ];
     for (gases, t, skin, gravity) in cases {
+        // The bands' bits, and the layer each lane with bins stopped
+        // above (0: the ground).
+        let run = |lanes: usize| {
+            let mut scratch = Scratch::with_lanes(lanes);
+            let bands = with_column(&gases, t, skin, gravity.0, Profile::CLIMATE, None, |c| {
+                radiate(c, &mut scratch)
+            })
+            .expect("air")
+            .map(f64::to_bits);
+            let stops = scratch.lanes.iter().filter(|l| !l.bins.is_empty());
+            (bands, stops.map(|l| l.next).collect::<Vec<_>>())
+        };
         let on = |threads: usize| {
             rayon::ThreadPoolBuilder::new()
                 .num_threads(threads)
                 .build()
                 .unwrap()
-                .install(|| {
-                    with_column(&gases, t, skin, gravity.0, Profile::CLIMATE, None, |c| {
-                        radiate(c, &mut Scratch::new())
-                    })
-                    .expect("air")
-                    .map(f64::to_bits)
-                })
+                .install(|| run(LANES))
         };
-        let one = on(1);
-        assert_eq!(on(3), one, "{gases:?} at {t} K");
-        assert_eq!(on(4), one, "{gases:?} at {t} K");
+        let (sequential, stop) = run(1);
+        assert_eq!(stop[0] > 0, gases.h2o == steam, "{gases:?} at {t} K");
+        for threads in [1, 3, 4, LANES] {
+            let (bands, stops) = on(threads);
+            assert_eq!(bands, sequential, "{gases:?} at {t} K on {threads}");
+            assert!(stops.iter().all(|&s| s == stop[0]), "{stops:?} vs {stop:?}");
+        }
     }
 }
