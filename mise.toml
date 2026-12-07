@@ -72,9 +72,20 @@ run = [
   "cargo run -q -p guardrails -- budget target/nextest/tier2/junit.xml 480 'tier 2'",
 ]
 
+[tasks."oracle:legacy"]
+description = "Build the legacy-final binary the oracle runs, in target/legacy-final (once: the tag never moves)"
+run = '''
+bin=target/legacy-final/target/release/map-generator
+[ -x "$bin" ] && exit 0
+[ -d target/legacy-final ] || git worktree add --detach target/legacy-final legacy-final
+cargo build --release --locked -p map-generator --manifest-path target/legacy-final/Cargo.toml
+'''
+
 [tasks."test:heavy"]
 description = "Tier 3 (heavy: 15 km worlds, oracle, censuses), release build, no budget; paste its output in a pull request that changes what the engines produce"
+depends = ["oracle:legacy"]
 usage = 'arg "[nextest_args]..." var=#true'
+env.MAPGEN_LEGACY_BIN = "{{config_root}}/target/legacy-final/target/release/map-generator"
 run = "eval cargo nextest run --profile heavy --release --workspace --run-ignored only --no-tests pass ${usage_nextest_args:-}"
 
 [tasks."md:lint"]

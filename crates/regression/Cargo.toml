@@ -12,10 +12,12 @@ world.workspace = true
 catalogue.workspace = true
 adapters.workspace = true
 map-generator = { path = "../cli" }
+png.workspace = true
+serde_json.workspace = true
 
 [dev-dependencies]
 clap.workspace = true
-serde_json.workspace = true
+tempfile.workspace = true
 # The structural fixtures, for the purity check's message test.
 timeline = { workspace = true, features = ["fixtures"] }
 

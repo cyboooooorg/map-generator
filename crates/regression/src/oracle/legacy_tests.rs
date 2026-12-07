@@ -1,0 +1,42 @@
+use super::*;
+use std::fs;
+
+fn write_png(path: &Path, depth: png::BitDepth, data: &[u8]) {
+    let file = fs::File::create(path).unwrap();
+    let mut enc = png::Encoder::new(file, 2, 1);
+    enc.set_color(png::ColorType::Grayscale);
+    enc.set_depth(depth);
+    enc.write_header().unwrap().write_image_data(data).unwrap();
+}
+
+#[test]
+fn reads_a_raw_data_directory() {
+    let dir = tempfile::tempdir().unwrap();
+    let d = dir.path();
+    fs::write(
+        d.join("world.json"),
+        r#"{"sea_level":0.1,
+            "layers":{
+              "elevation":{"file":"elevation.png","encoding":"u16","min":-1.0,"max":1.0},
+              "temperature":{"file":"temperature.png","encoding":"u16","min":-200.0,"max":600.0}},
+            "biomes":[{"id":0,"key":"DeepOcean"},{"id":5,"key":"Tundra"}]}"#,
+    )
+    .unwrap();
+    let grey16 = [0, 0, 255, 255];
+    write_png(&d.join("elevation.png"), png::BitDepth::Sixteen, &grey16);
+    write_png(&d.join("temperature.png"), png::BitDepth::Sixteen, &grey16);
+    write_png(&d.join("biomes.png"), png::BitDepth::Eight, &[0, 5]);
+
+    let w = read_raw_data(d).unwrap();
+    assert_eq!((w.width, w.height), (2, 1));
+    assert_eq!(w.elevation, [-1.0, 1.0]);
+    assert_eq!(w.temperature_c, [-200.0, 600.0]);
+    assert_eq!(w.biome_keys, ["DeepOcean", "Tundra"]);
+    assert_eq!(w.sea_level, 0.1);
+}
+
+#[test]
+fn an_unreadable_directory_is_an_error() {
+    let dir = tempfile::tempdir().unwrap();
+    assert!(read_raw_data(dir.path()).is_err());
+}
