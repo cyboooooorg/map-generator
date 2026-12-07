@@ -1273,9 +1273,11 @@ impl Paths {
             below: Stack::EMPTY,
             paths: Vec::with_capacity(share * 4 * beams.len()),
         });
-        Paths {
-            paths: lanes.into_iter().flat_map(|lane| lane.paths).collect(),
+        let mut paths = Vec::with_capacity(lanes.iter().map(|lane| lane.paths.len()).sum());
+        for lane in lanes {
+            paths.extend(lane.paths);
         }
+        Paths { paths }
     }
 
     /// [`Paths::fluxes_lit`] under the one beam at the cosine `mu0`: the

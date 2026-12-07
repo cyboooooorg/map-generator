@@ -1798,10 +1798,12 @@ the Bond albedo are there too (change 2b-2).
   fresh air gives. The walk of the light's paths (`Paths::through`, and
   the fluxes at each level, `Paths::fluxes_lit`) runs in the same 16
   lanes, of neighbouring bands; the paths are laid end to end in band
-  order, and each path's fluxes are kept (some 20 MB for the
-  hemisphere's four beams through an Earth column of 80 interfaces) and
-  summed in that order, so its bits do not depend on the thread count
-  either.
+  order, and each path's fluxes are kept and summed in that order, so
+  its bits do not depend on the thread count either. Those fluxes are
+  held only during the `Paths::fluxes_lit` call, not by the cache: some
+  25 MB on an earth-like world (seed 1 measured 17,396 to 20,312 paths,
+  the hemisphere's four beams included, times 80 or 81 interfaces times
+  16 bytes), up to about twice that while the vectors grow.
 - **What 2b-1 ships:** the outgoing longwave radiation of a column, over
   any surface from 1 K to above water's critical point, with the cloud
   greenhouse, the falling humidity and the moist plateau. `opacity.bin`
