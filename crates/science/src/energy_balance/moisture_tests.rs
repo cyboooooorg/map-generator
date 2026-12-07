@@ -1620,3 +1620,28 @@ fn mars_sublimation_is_bounded() {
     assert!(penman > 62.0, "{penman}");
     assert!(limit < 43.0, "{limit}");
 }
+
+#[test]
+fn evaporation_terms_are_the_separate_laws() {
+    // The expected values are the old path, one `Saturation::at` per law:
+    // an identity, no source needed.
+    let p = Pascal(ONE_ATM);
+    for t in [Kelvin(288.0), Kelvin(250.0)] {
+        let old = (|| {
+            Some((
+                evaporation_efficiency(t, p, &EARTH_DRY_AIR)?,
+                evaporation_limit(t, p, &EARTH_DRY_AIR)?,
+                latent_heat(t),
+            ))
+        })();
+        assert!(old.is_some(), "{t:?}");
+        assert_eq!(evaporation_terms(t, p, &EARTH_DRY_AIR), old, "{t:?}");
+        let s = Saturation::at(t, p, &EARTH_DRY_AIR).expect("saturation");
+        let molar = |c| vapour_latent_j_mol_over(t.0, c) / H2O_MOLAR_MASS;
+        assert_eq!(s.latent, molar(Condensate::at(t.0)), "{t:?}");
+        assert_eq!(s.vaporisation, molar(Condensate::Liquid), "{t:?}");
+    }
+    for (t, p) in [(Kelvin(PAST_BOILING), p), (Kelvin(288.0), Pascal(f64::NAN))] {
+        assert_eq!(evaporation_terms(t, p, &EARTH_DRY_AIR), None, "{t:?} {p:?}");
+    }
+}

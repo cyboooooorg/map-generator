@@ -341,8 +341,9 @@ pub fn evaporation_efficiency(t: Kelvin, pressure: Pascal, air: &PartialPressure
 /// [`evaporation_efficiency`], [`evaporation_limit`] (`V` =
 /// [`TRANSFER_VELOCITY`]) and [`latent_heat`] at `t`, from one
 /// [`Saturation::at`]: the three values of the potential evaporation
-/// that read it. `None` where `e_s ≥ p_s`.
-pub fn evaporation_terms(
+/// that read it. `None` where `e_s ≥ p_s` or the pressure is NaN, as
+/// [`saturation_pressure_below`] documents.
+pub(crate) fn evaporation_terms(
     t: Kelvin,
     pressure: Pascal,
     air: &PartialPressures,

@@ -37,7 +37,7 @@ impl Edge {
 /// The potential evaporation of a step of `seconds`, mm (kg m⁻² of water):
 /// `min(η(T, p_s) A / L(T), E_max(T)) × seconds`, the climate engine's
 /// `L E = η A` (Siler, Roe, Armour & Feldl 2018; study 44 § 1) under the
-/// bulk limit of the wind [`evaporation_limit`] (study 51 § 3), the same
+/// bulk limit of the wind [`evaporation_limit`](crate::energy_balance::moisture::evaporation_limit) (study 51 § 3), the same
 /// `min` as the water cycle's, at the cell's temperature `t`, under
 /// `pressure` of the dry `air`, with the energy `available` at the
 /// surface (W m⁻², 0 or more). Past the edge `e_s = p_s`, where they have
