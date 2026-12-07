@@ -124,7 +124,8 @@ the budgets.
   cap for a test. `test-reviewer` proposes; the user decides when a budget
   is at stake.
 - A pull request that changes what the engines produce pastes the output
-  of `mise run test:heavy` (oracle report, censuses) in its description.
+  of `mise run test:heavy` (oracle report, censuses) in its description;
+  the oracle is `the_legacy_oracle` (`crates/regression/tests/legacy_oracle.rs`).
 
 ## Branches and pull requests
 

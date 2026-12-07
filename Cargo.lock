@@ -595,9 +595,11 @@ dependencies = [
  "catalogue",
  "clap",
  "map-generator",
+ "png",
  "science",
  "serde_json",
  "system",
+ "tempfile",
  "timeline",
  "world",
 ]

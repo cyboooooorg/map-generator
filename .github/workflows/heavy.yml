@@ -15,8 +15,20 @@ jobs:
     timeout-minutes: 300
     steps:
       - uses: actions/checkout@v7
+      # The legacy oracle runs the binary of this tag; the tag never moves,
+      # so its commit keys the cache.
+      - id: legacy
+        run: |
+          git fetch --no-tags --depth=1 origin refs/tags/legacy-final:refs/tags/legacy-final
+          echo "sha=$(git rev-parse 'legacy-final^{commit}')" >> "$GITHUB_OUTPUT"
       - uses: jdx/mise-action@v5
       - uses: Swatinem/rust-cache@v2
         with:
           key: ${{ hashFiles('Cargo.toml') }}
+      # After rust-cache: post steps run in reverse, so this one saves
+      # before rust-cache cleans target/.
+      - uses: actions/cache@v6
+        with:
+          path: target/legacy-final/target/release/map-generator
+          key: legacy-final-${{ steps.legacy.outputs.sha }}-rust-1.99-${{ runner.os }}
       - run: mise run test:heavy -- --test-threads num-cpus

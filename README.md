@@ -68,6 +68,7 @@ The tasks check the workspace:
 | `mise run test:tier1` | Unit tests and architecture guardrails (budget 2 min, 10 s per test) |
 | `mise run test:tier2` | Regression tests on shared reference systems (budget 8 min) |
 | `mise run test:heavy` | Tier 3: full-size worlds, oracle, censuses (release, no budget) |
+| `mise run oracle:legacy` | Build the `legacy-final` binary the oracle runs (once, in `target/legacy-final`; `test:heavy` runs it first) |
 | `mise run fmt` | Format the code |
 | `mise run docs:build` | Build the science book (`docs/science`) into `target/book` |
 | `mise run docs:figures` | Redraw the book's SVG figures (`-- --check` only compares) |

@@ -14,12 +14,13 @@ scratchpad, and never work in `~/Developer/cyboooooorg/map-generator`
 
 1. **Legacy oracle** (tier 3). The same seed no longer gives the same
    system in the rewrite, so compare **per archetype, as distributions
-   over many seeds**, never seed by seed. Build the legacy binary from the
-   tag in its own worktree (`git worktree add <scratch>/legacy
-   legacy-final`, `cargo build --release`), and the new one from the
-   branch under test. The seed set, the archetypes and the tolerance per
-   statistic are given in the request (they are stated in each pull
-   request); ask the main session when they are missing.
+   over many seeds**, never seed by seed. The comparison is the test
+   `the_legacy_oracle` (`crates/regression/tests/legacy_oracle.rs`): seven
+   archetypes, seeds 1 to 16, both sides. Run `mise run test:heavy -- -E
+   'test(the_legacy_oracle)' --no-capture` in the worktree under test
+   (it builds the legacy binary once, in `target/legacy-final`) and keep
+   its report. It asserts nothing on the numbers: report them, with the
+   refusal counts, and flag what the request names as a tolerance.
 2. **Same-platform identity** between two builds of the new engine,
    when a change must not alter outputs: compare the files' hashes.
 
@@ -31,17 +32,15 @@ diff base.sha new.sha
 
 ## Statistics
 
-Use a Python venv in the scratchpad (Pillow, numpy). Weight every sample by
-its area: cos(latitude) on an equirectangular projection, the cell area on
-the new cube-sphere grid. Per archetype, over the seeds:
-
-- land share;
-- the share of land per biome, through the mapping from legacy biomes to
-  the new named biomes given in the request;
-- mean, spread and p99 of relief, temperature and moisture.
-
-Report each statistic's distribution for both binaries (median, quartiles)
-and whether it stays within the stated tolerance.
+The test weights every sample by its area (cos(latitude) on the legacy
+equirectangular map, the cell area on the new grid). Per archetype it
+prints, for both binaries: land share, relief shape, land height p50 and
+p99 (m above the shoreline), temperature (mean, p5, p95) and the share of
+each biome group (legacy biomes through the mapping of study 61 section 6),
+each with its quartiles, Cliff's delta and the Anderson-Darling test. The
+legacy height index is 25 km per unit (Source: legacy-final
+`craters.rs:56`); the shape stays a ratio, the heights are in metres
+above each engine's shoreline. Moisture is not compared yet.
 
 ## Shell pitfalls
 

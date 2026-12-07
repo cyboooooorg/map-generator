@@ -5,6 +5,8 @@
 //! Test-only crate: it may depend on every engine, which a domain crate
 //! may not, even as a dev-dependency.
 
+pub mod oracle;
+
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::sync::OnceLock;

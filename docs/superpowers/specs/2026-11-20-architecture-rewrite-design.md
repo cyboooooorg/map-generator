@@ -148,7 +148,12 @@ typed units. Only the structure around it is new. Passes that walk the
 map row by row are the exception: they are rewritten for the new grid
 (see Map generator).
 
-**Legacy oracle.** A `legacy-final` binary stays buildable. The
+**Legacy oracle.** A `legacy-final` binary stays buildable
+(`mise run oracle:legacy`). The report comes from `mise run test:heavy`:
+the test `the_legacy_oracle` (`crates/regression/tests/legacy_oracle.rs`,
+design in the [legacy oracle design](2026-12-07-legacy-oracle-design.md))
+runs seven rocky archetypes over seeds 1 to 16 on both sides and prints
+the distributions, Cliff's delta and Anderson-Darling per statistic. The
 `world-coherence-checker` agent compares worlds of the two binaries by
 statistics (area-weighted land share, relief, temperature, moisture,
 and biomes through a mapping from legacy biomes to the new named

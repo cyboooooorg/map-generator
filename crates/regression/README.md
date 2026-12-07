@@ -61,6 +61,19 @@ draw solves no climate and stays cheap: each test generates it (about 0.1 s, #78
 rather than read `references()`, which would cost each test's process
 the eight systems.
 
+`src/oracle/` and `tests/legacy_oracle.rs` hold the legacy oracle (#865,
+tier 3). The module has the statistics (quartiles, Cliff's delta,
+Anderson-Darling), the legacy-to-named biome mapping, the runner and
+reader of the `legacy-final` binary, and one per-seed sample builder fed
+by both sides. `the_legacy_oracle` runs seven rocky archetypes over seeds
+1 to 16 on both sides (the 15 km world of `world::build` against the legacy
+2048x1024 map) and prints the distributions per archetype; it asserts
+nothing on them, and fails only on a legacy crash or an unreadable
+export (a refusal is counted). It needs the legacy binary: `mise run
+test:heavy` builds it once (`mise run oracle:legacy`, in
+`target/legacy-final`) and sets `MAPGEN_LEGACY_BIN`; the archetypes run on
+one thread each, about 11 minutes in all.
+
 ## Ports
 
 None.
