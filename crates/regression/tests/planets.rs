@@ -148,23 +148,11 @@ fn every_land_cell_has_a_class() {
         let cells = grid.cell_count();
         let height = vec![0.0_f32; cells];
         let sea: Vec<u8> = (0..cells).map(|k| (k % 2) as u8).collect();
-        let Some(rain) = precipitation(
-            &forcing,
-            &grid,
-            radius,
-            &height,
-            &sea,
-            &sea_distance(&grid, radius, &sea),
-        ) else {
+        let distance = sea_distance(&grid, radius, &sea);
+        let Some(rain) = precipitation(&forcing, &grid, radius, &height, &sea, &distance) else {
             continue;
         };
-        let map = steps(
-            &forcing,
-            &grid,
-            &height,
-            &sea,
-            &sea_distance(&grid, radius, &sea),
-        );
+        let map = steps(&forcing, &grid, &height, &sea, &distance);
         let seasons = seasons(&map, *state.orbit.period.value()).unwrap();
         let (_, field) = koppen(
             &seasons,
@@ -228,21 +216,9 @@ fn probe_layers(
     let cells = grid.cell_count();
     let height = vec![0.0_f32; cells];
     let sea: Vec<u8> = (0..cells).map(|k| (k % 2) as u8).collect();
-    let rain = precipitation(
-        &climate,
-        &grid,
-        radius,
-        &height,
-        &sea,
-        &sea_distance(&grid, radius, &sea),
-    );
-    let map = steps(
-        &climate,
-        &grid,
-        &height,
-        &sea,
-        &sea_distance(&grid, radius, &sea),
-    );
+    let distance = sea_distance(&grid, radius, &sea);
+    let rain = precipitation(&climate, &grid, radius, &height, &sea, &distance);
+    let map = steps(&climate, &grid, &height, &sea, &distance);
     let layers = surface::layers(
         &forcing,
         &climate,
@@ -312,21 +288,9 @@ fn probe_class(state: &PlanetState) -> Option<world::Field> {
     let cells = grid.cell_count();
     let height = vec![0.0_f32; cells];
     let sea: Vec<u8> = (0..cells).map(|k| (k % 2) as u8).collect();
-    let rain = precipitation(
-        &forcing,
-        &grid,
-        radius,
-        &height,
-        &sea,
-        &sea_distance(&grid, radius, &sea),
-    )?;
-    let map = steps(
-        &forcing,
-        &grid,
-        &height,
-        &sea,
-        &sea_distance(&grid, radius, &sea),
-    );
+    let distance = sea_distance(&grid, radius, &sea);
+    let rain = precipitation(&forcing, &grid, radius, &height, &sea, &distance)?;
+    let map = steps(&forcing, &grid, &height, &sea, &distance);
     let seasons = seasons(&map, *state.orbit.period.value()).ok()?;
     let halves = halves(&rain, &seasons.summer);
     Some(koppen(&seasons, &wetness(&rain), &halves, &sea).1)

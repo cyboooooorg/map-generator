@@ -58,6 +58,31 @@ fn half_sea(grid: &Grid) -> Vec<u8> {
 }
 
 #[test]
+fn the_sea_distance_is_zero_at_sea_and_positive_on_land() {
+    let grid = Grid::new(16);
+    let n = grid.cell_count();
+    let dry = sea_distance(&grid, RADIUS, &vec![0; n]);
+    assert!(dry.iter().all(|d| *d == f32::INFINITY));
+    let sea = half_sea(&grid);
+    let distance = sea_distance(&grid, RADIUS, &sea);
+    assert!((0..n).any(|k| sea[k] == 0) && (0..n).any(|k| sea[k] == 1));
+    for k in 0..n {
+        if sea[k] == 1 {
+            assert_eq!(distance[k], 0.0);
+        } else {
+            assert!(distance[k] > 0.0 && distance[k].is_finite());
+        }
+    }
+}
+
+#[test]
+#[should_panic]
+fn the_sea_distance_needs_one_flag_per_cell() {
+    let grid = Grid::new(16);
+    sea_distance(&grid, RADIUS, &[1; 3]);
+}
+
+#[test]
 fn a_linear_profile_is_reproduced() {
     let (a, b) = (250.0, 40.0);
     let rows: [f64; ZONAL_BANDS] = std::array::from_fn(|i| a + b * centre(i));
@@ -98,17 +123,12 @@ fn the_coast_keeps_each_bands_land_mean() {
     let grid = Grid::new(16);
     let n = grid.cell_count();
     let sea = half_sea(&grid);
-    let factors = coast_factors(&grid, &sea, &sea_distance(&grid, RADIUS, &sea));
+    let distance = sea_distance(&grid, RADIUS, &sea);
+    let factors = coast_factors(&grid, &sea, &distance);
     assert_eq!(factors.len(), n);
     let (land_row, sea_row) = (290.0, 280.0);
     let p = profile(|_, s| land_row + s as f64, |_, s| sea_row - s as f64);
-    let out = steps(
-        &forcing(p, 0.0),
-        &grid,
-        &vec![0.0; n],
-        &sea,
-        &sea_distance(&grid, RADIUS, &sea),
-    );
+    let out = steps(&forcing(p, 0.0), &grid, &vec![0.0; n], &sea, &distance);
     let mut bands = 0;
     for band in 0..ZONAL_BANDS {
         let cells: Vec<usize> = (0..n)

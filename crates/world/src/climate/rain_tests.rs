@@ -348,24 +348,9 @@ fn a_trench_under_the_sea_casts_nothing() {
         .unwrap();
     let mut deep = height.clone();
     deep[trench] = -4000.0;
-    let flat = precipitation(
-        &f,
-        &grid,
-        RADIUS,
-        &height,
-        &sea,
-        &sea_distance(&grid, RADIUS, &sea),
-    )
-    .unwrap();
-    let trenched = precipitation(
-        &f,
-        &grid,
-        RADIUS,
-        &deep,
-        &sea,
-        &sea_distance(&grid, RADIUS, &sea),
-    )
-    .unwrap();
+    let distance = sea_distance(&grid, RADIUS, &sea);
+    let flat = precipitation(&f, &grid, RADIUS, &height, &sea, &distance).unwrap();
+    let trenched = precipitation(&f, &grid, RADIUS, &deep, &sea, &distance).unwrap();
     assert_eq!(flat, trenched);
 }
 
@@ -409,24 +394,9 @@ fn the_sea_resets_the_shadow() {
         .collect();
     let height = ridge(&grid, &sea, 2000.0);
     let f = forcing(|_| 288.0, |_, _| 3e-5);
-    let shadowed = precipitation(
-        &f,
-        &grid,
-        radius,
-        &height,
-        &sea,
-        &sea_distance(&grid, radius, &sea),
-    )
-    .unwrap();
-    let flat = precipitation(
-        &f,
-        &grid,
-        radius,
-        &vec![0.0; n],
-        &sea,
-        &sea_distance(&grid, radius, &sea),
-    )
-    .unwrap();
+    let distance = sea_distance(&grid, radius, &sea);
+    let shadowed = precipitation(&f, &grid, radius, &height, &sea, &distance).unwrap();
+    let flat = precipitation(&f, &grid, radius, &vec![0.0; n], &sea, &distance).unwrap();
     let cells = parallel(&grid);
     let island = cells.iter().find(|c| c.0 > 0.4 && sea[c.1] == 0).unwrap().1;
     // The scale differs with the ridge: compare each cell to a sea cell

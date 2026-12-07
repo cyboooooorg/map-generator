@@ -67,8 +67,8 @@ pub fn sea_distance(grid: &Grid, radius: Metre, sea: &[u8]) -> Vec<f32> {
 
 /// The factor `w(d) / ⟨w⟩` of each cell's seasonal swing: on a land cell
 /// (mask 0), its [`coast_weight`] at its great-circle distance `d` to the
-/// nearest sea cell (`distance`, from [`sea_distance`]) over the area-weighted mean `⟨w⟩` of the weights of
-/// the land cells of its band, so the factors average to 1 over each
+/// nearest sea cell (`distance`, from [`sea_distance`]) over the
+/// area-weighted mean `⟨w⟩` of the weights of the land cells of its band, so the factors average to 1 over each
 /// band's land; 0 on a sea cell, which takes the sea row. A world
 /// without sea has `d` infinite, every factor 1. No cap (study 43; the
 /// W3a design, "How the temperature is built").

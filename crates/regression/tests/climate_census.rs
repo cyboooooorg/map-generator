@@ -388,24 +388,12 @@ fn the_koppen_census() {
             else {
                 panic!("the height is f32 and the sea mask u8")
             };
-            let Some(rain) = precipitation(
-                &forcing,
-                &grid,
-                radius,
-                height,
-                sea,
-                &sea_distance(&grid, radius, sea),
-            ) else {
+            let distance = sea_distance(&grid, radius, sea);
+            let Some(rain) = precipitation(&forcing, &grid, radius, height, sea, &distance) else {
                 println!("{name}: no water cycle, skipped");
                 continue;
             };
-            let map = steps(
-                &forcing,
-                &grid,
-                height,
-                sea,
-                &sea_distance(&grid, radius, sea),
-            );
+            let map = steps(&forcing, &grid, height, sea, &distance);
             let seasons = seasons(&map, *state.orbit.period.value()).unwrap();
             let (_, field) = koppen(
                 &seasons,
@@ -524,24 +512,12 @@ fn the_surface_census() {
             else {
                 panic!("the height is f32 and the sea mask u8")
             };
-            let Some(rain) = precipitation(
-                &climate,
-                &grid,
-                radius,
-                height,
-                sea,
-                &sea_distance(&grid, radius, sea),
-            ) else {
+            let distance = sea_distance(&grid, radius, sea);
+            let Some(rain) = precipitation(&climate, &grid, radius, height, sea, &distance) else {
                 println!("{name}: no water cycle, skipped");
                 continue;
             };
-            let map = steps(
-                &climate,
-                &grid,
-                height,
-                sea,
-                &sea_distance(&grid, radius, sea),
-            );
+            let map = steps(&climate, &grid, height, sea, &distance);
             let layers = surface::layers(
                 &forcing,
                 &climate,
@@ -786,21 +762,9 @@ fn the_mars_like_material_census() {
         else {
             panic!("the height is f32 and the sea mask u8")
         };
-        let rain = precipitation(
-            &climate,
-            &grid,
-            radius,
-            height,
-            sea,
-            &sea_distance(&grid, radius, sea),
-        );
-        let map = steps(
-            &climate,
-            &grid,
-            height,
-            sea,
-            &sea_distance(&grid, radius, sea),
-        );
+        let distance = sea_distance(&grid, radius, sea);
+        let rain = precipitation(&climate, &grid, radius, height, sea, &distance);
+        let map = steps(&climate, &grid, height, sea, &distance);
         let layers = surface::layers(
             &forcing,
             &climate,

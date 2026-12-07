@@ -175,8 +175,8 @@ per world and handed to `climate::steps` and `climate::precipitation`.
 `climate::fields` stores, from `Seasons`, six fields, and
 `climate::precipitation_fields` three more from the rain. Since engine 7
 `climate::seasons` reduces the steps once (with the orbital period,
-half-year, and `climate::half_fields` and `climate::koppen` store the
-rest:
+`orbit.period`, passed by the caller), `climate::halves` the rain of each
+half-year, and `climate::half_fields` and `climate::koppen` store the rest:
 
 | Code | Content |
 | --- | --- |
