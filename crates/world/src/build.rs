@@ -119,6 +119,14 @@ pub fn build(
     if let Some((id, field)) = surface::biomes(&world) {
         world.insert(id, field)?;
     }
+    // A programming error, not a runtime one: caught by the debug tests
+    // (the climate test checks its fields against the list too).
+    debug_assert!(
+        world
+            .fields()
+            .all(|(id, _)| crate::FIELDS.contains(&id.0.as_str())),
+        "a field missing from world::FIELDS"
+    );
     Ok((world, notes))
 }
 

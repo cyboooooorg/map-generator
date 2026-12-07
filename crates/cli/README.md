@@ -160,7 +160,8 @@ under the sea.
 The `system` flags (`--seed` and the others) mean what they mean for
 `system`, and a drawn seed is announced on stderr the same way.
 `--root` and `--cache-budget` belong to every command: they go before or
-after the command's name.
+after the command's name. Only `world` reads them so far; `system` shows
+them in its help and ignores them (#787).
 
 `--body` takes the body part only: the command builds the full
 designation (`MGS 99401 c`) from the drawn system's number. A text that
@@ -227,13 +228,15 @@ of an unknown kind), the store and the cache codec
 | Code | Meaning |
 | --- | --- |
 | `cli.world.invalid-body` | `--body` is not a body part (`b`, `c`…, `A`); refused before the draw |
-| `cli.world.no-such-body` | The system has no such body |
+| `cli.world.no-such-body` | The system has no such body; `body` is the full designation (`MGS 99401 f`) |
 | `cli.world.not-a-planet` | The body is the star |
 | `cli.world.no-present-keyframe` | The body's timeline has no state at its present |
 | `cli.world.width` | The width is odd or zero (from the library; the flag refuses it first) |
 
-A wrong `--field` that is well formed is refused by the export, after the
-world is built.
+A `--field` that no world stores (`relief.slope`, a typo) is refused as a
+usage error before anything is drawn (`world::FIELDS` lists the codes). A
+listed field this body's world lacks (a climate field on a body without a
+zonal climate) is still refused by the export, after the world is built.
 
 The world is stamped with the body timeline's engine version and the map
 generator's, so a new engine never reads an old cache entry.

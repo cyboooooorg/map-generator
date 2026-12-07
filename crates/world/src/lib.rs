@@ -49,6 +49,35 @@ use timeline::EngineVersion;
 /// (#997).
 pub const ENGINE_VERSION: EngineVersion = EngineVersion(18);
 
+/// Every field code [`build`] can store: a world holds a subset of
+/// them, by its body. A caller can refuse any other code before it
+/// builds (the CLI's `--field`, #787); `build` checks in debug builds
+/// that its fields are listed.
+pub const FIELDS: &[&str] = &[
+    relief::HEIGHT,
+    relief::SEA,
+    climate::MEAN,
+    climate::WARMEST,
+    climate::COLDEST,
+    climate::SEA_ICE,
+    climate::SUMMER,
+    climate::WARM_SEASON,
+    climate::PRECIPITATION_MEAN,
+    climate::PRECIPITATION_WETTEST,
+    climate::PRECIPITATION_DRIEST,
+    climate::PRECIPITATION_SUMMER_MEAN,
+    climate::PRECIPITATION_SUMMER_DRIEST,
+    climate::PRECIPITATION_SUMMER_WETTEST,
+    climate::PRECIPITATION_WINTER_DRIEST,
+    climate::PRECIPITATION_WINTER_WETTEST,
+    climate::KOPPEN,
+    surface::LIQUID,
+    surface::MATERIAL,
+    surface::SNOW_SEASON,
+    surface::VEGETATION,
+    surface::BIOME,
+];
+
 pub use build::{BuildError, build};
 pub use error::WorldError;
 pub use fields::{Field, FieldId, Storage, Values, World};

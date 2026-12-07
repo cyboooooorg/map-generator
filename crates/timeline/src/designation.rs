@@ -20,9 +20,12 @@ pub(crate) const MAX_RANKS: u32 = LETTERS + LETTERS * LETTERS;
 pub struct SystemNumber(u32);
 
 impl SystemNumber {
+    /// The lowest number, 10 000.
+    pub const MIN: SystemNumber = SystemNumber(10_000);
+
     /// The number, or `InvalidDesignation` outside 10 000 to 99 999.
     pub fn new(number: u32) -> Result<SystemNumber, ContractError> {
-        if (10_000..=99_999).contains(&number) {
+        if (Self::MIN.0..=99_999).contains(&number) {
             Ok(SystemNumber(number))
         } else {
             Err(ContractError::InvalidDesignation(number.to_string()))

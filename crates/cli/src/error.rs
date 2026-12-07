@@ -47,8 +47,9 @@ pub enum CliError {
     Width(u32),
     /// `--body` is not a designation's body part (`b`, `c`…, `A`).
     InvalidBody(String),
-    /// The system has no such body; carries the body part asked for.
-    NoSuchBody(String),
+    /// The system has no such body; carries the designation asked for,
+    /// with the drawn system's number.
+    NoSuchBody(Designation),
     /// The body is a star: only planets have a surface to map.
     NotAPlanet(Designation),
     /// The body's timeline has no keyframe at its present.
@@ -77,7 +78,7 @@ impl fmt::Display for CliError {
             Self::CrossSection(error) => write!(f, "{error}"),
             Self::Width(width) => write!(f, "cli.world.width: width={width}"),
             Self::InvalidBody(body) => write!(f, "cli.world.invalid-body: body={body:?}"),
-            Self::NoSuchBody(body) => write!(f, "cli.world.no-such-body: body={body:?}"),
+            Self::NoSuchBody(body) => write!(f, "cli.world.no-such-body: body={body}"),
             Self::NotAPlanet(body) => write!(f, "cli.world.not-a-planet: body={body}"),
             Self::NoPresentKeyframe(body) => {
                 write!(f, "cli.world.no-present-keyframe: body={body}")
@@ -233,8 +234,8 @@ mod tests {
                 => CliError::InvalidBody(String::new())
                 => r#"cli.world.invalid-body: body="""#,
             CliError::NoSuchBody(_)
-                => CliError::NoSuchBody("c".into())
-                => r#"cli.world.no-such-body: body="c""#,
+                => CliError::NoSuchBody("MGS 12345 c".parse().unwrap())
+                => "cli.world.no-such-body: body=MGS 12345 c",
             CliError::NotAPlanet(_)
                 => CliError::NotAPlanet(star())
                 => "cli.world.not-a-planet: body=MGS 12345 A",
