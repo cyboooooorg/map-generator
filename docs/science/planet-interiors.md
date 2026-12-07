@@ -187,7 +187,9 @@ median of 0.40 (#695); legacy pinned 0.70, unsourced. A planet asked as
 `venus-like` takes Venus's core, 0.30 (`VENUS_CORE_MASS_FRACTION`:
 Skinner et al. 2026 near the median of Shah et al. 2022's distribution,
 the value of the validation table; Margot et al. 2021's moment of
-inertia allows 0.27 to 0.51); legacy pinned 0.31.
+inertia allows 0.27 to 0.51), and stays dry as Mercury does (its
+migration flag an input `false`); legacy pinned 0.31 and 0 to 0.001
+Earth oceans.
 
 An asked `ocean-world` and an asked `super-earth` keep their drawn water
 and core but set no envelope, the archetype's definition (an ocean world

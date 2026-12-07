@@ -19,8 +19,8 @@
 //! draw as an input leaf, on `class_of`'s path and `model`'s alike.
 //! `earth-like` sets Earth's core, its bulk water and no envelope (#695);
 //! `mars-like` sets Mars's (#985), so that it never draws an icy bulk.
-//! `mercury-like` sets Mercury's core and stays dry, `venus-like` sets
-//! Venus's core; `ocean-world` and `super-earth`
+//! `mercury-like` and `venus-like` set their core and stay dry;
+//! `ocean-world` and `super-earth`
 //! set no envelope and their migration
 //! flag (#695): the first is a water world, the second stays dry.
 //! Legacy's other pins of `earth-like.toml` (life, snowball, CO2, N2,
@@ -368,15 +368,17 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 6] = [
     ),
     (
         // Venus's core (`VENUS_CORE_MASS_FRACTION`, Skinner et al. 2026
-        // after Shah et al. 2022); the rest stays drawn. Legacy-final
-        // archetypes/venus-like.toml pinned 0.31, no envelope and 0 to
-        // 0.001 oceans.
+        // after Shah et al. 2022), and dry as Mercury: its migration flag
+        // is false, so its water is drawn in the dry bounds (drawn, one in
+        // ten would take a water world's share). Its envelope stays
+        // drawn. Legacy-final archetypes/venus-like.toml pinned 0.31, no
+        // envelope and 0 to 0.001 oceans.
         "venus-like",
         ArchetypeComposition {
             core_mass_fraction: Some(VENUS_CORE_MASS_FRACTION),
             water_fraction: None,
             envelope_fraction: None,
-            migrated: None,
+            migrated: Some(false),
         },
     ),
     (
@@ -565,7 +567,10 @@ mod tests {
             (Some(MERCURY_CORE_MASS_FRACTION), Some(false))
         );
         let venus = composition(&id("venus-like")).unwrap();
-        assert_eq!(venus.core_mass_fraction, Some(VENUS_CORE_MASS_FRACTION));
+        assert_eq!(
+            (venus.core_mass_fraction, venus.migrated),
+            (Some(VENUS_CORE_MASS_FRACTION), Some(false))
+        );
         let listed = [
             "earth-like",
             "mars-like",

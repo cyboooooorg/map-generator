@@ -136,6 +136,6 @@ use timeline::EngineVersion;
 /// keeps (#1049): no drawn value changes.
 /// 42: an asked `ocean-world` and `super-earth` set no envelope and their
 /// migration flag, an asked `super-earth` draws an M, K or G host, and an
-/// asked `mercury-like` takes Mercury's core and stays dry, and an asked
-/// `venus-like` takes Venus's core (#695).
+/// asked `mercury-like` and `venus-like` take Mercury's and Venus's core
+/// and stay dry (#695).
 pub const ENGINE_VERSION: EngineVersion = EngineVersion(42);
