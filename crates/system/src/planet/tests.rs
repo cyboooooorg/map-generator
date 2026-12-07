@@ -1733,6 +1733,15 @@ fn an_asked_earth_like_makes_earths_internal_heat() {
     for seed in 1..=16 {
         let mut trace = Trace::new();
         let mut t = trial(&mut trace, seed, 1.0, 1.0, 0.0);
+        // Unasked, or asked as an archetype that does not set it, it is drawn.
+        for archetype in [None, Some("mars-like")] {
+            t.archetype = archetype.map(|a| ArchetypeId(Code::of(a)));
+            let free = draws::draw(t.seed, &t, &mut trace).unwrap();
+            assert_eq!(
+                trace.node(free.radiogenic_abundance.node()).unwrap().origin,
+                Origin::Leaf(Provenance::Drawn)
+            );
+        }
         t.archetype = Some(ArchetypeId(Code::of("earth-like")));
         let drawn = draws::draw(t.seed, &t, &mut trace).unwrap();
         assert_eq!(drawn.radiogenic_abundance.value().0, 0.0);
