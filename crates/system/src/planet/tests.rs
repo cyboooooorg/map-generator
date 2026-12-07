@@ -1680,3 +1680,41 @@ fn an_asked_migration_flag_sets_the_water_bounds_as_an_input() {
         );
     }
 }
+
+#[test]
+fn an_asked_volatile_factor_replaces_its_scatter_as_an_input() {
+    // `mars-like` sets 0.4 on the CO2 rule and 0.3 on the N2 rule
+    // (legacy-final archetypes/mars-like.toml): their scatter is the
+    // factor's log, an input; the other three stay drawn.
+    let mut trace = Trace::new();
+    let mut t = trial(&mut trace, 4, 0.1074, 1.5, 0.0);
+    t.archetype = Some(ArchetypeId(Code::of("mars-like")));
+    let drawn = draws::volatile_scatter(t.seed.derive(LABELS.volatiles));
+    let v = draws::draw(t.seed, &t, &mut trace).unwrap().volatiles;
+    let origin = |leaf: Traced<Dex>| trace.node(leaf.node()).unwrap().origin.clone();
+    for (leaf, factor) in [(v.co2, 0.4_f64), (v.n2, 0.3)] {
+        assert_eq!(leaf.value().0, factor.log10());
+        assert_eq!(origin(leaf), Origin::Leaf(Provenance::Input));
+    }
+    for (leaf, dex) in [(v.s, drawn[2]), (v.ch4, drawn[3]), (v.nh3, drawn[4])] {
+        assert_eq!(leaf.value().0, dex);
+        assert_eq!(origin(leaf), Origin::Leaf(Provenance::Drawn));
+    }
+}
+
+#[test]
+fn an_asked_snowball_state_imposes_the_draw() {
+    // `earth-like` keeps its temperate state (legacy `snowball = false`):
+    // a draw of 1 is under no chance. A planet asked as nothing draws it.
+    let mut trace = Trace::new();
+    let mut t = trial(&mut trace, 4, 1.0, 1.0, 0.0);
+    assert_eq!(
+        draws::snowball_draw(&t),
+        (
+            draws::uniform_draw(t.seed.derive(LABELS.snowball)),
+            Provenance::Drawn
+        )
+    );
+    t.archetype = Some(ArchetypeId(Code::of("earth-like")));
+    assert_eq!(draws::snowball_draw(&t), (1.0, Provenance::Imposed));
+}

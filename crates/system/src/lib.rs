@@ -138,4 +138,7 @@ use timeline::EngineVersion;
 /// migration flag, an asked `super-earth` draws an M, K or G host, and an
 /// asked `mercury-like` and `venus-like` take Mercury's and Venus's core
 /// and stay dry (#695).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(42);
+/// 43: an asked `earth-like`, `mars-like` and `ocean-world` set the
+/// factors on their CO2, N2 and NH3 rules in place of the scatter, and
+/// `earth-like` and `ocean-world` keep their temperate state (#695).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(43);

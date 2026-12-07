@@ -196,7 +196,10 @@ fn the_reference_earth_available_energy_against_ceres() {
             )
             .unwrap(),
     };
-    let snowball = uniform_draw(Seed::new(SEED).derive(LABELS.snowball));
+    let snowball = (
+        uniform_draw(Seed::new(SEED).derive(LABELS.snowball)),
+        Provenance::Drawn,
+    );
     let chained = chain_with(
         &t,
         &d,

@@ -77,6 +77,7 @@ fn living_with(
     draw: f64,
 ) -> (Settled, Living, Trace) {
     let a = age(&mut trace, AGE);
+    let snowball = (snowball, Provenance::Drawn);
     let life = living(settled.clone(), &a, draw, &rot, snowball, &mut trace).unwrap();
     (settled, life, trace)
 }
