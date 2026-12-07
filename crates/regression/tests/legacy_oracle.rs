@@ -156,6 +156,18 @@ fn report(archetype: &str, pairs: &Pairs) {
         "relief shape (legacy index not in metres; affine assumed)",
         &|s| s.relief_shape,
     );
+    // Source: legacy-final crates/mapgen/src/climate.rs:14, TEMPERATURE_RANGE
+    // (-200, 600) °C: its raw_data export clamps every temperature to it.
+    let ceiling_k = 600.0 + science::constants::ZERO_CELSIUS;
+    let clipped = legacy
+        .iter()
+        .filter(|s| s.temperature_k.is_some_and(|t| t[2] >= ceiling_k - 0.01))
+        .count();
+    if clipped > 0 {
+        println!(
+            "  note: legacy temperatures clipped at {ceiling_k} K on {clipped} seeds (its export's range): its T rows are lower bounds"
+        );
+    }
     both("T mean K", &|s| s.temperature_k.map(|t| t[0]));
     both("T p5 K", &|s| s.temperature_k.map(|t| t[1]));
     both("T p95 K", &|s| s.temperature_k.map(|t| t[2]));
