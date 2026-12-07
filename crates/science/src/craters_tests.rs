@@ -132,6 +132,8 @@ fn basins_keep_bakers_share_on_mercury() {
     assert_eq!(basin_relief(400.0, MERCURY, true), 1.0);
     // 1 at the Moon's gravity, log-interpolated between: half the
     // logarithm at the geometric mean of the two gravities.
+    // The ln g interpolation is a modelling choice (#1051),
+    // not a value of Baker et al.'s: no source checks it.
     assert_eq!(basin_relief(100.0, MOON_SURFACE_GRAVITY, true), 1.0);
     let between = MetrePerSecondSquared((MOON_SURFACE_GRAVITY.0 * MERCURY.0).sqrt());
     assert!((basin_relief(100.0, between, true) - mercury.sqrt()).abs() < 1e-9);
@@ -144,7 +146,8 @@ fn basins_keep_bakers_share_on_mercury() {
 fn basins_follow_williams_and_zuber() {
     let t = MOON_TRANSITION_KM;
     // Complex craters and protobasins below the rings keep Pike's.
-    assert_eq!(basin_share(100.0, t), 1.0);
+    let pike = |t| depth_km(100.0, t, 1.0);
+    assert_eq!(with_basins(100.0, t, MERCURY, true, pike), pike(t));
     // Williams & Zuber 1998: 10^(0.41 (log D)^0.57) km, against Pike's
     // 1.044 D^0.301.
     for d in [300.0, 1000.0, 2000.0] {
@@ -156,6 +159,34 @@ fn basins_follow_williams_and_zuber() {
     assert!((6.3..6.7).contains(&depth), "{depth}");
     // Written in transitions.
     assert_eq!(basin_share(1000.0, t), basin_share(2000.0, 2.0 * t));
+}
+
+/// Source: Williams & Zuber 1998, the lunar basin depth at `d` km,
+/// `10^(0.41 (log d)^0.57)` km.
+fn williams_zuber(d: f64) -> f64 {
+    10f64.powf(0.41 * d.log10().powf(0.57))
+}
+
+#[test]
+fn mercurys_basins_take_bakers_ratio_once() {
+    let t = transition_km(Crust::DryRock, MERCURY);
+    let depth = |d: f64, shaped| with_basins(d, t, MERCURY, shaped, |t| depth_km(d, t, 1.0));
+    assert_eq!(ring_share(200.0, t), 1.0);
+    // A 200 km basin: the Moon's at 200 km (Williams & Zuber, 4.56 km)
+    // times Baker et al.'s Mercury over Moon fits, 0.039 D^0.83 /
+    // (0.35 D^0.44) = 0.880, 4.02 km. Baker's Mercury fit alone gives
+    // 3.17 km: the gap is Williams & Zuber's lunar depth against Baker's
+    // lunar fit, 4.56 against 3.60 km.
+    let want = williams_zuber(200.0) * 0.039 * 200f64.powf(0.83) / (0.35 * 200f64.powf(0.44));
+    assert!((depth(200.0, true) / want - 1.0).abs() < 1e-9, "{want}");
+    assert!((want - 4.02).abs() < 0.01, "{want}");
+    // A 300 km basin, past where Baker's fits cross: the Moon's, 4.87 km
+    // (Baker's Mercury fit 4.44 km, his lunar one 4.31 km).
+    assert!((depth(300.0, true) / williams_zuber(300.0) - 1.0).abs() < 1e-9);
+    // With air or plates, the basin scales with the transition instead.
+    let s = t / MOON_TRANSITION_KM;
+    let scaled = s * williams_zuber(300.0 / s);
+    assert!((depth(300.0, false) / scaled - 1.0).abs() < 1e-9);
 }
 
 #[test]

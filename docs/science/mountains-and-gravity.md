@@ -379,9 +379,10 @@ flowchart LR
    the analogue's gravity, 1.2 needs LOLA's 19.9 km for the Moon (1.17),
    not the 13 km the cap is set on. The rewrite caps the same bodies
    another way (#984, see Where it departs, The rewrite); its
-   basins keep $(1.62\ \mathrm{m/s^2}/g)^{0.5}$ of their relief, from
-   Baker et al.'s basin depths (see [How do impact craters form and
-   fade?](impact-craters.md)). In legacy, `mercury-like` on a surface
+   basins are the Moon's at their own diameter, times the ratio of
+   Baker et al.'s Mercury and Moon basin depth fits at that diameter,
+   interpolated in $\ln g$ between the two bodies (#1051, see [How do
+   impact craters form and fade?](impact-craters.md)). In legacy, `mercury-like` on a surface
    4 Ga old or more spans 9.6–11.3 km at 256 × 128 (19.7–22.7 km with the
    Moon's relief), and a heavier airless dry world keeps Mercury's share
    rather than the `1/g` that would flatten it. A heat-pipe body (Io) is
@@ -507,11 +508,12 @@ More choices and departures of the rewrite:
   derivation, not a fit, and it moves the span little: with no noise at
   all, the drawn craters alone give within about 1 km of it (measured
   with a cap of 9 km against none).
-  With Williams & Zuber's basin depths, `mercury-like` spans 9.95 km
-  (median of seeds 1–8 at 15 km, since #982 draws its surface age; 14.9 km
-  at its planet's whole age), between Mercury's 9.85 km (Zuber et
-  al. 2012) and the Moon's 19.9 km (Smith et al. 2010), and a Moon
-  analogue 20.8 km (tier-3 oracle `craters_census.rs`).
+  With Williams & Zuber's basin depths and Baker et al.'s share,
+  `mercury-like` spans 13.6 km (median of seeds 1–8 at 15 km, since
+  #982 draws its surface age; 12.7 km with Mercury's core, #695),
+  between Mercury's 9.85 km (Zuber et al. 2012) and the Moon's 19.9 km
+  (Smith et al. 2010), and a Moon analogue 18.2 km (tier-3 oracle
+  `craters_census.rs`, #1051).
 
 #### W2 hypsometry departures
 
@@ -769,6 +771,12 @@ without it is 24-29 % at 350 km).
     Mercury from MESSENGER laser altimetry", *Science* 336, 217–220,
     [doi:10.1126/science.1218805](https://doi.org/10.1126/science.1218805)
     (read for #634): the northern hemisphere's range, 9.85 km.
+30. Baker, D. M. H., Head, J. W., Prockter, L. M. et al. 2012, "New
+    morphometric measurements of peak-ring basins on Mercury and the Moon:
+    results from MLA and LOLA", LPSC 43, abstract 1238,
+    [PDF](https://www.lpi.usra.edu/meetings/lpsc2012/pdf/1238.pdf)
+    (read for #1051): the peak-ring basin depth fits of Mercury and the
+    Moon whose ratio the basins keep.
 
 ## See also
 

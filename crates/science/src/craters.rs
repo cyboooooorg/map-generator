@@ -136,7 +136,8 @@ pub const WILLIAMS_ZUBER_BASIN_DEPTH: (f64, f64) = (0.41, 0.57);
 
 /// Source: Baker et al. 2012 (LPSC 43, abstract 1238, "(1) Depth (d)
 /// versus diameter (Dr)"): the depths of Mercury's peak-ring basins
-/// from MLA, `d = (0.039 ± 0.040) Dr^(0.83 ± 0.19)`, km, R² = 0.88.
+/// from MLA and stereo topography (their Fig. 2),
+/// `d = (0.039 ± 0.040) Dr^(0.83 ± 0.19)`, km, R² = 0.88.
 pub const BAKER_MERCURY_BASIN_DEPTH: (f64, f64) = (0.039, 0.83);
 
 /// Source: Baker et al. 2012 (see [`BAKER_MERCURY_BASIN_DEPTH`]): the
@@ -309,8 +310,10 @@ pub fn ring_share(d: f64, transition: f64) -> f64 {
 /// ([`BAKER_MERCURY_BASIN_DEPTH`], [`BAKER_MOON_BASIN_DEPTH`]), at most
 /// 1 (the fits cross near 280 km), raised to `ln(g_moon / g) /
 /// ln(g_moon / g_mercury)`: 1 at the Moon's gravity, Baker's ratio at
-/// Mercury's, log-interpolated between, `g` held between the two. 1
-/// elsewhere: on a body with air, plates or a heat pipe, the rest of its
+/// Mercury's, log-interpolated between, `g` held between the two. The
+/// interpolation in `ln g`, and reading the whole ratio as gravity's, are
+/// a modelling choice no source checks: Baker et al. name thermal
+/// evolution and the target too. 1 elsewhere: on a body with air, plates or a heat pipe, the rest of its
 /// relief has no lunar reference.
 pub fn basin_relief(d: f64, gravity: MetrePerSecondSquared, impact_shaped: bool) -> f64 {
     if !impact_shaped {
@@ -324,22 +327,48 @@ pub fn basin_relief(d: f64, gravity: MetrePerSecondSquared, impact_shaped: bool)
 }
 
 /// The share of Pike's complex relief (depth, rim, peak and rings) a
-/// crater `d` km wide keeps over a transition of `transition` km: 1 below
-/// the protobasins, the ratio of [`WILLIAMS_ZUBER_BASIN_DEPTH`]'s depth
-/// to [`PIKE_COMPLEX_DEPTH`]'s from the peak-ring basins on, faded by
-/// [`ring_share`]. Both laws are lunar and written in transitions, as
-/// [`depth_km`] is. Pike's law, extrapolated past 300 km, digs a 2 000 km
-/// basin 10 km deep where Williams & Zuber's gives 6.5 km (#984).
+/// basin `d` km wide keeps over a transition of `transition` km: the
+/// ratio of [`WILLIAMS_ZUBER_BASIN_DEPTH`]'s depth to
+/// [`PIKE_COMPLEX_DEPTH`]'s. Both laws are lunar and written in
+/// transitions, as [`depth_km`] is. Pike's law, extrapolated past 300 km,
+/// digs a 2 000 km basin 10 km deep where Williams & Zuber's gives 6.5 km
+/// (#984).
 pub fn basin_share(d: f64, transition: f64) -> f64 {
-    let ring = ring_share(d, transition);
-    if ring == 0.0 {
-        return 1.0;
-    }
     let lunar = d * MOON_TRANSITION_KM / transition;
     let (k, e) = WILLIAMS_ZUBER_BASIN_DEPTH;
     let basin = 10f64.powf(k * lunar.log10().powf(e));
     let (pk, pe) = PIKE_COMPLEX_DEPTH;
-    1.0 + ring * (basin / (pk * lunar.powf(pe)) - 1.0)
+    basin / (pk * lunar.powf(pe))
+}
+
+/// A relief of a crater `d` km wide, km, given as Pike's `pike(t)` over
+/// a transition `t` ([`depth_km`], [`rim_km`]), carried into the basins:
+/// the complex crater over `transition` below the protobasins, the basin
+/// ([`basin_share`] of it, then [`basin_relief`]) from the peak-ring
+/// basins on, faded by [`ring_share`]. On an impact-shaped body the basin
+/// is the Moon's at `d` itself, not one scaled with the transition:
+/// Baker et al.'s ratio compares Mercury's and the Moon's basins at one
+/// diameter, so gravity counts once. Elsewhere it is scaled with the
+/// transition.
+pub fn with_basins(
+    d: f64,
+    transition: f64,
+    gravity: MetrePerSecondSquared,
+    impact_shaped: bool,
+    pike: impl Fn(f64) -> f64,
+) -> f64 {
+    let complex = pike(transition);
+    let ring = ring_share(d, transition);
+    if ring == 0.0 {
+        return complex;
+    }
+    let t = if impact_shaped {
+        MOON_TRANSITION_KM
+    } else {
+        transition
+    };
+    let basin = pike(t) * basin_share(d, t) * basin_relief(d, gravity, impact_shaped);
+    complex + ring * (basin - complex)
 }
 
 /// The smallest crater an atmosphere of surface pressure `pressure`

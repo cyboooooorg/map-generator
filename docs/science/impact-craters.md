@@ -459,7 +459,13 @@ departs from legacy:
   1.62 and Mercury's 3.70 m/s², the share is
   $r(D)^{\ln(1.62/g) / \ln(1.62/3.70)}$: 1 at the Moon's gravity,
   Baker's ratio at Mercury's, interpolated in the logarithm of $g$
-  between (`science::craters::basin_relief`). Only airless bodies under
+  between (`science::craters::basin_relief`), a modelling choice no
+  source checks. Baker's ratio compares the two bodies' basins at one
+  diameter, so on these bodies it scales the Moon's basin at $D$ itself
+  (Williams & Zuber's depth at $D$, Pike's lunar rim in the same ratio),
+  not one already scaled with the transition: gravity counts once
+  (`science::craters::with_basins`). The protobasins still fade in from
+  the body's own transition-scaled complex crater. Only airless bodies under
   a stagnant or episodic lid take it, as in legacy: a heat pipe (Io) is
   resurfaced by lava, not impacts. Legacy's
   $(2.03/g)^{1.2}$ fitted the whole relief of Mercury, 9.85 km (Zuber et
@@ -471,8 +477,10 @@ departs from legacy:
 - **Basin depths** follow Williams & Zuber (1998), $\log d = 0.41
   (\log D)^{0.57}$ (km, read in their abstract only), from the peak-ring
   basins on, faded in over the protobasins with the rings
-  (`science::craters::basin_share`); their rim, peak and rings shrink in
-  the same ratio. Pike's complex law, extrapolated, dug a 2,000 km lunar
+  (`science::craters::basin_share`, `with_basins`); their rim, peak and
+  rings shrink in the same ratio. A body with air, plates or a heat pipe
+  takes them written in transitions, as Pike's law is: a basin $D$ wide
+  is $s$ times the Moon's $D/s$ basin, $s = D_t / 15$ km. Pike's complex law, extrapolated, dug a 2,000 km lunar
   basin 10.3 km deep where their fit gives 6.5 km; the Moon's deepest
   point, −9.1 km, lies in Antoniadi, a 143 km crater on the floor of
   South Pole–Aitken (Smith et al. 2010). Legacy kept Pike's (#507).
@@ -655,13 +663,15 @@ more are flooded flat at a date of that window and darkened.
   Mercury only: a Moon analogue (a `mercury-like` state at the Moon's
   gravity, radius and flux, its unit the age at which the lunar
   chronology gives the Moon Head et al.'s 5,185 craters of 20 km or
-  more, 3.99 Ga) spans 20.8 km against LOLA's 19.9 km; `mercury-like`
-  12.1 km since its basins keep Baker et al.'s share at their own
-  diameter (#1051; 9.95 km with the earlier $(1.62/g)^{0.5}$, 14.9 km
-  at its planet's whole age before its surface age was drawn, #982),
-  above Mercury's 9.85 km (tier-3 oracle `craters_census.rs`, medians of
-  seeds 1–8, whose drawn cores give 2.69 to 3.43 m/s², under Mercury's
-  3.70).
+  more, 3.99 Ga) spans 18.2 km against LOLA's 19.9 km (20.8 km while
+  its basins were scaled with its 24 km transition); `mercury-like`
+  13.6 km since its basins are the Moon's at their own diameter times
+  Baker et al.'s share (#1051; 9.95 km with the earlier
+  $(1.62/g)^{0.5}$ on transition-scaled basins, 14.9 km at its planet's
+  whole age before its surface age was drawn, #982), above Mercury's
+  9.85 km (tier-3 oracle `craters_census.rs`, medians of seeds 1–8,
+  whose drawn cores give 2.69 to 3.43 m/s², under Mercury's 3.70; with
+  Mercury's core, #695, 3.64 to 3.82 m/s², 12.7 km).
   `mars-like`, which has air and keeps its whole noise, loses through its
   shallower basins: 17.4 to 14.5 km (same medians, world-coherence-checker),
   further from Mars's 30 km, which its volcanoes and Tharsis would carry
@@ -677,7 +687,12 @@ more are flooded flat at a date of that window and darkened.
   northern hemisphere only, and their diameter range is shown only in a
   figure; the share is applied to every basin from the protobasins on,
   through the ring transition, with the basins' rims, peaks and rings in
-  the same ratio.
+  the same ratio. Baker et al. find Mercury's peak rings "generally
+  larger" than the Moon's (their section 2), where the rewrite lowers
+  them with the depth. Williams & Zuber's lunar depth, not Baker's
+  lunar fit, carries the ratio: at 200 km it gives 4.56 km against
+  Baker's 3.60, so a Mercury basin of 200 km is 4.02 km deep against
+  Baker's Mercury fit's 3.17, and one of 300 km 4.87 km against 4.44.
 - **No multi-ring basins.** The largest basins, up to the planet's radius,
   are peak-ring craters scaled up. Orientale's rings of scarps are not drawn:
   their onset does not scale as $1/g$ and no rule scales it from the Moon.

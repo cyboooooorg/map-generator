@@ -12,8 +12,7 @@
 
 use science::constants::MOON_SURFACE_GRAVITY;
 use science::craters::{
-    AIRLESS, SATURATION, age_at, air_survival, basin_relief, basin_share, crater_density, depth_km,
-    ring_share, size_share,
+    AIRLESS, SATURATION, age_at, air_survival, crater_density, depth_km, size_share, with_basins,
 };
 use science::units::{EarthRadius, Gyr, Metre, MoonCrater, MoonFlux};
 use system::{ArchetypeId, INPUTS_SCHEMA, Inputs, Request, SystemRequest};
@@ -244,15 +243,10 @@ fn young_craters_are_as_deep_as_pikes() {
             measured += 1;
             let depth = (rim / rims - floor) / 1000.0;
             let t = w.impacts.transition_km;
-            let ring = ring_share(crater.diameter_km, t);
-            let share = basin_relief(
-                crater.diameter_km,
-                w.impacts.gravity,
-                w.impacts.impact_shaped,
-            );
-            let pike = depth_km(crater.diameter_km, t, w.impacts.complex_depth)
-                * basin_share(crater.diameter_km, t)
-                * (1.0 + ring * (share - 1.0));
+            let (g, shaped) = (w.impacts.gravity, w.impacts.impact_shaped);
+            let pike = with_basins(crater.diameter_km, t, g, shaped, |t| {
+                depth_km(crater.diameter_km, t, w.impacts.complex_depth)
+            });
             eprintln!(
                 "{}: {:.0} km crater, {depth:.2} km deep, Pike {pike:.2} km",
                 w.archetype, crater.diameter_km
