@@ -158,8 +158,11 @@ temperate branch (legacy's `snowball = false`: its snowball draw is
 imposed at 1, under no chance), and its volatiles follow their rule
 ([planet atmospheres](planet-atmospheres.md), "Volatile inventory at
 formation"). Legacy's `life` pin is not ported: forcing life belongs
-to the request (#527); its radiogenic abundance pin is not ported yet
-(#695). An asked `ocean-world` keeps the temperate branch too.
+to the request (#527). Its radiogenic abundance is Earth's, 0 dex, an
+input (legacy's `radiogenic = 1.0`: Earth's abundance is the unit), so
+that its internal heat is Earth's 46.7 TW (Davies & Davies 2010) rather
+than a drawn abundance's, about 33 to 90 TW over the ±0.5 dex draw (#695). An
+asked `ocean-world` keeps the temperate branch too.
 
 A planet asked as `mars-like` likewise takes Mars's composition as
 inputs (#985): no envelope, its core (0.21, `MARS_CORE_MASS_FRACTION`:
@@ -1010,9 +1013,10 @@ short half-lives dominate early.
 
 **Orders of magnitude.** Earth makes 20.3 TW today (20.25): uranium-238
 38 %, thorium-232 42 %, potassium-40 19 %, uranium-235 2 %. The published
-models span 11 to 38 TW (Dye 2012). The abundance $a$ is drawn around 1
-with a spread of 0.23 dex (Nimmo et al. 2020, derived in the heat
-study); the earlier model drew 0.15 dex.
+models span 11 to 38 TW (Dye 2012). The abundance $a$ is drawn uniform
+in dex from -0.5 to +0.5 around 1 (Nimmo et al. 2020, see the draw bounds
+above); the earlier models drew 0.23 and 0.15 dex. An asked `earth-like`
+sets $a = 1$.
 
 **Secular cooling.** A planet also loses the heat it was born with: its
 mantle and core cool. Earth loses 46.7 TW through its surface (Davies &

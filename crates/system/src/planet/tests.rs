@@ -1718,3 +1718,40 @@ fn an_asked_snowball_state_imposes_the_draw() {
     t.archetype = Some(ArchetypeId(Code::of("earth-like")));
     assert_eq!(draws::snowball_draw(&t), (1.0, Provenance::Imposed));
 }
+
+/// Source: Davies & Davies 2010 (Solid Earth 1, 5), Earth's total surface
+/// heat flow, 47 +/- 2 TW: the window of an asked Earth's internal heat.
+const EARTH_HEAT_FLOW_TW: (f64, f64) = (45.0, 49.0);
+
+#[test]
+fn an_asked_earth_like_makes_earths_internal_heat() {
+    // `earth-like` sets Earth's radiogenic abundance (legacy
+    // `radiogenic = 1.0`): an input leaf, and Earth's heat on every seed,
+    // where a drawn abundance (±0.5 dex) leaves it from about 33 to 90 TW.
+    for seed in 1..=16 {
+        let mut trace = Trace::new();
+        let mut t = trial(&mut trace, seed, 1.0, 1.0, 0.0);
+        t.archetype = Some(ArchetypeId(Code::of("earth-like")));
+        let drawn = draws::draw(t.seed, &t, &mut trace).unwrap();
+        assert_eq!(drawn.radiogenic_abundance.value().0, 0.0);
+        assert_eq!(
+            trace
+                .node(drawn.radiogenic_abundance.node())
+                .unwrap()
+                .origin,
+            Origin::Leaf(Provenance::Input)
+        );
+        let body = interior(&t, &drawn, &mut trace).unwrap();
+        let heat = heat::heat(
+            &t,
+            &body,
+            &drawn.radiogenic_abundance,
+            &drawn.envelope_fraction,
+            &mut trace,
+        )
+        .unwrap();
+        let tw = (heat.radiogenic.value().0 + heat.tidal.value().0 + heat.secular.value().0) / 1e12;
+        let (low, high) = EARTH_HEAT_FLOW_TW;
+        assert!((low..=high).contains(&tw), "seed {seed}: {tw} TW");
+    }
+}
