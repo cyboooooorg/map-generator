@@ -311,7 +311,6 @@ fn clear_sky_through(
         haze: (0.0, 1.0),
         rayleigh_550: rayleigh_depth_550(air, STANDARD_GRAVITY.0),
         column,
-        mu0: INSOLATION_WEIGHTED_COS,
     };
     Paths::through(&through, light).budget(EARTH_GROUND_ALBEDO, 0.0)
 }
@@ -405,8 +404,8 @@ fn earth_keeps_its_bond_albedo() {
 /// Earth's ozone takes 10 to 14 W/m² of the measured Sun's light under
 /// clear skies ([`OZONE_CLEAR_SKY_W_M2`]): its clear sky with its 300 DU
 /// against the same sky without. The light absorbed, as the heating takes
-/// it: lit by diffuse light at the top ([`Paths::budget`], the totals of
-/// [`Paths::fluxes`] under [`TopLight::Diffuse`]).
+/// it: lit by the sunlit hemisphere's beams ([`Paths::budget`], the
+/// weighted totals of [`Paths::fluxes`] at their cosines).
 #[test]
 fn earths_ozone_takes_its_share_of_the_measured_sun() {
     let air = earth_air();
@@ -423,7 +422,6 @@ fn earths_ozone_takes_its_share_of_the_measured_sun() {
             haze: (0.0, 1.0),
             rayleigh_550: rayleigh_depth_550(&air, STANDARD_GRAVITY.0),
             column: column.as_ref(),
-            mu0: INSOLATION_WEIGHTED_COS,
         };
         Paths::through(&through, &sun)
             .budget(EARTH_GROUND_ALBEDO, 0.0)
@@ -468,7 +466,6 @@ fn an_m_stars_albedo_drops_more_than_a_g_stars() {
                     haze: (0.0, 1.0),
                     rayleigh_550: rayleigh_depth_550(&air, STANDARD_GRAVITY.0),
                     column,
-                    mu0: INSOLATION_WEIGHTED_COS,
                 };
                 Paths::through(&through, &light.bands)
                     .budget(EARTH_GROUND_ALBEDO, clouds * CLOUD_ALBEDO)
@@ -696,7 +693,6 @@ fn the_shortwave_column_is_converged() {
             haze: (0.0, 1.0),
             rayleigh_550: rayleigh_depth_550(&air, STANDARD_GRAVITY.0),
             column: column.as_ref(),
-            mu0: INSOLATION_WEIGHTED_COS,
         };
         Paths::through(&through, &light.bands).budget(EARTH_GROUND_ALBEDO, clouds * CLOUD_ALBEDO)
     };
@@ -869,16 +865,32 @@ fn a_row_rebuilt_from_its_neighbours_lights_earth_alike() {
     let s = &*SPECTRA;
     let t = &s.temperatures;
     let m = &s.metallicities;
+    // The clear sky's albedo is linear in the light's shares: each band's
+    // albedo is solved once, and a row's albedo is their mean weighted by
+    // its shares (checked on the table's Sun below).
+    let sun = star_bands(SOLAR_EFFECTIVE_TEMPERATURE.0, SOLAR_METALLICITY).bands;
+    let per_band: Vec<f64> = (0..sun.len())
+        .map(|i| {
+            let one: Vec<(f64, f64)> = sun
+                .iter()
+                .enumerate()
+                .map(|(j, b)| (b.0, if j == i { 1.0 } else { 0.0 }))
+                .collect();
+            earth_clear_sky_under(&one).albedo
+        })
+        .collect();
     let albedo = |shares: &[f64]| -> f64 {
         let total: f64 = shares.iter().sum();
-        let light: Vec<(f64, f64)> = star_bands(SOLAR_EFFECTIVE_TEMPERATURE.0, SOLAR_METALLICITY)
-            .bands
+        shares
             .iter()
-            .zip(shares)
-            .map(|(b, x)| (b.0, x / total))
-            .collect();
-        earth_clear_sky_under(&light).albedo
+            .zip(&per_band)
+            .map(|(x, a)| x * a)
+            .sum::<f64>()
+            / total
     };
+    let sun_shares: Vec<f64> = sun.iter().map(|b| b.1).collect();
+    let whole = earth_clear_sky_under(&sun).albedo;
+    assert!((albedo(&sun_shares) - whole).abs() < 1e-12, "{whole}");
     let mix = |a: &[f64; BANDS], b: &[f64; BANDS], f: f64| -> Vec<f64> {
         a.iter()
             .zip(b)
