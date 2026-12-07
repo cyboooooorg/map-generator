@@ -375,9 +375,9 @@ fn rgb_distance(a: [u8; 3], b: [u8; 3]) -> f32 {
         .sqrt()
 }
 
-/// Salt stands apart from every other material and biome colour (#996:
-/// salt flats were taken for ice). 80 is a display choice, about a third
-/// of a channel's range.
+/// Salt stands apart from every other material colour and every
+/// schematic biome colour (#996: salt flats were taken for ice). 80 is a
+/// display choice, about a third of a channel's range.
 #[test]
 fn salt_reads_apart_from_ice_and_the_rest() {
     const APART: f32 = 80.0;
@@ -461,4 +461,15 @@ fn the_biome_field_takes_the_asked_style_realistic_by_default() {
     for style in [BiomeStyle::Realistic, BiomeStyle::Schematic] {
         assert_eq!(ramp_for(&w, &id, style).stops(), Ramp::biome(style).stops());
     }
+}
+
+/// Even in the realistic biomes, where two may look alike, the salt flat
+/// is not read as the ice sheet (#996).
+#[test]
+fn the_realistic_salt_flat_is_not_ice() {
+    use science::biome::Biome::{IceSheet, SaltFlat};
+    let ramp = Ramp::biome(BiomeStyle::Realistic);
+    let rgb = |b: science::biome::Biome| ramp.colour(f32::from(b.code()));
+    let d = rgb_distance(rgb(SaltFlat), rgb(IceSheet));
+    assert!(d >= 80.0, "{d}");
 }

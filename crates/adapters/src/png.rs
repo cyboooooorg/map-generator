@@ -311,7 +311,7 @@ impl Ramp {
                 [40, 48, 60], // nitrogen sea: clear, dark like water
                 [196, 52, 12],
                 [232, 238, 244],
-                [228, 224, 212], // salt flat: white, as playas are
+                [222, 190, 178], // salt flat: a playa's pale pink, not ice (#996)
                 [58, 52, 48],    // lava flows: cooled basalt
                 [128, 118, 104],
                 [212, 184, 138],
