@@ -270,7 +270,7 @@ impl Saturation {
         };
         let alpha = molar_latent / (MOLAR_GAS_CONSTANT * t.0 * t.0);
         let dry = PartialPressures { h2o: 0.0, ..*air };
-        let (mu, below) = Self::humidity_terms(e, p, air);
+        let (mu, below) = Self::humidity_terms(e, p, &dry);
         Self {
             latent: molar_latent / H2O_MOLAR_MASS,
             vaporisation: molar_vaporisation / H2O_MOLAR_MASS,
@@ -281,16 +281,17 @@ impl Saturation {
         }
     }
 
-    /// `μ` and `p − (1 − μ) e`, the terms of `q*`.
-    fn humidity_terms(e: f64, p: f64, air: &PartialPressures) -> (f64, f64) {
-        let dry = PartialPressures { h2o: 0.0, ..*air };
+    /// `μ` and `p − (1 − μ) e`, the terms of `q*`, for the `dry` air
+    /// (the air without its water).
+    fn humidity_terms(e: f64, p: f64, dry: &PartialPressures) -> (f64, f64) {
         let mu = H2O_MOLAR_MASS / dry.molar_mass();
         (mu, p - (1.0 - mu) * e)
     }
 
     /// `q* = μ e / (p − (1 − μ) e)`, the one [`Saturation::at`] holds.
     fn humidity(e: f64, p: f64, air: &PartialPressures) -> f64 {
-        let (mu, below) = Self::humidity_terms(e, p, air);
+        let dry = PartialPressures { h2o: 0.0, ..*air };
+        let (mu, below) = Self::humidity_terms(e, p, &dry);
         mu * e / below
     }
 
