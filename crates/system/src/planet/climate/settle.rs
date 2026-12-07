@@ -12,7 +12,7 @@ use super::body::{ClimateBody, Turning, ZonalInputs};
 use super::carbon::thermostat;
 use super::wet::{collapsed_climate, wet_climate};
 use crate::planet::interior::InteriorError;
-use science::balance::{LEAST_EMISSIVITY, Point, regula_falsi, surface_temperature};
+use science::balance::{LEAST_EMISSIVITY, Point, Root, regula_falsi, surface_temperature};
 use science::constants::STEFAN_BOLTZMANN;
 use science::radiation::gases::Weights;
 use science::surface::{
@@ -430,6 +430,17 @@ pub(crate) fn under_albedo(body: &mut ClimateBody, albedo: Fraction, emissivity:
     under_light(body, starlight, emissivity)
 }
 
+/// Whether a condensing pass's bracketed solve settled: its bracket closed
+/// within the numerics' `condense_tolerance` before `cap` evaluations
+/// (`root`'s iterations under it), or the excess `t − T(t)` at the root
+/// is within `tolerance`. The upper end [`regula_falsi`] returns can lie
+/// up to the bracket's width times the excess's slope over zero (#989:
+/// 0.01014 K over a 0.01 K tolerance on a nitrogen world near its
+/// frost, its bracket 0.013 K wide).
+pub(crate) fn bracket_settles(root: Root, cap: usize, excess: f64, tolerance: f64) -> bool {
+    root.iterations < cap || excess.abs() < tolerance
+}
+
 /// The climate of `body` under `starlight` (W/m², after its albedo), its
 /// surface radiating with `emissivity`, once the nitrogen and methane
 /// that condense on its surface ([`condense`]) keep in the air what its
@@ -444,7 +455,7 @@ pub(crate) fn under_albedo(body: &mut ClimateBody, albedo: Fraction, emissivity:
 /// converged. Where a step overshoots (it crossed a phase change that
 /// thins the air, as a methane sea freezing), the temperature is solved
 /// for by [`regula_falsi`] in the bracket the last two steps make, within
-/// the numerics' `condense_tolerance`. It stops when the temperature
+/// the numerics' `condense_tolerance` ([`bracket_settles`]). It stops when the temperature
 /// assumed is within the solver's `tolerance` of the one its air gives,
 /// when the air stops changing, or after the numerics'
 /// `condense_iterations` steps, not converged. A collapse of CO₂ that
@@ -502,17 +513,18 @@ pub(crate) fn under_light(
                     let air = condensed_over(&gases, &around, Kelvin(x));
                     x - climate_of(body, starlight, &air, emissivity).1.0
                 };
-                t = regula_falsi(
+                let root = regula_falsi(
                     excess,
                     low,
                     high,
                     numerics.condense_tolerance.0,
                     solver.iterations,
-                )
-                .x;
+                );
+                t = root.x;
                 air = condensed_over(&gases, &around, Kelvin(t));
                 pass = climate_of(body, starlight, &air, emissivity);
-                converged = (pass.1.0 - t).abs() < solver.tolerance.0;
+                converged =
+                    bracket_settles(root, solver.iterations, t - pass.1.0, solver.tolerance.0);
                 break;
             }
         }

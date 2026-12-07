@@ -123,5 +123,8 @@ use timeline::EngineVersion;
 /// coldest end of the annual profile, pure, and the zonal climate
 /// publishes their edge, `planet.surface.zonal.ice-sheet-edge`, beside
 /// the profile's ice line (#1018).
-/// 38 is reserved by #989.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(37);
+/// 38: the shortwave's two-stream layers take PIFM's closure, and the
+/// albedo and the upper column's heating are lit by the sunlit
+/// hemisphere's four beams instead of diffuse light (#989, #727);
+/// `CLOUD_ALBEDO` is refit to 0.325.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(38);

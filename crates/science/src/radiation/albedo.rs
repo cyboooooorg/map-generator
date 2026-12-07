@@ -13,7 +13,7 @@
 use super::column::{Profile, levels, levels_under};
 use super::gases::PartialPressures;
 use super::rayleigh::rayleigh_depth_550;
-use super::shortwave::{Air, HEMISPHERE_BEAMS, INSOLATION_WEIGHTED_COS, Paths, TopLight};
+use super::shortwave::{Air, Fluxes, HEMISPHERE_BEAMS, Paths};
 use super::starlight::{StarBands, star_bands};
 use super::upper::UpperProfile;
 use super::veils::{DECK_ALBEDO, HAZE_ABSORPTION, HAZE_ALBEDO, haze};
@@ -24,7 +24,7 @@ use crate::units::{Dex, DobsonUnit, Fraction, Kelvin, MetrePerSecondSquared};
 pub(crate) mod tests;
 
 /// Calibration: albedo of the tops of a water cloud layer, as the
-/// reflectance of the cloud cover's share of the disc, 0.323. Fitted on
+/// reflectance of the cloud cover's share of the disc, 0.325. Fitted on
 /// Earth's Bond albedo, 0.293 (CERES; Stephens et al. 2015,
 /// doi:10.1002/2014RG000449; Kato et al. 2018,
 /// doi:10.1175/JCLI-D-17-0523.1, give 0.2915), by bisection to three
@@ -64,6 +64,14 @@ pub(crate) mod tests;
 /// above the column's top level (same day), Earth went from 0.2929247 to
 /// 0.2929210 under 0.323: the same fit.
 ///
+/// Refitted for issues #989 and #727 (Wiki study 59), when the shortwave's
+/// layers took PIFM's closure and the albedo the hemisphere's four beams
+/// in place of diffuse light: Earth fell to 0.29230 under 0.323; 0.324
+/// gives 0.29274, 0.325 0.29318 and 0.326 0.29362, a fit of 0.3246, kept
+/// 0.325; decided by the user on 2026-12-06. The two-stream Rayleigh
+/// error of #727 is closed by the change (study 59: the clear sky within
+/// 0.0010 of an exact column, against 0.0020 under it before).
+///
 /// Refitted with ozone's shortwave (issues #653 and #705, Wiki study 34),
 /// over the climate's own ground rather than CERES's clear-sky surface,
 /// 0.122 (Kato et al. 2018, Table 5), as decided by the user on
@@ -95,7 +103,7 @@ pub(crate) mod tests;
 /// 0.29294 to 0.29304, under the fit's three digits, so it is kept. See
 /// `docs/science/radiative-transfer.md`, "The cloud's water, the deck and
 /// the haze", and `docs/science/ozone.md`, "Calibrations".
-pub(crate) const CLOUD_ALBEDO: f64 = 0.323;
+pub(crate) const CLOUD_ALBEDO: f64 = 0.325;
 
 /// Definition: airs a [`ShortwaveCache`] remembers, the legacy memo's size
 /// (a numerical choice with no source: audit, Wiki study 19).
@@ -205,7 +213,6 @@ impl ShortwaveCache {
             haze: (h * HAZE_ALBEDO, 1.0 - h * (HAZE_ALBEDO + HAZE_ABSORPTION)),
             rayleigh_550: rayleigh_depth_550(gases, gravity_m_s2),
             column: column.as_ref(),
-            mu0: INSOLATION_WEIGHTED_COS,
         };
         let paths = Paths::through(&air, &star.bands);
         if self.airs.capacity() == 0 {
@@ -333,11 +340,9 @@ pub struct UpperLight {
 /// ([`Profile::CLEAR`]) under the profile ([`levels_under`]), its ozone
 /// at each layer's own temperature, the water clouds those of
 /// `underneath` (the column holds none of its own). The albedo, the light
-/// the air absorbs and the haze's share are lit by diffuse light at the
-/// top ([`TopLight::Diffuse`]), the set-up of the Bond albedo; the layers
-/// take the shape of the sunlit hemisphere's beams ([`HEMISPHERE_BEAMS`]),
-/// scaled to the diffuse light's total, so that the budget still closes
-/// (Wiki study 56, issue #954). The inputs are read as
+/// the air absorbs, the haze's share and each layer's heating are lit by
+/// the sunlit hemisphere's beams ([`HEMISPHERE_BEAMS`]), as the albedo of
+/// [`shortwave_budget`] is (Wiki study 59, issues #989 and #727). The inputs are read as
 /// [`shortwave_budget`] reads them. Without air, or under a whole deck, no
 /// light heats the air: the budget is [`shortwave_budget`]'s and the
 /// vectors are empty. No cache: one call per pass of the equilibrium.
@@ -368,7 +373,7 @@ pub fn upper_shortwave(
     )
 }
 
-/// [`upper_shortwave`] with the layers shaped by `beams`, pairs of a
+/// [`upper_shortwave`] lit by `beams`, pairs of a
 /// cosine and a weight summing to 1: the tests compare the rule with a
 /// finer one.
 #[expect(
@@ -427,12 +432,16 @@ pub(crate) fn upper_shortwave_lit(
         haze: (h * HAZE_ALBEDO, 1.0 - h * (HAZE_ALBEDO + HAZE_ABSORPTION)),
         rayleigh_550: rayleigh_depth_550(gases, gravity.0),
         column: Some(&column),
-        mu0: INSOLATION_WEIGHTED_COS,
     };
     let (ground, cloud) = (underneath.ground.get(), cloud_reflectance(underneath));
-    let fluxes = Paths::fluxes(&air, &bands.bands, ground, cloud, TopLight::Diffuse);
-    let net = |i: usize| fluxes.down[i] - fluxes.up[i];
-    let top = fluxes.pressure_bar.len() - 1;
+    // The fluxes of the hemisphere's beams, weighted (Wiki study 59).
+    let Fluxes {
+        pressure_bar,
+        down,
+        up,
+    } = Paths::fluxes_lit(&air, &bands.bands, beams, ground, cloud);
+    let net = |i: usize| down[i] - up[i];
+    let top = pressure_bar.len() - 1;
     let mut absorbed: Vec<f64> = (0..top)
         .map(|i| (1.0 - deck) * (net(i + 1) - net(i)))
         .collect();
@@ -440,52 +449,21 @@ pub(crate) fn upper_shortwave_lit(
     // going up under it is `(up − r down) / t` at the top, and it absorbs
     // `1 − r − t` of the light crossing it either way.
     let (r, t) = air.haze;
-    let slab = |down: f64, up: f64| {
-        if h > 0.0 && t > 0.0 {
-            (1.0 - r - t) * (down + (up - r * down) / t)
-        } else {
-            0.0
-        }
+    let haze = if h > 0.0 && t > 0.0 {
+        (1.0 - deck) * (1.0 - r - t) * (down[top] + (up[top] - r * down[top]) / t)
+    } else {
+        0.0
     };
-    let haze = (1.0 - deck) * slab(fluxes.down[top], fluxes.up[top]);
     if let Some(layer) = absorbed.last_mut() {
         *layer -= haze;
     }
-    // The layers' shape under the hemisphere's beams, the haze's slab taken
-    // off its top layer, scaled to the diffuse light's total (study 56, § 4).
-    let (mut down, mut up) = (vec![0.0; top + 1], vec![0.0; top + 1]);
-    for &(mu0, weight) in beams {
-        let beam = Paths::fluxes(
-            &Air { mu0, ..air },
-            &bands.bands,
-            ground,
-            cloud,
-            TopLight::Beam,
-        );
-        for i in 0..=top {
-            down[i] += weight * beam.down[i];
-            up[i] += weight * beam.up[i];
-        }
-    }
-    let mut shape: Vec<f64> = (0..top)
-        .map(|i| (down[i + 1] - up[i + 1]) - (down[i] - up[i]))
-        .collect();
-    if let Some(layer) = shape.last_mut() {
-        *layer -= slab(down[top], up[top]);
-    }
-    let (lit, total): (f64, f64) = (shape.iter().sum(), absorbed.iter().sum());
-    // A column whose layers absorb nothing under the beams keeps the
-    // diffuse light's layers.
-    if lit > 0.0 {
-        absorbed = shape.iter().map(|a| a * total / lit).collect();
-    }
-    let albedo = fraction(deck * DECK_ALBEDO + (1.0 - deck) * fluxes.up[top]);
+    let albedo = fraction(deck * DECK_ALBEDO + (1.0 - deck) * up[top]);
     UpperLight {
         budget: ShortwaveBudget {
             bond_albedo: albedo,
             absorbed_by_air: fraction(((1.0 - deck) * (net(top) - net(0))).min(1.0 - albedo.get())),
         },
-        pressure_bar: fluxes.pressure_bar,
+        pressure_bar,
         absorbed,
         haze,
     }

@@ -6,14 +6,14 @@
 use super::body::{ClimateBody, Turning};
 use super::fixture::{earth, mars, moved, titan};
 use super::settle::{
-    AlbedoMap, Bracket, End, Next, Settle, albedo_fixed_point, albedo_for, attracting, climate_of,
-    frozen_start, settle, warm_start,
+    AlbedoMap, Bracket, End, Next, Settle, albedo_fixed_point, albedo_for, attracting,
+    bracket_settles, climate_of, frozen_start, settle, warm_start,
 };
 use super::{
     ALBEDO_BRACKET, ALBEDO_ITERATIONS, ALBEDO_TOLERANCE_K, CONDENSE_ITERATIONS, CONDENSE_TOLERANCE,
     ClimateInputs, Light, Numerics,
 };
-use science::balance::{Point, TOLERANCE};
+use science::balance::{Point, Root, TOLERANCE, regula_falsi};
 use science::constants::STEFAN_BOLTZMANN;
 use science::energy_balance::annual::Edge;
 use science::radiation::gases::{PartialPressures, Weights};
@@ -983,4 +983,51 @@ fn a_runaway_is_never_hotter_than_its_star() {
     let mut body = ClimateBody::new(&inputs, Numerics::DEFAULT);
     let (_, capped, _) = climate_of(&mut body, light, &STEAM_AIR, black);
     assert_eq!(capped, COOL_STAR);
+}
+
+/// A condensing pass's bracketed solve converges when its bracket has
+/// closed within the numerics' `condense_tolerance`, as `under_light`
+/// documents, even where the excess at the end `regula_falsi` returns
+/// lies just over the solver's tolerance: the excess `x − T(x)` of a
+/// nitrogen world near its frost rises about 1.8 times as fast as `x`
+/// (a constructed bracket in the shape #989's probe found on Titan's
+/// sweep, −0.01287 to +0.01014 over 58.55707 to 58.56994 K: its upper
+/// excess just over the solver's 0.01 K).
+#[test]
+fn a_closed_bracket_converges_whatever_its_upper_excess() {
+    let solver = Numerics::DEFAULT.solver;
+    let tolerance = Numerics::DEFAULT.condense_tolerance.0;
+    let (low, high) = (
+        Point {
+            x: 58.55707,
+            f: -0.01287,
+        },
+        Point {
+            x: 58.56994,
+            f: 0.01014,
+        },
+    );
+    let slope = (high.f - low.f) / (high.x - low.x);
+    let excess = |x: f64| low.f + slope * (x - low.x);
+    let root = regula_falsi(excess, low, high, tolerance, solver.iterations);
+    let over = excess(root.x);
+    assert!(over > solver.tolerance.0, "{root:?}: {over}");
+    assert!(bracket_settles(
+        root,
+        solver.iterations,
+        over,
+        solver.tolerance.0
+    ));
+    // A search that ran out of evaluations, its excess over the
+    // tolerance, did not settle.
+    let capped = Root {
+        x: high.x,
+        iterations: solver.iterations,
+    };
+    assert!(!bracket_settles(
+        capped,
+        solver.iterations,
+        high.f,
+        solver.tolerance.0
+    ));
 }

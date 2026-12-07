@@ -53,23 +53,24 @@ fn the_table_is_on_the_albedo_bands() {
     assert!((table.weights.iter().sum::<f64>() - 1.0).abs() < 1e-12);
 }
 
-/// The limits of the hemispheric-mean two-stream (the reference page,
-/// "The shortwave half", "In words"): a pure absorber transmits
-/// `e^{-D tau}` and reflects nothing; a pure scatterer (`omega` = 1,
+/// The limits of PIFM's two-stream (the reference page, "The shortwave
+/// half", "In words"; `γ₁ = 2 − 1.25 ω`, `γ₂ = 0.75 ω`, ecRad's
+/// `calc_two_stream_gammas_sw` at `g` = 0): a pure absorber transmits
+/// `e^{-2 tau}` and reflects nothing; a pure scatterer (`omega` = 1,
 /// `lambda` = 0 in Meador & Weaver 1980, eqs. 25 and 26) reflects
-/// `(D/2) tau / (1 + (D/2) tau)` and loses nothing. With both, some of
+/// `0.75 tau / (1 + 0.75 tau)` and loses nothing. With both, some of
 /// the light is lost, the solution is continuous as the absorption
 /// vanishes, and a thick layer neither overflows nor transmits.
 #[test]
 fn a_layer_absorbs_or_scatters_as_the_two_stream_limits_say() {
-    // Pure absorption: e^{-D tau}, nothing reflected.
+    // Pure absorption: e^{-2 tau}, nothing reflected.
     let (r, t) = layer(0.7, 0.0);
     assert!(r.abs() < 1e-15, "{r}");
-    assert!((t - (-DIFFUSIVITY * 0.7).exp()).abs() < 1e-12, "{t}");
-    // Pure scattering: (D/2) tau / (1 + (D/2) tau), and nothing lost.
+    assert!((t - (-2.0 * 0.7_f64).exp()).abs() < 1e-12, "{t}");
+    // Pure scattering: 0.75 tau / (1 + 0.75 tau), and nothing lost.
     for tau in [1e-6, 0.1, 3.0, 300.0] {
         let (r, t) = layer(0.0, tau);
-        let a = 0.5 * DIFFUSIVITY * tau;
+        let a = 0.75 * tau;
         assert!((r - a / (1.0 + a)).abs() < 1e-12, "{tau}: {r}");
         assert!((r + t - 1.0).abs() < 1e-12, "{tau}: {r} {t}");
     }
@@ -158,7 +159,6 @@ fn a_white_ground_under_a_conservative_air_reflects_everything() {
                 haze,
                 rayleigh_550: 0.5,
                 column: None,
-                mu0: INSOLATION_WEIGHTED_COS,
             },
             &bands,
         );
@@ -173,33 +173,34 @@ fn a_white_ground_under_a_conservative_air_reflects_everything() {
     }
 }
 
-/// The albedo is the planet's under diffuse light at the top, the
-/// set-up of a Bond albedo (`docs/science/radiative-transfer.md`, "The
-/// direct beam", the light at the top), while the beam lights the
-/// heating: over a black ground, a layer that only scatters, of vertical
-/// depth `tau`, reflects the diffuse two-stream limit `(D/2) tau / (1 +
-/// (D/2) tau)` (Meador & Weaver 1980, eqs. 25 and 26, `omega` = 1), and,
-/// under the beam, the beam's `R_dir` of the same layer.
+/// The albedo is lit by the sunlit hemisphere's beams, whose mean is a
+/// Bond albedo's diffuse light from every direction
+/// (`docs/science/radiative-transfer.md`, "The direct beam", the light at
+/// the top; Wiki study 59): over a black ground, a layer that only
+/// scatters reflects the weighted mean of its beam reflectances `R_dir`
+/// at [`HEMISPHERE_BEAMS`]' cosines, and, under one beam
+/// ([`Paths::through_beam`]), that beam's `R_dir`.
 #[test]
-fn the_albedo_is_lit_by_diffuse_light() {
+fn the_albedo_is_lit_by_the_hemispheres_beams() {
     for tau in [0.1, 1.0] {
-        let paths = Paths::through(
-            &Air {
-                haze: (0.0, 1.0),
-                rayleigh_550: tau,
-                column: None,
-                mu0: INSOLATION_WEIGHTED_COS,
-            },
-            &[(1.0, 1.0)],
-        );
-        let a = 0.5 * DIFFUSIVITY * tau;
-        let diffuse = paths.budget(0.0, 0.0);
-        assert!(
-            (diffuse.albedo - a / (1.0 + a)).abs() < 1e-12,
-            "{diffuse:?}"
-        );
-        assert!(diffuse.air.abs() < 1e-12, "{diffuse:?}");
-        let beam = paths.budget_under_beam(0.0, 0.0);
+        let air = Air {
+            haze: (0.0, 1.0),
+            rayleigh_550: tau,
+            column: None,
+        };
+        let hemisphere = Paths::through(&air, &[(1.0, 1.0)]).budget(0.0, 0.0);
+        let mean: f64 = HEMISPHERE_BEAMS
+            .iter()
+            .map(|&(mu0, w)| w * beam_layer(0.0, tau, mu0).ref_dir)
+            .sum();
+        assert!((hemisphere.albedo - mean).abs() < 1e-12, "{hemisphere:?}");
+        // A layer that only scatters is solved at ecRad's floor `k` =
+        // 1e-6 (`K_SQUARED_FLOOR`), not at `k` = 0: its beam fractions
+        // lose 2.7e-12 at tau = 0.1 and 2.8e-11 at tau = 1 (the user's
+        // choice of 1e-10, 2026-12-06).
+        assert!(hemisphere.air.abs() < 1e-10, "{hemisphere:?}");
+        let beam =
+            Paths::through_beam(&air, INSOLATION_WEIGHTED_COS, &[(1.0, 1.0)]).budget(0.0, 0.0);
         let layer = beam_layer(0.0, tau, INSOLATION_WEIGHTED_COS);
         assert!((beam.albedo - layer.ref_dir).abs() < 1e-12, "{beam:?}");
     }
@@ -241,7 +242,6 @@ fn the_albedo_is_continuous_as_the_clouds_leave_zero() {
             haze: (0.0, 1.0),
             rayleigh_550: rayleigh_depth_550(&air, STANDARD_GRAVITY.0),
             column: Some(&column),
-            mu0: INSOLATION_WEIGHTED_COS,
         },
         &star_bands(SOLAR_EFFECTIVE_TEMPERATURE.0, SOLAR_METALLICITY).bands,
     );
@@ -447,7 +447,6 @@ fn paths_do_not_depend_on_the_ground() {
                 haze: (0.0, 1.0),
                 rayleigh_550,
                 column: Some(&column),
-                mu0: INSOLATION_WEIGHTED_COS,
             },
             &bands,
         );
@@ -482,12 +481,13 @@ fn paths_do_not_depend_on_the_ground() {
 }
 
 /// The vertical scattering depth that, with `absorption` = `tau` − it,
-/// gives the beam layer `k μ₀ = target` at `μ₀` = 2/3: `k² = D² (1 − ω)`
-/// (Meador & Weaver 1980, eq. 18, with `γ₁ − γ₂ = D (1 − ω)` and
-/// `γ₁ + γ₂ = D`).
+/// gives the beam layer `k μ₀ = target` at `μ₀` = 2/3. Under PIFM's
+/// closure ([`pifm`]) `k² = 2 (1 − ω)(γ₁ + γ₂) = (1 − ω)(4 − ω)`
+/// (Meador & Weaver 1980, eq. 18), so `ω = (5 − √(9 + 4k²)) / 2`.
 fn depths_at_k_mu0(tau: f64, target: f64) -> (f64, f64) {
     let k = target / INSOLATION_WEIGHTED_COS;
-    let absorption = tau * (k / DIFFUSIVITY).powi(2);
+    let omega = (5.0 - (9.0 + 4.0 * k * k).sqrt()) / 2.0;
+    let absorption = tau * (1.0 - omega);
     (absorption, tau - absorption)
 }
 
@@ -543,6 +543,13 @@ fn the_beam_layer_is_continuous_at_its_singularity() {
     for tau in [0.05, 1.0, 20.0] {
         let (a_lo, s_lo) = depths_at_k_mu0(tau, 1.0 - 1e-6);
         let (a_hi, s_hi) = depths_at_k_mu0(tau, 1.0 + 1e-6);
+        // The depths reach the singularity under the closure the layer takes.
+        for (a, s, target) in [(a_lo, s_lo, 1.0 - 1e-6), (a_hi, s_hi, 1.0 + 1e-6)] {
+            let omega = s / (a + s);
+            let (g1, g2) = pifm(omega);
+            let k = (2.0 * (1.0 - omega) * (g1 + g2)).sqrt();
+            assert!((k * mu0 - target).abs() < 1e-9, "{tau}: {k}");
+        }
         let lo = beam_layer(a_lo, s_lo, mu0);
         let hi = beam_layer(a_hi, s_hi, mu0);
         for (x, y) in [
@@ -587,7 +594,8 @@ fn the_fast_beam_layer_is_the_beam_layer() {
     for a in [0.0, 1e-7, 1e-4, 3e-3, 0.02, 0.5, 4.0, 80.0] {
         for sc in [0.0, 1e-6, 1e-3, 0.05, 1.0, 20.0] {
             let exact = beam_layer(a, sc, mu0);
-            let fast = beam_layer_fast(a as f32, sc as f32, mu0 as f32);
+            let (a32, sc32) = (a as f32, sc as f32);
+            let fast = beam_layer_fast(a32, sc32, layer_fast(a32, sc32), mu0 as f32);
             for (x, y) in [
                 (fast.ref_diff, exact.ref_diff),
                 (fast.trans_diff, exact.trans_diff),
@@ -601,7 +609,7 @@ fn the_fast_beam_layer_is_the_beam_layer() {
     }
 }
 
-/// [`Paths::fluxes`] closes on [`Paths::budget_under_beam`], an identity
+/// [`Paths::fluxes`] closes on [`Paths::through_beam`]'s budget, an identity
 /// of the adding method (the same paths, the same layers, the same beam
 /// at the top): the light going up at the top is the albedo under the
 /// beam, and the net flux at the top less that at the ground is the light
@@ -629,12 +637,17 @@ fn the_fluxes_close_on_the_budget() {
             haze,
             rayleigh_550: rayleigh_depth_550(&gases, STANDARD_GRAVITY.0),
             column: Some(&column),
-            mu0: INSOLATION_WEIGHTED_COS,
         };
-        let paths = Paths::through(&air, &bands);
+        let paths = Paths::through_beam(&air, INSOLATION_WEIGHTED_COS, &bands);
         for cloud in [0.0, clouds] {
-            let budget = paths.budget_under_beam(EARTH_GROUND_ALBEDO, cloud);
-            let f = Paths::fluxes(&air, &bands, EARTH_GROUND_ALBEDO, cloud, TopLight::Beam);
+            let budget = paths.budget(EARTH_GROUND_ALBEDO, cloud);
+            let f = Paths::fluxes(
+                &air,
+                INSOLATION_WEIGHTED_COS,
+                &bands,
+                EARTH_GROUND_ALBEDO,
+                cloud,
+            );
             let top = f.pressure_bar.len() - 1;
             assert_eq!(f.pressure_bar[top], 0.0);
             assert_eq!(f.pressure_bar[0], column.levels[0].pressure_bar());
@@ -654,11 +667,12 @@ fn the_fluxes_close_on_the_budget() {
     }
 }
 
-/// Lit by diffuse light at the top, the fluxes close on [`Paths::budget`]
+/// The hemisphere's beams' fluxes, weighted, close on [`Paths::budget`]
 /// (the albedo is the light going up at the top, the air's share the
-/// difference of the net fluxes), with the same set-up as the beam's.
+/// difference of the net fluxes): the albedo and the heating are lit the
+/// same way.
 #[test]
-fn diffuse_fluxes_close_on_the_budget() {
+fn the_hemispheres_fluxes_close_on_the_budget() {
     let gases = PartialPressures {
         h2o: RELATIVE_HUMIDITY * vapour_saturation_bar(EARTH_SURFACE_K),
         ..EARTH_AIR
@@ -678,16 +692,19 @@ fn diffuse_fluxes_close_on_the_budget() {
             haze,
             rayleigh_550: rayleigh_depth_550(&gases, STANDARD_GRAVITY.0),
             column: Some(&column),
-            mu0: INSOLATION_WEIGHTED_COS,
         };
         let paths = Paths::through(&air, &bands);
         for cloud in [0.0, clouds] {
             let budget = paths.budget(EARTH_GROUND_ALBEDO, cloud);
-            let f = Paths::fluxes(&air, &bands, EARTH_GROUND_ALBEDO, cloud, TopLight::Diffuse);
-            let top = f.pressure_bar.len() - 1;
-            assert!((f.down[top] - 1.0).abs() < 1e-12, "{haze:?} {cloud}: {f:?}");
-            let net = |i: usize| f.down[i] - f.up[i];
-            let (albedo, air_share) = (f.up[top], net(top) - net(0));
+            let (mut albedo, mut air_share) = (0.0, 0.0);
+            for &(mu0, w) in &HEMISPHERE_BEAMS {
+                let f = Paths::fluxes(&air, mu0, &bands, EARTH_GROUND_ALBEDO, cloud);
+                let top = f.pressure_bar.len() - 1;
+                assert!((f.down[top] - 1.0).abs() < 1e-12, "{mu0}: {f:?}");
+                let net = |i: usize| f.down[i] - f.up[i];
+                albedo += w * f.up[top];
+                air_share += w * (net(top) - net(0));
+            }
             assert!(
                 (albedo - budget.albedo).abs() < 1e-6,
                 "{haze:?} {cloud}: {albedo} against {budget:?}"
@@ -709,11 +726,17 @@ fn an_airless_body_has_two_interfaces() {
         haze: (0.0, 1.0),
         rayleigh_550: 0.0,
         column: None,
-        mu0: INSOLATION_WEIGHTED_COS,
     };
     for cloud in [0.0, 0.3] {
-        let budget = Paths::through(&air, &bands).budget_under_beam(EARTH_GROUND_ALBEDO, cloud);
-        let f = Paths::fluxes(&air, &bands, EARTH_GROUND_ALBEDO, cloud, TopLight::Beam);
+        let budget = Paths::through_beam(&air, INSOLATION_WEIGHTED_COS, &bands)
+            .budget(EARTH_GROUND_ALBEDO, cloud);
+        let f = Paths::fluxes(
+            &air,
+            INSOLATION_WEIGHTED_COS,
+            &bands,
+            EARTH_GROUND_ALBEDO,
+            cloud,
+        );
         assert_eq!(f.pressure_bar.len(), 2, "{f:?}");
         assert_eq!((f.down.len(), f.up.len()), (2, 2), "{f:?}");
         assert!((f.up[1] - budget.albedo).abs() < 1e-12, "{f:?} {budget:?}");
@@ -947,9 +970,8 @@ fn ckdmip_heating(column: &Levels, layer: (usize, usize), band: usize) -> f64 {
             haze: (0.0, 1.0),
             rayleigh_550: NO_RAYLEIGH,
             column: Some(column),
-            mu0,
         };
-        let f = Paths::fluxes(&air, &lit, 0.0, 0.0, TopLight::Beam);
+        let f = Paths::fluxes(&air, mu0, &lit, 0.0, 0.0);
         let net = |p: f64| {
             let i = f
                 .pressure_bar

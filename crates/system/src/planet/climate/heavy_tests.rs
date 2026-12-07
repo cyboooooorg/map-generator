@@ -2081,6 +2081,19 @@ const COOL_FROZEN_COUNT: usize = 3;
 /// of it.
 const PLAIN_REFERENCE_TOLERANCE: Kelvin = Kelvin(0.001);
 
+/// The plain-step reference of `collapse_step_is_converged`: no rising
+/// cap, solved finer ([`PLAIN_REFERENCE_TOLERANCE`]).
+fn plain_reference() -> Numerics {
+    Numerics {
+        collapse_step: 0.0,
+        solver: Solver {
+            tolerance: PLAIN_REFERENCE_TOLERANCE,
+            ..Numerics::DEFAULT.solver
+        },
+        ..Numerics::DEFAULT
+    }
+}
+
 /// Earth at `au` round a star of `teff` with Titan's methane in its air
 /// (the methane Earth of #729 and #731).
 fn methane_earth_at(au: f64, teff: Kelvin) -> ClimateInputs {
@@ -2178,6 +2191,7 @@ fn collapse_step_is_converged() {
         teff.0
     );
     let mut frozen = Vec::new();
+    let mut skipped = 0;
     for i in 0..SCAN_STEPS {
         let au = cool_edge - SCAN_AU * i as f64;
         let inputs = methane_earth_at(au, teff);
@@ -2208,6 +2222,15 @@ fn collapse_step_is_converged() {
         let co2 = Bar((froze.0 * still_frozen.0).sqrt());
         let icy = frozen_at(&mut ClimateBody::new(&inputs, Numerics::DEFAULT), co2).unwrap();
         let settles = icy.converged && !icy.cycles && frozen_over(&icy);
+        // An icy start on the boundary between a collapsed and an intact
+        // frozen climate, both stable, reaches one or the other by the
+        // solver's path (#989: at 1.308653 AU the default step collapsed
+        // to 254.62 K and 23.78 bar, the plain reference kept its 29.96
+        // bar at 264.39 K, each a fixed point the other numerics return
+        // to): the step's convergence is not measured there, so such an
+        // orbit is skipped (the user's choice, 2026-12-06).
+        let reference = frozen_at(&mut ClimateBody::new(&inputs, plain_reference()), co2).unwrap();
+        let one_branch = (icy.air.co2 < co2.0) == (reference.air.co2 < co2.0);
         println!(
             "  {au:.4} AU: {:.4} K, cycles {}, bistable, icy start at {:.2} bar: {:.4} K, \
              cycles {}{}",
@@ -2216,22 +2239,42 @@ fn collapse_step_is_converged() {
             co2.0,
             icy.temperature.0,
             icy.cycles,
-            if settles { ", held" } else { "" }
+            match (settles, one_branch) {
+                (true, true) => ", held".to_owned(),
+                (true, false) => format!(
+                    ", held, but the plain reference {} ({:.4} K, {:.4} bar): on a basin boundary, skipped",
+                    if reference.air.co2 < co2.0 {
+                        "collapses"
+                    } else {
+                        "does not collapse"
+                    },
+                    reference.temperature.0,
+                    reference.air.co2
+                ),
+                _ => String::new(),
+            }
         );
+        skipped += usize::from(settles && !one_branch);
+        let settles = settles && one_branch;
         if settles {
-            frozen.push((au, co2, icy));
+            frozen.push((au, co2, icy, reference));
             if frozen.len() == COOL_FROZEN_COUNT {
                 break;
             }
         }
     }
+    // Skips alone must not leave the test with nothing checked.
+    assert!(
+        !frozen.is_empty() || skipped == 0,
+        "every frozen climate that settles was skipped on a basin boundary ({skipped})"
+    );
     if frozen.is_empty() {
         println!(
             "no frozen climate that settles within {:.3} AU inside the edge (feature absent)",
             SCAN_AU * SCAN_STEPS as f64
         );
     }
-    for (au, co2, a) in frozen {
+    for (au, co2, a, reference) in frozen {
         let inputs = methane_earth_at(au, teff);
         let frozen =
             |numerics: Numerics| frozen_at(&mut ClimateBody::new(&inputs, numerics), co2).unwrap();
@@ -2239,14 +2282,6 @@ fn collapse_step_is_converged() {
         // secant's zero, with no constant to halve: the plain step, which
         // finds every root, holds it, solved finer
         // ([`PLAIN_REFERENCE_TOLERANCE`]).
-        let plain = Numerics {
-            collapse_step: 0.0,
-            solver: Solver {
-                tolerance: PLAIN_REFERENCE_TOLERANCE,
-                ..Numerics::DEFAULT.solver
-            },
-            ..Numerics::DEFAULT
-        };
         // A tenth of the collapse's balance tolerance holds
         // `COLLAPSE_BALANCE_TOLERANCE` (#1023).
         let balance = Numerics {
@@ -2255,12 +2290,12 @@ fn collapse_step_is_converged() {
             ),
             ..Numerics::DEFAULT
         };
-        for (name, numerics) in [
-            ("half the step", half),
-            ("the plain step", plain),
-            ("a tenth of the balance tolerance", balance),
+        // The plain step's climate is the reference the scan solved.
+        for (name, b) in [
+            ("half the step", frozen(half)),
+            ("the plain step", reference),
+            ("a tenth of the balance tolerance", frozen(balance)),
         ] {
-            let b = frozen(numerics);
             println!(
                 "{} K, {au:.4} AU, {:.4} bar: {:.4} K against {:.4} K at {name}, CO2 {:.4} and \
                  {:.4} bar, cycles {} and {}",

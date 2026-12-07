@@ -193,8 +193,8 @@ Rayleigh scattering past it; the caller owns the `ColumnCache`) and
 `skin_temperature`; `radiation::clouds::cloud_cover`; `science::volatiles`: CO₂,
 methane, nitrogen and argon saturation. Shortwave: `albedo::shortwave_budget`
 (Bond albedo and absorbed light, for a star's temperature and metallicity,
-lit by diffuse light at the top, the set-up of a Bond albedo; the caller owns
-the `ShortwaveCache`), `starlight` (the star's spectrum, from
+lit by the sunlit hemisphere's four beams, the set-up of a Bond albedo; the
+caller owns the `ShortwaveCache`), `starlight` (the star's spectrum, from
 `data/stellar-spectra.tsv`), `shortwave` (`data/shortwave.bin`), `ozone`
 (`ozone_column`, an oxygen air's ozone under its star, and its cross-sections
 from `data/ozone.tsv`, in every layer of the shortwave column since #851),
