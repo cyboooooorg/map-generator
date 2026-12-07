@@ -49,7 +49,7 @@ pub(super) const HOT_ORBIT_AU: f64 = 0.4;
 /// 10 000 draws, several standard errors (about 0.004 for a tail share).
 const SAMPLING: f64 = 0.02;
 
-fn leaf<T: NodeValueOf>(trace: &mut Trace, code: &'static str, value: T) -> Traced<T> {
+pub(super) fn leaf<T: NodeValueOf>(trace: &mut Trace, code: &'static str, value: T) -> Traced<T> {
     trace
         .leaf(Code::of(code), value, Provenance::Input)
         .unwrap()

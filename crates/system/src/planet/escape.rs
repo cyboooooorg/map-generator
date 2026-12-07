@@ -15,7 +15,7 @@ use super::draws::Drawn;
 use super::enveloped::Body;
 use super::interior::{InteriorError, interior};
 use crate::Trial;
-use science::escape::{MIN_ENVELOPE, energy_limited_loss};
+use science::escape::{MIN_ENVELOPE, energy_limited_loss, runs_away};
 use science::units::{EarthMass, Fraction, Kilogram, Metre};
 use timeline::{Code, NodeId, Trace, Traced};
 
@@ -50,7 +50,13 @@ pub(crate) struct Escaped {
 ///   `M - f M`, and the body is rebuilt rocky;
 /// - a giant keeps `1 - Mz / M'`, from its drawn heavy mass `Mz` and the
 ///   kept mass `M'` (the same value, with its own cause), with the same
-///   floor, tested on that very fraction.
+///   floor, tested on that very fraction;
+/// - a giant the floor keeps but whose kept mass, at the radius before the
+///   loss, is puffier than [`RUNAWAY_DENSITY`](science::escape::RUNAWAY_DENSITY)
+///   under at least [`RUNAWAY_MIN_FLUX`](science::escape::RUNAWAY_MIN_FLUX)
+///   runs away ([`runs_away`], Thorngren et al. 2023): it is stripped to
+///   its heavy mass `Mz`, fraction 0, `planet.envelope.runaway` among the
+///   causes of both.
 ///
 /// The floor applies whatever the loss, as in legacy
 /// (`envelope_after_escape`): a drawn envelope under [`MIN_ENVELOPE`] is
@@ -89,7 +95,18 @@ pub(crate) fn escaped(
         Some(heavy) => 1.0 - heavy.value().0 / kept.0,
         None => (envelope.0 - loss) / (total.0 - loss),
     };
-    let stripped = left < MIN_ENVELOPE;
+    // A giant puffier than the runaway density once escaped loses its
+    // whole envelope (Thorngren et al. 2023), at the radius before the
+    // loss; tested only when the floor has not already dropped it.
+    let runaway = drawn.heavy_mass.is_some()
+        && loss > 0.0
+        && left >= MIN_ENVELOPE
+        && runs_away(
+            Kilogram(total.0 - loss),
+            Metre::from(*radius.value()),
+            trial.sources.total_flux(),
+        );
+    let stripped = left < MIN_ENVELOPE || runaway;
     if envelope.0 == 0.0 || (loss == 0.0 && !stripped) {
         return Ok(Escaped {
             trial: trial.clone(),
@@ -109,6 +126,16 @@ pub(crate) fn escaped(
     // The floor's cause: the mass, the drawn fraction and the loss if any.
     let mut floored: Vec<NodeId> = vec![mass.node(), f.node()];
     floored.extend(lost.map(|l| l.node()));
+    if runaway {
+        let mut from: Vec<NodeId> = vec![mass.node(), radius.node()];
+        from.extend(lost.map(|l| l.node()));
+        from.extend(trial.sources.iter().map(|s| s.flux.node()));
+        floored.push(
+            trace
+                .record(Code::of(codes::ENVELOPE_RUNAWAY), true, &from)?
+                .node(),
+        );
+    }
 
     let kept_mass = match lost {
         Some(lost) if !stripped => trace.record(

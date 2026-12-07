@@ -398,3 +398,45 @@ fn hd_56414_b_keeps_a_neptunes_envelope() {
         "{largest} R⊕ at {high} M⊕ against {measured} ± {sigma}"
     );
 }
+
+/// Source: the lowest density of Vissapragada et al. 2022's planets on the
+/// edge of the Neptune desert, which lose little mass, 0.172 g/cm³, as
+/// Thorngren, Lee & Lopez 2023 (arXiv:2211.11770v2, § 4) quote it: "all
+/// the planets they investigated have densities larger than the 0.1 g
+/// cm−3 boundary, ranging from 0.172 to 0.717 g cm−3".
+const STABLE_EDGE_DENSITY: f64 = 172.0;
+
+/// Definition: the radius of the planets of [`planet_of`], 10⁷ m, about a
+/// Neptune's.
+const PLANET_RADIUS: Metre = Metre(1.0e7);
+
+/// A planet of `density` kg/m³ and of radius [`PLANET_RADIUS`], its mass
+/// `ρ 4/3 π r³`.
+fn planet_of(density: f64) -> (Kilogram, Metre) {
+    let radius = PLANET_RADIUS;
+    let mass = Kilogram(density * 4.0 / 3.0 * std::f64::consts::PI * radius.0.powi(3));
+    (mass, radius)
+}
+
+/// Definition: a flux inside Thorngren et al. 2023's orbits (0.03 to
+/// 0.1 AU round the Sun: about 100 to 1 100 F⊕).
+const SHORT_PERIOD_FLUX: EarthFlux = EarthFlux(500.0);
+
+#[test]
+fn a_planet_puffier_than_a_tenth_of_a_gram_per_cubic_centimetre_runs_away() {
+    let (mass, radius) = planet_of(0.99 * RUNAWAY_DENSITY.0);
+    assert!(runs_away(mass, radius, SHORT_PERIOD_FLUX));
+    let (mass, radius) = planet_of(STABLE_EDGE_DENSITY);
+    assert!(!runs_away(mass, radius, SHORT_PERIOD_FLUX));
+}
+
+#[test]
+fn a_planet_beyond_the_papers_orbits_does_not_run_away() {
+    let (mass, radius) = planet_of(0.1 * RUNAWAY_DENSITY.0);
+    assert!(!runs_away(
+        mass,
+        radius,
+        EarthFlux(0.99 * RUNAWAY_MIN_FLUX.0)
+    ));
+    assert!(runs_away(mass, radius, RUNAWAY_MIN_FLUX));
+}
