@@ -247,15 +247,7 @@ mod tests {
 
     fn draw(seed: u64) -> (Star, Trace) {
         let mut trace = Trace::new();
-        let star = star(
-            None,
-            crate::star::CLASSES,
-            None,
-            None,
-            Seed::new(seed),
-            &mut trace,
-        )
-        .unwrap();
+        let star = star(None, CLASSES, None, None, Seed::new(seed), &mut trace).unwrap();
         (star, trace)
     }
 
@@ -347,7 +339,7 @@ mod tests {
         let mut trace = Trace::new();
         let star = star(
             Some(SolarMass(6.0)),
-            crate::star::CLASSES,
+            CLASSES,
             None,
             None,
             Seed::new(5),
@@ -381,7 +373,7 @@ mod tests {
         let nan_error = |host, metallicity, present| {
             star(
                 host,
-                crate::star::CLASSES,
+                CLASSES,
                 metallicity,
                 present,
                 Seed::new(1),
@@ -411,7 +403,7 @@ mod tests {
         let error = |host, metallicity, present| {
             star(
                 host,
-                crate::star::CLASSES,
+                CLASSES,
                 metallicity,
                 present,
                 Seed::new(1),
@@ -475,7 +467,7 @@ mod tests {
         let mut trace = Trace::new();
         let error = star(
             Some(SolarMass(9.0)),
-            crate::star::CLASSES,
+            CLASSES,
             None,
             None,
             Seed::new(1),
@@ -486,7 +478,7 @@ mod tests {
         assert!(matches!(error, SystemError::HostMassOutOfRange { .. }));
         let error = star(
             None,
-            crate::star::CLASSES,
+            CLASSES,
             Some(Dex(0.6)),
             None,
             Seed::new(1),

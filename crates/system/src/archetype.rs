@@ -86,7 +86,8 @@ pub struct ArchetypeComposition {
     /// in, when water is not set: `true` makes it a water world, its
     /// water drawn in the icy bounds and all at its surface; `false`
     /// keeps it dry, its water drawn in the dry bounds. Ignored beyond the
-    /// ice line, where every planet is icy.
+    /// ice line, where every planet is icy, and when `water_fraction` is
+    /// set, which already makes the planet dry.
     pub migrated: Option<bool>,
 }
 
