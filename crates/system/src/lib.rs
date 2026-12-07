@@ -141,4 +141,6 @@ use timeline::EngineVersion;
 /// 43: an asked `earth-like`, `mars-like` and `ocean-world` set the
 /// factors on their CO2, N2 and NH3 rules in place of the scatter, and
 /// `earth-like` and `ocean-world` keep their temperate state (#695).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(43);
+/// 44: an asked `earth-like` sets Earth's radiogenic abundance, 0 dex,
+/// in place of the draw (#695).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(44);

@@ -6,7 +6,7 @@ use super::enveloped::Body;
 use super::interior::InteriorError;
 use science::outgassing::{LID_SHARE, MOBILE_SHARE};
 use science::relief::volcanoes::{heat_flux, volcanic_intensity};
-use science::units::{Fraction, Metre, Watt};
+use science::units::{Fraction, Metre};
 use timeline::{Code, Heat, TectonicRegime, Trace, Traced};
 
 /// The volcanic intensity of the planet of body `body`, internal heat
@@ -35,10 +35,7 @@ pub(crate) fn volcanism(
     trace: &mut Trace,
 ) -> Result<Traced<Fraction>, InteriorError> {
     let radius = body.bulk().radius;
-    let flux = heat_flux(
-        Watt(heat.radiogenic.value().0 + heat.tidal.value().0 + heat.secular.value().0),
-        Metre::from(*radius.value()),
-    );
+    let flux = heat_flux(heat.total(), Metre::from(*radius.value()));
     let intensity = volcanic_intensity(flux);
     let scaled = match regime.value() {
         TectonicRegime::Stagnant => intensity.get() * LID_SHARE / MOBILE_SHARE,

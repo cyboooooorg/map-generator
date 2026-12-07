@@ -112,6 +112,14 @@ traced_fields!(Heat {
     secular
 });
 
+impl Heat {
+    /// The internal power, the sum of the three sources, in
+    /// that order (the bytes of every reader depend on it).
+    pub fn total(&self) -> Watt {
+        Watt(self.radiogenic.value().0 + self.tidal.value().0 + self.secular.value().0)
+    }
+}
+
 /// The water of the planet and what happened to it.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Water {

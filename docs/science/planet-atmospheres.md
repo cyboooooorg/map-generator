@@ -2150,7 +2150,7 @@ and shoreline are the model's); Mars as a departure, under its measured ⁴⁰Ar
 **In the chain.** `system::planet::air` outgasses the argon at step 1 of the
 air: `radiogenic_argon` of the interior's mantle mass (the mass the heat's
 potassium is in, a dry planet's mantle water included, as the heat takes it),
-the drawn radiogenic abundance (`10^dex`) and the trial's age, times
+the radiogenic abundance, drawn or asked (`10^dex`), and the trial's age, times
 `argon_degassed_share` (a lid for a stagnant or an episodic regime) and
 `released_under_ocean`, weighed by `column_pressure`; the shoreline keeps its
 share as of every gas, and no later step of the air changes it. Its node cites
