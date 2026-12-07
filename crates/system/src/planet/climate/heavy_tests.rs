@@ -2401,7 +2401,7 @@ fn the_reference_earth_lives_and_reaches_its_climate() {
     );
     // Read by volume, the settled air is Earth's dry air (#768).
     let p = super::weights(&second.atmosphere).partial_pressures();
-    let dry = p.n2 + p.co2 + p.ch4 + p.nh3 + p.so2 + p.o2 + p.ar;
+    let dry = p.total() - p.h2o;
     let read = [p.n2 / dry, p.o2 / dry, p.ar / dry];
     let gaps = [N2_O2_GAP, N2_O2_GAP, ARGON_GAP];
     for ((share, measured), gap) in read.into_iter().zip(EARTH_BY_VOLUME).zip(gaps) {
