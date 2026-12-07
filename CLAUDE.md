@@ -126,6 +126,15 @@ the budgets.
 - A pull request that changes what the engines produce pastes the output
   of `mise run test:heavy` (oracle report, censuses) in its description;
   the oracle is `the_legacy_oracle` (`crates/regression/tests/legacy_oracle.rs`).
+- Tier 3 has no time budget but a generation-time gate: the oracle times
+  each case's system draw and world on the thread's CPU clock
+  (`target/generation-time.csv`), and `mise run test:heavy` runs
+  `guardrails generation-time` against the committed
+  `crates/regression/data/generation-time.csv`. A case past the
+  reference by `GENERATION_TIME_MARGIN` (`mise.toml`, the user's to fix)
+  fails it, on the reference's machine only; unset, it only reports.
+  `mise run test:heavy:reference` rewrites the reference, by hand, and
+  the pull request says why the times moved.
 
 ## Branches and pull requests
 

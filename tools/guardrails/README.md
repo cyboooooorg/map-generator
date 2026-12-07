@@ -32,3 +32,17 @@ cargo run -q -p guardrails -- budget target/nextest/tier1/junit.xml 120 "tier 1"
 ```
 
 `mise run test:tier1` and `test:tier2` call it after their run.
+
+It also compares the oracle's generation times to a reference (#866):
+
+```bash
+cargo run -q -p guardrails -- generation-time target/generation-time.csv crates/regression/data/generation-time.csv 0.2
+```
+
+Both files start with `# machine: <name>; commit: <sha>`, then
+`archetype,seed,step,cpu_s,wall_s`. It prints each case whose CPU time is
+past `reference x (1 + margin)` and the cases on one side only, and exits
+1 on a slower case or an unreadable file. It exits 0, with a message,
+when the measure is absent, the reference is absent, or the machines
+differ; an empty margin only reports. `mise run test:heavy` calls it with
+`GENERATION_TIME_MARGIN`.

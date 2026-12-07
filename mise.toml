@@ -87,7 +87,24 @@ description = "Tier 3 (heavy: 15 km worlds, oracle, censuses), release build, no
 depends = ["oracle:legacy"]
 usage = 'arg "[nextest_args]..." var=#true'
 env.MAPGEN_LEGACY_BIN = "{{config_root}}/target/legacy-final/target/release/map-generator"
-run = "eval cargo nextest run --profile heavy --release --workspace --run-ignored only --no-tests pass ${usage_nextest_args:-}"
+# Generation-time gate (#866): the allowed relative excess of a case's CPU
+# time over crates/regression/data/generation-time.csv. Left unset, the
+# check only reports. Calibration: the user fixes it from the measured
+# noise of two oracle runs under load (design, section Margin).
+env.GENERATION_TIME_MARGIN = ""
+run = [
+  # A filtered run that skips the oracle must not be checked against a stale measure.
+  "rm -f target/generation-time.csv",
+  "eval cargo nextest run --profile heavy --release --workspace --run-ignored only --no-tests pass ${usage_nextest_args:-}",
+  "cargo run -q -p guardrails -- generation-time target/generation-time.csv crates/regression/data/generation-time.csv \"$GENERATION_TIME_MARGIN\"",
+]
+
+[tasks."test:heavy:reference"]
+description = "Copy the last oracle measure (target/generation-time.csv) to the committed reference; run it by hand on the reference machine"
+run = [
+  "mkdir -p crates/regression/data",
+  "cp target/generation-time.csv crates/regression/data/generation-time.csv",
+]
 
 [tasks."md:lint"]
 description = "Lint the Markdown written for the rewrite (globs in .markdownlint-cli2.jsonc)"

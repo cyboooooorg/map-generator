@@ -74,6 +74,16 @@ test:heavy` builds it once (`mise run oracle:legacy`, in
 `target/legacy-final`) and sets `MAPGEN_LEGACY_BIN`; the archetypes run on
 one thread each, about 11 minutes in all.
 
+The oracle also times each accepted case's system draw (`generate_with`)
+and world (`world::build`) on the generating thread's CPU clock, with the
+wall time next to it (#866; `src/oracle/timing.rs`, through the
+`cpu-time` crate since the workspace forbids `unsafe`). It prints the
+median and max CPU per archetype and writes `target/generation-time.csv`
+(machine and commit, then `archetype,seed,step,cpu_s,wall_s`). `mise run
+test:heavy` then runs `guardrails generation-time` against
+`data/generation-time.csv` (written by `mise run test:heavy:reference`,
+once #695 has merged); the margin is `GENERATION_TIME_MARGIN`.
+
 ## Ports
 
 None.
