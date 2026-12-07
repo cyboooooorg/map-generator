@@ -1,12 +1,10 @@
 // A mass of the generate form, said in the units a reader can feel: Earth
 // masses with, in parentheses, tonnes (scientific notation, localised) and,
 // from 30 Earth masses, Jupiter masses.
-import { formatUpTo } from './format';
+import { EARTH_PER_JUPITER, formatUpTo } from './format';
 
 /** One Earth mass in tonnes (5.972×10²⁴ kg). */
 export const TONNES_PER_EARTH = 5.972e21;
-/** One Jupiter mass in Earth masses. */
-export const EARTH_PER_JUPITER = 317.83;
 /** The mass from which Jupiter masses are given too, Earth masses. */
 export const JUPITER_FROM_EARTH = 30;
 

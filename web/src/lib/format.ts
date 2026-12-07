@@ -424,11 +424,17 @@ export function surfaceColour(biome: Pick<BiomeInfo, 'color' | 'surface_color'>)
 }
 
 /**
+ * One Jupiter mass in Earth masses: the ratio of the IAU 2015 nominal mass
+ * parameters, the generator's `EARTH_MASSES_PER_JUPITER_MASS`.
+ */
+export const EARTH_PER_JUPITER = 317.83;
+
+/**
  * A mass given in Earth masses, as the cards write it: Earth masses, lunar
  * masses below 0.01 and Jupiter masses from 30, two decimals at most.
  */
 export function formatMassEarth(earth: number): string {
-  if (earth >= 30) return withUnit(formatUpTo(earth / 317.8, 2), 'M♃');
+  if (earth >= 30) return withUnit(formatUpTo(earth / EARTH_PER_JUPITER, 2), 'M♃');
   if (earth < 0.01) return withUnit(formatUpTo(earth * 81.3, 2), t.card.lunarMasses);
   return withUnit(formatUpTo(earth, 2), 'M⊕');
 }
