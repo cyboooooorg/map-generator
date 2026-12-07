@@ -2333,21 +2333,22 @@ fn collapse_step_is_converged() {
 const LIVING_DRAW: f64 = 0.0;
 
 /// Source: Earth's dry air by volume, 78.08 % N₂, 20.95 % O₂ and 9340
-/// ppm of argon (NASA Earth fact sheet), as
-/// `science::radiation::gases`'s test of the same name reads it.
+/// ppm of argon (NASA Earth fact sheet), the values of the constant of
+/// the same name in `science::radiation::gases`'s tests.
 const EARTH_BY_VOLUME: [f64; 3] = [0.7808, 0.2095, 9340e-6];
 
 /// Definition: the relative tolerance on the N₂ and O₂ of
-/// [`EARTH_BY_VOLUME`], 1e-3: twice the fact sheet's own gap to the
-/// CIPM-2007 air that `science::life::O2_PER_N2` carries over (O₂
-/// 0.209 390 against 0.2095, 5.3e-4).
+/// [`EARTH_BY_VOLUME`], 1e-3: about twice the fact sheet's own gap to
+/// the CIPM-2007 air that `science::life::O2_PER_N2` carries over (O₂
+/// 0.209 390 against 0.2095, 5.2e-4; N₂'s is 6e-5), one bound for both.
 const N2_O2_GAP: f64 = 1e-3;
 
 /// Definition: the relative tolerance on the argon of
-/// [`EARTH_BY_VOLUME`], 0.031: the law's own excess, 1.649e18 mol of
-/// ⁴⁰Ar in the air against Marty 2012's 1.6e18
-/// (`docs/science/planet-atmospheres.md`, "The share degassed").
-const ARGON_GAP: f64 = 0.031;
+/// [`EARTH_BY_VOLUME`], 0.02: the chain's own argon excess by weight,
+/// +1.9 % on the measured 0.0127 bar (`earth_weighs_its_argon`,
+/// `docs/science/planet-atmospheres.md`, "Argon (study 29)"), rounded
+/// up; the share by volume carries it.
+const ARGON_GAP: f64 = 0.02;
 
 #[test]
 #[ignore = "heavy: the bistable Earth settled, then solved twice more on its oxygenated air, about 243 s at opt-level 0, 8.3 s in release"]
