@@ -11,7 +11,7 @@
 use super::bare::{Formed, Ground, formed};
 use super::classify::classify;
 use super::climate::Rotation;
-use super::climate::body::{annual_insolation, annual_tilt};
+use super::climate::body::{ZonalInputs, annual_insolation, annual_tilt};
 use super::climate::record::{Climate, WaterCycle, ZonalCauses, sea_share, zonal};
 use super::codes;
 use super::draws::{Drawn, LABELS, draw, uniform_draw};
@@ -28,7 +28,7 @@ use science::energy_balance::insolation::Seasons;
 use science::energy_balance::moisture::{
     AVAILABLE_SHARE, TRANSFER_VELOCITY, WaterInputs, hadley_edge, ocean_transport, water_cycle,
 };
-use science::energy_balance::seasonal::seasonal;
+use science::energy_balance::seasonal::{Profile, seasonal};
 use science::orbit::mean_flux_factor;
 use science::outgassing::column_mass;
 use science::units::{
@@ -355,38 +355,8 @@ fn zonal_of(
         return Ok(None);
     };
     let orbit = &placement.trial.orbit;
-    let e = *orbit.eccentricity.value();
     let tilt = annual_tilt(Radian::from(*spin.obliquity.value()));
-    // The circular flux of each star, W m-2 (`S0/4`): the mean flux the
-    // source carries without its eccentricity factor.
-    let fluxes: Vec<f64> = placement
-        .trial
-        .sources
-        .iter()
-        .map(|source| {
-            let circular = source.flux.value().0 / mean_flux_factor(e);
-            WattPerSquareMetre::from(EarthFlux(circular)).0 / 4.0
-        })
-        .collect();
-    let profile = seasonal(
-        &inputs.annual,
-        &annual_insolation(tilt),
-        &AnnualIce {
-            sheets: inputs.extent,
-            line: inputs.line,
-        },
-        &Seasons::new(tilt, e, Radian::from(*orbit.perihelion_longitude.value())),
-        &fluxes,
-        ground
-            .water
-            .ocean_share
-            .map_or(Fraction::new(0.0).expect("0 is a fraction"), |share| {
-                *share.value()
-            }),
-        inputs.columns,
-        inputs.mean,
-        Second::from(*orbit.period.value()),
-    );
+    let profile = seasonal_profile(placement, spin, &inputs, ground.water.ocean_share);
     let ocean = ground.water.ocean_share.map(|share| *share.value());
     let surface_pressure = *climate.atmosphere.surface_pressure.value();
     // No cycle without air over a water sea, nor where `water_cycle`
@@ -444,6 +414,48 @@ fn zonal_of(
         ocean_share: ground.water.ocean_share.map(|share| share.node()),
     };
     zonal(&inputs, profile, cycle, climate, &causes, trace).map(Some)
+}
+
+/// The seasonal solve of the zonal climate `inputs` on the orbit of
+/// `placement` at the published spin `spin`, over a sea of `ocean_share`
+/// (none without a sea): the profile [`zonal_of`] publishes and its water
+/// cycle reads.
+pub(super) fn seasonal_profile(
+    placement: &Placement,
+    spin: &Spin,
+    inputs: &ZonalInputs,
+    ocean_share: Option<Traced<Fraction>>,
+) -> Profile {
+    let orbit = &placement.trial.orbit;
+    let e = *orbit.eccentricity.value();
+    let tilt = annual_tilt(Radian::from(*spin.obliquity.value()));
+    // The circular flux of each star, W m-2 (`S0/4`): the mean flux the
+    // source carries without its eccentricity factor.
+    let fluxes: Vec<f64> = placement
+        .trial
+        .sources
+        .iter()
+        .map(|source| {
+            let circular = source.flux.value().0 / mean_flux_factor(e);
+            WattPerSquareMetre::from(EarthFlux(circular)).0 / 4.0
+        })
+        .collect();
+    seasonal(
+        &inputs.annual,
+        &annual_insolation(tilt),
+        &AnnualIce {
+            sheets: inputs.extent,
+            line: inputs.line,
+        },
+        &Seasons::new(tilt, e, Radian::from(*orbit.perihelion_longitude.value())),
+        &fluxes,
+        ocean_share.map_or(Fraction::new(0.0).expect("0 is a fraction"), |share| {
+            *share.value()
+        }),
+        inputs.columns,
+        inputs.mean,
+        Second::from(*orbit.period.value()),
+    )
 }
 
 /// Whether the water cycle runs: air over a water sea, liquid or frozen
