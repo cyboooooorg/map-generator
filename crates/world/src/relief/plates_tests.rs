@@ -334,5 +334,8 @@ fn the_relief_does_not_depend_on_the_thread_count() {
             .unwrap()
             .install(|| map.relief(&grid, EARTH_MEAN_RADIUS, STANDARD_GRAVITY))
     };
-    assert_eq!(on(1), on(4));
+    let one = on(1);
+    // Not vacuous: the searches found boundaries and raised relief.
+    assert!(one.height.iter().any(|&h| h != 0.0));
+    assert_eq!(one, on(4));
 }

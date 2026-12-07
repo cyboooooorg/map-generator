@@ -294,16 +294,18 @@ impl PlateMap {
             let mut arc = vec![0.0f64; n];
             let mut orogeny = vec![0.0f64; n];
             // The searches of all levels are independent: run them in
-            // parallel, collected in level order, then accumulate in order.
+            // parallel (a subduction's two sides too), collected in level
+            // order, then accumulate in order.
             // Up to 2 * levels fields of `n` cells are alive at once.
             let all_fields: Vec<[Option<Vec<f32>>; 2]> = (1..=levels)
                 .into_par_iter()
                 .map(|l| {
                     if SUBDUCTIONS.contains(&kind) {
-                        [
-                            distance(kind, Some(true), l),
-                            distance(kind, Some(false), l),
-                        ]
+                        let (over, under) = rayon::join(
+                            || distance(kind, Some(true), l),
+                            || distance(kind, Some(false), l),
+                        );
+                        [over, under]
                     } else {
                         [distance(kind, None, l), None]
                     }
