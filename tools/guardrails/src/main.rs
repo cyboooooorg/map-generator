@@ -1,7 +1,7 @@
 //! `guardrails budget <junit.xml> <seconds> <tier>`: fails when a test
 //! tier ran past its budget (CLAUDE.md, Tests).
 //! `guardrails generation-time <measured> <reference> <margin>`: fails when
-//! a case's CPU time passed its reference by the margin (#866).
+//! an archetype's summed CPU time passed its reference by the margin (#866).
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -26,13 +26,13 @@ enum Command {
         /// Tier name for the message, e.g. "tier 1".
         tier: String,
     },
-    /// Fail when a case's CPU time passed its reference by the margin.
+    /// Fail when an archetype's summed CPU time passed its reference by the margin.
     GenerationTime {
         /// The oracle's measure (target/generation-time.csv).
         measured: PathBuf,
         /// The committed reference.
         reference: PathBuf,
-        /// Allowed relative excess, e.g. 0.2; empty: report only.
+        /// Allowed relative excess, e.g. 0.25; empty: report only.
         margin: String,
     },
 }
@@ -92,17 +92,34 @@ fn generation_time(
         } => println!(
             "generation time: machine {measured:?} is not the reference's {reference:?}, not checked"
         ),
-        Outcome::Compared { slower, missing } => {
-            for ((archetype, seed, step), cpu, reference) in &slower {
+        Outcome::Compared {
+            archetypes,
+            slower,
+            cases,
+            missing,
+        } => {
+            for ((archetype, seed, step), cpu, reference) in &cases {
                 println!(
-                    "  {archetype} seed {seed} {step}: {cpu:.2} s CPU, reference {reference:.2} s"
+                    "  {archetype} seed {seed} {step}: {cpu:.2} s CPU, reference {reference:.2} s, ratio {:.3}",
+                    cpu / reference
                 );
             }
             for (archetype, seed, step) in &missing {
                 println!("  {archetype} seed {seed} {step}: on one side only");
             }
+            for (archetype, cpu, reference) in &archetypes {
+                println!(
+                    "  {archetype}: {cpu:.2} s CPU, reference {reference:.2} s, ratio {:.3}{}",
+                    cpu / reference,
+                    if slower.iter().any(|(a, ..)| a == archetype) {
+                        "  PAST THE MARGIN"
+                    } else {
+                        ""
+                    }
+                );
+            }
             println!(
-                "generation time: {} past the margin, {} missing{}",
+                "generation time: {} archetypes past the margin, {} cases on one side only{}",
                 slower.len(),
                 missing.len(),
                 if gated {

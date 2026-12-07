@@ -19,9 +19,14 @@ pub enum Outcome {
     /// The machines differ: nothing compared.
     Skipped { measured: String, reference: String },
     Compared {
-        /// Cases past the margin: case, measured and reference CPU seconds.
-        slower: Vec<(Case, f64, f64)>,
-        /// Cases present on one side only.
+        /// Every archetype: name, measured and reference CPU seconds summed
+        /// over the cases on both sides.
+        archetypes: Vec<(String, f64, f64)>,
+        /// The archetypes past the margin (a subset of `archetypes`).
+        slower: Vec<(String, f64, f64)>,
+        /// Every case on both sides: case, measured and reference CPU seconds.
+        cases: Vec<(Case, f64, f64)>,
+        /// Cases present on one side only: listed, never failing.
         missing: Vec<Case>,
     },
 }
@@ -60,8 +65,9 @@ pub fn parse(text: &str) -> Result<Measure, String> {
     Ok(Measure { machine, rows })
 }
 
-/// Compares `measured` to `reference`: a case fails past
-/// `reference_cpu * (1 + margin)`.
+/// Compares `measured` to `reference` per archetype: the CPU times of the
+/// cases on both sides are summed, and an archetype fails past
+/// `reference_sum * (1 + margin)`. A single case is too noisy under load.
 pub fn check(measured: &Measure, reference: &Measure, margin: f64) -> Outcome {
     if measured.machine != reference.machine {
         return Outcome::Skipped {
@@ -69,14 +75,17 @@ pub fn check(measured: &Measure, reference: &Measure, margin: f64) -> Outcome {
             reference: reference.machine.clone(),
         };
     }
-    let mut slower = Vec::new();
+    let mut cases = Vec::new();
     let mut missing = Vec::new();
+    let mut sums: BTreeMap<String, (f64, f64)> = BTreeMap::new();
     for (case, &(cpu, _)) in &measured.rows {
         match reference.rows.get(case) {
-            Some(&(reference_cpu, _)) if cpu > reference_cpu * (1.0 + margin) => {
-                slower.push((case.clone(), cpu, reference_cpu));
+            Some(&(reference_cpu, _)) => {
+                cases.push((case.clone(), cpu, reference_cpu));
+                let sum = sums.entry(case.0.clone()).or_default();
+                sum.0 += cpu;
+                sum.1 += reference_cpu;
             }
-            Some(_) => {}
             None => missing.push(case.clone()),
         }
     }
@@ -87,7 +96,18 @@ pub fn check(measured: &Measure, reference: &Measure, margin: f64) -> Outcome {
             .filter(|c| !measured.rows.contains_key(*c))
             .cloned(),
     );
-    Outcome::Compared { slower, missing }
+    let archetypes: Vec<_> = sums.into_iter().map(|(a, (m, r))| (a, m, r)).collect();
+    let slower = archetypes
+        .iter()
+        .filter(|(_, m, r)| *m > r * (1.0 + margin))
+        .cloned()
+        .collect();
+    Outcome::Compared {
+        archetypes,
+        slower,
+        cases,
+        missing,
+    }
 }
 
 #[cfg(test)]
@@ -117,40 +137,44 @@ mod tests {
         assert_eq!(m.rows.len(), 2);
     }
 
-    #[test]
-    fn within_the_margin_passes() {
-        let reference = measure("m", "earth-like,1,system,10,10\n");
-        let measured = measure("m", "earth-like,1,system,10.5,11\n");
-        assert_eq!(
-            check(&measured, &reference, 0.1),
+    fn compared(measured: &str, reference: &str) -> (Vec<(String, f64, f64)>, Vec<Case>) {
+        match check(&measure("m", measured), &measure("m", reference), 0.1) {
             Outcome::Compared {
-                slower: vec![],
-                missing: vec![]
-            }
-        );
+                slower, missing, ..
+            } => (slower, missing),
+            other => panic!("not compared: {other:?}"),
+        }
     }
 
     #[test]
-    fn past_the_margin_is_listed() {
-        let reference = measure("m", "earth-like,1,system,10,10\n");
-        let measured = measure("m", "earth-like,1,system,12,12\n");
-        assert_eq!(
-            check(&measured, &reference, 0.1),
-            Outcome::Compared {
-                slower: vec![(case("system"), 12.0, 10.0)],
-                missing: vec![]
-            }
+    fn a_case_past_the_margin_passes_when_the_archetype_sum_is_within() {
+        // +40 % on one case, 0 % on the sum.
+        let (slower, _) = compared(
+            "earth-like,1,system,14,14\nearth-like,1,world,26,26\n",
+            "earth-like,1,system,10,10\nearth-like,1,world,30,30\n",
         );
+        assert!(slower.is_empty());
     }
 
     #[test]
-    fn a_case_on_one_side_only_is_missing_not_slower() {
+    fn an_archetype_sum_past_the_margin_fails() {
+        let (slower, _) = compared(
+            "earth-like,1,system,12,12\nearth-like,1,world,33,33\nlava-world,1,world,5,5\n",
+            "earth-like,1,system,10,10\nearth-like,1,world,30,30\nlava-world,1,world,5,5\n",
+        );
+        assert_eq!(slower, vec![("earth-like".to_owned(), 45.0, 40.0)]);
+    }
+
+    #[test]
+    fn a_case_on_one_side_only_is_missing_and_in_neither_sum() {
         let reference = measure("m", "earth-like,1,system,10,10\n");
         let measured = measure("m", "earth-like,1,world,99,99\n");
         assert_eq!(
             check(&measured, &reference, 0.1),
             Outcome::Compared {
+                archetypes: vec![],
                 slower: vec![],
+                cases: vec![],
                 missing: vec![case("world"), case("system")]
             }
         );

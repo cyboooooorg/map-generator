@@ -19,9 +19,12 @@ and gates it.
   seed), for the system (`generate_with`) and for the world
   (`world::build`). Wall time is recorded next to it, because a parallel
   engine (#1073) would make the two diverge (Tratt 2022).
-- **Budget:** a relative margin per case over a committed reference.
-  The margin is a calibration, based on a measure of the noise under the
-  load of the other sessions, and fixed by the user.
+- **Budget:** a relative margin per archetype over a committed reference:
+  the CPU time summed over the archetype's cases (system plus world).
+  Per case was dropped: under load, the same case differed by up to +66 %
+  between runs. The margin is a calibration, based on a measure of the
+  noise under the load of the other sessions, and fixed by the user
+  (0.25, 2026-12-07).
 - **Gate:** tier 3, inside the legacy oracle, which already generates
   these 112 worlds: no generation is added.
 - **Machine:** the user's Apple M1 Pro. The reference names its machine;
@@ -35,8 +38,9 @@ and gates it.
 - `the_legacy_oracle` prints the CPU and wall time of each case's system
   and world, and writes them to a file under `target/`.
 - `guardrails generation-time <measured> <reference> <margin>` fails when
-  a case's CPU time exceeds its reference by more than the margin, on the
-  reference's machine only, and prints every case past it.
+  an archetype's summed CPU time exceeds its reference by more than the
+  margin, on the reference's machine only, and prints every case with its
+  ratio, so a failing archetype shows which case drifted.
 - `mise run test:heavy` runs that check after nextest, and a mise task
   writes a new reference from the last measure.
 
@@ -79,14 +83,20 @@ and gates it.
 - `mise run test:heavy:reference` copies the last measure there. It is
   run by hand on the reference machine, and its pull request says why the
   times moved.
+- The reference is taken by `mise run test:heavy:reference` after a
+  `test:heavy` run, in oracle conditions, not by an isolated harness:
+  thread CPU time grew 8 to 24 % per archetype under the oracle's
+  concurrency and the machine's load. Possible cause, unverified:
+  efficiency cores and shared caches.
 
 ### Gate
 
-- `guardrails::generation_time` parses both files and compares per
-  (archetype, seed, step).
-- A case fails when `cpu > reference × (1 + margin)`.
-- A case missing from either side is listed and does not fail: refusals
-  move with the engine.
+- `guardrails::generation_time` parses both files, sums the CPU time of
+  every case per archetype (system plus world), and prints the per-case
+  table with each ratio.
+- An archetype fails when `measured_sum > reference_sum × (1 + margin)`.
+- A case missing from either side is listed, counts in neither sum and
+  does not fail: refusals move with the engine.
 - A machine that differs from the reference's skips the gate with a
   message.
 - The margin is passed by `mise.toml`, like the tier budgets, with its
@@ -94,22 +104,23 @@ and gates it.
 - `test:heavy` deletes the previous measure before nextest, so a filtered
   run that skips the oracle is never checked against a stale file.
 
-### Margin (to measure before the reference)
+### Margin
 
-Measure the noise under load once: the oracle's own timings, two runs on
-the reference machine while the other sessions work. The concurrency of
-7 archetype threads and the legacy children may inflate a thread's CPU
-time, which the idle baseline did not see. The user sets the margin from
-that spread; the pull request states it under its own Calibration
-heading.
+Measured once under load: two oracle runs plus one idle baseline of 3
+repetitions, Apple M1 Pro, 2026-12-07 (#866 comments). Two loaded runs
+differed by 0.94 to 1.05 per archetype; per case by 0.78 to 1.20, and up
+to 1.66 against idle. The largest per-archetype ratio was 1.239
+(lava-world, oracle under load against an idle harness). The user chose
+0.25; the pull request states it under its own Calibration heading.
 
 ## Tests
 
 Tier 1, in `tools/guardrails`, on literal CSV strings:
 
 - parsing;
-- a case within the margin, one past it;
-- a missing case;
+- a case at +40 % with the archetype sum within the margin passes;
+- an archetype sum past the margin fails;
+- a case on one side only is excluded from both sums;
 - another machine skips;
 - a malformed file is an error.
 

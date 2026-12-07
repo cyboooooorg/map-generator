@@ -87,11 +87,16 @@ description = "Tier 3 (heavy: 15 km worlds, oracle, censuses), release build, no
 depends = ["oracle:legacy"]
 usage = 'arg "[nextest_args]..." var=#true'
 env.MAPGEN_LEGACY_BIN = "{{config_root}}/target/legacy-final/target/release/map-generator"
-# Generation-time gate (#866): the allowed relative excess of a case's CPU
-# time over crates/regression/data/generation-time.csv. Left unset, the
-# check only reports. Calibration: the user fixes it from the measured
-# noise of two oracle runs under load (design, section Margin).
-env.GENERATION_TIME_MARGIN = ""
+# Generation-time gate (#866): the allowed relative excess of an archetype's
+# summed CPU time over crates/regression/data/generation-time.csv. Left
+# unset, the check only reports. Calibration: per-archetype sum of CPU time
+# over the oracle's accepted cases. The largest ratio seen was 1.239
+# (lava-world, oracle under load against an idle harness). Two loaded oracle
+# runs differed by 0.94 to 1.05 per archetype; per case they differed by
+# 0.78 to 1.20, and up to 1.66 against idle. Measure: two oracle runs plus
+# one idle baseline of 3 repetitions, Apple M1 Pro, 2026-12-07 (#866
+# comments). The user chose 0.25.
+env.GENERATION_TIME_MARGIN = "0.25"
 run = [
   # A filtered run that skips the oracle must not be checked against a stale measure.
   "rm -f target/generation-time.csv",

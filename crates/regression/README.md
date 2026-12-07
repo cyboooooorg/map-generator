@@ -82,7 +82,9 @@ median and max CPU per archetype and writes `target/generation-time.csv`
 (machine and commit, then `archetype,seed,step,cpu_s,wall_s`). `mise run
 test:heavy` then runs `guardrails generation-time` against
 `data/generation-time.csv` (written by `mise run test:heavy:reference`,
-once #695 has merged); the margin is `GENERATION_TIME_MARGIN`.
+once #695 has merged, after a `test:heavy` run so that it is measured in
+oracle conditions); the gate is per archetype, on the CPU time summed
+over its cases, with the margin `GENERATION_TIME_MARGIN`.
 
 ## Ports
 
