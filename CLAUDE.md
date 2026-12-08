@@ -279,8 +279,8 @@ whole, nor paste it into the context. Follow the "Translating" section of
 `docs/science/README.md`, and fill entries through
 [`tools/science-po`](tools/science-po/README.md): `export` an article to
 JSON, have one agent per article fill it (sonnet), check its code blocks,
-interface labels and link texts, then `merge`, `check` and
-`mise run docs:check`. One pull request per batch of articles, `Refs #1109`.
+interface labels and link texts, then `merge` and `mise run docs:check`
+(which runs `check`). One pull request per batch of articles, `Refs #1109`.
 
 ## Context and token economy
 

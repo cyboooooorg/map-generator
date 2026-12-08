@@ -22,7 +22,6 @@ mise run docs:po
 python3 tools/science-po/po.py export lagrange-points.md lagrange-points.json
 # fill the values of lagrange-points.json with the French
 python3 tools/science-po/po.py merge lagrange-points.json
-python3 tools/science-po/po.py check
 mise run docs:check
 ```
 
@@ -37,7 +36,8 @@ mise run docs:check
   inside `« »`), outside code, math, link targets, URLs and `{#anchors}`.
   A value equal to its key (a reference, a code block) is left untouched.
 - `check` lists the translated entries whose typography is still off and
-  exits with 1 if there is any.
+  exits with 1 if there is any. `mise run docs:check` runs it, and so does
+  CI.
 - `test` runs the script's self-checks.
 
 Keep the JSON files out of the repository (the scratchpad or `target/`).

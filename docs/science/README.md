@@ -79,8 +79,8 @@ to `main`.
 - `mise run docs:build` builds the book into `target/book`, and its French
   translation into `target/book/fr`.
 - `mise run docs:check` is what the `docs` CI job runs: every figure up to
-  date, every page listed in `SUMMARY.md`, the book builds, its links
-  resolve.
+  date, every page listed in `SUMMARY.md`, the French typography right,
+  the book builds, its links resolve. It needs GNU gettext.
 - Figures are drawn by code, not by hand: `mise run docs:figures`
   regenerates `figures/*.svg` (see the
   [figures README](https://github.com/cyboooooorg/map-generator/blob/main/tools/figures/README.md)).
