@@ -146,14 +146,18 @@ fi
 '''
 
 [tasks."docs:po"]
-description = "Extract the science book's English text and merge it into docs/science/po/fr.po (needs gettext)"
+description = "Extract the science book's English text, figures' included, merge it into docs/science/po/fr.po and write the French figure variants (needs gettext)"
 depends = ["docs:i18n-tools"]
 run = '''
 set -eu
 export PATH="$PWD/target/docs-tools/bin:$PATH"
 MDBOOK_OUTPUT='{"xgettext": {"pot-file": "messages.pot", "granularity": 0}}' \
   mdbook build docs/science -d target/po
+# The text drawn in the hand-written SVGs joins the template (tools/science-po).
+python3 tools/science-po/po.py svg-pot target/po/svg.pot
+msgcat -o target/po/messages.pot target/po/messages.pot target/po/svg.pot
 msgmerge -q --update --backup=none docs/science/po/fr.po target/po/messages.pot
+python3 tools/science-po/po.py svg
 '''
 
 [tasks."docs:figures"]

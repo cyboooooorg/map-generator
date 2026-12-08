@@ -7,7 +7,10 @@ use science::constants::{GRAVITATIONAL_CONSTANT, JUPITER_MASS_PARAMETER};
 use science::giants::{JUPITER_RADIUS, giant};
 use science::units::{EarthFlux, EarthMass, Gyr, Kilogram, Metre};
 
-use crate::{FigureError, svg};
+use plotters::coord::ranged1d::ValueFormatter;
+use plotters::coord::types::RangedCoordf64;
+
+use crate::{FigureError, Lang, svg};
 
 /// Age of the models: that of the solar system, 4.5 Gyr.
 const AGE: Gyr = Gyr(4.5);
@@ -76,12 +79,7 @@ fn draw_error(e: impl std::fmt::Display) -> FigureError {
     FigureError::Draw(e.to_string())
 }
 
-/// A tick label without a spurious decimal: `0.1`, `1`, `10`.
-fn tick(value: &f64) -> String {
-    format!("{value}")
-}
-
-pub(crate) fn giant_radius_figure() -> Result<String, FigureError> {
+pub(crate) fn giant_radius_figure(lang: Lang) -> Result<String, FigureError> {
     let curves: Vec<Vec<(f64, f64)>> = CORES.iter().map(|&c| series(c)).collect();
     let x_range = 0.05..12.0;
     let (lo, hi) = curves
@@ -98,13 +96,21 @@ pub(crate) fn giant_radius_figure() -> Result<String, FigureError> {
             JUPITER_MASS,
             JUPITER_OBSERVED_RADIUS,
         ),
-        ("Saturn", SATURN_COLOR, SATURN_MASS, SATURN_OBSERVED_RADIUS),
+        (
+            lang.pick("Saturn", "Saturne"),
+            SATURN_COLOR,
+            SATURN_MASS,
+            SATURN_OBSERVED_RADIUS,
+        ),
     ];
     svg(600, 420, |area| {
         area.fill(&WHITE).map_err(draw_error)?;
         let mut chart = ChartBuilder::on(&area)
             .caption(
-                "Radius of giant planets at 4.5 Gyr, 5.2 au",
+                lang.pick(
+                    "Radius of giant planets at 4.5 Gyr, 5.2 au",
+                    "Rayon des planètes géantes à 4,5 Ga, 5,2 ua",
+                ),
                 ("sans-serif", 18),
             )
             .margin(12)
@@ -112,13 +118,16 @@ pub(crate) fn giant_radius_figure() -> Result<String, FigureError> {
             .y_label_area_size(62)
             .build_cartesian_2d(x_range.log_scale(), y_range)
             .map_err(draw_error)?;
+        // The y ticks keep plotters' own rounding; French only swaps the point.
+        let y_tick = |v: &f64| lang.number(<RangedCoordf64 as ValueFormatter<f64>>::format(v));
         chart
             .configure_mesh()
-            .x_desc("mass M / M_Jup")
-            .y_desc("radius at 1 bar R / R_Jup")
+            .x_desc(lang.pick("mass M / M_Jup", "masse M / M_Jup"))
+            .y_desc(lang.pick("radius at 1 bar R / R_Jup", "rayon à 1 bar R / R_Jup"))
             .x_labels(10)
             .y_labels(10)
-            .x_label_formatter(&tick)
+            .x_label_formatter(&|v| lang.tick(*v))
+            .y_label_formatter(&y_tick)
             .label_style(("sans-serif", 13))
             .axis_desc_style(("sans-serif", 14))
             .light_line_style(RGBColor(0xee, 0xee, 0xee))
@@ -129,7 +138,10 @@ pub(crate) fn giant_radius_figure() -> Result<String, FigureError> {
             chart
                 .draw_series(LineSeries::new(data.iter().copied(), color.stroke_width(2)))
                 .map_err(draw_error)?
-                .label(format!("core {core} M⊕"))
+                .label(match lang {
+                    Lang::En => format!("core {core} M⊕"),
+                    Lang::Fr => format!("noyau {} M⊕", lang.tick(*core)),
+                })
                 .legend(move |(x, y)| {
                     PathElement::new([(x, y), (x + 18, y)], color.stroke_width(2))
                 });
@@ -199,9 +211,15 @@ mod tests {
 
     #[test]
     fn the_figure_renders() {
-        let svg = giant_radius_figure().unwrap();
+        let svg = giant_radius_figure(Lang::En).unwrap();
         assert!(svg.contains("Jupiter"));
         assert!(svg.contains("Saturn"));
         assert!(!svg.contains("NaN"));
+        let fr = giant_radius_figure(Lang::Fr).unwrap();
+        assert!(
+            fr.contains("Saturne") && fr.contains("noyau"),
+            "French labels"
+        );
+        assert!(!fr.contains(">Saturn<") && !fr.contains("NaN"));
     }
 }

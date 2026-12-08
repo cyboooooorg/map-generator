@@ -20,15 +20,23 @@ Run every command from the repository root.
 ```bash
 mise run docs:po
 python3 tools/science-po/po.py export lagrange-points.md lagrange-points.json
-# fill the values of lagrange-points.json with the French
-python3 tools/science-po/po.py merge lagrange-points.json
+python3 tools/science-po/po.py export images/lagrange-points-jupiter.svg lagrange-figure.json
+# fill the values of both JSON files with the French
+python3 tools/science-po/po.py merge lagrange-points.json lagrange-figure.json
 mise run docs:check
 ```
+
+An article's figures are exported on their own: translate the text of
+each `images/*.svg` the article links along with the article, or its
+French page shows a figure in English (or one with only a few names in
+French).
 
 - `export <article.md> <out.json>` writes `{english: ""}` for each entry of
   the article that has no translation yet, or a fuzzy one (its English
   changed since): paragraphs, headings, list items, table cells, code
-  blocks. `README.md` is the book's introduction.
+  blocks. `README.md` is the book's introduction. Give a figure,
+  `images/<name>.svg`, instead of an article to export the text drawn in
+  it.
 - `merge <file.json>...` puts the non-empty values into `fr.po`, through a
   gettext compendium: they replace the empty and fuzzy entries, and other
   entries already translated are kept. It fixes the
@@ -36,10 +44,22 @@ mise run docs:check
   inside `« »`), outside code, math, link targets, URLs and `{#anchors}`.
   A value equal to its key (a reference, a code block) is left untouched.
   A key found in several files (a table cell shared by two articles) is
-  merged once, with the value of the first file that has it.
-- `check` lists the translated entries whose typography is still off and
-  exits with 1 if there is any. `mise run docs:check` runs it, and so does
-  CI.
+  merged once, with the value of the first file that has it. It ends by
+  running `svg`.
+- `svg` writes `docs/science/images/<name>.fr.svg` for each hand-written
+  SVG with at least one string translated (and not fuzzy): the English
+  file with the text of its `<title>`, `<desc>` and `<text>` replaced,
+  the rest byte for byte. It removes a variant left with no translation.
+  Then it points each image of a translated entry at its variant (in
+  `images/` or `figures/`) when one exists, and back at the English file
+  when none does. `mise run docs:po` runs it last.
+- `svg-pot <out.pot>` writes the strings of the hand-written SVGs as a
+  gettext template; `mise run docs:po` adds it to the book's before
+  merging, so they are entries of `fr.po`.
+- `check` lists the translated entries whose typography is still off,
+  every French variant missing, stale or left over, and every image still
+  pointing at the English file while a variant exists, and exits with 1 if
+  there is any. `mise run docs:check` runs it, and so does CI.
 - `test` runs the script's self-checks.
 
 Keep the JSON files out of the repository (the scratchpad or `target/`).
