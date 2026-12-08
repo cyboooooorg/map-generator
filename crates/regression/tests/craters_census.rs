@@ -276,7 +276,7 @@ const MOON_SPAN_KM: f64 = 19.9;
 /// Source: the Moon's span on cells of 15.2 km (means of 8 × 8 pixels of
 /// LOLA's `LDEM_16`, PDS), outside South Pole–Aitken (every pixel within
 /// 1200 km of 53°S 191°E, Garrick-Bethell & Zuber 2009, *Icarus* 204,
-/// 399), +9.69 to −5.58 km (Wiki study 69). The census draws 15 km
+/// 399), +9.69 to −5.58 km (Wiki study 70). The census draws 15 km
 /// cells, and the analogue cannot draw South Pole–Aitken, which holds
 /// the Moon's lowest point (its craters stop under 2048 km, study 67);
 /// the whole Moon spans 17.96 km on the same cells.
@@ -288,7 +288,7 @@ const MOON_SPAN_WITHOUT_SPA_KM: f64 = 15.27;
 const MERCURY_SPAN_KM: f64 = 9.85;
 
 /// Definition: how far the Moon analogue's median span may stray from
-/// [`MOON_SPAN_WITHOUT_SPA_KM`], as a share: the cap is fitted on it, the seeds scatter it.
+/// [`MOON_SPAN_WITHOUT_SPA_KM`], as a share: the seeds scatter it.
 const MOON_TOLERANCE: f64 = 0.15;
 
 /// Source: the Moon's mean radius, 1737.4 km (NASA Moon fact sheet).
@@ -321,7 +321,7 @@ const MERCURY_LIKE_MASS: std::ops::RangeInclusive<f64> = 0.05..=0.06;
 /// 19.9 km they put it 13 % under the Moon (#1127, Wiki study 66), then
 /// 29 % once the rock strength gave it the Moon's transition (#1147,
 /// study 68): that gap was South Pole–Aitken and the grid, now measured
-/// (study 69).
+/// (study 70).
 const SPAN_SEEDS: std::ops::RangeInclusive<u64> = 1..=32;
 
 /// The span of `w`'s relief with its craters, km.

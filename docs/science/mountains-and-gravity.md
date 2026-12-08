@@ -516,7 +516,7 @@ More choices and departures of the rewrite:
   and the Moon's 19.9 km (Smith et al. 2010), and a Moon analogue
   14.1 km, 7.5 % under the Moon on the same 15 km cells outside South
   Pole–Aitken, which it cannot draw (tier-3 oracle `craters_census.rs`,
-  #1051, #1117, #1147; Wiki studies 66 and 69).
+  #1051, #1117, #1147; Wiki studies 66 and 70).
 
 #### W2 hypsometry departures
 

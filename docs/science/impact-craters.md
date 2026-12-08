@@ -122,9 +122,13 @@ to 20 km by other counts (Silber et al. 2017, "approximately 20 km"). Earth
 rock (Dence 1972), about 3 km in both by the newer Impact Earth database
 (Osinski et al. 2022), 3 to 5 km for Melosh & Ivanov (1999); Mars (3.7 m/s²)
 at 7 to 8 km
-(Barnouin et al. 2012). Mercury breaks the rule: with the same gravity as
-Mars it turns complex at about 12 km. Barnouin et al. (2012) recall Pike's
-explanation: Mars's crust, richer in volatiles and sediments, is weaker.
+(Barnouin et al. 2012; 8.0 ± 0.5 km, Garvin & Frawley 1998, secondary). Pike (1980)
+gives the Moon's eleven changes of shape a mean of 17.5 km over about 10
+to 20 km. Mercury, at Mars's gravity, turns complex at about 11 km for
+Barnouin et al. (2012), who recall Pike's explanation that Mars's crust,
+richer in volatiles, is weaker, but "near 8 km" for Talpe (2012), with
+newer altimetry; faster impacts would also raise Mercury's (Silber et al.
+2017).
 
 How deep they are, on the Moon, for a diameter $D$ and a depth $d$ from the
 rim to the floor, both in km (Pike 1977, as given by Feoktistova & Ipatov
@@ -438,7 +442,8 @@ departs from legacy:
   crater as ice, see
   [the calibration](planet-interiors.md#classes)); wet rock without
   plates, without a runaway and with over 0.001 Earth oceans of water; dry
-  rock otherwise. The strengths are legacy's calibrations.
+  rock otherwise. The strengths are calibrations: ice's is legacy's, rock's
+  was refitted by #1147 (Wiki study 68).
 - **Sizes.** Only the craters of 4 cells or more: 60 km on the 15 km grid.
   The rest (and the air, which screens nothing that wide under a column
   less than 235 times Earth's) wait for detail at a finer grid.
@@ -683,7 +688,7 @@ more are flooded flat at a date of that window and darkened.
   chronology gives the Moon Head et al.'s 5,185 craters of 20 km or
   more, 3.99 Ga) spans 14.1 km (median of seeds 1–32), 7.5 % under the
   Moon on the same 15 km cells outside South Pole–Aitken, 15.27 km
-  ([Wiki study 69](https://github.com/cyboooooorg/map-generator/wiki/69-the-moons-span-at-the-census-grid),
+  ([Wiki study 70](https://github.com/cyboooooorg/map-generator/wiki/70-the-moons-span-at-the-census-grid),
   from LOLA's grid). The Moon's lowest point lies in South Pole–Aitken,
   its largest and oldest basin, 2400 km across (Garrick-Bethell & Zuber
   2009; Neumann et al. 2015), which the analogue cannot draw (its craters
@@ -1195,8 +1200,10 @@ more are flooded flat at a date of that window and darkened.
     1737.4 km, the chronology's reference body.
 40. Pike, R. J. 1980, "Geometric interpretation of lunar craters", USGS
     Professional Paper 1046-C (read): simple depths $0.196\,D^{1.010}$, rims
-    $0.036\,D$ and $0.236\,D^{0.399}$, the transition near 15 km. Read for
-    #634.
+    $0.036\,D$ and $0.236\,D^{0.399}$, the depth inflection near 15 km,
+    and eleven changes of shape "within a diameter range of 10 to 30 km
+    (average, 17.5 km)" (abstract), "about 10-20 km" (p. C31). Read for
+    #634 and #1147.
 41. Minton, D. A., Fassett, C. I., Hirabayashi, M., Howl, B. A. &
     Richardson, J. E. 2019, "The equilibrium size-frequency distribution of
     small craters reveals the effects of distal ejecta on lunar landscape
@@ -1295,7 +1302,7 @@ more are flooded flat at a date of that window and darkened.
   what the Moon analogue's crater census measures.
 - [68-the-crater-transition-at-low-gravity (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/68-the-crater-transition-at-low-gravity):
   the rock strength fitted on Earth's central transition.
-- [69-the-moons-span-at-the-census-grid (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/69-the-moons-span-at-the-census-grid):
+- [70-the-moons-span-at-the-census-grid (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/70-the-moons-span-at-the-census-grid):
   the Moon's span on 15 km cells, with and without South Pole–Aitken.
 - [Do all rocky planets have plate tectonics?](plate-tectonics.md): the
   other way a surface is renewed.

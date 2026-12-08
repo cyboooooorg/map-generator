@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: The science behind map-generator\n"
-"POT-Creation-Date: 2026-12-08T21:38:56+01:00\n"
+"POT-Creation-Date: 2026-12-08T21:44:52+01:00\n"
 "PO-Revision-Date: 2026-12-08T01:32:59+01:00\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -63817,6 +63817,7 @@ msgstr ""
 "une limite d’élasticité « de l’ordre de 30 bars » (3 MPa)."
 
 #: impact-craters.md
+#, fuzzy
 msgid ""
 "**Orders of magnitude.** The transition lies at about 15 km on the Moon "
 "(Melosh & Ivanov 1999; Pike 1980, the mean of three transition centres), 15 "
@@ -63824,10 +63825,13 @@ msgid ""
 "Earth (9.8 m/s²) turns complex at 2 km in sedimentary and 4 km in "
 "crystalline rock (Dence 1972), about 3 km in both by the newer Impact Earth "
 "database (Osinski et al. 2022), 3 to 5 km for Melosh & Ivanov (1999); Mars "
-"(3.7 m/s²) at 7 to 8 km (Barnouin et al. 2012). Mercury breaks the rule: "
-"with the same gravity as Mars it turns complex at about 12 km. Barnouin et "
-"al. (2012) recall Pike's explanation: Mars's crust, richer in volatiles and "
-"sediments, is weaker."
+"(3.7 m/s²) at 7 to 8 km (Barnouin et al. 2012; 8.0 ± 0.5 km, Garvin & "
+"Frawley 1998, secondary). Pike (1980) gives the Moon's eleven changes of "
+"shape a mean of 17.5 km over about 10 to 20 km. Mercury, at Mars's gravity, "
+"turns complex at about 11 km for Barnouin et al. (2012), who recall Pike's "
+"explanation that Mars's crust, richer in volatiles, is weaker, but \"near 8 "
+"km\" for Talpe (2012), with newer altimetry; faster impacts would also raise "
+"Mercury's (Silber et al. 2017)."
 msgstr ""
 "**Ordres de grandeur.** La transition se situe à environ 15 km sur la Lune "
 "(Melosh & Ivanov 1999 ; Pike 1980, la moyenne de trois centres de "
@@ -64528,6 +64532,7 @@ msgstr ""
 "selon sa part de la densité (une unité par planète aujourd’hui)."
 
 #: impact-craters.md
+#, fuzzy
 msgid ""
 "**The crust.** Ice under an ice lid (`Renewal::IceLid`: the ice world's "
 "crust, at least 5 % water and ices and 3 km of global layer of surface "
@@ -64535,7 +64540,8 @@ msgid ""
 "Earth ocean was 20 to 100 times too thin for a crust to crater as ice, see "
 "[the calibration](planet-interiors.md#classes)); wet rock without plates, "
 "without a runaway and with over 0.001 Earth oceans of water; dry rock "
-"otherwise. The strengths are legacy's calibrations."
+"otherwise. The strengths are calibrations: ice's is legacy's, rock's was "
+"refitted by #1147 (Wiki study 68)."
 msgstr ""
 "**La croûte.** De la glace sous un couvercle de glace (`Renewal::IceLid` : "
 "la croûte du monde de glace, au moins 5 % d’eau et de glaces et 3 km de "
@@ -65147,7 +65153,7 @@ msgid ""
 "which the lunar chronology gives the Moon Head et al.'s 5,185 craters of 20 "
 "km or more, 3.99 Ga) spans 14.1 km (median of seeds 1–32), 7.5 % under the "
 "Moon on the same 15 km cells outside South Pole–Aitken, 15.27 km ([Wiki "
-"study 69](https://github.com/cyboooooorg/map-generator/wiki/69-the-moons-"
+"study 70](https://github.com/cyboooooorg/map-generator/wiki/70-the-moons-"
 "span-at-the-census-grid), from LOLA's grid). The Moon's lowest point lies in "
 "South Pole–Aitken, its largest and oldest basin, 2400 km across (Garrick-"
 "Bethell & Zuber 2009; Neumann et al. 2015), which the analogue cannot draw "
@@ -66388,11 +66394,14 @@ msgstr ""
 "volumétrique, 1737,4 km, le corps de référence de la chronologie."
 
 #: impact-craters.md
+#, fuzzy
 msgid ""
 "Pike, R. J. 1980, \"Geometric interpretation of lunar craters\", USGS "
 "Professional Paper 1046-C (read): simple depths $0.196\\,D^{1.010}$, rims "
-"$0.036\\,D$ and $0.236\\,D^{0.399}$, the transition near 15 km. Read for "
-"\\#634."
+"$0.036\\,D$ and $0.236\\,D^{0.399}$, the depth inflection near 15 km, and "
+"eleven changes of shape \"within a diameter range of 10 to 30 km (average, "
+"17.5 km)\" (abstract), \"about 10-20 km\" (p. C31). Read for \\#634 and "
+"#1147."
 msgstr ""
 "Pike, R. J. 1980, \"Geometric interpretation of lunar craters\", USGS "
 "Professional Paper 1046-C (lu) : profondeurs simples $0.196\\,D^{1.010}$, "
@@ -66648,8 +66657,8 @@ msgstr ""
 #: impact-craters.md
 #, fuzzy
 msgid ""
-"[69-the-moons-span-at-the-census-grid (Wiki)](https://github.com/cyboooooorg/"
-"map-generator/wiki/69-the-moons-span-at-the-census-grid): the Moon's span on "
+"[70-the-moons-span-at-the-census-grid (Wiki)](https://github.com/cyboooooorg/"
+"map-generator/wiki/70-the-moons-span-at-the-census-grid): the Moon's span on "
 "15 km cells, with and without South Pole–Aitken."
 msgstr ""
 "[66-the-moon-analogue-span (Wiki)](https://github.com/cyboooooorg/map-"
@@ -69488,7 +69497,7 @@ msgid ""
 "Mercury's 9.85 km (Zuber et al. 2012) and the Moon's 19.9 km (Smith et al. "
 "2010), and a Moon analogue 14.1 km, 7.5 % under the Moon on the same 15 km "
 "cells outside South Pole–Aitken, which it cannot draw (tier-3 oracle "
-"`craters_census.rs`, \\#1051, #1117, #1147; Wiki studies 66 and 69)."
+"`craters_census.rs`, \\#1051, #1117, #1147; Wiki studies 66 and 70)."
 msgstr ""
 "**Les corps façonnés par les impacts** (sans atmosphère, sous un couvercle "
 "stagnant ou épisodique ; pas un caloduc) gardent, avant leurs cratères, au "
@@ -91311,17 +91320,17 @@ msgstr ""
 "surface"
 
 #: images/impact-craters-transition.svg
+#, fuzzy
 msgid ""
 "Log-log chart. Horizontal axis: surface gravity from 1 to 12 metres per "
 "second squared. Vertical axis: the crater diameter above which craters are "
-"complex, from 1 to 30 kilometres. Measured ranges: the Moon, 1.62 m/s², 15 "
-"to 20 km; Mercury, 3.70 m/s², about 10 to 14 km; Mars, 3.71 m/s², 6 to 8 km; "
-"Earth, 9.8 m/s², 3 to 5 km. Three lines show the app's rules. Planets take "
-"9.0 Y over rho g with the strength of their crust: dry rock, 12.5 MPa at 2.8 "
-"g/cm³, gives 10.9 km at Mercury's gravity and 4.0 km at Earth's; rock rich "
-"in volatiles, 1.5 times weaker, gives 7.2 km at Mars's. Moons keep the lunar "
-"law, 15 km times 1.62 divided by g. Mercury and Mars have the same gravity "
-"but different transitions."
+"complex, from 1 to 30 kilometres. Measured ranges: the Moon, 1.62 m/s², 10 "
+"to 20 km; Mercury, 3.70 m/s², about 8 to 14 km; Mars, 3.71 m/s², 6 to 8 km; "
+"Earth, 9.8 m/s², 3 to 5 km. Two lines show the app's rules. Planets take 9.0 "
+"Y over rho g with the strength of rock, dry or rich in volatiles: 9.2 MPa at "
+"2.8 g/cm³, fitted on Earth's 3 km, gives 8.0 km at Mercury's and Mars's "
+"gravity and 18.3 km at the Moon's. Moons keep the lunar law, 15 km times "
+"1.62 divided by g. Mercury's transition is measured at 8 to about 11 km."
 msgstr ""
 "Graphique log-log. Axe horizontal : gravité de surface de 1 à 12 mètres par "
 "seconde carrée. Axe vertical : diamètre de cratère au-delà duquel les "
@@ -91362,19 +91371,18 @@ msgid "moons: 15 km × 1.62 / g"
 msgstr "lunes : 15 km × 1,62 / g"
 
 #: images/impact-craters-transition.svg
-msgid "dry rock"
+#, fuzzy
+msgid "rock"
 msgstr "roche sèche"
 
 #: images/impact-craters-transition.svg
-msgid "wet rock"
-msgstr "roche humide"
-
-#: images/impact-craters-transition.svg
-msgid "15–20 km"
+#, fuzzy
+msgid "10–20 km"
 msgstr "15–20 km"
 
 #: images/impact-craters-transition.svg
-msgid "10–14 km"
+#, fuzzy
+msgid "8–14 km"
 msgstr "10–14 km"
 
 #: images/impact-craters-transition.svg
@@ -91386,12 +91394,13 @@ msgid "3–5 km"
 msgstr "3–5 km"
 
 #: images/impact-craters-transition.svg
-msgid "same gravity, 1.5 to 2 times the size:"
-msgstr "même gravité, 1,5 à 2 fois la taille :"
+msgid "Mercury: 8 km (Talpe 2012) to 10.9 km"
+msgstr ""
 
 #: images/impact-craters-transition.svg
-msgid "weaker, volatile-rich rock on Mars?"
-msgstr "roche plus faible, riche en volatils, sur Mars ?"
+#, fuzzy
+msgid "(Barnouin et al. 2012, faster impacts?)"
+msgstr "Bamber et al. 2018, cité"
 
 #: images/impact-craters-transition.svg
 msgid ""
@@ -91402,17 +91411,19 @@ msgstr ""
 "Plages, non barres d’erreur : estimations variables."
 
 #: images/impact-craters-transition.svg
+#, fuzzy
 msgid ""
-"Sources: Pike 1977, Silber et al. 2017 (Moon); Barnouin et al. 2012 "
-"(Mercury, Mars); Melosh & Ivanov 1999 (Earth); NASA fact sheets (g)."
+"Sources: Pike 1980 (Moon); Talpe 2012, Barnouin et al. 2012 (Mercury, Mars); "
+"Melosh & Ivanov 1999 (Earth); NASA fact sheets (g)."
 msgstr ""
 "Sources : Pike 1977, Silber et al. 2017 (Lune) ; Barnouin et al. 2012 "
 "(Mercure, Mars) ; Melosh & Ivanov 1999 (Terre) ; fiches NASA (g)."
 
 #: images/impact-craters-transition.svg
+#, fuzzy
 msgid ""
-"Planets' rule: O'Keefe & Ahrens 1993, with calibrated strengths (dry rock "
-"12.5 MPa, wet rock 1.5 times weaker, at 2.8 g/cm³)."
+"Planets' rule: O'Keefe & Ahrens 1993, with a calibrated strength (rock 9.2 "
+"MPa at 2.8 g/cm³, fitted on Earth's 3 km)."
 msgstr ""
 "Règle des planètes : O’Keefe & Ahrens 1993, résistances calibrées (roche "
 "sèche 12,5 MPa, roche humide 1,5 fois plus faible, à 2,8 g/cm³)."
@@ -92526,6 +92537,15 @@ msgid ""
 msgstr ""
 "Excentricités : fiche NASA de la Lune (0,0549) ; éléments moyens JPL des "
 "satellites planétaires (Io 0,004)."
+
+#~ msgid "wet rock"
+#~ msgstr "roche humide"
+
+#~ msgid "same gravity, 1.5 to 2 times the size:"
+#~ msgstr "même gravité, 1,5 à 2 fois la taille :"
+
+#~ msgid "weaker, volatile-rich rock on Mars?"
+#~ msgstr "roche plus faible, riche en volatils, sur Mars ?"
 
 #~ msgid ""
 #~ "**dry rock** (Mercury, Venus, and plate worlds like Earth, whose crust is "
