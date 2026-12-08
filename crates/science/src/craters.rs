@@ -91,22 +91,24 @@ pub const ROCK_DENSITY: f64 = 2800.0;
 /// Calibration: the effective strength of a dry rock crust, Pa, in
 /// [`STRENGTH_TRANSITION`]'s law. No published strength matches it
 /// (Melosh & Ivanov 1999 give an effective "few bars"): it is the
-/// strength that puts the measured transitions where they are, Earth's
-/// 9.8 m/s² at 4.1 km, at the top of its 2 to 4 km (Dence 1972; Osinski
-/// et al. 2022 about 3 km; 3 to 5 km for Melosh & Ivanov 1999), Mercury's 3.70 m/s² at 10.9 km within 10 to
-/// 12 km (Barnouin et al. 2012, *Icarus* 219, 414,
-/// doi:10.1016/j.icarus.2012.02.029). Earth's 3 km would take 9.2 MPa
-/// and put Mercury at 8.0 km. It leaves the Moon at 24.8 km, against
-/// its 15.
-pub const ROCK_STRENGTH: f64 = 12.5e6;
+/// strength that puts Earth's 9.8 m/s² at its central 3 km (2 to 4 km,
+/// Dence 1972; about 3 km, Osinski et al. 2022). It puts Mars's
+/// 3.71 m/s² at 8.0 km (8.0 ± 0.5 km, Garvin & Frawley 1998, *GRL* 25,
+/// 4405, secondary), Mercury's 3.70 m/s² at 8.0 km ("near 8 km", Talpe
+/// 2012, MIT thesis, abstract) and the Moon's 1.62 m/s² at 18.3 km
+/// (10 to 20 km, mean 17.5 km, Pike 1980, USGS Prof. Paper 1046-C).
+/// Barnouin et al. 2012's 10.9 km on Mercury (*Icarus* 219, 414) would
+/// take 12.5 MPa; faster impacts on Mercury move it up (Silber et al.
+/// 2017, *JGR Planets* 122, 800, abstract). Wiki study 68, #1147.
+pub const ROCK_STRENGTH: f64 = 9.2e6;
 
 /// Calibration: how much weaker a crust rich in volatiles is than dry
-/// rock. Barnouin et al. 2012 give Mercury's and Mars's transitions a
-/// factor of 1.5 (Garvin & Frawley 1998) to 2 apart at nearly the same
-/// gravity, Mars's crust being "richer in volatiles"; the low end puts
-/// Mars at 7.2 km, within its 7 to 8 km. The range is sourced, the
-/// choice of its low end and its use for every wet crust are not.
-pub const WET_ROCK_WEAKENING: f64 = 1.5;
+/// rock: none. Barnouin et al. 2012 set Mercury's and Mars's
+/// transitions a factor 1.5 to 2 apart at nearly the same gravity, Mars's
+/// crust being "richer in volatiles"; with Mercury at Talpe's 8 km
+/// ([`ROCK_STRENGTH`]) the two meet, and Mars at 8.0 km asks no
+/// weakening (Garvin & Frawley 1998). Wiki study 68, #1147.
+pub const WET_ROCK_WEAKENING: f64 = 1.0;
 
 /// Source: the density of ice Ih at 0 °C, 917 kg/m³ (CRC Handbook of
 /// Chemistry and Physics, 61st edition, 1981, F-1).

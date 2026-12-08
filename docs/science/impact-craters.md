@@ -315,13 +315,18 @@ depends only on the planet and the seed:
    it from O'Keefe & Ahrens's $9.0\,Y/(\rho g)$ with the strength and
    density of its crust, read from its model (`generation::crust_kind`):
    - **dry rock** (Mercury, Venus, and plate worlds like Earth, whose
-     crust is recycled): $Y$ = 12.5 MPa at 2.8 g/cm³, which gives Earth
-     4.0 km, Mercury 10.9 km and Venus 4.4 km (no transition is measured
-     on Venus: its air screens the craters under it);
+     crust is recycled): $Y$ = 9.2 MPa at 2.8 g/cm³, fitted on Earth's
+     central 3 km, which gives Mercury 8.0 km (Talpe 2012's "near 8 km";
+     Barnouin et al.'s 10.9 km lies higher, see below), Venus 3.3 km (no
+     transition is measured on Venus: its air screens the craters under
+     it) and a planet at the Moon's gravity 18.3 km, within Pike's (1980)
+     10 to 20 km for the Moon
+     ([Wiki study 68](https://github.com/cyboooooorg/map-generator/wiki/68-the-crater-transition-at-low-gravity));
    - **wet rock**, a crust rich in volatiles: no plates, no runaway and
-     over 0.001 Earth oceans of water kept (Mars, about 0.006), 1.5 times
-     weaker, the low end of Barnouin et al.'s factor between Mercury and
-     Mars: 7.2 km on Mars;
+     over 0.001 Earth oceans of water kept (Mars, about 0.006), as strong
+     as dry rock since #1147: Mars at 8.0 km, Garvin & Frawley's
+     8.0 ± 0.5 km (the 1.5 times weaker crust it had matched Barnouin et
+     al.'s gap between Mercury and Mars, which Talpe's Mercury closes);
    - **ice**, an ice world (at least 5 % water and ices, a global layer
      of at least 3 km of them at the surface, no liquid water, a surface
      under water's melting point; #1006): 0.37 MPa at 0.917 g/cm³,
@@ -330,7 +335,7 @@ depends only on the planet and the seed:
 
    The strengths are calibrations on those bodies, not measured
    strengths. A moon keeps the lunar law, a round one whose model gives
-   it a crust too (the rock strength would put the Moon at 24.8 km):
+   it a crust too (the rock strength would put the Moon at 18.3 km):
    `15 km × 1.62 / g`, times 0.15 when its bulk density is under
    2.5 g/cm³ (ice). Below the transition, a bowl $0.2\,D$ deep. Above it, Pike's
    complex depth law, written in transition diameters,
@@ -655,13 +660,18 @@ more are flooded flat at a date of that window and darkened.
 
 - **The crust's strength is calibrated, in three kinds.** O'Keefe &
   Ahrens's law is sourced, but its strengths are not: they are fitted so
-  that Earth, Mercury and Mars land in their measured ranges, and a crust
-  is dry rock, wet rock or ice, with nothing in between. One rock strength
-  cannot fit both Earth and the Moon: the planets' 12.5 MPa puts the Moon
-  at 24.8 km against its 15, so moons keep the lunar law until they get a
-  model (part 4). The impact speed, which Barnouin et al. (2012) name as a
-  second cause of the gap between Mercury and Mars, is folded into wet
-  rock's weakening. Icy simple craters keep rock's bowl (#311).
+  that Earth, Mercury, Mars and the Moon land in their measured ranges,
+  and a crust is dry rock, wet rock or ice, with nothing in between. Rock
+  is fitted on Earth's central 3 km (9.2 MPa, #1147): Mars, Talpe's
+  Mercury and the Moon then ask 8.8 to 9.2 MPa, and only Barnouin et
+  al.'s 10.9 km Mercury asks more (12.5 MPa, the strength before #1147,
+  which put the Moon at 24.8 km). Faster impacts move Mercury's
+  transition up (Silber et al. 2017), which the model leaves
+  out. Schenk et al. (2021, abstract) find the transitions scale with
+  gravity near $g^{-0.65}$, not $1/g$, perhaps through porosity; their
+  table was not read. Wet rock is as strong as dry rock, so the crust's
+  kind no longer moves the transition. Moons keep the lunar law until
+  they get a model (part 4). Icy simple craters keep rock's bowl (#311).
 - **Basin depths rest on one abstract.** Williams & Zuber's (1998) full
   text was not reachable: their fit is read as km, and its range and
   depth's definition are not read. It is applied past the 29 lunar
@@ -671,26 +681,29 @@ more are flooded flat at a date of that window and darkened.
   Mercury only: a Moon analogue (a `mercury-like` state at the Moon's
   gravity, radius and flux, its unit the age at which the lunar
   chronology gives the Moon Head et al.'s 5,185 craters of 20 km or
-  more, 3.99 Ga) spans 17.3 km against LOLA's 19.9 km, 13 % under it
-  (median of seeds 1–32; seeds 1–8 gave 18.2 km, then 16.8 km once one
-  world's seed changed with its planet's place, #1117, and seeds 1–16
-  16.6 km; 20.8 km while its basins were scaled with its 24.8 km
-  transition). The gap is not one value
-  ([Wiki study 66](https://github.com/cyboooooorg/map-generator/wiki/66-the-moon-analogue-span)):
-  the Moon's lowest point lies in South Pole–Aitken, its largest and
-  oldest basin, 2400 km across (Garrick-Bethell & Zuber 2009; Neumann et
-  al. 2015), which the analogue cannot draw (its craters stop under
-  2048 km, #1146); its extremes come instead from nested craters of 60 to
-  500 km, the complex ones made deeper than the Moon's by a planet's
-  24.8 km transition (#1147). `mercury-like` spans 13.5 km (seeds 1–32,
-  Mercury's core, #695, 3.62 to 3.82 m/s²; 12.7 km on seeds 1–8) since
+  more, 3.99 Ga) spans 14.1 km (median of seeds 1–32), 7.5 % under the
+  Moon on the same 15 km cells outside South Pole–Aitken, 15.27 km
+  ([Wiki study 69](https://github.com/cyboooooorg/map-generator/wiki/69-the-moons-span-at-the-census-grid),
+  from LOLA's grid). The Moon's lowest point lies in South Pole–Aitken,
+  its largest and oldest basin, 2400 km across (Garrick-Bethell & Zuber
+  2009; Neumann et al. 2015), which the analogue cannot draw (its craters
+  stop under 2048 km, #1146); on 15 km cells the whole Moon spans
+  17.96 km, and LOLA's own grid 19.9 km. Before #1147 the analogue's
+  24.8 km transition made its complex craters deeper than the Moon's,
+  and it spanned 17.3 km, 13 % under 19.9 km
+  ([Wiki study 66](https://github.com/cyboooooorg/map-generator/wiki/66-the-moon-analogue-span);
+  seeds 1–8 gave 18.2 km, then 16.8 km once one world's seed changed
+  with its planet's place, #1117; 20.8 km while its basins were scaled
+  with that transition). `mercury-like` spans 13.2 km (seeds 1–32,
+  Mercury's core, #695, 3.62 to 3.82 m/s²; 13.5 km before #1147, 12.7 km
+  on seeds 1–8) since
   its basins are the Moon's at their own diameter times Baker et al.'s
   share (#1051; on seeds 1–8 and drawn cores of 2.69 to 3.43 m/s²,
   13.6 km, 9.95 km with the earlier $(1.62/g)^{0.5}$ on
   transition-scaled basins, 14.9 km at its planet's whole age before its
   surface age was drawn, #982), above Mercury's 9.85 km (tier-3 oracle
-  `craters_census.rs`). At Mercury's gravity that is 37 % above
-  Mercury's span (29 % on seeds 1–8), more than the gap between
+  `craters_census.rs`). At Mercury's gravity that is 34 % above
+  Mercury's span (37 % before #1147, 29 % on seeds 1–8), more than the gap between
   Williams & Zuber's lunar basin depths and Baker et al.'s own lunar
   fit (4.56 against 3.60 km at 200 km, +27 %, see below); the model
   also lacks the smooth plains that fill Mercury's craters and basins
@@ -712,7 +725,7 @@ more are flooded flat at a date of that window and darkened.
   source checks. So is anchoring rock's basins on the Moon's measured
   15 km transition (`MOON_TRANSITION_KM`) scaled by $1.62/g$ below the
   Moon's gravity rather than on the body's own transition, which the
-  planets' rock strength puts at 24.8 km on the Moon. The fits are of the freshest basins, Mercury's in its
+  planets' rock strength puts at 18.3 km on the Moon. The fits are of the freshest basins, Mercury's in its
   northern hemisphere only, and their diameter range is shown only in a
   figure; the share is applied to every basin from the protobasins on,
   through the ring transition, with the basins' rims, peaks and rings in
@@ -1261,6 +1274,18 @@ more are flooded flat at a date of that window and darkened.
     [doi:10.1126/sciadv.1500852](https://doi.org/10.1126/sciadv.1500852)
     (read, through Wiki study 66): Table 1, basins of 200 km or more,
     South Pole–Aitken the largest and oldest at 2400 km.
+55. Talpe, M. J. 2012, *Updated crater morphometry and crater
+    morphology on the Moon and Mercury* (thesis, MIT),
+    [DSpace](https://dspace.mit.edu/entities/publication/b2131035-99d1-4d74-a470-c60b6d900e11)
+    (abstract read, through Wiki study 68): the Moon's transition "near
+    16 km", Mercury's "near 8 km, 2 km smaller than previously
+    determined".
+56. Schenk, P. et al. 2021, "Compositional control on impact crater
+    formation on mid-sized planetary bodies: Dawn at Ceres and Vesta,
+    Cassini at Saturn", *Icarus* 359, 114343,
+    [ADS](https://ui.adsabs.harvard.edu/abs/2021Icar..35914343S)
+    (abstract read, through Wiki study 68): transitions scale with
+    gravity "near -0.65 rather than -1".
 
 ## See also
 
@@ -1268,6 +1293,10 @@ more are flooded flat at a date of that window and darkened.
   the app's craters and time slider, sections 3, 5 and 6.
 - [66-the-moon-analogue-span (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/66-the-moon-analogue-span):
   what the Moon analogue's crater census measures.
+- [68-the-crater-transition-at-low-gravity (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/68-the-crater-transition-at-low-gravity):
+  the rock strength fitted on Earth's central transition.
+- [69-the-moons-span-at-the-census-grid (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/69-the-moons-span-at-the-census-grid):
+  the Moon's span on 15 km cells, with and without South Pole–Aitken.
 - [Do all rocky planets have plate tectonics?](plate-tectonics.md): the
   other way a surface is renewed.
 - [What decides whether a world has an atmosphere?](atmospheres.md): the air
