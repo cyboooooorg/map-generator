@@ -190,7 +190,9 @@ flowchart TD
    slot $n$, so adding a draw never shifts another.
 3. **A try.** Propose a mass and an axis (an asked `BelowRunaway`
    band's top is cut at the host's runaway limit divided by the mean
-   flux factor of the archetype's widest eccentricity, #1066), read the
+   flux factor of the archetype's widest eccentricity, #1066; a `Dry`
+   band's low end is also raised to the flux at the host's ice line,
+   #1065), read the
    group of a circular
    trial (the planet model before its climate: hot Jupiter, other giant,
    or every other class), draw the eccentricity from that group, then
@@ -271,7 +273,8 @@ In the trace, what was drawn or asked is a leaf and the rest is recorded
 from it: an asked insolation band's flux (`system.draw.insolation`) is the
 leaf its axis comes from, with the star's luminosity (for a
 `BelowRunaway` band the leaf's range depends on the host's effective
-temperature, which the leaf does not cite: a range bounds a draw, it is
+temperature, and for a `Dry` band on its ice line too, which the leaf
+does not cite: a range bounds a draw, it is
 not a cause); the class
 (`system.draw.class`) cites the planet chain's class node when the
 planet model classified the eccentric trial the draw keeps (#771), and
@@ -331,7 +334,8 @@ choices this draw makes where no source gives one:
 - Log-uniform shapes where a source gives only a range: an asked
   archetype's flux or period band (a `BelowRunaway` band cut at the
   host's runaway limit, `science::habitable::runaway_flux`, over the
-  mean flux factor of its widest eccentricity) and its mass range, and a hot
+  mean flux factor of its widest eccentricity; a `Dry` band also raised
+  to the flux at the host's ice line) and its mass range, and a hot
   Jupiter's period between the stellar surface and 10 d.
 
 ### Where it departs from the science

@@ -454,8 +454,8 @@ impl<C: Classify> Placer<'_, '_, C> {
     /// An asked archetype's band and mass: the flux (or period)
     /// log-uniform in its band, then the mass log-uniform in its range.
     /// `None` when a [`Band::BelowRunaway`] or [`Band::Dry`] is empty, its
-    /// host's limit below its low end (or its ice-line floor): the try is spent, and the asked slot ends with
-    /// `NoRoom` once its tries are.
+    /// host's limit below its low end (or its ice-line floor): the try is
+    /// spent, and the asked slot ends with `NoRoom` once its tries are.
     fn band(&self, placement: &ArchetypePlacement, rng: &mut ChaCha8Rng) -> Option<Proposed> {
         let state = &self.system.star.state;
         let host = *state.mass.value();
@@ -486,7 +486,8 @@ impl<C: Classify> Placer<'_, '_, C> {
                 insolation(rng, lo.0, cap)
             }
             Band::Dry(lo, hi) => {
-                // The flux at the ice line: a brighter flux keeps `a` inside it.
+                // The flux at the ice line: a brighter flux keeps `a` inside it
+                // (a draw exactly on the floor, odds 2^-53, lands on the line).
                 let floor =
                     lo.0.max(state.luminosity.value().0 / self.ice_line.value().0.powi(2));
                 let cap = hi.0.min(runaway_cap(placement));
@@ -871,6 +872,13 @@ mod band_tests {
         }
     }
 
+    /// The circular flux at the ice line of a `host` M☉ star.
+    fn ice_floor(host: f64) -> f64 {
+        with_placer(host, |placer, _| {
+            placer.system.star.state.luminosity.value().0 / placer.ice_line.value().0.powi(2)
+        })
+    }
+
     /// Runs `body` on a placer around a `host` M☉ star.
     fn with_placer<T>(host: f64, body: impl FnOnce(&Placer<'_, '_, Stand>, &mut Trace) -> T) -> T {
         let (star, light, ctx, mut trace) = parts(3, host, Family::SolarLike);
@@ -956,6 +964,7 @@ mod band_tests {
             let placement = placement(name);
             let (lo, hi) = capped(placement);
             assert!(limit(1.3) > hi.0 * widest(placement), "{name}");
+            assert!(ice_floor(1.3) < lo.0, "{name}: the ice line cuts the band");
             let plain = ArchetypePlacement {
                 band: Band::Insolation(lo, hi),
                 ..placement.clone()
@@ -979,6 +988,17 @@ mod band_tests {
             placer.asked(&id, above, "super-earth".to_owned(), &[], trace)
         });
         assert!(matches!(refused, Err(SystemError::NoRoom { archetype }) if archetype == id));
+        // A dry band whose ice-line floor lies above its top: refused too.
+        let beyond: &'static ArchetypePlacement = Box::leak(Box::new(ArchetypePlacement {
+            band: Band::Dry(EarthFlux(0.1), EarthFlux(0.2)),
+            ..placement("super-earth").clone()
+        }));
+        assert!(ice_floor(2.0) > 0.2);
+        assert!(draws(2.0, beyond).iter().all(Option::is_none));
+        let refused = with_placer(2.0, |placer, trace| {
+            placer.asked(&id, beyond, "super-earth".to_owned(), &[], trace)
+        });
+        assert!(matches!(refused, Err(SystemError::NoRoom { archetype }) if archetype == id));
     }
 
     /// Around a host bright for its mass the flux at the ice line
@@ -988,9 +1008,7 @@ mod band_tests {
     fn a_bright_host_raises_the_dry_band_to_its_ice_line() {
         let placement = placement("super-earth");
         let (lo, _) = capped(placement);
-        let floor = with_placer(2.0, |placer, _| {
-            placer.system.star.state.luminosity.value().0 / placer.ice_line.value().0.powi(2)
-        });
+        let floor = ice_floor(2.0);
         assert!(floor > lo.0, "the ice line {floor} lies inside the band");
         let fluxes: Vec<f64> = draws(2.0, placement)
             .into_iter()
