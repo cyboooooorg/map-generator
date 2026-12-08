@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 540" width="860" height="540" role="img" aria-labelledby="title desc" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title id="title">Comment une chaîne de montagnes crée une ombre pluviométrique</title>
+  <desc id="desc">Coupe d’une chaîne de montagnes de 3 kilomètres de haut, le vent dominant soufflant de la gauche. Une particule d’air quitte la mer à 20 degrés Celsius et 60 pour cent d’humidité relative. Forcée de monter le versant au vent, elle se refroidit au gradient sec, 9,8 degrés par kilomètre, et devient saturée à 1 kilomètre, à 10 degrés : un nuage se forme. Au-dessus, la particule se refroidit plus lentement, environ 5,4 degrés par kilomètre en moyenne, parce que la condensation libère de la chaleur, et la pluie tombe sur le versant au vent. À la crête, à 3 kilomètres, elle est à moins 0,6 degré et 40 pour cent de sa vapeur d’eau est tombée en pluie. Elle redescend ensuite le versant sous le vent en se réchauffant au gradient sec tout du long, et atteint le niveau de la mer à 28,7 degrés avec 21 pour cent d’humidité relative : le côté sous le vent est chaud, sec et dégagé.</desc>
+  <style>
+    .t { fill: #e6edf3; font-size: 13px; }
+    .s { fill: #9aa7b4; font-size: 11px; }
+    .h { fill: #e6edf3; font-size: 15px; font-weight: 600; }
+    .lead { stroke: #6b7886; stroke-width: 0.8; fill: none; }
+    .tick { stroke: #2a3544; stroke-width: 1; }
+  </style>
+  <rect width="860" height="540" fill="#0f1622"/>
+  <text class="h" x="20" y="30">Comment une chaîne de montagnes crée une ombre pluviométrique</text>
+  <text class="s" x="20" y="48">Une particule d’air idéalisée franchissant une chaîne de 3 km. Hauteurs à l’échelle ; distances au sol non.</text>
+  <line class="tick" x1="54" y1="420" x2="840" y2="420"/>
+  <text class="s" x="48" y="424" text-anchor="end">0 km</text>
+  <line class="tick" x1="54" y1="350" x2="840" y2="350"/>
+  <text class="s" x="48" y="354" text-anchor="end">1 km</text>
+  <line class="tick" x1="54" y1="280" x2="840" y2="280"/>
+  <text class="s" x="48" y="284" text-anchor="end">2 km</text>
+  <line class="tick" x1="54" y1="210" x2="840" y2="210"/>
+  <text class="s" x="48" y="214" text-anchor="end">3 km</text>
+  <line class="tick" x1="54" y1="140" x2="840" y2="140"/>
+  <text class="s" x="48" y="144" text-anchor="end">4 km</text>
+  <rect x="54" y="420" width="196" height="22" fill="#1d4f7a"/>
+  <polygon points="240,420 250,420 250,420.0 260,409.5 270,399.0 280,388.5 290,378.0 300,367.5 310,357.0 320,346.5 330,336.0 340,325.5 350,315.0 360,304.5 370,294.0 380,283.5 390,273.0 400,262.5 410,252.0 420,241.5 430,231.0 440,220.5 450,210.0 460,220.5 470,231.0 480,241.5 490,252.0 500,262.5 510,273.0 520,283.5 530,294.0 540,304.5 550,315.0 560,325.5 570,336.0 580,346.5 590,357.0 600,367.5 610,378.0 620,388.5 630,399.0 640,409.5 650,420.0 840,420 840,442 240,442" fill="#5b4a36"/>
+  <polyline points="250,420.0 260,409.5 270,399.0 280,388.5 290,378.0 300,367.5 310,357.0 320,346.5 330,336.0 340,325.5 350,315.0 360,304.5 370,294.0 380,283.5 390,273.0 400,262.5 410,252.0 420,241.5 430,231.0 440,220.5 450,210.0" fill="none" stroke="#4f9a4c" stroke-width="6"/>
+  <polyline points="450,210.0 460,220.5 470,231.0 480,241.5 490,252.0 500,262.5 510,273.0 520,283.5 530,294.0 540,304.5 550,315.0 560,325.5 570,336.0 580,346.5 590,357.0 600,367.5 610,378.0 620,388.5 630,399.0 640,409.5 650,420.0 660,420.0 670,420.0 680,420.0 690,420.0 700,420.0 710,420.0 720,420.0 730,420.0 740,420.0 750,420.0 760,420.0 770,420.0 780,420.0 790,420.0 800,420.0 810,420.0 820,420.0 830,420.0 840,420.0" fill="none" stroke="#8a6d45" stroke-width="6"/>
+  <line x1="190" y1="350" x2="317" y2="350" stroke="#c9d3dd" stroke-width="1" stroke-dasharray="4 3"/>
+  <line x1="306" y1="326.7" x2="298" y2="367.6" stroke="#6fb6ff" stroke-width="1.3"/>
+  <line x1="315" y1="318.0" x2="307" y2="358.1" stroke="#6fb6ff" stroke-width="1.3"/>
+  <line x1="324" y1="309.3" x2="316" y2="348.7" stroke="#6fb6ff" stroke-width="1.3"/>
+  <line x1="333" y1="300.6" x2="325" y2="339.2" stroke="#6fb6ff" stroke-width="1.3"/>
+  <line x1="342" y1="291.9" x2="334" y2="329.8" stroke="#6fb6ff" stroke-width="1.3"/>
+  <line x1="351" y1="283.3" x2="343" y2="320.4" stroke="#6fb6ff" stroke-width="1.3"/>
+  <line x1="360" y1="274.6" x2="352" y2="310.9" stroke="#6fb6ff" stroke-width="1.3"/>
+  <line x1="369" y1="265.9" x2="361" y2="301.4" stroke="#6fb6ff" stroke-width="1.3"/>
+  <line x1="378" y1="257.2" x2="370" y2="292.0" stroke="#6fb6ff" stroke-width="1.3"/>
+  <line x1="387" y1="248.5" x2="379" y2="282.5" stroke="#6fb6ff" stroke-width="1.3"/>
+  <line x1="396" y1="239.8" x2="388" y2="273.1" stroke="#6fb6ff" stroke-width="1.3"/>
+  <line x1="405" y1="231.1" x2="397" y2="263.6" stroke="#6fb6ff" stroke-width="1.3"/>
+  <line x1="414" y1="222.4" x2="406" y2="254.2" stroke="#6fb6ff" stroke-width="1.3"/>
+  <line x1="423" y1="213.7" x2="415" y2="244.8" stroke="#6fb6ff" stroke-width="1.3"/>
+  <line x1="432" y1="205.1" x2="424" y2="235.3" stroke="#6fb6ff" stroke-width="1.3"/>
+  <line x1="441" y1="196.4" x2="433" y2="225.8" stroke="#6fb6ff" stroke-width="1.3"/>
+  <ellipse cx="300" cy="311.5" rx="26" ry="13" fill="#c9d3dd" fill-opacity="0.8"/>
+  <ellipse cx="335" cy="280.0" rx="34" ry="16" fill="#c9d3dd" fill-opacity="0.8"/>
+  <ellipse cx="372" cy="241.5" rx="38" ry="18" fill="#c9d3dd" fill-opacity="0.8"/>
+  <ellipse cx="410" cy="203.0" rx="40" ry="19" fill="#c9d3dd" fill-opacity="0.8"/>
+  <ellipse cx="445" cy="171.5" rx="34" ry="16" fill="#c9d3dd" fill-opacity="0.8"/>
+  <ellipse cx="360" cy="206.5" rx="30" ry="14" fill="#c9d3dd" fill-opacity="0.8"/>
+  <polyline points="70,420.0 250,420.0 260,409.5 270,399.0 280,388.5 290,378.0 300,367.5 310,357.0 320,346.5 330,336.0 340,325.5 350,315.0 360,304.5 370,294.0 380,283.5 390,273.0 400,262.5 410,252.0 420,241.5 430,231.0 440,220.5 450,210.0 460,220.5 470,231.0 480,241.5 490,252.0 500,262.5 510,273.0 520,283.5 530,294.0 540,304.5 550,315.0 560,325.5 570,336.0 580,346.5 590,357.0 600,367.5 610,378.0 620,388.5 630,399.0 640,409.5 650,420.0 800,420.0" fill="none" stroke="#ffcc66" stroke-width="2" stroke-dasharray="6 4"/>
+  <polygon points="800,415 812,420 800,425" fill="#ffcc66"/>
+  <line x1="70" y1="92" x2="200" y2="92" stroke="#e6edf3" stroke-width="2"/>
+  <polygon points="200,86 212,92 200,98" fill="#e6edf3"/>
+  <text class="t" x="70" y="80">Vent dominant</text>
+  <circle cx="90.0" cy="420.0" r="4.5" fill="#ffcc66" stroke="#0f1622" stroke-width="1.5"/>
+  <circle cx="316.7" cy="350.0" r="4.5" fill="#ffcc66" stroke="#0f1622" stroke-width="1.5"/>
+  <circle cx="450.0" cy="210.0" r="4.5" fill="#ffcc66" stroke="#0f1622" stroke-width="1.5"/>
+  <circle cx="780.0" cy="420.0" r="4.5" fill="#ffcc66" stroke="#0f1622" stroke-width="1.5"/>
+  <text class="t" x="70" y="386">20 °C, humidité 60 %</text>
+  <text class="s" x="70" y="400">quitte la mer</text>
+  <path class="lead" d="M311 348 L180 322"/>
+  <text class="t" x="70" y="304">1 km : 10 °C, saturé :</text>
+  <text class="t" x="70" y="319">un nuage se forme</text>
+  <text class="s" x="190" y="364">base du nuage</text>
+  <text class="s" x="276" y="402.5" style="fill:#e6edf3">−9,8 °C/km (sec)</text>
+  <text class="s" x="70" y="238.0">−5,4 °C/km en moyenne (humide) :</text>
+  <text class="s" x="70" y="252.0">la vapeur qui se condense libère de la chaleur</text>
+  <text class="t" x="490" y="157.5">Crête, 3 km : −0,6 °C</text>
+  <text class="s" x="490" y="172.5">40 % de sa vapeur d’eau est tombée en pluie</text>
+  <path class="lead" d="M455 206 L486 154"/>
+  <text class="s" x="570" y="287.0">+9,8 °C/km sur toute la descente (sec) :</text>
+  <text class="s" x="570" y="301.0">air de foehn chaud, sec et clair</text>
+  <text class="t" x="680" y="386">28,7 °C, humidité 21 %</text>
+  <text class="s" x="680" y="400">8,7 °C de plus qu’au départ</text>
+  <text class="t" x="350" y="462" text-anchor="middle">Versant au vent : humide</text>
+  <text class="t" x="645" y="462" text-anchor="middle">Sous le vent : ombre pluviométrique</text>
+  <text class="s" x="20" y="512">Particule calculée pour cet article : gradient sec g/cₚ = 9,8 °C/km ; gradient humide par l’adiabatique saturée (glossaire NWS), toute l’eau</text>
+  <text class="s" x="20" y="527">condensée tombe en pluie (réellement, une part reste en nuage). Le réchauffement sous le vent a aussi d’autres causes (Elvidge &amp; Renfrew 2016).</text>
+</svg>
