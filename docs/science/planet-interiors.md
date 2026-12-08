@@ -706,9 +706,12 @@ giant, see "Giants that run away" in
   the one read at 20 $M_\oplus$ (same envelope, light and age) times
   $(M/20\,M_\oplus)^{-0.21}$, the mass exponent of their Eq. 3: the
   ratio of Eq. 3 at $M$ to Eq. 3 at 20 $M_\oplus$, so Eq. 3 anchored on
-  the tables, continuous at 20 $M_\oplus$. With the tables' own core it
-  gives GJ 436 b 4.24 $R_\oplus$ (4.22 measured), Kepler-4 b 4.03 (4.00),
-  HAT-P-11 b 4.77 (4.73) and K2-27 b 4.68 (4.48) (Wiki study 64, § 4).
+  the tables, continuous at 20 $M_\oplus$. With the tables' own core, at
+  the fluxes and ages of the NASA Exoplanet Archive, it gives GJ 436 b
+  4.24 $R_\oplus$ (4.22 measured), Kepler-4 b 4.04 (4.00) and HAT-P-11 b
+  4.81 (4.73), each within one sigma; K2-27 b (30.9 $M_\oplus$, 4.48) is
+  past the edge, the study's arithmetic gives it 4.68 (Wiki study 64,
+  § 4).
   Eq. 3 is fitted to their enhanced-opacity models, the tables are solar
   metallicity: between the tables' 13 and 20 $M_\oplus$ rows (5 to 20 %
   of gas) the thickness falls as $M^{-0.15}$ on average (−0.37 to
@@ -1872,7 +1875,8 @@ pull request add these:
   over 30 $M_\oplus$. From 20 to 30 $M_\oplus$ it reads the tables at 20
   $M_\oplus$ and scales the thickness by Eq. 3's $M^{-0.21}$, an
   extrapolation up to 1.5 times the tables' last row, checked against
-  four measured Neptunes only (Wiki study 64, § 4). No mini-Neptune
+  three measured Neptunes only (Wiki study 64, § 4; a fourth, K2-27 b,
+  is past 30 $M_\oplus$). No mini-Neptune
   table covers 12 to 28 $M_\oplus$ with 20 to 60 % gas (study, Sect. 4):
   the draw does not go there, and the model does not fill the gap with a
   fit. A giant the escape brings there is read in the giant tables of
