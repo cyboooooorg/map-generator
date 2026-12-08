@@ -1391,7 +1391,7 @@ msgid ""
 msgstr ""
 "![Luminosité et rayon des étoiles de la séquence principale en fonction de "
 "la masse, au début et au milieu de leur vie sur la séquence principale, avec "
-"le Soleil en (1, 1).](figures/main-sequence.svg)"
+"le Soleil en (1, 1).](figures/main-sequence.fr.svg)"
 
 #: star-types.md star-structure.md
 msgid ""

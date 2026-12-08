@@ -19,10 +19,67 @@ use plotters::style::{FontStyle, register_font};
 /// measured with this font on every machine, never with a system one.
 const FONT_BYTES: &[u8] = include_bytes!("../fonts/NotoSans-Regular.ttf");
 
-/// One figure: the file stem under `docs/science/figures/` and its drawing.
+/// One figure: the file stem under `docs/science/figures/` and its drawing
+/// in a language.
 pub struct Figure {
     pub name: &'static str,
-    pub render: fn() -> Result<String, FigureError>,
+    pub render: fn(Lang) -> Result<String, FigureError>,
+}
+
+/// The languages of the book: each figure is written as `<name>.svg` and
+/// `<name>.fr.svg`, the French one for the pages of `po/fr.po`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Lang {
+    En,
+    Fr,
+}
+
+impl Lang {
+    pub const ALL: [Lang; 2] = [Lang::En, Lang::Fr];
+
+    /// What goes between the figure's name and `.svg`.
+    pub fn suffix(self) -> &'static str {
+        match self {
+            Lang::En => "",
+            Lang::Fr => ".fr",
+        }
+    }
+
+    /// The label in this language.
+    pub(crate) fn pick(self, en: &'static str, fr: &'static str) -> &'static str {
+        match self {
+            Lang::En => en,
+            Lang::Fr => fr,
+        }
+    }
+
+    /// A tick label without a spurious decimal: `0.1`, `1`, `10000`; in
+    /// French `0,1` and `10 000` (U+202F from five digits, as in the text).
+    pub(crate) fn tick(self, value: f64) -> String {
+        self.number(format!("{value}"))
+    }
+
+    /// A number written the English way, in this language.
+    pub(crate) fn number(self, english: String) -> String {
+        if self == Lang::En {
+            return english;
+        }
+        let (int, frac) = english.split_once('.').unwrap_or((&english, ""));
+        let (sign, digits) = int.strip_prefix('-').map_or(("", int), |d| ("-", d));
+        let mut grouped = String::new();
+        for (i, c) in digits.chars().enumerate() {
+            if digits.len() >= 5 && i > 0 && (digits.len() - i) % 3 == 0 {
+                grouped.push('\u{202f}');
+            }
+            grouped.push(c);
+        }
+        let frac = if frac.is_empty() {
+            String::new()
+        } else {
+            format!(",{frac}")
+        };
+        format!("{sign}{grouped}{frac}")
+    }
 }
 
 /// What can go wrong while drawing or comparing a figure. It displays in
@@ -74,35 +131,49 @@ pub fn figures() -> Vec<Figure> {
     ]
 }
 
-/// The figures whose file under `dir` is missing or differs from a fresh
-/// drawing, in the order of [`figures`]. A missing `dir` makes all stale.
-pub fn stale(dir: &Path) -> Result<Vec<&'static str>, FigureError> {
+/// The file name of a figure in a language: `<name>.svg`, `<name>.fr.svg`.
+fn file_name(figure: &Figure, lang: Lang) -> String {
+    format!("{}{}.svg", figure.name, lang.suffix())
+}
+
+/// The figure files under `dir` that are missing or differ from a fresh
+/// drawing, in the order of [`figures`] then [`Lang::ALL`]. A missing
+/// `dir` makes all stale.
+pub fn stale(dir: &Path) -> Result<Vec<String>, FigureError> {
     stale_of(&figures(), dir)
 }
 
-fn stale_of(figures: &[Figure], dir: &Path) -> Result<Vec<&'static str>, FigureError> {
+fn stale_of(figures: &[Figure], dir: &Path) -> Result<Vec<String>, FigureError> {
     let mut stale = Vec::new();
     for figure in figures {
-        let fresh = (figure.render)()?;
-        let path = dir.join(format!("{}.svg", figure.name));
-        match std::fs::read_to_string(&path) {
-            Ok(on_disk) if on_disk == fresh => {}
-            Ok(_) => stale.push(figure.name),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => stale.push(figure.name),
-            Err(e) => return Err(FigureError::io(&path, &e)),
+        for lang in Lang::ALL {
+            let fresh = (figure.render)(lang)?;
+            let name = file_name(figure, lang);
+            let path = dir.join(&name);
+            match std::fs::read_to_string(&path) {
+                Ok(on_disk) if on_disk == fresh => {}
+                Ok(_) => stale.push(name),
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => stale.push(name),
+                Err(e) => return Err(FigureError::io(&path, &e)),
+            }
         }
     }
     Ok(stale)
 }
 
-/// Writes every figure as `<name>.svg` under `dir`, creating it.
-pub fn write(dir: &Path) -> Result<Vec<&'static str>, FigureError> {
+/// Writes every figure in every language under `dir`, creating it, and
+/// returns the file names written.
+pub fn write(dir: &Path) -> Result<Vec<String>, FigureError> {
     std::fs::create_dir_all(dir).map_err(|e| FigureError::io(dir, &e))?;
     let mut written = Vec::new();
     for figure in figures() {
-        let path = dir.join(format!("{}.svg", figure.name));
-        std::fs::write(&path, (figure.render)()?).map_err(|e| FigureError::io(&path, &e))?;
-        written.push(figure.name);
+        for lang in Lang::ALL {
+            let name = file_name(&figure, lang);
+            let path = dir.join(&name);
+            std::fs::write(&path, (figure.render)(lang)?)
+                .map_err(|e| FigureError::io(&path, &e))?;
+            written.push(name);
+        }
     }
     Ok(written)
 }
@@ -133,7 +204,7 @@ mod tests {
     use plotters::prelude::*;
 
     /// A test-only figure: one line and a text label.
-    fn sample() -> Result<String, FigureError> {
+    fn sample(_: Lang) -> Result<String, FigureError> {
         svg(200, 100, |area| {
             area.fill(&WHITE)
                 .map_err(|e| FigureError::Draw(e.to_string()))?;
@@ -153,7 +224,7 @@ mod tests {
     #[test]
     fn the_committed_font_measures_text() {
         use plotters::style::{FontTransform, IntoFont};
-        sample().unwrap();
+        sample(Lang::En).unwrap();
         let (width, height) = ("sans-serif", 14)
             .into_font()
             .transform(FontTransform::None)
@@ -168,7 +239,17 @@ mod tests {
 
     #[test]
     fn rendering_twice_gives_the_same_bytes() {
-        assert_eq!(sample().unwrap(), sample().unwrap());
+        assert_eq!(sample(Lang::En).unwrap(), sample(Lang::En).unwrap());
+    }
+
+    #[test]
+    fn french_ticks_take_a_decimal_comma_and_group_five_digits() {
+        assert_eq!(Lang::Fr.tick(0.1), "0,1");
+        assert_eq!(Lang::Fr.tick(1000.0), "1000");
+        assert_eq!(Lang::Fr.tick(10000.0), "10\u{202f}000");
+        assert_eq!(Lang::Fr.tick(-123456.5), "-123\u{202f}456,5");
+        assert_eq!(Lang::En.tick(10000.0), "10000");
+        assert_eq!(Lang::En.tick(0.1), "0.1");
     }
 
     fn only_figure() -> Vec<Figure> {
@@ -181,10 +262,11 @@ mod tests {
     #[test]
     fn a_missing_file_is_stale() {
         let dir = tempfile::tempdir().unwrap();
-        assert_eq!(stale_of(&only_figure(), dir.path()).unwrap(), ["sample"]);
+        let both = ["sample.svg", "sample.fr.svg"];
+        assert_eq!(stale_of(&only_figure(), dir.path()).unwrap(), both);
         assert_eq!(
             stale_of(&only_figure(), &dir.path().join("absent")).unwrap(),
-            ["sample"]
+            both
         );
     }
 
@@ -192,13 +274,18 @@ mod tests {
     fn a_changed_file_is_stale() {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(dir.path().join("sample.svg"), "<svg/>").unwrap();
-        assert_eq!(stale_of(&only_figure(), dir.path()).unwrap(), ["sample"]);
+        std::fs::write(dir.path().join("sample.fr.svg"), sample(Lang::Fr).unwrap()).unwrap();
+        assert_eq!(
+            stale_of(&only_figure(), dir.path()).unwrap(),
+            ["sample.svg"]
+        );
     }
 
     #[test]
     fn a_fresh_file_is_not_stale() {
         let dir = tempfile::tempdir().unwrap();
-        std::fs::write(dir.path().join("sample.svg"), sample().unwrap()).unwrap();
+        std::fs::write(dir.path().join("sample.svg"), sample(Lang::En).unwrap()).unwrap();
+        std::fs::write(dir.path().join("sample.fr.svg"), sample(Lang::Fr).unwrap()).unwrap();
         assert!(stale_of(&only_figure(), dir.path()).unwrap().is_empty());
     }
 

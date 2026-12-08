@@ -15,13 +15,24 @@ font.
 ## Usage
 
 ```bash
-mise run docs:figures                  # write docs/science/figures/*.svg
+mise run docs:figures                  # write docs/science/figures/*.svg and *.fr.svg
 mise run docs:figures -- --check       # compare only; exit 1 on a stale file
 cargo run -q -p figures -- --out DIR   # write somewhere else
 ```
 
-`--check` writes nothing: it prints each missing or stale figure by name
+`--check` writes nothing: it prints each missing or stale file by name
 and exits 1. `mise run docs:check` runs it first.
+
+## Languages
+
+Each figure is drawn twice: `<name>.svg` for the English book and
+`<name>.fr.svg` for the French one (`docs/science/po/fr.po` points the
+French pages at it, through `tools/science-po`). Its labels are written in
+both languages next to each other in the code, with `lang.pick("…", "…")`,
+and its tick labels go through `lang.tick`, which writes `0,1` and
+`10 000` (U+202F from five digits) in French. `--check` compares both
+files. The French follows the book's rules: decimal comma, `Ga`, `ua`,
+French names of bodies.
 
 ## Error codes
 
@@ -41,15 +52,18 @@ and exits 2.
 
 ## Adding a figure
 
-1. Write a function `fn my_figure() -> Result<String, FigureError>` that
-   draws through `svg(width, height, |area| …)`. Never build an
+1. Write a function `fn my_figure(lang: Lang) -> Result<String, FigureError>`
+   that draws through `svg(width, height, |area| …)`, every label through
+   `lang.pick` and every tick through `lang.tick`. Never build an
    `SVGBackend` directly: `svg` registers the font.
 2. Add one `Figure { name, render }` entry to `figures()` in `src/lib.rs`.
 3. Read laws only through the public API of `science`. A number that
    belongs to the figure itself (a reference body, say) is a `const`
    whose doc comment starts with `Source:`.
-4. Run `mise run docs:figures`, commit the SVG, and link it from its page
-   in `docs/science/` with `![…](figures/<name>.svg)`.
+4. Run `mise run docs:figures`, commit both SVGs, and link the English
+   one from its page in `docs/science/` with `![…](figures/<name>.svg)`;
+   once the page is translated, `tools/science-po` points the French one
+   at `<name>.fr.svg`.
 
 Never edit an SVG by hand: the next run overwrites it.
 
