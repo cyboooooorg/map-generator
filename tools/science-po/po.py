@@ -70,7 +70,7 @@ def run(*cmd, inp=None):
 
 # Left alone by the typography: code, math, link targets, HTML tags, {#anchors}, URLs.
 PROTECT = re.compile(
-    r"(```.*?```|`[^`]*`|\$\$.*?\$\$|\$[^$]*\$|\]\([^)]*\)|<[^>]+>|\{#[^}]*\}|https?://\S+)", re.S
+    r"(```.*?```|`[^`]*`|\$\$.*?\$\$|\$[^$]*\$|\]\([^)]*\)|<[A-Za-z/!][^>]*>|\{#[^}]*\}|https?://\S+)", re.S
 )
 
 
@@ -124,6 +124,8 @@ def fr_svg(svg, tr):
         nonlocal count
         key = html.unescape(m.group(3))
         fr = tr.get(key) if key else None
+        if fr:  # a heading's French ends with its {#anchor}, which a figure must not show
+            fr = re.sub(r"\s*\{#[^}]*\}$", "", fr)
         if not fr or fr == key:
             return m.group(0)
         count += 1
@@ -257,7 +259,10 @@ def test():
     assert typo("doi:10.1/x https://a.b/c'd") == "doi:10.1/x https://a.b/c'd"
     assert typo("«\u00a0a\u00a0» b\u00a0?") == "«\u00a0a\u00a0» b\u00a0?"
     assert typo("Titre {#it's}") == "Titre {#it's}"
-    po = 'msgid ""\nmsgstr "h"\n\nmsgid "a \\"b\\"\\n"\n"c"\nmsgstr "x"\n\n#, fuzzy\nmsgid "d"\nmsgstr ""\n'
+    # A bare < or > in figure text is not a tag (#1125); real tags stay protected.
+    assert typo("M < 0,5 : naine ; > 2") == "M < 0,5 : naine ; > 2"
+    assert typo("<span class='a:b'>l'x</span> <!-- c'd -->") == "<span class='a:b'>l’x</span> <!-- c'd -->"
+    po ='msgid ""\nmsgstr "h"\n\nmsgid "a \\"b\\"\\n"\n"c"\nmsgstr "x"\n\n#, fuzzy\nmsgid "d"\nmsgstr ""\n'
     assert parse(po) == [('a "b"\nc', "x"), ("d", "")]
     assert unquote(quote('a"\\\n\tb')[1:-1]) == 'a"\\\n\tb'
     sample = (
@@ -278,6 +283,8 @@ def test():
     assert '<title id="t">A &amp; B &lt;fr&gt;</title>' in out and out.count("Soleil") == 2
     assert fr_svg(sample, {}) == (sample, 0)
     assert fr_svg(sample, {"Sun": "Sun"})[1] == 0
+    # A label equal to a heading's English takes the French without its anchor (#1124).
+    assert "<text class=\"t\" x=\"1\">Soleil</text>" in fr_svg(sample, {"Sun": "Soleil {#sun}"})[0]
     head = 'msgid ""\nmsgstr "Content-Type: text/plain; charset=UTF-8\\n"\n\n'
     assert translations(head + 'msgid "a"\nmsgstr "b"\n\n#, fuzzy\nmsgid "c"\nmsgstr "d"\n\nmsgid "e"\nmsgstr ""\n') == {"a": "b"}
     have = {"images/a", "figures/b"}
