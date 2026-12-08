@@ -626,8 +626,8 @@ static HOST_CLASSES: [(&str, usize); 2] = [("super-earth", 3), ("hot-neptune", 4
 ///
 /// The census of #1134 (seeds 1-200 each, main 7b608681, engine 51) found
 /// four more archetypes ending another class: `lava-world` 48 times (47
-/// volcanic worlds under 1550 K of equilibrium, short of the lava's
-/// 1673 K), `ocean-world` 4 (3 frozen ice worlds, 1 steam world),
+/// volcanic worlds at 1000 to 1310 Earth fluxes, a surface short of the
+/// lava's 1673 K, and 1 rocky), `ocean-world` 4 (3 frozen ice worlds, 1 steam world),
 /// `venus-like` 1 (a mini-Neptune that kept its envelope) and
 /// `super-earth` 60 (28 ocean worlds, 19 rocky under 1.25 R⊕, 8 volcanic
 /// worlds, 5 runaway greenhouses). A super-Earth is a size, so its ocean

@@ -279,14 +279,16 @@ ending another class:
 
 | Archetype | Ended another class | Kept classes | `NoRoom` once kept |
 | --- | --- | --- | --- |
-| `lava-world` | 48: 47 volcanic worlds (equilibrium under 1550 K, short of the lava's 1673 K), 1 rocky | lava world | 0 |
+| `lava-world` | 48: 47 volcanic worlds (1000 to 1310 Earth fluxes, a surface short of the lava's 1673 K), 1 rocky | lava world | 0 |
 | `ocean-world` | 4: 3 frozen ice worlds, 1 steam world (seed 13) | ocean world | 0 |
 | `venus-like` | 1: a mini-Neptune that kept its envelope | runaway greenhouse | 0 |
 | `super-earth` | 60: 28 ocean worlds, 19 rocky (an iron-rich core under 1.25 R⊕), 8 volcanic worlds, 5 runaway greenhouses | super-Earth or ocean world | 1 (seed 26) |
 
 A super-Earth is a size: the surface classes come before the radius
 rule (see [the surface classes](planet-atmospheres.md#the-chain-and-the-surface-classes)),
-so half a percent of water is enough to make one an ocean world. Kept
+so a dry super-Earth whose surface water exceeds its basins' capacity,
+`3.7 (R/R⊕)² (g⊕/g)` Earth oceans (Cowan & Abbot 2014), is an ocean
+world. Kept
 as a super-Earth alone, 17 of its 200 seeds were refused, 13 of them
 ocean worlds; it keeps both. The other nine archetypes ended their own
 class on every seed and keep whatever class their planet reaches.

@@ -1026,7 +1026,8 @@ fn the_steps_see_the_right_orbits() {
 
 /// The stand-in, except that an asked planet's group reads `class` and
 /// its full read ends `wrong` on its first `stripped` reads, as an envelope
-/// stripped by the escape does (#1111).
+/// stripped by the escape does (#1111) or a surface that ends another
+/// class (#1134).
 struct Stripped<'a> {
     class: PlanetClass,
     wrong: PlanetClass,
@@ -1087,7 +1088,10 @@ fn an_asked_hot_neptune_spends_the_tries_that_end_another_class() {
     let class = asked_class("hot-neptune", Stripped::hot_neptune(3, &reads));
     assert_eq!(class, PlanetClass::HotNeptune);
     assert!(reads.get() > 3, "the stripped reads were spent");
-    // An archetype without kept classes keeps the class its planet ends.
+}
+
+#[test]
+fn an_archetype_without_kept_classes_keeps_the_class_its_planet_ends() {
     let reads = Cell::new(0);
     let class = asked_class("earth-like", Stripped::hot_neptune(1, &reads));
     assert_eq!(class, PlanetClass::LavaWorld);
@@ -1096,7 +1100,8 @@ fn an_asked_hot_neptune_spends_the_tries_that_end_another_class() {
 
 /// Each archetype of #1134 spends a try that ends outside its classes,
 /// and keeps the first that ends inside them; `super-earth` keeps an
-/// ocean world as well as a super-Earth.
+/// ocean world as well as a super-Earth. The wrong classes are the ones
+/// the census of #1134 found (`archetype::KEPT_CLASSES`).
 #[test]
 fn the_kept_archetypes_spend_the_tries_that_end_another_class() {
     use PlanetClass::*;
@@ -1128,15 +1133,34 @@ fn the_kept_archetypes_spend_the_tries_that_end_another_class() {
 }
 
 #[test]
-fn an_asked_hot_neptune_always_stripped_is_refused_with_no_room() {
-    let reads = Cell::new(0);
-    let classify = Stripped::hot_neptune(u32::MAX, &reads);
-    let inputs = asking(1, &[("hot-neptune", 1)]);
-    let error = draw_system(&inputs, &mut Trace::new(), classify).unwrap_err();
-    assert_eq!(
-        error,
-        SystemError::NoRoom {
-            archetype: id("hot-neptune")
-        }
-    );
+fn an_archetype_always_ending_another_class_is_refused_with_no_room() {
+    for (name, class, wrong) in [
+        (
+            "hot-neptune",
+            PlanetClass::HotNeptune,
+            PlanetClass::LavaWorld,
+        ),
+        (
+            "super-earth",
+            PlanetClass::SuperEarth,
+            PlanetClass::VolcanicWorld,
+        ),
+    ] {
+        let reads = Cell::new(0);
+        let classify = Stripped {
+            class,
+            wrong,
+            stripped: u32::MAX,
+            reads: &reads,
+        };
+        let inputs = asking(1, &[(name, 1)]);
+        let error = draw_system(&inputs, &mut Trace::new(), classify).unwrap_err();
+        assert_eq!(
+            error,
+            SystemError::NoRoom {
+                archetype: id(name)
+            },
+            "{name}"
+        );
+    }
 }

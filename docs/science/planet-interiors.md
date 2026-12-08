@@ -219,12 +219,17 @@ worlds and 13 of 16 asked super-Earths without a surface. The ocean
 world is a water world (`migrated` an input `true`): its water is drawn
 in the icy bounds above, 0.1 to 0.67, and lies at its surface, where
 legacy pinned 300 to 2000 Earth oceans without a source. On seeds 1 to
-16 it gives 15 ocean worlds and 1 steam world (engine 47): seed 13, a
+16 it gave 15 ocean worlds and 1 steam world (engine 47): seed 13, a
 light planet (5.7 m/s²) that boils through its own climate at 0.976 of
-its host's runaway limit. Its band is cut at that limit since #1066
+its host's runaway limit. Since engine 52 such a try is spent and the
+next one drawn: an asked ocean world ends an ocean world (#1134,
+[System architectures](system-architectures.md)). Its band is cut at that limit since #1066
 ([Planet atmospheres](planet-atmospheres.md#surface-water), "Asked
 temperate archetypes"). The super-Earth stays dry (`migrated` an
-input `false`, legacy's 0 to 2 oceans). Its host is drawn among M, K and
+input `false`, legacy's 0 to 2 oceans): its water is drawn in the dry
+bounds, which can still hold more surface water than its basins, so 28
+of 200 asked super-Earths were ocean worlds at engine 51; they are kept
+(#1134). Its host is drawn among M, K and
 G stars only (`archetype::host_classes`): around an A or B star its
 band, 0.4 to 1 Earth flux, lies beyond the ice line, where a planet
 forms icy (6 of 16 asked were ice worlds). At solar metallicity the band
