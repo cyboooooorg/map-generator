@@ -671,13 +671,16 @@ more are flooded flat at a date of that window and darkened.
   Mercury only: a Moon analogue (a `mercury-like` state at the Moon's
   gravity, radius and flux, its unit the age at which the lunar
   chronology gives the Moon Head et al.'s 5,185 craters of 20 km or
-  more, 3.99 Ga) spans 18.2 km against LOLA's 19.9 km (20.8 km while
+  more, 3.99 Ga) spans 17.3 km against LOLA's 19.9 km, 13 % under it
+  (median of seeds 1–32; seeds 1–8 gave 18.2 km, then 16.8 km once one
+  world's seed changed with its planet's place, #1117; 20.8 km while
   its basins were scaled with its 24.8 km transition); `mercury-like`
   13.6 km since its basins are the Moon's at their own diameter times
   Baker et al.'s share (#1051; 9.95 km with the earlier
   $(1.62/g)^{0.5}$ on transition-scaled basins, 14.9 km at its planet's
   whole age before its surface age was drawn, #982), above Mercury's
-  9.85 km (tier-3 oracle `craters_census.rs`, medians of seeds 1–8,
+  9.85 km (tier-3 oracle `craters_census.rs`, medians of seeds 1–8
+  then, 13.5 km over seeds 1–32,
   whose drawn cores give 2.69 to 3.43 m/s², under Mercury's 3.70; with
   Mercury's core, #695, 3.64 to 3.82 m/s², 12.7 km). At Mercury's
   gravity that is 29 % above Mercury's span, about the gap between
