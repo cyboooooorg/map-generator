@@ -171,4 +171,7 @@ use timeline::EngineVersion;
 /// envelope stripped by the escape), instead of being kept as a lava
 /// world, a runaway greenhouse or a steam world ([`archetype`]'s kept
 /// classes, #1111).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(51);
+/// 52: an asked `lava-world`, `ocean-world`, `super-earth` (a super-Earth
+/// or an ocean world) and `venus-like` (a runaway greenhouse) spend the
+/// tries that end another class too (#1134).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(52);

@@ -430,8 +430,8 @@ impl<C: Classify> Placer<'_, '_, C> {
             Err(_) => return Ok(Try::Spent),
         };
         let wrong_class = archetype
-            .and_then(|(id, _)| archetype::kept_class(id))
-            .is_some_and(|class| class != outcome.class);
+            .and_then(|(id, _)| archetype::kept_classes(id))
+            .is_some_and(|classes| !classes.contains(&outcome.class));
         if wrong_class
             || !same_group(group.class, outcome.class)
             || !self.clear_of_the_star(proposed.a, e, &outcome)

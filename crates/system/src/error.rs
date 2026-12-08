@@ -33,7 +33,7 @@ pub enum SystemError {
     /// `AfterTams`), kept as is by the `From<StellarError>` conversion.
     Stellar(StellarError),
     /// An asked archetype does not fit in the system, or none of its
-    /// tries ended the class it keeps (`archetype::kept_class`).
+    /// tries ended a class it keeps (`archetype::kept_classes`).
     NoRoom { archetype: ArchetypeId },
     /// An asked archetype names a host that disagrees with the others.
     IncompatibleHost { archetype: ArchetypeId },
