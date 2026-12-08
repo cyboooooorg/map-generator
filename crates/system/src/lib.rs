@@ -156,4 +156,8 @@ use timeline::EngineVersion;
 /// eccentricity), so that a cool host no longer makes them a runaway
 /// by the flux rule of `planet::water` (#1066); a light ocean world can
 /// still boil through its own climate (`ocean-world` seed 13).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(47);
+/// 48: an asked `mini-neptune` draws its envelope from 0.01 (Owen & Wu
+/// 2017's smallest initial envelope) instead of Lammer et al. 2014's 8.7e-4,
+/// so that it keeps one; an asked `hot-neptune` keeps an M to F host and an
+/// eccentricity of at most 0.3 (#1100, study 63).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(48);

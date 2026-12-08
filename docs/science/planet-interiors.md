@@ -164,6 +164,19 @@ that its internal heat is Earth's 46.7 TW (Davies & Davies 2010) rather
 than a drawn abundance's, about 33 to 90 TW over the ±0.5 dex draw (#695). An
 asked `ocean-world` keeps the temperate branch too.
 
+A planet asked as `mini-neptune` keeps its draw, but from a floor of
+0.01 instead of $8.7 \times 10^{-4}$: log-uniform from 0.01 to 0.20,
+the same seed giving the same quantile (#1100). The floor is the
+smallest initial envelope of Owen & Wu (2017), whose section 3.3 draws
+it "logarithmically flat" from $X_\mathrm{min} = 0.01$ to 0.3, the
+form of this draw; their $X$ is the envelope over the core, so 0.01 is
+0.0099 of the planet's mass, taken as equal. From the population's
+minimum, about one draw in five started
+under 0.3 %, close to the 0.1 % under which the escape counts the
+envelope gone (`MIN_ENVELOPE`). An asked mini-Neptune then lost it and
+came out a bare core, a runaway greenhouse on 3 seeds of 16. With
+the floor all 16 keep 1.2 to 16.5 %. Legacy pinned 1 to 5 %.
+
 A planet asked as `mars-like` likewise takes Mars's composition as
 inputs (#985): no envelope, its core (0.21, `MARS_CORE_MASS_FRACTION`:
 Khan et al. 2023 as Skinner et al. 2026 quote it, the value of the
@@ -2611,7 +2624,7 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
      [doi:10.3847/1538-4357/abd6c7](https://doi.org/10.3847/1538-4357/abd6c7),
      [arXiv:2008.01105](https://arxiv.org/abs/2008.01105) (read, study 31).
 138. Owen, J. E. & Wu, Y. 2017, "The evaporation valley in the Kepler
-     planets", *ApJ* 847, 29, § 4.7,
+     planets", *ApJ* 847, 29, § 3.3, § 4.7,
      [doi:10.3847/1538-4357/aa890a](https://doi.org/10.3847/1538-4357/aa890a),
      [arXiv:1705.10810](https://arxiv.org/abs/1705.10810) (read, study 31).
 139. Neil, A. R. & Rogers, L. A. 2020, "A joint mass-radius-period

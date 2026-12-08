@@ -79,7 +79,8 @@ pub struct ArchetypePlacement {
 /// archetype that the planet chain reads. `None` leaves the value drawn.
 /// A value set is recorded as a `Provenance::Input` leaf in place of the
 /// draw (whose sub-seed is still derived, so the other draws do not
-/// move).
+/// move); `envelope_floor` only narrows the envelope draw, which stays a
+/// `Provenance::Drawn` leaf.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ArchetypeComposition {
     /// Core mass fraction of the planet without its water.
@@ -90,6 +91,11 @@ pub struct ArchetypeComposition {
     pub water_fraction: Option<f64>,
     /// Primordial hydrogen-helium envelope mass fraction of the planet.
     pub envelope_fraction: Option<f64>,
+    /// Lowest primordial envelope fraction of the draw, when
+    /// `envelope_fraction` is not set: the draw keeps its regime's high
+    /// end and its seed, and starts at this floor, so the planet is born
+    /// with an envelope its class can keep.
+    pub envelope_floor: Option<f64>,
     /// Radiogenic abundance at formation, dex of Earth's (U, Th and K per
     /// kilogram of silicate, `science::heat::radiogenic`): 0 is Earth's.
     pub radiogenic_abundance: Option<f64>,
@@ -219,7 +225,14 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
         ArchetypePlacement {
             band: period(2.0, 8.0),
             mass: mass(10.0, 30.0),
-            eccentricity: None,
+            // Source: Castro-González et al. 2024 (A&A, arXiv:2409.10517)
+            // Sect. 5, after Correia et al. 2020: Neptunes at the desert's
+            // edge have "e ⪅ 0.3" (GJ 436 b 0.16, Maness et al. 2007).
+            // Calibration: the uniform shape of the draw; the archive's
+            // 112 hot Neptunes have a median of 0.05 and a 90th percentile
+            // of 0.24, and no paper read gives a distribution (Wiki study
+            // 63, § 4 and § 6; issue #1100). Legacy drew it free.
+            eccentricity: Some((0.0, 0.3)),
             obliquity: None,
             host: None,
         },
@@ -366,6 +379,7 @@ const FREE: ArchetypeComposition = ArchetypeComposition {
     core_mass_fraction: None,
     water_fraction: None,
     envelope_fraction: None,
+    envelope_floor: None,
     radiogenic_abundance: None,
     migrated: None,
     co2: None,
@@ -377,7 +391,7 @@ const FREE: ArchetypeComposition = ArchetypeComposition {
 /// Source: the compositions archetypes impose, by id, each with its
 /// sources beside it; an archetype absent here draws its whole
 /// composition.
-static COMPOSITIONS: [(&str, ArchetypeComposition); 6] = [
+static COMPOSITIONS: [(&str, ArchetypeComposition); 7] = [
     (
         // Earth's: its core (`EARTH_CORE_MASS_FRACTION`), its bulk water
         // (Marty 2012, `EARTH_BULK_WATER_FRACTION`, of which the surface
@@ -402,6 +416,7 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 6] = [
             core_mass_fraction: Some(EARTH_CORE_MASS_FRACTION),
             water_fraction: Some(EARTH_BULK_WATER_FRACTION),
             envelope_fraction: Some(EARTH_ENVELOPE_FRACTION),
+            envelope_floor: None,
             radiogenic_abundance: Some(0.0),
             migrated: None,
             co2: Some(1.0),
@@ -512,6 +527,21 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 6] = [
             ..FREE
         },
     ),
+    (
+        // Source: Owen & Wu 2017 (ApJ 847, 29, doi:10.3847/1538-4357/aa890a)
+        // section 3.3: their initial envelopes are drawn "logarithmically
+        // flat" from `X_min = 0.01` to 0.3, the form of this draw (their X
+        // is envelope over core, 0.01 being 0.0099 of the planet's mass,
+        // taken as equal). The draw's floor of an asked
+        // mini-Neptune, in place of Lammer et al. 2014's 8.7e-4 at 5 M⊕,
+        // which lies under the escape's `MIN_ENVELOPE` (issue #1100). Legacy pinned
+        // 1 to 5 % (legacy-final archetypes/mini-neptune.toml).
+        "mini-neptune",
+        ArchetypeComposition {
+            envelope_floor: Some(0.01),
+            ..FREE
+        },
+    ),
 ];
 
 /// The composition a planet archetype imposes; `None` when it imposes
@@ -537,7 +567,16 @@ pub fn composition(id: &ArchetypeId) -> Option<&'static ArchetypeComposition> {
 /// late in the main sequence even for a K host (0.88 M☉: 2.59 AU against
 /// 2.38), and those super-Earths stay icy, as the ice line says (1 of 16
 /// asked on seeds 1 to 16).
-static HOST_CLASSES: [(&str, usize); 1] = [("super-earth", 3)];
+///
+/// Calibration: a hot Neptune keeps M, K, G and F hosts (up to 1.61 M☉),
+/// the classes that hold every observed host. The NASA Exoplanet Archive
+/// (`pscomppars`, 2026-12-08) lists 242 planets of 10 to 40 M⊕ at 2 to 8
+/// days, around hosts of 0.11 to 1.49 M☉; Giacalone et al. 2022
+/// (arXiv:2208.06396, Sect. 5) find Neptune-size planets this close to A stars
+/// rare, stripped within about 1 Gyr. No paper gives the bound itself
+/// (Wiki study 63, § 1 and § 6; issue #1100). Free, the host reached
+/// 7.2 M☉ and the planet 4.5e5 Earth fluxes, boiled to a steam world.
+static HOST_CLASSES: [(&str, usize); 2] = [("super-earth", 3), ("hot-neptune", 4)];
 
 /// How many spectral classes, from the coolest, the drawn host may take
 /// given the asked archetypes: the fewest any of them allows, all six
@@ -691,10 +730,18 @@ mod tests {
             (venus.core_mass_fraction, venus.migrated),
             (Some(VENUS_CORE_MASS_FRACTION), Some(false))
         );
+        // Owen & Wu 2017 section 3.3, their initial envelopes' `X_min =
+        // 0.01` (issue #1100).
+        let mini_neptune = composition(&id("mini-neptune")).unwrap();
+        assert_eq!(
+            (mini_neptune.envelope_fraction, mini_neptune.envelope_floor),
+            (None, Some(0.01))
+        );
         let listed = [
             "earth-like",
             "mars-like",
             "mercury-like",
+            "mini-neptune",
             "ocean-world",
             "super-earth",
             "venus-like",
@@ -716,6 +763,19 @@ mod tests {
             host_classes(&asked(&[("earth-like", 1), ("super-earth", 2)])),
             3
         );
+    }
+
+    // Issue #1100, Wiki study 63: a hot Neptune keeps M to F hosts and an
+    // eccentricity of at most 0.3 (Castro-González et al. 2024, Sect. 5).
+    #[test]
+    fn an_asked_hot_neptune_keeps_a_cool_host_and_a_low_eccentricity() {
+        assert_eq!(host_classes(&asked(&[("hot-neptune", 1)])), 4);
+        assert_eq!(
+            host_classes(&asked(&[("hot-neptune", 1), ("super-earth", 1)])),
+            3
+        );
+        let hot_neptune = placement(&id("hot-neptune")).unwrap();
+        assert_eq!(hot_neptune.eccentricity, Some((0.0, 0.3)));
     }
 
     #[test]

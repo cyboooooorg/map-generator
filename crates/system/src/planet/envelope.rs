@@ -64,7 +64,9 @@ pub(crate) struct EnvelopeDraw {
 }
 
 /// The primordial envelope of a planet of `mass`, one uniform number from
-/// `seed` in every regime.
+/// `seed` in every regime. An asked archetype's `floor` raises the low end
+/// of the two log-uniform regimes (never above their high end), so the
+/// same seed still gives the same quantile.
 ///
 /// - below 0.1 M_E: none;
 /// - 0.1 to 5 M_E: log-uniform between Lammer et al. 2014's minimum and
@@ -80,20 +82,23 @@ pub(crate) struct EnvelopeDraw {
 pub(crate) fn envelope_fraction(
     seed: Seed,
     mass: EarthMass,
+    floor: Option<f64>,
 ) -> Result<EnvelopeDraw, InteriorError> {
     let mut rng = ChaCha8Rng::seed_from_u64(seed.get());
     let u = uniform(&mut rng);
     let m = mass.0;
     let cap = HIGHEST_TABULATED.get();
     let last = LAMMER_2014[LAMMER_2014.len() - 1];
+    let raised = |low: f64, high: f64| floor.map_or(low, |f| low.max(f).min(high));
     let fraction = if m < NO_ENVELOPE_BELOW {
         0.0
     } else if m < last.0 {
         let (low, high) = lammer_bounds(m)
             .expect("the mass lies inside Lammer's grid, from NO_ENVELOPE_BELOW to its last row");
-        log_uniform(u, low, high.min(cap))
+        let high = high.min(cap);
+        log_uniform(u, raised(low, high), high)
     } else if m < MINI_NEPTUNE_MAX_MASS {
-        log_uniform(u, last.1, cap)
+        log_uniform(u, raised(last.1, cap), cap)
     } else if m < GAS_GIANT_MIN_MASS.0 {
         ICE_GIANT_ENVELOPE_MIN + (cap - ICE_GIANT_ENVELOPE_MIN) * u
     } else {
