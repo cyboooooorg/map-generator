@@ -9,7 +9,11 @@
 //!
 //! - `placement` is read by the system draw and filled by mapgen3: the
 //!   host, the insolation or period band, the mass draw, the
-//!   eccentricity, the tilt and the age.
+//!   eccentricity, the tilt and the age. `ocean-world` and `super-earth`
+//!   cut their insolation band at the drawn host's runaway limit
+//!   ([`Band::BelowRunaway`], #1066): legacy chose the ocean world's band
+//!   inside the Sun's limit, 1.107 F⊕, but the rewrite draws the host's
+//!   metallicity and age, and a cooler host's limit falls inside it.
 //! - `targets` is filled by mapgen1: the planet's inputs, the
 //!   present-day targets and their tolerances.
 //!
@@ -125,6 +129,18 @@ const EARTH_ENVELOPE_FRACTION: f64 = 0.0;
 pub enum Band {
     /// A range of the circular flux `L/a²`, as legacy.
     Insolation(EarthFlux, EarthFlux),
+    /// A range of the circular flux whose top is cut at the drawn host's
+    /// runaway greenhouse limit (`science::habitable::runaway_flux` at its
+    /// effective temperature, divided by the mean flux factor of the
+    /// archetype's widest eccentricity), so that the planet is not a
+    /// runaway by the flux rule of `planet::water` (#1066). The cap reads
+    /// the host alone: a planet has one source for now (`sources`). It
+    /// reads the 1 M⊕ limit; a light water world can still boil below it
+    /// (#596). When the cap falls below the band's low end, every try is
+    /// spent and the asked archetype is refused with `NoRoom`. The
+    /// placement must set its eccentricity range: a family-drawn
+    /// eccentricity is unbounded, and the cap could not hold.
+    BelowRunaway(EarthFlux, EarthFlux),
     /// A range of orbital periods.
     Period(Day, Day),
 }
@@ -157,6 +173,10 @@ const fn mass(lo: f64, hi: f64) -> (EarthMass, EarthMass) {
 
 const fn flux(lo: f64, hi: f64) -> Band {
     Band::Insolation(EarthFlux(lo), EarthFlux(hi))
+}
+
+const fn below_runaway(lo: f64, hi: f64) -> Band {
+    Band::BelowRunaway(EarthFlux(lo), EarthFlux(hi))
 }
 
 const fn period(lo: f64, hi: f64) -> Band {
@@ -278,7 +298,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
         // Source: legacy-final archetypes/ocean-world.toml
         "ocean-world",
         ArchetypePlacement {
-            band: flux(0.9, 1.1),
+            band: below_runaway(0.9, 1.1),
             mass: mass(1.0, 3.0),
             eccentricity: Some((0.0, 0.05)),
             obliquity: None,
@@ -300,7 +320,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
         // Source: legacy-final archetypes/super-earth.toml
         "super-earth",
         ArchetypePlacement {
-            band: flux(0.4, 1.0),
+            band: below_runaway(0.4, 1.0),
             mass: mass(2.5, 6.0),
             eccentricity: Some((0.0, 0.05)),
             obliquity: None,

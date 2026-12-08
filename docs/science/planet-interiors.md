@@ -206,16 +206,20 @@ worlds and 13 of 16 asked super-Earths without a surface. The ocean
 world is a water world (`migrated` an input `true`): its water is drawn
 in the icy bounds above, 0.1 to 0.67, and lies at its surface, where
 legacy pinned 300 to 2000 Earth oceans without a source. On seeds 1 to
-16 it gives 14 ocean worlds and 2 steam worlds, the two most irradiated
-(1.06 and 1.10 Earth fluxes). The super-Earth stays dry (`migrated` an
+16 it gives 15 ocean worlds and 1 steam world (engine 47): seed 13, a
+light planet (5.7 m/s²) that boils through its own climate at 0.976 of
+its host's runaway limit. Its band is cut at that limit since #1066
+([Planet atmospheres](planet-atmospheres.md#surface-water), "Asked
+temperate archetypes"). The super-Earth stays dry (`migrated` an
 input `false`, legacy's 0 to 2 oceans). Its host is drawn among M, K and
 G stars only (`archetype::host_classes`): around an A or B star its
 band, 0.4 to 1 Earth flux, lies beyond the ice line, where a planet
 forms icy (6 of 16 asked were ice worlds). At solar metallicity the band
 stays inside the line through a G star's main sequence; a metal-poor
 star is brighter and still puts it beyond late in life (1 of 16 asked).
-Seeds 1 to 16 then give 14 super-Earths, 1 ice world and 1 runaway
-greenhouse.
+Seeds 1 to 16 then give 15 super-Earths and 1 ice world (engine 47):
+the band is cut at the host's runaway limit since #1066, which an M
+dwarf's limit, 0.925 Earth fluxes at 3,143 K, had let seed 15 pass.
 
 The grid is by core mass, and the draw reads it at the planet's total
 mass: the two differ by the envelope's share, at most 35 % (the 0.35
