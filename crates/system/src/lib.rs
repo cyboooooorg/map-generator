@@ -178,6 +178,6 @@ use timeline::EngineVersion;
 /// is divided by the Roche-lobe factor of Erkaev et al. 2007, eq. 11; a
 /// planet filling its Roche lobe loses it all (#497, Wiki study 69).
 /// 54: every planet records whether it is a remnant core
-/// (`planet.remnant-core`): a giant or an ice giant the escape left
-/// without an envelope (#497, Wiki study 69 § 3).
+/// (`planet.remnant-core`): formed a giant or an ice giant, the boil-off
+/// and the escape left it without an envelope (#497, Wiki study 69 § 3).
 pub const ENGINE_VERSION: EngineVersion = EngineVersion(54);

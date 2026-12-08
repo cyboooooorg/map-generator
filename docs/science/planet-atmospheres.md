@@ -235,25 +235,28 @@ census of the valley is measured at the end of part 2.
 **Remnant cores (study 69 § 3, engine 54).** Hébrard et al. 2004 call
 "the residual central core of former hot Jupiters" a "Chthonian" planet,
 and Lecavelier des Etangs 2007 (§ 6) "an evaporation remnant (also named
-a 'chthonian' planet)"; Armstrong et al. 2020 name TOI-849 b "a remnant
+a 'chthonian' planet; …)"; Armstrong et al. 2020 name TOI-849 b "a remnant
 planetary core". All three define it by its history; no paper read gives
 an envelope share that makes one, and no classification read has a class
 for it. The model records it as a tag beside the class, which reads what
 the planet is now (a rocky kind, a lava world, a super-Earth):
 `planet.remnant-core` (`PlanetState::remnant_core`) is true for a planet
-whose trial before the escape was a giant or an ice giant (a
-mini-Neptune of at least 10 M⊕, `MINI_NEPTUNE_MAX_MASS`, the line the
-class uses) and that the escape, its loss or the runaway above, left
-without an envelope (under `MIN_ENVELOPE`). It derives from the mass
-before the escape and the kept envelope fraction, and is recorded,
-false, for every other planet. A definition on the model's state, with
-no new number. A mini-Neptune under 10 M⊕ stripped to its core is not
-one: the sources speak of former giants and Neptunes. An envelope the
-boil-off removes before the escape does not count either, since the
-study defines the tag on the escape. A remnant core of a Jupiter's mass,
+formed a giant or an ice giant (a mini-Neptune of at least 10 M⊕,
+`MINI_NEPTUNE_MAX_MASS`, read on the drawn mass as the class reads it)
+that the boil-off and the escape (its loss, its floor or the runaway
+above) left without an envelope (under `MIN_ENVELOPE`). It derives from
+the drawn mass and the envelope fraction kept after the escape, and is
+recorded, false, for every other planet. A definition on the model's
+state, with no new number. A mini-Neptune under 10 M⊕ stripped to its
+core is not one: the sources speak of former giants and Neptunes. Every
+loss counts, the boil-off's too (the user's decision of 2026-12-09): the
+sources define the core by the envelope it had, and the boil-off can
+leave a hot ice giant under the floor (Tang et al. 2024 keep 0.04 % of a
+13 M⊕ core's envelope at 1 000 F⊕) or bring it under 10 M⊕ before the
+escape strips it, hence the drawn mass. A remnant core of a Jupiter's mass,
 like TOI-849 b's progenitor, needs collisions or a tidal disruption that
 the model does not have; it comes from the runaway of puffy giants and
-the loss of Neptunes at the desert's lower edge. The tag is apart from a
+the boil-off and loss of Neptunes at the desert's lower edge. The tag is apart from a
 super-Mercury (#498), a composition: one planet can be both.
 
 Calibration targets: a 5 M⊕ planet with a 1 % envelope at 0.05 AU round
@@ -6310,7 +6313,8 @@ another paper, from memory) is said where it is used.
   Table 5 (read).
 - Lay, Hernlund and Buffett 2008, doi:10.1038/ngeo.2007.44,
   the core's heat flow.
-- Lecavelier des Etangs 2007, energy-limited escape.
+- Lecavelier des Etangs 2007, *A&A* 461, 1185, doi:10.1051/0004-6361:20065014,
+  arXiv:astro-ph/0609744, energy-limited escape and evaporation remnants.
 - Leconte, Forget, Charnay, Wordsworth, Selsis, Millour and Spiga 2013,
   *A&A* 554, A69, doi:10.1051/0004-6361/201321317, arXiv:1303.7079,
   water cold-trapped on land planets (full text read; study 60).

@@ -15,8 +15,10 @@
 //! magnetosphere over its moons (#658). PR 2d replaces the end of the
 //! chain with the climate.
 
+use super::MINI_NEPTUNE_MAX_MASS;
 use super::air::air;
 use super::boil_off::boiled_off;
+use super::codes;
 use super::core::{CoreRecord, core};
 use super::draws::Drawn;
 #[cfg(test)]
@@ -36,7 +38,7 @@ use science::units::Kilogram;
 use science::units::{Bar, Fraction};
 #[cfg(test)]
 use timeline::Seed;
-use timeline::{Atmosphere, Heat, TectonicRegime, Trace, Traced, Water};
+use timeline::{Atmosphere, Code, Heat, TectonicRegime, Trace, Traced, Water};
 
 /// A planet from its draw to its bare air.
 #[derive(Clone, Debug, PartialEq)]
@@ -58,7 +60,7 @@ pub(crate) struct Bare {
     /// The envelope the XUV escape took after the boil-off
     /// (`planet.envelope.lost`); `None` when it took none.
     pub envelope_lost: Option<Traced<Kilogram>>,
-    /// Whether the escape left a remnant core (`planet.remnant-core`).
+    /// Whether the planet is a remnant core (`planet.remnant-core`).
     pub remnant_core: Traced<bool>,
     /// The surface; `None` for a planet that kept an envelope.
     pub surface: Option<BareSurface>,
@@ -170,7 +172,7 @@ pub(super) struct Formed {
     pub envelope_boiled: Option<Traced<Kilogram>>,
     /// The envelope the XUV escape took; `None` when it took none.
     pub envelope_lost: Option<Traced<Kilogram>>,
-    /// Whether the escape left a remnant core.
+    /// Whether the planet is a remnant core.
     pub remnant_core: Traced<bool>,
     /// The surface water before the stars' light.
     pub surface: Traced<Kilogram>,
@@ -218,8 +220,21 @@ pub(super) fn formed(
     trace: &mut Trace,
 ) -> Result<Ground, InteriorError> {
     let body = interior(trial, drawn, trace)?;
+    // Formed a giant or an ice giant, on the drawn mass the class reads
+    // (study 69 § 3).
+    let giant = match &body {
+        Body::Giant(_) => true,
+        Body::MiniNeptune { .. } => trial.mass.value().0 >= MINI_NEPTUNE_MAX_MASS,
+        Body::Rocky(_) => false,
+    };
     let boiled = boiled_off(trial, drawn, body, trace)?;
     let escaped = escaped(&boiled.trial, &boiled.drawn, boiled.body, trace)?;
+    let kept = escaped.drawn.envelope_fraction;
+    let remnant_core = trace.record(
+        Code::of(codes::REMNANT_CORE),
+        giant && kept.value().get() < MIN_ENVELOPE,
+        &[trial.mass.node(), kept.node()],
+    )?;
     let heat = heat(
         &escaped.trial,
         &escaped.body,
@@ -235,7 +250,7 @@ pub(super) fn formed(
             heat,
             envelope_boiled: boiled.boiled,
             envelope_lost: escaped.lost,
-            remnant_core: escaped.remnant_core,
+            remnant_core,
             surface: None,
         })));
     }
@@ -247,7 +262,7 @@ pub(super) fn formed(
         heat,
         envelope_boiled: boiled.boiled,
         envelope_lost: escaped.lost,
-        remnant_core: escaped.remnant_core,
+        remnant_core,
         surface,
     })))
 }

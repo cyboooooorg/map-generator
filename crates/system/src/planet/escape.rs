@@ -11,7 +11,6 @@
 //! the loss: an upper bound, the planet shrinking as it thins (as in
 //! legacy).
 
-use super::MINI_NEPTUNE_MAX_MASS;
 use super::codes;
 use super::draws::Drawn;
 use super::enveloped::Body;
@@ -40,12 +39,6 @@ pub(crate) struct Escaped {
     /// The envelope lost (`planet.envelope.lost`); `None`, and no node
     /// recorded, when nothing was lost.
     pub lost: Option<Traced<Kilogram>>,
-    /// Whether the planet is a remnant core (`planet.remnant-core`, study
-    /// 69 § 3): a `Giant`, or a `MiniNeptune` of at least
-    /// [`MINI_NEPTUNE_MAX_MASS`] (an ice giant), on the trial before the
-    /// escape, which the escape left without an envelope. Recorded for
-    /// every planet.
-    pub remnant_core: Traced<bool>,
 }
 
 /// The Roche-lobe factor `K` ([`roche_factor`], Erkaev et al. 2007,
@@ -99,8 +92,8 @@ pub(crate) fn roche(trial: &Trial, radius: Metre, mass: Kilogram) -> (Fraction, 
 /// cause of a value it did not change.
 ///
 /// Without an envelope, or when nothing is lost from an envelope at or
-/// above the floor, the body is returned as given and only the
-/// remnant-core tag is recorded, false; otherwise [`interior`](super::interior::interior) builds the
+/// above the floor, the body is returned as given and nothing is
+/// recorded; otherwise [`interior`](super::interior::interior) builds the
 /// body again.
 ///
 /// # Errors
@@ -140,25 +133,12 @@ pub(crate) fn escaped(
             trial.sources.total_flux(),
         );
     let stripped = left < MIN_ENVELOPE || runaway;
-    // An ice giant's or giant's envelope on the trial before the escape,
-    // as `classify` splits them (study 69 § 3).
-    let giant = match body {
-        Body::Giant(_) => true,
-        Body::MiniNeptune { .. } => mass.value().0 >= MINI_NEPTUNE_MAX_MASS,
-        Body::Rocky(_) => false,
-    };
     if envelope.0 == 0.0 || (loss == 0.0 && !stripped) {
-        let remnant_core = trace.record(
-            Code::of(codes::REMNANT_CORE),
-            false,
-            &[mass.node(), f.node()],
-        )?;
         return Ok(Escaped {
             trial: trial.clone(),
             drawn: *drawn,
             body,
             lost: None,
-            remnant_core,
         });
     }
     let lost = if loss > 0.0 {
@@ -215,11 +195,6 @@ pub(crate) fn escaped(
             &floored,
         )?,
     };
-    let remnant_core = trace.record(
-        Code::of(codes::REMNANT_CORE),
-        stripped && giant,
-        &[mass.node(), kept_fraction.node()],
-    )?;
     let trial = Trial {
         mass: kept_mass,
         ..trial.clone()
@@ -234,6 +209,5 @@ pub(crate) fn escaped(
         drawn,
         body,
         lost,
-        remnant_core,
     })
 }
