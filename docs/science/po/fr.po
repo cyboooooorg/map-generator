@@ -5,191 +5,210 @@ msgstr ""
 "PO-Revision-Date: 2026-12-08T01:32:59+01:00\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
+"Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Language: fr\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
 #: SUMMARY.md
 msgid "Summary"
-msgstr ""
+msgstr "Sommaire"
 
 #: SUMMARY.md
 msgid "Introduction"
-msgstr ""
+msgstr "Introduction"
 
 #: SUMMARY.md index.md
 msgid "Star view"
-msgstr ""
+msgstr "Vue de l'étoile"
 
 #: SUMMARY.md star-types.md
 msgid "What does a G-type star mean?"
-msgstr ""
+msgstr "Que veut dire « étoile de type G » ?"
 
 #: SUMMARY.md stellar-spectra.md
 msgid "Is a star's light a black body?"
-msgstr ""
+msgstr "La lumière d'une étoile est-elle celle d'un corps noir ?"
 
 #: SUMMARY.md star-structure.md
 msgid "What is inside a star?"
-msgstr ""
+msgstr "Qu'y a-t-il à l'intérieur d'une étoile ?"
 
 #: SUMMARY.md habitable-zone.md
 msgid "What is the habitable zone?"
-msgstr ""
+msgstr "Qu'est-ce que la zone habitable ?"
 
 #: SUMMARY.md asteroid-belts.md
 msgid "How do asteroid belts form?"
-msgstr ""
+msgstr "Comment se forment les ceintures d'astéroïdes ?"
 
 #: SUMMARY.md lagrange-points.md
 msgid "What are Lagrange points and trojans?"
-msgstr ""
+msgstr "Que sont les points de Lagrange et les troyens ?"
 
 #: SUMMARY.md giant-planet-placement.md
 msgid "Why are giant planets far from their star, and what is a hot Jupiter?"
 msgstr ""
+"Pourquoi les planètes géantes sont-elles loin de leur étoile, et qu'est-ce "
+"qu'un Jupiter chaud ?"
 
 #: SUMMARY.md planet-spacing.md
 msgid "How close can two planets orbit?"
 msgstr ""
+"À quelle distance l'une de l'autre deux planètes peuvent-elles orbiter ?"
 
 #: SUMMARY.md eccentric-orbits.md
 msgid "What does an eccentric orbit change?"
-msgstr ""
+msgstr "Que change une orbite excentrique ?"
 
 #: SUMMARY.md system-architectures.md
 msgid "What does a random planetary system look like?"
-msgstr ""
+msgstr "À quoi ressemble un système planétaire tiré au hasard ?"
 
 #: SUMMARY.md star-activity.md
 msgid "Why do some stars have spots, and how fast do they turn?"
 msgstr ""
+"Pourquoi certaines étoiles ont-elles des taches, et à quelle vitesse "
+"tournent-elles ?"
 
 #: SUMMARY.md index.md
 msgid "Planet view: the body and its moons"
-msgstr ""
+msgstr "Vue de la planète : le corps et ses lunes"
 
 #: SUMMARY.md tidal-locking.md
 msgid "Why does a world always show the same face to its host?"
-msgstr ""
+msgstr "Pourquoi un monde montre-t-il toujours la même face à son hôte ?"
 
 #: SUMMARY.md ring-moons.md
 msgid "Why are ring moons so small?"
-msgstr ""
+msgstr "Pourquoi les lunes des anneaux sont-elles si petites ?"
 
 #: SUMMARY.md ring-extent.md
 msgid "How far can rings reach?"
-msgstr ""
+msgstr "Jusqu'où les anneaux peuvent-ils s'étendre ?"
 
 #: SUMMARY.md how-many-moons.md
 msgid "How many moons can a planet keep, and how large?"
-msgstr ""
+msgstr "Combien de lunes une planète peut-elle garder, et de quelle taille ?"
 
 #: SUMMARY.md moon-shapes.md
 msgid "Why are small moons shaped like potatoes?"
-msgstr ""
+msgstr "Pourquoi les petites lunes ont-elles une forme de pomme de terre ?"
 
 #: SUMMARY.md gas-giant-bands.md
 msgid "Why do gas giants have bands?"
-msgstr ""
+msgstr "Pourquoi les géantes gazeuses ont-elles des bandes ?"
 
 #: SUMMARY.md planet-interiors.md
 msgid "What are planets made of, and how big does that make them?"
 msgstr ""
+"De quoi sont faites les planètes, et quelle taille cela leur donne-t-il ?"
 
 #: SUMMARY.md index.md
 msgid "Planet view: the surface"
-msgstr ""
+msgstr "Vue de la planète : la surface"
 
 #: SUMMARY.md atmospheres.md
 msgid "What decides whether a world has an atmosphere?"
-msgstr ""
+msgstr "Qu'est-ce qui décide si un monde a une atmosphère ?"
 
 #: SUMMARY.md planet-atmospheres.md
 msgid "Planet atmospheres, climate and surface (part 2)"
-msgstr ""
+msgstr "Atmosphères, climat et surface des planètes (partie 2)"
 
 #: SUMMARY.md axial-tilt-climate.md
 msgid "How does axial tilt make climate zones and seasons?"
 msgstr ""
+"Comment l'inclinaison de l'axe crée-t-elle les zones climatiques et les "
+"saisons ?"
 
 #: SUMMARY.md energy-balance-climate.md
 msgid "How warm is each latitude, and how much do the seasons swing?"
 msgstr ""
+"Quelle température à chaque latitude, et quelle amplitude pour les saisons ?"
 
 #: SUMMARY.md surface-temperature.md
 msgid "How cold is a mountaintop, and how far inland do the seasons grow?"
 msgstr ""
+"Quel froid fait-il au sommet d'une montagne, et jusqu'où les saisons "
+"s'accentuent-elles dans les terres ?"
 
 #: SUMMARY.md precipitation.md
 msgid "Where does the rain fall, and how much?"
-msgstr ""
+msgstr "Où tombe la pluie, et en quelle quantité ?"
 
 #: SUMMARY.md rain-shadows.md
 msgid "Why is one side of a mountain range dry?"
-msgstr ""
+msgstr "Pourquoi un versant d'une chaîne de montagnes est-il sec ?"
 
 #: SUMMARY.md climate-classes.md
 msgid "What climate class is it, on a year that is not Earth's?"
 msgstr ""
+"Quelle classe de climat, sur une année qui n'est pas celle de la Terre ?"
 
 #: SUMMARY.md surface-layers.md
 msgid "What covers the ground: rock, soil, ice, snow or plants?"
 msgstr ""
+"Qu'est-ce qui couvre le sol : roche, sol meuble, glace, neige ou plantes ?"
 
 #: SUMMARY.md biomes.md
 msgid "Which biome is it: forest, steppe, ice sheet or hydrocarbon sea?"
-msgstr ""
+msgstr "Quel biome : forêt, steppe, inlandsis ou mer d'hydrocarbures ?"
 
 #: SUMMARY.md impact-craters.md
 msgid "How do impact craters form and fade?"
-msgstr ""
+msgstr "Comment les cratères d'impact se forment-ils et s'effacent-ils ?"
 
 #: SUMMARY.md plate-tectonics.md
 msgid "Do all rocky planets have plate tectonics?"
-msgstr ""
+msgstr "Toutes les planètes rocheuses ont-elles une tectonique des plaques ?"
 
 #: SUMMARY.md mountains-and-gravity.md
 msgid "Why are mountains lower on heavier planets?"
 msgstr ""
+"Pourquoi les montagnes sont-elles plus basses sur les planètes plus lourdes ?"
 
 #: SUMMARY.md volcanoes.md
 msgid "How tall do volcanoes grow, and how many are there?"
-msgstr ""
+msgstr "Quelle hauteur atteignent les volcans, et combien y en a-t-il ?"
 
 #: SUMMARY.md plant-colours.md
 msgid "What colour would plants be under another star?"
-msgstr ""
+msgstr "De quelle couleur seraient les plantes sous une autre étoile ?"
 
 #: SUMMARY.md radiative-transfer.md
 msgid "How does a planet's air set its outgoing heat and its albedo?"
 msgstr ""
+"Comment l'air d'une planète fixe-t-il la chaleur qu'elle émet et son albédo ?"
 
 #: SUMMARY.md gas-heat-capacity.md
 msgid "How much heat does a gas hold, and does it change with temperature?"
 msgstr ""
+"Quelle chaleur un gaz contient-il, et change-t-elle avec la température ?"
 
 #: SUMMARY.md ozone.md
 msgid "How much ozone does an oxygen air hold, and what light does it take?"
 msgstr ""
+"Combien d'ozone contient un air riche en oxygène, et quelle lumière absorbe-"
+"t-il ?"
 
 #: SUMMARY.md longwave-absorbers.md
 msgid "Which gases does the infrared column still miss?"
-msgstr ""
+msgstr "Quels gaz manquent encore à la colonne infrarouge ?"
 
 #: SUMMARY.md nitrogen-phases.md
 msgid "Can a nitrogen world be frozen or melted under the same light?"
-msgstr ""
+msgstr "Un monde d'azote peut-il être gelé ou fondu sous la même lumière ?"
 
 #: SUMMARY.md life-gases.md
 msgid "How much methane and nitrous oxide does life keep in the air?"
 msgstr ""
+"Combien de méthane et de protoxyde d'azote la vie maintient-elle dans l'air ?"
 
 #: index.md
 msgid "The science behind the app"
-msgstr ""
+msgstr "La science derrière l'application {#the-science-behind-the-app}"
 
 #: index.md
 msgid ""
@@ -198,6 +217,11 @@ msgid ""
 "explains the science first, with its equations and sources, then shows how "
 "the app turns it into a calculation and where it simplifies."
 msgstr ""
+"Un article par question qu'un lecteur se pose en regardant l'application : "
+"pourquoi quelque chose a cet aspect, et comment l'application le calcule. "
+"Chaque article explique d'abord la science, avec ses équations et ses "
+"sources, puis montre comment l'application en fait un calcul et où elle "
+"simplifie."
 
 #: index.md
 msgid ""
@@ -205,176 +229,229 @@ msgid ""
 "are where the app's rules were decided. These articles explain one topic "
 "each to a reader who wants to understand it, and link back to those studies."
 msgstr ""
+"Les études du [Wiki](https://github.com/cyboooooorg/map-generator/wiki) sont "
+"l'endroit où les règles de l'application ont été décidées. Ces articles "
+"expliquent chacun un sujet à un lecteur qui veut le comprendre, et renvoient "
+"à ces études."
 
 #: index.md
 msgid "Topics"
-msgstr ""
+msgstr "Sujets {#topics}"
 
 #: index.md
 msgid "[What does a G-type star mean?](star-types.md)"
-msgstr ""
+msgstr "[Que veut dire « étoile de type G » ?](star-types.md)"
 
 #: index.md
 msgid "[Is a star's light a black body?](stellar-spectra.md)"
 msgstr ""
+"[La lumière d'une étoile est-elle celle d'un corps noir ?](stellar-"
+"spectra.md)"
 
 #: index.md
 msgid "[What is inside a star?](star-structure.md)"
-msgstr ""
+msgstr "[Qu'y a-t-il à l'intérieur d'une étoile ?](star-structure.md)"
 
 #: index.md
 msgid "[What is the habitable zone?](habitable-zone.md)"
-msgstr ""
+msgstr "[Qu'est-ce que la zone habitable ?](habitable-zone.md)"
 
 #: index.md
 msgid "[How do asteroid belts form?](asteroid-belts.md)"
-msgstr ""
+msgstr "[Comment se forment les ceintures d'astéroïdes ?](asteroid-belts.md)"
 
 #: index.md
 msgid "[What are Lagrange points and trojans?](lagrange-points.md)"
-msgstr ""
+msgstr "[Que sont les points de Lagrange et les troyens ?](lagrange-points.md)"
 
 #: index.md gas-giant-bands.md
 msgid ""
 "[Why are giant planets far from their star, and what is a hot Jupiter?]"
 "(giant-planet-placement.md)"
 msgstr ""
+"[Pourquoi les planètes géantes sont-elles loin de leur étoile, et qu'est-ce "
+"qu'un Jupiter chaud ?](giant-planet-placement.md)"
 
 #: index.md
 msgid "[How close can two planets orbit?](planet-spacing.md)"
 msgstr ""
+"[À quelle distance l'une de l'autre deux planètes peuvent-elles orbiter ?]"
+"(planet-spacing.md)"
 
 #: index.md tidal-locking.md
 msgid "[What does an eccentric orbit change?](eccentric-orbits.md)"
-msgstr ""
+msgstr "[Que change une orbite excentrique ?](eccentric-orbits.md)"
 
 #: index.md
 msgid ""
 "[What does a random planetary system look like?](system-architectures.md)"
 msgstr ""
+"[À quoi ressemble un système planétaire tiré au hasard ?](system-"
+"architectures.md)"
 
 #: index.md
 msgid ""
 "[Why do some stars have spots, and how fast do they turn?](star-activity.md)"
 msgstr ""
+"[Pourquoi certaines étoiles ont-elles des taches, et à quelle vitesse "
+"tournent-elles ?](star-activity.md)"
 
 #: index.md how-many-moons.md
 msgid ""
 "[Why does a world always show the same face to its host?](tidal-locking.md)"
 msgstr ""
+"[Pourquoi un monde montre-t-il toujours la même face à son hôte ?](tidal-"
+"locking.md)"
 
 #: index.md how-many-moons.md
 msgid "[Why are ring moons so small?](ring-moons.md)"
 msgstr ""
+"[Pourquoi les lunes des anneaux sont-elles si petites ?](ring-moons.md)"
 
 #: index.md
 msgid "[How far can rings reach?](ring-extent.md)"
-msgstr ""
+msgstr "[Jusqu'où les anneaux peuvent-ils s'étendre ?](ring-extent.md)"
 
 #: index.md tidal-locking.md
 msgid "[How many moons can a planet keep, and how large?](how-many-moons.md)"
 msgstr ""
+"[Combien de lunes une planète peut-elle garder, et de quelle taille ?](how-"
+"many-moons.md)"
 
 #: index.md how-many-moons.md
 msgid "[Why are small moons shaped like potatoes?](moon-shapes.md)"
 msgstr ""
+"[Pourquoi les petites lunes ont-elles une forme de pomme de terre ?](moon-"
+"shapes.md)"
 
 #: index.md
 msgid "[Why do gas giants have bands?](gas-giant-bands.md)"
 msgstr ""
+"[Pourquoi les géantes gazeuses ont-elles des bandes ?](gas-giant-bands.md)"
 
 #: index.md
 msgid ""
 "[What are planets made of, and how big does that make them?](planet-"
 "interiors.md)"
 msgstr ""
+"[De quoi sont faites les planètes, et quelle taille cela leur donne-t-il ?]"
+"(planet-interiors.md)"
 
 #: index.md radiative-transfer.md
 msgid "[What decides whether a world has an atmosphere?](atmospheres.md)"
-msgstr ""
+msgstr "[Qu'est-ce qui décide si un monde a une atmosphère ?](atmospheres.md)"
 
 #: index.md
 msgid ""
 "[Planet atmospheres, climate and surface (part 2)](planet-atmospheres.md)"
 msgstr ""
+"[Atmosphères, climat et surface des planètes (partie 2)](planet-"
+"atmospheres.md)"
 
 #: index.md
 msgid ""
 "[How does axial tilt make climate zones and seasons?](axial-tilt-climate.md)"
 msgstr ""
+"[Comment l'inclinaison de l'axe crée-t-elle les zones climatiques et les "
+"saisons ?](axial-tilt-climate.md)"
 
 #: index.md
 msgid "[Why is one side of a mountain range dry?](rain-shadows.md)"
 msgstr ""
+"[Pourquoi un versant d'une chaîne de montagnes est-il sec ?](rain-shadows.md)"
 
 #: index.md biomes.md
 msgid ""
 "[What climate class is it, on a year that is not Earth's?](climate-"
 "classes.md)"
 msgstr ""
+"[Quelle classe de climat, sur une année qui n'est pas celle de la Terre ?]"
+"(climate-classes.md)"
 
 #: index.md biomes.md
 msgid ""
 "[What covers the ground: rock, soil, ice, snow or plants?](surface-layers.md)"
 msgstr ""
+"[Qu'est-ce qui couvre le sol : roche, sol meuble, glace, neige ou plantes ?]"
+"(surface-layers.md)"
 
 #: index.md
 msgid ""
 "[Which biome is it: forest, steppe, ice sheet or hydrocarbon sea?](biomes.md)"
 msgstr ""
+"[Quel biome : forêt, steppe, inlandsis ou mer d'hydrocarbures ?](biomes.md)"
 
 #: index.md
 msgid "[How do impact craters form and fade?](impact-craters.md)"
 msgstr ""
+"[Comment les cratères d'impact se forment-ils et s'effacent-ils ?](impact-"
+"craters.md)"
 
 #: index.md
 msgid "[Do all rocky planets have plate tectonics?](plate-tectonics.md)"
 msgstr ""
+"[Toutes les planètes rocheuses ont-elles une tectonique des plaques ?](plate-"
+"tectonics.md)"
 
 #: index.md
 msgid "[Why are mountains lower on heavier planets?](mountains-and-gravity.md)"
 msgstr ""
+"[Pourquoi les montagnes sont-elles plus basses sur les planètes plus "
+"lourdes ?](mountains-and-gravity.md)"
 
 #: index.md mountains-and-gravity.md
 msgid "[How tall do volcanoes grow, and how many are there?](volcanoes.md)"
 msgstr ""
+"[Quelle hauteur atteignent les volcans, et combien y en a-t-il ?]"
+"(volcanoes.md)"
 
 #: index.md
 msgid "[What colour would plants be under another star?](plant-colours.md)"
 msgstr ""
+"[De quelle couleur seraient les plantes sous une autre étoile ?](plant-"
+"colours.md)"
 
 #: index.md ozone.md nitrogen-phases.md
 msgid ""
 "[How does a planet's air set its outgoing heat and its albedo?](radiative-"
 "transfer.md)"
 msgstr ""
+"[Comment l'air d'une planète fixe-t-il la chaleur qu'elle émet et son "
+"albédo ?](radiative-transfer.md)"
 
 #: index.md
 msgid ""
 "[Which gases does the infrared column still miss?](longwave-absorbers.md)"
 msgstr ""
+"[Quels gaz manquent encore à la colonne infrarouge ?](longwave-absorbers.md)"
 
 #: index.md
 msgid ""
 "[How much ozone does an oxygen air hold, and what light does it take?]"
 "(ozone.md)"
 msgstr ""
+"[Combien d'ozone contient un air riche en oxygène, et quelle lumière absorbe-"
+"t-il ?](ozone.md)"
 
 #: index.md
 msgid ""
 "[How much methane and nitrous oxide does life keep in the air?](life-"
 "gases.md)"
 msgstr ""
+"[Combien de méthane et de protoxyde d'azote la vie maintient-elle dans "
+"l'air ?](life-gases.md)"
 
 #: index.md
 msgid ""
 "[Can a nitrogen world be frozen or melted under the same light?](nitrogen-"
 "phases.md)"
 msgstr ""
+"[Un monde d'azote peut-il être gelé ou fondu sous la même lumière ?]"
+"(nitrogen-phases.md)"
 
 #: index.md
 msgid "The site"
-msgstr ""
+msgstr "Le site {#the-site}"
 
 #: index.md
 msgid ""
@@ -382,18 +459,26 @@ msgid ""
 ">, built with mdBook and deployed to GitHub Pages by `.github/workflows/"
 "pages.yml` on every push to `main`."
 msgstr ""
+"Les articles sont publiés sur <https://cyboooooorg.github.io/map-generator/"
+">, construits avec mdBook et déployés sur GitHub Pages par `.github/"
+"workflows/pages.yml` à chaque push sur `main`."
 
 #: index.md
 msgid ""
 "`mise run docs:build` builds the book into `target/book`, and its French "
 "translation into `target/book/fr`."
 msgstr ""
+"`mise run docs:build` construit le livre dans `target/book`, et sa "
+"traduction française dans `target/book/fr`."
 
 #: index.md
 msgid ""
 "`mise run docs:check` is what the `docs` CI job runs: every figure up to "
 "date, every page listed in `SUMMARY.md`, the book builds, its links resolve."
 msgstr ""
+"`mise run docs:check` est ce que lance la tâche CI `docs` : chaque figure à "
+"jour, chaque page listée dans `SUMMARY.md`, le livre se construit, ses liens "
+"aboutissent."
 
 #: index.md
 msgid ""
@@ -402,10 +487,14 @@ msgid ""
 "generator/blob/main/tools/figures/README.md)). They are committed, and CI "
 "fails on a stale one."
 msgstr ""
+"Les figures sont dessinées par du code, pas à la main : `mise run "
+"docs:figures` régénère `figures/*.svg` (voir le [README des figures](https://"
+"github.com/cyboooooorg/map-generator/blob/main/tools/figures/README.md)). "
+"Elles sont versionnées, et la CI échoue sur une figure périmée."
 
 #: index.md
 msgid "Translating"
-msgstr ""
+msgstr "Traduire {#translating}"
 
 #: index.md
 msgid ""
@@ -415,6 +504,11 @@ msgid ""
 "gettext and [mdbook-i18n-helpers](https://github.com/google/mdbook-i18n-"
 "helpers)."
 msgstr ""
+"Le livre français est construit à partir des mêmes sources, sur <https://"
+"cyboooooorg.github.io/map-generator/fr/>. L'anglais reste la source : `po/"
+"fr.po` contient le français de chaque paragraphe, titre et cellule de "
+"tableau, avec gettext et [mdbook-i18n-helpers](https://github.com/google/"
+"mdbook-i18n-helpers)."
 
 #: index.md
 msgid ""
@@ -423,6 +517,10 @@ msgid ""
 "article, then fill the empty and fuzzy entries, by hand or with a PO editor "
 "such as Poedit."
 msgstr ""
+"`mise run docs:po` extrait le texte anglais et le fusionne dans `po/fr.po`. "
+"Il faut GNU gettext (`brew install gettext`). Lancez-le après avoir modifié "
+"un article, puis remplissez les entrées vides et floues (fuzzy), à la main "
+"ou avec un éditeur PO comme Poedit."
 
 #: index.md
 msgid ""
@@ -430,12 +528,17 @@ msgid ""
 "translated (a fuzzy entry), shows in English: the French book can lag behind "
 "the English one."
 msgstr ""
+"Un paragraphe pas encore traduit, ou dont l'anglais a changé depuis sa "
+"traduction (une entrée floue), s'affiche en anglais : le livre français peut "
+"être en retard sur l'anglais."
 
 #: index.md
 msgid ""
 "Leave equations, code and link targets as they are; translate the words "
 "around them and the link texts."
 msgstr ""
+"Laissez les équations, le code et les cibles des liens tels quels ; "
+"traduisez les mots autour et les textes des liens."
 
 #: index.md
 msgid ""
@@ -445,20 +548,28 @@ msgid ""
 "of `SUMMARY.md` cannot take one (`docs:build` fails on the braces): give one "
 "of them other words."
 msgstr ""
+"Terminez le français d'un titre par son ancre anglaise, `Dans l'application "
+"{#in-the-app}`, pour que les liens vers ce titre et le sélecteur EN / FR "
+"mènent à la même section dans les deux langues. Un titre dont le texte est "
+"aussi une cellule de tableau ou un titre de partie de `SUMMARY.md` ne peut "
+"pas en recevoir (`docs:build` échoue sur les accolades) : changez les mots "
+"de l'un des deux."
 
 #: index.md
 msgid ""
 "The EN / FR link at the top right of every page switches to the same page in "
 "the other language."
 msgstr ""
+"Le lien EN / FR en haut à droite de chaque page mène à la même page dans "
+"l'autre langue."
 
 #: index.md
 msgid "Writing an article"
-msgstr ""
+msgstr "Écrire un article {#writing-an-article}"
 
 #: index.md
 msgid "File and title"
-msgstr ""
+msgstr "Fichier et titre {#file-and-title}"
 
 #: index.md
 msgid ""
@@ -466,80 +577,103 @@ msgid ""
 "moons.md`). Images go in `docs/science/images/`, named after the topic "
 "(`ring-moons-saturn.svg`)."
 msgstr ""
+"Un fichier par sujet : `docs/science/<topic>.md`, en kebab case (`ring-"
+"moons.md`). Les images vont dans `docs/science/images/`, nommées d'après le "
+"sujet (`ring-moons-saturn.svg`)."
 
 #: index.md
 msgid ""
 "The title is the reader's question, as they would ask it (\"Why are ring "
 "moons so small?\")."
 msgstr ""
+"Le titre est la question du lecteur, telle qu'il la poserait (« Pourquoi les "
+"lunes des anneaux sont-elles si petites ? »)."
 
 #: index.md
 msgid ""
 "Add the article to the topics above, under the view where the question comes "
 "up."
 msgstr ""
+"Ajoutez l'article aux sujets ci-dessus, sous la vue où la question se pose."
 
 #: index.md
 msgid ""
 "Write in English, like the rest of the repository's documentation. The "
 "French comes from `po/fr.po` (see [Translating](#translating))."
 msgstr ""
+"Écrivez en anglais, comme le reste de la documentation du dépôt. Le français "
+"vient de `po/fr.po` (voir [Traduire](#translating))."
 
 #: index.md
 msgid "Outline"
-msgstr ""
+msgstr "Plan {#outline}"
 
 #: index.md
 msgid "Every article has these sections, in this order:"
-msgstr ""
+msgstr "Chaque article a ces sections, dans cet ordre :"
 
 #: index.md
 msgid ""
 "**Title and \"Seen from\"**: the question, then one line saying where in the "
 "app the reader meets it (the view, the card, the panel)."
 msgstr ""
+"**Titre et « Vu depuis »** : la question, puis une ligne qui dit où, dans "
+"l'application, le lecteur la rencontre (la vue, la carte, le panneau)."
 
 #: index.md
 msgid ""
 "**Short answer**: three to five sentences for the reader who only wants the "
 "gist. No equations."
 msgstr ""
+"**Réponse courte** : trois à cinq phrases pour le lecteur qui ne veut que "
+"l'essentiel. Pas d'équations."
 
 #: index.md
 msgid ""
 "**The science**: what the theories say, in subsections. Each equation is "
 "followed by:"
 msgstr ""
+"**La science** : ce que disent les théories, en sous-sections. Chaque "
+"équation est suivie de :"
 
 #: index.md
 msgid "**In words**: what it says, without symbols."
-msgstr ""
+msgstr "**En mots** : ce qu'elle dit, sans symboles."
 
 #: index.md
 msgid ""
 "**Orders of magnitude**: real numbers from a known body (Saturn, the Moon, "
 "the Sun) that the reader can picture."
 msgstr ""
+"**Ordres de grandeur** : des nombres réels tirés d'un corps connu (Saturne, "
+"la Lune, le Soleil) que le lecteur peut se représenter."
 
 #: index.md
 msgid ""
 "End with **What we do not know** when the topic is debated or uncertain."
 msgstr ""
+"Finir par **Ce que l'on ne sait pas** quand le sujet est débattu ou "
+"incertain."
 
 #: index.md
 msgid "**In the app**:"
-msgstr ""
+msgstr "**Dans l'application** :"
 
 #: index.md
 msgid ""
 "**What you see**: where the topic shows in the app and what it looks like."
 msgstr ""
+"**Ce que l'on voit** : où le sujet apparaît dans l'application et à quoi il "
+"ressemble."
 
 #: index.md
 msgid ""
 "**How it computes them**: the formula the app keeps, its steps, an excerpt "
 "of the code (trimmed, with comments) and links to the source files."
 msgstr ""
+"**Comment elle les calcule** : la formule que l'application retient, ses "
+"étapes, un extrait du code (réduit, avec commentaires) et des liens vers les "
+"fichiers source."
 
 #: index.md
 msgid ""
@@ -547,24 +681,30 @@ msgid ""
 "and when it would show. Say it plainly: this section is what makes the "
 "article honest."
 msgstr ""
+"**Où elle s'écarte de la science** : chaque simplification, ce qu'elle "
+"change, et quand cela se verrait. Le dire franchement : c'est cette section "
+"qui rend l'article honnête."
 
 #: index.md
 msgid "**Sources**: a numbered list."
-msgstr ""
+msgstr "**Sources** : une liste numérotée."
 
 #: index.md
 msgid "**See also**: the study in the Wiki, related articles, the spec."
 msgstr ""
+"**Voir aussi** : l'étude dans le Wiki, les articles liés, la spécification."
 
 #: index.md
 msgid "Equations"
-msgstr ""
+msgstr "Équations {#equations}"
 
 #: index.md
 msgid ""
 "Display equations go between `$$` lines, which GitHub and the published site "
 "both render:"
 msgstr ""
+"Les équations centrées se placent entre des lignes `$$`, que GitHub et le "
+"site publié affichent tous deux :"
 
 #: index.md
 msgid ""
@@ -574,57 +714,78 @@ msgid ""
 "the operator. A block never sits in a list item: inside one, write the "
 "formula on a single line, `$$...$$`."
 msgstr ""
+"Deux contraintes permettent à GitHub de les afficher, et `mise run "
+"docs:check` vérifie les deux. Une ligne de l'équation ne commence jamais par "
+"`- ` ou `+ ` (GitHub la lit comme un élément de liste et le bloc est "
+"perdu) : finissez la ligne précédente par l'opérateur. Un bloc n'est jamais "
+"dans un élément de liste : à l'intérieur d'un tel élément, écrivez la "
+"formule sur une seule ligne, `$$...$$`."
 
 #: index.md
 msgid "Inline symbols go between dollar signs: `$\\rho_p$`."
-msgstr ""
+msgstr "Les symboles dans le texte se placent entre dollars : `$\\rho_p$`."
 
 #: index.md
 msgid "Define every symbol in the sentence before the equation."
-msgstr ""
+msgstr "Définissez chaque symbole dans la phrase qui précède l'équation."
 
 #: index.md
 msgid "Diagrams"
-msgstr ""
+msgstr "Diagrammes {#diagrams}"
 
 #: index.md
 msgid "Add a diagram whenever a picture explains faster than a paragraph."
 msgstr ""
+"Ajoutez un diagramme chaque fois qu'une image explique plus vite qu'un "
+"paragraphe."
 
 #: index.md
 msgid ""
 "**Mermaid** (a fenced `mermaid` block) for a process, a sequence of steps or "
 "a cause and its effects."
 msgstr ""
+"**Mermaid** (un bloc délimité `mermaid`) pour un processus, une suite "
+"d'étapes ou une cause et ses effets."
 
 #: index.md
 msgid ""
 "**SVG** in `docs/science/images/` for geometry: distances, orbits, sizes."
 msgstr ""
+"**SVG** dans `docs/science/images/` pour la géométrie : distances, orbites, "
+"tailles."
 
 #: index.md
 msgid "Draw it to scale when you can, and say what is and is not to scale."
 msgstr ""
+"Dessinez-le à l'échelle quand c'est possible, et dites ce qui est à "
+"l'échelle et ce qui ne l'est pas."
 
 #: index.md
 msgid ""
 "Give it an opaque background and light text, so it reads in GitHub's light "
 "and dark themes alike."
 msgstr ""
+"Donnez-lui un fond opaque et un texte clair, pour qu'il se lise aussi bien "
+"dans le thème clair que dans le thème sombre de GitHub."
 
 #: index.md
 msgid ""
 "Give it a `<title>` and a `<desc>` that say what it shows, and alt text in "
 "the Markdown image."
 msgstr ""
+"Donnez-lui un `<title>` et un `<desc>` qui disent ce qu'il montre, et un "
+"texte alternatif dans l'image Markdown."
 
 #: index.md
 msgid "Put the sources of its numbers in a footer line inside the image."
 msgstr ""
+"Placez les sources de ses nombres dans une ligne de pied, à l'intérieur de "
+"l'image."
 
 #: index.md
 msgid "Check the rendering before committing (open the SVG in a browser)."
 msgstr ""
+"Vérifiez le rendu avant de committer (ouvrez le SVG dans un navigateur)."
 
 #: index.md star-types.md stellar-spectra.md star-structure.md
 #: habitable-zone.md asteroid-belts.md lagrange-points.md
@@ -638,13 +799,16 @@ msgstr ""
 #: volcanoes.md plant-colours.md radiative-transfer.md gas-heat-capacity.md
 #: ozone.md longwave-absorbers.md nitrogen-phases.md life-gases.md
 msgid "Sources"
-msgstr ""
+msgstr "Sources"
 
 #: index.md
 msgid ""
 "Cite a source for every number and every claim in **The science**, in the "
 "text as \"Author et al. year\", with the full reference in **Sources**."
 msgstr ""
+"Citez une source pour chaque nombre et chaque affirmation de **La science**, "
+"dans le texte sous la forme « Auteur et al. année », avec la référence "
+"complète dans **Sources**."
 
 #: index.md
 msgid ""
@@ -652,30 +816,37 @@ msgid ""
 "add its arXiv preprint when it has one. Agency data (NASA, ESA) is fine for "
 "measured values."
 msgstr ""
+"Préférez les articles évalués par les pairs et les manuels. Liez chaque "
+"article par son DOI, et ajoutez sa prépublication arXiv quand elle existe. "
+"Les données d'agences (NASA, ESA) conviennent pour les valeurs mesurées."
 
 #: index.md
 msgid "Wikipedia may lead you to the sources but is never cited as one."
-msgstr ""
+msgstr "Wikipédia peut mener aux sources mais n'est jamais cité comme source."
 
 #: index.md
 msgid "Quote a paper only with its exact words, in quotation marks."
-msgstr ""
+msgstr "Ne citez un article qu'avec ses mots exacts, entre guillemets."
 
 #: index.md
 msgid ""
 "Check each number against the paper itself, not a press release. When you "
 "could not, say so or leave the number out."
 msgstr ""
+"Vérifiez chaque nombre dans l'article lui-même, pas dans un communiqué de "
+"presse. Si vous n'avez pas pu, dites-le ou retirez le nombre."
 
 #: index.md
 msgid "Code excerpts"
-msgstr ""
+msgstr "Extraits de code {#code-excerpts}"
 
 #: index.md
 msgid ""
 "Trim the excerpt to the lines that carry the idea, keep the source's names, "
 "and say which file it comes from."
 msgstr ""
+"Réduisez l'extrait aux lignes qui portent l'idée, gardez les noms de la "
+"source, et dites de quel fichier il vient."
 
 #: index.md
 msgid ""
@@ -683,12 +854,18 @@ msgid ""
 "cyboooooorg/map-generator/blob/main/crates/mapgen/src/rings.rs`), not "
 "relative paths, which leave the book, and not line numbers, which drift."
 msgstr ""
+"Liez les fichiers source par des URL GitHub absolues `blob/main` (`https://"
+"github.com/cyboooooorg/map-generator/blob/main/crates/mapgen/src/rings.rs`), "
+"pas par des chemins relatifs, qui sortent du livre, ni par des numéros de "
+"ligne, qui dérivent."
 
 #: index.md
 msgid ""
 "When the code changes the behaviour an article describes, update the article "
 "in the same change."
 msgstr ""
+"Quand le code change le comportement qu'un article décrit, mettez l'article "
+"à jour dans le même changement."
 
 #: star-types.md
 msgid ""
@@ -708,7 +885,7 @@ msgstr ""
 #: gas-heat-capacity.md ozone.md longwave-absorbers.md nitrogen-phases.md
 #: life-gases.md
 msgid "Short answer"
-msgstr ""
+msgstr "Réponse courte {#short-answer}"
 
 #: star-types.md
 msgid ""
@@ -734,7 +911,7 @@ msgstr ""
 #: gas-heat-capacity.md ozone.md longwave-absorbers.md nitrogen-phases.md
 #: life-gases.md
 msgid "The science"
-msgstr ""
+msgstr "La science {#the-science}"
 
 #: star-types.md
 msgid "Spectral classes are temperatures"
@@ -1257,7 +1434,7 @@ msgstr ""
 #: mountains-and-gravity.md volcanoes.md plant-colours.md radiative-transfer.md
 #: ozone.md longwave-absorbers.md nitrogen-phases.md life-gases.md
 msgid "What we do not know"
-msgstr ""
+msgstr "Ce que l'on ne sait pas {#what-we-do-not-know}"
 
 #: star-types.md
 msgid ""
@@ -1283,7 +1460,7 @@ msgstr ""
 #: volcanoes.md plant-colours.md radiative-transfer.md gas-heat-capacity.md
 #: ozone.md longwave-absorbers.md nitrogen-phases.md life-gases.md
 msgid "In the app"
-msgstr ""
+msgstr "Dans l'application {#in-the-app}"
 
 #: star-types.md stellar-spectra.md habitable-zone.md asteroid-belts.md
 #: lagrange-points.md giant-planet-placement.md planet-spacing.md
@@ -1293,7 +1470,7 @@ msgstr ""
 #: impact-craters.md plate-tectonics.md mountains-and-gravity.md volcanoes.md
 #: plant-colours.md radiative-transfer.md
 msgid "What you see"
-msgstr ""
+msgstr "Ce que l'on voit {#what-you-see}"
 
 #: star-types.md
 msgid ""
@@ -1322,7 +1499,7 @@ msgstr ""
 #: axial-tilt-climate.md rain-shadows.md impact-craters.md plate-tectonics.md
 #: mountains-and-gravity.md volcanoes.md plant-colours.md radiative-transfer.md
 msgid "How it computes them"
-msgstr ""
+msgstr "Comment elle les calcule {#how-it-computes-them}"
 
 #: star-types.md
 msgid ""
@@ -1674,7 +1851,7 @@ msgstr ""
 #: mountains-and-gravity.md volcanoes.md plant-colours.md radiative-transfer.md
 #: gas-heat-capacity.md
 msgid "Where it departs from the science"
-msgstr ""
+msgstr "Où elle s'écarte de la science {#where-it-departs-from-the-science}"
 
 #: star-types.md
 msgid ""
@@ -1807,7 +1984,7 @@ msgstr ""
 #: gas-heat-capacity.md ozone.md longwave-absorbers.md nitrogen-phases.md
 #: life-gases.md
 msgid "See also"
-msgstr ""
+msgstr "Voir aussi {#see-also}"
 
 #: star-types.md
 msgid ""
@@ -44885,6 +45062,8 @@ msgid ""
 "Moore, W. B. & Webb, A. A. G. 2013, \"Heat-pipe Earth\", _Nature_ 501, 501–"
 "505, [doi:10.1038/nature12473](https://doi.org/10.1038/nature12473)."
 msgstr ""
+"Moore, W. B. & Webb, A. A. G. 2013, \"Heat-pipe Earth\", _Nature_ 501, 501–"
+"505, [doi:10.1038/nature12473](https://doi.org/10.1038/nature12473)."
 
 #: plate-tectonics.md
 msgid ""
@@ -45037,6 +45216,9 @@ msgid ""
 "[Relief study (W2) (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/"
 "20-relief-study): where the relief's numbers come from, and how W2 departs."
 msgstr ""
+"[Étude du relief (W2) (Wiki)](https://github.com/cyboooooorg/map-generator/"
+"wiki/20-relief-study) : d'où viennent les nombres du relief, et où W2 s'en "
+"écarte."
 
 #: plate-tectonics.md
 msgid ""
@@ -46123,6 +46305,9 @@ msgid ""
 "qualitative physics\", _Science_ 187, 605–612, [doi:10.1126/"
 "science.187.4177.605](https://doi.org/10.1126/science.187.4177.605)."
 msgstr ""
+"Weisskopf, V. F. 1975, \"Of atoms, mountains, and stars: a study in "
+"qualitative physics\", _Science_ 187, 605–612, [doi:10.1126/"
+"science.187.4177.605](https://doi.org/10.1126/science.187.4177.605)."
 
 #: mountains-and-gravity.md
 msgid ""
@@ -46139,6 +46324,9 @@ msgid ""
 "_Journal of Geophysical Research: Planets_ 109, E03003, "
 "[doi:10.1029/2002JE002031](https://doi.org/10.1029/2002JE002031)."
 msgstr ""
+"Plescia, J. B. 2004, \"Morphometric properties of Martian volcanoes\", "
+"_Journal of Geophysical Research: Planets_ 109, E03003, "
+"[doi:10.1029/2002JE002031](https://doi.org/10.1029/2002JE002031)."
 
 #: mountains-and-gravity.md
 msgid ""
@@ -46391,6 +46579,9 @@ msgid ""
 "Seen from: the relief of a rocky world, its cones on the map, and the heat "
 "it loses (the planet model of the rewrite; no viewer yet)."
 msgstr ""
+"Vu depuis : le relief d'un monde rocheux, ses cônes sur la carte, et la "
+"chaleur qu'il perd (le modèle de planète de la réécriture ; pas encore de "
+"visualiseur)."
 
 #: volcanoes.md
 msgid ""
@@ -46405,16 +46596,31 @@ msgid ""
 "zones, volcanoes line up in arcs, scattered like random points rather than "
 "evenly spaced."
 msgstr ""
+"Un volcan est un empilement de lave et de cendres au-dessus de la cheminée "
+"qui l'a alimenté. La plupart des volcans boucliers sont bas et larges : leur "
+"hauteur vaut entre un centième et un dixième de leur largeur. La hauteur "
+"qu'ils peuvent atteindre dépend de la gravité : sous la faible attraction de "
+"Mars, Olympus Mons s'élève à près de 22 km au-dessus de ses environs. Leur "
+"nombre dépend de la part de chaleur que l'intérieur de la planète évacue par "
+"la fusion : celle de la Terre part surtout par conduction à travers ses "
+"plaques, celle d'Io presque entièrement par les volcans. Aucune mesure ne "
+"dit encore combien de volcans produit un flux de chaleur donné, si bien que "
+"l'application interpole entre ces deux extrêmes. Le long des zones de "
+"subduction, les volcans s'alignent en arcs, dispersés comme des points "
+"aléatoires plutôt que régulièrement espacés."
 
 #: volcanoes.md
 msgid "The shape of a volcano"
-msgstr ""
+msgstr "La forme d'un volcan {#the-shape-of-a-volcano}"
 
 #: volcanoes.md
 msgid ""
 "Grosse & Kervyn (2018) measured 158 shield volcanoes on 90 m elevation "
 "models. Their height over their basal width,"
 msgstr ""
+"Grosse & Kervyn (2018) ont mesuré 158 volcans boucliers sur des modèles "
+"numériques de terrain à 90 m. Leur hauteur rapportée à leur largeur à la "
+"base,"
 
 #: volcanoes.md
 msgid ""
@@ -46422,6 +46628,9 @@ msgid ""
 "a = \\frac{H}{W_B},\n"
 "$$"
 msgstr ""
+"$$\n"
+"a = \\frac{H}{W_B},\n"
+"$$"
 
 #: volcanoes.md
 msgid ""
@@ -46429,22 +46638,29 @@ msgid ""
 "15°, their volumes between 0.1 and more than 1000 km³. Above about 12° and "
 "an aspect of 0.10 a cone reads as a stratovolcano rather than a shield."
 msgstr ""
+"se situe surtout entre 0,01 et 0,1, leurs pentes moyennes de flanc entre 1° "
+"et 15°, leurs volumes entre 0,1 et plus de 1000 km³. Au-delà d'environ 12° "
+"et d'un rapport de 0,10, un cône se lit comme un stratovolcan plutôt que "
+"comme un bouclier."
 
 #: volcanoes.md
 msgid ""
 "**In words.** A typical shield is ten to a hundred times as wide as it is "
 "tall."
 msgstr ""
+"**En mots.** Un bouclier typique est dix à cent fois plus large que haut."
 
 #: volcanoes.md
 msgid ""
 "**Orders of magnitude.** A shield 2 km tall spans 20 to 200 km at its base; "
 "one 1 km tall, 10 to 100 km."
 msgstr ""
+"**Ordres de grandeur.** Un bouclier de 2 km de haut s'étend sur 20 à 200 km "
+"à sa base ; un bouclier de 1 km de haut, sur 10 à 100 km."
 
 #: volcanoes.md
 msgid "How tall"
-msgstr ""
+msgstr "Quelle hauteur {#how-tall}"
 
 #: volcanoes.md
 msgid ""
@@ -46454,6 +46670,12 @@ msgid ""
 "the MOLA altimetry: their relief runs from 1.0 km to almost 22 km. Scaled to "
 "Earth's gravity by $1/g$ (Mars's 3.73 m/s² against the standard 9.80665),"
 msgstr ""
+"L'argument du poids de [Pourquoi les montagnes sont-elles plus basses sur "
+"les planètes plus lourdes ?](mountains-and-gravity.md) vaut aussi pour un "
+"volcan : la roche supporte une colonne jusqu'à environ $\\sigma / \\rho g$. "
+"Plescia (2004) a mesuré les volcans de Mars sur l'altimétrie MOLA : leur "
+"relief va de 1,0 km à près de 22 km. Ramené à la gravité terrestre par $1/g$ "
+"(3,73 m/s² sur Mars contre la valeur standard de 9,80665),"
 
 #: volcanoes.md
 msgid ""
@@ -46462,16 +46684,24 @@ msgid ""
 "8.4\\ \\text{km},\n"
 "$$"
 msgstr ""
+"$$\n"
+"H_\\text{max} \\approx 22\\ \\text{km} \\times \\frac{3.73}{9.81} \\approx "
+"8.4\\ \\text{km},\n"
+"$$"
 
 #: volcanoes.md
 msgid ""
 "**In words.** The tallest volcano known, carried to Earth's gravity, would "
 "stand about 8 km high."
 msgstr ""
+"**En mots.** Le plus haut volcan connu, transporté sous la gravité "
+"terrestre, culminerait à environ 8 km."
 
 #: volcanoes.md
 msgid "How many: heat that leaves through melt"
 msgstr ""
+"Combien : la chaleur qui part par la fusion {#how-many-heat-that-leaves-"
+"through-melt}"
 
 #: volcanoes.md
 msgid ""
@@ -46481,6 +46711,11 @@ msgid ""
 "Earth's flux, almost all of it through volcanism: a heat pipe (Moore & Webb "
 "2013)."
 msgstr ""
+"Une planète perd sa chaleur interne par sa surface. Le flux moyen de la "
+"Terre est de 87 mW/m², 44,2 TW au total (Pollack, Hurter & Johnson 1993), "
+"surtout par conduction à travers les plaques. Io perd environ 2,5 W/m², "
+"quelque 40 fois le flux terrestre, presque entièrement par le volcanisme : "
+"un caloduc, ou « heat pipe » (Moore & Webb 2013)."
 
 #: volcanoes.md
 msgid ""
@@ -46488,22 +46723,29 @@ msgid ""
 "F = \\frac{Q}{4 \\pi R^2}\n"
 "$$"
 msgstr ""
+"$$\n"
+"F = \\frac{Q}{4 \\pi R^2}\n"
+"$$"
 
 #: volcanoes.md
 msgid ""
 "**In words.** The flux $F$ is the planet's heat $Q$ (radiogenic, tidal and "
 "secular) spread over its surface of radius $R$."
 msgstr ""
+"**En mots.** Le flux $F$ est la chaleur $Q$ de la planète (radiogénique, de "
+"marée et séculaire) répartie sur sa surface de rayon $R$."
 
 #: volcanoes.md
 msgid ""
 "**Orders of magnitude.** Earth, 0.087 W/m²; Io, 2.5 W/m²; Mars and the Moon, "
 "under 0.02 and 0.012 W/m² (Moore & Webb 2013)."
 msgstr ""
+"**Ordres de grandeur.** Terre, 0,087 W/m² ; Io, 2,5 W/m² ; Mars et la Lune, "
+"moins de 0,02 et 0,012 W/m² (Moore & Webb 2013)."
 
 #: volcanoes.md
 msgid "Arcs"
-msgstr ""
+msgstr "Arcs"
 
 #: volcanoes.md
 msgid ""
@@ -46512,6 +46754,11 @@ msgid ""
 "it follows a Gamma distribution, the one random points give in the same "
 "ribbon (de Bremond d'Ars, Jaupart & Sparks 1995)."
 msgstr ""
+"Au-dessus d'une plaque qui plonge, les volcans forment un ruban environ dix "
+"fois plus long que large. Leur espacement n'a pas de longueur "
+"caractéristique : dans chacune des 16 marges étudiées, il suit une loi "
+"Gamma, celle que donnent des points aléatoires dans le même ruban (de "
+"Bremond d'Ars, Jaupart & Sparks 1995)."
 
 #: volcanoes.md
 msgid ""
@@ -46520,12 +46767,18 @@ msgid ""
 "produced (Kite, Manga & Gaidos 2009; Kankanamge & Moore 2019), not where it "
 "surfaces."
 msgstr ""
+"**De la chaleur aux volcans.** Aucune loi ne relie un flux de chaleur à la "
+"part d'une surface couverte de provinces volcaniques ni à un nombre de "
+"volcans ; les modèles donnent le magma produit (Kite, Manga & Gaidos 2009 ; "
+"Kankanamge & Moore 2019), pas l'endroit où il arrive en surface."
 
 #: volcanoes.md
 msgid ""
 "**Sizes.** A global distribution of volcano sizes was not found, nor a rule "
 "for the spacing of isolated volcanoes."
 msgstr ""
+"**Tailles.** Aucune distribution globale des tailles de volcans n'a été "
+"trouvée, ni de règle pour l'espacement des volcans isolés."
 
 #: volcanoes.md
 msgid ""
@@ -46533,6 +46786,10 @@ msgid ""
 "of them the more heat the planet loses, and in a line behind the trenches of "
 "plate worlds. A cold planet has none away from its arcs."
 msgstr ""
+"Des cônes sur le relief des mondes rocheux : dispersés sur toute la surface, "
+"d'autant plus nombreux que la planète perd de chaleur, et en ligne derrière "
+"les fosses des mondes à plaques. Une planète froide n'en a aucun hors de ses "
+"arcs."
 
 #: volcanoes.md
 msgid ""
@@ -46541,6 +46798,10 @@ msgid ""
 "generator/blob/main/docs/superpowers/studies/2026-11-22-relief/"
 "volcanoes.md)):"
 msgstr ""
+"La réécriture (`science::relief`, `world::relief` ; les valeurs et leurs "
+"sources sont dans l'[étude du relief](https://github.com/cyboooooorg/map-"
+"generator/blob/main/docs/superpowers/studies/2026-11-22-relief/"
+"volcanoes.md)) :"
 
 #: volcanoes.md
 msgid ""
@@ -46551,6 +46812,14 @@ msgid ""
 "from 1 W/m² already (`HEAT_PIPE_ONSET_FLUX`, see [plate tectonics](plate-"
 "tectonics.md)): between the two a heat pipe reads an intensity under 1."
 msgstr ""
+"**Intensité.** Le flux de chaleur $F$ ci-dessus, tiré de l'état clé "
+"(keyframe) de la planète, fixe une intensité volcanique de 0 à 1 le long "
+"d'une courbe déclarée passant par deux points d'ancrage : le flux de la "
+"Terre, 0,087 W/m², et celui d'Io, 2,5 W/m² (`FULL_VOLCANISM_FLUX`), où le "
+"volcanisme est total et l'intensité atteint 1. Le régime classe une planète "
+"comme caloduc dès 1 W/m² (`HEAT_PIPE_ONSET_FLUX`, voir [tectonique des "
+"plaques](plate-tectonics.md)) : entre les deux, un caloduc a une intensité "
+"inférieure à 1."
 
 #: volcanoes.md
 msgid ""
@@ -46558,12 +46827,17 @@ msgid ""
 "share of the cells that grows with the intensity. No volcanic province (a "
 "plain of lava flows) is drawn yet."
 msgstr ""
+"**Cônes isolés.** Des cônes sur une grille couvrant toute la surface, "
+"présents dans une part des cellules qui croît avec l'intensité. Aucune "
+"province volcanique (une plaine de coulées de lave) n'est encore dessinée."
 
 #: volcanoes.md
 msgid ""
 "**Arc cones.** Random points along the arcs of the plate boundaries, after "
 "de Bremond d'Ars et al."
 msgstr ""
+"**Cônes d'arc.** Des points aléatoires le long des arcs des frontières de "
+"plaques, d'après de Bremond d'Ars et al."
 
 #: volcanoes.md
 msgid ""
@@ -46572,6 +46846,11 @@ msgid ""
 "Mars's 3.73 m/s², the mean on NASA's fact sheet, brought to 9.80665), scaled "
 "by the relief scale $\\min(g_0/g, 2.49)$ like the mountains."
 msgstr ""
+"**Forme.** Chaque cône a un rapport hauteur sur largeur entre 0,01 et 0,1 "
+"(Grosse & Kervyn 2018) et mesure au plus 8,4 km sous la gravité standard "
+"(les 22 km d'Olympus Mons sous les 3,73 m/s² de Mars, la moyenne de la fiche "
+"de la NASA, ramenés à 9,80665), mis à l'échelle par le facteur de relief $"
+"\\min(g_0/g, 2.49)$ comme les montagnes."
 
 #: volcanoes.md
 msgid ""
@@ -46579,14 +46858,19 @@ msgid ""
 "cyboooooorg/map-generator/blob/main/docs/superpowers/studies/2026-11-22-"
 "relief/README.md#final-calibration-list):"
 msgstr ""
+"Calibrations, chacune avec sa recherche dans l'[étude du relief](https://"
+"github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/studies/"
+"2026-11-22-relief/README.md#final-calibration-list) :"
 
 #: volcanoes.md
 msgid "**The intensity curve** between its anchors, and Earth's value on it."
 msgstr ""
+"**La courbe d'intensité** entre ses points d'ancrage, et la valeur de la "
+"Terre sur cette courbe."
 
 #: volcanoes.md
 msgid "**How cone sizes are drawn** inside the published ranges."
-msgstr ""
+msgstr "**Le tirage des tailles de cônes** dans les plages publiées."
 
 #: volcanoes.md
 msgid ""
@@ -46594,6 +46878,9 @@ msgid ""
 "of Alaska carry one volcano every 50–70 km, a regional figure, not a global "
 "one."
 msgstr ""
+"**L'espacement des cônes isolés** et **la densité des cônes d'arc** : les "
+"arcs de l'Alaska portent un volcan tous les 50 à 70 km, un chiffre régional, "
+"pas global."
 
 #: volcanoes.md
 msgid ""
@@ -46601,6 +46888,9 @@ msgid ""
 "conducts its crust's radiogenic heat without melting would make fewer "
 "volcanoes than its flux says."
 msgstr ""
+"Le flux est la chaleur de toute la planète rapportée à sa surface ; un "
+"couvercle stagnant qui conduit la chaleur radiogénique de sa croûte sans "
+"fondre ferait moins de volcans que son flux ne l'indique."
 
 #: volcanoes.md
 msgid ""
@@ -46608,6 +46898,9 @@ msgid ""
 "volcanoes\", _Geomorphology_ 304, 1–14, [doi:10.1016/j.geomorph.2017.12.017]"
 "(https://doi.org/10.1016/j.geomorph.2017.12.017)."
 msgstr ""
+"Grosse, P. & Kervyn, M. 2018, \"Morphometry of terrestrial shield "
+"volcanoes\", _Geomorphology_ 304, 1–14, [doi:10.1016/j.geomorph.2017.12.017]"
+"(https://doi.org/10.1016/j.geomorph.2017.12.017)."
 
 #: volcanoes.md
 msgid ""
@@ -46615,6 +46908,9 @@ msgid ""
 "Earth's interior: analysis of the global data set\", _Reviews of Geophysics_ "
 "31, 267–280, [doi:10.1029/93RG01249](https://doi.org/10.1029/93RG01249)."
 msgstr ""
+"Pollack, H. N., Hurter, S. J. & Johnson, J. R. 1993, \"Heat flow from the "
+"Earth's interior: analysis of the global data set\", _Reviews of Geophysics_ "
+"31, 267–280, [doi:10.1029/93RG01249](https://doi.org/10.1029/93RG01249)."
 
 #: volcanoes.md
 msgid ""
@@ -46622,6 +46918,9 @@ msgid ""
 "volcanoes in active margins\", _Journal of Geophysical Research_ 100, 20421–"
 "20432, [doi:10.1029/95JB02153](https://doi.org/10.1029/95JB02153)."
 msgstr ""
+"de Bremond d'Ars, J., Jaupart, C. & Sparks, R. S. J. 1995, \"Distribution of "
+"volcanoes in active margins\", _Journal of Geophysical Research_ 100, 20421–"
+"20432, [doi:10.1029/95JB02153](https://doi.org/10.1029/95JB02153)."
 
 #: volcanoes.md
 msgid ""
@@ -46630,6 +46929,10 @@ msgid ""
 "1749, [doi:10.1088/0004-637X/700/2/1732](https://doi.org/10.1088/0004-637X/"
 "700/2/1732)."
 msgstr ""
+"Kite, E. S., Manga, M. & Gaidos, E. 2009, \"Geodynamics and rate of "
+"volcanism on massive Earth-like planets\", _Astrophysical Journal_ 700, 1732–"
+"1749, [doi:10.1088/0004-637X/700/2/1732](https://doi.org/10.1088/0004-637X/"
+"700/2/1732)."
 
 #: volcanoes.md
 msgid ""
@@ -46638,6 +46941,10 @@ msgid ""
 "124, 114–127, [doi:10.1029/2018JE005800](https://doi.org/"
 "10.1029/2018JE005800)."
 msgstr ""
+"Kankanamge, D. G. J. & Moore, W. B. 2019, \"A parameterization for volcanic "
+"heat flux in heat pipe planets\", _Journal of Geophysical Research: Planets_ "
+"124, 114–127, [doi:10.1029/2018JE005800](https://doi.org/"
+"10.1029/2018JE005800)."
 
 #: volcanoes.md
 msgid ""
@@ -46645,12 +46952,17 @@ msgid ""
 "Mercury\", _Journal of Geophysical Research: Planets_ 118, 891–907, "
 "[doi:10.1002/jgre.20075](https://doi.org/10.1002/jgre.20075)."
 msgstr ""
+"Denevi, B. W. et al. 2013, \"The distribution and origin of smooth plains on "
+"Mercury\", _Journal of Geophysical Research: Planets_ 118, 891–907, "
+"[doi:10.1002/jgre.20075](https://doi.org/10.1002/jgre.20075)."
 
 #: volcanoes.md
 msgid ""
 "NASA Space Science Data Coordinated Archive, [Mars fact sheet](https://"
 "nssdc.gsfc.nasa.gov/planetary/factsheet/marsfact.html)."
 msgstr ""
+"NASA Space Science Data Coordinated Archive, [fiche de Mars](https://"
+"nssdc.gsfc.nasa.gov/planetary/factsheet/marsfact.html)."
 
 #: volcanoes.md
 msgid ""
@@ -46658,18 +46970,27 @@ msgid ""
 "docs/superpowers/studies/2026-11-22-relief/README.md) of the rewrite: every "
 "value, its source and the calibration list."
 msgstr ""
+"L'[étude du relief](https://github.com/cyboooooorg/map-generator/blob/main/"
+"docs/superpowers/studies/2026-11-22-relief/README.md) de la réécriture : "
+"chaque valeur, sa source et la liste des calibrations."
 
 #: volcanoes.md
 msgid ""
 "[Why are mountains lower on heavier planets?](mountains-and-gravity.md) and "
 "[Do all rocky planets have plate tectonics?](plate-tectonics.md)"
 msgstr ""
+"[Pourquoi les montagnes sont-elles plus basses sur les planètes plus "
+"lourdes ?](mountains-and-gravity.md) et [Toutes les planètes rocheuses ont-"
+"elles une tectonique des plaques ?](plate-tectonics.md)"
 
 #: volcanoes.md
 msgid ""
 "The [world relief design](https://github.com/cyboooooorg/map-generator/blob/"
 "main/docs/superpowers/specs/2026-11-21-world-relief-design.md)."
 msgstr ""
+"La [conception du relief du monde](https://github.com/cyboooooorg/map-"
+"generator/blob/main/docs/superpowers/specs/2026-11-21-world-relief-"
+"design.md)."
 
 #: plant-colours.md
 msgid ""
