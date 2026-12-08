@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: The science behind map-generator\n"
-"POT-Creation-Date: 2026-12-08T15:21:14+01:00\n"
+"POT-Creation-Date: 2026-12-08T16:17:04+01:00\n"
 "PO-Revision-Date: 2026-12-08T01:32:59+01:00\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -21994,6 +21994,30 @@ msgid ""
 msgstr ""
 
 #: planet-interiors.md
+msgid ""
+"**The law reads planets up to 30 $M_\\oplus$** (`EXTRAPOLATED_MAX_MASS`), "
+"past the tables' 20 by Eq. 3's mass exponent. Lopez & Fortney give Eq. 3 no "
+"validity range (\"only meant to be a rough approximation of the full "
+"models\", § 3.1); the extrapolation holds within one sigma on three measured "
+"Neptunes of 23 to 26.2 $M_\\oplus$ and within 2 % on K2-27 b (30.9 "
+"$M_\\oplus$), and no source bounds it further (Wiki study 65, § 3). The "
+"bound is the law's own, apart from the ice/gas giant edge of the draw "
+"(`GAS_GIANT_MIN_MASS`, also 30 $M_\\oplus$); a test fails if the draw ever "
+"passes it."
+msgstr ""
+
+#: planet-interiors.md
+msgid ""
+"**No sub-Saturn of 20 to 30 $M_\\oplus$ is drawn** (a departure, Wiki study "
+"65, decided 2026-12-08). Observed planets of that mass carry 7 to 57 % of "
+"gas (Petigura et al. 2017, Table 7; three of seven between 21 and 28 %), but "
+"no paper gives the share of sub-Saturns against Neptunes at a given mass, "
+"and no published table gives the radius of 20 to 27 $M_\\oplus$ with 20 to "
+"54 % of gas: Lopez & Fortney publish to 20 %, Fortney et al. 2007 have only "
+"cores of 0 and 10 $M_\\oplus$ there (54 % of gas and more)."
+msgstr ""
+
+#: planet-interiors.md
 msgid "Giants and the metallic hydrogen boundary"
 msgstr ""
 
@@ -24105,8 +24129,9 @@ msgstr ""
 
 #: planet-interiors.md
 msgid ""
-"**Planets under 1 $M_\\oplus$ read at 1 $M_\\oplus$** and **thickness scaled "
-"linearly under $10^{-4}$ of gas:** \"Mini-Neptunes and their envelopes\"."
+"**Planets under 1 $M_\\oplus$ read at 1 $M_\\oplus$**, **thickness scaled "
+"linearly under $10^{-4}$ of gas** and **the law read up to 30 $M_\\oplus$:** "
+"\"Mini-Neptunes and their envelopes\"."
 msgstr ""
 
 #: planet-interiors.md

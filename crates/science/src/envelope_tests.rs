@@ -53,7 +53,7 @@ const LIGHT: EarthMass = EarthMass(0.5);
 /// Definition: an envelope above the tables' 20 %.
 const TOO_THICK: f64 = 0.25;
 
-/// Definition: a mass above the ice giants' 30 M⊕ (`GAS_GIANT_MIN_MASS`).
+/// Definition: a mass above the law's 30 M⊕ (`EXTRAPOLATED_MAX_MASS`).
 const TOO_HEAVY: EarthMass = EarthMass(35.0);
 
 /// Source: the Neptunes of 20 to 30 M⊕ in Lopez & Fortney 2014 Table 1,
@@ -172,6 +172,18 @@ fn neptunes_are_read_above_the_tables() {
             "{name}: {r} R⊕, measured {measured} +/- {sigma}"
         );
     }
+}
+
+#[test]
+fn the_law_reads_up_to_its_own_bound() {
+    let (flux, _, percent) = NODE;
+    let read = envelope_thickness(
+        EXTRAPOLATED_MAX_MASS,
+        fraction(percent),
+        EarthFlux(flux),
+        TABLE_4_AGE,
+    );
+    assert!(read.is_ok(), "{read:?}");
 }
 
 #[test]
