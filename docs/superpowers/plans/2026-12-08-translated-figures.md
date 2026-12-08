@@ -80,7 +80,7 @@ No code, no commit. Proves the spec's first verification.
 - Produces: `IMAGES = "docs/science/images"`;
   `svg_strings(svg: str) -> list[str]` (the unescaped, non-empty
   contents of `<title>`, `<desc>`, `<text>`, in document order, repeats
-  kept); `svg_pot(out: str) -> None` writing a POT whose entries carry
+  kept); `svg_pot(out: str, images: str = IMAGES) -> None` writing a POT whose entries carry
   `#: images/<name>.svg` references, one entry per distinct string with
   every reference; command `po.py svg-pot <out>`.
 - The element regex, shared with Task 2:
@@ -96,8 +96,7 @@ assert svg_strings(sample) == ["A & B", "Sun", "Sun"]
 
 and a check that `svg_pot` on a temporary directory holding two SVGs
 that both contain `Sun` writes one `msgid "Sun"` whose reference line
-names both files (make `svg_pot` take the images directory as a
-parameter with `IMAGES` as default so the test can point it elsewhere).
+names both files (through its `images` parameter).
 
 - [ ] **Step 2:** `python3 tools/science-po/po.py test`. Expected: fails
   with `NameError: svg_strings`.
@@ -112,7 +111,8 @@ parameter with `IMAGES` as default so the test can point it elsewhere).
   then the existing `msgmerge`. `merge()` keeps reading `POT`.
 - [ ] **Step 6:** `mise run docs:po`. Expected: `git diff --stat` shows
   only `fr.po`; `grep -c '#: images/' docs/science/po/fr.po` is about
-  the number of distinct SVG strings (several hundred), and
+  the 445 distinct SVG strings (504 in all, measured on `main`; a string
+  already in the book shares its entry), and
   `grep -c '^#~' docs/science/po/fr.po` did not grow.
 - [ ] **Step 7:** Main session warns mapgen1 and mapgen2 that `fr.po`
   gains the SVG entries, then commit `po.py`, `mise.toml`, `fr.po`:
@@ -135,8 +135,8 @@ parameter with `IMAGES` as default so the test can point it elsewhere).
     English bytes with each element content replaced by its translation
     (`html.escape(..., quote=False)`), or kept; the count of replaced
     strings. Strings whose translation equals the key do not count.
-  - `variants(tr) -> dict[str, str | None]`: for each English SVG of
-    `IMAGES`, path of its `.fr.svg` to its fresh content, `None` when
+  - `variants(tr, images: str = IMAGES) -> dict[str, str | None]`: for
+    each English SVG of `images`, path of its `.fr.svg` to its fresh content, `None` when
     it has no translated string.
   - `retarget(msgstr: str, have: set[str]) -> str`: rewrites
     `](images/<n>.svg)` and `](figures/<n>.svg)` to `.fr.svg` when
@@ -250,7 +250,8 @@ outside `Saturne`). Update `stale`/`write` tests in `lib.rs` and
   two `.fr.svg` written; `fr.po` image target of `main-sequence` now
   `.fr.svg`, `giant-radius` unchanged (its msgstr is empty).
 - [ ] **Step 6:** Render both French SVGs to PNG
-  (`qlmanage -t -s 900 -o $SCRATCH <svg>` or `rsvg-convert`), `sips -Z 800`,
+  (`qlmanage -t -s 900 -o $SCRATCH <svg>`: no `rsvg-convert` here),
+  `sips -Z 800`,
   look: no label overflow. Shorten the French if one overflows.
 - [ ] **Step 7: Docs.** `tools/figures/README.md`: each figure is
   drawn per `Lang` into `<name>.svg` and `<name>.fr.svg`, labels in
