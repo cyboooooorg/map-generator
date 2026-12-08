@@ -52,6 +52,8 @@ mod tests {
         assert_eq!(class_of(1.0, 1.0), PlanetClass::Rocky);
         assert_eq!(class_of(5.0, 1.0), PlanetClass::SuperEarth);
         assert_eq!(class_of(20.0, 1.0), PlanetClass::MiniNeptune);
+        assert_eq!(class_of(29.9, 1.0), PlanetClass::MiniNeptune);
+        assert_eq!(class_of(30.0, 1.0), PlanetClass::GasGiant);
         assert_eq!(class_of(100.0, 1.0), PlanetClass::GasGiant);
         assert_eq!(class_of(100.0, 0.05), PlanetClass::HotJupiter);
     }
