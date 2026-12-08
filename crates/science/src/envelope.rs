@@ -39,7 +39,8 @@ pub const MAX_MASS: EarthMass = EarthMass(20.0);
 
 /// Calibration: the heaviest planet the law reads, 30 M⊕, past the
 /// tables' [`MAX_MASS`] by Eq. 3's mass exponent. Lopez & Fortney 2014
-/// give Eq. 3 no validity range; the extrapolation holds within one sigma
+/// fit Eq. 3 on their models of 1 to 20 M⊕ and state no range for it; the
+/// extrapolation holds within one sigma
 /// on GJ 436 b, Kepler-4 b and HAT-P-11 b (23 to 26.2 M⊕) and within 2 %
 /// on K2-27 b (30.9 M⊕), and no source bounds it further. Its own bound,
 /// apart from the ice/gas giant edge of the draw (Wiki study 65, § 3 and
