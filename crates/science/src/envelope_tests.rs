@@ -58,7 +58,9 @@ const TOO_HEAVY: EarthMass = EarthMass(35.0);
 
 /// Source: the Neptunes of 20 to 30 M⊕ in Lopez & Fortney 2014 Table 1,
 /// as (name, mass M⊕, H/He % of their models, measured radius R⊕, its
-/// one sigma): GJ 436 b, Kepler-4 b, HAT-P-11 b (Wiki study 64, § 4).
+/// sigma on the side the law lands, GJ 436 b's +0.09 of +0.09/-0.10):
+/// GJ 436 b, Kepler-4 b, HAT-P-11 b (Wiki study 64, § 4). K2-27 b, the
+/// study's fourth, is not in Table 1 and weighs over 30 M⊕.
 const NEPTUNES: [(&str, f64, f64, f64, f64); 3] = [
     ("GJ 436 b", 23.0, 12.0, 4.22, 0.09),
     ("Kepler-4 b", 24.5, 7.7, 4.00, 0.21),

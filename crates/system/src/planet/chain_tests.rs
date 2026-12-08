@@ -534,8 +534,8 @@ fn the_finiteness_check_sees_null() {
     assert_eq!(first_bad(&fine, "", ""), None);
 }
 
-/// Definition: the extreme masses of legacy's test, Earth masses, and the
-/// heaviest ice giant below `GAS_GIANT_MIN_MASS` (30 M⊕, #1108).
+/// Definition: the extreme masses of legacy's test, Earth masses, and a
+/// mass just below `GAS_GIANT_MIN_MASS` (30 M⊕, #1108).
 const EXTREME_MASSES: [f64; 3] = [0.01, 20.0, 29.9];
 
 /// Definition: the extreme fluxes of legacy's test, Earth fluxes.
