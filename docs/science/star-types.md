@@ -248,7 +248,9 @@ The model lives in [`star.rs`](https://github.com/cyboooooorg/map-generator/blob
 The rewrite's system engine draws a star by mass instead: one class in
 six, M to B, then the mass log-uniform within it (`system::star`). An
 asked `super-earth` keeps the three coolest, M, K and G, inside whose
-ice line its band lies ([planet interiors](planet-interiors.md), #695). An
+ice line its band lies ([planet interiors](planet-interiors.md), #695);
+around a metal-poor host, brighter, its band is raised to the flux at
+the ice line (#1065). An
 asked `hot-neptune` keeps the four coolest, M to F (up to 1.61 M☉,
 #1100): every known Neptune of 10 to 40 M⊕ at 2 to 8 days orbits a host
 of 0.11 to 1.49 M☉ (242 planets of the NASA Exoplanet Archive's
