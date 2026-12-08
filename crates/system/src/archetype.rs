@@ -50,7 +50,7 @@ use science::constants::{
 use science::habitable::{EARTH_BULK_WATER_FRACTION, MARS_BULK_WATER_FRACTION};
 use science::units::{Day, Degree, EarthFlux, EarthMass, Gyr, SolarMass};
 use serde::{Deserialize, Serialize};
-use timeline::Code;
+use timeline::{Code, PlanetClass};
 
 use crate::SystemError;
 
@@ -613,6 +613,25 @@ pub fn composition(id: &ArchetypeId) -> Option<&'static ArchetypeComposition> {
 /// (Wiki study 63, § 1 and § 6; issue #1100). Free, the host reached
 /// 7.2 M☉ and the planet 4.5e5 Earth fluxes, boiled to a steam world.
 static HOST_CLASSES: [(&str, usize); 2] = [("super-earth", 3), ("hot-neptune", 4)];
+
+/// The class an asked archetype's planet must end with: a try whose full
+/// read gives another class is spent, as one that leaves its eccentricity
+/// group is, and the asked slot ends with `NoRoom` once its tries are
+/// (#1111). Without it, an asked hot Neptune that the escape stripped was
+/// kept as a lava world or a runaway greenhouse: 11 of 200 seeds on main
+/// 51ebd010, at 499 to 3873 Earth fluxes. A flux cap at the desert's
+/// opening (830.7 S⊕ around FGK hosts, Osborn et al. 2026, Sect. 6) saved
+/// only 6 of the 11 and left no room around 15 bright F hosts (Wiki study
+/// 63, § 7). The other archetypes keep the class their planet reaches.
+static KEPT_CLASSES: [(&str, PlanetClass); 1] = [("hot-neptune", PlanetClass::HotNeptune)];
+
+/// The class an asked `id` must end with, when it names one.
+pub(crate) fn kept_class(id: &ArchetypeId) -> Option<PlanetClass> {
+    KEPT_CLASSES
+        .iter()
+        .find(|(name, _)| *name == id.0.as_str())
+        .map(|(_, class)| *class)
+}
 
 /// How many spectral classes, from the coolest, the drawn host may take
 /// given the asked archetypes: the fewest any of them allows, all six

@@ -705,7 +705,7 @@ fn a_pair_with_a_giant_keeps_the_two_planet_floor_only() {
 fn designations_follow_distance() {
     let mut checked = 0;
     for seed in 0..40 {
-        let inputs = asking(seed, &[("earth-like", 1), ("hot-neptune", 1)]);
+        let inputs = asking(seed, &[("earth-like", 1), ("super-earth", 1)]);
         let drawn = draw_with(&inputs, &mut Trace::new(), model).unwrap();
         let system = drawn.designation.system;
         let axes: Vec<f64> = drawn
@@ -1021,4 +1021,66 @@ fn the_steps_see_the_right_orbits() {
             "{e} not classified: {classify:?}"
         );
     }
+}
+
+/// The stand-in, except that an asked planet's group reads a hot Neptune
+/// and its full read ends a lava world on its first `stripped` reads, as
+/// an envelope stripped by the escape does (#1111).
+struct Stripped<'a> {
+    stripped: u32,
+    reads: &'a Cell<u32>,
+}
+
+impl Classify for Stripped<'_> {
+    fn group(&self, trial: &Trial, trace: &Trace) -> Result<TrialOutcome, SystemError> {
+        let mut outcome = model(trial, trace)?;
+        if trial.archetype.is_some() {
+            outcome.class = PlanetClass::HotNeptune;
+        }
+        Ok(outcome)
+    }
+
+    fn classify(&self, trial: &Trial, trace: &Trace) -> Result<Classified, SystemError> {
+        let mut outcome = self.group(trial, trace)?;
+        if trial.archetype.is_some() {
+            self.reads.set(self.reads.get() + 1);
+            if self.reads.get() <= self.stripped {
+                outcome.class = PlanetClass::LavaWorld;
+            }
+        }
+        Ok(Classified {
+            outcome,
+            chain: None,
+        })
+    }
+}
+
+#[test]
+fn an_asked_hot_neptune_spends_the_tries_that_end_another_class() {
+    let reads = Cell::new(0);
+    let classify = Stripped {
+        stripped: 3,
+        reads: &reads,
+    };
+    let inputs = asking(1, &[("hot-neptune", 1)]);
+    let (_, placed) = draw_system(&inputs, &mut Trace::new(), classify).unwrap();
+    let planet = placed.iter().find(|p| p.asked.is_some()).unwrap();
+    assert_eq!(planet.outcome.class, PlanetClass::HotNeptune);
+    assert!(reads.get() > 3, "the stripped reads were spent");
+}
+
+#[test]
+fn an_asked_hot_neptune_always_stripped_is_refused_with_no_room() {
+    let classify = Stripped {
+        stripped: u32::MAX,
+        reads: &Cell::new(0),
+    };
+    let inputs = asking(1, &[("hot-neptune", 1)]);
+    let error = draw_system(&inputs, &mut Trace::new(), classify).unwrap_err();
+    assert_eq!(
+        error,
+        SystemError::NoRoom {
+            archetype: id("hot-neptune")
+        }
+    );
 }
