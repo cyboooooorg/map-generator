@@ -127,7 +127,7 @@ other paper read gives one ([study
 The radius is the one before the loss, an upper bound.
 
 **Giants that run away (study 62).** A giant keeps its structure through
-the escape: one the escape brings under 20 M⊕ is still read in the giant
+the escape: one the escape brings under 30 M⊕ is still read in the giant
 tables at its kept mass and heavy-element mass, not in the
 mini-Neptune's, which stop at an envelope of 0.20 (issue #1045). A close
 giant puffier than 0.1 g/cm³ loses its whole envelope: "planets puffier
@@ -254,8 +254,9 @@ Schlichting's slow loss is not added on top of the ceiling.
    `f ≤ c` nothing is recorded. The planet carries the envelope boiled
    off (`envelope_boiled`) next to the one the XUV escape took
    (`envelope_lost`), so that an explanation reaches both. Only a
-   mini-Neptune is read: not from 20 M⊕ (`GAS_GIANT_MIN_MASS`, the
-   grid's end; the giants are #497).
+   mini-Neptune is read: not from 30 M⊕ (`GAS_GIANT_MIN_MASS`; the
+   grid ends at a 20 M⊕ core and is extended above, see below; the
+   giants are #497).
 3. Then the XUV escape and `MIN_ENVELOPE` (kept at 1e-3), as above, on
    what is left.
 
@@ -281,6 +282,8 @@ published ceiling off Tang et al.'s grid, no value for their "−"):
   conclusion 5), not the slope. Off both axes at once the two axis
   extensions add, without the bilinear cross term: a corner rule chosen
   at review (2026-11-25), part of this calibration and not a new one.
+  Since ice giants reach 30 M⊕ (#1108, Wiki study 64), their cores of 20
+  to about 27 M⊕ read the extension above 20 M⊕ too.
   With the cross term, which grows with both distances, a 0.3 M⊕ core
   would be given back 3.6 % of envelope at 3 000 F⊕ (and a 0.2 M⊕ core
   1.9 % at 2 300 F⊕), next to a cell (1.5 to 2.4 M⊕, 300 to 1 000 F⊕)
@@ -290,7 +293,7 @@ published ceiling off Tang et al.'s grid, no value for their "−"):
   0.48 %) and on ref 8's hot Neptunes (2.6 % and 7.3 % against 0.28 %
   and 2.6 %).
 - `NO_BOIL_OFF`: a "−" cell reads 0.20, the highest envelope drawn below
-  20 M⊕ (Lopez & Fortney 2014's last column): a ceiling there never cuts
+  30 M⊕ (Lopez & Fortney 2014's last column): a ceiling there never cuts
   a draw.
 
 `NOTHING_LEFT`: a "0" cell reads 1e-7, a definition: every neighbour is
@@ -335,7 +338,8 @@ decides nothing. A ceiling read above one is one.
 - The reference systems: four placements lose their envelope, ref 6 c, d
   and ref 8 d, e (cores of 0.57 to 3.7 M⊕ at 228 to 802 F⊕ round A
   stars, envelopes of 0.1 to 3.9 %, ceilings under 2e-5); ref 8's hot
-  Neptunes and ref 7's earth-like planet keep theirs.
+  Neptunes and ref 7's earth-like planet keep theirs. (Measured before
+  system engine 48: since #1100 ref 8's host is an F star of 1.59 M☉.)
 
 **Limitations.** Tang et al.'s grid is for rocky cores round a Sun-like
 star at constant flux; icy cores are more fragile, and the model reads
@@ -419,15 +423,18 @@ band, 0.9 to 1.1 F⊕, inside the Sun's runaway edge, 1.107 F⊕. The
 rewrite draws its host's metallicity and age, and `super-earth` takes any
 M, K or G host, so the host's limit can fall inside the band (0.925 F⊕
 for a 3,143 K M dwarf, 1.040 F⊕ for a 1 M☉ star at 5,236 K): drawn past
-it, the asked planet became a runaway. Both bands are now
-`Band::BelowRunaway` (`system::archetype`): their top is cut at
+it, the asked planet became a runaway. Both bands are now cut at the
+limit, `Band::BelowRunaway` and, for `super-earth`, `Band::Dry`, which
+also raises its low end to the flux at the host's ice line (#1065)
+(`system::archetype`): their top is cut at
 `runaway_flux` of the host's effective temperature, divided by the mean
 flux factor of the archetype's widest eccentricity (0.05), so that the
 orbit's mean flux stays at or under the limit. `planet::water` makes a
 planet a runaway when `Σ S_i / runaway_flux(Teff_i) > 1` over its
 sources; a flux at the limit gives 1, not a runaway, so the rule never
 fires on the draw. The flux is log-uniform in
-`[low, min(high, cap)]`; a band the cap leaves empty spends every try,
+`[low, min(high, cap)]`, and the super-Earth's in
+`[max(low, L / a_ice²), min(high, cap)]`; a band the cap leaves empty spends every try,
 and the request is refused with `NoRoom`. The cap reads the host alone,
 the planet's only source for now, and the 1 M⊕ limit: a light ocean
 world can still boil below it in its own climate (see *Boiling and the
@@ -5456,7 +5463,7 @@ reads too.
 
 | Order | Class | Rule |
 | --- | --- | --- |
-| 1 | `hot-jupiter`, `gas-giant`, `ice-giant` | the body kinds the chain decides: a gas giant is a `Body::Giant` (20 M⊕ and up), an ice giant a `Body::MiniNeptune` of at least 10 M⊕ (`MINI_NEPTUNE_MAX_MASS`); hot within 10 days (Wright et al. 2012); see [What are planets made of?](planet-interiors.md#classes) |
+| 1 | `hot-jupiter`, `gas-giant`, `ice-giant` | the body kinds the chain decides: a gas giant is a `Body::Giant` (30 M⊕ and up), an ice giant a `Body::MiniNeptune` of at least 10 M⊕ (`MINI_NEPTUNE_MAX_MASS`); hot within 10 days (Wright et al. 2012); see [What are planets made of?](planet-interiors.md#classes) |
 | 2 | `mini-neptune` | a `Body::MiniNeptune` under 10 M⊕ (it kept at least 0.1 % of its mass in gas, `MIN_ENVELOPE`); no radius rule |
 | 3 | `steam-world` | in water runaway, at least 220.64 bar of steam (water's critical pressure) and a surface at 647 K or more (`climate::hides_surface`) |
 | 4 | `lava-world` | surface liquid is lava (at least 1673 K, no water kept) |

@@ -44,6 +44,8 @@ jobs:
             docs:
               - 'docs/science/**'
               - 'tools/figures/**'
+              - 'tools/mdbook-i18n-helpers/**'
+              - 'tools/science-po/**'
               - 'crates/science/**'
               - 'Cargo.toml'
               - 'Cargo.lock'
@@ -130,8 +132,10 @@ jobs:
         with:
           key: ${{ hashFiles('Cargo.toml') }}
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      # Compiles tools/figures, redraws every figure and compares, builds
-      # the book and checks its links.
+      # tools/science-po reads docs/science/po/fr.po with GNU gettext.
+      - run: command -v msgattrib || (sudo apt-get update -q && sudo apt-get install -y -q gettext)
+      # Compiles tools/figures, redraws every figure and compares, checks
+      # the French typography, builds the book and checks its links.
       - run: mise run docs:check
 
   web:

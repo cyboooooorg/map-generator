@@ -76,14 +76,59 @@ The articles are published at
 deployed to GitHub Pages by `.github/workflows/pages.yml` on every push
 to `main`.
 
-- `mise run docs:build` builds the book into `target/book`.
+- `mise run docs:build` builds the book into `target/book`, and its French
+  translation into `target/book/fr`.
 - `mise run docs:check` is what the `docs` CI job runs: every figure up to
-  date, every page listed in `SUMMARY.md`, the book builds, its links
-  resolve.
+  date, every page listed in `SUMMARY.md`, the French typography right,
+  the book builds, its links resolve. It needs GNU gettext.
 - Figures are drawn by code, not by hand: `mise run docs:figures`
   regenerates `figures/*.svg` (see the
   [figures README](https://github.com/cyboooooorg/map-generator/blob/main/tools/figures/README.md)).
   They are committed, and CI fails on a stale one.
+
+## Translating
+
+The French book is built from the same sources, at
+<https://cyboooooorg.github.io/map-generator/fr/>. English stays the
+source: `po/fr.po` holds the French of each paragraph, title and table
+cell, with gettext and
+[mdbook-i18n-helpers](https://github.com/google/mdbook-i18n-helpers).
+
+- `mise run docs:po` extracts the English text and merges it into
+  `po/fr.po`. It needs GNU gettext (`brew install gettext`). Run it after
+  changing an article, then fill the empty and fuzzy entries, by hand,
+  with a PO editor such as Poedit, or article by article through a JSON
+  file with [`tools/science-po`](https://github.com/cyboooooorg/map-generator/blob/main/tools/science-po/README.md).
+- A paragraph with no French yet, or whose English changed since it was
+  translated (a fuzzy entry), shows in English: the French book can lag
+  behind the English one.
+- Leave equations, code (comments included) and link targets as they are;
+  translate the words around them and the link texts. One exception: an
+  image whose figure has a French variant (`<name>.fr.svg`) points at it;
+  `tools/science-po` rewrites that target for you. A link to another
+  article takes that article's French title; an interface label quoted in
+  the text takes the app's French string (`web/src/lib/i18n/fr.ts`).
+- Leave bibliographic references as in English; translate only the words
+  around them.
+- Follow French typography: `’` rather than `'`, a no-break space (U+00A0)
+  before `: ; ? !` and inside `« »`, a decimal comma in the text (not in
+  equations or code). `tools/science-po` fixes the first two for you.
+- End a heading's French with its English anchor, `Dans l'application
+  {#in-the-app}`, so that links to it and the EN / FR switch land on the
+  same section in both languages. A heading whose text is also a table
+  cell or a part title of `SUMMARY.md` cannot take one (`docs:build`
+  fails on the braces): give one of them other words.
+- The EN / FR link at the top right of every page switches to the same
+  page in the other language.
+- The text drawn in a figure is translated too. For a hand-written SVG of
+  `images/`, its `<title>`, `<desc>` and `<text>` are entries of
+  `po/fr.po` like paragraphs (referenced `images/<name>.svg`), and
+  `tools/science-po` writes `images/<name>.fr.svg` from them: never edit
+  a `.fr.svg` by hand. A string with no French yet, or a fuzzy one, stays
+  in English in the variant. The figures of `figures/` are drawn in both
+  languages by `tools/figures`. Same rules as the text: French names of
+  bodies, decimal comma, `ua`, `Ga`; a source line keeps its references
+  as in English.
 
 ## Writing an article
 
@@ -96,7 +141,8 @@ to `main`.
   moons so small?").
 - Add the article to the topics above, under the view where the question
   comes up.
-- Write in English, like the rest of the repository's documentation.
+- Write in English, like the rest of the repository's documentation. The
+  French comes from `po/fr.po` (see [Translating](#translating)).
 
 ### Outline
 
@@ -157,6 +203,12 @@ Add a diagram whenever a picture explains faster than a paragraph.
   - Give it a `<title>` and a `<desc>` that say what it shows, and alt text
     in the Markdown image.
   - Put the sources of its numbers in a footer line inside the image.
+  - Put text only in `<title>`, `<desc>` and plain `<text>` elements (no
+    `<tspan>`): that is what the French variant translates. Leave room
+    for labels about a third longer in French. After changing its text,
+    run `mise run docs:po`: the changed strings go fuzzy in `po/fr.po` and
+    the French variant shows them in English until they are translated
+    again.
 - Check the rendering before committing (open the SVG in a browser).
 
 ### Sources

@@ -283,6 +283,18 @@ The main session keeps what needs the conversation's context:
   changes to the `timeline` contract and branch overlap;
 - judging whether a change that alters the generated worlds is acceptable.
 
+## Translating the science book
+
+The French book is `docs/science/po/fr.po` (about 2 MB): never read it
+whole, nor paste it into the context. Follow the "Translating" section of
+`docs/science/README.md`, and fill entries through
+[`tools/science-po`](tools/science-po/README.md): `export` an article to
+JSON, along with each figure it links (`export images/<name>.svg`), have
+one agent per article or figure fill it (sonnet), check its code blocks,
+interface labels and link texts, and render each French figure to check
+that no label overflows, then `merge` and `mise run docs:check`
+(which runs `check`). One pull request per batch of articles, `Refs #1109`.
+
 ## Context and token economy
 
 Every turn resends the whole conversation, so a long context costs on every

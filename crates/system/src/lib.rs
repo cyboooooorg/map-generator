@@ -156,4 +156,15 @@ use timeline::EngineVersion;
 /// eccentricity), so that a cool host no longer makes them a runaway
 /// by the flux rule of `planet::water` (#1066); a light ocean world can
 /// still boil through its own climate (`ocean-world` seed 13).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(47);
+/// 48: an asked `mini-neptune` draws its envelope from 0.01 (Owen & Wu
+/// 2017's smallest initial envelope) instead of Lammer et al. 2014's 8.7e-4,
+/// so that it keeps one; an asked `hot-neptune` keeps an M to F host and an
+/// eccentricity of at most 0.3 (#1100, study 63).
+/// 49: an asked `super-earth` raises its band's low end to the flux at
+/// its host's ice line ([`archetype::Band::Dry`]), so that a bright,
+/// metal-poor host no longer puts it beyond the line, icy (#1065).
+/// 50: a planet of 20 to 30 M⊕ is an ice giant (envelope 0.09 to 0.20,
+/// radius from the Lopez & Fortney 2014 tables scaled by their Eq. 3
+/// mass exponent) instead of a gas giant; gas giants start at 30 M⊕, the
+/// system draw's edge (#1108, Wiki study 64).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(50);

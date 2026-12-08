@@ -354,7 +354,9 @@ term), the hottest steps of the reference planets are 3804.8 K
 3455.7 K (MGS 43177 b), measured on `main`
 29728fb2 with a scratch probe, not committed. All three lie between
 3000 and 4300 K: they lost their climate fields under the old range
-and keep them under the new one; a tier-2 test pins all three.
+and keep them under the new one; a tier-2 test pinned all three until
+system engine 48, which gave reference 8 an F host (#1100): MGS 65909 d
+is now about 1470 K, and the test pins the two of seed 6.
 
 **The resolution.** A 16-bit integer holds 65 535 steps, so the range
 gives (4300 − 20) / 65 535 = 0.065 K a step (0.045 K over 20 to

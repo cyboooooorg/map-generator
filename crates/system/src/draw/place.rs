@@ -36,11 +36,11 @@ use science::units::{
 };
 use timeline::{Code, Orbit, PlanetClass, Provenance, Seed, Trace, Traced};
 
-use crate::archetype::{self, ArchetypePlacement, Band};
+use crate::archetype::{self, ArchetypePlacement, Band, Eccentricity};
 use crate::error::SystemError;
 use crate::families::laws::{
     COMPANION_AXIS, SMALL_MASS_MAX, SMALL_MASS_MIN, eccentricity, eccentricity_group, ice_scale,
-    k50_sigma_e,
+    k50_sigma_e, small_eccentricity_below,
 };
 use crate::families::table::SLOT_TRIES;
 use crate::families::{
@@ -79,10 +79,11 @@ const CLUSTER_RADIUS_SIGMA: f64 = 0.31;
 const PROBE_STEP: f64 = 1.1;
 
 /// Definition: the masses (in Earth masses) where the planet model's
-/// envelope regime jumps, 0.1, 5, 10 and 20 M⊕, as given by the model's
-/// owner (mapgen1's planet model, 2026-11-21): a slope probe must not
-/// straddle one. They follow that model, not a source of their own.
-const ENVELOPE_REGIME_BOUNDS: [f64; 4] = [0.1, 5.0, 10.0, 20.0];
+/// envelope regime jumps, 0.1, 5, 10 and 30 M⊕ (`GAS_GIANT_MIN_MASS`), as
+/// given by the model's owner (mapgen1's planet model, 2026-11-21; the
+/// last moved from 20 by #1108): a slope probe must not straddle one. They
+/// follow that model, not a source of their own.
+const ENVELOPE_REGIME_BOUNDS: [f64; 4] = [0.1, 5.0, 10.0, science::giants::GAS_GIANT_MIN_MASS.0];
 
 /// Definition: redraws of a compact mass outside `[0.1, 30)` M⊕ before it
 /// falls back to the system mass (always inside), so that a very wide
@@ -375,9 +376,13 @@ impl<C: Classify> Placer<'_, '_, C> {
             Err(error) if archetype.is_some() => return Err(error),
             Err(_) => return Ok(Try::Spent),
         };
-        // An eccentricity is asked only when the archetype gives its range.
+        // An eccentricity is asked only when the archetype gives its range;
+        // a bound keeps it drawn, from the small planets' law.
         let (e, e_provenance) = match archetype.and_then(|(_, placement)| placement.eccentricity) {
-            Some((lo, hi)) => (lo + (hi - lo) * uniform(rng), Provenance::Input),
+            Some(Eccentricity::Range(lo, hi)) => (lo + (hi - lo) * uniform(rng), Provenance::Input),
+            Some(Eccentricity::SmallBelow(max)) => {
+                (small_eccentricity_below(ctx, max, rng), Provenance::Drawn)
+            }
             None => (eccentricity(ctx, group.class, rng), Provenance::Drawn),
         };
         let longitude = Degree(FULL_TURN.0 * uniform(longitudes));
@@ -449,9 +454,9 @@ impl<C: Classify> Placer<'_, '_, C> {
 
     /// An asked archetype's band and mass: the flux (or period)
     /// log-uniform in its band, then the mass log-uniform in its range.
-    /// `None` when a [`Band::BelowRunaway`] is empty, its host's limit
-    /// below its low end: the try is spent, and the asked slot ends with
-    /// `NoRoom` once its tries are.
+    /// `None` when a [`Band::BelowRunaway`] or [`Band::Dry`] is empty, its
+    /// host's limit below its low end (or its ice-line floor): the try is
+    /// spent, and the asked slot ends with `NoRoom` once its tries are.
     fn band(&self, placement: &ArchetypePlacement, rng: &mut ChaCha8Rng) -> Option<Proposed> {
         let state = &self.system.star.state;
         let host = *state.mass.value();
@@ -460,25 +465,37 @@ impl<C: Classify> Placer<'_, '_, C> {
             let a = AstronomicalUnit((state.luminosity.value().0 / flux.0).sqrt());
             (a, Some(flux))
         };
+        // The orbit's mean flux, the one `planet::water` tests, is the
+        // circular flux times the eccentricity's factor.
+        let runaway_cap = |placement: &ArchetypePlacement| {
+            debug_assert!(
+                placement.eccentricity.is_some(),
+                "a band capped at the runaway limit needs its eccentricity range"
+            );
+            let widest = placement.eccentricity.map_or(0.0, Eccentricity::widest);
+            let widest =
+                Fraction::new(widest).expect("the archetype table's eccentricity is a fraction");
+            runaway_flux(*state.effective_temperature.value()).0 / mean_flux_factor(widest)
+        };
         let (a, flux) = match placement.band {
             Band::Insolation(lo, hi) => insolation(rng, lo.0, hi.0),
             Band::BelowRunaway(lo, hi) => {
-                // The orbit's mean flux, the one `planet::water` tests, is
-                // the circular flux times the eccentricity's factor.
-                debug_assert!(
-                    placement.eccentricity.is_some(),
-                    "a BelowRunaway band needs its eccentricity range"
-                );
-                let widest = placement.eccentricity.map_or(0.0, |(_, e)| e);
-                let widest = Fraction::new(widest)
-                    .expect("the archetype table's eccentricity is a fraction");
-                let factor = mean_flux_factor(widest);
-                let limit = runaway_flux(*state.effective_temperature.value()).0 / factor;
-                let cap = hi.0.min(limit);
+                let cap = hi.0.min(runaway_cap(placement));
                 if cap < lo.0 {
                     return None;
                 }
                 insolation(rng, lo.0, cap)
+            }
+            Band::Dry(lo, hi) => {
+                // The flux at the ice line: a brighter flux keeps `a` inside it
+                // (a draw exactly on the floor, odds 2^-53, lands on the line).
+                let floor =
+                    lo.0.max(state.luminosity.value().0 / self.ice_line.value().0.powi(2));
+                let cap = hi.0.min(runaway_cap(placement));
+                if cap < floor {
+                    return None;
+                }
+                insolation(rng, floor, cap)
             }
             Band::Period(lo, hi) => (
                 orbit::semi_major_axis(Day(log_uniform(rng, lo.0, hi.0)), host),
@@ -848,6 +865,21 @@ mod band_tests {
         archetype::placement(&ArchetypeId(Code::of(name))).unwrap()
     }
 
+    /// The ends of a band capped at the runaway limit.
+    fn capped(placement: &ArchetypePlacement) -> (EarthFlux, EarthFlux) {
+        match placement.band {
+            Band::BelowRunaway(lo, hi) | Band::Dry(lo, hi) => (lo, hi),
+            _ => panic!("the band is capped"),
+        }
+    }
+
+    /// The circular flux at the ice line of a `host` M☉ star.
+    fn ice_floor(host: f64) -> f64 {
+        with_placer(host, |placer, _| {
+            placer.system.star.state.luminosity.value().0 / placer.ice_line.value().0.powi(2)
+        })
+    }
+
     /// Runs `body` on a placer around a `host` M☉ star.
     fn with_placer<T>(host: f64, body: impl FnOnce(&Placer<'_, '_, Stand>, &mut Trace) -> T) -> T {
         let (star, light, ctx, mut trace) = parts(3, host, Family::SolarLike);
@@ -898,7 +930,7 @@ mod band_tests {
 
     /// The mean flux factor of `placement`'s widest eccentricity.
     fn widest(placement: &ArchetypePlacement) -> f64 {
-        let (_, e) = placement.eccentricity.unwrap();
+        let e = placement.eccentricity.unwrap().widest();
         mean_flux_factor(Fraction::new(e).unwrap())
     }
 
@@ -911,9 +943,7 @@ mod band_tests {
         let limit = limit(0.2);
         for name in CAPPED {
             let placement = placement(name);
-            let Band::BelowRunaway(lo, hi) = placement.band else {
-                panic!("{name}'s band is capped");
-            };
+            let (lo, hi) = capped(placement);
             assert!(limit < hi.0, "{name}: the limit {limit} cuts the band");
             let fluxes: Vec<f64> = draws(0.2, placement)
                 .into_iter()
@@ -933,10 +963,9 @@ mod band_tests {
     fn a_limit_above_the_band_leaves_the_draw_unchanged() {
         for name in CAPPED {
             let placement = placement(name);
-            let Band::BelowRunaway(lo, hi) = placement.band else {
-                panic!("{name}'s band is capped");
-            };
+            let (lo, hi) = capped(placement);
             assert!(limit(1.3) > hi.0 * widest(placement), "{name}");
+            assert!(ice_floor(1.3) < lo.0, "{name}: the ice line cuts the band");
             let plain = ArchetypePlacement {
                 band: Band::Insolation(lo, hi),
                 ..placement.clone()
@@ -960,5 +989,37 @@ mod band_tests {
             placer.asked(&id, above, "super-earth".to_owned(), &[], trace)
         });
         assert!(matches!(refused, Err(SystemError::NoRoom { archetype }) if archetype == id));
+        // A dry band whose ice-line floor lies above its top: refused too.
+        let beyond: &'static ArchetypePlacement = Box::leak(Box::new(ArchetypePlacement {
+            band: Band::Dry(EarthFlux(0.1), EarthFlux(0.2)),
+            ..placement("super-earth").clone()
+        }));
+        assert!(ice_floor(2.0) > 0.2);
+        assert!(draws(2.0, beyond).iter().all(Option::is_none));
+        let refused = with_placer(2.0, |placer, trace| {
+            placer.asked(&id, beyond, "super-earth".to_owned(), &[], trace)
+        });
+        assert!(matches!(refused, Err(SystemError::NoRoom { archetype }) if archetype == id));
+    }
+
+    /// Around a host bright for its mass the flux at the ice line
+    /// (`L / ice_line²`) lies above the band's low end: every super-Earth
+    /// draw stays inside the line, and the band reaches down to it (#1065).
+    #[test]
+    fn a_bright_host_raises_the_dry_band_to_its_ice_line() {
+        let placement = placement("super-earth");
+        let (lo, _) = capped(placement);
+        let floor = ice_floor(2.0);
+        assert!(floor > lo.0, "the ice line {floor} lies inside the band");
+        let fluxes: Vec<f64> = draws(2.0, placement)
+            .into_iter()
+            .map(|f| f.unwrap().0)
+            .collect();
+        assert!(
+            fluxes.iter().all(|f| *f >= floor),
+            "a draw beyond the ice line"
+        );
+        let bottom = fluxes.iter().copied().fold(f64::INFINITY, f64::min);
+        assert!(bottom < 1.01 * floor, "the band reaches the ice line");
     }
 }

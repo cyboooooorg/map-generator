@@ -24,7 +24,7 @@ pub(crate) const WATER_FRACTION: &str = "planet.water-fraction";
 /// Radiogenic abundance of the planet in dex of Earth's, drawn.
 pub(crate) const RADIOGENIC_ABUNDANCE: &str = "planet.radiogenic-abundance";
 /// Primordial hydrogen-helium envelope mass fraction of the planet: drawn
-/// by mass regime below 20 M_E; a gas giant's is derived from its mass and
+/// by mass regime below 30 M_E; a gas giant's is derived from its mass and
 /// its heavy-element mass, `1 - Mz / M`.
 pub(crate) const ENVELOPE_FRACTION: &str = "planet.envelope-fraction";
 /// Total heavy-element mass of a gas giant, drawn around the Thorngren et

@@ -11,7 +11,7 @@ const SEEDS: u64 = 500;
 
 fn draws(mass: f64) -> Vec<EnvelopeDraw> {
     (0..SEEDS)
-        .map(|s| envelope_fraction(Seed::new(s), EarthMass(mass)).unwrap())
+        .map(|s| envelope_fraction(Seed::new(s), EarthMass(mass), None).unwrap())
         .collect()
 }
 
@@ -40,6 +40,51 @@ fn envelope_bounds_by_mass() {
     assert_within(10.0, 0.09, 0.20);
     assert_within(15.0, 0.09, 0.20);
     assert_within(19.9, 0.09, 0.20);
+    assert_within(29.9, 0.09, 0.20);
+}
+
+/// Source: Owen & Wu 2017 (ApJ 847, 29) section 3.3, `X_min = 0.01`, the
+/// smallest initial envelope of their log-flat draw: the floor an asked mini-Neptune's
+/// draw keeps (issue #1100).
+const ASKED_FLOOR: f64 = 0.01;
+
+fn fraction(seed: u64, mass: f64, floor: Option<f64>) -> f64 {
+    envelope_fraction(Seed::new(seed), EarthMass(mass), floor)
+        .unwrap()
+        .fraction
+}
+
+// Issue #1100: a floor raises the low end of both log-uniform regimes
+// (Lammer's grid at 3 M_E, the mini-Neptunes from 5) and keeps their high
+// end, 0.20; for one seed the floored draw is never below the free one.
+// Above a regime's high end it is clamped to it (Lammer et al. 2014's
+// 0.025 at 1 M_E); outside those regimes it changes nothing.
+#[test]
+fn a_floor_raises_the_low_end_of_the_draw() {
+    for mass in [3.0, 5.0, 7.0, 9.9] {
+        for s in 0..SEEDS {
+            let (floored, free) = (
+                fraction(s, mass, Some(ASKED_FLOOR)),
+                fraction(s, mass, None),
+            );
+            assert!(
+                (ASKED_FLOOR * (1.0 - 1e-9)..=0.20 * (1.0 + 1e-9)).contains(&floored),
+                "{mass} M_E: {floored}"
+            );
+            assert!(floored >= free, "{mass} M_E, seed {s}: {floored} < {free}");
+        }
+    }
+    for s in 0..SEEDS {
+        let clamped = fraction(s, 1.0, Some(0.5));
+        assert!((clamped - 0.025).abs() < 1e-9, "{clamped}");
+        for mass in [0.05, 15.0, 318.0] {
+            assert_eq!(
+                fraction(s, mass, Some(0.5)),
+                fraction(s, mass, None),
+                "{mass} M_E"
+            );
+        }
+    }
 }
 
 #[test]
@@ -56,7 +101,7 @@ fn a_gas_giant_core_stays_in_the_tables() {
     // one-sigma scatter around the fit is the factor 10^sigma = 1.82; the
     // draw spans two sigma either side, 1.82^2.
     let band = 1.82_f64.powi(2);
-    for mass in [20.0, 50.0, 318.0, 3_000.0] {
+    for mass in [30.0, 50.0, 318.0, 3_000.0] {
         let (low, high) = core_bounds(EarthMass(mass)).unwrap();
         // Thorngren et al. 2016, Mz = 57.9 (M / M_J)^0.61 M_E.
         let fit = 57.9 * (mass / EARTH_MASSES_PER_JUPITER_MASS).powf(0.61);
@@ -76,10 +121,10 @@ fn a_gas_giant_core_stays_in_the_tables() {
 
 #[test]
 fn only_a_gas_giant_has_a_heavy_mass() {
-    for mass in [0.05, 1.0, 7.0, 15.0, 19.9] {
+    for mass in [0.05, 1.0, 7.0, 15.0, 19.9, 25.0, 29.9] {
         assert!(draws(mass).iter().all(|d| d.heavy_mass.is_none()));
     }
-    assert!(draws(20.0).iter().all(|d| d.heavy_mass.is_some()));
+    assert!(draws(30.0).iter().all(|d| d.heavy_mass.is_some()));
 }
 
 #[test]
@@ -91,10 +136,10 @@ fn the_fraction_is_monotone_in_its_uniform() {
     // way at another mass of that regime.
     let mut pairs: Vec<(f64, f64)> = (0..SEEDS)
         .map(|s| {
-            let a = envelope_fraction(Seed::new(s), EarthMass(6.0))
+            let a = envelope_fraction(Seed::new(s), EarthMass(6.0), None)
                 .unwrap()
                 .fraction;
-            let b = envelope_fraction(Seed::new(s), EarthMass(9.0))
+            let b = envelope_fraction(Seed::new(s), EarthMass(9.0), None)
                 .unwrap()
                 .fraction;
             (a, b)
@@ -106,10 +151,10 @@ fn the_fraction_is_monotone_in_its_uniform() {
     // (uniform 0.09 to 0.20) orders the 7 M_E draw the same way.
     let mut across: Vec<(f64, f64)> = (0..SEEDS)
         .map(|s| {
-            let a = envelope_fraction(Seed::new(s), EarthMass(7.0))
+            let a = envelope_fraction(Seed::new(s), EarthMass(7.0), None)
                 .unwrap()
                 .fraction;
-            let b = envelope_fraction(Seed::new(s), EarthMass(15.0))
+            let b = envelope_fraction(Seed::new(s), EarthMass(15.0), None)
                 .unwrap()
                 .fraction;
             (a, b)
@@ -121,8 +166,8 @@ fn the_fraction_is_monotone_in_its_uniform() {
 
 #[test]
 fn the_draw_follows_its_seed() {
-    let a = envelope_fraction(Seed::new(1), EarthMass(318.0)).unwrap();
-    let b = envelope_fraction(Seed::new(2), EarthMass(318.0)).unwrap();
+    let a = envelope_fraction(Seed::new(1), EarthMass(318.0), None).unwrap();
+    let b = envelope_fraction(Seed::new(2), EarthMass(318.0), None).unwrap();
     assert_ne!(a, b);
 }
 

@@ -265,3 +265,38 @@ fn the_k50_scale_stays_in_the_fit() {
         assert_eq!(sigma, expected, "{family}");
     }
 }
+
+/// Source: Castro-González et al. 2024 (A&A, arXiv:2409.10517) Sect. 5,
+/// after Correia et al. 2020: Neptunes at the desert's edge have
+/// "e ⪅ 0.3" (Wiki study 63, § 4).
+const DESERT_EDGE_MAX_ECCENTRICITY: f64 = 0.3;
+
+// Issue #1100: the small planets' law redrawn at or above a bound stays
+// under it in every family, and keeps its own median where the bound
+// barely cuts it: a Rayleigh of σ = 0.05 (solar-like, Van Eylen et al.
+// 2019) has the median `σ √(2 ln 2)`.
+#[test]
+fn the_bounded_small_law_stays_under_its_bound() {
+    let mut rng = rng(49);
+    for family in ALL {
+        let ctx = context(family, 1, false);
+        for _ in 0..2_000 {
+            let e = small_eccentricity_below(&ctx, DESERT_EDGE_MAX_ECCENTRICITY, &mut rng);
+            assert!(
+                (0.0..DESERT_EDGE_MAX_ECCENTRICITY).contains(&e),
+                "{family:?}: {e}"
+            );
+        }
+    }
+    let solar = context(Family::SolarLike, 1, false);
+    let mut draws: Vec<f64> = (0..DRAWS)
+        .map(|_| small_eccentricity_below(&solar, DESERT_EDGE_MAX_ECCENTRICITY, &mut rng))
+        .collect();
+    draws.sort_by(f64::total_cmp);
+    let median = draws[draws.len() / 2];
+    let expected = 0.05 * (2.0 * std::f64::consts::LN_2).sqrt();
+    assert!(
+        (median - expected).abs() < 0.002,
+        "{median} against {expected}"
+    );
+}

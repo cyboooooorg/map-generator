@@ -14,6 +14,8 @@
 //!   ([`Band::BelowRunaway`], #1066): legacy chose the ocean world's band
 //!   inside the Sun's limit, 1.107 F⊕, but the rewrite draws the host's
 //!   metallicity and age, and a cooler host's limit falls inside it.
+//!   `super-earth` also raises its band's low end to the host's ice line
+//!   ([`Band::Dry`], #1065), so that it forms dry around a bright host.
 //! - `targets` is filled by mapgen1: the planet's inputs, the
 //!   present-day targets and their tolerances.
 //!
@@ -57,6 +59,27 @@ use crate::SystemError;
 #[serde(transparent)]
 pub struct ArchetypeId(pub Code);
 
+/// How an archetype sets its planet's eccentricity.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Eccentricity {
+    /// Uniform in the range, an input (`Definition:`).
+    Range(f64, f64),
+    /// The small planets' law of the system's family, whatever the
+    /// planet's class, drawn again while at or above the bound: a draw.
+    SmallBelow(f64),
+}
+
+impl Eccentricity {
+    /// The widest eccentricity the planet may take: the range's top, or
+    /// the bound (never reached).
+    #[must_use]
+    pub fn widest(self) -> f64 {
+        match self {
+            Self::Range(_, high) | Self::SmallBelow(high) => high,
+        }
+    }
+}
+
 /// Where an archetype is placed: the half of an archetype that the
 /// system draw reads. Inside a range, mass and insolation are drawn
 /// log-uniform and eccentricity uniform (`Definition:`); a fixed value
@@ -67,8 +90,8 @@ pub struct ArchetypePlacement {
     pub band: Band,
     /// Mass range.
     pub mass: (EarthMass, EarthMass),
-    /// Eccentricity range; `None` leaves it to the family.
-    pub eccentricity: Option<(f64, f64)>,
+    /// Eccentricity; `None` leaves it to the family's law for the class.
+    pub eccentricity: Option<Eccentricity>,
     /// Axial tilt, when the archetype fixes it.
     pub obliquity: Option<Degree>,
     /// The host the archetype names; `None` leaves the star free.
@@ -79,7 +102,8 @@ pub struct ArchetypePlacement {
 /// archetype that the planet chain reads. `None` leaves the value drawn.
 /// A value set is recorded as a `Provenance::Input` leaf in place of the
 /// draw (whose sub-seed is still derived, so the other draws do not
-/// move).
+/// move); `envelope_floor` only narrows the envelope draw, which stays a
+/// `Provenance::Drawn` leaf.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ArchetypeComposition {
     /// Core mass fraction of the planet without its water.
@@ -90,6 +114,11 @@ pub struct ArchetypeComposition {
     pub water_fraction: Option<f64>,
     /// Primordial hydrogen-helium envelope mass fraction of the planet.
     pub envelope_fraction: Option<f64>,
+    /// Lowest primordial envelope fraction of the draw, when
+    /// `envelope_fraction` is not set: the draw keeps its regime's high
+    /// end and its seed, and starts at this floor, so the planet is born
+    /// with an envelope its class can keep.
+    pub envelope_floor: Option<f64>,
     /// Radiogenic abundance at formation, dex of Earth's (U, Th and K per
     /// kilogram of silicate, `science::heat::radiogenic`): 0 is Earth's.
     pub radiogenic_abundance: Option<f64>,
@@ -141,6 +170,14 @@ pub enum Band {
     /// placement must set its eccentricity range: a family-drawn
     /// eccentricity is unbounded, and the cap could not hold.
     BelowRunaway(EarthFlux, EarthFlux),
+    /// A [`Band::BelowRunaway`] band whose low end is also raised to the
+    /// circular flux at the drawn host's ice line (`L / ice_line²`), so
+    /// that the planet forms inside it and stays dry (#1065). The ice line
+    /// scales with the host's mass, the flux with its luminosity: a
+    /// metal-poor host, brighter, put an asked super-Earth beyond the line,
+    /// where it drew an icy bulk. When the floor passes the cap, the try is
+    /// spent, as for [`Band::BelowRunaway`].
+    Dry(EarthFlux, EarthFlux),
     /// A range of orbital periods.
     Period(Day, Day),
 }
@@ -179,6 +216,10 @@ const fn below_runaway(lo: f64, hi: f64) -> Band {
     Band::BelowRunaway(EarthFlux(lo), EarthFlux(hi))
 }
 
+const fn dry(lo: f64, hi: f64) -> Band {
+    Band::Dry(EarthFlux(lo), EarthFlux(hi))
+}
+
 const fn period(lo: f64, hi: f64) -> Band {
     Band::Period(Day(lo), Day(hi))
 }
@@ -197,7 +238,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
         ArchetypePlacement {
             band: flux(1.0, 1.0),
             mass: mass(1.0, 1.0),
-            eccentricity: Some((0.017, 0.017)),
+            eccentricity: Some(Eccentricity::Range(0.017, 0.017)),
             obliquity: Some(Degree(23.44)),
             host: host(G2V, Some(SOLAR_AGE)),
         },
@@ -219,7 +260,15 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
         ArchetypePlacement {
             band: period(2.0, 8.0),
             mass: mass(10.0, 30.0),
-            eccentricity: None,
+            // Source: Castro-González et al. 2024 (A&A, arXiv:2409.10517)
+            // Sect. 5, after Correia et al. 2020: Neptunes at the desert's
+            // edge have "e ⪅ 0.3" (GJ 436 b 0.16, Maness et al. 2007). The
+            // draw is the small planets' law of the family (Van Eylen et
+            // al. 2019), not the giants' long-period law its class would
+            // take, which reached 0.52; solar-like, its median is 0.06,
+            // the archive's 112 hot Neptunes 0.05 (Wiki study 63, § 4 and
+            // § 6; issue #1100). Legacy drew it free.
+            eccentricity: Some(Eccentricity::SmallBelow(0.3)),
             obliquity: None,
             host: None,
         },
@@ -230,7 +279,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
         ArchetypePlacement {
             band: flux(0.033, 0.041),
             mass: mass(286.0, 350.0),
-            eccentricity: Some((0.049, 0.049)),
+            eccentricity: Some(Eccentricity::Range(0.049, 0.049)),
             obliquity: Some(Degree(3.1)),
             host: host(G2V, Some(SOLAR_AGE)),
         },
@@ -241,7 +290,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
         ArchetypePlacement {
             band: flux(1000.0, 3000.0),
             mass: mass(1.0, 5.0),
-            eccentricity: Some((0.0, 0.05)),
+            eccentricity: Some(Eccentricity::Range(0.0, 0.05)),
             obliquity: None,
             host: host(K0V, None),
         },
@@ -252,7 +301,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
         ArchetypePlacement {
             band: flux(0.431, 0.431),
             mass: mass(0.1074, 0.1074),
-            eccentricity: Some((0.093, 0.093)),
+            eccentricity: Some(Eccentricity::Range(0.093, 0.093)),
             obliquity: Some(Degree(25.19)),
             host: host(G2V, Some(SOLAR_AGE)),
         },
@@ -263,7 +312,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
         ArchetypePlacement {
             band: flux(6.0, 7.3),
             mass: mass(0.05, 0.06),
-            eccentricity: Some((0.206, 0.206)),
+            eccentricity: Some(Eccentricity::Range(0.206, 0.206)),
             obliquity: Some(Degree(0.03)),
             host: host(G2V, Some(SOLAR_AGE)),
         },
@@ -278,7 +327,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
         ArchetypePlacement {
             band: flux(5.0, 50.0),
             mass: mass(5.0, crate::planet::MINI_NEPTUNE_MAX_MASS),
-            eccentricity: Some((0.0, 0.05)),
+            eccentricity: Some(Eccentricity::Range(0.0, 0.05)),
             obliquity: None,
             host: host(K2V, None),
         },
@@ -289,7 +338,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
         ArchetypePlacement {
             band: flux(0.00109, 0.00113),
             mass: mass(15.5, 19.0),
-            eccentricity: Some((0.009, 0.009)),
+            eccentricity: Some(Eccentricity::Range(0.009, 0.009)),
             obliquity: Some(Degree(28.3)),
             host: host(G2V, Some(SOLAR_AGE)),
         },
@@ -300,7 +349,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
         ArchetypePlacement {
             band: below_runaway(0.9, 1.1),
             mass: mass(1.0, 3.0),
-            eccentricity: Some((0.0, 0.05)),
+            eccentricity: Some(Eccentricity::Range(0.0, 0.05)),
             obliquity: None,
             host: host(G2V, None),
         },
@@ -311,7 +360,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
         ArchetypePlacement {
             band: flux(0.010, 0.012),
             mass: mass(86.0, 105.0),
-            eccentricity: Some((0.057, 0.057)),
+            eccentricity: Some(Eccentricity::Range(0.057, 0.057)),
             obliquity: Some(Degree(26.7)),
             host: host(G2V, Some(SOLAR_AGE)),
         },
@@ -320,9 +369,9 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
         // Source: legacy-final archetypes/super-earth.toml
         "super-earth",
         ArchetypePlacement {
-            band: below_runaway(0.4, 1.0),
+            band: dry(0.4, 1.0),
             mass: mass(2.5, 6.0),
-            eccentricity: Some((0.0, 0.05)),
+            eccentricity: Some(Eccentricity::Range(0.0, 0.05)),
             obliquity: None,
             host: None,
         },
@@ -333,7 +382,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
         ArchetypePlacement {
             band: flux(0.0024, 0.0030),
             mass: mass(13.0, 16.0),
-            eccentricity: Some((0.046, 0.046)),
+            eccentricity: Some(Eccentricity::Range(0.046, 0.046)),
             obliquity: Some(Degree(82.2)),
             host: host(G2V, Some(SOLAR_AGE)),
         },
@@ -344,7 +393,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
         ArchetypePlacement {
             band: flux(1.7, 2.1),
             mass: mass(0.73, 0.90),
-            eccentricity: Some((0.0068, 0.0068)),
+            eccentricity: Some(Eccentricity::Range(0.0068, 0.0068)),
             obliquity: Some(Degree(2.6)),
             host: host(G2V, Some(SOLAR_AGE)),
         },
@@ -366,6 +415,7 @@ const FREE: ArchetypeComposition = ArchetypeComposition {
     core_mass_fraction: None,
     water_fraction: None,
     envelope_fraction: None,
+    envelope_floor: None,
     radiogenic_abundance: None,
     migrated: None,
     co2: None,
@@ -377,7 +427,7 @@ const FREE: ArchetypeComposition = ArchetypeComposition {
 /// Source: the compositions archetypes impose, by id, each with its
 /// sources beside it; an archetype absent here draws its whole
 /// composition.
-static COMPOSITIONS: [(&str, ArchetypeComposition); 6] = [
+static COMPOSITIONS: [(&str, ArchetypeComposition); 7] = [
     (
         // Earth's: its core (`EARTH_CORE_MASS_FRACTION`), its bulk water
         // (Marty 2012, `EARTH_BULK_WATER_FRACTION`, of which the surface
@@ -402,6 +452,7 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 6] = [
             core_mass_fraction: Some(EARTH_CORE_MASS_FRACTION),
             water_fraction: Some(EARTH_BULK_WATER_FRACTION),
             envelope_fraction: Some(EARTH_ENVELOPE_FRACTION),
+            envelope_floor: None,
             radiogenic_abundance: Some(0.0),
             migrated: None,
             co2: Some(1.0),
@@ -512,6 +563,21 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 6] = [
             ..FREE
         },
     ),
+    (
+        // Source: Owen & Wu 2017 (ApJ 847, 29, doi:10.3847/1538-4357/aa890a)
+        // section 3.3: their initial envelopes are drawn "logarithmically
+        // flat" from `X_min = 0.01` to 0.3, the form of this draw (their X
+        // is envelope over core, 0.01 being 0.0099 of the planet's mass,
+        // taken as equal). The draw's floor of an asked
+        // mini-Neptune, in place of Lammer et al. 2014's 8.7e-4 at 5 M⊕,
+        // which lies under the escape's `MIN_ENVELOPE` (issue #1100). Legacy pinned
+        // 1 to 5 % (legacy-final archetypes/mini-neptune.toml).
+        "mini-neptune",
+        ArchetypeComposition {
+            envelope_floor: Some(0.01),
+            ..FREE
+        },
+    ),
 ];
 
 /// The composition a planet archetype imposes; `None` when it imposes
@@ -535,9 +601,18 @@ pub fn composition(id: &ArchetypeId) -> Option<&'static ArchetypeComposition> {
 /// super-Earth drew ice worlds around A and B stars (6 of 16, #695). A
 /// metal-poor star is brighter: at [Fe/H] = −1 the band crosses the line
 /// late in the main sequence even for a K host (0.88 M☉: 2.59 AU against
-/// 2.38), and those super-Earths stay icy, as the ice line says (1 of 16
-/// asked on seeds 1 to 16).
-static HOST_CLASSES: [(&str, usize); 1] = [("super-earth", 3)];
+/// 2.38). Its band is therefore [`Band::Dry`], raised to the flux at the
+/// ice line (#1065), which seed 8 of 16 needed.
+///
+/// Calibration: a hot Neptune keeps M, K, G and F hosts (up to 1.61 M☉),
+/// the classes that hold every observed host. The NASA Exoplanet Archive
+/// (`pscomppars`, 2026-12-08) lists 242 planets of 10 to 40 M⊕ at 2 to 8
+/// days, around hosts of 0.11 to 1.49 M☉; Giacalone et al. 2022
+/// (arXiv:2208.06396, Sect. 5) find Neptune-size planets this close to A stars
+/// rare, stripped within about 1 Gyr. No paper gives the bound itself
+/// (Wiki study 63, § 1 and § 6; issue #1100). Free, the host reached
+/// 7.2 M☉ and the planet 4.5e5 Earth fluxes, boiled to a steam world.
+static HOST_CLASSES: [(&str, usize); 2] = [("super-earth", 3), ("hot-neptune", 4)];
 
 /// How many spectral classes, from the coolest, the drawn host may take
 /// given the asked archetypes: the fewest any of them allows, all six
@@ -691,10 +766,18 @@ mod tests {
             (venus.core_mass_fraction, venus.migrated),
             (Some(VENUS_CORE_MASS_FRACTION), Some(false))
         );
+        // Owen & Wu 2017 section 3.3, their initial envelopes' `X_min =
+        // 0.01` (issue #1100).
+        let mini_neptune = composition(&id("mini-neptune")).unwrap();
+        assert_eq!(
+            (mini_neptune.envelope_fraction, mini_neptune.envelope_floor),
+            (None, Some(0.01))
+        );
         let listed = [
             "earth-like",
             "mars-like",
             "mercury-like",
+            "mini-neptune",
             "ocean-world",
             "super-earth",
             "venus-like",
@@ -715,6 +798,22 @@ mod tests {
         assert_eq!(
             host_classes(&asked(&[("earth-like", 1), ("super-earth", 2)])),
             3
+        );
+    }
+
+    // Issue #1100, Wiki study 63: a hot Neptune keeps M to F hosts and an
+    // eccentricity of at most 0.3 (Castro-González et al. 2024, Sect. 5).
+    #[test]
+    fn an_asked_hot_neptune_keeps_a_cool_host_and_a_low_eccentricity() {
+        assert_eq!(host_classes(&asked(&[("hot-neptune", 1)])), 4);
+        assert_eq!(
+            host_classes(&asked(&[("hot-neptune", 1), ("super-earth", 1)])),
+            3
+        );
+        let hot_neptune = placement(&id("hot-neptune")).unwrap();
+        assert_eq!(
+            hot_neptune.eccentricity,
+            Some(Eccentricity::SmallBelow(0.3))
         );
     }
 

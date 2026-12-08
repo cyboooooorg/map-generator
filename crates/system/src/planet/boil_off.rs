@@ -50,8 +50,10 @@ pub(crate) struct BoiledOff {
 /// the bolometric flux the body was built under:
 ///
 /// - only a mini-Neptune is read: a rocky body has no envelope, and a
-///   giant (from `science::giants::GAS_GIANT_MIN_MASS`, 20 M⊕) lies off
-///   Tang et al.'s grid, whose heaviest core is 20 M⊕;
+///   giant (from `science::giants::GAS_GIANT_MIN_MASS`, 30 M⊕) is not
+///   read (Tang et al.'s grid has no giant; its heaviest core is 20 M⊕, an
+///   ice giant's heavier core reads its extension, see
+///   `science::escape::boil_off_ceiling`);
 /// - when `f ≤ c` nothing is cut and nothing recorded: a ceiling node
 ///   would put the flux in the cause of a fraction it did not change (as
 ///   the XUV escape records no zero loss);

@@ -16,6 +16,7 @@ use crate::random::{
 use rand_chacha::ChaCha8Rng;
 use science::classes::HOT_GIANT_MAX_PERIOD;
 use science::constants::EARTH_MASSES_PER_JUPITER_MASS;
+use science::giants::GAS_GIANT_MIN_MASS;
 use science::orbit::{self, ICE_LINE_OF_THE_SUN};
 use science::units::{AstronomicalUnit, Day, EarthMass, Kilogram, SolarMass};
 use timeline::PlanetClass;
@@ -24,10 +25,11 @@ use timeline::PlanetClass;
 /// (p3; B9).
 pub(crate) const SMALL_MASS_MIN: EarthMass = EarthMass(0.1);
 
-/// Source: the lower mass of a giant in CLS IV, "0.1 M_J or 30 M_earth",
-/// roughly where runaway gas accretion can begin (Rosenthal 2023 p2;
-/// G 4.2): a small planet stays below it.
-pub(crate) const SMALL_MASS_MAX: EarthMass = EarthMass(30.0);
+/// Definition: the edge between ice and gas giants,
+/// [`GAS_GIANT_MIN_MASS`] (the lower mass of a giant in CLS IV, "0.1 M_J
+/// or 30 M_earth", Rosenthal 2023 p2; G 4.2): a small planet stays below
+/// it, and the envelope draw makes it an ice giant at most.
+pub(crate) const SMALL_MASS_MAX: EarthMass = GAS_GIANT_MIN_MASS;
 
 /// Source: Neil & Rogers 2020 Table 1 (p7), model 2 (envelope mass
 /// loss): mean of `ln M`, M in Earth masses (B9; median e^1.00 = 2.7 M⊕).
@@ -433,6 +435,18 @@ fn small_eccentricity(ctx: &FamilyContext, rng: &mut ChaCha8Rng) -> f64 {
         Family::SolarLike => rayleigh(rng, ROCKY_ECCENTRICITY_SIGMA),
         Family::HotJupiter | Family::EccentricGiants | Family::Sparse => {
             half_gaussian(rng, SINGLES_HALF_GAUSSIAN_SIGMA)
+        }
+    }
+}
+
+/// The small planets' law of [`eccentricity`] (`small_eccentricity`),
+/// whatever the class, drawn again while at or above `max`: an asked
+/// archetype's bound (a hot Neptune's 0.3, `archetype::Eccentricity`).
+pub(crate) fn small_eccentricity_below(ctx: &FamilyContext, max: f64, rng: &mut ChaCha8Rng) -> f64 {
+    loop {
+        let e = small_eccentricity(ctx, rng);
+        if e < max {
+            return e;
         }
     }
 }

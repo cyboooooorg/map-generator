@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 540" width="860" height="540" role="img" aria-labelledby="title desc" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title id="title">Une orbite excentrique : périastre, apoastre et deuxième loi de Kepler</title>
+  <desc id="desc">Une orbite elliptique d’excentricité 0,4, à l’échelle, avec l’étoile à un foyer. Le point le plus proche, le périastre, est à 0,6 fois le demi-grand axe ; le plus éloigné, l’apoastre, à 1,4 fois. Seize points marquent la place de la planète à pas de temps égaux : ils se serrent près de l’apoastre, où la planète est lente, et s’écartent près du périastre, où elle est rapide. Deux secteurs ombrés, un à chaque extrémité, sont balayés en un même temps et ont la même aire. Un cercle en tirets montre une orbite circulaire de même demi-grand axe autour de la même étoile. Au périastre, la planète reçoit 5,4 fois la lumière qu’elle reçoit à l’apoastre.</desc>
+  <style>
+    .t { fill: #e6edf3; font-size: 13px; }
+    .s { fill: #9aa7b4; font-size: 11px; }
+    .h { fill: #e6edf3; font-size: 15px; font-weight: 600; }
+    .orbit { fill: none; stroke: #9fd3ff; stroke-width: 1.8; }
+    .circle { fill: none; stroke: #6b7886; stroke-width: 1; stroke-dasharray: 5 4; }
+    .axis { stroke: #6b7886; stroke-width: 0.8; }
+    .dot { fill: #cfe3ff; stroke: #0f1622; stroke-width: 0.8; }
+    .sector { fill: #ffcc66; fill-opacity: 0.22; stroke: #ffcc66; stroke-width: 0.8; }
+    .dim { stroke: #e6edf3; stroke-width: 1; }
+  </style>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#e6edf3"/>
+    </marker>
+  </defs>
+  <rect width="860" height="540" fill="#0f1622"/>
+
+  <text class="h" x="20" y="30">Une orbite excentrique, e = 0,4</text>
+  <text class="s" x="20" y="48">À l’échelle. L’étoile est à un foyer de l’ellipse, pas à son centre.</text>
+
+  <!-- A circular orbit of the same semi-major axis, round the star. -->
+  <circle class="circle" cx="364.0" cy="262.0" r="185.0"/>
+  <!-- Two sectors swept in the same time: equal areas (Kepler's second law). -->
+  <path class="sector" d="M364.0 262.0 L465.4 315.9 L466.3 313.3 L467.2 310.8 L468.0 308.2 L468.8 305.6 L469.5 302.9 L470.2 300.3 L470.9 297.6 L471.5 294.9 L472.0 292.2 L472.5 289.5 L473.0 286.8 L473.4 284.1 L473.8 281.3 L474.1 278.6 L474.4 275.8 L474.6 273.1 L474.8 270.3 L474.9 267.5 L475.0 264.8 L475.0 262.0 L475.0 259.2 L474.9 256.5 L474.8 253.7 L474.6 250.9 L474.4 248.2 L474.1 245.4 L473.8 242.7 L473.4 239.9 L473.0 237.2 L472.5 234.5 L472.0 231.8 L471.5 229.1 L470.9 226.4 L470.2 223.7 L469.5 221.1 L468.8 218.4 L468.0 215.8 L467.2 213.2 L466.3 210.7 L465.4 208.1 Z"/>
+  <path class="sector" d="M364.0 262.0 L106.8 238.3 L106.6 239.5 L106.5 240.6 L106.3 241.8 L106.2 243.0 L106.0 244.2 L105.9 245.4 L105.8 246.6 L105.7 247.7 L105.6 248.9 L105.5 250.1 L105.4 251.3 L105.3 252.5 L105.2 253.7 L105.2 254.9 L105.1 256.1 L105.1 257.2 L105.0 258.4 L105.0 259.6 L105.0 260.8 L105.0 262.0 L105.0 263.2 L105.0 264.4 L105.0 265.6 L105.1 266.8 L105.1 267.9 L105.2 269.1 L105.2 270.3 L105.3 271.5 L105.4 272.7 L105.5 273.9 L105.6 275.1 L105.7 276.3 L105.8 277.4 L105.9 278.6 L106.0 279.8 L106.2 281.0 L106.3 282.2 L106.5 283.4 L106.6 284.5 L106.8 285.7 Z"/>
+  <!-- The orbit. -->
+  <ellipse class="orbit" cx="290.0" cy="262.0" rx="185.0" ry="169.6"/>
+  <line class="axis" x1="105.0" y1="262.0" x2="475.0" y2="262.0"/>
+  <!-- Centre of the ellipse and empty focus. -->
+  <circle cx="290.0" cy="262.0" r="2" fill="#6b7886"/>
+  <text class="s" x="290.0" y="278.0" text-anchor="middle">centre</text>
+  <!-- The star. -->
+  <circle cx="364.0" cy="262.0" r="9" fill="#ffd27a"/>
+  <text class="t" x="364.0" y="288.0" text-anchor="middle">étoile</text>
+  <circle class="dot" cx="475.0" cy="262.0" r="4"/>
+  <circle class="dot" cx="439.7" cy="162.4" r="4"/>
+  <circle class="dot" cx="365.5" cy="107.2" r="4"/>
+  <circle class="dot" cx="288.7" cy="92.4" r="4"/>
+  <circle class="dot" cx="222.7" cy="104.1" r="4"/>
+  <circle class="dot" cx="171.0" cy="132.2" r="4"/>
+  <circle class="dot" cx="134.2" cy="170.6" r="4"/>
+  <circle class="dot" cx="112.3" cy="214.9" r="4"/>
+  <circle class="dot" cx="105.0" cy="262.0" r="4"/>
+  <circle class="dot" cx="112.3" cy="309.1" r="4"/>
+  <circle class="dot" cx="134.2" cy="353.4" r="4"/>
+  <circle class="dot" cx="171.0" cy="391.8" r="4"/>
+  <circle class="dot" cx="222.7" cy="419.9" r="4"/>
+  <circle class="dot" cx="288.7" cy="431.6" r="4"/>
+  <circle class="dot" cx="365.5" cy="416.8" r="4"/>
+  <circle class="dot" cx="439.7" cy="361.6" r="4"/>
+
+  <!-- Periapsis and apoapsis. -->
+  <line class="axis" x1="479.0" y1="262.0" x2="555.0" y2="262.0"/>
+  <text class="t" x="559.0" y="258.0">périastre</text>
+  <text class="s" x="559.0" y="274.0">a(1 − e) = 0,6 a de l’étoile</text>
+  <text class="t" x="95.0" y="254.0" text-anchor="end">apoastre</text>
+  <text class="s" x="95.0" y="270.0" text-anchor="end">1,4 a de</text>
+  <text class="s" x="95.0" y="284.0" text-anchor="end">l’étoile</text>
+
+  <!-- Semi-major axis. -->
+  <line class="dim" x1="105.0" y1="453.6" x2="290.0" y2="453.6" marker-start="url(#tip)" marker-end="url(#tip)"/>
+  <text class="t" x="197.5" y="471.6" text-anchor="middle">a, le demi-grand axe</text>
+  <text class="s" x="464.5" y="97.8">tirets : une orbite circulaire de même a</text>
+
+  <!-- Legend. -->
+  <circle class="dot" cx="606" cy="122" r="4"/>
+  <text class="t" x="618" y="126">la planète à chaque</text>
+  <text class="t" x="618" y="142">seizième de son année</text>
+  <text class="s" x="618" y="158">serrés où elle est lente,</text>
+  <text class="s" x="618" y="172">espacés où elle est rapide</text>
+  <rect x="600" y="190" width="12" height="12" fill="#ffcc66" fill-opacity="0.22" stroke="#ffcc66" stroke-width="0.8"/>
+  <text class="t" x="618" y="200">balayés en un même temps</text>
+  <text class="s" x="618" y="216">aires égales : deuxième</text>
+  <text class="s" x="618" y="230">loi de Kepler</text>
+
+  <text class="t" x="600" y="372">Au périastre</text>
+  <text class="s" x="600" y="390">2,3 fois plus près qu’à</text>
+  <text class="s" x="600" y="404">l’apoastre : (1,4 / 0,6)² = 5,4</text>
+  <text class="s" x="600" y="418">fois la lumière, et 2,3</text>
+  <text class="s" x="600" y="432">fois la vitesse.</text>
+  <text class="t" x="600" y="456">Sur l’année</text>
+  <text class="s" x="600" y="474">1 / √(1 − e²) = 1,09 fois</text>
+  <text class="s" x="600" y="488">la lumière de l’orbite en tirets.</text>
+
+  <text class="s" x="20" y="504">Géométrie et lois de Kepler : Murray &amp; Dermott 1999. Positions à pas de temps égaux d’après l’équation de Kepler, M = E − e sin E.</text>
+  <text class="s" x="20" y="519">Lumière sur l’année : Méndez &amp; Rivera-Valentín 2017, éq. 14. Pour l’échelle, l’orbite de la Terre a e = 0,017 et celle de Mars 0,093.</text>
+  <text class="s" x="20" y="534">Seuls les points ne sont pas à l’échelle : une planète serait bien plus petite qu’un point.</text>
+</svg>

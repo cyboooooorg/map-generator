@@ -1028,7 +1028,7 @@ fn a_negative_envelope_thickness_is_an_error() {
 fn regime_edges_are_finite_and_1_earth_mass_is_continuous() {
     // Review Focus 2 and 3: each regime edge, drawn by the engine, gives a
     // finite radius and the model of its side.
-    for mass in [0.099, 0.101, 0.99, 1.01, 19.9, 20.1] {
+    for mass in [0.099, 0.101, 0.99, 1.01, 19.9, 20.1, 29.9, 30.1] {
         for seed in 0..5 {
             let mut trace = Trace::new();
             let t = trial(&mut trace, seed, mass, 1.0, 0.0);
@@ -1039,8 +1039,8 @@ fn regime_edges_are_finite_and_1_earth_mass_is_continuous() {
             assert!(r.is_finite() && r > 0.0, "{mass} M_E: radius {r}");
             match (&body, mass) {
                 (Body::Rocky(_), m) if m < 0.1 => {}
-                (Body::MiniNeptune { .. }, m) if (0.1..20.0).contains(&m) => {}
-                (Body::Giant(_), m) if m >= 20.0 => {}
+                (Body::MiniNeptune { .. }, m) if (0.1..30.0).contains(&m) => {}
+                (Body::Giant(_), m) if m >= 30.0 => {}
                 _ => panic!("{mass} M_E: wrong model"),
             }
         }

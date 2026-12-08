@@ -23,7 +23,8 @@
 //! inside the ice line) and the envelope fraction become
 //! `Provenance::Input` leaves. Their sub-seeds are still derived and
 //! drawn, so the other draws do not move; `class_of` and `model` read the
-//! same trial, so the same composition.
+//! same trial, so the same composition. An archetype's envelope floor
+//! only raises the low end of the envelope draw, which stays drawn.
 
 use super::codes;
 use super::envelope::envelope_fraction;
@@ -92,7 +93,7 @@ const RADIOGENIC_HALF_RANGE_DEX: f64 = 0.5;
 
 /// The composition a trial draws. The core mass fraction, the water
 /// fraction, the migration flag, the radiogenic abundance and, below
-/// 20 M_E, the envelope fraction are drawn leaves of the trace, or input
+/// 30 M_E, the envelope fraction are drawn leaves of the trace, or input
 /// leaves when the trial's archetype imposes them.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Drawn {
@@ -115,12 +116,12 @@ pub(crate) struct Drawn {
     /// Radiogenic abundance, dex of Earth's.
     pub radiogenic_abundance: Traced<Dex>,
     /// Primordial hydrogen-helium envelope mass fraction of the whole
-    /// planet, drawn by mass regime (`planet/envelope`) below 20 M_E; a
+    /// planet, drawn by mass regime (`planet/envelope`) below 30 M_E; a
     /// gas giant's is derived, `1 - Mz / M`, from its mass and
     /// [`Self::heavy_mass`].
     pub envelope_fraction: Traced<Fraction>,
     /// A gas giant's total heavy-element mass, drawn; `None` below
-    /// 20 M_E.
+    /// 30 M_E.
     pub heavy_mass: Option<Traced<EarthMass>>,
     /// The scatter of each volatile budget around its rule.
     pub volatiles: VolatileScatter,
@@ -208,9 +209,13 @@ pub(crate) fn draw_with(
     let cmf = core_mass_fraction(seed.derive(labels.core));
     let water = water_draws(seed.derive(labels.water));
     let radiogenic = radiogenic_abundance(seed.derive(labels.radiogenic));
-    let envelope = envelope_fraction(seed.derive(labels.envelope), *trial.mass.value())?;
-    let scatter = volatile_scatter(seed.derive(labels.volatiles));
     let asked = trial.archetype.as_ref().and_then(archetype::composition);
+    let envelope = envelope_fraction(
+        seed.derive(labels.envelope),
+        *trial.mass.value(),
+        asked.and_then(|a| a.envelope_floor),
+    )?;
+    let scatter = volatile_scatter(seed.derive(labels.volatiles));
     let pick = |asked: Option<f64>, drawn: f64| {
         asked.map_or((drawn, Provenance::Drawn), |v| (v, Provenance::Input))
     };
@@ -308,7 +313,7 @@ fn record(
         .transpose()?;
     let envelope = Fraction::try_from(envelope).map_err(InteriorError::NotAFraction)?;
     // A gas giant's envelope is computed, `1 - Mz / M`, from its mass and
-    // its drawn heavy-element mass; below 20 M_E it is drawn.
+    // its drawn heavy-element mass; below 30 M_E it is drawn.
     let envelope_fraction = match heavy_mass {
         Some(heavy) => trace.record(
             Code::of(codes::ENVELOPE_FRACTION),

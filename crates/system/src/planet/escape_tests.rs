@@ -284,7 +284,7 @@ fn giant_at(trace: &mut Trace, (mass, heavy): (f64, f64), au: f64, age: f64) -> 
     (t, drawn)
 }
 
-// Issue #1045: a giant that the escape brings under 20 M⊕ keeps its
+// Issue #1045: a giant that the escape brings under 30 M⊕ keeps its
 // structure, read in the giant tables, not the mini-Neptune's.
 #[test]
 fn a_giant_under_the_giant_mass_stays_a_giant() {

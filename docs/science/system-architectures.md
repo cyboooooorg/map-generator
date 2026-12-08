@@ -190,7 +190,9 @@ flowchart TD
    slot $n$, so adding a draw never shifts another.
 3. **A try.** Propose a mass and an axis (an asked `BelowRunaway`
    band's top is cut at the host's runaway limit divided by the mean
-   flux factor of the archetype's widest eccentricity, #1066), read the
+   flux factor of the archetype's widest eccentricity, #1066; a `Dry`
+   band's low end is also raised to the flux at the host's ice line,
+   #1065), read the
    group of a circular
    trial (the planet model before its climate: hot Jupiter, other giant,
    or every other class), draw the eccentricity from that group, then
@@ -243,6 +245,18 @@ multi-giant law reads the family's planned giant count (its
 architecture), not the giants finally kept: a planned pair whose second
 giant found no room still draws its first from the multi-giant law.
 
+An asked `hot-neptune` draws neither its class's giant law, built on
+long-period giants (it reached 0.52), nor a range: it takes the small
+planets' law of its family, drawn again while at or above 0.3, the
+bound of Neptunes at the desert's edge ("e ⪅ 0.3", Castro-González et
+al. 2024, Sect. 5, after Correia et al. 2020; #1100). In a solar-like
+system its median is then 0.06, near the 0.05 of the 112 hot Neptunes of
+the NASA Exoplanet Archive (Wiki
+[study 63](https://github.com/cyboooooorg/map-generator/wiki/63-where-the-hot-neptune-lives),
+§ 4); in the other families the half-Gaussian cut at 0.3 gives about
+0.13. No paper read gives the distribution itself (study 63, "Searched
+and not found").
+
 Every count range, the 1-in-10 above and the tries per slot live in one
 table, [`families/table.rs`](https://github.com/cyboooooorg/map-generator/blob/main/crates/system/src/families/table.rs).
 
@@ -259,7 +273,8 @@ In the trace, what was drawn or asked is a leaf and the rest is recorded
 from it: an asked insolation band's flux (`system.draw.insolation`) is the
 leaf its axis comes from, with the star's luminosity (for a
 `BelowRunaway` band the leaf's range depends on the host's effective
-temperature, which the leaf does not cite: a range bounds a draw, it is
+temperature, and for a `Dry` band on its ice line too, which the leaf
+does not cite: a range bounds a draw, it is
 not a cause); the class
 (`system.draw.class`) cites the planet chain's class node when the
 planet model classified the eccentric trial the draw keeps (#771), and
@@ -286,7 +301,7 @@ choices this draw makes where no source gives one:
   `classify` calls on circular probes, once per system: the final radius,
   a steam world's envelope included, since the scatter is in observed
   radius. The probe stays inside one envelope
-  regime of the model (bounds 0.1, 5, 10 and 20 M⊕, given by the model's
+  regime of the model (bounds 0.1, 5, 10 and 30 M⊕, given by the model's
   owner), and when both sides cross a bound the planets keep the system
   mass. A scattered mass outside 0.1 to 30 M⊕ is redrawn up to 64 times.
 - $K_{50}$ applies only to pairs of two small planets that hold a drawn
@@ -319,7 +334,8 @@ choices this draw makes where no source gives one:
 - Log-uniform shapes where a source gives only a range: an asked
   archetype's flux or period band (a `BelowRunaway` band cut at the
   host's runaway limit, `science::habitable::runaway_flux`, over the
-  mean flux factor of its widest eccentricity) and its mass range, and a hot
+  mean flux factor of its widest eccentricity; a `Dry` band also raised
+  to the flux at the host's ice line) and its mass range, and a hot
   Jupiter's period between the stellar surface and 10 d.
 
 ### Where it departs from the science
@@ -434,6 +450,15 @@ DOIs were not re-checked for this article.
     [arXiv:2010.07315](https://arxiv.org/abs/2010.07315).
 21. Mulders, G. D., Pascucci, I. & Apai, D. 2015, ApJ 798, 112,
     [arXiv:1406.7356](https://arxiv.org/abs/1406.7356).
+22. Castro-González, A., Bourrier, V., Lillo-Box, J., Delisle, J.-B.,
+    Armstrong, D. J., Barrado, D. & Correia, A. C. M. 2024, "Mapping the
+    exo-Neptunian landscape. A ridge between the desert and savanna",
+    *A&A*, Sect. 5,
+    [arXiv:2409.10517](https://arxiv.org/abs/2409.10517).
+23. NASA Exoplanet Archive, Planetary Systems Composite Parameters
+    (`pscomppars`), counted 2026-12-08: eccentricities of 112 planets of
+    10 to 40 M⊕ at 2 to 8 days (Wiki study 63, § 0 and § 4),
+    <https://exoplanetarchive.ipac.caltech.edu/>.
 
 ## See also
 

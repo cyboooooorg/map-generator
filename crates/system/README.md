@@ -10,7 +10,7 @@ request, the archetype targets, the present date.
 | Module | Owner | Content |
 | --- | --- | --- |
 | `inputs` | shared | `Inputs`, `Request`, `SystemRequest`, `BodyRequest` |
-| `archetype` | mapgen3, mapgen1 | `ArchetypeId`; placement half (draw; `ocean-world` and `super-earth` cut their insolation band at the host's runaway limit, `Band::BelowRunaway`, #1066), composition half (`composition(id)`, read by the planet chain: the values an archetype imposes replace the draws as input leaves; `earth-like`, `mars-like`, `mercury-like` and `venus-like` set their core (the last two stay dry), `ocean-world` and `super-earth` no envelope and their migration flag, `earth-like`, `mars-like` and `ocean-world` their volatile factors and the first and last their temperate state, `earth-like` its radiogenic abundance, #695, #985; `host_classes` bounds an asked `super-earth`'s host to M, K and G), targets half (planet model) |
+| `archetype` | mapgen3, mapgen1 | `ArchetypeId`; placement half (draw; `ocean-world` and `super-earth` cut their insolation band at the host's runaway limit, `Band::BelowRunaway`, #1066, and `super-earth` also raises its low end to the flux at the host's ice line, `Band::Dry`, #1065), composition half (`composition(id)`, read by the planet chain: the values an archetype imposes replace the draws as input leaves; `earth-like`, `mars-like`, `mercury-like` and `venus-like` set their core (the last two stay dry), `ocean-world` and `super-earth` no envelope and their migration flag, `earth-like`, `mars-like` and `ocean-world` their volatile factors and the first and last their temperate state, `earth-like` its radiogenic abundance, #695, #985; `mini-neptune` only a floor of 0.01 under its envelope draw, still a drawn leaf, #1100; `host_classes` bounds an asked `super-earth`'s host to M, K and G and an asked `hot-neptune`'s to M, K, G and F (#1100)), targets half (planet model) |
 | `placement` | shared | `Trial`, `Placement`, `TrialOutcome`, `Classified`, `Classify`: the seam (the outcome holds plain values, since the chain runs on a scratch trace; `Classified` adds the kept chain, `Placement::chain` carries it to `planet::model`) |
 | `draw` | mapgen3 | `draw_with(inputs, trace, classify: impl Classify) -> Drawn`: the star, its system number, the family and one `Placement` per planet; a body request is `BodyRequestNotDrawn` |
 | `families` | mapgen3 | `Family`: the five system architectures, untraced engine data carried by `Drawn`; `families::table` holds every count range |
@@ -80,7 +80,7 @@ water log-uniform 1e-5 to 1e-2 inside the ice line and uniform
 0.1 to 0.67 beyond it or when migrated (chance 0.1, calibrated), radiogenic
 abundance ±0.5 dex. `planet::envelope` draws the hydrogen-helium share by
 mass (none under 0.1 M⊕, Lammer et al. 2014 bounds up to 5 M⊕, capped at
-0.20 under 20 M⊕, then a giant's heavy-element mass around the
+0.20 under 30 M⊕, then a giant's heavy-element mass around the
 Thorngren et al. 2016 fit, inside the cores of the Fortney et al. 2007
 tables).
 
@@ -93,7 +93,7 @@ core (mass `(1 - f) M`) plus the Lopez & Fortney 2014 thickness
 (`science::envelope`), under one gas layer. The envelope draw
 (`planet::envelope`) keeps its bounds and regimes; the laws it reads,
 Lammer et al. 2014's envelopes and Thorngren et al. 2016's heavy-element
-fit, are in `science::envelope` and `science::giants`. A giant (from 20 M⊕)
+fit, are in `science::envelope` and `science::giants`. A giant (from 30 M⊕)
 takes its radius, core radius and internal luminosity from the Fortney tables
 (`science::giants`, no inflation), with a metallic hydrogen layer only
 above 50 M⊕ and a core under 25 % of its mass (`science::hydrogen`). A

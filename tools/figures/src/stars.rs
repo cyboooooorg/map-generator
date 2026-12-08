@@ -8,7 +8,7 @@ use science::units::{Dex, Gyr, SolarMass};
 use plotters::backend::SVGBackend;
 use plotters::coord::Shift;
 
-use crate::{FigureError, svg};
+use crate::{FigureError, Lang, svg};
 
 /// Where in its main-sequence life a star is drawn.
 #[derive(Clone, Copy)]
@@ -61,13 +61,9 @@ fn decades(values: impl Iterator<Item = f64> + Clone) -> std::ops::Range<f64> {
     10f64.powf(lo.log10().floor())..10f64.powf(hi.log10().ceil())
 }
 
-/// A tick label without a spurious decimal: `0.1`, `1`, `2`, `10000`.
-fn tick(value: &f64) -> String {
-    format!("{value}")
-}
-
 /// One log-log panel: `pick` reads the plotted quantity of a sample.
 fn panel(
+    lang: Lang,
     area: &DrawingArea<SVGBackend, Shift>,
     title: &str,
     y_label: &str,
@@ -91,12 +87,12 @@ fn panel(
         .map_err(draw_error)?;
     chart
         .configure_mesh()
-        .x_desc("mass M / M☉")
+        .x_desc(lang.pick("mass M / M☉", "masse M / M☉"))
         .y_desc(y_label)
         .x_labels(12)
         .y_labels(12)
-        .x_label_formatter(&tick)
-        .y_label_formatter(&tick)
+        .x_label_formatter(&|v| lang.tick(*v))
+        .y_label_formatter(&|v| lang.tick(*v))
         .label_style(("sans-serif", 13))
         .axis_desc_style(("sans-serif", 14))
         .light_line_style(RGBColor(0xee, 0xee, 0xee))
@@ -105,7 +101,14 @@ fn panel(
         .map_err(draw_error)?;
     for (data, color, label) in [
         (zams, ZAMS_COLOR, "ZAMS"),
-        (mid, MID_COLOR, "mid-life (10 Gyr below 0.84 M☉)"),
+        (
+            mid,
+            MID_COLOR,
+            lang.pick(
+                "mid-life (10 Gyr below 0.84 M☉)",
+                "mi-vie (10 Ga sous 0,84 M☉)",
+            ),
+        ),
     ] {
         chart
             .draw_series(LineSeries::new(
@@ -124,7 +127,7 @@ fn panel(
             &|c, s, st| EmptyElement::at(c) + Circle::new((0, 0), s, st.filled()),
         ))
         .map_err(draw_error)?
-        .label("Sun")
+        .label(lang.pick("Sun", "Soleil"))
         .legend(|(x, y)| Circle::new((x + 9, y), 4, SUN_COLOR.filled()));
     chart
         .configure_series_labels()
@@ -137,24 +140,32 @@ fn panel(
     Ok(())
 }
 
-pub(crate) fn main_sequence_figure() -> Result<String, FigureError> {
+pub(crate) fn main_sequence_figure(lang: Lang) -> Result<String, FigureError> {
     let zams = series(Stage::Zams);
     let mid = series(Stage::MidLife);
     svg(900, 420, |area| {
         area.fill(&WHITE).map_err(draw_error)?;
         let (left, right) = area.split_horizontally(450);
         panel(
+            lang,
             &left,
-            "Luminosity of main-sequence stars",
-            "luminosity L / L☉",
+            lang.pick(
+                "Luminosity of main-sequence stars",
+                "Luminosité, séquence principale",
+            ),
+            lang.pick("luminosity L / L☉", "luminosité L / L☉"),
             &zams,
             &mid,
             |p| p.1,
         )?;
         panel(
+            lang,
             &right,
-            "Radius of main-sequence stars",
-            "radius R / R☉",
+            lang.pick(
+                "Radius of main-sequence stars",
+                "Rayon, séquence principale",
+            ),
+            lang.pick("radius R / R☉", "rayon R / R☉"),
             &zams,
             &mid,
             |p| p.2,
@@ -204,8 +215,11 @@ mod tests {
 
     #[test]
     fn the_figure_renders() {
-        let svg = main_sequence_figure().unwrap();
+        let svg = main_sequence_figure(Lang::En).unwrap();
         assert!(svg.contains("Sun"));
         assert!(!svg.contains("NaN"));
+        let fr = main_sequence_figure(Lang::Fr).unwrap();
+        assert!(fr.contains("Soleil") && fr.contains("0,1"), "French labels");
+        assert!(!fr.contains(">Sun<") && !fr.contains("NaN"));
     }
 }

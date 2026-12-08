@@ -339,7 +339,7 @@ ratios carry over.
 
 ### What a law can read
 
-| Input | In the app | Used by the literature |
+| Input | Read by the app | Used by the literature |
 | --- | --- | --- |
 | Stage of life | `Stage`: `Lifeless`, `Anoxic`, `Oxidising`, `Modern` | epochs (3.9, 2.0, 0.8 Ga, modern) |
 | O₂ | none, or `O2_PER_N2` of the N₂ | 1 % to 100 % of today's |

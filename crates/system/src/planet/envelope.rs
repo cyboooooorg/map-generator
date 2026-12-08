@@ -4,7 +4,7 @@
 //! depends on it. The regimes follow `draw-bounds.md` section 4 of the
 //! planet model 2a studies: none below 0.1 M_E, Lammer et al. 2014's
 //! nebula-captured envelopes up to 5 M_E, mini-Neptunes up to 10 M_E, ice
-//! giants up to 20 M_E, and from there a gas giant's heavy-element mass,
+//! giants up to 30 M_E (moved from 20 by #1108, Wiki study 64), and from there a gas giant's heavy-element mass,
 //! the envelope being the rest. The draw is the envelope before any loss
 //! after the disc disperses.
 //!
@@ -39,7 +39,10 @@ pub(crate) const MINI_NEPTUNE_MAX_MASS: f64 = 10.0;
 /// Source: Helled et al. 2011, "Interior Models of Uranus and Neptune"
 /// (arXiv:1010.5546) p. 8: hydrogen and helium are 9 % to 25 % of
 /// Uranus's and Neptune's masses (derived in `draw-bounds.md` section 4c);
-/// 0.09 is the lowest. The lower bound of the ice giants' uniform draw.
+/// 0.09 is the lowest. The lower bound of the ice giants' uniform draw,
+/// 10 to 30 M_E: Lopez & Fortney 2014 § 4 put the Neptunes of 10 to
+/// 50 M_E at 10 to 30 % of gas (GJ 436 b 12 %, HAT-P-11 b 15 %; Wiki
+/// study 64, § 5).
 const ICE_GIANT_ENVELOPE_MIN: f64 = 0.09;
 
 /// Calibration: the heavy-element mass is drawn within two sigma of the
@@ -64,7 +67,9 @@ pub(crate) struct EnvelopeDraw {
 }
 
 /// The primordial envelope of a planet of `mass`, one uniform number from
-/// `seed` in every regime.
+/// `seed` in every regime. An asked archetype's `floor` raises the low end
+/// of the two log-uniform regimes (never above their high end), so the
+/// same seed still gives the same quantile.
 ///
 /// - below 0.1 M_E: none;
 /// - 0.1 to 5 M_E: log-uniform between Lammer et al. 2014's minimum and
@@ -72,28 +77,31 @@ pub(crate) struct EnvelopeDraw {
 ///   masses, the maximum capped at the edge of the Lopez & Fortney 2014
 ///   tables (0.20);
 /// - 5 to 10 M_E: log-uniform from the 5 M_E minimum to 0.20;
-/// - 10 to 20 M_E: uniform from 0.09 to 0.20;
-/// - from 20 M_E: heavy-element mass log-uniform within a factor `1.82^2`
+/// - 10 to 30 M_E: uniform from 0.09 to 0.20;
+/// - from 30 M_E: heavy-element mass log-uniform within a factor `1.82^2`
 ///   of Thorngren et al. 2016's fit, inside the cores the giant tables
 ///   cover (the highest core when the band lies above it); the envelope
 ///   is `1 - Mz / M`.
 pub(crate) fn envelope_fraction(
     seed: Seed,
     mass: EarthMass,
+    floor: Option<f64>,
 ) -> Result<EnvelopeDraw, InteriorError> {
     let mut rng = ChaCha8Rng::seed_from_u64(seed.get());
     let u = uniform(&mut rng);
     let m = mass.0;
     let cap = HIGHEST_TABULATED.get();
     let last = LAMMER_2014[LAMMER_2014.len() - 1];
+    let raised = |low: f64, high: f64| floor.map_or(low, |f| low.max(f).min(high));
     let fraction = if m < NO_ENVELOPE_BELOW {
         0.0
     } else if m < last.0 {
         let (low, high) = lammer_bounds(m)
             .expect("the mass lies inside Lammer's grid, from NO_ENVELOPE_BELOW to its last row");
-        log_uniform(u, low, high.min(cap))
+        let high = high.min(cap);
+        log_uniform(u, raised(low, high), high)
     } else if m < MINI_NEPTUNE_MAX_MASS {
-        log_uniform(u, last.1, cap)
+        log_uniform(u, raised(last.1, cap), cap)
     } else if m < GAS_GIANT_MIN_MASS.0 {
         ICE_GIANT_ENVELOPE_MIN + (cap - ICE_GIANT_ENVELOPE_MIN) * u
     } else {

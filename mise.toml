@@ -115,19 +115,71 @@ run = [
 description = "Lint the Markdown written for the rewrite (globs in .markdownlint-cli2.jsonc)"
 run = "markdownlint-cli2"
 
+[tasks."docs:i18n-tools"]
+description = "Install mdbook-i18n-helpers, patched to keep equations intact, into target/docs-tools"
+# 0.4.0 rewrites a paragraph's Markdown without parsing math, so TeX comes
+# out escaped (`\_`, `\<`) and KaTeX rejects it. The patch turns on math
+# parsing (tools/mdbook-i18n-helpers/README.md). It ships no binary.
+run = '''
+set -eu
+version=0.4.0
+sha=82a64b6c27dc99a20968cc85a89dcfe0d36f82e2c9bc3b4342a2ffc55158822f
+patch=tools/mdbook-i18n-helpers/math.patch
+root=target/docs-tools
+want="$version $(shasum -a 256 "$patch" | cut -d' ' -f1)"
+[ "$(cat "$root/stamp" 2>/dev/null)" = "$want" ] && exit 0
+src=$(mktemp -d)
+curl -fsSL "https://static.crates.io/crates/mdbook-i18n-helpers/mdbook-i18n-helpers-$version.crate" -o "$src/crate.tgz"
+echo "$sha  $src/crate.tgz" | shasum -a 256 -c - >/dev/null
+tar -xzf "$src/crate.tgz" -C "$src"
+patch -s -d "$src/mdbook-i18n-helpers-$version" -p1 < "$patch"
+cargo install -q --locked --path "$src/mdbook-i18n-helpers-$version" --root "$root"
+rm -rf "$src"
+echo "$want" > "$root/stamp"
+'''
+
 [tasks."docs:build"]
-description = "Build the science book (docs/science) into target/book"
+description = "Build the science book (docs/science) into target/book, and its French translation into target/book/fr"
+depends = ["docs:i18n-tools"]
 # mdbook-katex logs a formula KaTeX rejects and keeps the source, so the
 # build succeeds (`throw-on-error` does not change that); the log is what
-# tells, and the grep below fails the task on it.
+# tells, and the grep below fails the task on it. English first: a build
+# empties its destination.
 run = '''
-log=$(mdbook build docs/science 2>&1) && status=0 || status=$?
+export PATH="$PWD/target/docs-tools/bin:$PATH"
+log=$( { mdbook build docs/science &&
+  MDBOOK_BOOK__LANGUAGE=fr MDBOOK_OUTPUT__HTML__SITE_URL=/map-generator/fr/ \
+  MDBOOK_BOOK__TITLE='La science derrière map-generator' \
+  MDBOOK_BOOK__DESCRIPTION="Un article par question qu'un lecteur se pose en regardant l'application : la science, les équations, et comment l'application la calcule." \
+    mdbook build docs/science -d target/book/fr; } 2>&1) && status=0 || status=$?
 printf '%s\n' "$log"
 [ "$status" -eq 0 ] || exit "$status"
 if printf '%s' "$log" | grep -qE 'Rendering failed|Unexpected rendering failure'; then
   echo "docs:build: KaTeX rejected a formula (see the warning above)" >&2
   exit 1
 fi
+# A heading's French ends with its English anchor in braces (README.md,
+# "Translating"); the same text used outside a heading would print them
+# (in a code span they are meant). `[{]` keeps mise's templates away.
+if grep -lE '[{]#[a-z0-9_-]+[}]</([^c]|c[^o])' target/book/fr/*.html target/book/fr/toc*.js; then
+  echo "docs:build: a heading anchor shows as text in the pages above: that message is also a table cell or a part title" >&2
+  exit 1
+fi
+'''
+
+[tasks."docs:po"]
+description = "Extract the science book's English text, figures' included, merge it into docs/science/po/fr.po and write the French figure variants (needs gettext)"
+depends = ["docs:i18n-tools"]
+run = '''
+set -eu
+export PATH="$PWD/target/docs-tools/bin:$PATH"
+MDBOOK_OUTPUT='{"xgettext": {"pot-file": "messages.pot", "granularity": 0}}' \
+  mdbook build docs/science -d target/po
+# The text drawn in the hand-written SVGs joins the template (tools/science-po).
+python3 tools/science-po/po.py svg-pot target/po/svg.pot
+msgcat -o target/po/messages.pot target/po/messages.pot target/po/svg.pot
+msgmerge -q --update --backup=none docs/science/po/fr.po target/po/messages.pot
+python3 tools/science-po/po.py svg
 '''
 
 [tasks."docs:figures"]
@@ -135,9 +187,10 @@ description = "Draw the science book's figures into docs/science/figures (pass -
 run = "cargo run -q -p figures --"
 
 [tasks."docs:check"]
-description = "Check the science book: every figure up to date, every page in SUMMARY.md, no math fence left, the book builds, its links resolve"
+description = "Check the science book: every figure up to date, every page in SUMMARY.md, no math fence left, French typography, the book builds, its links resolve (needs gettext)"
 run = [
   "cargo run -q -p figures -- --check",
+  "python3 tools/science-po/po.py check",
   '''
   fail=0
   for f in docs/science/*.md; do
@@ -168,7 +221,7 @@ run = [
   exit $fail
   ''',
   "mise run docs:build",
-  "lychee --offline --include-fragments --no-progress --exclude-path target/book/404.html target/book",
+  "lychee --offline --include-fragments --no-progress --exclude-path target/book/404.html --exclude-path target/book/fr/404.html target/book",
 ]
 
 [tasks."ci:actions"]
