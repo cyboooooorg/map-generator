@@ -103,7 +103,11 @@ fn generation_time(
             cases,
             missing,
         } => {
-            for ((archetype, seed, step), cpu, reference) in &cases {
+            // Per case only where the sum failed: there it finds the culprit.
+            let past = |archetype: &str| slower.iter().any(|(a, ..)| a == archetype);
+            for ((archetype, seed, step), cpu, reference) in
+                cases.iter().filter(|((a, ..), ..)| past(a))
+            {
                 println!(
                     "  {archetype} seed {seed} {step}: {cpu:.2} s CPU, reference {reference:.2} s, ratio {:.3}",
                     cpu / reference
@@ -116,7 +120,7 @@ fn generation_time(
                 println!(
                     "  {archetype}: {cpu:.2} s CPU, reference {reference:.2} s, ratio {:.3}{}",
                     cpu / reference,
-                    if slower.iter().any(|(a, ..)| a == archetype) {
+                    if past(archetype) {
                         "  PAST THE MARGIN"
                     } else {
                         ""

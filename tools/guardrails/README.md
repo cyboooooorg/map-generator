@@ -41,10 +41,11 @@ cargo run -q -p guardrails -- generation-time target/generation-time.csv crates/
 
 Both files start with `# machine: <name>; commit: <sha>`, then
 `archetype,seed,step,cpu_s,wall_s`. It sums the CPU time of the cases on
-both sides per archetype (system plus world), prints every case with its
-ratio, the cases on one side only (never failing) and each archetype's
-sums, and exits 1 on an archetype past `reference x (1 + margin)` or an
-unreadable file. It exits 0, with a message,
+both sides per archetype (system plus world), prints each archetype's
+sums, the cases on one side only (never failing) and, for an archetype
+past the margin, its cases with their ratios; it exits 1 on an archetype
+past `reference x (1 + margin)`, an unreadable file or a malformed
+margin. It exits 0, with a message,
 when the measure is absent, the reference is absent, or the machines
 differ; an empty margin only reports. `mise run test:heavy` calls it with
 `GENERATION_TIME_MARGIN`.
