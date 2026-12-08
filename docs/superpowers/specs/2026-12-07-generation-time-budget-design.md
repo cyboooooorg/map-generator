@@ -118,6 +118,13 @@ to 1.66 against idle. The largest per-archetype ratio was 1.239
 (lava-world, oracle under load against an idle harness). The user chose
 0.25; the pull request states it under its own Calibration heading.
 
+Measured again on 2026-12-08, once the clock was the process's CPU time
+and the archetypes ran in sequence: two oracle runs under load against
+one with the other sessions idle, the reference itself (ff4723d4). The
+ratios were 0.967 to 1.114 per archetype (venus-like, 42 s the
+smallest), and the two loaded runs differed by 0.91 to 1.03. The user
+kept 0.25.
+
 ## Tests
 
 Tier 1, in `tools/guardrails`, on literal CSV strings:
