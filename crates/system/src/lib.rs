@@ -167,4 +167,8 @@ use timeline::EngineVersion;
 /// radius from the Lopez & Fortney 2014 tables scaled by their Eq. 3
 /// mass exponent) instead of a gas giant; gas giants start at 30 M⊕, the
 /// system draw's edge (#1108, Wiki study 64).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(50);
+/// 51: an asked `hot-neptune` spends a try that ends another class (an
+/// envelope stripped by the escape), instead of being kept as a lava
+/// world, a runaway greenhouse or a steam world ([`archetype`]'s kept
+/// classes, #1111).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(51);
