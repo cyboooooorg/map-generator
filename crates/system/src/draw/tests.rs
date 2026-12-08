@@ -346,7 +346,7 @@ fn the_planet_cap_counts_asked_and_family_slots() {
     );
     // 649 is below the cap: the slots run, and the super-Earths run out
     // of room long before the last one (the stand-in never reads a hot
-    // Neptune, which `kept_class` would refuse for its class).
+    // Neptune, which `kept_classes` would refuse for its class).
     parts.2.counts = Counts {
         small: 0,
         giants: 0,
@@ -1024,19 +1024,34 @@ fn the_steps_see_the_right_orbits() {
     }
 }
 
-/// The stand-in, except that an asked planet's group reads a hot Neptune
-/// and its full read ends a lava world on its first `stripped` reads, as
-/// an envelope stripped by the escape does (#1111).
+/// The stand-in, except that an asked planet's group reads `class` and
+/// its full read ends `wrong` on its first `stripped` reads, as an envelope
+/// stripped by the escape does (#1111) or a surface that ends another
+/// class (#1134).
 struct Stripped<'a> {
+    class: PlanetClass,
+    wrong: PlanetClass,
     stripped: u32,
     reads: &'a Cell<u32>,
+}
+
+impl<'a> Stripped<'a> {
+    /// A hot Neptune that the escape leaves a lava world.
+    fn hot_neptune(stripped: u32, reads: &'a Cell<u32>) -> Self {
+        Self {
+            class: PlanetClass::HotNeptune,
+            wrong: PlanetClass::LavaWorld,
+            stripped,
+            reads,
+        }
+    }
 }
 
 impl Classify for Stripped<'_> {
     fn group(&self, trial: &Trial, trace: &Trace) -> Result<TrialOutcome, SystemError> {
         let mut outcome = model(trial, trace)?;
         if trial.archetype.is_some() {
-            outcome.class = PlanetClass::HotNeptune;
+            outcome.class = self.class;
         }
         Ok(outcome)
     }
@@ -1046,7 +1061,7 @@ impl Classify for Stripped<'_> {
         if trial.archetype.is_some() {
             self.reads.set(self.reads.get() + 1);
             if self.reads.get() <= self.stripped {
-                outcome.class = PlanetClass::LavaWorld;
+                outcome.class = self.wrong;
             }
         }
         Ok(Classified {
@@ -1056,43 +1071,96 @@ impl Classify for Stripped<'_> {
     }
 }
 
+/// The asked planet of a one-archetype draw and the reads it took.
+fn asked_class(name: &str, classify: Stripped) -> PlanetClass {
+    let (_, placed) = draw_system(&asking(1, &[(name, 1)]), &mut Trace::new(), classify).unwrap();
+    placed
+        .iter()
+        .find(|p| p.asked.is_some())
+        .unwrap()
+        .outcome
+        .class
+}
+
 #[test]
 fn an_asked_hot_neptune_spends_the_tries_that_end_another_class() {
     let reads = Cell::new(0);
-    let classify = Stripped {
-        stripped: 3,
-        reads: &reads,
-    };
-    let inputs = asking(1, &[("hot-neptune", 1)]);
-    let (_, placed) = draw_system(&inputs, &mut Trace::new(), classify).unwrap();
-    let planet = placed.iter().find(|p| p.asked.is_some()).unwrap();
-    assert_eq!(planet.outcome.class, PlanetClass::HotNeptune);
+    let class = asked_class("hot-neptune", Stripped::hot_neptune(3, &reads));
+    assert_eq!(class, PlanetClass::HotNeptune);
     assert!(reads.get() > 3, "the stripped reads were spent");
-    // An archetype without a kept class keeps the class its planet ends.
+}
+
+#[test]
+fn an_archetype_without_kept_classes_keeps_the_class_its_planet_ends() {
     let reads = Cell::new(0);
-    let classify = Stripped {
+    let class = asked_class("earth-like", Stripped::hot_neptune(1, &reads));
+    assert_eq!(class, PlanetClass::LavaWorld);
+    assert_eq!(reads.get(), 1);
+}
+
+/// Each archetype of #1134 spends a try that ends outside its classes,
+/// and keeps the first that ends inside them; `super-earth` keeps an
+/// ocean world as well as a super-Earth. The wrong classes are the ones
+/// the census of #1134 found (`archetype::KEPT_CLASSES`).
+#[test]
+fn the_kept_archetypes_spend_the_tries_that_end_another_class() {
+    use PlanetClass::*;
+    for (name, class, wrong) in [
+        ("lava-world", LavaWorld, VolcanicWorld),
+        ("ocean-world", OceanWorld, IceWorld),
+        ("super-earth", SuperEarth, Rocky),
+        ("venus-like", RunawayGreenhouse, MiniNeptune),
+    ] {
+        let reads = Cell::new(0);
+        let stripped = Stripped {
+            class,
+            wrong,
+            stripped: 2,
+            reads: &reads,
+        };
+        assert_eq!(asked_class(name, stripped), class, "{name}");
+        assert!(reads.get() > 2, "{name}: the wrong reads were spent");
+    }
+    let reads = Cell::new(0);
+    let ocean = Stripped {
+        class: SuperEarth,
+        wrong: OceanWorld,
         stripped: 1,
         reads: &reads,
     };
-    let inputs = asking(1, &[("super-earth", 1)]);
-    let (_, placed) = draw_system(&inputs, &mut Trace::new(), classify).unwrap();
-    let planet = placed.iter().find(|p| p.asked.is_some()).unwrap();
-    assert_eq!(planet.outcome.class, PlanetClass::LavaWorld);
+    assert_eq!(asked_class("super-earth", ocean), OceanWorld);
     assert_eq!(reads.get(), 1);
 }
 
 #[test]
-fn an_asked_hot_neptune_always_stripped_is_refused_with_no_room() {
-    let classify = Stripped {
-        stripped: u32::MAX,
-        reads: &Cell::new(0),
-    };
-    let inputs = asking(1, &[("hot-neptune", 1)]);
-    let error = draw_system(&inputs, &mut Trace::new(), classify).unwrap_err();
-    assert_eq!(
-        error,
-        SystemError::NoRoom {
-            archetype: id("hot-neptune")
-        }
-    );
+fn an_archetype_always_ending_another_class_is_refused_with_no_room() {
+    for (name, class, wrong) in [
+        (
+            "hot-neptune",
+            PlanetClass::HotNeptune,
+            PlanetClass::LavaWorld,
+        ),
+        (
+            "super-earth",
+            PlanetClass::SuperEarth,
+            PlanetClass::VolcanicWorld,
+        ),
+    ] {
+        let reads = Cell::new(0);
+        let classify = Stripped {
+            class,
+            wrong,
+            stripped: u32::MAX,
+            reads: &reads,
+        };
+        let inputs = asking(1, &[(name, 1)]);
+        let error = draw_system(&inputs, &mut Trace::new(), classify).unwrap_err();
+        assert_eq!(
+            error,
+            SystemError::NoRoom {
+                archetype: id(name)
+            },
+            "{name}"
+        );
+    }
 }

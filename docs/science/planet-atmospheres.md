@@ -438,9 +438,10 @@ fires on the draw. The flux is log-uniform in
 and the request is refused with `NoRoom`. The cap reads the host alone,
 the planet's only source for now, and the 1 M⊕ limit: a light ocean
 world can still boil below it in its own climate (see *Boiling and the
-steam envelope of the rewrite*), as `ocean-world` seed 13 does (engine
+steam envelope of the rewrite*), as `ocean-world` seed 13 did (engine
 46: 5.7 m/s², 0.976 of the limit), until the limit depends on the
-planet's mass (#596). The other way, a heavy `super-earth` (2.5 to 6 M⊕)
+planet's mass (#596); since engine 52 that try is spent and another
+drawn (#1134). The other way, a heavy `super-earth` (2.5 to 6 M⊕)
 needs more flux to run away: Kopparapu et al. (2014, Table 1) put the
 5 M⊕ limit at 1.188 times the Sun's flux against 1.107 at 1 M⊕, so the
 cap sits up to about 7 % below that planet's own limit, pending #596.
