@@ -67,7 +67,8 @@ The tasks check the workspace:
 | `mise run ci` | Everything the pipeline runs but the front-end: format, clippy, workflows, tiers 1 and 2 with their budgets, markdownlint, `docs:check` |
 | `mise run test:tier1` | Unit tests and architecture guardrails (budget 2 min, 10 s per test) |
 | `mise run test:tier2` | Regression tests on shared reference systems (budget 8 min) |
-| `mise run test:heavy` | Tier 3: full-size worlds, oracle, censuses (release, no budget) |
+| `mise run test:heavy` | Tier 3: full-size worlds, oracle, censuses (release, no time budget; checks generation times per archetype against the reference) |
+| `mise run test:heavy:reference` | Write the last oracle measure as the generation-time reference (by hand, on the reference machine) |
 | `mise run oracle:legacy` | Build the `legacy-final` binary the oracle runs (once, in `target/legacy-final`; `test:heavy` runs it first) |
 | `mise run fmt` | Format the code |
 | `mise run docs:build` | Build the science book (`docs/science`) into `target/book`, its French translation into `target/book/fr` |

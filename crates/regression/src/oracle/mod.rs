@@ -6,3 +6,4 @@ pub mod legacy;
 pub mod mapping;
 pub mod sample;
 pub mod stats;
+pub mod timing;

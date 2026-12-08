@@ -87,7 +87,29 @@ description = "Tier 3 (heavy: 15 km worlds, oracle, censuses), release build, no
 depends = ["oracle:legacy"]
 usage = 'arg "[nextest_args]..." var=#true'
 env.MAPGEN_LEGACY_BIN = "{{config_root}}/target/legacy-final/target/release/map-generator"
-run = "eval cargo nextest run --profile heavy --release --workspace --run-ignored only --no-tests pass ${usage_nextest_args:-}"
+# Generation-time gate (#866): the allowed relative excess of an archetype's
+# summed CPU time over crates/regression/data/generation-time.csv. Left
+# unset, the check only reports. Calibration: per-archetype sum of CPU time
+# over the oracle's accepted cases, archetypes run in sequence. Two oracle
+# runs under load (load average up to 83) against one run with the other
+# sessions idle: ratios 0.967 to 1.114 (venus-like, the smallest at 42 s);
+# the two loaded runs differed by 0.91 to 1.03. Apple M1 Pro, 2026-12-08,
+# reference on ff4723d4 (#866 comments). An earlier measure with one thread
+# per archetype reached 1.239. The user kept 0.25.
+env.GENERATION_TIME_MARGIN = "0.25"
+run = [
+  # A filtered run that skips the oracle must not be checked against a stale measure.
+  "rm -f target/generation-time.csv",
+  "eval cargo nextest run --profile heavy --release --workspace --run-ignored only --no-tests pass ${usage_nextest_args:-}",
+  "cargo run -q -p guardrails -- generation-time target/generation-time.csv crates/regression/data/generation-time.csv \"$GENERATION_TIME_MARGIN\"",
+]
+
+[tasks."test:heavy:reference"]
+description = "Copy the last oracle measure (target/generation-time.csv) to the committed reference; run it by hand on the reference machine"
+run = [
+  "mkdir -p crates/regression/data",
+  "cp target/generation-time.csv crates/regression/data/generation-time.csv",
+]
 
 [tasks."md:lint"]
 description = "Lint the Markdown written for the rewrite (globs in .markdownlint-cli2.jsonc)"
