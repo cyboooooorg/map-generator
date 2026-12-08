@@ -79,8 +79,8 @@ to `main`.
 - `mise run docs:build` builds the book into `target/book`, and its French
   translation into `target/book/fr`.
 - `mise run docs:check` is what the `docs` CI job runs: every figure up to
-  date, every page listed in `SUMMARY.md`, the book builds, its links
-  resolve.
+  date, every page listed in `SUMMARY.md`, the French typography right,
+  the book builds, its links resolve. It needs GNU gettext.
 - Figures are drawn by code, not by hand: `mise run docs:figures`
   regenerates `figures/*.svg` (see the
   [figures README](https://github.com/cyboooooorg/map-generator/blob/main/tools/figures/README.md)).
@@ -96,13 +96,21 @@ cell, with gettext and
 
 - `mise run docs:po` extracts the English text and merges it into
   `po/fr.po`. It needs GNU gettext (`brew install gettext`). Run it after
-  changing an article, then fill the empty and fuzzy entries, by hand or
-  with a PO editor such as Poedit.
+  changing an article, then fill the empty and fuzzy entries, by hand,
+  with a PO editor such as Poedit, or article by article through a JSON
+  file with [`tools/science-po`](https://github.com/cyboooooorg/map-generator/blob/main/tools/science-po/README.md).
 - A paragraph with no French yet, or whose English changed since it was
   translated (a fuzzy entry), shows in English: the French book can lag
   behind the English one.
-- Leave equations, code and link targets as they are; translate the words
-  around them and the link texts.
+- Leave equations, code (comments included) and link targets as they are;
+  translate the words around them and the link texts. A link to another
+  article takes that article's French title; an interface label quoted in
+  the text takes the app's French string (`web/src/lib/i18n/fr.ts`).
+- Leave bibliographic references as in English; translate only the words
+  around them.
+- Follow French typography: `’` rather than `'`, a no-break space (U+00A0)
+  before `: ; ? !` and inside `« »`, a decimal comma in the text (not in
+  equations or code). `tools/science-po` fixes the first two for you.
 - End a heading's French with its English anchor, `Dans l'application
   {#in-the-app}`, so that links to it and the EN / FR switch land on the
   same section in both languages. A heading whose text is also a table
