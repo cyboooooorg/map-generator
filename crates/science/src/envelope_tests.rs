@@ -53,8 +53,8 @@ const LIGHT: EarthMass = EarthMass(0.5);
 /// Definition: an envelope above the tables' 20 %.
 const TOO_THICK: f64 = 0.25;
 
-/// Definition: a mass above the ice giants' 30 M⊕ (`GAS_GIANT_MIN_MASS`).
-const TOO_HEAVY: EarthMass = EarthMass(35.0);
+/// Definition: a mass just above the law's 30 M⊕ (`EXTRAPOLATED_MAX_MASS`).
+const TOO_HEAVY: EarthMass = EarthMass(30.1);
 
 /// Source: the Neptunes of 20 to 30 M⊕ in Lopez & Fortney 2014 Table 1,
 /// as (name, mass M⊕, H/He % of their models, measured radius R⊕, its
@@ -175,10 +175,15 @@ fn neptunes_are_read_above_the_tables() {
 }
 
 #[test]
-fn above_30_earth_masses_is_refused() {
+fn the_law_reads_up_to_30_earth_masses_and_no_further() {
     let (flux, _, percent) = NODE;
-    let refused = envelope_thickness(TOO_HEAVY, fraction(percent), EarthFlux(flux), TABLE_4_AGE);
-    assert!(matches!(refused, Err(EnvelopeError::OutOfTable { .. })));
+    let read = |mass| envelope_thickness(mass, fraction(percent), EarthFlux(flux), TABLE_4_AGE);
+    let at_the_bound = read(EXTRAPOLATED_MAX_MASS);
+    assert!(at_the_bound.is_ok(), "{at_the_bound:?}");
+    assert!(matches!(
+        read(TOO_HEAVY),
+        Err(EnvelopeError::OutOfTable { .. })
+    ));
 }
 
 #[test]

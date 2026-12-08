@@ -2,8 +2,9 @@
 
 use super::envelope::{EnvelopeDraw, envelope_fraction};
 use science::constants::EARTH_MASSES_PER_JUPITER_MASS;
-use science::giants::core_bounds;
-use science::units::EarthMass;
+use science::envelope::{HIGHEST_TABULATED, envelope_thickness};
+use science::giants::{GAS_GIANT_MIN_MASS, core_bounds};
+use science::units::{EarthFlux, EarthMass, Gyr};
 use timeline::Seed;
 
 /// The seeds each mass is drawn with.
@@ -183,4 +184,18 @@ fn above_the_highest_core_the_heavy_mass_is_that_core() {
         assert_eq!(d.heavy_mass, Some(high));
         assert!((d.fraction - (1.0 - 100.0 / 6_000.0)).abs() < 1e-12);
     }
+}
+
+/// Every ice giant the draw makes, up to the gas giants' edge, is one the
+/// envelope law reads: the law's range is its own (study 65), so moving
+/// the edge past it fails here instead of extrapolating unchecked.
+#[test]
+fn the_ice_giants_stay_inside_the_envelope_law() {
+    let read = envelope_thickness(
+        GAS_GIANT_MIN_MASS,
+        HIGHEST_TABULATED,
+        EarthFlux(1.0),
+        Gyr(5.0),
+    );
+    assert!(read.is_ok(), "{read:?}");
 }

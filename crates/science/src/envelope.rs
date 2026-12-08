@@ -14,7 +14,7 @@
 //! minus the authors' own core radius (their Eq. 1), so that a caller adds
 //! it to a core of its own.
 
-use crate::giants::{GAS_GIANT_MIN_MASS, bracket, clamp};
+use crate::giants::{bracket, clamp};
 use crate::units::{EarthFlux, EarthMass, EarthRadius, Fraction, Gyr};
 use std::sync::LazyLock;
 
@@ -36,6 +36,17 @@ pub const MIN_MASS: EarthMass = EarthMass(1.0);
 /// Source: Lopez & Fortney 2014 Tables 2 to 4, the heaviest mass row,
 /// 20 M⊕.
 pub const MAX_MASS: EarthMass = EarthMass(20.0);
+
+/// Calibration: the heaviest planet the law reads, 30 M⊕, past the
+/// tables' [`MAX_MASS`] by Eq. 3's mass exponent. Lopez & Fortney 2014
+/// fit Eq. 3 on their models of 1 to 20 M⊕ and state no range for it; the
+/// extrapolation holds within one sigma
+/// on GJ 436 b, Kepler-4 b and HAT-P-11 b (23 to 26.2 M⊕) and within 2 %
+/// on K2-27 b (30.9 M⊕), and no source bounds it further. Its own bound,
+/// apart from the ice/gas giant edge of the draw (Wiki study 65, § 3 and
+/// § 5; page [What are planets made of?](../../../docs/science/planet-interiors.md#mini-neptunes-and-their-envelopes),
+/// calibrations of the envelope's thickness).
+pub const EXTRAPOLATED_MAX_MASS: EarthMass = EarthMass(30.0);
 
 /// Source: Lopez & Fortney 2014 Eq. 1, the radius of their Earth-like
 /// core, `R_core = (M_core / M⊕)^0.25` R⊕ ("to within about 2 %"; study
@@ -78,7 +89,7 @@ pub const LAMMER_2014: [(f64, f64, f64); 6] = [
 /// Why an envelope cannot be read in the tables.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum EnvelopeError {
-    /// The mass is above [`GAS_GIANT_MIN_MASS`] (or not a positive finite number),
+    /// The mass is above [`EXTRAPOLATED_MAX_MASS`] (or not a positive finite number),
     /// or the envelope above [`HIGHEST_TABULATED`].
     OutOfTable { mass: EarthMass, envelope: Fraction },
 }
@@ -109,7 +120,7 @@ impl std::error::Error for EnvelopeError {}
 /// `log flux` and `log age`. The flux is clamped to 0.1 to 1000 F⊕ and the
 /// age to 0.1 to 10 Gyr. A planet below [`MIN_MASS`] is read at
 /// [`MIN_MASS`] (see `mass_read`); one above [`MAX_MASS`], up to
-/// [`GAS_GIANT_MIN_MASS`], is read at [`MAX_MASS`] and its thickness scaled
+/// [`EXTRAPOLATED_MAX_MASS`], is read at [`MAX_MASS`] and its thickness scaled
 /// by `(M / MAX_MASS)^−0.21` (see [`ENVELOPE_MASS_EXPONENT`]); an envelope below [`LOWEST_TABULATED`]
 /// scales the thickness at [`LOWEST_TABULATED`] down to zero (see
 /// `below_the_tables`). The thickness is never negative: at every node the
@@ -122,7 +133,7 @@ impl std::error::Error for EnvelopeError {}
 /// # Errors
 ///
 /// [`EnvelopeError::OutOfTable`] when the mass is above
-/// [`GAS_GIANT_MIN_MASS`] or not
+/// [`EXTRAPOLATED_MAX_MASS`] or not
 /// a positive finite number, or the envelope above [`HIGHEST_TABULATED`].
 pub fn envelope_thickness(
     total_mass: EarthMass,
@@ -134,7 +145,7 @@ pub fn envelope_thickness(
         mass: total_mass,
         envelope,
     };
-    if !(total_mass.0 > 0.0 && total_mass.0 <= GAS_GIANT_MIN_MASS.0)
+    if !(total_mass.0 > 0.0 && total_mass.0 <= EXTRAPOLATED_MAX_MASS.0)
         || envelope.get() > HIGHEST_TABULATED.get()
     {
         return Err(refused);

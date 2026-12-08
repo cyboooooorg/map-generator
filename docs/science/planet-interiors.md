@@ -316,11 +316,16 @@ The system draw already parts small planets and giants at 30
 $M_\oplus$, "roughly where runaway gas accretion can begin" (Rosenthal
 et al. 2023, the lower mass of a giant in CLS IV), so the edge of the
 envelope draw (`GAS_GIANT_MIN_MASS`) is that mass, and the draw reuses
-it (`SMALL_MASS_MAX`). A known departure: sub-Saturns of 20 to 30
-$M_\oplus$ with 30 to 57 % of gas (HAT-P-26 b, Kepler-18 d, K2-24 c) are
-not drawn; Lee (2019) finds sub-Saturns (4 to 8 $R_\oplus$, gas 0.1 to
-1.0 of the core) as common as Jupiters within 100 days, but no paper
-gives their share against Neptunes at a given mass.
+it (`SMALL_MASS_MAX`). A known departure (Wiki study 65, decided
+2026-12-08): no sub-Saturn of 20 to 30 $M_\oplus$ is drawn. The seven
+planets of that mass in Petigura et al. 2017's Table 7 carry 7 to 57 %
+of gas, three of them 21 to 28 % (K2-24 b, Kepler-56 b, Kepler-25 c) and
+K2-24 c 57 %; Lee (2019) finds sub-Saturns (4 to 8 $R_\oplus$, gas 0.1
+to 1.0 of the core) as common as Jupiters within 100 days, but no paper
+gives their share against Neptunes at a given mass, and no published
+table gives the radius of 20 to 27 $M_\oplus$ with 20 to 54 % of gas
+(Lopez & Fortney publish to 20 %; Fortney et al. 2007 have only cores of
+0 and 10 $M_\oplus$ there, 54 % of gas and more).
 
 #### Planets that finish after the gas (study 31)
 
@@ -709,9 +714,9 @@ giant, see "Giants that run away" in
   the tables, continuous at 20 $M_\oplus$. With the tables' own core, at
   the fluxes and ages of the NASA Exoplanet Archive, it gives GJ 436 b
   4.24 $R_\oplus$ (4.22 measured), Kepler-4 b 4.04 (4.00) and HAT-P-11 b
-  4.81 (4.73), each within one sigma; K2-27 b (30.9 $M_\oplus$, 4.48) is
-  past the edge, the study's arithmetic gives it 4.68 (Wiki study 64,
-  § 4).
+  4.81 (4.73), each within one sigma; K2-27 b (30.9 $M_\oplus$, 4.48),
+  past the law's 30 $M_\oplus$, would be 4.55 by the same arithmetic
+  (Wiki study 64, § 4).
   Eq. 3 is fitted to their enhanced-opacity models, the tables are solar
   metallicity: between the tables' 13 and 20 $M_\oplus$ rows (5 to 20 %
   of gas) the thickness falls as $M^{-0.15}$ on average (−0.37 to
@@ -757,6 +762,17 @@ Sect. 4). The radius is continuous at 1 $M_\oplus$: 1.7799 to
   mass; along the envelope share the core's radius is concave in its
   logarithm, and the gap that opens between two nodes stays under that
   margin.
+- **The law reads planets up to 30 $M_\oplus$**
+  (`EXTRAPOLATED_MAX_MASS`), past the tables' 20 by Eq. 3's mass
+  exponent. Lopez & Fortney fit Eq. 3 on their models of 1 to
+  20 $M_\oplus$ (§ 3) and state no range for it ("only meant to be a
+  rough approximation of the full models", § 3.1); the extrapolation
+  holds within one sigma on three measured Neptunes of 23 to
+  26.2 $M_\oplus$ and within 2 % on K2-27 b (30.9 $M_\oplus$), and no
+  source bounds it further (Wiki study 65, § 3 and § 5; study 64, § 4).
+  The bound is the law's own, apart from the ice/gas giant edge of the draw
+  (`GAS_GIANT_MIN_MASS`, also 30 $M_\oplus$); a test fails if the draw
+  ever passes it.
 
 #### Giants and the metallic hydrogen boundary
 
@@ -1877,7 +1893,8 @@ pull request add these:
   extrapolation up to 1.5 times the tables' last row, checked against
   three measured Neptunes only (Wiki study 64, § 4; a fourth, K2-27 b,
   is past 30 $M_\oplus$). No mini-Neptune
-  table covers 12 to 28 $M_\oplus$ with 20 to 60 % gas (study, Sect. 4):
+  table covers 12 to 28 $M_\oplus$ with 20 to 60 % gas (study, Sect. 4;
+  at 20 to 27 $M_\oplus$, 20 to 54 %, Wiki study 65, § 2):
   the draw does not go there, and the model does not fill the gap with a
   fit. A giant the escape brings there is read in the giant tables of
   Fortney et al. (2007), whose model files hold rows from 10 $M_\oplus$
@@ -2022,9 +2039,9 @@ a measurement. What was searched and not found is in the section of each:
   calibrations of the heat.
 - **No envelope under 0.1 $M_\oplus$** and **two sigma on the
   heavy-element mass:** "The envelope draw".
-- **Planets under 1 $M_\oplus$ read at 1 $M_\oplus$** and **thickness
-  scaled linearly under $10^{-4}$ of gas:** "Mini-Neptunes and their
-  envelopes".
+- **Planets under 1 $M_\oplus$ read at 1 $M_\oplus$**, **thickness
+  scaled linearly under $10^{-4}$ of gas** and **the law read up to
+  30 $M_\oplus$:** "Mini-Neptunes and their envelopes".
 - **Giants over 3 593.81 $M_\oplus$ read at that mass**, **the boundary of
   metallic hydrogen at 100 GPa**, **only above 50 $M_\oplus$** and **only
   with a core under 25 % of the mass:** "Giants and the metallic hydrogen

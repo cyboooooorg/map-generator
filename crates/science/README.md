@@ -140,7 +140,7 @@ gravity); see [Life](../../docs/science/planet-atmospheres.md#life).
 their Eq. 7; `heavy_mass_fit` is Thorngren et al. 2016's heavy-element fit.
 `science::envelope`: `envelope_thickness` is Lopez & Fortney 2014 (1 to 20 M⊕,
 then × (M/20)^-0.21 to 30; 1e-4 to 0.2 of H/He, 20 mbar) minus their core,
-1 M⊕ and 1e-4 rules calibrated; `lammer_bounds`: Lammer et al. 2014's envelopes.
+1 M⊕, 1e-4, 30 M⊕ bounds calibrated; `lammer_bounds`: Lammer et al. 2014.
 `science::hydrogen`: `polytrope_radius_at` places the 100 GPa metallic boundary
 of a giant. `science::steam`: a runaway's steam envelope, Turbet et al. 2020's
 Eqs. 2 and 3 (`envelope`, `base_pressure`, `steam_temperature`; the thickness
