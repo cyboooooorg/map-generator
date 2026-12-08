@@ -5,7 +5,7 @@
   import './facts.css';
   import { t } from '../../lib/i18n/index.svelte';
   import { bulkLine, formatPower, geysersLine, momentOfInertiaLine, oceanUnderIce, tidalHeatLine } from '../../lib/planetCard';
-  import { formatInt, formatMassEarth, formatUpTo, withUnit } from '../../lib/format';
+  import { EARTH_PER_JUPITER, formatInt, formatMassEarth, formatUpTo, withUnit } from '../../lib/format';
   import CauseTree from './CauseTree.svelte';
   import { treeFor } from '../../lib/causes';
   import type { Quantity } from '../../lib/api/types/Quantity';
@@ -53,7 +53,7 @@
     {#if giant}
       <dd>
         <Glossed text={t.worldInfo.giantMassValue({
-          jupiter: withUnit(formatUpTo(giant.mass_earth / 317.8, 2), 'M♃'),
+          jupiter: withUnit(formatUpTo(giant.mass_earth / EARTH_PER_JUPITER, 2), 'M♃'),
           earth: withUnit(formatInt(giant.mass_earth), 'M⊕'),
         })} />
       </dd>

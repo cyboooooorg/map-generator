@@ -978,10 +978,11 @@ impl SmoothRates {
         }
     }
 
-    /// The smooth absorption per `ln p` of every bin (`reference`'s
-    /// `SmoothRates::bin`) into `out`, in single precision
-    /// with [`super::fast_math`]'s `exp` (`tanh y = 1 − 2 / (e^{2y} + 1)`).
-    fn fast(&self, out: &mut [f32]) {
+    /// The smooth absorption per `ln p` of each bin from `start` on
+    /// (`reference`'s `SmoothRates::bin`) into `out`, as long as the bins
+    /// it takes, in single precision with [`super::fast_math`]'s `exp`
+    /// (`tanh y = 1 − 2 / (e^{2y} + 1)`).
+    fn fast(&self, start: usize, out: &mut [f32]) {
         use super::fast_math::exp;
         out.fill(0.0);
         if let Some((e, ln_ratio, others, scale)) = self.continuum {
@@ -992,7 +993,7 @@ impl SmoothRates {
                 (scale * 1e-20) as f32,
             );
             let c2_t = (SECOND_RADIATION_CONSTANT_CM_K / self.t) as f32;
-            for (i, o) in out.iter_mut().enumerate() {
+            for (i, o) in (start..).zip(out.iter_mut()) {
                 let (self_coeff, exponent, foreign_coeff) = FAST_CONTINUUM[i];
                 let nu = FAST_CENTRE[i];
                 // `tanh (y/2)`, from its series where the subtraction
@@ -1012,14 +1013,14 @@ impl SmoothRates {
         for (pair, rates) in PAIRS.iter().zip(&self.pairs) {
             if let Some((column, scale)) = *rates {
                 for (row, (bin, _)) in pair.cells.iter().enumerate() {
-                    if let Some(o) = out.get_mut(*bin) {
+                    if let Some(o) = bin.checked_sub(start).and_then(|j| out.get_mut(j)) {
                         *o += (pair.coefficient(row, column) * scale) as f32;
                     }
                 }
             }
         }
         if let Some((ln_t, scale)) = self.co2_continuum {
-            for (i, o) in out.iter_mut().enumerate() {
+            for (i, o) in (start..).zip(out.iter_mut()) {
                 let (coefficient, nu) = (OPACITY.co2_continuum[i], BIN_TABLE.centre_cm[i]);
                 *o += (co2_continuum_per_molecule(coefficient, nu, self.t, ln_t) * scale) as f32;
             }
@@ -1032,28 +1033,36 @@ pub(crate) const POINTS: usize = BINS * G;
 
 /// The absorption of one level in the column's fast layout (see
 /// [`fast_level`]): each gas's lines ([`LineGas::ALL`]) at each bin and
-/// g-point (index `bin · G + g`) and the smooth part of each bin, per
-/// unit `ln p`, and their logarithms, in single precision.
+/// g-point (index `bin · G + g`, from the first bin it holds) and the
+/// smooth part of each bin, per unit `ln p`, and their logarithms, in
+/// single precision.
 #[derive(Clone)]
 pub(crate) struct FastLevel {
     /// Each gas's lines, in the order of [`LineGas::ALL`], and their
     /// logarithms.
-    pub(crate) lines: [[f32; POINTS]; LINE_GASES],
-    pub(crate) lines_ln: [[f32; POINTS]; LINE_GASES],
+    pub(crate) lines: [Vec<f32>; LINE_GASES],
+    pub(crate) lines_ln: [Vec<f32>; LINE_GASES],
     /// The continua of water and CO₂ and the collision-induced pairs, per bin, and their
     /// logarithms.
-    pub(crate) smooth: [f32; BINS],
-    pub(crate) smooth_ln: [f32; BINS],
+    pub(crate) smooth: Vec<f32>,
+    pub(crate) smooth_ln: Vec<f32>,
+}
+
+impl FastLevel {
+    /// Room for `bins` bins.
+    pub(crate) fn new(bins: usize) -> Self {
+        Self {
+            lines: std::array::from_fn(|_| vec![0.0; bins * G]),
+            lines_ln: std::array::from_fn(|_| vec![0.0; bins * G]),
+            smooth: vec![0.0; bins],
+            smooth_ln: vec![0.0; bins],
+        }
+    }
 }
 
 impl Default for FastLevel {
     fn default() -> Self {
-        Self {
-            lines: [[0.0; POINTS]; LINE_GASES],
-            lines_ln: [[0.0; POINTS]; LINE_GASES],
-            smooth: [0.0; BINS],
-            smooth_ln: [0.0; BINS],
-        }
+        Self::new(BINS)
     }
 }
 
@@ -1064,24 +1073,44 @@ impl Default for FastLevel {
 /// g-points that compile to vector instructions. An absent gas has no
 /// lines (zero).
 pub(crate) fn fast_level(level: &Level, bins: usize, out: &mut FastLevel) {
+    fast_level_bins(level, &LevelRates::of(level), 0..bins.min(BINS), out);
+}
+
+/// A level's smooth rates for [`fast_level_bins`], taken on the caller's
+/// thread (the tests' [`PAIRS_LEFT_OUT`] is a thread-local); `None` for a
+/// level without air.
+pub(crate) struct LevelRates(Option<SmoothRates>);
+
+impl LevelRates {
+    pub(crate) fn of(level: &Level) -> Self {
+        let valid =
+            level.pressure_bar() > 0.0 && level.temperature_k > 0.0 && level.gravity_m_s2 > 0.0;
+        Self(valid.then(|| SmoothRates::of(level)))
+    }
+}
+
+/// [`fast_level`] of the bins `bins` only, into `out` from its first bin,
+/// with the level's smooth `rates`.
+pub(crate) fn fast_level_bins(
+    level: &Level,
+    rates: &LevelRates,
+    bins: std::ops::Range<usize>,
+    out: &mut FastLevel,
+) {
     let table = &*OPACITY;
-    let bins = bins.min(BINS);
-    let m = bins * G;
-    let p = level.pressure_bar();
-    let t = level.temperature_k;
-    let valid = p > 0.0 && t > 0.0 && level.gravity_m_s2 > 0.0;
+    let (n, m) = (bins.len(), bins.len() * G);
     // Each gas's lines ([`Table::lines`]), then their logarithms.
     let mut own_ln = [0.0; POINTS];
     for (k, gas) in LineGas::ALL.into_iter().enumerate() {
         let bar = gas.bar(level);
         let (sum, by_air) = (&mut out.lines[k][..m], &mut out.lines_ln[k][..m]);
-        if valid && bar > 0.0 {
+        if rates.0.is_some() && bar > 0.0 {
             table.lines(
                 level,
                 bar,
                 gas.molar_kg(),
                 gas.sets(),
-                0..m,
+                bins.start * G..bins.end * G,
                 by_air,
                 &mut own_ln[..m],
                 sum,
@@ -1091,12 +1120,11 @@ pub(crate) fn fast_level(level: &Level, bins: usize, out: &mut FastLevel) {
             sum.fill(0.0);
         }
     }
-    if valid {
-        SmoothRates::of(level).fast(&mut out.smooth[..bins]);
-    } else {
-        out.smooth[..bins].fill(0.0);
+    match &rates.0 {
+        Some(r) => r.fast(bins.start, &mut out.smooth[..n]),
+        None => out.smooth[..n].fill(0.0),
     }
-    ln_all(&out.smooth[..bins], &mut out.smooth_ln[..bins]);
+    ln_all(&out.smooth[..n], &mut out.smooth_ln[..n]);
 }
 
 /// `ln x` of every `x`, into `out`, in a function of its own so that it
@@ -1183,29 +1211,18 @@ pub(crate) fn planck_over(t_k: f64, edges_cm: &[f64], out: &mut [f64]) {
     out[edges_cm.len() - 1] = black * rest.max(0.0);
 }
 
-/// [`planck_spectrum`] of the first `bins` bins, and of the tail when they
-/// are all of them; the other bands are left at zero.
-pub(crate) fn planck_spectrum_upto(t_k: f64, bins: usize, out: &mut [f64; BANDS]) {
-    out.fill(0.0);
+/// [`planck_spectrum_upto`] of the bins `bins` only (no tail), into
+/// `out` from index 0.
+pub(crate) fn planck_bins(t_k: f64, bins: std::ops::Range<usize>, out: &mut [f64]) {
+    let start = bins.start;
+    out[..bins.len()].fill(0.0);
     if t_k <= 0.0 {
         return;
     }
     let black = STEFAN_BOLTZMANN * t_k.powi(4) / PLANCK_TOTAL;
-    // At each edge, the head integral from 0 under the switch and the
-    // tail integral to infinity over it, as `planck_between` takes them.
-    let edge = |k: usize| {
-        let x = SECOND_RADIATION_CONSTANT_CM_K * k as f64 * BIN_WIDTH_CM / t_k;
-        if x >= SERIES_SWITCH {
-            planck_tail(x)
-        } else {
-            planck_head(x)
-        }
-    };
-    let mut x_lo = 0.0;
-    let mut lo = edge(0);
-    for (i, o) in out[..bins.min(BINS)].iter_mut().enumerate() {
-        let x_hi = SECOND_RADIATION_CONSTANT_CM_K * (i + 1) as f64 * BIN_WIDTH_CM / t_k;
-        let hi = edge(i + 1);
+    let (mut x_lo, mut lo) = planck_edge(t_k, start);
+    for i in bins {
+        let (x_hi, hi) = planck_edge(t_k, i + 1);
         let integral = if x_lo >= SERIES_SWITCH {
             lo - hi
         } else if x_hi < SERIES_SWITCH {
@@ -1213,16 +1230,48 @@ pub(crate) fn planck_spectrum_upto(t_k: f64, bins: usize, out: &mut [f64; BANDS]
         } else {
             (PLANCK_TOTAL - hi) - lo
         };
-        *o = black * integral.max(0.0);
+        out[i - start] = black * integral.max(0.0);
         (x_lo, lo) = (x_hi, hi);
     }
-    if bins < BINS {
-        return;
+}
+
+/// At bin edge `k`, `x = c₂ ν / T` and the head integral from 0 under the
+/// switch or the tail integral to infinity over it, as `planck_between`
+/// takes them.
+fn planck_edge(t_k: f64, k: usize) -> (f64, f64) {
+    let x = SECOND_RADIATION_CONSTANT_CM_K * k as f64 * BIN_WIDTH_CM / t_k;
+    (
+        x,
+        if x >= SERIES_SWITCH {
+            planck_tail(x)
+        } else {
+            planck_head(x)
+        },
+    )
+}
+
+/// Black-body flux, W/m², of the tail band at `t_k`: the rest of `σT⁴`
+/// past [`SPECTRUM_TOP_CM`].
+pub(crate) fn planck_beyond(t_k: f64) -> f64 {
+    if t_k <= 0.0 {
+        return 0.0;
     }
+    let (x_lo, lo) = planck_edge(t_k, BINS);
     let rest = if x_lo >= SERIES_SWITCH {
         lo
     } else {
         PLANCK_TOTAL - lo
     };
-    out[TAIL] = black * rest.max(0.0);
+    STEFAN_BOLTZMANN * t_k.powi(4) / PLANCK_TOTAL * rest.max(0.0)
+}
+
+/// [`planck_spectrum`] of the first `bins` bins, and of the tail when they
+/// are all of them; the other bands are left at zero.
+pub(crate) fn planck_spectrum_upto(t_k: f64, bins: usize, out: &mut [f64; BANDS]) {
+    out.fill(0.0);
+    let summed = bins.min(BINS);
+    planck_bins(t_k, 0..summed, &mut out[..summed]);
+    if bins >= BINS {
+        out[TAIL] = planck_beyond(t_k);
+    }
 }

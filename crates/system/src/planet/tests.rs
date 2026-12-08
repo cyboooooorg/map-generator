@@ -6,6 +6,7 @@ use super::enveloped::{Body, Exposed};
 use super::heat::{self, ENVELOPED_MIN_ENVELOPE};
 use super::interior::{Interior, Water, interior};
 use crate::Trial;
+use crate::archetype::ArchetypeId;
 use science::classes::ICY_MIN_WATER;
 use science::constants::EARTH_MEAN_RADIUS;
 use science::heat::TidalKind;
@@ -48,7 +49,7 @@ pub(super) const HOT_ORBIT_AU: f64 = 0.4;
 /// 10 000 draws, several standard errors (about 0.004 for a tail share).
 const SAMPLING: f64 = 0.02;
 
-fn leaf<T: NodeValueOf>(trace: &mut Trace, code: &'static str, value: T) -> Traced<T> {
+pub(super) fn leaf<T: NodeValueOf>(trace: &mut Trace, code: &'static str, value: T) -> Traced<T> {
     trace
         .leaf(Code::of(code), value, Provenance::Input)
         .unwrap()
@@ -1650,4 +1651,119 @@ fn a_mini_neptunes_core_has_phases_its_envelope_none() {
     let (envelope, core) = layers.split_last().unwrap();
     assert_eq!(envelope.phase, None);
     assert!(core.iter().all(|layer| layer.phase.is_some()));
+}
+
+#[test]
+fn an_asked_migration_flag_sets_the_water_bounds_as_an_input() {
+    // `ocean-world` sets the flag true, `super-earth` false (#695): the
+    // flag is an input leaf, and the water follows it, icy or dry.
+    for (name, migrated) in [("ocean-world", true), ("super-earth", false)] {
+        let mut trace = Trace::new();
+        let mut near = trial(&mut trace, 4, 1.0, 1.0, 0.0);
+        near.archetype = Some(ArchetypeId(Code::of(name)));
+        let water = draws::water_draws(near.seed.derive(LABELS.water));
+        let d = draws::draw(near.seed, &near, &mut trace).unwrap();
+        let flag = d.migrated.expect("inside the ice line");
+        assert_eq!(*flag.value(), migrated, "{name}");
+        let recorded = trace.node(flag.node()).unwrap();
+        assert_eq!(recorded.origin, Origin::Leaf(Provenance::Input), "{name}");
+        let expected = if migrated { water.icy } else { water.dry };
+        assert_eq!(d.water_fraction.value().get(), expected, "{name}");
+        // Beyond the ice line there is still no flag.
+        let mut far = trial(&mut trace, 4, 1.0, 5.0, 0.0);
+        far.archetype = Some(ArchetypeId(Code::of(name)));
+        assert!(
+            draws::draw(far.seed, &far, &mut trace)
+                .unwrap()
+                .migrated
+                .is_none()
+        );
+    }
+}
+
+#[test]
+fn an_asked_volatile_factor_replaces_its_scatter_as_an_input() {
+    // `mars-like` sets 0.4 on the CO2 rule and 0.3 on the N2 rule
+    // (legacy-final archetypes/mars-like.toml): their scatter is the
+    // factor's log, an input; the other three stay drawn.
+    let mut trace = Trace::new();
+    let mut t = trial(&mut trace, 4, 0.1074, 1.5, 0.0);
+    t.archetype = Some(ArchetypeId(Code::of("mars-like")));
+    let drawn = draws::volatile_scatter(t.seed.derive(LABELS.volatiles));
+    let v = draws::draw(t.seed, &t, &mut trace).unwrap().volatiles;
+    let origin = |leaf: Traced<Dex>| trace.node(leaf.node()).unwrap().origin.clone();
+    for (leaf, factor) in [(v.co2, 0.4_f64), (v.n2, 0.3)] {
+        assert_eq!(leaf.value().0, factor.log10());
+        assert_eq!(origin(leaf), Origin::Leaf(Provenance::Input));
+    }
+    for (leaf, dex) in [(v.s, drawn[2]), (v.ch4, drawn[3]), (v.nh3, drawn[4])] {
+        assert_eq!(leaf.value().0, dex);
+        assert_eq!(origin(leaf), Origin::Leaf(Provenance::Drawn));
+    }
+}
+
+#[test]
+fn an_asked_snowball_state_imposes_the_draw() {
+    // `earth-like` keeps its temperate state (legacy `snowball = false`):
+    // a draw of 1 is under no chance. A planet asked as nothing draws it.
+    let mut trace = Trace::new();
+    let mut t = trial(&mut trace, 4, 1.0, 1.0, 0.0);
+    assert_eq!(
+        draws::snowball_draw(&t),
+        (
+            draws::uniform_draw(t.seed.derive(LABELS.snowball)),
+            Provenance::Drawn
+        )
+    );
+    t.archetype = Some(ArchetypeId(Code::of("earth-like")));
+    assert_eq!(draws::snowball_draw(&t), (1.0, Provenance::Imposed));
+}
+
+/// Source: Davies & Davies 2010 (Solid Earth 1, 5), Earth's total surface
+/// heat flow, 47 +/- 2 TW: the window of an asked Earth's internal heat,
+/// whose radiogenic, secular and tidal parts (nil at e = 0) all reach the
+/// surface.
+const EARTH_HEAT_FLOW_TW: (f64, f64) = (45.0, 49.0);
+
+#[test]
+fn an_asked_earth_like_makes_earths_internal_heat() {
+    // `earth-like` sets Earth's radiogenic abundance (legacy
+    // `radiogenic = 1.0`): an input leaf, and Earth's heat, where a drawn abundance (±0.5 dex) leaves it from about 33 to 90 TW.
+    // Every input of its heat is set (mass, age, core, abundance): one
+    // seed is every seed.
+    {
+        let mut trace = Trace::new();
+        let mut t = trial(&mut trace, 1, 1.0, 1.0, 0.0);
+        // Unasked, or asked as an archetype that does not set it, it is drawn.
+        for archetype in [None, Some("mars-like")] {
+            t.archetype = archetype.map(|a| ArchetypeId(Code::of(a)));
+            let free = draws::draw(t.seed, &t, &mut trace).unwrap();
+            assert_eq!(
+                trace.node(free.radiogenic_abundance.node()).unwrap().origin,
+                Origin::Leaf(Provenance::Drawn)
+            );
+        }
+        t.archetype = Some(ArchetypeId(Code::of("earth-like")));
+        let drawn = draws::draw(t.seed, &t, &mut trace).unwrap();
+        assert_eq!(drawn.radiogenic_abundance.value().0, 0.0);
+        assert_eq!(
+            trace
+                .node(drawn.radiogenic_abundance.node())
+                .unwrap()
+                .origin,
+            Origin::Leaf(Provenance::Input)
+        );
+        let body = interior(&t, &drawn, &mut trace).unwrap();
+        let heat = heat::heat(
+            &t,
+            &body,
+            &drawn.radiogenic_abundance,
+            &drawn.envelope_fraction,
+            &mut trace,
+        )
+        .unwrap();
+        let tw = heat.total().0 / 1e12;
+        let (low, high) = EARTH_HEAT_FLOW_TW;
+        assert!((low..=high).contains(&tw), "{tw} TW");
+    }
 }

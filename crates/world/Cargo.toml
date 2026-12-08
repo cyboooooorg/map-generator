@@ -8,6 +8,8 @@ publish = false
 timeline.workspace = true
 science.workspace = true
 noise.workspace = true
+# The surface layers' per-cell pass (#1073); output must not depend on the thread count.
+rayon.workspace = true
 
 [features]
 # Reference bodies (Earth, Mars, Venus) for tests and previews.

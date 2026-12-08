@@ -93,9 +93,7 @@ impl Forcing {
         };
         let radius = Metre::from(*state.bulk.radius.value());
         let heat = &state.heat;
-        let total = science::units::Watt(
-            heat.radiogenic.value().0 + heat.tidal.value().0 + heat.secular.value().0,
-        );
+        let total = heat.total();
         Ok(Forcing {
             radius,
             gravity: *state.bulk.surface_gravity.value(),

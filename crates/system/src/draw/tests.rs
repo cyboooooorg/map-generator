@@ -55,6 +55,7 @@ fn a_drawn_system_carries_its_star() {
     let drawn = draw_with(&inputs, &mut Trace::new(), model).unwrap();
     let expected = star::star(
         Some(SolarMass(1.0)),
+        crate::star::CLASSES,
         Some(Dex(0.0)),
         Some(Gyr(4.57)),
         Seed::new(7),
@@ -123,7 +124,15 @@ fn asking(seed: u64, items: &[(&str, u32)]) -> Inputs {
 pub(super) fn parts(seed: u64, host: f64, family: Family) -> (Star, Light, FamilyContext, Trace) {
     let seed = Seed::new(seed);
     let mut trace = Trace::new();
-    let star = star::star(Some(SolarMass(host)), None, None, seed, &mut trace).unwrap();
+    let star = star::star(
+        Some(SolarMass(host)),
+        crate::star::CLASSES,
+        None,
+        None,
+        seed,
+        &mut trace,
+    )
+    .unwrap();
     let light = light(&star).unwrap();
     let mut rng = ChaCha8Rng::seed_from_u64(seed.derive("family").get());
     let ctx = FamilyContext::draw(family, &star.state, &mut rng);

@@ -15,7 +15,7 @@ use super::interior::{Interior, InteriorError, ShellRecord, Water, rocky_core};
 use crate::Trial;
 use science::constants::GRAVITATIONAL_CONSTANT;
 use science::envelope::envelope_thickness;
-use science::giants::{GAS_GIANT_MIN_MASS, giant, ice_rock_core_radius};
+use science::giants::{giant, ice_rock_core_radius};
 use science::hydrogen::{METALLIC_PRESSURE, polytrope_mass_within, polytrope_radius_at};
 use science::units::{
     EarthFlux, EarthMass, EarthRadius, Kilogram, KilogramPerCubicMetre, Metre,
@@ -178,24 +178,25 @@ pub(crate) struct GiantRecord {
     pub luminosity: Traced<Watt>,
 }
 
-/// Builds an enveloped planet: a mini-Neptune below
-/// [`GAS_GIANT_MIN_MASS`], a giant from it.
+/// Builds an enveloped planet: a giant when it was drawn as one (from
+/// [`GAS_GIANT_MIN_MASS`](science::giants::GAS_GIANT_MIN_MASS), with a heavy-element mass), a mini-Neptune
+/// otherwise. The structure follows the draw, not the mass: a giant that
+/// the escape brings under that mass stays a giant, read in
+/// the giant tables (issue #1045, study 62).
 ///
 /// # Errors
 ///
 /// The errors of the core's structure, of the tables (outside them) and
-/// of the trace; [`InteriorError::NoHeavyMassRange`] for a giant drawn
-/// without a heavy-element mass; [`InteriorError::NoEnvelope`] for a giant
-/// whose radius is not above its core's.
+/// of the trace; [`InteriorError::NoEnvelope`] for a giant whose radius
+/// is not above its core's.
 pub(crate) fn enveloped(
     trial: &Trial,
     drawn: &Drawn,
     trace: &mut Trace,
 ) -> Result<Body, InteriorError> {
-    if trial.mass.value().0 < GAS_GIANT_MIN_MASS.0 {
-        mini_neptune(trial, drawn, trace)
-    } else {
-        gas_giant(trial, drawn, trace).map(Body::Giant)
+    match drawn.heavy_mass {
+        Some(heavy) => gas_giant(trial, drawn, heavy, trace).map(Body::Giant),
+        None => mini_neptune(trial, drawn, trace),
     }
 }
 
@@ -368,12 +369,10 @@ pub(crate) fn giant_envelope_thickness(
 fn gas_giant(
     trial: &Trial,
     drawn: &Drawn,
+    heavy: Traced<EarthMass>,
     trace: &mut Trace,
 ) -> Result<GiantRecord, InteriorError> {
     let mass = trial.mass;
-    let heavy = drawn
-        .heavy_mass
-        .ok_or(InteriorError::NoHeavyMassRange(mass.value().0))?;
     let flux = bolometric_flux(trial, trace)?;
     let table = giant(
         *mass.value(),

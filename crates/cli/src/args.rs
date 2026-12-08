@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::path::PathBuf;
 
-use adapters::{CrossSectionStyle, FsStore};
+use adapters::{BiomeStyle, CrossSectionStyle, FsStore};
 use clap::{Parser, Subcommand};
 use science::units::{Dex, Gyr, SolarMass};
 use system::{ArchetypeId, INPUTS_SCHEMA, Inputs, Request, SystemRequest};
@@ -73,6 +73,15 @@ pub(crate) fn parse_cross_section_style(text: &str) -> Result<CrossSectionStyle,
     }
 }
 
+/// The value of `--biome-style`: `realistic` or `schematic`.
+pub(crate) fn parse_biome_style(text: &str) -> Result<BiomeStyle, String> {
+    match text {
+        "realistic" => Ok(BiomeStyle::Realistic),
+        "schematic" => Ok(BiomeStyle::Schematic),
+        _ => Err("expected realistic or schematic".to_owned()),
+    }
+}
+
 /// A root seed, and whether it was drawn because `--seed` was omitted.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RootSeed {
@@ -136,11 +145,12 @@ pub fn parse_archetype(text: &str) -> Result<(ArchetypeId, u32), String> {
 /// its cache may grow.
 #[derive(clap::Args, Debug)]
 pub struct GlobalArgs {
-    /// The store's root directory, per user rather than per working directory.
+    /// The store's root directory, per user rather than per working
+    /// directory. Only `world` reads it so far.
     #[arg(long, global = true, default_value_os_t = default_root())]
     pub root: PathBuf,
     /// The cache budget: bytes with an optional IEC suffix (KiB, MiB, GiB,
-    /// TiB), default 2 GiB.
+    /// TiB), default 2 GiB. Only `world` reads it so far.
     #[arg(
         long,
         global = true,
@@ -254,6 +264,29 @@ mod tests {
     }
 
     #[test]
+    fn biomes_are_realistic_by_default_and_can_be_schematic() {
+        let base = ["--body", "b", "--out", "o"];
+        assert_eq!(
+            world_command(&base).unwrap().biome_style,
+            BiomeStyle::Realistic
+        );
+        let schematic = [&base[..], &["--biome-style", "schematic"]].concat();
+        assert_eq!(
+            world_command(&schematic).unwrap().biome_style,
+            BiomeStyle::Schematic
+        );
+        let flat = [&base[..], &["--biome-style", "flat"]].concat();
+        let error = world_command(&flat).unwrap_err();
+        assert_eq!(error.kind(), ErrorKind::ValueValidation);
+        assert!(
+            error
+                .to_string()
+                .contains("expected realistic or schematic"),
+            "{error}"
+        );
+    }
+
+    #[test]
     fn cross_sections_are_textured_by_default() {
         let command = system_command(&["--cross-sections", "cuts"]).unwrap();
         assert_eq!(command.cross_section_style, CrossSectionStyle::Textured);
@@ -328,25 +361,12 @@ mod tests {
     }
 
     #[test]
-    fn world_help_lists_the_seasonal_fields() {
+    fn world_help_lists_every_field_a_world_stores() {
         let help = Cli::try_parse_from(["map-generator", "world", "--help"])
             .unwrap_err()
             .to_string();
-        for code in [
-            "climate.summer",
-            "climate.warm-season",
-            "climate.precipitation.summer-mean",
-            "climate.precipitation.summer-driest",
-            "climate.precipitation.summer-wettest",
-            "climate.precipitation.winter-driest",
-            "climate.precipitation.winter-wettest",
-            "climate.koppen",
-            "surface.liquid",
-            "surface.snow-season",
-            "surface.material",
-            "surface.vegetation",
-            "surface.biome",
-        ] {
+        // The refusal of an unknown `--field` points to this list (#787).
+        for code in world::FIELDS {
             assert!(help.contains(code), "{code}\n{help}");
         }
     }

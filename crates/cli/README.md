@@ -140,6 +140,7 @@ Run it to look at a planet, or to fill the store's cache.
 map-generator [--root PATH] [--cache-budget SIZE] world --body BODY --out DIR
     [--seed N] [--present GYR] [--host-mass M] [--metallicity DEX]
     [--archetype ID=COUNT ...] [--cell-km KM] [--field CODE] [--width PIXELS]
+    [--biome-style STYLE]
 ```
 
 | Flag | Meaning |
@@ -149,6 +150,7 @@ map-generator [--root PATH] [--cache-budget SIZE] world --body BODY --out DIR
 | `--cell-km KM` | The grid's cell size in km, finite and above 0. Default 15 |
 | `--field CODE` | The field to project: `relief.height` (default), `relief.sea` (the sea mask), `climate.temperature.mean`, `climate.temperature.warmest`, `climate.temperature.coldest` (K), `climate.sea-ice` (0 or 1), or `climate.precipitation.mean`, `climate.precipitation.wettest`, `climate.precipitation.driest` (kg m⁻² s⁻¹), `climate.precipitation.summer-mean`, `.summer-driest`, `.summer-wettest`, `.winter-driest`, `.winter-wettest` (the half-years, same unit), `climate.summer` (0 or 1), `climate.warm-season` (days above 10 °C), `climate.koppen` (Köppen-Geiger class, 1-30, 0 on the sea), `surface.liquid` (the sea's liquid: 0 land, 1 water, 2 hydrocarbons, 3 nitrogen, 4 lava), `surface.material` (0 sea, 1 ice, 2 regolith, 3 rock, 4 soil, 5 salt, 6 sand), `surface.snow-season` (days of snow cover), `surface.vegetation` (cover, 0-1) or `surface.biome` (the named biome, 0-20; see `docs/science/biomes.md`). The surface fields exist only for a body with a surface (the liquid only, without a zonal climate; the snow season needs a water cycle, the vegetation also a modern biosphere). The climate fields exist only for a body with a zonal climate; the precipitation fields and the class only when its keyframe also carries a water cycle; the half-year fields and the class also need the temperatures in range. The summary of `climate.koppen` also carries a `labels` array, `[value, "Af"]`, naming each class; `surface.material`, `surface.liquid` and `surface.biome` (the English names) carry one too |
 | `--width PIXELS` | The PNG width, even and above 0; the height is half. Default 2048 |
+| `--biome-style STYLE` | How `surface.biome` is drawn: `realistic` (default), the ground's flat colours as seen from orbit, without shading; or `schematic`, colours that tell every two biomes apart. Other fields ignore it |
 | `--root PATH` | The store's root directory. Default `$XDG_DATA_HOME/map-generator` when `XDG_DATA_HOME` is an absolute path, else `~/.local/share/map-generator` (`map-generator-store` in the working directory when there is no home), so every working directory shares one store |
 | `--cache-budget SIZE` | The cache budget in bytes, with `KiB`, `MiB`, `GiB` or `TiB`. Default 2 GiB. SI suffixes (`MB`) are refused |
 
@@ -160,7 +162,8 @@ under the sea.
 The `system` flags (`--seed` and the others) mean what they mean for
 `system`, and a drawn seed is announced on stderr the same way.
 `--root` and `--cache-budget` belong to every command: they go before or
-after the command's name.
+after the command's name. Only `world` reads them so far; `system` shows
+them in its help and ignores them (#787).
 
 `--body` takes the body part only: the command builds the full
 designation (`MGS 99401 c`) from the drawn system's number. A text that
@@ -227,13 +230,15 @@ of an unknown kind), the store and the cache codec
 | Code | Meaning |
 | --- | --- |
 | `cli.world.invalid-body` | `--body` is not a body part (`b`, `c`…, `A`); refused before the draw |
-| `cli.world.no-such-body` | The system has no such body |
+| `cli.world.no-such-body` | The system has no such body; `body` is the full designation (`MGS 99401 f`) |
 | `cli.world.not-a-planet` | The body is the star |
 | `cli.world.no-present-keyframe` | The body's timeline has no state at its present |
 | `cli.world.width` | The width is odd or zero (from the library; the flag refuses it first) |
 
-A wrong `--field` that is well formed is refused by the export, after the
-world is built.
+A `--field` that no world stores (`relief.slope`, a typo) is refused as a
+usage error before anything is drawn (`world::FIELDS` lists the codes). A
+listed field this body's world lacks (a climate field on a body without a
+zonal climate) is still refused by the export, after the world is built.
 
 The world is stamped with the body timeline's engine version and the map
 generator's, so a new engine never reads an old cache entry.

@@ -59,6 +59,9 @@ const NEPTUNE_AU: f64 = 30.0;
 /// 0.5 (the planets they run on are not bistable and have no water).
 const HALF: f64 = 0.5;
 
+/// [`HALF`] as a drawn snowball draw.
+pub(crate) const SNOWBALL: (f64, Provenance) = (HALF, Provenance::Drawn);
+
 /// Definition: the first survey number, 10 000, for the tests'
 /// designations.
 const SYSTEM: u32 = 10_000;
@@ -162,6 +165,7 @@ fn the_same_giant_trial_gives_the_same_answer() {
 fn sun_trial(trace: &mut Trace, seed: u64, mass: f64, au: f64, e: f64) -> Trial {
     let sun = star(
         Some(SolarMass(1.0)),
+        crate::star::CLASSES,
         Some(Dex(0.0)),
         Some(Gyr(4.5673)),
         Seed::new(seed),
@@ -250,7 +254,7 @@ fn a_giant_is_modelled_without_a_surface() {
     for at in giants {
         let mut trace = Trace::new();
         let (t, drawn) = at(&mut trace, GIANT.1);
-        let chained = chain_with(&t, &drawn, Spun::Trial, HALF, HALF, &mut trace).unwrap();
+        let chained = chain_with(&t, &drawn, Spun::Trial, SNOWBALL, HALF, &mut trace).unwrap();
         assert_eq!(chained.rotation, None, "no spin call without a surface");
         let class = *chained.class.value();
         let radius = *chained.living.settled.bare.body.bulk().radius.value();
@@ -406,7 +410,7 @@ fn the_planet_state_holds_the_chain() {
         obliquity: rot.obliquity,
     };
     let chained: Chained =
-        chain_with(&t, &drawn, Spun::Placed(&spin), HALF, HALF, &mut trace).unwrap();
+        chain_with(&t, &drawn, Spun::Placed(&spin), SNOWBALL, HALF, &mut trace).unwrap();
     let settled_water = chained
         .living
         .settled

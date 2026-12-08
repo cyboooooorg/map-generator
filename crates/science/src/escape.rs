@@ -29,6 +29,12 @@
 //! position. The near-ultraviolet escape of hot stars' planets (#701) is
 //! not modelled.
 //!
+//! **Runaway of puffy giants** (Thorngren, Lee & Lopez 2023,
+//! arXiv:2211.11770v2): a close giant puffier than about 0.1 g/cm³ grows
+//! as it loses gas, and the loss runs away until only its core is left
+//! ([`runs_away`], [`RUNAWAY_DENSITY`], [`RUNAWAY_MIN_FLUX`]; study
+//! [62](https://github.com/cyboooooorg/map-generator/wiki/62-giants-below-the-giant-mass)).
+//!
 //! **Cosmic shoreline** (Zahnle & Catling 2017, ApJ 843, 122,
 //! doi:10.3847/1538-4357/aa7846): the bodies with and without air are
 //! split by `I_XUV ∝ v_esc⁴`, `I_XUV` the cumulative XUV fluence relative
@@ -45,7 +51,8 @@
 
 use crate::constants::GRAVITATIONAL_CONSTANT;
 use crate::units::{
-    EarthFlux, EarthMass, Fraction, JoulePerSquareMetre, Kilogram, Metre, MetrePerSecond,
+    EarthFlux, EarthMass, Fraction, JoulePerSquareMetre, Kilogram, KilogramPerCubicMetre, Metre,
+    MetrePerSecond,
 };
 use crate::xuv::EARTH_XUV_FLUENCE;
 
@@ -302,6 +309,33 @@ fn cell(c: Cell) -> f64 {
         Cell::NoLoss => NO_BOIL_OFF,
         Cell::NothingLeft => NOTHING_LEFT,
     }
+}
+
+/// Source: Thorngren, Lee & Lopez 2023, "Removal of Hot Saturns in
+/// Mass-Radius Plane by Runaway Mass Loss" (arXiv:2211.11770v2),
+/// abstract: "planets puffier than ∼ 0.1 g cm−3 experience a runaway mass
+/// loss caused by adiabatic radius expansion as the gas layer is stripped
+/// away"; Fig. 3: "Runaway mass loss rapidly strips low-density planets
+/// down to their cores". 0.1 g/cm³ is 100 kg/m³ (study
+/// [62](https://github.com/cyboooooorg/map-generator/wiki/62-giants-below-the-giant-mass)).
+pub const RUNAWAY_DENSITY: KilogramPerCubicMetre = KilogramPerCubicMetre(100.0);
+
+/// Source: the farthest orbit of Thorngren et al. 2023's planets, 0.1 AU
+/// round stars of 0.8 to 1.2 M☉ (§ 3.1: "log-uniformly from 0.03 AU to
+/// 0.1 AU in semimajor-axis"), read round the Sun: `1 / 0.1²` = 100 F⊕.
+/// Closer in the runaway still applies ("Short-period, low-density
+/// planets are particularly susceptible to runaway mass loss", § 3.1),
+/// although the paper models nothing inside 0.03 AU: the user's decision
+/// of 2026-12-07 (study 62, § 6).
+pub const RUNAWAY_MIN_FLUX: EarthFlux = EarthFlux(100.0);
+
+/// Whether a planet of `mass` and `radius` under the bolometric `flux`
+/// runs away (Thorngren et al. 2023): puffier than [`RUNAWAY_DENSITY`]
+/// and at least as lit as [`RUNAWAY_MIN_FLUX`], its envelope is
+/// stripped down to the core.
+pub fn runs_away(mass: Kilogram, radius: Metre, flux: EarthFlux) -> bool {
+    let density = mass.0 / (4.0 / 3.0 * std::f64::consts::PI * radius.0.powi(3));
+    flux.0 >= RUNAWAY_MIN_FLUX.0 && density < RUNAWAY_DENSITY.0
 }
 
 #[cfg(test)]

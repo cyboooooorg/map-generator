@@ -1786,13 +1786,24 @@ the Bond albedo are there too (change 2b-2).
   heat) and `crates/science/src/volatiles.rs` (the CO₂ and methane ones).
 - **The cache belongs to the caller.** `ColumnCache` holds the memo of the
   last 1 024 columns solved and the single-precision workspace of the sum
-  (some 100 kB), and `outgoing_longwave` takes it by `&mut`. It replaces
+  (some 270 kB), and `outgoing_longwave` takes it by `&mut`. It replaces
   the legacy thread-local memo and scratch: `science` keeps no global
-  state, and a caller runs one cache per thread of work. A cache hit
-  returns the bit-identical value of a fresh column. `ShortwaveCache`
-  does the same for the shortwave: the paths of the last 32 airs, keyed on
-  the exact bits of their inputs, and the last star's bands, taken by
-  `&mut` in `shortwave_budget`. A hit returns the bits a fresh air gives.
+  state but rayon's global pool, and a caller runs one cache per thread
+  of work. The sum runs in 16 fixed lanes of bins on rayon's threads,
+  gathered in bin order, so its bits do not depend on the thread
+  count. A cache hit returns the bit-identical value of a fresh column.
+  `ShortwaveCache` does the same for the shortwave: the paths of the last
+  32 airs, keyed on the exact bits of their inputs, and the last star's
+  bands, taken by `&mut` in `shortwave_budget`. A hit returns the bits a
+  fresh air gives. The walk of the light's paths (`Paths::through`, and
+  the fluxes at each level, `Paths::fluxes_lit`) runs in the same 16
+  lanes, of neighbouring bands; the paths are laid end to end in band
+  order, and each path's fluxes are kept and summed in that order, so
+  its bits do not depend on the thread count either. Those fluxes are
+  held only during the `Paths::fluxes_lit` call, not by the cache: some
+  25 MB on an earth-like world (seed 1 measured 17,396 to 20,312 paths,
+  the hemisphere's four beams included, times 80 or 81 interfaces times
+  16 bytes), up to about twice that while the vectors grow.
 - **What 2b-1 ships:** the outgoing longwave radiation of a column, over
   any surface from 1 K to above water's critical point, with the cloud
   greenhouse, the falling humidity and the moist plateau. `opacity.bin`

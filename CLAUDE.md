@@ -56,6 +56,9 @@ Rules (the anti-goals of the design):
   dependencies (`external_allowed` in `src/deps.rs`) and checks that
   every number of `science`, `system` and `world` is sourced (see No
   invented data, rule 3).
+- A parallel pass (rayon) gives the same bytes at any thread count:
+  combine results in a fixed order, never in a parallel sum, and test it
+  on pools of different sizes (#1073).
 
 ## No invented data
 

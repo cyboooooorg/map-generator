@@ -11,6 +11,7 @@ use super::bare::Bare;
 use super::climate::Rotation;
 use super::climate::weights;
 use super::codes;
+use super::draws::Leaf;
 use super::interior::InteriorError;
 use super::settled::{Settled, climate_of};
 use science::life::{Stage, oxygenate, stage};
@@ -59,7 +60,7 @@ pub(crate) fn living(
     age: &Traced<Gyr>,
     life: f64,
     rotation: &Rotation,
-    snowball: f64,
+    snowball: Leaf<f64>,
     trace: &mut Trace,
 ) -> Result<Living, InteriorError> {
     let Some(climate) = settled.climate.as_ref() else {

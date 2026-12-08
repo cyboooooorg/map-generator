@@ -5,7 +5,7 @@
   // kept open by its pin (see StarPane.svelte and lib/planetCard.ts).
   import { scale } from 'svelte/transition';
   import type { StarInfo } from '../lib/api/types/StarInfo';
-  import { formatAge, formatAu, formatCelsius, formatInt, formatUpTo, formatYear, withUnit } from '../lib/format';
+  import { EARTH_PER_JUPITER, formatAge, formatAu, formatCelsius, formatInt, formatUpTo, formatYear, withUnit } from '../lib/format';
   import { t } from '../lib/i18n/index.svelte';
   import { type CardBox, type CardMetric, type Extreme, linkEnd, zonePlace } from '../lib/planetCard';
   import type { SystemPlanet } from '../lib/systemStar';
@@ -63,7 +63,7 @@
   const end = $derived(linkEnd(box, width, height, y));
 
   /** Jupiter masses, from Earth masses. */
-  const jupiters = (earth: number) => earth / 317.8;
+  const jupiters = (earth: number) => earth / EARTH_PER_JUPITER;
   const mass = $derived(
     jupiters(planet.mass_earth) < 0.3
       ? withUnit(formatUpTo(planet.mass_earth, planet.mass_earth < 10 ? 2 : 0), 'M⊕')

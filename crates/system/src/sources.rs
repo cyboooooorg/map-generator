@@ -112,6 +112,7 @@ mod tests {
     fn sun(trace: &mut Trace) -> Star {
         star(
             Some(SolarMass(1.0)),
+            crate::star::CLASSES,
             Some(Dex(0.0)),
             Some(Gyr(4.5673)),
             Seed::new(1),
@@ -181,6 +182,7 @@ mod tests {
         let mut trace = Trace::new();
         let star = star(
             Some(SolarMass(2.5)),
+            crate::star::CLASSES,
             Some(Dex(0.0)),
             Some(Gyr(0.3)),
             Seed::new(1),

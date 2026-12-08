@@ -10,7 +10,7 @@ use std::path::PathBuf;
 use clap::Args;
 use serde::Serialize;
 
-use adapters::{Exported, FsStore, Ramp, export, ramp_for};
+use adapters::{BiomeStyle, Exported, FsStore, Ramp, export, ramp_for};
 use catalogue::{
     CacheKey, Engines, StoredSystem, SystemId, SystemRepository, TimelineCache, WorldCache,
     WorldKey,
@@ -20,13 +20,13 @@ use science::koppen::Class;
 use science::surface::Material;
 use science::units::Metre;
 use system::{ENGINE_VERSION, Inputs};
-use timeline::{BodyState, Code, Designation, EngineVersion, Timeline};
+use timeline::{BodyState, Code, Designation, EngineVersion, SystemNumber, Timeline};
 use world::climate;
 use world::relief::HEIGHT;
 use world::surface::{self, LIQUID, LIQUIDS, MATERIAL};
 use world::{FieldId, Grid};
 
-use crate::args::{GlobalArgs, RootSeed, SystemArgs};
+use crate::args::{GlobalArgs, RootSeed, SystemArgs, parse_biome_style};
 use crate::error::CliError;
 
 /// Definition: metres in a kilometre, for `--cell-km`.
@@ -82,6 +82,11 @@ pub struct WorldCommand {
     /// The PNG width in pixels, even and above 0; the height is half.
     #[arg(long, value_name = "PIXELS", default_value_t = 2048, allow_negative_numbers = true, value_parser = parse_width)]
     pub width: u32,
+    /// How `surface.biome` is drawn: `realistic`, the ground's flat
+    /// colours as seen from orbit (no shading), or `schematic`, colours
+    /// that tell every two biomes apart. Other fields ignore it.
+    #[arg(long, value_name = "STYLE", default_value = "realistic", value_parser = parse_biome_style)]
+    pub biome_style: BiomeStyle,
     /// The directory the world file and the PNG are written to, as
     /// <body>-<id8>-n<grid>-<keyframe>.world and
     /// <body>-<id8>-n<grid>-<keyframe>-<field>.png (<id8>: the first 8 hex
@@ -116,12 +121,17 @@ pub fn parse_width(text: &str) -> Result<u32, String> {
     Ok(width)
 }
 
-/// Parses `--field`: the shape of a code only; the export refuses a field
-/// the world lacks.
+/// Parses `--field`: a code the world generator can store
+/// ([`world::FIELDS`]), refused before anything is drawn or built; the
+/// export still refuses a field this body's world lacks.
 pub fn parse_field(text: &str) -> Result<FieldId, String> {
-    Code::new(text.to_owned())
-        .map(FieldId)
-        .map_err(|error| format!("{error}"))
+    let code = Code::new(text.to_owned()).map_err(|error| format!("{error}"))?;
+    if !world::FIELDS.contains(&code.as_str()) {
+        return Err(format!(
+            "no world stores the field {text:?}; see --help for the fields"
+        ));
+    }
+    Ok(FieldId(code))
 }
 
 /// What the `world` command prints.
@@ -171,6 +181,7 @@ pub fn command(
         cell: Metre(command.cell_km * METRES_PER_KM),
         field: command.field.clone(),
         width: command.width,
+        biome_style: command.biome_style,
         out: command.out.clone(),
         store: !root.drawn,
     };
@@ -242,6 +253,8 @@ pub struct WorldRequest {
     pub field: FieldId,
     /// The PNG width in pixels: even and above 0, 2048 by default.
     pub width: u32,
+    /// How `surface.biome` is drawn.
+    pub biome_style: BiomeStyle,
     pub out: PathBuf,
     /// Whether the run writes the store: false for a drawn seed, whose
     /// inputs would fill it with systems never asked for again.
@@ -295,7 +308,7 @@ where
 {
     // Any valid system number: the body part is checked before the engine
     // runs, the real number is known only once the timelines exist.
-    if format!("MGS 10000 {}", request.body)
+    if format!("MGS {} {}", SystemNumber::MIN.get(), request.body)
         .parse::<Designation>()
         .is_err()
     {
@@ -320,15 +333,16 @@ where
     if request.store && !timelines_cached {
         TimelineCache::put(store, id, ENGINE_VERSION, &all)?;
     }
-    let no_such_body = || CliError::NoSuchBody(request.body.clone());
-    let number = all.first().ok_or_else(no_such_body)?.body.system.get();
-    let body: Designation = format!("MGS {number} {}", request.body)
+    // A system always has its star; without any timeline the body is
+    // missing all the same, said under the lowest number.
+    let number = all.first().map_or(SystemNumber::MIN, |t| t.body.system);
+    let body: Designation = format!("MGS {} {}", number.get(), request.body)
         .parse()
         .map_err(|_| CliError::InvalidBody(request.body.clone()))?;
     let timeline = all
         .iter()
         .find(|timeline| timeline.body == body)
-        .ok_or_else(no_such_body)?;
+        .ok_or(CliError::NoSuchBody(body))?;
     let index = timeline
         .keyframes
         .iter()
@@ -372,7 +386,7 @@ where
         system: ENGINE_VERSION,
         world: world::ENGINE_VERSION,
     })?;
-    let ramp = ramp_for(&world, &request.field);
+    let ramp = ramp_for(&world, &request.field, request.biome_style);
     let exported = export(
         &request.out,
         &world,
@@ -411,6 +425,17 @@ mod tests {
     use super::*;
 
     const WIDTH: u32 = 64;
+
+    #[test]
+    fn a_field_the_world_never_stores_is_refused_before_the_build() {
+        assert_eq!(
+            parse_field("surface.biome").unwrap().0.as_str(),
+            "surface.biome"
+        );
+        let error = parse_field("relief.slope").unwrap_err();
+        assert!(error.contains("relief.slope"), "{error}");
+        assert!(parse_field("not a code").is_err());
+    }
 
     fn inputs() -> Inputs {
         Inputs {
@@ -501,6 +526,7 @@ mod tests {
             cell: Metre(2_000_000.0),
             field: FieldId(Code::of(HEIGHT)),
             width: WIDTH,
+            biome_style: BiomeStyle::default(),
             out: out.join("out"),
             store: true,
         }
@@ -711,7 +737,11 @@ mod tests {
         let store = FsStore::new(dir.path().join("store"), u64::MAX);
         let request = request(dir.path(), "d");
         let error = run(&store, &inputs(), &request, |_| timelines(false)).unwrap_err();
-        assert!(matches!(error, CliError::NoSuchBody(_)), "{error}");
+        let asked = format!("MGS {} d", number().get());
+        assert!(
+            matches!(&error, CliError::NoSuchBody(d) if d.to_string() == asked),
+            "{error}"
+        );
         assert_eq!(count(&request.out), 0);
     }
 

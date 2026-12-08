@@ -74,7 +74,7 @@ use science::radiation::ozone::ozone_column;
 use science::relief::volcanoes::heat_flux;
 use science::units::{
     Bar, Day, Degree, Dex, DobsonUnit, EarthFlux, Fraction, Kelvin, Kilogram, Metre,
-    MetrePerSecondSquared, Radian, Second, Watt, WattPerSquareMetre,
+    MetrePerSecondSquared, Radian, Second, WattPerSquareMetre,
 };
 use timeline::{Atmosphere, Gas, TectonicRegime, Traced};
 
@@ -397,7 +397,7 @@ impl ClimateInputs {
         let bulk = bare.body.bulk();
         let radius = Metre::from(*bulk.radius.value());
         let heat = &bare.heat;
-        let total = Watt(heat.radiogenic.value().0 + heat.tidal.value().0 + heat.secular.value().0);
+        let total = heat.total();
         let air = weights(&surface.atmosphere);
         Some(ClimateInputs {
             sources: bare

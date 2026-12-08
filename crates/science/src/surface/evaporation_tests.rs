@@ -4,7 +4,7 @@
 use super::*;
 use crate::balance::EARTH_DRY_AIR;
 use crate::constants::DAY;
-use crate::energy_balance::moisture::evaporation_limit;
+use crate::energy_balance::moisture::{evaporation_efficiency, evaporation_limit};
 use crate::water::{boiling_temperature, frost_temperature};
 
 /// Definition: one standard atmosphere, Pa (CGPM 1954).

@@ -130,7 +130,30 @@ use timeline::EngineVersion;
 /// 39: an ice crust gives its surface an ice lid whatever the silicate
 /// regime, plates, episodic or heat pipe included, after a liquid cycle
 /// and before the regime's renewal (#560).
+/// 40: unused (claimed by #695 before #1049 took 41).
 /// 41: a mini-Neptune's radius takes its own cause code,
 /// `planet.radius.with-envelope`, apart from the radius a stripped planet
 /// keeps (#1049): no drawn value changes.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(41);
+/// 42: an asked `ocean-world` and `super-earth` set no envelope and their
+/// migration flag, an asked `super-earth` draws an M, K or G host, and an
+/// asked `mercury-like` and `venus-like` take Mercury's and Venus's core
+/// and stay dry (#695).
+/// 43: an asked `earth-like`, `mars-like` and `ocean-world` set the
+/// factors on their CO2, N2 and NH3 rules in place of the scatter, and
+/// `earth-like` and `ocean-world` keep their temperate state (#695).
+/// 44: an asked `earth-like` sets Earth's radiogenic abundance, 0 dex,
+/// in place of the draw (#695).
+/// 45: a giant keeps its structure when the escape brings it under
+/// 20 M⊕, read in the giant tables instead of the mini-Neptune's, and a
+/// giant puffier than 0.1 g/cm³ under at least 100 F⊕ once escaped runs
+/// away to its core (Thorngren et al. 2023; #1045, study 62).
+/// 46: an asked `mini-neptune` is drawn at 5 to 10 M⊕, under the line at
+/// which an enveloped planet is an ice giant, instead of legacy's 5 to 12
+/// (#1047).
+/// 47: an asked `ocean-world` and `super-earth` draw their insolation
+/// under the host's runaway greenhouse limit (`runaway_flux` at its
+/// effective temperature, over the mean flux factor of their widest
+/// eccentricity), so that a cool host no longer makes them a runaway
+/// by the flux rule of `planet::water` (#1066); a light ocean world can
+/// still boil through its own climate (`ocean-world` seed 13).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(47);

@@ -6,8 +6,8 @@
 //!
 //! Why a planet is a water world is recorded beside its water: a flag
 //! derived from the orbit and the ice line (formed beyond it) and, inside
-//! the ice line only, a drawn flag (migrated in from beyond it). The water
-//! fraction is a drawn leaf of its own.
+//! the ice line only, a flag (migrated in from beyond it), drawn or set by
+//! an asked archetype. The water fraction is a leaf of its own.
 //!
 //! Every draw is uniform between published bounds (log-uniform for the dry
 //! water, which spans three decades): one uniform number in the open
@@ -103,8 +103,9 @@ pub(crate) struct Drawn {
     /// the semi-major axis and the ice line.
     pub formed_beyond_ice_line: Traced<bool>,
     /// Whether the planet migrated in from beyond the ice line, drawn with
-    /// [`MIGRATION_CHANCE`]. `None` beyond the ice line, where there is
-    /// nothing to migrate from (its uniform is still consumed).
+    /// [`MIGRATION_CHANCE`] or set by an asked archetype. `None` beyond the
+    /// ice line, where there is nothing to migrate from (its uniform is
+    /// still consumed).
     pub migrated: Option<Traced<bool>>,
     /// Water mass fraction of the planet without its envelope (bulk
     /// water): icy for a water world, dry otherwise. A planet with an
@@ -214,6 +215,7 @@ pub(crate) fn draw_with(
         asked.map_or((drawn, Provenance::Drawn), |v| (v, Provenance::Input))
     };
     let cmf = pick(asked.and_then(|a| a.core_mass_fraction), cmf);
+    let radiogenic = pick(asked.and_then(|a| a.radiogenic_abundance), radiogenic);
     let (fraction, migrated) = match asked.and_then(|a: &ArchetypeComposition| a.water_fraction) {
         // An asked water is held in the mantle: the planet did not migrate.
         Some(w) => (
@@ -221,14 +223,20 @@ pub(crate) fn draw_with(
             (!beyond).then_some((false, Provenance::Input)),
         ),
         None => {
-            let fraction = if beyond || water.migrated {
+            // An archetype may set the migration flag alone (`migrated`).
+            let (migration, provenance) = asked
+                .and_then(|a| a.migrated)
+                .map_or((water.migrated, Provenance::Drawn), |m| {
+                    (m, Provenance::Input)
+                });
+            let fraction = if beyond || migration {
                 water.icy
             } else {
                 water.dry
             };
             (
                 (fraction, Provenance::Drawn),
-                (!beyond).then_some((water.migrated, Provenance::Drawn)),
+                (!beyond).then_some((migration, provenance)),
             )
         }
     };
@@ -245,8 +253,20 @@ pub(crate) fn draw_with(
         migrated,
         radiogenic,
         envelope,
-        (scatter, Provenance::Drawn),
+        asked_scatter(asked, scatter),
     )
+}
+
+/// The scatter of each volatile, dex, with its provenance: drawn, or
+/// `log10` of the factor an asked archetype sets on that gas's rule (an
+/// input), as legacy's overrides replaced the factor `10^scatter`.
+fn asked_scatter(asked: Option<&ArchetypeComposition>, scatter: [f64; 5]) -> [Leaf<f64>; 5] {
+    let factors = asked.map_or([None; 5], |a| [a.co2, a.n2, None, None, a.nh3]);
+    std::array::from_fn(|i| {
+        factors[i].map_or((scatter[i], Provenance::Drawn), |f| {
+            (f.log10(), Provenance::Input)
+        })
+    })
 }
 
 /// Whether `trial` sits at or beyond its ice line.
@@ -256,7 +276,7 @@ fn formed_beyond_ice_line(trial: &Trial) -> bool {
 
 /// A value and the provenance of its leaf: drawn, or asked by the
 /// archetype (an input).
-type Leaf<T> = (T, Provenance);
+pub(crate) type Leaf<T> = (T, Provenance);
 
 #[expect(clippy::too_many_arguments, reason = "one argument per drawn leaf")]
 fn record(
@@ -266,9 +286,9 @@ fn record(
     (cmf, cmf_provenance): Leaf<f64>,
     (water_fraction, water_provenance): Leaf<f64>,
     migrated: Option<Leaf<bool>>,
-    radiogenic: f64,
+    (radiogenic, radiogenic_provenance): Leaf<f64>,
     ((envelope, envelope_provenance), heavy_mass): (Leaf<f64>, Option<EarthMass>),
-    (scatter, scatter_provenance): ([f64; 5], Provenance),
+    scatter: [Leaf<f64>; 5],
 ) -> Result<Drawn, InteriorError> {
     let cmf = Fraction::try_from(cmf).map_err(InteriorError::NotAFraction)?;
     let fraction = Fraction::try_from(water_fraction).map_err(InteriorError::NotAFraction)?;
@@ -301,8 +321,9 @@ fn record(
             envelope_provenance,
         )?,
     };
-    let mut scatter_leaf =
-        |code: &'static str, dex: f64| trace.leaf(Code::of(code), Dex(dex), scatter_provenance);
+    let mut scatter_leaf = |code: &'static str, (dex, provenance): Leaf<f64>| {
+        trace.leaf(Code::of(code), Dex(dex), provenance)
+    };
     let volatiles = VolatileScatter {
         co2: scatter_leaf(codes::VOLATILE_SCATTER_CO2, scatter[0])?,
         n2: scatter_leaf(codes::VOLATILE_SCATTER_N2, scatter[1])?,
@@ -318,7 +339,7 @@ fn record(
         radiogenic_abundance: trace.leaf(
             Code::of(codes::RADIOGENIC_ABUNDANCE),
             Dex(radiogenic),
-            Provenance::Drawn,
+            radiogenic_provenance,
         )?,
         envelope_fraction,
         heavy_mass,
@@ -373,6 +394,25 @@ pub(crate) fn uniform_draw(seed: Seed) -> f64 {
     uniform(&mut rng)
 }
 
+/// The snowball draw of `trial` with its provenance: [`uniform_draw`] of
+/// its `planet/snowball` sub-seed, or, when the asked archetype sets
+/// `snowball`, 0 (frozen wherever the climate has a frozen state, its
+/// chance being above 0) or 1 (never, the chance being at most 1), as
+/// legacy's `draw_inputs_with` set it: an outcome the archetype forces,
+/// imposed (the design's "Requests and archetypes").
+pub(crate) fn snowball_draw(trial: &Trial) -> Leaf<f64> {
+    let asked = trial.archetype.as_ref().and_then(archetype::composition);
+    asked.and_then(|a| a.snowball).map_or_else(
+        || {
+            (
+                uniform_draw(trial.seed.derive(LABELS.snowball)),
+                Provenance::Drawn,
+            )
+        },
+        |frozen| (if frozen { 0.0 } else { 1.0 }, Provenance::Imposed),
+    )
+}
+
 /// The volatile scatter, dex, in the order CO2, N2, S, CH4, NH3: each
 /// `N(0, VOLATILE_SPREAD)`, two uniforms per number from one stream.
 pub(crate) fn volatile_scatter(seed: Seed) -> [f64; 5] {
@@ -405,9 +445,11 @@ impl Drawn {
             (core_mass_fraction, Provenance::Drawn),
             (water_fraction, Provenance::Drawn),
             migrated.map(|m| (m, Provenance::Drawn)),
-            radiogenic_abundance,
+            (radiogenic_abundance, Provenance::Drawn),
             ((envelope_fraction, Provenance::Drawn), heavy_mass),
-            scatter.map_or(([0.0; 5], Provenance::Imposed), |s| (s, Provenance::Drawn)),
+            scatter.map_or([(0.0, Provenance::Imposed); 5], |s| {
+                s.map(|dex| (dex, Provenance::Drawn))
+            }),
         )
         .unwrap()
     }

@@ -44,8 +44,39 @@ use timeline::EngineVersion;
 /// #863); 17 gives an impact-shaped rock body's basins the Moon's at
 /// their diameter times Baker et al.'s Mercury-to-Moon ratio there,
 /// grown as 1.62/g below the Moon's gravity; an icy crust keeps its own
-/// transition (#1051).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(17);
+/// transition (#1051); 18 turns the rain's wind from the easterlies to
+/// the westerlies over one zonal band round the Hadley edge, not at it
+/// (#997).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(18);
+
+/// Every field code [`build`] can store: a world holds a subset of
+/// them, by its body. A caller can refuse any other code before it
+/// builds (the CLI's `--field`, #787); `build` checks in debug builds
+/// that its fields are listed.
+pub const FIELDS: &[&str] = &[
+    relief::HEIGHT,
+    relief::SEA,
+    climate::MEAN,
+    climate::WARMEST,
+    climate::COLDEST,
+    climate::SEA_ICE,
+    climate::SUMMER,
+    climate::WARM_SEASON,
+    climate::PRECIPITATION_MEAN,
+    climate::PRECIPITATION_WETTEST,
+    climate::PRECIPITATION_DRIEST,
+    climate::PRECIPITATION_SUMMER_MEAN,
+    climate::PRECIPITATION_SUMMER_DRIEST,
+    climate::PRECIPITATION_SUMMER_WETTEST,
+    climate::PRECIPITATION_WINTER_DRIEST,
+    climate::PRECIPITATION_WINTER_WETTEST,
+    climate::KOPPEN,
+    surface::LIQUID,
+    surface::MATERIAL,
+    surface::SNOW_SEASON,
+    surface::VEGETATION,
+    surface::BIOME,
+];
 
 pub use build::{BuildError, build};
 pub use error::WorldError;

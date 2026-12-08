@@ -9,19 +9,31 @@
 //!
 //! - `placement` is read by the system draw and filled by mapgen3: the
 //!   host, the insolation or period band, the mass draw, the
-//!   eccentricity, the tilt and the age.
+//!   eccentricity, the tilt and the age. `ocean-world` and `super-earth`
+//!   cut their insolation band at the drawn host's runaway limit
+//!   ([`Band::BelowRunaway`], #1066): legacy chose the ocean world's band
+//!   inside the Sun's limit, 1.107 F⊕, but the rewrite draws the host's
+//!   metallicity and age, and a cooler host's limit falls inside it.
 //! - `targets` is filled by mapgen1: the planet's inputs, the
 //!   present-day targets and their tolerances.
 //!
 //! Beside the placement, [`composition`] gives what an archetype imposes
 //! on its planet's composition ([`ArchetypeComposition`]), read only by
 //! the planet chain (`planet::draws`): each value it sets replaces the
-//! draw as an input leaf, on `class_of`'s path and `model`'s alike.
+//! draw as an input leaf, on `class_of`'s path and `model`'s alike, but
+//! the snowball state, an outcome it forces, is an imposed leaf.
 //! `earth-like` sets Earth's core, its bulk water and no envelope (#695);
 //! `mars-like` sets Mars's (#985), so that it never draws an icy bulk.
-//! Legacy's other pins of `earth-like.toml` (life, snowball, CO2, N2,
-//! NH3, radiogenic, age) and of `mars-like.toml` (CO2, N2) are not
-//! ported yet.
+//! `mercury-like` and `venus-like` set their core and stay dry;
+//! `ocean-world` and `super-earth`
+//! set no envelope and their migration
+//! flag (#695): the first is a water world, the second stays dry.
+//! `earth-like`, `mars-like` and `ocean-world` also set the factors on
+//! their volatile rules and, for the first and the last, their temperate
+//! state, as legacy's archetypes did (#695). Legacy's `life` pin of
+//! `earth-like.toml` is not ported (the user's choice: forcing life
+//! belongs to the request, #527). `earth-like` also sets Earth's
+//! radiogenic abundance, as legacy's `radiogenic = 1.0` did.
 //!
 //! The backward search moves only the planet's own inputs and records an
 //! unreachable target as an outcome with its cause, never as a silent
@@ -29,7 +41,10 @@
 
 use std::collections::BTreeMap;
 
-use science::constants::{EARTH_CORE_MASS_FRACTION, MARS_CORE_MASS_FRACTION};
+use science::constants::{
+    EARTH_CORE_MASS_FRACTION, MARS_CORE_MASS_FRACTION, MERCURY_CORE_MASS_FRACTION,
+    VENUS_CORE_MASS_FRACTION,
+};
 use science::habitable::{EARTH_BULK_WATER_FRACTION, MARS_BULK_WATER_FRACTION};
 use science::units::{Day, Degree, EarthFlux, EarthMass, Gyr, SolarMass};
 use serde::{Deserialize, Serialize};
@@ -75,6 +90,30 @@ pub struct ArchetypeComposition {
     pub water_fraction: Option<f64>,
     /// Primordial hydrogen-helium envelope mass fraction of the planet.
     pub envelope_fraction: Option<f64>,
+    /// Radiogenic abundance at formation, dex of Earth's (U, Th and K per
+    /// kilogram of silicate, `science::heat::radiogenic`): 0 is Earth's.
+    pub radiogenic_abundance: Option<f64>,
+    /// Whether a planet inside the ice line formed beyond it and migrated
+    /// in, when water is not set: `true` makes it a water world, its
+    /// water drawn in the icy bounds and all at its surface; `false`
+    /// keeps it dry, its water drawn in the dry bounds. Ignored beyond the
+    /// ice line, where every planet is icy, and when `water_fraction` is
+    /// set, which already makes the planet dry.
+    pub migrated: Option<bool>,
+    /// Factor on the CO2 formation rule (`science::volatiles::inventory`),
+    /// in place of its log-normal scatter: 1 is the rule itself (legacy
+    /// `co2`, `planet/inputs.rs` `InputOverrides`).
+    pub co2: Option<f64>,
+    /// Factor on the N2 formation rule, as [`Self::co2`] (legacy `n2`).
+    pub n2: Option<f64>,
+    /// Factor on the NH3 formation rule, as [`Self::co2`] (legacy `nh3`).
+    pub nh3: Option<f64>,
+    /// Whether a bistable planet takes its frozen state: `Some(false)`
+    /// keeps the temperate one wherever its climate also has a frozen
+    /// one, `Some(true)` the frozen one wherever it exists. Sets the
+    /// snowball draw to 1 or 0 (legacy `snowball`), an imposed leaf: an
+    /// outcome the archetype forces, not an input.
+    pub snowball: Option<bool>,
 }
 
 /// Source: Lammer et al. 2014, MNRAS (arXiv:1401.2765), in their
@@ -90,6 +129,18 @@ const EARTH_ENVELOPE_FRACTION: f64 = 0.0;
 pub enum Band {
     /// A range of the circular flux `L/a²`, as legacy.
     Insolation(EarthFlux, EarthFlux),
+    /// A range of the circular flux whose top is cut at the drawn host's
+    /// runaway greenhouse limit (`science::habitable::runaway_flux` at its
+    /// effective temperature, divided by the mean flux factor of the
+    /// archetype's widest eccentricity), so that the planet is not a
+    /// runaway by the flux rule of `planet::water` (#1066). The cap reads
+    /// the host alone: a planet has one source for now (`sources`). It
+    /// reads the 1 M⊕ limit; a light water world can still boil below it
+    /// (#596). When the cap falls below the band's low end, every try is
+    /// spent and the asked archetype is refused with `NoRoom`. The
+    /// placement must set its eccentricity range: a family-drawn
+    /// eccentricity is unbounded, and the cap could not hold.
+    BelowRunaway(EarthFlux, EarthFlux),
     /// A range of orbital periods.
     Period(Day, Day),
 }
@@ -122,6 +173,10 @@ const fn mass(lo: f64, hi: f64) -> (EarthMass, EarthMass) {
 
 const fn flux(lo: f64, hi: f64) -> Band {
     Band::Insolation(EarthFlux(lo), EarthFlux(hi))
+}
+
+const fn below_runaway(lo: f64, hi: f64) -> Band {
+    Band::BelowRunaway(EarthFlux(lo), EarthFlux(hi))
 }
 
 const fn period(lo: f64, hi: f64) -> Band {
@@ -214,11 +269,15 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
         },
     ),
     (
-        // Source: legacy-final archetypes/mini-neptune.toml
+        // Source: legacy-final archetypes/mini-neptune.toml, but for the
+        // mass's upper bound: legacy's 12 M⊕ crossed the class line at
+        // which an enveloped planet is an ice giant, Lopez & Fortney 2014's
+        // ~10 M⊕ (`MINI_NEPTUNE_MAX_MASS`), which legacy did not cross by
+        // its 1 to 5 % envelope pin (issue #1047).
         "mini-neptune",
         ArchetypePlacement {
             band: flux(5.0, 50.0),
-            mass: mass(5.0, 12.0),
+            mass: mass(5.0, crate::planet::MINI_NEPTUNE_MAX_MASS),
             eccentricity: Some((0.0, 0.05)),
             obliquity: None,
             host: host(K2V, None),
@@ -239,7 +298,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
         // Source: legacy-final archetypes/ocean-world.toml
         "ocean-world",
         ArchetypePlacement {
-            band: flux(0.9, 1.1),
+            band: below_runaway(0.9, 1.1),
             mass: mass(1.0, 3.0),
             eccentricity: Some((0.0, 0.05)),
             obliquity: None,
@@ -261,7 +320,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
         // Source: legacy-final archetypes/super-earth.toml
         "super-earth",
         ArchetypePlacement {
-            band: flux(0.4, 1.0),
+            band: below_runaway(0.4, 1.0),
             mass: mass(2.5, 6.0),
             eccentricity: Some((0.0, 0.05)),
             obliquity: None,
@@ -301,20 +360,54 @@ pub fn placement(id: &ArchetypeId) -> Option<&'static ArchetypePlacement> {
         .map(|(_, placement)| placement)
 }
 
+/// What an archetype imposes when it imposes nothing: each entry of
+/// [`COMPOSITIONS`] sets its own fields over it.
+const FREE: ArchetypeComposition = ArchetypeComposition {
+    core_mass_fraction: None,
+    water_fraction: None,
+    envelope_fraction: None,
+    radiogenic_abundance: None,
+    migrated: None,
+    co2: None,
+    n2: None,
+    nh3: None,
+    snowball: None,
+};
+
 /// Source: the compositions archetypes impose, by id, each with its
 /// sources beside it; an archetype absent here draws its whole
 /// composition.
-static COMPOSITIONS: [(&str, ArchetypeComposition); 2] = [
+static COMPOSITIONS: [(&str, ArchetypeComposition); 6] = [
     (
         // Earth's: its core (`EARTH_CORE_MASS_FRACTION`), its bulk water
         // (Marty 2012, `EARTH_BULK_WATER_FRACTION`, of which the surface
         // share is one Earth ocean) and no envelope. Legacy-final
         // archetypes/earth-like.toml pinned the same three.
+        // Its volatiles are the rule itself, factor 1 on CO2, N2 and NH3
+        // (`Definition:`), without the scatter that left its air between
+        // 0.50 and 3.23 bar on seeds 1-16; legacy pinned CO2 and N2 at 1
+        // and NH3 at 0.7, a calibration on its ice ammonia of 0.01 that
+        // gives 7e-3, the value `science::volatiles::ICE_NH3` now holds
+        // from Biver et al. 2022, so the rule already carries it. It
+        // keeps its temperate state (legacy `snowball = false`): Earth is
+        // temperate today, though its climate also has a frozen state at
+        // 1 AU (a snowball some 717 to 635 Ma ago, Hoffman et al. 2017,
+        // doi:10.1126/sciadv.1600983). Its radiogenic abundance is
+        // Earth's, 0 dex (`Definition:`, Earth's is the unit), so that its
+        // internal heat is Earth's 46.7 TW (Davies & Davies 2010), not a
+        // drawn abundance's; legacy pinned `radiogenic = 1.0`, the same
+        // unit. Legacy's `life` is not ported.
         "earth-like",
         ArchetypeComposition {
             core_mass_fraction: Some(EARTH_CORE_MASS_FRACTION),
             water_fraction: Some(EARTH_BULK_WATER_FRACTION),
             envelope_fraction: Some(EARTH_ENVELOPE_FRACTION),
+            radiogenic_abundance: Some(0.0),
+            migrated: None,
+            co2: Some(1.0),
+            n2: Some(1.0),
+            nh3: Some(1.0),
+            snowball: Some(false),
         },
     ),
     (
@@ -325,11 +418,98 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 2] = [
         // reached 64 % of its mass on some seeds, an ice world (#985).
         // Legacy-final archetypes/mars-like.toml pinned its core, no
         // envelope and 0.002 to 0.008 oceans at the surface.
+        // Calibration: legacy-final archetypes/mars-like.toml's factors on
+        // the CO2 and N2 rules, 0.4 and 0.3, fitted there to Mars's 6.36
+        // mbar mean surface pressure (NASA Mars Fact Sheet). They still
+        // apply because its rock carries its volatiles: the rock rules
+        // (`ROCK_CO2`, `ROCK_N2`) are unchanged since, and its ice, the
+        // surface share of a bulk water of 1e-4, adds about 1 % to the
+        // CO2, though the ice rules grew. Here they give a median of
+        // 7.7 mbar, 4.1 to 29, on seeds 1-16 (20.7 drawn).
         "mars-like",
         ArchetypeComposition {
             core_mass_fraction: Some(MARS_CORE_MASS_FRACTION),
             water_fraction: Some(MARS_BULK_WATER_FRACTION),
             envelope_fraction: Some(0.0),
+            migrated: None,
+            co2: Some(0.4),
+            n2: Some(0.3),
+            ..FREE
+        },
+    ),
+    (
+        // Mercury's core (`MERCURY_CORE_MASS_FRACTION`, Genova et al.
+        // 2019 via Skinner et al. 2026), and dry: its migration flag is
+        // false, so its water is drawn in the dry bounds, whose floor,
+        // 1e-5, is Mercury's (Raymond et al. 2007); drawn, one in ten
+        // took a water world's share at 6 to 7 Earth fluxes. Its envelope
+        // stays drawn (below 0.1 Earth mass the draw gives none). Drawn,
+        // its core had a median of 0.40 (#695). Legacy-final
+        // archetypes/mercury-like.toml pinned 0.70, no water and no
+        // envelope.
+        "mercury-like",
+        ArchetypeComposition {
+            core_mass_fraction: Some(MERCURY_CORE_MASS_FRACTION),
+            water_fraction: None,
+            envelope_fraction: None,
+            migrated: Some(false),
+            ..FREE
+        },
+    ),
+    (
+        // Venus's core (`VENUS_CORE_MASS_FRACTION`, Skinner et al. 2026
+        // after Shah et al. 2022), and dry as Mercury: its migration flag
+        // is false, so its water is drawn in the dry bounds (drawn, one in
+        // ten would take a water world's share). Its envelope stays
+        // drawn. Legacy-final archetypes/venus-like.toml pinned 0.31, no
+        // envelope and 0 to 0.001 oceans.
+        "venus-like",
+        ArchetypeComposition {
+            core_mass_fraction: Some(VENUS_CORE_MASS_FRACTION),
+            water_fraction: None,
+            envelope_fraction: None,
+            migrated: Some(false),
+            ..FREE
+        },
+    ),
+    (
+        // An ocean world: water covers its whole surface, deep enough
+        // that no land stands above it (Léger et al. 2004, the ocean
+        // planet). Its water is a water world's, drawn in the icy bounds
+        // (`planet-interiors.md`, "The draws and their bounds") and held
+        // at the surface: it formed beyond the ice line and migrated in.
+        // No envelope: an envelope would hide the ocean under hydrogen.
+        // Legacy-final archetypes/ocean-world.toml pinned no envelope and
+        // 300 to 2000 oceans, unsourced; the icy draw replaces them.
+        // Its CO2 is the rule itself, factor 1 (`Definition:`), and it
+        // keeps its temperate state: in the habitable zone its climate
+        // may also have a frozen one, which would make it an ice world
+        // (legacy-final archetypes/ocean-world.toml, `co2 = 1.0`,
+        // `snowball = false`).
+        "ocean-world",
+        ArchetypeComposition {
+            core_mass_fraction: None,
+            water_fraction: None,
+            envelope_fraction: Some(0.0),
+            migrated: Some(true),
+            co2: Some(1.0),
+            snowball: Some(false),
+            ..FREE
+        },
+    ),
+    (
+        // A super-Earth: a rocky world of several Earth masses, so without
+        // an envelope (`envelope_fraction = 0.0` in legacy-final
+        // archetypes/super-earth.toml), and dry, its water drawn in the
+        // dry bounds (legacy: 0 to 2 oceans). Drawn, its envelope left 13
+        // of 16 asked planets without a surface (#695).
+        "super-earth",
+        ArchetypeComposition {
+            core_mass_fraction: None,
+            water_fraction: None,
+            envelope_fraction: Some(0.0),
+            migrated: Some(false),
+            ..FREE
         },
     ),
 ];
@@ -341,6 +521,36 @@ pub fn composition(id: &ArchetypeId) -> Option<&'static ArchetypeComposition> {
         .iter()
         .find(|(name, _)| *name == id.0.as_str())
         .map(|(_, composition)| composition)
+}
+
+/// Source: the spectral classes an archetype allows its drawn host,
+/// counted from the coolest (`science::stellar::CLASS_BOUNDS`, Pecaut &
+/// Mamajek 2013): a super-Earth keeps M, K and G hosts (up to 1.06 M☉).
+/// At solar metallicity its whole band (0.4 to 1 Earth flux) then lies
+/// inside the ice line (`science::orbit::ice_line`, Ida & Lin 2005)
+/// through the main sequence: at 1.06 M☉ the 0.4-flux orbit reaches at
+/// most 2.28 AU, against an ice line of 2.86 AU, while at the top of F
+/// (1.61 M☉) it crosses the line within the first Gyr (4.09 to 5.04 AU
+/// against 4.35). Beyond the ice line a planet forms icy, so an asked
+/// super-Earth drew ice worlds around A and B stars (6 of 16, #695). A
+/// metal-poor star is brighter: at [Fe/H] = −1 the band crosses the line
+/// late in the main sequence even for a K host (0.88 M☉: 2.59 AU against
+/// 2.38), and those super-Earths stay icy, as the ice line says (1 of 16
+/// asked on seeds 1 to 16).
+static HOST_CLASSES: [(&str, usize); 1] = [("super-earth", 3)];
+
+/// How many spectral classes, from the coolest, the drawn host may take
+/// given the asked archetypes: the fewest any of them allows, all six
+/// when none bounds it. An asked host mass is not bounded (the request
+/// wins, as for [`asked_host`]).
+pub(crate) fn host_classes(asked: &BTreeMap<ArchetypeId, u32>) -> usize {
+    asked
+        .iter()
+        .filter(|(_, count)| **count > 0)
+        .filter_map(|(id, _)| HOST_CLASSES.iter().find(|(name, _)| *name == id.0.as_str()))
+        .map(|(_, classes)| *classes)
+        .min()
+        .unwrap_or(crate::star::CLASSES)
 }
 
 /// The host mass and date that the asked archetypes and the request
@@ -422,6 +632,19 @@ mod tests {
         assert_eq!(PLACEMENTS.len(), 14);
     }
 
+    /// Source: Lopez & Fortney 2014 (ApJ 792, 1, arXiv:1311.0329) p. 8:
+    /// "there is a fundamental change in the relationship around ~10
+    /// M_earth", the line from which an enveloped planet is an ice giant.
+    const ICE_GIANT_LINE: f64 = 10.0;
+
+    // Issue #1047: an asked mini-Neptune is drawn under the class line that
+    // makes an enveloped planet an ice giant.
+    #[test]
+    fn a_mini_neptune_is_drawn_under_the_ice_giant_line() {
+        let (_, high) = placement(&id("mini-neptune")).unwrap().mass;
+        assert_eq!(high.0, ICE_GIANT_LINE);
+    }
+
     #[test]
     fn earth_like_sits_at_one_earth_flux() {
         let earth = placement(&id("earth-like")).unwrap();
@@ -432,21 +655,67 @@ mod tests {
     }
 
     #[test]
-    fn only_earth_like_and_mars_like_impose_a_composition() {
+    fn the_listed_archetypes_alone_impose_a_composition() {
         let earth = composition(&id("earth-like")).unwrap();
         assert_eq!(earth.core_mass_fraction, Some(EARTH_CORE_MASS_FRACTION));
         assert_eq!(earth.water_fraction, Some(EARTH_BULK_WATER_FRACTION));
         assert_eq!(earth.envelope_fraction, Some(0.0));
+        assert_eq!(earth.radiogenic_abundance, Some(0.0));
         let mars = composition(&id("mars-like")).unwrap();
         assert_eq!(mars.core_mass_fraction, Some(MARS_CORE_MASS_FRACTION));
         assert_eq!(mars.water_fraction, Some(MARS_BULK_WATER_FRACTION));
         assert_eq!(mars.envelope_fraction, Some(0.0));
-        for name in IDS
-            .iter()
-            .filter(|&&n| n != "earth-like" && n != "mars-like")
-        {
+        let ocean = composition(&id("ocean-world")).unwrap();
+        assert_eq!(
+            (ocean.envelope_fraction, ocean.migrated),
+            (Some(0.0), Some(true))
+        );
+        // Legacy-final archetypes/*.toml, but earth-like's NH3 at 1, the
+        // rule that now holds legacy's 0.7.
+        let pins = |c: &ArchetypeComposition| (c.co2, c.n2, c.nh3, c.snowball);
+        assert_eq!(pins(earth), (Some(1.0), Some(1.0), Some(1.0), Some(false)));
+        assert_eq!(pins(mars), (Some(0.4), Some(0.3), None, None));
+        assert_eq!(pins(ocean), (Some(1.0), None, None, Some(false)));
+        let super_earth = composition(&id("super-earth")).unwrap();
+        assert_eq!(
+            (super_earth.envelope_fraction, super_earth.migrated),
+            (Some(0.0), Some(false))
+        );
+        let mercury = composition(&id("mercury-like")).unwrap();
+        assert_eq!(
+            (mercury.core_mass_fraction, mercury.migrated),
+            (Some(MERCURY_CORE_MASS_FRACTION), Some(false))
+        );
+        let venus = composition(&id("venus-like")).unwrap();
+        assert_eq!(
+            (venus.core_mass_fraction, venus.migrated),
+            (Some(VENUS_CORE_MASS_FRACTION), Some(false))
+        );
+        let listed = [
+            "earth-like",
+            "mars-like",
+            "mercury-like",
+            "ocean-world",
+            "super-earth",
+            "venus-like",
+        ];
+        for name in IDS.iter().filter(|n| !listed.contains(n)) {
             assert!(composition(&id(name)).is_none(), "{name}");
         }
+    }
+
+    #[test]
+    fn an_asked_super_earth_bounds_the_host_classes() {
+        assert_eq!(host_classes(&asked(&[])), crate::star::CLASSES);
+        assert_eq!(
+            host_classes(&asked(&[("super-earth", 0)])),
+            crate::star::CLASSES
+        );
+        assert_eq!(host_classes(&asked(&[("super-earth", 1)])), 3);
+        assert_eq!(
+            host_classes(&asked(&[("earth-like", 1), ("super-earth", 2)])),
+            3
+        );
     }
 
     #[test]

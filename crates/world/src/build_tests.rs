@@ -119,6 +119,12 @@ fn a_water_cycle_adds_the_three_precipitation_fields_and_keeps_them_without_a_te
         ]
         .concat()
     );
+    // Every climate field is one a caller may ask for (`crate::FIELDS`).
+    let unlisted: Vec<_> = codes(&fields)
+        .into_iter()
+        .filter(|code| !crate::FIELDS.contains(&code.as_str()))
+        .collect();
+    assert!(unlisted.is_empty(), "{unlisted:?}");
 }
 
 #[test]

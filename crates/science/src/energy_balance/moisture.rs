@@ -252,14 +252,8 @@ impl Saturation {
     /// `science::water`, `c_p` from the gases' heat capacity at `t` (study
     /// 44 § 1).
     fn at(t: Kelvin, pressure: Pascal, air: &PartialPressures) -> Option<Self> {
-        let condensate = Condensate::at(t.0);
-        let e = vapour_saturation_bar_over(t.0, condensate) * PASCALS_PER_BAR;
-        let p = pressure.0;
-        // Also `None` for a NaN pressure.
-        if e >= p || p.is_nan() {
-            return None;
-        }
-        Some(Self::with_vapour(t, e, p, air))
+        let e = saturation_pressure_below(t, pressure)?;
+        Some(Self::with_vapour(t, e, pressure.0, air))
     }
 
     /// The state at `t` under `p` (Pa) of the dry `air`, the saturation
@@ -268,18 +262,37 @@ impl Saturation {
     fn with_vapour(t: Kelvin, e: f64, p: f64, air: &PartialPressures) -> Self {
         let condensate = Condensate::at(t.0);
         let molar_latent = vapour_latent_j_mol_over(t.0, condensate);
+        // The same law at the same arguments is evaluated once.
+        let molar_vaporisation = if condensate == Condensate::Liquid {
+            molar_latent
+        } else {
+            vapour_latent_j_mol_over(t.0, Condensate::Liquid)
+        };
         let alpha = molar_latent / (MOLAR_GAS_CONSTANT * t.0 * t.0);
         let dry = PartialPressures { h2o: 0.0, ..*air };
-        let mu = H2O_MOLAR_MASS / dry.molar_mass();
-        let below = p - (1.0 - mu) * e;
+        let (mu, below) = Self::humidity_terms(e, p, &dry);
         Self {
             latent: molar_latent / H2O_MOLAR_MASS,
-            vaporisation: vapour_latent_j_mol_over(t.0, Condensate::Liquid) / H2O_MOLAR_MASS,
+            vaporisation: molar_vaporisation / H2O_MOLAR_MASS,
             q: mu * e / below,
             dq: mu * p * alpha * e / (below * below),
             cp: dry.dry_heat_capacity(t),
             alpha,
         }
+    }
+
+    /// `μ` and `p − (1 − μ) e`, the terms of `q*`, for the `dry` air
+    /// (the air without its water).
+    fn humidity_terms(e: f64, p: f64, dry: &PartialPressures) -> (f64, f64) {
+        let mu = H2O_MOLAR_MASS / dry.molar_mass();
+        (mu, p - (1.0 - mu) * e)
+    }
+
+    /// `q* = μ e / (p − (1 − μ) e)`, the one [`Saturation::at`] holds.
+    fn humidity(e: f64, p: f64, air: &PartialPressures) -> f64 {
+        let dry = PartialPressures { h2o: 0.0, ..*air };
+        let (mu, below) = Self::humidity_terms(e, p, &dry);
+        mu * e / below
     }
 
     /// `η = 1/(1 + β₀)`, `β₀ = c_p / (α L q*)`.
@@ -305,6 +318,18 @@ impl Saturation {
     }
 }
 
+/// `e_s` (Pa) over the condensate stable at `t`, where it is under
+/// `pressure`: `None` where `e_s ≥ p_s`, and for a NaN pressure.
+fn saturation_pressure_below(t: Kelvin, pressure: Pascal) -> Option<f64> {
+    let e = vapour_saturation_bar_over(t.0, Condensate::at(t.0)) * PASCALS_PER_BAR;
+    let p = pressure.0;
+    // Also `None` for a NaN pressure.
+    if e >= p || p.is_nan() {
+        return None;
+    }
+    Some(e)
+}
+
 /// The Penman share of the available energy that evaporates, `η = 1/(1 +
 /// β₀)`, `β₀ = c_p / (α L q*)` (Siler, Roe, Armour & Feldl 2018, Eqs. 11
 /// and 13, evaluated at the surface pressure; study 44 § 1), at the band
@@ -312,6 +337,28 @@ impl Saturation {
 /// p_s`: water cannot stay at the surface.
 pub fn evaporation_efficiency(t: Kelvin, pressure: Pascal, air: &PartialPressures) -> Option<f64> {
     Saturation::at(t, pressure, air).map(|s| s.efficiency())
+}
+
+/// [`evaporation_efficiency`], [`evaporation_limit`] (`V` =
+/// [`TRANSFER_VELOCITY`]) and [`latent_heat`] at `t`, from one
+/// [`Saturation::at`]: the three values of the potential evaporation
+/// that read it. `None` where `e_s ≥ p_s` or the pressure is NaN, as
+/// [`saturation_pressure_below`] documents.
+pub(crate) fn evaporation_terms(
+    t: Kelvin,
+    pressure: Pascal,
+    air: &PartialPressures,
+) -> Option<(f64, KilogramPerSquareMetreSecond, f64)> {
+    let s = Saturation::at(t, pressure, air)?;
+    let limit = bulk_limit_from(
+        s.q,
+        t,
+        pressure,
+        air,
+        TRANSFER_VELOCITY,
+        SURFACE_AIR_DIFFERENCE.0,
+    );
+    Some((s.efficiency(), limit, s.latent))
 }
 
 /// The Penman share at the edge of its domain, where `e_s = p_s`: `η_e =
@@ -395,11 +442,24 @@ fn bulk_limit(
     difference: f64,
 ) -> Option<KilogramPerSquareMetreSecond> {
     let air_q = Saturation::at(t, pressure, air)?.q;
-    let surface_q = Saturation::at(Kelvin(t.0 + difference), pressure, air).map_or(1.0, |s| s.q);
-    let density = dry_air_density(t, pressure, air);
-    Some(KilogramPerSquareMetreSecond(
-        density * velocity * (surface_q - MOIST_RELATIVE_HUMIDITY * air_q),
+    Some(bulk_limit_from(
+        air_q, t, pressure, air, velocity, difference,
     ))
+}
+
+/// [`bulk_limit`] with `air_q`, the `q*` of [`Saturation::at`] at `t`, given.
+fn bulk_limit_from(
+    air_q: f64,
+    t: Kelvin,
+    pressure: Pascal,
+    air: &PartialPressures,
+    velocity: f64,
+    difference: f64,
+) -> KilogramPerSquareMetreSecond {
+    let surface_q = saturation_pressure_below(Kelvin(t.0 + difference), pressure)
+        .map_or(1.0, |e| Saturation::humidity(e, pressure.0, air));
+    let density = dry_air_density(t, pressure, air);
+    KilogramPerSquareMetreSecond(density * velocity * (surface_q - MOIST_RELATIVE_HUMIDITY * air_q))
 }
 
 /// The atmosphere's share of the Hadley cell's poleward energy transport

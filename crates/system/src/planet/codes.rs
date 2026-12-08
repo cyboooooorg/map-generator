@@ -14,7 +14,8 @@ pub(crate) const CORE_MASS_FRACTION: &str = "planet.core-mass-fraction";
 /// Whether the planet formed at or beyond the ice line, from the
 /// semi-major axis and the ice line.
 pub(crate) const FORMED_BEYOND_ICE_LINE: &str = "planet.formed-beyond-ice-line";
-/// Whether the planet migrated in from beyond the ice line, drawn.
+/// Whether the planet migrated in from beyond the ice line, drawn or set
+/// by an asked archetype.
 pub(crate) const MIGRATED: &str = "planet.migrated";
 /// Water mass fraction of the planet without its envelope (bulk water),
 /// drawn: an icy fraction for a water world, a dry one otherwise. A planet
@@ -91,10 +92,17 @@ pub(crate) const ENVELOPE_BOILED_OFF: &str = "planet.envelope.boiled-off";
 pub(crate) const ENVELOPE_LOST: &str = "planet.envelope.lost";
 /// Envelope mass fraction of the planet once the escape has taken its
 /// share: `(f M - lost) / (M - lost)` for a mini-Neptune, 0 below
-/// `science::escape::MIN_ENVELOPE`; `1 - Mz / M'` for a giant.
+/// `science::escape::MIN_ENVELOPE`; `1 - Mz / M'` for a giant, 0 for a
+/// giant that runs away (`planet.envelope.runaway`).
 pub(crate) const ENVELOPE_KEPT_FRACTION: &str = "planet.envelope.kept-fraction";
+/// Whether a giant runs away to its core once escaped (Thorngren et al.
+/// 2023, `science::escape::runs_away`): its kept mass at the radius before
+/// the loss puffier than 0.1 g/cm³, under at least 100 F⊕. Recorded only
+/// when it does.
+pub(crate) const ENVELOPE_RUNAWAY: &str = "planet.envelope.runaway";
 /// Mass of the planet once the escape has taken its share: `M - lost`, or
-/// `M - f M` for a mini-Neptune stripped of its whole envelope.
+/// `M - f M` for a planet stripped of its whole envelope (under the floor,
+/// or a giant that runs away).
 pub(crate) const MASS_KEPT: &str = "planet.mass.kept";
 /// Thickness of a mini-Neptune's envelope, read in the Lopez & Fortney 2014
 /// tables, added to the radius of its core.

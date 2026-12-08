@@ -18,10 +18,9 @@ object.
   below) and named fields. `World::insert` refuses a field of the wrong
   length, a duplicate code, or a storage mode that does not fit (`u16`
   storage needs finite values); errors are `WorldError` codes, never
-  text. Fields are `f32`, `u16` or `u8`;
-  categorical ones (classes) are integers. Each field declares how it is
-  quantised for storage. The fields are the relief (W2), the climate
-  (W3a) and, later, the rest.
+  text. Fields are `f32`, `u16` or `u8`; categorical ones (classes) are
+  integers. Each field declares how it is quantised for storage. The
+  fields are the relief (W2), the climate (W3a) and, later, the rest.
 - `project(world, field, width)`: a plate carree `Raster` of
   `width x width/2`. Each pixel is the area-weighted mean of the cells in
   its footprint, or the weighted mode for a categorical field. Pure and
@@ -33,13 +32,14 @@ object.
 - `build(state, seed, grid, body, keyframe, engine)`: the whole flow of
   one planet keyframe to its `World` (the relief, then the climate steps,
   seasonal fields, precipitation and class, then the surface layers) and
-  its notes: the codes of non-fatal outcomes
-  (`world.climate.no-zonal-profile`, `.temperature-out-of-range`,
-  `.no-water-cycle`, `.precipitation-clamped`, then
-  `world.surface.no-plants`, `.no-outlet`), in that order. A caller (the
-  CLI, later the server) adds only the cache, the store and the export
-  around it, and stores the notes with the world (the `MGWORLD` codec of
-  `adapters`): nothing recomputes them on a cache hit.
+  its notes: the codes of non-fatal outcomes (`world.climate.no-zonal-profile`,
+  `.temperature-out-of-range`, `.no-water-cycle`, `.precipitation-clamped`,
+  then `world.surface.no-plants`, `.no-outlet`), in that order. `FIELDS`
+  lists every code it can store, for a caller to refuse others early. A
+  caller (the CLI, later the server) adds only the cache, the store and
+  the export, and stores the notes with the world (the `MGWORLD` codec of
+  `adapters`): nothing recomputes them on a cache hit. The surface
+  layers and the plate relief's searches run on rayon, same at any thread count.
 
 ## Fixtures
 
@@ -132,10 +132,10 @@ the ice sheets' edge (#1018) and the surface lapse rate `Gamma_s`
 cycle (`water`, none when the keyframe publishes none), the air's gas
 weights, the surface pressure and gravity, which the precipitation reads.
 `climate::upwind` finds, for each cell, the window upwind along its
-parallel (east inside the Hadley edge, west poleward of it) and returns
-the shadow (the window's highest height above the cell's, over the land
-up to the first sea sample upwind: the sea resets it) and the crest,
-the top of that land run, where the lee's reach is read.
+parallel (east inside the Hadley edge, west poleward, the two mixed over
+one zonal band round the edge) and returns the shadow (the highest height
+above the cell's over the land up to the first sea sample upwind: the sea
+resets it) and the crest, the top of that run, where the lee's reach is read.
 It samples each parallel once, every half cell, on rows half a cell apart
 in latitude; a cell reads the row nearest its latitude, and sliding
 maxima over the row (the shadow's emptied at each sea sample) give every
@@ -170,12 +170,13 @@ place a cell's temperature is computed: the band rows read linearly in
 `x = sin(lat)` (`band_value`), a sea cell takes the sea row, a land cell
 `T_sea + (T_land - T_sea) w/<w>` (`coast_factors`: the coast weight at the
 distance to the nearest sea cell over the band's land mean, no cap), then
-`T -= Gamma_s h`. `climate::fields` stores, from `Seasons`, six fields,
-and `climate::precipitation_fields` three more from the rain. Since engine 7
+`T -= Gamma_s h`. That distance (`climate::sea_distance`) is computed once
+per world and handed to `climate::steps` and `climate::precipitation`.
+`climate::fields` stores, from `Seasons`, six fields, and
+`climate::precipitation_fields` three more from the rain. Since engine 7
 `climate::seasons` reduces the steps once (with the orbital period,
 `orbit.period`, passed by the caller), `climate::halves` the rain of each
-half-year, and `climate::half_fields` and `climate::koppen` store the
-rest:
+half-year, and `climate::half_fields` and `climate::koppen` store the rest:
 
 | Code | Content |
 | --- | --- |

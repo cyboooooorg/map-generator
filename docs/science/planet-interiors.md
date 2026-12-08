@@ -153,9 +153,16 @@ al. (2014) keep a nebular envelope round a 1 $M_\oplus$ core at 1 au in
 8 of their 12 cases, but take Earth's lack of one ("for the Earth there
 is no evidence that it was surrounded by a dense hydrogen envelope since
 the past 3.5 Gyr") as the constraint on its nebula: the archetype
-promises that Earth, not a drawn planet of its mass. Legacy's other pins
-of `earth-like` (life, the temperate branch, CO₂, N₂, NH₃, radiogenic
-abundance) are not ported yet (#695).
+promises that Earth, not a drawn planet of its mass. It also keeps the
+temperate branch (legacy's `snowball = false`: its snowball draw is
+imposed at 1, under no chance), and its volatiles follow their rule
+([planet atmospheres](planet-atmospheres.md), "Volatile inventory at
+formation"). Legacy's `life` pin is not ported: forcing life belongs
+to the request (#527). Its radiogenic abundance is Earth's, 0 dex, an
+input (legacy's `radiogenic = 1.0`: Earth's abundance is the unit), so
+that its internal heat is Earth's 46.7 TW (Davies & Davies 2010) rather
+than a drawn abundance's, about 33 to 90 TW over the ±0.5 dex draw (#695). An
+asked `ocean-world` keeps the temperate branch too.
 
 A planet asked as `mars-like` likewise takes Mars's composition as
 inputs (#985): no envelope, its core (0.21, `MARS_CORE_MASS_FRACTION`:
@@ -174,6 +181,45 @@ give up to 2.6e-4, still far from an icy bulk). Its surface then keeps
 to 64 % of its mass on 3 of 12 seeds, an ice world whose craters were
 icy; Mars's water, a few hundred metres of global layer at most, is far
 too thin to make its crust ice.
+
+A planet asked as `mercury-like` takes Mercury's core as an input
+(0.7136, `MERCURY_CORE_MASS_FRACTION`: Skinner et al. 2026 from Genova
+et al. 2019's 1975 km core, the value of the validation table above;
+the two-layer fits of Margot et al. 2018, a 2002 km core at 1.3344 times
+the mean density, and Hauck et al. 2013, 2020 km at 6980 kg/m³, give
+0.738 and 0.73), and stays dry: its migration flag is an input `false`,
+so its water is drawn in the dry bounds, whose floor is Mercury's
+(drawn, one in ten took a water world's share). Drawn, its core had a
+median of 0.40 (#695); legacy pinned 0.70, unsourced. A planet asked as
+`venus-like` takes Venus's core, 0.30 (`VENUS_CORE_MASS_FRACTION`:
+Skinner et al. 2026 near the median of Shah et al. 2022's distribution,
+the value of the validation table; Margot et al. 2021's moment of
+inertia allows 0.27 to 0.51), and stays dry as Mercury does (its
+migration flag an input `false`); legacy pinned 0.31 and 0 to 0.001
+Earth oceans.
+
+An asked `ocean-world` and an asked `super-earth` keep their drawn water
+and core but set no envelope, the archetype's definition (an ocean world
+has its water at the surface, a super-Earth is rocky), and their
+migration flag (#695). Drawn, an envelope left 10 of 16 asked ocean
+worlds and 13 of 16 asked super-Earths without a surface. The ocean
+world is a water world (`migrated` an input `true`): its water is drawn
+in the icy bounds above, 0.1 to 0.67, and lies at its surface, where
+legacy pinned 300 to 2000 Earth oceans without a source. On seeds 1 to
+16 it gives 15 ocean worlds and 1 steam world (engine 47): seed 13, a
+light planet (5.7 m/s²) that boils through its own climate at 0.976 of
+its host's runaway limit. Its band is cut at that limit since #1066
+([Planet atmospheres](planet-atmospheres.md#surface-water), "Asked
+temperate archetypes"). The super-Earth stays dry (`migrated` an
+input `false`, legacy's 0 to 2 oceans). Its host is drawn among M, K and
+G stars only (`archetype::host_classes`): around an A or B star its
+band, 0.4 to 1 Earth flux, lies beyond the ice line, where a planet
+forms icy (6 of 16 asked were ice worlds). At solar metallicity the band
+stays inside the line through a G star's main sequence; a metal-poor
+star is brighter and still puts it beyond late in life (1 of 16 asked).
+Seeds 1 to 16 then give 15 super-Earths and 1 ice world (engine 47):
+the band is cut at the host's runaway limit since #1066, which an M
+dwarf's limit, 0.925 Earth fluxes at 3,143 K, had let seed 15 pass.
 
 The grid is by core mass, and the draw reads it at the planet's total
 mass: the two differ by the envelope's share, at most 35 % (the 0.35
@@ -590,9 +636,11 @@ The code is `science::envelope` (the law, over the tables of
 `crates/science/data/`, and Lammer et al. 2014's envelope bounds,
 `LAMMER_2014` and `lammer_bounds`), `system::planet::envelope` (the
 draw) and `system::planet::enveloped` (the layers). A
-planet with an envelope below 20 $M_\oplus$ is a rocky or icy core under
-a hydrogen-helium layer, and its radius is the core's plus the layer's
-thickness:
+planet drawn with an envelope below 20 $M_\oplus$ is a rocky or icy core
+under a hydrogen-helium layer, and its radius is the core's plus the
+layer's thickness (a giant the escape brings below 20 $M_\oplus$ stays a
+giant, see "Giants that run away" in
+[planet-atmospheres](planet-atmospheres.md#envelope-escape)):
 
 - **The core** holds $(1 - f)\,M$, with its water a share of that mass,
   and is built by the structure of the sections above, integrated at
@@ -660,8 +708,9 @@ Sect. 4). The radius is continuous at 1 $M_\oplus$: 1.7799 to
 The code is `science::giants` (the table, and Thorngren et al. 2016's
 heavy-element fit, `heavy_mass_fit`), `science::hydrogen` (the
 boundary), `system::planet::envelope` (the heavy-element draw) and
-`system::planet::enveloped` (the layers). From 20 $M_\oplus$
-a planet is a giant (the lower edge of the Thorngren et al. 2016 sample,
+`system::planet::enveloped` (the layers). A planet drawn from
+20 $M_\oplus$ is a giant, and stays one if the escape brings it lower
+(study 62) (the lower edge of the Thorngren et al. 2016 sample,
 not a physical threshold: the earlier model's 30 $M_\oplus$ has no
 source).
 
@@ -971,9 +1020,10 @@ short half-lives dominate early.
 
 **Orders of magnitude.** Earth makes 20.3 TW today (20.25): uranium-238
 38 %, thorium-232 42 %, potassium-40 19 %, uranium-235 2 %. The published
-models span 11 to 38 TW (Dye 2012). The abundance $a$ is drawn around 1
-with a spread of 0.23 dex (Nimmo et al. 2020, derived in the heat
-study); the earlier model drew 0.15 dex.
+models span 11 to 38 TW (Dye 2012). The abundance $a$ is drawn uniform
+in dex from -0.5 to +0.5 around 1 (Nimmo et al. 2020, see the draw bounds
+above); the earlier models drew 0.23 and 0.15 dex. An asked `earth-like`
+sets $a = 1$.
 
 **Secular cooling.** A planet also loses the heat it was born with: its
 mantle and core cool. Earth loses 46.7 TW through its surface (Davies &
@@ -1334,7 +1384,7 @@ rock and ice is thin, and whose dark surface is at 111 to 119 K, gets
 155 to 240 km of ice over 0 to 99 km of ocean. The Solar System's moon
 archetypes carry
 the chondritic radiogenic abundance of the solar nebula, 0.9 to 1.1
-times the Earth's (Lodders 2003), not the 0.15 dex drawn across stellar
+times the Earth's (Lodders 2003), not the ±0.5 dex drawn across stellar
 systems.
 
 **Geysers.** A shell over an ocean cracks through where it is thin
@@ -1437,7 +1487,7 @@ draw their hot Jupiters within the same `HOT_GIANT_MAX_PERIOD`.
 
 | Class | Rule | Source of the threshold |
 | --- | --- | --- |
-| Giant: gas giant | a `Body::Giant`: 20 $M_\oplus$ or more, with an envelope | Thorngren et al. 2016's sample bound (`GAS_GIANT_MIN_MASS`, the user's decision of 2026-11-21) |
+| Giant: gas giant | a `Body::Giant`: drawn at 20 $M_\oplus$ or more, with an envelope (it stays one when the escape brings it lower, study 62) | Thorngren et al. 2016's sample bound (`GAS_GIANT_MIN_MASS`, the user's decision of 2026-11-21) |
 | Giant: hot Jupiter | a gas giant with a period of 10 days or less | Wright et al. 2012, § 3: "P < 10 d" |
 | Giant: ice giant | a `Body::MiniNeptune` drawn at 10 $M_\oplus$ or more (the trial's mass, see below) | Lopez & Fortney 2014 p. 8 (`MINI_NEPTUNE_MAX_MASS`) |
 | Giant: hot Neptune | an ice giant with a period of 10 days or less (the sparse "Neptune desert") | Wright et al. 2012; Mazeh, Holczer & Faigler 2016 put the desert "below ~5–10 d" |
@@ -1581,9 +1631,13 @@ class trial of the backward search the trial's seed.
   the earlier model), is a water world and draws a uniform share between
   0.1 and 0.67 instead (Marboeuf et al. 2014; Zeng et al. 2019). The
   trace says why: a flag that the planet
-  formed beyond the ice line (from its orbit and the ice line) and a drawn
-  migration flag, from which the water fraction derives.
-- **Radiogenic abundance.** Normal around Earth's, 0.23 dex.
+  formed beyond the ice line (from its orbit and the ice line) and a
+  migration flag, drawn or set by an asked archetype (`ocean-world`
+  true, `super-earth` false), from which the water fraction derives.
+- **Radiogenic abundance.** Uniform in dex from -0.5 to +0.5 around
+  Earth's (Nimmo et al. 2020, see [the draws and their
+  bounds](#the-draws-and-their-bounds)), or Earth's own, set by an asked
+  `earth-like` as an input.
 - **Layers.** Core alloy $c (1 - w) M$ and mantle $(1 - c)(1 - w) M$,
   integrated at zero surface pressure (the system has no atmosphere
   before the climate of the second pull request). The drawn $w$ is the
@@ -1761,11 +1815,15 @@ pull request add these:
   envelope reads the 1 $M_\oplus$ row (see the calibration above), and an
   envelope under $10^{-4}$ is scaled down linearly. The draw reaches both
   (under 1 $M_\oplus$ for the mass, under 3 for the share).
-- **A planet under 20 $M_\oplus$ with more than 20 % gas is refused**,
-  with a typed error, and `science::envelope` refuses a mass over 20
-  $M_\oplus$. No table covers 12 to 28 $M_\oplus$ with 20 to
-  60 % gas (study, Sect. 4): the draw does not go there, and the model
-  does not fill the gap with a fit. A third route, an integrated
+- **A mini-Neptune under 20 $M_\oplus$ with more than 20 % gas is
+  refused**, with a typed error, and `science::envelope` refuses a mass
+  over 20 $M_\oplus$. No mini-Neptune table covers 12 to 28 $M_\oplus$
+  with 20 to 60 % gas (study, Sect. 4): the draw does not go there, and
+  the model does not fill the gap with a fit. A giant the escape brings
+  there is read in the giant tables of Fortney et al. (2007), whose model
+  files hold rows from 10 $M_\oplus$ without a core and 12.92
+  $M_\oplus$ with a 10 $M_\oplus$ core; one outside those rows is
+  refused by them (study 62). A third route, an integrated
   structure, is issue #621.
 - **Two radius levels.** A mini-Neptune's radius is at 20 mbar (Lopez &
   Fortney), a giant's at 1 bar (Fortney et al.), about nine scale heights
@@ -2352,8 +2410,10 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
     [doi:10.1029/2019JE006176](https://doi.org/10.1029/2019JE006176).
 85. Luque, R. & Pallé, E. 2022, *Science* 377, 1211,
     [doi:10.1126/science.abl7164](https://doi.org/10.1126/science.abl7164).
-86. Margot, J.-L. et al. 2018, Mercury's moment of inertia,
-    [arXiv:1806.02024](https://arxiv.org/abs/1806.02024); Margot, J.-L. et
+86. Margot, J.-L. et al. 2018, "Mercury's Internal Structure", in
+    *Mercury: The View after MESSENGER*, Cambridge University Press,
+    [arXiv:1806.02024](https://arxiv.org/abs/1806.02024) (eq. 19, the
+    moment of inertia; section 5.3, the two-layer model); Margot, J.-L. et
     al. 2021, Venus's moment of inertia, *Nature Astronomy* 5, 676.
 87. Moritz, H. 2000, "Geodetic Reference System 1980", *Journal of
     Geodesy* 74, 128 (read at second hand, see "Secondary and partial
@@ -2661,6 +2721,10 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
      *Icarus* 169, 499–504
      ([arXiv:astro-ph/0308324](https://arxiv.org/abs/astro-ph/0308324),
      abstract read): ocean planets defined without a water fraction.
+159. Hauck, S. A. et al. 2013, "The curious case of Mercury's internal
+     structure", *Journal of Geophysical Research: Planets* 118, 1204,
+     [doi:10.1002/jgre.20091](https://doi.org/10.1002/jgre.20091) (its
+     abstract's core radius and density).
 
 Entry 148 was read in Plotnykov & Valencia 2020 (entry 89). The values,
 tables and pages read for entries 143 to 147 are in

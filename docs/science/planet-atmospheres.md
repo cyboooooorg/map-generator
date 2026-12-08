@@ -103,8 +103,8 @@ L_HE / (4 π a² G M)` is the same law, integrated here over the fluence). The
 efficiency really falls for deep potential wells (their eq. 31, `η = 0.1 (v_esc
 / 15 km/s)^-2`, which their own footnote says is "only suitable in a narrow
 range of parameter space"); the
-model ignores that, since a giant loses next to nothing at `η = 0.1`
-already. `energy_limited_loss_kg` gives `ΔM`; the water loss of the next
+model ignores that: a dense giant loses next to nothing at `η = 0.1`
+already, and a puffy one runs away whatever the efficiency (below). `energy_limited_loss_kg` gives `ΔM`; the water loss of the next
 section reuses it.
 
 The rewrite ports the law to `science::escape::energy_limited_loss`
@@ -125,6 +125,40 @@ that keep one near 1 %, with no threshold under which it counts as gone, and no
 other paper read gives one ([study
 21](https://github.com/cyboooooorg/map-generator/wiki/21-escape-outgassing-audit)).
 The radius is the one before the loss, an upper bound.
+
+**Giants that run away (study 62).** A giant keeps its structure through
+the escape: one the escape brings under 20 M⊕ is still read in the giant
+tables at its kept mass and heavy-element mass, not in the
+mini-Neptune's, which stop at an envelope of 0.20 (issue #1045). A close
+giant puffier than 0.1 g/cm³ loses its whole envelope: "planets puffier
+than ∼ 0.1 g cm−3 experience a runaway mass loss caused by adiabatic
+radius expansion as the gas layer is stripped away" (Thorngren, Lee &
+Lopez 2023, abstract; their Fig. 3: "Runaway mass loss rapidly strips
+low-density planets down to their cores"). The edge holds "Even at a low
+η=0.01" (§ 3.1), so it does not hang on `η`. Kurokawa & Nakamoto 2014
+find the same split: "heavier planets remain as hot Jupiters, while
+smaller planets completely evaporate leaving naked core". The test reads
+the kept mass at the radius before the loss, the escape's own upper
+bound, and is made only when the floor above has not already dropped the
+envelope (`science::escape::runs_away`, `RUNAWAY_DENSITY`). It applies
+from 100 F⊕, the flux at 0.1 AU round the Sun, the farthest of
+Thorngren et al.'s orbits (0.03 to 0.1 AU round stars of 0.8 to
+1.2 M☉, `RUNAWAY_MIN_FLUX`); closer in, where the paper models nothing
+inside 0.03 AU, the test still applies, the paper finding "Short-period,
+low-density planets are particularly susceptible to runaway mass loss"
+(the user's decision of 2026-12-07). Without the bound, a far, young
+giant read at a few hundredths of a g/cm³ would be stripped by a loss of
+a few grams. Owen & Lai 2018 disagree: with lower loss rates, "catastrophic
+run-away mass-loss does not happen for close-in hot Jupiters" (§ 3.1),
+and planets "with X > 1 and a core mass of 10 M⊕" (over 20 M⊕) resist
+photoevaporation; but their lower-mass models "ignore any possible
+additional radius inflation mechanism", which "could increase their
+radii ... making photoevaporation more effective" (§ 2), while Thorngren
+et al. model that inflation. The rule follows Thorngren et al. The single step is a known
+departure: both papers integrate the mass, the radius and the entropy
+together, the radius growing as the mass falls; no source gives the
+error of a single step
+([study 62](https://github.com/cyboooooorg/map-generator/wiki/62-giants-below-the-giant-mass)).
 `planet_model` then derives the interior again from what is left, and
 records `xuv_fluence` and `envelope_lost`, the share of the initial
 envelope lost. Nothing is tuned to the radius valley's position; the
@@ -379,6 +413,30 @@ sums the runaway greenhouse over every light source (#592: the threshold is
 `after_steam` derives the lighter body again. `system::planet::regime::regime`
 reads `science::tectonics::{HEAT_PIPE_ONSET_FLUX, PLATES_MIN_MASS}`. Neither
 recomputes a value to explain it: the cause tree is the computation's.
+
+**Asked temperate archetypes (#1066).** Legacy chose the `ocean-world`
+band, 0.9 to 1.1 F⊕, inside the Sun's runaway edge, 1.107 F⊕. The
+rewrite draws its host's metallicity and age, and `super-earth` takes any
+M, K or G host, so the host's limit can fall inside the band (0.925 F⊕
+for a 3,143 K M dwarf, 1.040 F⊕ for a 1 M☉ star at 5,236 K): drawn past
+it, the asked planet became a runaway. Both bands are now
+`Band::BelowRunaway` (`system::archetype`): their top is cut at
+`runaway_flux` of the host's effective temperature, divided by the mean
+flux factor of the archetype's widest eccentricity (0.05), so that the
+orbit's mean flux stays at or under the limit. `planet::water` makes a
+planet a runaway when `Σ S_i / runaway_flux(Teff_i) > 1` over its
+sources; a flux at the limit gives 1, not a runaway, so the rule never
+fires on the draw. The flux is log-uniform in
+`[low, min(high, cap)]`; a band the cap leaves empty spends every try,
+and the request is refused with `NoRoom`. The cap reads the host alone,
+the planet's only source for now, and the 1 M⊕ limit: a light ocean
+world can still boil below it in its own climate (see *Boiling and the
+steam envelope of the rewrite*), as `ocean-world` seed 13 does (engine
+46: 5.7 m/s², 0.976 of the limit), until the limit depends on the
+planet's mass (#596). The other way, a heavy `super-earth` (2.5 to 6 M⊕)
+needs more flux to run away: Kopparapu et al. (2014, Table 1) put the
+5 M⊕ limit at 1.188 times the Sun's flux against 1.107 at 1 M⊕, so the
+cap sits up to about 7 % below that planet's own limit, pending #596.
 
 **Regime.** A labelled calibration, since the literature disagrees on the
 mass dependence (see [plate tectonics](plate-tectonics.md)):
@@ -646,6 +704,22 @@ rewrite gives a stripped mini-Neptune the volatiles of its whole formed
 composition, the condensed planet it kept, where legacy gave too few:
 it multiplied the shares per kg of the formed planet, envelope included,
 by the mass the escape left, taking the envelope off twice.
+
+An asked archetype may set the factor on a gas's rule in place of its
+scatter, an input of `log10` the factor (legacy's `InputOverrides`,
+#695): `earth-like` sets 1 on CO₂, N₂ and NH₃, the rule itself;
+`ocean-world` 1 on CO₂; `mars-like` 0.4 on CO₂ and 0.3 on N₂, legacy's
+calibration on Mars's 6.36 mbar (NASA Mars Fact Sheet), whose rock rule
+is unchanged. On seeds 1 to 16 that gives Mars a median of 7.7 mbar,
+4.1 to 29 (20.7 drawn), and Earth 0.746 bar of N₂ on every seed (0.79
+measured) and a median of 0.80 bar in all, 0.78 to 1.01 (the most where
+life arose and made its O₂). Legacy's `earth-like` set 0.7 on NH₃, fitted so that its air reached
+Earth's 1.013 bar (US Standard Atmosphere 1976) with an ice ammonia of
+0.01 kg/kg. Their product, 7e-3, is the value `ICE_NH3` now takes on its
+own from the comets (Biver et al. 2022), so the rewrite keeps the rule at
+1; 0.7 on top would lower Earth's N₂ to 0.657 bar. The rewrite keeps
+legacy's ammonia, not its calibrated air: its ice carries no N₂ at 1 au
+(`traps_nitrogen`).
 
 The rewrite's ice is the **surface water** (`planet.water.surface`, see
 [Surface water](#surface-water)): a dry planet's ocean, the surface share
@@ -1167,8 +1241,8 @@ interior, in episodes where the model spreads it evenly. In the
 rewrite's chain (the reference Titan round the Sun at 4.567 Gyr), Titan
 outgasses 14.4 bar of methane, keeps 14.36 bar past the shoreline, and
 the photolysis leaves 2.11 bar of it (the supply overtakes the
-destruction at about 2.06 Gyr); the climate, which condenses it onto
-the ground, comes in 2d-3. Callisto gets 3.4 times Titan's light per
+destruction at about 2.06 Gyr); the climate condenses it onto the
+ground (see **Methane** under the climate below). Callisto gets 3.4 times Titan's light per
 unit area and keeps 0.30 bar past the shoreline: the destruction
 outruns it at every age and it keeps none. `legacy-final`, with
 `Y` = 13.9 and its own history, had Titan outgas 20.6 bar and keep
@@ -1180,6 +1254,32 @@ hydrocarbons on the ground, which the model does not carry. Two
 departures: the outgassing is spread evenly over the age, and the
 larger Lyman α share of an M dwarf's light is not modelled (both
 understate the destruction round red dwarfs, if anything).
+
+**Titan's methane stock** (#692). The 2.11 bar the photolysis leaves
+the reference Titan is about 37 times the methane seen on Titan, both
+as weights (25 times against the air's partial pressure of methane,
+0.083 bar, as #692 first put it). Its
+air holds 0.049 bar by weight (5.65 % by volume of 1.467 bar, Niemann
+et al. 2010), and its lakes and seas over 7e4 km³ of liquid, about a
+metre over the globe, against about 6 m of precipitable methane in the
+air (Birch et al. 2025, arXiv:2502.02556, § III.1, citing Hayes 2016, Annu.
+Rev. Earth Planet. Sci. 44, 57, and Tokano et al. 2006, Nature 442,
+432): the seas add about a sixth, 0.057 bar in all. The rest has no
+measured counterpart: the subsurface reservoirs proposed for Titan's
+resupply (clathrates, liquid in the regolith) are inferred from several
+lines of evidence but not measured, and nothing bounds them; the
+lakes and seas alone cannot have kept the air's methane over the
+Solar System's age, which the photolysis destroys in a few tens of
+millions of years. The stock is kept, not corrected: lowering it would
+mean fitting the comets' `ICE_CH4` or the yield `Y` on Titan against
+their own sources, and the episodic outgassing of Tobie et al. has no
+counterpart in a supply spread evenly over the age. The excess is
+hidden from the climate, which caps the air at its seas' vapour; it
+reaches only the hydrocarbon liquid inventory the chain records
+(`planet.surface.liquid-inventory`), which no world layer reads.
+`titan_keeps_its_methane` checks the stock above the methane seen and
+below the methane given to the photolysis; no reference system of tier
+2 has a Titan on which to pin it.
 
 **How the rewrite computes the photolysis** (`science::photochemistry::methane_left`;
 `system::planet::air`). The step reads the methane kept by the shoreline,
@@ -2108,7 +2208,7 @@ and shoreline are the model's); Mars as a departure, under its measured ⁴⁰Ar
 **In the chain.** `system::planet::air` outgasses the argon at step 1 of the
 air: `radiogenic_argon` of the interior's mantle mass (the mass the heat's
 potassium is in, a dry planet's mantle water included, as the heat takes it),
-the drawn radiogenic abundance (`10^dex`) and the trial's age, times
+the radiogenic abundance, drawn or asked (`10^dex`), and the trial's age, times
 `argon_degassed_share` (a lid for a stagnant or an episodic regime) and
 `released_under_ocean`, weighed by `column_pressure`; the shoreline keeps its
 share as of every gas, and no later step of the air changes it. Its node cites
@@ -5809,6 +5909,9 @@ another paper, from memory) is said where it is used.
 - Berger, Schlieder, Huber and Barclay 2023, arXiv:2302.00009, the
   radius valley's slope with insolation and stellar mass (abstract read).
 - Bertrand et al. 2022, *Icarus* 373, 114764, Triton.
+- Birch, Hayes and Perron 2025, "Titan's Fluvial & Lacustrine
+  Landscapes", arXiv:2502.02556, § III.1, the volume of Titan's lakes
+  and seas against its air's methane (read).
 - Biver et al. 2022, *Comets III*, arXiv:2207.04800, Table 3.
 - Blakley et al. 2024, *Planet. Space Sci.*,
   doi:10.1016/j.pss.2024.105863, arXiv:2403.09917, NH₃'s sublimation
@@ -5986,6 +6089,9 @@ another paper, from memory) is said where it is used.
 - Hayashi 1981, *Prog. Theor. Phys. Suppl.* 70, 35,
   doi:10.1143/PTPS.70.35, eq. 2.3, the thin disc's `T ∝ L^¼` (not
   reached; as Ida & Lin 2005 and Kennedy & Kenyon 2008 quote it).
+- Hayes 2016, *Annu. Rev. Earth Planet. Sci.* 44, 57,
+  doi:10.1146/annurev-earth-060115-012247, Titan's lakes and seas (as
+  Birch, Hayes and Perron 2025 quote it).
 - Henderson-Sellers and Wilson 1983, *Rev. Geophys.* 21, 1743,
   doi:10.1029/RG021i008p01743, surface albedos (abstract read).
 - Hillier et al. 1990, *Science* 250, 419,
@@ -6080,6 +6186,8 @@ another paper, from memory) is said where it is used.
 - Krissansen-Totton, Fortney and Nimmo 2021, *Planet. Sci. J.* 2, 216,
   doi:10.3847/PSJ/ac2580, the argon degassing law of their Appendix A.3
   (read, open access).
+- Kurokawa and Nakamoto 2014, *ApJ* 783, 54, arXiv:1401.2511, runaway
+  escape of close giants with small cores (read).
 - Lacis and Oinas 1991, *J. Geophys. Res.* 96, 9027,
   doi:10.1029/90JD01945, the random overlap of the g-points.
 - Lacis et al. 2010, doi:10.1126/science.1190653.
@@ -6274,6 +6382,9 @@ another paper, from memory) is said where it is used.
 - Ohtani 2021, *Annu. Rev. Earth Planet. Sci.* 49, 253,
   doi:10.1146/annurev-earth-080320-062509, the large and small water
   budgets (abstract, through study 22).
+- Tokano et al. 2006, *Nature* 442, 432, doi:10.1038/nature04948,
+  Titan's precipitable methane (as Birch, Hayes and Perron 2025 quote
+  it).
 - Öberg, Murray-Clay and Bergin 2011, *ApJL* 743, L16, arXiv:1110.5567,
   the disc temperature profile and its snowlines, eq. 1 and Table 1
   (read).
@@ -6284,6 +6395,9 @@ another paper, from memory) is said where it is used.
   2010 quote it).
 - Owen and Schlichting 2024, *MNRAS*, arXiv:2308.00020, photoevaporation
   against core-powered loss (§ 1 to 4 read).
+- Owen and Lai 2018, *MNRAS*, doi:10.1093/mnras/sty1760,
+  arXiv:1807.00012, no runaway for close giants at their lower loss
+  rates, without radius inflation in their lower-mass models (read).
 - Owen and Wu 2016, *ApJ* 817, 107, doi:10.3847/0004-637X/817/2/107,
   arXiv:1506.02049, the boil-off (read).
 - Owen and Wu 2017, doi:10.3847/1538-4357/aa890a, eq. 19.
@@ -6405,6 +6519,9 @@ another paper, from memory) is said where it is used.
 - Tegler et al. 2019, arXiv:1905.13250, nitrogen's alpha-beta
   transition as Scott 1976 gives it (read).
 - Thomas et al. 2004, *Jupiter*, ch. 23, Io's plasma loss.
+- Thorngren, Lee and Lopez 2023, "Removal of Hot Saturns in Mass-Radius
+  Plane by Runaway Mass Loss", arXiv:2211.11770v2, the 0.1 g/cm³ edge of
+  the runaway and its orbits (read).
 - Tikoo et al. 2017, the lunar dynamo.
 - Tobie, Gautier and Hersant 2012, *ApJ* 752, 125,
   doi:10.1088/0004-637X/752/2/125.
@@ -6437,6 +6554,8 @@ another paper, from memory) is said where it is used.
 - Tyler et al. 1989, *Science* 246, 1466,
   doi:10.1126/science.246.4936.1466, Voyager 2's radio occultation of
   Triton: 1.6 ± 0.3 Pa and 38 K (abstract read).
+- U.S. Standard Atmosphere 1976 (NOAA, NASA and USAF), sea-level
+  pressure 1013.25 hPa: the target of legacy `earth-like`'s NH₃ factor.
 - Van Eylen et al. 2018, *MNRAS*, doi:10.1093/mnras/sty1783,
   arXiv:1710.05398, the valley's slope with period (abstract and
   conclusions read).
