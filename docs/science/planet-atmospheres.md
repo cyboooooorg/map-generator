@@ -89,23 +89,85 @@ star before the ZAMS are not modelled; the orbit is taken as it is today.
 `planet::escape` removes the hydrogen and helium a planet loses to the
 star's XUV light. It is the energy-limited escape of Owen & Wu 2017
 (doi:10.3847/1538-4357/aa890a, eq. 19, after Lecavelier des Etangs 2007
-and Erkaev et al. 2007), integrated over the age:
+and Erkaev et al. 2007), integrated over the age, with the Roche-lobe
+factor `K` of Erkaev et al. 2007 (since engine 53, below):
 
 ```text
-ΔM = η π R³ F / (G M)
+ΔM = η π R³ F / (G M K)
 ```
 
 with `F` the XUV fluence in J/m² (the relative `xuv_fluence` times
 `EARTH_XUV_FLUENCE_J_M2`), `R` the planet's radius with its envelope, `M`
 its mass and `η = 0.1`, the constant efficiency Owen & Wu adopt ("of
 order 0.1 for low-mass planets", section 2.2, read; the paper's `Ṁ = η π R³
-L_HE / (4 π a² G M)` is the same law, integrated here over the fluence). The
+L_HE / (4 π a² G M)` is the same law, integrated here over the fluence).
+The efficiency is defined "as if the high-energy photons are
+intersected by a cross-section πR_p²" (Owen & Wu 2017, footnote 6),
+the convention of every energy-limited rate read in [study
+69](https://github.com/cyboooooorg/map-generator/wiki/69-escape-of-giants-and-naked-cores)
+(§ 1.1) but Owen & Schlichting 2024's, whose rate carries a factor 1/4:
+the law has no 1/4 and is not 4 times too strong (#702). The
 efficiency really falls for deep potential wells (their eq. 31, `η = 0.1 (v_esc
 / 15 km/s)^-2`, which their own footnote says is "only suitable in a narrow
 range of parameter space"); the
 model ignores that: a dense giant loses next to nothing at `η = 0.1`
 already, and a puffy one runs away whatever the efficiency (below). `energy_limited_loss_kg` gives `ΔM`; the water loss of the next
 section reuses it.
+
+**Roche-lobe factor (study 69, engine 53).** The gas only has to be
+lifted to the planet's Roche lobe, beyond which it is no longer bound to
+the planet, not to infinity: Erkaev et al. 2007 (A&A 472, 329,
+arXiv:astro-ph/0612729, read) divide the energy-limited rate by the
+share `K` of the binding energy `G M / R` left between the surface and
+the lobe (their eq. 13), with
+
+```text
+K = (ξ − 1)² (2ξ + 1) / (2ξ³) = 1 − 3/(2ξ) + 1/(2ξ³)      (eq. 11)
+ξ = r_Rl / R,   r_Rl ≈ a (M / 3 M⋆)^(1/3)                   (eq. 5)
+```
+
+`a` the semi-major axis and `M⋆` the star's mass. Owen & Jackson 2012
+(eq. 1), Salz et al. 2016 (eq. 2) and later rates use the same `K`. It
+is valid for `a ≫ r_Rl > R` and `M⋆ ≫ M` (Erkaev § 2, eq. 7), so for
+`ξ > 1`; `K` tends to 1 far from the star. Its effect (study 69, § 1.2,
+round 1 M☉): `K` is 0.6 to 0.8 at 0.03 to 0.05 AU for Neptunes and
+giants, so the loss there rises by 1.2 to 2 times; at 0.5 AU a 5 M⊕
+mini-Neptune's loss rises by 1.6 % (`ξ` = 93, `K` = 0.984). The law is
+`science::escape::{roche_lobe_ratio, roche_factor}`; the system engine
+records `K` as `planet.envelope.roche-factor` (and, for the steam of the
+next section, `planet.water.roche-factor`), from the radius and mass the
+loss is taken at, the semi-major axis and the host star's mass.
+
+With several stars, the lobe is taken round the host star alone, the
+primary, whose mass sets the orbit's period: Erkaev's lobe is that of a
+planet and one star (§ 2), and the system draw lights a planet by its
+host alone for now; no rate read sums the masses of several stars.
+
+A planet filling its Roche lobe (`ξ ≤ 1`) is outside eq. 11's domain.
+Erkaev et al. say what holds there: "at the Roche lobe and above it a
+planetary atmosphere is not bound to its planet by gravitational forces
+and can freely escape" (§ 1), and their potential difference (eq. 8)
+falls to zero at `ξ = 1`. The model reads `K = 0` there: under any XUV
+light the loss is unbounded, capped by the envelope (or the steam), so
+the planet loses it all. Under no XUV light it loses nothing: the
+overflow itself is not modelled (study 69, § 1.4: Kurokawa & Nakamoto
+2014 follow it after runaway escape; Owen & Lai 2018 find it does not
+happen for hot Jupiters at realistic rates). The placement keeps the
+kept body out of that case: its Roche floor (12.6 h `(ρ / 1 g cm⁻³)^-½`,
+Rappaport et al. 2013) puts a body's `ξ` at 1.69 or more whatever its
+density, twice that axis for a hot Jupiter. The radius before the loss
+can be larger than the kept body's, so a trial the escape strips may
+read `ξ ≤ 1`.
+
+Limitations: the orbit is taken as circular at its semi-major axis (the
+paper's `d`); the factor applies at the radius before the loss, like the
+rest of the law; the table of Erkaev et al. (Table 1) is not used as a
+check of `K` beyond OGLE-TR-111b (5.8 planetary radii, 0.74): its `K` of
+HD 209458 b, 0.47, is not eq. 11 at its own ratio 3.9 (0.62, as the
+exact Roche potential of their eq. 1 gives), nor are those of
+OGLE-TR-56b, OGLE-TR-132b and OGLE-TR-10. The tests check eq. 11 at
+whole ratios, the ratios of OGLE-TR-111b and HD 209458 b and the factor
+of OGLE-TR-111b.
 
 The rewrite ports the law to `science::escape::energy_limited_loss`
 (typed radius, mass and fluence in J/m², uncapped), with `EFFICIENCY`,
@@ -413,7 +475,8 @@ The rewrite splits this section in two. `system::planet::water::water`
 sums the runaway greenhouse over every light source (#592: the threshold is
 `science::habitable::runaway_flux` at each star's effective temperature,
 `OCEAN_MASS` the ocean's unit), takes the steam's loss from
-`science::escape::energy_limited_loss` and records the water kept;
+`science::escape::energy_limited_loss`, with the Roche-lobe factor of
+the envelope escape (engine 53), and records the water kept;
 `after_steam` derives the lighter body again. `system::planet::regime::regime`
 reads `science::tectonics::{HEAT_PIPE_ONSET_FLUX, PLATES_MIN_MASS}`. Neither
 recomputes a value to explain it: the cause tree is the computation's.
@@ -6009,7 +6072,10 @@ another paper, from memory) is said where it is used.
   doi:10.1021/je60033a014, the Antoine fit of liquid nitrogen's vapour
   pressure, 63.14 to 126 K, through the NIST Chemistry WebBook; replaced
   by Span et al. 2000, quoted for the comparison.
-- Erkaev et al. 2007, energy-limited escape.
+- Erkaev, Lammer, Kulikov, Langmayr, Selsis, Jaritz and Biernat 2007,
+  *A&A* 472, 329, arXiv:astro-ph/0612729, "Roche lobe effects on the
+  atmospheric loss of 'Hot Jupiters'", eqs. 5, 8, 11, 13 and Table 1
+  (read).
 - Erkaev, Scherf, Thaller, Lammer, Mezentsev, Ivanov and Mandt 2020,
   *MNRAS*, arXiv:2010.12342, Titan's N₂ escape and Glein 2015's mass
   balance (read).
@@ -6408,7 +6474,9 @@ another paper, from memory) is said where it is used.
   rates, without radius inflation in their lower-mass models (read).
 - Owen and Wu 2016, *ApJ* 817, 107, doi:10.3847/0004-637X/817/2/107,
   arXiv:1506.02049, the boil-off (read).
-- Owen and Wu 2017, doi:10.3847/1538-4357/aa890a, eq. 19.
+- Owen and Jackson 2012, *MNRAS* 425, 2931, arXiv:1206.2367, eq. 1
+  (read through study 69).
+- Owen and Wu 2017, doi:10.3847/1538-4357/aa890a, eq. 19 and footnote 6.
 - Ozima and Podosek 2002, *Noble Gas Geochemistry*, the air's 1.6e18
   mol of ⁴⁰Ar (as Marty 2012, p. 15, quotes it).
 - Payne 1972, *J. Atmos. Sci.* 29, 959,
@@ -6439,6 +6507,8 @@ another paper, from memory) is said where it is used.
   doi:10.1029/2012GL051440, methane's lifetime, 9.1 ± 0.9 years
   (read).
 - Quirico et al. 1999, *Icarus* 139, 159, Triton's CO₂ ice.
+- Rappaport et al. 2013, *ApJL* 773, L15, the Roche period `12.6 h (ρ /
+  1 g cm⁻³)^-½` (through `science::orbit`).
 - Ribas et al. 2005, *ApJ* 622, 680, doi:10.1086/427977, Table 5.
 - Robinson and Catling 2012, *ApJ* 757, 104, section 4.3.
 - Robinson and Catling 2014, doi:10.1038/ngeo2020, the
@@ -6454,6 +6524,9 @@ another paper, from memory) is said where it is used.
 - Rubin, Altwegg, Balsiger, Bar-Nun et al. 2018, *Sci. Adv.* 4,
   eaar6297, doi:10.1126/sciadv.aar6297, the noble gases of comet 67P,
   Table 2 (read in PMC6031375).
+- Salz, Schneider, Czesla and Schmitt 2016, *A&A* 585, L2,
+  arXiv:1511.09348, "Energy-limited escape revised", eq. 2 (read through
+  study 69).
 - Sasaki and Tajika 1995, AIP Conf. Proc., doi:10.1063/1.48741, the
   long-term degassing of Venus and Mars from their ⁴⁰Ar (abstract read).
 - Schaefer and Fegley 2009, *ApJ* 703, L113,

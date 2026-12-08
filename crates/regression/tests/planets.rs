@@ -495,20 +495,28 @@ fn plants_only_with_modern_life() {
 /// 30 M⊕ is an ice giant, not a gas giant, so reference 5's 28.5 M⊕ and
 /// reference 7's 25.1 M⊕ giants are ice giants of 3.9 and 4.2 R⊕ instead
 /// of 9.3 and 8.3, and reference 8's planet c a hot Neptune of 22.6 M⊕
-/// instead of a lava world; decided 2026-12-08).
+/// instead of a lava world; decided 2026-12-08). Re-pinned for system
+/// engine 53 (#497, Wiki study 69: the escape is divided by Erkaev et
+/// al. 2007's Roche-lobe factor, decided 2026-12-08): the hot Jupiters
+/// of references 2 and 4 and the planets of reference 8 lose more
+/// envelope, their radii and so their spins move (reference 8's b from
+/// 2.151 to 2.132 R⊕, envelope 0.54 % to 0.50 %); reference 4 now keeps
+/// another try for its hot Jupiter (842 M⊕ at 0.047 AU instead of
+/// 1852 M⊕ at 0.053 AU); reference 5's ice giant moves in the fifth
+/// digit of its envelope.
 /// Pinned from a local macOS run: CI runs on Linux only on pull
 /// requests. macOS and Linux gave the same values for the stand-in
 /// digests (PR #629); if their libm differs by an ulp and flips a
 /// threshold of the draw, split this table per `target_os`.
 const EXPECTED: [u64; 8] = [
     12195463808692147773,
-    687600382345501732,
+    15679151542815715145,
     18138787488980420263,
-    2767247942530894283,
-    9750302322190892345,
+    8508737567170494162,
+    6575652424322137228,
     6233997479138571296,
     3095473274314446006,
-    2456030520425865763,
+    8285789922761718042,
 ];
 
 /// The digests of the reference systems match the table. A change means

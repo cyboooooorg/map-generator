@@ -1,5 +1,6 @@
 use super::*;
 use crate::constants::{EARTH_MASS, EARTH_MEAN_RADIUS, GRAVITATIONAL_CONSTANT};
+use crate::units::{AstronomicalUnit, SolarMass};
 use crate::xuv::EARTH_XUV_FLUENCE;
 
 /// Source: Earth's escape velocity, 11.186 km/s, NASA NSSDCA Earth Fact
@@ -25,9 +26,15 @@ fn relative(value: f64, expected: f64) -> f64 {
     (value / expected - 1.0).abs()
 }
 
+/// Definition: Roche-lobe factor of a planet far from its star, `K = 1`:
+/// the energy-limited loss of Owen & Wu 2017 as they write it.
+fn far() -> Fraction {
+    Fraction::new(1.0).expect("one is a fraction")
+}
+
 #[test]
 fn the_loss_is_owen_and_wus_energy_limit() {
-    let loss = energy_limited_loss(EARTH_MEAN_RADIUS, EARTH_MASS, EARTH_XUV_FLUENCE);
+    let loss = energy_limited_loss(EARTH_MEAN_RADIUS, EARTH_MASS, EARTH_XUV_FLUENCE, far());
     // Owen & Wu 2017, eq. 19 integrated over the fluence, eta = 0.1.
     let by_hand = 0.1 * std::f64::consts::PI * EARTH_MEAN_RADIUS.0.powi(3) * EARTH_XUV_FLUENCE.0
         / (GRAVITATIONAL_CONSTANT * EARTH_MASS.0);
@@ -39,9 +46,10 @@ fn the_loss_is_owen_and_wus_energy_limit() {
 
 #[test]
 fn the_loss_scales_as_r_cubed_over_m() {
-    let base = energy_limited_loss(EARTH_MEAN_RADIUS, EARTH_MASS, EARTH_XUV_FLUENCE).0;
-    let wider = energy_limited_loss(EARTH_MEAN_RADIUS * 2.0, EARTH_MASS, EARTH_XUV_FLUENCE).0;
-    let heavier = energy_limited_loss(EARTH_MEAN_RADIUS, EARTH_MASS * 4.0, EARTH_XUV_FLUENCE).0;
+    let at = |r: Metre, m: Kilogram| energy_limited_loss(r, m, EARTH_XUV_FLUENCE, far()).0;
+    let base = at(EARTH_MEAN_RADIUS, EARTH_MASS);
+    let wider = at(EARTH_MEAN_RADIUS * 2.0, EARTH_MASS);
+    let heavier = at(EARTH_MEAN_RADIUS, EARTH_MASS * 4.0);
     assert!(
         relative(wider, base * 8.0) < ROUND_OFF,
         "{wider} against {base}"
@@ -52,11 +60,126 @@ fn the_loss_scales_as_r_cubed_over_m() {
     );
 }
 
+/// Erkaev et al. 2007, eq. 13: the energy-limited rate is divided by
+/// `K`, so a planet whose Roche lobe halves its binding energy loses
+/// twice as much (Salz et al. 2016, eq. 2; Owen & Jackson 2012, eq. 1).
+#[test]
+fn the_roche_factor_divides_the_loss() {
+    let half = Fraction::new(0.5).expect("a half is a fraction");
+    let base = energy_limited_loss(EARTH_MEAN_RADIUS, EARTH_MASS, EARTH_XUV_FLUENCE, far()).0;
+    let close = energy_limited_loss(EARTH_MEAN_RADIUS, EARTH_MASS, EARTH_XUV_FLUENCE, half).0;
+    assert!(
+        relative(close, base * 2.0) < ROUND_OFF,
+        "{close} against {base}"
+    );
+}
+
+/// Erkaev et al. 2007, eq. 11, `K = (ξ − 1)² (2ξ + 1) / (2ξ³)`, at
+/// whole ratios where it is a fraction worked by hand: 5/16 at 2, 14/27
+/// at 3, 81/128 at 4; and its expanded form `1 − 3/(2ξ) + 1/(2ξ³)`
+/// (Salz et al. 2016, eq. 2) at 3.9, HD 209458 b's ratio in Erkaev's
+/// Table 1.
+#[test]
+fn the_roche_factor_is_erkaevs_eq_11() {
+    for (ratio, expected) in [
+        (2.0, 5.0 / 16.0),
+        (3.0, 14.0 / 27.0),
+        (4.0, 81.0 / 128.0),
+        (3.9, 1.0 - 3.0 / 7.8 + 1.0 / (2.0 * 3.9_f64.powi(3))),
+    ] {
+        let k = roche_factor(ratio).get();
+        assert!(
+            relative(k, expected) < ROUND_OFF,
+            "{ratio}: {k} against {expected}"
+        );
+    }
+}
+
+/// Far from its star the Roche lobe binds nothing more than the planet
+/// alone: `K → 1` as `ξ → ∞` (eq. 11), `1 − 3/(2ξ)` to first order.
+#[test]
+fn far_out_the_roche_factor_is_one() {
+    let k = roche_factor(1.0e4).get();
+    assert!(relative(k, 1.0 - 1.5e-4) < 1e-9, "{k}");
+}
+
+/// Erkaev et al. 2007, § 1: "at the Roche lobe and above it a planetary
+/// atmosphere is not bound to its planet by gravitational forces and can
+/// freely escape"; eq. 8's potential difference vanishes at `ξ = 1`. A
+/// planet filling its lobe has no binding energy left: `K = 0`, and the
+/// energy-limited loss is unbounded for any XUV light (the caller caps
+/// it at what the planet holds); without XUV light it loses nothing.
+#[test]
+fn a_planet_filling_its_roche_lobe_is_unbound() {
+    for ratio in [1.0, 0.7, 0.1] {
+        let k = roche_factor(ratio);
+        assert_eq!(k.get(), 0.0, "{ratio}");
+        let loss = energy_limited_loss(EARTH_MEAN_RADIUS, EARTH_MASS, EARTH_XUV_FLUENCE, k);
+        assert_eq!(loss.0, f64::INFINITY, "{ratio}");
+        let dark = energy_limited_loss(EARTH_MEAN_RADIUS, EARTH_MASS, JoulePerSquareMetre(0.0), k);
+        assert_eq!(dark.0, 0.0, "{ratio}");
+    }
+}
+
+/// Source: Jupiter's equatorial radius at 1 bar, 71 492 km, IAU 2015
+/// Resolution B3 (nominal `R_J^e`); Erkaev et al. 2007 give radii in
+/// `r_Jup`.
+const JUPITER_RADIUS: Metre = Metre(7.149_2e7);
+
+/// Source: Erkaev et al. 2007 (A&A 472, 329, arXiv:astro-ph/0612729),
+/// Table 1, OGLE-TR-111b: `M⋆ = 0.82 M☉`, `M_pl = 0.53 M_Jup`, `r_pl =
+/// 1.00 r_Jup`, `d = 0.047 AU`, giving `r_Rl = 5.8 r_pl` and `K = 0.74`;
+/// HD 209458b: 1.05 M☉, 0.69 M_Jup, 1.43 r_Jup, 0.045 AU, `r_Rl = 3.9
+/// r_pl`. Each row: star, planet mass, radius, distance, ratio.
+const TABLE_1: [(f64, f64, f64, f64, f64); 2] = [
+    (0.82, 0.53, 1.00, 0.047, 5.8),
+    (1.05, 0.69, 1.43, 0.045, 3.9),
+];
+
+/// Definition: half the last printed digit of Erkaev et al. 2007's Table
+/// 1, whose ratios have one decimal and factors two.
+const TABLE_1_RATIO_ROUNDING: f64 = 0.05;
+
+/// Definition: half the last printed digit of the factors of Erkaev et
+/// al. 2007's Table 1.
+const TABLE_1_FACTOR_ROUNDING: f64 = 0.005;
+
+/// Erkaev et al. 2007, eq. 5 and Table 1: `r_Rl ≈ d (M_pl / 3 M⋆)^(1/3)`
+/// in planetary radii, and OGLE-TR-111b's `K = 0.74`. (The table's `K` of
+/// HD 209458b, 0.47, is not eq. 11 at its own ratio 3.9, which gives
+/// 0.62, as does the exact Roche potential of eq. 1: only the ratio is
+/// checked there.)
+#[test]
+fn erkaevs_table_1_ratios_and_factor() {
+    let jupiter = Kilogram(crate::constants::JUPITER_MASS_PARAMETER / GRAVITATIONAL_CONSTANT);
+    for (star, planet, radius, distance, ratio) in TABLE_1 {
+        let xi = roche_lobe_ratio(
+            Metre::from(AstronomicalUnit(distance)),
+            jupiter * planet,
+            Kilogram::from(SolarMass(star)),
+            JUPITER_RADIUS * radius,
+        );
+        assert!(
+            (xi - ratio).abs() < TABLE_1_RATIO_ROUNDING,
+            "{xi} against {ratio}"
+        );
+    }
+    let (star, planet, radius, distance, _) = TABLE_1[0];
+    let xi = roche_lobe_ratio(
+        Metre::from(AstronomicalUnit(distance)),
+        jupiter * planet,
+        Kilogram::from(SolarMass(star)),
+        JUPITER_RADIUS * radius,
+    );
+    let k = roche_factor(xi).get();
+    assert!((k - 0.74).abs() < TABLE_1_FACTOR_ROUNDING, "{k}");
+}
+
 #[test]
 fn no_fluence_no_loss() {
     let none = JoulePerSquareMetre(0.0);
     assert_eq!(
-        energy_limited_loss(EARTH_MEAN_RADIUS, EARTH_MASS, none),
+        energy_limited_loss(EARTH_MEAN_RADIUS, EARTH_MASS, none, far()),
         Kilogram(0.0)
     );
     for v in VELOCITIES {

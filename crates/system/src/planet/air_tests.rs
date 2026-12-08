@@ -591,7 +591,8 @@ fn a_hot_water_world_holds_its_air_with_its_whole_mass() {
         Code::of(codes::WATER_STEAM_LOST)
     );
     let water = WATER_WORLD_FRACTION * Kilogram::from(*p.trial.mass.value()).0;
-    let steam = (WATER_PER_HYDROGEN * energy_limited_loss(radius, whole, fluence).0).min(water);
+    let (k, _) = super::escape::roche(&p.trial, radius, whole);
+    let steam = (WATER_PER_HYDROGEN * energy_limited_loss(radius, whole, fluence, k).0).min(water);
     let value = number(&p.trace, lost);
     assert!((value / steam - 1.0).abs() < ROUNDING, "{value} {steam}");
     let from = derived_from(&p.trace, lost);

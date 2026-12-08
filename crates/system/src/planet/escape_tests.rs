@@ -151,6 +151,64 @@ fn a_temperate_mini_neptune_keeps_half() {
     assert!(kept >= 0.5, "{kept}");
 }
 
+/// The loss of a mini-Neptune that keeps part of its envelope is Owen &
+/// Wu 2017's eq. 19 divided by Erkaev et al. 2007's eq. 11, `K = (ξ −
+/// 1)² (2ξ + 1) / (2ξ³)` at `ξ = a (M / 3 M⋆)^(1/3) / R` (their eq. 5),
+/// worked here from the trial; `K` is recorded and derives from the
+/// semi-major axis and the host star's mass.
+#[test]
+fn the_loss_is_divided_by_the_roche_factor() {
+    use science::constants::GRAVITATIONAL_CONSTANT;
+    use science::escape::EFFICIENCY;
+    use science::units::{JoulePerSquareMetre, Metre};
+    let mut trace = Trace::new();
+    let (mass, envelope) = MINI_NEPTUNE;
+    let (t, drawn, body) = formed(&mut trace, mass, TEMPERATE_AU, envelope);
+    let radius = Metre::from(*body.bulk().radius.value()).0;
+    let left = escaped(&t, &drawn, body, &mut trace).unwrap();
+    let lost = left.lost.expect("an envelope was lost");
+    let m = Kilogram::from(*t.mass.value()).0;
+    let a = Metre::from(*t.orbit.semi_major_axis.value()).0;
+    let host = Kilogram::from(*t.sources.primary().mass.value()).0;
+    let xi = a * (m / (3.0 * host)).cbrt() / radius;
+    let k = (xi - 1.0).powi(2) * (2.0 * xi + 1.0) / (2.0 * xi.powi(3));
+    let JoulePerSquareMetre(fluence) = *t.sources.primary().xuv.fluence.value();
+    let by_hand = EFFICIENCY * std::f64::consts::PI * radius.powi(3) * fluence
+        / (GRAVITATIONAL_CONSTANT * m * k);
+    assert!(by_hand < envelope * m, "the envelope caps {by_hand}");
+    assert!(
+        (lost.value().0 / by_hand - 1.0).abs() < ROUNDING,
+        "{:?} against {by_hand}",
+        lost.value()
+    );
+    let factor = derived_from(&trace, lost.node())
+        .into_iter()
+        .find(|&n| trace.node(n).unwrap().code == Code::of(codes::ENVELOPE_ROCHE_FACTOR))
+        .expect("the loss derives from the Roche factor");
+    let from = derived_from(&trace, factor);
+    assert!(from.contains(&t.orbit.semi_major_axis.node()));
+    assert!(from.contains(&t.sources.primary().mass.node()));
+}
+
+/// Erkaev et al. 2007, § 1: above its Roche lobe a planet's gas "is not
+/// bound to its planet by gravitational forces and can freely escape". A
+/// mini-Neptune at 0.005 au round a Sun fills its lobe (`ξ < 1`) and
+/// loses its whole envelope under a millionth of Earth's XUV fluence,
+/// which far out would take next to nothing.
+#[test]
+fn a_planet_filling_its_roche_lobe_loses_its_envelope() {
+    let mut trace = Trace::new();
+    let (mass, envelope) = MINI_NEPTUNE;
+    let faint = 1.0e-6 * science::xuv::EARTH_XUV_FLUENCE.0;
+    for (au, stripped) in [(0.005, true), (TEMPERATE_AU, false)] {
+        let (t, drawn, body) = formed(&mut trace, mass, au, envelope);
+        let t = with_fluence(&mut trace, &t, faint);
+        let left = escaped(&t, &drawn, body, &mut trace).unwrap();
+        let fraction = left.drawn.envelope_fraction.value().get();
+        assert_eq!(fraction == 0.0, stripped, "{au} au: {fraction}");
+    }
+}
+
 #[test]
 fn a_rocky_planet_is_untouched() {
     let mut trace = Trace::new();

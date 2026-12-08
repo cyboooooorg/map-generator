@@ -29,6 +29,14 @@
 //! position. The near-ultraviolet escape of hot stars' planets (#701) is
 //! not modelled.
 //!
+//! **Roche-lobe factor** (Erkaev et al. 2007, A&A 472, 329,
+//! arXiv:astro-ph/0612729, eq. 11): the gas only has to be lifted to the
+//! planet's Roche lobe, not to infinity, which divides the loss by `K`
+//! ([`roche_factor`], [`roche_lobe_ratio`]), as every energy-limited rate
+//! after Owen & Wu's does (Owen & Jackson 2012, eq. 1; Salz et al. 2016,
+//! eq. 2), study
+//! [69](https://github.com/cyboooooorg/map-generator/wiki/69-escape-of-giants-and-naked-cores).
+//!
 //! **Runaway of puffy giants** (Thorngren, Lee & Lopez 2023,
 //! arXiv:2211.11770v2): a close giant puffier than about 0.1 g/cm³ grows
 //! as it loses gas, and the loss runs away until only its core is left
@@ -63,6 +71,11 @@ use crate::xuv::EARTH_XUV_FLUENCE;
 /// section 4.5, eq. 31, `η = 0.1 (v_esc / 15 km/s)^-2`), which their own
 /// footnote says is "suitable in a narrow range of parameter space": the
 /// constant is kept, and a giant loses next to nothing with it already.
+/// Its convention is the paper's footnote 6: `η` is "defined as if the
+/// high-energy photons are intersected by a cross-section πR_p²", with no
+/// factor 1/4 for the surface over which the gas leaves (#702; study
+/// [69](https://github.com/cyboooooorg/map-generator/wiki/69-escape-of-giants-and-naked-cores),
+/// § 1.1).
 pub const EFFICIENCY: f64 = 0.1;
 
 /// Calibration: share of a planet's mass under which its hydrogen-helium
@@ -171,19 +184,64 @@ pub const SHORELINE_STEEPNESS: f64 = 6.0;
 pub const UNMAGNETISED_ESCAPE: f64 = 2.0;
 
 /// Mass a body of `radius` and `mass` can lose to the XUV energy per
-/// unit area `fluence` it received: `η π R³ F / (G M)` (Owen & Wu 2017,
-/// eq. 19, integrated over the age), with `η` [`EFFICIENCY`]. It is not
-/// capped by what the body holds; the caller caps it. Takes finite
-/// inputs and a positive mass.
+/// unit area `fluence` it received: `η π R³ F / (G M K)` (Owen & Wu 2017,
+/// eq. 19, integrated over the age, with the Roche-lobe factor `K`,
+/// `roche`, of Erkaev et al. 2007, eq. 13; [`roche_factor`]), with `η`
+/// [`EFFICIENCY`]. It is not capped by what the body holds; the caller
+/// caps it. A body filling its Roche lobe (`K = 0`) is unbound: under any
+/// XUV light its loss is infinite, the whole reservoir once capped; under
+/// none it loses nothing (the overflow without XUV light is not
+/// modelled). Takes finite inputs and a positive mass.
 pub fn energy_limited_loss(
     radius: Metre,
     mass: Kilogram,
     fluence: JoulePerSquareMetre,
+    roche: Fraction,
 ) -> Kilogram {
-    Kilogram(
-        EFFICIENCY * std::f64::consts::PI * radius.0.powi(3) * fluence.0
-            / (GRAVITATIONAL_CONSTANT * mass.0),
-    )
+    let unbound = EFFICIENCY * std::f64::consts::PI * radius.0.powi(3) * fluence.0
+        / (GRAVITATIONAL_CONSTANT * mass.0);
+    if unbound == 0.0 {
+        return Kilogram(0.0);
+    }
+    Kilogram(unbound / roche.get())
+}
+
+/// The distance from a planet's centre to its Roche lobe in planetary
+/// radii, `ξ = r_Rl / R = a (M / 3 M⋆)^(1/3) / R` (Erkaev et al. 2007,
+/// A&A 472, 329, arXiv:astro-ph/0612729, eq. 5, the Hill radius), for a
+/// planet of `mass` and `radius` at `semi_major_axis` from a star of
+/// `host` mass. Takes finite inputs and positive masses and radius.
+pub fn roche_lobe_ratio(
+    semi_major_axis: Metre,
+    mass: Kilogram,
+    host: Kilogram,
+    radius: Metre,
+) -> f64 {
+    semi_major_axis.0 * (mass.0 / (3.0 * host.0)).cbrt() / radius.0
+}
+
+/// The Roche-lobe factor `K` of a planet whose Roche lobe lies `ratio`
+/// planetary radii from its centre ([`roche_lobe_ratio`]): the share of
+/// its gravitational binding energy `G M / R` left between its surface
+/// and its Roche lobe (Erkaev et al. 2007, eq. 11):
+///
+/// ```text
+/// K = (ξ − 1)² (2ξ + 1) / (2ξ³) = 1 − 3/(2ξ) + 1/(2ξ³)
+/// ```
+///
+/// Valid for `a ≫ r_Rl > R` and `M⋆ ≫ M` (Erkaev § 2, eq. 7), so for
+/// `ξ > 1`; it tends to 1 far from the star. At `ξ ≤ 1` the planet fills
+/// its lobe, where the gas "is not bound to its planet by gravitational
+/// forces and can freely escape" (Erkaev § 1) and eq. 8's potential
+/// difference has fallen to zero: `K = 0` there, eq. 11 being read only
+/// on its domain.
+pub fn roche_factor(ratio: f64) -> Fraction {
+    let k = if ratio <= 1.0 {
+        0.0
+    } else {
+        (ratio - 1.0).powi(2) * (2.0 * ratio + 1.0) / (2.0 * ratio.powi(3))
+    };
+    Fraction::new(k).expect("K is in 0 to 1 for a finite ratio")
 }
 
 /// Escape velocity at the surface of a body of `mass` and `radius`:
