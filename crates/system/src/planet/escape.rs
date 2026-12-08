@@ -1,7 +1,8 @@
 //! What a planet's hydrogen-helium envelope loses to its stars' X-ray and
 //! extreme-ultraviolet (XUV) light over its age, and the body that is
 //! left: the energy-limited escape of Owen & Wu 2017 (eq. 19,
-//! [`energy_limited_loss`]) on the body the boil-off left
+//! [`energy_limited_loss`]) with the Roche-lobe factor of Erkaev et al.
+//! 2007 ([`roche`]) on the body the boil-off left
 //! ([`super::boil_off`]), capped by the envelope. Ported from
 //! `legacy-final:crates/mapgen/src/planet/escape.rs`
 //! (`envelope_after_escape`).
@@ -15,7 +16,9 @@ use super::draws::Drawn;
 use super::enveloped::Body;
 use super::interior::{InteriorError, interior};
 use crate::Trial;
-use science::escape::{MIN_ENVELOPE, energy_limited_loss, runs_away};
+use science::escape::{
+    MIN_ENVELOPE, energy_limited_loss, roche_factor, roche_lobe_ratio, runs_away,
+};
 use science::units::{EarthMass, Fraction, Kilogram, Metre};
 use timeline::{Code, NodeId, Trace, Traced};
 
@@ -38,11 +41,33 @@ pub(crate) struct Escaped {
     pub lost: Option<Traced<Kilogram>>,
 }
 
+/// The Roche-lobe factor `K` ([`roche_factor`], Erkaev et al. 2007,
+/// eq. 11) of a body of `radius` and `mass` on the orbit of `trial`, at
+/// its semi-major axis round its host star (the primary of its sources,
+/// the star whose mass sets its period), and the two nodes it derives from
+/// besides the radius and the mass: the semi-major axis and the host's
+/// mass. The other stars are left out: Erkaev's lobe is that of a planet
+/// and one star (§ 2), and the system draw lights a planet by its host
+/// alone. One code path for the escape and the steam
+/// ([`super::water`]).
+pub(crate) fn roche(trial: &Trial, radius: Metre, mass: Kilogram) -> (Fraction, [NodeId; 2]) {
+    let (a, host) = (&trial.orbit.semi_major_axis, &trial.sources.primary().mass);
+    let ratio = roche_lobe_ratio(
+        Metre::from(*a.value()),
+        mass,
+        Kilogram::from(*host.value()),
+        radius,
+    );
+    (roche_factor(ratio), [a.node(), host.node()])
+}
+
 /// The planet `trial` of composition `drawn` and `body` (the body the
 /// boil-off left, [`super::boil_off::boiled_off`]) once its envelope
 /// `f M` has lost [`energy_limited_loss`] at the body's radius and the
-/// trial's mass, under the XUV fluence of all its stars, capped to
-/// `[0, f M]`:
+/// trial's mass, under the XUV fluence of all its stars, divided by the
+/// body's Roche-lobe factor ([`roche`], `planet.envelope.roche-factor`,
+/// recorded with the loss), capped to `[0, f M]` (all of it for a body
+/// filling its Roche lobe):
 ///
 /// - the kept mass is `M - lost`;
 /// - a mini-Neptune keeps the fraction `(f M - lost) / (M - lost)`; under
@@ -85,7 +110,8 @@ pub(crate) fn escaped(
     let envelope = total * f.value().get();
     let radius = body.bulk().radius;
     let (_, fluence) = trial.sources.band_total(|s| &s.xuv);
-    let loss = energy_limited_loss(Metre::from(*radius.value()), total, fluence)
+    let (k, orbit) = roche(trial, Metre::from(*radius.value()), total);
+    let loss = energy_limited_loss(Metre::from(*radius.value()), total, fluence, k)
         .0
         .clamp(0.0, envelope.0);
     // The kept mass and fraction, computed once: the floor tests the
@@ -116,7 +142,10 @@ pub(crate) fn escaped(
         });
     }
     let lost = if loss > 0.0 {
-        let mut from: Vec<NodeId> = vec![radius.node(), mass.node()];
+        let mut roche_from: Vec<NodeId> = vec![radius.node(), mass.node()];
+        roche_from.extend(orbit);
+        let k = trace.record(Code::of(codes::ENVELOPE_ROCHE_FACTOR), k, &roche_from)?;
+        let mut from: Vec<NodeId> = vec![radius.node(), mass.node(), k.node()];
         from.extend(trial.sources.iter().map(|s| s.xuv.fluence.node()));
         from.push(f.node());
         Some(trace.record(Code::of(codes::ENVELOPE_LOST), Kilogram(loss), &from)?)

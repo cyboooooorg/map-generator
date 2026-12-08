@@ -13,6 +13,7 @@ catalogue.workspace = true
 adapters.workspace = true
 map-generator = { path = "../cli" }
 png.workspace = true
+cpu-time.workspace = true
 serde_json.workspace = true
 
 [dev-dependencies]

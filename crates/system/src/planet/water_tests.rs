@@ -16,7 +16,7 @@ use super::tests::{
 use super::water::{after_steam, boiled, recondensed, surface_water, water};
 use crate::Trial;
 use science::habitable::{SURFACE_WATER_SHARE, runaway_flux};
-use science::units::{EarthFlux, Kelvin, Kilogram, Watt};
+use science::units::{EarthFlux, Kelvin, Kilogram, Metre, Watt};
 use timeline::{Code, Heat, Provenance, StellarSources, TectonicRegime, Trace, Traced, Water};
 
 /// Source: Io in legacy's reference table: 0.0150 M_E (JPL satellite
@@ -468,8 +468,19 @@ fn a_larger_radius_loses_more_steam() {
         b < surface.value().0,
         "precondition: the larger is uncapped"
     );
-    // Owen & Wu 2017 eq. 19: the energy-limited loss grows as R^3 / M.
-    assert!((b / a - LARGER_RADIUS.powi(3)).abs() < 1e-9, "{}", b / a);
+    // Owen & Wu 2017 eq. 19: the energy-limited loss grows as R^3 / M,
+    // over Erkaev et al. 2007's eq. 11 `K` at `ξ = a (M / 3 M⋆)^(1/3) / R`,
+    // smaller for the larger radius.
+    let xi = Metre::from(*t.orbit.semi_major_axis.value()).0
+        * (exposed.mass.0 / (3.0 * Kilogram::from(*t.sources.primary().mass.value()).0)).cbrt()
+        / Metre::from(*exposed.radius.value()).0;
+    let k = |x: f64| (x - 1.0).powi(2) * (2.0 * x + 1.0) / (2.0 * x.powi(3));
+    let expected = LARGER_RADIUS.powi(3) * k(xi) / k(xi / LARGER_RADIUS);
+    assert!(
+        (b / a - expected).abs() < 1e-9,
+        "{} against {expected}",
+        b / a
+    );
 }
 
 #[test]

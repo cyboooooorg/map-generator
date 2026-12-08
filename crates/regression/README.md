@@ -71,8 +71,24 @@ by both sides. `the_legacy_oracle` runs seven rocky archetypes over seeds
 nothing on them, and fails only on a legacy crash or an unreadable
 export (a refusal is counted). It needs the legacy binary: `mise run
 test:heavy` builds it once (`mise run oracle:legacy`, in
-`target/legacy-final`) and sets `MAPGEN_LEGACY_BIN`; the archetypes run on
-one thread each, about 11 minutes in all.
+`target/legacy-final`) and sets `MAPGEN_LEGACY_BIN`; the archetypes
+run one after the other, about 25 to 35 minutes in all.
+
+The oracle also times each accepted case's system draw (`generate_with`)
+and world (`world::build`) on the process's CPU clock, one archetype after
+the other so that only that case runs, with the wall time next to it
+(#866; `src/oracle/timing.rs`, through the `cpu-time` crate since the
+workspace forbids `unsafe`). The clock's unit test lives in this crate,
+so it runs in tier 2: the domain crates may not read a clock. The oracle
+prints the median and max CPU per archetype and writes
+`target/generation-time.csv` (machine and commit, then
+`archetype,seed,step,cpu_s,wall_s`). `mise run test:heavy` then runs
+`guardrails generation-time` against `data/generation-time.csv` (written by
+`mise run test:heavy:reference` after a `test:heavy` run, so that it is
+measured in oracle conditions, with the other sessions idle); the gate is
+per archetype, on the CPU time summed over its cases, with the margin
+`GENERATION_TIME_MARGIN`. A change that moves the times on purpose takes
+the reference again and says why in its pull request.
 
 ## Ports
 

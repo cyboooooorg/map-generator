@@ -1,7 +1,8 @@
 # Test tiers (CLAUDE.md, Tests). Tier 1: every test outside the regression
 # crate; tier 2: the regression crate; tier 3 (heavy): the ignored tests,
 # each marked `#[ignore = "heavy: <why>"]`. The mise tasks test:tier1,
-# test:tier2 and test:heavy pick the profile and check the budget. Tier 1
+# test:tier2 and test:heavy pick the profile and check the budget (tier 3:
+# the generation-time gate, no time budget). Tier 1
 # also caps each test (below); tier1-ci is the same cap doubled, for CI.
 
 [profile.default]

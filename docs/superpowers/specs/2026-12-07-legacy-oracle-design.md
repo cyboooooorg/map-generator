@@ -135,6 +135,9 @@ case counted by hand from its definition.
   engine in-process (as `craters_census.rs` does) and the legacy as a
   process writing to a temporary directory, then reads `world.json` and
   the PNG layers (new dev-dependency `png`, allowed for `regression`).
+- The test also times each accepted case's system draw and world (CPU and
+  wall) and writes `target/generation-time.csv`; `test:heavy` checks it
+  against a reference (generation-time design, #866).
 - `heavy.yml` caches the legacy binary under a key holding the tag's SHA.
 - Docs: the agent `world-coherence-checker` points to the test and its
   seed set; `CLAUDE.md` and the design's Tests section name the report;

@@ -10,6 +10,7 @@
 use super::codes;
 use super::draws::Drawn;
 use super::enveloped::{Body, Exposed};
+use super::escape::roche;
 use super::interior::{InteriorError, Water as Held};
 use crate::Trial;
 use science::escape::{WATER_PER_HYDROGEN, energy_limited_loss};
@@ -69,7 +70,8 @@ pub(crate) fn surface_water(
 /// is steam in the air (the mantle's water stays where it is), where the
 /// XUV light splits it and the hydrogen escapes at the energy-limited
 /// rate ([`energy_limited_loss`] at the radius and the whole mass of
-/// `exposed`, [`Body::exposed`], under the XUV fluence of all its stars) with
+/// `exposed`, [`Body::exposed`], under the XUV fluence of all its stars,
+/// divided by its Roche-lobe factor, [`roche`]) with
 /// [`WATER_PER_HYDROGEN`] kg of water for each kg of hydrogen: the steam
 /// lost (`planet.water.steam-lost`) is `min(9 H, surface)`, and the
 /// inventory what is left. The oxygen left behind is not tracked. For a
@@ -135,8 +137,14 @@ fn steam_lost(
     trace: &mut Trace,
 ) -> Result<Traced<Kilogram>, InteriorError> {
     let (_, fluence) = trial.sources.band_total(|s| &s.xuv);
-    let hydrogen = energy_limited_loss(Metre::from(*exposed.radius.value()), exposed.mass, fluence);
-    let mut from: Vec<NodeId> = vec![runaway.node(), exposed.radius.node()];
+    let radius = Metre::from(*exposed.radius.value());
+    let (k, orbit) = roche(trial, radius, exposed.mass);
+    let mut roche_from: Vec<NodeId> = vec![exposed.radius.node()];
+    roche_from.extend(exposed.mass_from.iter().copied());
+    roche_from.extend(orbit);
+    let k = trace.record(Code::of(codes::WATER_ROCHE_FACTOR), k, &roche_from)?;
+    let hydrogen = energy_limited_loss(radius, exposed.mass, fluence, *k.value());
+    let mut from: Vec<NodeId> = vec![runaway.node(), exposed.radius.node(), k.node()];
     from.extend(exposed.mass_from.iter().copied());
     from.extend(trial.sources.iter().map(|s| s.xuv.fluence.node()));
     from.push(surface.node());
