@@ -23,7 +23,8 @@
 //! inside the ice line) and the envelope fraction become
 //! `Provenance::Input` leaves. Their sub-seeds are still derived and
 //! drawn, so the other draws do not move; `class_of` and `model` read the
-//! same trial, so the same composition.
+//! same trial, so the same composition. An archetype's envelope floor
+//! only raises the low end of the envelope draw, which stays drawn.
 
 use super::codes;
 use super::envelope::envelope_fraction;
@@ -208,9 +209,13 @@ pub(crate) fn draw_with(
     let cmf = core_mass_fraction(seed.derive(labels.core));
     let water = water_draws(seed.derive(labels.water));
     let radiogenic = radiogenic_abundance(seed.derive(labels.radiogenic));
-    let envelope = envelope_fraction(seed.derive(labels.envelope), *trial.mass.value())?;
-    let scatter = volatile_scatter(seed.derive(labels.volatiles));
     let asked = trial.archetype.as_ref().and_then(archetype::composition);
+    let envelope = envelope_fraction(
+        seed.derive(labels.envelope),
+        *trial.mass.value(),
+        asked.and_then(|a| a.envelope_floor),
+    )?;
+    let scatter = volatile_scatter(seed.derive(labels.volatiles));
     let pick = |asked: Option<f64>, drawn: f64| {
         asked.map_or((drawn, Provenance::Drawn), |v| (v, Provenance::Input))
     };

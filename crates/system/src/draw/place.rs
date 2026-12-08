@@ -36,11 +36,11 @@ use science::units::{
 };
 use timeline::{Code, Orbit, PlanetClass, Provenance, Seed, Trace, Traced};
 
-use crate::archetype::{self, ArchetypePlacement, Band};
+use crate::archetype::{self, ArchetypePlacement, Band, Eccentricity};
 use crate::error::SystemError;
 use crate::families::laws::{
     COMPANION_AXIS, SMALL_MASS_MAX, SMALL_MASS_MIN, eccentricity, eccentricity_group, ice_scale,
-    k50_sigma_e,
+    k50_sigma_e, small_eccentricity_below,
 };
 use crate::families::table::SLOT_TRIES;
 use crate::families::{
@@ -375,9 +375,13 @@ impl<C: Classify> Placer<'_, '_, C> {
             Err(error) if archetype.is_some() => return Err(error),
             Err(_) => return Ok(Try::Spent),
         };
-        // An eccentricity is asked only when the archetype gives its range.
+        // An eccentricity is asked only when the archetype gives its range;
+        // a bound keeps it drawn, from the small planets' law.
         let (e, e_provenance) = match archetype.and_then(|(_, placement)| placement.eccentricity) {
-            Some((lo, hi)) => (lo + (hi - lo) * uniform(rng), Provenance::Input),
+            Some(Eccentricity::Range(lo, hi)) => (lo + (hi - lo) * uniform(rng), Provenance::Input),
+            Some(Eccentricity::SmallBelow(max)) => {
+                (small_eccentricity_below(ctx, max, rng), Provenance::Drawn)
+            }
             None => (eccentricity(ctx, group.class, rng), Provenance::Drawn),
         };
         let longitude = Degree(FULL_TURN.0 * uniform(longitudes));
@@ -469,7 +473,7 @@ impl<C: Classify> Placer<'_, '_, C> {
                     placement.eccentricity.is_some(),
                     "a BelowRunaway band needs its eccentricity range"
                 );
-                let widest = placement.eccentricity.map_or(0.0, |(_, e)| e);
+                let widest = placement.eccentricity.map_or(0.0, Eccentricity::widest);
                 let widest = Fraction::new(widest)
                     .expect("the archetype table's eccentricity is a fraction");
                 let factor = mean_flux_factor(widest);
@@ -898,7 +902,7 @@ mod band_tests {
 
     /// The mean flux factor of `placement`'s widest eccentricity.
     fn widest(placement: &ArchetypePlacement) -> f64 {
-        let (_, e) = placement.eccentricity.unwrap();
+        let e = placement.eccentricity.unwrap().widest();
         mean_flux_factor(Fraction::new(e).unwrap())
     }
 

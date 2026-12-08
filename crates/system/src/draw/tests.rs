@@ -422,19 +422,29 @@ fn asked_values_are_inputs_and_drawn_ones_draws() {
 
 #[test]
 fn an_asked_eccentricity_is_an_input_only_when_the_archetype_gives_one() {
-    let mut trace = Trace::new();
-    let inputs = asking(2, &[("earth-like", 1), ("hot-neptune", 1)]);
-    let (_, placed) = draw_system(&inputs, &mut trace, model).unwrap();
-    let origin = |name: &str| {
-        let planet = placed.iter().find(|p| p.asked == Some(id(name))).unwrap();
-        trace
-            .node(planet.trial.orbit.eccentricity.node())
-            .unwrap()
-            .origin
-            .clone()
-    };
-    assert_eq!(origin("earth-like"), Origin::Leaf(Provenance::Input));
-    assert_eq!(origin("hot-neptune"), Origin::Leaf(Provenance::Drawn));
+    // hot-jupiter is the one archetype without an eccentricity range; a
+    // seed may find no room for both planets, so every seed that does is
+    // checked.
+    let mut checked = 0;
+    for seed in 0..8 {
+        let mut trace = Trace::new();
+        let inputs = asking(seed, &[("earth-like", 1), ("hot-jupiter", 1)]);
+        let Ok((_, placed)) = draw_system(&inputs, &mut trace, model) else {
+            continue;
+        };
+        let origin = |name: &str| {
+            let planet = placed.iter().find(|p| p.asked == Some(id(name))).unwrap();
+            trace
+                .node(planet.trial.orbit.eccentricity.node())
+                .unwrap()
+                .origin
+                .clone()
+        };
+        assert_eq!(origin("earth-like"), Origin::Leaf(Provenance::Input));
+        assert_eq!(origin("hot-jupiter"), Origin::Leaf(Provenance::Drawn));
+        checked += 1;
+    }
+    assert!(checked > 0);
 }
 
 #[test]
@@ -757,7 +767,7 @@ fn adding_a_hostless_archetype_keeps_the_star_family_and_slots() {
     for seed in 0..60 {
         let (plain, without) = draw_system(&system_inputs(seed), &mut Trace::new(), model).unwrap();
         let (added, with) = draw_system(
-            &asking(seed, &[("hot-neptune", 1)]),
+            &asking(seed, &[("hot-jupiter", 1)]),
             &mut Trace::new(),
             model,
         )
@@ -780,7 +790,7 @@ fn adding_a_hostless_archetype_keeps_the_star_family_and_slots() {
         for planet in with.iter().filter(|p| p.asked.is_some()) {
             assert_eq!(
                 planet.trial.seed,
-                Seed::new(seed).derive("trial/hot-neptune")
+                Seed::new(seed).derive("trial/hot-jupiter")
             );
         }
     }

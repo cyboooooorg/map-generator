@@ -335,7 +335,8 @@ decides nothing. A ceiling read above one is one.
 - The reference systems: four placements lose their envelope, ref 6 c, d
   and ref 8 d, e (cores of 0.57 to 3.7 M⊕ at 228 to 802 F⊕ round A
   stars, envelopes of 0.1 to 3.9 %, ceilings under 2e-5); ref 8's hot
-  Neptunes and ref 7's earth-like planet keep theirs.
+  Neptunes and ref 7's earth-like planet keep theirs. (Measured before
+  system engine 48: since #1100 ref 8's host is an F star of 1.59 M☉.)
 
 **Limitations.** Tang et al.'s grid is for rocky cores round a Sun-like
 star at constant flux; icy cores are more fragile, and the model reads

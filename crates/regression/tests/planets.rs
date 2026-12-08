@@ -486,7 +486,12 @@ fn plants_only_with_modern_life() {
 /// read the energy balance's ice extent, so references 4 and 7 moved).
 /// Re-pinned for system engine 15 (#920: a giant drawn in Jupiter masses
 /// uses the ratio 317.83 instead of 317.8, so every reference that draws
-/// one moved).
+/// one moved). Re-pinned for system engine 48 (#1100: an asked hot-neptune
+/// keeps an M to F host, so reference 8's star went from 2.16 to 1.59 M☉
+/// and its planets moved, and its eccentricity follows the small
+/// planets' law under 0.3, which shifts the later draws: planet c is now
+/// drawn above 20 M⊕ and ends as a lava world, #1108; decided
+/// 2026-12-08).
 /// Pinned from a local macOS run: CI runs on Linux only on pull
 /// requests. macOS and Linux gave the same values for the stand-in
 /// digests (PR #629); if their libm differs by an ulp and flips a
@@ -499,7 +504,7 @@ const EXPECTED: [u64; 8] = [
     15900232453967403358,
     6233997479138571296,
     1667836057336647156,
-    9958189402077440598,
+    13680905976493278651,
 ];
 
 /// The digests of the reference systems match the table. A change means
@@ -968,20 +973,26 @@ const PLANETS: &[(&str, &str, &str, &str, Option<f64>)] = &[
     ("MGS 20230 b@7", "rocky", "water", "lifeless", Some(288.0)),
     ("MGS 20230 c@7", "gas-giant", "none", "none", None),
     ("MGS 65909 b@8", "hot-neptune", "none", "none", None),
-    ("MGS 65909 c@8", "hot-neptune", "none", "none", None),
+    (
+        "MGS 65909 c@8",
+        "lava-world",
+        "lava",
+        "lifeless",
+        Some(1874.7),
+    ),
     (
         "MGS 65909 d@8",
         "runaway-greenhouse",
         "none",
         "lifeless",
-        Some(3551.2),
+        Some(1470.0),
     ),
     (
         "MGS 65909 e@8",
-        "steam-world",
+        "runaway-greenhouse",
         "none",
         "lifeless",
-        Some(3052.0),
+        Some(1189.7),
     ),
     ("MGS 65909 f@8", "gas-giant", "none", "none", None),
 ];
@@ -1556,11 +1567,9 @@ fn the_map_mean_matches_the_global_mean() {
     // The hot runaways (#841): a regression net pinned from the current
     // output (their hottest steps, 3455.7 to 3804.8 K on this grid, read
     // with a scratch probe), under the published top, 4300 K.
-    for hot in [
-        "MGS 43177 b (seed 6)",
-        "MGS 43177 c (seed 6)",
-        "MGS 65909 d (seed 8)",
-    ] {
+    // Seed 8's planet d left it at system engine 48 (#1100: its host went
+    // from 2.16 to 1.59 M☉, 1470 K; decided 2026-12-08).
+    for hot in ["MGS 43177 b (seed 6)", "MGS 43177 c (seed 6)"] {
         assert!(
             in_range.iter().any(|n| n == hot),
             "{hot} is not among the planets in the stored range (without a \

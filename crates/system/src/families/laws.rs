@@ -437,6 +437,18 @@ fn small_eccentricity(ctx: &FamilyContext, rng: &mut ChaCha8Rng) -> f64 {
     }
 }
 
+/// The small planets' law of [`eccentricity`] (`small_eccentricity`),
+/// whatever the class, drawn again while at or above `max`: an asked
+/// archetype's bound (a hot Neptune's 0.3, `archetype::Eccentricity`).
+pub(crate) fn small_eccentricity_below(ctx: &FamilyContext, max: f64, rng: &mut ChaCha8Rng) -> f64 {
+    loop {
+        let e = small_eccentricity(ctx, rng);
+        if e < max {
+            return e;
+        }
+    }
+}
+
 /// The σ_e that `orbit::k50` takes for the system: compact its own drawn
 /// scale, solar-like the rocky planets' 0.05, the others the upper end of
 /// Pu & Wu's fit; clamped to the fit, `[0, 0.05]`.

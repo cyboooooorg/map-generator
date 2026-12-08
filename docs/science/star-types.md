@@ -248,8 +248,22 @@ The model lives in [`star.rs`](https://github.com/cyboooooorg/map-generator/blob
 The rewrite's system engine draws a star by mass instead: one class in
 six, M to B, then the mass log-uniform within it (`system::star`). An
 asked `super-earth` keeps the three coolest, M, K and G, inside whose
-ice line its band lies ([planet interiors](planet-interiors.md), #695). The
-class bounds, `science::stellar::CLASS_BOUNDS`, are the masses at which
+ice line its band lies ([planet interiors](planet-interiors.md), #695). An
+asked `hot-neptune` keeps the four coolest, M to F (up to 1.61 M☉,
+#1100): every known Neptune of 10 to 40 M⊕ at 2 to 8 days orbits a host
+of 0.11 to 1.49 M☉ (242 planets of the NASA Exoplanet Archive's
+`pscomppars`, counted 2026-12-08), and Giacalone et al. (2022, Sect. 5)
+find Neptune-size planets this close to A stars rare. Free, the host
+reached 7.2 M☉ and the planet 4.5 × 10⁵ Earth fluxes.
+
+**Calibration: the hot Neptune's host classes.** Searched: a paper that
+gives the host mass or spectral-type range of hot Neptunes; none found,
+only counts and the A-star case of Giacalone et al. (Wiki
+[study 63](https://github.com/cyboooooorg/map-generator/wiki/63-where-the-hot-neptune-lives),
+"Searched and not found"). The bound is the class that holds the
+observed maximum, 1.49 M☉: F, up to 1.61 M☉.
+
+The class bounds, `science::stellar::CLASS_BOUNDS`, are the masses at which
 each class starts in the same table of Pecaut & Mamajek: M 0.08, K 0.57,
 G 0.88, F 1.06, A 1.61, B 2.18 M☉, up to the top of the tables, 8 M☉.
 
@@ -401,6 +415,13 @@ Its glow grows with the log of the luminosity, within bounds
    approximations to the CIE XYZ color matching functions", *Journal of
    Computer Graphics Techniques* 2(2),
    [jcgt.org/published/0002/02/01](https://jcgt.org/published/0002/02/01/).
+9. Giacalone, S. et al. 2022, "HD 56414 b: A Warm Neptune Transiting an
+   A-type Star", *The Astrophysical Journal Letters*, Sect. 5,
+   preprint [arXiv:2208.06396](https://arxiv.org/abs/2208.06396).
+10. NASA Exoplanet Archive, Planetary Systems Composite Parameters
+    (`pscomppars`), counted 2026-12-08: planets of 10 to 40 M⊕ at 2 to 8
+    days and their hosts' masses (the query is in Wiki study 63, § 0),
+    <https://exoplanetarchive.ipac.caltech.edu/>.
 
 ## See also
 
