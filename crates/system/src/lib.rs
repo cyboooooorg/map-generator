@@ -174,4 +174,7 @@ use timeline::EngineVersion;
 /// 52: an asked `lava-world`, `ocean-world`, `super-earth` (a super-Earth
 /// or an ocean world) and `venus-like` (a runaway greenhouse) spend the
 /// tries that end another class too (#1134).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(52);
+/// 53: the energy-limited escape of an envelope and of a runaway's steam
+/// is divided by the Roche-lobe factor of Erkaev et al. 2007, eq. 11; a
+/// planet filling its Roche lobe loses it all (#497, Wiki study 69).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(53);
