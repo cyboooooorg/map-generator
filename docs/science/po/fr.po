@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: The science behind map-generator\n"
-"POT-Creation-Date: 2026-12-08T09:38:01+01:00\n"
+"POT-Creation-Date: 2026-12-08T10:16:41+01:00\n"
 "PO-Revision-Date: 2026-12-08T01:32:59+01:00\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -1050,7 +1050,7 @@ msgstr "hélium neutre ; hydrogène"
 
 #: star-types.md
 msgid "Rigel, Spica"
-msgstr "Rigel, Spica"
+msgstr "Rigel, l’Épi (Spica)"
 
 #: star-types.md climate-classes.md surface-layers.md
 msgid "A"
@@ -41466,7 +41466,7 @@ msgstr "Thot > 0"
 
 #: climate-classes.md
 msgid "EF, frost"
-msgstr "EF, gel permanent"
+msgstr "EF, glace perpétuelle"
 
 #: climate-classes.md
 msgid "Thot ≤ 0"
@@ -44182,18 +44182,18 @@ msgid ""
 "a tenth of it, the \"Barren\" limit of the MODIS land-cover legend. Seas are "
 "named by their liquid: water, hydrocarbons, nitrogen or lava."
 msgstr ""
-"Une légende veut un mot pour chaque lieu : forêt, steppe, toundra, salar. La "
-"carte connaît déjà la classe de climat du lieu et ce qui couvre son sol ; le "
-"biome est donc un nom pour ce que ces deux informations disent, pas un "
-"nouveau modèle. Köppen a tracé ses classes climatiques d’après les zones de "
-"végétation, et Bailey (1980) attribue à chacune de ses divisions "
+"Une légende veut un mot pour chaque lieu : forêt, steppe, toundra, désert de "
+"sel. La carte connaît déjà la classe de climat du lieu et ce qui couvre son "
+"sol ; le biome est donc un nom pour ce que ces deux informations disent, pas "
+"un nouveau modèle. Köppen a tracé ses classes climatiques d’après les zones "
+"de végétation, et Bailey (1980) attribue à chacune de ses divisions "
 "d’écorégions un type de Köppen et sa végétation : la toundra pour ET, la "
 "forêt boréale pour Dfc, la forêt sclérophylle pour Csa, la savane pour Aw. "
 "La carte reprend ces formations. Ce que dit le sol passe en premier : un "
-"inlandsis, un salar, de la lave jeune, du régolithe, ou un sol nu là où les "
-"plantes couvrent moins d’un dixième de la surface, la limite « Barren » (nu) "
-"de la légende d’occupation du sol de MODIS. Les mers sont nommées d’après "
-"leur liquide : eau, hydrocarbures, azote ou lave."
+"inlandsis, un désert de sel, de la lave jeune, du régolithe, ou un sol nu là "
+"où les plantes couvrent moins d’un dixième de la surface, la limite "
+"« Barren » (nu) de la légende d’occupation du sol de MODIS. Les mers sont "
+"nommées d’après leur liquide : eau, hydrocarbures, azote ou lave."
 
 #: biomes.md
 msgid "Climate classes drawn after vegetation"
@@ -44211,7 +44211,7 @@ msgstr ""
 "Köppen a construit sa classification pour suivre les zones de végétation, et "
 "la version actuelle en garde les noms : Beck et al. (2023) appellent Af "
 "« forêt tropicale humide », Aw « savane », BW « désert », BS « steppe », ET "
-"« toundra » et EF « gel »."
+"« toundra » et EF « glace perpétuelle »."
 
 #: biomes.md
 msgid "Bailey's divisions"
@@ -44506,7 +44506,7 @@ msgstr "matériau : glace"
 
 #: biomes.md
 msgid "salt flat"
-msgstr "salar"
+msgstr "désert de sel"
 
 #: biomes.md
 msgid "material salt"
