@@ -515,7 +515,7 @@ More choices and departures of the rewrite:
   Mercury's core, #695), between Mercury's 9.85 km (Zuber et al. 2012)
   and the Moon's 19.9 km (Smith et al. 2010), and a Moon analogue
   17.3 km, 13 % under the Moon (tier-3 oracle `craters_census.rs`,
-  #1051, #1117, #1127).
+  #1051, #1117; why it falls short: Wiki study 66, #1146, #1147).
 
 #### W2 hypsometry departures
 

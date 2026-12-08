@@ -270,11 +270,12 @@ fn young_craters_are_as_deep_as_pikes() {
 
 /// Source: the Moon's span, 10.78 km above its reference sphere to
 /// 9.12 km below, 19.9 km (LOLA, Smith et al. 2010, *GRL* 37, L18204).
-/// The lowest point lies inside South Pole–Aitken, a basin of 2400 km
-/// older than 4.2 Ga that the analogue cannot draw (its craters stop
-/// under 2048 km, its surface is 3.99 Ga): the analogue reaches most of
-/// the span through complex craters deeper than the Moon's instead (a
-/// planet's 24.8 km transition), Wiki study 66, #1146, #1147.
+/// The lowest point lies inside South Pole–Aitken, the Moon's largest
+/// and oldest basin, 2400 km (Neumann et al. 2015, *Sci. Adv.* 1,
+/// e1500852), which the analogue cannot draw (its craters stop under
+/// 2048 km): it reaches most of the span through nested craters, the
+/// complex ones deeper than the Moon's (a planet's 24.8 km transition),
+/// Wiki study 66, #1146, #1147.
 const MOON_SPAN_KM: f64 = 19.9;
 
 /// Source: Mercury's span, 9.85 km (MLA, Zuber et al. 2012, *Science*
