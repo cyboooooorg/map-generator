@@ -1,8 +1,9 @@
 [workspace]
 resolver = "3"
 members = ["crates/*", "tools/*"]
-# tools/stellar-grid is Python (it regenerates crates/science/data).
-exclude = ["tools/stellar-grid"]
+# tools/stellar-grid is Python (it regenerates crates/science/data);
+# tools/mdbook-i18n-helpers holds a patch to a crates.io crate.
+exclude = ["tools/stellar-grid", "tools/mdbook-i18n-helpers"]
 
 [workspace.package]
 version = "0.1.0"

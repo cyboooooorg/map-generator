@@ -699,8 +699,8 @@ Mars-like at 461 Pa with ice (study 50 § 3.7, #1018).
 3. *The water flux.* The latent flux and its divergence give
    $E - P$:
 
-   $$F_q = (1 - w)\,F\,\frac{L\,\mathrm{RH}\,dq^*/dT}{dh/dT}
-   - w\,F\,\frac{L\,q}{h_T - h}$$
+   $$F_q = (1 - w)\,F\,\frac{L\,\mathrm{RH}\,dq^*/dT}{dh/dT} -
+   w\,F\,\frac{L\,q}{h_T - h}$$
 
    $$E - P = \frac{1}{2\pi a^2 L}\,\frac{dF_q}{dx}$$
 
