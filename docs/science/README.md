@@ -76,7 +76,8 @@ The articles are published at
 deployed to GitHub Pages by `.github/workflows/pages.yml` on every push
 to `main`.
 
-- `mise run docs:build` builds the book into `target/book`.
+- `mise run docs:build` builds the book into `target/book`, and its French
+  translation into `target/book/fr`.
 - `mise run docs:check` is what the `docs` CI job runs: every figure up to
   date, every page listed in `SUMMARY.md`, the book builds, its links
   resolve.
@@ -84,6 +85,31 @@ to `main`.
   regenerates `figures/*.svg` (see the
   [figures README](https://github.com/cyboooooorg/map-generator/blob/main/tools/figures/README.md)).
   They are committed, and CI fails on a stale one.
+
+## Translating
+
+The French book is built from the same sources, at
+<https://cyboooooorg.github.io/map-generator/fr/>. English stays the
+source: `po/fr.po` holds the French of each paragraph, title and table
+cell, with gettext and
+[mdbook-i18n-helpers](https://github.com/google/mdbook-i18n-helpers).
+
+- `mise run docs:po` extracts the English text and merges it into
+  `po/fr.po`. It needs GNU gettext (`brew install gettext`). Run it after
+  changing an article, then fill the empty and fuzzy entries, by hand or
+  with a PO editor such as Poedit.
+- A paragraph with no French yet, or whose English changed since it was
+  translated (a fuzzy entry), shows in English: the French book can lag
+  behind the English one.
+- Leave equations, code and link targets as they are; translate the words
+  around them and the link texts.
+- End a heading's French with its English anchor, `Dans l'application
+  {#in-the-app}`, so that links to it and the EN / FR switch land on the
+  same section in both languages. A heading whose text is also a table
+  cell or a part title of `SUMMARY.md` cannot take one (`docs:build`
+  fails on the braces): give one of them other words.
+- The EN / FR link at the top right of every page switches to the same
+  page in the other language.
 
 ## Writing an article
 
@@ -96,7 +122,8 @@ to `main`.
   moons so small?").
 - Add the article to the topics above, under the view where the question
   comes up.
-- Write in English, like the rest of the repository's documentation.
+- Write in English, like the rest of the repository's documentation. The
+  French comes from `po/fr.po` (see [Translating](#translating)).
 
 ### Outline
 

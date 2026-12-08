@@ -10,12 +10,20 @@ build-dir = "../../target/book"
 [output.html]
 site-url = "/map-generator/"
 git-repository-url = "https://github.com/cyboooooorg/map-generator"
-additional-js = ["mermaid.min.js", "mermaid-init.js"]
+additional-js = ["mermaid.min.js", "mermaid-init.js", "language-switch.js"]
 
 [preprocessor.katex]
 # Makes KaTeX report a formula it cannot parse. The build still succeeds:
 # the grep in `mise run docs:build` is what fails on the logged error.
 throw-on-error = true
+# Only for the HTML book: the gettext extraction must see the TeX source.
+renderers = ["html"]
 
 [preprocessor.mermaid]
 command = "mdbook-mermaid"
+renderers = ["html"]
+
+# Translations (po/<lang>.po, see "Translating" in README.md). A no-op for
+# English; it must run before KaTeX and Mermaid, on the source text.
+[preprocessor.gettext]
+before = ["katex", "mermaid"]

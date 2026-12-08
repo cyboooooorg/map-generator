@@ -16,17 +16,18 @@ concurrency:
   group: pages
   cancel-in-progress: false
 
-# Publishes the science book (docs/science). Figures are committed, so the
-# build needs no cargo; the `docs` job of ci.yml checks them.
+# Publishes the science book (docs/science) and its French translation.
+# Figures are committed (the `docs` job of ci.yml checks them); cargo only
+# builds the patched mdbook-i18n-helpers (tools/mdbook-i18n-helpers).
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      # The build needs the three mdBook tools only, not the Rust toolchain.
+      # The three mdBook tools, and Rust to build the patched gettext tools.
       - uses: jdx/mise-action@v5
         with:
-          install_args: "github:rust-lang/mdBook github:lzanini/mdbook-katex github:badboy/mdbook-mermaid"
+          install_args: "rust github:rust-lang/mdBook github:lzanini/mdbook-katex github:badboy/mdbook-mermaid"
       - uses: actions/configure-pages@v6
       - run: mise run docs:build
       - uses: actions/upload-pages-artifact@v5

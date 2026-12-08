@@ -44,6 +44,7 @@ jobs:
             docs:
               - 'docs/science/**'
               - 'tools/figures/**'
+              - 'tools/mdbook-i18n-helpers/**'
               - 'crates/science/**'
               - 'Cargo.toml'
               - 'Cargo.lock'

@@ -1260,7 +1260,7 @@ is for an air with its argon: without it, Earth's column scatters about
 0.8 % less (0.93 % of the molecules at 0.86 of N₂'s cross-section,
 derived).
 
-| Gas | Refractive index | Valid | Measured at | $F_K$ | Sources | $\sigma(550)$ |
+| Gas | Refractive index | Valid | Measured at | $F_K$ | Source | $\sigma(550)$ |
 | --- | --- | --- | --- | --- | --- | --- |
 | N₂ | $10^8(n-1) = 6497.378 + 3\,073\,864.9/(144 - s^2)$ | 468-2059 nm | 15 °C, 760 Torr | $1.034 + 3.17\times10^{-12}\nu^2$ | $n$: Peck & Khanna 1966 (abstract); $F_K$: Bates 1984 in He et al. 2021, Table 1 | 4.633 |
 | O₂ | $10^8(n-1) = 20\,564.8 + 2.480899\times10^{13}/(4.09\times10^9 - \nu^2)$ | 288-546 nm | 0 °C, 1013.25 hPa | $1.09 + 1.385\times10^{-11}\nu^2 + 1.448\times10^{-20}\nu^4$ | He et al. 2021, Table 1 (Bates 1984; Sneep & Ubachs 2005) | 4.049 |

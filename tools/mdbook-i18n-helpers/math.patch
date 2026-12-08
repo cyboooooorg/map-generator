@@ -1,0 +1,19 @@
+--- a/src/lib.rs	2026-12-08 01:25:25
++++ b/src/lib.rs	2026-12-08 01:25:25
+@@ -63,6 +63,7 @@
+     options.insert(pulldown_cmark::Options::ENABLE_STRIKETHROUGH);
+     options.insert(pulldown_cmark::Options::ENABLE_TASKLISTS);
+     options.insert(pulldown_cmark::Options::ENABLE_HEADING_ATTRIBUTES);
++    options.insert(pulldown_cmark::Options::ENABLE_MATH);
+     pulldown_cmark::Parser::new_with_broken_link_callback(text, options, broken_link_callback)
+ }
+ 
+@@ -346,6 +347,8 @@
+             )
+             | Event::Text(_)
+             | Event::Code(_)
++            | Event::InlineMath(_)
++            | Event::DisplayMath(_)
+             | Event::FootnoteReference(_)
+             | Event::SoftBreak
+             | Event::HardBreak => {
