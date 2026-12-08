@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: The science behind map-generator\n"
-"POT-Creation-Date: 2026-12-08T09:16:32+01:00\n"
+"POT-Creation-Date: 2026-12-08T09:38:01+01:00\n"
 "PO-Revision-Date: 2026-12-08T01:32:59+01:00\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -901,6 +901,9 @@ msgid ""
 "Seen from: the star view's card (\"G2V · yellow dwarf, like the Sun\"), and "
 "the star selector of the form (\"Spectral class\", \"Subtype\")."
 msgstr ""
+"Vu depuis : la fiche de la vue de l’étoile (« G2V · naine jaune, comme le "
+"Soleil ») et le sélecteur d’étoile du formulaire (« Classe spectrale », "
+"« Sous-type »)."
 
 #: star-types.md stellar-spectra.md star-structure.md habitable-zone.md
 #: asteroid-belts.md lagrange-points.md giant-planet-placement.md
@@ -927,6 +930,16 @@ msgid ""
 "brighter and much shorter-lived. Most stars are the lightest kind, the M "
 "dwarfs: cool, dim, red, and almost eternal."
 msgstr ""
+"Le type d’une étoile est une étiquette de température. La lettre, l’une de O "
+"B A F G K M, est sa classe spectrale, de la plus chaude à la plus froide. Le "
+"chiffre qui la suit, de 0 à 9, découpe la classe en dix échelons. Le chiffre "
+"romain est sa classe de luminosité : `V` désigne une naine de la séquence "
+"principale, une étoile qui brûle de l’hydrogène dans son cœur, comme le "
+"Soleil. Sur la séquence principale, un seul nombre fixe tous les autres : la "
+"masse de l’étoile. Une étoile plus lourde est plus chaude, plus grande, bien "
+"plus brillante et vit beaucoup moins longtemps. La plupart des étoiles sont "
+"du type le plus léger, les naines M : froides, faibles, rouges et presque "
+"éternelles."
 
 #: star-types.md stellar-spectra.md star-structure.md habitable-zone.md
 #: asteroid-belts.md lagrange-points.md giant-planet-placement.md
@@ -945,6 +958,8 @@ msgstr "La science {#the-science}"
 #: star-types.md
 msgid "Spectral classes are temperatures"
 msgstr ""
+"Les classes spectrales sont des températures {#spectral-classes-are-"
+"temperatures}"
 
 #: star-types.md
 msgid ""
@@ -961,167 +976,181 @@ msgid ""
 "subclasses, 0 to 9: \"A B0 star is the hottest type of B star; a B9 star is "
 "the coolest type of B star\" (same section)."
 msgstr ""
+"Les astronomes ont d’abord classé les étoiles d’après les raies sombres de "
+"leurs spectres. Annie Jump Cannon a mis les classes dans l’ordre utilisé "
+"aujourd’hui, par température décroissante : O, B, A, F, G, K et M (Fraknoi "
+"et al. 2022, §17.3). Les raies diffèrent surtout à cause de la température, "
+"non de la composition : « La raison principale pour laquelle les spectres "
+"stellaires diffèrent est que les étoiles ont des températures différentes » "
+"(Fraknoi et al. 2022, §17.3). Dans les étoiles les plus chaudes, l’hydrogène "
+"est entièrement ionisé et ne peut pas absorber. Dans les plus froides, "
+"presque tous ses atomes se trouvent dans leur état le plus bas et absorbent "
+"peu de la lumière que ces étoiles émettent. Dans les étoiles M de moins de "
+"3 500 K, les bandes de l’oxyde de titane et d’autres molécules sont très "
+"fortes (Fraknoi et al. 2022, §17.3). Chaque classe est divisée en dix sous-"
+"classes, de 0 à 9 : « Une étoile B0 est le type le plus chaud des étoiles "
+"B ; une étoile B9 est le type le plus froid des étoiles B » (même section)."
 
 #: star-types.md gas-giant-bands.md planet-interiors.md planet-atmospheres.md
 #: climate-classes.md
 msgid "Class"
-msgstr ""
+msgstr "Classe"
 
 #: star-types.md
 msgid "Colour"
-msgstr ""
+msgstr "Couleur"
 
 #: star-types.md planet-atmospheres.md
 msgid "Surface (K)"
-msgstr ""
+msgstr "Surface (K)"
 
 #: star-types.md
 msgid "Strongest lines"
-msgstr ""
+msgstr "Raies les plus fortes"
 
 #: star-types.md
 msgid "Examples"
-msgstr ""
+msgstr "Exemples"
 
 #: star-types.md
 msgid "O"
-msgstr ""
+msgstr "O"
 
 #: star-types.md
 msgid "blue"
-msgstr ""
+msgstr "bleue"
 
 #: star-types.md
 msgid "\\> 30,000"
-msgstr ""
+msgstr "\\> 30 000"
 
 #: star-types.md
 msgid "helium; weak hydrogen"
-msgstr ""
+msgstr "hélium ; hydrogène faible"
 
 #: star-types.md
 msgid "10 Lacertae"
-msgstr ""
+msgstr "10 Lacertae"
 
 #: star-types.md climate-classes.md surface-layers.md
 msgid "B"
-msgstr ""
+msgstr "B"
 
 #: star-types.md
 msgid "blue-white"
-msgstr ""
+msgstr "bleu-blanc"
 
 #: star-types.md
 msgid "10,000–30,000"
-msgstr ""
+msgstr "10 000–30 000"
 
 #: star-types.md
 msgid "neutral helium; hydrogen"
-msgstr ""
+msgstr "hélium neutre ; hydrogène"
 
 #: star-types.md
 msgid "Rigel, Spica"
-msgstr ""
+msgstr "Rigel, Spica"
 
 #: star-types.md climate-classes.md surface-layers.md
 msgid "A"
-msgstr ""
+msgstr "A"
 
 #: star-types.md
 msgid "white"
-msgstr ""
+msgstr "blanche"
 
 #: star-types.md
 msgid "7,500–10,000"
-msgstr ""
+msgstr "7 500–10 000"
 
 #: star-types.md
 msgid "hydrogen at its strongest"
-msgstr ""
+msgstr "hydrogène à son maximum"
 
 #: star-types.md
 msgid "Sirius, Vega"
-msgstr ""
+msgstr "Sirius, Véga"
 
 #: star-types.md
 msgid "F"
-msgstr ""
+msgstr "F"
 
 #: star-types.md
 msgid "yellow-white"
-msgstr ""
+msgstr "jaune-blanc"
 
 #: star-types.md
 msgid "6,000–7,500"
-msgstr ""
+msgstr "6 000–7 500"
 
 #: star-types.md
 msgid "hydrogen; ionized metals"
-msgstr ""
+msgstr "hydrogène ; métaux ionisés"
 
 #: star-types.md
 msgid "Procyon"
-msgstr ""
+msgstr "Procyon"
 
 #: star-types.md
 msgid "G"
-msgstr ""
+msgstr "G"
 
 #: star-types.md
 msgid "yellow"
-msgstr ""
+msgstr "jaune"
 
 #: star-types.md
 msgid "5,200–6,000"
-msgstr ""
+msgstr "5 200–6 000"
 
 #: star-types.md
 msgid "weaker hydrogen; sodium"
-msgstr ""
+msgstr "hydrogène plus faible ; sodium"
 
 #: star-types.md stellar-spectra.md
 msgid "the Sun"
-msgstr ""
+msgstr "le Soleil"
 
 #: star-types.md
 msgid "K"
-msgstr ""
+msgstr "K"
 
 #: star-types.md
 msgid "orange"
-msgstr ""
+msgstr "orange"
 
 #: star-types.md
 msgid "3,700–5,200"
-msgstr ""
+msgstr "3 700–5 200"
 
 #: star-types.md
 msgid "neutral metals"
-msgstr ""
+msgstr "métaux neutres"
 
 #: star-types.md
 msgid "Arcturus"
-msgstr ""
+msgstr "Arcturus"
 
 #: star-types.md
 msgid "M"
-msgstr ""
+msgstr "M"
 
 #: star-types.md
 msgid "red"
-msgstr ""
+msgstr "rouge"
 
 #: star-types.md
 msgid "2,400–3,700"
-msgstr ""
+msgstr "2 400–3 700"
 
 #: star-types.md
 msgid "metals; titanium oxide bands"
-msgstr ""
+msgstr "métaux ; bandes de l’oxyde de titane"
 
 #: star-types.md
 msgid "Betelgeuse"
-msgstr ""
+msgstr "Bételgeuse"
 
 #: star-types.md
 msgid ""
@@ -1129,10 +1158,13 @@ msgid ""
 "names and examples; the lines are summed up. Arcturus and Betelgeuse are "
 "giants, not dwarfs: the class only gives the temperature."
 msgstr ""
+"Le tableau suit le tableau 17.2 de Fraknoi et al. (2022), avec leurs noms de "
+"couleurs et leurs exemples ; les raies sont résumées. Arcturus et Bételgeuse "
+"sont des géantes, non des naines : la classe ne donne que la température."
 
 #: star-types.md
 msgid "The colour: a glowing body"
-msgstr ""
+msgstr "La couleur : un corps incandescent {#the-colour-a-glowing-body}"
 
 #: star-types.md
 msgid ""
@@ -1141,6 +1173,10 @@ msgid ""
 "\\lambda_\\text{max}$, in nanometres, for a surface temperature $T$ in "
 "kelvins (Wien's law, Fraknoi et al. 2022, §5.2):"
 msgstr ""
+"Une étoile brille presque comme un corps noir, un objet incandescent idéal "
+"dont la lumière ne dépend que de la température. Sa lumière culmine à la "
+"longueur d’onde $\\lambda_\\text{max}$, en nanomètres, pour une température "
+"de surface $T$ en kelvins (loi de Wien, Fraknoi et al. 2022, §5.2) :"
 
 #: star-types.md
 msgid ""
@@ -1148,12 +1184,18 @@ msgid ""
 "\\lambda_\\text{max} \\approx \\frac{3\\times10^{6}\\ \\text{nm K}}{T}\n"
 "$$"
 msgstr ""
+"$$\n"
+"\\lambda_\\text{max} \\approx \\frac{3\\times10^{6}\\ \\text{nm K}}{T}\n"
+"$$"
 
 #: star-types.md
 msgid ""
 "**In words.** The hotter the surface, the bluer the light. Blue light has "
 "the shorter wavelength, so it is the sign of a hotter star."
 msgstr ""
+"**En clair.** Plus la surface est chaude, plus la lumière est bleue. La "
+"lumière bleue a la plus courte longueur d’onde : c’est donc le signe d’une "
+"étoile plus chaude."
 
 #: star-types.md
 msgid ""
@@ -1163,60 +1205,70 @@ msgid ""
 "end of its light. A 9,700 K A0 star peaks near 310 nm, in the ultraviolet: "
 "we see the blue end of its light."
 msgstr ""
+"**Ordres de grandeur.** La surface du Soleil est à 5 772 K (Prša et al. "
+"2016) : sa lumière culmine vers 520 nm, dans le vert. Une naine M5 à 3 060 K "
+"culmine vers 980 nm, dans l’infrarouge que nos yeux ne voient pas : ce que "
+"nous voyons d’elle est l’extrémité rouge de sa lumière. Une étoile A0 à "
+"9 700 K culmine vers 310 nm, dans l’ultraviolet : nous voyons l’extrémité "
+"bleue de sa lumière."
 
 #: star-types.md
 msgid "The luminosity class: the V of G2V"
 msgstr ""
+"La classe de luminosité : le V de G2V {#the-luminosity-class-the-v-of-g2v}"
 
 #: star-types.md
 msgid ""
 "Stars of the same temperature can be dwarfs or giants. The luminosity class "
 "says which kind a star is (Fraknoi et al. 2022, §19.4):"
 msgstr ""
+"Des étoiles de même température peuvent être des naines ou des géantes. La "
+"classe de luminosité dit de quelle sorte est une étoile (Fraknoi et al. "
+"2022, §19.4) :"
 
 #: star-types.md
 msgid "Kind"
-msgstr ""
+msgstr "Sorte"
 
 #: star-types.md
 msgid "Ia, Ib"
-msgstr ""
+msgstr "Ia, Ib"
 
 #: star-types.md
 msgid "supergiants, the brightest and less bright"
-msgstr ""
+msgstr "supergéantes, les plus brillantes et les moins brillantes"
 
 #: star-types.md
 msgid "II"
-msgstr ""
+msgstr "II"
 
 #: star-types.md
 msgid "bright giants"
-msgstr ""
+msgstr "géantes brillantes"
 
 #: star-types.md
 msgid "III"
-msgstr ""
+msgstr "III"
 
 #: star-types.md
 msgid "giants"
-msgstr ""
+msgstr "géantes"
 
 #: star-types.md gas-giant-bands.md
 msgid "IV"
-msgstr ""
+msgstr "IV"
 
 #: star-types.md
 msgid "subgiants, between giants and the main sequence"
-msgstr ""
+msgstr "sous-géantes, entre les géantes et la séquence principale"
 
 #: star-types.md gas-giant-bands.md
 msgid "V"
-msgstr ""
+msgstr "V"
 
 #: star-types.md
 msgid "main-sequence stars, the dwarfs"
-msgstr ""
+msgstr "étoiles de la séquence principale, les naines"
 
 #: star-types.md
 msgid ""
@@ -1224,10 +1276,16 @@ msgid ""
 "F3 is written as F3 V\" (Fraknoi et al. 2022, §19.4). On average, 90 % of "
 "stars lie on the main sequence (Fraknoi et al. 2022, §18.4)."
 msgstr ""
+"Un type complet réunit les deux : « une étoile de la séquence principale de "
+"classe spectrale F3 s’écrit F3 V » (Fraknoi et al. 2022, §19.4). En moyenne, "
+"90 % des étoiles se trouvent sur la séquence principale (Fraknoi et al. "
+"2022, §18.4)."
 
 #: star-types.md
 msgid "Size and temperature make the luminosity"
 msgstr ""
+"La taille et la température font la luminosité {#size-and-temperature-make-"
+"the-luminosity}"
 
 #: star-types.md
 msgid ""
@@ -1236,6 +1294,10 @@ msgid ""
 "star of radius $R$ has a surface of $4\\pi R^2$, so its luminosity $L$, the "
 "power it radiates, is:"
 msgstr ""
+"Une surface à la température $T$ rayonne $\\sigma T^4$ watts par mètre "
+"carré, où $\\sigma$ est la constante de Stefan-Boltzmann (Fraknoi et al. "
+"2022, §5.2). Une étoile de rayon $R$ a une surface de $4\\pi R^2$ ; sa "
+"luminosité $L$, la puissance qu’elle rayonne, est donc :"
 
 #: star-types.md
 msgid ""
@@ -1246,12 +1308,21 @@ msgid ""
 "\\left(\\frac{T}{T_\\odot}\\right)^4\n"
 "$$"
 msgstr ""
+"$$\n"
+"L = 4\\pi R^2 \\sigma T^4\n"
+"\\qquad\\Longleftrightarrow\\qquad\n"
+"\\frac{L}{L_\\odot} = \\left(\\frac{R}{R_\\odot}\\right)^2\n"
+"\\left(\\frac{T}{T_\\odot}\\right)^4\n"
+"$$"
 
 #: star-types.md
 msgid ""
 "**In words.** Twice the size gives four times the light; twice the "
 "temperature gives sixteen times. The temperature weighs much more."
 msgstr ""
+"**En clair.** Deux fois plus grande donne quatre fois plus de lumière ; deux "
+"fois plus chaude en donne seize fois plus. La température pèse bien plus "
+"lourd."
 
 #: star-types.md
 msgid ""
@@ -1261,10 +1332,15 @@ msgid ""
 "(3060/5772)^4 = 0.003$: three thousandths of the Sun, as measured (Pecaut & "
 "Mamajek 2013)."
 msgstr ""
+"**Ordres de grandeur.** Le Soleil rayonne 3,828 × 10²⁶ W depuis un rayon de "
+"695 700 km (Prša et al. 2016, qui déduisent des 5 772 K du Soleil de cette "
+"loi même). Une naine M5, de 3 060 K et de 0,196 rayon solaire, donne "
+"$0.196^2 \\times (3060/5772)^4 = 0.003$ : trois millièmes du Soleil, comme "
+"mesuré (Pecaut & Mamajek 2013)."
 
 #: star-types.md
 msgid "Mass sets everything"
-msgstr ""
+msgstr "La masse fixe tout {#mass-sets-everything}"
 
 #: star-types.md
 msgid ""
@@ -1273,6 +1349,10 @@ msgid ""
 "2022, §18.4). Luminosity grows with mass $M$ as a power law (Eker et al. "
 "2015):"
 msgstr ""
+"Sur la séquence principale, la position d’une étoile est fixée par sa "
+"masse : « la séquence principale se révèle être une séquence de masses "
+"stellaires » (Fraknoi et al. 2022, §18.4). La luminosité croît avec la masse "
+"$M$ comme une loi de puissance (Eker et al. 2015) :"
 
 #: star-types.md
 msgid ""
@@ -1280,10 +1360,13 @@ msgid ""
 "\\frac{L}{L_\\odot} \\approx \\left(\\frac{M}{M_\\odot}\\right)^{\\alpha}\n"
 "$$"
 msgstr ""
+"$$\n"
+"\\frac{L}{L_\\odot} \\approx \\left(\\frac{M}{M_\\odot}\\right)^{\\alpha}\n"
+"$$"
 
 #: star-types.md
 msgid "**In words.** A little more mass gives a lot more light."
-msgstr ""
+msgstr "**En clair.** Un peu plus de masse donne beaucoup plus de lumière."
 
 #: star-types.md
 msgid ""
@@ -1293,6 +1376,12 @@ msgid ""
 "3). A star of twice the Sun's mass is about 20 times brighter; one of half "
 "its mass, about 30 times dimmer."
 msgstr ""
+"**Ordres de grandeur.** À partir de 268 étoiles aux masses bien mesurées, "
+"Eker et al. (2015) trouvent $\\alpha \\approx 4.8$ de 0,38 à 1,05 masse "
+"solaire, 4,3 jusqu’à 2,4, 4,0 jusqu’à 7 et 2,7 jusqu’à 32 (les valeurs du "
+"tableau 3 de leur prépublication). Une étoile de deux fois la masse du "
+"Soleil est environ 20 fois plus brillante ; une étoile de moitié moins de "
+"masse, environ 30 fois plus faible."
 
 #: star-types.md star-structure.md
 msgid ""
@@ -1339,10 +1428,21 @@ msgid ""
 "  L --> life\n"
 "```"
 msgstr ""
+"```mermaid\n"
+"flowchart LR\n"
+"  M[\"Masse\"] --> L[\"Luminosité\"]\n"
+"  M --> R[\"Rayon\"]\n"
+"  L --> T[\"Température de surface\"]\n"
+"  R --> T\n"
+"  T --> S[\"Classe spectrale<br/>et couleur\"]\n"
+"  M --> F[\"Combustible hydrogène\"]\n"
+"  F --> life[\"Durée de vie :<br/>combustible / luminosité\"]\n"
+"  L --> life\n"
+"```"
 
 #: star-types.md
 msgid "Mass sets the lifetime"
-msgstr ""
+msgstr "La masse fixe la durée de vie {#mass-sets-the-lifetime}"
 
 #: star-types.md
 msgid ""
@@ -1352,6 +1452,12 @@ msgid ""
 "mass stays on the main sequence for roughly 10 billion years (Fraknoi et al. "
 "2022, §22.1). With that as the yardstick, a lifetime $\\tau$ is:"
 msgstr ""
+"La vie d’une étoile sur la séquence principale est « à peu près donnée par "
+"la quantité de combustible disponible divisée par le rythme de consommation "
+"du combustible » (Adams & Laughlin 1997). Le combustible croît comme la "
+"masse, le rythme comme la luminosité. Une étoile de la masse du Soleil reste "
+"sur la séquence principale pendant environ 10 milliards d’années (Fraknoi et "
+"al. 2022, §22.1). Avec cela comme étalon, une durée de vie $\\tau$ vaut :"
 
 #: star-types.md
 msgid ""
@@ -1360,18 +1466,26 @@ msgid ""
 "\\approx 10\\ \\text{Gyr}\\left(\\frac{M}{M_\\odot}\\right)^{1-\\alpha}\n"
 "$$"
 msgstr ""
+"$$\n"
+"\\tau \\approx 10\\ \\text{Gyr}\\ \\frac{M/M_\\odot}{L/L_\\odot}\n"
+"\\approx 10\\ \\text{Gyr}\\left(\\frac{M}{M_\\odot}\\right)^{1-\\alpha}\n"
+"$$"
 
 #: star-types.md
 msgid ""
 "Adams & Laughlin (1997) write it $\\tau = 10^{10}$ yr $(M/M_\\odot)^{-"
 "\\alpha}$ with $\\alpha \\approx 3$ to 4 for stars of low mass."
 msgstr ""
+"Adams & Laughlin (1997) l’écrivent $\\tau = 10^{10}$ ans $(M/M_\\odot)^{-"
+"\\alpha}$ avec $\\alpha \\approx 3$ à 4 pour les étoiles de faible masse."
 
 #: star-types.md
 msgid ""
 "**In words.** A heavier star has more fuel, but it burns it so much faster "
 "that it dies sooner."
 msgstr ""
+"**En clair.** Une étoile plus lourde a plus de combustible, mais elle le "
+"brûle tellement plus vite qu’elle meurt plus tôt."
 
 #: star-types.md
 msgid ""
@@ -1384,78 +1498,90 @@ msgid ""
 "keeps shining for about 11 trillion years before its core changes (Adams & "
 "Laughlin 1997)."
 msgstr ""
+"**Ordres de grandeur.** D’après le tableau 22.1 de Fraknoi et al. (2022) : "
+"une étoile O5 de 40 masses solaires vit 1 million d’années, une B0 10 "
+"millions, une A0 500 millions, une F0 2,7 milliards, une G0 9 milliards, une "
+"K0 14 milliards et une naine M0 200 milliards. Les plus petites étoiles font "
+"mieux encore. Au-dessous d’environ 0,25 masse solaire, une étoile brasse "
+"tout son gaz et peut donc brûler tout son hydrogène, pas seulement celui de "
+"son cœur. L’étoile la plus légère, d’environ 0,08 masse solaire, continue de "
+"briller pendant environ 11 000 milliards d’années avant que son cœur change "
+"(Adams & Laughlin 1997)."
 
 #: star-types.md
 msgid "How common each class is"
-msgstr ""
+msgstr "La fréquence de chaque classe {#how-common-each-class-is}"
 
 #: star-types.md
 msgid ""
 "Counting every star near the Sun shows how rare the bright ones are. Within "
 "10 parsecs (33 light-years), Reylé et al. (2021) list:"
 msgstr ""
+"Compter toutes les étoiles proches du Soleil montre combien les brillantes "
+"sont rares. Dans un rayon de 10 parsecs (33 années-lumière), Reylé et al. "
+"(2021) recensent :"
 
 #: star-types.md
 msgid "Stars"
-msgstr ""
+msgstr "Étoiles"
 
 #: star-types.md
 msgid "Share of A to M"
-msgstr ""
+msgstr "Part des A à M"
 
 #: star-types.md
 msgid "O, B"
-msgstr ""
+msgstr "O, B"
 
 #: star-types.md atmospheres.md planet-atmospheres.md axial-tilt-climate.md
 #: surface-temperature.md precipitation.md surface-layers.md biomes.md
 #: plant-colours.md
 msgid "0"
-msgstr ""
+msgstr "0"
 
 #: star-types.md
 msgid "0 %"
-msgstr ""
+msgstr "0 %"
 
 #: star-types.md planet-atmospheres.md biomes.md
 msgid "4"
-msgstr ""
+msgstr "4"
 
 #: star-types.md
 msgid "1 %"
-msgstr ""
+msgstr "1 %"
 
 #: star-types.md planet-atmospheres.md biomes.md
 msgid "8"
-msgstr ""
+msgstr "8"
 
 #: star-types.md
 msgid "3 %"
-msgstr ""
+msgstr "3 %"
 
 #: star-types.md
 msgid "19, the Sun included"
-msgstr ""
+msgstr "19, dont le Soleil"
 
 #: star-types.md
 msgid "6 %"
-msgstr ""
+msgstr "6 %"
 
 #: star-types.md
 msgid "38"
-msgstr ""
+msgstr "38"
 
 #: star-types.md
 msgid "12 %"
-msgstr ""
+msgstr "12 %"
 
 #: star-types.md
 msgid "249"
-msgstr ""
+msgstr "249"
 
 #: star-types.md ozone.md
 msgid "78 %"
-msgstr ""
+msgstr "78 %"
 
 #: star-types.md
 msgid ""
@@ -1464,6 +1590,11 @@ msgid ""
 "around 61% are M stars\" (Reylé et al. 2021). The shares in the last column "
 "are counted from their Table 3."
 msgstr ""
+"Ils trouvent aussi 20 naines blanches et 85 objets des classes plus froides "
+"L, T et Y, surtout des naines brunes. « Parmi les étoiles et les naines "
+"brunes, nous estimons qu’environ 61 % sont des étoiles M » (Reylé et al. "
+"2021). Les parts de la dernière colonne sont calculées à partir de leur "
+"tableau 3."
 
 #: star-types.md stellar-spectra.md habitable-zone.md asteroid-belts.md
 #: lagrange-points.md giant-planet-placement.md planet-spacing.md
@@ -1483,12 +1614,18 @@ msgid ""
 "stars of more than about 0.8 Sun masses have had the time to evolve (Adams & "
 "Laughlin 1997). Their lifetimes come from models, not from stars seen ageing."
 msgstr ""
+"**Comment meurent les naines rouges.** Aucune naine rouge n’a encore quitté "
+"la séquence principale : seules les étoiles de plus de 0,8 masse solaire "
+"environ ont eu le temps d’évoluer (Adams & Laughlin 1997). Leurs durées de "
+"vie viennent de modèles, non d’étoiles vues vieillir."
 
 #: star-types.md
 msgid ""
 "**The smallest masses.** The relation of Eker et al. (2015) starts at 0.38 "
 "Sun masses: their sample has no lighter star."
 msgstr ""
+"**Les plus petites masses.** La relation d’Eker et al. (2015) commence à "
+"0,38 masse solaire : leur échantillon ne contient aucune étoile plus légère."
 
 #: star-types.md stellar-spectra.md habitable-zone.md asteroid-belts.md
 #: lagrange-points.md giant-planet-placement.md planet-spacing.md
@@ -1519,6 +1656,10 @@ msgid ""
 "draws a star like the stars nearby. Each class comes with a line (\"M: red "
 "dwarf, cool and dim, three quarters of all stars\")."
 msgstr ""
+"Le sélecteur d’étoile du formulaire propose une classe et un sous-type, ou "
+"« Auto », qui tire une étoile comme les étoiles voisines. Chaque classe est "
+"accompagnée d’une ligne (« M : naine rouge, froide et peu lumineuse, trois "
+"quarts des étoiles »)."
 
 #: star-types.md
 msgid ""
@@ -1531,6 +1672,16 @@ msgid ""
 "the second part of that work, issue #344), coronal loops over its spots, and "
 "a glow that grows with its luminosity."
 msgstr ""
+"La fiche de la vue de l’étoile nomme le type et la sorte d’étoile (« G2V · "
+"naine jaune, comme le Soleil »), puis sa température de surface, sa "
+"luminosité, son rayon et sa masse, sa métallicité, sa durée de vie et sa "
+"zone habitable. L’étoile au milieu de la vue est dessinée dans la couleur de "
+"sa lumière, plus sombre à son bord, avec des granules, des taches et des "
+"facules là où son enveloppe est convective (la surface vivante, voir "
+"[Pourquoi certaines étoiles ont-elles des taches, et à quelle vitesse "
+"tournent-elles ?](star-activity.md) ; les éruptions sont absentes jusqu’à la "
+"seconde partie de ce travail, issue #344), des boucles coronales au-dessus "
+"de ses taches, et un halo qui croît avec sa luminosité."
 
 #: star-types.md stellar-spectra.md habitable-zone.md asteroid-belts.md
 #: lagrange-points.md giant-planet-placement.md planet-spacing.md
@@ -1547,6 +1698,8 @@ msgid ""
 "The model lives in [`star.rs`](https://github.com/cyboooooorg/map-generator/"
 "blob/legacy-final/crates/mapgen/src/star.rs):"
 msgstr ""
+"Le modèle se trouve dans [`star.rs`](https://github.com/cyboooooorg/map-"
+"generator/blob/legacy-final/crates/mapgen/src/star.rs) :"
 
 #: star-types.md
 msgid ""
@@ -1554,6 +1707,9 @@ msgid ""
 "× 10 + subtype`, so G2 is 42 and M4.5 is 64.5. Only luminosity class V "
 "exists."
 msgstr ""
+"**Un type est un nombre.** La classe vaut 0 pour O jusqu’à 6 pour M ; le "
+"type est `class × 10 + subtype`, donc G2 vaut 42 et M4,5 vaut 64,5. Seule la "
+"classe de luminosité V existe."
 
 #: star-types.md
 msgid ""
@@ -1562,6 +1718,11 @@ msgid ""
 "O3V to M9.5V: temperature, luminosity, radius and mass. Between two rows, "
 "`values` interpolates each value in log."
 msgstr ""
+"**Ses valeurs viennent d’un tableau.** `SEQUENCE` recopie la séquence "
+"moyenne des naines de Pecaut & Mamajek (2013), telle que le tableau de "
+"Mamajek du 2022.04.16 la donne, de O3V à M9.5V : température, luminosité, "
+"rayon et masse. Entre deux lignes, `values` interpole chaque valeur en "
+"logarithme."
 
 #: star-types.md
 msgid ""
@@ -1571,6 +1732,12 @@ msgid ""
 "power law, a straight line in log–log. It goes by mass, not by type: the "
 "table's M0 weighs 0.4 Sun masses, the app's M0V 0.57."
 msgstr ""
+"**La durée de vie** vient de la masse de l’étoile, lue dans `LIFETIMES` : le "
+"tableau 22.1 de Fraknoi et al. (2022), de O5 à M0, et les 11 000 milliards "
+"d’années de l’étoile la plus légère (Adams & Laughlin 1997). Entre deux "
+"lignes, `lifetime_gyr` trace une loi de puissance, une droite en log-log. "
+"Elle va par la masse, non par le type : la M0 du tableau pèse 0,4 masse "
+"solaire, la M0V de l’application 0,57."
 
 #: star-types.md
 msgid ""
@@ -1579,12 +1746,19 @@ msgid ""
 "turned into linear sRGB, divided by the Sun's and scaled so the brightest "
 "channel is 1. The Sun is white."
 msgstr ""
+"**La couleur** est celle d’un corps noir à la température de l’étoile, "
+"pondérée par les fonctions colorimétriques CIE 1931 (l’ajustement analytique "
+"de Wyman et al. 2013), convertie en sRGB linéaire, divisée par celle du "
+"Soleil et mise à l’échelle pour que le canal le plus brillant vaille 1. Le "
+"Soleil est blanc."
 
 #: star-types.md
 msgid ""
 "**A random star** is drawn with `CLASS_SHARES`: 76.6 % M, 12.1 % K, 7.6 % G, "
 "3 % F, 0.6 % A, 0.13 % B and 0.00003 % O."
 msgstr ""
+"**Une étoile au hasard** est tirée avec `CLASS_SHARES` : 76,6 % de M, 12,1 % "
+"de K, 7,6 % de G, 3 % de F, 0,6 % de A, 0,13 % de B et 0,00003 % de O."
 
 #: star-types.md
 msgid ""
@@ -1599,6 +1773,18 @@ msgid ""
 "this close to A stars rare. Free, the host reached 7.2 M☉ and the planet 4.5 "
 "× 10⁵ Earth fluxes."
 msgstr ""
+"Le moteur de systèmes de la réécriture tire une étoile par sa masse : une "
+"classe sur six, de M à B, puis la masse log-uniforme à l’intérieur de celle-"
+"ci (`system::star`). Une `super-earth` demandée garde les trois plus "
+"froides, M, K et G, à l’intérieur de la ligne des glaces desquelles se "
+"trouve sa bande ([De quoi sont faites les planètes, et quelle taille cela "
+"leur donne-t-il ?](planet-interiors.md), #695). Une `hot-neptune` demandée "
+"garde les quatre plus froides, de M à F (jusqu’à 1,61 M☉, \\#1100) : toute "
+"Neptune connue de 10 à 40 M⊕ à 2 à 8 jours orbite autour d’un hôte de 0,11 à "
+"1,49 M☉ (242 planètes du `pscomppars` de la NASA Exoplanet Archive, comptées "
+"le 2026-12-08), et Giacalone et al. (2022, sect. 5) trouvent rares les "
+"planètes de la taille de Neptune si proches des étoiles A. En tirage libre, "
+"l’hôte atteignait 7,2 M☉ et la planète 4,5 × 10⁵ flux terrestres."
 
 #: star-types.md
 msgid ""
@@ -1609,6 +1795,13 @@ msgid ""
 "\"Searched and not found\"). The bound is the class that holds the observed "
 "maximum, 1.49 M☉: F, up to 1.61 M☉."
 msgstr ""
+"**Calibrage : les classes d’hôtes des Neptunes chaudes.** Recherché : un "
+"article qui donne la plage de masse ou de type spectral des hôtes de "
+"Neptunes chaudes ; rien de trouvé, seulement des dénombrements et le cas des "
+"étoiles A de Giacalone et al. ([étude 63](https://github.com/cyboooooorg/map-"
+"generator/wiki/63-where-the-hot-neptune-lives) du wiki, « Searched and not "
+"found »). La borne est la classe qui contient le maximum observé, 1,49 M☉ : "
+"F, jusqu’à 1,61 M☉."
 
 #: star-types.md
 msgid ""
@@ -1616,31 +1809,40 @@ msgid ""
 "each class starts in the same table of Pecaut & Mamajek: M 0.08, K 0.57, G "
 "0.88, F 1.06, A 1.61, B 2.18 M☉, up to the top of the tables, 8 M☉."
 msgstr ""
+"Les bornes de classe, `science::stellar::CLASS_BOUNDS`, sont les masses "
+"auxquelles chaque classe commence dans le même tableau de Pecaut & Mamajek : "
+"M 0,08, K 0,57, G 0,88, F 1,06, A 1,61, B 2,18 M☉, jusqu’en haut des "
+"tableaux, 8 M☉."
 
 #: star-types.md habitable-zone.md
 msgid "Trimmed, from `crates/mapgen/src/star.rs`:"
-msgstr ""
+msgstr "Allégé, d’après `crates/mapgen/src/star.rs` :"
 
 #: star-types.md
 msgid ""
 "// Pecaut & Mamajek (2013): code, Teff (K), log L (L☉), R (R☉), M (M☉).\n"
 msgstr ""
+"// Pecaut & Mamajek (2013): code, Teff (K), log L (L☉), R (R☉), M (M☉).\n"
 
 #: star-types.md
 msgid "// ...\n"
-msgstr ""
+msgstr "// ...\n"
 
 #: star-types.md
 msgid ""
 "// G2V, the Sun\n"
 "    // ...\n"
 msgstr ""
+"// G2V, the Sun\n"
+"    // ...\n"
 
 #: star-types.md
 msgid ""
 "// M5V\n"
 "    // ...\n"
 msgstr ""
+"// M5V\n"
+"    // ...\n"
 
 #: star-types.md
 msgid ""
@@ -1648,117 +1850,123 @@ msgid ""
 "/// (2022, OpenStax *Astronomy 2e*), O5 to M0, and the lightest star, which\n"
 "/// stirs all its hydrogen into its core (Adams & Laughlin 1997).\n"
 msgstr ""
+"/// Main-sequence lifetimes, (mass M☉, Gyr): Table 22.1 of Fraknoi et al.\n"
+"/// (2022, OpenStax *Astronomy 2e*), O5 to M0, and the lightest star, which\n"
+"/// stirs all its hydrogen into its core (Adams & Laughlin 1997).\n"
 
 #: star-types.md
 msgid ""
 "/// Main-sequence lifetime of a star of `mass` (M☉), Gyr: interpolated in\n"
 "/// [`LIFETIMES`], power law to power law, by mass.\n"
 msgstr ""
+"/// Main-sequence lifetime of a star of `mass` (M☉), Gyr: interpolated in\n"
+"/// [`LIFETIMES`], power law to power law, by mass.\n"
 
 #: star-types.md
 msgid ""
 "/// The colour of a star's light, linear RGB, white-balanced on the Sun.\n"
 msgstr ""
+"/// The colour of a star's light, linear RGB, white-balanced on the Sun.\n"
 
 #: star-types.md
 msgid "// Planck × CIE 1931 → sRGB\n"
-msgstr ""
+msgstr "// Planck × CIE 1931 → sRGB\n"
 
 #: star-types.md
 msgid "What the model gives for a few types:"
-msgstr ""
+msgstr "Ce que le modèle donne pour quelques types :"
 
 #: star-types.md giant-planet-placement.md
 msgid "Type"
-msgstr ""
+msgstr "Type"
 
 #: star-types.md habitable-zone.md plant-colours.md
 msgid "Teff (K)"
-msgstr ""
+msgstr "Teff (K)"
 
 #: star-types.md habitable-zone.md
 msgid "L (L☉)"
-msgstr ""
+msgstr "L (L☉)"
 
 #: star-types.md
 msgid "R (R☉)"
-msgstr ""
+msgstr "R (R☉)"
 
 #: star-types.md
 msgid "M (M☉)"
-msgstr ""
+msgstr "M (M☉)"
 
 #: star-types.md life-gases.md
 msgid "Lifetime"
-msgstr ""
+msgstr "Durée de vie"
 
 #: star-types.md
 msgid "Light (RGB)"
-msgstr ""
+msgstr "Lumière (RVB)"
 
 #: star-types.md
 msgid "B0V"
-msgstr ""
+msgstr "B0V"
 
 #: star-types.md
 msgid "31,400"
-msgstr ""
+msgstr "31 400"
 
 #: star-types.md
 msgid "44,700"
-msgstr ""
+msgstr "44 700"
 
 #: star-types.md
 msgid "7.16"
-msgstr ""
+msgstr "7,16"
 
 #: star-types.md
 msgid "17.7"
-msgstr ""
+msgstr "17,7"
 
 #: star-types.md
 msgid "8 Myr"
-msgstr ""
+msgstr "8 Ma"
 
 #: star-types.md
 msgid "0.30, 0.46, 1"
-msgstr ""
+msgstr "0,30 ; 0,46 ; 1"
 
 #: star-types.md
 msgid "A0V"
-msgstr ""
+msgstr "A0V"
 
 #: star-types.md
 msgid "9,700"
-msgstr ""
+msgstr "9 700"
 
 #: star-types.md
 msgid "2.19"
-msgstr ""
+msgstr "2,19"
 
 #: star-types.md radiative-transfer.md
 msgid "2.18"
-msgstr ""
+msgstr "2,18"
 
 #: star-types.md
 msgid "1.4 Gyr"
-msgstr ""
+msgstr "1,4 Ga"
 
 #: star-types.md
 msgid "0.52, 0.66, 1"
-msgstr ""
+msgstr "0,52 ; 0,66 ; 1"
 
 #: star-types.md habitable-zone.md plant-colours.md ozone.md
 msgid "F5V"
-msgstr ""
+msgstr "F5V"
 
 #: star-types.md habitable-zone.md plant-colours.md
 msgid "6,550"
-msgstr ""
+msgstr "6 550"
 
 #: star-types.md habitable-zone.md planet-atmospheres.md
 msgid "3.6"
-msgstr ""
+msgstr "3,6"
 
 #: star-types.md moon-shapes.md
 msgid "1.47"
@@ -1766,128 +1974,130 @@ msgstr "1,47"
 
 #: star-types.md ring-extent.md
 msgid "1.33"
-msgstr ""
+msgstr "1,33"
 
 #: star-types.md
 msgid "5.3 Gyr"
-msgstr ""
+msgstr "5,3 Ga"
 
 #: star-types.md
 msgid "0.82, 0.88, 1"
-msgstr ""
+msgstr "0,82 ; 0,88 ; 1"
 
 #: star-types.md habitable-zone.md plant-colours.md ozone.md
 msgid "G2V"
-msgstr ""
+msgstr "G2V"
 
 #: star-types.md habitable-zone.md plant-colours.md
 msgid "5,770"
-msgstr ""
+msgstr "5 770"
 
 #: star-types.md habitable-zone.md life-gases.md
 msgid "1.02"
-msgstr ""
+msgstr "1,02"
 
 #: star-types.md planet-atmospheres.md precipitation.md
 msgid "1.01"
-msgstr ""
+msgstr "1,01"
 
 #: star-types.md asteroid-belts.md axial-tilt-climate.md precipitation.md
 msgid "1.00"
-msgstr ""
+msgstr "1,00"
 
 #: star-types.md
 msgid "10.3 Gyr"
-msgstr ""
+msgstr "10,3 Ga"
 
 #: star-types.md
 msgid "1, 1, 1"
-msgstr ""
+msgstr "1 ; 1 ; 1"
 
 #: star-types.md habitable-zone.md plant-colours.md ozone.md
 msgid "K5V"
-msgstr ""
+msgstr "K5V"
 
 #: star-types.md habitable-zone.md plant-colours.md
 msgid "4,440"
-msgstr ""
+msgstr "4 440"
 
 #: star-types.md habitable-zone.md
 msgid "0.17"
-msgstr ""
+msgstr "0,17"
 
 #: star-types.md precipitation.md plant-colours.md life-gases.md
 msgid "0.70"
-msgstr ""
+msgstr "0,70"
 
 #: star-types.md
 msgid "23 Gyr"
-msgstr ""
+msgstr "23 Ga"
 
 #: star-types.md
 msgid "1, 0.82, 0.59"
-msgstr ""
+msgstr "1 ; 0,82 ; 0,59"
 
 #: star-types.md habitable-zone.md plant-colours.md
 msgid "M0V"
-msgstr ""
+msgstr "M0V"
 
 #: star-types.md habitable-zone.md plant-colours.md
 msgid "3,850"
-msgstr ""
+msgstr "3 850"
 
 #: star-types.md habitable-zone.md
 msgid "0.069"
-msgstr ""
+msgstr "0,069"
 
 #: star-types.md
 msgid "0.59"
-msgstr ""
+msgstr "0,59"
 
 #: star-types.md asteroid-belts.md
 msgid "0.57"
-msgstr ""
+msgstr "0,57"
 
 #: star-types.md
 msgid "51 Gyr"
-msgstr ""
+msgstr "51 Ga"
 
 #: star-types.md
 msgid "1, 0.72, 0.42"
-msgstr ""
+msgstr "1 ; 0,72 ; 0,42"
 
 #: star-types.md habitable-zone.md
 msgid "M5V"
-msgstr ""
+msgstr "M5V"
 
 #: star-types.md habitable-zone.md
 msgid "3,060"
-msgstr ""
+msgstr "3 060"
 
 #: star-types.md habitable-zone.md
 msgid "0.0030"
-msgstr ""
+msgstr "0,0030"
 
 #: star-types.md
 msgid "0.20"
-msgstr ""
+msgstr "0,20"
 
 #: star-types.md
 msgid "0.162"
-msgstr ""
+msgstr "0,162"
 
 #: star-types.md
 msgid "1,900 Gyr"
-msgstr ""
+msgstr "1 900 Ga"
 
 #: star-types.md
 msgid "1, 0.56, 0.20"
-msgstr ""
+msgstr "1 ; 0,56 ; 0,20"
 
 #: star-types.md
 msgid ""
 "Light colours: linear RGB, the Sun white, as `light_colour` returns them."
 msgstr ""
+"Couleurs de la lumière : RVB linéaire, le Soleil blanc, comme les renvoie "
+"`light_colour`."
 
 #: star-types.md
 msgid ""
@@ -1901,6 +2111,17 @@ msgid ""
 "bounds ([`StarView.ts`](https://github.com/cyboooooorg/map-generator/blob/"
 "main/web/src/lib/viewer/StarView.ts))."
 msgstr ""
+"La vue de l’étoile dessine sa surface d’après l’activité de l’étoile "
+"([`starSurface.ts`](https://github.com/cyboooooorg/map-generator/blob/main/"
+"web/src/lib/viewer/starSurface.ts) ; la science est dans [Pourquoi certaines "
+"étoiles ont-elles des taches, et à quelle vitesse tournent-elles ?](star-"
+"activity.md)) : assombrissement centre-bord selon la température, et "
+"granules, taches et facules seulement là où l’enveloppe n’est pas radiative "
+"(au-dessous de 7 200 K ; les étoiles plus chaudes sont des disques lisses). "
+"Il n’y a pas d’éruptions pour l’instant : elles reviennent avec les "
+"éjections dans la seconde partie (#344). Son halo croît avec le logarithme "
+"de la luminosité, dans des bornes ([`StarView.ts`](https://github.com/"
+"cyboooooorg/map-generator/blob/main/web/src/lib/viewer/StarView.ts))."
 
 #: star-types.md stellar-spectra.md habitable-zone.md asteroid-belts.md
 #: lagrange-points.md giant-planet-placement.md planet-spacing.md
@@ -1921,6 +2142,11 @@ msgid ""
 "age: it keeps the same luminosity forever, while a real star brightens "
 "slowly as it burns its hydrogen."
 msgstr ""
+"**Seulement des naines.** Toutes les étoiles sont sur la séquence "
+"principale, à la moyenne de leur type. Il n’y a ni géantes, ni naines "
+"blanches, ni étoiles binaires, et une étoile ne vieillit pas : elle garde la "
+"même luminosité pour toujours, alors qu’une vraie étoile s’éclaircit "
+"lentement en brûlant son hydrogène."
 
 #: star-types.md
 msgid ""
@@ -1933,6 +2159,17 @@ msgid ""
 "dwarf 1.9 trillion years, a figure no source here gives. For red dwarfs it "
 "never shows: any of these is far longer than the age of the Universe."
 msgstr ""
+"**Des durées de vie par la masse, entre quelques lignes.** L’application lit "
+"la durée de vie d’après la masse de l’étoile dans le tableau 22.1 de Fraknoi "
+"et al. (2022), dont les types sont plus lourds que ceux de Pecaut & "
+"Mamajek : sa A0 pèse 3,3 masses solaires, la A0V de l’application 2,18. À "
+"masse égale, la A0V de l’application vit 1,4 milliard d’années, non les 500 "
+"millions de la A0 du tableau. Entre les lignes, et entre la M0 de 0,4 masse "
+"solaire et l’étoile la plus légère, la loi de puissance est un choix de "
+"l’application : elle donne à une naine M5 1 900 milliards d’années, un "
+"chiffre qu’aucune source ici ne fournit. Pour les naines rouges, cela ne se "
+"voit jamais : n’importe laquelle de ces durées est bien plus longue que "
+"l’âge de l’Univers."
 
 #: star-types.md
 msgid ""
@@ -1940,6 +2177,10 @@ msgid ""
 "emitters\" (Kiang et al. 2007): molecules carve wide bands out of their "
 "light. The app's red dwarfs have a smooth spectrum, without those bands."
 msgstr ""
+"**La couleur est celle d’un corps noir.** Les vraies naines M sont des "
+"« émetteurs fortement non corps noirs » (Kiang et al. 2007) : les molécules "
+"découpent de larges bandes dans leur lumière. Les naines rouges de "
+"l’application ont un spectre lisse, sans ces bandes."
 
 #: star-types.md
 msgid ""
@@ -1947,6 +2188,9 @@ msgid ""
 "the usual name, but the app draws the Sun white, as daylight looks to an eye "
 "used to it."
 msgstr ""
+"**Les noms de classe sont traditionnels.** La fiche appelle une étoile G une "
+"« naine jaune », le nom habituel, mais l’application dessine le Soleil "
+"blanc, tel que la lumière du jour paraît à un œil qui y est habitué."
 
 #: star-types.md
 msgid ""
@@ -1954,6 +2198,10 @@ msgid ""
 "densities of nearby stars (see the study). It is close to the 10-parsec "
 "count above (78 % M, 12 % K, 6 % G), within the small numbers of that count."
 msgstr ""
+"**Les parts viennent d’un autre dénombrement.** `CLASS_SHARES` suit les "
+"densités d’étoiles proches de Mamajek (voir l’étude). Il est proche du "
+"dénombrement à 10 parsecs ci-dessus (78 % de M, 12 % de K, 6 % de G), compte "
+"tenu des petits nombres de ce dénombrement."
 
 #: star-types.md
 msgid ""
@@ -1968,6 +2216,16 @@ msgid ""
 "astronomy-2e/pages/22-1-evolution-from-the-main-sequence-to-red-giants) "
 "(lifetimes, Table 22.1)."
 msgstr ""
+"Fraknoi, A., Morrison, D. & Wolff, S. C. 2022, _Astronomy 2e_, OpenStax: "
+"[§5.2](https://openstax.org/books/astronomy-2e/pages/5-2-the-electromagnetic-"
+"spectrum) (Wien's and Stefan–Boltzmann's laws), [§17.3](https://openstax.org/"
+"books/astronomy-2e/pages/17-3-the-spectra-of-stars-and-brown-dwarfs) "
+"(spectral classes, Table 17.2), [§18.4](https://openstax.org/books/"
+"astronomy-2e/pages/18-4-the-h-r-diagram) (the main sequence), [§19.4]"
+"(https://openstax.org/books/astronomy-2e/pages/19-4-the-h-r-diagram-and-"
+"cosmic-distances) (luminosity classes), [§22.1](https://openstax.org/books/"
+"astronomy-2e/pages/22-1-evolution-from-the-main-sequence-to-red-giants) "
+"(lifetimes, Table 22.1)."
 
 #: star-types.md
 msgid ""
@@ -1977,6 +2235,11 @@ msgid ""
 "10.3847/0004-6256/152/2/41), preprint [arXiv:1605.09788](https://arxiv.org/"
 "abs/1605.09788)."
 msgstr ""
+"Prša, A. et al. 2016, \"Nominal values for selected solar and planetary "
+"quantities: IAU 2015 Resolution B3\", _The Astronomical Journal_ 152, 41, "
+"[doi:10.3847/0004-6256/152/2/41](https://doi.org/"
+"10.3847/0004-6256/152/2/41), preprint [arXiv:1605.09788](https://arxiv.org/"
+"abs/1605.09788)."
 
 #: star-types.md
 msgid ""
@@ -1989,6 +2252,14 @@ msgid ""
 "www.pas.rochester.edu/~emamajek/EEM_dwarf_UBVIJHK_colors_Teff.txt), version "
 "2022.04.16."
 msgstr ""
+"Pecaut, M. J. & Mamajek, E. E. 2013, \"Intrinsic colors, temperatures, and "
+"bolometric corrections of pre-main-sequence stars\", _The Astrophysical "
+"Journal Supplement Series_ 208, 9, [doi:10.1088/0067-0049/208/1/9](https://"
+"doi.org/10.1088/0067-0049/208/1/9), preprint [arXiv:1307.2657](https://"
+"arxiv.org/abs/1307.2657); and Mamajek's updated table, [\"A Modern Mean "
+"Dwarf Stellar Color and Effective Temperature Sequence\"](https://"
+"www.pas.rochester.edu/~emamajek/EEM_dwarf_UBVIJHK_colors_Teff.txt), version "
+"2022.04.16."
 
 #: star-types.md
 msgid ""
@@ -1998,6 +2269,11 @@ msgid ""
 "10.1088/0004-6256/149/4/131), preprint [arXiv:1501.06585](https://arxiv.org/"
 "abs/1501.06585)."
 msgstr ""
+"Eker, Z. et al. 2015, \"Main-sequence effective temperatures from a revised "
+"mass-luminosity relation based on accurate properties\", _The Astronomical "
+"Journal_ 149, 131, [doi:10.1088/0004-6256/149/4/131](https://doi.org/"
+"10.1088/0004-6256/149/4/131), preprint [arXiv:1501.06585](https://arxiv.org/"
+"abs/1501.06585)."
 
 #: star-types.md
 msgid ""
@@ -2007,6 +2283,11 @@ msgid ""
 "RevModPhys.69.337), preprint [arXiv:astro-ph/9701131](https://arxiv.org/abs/"
 "astro-ph/9701131)."
 msgstr ""
+"Adams, F. C. & Laughlin, G. 1997, \"A dying universe: the long-term fate and "
+"evolution of astrophysical objects\", _Reviews of Modern Physics_ 69, 337–"
+"372, [doi:10.1103/RevModPhys.69.337](https://doi.org/10.1103/"
+"RevModPhys.69.337), preprint [arXiv:astro-ph/9701131](https://arxiv.org/abs/"
+"astro-ph/9701131)."
 
 #: star-types.md
 msgid ""
@@ -2015,6 +2296,10 @@ msgid ""
 "10.1051/0004-6361/202140985), preprint [arXiv:2104.14972](https://arxiv.org/"
 "abs/2104.14972)."
 msgstr ""
+"Reylé, C. et al. 2021, \"The 10 parsec sample in the Gaia era\", _Astronomy "
+"& Astrophysics_ 650, A201, [doi:10.1051/0004-6361/202140985](https://doi.org/"
+"10.1051/0004-6361/202140985), preprint [arXiv:2104.14972](https://arxiv.org/"
+"abs/2104.14972)."
 
 #: star-types.md
 msgid ""
@@ -2024,6 +2309,11 @@ msgid ""
 "10.1089/ast.2006.0108), preprint [arXiv:astro-ph/0701391](https://arxiv.org/"
 "abs/astro-ph/0701391)."
 msgstr ""
+"Kiang, N. Y. et al. 2007, \"Spectral signatures of photosynthesis. II. "
+"Coevolution with other stars and the atmosphere on extrasolar worlds\", "
+"_Astrobiology_ 7, 252–274, [doi:10.1089/ast.2006.0108](https://doi.org/"
+"10.1089/ast.2006.0108), preprint [arXiv:astro-ph/0701391](https://arxiv.org/"
+"abs/astro-ph/0701391)."
 
 #: star-types.md
 msgid ""
@@ -2032,6 +2322,10 @@ msgid ""
 "Techniques_ 2(2), [jcgt.org/published/0002/02/01](https://jcgt.org/published/"
 "0002/02/01/)."
 msgstr ""
+"Wyman, C., Sloan, P.-P. & Shirley, P. 2013, \"Simple analytic approximations "
+"to the CIE XYZ color matching functions\", _Journal of Computer Graphics "
+"Techniques_ 2(2), [jcgt.org/published/0002/02/01](https://jcgt.org/published/"
+"0002/02/01/)."
 
 #: star-types.md
 msgid ""
@@ -2039,6 +2333,9 @@ msgid ""
 "Star\", _The Astrophysical Journal Letters_, Sect. 5, preprint "
 "[arXiv:2208.06396](https://arxiv.org/abs/2208.06396)."
 msgstr ""
+"Giacalone, S. et al. 2022, \"HD 56414 b: A Warm Neptune Transiting an A-type "
+"Star\", _The Astrophysical Journal Letters_, Sect. 5, preprint "
+"[arXiv:2208.06396](https://arxiv.org/abs/2208.06396)."
 
 #: star-types.md
 msgid ""
@@ -2047,6 +2344,10 @@ msgid ""
 "and their hosts' masses (the query is in Wiki study 63, § 0), <https://"
 "exoplanetarchive.ipac.caltech.edu/>."
 msgstr ""
+"NASA Exoplanet Archive, Planetary Systems Composite Parameters "
+"(`pscomppars`), comptées le 2026-12-08 : planètes de 10 à 40 M⊕ à 2 à 8 "
+"jours et masses de leurs hôtes (la requête est dans l’étude 63 du wiki, § "
+"0), <https://exoplanetarchive.ipac.caltech.edu/>."
 
 #: star-types.md stellar-spectra.md star-structure.md habitable-zone.md
 #: asteroid-belts.md lagrange-points.md giant-planet-placement.md
@@ -2067,24 +2368,33 @@ msgid ""
 "[10-stars (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/10-"
 "stars): the study behind the app's stars, with its reference values."
 msgstr ""
+"[10-stars (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/10-"
+"stars) : l’étude derrière les étoiles de l’application, avec ses valeurs de "
+"référence."
 
 #: star-types.md
 msgid ""
 "[What is the habitable zone?](habitable-zone.md): where a planet of each "
 "type of star can keep liquid water."
 msgstr ""
+"[Qu’est-ce que la zone habitable ?](habitable-zone.md) : où une planète de "
+"chaque type d’étoile peut garder de l’eau liquide."
 
 #: star-types.md
 msgid ""
 "[What colour would plants be under another star?](plant-colours.md): what "
 "the colour of the light does to leaves."
 msgstr ""
+"[De quelle couleur seraient les plantes sous une autre étoile ?](plant-"
+"colours.md) : ce que la couleur de la lumière fait aux feuilles."
 
 #: star-types.md
 msgid ""
 "[docs/system-spec.md](https://github.com/cyboooooorg/map-generator/blob/main/"
 "docs/system-spec.md): the star at the centre of a planetary system."
 msgstr ""
+"[docs/system-spec.md](https://github.com/cyboooooorg/map-generator/blob/main/"
+"docs/system-spec.md) : l’étoile au centre d’un système planétaire."
 
 #: stellar-spectra.md
 msgid ""
@@ -2137,7 +2447,7 @@ msgstr ""
 
 #: stellar-spectra.md habitable-zone.md plant-colours.md
 msgid "Star"
-msgstr ""
+msgstr "Étoile"
 
 #: stellar-spectra.md ozone.md
 msgid "Black body"
@@ -7104,6 +7414,8 @@ msgid ""
 "Seen from: the star view of a planetary system, where the planets sit at "
 "their distances from the star, and its \"Hill spheres\" layer."
 msgstr ""
+"Vu depuis : la vue de l’étoile d’un système planétaire, où les planètes sont "
+"placées à leur distance de l’étoile, et sa couche « Sphères de Hill »."
 
 #: planet-spacing.md
 msgid ""
@@ -7117,10 +7429,22 @@ msgid ""
 "at least 10 mutual Hill radii apart, heavier ones a little less: 6.4 for a "
 "Jupiter and a Saturn."
 msgstr ""
+"Chaque planète contrôle une petite région autour d’elle, sa sphère de Hill, "
+"qui grandit avec sa masse et sa distance à l’étoile. Deux planètes sur des "
+"orbites circulaires ne peuvent jamais se rencontrer si leurs orbites sont "
+"séparées de plus de 3,5 rayons de Hill « mutuels » environ. À partir de "
+"trois planètes, il n’existe plus de distance de sécurité : leurs attractions "
+"s’additionnent, et le système attend seulement plus longtemps avant que deux "
+"d’entre elles se rencontrent. Environ 10 rayons de Hill mutuels achètent un "
+"milliard d’années ou plus. Les systèmes compacts de Kepler se tiennent juste "
+"au-delà de cette limite. L’application garde les planètes de la masse de la "
+"Terre à au moins 10 rayons de Hill mutuels les unes des autres, les plus "
+"lourdes un peu moins : 6,4 pour un Jupiter et un Saturne."
 
 #: planet-spacing.md
 msgid "Each planet's sphere of control"
 msgstr ""
+"La sphère d’influence de chaque planète {#each-planets-sphere-of-control}"
 
 #: planet-spacing.md
 msgid ""
@@ -7128,6 +7452,9 @@ msgid ""
 "region is measured by its Hill radius: for a planet of mass $m$ at distance "
 "$a$ from a star of mass $M$ (Obertas et al. 2017),"
 msgstr ""
+"Près d’une planète, sa propre gravité l’emporte sur la marée de l’étoile. La "
+"taille de cette région se mesure par son rayon de Hill : pour une planète de "
+"masse $m$ à la distance $a$ d’une étoile de masse $M$ (Obertas et al. 2017),"
 
 #: planet-spacing.md ring-moons.md how-many-moons.md
 msgid ""
@@ -7145,6 +7472,9 @@ msgid ""
 "distance from the star, but only as the cube root of its mass: a planet a "
 "thousand times heavier controls a region ten times wider."
 msgstr ""
+"**En clair.** La région qu’une planète contrôle croît en proportion de sa "
+"distance à l’étoile, mais seulement comme la racine cubique de sa masse : "
+"une planète mille fois plus lourde contrôle une région dix fois plus large."
 
 #: planet-spacing.md
 msgid ""
@@ -7152,10 +7482,15 @@ msgid ""
 "radius is 0.010 AU, 1.5 million km; Jupiter's 0.36 AU; Neptune's, far out, "
 "0.78 AU."
 msgstr ""
+"**Ordres de grandeur.** D’après les masses et distances de la NASA : le "
+"rayon de Hill de la Terre est de 0,010 ua, soit 1,5 million de km ; celui de "
+"Jupiter, 0,36 ua ; celui de Neptune, très loin, 0,78 ua."
 
 #: planet-spacing.md
 msgid "The mutual Hill radius: a ruler for two planets"
 msgstr ""
+"Le rayon de Hill mutuel : une règle pour deux planètes {#the-mutual-hill-"
+"radius-a-ruler-for-two-planets}"
 
 #: planet-spacing.md
 msgid ""
@@ -7163,6 +7498,9 @@ msgid ""
 "distances $a_1 < a_2$, astronomers use their mutual Hill radius and count "
 "the gap in that unit, $K$ (Pu & Wu 2015, eq. 1 and 2):"
 msgstr ""
+"Pour mesurer l’écart entre deux voisines, de masses $m_1$ et $m_2$ aux "
+"distances $a_1 < a_2$, les astronomes utilisent leur rayon de Hill mutuel et "
+"comptent l’écart dans cette unité, $K$ (Pu & Wu 2015, éq. 1 et 2) :"
 
 #: planet-spacing.md
 msgid ""
@@ -7172,6 +7510,11 @@ msgid ""
 "K = \\frac{a_2 - a_1}{R_H}\n"
 "$$"
 msgstr ""
+"$$\n"
+"R_H = \\frac{a_1 + a_2}{2}\\left(\\frac{m_1 + m_2}{3M}\\right)^{1/3},\n"
+"\\qquad\n"
+"K = \\frac{a_2 - a_1}{R_H}\n"
+"$$"
 
 #: planet-spacing.md
 msgid ""
@@ -7179,114 +7522,121 @@ msgid ""
 "together, halfway between them. $K$ says how many of those fit between the "
 "two orbits."
 msgstr ""
+"**En clair.** $R_H$ est le rayon de Hill d’une planète aussi lourde que les "
+"deux ensemble, située à mi-chemin entre elles. $K$ dit combien de ces rayons "
+"tiennent entre les deux orbites."
 
 #: planet-spacing.md
 msgid ""
 "**Orders of magnitude.** The Solar System's neighbours, from NASA's masses "
 "and distances:"
 msgstr ""
+"**Ordres de grandeur.** Les voisines du Système solaire, d’après les masses "
+"et distances de la NASA :"
 
 #: planet-spacing.md
 msgid "Pair"
-msgstr ""
+msgstr "Paire"
 
 #: planet-spacing.md
 msgid "$K$"
-msgstr ""
+msgstr "$K$"
 
 #: planet-spacing.md
 msgid "Period ratio"
-msgstr ""
+msgstr "Rapport des périodes"
 
 #: planet-spacing.md
 msgid "Mercury–Venus"
-msgstr ""
+msgstr "Mercure–Vénus"
 
 #: planet-spacing.md
 msgid "63"
-msgstr ""
+msgstr "63"
 
 #: planet-spacing.md planet-interiors.md
 msgid "2.55"
-msgstr ""
+msgstr "2,55"
 
 #: planet-spacing.md
 msgid "Venus–Earth"
-msgstr ""
+msgstr "Vénus–Terre"
 
 #: planet-spacing.md
 msgid "26"
-msgstr ""
+msgstr "26"
 
 #: planet-spacing.md
 msgid "1.63"
-msgstr ""
+msgstr "1,63"
 
 #: planet-spacing.md
 msgid "Earth–Mars"
-msgstr ""
+msgstr "Terre–Mars"
 
 #: planet-spacing.md
 msgid "40"
-msgstr ""
+msgstr "40"
 
 #: planet-spacing.md radiative-transfer.md
 msgid "1.88"
-msgstr ""
+msgstr "1,88"
 
 #: planet-spacing.md
 msgid "Mars–Jupiter"
-msgstr ""
+msgstr "Mars–Jupiter"
 
 #: planet-spacing.md surface-layers.md biomes.md
 msgid "16"
-msgstr ""
+msgstr "16"
 
 #: planet-spacing.md
 msgid "6.3"
-msgstr ""
+msgstr "6,3"
 
 #: planet-spacing.md
 msgid "Jupiter–Saturn"
-msgstr ""
+msgstr "Jupiter–Saturne"
 
 #: planet-spacing.md
 msgid "7.9"
-msgstr ""
+msgstr "7,9"
 
 #: planet-spacing.md
 msgid "2.49"
-msgstr ""
+msgstr "2,49"
 
 #: planet-spacing.md
 msgid "Saturn–Uranus"
-msgstr ""
+msgstr "Saturne–Uranus"
 
 #: planet-spacing.md biomes.md
 msgid "14"
-msgstr ""
+msgstr "14"
 
 #: planet-spacing.md radiative-transfer.md
 msgid "2.83"
-msgstr ""
+msgstr "2,83"
 
 #: planet-spacing.md
 msgid "Uranus–Neptune"
-msgstr ""
+msgstr "Uranus–Neptune"
 
 #: planet-spacing.md precipitation.md radiative-transfer.md
 msgid "1.98"
-msgstr ""
+msgstr "1,98"
 
 #: planet-spacing.md
 msgid ""
 "The rocky planets are spread wide. The giants are much closer, in this unit, "
 "because their Hill radii are large."
 msgstr ""
+"Les planètes rocheuses sont très espacées. Les géantes sont bien plus "
+"proches, dans cette unité, parce que leurs rayons de Hill sont grands."
 
 #: planet-spacing.md
 msgid "Two planets: Gladman's 2√3"
-msgstr ""
+msgstr "Deux planètes : le 2√3 de Gladman {#two-planets-gladmans-23}"
 
 #: planet-spacing.md
 msgid ""
@@ -7295,6 +7645,10 @@ msgid ""
 "outer orbit is far enough out (Gladman 1993, in the form given by Obertas et "
 "al. 2017):"
 msgstr ""
+"Pour deux planètes sur des orbites circulaires dans le même plan, la "
+"conservation de l’énergie et du moment cinétique interdit toute rencontre "
+"rapprochée, pour toujours, si l’orbite extérieure est assez éloignée "
+"(Gladman 1993, sous la forme donnée par Obertas et al. 2017) :"
 
 #: planet-spacing.md
 msgid ""
@@ -7304,10 +7658,15 @@ msgid ""
 "K > 2\\sqrt{3} \\approx 3.46\n"
 "$$"
 msgstr ""
+"$$\n"
+"a_2 > a_1\\left(1 + 2\\cdot 3^{1/6}\\,(\\mu_1 + \\mu_2)^{1/3}\\right)\n"
+"\\quad\\Longleftrightarrow\\quad\n"
+"K > 2\\sqrt{3} \\approx 3.46\n"
+"$$"
 
 #: planet-spacing.md
 msgid "where $\\mu_i = m_i / M$, to lowest order in the planets' masses."
-msgstr ""
+msgstr "où $\\mu_i = m_i / M$, au premier ordre en les masses des planètes."
 
 #: planet-spacing.md
 msgid ""
@@ -7315,16 +7674,24 @@ msgid ""
 "cannot get close to each other however long one waits. Such a pair is called "
 "Hill stable."
 msgstr ""
+"**En clair.** Au-delà de trois rayons de Hill mutuels et demi environ, deux "
+"planètes ne peuvent pas se rapprocher l’une de l’autre, aussi longtemps "
+"qu’on attende. Une telle paire est dite stable au sens de Hill."
 
 #: planet-spacing.md
 msgid ""
 "**Orders of magnitude.** Two Earths near 1 AU need only 0.044 AU between "
 "their orbits, 6.5 million km. Two Jupiters near 5.2 AU need 1.5 AU."
 msgstr ""
+"**Ordres de grandeur.** Deux Terres près de 1 ua n’ont besoin que de 0,044 "
+"ua entre leurs orbites, soit 6,5 millions de km. Deux Jupiter près de 5,2 ua "
+"en demandent 1,5."
 
 #: planet-spacing.md
 msgid "Three planets or more: no safe distance, only a long wait"
 msgstr ""
+"Trois planètes ou plus : pas de distance de sécurité, seulement une longue "
+"attente {#three-planets-or-more-no-safe-distance-only-a-long-wait}"
 
 #: planet-spacing.md
 msgid ""
@@ -7333,6 +7700,11 @@ msgid ""
 "equal spacings and timed the first close encounter. Its logarithm grows in "
 "step with the spacing (as reviewed by Obertas et al. 2017):"
 msgstr ""
+"Avec une troisième planète, plus aucune démonstration de ce genre n’existe, "
+"et ce sont les simulations qui prennent le relais (Pu & Wu 2015). Chambers, "
+"Wetherill & Boss (1996) ont placé des planètes de masse égale à intervalles "
+"égaux et chronométré la première rencontre rapprochée. Son logarithme croît "
+"au même rythme que l’espacement (d’après la synthèse d’Obertas et al. 2017) :"
 
 #: planet-spacing.md
 msgid ""
@@ -7340,6 +7712,9 @@ msgid ""
 "\\log_{10}\\frac{t_c}{t_0} = b\\,\\Delta + c\n"
 "$$"
 msgstr ""
+"$$\n"
+"\\log_{10}\\frac{t_c}{t_0} = b\\,\\Delta + c\n"
+"$$"
 
 #: planet-spacing.md
 msgid ""
@@ -7347,6 +7722,10 @@ msgid ""
 "planet's orbital period, $\\Delta$ the spacing in mutual Hill radii, and $b$ "
 "and $c$ numbers fitted to the simulations."
 msgstr ""
+"Ici $t_c$ est le temps écoulé jusqu’à la première rencontre rapprochée, "
+"$t_0$ la période orbitale de la planète intérieure, $\\Delta$ l’espacement "
+"en rayons de Hill mutuels, et $b$ et $c$ des nombres ajustés sur les "
+"simulations."
 
 #: planet-spacing.md
 msgid ""
@@ -7355,6 +7734,11 @@ msgid ""
 "wider spacing does not make the system safe for ever: it only delays the "
 "first close encounter."
 msgstr ""
+"**En clair.** Chaque rayon de Hill mutuel supplémentaire entre les planètes "
+"multiplie leur durée de vie par un facteur fixe, environ dix pour des "
+"planètes de la masse de la Terre. Un espacement plus large ne rend pas le "
+"système sûr pour toujours : il ne fait que retarder la première rencontre "
+"rapprochée."
 
 #: planet-spacing.md
 msgid ""
@@ -7366,6 +7750,14 @@ msgid ""
 "to 8.8, 3 %. Spacings near resonances between neighbours, where the periods "
 "make simple ratios, last less."
 msgstr ""
+"**Ordres de grandeur.** Pour cinq planètes de la masse de la Terre autour "
+"d’une étoile comme le Soleil, Obertas et al. (2017) ajustent $b$ = 0,95 à "
+"1,09 et $c$ = −1,2 à −1,9. Pour un espacement de 8, cela donne quelques "
+"millions d’orbites. Au-delà de 8,4 environ, les durées bondissent : beaucoup "
+"de systèmes dépassent 10 milliards d’orbites, la durée de leurs simulations. "
+"Parmi les systèmes espacés de 11,8 à 13, 89 % ont tenu aussi longtemps ; "
+"parmi ceux espacés de 8,4 à 8,8, 3 %. Les espacements proches des résonances "
+"entre voisines, où les périodes forment des rapports simples, durent moins."
 
 #: planet-spacing.md
 msgid ""
@@ -7378,12 +7770,22 @@ msgid ""
 "  D --> E[\"Fewer planets,<br/>more widely spaced\"]\n"
 "```"
 msgstr ""
+"```mermaid\n"
+"flowchart LR\n"
+"  A[\"Planètes serrées<br/>à moins de 10 environ\"]\n"
+"  A --> B[\"Des millions à des milliards<br/>d’orbites s’écoulent\"]\n"
+"  B --> C[\"Deux d’entre elles<br/>se rencontrent\"]\n"
+"  C --> D[\"Collisions ou<br/>éjections\"]\n"
+"  D --> E[\"Moins de planètes,<br/>plus espacées\"]\n"
+"```"
 
 #: planet-spacing.md
 msgid ""
 "Pu & Wu (2015) ran systems of planets of 3 to 9 Earth masses for longer, "
 "with spacings drawn at random:"
 msgstr ""
+"Pu & Wu (2015) ont fait tourner plus longtemps des systèmes de planètes de 3 "
+"à 9 masses terrestres, avec des espacements tirés au hasard :"
 
 #: planet-spacing.md
 msgid ""
@@ -7391,6 +7793,9 @@ msgid ""
 "their orbits are circular and in one plane, and about 12 if their "
 "eccentricities are about 0.02."
 msgstr ""
+"Pour survivre un milliard d’années, de tels systèmes ont besoin d’environ 10 "
+"rayons de Hill mutuels si leurs orbites sont circulaires et dans un même "
+"plan, et d’environ 12 si leurs excentricités valent environ 0,02."
 
 #: planet-spacing.md
 msgid ""
@@ -7398,12 +7803,17 @@ msgid ""
 "approach, measured from the inner planet's apoapsis to the outer one's "
 "periapsis."
 msgstr ""
+"Un système excentrique se comporte comme un système circulaire ayant la même "
+"approche minimale, mesurée de l’apoapside de la planète intérieure à la "
+"périapside de la planète extérieure."
 
 #: planet-spacing.md
 msgid ""
 "A single pair packed tighter than the rest weakens the whole system more "
 "than a wider pair helps it."
 msgstr ""
+"Une seule paire serrée plus que les autres affaiblit tout le système plus "
+"qu’une paire plus large ne l’aide."
 
 #: planet-spacing.md
 msgid ""
@@ -7413,10 +7823,16 @@ msgid ""
 "2017). Counted in Hill radii, the needed spacing then falls slowly as the "
 "mass grows, as $\\mu^{-1/12}$: our own reading of that scaling."
 msgstr ""
+"Les planètes plus lourdes ont besoin de moins de rayons de Hill. Chambers et "
+"al. (1996) ont constaté que leurs simulations à différentes masses "
+"concordaient une fois l’espacement divisé par la part de masse à la "
+"puissance ¼ plutôt que ⅓ (d’après Obertas et al. 2017). Compté en rayons de "
+"Hill, l’espacement nécessaire diminue alors lentement quand la masse croît, "
+"comme $\\mu^{-1/12}$ : c’est notre propre lecture de cette loi d’échelle."
 
 #: planet-spacing.md
 msgid "What Kepler saw"
-msgstr ""
+msgstr "Ce que Kepler a vu {#what-kepler-saw}"
 
 #: planet-spacing.md
 msgid ""
@@ -7424,6 +7840,9 @@ msgid ""
 "neighbours closer together than any in the Solar System (Obertas et al. "
 "2017)."
 msgstr ""
+"La mission Kepler a trouvé plus de 400 systèmes de plusieurs planètes, "
+"beaucoup avec des voisines plus rapprochées que dans le Système solaire "
+"(Obertas et al. 2017)."
 
 #: planet-spacing.md
 msgid ""
@@ -7433,6 +7852,13 @@ msgid ""
 "formed even tighter, and that those packed too close went unstable and lost "
 "planets: many systems with one or two planets would be their remains."
 msgstr ""
+"**Serrées jusqu’à la limite.** Dans les systèmes de quatre planètes en "
+"transit ou plus, les espacements se regroupent étroitement autour de 12 "
+"rayons de Hill mutuels, près de la limite de stabilité ci-dessus (Pu & Wu "
+"2015). Les auteurs proposent que les systèmes se soient formés encore plus "
+"serrés, et que ceux qui l’étaient trop soient devenus instables et aient "
+"perdu des planètes : beaucoup de systèmes à une ou deux planètes en seraient "
+"les restes."
 
 #: planet-spacing.md
 msgid ""
@@ -7442,6 +7868,12 @@ msgid ""
 "planets of one system tend to be alike in size and regularly spaced (Weiss "
 "et al. 2018)."
 msgstr ""
+"**Petits pois dans une cosse.** Sur 909 planètes de 355 systèmes de Kepler, "
+"93 % des paires voisines sont séparées d’au moins 10 rayons de Hill mutuels, "
+"et l’espacement le plus courant est d’environ 20. Presque aucune paire n’a "
+"un rapport des périodes inférieur à 1,2, et les planètes d’un même système "
+"tendent à être de taille semblable et régulièrement espacées (Weiss et al. "
+"2018)."
 
 #: planet-spacing.md
 msgid ""
@@ -7449,12 +7881,18 @@ msgid ""
 "theory yet for the origin of the instability: the rules are fits to "
 "simulations (Pu & Wu 2015)."
 msgstr ""
+"**Pourquoi les durées croissent ainsi.** À partir de trois planètes, il "
+"n’existe pas encore de théorie de l’origine de l’instabilité : les règles "
+"sont des ajustements sur des simulations (Pu & Wu 2015)."
 
 #: planet-spacing.md
 msgid ""
 "**Where single planets come from.** Whether Kepler's systems of one or two "
 "planets are the wreckage of packed systems is a hypothesis (Pu & Wu 2015)."
 msgstr ""
+"**D’où viennent les planètes isolées.** Que les systèmes de Kepler à une ou "
+"deux planètes soient les décombres de systèmes serrés est une hypothèse (Pu "
+"& Wu 2015)."
 
 #: planet-spacing.md
 msgid ""
@@ -7464,12 +7902,19 @@ msgid ""
 "when it is larger than the planet's marker, otherwise just outside the "
 "marker and its moons."
 msgstr ""
+"Dans la vue de l’étoile, les planètes d’un système tiré sont placées à leur "
+"distance de l’étoile, jamais plus près que l’espacement ci-dessous. La "
+"couche « Sphères de Hill » dessine un cercle autour de chaque planète : son "
+"rayon de Hill à la périapside, à l’échelle quand il est plus grand que le "
+"marqueur de la planète, sinon juste en dehors du marqueur et de ses lunes."
 
 #: planet-spacing.md
 msgid ""
 "A request for more planets of a type than fit in its band fails with "
 "`zone_full` and the number that fit."
 msgstr ""
+"Une demande de plus de planètes d’un type que sa bande n’en contient échoue "
+"avec `zone_full` et le nombre de planètes qui tiennent."
 
 #: planet-spacing.md
 msgid ""
@@ -7477,6 +7922,9 @@ msgid ""
 "map-generator/blob/legacy-final/crates/mapgen/src/system.rs) places the "
 "planets from the star outwards:"
 msgstr ""
+"Quand il tire un système entier, [`system.rs`](https://github.com/"
+"cyboooooorg/map-generator/blob/legacy-final/crates/mapgen/src/system.rs) "
+"place les planètes de l’étoile vers l’extérieur :"
 
 #: planet-spacing.md
 msgid ""
@@ -7485,6 +7933,11 @@ msgid ""
 "planet asked for starts at a distance drawn in its type's preferred band; "
 "one left to the draw, where the occurrence rates put it."
 msgstr ""
+"**Chaque type dans sa bande** : planètes tempérées dans la zone habitable, "
+"géantes gazeuses au-delà de la moitié de la ligne des glaces, Jupiter chauds "
+"en deçà de 0,1 ua, etc. Une planète demandée part d’une distance tirée dans "
+"la bande préférée de son type ; une planète laissée au tirage, là où les "
+"taux d’occurrence la placent."
 
 #: planet-spacing.md
 msgid ""
@@ -7493,6 +7946,11 @@ msgid ""
 "from the inner planet's apoapsis to the outer one's periapsis, so eccentric "
 "orbits need more room."
 msgstr ""
+"**L’espacement.** Une planète est repoussée de 2 % à la fois jusqu’à être à "
+"l’écart de toutes les planètes déjà placées : à au moins `hill_spacing` "
+"rayons de Hill mutuels, de l’apoapside de la planète intérieure à la "
+"périapside de la planète extérieure, si bien que les orbites excentriques "
+"demandent plus de place."
 
 #: planet-spacing.md
 msgid ""
@@ -7502,10 +7960,19 @@ msgid ""
 "and a Jupiter, 6.4 for a Jupiter and a Saturn. It never goes below Gladman's "
 "$2\\sqrt{3}$, which only a pair about as heavy as its star would reach."
 msgstr ""
+"**Moins de rayons de Hill pour les paires plus lourdes.** `hill_spacing` en "
+"demande 10 pour deux masses terrestres, et décroît comme $\\mu^{-1/12}$, la "
+"loi d’échelle de Chambers et al. (1996) vue plus haut, avec $\\mu$ la part "
+"de masse moyenne de la paire par rapport à l’étoile : 6,6 pour une Terre et "
+"un Jupiter, 6,4 pour un Jupiter et un Saturne. Elle ne descend jamais sous "
+"le $2\\sqrt{3}$ de Gladman, que seule atteindrait une paire à peu près aussi "
+"lourde que son étoile."
 
 #: planet-spacing.md
 msgid "**Hot Jupiters** keep other planets beyond four times their period."
 msgstr ""
+"**Les Jupiter chauds** gardent les autres planètes au-delà de quatre fois "
+"leur période."
 
 #: planet-spacing.md
 msgid ""
@@ -7515,6 +7982,12 @@ msgid ""
 "an ice giant's envelope and classes it one, so it may be that first cold "
 "giant."
 msgstr ""
+"**La zone de la ceinture.** Les planètes rocheuses sautent aussi par-dessus "
+"la zone de ceinture de la première géante froide (voir [Comment se forment "
+"les ceintures d’astéroïdes ?](asteroid-belts.md)). Une petite planète tirée "
+"de 10 masses terrestres ou plus est ici une géante : le modèle de planète "
+"lui donne l’enveloppe d’une géante de glaces et la classe comme telle, si "
+"bien qu’elle peut être cette première géante froide."
 
 #: planet-spacing.md
 msgid ""
@@ -7523,14 +7996,19 @@ msgid ""
 "A system left wholly to the draw drops planets of the failing type until the "
 "others fit."
 msgstr ""
+"**Échec.** Quand une planète est repoussée hors de sa bande, les planètes "
+"demandées sont tirées de nouveau, jusqu’à 24 essais, avant que la demande "
+"n’échoue avec `zone_full`. Un système laissé entièrement au tirage abandonne "
+"des planètes du type en échec jusqu’à ce que les autres tiennent."
 
 #: planet-spacing.md
 msgid "The spacing, trimmed (from `crates/mapgen/src/giants.rs`):"
-msgstr ""
+msgstr "L’espacement, abrégé (extrait de `crates/mapgen/src/giants.rs`) :"
 
 #: planet-spacing.md
 msgid "/// Gap kept between two Earth-mass neighbours, in mutual Hill radii.\n"
 msgstr ""
+"/// Gap kept between two Earth-mass neighbours, in mutual Hill radii.\n"
 
 #: planet-spacing.md
 msgid ""
@@ -7538,28 +8016,33 @@ msgid ""
 "/// in mutual Hill radii, for a pair whose mean mass share of the star is\n"
 "/// `mass_share` (`(m₁ + m₂) / 2M`).\n"
 msgstr ""
+"/// Least gap kept between two neighbouring orbits, apoapsis to periapsis,\n"
+"/// in mutual Hill radii, for a pair whose mean mass share of the star is\n"
+"/// `mass_share` (`(m₁ + m₂) / 2M`).\n"
 
 #: planet-spacing.md
 msgid "The test, trimmed (from `crates/mapgen/src/system.rs`):"
-msgstr ""
+msgstr "Le test, abrégé (extrait de `crates/mapgen/src/system.rs`) :"
 
 #: planet-spacing.md
 msgid ""
 "// Earth masses in a Sun\n"
 "    // Mutual Hill radius.\n"
 msgstr ""
+"// Earth masses in a Sun\n"
+"    // Mutual Hill radius.\n"
 
 #: planet-spacing.md
 msgid "// From the inner planet's apoapsis to the outer one's periapsis.\n"
-msgstr ""
+msgstr "// From the inner planet's apoapsis to the outer one's periapsis.\n"
 
 #: planet-spacing.md
 msgid "\"hot-jupiter\""
-msgstr ""
+msgstr "\"hot-jupiter\""
 
 #: planet-spacing.md
 msgid "// A hot Jupiter: four times the period, by Kepler's third law.\n"
-msgstr ""
+msgstr "// A hot Jupiter: four times the period, by Kepler's third law.\n"
 
 #: planet-spacing.md
 msgid ""
@@ -7569,6 +8052,12 @@ msgid ""
 "same `hill_spacing` from the world and from every other giant, apoapsis to "
 "periapsis. A giant that fails is drawn again up to 6 times, then dropped."
 msgstr ""
+"Un monde isolé, tiré seul hors d’un système, obtient ses planètes géantes de "
+"[`giants.rs`](https://github.com/cyboooooorg/map-generator/blob/legacy-final/"
+"crates/mapgen/src/giants.rs) à la place. Là, une géante doit garder le même "
+"`hill_spacing` vis-à-vis du monde et de toute autre géante, de l’apoapside à "
+"la périapside. Une géante qui échoue est tirée de nouveau jusqu’à 6 fois, "
+"puis abandonnée."
 
 #: planet-spacing.md
 msgid ""
@@ -7576,6 +8065,10 @@ msgid ""
 "is Jupiter–Saturn: 6.5 mutual Hill radii from apoapsis to periapsis, against "
 "the 6.4 asked. Two Earths that close would fail (a test in `system.rs`)."
 msgstr ""
+"Avec les planètes du Système solaire, chaque paire de voisines passe. La "
+"plus proche est Jupiter–Saturne : 6,5 rayons de Hill mutuels de l’apoapside "
+"à la périapside, contre les 6,4 demandés. Deux Terres aussi proches "
+"échoueraient (un test de `system.rs`)."
 
 #: planet-spacing.md
 msgid ""
@@ -7587,6 +8080,15 @@ msgid ""
 "Earth-mass planets. The app's calibration is checked against the Solar "
 "System, which it lets through, not against simulations of unequal planets."
 msgstr ""
+"**La loi d’échelle en fonction de la masse est notre lecture.** Chambers et "
+"al. (1996) ont trouvé la loi en $\\mu^{1/4}$ pour des planètes de masse "
+"égale. L’application la convertit en $\\mu^{-1/12}$ rayons de Hill, "
+"l’applique aux paires de masses inégales par leur moyenne, et la fixe à 10 "
+"pour une masse terrestre. Pu & Wu (2015) ont trouvé environ 10 pour des "
+"planètes de 3 à 9 masses terrestres ; la même loi demanderait alors 11 à 12 "
+"pour des planètes de la masse de la Terre. Le calibrage de l’application est "
+"vérifié sur le Système solaire, qu’elle laisse passer, et non sur des "
+"simulations de planètes inégales."
 
 #: planet-spacing.md
 msgid ""
@@ -7595,6 +8097,11 @@ msgid ""
 "a single world, its giants keep the same rule, though a world and one giant "
 "are only two planets."
 msgstr ""
+"**Règle à plusieurs planètes appliquée à deux planètes.** Un système de deux "
+"planètes serait stable au sens de Hill à 3,5 rayons de Hill mutuels ; "
+"l’application en demande tout de même 10 pour deux Terres. Autour d’un monde "
+"isolé, ses géantes suivent la même règle, bien qu’un monde et une géante ne "
+"fassent que deux planètes."
 
 #: planet-spacing.md
 msgid ""
@@ -7602,6 +8109,9 @@ msgid ""
 "Pu & Wu's finding that eccentric systems behave like circular ones with the "
 "same closest approach."
 msgstr ""
+"**Orbites excentriques.** Mesurer l’écart de l’apoapside à la périapside "
+"suit la conclusion de Pu & Wu selon laquelle les systèmes excentriques se "
+"comportent comme des systèmes circulaires de même approche minimale."
 
 #: planet-spacing.md
 msgid ""
@@ -7610,10 +8120,15 @@ msgid ""
 "after they are placed: no system goes unstable, loses a planet or is pared "
 "down, as Pu & Wu propose real ones were."
 msgstr ""
+"**Pas de résonances, pas d’évolution.** L’application ne cherche ni n’évite "
+"les résonances, dont l’effet sur la stabilité va dans les deux sens. Les "
+"planètes ne bougent jamais une fois placées : aucun système ne devient "
+"instable, ne perd une planète ou n’est élagué, comme Pu & Wu proposent que "
+"l’ont été les systèmes réels."
 
 #: planet-spacing.md
 msgid "**Flat.** The spacing ignores mutual inclinations."
-msgstr ""
+msgstr "**À plat.** L’espacement ignore les inclinaisons mutuelles."
 
 #: planet-spacing.md
 msgid ""
@@ -7624,6 +8139,12 @@ msgid ""
 "arxiv.org/abs/1703.08426). The Hill radius, Gladman's criterion (eq. 1–5), "
 "the fits and survival fractions (Tables 1 and 2), Chambers et al.'s results."
 msgstr ""
+"Obertas, A., Van Laerhoven, C. & Tamayo, D. 2017, \"The stability of tightly-"
+"packed, evenly-spaced systems of Earth-mass planets orbiting a Sun-like "
+"star\", _Icarus_ 293, 52–58, [doi:10.1016/j.icarus.2017.04.010](https://"
+"doi.org/10.1016/j.icarus.2017.04.010), preprint [arXiv:1703.08426](https://"
+"arxiv.org/abs/1703.08426). The Hill radius, Gladman's criterion (eq. 1–5), "
+"the fits and survival fractions (Tables 1 and 2), Chambers et al.'s results."
 
 #: planet-spacing.md
 msgid ""
@@ -7632,6 +8153,10 @@ msgid ""
 "807/1/44](https://doi.org/10.1088/0004-637X/807/1/44), preprint "
 "[arXiv:1502.05449](https://arxiv.org/abs/1502.05449)."
 msgstr ""
+"Pu, B. & Wu, Y. 2015, \"Spacing of Kepler Planets: Sculpting by Dynamical "
+"Instability\", _The Astrophysical Journal_ 807, 44, [doi:10.1088/0004-637X/"
+"807/1/44](https://doi.org/10.1088/0004-637X/807/1/44), preprint "
+"[arXiv:1502.05449](https://arxiv.org/abs/1502.05449)."
 
 #: planet-spacing.md
 msgid ""
@@ -7640,6 +8165,10 @@ msgid ""
 "icar.1993.1169). Not read directly: its result is cited as given by Obertas "
 "et al. (2017) and Pu & Wu (2015)."
 msgstr ""
+"Gladman, B. 1993, \"Dynamics of Systems of Two Close Planets\", _Icarus_ "
+"106, 247–263, [doi:10.1006/icar.1993.1169](https://doi.org/10.1006/"
+"icar.1993.1169). Not read directly: its result is cited as given by Obertas "
+"et al. (2017) and Pu & Wu (2015)."
 
 #: planet-spacing.md
 msgid ""
@@ -7648,6 +8177,10 @@ msgid ""
 "(https://doi.org/10.1006/icar.1996.0019). Not read directly: its results are "
 "cited as reviewed by Obertas et al. (2017)."
 msgstr ""
+"Chambers, J. E., Wetherill, G. W. & Boss, A. P. 1996, \"The Stability of "
+"Multi-Planet Systems\", _Icarus_ 119, 261–268, [doi:10.1006/icar.1996.0019]"
+"(https://doi.org/10.1006/icar.1996.0019). Not read directly: its results are "
+"cited as reviewed by Obertas et al. (2017)."
 
 #: planet-spacing.md
 msgid ""
@@ -7657,6 +8190,11 @@ msgid ""
 "(https://doi.org/10.3847/1538-3881/aa9ff6), preprint [arXiv:1706.06204]"
 "(https://arxiv.org/abs/1706.06204)."
 msgstr ""
+"Weiss, L. M. et al. 2018, \"The California-Kepler Survey. V. Peas in a Pod: "
+"Planets in a Kepler Multi-planet System Are Similar in Size and Regularly "
+"Spaced\", _The Astronomical Journal_ 155, 48, [doi:10.3847/1538-3881/aa9ff6]"
+"(https://doi.org/10.3847/1538-3881/aa9ff6), preprint [arXiv:1706.06204]"
+"(https://arxiv.org/abs/1706.06204)."
 
 #: planet-spacing.md
 msgid ""
@@ -7664,12 +8202,17 @@ msgid ""
 "nssdc.gsfc.nasa.gov/planetary/factsheet/) (masses, distances and "
 "eccentricities of the planets)."
 msgstr ""
+"NASA Space Science Data Coordinated Archive, [Planetary fact sheet](https://"
+"nssdc.gsfc.nasa.gov/planetary/factsheet/) (masses, distances and "
+"eccentricities of the planets)."
 
 #: planet-spacing.md
 msgid ""
 "[docs/system-spec.md](https://github.com/cyboooooorg/map-generator/blob/main/"
 "docs/system-spec.md): spacing and order of the planets in a system."
 msgstr ""
+"[docs/system-spec.md](https://github.com/cyboooooorg/map-generator/blob/main/"
+"docs/system-spec.md) : espacement et ordre des planètes dans un système."
 
 #: planet-spacing.md
 msgid ""
@@ -7677,18 +8220,25 @@ msgid ""
 "gas-giants): the study behind the giants, their Hill spheres and their "
 "spacing."
 msgstr ""
+"[12-gas-giants (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/12-"
+"gas-giants) : l’étude sur les géantes, leurs sphères de Hill et leur "
+"espacement."
 
 #: planet-spacing.md
 msgid ""
 "[What are Lagrange points and trojans?](lagrange-points.md): the Hill radius "
 "as the distance to L1 and L2."
 msgstr ""
+"[Que sont les points de Lagrange et les troyens ?](lagrange-points.md) : le "
+"rayon de Hill comme distance à L1 et L2."
 
 #: planet-spacing.md
 msgid ""
 "[How do asteroid belts form?](asteroid-belts.md): the room the planets leave "
 "for a belt."
 msgstr ""
+"[Comment se forment les ceintures d’astéroïdes ?](asteroid-belts.md) : la "
+"place que les planètes laissent à une ceinture."
 
 #: eccentric-orbits.md
 msgid ""
@@ -16187,7 +16737,7 @@ msgstr ""
 #: planet-interiors.md atmospheres.md planet-atmospheres.md biomes.md
 #: radiative-transfer.md ozone.md longwave-absorbers.md
 msgid "none"
-msgstr ""
+msgstr "aucun"
 
 #: planet-interiors.md
 msgid "0.1 to 5 $M_\\oplus$"
@@ -16290,7 +16840,7 @@ msgstr ""
 #: surface-layers.md biomes.md plant-colours.md radiative-transfer.md ozone.md
 #: life-gases.md
 msgid "1"
-msgstr ""
+msgstr "1"
 
 #: planet-interiors.md
 msgid "$8.1 \\times 10^{-6}$"
@@ -16302,7 +16852,7 @@ msgstr ""
 
 #: planet-interiors.md planet-atmospheres.md biomes.md
 msgid "2"
-msgstr ""
+msgstr "2"
 
 #: planet-interiors.md
 msgid "$6.1 \\times 10^{-5}$"
@@ -16314,7 +16864,7 @@ msgstr ""
 
 #: planet-interiors.md planet-atmospheres.md surface-layers.md biomes.md
 msgid "3"
-msgstr ""
+msgstr "3"
 
 #: planet-interiors.md
 msgid "$2.0 \\times 10^{-4}$"
@@ -16326,7 +16876,7 @@ msgstr ""
 
 #: planet-interiors.md planet-atmospheres.md biomes.md
 msgid "5"
-msgstr ""
+msgstr "5"
 
 #: planet-interiors.md
 msgid "$8.7 \\times 10^{-4}$"
@@ -18138,7 +18688,7 @@ msgstr ""
 
 #: planet-interiors.md planet-atmospheres.md biomes.md
 msgid "Rule"
-msgstr ""
+msgstr "Règle"
 
 #: planet-interiors.md
 msgid "$k_2/Q$"
@@ -21336,7 +21886,7 @@ msgstr ""
 
 #: atmospheres.md gas-heat-capacity.md
 msgid "500 K"
-msgstr ""
+msgstr "500 K"
 
 #: atmospheres.md
 msgid "2.2"
@@ -22704,11 +23254,11 @@ msgstr ""
 
 #: planet-atmospheres.md biomes.md
 msgid "13"
-msgstr ""
+msgstr "13"
 
 #: planet-atmospheres.md biomes.md
 msgid "20"
-msgstr ""
+msgstr "20"
 
 #: planet-atmospheres.md
 msgid "1.18 %"
@@ -22744,7 +23294,7 @@ msgstr ""
 
 #: planet-atmospheres.md biomes.md
 msgid "10"
-msgstr ""
+msgstr "10"
 
 #: planet-atmospheres.md
 msgid "0.14 %"
@@ -28041,11 +28591,11 @@ msgstr ""
 
 #: planet-atmospheres.md radiative-transfer.md gas-heat-capacity.md
 msgid "H₂O"
-msgstr ""
+msgstr "H₂O"
 
 #: planet-atmospheres.md radiative-transfer.md gas-heat-capacity.md
 msgid "CO₂"
-msgstr ""
+msgstr "CO₂"
 
 #: planet-atmospheres.md
 msgid "g (m/s²)"
@@ -30020,7 +30570,7 @@ msgstr ""
 
 #: planet-atmospheres.md biomes.md
 msgid "18"
-msgstr ""
+msgstr "18"
 
 #: planet-atmospheres.md
 msgid "at 30 steps the outer edge moves under 0.001 AU"
@@ -31308,7 +31858,7 @@ msgstr ""
 
 #: planet-atmospheres.md biomes.md
 msgid "6"
-msgstr ""
+msgstr "6"
 
 #: planet-atmospheres.md
 msgid "`hydrocarbon-world`"
@@ -31322,7 +31872,7 @@ msgstr ""
 
 #: planet-atmospheres.md biomes.md
 msgid "7"
-msgstr ""
+msgstr "7"
 
 #: planet-atmospheres.md
 msgid "`ocean-world`"
@@ -31351,7 +31901,7 @@ msgstr ""
 
 #: planet-atmospheres.md biomes.md
 msgid "9"
-msgstr ""
+msgstr "9"
 
 #: planet-atmospheres.md
 msgid "`volcanic-world`"
@@ -36890,7 +37440,7 @@ msgstr ""
 
 #: precipitation.md gas-heat-capacity.md
 msgid "200 K"
-msgstr ""
+msgstr "200 K"
 
 #: precipitation.md
 msgid "106"
@@ -37862,7 +38412,7 @@ msgstr ""
 
 #: precipitation.md climate-classes.md surface-layers.md
 msgid "The Earth check"
-msgstr ""
+msgstr "Le contrôle sur la Terre {#the-earth-check}"
 
 #: precipitation.md
 msgid ""
@@ -38383,7 +38933,7 @@ msgstr ""
 
 #: precipitation.md plant-colours.md life-gases.md
 msgid "0.98"
-msgstr ""
+msgstr "0,98"
 
 #: precipitation.md
 msgid "1.23"
@@ -40535,6 +41085,17 @@ msgid ""
 "precipitation of [Where does the rain fall?](precipitation.md). [In the app]"
 "(#in-the-app) says what the map will do with it."
 msgstr ""
+"Vu depuis : la classe de Köppen-Geiger de la carte, cellule par cellule, une "
+"fois que W4a (issue #861) la dérive du climat que W3 pose sur la carte. "
+"L’étude à l’origine de cette page est l’[étude 48 du wiki](https://"
+"github.com/cyboooooorg/map-generator/wiki/48-koppen-off-earth) (issue #827). "
+"Elle part des pas saisonniers de [Quelle température à chaque latitude, et "
+"quelle amplitude pour les saisons ?](energy-balance-climate.md), de la "
+"température de la carte donnée par [Quel froid fait-il au sommet d’une "
+"montagne, et jusqu’où les saisons s’accentuent-elles dans les terres ?]"
+"(surface-temperature.md) et de ses précipitations issues de [Où tombe la "
+"pluie, et en quelle quantité ?](precipitation.md). [Dans l’application](#in-"
+"the-app) dit ce que la carte en fera."
 
 #: climate-classes.md
 msgid ""
@@ -40544,6 +41105,12 @@ msgid ""
 "The rules are written in Earth's calendar: \"at least four months above 10 "
 "°C\", \"the driest month of summer\", 60 mm in a month."
 msgstr ""
+"La classification de Köppen-Geiger range le climat d’un lieu dans une "
+"trentaine de classes d’après ses températures et ses précipitations "
+"mensuelles : tropical (A), aride (B), tempéré (C), froid (D) et polaire (E), "
+"chacune subdivisée selon sa saison sèche et son été. Les règles sont écrites "
+"dans le calendrier de la Terre : « au moins quatre mois au-dessus de 10 "
+"°C », « le mois le plus sec de l’été », 60 mm en un mois."
 
 #: climate-classes.md
 msgid ""
@@ -40555,17 +41122,27 @@ msgid ""
 "by which the steps are offset from the calendar) and keep each criterion's "
 "meaning elsewhere:"
 msgstr ""
+"Le climat de la carte compte douze pas saisonniers, chacun égal au douzième "
+"de l’orbite propre de la planète. Sur la Terre, un pas est un mois. Sur une "
+"planète dont l’année dure 40 jours, un pas dure trois jours ; sur une orbite "
+"de 30 ans, il dure deux ans et demi. Aucun travail publié ne dit ce que "
+"signifient les mois de Köppen dans ces cas ; le projet a donc choisi des "
+"règles qui redonnent à la Terre la classification publiée (à dix jours près, "
+"décalage des pas par rapport au calendrier) et qui conservent ailleurs le "
+"sens de chaque critère :"
 
 #: climate-classes.md
 msgid ""
 "**The thresholds of Beck et al. (2023)**, the current published version."
-msgstr ""
+msgstr "**Les seuils de Beck et al. (2023)**, la version publiée actuelle."
 
 #: climate-classes.md
 msgid ""
 "**Precipitation as a rate.** \"60 mm in a month\" means 60 mm in an Earth "
 "month of 30.4 days, whatever the planet's month lasts."
 msgstr ""
+"**Des précipitations en débit.** « 60 mm en un mois » signifie 60 mm dans un "
+"mois terrestre de 30,4 jours, quelle que soit la durée du mois de la planète."
 
 #: climate-classes.md
 msgid ""
@@ -40573,6 +41150,9 @@ msgid ""
 "about 122 days above 10 °C within a year of the planet, or within an Earth "
 "year when the planet's year is shorter."
 msgstr ""
+"**La saison de végétation comme durée.** « Quatre mois au-dessus de 10 °C » "
+"signifie environ 122 jours au-dessus de 10 °C dans une année de la planète, "
+"ou dans une année terrestre quand l’année de la planète est plus courte."
 
 #: climate-classes.md
 msgid ""
@@ -40580,10 +41160,13 @@ msgid ""
 "equinox into two halves; summer is the warmer half of each place, which "
 "needs no hemisphere and works at any tilt."
 msgstr ""
+"**Été et hiver propres à chaque lieu.** L’année se coupe à l’équinoxe de "
+"printemps boréal en deux moitiés ; l’été est la moitié la plus chaude de "
+"chaque lieu, ce qui n’exige aucun hémisphère et vaut pour toute inclinaison."
 
 #: climate-classes.md
 msgid "The classification"
-msgstr ""
+msgstr "La classification {#the-classification}"
 
 #: climate-classes.md
 msgid ""
@@ -40599,276 +41182,295 @@ msgid ""
 "write Köppen's original value as \"3 °C\"). Kottek's own text could not be "
 "read for the study and nothing here relies on it."
 msgstr ""
+"Köppen a tiré ses groupes de climats de la végétation (Hargitai 2010 ; "
+"Köppen 1884, dont le titre parle de « la durée des périodes chaudes, "
+"modérées et froides »). La version utilisée aujourd’hui a été refondue par "
+"Peel, Finlayson & McMahon (2007) à partir de données de stations, puis "
+"cartographiée au kilomètre par Beck et al. (2018, 2023), qui gardent les "
+"nombres de Peel avec deux changements : toute classe autre que B s’écrit "
+"« Non (B) », de sorte que les climats arides sont repérés d’abord, et les "
+"climats polaires sont Thot ≤ 10 °C, ce qui comble une lacune que Peel "
+"laissait à 10 °C exactement. Kottek et al. (2006), que citent les anciennes "
+"règles de biomes, placent la limite tempéré/froid à −3 °C au lieu de 0 °C "
+"(EFSA 2026, qui imprime les critères de Kottek à côté de ceux de Beck ; Beck "
+"et al. écrivent la valeur d’origine de Köppen « 3 °C »). Le texte même de "
+"Kottek n’a pas pu être lu pour l’étude, et rien ici ne s’y appuie."
 
 #: climate-classes.md
 msgid ""
 "The criteria of Beck et al. (2023), Table 1 and its footnotes. T in °C, "
 "monthly precipitation in mm per month, MAP in mm per year:"
 msgstr ""
+"Les critères de Beck et al. (2023), tableau 1 et ses notes. T en °C, "
+"précipitations mensuelles en mm par mois, MAP en mm par an :"
 
 #: climate-classes.md
 msgid "Symbol"
-msgstr ""
+msgstr "Symbole"
 
 #: climate-classes.md
 msgid "Meaning"
-msgstr ""
+msgstr "Signification"
 
 #: climate-classes.md
 msgid "MAT"
-msgstr ""
+msgstr "MAT"
 
 #: climate-classes.md
 msgid "mean annual air temperature"
-msgstr ""
+msgstr "température moyenne annuelle de l’air"
 
 #: climate-classes.md
 msgid "MAP"
-msgstr ""
+msgstr "MAP"
 
 #: climate-classes.md
 msgid "mean annual precipitation"
-msgstr ""
+msgstr "précipitations moyennes annuelles"
 
 #: climate-classes.md
 msgid "Thot, Tcold"
-msgstr ""
+msgstr "Thot, Tcold"
 
 #: climate-classes.md
 msgid "air temperature of the warmest, coldest month"
-msgstr ""
+msgstr "température de l’air du mois le plus chaud, le plus froid"
 
 #: climate-classes.md
 msgid "Tmon10"
-msgstr ""
+msgstr "Tmon10"
 
 #: climate-classes.md
 msgid "number of months with air temperature above 10 °C"
-msgstr ""
+msgstr "nombre de mois dont la température de l’air dépasse 10 °C"
 
 #: climate-classes.md
 msgid "Pdry"
-msgstr ""
+msgstr "Pdry"
 
 #: climate-classes.md
 msgid "precipitation of the driest month"
-msgstr ""
+msgstr "précipitations du mois le plus sec"
 
 #: climate-classes.md
 msgid "Psdry, Pswet"
-msgstr ""
+msgstr "Psdry, Pswet"
 
 #: climate-classes.md
 msgid "precipitation of the driest, wettest month in summer"
-msgstr ""
+msgstr "précipitations du mois le plus sec, le plus humide de l’été"
 
 #: climate-classes.md
 msgid "Pwdry, Pwwet"
-msgstr ""
+msgstr "Pwdry, Pwwet"
 
 #: climate-classes.md
 msgid "precipitation of the driest, wettest month in winter"
-msgstr ""
+msgstr "précipitations du mois le plus sec, le plus humide de l’hiver"
 
 #: climate-classes.md
 msgid "Pthreshold"
-msgstr ""
+msgstr "Pthreshold"
 
 #: climate-classes.md
 msgid ""
 "2 × MAT if more than 70 % of the precipitation falls in winter; 2 × MAT + 28 "
 "if more than 70 % falls in summer; 2 × MAT + 14 otherwise"
 msgstr ""
+"2 × MAT si plus de 70 % des précipitations tombent en hiver ; 2 × MAT + 28 "
+"si plus de 70 % tombent en été ; 2 × MAT + 14 sinon"
 
 #: climate-classes.md
 msgid "Summer, winter"
-msgstr ""
+msgstr "Été, hiver"
 
 #: climate-classes.md
 msgid ""
 "the six-month period that is warmer (colder) between April-September and "
 "October-March"
 msgstr ""
+"la période de six mois la plus chaude (la plus froide) entre avril-septembre "
+"et octobre-mars"
 
 #: climate-classes.md
 msgid "Criterion"
-msgstr ""
+msgstr "Critère"
 
 #: climate-classes.md
 msgid "A, tropical"
-msgstr ""
+msgstr "A, tropical"
 
 #: climate-classes.md
 msgid "Not (B) & Tcold ≥ 18"
-msgstr ""
+msgstr "Non (B) & Tcold ≥ 18"
 
 #: climate-classes.md biomes.md
 msgid "Af"
-msgstr ""
+msgstr "Af"
 
 #: climate-classes.md
 msgid "Pdry ≥ 60"
-msgstr ""
+msgstr "Pdry ≥ 60"
 
 #: climate-classes.md
 msgid "Am"
-msgstr ""
+msgstr "Am"
 
 #: climate-classes.md
 msgid "Not (Af) & Pdry ≥ 100 − MAP/25"
-msgstr ""
+msgstr "Non (Af) & Pdry ≥ 100 − MAP/25"
 
 #: climate-classes.md biomes.md
 msgid "Aw"
-msgstr ""
+msgstr "Aw"
 
 #: climate-classes.md
 msgid "Not (Af) & Pdry \\< 100 − MAP/25"
-msgstr ""
+msgstr "Non (Af) & Pdry \\< 100 − MAP/25"
 
 #: climate-classes.md
 msgid "B, arid"
-msgstr ""
+msgstr "B, aride"
 
 #: climate-classes.md
 msgid "MAP \\< 10 × Pthreshold"
-msgstr ""
+msgstr "MAP \\< 10 × Pthreshold"
 
 #: climate-classes.md
 msgid "BW, desert"
-msgstr ""
+msgstr "BW, désert"
 
 #: climate-classes.md
 msgid "MAP \\< 5 × Pthreshold"
-msgstr ""
+msgstr "MAP \\< 5 × Pthreshold"
 
 #: climate-classes.md
 msgid "BS, steppe"
-msgstr ""
+msgstr "BS, steppe"
 
 #: climate-classes.md
 msgid "MAP ≥ 5 × Pthreshold"
-msgstr ""
+msgstr "MAP ≥ 5 × Pthreshold"
 
 #: climate-classes.md
 msgid "h, hot"
-msgstr ""
+msgstr "h, chaud"
 
 #: climate-classes.md
 msgid "MAT ≥ 18"
-msgstr ""
+msgstr "MAT ≥ 18"
 
 #: climate-classes.md
 msgid "k, cold"
-msgstr ""
+msgstr "k, froid"
 
 #: climate-classes.md
 msgid "MAT \\< 18"
-msgstr ""
+msgstr "MAT \\< 18"
 
 #: climate-classes.md
 msgid "C, temperate"
-msgstr ""
+msgstr "C, tempéré"
 
 #: climate-classes.md
 msgid "Not (B) & Thot > 10 & 0 \\< Tcold \\< 18"
-msgstr ""
+msgstr "Non (B) & Thot > 10 & 0 \\< Tcold \\< 18"
 
 #: climate-classes.md
 msgid "D, cold"
-msgstr ""
+msgstr "D, froid"
 
 #: climate-classes.md
 msgid "Not (B) & Thot > 10 & Tcold ≤ 0"
-msgstr ""
+msgstr "Non (B) & Thot > 10 & Tcold ≤ 0"
 
 #: climate-classes.md
 msgid "s, dry summer"
-msgstr ""
+msgstr "s, été sec"
 
 #: climate-classes.md
 msgid "Psdry \\< 40 & Psdry \\< Pwwet/3"
-msgstr ""
+msgstr "Psdry \\< 40 & Psdry \\< Pwwet/3"
 
 #: climate-classes.md
 msgid "w, dry winter"
-msgstr ""
+msgstr "w, hiver sec"
 
 #: climate-classes.md
 msgid "Pwdry \\< Pswet/10"
-msgstr ""
+msgstr "Pwdry \\< Pswet/10"
 
 #: climate-classes.md
 msgid "f, no dry season"
-msgstr ""
+msgstr "f, pas de saison sèche"
 
 #: climate-classes.md
 msgid "Not (s) & Not (w)"
-msgstr ""
+msgstr "Non (s) & Non (w)"
 
 #: climate-classes.md
 msgid "a, hot summer"
-msgstr ""
+msgstr "a, été chaud"
 
 #: climate-classes.md
 msgid "Thot ≥ 22"
-msgstr ""
+msgstr "Thot ≥ 22"
 
 #: climate-classes.md
 msgid "b, warm summer"
-msgstr ""
+msgstr "b, été tiède"
 
 #: climate-classes.md
 msgid "Not (a) & Tmon10 ≥ 4"
-msgstr ""
+msgstr "Non (a) & Tmon10 ≥ 4"
 
 #: climate-classes.md
 msgid "c, cold summer (C)"
-msgstr ""
+msgstr "c, été frais (C)"
 
 #: climate-classes.md
 msgid "Not (a or b) & 1 ≤ Tmon10 \\< 4"
-msgstr ""
+msgstr "Non (a ou b) & 1 ≤ Tmon10 \\< 4"
 
 #: climate-classes.md
 msgid "c, cold summer (D)"
-msgstr ""
+msgstr "c, été frais (D)"
 
 #: climate-classes.md
 msgid "Not (a, b or d)"
-msgstr ""
+msgstr "Non (a, b ou d)"
 
 #: climate-classes.md
 msgid "d, very cold winter"
-msgstr ""
+msgstr "d, hiver très froid"
 
 #: climate-classes.md
 msgid "Not (a or b) & Tcold \\< −38"
-msgstr ""
+msgstr "Non (a ou b) & Tcold \\< −38"
 
 #: climate-classes.md
 msgid "E, polar"
-msgstr ""
+msgstr "E, polaire"
 
 #: climate-classes.md
 msgid "Not (B) & Thot ≤ 10"
-msgstr ""
+msgstr "Non (B) & Thot ≤ 10"
 
 #: climate-classes.md
 msgid "ET, tundra"
-msgstr ""
+msgstr "ET, toundra"
 
 #: climate-classes.md
 msgid "Thot > 0"
-msgstr ""
+msgstr "Thot > 0"
 
 #: climate-classes.md
 msgid "EF, frost"
-msgstr ""
+msgstr "EF, gel permanent"
 
 #: climate-classes.md
 msgid "Thot ≤ 0"
-msgstr ""
+msgstr "Thot ≤ 0"
 
 #: climate-classes.md
 msgid ""
@@ -40880,10 +41482,18 @@ msgid ""
 "port of Beck et al. (2018)'s Matlab function (MAPASlab) applies it in "
 "exactly Peel's way, only where both hold, s at a tie."
 msgstr ""
+"Cela fait 30 classes : Af, Am, Aw ; BWh, BWk, BSh, BSk ; Csa à Csc, Cwa à "
+"Cwc, Cfa à Cfc ; Dsa à Dsd, Dwa à Dwd, Dfa à Dfd ; ET et EF. Quand s et w "
+"valent tous deux, w l’emporte si le semestre d’été reçoit plus de "
+"précipitations que le semestre d’hiver, s sinon (Peel et al. 2007, p. 1637). "
+"Beck et al. (2018, 2023) le formulent en rendant s et w exclusifs d’après "
+"les totaux des semestres ; le portage en R de la fonction Matlab de Beck et "
+"al. (2018) (MAPASlab) l’applique exactement à la manière de Peel, seulement "
+"quand les deux valent, s en cas d’égalité."
 
 #: climate-classes.md
 msgid "What the calendar sets"
-msgstr ""
+msgstr "Ce que fixe le calendrier {#what-the-calendar-sets}"
 
 #: climate-classes.md
 msgid ""
@@ -40891,26 +41501,33 @@ msgid ""
 "months (Thot, Tcold, Pdry and the half-year extremes). Three things carry "
 "Earth's calendar:"
 msgstr ""
+"La plupart des critères sont des valeurs annuelles (MAT, MAP) ou l’extrême "
+"des douze mois (Thot, Tcold, Pdry et les extrêmes des semestres). Trois "
+"choses portent le calendrier de la Terre :"
 
 #: climate-classes.md
 msgid ""
 "**the month's length**, in the thresholds in mm per month (60, 40, 100 − MAP/"
 "25) set against MAP in mm per year;"
 msgstr ""
+"**la longueur du mois**, dans les seuils en mm par mois (60, 40, 100 − MAP/"
+"25) confrontés à MAP en mm par an ;"
 
 #: climate-classes.md
 msgid "**a count of months**, Tmon10, which separates b from c;"
-msgstr ""
+msgstr "**un nombre de mois**, Tmon10, qui sépare b de c ;"
 
 #: climate-classes.md
 msgid ""
 "**the half-years**, which decide summer and winter, the 70 % share and the "
 "dry season."
 msgstr ""
+"**les semestres**, qui décident de l’été et de l’hiver, de la part de 70 % "
+"et de la saison sèche."
 
 #: climate-classes.md
 msgid "Off Earth"
-msgstr ""
+msgstr "Hors de la Terre {#off-earth}"
 
 #: climate-classes.md
 msgid ""
@@ -40922,16 +41539,26 @@ msgid ""
 "absolute duration: Paulsen & Körner (2014) find that trees need a growing "
 "season of at least 94 days, not a share of the year."
 msgstr ""
+"Aucun article évalué par les pairs appliquant Köppen-Geiger à une année "
+"d’une autre durée n’a été trouvé (étude 48, § 2). La carte de Titan d’Olcott "
+"(2024) utilise des seuils relatifs au climat propre de la planète et aucun "
+"mois ; les zones de Mars de Hargitai (2010) abandonnent Köppen pour la "
+"température et les cercles de l’inclinaison. Le seuil biologique de ce genre "
+"le mieux étudié, la limite des arbres, est une durée absolue : Paulsen & "
+"Körner (2014) trouvent que les arbres ont besoin d’une saison de végétation "
+"d’au moins 94 jours, et non d’une part de l’année."
 
 #: climate-classes.md
 msgid ""
 "The rules W4a (#861) implements, decided by the user on 2026-12-02 (study "
 "48, § 3)."
 msgstr ""
+"Les règles que W4a (#861) met en œuvre, décidées par l’utilisateur le "
+"2026-12-02 (étude 48, § 3)."
 
 #: climate-classes.md
 msgid "The criteria"
-msgstr ""
+msgstr "Les critères {#the-criteria}"
 
 #: climate-classes.md
 msgid ""
@@ -40943,6 +41570,14 @@ msgid ""
 "northern spring equinox. Thot, Tcold, Pdry and the half-year extremes are "
 "the extremes of a cell's twelve steps."
 msgstr ""
+"Ceux de Beck et al. (2023) comme dans le tableau ci-dessus : l’aride "
+"d’abord, la limite tempéré/froid à 0 °C, le polaire à Thot ≤ 10 °C, 70 % "
+"pour le seuil aride, s et w tels que Peel les applique (Beck les formule par "
+"les totaux des semestres), voir plus haut. Les mois sont les douze pas "
+"saisonniers de la carte, chacun étant la moyenne d’un douzième de l’orbite "
+"de la planète, tous égaux en durée, le pas 0 commençant à l’équinoxe de "
+"printemps boréal. Thot, Tcold, Pdry et les extrêmes des semestres sont les "
+"extrêmes des douze pas d’une cellule."
 
 #: climate-classes.md
 msgid ""
@@ -40952,10 +41587,18 @@ msgid ""
 "ground's stands for it. The two part most on mountains and under thin air, "
 "where the ground's lapse rate departs from the air's."
 msgstr ""
+"La température est celle de la carte, qui est celle du sol ([Quel froid fait-"
+"il au sommet d’une montagne, et jusqu’où les saisons s’accentuent-elles dans "
+"les terres ?](surface-temperature.md)), là où Köppen lit celle de l’air "
+"(Beck et al. 2023, tableau 1). La carte n’a pas de température de l’air "
+"propre, et celle du sol en tient lieu. Les deux divergent le plus sur les "
+"montagnes et sous un air ténu, où le gradient thermique du sol s’écarte de "
+"celui de l’air."
 
 #: climate-classes.md
 msgid "Precipitation as Earth rates"
 msgstr ""
+"Des précipitations en débits terrestres {#precipitation-as-earth-rates}"
 
 #: climate-classes.md
 msgid ""
@@ -40966,16 +41609,27 @@ msgid ""
 "of supply and loss, whatever the year lasts. Summing over a step was "
 "rejected: a 2.5-year step would gather thirty times a month's rain."
 msgstr ""
+"Le moteur donne les précipitations de chaque pas comme un flux moyen $F$ en "
+"kg m⁻² s⁻¹. Une quantité mensuelle est ce flux sur le mois moyen de la "
+"Terre, $F \\times 30.4375$ jours ($365.25/12$), et MAP est le flux moyen de "
+"l’année sur 365,25 jours, l’année julienne. (1 kg m⁻² d’eau fait 1 mm.) Les "
+"seuils comparent alors des débits d’apport et de perte, quelle que soit la "
+"durée de l’année. Sommer sur un pas a été écarté : un pas de 2,5 ans "
+"cumulerait trente fois la pluie d’un mois."
 
 #: climate-classes.md
 msgid "The growing season as a duration"
 msgstr ""
+"La saison de végétation comme durée {#the-growing-season-as-a-duration}"
 
 #: climate-classes.md
 msgid ""
 "The warm time of a cell is counted within a window of one year of the "
 "planet, or one Earth year when the planet's year is shorter:"
 msgstr ""
+"Le temps chaud d’une cellule est compté dans une fenêtre d’une année de la "
+"planète, ou d’une année terrestre quand l’année de la planète est plus "
+"courte :"
 
 #: climate-classes.md
 msgid ""
@@ -40983,6 +41637,9 @@ msgid ""
 "t_{10} = n_{10} \\, \\frac{\\max(P,\\ 365.25\\ \\text{d})}{12}\n"
 "$$"
 msgstr ""
+"$$\n"
+"t_{10} = n_{10} \\, \\frac{\\max(P,\\ 365.25\\ \\text{d})}{12}\n"
+"$$"
 
 #: climate-classes.md
 msgid ""
@@ -40995,6 +41652,16 @@ msgid ""
 "At $P = 365.25$ days both readings meet, so the rule has no jump. The steps "
 "need not follow each other, as Köppen's months need not."
 msgstr ""
+"avec $n_{10}$ le nombre de pas de la cellule au-dessus de 10 °C et $P$ la "
+"période orbitale. b exige $t_{10} \\geq 4 \\times 30.4375 = 121.75$ jours. "
+"Sur une année plus longue que celle de la Terre, c’est une durée absolue : "
+"un pas d’une orbite de 30 ans dure 2,5 ans, bien plus qu’il n’en faut. Sur "
+"une année plus courte, c’est la part de l’année, 4 pas sur 12, comme les "
+"jours chauds qu’une plante reçoit dans une année terrestre : une année de 40 "
+"jours avec un seul pas frais n’est pas rabaissée en c pour ce seul pas. À $P "
+"= 365.25$ jours les deux lectures se rejoignent, si bien que la règle ne "
+"présente aucun saut. Les pas n’ont pas à se suivre, pas plus que les mois de "
+"Köppen."
 
 #: climate-classes.md
 msgid ""
@@ -41002,10 +41669,13 @@ msgid ""
 "under this rule when Thot > 10 °C, since one warm step counts at least "
 "30.4375 days. So c in C is Not (a or b)."
 msgstr ""
+"La borne inférieure de c dans C (au moins un mois au-dessus de 10 °C) est "
+"toujours vérifiée par cette règle quand Thot > 10 °C, puisqu’un pas chaud "
+"compte au moins 30,4375 jours. Donc c dans C est Non (a ou b)."
 
 #: climate-classes.md
 msgid "Summer and winter"
-msgstr ""
+msgstr "Été et hiver {#summer-and-winter}"
 
 #: climate-classes.md
 msgid ""
@@ -41015,6 +41685,12 @@ msgid ""
 "when strictly warmer. No hemisphere is needed, so the rule holds for any "
 "obliquity."
 msgstr ""
+"Les deux moitiés de l’année sont les pas 0 à 5 et les pas 6 à 11. L’été est "
+"la moitié la plus chaude de la cellule, l’hiver l’autre ; quand les deux "
+"sont exactement aussi chaudes, les pas 6 à 11 sont l’été, comme dans le code "
+"de Beck, où avril-septembre n’est l’été que s’il est strictement plus chaud. "
+"Aucun hémisphère n’est nécessaire, si bien que la règle vaut pour toute "
+"obliquité."
 
 #: climate-classes.md
 msgid ""
@@ -41023,10 +41699,14 @@ msgid ""
 "and neither s nor w can hold, so the class ends in f. No special case is "
 "needed."
 msgstr ""
+"Un monde sans saisons (pas d’inclinaison, orbite circulaire) a douze pas "
+"égaux : aucune moitié ne reçoit 70 % des précipitations, donc Pthreshold "
+"vaut 2 × MAT + 14, et ni s ni w ne peuvent valoir, de sorte que la classe se "
+"termine par f. Aucun cas particulier n’est nécessaire."
 
 #: climate-classes.md
 msgid "Worlds with no class"
-msgstr ""
+msgstr "Mondes sans classe {#worlds-with-no-class}"
 
 #: climate-classes.md
 msgid ""
@@ -41034,6 +41714,10 @@ msgid ""
 "#604), and a world without a water cycle has no precipitation "
 "(`world.climate.no-water-cycle`): neither gets a class."
 msgstr ""
+"Un monde en rotation synchrone n’a pas de pas saisonniers (`zonal_of` ne "
+"renvoie rien jusqu’à #604), et un monde sans cycle de l’eau n’a pas de "
+"précipitations (`world.climate.no-water-cycle`) : ni l’un ni l’autre "
+"n’obtient de classe."
 
 #: climate-classes.md
 msgid ""
@@ -41050,70 +41734,84 @@ msgid ""
 "row drops the land south of 60° S, since an earth-like world need not have a "
 "polar continent."
 msgstr ""
+"Sur la Terre, $P$ vaut 365,26 jours, un pas dure 30,44 jours, et les règles "
+"se ramènent aux critères de Beck. Deux différences subsistent, toutes deux "
+"dues aux pas : les semestres commencent à l’équinoxe, une dizaine de jours "
+"avant avril-septembre et octobre-mars de Beck, et chaque pas dure 30,44 "
+"jours là où les mois du calendrier de Beck en durent de 28 à 31 et sont "
+"additionnés, si bien que la pluie d’un février compte environ 8 % de plus "
+"sur la carte. Le recensement de niveau 3 de W4a imprime la part des terres "
+"dans chaque classe principale (A, B, C, D, E) des mondes de référence "
+"semblables à la Terre, à côté de la carte 1991-2020 de Beck et al. (2023). "
+"La référence est calculée à partir de la carte à 0,1° de l’archive, chaque "
+"pixel de terre pondéré par le cos φ de son centre (codes 1-3 A, 4-7 B, 8-16 "
+"C, 17-28 D, 29-30 E) ; la carte au kilomètre s’accorde à 0,6 point près. La "
+"seconde ligne écarte les terres au sud de 60° S, puisqu’un monde semblable à "
+"la Terre n’a pas forcément de continent polaire."
 
 #: climate-classes.md
 msgid "Share of land, %"
-msgstr ""
+msgstr "Part des terres, %"
 
 #: climate-classes.md surface-layers.md
 msgid "C"
-msgstr ""
+msgstr "C"
 
 #: climate-classes.md surface-layers.md
 msgid "D"
-msgstr ""
+msgstr "D"
 
 #: climate-classes.md surface-layers.md
 msgid "E"
-msgstr ""
+msgstr "E"
 
 #: climate-classes.md
 msgid "Earth, all land"
-msgstr ""
+msgstr "Terre, toutes les terres"
 
 #: climate-classes.md
 msgid "20.7"
-msgstr ""
+msgstr "20,7"
 
 #: climate-classes.md
 msgid "28.5"
-msgstr ""
+msgstr "28,5"
 
 #: climate-classes.md
 msgid "12.3"
-msgstr ""
+msgstr "12,3"
 
 #: climate-classes.md
 msgid "24.1"
-msgstr ""
+msgstr "24,1"
 
 #: climate-classes.md
 msgid "14.4"
-msgstr ""
+msgstr "14,4"
 
 #: climate-classes.md
 msgid "Earth, without land south of 60° S"
-msgstr ""
+msgstr "Terre, sans les terres au sud de 60° S"
 
 #: climate-classes.md
 msgid "22.5"
-msgstr ""
+msgstr "22,5"
 
 #: climate-classes.md
 msgid "31.1"
-msgstr ""
+msgstr "31,1"
 
 #: climate-classes.md
 msgid "13.4"
-msgstr ""
+msgstr "13,4"
 
 #: climate-classes.md
 msgid "26.3"
-msgstr ""
+msgstr "26,3"
 
 #: climate-classes.md
 msgid "6.7"
-msgstr ""
+msgstr "6,7"
 
 #: climate-classes.md
 msgid ""
@@ -41122,6 +41820,12 @@ msgid ""
 "Earth. Whether a growing season of 121.75 days means the same under another "
 "star, or on a 30-year orbit with a winter of decades, no source says."
 msgstr ""
+"Aucune classification publiée des climats sur une année d’une autre durée "
+"n’a été trouvée : les règles ci-dessus sont celles du projet, construites "
+"pour retomber sur celles de Beck sur la Terre. Qu’une saison de végétation "
+"de 121,75 jours signifie la même chose sous une autre étoile, ou sur une "
+"orbite de 30 ans avec un hiver de plusieurs décennies, aucune source ne le "
+"dit."
 
 #: climate-classes.md
 msgid ""
@@ -41129,10 +41833,13 @@ msgid ""
 "far from the air's, or where there is no life, the class describes the "
 "climate's numbers, not a landscape."
 msgstr ""
+"Les seuils de Köppen valent pour les plantes de la Terre. Là où la "
+"température de la carte est loin de celle de l’air, ou là où il n’y a pas de "
+"vie, la classe décrit les nombres du climat, non un paysage."
 
 #: climate-classes.md
 msgid "In the map"
-msgstr ""
+msgstr "Dans la carte {#in-the-map}"
 
 #: climate-classes.md
 msgid ""
@@ -41140,76 +41847,83 @@ msgid ""
 "every cell of a world with a zonal climate (the codes are in "
 "`world::climate`, the rules in `science::koppen`):"
 msgstr ""
+"W4a (#861) stocke les statistiques que lisent les règles et la classe elle-"
+"même, pour chaque cellule d’un monde à climat zonal (les codes sont dans "
+"`world::climate`, les règles dans `science::koppen`) :"
 
 #: climate-classes.md surface-layers.md biomes.md
 msgid "Code"
-msgstr ""
+msgstr "Code"
 
 #: climate-classes.md
 msgid "Storage"
-msgstr ""
+msgstr "Stockage"
 
 #: climate-classes.md
 msgid "`climate.summer`"
-msgstr ""
+msgstr "`climate.summer`"
 
 #: climate-classes.md
 msgid "categorical, exact"
-msgstr ""
+msgstr "catégorielle, exacte"
 
 #: climate-classes.md
 msgid ""
 "0 when steps 0-5 are the cell's summer, 1 when steps 6-11 are (1 at an exact "
 "tie)"
 msgstr ""
+"0 quand les pas 0-5 sont l’été de la cellule, 1 quand ce sont les pas 6-11 "
+"(1 en cas d’égalité exacte)"
 
 #: climate-classes.md
 msgid "`climate.warm-season`"
-msgstr ""
+msgstr "`climate.warm-season`"
 
 #: climate-classes.md
 msgid "`f32`, exact"
-msgstr ""
+msgstr "`f32`, exact"
 
 #: climate-classes.md
 msgid "days above 10 °C: the steps above 10 °C times max(P, 365.25 d) / 12"
 msgstr ""
+"jours au-dessus de 10 °C : le nombre de pas au-dessus de 10 °C fois max(P, "
+"365,25 d) / 12"
 
 #: climate-classes.md
 msgid "`climate.precipitation.summer-mean`"
-msgstr ""
+msgstr "`climate.precipitation.summer-mean`"
 
 #: climate-classes.md
 msgid "`u16`"
-msgstr ""
+msgstr "`u16`"
 
 #: climate-classes.md
 msgid "mean flux of the summer half"
-msgstr ""
+msgstr "flux moyen du semestre d’été"
 
 #: climate-classes.md
 msgid "`climate.precipitation.summer-driest`, `.summer-wettest`"
-msgstr ""
+msgstr "`climate.precipitation.summer-driest`, `.summer-wettest`"
 
 #: climate-classes.md
 msgid "driest and wettest step of the summer half (Psdry, Pswet)"
-msgstr ""
+msgstr "pas le plus sec et le plus humide du semestre d’été (Psdry, Pswet)"
 
 #: climate-classes.md
 msgid "`climate.precipitation.winter-driest`, `.winter-wettest`"
-msgstr ""
+msgstr "`climate.precipitation.winter-driest`, `.winter-wettest`"
 
 #: climate-classes.md
 msgid "driest and wettest step of the winter half (Pwdry, Pwwet)"
-msgstr ""
+msgstr "pas le plus sec et le plus humide du semestre d’hiver (Pwdry, Pwwet)"
 
 #: climate-classes.md
 msgid "`climate.koppen`"
-msgstr ""
+msgstr "`climate.koppen`"
 
 #: climate-classes.md
 msgid "0 no class, 1-30 Beck et al. (2023)'s codes"
-msgstr ""
+msgstr "0 aucune classe, 1-30 codes de Beck et al. (2023)"
 
 #: climate-classes.md
 msgid ""
@@ -41219,6 +41933,12 @@ msgid ""
 "stored ones. The period is `orbit.period` of the body's state, passed to the "
 "seasonal reduction; it is not part of the forcing."
 msgstr ""
+"Les champs de précipitations partagent la plage et l’écrêtage de W3b. La "
+"saison chaude n’a pas de borne publiée (elle évolue avec la période "
+"orbitale), elle est donc stockée exactement. La classe est calculée à partir "
+"des valeurs non écrêtées, non des valeurs stockées. La période est "
+"`orbit.period` de l’état du corps, transmise à la réduction saisonnière ; "
+"elle ne fait pas partie du forçage."
 
 #: climate-classes.md
 msgid ""
@@ -41228,22 +41948,31 @@ msgid ""
 "the code and the symbol of each, and the PNG ramp is the legend's colours "
 "(`Ramp::koppen`)."
 msgstr ""
+"Les codes et les couleurs sont ceux de `legend.txt` dans l’archive de Beck "
+"et al. (2023) : 1-3 A (Af, Am, Aw), 4-7 B (BWh, BWk, BSh, BSk), 8-16 C (Csa "
+"à Cfc), 17-28 D (Dsa à Dfd), 29-30 E (ET, EF). `science::koppen::Class` "
+"contient le code et le symbole de chacune, et la rampe du PNG reprend les "
+"couleurs de la légende (`Ramp::koppen`)."
 
 #: climate-classes.md
 msgid "Where the class means nothing:"
-msgstr ""
+msgstr "Là où la classe ne veut rien dire :"
 
 #: climate-classes.md
 msgid ""
 "A sea cell is 0: Beck et al. classify land only, and the map's sea "
 "temperature is the water's."
 msgstr ""
+"Une cellule de mer vaut 0 : Beck et al. ne classent que les terres, et la "
+"température de la mer sur la carte est celle de l’eau."
 
 #: climate-classes.md
 msgid ""
 "A land cell of a world with a class always gets one of 1-30: the criteria "
 "cover every case."
 msgstr ""
+"Une cellule de terre d’un monde doté d’une classe reçoit toujours l’une des "
+"valeurs 1-30 : les critères couvrent tous les cas."
 
 #: climate-classes.md
 msgid ""
@@ -41253,6 +41982,12 @@ msgid ""
 "no class (`world.climate.no-water-cycle`). Asking the CLI for "
 "`climate.koppen` there is the usual missing-field error."
 msgstr ""
+"Un monde sans pas saisonniers (un rotateur en verrouillage de marée) n’a pas "
+"de champ de climat, et un monde sans cycle de l’eau a les statistiques de "
+"température, `climate.summer` et `climate.warm-season`, mais ni champ de "
+"précipitations ni classe (`world.climate.no-water-cycle`). Demander "
+"`climate.koppen` à la ligne de commande dans ce cas donne l’erreur "
+"habituelle de champ manquant."
 
 #: climate-classes.md
 msgid ""
@@ -41260,6 +41995,10 @@ msgid ""
 "range`) stores none of the temperature-derived fields, so no class either; "
 "the three year precipitation fields are still stored."
 msgstr ""
+"Une température hors de la plage stockée (`world.climate.temperature-out-of-"
+"range`) ne stocke aucun des champs dérivés de la température, donc aucune "
+"classe non plus ; les trois champs de précipitations annuelles sont tout de "
+"même stockés."
 
 #: climate-classes.md
 msgid ""
@@ -41270,6 +42009,12 @@ msgid ""
 "`koppen_geiger_tif.zip` and `legend.txt`. [doi:10.6084/m9.figshare.21789074]"
 "(https://doi.org/10.6084/m9.figshare.21789074)."
 msgstr ""
+"Beck, H. E., McVicar, T. R., Vergopolan, N., Berg, A., Lutsko, N. J., "
+"Dufour, A., Zeng, Z., Jiang, X., van Dijk, A. I. J. M., Miralles, D. G. "
+"(2023). Data archive of \"High-resolution (1 km) Köppen-Geiger maps for 1901–"
+"2099 based on constrained CMIP6 projections\", _Scientific Data_ 10, 724: "
+"`koppen_geiger_tif.zip` and `legend.txt`. [doi:10.6084/m9.figshare.21789074]"
+"(https://doi.org/10.6084/m9.figshare.21789074)."
 
 #: climate-classes.md
 msgid ""
@@ -41278,6 +42023,10 @@ msgid ""
 "classification maps at 1-km resolution\". _Scientific Data_ 5, 180214. "
 "[doi:10.1038/sdata.2018.214](https://doi.org/10.1038/sdata.2018.214)."
 msgstr ""
+"Beck, H. E., Zimmermann, N. E., McVicar, T. R., Vergopolan, N., Berg, A., "
+"Wood, E. F. (2018). \"Present and future Köppen-Geiger climate "
+"classification maps at 1-km resolution\". _Scientific Data_ 5, 180214. "
+"[doi:10.1038/sdata.2018.214](https://doi.org/10.1038/sdata.2018.214)."
 
 #: climate-classes.md biomes.md
 msgid ""
@@ -41287,6 +42036,11 @@ msgid ""
 "constrained CMIP6 projections\". _Scientific Data_ 10, 724. [doi:10.1038/"
 "s41597-023-02549-6](https://doi.org/10.1038/s41597-023-02549-6)."
 msgstr ""
+"Beck, H. E., McVicar, T. R., Vergopolan, N., Berg, A., Lutsko, N. J., "
+"Dufour, A., Zeng, Z., Jiang, X., van Dijk, A. I. J. M., Miralles, D. G. "
+"(2023). \"High-resolution (1 km) Köppen-Geiger maps for 1901–2099 based on "
+"constrained CMIP6 projections\". _Scientific Data_ 10, 724. [doi:10.1038/"
+"s41597-023-02549-6](https://doi.org/10.1038/s41597-023-02549-6)."
 
 #: climate-classes.md
 msgid ""
@@ -41295,6 +42049,10 @@ msgid ""
 "Sciences_ 11, 1633–1644. [doi:10.5194/hess-11-1633-2007](https://doi.org/"
 "10.5194/hess-11-1633-2007)."
 msgstr ""
+"Peel, M. C., Finlayson, B. L., McMahon, T. A. (2007). \"Updated world map of "
+"the Köppen-Geiger climate classification\". _Hydrology and Earth System "
+"Sciences_ 11, 1633–1644. [doi:10.5194/hess-11-1633-2007](https://doi.org/"
+"10.5194/hess-11-1633-2007)."
 
 #: climate-classes.md
 msgid ""
@@ -41303,6 +42061,10 @@ msgid ""
 "Zeitschrift_ 15, 259–263. [doi:10.1127/0941-2948/2006/0130](https://doi.org/"
 "10.1127/0941-2948/2006/0130)."
 msgstr ""
+"Kottek, M., Grieser, J., Beck, C., Rudolf, B., Rubel, F. (2006). \"World map "
+"of the Köppen-Geiger climate classification updated\". _Meteorologische "
+"Zeitschrift_ 15, 259–263. [doi:10.1127/0941-2948/2006/0130](https://doi.org/"
+"10.1127/0941-2948/2006/0130)."
 
 #: climate-classes.md
 msgid ""
@@ -41312,6 +42074,11 @@ msgid ""
 "_Meteorologische Zeitschrift_ 20, 351–360. [doi:10.1127/0941-2948/2011/105]"
 "(https://doi.org/10.1127/0941-2948/2011/105)."
 msgstr ""
+"Köppen, W. (1884), translated by Volken, E., Brönnimann, S. (2011). \"The "
+"thermal zones of the Earth according to the duration of hot, moderate and "
+"cold periods and to the impact of heat on the organic world\". "
+"_Meteorologische Zeitschrift_ 20, 351–360. [doi:10.1127/0941-2948/2011/105]"
+"(https://doi.org/10.1127/0941-2948/2011/105)."
 
 #: climate-classes.md
 msgid ""
@@ -41320,6 +42087,10 @@ msgid ""
 "earth.yale.edu/sites/default/files/2025-07/Olcott%20-"
 "%20Titan%E2%80%99s%20Hydrologic%20Cycle%20Thesis%202024.pdf)."
 msgstr ""
+"Olcott, M. (2024). _Investigating the Effect of Titan's Hydrologic Cycle on "
+"its Surface Environment_. Senior thesis, Yale University. [PDF](https://"
+"earth.yale.edu/sites/default/files/2025-07/Olcott%20-"
+"%20Titan%E2%80%99s%20Hydrologic%20Cycle%20Thesis%202024.pdf)."
 
 #: climate-classes.md
 msgid ""
@@ -41327,6 +42098,9 @@ msgid ""
 "and Planetary Science Conference, abstract 1199. [PDF](https://"
 "www.lpi.usra.edu/meetings/lpsc2010/pdf/1199.pdf)."
 msgstr ""
+"Hargitai, H. (2010). \"Mars climate zone map based on TES data\". 41st Lunar "
+"and Planetary Science Conference, abstract 1199. [PDF](https://"
+"www.lpi.usra.edu/meetings/lpsc2010/pdf/1199.pdf)."
 
 #: climate-classes.md
 msgid ""
@@ -41335,6 +42109,10 @@ msgid ""
 "[doi:10.2903/j.efsa.2026.9859](https://doi.org/10.2903/j.efsa.2026.9859). A "
 "secondary table of Kottek et al. (2006)'s criteria."
 msgstr ""
+"EFSA Panel on Plant Health (2026). \"Update of the Köppen-Geiger climate "
+"classification for EFSA PLH risk assessment\". _EFSA Journal_ 24, 9859. "
+"[doi:10.2903/j.efsa.2026.9859](https://doi.org/10.2903/j.efsa.2026.9859). "
+"Table secondaire des critères de Kottek et al. (2006)."
 
 #: climate-classes.md
 msgid ""
@@ -41342,6 +42120,9 @@ msgid ""
 "function, `kgreclass_Rfunction.R`. [GitHub](https://github.com/MAPASlab/"
 "KoppenGeiger_inR)."
 msgstr ""
+"MAPASlab, _KoppenGeiger_inR_, un portage en R de la fonction Matlab de Beck "
+"et al. (2018), `kgreclass_Rfunction.R`. [GitHub](https://github.com/MAPASlab/"
+"KoppenGeiger_inR)."
 
 #: climate-classes.md
 msgid ""
@@ -41349,24 +42130,35 @@ msgid ""
 "treeline position around the globe\". _Alpine Botany_ 124, 1–12. "
 "[doi:10.1007/s00035-014-0124-0](https://doi.org/10.1007/s00035-014-0124-0)."
 msgstr ""
+"Paulsen, J., Körner, C. (2014). \"A climate-based model to predict potential "
+"treeline position around the globe\". _Alpine Botany_ 124, 1–12. "
+"[doi:10.1007/s00035-014-0124-0](https://doi.org/10.1007/s00035-014-0124-0)."
 
 #: climate-classes.md
 msgid ""
 "[Wiki study 48: Köppen-Geiger on a year that is not Earth's](https://"
 "github.com/cyboooooorg/map-generator/wiki/48-koppen-off-earth)."
 msgstr ""
+"[Étude 48 du wiki : Köppen-Geiger sur une année qui n’est pas celle de la "
+"Terre](https://github.com/cyboooooorg/map-generator/wiki/48-koppen-off-"
+"earth)."
 
 #: climate-classes.md
 msgid ""
 "[How does axial tilt make climate zones and seasons?](axial-tilt-"
 "climate.md), the legacy biome rules (Kottek et al. 2006)."
 msgstr ""
+"[Comment l’inclinaison de l’axe crée-t-elle les zones climatiques et les "
+"saisons ?](axial-tilt-climate.md), les anciennes règles de biomes (Kottek et "
+"al. 2006)."
 
 #: climate-classes.md
 msgid ""
 "[Why is one side of a mountain range dry?](rain-shadows.md), the legacy arid "
 "limit."
 msgstr ""
+"[Pourquoi un versant d’une chaîne de montagnes est-il sec ?](rain-"
+"shadows.md), l’ancienne limite aride."
 
 #: surface-layers.md
 msgid ""
@@ -42367,7 +43159,7 @@ msgstr ""
 
 #: surface-layers.md biomes.md
 msgid "Vegetation"
-msgstr ""
+msgstr "Végétation"
 
 #: surface-layers.md
 msgid "`surface.vegetation`"
@@ -43368,6 +44160,14 @@ msgid ""
 "map-generator/wiki/61-named-biomes). [In the app](#in-the-app) says what the "
 "map does with it."
 msgstr ""
+"Vu de loin : le biome nommé de la carte, cellule par cellule, une fois que "
+"W4c (issue #863) le déduit de la classe de climat décrite dans [Quelle "
+"classe de climat, sur une année qui n’est pas celle de la Terre ?](climate-"
+"classes.md) et des couches décrites dans [Qu’est-ce qui couvre le sol : "
+"roche, sol meuble, glace, neige ou plantes ?](surface-layers.md). L’étude "
+"qui sous-tend cette page est l’[étude 61 du wiki](https://github.com/"
+"cyboooooorg/map-generator/wiki/61-named-biomes). [Dans l’application](#in-"
+"the-app) dit ce que la carte en fait."
 
 #: biomes.md
 msgid ""
@@ -43382,10 +44182,24 @@ msgid ""
 "a tenth of it, the \"Barren\" limit of the MODIS land-cover legend. Seas are "
 "named by their liquid: water, hydrocarbons, nitrogen or lava."
 msgstr ""
+"Une légende veut un mot pour chaque lieu : forêt, steppe, toundra, salar. La "
+"carte connaît déjà la classe de climat du lieu et ce qui couvre son sol ; le "
+"biome est donc un nom pour ce que ces deux informations disent, pas un "
+"nouveau modèle. Köppen a tracé ses classes climatiques d’après les zones de "
+"végétation, et Bailey (1980) attribue à chacune de ses divisions "
+"d’écorégions un type de Köppen et sa végétation : la toundra pour ET, la "
+"forêt boréale pour Dfc, la forêt sclérophylle pour Csa, la savane pour Aw. "
+"La carte reprend ces formations. Ce que dit le sol passe en premier : un "
+"inlandsis, un salar, de la lave jeune, du régolithe, ou un sol nu là où les "
+"plantes couvrent moins d’un dixième de la surface, la limite « Barren » (nu) "
+"de la légende d’occupation du sol de MODIS. Les mers sont nommées d’après "
+"leur liquide : eau, hydrocarbures, azote ou lave."
 
 #: biomes.md
 msgid "Climate classes drawn after vegetation"
 msgstr ""
+"Des classes climatiques tracées d’après la végétation {#climate-classes-"
+"drawn-after-vegetation}"
 
 #: biomes.md
 msgid ""
@@ -43394,10 +44208,14 @@ msgid ""
 "Aw \"savannah\", BW \"desert\", BS \"steppe\", ET \"tundra\" and EF "
 "\"frost\"."
 msgstr ""
+"Köppen a construit sa classification pour suivre les zones de végétation, et "
+"la version actuelle en garde les noms : Beck et al. (2023) appellent Af "
+"« forêt tropicale humide », Aw « savane », BW « désert », BS « steppe », ET "
+"« toundra » et EF « gel »."
 
 #: biomes.md
 msgid "Bailey's divisions"
-msgstr ""
+msgstr "Les divisions de Bailey {#baileys-divisions}"
 
 #: biomes.md
 msgid ""
@@ -43405,138 +44223,141 @@ msgid ""
 "\"based largely on Koppen's classification\". Each division names its Köppen "
 "type and its natural vegetation:"
 msgstr ""
+"Bailey (1980) découpe les États-Unis en domaines et divisions d’écorégions, "
+"« fondés en grande partie sur la classification de Köppen ». Chaque division "
+"indique son type de Köppen et sa végétation naturelle :"
 
 #: biomes.md
 msgid "Division"
-msgstr ""
+msgstr "Division"
 
 #: biomes.md
 msgid "Köppen"
-msgstr ""
+msgstr "Köppen"
 
 #: biomes.md
 msgid "Tundra"
-msgstr ""
+msgstr "Toundra"
 
 #: biomes.md
 msgid "ET"
-msgstr ""
+msgstr "ET"
 
 #: biomes.md
 msgid "grasses, sedges, lichens, willow shrubs"
-msgstr ""
+msgstr "graminées, laîches, lichens, saules arbustifs"
 
 #: biomes.md
 msgid "Subarctic"
-msgstr ""
+msgstr "Subarctique"
 
 #: biomes.md
 msgid "Dfc"
-msgstr ""
+msgstr "Dfc"
 
 #: biomes.md
 msgid "boreal needleleaf forest"
-msgstr ""
+msgstr "forêt boréale de conifères"
 
 #: biomes.md
 msgid "Warm continental"
-msgstr ""
+msgstr "Continental tempéré"
 
 #: biomes.md
 msgid "Dfb"
-msgstr ""
+msgstr "Dfb"
 
 #: biomes.md
 msgid "needleleaf and mixed forest"
-msgstr ""
+msgstr "forêt de conifères et forêt mixte"
 
 #: biomes.md
 msgid "Hot continental"
-msgstr ""
+msgstr "Continental chaud"
 
 #: biomes.md
 msgid "Dfa"
-msgstr ""
+msgstr "Dfa"
 
 #: biomes.md
 msgid "winter deciduous broadleaf forest"
-msgstr ""
+msgstr "forêt de feuillus à feuillage caduc en hiver"
 
 #: biomes.md
 msgid "Subtropical"
-msgstr ""
+msgstr "Subtropical"
 
 #: biomes.md
 msgid "Cfa"
-msgstr ""
+msgstr "Cfa"
 
 #: biomes.md
 msgid "forest"
-msgstr ""
+msgstr "forêt"
 
 #: biomes.md
 msgid "Marine"
-msgstr ""
+msgstr "Océanique"
 
 #: biomes.md
 msgid "Cfb"
-msgstr ""
+msgstr "Cfb"
 
 #: biomes.md
 msgid "needleleaf forest"
-msgstr ""
+msgstr "forêt de conifères"
 
 #: biomes.md
 msgid "Mediterranean"
-msgstr ""
+msgstr "Méditerranéen"
 
 #: biomes.md
 msgid "Csa"
-msgstr ""
+msgstr "Csa"
 
 #: biomes.md
 msgid "sclerophyll forest of hard-leaved trees and shrubs"
-msgstr ""
+msgstr "forêt sclérophylle d’arbres et d’arbustes à feuilles dures"
 
 #: biomes.md
 msgid "Steppe"
-msgstr ""
+msgstr "Steppe"
 
 #: biomes.md
 msgid "BSk"
-msgstr ""
+msgstr "BSk"
 
 #: biomes.md
 msgid "steppe, shortgrass prairie, semidesert"
-msgstr ""
+msgstr "steppe, prairie à herbes courtes, semi-désert"
 
 #: biomes.md
 msgid "Desert"
-msgstr ""
+msgstr "Désert"
 
 #: biomes.md
 msgid "BW"
-msgstr ""
+msgstr "BW"
 
 #: biomes.md
 msgid "dry desert, almost negligible ground cover"
-msgstr ""
+msgstr "désert aride, couvert végétal presque négligeable"
 
 #: biomes.md
 msgid "Savanna"
-msgstr ""
+msgstr "Savane"
 
 #: biomes.md
 msgid "tropical savanna"
-msgstr ""
+msgstr "savane tropicale"
 
 #: biomes.md
 msgid "Rainforest"
-msgstr ""
+msgstr "Forêt tropicale humide"
 
 #: biomes.md
 msgid "rainforest"
-msgstr ""
+msgstr "forêt tropicale humide"
 
 #: biomes.md
 msgid ""
@@ -43546,10 +44367,15 @@ msgid ""
 "classes that share the letters it is keyed on (study 61, § 2.3), a choice of "
 "the project."
 msgstr ""
+"Bailey (1989) étend les divisions aux continents (non lu : la récupération a "
+"été refusée). Chaque division de 1980 désigne l’unique type de Köppen "
+"présent aux États-Unis ; la carte en compte trente, et étend donc chaque "
+"division aux classes qui partagent les lettres sur lesquelles elle repose "
+"(étude 61, § 2.3), un choix du projet."
 
 #: biomes.md
 msgid "Bare ground"
-msgstr ""
+msgstr "Sol nu {#bare-ground}"
 
 #: biomes.md
 msgid ""
@@ -43558,10 +44384,16 @@ msgid ""
 "has classes of their own for \"Permanent Snow and Ice\" and \"Water "
 "Bodies\". The FAO LCCS legends of the same guide use the same 10 %."
 msgstr ""
+"La légende d’occupation du sol de MODIS (Sulla-Menashe & Friedl 2022, "
+"tableau 3, les classes IGBP) qualifie une terre de « Barren » (nue) quand "
+"elle porte « moins de 10 % de végétation », et réserve des classes propres "
+"aux « Permanent Snow and Ice » (neiges et glaces permanentes) et aux « Water "
+"Bodies » (étendues d’eau). Les légendes FAO LCCS du même guide utilisent le "
+"même seuil de 10 %."
 
 #: biomes.md
 msgid "Surfaces Earth lacks"
-msgstr ""
+msgstr "Des surfaces que la Terre ne connaît pas {#surfaces-earth-lacks}"
 
 #: biomes.md
 msgid ""
@@ -43571,26 +44403,40 @@ msgid ""
 "features, not places on a map, and there is no term for a frost plain. The "
 "map names what its layers hold in plain words."
 msgstr ""
+"Les termes descripteurs de l’UAI nomment les formes d’après leur aspect : "
+"_mare_ désigne, sur Titan, de « vastes étendues de matériaux sombres que "
+"l’on pense être des hydrocarbures liquides », _fluctus_ un « terrain "
+"d’écoulement », _planitia_ une « plaine basse ». Ils nomment des formes, pas "
+"des lieux sur une carte, et aucun terme n’existe pour une plaine de givre. "
+"La carte nomme ce que contiennent ses couches en mots simples."
 
 #: biomes.md
 msgid ""
 "No published rule extends Bailey's divisions to the thirty classes of Beck "
 "et al.; the extension is the project's."
 msgstr ""
+"Aucune règle publiée n’étend les divisions de Bailey aux trente classes de "
+"Beck et al. ; l’extension est celle du projet."
 
 #: biomes.md
 msgid "Bailey's Prairie has no Köppen type, so the map has no prairie."
 msgstr ""
+"La prairie de Bailey n’a pas de type de Köppen, donc la carte n’a pas de "
+"prairie."
 
 #: biomes.md
 msgid "Frost plains of CO₂ or nitrogen need a frost layer (#818)."
 msgstr ""
+"Les plaines de givre de CO₂ ou d’azote demandent une couche de givre (#818)."
 
 #: biomes.md
 msgid ""
 "Bailey (1989) and the Forest Service's table of Köppen types against "
 "ecoregions (\"Ecoregion equivalents\") could not be fetched."
 msgstr ""
+"Bailey (1989) et la table du Service forestier des États-Unis qui met en "
+"regard les types de Köppen et les écorégions (« Ecoregion equivalents ») "
+"n’ont pas pu être récupérés."
 
 #: biomes.md
 msgid ""
@@ -43598,186 +44444,191 @@ msgid ""
 "laid by `world::surface::biomes` with the rules of `science::biome`. The "
 "first rule that holds gives the code:"
 msgstr ""
+"W4c (#863) stocke un champ catégoriel, `surface.biome` (moteur de monde 16), "
+"posé par `world::surface::biomes` avec les règles de `science::biome`. La "
+"première règle qui s’applique donne le code :"
 
 #: biomes.md
 msgid "Biome"
-msgstr ""
+msgstr "Biome"
 
 #: biomes.md
 msgid "land with no material layer, or a sea whose liquid has no code"
-msgstr ""
+msgstr "terre sans couche de matériau, ou mer dont le liquide n’a pas de code"
 
 #: biomes.md
 msgid "ocean"
-msgstr ""
+msgstr "océan"
 
 #: biomes.md
 msgid "sea of water, no sea ice"
-msgstr ""
+msgstr "mer d’eau, sans banquise"
 
 #: biomes.md
 msgid "sea ice"
-msgstr ""
+msgstr "banquise"
 
 #: biomes.md
 msgid "sea of water inside the ice edge (`climate.sea-ice`)"
-msgstr ""
+msgstr "mer d’eau à l’intérieur de la limite des glaces (`climate.sea-ice`)"
 
 #: biomes.md
 msgid "hydrocarbon sea"
-msgstr ""
+msgstr "mer d’hydrocarbures"
 
 #: biomes.md
 msgid "sea of hydrocarbons"
-msgstr ""
+msgstr "mer d’hydrocarbures"
 
 #: biomes.md
 msgid "nitrogen sea"
-msgstr ""
+msgstr "mer d’azote"
 
 #: biomes.md
 msgid "sea of nitrogen"
-msgstr ""
+msgstr "mer d’azote"
 
 #: biomes.md
 msgid "lava sea"
-msgstr ""
+msgstr "mer de lave"
 
 #: biomes.md
 msgid "sea of lava"
-msgstr ""
+msgstr "mer de lave"
 
 #: biomes.md
 msgid "ice sheet"
-msgstr ""
+msgstr "inlandsis"
 
 #: biomes.md
 msgid "material ice"
-msgstr ""
+msgstr "matériau : glace"
 
 #: biomes.md
 msgid "salt flat"
-msgstr ""
+msgstr "salar"
 
 #: biomes.md
 msgid "material salt"
-msgstr ""
+msgstr "matériau : sel"
 
 #: biomes.md
 msgid "lava flows"
-msgstr ""
+msgstr "coulées de lave"
 
 #: biomes.md
 msgid "material rock (young lava)"
-msgstr ""
+msgstr "matériau : roche (lave jeune)"
 
 #: biomes.md
 msgid "regolith plain"
-msgstr ""
+msgstr "plaine de régolithe"
 
 #: biomes.md
 msgid "material regolith"
-msgstr ""
+msgstr "matériau : régolithe"
 
 #: biomes.md
 msgid "desert"
-msgstr ""
+msgstr "désert"
 
 #: biomes.md
 msgid "soil, class BWh or BWk"
-msgstr ""
+msgstr "sol meuble, classe BWh ou BWk"
 
 #: biomes.md
 msgid "11"
-msgstr ""
+msgstr "11"
 
 #: biomes.md
 msgid "bare ground"
-msgstr ""
+msgstr "sol nu"
 
 #: biomes.md
 msgid "soil with no class, no vegetation layer, a cover under 0.1, or EF"
 msgstr ""
+"sol meuble sans classe, sans couche de végétation, avec un couvert inférieur "
+"à 0,1, ou EF"
 
 #: biomes.md
 msgid "12"
-msgstr ""
+msgstr "12"
 
 #: biomes.md
 msgid "tropical rainforest"
-msgstr ""
+msgstr "forêt tropicale humide"
 
 #: biomes.md
 msgid "Af, Am"
-msgstr ""
+msgstr "Af, Am"
 
 #: biomes.md
 msgid "savanna"
-msgstr ""
+msgstr "savane"
 
 #: biomes.md
 msgid "steppe"
-msgstr ""
+msgstr "steppe"
 
 #: biomes.md
 msgid "BSh, BSk"
-msgstr ""
+msgstr "BSh, BSk"
 
 #: biomes.md
 msgid "15"
-msgstr ""
+msgstr "15"
 
 #: biomes.md
 msgid "mediterranean scrub"
-msgstr ""
+msgstr "maquis méditerranéen"
 
 #: biomes.md
 msgid "Csa, Csb, Csc"
-msgstr ""
+msgstr "Csa, Csb, Csc"
 
 #: biomes.md
 msgid "subtropical forest"
-msgstr ""
+msgstr "forêt subtropicale"
 
 #: biomes.md
 msgid "Cfa, Cwa"
-msgstr ""
+msgstr "Cfa, Cwa"
 
 #: biomes.md
 msgid "17"
-msgstr ""
+msgstr "17"
 
 #: biomes.md
 msgid "oceanic forest"
-msgstr ""
+msgstr "forêt océanique"
 
 #: biomes.md
 msgid "Cfb, Cfc, Cwb, Cwc"
-msgstr ""
+msgstr "Cfb, Cfc, Cwb, Cwc"
 
 #: biomes.md
 msgid "continental forest"
-msgstr ""
+msgstr "forêt continentale"
 
 #: biomes.md
 msgid "Dsa, Dsb, Dwa, Dwb, Dfa, Dfb"
-msgstr ""
+msgstr "Dsa, Dsb, Dwa, Dwb, Dfa, Dfb"
 
 #: biomes.md
 msgid "19"
-msgstr ""
+msgstr "19"
 
 #: biomes.md
 msgid "taiga"
-msgstr ""
+msgstr "taïga"
 
 #: biomes.md
 msgid "Dsc, Dsd, Dwc, Dwd, Dfc, Dfd"
-msgstr ""
+msgstr "Dsc, Dsd, Dwc, Dwd, Dfc, Dfd"
 
 #: biomes.md
 msgid "tundra"
-msgstr ""
+msgstr "toundra"
 
 #: biomes.md
 msgid ""
@@ -43786,6 +44637,10 @@ msgid ""
 "its land that never thaws is regolith, and without a water cycle it has no "
 "class."
 msgstr ""
+"Un désert reste un désert, avec ou sans plantes : le désert de Bailey n’a "
+"presque aucun couvert (choix de l’utilisateur, 2026-12-07). Un monde de type "
+"Mars n’en reçoit toujours pas : sa terre qui ne dégèle jamais est du "
+"régolithe, et sans cycle de l’eau elle n’a pas de classe."
 
 #: biomes.md
 msgid ""
@@ -43793,16 +44648,24 @@ msgid ""
 "desert under BW and bare ground elsewhere: no forest grows on a lifeless "
 "world."
 msgstr ""
+"Un monde sans biosphère moderne n’a pas de couche de végétation : son sol "
+"meuble est donc un désert sous BW et du sol nu ailleurs, car aucune forêt ne "
+"pousse sur un monde sans vie."
 
 #: biomes.md
 msgid ""
 "A body without a zonal climate stores only the sea's liquid: its seas get 1, "
 "3, 4 or 5 (no sea-ice field, so no code 2) and its land 0."
 msgstr ""
+"Un corps sans climat zonal ne stocke que le liquide de la mer : ses mers "
+"reçoivent 1, 3, 4 ou 5 (pas de champ de banquise, donc pas de code 2) et ses "
+"terres 0."
 
 #: biomes.md
 msgid "Sand, reserved for #924, follows the soil rules until it is laid."
 msgstr ""
+"Le sable, réservé à #924, suit les règles du sol meuble tant qu’il n’est pas "
+"posé."
 
 #: biomes.md
 msgid ""
@@ -43812,6 +44675,12 @@ msgid ""
 "schematic, colours chosen so that every two biomes stand apart. Both are "
 "display choices, not science values."
 msgstr ""
+"Les noms se trouvent dans `adapters` (`text::biome`) ; le domaine stocke des "
+"codes. Le PNG a deux styles (#1083) : réaliste par défaut, avec les couleurs "
+"unies du sol vues de l’orbite d’après les couleurs de surface par satellite "
+"de l’ancien générateur, et schématique, avec des couleurs choisies pour que "
+"deux biomes quelconques se distinguent. Ce sont deux choix d’affichage, pas "
+"des valeurs scientifiques."
 
 #: biomes.md
 msgid ""
@@ -43819,6 +44688,10 @@ msgid ""
 "mapping of study 61, § 6: the legacy's relief and shore biomes (mountain, "
 "beach, wetland, lake, river) have no counterpart and are reported apart."
 msgstr ""
+"L’oracle de l’ancien générateur (#865) compare la part de chaque biome selon "
+"la correspondance de l’étude 61, § 6 : les biomes de relief et de rivage de "
+"l’ancien générateur (montagne, plage, zone humide, lac, rivière) n’ont pas "
+"d’équivalent et sont signalés à part."
 
 #: biomes.md
 msgid ""
@@ -43826,6 +44699,9 @@ msgid ""
 "USDA Forest Service, Miscellaneous Publication 1391. [Internet Archive]"
 "(https://archive.org/details/descriptionofeco1391bail_0)."
 msgstr ""
+"Bailey, R. G. (1980). _Description of the ecoregions of the United States_. "
+"USDA Forest Service, Miscellaneous Publication 1391. [Internet Archive]"
+"(https://archive.org/details/descriptionofeco1391bail_0)."
 
 #: biomes.md
 msgid ""
@@ -43833,6 +44709,9 @@ msgid ""
 "continents\". _Environmental Conservation_ 16, 307–309. [doi:10.1017/"
 "S0376892900009711](https://doi.org/10.1017/S0376892900009711)."
 msgstr ""
+"Bailey, R. G. (1989). \"Explanatory supplement to ecoregions map of the "
+"continents\". _Environmental Conservation_ 16, 307–309. [doi:10.1017/"
+"S0376892900009711](https://doi.org/10.1017/S0376892900009711)."
 
 #: biomes.md
 msgid ""
@@ -43840,6 +44719,9 @@ msgid ""
 "Nomenclature: Descriptor Terms (Feature Types)_. [Page](https://"
 "planetarynames.wr.usgs.gov/DescriptorTerms)."
 msgstr ""
+"IAU WGPSN, USGS Astrogeology Science Center. _Gazetteer of Planetary "
+"Nomenclature: Descriptor Terms (Feature Types)_. [Page](https://"
+"planetarynames.wr.usgs.gov/DescriptorTerms)."
 
 #: biomes.md
 msgid ""
@@ -43847,12 +44729,17 @@ msgid ""
 "Cover Type Product User Guide_. NASA LP DAAC. [PDF](https://lpdaac.usgs.gov/"
 "documents/1409/MCD12_User_Guide_V61.pdf)."
 msgstr ""
+"Sulla-Menashe, D., Friedl, M. A. (2022). _MODIS Collection 6.1 (C61) Land "
+"Cover Type Product User Guide_. NASA LP DAAC. [PDF](https://lpdaac.usgs.gov/"
+"documents/1409/MCD12_User_Guide_V61.pdf)."
 
 #: biomes.md
 msgid ""
 "[What colour would plants be under another star?](plant-colours.md), the "
 "legacy's vegetation share per biome."
 msgstr ""
+"[De quelle couleur seraient les plantes sous une autre étoile ?](plant-"
+"colours.md), la part de végétation de l’ancien générateur par biome."
 
 #: impact-craters.md
 msgid ""
@@ -44739,7 +45626,7 @@ msgstr ""
 
 #: impact-craters.md plant-colours.md
 msgid "0.97"
-msgstr ""
+msgstr "0,97"
 
 #: impact-craters.md
 msgid "1.41"
@@ -48521,6 +49408,9 @@ msgid ""
 "Seen from: the planet view with **Star light** on, on the forests, jungles, "
 "grasslands and tundra of a world round a star other than a G dwarf."
 msgstr ""
+"Visible depuis : la vue de la planète avec **Lumière de l’étoile** activée, "
+"sur les forêts, jungles, prairies et toundras d’un monde autour d’une étoile "
+"qui n’est pas une naine G."
 
 #: plant-colours.md
 msgid ""
@@ -48533,10 +49423,21 @@ msgid ""
 "round K stars, and to the near-infrared round red dwarfs. What colour that "
 "makes the leaves is a guess: nobody has seen a plant from another world."
 msgstr ""
+"Les plantes de la Terre sont vertes parce que leurs pigments absorbent la "
+"lumière bleue et rouge et utilisent moins le vert. Le rouge qu’elles "
+"favorisent est là où la lumière du Soleil, après avoir traversé notre air, "
+"apporte le plus de photons. Sous une autre étoile, la lumière qui atteint le "
+"sol est différente ; les pigments qui y évolueraient absorberaient donc "
+"probablement ailleurs, et les feuilles auraient une autre couleur. Les "
+"modèles prédisent des pigments accordés sur la lumière bleue autour des "
+"étoiles F, sur le rouge-orangé autour des étoiles K, et sur le proche "
+"infrarouge autour des naines rouges. Quelle couleur cela donne aux feuilles, "
+"c’est une conjecture : personne n’a jamais vu une plante d’un autre monde."
 
 #: plant-colours.md
 msgid "Why Earth's plants are green"
 msgstr ""
+"Pourquoi les plantes de la Terre sont vertes {#why-earths-plants-are-green}"
 
 #: plant-colours.md
 msgid ""
@@ -48548,6 +49449,14 @@ msgid ""
 "light across the visible spectrum including the blue and red portions yet "
 "reflect green wavelengths\" (Arp et al. 2020)."
 msgstr ""
+"Les plantes captent la lumière avec des chlorophylles. La chlorophylle a "
+"absorbe le plus fortement vers 430 et 662 nm, la chlorophylle b vers 453 et "
+"642 nm (mesures faites dans un solvant, l’éther diéthylique ; Seager et al. "
+"2005). Entre les pics du bleu et du rouge, la lumière verte est moins "
+"absorbée et davantage réfléchie. « Les plantes photosynthétiques paraissent "
+"vertes parce que leurs complexes antennes absorbent la lumière sur tout le "
+"spectre visible, y compris les parties bleue et rouge, mais réfléchissent "
+"les longueurs d’onde vertes » (Arp et al. 2020)."
 
 #: plant-colours.md
 msgid ""
@@ -48557,10 +49466,16 @@ msgid ""
 "**red edge**. It is invisible to our eyes, but it \"is often used in remote "
 "sensing studies of Earth's vegetation\" (Seager et al. 2005)."
 msgstr ""
+"Juste au-delà du visible, les feuilles changent brusquement. Leur "
+"réflectivité augmente « vers 700 nm d’un facteur cinq ou plus », et une "
+"feuille « est fortement réfléchissante entre 700 nm et 1000 nm » (Seager et "
+"al. 2005). C’est le **front rouge** (« red edge »). Il est invisible à nos "
+"yeux, mais il « est souvent utilisé dans les études de télédétection de la "
+"végétation terrestre » (Seager et al. 2005)."
 
 #: plant-colours.md
 msgid "Light counted in photons"
-msgstr ""
+msgstr "La lumière comptée en photons {#light-counted-in-photons}"
 
 #: plant-colours.md
 msgid ""
@@ -48569,6 +49484,10 @@ msgid ""
 "photon of wavelength $\\lambda$ carries the energy $E$, with $h$ Planck's "
 "constant and $c$ the speed of light:"
 msgstr ""
+"Pour une plante, ce qui compte est le nombre de photons, non la puissance : "
+"« la photosynthèse compte les photons, pas l’énergie totale » (Kiang et al. "
+"2007a). Un photon de longueur d’onde $\\lambda$ porte l’énergie $E$, avec "
+"$h$ la constante de Planck et $c$ la vitesse de la lumière :"
 
 #: plant-colours.md
 msgid ""
@@ -48578,12 +49497,19 @@ msgid ""
 "hc \\approx 1240\\ \\text{eV nm}\n"
 "$$"
 msgstr ""
+"$$\n"
+"E = \\frac{hc}{\\lambda},\n"
+"\\qquad\n"
+"hc \\approx 1240\\ \\text{eV nm}\n"
+"$$"
 
 #: plant-colours.md
 msgid ""
 "**In words.** For the same power, red light brings more photons than blue, "
 "because each red photon carries less energy."
 msgstr ""
+"**En clair.** À puissance égale, la lumière rouge apporte plus de photons "
+"que la bleue, parce que chaque photon rouge porte moins d’énergie."
 
 #: plant-colours.md
 msgid ""
@@ -48595,10 +49521,18 @@ msgid ""
 "solar flux at the Earth's surface peaks in the red at about 685 nm\" (Kiang "
 "et al. 2007b): close to chlorophyll's red peak."
 msgstr ""
+"**Ordres de grandeur.** Un photon bleu de 440 nm porte 2,8 électronvolts, un "
+"photon rouge de 680 nm 1,8. Un watt de lumière rouge contient environ 1,5 "
+"fois plus de photons qu’un watt de lumière bleue. La lumière du Soleil, "
+"mesurée en puissance, culmine à 450 nm au sommet de notre atmosphère ; "
+"comptée en photons, elle culmine entre 572 et 584 nm (Kiang et al. 2007b). "
+"Au sol, une fois filtrée par l’air, « le flux solaire à la surface de la "
+"Terre culmine dans le rouge, vers 685 nm » (Kiang et al. 2007b) : tout près "
+"du pic rouge de la chlorophylle."
 
 #: plant-colours.md
 msgid "Three rules for pigments"
-msgstr ""
+msgstr "Trois règles pour les pigments {#three-rules-for-pigments}"
 
 #: plant-colours.md
 msgid ""
@@ -48610,6 +49544,14 @@ msgid ""
 "reaction centre is where the light's energy is turned into chemistry; the "
 "antenna pigments gather light and pass it on."
 msgstr ""
+"À partir des pigments des plantes, algues et bactéries de la Terre, Kiang et "
+"al. (2007a) proposent où les pigments photosynthétiques ont leur pic "
+"d’absorbance : « a) la longueur d’onde du pic de flux de photons incident ; "
+"b) la plus grande longueur d’onde disponible pour les pigments du cœur de "
+"l’antenne ou du centre réactionnel ; et c) les plus courtes longueurs d’onde "
+"d’une fenêtre atmosphérique pour les pigments accessoires. » Le centre "
+"réactionnel est l’endroit où l’énergie de la lumière est transformée en "
+"chimie ; les pigments d’antenne captent la lumière et la lui transmettent."
 
 #: plant-colours.md
 msgid ""
@@ -48623,6 +49565,16 @@ msgid ""
 "  R --> C[\"The colour we<br/>would see\"]\n"
 "```"
 msgstr ""
+"```mermaid\n"
+"flowchart LR\n"
+"  S[\"La lumière de l’étoile\"] --> A[\"L’air de sa planète<br/>la "
+"filtre\"]\n"
+"  A --> G[\"Lumière au sol,<br/>comptée en photons\"]\n"
+"  G --> P[\"Les pigments évoluent pour<br/>absorber là où les photons<br/"
+">sont les plus nombreux\"]\n"
+"  P --> R[\"Ce qu’ils n’absorbent pas<br/>est réfléchi\"]\n"
+"  R --> C[\"La couleur que<br/>nous verrions\"]\n"
+"```"
 
 #: plant-colours.md
 msgid ""
@@ -48630,10 +49582,13 @@ msgid ""
 "each window of clear air, so that the energy can flow downhill from the "
 "accessory pigments to the reaction centre (Kiang et al. 2007a)."
 msgstr ""
+"**En clair.** Les pigments vont là où sont les photons, et vers l’extrémité "
+"rouge de chaque fenêtre d’air clair, afin que l’énergie puisse descendre des "
+"pigments accessoires vers le centre réactionnel (Kiang et al. 2007a)."
 
 #: plant-colours.md
 msgid "What each star would give"
-msgstr ""
+msgstr "Ce que donnerait chaque étoile {#what-each-star-would-give}"
 
 #: plant-colours.md
 msgid ""
@@ -48641,70 +49596,74 @@ msgid ""
 "planets round real and modelled stars, with Earth's air or with little "
 "oxygen, and found where its photons peak (numbers from their preprint):"
 msgstr ""
+"Kiang et al. (2007b) ont calculé la lumière qui atteint le sol de planètes "
+"semblables à la Terre autour d’étoiles réelles et modélisées, avec l’air de "
+"la Terre ou avec peu d’oxygène, et ont trouvé où culminent ses photons "
+"(nombres tirés de leur prépublication) :"
 
 #: plant-colours.md
 msgid "Peak of photons at the ground"
-msgstr ""
+msgstr "Pic de photons au sol"
 
 #: plant-colours.md
 msgid "Their prediction"
-msgstr ""
+msgstr "Leur prédiction"
 
 #: plant-colours.md ozone.md
 msgid "F2V"
-msgstr ""
+msgstr "F2V"
 
 #: plant-colours.md
 msgid "451 nm, violet"
-msgstr ""
+msgstr "451 nm, violet"
 
 #: plant-colours.md
 msgid "absorbance peaks in the blue"
-msgstr ""
+msgstr "absorbance maximale dans le bleu"
 
 #: plant-colours.md
 msgid "G2V (the Sun)"
-msgstr ""
+msgstr "G2V (le Soleil)"
 
 #: plant-colours.md
 msgid "about 685 nm, red"
-msgstr ""
+msgstr "environ 685 nm, rouge"
 
 #: plant-colours.md
 msgid "Earth's plants"
-msgstr ""
+msgstr "Les plantes de la Terre"
 
 #: plant-colours.md ozone.md life-gases.md
 msgid "K2V"
-msgstr ""
+msgstr "K2V"
 
 #: plant-colours.md
 msgid "667 nm, red"
-msgstr ""
+msgstr "667 nm, rouge"
 
 #: plant-colours.md
 msgid "\"very similar to the Earth\""
-msgstr ""
+msgstr "« très semblable à la Terre »"
 
 #: plant-colours.md
 msgid "M1V, 3,650 K"
-msgstr ""
+msgstr "M1V, 3 650 K"
 
 #: plant-colours.md
 msgid "754 nm, at the red edge"
-msgstr ""
+msgstr "754 nm, au front rouge"
 
 #: plant-colours.md
 msgid "the near-infrared"
-msgstr ""
+msgstr "le proche infrarouge"
 
 #: plant-colours.md
 msgid "M5V, 3,100 K"
-msgstr ""
+msgstr "M5V, 3 100 K"
 
 #: plant-colours.md
 msgid "about 1,045 nm, infrared"
-msgstr ""
+msgstr "environ 1 045 nm, infrarouge"
 
 #: plant-colours.md
 msgid ""
@@ -48714,6 +49673,12 @@ msgid ""
 "least be darker in the blue\", and \"K2V planets would look very similar to "
 "the Earth\" (Kiang et al. 2007b)."
 msgstr ""
+"Dans leur résumé : « les pigments photosynthétiques des planètes autour "
+"d’étoiles F2V pourraient avoir leur pic d’absorbance dans le bleu, ceux "
+"autour de K2V dans le rouge-orangé, et ceux autour des étoiles M dans le "
+"proche infrarouge ». Les planètes autour d’étoiles F2V « pourraient avoir un "
+"“front bleu” ou du moins être plus sombres dans le bleu », et « les planètes "
+"K2V ressembleraient beaucoup à la Terre » (Kiang et al. 2007b)."
 
 #: plant-colours.md
 msgid ""
@@ -48722,10 +49687,14 @@ msgid ""
 "orange. Kiang et al. (2007b) do not name these colours; this is a reading of "
 "their prediction, not a result of it."
 msgstr ""
+"**À quoi cela ressemblerait.** Si les pigments absorbent le bleu, la lumière "
+"qui reste à réfléchir est le vert, le jaune et le rouge : de telles feuilles "
+"tireraient vers le jaune ou l’orange. Kiang et al. (2007b) ne nomment pas "
+"ces couleurs ; c’est une lecture de leur prédiction, non un résultat."
 
 #: plant-colours.md
 msgid "Red dwarfs"
-msgstr ""
+msgstr "Les naines rouges {#red-dwarfs}"
 
 #: plant-colours.md
 msgid ""
@@ -48737,6 +49706,14 @@ msgid ""
 "2007b). On Earth, purple bacteria already absorb at 1.020 µm, in the "
 "infrared (Kiang et al. 2007b)."
 msgstr ""
+"Les naines M sont « les étoiles les plus abondantes de notre galaxie », et "
+"elles donnent peu de lumière visible : ce sont des « émetteurs fortement non "
+"corps noir, avec peu de flux de rayonnement visible et un pic dans le proche "
+"infrarouge » (Kiang et al. 2007b). La photosynthèse de leurs planètes "
+"« récolterait très probablement la lumière entre 0,4 et 1,1 µm, avec des "
+"extensions possibles mais improbables à 1,4 et 2,5 µm » (Kiang et al. "
+"2007b). Sur Terre, des bactéries pourpres absorbent déjà à 1,020 µm, dans "
+"l’infrarouge (Kiang et al. 2007b)."
 
 #: plant-colours.md
 msgid ""
@@ -48745,6 +49722,10 @@ msgid ""
 "That too is a reading: Kiang et al. (2007b) give absorption bands, not "
 "colours."
 msgstr ""
+"Une telle plante absorberait tout le visible et davantage, le peu qu’il y en "
+"a. Pour un œil comme le nôtre, elle paraîtrait sombre, peut-être presque "
+"noire. C’est encore une lecture : Kiang et al. (2007b) donnent des bandes "
+"d’absorption, pas des couleurs."
 
 #: plant-colours.md
 msgid ""
@@ -48755,6 +49736,13 @@ msgid ""
 "more likely below 1.1 µm\", but they could survive the young star's "
 "ultraviolet flares there."
 msgstr ""
+"**Ordres de grandeur.** Les planètes autour des étoiles M « pourraient être "
+"de moitié à dix fois moins productives que la Terre dans le visible, mais la "
+"dépasser si des photons utiles s’étendent jusqu’à 1,1 µm pour la "
+"photosynthèse anoxygénique » (Kiang et al. 2007b). Sous l’eau, les "
+"organismes « seront limités aux longueurs d’onde inférieures à 1,4 µm et "
+"plus probablement à 1,1 µm », mais ils pourraient y survivre aux éruptions "
+"ultraviolettes de la jeune étoile."
 
 #: plant-colours.md
 msgid ""
@@ -48764,12 +49752,20 @@ msgid ""
 "steadily despite the light's ups and downs. Which rule holds matters for "
 "guessing pigments under other stars."
 msgstr ""
+"**Pourquoi le vert, après tout.** Arp et al. (2020) proposent une autre "
+"raison : les pigments « n’absorbent pas à la puissance solaire maximale », "
+"mais dans des paires de pics proches où le spectre change rapidement, ce qui "
+"maintient un flux d’énergie régulier malgré les hauts et les bas de la "
+"lumière. Savoir quelle règle l’emporte compte pour deviner les pigments sous "
+"d’autres étoiles."
 
 #: plant-colours.md
 msgid ""
 "**The leaves themselves.** \"We do not know enough yet to predict full "
 "reflectance spectra\" (Kiang et al. 2007b)."
 msgstr ""
+"**Les feuilles elles-mêmes.** « Nous n’en savons pas encore assez pour "
+"prédire des spectres de réflectance complets » (Kiang et al. 2007b)."
 
 #: plant-colours.md
 msgid ""
@@ -48777,6 +49773,9 @@ msgid ""
 "photosynthesis may have too little visible light, or need more photons per "
 "oxygen molecule (Kiang et al. 2007b)."
 msgstr ""
+"**Si des plantes existeraient seulement.** Sous une naine rouge, la "
+"photosynthèse productrice d’oxygène pourrait manquer de lumière visible, ou "
+"exiger plus de photons par molécule d’oxygène (Kiang et al. 2007b)."
 
 #: plant-colours.md
 msgid ""
@@ -48788,10 +49787,19 @@ msgid ""
 "continents of a locked planet turn dark brown in the orange light. With "
 "**Star light** off, and in every exported map, plants keep Earth's colours."
 msgstr ""
+"**Lumière de l’étoile** éclaire la planète avec la couleur de la lumière de "
+"son étoile. Activée, l’application recolore aussi la végétation : sous une "
+"étoile plus froide que 4 900 K, des naines K3 vers le bas, forêts et "
+"prairies virent vers un noir violacé sombre ; sous une étoile plus chaude "
+"que le Soleil, vers l’or. Les étoiles semblables au Soleil et les naines K "
+"précoces les laissent vertes. L’exemple de l’étude : sous une naine M4, les "
+"continents verts d’une planète verrouillée virent au brun sombre dans la "
+"lumière orange. Avec **Lumière de l’étoile** désactivée, et dans toutes les "
+"cartes exportées, les plantes gardent les couleurs de la Terre."
 
 #: plant-colours.md
 msgid "Three pieces, all in the viewer:"
-msgstr ""
+msgstr "Trois éléments, tous dans le visualiseur :"
 
 #: plant-colours.md
 msgid ""
@@ -48800,6 +49808,10 @@ msgid ""
 "jungle 1, taiga 0.9, wetland 0.8, savanna, shrubland and plain 0.6, tundra "
 "0.35, every other biome 0."
 msgstr ""
+"**Quelle part d’un biome est végétale** ([`vegetation.ts`](https://"
+"github.com/cyboooooorg/map-generator/blob/main/web/src/lib/vegetation.ts)) : "
+"forêt et jungle 1, taïga 0,9, zone humide 0,8, savane, garrigue et plaine "
+"0,6, toundra 0,35, tout autre biome 0."
 
 #: plant-colours.md
 msgid ""
@@ -48810,6 +49822,13 @@ msgid ""
 "and 5,772 K, K2V included, nothing changes: Kiang et al. (2007b) expect K2V "
 "planets to look \"very similar to the Earth\"."
 msgstr ""
+"**De combien recolorer**, d’après la température de l’étoile "
+"([`PlanetView.ts`](https://github.com/cyboooooorg/map-generator/blob/main/"
+"web/src/lib/viewer/PlanetView.ts)) : une part « froide » qui passe de 0 à "
+"4 900 K à 1 à 3 400 K, et une part « chaude » qui passe de 0 à 5 772 K à 1 à "
+"7 300 K. Entre 4 900 et 5 772 K, K2V compris, rien ne change : Kiang et al. "
+"(2007b) s’attendent à ce que les planètes K2V soient « très semblables à la "
+"Terre »."
 
 #: plant-colours.md
 msgid ""
@@ -48820,10 +49839,17 @@ msgid ""
 "plants. The dark tint is that dim on purpose: such leaves would absorb the "
 "whole visible range. It applies to the biome map and the detail tiles only."
 msgstr ""
+"**La recoloration** dans le shader de surface ([`shaders.ts`](https://"
+"github.com/cyboooooorg/map-generator/blob/main/web/src/lib/viewer/"
+"shaders.ts)) : la couleur du biome est tirée vers un violet sombre, environ "
+"trois fois moins lumineux, puis vers un or aussi lumineux que l’original, en "
+"proportion de sa part de plantes. La teinte sombre est volontairement "
+"terne : de telles feuilles absorberaient tout le visible. Elle ne s’applique "
+"qu’à la carte des biomes et aux tuiles de détail."
 
 #: plant-colours.md
 msgid "Trimmed, from `web/src/lib/viewer/PlanetView.ts`:"
-msgstr ""
+msgstr "Version abrégée, tirée de `web/src/lib/viewer/PlanetView.ts` :"
 
 #: plant-colours.md
 msgid ""
@@ -48843,10 +49869,25 @@ msgid ""
 "}\n"
 "```"
 msgstr ""
+"```ts\n"
+"/**\n"
+" * How far vegetation is recoloured under a star (see the surface shader):\n"
+" * towards dark purple-black below 4 900 K (fully at 3 400 K),\n"
+" * towards gold above the Sun's temperature (fully at 7 300 K). None from\n"
+" * 4 900 to 5 772 K: plants round early K dwarfs, whose light at the ground\n"
+" * peaks in the red like the Sun's, \"would look very similar to the "
+"Earth\"\n"
+" * (Kiang et al. 2007, paper II).\n"
+" */\n"
+"export function vegetationShift(teffK: number): [number, number] {\n"
+"  const clamp = (x: number) => Math.min(1, Math.max(0, x));\n"
+"  return [clamp((4900 - teffK) / 1500), clamp((teffK - 5772) / 1500)];\n"
+"}\n"
+"```"
 
 #: plant-colours.md
 msgid "And from the surface shader in `web/src/lib/viewer/shaders.ts`:"
-msgstr ""
+msgstr "Et du shader de surface dans `web/src/lib/viewer/shaders.ts` :"
 
 #: plant-colours.md
 msgid ""
@@ -48863,72 +49904,88 @@ msgid ""
 "}\n"
 "```"
 msgstr ""
+"```glsl\n"
+"// The dark tint is a third as bright as the colour it replaces, since\n"
+"// such leaves absorb the whole visible range; the gold keeps it.\n"
+"float plants = uVegetation[int(min(id, 63.0))];\n"
+"if (plants > 0.0) {\n"
+"  float lum = dot(colour, vec3(0.2126, 0.7152, 0.0722));\n"
+"  vec3 dark = vec3(0.55, 0.28, 0.42) * lum;\n"
+"  vec3 gold = vec3(1.35, 1.05, 0.3) * lum;\n"
+"  vec3 adapted = mix(mix(colour, dark, uVegShift.x), gold, uVegShift.y);\n"
+"  colour = mix(colour, adapted, plants);\n"
+"}\n"
+"```"
 
 #: plant-colours.md
 msgid "What it gives for a few stars (the share recoloured for a forest):"
 msgstr ""
+"Ce qu’elle donne pour quelques étoiles (la part recolorée pour une forêt) :"
 
 #: plant-colours.md
 msgid "Towards dark"
-msgstr ""
+msgstr "Vers le sombre"
 
 #: plant-colours.md
 msgid "Towards gold"
-msgstr ""
+msgstr "Vers l’or"
 
 #: plant-colours.md ozone.md life-gases.md
 msgid "F0V"
-msgstr ""
+msgstr "F0V"
 
 #: plant-colours.md
 msgid "7,220"
-msgstr ""
+msgstr "7 220"
 
 #: plant-colours.md
 msgid "0.52"
-msgstr ""
+msgstr "0,52"
 
 #: plant-colours.md
 msgid "5,100"
-msgstr ""
+msgstr "5 100"
 
 #: plant-colours.md
 msgid "K3V"
-msgstr ""
+msgstr "K3V"
 
 #: plant-colours.md
 msgid "4,830"
-msgstr ""
+msgstr "4 830"
 
 #: plant-colours.md nitrogen-phases.md
 msgid "0.05"
-msgstr ""
+msgstr "0,05"
 
 #: plant-colours.md
 msgid "0.31"
-msgstr ""
+msgstr "0,31"
 
 #: plant-colours.md life-gases.md
 msgid "M3V"
-msgstr ""
+msgstr "M3V"
 
 #: plant-colours.md
 msgid "3,430"
-msgstr ""
+msgstr "3 430"
 
 #: plant-colours.md
 msgid "M3.5V and cooler"
-msgstr ""
+msgstr "M3.5V et plus froides"
 
 #: plant-colours.md
 msgid "3,270"
-msgstr ""
+msgstr "3 270"
 
 #: plant-colours.md
 msgid ""
 "The light itself is then tinted by the star's colour, as for every other "
 "surface (see [What does a G-type star mean?](star-types.md))."
 msgstr ""
+"La lumière elle-même est ensuite teintée par la couleur de l’étoile, comme "
+"pour toute autre surface (voir [Que veut dire « étoile de type G » ?](star-"
+"types.md))."
 
 #: plant-colours.md
 msgid ""
@@ -48936,6 +49993,10 @@ msgid ""
 "temperature alone. Kiang et al. (2007b) work from the light that reaches the "
 "ground, which depends on the planet's air as much as on the star."
 msgstr ""
+"**Une droite en fonction de la température.** L’application recolore d’après "
+"la seule température de l’étoile. Kiang et al. (2007b) partent de la lumière "
+"qui atteint le sol, laquelle dépend autant de l’air de la planète que de "
+"l’étoile."
 
 #: plant-colours.md
 msgid ""
@@ -48946,6 +50007,13 @@ msgid ""
 "between M3V and M3.5V of its star table; the straight line between them is "
 "its choice too."
 msgstr ""
+"**Les seuils sont ceux de l’application.** Kiang et al. (2007b) s’attendent "
+"à ce que les plantes K2V ressemblent à celles de la Terre et à ce que les "
+"pigments des étoiles M absorbent dans le proche infrarouge, mais ne donnent "
+"aucune température où l’un cède la place à l’autre. L’application commence "
+"la teinte sombre à 4 900 K, entre K2V et K3V, et la rend complète à 3 400 K, "
+"entre M3V et M3.5V de son tableau d’étoiles ; la droite entre les deux est "
+"aussi son choix."
 
 #: plant-colours.md
 msgid ""
@@ -48956,6 +50024,13 @@ msgid ""
 "it replaces, are the app's choices: no source here says how dark such leaves "
 "would look."
 msgstr ""
+"**Les couleurs sont des lectures, non des prédictions.** L’or sous les "
+"étoiles F et le presque noir sous les naines M découlent de l’endroit où les "
+"pigments absorberaient, non d’une réflectance calculée, que Kiang et al. "
+"(2007b) disent ne pas pouvoir encore prédire. La teinte violette de la "
+"couleur sombre, et sa luminosité, le tiers de la couleur qu’elle remplace, "
+"sont des choix de l’application : aucune source ici ne dit à quel point de "
+"telles feuilles seraient sombres."
 
 #: plant-colours.md
 msgid ""
@@ -48963,6 +50038,10 @@ msgid ""
 "keeps forests as dense as Earth's, though its plants may be a half to a "
 "tenth as productive in the visible."
 msgstr ""
+"**Seule la couleur change.** Les biomes restent les mêmes : la planète d’une "
+"naine rouge garde des forêts aussi denses que celles de la Terre, bien que "
+"ses plantes puissent y être de moitié à dix fois moins productives dans le "
+"visible."
 
 #: plant-colours.md
 msgid ""
@@ -48970,6 +50049,10 @@ msgid ""
 "is not drawn at all, so the red edge, the strongest sign of plants, has no "
 "part in the picture."
 msgstr ""
+"**Pas de front rouge.** Les feuilles de l’application ne réfléchissent rien "
+"au-delà du rouge ; l’infrarouge n’est pas dessiné du tout, si bien que le "
+"front rouge, le signe le plus fort de la présence de plantes, n’a aucune "
+"part dans l’image."
 
 #: plant-colours.md
 msgid ""
@@ -48979,6 +50062,11 @@ msgid ""
 "ast.2006.0105), preprint [arXiv:astro-ph/0701382](https://arxiv.org/abs/"
 "astro-ph/0701382). The three rules for pigments."
 msgstr ""
+"Kiang, N. Y., Siefert, J., Govindjee & Blankenship, R. E. 2007a, \"Spectral "
+"signatures of photosynthesis. I. Review of Earth organisms\", _Astrobiology_ "
+"7, 222–251, [doi:10.1089/ast.2006.0105](https://doi.org/10.1089/"
+"ast.2006.0105), preprint [arXiv:astro-ph/0701382](https://arxiv.org/abs/"
+"astro-ph/0701382). Les trois règles des pigments."
 
 #: plant-colours.md
 msgid ""
@@ -48990,6 +50078,13 @@ msgid ""
 "(https://arxiv.org/abs/astro-ph/0701391). The light at the ground per star, "
 "the predicted bands, productivity."
 msgstr ""
+"Kiang, N. Y., Segura, A., Tinetti, G., Govindjee, Blankenship, R. E., Cohen, "
+"M., Siefert, J., Crisp, D. & Meadows, V. S. 2007b, \"Spectral signatures of "
+"photosynthesis. II. Coevolution with other stars and the atmosphere on "
+"extrasolar worlds\", _Astrobiology_ 7, 252–274, [doi:10.1089/ast.2006.0108]"
+"(https://doi.org/10.1089/ast.2006.0108), preprint [arXiv:astro-ph/0701391]"
+"(https://arxiv.org/abs/astro-ph/0701391). La lumière au sol pour chaque "
+"étoile, les bandes prédites, la productivité."
 
 #: plant-colours.md
 msgid ""
@@ -49000,6 +50095,12 @@ msgid ""
 "arxiv.org/abs/astro-ph/0503302). Chlorophyll's absorption peaks, the red "
 "edge."
 msgstr ""
+"Seager, S., Turner, E. L., Schafer, J. & Ford, E. B. 2005, \"Vegetation’s "
+"red edge: a possible spectroscopic biosignature of extraterrestrial "
+"plants\", _Astrobiology_ 5, 372–390, [doi:10.1089/ast.2005.5.372](https://"
+"doi.org/10.1089/ast.2005.5.372), preprint [arXiv:astro-ph/0503302](https://"
+"arxiv.org/abs/astro-ph/0503302). Pics d’absorption de la chlorophylle, front "
+"rouge."
 
 #: plant-colours.md
 msgid ""
@@ -49009,23 +50110,35 @@ msgid ""
 "science.aba6630](https://doi.org/10.1126/science.aba6630), preprint "
 "[arXiv:1912.12281](https://arxiv.org/abs/1912.12281)."
 msgstr ""
+"Arp, T. B., Kistner-Morris, J., Aji, V., Cogdell, R. J., van Grondelle, R. & "
+"Gabor, N. M. 2020, \"Quieting a noisy antenna reproduces photosynthetic "
+"light-harvesting spectra\", _Science_ 368, 1490–1495, [doi:10.1126/"
+"science.aba6630](https://doi.org/10.1126/science.aba6630), preprint "
+"[arXiv:1912.12281](https://arxiv.org/abs/1912.12281)."
 
 #: plant-colours.md
 msgid ""
 "[10-stars (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/10-"
 "stars): the study behind the app's stars, its step 6 for vegetation."
 msgstr ""
+"[10-stars (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/10-"
+"stars) : l’étude à l’origine des étoiles de l’application, son étape 6 pour "
+"la végétation."
 
 #: plant-colours.md
 msgid ""
 "[What does a G-type star mean?](star-types.md): the colour of a star's light."
 msgstr ""
+"[Que veut dire « étoile de type G » ?](star-types.md) : la couleur de la "
+"lumière d’une étoile."
 
 #: plant-colours.md
 msgid ""
 "[What is the habitable zone?](habitable-zone.md): where such plants could "
 "grow."
 msgstr ""
+"[Qu’est-ce que la zone habitable ?](habitable-zone.md) : où de telles "
+"plantes pourraient pousser."
 
 #: radiative-transfer.md
 msgid ""
@@ -51023,7 +52136,7 @@ msgstr ""
 
 #: radiative-transfer.md gas-heat-capacity.md life-gases.md
 msgid "Gas"
-msgstr ""
+msgstr "Gaz"
 
 #: radiative-transfer.md
 msgid "Refractive index"
@@ -51047,7 +52160,7 @@ msgstr ""
 
 #: radiative-transfer.md gas-heat-capacity.md
 msgid "N₂"
-msgstr ""
+msgstr "N₂"
 
 #: radiative-transfer.md
 msgid "$10^8(n-1) = 6497.378 + 3\\,073\\,864.9/(144 - s^2)$"
@@ -51077,7 +52190,7 @@ msgstr ""
 
 #: radiative-transfer.md gas-heat-capacity.md life-gases.md
 msgid "O₂"
-msgstr ""
+msgstr "O₂"
 
 #: radiative-transfer.md
 msgid ""
@@ -51106,7 +52219,7 @@ msgstr ""
 
 #: radiative-transfer.md gas-heat-capacity.md
 msgid "Ar"
-msgstr ""
+msgstr "Ar"
 
 #: radiative-transfer.md
 msgid "$10^7(n-1) = 643.2135 + 286\\,060.21/(144 - s^2)$"
@@ -51153,7 +52266,7 @@ msgstr ""
 
 #: radiative-transfer.md gas-heat-capacity.md life-gases.md
 msgid "CH₄"
-msgstr ""
+msgstr "CH₄"
 
 #: radiative-transfer.md
 msgid ""
@@ -51198,7 +52311,7 @@ msgstr ""
 
 #: radiative-transfer.md gas-heat-capacity.md
 msgid "NH₃"
-msgstr ""
+msgstr "NH₃"
 
 #: radiative-transfer.md
 msgid "$n-1 = 2.9658\\times10^{27}/(8135.3\\times10^{27} - f^2)$"
@@ -51226,7 +52339,7 @@ msgstr ""
 
 #: radiative-transfer.md gas-heat-capacity.md
 msgid "SO₂"
-msgstr ""
+msgstr "SO₂"
 
 #: radiative-transfer.md
 msgid "$n-1 = 5.728\\times10^{27}/(8929\\times10^{27} - f^2)$"
@@ -55220,6 +56333,12 @@ msgid ""
 "generator/wiki/45-gas-heat-capacity) (issue #828). [In the app](#in-the-app) "
 "says what the code does with it."
 msgstr ""
+"Vu de : les adiabates de la colonne climatique, l’air du bilan énergétique "
+"et le gradient thermique vertical de la carte, qui divisent tous par la "
+"capacité thermique de l’air. L’étude à l’origine de cette page est [l’étude "
+"45 du wiki](https://github.com/cyboooooorg/map-generator/wiki/45-gas-heat-"
+"capacity) (issue #828). [Dans l’application](#in-the-app) dit ce que le code "
+"en fait."
 
 #: gas-heat-capacity.md
 msgid ""
@@ -55228,6 +56347,11 @@ msgid ""
 "enough, in their vibrations. The vibrations wake up with temperature, so the "
 "heat capacity grows with it."
 msgstr ""
+"Chauffer un gaz d’un degré demande de l’énergie : c’est sa capacité "
+"thermique. Un gaz stocke la chaleur dans le mouvement de ses molécules, dans "
+"leur rotation et, quand il est assez chaud, dans leurs vibrations. Les "
+"vibrations s’éveillent avec la température, de sorte que la capacité "
+"thermique croît avec elle."
 
 #: gas-heat-capacity.md
 msgid ""
@@ -55239,16 +56363,27 @@ msgid ""
 "Mars's dry air cools by about 5.1 K per km, not 4.4, and Venus's by about "
 "7.8 near the ground, not 10.5 (all derived below from the tables)."
 msgstr ""
+"Pour l’azote et l’oxygène, dont les vibrations sont raides, la variation est "
+"faible en dessous de 400 K : l’air de la Terre et de Titan la remarque à "
+"peine. Le dioxyde de carbone se plie facilement, si bien que sa capacité "
+"thermique varie beaucoup : aux 200 K de Mars elle est inférieure de 13 % à "
+"sa valeur à température ambiante, aux 737 K de Vénus elle la dépasse de 35 "
+"%. Comme une parcelle d’air sec qui monte se refroidit de sa gravité divisée "
+"par sa capacité thermique, $g / c_p$, l’air sec de Mars se refroidit "
+"d’environ 5,1 K par km, et non 4,4, et celui de Vénus d’environ 7,8 près du "
+"sol, et non 10,5 (le tout déduit plus bas des tables)."
 
 #: gas-heat-capacity.md
 msgid ""
 "The app takes each gas's heat capacity from the standard tables, at the "
 "temperature where it is used."
 msgstr ""
+"L’application prend la capacité thermique de chaque gaz dans les tables "
+"standard, à la température où elle sert."
 
 #: gas-heat-capacity.md
 msgid "What a molecule stores"
-msgstr ""
+msgstr "Ce que stocke une molécule {#what-a-molecule-stores}"
 
 #: gas-heat-capacity.md
 msgid ""
@@ -55261,10 +56396,19 @@ msgid ""
 "for N₂, O₂ and CO₂): Span et al. (2000) tabulate N₂'s ideal-gas $c_p / R$ = "
 "3.5003 from 25 to 75 K, the plateau already."
 msgstr ""
+"Un gaz de molécules qui ne font que se déplacer stocke $\\tfrac52 R$ par "
+"mole à pression constante : l’argon, un seul atome, retient 20,786 J mol⁻¹ "
+"K⁻¹ à toutes les températures des tables (Chase 1998). Une molécule tourne "
+"aussi : une molécule linéaire (N₂, O₂, CO₂) ajoute $R$, une molécule non "
+"linéaire (CH₄, NH₃, SO₂, H₂O) $\\tfrac32 R$, soit $\\tfrac72 R$ = 29,10 ou "
+"$4R$ = 33,26 J mol⁻¹ K⁻¹. Ses rotations s’éveillent à quelques dizaines de "
+"kelvins du zéro absolu (à quelques kelvins pour N₂, O₂ et CO₂) : Span et al. "
+"(2000) tabulent pour N₂ un $c_p / R$ de gaz parfait de 3,5003 de 25 à 75 K, "
+"déjà le palier."
 
 #: gas-heat-capacity.md
 msgid "Each vibration of frequency $\\nu$ adds the Einstein term"
-msgstr ""
+msgstr "Chaque vibration de fréquence $\\nu$ ajoute le terme d’Einstein"
 
 #: gas-heat-capacity.md
 msgid ""
@@ -55273,6 +56417,10 @@ msgid ""
 "\\qquad x = \\frac{h c \\nu}{k T}\n"
 "$$"
 msgstr ""
+"$$\n"
+"\\frac{c_\\text{vib}}{R} = \\frac{x^2 e^x}{(e^x - 1)^2},\n"
+"\\qquad x = \\frac{h c \\nu}{k T}\n"
+"$$"
 
 #: gas-heat-capacity.md
 msgid ""
@@ -55281,10 +56429,15 @@ msgid ""
 "wakes up between 100 and 300 K; N₂'s single, stiff stretch only shows above "
 "about 400 K in the tables below."
 msgstr ""
+"qui est proche de 0 tant que $kT$ reste très inférieur à l’énergie de la "
+"vibration et tend vers 1 au-dessus. La flexion du CO₂, à 667 cm⁻¹ (deux "
+"fois, car elle se fait dans deux plans), s’éveille entre 100 et 300 K ; "
+"l’unique élongation, raide, de N₂ ne se montre qu’au-dessus d’environ 400 K "
+"dans les tables ci-dessous."
 
 #: gas-heat-capacity.md
 msgid "The tables"
-msgstr ""
+msgstr "Les tables {#the-tables}"
 
 #: gas-heat-capacity.md
 msgid ""
@@ -55293,194 +56446,199 @@ msgid ""
 "rows at 100, 200, 298.15 and 300 K, every 100 K above, and at 250, 350 and "
 "450 K for some gases (N₂, O₂, CH₄, Ar):"
 msgstr ""
+"Les NIST-JANAF Thermochemical Tables (Chase 1998) donnent la capacité "
+"thermique de gaz parfait de chaque gaz de 100 à 6000 K, calculée à partir de "
+"ses constantes moléculaires : des lignes à 100, 200, 298,15 et 300 K, tous "
+"les 100 K au-dessus, et à 250, 350 et 450 K pour certains gaz (N₂, O₂, CH₄, "
+"Ar) :"
 
 #: gas-heat-capacity.md
 msgid "100 K"
-msgstr ""
+msgstr "100 K"
 
 #: gas-heat-capacity.md
 msgid "298.15 K"
-msgstr ""
+msgstr "298,15 K"
 
 #: gas-heat-capacity.md
 msgid "1000 K"
-msgstr ""
+msgstr "1000 K"
 
 #: gas-heat-capacity.md
 msgid "2000 K"
-msgstr ""
+msgstr "2000 K"
 
 #: gas-heat-capacity.md
 msgid "29.208"
-msgstr ""
+msgstr "29,208"
 
 #: gas-heat-capacity.md
 msgid "32.359"
-msgstr ""
+msgstr "32,359"
 
 #: gas-heat-capacity.md
 msgid "37.129"
-msgstr ""
+msgstr "37,129"
 
 #: gas-heat-capacity.md
 msgid "44.627"
-msgstr ""
+msgstr "44,627"
 
 #: gas-heat-capacity.md
 msgid "54.308"
-msgstr ""
+msgstr "54,308"
 
 #: gas-heat-capacity.md
 msgid "60.350"
-msgstr ""
+msgstr "60,350"
 
 #: gas-heat-capacity.md
 msgid "29.104"
-msgstr ""
+msgstr "29,104"
 
 #: gas-heat-capacity.md
 msgid "29.107"
-msgstr ""
+msgstr "29,107"
 
 #: gas-heat-capacity.md
 msgid "29.124"
-msgstr ""
+msgstr "29,124"
 
 #: gas-heat-capacity.md
 msgid "29.580"
-msgstr ""
+msgstr "29,580"
 
 #: gas-heat-capacity.md
 msgid "32.697"
-msgstr ""
+msgstr "32,697"
 
 #: gas-heat-capacity.md
 msgid "35.971"
-msgstr ""
+msgstr "35,971"
 
 #: gas-heat-capacity.md
 msgid "29.106"
-msgstr ""
+msgstr "29,106"
 
 #: gas-heat-capacity.md
 msgid "29.126"
-msgstr ""
+msgstr "29,126"
 
 #: gas-heat-capacity.md
 msgid "29.376"
-msgstr ""
+msgstr "29,376"
 
 #: gas-heat-capacity.md
 msgid "31.091"
-msgstr ""
+msgstr "31,091"
 
 #: gas-heat-capacity.md
 msgid "34.870"
-msgstr ""
+msgstr "34,870"
 
 #: gas-heat-capacity.md
 msgid "37.741"
-msgstr ""
+msgstr "37,741"
 
 #: gas-heat-capacity.md
 msgid "33.258"
-msgstr ""
+msgstr "33,258"
 
 #: gas-heat-capacity.md
 msgid "33.473"
-msgstr ""
+msgstr "33,473"
 
 #: gas-heat-capacity.md
 msgid "35.639"
-msgstr ""
+msgstr "35,639"
 
 #: gas-heat-capacity.md
 msgid "46.342"
-msgstr ""
+msgstr "46,342"
 
 #: gas-heat-capacity.md
 msgid "71.795"
-msgstr ""
+msgstr "71,795"
 
 #: gas-heat-capacity.md
 msgid "94.399"
-msgstr ""
+msgstr "94,399"
 
 #: gas-heat-capacity.md
 msgid "33.284"
-msgstr ""
+msgstr "33,284"
 
 #: gas-heat-capacity.md
 msgid "33.757"
-msgstr ""
+msgstr "33,757"
 
 #: gas-heat-capacity.md
 msgid "35.652"
-msgstr ""
+msgstr "35,652"
 
 #: gas-heat-capacity.md
 msgid "42.048"
-msgstr ""
+msgstr "42,048"
 
 #: gas-heat-capacity.md
 msgid "56.491"
-msgstr ""
+msgstr "56,491"
 
 #: gas-heat-capacity.md
 msgid "72.833"
-msgstr ""
+msgstr "72,833"
 
 #: gas-heat-capacity.md
 msgid "33.526"
-msgstr ""
+msgstr "33,526"
 
 #: gas-heat-capacity.md
 msgid "36.372"
-msgstr ""
+msgstr "36,372"
 
 #: gas-heat-capacity.md
 msgid "39.878"
-msgstr ""
+msgstr "39,878"
 
 #: gas-heat-capacity.md
 msgid "46.576"
-msgstr ""
+msgstr "46,576"
 
 #: gas-heat-capacity.md
 msgid "54.484"
-msgstr ""
+msgstr "54,484"
 
 #: gas-heat-capacity.md
 msgid "58.229"
-msgstr ""
+msgstr "58,229"
 
 #: gas-heat-capacity.md
 msgid "20.786"
-msgstr ""
+msgstr "20,786"
 
 #: gas-heat-capacity.md
 msgid "33.299"
-msgstr ""
+msgstr "33,299"
 
 #: gas-heat-capacity.md
 msgid "33.349"
-msgstr ""
+msgstr "33,349"
 
 #: gas-heat-capacity.md
 msgid "33.590"
-msgstr ""
+msgstr "33,590"
 
 #: gas-heat-capacity.md
 msgid "35.226"
-msgstr ""
+msgstr "35,226"
 
 #: gas-heat-capacity.md
 msgid "41.268"
-msgstr ""
+msgstr "41,268"
 
 #: gas-heat-capacity.md
 msgid "51.180"
-msgstr ""
+msgstr "51,180"
 
 #: gas-heat-capacity.md
 msgid ""
@@ -55490,16 +56648,24 @@ msgid ""
 "Herzberg 1945) reproduce its row to 0.05 % at 100, 200 and 298.15 K (study "
 "45, § 1, derived)."
 msgstr ""
+"En J mol⁻¹ K⁻¹. Les lignes à 100 K se trouvent sur le palier rotationnel, à "
+"0,003 (N₂), 0,11 (CO₂) et 0,27 (SO₂) près (déduit). Les termes d’Einstein "
+"avec les fréquences mesurées du CO₂ (1333, 2349 et deux fois 667 cm⁻¹, "
+"CCCBDB d’après Herzberg 1945) reproduisent sa ligne à 0,05 % près à 100, 200 "
+"et 298,15 K (étude 45, § 1, déduit)."
 
 #: gas-heat-capacity.md
 msgid "The dry adiabat"
-msgstr ""
+msgstr "L’adiabate sèche {#the-dry-adiabat}"
 
 #: gas-heat-capacity.md
 msgid ""
 "Air that rises without condensing cools as it expands. Per mole, with $R$ "
 "the gas constant and $c_p$ the molar heat capacity at the local temperature:"
 msgstr ""
+"Un air qui monte sans se condenser se refroidit en se détendant. Par mole, "
+"avec $R$ la constante des gaz parfaits et $c_p$ la capacité thermique "
+"molaire à la température locale :"
 
 #: gas-heat-capacity.md
 msgid ""
@@ -55507,6 +56673,9 @@ msgid ""
 "\\frac{d \\ln T}{d \\ln p} = \\frac{R}{c_p(T)}\n"
 "$$"
 msgstr ""
+"$$\n"
+"\\frac{d \\ln T}{d \\ln p} = \\frac{R}{c_p(T)}\n"
+"$$"
 
 #: gas-heat-capacity.md
 msgid ""
@@ -55516,10 +56685,15 @@ msgid ""
 "J/kg/K near the surface\" (the Venus International Reference Atmosphere, "
 "Seiff et al. 1985, through them)."
 msgstr ""
+"ce qui, par l’équilibre hydrostatique, donne un gradient de $g / c_p$ par "
+"mètre, avec $c_p$ par kilogramme. Lebonnois et al. (2010) l’intègrent ainsi "
+"pour Vénus, dont la capacité thermique de l’air va « de 738 J/kg/K à 100 km "
+"d’altitude à 1181 J/kg/K près de la surface » (la Venus International "
+"Reference Atmosphere, Seiff et al. 1985, d’après eux)."
 
 #: gas-heat-capacity.md
 msgid "**Check values.**"
-msgstr ""
+msgstr "**Valeurs de contrôle.**"
 
 #: gas-heat-capacity.md
 msgid ""
@@ -55531,6 +56705,13 @@ msgid ""
 "K/km, but with a round $c_p$ of 860, close to the 298 K value: it does not "
 "test the temperature."
 msgstr ""
+"**Mars.** Forget et al. (2013) prennent $c_p$ = 735,9 J kg⁻¹ K⁻¹ pour le CO₂ "
+"et un « gradient thermique vertical sec théorique égal à −5,05 K/km dans "
+"notre modèle ». Ils ne disent pas à quelle température ; la table donne "
+"735,3 à 200 K, donc leur valeur est celle du CO₂ vers 200 K, et 5,07 K/km "
+"avec la gravité de surface moyenne de Mars, 3,73 m s⁻² (NASA Mars Fact "
+"Sheet ; déduit). Leovy (2001) cite 4,3 K/km, mais avec un $c_p$ rond de 860, "
+"proche de la valeur à 298 K : cela ne teste pas la température."
 
 #: gas-heat-capacity.md
 msgid ""
@@ -55539,6 +56720,11 @@ msgid ""
 "Pure N₂ at its 100 K value and Titan's 1.354 m s⁻² (its mass and radius, "
 "NASA Saturnian Satellite Fact Sheet) give 1.30 (derived)."
 msgstr ""
+"**Titan.** L’occultation radio de Voyager 1 a donné un gradient « proche de "
+"la valeur adiabatique sèche (−1,31 K km⁻¹) en dessous de 3,5 km » (Charnay & "
+"Lebonnois 2012). L’azote pur à sa valeur à 100 K et les 1,354 m s⁻² de Titan "
+"(sa masse et son rayon, NASA Saturnian Satellite Fact Sheet) donnent 1,30 "
+"(déduit)."
 
 #: gas-heat-capacity.md
 msgid ""
@@ -55547,6 +56733,10 @@ msgid ""
 "of 7.8 K/km (derived). Venus's real air is not an ideal gas (Dutt & Limaye "
 "2018), which the 3 % may hold."
 msgstr ""
+"**Vénus.** Le CO₂ pur à 737 K donne 1142 J kg⁻¹ K⁻¹, soit 3 % de moins que "
+"les 1181 de la VIRA, et avec les 8,87 m s⁻² de Vénus (NASA Venus Fact Sheet) "
+"un $g / c_p$ près du sol de 7,8 K/km (déduit). L’air réel de Vénus n’est pas "
+"un gaz parfait (Dutt & Limaye 2018), ce que ces 3 % peuvent contenir."
 
 #: gas-heat-capacity.md
 msgid ""
@@ -55554,12 +56744,17 @@ msgid ""
 "holds 1010.58 J kg⁻¹ K⁻¹ at 288 K and 1010.93 at 298.15 K, a change of 0.035 "
 "% (derived)."
 msgstr ""
+"**Terre.** L’air sec du modèle (78 % de N₂, 21 % de O₂, 400 ppm de CO₂ en "
+"volume) retient 1010,58 J kg⁻¹ K⁻¹ à 288 K et 1010,93 à 298,15 K, soit une "
+"variation de 0,035 % (déduit)."
 
 #: gas-heat-capacity.md
 msgid ""
 "Every gas of the air takes its heat capacity at the temperature where it is "
 "used (issue #828, system engine 8)."
 msgstr ""
+"Chaque gaz de l’air prend sa capacité thermique à la température où elle "
+"sert (issue #828, moteur de système 8)."
 
 #: gas-heat-capacity.md
 msgid ""
@@ -55577,16 +56772,34 @@ msgid ""
 "(`PartialPressures::dry_molar_heat_capacity`); per kilogram, over its molar "
 "mass (`PartialPressures::dry_heat_capacity`)."
 msgstr ""
+"**La loi.** La capacité thermique de chaque gaz est sa colonne JANAF, chaque "
+"ligne de 100 à 6000 K telle qu’imprimée, linéaire en température entre les "
+"lignes (choix de l’utilisateur, contre des ajustements de Shomate par "
+"intervalle ou une loi de puissance ; étude 45, § 2) : "
+"`science::radiation::gases::heat_capacity::molar_heat_capacity`. Une "
+"température qui tombe sur une ligne donne cette ligne. La vapeur d’eau suit "
+"sa propre table, H-064, comme les autres (également choix de "
+"l’utilisateur) : l’ajustement de Shomate qu’elle remplace était trop haut de "
+"1,2 % à 200 K, où il servait hors de son domaine. En dessous de 100 K, la "
+"ligne à 100 K est maintenue (un NaN aussi), au-dessus de 6000 K celle à 6000 "
+"K. L’argon garde sa constante 20,786 (`AR_HEAT_CAPACITY`), sa valeur sur "
+"chaque ligne de Ar-001. La capacité thermique molaire d’un mélange est la "
+"moyenne de celles de ses gaz à leurs pressions partielles (leurs fractions "
+"molaires), celle de l’azote quand il ne contient aucun gaz sec "
+"(`PartialPressures::dry_molar_heat_capacity`) ; par kilogramme, divisée par "
+"sa masse molaire (`PartialPressures::dry_heat_capacity`)."
 
 #: gas-heat-capacity.md
 msgid ""
 "**Where it is read, at which temperature** (study 45, § 4, chosen by the "
 "user on 2026-11-30):"
 msgstr ""
+"**Où elle est lue, à quelle température** (étude 45, § 4, choisi par "
+"l’utilisateur le 2026-11-30) :"
 
 #: gas-heat-capacity.md
 msgid "the column's dry adiabat: at each step's temperature;"
-msgstr ""
+msgstr "l’adiabate sèche de la colonne : à la température de chaque pas ;"
 
 #: gas-heat-capacity.md
 msgid ""
@@ -55596,6 +56809,12 @@ msgid ""
 "to 17 % under the old constant (derived): cold CO₂ worlds move most through "
 "this term;"
 msgstr ""
+"les pseudo-adiabates à condensation de la colonne (eau, CO₂ et N₂ qui se "
+"condensent hors de l’air) : celle du gaz condensable et celle du reste de "
+"l’air, à la température de chaque pas. Le CO₂ se condense vers 150 à 195 K, "
+"où sa capacité thermique est inférieure de 13 à 17 % à l’ancienne constante "
+"(déduit) : ce sont les mondes froids de CO₂ qui bougent le plus par ce "
+"terme ;"
 
 #: gas-heat-capacity.md
 msgid ""
@@ -55606,6 +56825,13 @@ msgid ""
 "(`DIFFUSION_REFERENCE_TEMPERATURE`), so Earth's air at 288 K gets 0.035 % "
 "under $D_E$;"
 msgstr ""
+"l’air du bilan énergétique (sa capacité thermique $c_p p / g$ et le rapport "
+"de la diffusion à celle de la Terre) : à la température moyenne globale de "
+"surface que son appelant détient déjà (`Columns::of` et `diffusion`, à "
+"partir du `t` de `ClimateBody::annual` et `ClimateBody::zonal`). La "
+"référence de la Terre dans ce rapport reste à 298,15 K "
+"(`DIFFUSION_REFERENCE_TEMPERATURE`), si bien que l’air terrestre à 288 K "
+"reçoit 0,035 % de moins que $D_E$ ;"
 
 #: gas-heat-capacity.md
 msgid ""
@@ -55613,6 +56839,11 @@ msgid ""
 "(surface-temperature.md)): at the planet's global mean surface temperature, "
 "one lapse rate per planet."
 msgstr ""
+"le gradient thermique vertical de surface de la carte, quand W3a le "
+"construit ([Quel froid fait-il au sommet d’une montagne, et jusqu’où les "
+"saisons s’accentuent-elles dans les terres ?](surface-temperature.md)) : à "
+"la température moyenne globale de surface de la planète, un gradient par "
+"planète."
 
 #: gas-heat-capacity.md
 msgid ""
@@ -55630,6 +56861,20 @@ msgid ""
 "against the 37.13 they took before), cool by 120 to 675 K (engine 8, "
 "measured)."
 msgstr ""
+"**Ce qu’elle déplace.** Les climats des airs de CO₂ loin de 298 K : la "
+"colonne de Vénus obtient une adiabate plus plate près du sol, donc une "
+"surface plus froide à partir du même niveau d’émission (Vénus est déjà trop "
+"froide, issue #594) ; les mondes froids de CO₂ par leur pseudo-adiabate. La "
+"Terre et Titan bougent à peine. Mesuré avec le moteur 8 contre le moteur 7 "
+"(tests de niveaux 3 et 1, en release) : la Vénus du modèle se refroidit de "
+"579,28 à 544,62 K ; l’air mesuré de la Terre à 280 ppm se réchauffe de "
+"289,200 à 289,206 K ; Mars sur son air imposé de 214,11 à 214,15 K ; le "
+"Titan de référence de 92,39 à 92,42 K. Sur les planètes de référence du "
+"niveau 2, les surfaces rocheuses et tempérées gardent leurs valeurs à 0,1 K "
+"près, et les sept mondes d’emballement et de vapeur, dont l’air contient 3 à "
+"1200 bar de CO₂ au-dessus de surfaces à 1850 à 3700 K (où la capacité "
+"thermique du CO₂ vaut 60 à 63 J mol⁻¹ K⁻¹, contre les 37,13 qu’ils prenaient "
+"avant), se refroidissent de 120 à 675 K (moteur 8, mesuré)."
 
 #: gas-heat-capacity.md
 msgid ""
@@ -55638,12 +56883,19 @@ msgid ""
 "(0.09 K/km on a cold CO₂ world), SO₂'s by 0.7 %, NH₃'s by 0.6 % (against the "
 "Einstein model above; study 45, § 2)."
 msgstr ""
+"**Entre les lignes.** Les tables n’ont aucune ligne entre 100 et 200 K. "
+"L’interpolation linéaire y surestime la capacité thermique du CO₂ jusqu’à "
+"1,8 % vers 145 K (0,09 K/km sur un monde froid de CO₂), celle de SO₂ de 0,7 "
+"%, celle de NH₃ de 0,6 % (par rapport au modèle d’Einstein ci-dessus ; étude "
+"45, § 2)."
 
 #: gas-heat-capacity.md
 msgid ""
 "**Below 100 K** the 100 K value is held: at most 0.8 % high (SO₂), 0.01 % "
 "for N₂."
 msgstr ""
+"**En dessous de 100 K**, la valeur à 100 K est maintenue : trop haute de 0,8 "
+"% au plus (SO₂), de 0,01 % pour N₂."
 
 #: gas-heat-capacity.md
 msgid ""
@@ -55651,6 +56903,10 @@ msgid ""
 "CO₂ in the ideal-gas tables (derived from VIRA's 1181 J kg⁻¹ K⁻¹ through "
 "Lebonnois et al. 2010; Venus's air is not ideal, Dutt & Limaye 2018)."
 msgstr ""
+"**Gaz parfaits.** À la surface de Vénus, l’air de la VIRA retient 3 % de "
+"chaleur de plus que le CO₂ pur des tables de gaz parfait (déduit des 1181 J "
+"kg⁻¹ K⁻¹ de la VIRA d’après Lebonnois et al. 2010 ; l’air de Vénus n’est pas "
+"parfait, Dutt & Limaye 2018)."
 
 #: gas-heat-capacity.md
 msgid ""
@@ -55660,6 +56916,11 @@ msgid ""
 "column from 100 to 6000 K, read as text from the NIST site (<https://"
 "janaf.nist.gov/tables/>), 2026-11-30."
 msgstr ""
+"Chase, M. W. 1998, _NIST-JANAF Thermochemical Tables_, 4th ed., J. Phys. "
+"Chem. Ref. Data Monograph 9. Tables C-095 (CO₂), N-023 (N₂), O-029 (O₂), "
+"C-067 (CH₄), H-083 (NH₃), O-034 (SO₂), Ar-001 (Ar) and H-064 (H₂O), colonne "
+"`Cp` de 100 à 6000 K, lue en texte sur le site du NIST (<https://"
+"janaf.nist.gov/tables/>), 2026-11-30."
 
 #: gas-heat-capacity.md
 msgid ""
@@ -55667,6 +56928,9 @@ msgid ""
 "vibrational frequencies of CO₂ (after Herzberg 1945), SO₂, NH₃ and H₂O "
 "(<https://cccbdb.nist.gov/>), read 2026-11-30."
 msgstr ""
+"NIST Computational Chemistry Comparison and Benchmark Database, fréquences "
+"de vibration expérimentales de CO₂ (d’après Herzberg 1945), SO₂, NH₃ et H₂O "
+"(<https://cccbdb.nist.gov/>), lu le 2026-11-30."
 
 #: gas-heat-capacity.md
 msgid ""
@@ -55675,6 +56939,11 @@ msgid ""
 "nitrogen\", _J. Phys. Chem. Ref. Data_ 29, 1361: the ideal-gas table, p. "
 "1402 (as read for [nitrogen phases](nitrogen-phases.md))."
 msgstr ""
+"Span, R., Lemmon, E. W., Jacobsen, R. T., Wagner, W. & Yokozeki, A. 2000, "
+"\"A reference equation of state for the thermodynamic properties of "
+"nitrogen\", _J. Phys. Chem. Ref. Data_ 29, 1361: la table de gaz parfait, p. "
+"1402 (telle que lue pour [Un monde d’azote peut-il être gelé ou fondu sous "
+"la même lumière ?](nitrogen-phases.md))."
 
 #: gas-heat-capacity.md
 msgid ""
@@ -55684,11 +56953,18 @@ msgid ""
 "clouds\", _Icarus_ 222, 81 (arXiv 1210.4216): eq. 3 and the surface lapse "
 "rate."
 msgstr ""
+"Forget, F., Wordsworth, R., Millour, E., Madeleine, J.-B., Kerber, L., "
+"Leconte, J., Marcq, E. & Haberle, R. M. 2013, \"3D modelling of the early "
+"Martian climate under a denser CO₂ atmosphere: Temperatures and CO₂ ice "
+"clouds\", _Icarus_ 222, 81 (arXiv 1210.4216): éq. 3 et le gradient thermique "
+"vertical de surface."
 
 #: gas-heat-capacity.md
 msgid ""
 "Leovy, C. 2001, \"Weather and climate on Mars\", _Nature_ 412, 245: Table 1."
 msgstr ""
+"Leovy, C. 2001, \"Weather and climate on Mars\", _Nature_ 412, 245: tableau "
+"1."
 
 #: gas-heat-capacity.md
 msgid ""
@@ -55698,6 +56974,11 @@ msgid ""
 "doi:10.1029/2009JE003458: section 2 (the Venus International Reference "
 "Atmosphere, Seiff et al. 1985, through it)."
 msgstr ""
+"Lebonnois, S., Hourdin, F., Eymet, V., Crespin, A., Fournier, R. & Forget, "
+"F. 2010, \"Superrotation of Venus' atmosphere analyzed with a full general "
+"circulation model\", _J. Geophys. Res._ 115, E06006, "
+"doi:10.1029/2009JE003458: section 2 (la Venus International Reference "
+"Atmosphere, Seiff et al. 1985, d’après elle)."
 
 #: gas-heat-capacity.md
 msgid ""
@@ -55705,6 +56986,9 @@ msgid ""
 "troposphere inferred from a climate model\", _Nature Geosci._, doi:10.1038/"
 "ngeo1374."
 msgstr ""
+"Charnay, B. & Lebonnois, S. 2012, \"Two boundary layers in Titan's lower "
+"troposphere inferred from a climate model\", _Nature Geosci._, doi:10.1038/"
+"ngeo1374."
 
 #: gas-heat-capacity.md
 msgid ""
@@ -55712,6 +56996,9 @@ msgid ""
 "in the Venus atmosphere calculated from real gas mixture models\" (arXiv "
 "1806.06835)."
 msgstr ""
+"Dutt, A. & Limaye, S. S. 2018, \"Adiabatic lapse rate and static stability "
+"in the Venus atmosphere calculated from real gas mixture models\" (arXiv "
+"1806.06835)."
 
 #: gas-heat-capacity.md
 msgid ""
@@ -55721,29 +57008,43 @@ msgid ""
 "1345.5e20 kg and 2575 km, giving 1.354 m s⁻² (Saturnian Satellite Fact "
 "Sheet), as the code's constants cite them."
 msgstr ""
+"Fiches planétaires NASA NSSDCA (<https://nssdc.gsfc.nasa.gov/planetary/"
+"factsheet/>) : gravité de surface moyenne de Mars, 3,73 m s⁻² (Mars Fact "
+"Sheet), celle de Vénus, 8,87 m s⁻² (Venus Fact Sheet), et masse et rayon "
+"moyen de Titan, 1345,5e20 kg et 2575 km, d’où 1,354 m s⁻² (Saturnian "
+"Satellite Fact Sheet), comme les constantes du code les citent."
 
 #: gas-heat-capacity.md
 msgid ""
 "[How does a planet's air set its outgoing heat and its albedo?](radiative-"
 "transfer.md), the column whose adiabats read it."
 msgstr ""
+"[Comment l’air d’une planète fixe-t-il la chaleur qu’elle émet et son "
+"albédo ?](radiative-transfer.md), la colonne dont les adiabates la lisent."
 
 #: gas-heat-capacity.md
 msgid ""
 "[How warm is each latitude?](energy-balance-climate.md), the energy "
 "balance's air."
 msgstr ""
+"[Quelle température à chaque latitude, et quelle amplitude pour les "
+"saisons ?](energy-balance-climate.md), l’air du bilan énergétique."
 
 #: gas-heat-capacity.md
 msgid ""
 "[How cold is a mountaintop?](surface-temperature.md), the map's lapse rate."
 msgstr ""
+"[Quel froid fait-il au sommet d’une montagne, et jusqu’où les saisons "
+"s’accentuent-elles dans les terres ?](surface-temperature.md), le gradient "
+"thermique vertical de la carte."
 
 #: gas-heat-capacity.md
 msgid ""
 "[Can a nitrogen world be frozen or melted under the same light?](nitrogen-"
 "phases.md), N₂'s pseudo-adiabat."
 msgstr ""
+"[Un monde d’azote peut-il être gelé ou fondu sous la même lumière ?]"
+"(nitrogen-phases.md), la pseudo-adiabate de N₂."
 
 #: ozone.md
 msgid ""
