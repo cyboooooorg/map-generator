@@ -93,7 +93,7 @@ const RADIOGENIC_HALF_RANGE_DEX: f64 = 0.5;
 
 /// The composition a trial draws. The core mass fraction, the water
 /// fraction, the migration flag, the radiogenic abundance and, below
-/// 20 M_E, the envelope fraction are drawn leaves of the trace, or input
+/// 30 M_E, the envelope fraction are drawn leaves of the trace, or input
 /// leaves when the trial's archetype imposes them.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Drawn {
@@ -116,12 +116,12 @@ pub(crate) struct Drawn {
     /// Radiogenic abundance, dex of Earth's.
     pub radiogenic_abundance: Traced<Dex>,
     /// Primordial hydrogen-helium envelope mass fraction of the whole
-    /// planet, drawn by mass regime (`planet/envelope`) below 20 M_E; a
+    /// planet, drawn by mass regime (`planet/envelope`) below 30 M_E; a
     /// gas giant's is derived, `1 - Mz / M`, from its mass and
     /// [`Self::heavy_mass`].
     pub envelope_fraction: Traced<Fraction>,
     /// A gas giant's total heavy-element mass, drawn; `None` below
-    /// 20 M_E.
+    /// 30 M_E.
     pub heavy_mass: Option<Traced<EarthMass>>,
     /// The scatter of each volatile budget around its rule.
     pub volatiles: VolatileScatter,
@@ -313,7 +313,7 @@ fn record(
         .transpose()?;
     let envelope = Fraction::try_from(envelope).map_err(InteriorError::NotAFraction)?;
     // A gas giant's envelope is computed, `1 - Mz / M`, from its mass and
-    // its drawn heavy-element mass; below 20 M_E it is drawn.
+    // its drawn heavy-element mass; below 30 M_E it is drawn.
     let envelope_fraction = match heavy_mass {
         Some(heavy) => trace.record(
             Code::of(codes::ENVELOPE_FRACTION),

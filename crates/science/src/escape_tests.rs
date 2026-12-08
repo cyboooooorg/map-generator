@@ -276,7 +276,7 @@ fn the_ceiling_reads_tangs_table_2_at_its_nodes() {
 
 #[test]
 fn a_cell_without_loss_never_cuts_a_draw() {
-    // The highest envelope drawn below 20 M⊕ is Lopez & Fortney's 20 %.
+    // The highest envelope drawn below 30 M⊕ is Lopez & Fortney's 20 %.
     let highest = crate::envelope::HIGHEST_TABULATED.get();
     for (core, flux) in TANG_NO_LOSS {
         let read = ceiling(core, flux);

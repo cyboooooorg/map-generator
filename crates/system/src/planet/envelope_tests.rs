@@ -40,6 +40,7 @@ fn envelope_bounds_by_mass() {
     assert_within(10.0, 0.09, 0.20);
     assert_within(15.0, 0.09, 0.20);
     assert_within(19.9, 0.09, 0.20);
+    assert_within(29.9, 0.09, 0.20);
 }
 
 /// Source: Owen & Wu 2017 (ApJ 847, 29) section 3.3, `X_min = 0.01`, the
@@ -100,7 +101,7 @@ fn a_gas_giant_core_stays_in_the_tables() {
     // one-sigma scatter around the fit is the factor 10^sigma = 1.82; the
     // draw spans two sigma either side, 1.82^2.
     let band = 1.82_f64.powi(2);
-    for mass in [20.0, 50.0, 318.0, 3_000.0] {
+    for mass in [30.0, 50.0, 318.0, 3_000.0] {
         let (low, high) = core_bounds(EarthMass(mass)).unwrap();
         // Thorngren et al. 2016, Mz = 57.9 (M / M_J)^0.61 M_E.
         let fit = 57.9 * (mass / EARTH_MASSES_PER_JUPITER_MASS).powf(0.61);
@@ -120,10 +121,10 @@ fn a_gas_giant_core_stays_in_the_tables() {
 
 #[test]
 fn only_a_gas_giant_has_a_heavy_mass() {
-    for mass in [0.05, 1.0, 7.0, 15.0, 19.9] {
+    for mass in [0.05, 1.0, 7.0, 15.0, 19.9, 25.0, 29.9] {
         assert!(draws(mass).iter().all(|d| d.heavy_mass.is_none()));
     }
-    assert!(draws(20.0).iter().all(|d| d.heavy_mass.is_some()));
+    assert!(draws(30.0).iter().all(|d| d.heavy_mass.is_some()));
 }
 
 #[test]

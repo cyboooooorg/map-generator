@@ -301,7 +301,7 @@ choices this draw makes where no source gives one:
   `classify` calls on circular probes, once per system: the final radius,
   a steam world's envelope included, since the scatter is in observed
   radius. The probe stays inside one envelope
-  regime of the model (bounds 0.1, 5, 10 and 20 M⊕, given by the model's
+  regime of the model (bounds 0.1, 5, 10 and 30 M⊕, given by the model's
   owner), and when both sides cross a bound the planets keep the system
   mass. A scattered mass outside 0.1 to 30 M⊕ is redrawn up to 64 times.
 - $K_{50}$ applies only to pairs of two small planets that hold a drawn

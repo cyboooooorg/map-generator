@@ -126,8 +126,8 @@ below). The bounds depend on the mass:
 | Under 0.1 $M_\oplus$ | none | n/a | calibration, below |
 | 0.1 to 5 $M_\oplus$ | log-uniform | the minimum and maximum of Lammer et al. 2014, at the mass; the maximum is capped at 0.20 | Lammer et al. 2014, Tables 1 to 3 |
 | 5 to 10 $M_\oplus$ | log-uniform | $8.7 \times 10^{-4}$ to 0.20 | the 5 $M_\oplus$ minimum; the cap |
-| 10 to 20 $M_\oplus$ (ice giants) | uniform | 0.09 to 0.20 | Helled et al. 2011, p. 8; the cap |
-| From 20 $M_\oplus$ (gas giants) | the heavy-element mass is log-uniform; $f = 1 - M_z/M$ | $M_z$ within a factor $1.82^2$ of $57.9\,(M/M_J)^{0.61}\,M_\oplus$, inside the cores of the giant tables | Thorngren et al. 2016, Sect. V.1; calibration, below |
+| 10 to 30 $M_\oplus$ (ice giants) | uniform | 0.09 to 0.20 | Helled et al. 2011, p. 8; the cap; Lopez & Fortney 2014, § 4 |
+| From 30 $M_\oplus$ (gas giants) | the heavy-element mass is log-uniform; $f = 1 - M_z/M$ | $M_z$ within a factor $1.82^2$ of $57.9\,(M/M_J)^{0.61}\,M_\oplus$, inside the cores of the giant tables | Thorngren et al. 2016, Sect. V.1; calibration, below |
 
 Lammer et al. (2014) model a rocky core of 0.1 to 5 $M_\oplus$ in a
 nebula at 1 au round a Sun-like star, over 12 cases each (dust depletion
@@ -259,12 +259,14 @@ They are stated, not smoothed:
 
 - at 10 $M_\oplus$ the lowest drawn envelope goes from $8.7 \times
   10^{-4}$ to 0.09, a jump in the draw, not in the radius;
-- at 20 $M_\oplus$ the draw goes from at most 0.20 to a gas giant's
-  $1 - M_z/M$. The fit's band at 20 $M_\oplus$ is 3.2 to 35.5
-  $M_\oplus$ of heavy elements, but the giant tables cover cores of 0 to
-  10 $M_\oplus$ at that mass, so the band is cut to 3.2 to 10 and the
-  envelope is 0.5 to 0.84. The jump is the user's decision (2026-11-21);
-- the radius jumps at 20 $M_\oplus$ too, where the model changes (20 mbar
+- at 30 $M_\oplus$ the draw goes from at most 0.20 to a gas giant's
+  $1 - M_z/M$, whose fit is $M_z = 13.7\,M_\oplus$ there (an envelope of
+  0.54), cut to the cores the giant tables cover (0 to 25 $M_\oplus$
+  there, so an envelope of 0.17 to 0.86). The edge was 20
+  $M_\oplus$ (the user's decision of 2026-11-21), where the tables'
+  cores of 0 to 10 $M_\oplus$ forced an envelope of 0.5 to 0.84; it moved
+  to 30 $M_\oplus$ with Wiki study 64 (issue #1108, below);
+- the radius jumps at 30 $M_\oplus$ too, where the model changes (20 mbar
   against 1 bar, different cores): see "Mini-Neptunes and their
   envelopes" and "Giants and the metallic hydrogen boundary".
 
@@ -301,6 +303,24 @@ The radius is continuous at 1 $M_\oplus$ (below).
   starts at 104.9 $M_\oplus$ and the envelope is $1 - 100/6000$. The
   study's survey of giant tables (its Sect. 1.5) found no other with a
   free core mass, so none with a core above 100 $M_\oplus$.
+
+**Ice giants up to 30 $M_\oplus$ (Wiki study 64, issue #1108).** The
+observed planets of 20 to 30 $M_\oplus$ are Neptunes, not gas giants.
+Lopez & Fortney (2014, § 4): "From 10−50 M⊕, we have the Neptunes and
+super-Neptunes with 10− 30% of their mass in the envelope"; their Table 1
+gives GJ 436 b (23.0 $M_\oplus$, 4.22 $R_\oplus$) 12.0 % of gas, Kepler-4
+b (24.5) 7.7 % and HAT-P-11 b (26.2) 15.1 %; Petigura et al. (2017,
+Table 7) find 10 of 14 sub-Saturns of 15 to 45 $M_\oplus$ at 30 % of gas
+or less, and Nettelmann et al. (2010, § 3.1) 13 to 14.5 % for GJ 436 b.
+The system draw already parts small planets and giants at 30
+$M_\oplus$, "roughly where runaway gas accretion can begin" (Rosenthal
+et al. 2023, the lower mass of a giant in CLS IV), so the edge of the
+envelope draw (`GAS_GIANT_MIN_MASS`) is that mass, and the draw reuses
+it (`SMALL_MASS_MAX`). A known departure: sub-Saturns of 20 to 30
+$M_\oplus$ with 30 to 57 % of gas (HAT-P-26 b, Kepler-18 d, K2-24 c) are
+not drawn; Lee (2019) finds sub-Saturns (4 to 8 $R_\oplus$, gas 0.1 to
+1.0 of the core) as common as Jupiters within 100 days, but no paper
+gives their share against Neptunes at a given mass.
 
 #### Planets that finish after the gas (study 31)
 
@@ -655,9 +675,9 @@ The code is `science::envelope` (the law, over the tables of
 `crates/science/data/`, and Lammer et al. 2014's envelope bounds,
 `LAMMER_2014` and `lammer_bounds`), `system::planet::envelope` (the
 draw) and `system::planet::enveloped` (the layers). A
-planet drawn with an envelope below 20 $M_\oplus$ is a rocky or icy core
+planet drawn with an envelope below 30 $M_\oplus$ is a rocky or icy core
 under a hydrogen-helium layer, and its radius is the core's plus the
-layer's thickness (a giant the escape brings below 20 $M_\oplus$ stays a
+layer's thickness (a giant the escape brings below 30 $M_\oplus$ stays a
 giant, see "Giants that run away" in
 [planet-atmospheres](planet-atmospheres.md#envelope-escape)):
 
@@ -682,19 +702,32 @@ giant, see "Giants that run away" in
   the source; the model keeps the printed values.
   The light is the total of every star's, and the record of the thickness
   cites each star's flux.
+  Above the tables' 20 $M_\oplus$, up to 30 $M_\oplus$, the thickness is
+  the one read at 20 $M_\oplus$ (same envelope, light and age) times
+  $(M/20\,M_\oplus)^{-0.21}$, the mass exponent of their Eq. 3: the
+  ratio of Eq. 3 at $M$ to Eq. 3 at 20 $M_\oplus$, so Eq. 3 anchored on
+  the tables, continuous at 20 $M_\oplus$. With the tables' own core it
+  gives GJ 436 b 4.24 $R_\oplus$ (4.22 measured), Kepler-4 b 4.03 (4.00),
+  HAT-P-11 b 4.77 (4.73) and K2-27 b 4.68 (4.48) (Wiki study 64, § 4).
+  Eq. 3 is fitted to their enhanced-opacity models, the tables are solar
+  metallicity: between the tables' 13 and 20 $M_\oplus$ rows (5 to 20 %
+  of gas) the thickness falls as $M^{-0.15}$ on average (−0.37 to
+  +0.01), so −0.21 lies inside what the tables do.
 - **The layer** is one gas layer of mass $f M$, the thickness above the
   core. The tables' 20 mbar is the level that the radius refers to; the
   radiative atmosphere above the convective envelope is not a layer of
   its own.
 
-**Why the tables and not the fit.** Lopez & Fortney's own power law for
-the envelope's thickness (their Eq. 3) matches their full models to about
-0.1 dex and they say it is "not to be used in place of the full models":
-against their own tables it is off by 4 to 7 % on average and by up to
-35 % (study, Sect. 2.2). The fit of Chen & Rogers (2016) is tighter
-inside its range, but its range, 4 to 400 times Earth's light, excludes
-the planets of the habitable zone and beyond, and at Neptune's 0.0011
-times Earth's light it gives 18.8 $R_\oplus$ for Neptune.
+**Why the tables and not the fit.** (Above 20 $M_\oplus$ only the fit's
+mass exponent is used, anchored on the tables; Eq. 3 alone would jump by
+−10 to +14 % at 20 $M_\oplus$, study 64.) Lopez & Fortney's own power
+law for the envelope's thickness (their Eq. 3) matches their full models
+to about 0.1 dex and they say it is "not to be used in place of the full
+models": against their own tables it is off by 4 to 7 % on average and
+by up to 35 % (study, Sect. 2.2). The fit of Chen & Rogers (2016) is
+tighter inside its range, but its range, 4 to 400 times Earth's light,
+excludes the planets of the habitable zone and beyond, and at Neptune's
+0.0011 times Earth's light it gives 18.8 $R_\oplus$ for Neptune.
 
 **Orders of magnitude.** A Neptune-mass planet with 15 % gas comes out
 27 475 km, 10.9 % above Neptune's 24 764 km (NASA fact sheet); the tables
@@ -728,10 +761,10 @@ The code is `science::giants` (the table, and Thorngren et al. 2016's
 heavy-element fit, `heavy_mass_fit`), `science::hydrogen` (the
 boundary), `system::planet::envelope` (the heavy-element draw) and
 `system::planet::enveloped` (the layers). A planet drawn from
-20 $M_\oplus$ is a giant, and stays one if the escape brings it lower
-(study 62) (the lower edge of the Thorngren et al. 2016 sample,
-not a physical threshold: the earlier model's 30 $M_\oplus$ has no
-source).
+30 $M_\oplus$ is a giant, and stays one if the escape brings it lower
+(study 62): the lower mass of a giant in CLS IV (Rosenthal et al. 2023),
+inside the Thorngren et al. 2016 sample, which starts at 20 $M_\oplus$
+(Wiki study 64; it was 20 $M_\oplus$ until #1108).
 
 **The radius.** Fortney, Marley & Barnes (2007) give the radius, at 1 bar,
 of hydrogen-helium planets over a core of 50/50 ice and rock, at ages of
@@ -1506,7 +1539,7 @@ draw their hot Jupiters within the same `HOT_GIANT_MAX_PERIOD`.
 
 | Class | Rule | Source of the threshold |
 | --- | --- | --- |
-| Giant: gas giant | a `Body::Giant`: drawn at 20 $M_\oplus$ or more, with an envelope (it stays one when the escape brings it lower, study 62) | Thorngren et al. 2016's sample bound (`GAS_GIANT_MIN_MASS`, the user's decision of 2026-11-21) |
+| Giant: gas giant | a `Body::Giant`: drawn at 30 $M_\oplus$ or more, with an envelope (it stays one when the escape brings it lower, study 62) | the lower mass of a giant in CLS IV, Rosenthal et al. 2023 (`GAS_GIANT_MIN_MASS`, Wiki study 64) |
 | Giant: hot Jupiter | a gas giant with a period of 10 days or less | Wright et al. 2012, § 3: "P < 10 d" |
 | Giant: ice giant | a `Body::MiniNeptune` drawn at 10 $M_\oplus$ or more (the trial's mass, see below) | Lopez & Fortney 2014 p. 8 (`MINI_NEPTUNE_MAX_MASS`) |
 | Giant: hot Neptune | an ice giant with a period of 10 days or less (the sparse "Neptune desert") | Wright et al. 2012; Mazeh, Holczer & Faigler 2016 put the desert "below ~5–10 d" |
@@ -1524,12 +1557,12 @@ Legacy's rules, and why the rewrite departs from them:
   rewrite already reads as the edge of the mini-Neptunes' envelope draw.
   No source gives a share of hydrogen and helium that parts gas giants
   from ice giants: Helled et al. 2020 only say that the ice giants'
-  compositions "are not dominated by" it. The rewrite parts them at
-  20 $M_\oplus$, and its envelope draw gives a 20 $M_\oplus$ giant about
-  46 % of gas at the fit's centre: legacy's 50 % line would have made
-  half of those ice giants. The class reads the body kinds the chain
-  already decides, so no second constant holds either line, and the
-  5 % and 50 % lines are gone.
+  compositions "are not dominated by" it. The rewrite parts them at 30
+  $M_\oplus$ (Wiki study 64), and its envelope draw gives a 30
+  $M_\oplus$ giant about 54 % of gas at the fit's centre: legacy's 50 %
+  line would have made some of those ice giants. The class reads the
+  body kinds the chain already decides, so no second constant holds
+  either line, and the 5 % and 50 % lines are gone.
 - **Which mass the 10 $M_\oplus$ line reads.** The trial's mass, the
   one the envelope draw read to choose its regime: the line splits the
   draw's regimes (Lammer's grid and the mini-Neptunes below, the ice
@@ -1543,7 +1576,7 @@ Legacy's rules, and why the rewrite departs from them:
 - **The hot giants.** Wright et al. 2012 define a hot Jupiter by its
   period under 10 days and a mass over 0.1 $M_J$ (about 32 $M_\oplus$),
   "not ... presumed 'ice giants' with M < 0.1MJup". The rewrite keeps
-  its one 20 $M_\oplus$ line: a 20 to 32 $M_\oplus$ giant within 10 days
+  its one 30 $M_\oplus$ line: a 30 to 32 $M_\oplus$ giant within 10 days
   is a hot Jupiter for the model, a hot Neptune for Wright.
 - **The mini-Neptune.** Legacy also asked for 1.6 $R_\oplus$. Rogers
   2015 is a statement on a population, the Kepler planets within 50 days
@@ -1834,21 +1867,25 @@ pull request add these:
   envelope reads the 1 $M_\oplus$ row (see the calibration above), and an
   envelope under $10^{-4}$ is scaled down linearly. The draw reaches both
   (under 1 $M_\oplus$ for the mass, under 3 for the share).
-- **A mini-Neptune under 20 $M_\oplus$ with more than 20 % gas is
+- **A mini-Neptune under 30 $M_\oplus$ with more than 20 % gas is
   refused**, with a typed error, and `science::envelope` refuses a mass
-  over 20 $M_\oplus$. No mini-Neptune table covers 12 to 28 $M_\oplus$
-  with 20 to 60 % gas (study, Sect. 4): the draw does not go there, and
-  the model does not fill the gap with a fit. A giant the escape brings
-  there is read in the giant tables of Fortney et al. (2007), whose model
-  files hold rows from 10 $M_\oplus$ without a core and 12.92
-  $M_\oplus$ with a 10 $M_\oplus$ core; one outside those rows is
-  refused by them (study 62). A third route, an integrated
-  structure, is issue #621.
+  over 30 $M_\oplus$. From 20 to 30 $M_\oplus$ it reads the tables at 20
+  $M_\oplus$ and scales the thickness by Eq. 3's $M^{-0.21}$, an
+  extrapolation up to 1.5 times the tables' last row, checked against
+  four measured Neptunes only (Wiki study 64, § 4). No mini-Neptune
+  table covers 12 to 28 $M_\oplus$ with 20 to 60 % gas (study, Sect. 4):
+  the draw does not go there, and the model does not fill the gap with a
+  fit. A giant the escape brings there is read in the giant tables of
+  Fortney et al. (2007), whose model files hold rows from 10 $M_\oplus$
+  without a core and 12.92 $M_\oplus$ with a 10 $M_\oplus$ core; one
+  outside those rows is refused by them (study 62). A third route, an
+  integrated structure, is issue #621.
 - **Two radius levels.** A mini-Neptune's radius is at 20 mbar (Lopez &
   Fortney), a giant's at 1 bar (Fortney et al.), about nine scale heights
-  apart. At 20 $M_\oplus$ the radius changes model, the core changes
+  apart. At 30 $M_\oplus$ the radius changes model, the core changes
   (rock and iron against 50/50 ice and rock) and the radius jumps; the
-  draw's envelope jumps there too (see "The envelope draw").
+  draw's envelope jumps there too (see "The envelope draw"). The radius
+  is continuous at the tables' 20 $M_\oplus$.
 - **No hot-Jupiter inflation.** The tables are the uninflated radius (1.1077
   $R_J$ at 0.045 au, 4.5 Gyr, no core). Inflation waits for the
   integrated structure (issue #621; user's decision, 2026-11-21).
@@ -1912,8 +1949,8 @@ pull request add these:
   adopted; what a calibration would rest on is in "Planets that finish
   after the gas (study 31)" (issue #696).
 - **The core of a light giant is bounded by the tables.** The
-  heavy-element mass is cut to the cores the tables cover (0 to 10
-  $M_\oplus$ at 20 $M_\oplus$), narrower than Thorngren's fit there.
+  heavy-element mass is cut to the cores the tables cover (0 to 25
+  $M_\oplus$ at 30 $M_\oplus$), narrower than Thorngren's fit there.
 
 | What | Earlier model | Now | Source |
 | --- | --- | --- | --- |
@@ -1926,8 +1963,8 @@ pull request add these:
 | Radiogenic spread | 0.15 dex | uniform ±0.5 dex | Nimmo et al. 2020 |
 | Envelope, under 0.5 $M_\oplus$ | none | none under 0.1 $M_\oplus$, then Lammer et al.'s bounds | Lammer et al. 2014 |
 | Envelope, 0.5 to 10 $M_\oplus$ | chance (M − 0.5)/4.5, median 0.02 M/5, 0.5 dex, cap 0.3 | log-uniform between bounds, cap 0.20 | Lammer et al. 2014; Lopez & Fortney 2014 |
-| Envelope, 10 to 30 $M_\oplus$ | uniform 0.05 to 0.3 | uniform 0.09 to 0.20 up to 20 $M_\oplus$ | Helled et al. 2011 |
-| Giants | from 30 $M_\oplus$, core uniform 5 to 20, cap 0.1 M | from 20 $M_\oplus$, heavy-element mass log-uniform around the fit | Thorngren et al. 2016 |
+| Envelope, 10 to 30 $M_\oplus$ | uniform 0.05 to 0.3 | uniform 0.09 to 0.20 | Helled et al. 2011; Lopez & Fortney 2014 |
+| Giants | from 30 $M_\oplus$, core uniform 5 to 20, cap 0.1 M | from 30 $M_\oplus$, heavy-element mass log-uniform around the fit | Thorngren et al. 2016 |
 | Envelope thickness | power-law fit, thinned by the water share | Lopez & Fortney tables | Lopez & Fortney 2014 |
 | Giant radius | law through Neptune, Saturn and Jupiter, inflated when hot | Fortney et al. tables, uninflated | Fortney et al. 2007 |
 | Rocky tidal $k_2/Q$ | 0.015 (Io's) | $6 \times 10^{-3}$ | Henning et al. 2009 |
@@ -2744,6 +2781,23 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
      structure", *Journal of Geophysical Research: Planets* 118, 1204,
      [doi:10.1002/jgre.20091](https://doi.org/10.1002/jgre.20091) (its
      abstract's core radius and density).
+160. Lee, E. J. 2019, "The Boundary between Gas-rich and Gas-poor
+     Planets", *The Astrophysical Journal* 878, 36,
+     [arXiv:1904.10470](https://arxiv.org/abs/1904.10470) (abstract,
+     § 5 and § 6).
+161. Petigura, E. A. et al. 2017, "Four Sub-Saturns with Dissimilar
+     Densities: Windows into Planetary Cores and Envelopes", *The
+     Astronomical Journal* 153, 142,
+     [arXiv:1702.00013](https://arxiv.org/abs/1702.00013) (Table 7,
+     § 5.2 and § 5.3).
+162. Nettelmann, N., Kramm, U., Redmer, R. & Neuhäuser, R. 2010,
+     "Interior structure models of GJ 436b", *Astronomy & Astrophysics*
+     523, A26, [arXiv:1002.4447](https://arxiv.org/abs/1002.4447) (§ 3.1).
+163. Rosenthal, L. J. et al. 2023, California Legacy Survey IV,
+     [arXiv:2310.08707](https://arxiv.org/abs/2310.08707) (p. 2, the
+     lower mass of a giant).
+164. Wiki study 64, [Neptunes above 20 Earth
+     masses](https://github.com/cyboooooorg/map-generator/wiki/64-neptunes-above-twenty-earth-masses).
 
 Entry 148 was read in Plotnykov & Valencia 2020 (entry 89). The values,
 tables and pages read for entries 143 to 147 are in

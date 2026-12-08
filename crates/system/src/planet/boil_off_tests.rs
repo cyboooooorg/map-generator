@@ -219,8 +219,8 @@ fn an_envelope_under_its_ceiling_is_untouched() {
 
 #[test]
 fn a_rocky_planet_and_a_giant_are_not_read() {
-    // Rocky: no envelope to boil. A giant, from 20 M⊕: off Tang et al.'s
-    // grid, whose heaviest core is 20 M⊕; Owen & Wu 2016 find planets
+    // Rocky: no envelope to boil. A giant, from 30 M⊕: not read (Tang
+    // et al.'s grid holds no giant; its heaviest core is 20 M⊕); Owen & Wu 2016 find planets
     // above 10 M⊕ little affected (conclusion 5). Both close in, at
     // 0.05 au.
     let mut trace = Trace::new();

@@ -491,7 +491,11 @@ fn plants_only_with_modern_life() {
 /// and its planets moved, and its eccentricity follows the small
 /// planets' law under 0.3, which shifts the later draws: planet c is now
 /// drawn above 20 M⊕ and ends as a lava world, #1108; decided
-/// 2026-12-08).
+/// 2026-12-08). Re-pinned for system engine 50 (#1108: a planet of 20 to
+/// 30 M⊕ is an ice giant, not a gas giant, so reference 5's 28.5 M⊕ and
+/// reference 7's 25.1 M⊕ giants are ice giants of 3.9 and 4.2 R⊕ instead
+/// of 9.3 and 8.3, and reference 8's planet c a hot Neptune of 22.6 M⊕
+/// instead of a lava world; decided 2026-12-08).
 /// Pinned from a local macOS run: CI runs on Linux only on pull
 /// requests. macOS and Linux gave the same values for the stand-in
 /// digests (PR #629); if their libm differs by an ulp and flips a
@@ -501,10 +505,10 @@ const EXPECTED: [u64; 8] = [
     687600382345501732,
     18138787488980420263,
     2767247942530894283,
-    15900232453967403358,
+    9750302322190892345,
     6233997479138571296,
-    1667836057336647156,
-    13680905976493278651,
+    3095473274314446006,
+    2456030520425865763,
 ];
 
 /// The digests of the reference systems match the table. A change means
@@ -924,6 +928,10 @@ fn node_id(i: usize) -> NodeId {
 /// steam's window (Wiki study 41, correction of 2026-12-06), and the
 /// seven runaway and steam rows move by −86 to +134 K; no other row
 /// moves past the tolerance.
+/// Re-pinned for system engine 50 (#1108, the user's approval of
+/// 2026-12-08): a planet of 20 to 30 M⊕ is an ice giant, so 84266 c@5 and
+/// 20230 c@7 are ice giants and 65909 c@8 a hot Neptune instead of a
+/// lava world (Wiki study 64).
 const PLANETS: &[(&str, &str, &str, &str, Option<f64>)] = &[
     ("MGS 17371 b@1", "hot-jupiter", "none", "none", None),
     ("MGS 17371 c@1", "gas-giant", "none", "none", None),
@@ -933,7 +941,7 @@ const PLANETS: &[(&str, &str, &str, &str, Option<f64>)] = &[
     ("MGS 39555 c@3", "gas-giant", "none", "none", None),
     ("MGS 23899 b@4", "hot-jupiter", "none", "none", None),
     ("MGS 84266 b@5", "rocky", "none", "lifeless", Some(821.6)),
-    ("MGS 84266 c@5", "gas-giant", "none", "none", None),
+    ("MGS 84266 c@5", "ice-giant", "none", "none", None),
     ("MGS 84266 d@5", "gas-giant", "none", "none", None),
     (
         "MGS 43177 b@6",
@@ -971,15 +979,9 @@ const PLANETS: &[(&str, &str, &str, &str, Option<f64>)] = &[
         Some(1881.8),
     ),
     ("MGS 20230 b@7", "rocky", "water", "lifeless", Some(288.0)),
-    ("MGS 20230 c@7", "gas-giant", "none", "none", None),
+    ("MGS 20230 c@7", "ice-giant", "none", "none", None),
     ("MGS 65909 b@8", "hot-neptune", "none", "none", None),
-    (
-        "MGS 65909 c@8",
-        "lava-world",
-        "lava",
-        "lifeless",
-        Some(1874.7),
-    ),
+    ("MGS 65909 c@8", "hot-neptune", "none", "none", None),
     (
         "MGS 65909 d@8",
         "runaway-greenhouse",
