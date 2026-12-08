@@ -28,7 +28,7 @@ use science::photochemistry::{
 use science::radiation::gases::{
     AR_MOLAR_MASS, CH4_MOLAR_MASS, N2_MOLAR_MASS, PartialPressures, Weights,
 };
-use science::units::{Bar, Gyr, Kilogram, Metre, Pascal, SolarMass};
+use science::units::{Bar, Fraction, Gyr, Kilogram, Metre, Pascal, SolarMass};
 use science::volatiles::{ICE_CH4, ICE_CO2, ROCK_CO2};
 use timeline::{
     Atmosphere, Code, Gas, NodeId, Provenance, Seed, TectonicRegime, Trace, Traced, Water,
@@ -591,7 +591,11 @@ fn a_hot_water_world_holds_its_air_with_its_whole_mass() {
         Code::of(codes::WATER_STEAM_LOST)
     );
     let water = WATER_WORLD_FRACTION * Kilogram::from(*p.trial.mass.value()).0;
-    let (k, _) = super::escape::roche(&p.trial, radius, whole);
+    // Erkaev et al. 2007, eqs. 5 and 11, worked from the trial.
+    let xi = Metre::from(*p.trial.orbit.semi_major_axis.value()).0
+        * (whole.0 / (3.0 * Kilogram::from(*p.trial.sources.primary().mass.value()).0)).cbrt()
+        / radius.0;
+    let k = Fraction::new((xi - 1.0).powi(2) * (2.0 * xi + 1.0) / (2.0 * xi.powi(3))).unwrap();
     let steam = (WATER_PER_HYDROGEN * energy_limited_loss(radius, whole, fluence, k).0).min(water);
     let value = number(&p.trace, lost);
     assert!((value / steam - 1.0).abs() < ROUNDING, "{value} {steam}");

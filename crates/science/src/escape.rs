@@ -19,7 +19,8 @@
 //! des Etangs 2007 and Erkaev et al. 2007): the paper's rate `Ṁ = η π R³
 //! L_HE / (4 π a² G M)`, integrated over the XUV energy per unit area
 //! received, `F = ∫ L_HE / (4 π a²) dt`, gives the mass lost
-//! `ΔM = η π R³ F / (G M)` ([`energy_limited_loss`]). It runs after the
+//! `ΔM = η π R³ F / (G M)`, divided here by the Roche-lobe factor `K`
+//! (below): `ΔM = η π R³ F / (G M K)` ([`energy_limited_loss`]). It runs after the
 //! boil-off ("photoevaporation should start right after boil-off around
 //! 1 Myr", Tang et al. 2024, § 3.3). The radius valley is opened by both:
 //! the boil-off's stripping line already has the valley's slope (`R ∝
@@ -32,9 +33,9 @@
 //! **Roche-lobe factor** (Erkaev et al. 2007, A&A 472, 329,
 //! arXiv:astro-ph/0612729, eq. 11): the gas only has to be lifted to the
 //! planet's Roche lobe, not to infinity, which divides the loss by `K`
-//! ([`roche_factor`], [`roche_lobe_ratio`]), as every energy-limited rate
-//! after Owen & Wu's does (Owen & Jackson 2012, eq. 1; Salz et al. 2016,
-//! eq. 2), study
+//! ([`roche_factor`], [`roche_lobe_ratio`]), as Owen & Jackson 2012
+//! (eq. 1) and Salz et al. 2016 (eq. 2) do; Owen & Wu 2017 and Owen &
+//! Schlichting 2024 leave it out. Study
 //! [69](https://github.com/cyboooooorg/map-generator/wiki/69-escape-of-giants-and-naked-cores).
 //!
 //! **Runaway of puffy giants** (Thorngren, Lee & Lopez 2023,

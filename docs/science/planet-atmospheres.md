@@ -127,12 +127,15 @@ K = (ξ − 1)² (2ξ + 1) / (2ξ³) = 1 − 3/(2ξ) + 1/(2ξ³)      (eq. 11)
 ```
 
 `a` the semi-major axis and `M⋆` the star's mass. Owen & Jackson 2012
-(eq. 1), Salz et al. 2016 (eq. 2) and later rates use the same `K`. It
+(eq. 1) and Salz et al. 2016 (eq. 2) use the same `K`; Owen & Wu 2017
+and Owen & Schlichting 2024 leave it out. It
 is valid for `a ≫ r_Rl > R` and `M⋆ ≫ M` (Erkaev § 2, eq. 7), so for
 `ξ > 1`; `K` tends to 1 far from the star. Its effect (study 69, § 1.2,
-round 1 M☉): `K` is 0.6 to 0.8 at 0.03 to 0.05 AU for Neptunes and
-giants, so the loss there rises by 1.2 to 2 times; at 0.5 AU a 5 M⊕
-mini-Neptune's loss rises by 1.6 % (`ξ` = 93, `K` = 0.984). The law is
+round 1 M☉): `K` is 0.48 to 0.87 at 0.03 to 0.05 AU for the Neptunes and
+giants of its table, so the loss there rises by 1.2 to 2 times. Far
+out it is small: a 5 M⊕ mini-Neptune of about 2.15 R⊕ (1 % envelope)
+at 0.5 AU round 1 M☉ has `ξ` = 93 and `K` = 0.984, a loss 1.6 % higher
+(worked here, eqs. 5 and 11). The law is
 `science::escape::{roche_lobe_ratio, roche_factor}`; the system engine
 records `K` as `planet.envelope.roche-factor` (and, for the steam of the
 next section, `planet.water.roche-factor`), from the radius and mass the
@@ -165,12 +168,15 @@ rest of the law; the table of Erkaev et al. (Table 1) is not used as a
 check of `K` beyond OGLE-TR-111b (5.8 planetary radii, 0.74): its `K` of
 HD 209458 b, 0.47, is not eq. 11 at its own ratio 3.9 (0.62, as the
 exact Roche potential of their eq. 1 gives), nor are those of
-OGLE-TR-56b, OGLE-TR-132b and OGLE-TR-10. The tests check eq. 11 at
+OGLE-TR-56b, OGLE-TR-132b, OGLE-TR-10, OGLE-TR-113b (0.57 against
+0.594 at its ratio 3.6) and TrES-1 (0.67 against 0.698 at 4.9, a ratio
+its listed parameters do not give: they give 2.9). The tests check eq. 11 at
 whole ratios, the ratios of OGLE-TR-111b and HD 209458 b and the factor
 of OGLE-TR-111b.
 
 The rewrite ports the law to `science::escape::energy_limited_loss`
-(typed radius, mass and fluence in J/m², uncapped), with `EFFICIENCY`,
+(typed radius, mass, fluence in J/m² and Roche-lobe factor `K`,
+uncapped), with `EFFICIENCY`,
 `MIN_ENVELOPE` and `WATER_PER_HYDROGEN`, the 9 kg of water per kg of
 hydrogen of the next section. The system engine's step is
 `system::planet::escape::escaped`: it reads the star's XUV history, applies
@@ -420,7 +426,9 @@ the flux at disc dispersal. The near-ultraviolet escape of hot stars
 (Balmer-driven, García Muñoz & Schneider 2019), which strips Neptunes of
 A stars within 0.1 AU (Giacalone et al. 2022), is a separate channel the
 model lacks (#701). The energy-limited rate of Owen & Schlichting 2024 (eq. 17)
-divides the XUV law by 4 for the same `η` (#702).
+divides the XUV law by 4, in another convention for `η`: see the
+efficiency's convention in "Envelope escape" above; #702 is closed as a
+convention, not a bug.
 
 ## Runaway greenhouse, water kept and tectonic regime
 

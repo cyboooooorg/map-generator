@@ -1,5 +1,6 @@
 use super::*;
 use crate::constants::{EARTH_MASS, EARTH_MEAN_RADIUS, GRAVITATIONAL_CONSTANT};
+use crate::giants::JUPITER_RADIUS;
 use crate::units::{AstronomicalUnit, SolarMass};
 use crate::xuv::EARTH_XUV_FLUENCE;
 
@@ -120,11 +121,6 @@ fn a_planet_filling_its_roche_lobe_is_unbound() {
         assert_eq!(dark.0, 0.0, "{ratio}");
     }
 }
-
-/// Source: Jupiter's equatorial radius at 1 bar, 71 492 km, IAU 2015
-/// Resolution B3 (nominal `R_J^e`); Erkaev et al. 2007 give radii in
-/// `r_Jup`.
-const JUPITER_RADIUS: Metre = Metre(7.149_2e7);
 
 /// Source: Erkaev et al. 2007 (A&A 472, 329, arXiv:astro-ph/0612729),
 /// Table 1, OGLE-TR-111b: `M⋆ = 0.82 M☉`, `M_pl = 0.53 M_Jup`, `r_pl =
