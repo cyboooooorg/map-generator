@@ -91,7 +91,7 @@ pub(crate) fn giant_radius_figure(lang: Lang) -> Result<String, FigureError> {
     let y_range = (lo.min(0.8) - 0.05)..(hi.max(1.2) + 0.05);
     let solar_system = [
         (
-            lang.pick("Jupiter", "Jupiter"),
+            "Jupiter",
             JUPITER_COLOR,
             JUPITER_MASS,
             JUPITER_OBSERVED_RADIUS,
