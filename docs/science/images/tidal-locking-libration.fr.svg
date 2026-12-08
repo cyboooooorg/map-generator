@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 605" width="860" height="605" role="img" aria-labelledby="title desc" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title id="title">Libration en longitude d’une lune verrouillée par effet de marée sur une orbite excentrique</title>
+  <desc id="desc">Une lune représentée à huit instants espacés d’un huitième d’orbite sur une orbite elliptique d’excentricité 0,25 autour de sa planète, située à un foyer. La lune tourne à vitesse constante, une fois par orbite, si bien qu’un méridien repéré (flèche ambre) pointe là où serait la planète sur une orbite circulaire. Sa vraie direction vers la planète (ligne en tirets) en diffère de l’anomalie vraie moins l’anomalie moyenne : nulle au périastre et à l’apoastre, jusqu’à environ 29 degrés entre les deux, en avance à l’aller et en retard au retour. La lune parcourt une plus grande part de son orbite par huitième près du périastre, où elle va le plus vite (deuxième loi de Kepler).</desc>
+  <style>
+    .t { fill: #e6edf3; font-size: 13px; }
+    .s { fill: #9aa7b4; font-size: 11px; }
+    .h { fill: #e6edf3; font-size: 15px; font-weight: 600; }
+    .a { fill: #ffcc66; font-size: 12px; font-weight: 600; }
+    .orbit { stroke: #6b7886; stroke-width: 1.2; fill: none; }
+    .host { stroke: #9fd3ff; stroke-width: 1; stroke-dasharray: 4 4; fill: none; opacity: 0.8; }
+    .mer { stroke: #ffcc66; stroke-width: 2.4; fill: none; }
+    .arc { stroke: #ffcc66; stroke-width: 1.4; fill: none; }
+    .moon { fill: #c9ced6; stroke: #0f1622; stroke-width: 1; }
+  </style>
+  <rect width="860" height="605" fill="#0f1622"/>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#ffcc66"/>
+    </marker>
+  </defs>
+  <text class="h" x="20" y="30">Une lune verrouillée garde une rotation uniforme ; sa planète oscille dans son ciel</text>
+  <text class="s" x="20" y="48">La lune à huit instants espacés d’un huitième d’orbite. Excentricité 0,25, exagérée pour rendre l’oscillation visible.</text>
+  <ellipse class="orbit" cx="330.0" cy="320.0" rx="205.0" ry="198.5"/>
+  <line class="host" x1="535.0" y1="320.0" x2="381.2" y2="320.0"/>
+  <line class="host" x1="441.6" y1="153.5" x2="381.2" y2="320.0"/>
+  <line class="host" x1="280.7" y1="127.3" x2="381.2" y2="320.0"/>
+  <line class="host" x1="165.2" y1="202.0" x2="381.2" y2="320.0"/>
+  <line class="host" x1="125.0" y1="320.0" x2="381.2" y2="320.0"/>
+  <line class="host" x1="165.2" y1="438.0" x2="381.2" y2="320.0"/>
+  <line class="host" x1="280.7" y1="512.7" x2="381.2" y2="320.0"/>
+  <line class="host" x1="441.6" y1="486.5" x2="381.2" y2="320.0"/>
+  <circle cx="381.2" cy="320.0" r="26" fill="#3d6fa8"/>
+  <text class="t" x="381.2" y="366.0" text-anchor="middle">planète</text>
+  <text class="s" x="381.2" y="380.0" text-anchor="middle">(à un foyer)</text>
+  <line class="mer" x1="535.0" y1="320.0" x2="485.0" y2="320.0" marker-end="url(#tip)"/>
+  <circle class="moon" cx="535.0" cy="320.0" r="11"/>
+  <text class="a" x="569.0" y="318.0" text-anchor="start">0°</text>
+  <text class="s" x="569.0" y="332.0" text-anchor="start">t = 0</text>
+  <line class="mer" x1="441.6" y1="153.5" x2="406.3" y2="188.9" marker-end="url(#tip)"/>
+  <path class="arc" d="M413.3 181.8 A40 40 0 0 0 428.0 191.1"/>
+  <circle class="moon" cx="441.6" cy="153.5" r="11"/>
+  <text class="a" x="460.5" y="123.3" text-anchor="start">+25°</text>
+  <text class="s" x="460.5" y="137.3" text-anchor="start">t = 1/8</text>
+  <line class="mer" x1="280.7" y1="127.3" x2="280.7" y2="177.3" marker-end="url(#tip)"/>
+  <path class="arc" d="M280.7 167.3 A40 40 0 0 0 299.2 162.8"/>
+  <circle class="moon" cx="280.7" cy="127.3" r="11"/>
+  <text class="a" x="272.3" y="92.4" text-anchor="middle">+28°</text>
+  <text class="s" x="272.3" y="106.4" text-anchor="middle">t = 2/8</text>
+  <line class="mer" x1="165.2" y1="202.0" x2="200.5" y2="237.3" marker-end="url(#tip)"/>
+  <path class="arc" d="M193.5 230.3 A40 40 0 0 0 200.3 221.2"/>
+  <circle class="moon" cx="165.2" cy="202.0" r="11"/>
+  <text class="a" x="137.5" y="180.2" text-anchor="end">+16°</text>
+  <text class="s" x="137.5" y="194.2" text-anchor="end">t = 3/8</text>
+  <line class="mer" x1="125.0" y1="320.0" x2="175.0" y2="320.0" marker-end="url(#tip)"/>
+  <circle class="moon" cx="125.0" cy="320.0" r="11"/>
+  <text class="a" x="91.0" y="318.0" text-anchor="end">0°</text>
+  <text class="s" x="91.0" y="332.0" text-anchor="end">t = 4/8</text>
+  <line class="mer" x1="165.2" y1="438.0" x2="200.5" y2="402.7" marker-end="url(#tip)"/>
+  <path class="arc" d="M193.5 409.7 A40 40 0 0 1 200.3 418.8"/>
+  <circle class="moon" cx="165.2" cy="438.0" r="11"/>
+  <text class="a" x="137.5" y="455.8" text-anchor="end">−16°</text>
+  <text class="s" x="137.5" y="469.8" text-anchor="end">t = 5/8</text>
+  <line class="mer" x1="280.7" y1="512.7" x2="280.7" y2="462.7" marker-end="url(#tip)"/>
+  <path class="arc" d="M280.7 472.7 A40 40 0 0 1 299.2 477.2"/>
+  <circle class="moon" cx="280.7" cy="512.7" r="11"/>
+  <text class="a" x="272.3" y="543.6" text-anchor="middle">−28°</text>
+  <text class="s" x="272.3" y="557.6" text-anchor="middle">t = 6/8</text>
+  <line class="mer" x1="441.6" y1="486.5" x2="406.3" y2="451.1" marker-end="url(#tip)"/>
+  <path class="arc" d="M413.3 458.2 A40 40 0 0 1 428.0 448.9"/>
+  <circle class="moon" cx="441.6" cy="486.5" r="11"/>
+  <text class="a" x="460.5" y="512.7" text-anchor="start">−25°</text>
+  <text class="s" x="460.5" y="526.7" text-anchor="start">t = 7/8</text>
+  <text class="s" x="586.2" y="354.0" text-anchor="middle">périastre :</text>
+  <text class="s" x="586.2" y="368.0" text-anchor="middle">plus rapide</text>
+  <text class="s" x="176.2" y="354.0" text-anchor="middle">apoastre :</text>
+  <text class="s" x="176.2" y="368.0" text-anchor="middle">plus lent</text>
+  <defs>
+    <marker id="mv" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#6b7886"/>
+    </marker>
+  </defs>
+  <path d="M525.0 258.7 L514.3 233.0" stroke="#6b7886" stroke-width="1.2" marker-end="url(#mv)"/>
+  <text class="s" x="528.3" y="241.0">mouvement</text>
+  <line class="mer" x1="625" y1="110" x2="661" y2="110" marker-end="url(#tip)"/>
+  <text class="t" x="673" y="114">méridien repéré :</text>
+  <text class="s" x="673" y="130">face tournée vers la planète</text>
+  <text class="s" x="673" y="144">en moyenne, rotation uniforme,</text>
+  <text class="s" x="673" y="158">un tour par orbite</text>
+  <line class="host" x1="625" y1="194" x2="661" y2="194"/>
+  <text class="t" x="673" y="198">direction réelle (planète)</text>
+  <text class="a" x="625" y="240">+25°</text>
+  <text class="t" x="673" y="240">libration : vraie moins</text>
+  <text class="t" x="673" y="256">anomalie moyenne</text>
+  <text class="s" x="673" y="272">+ : en avance, sens de l’orbite</text>
+  <text class="s" x="625" y="316">Temps égaux, arcs inégaux : la lune</text>
+  <text class="s" x="625" y="330">devance sa rotation uniforme en</text>
+  <text class="s" x="625" y="344">quittant le périastre et prend du</text>
+  <text class="s" x="625" y="358">retard au retour (2e loi de Kepler).</text>
+  <text class="s" x="625" y="388">Amplitude d’environ 2e radians :</text>
+  <text class="s" x="625" y="402">±29° ici ; la Lune (e = 0,0549) :</text>
+  <text class="s" x="625" y="416">±6,3° ; Io (e = 0,004) : ±0,5°.</text>
+  <text class="s" x="20" y="577">Positions d’après l’équation de Kepler à pas égaux d’anomalie moyenne ; l’orbite est à l’échelle pour e = 0,25, pas les corps.</text>
+  <text class="s" x="20" y="592">Excentricités : fiche NASA de la Lune (0,0549) ; éléments moyens JPL des satellites planétaires (Io 0,004).</text>
+</svg>
