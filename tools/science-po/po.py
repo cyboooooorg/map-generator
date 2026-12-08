@@ -64,7 +64,8 @@ def parse(text):
 
 
 def run(*cmd, inp=None):
-    return subprocess.run(cmd, input=inp, capture_output=True, text=True, check=True).stdout
+    # stderr is not captured, so that a gettext failure shows its reason.
+    return subprocess.run(cmd, input=inp, stdout=subprocess.PIPE, text=True, check=True).stdout
 
 
 # Left alone by the typography: code, math, link targets, HTML tags, {#anchors}, URLs.
@@ -148,20 +149,19 @@ def retarget(msgstr, have):
     return IMAGE_TARGET.sub(lambda m: f"]({m.group(1)}{'.fr' if m.group(1) in have else ''}.svg)", msgstr)
 
 
-def have_variants(expected=None):
-    """images/<name> and figures/<name> of every French variant: on disk, or for
-    images/ the ones `expected` (from `variants`) says should exist."""
+def have_variants(expected):
+    """images/<name> of each variant `expected` (from `variants`) keeps, and
+    figures/<name> of each variant tools/figures wrote."""
     stem = lambda p: os.path.basename(p)[: -len(".fr.svg")]
-    images = glob.glob(f"{IMAGES}/*.fr.svg") if expected is None else [p for p, t in expected.items() if t]
-    return {f"images/{stem(p)}" for p in images} | {
+    return {f"images/{stem(p)}" for p, t in expected.items() if t} | {
         f"figures/{stem(p)}" for p in glob.glob("docs/science/figures/*.fr.svg")
     }
 
 
-def wrong_targets(have):
-    """(old, new) image targets to rewrite in fr.po's msgstrs."""
+def wrong_targets(have, po=PO):
+    """(old, new) image targets to rewrite in the msgstrs of `po`."""
     pairs = set()
-    for _, v in parse(run("msgattrib", "--translated", "--no-obsolete", "--no-wrap", PO)):
+    for _, v in parse(run("msgattrib", "--translated", "--no-obsolete", "--no-wrap", po)):
         for m in IMAGE_TARGET.finditer(v):
             new = retarget(m.group(0), have)
             if new != m.group(0):
@@ -171,7 +171,8 @@ def wrong_targets(have):
 
 def svg():
     """Write the French variants of the SVGs from fr.po, then point fr.po's images at them."""
-    for path, text in variants(translations()).items():
+    expected = variants(translations())
+    for path, text in expected.items():
         on_disk = open(path).read() if os.path.exists(path) else None
         if text is None and on_disk is not None:
             os.remove(path)
@@ -180,12 +181,19 @@ def svg():
             with open(path, "w") as f:
                 f.write(text)
             print(f"wrote {path}")
-    pairs = wrong_targets(have_variants())
+    n = rewrite_targets(have_variants(expected))
+    if n:
+        print(f"{n} image targets rewritten in {PO}")
+
+
+def rewrite_targets(have, po=PO):
+    """Point the images of `po`'s msgstrs at their variants in `have`; how many targets changed."""
+    pairs = wrong_targets(have, po)
     if pairs:  # msgfilter runs sed once per message: only when something changes
         esc = lambda t: re.sub(r"([][.()*+?^$|{}\\])", r"\\\1", t)  # an ERE literal
         script = [a for old, new in pairs for a in ("-e", f"s#{esc(old)}#{new}#g")]
-        run("msgfilter", "-i", PO, "-o", PO, "sed", "-E", *script)
-        print(f"{len(pairs)} image targets rewritten in {PO}")
+        run("msgfilter", "-i", po, "-o", po, "sed", "-E", *script)
+    return len(pairs)
 
 
 def export(article, out):
@@ -284,6 +292,14 @@ def test():
         v = variants({"Sun": "Soleil"}, d)
         assert v[os.path.join(d, "a.fr.svg")].count("Soleil") == 2
         assert v[os.path.join(d, "b.fr.svg")] is None and v[os.path.join(d, "c.fr.svg")] is None
+    with tempfile.TemporaryDirectory() as d:  # the msgfilter/sed path, on a wrapped msgstr
+        po = os.path.join(d, "fr.po")
+        with open(po, "w") as f:
+            f.write(head + 'msgid "![x](images/a-b.svg)"\nmsgstr ""\n"Un texte assez long pour que la ligne soit coupée, puis "\n'
+                    '"![y](images/a-b.svg) et ![z](figures/c.fr.svg)"\n')
+        assert rewrite_targets({"images/a-b"}, po) == 2
+        assert parse(open(po).read())[0][1].endswith("![y](images/a-b.fr.svg) et ![z](figures/c.svg)")
+        assert rewrite_targets({"images/a-b"}, po) == 0
     # check judges links against the variants it expects, not those on disk.
     have = have_variants({"x/a.fr.svg": "t", "x/b.fr.svg": None})
     assert "images/a" in have and "images/b" not in have
