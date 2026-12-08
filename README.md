@@ -71,7 +71,7 @@ The tasks check the workspace:
 | `mise run oracle:legacy` | Build the `legacy-final` binary the oracle runs (once, in `target/legacy-final`; `test:heavy` runs it first) |
 | `mise run fmt` | Format the code |
 | `mise run docs:build` | Build the science book (`docs/science`) into `target/book`, its French translation into `target/book/fr` |
-| `mise run docs:po` | Merge the science book's English text into its French catalogue, `docs/science/po/fr.po` (needs GNU gettext) |
+| `mise run docs:po` | Merge the science book's English text, the text of its figures included, into its French catalogue, `docs/science/po/fr.po`, and write the French figures (needs GNU gettext) |
 | `mise run docs:figures` | Redraw the book's SVG figures (`-- --check` only compares) |
 | `mise run docs:check` | Check the book: figures up to date, pages listed, equations that render on GitHub, French typography (needs GNU gettext), build, links |
 | `mise run web:check` | Type-check and test the front-end |

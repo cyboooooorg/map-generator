@@ -31,7 +31,7 @@ fn main() -> ExitCode {
         figures::stale(&out).map(|stale| {
             for name in &stale {
                 eprintln!(
-                    "figures: {}/{name}.svg is missing or stale: run `mise run docs:figures`",
+                    "figures: {}/{name} is missing or stale: run `mise run docs:figures`",
                     out.display()
                 );
             }
@@ -40,7 +40,7 @@ fn main() -> ExitCode {
     } else {
         figures::write(&out).map(|names| {
             for name in names {
-                println!("wrote {}/{name}.svg", out.display());
+                println!("wrote {}/{name}", out.display());
             }
             true
         })

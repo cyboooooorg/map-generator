@@ -22,7 +22,9 @@ fn check_on_an_empty_directory_names_every_figure_and_writes_nothing() {
     assert_eq!(out.status.code(), Some(1));
     let stderr = String::from_utf8(out.stderr).unwrap();
     for figure in ["main-sequence", "giant-radius"] {
-        assert!(stderr.contains(&format!("{figure}.svg")), "{stderr}");
+        for file in [format!("{figure}.svg"), format!("{figure}.fr.svg")] {
+            assert!(stderr.contains(&file), "{stderr}");
+        }
     }
     assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
 }
@@ -34,6 +36,7 @@ fn a_run_creates_the_directory_and_then_check_passes() {
     let out = figures(&["--out", path(&nested)]);
     assert_eq!(out.status.code(), Some(0), "{out:?}");
     assert!(nested.join("main-sequence.svg").is_file());
+    assert!(nested.join("main-sequence.fr.svg").is_file());
     let check = figures(&["--out", path(&nested), "--check"]);
     assert_eq!(check.status.code(), Some(0), "{check:?}");
 }
