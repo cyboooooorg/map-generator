@@ -53,8 +53,20 @@ const LIGHT: EarthMass = EarthMass(0.5);
 /// Definition: an envelope above the tables' 20 %.
 const TOO_THICK: f64 = 0.25;
 
-/// Definition: a mass above the tables' 20 M⊕.
-const TOO_HEAVY: EarthMass = EarthMass(25.0);
+/// Definition: a mass above the ice giants' 30 M⊕ (`GAS_GIANT_MIN_MASS`).
+const TOO_HEAVY: EarthMass = EarthMass(35.0);
+
+/// Source: GJ 436 b in Lopez & Fortney 2014 Table 1: 23.0 M⊕, 12.0 % of
+/// H/He (their models), 4.22 +/- 0.09 R⊕ (measured), as (mass, envelope %,
+/// radius, one-sigma radius); its bolometric flux, 29 F⊕, and age, 6 Gyr,
+/// from the NASA Exoplanet Archive (Wiki study 63, § 3).
+const GJ_436_B: (f64, f64, f64, f64) = (23.0, 12.0, 4.22, 0.09);
+
+/// Source: GJ 436 b's flux, NASA Exoplanet Archive (Wiki study 63, § 3).
+const GJ_436_B_FLUX: f64 = 29.0;
+
+/// Source: GJ 436 b's age, NASA Exoplanet Archive (Wiki study 63, § 3).
+const GJ_436_B_AGE: Gyr = Gyr(6.0);
 
 fn fraction(percent: f64) -> Fraction {
     Fraction::new(percent / PER_CENT).unwrap()
@@ -140,8 +152,21 @@ fn above_20_percent_is_refused() {
     );
 }
 
+/// Above the tables' 20 M⊕, the tables scaled by Eq. 3's mass exponent
+/// give GJ 436 b (23 M⊕) its measured radius within one sigma (Wiki study
+/// 64, § 4).
 #[test]
-fn above_20_earth_masses_is_refused() {
+fn gj_436_b_is_read_above_the_tables() {
+    let (mass, percent, measured, sigma) = GJ_436_B;
+    let r = radius(mass, percent, GJ_436_B_FLUX, GJ_436_B_AGE);
+    assert!(
+        (r - measured).abs() <= sigma,
+        "GJ 436 b: {r} R⊕, measured {measured} +/- {sigma}"
+    );
+}
+
+#[test]
+fn above_30_earth_masses_is_refused() {
     let (flux, _, percent) = NODE;
     let refused = envelope_thickness(TOO_HEAVY, fraction(percent), EarthFlux(flux), TABLE_4_AGE);
     assert!(matches!(refused, Err(EnvelopeError::OutOfTable { .. })));

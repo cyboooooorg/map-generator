@@ -123,7 +123,7 @@ const BOIL_OFF_CEILINGS: [[Cell; GRID]; GRID] = [
 
 /// Calibration: a "−" cell of Tang et al. 2024's Table 2, "zero or very
 /// slight mass loss", reads as 0.20, the highest envelope drawn below
-/// 20 M⊕ (Lopez & Fortney 2014's last envelope column,
+/// 30 M⊕ (Lopez & Fortney 2014's last envelope column,
 /// [`crate::envelope::HIGHEST_TABULATED`]): the ceiling there never cuts
 /// a draw. The paper gives no value; none was found in study 30
 /// ([planet-atmospheres](../../../docs/science/planet-atmospheres.md#boil-off-and-core-powered-mass-loss-study-30),
