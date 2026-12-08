@@ -614,24 +614,44 @@ pub fn composition(id: &ArchetypeId) -> Option<&'static ArchetypeComposition> {
 /// 7.2 M☉ and the planet 4.5e5 Earth fluxes, boiled to a steam world.
 static HOST_CLASSES: [(&str, usize); 2] = [("super-earth", 3), ("hot-neptune", 4)];
 
-/// The class an asked archetype's planet must end with: a try whose full
+/// The classes an asked archetype's planet may end with: a try whose full
 /// read gives another class is spent, as one that leaves its eccentricity
 /// group is, and the asked slot ends with `NoRoom` once its tries are
-/// (#1111). Without it, an asked hot Neptune that the escape stripped was
+/// (#1111, #1134). Without it, an asked hot Neptune that the escape stripped was
 /// kept as a lava world, a runaway greenhouse or a steam world: 11 of 200
 /// seeds on main 51ebd010, at 499 to 3873 Earth fluxes. A flux cap at the
 /// desert's opening (830.7 S⊕ around FGK hosts, Osborn et al. 2026,
 /// Sect. 6) saved only 6 of the 11 and left no room around 15 bright F
-/// hosts (Wiki study 63, § 7). The other archetypes keep the class their
-/// planet reaches.
-static KEPT_CLASSES: [(&str, PlanetClass); 1] = [("hot-neptune", PlanetClass::HotNeptune)];
+/// hosts (Wiki study 63, § 7).
+///
+/// The census of #1134 (seeds 1-200 each, main 7b608681, engine 51) found
+/// four more archetypes ending another class: `lava-world` 48 times (47
+/// volcanic worlds at 1000 to 1310 Earth fluxes, a surface short of the
+/// lava's 1673 K, and 1 rocky), `ocean-world` 4 (3 frozen ice worlds, 1 steam world),
+/// `venus-like` 1 (a mini-Neptune that kept its envelope) and
+/// `super-earth` 60 (28 ocean worlds, 19 rocky under 1.25 R⊕, 8 volcanic
+/// worlds, 5 runaway greenhouses). A super-Earth is a size, so its ocean
+/// worlds are kept too: holding `super-earth` alone refused 17 of its 200
+/// seeds with `NoRoom`, 13 of them ocean worlds; with both, 1 (seed 26).
+/// The other archetypes always ended their own class and keep whatever
+/// class their planet reaches (a choice of the user, 2026-12-08).
+static KEPT_CLASSES: [(&str, &[PlanetClass]); 5] = [
+    ("hot-neptune", &[PlanetClass::HotNeptune]),
+    ("lava-world", &[PlanetClass::LavaWorld]),
+    ("ocean-world", &[PlanetClass::OceanWorld]),
+    (
+        "super-earth",
+        &[PlanetClass::SuperEarth, PlanetClass::OceanWorld],
+    ),
+    ("venus-like", &[PlanetClass::RunawayGreenhouse]),
+];
 
-/// The class an asked `id` must end with, when it names one.
-pub(crate) fn kept_class(id: &ArchetypeId) -> Option<PlanetClass> {
+/// The classes an asked `id` must end with, when it names some.
+pub(crate) fn kept_classes(id: &ArchetypeId) -> Option<&'static [PlanetClass]> {
     KEPT_CLASSES
         .iter()
         .find(|(name, _)| *name == id.0.as_str())
-        .map(|(_, class)| *class)
+        .map(|(_, classes)| *classes)
 }
 
 /// How many spectral classes, from the coolest, the drawn host may take
