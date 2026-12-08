@@ -1,0 +1,57 @@
+# science-po
+
+Helpers to translate the science book (`docs/science`) into French one
+article at a time, without opening the 2 MB `docs/science/po/fr.po`. The
+rules of the translation itself are in the "Translating" section of
+[`docs/science/README.md`](../../docs/science/README.md).
+
+## Prerequisites
+
+- Python 3 (standard library only).
+- GNU gettext on the `PATH` (`brew install gettext`; on macOS it lives in
+  `/opt/homebrew/bin`).
+- `mise run docs:po` run first: it refreshes `fr.po` and writes
+  `target/po/messages.pot`, which `merge` needs.
+
+## Usage
+
+Run every command from the repository root.
+
+```bash
+mise run docs:po
+python3 tools/science-po/po.py export lagrange-points.md lagrange-points.json
+# fill the values of lagrange-points.json with the French
+python3 tools/science-po/po.py merge lagrange-points.json
+python3 tools/science-po/po.py check
+mise run docs:check
+```
+
+- `export <article.md> <out.json>` writes `{english: ""}` for each entry of
+  the article that has no translation yet, or a fuzzy one (its English
+  changed since): paragraphs, headings, list items, table cells, code
+  blocks. `README.md` is the book's introduction.
+- `merge <file.json>...` puts the non-empty values into `fr.po`, through a
+  gettext compendium: they replace the empty and fuzzy entries, and other
+  entries already translated are kept. It fixes the
+  French typography on the way (`’` for `'`, U+00A0 before `: ; ? !` and
+  inside `« »`), outside code, math, link targets, URLs and `{#anchors}`.
+  A value equal to its key (a reference, a code block) is left untouched.
+- `check` lists the translated entries whose typography is still off and
+  exits with 1 if there is any.
+- `test` runs the script's self-checks.
+
+Keep the JSON files out of the repository (the scratchpad or `target/`).
+
+## Translating with agents
+
+The JSON file is what an agent fills: give it the file, the article's
+Markdown for context and the rules of `docs/science/README.md`, and ask it
+to load the keys with Python and write the values, so that no key is
+retyped. One agent per article can run in parallel; merge all their files
+in one `merge` call. Then check what agents tend to get wrong:
+
+- a code block or a Rust comment translated: set the value back to the key;
+- an interface label quoted in the text: use the app's French string from
+  `web/src/lib/i18n/fr.ts`;
+- the text of a link to another article: use that article's French title
+  (its `SUMMARY.md` entry in `fr.po`).
