@@ -28,11 +28,15 @@ pub const JUPITER_RADIUS: Metre = Metre(71_492e3);
 /// Definition: watts in one erg per second (1 erg = 1e-7 J, CGS to SI).
 const WATTS_PER_ERG_PER_SECOND: f64 = 1e-7;
 
-/// Source: lower mass bound of the Thorngren et al. 2016 heavy-element fit
-/// ("The Mass-Metallicity Relation for Giant Planets", ApJ 831, 64,
-/// arXiv:1511.07854, abstract: "20 M_earth < M < 20 M_Jup"), the edge
-/// between ice and gas giants (study `draw-bounds.md`, Decisions, 1).
-pub const GAS_GIANT_MIN_MASS: EarthMass = EarthMass(20.0);
+/// Source: the lower mass of a giant in the California Legacy Survey IV
+/// (Rosenthal et al. 2023, p. 2), "0.1 M_J or 30 M_earth", roughly where
+/// runaway gas accretion can begin; Lopez & Fortney 2014 (ApJ 792, 1,
+/// arXiv:1311.0329) § 4: "From 10−50 M⊕, we have the Neptunes and
+/// super-Neptunes with 10− 30% of their mass in the envelope". The edge
+/// between ice and gas giants, inside the validity of Thorngren et al.
+/// 2016's heavy-element fit (from 20 M⊕); the system draw parts small
+/// planets and giants at the same mass (Wiki study 64, issue #1108).
+pub const GAS_GIANT_MIN_MASS: EarthMass = EarthMass(30.0);
 
 /// Source: Thorngren et al. 2016, "The Mass-Metallicity Relation for Giant
 /// Planets" (ApJ 831, 64, arXiv:1511.07854), section V.1 p. 9: a fit to

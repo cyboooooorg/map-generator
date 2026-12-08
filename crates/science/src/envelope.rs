@@ -14,7 +14,7 @@
 //! minus the authors' own core radius (their Eq. 1), so that a caller adds
 //! it to a core of its own.
 
-use crate::giants::{bracket, clamp};
+use crate::giants::{GAS_GIANT_MIN_MASS, bracket, clamp};
 use crate::units::{EarthFlux, EarthMass, EarthRadius, Fraction, Gyr};
 use std::sync::LazyLock;
 
@@ -42,6 +42,15 @@ pub const MAX_MASS: EarthMass = EarthMass(20.0);
 /// §2.1).
 const CORE_RADIUS_EXPONENT: f64 = 0.25;
 
+/// Source: Lopez & Fortney 2014 Eq. 3, the exponent of the planet mass in
+/// their fit of the envelope thickness, `R_env ∝ M^−0.21`. Above
+/// [`MAX_MASS`] the thickness read at [`MAX_MASS`] is scaled by
+/// `(M / MAX_MASS)^−0.21`: Eq. 3 anchored on the tables (the ratio of Eq. 3
+/// at `M` to Eq. 3 at 20 M⊕, at the same envelope, flux and age), checked
+/// within 1 to 5 % against GJ 436 b, Kepler-4 b, HAT-P-11 b and K2-27 b
+/// (Wiki study 64, § 4).
+const ENVELOPE_MASS_EXPONENT: f64 = -0.21;
+
 /// Definition: percent to fraction, the unit of the table's envelope
 /// column.
 const PER_CENT: f64 = 100.0;
@@ -65,7 +74,7 @@ pub const LAMMER_2014: [(f64, f64, f64); 6] = [
 /// Why an envelope cannot be read in the tables.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum EnvelopeError {
-    /// The mass is above [`MAX_MASS`] (or not a positive finite number),
+    /// The mass is above [`GAS_GIANT_MIN_MASS`] (or not a positive finite number),
     /// or the envelope above [`HIGHEST_TABULATED`].
     OutOfTable { mass: EarthMass, envelope: Fraction },
 }
@@ -95,7 +104,9 @@ impl std::error::Error for EnvelopeError {}
 /// The radius is interpolated linearly in `log mass`, `log envelope`,
 /// `log flux` and `log age`. The flux is clamped to 0.1 to 1000 F⊕ and the
 /// age to 0.1 to 10 Gyr. A planet below [`MIN_MASS`] is read at
-/// [`MIN_MASS`] (see `mass_read`); an envelope below [`LOWEST_TABULATED`]
+/// [`MIN_MASS`] (see `mass_read`); one above [`MAX_MASS`], up to
+/// [`GAS_GIANT_MIN_MASS`], is read at [`MAX_MASS`] and its thickness scaled
+/// by `(M / MAX_MASS)^−0.21` (see [`ENVELOPE_MASS_EXPONENT`]); an envelope below [`LOWEST_TABULATED`]
 /// scales the thickness at [`LOWEST_TABULATED`] down to zero (see
 /// `below_the_tables`). The thickness is never negative: at every node the
 /// table radius exceeds the core radius; the core radius is convex in
@@ -106,7 +117,8 @@ impl std::error::Error for EnvelopeError {}
 ///
 /// # Errors
 ///
-/// [`EnvelopeError::OutOfTable`] when the mass is above [`MAX_MASS`] or not
+/// [`EnvelopeError::OutOfTable`] when the mass is above
+/// [`GAS_GIANT_MIN_MASS`] or not
 /// a positive finite number, or the envelope above [`HIGHEST_TABULATED`].
 pub fn envelope_thickness(
     total_mass: EarthMass,
@@ -118,7 +130,7 @@ pub fn envelope_thickness(
         mass: total_mass,
         envelope,
     };
-    if !(total_mass.0 > 0.0 && total_mass.0 <= MAX_MASS.0)
+    if !(total_mass.0 > 0.0 && total_mass.0 <= GAS_GIANT_MIN_MASS.0)
         || envelope.get() > HIGHEST_TABULATED.get()
     {
         return Err(refused);
@@ -146,7 +158,12 @@ pub fn envelope_thickness(
         }
     }
     let core = (mass.0 * (1.0 - f)).powf(CORE_RADIUS_EXPONENT);
-    Ok(EarthRadius(below_the_tables(radius - core, envelope)))
+    let above_the_tables = (total_mass.0 / mass.0)
+        .max(1.0)
+        .powf(ENVELOPE_MASS_EXPONENT);
+    Ok(EarthRadius(
+        below_the_tables(radius - core, envelope) * above_the_tables,
+    ))
 }
 
 /// Calibration: a planet lighter than the tables' 1 M⊕ is read at 1 M⊕
@@ -154,9 +171,10 @@ pub fn envelope_thickness(
 /// at 1 M⊕ and underestimates a light planet's envelope). No model of
 /// Lopez & Fortney goes below 1 M⊕. What was searched and not found: the
 /// page [What are planets made of?](../../../docs/science/planet-interiors.md#mini-neptunes-and-their-envelopes),
-/// section on mini-Neptunes.
+/// section on mini-Neptunes. A planet above the tables' 20 M⊕ is read at
+/// 20 M⊕, the caller scaling the thickness (see [`ENVELOPE_MASS_EXPONENT`]).
 fn mass_read(mass: EarthMass) -> EarthMass {
-    EarthMass(mass.0.max(MIN_MASS.0))
+    EarthMass(mass.0.clamp(MIN_MASS.0, MAX_MASS.0))
 }
 
 /// Calibration: below the tables' lowest envelope (1e-4 of the mass) the

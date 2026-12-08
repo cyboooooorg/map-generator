@@ -127,7 +127,7 @@ other paper read gives one ([study
 The radius is the one before the loss, an upper bound.
 
 **Giants that run away (study 62).** A giant keeps its structure through
-the escape: one the escape brings under 20 M⊕ is still read in the giant
+the escape: one the escape brings under 30 M⊕ is still read in the giant
 tables at its kept mass and heavy-element mass, not in the
 mini-Neptune's, which stop at an envelope of 0.20 (issue #1045). A close
 giant puffier than 0.1 g/cm³ loses its whole envelope: "planets puffier
@@ -254,8 +254,9 @@ Schlichting's slow loss is not added on top of the ceiling.
    `f ≤ c` nothing is recorded. The planet carries the envelope boiled
    off (`envelope_boiled`) next to the one the XUV escape took
    (`envelope_lost`), so that an explanation reaches both. Only a
-   mini-Neptune is read: not from 20 M⊕ (`GAS_GIANT_MIN_MASS`, the
-   grid's end; the giants are #497).
+   mini-Neptune is read: not from 30 M⊕ (`GAS_GIANT_MIN_MASS`; the
+   grid ends at a 20 M⊕ core and is extended above, see below; the
+   giants are #497).
 3. Then the XUV escape and `MIN_ENVELOPE` (kept at 1e-3), as above, on
    what is left.
 
@@ -290,7 +291,7 @@ published ceiling off Tang et al.'s grid, no value for their "−"):
   0.48 %) and on ref 8's hot Neptunes (2.6 % and 7.3 % against 0.28 %
   and 2.6 %).
 - `NO_BOIL_OFF`: a "−" cell reads 0.20, the highest envelope drawn below
-  20 M⊕ (Lopez & Fortney 2014's last column): a ceiling there never cuts
+  30 M⊕ (Lopez & Fortney 2014's last column): a ceiling there never cuts
   a draw.
 
 `NOTHING_LEFT`: a "0" cell reads 1e-7, a definition: every neighbour is
@@ -5460,7 +5461,7 @@ reads too.
 
 | Order | Class | Rule |
 | --- | --- | --- |
-| 1 | `hot-jupiter`, `gas-giant`, `ice-giant` | the body kinds the chain decides: a gas giant is a `Body::Giant` (20 M⊕ and up), an ice giant a `Body::MiniNeptune` of at least 10 M⊕ (`MINI_NEPTUNE_MAX_MASS`); hot within 10 days (Wright et al. 2012); see [What are planets made of?](planet-interiors.md#classes) |
+| 1 | `hot-jupiter`, `gas-giant`, `ice-giant` | the body kinds the chain decides: a gas giant is a `Body::Giant` (30 M⊕ and up), an ice giant a `Body::MiniNeptune` of at least 10 M⊕ (`MINI_NEPTUNE_MAX_MASS`); hot within 10 days (Wright et al. 2012); see [What are planets made of?](planet-interiors.md#classes) |
 | 2 | `mini-neptune` | a `Body::MiniNeptune` under 10 M⊕ (it kept at least 0.1 % of its mass in gas, `MIN_ENVELOPE`); no radius rule |
 | 3 | `steam-world` | in water runaway, at least 220.64 bar of steam (water's critical pressure) and a surface at 647 K or more (`climate::hides_surface`) |
 | 4 | `lava-world` | surface liquid is lava (at least 1673 K, no water kept) |

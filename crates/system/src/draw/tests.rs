@@ -580,7 +580,7 @@ fn the_slope_probe_stays_inside_one_envelope_regime() {
     assert_eq!(probe(3.0), Some(3.0 * 1.1));
     assert_eq!(probe(5.0), Some(5.0 * 1.1));
     assert_eq!(probe(4.8), Some(4.8 / 1.1));
-    assert_eq!(probe(19.0), Some(19.0 / 1.1));
+    assert_eq!(probe(29.0), Some(29.0 / 1.1));
     assert_eq!(probe(0.095), Some(0.095 / 1.1));
 }
 
