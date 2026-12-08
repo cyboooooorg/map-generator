@@ -74,9 +74,9 @@ fn transitions_fall_in_their_measured_ranges() {
     // The Moon 10 to 20 km (Pike 1980), were it a planet.
     let moon = t(Crust::DryRock, MOON_SURFACE_GRAVITY);
     assert!((10.0..=20.0).contains(&moon), "moon {moon}");
-    // Mars 7 to 8 km (Garvin & Frawley, via Barnouin et al. 2012).
+    // Mars 8.0 ± 0.5 km (Garvin & Frawley 1998, secondary; Wiki study 68).
     let mars = t(Crust::WetRock, MARS);
-    assert!((7.0..=8.0).contains(&mars), "mars {mars}");
+    assert!((7.5..=8.5).contains(&mars), "mars {mars}");
     // Ganymede 2 to 3 km (secondary sources).
     let ganymede = t(Crust::Ice, GANYMEDE);
     assert!((2.0..=3.0).contains(&ganymede), "ganymede {ganymede}");
