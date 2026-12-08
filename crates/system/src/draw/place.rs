@@ -453,8 +453,8 @@ impl<C: Classify> Placer<'_, '_, C> {
 
     /// An asked archetype's band and mass: the flux (or period)
     /// log-uniform in its band, then the mass log-uniform in its range.
-    /// `None` when a [`Band::BelowRunaway`] is empty, its host's limit
-    /// below its low end: the try is spent, and the asked slot ends with
+    /// `None` when a [`Band::BelowRunaway`] or [`Band::Dry`] is empty, its
+    /// host's limit below its low end (or its ice-line floor): the try is spent, and the asked slot ends with
     /// `NoRoom` once its tries are.
     fn band(&self, placement: &ArchetypePlacement, rng: &mut ChaCha8Rng) -> Option<Proposed> {
         let state = &self.system.star.state;
@@ -464,25 +464,36 @@ impl<C: Classify> Placer<'_, '_, C> {
             let a = AstronomicalUnit((state.luminosity.value().0 / flux.0).sqrt());
             (a, Some(flux))
         };
+        // The orbit's mean flux, the one `planet::water` tests, is the
+        // circular flux times the eccentricity's factor.
+        let runaway_cap = |placement: &ArchetypePlacement| {
+            debug_assert!(
+                placement.eccentricity.is_some(),
+                "a band capped at the runaway limit needs its eccentricity range"
+            );
+            let widest = placement.eccentricity.map_or(0.0, Eccentricity::widest);
+            let widest =
+                Fraction::new(widest).expect("the archetype table's eccentricity is a fraction");
+            runaway_flux(*state.effective_temperature.value()).0 / mean_flux_factor(widest)
+        };
         let (a, flux) = match placement.band {
             Band::Insolation(lo, hi) => insolation(rng, lo.0, hi.0),
             Band::BelowRunaway(lo, hi) => {
-                // The orbit's mean flux, the one `planet::water` tests, is
-                // the circular flux times the eccentricity's factor.
-                debug_assert!(
-                    placement.eccentricity.is_some(),
-                    "a BelowRunaway band needs its eccentricity range"
-                );
-                let widest = placement.eccentricity.map_or(0.0, Eccentricity::widest);
-                let widest = Fraction::new(widest)
-                    .expect("the archetype table's eccentricity is a fraction");
-                let factor = mean_flux_factor(widest);
-                let limit = runaway_flux(*state.effective_temperature.value()).0 / factor;
-                let cap = hi.0.min(limit);
+                let cap = hi.0.min(runaway_cap(placement));
                 if cap < lo.0 {
                     return None;
                 }
                 insolation(rng, lo.0, cap)
+            }
+            Band::Dry(lo, hi) => {
+                // The flux at the ice line: a brighter flux keeps `a` inside it.
+                let floor =
+                    lo.0.max(state.luminosity.value().0 / self.ice_line.value().0.powi(2));
+                let cap = hi.0.min(runaway_cap(placement));
+                if cap < floor {
+                    return None;
+                }
+                insolation(rng, floor, cap)
             }
             Band::Period(lo, hi) => (
                 orbit::semi_major_axis(Day(log_uniform(rng, lo.0, hi.0)), host),
@@ -852,6 +863,14 @@ mod band_tests {
         archetype::placement(&ArchetypeId(Code::of(name))).unwrap()
     }
 
+    /// The ends of a band capped at the runaway limit.
+    fn capped(placement: &ArchetypePlacement) -> (EarthFlux, EarthFlux) {
+        match placement.band {
+            Band::BelowRunaway(lo, hi) | Band::Dry(lo, hi) => (lo, hi),
+            _ => panic!("the band is capped"),
+        }
+    }
+
     /// Runs `body` on a placer around a `host` M☉ star.
     fn with_placer<T>(host: f64, body: impl FnOnce(&Placer<'_, '_, Stand>, &mut Trace) -> T) -> T {
         let (star, light, ctx, mut trace) = parts(3, host, Family::SolarLike);
@@ -915,9 +934,7 @@ mod band_tests {
         let limit = limit(0.2);
         for name in CAPPED {
             let placement = placement(name);
-            let Band::BelowRunaway(lo, hi) = placement.band else {
-                panic!("{name}'s band is capped");
-            };
+            let (lo, hi) = capped(placement);
             assert!(limit < hi.0, "{name}: the limit {limit} cuts the band");
             let fluxes: Vec<f64> = draws(0.2, placement)
                 .into_iter()
@@ -937,9 +954,7 @@ mod band_tests {
     fn a_limit_above_the_band_leaves_the_draw_unchanged() {
         for name in CAPPED {
             let placement = placement(name);
-            let Band::BelowRunaway(lo, hi) = placement.band else {
-                panic!("{name}'s band is capped");
-            };
+            let (lo, hi) = capped(placement);
             assert!(limit(1.3) > hi.0 * widest(placement), "{name}");
             let plain = ArchetypePlacement {
                 band: Band::Insolation(lo, hi),
@@ -964,5 +979,28 @@ mod band_tests {
             placer.asked(&id, above, "super-earth".to_owned(), &[], trace)
         });
         assert!(matches!(refused, Err(SystemError::NoRoom { archetype }) if archetype == id));
+    }
+
+    /// Around a host bright for its mass the flux at the ice line
+    /// (`L / ice_line²`) lies above the band's low end: every super-Earth
+    /// draw stays inside the line, and the band reaches down to it (#1065).
+    #[test]
+    fn a_bright_host_raises_the_dry_band_to_its_ice_line() {
+        let placement = placement("super-earth");
+        let (lo, _) = capped(placement);
+        let floor = with_placer(2.0, |placer, _| {
+            placer.system.star.state.luminosity.value().0 / placer.ice_line.value().0.powi(2)
+        });
+        assert!(floor > lo.0, "the ice line {floor} lies inside the band");
+        let fluxes: Vec<f64> = draws(2.0, placement)
+            .into_iter()
+            .map(|f| f.unwrap().0)
+            .collect();
+        assert!(
+            fluxes.iter().all(|f| *f >= floor),
+            "a draw beyond the ice line"
+        );
+        let bottom = fluxes.iter().copied().fold(f64::INFINITY, f64::min);
+        assert!(bottom < 1.01 * floor, "the band reaches the ice line");
     }
 }

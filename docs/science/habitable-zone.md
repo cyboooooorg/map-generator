@@ -294,8 +294,8 @@ clamped to 2,600–7,200 K. A planet runs away
 own limit exceeds 1, so that two stars are never blended into one
 temperature (#592). The system draw reads the same law to cut an asked
 `ocean-world`'s and `super-earth`'s insolation band at the host's limit
-(`Band::BelowRunaway`, `system::draw`, #1066), so that the planet is
-not a runaway by that rule. The outer edge, the maximum greenhouse, comes with
+(`Band::BelowRunaway`, and `Band::Dry` for the super-Earth, `system::draw`,
+#1066), so that the planet is not a runaway by that rule. The outer edge, the maximum greenhouse, comes with
 the climate. How the runaway takes the water: [Planet atmospheres,
 climate and surface](planet-atmospheres.md#runaway-greenhouse-water-kept-and-tectonic-regime).
 
