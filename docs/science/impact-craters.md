@@ -722,7 +722,7 @@ more are flooded flat at a date of that window and darkened.
   lunar fit, carries the ratio: at 200 km it gives 4.56 km against
   Baker's 3.60, so a Mercury basin of 200 km is 4.02 km deep against
   Baker's Mercury fit's 3.17, and one of 300 km 4.87 km against 4.44.
-- **No multi-ring basins.** The largest basins, up to the planet's radius,
+- **No multi-ring basins.** The largest basins, up to one to two radii,
   are peak-ring craters scaled up. Orientale's rings of scarps are not drawn:
   their onset does not scale as $1/g$ and no rule scales it from the Moon.
 - **The flux from the orbit is a sketch.** The chronology is the Moon's,
@@ -773,7 +773,18 @@ more are flooded flat at a date of that window and darkened.
   15 % of the old relief kept inside, the rim standing on its ground from
   half a radius, the central peak at 0.3 and the peak ring at 0.18 of the
   depth, the flat floor from 0.25 to 0.6 radii. So is the smallest crater
-  the world draws, 4 cells, below which a rim is a ring of dots. The rays fade with `1/e` in 250 Ma, gone in about 1 Ga,
+  the world draws, 4 cells, below which a rim is a ring of dots. So is
+  the largest: the draw's last octave of diameters is the one that holds
+  the body's radius, so craters stay under a bound between one and two
+  radii (2048 km, 1.18 radii, on the Moon, which cannot draw South
+  Pole–Aitken). The largest basins observed range from 0.15 radius
+  (Valhalla on Callisto) to about 1.9 (Rheasilvia on Vesta), and the one
+  limit found, before a body shatters, is about 1.2 radii for ice and 1.6
+  for rock, on bodies of radius up to 265 km (Leliwa-Kopystynski et al.
+  2008, abstract; Vesta lies above it, unexplained). Their table, and a
+  limit for bodies held by gravity, were searched and not found
+  ([Wiki study 67](https://github.com/cyboooooorg/map-generator/wiki/67-the-largest-crater-a-body-holds),
+  #1146). The rays fade with `1/e` in 250 Ma, gone in about 1 Ga,
   chosen for the time scale of the Moon's young craters, not fitted. The ice
   factor 0.4 is one crater depth ratio, 1.1 km on Ganymede against
   2.8 km from Pike's law on the Moon at 26 km, which Schenk (2002) gives
@@ -1261,6 +1272,13 @@ more are flooded flat at a date of that window and darkened.
     [doi:10.1126/sciadv.1500852](https://doi.org/10.1126/sciadv.1500852)
     (read, through Wiki study 66): Table 1, basins of 200 km or more,
     South Pole–Aitken the largest and oldest at 2400 km.
+55. Leliwa-Kopystynski, J., Burchell, M. J. & Lowen, D. 2008, "Impact
+    cratering and break up of the small bodies of the Solar System",
+    *Icarus* 195, 817–826,
+    [doi:10.1016/j.icarus.2008.02.010](https://doi.org/10.1016/j.icarus.2008.02.010)
+    (abstract read, through Wiki study 67): 21 of the largest craters on
+    13 satellites and 8 asteroids; a crater up to about 1.2 R (icy) or
+    1.6 R (rocky) before the body shatters.
 
 ## See also
 
@@ -1268,6 +1286,8 @@ more are flooded flat at a date of that window and darkened.
   the app's craters and time slider, sections 3, 5 and 6.
 - [66-the-moon-analogue-span (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/66-the-moon-analogue-span):
   what the Moon analogue's crater census measures.
+- [67-the-largest-crater-a-body-holds (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/67-the-largest-crater-a-body-holds):
+  the largest crater against the body's radius.
 - [Do all rocky planets have plate tectonics?](plate-tectonics.md): the
   other way a surface is renewed.
 - [What decides whether a world has an atmosphere?](atmospheres.md): the air
