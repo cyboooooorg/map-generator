@@ -229,10 +229,16 @@ G stars only (`archetype::host_classes`): around an A or B star its
 band, 0.4 to 1 Earth flux, lies beyond the ice line, where a planet
 forms icy (6 of 16 asked were ice worlds). At solar metallicity the band
 stays inside the line through a G star's main sequence; a metal-poor
-star is brighter and still puts it beyond late in life (1 of 16 asked).
-Seeds 1 to 16 then give 15 super-Earths and 1 ice world (engine 47):
-the band is cut at the host's runaway limit since #1066, which an M
-dwarf's limit, 0.925 Earth fluxes at 3,143 K, had let seed 15 pass.
+star is brighter and still put it beyond late in life (seed 8: a
+1.05 M☉ host at [Fe/H] = −0.70 and 5.0 Gyr, 3.74 L☉, put the
+0.44-flux orbit at 2.92 AU against a line of 2.84 AU). The band's low
+end is therefore raised to the flux at the host's ice line,
+$L / a_\text{ice}^2$ (0.462 Earth fluxes there; #1065), and its top cut
+at the host's runaway limit (#1066, which an M dwarf's limit, 0.925
+Earth fluxes at 3,143 K, had let seed 15 pass). Seeds 1 to 16 give 16
+super-Earths (engine 49). The ice line scales with the host's mass, not
+its luminosity (#693); a line read from the luminosity would keep the
+band inside it by construction.
 
 The grid is by core mass, and the draw reads it at the planet's total
 mass: the two differ by the envelope's share, at most 35 % (the 0.35

@@ -160,4 +160,7 @@ use timeline::EngineVersion;
 /// 2017's smallest initial envelope) instead of Lammer et al. 2014's 8.7e-4,
 /// so that it keeps one; an asked `hot-neptune` keeps an M to F host and an
 /// eccentricity of at most 0.3 (#1100, study 63).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(48);
+/// 49: an asked `super-earth` raises its band's low end to the flux at
+/// its host's ice line ([`archetype::Band::Dry`]), so that a bright,
+/// metal-poor host no longer puts it beyond the line, icy (#1065).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(49);

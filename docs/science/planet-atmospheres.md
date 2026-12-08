@@ -420,15 +420,18 @@ band, 0.9 to 1.1 F⊕, inside the Sun's runaway edge, 1.107 F⊕. The
 rewrite draws its host's metallicity and age, and `super-earth` takes any
 M, K or G host, so the host's limit can fall inside the band (0.925 F⊕
 for a 3,143 K M dwarf, 1.040 F⊕ for a 1 M☉ star at 5,236 K): drawn past
-it, the asked planet became a runaway. Both bands are now
-`Band::BelowRunaway` (`system::archetype`): their top is cut at
+it, the asked planet became a runaway. Both bands are now cut at the
+limit, `Band::BelowRunaway` and, for `super-earth`, `Band::Dry`, which
+also raises its low end to the flux at the host's ice line (#1065)
+(`system::archetype`): their top is cut at
 `runaway_flux` of the host's effective temperature, divided by the mean
 flux factor of the archetype's widest eccentricity (0.05), so that the
 orbit's mean flux stays at or under the limit. `planet::water` makes a
 planet a runaway when `Σ S_i / runaway_flux(Teff_i) > 1` over its
 sources; a flux at the limit gives 1, not a runaway, so the rule never
 fires on the draw. The flux is log-uniform in
-`[low, min(high, cap)]`; a band the cap leaves empty spends every try,
+`[low, min(high, cap)]`, and the super-Earth's in
+`[max(low, L / a_ice²), min(high, cap)]`; a band the cap leaves empty spends every try,
 and the request is refused with `NoRoom`. The cap reads the host alone,
 the planet's only source for now, and the 1 M⊕ limit: a light ocean
 world can still boil below it in its own climate (see *Boiling and the

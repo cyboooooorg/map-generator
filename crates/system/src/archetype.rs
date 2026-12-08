@@ -14,6 +14,8 @@
 //!   ([`Band::BelowRunaway`], #1066): legacy chose the ocean world's band
 //!   inside the Sun's limit, 1.107 F⊕, but the rewrite draws the host's
 //!   metallicity and age, and a cooler host's limit falls inside it.
+//!   `super-earth` also raises its band's low end to the host's ice line
+//!   ([`Band::Dry`], #1065), so that it forms dry around a bright host.
 //! - `targets` is filled by mapgen1: the planet's inputs, the
 //!   present-day targets and their tolerances.
 //!
@@ -168,6 +170,14 @@ pub enum Band {
     /// placement must set its eccentricity range: a family-drawn
     /// eccentricity is unbounded, and the cap could not hold.
     BelowRunaway(EarthFlux, EarthFlux),
+    /// A [`Band::BelowRunaway`] band whose low end is also raised to the
+    /// circular flux at the drawn host's ice line (`L / ice_line²`), so
+    /// that the planet forms inside it and stays dry (#1065). The ice line
+    /// scales with the host's mass, the flux with its luminosity: a
+    /// metal-poor host, brighter, put an asked super-Earth beyond the line,
+    /// where it drew an icy bulk. When the floor passes the cap, the try is
+    /// spent, as for [`Band::BelowRunaway`].
+    Dry(EarthFlux, EarthFlux),
     /// A range of orbital periods.
     Period(Day, Day),
 }
@@ -204,6 +214,10 @@ const fn flux(lo: f64, hi: f64) -> Band {
 
 const fn below_runaway(lo: f64, hi: f64) -> Band {
     Band::BelowRunaway(EarthFlux(lo), EarthFlux(hi))
+}
+
+const fn dry(lo: f64, hi: f64) -> Band {
+    Band::Dry(EarthFlux(lo), EarthFlux(hi))
 }
 
 const fn period(lo: f64, hi: f64) -> Band {
@@ -355,7 +369,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
         // Source: legacy-final archetypes/super-earth.toml
         "super-earth",
         ArchetypePlacement {
-            band: below_runaway(0.4, 1.0),
+            band: dry(0.4, 1.0),
             mass: mass(2.5, 6.0),
             eccentricity: Some(Eccentricity::Range(0.0, 0.05)),
             obliquity: None,
@@ -587,8 +601,8 @@ pub fn composition(id: &ArchetypeId) -> Option<&'static ArchetypeComposition> {
 /// super-Earth drew ice worlds around A and B stars (6 of 16, #695). A
 /// metal-poor star is brighter: at [Fe/H] = −1 the band crosses the line
 /// late in the main sequence even for a K host (0.88 M☉: 2.59 AU against
-/// 2.38), and those super-Earths stay icy, as the ice line says (1 of 16
-/// asked on seeds 1 to 16).
+/// 2.38). Its band is therefore [`Band::Dry`], raised to the flux at the
+/// ice line (#1065), which seed 8 of 16 needed.
 ///
 /// Calibration: a hot Neptune keeps M, K, G and F hosts (up to 1.61 M☉),
 /// the classes that hold every observed host. The NASA Exoplanet Archive
