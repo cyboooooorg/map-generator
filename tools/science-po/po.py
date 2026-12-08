@@ -8,9 +8,12 @@ Run from the repository root, after `mise run docs:po` (needs GNU gettext):
     python3 tools/science-po/po.py merge todo.json [more.json ...]
     python3 tools/science-po/po.py check
     python3 tools/science-po/po.py test
+    python3 tools/science-po/po.py svg-pot target/po/svg.pot  # run by docs:po
 
 See tools/science-po/README.md.
 """
+import glob
+import html
 import json
 import os
 import re
@@ -20,6 +23,10 @@ import tempfile
 
 PO = "docs/science/po/fr.po"
 POT = "target/po/messages.pot"  # written by `mise run docs:po`
+IMAGES = "docs/science/images"  # hand-written SVGs; their French variants are <name>.fr.svg
+
+# The translatable text of a hand-written SVG: plain content of these elements.
+SVG_TEXT = re.compile(r"(<(title|desc|text)\b[^>]*>)([^<]*)(</\2>)")
 
 
 def unquote(s):
@@ -78,6 +85,28 @@ def typo(s):
     return "".join(parts)
 
 
+def svg_strings(svg):
+    """The non-empty texts of <title>, <desc> and <text>, unescaped, in order."""
+    return [html.unescape(m.group(3)) for m in SVG_TEXT.finditer(svg) if m.group(3)]
+
+
+def english_svgs(images=IMAGES):
+    return sorted(p for p in glob.glob(os.path.join(images, "*.svg")) if not p.endswith(".fr.svg"))
+
+
+def svg_pot(out, images=IMAGES):
+    """Write a template of the SVGs' strings, referenced as images/<name>.svg."""
+    refs = {}
+    for path in english_svgs(images):
+        for s in svg_strings(open(path).read()):
+            refs.setdefault(s, []).append("images/" + os.path.basename(path))
+    entries = ['msgid ""\nmsgstr "Content-Type: text/plain; charset=UTF-8\\n"\n']
+    for s, files in refs.items():
+        entries.append(f"#: {' '.join(dict.fromkeys(files))}\nmsgid {quote(s)}\nmsgstr \"\"\n")
+    with open(out, "w") as f:
+        f.write("\n".join(entries))
+
+
 def export(article, out):
     # mdBook names README.md index.md in the references.
     text = run("msggrep", "-N", "index.md" if article == "README.md" else article, PO)
@@ -130,6 +159,19 @@ def test():
     po = 'msgid ""\nmsgstr "h"\n\nmsgid "a \\"b\\"\\n"\n"c"\nmsgstr "x"\n\n#, fuzzy\nmsgid "d"\nmsgstr ""\n'
     assert parse(po) == [('a "b"\nc', "x"), ("d", "")]
     assert unquote(quote('a"\\\n\tb')[1:-1]) == 'a"\\\n\tb'
+    sample = (
+        '<svg><title id="t">A &amp; B</title><style>.t{x:1}</style>'
+        '<text class="t" x="1">Sun</text><text x="2"></text><desc>Sun</desc></svg>'
+    )
+    assert svg_strings(sample) == ["A & B", "Sun", "Sun"]
+    with tempfile.TemporaryDirectory() as d:
+        for name in ("a", "b", "b.fr"):
+            with open(os.path.join(d, name + ".svg"), "w") as f:
+                f.write(sample)
+        svg_pot(os.path.join(d, "out.pot"), d)
+        pot = open(os.path.join(d, "out.pot")).read()
+        assert pot.count('msgid "Sun"') == 1 and "#: images/a.svg images/b.svg\n" in pot
+        assert "b.fr.svg" not in pot and ("A & B", "") in parse(pot)
     print("ok")
 
 
@@ -141,6 +183,8 @@ if __name__ == "__main__":
         merge(args)
     elif cmd == "check" and not args:
         check()
+    elif cmd == "svg-pot" and len(args) == 1:
+        svg_pot(*args)
     elif cmd == "test" and not args:
         test()
     else:

@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: The science behind map-generator\n"
-"POT-Creation-Date: 2026-12-08T11:19:38+01:00\n"
+"POT-Creation-Date: 2026-12-08T12:21:48+01:00\n"
 "PO-Revision-Date: 2026-12-08T01:32:59+01:00\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -1535,7 +1535,8 @@ msgstr "O, B"
 
 #: star-types.md atmospheres.md planet-atmospheres.md axial-tilt-climate.md
 #: surface-temperature.md precipitation.md surface-layers.md biomes.md
-#: plant-colours.md
+#: plant-colours.md images/axial-tilt-climate-insolation.svg
+#: images/mountains-and-gravity-heights.svg
 msgid "0"
 msgstr "0"
 
@@ -1543,7 +1544,7 @@ msgstr "0"
 msgid "0 %"
 msgstr "0 %"
 
-#: star-types.md planet-atmospheres.md biomes.md
+#: star-types.md planet-atmospheres.md biomes.md images/ring-extent-giants.svg
 msgid "4"
 msgstr "4"
 
@@ -1551,7 +1552,7 @@ msgstr "4"
 msgid "1 %"
 msgstr "1 %"
 
-#: star-types.md planet-atmospheres.md biomes.md
+#: star-types.md planet-atmospheres.md biomes.md images/ring-extent-giants.svg
 msgid "8"
 msgstr "8"
 
@@ -1959,6 +1960,7 @@ msgid "0.52, 0.66, 1"
 msgstr "0,52 ; 0,66 ; 1"
 
 #: star-types.md habitable-zone.md plant-colours.md ozone.md
+#: images/habitable-zone-stars.svg
 msgid "F5V"
 msgstr "F5V"
 
@@ -1987,6 +1989,7 @@ msgid "0.82, 0.88, 1"
 msgstr "0,82 ; 0,88 ; 1"
 
 #: star-types.md habitable-zone.md plant-colours.md ozone.md
+#: images/habitable-zone-stars.svg
 msgid "G2V"
 msgstr "G2V"
 
@@ -2015,6 +2018,7 @@ msgid "1, 1, 1"
 msgstr "1 ; 1 ; 1"
 
 #: star-types.md habitable-zone.md plant-colours.md ozone.md
+#: images/habitable-zone-stars.svg
 msgid "K5V"
 msgstr "K5V"
 
@@ -2039,6 +2043,7 @@ msgid "1, 0.82, 0.59"
 msgstr "1 ; 0,82 ; 0,59"
 
 #: star-types.md habitable-zone.md plant-colours.md
+#: images/habitable-zone-stars.svg
 msgid "M0V"
 msgstr "M0V"
 
@@ -2066,7 +2071,7 @@ msgstr "51 Ga"
 msgid "1, 0.72, 0.42"
 msgstr "1 ; 0,72 ; 0,42"
 
-#: star-types.md habitable-zone.md
+#: star-types.md habitable-zone.md images/habitable-zone-stars.svg
 msgid "M5V"
 msgstr "M5V"
 
@@ -9013,7 +9018,7 @@ msgstr "1,63"
 msgid "Earth–Mars"
 msgstr "Terre–Mars"
 
-#: planet-spacing.md
+#: planet-spacing.md images/mountains-and-gravity-heights.svg
 msgid "40"
 msgstr "40"
 
@@ -13048,7 +13053,7 @@ msgstr ""
 msgid "Earth, the Sun"
 msgstr ""
 
-#: tidal-locking.md
+#: tidal-locking.md images/habitable-zone-stars.svg
 msgid "1 AU"
 msgstr ""
 
@@ -13072,7 +13077,7 @@ msgstr ""
 msgid "Any rocky planet, a 0.2 M☉ red dwarf"
 msgstr ""
 
-#: tidal-locking.md
+#: tidal-locking.md images/habitable-zone-stars.svg
 msgid "0.1 AU"
 msgstr ""
 
@@ -14756,7 +14761,9 @@ msgstr "Limite de Roche fluide"
 msgid "Densest ring ends at"
 msgstr "L’anneau le plus dense s’arrête à"
 
-#: ring-extent.md atmospheres.md
+#: ring-extent.md atmospheres.md images/gas-giant-bands-clouds.svg
+#: images/how-many-moons-zones.svg images/lagrange-points-jupiter.svg
+#: images/ring-extent-giants.svg
 msgid "Jupiter"
 msgstr "Jupiter"
 
@@ -14768,7 +14775,8 @@ msgstr "2,72 à 3,30 R"
 msgid "none: dust only"
 msgstr "aucun : poussière seulement"
 
-#: ring-extent.md
+#: ring-extent.md images/gas-giant-bands-clouds.svg
+#: images/ring-extent-giants.svg images/ring-moons-saturn.svg
 msgid "Saturn"
 msgstr "Saturne"
 
@@ -14784,7 +14792,7 @@ msgstr "2,15 à 2,62 R"
 msgid "2.27 R (A ring)"
 msgstr "2,27 R (anneau A)"
 
-#: ring-extent.md
+#: ring-extent.md images/ring-extent-giants.svg
 msgid "Uranus"
 msgstr "Uranus"
 
@@ -14796,7 +14804,7 @@ msgstr "1,27"
 msgid "2.01 R (ε ring)"
 msgstr "2,01 R (anneau ε)"
 
-#: ring-extent.md
+#: ring-extent.md images/ring-extent-giants.svg
 msgid "Neptune"
 msgstr "Neptune"
 
@@ -16627,7 +16635,7 @@ msgstr "Rayon moyen"
 msgid "$P_c$"
 msgstr "$P_c$"
 
-#: moon-shapes.md
+#: moon-shapes.md images/how-many-moons-zones.svg images/moon-shapes-sizes.svg
 msgid "Deimos"
 msgstr "Déimos"
 
@@ -16639,7 +16647,7 @@ msgstr "6,2 km"
 msgid "0.01 MPa"
 msgstr "0,01 MPa"
 
-#: moon-shapes.md
+#: moon-shapes.md images/how-many-moons-zones.svg images/moon-shapes-sizes.svg
 msgid "Phobos"
 msgstr "Phobos"
 
@@ -16655,7 +16663,8 @@ msgstr "1,87"
 msgid "0.06 MPa"
 msgstr "0,06 MPa"
 
-#: moon-shapes.md
+#: moon-shapes.md images/moon-shapes-sizes.svg images/ring-extent-giants.svg
+#: images/ring-moons-saturn.svg
 msgid "Mimas"
 msgstr "Mimas"
 
@@ -16671,11 +16680,12 @@ msgstr "1,15"
 msgid "7 MPa"
 msgstr "7 MPa"
 
-#: moon-shapes.md planet-atmospheres.md
+#: moon-shapes.md planet-atmospheres.md images/moon-shapes-sizes.svg
+#: images/ring-extent-giants.svg
 msgid "Enceladus"
 msgstr "Encelade"
 
-#: moon-shapes.md
+#: moon-shapes.md images/moon-shapes-sizes.svg
 msgid "252 km"
 msgstr "252 km"
 
@@ -16687,7 +16697,8 @@ msgstr "1,61"
 msgid "23 MPa"
 msgstr "23 MPa"
 
-#: moon-shapes.md
+#: moon-shapes.md images/moon-shapes-sizes.svg
+#: images/mountains-and-gravity-heights.svg
 msgid "Vesta"
 msgstr "Vesta"
 
@@ -16703,7 +16714,7 @@ msgstr "3,46"
 msgid "114 MPa"
 msgstr "114 MPa"
 
-#: moon-shapes.md
+#: moon-shapes.md images/moon-shapes-sizes.svg
 msgid "Ceres"
 msgstr "Cérès"
 
@@ -17647,7 +17658,7 @@ msgstr ""
 msgid "≲ 150 K"
 msgstr ""
 
-#: gas-giant-bands.md
+#: gas-giant-bands.md images/gas-giant-bands-clouds.svg
 msgid "ammonia ice"
 msgstr ""
 
@@ -17663,7 +17674,7 @@ msgstr ""
 msgid "~250 K"
 msgstr ""
 
-#: gas-giant-bands.md
+#: gas-giant-bands.md images/gas-giant-bands-clouds.svg
 msgid "water ice"
 msgstr ""
 
@@ -18450,7 +18461,8 @@ msgstr ""
 msgid "n/a"
 msgstr ""
 
-#: planet-interiors.md ozone.md
+#: planet-interiors.md ozone.md images/how-many-moons-zones.svg
+#: images/mountains-and-gravity-heights.svg
 msgid "0.1"
 msgstr ""
 
@@ -18659,6 +18671,7 @@ msgid "$1.0 \\times 10^{-4}$"
 msgstr ""
 
 #: planet-interiors.md planet-atmospheres.md nitrogen-phases.md
+#: images/mountains-and-gravity-heights.svg
 msgid "0.5"
 msgstr ""
 
@@ -18672,7 +18685,8 @@ msgstr ""
 
 #: planet-interiors.md atmospheres.md planet-atmospheres.md precipitation.md
 #: surface-layers.md biomes.md plant-colours.md radiative-transfer.md ozone.md
-#: life-gases.md
+#: life-gases.md images/impact-craters-transition.svg
+#: images/mountains-and-gravity-heights.svg images/ring-extent-giants.svg
 msgid "1"
 msgstr "1"
 
@@ -18685,6 +18699,8 @@ msgid "$2.5 \\times 10^{-2}$"
 msgstr ""
 
 #: planet-interiors.md planet-atmospheres.md biomes.md
+#: images/impact-craters-transition.svg
+#: images/mountains-and-gravity-heights.svg images/ring-extent-giants.svg
 msgid "2"
 msgstr "2"
 
@@ -18697,6 +18713,7 @@ msgid "0.11"
 msgstr ""
 
 #: planet-interiors.md planet-atmospheres.md surface-layers.md biomes.md
+#: images/impact-craters-transition.svg images/ring-extent-giants.svg
 msgid "3"
 msgstr "3"
 
@@ -18709,6 +18726,8 @@ msgid "0.33"
 msgstr ""
 
 #: planet-interiors.md planet-atmospheres.md biomes.md
+#: images/impact-craters-transition.svg
+#: images/mountains-and-gravity-heights.svg images/ring-extent-giants.svg
 msgid "5"
 msgstr "5"
 
@@ -23737,7 +23756,8 @@ msgstr ""
 msgid "$\\lambda$ for hydrogen"
 msgstr ""
 
-#: atmospheres.md planet-atmospheres.md
+#: atmospheres.md planet-atmospheres.md images/how-many-moons-zones.svg
+#: images/impact-craters-transition.svg
 msgid "Moon"
 msgstr ""
 
@@ -23750,6 +23770,7 @@ msgid "0.8"
 msgstr ""
 
 #: atmospheres.md planet-atmospheres.md impact-craters.md
+#: images/impact-craters-transition.svg
 msgid "Mercury"
 msgstr ""
 
@@ -23774,6 +23795,9 @@ msgid "2.3 (37.3 for methane)"
 msgstr ""
 
 #: atmospheres.md planet-atmospheres.md impact-craters.md
+#: images/habitable-zone-stars.svg images/how-many-moons-zones.svg
+#: images/impact-craters-transition.svg
+#: images/mountains-and-gravity-heights.svg
 msgid "Mars"
 msgstr ""
 
@@ -23786,7 +23810,9 @@ msgid "6.3–5.0"
 msgstr ""
 
 #: atmospheres.md planet-atmospheres.md surface-layers.md impact-craters.md
-#: plate-tectonics.md
+#: plate-tectonics.md images/habitable-zone-stars.svg
+#: images/how-many-moons-zones.svg images/impact-craters-transition.svg
+#: images/mountains-and-gravity-heights.svg
 msgid "Earth"
 msgstr ""
 
@@ -23799,6 +23825,7 @@ msgid "9.4–5.0"
 msgstr ""
 
 #: atmospheres.md planet-atmospheres.md impact-craters.md
+#: images/habitable-zone-stars.svg images/mountains-and-gravity-heights.svg
 msgid "Venus"
 msgstr ""
 
@@ -24270,7 +24297,7 @@ msgstr ""
 msgid "`earth-like`"
 msgstr ""
 
-#: atmospheres.md
+#: atmospheres.md images/gas-giant-bands-clouds.svg
 msgid "1 bar"
 msgstr ""
 
@@ -25125,7 +25152,8 @@ msgstr ""
 msgid "13"
 msgstr "13"
 
-#: planet-atmospheres.md biomes.md
+#: planet-atmospheres.md biomes.md images/impact-craters-transition.svg
+#: images/mountains-and-gravity-heights.svg
 msgid "20"
 msgstr "20"
 
@@ -25161,7 +25189,8 @@ msgstr ""
 msgid "14.64 %\\*\\*"
 msgstr ""
 
-#: planet-atmospheres.md biomes.md
+#: planet-atmospheres.md biomes.md images/impact-craters-transition.svg
+#: images/mountains-and-gravity-heights.svg
 msgid "10"
 msgstr "10"
 
@@ -25181,7 +25210,8 @@ msgstr ""
 msgid "8.85 %"
 msgstr ""
 
-#: planet-atmospheres.md
+#: planet-atmospheres.md images/impact-craters-transition.svg
+#: images/mountains-and-gravity-heights.svg
 msgid "30"
 msgstr ""
 
@@ -25205,7 +25235,7 @@ msgstr ""
 msgid "16.75 %\\*\\*"
 msgstr ""
 
-#: planet-atmospheres.md
+#: planet-atmospheres.md images/axial-tilt-climate-insolation.svg
 msgid "100"
 msgstr ""
 
@@ -25233,7 +25263,7 @@ msgstr ""
 msgid "23.49 %\\*\\*"
 msgstr ""
 
-#: planet-atmospheres.md
+#: planet-atmospheres.md images/axial-tilt-climate-insolation.svg
 msgid "300"
 msgstr ""
 
@@ -26275,6 +26305,7 @@ msgid "Stagnant lid"
 msgstr ""
 
 #: planet-atmospheres.md nitrogen-phases.md
+#: images/mountains-and-gravity-heights.svg
 msgid "0.2"
 msgstr ""
 
@@ -27460,7 +27491,8 @@ msgid ""
 "exospheres of 1e-12 (O₂) and 7.5e-12 bar (CO₂); Bond albedo about 0.4 and 0.2"
 msgstr ""
 
-#: planet-atmospheres.md plate-tectonics.md
+#: planet-atmospheres.md plate-tectonics.md images/how-many-moons-zones.svg
+#: images/mountains-and-gravity-heights.svg
 msgid "Io"
 msgstr ""
 
@@ -27474,7 +27506,7 @@ msgstr ""
 msgid "heat pipe, SO₂ of about 1e-9 bar, Bond albedo 0.63 under SO₂ frost"
 msgstr ""
 
-#: planet-atmospheres.md
+#: planet-atmospheres.md images/how-many-moons-zones.svg
 msgid "Europa"
 msgstr ""
 
@@ -29541,7 +29573,7 @@ msgstr ""
 msgid "about 0.62 to 0.68"
 msgstr ""
 
-#: planet-atmospheres.md
+#: planet-atmospheres.md images/how-many-moons-zones.svg
 msgid "Ganymede"
 msgstr ""
 
@@ -29557,7 +29589,7 @@ msgstr ""
 msgid "about 0.4"
 msgstr ""
 
-#: planet-atmospheres.md
+#: planet-atmospheres.md images/how-many-moons-zones.svg
 msgid "Callisto"
 msgstr ""
 
@@ -32388,7 +32420,7 @@ msgstr ""
 msgid "`ALBEDO_ITERATIONS`"
 msgstr ""
 
-#: planet-atmospheres.md
+#: planet-atmospheres.md images/axial-tilt-climate-insolation.svg
 msgid "200"
 msgstr ""
 
@@ -33755,7 +33787,7 @@ msgid ""
 "the ocean) and the air is over 1 bar"
 msgstr ""
 
-#: planet-atmospheres.md biomes.md
+#: planet-atmospheres.md biomes.md images/ring-extent-giants.svg
 msgid "6"
 msgstr "6"
 
@@ -33769,7 +33801,7 @@ msgid ""
 "pressure (0.117 bar)"
 msgstr ""
 
-#: planet-atmospheres.md biomes.md
+#: planet-atmospheres.md biomes.md images/ring-extent-giants.svg
 msgid "7"
 msgstr "7"
 
@@ -36317,7 +36349,8 @@ msgstr "Pôle (W/m²)"
 msgid "Pole / equator"
 msgstr "Pôle / équateur"
 
-#: axial-tilt-climate.md
+#: axial-tilt-climate.md images/axial-tilt-climate-insolation.svg
+#: images/tidal-locking-libration.svg
 msgid "0°"
 msgstr "0°"
 
@@ -36337,7 +36370,7 @@ msgstr "416"
 msgid "172"
 msgstr "172"
 
-#: axial-tilt-climate.md
+#: axial-tilt-climate.md images/axial-tilt-climate-insolation.svg
 msgid "45°"
 msgstr "45°"
 
@@ -36357,7 +36390,7 @@ msgstr "0,82"
 msgid "54°"
 msgstr "54°"
 
-#: axial-tilt-climate.md
+#: axial-tilt-climate.md images/axial-tilt-climate-insolation.svg
 msgid "350"
 msgstr "350"
 
@@ -36365,7 +36398,7 @@ msgstr "350"
 msgid "351"
 msgstr "351"
 
-#: axial-tilt-climate.md
+#: axial-tilt-climate.md images/axial-tilt-climate-insolation.svg
 msgid "90°"
 msgstr "90°"
 
@@ -36833,11 +36866,11 @@ msgstr ""
 "La demi-amplitude saisonnière de la terre, avant l’étoile, à la pression de "
 "l’air de la Terre :"
 
-#: axial-tilt-climate.md
+#: axial-tilt-climate.md images/axial-tilt-climate-insolation.svg
 msgid "30°"
 msgstr "30°"
 
-#: axial-tilt-climate.md
+#: axial-tilt-climate.md images/axial-tilt-climate-insolation.svg
 msgid "60°"
 msgstr "60°"
 
@@ -52253,7 +52286,7 @@ msgstr "0,05"
 msgid "0.31"
 msgstr "0,31"
 
-#: plant-colours.md life-gases.md
+#: plant-colours.md life-gases.md images/habitable-zone-stars.svg
 msgid "M3V"
 msgstr "M3V"
 
@@ -53563,7 +53596,7 @@ msgstr ""
 msgid "Departure from RFMIP, settled (K)"
 msgstr ""
 
-#: radiative-transfer.md ozone.md
+#: radiative-transfer.md ozone.md images/how-many-moons-zones.svg
 msgid "0.001"
 msgstr ""
 
@@ -56643,7 +56676,7 @@ msgstr ""
 msgid "From CERES to the column"
 msgstr ""
 
-#: radiative-transfer.md
+#: radiative-transfer.md images/axial-tilt-climate-insolation.svg
 msgid "W/m²"
 msgstr ""
 
@@ -59529,7 +59562,7 @@ msgstr ""
 msgid "4.23e18 (157 DU)"
 msgstr ""
 
-#: ozone.md
+#: ozone.md images/how-many-moons-zones.svg
 msgid "0.01"
 msgstr ""
 
@@ -59630,7 +59663,7 @@ msgstr ""
 msgid "G0V"
 msgstr ""
 
-#: ozone.md life-gases.md
+#: ozone.md life-gases.md images/lagrange-points-jupiter.svg
 msgid "Sun"
 msgstr ""
 
@@ -64743,7 +64776,7 @@ msgstr ""
 msgid "370"
 msgstr ""
 
-#: life-gases.md
+#: life-gases.md images/axial-tilt-climate-insolation.svg
 msgid "450"
 msgstr ""
 
@@ -65646,6 +65679,1833 @@ msgstr ""
 msgid ""
 "[How does a planet's air set its outgoing heat and its albedo?](radiative-"
 "transfer.md): the column the gases will absorb in."
+msgstr ""
+
+#: images/axial-tilt-climate-insolation.svg
+msgid "Sunlight over a year by latitude, for four axial tilts"
+msgstr ""
+
+#: images/axial-tilt-climate-insolation.svg
+msgid ""
+"Annual-mean sunlight at the top of the atmosphere, in watts per square "
+"metre, from the equator to the pole, for a planet at Earth's distance from "
+"the Sun on a circular orbit. With no tilt the equator gets 433 and the pole "
+"nothing. At Earth's tilt of 23.4 degrees the equator gets 416 and the pole "
+"172. At 45 degrees the curve flattens: 373 at the equator, 306 at the pole. "
+"Near 54 degrees the pole and the equator get the same. At 90 degrees the "
+"pole gets 433 and the equator only 276. The global mean, 340, is the same "
+"for every tilt."
+msgstr ""
+
+#: images/axial-tilt-climate-insolation.svg
+msgid "Sunlight over a year, by latitude and axial tilt"
+msgstr ""
+
+#: images/axial-tilt-climate-insolation.svg
+msgid ""
+"Annual mean at the top of the atmosphere, W/m², at Earth's distance on a "
+"circular orbit. The southern hemisphere is the mirror image."
+msgstr ""
+
+#: images/axial-tilt-climate-insolation.svg
+#, fuzzy
+msgid "50"
+msgstr "350"
+
+#: images/axial-tilt-climate-insolation.svg
+#, fuzzy
+msgid "150"
+msgstr "10"
+
+#: images/axial-tilt-climate-insolation.svg
+#, fuzzy
+msgid "250"
+msgstr "20"
+
+#: images/axial-tilt-climate-insolation.svg
+#, fuzzy
+msgid "400"
+msgstr "2 400"
+
+#: images/axial-tilt-climate-insolation.svg
+#, fuzzy
+msgid "15°"
+msgstr "45°"
+
+#: images/axial-tilt-climate-insolation.svg
+#, fuzzy
+msgid "75°"
+msgstr "45°"
+
+#: images/axial-tilt-climate-insolation.svg
+msgid "Latitude (equator to pole)"
+msgstr ""
+
+#: images/axial-tilt-climate-insolation.svg
+#, fuzzy
+msgid "0°: no seasons"
+msgstr "f, pas de saison sèche"
+
+#: images/axial-tilt-climate-insolation.svg
+#, fuzzy
+msgid "pole 0, equator 433"
+msgstr "Pôle / équateur"
+
+#: images/axial-tilt-climate-insolation.svg
+#, fuzzy
+msgid "23.4°: Earth"
+msgstr "23,4° (Terre)"
+
+#: images/axial-tilt-climate-insolation.svg
+#, fuzzy
+msgid "pole 172, equator 416"
+msgstr "Pôle / équateur"
+
+#: images/axial-tilt-climate-insolation.svg
+#, fuzzy
+msgid "pole 306, equator 373"
+msgstr "Pôle / équateur"
+
+#: images/axial-tilt-climate-insolation.svg
+#, fuzzy
+msgid "pole 433, equator 276"
+msgstr "Pôle / équateur"
+
+#: images/axial-tilt-climate-insolation.svg
+#, fuzzy
+msgid "54°: pole = equator"
+msgstr "Pôle / équateur"
+
+#: images/axial-tilt-climate-insolation.svg
+msgid "global mean 340, any tilt"
+msgstr ""
+
+#: images/axial-tilt-climate-insolation.svg
+msgid ""
+"Computed for this article from the daily-mean insolation formula (Sellers "
+"1965, as given by Nadeau & McGehee 2021),"
+msgstr ""
+
+#: images/axial-tilt-climate-insolation.svg
+msgid ""
+"averaged over a circular orbit; solar constant 1361 W/m² (NASA Earth fact "
+"sheet). To scale on both axes."
+msgstr ""
+
+#: images/eccentric-orbits-ellipse.svg
+msgid "An eccentric orbit: periapsis, apoapsis and Kepler's second law"
+msgstr ""
+
+#: images/eccentric-orbits-ellipse.svg
+msgid ""
+"An elliptical orbit of eccentricity 0.4, drawn to scale, with the star at "
+"one focus. The closest point, the periapsis, is at 0.6 times the semi-major "
+"axis; the farthest, the apoapsis, at 1.4 times. Sixteen dots mark the "
+"planet's place at equal steps of time: they crowd together near the "
+"apoapsis, where the planet is slow, and spread out near the periapsis, where "
+"it is fast. Two shaded sectors, one at each end, are swept in the same time "
+"and have the same area. A dashed circle shows a circular orbit of the same "
+"semi-major axis round the same star. At the periapsis the planet gets 5.4 "
+"times the light it gets at the apoapsis."
+msgstr ""
+
+#: images/eccentric-orbits-ellipse.svg
+#, fuzzy
+msgid "An eccentric orbit, e = 0.4"
+msgstr "Une orbite excentrique {#an-eccentric-orbit}"
+
+#: images/eccentric-orbits-ellipse.svg
+msgid ""
+"Drawn to scale. The star sits at one focus of the ellipse, not at its centre."
+msgstr ""
+
+#: images/eccentric-orbits-ellipse.svg
+msgid "centre"
+msgstr ""
+
+#: images/eccentric-orbits-ellipse.svg
+msgid "star"
+msgstr ""
+
+#: images/eccentric-orbits-ellipse.svg
+msgid "periapsis"
+msgstr ""
+
+#: images/eccentric-orbits-ellipse.svg
+msgid "a(1 − e) = 0.6 a from the star"
+msgstr ""
+
+#: images/eccentric-orbits-ellipse.svg
+msgid "apoapsis"
+msgstr ""
+
+#: images/eccentric-orbits-ellipse.svg
+msgid "1.4 a from"
+msgstr ""
+
+#: images/eccentric-orbits-ellipse.svg
+#, fuzzy
+msgid "the star"
+msgstr "celle des étoiles"
+
+#: images/eccentric-orbits-ellipse.svg
+msgid "a, the semi-major axis"
+msgstr ""
+
+#: images/eccentric-orbits-ellipse.svg
+msgid "dashed: a circular orbit of the same a"
+msgstr ""
+
+#: images/eccentric-orbits-ellipse.svg
+msgid "the planet every"
+msgstr ""
+
+#: images/eccentric-orbits-ellipse.svg
+msgid "sixteenth of its year"
+msgstr ""
+
+#: images/eccentric-orbits-ellipse.svg
+msgid "crowded where it is slow,"
+msgstr ""
+
+#: images/eccentric-orbits-ellipse.svg
+msgid "spread where it is fast"
+msgstr ""
+
+#: images/eccentric-orbits-ellipse.svg
+msgid "swept in the same time"
+msgstr ""
+
+#: images/eccentric-orbits-ellipse.svg
+msgid "equal areas: Kepler's"
+msgstr ""
+
+#: images/eccentric-orbits-ellipse.svg
+msgid "second law"
+msgstr ""
+
+#: images/eccentric-orbits-ellipse.svg
+msgid "At periapsis"
+msgstr ""
+
+#: images/eccentric-orbits-ellipse.svg
+msgid "2.3 times closer than at"
+msgstr ""
+
+#: images/eccentric-orbits-ellipse.svg
+msgid "apoapsis: (1.4 / 0.6)² = 5.4"
+msgstr ""
+
+#: images/eccentric-orbits-ellipse.svg
+msgid "times the light, and 2.3"
+msgstr ""
+
+#: images/eccentric-orbits-ellipse.svg
+msgid "times the speed."
+msgstr ""
+
+#: images/eccentric-orbits-ellipse.svg
+msgid "Over the year"
+msgstr ""
+
+#: images/eccentric-orbits-ellipse.svg
+msgid "1 / √(1 − e²) = 1.09 times"
+msgstr ""
+
+#: images/eccentric-orbits-ellipse.svg
+msgid "the light of the dashed orbit."
+msgstr ""
+
+#: images/eccentric-orbits-ellipse.svg
+msgid ""
+"Geometry and Kepler's laws: Murray & Dermott 1999. Positions at equal steps "
+"of time from Kepler's equation, M = E − e sin E."
+msgstr ""
+
+#: images/eccentric-orbits-ellipse.svg
+msgid ""
+"Light over the year: Méndez & Rivera-Valentín 2017, eq. 14. For scale, "
+"Earth's orbit has e = 0.017 and Mars's 0.093."
+msgstr ""
+
+#: images/eccentric-orbits-ellipse.svg
+msgid ""
+"Only the dots are not to scale: a planet would be far smaller than a dot."
+msgstr ""
+
+#: images/gas-giant-bands-circulation.svg
+msgid "Belts, zones and jets on a gas giant"
+msgstr ""
+
+#: images/gas-giant-bands-circulation.svg
+msgid ""
+"Left: a Jupiter-like globe with pale zones and dark belts alternating from "
+"the Equatorial Zone to the polar regions, the Great Red Spot in the southern "
+"hemisphere, and a jet on every band edge, eastward on the poleward edge of "
+"each zone and westward on its equatorward edge. Right: the northern bands "
+"seen edge-on: air rises in the zones, where the clouds stand high and white, "
+"and sinks in the belts, where the clouds are lower and darker. Below 4 to 10 "
+"bar Juno sees the contrast reversed. Schematic: band widths after Jupiter's, "
+"heights not to scale."
+msgstr ""
+
+#: images/gas-giant-bands-circulation.svg
+msgid ""
+"Schematic after Jupiter: the Equatorial Zone ends at ±7°, the other band "
+"edges are illustrative; heights not to scale."
+msgstr ""
+
+#: images/gas-giant-bands-circulation.svg
+#, fuzzy
+msgid "Equatorial Zone"
+msgstr "Équations {#equations}"
+
+#: images/gas-giant-bands-circulation.svg
+msgid "North Equatorial Belt"
+msgstr ""
+
+#: images/gas-giant-bands-circulation.svg
+msgid "South Equatorial Belt"
+msgstr ""
+
+#: images/gas-giant-bands-circulation.svg
+msgid "zone"
+msgstr ""
+
+#: images/gas-giant-bands-circulation.svg
+msgid "belt"
+msgstr ""
+
+#: images/gas-giant-bands-circulation.svg
+msgid "zone, Great Red Spot →"
+msgstr ""
+
+#: images/gas-giant-bands-circulation.svg
+msgid "jets"
+msgstr ""
+
+#: images/gas-giant-bands-circulation.svg
+msgid "east →"
+msgstr ""
+
+#: images/gas-giant-bands-circulation.svg
+msgid "← west"
+msgstr ""
+
+#: images/gas-giant-bands-circulation.svg
+msgid "The northern bands, seen edge-on"
+msgstr ""
+
+#: images/gas-giant-bands-circulation.svg
+#, fuzzy
+msgid "EZ"
+msgstr "E"
+
+#: images/gas-giant-bands-circulation.svg
+msgid "NEB"
+msgstr ""
+
+#: images/gas-giant-bands-circulation.svg
+msgid "NTrZ"
+msgstr ""
+
+#: images/gas-giant-bands-circulation.svg
+msgid "NTB"
+msgstr ""
+
+#: images/gas-giant-bands-circulation.svg
+msgid "NTZ"
+msgstr ""
+
+#: images/gas-giant-bands-circulation.svg
+msgid "deeper clouds"
+msgstr ""
+
+#: images/gas-giant-bands-circulation.svg
+msgid "jet east"
+msgstr ""
+
+#: images/gas-giant-bands-circulation.svg
+msgid "jet west"
+msgstr ""
+
+#: images/gas-giant-bands-circulation.svg
+#, fuzzy
+msgid "equator"
+msgstr "Équateur"
+
+#: images/gas-giant-bands-circulation.svg
+msgid "37° N"
+msgstr ""
+
+#: images/gas-giant-bands-circulation.svg
+msgid "Deeper, at 4 to 10 bar, Juno's microwave radiometer"
+msgstr ""
+
+#: images/gas-giant-bands-circulation.svg
+msgid "sees the belt and zone contrast reversed."
+msgstr ""
+
+#: images/gas-giant-bands-circulation.svg
+msgid "rising air: zones, high white clouds"
+msgstr ""
+
+#: images/gas-giant-bands-circulation.svg
+msgid "sinking air: belts, dry, deeper clouds seen"
+msgstr ""
+
+#: images/gas-giant-bands-circulation.svg
+msgid ""
+"Zones anticyclonic, jets on band edges, rising zones and sinking belts, "
+"Great Red Spot 17° to 27.5° S: Ingersoll et al. 2004."
+msgstr ""
+
+#: images/gas-giant-bands-circulation.svg
+msgid ""
+"Belts dry and downwelling: Atreya & Wong 2005. Reversal at depth: Fletcher "
+"et al. 2021. Colours illustrative."
+msgstr ""
+
+#: images/gas-giant-bands-clouds.svg
+msgid "The cloud decks of Jupiter, Saturn and Neptune"
+msgstr ""
+
+#: images/gas-giant-bands-clouds.svg
+msgid ""
+"The base of each cloud deck, by pressure on a logarithmic scale from 0.1 to "
+"1000 bar. Jupiter: ammonia ice at 0.72 bar, ammonium hydrosulphide near 2 "
+"bar, water ice at 5.7 bar for a solar composition (5 to 8 bar for one to "
+"three times solar). Saturn, colder, has the same decks deeper: ammonium "
+"hydrosulphide near 5 bar, water at 12.6 bar (solar) or 21 bar (five times "
+"solar). Neptune: methane ice near 1 bar, water ice near 40 bar and a water-"
+"ammonia solution cloud near 80 bar for a solar composition, 370 to 500 bar "
+"if enriched 30 to 50 times. Cloud tracking measures winds at 0.5 to 4 bar."
+msgstr ""
+
+#: images/gas-giant-bands-clouds.svg
+msgid "Where the clouds form: the cloud decks of the giants"
+msgstr ""
+
+#: images/gas-giant-bands-clouds.svg
+msgid ""
+"Base of each deck from equilibrium cloud models; pressure on a log scale, to "
+"scale; deeper is down. Colours illustrative."
+msgstr ""
+
+#: images/gas-giant-bands-clouds.svg
+msgid "0.1 bar"
+msgstr ""
+
+#: images/gas-giant-bands-clouds.svg
+msgid "10 bar"
+msgstr ""
+
+#: images/gas-giant-bands-clouds.svg
+#, fuzzy
+msgid "100 bar"
+msgstr "100 K"
+
+#: images/gas-giant-bands-clouds.svg
+#, fuzzy
+msgid "1000 bar"
+msgstr "1000 K"
+
+#: images/gas-giant-bands-clouds.svg
+msgid "Neptune (Uranus alike)"
+msgstr ""
+
+#: images/gas-giant-bands-clouds.svg
+msgid "0.72 bar (0.84 at 3× solar)"
+msgstr ""
+
+#: images/gas-giant-bands-clouds.svg
+msgid "ammonium hydrosulphide"
+msgstr ""
+
+#: images/gas-giant-bands-clouds.svg
+msgid "about 2 bar"
+msgstr ""
+
+#: images/gas-giant-bands-clouds.svg
+msgid "5.7 bar; 5 to 8 at 1–3× solar"
+msgstr ""
+
+#: images/gas-giant-bands-clouds.svg
+msgid "ammonia ice above"
+msgstr ""
+
+#: images/gas-giant-bands-clouds.svg
+msgid "(not given here)"
+msgstr ""
+
+#: images/gas-giant-bands-clouds.svg
+#, fuzzy
+msgid "about 5 bar"
+msgstr "environ 685 nm, rouge"
+
+#: images/gas-giant-bands-clouds.svg
+msgid "12.6 bar (21 at 5× solar)"
+msgstr ""
+
+#: images/gas-giant-bands-clouds.svg
+#, fuzzy
+msgid "methane ice"
+msgstr "banquise"
+
+#: images/gas-giant-bands-clouds.svg
+msgid "about 1 bar"
+msgstr ""
+
+#: images/gas-giant-bands-clouds.svg
+msgid "about 40 bar (solar)"
+msgstr ""
+
+#: images/gas-giant-bands-clouds.svg
+msgid "water–ammonia"
+msgstr ""
+
+#: images/gas-giant-bands-clouds.svg
+msgid "solution: about 80 bar"
+msgstr ""
+
+#: images/gas-giant-bands-clouds.svg
+msgid "solution at 30–50× solar:"
+msgstr ""
+
+#: images/gas-giant-bands-clouds.svg
+msgid "370 to 500 bar"
+msgstr ""
+
+#: images/gas-giant-bands-clouds.svg
+msgid "0.5 to 4 bar: the clouds whose motions give the measured winds"
+msgstr ""
+
+#: images/gas-giant-bands-clouds.svg
+msgid ""
+"Cloud bases: Atreya & Wong 2005 (equilibrium cloud condensation models; "
+"\"solar\" means the Sun's proportions of N, S and O)."
+msgstr ""
+
+#: images/gas-giant-bands-clouds.svg
+msgid ""
+"Range of pressures where cloud tracking measures winds: Showman et al. 2010."
+msgstr ""
+
+#: images/habitable-zone-stars.svg
+#, fuzzy
+msgid ""
+"The habitable zones of six main-sequence stars, from an F5 dwarf to an M5 "
+"dwarf"
+msgstr ""
+"![Les zones habitables de six étoiles de la séquence principale, de F5 à M5, "
+"sur une échelle logarithmique des distances](images/habitable-zone-stars.svg)"
+
+#: images/habitable-zone-stars.svg
+msgid ""
+"Distances from each star in astronomical units, on a logarithmic scale from "
+"0.03 to 4.5 AU. For each star a dark green band shows the conservative "
+"habitable zone, from the runaway greenhouse limit to the maximum greenhouse "
+"limit, and a pale band the optimistic one, from the recent Venus limit to "
+"the early Mars limit. F5V (6550 K): 1.73 to 3.00 AU; G2V (5770 K): 0.96 to "
+"1.70 AU; K5V (4440 K): 0.42 to 0.78 AU; M0V (3850 K): 0.27 to 0.52 AU; M3V "
+"(3430 K): 0.13 to 0.26 AU; M5V (3060 K): 0.06 to 0.11 AU. Venus, Earth and "
+"Mars are marked round the G2V star, the Sun."
+msgstr ""
+
+#: images/habitable-zone-stars.svg
+msgid "Where the habitable zone lies round different stars"
+msgstr ""
+
+#: images/habitable-zone-stars.svg
+msgid ""
+"Distance from the star, logarithmic scale. Each star is drawn in the colour "
+"of its light as the app computes it, the Sun white."
+msgstr ""
+
+#: images/habitable-zone-stars.svg
+#, fuzzy
+msgid "0.03 AU"
+msgstr "0,03 à 0,07 UA"
+
+#: images/habitable-zone-stars.svg
+msgid "0.3 AU"
+msgstr ""
+
+#: images/habitable-zone-stars.svg
+msgid "3 AU"
+msgstr ""
+
+#: images/habitable-zone-stars.svg
+msgid "6550 K, 3.63 L☉"
+msgstr ""
+
+#: images/habitable-zone-stars.svg
+msgid "5770 K, 1.02 L☉"
+msgstr ""
+
+#: images/habitable-zone-stars.svg
+msgid "4440 K, 0.174 L☉"
+msgstr ""
+
+#: images/habitable-zone-stars.svg
+msgid "3850 K, 0.0692 L☉"
+msgstr ""
+
+#: images/habitable-zone-stars.svg
+msgid "3430 K, 0.0162 L☉"
+msgstr ""
+
+#: images/habitable-zone-stars.svg
+msgid "3060 K, 0.00302 L☉"
+msgstr ""
+
+#: images/habitable-zone-stars.svg
+#, fuzzy
+msgid "conservative: runaway greenhouse to maximum greenhouse"
+msgstr ""
+"Le bord extérieur : l’effet de serre maximal {#the-outer-edge-the-maximum-"
+"greenhouse}"
+
+#: images/habitable-zone-stars.svg
+#, fuzzy
+msgid "optimistic: recent Venus to early Mars"
+msgstr ""
+"Les bords optimistes : Vénus récente et Mars primitive {#the-optimistic-"
+"edges-recent-venus-and-early-mars}"
+
+#: images/habitable-zone-stars.svg
+msgid ""
+"Edges: the fits of Kopparapu et al. 2014 for a planet of one Earth mass. "
+"Temperatures and luminosities: Pecaut & Mamajek 2013"
+msgstr ""
+
+#: images/habitable-zone-stars.svg
+msgid ""
+"(Mamajek's table, version 2022.04.16). Planets' distances: NASA fact sheets. "
+"Star colours: black bodies through the CIE 1931 functions."
+msgstr ""
+
+#: images/how-many-moons-zones.svg
+msgid ""
+"Where a planet can keep moons: Earth, Mars and Jupiter in units of their "
+"Hill radius"
+msgstr ""
+
+#: images/how-many-moons-zones.svg
+msgid ""
+"Distances from the planet on a logarithmic axis, in units of each planet's "
+"Hill radius, from a thousandth of it to the Hill radius itself. Moons last "
+"between the Roche limit, close to the planet, and about 0.36 to 0.5 Hill "
+"radii for prograde orbits, or 0.5 to 0.7 for retrograde ones. Earth's Moon "
+"sits at 0.26 Hill radii. Phobos orbits inside Mars's synchronous orbit and "
+"Deimos outside it. Jupiter's four large moons lie within 0.04 Hill radii; "
+"its small irregular moons reach 0.22 Hill radii on prograde orbits (Himalia) "
+"and 0.45 on retrograde ones (Sinope)."
+msgstr ""
+
+#: images/how-many-moons-zones.svg
+msgid "Where a planet can keep moons"
+msgstr ""
+
+#: images/how-many-moons-zones.svg
+msgid ""
+"Distance from the planet in units of its Hill radius, on a logarithmic "
+"scale; each row to its own scale."
+msgstr ""
+
+#: images/how-many-moons-zones.svg
+msgid "prograde limit"
+msgstr ""
+
+#: images/how-many-moons-zones.svg
+msgid "retrograde limit"
+msgstr ""
+
+#: images/how-many-moons-zones.svg
+#, fuzzy
+msgid "rarely stable"
+msgstr "Les tables {#the-tables}"
+
+#: images/how-many-moons-zones.svg images/tidal-locking-libration.svg
+#, fuzzy
+msgid "planet"
+msgstr "Planète"
+
+#: images/how-many-moons-zones.svg
+msgid "Himalia"
+msgstr ""
+
+#: images/how-many-moons-zones.svg
+msgid "Sinope …"
+msgstr ""
+
+#: images/how-many-moons-zones.svg
+#, fuzzy
+msgid "and others,"
+msgstr "Autour d’autres étoiles {#round-other-stars}"
+
+#: images/how-many-moons-zones.svg
+msgid "retrograde"
+msgstr ""
+
+#: images/how-many-moons-zones.svg
+msgid "prograde"
+msgstr ""
+
+#: images/how-many-moons-zones.svg
+msgid "0.26 Hill radii,"
+msgstr ""
+
+#: images/how-many-moons-zones.svg
+msgid "60 Earth radii"
+msgstr ""
+
+#: images/how-many-moons-zones.svg
+#, fuzzy
+msgid "Phobos falls in, Deimos recedes"
+msgstr "Phobos et Déimos {#phobos-and-deimos}"
+
+#: images/how-many-moons-zones.svg
+msgid "the four large moons, within 0.04"
+msgstr ""
+
+#: images/how-many-moons-zones.svg
+msgid "Roche limit (fluid for a loose body, rigid for a solid one)"
+msgstr ""
+
+#: images/how-many-moons-zones.svg
+msgid "synchronous orbit: a moon inside it spirals in"
+msgstr ""
+
+#: images/how-many-moons-zones.svg
+msgid "prograde moon"
+msgstr ""
+
+#: images/how-many-moons-zones.svg
+msgid "retrograde moon"
+msgstr ""
+
+#: images/how-many-moons-zones.svg
+msgid "1: the Hill radius"
+msgstr ""
+
+#: images/how-many-moons-zones.svg
+msgid "Hill radii"
+msgstr ""
+
+#: images/how-many-moons-zones.svg
+msgid ""
+"Hill radii from the semi-major axes and masses of the NASA planetary fact "
+"sheets; moon orbits: JPL mean elements. Stability limits:"
+msgstr ""
+
+#: images/how-many-moons-zones.svg
+msgid ""
+"Barnes & O'Brien 2002 (0.36, 0.5) to Shen & Tremaine 2008 (0.5, 0.7). Roche "
+"limits: Murray & Dermott 1999, densities from NASA and JPL."
+msgstr ""
+
+#: images/impact-craters-transition.svg
+msgid "Simple-to-complex crater transition diameter against surface gravity"
+msgstr ""
+
+#: images/impact-craters-transition.svg
+msgid ""
+"Log-log chart. Horizontal axis: surface gravity from 1 to 12 metres per "
+"second squared. Vertical axis: the crater diameter above which craters are "
+"complex, from 1 to 30 kilometres. Measured ranges: the Moon, 1.62 m/s², 15 "
+"to 20 km; Mercury, 3.70 m/s², about 10 to 14 km; Mars, 3.71 m/s², 6 to 8 km; "
+"Earth, 9.8 m/s², 3 to 5 km. Three lines show the app's rules. Planets take "
+"9.0 Y over rho g with the strength of their crust: dry rock, 12.5 MPa at 2.8 "
+"g/cm³, gives 10.9 km at Mercury's gravity and 4.0 km at Earth's; rock rich "
+"in volatiles, 1.5 times weaker, gives 7.2 km at Mars's. Moons keep the lunar "
+"law, 15 km times 1.62 divided by g. Mercury and Mars have the same gravity "
+"but different transitions."
+msgstr ""
+
+#: images/impact-craters-transition.svg
+msgid "Where craters turn complex: the transition diameter against gravity"
+msgstr ""
+
+#: images/impact-craters-transition.svg
+msgid ""
+"Both axes logarithmic. Blue: measured ranges. Lines: the app's rules, 9.0 "
+"Y / (ρ g) on planets, the lunar law on moons."
+msgstr ""
+
+#: images/impact-craters-transition.svg
+msgid "Surface gravity g (m/s²)"
+msgstr ""
+
+#: images/impact-craters-transition.svg
+msgid "Transition diameter (km)"
+msgstr ""
+
+#: images/impact-craters-transition.svg
+msgid "moons: 15 km × 1.62 / g"
+msgstr ""
+
+#: images/impact-craters-transition.svg
+msgid "dry rock"
+msgstr ""
+
+#: images/impact-craters-transition.svg
+msgid "wet rock"
+msgstr ""
+
+#: images/impact-craters-transition.svg
+msgid "15–20 km"
+msgstr ""
+
+#: images/impact-craters-transition.svg
+msgid "10–14 km"
+msgstr ""
+
+#: images/impact-craters-transition.svg
+msgid "6–8 km"
+msgstr ""
+
+#: images/impact-craters-transition.svg
+msgid "3–5 km"
+msgstr ""
+
+#: images/impact-craters-transition.svg
+msgid "same gravity, 1.5 to 2 times the size:"
+msgstr ""
+
+#: images/impact-craters-transition.svg
+msgid "weaker, volatile-rich rock on Mars?"
+msgstr ""
+
+#: images/impact-craters-transition.svg
+msgid ""
+"Mercury and Mars are drawn a few pixels apart; their gravities differ by 0.3 "
+"%. Ranges, not error bars: estimates differ by method and terrain."
+msgstr ""
+
+#: images/impact-craters-transition.svg
+msgid ""
+"Sources: Pike 1977, Silber et al. 2017 (Moon); Barnouin et al. 2012 "
+"(Mercury, Mars); Melosh & Ivanov 1999 (Earth); NASA fact sheets (g)."
+msgstr ""
+
+#: images/impact-craters-transition.svg
+msgid ""
+"Planets' rule: O'Keefe & Ahrens 1993, with calibrated strengths (dry rock "
+"12.5 MPa, wet rock 1.5 times weaker, at 2.8 g/cm³)."
+msgstr ""
+
+#: images/lagrange-points-jupiter.svg
+#, fuzzy
+msgid "Jupiter's five Lagrange points and its trojan swarms"
+msgstr "Que sont les points de Lagrange et les troyens ?"
+
+#: images/lagrange-points-jupiter.svg
+msgid ""
+"The Sun at the centre and Jupiter's orbit, 5.2 AU in radius, seen in the "
+"frame that turns with Jupiter, distances to scale. L1 and L2 lie on either "
+"side of Jupiter, 0.36 AU from it, at the edge of its Hill sphere; L3 lies on "
+"the orbit on the far side of the Sun. L1, L2 and L3 are unstable. L4 and L5 "
+"lie on the orbit 60 degrees ahead of and behind Jupiter, where Sun, Jupiter "
+"and point make an equilateral triangle; they are stable because Jupiter "
+"holds less than 0.0385 of the mass. Round each, a trojan swarm librates on "
+"tadpole orbits, at most 0.26 AU either side of the orbit; the swarms' length "
+"along the orbit is drawn as a sketch."
+msgstr ""
+
+#: images/lagrange-points-jupiter.svg
+msgid "Jupiter's Lagrange points, in the frame that turns with Jupiter"
+msgstr ""
+
+#: images/lagrange-points-jupiter.svg
+msgid ""
+"Distances to scale (1 AU = 40.4 px). The Sun and Jupiter are drawn far "
+"larger than to scale. Seen from above the Sun's north pole."
+msgstr ""
+
+#: images/lagrange-points-jupiter.svg
+#, fuzzy
+msgid "Jupiter's motion"
+msgstr "Les troyens de Jupiter {#jupiters-trojans}"
+
+#: images/lagrange-points-jupiter.svg
+#, fuzzy
+msgid "L1"
+msgstr "1"
+
+#: images/lagrange-points-jupiter.svg
+#, fuzzy
+msgid "L2"
+msgstr "2"
+
+#: images/lagrange-points-jupiter.svg
+#, fuzzy
+msgid "5.2 AU"
+msgstr "2,82 UA"
+
+#: images/lagrange-points-jupiter.svg
+#, fuzzy
+msgid "L3"
+msgstr "3"
+
+#: images/lagrange-points-jupiter.svg
+#, fuzzy
+msgid "L4"
+msgstr "4"
+
+#: images/lagrange-points-jupiter.svg
+msgid "60° ahead"
+msgstr ""
+
+#: images/lagrange-points-jupiter.svg
+#, fuzzy
+msgid "L5"
+msgstr "5"
+
+#: images/lagrange-points-jupiter.svg
+msgid "60° behind"
+msgstr ""
+
+#: images/lagrange-points-jupiter.svg
+msgid "stable: L4 and L5"
+msgstr ""
+
+#: images/lagrange-points-jupiter.svg
+msgid "while the planet holds less than"
+msgstr ""
+
+#: images/lagrange-points-jupiter.svg
+msgid "0.0385 of the mass (Jupiter: 0.00095)"
+msgstr ""
+
+#: images/lagrange-points-jupiter.svg
+msgid "unstable: L1, L2 and L3"
+msgstr ""
+
+#: images/lagrange-points-jupiter.svg
+msgid "L1 and L2 sit 0.36 AU from Jupiter,"
+msgstr ""
+
+#: images/lagrange-points-jupiter.svg
+msgid "on its Hill sphere (dotted circle)"
+msgstr ""
+
+#: images/lagrange-points-jupiter.svg
+#, fuzzy
+msgid "trojan swarm"
+msgstr "les troyens"
+
+#: images/lagrange-points-jupiter.svg
+msgid "tadpole orbits round L4 or L5, at most"
+msgstr ""
+
+#: images/lagrange-points-jupiter.svg
+msgid "0.26 AU either side of the orbit (to scale);"
+msgstr ""
+
+#: images/lagrange-points-jupiter.svg
+msgid "their length along the orbit is a sketch"
+msgstr ""
+
+#: images/lagrange-points-jupiter.svg
+#, fuzzy
+msgid "equilateral triangles"
+msgstr "métaux neutres"
+
+#: images/lagrange-points-jupiter.svg
+msgid "Sun, Jupiter and L4 (or L5) are"
+msgstr ""
+
+#: images/lagrange-points-jupiter.svg
+msgid "5.2 AU from one another"
+msgstr ""
+
+#: images/lagrange-points-jupiter.svg
+msgid ""
+"L1 and L2 at a (μ/3)^1/3 from Jupiter; L3 at about a; tadpole half-width "
+"√(8μ/3) a (Christou et al. 2025); Jupiter's mass share μ = 9.5 × 10⁻⁴ (NASA)."
+msgstr ""
+
+#: images/lagrange-points-jupiter.svg
+msgid ""
+"L4 and L5 stable for μ under 0.0385: Routh's criterion, from the libration "
+"frequency in Emery et al. 2015."
+msgstr ""
+
+#: images/moon-shapes-sizes.svg
+msgid "Small bodies by mean radius: where icy and rocky bodies turn round"
+msgstr ""
+
+#: images/moon-shapes-sizes.svg
+msgid ""
+"Mean radius on a logarithmic axis from 4 to 700 km. Icy moons: Pan 14 km, "
+"Janus 89 km and Hyperion 135 km are irregular; Mimas, 198 km, is round; "
+"Proteus, 208 km, is irregular; Miranda, 236 km, and Enceladus, 252 km, are "
+"round. The transition for icy bodies lies near 200 km. Rocky bodies: Deimos, "
+"6 km, Phobos, 11 km, and the asteroid Vesta, 261 km, are irregular; Ceres, "
+"470 km, is round. The transition for rocky bodies lies near 300 km. The app "
+"makes icy moons round from 200 km and rocky ones from 300 km, on the "
+"observed transitions."
+msgstr ""
+
+#: images/moon-shapes-sizes.svg
+msgid "Round or potato-shaped: small bodies by mean radius"
+msgstr ""
+
+#: images/moon-shapes-sizes.svg
+msgid ""
+"Logarithmic axis. Each body is a symbol: a disc when round, a lumpy oval "
+"when irregular; symbols are not to scale."
+msgstr ""
+
+#: images/moon-shapes-sizes.svg
+msgid "Icy bodies"
+msgstr ""
+
+#: images/moon-shapes-sizes.svg
+msgid "about 200 km"
+msgstr ""
+
+#: images/moon-shapes-sizes.svg images/ring-moons-saturn.svg
+#, fuzzy
+msgid "Pan"
+msgstr "Planète"
+
+#: images/moon-shapes-sizes.svg images/ring-moons-saturn.svg
+msgid "14 km"
+msgstr ""
+
+#: images/moon-shapes-sizes.svg
+#, fuzzy
+msgid "Janus"
+msgstr "Uranus"
+
+#: images/moon-shapes-sizes.svg
+msgid "89 km"
+msgstr ""
+
+#: images/moon-shapes-sizes.svg
+msgid "Hyperion"
+msgstr ""
+
+#: images/moon-shapes-sizes.svg
+msgid "135 km"
+msgstr ""
+
+#: images/moon-shapes-sizes.svg
+#, fuzzy
+msgid "198 km, round"
+msgstr "198 km"
+
+#: images/moon-shapes-sizes.svg
+msgid "Proteus"
+msgstr ""
+
+#: images/moon-shapes-sizes.svg
+msgid "208 km, not round"
+msgstr ""
+
+#: images/moon-shapes-sizes.svg
+msgid "Miranda"
+msgstr ""
+
+#: images/moon-shapes-sizes.svg
+msgid "236 km"
+msgstr ""
+
+#: images/moon-shapes-sizes.svg
+msgid "Rocky bodies"
+msgstr ""
+
+#: images/moon-shapes-sizes.svg
+msgid "about 300 km"
+msgstr ""
+
+#: images/moon-shapes-sizes.svg
+msgid "6 km"
+msgstr ""
+
+#: images/moon-shapes-sizes.svg
+#, fuzzy
+msgid "11 km"
+msgstr "11,1 km"
+
+#: images/moon-shapes-sizes.svg
+msgid "261 km, not round"
+msgstr ""
+
+#: images/moon-shapes-sizes.svg
+#, fuzzy
+msgid "470 km, round"
+msgstr "470 km"
+
+#: images/moon-shapes-sizes.svg
+msgid "5 km"
+msgstr ""
+
+#: images/moon-shapes-sizes.svg
+#, fuzzy
+msgid "10 km"
+msgstr "470 km"
+
+#: images/moon-shapes-sizes.svg
+#, fuzzy
+msgid "20 km"
+msgstr "470 km"
+
+#: images/moon-shapes-sizes.svg images/mountains-and-gravity-heights.svg
+#, fuzzy
+msgid "50 km"
+msgstr "470 km"
+
+#: images/moon-shapes-sizes.svg
+#, fuzzy
+msgid "100 km"
+msgstr "100 K"
+
+#: images/moon-shapes-sizes.svg
+#, fuzzy
+msgid "200 km"
+msgstr "200 K"
+
+#: images/moon-shapes-sizes.svg
+#, fuzzy
+msgid "500 km"
+msgstr "500 K"
+
+#: images/moon-shapes-sizes.svg
+msgid "mean radius (logarithmic)"
+msgstr ""
+
+#: images/moon-shapes-sizes.svg
+msgid "observed transition (Lineweaver & Norman 2010)"
+msgstr ""
+
+#: images/moon-shapes-sizes.svg
+msgid "the app's threshold (the same lines: ice 200 km, rock 300 km)"
+msgstr ""
+
+#: images/moon-shapes-sizes.svg
+msgid ""
+"Radii: NASA JPL satellite physical parameters; Vesta and Ceres: JPL Small-"
+"Body Database (Park et al. 2025, 2016). Shapes: NASA fact sheets."
+msgstr ""
+
+#: images/mountains-and-gravity-heights.svg
+msgid "The tallest mountains of five bodies against their surface gravity"
+msgstr ""
+
+#: images/mountains-and-gravity-heights.svg
+msgid ""
+"Height of the tallest mountain against surface gravity, gravity on a log "
+"scale. Earth, 9.82 m/s²: Everest, 8.85 km above sea level. Venus, 8.87 m/s²: "
+"Maxwell Montes, about 10 km above the mean radius. Mars, 3.73 m/s²: Olympus "
+"Mons, 21 km above the datum. Io, 1.80 m/s²: Boösaule Montes, 17.5 plus or "
+"minus 3 km. Vesta, 0.25 m/s²: the central mound of Rheasilvia, about 22 km. "
+"A curve of height inversely proportional to gravity, through Everest, passes "
+"close to Venus and Mars, but Io and Vesta stand far below it."
+msgstr ""
+
+#: images/mountains-and-gravity-heights.svg
+msgid "Lower gravity, taller mountains"
+msgstr ""
+
+#: images/mountains-and-gravity-heights.svg
+msgid ""
+"Highest mountain of each body against its surface gravity. Heights to scale "
+"(linear); gravity on a log scale."
+msgstr ""
+
+#: images/mountains-and-gravity-heights.svg
+msgid "surface gravity (m/s², log scale)"
+msgstr ""
+
+#: images/mountains-and-gravity-heights.svg
+msgid "height of the tallest mountain (km)"
+msgstr ""
+
+#: images/mountains-and-gravity-heights.svg
+msgid "height falling as 1/g, through Everest"
+msgstr ""
+
+#: images/mountains-and-gravity-heights.svg
+msgid "at Io's gravity: 48 km"
+msgstr ""
+
+#: images/mountains-and-gravity-heights.svg
+msgid "at Vesta's: 340 km, off the chart"
+msgstr ""
+
+#: images/mountains-and-gravity-heights.svg
+msgid "Everest, 8.85 km"
+msgstr ""
+
+#: images/mountains-and-gravity-heights.svg
+msgid "Maxwell Montes, ~10 km"
+msgstr ""
+
+#: images/mountains-and-gravity-heights.svg
+msgid "Olympus Mons, 21 km"
+msgstr ""
+
+#: images/mountains-and-gravity-heights.svg
+msgid "Boösaule Montes, 17.5 ± 3 km"
+msgstr ""
+
+#: images/mountains-and-gravity-heights.svg
+msgid "Rheasilvia's central mound, ~22 km,"
+msgstr ""
+
+#: images/mountains-and-gravity-heights.svg
+msgid "on a body 262 km in radius"
+msgstr ""
+
+#: images/mountains-and-gravity-heights.svg
+msgid ""
+"Heights over each body's own reference: Everest above sea level (China–Nepal "
+"survey 2020); Maxwell Montes above Venus's mean radius (Pettengill et al. "
+"1991);"
+msgstr ""
+
+#: images/mountains-and-gravity-heights.svg
+msgid ""
+"Olympus Mons above the Martian datum (Plescia 2004); Boösaule Montes (Schenk "
+"et al. 2001); Rheasilvia's mound (Yingst et al. 2012, abstract)."
+msgstr ""
+
+#: images/mountains-and-gravity-heights.svg
+msgid ""
+"Gravity: NASA fact sheets (Io and Vesta from their mass and mean radius). "
+"The curve is an order-of-magnitude scaling, not a fit."
+msgstr ""
+
+#: images/rain-shadows-cross-section.svg
+msgid "How a mountain range makes a rain shadow"
+msgstr ""
+
+#: images/rain-shadows-cross-section.svg
+msgid ""
+"Cross-section of a mountain range 3 kilometres high with the prevailing wind "
+"blowing from the left. An air parcel leaves the sea at 20 degrees Celsius "
+"and 60 percent relative humidity. Forced up the windward slope it cools at "
+"the dry rate, 9.8 degrees per kilometre, and becomes saturated at 1 "
+"kilometre, at 10 degrees: a cloud forms. Above it the parcel cools more "
+"slowly, about 5.4 degrees per kilometre on average, because condensation "
+"releases heat, and rain falls on the windward slope. At the 3 kilometre "
+"crest it is at minus 0.6 degrees and 40 percent of its water vapour has "
+"rained out. It then sinks down the lee slope, warming at the dry rate all "
+"the way, and reaches sea level at 28.7 degrees with 21 percent relative "
+"humidity: the lee side is warm, dry and clear."
+msgstr ""
+
+#: images/rain-shadows-cross-section.svg
+msgid ""
+"An idealised air parcel carried over a range 3 km high. Heights to scale; "
+"distances along the ground are not."
+msgstr ""
+
+#: images/rain-shadows-cross-section.svg
+#, fuzzy
+msgid "0 km"
+msgstr "470 km"
+
+#: images/rain-shadows-cross-section.svg
+#, fuzzy
+msgid "1 km"
+msgstr "261 km"
+
+#: images/rain-shadows-cross-section.svg
+#, fuzzy
+msgid "2 km"
+msgstr "6,2 km"
+
+#: images/rain-shadows-cross-section.svg
+msgid "3 km"
+msgstr ""
+
+#: images/rain-shadows-cross-section.svg images/ring-moons-saturn.svg
+msgid "4 km"
+msgstr ""
+
+#: images/rain-shadows-cross-section.svg
+msgid "Prevailing wind"
+msgstr ""
+
+#: images/rain-shadows-cross-section.svg
+msgid "20 °C, humidity 60 %"
+msgstr ""
+
+#: images/rain-shadows-cross-section.svg
+#, fuzzy
+msgid "leaves the sea"
+msgstr "mer de lave"
+
+#: images/rain-shadows-cross-section.svg
+msgid "1 km: 10 °C, saturated:"
+msgstr ""
+
+#: images/rain-shadows-cross-section.svg
+msgid "a cloud forms"
+msgstr ""
+
+#: images/rain-shadows-cross-section.svg
+msgid "cloud base"
+msgstr ""
+
+#: images/rain-shadows-cross-section.svg
+msgid "−9.8 °C/km (dry)"
+msgstr ""
+
+#: images/rain-shadows-cross-section.svg
+msgid "−5.4 °C/km on average (moist):"
+msgstr ""
+
+#: images/rain-shadows-cross-section.svg
+msgid "condensing vapour releases heat"
+msgstr ""
+
+#: images/rain-shadows-cross-section.svg
+msgid "Crest, 3 km: −0.6 °C"
+msgstr ""
+
+#: images/rain-shadows-cross-section.svg
+msgid "40 % of its water vapour has rained out"
+msgstr ""
+
+#: images/rain-shadows-cross-section.svg
+msgid "+9.8 °C/km all the way down (dry):"
+msgstr ""
+
+#: images/rain-shadows-cross-section.svg
+msgid "warm, dry, clear foehn air"
+msgstr ""
+
+#: images/rain-shadows-cross-section.svg
+msgid "28.7 °C, humidity 21 %"
+msgstr ""
+
+#: images/rain-shadows-cross-section.svg
+msgid "8.7 °C warmer than it started"
+msgstr ""
+
+#: images/rain-shadows-cross-section.svg
+msgid "Windward slope: wet"
+msgstr ""
+
+#: images/rain-shadows-cross-section.svg
+msgid "Lee side: rain shadow"
+msgstr ""
+
+#: images/rain-shadows-cross-section.svg
+msgid ""
+"Parcel computed for this article: dry rate g/cₚ = 9.8 °C/km; moist rate from "
+"the standard saturated-adiabat formula (NWS glossary), every drop"
+msgstr ""
+
+#: images/rain-shadows-cross-section.svg
+msgid ""
+"condensed raining out (real ranges keep part as cloud). Real lee warming has "
+"other causes too (Elvidge & Renfrew 2016)."
+msgstr ""
+
+#: images/ring-extent-giants.svg
+msgid ""
+"How far the rings of the four giants and of Quaoar reach, against their "
+"fluid Roche limits"
+msgstr ""
+
+#: images/ring-extent-giants.svg
+msgid ""
+"Distances from each body's centre, in its equatorial radius, on one linear "
+"axis from 1 to 8 radii. Jupiter: dust rings only, the halo and main ring "
+"from 1.25 to 1.80 radii and the gossamer rings out to Amalthea at 2.54 and "
+"Thebe at 3.11, with a faint extension to 3.92; its fluid Roche limit for ice "
+"lies at 2.72 to 3.30 radii. Saturn: the dense C, B and A rings from 1.24 to "
+"2.27 radii, inside or at the start of its fluid Roche limit at 2.15 to 2.62; "
+"Mimas at 3.08 sets the B ring's outer edge at 1.95 through its 2:1 "
+"resonance, Janus at 2.51 the A ring's at 2.27 through its 7:6; the dusty G "
+"ring and the E ring, 2.99 to 7.96 radii round Enceladus at 3.95; the Phoebe "
+"ring, off the scale, from about 80 to at least 270 radii. Uranus: narrow "
+"dense rings from 1.64 to 2.01 radii, dust rings near 2.6 and round Mab at "
+"3.82; Roche limit 2.72 to 3.30. Neptune: narrow and faint rings from 1.69 to "
+"2.54 radii, Galatea at 2.50; Roche limit 2.96 to 3.60. Quaoar: a ring at 4.6 "
+"and a dense ring at 7.5 of its radii, far outside its Roche limit at 3.3."
+msgstr ""
+
+#: images/ring-extent-giants.svg
+msgid "How far rings reach: the four giants and Quaoar on one scale"
+msgstr ""
+
+#: images/ring-extent-giants.svg
+msgid ""
+"Distance from the centre in the body's equatorial radius, to scale along the "
+"axis; ring thickness and moon sizes are not to scale."
+msgstr ""
+
+#: images/ring-extent-giants.svg
+msgid "1.33 g/cm³"
+msgstr ""
+
+#: images/ring-extent-giants.svg
+msgid "halo, main ring"
+msgstr ""
+
+#: images/ring-extent-giants.svg
+msgid "gossamer rings"
+msgstr ""
+
+#: images/ring-extent-giants.svg
+msgid "Thebe extension"
+msgstr ""
+
+#: images/ring-extent-giants.svg
+msgid "Metis, Adrastea"
+msgstr ""
+
+#: images/ring-extent-giants.svg
+msgid "Amalthea"
+msgstr ""
+
+#: images/ring-extent-giants.svg
+msgid "Thebe"
+msgstr ""
+
+#: images/ring-extent-giants.svg
+msgid "0.69 g/cm³"
+msgstr ""
+
+#: images/ring-extent-giants.svg
+msgid "C, B, A rings"
+msgstr ""
+
+#: images/ring-extent-giants.svg
+msgid "E ring"
+msgstr ""
+
+#: images/ring-extent-giants.svg
+#, fuzzy
+msgid "Mimas 2:1"
+msgstr "Mimas"
+
+#: images/ring-extent-giants.svg
+msgid "Janus 7:6"
+msgstr ""
+
+#: images/ring-extent-giants.svg
+msgid "Phoebe ring: about 80 to at least 270 radii, off the scale →"
+msgstr ""
+
+#: images/ring-extent-giants.svg
+msgid "1.27 g/cm³"
+msgstr ""
+
+#: images/ring-extent-giants.svg
+msgid "narrow rings, ε"
+msgstr ""
+
+#: images/ring-extent-giants.svg
+msgid "ν ring"
+msgstr ""
+
+#: images/ring-extent-giants.svg
+msgid "Mab, μ ring"
+msgstr ""
+
+#: images/ring-extent-giants.svg
+msgid "1.64 g/cm³"
+msgstr ""
+
+#: images/ring-extent-giants.svg
+msgid "Galle"
+msgstr ""
+
+#: images/ring-extent-giants.svg
+msgid "Le Verrier to Arago"
+msgstr ""
+
+#: images/ring-extent-giants.svg
+msgid "Adams"
+msgstr ""
+
+#: images/ring-extent-giants.svg
+msgid "Galatea"
+msgstr ""
+
+#: images/ring-extent-giants.svg
+msgid "Quaoar"
+msgstr ""
+
+#: images/ring-extent-giants.svg
+#, fuzzy
+msgid "dwarf planet"
+msgstr "Les plantes de la Terre"
+
+#: images/ring-extent-giants.svg
+msgid "Roche limit for 0.4 g/cm³"
+msgstr ""
+
+#: images/ring-extent-giants.svg
+msgid "Q2R"
+msgstr ""
+
+#: images/ring-extent-giants.svg
+#, fuzzy
+msgid "Q1R, dense"
+msgstr "BW, désert"
+
+#: images/ring-extent-giants.svg
+msgid "distance from the centre, in equatorial radii"
+msgstr ""
+
+#: images/ring-extent-giants.svg
+#, fuzzy
+msgid "dense ring"
+msgstr "L’anneau le plus dense s’arrête à"
+
+#: images/ring-extent-giants.svg
+msgid "narrow or faint ring"
+msgstr ""
+
+#: images/ring-extent-giants.svg
+msgid "dust ring"
+msgstr ""
+
+#: images/ring-extent-giants.svg
+msgid "ice-grain ring (E)"
+msgstr ""
+
+#: images/ring-extent-giants.svg
+msgid "fluid Roche limit, ice 0.9 to 0.5 g/cm³"
+msgstr ""
+
+#: images/ring-extent-giants.svg
+msgid "moon"
+msgstr ""
+
+#: images/ring-extent-giants.svg
+msgid ""
+"Ring edges, moon distances, radii and densities: NASA ring and satellite "
+"fact sheets. Phoebe ring: Tamayo et al. 2016. Quaoar: Pereira et al. 2023."
+msgstr ""
+
+#: images/ring-extent-giants.svg
+msgid ""
+"Roche limits: 2.44 R (ρ planet / ρ particle)^(1/3) from mean radius and "
+"density, converted to equatorial radii. Resonances: Spitale & Porco 2010; "
+"Hahn et al. 2009."
+msgstr ""
+
+#: images/ring-moons-saturn.svg
+#, fuzzy
+msgid "Saturn's rings, its Roche limits and the small moons at the rings' edge"
+msgstr ""
+"![Anneaux de Saturne, leurs limites de Roche et les petits satellites au "
+"bord des anneaux, distances à l’échelle](images/ring-moons-saturn.svg)"
+
+#: images/ring-moons-saturn.svg
+msgid ""
+"Distances from Saturn to scale, in Saturn radii. The main rings run from "
+"1.24 to 2.27 radii. The rigid Roche limit for solid ice is at 1.11 radii; "
+"the fluid Roche limit for ring ice of 0.9 to 0.5 grams per cubic centimetre "
+"lies between 2.16 and 2.62 radii, so the A ring ends inside it. Pan and "
+"Daphnis sit in gaps of the A ring; Atlas, Prometheus and Pandora just "
+"outside it; Janus and Epimetheus at 2.51 radii; Mimas, much larger, at 3.08 "
+"radii. The moons get larger with distance from the Roche limit."
+msgstr ""
+
+#: images/ring-moons-saturn.svg
+msgid "Saturn's rings and the small moons at their edge"
+msgstr ""
+
+#: images/ring-moons-saturn.svg
+msgid ""
+"Distances from Saturn's centre to scale, in equatorial radii; the moons are "
+"drawn 24 times larger than that scale so they show. Sizes are mean radii."
+msgstr ""
+
+#: images/ring-moons-saturn.svg
+#, fuzzy
+msgid "fluid Roche limit"
+msgstr "Limite de Roche fluide"
+
+#: images/ring-moons-saturn.svg
+#, fuzzy
+msgid "rigid Roche limit"
+msgstr "Limite de Roche fluide"
+
+#: images/ring-moons-saturn.svg
+msgid "C ring"
+msgstr ""
+
+#: images/ring-moons-saturn.svg
+msgid "B ring"
+msgstr ""
+
+#: images/ring-moons-saturn.svg
+#, fuzzy
+msgid "Cassini Division"
+msgstr "Division"
+
+#: images/ring-moons-saturn.svg
+msgid "A ring"
+msgstr ""
+
+#: images/ring-moons-saturn.svg
+msgid "Daphnis"
+msgstr ""
+
+#: images/ring-moons-saturn.svg
+msgid "Atlas"
+msgstr ""
+
+#: images/ring-moons-saturn.svg
+msgid "15 km"
+msgstr ""
+
+#: images/ring-moons-saturn.svg
+msgid "Prometheus"
+msgstr ""
+
+#: images/ring-moons-saturn.svg
+msgid "43 km"
+msgstr ""
+
+#: images/ring-moons-saturn.svg
+msgid "Pandora"
+msgstr ""
+
+#: images/ring-moons-saturn.svg
+#, fuzzy
+msgid "40 km"
+msgstr "470 km"
+
+#: images/ring-moons-saturn.svg
+msgid "Janus, Epimetheus"
+msgstr ""
+
+#: images/ring-moons-saturn.svg
+msgid "90 km, 57 km"
+msgstr ""
+
+#: images/ring-moons-saturn.svg
+msgid "198 km, a round moon"
+msgstr ""
+
+#: images/ring-moons-saturn.svg
+msgid "Roche zone: tides pull loose ring particles apart,"
+msgstr ""
+
+#: images/ring-moons-saturn.svg
+msgid "so the rings stay rings and no moon starts here"
+msgstr ""
+
+#: images/ring-moons-saturn.svg
+msgid "beyond: clumps hold together"
+msgstr ""
+
+#: images/ring-moons-saturn.svg
+msgid "and grow into moons"
+msgstr ""
+
+#: images/ring-moons-saturn.svg
+msgid "moons get larger with distance from the Roche limit"
+msgstr ""
+
+#: images/ring-moons-saturn.svg
+msgid ""
+"Ring edges: NASA Saturnian rings fact sheet. Moon sizes and distances: Porco "
+"et al. 2007, Table 1; Mimas: NASA."
+msgstr ""
+
+#: images/ring-moons-saturn.svg
+msgid ""
+"Roche limits from Saturn's mean density (0.69 g/cm³) and mean radius, in "
+"equatorial radii: rigid for solid ice, fluid for ring ice of 0.9 to 0.5 g/"
+"cm³."
+msgstr ""
+
+#: images/tidal-locking-libration.svg
+msgid "Libration in longitude of a tidally locked moon on an eccentric orbit"
+msgstr ""
+
+#: images/tidal-locking-libration.svg
+msgid ""
+"A moon shown at eight moments one eighth of an orbit apart on an elliptical "
+"orbit of eccentricity 0.25 round its planet, which sits at one focus. The "
+"moon turns at a steady rate, once per orbit, so a marked meridian (an amber "
+"arrow) points where the planet would be on a circular orbit. Its true "
+"direction to the planet (a dashed line) differs from that by the true "
+"anomaly minus the mean anomaly: zero at periapsis and apoapsis, up to about "
+"29 degrees between them, ahead on the way out and behind on the way in. The "
+"moon covers more of its orbit per eighth near periapsis, where it moves "
+"fastest (Kepler's second law)."
+msgstr ""
+
+#: images/tidal-locking-libration.svg
+msgid "A locked moon keeps a steady spin; its planet swings in its sky"
+msgstr ""
+
+#: images/tidal-locking-libration.svg
+msgid ""
+"The moon at eight moments one eighth of an orbit apart. Eccentricity 0.25, "
+"exaggerated so the swing shows."
+msgstr ""
+
+#: images/tidal-locking-libration.svg
+msgid "(at a focus)"
+msgstr ""
+
+#: images/tidal-locking-libration.svg
+msgid "t = 0"
+msgstr ""
+
+#: images/tidal-locking-libration.svg
+msgid "+25°"
+msgstr ""
+
+#: images/tidal-locking-libration.svg
+msgid "t = 1/8"
+msgstr ""
+
+#: images/tidal-locking-libration.svg
+msgid "+28°"
+msgstr ""
+
+#: images/tidal-locking-libration.svg
+msgid "t = 2/8"
+msgstr ""
+
+#: images/tidal-locking-libration.svg
+msgid "+16°"
+msgstr ""
+
+#: images/tidal-locking-libration.svg
+msgid "t = 3/8"
+msgstr ""
+
+#: images/tidal-locking-libration.svg
+msgid "t = 4/8"
+msgstr ""
+
+#: images/tidal-locking-libration.svg
+msgid "−16°"
+msgstr ""
+
+#: images/tidal-locking-libration.svg
+msgid "t = 5/8"
+msgstr ""
+
+#: images/tidal-locking-libration.svg
+msgid "−28°"
+msgstr ""
+
+#: images/tidal-locking-libration.svg
+msgid "t = 6/8"
+msgstr ""
+
+#: images/tidal-locking-libration.svg
+msgid "−25°"
+msgstr ""
+
+#: images/tidal-locking-libration.svg
+msgid "t = 7/8"
+msgstr ""
+
+#: images/tidal-locking-libration.svg
+msgid "periapsis:"
+msgstr ""
+
+#: images/tidal-locking-libration.svg
+msgid "fastest"
+msgstr ""
+
+#: images/tidal-locking-libration.svg
+msgid "apoapsis:"
+msgstr ""
+
+#: images/tidal-locking-libration.svg
+msgid "slowest"
+msgstr ""
+
+#: images/tidal-locking-libration.svg
+#, fuzzy
+msgid "motion"
+msgstr "Position"
+
+#: images/tidal-locking-libration.svg
+msgid "marked meridian:"
+msgstr ""
+
+#: images/tidal-locking-libration.svg
+#, fuzzy
+msgid "the face turned to the planet"
+msgstr "de la ligne des glaces à 4 fois celle-ci"
+
+#: images/tidal-locking-libration.svg
+msgid "on average, turning steadily,"
+msgstr ""
+
+#: images/tidal-locking-libration.svg
+#, fuzzy
+msgid "once per orbit"
+msgstr "Une orbite excentrique {#an-eccentric-orbit}"
+
+#: images/tidal-locking-libration.svg
+#, fuzzy
+msgid "the planet's true direction"
+msgstr "Leur prédiction"
+
+#: images/tidal-locking-libration.svg
+#, fuzzy
+msgid "libration: true minus"
+msgstr "Calibrations {#calibrations}"
+
+#: images/tidal-locking-libration.svg
+msgid "mean anomaly"
+msgstr ""
+
+#: images/tidal-locking-libration.svg
+msgid "+ ahead in the sense of the orbit"
+msgstr ""
+
+#: images/tidal-locking-libration.svg
+msgid "Equal times, unequal arcs: the moon"
+msgstr ""
+
+#: images/tidal-locking-libration.svg
+msgid "runs ahead of its steady spin on the"
+msgstr ""
+
+#: images/tidal-locking-libration.svg
+msgid "way out of periapsis and falls behind"
+msgstr ""
+
+#: images/tidal-locking-libration.svg
+msgid "on the way back (Kepler's second law)."
+msgstr ""
+
+#: images/tidal-locking-libration.svg
+msgid "Amplitude about 2e radians:"
+msgstr ""
+
+#: images/tidal-locking-libration.svg
+msgid "±29° here; the Moon (e = 0.0549):"
+msgstr ""
+
+#: images/tidal-locking-libration.svg
+msgid "±6.3°; Io (e = 0.004): ±0.5°."
+msgstr ""
+
+#: images/tidal-locking-libration.svg
+msgid ""
+"Positions from Kepler's equation at equal steps of mean anomaly; the orbit "
+"is to scale for e = 0.25, the bodies are not."
+msgstr ""
+
+#: images/tidal-locking-libration.svg
+msgid ""
+"Eccentricities: NASA Moon fact sheet (0.0549); JPL mean elements of the "
+"planetary satellites (Io 0.004)."
 msgstr ""
 
 #~ msgid ""
