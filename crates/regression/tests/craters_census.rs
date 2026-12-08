@@ -270,6 +270,12 @@ fn young_craters_are_as_deep_as_pikes() {
 
 /// Source: the Moon's span, 10.78 km above its reference sphere to
 /// 9.12 km below, 19.9 km (LOLA, Smith et al. 2010, *GRL* 37, L18204).
+/// The lowest point lies inside South Pole–Aitken, the Moon's largest
+/// and oldest basin, 2400 km (Neumann et al. 2015, *Sci. Adv.* 1,
+/// e1500852), which the analogue cannot draw (its craters stop under
+/// 2048 km): it reaches most of the span through nested craters, the
+/// complex ones deeper than the Moon's (a planet's 24.8 km transition),
+/// Wiki study 66, #1146, #1147.
 const MOON_SPAN_KM: f64 = 19.9;
 
 /// Source: Mercury's span, 9.85 km (MLA, Zuber et al. 2012, *Science*
@@ -300,11 +306,17 @@ fn moon_age() -> Gyr {
 
 /// Definition: the mass range `mercury-like` draws its planet from,
 /// Earth masses (`system::archetype`): its system may hold heavier
-/// airless planets closer in (seeds 5, 6 and 8).
+/// airless planets closer in (seeds 5, 6 and 8 of the first eight).
 const MERCURY_LIKE_MASS: std::ops::RangeInclusive<f64> = 0.05..=0.06;
 
-/// Definition: the seeds of the span census.
-const SPAN_SEEDS: std::ops::RangeInclusive<u64> = 1..=8;
+/// Definition: the seeds of the span census. One world's span ranges
+/// from 14 to 21 km over the seeds, and a world's seed follows its
+/// planet's place in the system: on 8 seeds, one planet kept further in
+/// (#1103) moved the median by 1.4 km and out of the window. 32 seeds
+/// keep one world from deciding the median (#1117); they put it 13 %
+/// under the Moon, 1.7 points inside the window, and 16 seeds just
+/// outside (−16.5 %): that bias is #1127, explained in Wiki study 66.
+const SPAN_SEEDS: std::ops::RangeInclusive<u64> = 1..=32;
 
 /// The span of `w`'s relief with its craters, km.
 fn span_km(w: &World) -> f64 {
@@ -339,7 +351,7 @@ fn median(mut v: Vec<f64>) -> f64 {
 }
 
 #[test]
-#[ignore = "heavy: sixteen airless worlds at 15 km"]
+#[ignore = "heavy: sixty-four airless worlds at 15 km"]
 fn impact_shaped_worlds_span_between_mercury_and_the_moon() {
     let (mut mercury, mut moon) = (Vec::new(), Vec::new());
     for seed in SPAN_SEEDS {

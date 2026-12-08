@@ -344,17 +344,18 @@ fn the_planet_cap_counts_asked_and_family_slots() {
         refused.unwrap_err(),
         SystemError::TooManyPlanets { count: 650 }
     );
-    // 649 is below the cap: the slots run, and the hot Neptunes run out of
-    // room long before the last one.
+    // 649 is below the cap: the slots run, and the super-Earths run out
+    // of room long before the last one (the stand-in never reads a hot
+    // Neptune, which `kept_class` would refuse for its class).
     parts.2.counts = Counts {
         small: 0,
         giants: 0,
     };
-    let tried = run(1, &parts, &asked(&[("hot-neptune", 649)]), &model);
+    let tried = run(1, &parts, &asked(&[("super-earth", 649)]), &model);
     assert_eq!(
         tried.unwrap_err(),
         SystemError::NoRoom {
-            archetype: id("hot-neptune")
+            archetype: id("super-earth")
         }
     );
 }
@@ -705,7 +706,7 @@ fn a_pair_with_a_giant_keeps_the_two_planet_floor_only() {
 fn designations_follow_distance() {
     let mut checked = 0;
     for seed in 0..40 {
-        let inputs = asking(seed, &[("earth-like", 1), ("hot-neptune", 1)]);
+        let inputs = asking(seed, &[("earth-like", 1), ("super-earth", 1)]);
         let drawn = draw_with(&inputs, &mut Trace::new(), model).unwrap();
         let system = drawn.designation.system;
         let axes: Vec<f64> = drawn
@@ -1021,4 +1022,77 @@ fn the_steps_see_the_right_orbits() {
             "{e} not classified: {classify:?}"
         );
     }
+}
+
+/// The stand-in, except that an asked planet's group reads a hot Neptune
+/// and its full read ends a lava world on its first `stripped` reads, as
+/// an envelope stripped by the escape does (#1111).
+struct Stripped<'a> {
+    stripped: u32,
+    reads: &'a Cell<u32>,
+}
+
+impl Classify for Stripped<'_> {
+    fn group(&self, trial: &Trial, trace: &Trace) -> Result<TrialOutcome, SystemError> {
+        let mut outcome = model(trial, trace)?;
+        if trial.archetype.is_some() {
+            outcome.class = PlanetClass::HotNeptune;
+        }
+        Ok(outcome)
+    }
+
+    fn classify(&self, trial: &Trial, trace: &Trace) -> Result<Classified, SystemError> {
+        let mut outcome = self.group(trial, trace)?;
+        if trial.archetype.is_some() {
+            self.reads.set(self.reads.get() + 1);
+            if self.reads.get() <= self.stripped {
+                outcome.class = PlanetClass::LavaWorld;
+            }
+        }
+        Ok(Classified {
+            outcome,
+            chain: None,
+        })
+    }
+}
+
+#[test]
+fn an_asked_hot_neptune_spends_the_tries_that_end_another_class() {
+    let reads = Cell::new(0);
+    let classify = Stripped {
+        stripped: 3,
+        reads: &reads,
+    };
+    let inputs = asking(1, &[("hot-neptune", 1)]);
+    let (_, placed) = draw_system(&inputs, &mut Trace::new(), classify).unwrap();
+    let planet = placed.iter().find(|p| p.asked.is_some()).unwrap();
+    assert_eq!(planet.outcome.class, PlanetClass::HotNeptune);
+    assert!(reads.get() > 3, "the stripped reads were spent");
+    // An archetype without a kept class keeps the class its planet ends.
+    let reads = Cell::new(0);
+    let classify = Stripped {
+        stripped: 1,
+        reads: &reads,
+    };
+    let inputs = asking(1, &[("super-earth", 1)]);
+    let (_, placed) = draw_system(&inputs, &mut Trace::new(), classify).unwrap();
+    let planet = placed.iter().find(|p| p.asked.is_some()).unwrap();
+    assert_eq!(planet.outcome.class, PlanetClass::LavaWorld);
+    assert_eq!(reads.get(), 1);
+}
+
+#[test]
+fn an_asked_hot_neptune_always_stripped_is_refused_with_no_room() {
+    let classify = Stripped {
+        stripped: u32::MAX,
+        reads: &Cell::new(0),
+    };
+    let inputs = asking(1, &[("hot-neptune", 1)]);
+    let error = draw_system(&inputs, &mut Trace::new(), classify).unwrap_err();
+    assert_eq!(
+        error,
+        SystemError::NoRoom {
+            archetype: id("hot-neptune")
+        }
+    );
 }

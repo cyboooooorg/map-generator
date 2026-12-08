@@ -11,7 +11,8 @@
 //! eccentricity from that group, then checks the star, the Roche floor,
 //! the spacing to every placed planet and a hot Jupiter's clearing; then
 //! it classifies the eccentric trial (#771), spends the try when that
-//! fails or leaves the group, and checks again on that outcome. A drawn
+//! fails, leaves the group or, for an asked archetype that keeps its
+//! class, ends another class (#1111), and checks again on that outcome. A drawn
 //! slot that spends its
 //! [`SLOT_TRIES`] stays empty; an asked one is refused with `NoRoom`. A
 //! compact chain ends at its first proposal beyond 1071 d (Weiss et al.
@@ -428,7 +429,11 @@ impl<C: Classify> Placer<'_, '_, C> {
             Err(error) if asked => return Err(error),
             Err(_) => return Ok(Try::Spent),
         };
-        if !same_group(group.class, outcome.class)
+        let wrong_class = archetype
+            .and_then(|(id, _)| archetype::kept_class(id))
+            .is_some_and(|class| class != outcome.class);
+        if wrong_class
+            || !same_group(group.class, outcome.class)
             || !self.clear_of_the_star(proposed.a, e, &outcome)
             || !self.spaced(&trial, outcome.class, asked, placed)
             || !self.cleared(&trial, &outcome, placed)

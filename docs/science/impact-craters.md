@@ -671,22 +671,33 @@ more are flooded flat at a date of that window and darkened.
   Mercury only: a Moon analogue (a `mercury-like` state at the Moon's
   gravity, radius and flux, its unit the age at which the lunar
   chronology gives the Moon Head et al.'s 5,185 craters of 20 km or
-  more, 3.99 Ga) spans 18.2 km against LOLA's 19.9 km (20.8 km while
-  its basins were scaled with its 24.8 km transition); `mercury-like`
-  13.6 km since its basins are the Moon's at their own diameter times
-  Baker et al.'s share (#1051; 9.95 km with the earlier
-  $(1.62/g)^{0.5}$ on transition-scaled basins, 14.9 km at its planet's
-  whole age before its surface age was drawn, #982), above Mercury's
-  9.85 km (tier-3 oracle `craters_census.rs`, medians of seeds 1–8,
-  whose drawn cores give 2.69 to 3.43 m/s², under Mercury's 3.70; with
-  Mercury's core, #695, 3.64 to 3.82 m/s², 12.7 km). At Mercury's
-  gravity that is 29 % above Mercury's span, about the gap between
+  more, 3.99 Ga) spans 17.3 km against LOLA's 19.9 km, 13 % under it
+  (median of seeds 1–32; seeds 1–8 gave 18.2 km, then 16.8 km once one
+  world's seed changed with its planet's place, #1117, and seeds 1–16
+  16.6 km; 20.8 km while its basins were scaled with its 24.8 km
+  transition). The gap is not one value
+  ([Wiki study 66](https://github.com/cyboooooorg/map-generator/wiki/66-the-moon-analogue-span)):
+  the Moon's lowest point lies in South Pole–Aitken, its largest and
+  oldest basin, 2400 km across (Garrick-Bethell & Zuber 2009; Neumann et
+  al. 2015), which the analogue cannot draw (its craters stop under
+  2048 km, #1146); its extremes come instead from nested craters of 60 to
+  500 km, the complex ones made deeper than the Moon's by a planet's
+  24.8 km transition (#1147). `mercury-like` spans 13.5 km (seeds 1–32,
+  Mercury's core, #695, 3.62 to 3.82 m/s²; 12.7 km on seeds 1–8) since
+  its basins are the Moon's at their own diameter times Baker et al.'s
+  share (#1051; on seeds 1–8 and drawn cores of 2.69 to 3.43 m/s²,
+  13.6 km, 9.95 km with the earlier $(1.62/g)^{0.5}$ on
+  transition-scaled basins, 14.9 km at its planet's whole age before its
+  surface age was drawn, #982), above Mercury's 9.85 km (tier-3 oracle
+  `craters_census.rs`). At Mercury's gravity that is 37 % above
+  Mercury's span (29 % on seeds 1–8), more than the gap between
   Williams & Zuber's lunar basin depths and Baker et al.'s own lunar
   fit (4.56 against 3.60 km at 200 km, +27 %, see below); the model
   also lacks the smooth plains that fill Mercury's craters and basins
   (Barnouin et al. 2012), a departure.
   `mars-like`, which has air and keeps its whole noise, loses through its
-  shallower basins: 17.4 to 14.5 km (same medians, world-coherence-checker),
+  shallower basins: 17.4 to 14.5 km (medians of seeds 1–8,
+  world-coherence-checker),
   further from Mars's 30 km, which its volcanoes and Tharsis would carry
   (#422). An icy crust's basins take no share for gravity, since
   Baker et al.'s ratio measures rock (before #1051, an impact-shaped
@@ -1239,11 +1250,24 @@ more are flooded flat at a date of that window and darkened.
     [doi:10.1038/ngeo2245](https://doi.org/10.1038/ngeo2245)
     (abstract read): plate-like motion and subduction within Europa's
     ice shell, not its silicates.
+53. Garrick-Bethell, I. & Zuber, M. T. 2009, "Elliptical structure of the
+    lunar South Pole-Aitken basin", *Icarus* 204, 399–408,
+    [doi:10.1016/j.icarus.2009.05.032](https://doi.org/10.1016/j.icarus.2009.05.032)
+    (read, through Wiki study 66): its iron and thorium are "well
+    described by ellipses with axes measuring 2400 by 2050 km".
+54. Neumann, G. A., Zuber, M. T., Wieczorek, M. A. et al. 2015, "Lunar
+    impact basins revealed by Gravity Recovery and Interior Laboratory
+    measurements", *Science Advances* 1, e1500852,
+    [doi:10.1126/sciadv.1500852](https://doi.org/10.1126/sciadv.1500852)
+    (read, through Wiki study 66): Table 1, basins of 200 km or more,
+    South Pole–Aitken the largest and oldest at 2400 km.
 
 ## See also
 
 - [08-geology (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/08-geology): the study behind
   the app's craters and time slider, sections 3, 5 and 6.
+- [66-the-moon-analogue-span (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/66-the-moon-analogue-span):
+  what the Moon analogue's crater census measures.
 - [Do all rocky planets have plate tectonics?](plate-tectonics.md): the
   other way a surface is renewed.
 - [What decides whether a world has an atmosphere?](atmospheres.md): the air

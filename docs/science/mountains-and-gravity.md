@@ -511,11 +511,11 @@ More choices and departures of the rewrite:
   all, the drawn craters alone give within about 1 km of it (measured
   with a cap of 9 km against none).
   With Williams & Zuber's basin depths and Baker et al.'s share,
-  `mercury-like` spans 13.6 km (median of seeds 1–8 at 15 km, since
-  #982 draws its surface age; 12.7 km with Mercury's core, #695),
-  between Mercury's 9.85 km (Zuber et al. 2012) and the Moon's 19.9 km
-  (Smith et al. 2010), and a Moon analogue 18.2 km (tier-3 oracle
-  `craters_census.rs`, #1051).
+  `mercury-like` spans 13.5 km (median of seeds 1–32 at 15 km, with
+  Mercury's core, #695), between Mercury's 9.85 km (Zuber et al. 2012)
+  and the Moon's 19.9 km (Smith et al. 2010), and a Moon analogue
+  17.3 km, 13 % under the Moon (tier-3 oracle `craters_census.rs`,
+  #1051, #1117; why it falls short: Wiki study 66, #1146, #1147).
 
 #### W2 hypsometry departures
 

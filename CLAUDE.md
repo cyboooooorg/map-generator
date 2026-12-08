@@ -295,6 +295,14 @@ interface labels and link texts, and render each French figure to check
 that no label overflows, then `merge` and `mise run docs:check`
 (which runs `check`). One pull request per batch of articles, `Refs #1109`.
 
+Render a figure with headless Chromium (Playwright's
+`chrome-headless-shell --headless --screenshot`), then shrink it with
+`sips -Z 800` before reading it: `sips` and `qlmanage` alone misplace SVG
+text. The command is in "Rendering a figure" of
+[`tools/science-po`](tools/science-po/README.md). To fix an entry already
+merged, correct its JSON and rebuild `fr.po` from `main`; never
+`msgattrib --only-file` with a hand-made PO.
+
 ## Context and token economy
 
 Every turn resends the whole conversation, so a long context costs on every

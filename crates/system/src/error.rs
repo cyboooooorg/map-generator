@@ -32,7 +32,8 @@ pub enum SystemError {
     /// A stellar error that carries no present date (`BeforeZams`,
     /// `AfterTams`), kept as is by the `From<StellarError>` conversion.
     Stellar(StellarError),
-    /// An asked archetype does not fit in the system.
+    /// An asked archetype does not fit in the system, or none of its
+    /// tries ended the class it keeps (`archetype::kept_class`).
     NoRoom { archetype: ArchetypeId },
     /// An asked archetype names a host that disagrees with the others.
     IncompatibleHost { archetype: ArchetypeId },
