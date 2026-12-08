@@ -92,11 +92,14 @@ def export(article, out):
 def merge(files):
     """Fill the empty and fuzzy entries of fr.po; other translated entries are kept."""
     entries = ['msgid ""\nmsgstr "Content-Type: text/plain; charset=UTF-8\\n"\n']
+    found = {}  # a key shared by several articles (a table cell) goes in once: msgattrib rejects duplicates
     for path in files:
         with open(path) as f:
             for k, v in json.load(f).items():
                 if v.strip():
-                    entries.append(f"msgid {quote(k)}\nmsgstr {quote(v if v == k else typo(v))}\n")
+                    found.setdefault(k, v)
+    for k, v in found.items():
+        entries.append(f"msgid {quote(k)}\nmsgstr {quote(v if v == k else typo(v))}\n")
     with tempfile.NamedTemporaryFile("w", suffix=".po") as comp:
         comp.write("\n".join(entries))
         comp.flush()

@@ -35,6 +35,8 @@ mise run docs:check
   French typography on the way (`’` for `'`, U+00A0 before `: ; ? !` and
   inside `« »`), outside code, math, link targets, URLs and `{#anchors}`.
   A value equal to its key (a reference, a code block) is left untouched.
+  A key found in several files (a table cell shared by two articles) is
+  merged once, with the value of the first file that has it.
 - `check` lists the translated entries whose typography is still off and
   exits with 1 if there is any. `mise run docs:check` runs it, and so does
   CI.
