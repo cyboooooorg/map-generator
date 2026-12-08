@@ -52,7 +52,7 @@
   <text class="t" x="728" y="326" style="fill:#c79bff">wet rock</text>
   <line class="bar" x1="228.4" y1="137.3" x2="228.4" y2="109.3"/>
   <circle class="dot" cx="228.4" cy="125.1" r="4"/>
-  <text class="t" x="240.4" y="123.1" text-anchor="start">Moon</text>
+  <text class="t" x="240.4" y="123.1" text-anchor="start">Lune</text>
   <text class="s" x="240.4" y="137.1" text-anchor="start">15–20 km</text>
   <line class="bar" x1="427.2" y1="176.6" x2="427.2" y2="143.9"/>
   <circle class="dot" cx="427.2" cy="158.9" r="4"/>
