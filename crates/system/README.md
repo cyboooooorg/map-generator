@@ -80,7 +80,7 @@ water log-uniform 1e-5 to 1e-2 inside the ice line and uniform
 0.1 to 0.67 beyond it or when migrated (chance 0.1, calibrated), radiogenic
 abundance ±0.5 dex. `planet::envelope` draws the hydrogen-helium share by
 mass (none under 0.1 M⊕, Lammer et al. 2014 bounds up to 5 M⊕, capped at
-0.20 under 20 M⊕, then a giant's heavy-element mass around the
+0.20 under 30 M⊕, then a giant's heavy-element mass around the
 Thorngren et al. 2016 fit, inside the cores of the Fortney et al. 2007
 tables).
 
@@ -93,7 +93,7 @@ core (mass `(1 - f) M`) plus the Lopez & Fortney 2014 thickness
 (`science::envelope`), under one gas layer. The envelope draw
 (`planet::envelope`) keeps its bounds and regimes; the laws it reads,
 Lammer et al. 2014's envelopes and Thorngren et al. 2016's heavy-element
-fit, are in `science::envelope` and `science::giants`. A giant (from 20 M⊕)
+fit, are in `science::envelope` and `science::giants`. A giant (from 30 M⊕)
 takes its radius, core radius and internal luminosity from the Fortney tables
 (`science::giants`, no inflation), with a metallic hydrogen layer only
 above 50 M⊕ and a core under 25 % of its mass (`science::hydrogen`). A

@@ -261,7 +261,8 @@ They are stated, not smoothed:
   10^{-4}$ to 0.09, a jump in the draw, not in the radius;
 - at 30 $M_\oplus$ the draw goes from at most 0.20 to a gas giant's
   $1 - M_z/M$, whose fit is $M_z = 13.7\,M_\oplus$ there (an envelope of
-  0.54), cut to the cores the giant tables cover. The edge was 20
+  0.54), cut to the cores the giant tables cover (0 to 25 $M_\oplus$
+  there, so an envelope of 0.17 to 0.86). The edge was 20
   $M_\oplus$ (the user's decision of 2026-11-21), where the tables'
   cores of 0 to 10 $M_\oplus$ forced an envelope of 0.5 to 0.84; it moved
   to 30 $M_\oplus$ with Wiki study 64 (issue #1108, below);
@@ -708,6 +709,10 @@ giant, see "Giants that run away" in
   the tables, continuous at 20 $M_\oplus$. With the tables' own core it
   gives GJ 436 b 4.24 $R_\oplus$ (4.22 measured), Kepler-4 b 4.03 (4.00),
   HAT-P-11 b 4.77 (4.73) and K2-27 b 4.68 (4.48) (Wiki study 64, § 4).
+  Eq. 3 is fitted to their enhanced-opacity models, the tables are solar
+  metallicity: between the tables' 13 and 20 $M_\oplus$ rows (5 to 20 %
+  of gas) the thickness falls as $M^{-0.15}$ on average (−0.37 to
+  +0.01), so −0.21 lies inside what the tables do.
 - **The layer** is one gas layer of mass $f M$, the thickness above the
   core. The tables' 20 mbar is the level that the radius refers to; the
   radiative atmosphere above the convective envelope is not a layer of
@@ -1552,12 +1557,12 @@ Legacy's rules, and why the rewrite departs from them:
   rewrite already reads as the edge of the mini-Neptunes' envelope draw.
   No source gives a share of hydrogen and helium that parts gas giants
   from ice giants: Helled et al. 2020 only say that the ice giants'
-  compositions "are not dominated by" it. The rewrite parts them at
-  20 $M_\oplus$, and its envelope draw gives a 20 $M_\oplus$ giant about
-  46 % of gas at the fit's centre: legacy's 50 % line would have made
-  half of those ice giants. The class reads the body kinds the chain
-  already decides, so no second constant holds either line, and the
-  5 % and 50 % lines are gone.
+  compositions "are not dominated by" it. The rewrite parts them at 30
+  $M_\oplus$ (Wiki study 64), and its envelope draw gives a 30
+  $M_\oplus$ giant about 54 % of gas at the fit's centre: legacy's 50 %
+  line would have made some of those ice giants. The class reads the
+  body kinds the chain already decides, so no second constant holds
+  either line, and the 5 % and 50 % lines are gone.
 - **Which mass the 10 $M_\oplus$ line reads.** The trial's mass, the
   one the envelope draw read to choose its regime: the line splits the
   draw's regimes (Lammer's grid and the mini-Neptunes below, the ice
@@ -1571,7 +1576,7 @@ Legacy's rules, and why the rewrite departs from them:
 - **The hot giants.** Wright et al. 2012 define a hot Jupiter by its
   period under 10 days and a mass over 0.1 $M_J$ (about 32 $M_\oplus$),
   "not ... presumed 'ice giants' with M < 0.1MJup". The rewrite keeps
-  its one 20 $M_\oplus$ line: a 20 to 32 $M_\oplus$ giant within 10 days
+  its one 30 $M_\oplus$ line: a 30 to 32 $M_\oplus$ giant within 10 days
   is a hot Jupiter for the model, a hot Neptune for Wright.
 - **The mini-Neptune.** Legacy also asked for 1.6 $R_\oplus$. Rogers
   2015 is a statement on a population, the Kepler planets within 50 days
@@ -1862,21 +1867,25 @@ pull request add these:
   envelope reads the 1 $M_\oplus$ row (see the calibration above), and an
   envelope under $10^{-4}$ is scaled down linearly. The draw reaches both
   (under 1 $M_\oplus$ for the mass, under 3 for the share).
-- **A mini-Neptune under 20 $M_\oplus$ with more than 20 % gas is
+- **A mini-Neptune under 30 $M_\oplus$ with more than 20 % gas is
   refused**, with a typed error, and `science::envelope` refuses a mass
-  over 20 $M_\oplus$. No mini-Neptune table covers 12 to 28 $M_\oplus$
-  with 20 to 60 % gas (study, Sect. 4): the draw does not go there, and
-  the model does not fill the gap with a fit. A giant the escape brings
-  there is read in the giant tables of Fortney et al. (2007), whose model
-  files hold rows from 10 $M_\oplus$ without a core and 12.92
-  $M_\oplus$ with a 10 $M_\oplus$ core; one outside those rows is
-  refused by them (study 62). A third route, an integrated
-  structure, is issue #621.
+  over 30 $M_\oplus$. From 20 to 30 $M_\oplus$ it reads the tables at 20
+  $M_\oplus$ and scales the thickness by Eq. 3's $M^{-0.21}$, an
+  extrapolation up to 1.5 times the tables' last row, checked against
+  four measured Neptunes only (Wiki study 64, § 4). No mini-Neptune
+  table covers 12 to 28 $M_\oplus$ with 20 to 60 % gas (study, Sect. 4):
+  the draw does not go there, and the model does not fill the gap with a
+  fit. A giant the escape brings there is read in the giant tables of
+  Fortney et al. (2007), whose model files hold rows from 10 $M_\oplus$
+  without a core and 12.92 $M_\oplus$ with a 10 $M_\oplus$ core; one
+  outside those rows is refused by them (study 62). A third route, an
+  integrated structure, is issue #621.
 - **Two radius levels.** A mini-Neptune's radius is at 20 mbar (Lopez &
   Fortney), a giant's at 1 bar (Fortney et al.), about nine scale heights
-  apart. At 20 $M_\oplus$ the radius changes model, the core changes
+  apart. At 30 $M_\oplus$ the radius changes model, the core changes
   (rock and iron against 50/50 ice and rock) and the radius jumps; the
-  draw's envelope jumps there too (see "The envelope draw").
+  draw's envelope jumps there too (see "The envelope draw"). The radius
+  is continuous at the tables' 20 $M_\oplus$.
 - **No hot-Jupiter inflation.** The tables are the uninflated radius (1.1077
   $R_J$ at 0.045 au, 4.5 Gyr, no core). Inflation waits for the
   integrated structure (issue #621; user's decision, 2026-11-21).
@@ -1954,8 +1963,8 @@ pull request add these:
 | Radiogenic spread | 0.15 dex | uniform ±0.5 dex | Nimmo et al. 2020 |
 | Envelope, under 0.5 $M_\oplus$ | none | none under 0.1 $M_\oplus$, then Lammer et al.'s bounds | Lammer et al. 2014 |
 | Envelope, 0.5 to 10 $M_\oplus$ | chance (M − 0.5)/4.5, median 0.02 M/5, 0.5 dex, cap 0.3 | log-uniform between bounds, cap 0.20 | Lammer et al. 2014; Lopez & Fortney 2014 |
-| Envelope, 10 to 30 $M_\oplus$ | uniform 0.05 to 0.3 | uniform 0.09 to 0.20 up to 20 $M_\oplus$ | Helled et al. 2011 |
-| Giants | from 30 $M_\oplus$, core uniform 5 to 20, cap 0.1 M | from 20 $M_\oplus$, heavy-element mass log-uniform around the fit | Thorngren et al. 2016 |
+| Envelope, 10 to 30 $M_\oplus$ | uniform 0.05 to 0.3 | uniform 0.09 to 0.20 | Helled et al. 2011; Lopez & Fortney 2014 |
+| Giants | from 30 $M_\oplus$, core uniform 5 to 20, cap 0.1 M | from 30 $M_\oplus$, heavy-element mass log-uniform around the fit | Thorngren et al. 2016 |
 | Envelope thickness | power-law fit, thinned by the water share | Lopez & Fortney tables | Lopez & Fortney 2014 |
 | Giant radius | law through Neptune, Saturn and Jupiter, inflated when hot | Fortney et al. tables, uninflated | Fortney et al. 2007 |
 | Rocky tidal $k_2/Q$ | 0.015 (Io's) | $6 \times 10^{-3}$ | Henning et al. 2009 |

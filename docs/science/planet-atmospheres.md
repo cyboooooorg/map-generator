@@ -282,6 +282,8 @@ published ceiling off Tang et al.'s grid, no value for their "−"):
   conclusion 5), not the slope. Off both axes at once the two axis
   extensions add, without the bilinear cross term: a corner rule chosen
   at review (2026-11-25), part of this calibration and not a new one.
+  Since ice giants reach 30 M⊕ (#1108, Wiki study 64), their cores of 20
+  to about 27 M⊕ read the extension above 20 M⊕ too.
   With the cross term, which grows with both distances, a 0.3 M⊕ core
   would be given back 3.6 % of envelope at 3 000 F⊕ (and a 0.2 M⊕ core
   1.9 % at 2 300 F⊕), next to a cell (1.5 to 2.4 M⊕, 300 to 1 000 F⊕)

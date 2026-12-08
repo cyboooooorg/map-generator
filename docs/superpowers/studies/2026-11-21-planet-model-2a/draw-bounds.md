@@ -362,7 +362,9 @@ gives a bound:
 1. **Ice giant to gas giant at 20 M⊕**, the lower validity bound of the
    Thorngren et al. 2016 heavy-element fit; the legacy 30 M⊕ has no
    source. The envelope fraction jumps at 20 M⊕ (from at most 0.25 to
-   about 0.46 at the fit's centre), accepted.
+   about 0.46 at the fit's centre), accepted. Superseded on 2026-12-08
+   by Wiki study 64 (#1108): the edge is 30 M⊕, the lower mass of a
+   giant in CLS IV (Rosenthal et al. 2023).
 2. **Gas-giant heavy-element mass log-uniform within two sigma** of the
    Thorngren et al. 2016 fit (a factor 1.82² either side): a
    calibration, since the paper gives a one-sigma scatter and no
