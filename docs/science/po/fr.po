@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: The science behind map-generator\n"
-"POT-Creation-Date: 2026-12-08T18:09:23+01:00\n"
+"POT-Creation-Date: 2026-12-08T18:48:35+01:00\n"
 "PO-Revision-Date: 2026-12-08T01:32:59+01:00\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -1582,9 +1582,10 @@ msgstr "Part des A à M"
 msgid "O, B"
 msgstr "O, B"
 
-#: star-types.md atmospheres.md planet-atmospheres.md axial-tilt-climate.md
-#: surface-temperature.md precipitation.md surface-layers.md biomes.md
-#: plant-colours.md images/axial-tilt-climate-insolation.svg
+#: star-types.md system-architectures.md atmospheres.md planet-atmospheres.md
+#: axial-tilt-climate.md surface-temperature.md precipitation.md
+#: surface-layers.md biomes.md plant-colours.md
+#: images/axial-tilt-climate-insolation.svg
 #: images/mountains-and-gravity-heights.svg
 msgid "0"
 msgstr "0"
@@ -11323,7 +11324,7 @@ msgid ""
 "6), was weighed and dropped: it saved 6 of the 11, since 5 were stripped "
 "under it, and it left no orbit inside 8 days around 15 bright F hosts of the "
 "200 (Wiki study 63, § 7). With the class kept, the 200 seeds all end hot "
-"Neptunes. The other archetypes keep the class their planet reaches."
+"Neptunes."
 msgstr ""
 "Un `hot-neptune` demandé doit aussi finir en Neptune chaud : un essai dont "
 "l’échappement fait passer la planète à une autre classe (monde de lave, "
@@ -11339,8 +11340,110 @@ msgstr ""
 "6 des 11, puisque 5 étaient dépouillées en dessous, et ne laissait aucune "
 "orbite de moins de 8 jours autour de 15 hôtes F brillants des 200 (Wiki, "
 "étude 63, § 7). Avec la classe conservée, les 200 graines finissent toutes "
-"en Neptunes chauds. Les autres archétypes gardent la classe qu’atteint leur "
-"planète."
+"en Neptunes chauds."
+
+#: system-architectures.md
+msgid ""
+"Four more archetypes keep their class the same way (#1134). A census of "
+"seeds 1 to 200 for each archetype, on main at engine 51, found them ending "
+"another class:"
+msgstr ""
+"Quatre autres archétypes gardent leur classe de la même façon (#1134). Un "
+"recensement des graines 1 à 200 de chaque archétype, sur main au moteur 51, "
+"les a trouvés finissant dans une autre classe :"
+
+#: system-architectures.md
+msgid "Archetype"
+msgstr "Archétype"
+
+#: system-architectures.md
+msgid "Ended another class"
+msgstr "Fini dans une autre classe"
+
+#: system-architectures.md
+msgid "Kept classes"
+msgstr "Classes gardées"
+
+#: system-architectures.md
+msgid "`NoRoom` once kept"
+msgstr "`NoRoom` une fois la classe gardée"
+
+#: system-architectures.md planet-atmospheres.md
+msgid "`lava-world`"
+msgstr "`lava-world`"
+
+#: system-architectures.md
+msgid ""
+"48: 47 volcanic worlds (equilibrium under 1550 K, short of the lava's 1673 "
+"K), 1 rocky"
+msgstr ""
+"48 : 47 mondes volcaniques (équilibre sous 1550 K, en deçà des 1673 K de la "
+"lave), 1 rocheuse"
+
+#: system-architectures.md
+msgid "lava world"
+msgstr "monde de lave"
+
+#: system-architectures.md planet-atmospheres.md
+msgid "`ocean-world`"
+msgstr "`ocean-world`"
+
+#: system-architectures.md
+msgid "4: 3 frozen ice worlds, 1 steam world (seed 13)"
+msgstr "4 : 3 mondes de glace gelés, 1 monde de vapeur (graine 13)"
+
+#: system-architectures.md
+msgid "ocean world"
+msgstr "monde océan"
+
+#: system-architectures.md atmospheres.md
+msgid "`venus-like`"
+msgstr "`venus-like`"
+
+#: system-architectures.md
+msgid "1: a mini-Neptune that kept its envelope"
+msgstr "1 : une mini-Neptune qui a gardé son enveloppe"
+
+#: system-architectures.md
+msgid "runaway greenhouse"
+msgstr "emballement de l’effet de serre"
+
+#: system-architectures.md
+msgid "`super-earth`"
+msgstr "`super-earth`"
+
+#: system-architectures.md
+msgid ""
+"60: 28 ocean worlds, 19 rocky (an iron-rich core under 1.25 R⊕), 8 volcanic "
+"worlds, 5 runaway greenhouses"
+msgstr ""
+"60 : 28 mondes océans, 19 rocheuses (un cœur riche en fer sous 1,25 R⊕), 8 "
+"mondes volcaniques, 5 emballements de l’effet de serre"
+
+#: system-architectures.md
+msgid "super-Earth or ocean world"
+msgstr "super-Terre ou monde océan"
+
+#: system-architectures.md
+msgid "1 (seed 26)"
+msgstr "1 (graine 26)"
+
+#: system-architectures.md
+msgid ""
+"A super-Earth is a size: the surface classes come before the radius rule "
+"(see [the surface classes](planet-atmospheres.md#the-chain-and-the-surface-"
+"classes)), so half a percent of water is enough to make one an ocean world. "
+"Kept as a super-Earth alone, 17 of its 200 seeds were refused, 13 of them "
+"ocean worlds; it keeps both. The other nine archetypes ended their own class "
+"on every seed and keep whatever class their planet reaches."
+msgstr ""
+"Une super-Terre est une taille : les classes de surface passent avant la "
+"règle du rayon (voir [les classes de surface](planet-atmospheres.md#the-"
+"chain-and-the-surface-classes)), si bien qu’un demi-pour-cent d’eau suffit à "
+"en faire un monde océan. Gardée comme super-Terre seule, 17 de ses 200 "
+"graines étaient refusées, dont 13 mondes océans ; elle garde les deux. Les "
+"neuf autres archétypes finissaient dans leur propre classe à chaque graine "
+"et gardent la classe qu’atteint leur planète."
 
 #: system-architectures.md
 msgid ""
@@ -30032,10 +30135,6 @@ msgid "dust"
 msgstr "poussière"
 
 #: atmospheres.md
-msgid "`venus-like`"
-msgstr "`venus-like`"
-
-#: atmospheres.md
 msgid "+395 °C"
 msgstr "+395 °C"
 
@@ -45059,10 +45158,6 @@ msgstr ""
 "de l’eau) et une surface à 647 K ou plus (`climate::hides_surface`)"
 
 #: planet-atmospheres.md
-msgid "`lava-world`"
-msgstr "`lava-world`"
-
-#: planet-atmospheres.md
 msgid "surface liquid is lava (at least 1673 K, no water kept)"
 msgstr ""
 "le liquide de surface est de la lave (au moins 1673 K, pas d’eau gardée)"
@@ -45098,10 +45193,6 @@ msgstr ""
 #: planet-atmospheres.md biomes.md images/ring-extent-giants.svg
 msgid "7"
 msgstr "7"
-
-#: planet-atmospheres.md
-msgid "`ocean-world`"
-msgstr "`ocean-world`"
 
 #: planet-atmospheres.md
 msgid ""

@@ -10,7 +10,7 @@ request, the archetype targets, the present date.
 | Module | Owner | Content |
 | --- | --- | --- |
 | `inputs` | shared | `Inputs`, `Request`, `SystemRequest`, `BodyRequest` |
-| `archetype` | mapgen3, mapgen1 | `ArchetypeId`; placement half (draw; `ocean-world` and `super-earth` cut their insolation band at the host's runaway limit, `Band::BelowRunaway`, #1066, and `super-earth` also raises its low end to the flux at the host's ice line, `Band::Dry`, #1065), composition half (`composition(id)`, read by the planet chain: the values an archetype imposes replace the draws as input leaves; `earth-like`, `mars-like`, `mercury-like` and `venus-like` set their core (the last two stay dry), `ocean-world` and `super-earth` no envelope and their migration flag, `earth-like`, `mars-like` and `ocean-world` their volatile factors and the first and last their temperate state, `earth-like` its radiogenic abundance, #695, #985; `mini-neptune` only a floor of 0.01 under its envelope draw, still a drawn leaf, #1100; `host_classes` bounds an asked `super-earth`'s host to M, K and G and an asked `hot-neptune`'s to M, K, G and F (#1100); `kept_class` names the class an asked archetype must end with, `hot-neptune` only, #1111), targets half (planet model) |
+| `archetype` | mapgen3, mapgen1 | `ArchetypeId`; placement half (draw; `ocean-world` and `super-earth` cut their insolation band at the host's runaway limit, `Band::BelowRunaway`, #1066, and `super-earth` also raises its low end to the flux at the host's ice line, `Band::Dry`, #1065), composition half (`composition(id)`, read by the planet chain: the values an archetype imposes replace the draws as input leaves; `earth-like`, `mars-like`, `mercury-like` and `venus-like` set their core (the last two stay dry), `ocean-world` and `super-earth` no envelope and their migration flag, `earth-like`, `mars-like` and `ocean-world` their volatile factors and the first and last their temperate state, `earth-like` its radiogenic abundance, #695, #985; `mini-neptune` only a floor of 0.01 under its envelope draw, still a drawn leaf, #1100; `host_classes` bounds an asked `super-earth`'s host to M, K and G and an asked `hot-neptune`'s to M, K, G and F (#1100); `kept_classes` names the classes an asked archetype must end with: `hot-neptune` (#1111), `lava-world`, `ocean-world`, `super-earth` (a super-Earth or an ocean world) and `venus-like` (a runaway greenhouse, #1134)), targets half (planet model) |
 | `placement` | shared | `Trial`, `Placement`, `TrialOutcome`, `Classified`, `Classify`: the seam (the outcome holds plain values, since the chain runs on a scratch trace; `Classified` adds the kept chain, `Placement::chain` carries it to `planet::model`) |
 | `draw` | mapgen3 | `draw_with(inputs, trace, classify: impl Classify) -> Drawn`: the star, its system number, the family and one `Placement` per planet; a body request is `BodyRequestNotDrawn` |
 | `families` | mapgen3 | `Family`: the five system architectures, untraced engine data carried by `Drawn`; `families::table` holds every count range |
@@ -45,12 +45,12 @@ of running it again (#771).
   spacing to every placed planet and the hot Jupiters' cleared zone; then
   it classifies the eccentric trial (its failure spends the try, an asked
   slot returns it), spends the try when the group changed or, for an
-  asked archetype that keeps its class (`kept_class`), when it ends
-  another class (#1111), and runs the checks again on that outcome. 20 tries per
-  slot: a drawn slot stays empty, an asked one fails with `NoRoom`. A
-  compact try past 1071 d ends the chain: its slot and the later ones
-  stay empty, with no retry. More
-  than 649 planets is `TooManyPlanets`, before any allocation.
+  asked archetype that keeps its classes (`kept_classes`), when it ends
+  another class (#1111, #1134), and runs the checks again on that
+  outcome. 20 tries per slot: a drawn slot stays empty, an asked one
+  fails with `NoRoom`. A compact try past 1071 d ends the chain: its
+  slot and the later ones stay empty, with no retry. More than 649
+  planets is `TooManyPlanets`, before any allocation.
 - **Streams.** The perihelion longitude draws from `orbit/<trial label>`;
   the body seed is `derive(designation.seed_key())`, a frozen text
   (`MGS 12345 b`) that stays put when `Display` changes, the spin

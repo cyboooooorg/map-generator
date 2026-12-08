@@ -271,8 +271,25 @@ desert's lower edge (Owen & Lai 2018). A cap on the flux, at the
 dwarfs; Osborn et al. 2026, Sect. 6), was weighed and dropped: it
 saved 6 of the 11, since 5 were stripped under it, and it left no orbit
 inside 8 days around 15 bright F hosts of the 200 (Wiki study 63, § 7).
-With the class kept, the 200 seeds all end hot Neptunes. The other
-archetypes keep the class their planet reaches.
+With the class kept, the 200 seeds all end hot Neptunes.
+
+Four more archetypes keep their class the same way (#1134). A census of
+seeds 1 to 200 for each archetype, on main at engine 51, found them
+ending another class:
+
+| Archetype | Ended another class | Kept classes | `NoRoom` once kept |
+| --- | --- | --- | --- |
+| `lava-world` | 48: 47 volcanic worlds (equilibrium under 1550 K, short of the lava's 1673 K), 1 rocky | lava world | 0 |
+| `ocean-world` | 4: 3 frozen ice worlds, 1 steam world (seed 13) | ocean world | 0 |
+| `venus-like` | 1: a mini-Neptune that kept its envelope | runaway greenhouse | 0 |
+| `super-earth` | 60: 28 ocean worlds, 19 rocky (an iron-rich core under 1.25 R⊕), 8 volcanic worlds, 5 runaway greenhouses | super-Earth or ocean world | 1 (seed 26) |
+
+A super-Earth is a size: the surface classes come before the radius
+rule (see [the surface classes](planet-atmospheres.md#the-chain-and-the-surface-classes)),
+so half a percent of water is enough to make one an ocean world. Kept
+as a super-Earth alone, 17 of its 200 seeds were refused, 13 of them
+ocean worlds; it keeps both. The other nine archetypes ended their own
+class on every seed and keep whatever class their planet reaches.
 
 Every count range, the 1-in-10 above and the tries per slot live in one
 table, [`families/table.rs`](https://github.com/cyboooooorg/map-generator/blob/main/crates/system/src/families/table.rs).
