@@ -130,7 +130,8 @@ the budgets.
   of `mise run test:heavy` (oracle report, censuses) in its description;
   the oracle is `the_legacy_oracle` (`crates/regression/tests/legacy_oracle.rs`).
 - Tier 3 has no time budget but a generation-time gate: the oracle times
-  each case's system draw and world on the thread's CPU clock
+  each case's system draw and world on the process's CPU clock, one
+  archetype after the other
   (`target/generation-time.csv`), and `mise run test:heavy` runs
   `guardrails generation-time` against the committed
   `crates/regression/data/generation-time.csv`. An archetype whose

@@ -15,10 +15,14 @@ and gates it.
 
 ## Decisions (the user's, 2026-12-07)
 
-- **Metric:** the CPU time of the generating thread per case (archetype,
+- **Metric:** the CPU time of the whole process per case (archetype,
   seed), for the system (`generate_with`) and for the world
-  (`world::build`). Wall time is recorded next to it, because a parallel
-  engine (#1073) would make the two diverge (Tratt 2022).
+  (`world::build`), so the rayon workers of #1073 count. The archetypes
+  run one after the other, so no other case shares the clock; rayon is
+  not capped. Wall time is recorded next to it, because a parallel
+  engine makes the two diverge (Tratt 2022). Changed from the thread's
+  clock on 2026-12-08 (comment on #866), once #1073 made the engine
+  parallel.
 - **Budget:** a relative margin per archetype over a committed reference:
   the CPU time summed over the archetype's cases (system plus world).
   Per case was dropped: under load, the same case differed by up to +66 %
@@ -65,11 +69,12 @@ and gates it.
 
 ### Measure
 
-- A thread CPU clock in `crates/regression/src/oracle/timing.rs`:
-  `clock_gettime(CLOCK_THREAD_CPUTIME_ID)` through `libc` (already in
-  `Cargo.lock`, 0.2.191; `regression` has no external allowlist). The
-  oracle runs one thread per archetype and the legacy binary as a child
-  process, so the calling thread's clock counts only the new engine.
+- A process CPU clock in `crates/regression/src/oracle/timing.rs`:
+  `CLOCK_PROCESS_CPUTIME_ID` through `cpu-time` (the workspace forbids
+  `unsafe`). The oracle runs the archetypes one after the other, nextest
+  runs the test in its own process, and the legacy binary is a child
+  process, which the clock does not count: the clock counts only the
+  case being timed.
 - `new_world` returns its two timings with the sample. A refused case has
   no timing.
 - `report` prints them per archetype (median and max over the seeds), and
@@ -86,7 +91,7 @@ and gates it.
 - The reference is taken by `mise run test:heavy:reference` after a
   `test:heavy` run, in oracle conditions, not by an isolated harness:
   thread CPU time grew 8 to 24 % per archetype under the oracle's
-  concurrency and the machine's load. Possible cause, unverified:
+  concurrency (then one thread per archetype) and the machine's load. Possible cause, unverified:
   efficiency cores and shared caches.
 
 ### Gate

@@ -288,17 +288,9 @@ fn the_legacy_oracle() {
         "{} is not a file: run mise run oracle:legacy",
         bin.display()
     );
-    // One thread per archetype (a legacy world takes seconds); the report
-    // keeps the fixed order.
-    let results: Vec<(Pairs, Times)> = std::thread::scope(|scope| {
-        let handles: Vec<_> = ARCHETYPES
-            .map(|a| {
-                let bin = &bin;
-                scope.spawn(move || run(bin, a))
-            })
-            .into();
-        handles.into_iter().map(|h| h.join().unwrap()).collect()
-    });
+    // One archetype after the other: the process CPU clock of a case
+    // would count the cases running beside it (#866).
+    let results: Vec<(Pairs, Times)> = ARCHETYPES.iter().map(|a| run(&bin, a)).collect();
     println!("delta > 0: the legacy side is larger");
     for (archetype, (pairs, times)) in ARCHETYPES.iter().zip(&results) {
         report(archetype, pairs);
