@@ -49,16 +49,16 @@
   <text class="t" x="728" y="316.5" style="fill:#ff8f66">rock</text>
   <line class="bar" x1="228.4" y1="176.6" x2="228.4" y2="109.3"/>
   <circle class="dot" cx="228.4" cy="122.3" r="4"/>
-  <text class="t" x="240.4" y="123.1" text-anchor="start">Moon</text>
-  <text class="s" x="240.4" y="137.1" text-anchor="start">10–20 km</text>
+  <text class="t" x="240.4" y="175.1" text-anchor="start">Moon</text>
+  <text class="s" x="240.4" y="189.1" text-anchor="start">10–20 km</text>
   <line class="bar" x1="427.2" y1="198.2" x2="427.2" y2="144.0"/>
   <circle class="dot" cx="427.2" cy="172.8" r="4"/>
   <text class="t" x="415.2" y="156.9" text-anchor="end">Mercury</text>
   <text class="s" x="415.2" y="170.9" text-anchor="end">8–14 km</text>
   <line class="bar" x1="435.8" y1="226.2" x2="435.8" y2="198.2"/>
   <circle class="dot" cx="435.8" cy="211.2" r="4"/>
-  <text class="t" x="449.8" y="209.2" text-anchor="start">Mars</text>
-  <text class="s" x="449.8" y="223.2" text-anchor="start">6–8 km</text>
+  <text class="t" x="449.8" y="252.2" text-anchor="start">Mars</text>
+  <text class="s" x="449.8" y="266.2" text-anchor="start">6–8 km</text>
   <line class="bar" x1="670.3" y1="293.4" x2="670.3" y2="243.8"/>
   <circle class="dot" cx="670.3" cy="268.0" r="4"/>
   <text class="t" x="658.3" y="266.0" text-anchor="end">Earth</text>
