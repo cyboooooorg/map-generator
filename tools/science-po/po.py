@@ -8,6 +8,7 @@ Run from the repository root, after `mise run docs:po` (needs GNU gettext):
     python3 tools/science-po/po.py merge todo.json [more.json ...]
     python3 tools/science-po/po.py check
     python3 tools/science-po/po.py test
+    python3 tools/science-po/po.py svg  # write images/*.fr.svg, point fr.po at them
     python3 tools/science-po/po.py svg-pot target/po/svg.pot  # run by docs:po
 
 See tools/science-po/README.md.
@@ -107,6 +108,85 @@ def svg_pot(out, images=IMAGES):
         f.write("\n".join(entries))
 
 
+def translations(po_text=None):
+    """msgid -> msgstr of the translated entries; fuzzy ones are left out."""
+    args = ("msgattrib", "--translated", "--no-fuzzy", "--no-obsolete", "--no-wrap")
+    text = run(*args, inp=po_text) if po_text is not None else run(*args, PO)
+    return dict(parse(text))
+
+
+def fr_svg(svg, tr):
+    """The SVG with each text translated where `tr` has it; and how many were."""
+    count = 0
+
+    def sub(m):
+        nonlocal count
+        key = html.unescape(m.group(3))
+        fr = tr.get(key) if key else None
+        if not fr or fr == key:
+            return m.group(0)
+        count += 1
+        return m.group(1) + html.escape(fr, quote=False) + m.group(4)
+
+    return SVG_TEXT.sub(sub, svg), count
+
+
+def variants(tr, images=IMAGES):
+    """Path of each French variant -> its content, or None where it should not exist."""
+    out = {p: None for p in glob.glob(os.path.join(images, "*.fr.svg"))}
+    for path in english_svgs(images):
+        text, n = fr_svg(open(path).read(), tr)
+        out[path[: -len(".svg")] + ".fr.svg"] = text if n else None
+    return out
+
+
+IMAGE_TARGET = re.compile(r"\]\(((?:images|figures)/[\w-]+?)(\.fr)?\.svg\)")
+
+
+def retarget(msgstr, have):
+    """Point each image at its French variant when it exists, else at the English file."""
+    return IMAGE_TARGET.sub(lambda m: f"]({m.group(1)}{'.fr' if m.group(1) in have else ''}.svg)", msgstr)
+
+
+def have_variants():
+    """images/<name> and figures/<name> of every French variant on disk."""
+    return {
+        f"{d}/{os.path.basename(p)[: -len('.fr.svg')]}"
+        for d in ("images", "figures")
+        for p in glob.glob(f"docs/science/{d}/*.fr.svg")
+    }
+
+
+def wrong_targets(have):
+    """(old, new) image targets to rewrite in fr.po's msgstrs."""
+    pairs = set()
+    for _, v in parse(run("msgattrib", "--translated", "--no-obsolete", "--no-wrap", PO)):
+        for m in IMAGE_TARGET.finditer(v):
+            new = retarget(m.group(0), have)
+            if new != m.group(0):
+                pairs.add((m.group(0), new))
+    return sorted(pairs)
+
+
+def svg():
+    """Write the French variants of the SVGs from fr.po, then point fr.po's images at them."""
+    for path, text in variants(translations()).items():
+        on_disk = open(path).read() if os.path.exists(path) else None
+        if text is None and on_disk is not None:
+            os.remove(path)
+            print(f"removed {path}")
+        elif text is not None and text != on_disk:
+            with open(path, "w") as f:
+                f.write(text)
+            print(f"wrote {path}")
+    pairs = wrong_targets(have_variants())
+    if pairs:  # msgfilter runs sed once per message: only when something changes
+        esc = lambda t: re.sub(r"([][.()*+?^$|{}\\])", r"\\\1", t)  # an ERE literal
+        script = [a for old, new in pairs for a in ("-e", f"s#{esc(old)}#{new}#g")]
+        run("msgfilter", "-i", PO, "-o", PO, "sed", "-E", *script)
+        print(f"{len(pairs)} image targets rewritten in {PO}")
+
+
 def export(article, out):
     # mdBook names README.md index.md in the references.
     text = run("msggrep", "-N", "index.md" if article == "README.md" else article, PO)
@@ -136,6 +216,7 @@ def merge(files):
         run("msgattrib", "--clear-fuzzy", "--empty", "--only-file", comp.name, "-o", PO, PO)
         run("msgmerge", "--quiet", "--no-fuzzy-matching", "-C", comp.name, "-o", PO, PO, POT)
     print(f"{len(entries) - 1} translations merged")
+    svg()
 
 
 def check():
@@ -146,6 +227,16 @@ def check():
             bad += 1
             print(repr(v[:100]))
     print(f"{bad} entries with typography to fix")
+    for path, text in variants(translations()).items():
+        on_disk = open(path).read() if os.path.exists(path) else None
+        if text != on_disk:
+            bad += 1
+            print(f"{path} is {'extra' if text is None else 'missing' if on_disk is None else 'stale'}")
+    for old, new in wrong_targets(have_variants()):
+        bad += 1
+        print(f"fr.po links {old[2:-1]} instead of {new[2:-1]}")
+    if bad:
+        print("figures: run python3 tools/science-po/po.py svg")
     sys.exit(1 if bad else 0)
 
 
@@ -172,6 +263,25 @@ def test():
         pot = open(os.path.join(d, "out.pot")).read()
         assert pot.count('msgid "Sun"') == 1 and "#: images/a.svg images/b.svg\n" in pot
         assert "b.fr.svg" not in pot and ("A & B", "") in parse(pot)
+    out, n = fr_svg(sample, {"Sun": "Soleil", "A & B": "A & B <fr>"})
+    assert n == 3 and 'id="t"' in out and ".t{x:1}" in out
+    assert '<title id="t">A &amp; B &lt;fr&gt;</title>' in out and out.count("Soleil") == 2
+    assert fr_svg(sample, {}) == (sample, 0)
+    assert fr_svg(sample, {"Sun": "Sun"})[1] == 0
+    head = 'msgid ""\nmsgstr "Content-Type: text/plain; charset=UTF-8\\n"\n\n'
+    assert translations(head + 'msgid "a"\nmsgstr "b"\n\n#, fuzzy\nmsgid "c"\nmsgstr "d"\n\nmsgid "e"\nmsgstr ""\n') == {"a": "b"}
+    have = {"images/a", "figures/b"}
+    assert retarget("![x](images/a.svg) ![y](figures/b.svg) [z](c.md) ![w](images/c.svg)", have) == (
+        "![x](images/a.fr.svg) ![y](figures/b.fr.svg) [z](c.md) ![w](images/c.svg)"
+    )
+    assert retarget("![x](images/a.fr.svg)", set()) == "![x](images/a.svg)"
+    with tempfile.TemporaryDirectory() as d:
+        for name, text in (("a", sample), ("b", "<svg><text>Moon</text></svg>"), ("c.fr", "old")):
+            with open(os.path.join(d, name + ".svg"), "w") as f:
+                f.write(text)
+        v = variants({"Sun": "Soleil"}, d)
+        assert v[os.path.join(d, "a.fr.svg")].count("Soleil") == 2
+        assert v[os.path.join(d, "b.fr.svg")] is None and v[os.path.join(d, "c.fr.svg")] is None
     print("ok")
 
 
@@ -183,6 +293,8 @@ if __name__ == "__main__":
         merge(args)
     elif cmd == "check" and not args:
         check()
+    elif cmd == "svg" and not args:
+        svg()
     elif cmd == "svg-pot" and len(args) == 1:
         svg_pot(*args)
     elif cmd == "test" and not args:

@@ -103,7 +103,9 @@ cell, with gettext and
   translated (a fuzzy entry), shows in English: the French book can lag
   behind the English one.
 - Leave equations, code (comments included) and link targets as they are;
-  translate the words around them and the link texts. A link to another
+  translate the words around them and the link texts. One exception: an
+  image whose figure has a French variant (`<name>.fr.svg`) points at it;
+  `tools/science-po` rewrites that target for you. A link to another
   article takes that article's French title; an interface label quoted in
   the text takes the app's French string (`web/src/lib/i18n/fr.ts`).
 - Leave bibliographic references as in English; translate only the words
@@ -118,6 +120,15 @@ cell, with gettext and
   fails on the braces): give one of them other words.
 - The EN / FR link at the top right of every page switches to the same
   page in the other language.
+- The text drawn in a figure is translated too. For a hand-written SVG of
+  `images/`, its `<title>`, `<desc>` and `<text>` are entries of
+  `po/fr.po` like paragraphs (referenced `images/<name>.svg`), and
+  `tools/science-po` writes `images/<name>.fr.svg` from them: never edit
+  a `.fr.svg` by hand. A string with no French yet, or a fuzzy one, stays
+  in English in the variant. The figures of `figures/` are drawn in both
+  languages by `tools/figures`. Same rules as the text: French names of
+  bodies, decimal comma, `ua`, `Ga`; a source line keeps its references
+  as in English.
 
 ## Writing an article
 
@@ -192,6 +203,9 @@ Add a diagram whenever a picture explains faster than a paragraph.
   - Give it a `<title>` and a `<desc>` that say what it shows, and alt text
     in the Markdown image.
   - Put the sources of its numbers in a footer line inside the image.
+  - Put text only in `<title>`, `<desc>` and plain `<text>` elements (no
+    `<tspan>`): that is what the French variant translates. Leave room
+    for labels about a third longer in French.
 - Check the rendering before committing (open the SVG in a browser).
 
 ### Sources

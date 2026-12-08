@@ -157,6 +157,7 @@ MDBOOK_OUTPUT='{"xgettext": {"pot-file": "messages.pot", "granularity": 0}}' \
 python3 tools/science-po/po.py svg-pot target/po/svg.pot
 msgcat -o target/po/messages.pot target/po/messages.pot target/po/svg.pot
 msgmerge -q --update --backup=none docs/science/po/fr.po target/po/messages.pot
+python3 tools/science-po/po.py svg
 '''
 
 [tasks."docs:figures"]

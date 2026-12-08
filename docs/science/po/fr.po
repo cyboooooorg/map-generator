@@ -13847,7 +13847,7 @@ msgid ""
 "distances to scale](images/ring-moons-saturn.svg)"
 msgstr ""
 "![Anneaux de Saturne, leurs limites de Roche et les petits satellites au "
-"bord des anneaux, distances à l’échelle](images/ring-moons-saturn.svg)"
+"bord des anneaux, distances à l’échelle](images/ring-moons-saturn.fr.svg)"
 
 #: ring-moons.md
 msgid "The Roche limit: where rings end and moons begin"
@@ -14683,7 +14683,7 @@ msgstr ""
 "![Les anneaux de Jupiter, Saturne, Uranus, Neptune et Quaoar sur un même axe "
 "en rayons planétaires, chacun avec sa limite de Roche fluide ; les anneaux "
 "denses s’arrêtent en deçà, les anneaux de poussière suivent leurs lunes, "
-"l’anneau de Quaoar se trouve bien au-delà](images/ring-extent-giants.svg)"
+"l’anneau de Quaoar se trouve bien au-delà](images/ring-extent-giants.fr.svg)"
 
 #: ring-extent.md
 msgid "Dense rings end near the fluid Roche limit"
@@ -16546,7 +16546,7 @@ msgstr ""
 "![Corps glacés et rocheux du Système solaire selon leur rayon moyen sur un "
 "axe logarithmique : ceux en dessous d’environ 200 km (glace) ou 300 km "
 "(roche) sont irréguliers, ceux au-dessus sont ronds, Mimas étant rond à 198 "
-"km et Protée irrégulier à 208 km](images/moon-shapes-sizes.svg)"
+"km et Protée irrégulier à 208 km](images/moon-shapes-sizes.fr.svg)"
 
 #: moon-shapes.md
 msgid "Round means in hydrostatic equilibrium"
@@ -67200,7 +67200,7 @@ msgstr ""
 msgid "Saturn's rings, its Roche limits and the small moons at the rings' edge"
 msgstr ""
 "![Anneaux de Saturne, leurs limites de Roche et les petits satellites au "
-"bord des anneaux, distances à l’échelle](images/ring-moons-saturn.svg)"
+"bord des anneaux, distances à l’échelle](images/ring-moons-saturn.fr.svg)"
 
 #: images/ring-moons-saturn.svg
 msgid ""
