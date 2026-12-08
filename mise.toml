@@ -146,7 +146,7 @@ fi
 '''
 
 [tasks."docs:po"]
-description = "Extract the science book's English text and merge it into docs/science/po/fr.po (needs gettext)"
+description = "Extract the science book's English text, figures' included, merge it into docs/science/po/fr.po and write the French figure variants (needs gettext)"
 depends = ["docs:i18n-tools"]
 run = '''
 set -eu

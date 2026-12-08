@@ -30,9 +30,10 @@ Each figure is drawn twice: `<name>.svg` for the English book and
 French pages at it, through `tools/science-po`). Its labels are written in
 both languages next to each other in the code, with `lang.pick("…", "…")`,
 and its tick labels go through `lang.tick`, which writes `0,1` and
-`10 000` (U+202F from five digits) in French. `--check` compares both
-files. The French follows the book's rules: decimal comma, `Ga`, `ua`,
-French names of bodies.
+`10 000` (U+202F from five digits) in French; an axis that keeps
+plotters' own rounding passes its text through `lang.number` instead.
+`--check` compares both files. The French follows the book's rules:
+decimal comma, `Ga`, `ua`, French names of bodies.
 
 ## Error codes
 

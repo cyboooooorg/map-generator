@@ -148,12 +148,13 @@ def retarget(msgstr, have):
     return IMAGE_TARGET.sub(lambda m: f"]({m.group(1)}{'.fr' if m.group(1) in have else ''}.svg)", msgstr)
 
 
-def have_variants():
-    """images/<name> and figures/<name> of every French variant on disk."""
-    return {
-        f"{d}/{os.path.basename(p)[: -len('.fr.svg')]}"
-        for d in ("images", "figures")
-        for p in glob.glob(f"docs/science/{d}/*.fr.svg")
+def have_variants(expected=None):
+    """images/<name> and figures/<name> of every French variant: on disk, or for
+    images/ the ones `expected` (from `variants`) says should exist."""
+    stem = lambda p: os.path.basename(p)[: -len(".fr.svg")]
+    images = glob.glob(f"{IMAGES}/*.fr.svg") if expected is None else [p for p, t in expected.items() if t]
+    return {f"images/{stem(p)}" for p in images} | {
+        f"figures/{stem(p)}" for p in glob.glob("docs/science/figures/*.fr.svg")
     }
 
 
@@ -227,16 +228,17 @@ def check():
             bad += 1
             print(repr(v[:100]))
     print(f"{bad} entries with typography to fix")
-    for path, text in variants(translations()).items():
+    expected = variants(translations())
+    for path, text in expected.items():
         on_disk = open(path).read() if os.path.exists(path) else None
         if text != on_disk:
             bad += 1
             print(f"{path} is {'extra' if text is None else 'missing' if on_disk is None else 'stale'}")
-    for old, new in wrong_targets(have_variants()):
+    for old, new in wrong_targets(have_variants(expected)):
         bad += 1
         print(f"fr.po links {old[2:-1]} instead of {new[2:-1]}")
     if bad:
-        print("figures: run python3 tools/science-po/po.py svg")
+        print("figures: run mise run docs:po (it extracts the SVG text, then runs po.py svg)")
     sys.exit(1 if bad else 0)
 
 
@@ -282,6 +284,9 @@ def test():
         v = variants({"Sun": "Soleil"}, d)
         assert v[os.path.join(d, "a.fr.svg")].count("Soleil") == 2
         assert v[os.path.join(d, "b.fr.svg")] is None and v[os.path.join(d, "c.fr.svg")] is None
+    # check judges links against the variants it expects, not those on disk.
+    have = have_variants({"x/a.fr.svg": "t", "x/b.fr.svg": None})
+    assert "images/a" in have and "images/b" not in have
     print("ok")
 
 

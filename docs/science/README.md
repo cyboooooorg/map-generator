@@ -205,7 +205,10 @@ Add a diagram whenever a picture explains faster than a paragraph.
   - Put the sources of its numbers in a footer line inside the image.
   - Put text only in `<title>`, `<desc>` and plain `<text>` elements (no
     `<tspan>`): that is what the French variant translates. Leave room
-    for labels about a third longer in French.
+    for labels about a third longer in French. After changing its text,
+    run `mise run docs:po`: the changed strings go fuzzy in `po/fr.po` and
+    the French variant shows them in English until they are translated
+    again.
 - Check the rendering before committing (open the SVG in a browser).
 
 ### Sources

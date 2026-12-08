@@ -20,10 +20,16 @@ Run every command from the repository root.
 ```bash
 mise run docs:po
 python3 tools/science-po/po.py export lagrange-points.md lagrange-points.json
-# fill the values of lagrange-points.json with the French
-python3 tools/science-po/po.py merge lagrange-points.json
+python3 tools/science-po/po.py export images/lagrange-points-jupiter.svg lagrange-figure.json
+# fill the values of both JSON files with the French
+python3 tools/science-po/po.py merge lagrange-points.json lagrange-figure.json
 mise run docs:check
 ```
+
+An article's figures are exported on their own: translate the text of
+each `images/*.svg` the article links along with the article, or its
+French page shows a figure in English (or one with only a few names in
+French).
 
 - `export <article.md> <out.json>` writes `{english: ""}` for each entry of
   the article that has no translation yet, or a fuzzy one (its English
