@@ -56,17 +56,23 @@ const TOO_THICK: f64 = 0.25;
 /// Definition: a mass above the ice giants' 30 M⊕ (`GAS_GIANT_MIN_MASS`).
 const TOO_HEAVY: EarthMass = EarthMass(35.0);
 
-/// Source: GJ 436 b in Lopez & Fortney 2014 Table 1: 23.0 M⊕, 12.0 % of
-/// H/He (their models), 4.22 +/- 0.09 R⊕ (measured), as (mass, envelope %,
-/// radius, one-sigma radius); its bolometric flux, 29 F⊕, and age, 6 Gyr,
-/// from the NASA Exoplanet Archive (Wiki study 63, § 3).
-const GJ_436_B: (f64, f64, f64, f64) = (23.0, 12.0, 4.22, 0.09);
+/// Source: the Neptunes of 20 to 30 M⊕ in Lopez & Fortney 2014 Table 1,
+/// as (name, mass M⊕, H/He % of their models, measured radius R⊕, its
+/// sigma on the side the law lands, GJ 436 b's +0.09 of +0.09/-0.10):
+/// GJ 436 b, Kepler-4 b, HAT-P-11 b (Wiki study 64, § 4). K2-27 b, the
+/// study's fourth, is not in Table 1 and weighs over 30 M⊕.
+const NEPTUNES: [(&str, f64, f64, f64, f64); 3] = [
+    ("GJ 436 b", 23.0, 12.0, 4.22, 0.09),
+    ("Kepler-4 b", 24.5, 7.7, 4.00, 0.21),
+    ("HAT-P-11 b", 26.2, 15.1, 4.73, 0.15),
+];
 
-/// Source: GJ 436 b's flux, NASA Exoplanet Archive (Wiki study 63, § 3).
-const GJ_436_B_FLUX: f64 = 29.0;
-
-/// Source: GJ 436 b's age, NASA Exoplanet Archive (Wiki study 63, § 3).
-const GJ_436_B_AGE: Gyr = Gyr(6.0);
+/// Source: the bolometric fluxes (F⊕) and ages (Gyr) of [`NEPTUNES`], in
+/// its order, NASA Exoplanet Archive `pscomppars` (read 2026-12-08):
+/// GJ 436 b 29 F⊕ (ExoFOP), 6 Gyr (Kokori et al. 2023); Kepler-4 b
+/// 1245 F⊕ (Berger et al. 2018), 4.5 Gyr (Borucki et al. 2010); HAT-P-11 b
+/// 101 F⊕ (Berger et al. 2018), 2.69 Gyr (Bourrier et al. 2023).
+const NEPTUNE_FLUXES_AND_AGES: [(f64, f64); 3] = [(29.0, 6.0), (1245.0, 4.5), (101.0, 2.69)];
 
 fn fraction(percent: f64) -> Fraction {
     Fraction::new(percent / PER_CENT).unwrap()
@@ -153,16 +159,19 @@ fn above_20_percent_is_refused() {
 }
 
 /// Above the tables' 20 M⊕, the tables scaled by Eq. 3's mass exponent
-/// give GJ 436 b (23 M⊕) its measured radius within one sigma (Wiki study
-/// 64, § 4).
+/// give each measured Neptune of 20 to 30 M⊕ its radius within one sigma
+/// (Wiki study 64, § 4).
 #[test]
-fn gj_436_b_is_read_above_the_tables() {
-    let (mass, percent, measured, sigma) = GJ_436_B;
-    let r = radius(mass, percent, GJ_436_B_FLUX, GJ_436_B_AGE);
-    assert!(
-        (r - measured).abs() <= sigma,
-        "GJ 436 b: {r} R⊕, measured {measured} +/- {sigma}"
-    );
+fn neptunes_are_read_above_the_tables() {
+    for ((name, mass, percent, measured, sigma), (flux, age)) in
+        NEPTUNES.into_iter().zip(NEPTUNE_FLUXES_AND_AGES)
+    {
+        let r = radius(mass, percent, flux, Gyr(age));
+        assert!(
+            (r - measured).abs() <= sigma,
+            "{name}: {r} R⊕, measured {measured} +/- {sigma}"
+        );
+    }
 }
 
 #[test]
