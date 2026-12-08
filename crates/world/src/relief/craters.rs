@@ -246,13 +246,15 @@ fn cells(fill: &OctaveFill, radius_km: f64) -> u32 {
 /// drawn among the youngest `kept / formed` of the chronology.
 ///
 /// Calibration: the last octave is the one holding the body's radius in
-/// km, `[2^k, 2^(k+1))` with `2^k <= R`, so the largest crater lies
-/// between R and 2 R (1.18 R on the Moon: no basin of South Pole–Aitken's
-/// 2400 km). No source gives the largest crater against the radius: the
-/// largest basins observed range from 0.15 R (Callisto) to about 1.9 R
-/// (Vesta), and Leliwa-Kopystynski et al. 2008 (*Icarus* 195, 817,
-/// abstract only) put the limit before disruption near 1.2 R (ice) and
-/// 1.6 R (rock) on bodies under 265 km (Wiki study 67, option C, #1146).
+/// km, `[2^k, 2^(k+1))` with `2^k <= R`, so craters stay under a bound
+/// between R and 2 R (2048 km, 1.18 R, on the Moon: no basin of South
+/// Pole–Aitken's 2400 km). No source gives the largest crater against
+/// the radius: the largest basins observed range from 0.15 R (Callisto)
+/// to about 1.9 R (Vesta), and Leliwa-Kopystynski et al. 2008 (*Icarus*
+/// 195, 817, abstract only, their table not read) put the limit before
+/// disruption near 1.2 R (ice) and 1.6 R (rock) on bodies of radius up
+/// to 265 km; Vesta lies above it, unexplained. No limit was found for
+/// bodies held by gravity (Wiki study 67, option C, #1146).
 ///
 /// Terrain units have no place on the map yet: each spreads its craters
 /// over the whole sphere at its share of the density.
