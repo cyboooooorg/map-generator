@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 460" width="860" height="460" role="img" aria-labelledby="title desc" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
-  <title id="title">Small bodies by mean radius: where icy and rocky bodies turn round</title>
-  <desc id="desc">Mean radius on a logarithmic axis from 4 to 700 km. Icy moons: Pan 14 km, Janus 89 km and Hyperion 135 km are irregular; Mimas, 198 km, is round; Proteus, 208 km, is irregular; Miranda, 236 km, and Enceladus, 252 km, are round. The transition for icy bodies lies near 200 km. Rocky bodies: Deimos, 6 km, Phobos, 11 km, and the asteroid Vesta, 261 km, are irregular; Ceres, 470 km, is round. The transition for rocky bodies lies near 300 km. The app makes icy moons round from 200 km and rocky ones from 300 km, on the observed transitions.</desc>
+  <title id="title">Petits corps selon le rayon moyen : où les corps glacés et rocheux deviennent ronds</title>
+  <desc id="desc">Rayon moyen sur un axe logarithmique de 4 à 700 km. Lunes glacées : Pan, 14 km, Janus, 89 km, et Hyperion, 135 km, sont irrégulières ; Mimas, 198 km, est ronde ; Protée, 208 km, est irrégulière ; Miranda, 236 km, et Encelade, 252 km, sont rondes. La transition des corps glacés se situe près de 200 km. Corps rocheux : Déimos, 6 km, Phobos, 11 km, et l’astéroïde Vesta, 261 km, sont irréguliers ; Cérès, 470 km, est ronde. La transition des corps rocheux se situe près de 300 km. L’application rend les lunes glacées rondes à partir de 200 km et les rocheuses à partir de 300 km, d’après les transitions observées.</desc>
   <style>
     .t { fill: #e6edf3; font-size: 13px; }
     .s { fill: #9aa7b4; font-size: 11px; }
@@ -14,12 +14,12 @@
     .rock { fill: #d9b77a; stroke: #0f1622; stroke-width: 0.8; }
   </style>
   <rect width="860" height="460" fill="#0f1622"/>
-  <text class="h" x="20" y="28">Round or potato-shaped: small bodies by mean radius</text>
-  <text class="s" x="20" y="46">Logarithmic axis. Each body is a symbol: a disc when round, a lumpy oval when irregular; symbols are not to scale.</text>
+  <text class="h" x="20" y="28">Ronds ou en patate : petits corps selon le rayon moyen</text>
+  <text class="s" x="20" y="46">Axe logarithmique. Chaque corps est un symbole : un disque s’il est rond, un ovale bosselé s’il est irrégulier ; les symboles ne sont pas à l’échelle.</text>
   <line class="axis" x1="50" y1="175" x2="830" y2="175"/>
-  <text class="row" x="50" y="72">Icy bodies</text>
+  <text class="row" x="50" y="72">Corps glacés</text>
   <line class="lim" x1="640.8" y1="62" x2="640.8" y2="189"/>
-  <text class="s" x="645.8" y="72" text-anchor="start">about 200 km</text>
+  <text class="s" x="645.8" y="72" text-anchor="start">environ 200 km</text>
   <line class="app" x1="640.8" y1="62" x2="640.8" y2="189"/>
   <text class="s" x="645.8" y="72" text-anchor="start"></text>
   <path class="ice" transform="translate(239.2 175) rotate(-18)" d="M-9 0 C-9 -4 -5 -6 -1 -5 C3 -6.5 9 -4 9 0 C9 4 4 5.5 0 4.5 C-4 6 -9 4 -9 0 Z"/>
@@ -38,14 +38,14 @@
   <text class="t" x="488.9" y="133" text-anchor="middle">Janus</text>
   <text class="s" x="488.9" y="146" text-anchor="middle">89 km</text>
   <path class="lead" d="M581.4 167 L586.4 149"/>
-  <text class="t" x="586.4" y="133" text-anchor="middle">Hyperion</text>
+  <text class="t" x="586.4" y="133" text-anchor="middle">Hypérion</text>
   <text class="s" x="586.4" y="146" text-anchor="middle">135 km</text>
   <path class="lead" d="M639.4 167 L569.4 116"/>
   <text class="t" x="569.4" y="100" text-anchor="middle">Mimas</text>
-  <text class="s" x="569.4" y="113" text-anchor="middle">198 km, round</text>
+  <text class="s" x="569.4" y="113" text-anchor="middle">198 km, rond</text>
   <path class="lead" d="M646.7 205 L586.7 212"/>
-  <text class="t" x="586.7" y="226" text-anchor="middle">Proteus</text>
-  <text class="s" x="586.7" y="239" text-anchor="middle">208 km, not round</text>
+  <text class="t" x="586.7" y="226" text-anchor="middle">Protée</text>
+  <text class="s" x="586.7" y="239" text-anchor="middle">208 km, non rond</text>
   <path class="lead" d="M665.7 167 L755.7 139"/>
   <text class="t" x="755.7" y="123" text-anchor="middle">Miranda</text>
   <text class="s" x="755.7" y="136" text-anchor="middle">236 km</text>
@@ -53,9 +53,9 @@
   <text class="t" x="745.8" y="226" text-anchor="middle">Encelade</text>
   <text class="s" x="745.8" y="239" text-anchor="middle">252 km</text>
   <line class="axis" x1="50" y1="335" x2="830" y2="335"/>
-  <text class="row" x="50" y="262">Rocky bodies</text>
+  <text class="row" x="50" y="262">Corps rocheux</text>
   <line class="lim" x1="702.0" y1="252" x2="702.0" y2="349"/>
-  <text class="s" x="697.0" y="262" text-anchor="end">about 300 km</text>
+  <text class="s" x="697.0" y="262" text-anchor="end">environ 300 km</text>
   <line class="app" x1="702.0" y1="252" x2="702.0" y2="349"/>
   <text class="s" x="707.0" y="262" text-anchor="start"></text>
   <path class="rock" transform="translate(116.2 335) rotate(-18)" d="M-9 0 C-9 -4 -5 -6 -1 -5 C3 -6.5 9 -4 9 0 C9 4 4 5.5 0 4.5 C-4 6 -9 4 -9 0 Z"/>
@@ -70,10 +70,10 @@
   <text class="s" x="233.9" y="306" text-anchor="middle">11 km</text>
   <path class="lead" d="M681.2 327 L611.2 309"/>
   <text class="t" x="611.2" y="293" text-anchor="middle">Vesta</text>
-  <text class="s" x="611.2" y="306" text-anchor="middle">261 km, not round</text>
+  <text class="s" x="611.2" y="306" text-anchor="middle">261 km, non rond</text>
   <path class="lead" d="M769.7 327 L814.7 309"/>
   <text class="t" x="814.7" y="293" text-anchor="middle">Cérès</text>
-  <text class="s" x="814.7" y="306" text-anchor="middle">470 km, round</text>
+  <text class="s" x="814.7" y="306" text-anchor="middle">470 km, rond</text>
   <line class="axis" x1="50" y1="375" x2="830" y2="375"/>
   <line class="axis" x1="83.7" y1="375" x2="83.7" y2="380"/>
   <text class="s" x="83.7" y="393" text-anchor="middle">5 km</text>
@@ -89,8 +89,8 @@
   <text class="s" x="640.8" y="393" text-anchor="middle">200 km</text>
   <line class="axis" x1="779.2" y1="375" x2="779.2" y2="380"/>
   <text class="s" x="779.2" y="393" text-anchor="middle">500 km</text>
-  <text class="t" x="440.0" y="411" text-anchor="middle">mean radius (logarithmic)</text>
-  <line class="lim" x1="20" y1="429" x2="42" y2="429"/><text class="s" x="48" y="433">observed transition (Lineweaver &amp; Norman 2010)</text>
-  <line class="app" x1="330" y1="429" x2="352" y2="429"/><text class="s" x="358" y="433">the app's threshold (the same lines: ice 200 km, rock 300 km)</text>
-  <text class="s" x="20" y="451">Radii: NASA JPL satellite physical parameters; Vesta and Ceres: JPL Small-Body Database (Park et al. 2025, 2016). Shapes: NASA fact sheets.</text>
+  <text class="t" x="440.0" y="411" text-anchor="middle">rayon moyen (logarithmique)</text>
+  <line class="lim" x1="20" y1="429" x2="42" y2="429"/><text class="s" x="48" y="433">transition observée (Lineweaver &amp; Norman 2010)</text>
+  <line class="app" x1="330" y1="429" x2="352" y2="429"/><text class="s" x="358" y="433">seuil de l’application (mêmes lignes : glace 200 km, roche 300 km)</text>
+  <text class="s" x="20" y="451">Rayons : paramètres physiques des satellites, NASA JPL ; Vesta et Cérès : JPL Small-Body Database (Park et al. 2025, 2016). Formes : fiches NASA.</text>
 </svg>
