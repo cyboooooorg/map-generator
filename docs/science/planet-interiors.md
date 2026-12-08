@@ -223,7 +223,8 @@ legacy pinned 300 to 2000 Earth oceans without a source. On seeds 1 to
 light planet (5.7 m/s²) that boils through its own climate at 0.976 of
 its host's runaway limit. Since engine 52 such a try is spent and the
 next one drawn: an asked ocean world ends an ocean world (#1134,
-[System architectures](system-architectures.md)). Its band is cut at that limit since #1066
+[System architectures](system-architectures.md)). Its band is cut at
+that limit since #1066
 ([Planet atmospheres](planet-atmospheres.md#surface-water), "Asked
 temperate archetypes"). The super-Earth stays dry (`migrated` an
 input `false`, legacy's 0 to 2 oceans): its water is drawn in the dry
