@@ -33,7 +33,7 @@
   <line class="sync" x1="468.6" y1="170" x2="468.6" y2="190"/>
   <text class="s" x="211.3" y="204" text-anchor="middle">planet</text>
   <circle class="moon" cx="686.2" cy="180" r="5"/>
-  <text class="t" x="686.2" y="166" text-anchor="middle">Moon</text>
+  <text class="t" x="686.2" y="166" text-anchor="middle">Lune</text>
   <text class="t" x="20" y="279">Mars</text>
   <rect x="134.0" y="266" width="118.2" height="18" rx="3" fill="#b5653a"/>
   <line class="row" x1="252.2" y1="275" x2="820.0" y2="275"/>
@@ -82,7 +82,7 @@
   <text class="s" x="140" y="497">retrograde moon</text>
   <text class="s" x="140.0" y="449" text-anchor="middle">0.001</text>
   <text class="s" x="366.7" y="449" text-anchor="middle">0.01</text>
-  <text class="s" x="593.3" y="449" text-anchor="middle">0.1</text>
+  <text class="s" x="593.3" y="449" text-anchor="middle">0,1</text>
   <text class="s" x="824.0" y="449" text-anchor="end">1: the Hill radius</text>
   <text class="s" x="474.8" y="449" text-anchor="middle">Hill radii</text>
   <text class="s" x="20" y="532">Hill radii from the semi-major axes and masses of the NASA planetary fact sheets; moon orbits: JPL mean elements. Stability limits:</text>
