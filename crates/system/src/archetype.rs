@@ -57,6 +57,27 @@ use crate::SystemError;
 #[serde(transparent)]
 pub struct ArchetypeId(pub Code);
 
+/// How an archetype sets its planet's eccentricity.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Eccentricity {
+    /// Uniform in the range, an input (`Definition:`).
+    Range(f64, f64),
+    /// The small planets' law of the system's family, whatever the
+    /// planet's class, drawn again while at or above the bound: a draw.
+    SmallBelow(f64),
+}
+
+impl Eccentricity {
+    /// The widest eccentricity the planet may take: the range's top, or
+    /// the bound (never reached).
+    #[must_use]
+    pub fn widest(self) -> f64 {
+        match self {
+            Self::Range(_, high) | Self::SmallBelow(high) => high,
+        }
+    }
+}
+
 /// Where an archetype is placed: the half of an archetype that the
 /// system draw reads. Inside a range, mass and insolation are drawn
 /// log-uniform and eccentricity uniform (`Definition:`); a fixed value
@@ -67,8 +88,8 @@ pub struct ArchetypePlacement {
     pub band: Band,
     /// Mass range.
     pub mass: (EarthMass, EarthMass),
-    /// Eccentricity range; `None` leaves it to the family.
-    pub eccentricity: Option<(f64, f64)>,
+    /// Eccentricity; `None` leaves it to the family's law for the class.
+    pub eccentricity: Option<Eccentricity>,
     /// Axial tilt, when the archetype fixes it.
     pub obliquity: Option<Degree>,
     /// The host the archetype names; `None` leaves the star free.
@@ -203,7 +224,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
         ArchetypePlacement {
             band: flux(1.0, 1.0),
             mass: mass(1.0, 1.0),
-            eccentricity: Some((0.017, 0.017)),
+            eccentricity: Some(Eccentricity::Range(0.017, 0.017)),
             obliquity: Some(Degree(23.44)),
             host: host(G2V, Some(SOLAR_AGE)),
         },
@@ -227,12 +248,13 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
             mass: mass(10.0, 30.0),
             // Source: Castro-González et al. 2024 (A&A, arXiv:2409.10517)
             // Sect. 5, after Correia et al. 2020: Neptunes at the desert's
-            // edge have "e ⪅ 0.3" (GJ 436 b 0.16, Maness et al. 2007).
-            // Calibration: the uniform shape of the draw; the archive's
-            // 112 hot Neptunes have a median of 0.05 and a 90th percentile
-            // of 0.24, and no paper read gives a distribution (Wiki study
-            // 63, § 4 and § 6; issue #1100). Legacy drew it free.
-            eccentricity: Some((0.0, 0.3)),
+            // edge have "e ⪅ 0.3" (GJ 436 b 0.16, Maness et al. 2007). The
+            // draw is the small planets' law of the family (Van Eylen et
+            // al. 2019), not the giants' long-period law its class would
+            // take, which reached 0.52; solar-like, its median is 0.06,
+            // the archive's 112 hot Neptunes 0.05 (Wiki study 63, § 4 and
+            // § 6; issue #1100). Legacy drew it free.
+            eccentricity: Some(Eccentricity::SmallBelow(0.3)),
             obliquity: None,
             host: None,
         },
@@ -243,7 +265,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
         ArchetypePlacement {
             band: flux(0.033, 0.041),
             mass: mass(286.0, 350.0),
-            eccentricity: Some((0.049, 0.049)),
+            eccentricity: Some(Eccentricity::Range(0.049, 0.049)),
             obliquity: Some(Degree(3.1)),
             host: host(G2V, Some(SOLAR_AGE)),
         },
@@ -254,7 +276,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
         ArchetypePlacement {
             band: flux(1000.0, 3000.0),
             mass: mass(1.0, 5.0),
-            eccentricity: Some((0.0, 0.05)),
+            eccentricity: Some(Eccentricity::Range(0.0, 0.05)),
             obliquity: None,
             host: host(K0V, None),
         },
@@ -265,7 +287,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
         ArchetypePlacement {
             band: flux(0.431, 0.431),
             mass: mass(0.1074, 0.1074),
-            eccentricity: Some((0.093, 0.093)),
+            eccentricity: Some(Eccentricity::Range(0.093, 0.093)),
             obliquity: Some(Degree(25.19)),
             host: host(G2V, Some(SOLAR_AGE)),
         },
@@ -276,7 +298,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
         ArchetypePlacement {
             band: flux(6.0, 7.3),
             mass: mass(0.05, 0.06),
-            eccentricity: Some((0.206, 0.206)),
+            eccentricity: Some(Eccentricity::Range(0.206, 0.206)),
             obliquity: Some(Degree(0.03)),
             host: host(G2V, Some(SOLAR_AGE)),
         },
@@ -291,7 +313,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
         ArchetypePlacement {
             band: flux(5.0, 50.0),
             mass: mass(5.0, crate::planet::MINI_NEPTUNE_MAX_MASS),
-            eccentricity: Some((0.0, 0.05)),
+            eccentricity: Some(Eccentricity::Range(0.0, 0.05)),
             obliquity: None,
             host: host(K2V, None),
         },
@@ -302,7 +324,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
         ArchetypePlacement {
             band: flux(0.00109, 0.00113),
             mass: mass(15.5, 19.0),
-            eccentricity: Some((0.009, 0.009)),
+            eccentricity: Some(Eccentricity::Range(0.009, 0.009)),
             obliquity: Some(Degree(28.3)),
             host: host(G2V, Some(SOLAR_AGE)),
         },
@@ -313,7 +335,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
         ArchetypePlacement {
             band: below_runaway(0.9, 1.1),
             mass: mass(1.0, 3.0),
-            eccentricity: Some((0.0, 0.05)),
+            eccentricity: Some(Eccentricity::Range(0.0, 0.05)),
             obliquity: None,
             host: host(G2V, None),
         },
@@ -324,7 +346,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
         ArchetypePlacement {
             band: flux(0.010, 0.012),
             mass: mass(86.0, 105.0),
-            eccentricity: Some((0.057, 0.057)),
+            eccentricity: Some(Eccentricity::Range(0.057, 0.057)),
             obliquity: Some(Degree(26.7)),
             host: host(G2V, Some(SOLAR_AGE)),
         },
@@ -335,7 +357,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
         ArchetypePlacement {
             band: below_runaway(0.4, 1.0),
             mass: mass(2.5, 6.0),
-            eccentricity: Some((0.0, 0.05)),
+            eccentricity: Some(Eccentricity::Range(0.0, 0.05)),
             obliquity: None,
             host: None,
         },
@@ -346,7 +368,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
         ArchetypePlacement {
             band: flux(0.0024, 0.0030),
             mass: mass(13.0, 16.0),
-            eccentricity: Some((0.046, 0.046)),
+            eccentricity: Some(Eccentricity::Range(0.046, 0.046)),
             obliquity: Some(Degree(82.2)),
             host: host(G2V, Some(SOLAR_AGE)),
         },
@@ -357,7 +379,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
         ArchetypePlacement {
             band: flux(1.7, 2.1),
             mass: mass(0.73, 0.90),
-            eccentricity: Some((0.0068, 0.0068)),
+            eccentricity: Some(Eccentricity::Range(0.0068, 0.0068)),
             obliquity: Some(Degree(2.6)),
             host: host(G2V, Some(SOLAR_AGE)),
         },
@@ -775,7 +797,10 @@ mod tests {
             3
         );
         let hot_neptune = placement(&id("hot-neptune")).unwrap();
-        assert_eq!(hot_neptune.eccentricity, Some((0.0, 0.3)));
+        assert_eq!(
+            hot_neptune.eccentricity,
+            Some(Eccentricity::SmallBelow(0.3))
+        );
     }
 
     #[test]

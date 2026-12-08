@@ -243,6 +243,18 @@ multi-giant law reads the family's planned giant count (its
 architecture), not the giants finally kept: a planned pair whose second
 giant found no room still draws its first from the multi-giant law.
 
+An asked `hot-neptune` draws neither its class's giant law, built on
+long-period giants (it reached 0.52), nor a range: it takes the small
+planets' law of its family, drawn again while at or above 0.3, the
+bound of Neptunes at the desert's edge ("e ⪅ 0.3", Castro-González et
+al. 2024, Sect. 5, after Correia et al. 2020; #1100). In a solar-like
+system its median is then 0.06, near the 0.05 of the 112 hot Neptunes of
+the NASA Exoplanet Archive (Wiki
+[study 63](https://github.com/cyboooooorg/map-generator/wiki/63-where-the-hot-neptune-lives),
+§ 4); in the other families the half-Gaussian cut at 0.3 gives about
+0.13. No paper read gives the distribution itself (study 63, "Searched
+and not found").
+
 Every count range, the 1-in-10 above and the tries per slot live in one
 table, [`families/table.rs`](https://github.com/cyboooooorg/map-generator/blob/main/crates/system/src/families/table.rs).
 
@@ -434,6 +446,15 @@ DOIs were not re-checked for this article.
     [arXiv:2010.07315](https://arxiv.org/abs/2010.07315).
 21. Mulders, G. D., Pascucci, I. & Apai, D. 2015, ApJ 798, 112,
     [arXiv:1406.7356](https://arxiv.org/abs/1406.7356).
+22. Castro-González, A., Bourrier, V., Lillo-Box, J., Delisle, J.-B.,
+    Armstrong, D. J., Barrado, D. & Correia, A. C. M. 2024, "Mapping the
+    exo-Neptunian landscape. A ridge between the desert and savanna",
+    *A&A*, Sect. 5,
+    [arXiv:2409.10517](https://arxiv.org/abs/2409.10517).
+23. NASA Exoplanet Archive, Planetary Systems Composite Parameters
+    (`pscomppars`), counted 2026-12-08: eccentricities of 112 planets of
+    10 to 40 M⊕ at 2 to 8 days (Wiki study 63, § 0 and § 4),
+    <https://exoplanetarchive.ipac.caltech.edu/>.
 
 ## See also
 

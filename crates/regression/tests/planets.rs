@@ -488,7 +488,10 @@ fn plants_only_with_modern_life() {
 /// uses the ratio 317.83 instead of 317.8, so every reference that draws
 /// one moved). Re-pinned for system engine 48 (#1100: an asked hot-neptune
 /// keeps an M to F host, so reference 8's star went from 2.16 to 1.59 M☉
-/// and its planets moved; decided 2026-12-08).
+/// and its planets moved, and its eccentricity follows the small
+/// planets' law under 0.3, which shifts the later draws: planet c is now
+/// drawn above 20 M⊕ and ends as a lava world, #1108; decided
+/// 2026-12-08).
 /// Pinned from a local macOS run: CI runs on Linux only on pull
 /// requests. macOS and Linux gave the same values for the stand-in
 /// digests (PR #629); if their libm differs by an ulp and flips a
@@ -501,7 +504,7 @@ const EXPECTED: [u64; 8] = [
     15900232453967403358,
     6233997479138571296,
     1667836057336647156,
-    14650255481901239843,
+    13680905976493278651,
 ];
 
 /// The digests of the reference systems match the table. A change means
@@ -970,7 +973,13 @@ const PLANETS: &[(&str, &str, &str, &str, Option<f64>)] = &[
     ("MGS 20230 b@7", "rocky", "water", "lifeless", Some(288.0)),
     ("MGS 20230 c@7", "gas-giant", "none", "none", None),
     ("MGS 65909 b@8", "hot-neptune", "none", "none", None),
-    ("MGS 65909 c@8", "hot-neptune", "none", "none", None),
+    (
+        "MGS 65909 c@8",
+        "lava-world",
+        "lava",
+        "lifeless",
+        Some(1874.7),
+    ),
     (
         "MGS 65909 d@8",
         "runaway-greenhouse",
