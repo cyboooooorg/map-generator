@@ -1815,8 +1815,9 @@ fn recondensing_water() -> f64 {
         };
         let exposed = f.body.exposed();
         let (_, fluence) = f.trial.sources.band_total(|s| &s.xuv);
-        let hydrogen =
-            energy_limited_loss(Metre::from(*exposed.radius.value()), exposed.mass, fluence);
+        let radius = Metre::from(*exposed.radius.value());
+        let (k, _) = crate::planet::escape::roche(&f.trial, radius, exposed.mass);
+        let hydrogen = energy_limited_loss(radius, exposed.mass, fluence, k);
         let verdict = trace
             .leaf(Code::of("test.boils"), true, Provenance::Imposed)
             .unwrap();

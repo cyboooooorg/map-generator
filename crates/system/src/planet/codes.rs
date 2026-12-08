@@ -90,6 +90,11 @@ pub(crate) const ENVELOPE_BOILED_OFF: &str = "planet.envelope.boiled-off";
 /// and mass of the body the boil-off left, capped by the envelope `f M`.
 /// Recorded only when it is not zero.
 pub(crate) const ENVELOPE_LOST: &str = "planet.envelope.lost";
+/// Roche-lobe factor `K` of the body the boil-off left, Erkaev et al.
+/// 2007 eq. 11 (`science::escape::roche_factor`), from its radius and
+/// mass, its semi-major axis and its host star's mass: the energy-limited
+/// loss is divided by it. Recorded only with `planet.envelope.lost`.
+pub(crate) const ENVELOPE_ROCHE_FACTOR: &str = "planet.envelope.roche-factor";
 /// Envelope mass fraction of the planet once the escape has taken its
 /// share: `(f M - lost) / (M - lost)` for a mini-Neptune, 0 below
 /// `science::escape::MIN_ENVELOPE`; `1 - Mz / M'` for a giant, 0 for a
@@ -201,6 +206,11 @@ pub(crate) const WATER_SURFACE: &str = "planet.water.surface";
 /// water beyond the laws), capped by the surface water. Recorded only in
 /// a runaway.
 pub(crate) const WATER_STEAM_LOST: &str = "planet.water.steam-lost";
+/// Roche-lobe factor `K` of the planet holding the steam, Erkaev et al.
+/// 2007 eq. 11 (`science::escape::roche_factor`), at the radius and the
+/// whole mass of `planet.water.steam-lost`, its semi-major axis and its
+/// host star's mass. Recorded only in a runaway.
+pub(crate) const WATER_ROCHE_FACTOR: &str = "planet.water.roche-factor";
 /// Water the planet keeps at its surface: its surface water, less the
 /// steam lost in a runaway.
 pub(crate) const WATER_INVENTORY: &str = "planet.water.inventory";
