@@ -618,7 +618,8 @@ static HOST_CLASSES: [(&str, usize); 2] = [("super-earth", 3), ("hot-neptune", 4
 /// read gives another class is spent, as one that leaves its eccentricity
 /// group is, and the asked slot ends with `NoRoom` once its tries are
 /// (#1111). Without it, an asked hot Neptune that the escape stripped was
-/// kept as a lava world or a runaway greenhouse: 11 of 200 seeds on main
+/// kept as a lava world, a runaway greenhouse or a steam world: 11
+/// of 200 seeds on main
 /// 51ebd010, at 499 to 3873 Earth fluxes. A flux cap at the desert's
 /// opening (830.7 S⊕ around FGK hosts, Osborn et al. 2026, Sect. 6) saved
 /// only 6 of the 11 and left no room around 15 bright F hosts (Wiki study

@@ -344,17 +344,18 @@ fn the_planet_cap_counts_asked_and_family_slots() {
         refused.unwrap_err(),
         SystemError::TooManyPlanets { count: 650 }
     );
-    // 649 is below the cap: the slots run, and the hot Neptunes run out of
-    // room long before the last one.
+    // 649 is below the cap: the slots run, and the super-Earths run out
+    // of room long before the last one (the stand-in never reads a hot
+    // Neptune, which `kept_class` would refuse for its class).
     parts.2.counts = Counts {
         small: 0,
         giants: 0,
     };
-    let tried = run(1, &parts, &asked(&[("hot-neptune", 649)]), &model);
+    let tried = run(1, &parts, &asked(&[("super-earth", 649)]), &model);
     assert_eq!(
         tried.unwrap_err(),
         SystemError::NoRoom {
-            archetype: id("hot-neptune")
+            archetype: id("super-earth")
         }
     );
 }
@@ -1067,6 +1068,17 @@ fn an_asked_hot_neptune_spends_the_tries_that_end_another_class() {
     let planet = placed.iter().find(|p| p.asked.is_some()).unwrap();
     assert_eq!(planet.outcome.class, PlanetClass::HotNeptune);
     assert!(reads.get() > 3, "the stripped reads were spent");
+    // An archetype without a kept class keeps the class its planet ends.
+    let reads = Cell::new(0);
+    let classify = Stripped {
+        stripped: 1,
+        reads: &reads,
+    };
+    let inputs = asking(1, &[("super-earth", 1)]);
+    let (_, placed) = draw_system(&inputs, &mut Trace::new(), classify).unwrap();
+    let planet = placed.iter().find(|p| p.asked.is_some()).unwrap();
+    assert_eq!(planet.outcome.class, PlanetClass::LavaWorld);
+    assert_eq!(reads.get(), 1);
 }
 
 #[test]

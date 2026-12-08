@@ -205,7 +205,8 @@ flowchart TD
    with `NoRoom`. A try that passes classifies its eccentric trial with
    the whole planet model (#771): a failure there spends the try (an
    asked slot returns it), a class outside the group the eccentricity
-   came from spends it, and the checks run again on that outcome. A
+   came from spends it, as does, for an asked `hot-neptune`, any class
+   but a hot Neptune (below), and the checks run again on that outcome. A
    compact try whose period lies past 1071 d ends the chain at once: its
    slot and every later slot stay empty, with no retry.
 4. **Re-check.** Once every orbit is placed, $T_1$ is known and the
@@ -258,15 +259,16 @@ the NASA Exoplanet Archive (Wiki
 and not found").
 
 An asked `hot-neptune` must also end a hot Neptune: a try whose planet
-the escape strips to another class (a lava world, a runaway greenhouse)
+the escape strips to another class (a lava world, a runaway
+greenhouse, a steam world)
 is spent like one that leaves its eccentricity group, and the asked
 archetype is refused with `NoRoom` once its 20 tries are (#1111). On
 main before the change, 11 of 200 seeds ended another class, placed at
 499 to 3873 Earth fluxes: light planets (10 to 15.8 M⊕) under a bright,
 active host lose their envelope, the photoevaporation that carves the
-desert's lower edge (Owen & Lai 2018 [25]). A cap on the flux, at the
+desert's lower edge (Owen & Lai 2018). A cap on the flux, at the
 830.7 S⊕ where the desert opens around FGK hosts (57.8 S⊕ around M
-dwarfs; Osborn et al. 2026, Sect. 6 [24]), was weighed and dropped: it
+dwarfs; Osborn et al. 2026, Sect. 6), was weighed and dropped: it
 saved 6 of the 11, since 5 were stripped under it, and it left no orbit
 inside 8 days around 15 bright F hosts of the 200 (Wiki study 63, § 7).
 With the class kept, the 200 seeds all end hot Neptunes. The other
@@ -477,6 +479,7 @@ DOIs were not re-checked for this article.
 24. Osborn, A., Cloutier, R., Bourrier, V. et al. 2026, "Confirmation of
     the hot super-Neptune TOI-672 b with NIRPS and HARPS and Insights into
     the Neptunian desert around M dwarfs", *A&A*, Sect. 6, p. 19,
+    doi:[10.1051/0004-6361/202558343](https://doi.org/10.1051/0004-6361/202558343),
     [arXiv:2603.12345](https://arxiv.org/abs/2603.12345).
 25. Owen, J. E. & Lai, D. 2018, "Photoevaporation and high-eccentricity
     migration created the sub-Jovian desert", *MNRAS* 479, 5012,
