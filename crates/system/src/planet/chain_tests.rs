@@ -534,8 +534,9 @@ fn the_finiteness_check_sees_null() {
     assert_eq!(first_bad(&fine, "", ""), None);
 }
 
-/// Definition: the extreme masses of legacy's test, Earth masses.
-const EXTREME_MASSES: [f64; 2] = [0.01, 20.0];
+/// Definition: the extreme masses of legacy's test, Earth masses, and a
+/// mass just below `GAS_GIANT_MIN_MASS` (30 M⊕, #1108).
+const EXTREME_MASSES: [f64; 3] = [0.01, 20.0, 29.9];
 
 /// Definition: the extreme fluxes of legacy's test, Earth fluxes.
 const EXTREME_FLUXES: [f64; 2] = [1e-3, 1e4];
@@ -544,7 +545,7 @@ const EXTREME_FLUXES: [f64; 2] = [1e-3, 1e4];
 const EXTREME_AGES: [f64; 2] = [0.5, 13.0];
 
 #[test]
-#[ignore = "heavy: the whole chain on eight extreme trials (Review Focus 4), 2.0 s at opt-level 0, 0.3 s in release"]
+#[ignore = "heavy: the whole chain on twelve extreme trials (Review Focus 4)"]
 fn every_planet_state_is_finite_on_extreme_inputs() {
     for mass in EXTREME_MASSES {
         for flux in EXTREME_FLUXES {

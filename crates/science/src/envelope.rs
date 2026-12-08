@@ -47,8 +47,9 @@ const CORE_RADIUS_EXPONENT: f64 = 0.25;
 /// [`MAX_MASS`] the thickness read at [`MAX_MASS`] is scaled by
 /// `(M / MAX_MASS)^−0.21`: Eq. 3 anchored on the tables (the ratio of Eq. 3
 /// at `M` to Eq. 3 at 20 M⊕, at the same envelope, flux and age), checked
-/// within 1 to 5 % against GJ 436 b, Kepler-4 b, HAT-P-11 b and K2-27 b
-/// (Wiki study 64, § 4). Eq. 3 fits their enhanced-opacity models and the
+/// within one sigma (under 2 %) against GJ 436 b, Kepler-4 b and
+/// HAT-P-11 b at the NASA Exoplanet Archive's fluxes and ages (Wiki study
+/// 64, § 4). Eq. 3 fits their enhanced-opacity models and the
 /// tables are solar metallicity; between the tables' 13 and 20 M⊕ rows
 /// (5 to 20 % of gas) the thickness falls as `M^−0.15` on average, from
 /// −0.37 to +0.01, so −0.21 lies inside what the tables do.
