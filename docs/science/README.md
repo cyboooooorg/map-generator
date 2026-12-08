@@ -108,6 +108,8 @@ cell, with gettext and
   `tools/science-po` rewrites that target for you. A link to another
   article takes that article's French title; an interface label quoted in
   the text takes the app's French string (`web/src/lib/i18n/fr.ts`).
+- A `mermaid` diagram is not code: translate the text of its boxes and
+  arrows, and keep its syntax, node names and line breaks (`<br/>`).
 - Leave bibliographic references as in English; translate only the words
   around them.
 - Follow French typography: `’` rather than `'`, a no-break space (U+00A0)

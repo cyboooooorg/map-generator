@@ -107,7 +107,7 @@ escape velocity to the fourth (Earth's = 1) gives one number per world:
 the higher it is, the closer the world lies to losing its air. From the
 NASA fact sheets:
 
-| World | Escape velocity | Insolation | $I / v_\text{esc}^4$ | Atmosphere |
+| World | Escape velocity | Insolation | $I / v_\text{esc}^4$ | Pressure |
 | --- | --- | --- | --- | --- |
 | Earth | 11.19 km/s | 1 | 1 | 1.01 bar |
 | Venus | 10.36 km/s | 1.91 | 2.6 | 92 bar |
