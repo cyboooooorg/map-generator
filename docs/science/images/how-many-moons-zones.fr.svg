@@ -26,7 +26,7 @@
   <text class="s" x="739.6" y="112" transform="rotate(-90 739.6 112)" text-anchor="middle">prograde limit</text>
   <text class="s" x="772.3" y="112" transform="rotate(-90 772.3 112)" text-anchor="middle">retrograde limit</text>
   <text class="s" x="806.4" y="112" transform="rotate(-90 806.4 112)" text-anchor="middle">rarely stable</text>
-  <text class="t" x="20" y="184">Earth</text>
+  <text class="t" x="20" y="184">Terre</text>
   <rect x="134.0" y="171" width="148.6" height="18" rx="3" fill="#3d6fa8"/>
   <line class="row" x1="282.6" y1="180" x2="820.0" y2="180"/>
   <line class="roche" x1="386.8" y1="166" x2="386.8" y2="194"/>

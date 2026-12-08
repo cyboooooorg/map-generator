@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 440" width="860" height="440" role="img" aria-labelledby="title desc" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title id="title">Les zones habitables de six étoiles de la séquence principale, d’une naine F5 à une naine M5</title>
+  <desc id="desc">Distances à chaque étoile en unités astronomiques, sur une échelle logarithmique de 0,03 à 4,5 ua. Pour chaque étoile, une bande vert foncé montre la zone habitable conservatrice, de la limite d’emballement de l’effet de serre à la limite d’effet de serre maximal, et une bande pâle la zone optimiste, de la limite de Vénus récente à celle de Mars primitive. F5V (6550 K) : 1,73 à 3,00 ua ; G2V (5770 K) : 0,96 à 1,70 ua ; K5V (4440 K) : 0,42 à 0,78 ua ; M0V (3850 K) : 0,27 à 0,52 ua ; M3V (3430 K) : 0,13 à 0,26 ua ; M5V (3060 K) : 0,06 à 0,11 ua. Vénus, la Terre et Mars sont repérées autour de l’étoile G2V, le Soleil.</desc>
+  <style>
+    .t { fill: #e6edf3; font-size: 13px; }
+    .s { fill: #9aa7b4; font-size: 11px; }
+    .h { fill: #e6edf3; font-size: 15px; font-weight: 600; }
+    .grid { stroke: #2a3644; stroke-width: 1; }
+    .opt { fill: #3fbf6f; fill-opacity: 0.25; }
+    .con { fill: #3fbf6f; fill-opacity: 0.75; }
+    .planet { fill: #cfe3ff; stroke: #0f1622; stroke-width: 0.8; }
+  </style>
+  <rect width="860" height="440" fill="#0f1622"/>
+  <text class="h" x="20" y="30">Où se situe la zone habitable autour de différentes étoiles</text>
+  <text class="s" x="20" y="48">Distance à l’étoile, échelle logarithmique. Chaque étoile a la couleur de sa lumière telle que l’application la calcule, le Soleil blanc.</text>
+  <line class="grid" x1="150.0" y1="72" x2="150.0" y2="346"/>
+  <text class="s" x="150.0" y="362" text-anchor="middle">0,03 ua</text>
+  <line class="grid" x1="313.4" y1="72" x2="313.4" y2="346"/>
+  <text class="s" x="313.4" y="362" text-anchor="middle">0,1 ua</text>
+  <line class="grid" x1="462.5" y1="72" x2="462.5" y2="346"/>
+  <text class="s" x="462.5" y="362" text-anchor="middle">0,3 ua</text>
+  <line class="grid" x1="625.9" y1="72" x2="625.9" y2="346"/>
+  <text class="s" x="625.9" y="362" text-anchor="middle">1 ua</text>
+  <line class="grid" x1="775.0" y1="72" x2="775.0" y2="346"/>
+  <text class="s" x="775.0" y="362" text-anchor="middle">3 ua</text>
+  <!-- F5V: Teff 6550 K, L 3.631 Lsun. -->
+  <circle cx="30" cy="92" r="7" fill="rgb(233,241,255)"/>
+  <text class="t" x="46" y="91">F5V</text>
+  <text class="s" x="46" y="105">6550 K, 3,63 L☉</text>
+  <rect class="opt" x="668.1" y="80" width="114.2" height="24"/>
+  <rect class="con" x="700.2" y="80" width="74.9" height="24"/>
+  <!-- G2V: Teff 5770 K, L 1.023 Lsun. -->
+  <circle cx="30" cy="138" r="7" fill="rgb(255,255,255)"/>
+  <text class="t" x="46" y="137">G2V</text>
+  <text class="s" x="46" y="151">5770 K, 1,02 L☉</text>
+  <rect class="opt" x="588.5" y="126" width="116.3" height="24"/>
+  <rect class="con" x="620.6" y="126" width="77.0" height="24"/>
+  <circle class="planet" cx="581.9" cy="138" r="4"/>
+  <text class="s" x="581.9" y="122" text-anchor="middle">Vénus</text>
+  <circle class="planet" cx="625.9" cy="138" r="4"/>
+  <text class="s" x="625.9" y="122" text-anchor="middle">Terre</text>
+  <circle class="planet" cx="683.1" cy="138" r="4"/>
+  <text class="s" x="683.1" y="122" text-anchor="middle">Mars</text>
+  <!-- K5V: Teff 4440 K, L 0.1738 Lsun. -->
+  <circle cx="30" cy="184" r="7" fill="rgb(255,234,203)"/>
+  <text class="t" x="46" y="183">K5V</text>
+  <text class="s" x="46" y="197">4440 K, 0,174 L☉</text>
+  <rect class="opt" x="477.1" y="172" width="123.1" height="24"/>
+  <rect class="con" x="509.2" y="172" width="83.8" height="24"/>
+  <!-- M0V: Teff 3850 K, L 0.06918 Lsun. -->
+  <circle cx="30" cy="230" r="7" fill="rgb(255,221,173)"/>
+  <text class="t" x="46" y="229">M0V</text>
+  <text class="s" x="46" y="243">3850 K, 0,0692 L☉</text>
+  <rect class="opt" x="416.6" y="218" width="127.0" height="24"/>
+  <rect class="con" x="448.7" y="218" width="87.7" height="24"/>
+  <!-- M3V: Teff 3430 K, L 0.01622 Lsun. -->
+  <circle cx="30" cy="276" r="7" fill="rgb(255,210,148)"/>
+  <text class="t" x="46" y="275">M3V</text>
+  <text class="s" x="46" y="289">3430 K, 0,0162 L☉</text>
+  <rect class="opt" x="319.0" y="264" width="129.9" height="24"/>
+  <rect class="con" x="351.1" y="264" width="90.6" height="24"/>
+  <!-- M5V: Teff 3060 K, L 0.00302 Lsun. -->
+  <circle cx="30" cy="322" r="7" fill="rgb(255,198,124)"/>
+  <text class="t" x="46" y="321">M5V</text>
+  <text class="s" x="46" y="335">3060 K, 0,00302 L☉</text>
+  <rect class="opt" x="205.5" y="310" width="132.3" height="24"/>
+  <rect class="con" x="237.6" y="310" width="93.0" height="24"/>
+  <rect class="con" x="20" y="376" width="22" height="12"/>
+  <text class="t" x="50" y="386">conservatrice : de l’emballement à l’effet de serre maximal</text>
+  <rect class="opt" x="440" y="376" width="22" height="12"/>
+  <text class="t" x="470" y="386">optimiste : Vénus récente à Mars primitive</text>
+  <text class="s" x="20" y="412">Bords : ajustements de Kopparapu et al. 2014 pour une planète d’une masse terrestre. Températures et luminosités : Pecaut &amp; Mamajek 2013</text>
+  <text class="s" x="20" y="426">(table de Mamajek, version 2022.04.16). Distances des planètes : fiches NASA. Couleurs des étoiles : corps noirs via les fonctions CIE 1931.</text>
+</svg>

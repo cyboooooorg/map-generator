@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: The science behind map-generator\n"
-"POT-Creation-Date: 2026-12-08T12:40:41+01:00\n"
+"POT-Creation-Date: 2026-12-08T12:51:30+01:00\n"
 "PO-Revision-Date: 2026-12-08T01:32:59+01:00\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -538,7 +538,6 @@ msgstr ""
 "être en retard sur l’anglais."
 
 #: index.md
-#, fuzzy
 msgid ""
 "Leave equations, code (comments included) and link targets as they are; "
 "translate the words around them and the link texts. One exception: an image "
@@ -549,7 +548,9 @@ msgid ""
 msgstr ""
 "Laissez tels quels les équations, le code (commentaires compris) et les "
 "cibles des liens ; traduisez les mots qui les entourent et le texte des "
-"liens. Un lien vers un autre article prend le titre français de cet "
+"liens. Une exception : une image dont la figure a une variante française "
+"(`<name>.fr.svg`) pointe vers elle ; `tools/science-po` réécrit cette cible "
+"pour vous. Un lien vers un autre article prend le titre français de cet "
 "article ; un libellé de l’interface cité dans le texte prend la chaîne "
 "française de l’application (`web/src/lib/i18n/fr.ts`)."
 
@@ -606,6 +607,15 @@ msgid ""
 "Same rules as the text: French names of bodies, decimal comma, `ua`, `Ga`; a "
 "source line keeps its references as in English."
 msgstr ""
+"Le texte dessiné dans une figure se traduit aussi. Pour un SVG d'`images/` "
+"écrit à la main, son `<title>`, son `<desc>` et ses `<text>` sont des "
+"entrées de `po/fr.po` comme les paragraphes (référencées `images/"
+"<name>.svg`), et `tools/science-po` en écrit `images/<name>.fr.svg` : ne "
+"modifiez jamais un `.fr.svg` à la main. Une chaîne sans français, ou fuzzy, "
+"reste en anglais dans la variante. Les figures de `figures/` sont dessinées "
+"dans les deux langues par `tools/figures`. Mêmes règles que pour le texte : "
+"noms français des corps, virgule décimale, `ua`, `Ga` ; une ligne de sources "
+"garde ses références comme en anglais."
 
 #: index.md
 msgid "Writing an article"
@@ -830,8 +840,16 @@ msgstr ""
 msgid ""
 "Put text only in `<title>`, `<desc>` and plain `<text>` elements (no "
 "`<tspan>`): that is what the French variant translates. Leave room for "
-"labels about a third longer in French."
+"labels about a third longer in French. After changing its text, run `mise "
+"run docs:po`: the changed strings go fuzzy in `po/fr.po` and the French "
+"variant shows them in English until they are translated again."
 msgstr ""
+"Ne mettez du texte que dans `<title>`, `<desc>` et des éléments `<text>` "
+"simples (pas de `<tspan>`) : c’est ce que traduit la variante française. "
+"Laissez de la place pour des libellés environ un tiers plus longs en "
+"français. Après avoir changé son texte, lancez `mise run docs:po` : les "
+"chaînes changées deviennent fuzzy dans `po/fr.po`, et la variante française "
+"les montre en anglais jusqu’à leur nouvelle traduction."
 
 #: index.md
 msgid "Check the rendering before committing (open the SVG in a browser)."
@@ -4498,7 +4516,8 @@ msgid ""
 "of distance](images/habitable-zone-stars.svg)"
 msgstr ""
 "![Les zones habitables de six étoiles de la séquence principale, de F5 à M5, "
-"sur une échelle logarithmique des distances](images/habitable-zone-stars.svg)"
+"sur une échelle logarithmique des distances](images/habitable-zone-"
+"stars.fr.svg)"
 
 #: habitable-zone.md
 msgid "A definition: liquid water on the surface"
@@ -13077,7 +13096,7 @@ msgstr ""
 
 #: tidal-locking.md images/habitable-zone-stars.svg
 msgid "1 AU"
-msgstr ""
+msgstr "1 ua"
 
 #: tidal-locking.md
 msgid "about 166 Gyr, 36 times the Sun's age"
@@ -13101,7 +13120,7 @@ msgstr ""
 
 #: tidal-locking.md images/habitable-zone-stars.svg
 msgid "0.1 AU"
-msgstr ""
+msgstr "0,1 ua"
 
 #: tidal-locking.md
 msgid "a few thousand years"
@@ -23898,7 +23917,7 @@ msgstr ""
 #: images/impact-craters-transition.svg
 #: images/mountains-and-gravity-heights.svg
 msgid "Mars"
-msgstr ""
+msgstr "Mars"
 
 #: atmospheres.md
 msgid "240–300 K"
@@ -23913,7 +23932,7 @@ msgstr ""
 #: images/how-many-moons-zones.svg images/impact-craters-transition.svg
 #: images/mountains-and-gravity-heights.svg
 msgid "Earth"
-msgstr ""
+msgstr "Terre"
 
 #: atmospheres.md
 msgid "800–1,600 K"
@@ -23926,7 +23945,7 @@ msgstr ""
 #: atmospheres.md planet-atmospheres.md impact-craters.md
 #: images/habitable-zone-stars.svg images/mountains-and-gravity-heights.svg
 msgid "Venus"
-msgstr ""
+msgstr "Vénus"
 
 #: atmospheres.md
 msgid "290 K"
@@ -25336,7 +25355,7 @@ msgstr ""
 
 #: planet-atmospheres.md images/axial-tilt-climate-insolation.svg
 msgid "100"
-msgstr ""
+msgstr "100"
 
 #: planet-atmospheres.md
 msgid "2 × 10⁻⁶\\*"
@@ -25364,7 +25383,7 @@ msgstr ""
 
 #: planet-atmospheres.md images/axial-tilt-climate-insolation.svg
 msgid "300"
-msgstr ""
+msgstr "300"
 
 #: planet-atmospheres.md
 msgid "6 × 10⁻⁶\\*"
@@ -32524,7 +32543,7 @@ msgstr ""
 
 #: planet-atmospheres.md images/axial-tilt-climate-insolation.svg
 msgid "200"
-msgstr ""
+msgstr "200"
 
 #: planet-atmospheres.md
 msgid "the reference climates settle under it"
@@ -36229,7 +36248,7 @@ msgid ""
 msgstr ""
 "![Ensoleillement moyen annuel selon la latitude pour des inclinaisons de 0, "
 "23,4, 45 et 90 degrés : l’équateur reçoit moins et les pôles plus à mesure "
-"que l’inclinaison croît](images/axial-tilt-climate-insolation.svg)"
+"que l’inclinaison croît](images/axial-tilt-climate-insolation.fr.svg)"
 
 #: axial-tilt-climate.md
 msgid "Sunlight on a spinning, tilted planet"
@@ -56780,7 +56799,7 @@ msgstr ""
 
 #: radiative-transfer.md images/axial-tilt-climate-insolation.svg
 msgid "W/m²"
-msgstr ""
+msgstr "W/m²"
 
 #: radiative-transfer.md
 msgid "Clear sky of the cloud-free scenes, Ed4.0, 2005-2015"
@@ -64880,7 +64899,7 @@ msgstr ""
 
 #: life-gases.md images/axial-tilt-climate-insolation.svg
 msgid "450"
-msgstr ""
+msgstr "450"
 
 #: life-gases.md
 msgid "570"
@@ -65786,6 +65805,7 @@ msgstr ""
 #: images/axial-tilt-climate-insolation.svg
 msgid "Sunlight over a year by latitude, for four axial tilts"
 msgstr ""
+"Ensoleillement annuel selon la latitude, pour quatre inclinaisons de l’axe"
 
 #: images/axial-tilt-climate-insolation.svg
 msgid ""
@@ -65798,101 +65818,102 @@ msgid ""
 "pole gets 433 and the equator only 276. The global mean, 340, is the same "
 "for every tilt."
 msgstr ""
+"Ensoleillement moyen annuel au sommet de l’atmosphère, en watts par mètre "
+"carré, de l’équateur au pôle, pour une planète à la distance de la Terre au "
+"Soleil sur une orbite circulaire. Sans inclinaison, l’équateur reçoit 433 et "
+"le pôle rien. À l’inclinaison de la Terre, 23,4 degrés, l’équateur reçoit "
+"416 et le pôle 172. À 45 degrés, la courbe s’aplatit : 373 à l’équateur, 306 "
+"au pôle. Vers 54 degrés, le pôle et l’équateur reçoivent autant. À 90 "
+"degrés, le pôle reçoit 433 et l’équateur seulement 276. La moyenne globale, "
+"340, est la même pour toutes les inclinaisons."
 
 #: images/axial-tilt-climate-insolation.svg
 msgid "Sunlight over a year, by latitude and axial tilt"
-msgstr ""
+msgstr "Ensoleillement annuel, selon la latitude et l’inclinaison de l’axe"
 
 #: images/axial-tilt-climate-insolation.svg
 msgid ""
 "Annual mean at the top of the atmosphere, W/m², at Earth's distance on a "
 "circular orbit. The southern hemisphere is the mirror image."
 msgstr ""
+"Moyenne annuelle au sommet de l’atmosphère, W/m², à la distance de la Terre "
+"sur une orbite circulaire. L’hémisphère sud est l’image miroir."
 
 #: images/axial-tilt-climate-insolation.svg
-#, fuzzy
 msgid "50"
-msgstr "350"
+msgstr "50"
 
 #: images/axial-tilt-climate-insolation.svg
-#, fuzzy
 msgid "150"
-msgstr "10"
+msgstr "150"
 
 #: images/axial-tilt-climate-insolation.svg
-#, fuzzy
 msgid "250"
-msgstr "20"
+msgstr "250"
 
 #: images/axial-tilt-climate-insolation.svg
-#, fuzzy
 msgid "400"
-msgstr "2 400"
+msgstr "400"
 
 #: images/axial-tilt-climate-insolation.svg
-#, fuzzy
 msgid "15°"
-msgstr "45°"
+msgstr "15°"
 
 #: images/axial-tilt-climate-insolation.svg
-#, fuzzy
 msgid "75°"
-msgstr "45°"
+msgstr "75°"
 
 #: images/axial-tilt-climate-insolation.svg
 msgid "Latitude (equator to pole)"
-msgstr ""
+msgstr "Latitude (de l’équateur au pôle)"
 
 #: images/axial-tilt-climate-insolation.svg
-#, fuzzy
 msgid "0°: no seasons"
-msgstr "f, pas de saison sèche"
+msgstr "0° : pas de saisons"
 
 #: images/axial-tilt-climate-insolation.svg
-#, fuzzy
 msgid "pole 0, equator 433"
-msgstr "Pôle / équateur"
+msgstr "pôle 0, équateur 433"
 
 #: images/axial-tilt-climate-insolation.svg
-#, fuzzy
 msgid "23.4°: Earth"
-msgstr "23,4° (Terre)"
+msgstr "23,4° : Terre"
 
 #: images/axial-tilt-climate-insolation.svg
-#, fuzzy
 msgid "pole 172, equator 416"
-msgstr "Pôle / équateur"
+msgstr "pôle 172, équateur 416"
 
 #: images/axial-tilt-climate-insolation.svg
-#, fuzzy
 msgid "pole 306, equator 373"
-msgstr "Pôle / équateur"
+msgstr "pôle 306, équateur 373"
 
 #: images/axial-tilt-climate-insolation.svg
-#, fuzzy
 msgid "pole 433, equator 276"
-msgstr "Pôle / équateur"
+msgstr "pôle 433, équateur 276"
 
 #: images/axial-tilt-climate-insolation.svg
-#, fuzzy
 msgid "54°: pole = equator"
-msgstr "Pôle / équateur"
+msgstr "54° : pôle = équateur"
 
 #: images/axial-tilt-climate-insolation.svg
 msgid "global mean 340, any tilt"
-msgstr ""
+msgstr "moyenne globale 340, toute inclinaison"
 
 #: images/axial-tilt-climate-insolation.svg
 msgid ""
 "Computed for this article from the daily-mean insolation formula (Sellers "
 "1965, as given by Nadeau & McGehee 2021),"
 msgstr ""
+"Calculé pour cet article d’après la formule d’insolation moyenne journalière "
+"(Sellers 1965, selon Nadeau & McGehee 2021),"
 
 #: images/axial-tilt-climate-insolation.svg
 msgid ""
 "averaged over a circular orbit; solar constant 1361 W/m² (NASA Earth fact "
 "sheet). To scale on both axes."
 msgstr ""
+"moyennée sur une orbite circulaire ; constante solaire 1361 W/m² (NASA Earth "
+"fact sheet). À l’échelle sur les deux axes."
 
 #: images/eccentric-orbits-ellipse.svg
 msgid "An eccentric orbit: periapsis, apoapsis and Kepler's second law"
@@ -66307,13 +66328,12 @@ msgid ""
 msgstr ""
 
 #: images/habitable-zone-stars.svg
-#, fuzzy
 msgid ""
 "The habitable zones of six main-sequence stars, from an F5 dwarf to an M5 "
 "dwarf"
 msgstr ""
-"![Les zones habitables de six étoiles de la séquence principale, de F5 à M5, "
-"sur une échelle logarithmique des distances](images/habitable-zone-stars.svg)"
+"Les zones habitables de six étoiles de la séquence principale, d’une naine "
+"F5 à une naine M5"
 
 #: images/habitable-zone-stars.svg
 msgid ""
@@ -66326,79 +66346,87 @@ msgid ""
 "(3430 K): 0.13 to 0.26 AU; M5V (3060 K): 0.06 to 0.11 AU. Venus, Earth and "
 "Mars are marked round the G2V star, the Sun."
 msgstr ""
+"Distances à chaque étoile en unités astronomiques, sur une échelle "
+"logarithmique de 0,03 à 4,5 ua. Pour chaque étoile, une bande vert foncé "
+"montre la zone habitable conservatrice, de la limite d’emballement de "
+"l’effet de serre à la limite d’effet de serre maximal, et une bande pâle la "
+"zone optimiste, de la limite de Vénus récente à celle de Mars primitive. F5V "
+"(6550 K) : 1,73 à 3,00 ua ; G2V (5770 K) : 0,96 à 1,70 ua ; K5V (4440 K) : "
+"0,42 à 0,78 ua ; M0V (3850 K) : 0,27 à 0,52 ua ; M3V (3430 K) : 0,13 à 0,26 "
+"ua ; M5V (3060 K) : 0,06 à 0,11 ua. Vénus, la Terre et Mars sont repérées "
+"autour de l’étoile G2V, le Soleil."
 
 #: images/habitable-zone-stars.svg
 msgid "Where the habitable zone lies round different stars"
-msgstr ""
+msgstr "Où se situe la zone habitable autour de différentes étoiles"
 
 #: images/habitable-zone-stars.svg
 msgid ""
 "Distance from the star, logarithmic scale. Each star is drawn in the colour "
 "of its light as the app computes it, the Sun white."
 msgstr ""
+"Distance à l’étoile, échelle logarithmique. Chaque étoile a la couleur de sa "
+"lumière telle que l’application la calcule, le Soleil blanc."
 
 #: images/habitable-zone-stars.svg
-#, fuzzy
 msgid "0.03 AU"
-msgstr "0,03 à 0,07 UA"
+msgstr "0,03 ua"
 
 #: images/habitable-zone-stars.svg
 msgid "0.3 AU"
-msgstr ""
+msgstr "0,3 ua"
 
 #: images/habitable-zone-stars.svg
 msgid "3 AU"
-msgstr ""
+msgstr "3 ua"
 
 #: images/habitable-zone-stars.svg
 msgid "6550 K, 3.63 L☉"
-msgstr ""
+msgstr "6550 K, 3,63 L☉"
 
 #: images/habitable-zone-stars.svg
 msgid "5770 K, 1.02 L☉"
-msgstr ""
+msgstr "5770 K, 1,02 L☉"
 
 #: images/habitable-zone-stars.svg
 msgid "4440 K, 0.174 L☉"
-msgstr ""
+msgstr "4440 K, 0,174 L☉"
 
 #: images/habitable-zone-stars.svg
 msgid "3850 K, 0.0692 L☉"
-msgstr ""
+msgstr "3850 K, 0,0692 L☉"
 
 #: images/habitable-zone-stars.svg
 msgid "3430 K, 0.0162 L☉"
-msgstr ""
+msgstr "3430 K, 0,0162 L☉"
 
 #: images/habitable-zone-stars.svg
 msgid "3060 K, 0.00302 L☉"
-msgstr ""
+msgstr "3060 K, 0,00302 L☉"
 
 #: images/habitable-zone-stars.svg
-#, fuzzy
 msgid "conservative: runaway greenhouse to maximum greenhouse"
-msgstr ""
-"Le bord extérieur : l’effet de serre maximal {#the-outer-edge-the-maximum-"
-"greenhouse}"
+msgstr "conservatrice : de l’emballement à l’effet de serre maximal"
 
 #: images/habitable-zone-stars.svg
-#, fuzzy
 msgid "optimistic: recent Venus to early Mars"
-msgstr ""
-"Les bords optimistes : Vénus récente et Mars primitive {#the-optimistic-"
-"edges-recent-venus-and-early-mars}"
+msgstr "optimiste : Vénus récente à Mars primitive"
 
 #: images/habitable-zone-stars.svg
 msgid ""
 "Edges: the fits of Kopparapu et al. 2014 for a planet of one Earth mass. "
 "Temperatures and luminosities: Pecaut & Mamajek 2013"
 msgstr ""
+"Bords : ajustements de Kopparapu et al. 2014 pour une planète d’une masse "
+"terrestre. Températures et luminosités : Pecaut & Mamajek 2013"
 
 #: images/habitable-zone-stars.svg
 msgid ""
 "(Mamajek's table, version 2022.04.16). Planets' distances: NASA fact sheets. "
 "Star colours: black bodies through the CIE 1931 functions."
 msgstr ""
+"(table de Mamajek, version 2022.04.16). Distances des planètes : fiches "
+"NASA. Couleurs des étoiles : corps noirs via les fonctions CIE 1931."
 
 #: images/how-many-moons-zones.svg
 msgid ""
