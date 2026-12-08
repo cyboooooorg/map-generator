@@ -205,8 +205,7 @@ over it. A value past the top is clamped to it, and
 `precipitation_fields` returns the number of cells where that happened
 (`ClimateError::PrecipitationClamped`, which `build` returns as a note).
 
-`ENGINE_VERSION` is 19 (the rock crust's strength on Earth's central
-transition, #1147); its doc comment
+`ENGINE_VERSION` is 19 (the rock strength refit, #1147); its doc comment
 lists what each version changed.
 The summer and warm-season fields need only the temperature; the five
 half-year precipitation fields and the class need the rain too, so a
