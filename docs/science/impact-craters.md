@@ -675,7 +675,11 @@ more are flooded flat at a date of that window and darkened.
   (median of seeds 1–32; seeds 1–8 gave 18.2 km, then 16.8 km once one
   world's seed changed with its planet's place, #1117, and seeds 1–16
   16.6 km; 20.8 km while its basins were scaled with its 24.8 km
-  transition, #1127 keeps the gap); `mercury-like` 13.5 km (seeds 1–32,
+  transition). The gap is not one value: the Moon's lowest point lies in
+  South Pole–Aitken (2400 km, older than 4.2 Ga), which the analogue
+  cannot draw (its craters stop under 2048 km, #1146), and its extremes
+  come instead from nested complex craters made deeper than the Moon's
+  by a planet's 24.8 km transition (#1147); see Wiki study 66; `mercury-like` 13.5 km (seeds 1–32,
   Mercury's core, #695, 3.62 to 3.82 m/s²; 12.7 km on seeds 1–8) since
   its basins are the Moon's at their own diameter times Baker et al.'s
   share (#1051; on seeds 1–8 and drawn cores of 2.69 to 3.43 m/s²,
