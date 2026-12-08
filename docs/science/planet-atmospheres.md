@@ -232,6 +232,30 @@ records `xuv_fluence` and `envelope_lost`, the share of the initial
 envelope lost. Nothing is tuned to the radius valley's position; the
 census of the valley is measured at the end of part 2.
 
+**Remnant cores (study 69 § 3, engine 54).** Hébrard et al. 2004 call
+"the residual central core of former hot Jupiters" a "Chthonian" planet,
+and Lecavelier des Etangs 2007 (§ 6) "an evaporation remnant (also named
+a 'chthonian' planet)"; Armstrong et al. 2020 name TOI-849 b "a remnant
+planetary core". All three define it by its history; no paper read gives
+an envelope share that makes one, and no classification read has a class
+for it. The model records it as a tag beside the class, which reads what
+the planet is now (a rocky kind, a lava world, a super-Earth):
+`planet.remnant-core` (`PlanetState::remnant_core`) is true for a planet
+whose trial before the escape was a giant or an ice giant (a
+mini-Neptune of at least 10 M⊕, `MINI_NEPTUNE_MAX_MASS`, the line the
+class uses) and that the escape, its loss or the runaway above, left
+without an envelope (under `MIN_ENVELOPE`). It derives from the mass
+before the escape and the kept envelope fraction, and is recorded,
+false, for every other planet. A definition on the model's state, with
+no new number. A mini-Neptune under 10 M⊕ stripped to its core is not
+one: the sources speak of former giants and Neptunes. An envelope the
+boil-off removes before the escape does not count either, since the
+study defines the tag on the escape. A remnant core of a Jupiter's mass,
+like TOI-849 b's progenitor, needs collisions or a tidal disruption that
+the model does not have; it comes from the runaway of puffy giants and
+the loss of Neptunes at the desert's lower edge. The tag is apart from a
+super-Mercury (#498), a composition: one planet can be both.
+
 Calibration targets: a 5 M⊕ planet with a 1 % envelope at 0.05 AU round
 the Sun is stripped and its radius falls under 1.8 R⊕ (with a 2 %
 envelope it is stripped at 0.05 AU and keeps about a third of it at
@@ -5953,6 +5977,8 @@ another paper, from memory) is said where it is used.
 - Arevalo, McDonough and Luong 2009, *Earth Planet. Sci. Lett.* 278,
   361, potassium of the silicate Earth, 280 ± 60 ppm at 1σ (as Marty
   2012, p. 15, quotes it), and the continents' ⁴⁰Ar.
+- Armstrong et al. 2020, *Nature* 583, 39, arXiv:2003.10314, "A remnant
+  planetary core in the hot-Neptune desert", TOI-849 b.
 - Atake and Chihara 1976, ethane's triple point (90.341 K) and
   enthalpy of fusion (0.583 kJ/mol), through the NIST Chemistry
   WebBook.
@@ -6174,6 +6200,9 @@ another paper, from memory) is said where it is used.
 - Hayes 2016, *Annu. Rev. Earth Planet. Sci.* 44, 57,
   doi:10.1146/annurev-earth-060115-012247, Titan's lakes and seas (as
   Birch, Hayes and Perron 2025 quote it).
+- Hébrard, Lecavelier des Etangs, Vidal-Madjar, Désert and Ferlet 2004,
+  proceedings of the XIXth IAP Colloquium, arXiv:astro-ph/0312384,
+  "Evaporation rate of hot Jupiters and formation of Chthonian planets".
 - Henderson-Sellers and Wilson 1983, *Rev. Geophys.* 21, 1743,
   doi:10.1029/RG021i008p01743, surface albedos (abstract read).
 - Hillier et al. 1990, *Science* 250, 419,

@@ -58,6 +58,8 @@ pub(crate) struct Bare {
     /// The envelope the XUV escape took after the boil-off
     /// (`planet.envelope.lost`); `None` when it took none.
     pub envelope_lost: Option<Traced<Kilogram>>,
+    /// Whether the escape left a remnant core (`planet.remnant-core`).
+    pub remnant_core: Traced<bool>,
     /// The surface; `None` for a planet that kept an envelope.
     pub surface: Option<BareSurface>,
 }
@@ -168,6 +170,8 @@ pub(super) struct Formed {
     pub envelope_boiled: Option<Traced<Kilogram>>,
     /// The envelope the XUV escape took; `None` when it took none.
     pub envelope_lost: Option<Traced<Kilogram>>,
+    /// Whether the escape left a remnant core.
+    pub remnant_core: Traced<bool>,
     /// The surface water before the stars' light.
     pub surface: Traced<Kilogram>,
 }
@@ -188,6 +192,7 @@ pub(super) struct Surfaced {
     heat: Heat,
     envelope_boiled: Option<Traced<Kilogram>>,
     envelope_lost: Option<Traced<Kilogram>>,
+    remnant_core: Traced<bool>,
     /// The surface water before the stars' light.
     surface: Traced<Kilogram>,
     /// The water the stars' light leaves of it.
@@ -230,6 +235,7 @@ pub(super) fn formed(
             heat,
             envelope_boiled: boiled.boiled,
             envelope_lost: escaped.lost,
+            remnant_core: escaped.remnant_core,
             surface: None,
         })));
     }
@@ -241,6 +247,7 @@ pub(super) fn formed(
         heat,
         envelope_boiled: boiled.boiled,
         envelope_lost: escaped.lost,
+        remnant_core: escaped.remnant_core,
         surface,
     })))
 }
@@ -295,6 +302,7 @@ pub(super) fn surface_pass(
         heat,
         envelope_boiled: formed.envelope_boiled,
         envelope_lost: formed.envelope_lost,
+        remnant_core: formed.remnant_core,
         surface: formed.surface,
         water,
         regime,
@@ -350,6 +358,7 @@ pub(super) fn bare_air(
         heat: ground.heat.clone(),
         envelope_boiled: ground.envelope_boiled,
         envelope_lost: ground.envelope_lost,
+        remnant_core: ground.remnant_core,
         surface: Some(BareSurface {
             regime: ground.regime,
             volcanism: ground.volcanism,

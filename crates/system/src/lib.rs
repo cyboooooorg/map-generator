@@ -177,4 +177,7 @@ use timeline::EngineVersion;
 /// 53: the energy-limited escape of an envelope and of a runaway's steam
 /// is divided by the Roche-lobe factor of Erkaev et al. 2007, eq. 11; a
 /// planet filling its Roche lobe loses it all (#497, Wiki study 69).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(53);
+/// 54: every planet records whether it is a remnant core
+/// (`planet.remnant-core`): a giant or an ice giant the escape left
+/// without an envelope (#497, Wiki study 69 § 3).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(54);

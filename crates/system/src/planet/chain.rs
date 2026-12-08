@@ -309,6 +309,7 @@ pub(super) fn state_of(
         heat: bare.heat.clone(),
         interior: InteriorProfile { layers, samples },
         envelope_fraction: bare.drawn.envelope_fraction,
+        remnant_core: bare.remnant_core,
         surface,
         targets: Vec::new(),
     })

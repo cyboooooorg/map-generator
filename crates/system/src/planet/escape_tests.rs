@@ -2,6 +2,7 @@
 //! `legacy-final:crates/mapgen/src/planet/escape.rs` (its tests) on the
 //! fixtures of `planet/tests.rs`.
 
+use super::MINI_NEPTUNE_MAX_MASS;
 use super::codes;
 use super::draws::Drawn;
 use super::enveloped::Body;
@@ -70,6 +71,8 @@ fn a_close_mini_neptune_is_stripped_to_its_core() {
     assert_eq!(left.drawn.envelope_fraction.value().get(), 0.0);
     let radius = left.body.bulk().radius.value().0;
     assert!(radius < VALLEY_RADIUS, "{radius}");
+    // Under the ice giants' mass: stripped, not a remnant core.
+    assert!(!*left.remnant_core.value());
 }
 
 // Review Focus 1: the stripped planet is a rocky body of `M - f M`, its
@@ -139,6 +142,7 @@ fn a_close_giant_keeps_its_envelope() {
     assert!((fraction.value().get() / expected - 1.0).abs() < ROUNDING);
     let from = derived_from(&trace, fraction.node());
     assert!(from.contains(&heavy.node()) && from.contains(&left.trial.mass.node()));
+    assert!(!*left.remnant_core.value());
 }
 
 #[test]
@@ -221,7 +225,9 @@ fn a_rocky_planet_is_untouched() {
         assert_eq!(left.trial, t);
         assert_eq!(left.drawn, drawn);
         assert_eq!(left.lost, None);
-        assert_eq!(trace.len(), nodes, "{au} au");
+        // Only the remnant-core tag is recorded, false.
+        assert!(!*left.remnant_core.value());
+        assert_eq!(trace.len(), nodes + 1, "{au} au");
     }
 }
 
@@ -262,6 +268,22 @@ fn the_loss_never_exceeds_the_envelope() {
             assert_eq!(left.lost.is_none(), times == 0.0, "{mass} {times}");
         }
     }
+}
+
+// Study 69 § 3: an ice giant (an enveloped planet of at least
+// `MINI_NEPTUNE_MAX_MASS`) the escape strips is a remnant core; legacy's
+// thick envelope, 10 M_E with 20 %, under a million times Earth's XUV
+// fluence at 0.05 au.
+#[test]
+fn a_stripped_ice_giant_is_a_remnant_core() {
+    let mut trace = Trace::new();
+    let (mass, envelope) = (MINI_NEPTUNE_MAX_MASS, 0.2);
+    let (t, drawn, body) = formed(&mut trace, mass, CLOSE_AU, envelope);
+    assert!(matches!(body, Body::MiniNeptune { .. }), "{body:?}");
+    let t = with_fluence(&mut trace, &t, 1.0e6 * science::xuv::EARTH_XUV_FLUENCE.0);
+    let left = escaped(&t, &drawn, body, &mut trace).unwrap();
+    assert_eq!(left.drawn.envelope_fraction.value().get(), 0.0);
+    assert!(*left.remnant_core.value());
 }
 
 /// Definition: an envelope of 0.05 % of the mass, half of `MIN_ENVELOPE`
@@ -377,6 +399,15 @@ fn a_puffy_close_giant_runs_away_to_its_core() {
         from.iter()
             .any(|&n| trace.node(n).unwrap().code == Code::of(codes::ENVELOPE_RUNAWAY))
     );
+    // A giant the runaway stripped is a remnant core (study 69 § 3).
+    let tag = left.remnant_core;
+    assert!(*tag.value());
+    assert_eq!(
+        trace.node(tag.node()).unwrap().code,
+        Code::of(codes::REMNANT_CORE)
+    );
+    let from = derived_from(&trace, tag.node());
+    assert!(from.contains(&t.mass.node()) && from.contains(&left.drawn.envelope_fraction.node()));
 }
 
 #[test]
