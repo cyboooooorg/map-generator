@@ -136,7 +136,8 @@ Tier 1, in `tools/guardrails`, on literal CSV strings:
 - another machine skips;
 - a malformed file is an error.
 
-The timing clock gets one tier-1 test: it advances over a busy loop.
+The timing clock gets one test, in tier 2 since the clock lives in
+`regression`: it counts a spawned thread's CPU time.
 Nothing in tier 1 or 2 generates a system or a world.
 
 ## Documentation

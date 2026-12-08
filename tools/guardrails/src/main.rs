@@ -80,10 +80,15 @@ fn generation_time(
         return Ok(());
     }
     let reference = read(reference)?;
-    // An unset margin only reports: it is the user's to fix (#866).
-    let (margin, gated) = match margin.parse::<f64>() {
-        Ok(margin) => (margin, true),
-        Err(_) => (0.0, false),
+    // An unset margin only reports: it is the user's to fix (#866). A typo
+    // must not turn the gate off.
+    let (margin, gated) = if margin.trim().is_empty() {
+        (0.0, false)
+    } else {
+        match margin.trim().parse::<f64>() {
+            Ok(margin) if margin.is_finite() && margin >= 0.0 => (margin, true),
+            _ => return Err(format!("generation time: bad margin {margin:?}")),
+        }
     };
     match check(&measured, &reference, margin) {
         Outcome::Skipped {
@@ -145,4 +150,46 @@ fn budget(report: &std::path::Path, seconds: f64, tier: &str) -> Result<(), Stri
             println!("{tier}: {wall:.1} s, budget {seconds:.0} s");
             Ok(())
         })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::generation_time;
+    use std::path::{Path, PathBuf};
+
+    /// A fresh directory with the given CSV files, measured as `m.csv` and
+    /// the reference as `r.csv`.
+    fn dir(name: &str, files: &[(&str, &str)]) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("guardrails-gt-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        for (file, rows) in files {
+            let text = format!("# machine: m; commit: c\narchetype,seed,step,cpu_s,wall_s\n{rows}");
+            std::fs::write(dir.join(file), text).unwrap();
+        }
+        dir
+    }
+
+    fn run(dir: &Path, margin: &str) -> Result<(), String> {
+        generation_time(&dir.join("m.csv"), &dir.join("r.csv"), margin)
+    }
+
+    #[test]
+    fn the_gate_reports_without_a_file_or_a_margin_and_fails_past_it() {
+        let slow = "earth-like,1,world,50,50\n";
+        let reference = "earth-like,1,world,10,10\n";
+        assert_eq!(run(&dir("none", &[]), "0.25"), Ok(()), "no measure");
+        assert_eq!(
+            run(&dir("noref", &[("m.csv", slow)]), "0.25"),
+            Ok(()),
+            "no reference"
+        );
+        let both = dir("both", &[("m.csv", slow), ("r.csv", reference)]);
+        assert_eq!(run(&both, ""), Ok(()), "no margin: report only");
+        assert!(run(&both, "0.25").is_err(), "past the margin");
+        for bad in ["0,25", "NaN", "-1"] {
+            assert!(run(&both, bad).is_err(), "bad margin {bad}");
+        }
+        let _ = std::fs::remove_dir_all(both);
+    }
 }

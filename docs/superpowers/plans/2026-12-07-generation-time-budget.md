@@ -3,6 +3,10 @@
 Spec: [generation-time budget](../specs/2026-12-07-generation-time-budget-design.md).
 Issue #866. Branch `perf/866-generation-time`. Engines unchanged.
 
+Superseded in part by the spec (amended 2026-12-07 and 2026-12-08): the
+gate is per archetype, not per case; the clock is the process's CPU time
+through `cpu-time`, not `libc`'s thread clock; the margin is set (0.25).
+
 Every task writes its test first, then the code, then runs
 `mise run ci`. No task generates a system or a world outside tier 3.
 

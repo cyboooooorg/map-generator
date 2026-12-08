@@ -200,7 +200,9 @@ fn write_times(results: &[(Pairs, Times)]) {
             .filter(|o| o.status.success())
             .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_owned())
     };
+    // Off macOS the host name keeps two unknown machines apart.
     let machine = command("sysctl", &["-n", "machdep.cpu.brand_string"])
+        .or_else(|| command("hostname", &[]).map(|host| format!("unknown-{host}")))
         .unwrap_or_else(|| "unknown".to_owned());
     let commit =
         command("git", &["rev-parse", "--short", "HEAD"]).unwrap_or_else(|| "unknown".to_owned());

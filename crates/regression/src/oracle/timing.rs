@@ -36,32 +36,20 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_clock_advances_over_a_busy_loop() {
-        let ((), timed) = timed(|| {
-            let mut x = 0_u64;
-            for i in 0..5_000_000_u64 {
-                x = std::hint::black_box(x.wrapping_add(i));
-            }
-        });
-        assert!(timed.cpu > Duration::ZERO);
-        assert!(timed.wall > Duration::ZERO);
-    }
-
-    #[test]
     fn the_clock_counts_the_other_threads_of_the_process() {
+        // The spawned thread reads its own CPU time; the calling thread only
+        // waits, so a thread clock would stay near zero while the process
+        // clock holds the spin. No wall time: load cannot fail it.
         let spin = || {
+            let start = cpu_time::ThreadTime::now();
             let mut x = 0_u64;
             for i in 0..20_000_000_u64 {
                 x = std::hint::black_box(x.wrapping_add(i));
             }
+            start.elapsed()
         };
-        // The calling thread only waits: a thread clock would stay near zero.
-        let ((), timed) = timed(|| std::thread::spawn(spin).join().unwrap());
-        assert!(
-            timed.cpu * 2 > timed.wall,
-            "cpu {:?}, wall {:?}",
-            timed.cpu,
-            timed.wall
-        );
+        let (spun, timed) = timed(|| std::thread::spawn(spin).join().unwrap());
+        assert!(spun > Duration::ZERO);
+        assert!(timed.cpu >= spun, "process {:?}, spin {spun:?}", timed.cpu);
     }
 }

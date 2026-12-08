@@ -163,6 +163,13 @@ mod tests {
             "earth-like,1,system,10,10\nearth-like,1,world,30,30\nlava-world,1,world,5,5\n",
         );
         assert_eq!(slower, vec![("earth-like".to_owned(), 45.0, 40.0)]);
+        // Exactly at the margin passes: 50 s against 40 s at 0.25.
+        let at = check(
+            &measure("m", "earth-like,1,world,50,50\n"),
+            &measure("m", "earth-like,1,world,40,40\n"),
+            0.25,
+        );
+        assert!(matches!(at, Outcome::Compared { slower, .. } if slower.is_empty()));
     }
 
     #[test]
