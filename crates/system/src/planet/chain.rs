@@ -92,8 +92,9 @@ const SEARCH_RUNS: usize = 3;
 /// An asked archetype with air targets (`archetype::AirTarget`, #1079)
 /// searches backwards for its birth inventories: each run records the
 /// targets, draws, chains and reads the present air; a target missed by
-/// more than [`SEARCH_TOLERANCE`] scales the factors it moves by target
-/// over present, and the chain runs again from the trace it started on,
+/// more than [`SEARCH_TOLERANCE`] scales the factors it moves
+/// ([`next_scale`]: by target over present, then a log-log secant), and
+/// the chain runs again from the trace it started on,
 /// at most [`SEARCH_RUNS`] times. The last run is kept, with one
 /// `planet.archetype.target.*` outcome per target, from its goal and the
 /// present value, published in the state: a target missed is recorded as

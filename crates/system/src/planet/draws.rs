@@ -218,18 +218,9 @@ pub(crate) fn draw_shifted(
     draw_labelled(seed, trial, trace, &LABELS, shift)
 }
 
-/// [`draw`] with other labels, to show the draws are independent.
-#[cfg(test)]
-pub(crate) fn draw_with(
-    seed: Seed,
-    trial: &Trial,
-    trace: &mut Trace,
-    labels: &Labels,
-) -> Result<Drawn, InteriorError> {
-    draw_labelled(seed, trial, trace, labels, &Shift::default())
-}
-
-fn draw_labelled(
+/// [`draw_shifted`] with other labels: the tests use it to show the draws
+/// are independent.
+pub(crate) fn draw_labelled(
     seed: Seed,
     trial: &Trial,
     trace: &mut Trace,
