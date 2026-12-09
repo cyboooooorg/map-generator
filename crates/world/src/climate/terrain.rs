@@ -3,7 +3,10 @@
 //! (`science::energy_balance::orography`, Daly et al. 2002's effective
 //! terrain).
 
+use std::collections::BTreeSet;
 use std::f64::consts::{FRAC_1_SQRT_2, FRAC_PI_2, PI};
+
+use rayon::prelude::*;
 
 use science::units::Metre;
 
@@ -36,8 +39,10 @@ pub fn local_rise(grid: &Grid, radius: Metre, surface: &[f32], reach: Metre) -> 
     let span = square_span(grid, arc);
     // Face 0's cells are the first `side²`.
     let face: Vec<[f64; 3]> = (0..side * side).map(|i| grid.point(i)).collect();
-    let (mut seen, mut stack) = (vec![0_usize; n], Vec::new());
+    // Cells run in parallel, each reading only the surface; a walk keeps
+    // its own visited set, and the rises are collected in index order.
     (0..n)
+        .into_par_iter()
         .map(|k| {
             let i = k % (side * side);
             let (x, y) = (i % side, i / side);
@@ -55,14 +60,12 @@ pub fn local_rise(grid: &Grid, radius: Metre, surface: &[f32], reach: Metre) -> 
                 return surface[k] - low;
             }
             let p = grid.point(k);
-            seen[k] = k + 1;
-            stack.push(k);
+            let (mut seen, mut stack) = (BTreeSet::from([k]), vec![k]);
             while let Some(c) = stack.pop() {
                 for j in grid.neighbours(c) {
-                    if seen[j] == k + 1 {
+                    if !seen.insert(j) {
                         continue;
                     }
-                    seen[j] = k + 1;
                     if dot(p, grid.point(j)) >= least_cos {
                         low = low.min(surface[j]);
                         stack.push(j);
