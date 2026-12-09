@@ -180,4 +180,9 @@ use timeline::EngineVersion;
 /// 54: every planet records whether it is a remnant core
 /// (`planet.remnant-core`): formed a giant or an ice giant, the boil-off
 /// and the escape left it without an envelope (#497, Wiki study 69 § 3).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(54);
+/// 57: an asked `earth-like`, `mars-like` or `venus-like` searches
+/// backwards for the CO2 and N2 factors that give its present air
+/// (Earth's N2, Mars's and Venus's pressure) and publishes each target's
+/// outcome; `ocean-world`'s and `earth-like`'s CO2 factors are drawn
+/// (#1079, Wiki study 74).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(57);

@@ -36,7 +36,7 @@ use rand_chacha::ChaCha8Rng;
 use rand_core::SeedableRng;
 use science::units::{Dex, EarthMass, Fraction};
 use science::volatiles::VOLATILE_SPREAD;
-use timeline::{Code, Provenance, Seed, Trace, Traced};
+use timeline::{Code, NodeId, Provenance, Seed, Trace, Traced};
 
 /// Source: Elkins-Tanton & Seager 2008, "Coreless Terrestrial Exoplanets"
 /// (arXiv:0808.1908), section 2, p. 2-3: a planet may form with no
@@ -192,18 +192,49 @@ pub(crate) const LABELS: Labels = Labels {
     terrain: "planet/terrain",
 };
 
+/// What an archetype's backward search changes in a draw (#1079): `dex`
+/// added to the `log10` of each asked volatile factor (CO2, N2, S, CH4,
+/// NH3), and the target whose miss set it, recorded as the cause of the
+/// shifted scatter in place of its input leaf.
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct Shift {
+    pub dex: [f64; 5],
+    pub cause: [Option<NodeId>; 5],
+}
+
 /// Draws the composition of `trial` from `seed` and records it. The
 /// caller chooses the seed: the trial's, for `class_of` and `model` alike.
 pub(crate) fn draw(seed: Seed, trial: &Trial, trace: &mut Trace) -> Result<Drawn, InteriorError> {
-    draw_with(seed, trial, trace, &LABELS)
+    draw_shifted(seed, trial, trace, &Shift::default())
+}
+
+/// [`draw`] with the search's `shift` on the asked volatile factors.
+pub(crate) fn draw_shifted(
+    seed: Seed,
+    trial: &Trial,
+    trace: &mut Trace,
+    shift: &Shift,
+) -> Result<Drawn, InteriorError> {
+    draw_labelled(seed, trial, trace, &LABELS, shift)
 }
 
 /// [`draw`] with other labels, to show the draws are independent.
+#[cfg(test)]
 pub(crate) fn draw_with(
     seed: Seed,
     trial: &Trial,
     trace: &mut Trace,
     labels: &Labels,
+) -> Result<Drawn, InteriorError> {
+    draw_labelled(seed, trial, trace, labels, &Shift::default())
+}
+
+fn draw_labelled(
+    seed: Seed,
+    trial: &Trial,
+    trace: &mut Trace,
+    labels: &Labels,
+    shift: &Shift,
 ) -> Result<Drawn, InteriorError> {
     let beyond = formed_beyond_ice_line(trial);
     let cmf = core_mass_fraction(seed.derive(labels.core));
@@ -258,18 +289,24 @@ pub(crate) fn draw_with(
         migrated,
         radiogenic,
         envelope,
-        asked_scatter(asked, scatter),
+        asked_scatter(asked, scatter, &shift.dex),
+        shift.cause,
     )
 }
 
 /// The scatter of each volatile, dex, with its provenance: drawn, or
 /// `log10` of the factor an asked archetype sets on that gas's rule (an
-/// input), as legacy's overrides replaced the factor `10^scatter`.
-fn asked_scatter(asked: Option<&ArchetypeComposition>, scatter: [f64; 5]) -> [Leaf<f64>; 5] {
+/// input), as legacy's overrides replaced the factor `10^scatter`, plus
+/// the search's `shift`.
+fn asked_scatter(
+    asked: Option<&ArchetypeComposition>,
+    scatter: [f64; 5],
+    shift: &[f64; 5],
+) -> [Leaf<f64>; 5] {
     let factors = asked.map_or([None; 5], |a| [a.co2, a.n2, None, None, a.nh3]);
     std::array::from_fn(|i| {
         factors[i].map_or((scatter[i], Provenance::Drawn), |f| {
-            (f.log10(), Provenance::Input)
+            (f.log10() + shift[i], Provenance::Input)
         })
     })
 }
@@ -294,6 +331,7 @@ fn record(
     (radiogenic, radiogenic_provenance): Leaf<f64>,
     ((envelope, envelope_provenance), heavy_mass): (Leaf<f64>, Option<EarthMass>),
     scatter: [Leaf<f64>; 5],
+    causes: [Option<NodeId>; 5],
 ) -> Result<Drawn, InteriorError> {
     let cmf = Fraction::try_from(cmf).map_err(InteriorError::NotAFraction)?;
     let fraction = Fraction::try_from(water_fraction).map_err(InteriorError::NotAFraction)?;
@@ -326,15 +364,20 @@ fn record(
             envelope_provenance,
         )?,
     };
-    let mut scatter_leaf = |code: &'static str, (dex, provenance): Leaf<f64>| {
-        trace.leaf(Code::of(code), Dex(dex), provenance)
+    // A shifted factor is the search's: its cause is the target it aims at.
+    let mut scatter_leaf = |i: usize, code: &'static str| {
+        let (dex, provenance) = scatter[i];
+        match causes[i] {
+            Some(target) => trace.record(Code::of(code), Dex(dex), &[target]),
+            None => trace.leaf(Code::of(code), Dex(dex), provenance),
+        }
     };
     let volatiles = VolatileScatter {
-        co2: scatter_leaf(codes::VOLATILE_SCATTER_CO2, scatter[0])?,
-        n2: scatter_leaf(codes::VOLATILE_SCATTER_N2, scatter[1])?,
-        s: scatter_leaf(codes::VOLATILE_SCATTER_S, scatter[2])?,
-        ch4: scatter_leaf(codes::VOLATILE_SCATTER_CH4, scatter[3])?,
-        nh3: scatter_leaf(codes::VOLATILE_SCATTER_NH3, scatter[4])?,
+        co2: scatter_leaf(0, codes::VOLATILE_SCATTER_CO2)?,
+        n2: scatter_leaf(1, codes::VOLATILE_SCATTER_N2)?,
+        s: scatter_leaf(2, codes::VOLATILE_SCATTER_S)?,
+        ch4: scatter_leaf(3, codes::VOLATILE_SCATTER_CH4)?,
+        nh3: scatter_leaf(4, codes::VOLATILE_SCATTER_NH3)?,
     };
     Ok(Drawn {
         core_mass_fraction,
@@ -455,6 +498,7 @@ impl Drawn {
             scatter.map_or([(0.0, Provenance::Imposed); 5], |s| {
                 s.map(|dex| (dex, Provenance::Drawn))
             }),
+            [None; 5],
         )
         .unwrap()
     }

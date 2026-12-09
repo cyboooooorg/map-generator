@@ -30,27 +30,29 @@
 //! `ocean-world` and `super-earth`
 //! set no envelope and their migration
 //! flag (#695): the first is a water world, the second stays dry.
-//! `earth-like`, `mars-like` and `ocean-world` also set the factors on
-//! their volatile rules and, for the first and the last, their temperate
+//! `earth-like`, `mars-like` and `venus-like` set the factors their
+//! volatile rules start from and the present air they aim at (#1079,
+//! Wiki study 74); `earth-like` and `ocean-world` keep their temperate
 //! state, as legacy's archetypes did (#695). Legacy's `life` pin of
 //! `earth-like.toml` is not ported (the user's choice: forcing life
 //! belongs to the request, #527). `earth-like` also sets Earth's
 //! radiogenic abundance, as legacy's `radiogenic = 1.0` did.
 //!
-//! The backward search moves only the planet's own inputs and records an
-//! unreachable target as an outcome with its cause, never as a silent
-//! miss.
+//! The backward search (`planet::chain`) moves only the planet's own
+//! volatile factors and records each target's outcome, reached or not,
+//! with its cause, never as a silent miss.
 
 use std::collections::BTreeMap;
 
 use science::constants::{
-    EARTH_CORE_MASS_FRACTION, MARS_CORE_MASS_FRACTION, MERCURY_CORE_MASS_FRACTION,
-    VENUS_CORE_MASS_FRACTION,
+    EARTH_CO2_WEIGHT, EARTH_CORE_MASS_FRACTION, EARTH_N2_WEIGHT, MARS_CORE_MASS_FRACTION,
+    MARS_SURFACE_PRESSURE, MERCURY_CORE_MASS_FRACTION, VENUS_CORE_MASS_FRACTION,
+    VENUS_SURFACE_PRESSURE,
 };
 use science::habitable::{EARTH_BULK_WATER_FRACTION, MARS_BULK_WATER_FRACTION};
-use science::units::{Day, Degree, EarthFlux, EarthMass, Gyr, SolarMass};
+use science::units::{Bar, Day, Degree, EarthFlux, EarthMass, Gyr, SolarMass};
 use serde::{Deserialize, Serialize};
-use timeline::{Code, PlanetClass};
+use timeline::{Code, Gas, PlanetClass};
 
 use crate::SystemError;
 
@@ -102,7 +104,8 @@ pub struct ArchetypePlacement {
 /// archetype that the planet chain reads. `None` leaves the value drawn.
 /// A value set is recorded as a `Provenance::Input` leaf in place of the
 /// draw (whose sub-seed is still derived, so the other draws do not
-/// move); `envelope_floor` only narrows the envelope draw, which stays a
+/// move), except a CO2 or N2 factor the backward search scaled, derived
+/// from its goal; `envelope_floor` only narrows the envelope draw, which stays a
 /// `Provenance::Drawn` leaf.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ArchetypeComposition {
@@ -143,6 +146,9 @@ pub struct ArchetypeComposition {
     /// snowball draw to 1 or 0 (legacy `snowball`), an imposed leaf: an
     /// outcome the archetype forces, not an input.
     pub snowball: Option<bool>,
+    /// The present air the archetype promises (#1079): the planet chain
+    /// scales the factors of each target until its air lands on it.
+    pub targets: &'static [AirTarget],
 }
 
 /// Source: Lammer et al. 2014, MNRAS (arXiv:1401.2765), in their
@@ -409,6 +415,28 @@ pub fn placement(id: &ArchetypeId) -> Option<&'static ArchetypePlacement> {
         .map(|(_, placement)| placement)
 }
 
+/// A present quantity of an archetype's air.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AirQuantity {
+    /// The surface pressure, the sum of the weights.
+    Pressure,
+    /// One gas's weight (`timeline::Atmosphere`).
+    Weight(Gas),
+}
+
+/// A target of an archetype's present air (Wiki study 74).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct AirTarget {
+    /// What is aimed at.
+    pub quantity: AirQuantity,
+    /// Its value today on the body the archetype resembles.
+    pub value: Bar,
+    /// The volatile factors the search scales together, CO2 or N2 (each
+    /// one the archetype sets); empty when no birth inventory reaches the
+    /// target, whose outcome is then only recorded.
+    pub moves: &'static [Gas],
+}
+
 /// What an archetype imposes when it imposes nothing: each entry of
 /// [`COMPOSITIONS`] sets its own fields over it.
 const FREE: ArchetypeComposition = ArchetypeComposition {
@@ -422,6 +450,7 @@ const FREE: ArchetypeComposition = ArchetypeComposition {
     n2: None,
     nh3: None,
     snowball: None,
+    targets: &[],
 };
 
 /// Source: the compositions archetypes impose, by id, each with its
@@ -433,10 +462,14 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 7] = [
         // (Marty 2012, `EARTH_BULK_WATER_FRACTION`, of which the surface
         // share is one Earth ocean) and no envelope. Legacy-final
         // archetypes/earth-like.toml pinned the same three.
-        // Its volatiles are the rule itself, factor 1 on CO2, N2 and NH3
+        // Its N2 and NH3 start from the rule itself, factor 1
         // (`Definition:`), without the scatter that left its air between
-        // 0.50 and 3.23 bar on seeds 1-16; legacy pinned CO2 and N2 at 1
-        // and NH3 at 0.7, a calibration on its ice ammonia of 0.01 that
+        // 0.50 and 3.23 bar on seeds 1-16, and its N2 aims at Earth's
+        // weight (`EARTH_N2_WEIGHT`). Its CO2 is drawn: the carbon cycle
+        // sets the present CO2 whatever the inventory (study 74, #1168),
+        // so its target, Earth's (`EARTH_CO2_WEIGHT`), moves no factor
+        // and only records whether it is met. Legacy pinned CO2 and N2 at
+        // 1 and NH3 at 0.7, a calibration on its ice ammonia of 0.01 that
         // gives 7e-3, the value `science::volatiles::ICE_NH3` now holds
         // from Biver et al. 2022, so the rule already carries it. It
         // keeps its temperate state (legacy `snowball = false`): Earth is
@@ -455,10 +488,22 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 7] = [
             envelope_floor: None,
             radiogenic_abundance: Some(0.0),
             migrated: None,
-            co2: Some(1.0),
+            co2: None,
             n2: Some(1.0),
             nh3: Some(1.0),
             snowball: Some(false),
+            targets: &[
+                AirTarget {
+                    quantity: AirQuantity::Weight(Gas::N2),
+                    value: EARTH_N2_WEIGHT,
+                    moves: &[Gas::N2],
+                },
+                AirTarget {
+                    quantity: AirQuantity::Weight(Gas::Co2),
+                    value: EARTH_CO2_WEIGHT,
+                    moves: &[],
+                },
+            ],
         },
     ),
     (
@@ -475,8 +520,10 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 7] = [
         // apply because its rock carries its volatiles: the rock rules
         // (`ROCK_CO2`, `ROCK_N2`) are unchanged since, and its ice, the
         // surface share of a bulk water of 1e-4, adds about 1 % to the
-        // CO2, though the ice rules grew. Here they give a median of
-        // 7.7 mbar, 4.1 to 29, on seeds 1-16 (20.7 drawn).
+        // CO2, though the ice rules grew. They are the search's starting
+        // point: alone they gave a median of 7.7 mbar, 4.1 to 29, on seeds
+        // 1-16 (20.7 drawn); the search scales both to Mars's pressure
+        // (`MARS_SURFACE_PRESSURE`, study 74).
         "mars-like",
         ArchetypeComposition {
             core_mass_fraction: Some(MARS_CORE_MASS_FRACTION),
@@ -485,6 +532,11 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 7] = [
             migrated: None,
             co2: Some(0.4),
             n2: Some(0.3),
+            targets: &[AirTarget {
+                quantity: AirQuantity::Pressure,
+                value: MARS_SURFACE_PRESSURE,
+                moves: &[Gas::Co2, Gas::N2],
+            }],
             ..FREE
         },
     ),
@@ -513,13 +565,23 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 7] = [
         // is false, so its water is drawn in the dry bounds (drawn, one in
         // ten would take a water world's share). Its envelope stays
         // drawn. Legacy-final archetypes/venus-like.toml pinned 0.31, no
-        // envelope and 0 to 0.001 oceans.
+        // envelope and 0 to 0.001 oceans. Its CO2 and N2 start from the
+        // rule itself, factor 1 (`Definition:`), and the search scales
+        // both to Venus's pressure (`VENUS_SURFACE_PRESSURE`); drawn, its
+        // air spanned 28 to 188 bar on seeds 1-16 (study 74).
         "venus-like",
         ArchetypeComposition {
             core_mass_fraction: Some(VENUS_CORE_MASS_FRACTION),
             water_fraction: None,
             envelope_fraction: None,
             migrated: Some(false),
+            co2: Some(1.0),
+            n2: Some(1.0),
+            targets: &[AirTarget {
+                quantity: AirQuantity::Pressure,
+                value: VENUS_SURFACE_PRESSURE,
+                moves: &[Gas::Co2, Gas::N2],
+            }],
             ..FREE
         },
     ),
@@ -532,18 +594,18 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 7] = [
         // No envelope: an envelope would hide the ocean under hydrogen.
         // Legacy-final archetypes/ocean-world.toml pinned no envelope and
         // 300 to 2000 oceans, unsourced; the icy draw replaces them.
-        // Its CO2 is the rule itself, factor 1 (`Definition:`), and it
-        // keeps its temperate state: in the habitable zone its climate
+        // It keeps its temperate state: in the habitable zone its climate
         // may also have a frozen one, which would make it an ice world
-        // (legacy-final archetypes/ocean-world.toml, `co2 = 1.0`,
-        // `snowball = false`).
+        // (legacy-final archetypes/ocean-world.toml, `snowball = false`).
+        // Its volatiles are drawn: no body gives its air a target, and
+        // legacy's `co2 = 1.0` sat where the climate takes over from the
+        // inventory, raising or lowering the CO2 by seed (study 74).
         "ocean-world",
         ArchetypeComposition {
             core_mass_fraction: None,
             water_fraction: None,
             envelope_fraction: Some(0.0),
             migrated: Some(true),
-            co2: Some(1.0),
             snowball: Some(false),
             ..FREE
         },
@@ -785,12 +847,32 @@ mod tests {
             (ocean.envelope_fraction, ocean.migrated),
             (Some(0.0), Some(true))
         );
-        // Legacy-final archetypes/*.toml, but earth-like's NH3 at 1, the
-        // rule that now holds legacy's 0.7.
+        // Legacy-final archetypes/*.toml for mars-like; earth-like's NH3
+        // at 1, the rule that now holds legacy's 0.7; earth-like's and
+        // ocean-world's CO2 drawn and venus-like's start at 1 (study 74).
         let pins = |c: &ArchetypeComposition| (c.co2, c.n2, c.nh3, c.snowball);
-        assert_eq!(pins(earth), (Some(1.0), Some(1.0), Some(1.0), Some(false)));
+        assert_eq!(pins(earth), (None, Some(1.0), Some(1.0), Some(false)));
         assert_eq!(pins(mars), (Some(0.4), Some(0.3), None, None));
-        assert_eq!(pins(ocean), (Some(1.0), None, None, Some(false)));
+        assert_eq!(pins(ocean), (None, None, None, Some(false)));
+        let venus = composition(&id("venus-like")).unwrap();
+        assert_eq!(pins(venus), (Some(1.0), Some(1.0), None, None));
+        // Study 74: each target's factors are ones the archetype sets.
+        for (name, c) in &COMPOSITIONS {
+            for target in c.targets {
+                for gas in target.moves {
+                    let set = match gas {
+                        Gas::Co2 => c.co2,
+                        Gas::N2 => c.n2,
+                        _ => None,
+                    };
+                    assert!(set.is_some(), "{name} moves {gas:?}");
+                }
+            }
+            // The search keeps one scale per target: at most one target
+            // moves factors (`planet::chain`).
+            let moving = c.targets.iter().filter(|t| !t.moves.is_empty()).count();
+            assert!(moving <= 1, "{name}: {moving} moving targets");
+        }
         let super_earth = composition(&id("super-earth")).unwrap();
         assert_eq!(
             (super_earth.envelope_fraction, super_earth.migrated),
