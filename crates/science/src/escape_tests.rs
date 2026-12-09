@@ -1,7 +1,7 @@
 use super::*;
 use crate::constants::{EARTH_MASS, EARTH_MEAN_RADIUS, GRAVITATIONAL_CONSTANT};
 use crate::giants::JUPITER_RADIUS;
-use crate::units::{AstronomicalUnit, SolarMass};
+use crate::units::{AstronomicalUnit, Kelvin, SolarMass};
 use crate::xuv::EARTH_XUV_FLUENCE;
 
 /// Source: Earth's escape velocity, 11.186 km/s, NASA NSSDCA Earth Fact
@@ -558,4 +558,97 @@ fn a_planet_beyond_the_papers_orbits_does_not_run_away() {
         EarthFlux(0.99 * RUNAWAY_MIN_FLUX.0)
     ));
     assert!(runs_away(mass, radius, RUNAWAY_MIN_FLUX));
+}
+
+/// Source: HD 56414's mass, M☉, Giacalone et al. 2022 (ApJL 935, L10,
+/// arXiv:2208.06396), Table 1.
+const HD_56414_MASS: f64 = 1.89;
+
+/// Source: HD 56414's effective temperature, K, Giacalone et al. 2022,
+/// Table 1.
+const HD_56414_TEFF: Kelvin = Kelvin(8_500.0);
+
+/// Source: the mass of HD 56414 b, M⊕, Giacalone et al. 2022, § 5: "a
+/// planet with a mass of 8 M⊕".
+const HD_56414_B_MASS: f64 = 8.0;
+
+/// Source: the envelope of HD 56414 b, a share of its mass, Giacalone et
+/// al. 2022, § 5: "a core-to-envelope mass fraction of∼10%".
+const HD_56414_B_ENVELOPE: f64 = 0.1;
+
+/// Source: the share of that envelope HD 56414 b loses in 1 Gyr at least,
+/// Giacalone et al. 2022, § 5: it "could lose an over a third of its
+/// atmospheric mass over 1 Gyr".
+const HD_56414_B_LOST: f64 = 1.0 / 3.0;
+
+/// Definition: relative tolerance of a loss checked against the bound
+/// [`BALMER_EFFICIENCY`] was fitted on: the efficiency is rounded to two
+/// digits and the table's share at 8 500 K (0.2192, interpolated) differs
+/// from the 0.220 of the fit.
+const FIT_ROUNDING: f64 = 0.01;
+
+#[test]
+fn hd_56414_b_loses_a_third_of_its_envelope_in_a_gyr() {
+    // Giacalone et al. 2022, § 5: at its present Balmer light, kept 1 Gyr.
+    let p = &HD_56414_B;
+    let au = crate::constants::ASTRONOMICAL_UNIT.0 * p.orbit;
+    let flux = p.luminosity * crate::constants::SOLAR_LUMINOSITY.0
+        / (4.0 * std::f64::consts::PI * au * au);
+    let share = crate::radiation::starlight::balmer_share(HD_56414_TEFF, crate::units::Dex(0.0));
+    let gyr = crate::units::Second::from(crate::units::Year::from(crate::units::Gyr(1.0))).0;
+    let fluence = JoulePerSquareMetre(share * flux * gyr);
+    let mass = EARTH_MASS * HD_56414_B_MASS;
+    let radius = EARTH_MEAN_RADIUS * p.radius.0;
+    let host = Kilogram::from(SolarMass(HD_56414_MASS));
+    let k = roche_factor(roche_lobe_ratio(Metre(au), mass, host, radius));
+    let loss = balmer_loss(radius, mass, fluence, k).0;
+    let bound = HD_56414_B_LOST * HD_56414_B_ENVELOPE * mass.0;
+    assert!(
+        loss >= bound * (1.0 - FIT_ROUNDING),
+        "{loss} kg against {bound} (share {share}, K {k:?})"
+    );
+}
+
+/// Source: KELT-9 b, Wyttenbach et al. 2020 (A&A, arXiv:2004.13733),
+/// Table 1: mass 2.44 M_J, radius 1.783 R_J, semi-major axis 0.0346 AU.
+const KELT_9_B: (f64, f64, f64) = (2.44, 1.783, 0.0346);
+
+/// Source: the Balmer-continuum flux of KELT-9 at 1 AU, W/m²: 2.9e7
+/// erg s⁻¹ cm⁻², García Muñoz & Schneider 2019 (ApJL 884, L43,
+/// arXiv:1910.00267), § 1.
+const KELT_9_BALMER_AT_1_AU: f64 = 2.9e4;
+
+/// Source: KELT-9 b's Roche-lobe filling factor, its radius over its
+/// Roche lobe's, Zhang et al. 2026 (arXiv:2606.23899): 0.39.
+const KELT_9_B_ROCHE_FILLING: f64 = 0.39;
+
+/// Source: KELT-9 b's measured mass-loss rate, log10 of g/s: from the LTE
+/// fit's lower bound, 10^(12.8 − 0.3), to the NLTE fit's 10^14.3,
+/// Wyttenbach et al. 2020, abstract.
+const KELT_9_B_RATE: (f64, f64) = (12.5, 14.3);
+
+/// Definition: grams per kilogram, a unit conversion.
+const GRAMS_PER_KILOGRAM: f64 = 1e3;
+
+#[test]
+fn kelt_9_b_loses_within_wyttenbachs_span() {
+    let (mass_j, radius_j, orbit) = KELT_9_B;
+    let mass = EARTH_MASS * (mass_j * crate::constants::EARTH_MASSES_PER_JUPITER_MASS);
+    let radius = JUPITER_RADIUS * radius_j;
+    // One second of the present Balmer flux at the planet.
+    let fluence = JoulePerSquareMetre(KELT_9_BALMER_AT_1_AU / (orbit * orbit));
+    let k = roche_factor(1.0 / KELT_9_B_ROCHE_FILLING);
+    let rate = (balmer_loss(radius, mass, fluence, k).0 * GRAMS_PER_KILOGRAM).log10();
+    let (low, high) = KELT_9_B_RATE;
+    assert!(rate >= low && rate <= high, "10^{rate} g/s, K {k:?}");
+}
+
+#[test]
+fn the_balmer_loss_is_the_energy_limit_at_its_efficiency() {
+    let xuv = energy_limited_loss(EARTH_MEAN_RADIUS, EARTH_MASS, EARTH_XUV_FLUENCE, far()).0;
+    let balmer = balmer_loss(EARTH_MEAN_RADIUS, EARTH_MASS, EARTH_XUV_FLUENCE, far()).0;
+    assert!(
+        relative(balmer, xuv * BALMER_EFFICIENCY / EFFICIENCY) < ROUND_OFF,
+        "{balmer} against {xuv}"
+    );
 }

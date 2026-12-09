@@ -25,6 +25,7 @@
 use std::sync::LazyLock;
 
 use crate::constants::SOLAR_EFFECTIVE_TEMPERATURE;
+use crate::units::{Dex, Kelvin};
 
 /// Definition: number of bands of the star's light, a numerical choice
 /// (bands even in `ln lambda`), see the radiative reference page in
@@ -200,6 +201,82 @@ fn place(grid: &[f64], x: f64) -> (usize, f64) {
     let x = x.clamp(grid[0], grid[last]);
     let i = grid.partition_point(|g| *g <= x).clamp(1, last) - 1;
     (i, (x - grid[i]) / (grid[i + 1] - grid[i]))
+}
+
+/// The table of Balmer shares (`crates/science/data/balmer-share.tsv`,
+/// built by `tools/stellar-spectra` from the same spectra as [`TABLE`]).
+const BALMER_TABLE: &str = include_str!("../../data/balmer-share.tsv");
+
+/// The Balmer shares of the table, on the grid of [`Spectra`]: one per
+/// metallicity and temperature, `(metallicities, temperatures,
+/// shares[metallicity][temperature])`.
+type BalmerShares = (Vec<f64>, Vec<f64>, Vec<Vec<f64>>);
+
+/// Parses the Balmer table. It is part of the build: a malformed line, or
+/// a grid that is not that of [`SPECTRA`], is a bug of the build and
+/// panics.
+fn parse_balmer(text: &str) -> BalmerShares {
+    let rows: Vec<[f64; 3]> = text
+        .lines()
+        .enumerate()
+        .filter(|(_, l)| !l.starts_with('#') && !l.trim().is_empty())
+        .map(|(n, line)| {
+            let fields: Vec<&str> = line.split('\t').collect();
+            assert_eq!(fields.len(), 5, "balmer-share.tsv:{}: fields", n + 1);
+            let number = |s: &str| -> f64 {
+                s.parse()
+                    .unwrap_or_else(|e| panic!("balmer-share.tsv:{}: {s}: {e}", n + 1))
+            };
+            [number(fields[0]), number(fields[1]), number(fields[4])]
+        })
+        .collect();
+    let spectra = &*SPECTRA;
+    let shares = spectra
+        .metallicities
+        .iter()
+        .map(|m| {
+            spectra
+                .temperatures
+                .iter()
+                .map(|t| {
+                    rows.iter()
+                        .find(|r| r[0] == *m && r[1] == *t)
+                        .unwrap_or_else(|| panic!("balmer-share.tsv: no {t} K at {m}"))[2]
+                })
+                .collect()
+        })
+        .collect();
+    assert_eq!(
+        rows.len(),
+        spectra.metallicities.len() * spectra.temperatures.len()
+    );
+    (
+        spectra.metallicities.clone(),
+        spectra.temperatures.clone(),
+        shares,
+    )
+}
+
+/// The Balmer table, parsed once.
+static BALMER: LazyLock<BalmerShares> = LazyLock::new(|| parse_balmer(BALMER_TABLE));
+
+/// The share of the light of a star of effective temperature `t_eff` and
+/// metallicity `metallicity` ([M/H], dex) sent between the Lyman limit,
+/// 912 Å, and the Balmer limit, 3646 Å: the Balmer continuum, which
+/// excited hydrogen absorbs (García Muñoz & Schneider 2019, ApJL 884,
+/// L43, arXiv:1910.00267, § 1). Definition: `∫ F_λ dλ` over the band
+/// divided by `σ T_eff⁴`, the definition of the effective temperature,
+/// on PHOENIX (to 12 000 K) and ATLAS9 (above) spectra
+/// (`balmer-share.tsv`, `crates/science/data/SPECTRA.md`), interpolated
+/// linearly in temperature and metallicity as [`star_bands`] and held at
+/// the table's edges (2300 to 27 000 K, −1 to +0.5 dex). Wiki study 72,
+/// issue #701. Takes finite inputs.
+pub(crate) fn balmer_share(t_eff: Kelvin, metallicity: Dex) -> f64 {
+    let (metallicities, temperatures, shares) = &*BALMER;
+    let (t, ft) = place(temperatures, t_eff.0);
+    let (m, fm) = place(metallicities, metallicity.0);
+    let at = |mi: usize, f: f64| shares[mi][t] * (1.0 - f) + shares[mi][t + 1] * f;
+    at(m, ft) * (1.0 - fm) + at(m + 1, ft) * fm
 }
 
 /// The light of a star: its effective temperature, its metallicity and

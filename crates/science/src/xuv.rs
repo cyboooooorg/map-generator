@@ -9,7 +9,10 @@
 //! power law of age in absolute flux (Ribas et al. 2005), while its
 //! bolometric luminosity is not. A star without a convective envelope
 //! (effective temperature at or above [`DYNAMO_LIMIT`]) emits no coronal
-//! XUV ([`has_corona`]); the Lyman α line is not cut. [`history`] reads
+//! XUV ([`has_corona`]); the Lyman α line is not cut. Such a star sends
+//! instead a large share of its light in the Balmer continuum, 912 to
+//! 3646 Å ([`History::balmer`]), which drives the escape of its close
+//! planets' envelopes (Wiki study 72, #701). [`history`] reads
 //! the star's ZAMS and present luminosity and its temperature history from
 //! the stellar tables ([`crate::stellar`]) once, for every band and planet.
 //!
@@ -18,6 +21,7 @@
 //! the ZAMS anchor added in the study
 //! `docs/superpowers/studies/2026-11-21-xuv-history.md`.
 
+use crate::radiation::starlight::balmer_share;
 use crate::stellar::{StellarError, life, main_sequence};
 use crate::units::{
     Dex, Gyr, JoulePerSquareMetre, Kelvin, Second, SolarMass, WattPerSquareMetre, Year,
@@ -217,6 +221,8 @@ pub struct History {
     /// Ages, from 0, at which the star has a corona.
     corona: Vec<(f64, f64)>,
     corona_now: bool,
+    /// The Balmer continuum's exposure ([`History::balmer`]).
+    balmer: Exposure,
 }
 
 /// The [`History`] of a star of `mass` and `metallicity` at `age`, which
@@ -229,6 +235,13 @@ pub struct History {
 /// luminosity, from age 0: a lower bound, since a contracting star is
 /// brighter. The decay runs on the star's age even for a star that gains
 /// its corona late, by cooling through [`DYNAMO_LIMIT`].
+///
+/// The Balmer exposure ([`History::balmer`]) is the star's light from 912
+/// to 3646 Å ([`balmer_share`] of its effective temperature) while it has
+/// no corona. Definition of its integral: `∫ share(T(t)) L(t) / L_now dt`
+/// over the ages without a corona, by the trapezoid rule on
+/// [`TEMPERATURE_SAMPLES`] intervals of each span from the ZAMS on; before
+/// the ZAMS, the ZAMS values from age 0, as for the bands.
 pub fn history(mass: SolarMass, metallicity: Dex, age: Gyr) -> Result<History, StellarError> {
     let present = main_sequence(mass, metallicity, age)?;
     let zams = life(mass, metallicity)?.zams;
@@ -263,13 +276,74 @@ pub fn history(mass: SolarMass, metallicity: Dex, age: Gyr) -> Result<History, S
     if let Some(from) = start {
         corona.push((from, age.0));
     }
+    let corona_now = has_corona(present.effective_temperature);
+    let balmer = Exposure {
+        present_ratio: if corona_now {
+            0.0
+        } else {
+            balmer_share(present.effective_temperature, metallicity)
+        },
+        integrated: balmer_integral(&corona, age.0, zams.0, |t| {
+            let star = main_sequence(mass, metallicity, Gyr(t.max(zams.0)))?;
+            Ok(
+                balmer_share(star.effective_temperature, metallicity) * star.luminosity.0
+                    / present.luminosity.0,
+            )
+        })?,
+    };
     Ok(History {
         mass,
         age,
         scale: at_zams.luminosity.0 / present.luminosity.0,
         corona,
-        corona_now: has_corona(present.effective_temperature),
+        corona_now,
+        balmer,
     })
+}
+
+/// `∫ light(t) dt` from 0 to `age` outside the `corona` spans, Gyr: the
+/// trapezoid rule on [`TEMPERATURE_SAMPLES`] intervals of each span from
+/// `zams` on, `light(zams)` held before it ([`history`]).
+fn balmer_integral(
+    corona: &[(f64, f64)],
+    age: f64,
+    zams: f64,
+    light: impl Fn(f64) -> Result<f64, StellarError>,
+) -> Result<Gyr, StellarError> {
+    let mut gaps = Vec::new();
+    let mut from = 0.0;
+    for &(a, b) in corona {
+        if a > from {
+            gaps.push((from, a));
+        }
+        from = b;
+    }
+    if age > from {
+        gaps.push((from, age));
+    }
+    let mut sum = 0.0;
+    for (a, b) in gaps {
+        let before = (b.min(zams) - a).max(0.0);
+        if before > 0.0 {
+            sum += before * light(zams)?;
+        }
+        let a = a.max(zams);
+        if b > a {
+            let n = f64::from(TEMPERATURE_SAMPLES);
+            let mut previous = light(a)?;
+            for i in 1..=TEMPERATURE_SAMPLES {
+                let t = if i == TEMPERATURE_SAMPLES {
+                    b
+                } else {
+                    a + (b - a) * f64::from(i) / n
+                };
+                let next = light(t)?;
+                sum += 0.5 * (previous + next) * (b - a) / n;
+                previous = next;
+            }
+        }
+    }
+    Ok(Gyr(sum))
 }
 
 impl History {
@@ -314,6 +388,15 @@ impl History {
             })
             .sum();
         Gyr(sum * self.scale)
+    }
+
+    /// The [`Exposure`] of a planet around the star to its Balmer
+    /// continuum, 912 to 3646 Å (see [`history`]): counted only while the
+    /// star has no corona, so never at the same time as [`XUV`]. The
+    /// present ratio is the [`balmer_share`] of the star today, 0 if it
+    /// has a corona.
+    pub fn balmer(&self) -> Exposure {
+        self.balmer
     }
 
     /// The [`Exposure`] in `band` of a planet around the star.

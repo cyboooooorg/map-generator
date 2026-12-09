@@ -242,3 +242,38 @@ fn an_age_before_the_main_sequence_is_an_error() {
         Err(StellarError::BeforeZams { .. })
     ));
 }
+
+#[test]
+fn a_star_without_a_corona_sends_its_balmer_light_all_its_life() {
+    // Above the dynamo limit from the ZAMS: the integral is the share of
+    // the light, ZAMS values held before the ZAMS, by a fine midpoint sum.
+    let (mass, feh, age) = (A_STAR, Dex(0.0), 0.3);
+    let h = history(mass, feh, Gyr(age)).unwrap();
+    assert!(h.corona().is_empty());
+    let zams = life(mass, feh).unwrap().zams.0;
+    let now = main_sequence(mass, feh, Gyr(age)).unwrap();
+    let light = |t: f64| {
+        let star = main_sequence(mass, feh, Gyr(t.max(zams))).unwrap();
+        balmer_share(star.effective_temperature, feh) * star.luminosity.0 / now.luminosity.0
+    };
+    let dt = age / f64::from(FINE_STEPS);
+    let fine: f64 = (0..FINE_STEPS)
+        .map(|i| light((f64::from(i) + 0.5) * dt) * dt)
+        .sum();
+    let e = h.balmer();
+    assert!(
+        (e.integrated.0 / fine - 1.0).abs() < 1e-4,
+        "{e:?} against {fine}"
+    );
+    assert_eq!(
+        e.present_ratio,
+        balmer_share(now.effective_temperature, feh)
+    );
+    assert!(e.present_ratio > 0.0);
+}
+
+#[test]
+fn a_star_with_a_corona_sends_no_balmer_light() {
+    let e = history(SUN.0, SUN.1, EARTH_AGE).unwrap().balmer();
+    assert_eq!((e.present_ratio, e.integrated.0), (0.0, 0.0));
+}
