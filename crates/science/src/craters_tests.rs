@@ -67,12 +67,16 @@ fn transitions_fall_in_their_measured_ranges() {
     // Earth 2 to 4 km (Dence 1972), up to 5 for Melosh & Ivanov 1999.
     let earth = t(Crust::DryRock, EARTH);
     assert!((2.0..=4.5).contains(&earth), "earth {earth}");
-    // Mercury 10 to 12 km (Barnouin et al. 2012).
+    // Mercury 10.4 ± 4 km (Pike 1988, secondary): Talpe 2012's 8 km and
+    // Barnouin et al. 2012's 10.9 km (Wiki study 68).
     let mercury = t(Crust::DryRock, MERCURY);
-    assert!((10.0..=12.0).contains(&mercury), "mercury {mercury}");
-    // Mars 7 to 8 km (Garvin & Frawley, via Barnouin et al. 2012).
+    assert!((6.4..=14.4).contains(&mercury), "mercury {mercury}");
+    // The Moon 10 to 20 km (Pike 1980), were it a planet.
+    let moon = t(Crust::DryRock, MOON_SURFACE_GRAVITY);
+    assert!((10.0..=20.0).contains(&moon), "moon {moon}");
+    // Mars 8.0 ± 0.5 km (Garvin & Frawley 1998, secondary; Wiki study 68).
     let mars = t(Crust::WetRock, MARS);
-    assert!((7.0..=8.0).contains(&mars), "mars {mars}");
+    assert!((7.5..=8.5).contains(&mars), "mars {mars}");
     // Ganymede 2 to 3 km (secondary sources).
     let ganymede = t(Crust::Ice, GANYMEDE);
     assert!((2.0..=3.0).contains(&ganymede), "ganymede {ganymede}");
