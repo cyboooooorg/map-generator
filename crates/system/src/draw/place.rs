@@ -10,11 +10,14 @@
 //! reads the group of a circular trial before its climate, draws the
 //! eccentricity from that group, then checks the star, the Roche floor,
 //! the spacing to every placed planet and a hot Jupiter's clearing; then
-//! it classifies the eccentric trial (#771), spends the try when that
-//! fails, leaves the group or, for an asked archetype that keeps its
-//! class, ends another class (#1111), and checks again on that outcome. A drawn
-//! slot that spends its
-//! [`SLOT_TRIES`] stays empty; an asked one is refused with `NoRoom`. A
+//! it classifies the eccentric trial (#771), spends the try when it
+//! leaves the group or, for an asked archetype that keeps its class, ends
+//! another class (#1111), and checks again on that outcome. A classifier
+//! error of a drawn slot, at either read, spends the try when its code is
+//! a [`DOMAIN_EDGE`] (recorded as a failed try) and fails the system
+//! otherwise; an asked slot returns every one (#1101). A drawn slot that
+//! spends its [`SLOT_TRIES`] stays empty; an asked one is refused with
+//! `NoRoom`. A
 //! compact chain ends at its first proposal beyond 1071 d (Weiss et al.
 //! 2018): that slot and every later family slot stay empty, with no
 //! retry.
@@ -62,6 +65,32 @@ mod codes {
     pub(crate) const ECCENTRICITY: &str = "system.draw.eccentricity";
     pub(crate) const PERIHELION_LONGITUDE: &str = "system.draw.perihelion-longitude";
     pub(crate) const CLASS: &str = "system.draw.class";
+    pub(crate) const FAILED_TRY: &str = "system.draw.failed-try";
+}
+
+/// Definition: the codes of the classifier errors that mark the edge of
+/// the planet model's domain, where its tables or fits end: a giant past
+/// the Fortney et al. 2007 tables and Baraffe et al. 2008's tracks
+/// (`science.giant.out-of-table`), an envelope past the Lopez & Fortney
+/// 2014 tables (`science.envelope.out-of-table`), a giant without a heavy
+/// mass that the tables and Thorngren et al. 2016's fit share
+/// (`system.interior.no-heavy-mass-range`), a giant whose radius leaves
+/// no room for an envelope (`system.interior.no-envelope`). A drawn try
+/// that meets one is spent and recorded; any other error fails the
+/// system (user decision, 2026-12-09, #1101).
+pub(super) const DOMAIN_EDGE: [&str; 4] = [
+    "science.giant.out-of-table",
+    "science.envelope.out-of-table",
+    "system.interior.no-heavy-mass-range",
+    "system.interior.no-envelope",
+];
+
+/// The [`DOMAIN_EDGE`] code `error` displays first, if any (every error's
+/// `Display` starts with its code, pinned by `assert_error_codes!`).
+fn domain_edge(error: &SystemError) -> Option<&'static str> {
+    let shown = error.to_string();
+    let code = shown.split(':').next()?;
+    DOMAIN_EDGE.into_iter().find(|edge| *edge == code)
 }
 
 /// Definition: the contract's rank limit, `Designation::planet` refuses
@@ -115,20 +144,22 @@ pub(crate) struct System<'a> {
 }
 
 /// Places the `asked` archetypes, then the family's slots, and returns
-/// every kept planet sorted by semi-major axis.
+/// every kept planet sorted by semi-major axis, with the tries spent on a
+/// [`DOMAIN_EDGE`] error (`system.draw.failed-try` nodes, in draw order).
 ///
 /// # Errors
 ///
 /// `TooManyPlanets` when the asked counts and the family's slots reach
 /// [`MAX_PLANETS`] (checked before any slot is built); `UnknownArchetype`
 /// for an id without a placement; `NoRoom` when an asked archetype spends
-/// its tries; a classifier error on an asked archetype; trace errors.
+/// its tries; a classifier error on an asked archetype, and one outside
+/// [`DOMAIN_EDGE`] on a drawn slot or the slope probe; trace errors.
 pub(crate) fn place(
     system: &System<'_>,
     asked: &BTreeMap<ArchetypeId, u32>,
     trace: &mut Trace,
     classify: &impl Classify,
-) -> Result<Vec<Placed>, SystemError> {
+) -> Result<(Vec<Placed>, Vec<Traced<Code>>), SystemError> {
     let ctx = system.ctx;
     let slots = u64::from(ctx.counts.small) + u64::from(ctx.counts.giants);
     let total = asked.values().map(|&count| u64::from(count)).sum::<u64>() + slots;
@@ -153,6 +184,7 @@ pub(crate) fn place(
         rules,
         slope: None,
         classify,
+        failed_tries: Vec::new(),
     };
     // Below 650 by the check above.
     let mut placed = Vec::with_capacity(total as usize);
@@ -183,7 +215,7 @@ pub(crate) fn place(
         |n, placed| placer.slot(Slot::Family(n), format!("slot-{n}"), placed, trace),
     )?;
     recheck(&mut placed, &rules);
-    Ok(placed)
+    Ok((placed, placer.failed_tries))
 }
 
 /// What a slot gave: a planet, nothing (its tries are spent), or the end
@@ -252,13 +284,15 @@ struct Placer<'a, 's, C> {
     /// keeps every compact planet at the system mass.
     slope: Option<f64>,
     classify: &'a C,
+    /// The tries spent on a domain-edge error, in draw order.
+    failed_tries: Vec<Traced<Code>>,
 }
 
 impl<C: Classify> Placer<'_, '_, C> {
     /// An asked archetype's slot: its planet, or `NoRoom` once its tries
     /// are spent.
     fn asked(
-        &self,
+        &mut self,
         id: &ArchetypeId,
         placement: &'static ArchetypePlacement,
         label: String,
@@ -276,7 +310,7 @@ impl<C: Classify> Placer<'_, '_, C> {
     /// Runs the tries of one slot on its streams; `Empty` when they are
     /// spent, `ChainEnds` at the first try beyond a compact chain's edge.
     fn slot(
-        &self,
+        &mut self,
         slot: Slot<'_>,
         label: String,
         placed: &[Placed],
@@ -309,10 +343,12 @@ impl<C: Classify> Placer<'_, '_, C> {
     }
 
     /// One try: `Spent` when it is rejected (or, for a drawn slot, when the
-    /// classifier fails), `ChainEnds` when a compact proposal lies beyond
-    /// the edge.
+    /// classifier meets a [`DOMAIN_EDGE`], recorded by
+    /// [`Self::failed_try`]), `ChainEnds` when a compact proposal lies
+    /// beyond the edge. Any other classifier error, and every one of an
+    /// asked slot, is returned (#1101).
     fn attempt(
-        &self,
+        &mut self,
         slot: Slot<'_>,
         seed: Seed,
         rng: &mut ChaCha8Rng,
@@ -375,7 +411,10 @@ impl<C: Classify> Placer<'_, '_, C> {
         let group = match self.classify.group(&circular, trace) {
             Ok(outcome) => outcome,
             Err(error) if archetype.is_some() => return Err(error),
-            Err(_) => return Ok(Try::Spent),
+            Err(error) => {
+                self.failed_try(error, &circular, trace)?;
+                return Ok(Try::Spent);
+            }
         };
         // An eccentricity is asked only when the archetype gives its range;
         // a bound keeps it drawn, from the small planets' law.
@@ -422,12 +461,15 @@ impl<C: Classify> Placer<'_, '_, C> {
             return Ok(Try::Spent);
         }
         // The full read of the eccentric trial, the planet the draw keeps
-        // (#771): its failure spends the try as the group's does. Nothing
-        // is recorded in `trace` until the chain is adopted.
+        // (#771): its failure is handled as the group's. Nothing is
+        // recorded in `trace` until the chain is adopted.
         let Classified { outcome, mut chain } = match self.classify.classify(&trial, trace) {
             Ok(classified) => classified,
             Err(error) if asked => return Err(error),
-            Err(_) => return Ok(Try::Spent),
+            Err(error) => {
+                self.failed_try(error, &trial, trace)?;
+                return Ok(Try::Spent);
+            }
         };
         let wrong_class = archetype
             .and_then(|(id, _)| archetype::kept_classes(id))
@@ -455,6 +497,33 @@ impl<C: Classify> Placer<'_, '_, C> {
         };
         trace.record(Code::of(codes::CLASS), outcome.class, &causes)?;
         Ok(Try::Kept(trial, Classified { outcome, chain }))
+    }
+
+    /// A drawn trial the classifier refused: a [`DOMAIN_EDGE`] error is
+    /// recorded as a `system.draw.failed-try` node, valued by its code and
+    /// caused by the trial's mass, axis and eccentricity, and kept in
+    /// `failed_tries` (so the CLI shows it); any other error is returned.
+    fn failed_try(
+        &mut self,
+        error: SystemError,
+        trial: &Trial,
+        trace: &mut Trace,
+    ) -> Result<(), SystemError> {
+        let Some(code) = domain_edge(&error) else {
+            return Err(error);
+        };
+        let orbit = &trial.orbit;
+        let node = trace.record(
+            Code::of(codes::FAILED_TRY),
+            Code::of(code),
+            &[
+                trial.mass.node(),
+                orbit.semi_major_axis.node(),
+                orbit.eccentricity.node(),
+            ],
+        )?;
+        self.failed_tries.push(node);
+        Ok(())
     }
 
     /// An asked archetype's band and mass: the flux (or period)
@@ -537,9 +606,11 @@ impl<C: Classify> Placer<'_, '_, C> {
     /// at the first slot's proposal (on a copy of its stream, so its own
     /// first try proposes the same axis), at M and 1.1 M, or at M and
     /// M / 1.1 when 1.1 M crosses an envelope bound. `None` (no scatter)
-    /// when both sides cross one, when a trial fails to classify, or when
-    /// the slope is not positive.
-    fn slope(&self, placed: &[Placed], trace: &mut Trace) -> Result<Option<f64>, SystemError> {
+    /// when both sides cross one, when a trial meets a [`DOMAIN_EDGE`]
+    /// (recorded as a failed try, as a slot's), or when the slope is not
+    /// positive. Any other classifier error is returned, as a drawn slot's
+    /// is (#1101).
+    fn slope(&mut self, placed: &[Placed], trace: &mut Trace) -> Result<Option<f64>, SystemError> {
         let mass = self.system.ctx.system_mass;
         let Some(other) = probe_mass(mass) else {
             return Ok(None);
@@ -547,7 +618,7 @@ impl<C: Classify> Placer<'_, '_, C> {
         let seed = self.system.seed.derive("trial/slot-0");
         let mut rng = ChaCha8Rng::seed_from_u64(seed.get());
         let a = propose(self.system.ctx, 0, &mut rng, placed).a;
-        let radius = |mass: EarthMass, trace: &mut Trace| {
+        let mut radius = |mass: EarthMass, trace: &mut Trace| {
             let proposed = Proposed {
                 mass,
                 a,
@@ -557,14 +628,14 @@ impl<C: Classify> Placer<'_, '_, C> {
             // The final radius (a steam world's envelope included): the
             // scatter is in observed radius (He et al. 2019). The probe's
             // chain is dropped, never adopted.
-            Ok::<_, SystemError>(
-                self.classify
-                    .classify(&trial, trace)
-                    .ok()
-                    .map(|classified| classified.outcome.radius.0),
-            )
+            match self.classify.classify(&trial, trace) {
+                Ok(classified) => Ok(Some(classified.outcome.radius.0)),
+                Err(error) => self.failed_try(error, &trial, trace).map(|()| None),
+            }
         };
-        let (Some(at), Some(beside)) = (radius(mass, trace)?, radius(other, trace)?) else {
+        let at = radius(mass, trace)?;
+        let beside = radius(other, trace)?;
+        let (Some(at), Some(beside)) = (at, beside) else {
             return Ok(None);
         };
         let slope = (beside / at).ln() / (other.0 / mass.0).ln();
@@ -831,7 +902,7 @@ mod chain_end_tests {
             calls.set(calls.get() + 1);
             classify(trial, trace)
         };
-        let placer = Placer {
+        let mut placer = Placer {
             system: &system,
             ice_line,
             rules: Rules {
@@ -842,6 +913,7 @@ mod chain_end_tests {
             },
             slope: None,
             classify: &classify,
+            failed_tries: Vec::new(),
         };
         // The next period is at least 1.2 times 1000 d: past 1071 d on
         // every try.
@@ -886,7 +958,10 @@ mod band_tests {
     }
 
     /// Runs `body` on a placer around a `host` M☉ star.
-    fn with_placer<T>(host: f64, body: impl FnOnce(&Placer<'_, '_, Stand>, &mut Trace) -> T) -> T {
+    fn with_placer<T>(
+        host: f64,
+        body: impl FnOnce(&mut Placer<'_, '_, Stand>, &mut Trace) -> T,
+    ) -> T {
         let (star, light, ctx, mut trace) = parts(3, host, Family::SolarLike);
         let system = System {
             star: &star,
@@ -901,7 +976,7 @@ mod band_tests {
                 &[star.state.mass.node()],
             )
             .unwrap();
-        let placer = Placer {
+        let mut placer = Placer {
             system: &system,
             ice_line,
             rules: Rules {
@@ -912,8 +987,9 @@ mod band_tests {
             },
             slope: None,
             classify: &(classify as Stand),
+            failed_tries: Vec::new(),
         };
-        body(&placer, &mut trace)
+        body(&mut placer, &mut trace)
     }
 
     /// The fluxes of 2000 draws of `placement`'s band around a `host` M☉

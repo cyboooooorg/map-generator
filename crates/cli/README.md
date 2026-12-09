@@ -32,9 +32,10 @@ same bytes.
 
 ## Output
 
-stdout is one pretty-printed JSON document (`schema` 3: schema 2 had a
-`star` timeline and each planet's `state` under `planets`, with one cause
-graph for all the planets; schema 1 had a `classifier` field):
+stdout is one pretty-printed JSON document (`schema` 4: schema 3 had no
+`failed_tries`; schema 2 had a `star` timeline and each planet's `state`
+under `planets`, with one cause graph for all the planets; schema 1 had
+a `classifier` field):
 
 - `inputs`: the draw's inputs as given, to rerun it;
 - `engine`, `family`: the engine version and the family of the system;
@@ -49,7 +50,18 @@ graph for all the planets; schema 1 had a `classifier` field):
   class is `system.draw.class`), so its class is the state's;
 - `planets`: what the draw decided of each planet beyond its state, in
   `timelines[1..]`'s order: its designation, archetype and drawn mass;
-- `causes`: the cause graph of `planets` (the drawn masses) only.
+- `failed_tries`: the tries of drawn slots that the planet model refused
+  at the edge of its domain, in draw order (#1101). Each is the error's
+  code (`science.giant.out-of-table`, `science.envelope.out-of-table`,
+  `system.interior.no-heavy-mass-range` or `system.interior.no-envelope`)
+  and the node `system.draw.failed-try`, caused by the trial's mass,
+  semi-major axis and eccentricity (0 for the circular read that picks
+  the eccentricity law, and for a compact system's slope probe): explain
+  one with `--explain /failed_tries/0`. Such a try is spent and the slot
+  draws again; any other classifier error fails the system, and every
+  error of an asked archetype does;
+- `causes`: the cause graph of `planets` (the drawn masses) and of
+  `failed_tries`.
 
 ## Cross-sections
 
