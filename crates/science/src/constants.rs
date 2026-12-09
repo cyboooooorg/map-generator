@@ -1,8 +1,8 @@
 //! Sourced physical constants.
 
 use crate::units::{
-    Gyr, Kelvin, Kilogram, KilogramPerCubicMetre, Metre, MetrePerSecond, MetrePerSecondSquared,
-    Pascal, Second, Watt, WattPerSquareMetre,
+    Bar, Gyr, Kelvin, Kilogram, KilogramPerCubicMetre, Metre, MetrePerSecond,
+    MetrePerSecondSquared, Pascal, Second, Watt, WattPerSquareMetre,
 };
 
 /// Definition: IAU 2012 Resolution B2, 149 597 870 700 m exactly.
@@ -211,6 +211,34 @@ pub const SOLAR_EFFECTIVE_TEMPERATURE: Kelvin = Kelvin(5772.0);
 /// Source: age of the Universe, 13.8 Gyr (Planck 2018 results VI, A&A 641,
 /// A6: 13.787 +/- 0.020 Gyr, TT,TE,EE+lowE+lensing+BAO).
 pub const AGE_OF_UNIVERSE: Gyr = Gyr(13.8);
+
+/// Source: the weight of Earth's N2 today, 0.746 bar, `m g / (4 π R²)` as
+/// the model weighs a gas: N2 is 78.08 % of dry air by volume, O2 20.95 %,
+/// Ar 9340 ppm and CO2 420 ppm (NASA Earth Fact Sheet,
+/// nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html, read
+/// 2026-12-09), so 75.51 % by mass (molar masses 28.0134, 31.9988, 39.948
+/// and 44.0095 g/mol) of the dry air's 5.1352e18 kg (Trenberth & Smith
+/// 2005, J. Climate 18, 864, doi:10.1175/JCLI-3299.1), at 9.80665 m/s²
+/// over a sphere of 6371 km. Study 23 part 5 and Wiki study 74.
+pub const EARTH_N2_WEIGHT: Bar = Bar(0.746);
+
+/// Source: the weight of Earth's CO2 today, 6.30e-4 bar: 420 ppm by
+/// volume of dry air (NASA Earth Fact Sheet, read 2026-12-09), by mass
+/// 420e-6 × 44.0095 / 28.968, of the dry air's 5.1352e18 kg weighed as
+/// [`EARTH_N2_WEIGHT`] is. Wiki study 74.
+pub const EARTH_CO2_WEIGHT: Bar = Bar(6.30e-4);
+
+/// Source: Mars's surface pressure, 6.36 mbar at its mean radius, 4.0 to
+/// 8.7 mbar with the seasons (NASA Mars Fact Sheet,
+/// nssdc.gsfc.nasa.gov/planetary/factsheet/marsfact.html, read
+/// 2026-12-09). Wiki study 74.
+pub const MARS_SURFACE_PRESSURE: Bar = Bar(6.36e-3);
+
+/// Source: Venus's surface pressure, 92 bar (NASA Venus Fact Sheet,
+/// nssdc.gsfc.nasa.gov/planetary/factsheet/venusfact.html, read
+/// 2026-12-09).
+/// Wiki study 74.
+pub const VENUS_SURFACE_PRESSURE: Bar = Bar(92.0);
 
 #[cfg(test)]
 mod tests {

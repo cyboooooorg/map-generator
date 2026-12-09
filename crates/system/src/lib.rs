@@ -195,4 +195,9 @@ use timeline::EngineVersion;
 /// the energy-limited escape of its Balmer-continuum light, 912 to
 /// 3646 Å, at the efficiency 4.4e-5 (#701, Wiki study 72); an asked
 /// `hot-jupiter` spends the tries that end another class.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(59);
+/// 60: an asked `earth-like`, `mars-like` or `venus-like` searches
+/// backwards for the CO2 and N2 factors that give its present air
+/// (Earth's N2, Mars's and Venus's pressure) and publishes each target's
+/// outcome; `ocean-world`'s and `earth-like`'s CO2 factors are drawn
+/// (#1079, Wiki study 74).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(60);

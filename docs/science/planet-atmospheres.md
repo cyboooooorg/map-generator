@@ -950,19 +950,44 @@ by the mass the escape left, taking the envelope off twice.
 
 An asked archetype may set the factor on a gas's rule in place of its
 scatter, an input of `log10` the factor (legacy's `InputOverrides`,
-#695): `earth-like` sets 1 on CO₂, N₂ and NH₃, the rule itself;
-`ocean-world` 1 on CO₂; `mars-like` 0.4 on CO₂ and 0.3 on N₂, legacy's
-calibration on Mars's 6.36 mbar (NASA Mars Fact Sheet), whose rock rule
-is unchanged. On seeds 1 to 16 that gives Mars a median of 7.7 mbar,
-4.1 to 29 (20.7 drawn), and Earth 0.746 bar of N₂ on every seed (0.79
-measured) and a median of 0.80 bar in all, 0.78 to 1.01 (the most where
-life arose and made its O₂). Legacy's `earth-like` set 0.7 on NH₃, fitted so that its air reached
-Earth's 1.013 bar (US Standard Atmosphere 1976) with an ice ammonia of
-0.01 kg/kg. Their product, 7e-3, is the value `ICE_NH3` now takes on its
-own from the comets (Biver et al. 2022), so the rewrite keeps the rule at
-1; 0.7 on top would lower Earth's N₂ to 0.657 bar. The rewrite keeps
-legacy's ammonia, not its calibrated air: its ice carries no N₂ at 1 au
-(`traps_nitrogen`).
+#695), and the present air it aims at (#1079, Wiki study 74): the
+archetype describes the body today, so the chain searches backwards for
+the birth inventory that gives it. `earth-like` sets 1 on N₂ and NH₃,
+the rule itself, and aims at Earth's N₂, 0.746 bar by weight (_Earth's
+N₂ target_ below, the NASA Earth Fact Sheet's 78.08 % by volume of
+Trenberth & Smith 2005's dry air); its CO₂ is drawn. `mars-like` starts
+from 0.4 on CO₂ and 0.3 on N₂, legacy's calibration, and aims at Mars's
+6.36 mbar (NASA Mars Fact Sheet); `venus-like` starts from 1 on both and
+aims at Venus's 92 bar (NASA Venus Fact Sheet). `ocean-world`, which no
+body resembles, draws its volatiles. Legacy's `earth-like` set 0.7 on
+NH₃, fitted so that its air reached Earth's 1.013 bar (US Standard
+Atmosphere 1976) with an ice ammonia of 0.01 kg/kg. Their product, 7e-3,
+is the value `ICE_NH3` now takes on its own from the comets (Biver et
+al. 2022), so the rewrite keeps the rule at 1; 0.7 on top would lower
+Earth's N₂ to 0.657 bar. The rewrite keeps legacy's ammonia, not its
+calibrated air: its ice carries no N₂ at 1 au (`traps_nitrogen`).
+
+The search runs the chain, reads the present air and, when it misses a
+target by more than 1 %, scales the factors the target moves together
+(CO₂ and N₂ for a pressure, N₂ alone for Earth's N₂) and runs again from
+the trace it started on, at most three runs: a proportional step after
+the first, the secant through the last two in log–log after that. Study
+74 found the present air proportional to the factors for Mars, Venus and
+Earth's N₂, so one step lands; a response that is not proportional is
+left to the secant. The 1 % and the three runs are calibrations: study
+74 chose them, the target defining the archetype, so the tolerance is
+numerical (Mars's seasons swing its pressure from 4.0 to 8.7 mbar about
+its annual mean); no source gives a tolerance for an archetype. Each
+target's outcome, `planet.archetype.target.*` (`reached` or
+`unreachable`), is published in the state from its goal
+(`planet.archetype.goal.*`) and the present value, and a scaled factor
+is derived from its goal instead of an input. Earth's CO₂ cannot be
+reached: the carbonate thermostat sets the present CO₂ whatever the
+inventory, 1.4 to 64 times Earth's weight today (420 ppm) on seeds 1 to
+16 (#1168), so its target moves no factor and is recorded unreachable.
+On seeds 1 to 16 the search gives Mars 6.35 to 6.39 mbar (4.1 to 29
+before) and Venus 91.7 to 92.8 bar (28 to 188 drawn); Earth's N₂, 0.7458
+bar, already lay within 1 %.
 
 The rewrite's ice is the **surface water** (`planet.water.surface`, see
 [Surface water](#surface-water)): a dry planet's ocean, the surface share
@@ -6618,7 +6643,9 @@ another paper, from memory) is said where it is used.
   Venus and Mars fact sheets for their argon, the mass and the mean
   molecular weight of their air, the Pluto fact sheet for its mass,
   radius and air, the Neptunian satellite fact sheet for Triton's mass
-  and radius (read 2026-11-25).
+  and radius (read 2026-11-25); the Earth fact sheet for its CO₂
+  (420 ppm) and the Venus fact sheet for its surface pressure (92 bar),
+  the archetypes' targets (read 2026-12-09).
 - Naumenko et al. 2013, *Geochim. Cosmochim. Acta* 122, 353, ⁴⁰K's
   share of potassium (as Mougeot 2025 quotes it).
 - Neukum, Ivanov and Hartmann 2001, the crater
@@ -6876,6 +6903,8 @@ another paper, from memory) is said where it is used.
   arXiv:1608.00706 (abstract read).
 - Weber et al. 2011, the Moon's core.
 - Weiss and Tikoo 2014, the lunar dynamo.
+- Wiki study 74, the present air an archetype promises (#1079):
+  measured response of the air to the volatile factors, and the targets.
 - Witt and Kemp 1937, *J. Am. Chem. Soc.* 59, 273, ethane's enthalpy
   of vaporisation, through the NIST Chemistry WebBook.
 - Wolf and Toon 2014, doi:10.1089/ast.2013.1112.

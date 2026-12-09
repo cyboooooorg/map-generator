@@ -189,6 +189,21 @@ pub(crate) const HEAT_RADIOGENIC: &str = "planet.heat.radiogenic";
 pub(crate) const HEAT_TIDAL: &str = "planet.heat.tidal";
 /// Secular cooling power.
 pub(crate) const HEAT_SECULAR: &str = "planet.heat.secular";
+/// The surface pressure an asked archetype aims at, bar (input, Wiki
+/// study 74).
+pub(crate) const ARCHETYPE_GOAL_PRESSURE: &str = "planet.archetype.goal.pressure";
+/// The N2 weight an asked archetype aims at, bar (input).
+pub(crate) const ARCHETYPE_GOAL_N2: &str = "planet.archetype.goal.n2";
+/// The CO2 weight an asked archetype aims at, bar (input).
+pub(crate) const ARCHETYPE_GOAL_CO2: &str = "planet.archetype.goal.co2";
+/// Whether the backward search reached the surface-pressure goal, within
+/// its tolerance, from the goal and the present value
+/// (`timeline::TargetOutcome`).
+pub(crate) const ARCHETYPE_TARGET_PRESSURE: &str = "planet.archetype.target.pressure";
+/// Whether the search reached the N2 goal.
+pub(crate) const ARCHETYPE_TARGET_N2: &str = "planet.archetype.target.n2";
+/// Whether the search reached the CO2 goal.
+pub(crate) const ARCHETYPE_TARGET_CO2: &str = "planet.archetype.target.co2";
 /// Scatter of the CO2 budget around its rule, dex (drawn).
 pub(crate) const VOLATILE_SCATTER_CO2: &str = "planet.volatiles.scatter.co2";
 /// Scatter of the N2 budget around its rule, dex (drawn).

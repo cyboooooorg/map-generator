@@ -167,7 +167,8 @@ fn different_labels_draw_independently() {
         water: "planet/water-other",
         ..LABELS
     };
-    let changed = draws::draw_with(t.seed, &t, &mut trace, &other).unwrap();
+    let changed =
+        draws::draw_labelled(t.seed, &t, &mut trace, &other, &Default::default()).unwrap();
     assert_eq!(
         base.core_mass_fraction.value(),
         changed.core_mass_fraction.value()
@@ -1188,7 +1189,8 @@ fn the_volatile_draw_leaves_the_other_draws_unchanged() {
         volatiles: "planet/volatiles-other",
         ..LABELS
     };
-    let changed = draws::draw_with(t.seed, &t, &mut trace, &other).unwrap();
+    let changed =
+        draws::draw_labelled(t.seed, &t, &mut trace, &other, &Default::default()).unwrap();
     assert_eq!(
         base.core_mass_fraction.value(),
         changed.core_mass_fraction.value()

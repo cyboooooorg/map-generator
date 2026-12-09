@@ -14,13 +14,13 @@ use super::climate::Rotation;
 use super::climate::body::{ZonalInputs, annual_insolation, annual_tilt};
 use super::climate::record::{Climate, WaterCycle, ZonalCauses, sea_share, zonal};
 use super::codes;
-use super::draws::{Drawn, LABELS, Leaf, draw, snowball_draw, uniform_draw};
+use super::draws::{Drawn, LABELS, Leaf, Shift, draw_shifted, snowball_draw, uniform_draw};
 use super::impacts::impacts;
 use super::interior::InteriorError;
 use super::life::{Living, living};
 use super::settled::{enveloped, settled_on};
 use super::terrain::terrain;
-use crate::archetype;
+use crate::archetype::{self, AirQuantity};
 use crate::spin;
 use crate::{Placement, SystemError, Trial};
 use science::energy_balance::annual::AnnualIce;
@@ -37,7 +37,8 @@ use science::units::{
 use science::water::boiling_temperature;
 use timeline::{
     Bulk, Code, Composition, Gas, InteriorProfile, Layer, LiquidKind, PlanetClass, PlanetState,
-    Provenance, RadialSamples, Spin, Surface, SurfaceLiquid, Trace, Traced, ZonalClimate,
+    Provenance, RadialSamples, Spin, Surface, SurfaceLiquid, TargetOutcome, Trace, Traced,
+    ZonalClimate,
 };
 
 /// Where the chain's rotation comes from (B3).
@@ -67,11 +68,37 @@ pub(super) struct Chained {
     pub class: Traced<PlanetClass>,
     /// The rotation the climate read; `None` without a surface.
     pub rotation: Option<Rotation>,
+    /// One outcome per target of the asked archetype's backward search;
+    /// empty without one.
+    pub targets: Vec<Traced<TargetOutcome>>,
 }
+
+/// Calibration: the backward search's tolerance, 1 % of each target
+/// (Wiki study 74, option A): the target defines the archetype, so the
+/// tolerance is numerical, not a body's spread (Mars's seasons swing its
+/// pressure from 4.0 to 8.7 mbar about an annual mean of 6.36). The
+/// present air is proportional to the factors (study 74), so one step
+/// lands within it.
+const SEARCH_TOLERANCE: f64 = 0.01;
+
+/// Calibration: the most chain runs of a backward search, 3 (study 74): a
+/// response proportional to the factors needs 2.
+const SEARCH_RUNS: usize = 3;
 
 /// The chain of `trial`, its composition drawn from the trial seed and its
 /// snowball and life draws from the seed's `planet/snowball` and
 /// `planet/life` sub-seeds ([`chain_with`]).
+///
+/// An asked archetype with air targets (`archetype::AirTarget`, #1079)
+/// searches backwards for its birth inventories: each run records the
+/// targets, draws, chains and reads the present air; a target missed by
+/// more than [`SEARCH_TOLERANCE`] scales the factors it moves
+/// ([`next_scale`]: by target over present, then a log-log secant), and
+/// the chain runs again from the trace it started on,
+/// at most [`SEARCH_RUNS`] times. The last run is kept, with one
+/// `planet.archetype.target.*` outcome per target, from its goal and the
+/// present value, published in the state: a target missed is recorded as
+/// unreachable, never silent.
 ///
 /// # Errors
 ///
@@ -82,10 +109,132 @@ pub(super) fn chain(
     spun: Spun<'_>,
     trace: &mut Trace,
 ) -> Result<Chained, SystemError> {
-    let drawn = draw(trial.seed, trial, trace)?;
     let snowball = snowball_draw(trial);
     let life = uniform_draw(trial.seed.derive(LABELS.life));
-    chain_with(trial, &drawn, spun, snowball, life, trace)
+    let targets = trial
+        .archetype
+        .as_ref()
+        .and_then(archetype::composition)
+        .map_or(&[][..], |a| a.targets);
+    let start = (!targets.is_empty()).then(|| trace.clone());
+    // Each target's scale on the factors it moves, and its (scale,
+    // present) runs; `None` once no positive scale can reach it.
+    let mut scale: Vec<Option<f64>> = vec![Some(1.0); targets.len()];
+    let mut runs: Vec<Vec<(f64, f64)>> = vec![Vec::new(); targets.len()];
+    for run in 1..=SEARCH_RUNS {
+        let aimed = targets
+            .iter()
+            .map(|t| trace.leaf(Code::of(goal_code(t.quantity)), t.value, Provenance::Input))
+            .collect::<Result<Vec<_>, _>>()?;
+        let mut shift = Shift::default();
+        for ((t, node), k) in targets.iter().zip(&aimed).zip(&scale) {
+            for &gas in t.moves {
+                if let Some(k) = k.filter(|k| *k != 1.0) {
+                    shift.dex[factor(gas)] = k.log10();
+                    shift.cause[factor(gas)] = Some(node.node());
+                }
+            }
+        }
+        let drawn = draw_shifted(trial.seed, trial, trace, &shift)?;
+        let mut chained = chain_with(trial, &drawn, spun, snowball, life, trace)?;
+        let present = targets
+            .iter()
+            .map(|t| present(&chained, t.quantity))
+            .collect::<Vec<_>>();
+        let mut missed = false;
+        for (i, t) in targets.iter().enumerate() {
+            let (Some(k), Some(now)) = (scale[i], present[i]) else {
+                continue;
+            };
+            if t.moves.is_empty() || within(now.value().0, t.value.0) {
+                continue;
+            }
+            runs[i].push((k, now.value().0));
+            scale[i] = next_scale(&runs[i], t.value.0);
+            missed |= scale[i].is_some();
+        }
+        if !missed || run == SEARCH_RUNS {
+            for ((t, node), now) in targets.iter().zip(&aimed).zip(&present) {
+                let outcome = if now.is_some_and(|now| within(now.value().0, t.value.0)) {
+                    TargetOutcome::Reached
+                } else {
+                    TargetOutcome::Unreachable
+                };
+                let from = now.map_or(vec![node.node()], |now| vec![node.node(), now.node()]);
+                let code = Code::of(target_code(t.quantity));
+                chained.targets.push(trace.record(code, outcome, &from)?);
+            }
+            return Ok(chained);
+        }
+        *trace = start.clone().expect("a search starts from its trace");
+    }
+    unreachable!("the last run returns")
+}
+
+/// Whether `present` lies within [`SEARCH_TOLERANCE`] of `goal`.
+fn within(present: f64, goal: f64) -> bool {
+    (present / goal - 1.0).abs() <= SEARCH_TOLERANCE
+}
+
+/// The next scale of a target's factors from its `runs` (scale, present):
+/// proportional after one run, the air's main gases scaling with their
+/// inventory (study 74); then the secant through the last two in
+/// `ln present` against `ln scale`, exact for a present air that is a
+/// power of the scale. `None` when the runs give no positive scale: the
+/// air did not grow with the factors.
+pub(super) fn next_scale(runs: &[(f64, f64)], goal: f64) -> Option<f64> {
+    let next = match runs {
+        [] => return None,
+        [(k, p)] => k * goal / p,
+        [.., (k1, p1), (k2, p2)] => {
+            let slope = (p2 / p1).ln() / (k2 / k1).ln();
+            // A NaN slope fails the test too.
+            if slope.is_nan() || slope <= 0.0 {
+                return None;
+            }
+            k2 * (goal / p2).powf(1.0 / slope)
+        }
+    };
+    (next.is_finite() && next > 0.0).then_some(next)
+}
+
+/// The scatter index of a factor the search moves: CO2 or N2.
+fn factor(gas: Gas) -> usize {
+    match gas {
+        Gas::Co2 => 0,
+        Gas::N2 => 1,
+        other => unreachable!("no archetype searches on {other:?}"),
+    }
+}
+
+/// The present value of `quantity` in the chain's air, `None` without a
+/// climate (a planet that kept an envelope) or without that gas.
+fn present(chained: &Chained, quantity: AirQuantity) -> Option<Traced<Bar>> {
+    let air = &chained.living.settled.climate.as_ref()?.atmosphere;
+    match quantity {
+        AirQuantity::Pressure => Some(air.surface_pressure),
+        AirQuantity::Weight(gas) => air.partial.get(&gas).copied(),
+    }
+}
+
+/// The code of a goal's node.
+fn goal_code(quantity: AirQuantity) -> &'static str {
+    match quantity {
+        AirQuantity::Pressure => codes::ARCHETYPE_GOAL_PRESSURE,
+        AirQuantity::Weight(Gas::N2) => codes::ARCHETYPE_GOAL_N2,
+        AirQuantity::Weight(Gas::Co2) => codes::ARCHETYPE_GOAL_CO2,
+        AirQuantity::Weight(other) => unreachable!("no target on {other:?}"),
+    }
+}
+
+/// The code of a target's outcome.
+fn target_code(quantity: AirQuantity) -> &'static str {
+    match quantity {
+        AirQuantity::Pressure => codes::ARCHETYPE_TARGET_PRESSURE,
+        AirQuantity::Weight(Gas::N2) => codes::ARCHETYPE_TARGET_N2,
+        AirQuantity::Weight(Gas::Co2) => codes::ARCHETYPE_TARGET_CO2,
+        AirQuantity::Weight(other) => unreachable!("no target on {other:?}"),
+    }
 }
 
 /// The ground of a trial ([`formed`]), the first step of the chain: a
@@ -120,6 +269,7 @@ pub(super) fn grounded(
                 },
                 class,
                 rotation: None,
+                targets: Vec::new(),
             }))
         }
         Ground::Formed(f) => Grounded::Formed(f),
@@ -198,6 +348,7 @@ pub(super) fn chain_with(
         living,
         class,
         rotation: Some(rotation),
+        targets: Vec::new(),
     })
 }
 
@@ -258,7 +409,12 @@ pub(super) fn state_of(
 ) -> Result<PlanetState, InteriorError> {
     let spin = published_spin(placement, &chained);
     let zonal = zonal_of(placement, &spin, &chained, trace)?;
-    let Chained { living, class, .. } = chained;
+    let Chained {
+        living,
+        class,
+        targets,
+        ..
+    } = chained;
     let bare = &living.settled.bare;
     let trial = &placement.trial;
     let bulk: Bulk = bare.body.bulk().clone();
@@ -311,7 +467,7 @@ pub(super) fn state_of(
         envelope_fraction: bare.drawn.envelope_fraction,
         remnant_core: bare.remnant_core,
         surface,
-        targets: Vec::new(),
+        targets,
     })
 }
 

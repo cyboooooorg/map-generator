@@ -18,12 +18,13 @@ use crate::sources::{light, sources};
 use crate::spin;
 use crate::star::star;
 use crate::{Placement, SystemError, Trial, TrialOutcome};
+use science::constants::MARS_SURFACE_PRESSURE;
 use science::habitable::OCEAN_MASS;
 use science::surface::ocean_fraction;
 use science::units::{AstronomicalUnit, Bar, Day, Dex, EarthMass, Fraction, Gyr, SolarMass};
 use timeline::{
     Biosphere, ClimateState, Code, ContractError, Designation, Orbit, Origin, PlanetClass,
-    PlanetState, Provenance, Renewal, Seed, SystemNumber, Trace,
+    PlanetState, Provenance, Renewal, Seed, SystemNumber, TargetOutcome, Trace,
 };
 
 /// Definition: the seed of the hot rocky trial, chosen once.
@@ -822,4 +823,61 @@ fn the_water_cycle_runs_only_over_a_water_sea() {
     assert!(!water_runs(Bar(1.0), share(0.0)));
     assert!(water_runs(Bar(1.0), share(0.7)));
     assert!(water_runs(Bar(1.0), share(1e-6)));
+}
+
+/// Source: Mars's semi-major axis, 1.524 au (NASA Mars Fact Sheet).
+const MARS_AU: f64 = 1.524;
+
+/// Definition: a mars-like of 0.15 Earth masses, chosen once: heavier
+/// than Mars, so that the starting factors, fitted on Mars's mass, miss
+/// 6.36 mbar by more than 1 % and the search runs again (the test checks
+/// that a factor was scaled).
+const HEAVY_MARS_MASS: f64 = 0.15;
+
+#[test]
+fn an_asked_mars_like_lands_on_mars_pressure() {
+    // Study 74: the search scales CO2 and N2 together until the present
+    // pressure is Mars's 6.36 mbar within 1 %; the scaled factors are
+    // derived from the goal, and the target's outcome is published.
+    let (mass, au) = (HEAVY_MARS_MASS, MARS_AU);
+    let mut trace = Trace::new();
+    let t = Trial {
+        archetype: Some(ArchetypeId(Code::of("mars-like"))),
+        ..sun_trial(&mut trace, COLD_SEED, mass, au, 0.0)
+    };
+    let chained = super::chain::chain(&t, Spun::Trial, &mut trace).unwrap();
+    let air = &chained.living.settled.climate.as_ref().unwrap().atmosphere;
+    let ratio = air.surface_pressure.value().0 / MARS_SURFACE_PRESSURE.0;
+    assert!((ratio - 1.0).abs() <= 0.01, "{ratio}");
+    let [outcome] = chained.targets.as_slice() else {
+        panic!("one target: {:?}", chained.targets);
+    };
+    assert_eq!(*outcome.value(), TargetOutcome::Reached);
+    let Origin::Derived { from } = trace.node(outcome.node()).unwrap().origin.clone() else {
+        panic!("an outcome is derived");
+    };
+    assert_eq!(from[1], air.surface_pressure.node());
+    let goal = from[0];
+    let scatter = chained.living.settled.bare.drawn.volatiles;
+    for leaf in [scatter.co2, scatter.n2] {
+        let origin = &trace.node(leaf.node()).unwrap().origin;
+        assert_eq!(*origin, Origin::Derived { from: vec![goal] }, "{leaf:?}");
+    }
+}
+
+#[test]
+fn the_search_step_solves_a_power_of_the_scale() {
+    // Constructed responses (definitions): a linear air lands after one
+    // proportional step, a power of the scale after one secant step; an
+    // air that does not grow with the factors gives no scale.
+    let goal = 2.0;
+    let k = super::chain::next_scale(&[(1.0, 8.0)], goal).unwrap();
+    assert!((k - 0.25).abs() < 1e-12, "{k}");
+    let p = |k: f64| 8.0 * k.powf(0.5);
+    let k = super::chain::next_scale(&[(1.0, p(1.0)), (0.25, p(0.25))], goal).unwrap();
+    assert!((p(k) - goal).abs() < 1e-12, "{k}");
+    assert_eq!(
+        super::chain::next_scale(&[(1.0, 8.0), (0.25, 8.0)], goal),
+        None
+    );
 }

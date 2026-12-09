@@ -31,7 +31,8 @@ use timeline::fixtures::earth_like_fixture;
 use timeline::{
     Biosphere, BodyState, CauseGraph, Code, Designation, Gas, IceEdge, Keyframe, LiquidKind, Node,
     NodeId, NodeValue, NodeValueOf, Origin, PRECIPITATION_MARGIN, PlanetState, Provenance, Renewal,
-    SEASON_STEPS, Seed, SystemNumber, TectonicRegime, Timeline, Trace, ZONAL_BANDS, ZonalClimate,
+    SEASON_STEPS, Seed, SystemNumber, TargetOutcome, TectonicRegime, Timeline, Trace, ZONAL_BANDS,
+    ZonalClimate,
 };
 use world::climate::{
     BAND_WIDTH, ClimateError, Forcing, SEA_ICE, TEMPERATURE_RANGE, band_value, fields, halves,
@@ -732,6 +733,16 @@ fn the_earth_like_reference_has_a_surface() {
         state.class
     );
     assert_eq!(state.envelope_fraction.value().get(), 0.0);
+    // Study 74 (#1079): its N2 reaches Earth's within 1 %, its CO2,
+    // which the carbonate thermostat sets whatever the inventory (#1168),
+    // is recorded unreachable.
+    let outcomes: Vec<_> = state.targets.iter().map(|t| *t.value()).collect();
+    assert_eq!(
+        outcomes,
+        [TargetOutcome::Reached, TargetOutcome::Unreachable],
+        "{}",
+        placement.designation
+    );
 }
 
 /// An asked earth-like reaches both paths (moved from the system crate's
