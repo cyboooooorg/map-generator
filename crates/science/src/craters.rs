@@ -99,16 +99,8 @@ pub const ROCK_DENSITY: f64 = 2800.0;
 /// (10 to 20 km, mean 17.5 km, Pike 1980, USGS Prof. Paper 1046-C).
 /// Barnouin et al. 2012's 10.9 km on Mercury (*Icarus* 219, 414) would
 /// take 12.5 MPa; faster impacts on Mercury move it up (Silber et al.
-/// 2017, *JGR Planets* 122, 800, abstract). Wiki study 68, #1147.
+/// 2017, *JGR Planets* 122, 800). Wiki study 68, #1147.
 pub const ROCK_STRENGTH: f64 = 9.2e6;
-
-/// Calibration: how much weaker a crust rich in volatiles is than dry
-/// rock: none. Barnouin et al. 2012 set Mercury's and Mars's
-/// transitions a factor 1.5 to 2 apart at nearly the same gravity, Mars's
-/// crust being "richer in volatiles"; with Mercury at Talpe's 8 km
-/// ([`ROCK_STRENGTH`]) the two meet, and Mars at 8.0 km asks no
-/// weakening (Garvin & Frawley 1998). Wiki study 68, #1147.
-pub const WET_ROCK_WEAKENING: f64 = 1.0;
 
 /// Source: the density of ice Ih at 0 °C, 917 kg/m³ (CRC Handbook of
 /// Chemistry and Physics, 61st edition, 1981, F-1).
@@ -257,8 +249,9 @@ pub fn saturated_octave(d: f64) -> f64 {
 /// under gravity `gravity`: `9.0 Y / (ρ g)` ([`STRENGTH_TRANSITION`]).
 pub fn transition_km(crust: Crust, gravity: MetrePerSecondSquared) -> f64 {
     let (strength, density) = match crust {
-        Crust::DryRock => (ROCK_STRENGTH, ROCK_DENSITY),
-        Crust::WetRock => (ROCK_STRENGTH / WET_ROCK_WEAKENING, ROCK_DENSITY),
+        // A crust rich in volatiles is no weaker: with Mercury at Talpe's
+        // 8 km, Mars at 8.0 km asks the same strength (Wiki study 68, #1147).
+        Crust::DryRock | Crust::WetRock => (ROCK_STRENGTH, ROCK_DENSITY),
         Crust::Ice => (ICE_STRENGTH, ICE_DENSITY),
     };
     STRENGTH_TRANSITION * strength / (density * gravity.0) / 1000.0
