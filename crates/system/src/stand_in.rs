@@ -5,7 +5,7 @@ use science::constants::EARTH_DENSITY;
 use science::units::{EarthRadius, KilogramPerCubicMetre};
 use timeline::{PlanetClass, Trace};
 
-use crate::{SystemError, Trial, TrialOutcome};
+use crate::{Formation, SystemError, Trial, TrialOutcome};
 
 /// A stand-in for the planet model, for the draw's tests: below 2 M⊕
 /// rocky, below 10 a super-Earth, below 30 a mini-Neptune, else a gas
@@ -34,6 +34,10 @@ pub fn classify(trial: &Trial, _: &Trace) -> Result<TrialOutcome, SystemError> {
         class,
         radius: EarthRadius(radius),
         mean_density: KilogramPerCubicMetre(density),
+        formation: Formation {
+            mean_density: KilogramPerCubicMetre(density),
+            giant: mass >= 30.0,
+        },
     })
 }
 

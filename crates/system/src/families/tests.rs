@@ -1,7 +1,7 @@
 use super::laws::*;
 use super::table::*;
 use super::*;
-use crate::{ArchetypeId, Trial, TrialOutcome};
+use crate::{ArchetypeId, Formation, Trial, TrialOutcome};
 use rand_chacha::ChaCha8Rng;
 use rand_core::SeedableRng;
 use science::constants::{AGE_OF_UNIVERSE, EARTH_MASSES_PER_JUPITER_MASS};
@@ -179,6 +179,10 @@ pub(crate) fn placed(trace: &mut Trace, mass: f64, au: f64, e: f64, asked: bool)
             },
             radius: EarthRadius(1.0),
             mean_density: KilogramPerCubicMetre(5500.0),
+            formation: Formation {
+                mean_density: KilogramPerCubicMetre(5500.0),
+                giant: mass >= 30.0,
+            },
         },
         label: "test".to_owned(),
         asked: asked.then(|| ArchetypeId(Code::of("earth-like"))),

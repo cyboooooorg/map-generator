@@ -232,6 +232,11 @@ fn a_giant_run_away_to_its_core_is_a_remnant_core() {
     let b = bare_with(&t, &d, &mut trace).unwrap();
     assert_eq!(b.drawn.envelope_fraction.value().get(), 0.0);
     assert!(*b.remnant_core.value());
+    // The draw's Roche floor reads the giant that came to the orbit, not
+    // its core (#1151, Wiki study 75 § 3).
+    assert!(b.formation.giant);
+    let core = b.body.bulk().mean_density.value().0;
+    assert!(b.formation.mean_density.0 < core / 2.0, "{:?} {core}", b.formation);
 }
 
 // The escape drops an envelope under its floor even without XUV light

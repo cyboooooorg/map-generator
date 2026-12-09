@@ -699,13 +699,16 @@ impl<C: Classify> Placer<'_, '_, C> {
     }
 
     /// The periapsis stays outside the star and the Roche floor of the
-    /// classified density (twice that floor for a hot Jupiter). A NaN
-    /// fails every check.
+    /// body as it formed, before its envelope's losses (twice that floor
+    /// for a giant): the body that came to the orbit, not the core the
+    /// escape may leave of it (#1151, Wiki study 75, § 3). A NaN fails
+    /// every check.
     fn clear_of_the_star(&self, a: AstronomicalUnit, e: Fraction, outcome: &TrialOutcome) -> bool {
         let ctx = self.system.ctx;
         let periapsis = a.0 * (1.0 - e.get());
-        let roche = orbit::semi_major_axis(orbit::roche_period(outcome.mean_density), ctx.host);
-        let factor = if outcome.class == PlanetClass::HotJupiter {
+        let formed = outcome.formation;
+        let roche = orbit::semi_major_axis(orbit::roche_period(formed.mean_density), ctx.host);
+        let factor = if formed.giant {
             HOT_JUPITER_ROCHE_FACTOR
         } else {
             1.0

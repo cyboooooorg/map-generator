@@ -79,6 +79,21 @@ pub struct TrialOutcome {
     pub class: PlanetClass,
     pub radius: EarthRadius,
     pub mean_density: KilogramPerCubicMetre,
+    /// The body as it formed, before the boil-off and the escape: the
+    /// body that migrated to the orbit, whose Roche floor the draw
+    /// checks (#1151).
+    pub formation: Formation,
+}
+
+/// The planet as it formed, before its envelope's losses: what the
+/// draw's Roche floor reads (#1151, Wiki study 75). A giant stripped to
+/// its core arrived as a giant: its floor is the giant's.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Formation {
+    /// The mean density of the formed body.
+    pub mean_density: KilogramPerCubicMetre,
+    /// Whether it formed a gas giant (the planet model's `Body::Giant`).
+    pub giant: bool,
 }
 
 /// The draw's classifier, in two steps (#771): `group`, the read of a

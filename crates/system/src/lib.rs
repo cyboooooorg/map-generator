@@ -27,7 +27,7 @@ pub use engine::{Generated, generate, generate_with};
 pub use error::SystemError;
 pub use families::Family;
 pub use inputs::{BodyRequest, INPUTS_SCHEMA, Inputs, Request, SystemRequest};
-pub use placement::{Classified, Classify, Placement, Trial, TrialOutcome};
+pub use placement::{Classified, Classify, Formation, Placement, Trial, TrialOutcome};
 pub use planet::KeptChain;
 
 use timeline::EngineVersion;
@@ -200,4 +200,8 @@ use timeline::EngineVersion;
 /// (Earth's N2, Mars's and Venus's pressure) and publishes each target's
 /// outcome; `ocean-world`'s and `earth-like`'s CO2 factors are drawn
 /// (#1079, Wiki study 74).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(60);
+/// 62: the draw's Roche floor reads the body as it formed, before the
+/// boil-off and the escape, twice that floor for any giant: a giant is
+/// no longer drawn inside its own Roche limit and left there as a bare
+/// core (#1151, Wiki study 75).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(62);
