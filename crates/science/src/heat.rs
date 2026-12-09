@@ -119,14 +119,14 @@ pub const K40_ATOM_SHARE: f64 = 1.1668e-4;
 /// doi:10.1515/pac-2019-0603, which it publishes).
 pub const POTASSIUM_MOLAR_MASS: f64 = 39.0983e-3;
 
-/// Definition: each heat-producing isotope with its present power per
+/// Definition: the heat-producing isotopes a body's radiogenic abundance
+/// scales, U-238, U-235 and Th-232, each with its present power per
 /// kilogram of Earth's silicate part, W/kg, and its half-life: the
 /// abundance of the element times the heat per kilogram of element (times
-/// the U-238/U-235 split). Over [`EARTH_SILICATE_MASS`] it sums to about
-/// 20 TW ([`earth_radiogenic_power`]). The first three, uranium and
-/// thorium, scale with a body's radiogenic abundance; potassium-40, the
-/// last, stays at Earth's (study 76, issue #1092).
-const ISOTOPES: [(f64, Gyr); 4] = [
+/// the U-238/U-235 split). With [`POTASSIUM_40`], over
+/// [`EARTH_SILICATE_MASS`], they sum to about 20 TW
+/// ([`earth_radiogenic_power`]).
+const URANIUM_THORIUM: [(f64, Gyr); 3] = [
     (
         URANIUM_ABUNDANCE * HEAT_PER_KG_U * U238_SHARE_OF_U,
         HALF_LIFE_U238,
@@ -136,14 +136,25 @@ const ISOTOPES: [(f64, Gyr); 4] = [
         HALF_LIFE_U235,
     ),
     (THORIUM_ABUNDANCE * HEAT_PER_KG_TH, HALF_LIFE_TH232),
-    (POTASSIUM_ABUNDANCE * HEAT_PER_KG_K, HALF_LIFE_K40),
 ];
 
-/// Definition: Earth's present radiogenic power, the sum of [`ISOTOPES`]
-/// over [`EARTH_SILICATE_MASS`] (about 20 TW, inside the 11-38 TW of Dye
+/// Definition: potassium-40's present power per kilogram of Earth's
+/// silicate part, W/kg, and its half-life, as [`URANIUM_THORIUM`]'s. A
+/// body's radiogenic abundance leaves it at Earth's (study 76, #1092).
+const POTASSIUM_40: (f64, Gyr) = (POTASSIUM_ABUNDANCE * HEAT_PER_KG_K, HALF_LIFE_K40);
+
+/// An isotope's power per kilogram carried from Earth's age to `age` by
+/// its decay, `p exp(lambda (t_earth - t))`, `lambda = ln 2 / t_half`.
+fn at_age((p, half_life): (f64, Gyr), age: Gyr) -> f64 {
+    p * (LN_2 / half_life.0 * (EARTH_AGE.0 - age.0)).exp()
+}
+
+/// Definition: Earth's present radiogenic power, the sum of
+/// [`URANIUM_THORIUM`] and [`POTASSIUM_40`] over [`EARTH_SILICATE_MASS`] (about 20 TW, inside the 11-38 TW of Dye
 /// 2012, Table 7).
 pub fn earth_radiogenic_power() -> Watt {
-    Watt(ISOTOPES.iter().map(|(p, _)| p).sum::<f64>() * EARTH_SILICATE_MASS.0)
+    let uranium_thorium: f64 = URANIUM_THORIUM.iter().map(|(p, _)| p).sum();
+    Watt((uranium_thorium + POTASSIUM_40.0) * EARTH_SILICATE_MASS.0)
 }
 
 /// K-40 a body's silicate part has lost to decay since it formed, mol:
@@ -190,20 +201,9 @@ const COOLING_MASS_EXPONENT: f64 = 2.0 / 3.0;
 /// by its volatility, not by the star (Nimmo et al. 2020, arXiv:2011.04791,
 /// pp. 4-5; study 76).
 pub fn radiogenic(silicate: Kilogram, abundance: f64, age: Gyr) -> Watt {
-    let power: f64 = ISOTOPES
-        .iter()
-        .enumerate()
-        .map(|(i, &(p, half_life))| {
-            let scale = if i < POTASSIUM { abundance } else { 1.0 };
-            scale * p * (LN_2 / half_life.0 * (EARTH_AGE.0 - age.0)).exp()
-        })
-        .sum();
-    Watt(power * silicate.0)
+    let uranium_thorium: f64 = URANIUM_THORIUM.iter().map(|&i| at_age(i, age)).sum();
+    Watt((abundance * uranium_thorium + at_age(POTASSIUM_40, age)) * silicate.0)
 }
-
-/// Definition: the index of potassium-40 in [`ISOTOPES`], the one isotope
-/// the radiogenic abundance does not scale.
-const POTASSIUM: usize = 3;
 
 /// Secular cooling of a body: the heat its interior loses as it cools,
 /// beyond what it makes. Earth's (46.7 TW less its radiogenic power today)
@@ -302,17 +302,12 @@ mod tests {
     /// Definition: watts in a terawatt.
     const TW: f64 = 1e12;
 
-    fn isotope_term(index: usize, age: f64) -> f64 {
-        let (p, half_life) = ISOTOPES[index];
-        p * (LN_2 / half_life.0 * (EARTH_AGE.0 - age)).exp()
-    }
-
     #[test]
     fn each_isotope_halves_over_one_half_life() {
         // Definition: half-life, the time over which a decaying amount halves.
-        for (i, (_, half_life)) in ISOTOPES.iter().enumerate() {
-            let now = isotope_term(i, 1.0);
-            let later = isotope_term(i, 1.0 + half_life.0);
+        for (i, &isotope) in URANIUM_THORIUM.iter().chain([&POTASSIUM_40]).enumerate() {
+            let now = at_age(isotope, Gyr(1.0));
+            let later = at_age(isotope, Gyr(1.0 + isotope.1.0));
             assert!((later / now - 0.5).abs() < 1e-12, "isotope {i}");
         }
     }
@@ -326,7 +321,7 @@ mod tests {
         const DDEP_2025: f64 = 1.2522;
         // Potassium's heat at formation over today's is `2^(t_earth /
         // t_half)`, the inverse of the share of K-40 left today.
-        let ratio = isotope_term(3, 0.0) / isotope_term(3, EARTH_AGE.0);
+        let ratio = at_age(POTASSIUM_40, Gyr(0.0)) / at_age(POTASSIUM_40, EARTH_AGE);
         let expected = 2f64.powf(EARTH_AGE.0 / DDEP_2025);
         assert!((ratio / expected - 1.0).abs() < 1e-12, "{ratio} {expected}");
     }
