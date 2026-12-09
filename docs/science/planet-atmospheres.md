@@ -2214,17 +2214,18 @@ McDonough 2020 (*JGR Solid Earth*, doi:10.1029/2020JB020245, abstract) find a
 MORB K/U of 13 900 ± 200. The spread, 190 to 280 ppm, is the main uncertainty of
 the law, as large as the share degassed.
 
-**⁴⁰Ar produced.** A body whose silicate part has the mass `M`, the radiogenic
-abundance `a` of the heat (Earth = 1, the same draw `radiogenic_abundance` that
-scales U, Th and K together) and the age `t` has made, since it formed,
+**⁴⁰Ar produced.** A body whose silicate part has the mass `M` and the age `t`
+has made, since it formed,
 
 $$
-n_{40}(t) = b \, a \, \frac{c_K x_{40}}{m_K} \, M \,
+n_{40}(t) = b \, \frac{c_K x_{40}}{m_K} \, M \,
   e^{\lambda t_\oplus} \left(1 - e^{-\lambda t}\right)
 $$
 
 moles of ⁴⁰Ar, with `b` = 0.10439 the share to ⁴⁰Ar, `c_K` = 280e-6 the
-potassium of Earth's silicate part, `x₄₀/m_K` = 2.9843e-3 mol of ⁴⁰K per kg of
+potassium of Earth's silicate part, whatever the body's radiogenic abundance
+(the draw `radiogenic_abundance` scales U and Th only, Wiki study 76, #1092),
+`x₄₀/m_K` = 2.9843e-3 mol of ⁴⁰K per kg of
 potassium, `λ = ln 2 / 1.2522 Gyr` and `t⊕` = 4.5673 Gyr: the ⁴⁰K a body holds
 at its formation is Earth's at its own (the heat's convention,
 `science::heat::radiogenic`), and the share `1 − e^{−λt}` of it has decayed. On
@@ -2498,12 +2499,12 @@ and shoreline are the model's); Mars as a departure, under its measured ⁴⁰Ar
 
 **In the chain.** `system::planet::air` outgasses the argon at step 1 of the
 air: `radiogenic_argon` of the interior's mantle mass (the mass the heat's
-potassium is in, a dry planet's mantle water included, as the heat takes it),
-the radiogenic abundance, drawn or asked (`10^dex`), and the trial's age, times
+potassium is in, a dry planet's mantle water included, as the heat takes it)
+and the trial's age, times
 `argon_degassed_share` (a lid for a stagnant or an episodic regime) and
 `released_under_ocean`, weighed by `column_pressure`; the shoreline keeps its
 share as of every gas, and no later step of the air changes it. Its node cites
-the mantle mass, the abundance, the age, the regime, the water and the bulk's
+the mantle mass, the age, the regime, the water and the bulk's
 gravity and radius. On the reference bodies (tests `earth_weighs_its_argon`,
 `venus_titan_and_mars_hold_their_argon`): Earth 0.01294 bar (+1.9 % on 0.0127
 bar), Venus 2.80e17 mol (0.70 of Kaula's), Titan 5.09e15 mol (0.45), Mars
@@ -2579,9 +2580,9 @@ wired into the system draw (#659); it is since engine 4.
 - An episodic lid degasses its argon as a stagnant lid and its other volatiles
   as plates: a choice drawn from Venus's ⁴⁰Ar, so the Venus test
   (`venus_titan_and_mars_hold_their_argon`) does not check it independently.
-- The potassium is Earth's for every body, scaled with U and Th by one
-  abundance; Venus's and Mars's K/U, measured by landers and orbiters, were not
-  read.
+- The potassium is Earth's for every body, whatever its radiogenic abundance
+  (Wiki study 76): Venus's and Mars's K/U are not followed, since what sets
+  a body's potassium is its volatility, which the generator does not draw.
 - The shoreline takes the same share of argon as of the early air; on Mars it
   leaves 0.019 of the measured ⁴⁰Ar, where MAVEN's 66 % loss would leave about
   1.3 times it (derived: 0.0863 × 4.885e17 × 0.34 = 1.43e16 mol). The test
@@ -6931,6 +6932,8 @@ another paper, from memory) is said where it is used.
 - Weiss and Tikoo 2014, the lunar dynamo.
 - Wiki study 74, the present air an archetype promises (#1079):
   measured response of the air to the volatile factors, and the targets.
+- Wiki study 76, potassium in the radiogenic draw (#1092): why the air's
+  ⁴⁰Ar no longer follows the radiogenic abundance.
 - Witt and Kemp 1937, *J. Am. Chem. Soc.* 59, 273, ethane's enthalpy
   of vaporisation, through the NIST Chemistry WebBook.
 - Wolf and Toon 2014, doi:10.1089/ast.2013.1112.

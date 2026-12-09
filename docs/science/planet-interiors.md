@@ -70,7 +70,7 @@ sub-seed, so changing one draw moves no other.
 | Water inside the ice line | log-uniform | $10^{-5}$ to $10^{-2}$ of the mass | Mercury's $10^{-5}$ is the driest of the Solar System's planets (Raymond et al. 2007, Table 1); less than 1 wt % expected inside the snow line (Izidoro & Piani 2022, p. 7) |
 | Water beyond the line, or migrated | uniform | 0.1 to 0.67 | 0.67: the ice fraction of icy planets is at most 2/3 (Zeng et al. 2019); 0.1: ices are 10 to 60 % of the planetesimals beyond the snow line (Marboeuf et al. 2014, p. 11-12) |
 | Migration chance | n/a | 0.1 | calibration, below |
-| Radiogenic abundance | uniform in dex | $-0.5$ to $+0.5$ of Earth's | 1 to 99 % range of [Eu/Mg] in the Hypatia catalogue, "conservative" (Nimmo et al. 2020, p. 5 and appendix p. 13) |
+| Radiogenic abundance (U and Th) | uniform in dex | $-0.5$ to $+0.5$ of Earth's | 1 to 99 % range of [Eu/Mg] in the Hypatia catalogue, "conservative" (Nimmo et al. 2020, p. 5 and appendix p. 13) |
 
 **What the bounds do not say.** The lower core fraction of 0 is a
 theoretical floor, not an observation, though the fits of measured planets
@@ -161,8 +161,8 @@ formation"). Legacy's `life` pin is not ported: forcing life belongs
 to the request (#527). Its radiogenic abundance is Earth's, 0 dex, an
 input (legacy's `radiogenic = 1.0`: Earth's abundance is the unit), so
 that its internal heat is Earth's 46.7 TW (Davies & Davies 2010) rather
-than a drawn abundance's, about 33 to 90 TW over the ±0.5 dex draw (#695). An
-asked `ocean-world` keeps the temperate branch too.
+than a drawn abundance's, about 35 to 82 TW over the ±0.5 dex draw
+(#695, #1092). An asked `ocean-world` keeps the temperate branch too.
 
 A planet asked as `mini-neptune` keeps its draw, but from a floor of
 0.01 instead of $8.7 \times 10^{-4}$: log-uniform from 0.01 to 0.20,
@@ -1104,11 +1104,14 @@ Mougeot 2025, which the argon of the air shares, see
 evaluation, and the earlier model used 1.248 Gyr):
 
 $$
-H = \sum_i p_i\, m_\mathrm{sil}\, a\, e^{\lambda_i (4.5673 - t)}
+H = m_\mathrm{sil} \Big( a \sum_{i \in \mathrm{U, Th}}
+  p_i\, e^{\lambda_i (4.5673 - t)} +
+  p_\mathrm{K}\, e^{\lambda_\mathrm{K} (4.5673 - t)} \Big)
 $$
 
 where $p_i$ is the isotope's power per kilogram today, $m_\mathrm{sil}$
-the silicate mass, $a$ the planet's abundance relative to Earth's,
+the silicate mass, $a$ the planet's abundance of uranium and thorium
+relative to Earth's (potassium stays at Earth's, see below),
 $\lambda_i = \ln 2 / t_{1/2,i}$, $t$ the age in Gyr and 4.5673 Gyr Earth's
 age (Connelly et al. 2012, read in its abstract). Earth's silicate mass
 is $4.03 \times 10^{24}$ kg (Dye 2012, Table 7).
@@ -1149,6 +1152,20 @@ models span 11 to 38 TW (Dye 2012). The abundance $a$ is drawn uniform
 in dex from -0.5 to +0.5 around 1 (Nimmo et al. 2020, see the draw bounds
 above); the earlier models drew 0.23 and 0.15 dex. An asked `earth-like`
 sets $a = 1$.
+
+**Potassium is not drawn.** The abundance scales uranium and thorium
+only: potassium-40 stays at Earth's 280 µg/g whatever $a$ (Wiki study 76,
+issue #1092). The bound's source varies only uranium and thorium; it notes
+that potassium, made by type II supernovae and the s-process, varies
+little from star to star, while its volatility spreads it between the
+bodies of one system in a way "much harder to predict a priori" (Nimmo et
+al. 2020, pp. 4-5). Unterborn et al. 2022 (entry 168) hold it at
+Earth's for the same reason. Potassium is 19 % of Earth's radiogenic
+heat today and 46 % at formation, so holding it narrows the spread:
+at the draw's ends Earth's silicate part makes 9.0 and 55.8 TW today,
+against 6.4 and 64.0 TW had potassium followed (derived). The earlier
+model scaled all four isotopes by one abundance, with no source for
+potassium.
 
 **Secular cooling.** A planet also loses the heat it was born with: its
 mantle and core cool. Earth loses 46.7 TW through its surface (Davies &
@@ -1510,7 +1527,7 @@ rock and ice is thin, and whose dark surface is at 111 to 119 K, gets
 archetypes carry
 the chondritic radiogenic abundance of the solar nebula, 0.9 to 1.1
 times the Earth's (Lodders 2003), not the ±0.5 dex drawn across stellar
-systems.
+systems; their potassium, as every body's, stays at Earth's (study 76).
 
 **Geysers.** A shell over an ocean cracks through where it is thin
 enough: Rudolph & Manga (2009) model cracks opened by 1 to 3 MPa of
@@ -2039,6 +2056,7 @@ pull request add these:
 | Water inside the ice line | log-normal around 0.27 % | log-uniform $10^{-5}$ to $10^{-2}$ | Raymond et al. 2007; Izidoro & Piani 2022 |
 | Water beyond the ice line | uniform 0.2 to 0.5 | uniform 0.1 to 0.67 | Marboeuf et al. 2014; Zeng et al. 2019 |
 | Radiogenic spread | 0.15 dex | uniform ±0.5 dex | Nimmo et al. 2020 |
+| What the abundance scales | U, Th and K | U and Th; K at Earth's | Nimmo et al. 2020; Wiki study 76 |
 | Envelope, under 0.5 $M_\oplus$ | none | none under 0.1 $M_\oplus$, then Lammer et al.'s bounds | Lammer et al. 2014 |
 | Envelope, 0.5 to 10 $M_\oplus$ | chance (M − 0.5)/4.5, median 0.02 M/5, 0.5 dex, cap 0.3 | log-uniform between bounds, cap 0.20 | Lammer et al. 2014; Lopez & Fortney 2014 |
 | Envelope, 10 to 30 $M_\oplus$ | uniform 0.05 to 0.3 | uniform 0.09 to 0.20 | Helled et al. 2011; Lopez & Fortney 2014 |
@@ -2895,6 +2913,15 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
      escape](https://github.com/cyboooooorg/map-generator/wiki/73-metal-rich-giants-after-escape):
      the grids searched, the overlap with Fortney et al. 2007 and the
      join.
+168. Unterborn, C. T., Foley, B. J., Desch, S. J. et al. 2022, "Mantle
+     degassing lifetimes through galactic time and the maximum age
+     stagnant-lid rocky exoplanets can support temperate climates",
+     arXiv:2204.04243 (read): potassium held at Earth's, its planetary
+     share not constrained by the star.
+169. Wiki study 76, [Potassium in the radiogenic
+     draw](https://github.com/cyboooooorg/map-generator/wiki/76-potassium-in-the-radiogenic-draw):
+     the sources on potassium's spread, the heat at the draw's ends with
+     and without it, and the options weighed (#1092).
 
 Entry 148 was read in Plotnykov & Valencia 2020 (entry 89). The values,
 tables and pages read for entries 143 to 147 are in

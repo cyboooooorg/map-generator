@@ -200,6 +200,9 @@ use timeline::EngineVersion;
 /// (Earth's N2, Mars's and Venus's pressure) and publishes each target's
 /// outcome; `ocean-world`'s and `earth-like`'s CO2 factors are drawn
 /// (#1079, Wiki study 74).
+/// 61: the radiogenic abundance scales uranium and thorium only;
+/// potassium-40, and so the Ar-40 of the air, stays at Earth's (#1092,
+/// Wiki study 76).
 /// 62: the draw's Roche floor reads the body as it formed, before the
 /// boil-off and the escape, twice that floor for any giant: a giant is
 /// no longer drawn inside its own Roche limit and left there as a bare
