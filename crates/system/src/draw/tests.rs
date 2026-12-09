@@ -1370,11 +1370,13 @@ fn an_archetype_without_kept_classes_keeps_the_class_its_planet_ends() {
 /// Each archetype of #1134 spends a try that ends outside its classes,
 /// and keeps the first that ends inside them; `super-earth` keeps an
 /// ocean world as well as a super-Earth. The wrong classes are the ones
-/// the census of #1134 found (`archetype::KEPT_CLASSES`).
+/// the census of #1134 found, and of #701 for `hot-jupiter`
+/// (`archetype::KEPT_CLASSES`).
 #[test]
 fn the_kept_archetypes_spend_the_tries_that_end_another_class() {
     use PlanetClass::*;
     for (name, class, wrong) in [
+        ("hot-jupiter", HotJupiter, SteamWorld),
         ("lava-world", LavaWorld, VolcanicWorld),
         ("ocean-world", OceanWorld, IceWorld),
         ("super-earth", SuperEarth, Rocky),

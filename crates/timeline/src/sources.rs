@@ -25,6 +25,9 @@ pub struct StellarSource {
     pub xuv: BandLight,
     /// H I Lyman α line, 1216 Å (`science::xuv::LYMAN_ALPHA`).
     pub lyman_alpha: BandLight,
+    /// Balmer continuum, 912 to 3646 Å (`science::xuv::History::balmer`):
+    /// zero from a star with a corona, the two never overlapping in time.
+    pub balmer: BandLight,
 }
 
 /// What a planet receives from one star in one band of its high-energy
@@ -55,6 +58,7 @@ impl TracedFields for StellarSource {
         self.luminosity.for_each_node(f);
         self.xuv.for_each_node(f);
         self.lyman_alpha.for_each_node(f);
+        self.balmer.for_each_node(f);
     }
 }
 

@@ -180,3 +180,37 @@ fn the_table_lights_nearby_dwarfs_as_stis_measures_them() {
         );
     }
 }
+
+/// Source: the Balmer share, 912 to 3646 Å over `σ T_eff⁴`, of PHOENIX
+/// HiRes spectra at [M/H] 0 and log g 4.0, integrated by trapezoids
+/// independently of `tools/stellar-spectra`, and of the ATLAS9 splice
+/// (13 000 and 27 000 K): Wiki study 72, § 6, `(T_eff in K, share,
+/// rounding)`, the rounding being half a unit of the study's last digit.
+const STUDY_72_SHARES: [(f64, f64, f64); 6] = [
+    (7_000.0, 0.1185, 0.5e-4),
+    (8_400.0, 0.2117, 0.5e-4),
+    (10_000.0, 0.3709, 0.5e-4),
+    (12_000.0, 0.5430, 0.5e-4),
+    (13_000.0, 0.633, 0.5e-3),
+    (27_000.0, 0.92, 0.5e-2),
+];
+
+#[test]
+fn the_balmer_share_is_study_72s() {
+    for (t, share, rounding) in STUDY_72_SHARES {
+        let ours = balmer_share(Kelvin(t), Dex(0.0));
+        assert!(
+            (ours - share).abs() <= rounding,
+            "{t} K: {ours} against {share}"
+        );
+    }
+    // Held at the table's edges.
+    assert_eq!(
+        balmer_share(Kelvin(40_000.0), Dex(2.0)),
+        balmer_share(Kelvin(27_000.0), Dex(0.5))
+    );
+    assert_eq!(
+        balmer_share(Kelvin(1_000.0), Dex(-3.0)),
+        balmer_share(Kelvin(2_300.0), Dex(-1.0))
+    );
+}

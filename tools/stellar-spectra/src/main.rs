@@ -1,10 +1,12 @@
 //! Builds science's table of stellar spectra on the shortwave's bands,
 //! `crates/science/data/stellar-spectra.tsv` (see README.md): each
 //! downloaded spectrum integrated over the 240 bands of
-//! `science::radiation::starlight` and normalised to 1.
+//! `science::radiation::starlight` and normalised to 1; and the share of
+//! each spectrum's light in the Balmer continuum, 912 to 3646 Å,
+//! `crates/science/data/balmer-share.tsv`.
 //!
 //! ```text
-//! stellar-spectra [--raw DIR] [--out FILE]
+//! stellar-spectra [--raw DIR] [--out FILE] [--sun FILE] [--balmer FILE] [--check]
 //! ```
 //!
 //! `--raw` is the directory `fetch.sh` fills (default
@@ -45,6 +47,26 @@ const M_PER_NM: f64 = 1e-9;
 /// Definition: the hottest PHOENIX row, K; ATLAS9 takes over above it.
 const PHOENIX_TOP_K: f64 = 12_000.0;
 
+/// Definition: the bluest wavelength of the Balmer continuum, m: the
+/// Lyman limit, 912 Å, below which the light ionises hydrogen from its
+/// ground state (the XUV band's top, 1180 Å, overlaps it; García Muñoz &
+/// Schneider 2019, ApJL 884, L43, arXiv:1910.00267, § 1).
+const LYMAN_LIMIT_M: f64 = 912e-10;
+
+/// Definition: the reddest wavelength of the Balmer continuum, m: the
+/// Balmer limit, 3646 Å, the edge of the ionisation of hydrogen from
+/// n = 2 (García Muñoz & Schneider 2019, § 1; Giacalone et al. 2022, ApJL
+/// 935, L10, arXiv:2208.06396, § 5).
+const BALMER_LIMIT_M: f64 = 3646e-10;
+
+/// Source: the Stefan-Boltzmann constant, erg s⁻¹ cm⁻² K⁻⁴ (CODATA 2018,
+/// exact in the SI: 5.670 374 419e-8 W m⁻² K⁻⁴).
+const STEFAN_BOLTZMANN_CGS: f64 = 5.670_374_419e-5;
+
+/// Definition: centimetres per metre, a unit conversion (PHOENIX's flux
+/// is per cm of wavelength).
+const CM_PER_M: f64 = 100.0;
+
 /// One spectrum binned on the bands.
 #[derive(Clone)]
 struct Row {
@@ -58,6 +80,11 @@ struct Row {
     source: String,
     /// Each band's share of the 0.2-5 µm light, bluest first.
     shares: Vec<f64>,
+    /// The spectrum's light from 912 to 3646 Å over `σ T_eff⁴`.
+    balmer: f64,
+    /// The spectrum's whole light over `σ T_eff⁴`: the check of its flux
+    /// units (1 for a spectrum that holds all the light).
+    total: f64,
 }
 
 /// The wavelength, m, of the `e`-th edge of the bands (0 to [`BANDS`]),
@@ -127,6 +154,40 @@ fn bin_cells(lambda_m: &[f64], flux: &[f64]) -> Result<Vec<f64>, String> {
         return Err(format!("a spectrum without light in 0.2-5 µm: {total}"));
     }
     Ok(shares.into_iter().map(|s| s / total).collect())
+}
+
+/// `∫ flux dλ` from `from` to `to` (m), `lambda_m` in m: each sample
+/// weighs its flux density times the part of its cell (as in [`bin`])
+/// that falls between the two, so in the spectrum's flux units times
+/// metres.
+fn integral(lambda_m: &[f64], flux: &[f64], from: f64, to: f64) -> f64 {
+    let n = lambda_m.len();
+    (0..n)
+        .map(|i| {
+            let low = if i == 0 {
+                lambda_m[0]
+            } else {
+                0.5 * (lambda_m[i - 1] + lambda_m[i])
+            };
+            let high = if i == n - 1 {
+                lambda_m[n - 1]
+            } else {
+                0.5 * (lambda_m[i] + lambda_m[i + 1])
+            };
+            flux[i] * (high.min(to) - low.max(from)).max(0.0)
+        })
+        .sum()
+}
+
+/// `(balmer, total)` of a spectrum of effective temperature `teff`: its
+/// light from 912 to 3646 Å and its whole light, each over `σ T_eff⁴`,
+/// the flux turned to erg s⁻¹ cm⁻² by `per_m`, the spectrum's wavelength
+/// units per metre.
+fn balmer(lambda_m: &[f64], flux: &[f64], teff: f64, per_m: f64) -> (f64, f64) {
+    let sigma_t4 = STEFAN_BOLTZMANN_CGS * teff.powi(4);
+    let span = integral(lambda_m, flux, LYMAN_LIMIT_M, BALMER_LIMIT_M);
+    let all = integral(lambda_m, flux, f64::NEG_INFINITY, f64::INFINITY);
+    (span * per_m / sigma_t4, all * per_m / sigma_t4)
 }
 
 /// `(teff, log g, [M/H])` from a PHOENIX file name,
@@ -211,12 +272,15 @@ fn phoenix(dir: &Path) -> Result<Vec<Row>, String> {
         let units = fits::units(&bytes)?;
         let flux = fits::image(&units[0])?;
         let shares = bin(&lambda_m, &flux).map_err(|e| format!("{name}: {e}"))?;
+        let (balmer, total) = balmer(&lambda_m, &flux, teff, CM_PER_M);
         rows.push(Row {
             metallicity,
             teff,
             gravity,
             source: name,
             shares,
+            balmer,
+            total,
         });
     }
     Ok(rows)
@@ -241,12 +305,15 @@ fn atlas(dir: &Path) -> Result<Vec<Row>, String> {
             .collect();
         let flux = fits::column(table, ATLAS_GRAVITY)?;
         let shares = bin(&lambda_m, &flux).map_err(|e| format!("{name}: {e}"))?;
+        let (balmer, total) = balmer(&lambda_m, &flux, teff, 1.0 / M_PER_ANGSTROM);
         rows.push(Row {
             metallicity,
             teff,
             gravity: 4.0,
             source: name,
             shares,
+            balmer,
+            total,
         });
     }
     Ok(rows)
@@ -345,12 +412,39 @@ fn write_table(rows: &[Row]) -> String {
     out
 }
 
+/// The Balmer table: its comment header, then one row per spectrum, by
+/// [M/H] then T_eff, its share to five significant digits.
+fn write_balmer(rows: &[Row]) -> String {
+    let mut out = String::from(
+        "# The share of a star's light in the Balmer continuum (tools/stellar-spectra, see\n\
+         # crates/science/data/SPECTRA.md): the flux from 912 to 3646 A (the Lyman and\n\
+         # Balmer limits) over sigma T_eff^4, on the same spectra as stellar-spectra.tsv,\n\
+         # without its ultraviolet correction. Wiki study 72, issue #701.\n\
+         # Source (PHOENIX rows, 2300-12000 K): PHOENIX-ACES-AGSS-COND-2011, Husser et al.\n\
+         # 2013, A&A 553, A6, doi:10.1051/0004-6361/201219058, HiRes files; cited, no\n\
+         # licence is stated; the spectra themselves are not redistributed.\n\
+         # Source (ATLAS9 rows, 13000-27000 K): Castelli & Kurucz 2003, IAU Symp. 210,\n\
+         # A20, arXiv:astro-ph/0405087, STScI ck04models, log g 4.0; cited, no licence\n\
+         # is stated; the spectra themselves are not redistributed.\n\
+         # columns: metallicity_dex teff_k logg source share\n",
+    );
+    for row in rows {
+        let _ = writeln!(
+            out,
+            "{}\t{}\t{}\t{}\t{:.4e}",
+            row.metallicity, row.teff, row.gravity, row.source, row.balmer
+        );
+    }
+    out
+}
+
 fn run() -> Result<(), String> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let mut raw = root.join("raw");
     let data = root.join("../../crates/science/data");
     let mut out = data.join("stellar-spectra.tsv");
     let mut sun_out = data.join("tsis-sun.tsv");
+    let mut balmer_out = data.join("balmer-share.tsv");
     let mut check = false;
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
@@ -358,6 +452,7 @@ fn run() -> Result<(), String> {
             "--raw" => raw = PathBuf::from(args.next().ok_or("--raw takes a directory")?),
             "--out" => out = PathBuf::from(args.next().ok_or("--out takes a file")?),
             "--sun" => sun_out = PathBuf::from(args.next().ok_or("--sun takes a file")?),
+            "--balmer" => balmer_out = PathBuf::from(args.next().ok_or("--balmer takes a file")?),
             "--check" => check = true,
             other => return Err(format!("unknown argument {other}")),
         }
@@ -374,9 +469,18 @@ fn run() -> Result<(), String> {
     for row in &mut rows {
         ultraviolet::correct(row, &profile);
     }
+    for library in ["lte", "ck"] {
+        let totals = rows
+            .iter()
+            .filter(|r| r.source.starts_with(library))
+            .map(|r| r.total);
+        let (low, high) = totals.fold((f64::INFINITY, 0.0_f64), |(l, h), t| (l.min(t), h.max(t)));
+        eprintln!("{library}*: whole light over sigma T^4 from {low:.4} to {high:.4}");
+    }
     let table = write_table(&rows);
     let sun = write_sun(&measured_sun);
-    for (path, text) in [(&out, &table), (&sun_out, &sun)] {
+    let balmer = write_balmer(&rows);
+    for (path, text) in [(&out, &table), (&sun_out, &sun), (&balmer_out, &balmer)] {
         if check {
             let committed =
                 std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
@@ -463,6 +567,30 @@ mod tests {
                 w / total
             );
         }
+    }
+
+    #[test]
+    fn a_black_body_sends_plancks_share_below_the_balmer_limit() {
+        // Definition: Planck's law, F_lambda = 2 pi h c^2 / lambda^5 /
+        // (exp(hc / lambda k T) - 1), whose integral is sigma T^4 and whose
+        // share from 912 to 3646 A at 8500 K is 0.296 (Wiki study 72, § 3).
+        let (h, c, k) = (6.626_070_15e-27, 2.997_924_58e10, 1.380_649e-16);
+        let teff = 8500.0;
+        let lambda: Vec<f64> = (0..=400_000)
+            .map(|i| 0.01e-6 * (10_000.0_f64.ln() * f64::from(i) / 400_000.0).exp())
+            .collect();
+        let flux: Vec<f64> = lambda
+            .iter()
+            .map(|l| {
+                let cm = l * CM_PER_M;
+                2.0 * std::f64::consts::PI * h * c * c
+                    / cm.powi(5)
+                    / ((h * c / (cm * k * teff)).exp() - 1.0)
+            })
+            .collect();
+        let (share, total) = balmer(&lambda, &flux, teff, CM_PER_M);
+        assert!((total - 1.0).abs() < 1e-3, "{total}");
+        assert!((share - 0.296).abs() < 1e-3, "{share}");
     }
 
     #[test]

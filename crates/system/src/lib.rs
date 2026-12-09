@@ -191,4 +191,8 @@ use timeline::EngineVersion;
 /// `system.interior.no-envelope`), recorded as a `system.draw.failed-try`
 /// node in `Drawn::failed_tries`; any other error fails the system, the
 /// slope probe's too (#1101).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(58);
+/// 59: an envelope round a host without a corona (above 7 200 K) loses
+/// the energy-limited escape of its Balmer-continuum light, 912 to
+/// 3646 Å, at the efficiency 4.4e-5 (#701, Wiki study 72); an asked
+/// `hot-jupiter` spends the tries that end another class.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(59);

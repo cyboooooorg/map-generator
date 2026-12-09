@@ -503,20 +503,28 @@ fn plants_only_with_modern_life() {
 /// 2.151 to 2.132 R⊕, envelope 0.54 % to 0.50 %); reference 4 now keeps
 /// another try for its hot Jupiter (842 M⊕ at 0.047 AU instead of
 /// 1852 M⊕ at 0.053 AU); reference 5's ice giant moves in the fifth
-/// digit of its envelope.
+/// digit of its envelope. Re-pinned for system engine 59 (#701, Wiki
+/// study 72: an envelope round a host without a corona loses the escape
+/// of its Balmer-continuum light): reference 1's hot Jupiter round a
+/// 13 800 K host keeps its mass to 1e-6 M⊕ but its spin moves from
+/// 1.794986 to 1.795052 d; reference 8's host (6 240 K today, above
+/// 7 200 K when young) strips the hot Neptune it kept before, so another
+/// try is kept: planet b is 28.59 M⊕ at 0.0463 AU instead of 13.53 M⊕ at
+/// 0.0513 AU, planet c 25.72 M⊕ at 0.0706 AU instead of 22.63 M⊕ at
+/// 0.0741 AU.
 /// Pinned from a local macOS run: CI runs on Linux only on pull
 /// requests. macOS and Linux gave the same values for the stand-in
 /// digests (PR #629); if their libm differs by an ulp and flips a
 /// threshold of the draw, split this table per `target_os`.
 const EXPECTED: [u64; 8] = [
-    12195463808692147773,
+    3528491626952700258,
     15679151542815715145,
     18138787488980420263,
     8508737567170494162,
     6575652424322137228,
     6233997479138571296,
     3095473274314446006,
-    8285789922761718042,
+    16977403779376902874,
 ];
 
 /// The digests of the reference systems match the table. A change means
