@@ -185,9 +185,15 @@ use timeline::EngineVersion;
 /// core there, its radius scaled by Baraffe, Chabrier & Barman 2008's
 /// ratio between the two heavy fractions, instead of being refused; a
 /// heavy fraction above 0.9 stays refused (#1166, Wiki study 73).
-/// 57: an asked `earth-like`, `mars-like` or `venus-like` searches
+/// 58: a drawn slot's classifier error spends the try only at the edge of
+/// the planet model's domain (`science.giant.out-of-table`,
+/// `science.envelope.out-of-table`, `system.interior.no-heavy-mass-range`,
+/// `system.interior.no-envelope`), recorded as a `system.draw.failed-try`
+/// node in `Drawn::failed_tries`; any other error fails the system, the
+/// slope probe's too (#1101).
+/// 59: an asked `earth-like`, `mars-like` or `venus-like` searches
 /// backwards for the CO2 and N2 factors that give its present air
 /// (Earth's N2, Mars's and Venus's pressure) and publishes each target's
 /// outcome; `ocean-world`'s and `earth-like`'s CO2 factors are drawn
 /// (#1079, Wiki study 74).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(57);
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(59);

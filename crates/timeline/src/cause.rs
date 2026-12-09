@@ -150,6 +150,12 @@ impl NodeValueOf for Fraction {
     }
 }
 
+impl NodeValueOf for Code {
+    fn node_value(&self) -> NodeValue {
+        NodeValue::Code(self.clone())
+    }
+}
+
 impl NodeValueOf for bool {
     fn node_value(&self) -> NodeValue {
         NodeValue::Flag(*self)
@@ -260,6 +266,13 @@ impl<T: TracedFields> TracedFields for Vec<T> {
         for inner in self {
             inner.for_each_node(f);
         }
+    }
+}
+
+impl<A: TracedFields, B: TracedFields> TracedFields for (A, B) {
+    fn for_each_node(&mut self, f: &mut dyn FnMut(&mut NodeId)) {
+        self.0.for_each_node(f);
+        self.1.for_each_node(f);
     }
 }
 

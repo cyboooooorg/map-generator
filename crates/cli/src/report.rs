@@ -5,12 +5,14 @@ use science::units::EarthMass;
 use serde::Serialize;
 use system::planet::Chain;
 use system::{ArchetypeId, ENGINE_VERSION, Generated, Inputs, generate_with};
-use timeline::{CauseGraph, Designation, EngineVersion, NodeId, Timeline, Traced, TracedFields};
+use timeline::{
+    CauseGraph, Code, Designation, EngineVersion, NodeId, Timeline, Traced, TracedFields,
+};
 
 use crate::error::CliError;
 
 /// The version of the report's shape.
-pub const REPORT_SCHEMA: u32 = 3;
+pub const REPORT_SCHEMA: u32 = 4;
 
 /// A generated system: the inputs to replay it, one timeline per body and
 /// what the draw decided of each planet.
@@ -28,7 +30,15 @@ pub struct SystemReport {
     pub timelines: Vec<Timeline>,
     /// What the draw decided of each planet, in `timelines[1..]`'s order.
     pub planets: Vec<PlanetDraw>,
-    /// The causes of `planets` (the drawn masses), frozen.
+    /// The tries of drawn slots the planet model refused at its domain's
+    /// edge, in draw order: each is the error's code, and its node
+    /// (`system.draw.failed-try`) cites the trial's mass, semi-major axis
+    /// and eccentricity (#1101). A compact system's slope probe adds its
+    /// two circular trials (e = 0) first when they fail: one at the system
+    /// mass, one at the probe mass.
+    pub failed_tries: Vec<Traced<Code>>,
+    /// The causes of `planets` (the drawn masses) and of `failed_tries`,
+    /// frozen.
     pub causes: CauseGraph,
 }
 
@@ -58,7 +68,7 @@ pub fn report(inputs: &Inputs) -> Result<SystemReport, CliError> {
         trace,
         timelines,
     } = generate_with(inputs, Chain)?;
-    let mut planets: Vec<PlanetDraw> = drawn
+    let planets: Vec<PlanetDraw> = drawn
         .placements
         .into_iter()
         .map(|placement| PlanetDraw {
@@ -67,7 +77,9 @@ pub fn report(inputs: &Inputs) -> Result<SystemReport, CliError> {
             mass: placement.trial.mass,
         })
         .collect();
-    let causes = trace.freeze(&mut planets)?;
+    let mut held = (planets, drawn.failed_tries);
+    let causes = trace.freeze(&mut held)?;
+    let (planets, failed_tries) = held;
     Ok(SystemReport {
         schema: REPORT_SCHEMA,
         inputs: inputs.clone(),
@@ -75,6 +87,7 @@ pub fn report(inputs: &Inputs) -> Result<SystemReport, CliError> {
         family: drawn.family.code(),
         timelines,
         planets,
+        failed_tries,
         causes,
     })
 }

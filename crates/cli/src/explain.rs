@@ -4,7 +4,7 @@
 //! engines: a traced value is an object with exactly `value` and `node`,
 //! and its graph is the `causes.nodes` of its nearest ancestor that has
 //! a `causes` key (a keyframe's own graph, or the report's for the drawn
-//! masses of `planets`).
+//! masses of `planets` and for `failed_tries`).
 
 use std::collections::BTreeSet;
 use std::fmt::{self, Write as _};

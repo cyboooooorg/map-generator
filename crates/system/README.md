@@ -43,14 +43,27 @@ of running it again (#771).
   mass and an axis, reads the group of a circular trial, draws the
   eccentricity from that group, and checks the star, the Roche floor, the
   spacing to every placed planet and the hot Jupiters' cleared zone; then
-  it classifies the eccentric trial (its failure spends the try, an asked
-  slot returns it), spends the try when the group changed or, for an
-  asked archetype that keeps its classes (`kept_classes`), when it ends
-  another class (#1111, #1134), and runs the checks again on that
-  outcome. 20 tries per slot: a drawn slot stays empty, an asked one
-  fails with `NoRoom`. A compact try past 1071 d ends the chain: its
-  slot and the later ones stay empty, with no retry. More than 649
-  planets is `TooManyPlanets`, before any allocation.
+  it classifies the eccentric trial, spends the try when the group
+  changed or, for an asked archetype that keeps its classes
+  (`kept_classes`), when it ends another class (#1111, #1134), and runs
+  the checks again on that outcome. 20 tries per slot: a drawn slot
+  stays empty, an asked one fails with `NoRoom`. A compact try past
+  1071 d ends the chain: its slot and the later ones stay empty, with no
+  retry. More than 649 planets is `TooManyPlanets`, before any
+  allocation.
+- **Classifier errors (#1101).** A drawn slot whose circular or
+  eccentric read fails at the edge of the planet model's domain
+  (`DOMAIN_EDGE` in `draw/place.rs`: `science.giant.out-of-table`,
+  `science.envelope.out-of-table`, `system.interior.no-heavy-mass-range`,
+  `system.interior.no-envelope`) spends the try and draws again; the try
+  is recorded as a `system.draw.failed-try` node, valued by the code and
+  caused by the trial's mass, axis and eccentricity, and kept in
+  `Drawn::failed_tries` (the CLI's `failed_tries`). Any other error
+  fails the system, as every error of an asked slot does. A compact
+  system's slope probe follows the same rule: a domain edge leaves the
+  masses unscattered and is recorded too, so its two circular trials
+  (at the system mass and at the probe mass, both with e = 0) come first
+  in `failed_tries`, before any slot's.
 - **Streams.** The perihelion longitude draws from `orbit/<trial label>`;
   the body seed is `derive(designation.seed_key())`, a frozen text
   (`MGS 12345 b`) that stays put when `Display` changes, the spin
