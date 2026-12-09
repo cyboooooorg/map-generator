@@ -296,5 +296,5 @@ checked variant by variant in `src/error_codes_tests.rs` with
 | `science.structure.not-finite` | | A mass or the surface pressure negative or not finite |
 | `science.structure.no-convergence` | | No central pressure gives the surface pressure |
 | `science.envelope.out-of-table` | `mass` (M⊕), `envelope` (fraction) | Outside Lopez & Fortney's tables |
-| `science.giant.out-of-table` | `mass`, `core` (M⊕) | Outside the giant tables |
+| `science.giant.out-of-table` | `mass`, `core` (M⊕) | Outside the giant tables, or a heavy fraction over 0.9 |
 | `science.units.fraction-out-of-range` | `value` | A number outside 0 to 1 offered as a `Fraction` |

@@ -68,7 +68,9 @@ pub(crate) enum Body {
         /// envelope's thickness, the gravity and density of both.
         bulk: Bulk,
     },
-    /// A giant read in the Fortney et al. 2007 tables.
+    /// A giant read in the Fortney et al. 2007 tables, its radius scaled
+    /// by Baraffe et al. 2008 when it is richer in heavy elements than they
+    /// hold at its mass (`science::giants::giant`).
     Giant(GiantRecord),
 }
 
@@ -358,8 +360,10 @@ pub(crate) fn giant_envelope_thickness(
 }
 
 /// A giant: one reading of the Fortney et al. 2007 tables for its radius
-/// and internal luminosity, at its heavy-element mass as the core, and
-/// their Eq. 7 for the core's radius. Its layers: the ice-rock core of the
+/// and internal luminosity, at its heavy-element mass as the core (a core
+/// above the largest they cover at the mass is read at that core, its
+/// radius scaled by Baraffe et al. 2008's ratio, see
+/// `science::giants::giant`), and their Eq. 7 for the core's radius. Its layers: the ice-rock core of the
 /// heavy mass; then, for a giant from [`METALLIC_MIN_MASS`] with a core
 /// below [`METALLIC_MAX_CORE_SHARE`] of its mass, the metallic hydrogen up
 /// to where the planet's index-one polytrope reaches

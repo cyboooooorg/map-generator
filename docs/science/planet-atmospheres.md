@@ -248,9 +248,10 @@ giant stripped to 120.1 M⊕ round a 76.5 M⊕ core at 12 900 F⊕ comes out
 (under 10 % of gas) it is still refused. Such planets are observed:
 HD 149026 b, with M sin i = 0.36 M_J round a ~67 M⊕ core at 0.042 AU
 (Sato et al. 2005, abstract), and the planets of Thorngren et al. 2016
-with fractions of 0.39 to 0.92. The join, its two calibrations and what was searched are in [What are
-planets made of?](planet-interiors.md#giants-and-the-metallic-hydrogen-boundary)
-and [Wiki study
+with fractions of 0.39 to 0.92. The join, its two calibrations and what
+was searched are in [What are planets made
+of?](planet-interiors.md#giants-and-the-metallic-hydrogen-boundary) and
+[Wiki study
 73](https://github.com/cyboooooorg/map-generator/wiki/73-metal-rich-giants-after-escape).
 
 **Remnant cores (study 69 § 3, engine 54).** Hébrard et al. 2004 call

@@ -845,7 +845,7 @@ not the three printed tables, since one printed value is a misprint
   $M_\oplus$ core at 12 900 $F_\oplus$ and 4.5 Gyr comes out
   0.718 $R_J$, against 0.869 with the capped core of 50 $M_\oplus$. Its
   luminosity is the capped core's (see the calibrations below). A giant
-  above $Z$ = 0.9, Baraffe et al.'s last table (a core with 1 % of gas),
+  above $Z$ = 0.9, Baraffe et al.'s last table (under 10 % of gas),
   is still refused, and the placement drops it. Every giant the tables
   cover reads as before.
 - No inflation. The tables are the uninflated radius, and hot Jupiters

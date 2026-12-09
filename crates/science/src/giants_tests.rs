@@ -299,7 +299,8 @@ const BEYOND_Z_0_9: [(f64, f64, f64, f64); 2] = [
 ];
 
 /// Source: Baraffe et al. 2008's irradiated isochrones
-/// (`PLANET08_iso.irrad`, read 2026-12-09; Wiki study 73 § 2.1): a planet of
+/// (`PLANET08_iso.irrad`, read 2026-12-09, sha256 in
+/// `crates/science/data/GIANTS.md`; Wiki study 73 § 2.1): a planet of
 /// 100 M⊕ with Z = 0.5, at 1 Gyr under a Sun at 0.045 au, 0.787 R_J.
 const BARAFFE_100_ME_Z_0_5_1_GYR_RJ: f64 = 0.787;
 
@@ -433,4 +434,36 @@ fn fortney_and_baraffe_overlap_at_z_0_5() {
     let rj = Metre::from(fortney.radius).0 / JUPITER_RADIUS.0;
     let off = rj / BARAFFE_100_ME_Z_0_5_1_GYR_RJ - 1.0;
     assert!(off.abs() < OVERLAP_TOLERANCE, "Fortney {rj} R_J");
+}
+
+/// Definition: the radius, in R_J, the join gave the 120.1 M⊕ giant with a
+/// 76.5 M⊕ core of [`METAL_RICH_GIANTS`] (plain seed 2738) at its own age
+/// and flux when it was written (#1166), pinned so that a change in the Z,
+/// mass or age reading shows.
+const PINNED_SEED_2738_RJ: f64 = 0.7185;
+
+/// Source: Wiki study 73 § 3: the ratio gives 0.704 R_J for a core of
+/// 85 M⊕ at the 129.15 M⊕ floor, at 0.045 au and 1 Gyr.
+const STUDY_FLOOR_85_ME_RJ: f64 = 0.704;
+
+/// Definition: the tolerance of the pinned radii, 0.001 R_J, the
+/// precision the study and Baraffe et al. print.
+const PIN_TOLERANCE_RJ: f64 = 1e-3;
+
+#[test]
+fn metal_rich_radii_are_pinned() {
+    let rj = |g: Giant| Metre::from(g.radius).0 / JUPITER_RADIUS.0;
+    let (mass, core, age, flux) = METAL_RICH_GIANTS[2];
+    let own = rj(giant(EarthMass(mass), EarthMass(core), Gyr(age), EarthFlux(flux)).unwrap());
+    assert!(
+        (own - PINNED_SEED_2738_RJ).abs() < PIN_TOLERANCE_RJ,
+        "{own} R_J"
+    );
+    let under = EarthMass(CORE_FLOORS[0].0 * (1.0 - UNDER_FLOOR));
+    let core = EarthMass(FLOOR_CORES[0][2]);
+    let floor = rj(giant(under, core, ONE_GYR, flux_at(HOT_DISTANCE_AU)).unwrap());
+    assert!(
+        (floor - STUDY_FLOOR_85_ME_RJ).abs() < PIN_TOLERANCE_RJ,
+        "{floor} R_J"
+    );
 }

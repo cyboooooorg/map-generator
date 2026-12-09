@@ -15,7 +15,7 @@ converted, and how far it can be trusted. The study behind them is
 | `mini-neptunes-lopez2014.tsv` | Radius of a planet with an envelope | 792 | 15 592 |
 | `giants-baraffe2008.tsv` | Radius of a giant by heavy-element fraction | 1 769 | 51 866 |
 
-Both start with `#` comment lines, then a header row, then one row per
+All three start with `#` comment lines, then a header row, then one row per
 line, fields separated by tabs.
 
 ## Giants: Fortney, Marley and Barnes 2007
@@ -295,3 +295,8 @@ tables. The repository holds the converted table, not the file.
 | --- | --- |
 | `FILES_DESCRIPTION` | `6b41b16cc173c12f71fb5f607d0449fabc0f7c1cb3682d2816a01f3b3daf1896` |
 | `PLANET08_tracks.irrad` | `c3104594341166fc53c31f6d4f2383494a0f4e94c3aaad54be0cc219b7b02841` |
+| `PLANET08_iso.irrad` | `736045af8591e789725f7d5381b942eaeff7ae376598940fd4fddf12ed295760` |
+
+`PLANET08_iso.irrad`, the irradiated isochrones, is not converted: a test
+checks the tracks against one of its values (100 M⊕, Z = 0.5, 1 Gyr,
+0.787 R_J).
