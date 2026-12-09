@@ -152,8 +152,8 @@ Erkaev et al. say what holds there: "at the Roche lobe and above it a
 planetary atmosphere is not bound to its planet by gravitational forces
 and can freely escape" (§ 1), and their potential difference (eq. 8)
 falls to zero at `ξ = 1`. The model reads `K = 0` there: under any XUV
-light the loss is unbounded, capped by the envelope (or the steam), so
-the planet loses it all. Under no XUV light it loses nothing: the
+or Balmer light the loss is unbounded, capped by the envelope (or the
+steam), so the planet loses it all. Under neither it loses nothing: the
 overflow itself is not modelled (study 69, § 1.4: Kurokawa & Nakamoto
 2014 follow it after runaway escape; Owen & Lai 2018 find it does not
 happen for hot Jupiters at realistic rates). The placement keeps the
@@ -180,7 +180,7 @@ The rewrite ports the law to `science::escape::energy_limited_loss`
 uncapped), with `EFFICIENCY`,
 `MIN_ENVELOPE` and `WATER_PER_HYDROGEN`, the 9 kg of water per kg of
 hydrogen of the next section. The system engine's step is
-`system::planet::escape::escaped`: it reads the star's XUV history, applies
+`system::planet::escape::escaped`: it reads the star's XUV and Balmer history, applies
 the law to the body the boil-off left (next section) and returns the trial
 before and after the loss (the water step below needs the first), each
 value with its cause node.
@@ -323,7 +323,9 @@ runaway as above.
   atmosphere escape stay XUV-only: the mechanism is the absorption by
   excited hydrogen in a H/He thermosphere, and no paper read applies it
   to steam. The boil-off (bolometric, before) and the runaway of puffy
-  giants (total flux) are unchanged.
+  giants (total flux) are unchanged, except that the runaway is tested
+  whenever the loss is positive, XUV or Balmer, so a puffy giant round a
+  host without a corona now reaches it through its Balmer light.
 
 #### Calibration of the Balmer efficiency
 
@@ -332,19 +334,28 @@ calibration. It is fitted on Giacalone et al. 2022, § 5: HD 56414 b
 (their Table 1: star 1.89 M☉, 8 500 K, 14.39 L☉; planet 3.71 R⊕, 8 M⊕,
 a = 0.229 AU), with "a core-to-envelope mass fraction of∼10%", "could
 lose an over a third of its atmospheric mass over 1 Gyr": at least
-0.8/3 M⊕ per Gyr, 5.05e10 g/s. With the Balmer share 0.220 at 8 500 K and
-`K` = 0.936 (`ξ` = 23.5), that gives `η_NUV` ≥ 4.4e-5, a lower bound.
-Their Fig. 4 reads ten times as much (2.7 M⊕/Gyr), which the paper does
-not resolve. The check: at that efficiency KELT-9 b (Wyttenbach et al.
-2020, arXiv:2004.13733, Table 1: 2.44 M_J, 1.783 R_J, 0.0346 AU; Balmer
-flux 2.9e7 erg s⁻¹ cm⁻² at 1 AU, García Muñoz & Schneider § 1; `K` =
-0.445 from the Roche filling 0.39 of Zhang et al. 2026, arXiv:2606.23899)
+0.8/3 M⊕ per Gyr, 5.05e10 g/s. With the table's own Balmer share at
+8 500 K, 0.2192 (interpolated between 8 400 and 8 600 K), and `K` =
+0.936 (`ξ` = 23.5), that gives `η_NUV` ≥ 4.43e-5 (4.42e-5 with the 0.220
+first read), a lower bound, of which 4.4e-5 is the rounding to two
+digits (the user's decision). At 8 600 K, the `T_eff` of the PHOENIX
+spectrum Giacalone et al. actually ran, the share is 0.227 and the bound
+4.3e-5. Their Fig. 4 reads ten times as much (2.7 M⊕/Gyr), which the
+paper does not resolve. The check: at that efficiency KELT-9 b
+(Wyttenbach et al. 2020, arXiv:2004.13733, Table 1: 2.44 M_J, 1.783 R_J,
+0.0346 AU; `K` = 0.445 from the Roche filling 0.39 of Zhang et al. 2026,
+arXiv:2606.23899), with García Muñoz & Schneider's own Balmer flux,
+2.9e7 erg s⁻¹ cm⁻² at 1 AU (§ 1, computed for 10 200 K, not the model's
+table at 9 600 K, which gives about 0.6 to 0.66 of it, 10^13.5 g/s, still
+in the span),
 loses 5e13 g/s, 35 % of its mass per Gyr, within the measured
 10^12.8±0.3 (LTE) to 10^14.3 (NLTE) g/s of Wyttenbach et al. 2020 and
 above Zhang et al.'s "∼8% of its total mass in 1 Gyr". Both are tests
 (`science::escape` tests `hd_56414_b_loses_a_third_of_its_envelope_in_a_gyr`
-and `kelt_9_b_loses_within_wyttenbachs_span`). Measured on the
-two anchors, `η_NUV` spans 9e-7 to 1.7e-4 (study 72, § 3); whether it
+and `kelt_9_b_loses_within_wyttenbachs_span`; the first reproduces the
+fitted datum, the second guards an order of magnitude only). Measured on
+KELT-9 b alone, `η_NUV` spans 8.7e-7 to 1.7e-4 (study 72, § 3); HD 56414 b
+gives a lower bound only. Whether it
 follows the escape parameter `φ`, as the XUV efficiency does in Salz et
 al. 2016, is #1151.
 

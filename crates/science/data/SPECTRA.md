@@ -201,8 +201,14 @@ Each sample of the downloaded spectrum weighs its flux density times the
 part of its cell (as in the binning) that falls in the band, in the
 spectrum's own units: PHOENIX's erg/s/cm²/cm, ATLAS9's erg/s/cm²/Å.
 The ultraviolet correction below 320 nm is not applied: it acts on the
-binned shares, not on the spectra, over 4500 to 7500 K, below the 7200 K
-from which the share is used.
+binned 0.2 to 5 µm shares, not on the raw spectra, and the Balmer band
+reaches 91.2 nm, below the binning's first edge. The correction's ramp
+(4500 to 7500 K, `RAMP_K` in `ultraviolet.rs`) is not below 7200 K, from
+which the share is used: its weight is about 0.48 at 7 200 K and 0.16 at
+7 400 K, so the share of those hosts is taken on the uncorrected
+spectrum. The difference it leaves is not quantified (the raw spectra
+are not committed). This 7 200 to 7 500 K window overlaps the one of #1165 (the 7 200 K
+corona cut against 8 250 K in Fossati et al. 2018).
 
 Checks (`cargo run --release -p stellar-spectra` prints the first):
 
@@ -212,9 +218,10 @@ Checks (`cargo run --release -p stellar-spectra` prints the first):
   π or 4π to apply.
 - The [M/H] 0 PHOENIX rows match study 72's independent integration (§ 6,
   trapezoids on the same files) to its four digits: 0.1185 at 7000 K,
-  0.2117 at 8400 K, 0.3709 at 10 000 K, 0.5430 at 12 000 K; 0.0588 at
-  5800 K (log g 4.5).
-- At 5800 K the share is 0.059, against 0.052 for the Sun from García
+  0.2117 at 8400 K, 0.3709 at 10 000 K, 0.5430 at 12 000 K; at 5800 K the
+  study has 0.057 at log g 4.0 and 0.059 at 4.5.
+- At 5800 K the share is 0.057 (log g 4.0; 0.059 at 4.5), against 0.052
+  for the Sun from García
   Muñoz & Schneider's Balmer flux at 1 AU over the solar constant (study
   72, § 3); a black body gives 0.084 at 5772 K and 0.296 at 8500 K,
   where the table gives 0.219: the Balmer jump.

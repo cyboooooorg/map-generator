@@ -130,7 +130,11 @@ The Balmer share of each spectrum is `∫ F_λ dλ` from 912 to 3646 Å, each
 sample weighing its flux density times the part of its cell inside the
 band, over `σ T_eff⁴`, the flux in the spectrum's own units (PHOENIX per
 cm, ATLAS9 per Å). It is taken on the raw spectrum, without the
-ultraviolet correction. Every run prints, for each library, the range of
+ultraviolet correction: that acts on the binned 0.2 to 5 µm shares, and
+the Balmer band reaches 91.2 nm. The correction's ramp is not below
+7200 K (weight about 0.48 at 7 200 K, 0.16 at 7 400 K), so the share of
+those hosts is uncorrected, by an amount not quantified (the window overlaps the one of #1165).
+Every run prints, for each library, the range of
 the whole spectrum's light over `σ T_eff⁴`, the check of the flux units:
 PHOENIX 0.94 to 1.01 (it stops at 5.5 µm), ATLAS9 0.998 to 1.002. The
 checks against an independent integration are in
