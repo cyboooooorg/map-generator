@@ -232,6 +232,28 @@ records `xuv_fluence` and `envelope_lost`, the share of the initial
 envelope lost. Nothing is tuned to the radius valley's position; the
 census of the valley is measured at the end of part 2.
 
+**Metal-rich giants after the escape (study 73, engine 55).** The escape
+takes gas, not heavy elements, so a giant it strips without running away
+ends richer in heavy elements than the draw allows at its kept mass,
+which it bounds to the tables' cores. Fortney et al. 2007's tables, read
+at the kept mass with the drawn heavy-element mass as the core, have no
+row for a core of 50 to 100 M⊕ under 129.15 M⊕ nor of 25 to 50 M⊕ under
+59.95 M⊕, and refused such giants: the placement dropped them, and an
+asked slot failed its system (issue #1166). Such a giant is now read at
+the largest core the tables cover at its mass, its radius multiplied by
+Baraffe, Chabrier & Barman 2008's ratio between its heavy-element
+fraction and the capped core's (their tracks reach a fraction of 0.9). A
+giant stripped to 120.1 M⊕ round a 76.5 M⊕ core at 12 900 F⊕ comes out
+0.718 R_J, against 0.869 with a 50 M⊕ core. Above a fraction of 0.9
+(under 10 % of gas) it is still refused. Such planets are observed:
+HD 149026 b, with M sin i = 0.36 M_J round a ~67 M⊕ core at 0.042 AU
+(Sato et al. 2005, abstract), and the planets of Thorngren et al. 2016
+with fractions of 0.39 to 0.92. The join, its two calibrations and what
+was searched are in [What are planets made
+of?](planet-interiors.md#giants-and-the-metallic-hydrogen-boundary) and
+[Wiki study
+73](https://github.com/cyboooooorg/map-generator/wiki/73-metal-rich-giants-after-escape).
+
 **Remnant cores (study 69 § 3, engine 54).** Hébrard et al. 2004 call
 "the residual central core of former hot Jupiters" a "Chthonian" planet,
 and Lecavelier des Etangs 2007 (§ 6) "an evaporation remnant (also named
@@ -6029,6 +6051,10 @@ another paper, from memory) is said where it is used.
 - Barnes, Mullins, Goldblatt, Meadows, Kasting and Heller 2013,
   *Astrobiology* 13, 225, doi:10.1089/ast.2012.0851, arXiv:1203.5104v2,
   tidal heat as a runaway trigger, § 2 (read).
+- Baraffe, Chabrier and Barman 2008, *A&A* 482, 315,
+  doi:10.1051/0004-6361:20079321, arXiv:0802.1810, the radius of giants
+  by heavy-element fraction, and the irradiated tracks of the first
+  author's PLANET08 page (read; the giants after the escape).
 - Baraffe et al. 2015, the luminosity of low-mass stars at the ZAMS.
 - Barrett and Meyer 1965, *J. Chem. Phys.* 42, 107,
   doi:10.1063/1.1695654, the argon-nitrogen phase diagram (abstract
@@ -6595,6 +6621,10 @@ another paper, from memory) is said where it is used.
 - Salz, Schneider, Czesla and Schmitt 2016, *A&A* 585, L2,
   arXiv:1511.09348, "Energy-limited escape revised", eq. 2 (read through
   study 69).
+- Sato et al. 2005, "The N2K Consortium. II. A Transiting Hot Saturn
+  around HD 149026 with a Large Dense Core", *ApJ* 633, 465,
+  arXiv:astro-ph/0507009, its mass, orbit and core (abstract read
+  through Wiki study 73).
 - Sasaki and Tajika 1995, AIP Conf. Proc., doi:10.1063/1.48741, the
   long-term degassing of Venus and Mars from their ⁴⁰Ar (abstract read).
 - Schaefer and Fegley 2009, *ApJ* 703, L113,
@@ -6668,6 +6698,10 @@ another paper, from memory) is said where it is used.
 - Tegler et al. 2019, arXiv:1905.13250, nitrogen's alpha-beta
   transition as Scott 1976 gives it (read).
 - Thomas et al. 2004, *Jupiter*, ch. 23, Io's plasma loss.
+- Thorngren, Fortney, Murray-Clay and Lopez 2016, "The Mass-Metallicity
+  Relation for Giant Planets", *ApJ* 831, 64, arXiv:1511.07854, Table 2,
+  the heavy-element fractions of giants of 30 to 150 M⊕ (read through
+  Wiki study 73).
 - Thorngren, Lee and Lopez 2023, "Removal of Hot Saturns in Mass-Radius
   Plane by Runaway Mass Loss", arXiv:2211.11770v2, the 0.1 g/cm³ edge of
   the runaway and its orbits (read).

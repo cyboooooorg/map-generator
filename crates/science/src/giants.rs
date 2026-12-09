@@ -11,6 +11,13 @@
 //!
 //! The radius is at 1 bar and uninflated (no extra heating of hot
 //! Jupiters); the luminosity is the model's internal luminosity `L`.
+//!
+//! A giant richer in heavy elements than these tables hold at its mass (a
+//! giant the escape stripped of gas, issue #1166) is read at the largest
+//! core they cover there and scaled by the evolution models of Baraffe,
+//! Chabrier & Barman 2008 (A&A 482, 315, doi:10.1051/0004-6361:20079321),
+//! `crates/science/data/giants-baraffe2008.tsv` (see [`giant`]; Wiki study
+//! 73).
 
 use crate::constants::{EARTH_EQUATORIAL_RADIUS, EARTH_MASSES_PER_JUPITER_MASS};
 use crate::units::{EarthFlux, EarthMass, EarthRadius, Gyr, Metre, Watt};
@@ -18,6 +25,9 @@ use std::sync::LazyLock;
 
 /// The Fortney et al. 2007 table, 4 550 rows.
 const TABLE: &str = include_str!("../data/giants-fortney2007.tsv");
+
+/// The Baraffe, Chabrier & Barman 2008 irradiated tracks, 1 769 rows.
+const BARAFFE_TABLE: &str = include_str!("../data/giants-baraffe2008.tsv");
 
 /// Source: Jupiter's equatorial radius at 1 bar, 71 492 km (NASA Jupiter
 /// Fact Sheet, nssdc.gsfc.nasa.gov/planetary/factsheet/, read 2026-11-21):
@@ -95,9 +105,11 @@ pub struct Giant {
 /// Why a giant cannot be read in the tables.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum GiantError {
-    /// The mass or the core lies outside the rows of the tables: a core
-    /// outside 0 to 100 M⊕, or a mass that a corner of the interpolation
-    /// has no row for at its age nor at any older one.
+    /// The mass or the core lies outside the rows of the tables: a mass
+    /// that a corner of the interpolation has no row for at its age nor at
+    /// any older one, with a core no larger than the tables cover at that
+    /// mass ([`core_bounds`]) or a heavy fraction above Baraffe et al.
+    /// 2008's 0.9 (or a mass outside their tracks).
     OutOfTable { mass: EarthMass, core: EarthMass },
 }
 
@@ -132,26 +144,41 @@ impl std::error::Error for GiantError {}
 /// irradiated, light model the authors excluded) takes the nearest older
 /// age that has one, and [`Giant::age_used`] says so.
 ///
+/// A core above the largest the tables cover at the mass (from [`core_bounds`]:
+/// 50 M⊕ under 129.15 M⊕, 25 M⊕ under 59.95 M⊕) is read by `metal_rich`:
+/// at that largest core, scaled by Baraffe et al. 2008. Every giant the
+/// tables cover reads as before.
+///
 /// # Errors
 ///
-/// [`GiantError::OutOfTable`] when the core is outside 0 to 100 M⊕, or a
-/// corner has no row at the mass at its age or any older one.
+/// [`GiantError::OutOfTable`] when a corner has no row at the mass at its
+/// age or any older one and `metal_rich` cannot read it either: the core
+/// is not above the largest the tables cover at the mass, or its heavy
+/// fraction `core / mass` lies outside Baraffe et al.'s 0.02 to 0.9 or the
+/// mass outside their tracks.
 pub fn giant(
     mass: EarthMass,
     core: EarthMass,
     age: Gyr,
     flux: EarthFlux,
 ) -> Result<Giant, GiantError> {
-    let refused = GiantError::OutOfTable { mass, core };
-    let grid = &*GRID;
     if !(mass.0 > 0.0 && mass.0.is_finite()) {
-        return Err(refused);
+        return Err(GiantError::OutOfTable { mass, core });
     }
-    let cores = bracket(&grid.cores, core.0).ok_or(refused)?;
+    fortney(mass, core, age, flux)
+        .or_else(|| metal_rich(mass, core, age, flux))
+        .ok_or(GiantError::OutOfTable { mass, core })
+}
+
+/// [`giant`] in the Fortney et al. 2007 tables alone; `None` where a corner
+/// has no row.
+fn fortney(mass: EarthMass, core: EarthMass, age: Gyr, flux: EarthFlux) -> Option<Giant> {
+    let grid = &*GRID;
+    let cores = bracket(&grid.cores, core.0)?;
     let age = clamp(age.0, &grid.ages);
-    let ages = bracket(&grid.log_ages, age.log10()).ok_or(refused)?;
+    let ages = bracket(&grid.log_ages, age.log10())?;
     let d_eq = clamp(1.0 / flux.0.sqrt(), &grid.distances);
-    let distances = bracket(&grid.log_distances, d_eq.log10()).ok_or(refused)?;
+    let distances = bracket(&grid.log_distances, d_eq.log10())?;
     let mass_used = mass_read(mass, grid);
     let log_mass = mass_used.0.log10();
 
@@ -164,8 +191,7 @@ pub fn giant(
             for &(a, wa) in &ages {
                 let weight = wc * wd * wa;
                 let (read_at, row) = (a..grid.ages.len())
-                    .find_map(|older| grid.block(c, d, older).at(log_mass).map(|r| (older, r)))
-                    .ok_or(refused)?;
+                    .find_map(|older| grid.block(c, d, older).at(log_mass).map(|r| (older, r)))?;
                 fell_back |= read_at != a;
                 one_age = match one_age {
                     None => Some(Some(read_at)),
@@ -178,7 +204,7 @@ pub fn giant(
             }
         }
     }
-    Ok(Giant {
+    Some(Giant {
         radius: EarthRadius(radius_rj * JUPITER_RADIUS.0 / EARTH_EQUATORIAL_RADIUS.0),
         luminosity: Watt(10f64.powf(log_l) * WATTS_PER_ERG_PER_SECOND),
         age_used: Gyr(match (fell_back, one_age.flatten()) {
@@ -187,6 +213,49 @@ pub fn giant(
             (true, None) => 10f64.powf(log_age_read),
         }),
         mass_used,
+    })
+}
+
+/// Calibration: a giant whose `core` exceeds the largest the Fortney et
+/// al. 2007 tables cover at its mass, `cap` ([`core_bounds`]), as the
+/// escape leaves it (issue #1166): Fortney's giant with the core `cap`,
+/// its radius multiplied by Baraffe, Chabrier & Barman 2008's
+/// `R(M, Z) / R(M, Z_cap)`, `Z = core / mass`, `Z_cap = cap / mass`, read
+/// at the age Fortney's tables were read at. Fortney keeps the flux and
+/// age dependence; Baraffe et al. only say how much the extra heavy
+/// elements shrink the planet. Two calibrations (Wiki study 73, option B,
+/// decided 2026-12-09): their tracks, at Z = 0.02, 0.1, 0.5 and 0.9, are
+/// read linearly in Z (and in log mass and log age, as Fortney's, each
+/// track clamped to its own 0.01 to 10 Gyr), and their one irradiation, a
+/// Sun at 0.045 au, stands for every flux (their non-irradiated grid moves
+/// the ratio by 3 to 5 % at 100 M⊕). Where both models exist they agree
+/// within −2.3 to +6.5 % (study 73 § 3); the radius jumps by at most
+/// 2.3 % at Fortney's floors at 0.045 au and 1 Gyr, −3.8 to +11.2 % over
+/// 0.02 to 9.5 au and 0.1 to 10 Gyr (the most when young and close in).
+///
+/// The internal luminosity, age and mass read stay those of Fortney's
+/// giant with the core `cap`: Baraffe et al.'s luminosity rises with Z
+/// where Fortney's falls with the core, so their ratio would widen the
+/// step at the floors (up to 3.4 times Fortney's own row, against up to
+/// 2.3 at the cap). No grid of such planets at several fluxes was found:
+/// the page
+/// [What are planets made of?](../../../docs/science/planet-interiors.md#giants-and-the-metallic-hydrogen-boundary),
+/// calibrations of the giants, says what was searched.
+///
+/// `None` when the core is not above `cap`, or `Z` or the mass lies outside
+/// the Baraffe tracks (Z above 0.9 included).
+fn metal_rich(mass: EarthMass, core: EarthMass, age: Gyr, flux: EarthFlux) -> Option<Giant> {
+    let (_, cap) = core_bounds(mass)?;
+    if core.0 <= cap.0 {
+        return None;
+    }
+    let at_cap = fortney(mass, cap, age, flux)?;
+    let tracks = &*BARAFFE;
+    let radius = tracks.radius_rj(mass, core.0 / mass.0, at_cap.age_used)?;
+    let radius_cap = tracks.radius_rj(mass, cap.0 / mass.0, at_cap.age_used)?;
+    Some(Giant {
+        radius: EarthRadius(at_cap.radius.0 * radius / radius_cap),
+        ..at_cap
     })
 }
 
@@ -389,6 +458,126 @@ fn parse(text: &str) -> Grid {
         panic!("{FILE}: block {i} (core, distance, age) has fewer than two rows");
     }
     grid
+}
+
+/// One evolutionary track of Baraffe et al. 2008: one mass and heavy
+/// fraction, by increasing age. Their luminosity column is not read (see
+/// [`metal_rich`]).
+#[derive(Debug, Default)]
+struct Track {
+    log_ages: Vec<f64>,
+    radius_rj: Vec<f64>,
+}
+
+impl Track {
+    /// Radius (R_J) at `log_age`, linear in it, the age clamped to the
+    /// track.
+    fn radius_rj(&self, log_age: f64) -> f64 {
+        let ages = bracket(&self.log_ages, clamp(log_age, &self.log_ages)).expect("age clamped");
+        ages.iter().map(|&(i, w)| w * self.radius_rj[i]).sum()
+    }
+}
+
+/// The tracks of one heavy fraction, by increasing mass.
+#[derive(Debug, Default)]
+struct Enrichment {
+    z: f64,
+    log_masses: Vec<f64>,
+    tracks: Vec<Track>,
+}
+
+/// The Baraffe et al. 2008 tracks, by increasing heavy fraction.
+#[derive(Debug)]
+struct Tracks {
+    zs: Vec<f64>,
+    enrichments: Vec<Enrichment>,
+}
+
+impl Tracks {
+    /// Radius (R_J) of a planet of `mass` and heavy fraction `z` at `age`,
+    /// linear in `z`, `log mass` and `log age`; `None` for a `z` or a mass
+    /// outside the tracks.
+    fn radius_rj(&self, mass: EarthMass, z: f64, age: Gyr) -> Option<f64> {
+        let (log_mass, log_age) = (mass.0.log10(), age.0.log10());
+        let mut radius = 0.0;
+        for (zi, wz) in bracket(&self.zs, z)? {
+            let enrichment = &self.enrichments[zi];
+            for (mi, wm) in bracket(&enrichment.log_masses, log_mass)? {
+                radius += wz * wm * enrichment.tracks[mi].radius_rj(log_age);
+            }
+        }
+        Some(radius)
+    }
+}
+
+/// The parsed Baraffe tracks, built on first use.
+static BARAFFE: LazyLock<Tracks> = LazyLock::new(|| parse_tracks(BARAFFE_TABLE));
+
+/// Parses the Baraffe table; a malformed line panics with its line number.
+fn parse_tracks(text: &str) -> Tracks {
+    const FILE: &str = "giants-baraffe2008.tsv";
+    let mut enrichments: Vec<Enrichment> = Vec::new();
+    let mut header_seen = false;
+    for (index, line) in text.lines().enumerate() {
+        let number = index + 1;
+        if line.starts_with('#') || line.trim().is_empty() {
+            continue;
+        }
+        if !header_seen {
+            header_seen = true;
+            continue;
+        }
+        let fields: Vec<&str> = line.split('\t').collect();
+        if fields.len() != 5 {
+            panic!("{FILE} line {number}: {} fields, expected 5", fields.len());
+        }
+        // Every column is positive but `log L`, which is negative.
+        let [z, mass, age, radius_rj, _log_l]: [f64; 5] =
+            std::array::from_fn(|i| match fields[i].trim().parse::<f64>() {
+                Ok(v) if v.is_finite() && (v > 0.0 || i == 4) => v,
+                _ => panic!(
+                    "{FILE} line {number}: {:?} is not a valid number",
+                    fields[i]
+                ),
+            });
+        if enrichments.last().is_none_or(|e| e.z != z) {
+            if enrichments.last().is_some_and(|e| e.z > z) {
+                panic!("{FILE} line {number}: z {z} does not increase");
+            }
+            enrichments.push(Enrichment {
+                z,
+                ..Enrichment::default()
+            });
+        }
+        let enrichment = enrichments.last_mut().expect("pushed");
+        let log_mass = mass.log10();
+        if enrichment.log_masses.last() != Some(&log_mass) {
+            if enrichment.log_masses.last().is_some_and(|&m| m > log_mass) {
+                panic!("{FILE} line {number}: mass {mass} does not increase");
+            }
+            enrichment.log_masses.push(log_mass);
+            enrichment.tracks.push(Track::default());
+        }
+        let track = enrichment.tracks.last_mut().expect("pushed");
+        let log_age = age.log10();
+        if track.log_ages.last().is_some_and(|&a| a >= log_age) {
+            panic!("{FILE} line {number}: age {age} does not increase");
+        }
+        track.log_ages.push(log_age);
+        track.radius_rj.push(radius_rj);
+    }
+    if enrichments
+        .iter()
+        .any(|e| e.tracks.len() < 2 || e.tracks.iter().any(|t| t.log_ages.len() < 2))
+    {
+        panic!(
+            "{FILE}: a heavy fraction with fewer than two tracks, or a track with fewer than two ages"
+        );
+    }
+    Tracks {
+        zs: enrichments.iter().map(|e| e.z).collect(),
+        enrichments,
+    }
 }
 
 /// Thorngren et al. 2016's fit of the heavy-element mass of a giant of
