@@ -18,6 +18,11 @@ correction of the ultraviolet below 320 nm is Wiki study 47,
 
 352 rows (88 temperatures, 4 metallicities), 868 093 bytes.
 
+`balmer-share.tsv` gives, for the same spectra, the share of a star's
+light in the Balmer continuum, 912 to 3646 Å, which drives the escape of
+close planets round hot stars (`science::xuv::History::balmer`; Wiki
+study 72, issue #701); see [The Balmer share](#the-balmer-share).
+
 ## Format
 
 `#` comment lines (sources, terms, columns), then a `bands` line (`bands
@@ -31,6 +36,11 @@ the science crate renormalises).
 
 `tsis-sun.tsv` has the same comment and `bands` lines, then one row of
 240 shares (seven significant digits).
+
+`balmer-share.tsv` has `#` comment lines (sources, terms, columns), no
+`bands` line, then one row per spectrum of `stellar-spectra.tsv`, in the
+same order: `metallicity_dex teff_k logg source share`, the share to five
+significant digits.
 
 ## Sources and terms
 
@@ -179,3 +189,35 @@ atmospheres' ultraviolet by temperature and metallicity (study 47).
 - **Light outside 0.2-5 µm.** The shares are of the 0.2-5 µm light. A
   27 000 K star sends about 70 % of its light at shorter wavelengths,
   which the bands do not hold (a separate issue).
+
+## The Balmer share
+
+`balmer-share.tsv`'s share is `∫ F_λ dλ` from 912 Å (the Lyman limit) to
+3646 Å (the Balmer limit) over `σ T_eff⁴` (`Definition:` the band of
+García Muñoz & Schneider 2019, ApJL 884, L43, arXiv:1910.00267, § 1, and
+Giacalone et al. 2022, ApJL 935, L10, arXiv:2208.06396, § 5; `σ T_eff⁴`
+is the definition of the effective temperature, σ from CODATA 2018).
+Each sample of the downloaded spectrum weighs its flux density times the
+part of its cell (as in the binning) that falls in the band, in the
+spectrum's own units: PHOENIX's erg/s/cm²/cm, ATLAS9's erg/s/cm²/Å.
+The ultraviolet correction below 320 nm is not applied: it acts on the
+binned shares, not on the spectra, over 4500 to 7500 K, below the 7200 K
+from which the share is used.
+
+Checks (`cargo run --release -p stellar-spectra` prints the first):
+
+- The whole spectrum over `σ T_eff⁴`: PHOENIX 0.94 to 1.01 (0.965 to
+  0.987 at [M/H] 0; it stops at 5.5 µm), ATLAS9 0.998 to 1.002, so
+  ATLAS9's `ck04models` fluxes are surface fluxes per Å, with no factor
+  π or 4π to apply.
+- The [M/H] 0 PHOENIX rows match study 72's independent integration (§ 6,
+  trapezoids on the same files) to its four digits: 0.1185 at 7000 K,
+  0.2117 at 8400 K, 0.3709 at 10 000 K, 0.5430 at 12 000 K; 0.0588 at
+  5800 K (log g 4.5).
+- At 5800 K the share is 0.059, against 0.052 for the Sun from García
+  Muñoz & Schneider's Balmer flux at 1 AU over the solar constant (study
+  72, § 3); a black body gives 0.084 at 5772 K and 0.296 at 8500 K,
+  where the table gives 0.219: the Balmer jump.
+- The seam: 0.543 at 12 000 K (PHOENIX) to 0.633 at 13 000 K (ATLAS9) at
+  [M/H] 0, a step of 0.090, against 0.076 from 11 000 to 12 000 K
+  (PHOENIX) and 0.055 from 13 000 to 14 000 K (ATLAS9).

@@ -164,6 +164,8 @@ mod tests {
             gravity: 4.5,
             source: String::new(),
             shares: vec![1.0 / BANDS as f64; BANDS],
+            balmer: 0.0,
+            total: 1.0,
         }
     }
 
