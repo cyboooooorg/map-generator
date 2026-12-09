@@ -115,7 +115,7 @@ inside](../../docs/science/planet-interiors.md#the-heat-inside) lists them.
 (R, L, T_eff) and `profile` (layers; ρ, P, T, fusion share) of a star of 0.08-8
 M☉ and [Fe/H] −1 to +0.5, from the tables of `data/`, and `CLASS_BOUNDS`
 (Pecaut & Mamajek); see [STELLAR.md](data/STELLAR.md#reading-the-tables).
-`science::xuv` (`history`): a star's XUV and Lyman α history, and its Balmer-continuum light while it has no corona (`History::balmer`, from `data/balmer-share.tsv`); see [XUV fluence](../../docs/science/planet-atmospheres.md#xuv-fluence).
+`science::xuv` (`history`): a star's XUV and Lyman α history; see [XUV fluence](../../docs/science/planet-atmospheres.md#xuv-fluence).
 `science::orbit`: Kepler, flux, ice line, Roche period, Hill spacing floors.
 `science::outgassing` also makes the air's argon (`radiogenic_argon`,
 `argon_degassed_share`). `science::{escape, dynamo, outgassing, volatiles,
