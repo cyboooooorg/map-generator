@@ -48,7 +48,8 @@ pub fn local_rise(grid: &Grid, radius: Metre, surface: &[f32], reach: Metre) -> 
     rise.par_chunks_mut(chunk)
         .enumerate()
         .for_each(|(part, out)| {
-            let (mut seen, mut marked, mut stack) = (vec![false; n], Vec::new(), Vec::new());
+            // Allocated at the chunk's first walk: most chunks hold none.
+            let (mut seen, mut marked, mut stack) = (Vec::new(), Vec::new(), Vec::new());
             for (o, k) in out.iter_mut().zip(part * chunk..) {
                 let i = k % (side * side);
                 let (x, y) = (i % side, i / side);
@@ -67,6 +68,9 @@ pub fn local_rise(grid: &Grid, radius: Metre, surface: &[f32], reach: Metre) -> 
                     continue;
                 }
                 let p = grid.point(k);
+                if seen.is_empty() {
+                    seen = vec![false; n];
+                }
                 seen[k] = true;
                 marked.push(k);
                 stack.push(k);
