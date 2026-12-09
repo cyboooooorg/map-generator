@@ -1007,13 +1007,15 @@ fn argon_comes_from_the_mantle_the_heat_reads() {
     };
     for node in [
         interior.mantle_mass.node(),
-        earth.drawn.radiogenic_abundance.node(),
         earth.trial.age.node(),
         earth.regime.node(),
         earth.water.inventory.node(),
     ] {
         assert!(from.contains(&node), "{node:?}");
     }
+    // Potassium stays at Earth's: the abundance scales U and Th only
+    // (study 76).
+    assert!(!from.contains(&earth.drawn.radiogenic_abundance.node()));
     // A stagnant lid degasses 0.2 / 0.95 of what plates do; nothing else
     // of the argon reads the regime.
     let plates = number(&earth.trace, out);

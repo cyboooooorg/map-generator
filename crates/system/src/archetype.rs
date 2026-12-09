@@ -122,8 +122,9 @@ pub struct ArchetypeComposition {
     /// end and its seed, and starts at this floor, so the planet is born
     /// with an envelope its class can keep.
     pub envelope_floor: Option<f64>,
-    /// Radiogenic abundance at formation, dex of Earth's (U, Th and K per
-    /// kilogram of silicate, `science::heat::radiogenic`): 0 is Earth's.
+    /// Radiogenic abundance at formation, dex of Earth's (U and Th per
+    /// kilogram of silicate, `science::heat::radiogenic`; K stays at
+    /// Earth's): 0 is Earth's.
     pub radiogenic_abundance: Option<f64>,
     /// Whether a planet inside the ice line formed beyond it and migrated
     /// in, when water is not set: `true` makes it a water world, its

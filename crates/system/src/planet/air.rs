@@ -98,9 +98,10 @@ pub(crate) struct Air {
 ///    not a volatile of the mantle, so neither the regime nor the
 ///    seafloor holds it back. No O2 (imposed: life makes it). Argon is
 ///    the Ar-40 the mantle's potassium made ([`radiogenic_argon`] of the
-///    interior's mantle mass, the radiogenic abundance and the age, the
-///    heat's), times its own share ([`argon_degassed_share`], under a
-///    stagnant or episodic lid less) instead of the regime's, and the
+///    interior's mantle mass and the age, at Earth's potassium whatever
+///    the radiogenic abundance, as the heat's), times its own share
+///    ([`argon_degassed_share`], under a stagnant or episodic lid less)
+///    instead of the regime's, and the
 ///    share the water lets through; subduction does not recycle it. The
 ///    CH4 comes first: the CO2 waits on the reducing air (step 4).
 /// 2. **Shoreline** (`planet.air.shoreline-kept`): the share
@@ -510,14 +511,15 @@ fn mantle(
             (gas, Bar(weight(mass) * released * kept), from)
         })
         .collect();
-    gases.push(argon(trial, drawn, body, water, regime));
+    gases.push(argon(trial, body, water, regime));
     Volatiles { gases }
 }
 
 /// The radiogenic argon of `body` (step 1 of [`air`]), weighed: the
 /// Ar-40 its mantle made over the trial's age ([`radiogenic_argon`] of the
-/// interior's mantle mass, the mass the heat's potassium is in, and the
-/// radiogenic abundance, drawn or asked, `10^dex`), times the share that reaches
+/// interior's mantle mass, the mass the heat's potassium is in, at
+/// Earth's potassium: the radiogenic abundance scales uranium and thorium
+/// only, study 76), times the share that reaches
 /// the air under the regime ([`argon_degassed_share`]: a stagnant lid
 /// degasses less, and so, by a documented choice, does an episodic lid,
 /// though its other volatiles take the plates' share in `mantle`) and the
@@ -525,15 +527,12 @@ fn mantle(
 /// mantle of its own, makes none.
 fn argon(
     trial: &Trial,
-    drawn: &Drawn,
     body: &Body,
     water: &Water,
     regime: &Traced<TectonicRegime>,
 ) -> (Gas, Bar, Vec<NodeId>) {
     let bulk = body.bulk();
-    let abundance = drawn.radiogenic_abundance;
     let mut from = vec![
-        abundance.node(),
         trial.age.node(),
         regime.node(),
         water.inventory.node(),
@@ -552,11 +551,7 @@ fn argon(
         regime.value(),
         TectonicRegime::Stagnant | TectonicRegime::Episodic
     );
-    let made = radiogenic_argon(
-        *mantle.value(),
-        10f64.powf(abundance.value().0),
-        *trial.age.value(),
-    );
+    let made = radiogenic_argon(*mantle.value(), *trial.age.value());
     let share = argon_degassed_share(lid).get() * released(body, water).get();
     let weight = column_pressure(
         argon_mass(made) * share,
