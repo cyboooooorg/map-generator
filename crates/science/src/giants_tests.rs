@@ -217,3 +217,220 @@ fn heavy_mass_fit_follows_thorngren() {
     let ten = heavy_mass_fit(EarthMass(10.0 * EARTH_MASSES_PER_JUPITER_MASS)).0;
     assert!((ten - 57.9 * 10f64.powf(0.61)).abs() < 1e-9, "{ten}");
 }
+
+/// Definition: the giants refused on main 790eddeb as
+/// `science.giant.out-of-table` (issue #1166, Wiki study 73 § 1), each as
+/// `(mass M⊕, core M⊕, age Gyr, flux F⊕)` at the failing read, captured
+/// with a print in `giant`: seed 74 `--archetype hot-jupiter=1` on the
+/// branch of #701 (case 1), plain seeds 557, 2738, 916 and 1177, seed 28
+/// `lava-world` and `mercury-like`, seed 46 `mercury-like`; the last is
+/// the issue's own 110 M⊕ with 85 M⊕, at a test age and flux of 4.57 Gyr
+/// and 10 000 F⊕. Their heavy fraction is 0.45 to 0.77, inside Baraffe et
+/// al. 2008's grid.
+const METAL_RICH_GIANTS: [(f64, f64, f64, f64); 9] = [
+    (
+        117.663_008_349_761_88,
+        52.842_837_747_806_92,
+        0.116_376_966_430_392_82,
+        64_320.648_178_960_87,
+    ),
+    (
+        76.459_530_669_351_79,
+        51.731_362_413_704_47,
+        2.099_329_831_290_703_4,
+        10_432.066_322_153_9,
+    ),
+    (
+        120.140_040_020_775_7,
+        76.498_513_908_189_82,
+        4.458_798_733_057_327,
+        12_891.342_224_058_235,
+    ),
+    (
+        58.515_721_518_794_72,
+        35.601_304_242_775_98,
+        10.0,
+        64.758_884_576_163_47,
+    ),
+    (
+        57.923_693_107_464_61,
+        34.388_564_060_807_52,
+        10.0,
+        543.464_166_509_186,
+    ),
+    (
+        124.186_466_402_936_53,
+        81.650_970_769_680_57,
+        8.816_992_368_450_133,
+        8_785.775_799_327_776,
+    ),
+    (
+        117.465_675_693_920_39,
+        81.650_970_769_680_57,
+        4.57,
+        10_832.396_751_117_056,
+    ),
+    (
+        110.434_402_405_309_16,
+        79.746_663_142_004_99,
+        4.57,
+        11_215.011_798_488_362,
+    ),
+    (110.0, 85.0, 4.57, 10_000.0),
+];
+
+/// Definition: the giants refused on main 790eddeb that stay refused, their
+/// heavy fraction above Baraffe et al. 2008's top Z of 0.9: plain seed
+/// 2208 (56.1 in 56.7 M⊕, Z 0.989, study 73's case 4) and seed 46
+/// `lava-world` (87.7 in 96.9 M⊕, Z 0.905), as in [`METAL_RICH_GIANTS`].
+const BEYOND_Z_0_9: [(f64, f64, f64, f64); 2] = [
+    (
+        56.716_255_710_538_29,
+        56.093_261_702_788_84,
+        6.492_073_268_872_627,
+        20_667.281_904_801_31,
+    ),
+    (
+        96.909_061_500_436_44,
+        87.680_006_020_738_06,
+        6.469_254_896_101_714,
+        24_188.252_738_883_864,
+    ),
+];
+
+/// Source: Baraffe et al. 2008's irradiated isochrones
+/// (`PLANET08_iso.irrad`, read 2026-12-09; Wiki study 73 § 2.1): a planet of
+/// 100 M⊕ with Z = 0.5, at 1 Gyr under a Sun at 0.045 au, 0.787 R_J.
+const BARAFFE_100_ME_Z_0_5_1_GYR_RJ: f64 = 0.787;
+
+/// Source: the planet of [`BARAFFE_100_ME_Z_0_5_1_GYR_RJ`], 100 M⊕ with
+/// a heavy fraction of 0.5 (a 50 M⊕ core in Fortney et al. 2007).
+const OVERLAP_PLANET: (EarthMass, f64) = (EarthMass(100.0), 0.5);
+
+/// Definition: how close the tracks read at 1 Gyr must come to the printed
+/// isochrone, 0.5 %: both are printed to 0.001 R_J, and the track is read
+/// linearly in log age between its rows.
+const ISOCHRONE_TOLERANCE: f64 = 0.005;
+
+/// Source: Wiki study 73 § 7, case 2: the overlap of Fortney et al. 2007 and
+/// Baraffe et al. 2008 at that planet, within 2 %.
+const OVERLAP_TOLERANCE: f64 = 0.02;
+
+/// Source: Wiki study 73 § 3 and § 7, case 3: the radius jumps by at most
+/// 2.3 % at Fortney's floors, at 0.045 au and 1 Gyr; tested at 2.5 %.
+const FLOOR_JUMP_TOLERANCE: f64 = 0.025;
+
+/// Source: the lightest rows of Fortney et al. 2007's 100 and 50 M⊕ core
+/// blocks, 129.15 and 59.95 M⊕ (`giants-fortney2007.tsv`).
+const CORE_FLOORS: [EarthMass; 2] = [EarthMass(129.15), EarthMass(59.95)];
+
+/// Definition: the cores tested at each floor of [`CORE_FLOORS`]: 52.84,
+/// 76.5 and 85 M⊕ at the first (study 73 § 3), 35 M⊕ at the second.
+const FLOOR_CORES: [&[f64]; 2] = [&[52.84, 76.5, 85.0], &[35.0]];
+
+/// Definition: a relative step under a floor, small enough that Fortney's
+/// own rows barely move across it.
+const UNDER_FLOOR: f64 = 1e-6;
+
+/// Source: Baraffe et al. 2008's top heavy-element fraction, Z = 0.9
+/// (`FILES_DESCRIPTION` of their grid).
+const BARAFFE_TOP_Z: f64 = 0.9;
+
+/// Definition: cores from under to above the largest Fortney et al. 2007
+/// reads at 110 M⊕ (50 M⊕), up to a heavy fraction of 0.9.
+const RISING_CORES: [f64; 7] = [40.0, 50.0, 60.0, 70.0, 80.0, 90.0, 99.0];
+
+/// Source: an age at which both Fortney et al. 2007 and Baraffe et al. 2008
+/// (Tables 4 and 5) print radii, 1 Gyr (study 73 § 3).
+const ONE_GYR: Gyr = Gyr(1.0);
+
+#[test]
+fn a_metal_rich_giant_left_by_the_escape_is_read() {
+    for (mass, core, age, flux) in METAL_RICH_GIANTS {
+        for (age, flux) in [
+            (Gyr(age), EarthFlux(flux)),
+            (ONE_GYR, flux_at(HOT_DISTANCE_AU)),
+        ] {
+            let read = giant(EarthMass(mass), EarthMass(core), age, flux)
+                .unwrap_or_else(|e| panic!("{mass} M⊕, core {core}: {e}"));
+            assert!(read.radius.0.is_finite() && read.radius.0 > 0.0);
+            assert!(read.luminosity.0.is_finite() && read.luminosity.0 > 0.0);
+            // A metal-rich giant stays above its bare core (Eq. 7).
+            assert!(read.radius.0 > ice_rock_core_radius(EarthMass(core)).0);
+            // Only the radius moves: the rest is Fortney's giant at the cap.
+            let cap = core_bounds(EarthMass(mass)).unwrap().1;
+            let at_cap = giant(EarthMass(mass), cap, age, flux).unwrap();
+            assert!(read.radius.0 < at_cap.radius.0);
+            assert_eq!(
+                (read.luminosity, read.age_used, read.mass_used),
+                (at_cap.luminosity, at_cap.age_used, at_cap.mass_used)
+            );
+        }
+    }
+}
+
+#[test]
+fn a_giant_above_z_0_9_stays_refused() {
+    for (mass, core, age, flux) in BEYOND_Z_0_9 {
+        assert!(core / mass > BARAFFE_TOP_Z);
+        let (mass, core) = (EarthMass(mass), EarthMass(core));
+        assert_eq!(
+            giant(mass, core, Gyr(age), EarthFlux(flux)).unwrap_err(),
+            GiantError::OutOfTable { mass, core }
+        );
+    }
+}
+
+#[test]
+fn the_radius_is_continuous_at_fortneys_floors() {
+    let flux = flux_at(HOT_DISTANCE_AU);
+    for (floor, cores) in CORE_FLOORS.into_iter().zip(FLOOR_CORES) {
+        for &core in cores {
+            let core = EarthMass(core);
+            let on = giant(floor, core, ONE_GYR, flux).unwrap();
+            let under = EarthMass(floor.0 * (1.0 - UNDER_FLOOR));
+            let under = giant(under, core, ONE_GYR, flux).unwrap();
+            let jump = under.radius.0 / on.radius.0 - 1.0;
+            assert!(
+                jump.abs() < FLOOR_JUMP_TOLERANCE,
+                "{floor:?}, {core:?}: {jump}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_heavier_core_gives_a_smaller_giant() {
+    let mass = EarthMass(METAL_RICH_GIANTS[8].0);
+    for (age, au) in [
+        (ONE_GYR, HOT_DISTANCE_AU),
+        (TABLE_4_AGE, CLOSEST_AU),
+        (TABLE_4_AGE, 1.0),
+    ] {
+        let radii: Vec<f64> = RISING_CORES
+            .map(|core| {
+                giant(mass, EarthMass(core), age, flux_at(au))
+                    .unwrap()
+                    .radius
+                    .0
+            })
+            .to_vec();
+        assert!(
+            radii.windows(2).all(|w| w[1] < w[0]),
+            "{age:?}, {au} au: {radii:?}"
+        );
+    }
+}
+
+#[test]
+fn fortney_and_baraffe_overlap_at_z_0_5() {
+    let (mass, z) = OVERLAP_PLANET;
+    let track = BARAFFE.radius_rj(mass, z, ONE_GYR).unwrap();
+    let off = track / BARAFFE_100_ME_Z_0_5_1_GYR_RJ - 1.0;
+    assert!(off.abs() < ISOCHRONE_TOLERANCE, "track {track} R_J");
+    let core = EarthMass(z * mass.0);
+    let fortney = giant(mass, core, ONE_GYR, flux_at(HOT_DISTANCE_AU)).unwrap();
+    let rj = Metre::from(fortney.radius).0 / JUPITER_RADIUS.0;
+    let off = rj / BARAFFE_100_ME_Z_0_5_1_GYR_RJ - 1.0;
+    assert!(off.abs() < OVERLAP_TOLERANCE, "Fortney {rj} R_J");
+}

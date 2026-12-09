@@ -136,8 +136,8 @@ gravity); see [Life](../../docs/science/planet-atmospheres.md#life).
 ## Giants and envelopes
 
 `science::giants`: `giant` (uninflated radius at 1 bar, internal luminosity) and
-`core_bounds` read the Fortney et al. 2007 tables; `ice_rock_core_radius` is
-their Eq. 7; `heavy_mass_fit` is Thorngren et al. 2016's heavy-element fit.
+`core_bounds` read Fortney et al. 2007, cores past theirs scaled by Baraffe et
+al. 2008; `ice_rock_core_radius` is Eq. 7; `heavy_mass_fit` is Thorngren 2016.
 `science::envelope`: `envelope_thickness` is Lopez & Fortney 2014 (1 to 20 M⊕,
 then × (M/20)^-0.21 to 30; 1e-4 to 0.2 of H/He, 20 mbar) minus their core,
 1 M⊕, 1e-4, 30 M⊕ bounds calibrated; `lammer_bounds`: Lammer et al. 2014.

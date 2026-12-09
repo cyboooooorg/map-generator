@@ -180,4 +180,9 @@ use timeline::EngineVersion;
 /// 54: every planet records whether it is a remnant core
 /// (`planet.remnant-core`): formed a giant or an ice giant, the boil-off
 /// and the escape left it without an envelope (#497, Wiki study 69 § 3).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(54);
+/// 55: a giant the escape leaves richer in heavy elements than the
+/// Fortney et al. 2007 tables hold at its mass is read at their largest
+/// core there, its radius scaled by Baraffe, Chabrier & Barman 2008's
+/// ratio between the two heavy fractions, instead of being refused; a
+/// heavy fraction above 0.9 stays refused (#1166, Wiki study 73).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(55);

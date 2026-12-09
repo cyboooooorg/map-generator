@@ -822,6 +822,32 @@ not the three printed tables, since one printed value is a misprint
   radius. From about 17.4 $M_J$ the fit's band lies above 100
   $M_\oplus$ and the heavy-element mass is that highest core (see "The
   envelope draw").
+- **A giant the escape leaves richer in heavy elements** (issue #1166,
+  [Wiki study 73](https://github.com/cyboooooorg/map-generator/wiki/73-metal-rich-giants-after-escape)).
+  The escape removes gas, not heavy elements, so a stripped giant can
+  need a core the tables lack at its kept mass: the 100 $M_\oplus$ block
+  starts at 129.15 $M_\oplus$ and the 50 $M_\oplus$ block at 59.95, so a
+  core of 50 to 100 $M_\oplus$ under 129.15, or of 25 to 50 under 59.95,
+  has no row. Such a giant is read at the largest core the tables cover
+  at its mass (`core_bounds`), and its radius is multiplied by
+  $R(M, Z) / R(M, Z_\mathrm{cap})$ of Baraffe, Chabrier & Barman (2008),
+  $Z$ its heavy-element mass over its mass and $Z_\mathrm{cap}$ the
+  capped core's. Their evolution tracks cover 10 to 318 $M_\oplus$ at
+  $Z$ = 0.5 and 0.9, and up to 3 180 $M_\oplus$ at $Z$ = 0.02 and 0.1,
+  from 0.01 to 10 Gyr, under the Sun at 0.045 au, with the heavy elements
+  spread through the planet above about 20 $M_\oplus$ (provenance in
+  [GIANTS.md](https://github.com/cyboooooorg/map-generator/blob/main/crates/science/data/GIANTS.md)).
+  Fortney et al. keep the flux and the age; Baraffe et al. only say how
+  much the extra heavy elements shrink the planet. Where both have the
+  planet they agree within −2.3 to +6.5 % (100 $M_\oplus$ with
+  $Z$ = 0.5 at 1 Gyr and 0.045 au: 0.795 $R_J$ in Fortney's tables,
+  0.787 in Baraffe's). A giant of 120.1 $M_\oplus$ with a 76.5
+  $M_\oplus$ core at 12 900 $F_\oplus$ and 4.5 Gyr comes out
+  0.718 $R_J$, against 0.869 with the capped core of 50 $M_\oplus$. Its
+  luminosity is the capped core's (see the calibrations below). A giant
+  above $Z$ = 0.9, Baraffe et al.'s last table (a core with 1 % of gas),
+  is still refused, and the placement drops it. Every giant the tables
+  cover reads as before.
 - No inflation. The tables are the uninflated radius, and hot Jupiters
   stay near 1 $R_J$ until the integrated structure of issue #621 (the
   heating efficiency of Thorngren & Fortney 2018 is not a radius).
@@ -942,6 +968,28 @@ not a clipped radius.
 - **The boundary only under a quarter of the mass in the core.** A
   published core share up to which an index-one polytrope holds was
   searched: none found; the 25 % is the study's own proposal.
+- **A metal-rich giant scaled by Baraffe et al.'s ratio** (Wiki study 73,
+  option B, the user's decision of 2026-12-09; `giants::metal_rich`).
+  Two calibrations. Baraffe et al.'s tracks are read linearly in $Z$
+  between 0.02, 0.1, 0.5 and 0.9, and in the logarithms of mass and age
+  like Fortney's, each track clamped to its own ages. Their one
+  irradiation, the Sun at 0.045 au, stands for every flux: their
+  non-irradiated tracks move the ratio by 3 to 5 % at 100 $M_\oplus$
+  and 1 Gyr ($R(0.9)/R(0.5)$ is 0.712 irradiated and 0.735 without).
+  The radius steps at the tables' floors by at most 2.3 % at 0.045 au
+  and 1 Gyr (under 129.15 $M_\oplus$, cores of 52.84, 76.5 and
+  85 $M_\oplus$ give 0.860, 0.740 and 0.704 $R_J$, against 0.862, 0.734
+  and 0.688 on it), and by −3.8 to +11.2 % over 0.02 to 9.5 au and 0.1
+  to 10 Gyr, the most for young giants close in. The luminosity is not
+  scaled: Baraffe et al.'s rises with $Z$ where Fortney's falls with the
+  core, so their ratio would widen the step at the floors to up to 3.4
+  times Fortney's own row, against up to 2.3 with the capped core's.
+  Searched and not found (study 73): a grid above $Z$ = 0.9 at 30 to
+  150 $M_\oplus$ with ages and several irradiations, a grid of
+  metal-rich giants at several irradiations above 500 $F_\oplus$, and
+  how the ratio between two $Z$ moves with the flux above 494
+  $F_\oplus$; planetsynth (Müller & Helled 2021) stops at $Z$ = 0.8 and
+  735 $F_\oplus$.
 
 **Partly differentiated moons.** A planet is fully differentiated: iron
 core, rock mantle, water on top. An icy moon may not be. Callisto's
@@ -1905,8 +1953,11 @@ pull request add these:
   fit. A giant the escape brings there is read in the giant tables of
   Fortney et al. (2007), whose model files hold rows from 10 $M_\oplus$
   without a core and 12.92 $M_\oplus$ with a 10 $M_\oplus$ core; one
-  outside those rows is refused by them (study 62). A third route, an
-  integrated structure, is issue #621.
+  outside those rows is refused by them (study 62). One whose
+  heavy-element mass is above the largest core they cover at its mass
+  is scaled by Baraffe et al. (2008), up to a heavy-element fraction of
+  0.9 (study 73, "Giants and the metallic hydrogen boundary"). A third
+  route, an integrated structure, is issue #621.
 - **Two radius levels.** A mini-Neptune's radius is at 20 mbar (Lopez &
   Fortney), a giant's at 1 bar (Fortney et al.), about nine scale heights
   apart. At 30 $M_\oplus$ the radius changes model, the core changes
@@ -2050,7 +2101,8 @@ a measurement. What was searched and not found is in the section of each:
   30 $M_\oplus$:** "Mini-Neptunes and their envelopes".
 - **Giants over 3 593.81 $M_\oplus$ read at that mass**, **the boundary of
   metallic hydrogen at 100 GPa**, **only above 50 $M_\oplus$** and **only
-  with a core under 25 % of the mass:** "Giants and the metallic hydrogen
+  with a core under 25 % of the mass** and **a metal-rich giant scaled
+  by Baraffe et al.'s ratio:** "Giants and the metallic hydrogen
   boundary".
 - **The envelope and icy thresholds of the tide** (0.1 % gas, 5 % water):
   above, with the calibrations of the heat.
@@ -2825,6 +2877,24 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
      lower mass of a giant).
 164. Wiki study 64, [Neptunes above 20 Earth
      masses](https://github.com/cyboooooorg/map-generator/wiki/64-neptunes-above-twenty-earth-masses).
+165. Baraffe, I., Chabrier, G. & Barman, T. 2008, "Structure and
+     evolution of super-Earth to super-Jupiter exoplanets. I. Heavy
+     element enrichment in the interior", *Astronomy & Astrophysics* 482,
+     315–332,
+     [doi:10.1051/0004-6361:20079321](https://doi.org/10.1051/0004-6361:20079321)
+     ([arXiv:0802.1810](https://arxiv.org/abs/0802.1810)), § 7, and the
+     irradiated tracks of the first author's
+     [PLANET08 page](https://perso.ens-lyon.fr/isabelle.baraffe/PLANET08/),
+     as kept in
+     [GIANTS.md](https://github.com/cyboooooorg/map-generator/blob/main/crates/science/data/GIANTS.md).
+166. Müller, S. & Helled, R. 2021, "Synthetic evolution tracks of giant
+     planets", *Monthly Notices of the Royal Astronomical Society* 507,
+     2094, [arXiv:2108.00949](https://arxiv.org/abs/2108.00949) (the
+     bounds of planetsynth, read in its code).
+167. Wiki study 73, [Metal-rich giants after the
+     escape](https://github.com/cyboooooorg/map-generator/wiki/73-metal-rich-giants-after-escape):
+     the grids searched, the overlap with Fortney et al. 2007 and the
+     join.
 
 Entry 148 was read in Plotnykov & Valencia 2020 (entry 89). The values,
 tables and pages read for entries 143 to 147 are in
