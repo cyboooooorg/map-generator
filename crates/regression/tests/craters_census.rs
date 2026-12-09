@@ -319,7 +319,7 @@ const MERCURY_LIKE_MASS: std::ops::RangeInclusive<f64> = 0.05..=0.06;
 /// (#1103) moved the median by 1.4 km and out of the window. 32 seeds
 /// keep one world from deciding the median (#1117). Against LOLA's
 /// 19.9 km they put it 13 % under the Moon (#1127, Wiki study 66), then
-/// 29 % once the rock strength gave it the Moon's transition (#1147,
+/// 30 % once the rock strength gave it the Moon's transition (#1147,
 /// study 68): that gap was South Pole–Aitken and the grid, now measured
 /// (study 70).
 const SPAN_SEEDS: std::ops::RangeInclusive<u64> = 1..=32;
