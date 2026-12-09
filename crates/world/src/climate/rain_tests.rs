@@ -803,6 +803,7 @@ fn the_rain_does_not_depend_on_the_thread_count() {
     let one = on(1);
     assert!(one.0.iter().any(|&s| f32::from_bits(s) > 0.0), "no shadow");
     assert!(one.2.iter().any(|&r| f32::from_bits(r) > 0.0), "no rise");
+    assert!(one.3.iter().any(|&q| f32::from_bits(q) > 0.0), "no rain");
     assert_eq!(one, on(2));
     assert_eq!(one, on(7));
 }

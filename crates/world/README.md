@@ -38,10 +38,8 @@ object.
   lists every code it can store, for a caller to refuse others early. A
   caller (the CLI, later the server) adds only the cache, the store and
   the export, and stores the notes with the world (the `MGWORLD` codec of
-  `adapters`): nothing recomputes them on a cache hit. The surface
-  layers, the plate relief's searches and the precipitation (its upwind
-  windows, local rise and season steps) run on rayon, same at any thread
-  count.
+  `adapters`): nothing recomputes them on a cache hit. The surface layers,
+  relief searches and precipitation run on rayon, same at any thread count.
 
 ## Fixtures
 
