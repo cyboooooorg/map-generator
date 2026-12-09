@@ -33,7 +33,9 @@ pub struct SystemReport {
     /// The tries of drawn slots the planet model refused at its domain's
     /// edge, in draw order: each is the error's code, and its node
     /// (`system.draw.failed-try`) cites the trial's mass, semi-major axis
-    /// and eccentricity (#1101).
+    /// and eccentricity (#1101). A compact system's slope probe adds its
+    /// two circular trials (e = 0) first when they fail: one at the system
+    /// mass, one at the probe mass.
     pub failed_tries: Vec<Traced<Code>>,
     /// The causes of `planets` (the drawn masses) and of `failed_tries`,
     /// frozen.

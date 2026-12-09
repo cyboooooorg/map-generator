@@ -56,10 +56,12 @@ a `classifier` field):
   `system.interior.no-heavy-mass-range` or `system.interior.no-envelope`)
   and the node `system.draw.failed-try`, caused by the trial's mass,
   semi-major axis and eccentricity (0 for the circular read that picks
-  the eccentricity law, and for a compact system's slope probe): explain
-  one with `--explain /failed_tries/0`. Such a try is spent and the slot
-  draws again; any other classifier error fails the system, and every
-  error of an asked archetype does;
+  the eccentricity law). A compact system's slope probe adds its two
+  circular trials when they fail, first in the list: one at the system
+  mass, one at the probe mass (1.1 times it, or divided by 1.1), both
+  with e = 0. Explain one with `--explain /failed_tries/0`. Such a try
+  is spent and the slot draws again; any other classifier error fails
+  the system, and every error of an asked archetype does;
 - `causes`: the cause graph of `planets` (the drawn masses) and of
   `failed_tries`.
 
