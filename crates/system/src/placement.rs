@@ -92,7 +92,10 @@ pub trait Classify {
     ///
     /// # Errors
     ///
-    /// The classifier's: the draw spends the try of a drawn slot.
+    /// The classifier's: the draw spends the try of a drawn slot on a
+    /// domain-edge code (`draw::place`'s `DOMAIN_EDGE`, recorded as a
+    /// failed try) and returns every other, and every error of an asked
+    /// slot (#1101).
     fn group(&self, trial: &Trial, trace: &Trace) -> Result<TrialOutcome, SystemError>;
 
     /// The outcome of the eccentric trial the draw places, and the chain

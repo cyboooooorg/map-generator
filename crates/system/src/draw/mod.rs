@@ -6,7 +6,7 @@
 
 use rand_chacha::ChaCha8Rng;
 use rand_core::SeedableRng;
-use timeline::{Designation, Seed, StarState, SystemNumber, Trace, Traced};
+use timeline::{Code, Designation, Seed, StarState, SystemNumber, Trace, Traced};
 
 use crate::archetype::{self, asked_host};
 use crate::error::SystemError;
@@ -44,6 +44,11 @@ pub struct Drawn {
     pub age: Traced<Gyr>,
     pub family: Family,
     pub placements: Vec<Placement>,
+    /// The tries of drawn slots that the planet model refused at its
+    /// domain's edge (`system.draw.failed-try`, valued by the error's
+    /// code, caused by the trial's mass, axis and eccentricity), in draw
+    /// order (#1101).
+    pub failed_tries: Vec<Traced<Code>>,
 }
 
 /// Draws the system of `inputs`, recording every node in `trace`.
@@ -128,7 +133,7 @@ pub(crate) fn draw_system(
         ctx: &ctx,
         seed: inputs.seed,
     };
-    let placed = place::place(&system, &request.archetypes, trace, &classify)?;
+    let (placed, failed_tries) = place::place(&system, &request.archetypes, trace, &classify)?;
     let drawn = Drawn {
         designation: Designation::star(system_number(inputs.seed)?),
         seed: inputs.seed,
@@ -136,6 +141,7 @@ pub(crate) fn draw_system(
         age: star.age,
         family,
         placements: Vec::new(),
+        failed_tries,
     };
     Ok((drawn, placed))
 }
