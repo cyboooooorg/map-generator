@@ -115,7 +115,7 @@ inside](../../docs/science/planet-interiors.md#the-heat-inside) lists them.
 (R, L, T_eff) and `profile` (layers; ρ, P, T, fusion share) of a star of 0.08-8
 M☉ and [Fe/H] −1 to +0.5, from the tables of `data/`, and `CLASS_BOUNDS`
 (Pecaut & Mamajek); see [STELLAR.md](data/STELLAR.md#reading-the-tables).
-`science::xuv` (`history`): a star's XUV, Lyman α and (`History::balmer`) Balmer history; see [XUV fluence](../../docs/science/planet-atmospheres.md#xuv-fluence).
+`science::xuv` (`history`): a star's XUV, Lyman α, Balmer history; see [XUV fluence](../../docs/science/planet-atmospheres.md#xuv-fluence).
 `science::orbit`: Kepler, flux, ice line, Roche period, Hill spacing floors.
 `science::outgassing` also makes the air's argon (`radiogenic_argon`,
 `argon_degassed_share`). `science::{escape, dynamo, outgassing, volatiles,
@@ -195,11 +195,11 @@ methane, nitrogen and argon saturation. Shortwave: `albedo::shortwave_budget`
 (Bond albedo and absorbed light, for a star's temperature and metallicity,
 lit by the sunlit hemisphere's four beams, the set-up of a Bond albedo; the
 caller owns the `ShortwaveCache`), `starlight` (the star's spectrum, from
-`data/stellar-spectra.tsv`, and `data/balmer-share.tsv` for the Balmer share), `shortwave` (`data/shortwave.bin`), `ozone`
-(`ozone_column`, an oxygen air's ozone under its star, and its cross-sections
-from `data/ozone.tsv`, in every layer of the shortwave column since #851),
-`rayleigh`, `veils`, `methane::stratospheric_share`. The upper
-atmosphere (#852, [radiative transfer](../../docs/science/radiative-transfer.md),
+`data/stellar-spectra.tsv`, `data/balmer-share.tsv`), `shortwave`
+(`data/shortwave.bin`), `ozone` (`ozone_column`, an oxygen air's ozone under
+its star, and its cross-sections from `data/ozone.tsv`, in every layer of
+the shortwave column since #851), `rayleigh`, `veils`,
+`methane::stratospheric_share`. The upper atmosphere (#852, [radiative transfer](../../docs/science/radiative-transfer.md),
 "The upper atmosphere's equilibrium"): `radiation::rce::solve_rce` turns a
 `Heating` into a `radiation::upper::UpperProfile`, the steps it took and the
 temperature it resolves at each level (or an `RceFailure`) from

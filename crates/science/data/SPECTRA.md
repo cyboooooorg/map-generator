@@ -207,8 +207,9 @@ reaches 91.2 nm, below the binning's first edge. The correction's ramp
 which the share is used: its weight is about 0.48 at 7 200 K and 0.16 at
 7 400 K, so the share of those hosts is taken on the uncorrected
 spectrum. The difference it leaves is not quantified (the raw spectra
-are not committed). This 7 200 to 7 500 K window overlaps the one of #1165 (the 7 200 K
-corona cut against 8 250 K in Fossati et al. 2018).
+are not committed). This 7 200 to 7 500 K window overlaps the one of
+issue #1165 (the 7 200 K corona cut against 8 250 K in Fossati et al.
+2018).
 
 Checks (`cargo run --release -p stellar-spectra` prints the first):
 
