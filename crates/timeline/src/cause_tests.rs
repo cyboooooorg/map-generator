@@ -159,6 +159,35 @@ fn freezing_an_id_past_the_end_of_the_trace_is_refused() {
     ));
 }
 
+/// A pair freezes both its halves into one graph, and a code is a node
+/// value of its own (a failed try's, #1101).
+#[test]
+fn a_pair_freezes_both_halves() {
+    let mut trace = Trace::new();
+    let flux = trace
+        .leaf(Code::of("draw.flux"), EarthFlux(1.0), Provenance::Drawn)
+        .unwrap();
+    trace
+        .leaf(Code::of("draw.unheld"), EarthFlux(2.0), Provenance::Drawn)
+        .unwrap();
+    let refused = trace
+        .record(
+            Code::of("draw.failed-try"),
+            Code::of("science.giant.out-of-table"),
+            &[flux.node()],
+        )
+        .unwrap();
+    let mut pair = (vec![flux], vec![refused]);
+    let graph = trace.freeze(&mut pair).unwrap();
+    assert_eq!(graph.nodes.len(), 2);
+    assert_eq!(pair.0[0].node().get(), 0);
+    assert_eq!(pair.1[0].node().get(), 1);
+    assert_eq!(
+        graph.nodes[1].value,
+        NodeValue::Code(Code::of("science.giant.out-of-table"))
+    );
+}
+
 #[test]
 fn a_frozen_graph_round_trips_through_json() {
     let (trace, mut state) = sample();

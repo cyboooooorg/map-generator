@@ -136,7 +136,7 @@ fn asked_archetypes_are_placed() {
 fn prints_the_draw_as_json() {
     let json: Value = serde_json::from_str(&run(&[]).unwrap()).unwrap();
     assert_eq!(json["schema"], REPORT_SCHEMA);
-    assert_eq!(REPORT_SCHEMA, 3);
+    assert_eq!(REPORT_SCHEMA, 4);
     assert_eq!(
         json["inputs"],
         serde_json::to_value(reference_one()).unwrap(),
@@ -149,10 +149,12 @@ fn prints_the_draw_as_json() {
         "family",
         "timelines",
         "planets",
+        "failed_tries",
         "causes",
     ] {
         assert!(json.get(key).is_some(), "missing {key}");
     }
+    assert!(json["failed_tries"].is_array());
     assert!(json.get("star").is_none(), "the star is timelines[0]");
     let planets = json["planets"].as_array().unwrap();
     assert!(!planets.is_empty());

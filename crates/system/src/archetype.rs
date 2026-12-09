@@ -638,7 +638,7 @@ static HOST_CLASSES: [(&str, usize); 2] = [("super-earth", 3), ("hot-neptune", 4
 ///
 /// `hot-jupiter` joined once the Balmer-continuum escape of hosts without
 /// a corona (#701, Wiki study 72) stripped 9 of its 100 asked planets
-/// (seeds 1-100, engine 56) round hosts of 9 500 to 23 000 K, at 5e4 to
+/// (seeds 1-100, engine 59) round hosts of 9 500 to 23 000 K, at 5e4 to
 /// 1e6 Earth fluxes, into steam worlds and runaway greenhouses (a choice
 /// of the user, 2026-12-09); García Muñoz & Schneider 2019 (§ 4) find such
 /// sub-Jupiters lost closer in than KELT-9 b.

@@ -185,8 +185,14 @@ use timeline::EngineVersion;
 /// core there, its radius scaled by Baraffe, Chabrier & Barman 2008's
 /// ratio between the two heavy fractions, instead of being refused; a
 /// heavy fraction above 0.9 stays refused (#1166, Wiki study 73).
-/// 56: an envelope round a host without a corona (above 7 200 K) loses
+/// 58: a drawn slot's classifier error spends the try only at the edge of
+/// the planet model's domain (`science.giant.out-of-table`,
+/// `science.envelope.out-of-table`, `system.interior.no-heavy-mass-range`,
+/// `system.interior.no-envelope`), recorded as a `system.draw.failed-try`
+/// node in `Drawn::failed_tries`; any other error fails the system, the
+/// slope probe's too (#1101).
+/// 59: an envelope round a host without a corona (above 7 200 K) loses
 /// the energy-limited escape of its Balmer-continuum light, 912 to
 /// 3646 Å, at the efficiency 4.4e-5 (#701, Wiki study 72); an asked
 /// `hot-jupiter` spends the tries that end another class.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(56);
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(59);

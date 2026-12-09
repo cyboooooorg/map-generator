@@ -503,7 +503,7 @@ fn plants_only_with_modern_life() {
 /// 2.151 to 2.132 R⊕, envelope 0.54 % to 0.50 %); reference 4 now keeps
 /// another try for its hot Jupiter (842 M⊕ at 0.047 AU instead of
 /// 1852 M⊕ at 0.053 AU); reference 5's ice giant moves in the fifth
-/// digit of its envelope. Re-pinned for system engine 56 (#701, Wiki
+/// digit of its envelope. Re-pinned for system engine 59 (#701, Wiki
 /// study 72: an envelope round a host without a corona loses the escape
 /// of its Balmer-continuum light): reference 1's hot Jupiter round a
 /// 13 800 K host keeps its mass to 1e-6 M⊕ but its spin moves from

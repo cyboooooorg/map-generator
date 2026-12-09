@@ -299,7 +299,7 @@ García Muñoz & Schneider 2019 (ApJL 884, L43, arXiv:1910.00267) show
 that this light, absorbed by hydrogen excited to `n = 2` in a hot
 thermosphere, drives the escape of ultra-hot Jupiters such as KELT-9 b;
 Giacalone et al. 2022 (ApJL 935, L10, arXiv:2208.06396, § 5) find it
-could strip HD 56414 b, a Neptune of an A star. Since engine 56 (#701,
+could strip HD 56414 b, a Neptune of an A star. Since engine 59 (#701,
 [study
 72](https://github.com/cyboooooorg/map-generator/wiki/72-near-ultraviolet-escape-around-hot-stars),
 decided by the user on 2026-12-09) the envelope loses, on top of the XUV

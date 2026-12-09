@@ -8,15 +8,20 @@ use crate::families::table::SLOT_TRIES;
 use crate::families::tests::placed as test_planet;
 use crate::families::{COMPACT_OUTER_EDGE, Counts, FamilyContext, Placed};
 use crate::inputs::{BodyRequest, INPUTS_SCHEMA, SystemRequest};
+use crate::planet::InteriorError;
 use crate::sources::{Light, light};
 use crate::spin;
 use crate::star::Star;
 use crate::{Classified, Classify, Trial, TrialOutcome};
 use rand_chacha::ChaCha8Rng;
 use rand_core::SeedableRng;
+use science::envelope::EnvelopeError;
+use science::giants::GiantError;
 use science::orbit::{self, Pair, TWO_PLANET_FLOOR};
+use science::structure::StructureError;
 use science::units::{Dex, EarthMass, EarthRadius, KilogramPerCubicMetre, SolarMass};
-use timeline::{Code, ContractError, Origin, PlanetClass, Provenance, Trace};
+use science::units::{Fraction, FractionOutOfRange};
+use timeline::{Code, ContractError, NodeValue, Origin, PlanetClass, Provenance, Trace, Traced};
 
 const FAMILIES: [Family; 5] = [
     Family::Compact,
@@ -142,17 +147,32 @@ pub(super) fn parts(seed: u64, host: f64, family: Family) -> (Star, Light, Famil
 /// Places `asked` and the family's slots on a copy of the star's trace.
 fn run(
     seed: u64,
-    (star, light, ctx, trace): &(Star, Light, FamilyContext, Trace),
+    parts: &(Star, Light, FamilyContext, Trace),
     asked: &BTreeMap<ArchetypeId, u32>,
     classify: &impl Classify,
 ) -> Result<Vec<Placed>, SystemError> {
+    run_traced(seed, parts, asked, classify).map(|(placed, ..)| placed)
+}
+
+/// The placed planets, the failed tries and the trace that holds them.
+type Run = (Vec<Placed>, Vec<Traced<Code>>, Trace);
+
+/// [`run`], keeping the failed tries and the trace that holds them.
+fn run_traced(
+    seed: u64,
+    (star, light, ctx, trace): &(Star, Light, FamilyContext, Trace),
+    asked: &BTreeMap<ArchetypeId, u32>,
+    classify: &impl Classify,
+) -> Result<Run, SystemError> {
     let system = System {
         star,
         light,
         ctx,
         seed: Seed::new(seed),
     };
-    place(&system, asked, &mut trace.clone(), classify)
+    let mut trace = trace.clone();
+    let (placed, failed) = place(&system, asked, &mut trace, classify)?;
+    Ok((placed, failed, trace))
 }
 
 fn axis(planet: &Placed) -> f64 {
@@ -598,21 +618,152 @@ fn a_classifier_error_on_an_asked_planet_propagates() {
     );
 }
 
+/// One error per domain-edge code (#1101): the planet model's tables
+/// or fits end there, and the draw spends the try.
+fn domain_edges() -> [SystemError; 4] {
+    [
+        SystemError::Planet(InteriorError::Giant(GiantError::OutOfTable {
+            mass: EarthMass(110.0),
+            core: EarthMass(85.0),
+        })),
+        SystemError::Planet(InteriorError::Envelope(EnvelopeError::OutOfTable {
+            mass: EarthMass(25.0),
+            envelope: Fraction::new(0.6).unwrap(),
+        })),
+        SystemError::Planet(InteriorError::NoHeavyMassRange(400.0)),
+        SystemError::Planet(InteriorError::NoEnvelope),
+    ]
+}
+
+/// Errors that are not at the model's domain edge: a contract
+/// violation, a massless structure, a fraction out of range.
+fn bugs() -> [SystemError; 3] {
+    [
+        SystemError::Contract(ContractError::NoSource),
+        SystemError::Planet(InteriorError::Structure(StructureError::NoMass)),
+        SystemError::Planet(InteriorError::NotAFraction(FractionOutOfRange(1.5))),
+    ]
+}
+
+/// The code an error displays first.
+fn code_of(error: &SystemError) -> String {
+    let shown = error.to_string();
+    shown.split(':').next().unwrap().to_owned()
+}
+
+/// The value a failed try reports and the codes and values of its
+/// causes.
+fn failed_try(trace: &Trace, node: &Traced<Code>) -> (String, Vec<(String, NodeValue)>) {
+    let recorded = trace.node(node.node()).unwrap();
+    assert_eq!(recorded.code.as_str(), "system.draw.failed-try");
+    assert_eq!(recorded.value, NodeValue::Code(node.value().clone()));
+    let Origin::Derived { from } = &recorded.origin else {
+        panic!("a failed try is derived from its trial");
+    };
+    let causes = from
+        .iter()
+        .map(|id| {
+            let cause = trace.node(*id).unwrap();
+            (cause.code.as_str().to_owned(), cause.value.clone())
+        })
+        .collect();
+    (node.value().as_str().to_owned(), causes)
+}
+
+/// The number a node value holds.
+fn number(value: &NodeValue) -> f64 {
+    match value {
+        NodeValue::Number { value, .. } => *value,
+        other => panic!("not a number: {other:?}"),
+    }
+}
+
+/// A drawn slot whose group read meets a domain edge spends the try and
+/// draws again: two slots spend their tries and stay empty, and each try
+/// is recorded with its code, mass, axis and eccentricity (#1101).
 #[test]
 fn a_drawn_slot_spends_its_tries_then_stays_empty() {
-    let calls = Cell::new(0u32);
-    let failing = |_: &Trial, _: &Trace| {
-        calls.set(calls.get() + 1);
-        Err(SystemError::Contract(ContractError::NoSource))
-    };
-    let mut parts = parts(6, 1.0, Family::HotJupiter);
-    parts.2.counts = Counts {
-        small: 0,
-        giants: 2,
-    };
-    let placed = run(6, &parts, &BTreeMap::new(), &failing).unwrap();
-    assert!(placed.is_empty());
-    assert_eq!(calls.get(), 2 * SLOT_TRIES);
+    for edge in domain_edges() {
+        let calls = Cell::new(0u32);
+        let failing = |_: &Trial, _: &Trace| {
+            calls.set(calls.get() + 1);
+            Err(edge.clone())
+        };
+        let mut parts = parts(6, 1.0, Family::HotJupiter);
+        parts.2.counts = Counts {
+            small: 0,
+            giants: 2,
+        };
+        let (placed, failed, trace) = run_traced(6, &parts, &BTreeMap::new(), &failing).unwrap();
+        assert!(placed.is_empty());
+        assert_eq!(calls.get(), 2 * SLOT_TRIES);
+        assert_eq!(failed.len() as u32, 2 * SLOT_TRIES, "{edge}");
+        let mut axes = Vec::new();
+        for node in &failed {
+            let (code, causes) = failed_try(&trace, node);
+            assert_eq!(code, code_of(&edge));
+            let codes: Vec<&str> = causes.iter().map(|(code, _)| code.as_str()).collect();
+            assert_eq!(
+                codes,
+                [
+                    "system.draw.mass",
+                    "system.draw.semi-major-axis",
+                    "system.draw.eccentricity"
+                ]
+            );
+            // The circular trial's eccentricity, imposed at 0.
+            assert_eq!(number(&causes[2].1), 0.0);
+            axes.push(number(&causes[1].1));
+        }
+        axes.sort_by(f64::total_cmp);
+        axes.dedup();
+        assert!(axes.len() > 1, "every try draws its own axis");
+    }
+}
+
+/// Any other error at a drawn slot's group read fails the system, at
+/// the first try (#1101).
+#[test]
+fn a_drawn_slot_returns_a_bug_at_its_group_read() {
+    for bug in bugs() {
+        let calls = Cell::new(0u32);
+        let failing = |_: &Trial, _: &Trace| {
+            calls.set(calls.get() + 1);
+            Err(bug.clone())
+        };
+        let mut parts = parts(6, 1.0, Family::HotJupiter);
+        parts.2.counts = Counts {
+            small: 0,
+            giants: 2,
+        };
+        assert_eq!(run(6, &parts, &BTreeMap::new(), &failing).unwrap_err(), bug);
+        assert_eq!(calls.get(), 1);
+    }
+}
+
+/// An asked slot returns a domain-edge error as it returns any other:
+/// it is never spent (#1101).
+#[test]
+fn an_asked_slot_returns_a_domain_edge() {
+    for edge in domain_edges() {
+        let failing = |trial: &Trial, trace: &Trace| match trial.archetype {
+            Some(_) => Err(edge.clone()),
+            None => model(trial, trace),
+        };
+        let inputs = asking(5, &[("earth-like", 1)]);
+        assert_eq!(
+            draw_with(&inputs, &mut Trace::new(), failing).unwrap_err(),
+            edge
+        );
+    }
+}
+
+/// The domain-edge list holds exactly the four codes of the decision
+/// (#1101), each displayed by the error it names.
+#[test]
+fn the_domain_edge_codes_are_the_decided_ones() {
+    let codes: Vec<String> = domain_edges().iter().map(code_of).collect();
+    assert_eq!(codes, super::place::DOMAIN_EDGE);
 }
 
 #[test]
@@ -867,23 +1018,63 @@ fn failure() -> SystemError {
     SystemError::BodyRequestNotDrawn
 }
 
-/// The stand-in, failing on every eccentric trial.
-fn failing_off_circle(trial: &Trial, trace: &Trace) -> Result<TrialOutcome, SystemError> {
-    if trial.orbit.eccentricity.value().get() > 0.0 {
-        Err(failure())
-    } else {
-        model(trial, trace)
+/// The stand-in, failing with `error` on every eccentric trial.
+fn failing_off_circle(
+    error: SystemError,
+) -> impl Fn(&Trial, &Trace) -> Result<TrialOutcome, SystemError> {
+    move |trial, trace| {
+        if trial.orbit.eccentricity.value().get() > 0.0 {
+            Err(error.clone())
+        } else {
+            model(trial, trace)
+        }
     }
 }
 
-/// A drawn slot whose eccentric read fails spends the try: drawn
-/// eccentricities are never exactly 0, so every drawn slot stays empty,
-/// and the draw still succeeds (#771's error gap).
+/// A drawn slot whose eccentric read meets a domain edge spends the try:
+/// drawn eccentricities are never exactly 0, so every drawn slot stays
+/// empty, the draw still succeeds, and each failed try cites its drawn
+/// eccentricity (#771's error gap, #1101).
 #[test]
 fn an_eccentric_failure_spends_the_try() {
+    let edge = SystemError::Planet(InteriorError::NoEnvelope);
+    let mut recorded = 0;
     for seed in 0..5 {
-        let drawn = draw_with(&system_inputs(seed), &mut Trace::new(), failing_off_circle).unwrap();
+        let mut trace = Trace::new();
+        let drawn = draw_with(
+            &system_inputs(seed),
+            &mut trace,
+            failing_off_circle(edge.clone()),
+        )
+        .unwrap();
         assert!(drawn.placements.is_empty(), "seed {seed}");
+        for node in &drawn.failed_tries {
+            let (code, causes) = failed_try(&trace, node);
+            assert_eq!(code, "system.interior.no-envelope");
+            assert_eq!(causes[2].0, "system.draw.eccentricity");
+            assert!(number(&causes[2].1) > 0.0, "seed {seed}");
+        }
+        recorded += drawn.failed_tries.len();
+    }
+    assert!(recorded > 0, "no eccentric try failed");
+}
+
+/// Any other error at a drawn slot's eccentric read fails the system
+/// (#1101).
+#[test]
+fn an_eccentric_bug_fails_a_drawn_slot() {
+    for seed in 0..5 {
+        let (_, placed) = draw_system(&system_inputs(seed), &mut Trace::new(), model).unwrap();
+        if placed.is_empty() {
+            continue;
+        }
+        let error = draw_with(
+            &system_inputs(seed),
+            &mut Trace::new(),
+            failing_off_circle(failure()),
+        )
+        .unwrap_err();
+        assert_eq!(error, failure(), "seed {seed}");
     }
 }
 
@@ -891,13 +1082,91 @@ fn an_eccentric_failure_spends_the_try() {
 /// classifier error.
 #[test]
 fn an_asked_slot_returns_an_eccentric_failure() {
-    let error = draw_with(
-        &asking(5, &[("earth-like", 1)]),
-        &mut Trace::new(),
-        failing_off_circle,
-    )
-    .unwrap_err();
-    assert_eq!(error, failure());
+    for error in [failure(), SystemError::Planet(InteriorError::NoEnvelope)] {
+        let returned = draw_with(
+            &asking(5, &[("earth-like", 1)]),
+            &mut Trace::new(),
+            failing_off_circle(error.clone()),
+        )
+        .unwrap_err();
+        assert_eq!(returned, error);
+    }
+}
+
+/// The stand-in's group, and a full read that fails with `error`: the
+/// first full read of a compact system is its slope probe's, on a
+/// circular trial, whose eccentricity it keeps in `eccentricities`.
+struct FailingProbe<'a> {
+    error: SystemError,
+    eccentricities: &'a RefCell<Vec<f64>>,
+}
+
+impl Classify for FailingProbe<'_> {
+    fn group(&self, trial: &Trial, trace: &Trace) -> Result<TrialOutcome, SystemError> {
+        model(trial, trace)
+    }
+
+    fn classify(&self, trial: &Trial, _: &Trace) -> Result<Classified, SystemError> {
+        self.eccentricities
+            .borrow_mut()
+            .push(trial.orbit.eccentricity.value().get());
+        Err(self.error.clone())
+    }
+}
+
+/// A compact system whose slope probe can run: a probe mass and slots.
+fn compact_parts() -> (u64, (Star, Light, FamilyContext, Trace)) {
+    (0..50)
+        .map(|seed| (seed, parts(seed, 1.0, Family::Compact)))
+        .find(|(_, parts)| {
+            let ctx = &parts.2;
+            probe_mass(ctx.system_mass).is_some() && ctx.counts.small + ctx.counts.giants > 0
+        })
+        .expect("a compact system with slots among 50 seeds")
+}
+
+/// The slope probe follows the slots' rule (#1101): a bug fails the
+/// system at the probe's first, circular read.
+#[test]
+fn a_bug_fails_the_slope_probe() {
+    let (seed, parts) = compact_parts();
+    let eccentricities = RefCell::new(Vec::new());
+    let probe = FailingProbe {
+        error: failure(),
+        eccentricities: &eccentricities,
+    };
+    assert_eq!(
+        run(seed, &parts, &BTreeMap::new(), &probe).unwrap_err(),
+        failure()
+    );
+    assert_eq!(*eccentricities.borrow(), [0.0]);
+}
+
+/// A domain edge at the slope probe leaves the compact masses unscattered
+/// and records the probe's two trials as failed tries, at the system
+/// mass and at the probe mass, before the slots' own (#1101).
+#[test]
+fn a_domain_edge_at_the_slope_probe_is_recorded() {
+    let (seed, parts) = compact_parts();
+    let eccentricities = RefCell::new(Vec::new());
+    let probe = FailingProbe {
+        error: SystemError::Planet(InteriorError::NoEnvelope),
+        eccentricities: &eccentricities,
+    };
+    let (placed, failed, trace) = run_traced(seed, &parts, &BTreeMap::new(), &probe).unwrap();
+    assert!(placed.is_empty());
+    assert!(failed.len() > 2);
+    let mass = parts.2.system_mass.0;
+    let masses: Vec<f64> = failed[..2]
+        .iter()
+        .map(|node| {
+            let (code, causes) = failed_try(&trace, node);
+            assert_eq!(code, "system.interior.no-envelope");
+            assert_eq!(number(&causes[2].1), 0.0);
+            number(&causes[0].1)
+        })
+        .collect();
+    assert_eq!(masses, [mass, probe_mass(EarthMass(mass)).unwrap().0]);
 }
 
 /// The stand-in's group, then a full read that turns every rocky planet

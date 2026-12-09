@@ -203,10 +203,15 @@ flowchart TD
    a_{snow}/2.7\ \mathrm{au}$ is rejected too. A slot has 20 tries; a
    drawn slot that spends them stays empty, an asked archetype is refused
    with `NoRoom`. A try that passes classifies its eccentric trial with
-   the whole planet model (#771): a failure there spends the try (an
-   asked slot returns it), a class outside the group the eccentricity
-   came from spends it, as does, for an asked `hot-neptune`, any class
-   but a hot Neptune (below), and the checks run again on that outcome. A
+   the whole planet model (#771): a class outside the group the
+   eccentricity came from spends the try, as does, for an asked
+   `hot-neptune`, any class but a hot Neptune (below), and the checks run
+   again on that outcome. A classifier error of a drawn slot, at either
+   read, spends the try when the planet model reached the edge of its
+   domain (a giant or an envelope past its tables, a giant without a
+   heavy mass or without room for an envelope), and the try is recorded
+   with its code, mass, axis and eccentricity; any other error fails the
+   system, as every error of an asked archetype does (#1101). A
    compact try whose period lies past 1071 d ends the chain at once: its
    slot and every later slot stay empty, with no retry.
 4. **Re-check.** Once every orbit is placed, $T_1$ is known and the
@@ -317,7 +322,9 @@ planet model classified the eccentric trial the draw keeps (#771), and
 the mass, the axis and the flux of that trial for a classifier that
 keeps no chain; and the spin's rate as a fraction of
 break-up (`system.draw.break-up-fraction`) is the leaf its period comes
-from, with the mass.
+from, with the mass. A try spent at the edge of the planet model's
+domain (`system.draw.failed-try`, #1101) is valued by the error's code
+and cites the trial's mass, axis and eccentricity.
 
 ### Choices of the app
 
