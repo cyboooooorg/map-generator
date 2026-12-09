@@ -305,7 +305,7 @@ const ESCAPED_GIANT: (f64, f64) = (18.33, 8.59);
 /// Source: issue #1045, seed 7's asked hot Neptune as drawn (traced on
 /// main 2face021),
 /// 22.03 M⊕ with 6.22 M⊕ of heavy elements.
-const PUFFY_GIANT: (f64, f64) = (22.03, 6.22);
+pub(super) const PUFFY_GIANT: (f64, f64) = (22.03, 6.22);
 
 /// Definition: an orbit of 0.026 au, `1 / 0.026²` ≈ 1 480 times Earth's
 /// flux, near the 1 472 F⊕ seed 7's hot Neptune receives (issue #1045).
@@ -313,7 +313,7 @@ const HOT_NEPTUNE_AU: f64 = 0.026;
 
 /// Definition: an orbit of 0.07 au, about 200 times Earth's flux, inside
 /// the orbits of Thorngren et al. 2023 (0.03 to 0.1 au).
-const RUNAWAY_AU: f64 = 0.07;
+pub(super) const RUNAWAY_AU: f64 = 0.07;
 
 /// Definition: an orbit of 0.2 au, 25 times Earth's flux, beyond the
 /// orbits of Thorngren et al. 2023 (`science::escape::RUNAWAY_MIN_FLUX`).
@@ -322,10 +322,15 @@ const BEYOND_RUNAWAY_AU: f64 = 0.2;
 /// Definition: a young age, 0.5 Gyr, at which [`PUFFY_GIANT`] is read in
 /// the Fortney et al. 2007 tables well under 0.1 g/cm³ (about 0.07), while
 /// the escape alone leaves it most of its envelope.
-const YOUNG_GYR: f64 = 0.5;
+pub(super) const YOUNG_GYR: f64 = 0.5;
 
 /// A giant of `(mass, heavy)` M⊕ at `au`, aged `age` Gyr.
-fn giant_at(trace: &mut Trace, (mass, heavy): (f64, f64), au: f64, age: f64) -> (Trial, Drawn) {
+pub(super) fn giant_at(
+    trace: &mut Trace,
+    (mass, heavy): (f64, f64),
+    au: f64,
+    age: f64,
+) -> (Trial, Drawn) {
     let mut t = trial(trace, 1, mass, au, 0.0);
     t.age = leaf(trace, "test.age", Gyr(age));
     let drawn = Drawn::fixed(

@@ -4,6 +4,7 @@ use super::MINI_NEPTUNE_MAX_MASS;
 use super::bare::{Bare, bare, bare_with};
 use super::codes;
 use super::draws::Drawn;
+use super::escape_tests::{PUFFY_GIANT, RUNAWAY_AU, YOUNG_GYR, giant_at};
 use super::tests::{
     EARTH, MARS, ReferenceBody, WET_VENUS, ancestry, derived_from, reference_trial, trial,
     with_fluence,
@@ -219,6 +220,18 @@ fn the_shoreline_lightens_a_runaway_planet_again() {
         ((dry + s.water.inventory.value().0) / mass - 1.0).abs() < 1e-12,
         "{mass}"
     );
+}
+
+// Study 69 § 3: a giant the runaway strips to its core
+// (`escape_tests::a_puffy_close_giant_runs_away_to_its_core`) is a
+// remnant core.
+#[test]
+fn a_giant_run_away_to_its_core_is_a_remnant_core() {
+    let mut trace = Trace::new();
+    let (t, d) = giant_at(&mut trace, PUFFY_GIANT, RUNAWAY_AU, YOUNG_GYR);
+    let b = bare_with(&t, &d, &mut trace).unwrap();
+    assert_eq!(b.drawn.envelope_fraction.value().get(), 0.0);
+    assert!(*b.remnant_core.value());
 }
 
 // The escape drops an envelope under its floor even without XUV light
