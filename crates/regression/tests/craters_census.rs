@@ -268,10 +268,11 @@ fn young_craters_are_as_deep_as_pikes() {
     assert!(failures.is_empty(), "{failures:#?}");
 }
 
-/// Source: the Moon's span, 10.78 km above its reference sphere to
-/// 9.12 km below, 19.9 km (LOLA, Smith et al. 2010, *GRL* 37, L18204),
-/// on a 1/16° grid: the most a `mercury-like` world may span.
-const MOON_SPAN_KM: f64 = 19.9;
+/// Source: the whole Moon's span on cells of 15.2 km (means of 8 × 8
+/// pixels of LOLA's `LDEM_16`, PDS), +9.69 to −8.27 km (Wiki study 70;
+/// 19.9 km on LOLA's 1/16° grid, Smith et al. 2010, *GRL* 37, L18204):
+/// the most a `mercury-like` world may span.
+const MOON_SPAN_KM: f64 = 17.96;
 
 /// Source: the Moon's span on cells of 15.2 km (means of 8 × 8 pixels of
 /// LOLA's `LDEM_16`, PDS), outside South Pole–Aitken (every pixel within
@@ -282,10 +283,13 @@ const MOON_SPAN_KM: f64 = 19.9;
 /// the whole Moon spans 17.96 km on the same cells.
 const MOON_SPAN_WITHOUT_SPA_KM: f64 = 15.27;
 
-/// Source: Mercury's span, 9.85 km (MLA, Zuber et al. 2012, *Science*
-/// 336, 217, its northern hemisphere; 9.86 km globally in Becker et al.
-/// 2016, LPSC 47, abstract 2959).
-const MERCURY_SPAN_KM: f64 = 9.85;
+/// Source: Mercury's span on cells of 15.3 km (means of 23 × 23 pixels
+/// of the USGS MESSENGER global DEM, 665 m, Becker et al. 2016, LPSC 47,
+/// abstract 2959), +4.11 to −5.34 km (Wiki study 71; 9.88 km on the
+/// DEM's own grid, 9.85 km over the northern hemisphere for MLA, Zuber
+/// et al. 2012, *Science* 336, 217): the least a `mercury-like` world
+/// may span.
+const MERCURY_SPAN_KM: f64 = 9.45;
 
 /// Definition: how far the Moon analogue's median span may stray from
 /// [`MOON_SPAN_WITHOUT_SPA_KM`], as a share: the seeds scatter it.
