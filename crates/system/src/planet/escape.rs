@@ -86,7 +86,10 @@ pub(crate) fn roche(trial: &Trial, radius: Metre, mass: Kilogram) -> (Fraction, 
 ///   under at least [`RUNAWAY_MIN_FLUX`](science::escape::RUNAWAY_MIN_FLUX)
 ///   runs away ([`runs_away`], Thorngren et al. 2023): it is stripped to
 ///   its heavy mass `Mz`, fraction 0, `planet.envelope.runaway` among the
-///   causes of both.
+///   causes of both. The runaway is tested only when the loss is
+///   positive, XUV or Balmer: a puffy giant around a host without a
+///   corona (an A star, say) reaches it through its Balmer light, which
+///   it did not before.
 ///
 /// The floor applies whatever the loss, as in legacy
 /// (`envelope_after_escape`): a drawn envelope under [`MIN_ENVELOPE`] is

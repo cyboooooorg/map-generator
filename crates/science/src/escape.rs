@@ -98,16 +98,23 @@ pub const EFFICIENCY: f64 = 0.1;
 /// 8 500 K, 14.39 L☉; planet 3.71 R⊕, 8 M⊕, a = 0.229 AU) with "a
 /// core-to-envelope mass fraction of∼10%" "could lose an over a third of
 /// its atmospheric mass over 1 Gyr": at least 0.8/3 M⊕ per Gyr,
-/// 5.05e10 g/s, which with the Balmer share 0.220 at 8 500 K
-/// (`balmer-share.tsv`, PHOENIX log g 4.0, [Fe/H] 0) and `K` = 0.936
-/// (`ξ` = 23.5) gives `η` ≥ 4.4e-5: a lower bound. Their Fig. 4 reads ten
+/// 5.05e10 g/s, which with the table's own Balmer share at 8 500 K,
+/// 0.2192 (`balmer-share.tsv`, PHOENIX log g 4.0, [Fe/H] 0, interpolated
+/// between 8 400 and 8 600 K) and `K` = 0.936 (`ξ` = 23.5) gives
+/// `η` ≥ 4.43e-5 (4.42e-5 with the 0.220 first read): a lower bound, of
+/// which 4.4e-5 is the rounding to two digits, the user's decision. At
+/// 8 600 K, the `T_eff` of the PHOENIX spectrum Giacalone et al. actually
+/// ran, the share is 0.227 and the bound 4.3e-5. Their Fig. 4 reads ten
 /// times as much (2.7 M⊕/Gyr), a discrepancy the paper leaves unresolved.
 /// Checked on KELT-9 b (Wyttenbach et al. 2020, arXiv:2004.13733,
-/// Table 1: 2.44 M_J, 1.783 R_J, 0.0346 AU; Balmer flux 2.9e7 erg s⁻¹
-/// cm⁻² at 1 AU, García Muñoz & Schneider 2019, § 1; `K` = 0.445 from the
-/// Roche filling 0.39 of Zhang et al. 2026, arXiv:2606.23899): 5e13 g/s,
-/// 35 % of its mass per Gyr, within the measured 10^12.8±0.3 (LTE) to
-/// 10^14.3 (NLTE) g/s of Wyttenbach et al. 2020.
+/// Table 1: 2.44 M_J, 1.783 R_J, 0.0346 AU; `K` = 0.445 from the Roche
+/// filling 0.39 of Zhang et al. 2026, arXiv:2606.23899) with García Muñoz
+/// & Schneider 2019's own Balmer flux, 2.9e7 erg s⁻¹ cm⁻² at 1 AU (§ 1,
+/// computed for 10 200 K): 5e13 g/s, 35 % of its mass per Gyr, within the
+/// measured 10^12.8±0.3 (LTE) to 10^14.3 (NLTE) g/s of Wyttenbach et al.
+/// 2020. The model's own table at 9 600 K gives about 0.6 to 0.66 of that
+/// flux, 10^13.5 g/s, still in the span. A check of the order of
+/// magnitude only.
 pub const BALMER_EFFICIENCY: f64 = 4.4e-5;
 
 /// Calibration: share of a planet's mass under which its hydrogen-helium
@@ -221,7 +228,7 @@ pub const UNMAGNETISED_ESCAPE: f64 = 2.0;
 /// `roche`, of Erkaev et al. 2007, eq. 13; [`roche_factor`]), with `η`
 /// [`EFFICIENCY`]. It is not capped by what the body holds; the caller
 /// caps it. A body filling its Roche lobe (`K = 0`) is unbound: under any
-/// XUV light its loss is infinite, the whole reservoir once capped; under
+/// XUV or Balmer light its loss is infinite, the whole reservoir once capped; under
 /// none it loses nothing (the overflow without XUV light is not
 /// modelled). Takes finite inputs and a positive mass.
 pub fn energy_limited_loss(
