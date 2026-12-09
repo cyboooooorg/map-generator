@@ -269,14 +269,18 @@ fn young_craters_are_as_deep_as_pikes() {
 }
 
 /// Source: the Moon's span, 10.78 km above its reference sphere to
-/// 9.12 km below, 19.9 km (LOLA, Smith et al. 2010, *GRL* 37, L18204).
-/// The lowest point lies inside South Pole–Aitken, the Moon's largest
-/// and oldest basin, 2400 km (Neumann et al. 2015, *Sci. Adv.* 1,
-/// e1500852), which the analogue cannot draw (its craters stop under
-/// 2048 km): it reaches most of the span through nested craters, the
-/// complex ones deeper than the Moon's (a planet's 24.8 km transition),
-/// Wiki study 66, #1146, #1147.
+/// 9.12 km below, 19.9 km (LOLA, Smith et al. 2010, *GRL* 37, L18204),
+/// on a 1/16° grid: the most a `mercury-like` world may span.
 const MOON_SPAN_KM: f64 = 19.9;
+
+/// Source: the Moon's span on cells of 15.2 km (means of 8 × 8 pixels of
+/// LOLA's `LDEM_16`, PDS), outside South Pole–Aitken (every pixel within
+/// 1200 km of 53°S 191°E, Garrick-Bethell & Zuber 2009, *Icarus* 204,
+/// 399), +9.69 to −5.58 km (Wiki study 70). The census draws 15 km
+/// cells, and the analogue cannot draw South Pole–Aitken, which holds
+/// the Moon's lowest point (its craters stop under 2048 km, study 67);
+/// the whole Moon spans 17.96 km on the same cells.
+const MOON_SPAN_WITHOUT_SPA_KM: f64 = 15.27;
 
 /// Source: Mercury's span, 9.85 km (MLA, Zuber et al. 2012, *Science*
 /// 336, 217, its northern hemisphere; 9.86 km globally in Becker et al.
@@ -284,7 +288,7 @@ const MOON_SPAN_KM: f64 = 19.9;
 const MERCURY_SPAN_KM: f64 = 9.85;
 
 /// Definition: how far the Moon analogue's median span may stray from
-/// the Moon's, as a share: the cap is fitted on it, the seeds scatter it.
+/// [`MOON_SPAN_WITHOUT_SPA_KM`], as a share: the seeds scatter it.
 const MOON_TOLERANCE: f64 = 0.15;
 
 /// Source: the Moon's mean radius, 1737.4 km (NASA Moon fact sheet).
@@ -313,9 +317,11 @@ const MERCURY_LIKE_MASS: std::ops::RangeInclusive<f64> = 0.05..=0.06;
 /// from 14 to 21 km over the seeds, and a world's seed follows its
 /// planet's place in the system: on 8 seeds, one planet kept further in
 /// (#1103) moved the median by 1.4 km and out of the window. 32 seeds
-/// keep one world from deciding the median (#1117); they put it 13 %
-/// under the Moon, 1.7 points inside the window, and 16 seeds just
-/// outside (−16.5 %): that bias is #1127, explained in Wiki study 66.
+/// keep one world from deciding the median (#1117). Against LOLA's
+/// 19.9 km they put it 13 % under the Moon (#1127, Wiki study 66), then
+/// 30 % once the rock strength gave it the Moon's transition (#1147,
+/// study 68): that gap was South Pole–Aitken and the grid, now measured
+/// (study 70).
 const SPAN_SEEDS: std::ops::RangeInclusive<u64> = 1..=32;
 
 /// The span of `w`'s relief with its craters, km.
@@ -378,7 +384,7 @@ fn impact_shaped_worlds_span_between_mercury_and_the_moon() {
         "mercury-like {mercury:.2} km"
     );
     assert!(
-        (moon / MOON_SPAN_KM - 1.0).abs() <= MOON_TOLERANCE,
+        (moon / MOON_SPAN_WITHOUT_SPA_KM - 1.0).abs() <= MOON_TOLERANCE,
         "moon analogue {moon:.2} km"
     );
 }
