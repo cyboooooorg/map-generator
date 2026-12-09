@@ -397,9 +397,9 @@ fn a_puffy_giant_beyond_the_papers_orbits_keeps_its_envelope() {
 /// fluence: small enough that a mini-Neptune keeps its envelope.
 const BALMER_FLUENCE: f64 = science::xuv::EARTH_XUV_FLUENCE.0;
 
-// Round a host without a corona the envelope loses the Balmer loss
-// (#701): with no XUV light, the loss is `balmer_loss` and cites the
-// Balmer fluence.
+/// Round a host without a corona the envelope loses the Balmer loss
+/// (#701): with no XUV light, the loss is `balmer_loss` and cites the
+/// Balmer fluence.
 #[test]
 fn the_balmer_light_alone_takes_its_loss() {
     let mut trace = Trace::new();

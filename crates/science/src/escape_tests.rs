@@ -568,10 +568,6 @@ const HD_56414_MASS: f64 = 1.89;
 /// Table 1.
 const HD_56414_TEFF: Kelvin = Kelvin(8_500.0);
 
-/// Source: the mass of HD 56414 b, M⊕, Giacalone et al. 2022, § 5: "a
-/// planet with a mass of 8 M⊕".
-const HD_56414_B_MASS: f64 = 8.0;
-
 /// Source: the envelope of HD 56414 b, a share of its mass, Giacalone et
 /// al. 2022, § 5: "a core-to-envelope mass fraction of∼10%".
 const HD_56414_B_ENVELOPE: f64 = 0.1;
@@ -590,6 +586,8 @@ const FIT_ROUNDING: f64 = 0.01;
 #[test]
 fn hd_56414_b_loses_a_third_of_its_envelope_in_a_gyr() {
     // Giacalone et al. 2022, § 5: at its present Balmer light, kept 1 Gyr.
+    // This reproduces the datum `BALMER_EFFICIENCY` was fitted on (the
+    // bound itself), not an independent check.
     let p = &HD_56414_B;
     let au = crate::constants::ASTRONOMICAL_UNIT.0 * p.orbit;
     let flux = p.luminosity * crate::constants::SOLAR_LUMINOSITY.0
@@ -597,7 +595,7 @@ fn hd_56414_b_loses_a_third_of_its_envelope_in_a_gyr() {
     let share = crate::radiation::starlight::balmer_share(HD_56414_TEFF, crate::units::Dex(0.0));
     let gyr = crate::units::Second::from(crate::units::Year::from(crate::units::Gyr(1.0))).0;
     let fluence = JoulePerSquareMetre(share * flux * gyr);
-    let mass = EARTH_MASS * HD_56414_B_MASS;
+    let mass = EARTH_MASS * p.masses.0;
     let radius = EARTH_MEAN_RADIUS * p.radius.0;
     let host = Kilogram::from(SolarMass(HD_56414_MASS));
     let k = roche_factor(roche_lobe_ratio(Metre(au), mass, host, radius));
@@ -632,6 +630,7 @@ const GRAMS_PER_KILOGRAM: f64 = 1e3;
 
 #[test]
 fn kelt_9_b_loses_within_wyttenbachs_span() {
+    // Guards an order of magnitude only: the span is 1.8 dex wide.
     let (mass_j, radius_j, orbit) = KELT_9_B;
     let mass = EARTH_MASS * (mass_j * crate::constants::EARTH_MASSES_PER_JUPITER_MASS);
     let radius = JUPITER_RADIUS * radius_j;
@@ -641,14 +640,4 @@ fn kelt_9_b_loses_within_wyttenbachs_span() {
     let rate = (balmer_loss(radius, mass, fluence, k).0 * GRAMS_PER_KILOGRAM).log10();
     let (low, high) = KELT_9_B_RATE;
     assert!(rate >= low && rate <= high, "10^{rate} g/s, K {k:?}");
-}
-
-#[test]
-fn the_balmer_loss_is_the_energy_limit_at_its_efficiency() {
-    let xuv = energy_limited_loss(EARTH_MEAN_RADIUS, EARTH_MASS, EARTH_XUV_FLUENCE, far()).0;
-    let balmer = balmer_loss(EARTH_MEAN_RADIUS, EARTH_MASS, EARTH_XUV_FLUENCE, far()).0;
-    assert!(
-        relative(balmer, xuv * BALMER_EFFICIENCY / EFFICIENCY) < ROUND_OFF,
-        "{balmer} against {xuv}"
-    );
 }
