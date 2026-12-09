@@ -1,15 +1,17 @@
 //! Tier 1: the planet chained from its draw to its bare air.
 
+use super::MINI_NEPTUNE_MAX_MASS;
 use super::bare::{Bare, bare, bare_with};
 use super::codes;
 use super::draws::Drawn;
+use super::escape_tests::{PUFFY_GIANT, RUNAWAY_AU, YOUNG_GYR, giant_at};
 use super::tests::{
     EARTH, MARS, ReferenceBody, WET_VENUS, ancestry, derived_from, reference_trial, trial,
     with_fluence,
 };
 use crate::Trial;
 use science::escape::MIN_ENVELOPE;
-use science::units::Kilogram;
+use science::units::{EarthMass, Kilogram};
 use timeline::{Code, Seed, Trace};
 
 /// The bare planet of a trial of `mass` Earth masses at `au`, drawn from
@@ -62,6 +64,52 @@ fn an_enveloped_planet_has_no_surface() {
     let b = bare_with(&t, &d, &mut trace).unwrap();
     assert!(b.drawn.envelope_fraction.value().get() >= MIN_ENVELOPE);
     assert!(b.surface.is_none());
+    // An ice giant that keeps its envelope is no remnant core.
+    assert!(!*b.remnant_core.value());
+}
+
+/// Source: legacy's thick envelope, 10 M_E with 20 % of its mass in
+/// hydrogen and helium (`legacy-final:crates/mapgen/src/planet/escape.rs`
+/// l.116, the cases of its `the_loss_never_exceeds_the_envelope`): an ice
+/// giant, at `MINI_NEPTUNE_MAX_MASS`.
+const THICK_ENVELOPE: (f64, f64) = (10.0, 0.2);
+
+/// Definition: the close orbit of the legacy escape tests, 0.05 au, 400
+/// times Earth's flux round the trial's Sun-like source.
+const CLOSE_AU: f64 = 0.05;
+
+// Study 69 § 3: an ice giant the boil-off cuts under the ice giants' mass
+// and the escape then strips is a remnant core: the line is read on the
+// drawn mass, as the class reads it.
+#[test]
+fn a_boiled_and_stripped_ice_giant_is_a_remnant_core() {
+    let mut trace = Trace::new();
+    let (mass, envelope) = THICK_ENVELOPE;
+    assert!(mass >= MINI_NEPTUNE_MAX_MASS);
+    let t = trial(&mut trace, 1, mass, CLOSE_AU, 0.0);
+    let d = Drawn::fixed(
+        &t,
+        &mut trace,
+        EARTH.core_mass_fraction,
+        EARTH.water_fraction,
+        0.0,
+        Some(false),
+        envelope,
+        None,
+        None,
+    );
+    let b = bare_with(&t, &d, &mut trace).unwrap();
+    let boiled = b.envelope_boiled.expect("the boil-off cut the envelope");
+    let after_boil_off = mass - EarthMass::from(*boiled.value()).0;
+    assert!(after_boil_off < MINI_NEPTUNE_MAX_MASS, "{after_boil_off}");
+    assert_eq!(b.drawn.envelope_fraction.value().get(), 0.0);
+    let tag = b.remnant_core;
+    assert!(*tag.value());
+    assert_eq!(
+        trace.node(tag.node()).unwrap().code,
+        Code::of(codes::REMNANT_CORE)
+    );
+    assert!(derived_from(&trace, tag.node()).contains(&t.mass.node()));
 }
 
 #[test]
@@ -174,6 +222,18 @@ fn the_shoreline_lightens_a_runaway_planet_again() {
     );
 }
 
+// Study 69 § 3: a giant the runaway strips to its core
+// (`escape_tests::a_puffy_close_giant_runs_away_to_its_core`) is a
+// remnant core.
+#[test]
+fn a_giant_run_away_to_its_core_is_a_remnant_core() {
+    let mut trace = Trace::new();
+    let (t, d) = giant_at(&mut trace, PUFFY_GIANT, RUNAWAY_AU, YOUNG_GYR);
+    let b = bare_with(&t, &d, &mut trace).unwrap();
+    assert_eq!(b.drawn.envelope_fraction.value().get(), 0.0);
+    assert!(*b.remnant_core.value());
+}
+
 // The escape drops an envelope under its floor even without XUV light
 // (`escape_tests::a_wisp_of_envelope_is_dropped_without_xuv`): the chain
 // then goes on to the surface.
@@ -197,4 +257,6 @@ fn a_wisp_of_envelope_leaves_a_surface() {
     );
     let b = bare_with(&dark, &d, &mut trace).unwrap();
     assert!(b.surface.is_some());
+    // Stripped under the ice giants' mass: no remnant core.
+    assert!(!*b.remnant_core.value());
 }

@@ -705,6 +705,10 @@ pub struct PlanetState {
     pub heat: Heat,
     pub interior: InteriorProfile,
     pub envelope_fraction: Traced<Fraction>,
+    /// Whether the planet is a remnant core: formed a giant or an ice
+    /// giant, it lost its whole envelope (`planet.remnant-core`). A history
+    /// beside the class, which reads what the planet is now.
+    pub remnant_core: Traced<bool>,
     /// None for a giant.
     pub surface: Option<Surface>,
     /// One outcome per archetype target, empty without an archetype, so
@@ -723,6 +727,7 @@ traced_fields!(PlanetState {
     heat,
     interior,
     envelope_fraction,
+    remnant_core,
     surface,
     targets
 });

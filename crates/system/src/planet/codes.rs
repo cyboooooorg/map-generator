@@ -105,6 +105,15 @@ pub(crate) const ENVELOPE_KEPT_FRACTION: &str = "planet.envelope.kept-fraction";
 /// the loss puffier than 0.1 g/cm³, under at least 100 F⊕. Recorded only
 /// when it does.
 pub(crate) const ENVELOPE_RUNAWAY: &str = "planet.envelope.runaway";
+/// Definition (study 69 § 3, after Hébrard et al. 2004 and Lecavelier des
+/// Etangs 2007): whether the planet is a remnant core, a body formed with
+/// a giant's or an ice giant's envelope (a `Giant`, or a `MiniNeptune` of
+/// at least `MINI_NEPTUNE_MAX_MASS` on the drawn mass, as the class splits
+/// them) that the boil-off and the escape (its loss, its floor or the
+/// runaway) left without one, from the drawn mass and the envelope
+/// fraction kept after the escape. A history, not a class: the class
+/// reads what the planet is now. Recorded for every planet.
+pub(crate) const REMNANT_CORE: &str = "planet.remnant-core";
 /// Mass of the planet once the escape has taken its share: `M - lost`, or
 /// `M - f M` for a planet stripped of its whole envelope (under the floor,
 /// or a giant that runs away).
