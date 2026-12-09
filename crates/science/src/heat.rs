@@ -123,7 +123,9 @@ pub const POTASSIUM_MOLAR_MASS: f64 = 39.0983e-3;
 /// kilogram of Earth's silicate part, W/kg, and its half-life: the
 /// abundance of the element times the heat per kilogram of element (times
 /// the U-238/U-235 split). Over [`EARTH_SILICATE_MASS`] it sums to about
-/// 20 TW ([`earth_radiogenic_power`]).
+/// 20 TW ([`earth_radiogenic_power`]). The first three, uranium and
+/// thorium, scale with a body's radiogenic abundance; potassium-40, the
+/// last, stays at Earth's (study 76, issue #1092).
 const ISOTOPES: [(f64, Gyr); 4] = [
     (
         URANIUM_ABUNDANCE * HEAT_PER_KG_U * U238_SHARE_OF_U,
@@ -146,17 +148,16 @@ pub fn earth_radiogenic_power() -> Watt {
 
 /// K-40 a body's silicate part has lost to decay since it formed, mol:
 /// the potassium of the heat (`POTASSIUM_ABUNDANCE` of Earth's silicate
-/// part, times the `abundance` at formation, Earth = 1, as [`radiogenic`]
+/// part, whatever the body's radiogenic abundance, as [`radiogenic`]
 /// takes it) times [`K40_ATOM_SHARE`] over [`POTASSIUM_MOLAR_MASS`], over
 /// the `silicate` mass, carried to formation by its decay and decayed
-/// over `age`: `c_K x40 / m_K M a e^(lambda t_earth) (1 - e^(-lambda t))`,
+/// over `age`: `c_K x40 / m_K M e^(lambda t_earth) (1 - e^(-lambda t))`,
 /// `lambda = ln 2 / HALF_LIFE_K40`. The heat's convention: a body forms
 /// with the K-40 Earth had at its formation. None at a negative age.
-pub fn potassium_40_decayed(silicate: Kilogram, abundance: f64, age: Gyr) -> Mole {
+pub fn potassium_40_decayed(silicate: Kilogram, age: Gyr) -> Mole {
     let lambda = LN_2 / HALF_LIFE_K40.0;
     let at_formation = POTASSIUM_ABUNDANCE * K40_ATOM_SHARE / POTASSIUM_MOLAR_MASS
         * silicate.0
-        * abundance
         * (lambda * EARTH_AGE.0).exp();
     Mole(at_formation * -(-lambda * age.0.max(0.0)).exp_m1())
 }
@@ -181,16 +182,28 @@ pub const SECULAR_COOLING_TIME: Gyr = Gyr(10.0);
 const COOLING_MASS_EXPONENT: f64 = 2.0 / 3.0;
 
 /// Radiogenic power of a body: each isotope's present power per kilogram
-/// scaled by the silicate mass and the `abundance` at formation (Earth =
-/// 1), carried from Earth's age to `age` by its decay,
-/// `sum_i p_i m a exp(lambda_i (t_earth - t))`, `lambda_i = ln 2 / t_half`.
+/// scaled by the silicate mass, carried from Earth's age to `age` by its
+/// decay, uranium's and thorium's times the `abundance` at formation
+/// (Earth = 1), potassium-40's at Earth's:
+/// `m (a sum_UTh p_i e^(lambda_i (t_earth - t)) + p_K e^(lambda_K (t_earth - t)))`,
+/// `lambda_i = ln 2 / t_half`. Potassium is held because its spread is set
+/// by its volatility, not by the star (Nimmo et al. 2020, arXiv:2011.04791,
+/// pp. 4-5; study 76).
 pub fn radiogenic(silicate: Kilogram, abundance: f64, age: Gyr) -> Watt {
     let power: f64 = ISOTOPES
         .iter()
-        .map(|&(p, half_life)| p * (LN_2 / half_life.0 * (EARTH_AGE.0 - age.0)).exp())
+        .enumerate()
+        .map(|(i, &(p, half_life))| {
+            let scale = if i < POTASSIUM { abundance } else { 1.0 };
+            scale * p * (LN_2 / half_life.0 * (EARTH_AGE.0 - age.0)).exp()
+        })
         .sum();
-    Watt(power * silicate.0 * abundance)
+    Watt(power * silicate.0)
 }
+
+/// Definition: the index of potassium-40 in [`ISOTOPES`], the one isotope
+/// the radiogenic abundance does not scale.
+const POTASSIUM: usize = 3;
 
 /// Secular cooling of a body: the heat its interior loses as it cools,
 /// beyond what it makes. Earth's (46.7 TW less its radiogenic power today)
@@ -409,5 +422,25 @@ mod tests {
         assert!((two / one - 2.0).abs() < 1e-12);
         assert!(secular(Kilogram(1e24), Gyr(1.0)).0 > 0.0);
         assert!(secular(Kilogram(0.0), Gyr(1.0)).0 == 0.0);
+    }
+
+    #[test]
+    fn the_abundance_leaves_potassium_at_earths() {
+        // With no uranium or thorium, Earth's silicate part keeps today the
+        // heat of its potassium: Arevalo's 280 ug/g times potassium's heat.
+        let potassium = radiogenic(EARTH_SILICATE_MASS, 0.0, EARTH_AGE).0;
+        let expected = POTASSIUM_ABUNDANCE * HEAT_PER_KG_K * EARTH_SILICATE_MASS.0;
+        assert!((potassium / expected - 1.0).abs() < 1e-12, "{potassium}");
+        // At another age it decays with its own half-life alone.
+        let young = radiogenic(EARTH_SILICATE_MASS, 0.0, Gyr(3.0)).0;
+        let carried = expected * (LN_2 / HALF_LIFE_K40.0 * (EARTH_AGE.0 - 3.0)).exp();
+        assert!((young / carried - 1.0).abs() < 1e-12, "{young}");
+        // The abundance scales the rest, uranium's and thorium's, alone.
+        let earth = radiogenic(EARTH_SILICATE_MASS, 1.0, EARTH_AGE).0;
+        let thrice = radiogenic(EARTH_SILICATE_MASS, 3.0, EARTH_AGE).0;
+        assert!(
+            ((thrice - potassium) / (earth - potassium) - 3.0).abs() < 1e-12,
+            "{thrice}"
+        );
     }
 }

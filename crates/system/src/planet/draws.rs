@@ -88,7 +88,8 @@ const MIGRATION_CHANCE: f64 = 0.1;
 /// Source: Nimmo et al. 2020, arXiv:2011.04791, p. 5: the 1-99 % range of
 /// [Eu/Mg] in the Hypatia catalogue is about -0.5 to +0.5 dex (30 % to
 /// 300 %), "conservative" (appendix p. 13). The half-width of the uniform
-/// radiogenic draw, dex of Earth's (`draw-bounds.md` section 3).
+/// radiogenic draw, dex of Earth's (`draw-bounds.md` section 3), on
+/// uranium and thorium: potassium stays at Earth's (study 76).
 const RADIOGENIC_HALF_RANGE_DEX: f64 = 0.5;
 
 /// The composition a trial draws. The core mass fraction, the water

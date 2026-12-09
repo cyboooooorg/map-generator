@@ -231,12 +231,13 @@ pub const ARGON_40_BRANCH: f64 = 0.10439;
 pub const ARGON_DEGASSED_UNDER_PLATES: f64 = 0.41;
 
 /// Ar-40 a body's rock has made since it formed: [`ARGON_40_BRANCH`] of
-/// the K-40 of its `silicate` part, of radiogenic `abundance` (Earth = 1),
-/// that decayed over `age` (`crate::heat::potassium_40_decayed`, the
+/// the K-40 of its `silicate` part, at Earth's potassium whatever its
+/// radiogenic abundance (study 76), that decayed over `age`
+/// (`crate::heat::potassium_40_decayed`, the
 /// heat's potassium and half-life). On Earth, 4.05e18 mol (Marty 2012:
 /// 3.9 ± 0.9e18).
-pub fn radiogenic_argon(silicate: Kilogram, abundance: f64, age: Gyr) -> Mole {
-    Mole(ARGON_40_BRANCH * potassium_40_decayed(silicate, abundance, age).0)
+pub fn radiogenic_argon(silicate: Kilogram, age: Gyr) -> Mole {
+    Mole(ARGON_40_BRANCH * potassium_40_decayed(silicate, age).0)
 }
 
 /// Mass of an `amount` of argon at its standard atomic weight,

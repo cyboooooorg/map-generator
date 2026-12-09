@@ -200,4 +200,7 @@ use timeline::EngineVersion;
 /// (Earth's N2, Mars's and Venus's pressure) and publishes each target's
 /// outcome; `ocean-world`'s and `earth-like`'s CO2 factors are drawn
 /// (#1079, Wiki study 74).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(60);
+/// 61: the radiogenic abundance scales uranium and thorium only;
+/// potassium-40, and so the Ar-40 of the air, stays at Earth's (#1092,
+/// Wiki study 76).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(61);
