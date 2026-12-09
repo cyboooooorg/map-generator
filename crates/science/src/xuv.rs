@@ -187,8 +187,9 @@ pub fn age_below_ratio(band: Band, mass: SolarMass, share: f64) -> Gyr {
 /// present bolometric light at the planet.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Exposure {
-    /// Present band flux over present bolometric flux; 0 for a star
-    /// without a corona today.
+    /// Present band flux over present bolometric flux; 0 for a coronal
+    /// band (XUV) of a star without a corona today, and for the Balmer
+    /// band of a star with one.
     pub present_ratio: f64,
     /// Band energy received from 0 to the age, in units of the present
     /// bolometric flux, Gyr.
@@ -221,8 +222,8 @@ pub struct History {
     /// Ages, from 0, at which the star has a corona.
     corona: Vec<(f64, f64)>,
     corona_now: bool,
-    /// The Balmer continuum's exposure ([`History::balmer`]).
-    balmer: Exposure,
+    /// Age of the ZAMS, Gyr, where the Balmer integral starts.
+    zams: f64,
 }
 
 /// The [`History`] of a star of `mass` and `metallicity` at `age`, which
@@ -236,7 +237,7 @@ pub struct History {
 /// brighter. The decay runs on the star's age even for a star that gains
 /// its corona late, by cooling through [`DYNAMO_LIMIT`].
 ///
-/// The Balmer exposure ([`History::balmer`]) is the star's light from 912
+/// The Balmer exposure ([`History::balmer`], computed on demand) is the star's light from 912
 /// to 3646 Å ([`balmer_share`] of its effective temperature) while it has
 /// no corona. Definition of its integral: `∫ share(T(t)) L(t) / L_now dt`
 /// over the ages without a corona, by the trapezoid rule on
@@ -277,27 +278,13 @@ pub fn history(mass: SolarMass, metallicity: Dex, age: Gyr) -> Result<History, S
         corona.push((from, age.0));
     }
     let corona_now = has_corona(present.effective_temperature);
-    let balmer = Exposure {
-        present_ratio: if corona_now {
-            0.0
-        } else {
-            balmer_share(present.effective_temperature, metallicity)
-        },
-        integrated: balmer_integral(&corona, age.0, zams.0, |t| {
-            let star = main_sequence(mass, metallicity, Gyr(t.max(zams.0)))?;
-            Ok(
-                balmer_share(star.effective_temperature, metallicity) * star.luminosity.0
-                    / present.luminosity.0,
-            )
-        })?,
-    };
     Ok(History {
         mass,
         age,
         scale: at_zams.luminosity.0 / present.luminosity.0,
         corona,
         corona_now,
-        balmer,
+        zams: zams.0,
     })
 }
 
@@ -391,12 +378,28 @@ impl History {
     }
 
     /// The [`Exposure`] of a planet around the star to its Balmer
-    /// continuum, 912 to 3646 Å (see [`history`]): counted only while the
-    /// star has no corona, so never at the same time as [`XUV`]. The
-    /// present ratio is the [`balmer_share`] of the star today, 0 if it
-    /// has a corona.
-    pub fn balmer(&self) -> Exposure {
-        self.balmer
+    /// continuum, 912 to 3646 Å (see [`history`]), for a star of this
+    /// `metallicity`: counted only while the star has no corona, so never
+    /// at the same time as [`XUV`]. The present ratio is the
+    /// [`balmer_share`] of the star today, 0 if it has a corona. Computed
+    /// on demand, not in [`history`], since most callers do not read it.
+    pub fn balmer(&self, metallicity: Dex) -> Result<Exposure, StellarError> {
+        let present = main_sequence(self.mass, metallicity, self.age)?;
+        let zams = self.zams;
+        Ok(Exposure {
+            present_ratio: if self.corona_now {
+                0.0
+            } else {
+                balmer_share(present.effective_temperature, metallicity)
+            },
+            integrated: balmer_integral(&self.corona, self.age.0, zams, |t| {
+                let star = main_sequence(self.mass, metallicity, Gyr(t.max(zams)))?;
+                Ok(
+                    balmer_share(star.effective_temperature, metallicity) * star.luminosity.0
+                        / present.luminosity.0,
+                )
+            })?,
+        })
     }
 
     /// The [`Exposure`] in `band` of a planet around the star.

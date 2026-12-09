@@ -145,6 +145,25 @@ fn a_star_that_cools_through_the_limit_gains_its_corona_on_the_way() {
         fine * scale
     );
     assert!(e.present_ratio > 0.0);
+    // The Balmer light counts the ages without a corona.
+    let now = main_sequence(mass, feh, Gyr(age)).unwrap();
+    let light = |t: f64| {
+        let star = main_sequence(mass, feh, Gyr(t.max(l.zams.0))).unwrap();
+        balmer_share(star.effective_temperature, feh) * star.luminosity.0 / now.luminosity.0
+    };
+    // Before the ZAMS the star is held at its ZAMS values, corona-free.
+    let fine: f64 = l.zams.0 * light(l.zams.0)
+        + (0..FINE_STEPS)
+            .map(|i| l.zams.0 + (f64::from(i) + 0.5) * dt)
+            .filter(|&t| !has_corona(teff(t)))
+            .map(|t| light(t) * dt)
+            .sum::<f64>();
+    let b = history(mass, feh, Gyr(age)).unwrap().balmer(feh).unwrap();
+    assert!(
+        (b.integrated.0 / fine - 1.0).abs() < 1e-3,
+        "{b:?} against {fine}"
+    );
+    assert_eq!(b.present_ratio, 0.0);
 }
 
 #[test]
@@ -260,7 +279,7 @@ fn a_star_without_a_corona_sends_its_balmer_light_all_its_life() {
     let fine: f64 = (0..FINE_STEPS)
         .map(|i| light((f64::from(i) + 0.5) * dt) * dt)
         .sum();
-    let e = h.balmer();
+    let e = h.balmer(feh).unwrap();
     assert!(
         (e.integrated.0 / fine - 1.0).abs() < 1e-4,
         "{e:?} against {fine}"
@@ -274,6 +293,9 @@ fn a_star_without_a_corona_sends_its_balmer_light_all_its_life() {
 
 #[test]
 fn a_star_with_a_corona_sends_no_balmer_light() {
-    let e = history(SUN.0, SUN.1, EARTH_AGE).unwrap().balmer();
+    let e = history(SUN.0, SUN.1, EARTH_AGE)
+        .unwrap()
+        .balmer(SUN.1)
+        .unwrap();
     assert_eq!((e.present_ratio, e.integrated.0), (0.0, 0.0));
 }

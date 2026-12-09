@@ -94,7 +94,7 @@ pub(crate) fn sources(
         codes::LYMAN_ALPHA_FLUENCE,
     )?;
     let balmer = band(
-        light.history.balmer(),
+        light.history.balmer(*star.state.metallicity.value())?,
         codes::BALMER_FLUX,
         codes::BALMER_FLUENCE,
     )?;
