@@ -392,3 +392,46 @@ fn a_puffy_giant_beyond_the_papers_orbits_keeps_its_envelope() {
     let left = escaped(&t, &drawn, body, &mut trace).unwrap();
     assert!(matches!(left.body, Body::Giant(_)), "{:?}", left.body);
 }
+
+/// Definition: a Balmer fluence for the test below, J/m², Earth's XUV
+/// fluence: small enough that a mini-Neptune keeps its envelope.
+const BALMER_FLUENCE: f64 = science::xuv::EARTH_XUV_FLUENCE.0;
+
+// Round a host without a corona the envelope loses the Balmer loss
+// (#701): with no XUV light, the loss is `balmer_loss` and cites the
+// Balmer fluence.
+#[test]
+fn the_balmer_light_alone_takes_its_loss() {
+    let mut trace = Trace::new();
+    let (mass, envelope) = MINI_NEPTUNE;
+    let (t, drawn, body) = formed(&mut trace, mass, TEMPERATE_AU, envelope);
+    let dark = with_fluence(&mut trace, &t, 0.0);
+    let mut source = dark.sources.primary().clone();
+    source.balmer.fluence = leaf(
+        &mut trace,
+        "test.balmer-fluence",
+        science::units::JoulePerSquareMetre(BALMER_FLUENCE),
+    );
+    let lit = Trial {
+        sources: timeline::StellarSources::new(vec![source]).unwrap(),
+        ..dark
+    };
+    let radius = science::units::Metre::from(*body.bulk().radius.value());
+    let total = Kilogram::from(*lit.mass.value());
+    let (k, _) = super::escape::roche(&lit, radius, total);
+    let expected = science::escape::balmer_loss(
+        radius,
+        total,
+        science::units::JoulePerSquareMetre(BALMER_FLUENCE),
+        k,
+    );
+    let left = escaped(&lit, &drawn, body, &mut trace).unwrap();
+    let lost = left.lost.expect("the Balmer light takes some envelope");
+    assert!(
+        (lost.value().0 / expected.0 - 1.0).abs() < ROUNDING,
+        "{lost:?} against {expected:?}"
+    );
+    assert!(left.drawn.envelope_fraction.value().get() > 0.0);
+    let from = derived_from(&trace, lost.node());
+    assert!(from.contains(&lit.sources.primary().balmer.fluence.node()));
+}

@@ -94,6 +94,12 @@ pub(super) fn trial(trace: &mut Trace, seed: u64, mass: f64, au: f64, ecc: f64) 
                 JoulePerSquareMetre(2.49e15 / (au * au)),
             ),
         },
+        // Definition: none, a host with a corona sends no Balmer exposure
+        // (`science::xuv::History::balmer`).
+        balmer: BandLight {
+            flux: leaf(trace, "test.balmer-flux", WattPerSquareMetre(0.0)),
+            fluence: leaf(trace, "test.balmer-fluence", JoulePerSquareMetre(0.0)),
+        },
     };
     let orbit = Orbit {
         semi_major_axis: leaf(trace, "test.a", AstronomicalUnit(au)),

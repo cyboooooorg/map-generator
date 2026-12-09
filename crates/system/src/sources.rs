@@ -1,5 +1,6 @@
 //! The stars lighting a planet at its orbit: bolometric flux, equilibrium
-//! temperature, and the X-ray, extreme-ultraviolet and Lyman α light.
+//! temperature, and the X-ray, extreme-ultraviolet, Lyman α and
+//! Balmer-continuum light.
 //!
 //! One source for now, the host star: the star's high-energy history is
 //! computed once ([`light`]) and serves every planet around it.
@@ -19,6 +20,8 @@ mod codes {
     pub(crate) const XUV_FLUENCE: &str = "system.draw.xuv-fluence";
     pub(crate) const LYMAN_ALPHA_FLUX: &str = "system.draw.lyman-alpha-flux";
     pub(crate) const LYMAN_ALPHA_FLUENCE: &str = "system.draw.lyman-alpha-fluence";
+    pub(crate) const BALMER_FLUX: &str = "system.draw.balmer-flux";
+    pub(crate) const BALMER_FLUENCE: &str = "system.draw.balmer-fluence";
 }
 
 /// The high-energy history of a star, built once and shared by every
@@ -90,6 +93,11 @@ pub(crate) fn sources(
         codes::LYMAN_ALPHA_FLUX,
         codes::LYMAN_ALPHA_FLUENCE,
     )?;
+    let balmer = band(
+        light.history.balmer(),
+        codes::BALMER_FLUX,
+        codes::BALMER_FLUENCE,
+    )?;
     Ok(StellarSources::new(vec![StellarSource {
         flux,
         equilibrium,
@@ -98,6 +106,7 @@ pub(crate) fn sources(
         luminosity: state.luminosity,
         xuv,
         lyman_alpha,
+        balmer,
     }])?)
 }
 
@@ -178,7 +187,7 @@ mod tests {
     }
 
     #[test]
-    fn an_a_star_has_no_xuv_but_lyman_alpha() {
+    fn an_a_star_has_no_xuv_but_lyman_alpha_and_balmer_light() {
         let mut trace = Trace::new();
         let star = star(
             Some(SolarMass(2.5)),
@@ -194,6 +203,17 @@ mod tests {
         assert_eq!(source.xuv.fluence.value().0, 0.0);
         assert!(source.lyman_alpha.flux.value().0 > 0.0);
         assert!(source.lyman_alpha.fluence.value().0 > 0.0);
+        assert!(source.balmer.flux.value().0 > 0.0);
+        assert!(source.balmer.fluence.value().0 > 0.0);
+    }
+
+    #[test]
+    fn a_g_star_has_no_balmer_light() {
+        let mut trace = Trace::new();
+        let star = sun(&mut trace);
+        let source = one(&star, 1.0, 0.0, &mut trace);
+        assert_eq!(source.balmer.flux.value().0, 0.0);
+        assert_eq!(source.balmer.fluence.value().0, 0.0);
     }
 
     #[test]

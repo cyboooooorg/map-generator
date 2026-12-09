@@ -180,4 +180,8 @@ use timeline::EngineVersion;
 /// 54: every planet records whether it is a remnant core
 /// (`planet.remnant-core`): formed a giant or an ice giant, the boil-off
 /// and the escape left it without an envelope (#497, Wiki study 69 § 3).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(54);
+/// 56: an envelope round a host without a corona (above 7 200 K) loses
+/// the energy-limited escape of its Balmer-continuum light, 912 to
+/// 3646 Å, at the efficiency 4.4e-5 (#701, Wiki study 72). (55 is taken
+/// by #1101.)
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(56);

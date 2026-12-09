@@ -1,11 +1,15 @@
 //! What a planet's hydrogen-helium envelope loses to its stars' X-ray and
-//! extreme-ultraviolet (XUV) light over its age, and the body that is
-//! left: the energy-limited escape of Owen & Wu 2017 (eq. 19,
-//! [`energy_limited_loss`]) with the Roche-lobe factor of Erkaev et al.
-//! 2007 ([`roche`]) on the body the boil-off left
-//! ([`super::boil_off`]), capped by the envelope. Ported from
+//! extreme-ultraviolet (XUV) light over its age, and to the Balmer
+//! continuum (912 to 3646 Å) of a host without a corona, and the body
+//! that is left: the energy-limited escape of Owen & Wu 2017 (eq. 19,
+//! [`energy_limited_loss`]) plus its Balmer counterpart ([`balmer_loss`],
+//! Wiki study 72, #701), with the Roche-lobe factor of Erkaev et al. 2007
+//! ([`roche`]), on the body the boil-off left ([`super::boil_off`]),
+//! capped by the envelope. The two bands never act at the same time: the
+//! Balmer exposure counts only while the star has no corona, the XUV only
+//! while it has one. Ported from
 //! `legacy-final:crates/mapgen/src/planet/escape.rs`
-//! (`envelope_after_escape`).
+//! (`envelope_after_escape`); the Balmer loss is new to the rewrite.
 //!
 //! The loss is taken at the radius of the body the boil-off left, before
 //! the loss: an upper bound, the planet shrinking as it thins (as in
@@ -17,7 +21,7 @@ use super::enveloped::Body;
 use super::interior::{InteriorError, interior};
 use crate::Trial;
 use science::escape::{
-    MIN_ENVELOPE, energy_limited_loss, roche_factor, roche_lobe_ratio, runs_away,
+    MIN_ENVELOPE, balmer_loss, energy_limited_loss, roche_factor, roche_lobe_ratio, runs_away,
 };
 use science::units::{EarthMass, Fraction, Kilogram, Metre};
 use timeline::{Code, NodeId, Trace, Traced};
@@ -63,11 +67,12 @@ pub(crate) fn roche(trial: &Trial, radius: Metre, mass: Kilogram) -> (Fraction, 
 
 /// The planet `trial` of composition `drawn` and `body` (the body the
 /// boil-off left, [`super::boil_off::boiled_off`]) once its envelope
-/// `f M` has lost [`energy_limited_loss`] at the body's radius and the
-/// trial's mass, under the XUV fluence of all its stars, divided by the
-/// body's Roche-lobe factor ([`roche`], `planet.envelope.roche-factor`,
-/// recorded with the loss), capped to `[0, f M]` (all of it for a body
-/// filling its Roche lobe):
+/// `f M` has lost [`energy_limited_loss`] under the XUV fluence of all its
+/// stars plus [`balmer_loss`] under their Balmer-continuum fluence, at the
+/// body's radius and the trial's mass, each divided by the body's
+/// Roche-lobe factor ([`roche`], `planet.envelope.roche-factor`, recorded
+/// with the loss), capped to `[0, f M]` (all of it for a body filling its
+/// Roche lobe):
 ///
 /// - the kept mass is `M - lost`;
 /// - a mini-Neptune keeps the fraction `(f M - lost) / (M - lost)`; under
@@ -85,7 +90,7 @@ pub(crate) fn roche(trial: &Trial, radius: Metre, mass: Kilogram) -> (Fraction, 
 ///
 /// The floor applies whatever the loss, as in legacy
 /// (`envelope_after_escape`): a drawn envelope under [`MIN_ENVELOPE`] is
-/// gone even when no XUV light reaches the planet. No loss is recorded
+/// gone even when no XUV or Balmer light reaches the planet. No loss is recorded
 /// then (`lost` is `None`): the floor, not the escape, drops it, so the
 /// kept mass and fraction derive from the trial's mass and the drawn
 /// fraction alone; a zero-loss node would put the stars' light in the
@@ -109,10 +114,11 @@ pub(crate) fn escaped(
     let total = Kilogram::from(*mass.value());
     let envelope = total * f.value().get();
     let radius = body.bulk().radius;
-    let (_, fluence) = trial.sources.band_total(|s| &s.xuv);
-    let (k, orbit) = roche(trial, Metre::from(*radius.value()), total);
-    let loss = energy_limited_loss(Metre::from(*radius.value()), total, fluence, k)
-        .0
+    let (_, xuv) = trial.sources.band_total(|s| &s.xuv);
+    let (_, balmer) = trial.sources.band_total(|s| &s.balmer);
+    let r = Metre::from(*radius.value());
+    let (k, orbit) = roche(trial, r, total);
+    let loss = (energy_limited_loss(r, total, xuv, k).0 + balmer_loss(r, total, balmer, k).0)
         .clamp(0.0, envelope.0);
     // The kept mass and fraction, computed once: the floor tests the
     // fraction recorded.
@@ -147,6 +153,7 @@ pub(crate) fn escaped(
         let k = trace.record(Code::of(codes::ENVELOPE_ROCHE_FACTOR), k, &roche_from)?;
         let mut from: Vec<NodeId> = vec![radius.node(), mass.node(), k.node()];
         from.extend(trial.sources.iter().map(|s| s.xuv.fluence.node()));
+        from.extend(trial.sources.iter().map(|s| s.balmer.fluence.node()));
         from.push(f.node());
         Some(trace.record(Code::of(codes::ENVELOPE_LOST), Kilogram(loss), &from)?)
     } else {
