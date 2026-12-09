@@ -107,7 +107,7 @@ Dependencies point inwards only; `tools/guardrails` checks it.
 | [`tools/figures`](tools/figures/README.md) | Offline drawer of the science book's SVG figures |
 | [`tools/mdbook-i18n-helpers`](tools/mdbook-i18n-helpers/README.md) | Patch that keeps equations intact in the science book's French build |
 | `tools/opacity-table` | Offline builder of the climate's opacity tables from HITRAN |
-| [`tools/stellar-spectra`](tools/stellar-spectra/README.md) | Offline builder of the shortwave's table of stellar spectra |
+| [`tools/stellar-spectra`](tools/stellar-spectra/README.md) | Offline builder of the shortwave's table of stellar spectra and of the Balmer share table |
 | [`tools/rfmip-shortwave`](tools/rfmip-shortwave/README.md) | Offline builder of the RFMIP clear-sky field the shortwave is tested on |
 
 ## Documentation

@@ -697,7 +697,15 @@ static HOST_CLASSES: [(&str, usize); 2] = [("super-earth", 3), ("hot-neptune", 4
 /// seeds with `NoRoom`, 13 of them ocean worlds; with both, 1 (seed 26).
 /// The other archetypes always ended their own class and keep whatever
 /// class their planet reaches (a choice of the user, 2026-12-08).
-static KEPT_CLASSES: [(&str, &[PlanetClass]); 5] = [
+///
+/// `hot-jupiter` joined once the Balmer-continuum escape of hosts without
+/// a corona (#701, Wiki study 72) stripped 9 of its 100 asked planets
+/// (seeds 1-100, engine 59) round hosts of 9 500 to 23 000 K, at 5e4 to
+/// 1e6 Earth fluxes, into steam worlds and runaway greenhouses (a choice
+/// of the user, 2026-12-09); García Muñoz & Schneider 2019 (§ 4) find such
+/// sub-Jupiters lost closer in than KELT-9 b.
+static KEPT_CLASSES: [(&str, &[PlanetClass]); 6] = [
+    ("hot-jupiter", &[PlanetClass::HotJupiter]),
     ("hot-neptune", &[PlanetClass::HotNeptune]),
     ("lava-world", &[PlanetClass::LavaWorld]),
     ("ocean-world", &[PlanetClass::OceanWorld]),

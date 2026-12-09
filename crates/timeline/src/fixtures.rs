@@ -85,6 +85,10 @@ pub fn earth_like_fixture(trace: &mut Trace, age: f64) -> PlanetState {
                 JoulePerSquareMetre(2.49e15),
             ),
         },
+        balmer: BandLight {
+            flux: leaf(trace, "star.balmer.flux", WattPerSquareMetre(0.0)),
+            fluence: leaf(trace, "star.balmer.fluence", JoulePerSquareMetre(0.0)),
+        },
     };
     let surface = Surface {
         regime: leaf(trace, "surface.regime", TectonicRegime::Plates),

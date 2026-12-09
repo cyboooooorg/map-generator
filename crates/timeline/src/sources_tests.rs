@@ -37,6 +37,7 @@ fn build_with_masses(specs: &[(f64, f64, f64)], masses: &[f64]) -> Vec<StellarSo
                 .unwrap(),
             xuv: band(&mut trace, "star.xuv", SUN_XUV, flux),
             lyman_alpha: band(&mut trace, "star.lyman-alpha", SUN_LYMAN_ALPHA, flux),
+            balmer: band(&mut trace, "star.balmer", SUN_BALMER, flux),
         })
         .collect()
 }
@@ -48,6 +49,10 @@ const SUN_XUV: (f64, f64) = (4.6e-3, 5.64e15);
 /// The Sun's Lyman α at 1 au today, W/m² (Ribas et al. 2005), and over
 /// Earth's age, J/m² (their eq. 2 integrated, held before 0.1 Gyr).
 const SUN_LYMAN_ALPHA: (f64, f64) = (6.4e-3, 2.49e15);
+
+/// The Sun's Balmer continuum as the system draw gives it, W/m² and
+/// J/m²: none, the Sun having a corona (`science::xuv::History::balmer`).
+const SUN_BALMER: (f64, f64) = (0.0, 0.0);
 
 /// A band at one Earth flux `sun` (flux, fluence), scaled by the
 /// bolometric flux `flux` (Earth fluxes).
@@ -150,8 +155,8 @@ fn every_node_is_visited_in_order() {
     let mut s = sources(&[(1.0, 255.0, 5772.0), (0.5, 200.0, 4000.0)]);
     let mut count = 0;
     s.for_each_node(&mut |_| count += 1);
-    // Five star values and two bands of two values, per star.
-    assert_eq!(count, 18);
+    // Five star values and three bands of two values, per star.
+    assert_eq!(count, 22);
 }
 
 #[test]

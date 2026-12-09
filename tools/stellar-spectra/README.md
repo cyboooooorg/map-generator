@@ -4,7 +4,10 @@ Builds `crates/science/data/stellar-spectra.tsv`, the table of stellar
 spectra the shortwave of the `science` crate reads
 (`science::radiation::starlight::star_bands`), and
 `crates/science/data/tsis-sun.tsv`, the measured Sun on the same bands,
-which only the tests read. Each spectrum is
+which only the tests read, and `crates/science/data/balmer-share.tsv`,
+each spectrum's light from 912 to 3646 Å (the Balmer continuum) over
+`σ T_eff⁴`, which `science::xuv::History::balmer` reads (Wiki study 72,
+issue #701). Each spectrum is
 integrated over the shortwave's 240 bands (0.2 to 5 µm, even in
 `ln lambda`) and normalised to 1; below 320 nm the rows of 4500 to
 7500 K are then corrected to measured stars. The generator never runs
@@ -71,8 +74,9 @@ cargo run --release -p stellar-spectra
 
 Options: `--raw DIR` (default `tools/stellar-spectra/raw`), `--out FILE`
 (default `crates/science/data/stellar-spectra.tsv`), `--sun FILE`
-(default `crates/science/data/tsis-sun.tsv`) and `--check`, which writes
-nothing and fails if either committed file differs from what the
+(default `crates/science/data/tsis-sun.tsv`), `--balmer FILE` (default
+`crates/science/data/balmer-share.tsv`) and `--check`, which writes
+nothing and fails if any committed file differs from what the
 downloaded spectra give:
 
 ```bash
@@ -121,3 +125,17 @@ tests. The formula and its calibrations are in
 `crates/science/data/SPECTRA.md`, "The ultraviolet below 320 nm"; the
 study is Wiki study 47. LOWLIB is not downloaded: only the fitted
 constants are in the code.
+
+The Balmer share of each spectrum is `∫ F_λ dλ` from 912 to 3646 Å, each
+sample weighing its flux density times the part of its cell inside the
+band, over `σ T_eff⁴`, the flux in the spectrum's own units (PHOENIX per
+cm, ATLAS9 per Å). It is taken on the raw spectrum, without the
+ultraviolet correction: that acts on the binned 0.2 to 5 µm shares, and
+the Balmer band reaches 91.2 nm. The correction's ramp is not below
+7200 K (weight about 0.48 at 7 200 K, 0.16 at 7 400 K), so the share of
+those hosts is uncorrected, by an amount not quantified (the window overlaps the one of #1165).
+Every run prints, for each library, the range of
+the whole spectrum's light over `σ T_eff⁴`, the check of the flux units:
+PHOENIX 0.94 to 1.01 (it stops at 5.5 µm), ATLAS9 0.998 to 1.002. The
+checks against an independent integration are in
+`crates/science/data/SPECTRA.md`, "The Balmer share".

@@ -87,7 +87,8 @@ star before the ZAMS are not modelled; the orbit is taken as it is today.
 ## Envelope escape
 
 `planet::escape` removes the hydrogen and helium a planet loses to the
-star's XUV light. It is the energy-limited escape of Owen & Wu 2017
+star's XUV light and, round a host without a corona, to its
+Balmer-continuum light ([below](#balmer-continuum-escape-study-72)). It is the energy-limited escape of Owen & Wu 2017
 (doi:10.3847/1538-4357/aa890a, eq. 19, after Lecavelier des Etangs 2007
 and Erkaev et al. 2007), integrated over the age, with the Roche-lobe
 factor `K` of Erkaev et al. 2007 (since engine 53, below):
@@ -151,8 +152,8 @@ Erkaev et al. say what holds there: "at the Roche lobe and above it a
 planetary atmosphere is not bound to its planet by gravitational forces
 and can freely escape" (§ 1), and their potential difference (eq. 8)
 falls to zero at `ξ = 1`. The model reads `K = 0` there: under any XUV
-light the loss is unbounded, capped by the envelope (or the steam), so
-the planet loses it all. Under no XUV light it loses nothing: the
+or Balmer light the loss is unbounded, capped by the envelope (or the
+steam), so the planet loses it all. Under neither it loses nothing: the
 overflow itself is not modelled (study 69, § 1.4: Kurokawa & Nakamoto
 2014 follow it after runaway escape; Owen & Lai 2018 find it does not
 happen for hot Jupiters at realistic rates). The placement keeps the
@@ -179,7 +180,7 @@ The rewrite ports the law to `science::escape::energy_limited_loss`
 uncapped), with `EFFICIENCY`,
 `MIN_ENVELOPE` and `WATER_PER_HYDROGEN`, the 9 kg of water per kg of
 hydrogen of the next section. The system engine's step is
-`system::planet::escape::escaped`: it reads the star's XUV history, applies
+`system::planet::escape::escaped`: it reads the star's XUV and Balmer history, applies
 the law to the body the boil-off left (next section) and returns the trial
 before and after the loss (the water step below needs the first), each
 value with its cause node.
@@ -288,6 +289,119 @@ envelope it is stripped at 0.05 AU and keeps about a third of it at
 times higher, stripped it); Jupiter at
 0.05 AU keeps over 99 % of its envelope; 5 M⊕ with 1 % at 0.5 AU keeps at
 least half; Earth, Uranus and Neptune are unchanged.
+
+### Balmer-continuum escape (study 72)
+
+A star at or above 7 200 K (`DYNAMO_LIMIT`, Gray & Nagel 1989) has no
+corona, hence no XUV light in the model, but sends a large share of its
+light between the Lyman limit, 912 Å, and the Balmer limit, 3646 Å.
+García Muñoz & Schneider 2019 (ApJL 884, L43, arXiv:1910.00267) show
+that this light, absorbed by hydrogen excited to `n = 2` in a hot
+thermosphere, drives the escape of ultra-hot Jupiters such as KELT-9 b;
+Giacalone et al. 2022 (ApJL 935, L10, arXiv:2208.06396, § 5) find it
+could strip HD 56414 b, a Neptune of an A star. Since engine 59 (#701,
+[study
+72](https://github.com/cyboooooorg/map-generator/wiki/72-near-ultraviolet-escape-around-hot-stars),
+decided by the user on 2026-12-09) the envelope loses, on top of the XUV
+loss,
+
+```text
+ΔM_Balmer = η_NUV π R³ F_BaC / (G M K)
+```
+
+the energy-limited form of Owen & Wu 2017 (eq. 19) with the same
+Roche-lobe factor `K` (García Muñoz & Schneider's boundary is at L1,
+Fossati et al. 2018 use `K` too), on the Balmer-continuum fluence
+`F_BaC`, at `η_NUV = 4.4e-5` (`science::escape::{balmer_loss,
+BALMER_EFFICIENCY}`). The sum is then capped, floored and tested for the
+runaway as above.
+
+- **Band** (`Definition:`): 912 Å ≤ λ < 3646 Å, the Lyman and Balmer
+  limits (García Muñoz & Schneider 2019, § 1; Giacalone et al. 2022,
+  § 5).
+- **When.** Only while the host has no corona (`science::xuv::has_corona`
+  false): the XUV band is zero then, so the two never act at the same
+  time. A star that cools through 7 200 K counts its Balmer light until
+  then. Round cooler stars there is no Balmer term: for HD 209458 b
+  García Muñoz & Schneider find the difference "is moderate" (§ 4).
+- **The share of the light.** `crates/science/data/balmer-share.tsv`
+  gives `∫ F_λ dλ` over the band divided by `σ T_eff⁴`, on the PHOENIX
+  (to 12 000 K, Husser et al. 2013) and ATLAS9 (13 000 to 27 000 K,
+  Castelli & Kurucz 2003) spectra of the shortwave's stellar table, at
+  [Fe/H] −1 to +0.5, interpolated linearly and held at the edges
+  (`science::radiation::starlight::balmer_share`; how it was made and
+  checked: `crates/science/data/SPECTRA.md`, "The Balmer share"). At
+  [Fe/H] 0 it is 0.13 at 7 200 K, 0.22 at 8 500 K, 0.37 at 10 000 K,
+  0.54 at 12 000 K and 0.92 at 27 000 K; a black body overstates it by a
+  third at 8 500 K (0.296), the Balmer jump.
+- **The fluence.** `science::xuv::History::balmer` integrates the share
+  times the luminosity over the present one along the star's track, over
+  the ages without a corona (trapezoids on 64 intervals; before the
+  ZAMS, the ZAMS values from age 0, as for the XUV), in Gyr of the
+  present bolometric flux; the system draw records it as
+  `system.draw.balmer-flux` and `system.draw.balmer-fluence`
+  (`StellarSource::balmer`), and `planet.envelope.lost` cites it.
+- **Not for steam nor air.** The steam of a runaway greenhouse and the
+  atmosphere escape stay XUV-only: the mechanism is the absorption by
+  excited hydrogen in a H/He thermosphere, and no paper read applies it
+  to steam. The boil-off (bolometric, before) and the runaway of puffy
+  giants (total flux) are unchanged, except that the runaway is tested
+  whenever the loss is positive, XUV or Balmer, so a puffy giant round a
+  host without a corona now reaches it through its Balmer light.
+
+#### Calibration of the Balmer efficiency
+
+No paper gives a law or an efficiency for this escape, so `η_NUV` is a
+calibration. It is fitted on Giacalone et al. 2022, § 5: HD 56414 b
+(their Table 1: star 1.89 M☉, 8 500 K, 14.39 L☉; planet 3.71 R⊕, 8 M⊕,
+a = 0.229 AU), with "a core-to-envelope mass fraction of∼10%", "could
+lose an over a third of its atmospheric mass over 1 Gyr": at least
+0.8/3 M⊕ per Gyr, 5.05e10 g/s. With the table's own Balmer share at
+8 500 K, 0.2192 (interpolated between 8 400 and 8 600 K), and `K` =
+0.936 (`ξ` = 23.5), that gives `η_NUV` ≥ 4.43e-5 (4.42e-5 with the 0.220
+first read), a lower bound, of which 4.4e-5 is the rounding to two
+digits (the user's decision). At 8 600 K, the `T_eff` of the PHOENIX
+spectrum Giacalone et al. actually ran, the share is 0.227 and the bound
+4.3e-5. Their Fig. 4 reads ten times as much (2.7 M⊕/Gyr), which the
+paper does not resolve. The check: at that efficiency KELT-9 b
+(Wyttenbach et al. 2020, arXiv:2004.13733, Table 1: 2.44 M_J, 1.783 R_J,
+0.0346 AU; `K` = 0.445 from the Roche filling 0.39 of Zhang et al. 2026,
+arXiv:2606.23899), with García Muñoz & Schneider's own Balmer flux,
+2.9e7 erg s⁻¹ cm⁻² at 1 AU (§ 1, computed for 10 200 K, not the model's
+table at 9 600 K, which gives about 0.6 to 0.66 of it, 10^13.5 g/s, still
+in the span),
+loses 5e13 g/s, 35 % of its mass per Gyr, within the measured
+10^12.8±0.3 (LTE) to 10^14.3 (NLTE) g/s of Wyttenbach et al. 2020 and
+above Zhang et al.'s "∼8% of its total mass in 1 Gyr". Both are tests
+(`science::escape` tests `hd_56414_b_loses_a_third_of_its_envelope_in_a_gyr`
+and `kelt_9_b_loses_within_wyttenbachs_span`; the first reproduces the
+fitted datum, the second guards an order of magnitude only). Measured on
+KELT-9 b alone, `η_NUV` spans 8.7e-7 to 1.7e-4 (study 72, § 3); HD 56414 b
+gives a lower bound only. Whether it
+follows the escape parameter `φ`, as the XUV efficiency does in Salz et
+al. 2016, is #1151.
+
+What was searched and not found:
+
+- A loss law, scaling or efficiency for Balmer-driven (near-ultraviolet)
+  escape: not in García Muñoz & Schneider 2019, Fossati et al. 2018,
+  Giacalone et al. 2022, Mitani et al. 2021, Giacalone & Dressing 2024
+  (arXiv:2411.13363, qualitative, § 7.2), Wyttenbach et al. 2020, Yan et
+  al. 2021, Fossati et al. 2021 (arXiv:2106.11263), Zhang et al. 2026;
+  nor in a web search of 2020-2026 population studies.
+- A Balmer-continuum share of the bolometric light against `T_eff`: not
+  tabulated in any paper read (Fossati et al. 2018 tabulate four stars,
+  in bands that stop at 3000 Å); hence the table computed from the
+  spectra.
+- The rates of García Muñoz & Schneider's Fig. 4: plot only, not read
+  off.
+
+Domain: hosts above 7 200 K, anchored at 8 500 K (HD 56414) and 9 600 K
+(KELT-9); hotter hosts are an extrapolation of the efficiency, the share
+being tabulated to 27 000 K. Fossati et al. 2018 put the drop of A
+stars' XUV near 8 250 K, not 7 200 K: between the two the model gives
+these stars the Balmer term and no XUV, though their 7 400 K star emits
+more XUV than the Sun at the same distance (#1165).
 
 ### Boil-off and core-powered mass loss (study 30)
 
@@ -473,8 +587,9 @@ on the core (about 40 F⊕ at 12.5 M⊕, 32 F⊕ at 12.8 M⊕; under about
 12.2 M⊕ it stays under 0.20 up to 100 F⊕). The present flux stands for
 the flux at disc dispersal. The near-ultraviolet escape of hot stars
 (Balmer-driven, García Muñoz & Schneider 2019), which strips Neptunes of
-A stars within 0.1 AU (Giacalone et al. 2022), is a separate channel the
-model lacks (#701). The energy-limited rate of Owen & Schlichting 2024 (eq. 17)
+A stars within 0.1 AU (Giacalone et al. 2022), is a separate channel,
+after the boil-off ([Balmer-continuum
+escape](#balmer-continuum-escape-study-72), #701). The energy-limited rate of Owen & Schlichting 2024 (eq. 17)
 divides the XUV law by 4, in another convention for `η`: see the
 efficiency's convention in "Envelope escape" above; #702 is closed as a
 convention, not a bug.
@@ -6097,6 +6212,8 @@ another paper, from memory) is said where it is used.
   Pluto's Bond albedo (read in arXiv:1604.06129).
 - Carlson 1999, *Science* 283, 820,
   doi:10.1126/science.283.5403.820.
+- Castelli and Kurucz 2003, IAU Symp. 210, A20, arXiv:astro-ph/0405087,
+  ATLAS9 `ck04models`: the Balmer share above 12 000 K.
 - CERES Science Team 2018, *CERES_EBAF_Ed4.0 Data Quality Summary*,
   Table 6-1 and § 4.4, Earth's outgoing longwave 2005-2015 and its
   uncertainty (read; study 32).
@@ -6182,6 +6299,10 @@ another paper, from memory) is said where it is used.
   NIST Chemistry WebBook.
 - Fortes 2012, Titan's interior models (their water shares as Erkaev et
   al. 2020, Table 2, tabulate them).
+- Fossati et al. 2018, *ApJL* 868, L30, arXiv:1811.05460, the XUV of A
+  stars and its drop near 8 250 K (#1165; read for study 72).
+- Fossati et al. 2021, *A&A* 653, A52, arXiv:2106.11263 (searched for a
+  Balmer loss law; read for study 72).
 - Fray and Schmitt 2009, *Planet. Space Sci.* 57, 2053,
   doi:10.1016/j.pss.2009.09.011, sublimation pressures (closed; its
   Table 2 read as Lisse et al. 2021 reproduce it, N₂ and argon's
@@ -6194,13 +6315,17 @@ another paper, from memory) is said where it is used.
 - Fulchignoni et al. 2005, *Nature* 438, 785, doi:10.1038/nature04314,
   Titan's surface temperature and pressure.
 - Fulton et al. 2017, the radius bins of the census.
-- García Muñoz and Schneider 2019, *ApJL*, doi:10.3847/2041-8213/ab498d,
-  arXiv:1910.00267, Balmer-driven escape round hot stars (abstract
-  read).
+- García Muñoz and Schneider 2019, *ApJL* 884, L43,
+  doi:10.3847/2041-8213/ab498d, arXiv:1910.00267, Balmer-driven escape
+  round hot stars: the band (§ 1), KELT-9's Balmer flux at 1 AU (§ 1),
+  the moderate effect round cooler stars (§ 4) (read).
 - Gao et al. 2023, *J. Phys. Chem. Ref. Data* 52,
   doi:10.1063/5.0128269, NH₃'s triple-point temperature.
-- Giacalone et al. 2022, *ApJL*, doi:10.3847/2041-8213/ac80f4,
-  arXiv:2208.06396, HD 56414 b, a Neptune of an A star (read).
+- Giacalone et al. 2022, *ApJL* 935, L10, doi:10.3847/2041-8213/ac80f4,
+  arXiv:2208.06396, HD 56414 b, a Neptune of an A star: Table 1 and the
+  loss of § 5, the calibration of the Balmer efficiency (read).
+- Giacalone and Dressing 2024, *AJ*, arXiv:2411.13363, small close
+  planets round A stars (§ 7.2, qualitative; read for study 72).
 - Giauque and Stephenson 1938, *J. Am. Chem. Soc.* 60, 1389,
   through the NIST Chemistry WebBook.
 - Giles et al. 2024, arXiv:2405.19253, Io's atmosphere from IRTF/TEXES
@@ -6254,6 +6379,8 @@ another paper, from memory) is said where it is used.
 - Hayes 2016, *Annu. Rev. Earth Planet. Sci.* 44, 57,
   doi:10.1146/annurev-earth-060115-012247, Titan's lakes and seas (as
   Birch, Hayes and Perron 2025 quote it).
+- Husser et al. 2013, *A&A* 553, A6, doi:10.1051/0004-6361/201219058,
+  PHOENIX-ACES-AGSS-COND-2011: the Balmer share to 12 000 K.
 - Hébrard, Lecavelier des Etangs, Vidal-Madjar, Désert and Ferlet 2004,
   proceedings of the XIXth IAP Colloquium, arXiv:astro-ph/0312384,
   "Evaporation rate of hot Jupiters and formation of Chthonian planets".
@@ -6464,6 +6591,9 @@ another paper, from memory) is said where it is used.
 - Misener, Schulik, Schlichting and Owen 2025, *ApJ*,
   doi:10.3847/1538-4357/ada777, arXiv:2405.15221, the non-isothermal
   core-powered wind (abstract read).
+- Mitani et al. 2021, arXiv:2005.08676, the escape of close giants
+  round hot stars by far ultraviolet (searched for a law; read for
+  study 72).
 - Mittelholz et al. 2020, a late field on Mars.
 - Modirrousta-Galian and Korenaga 2026, *Icarus* 444, 116827,
   doi:10.1016/j.icarus.2025.116827, arXiv:2509.16046, the energy-limited
@@ -6784,10 +6914,14 @@ another paper, from memory) is said where it is used.
 - Wright et al. 2011, *ApJ* 743, 48.
 - Wright et al. 2012, *ApJ* 753, 160, doi:10.1088/0004-637X/753/2/160,
   the frequency of hot Jupiters and their period under 10 days.
+- Wyttenbach et al. 2020, *A&A*, arXiv:2004.13733, KELT-9 b's mass-loss
+  rate from the Balmer lines and its Table 1 (read).
 - Xiao, Sriskandaruban and Maynard-Casely 2025, *Int. J. Thermophys.*
   46, 14, doi:10.1007/s10765-024-03469-2, solid argon's equation of
   state and its sublimation pressure, eq. 55 (read in the Research
   Square preprint rs-5370077).
+- Yan et al. 2021, *A&A*, arXiv:2011.07888, the Balmer lines and mass
+  loss of WASP-33 b (read for study 72).
 - Yang, Boué, Fabrycky and Abbot 2014, "Strong dependence of the inner
   edge of the habitable zone on planetary rotation rate", *ApJ* 787,
   L2, doi:10.1088/2041-8205/787/1/L2, arXiv:1404.4992 (read).
@@ -6810,6 +6944,8 @@ another paper, from memory) is said where it is used.
 - Zahnle et al. 2003, doi:10.1016/S0019-1035(03)00048-4.
 - Zhang 2024, arXiv:2410.04595, a review of the atmospheres of the
   moons and Pluto, the lack of noble-gas data on Triton (read).
+- Zhang et al. 2026, arXiv:2606.23899, KELT-9 b's Hα airglow, its Roche
+  filling factor 0.39 and mass loss (read for study 72).
 - Ziegler, Mullins et al. 1962, Georgia Institute of Technology,
   Project A-460, Technical Report 2, argon's sublimation below one
   atmosphere (record only, listed by the NIST Chemistry WebBook).

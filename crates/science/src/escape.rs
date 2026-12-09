@@ -27,8 +27,17 @@
 //! F^0.081` against `F^0.069`, Berger et al. 2023) but lies under it
 //! (1.1 to 1.6 R⊕, "cannot by itself form a pronounced radius gap"), and
 //! the XUV escape carves the rest. Nothing here is tuned to the valley's
-//! position. The near-ultraviolet escape of hot stars' planets (#701) is
-//! not modelled.
+//! position.
+//!
+//! **Balmer-continuum escape** (García Muñoz & Schneider 2019, ApJL 884,
+//! L43, arXiv:1910.00267): round a star without a corona, hot enough to
+//! fill a planet's thermosphere with hydrogen excited to n = 2, the
+//! star's light from 912 to 3646 Å ionises it and drives the escape. No
+//! paper gives a law for it: [`balmer_loss`] takes the energy-limited
+//! form on the Balmer-continuum fluence, at the efficiency
+//! [`BALMER_EFFICIENCY`] calibrated on HD 56414 b (Giacalone et al. 2022),
+//! with the same `K`. Study
+//! [72](https://github.com/cyboooooorg/map-generator/wiki/72-near-ultraviolet-escape-around-hot-stars).
 //!
 //! **Roche-lobe factor** (Erkaev et al. 2007, A&A 472, 329,
 //! arXiv:astro-ph/0612729, eq. 11): the gas only has to be lifted to the
@@ -78,6 +87,35 @@ use crate::xuv::EARTH_XUV_FLUENCE;
 /// [69](https://github.com/cyboooooorg/map-generator/wiki/69-escape-of-giants-and-naked-cores),
 /// § 1.1).
 pub const EFFICIENCY: f64 = 0.1;
+
+/// Calibration: efficiency `η_NUV` of a star's Balmer-continuum light
+/// (912 to 3646 Å) at removing mass, in the energy-limited form of
+/// [`EFFICIENCY`] (Owen & Wu 2017, eq. 19, with Erkaev et al. 2007's
+/// `K`). No paper gives a law or an efficiency for this escape (study
+/// [72](https://github.com/cyboooooorg/map-generator/wiki/72-near-ultraviolet-escape-around-hot-stars),
+/// "Searched and not found"). Fitted on Giacalone et al. 2022 (ApJL 935,
+/// L10, arXiv:2208.06396), § 5: HD 56414 b (Table 1: star 1.89 M☉,
+/// 8 500 K, 14.39 L☉; planet 3.71 R⊕, 8 M⊕, a = 0.229 AU) with "a
+/// core-to-envelope mass fraction of∼10%" "could lose an over a third of
+/// its atmospheric mass over 1 Gyr": at least 0.8/3 M⊕ per Gyr,
+/// 5.05e10 g/s, which with the table's own Balmer share at 8 500 K,
+/// 0.2192 (`balmer-share.tsv`, PHOENIX log g 4.0, [Fe/H] 0, interpolated
+/// between 8 400 and 8 600 K) and `K` = 0.936 (`ξ` = 23.5) gives
+/// `η` ≥ 4.43e-5 (4.42e-5 with the 0.220 first read): a lower bound, of
+/// which 4.4e-5 is the rounding to two digits, the user's decision. At
+/// 8 600 K, the `T_eff` of the PHOENIX spectrum Giacalone et al. actually
+/// ran, the share is 0.227 and the bound 4.3e-5. Their Fig. 4 reads ten
+/// times as much (2.7 M⊕/Gyr), a discrepancy the paper leaves unresolved.
+/// Checked on KELT-9 b (Wyttenbach et al. 2020, arXiv:2004.13733,
+/// Table 1: 2.44 M_J, 1.783 R_J, 0.0346 AU; `K` = 0.445 from the Roche
+/// filling 0.39 of Zhang et al. 2026, arXiv:2606.23899) with García Muñoz
+/// & Schneider 2019's own Balmer flux, 2.9e7 erg s⁻¹ cm⁻² at 1 AU (§ 1,
+/// computed for 10 200 K): 5e13 g/s, 35 % of its mass per Gyr, within the
+/// measured 10^12.8±0.3 (LTE) to 10^14.3 (NLTE) g/s of Wyttenbach et al.
+/// 2020. The model's own table at 9 600 K gives about 0.6 to 0.66 of that
+/// flux, 10^13.5 g/s, still in the span. A check of the order of
+/// magnitude only.
+pub const BALMER_EFFICIENCY: f64 = 4.4e-5;
 
 /// Calibration: share of a planet's mass under which its hydrogen-helium
 /// envelope is gone, what is left being a thin atmosphere, not a hydrogen
@@ -190,7 +228,7 @@ pub const UNMAGNETISED_ESCAPE: f64 = 2.0;
 /// `roche`, of Erkaev et al. 2007, eq. 13; [`roche_factor`]), with `η`
 /// [`EFFICIENCY`]. It is not capped by what the body holds; the caller
 /// caps it. A body filling its Roche lobe (`K = 0`) is unbound: under any
-/// XUV light its loss is infinite, the whole reservoir once capped; under
+/// XUV or Balmer light its loss is infinite, the whole reservoir once capped; under
 /// none it loses nothing (the overflow without XUV light is not
 /// modelled). Takes finite inputs and a positive mass.
 pub fn energy_limited_loss(
@@ -199,7 +237,35 @@ pub fn energy_limited_loss(
     fluence: JoulePerSquareMetre,
     roche: Fraction,
 ) -> Kilogram {
-    let unbound = EFFICIENCY * std::f64::consts::PI * radius.0.powi(3) * fluence.0
+    loss_at(EFFICIENCY, radius, mass, fluence, roche)
+}
+
+/// Mass a body of `radius` and `mass` can lose to the Balmer-continuum
+/// energy per unit area `fluence` (912 to 3646 Å) it received: the form
+/// of [`energy_limited_loss`] at the efficiency [`BALMER_EFFICIENCY`],
+/// with the same Roche-lobe factor `roche` and the same domain. Counted
+/// only while the star has no corona
+/// ([`History::balmer`](crate::xuv::History::balmer)), so never on top
+/// of an XUV loss at the same time.
+pub fn balmer_loss(
+    radius: Metre,
+    mass: Kilogram,
+    fluence: JoulePerSquareMetre,
+    roche: Fraction,
+) -> Kilogram {
+    loss_at(BALMER_EFFICIENCY, radius, mass, fluence, roche)
+}
+
+/// `η π R³ F / (G M K)` at the efficiency `efficiency`: the one law of
+/// [`energy_limited_loss`] and [`balmer_loss`].
+fn loss_at(
+    efficiency: f64,
+    radius: Metre,
+    mass: Kilogram,
+    fluence: JoulePerSquareMetre,
+    roche: Fraction,
+) -> Kilogram {
+    let unbound = efficiency * std::f64::consts::PI * radius.0.powi(3) * fluence.0
         / (GRAVITATIONAL_CONSTANT * mass.0);
     if unbound == 0.0 {
         return Kilogram(0.0);

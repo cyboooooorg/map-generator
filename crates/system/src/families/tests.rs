@@ -147,6 +147,7 @@ pub(crate) fn placed(trace: &mut Trace, mass: f64, au: f64, e: f64, asked: bool)
         luminosity: leaf(trace, "test.luminosity", SolarLuminosity(1.0)),
         xuv: band(trace),
         lyman_alpha: band(trace),
+        balmer: band(trace),
     };
     let trial = Trial {
         seed: Seed::new(1),
