@@ -22,6 +22,7 @@
 use std::collections::VecDeque;
 use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
+use rayon::prelude::*;
 use science::units::{Metre, Radian};
 
 use super::BAND_WIDTH;
@@ -210,7 +211,10 @@ pub fn upwind(
     };
     // The cells by row: a counting sort on each cell's nearest row.
     let rows = row_count(grid);
-    let row: Vec<u32> = (0..n).map(|k| row_of(grid, grid.point(k)) as u32).collect();
+    let row: Vec<u32> = (0..n)
+        .into_par_iter()
+        .map(|k| row_of(grid, grid.point(k)) as u32)
+        .collect();
     let mut start = vec![0_usize; rows + 1];
     for &r in &row {
         start[r as usize + 1] += 1;
@@ -225,57 +229,66 @@ pub fn upwind(
         next[r as usize] += 1;
     }
 
-    let (mut heights, mut wet, mut queue) = (Vec::new(), Vec::new(), VecDeque::new());
-    // The land runs, west (upwind the lower samples) and east (upwind the
-    // higher ones, swept on the reversed ring).
-    let (mut west, mut east, mut back, mut back_wet) =
-        (Vec::new(), Vec::new(), Vec::new(), Vec::new());
-    for r in 0..rows {
-        let members = &order[start[r]..start[r + 1]];
-        if members.is_empty() {
-            continue;
-        }
-        let ring = Ring::new(grid, r);
-        let w = ring.as_ref().map_or(0, |ring| ring.window(reach));
-        let m = ring.as_ref().map_or(0, |ring| ring.cells.len());
-        if let Some(ring) = &ring {
-            heights.clear();
-            heights.extend(ring.cells.iter().map(|&c| surface[c]));
-            wet.clear();
-            wet.extend(ring.cells.iter().map(|&c| sea[c]));
-            if w > 0 {
+    // The rows run in parallel, each with its own buffers and reading only
+    // the inputs; each gives its members' (shadow, crest) in member order,
+    // written back row by row.
+    let windows: Vec<Vec<(f32, f32)>> = (0..rows)
+        .into_par_iter()
+        .map(|r| {
+            let members = &order[start[r]..start[r + 1]];
+            if members.is_empty() {
+                return Vec::new();
+            }
+            // The land runs, west (upwind the lower samples) and east (upwind
+            // the higher ones, swept on the reversed ring).
+            let (mut queue, mut west, mut east) = (VecDeque::new(), Vec::new(), Vec::new());
+            let ring = Ring::new(grid, r);
+            let w = ring.as_ref().map_or(0, |ring| ring.window(reach));
+            let m = ring.as_ref().map_or(0, |ring| ring.cells.len());
+            if let Some(ring) = &ring
+                && w > 0
+            {
+                let heights: Vec<f32> = ring.cells.iter().map(|&c| surface[c]).collect();
+                let wet: Vec<bool> = ring.cells.iter().map(|&c| sea[c]).collect();
                 trailing_land_max(&heights, &wet, w, &mut queue, &mut west);
-                back.clear();
-                back.extend(heights.iter().rev());
-                back_wet.clear();
-                back_wet.extend(wet.iter().rev());
+                let back: Vec<f32> = heights.iter().rev().copied().collect();
+                let back_wet: Vec<bool> = wet.iter().rev().copied().collect();
                 trailing_land_max(&back, &back_wet, w, &mut queue, &mut east);
             }
-        }
-        for &k in members {
-            let h = surface[k];
-            let (crest, far) = match &ring {
-                Some(ring) if w > 0 => {
-                    let p = grid.point(k);
-                    let j = ring.sample_of(p);
-                    // The westerlies' share: 0 a half band equatorward
-                    // of the edge, 1 a half band poleward, linear in x
-                    // between (#997); none when the edge is the pole.
-                    let westerly = if edge >= 1.0 {
-                        0.0
-                    } else {
-                        ((p[2].abs() - edge) / BAND_WIDTH + 0.5).clamp(0.0, 1.0) as f32
+            members
+                .iter()
+                .map(|&k| {
+                    let h = surface[k];
+                    let (crest, far) = match &ring {
+                        Some(ring) if w > 0 => {
+                            let p = grid.point(k);
+                            let j = ring.sample_of(p);
+                            // The westerlies' share: 0 a half band equatorward
+                            // of the edge, 1 a half band poleward, linear in x
+                            // between (#997); none when the edge is the pole.
+                            let westerly = if edge >= 1.0 {
+                                0.0
+                            } else {
+                                ((p[2].abs() - edge) / BAND_WIDTH + 0.5).clamp(0.0, 1.0) as f32
+                            };
+                            // East: samples j + 1 ..= j + w (sample j is at
+                            // m - 1 - j on the reversed ring); west: j - w ..= j - 1.
+                            let top = |run: f32| if sea[k] { h } else { run.max(h) };
+                            let from_east = top(east[(2 * m - 2 - j) % m]);
+                            // Exactly `h` when both crests are the cell's own.
+                            let crest =
+                                from_east + westerly * (top(west[(j + m - 1) % m]) - from_east);
+                            (crest, crest - h)
+                        }
+                        _ => (h, 0.0),
                     };
-                    // East: samples j + 1 ..= j + w (sample j is at
-                    // m - 1 - j on the reversed ring); west: j - w ..= j - 1.
-                    let top = |run: f32| if sea[k] { h } else { run.max(h) };
-                    let from_east = top(east[(2 * m - 2 - j) % m]);
-                    // Exactly `h` when both crests are the cell's own.
-                    let crest = from_east + westerly * (top(west[(j + m - 1) % m]) - from_east);
-                    (crest, crest - h)
-                }
-                _ => (h, 0.0),
-            };
+                    (far, crest)
+                })
+                .collect()
+        })
+        .collect();
+    for (r, window) in windows.into_iter().enumerate() {
+        for (&k, (far, crest)) in order[start[r]..start[r + 1]].iter().zip(window) {
             out.shadow[k] = far;
             out.crest[k] = crest;
         }
