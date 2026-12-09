@@ -706,9 +706,13 @@ more are flooded flat at a date of that window and darkened.
   share (#1051; on seeds 1–8 and drawn cores of 2.69 to 3.43 m/s²,
   13.6 km, 9.95 km with the earlier $(1.62/g)^{0.5}$ on
   transition-scaled basins, 14.9 km at its planet's whole age before its
-  surface age was drawn, #982), above Mercury's 9.85 km (tier-3 oracle
-  `craters_census.rs`). At Mercury's gravity that is 32 % above
-  Mercury's span (37 % before #1147, 29 % on seeds 1–8), more than the gap between
+  surface age was drawn, #982), above Mercury's 9.45 km on the same
+  15 km cells (9.85 km on MLA's own grid; tier-3 oracle
+  `craters_census.rs`,
+  [Wiki study 71](https://github.com/cyboooooorg/map-generator/wiki/71-mercurys-span-at-the-census-grid)).
+  At Mercury's gravity that is 38 % above Mercury's span (32 % against
+  the fine-grid 9.85 km; 37 % before #1147, 29 % on seeds 1–8), more
+  than the gap between
   Williams & Zuber's lunar basin depths and Baker et al.'s own lunar
   fit (4.56 against 3.60 km at 200 km, +27 %, see below); the model
   also lacks the smooth plains that fill Mercury's craters and basins
@@ -1311,6 +1315,12 @@ more are flooded flat at a date of that window and darkened.
     [ADS](https://ui.adsabs.harvard.edu/abs/2021Icar..35914343S)
     (abstract read, through Wiki study 68): transitions scale with
     gravity "near -0.65 rather than -1".
+58. Becker, K. J. et al. 2016, "First global digital elevation model of
+    Mercury", LPSC 47, abstract 2959;
+    the DEM: USGS Astrogeology,
+    [Mercury MESSENGER Global DEM 665m v2](https://astrogeology.usgs.gov/search/map/mercury_messenger_global_dem_665m)
+    (read, through Wiki study 71): 9.88 km on its 665 m grid, 9.45 km on
+    15.3 km cells.
 
 ## See also
 
@@ -1324,6 +1334,8 @@ more are flooded flat at a date of that window and darkened.
   the rock strength fitted on Earth's central transition.
 - [70-the-moons-span-at-the-census-grid (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/70-the-moons-span-at-the-census-grid):
   the Moon's span on 15 km cells, with and without South Pole–Aitken.
+- [71-mercurys-span-at-the-census-grid (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/71-mercurys-span-at-the-census-grid):
+  Mercury's span on 15 km cells.
 - [Do all rocky planets have plate tectonics?](plate-tectonics.md): the
   other way a surface is renewed.
 - [What decides whether a world has an atmosphere?](atmospheres.md): the air

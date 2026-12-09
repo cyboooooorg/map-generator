@@ -512,8 +512,9 @@ More choices and departures of the rewrite:
   with a cap of 9 km against none).
   With Williams & Zuber's basin depths and Baker et al.'s share,
   `mercury-like` spans 13.0 km (median of seeds 1–32 at 15 km, with
-  Mercury's core, #695), between Mercury's 9.85 km (Zuber et al. 2012)
-  and the Moon's 19.9 km (Smith et al. 2010), and a Moon analogue
+  Mercury's core, #695), between Mercury's 9.45 km and the whole Moon's
+  17.96 km on the same 15 km cells (Wiki studies 70 and 71; 9.85 km and
+  19.9 km on MLA's and LOLA's own grids), and a Moon analogue
   13.9 km, 9 % under the Moon on the same 15 km cells outside South
   Pole–Aitken, which it cannot draw (tier-3 oracle `craters_census.rs`,
   #1051, #1117, #1147; Wiki studies 66 and 70).
