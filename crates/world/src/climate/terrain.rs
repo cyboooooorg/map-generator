@@ -5,6 +5,8 @@
 
 use std::f64::consts::{FRAC_1_SQRT_2, FRAC_PI_2, PI};
 
+use rayon::prelude::*;
+
 use science::units::Metre;
 
 use crate::grid::Grid;
@@ -36,42 +38,62 @@ pub fn local_rise(grid: &Grid, radius: Metre, surface: &[f32], reach: Metre) -> 
     let span = square_span(grid, arc);
     // Face 0's cells are the first `side²`.
     let face: Vec<[f64; 3]> = (0..side * side).map(|i| grid.point(i)).collect();
-    let (mut seen, mut stack) = (vec![0_usize; n], Vec::new());
-    (0..n)
-        .map(|k| {
-            let i = k % (side * side);
-            let (x, y) = (i % side, i / side);
-            let mut low = surface[k];
-            if x >= span && y >= span && x + span < side && y + span < side {
-                let p = face[i];
-                let first = k - i;
-                for row in y - span..=y + span {
-                    for j in row * side + x - span..=row * side + x + span {
-                        if dot(p, face[j]) >= least_cos {
-                            low = low.min(surface[first + j]);
+    // Cells run in parallel by chunks, each reading only the surface, and
+    // the rises land in index order. A chunk's walks share one array of
+    // flags, cleared after each walk from the list of the cells it marked;
+    // about four chunks a thread bound the arrays alive at once to the
+    // threads.
+    let mut rise = vec![0.0_f32; n];
+    let chunk = n.div_ceil(4 * rayon::current_num_threads()).max(1);
+    rise.par_chunks_mut(chunk)
+        .enumerate()
+        .for_each(|(part, out)| {
+            // Allocated at the chunk's first walk: most chunks hold none.
+            let (mut seen, mut marked, mut stack) = (Vec::new(), Vec::new(), Vec::new());
+            for (o, k) in out.iter_mut().zip(part * chunk..) {
+                let i = k % (side * side);
+                let (x, y) = (i % side, i / side);
+                let mut low = surface[k];
+                if x >= span && y >= span && x + span < side && y + span < side {
+                    let p = face[i];
+                    let first = k - i;
+                    for row in y - span..=y + span {
+                        for j in row * side + x - span..=row * side + x + span {
+                            if dot(p, face[j]) >= least_cos {
+                                low = low.min(surface[first + j]);
+                            }
+                        }
+                    }
+                    *o = surface[k] - low;
+                    continue;
+                }
+                let p = grid.point(k);
+                if seen.is_empty() {
+                    seen = vec![false; n];
+                }
+                seen[k] = true;
+                marked.push(k);
+                stack.push(k);
+                while let Some(c) = stack.pop() {
+                    for j in grid.neighbours(c) {
+                        if seen[j] {
+                            continue;
+                        }
+                        seen[j] = true;
+                        marked.push(j);
+                        if dot(p, grid.point(j)) >= least_cos {
+                            low = low.min(surface[j]);
+                            stack.push(j);
                         }
                     }
                 }
-                return surface[k] - low;
-            }
-            let p = grid.point(k);
-            seen[k] = k + 1;
-            stack.push(k);
-            while let Some(c) = stack.pop() {
-                for j in grid.neighbours(c) {
-                    if seen[j] == k + 1 {
-                        continue;
-                    }
-                    seen[j] = k + 1;
-                    if dot(p, grid.point(j)) >= least_cos {
-                        low = low.min(surface[j]);
-                        stack.push(j);
-                    }
+                for j in marked.drain(..) {
+                    seen[j] = false;
                 }
+                *o = surface[k] - low;
             }
-            surface[k] - low
-        })
-        .collect()
+        });
+    rise
 }
 
 fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {

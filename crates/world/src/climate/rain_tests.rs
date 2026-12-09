@@ -763,3 +763,47 @@ fn a_zero_pivot_peels_its_band_only() {
     }
     assert_runs_kept(&grid, &q, &engine, &scale);
 }
+
+/// #1098: the upwind windows, the local rise and the precipitation run on
+/// rayon's threads; their bytes do not depend on the thread count. A rough
+/// terrain on a small body, so the local rise also walks across the faces'
+/// edges and the upwind runs cross land and sea.
+#[test]
+fn the_rain_does_not_depend_on_the_thread_count() {
+    let grid = Grid::new(48);
+    let radius = Metre(5.0e5);
+    let n = grid.cell_count();
+    // Definition: a deterministic rough relief, -1500 to 2500 m.
+    let height: Vec<f32> = (0..n)
+        .map(|k| ((k as u64).wrapping_mul(2_654_435_761) % 4000) as f32 - 1500.0)
+        .collect();
+    let sea: Vec<u8> = height.iter().map(|&h| u8::from(h < 0.0)).collect();
+    let wet: Vec<bool> = sea.iter().map(|&s| s == 1).collect();
+    let surface: Vec<f32> = height.iter().map(|&h| h.max(0.0)).collect();
+    let distance = sea_distance(&grid, radius, &sea);
+    let f = forcing(|_| 288.0, varied);
+    let bits = |v: &[f32]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
+    let on = |threads: usize| {
+        rayon::ThreadPoolBuilder::new()
+            .num_threads(threads)
+            .build()
+            .unwrap()
+            .install(|| {
+                let wind = upwind(&grid, radius, &surface, &wet, Radian(EDGE), UPWIND_WINDOW);
+                let rise = local_rise(&grid, radius, &surface, BASE_RADIUS);
+                let rain = precipitation(&f, &grid, radius, &height, &sea, &distance).unwrap();
+                (
+                    bits(&wind.shadow),
+                    bits(&wind.crest),
+                    bits(&rise),
+                    bits(&rain.flux),
+                )
+            })
+    };
+    let one = on(1);
+    assert!(one.0.iter().any(|&s| f32::from_bits(s) > 0.0), "no shadow");
+    assert!(one.2.iter().any(|&r| f32::from_bits(r) > 0.0), "no rise");
+    assert!(one.3.iter().any(|&q| f32::from_bits(q) > 0.0), "no rain");
+    assert_eq!(one, on(2));
+    assert_eq!(one, on(7));
+}

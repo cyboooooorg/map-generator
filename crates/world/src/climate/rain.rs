@@ -6,6 +6,7 @@
 //! side"; the water cycle owns the band totals, the map only shares them
 //! out).
 
+use rayon::prelude::*;
 use science::energy_balance::orography::{
     BASE_RADIUS, LEE_FACTOR, UPWIND_WINDOW, inland_decay, relief_weight, saturation_scale_height,
 };
@@ -182,25 +183,35 @@ pub fn precipitation(
         band_area[bands[k]] += areas[k];
     }
 
-    let mut flux = Vec::with_capacity(SEASON_STEPS * cells);
-    let (mut local, mut relief, mut weights) =
-        (vec![0.0; cells], vec![0.0; cells], vec![0.0; cells]);
-    for step in 0..SEASON_STEPS {
+    // The cells of a step run in parallel, each value reading only the
+    // inputs; the per-band sums are added serially in cell order, and the
+    // steps run one after the other in reused buffers: the same bytes at
+    // any thread count, the memory of one step.
+    let mut flux = vec![0.0_f32; SEASON_STEPS * cells];
+    let (mut local, mut relief, mut weights) = (Vec::new(), Vec::new(), Vec::new());
+    for (step, out) in flux.chunks_mut(cells).enumerate() {
         let engine: [f64; ZONAL_BANDS] = std::array::from_fn(|b| water.precipitation(b, step).0);
+        xs.par_iter()
+            .map(|&x| band_value(&engine, x).max(0.0))
+            .collect_into_vec(&mut local);
+        (0..cells)
+            .into_par_iter()
+            .map(|k| {
+                if wind.shadow[k] > 0.0 {
+                    let reach = table.reach(step, f64::from(wind.crest[k].max(0.0)), xs[k]);
+                    relief_weight(
+                        Metre(f64::from(rise[k])),
+                        Metre(f64::from(wind.shadow[k])),
+                        Metre(reach),
+                    )
+                } else {
+                    relief_weight(Metre(f64::from(rise[k])), Metre(0.0), Metre(f64::NAN))
+                }
+            })
+            .collect_into_vec(&mut relief);
         // The sums of `area × Q` for the four weights, per band.
         let mut sums = [[0.0; 4]; ZONAL_BANDS];
         for k in 0..cells {
-            local[k] = band_value(&engine, xs[k]).max(0.0);
-            relief[k] = if wind.shadow[k] > 0.0 {
-                let reach = table.reach(step, f64::from(wind.crest[k].max(0.0)), xs[k]);
-                relief_weight(
-                    Metre(f64::from(rise[k])),
-                    Metre(f64::from(wind.shadow[k])),
-                    Metre(reach),
-                )
-            } else {
-                relief_weight(Metre(f64::from(rise[k])), Metre(0.0), Metre(f64::NAN))
-            };
             let a = areas[k];
             let s = &mut sums[bands[k]];
             s[0] += a * local[k] * decay[k] * relief[k];
@@ -210,14 +221,15 @@ pub fn precipitation(
         }
         let weight: [usize; ZONAL_BANDS] =
             std::array::from_fn(|b| sums[b].iter().position(|&s| s > 0.0).unwrap_or(3));
-        for k in 0..cells {
-            weights[k] = match weight[bands[k]] {
+        (0..cells)
+            .into_par_iter()
+            .map(|k| match weight[bands[k]] {
                 0 => local[k] * decay[k] * relief[k],
                 1 => local[k] * relief[k],
                 2 => relief[k],
                 _ => 1.0,
-            };
-        }
+            })
+            .collect_into_vec(&mut weights);
         let target: [f64; ZONAL_BANDS] = std::array::from_fn(|b| engine[b] * band_area[b]);
         let solvable: [bool; ZONAL_BANDS] =
             std::array::from_fn(|b| weight[b] == 0 && engine[b] > 0.0);
@@ -229,10 +241,10 @@ pub fn precipitation(
                 0.0
             }
         });
-        flux.extend((0..cells).map(|k| {
+        out.par_iter_mut().enumerate().for_each(|(k, q)| {
             let c = scale.at(bands[k], xs[k]).unwrap_or(factor[bands[k]]);
-            (c * weights[k]) as f32
-        }));
+            *q = (c * weights[k]) as f32;
+        });
     }
     Some(Rain { cells, flux })
 }
