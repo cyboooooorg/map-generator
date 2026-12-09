@@ -197,8 +197,8 @@ flowchart TD
    trial (the planet model before its climate: hot Jupiter, other giant,
    or every other class), draw the eccentricity from that group, then
    check the
-   periapsis against the star and the Roche floor of the body as it
-   formed, before its envelope's losses (twice that for a giant, #1151),
+   periapsis against the star and the Roche floor (of the body kept,
+   or twice that of a giant as it formed, before its losses, #1151),
    the spacing against every planet already placed, and the hot
    Jupiter's cleared zone; a drawn giant past $30\ \mathrm{au}\times
    a_{snow}/2.7\ \mathrm{au}$ is rejected too. A slot has 20 tries; a

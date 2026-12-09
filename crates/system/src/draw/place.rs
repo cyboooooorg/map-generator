@@ -698,21 +698,24 @@ impl<C: Classify> Placer<'_, '_, C> {
         })
     }
 
-    /// The periapsis stays outside the star and the Roche floor of the
-    /// body as it formed, before its envelope's losses (twice that floor
-    /// for a giant): the body that came to the orbit, not the core the
-    /// escape may leave of it (#1151, Wiki study 75, § 3). A NaN fails
-    /// every check.
+    /// The periapsis stays outside the star and the Roche floor: for a
+    /// body that formed a giant, twice the floor of the giant as it
+    /// formed, not of the core the escape may leave of it (#1151, Wiki
+    /// study 75, § 3); for any other body, the floor of the body kept,
+    /// whose envelope overflowing its lobe is lost to the escape (`K = 0`)
+    /// and leaves a rocky core, as ultra-short-period planets "might be the
+    /// exposed rocky cores of 'gas dwarfs'" (Winn et al. 2018). A NaN
+    /// fails every check.
     fn clear_of_the_star(&self, a: AstronomicalUnit, e: Fraction, outcome: &TrialOutcome) -> bool {
         let ctx = self.system.ctx;
         let periapsis = a.0 * (1.0 - e.get());
         let formed = outcome.formation;
-        let roche = orbit::semi_major_axis(orbit::roche_period(formed.mean_density), ctx.host);
-        let factor = if formed.giant {
-            HOT_JUPITER_ROCHE_FACTOR
+        let (density, factor) = if formed.giant {
+            (formed.mean_density, HOT_JUPITER_ROCHE_FACTOR)
         } else {
-            1.0
+            (outcome.mean_density, 1.0)
         };
+        let roche = orbit::semi_major_axis(orbit::roche_period(density), ctx.host);
         periapsis >= ctx.stellar_radius.0 && periapsis >= factor * roche.0
     }
 

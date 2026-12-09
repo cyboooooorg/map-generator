@@ -174,16 +174,21 @@ or Balmer light the loss is unbounded, capped by the envelope (or the
 steam), so the planet loses it all. Under neither it loses nothing: the
 overflow itself is not modelled (study 69, § 1.4: Kurokawa & Nakamoto
 2014 follow it after runaway escape; Owen & Lai 2018 find it does not
-happen for hot Jupiters at realistic rates). The placement keeps the
-formed body out of that case: its Roche floor (12.6 h `(ρ / 1 g cm⁻³)^-½`,
-Rappaport et al. 2013), read on the body as it formed, before the
-boil-off and the escape, puts its `ξ` at 1.69 or more whatever its
-density, twice that axis for a giant (#1151). Until system engine 62
-the floor read the kept body: a giant drawn at 0.14 to 0.5 d, inside
-its own Roche limit, passed as the bare core `K = 0` left of it, and
-these cores made most of the drawn planets inside the hot-Neptune
-desert (study 75, § 3). The radius after the boil-off can still be
-larger than the formed body's, so a trial may read `ξ ≤ 1`.
+happen for hot Jupiters at realistic rates). The placement keeps a
+giant out of that case: its Roche floor (12.6 h `(ρ / 1 g cm⁻³)^-½`,
+Rappaport et al. 2013), read on the giant as it formed, before the
+boil-off and the escape, and doubled, puts its `ξ` at 1.69 or more
+whatever its density (#1151). Until system engine 62 the floor read the
+kept body: a giant drawn at 0.14 to 0.5 d, inside its own Roche limit,
+passed as the bare core `K = 0` left of it, and these cores made most
+of the drawn planets inside the hot-Neptune desert (study 75, § 3).
+Any other body keeps the floor of the body kept: a sub-Neptune whose
+envelope fills its lobe loses it through `K = 0` and leaves its rocky
+core, as ultra-short-period planets "might be the exposed rocky cores of
+'gas dwarfs'" (Winn et al. 2018). Read on the formed body, the floor
+refused lava worlds of 1.7 to 3.6 M⊕ that had formed with 6 to 19 % of
+H/He at 0.68 to 0.86 d (study 75, § 3). The radius after the boil-off
+can still be larger than the formed body's, so a trial may read `ξ ≤ 1`.
 
 Limitations: the orbit is taken as circular at its semi-major axis (the
 paper's `d`); the factor applies at the radius before the loss, like the
@@ -6936,6 +6941,9 @@ another paper, from memory) is said where it is used.
   ⁴⁰Ar no longer follows the radiogenic abundance.
 - Witt and Kemp 1937, *J. Am. Chem. Soc.* 59, 273, ethane's enthalpy
   of vaporisation, through the NIST Chemistry WebBook.
+- Winn, Sanchis-Ojeda and Rappaport 2018, *New Astron. Rev.* 83, 37,
+  doi:10.1016/j.newar.2019.03.006, arXiv:1803.03303 (abstract read),
+  ultra-short-period planets as the exposed rocky cores of gas dwarfs.
 - Wolf and Toon 2014, doi:10.1089/ast.2013.1112.
 - Wordsworth, Forget, Millour, Head, Madeleine and Charnay 2013,
   *Icarus* 222, 1, doi:10.1016/j.icarus.2012.09.036, arXiv:1207.3993,
