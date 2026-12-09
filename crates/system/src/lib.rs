@@ -191,9 +191,9 @@ use timeline::EngineVersion;
 /// `system.interior.no-envelope`), recorded as a `system.draw.failed-try`
 /// node in `Drawn::failed_tries`; any other error fails the system, the
 /// slope probe's too (#1101).
-/// 59: an asked `earth-like`, `mars-like` or `venus-like` searches
+/// 60: an asked `earth-like`, `mars-like` or `venus-like` searches
 /// backwards for the CO2 and N2 factors that give its present air
 /// (Earth's N2, Mars's and Venus's pressure) and publishes each target's
 /// outcome; `ocean-world`'s and `earth-like`'s CO2 factors are drawn
 /// (#1079, Wiki study 74).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(59);
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(60);
