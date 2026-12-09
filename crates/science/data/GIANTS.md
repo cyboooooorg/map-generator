@@ -1,9 +1,10 @@
 # Giant and mini-Neptune radius tables
 
-Two tab-separated tables give the radius of a giant planet (10 to
-3 594 M⊕) and of a low-mass planet with a hydrogen-helium envelope
-(1 to 20 M⊕). They are read as they are published; nothing was fitted or
-smoothed. This file says where every number comes from, how it was
+Three tab-separated tables give the radius of a giant planet (10 to
+3 594 M⊕), how it shrinks with its heavy-element fraction (10 to
+3 180 M⊕), and the radius of a low-mass planet with a hydrogen-helium
+envelope (1 to 20 M⊕). They are read as they are published; nothing was
+fitted or smoothed. This file says where every number comes from, how it was
 converted, and how far it can be trusted. The study behind them is
 `docs/superpowers/studies/2026-11-21-planet-model-2a/giants-and-envelopes.md`
 (sections 1.2, 1.3 and 2.2).
@@ -12,8 +13,9 @@ converted, and how far it can be trusted. The study behind them is
 | --- | --- | --- | --- |
 | `giants-fortney2007.tsv` | Radius and internal luminosity of a giant | 4 550 | 165 741 |
 | `mini-neptunes-lopez2014.tsv` | Radius of a planet with an envelope | 792 | 15 592 |
+| `giants-baraffe2008.tsv` | Radius of a giant by heavy-element fraction | 1 769 | 51 866 |
 
-Both start with `#` comment lines, then a header row, then one row per
+All three start with `#` comment lines, then a header row, then one row per
 line, fields separated by tabs.
 
 ## Giants: Fortney, Marley and Barnes 2007
@@ -204,3 +206,97 @@ values are printed in the paper, which is cited.
   rest.
 - The fit of the paper's Eq. 3 is not used: the authors say it is not to
   replace the full models.
+
+## Metal-rich giants: Baraffe, Chabrier and Barman 2008
+
+Source: Baraffe, I., Chabrier, G. and Barman, T. 2008, "Structure and
+evolution of super-Earth to super-Jupiter exoplanets. I. Heavy element
+enrichment in the interior", A&A 482, 315
+([doi:10.1051/0004-6361:20079321](https://doi.org/10.1051/0004-6361:20079321),
+[arXiv:0802.1810](https://arxiv.org/abs/0802.1810)). The data are the
+file `PLANET08_tracks.irrad` of the first author's
+[PLANET08 page](https://perso.ens-lyon.fr/isabelle.baraffe/PLANET08/),
+retrieved on 2026-12-09 with `curl` (no login), 65 449 bytes: the
+evolutionary tracks irradiated "by a Sun, at 0.045 AU". The study behind
+the choice is
+[Wiki study 73](https://github.com/cyboooooorg/map-generator/wiki/73-metal-rich-giants-after-escape)
+(§ 2.1 and § 3); `science::giants` uses it only for a giant whose core
+the Fortney tables lack at its mass, as the ratio of two radii.
+
+Columns of `giants-baraffe2008.tsv`:
+
+| Column | Unit | Meaning |
+| --- | --- | --- |
+| `z` | none | Total mass fraction of heavy material: 0.02, 0.10, 0.50 or 0.90 |
+| `mass_me` | M⊕ | Planet mass: 20 to 3 180 at Z = 0.02, 10 to 3 180 at 0.10, 10 to 318 at 0.50 and 0.90 |
+| `age_gyr` | Gyr | Age, 61 steps per track from about 0.010 to 10.0 |
+| `radius_rj` | R_J | Planet radius; the file's `R_jup` is 7.149e9 cm |
+| `log_l_lsun` | none | Decimal logarithm of the intrinsic luminosity in L☉ (the file's 3.9e33 erg/s) |
+
+The 29 tracks (8, 9, 6 and 6 masses at the four Z) hold 61 rows each.
+The file's `R_jup` of 71 490 km is Fortney's 71 492 km to 0.003 %, and
+the code takes only ratios of these radii, so no conversion is applied.
+The luminosity column is kept but not read: `science::giants` keeps
+Fortney's luminosity (see `metal_rich`).
+
+### Conversion command of the Baraffe tables
+
+```bash
+python3 -I convert.py PLANET08_tracks.irrad > rows.tsv
+```
+
+`convert.py` is:
+
+```python
+import sys,re
+z=None;out=[];n={}
+for line in open(sys.argv[1]):
+  m=re.match(r'\s*TABLE \d+\s+Z=\s*([0-9.]+)\s*$',line)
+  if m: z=m.group(1); continue
+  f=line.split()
+  if z and len(f)==4 and re.match(r'^[0-9.]+$',f[0]):
+    out.append('\t'.join([z,f[0].rstrip('.'),f[1],f[2],f[3]])); n[z]=n.get(z,0)+1
+print('\n'.join(out))
+print(n,sum(n.values()),file=sys.stderr)
+```
+
+It starts a table at each line `TABLE <n>  Z= <z>` and writes
+`z, M, age, R/R_J, log L` for every four-field line whose first field is
+a number, as strings, unchanged but for the trailing dot of the mass
+(`20.` becomes `20`). It reports 488, 549, 366 and 366 rows, 1 769 in
+all. The comment and header lines of `giants-baraffe2008.tsv` were
+prepended by hand.
+
+### Licence of the Baraffe tables
+
+None is stated on the page or in its `FILES_DESCRIPTION`. The values
+from 20 M⊕ to 1 M_J at 0.5, 1 and 5 Gyr are also printed in the paper's
+Tables 4 and 5, so cite both the paper and the page, as for the Fortney
+tables. The repository holds the converted table, not the file.
+
+### Reference level and validity of the Baraffe tables
+
+- One irradiation only, a Sun at 0.045 au (about 494 F⊕); the page also
+  has non-irradiated tracks, not kept.
+- Heavy material: water (SESAME), all in a core at Z = 0.1; at Z = 0.5
+  and 0.9, in a core for planets of about 20 M⊕ and less, spread over
+  the whole planet with the additive volume law above (§ 7 of the
+  paper). Fortney's cores are 50/50 ice and rock.
+- The paper's abstract warns that above 20 % of heavy material its
+  placement "affects substantially the evolution and thus the radius at
+  a given age": 4 to 12 % between a core and the spread material in
+  their Tables 1 and 2.
+- Z from 0.02 to 0.9, masses and ages as above. Outside, clamp the age
+  and refuse the rest; never extrapolate.
+
+### Sha256 of the Baraffe source files
+
+| File | sha256 |
+| --- | --- |
+| `FILES_DESCRIPTION` | `6b41b16cc173c12f71fb5f607d0449fabc0f7c1cb3682d2816a01f3b3daf1896` |
+| `PLANET08_tracks.irrad` | `c3104594341166fc53c31f6d4f2383494a0f4e94c3aaad54be0cc219b7b02841` |
+| `PLANET08_iso.irrad` | `736045af8591e789725f7d5381b942eaeff7ae376598940fd4fddf12ed295760` |
+
+`PLANET08_iso.irrad`, the irradiated isochrones, is not converted: a test
+checks the tracks against one of its values (100 M⊕, Z = 0.5, 1 Gyr,
+0.787 R_J).
