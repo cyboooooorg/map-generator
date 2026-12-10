@@ -6,13 +6,13 @@
 //!
 //! Ported from `legacy-final:crates/mapgen/src/planet/climate.rs`
 //! (`snowball_chance` and `SNOWBALL_WARM_BAR`, l.1575-1612), with the
-//! volcanism of the rewrite (`relief::volcanoes::volcanic_intensity`,
+//! volcanism of the rewrite (`science::relief::volcanoes::volcanic_intensity`,
 //! against [`EARTH_VOLCANIC_INTENSITY`]) and the refit of study 25
 //! (`docs/science/planet-atmospheres.md`, "Calibration of
 //! `SNOWBALL_WARM_BAR` (refit)").
 
-use crate::relief::volcanoes::EARTH_VOLCANIC_INTENSITY;
-use crate::units::{Bar, Fraction};
+use science::relief::volcanoes::EARTH_VOLCANIC_INTENSITY;
+use science::units::{Bar, Fraction};
 
 /// Calibration: the CO₂ Earth's volcanism gives the air over one
 /// temperate phase between two snowballs, 7.76 bar by weight (the CO₂'s
@@ -74,7 +74,3 @@ pub fn snowball_chance(extra: Option<Bar>, volcanism: Fraction) -> Fraction {
     Fraction::new(d / (d + SNOWBALL_WARM_BAR.0 * rate))
         .expect("a share of two non-negative times is a fraction")
 }
-
-#[cfg(test)]
-#[path = "snowball_tests.rs"]
-mod tests;

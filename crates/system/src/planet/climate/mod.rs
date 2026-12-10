@@ -21,7 +21,7 @@
 //! - [`settle`]: the fixed points of the condensation of its air and of
 //!   its albedo and emissivity, from a warm or an ice-covered start;
 //! - [`branches`]: the temperate and frozen branches, the CO₂ that thaws
-//!   a snowball, its chance (`science::snowball`) and the state the
+//!   a snowball, its chance ([`snowball`]) and the state the
 //!   snowball draw finds the body in;
 //! - [`rce_loop`]: the upper atmosphere's radiative-convective
 //!   equilibrium over the settled climate, and the balance solved again
@@ -46,6 +46,7 @@ pub(crate) mod carbon;
 pub(crate) mod rce_loop;
 pub(crate) mod record;
 pub(crate) mod settle;
+pub(crate) mod snowball;
 pub(crate) mod wet;
 
 #[cfg(test)]
@@ -64,6 +65,8 @@ mod heavy_tests;
 mod rce_loop_tests;
 #[cfg(test)]
 mod settle_tests;
+#[cfg(test)]
+mod snowball_tests;
 #[cfg(test)]
 mod wet_tests;
 

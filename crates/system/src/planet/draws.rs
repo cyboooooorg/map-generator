@@ -423,7 +423,7 @@ pub(crate) fn radiogenic_abundance(seed: Seed) -> f64 {
 /// One uniform number in the open interval (0, 1) from `seed`: the
 /// snowball draw (`seed.derive(LABELS.snowball)`), which a bistable
 /// planet's climate compares with its snowball chance
-/// (`science::snowball::snowball_chance`), frozen under it; the life draw
+/// (`planet::climate::snowball::snowball_chance`), frozen under it; the life draw
 /// (`LABELS.life`), which the life stage compares with
 /// `planet::life::LIFE_CHANCE`; the terrain draw (`LABELS.terrain`),
 /// which places a terrain unit's age within its renewal's range
