@@ -33,7 +33,7 @@ use std::collections::BTreeMap;
 
 use rand_chacha::ChaCha8Rng;
 use rand_core::SeedableRng;
-use science::envelope::EnvelopeError;
+use science::envelope::{EnvelopeError, LAMMER_2014};
 use science::giants::GiantError;
 use science::habitable::runaway_flux;
 use science::orbit::{self, Pair, TWO_PLANET_FLOOR, mean_flux_factor};
@@ -120,14 +120,14 @@ const CLUSTER_RADIUS_SIGMA: f64 = 0.31;
 const PROBE_STEP: f64 = 1.1;
 
 /// Definition: the masses (in Earth masses) where the planet model's
-/// envelope regime jumps, 0.1 (`NO_ENVELOPE_BELOW`), 5, 10
-/// (`MINI_NEPTUNE_MAX_MASS`) and 30 M⊕ (`GAS_GIANT_MIN_MASS`): a slope
-/// probe must not straddle one. They follow that model, not a source of
-/// their own; only the 5 M⊕ edge, given by the model's owner (mapgen1,
-/// 2026-11-21), has no constant of its own there.
+/// envelope regime jumps, 0.1 (`NO_ENVELOPE_BELOW`), 5 (the last row of
+/// `LAMMER_2014`, where the regime switch of `envelope.rs` leaves the
+/// table), 10 (`MINI_NEPTUNE_MAX_MASS`) and 30 M⊕ (`GAS_GIANT_MIN_MASS`):
+/// a slope probe must not straddle one. They follow that model, not a
+/// source of their own.
 const ENVELOPE_REGIME_BOUNDS: [f64; 4] = [
     NO_ENVELOPE_BELOW,
-    5.0,
+    LAMMER_2014[LAMMER_2014.len() - 1].0,
     MINI_NEPTUNE_MAX_MASS,
     science::giants::GAS_GIANT_MIN_MASS.0,
 ];
