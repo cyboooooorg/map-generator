@@ -22,10 +22,8 @@ pub fn write_all(
 ) -> Result<Vec<PathBuf>, CliError> {
     let mut cuts = Vec::with_capacity(timelines.len());
     for timeline in timelines {
-        let present = timeline
-            .keyframes
-            .iter()
-            .find(|keyframe| keyframe.date() == timeline.present)
+        let (_, present) = timeline
+            .present_keyframe()
             .ok_or(CliError::NoPresentKeyframe(timeline.body))?;
         let interior = match present.state() {
             BodyState::Star(star) => star.interior.as_ref(),

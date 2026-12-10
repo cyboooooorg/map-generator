@@ -382,12 +382,10 @@ where
         .iter()
         .find(|timeline| timeline.body == body)
         .ok_or(CliError::NoSuchBody(body))?;
-    let index = timeline
-        .keyframes
-        .iter()
-        .position(|keyframe| keyframe.date() == timeline.present)
+    let (index, present) = timeline
+        .present_keyframe()
         .ok_or(CliError::NoPresentKeyframe(body))?;
-    let BodyState::Planet(state) = timeline.keyframes[index].state() else {
+    let BodyState::Planet(state) = present.state() else {
         return Err(CliError::NotAPlanet(body));
     };
     let grid = Grid::for_radius(Metre::from(*state.bulk.radius.value()), request.cell);

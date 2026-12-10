@@ -267,11 +267,8 @@ pub fn world_digest() -> u64 {
         .iter()
         .flat_map(|reference| &reference.timelines[1..])
         .find_map(|timeline| {
-            let present = timeline
-                .keyframes
-                .iter()
-                .position(|keyframe| keyframe.date() == timeline.present)?;
-            let BodyState::Planet(state) = timeline.keyframes[present].state() else {
+            let (present, keyframe) = timeline.present_keyframe()?;
+            let BodyState::Planet(state) = keyframe.state() else {
                 return None;
             };
             let surface = state.surface.as_ref()?;
