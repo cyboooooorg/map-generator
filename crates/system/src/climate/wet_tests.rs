@@ -98,7 +98,7 @@ pub(super) fn with_partial(
 }
 
 /// Earth's bare air (weights) with today's CO₂, a partial pressure of
-/// 400 ppm of a bar ([`EARTH_DRY_AIR`]), for the balances of a temperate
+/// 400 ppm of Earth's dry air ([`EARTH_DRY_AIR`]), for the balances of a temperate
 /// Earth.
 pub(super) fn modern_air(inputs: &super::ClimateInputs) -> Weights {
     with_partial(

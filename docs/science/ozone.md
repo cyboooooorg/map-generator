@@ -326,8 +326,8 @@ surface albedo raised to reproduce Earth.
   checked against Goldblatt et al.'s 282 W/m², holds none by definition
   (`EARTH_PLATEAU_OZONE`, a `Definition:`): their limit is that of "a
   pure water atmosphere: neither any background gas nor any greenhouse
-  gas other than water" (p. 4). The plateau also holds Earth's N₂, O₂
-  and CO₂, which theirs does not; the column's test holds that its CO₂
+  gas other than water" (p. 4). The plateau also holds Earth's N₂, O₂,
+  argon and CO₂, which theirs does not; the column's test holds that its CO₂
   (400 ppm to 1 %) and N₂ (one to three Earth's) move it by under 3 %
   (`the_plateau_ignores_co2_and_nitrogen`; its O₂ is not varied).
   Measured on the U.S. Standard's ozone shape, before #878: Earth's

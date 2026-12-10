@@ -192,9 +192,10 @@ band-steps and lowers $L\langle E\rangle$ from 80.009 to 74.40 W m⁻² at
 53). On the engine with the ocean's share (engine 19), it binds in 158
 band-steps and lowers 79.999 to 73.19 W m⁻² at 0.5015; the share refit
 to 0.579 gives back 80.024 W m⁻², with the limit binding in 204
-band-steps, and on the CIPM air of #1229 the refit to 0.578 gives
-79.983 W m⁻², binding in 204 ([Calibrations](#calibrations)). The gap
-is not a missing term: the
+band-steps, and on
+[the CIPM air](radiative-transfer.md#earths-reference-air) of #1229
+the refit to 0.578 gives 79.983 W m⁻², binding in 204
+([Calibrations](#calibrations)). The gap is not a missing term: the
 engine's mean deficit at sea is 3.48 g/kg with $\Delta T$ (2.94
 without), against ICOADS's 3.86. A band and season step averages the
 temperature over longitude and over the month, and $q^*$ is convex, so
@@ -819,7 +820,7 @@ Mars-like at 461 Pa with ice (study 50 § 3.7, #1018).
 
 The lee factor borrows the shape of Smith's drying ratio but is not his
 law: $k$ turns the vapour left after the crossing into a ratio of lee
-rain to windward rain. With $k = 0.570$ the factor would read as a
+rain to windward rain. With $k = 0.574$ the factor would read as a
 drying ratio of 0.87, against the measured 0.43 to 0.50 on large ranges.
 A plateau behind a range 3.5 km higher gets
 $\exp(-3.5/1.2) \approx 0.05$; with nothing higher upwind, a plateau's

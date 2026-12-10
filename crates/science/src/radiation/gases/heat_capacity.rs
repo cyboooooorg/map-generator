@@ -839,18 +839,15 @@ mod tests {
     }
 
     /// The model's Earth dry air ([`EARTH_DRY_AIR`]) moves by 0.035 %
-    /// between 288 and 298.15 K, and holds 1004.35 and 1004.70 J kg⁻¹ K⁻¹
-    /// there (the page, "Check values", derived).
+    /// between 288 and 298.15 K (the page, "Check values", derived). Its
+    /// 1004.35 and 1004.70 J kg⁻¹ K⁻¹ there are printed, not asserted: they
+    /// are the code's own output, and every gas's capacity is held against
+    /// the JANAF tables above.
     #[test]
     fn earth_air_barely_moves() {
         /// Source: the page's derived change, 0.035 %, with half its last
         /// digit.
         const PAGE_CHANGE: (f64, f64) = (3.5e-4, 5e-6);
-        /// Source: the page's Earth dry air at 288 and 298.15 K, 1004.35
-        /// and 1004.70 J kg⁻¹ K⁻¹, with half their last digit.
-        const PAGE_CP: [f64; 2] = [1004.35, 1004.70];
-        /// Definition: half the last digit of [`PAGE_CP`].
-        const PAGE_CP_ROUNDING: f64 = 0.005;
         /// Source: Earth's mean surface temperature of the page's check,
         /// 288 K, and the tables' standard temperature, 298.15 K.
         const TEMPERATURES: (f64, f64) = (288.0, 298.15);
@@ -860,8 +857,5 @@ mod tests {
         let change = 1.0 - at_mean / at_standard;
         println!("Earth: {at_mean:.3} and {at_standard:.3} J/(kg K), {change:.6}");
         assert!((change - PAGE_CHANGE.0).abs() <= PAGE_CHANGE.1, "{change}");
-        for (cp, page) in [at_mean, at_standard].into_iter().zip(PAGE_CP) {
-            assert!((cp - page).abs() <= PAGE_CP_ROUNDING, "{cp} vs {page}");
-        }
     }
 }

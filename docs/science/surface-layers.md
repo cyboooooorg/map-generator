@@ -458,7 +458,8 @@ $$
 
 with a root-mean-square error of 0.039 over the bins ($R^2$ = 0.991),
 refit on 2026-12-05 when the PET took the bulk limit and the share
-0.579. It was not refitted when the share became 0.578 on the CIPM air
+0.579. It was not refitted when the share became 0.578 on
+[the CIPM air](radiative-transfer.md#earths-reference-air)
 of #1229: Earth's $A$ fell by 0.17 % and $\eta$ rose by under 0.15 %,
 so every AI moves by under 0.32 %, inside half the last digit of 0.135
 (0.37 %), and a common factor leaves the slope as it is. The same data
@@ -828,8 +829,8 @@ $A$, within 2 %.
 
 | | Engine | CERES |
 | --- | --- | --- |
-| Global annual absorbed sunlight | 240.1 W m⁻² | 241.6 W m⁻² |
-| Global annual $A$ (share 0.579) | 139.0 W m⁻² | 139.9 W m⁻² |
+| Global annual absorbed sunlight | 240.2 W m⁻² | 241.6 W m⁻² |
+| Global annual $A$ (share 0.578) | 138.8 W m⁻² | 139.6 W m⁻² |
 | Absorbed, tropics (to 14.5°) | 290–299 W m⁻² | 306–322 W m⁻² |
 | Absorbed, bands centred 44° to 59° | 172–224 W m⁻² | 130–206 W m⁻² |
 | $A$ at the equator | 142 W m⁻² | 185–187 W m⁻² |

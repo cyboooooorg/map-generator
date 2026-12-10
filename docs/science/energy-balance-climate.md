@@ -108,9 +108,10 @@ molar mass and $\Omega$ the rotation rate, each against a reference
 state. Their worked case at 3.12 bar gives $D = 1.56\,D_0$, which the
 formula reproduces. Vladilo et al. (2013) use the same form. The engine
 takes $p$, $c_p$ and $m$ of the dry air: the vapour is left out of all
-three, against Earth's own dry air (`EARTH_AIR`: the CIPM-2007 air,
-argon included, at the weight of Earth's dry air, 0.98728 bar; Wiki
-study 77, #1229), and out of the air column's heat
+three, against Earth's own dry air (`EARTH_AIR`:
+[the CIPM-2007 air](radiative-transfer.md#earths-reference-air),
+argon included, at the weight of Earth's dry air (0.98731 bar),
+0.98728 bar in all; Wiki study 77, #1229), and out of the air column's heat
 capacity $c_p\,p/g$ in the seasons too. Since issue #828, $c_p$ is read
 at the global mean surface temperature the solver already holds, and
 Earth's reference at 298.15 K (`DIFFUSION_REFERENCE_TEMPERATURE`), so

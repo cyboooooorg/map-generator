@@ -175,8 +175,9 @@ pub(super) const EARTH_AR_SHARE: f64 = 9340e-6;
 /// Earth's measured air as an imposed test input, without its CO₂ (the
 /// test sets it): [`EARTH_N2_SHARE`], [`EARTH_O2_SHARE`] and
 /// [`EARTH_AR_SHARE`] of [`EARTH_PRESSURE`], partial pressures; the
-/// climate reads their weights ([`PartialPressures::weights`], #749). `balance::EARTH_DRY_AIR` is
-/// legacy's rounded 0.78 and 0.21 bar, a `Definition:`, not this air.
+/// climate reads their weights ([`PartialPressures::weights`], #749).
+/// `balance::EARTH_DRY_AIR` is the CIPM-2007 air at the weight of Earth's
+/// dry air (#1229), not this air.
 const EARTH_MEASURED_AIR: PartialPressures = PartialPressures {
     n2: EARTH_PRESSURE * EARTH_N2_SHARE,
     co2: 0.0,

@@ -462,8 +462,8 @@ const EARTH_VEGETATED: (f64, f64) = (0.786, 0.736);
 /// 926); `docs/science/surface-layers.md`, "The Earth check".
 const EARTH_ENDORHEIC_SHARE: f64 = 0.2;
 /// Source: Earth's available energy for the PET, 0.578 (the engine's
-/// `AVAILABLE_SHARE` since #1229, 0.579 from #937, 139.9) of the global mean sunlight absorbed at
-/// the top of the atmosphere, 241.6 W m^-2 over 2001-2024 (CERES EBAF-TOA
+/// `AVAILABLE_SHARE` since #1229; 0.579 and 139.9 before) of the global
+/// mean sunlight absorbed at the top of the atmosphere, 241.6 W m^-2 over 2001-2024 (CERES EBAF-TOA
 /// Ed4.2.1, Loeb et al. 2018), W m^-2: the `A` of study 50's fit (§ 4.2);
 /// `docs/science/surface-layers.md`, "Plants against drought".
 const EARTH_AVAILABLE: f64 = 139.6;

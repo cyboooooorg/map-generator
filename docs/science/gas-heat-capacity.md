@@ -110,7 +110,8 @@ Reference Atmosphere, Seiff et al. 1985, through them).
   1181, and with Venus's 8.87 m s⁻² (NASA Venus Fact Sheet) a
   near-surface $g / c_p$ of 7.8 K/km (derived). Venus's real air is not
   an ideal gas (Dutt & Limaye 2018), which the 3 % may hold.
-- **Earth.** The model's dry air (the CIPM-2007 air: 78.0848 % N₂,
+- **Earth.** The model's dry air ([the CIPM-2007
+  air](radiative-transfer.md#earths-reference-air): 78.0848 % N₂,
   20.9390 % O₂, 0.9332 % argon and 400 ppm CO₂ by volume, #1229) holds
   1004.35 J kg⁻¹ K⁻¹ at 288 K and 1004.70 at 298.15 K, a change of
   0.035 % (derived); study 44's script took about 1004. Legacy's air,

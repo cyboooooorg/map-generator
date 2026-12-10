@@ -329,8 +329,8 @@ called from the moisture pass of
   the cell, up to the sea, which resets it
   ([precipitation](precipitation.md#how-a-shadow-fades-downwind)),
   $H_m$ the saturation scale
-  height at the crest's temperature and $k = 0.574$ (0.570 before the
-  CIPM air of #1229) fitted on the
+  height at the crest's temperature and $k = 0.574$ (0.570 before
+  [the CIPM air](radiative-transfer.md#earths-reference-air) of #1229) fitted on the
   Olympics' shadow (Minder et al. 2008, source 20); the 80 % humidity of sea air becomes the model
   assumption of Siler, Roe & Armour (2018, source 18). The new law is also a
   calibration, and the southern Andes' shadow is 3.5 times deeper than

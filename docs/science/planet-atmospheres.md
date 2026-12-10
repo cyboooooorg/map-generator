@@ -2588,7 +2588,9 @@ capacity, fails it. On that Earth the model's doubled N₂ (+0.78 bar) warms by
 this one). Earth's dry column (`EARTH_DRY_AIR` without its argon, no
 water vapour, test `earths_argon_warms_its_column_little`) warms by only
 0.003 K with 0.0127 bar of argon: without the water's feedback it is far less sensitive
-(doubling its N₂ gives +0.37 K), so that test holds an upper bound only. The
+(doubling its N₂ gives +1.72 K on both the CIPM air and legacy's, where
++0.37 K was printed here before #1229), so that test holds an upper
+bound only. The
 reference Earth, held by the carbonate thermostat at 288 K, does not move.
 
 **Contract.** The timeline's air is a map of the gases (`timeline::planet::Gas`,
