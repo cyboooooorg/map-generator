@@ -427,7 +427,7 @@ pub(crate) fn radiogenic_abundance(seed: Seed) -> f64 {
 /// (`LABELS.life`), which the life stage compares with
 /// `planet::life::LIFE_CHANCE`; the terrain draw (`LABELS.terrain`),
 /// which places a terrain unit's age within its renewal's range
-/// (`planet::terrain`). It reads nothing of the trace, so the same planet
+/// (`crate::terrain`). It reads nothing of the trace, so the same planet
 /// gets the same answer.
 pub(crate) fn uniform_draw(seed: Seed) -> f64 {
     let mut rng = ChaCha8Rng::seed_from_u64(seed.get());

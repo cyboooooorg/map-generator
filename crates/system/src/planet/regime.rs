@@ -65,6 +65,6 @@ pub(crate) fn regime(
 /// The internal heat flux through the surface of a planet of `radius`
 /// losing `heat`: its radiogenic, tidal and secular power over `4 π R²`.
 /// The regime and the ice lid's terrain read the same flux.
-pub(super) fn internal_flux(heat: &Heat, radius: EarthRadius) -> WattPerSquareMetre {
+pub(crate) fn internal_flux(heat: &Heat, radius: EarthRadius) -> WattPerSquareMetre {
     heat_flux(heat.total(), Metre::from(radius))
 }

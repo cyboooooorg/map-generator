@@ -14,7 +14,6 @@ use super::codes;
 use super::draws::{Drawn, LABELS, draw};
 use super::enveloped::Body;
 use super::settled::{Entry, Settled, after_boil, run, settled, settled_with, steam_world};
-use super::terrain::terrain;
 use super::tests::{
     EARTH, MARS, MERCURY, ReferenceBody, TITAN, VENUS, WET_VENUS, ancestry, derived_from,
     reference_trial, with_fluence,
@@ -28,6 +27,7 @@ use crate::climate::fixture::{EARTH_OBLIQUITY, MARS_OBLIQUITY, TITAN_OBLIQUITY, 
 use crate::climate::rce_loop::{LoopEnd, Looped};
 use crate::climate::record::{Climate, record, record_hides_surface, sea_share};
 use crate::climate::{ClimateInputs, Light, Numerics};
+use crate::terrain::terrain;
 use science::constants::STEFAN_BOLTZMANN;
 use science::habitable::OCEAN_MASS;
 use science::radiation::gases::{PartialPressures, Weights};
@@ -372,7 +372,10 @@ fn mercury_sits_at_its_equilibrium_temperature() {
     let share = unit.age.value().0 / mercury.bare.trial.age.value().0;
     let [low, high] = super::STAGNANT_AGE_SHARE;
     assert!((low..=high).contains(&share), "{share}");
-    assert_eq!(nodes_of(&trace, codes::TERRAIN_DRAW).len(), 1);
+    assert_eq!(
+        nodes_of(&trace, crate::terrain::codes::TERRAIN_DRAW).len(),
+        1
+    );
 }
 
 #[test]

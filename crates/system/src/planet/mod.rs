@@ -58,7 +58,9 @@
 //! `climate::record`, which records the settled climate in the cause
 //! trace, with the codes of `climate::codes`); it reads of the planet only
 //! the items re-exported here for it (`Bare`, `Leaf`,
-//! [`InteriorError`]).
+//! [`InteriorError`]). So do the terrain unit (`crate::terrain`) and the
+//! impacts (`crate::impacts`), which `chain`'s `state_of` publishes on the
+//! surface, each with its own codes.
 //!
 //! In order, `chain` runs: the draw; the ground ([`bare`]'s `formed`: a
 //! planet that kept an envelope stops there, with no spin and no
@@ -85,13 +87,11 @@ pub(crate) use envelope::{MINI_NEPTUNE_MAX_MASS, NO_ENVELOPE_BELOW};
 mod enveloped;
 mod escape;
 mod heat;
-mod impacts;
 mod interior;
 mod life;
 mod regime;
 mod settled;
 mod sources;
-mod terrain;
 mod volcanism;
 mod water;
 
@@ -126,14 +126,17 @@ mod water_tests;
 
 pub use crate::climate::ALBEDO_TOLERANCE_K;
 pub use crate::spin::is_giant;
+pub use crate::terrain::{LIQUID_CYCLE_AGE_SHARE, STAGNANT_AGE_SHARE};
 pub use interior::InteriorError;
 pub use sources::Received;
-pub use terrain::{LIQUID_CYCLE_AGE_SHARE, STAGNANT_AGE_SHARE};
 
-// What the climate (`crate::climate`) reads of the planet, with
+// What the climate (`crate::climate`), the terrain (`crate::terrain`)
+// and the impacts (`crate::impacts`) read of the planet, with
 // `InteriorError`.
 pub(crate) use bare::Bare;
-pub(crate) use draws::Leaf;
+pub(crate) use classify::{ICY_MIN_WATER, ice_crust, liquid_node};
+pub(crate) use draws::{LABELS, Leaf, uniform_draw};
+pub(crate) use regime::internal_flux;
 
 /// What the climate's tests (`crate::climate`) read of the planet's
 /// chain, to run it on reference bodies.
@@ -142,7 +145,7 @@ pub(crate) mod testing {
     pub(crate) use super::bare::{Ground, bare_air, bare_with, formed, surface_pass};
     pub(crate) use super::chain::{Chained, Spun, chain_with, seasonal_profile, state_of};
     pub(crate) use super::classify::classify;
-    pub(crate) use super::draws::{Drawn, LABELS, uniform_draw};
+    pub(crate) use super::draws::Drawn;
     pub(crate) use super::escape::roche;
     pub(crate) use super::life::living;
     pub(crate) use super::settled::{Settled, climate_of, settled_with};

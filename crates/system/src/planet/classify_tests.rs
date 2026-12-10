@@ -359,7 +359,7 @@ fn the_solar_system_classifies_as_itself() {
     // Its ice lid, on a few mW/m2 of radiogenic heat, keeps an old
     // surface, saturated with craters, about 4 Ga (Zahnle et al. 2003);
     // the legacy's `callisto_has_one_old_unit` bound.
-    let terrain = super::terrain::terrain(&settled.bare, climate, &mut trace).unwrap();
+    let terrain = crate::terrain::terrain(&settled.bare, climate, &mut trace).unwrap();
     let unit = &terrain.units[0];
     assert_eq!(*unit.renewal.value(), timeline::Renewal::IceLid);
     assert!(unit.age.value().0 >= 3.0, "{terrain:?}");
@@ -382,7 +382,7 @@ fn the_solar_system_classifies_as_itself() {
     let class = classify(&warm.bare.trial, &warm, &mut trace).unwrap();
     assert_ne!(*class.value(), IceWorld);
     let climate = warm.climate.as_ref().unwrap();
-    let terrain = super::terrain::terrain(&warm.bare, climate, &mut trace).unwrap();
+    let terrain = crate::terrain::terrain(&warm.bare, climate, &mut trace).unwrap();
     assert_ne!(*terrain.units[0].renewal.value(), timeline::Renewal::IceLid);
     // The ice crust, not the silicate regime, renews an ice world's
     // surface (#560): Callisto over mantle plates keeps its ice lid, at
@@ -398,7 +398,7 @@ fn the_solar_system_classifies_as_itself() {
     let mut mobile = settled.clone();
     mobile.bare.surface.as_mut().unwrap().regime = plates;
     let terrain =
-        super::terrain::terrain(&mobile.bare, mobile.climate.as_ref().unwrap(), &mut trace)
+        crate::terrain::terrain(&mobile.bare, mobile.climate.as_ref().unwrap(), &mut trace)
             .unwrap();
     assert_eq!(*terrain.units[0].renewal.value(), timeline::Renewal::IceLid);
     assert_eq!(terrain.units[0].age.value(), unit.age.value());
@@ -411,12 +411,12 @@ fn the_solar_system_classifies_as_itself() {
         .unwrap();
     mobile.bare.surface.as_mut().unwrap().regime = episodic;
     let terrain =
-        super::terrain::terrain(&mobile.bare, mobile.climate.as_ref().unwrap(), &mut trace)
+        crate::terrain::terrain(&mobile.bare, mobile.climate.as_ref().unwrap(), &mut trace)
             .unwrap();
     assert_eq!(*terrain.units[0].renewal.value(), timeline::Renewal::IceLid);
     warm.bare.surface.as_mut().unwrap().regime = plates;
     let terrain =
-        super::terrain::terrain(&warm.bare, warm.climate.as_ref().unwrap(), &mut trace).unwrap();
+        crate::terrain::terrain(&warm.bare, warm.climate.as_ref().unwrap(), &mut trace).unwrap();
     assert_eq!(*terrain.units[0].renewal.value(), timeline::Renewal::Plates);
     // The giants, on their trial.
     let mut trace = Trace::new();

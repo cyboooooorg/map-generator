@@ -11,6 +11,7 @@ mod draw;
 pub mod engine;
 mod error;
 mod families;
+mod impacts;
 mod inputs;
 mod placement;
 pub mod planet;
@@ -20,6 +21,7 @@ mod spin;
 #[cfg(test)]
 mod stand_in;
 pub mod star;
+mod terrain;
 
 pub use archetype::{
     ArchetypeId, composition as archetype_composition, placement as archetype_placement,

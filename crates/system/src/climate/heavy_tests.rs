@@ -36,13 +36,14 @@ use super::{
     ALBEDO_DAMPING, ALBEDO_TOLERANCE_K, COLLAPSE_TOLERANCE, ClimateInputs, Numerics, SCAN_RATIO,
     THAW_STEPS, TOLERANCE,
 };
+use crate::planet::LABELS;
 use crate::planet::chain_tests::SNOWBALL;
 use crate::planet::interior_tests::{AU_492, CORE_492, MASS_492, WATER_492};
 use crate::planet::settled_tests::{SMALL_MASS, nodes_of};
+use crate::planet::testing::Drawn;
 use crate::planet::testing::boiled;
 use crate::planet::testing::classify;
 use crate::planet::testing::codes as planet_codes;
-use crate::planet::testing::{Drawn, LABELS};
 use crate::planet::testing::{Ground, bare_air, bare_with, formed, surface_pass};
 use crate::planet::testing::{Settled, settled_with};
 use crate::planet::testing::{Spun, chain_with, state_of};
@@ -2360,7 +2361,7 @@ fn the_reference_earth_lives_and_reaches_its_climate() {
     use crate::planet::settled_tests::{PREINDUSTRIAL_CO2, PREINDUSTRIAL_RANGE};
     use crate::planet::testing::climate_of;
     use crate::planet::testing::living;
-    use crate::planet::testing::uniform_draw;
+    use crate::planet::uniform_draw;
     use science::life::O2_PER_N2;
     use timeline::Biosphere;
 

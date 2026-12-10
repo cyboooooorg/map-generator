@@ -4,11 +4,23 @@
 //! without the system's impact factor (the belts are T8's: the impactors
 //! are the Solar System's) and without the moons (T2).
 
-use super::codes;
-use super::interior::InteriorError;
+use crate::planet::InteriorError;
 use science::impacts::rates;
 use science::units::Metre;
 use timeline::{Bulk, Code, Impacts, Orbit, StellarSources, Trace};
+
+/// The cause codes of the impacts.
+mod codes {
+    /// Impact flux per unit area on the surface against the Moon's
+    /// (`science::impacts::rates`), among the Solar System's impactors, from
+    /// the primary's mass, the semi-major axis, the surface gravity and the
+    /// radius.
+    pub(crate) const IMPACT_FLUX: &str = "planet.impacts.flux";
+    /// Diameter of the crater an impactor digs on the surface against the
+    /// Moon's (π-scaling, `science::impacts::rates`), from the same nodes as
+    /// [`IMPACT_FLUX`].
+    pub(crate) const IMPACT_CRATER_SCALE: &str = "planet.impacts.crater-scale";
+}
 
 /// The impacts on the surface of a planet of bulk `bulk` on the orbit
 /// `orbit` around the stars `sources`, against the Moon's. The star is the

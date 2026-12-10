@@ -1,9 +1,10 @@
 //! The cause codes of the planet's composition, interior and heat:
 //! dotted lowercase, one constant per node, read with `Code::of`. The
-//! codes the climate records are `crate::climate::codes`'s.
+//! codes the climate, the terrain and the impacts record are in
+//! `crate::climate::codes`, `crate::terrain::codes` and the private
+//! `codes` of `crate::impacts`.
 //!
-//! The air's gases, `planet.air.*` and `planet.climate.air.*`, are
-//! weights: a gas's mass times the gravity over the planet's area,
+//! The bare air's gases, `planet.air.*`, are weights: a gas's mass times the gravity over the planet's area,
 //! `m_i g / (4 π R²)`, in bar (`science::radiation::gases::Weights`).
 //! Their sum is the surface pressure (water vapour included); a gas's
 //! weight is not its partial pressure, its share by volume of that
@@ -266,28 +267,6 @@ pub(crate) const WATER_KEPT_FRACTION: &str = "planet.water.kept-fraction";
 /// Tectonic regime: heat pipe, stagnant lid, plates or episodic, from the
 /// internal heat flux, the mass and the water kept.
 pub(crate) const REGIME: &str = "planet.regime";
-/// What last renewed the surface's terrain unit (`planet::terrain`): a
-/// liquid cycle, the regime, or an ice lid or the formation under a
-/// stagnant lid, from the nodes its rule read.
-pub(crate) const TERRAIN_RENEWAL: &str = "planet.terrain.renewal";
-/// Age of the terrain unit, Ga: the renewal's sourced age, or its law's
-/// (`science::surface_age`), from the renewal and the nodes the law read.
-pub(crate) const TERRAIN_AGE: &str = "planet.terrain.age";
-/// The terrain draw, uniform in (0, 1), from the `planet/terrain`
-/// sub-seed: where the unit's age falls within its renewal's range.
-pub(crate) const TERRAIN_DRAW: &str = "planet.terrain.draw";
-/// Share of the surface the terrain unit covers: the whole of it, one
-/// unit per surface.
-pub(crate) const TERRAIN_SHARE: &str = "planet.terrain.share";
-/// Impact flux per unit area on the surface against the Moon's
-/// (`science::impacts::rates`), among the Solar System's impactors, from
-/// the primary's mass, the semi-major axis, the surface gravity and the
-/// radius.
-pub(crate) const IMPACT_FLUX: &str = "planet.impacts.flux";
-/// Diameter of the crater an impactor digs on the surface against the
-/// Moon's (π-scaling, `science::impacts::rates`), from the same nodes as
-/// [`IMPACT_FLUX`].
-pub(crate) const IMPACT_CRATER_SCALE: &str = "planet.impacts.crater-scale";
 /// Volcanic intensity the snowball chance reads, from 0 to 1: the law of
 /// `science::relief::volcanoes` at the internal heat flux, scaled by
 /// `LID_SHARE / MOBILE_SHARE` under a stagnant lid. Derived from the
