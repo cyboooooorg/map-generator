@@ -12,6 +12,12 @@ Keeps the workspace in the shape of the
   No domain crate reaches `getrandom` (the operating system's entropy)
   through its normal or build dependency tree, and `timeline`'s code
   names no `science::` path but `science::units`.
+- **Crate diagram** (`src/diagram.rs`): the `text` block of `CLAUDE.md`
+  (Architecture) has one line per crate with internal dependencies,
+  `crate ──> dep, dep`, text in parentheses ignored; its arrows are
+  exactly the normal dependencies between workspace members (not dev
+  ones, nor the allowlist of `src/deps.rs`). A missing arrow, an extra
+  arrow or an unknown crate fails.
 - **Sourced constants** (`src/constants.rs`): every numeric `const` or
   `static` of `crates/science`, `crates/system` and `crates/world` has a
   doc comment starting with `Source:`, `Calibration:` or `Definition:`,
