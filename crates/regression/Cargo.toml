@@ -17,6 +17,7 @@ cpu-time.workspace = true
 serde_json.workspace = true
 
 [dev-dependencies]
+world = { workspace = true, features = ["testing"] }
 clap.workspace = true
 tempfile.workspace = true
 # The structural fixtures, for the purity check's message test.

@@ -36,12 +36,12 @@ use timeline::{
     SEASON_STEPS, Seed, SystemNumber, TargetOutcome, TectonicRegime, Timeline, Trace, ZONAL_BANDS,
     ZonalClimate,
 };
+use world::Grid;
+use world::Values;
 use world::climate::{
     BAND_WIDTH, ClimateError, Forcing, SEA_ICE, TEMPERATURE_RANGE, band_value, fields, halves,
     koppen, precipitation, sea_distance, seasons, steps, wetness,
 };
-use world::fields::Values;
-use world::grid::Grid;
 use world::relief::sea_mask;
 use world::surface::{self, MATERIAL, SNOW_SEASON, VEGETATION};
 
@@ -240,7 +240,7 @@ fn probe_layers(
 }
 
 fn layer<'a>(layers: &'a surface::Layers, code: &'static str) -> Option<&'a Values> {
-    let id = world::fields::FieldId(Code::of(code));
+    let id = world::FieldId(Code::of(code));
     layers
         .fields
         .iter()

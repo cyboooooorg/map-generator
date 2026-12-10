@@ -48,6 +48,11 @@ reference bodies (published radius and gravity) for tests and previews.
 The heavy relief tests need it: run them from the workspace
 (`mise run test:heavy`), not with `-p world` alone.
 
+The `testing` feature makes public the internals only the `regression`
+crate reads: `stats`, and the relief `craters`, `noise`, `passes` and
+`plates`. Without it they are private; every other module is private and
+its public items are re-exported at the root (`world::Grid`, `world::build`).
+
 ## Engine version
 
 `ENGINE_VERSION` is the world engine version (a `WorldEngine`, not the

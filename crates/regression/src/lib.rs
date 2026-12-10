@@ -21,7 +21,7 @@ use system::{
 use timeline::{
     BodyState, CauseGraph, Code, PlanetState, Seed, TectonicRegime, Timeline, Trace, fnv1a64,
 };
-use world::grid::Grid;
+use world::Grid;
 
 /// Definition: the seeds of the shared reference systems, those of
 /// [`reference_requests`] in order.

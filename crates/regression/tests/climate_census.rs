@@ -12,12 +12,12 @@ use science::surface::{Material, SnowStep, Sublimation, ice_reach, snow_year, su
 use science::units::{Day, Kelvin, Metre, Pascal, Second};
 use system::ArchetypeId;
 use timeline::{BodyState, Code, IceEdge, Renewal, SEASON_STEPS, Timeline, ZONAL_BANDS};
+use world::Grid;
 use world::Values;
 use world::climate::{
     BAND_WIDTH, Forcing, band_of, band_value, coast_factors, halves, koppen, precipitation,
     precipitation_fields, sea_distance, seasons, steps, wetness,
 };
-use world::grid::Grid;
 use world::relief::generate;
 use world::surface::{self, MATERIAL, VEGETATION};
 

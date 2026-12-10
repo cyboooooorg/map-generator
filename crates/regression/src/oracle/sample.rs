@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use science::biome::Biome;
 use science::constants::ZERO_CELSIUS;
 use timeline::Code;
-use world::grid::Grid;
+use world::Grid;
 use world::{FieldId, Values, World, relief, surface};
 
 use super::legacy::{ELEVATION_M, LegacyWorld};
