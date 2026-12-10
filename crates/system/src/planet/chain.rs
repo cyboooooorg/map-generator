@@ -44,7 +44,7 @@ use timeline::{
 /// Where the chain's rotation comes from (B3).
 #[derive(Clone, Copy, Debug)]
 pub(super) enum Spun<'a> {
-    /// `class_of`: the obliquity is drawn from the trial seed
+    /// `Chain`: the obliquity is drawn from the trial seed
     /// ([`spin::obliquity`]), the one the draw gives the placement.
     Trial,
     /// A given spin, both of whose nodes the climate reads itself: a
