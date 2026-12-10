@@ -11,7 +11,10 @@
 //! Every write is staged in `<file>.<pid>-<n>.tmp`, synced, then
 //! renamed, so a reader never sees half a file and two writers never
 //! share a staging file. (There is no lock: two writers of the same
-//! file race to the rename, and the last one wins.) A cache file that cannot be read or parsed is a
+//! file race to the rename, and the last one wins.) Eviction removes a
+//! staging file only once it is ten minutes old, so it takes another
+//! process's write in progress only if that write stalls longer, and a
+//! file or directory another run removed meanwhile is skipped. A cache file that cannot be read or parsed is a
 //! miss, never an error: the cache is regenerated from the inputs.
 
 pub(crate) mod paths;
@@ -23,6 +26,7 @@ use std::io;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{Duration, SystemTime};
 
 use catalogue::{
     CacheEntry, CacheKey, CatalogueError, Engines, StoredSystem, SystemId, SystemRepository,
@@ -91,6 +95,16 @@ pub struct FsStore {
 /// The counter that makes each staging name unique within the process.
 static STAGING: AtomicU64 = AtomicU64::new(0);
 
+/// Age past which a staging file is a leftover of an interrupted write:
+/// a write lasts seconds, so a younger one may belong to another process
+/// writing to the same store and is left alone.
+const STALE_STAGING: Duration = Duration::from_secs(600);
+
+/// Whether `path` is a staging file (`*.tmp`).
+fn is_staging(path: &Path) -> bool {
+    path.extension().is_some_and(|ext| ext == "tmp")
+}
+
 /// Writes `bytes` to `path` through `<path>.<pid>-<n>.tmp`: the staging
 /// file is synced to disk, then renamed over `path`.
 pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
@@ -145,9 +159,19 @@ fn subdirs(dir: &Path) -> io::Result<Vec<(String, PathBuf)>> {
     Ok(found)
 }
 
+/// The entries of `dir`, none when another process removed it meanwhile.
+fn read_dir_or_empty(dir: &Path) -> io::Result<Vec<fs::DirEntry>> {
+    match fs::read_dir(dir) {
+        Ok(entries) => entries.collect(),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(Vec::new()),
+        Err(error) => Err(error),
+    }
+}
+
 /// Deletes the files under `<dir>/<engine>/<id>/worlds/<slug>/` whose
 /// name is not a world file of the current form: a cache entry of an
-/// older layout, never a valid one. Their keys leave the ledger, and the
+/// older layout, never a valid one. Staging files (`*.tmp`) are left to
+/// [`remove_temporaries`]. Their keys leave the ledger, and the
 /// directories the sweep emptied go too (never one it did not touch).
 /// Returns whether the ledger changed.
 fn remove_unparseable_worlds(dir: &Path, uses: &mut Uses) -> io::Result<bool> {
@@ -157,13 +181,12 @@ fn remove_unparseable_worlds(dir: &Path, uses: &mut Uses) -> io::Result<bool> {
             let worlds = id_dir.join("worlds");
             for (slug_name, slug_dir) in subdirs(&worlds)? {
                 let mut removed = false;
-                for file in fs::read_dir(&slug_dir)? {
-                    let file = file?;
+                for file in read_dir_or_empty(&slug_dir)? {
                     let name = file.file_name();
                     let current = name
                         .to_str()
                         .is_some_and(|name| paths::parse_world_name(name).is_some());
-                    if !current && file.file_type()?.is_file() {
+                    if !current && !is_staging(&file.path()) && file.file_type()?.is_file() {
                         match fs::remove_file(file.path()) {
                             Ok(()) => {}
                             Err(error) if error.kind() == io::ErrorKind::NotFound => {}
@@ -189,8 +212,10 @@ fn remove_unparseable_worlds(dir: &Path, uses: &mut Uses) -> io::Result<bool> {
     Ok(changed)
 }
 
-/// Deletes the `*.tmp` files under `dir`: staging files of a write that
-/// was interrupted, never valid entries.
+/// Deletes the `*.tmp` files under `dir` last modified more than
+/// [`STALE_STAGING`] ago: staging files of a write that was interrupted,
+/// never valid entries. A younger one may be another process's write in
+/// progress, so it stays.
 fn remove_temporaries(dir: &Path) -> io::Result<()> {
     let entries = match fs::read_dir(dir) {
         Ok(entries) => entries,
@@ -202,7 +227,7 @@ fn remove_temporaries(dir: &Path) -> io::Result<()> {
         let path = entry.path();
         if entry.file_type()?.is_dir() {
             remove_temporaries(&path)?;
-        } else if path.extension().is_some_and(|ext| ext == "tmp") {
+        } else if is_staging(&path) && stale(&entry)? {
             match fs::remove_file(&path) {
                 Ok(()) => {}
                 Err(error) if error.kind() == io::ErrorKind::NotFound => {}
@@ -211,6 +236,24 @@ fn remove_temporaries(dir: &Path) -> io::Result<()> {
         }
     }
     Ok(())
+}
+
+/// Whether `entry` was last modified more than [`STALE_STAGING`] ago;
+/// `false` when it is already gone.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the clock only decides when a staging file is swept, never an output"
+)]
+fn stale(entry: &fs::DirEntry) -> io::Result<bool> {
+    let modified = match entry.metadata() {
+        Ok(metadata) => metadata.modified()?,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(false),
+        Err(error) => return Err(error),
+    };
+    // A time ahead of the clock is a fresh file.
+    Ok(SystemTime::now()
+        .duration_since(modified)
+        .is_ok_and(|age| age > STALE_STAGING))
 }
 
 impl FsStore {
@@ -265,8 +308,7 @@ impl FsStore {
                     let Some(body) = paths::parse_body_slug(&slug) else {
                         continue;
                     };
-                    for file in fs::read_dir(&slug_dir)? {
-                        let file = file?;
+                    for file in read_dir_or_empty(&slug_dir)? {
                         let Some((keyframe, grid, world)) =
                             file.file_name().to_str().and_then(paths::parse_world_name)
                         else {
@@ -280,8 +322,14 @@ impl FsStore {
                             engine,
                             world: EngineVersion(world),
                         };
+                        // A world another run evicted meanwhile is no entry.
+                        let bytes = match file.metadata() {
+                            Ok(meta) => meta.len(),
+                            Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
+                            Err(error) => return Err(error.into()),
+                        };
                         entries.push(CacheEntry {
-                            bytes: file.metadata()?.len(),
+                            bytes,
                             last_use: uses.last(&paths::world_use_key(&key)),
                             key: CacheKey::World(key),
                         });
