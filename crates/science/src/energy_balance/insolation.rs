@@ -65,6 +65,7 @@ const KEPLER_ITERATIONS: usize = 64;
 /// anomaly past `2π` gives an eccentric one past `2π` too.
 pub fn eccentric_anomaly(mean: Radian, e: Fraction) -> Radian {
     let (m, e) = (mean.0, e.get());
+    // Not `bisect`: Newton steps, bisecting only when a step leaves the bracket.
     let (mut lo, mut hi) = (m - e, m + e);
     let mut big_e = m + e * m.sin();
     for _ in 0..KEPLER_ITERATIONS {

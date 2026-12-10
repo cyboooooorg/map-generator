@@ -11,6 +11,7 @@
 //! section 2.7.
 
 use crate::constants::{MOLAR_GAS_CONSTANT, PASCALS_PER_BAR, STANDARD_ATMOSPHERE};
+use crate::numeric::bisect;
 use crate::units::{Kelvin, KilogramPerCubicMetre, Pascal};
 
 /// Source: ice Ih - ice III - liquid triple point, 251.165 K (IAPWS
@@ -742,17 +743,13 @@ pub fn ice_ih_melting_temperature(p: Pascal) -> Kelvin {
     if p.0 >= IH_III_LIQUID_PRESSURE.0 {
         return IH_III_LIQUID_TEMPERATURE;
     }
-    let (mut cold, mut warm) = (IH_III_LIQUID_TEMPERATURE.0, TRIPLE_POINT_TEMPERATURE.0);
-    for _ in 0..BISECTIONS {
-        let mid = 0.5 * (cold + warm);
-        // The melting pressure falls as the temperature rises.
-        if ice_ih_melting_pressure(Kelvin(mid)).0 > p.0 {
-            cold = mid;
-        } else {
-            warm = mid;
-        }
-    }
-    Kelvin(0.5 * (cold + warm))
+    // The melting pressure falls as the temperature rises.
+    Kelvin(bisect(
+        IH_III_LIQUID_TEMPERATURE.0,
+        TRIPLE_POINT_TEMPERATURE.0,
+        BISECTIONS,
+        |mid| ice_ih_melting_pressure(Kelvin(mid)).0 > p.0,
+    ))
 }
 
 /// Melting pressure of ice VI, `pi = 1 - 1.07476 (1 - theta^4.6)` with
@@ -786,16 +783,12 @@ pub fn ice_vi_vii_temperature(p: Pascal) -> Kelvin {
 /// the triple point at 2216 MPa, where the boundary temperature rises with
 /// pressure.
 pub fn ice_vi_vii_pressure(t: Kelvin) -> Pascal {
-    let (mut low, mut high) = (VI_VII_SEARCH_FLOOR.0, VI_VII_LIQUID_PRESSURE.0);
-    for _ in 0..BISECTIONS {
-        let mid = 0.5 * (low + high);
-        if ice_vi_vii_temperature(Pascal(mid)).0 < t.0 {
-            low = mid;
-        } else {
-            high = mid;
-        }
-    }
-    Pascal(0.5 * (low + high))
+    Pascal(bisect(
+        VI_VII_SEARCH_FLOOR.0,
+        VI_VII_LIQUID_PRESSURE.0,
+        BISECTIONS,
+        |mid| ice_vi_vii_temperature(Pascal(mid)).0 < t.0,
+    ))
 }
 
 // ------------------------------------------- saturation and sublimation
@@ -889,16 +882,12 @@ pub fn boiling_temperature(p: Pascal) -> Option<Kelvin> {
     if p.0 >= CRITICAL_PRESSURE.0 {
         return Some(CRITICAL_POINT_TEMPERATURE);
     }
-    let (mut cold, mut warm) = (TRIPLE_POINT_TEMPERATURE.0, CRITICAL_POINT_TEMPERATURE.0);
-    for _ in 0..BISECTIONS {
-        let mid = 0.5 * (cold + warm);
-        if saturation_pressure(Kelvin(mid)).0 < p.0 {
-            cold = mid;
-        } else {
-            warm = mid;
-        }
-    }
-    Some(Kelvin(0.5 * (cold + warm)))
+    Some(Kelvin(bisect(
+        TRIPLE_POINT_TEMPERATURE.0,
+        CRITICAL_POINT_TEMPERATURE.0,
+        BISECTIONS,
+        |mid| saturation_pressure(Kelvin(mid)).0 < p.0,
+    )))
 }
 
 /// Frost point of water at pressure `p`: the inverse of
@@ -910,16 +899,12 @@ pub fn frost_temperature(p: Pascal) -> Option<Kelvin> {
     if p.0.is_nan() || p.0 <= 0.0 || p.0 >= TRIPLE_POINT_PRESSURE.0 {
         return None;
     }
-    let (mut cold, mut warm) = (0.0, TRIPLE_POINT_TEMPERATURE.0);
-    for _ in 0..BISECTIONS {
-        let mid = 0.5 * (cold + warm);
-        if sublimation_pa(mid) < p.0 {
-            cold = mid;
-        } else {
-            warm = mid;
-        }
-    }
-    Some(Kelvin(0.5 * (cold + warm)))
+    Some(Kelvin(bisect(
+        0.0,
+        TRIPLE_POINT_TEMPERATURE.0,
+        BISECTIONS,
+        |mid| sublimation_pa(mid) < p.0,
+    )))
 }
 
 /// Sublimation pressure of ice Ih at `t` (Wagner et al. 2011, IAPWS

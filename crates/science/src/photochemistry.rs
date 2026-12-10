@@ -18,6 +18,7 @@
 //! *Photochemistry*.
 
 use crate::constants::{AVOGADRO, PASCALS_PER_BAR, PLANCK, SPEED_OF_LIGHT};
+use crate::numeric::bisect;
 use crate::radiation::gases::{CH4_MOLAR_MASS, N2_MOLAR_MASS, NH3_MOLAR_MASS};
 use crate::units::{
     Bar, Gyr, Kelvin, Kilogram, Metre, MetrePerSecondSquared, Second, WattPerSquareMetre, Year,
@@ -72,7 +73,7 @@ pub const N2_PER_NH3: f64 = N2_MOLAR_MASS / (2.0 * NH3_MOLAR_MASS);
 /// Definition: bisection steps that place the onset of the build-up, each
 /// halving the bracket `[0, age]`: 60 reach the f64 resolution (as
 /// [`crate::xuv`]'s corona boundary).
-const ONSET_BISECTION_STEPS: u32 = 60;
+const ONSET_BISECTION_STEPS: usize = 60;
 
 /// One star a planet sees in Lyman α: its present bolometric flux at the
 /// planet and its high-energy history.
@@ -157,16 +158,9 @@ fn onset(gravity: MetrePerSecondSquared, sources: &[LymanSource], supply: f64, a
     if destruction_rate(gravity, sources, age) > supply {
         return age;
     }
-    let (mut above, mut below) = (0.0, age.0);
-    for _ in 0..ONSET_BISECTION_STEPS {
-        let mid = 0.5 * (above + below);
-        if destruction_rate(gravity, sources, Gyr(mid)) > supply {
-            above = mid;
-        } else {
-            below = mid;
-        }
-    }
-    Gyr(0.5 * (above + below))
+    Gyr(bisect(0.0, age.0, ONSET_BISECTION_STEPS, |mid| {
+        destruction_rate(gravity, sources, Gyr(mid)) > supply
+    }))
 }
 
 /// Whether methane survives the OH of water vapour on a body of this

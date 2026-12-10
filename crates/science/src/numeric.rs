@@ -1,5 +1,5 @@
 //! Numeric helpers shared by the laws: reading a table between its grid
-//! points and the smooth step.
+//! points, the smooth step, and the halving of a bracket.
 //!
 //! Two lookups stay where they are, on purpose: `escape`'s `segment` takes
 //! the segment on the left of a grid point and returns its index only, and
@@ -9,6 +9,17 @@
 //! last bracket) and `structure`'s `brent` (fallible, returns its best
 //! point) differ in contract and stopping rule, and their callers depend
 //! on their exact iterates (#1186).
+//!
+//! The halvings of a bracket are [`bisect`], [`bisect_bracket`] and
+//! [`try_bisect`]: a fixed number of midpoints, the comparison the
+//! caller's. Four look-alikes stay apart: `energy_balance::moisture`'s
+//! `monotone_root` stops on the width of the bracket (no step count),
+//! `eos`'s `invert` and `energy_balance::insolation`'s Kepler solver
+//! take Newton steps and fall back on a bisection only when a step
+//! leaves the bracket, and `system`'s `thaw_search` halves the
+//! geometric midpoint, not the arithmetic one.
+
+use std::convert::Infallible;
 
 /// Two neighbouring grid points around a value and the weight of the upper
 /// one, in `[0, 1]`. `lo == hi` when the value falls on a grid point.
@@ -94,6 +105,58 @@ fn bracket_by(
     })
 }
 
+/// The bracket `[lo, hi]` after `steps` halvings: each midpoint goes to
+/// `lo` when `go_up(mid)` holds and to `hi` otherwise, so `lo` is the end
+/// where `go_up` is true and `hi` the end where it is false.
+pub(crate) fn bisect_bracket(
+    lo: f64,
+    hi: f64,
+    steps: usize,
+    mut go_up: impl FnMut(f64) -> bool,
+) -> (f64, f64) {
+    match try_bisect_bracket(lo, hi, steps, |mid| Ok::<_, Infallible>(go_up(mid))) {
+        Ok(bracket) => bracket,
+        Err(never) => match never {},
+    }
+}
+
+/// The middle of the bracket [`bisect_bracket`] leaves.
+pub(crate) fn bisect(lo: f64, hi: f64, steps: usize, go_up: impl FnMut(f64) -> bool) -> f64 {
+    let (lo, hi) = bisect_bracket(lo, hi, steps, go_up);
+    0.5 * (lo + hi)
+}
+
+/// As [`bisect`], with a `go_up` that can fail: the first error is
+/// returned.
+pub(crate) fn try_bisect<E>(
+    lo: f64,
+    hi: f64,
+    steps: usize,
+    go_up: impl FnMut(f64) -> Result<bool, E>,
+) -> Result<f64, E> {
+    let (lo, hi) = try_bisect_bracket(lo, hi, steps, go_up)?;
+    Ok(0.5 * (lo + hi))
+}
+
+/// The one loop of the bisections ([`bisect_bracket`]), with a `go_up`
+/// that can fail.
+fn try_bisect_bracket<E>(
+    mut lo: f64,
+    mut hi: f64,
+    steps: usize,
+    mut go_up: impl FnMut(f64) -> Result<bool, E>,
+) -> Result<(f64, f64), E> {
+    for _ in 0..steps {
+        let mid = 0.5 * (lo + hi);
+        if go_up(mid)? {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    Ok((lo, hi))
+}
+
 /// `x` clamped to the first and last values of the increasing `grid`.
 pub(crate) fn clamp_to(grid: &[f64], x: f64) -> f64 {
     x.max(grid[0]).min(grid[grid.len() - 1])
@@ -159,6 +222,29 @@ mod tests {
         assert_eq!(bracket(&[3.0, 5.0], 4.0).map(|b| b.lo), Some(0));
         let below = bracket_clamped(grid.len(), |i| grid[i], -1.0, |v| v);
         assert_eq!((below.lo, below.hi), (0, 0));
+    }
+
+    #[test]
+    fn a_bisection_finds_the_square_root_of_two() {
+        let root = bisect(0.0, 2.0, 60, |x| x * x < 2.0);
+        assert!((root - 2.0_f64.sqrt()).abs() < 1e-15);
+        let (lo, hi) = bisect_bracket(0.0, 2.0, 3, |x| x * x < 2.0);
+        // 1, then 1.5 (too high), then 1.25 (below): [1.25, 1.5].
+        assert_eq!((lo, hi), (1.25, 1.5));
+    }
+
+    #[test]
+    fn a_failing_bisection_returns_the_error() {
+        let fails = try_bisect(0.0, 2.0, 60, |x| {
+            if x >= 1.0 {
+                Err("high")
+            } else {
+                Ok(x * x < 2.0)
+            }
+        });
+        assert_eq!(fails, Err("high"));
+        let ok: Result<f64, ()> = try_bisect(0.0, 2.0, 60, |x| Ok(x * x < 2.0));
+        assert_eq!(ok, Ok(bisect(0.0, 2.0, 60, |x| x * x < 2.0)));
     }
 
     #[test]

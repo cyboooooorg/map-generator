@@ -21,6 +21,7 @@
 //! the ZAMS anchor added in the study
 //! `docs/superpowers/studies/2026-11-21-xuv-history.md`.
 
+use crate::numeric::try_bisect;
 use crate::radiation::starlight::balmer_share;
 use crate::stellar::{StellarError, life, main_sequence};
 use crate::units::{
@@ -121,7 +122,7 @@ const TEMPERATURE_SAMPLES: u32 = 64;
 
 /// Definition: bisection steps that place a corona boundary, each halving
 /// the interval between two samples (60 reach the f64 resolution).
-const BISECTION_STEPS: u32 = 60;
+const BISECTION_STEPS: usize = 60;
 
 /// Source: XUV energy per unit area the Sun delivered at 1 au from 0
 /// to [`crate::heat::EARTH_AGE`], J/m²: [`RIBAS_XUV`] integrated, held at
@@ -417,20 +418,12 @@ pub fn exposure(
 /// The age between `a` and `b` where `corona` turns from `at_a`, by
 /// bisection.
 fn boundary(
-    mut a: f64,
-    mut b: f64,
+    a: f64,
+    b: f64,
     at_a: bool,
     corona: &impl Fn(f64) -> Result<bool, StellarError>,
 ) -> Result<f64, StellarError> {
-    for _ in 0..BISECTION_STEPS {
-        let mid = 0.5 * (a + b);
-        if corona(mid)? == at_a {
-            a = mid;
-        } else {
-            b = mid;
-        }
-    }
-    Ok(0.5 * (a + b))
+    try_bisect(a, b, BISECTION_STEPS, |mid| Ok(corona(mid)? == at_a))
 }
 
 #[cfg(test)]

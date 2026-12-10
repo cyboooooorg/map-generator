@@ -67,6 +67,7 @@ use super::seasonal::{
     Profile, SEASON_STEPS, SEAWATER_HEAT_CAPACITY, ZONAL_BANDS, ZONAL_EDGES, ice_intervals,
 };
 use crate::constants::{DAY, MOLAR_GAS_CONSTANT, PASCALS_PER_BAR, STANDARD_ATMOSPHERE};
+use crate::numeric::bisect_bracket;
 use crate::radiation::gases::{H2O_MOLAR_MASS, PartialPressures};
 use crate::units::{
     Bar, Degree, Fraction, Kelvin, KilogramPerSquareMetreSecond, Pascal, Radian, Second,
@@ -683,6 +684,7 @@ fn monotone_root(c: &[f64], a: f64, b: f64) -> Option<f64> {
     if (fa < 0.0) == (fb < 0.0) {
         return None;
     }
+    // Not `bisect`: it stops on the width of the bracket, with no step cap.
     let (mut low, mut high) = (a, b);
     loop {
         let mid = 0.5 * (low + high);
@@ -748,15 +750,7 @@ fn flux_equator(profile: &Profile, step: usize) -> (f64, f64) {
 fn hadley_top(t0: f64, pressure: Pascal, air: &PartialPressures) -> f64 {
     let energy = |t: f64| Saturation::at(Kelvin(t), pressure, air).map(|s| s.energy(Kelvin(t)));
     let h = energy(t0).or_else(|| {
-        let (mut cold, mut warm) = (0.0, t0);
-        for _ in 0..BISECTIONS {
-            let mid = 0.5 * (cold + warm);
-            if energy(mid).is_some() {
-                cold = mid;
-            } else {
-                warm = mid;
-            }
-        }
+        let (cold, _) = bisect_bracket(0.0, t0, BISECTIONS, |mid| energy(mid).is_some());
         energy(cold)
     });
     // With no edge that has a value (no air), `h_T` is never read.

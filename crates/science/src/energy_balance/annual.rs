@@ -21,6 +21,7 @@
 //! and "The ice line".
 
 use super::insolation::{AnnualInsolation, legendre};
+use crate::numeric::bisect;
 use crate::surface::ICE_LINE_TEMPERATURE;
 use crate::units::{Fraction, Kelvin, WattPerSquareMetre, WattPerSquareMetreKelvin};
 
@@ -252,16 +253,12 @@ impl Annual {
         } else if mean.0 > branch.free.1.0 {
             Edge::None
         } else {
-            let (mut cold, mut warm) = (branch.covered.0.get(), branch.free.0.get());
-            for _ in 0..HALVINGS {
-                let middle = 0.5 * (cold + warm);
-                if self.mean_on(middle, orientation, ins) < mean.0 {
-                    cold = middle;
-                } else {
-                    warm = middle;
-                }
-            }
-            let edge = 0.5 * (cold + warm);
+            let edge = bisect(
+                branch.covered.0.get(),
+                branch.free.0.get(),
+                HALVINGS,
+                |middle| self.mean_on(middle, orientation, ins) < mean.0,
+            );
             match orientation {
                 Orientation::Cap => Edge::Cap(edge),
                 Orientation::Belt => Edge::Belt(edge),
@@ -378,16 +375,7 @@ fn refine(mean: &impl Fn(f64) -> f64, (low, high): (f64, f64), sign: f64) -> f64
     if slope(high) >= 0.0 {
         return high;
     }
-    let (mut rising, mut falling) = (low, high);
-    for _ in 0..HALVINGS {
-        let middle = 0.5 * (rising + falling);
-        if slope(middle) > 0.0 {
-            rising = middle;
-        } else {
-            falling = middle;
-        }
-    }
-    0.5 * (rising + falling)
+    bisect(low, high, HALVINGS, |middle| slope(middle) > 0.0)
 }
 
 #[cfg(test)]
