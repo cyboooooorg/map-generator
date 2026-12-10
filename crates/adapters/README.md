@@ -211,6 +211,7 @@ that text.
 | `adapters.store.io` | the OS's text | A store file could not be read or written |
 | `adapters.store.json` | `serde_json`'s text | A stored system that is not the expected JSON |
 | `adapters.store.key-mismatch` | | A world put under a key that does not describe it |
+| `adapters.store.id-mismatch` | `directory`, `stored` | A stored system under another id's directory |
 | `adapters.export.io` | the OS's text | An export file could not be written |
 | `adapters.cross-section.empty` | | A cross-section of a profile without layers |
 | `adapters.cross-section.radius` | | A cross-section whose innermost layer does not end above the centre |

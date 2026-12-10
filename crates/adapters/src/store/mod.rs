@@ -117,17 +117,24 @@ fn is_staging(path: &Path) -> bool {
     path.extension().is_some_and(|ext| ext == "tmp")
 }
 
+/// `ENOTSUP`, which `std` does not map to a kind on every platform.
+#[cfg(target_os = "macos")]
+const ENOTSUP: i32 = 45;
+#[cfg(all(unix, not(target_os = "macos")))]
+const ENOTSUP: i32 = 95;
+
 /// Syncs the directory `dir`, so a rename in it survives a crash. Unix
 /// only (Windows cannot open a directory); a file system that cannot sync
-/// a directory (`EINVAL`, `ENOTSUP`) is skipped, a real I/O error is not.
+/// a directory (`EINVAL`, or `ENOTSUP`: 45 on macOS, 95 on Linux) is
+/// skipped, a real I/O error is not.
 fn sync_dir(dir: &Path) -> io::Result<()> {
     #[cfg(unix)]
     match fs::File::open(dir).and_then(|handle| handle.sync_all()) {
         Err(error)
-            if !matches!(
+            if !(matches!(
                 error.kind(),
                 io::ErrorKind::InvalidInput | io::ErrorKind::Unsupported
-            ) =>
+            ) || error.raw_os_error() == Some(ENOTSUP)) =>
         {
             return Err(error);
         }
@@ -210,13 +217,13 @@ fn is_cache_file(rel: &[String]) -> bool {
     match rel {
         [uses] => uses == "uses.json",
         [engine, id, file] => {
-            engine.parse::<u32>().is_ok()
-                && id.parse::<SystemId>().is_ok()
+            paths::parse_engine(engine).is_some()
+                && paths::parse_id(id).is_some()
                 && file == "timelines.json"
         }
         [engine, id, worlds, slug, name] => {
-            engine.parse::<u32>().is_ok()
-                && id.parse::<SystemId>().is_ok()
+            paths::parse_engine(engine).is_some()
+                && paths::parse_id(id).is_some()
                 && worlds == "worlds"
                 && paths::parse_body_slug(slug).is_some()
                 && paths::parse_world_name(name).is_some()
@@ -342,11 +349,11 @@ impl FsStore {
     fn entries(&self, uses: &Uses) -> Result<Vec<CacheEntry>, StoreError> {
         let mut entries = Vec::new();
         for (engine_name, engine_dir) in subdirs(&paths::cache_dir(&self.root))? {
-            let Ok(engine) = engine_name.parse::<u32>().map(EngineVersion) else {
+            let Some(engine) = paths::parse_engine(&engine_name).map(EngineVersion) else {
                 continue;
             };
             for (id_name, id_dir) in subdirs(&engine_dir)? {
-                let Ok(system) = id_name.parse::<SystemId>() else {
+                let Some(system) = paths::parse_id(&id_name) else {
                     continue;
                 };
                 let file = id_dir.join("timelines.json");

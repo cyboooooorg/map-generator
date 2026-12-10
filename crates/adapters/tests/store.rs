@@ -519,3 +519,57 @@ fn a_failing_eviction_keeps_what_it_removed() {
     assert!(!ledger.contains(&first.to_string()), "{ledger}");
     assert!(ledger.contains(&second.to_string()), "{ledger}");
 }
+
+#[test]
+fn non_canonical_cache_names_are_unknown_and_evicted() {
+    let dir = TempDir::new().unwrap();
+    let store = store(&dir);
+    let system = stored(7);
+    SystemRepository::put(&store, &system).unwrap();
+    let cache = dir.path().join("cache");
+    let id = system.id.to_string();
+    let junk = [
+        cache.join("05").join(&id).join("timelines.json"),
+        cache.join("+5").join(&id).join("timelines.json"),
+        cache
+            .join("1")
+            .join(&id)
+            .join("worlds")
+            .join(designation().to_string().replace(' ', "-"))
+            .join("01-8-w1.world"),
+    ];
+    for path in &junk {
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, b"x").unwrap();
+    }
+    let gone = store.evict(engines(ENGINE)).unwrap();
+    assert!(gone.is_empty(), "no key for a file it did not know");
+    for path in &junk {
+        assert!(!path.exists(), "{}", path.display());
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn eviction_never_follows_a_symlink_out_of_the_cache() {
+    use std::os::unix::fs::symlink;
+    let dir = TempDir::new().unwrap();
+    let store = store(&dir);
+    let system = stored(7);
+    SystemRepository::put(&store, &system).unwrap();
+    let inputs = dir
+        .path()
+        .join("systems")
+        .join(system.id.to_string())
+        .join("inputs.json");
+    let outside = dir.path().join("outside");
+    fs::create_dir(&outside).unwrap();
+    fs::write(outside.join("keep.txt"), b"x").unwrap();
+    let cache = dir.path().join("cache");
+    fs::create_dir_all(&cache).unwrap();
+    symlink(&inputs, cache.join("link-to-file")).unwrap();
+    symlink(&outside, cache.join("link-to-dir")).unwrap();
+    store.evict(engines(ENGINE)).unwrap();
+    assert!(inputs.exists());
+    assert!(outside.join("keep.txt").exists());
+}
