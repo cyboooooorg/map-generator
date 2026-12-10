@@ -298,6 +298,7 @@ pub fn group_of(trial: &Trial, trace: &Trace) -> Result<TrialOutcome, SystemErro
                 class: PlanetClass::Rocky,
                 radius: *bulk.radius.value(),
                 mean_density: *bulk.mean_density.value(),
+                formation: formed.formation,
             }
         }
     })
@@ -321,11 +322,13 @@ impl Classify for Chain {
 
 /// The class, radius and density the chain `chained` gives.
 fn outcome_of(chained: &Chained) -> TrialOutcome {
-    let bulk = chained.living.settled.bare.body.bulk();
+    let bare = &chained.living.settled.bare;
+    let bulk = bare.body.bulk();
     TrialOutcome {
         class: *chained.class.value(),
         radius: *bulk.radius.value(),
         mean_density: *bulk.mean_density.value(),
+        formation: bare.formation,
     }
 }
 

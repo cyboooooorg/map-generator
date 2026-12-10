@@ -24,7 +24,7 @@
 //! boil-off ("photoevaporation should start right after boil-off around
 //! 1 Myr", Tang et al. 2024, § 3.3). The radius valley is opened by both:
 //! the boil-off's stripping line already has the valley's slope (`R ∝
-//! F^0.081` against `F^0.069`, Berger et al. 2023) but lies under it
+//! F^0.081` against `F^0.069`, Berger et al. 2023, arXiv:2302.00009) but lies under it
 //! (1.1 to 1.6 R⊕, "cannot by itself form a pronounced radius gap"), and
 //! the XUV escape carves the rest. Nothing here is tuned to the valley's
 //! position.
@@ -85,7 +85,16 @@ use crate::xuv::EARTH_XUV_FLUENCE;
 /// high-energy photons are intersected by a cross-section πR_p²", with no
 /// factor 1/4 for the surface over which the gas leaves (#702; study
 /// [69](https://github.com/cyboooooorg/map-generator/wiki/69-escape-of-giants-and-naked-cores),
-/// § 1.1).
+/// § 1.1). Salz et al. 2016's efficiency against the potential (eq. 6) is
+/// not applied (study
+/// [75](https://github.com/cyboooooorg/map-generator/wiki/75-escape-against-the-desert-and-the-valley),
+/// § 2): it is fitted at present-day fluxes, `F_XUV` up to 10^5.2
+/// erg cm⁻² s⁻¹, whereas young stars give most of the fluence, where the
+/// efficiency of low-gravity planets falls with the flux (Caldiroli et
+/// al. 2022); its `β` (eq. 4) needs the flux of the moment, which a
+/// fluence does not give; no fit reaches a rocky body's potential or a
+/// steam atmosphere. Applied with `β` = 1, it lifts the valley's centre
+/// but flattens its slope and fills it (study 75, § 3).
 pub const EFFICIENCY: f64 = 0.1;
 
 /// Calibration: efficiency `η_NUV` of a star's Balmer-continuum light

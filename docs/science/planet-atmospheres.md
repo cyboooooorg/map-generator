@@ -115,6 +115,34 @@ model ignores that: a dense giant loses next to nothing at `η = 0.1`
 already, and a puffy one runs away whatever the efficiency (below). `energy_limited_loss_kg` gives `ΔM`; the water loss of the next
 section reuses it.
 
+Salz et al. 2016's efficiency against the potential `φ = G M / R`
+(A&A 585, L2, arXiv:1511.09348, eq. 6: `log η_eva = −0.50 − 0.44 (log φ
+− 12.0)` up to 13.11, then steeper, no wind from 13.6) is not applied
+([study 75](https://github.com/cyboooooorg/map-generator/wiki/75-escape-against-the-desert-and-the-valley),
+#1151). It was fitted at present-day fluxes (`F_XUV` 10^2.8 to 10^5.2
+erg cm⁻² s⁻¹, its Table A.1), whereas young stars give most of the
+fluence, and above 10⁴ to 10⁵ erg cm⁻² s⁻¹ the efficiency of low-gravity
+planets falls with the flux, "largely independent of φp" (Caldiroli et
+al. 2022, abstract); its `η_eva` goes with an absorbing radius `β`
+(eq. 4) that needs the flux of the moment, which the fluence does not
+give; Owen & Wu 2017 (§ 4.5) decline it for young, active stars. Its
+fits start at `log φ` 12.0, above a rocky planet's (11.8 for the
+Earth), and are for hydrogen-helium thermospheres, not steam. Measured
+on the drawn population (study 75, § 3), Salz's `η_eva` at `β` = 1
+moves the valley's centre at 10 d from 1.70 to 1.84 R⊕, but flattens
+its slope from −0.15 to −0.07 (observed −0.11 ± 0.02 round hosts of 0.5
+to 1.4 M☉, Petigura et al. 2022, Table 3) and fills it.
+
+A tier-3 test (`crates/regression/tests/escape_census.rs`) keeps that
+census in check: at most 3 % of the drawn planets of 0.5 to 1.4 M☉ hosts
+within 30 d inside the desert of Castro-González et al. 2024 (0.1 %
+observed; 2.23 % drawn), a valley slope from −0.25 to −0.03 and a
+centre at 10 d from 1.60 to 1.95 R⊕ (−0.16 and 1.70 drawn). Calibration:
+the bounds are the user's choice of 2026-12-10 around the measured
+values and Petigura et al.'s; no published tolerance compares a
+simulated population with the valley or the desert (study 75, "Searched
+and not found").
+
 **Roche-lobe factor (study 69, engine 53).** The gas only has to be
 lifted to the planet's Roche lobe, beyond which it is no longer bound to
 the planet, not to infinity: Erkaev et al. 2007 (A&A 472, 329,
@@ -156,12 +184,25 @@ or Balmer light the loss is unbounded, capped by the envelope (or the
 steam), so the planet loses it all. Under neither it loses nothing: the
 overflow itself is not modelled (study 69, § 1.4: Kurokawa & Nakamoto
 2014 follow it after runaway escape; Owen & Lai 2018 find it does not
-happen for hot Jupiters at realistic rates). The placement keeps the
-kept body out of that case: its Roche floor (12.6 h `(ρ / 1 g cm⁻³)^-½`,
-Rappaport et al. 2013) puts a body's `ξ` at 1.69 or more whatever its
-density, twice that axis for a hot Jupiter. The radius before the loss
-can be larger than the kept body's, so a trial the escape strips may
-read `ξ ≤ 1`.
+happen for hot Jupiters at realistic rates). The placement keeps a gas
+giant (the planet model's `Body::Giant`) out of that case: its Roche
+floor (12.6 h `(ρ / 1 g cm⁻³)^-½`, Rappaport et al. 2013, `ξ` = 1.69
+whatever the density), read on the giant as it formed, before the
+boil-off and the escape, and doubled, puts its formed `ξ` at 3.39 or
+more (#1151). Until system engine 62 the floor read the
+kept body: a giant drawn at 0.14 to 0.5 d, inside its own Roche limit,
+passed as the bare core `K = 0` left of it, and these cores made most
+of the drawn planets inside the hot-Neptune desert (study 75, § 3).
+Any other body, ice giants included (the user's decision of
+2026-12-10), keeps the floor of the body kept: a sub-Neptune whose
+envelope fills its lobe loses it through `K = 0` and leaves its rocky
+core, as ultra-short-period planets "might be the exposed rocky cores of
+'gas dwarfs'" (Winn et al. 2018). Read on the formed body, the floor
+refused lava worlds of 1.7 to 3.6 M⊕ that had formed with 6 to 19 % of
+H/He at 0.68 to 0.86 d (study 75, § 5). A giant's radius after the
+boil-off can still be larger than the formed one's, and a smaller body
+is held off the floor of its kept core only, so a trial may read
+`ξ ≤ 1`: its envelope is then lost through `K = 0`.
 
 Limitations: the orbit is taken as circular at its semi-major axis (the
 paper's `d`); the factor applies at the radius before the loss, like the
@@ -542,10 +583,11 @@ decides nothing. A ceiling read above one is one.
   at 10 F⊕, 2.02 M⊕ at 30 F⊕, 2.97 M⊕ at 100 F⊕ and 6.31 M⊕ at
   1 000 F⊕: with `R ∝ M^(1/4)` (Lopez & Fortney 2014, eq. 1),
   `R ∝ F^0.081` from 30 to 1 000 F⊕.
-  Measured: `α = 0.069 (+0.019/−0.023)` (Berger et al. 2023), 0.08
+  Measured: `α = 0.069 (+0.019/−0.023)` (Berger et al. 2023,
+  arXiv:2302.00009), 0.08
   predicted for core-powered loss (Rogers et al. 2021). Round one star,
   −0.108 in period against −0.09 (+0.02/−0.04) (Van Eylen et al. 2018)
-  and −0.10 ± 0.03 (Petigura et al. 2022). The line sits at 1.1 R⊕
+  and −0.10 ± 0.03 (Petigura et al. 2022, abstract). The line sits at 1.1 R⊕
   (10 F⊕) to 1.6 R⊕ (1 000 F⊕), under the observed valley (about 1.9 R⊕
   at 10 days): the boil-off "cannot by itself form a pronounced radius
   gap", the XUV law adds to it.
@@ -6211,6 +6253,10 @@ another paper, from memory) is said where it is used.
   Venus's SO₂.
 - Buratti et al. 2017, *Icarus* 287, 207, doi:10.1016/j.icarus.2016.11.012,
   Pluto's Bond albedo (read in arXiv:1604.06129).
+- Caldiroli et al. 2022, *A&A* 663, A122,
+  doi:10.1051/0004-6361/202142763, "Irradiation-driven escape of
+  primordial planetary atmospheres II", arXiv:2112.00744, abstract (read
+  through study 75).
 - Carlson 1999, *Science* 283, 820,
   doi:10.1126/science.283.5403.820.
 - Castelli and Kurucz 2003, IAU Symp. 210, A20, arXiv:astro-ph/0405087,
@@ -6701,7 +6747,8 @@ another paper, from memory) is said where it is used.
   arXiv:1506.02049, the boil-off (read).
 - Owen and Jackson 2012, *MNRAS* 425, 2931, arXiv:1206.2367, eq. 1
   (read through study 69).
-- Owen and Wu 2017, doi:10.3847/1538-4357/aa890a, eq. 19 and footnote 6.
+- Owen and Wu 2017, doi:10.3847/1538-4357/aa890a, eq. 19, footnote 6
+  and § 4.5.
 - Ozima and Podosek 2002, *Noble Gas Geochemistry*, the air's 1.6e18
   mol of ⁴⁰Ar (as Marty 2012, p. 15, quotes it).
 - Payne 1972, *J. Atmos. Sci.* 29, 959,
@@ -6711,7 +6758,8 @@ another paper, from memory) is said where it is used.
   doi:10.1029/2000JC000438, the albedo of Arctic sea ice (abstract
   read).
 - Petigura et al. 2022, *AJ*, doi:10.3847/1538-3881/ac51e3,
-  arXiv:2201.10020, the radius gap against stellar mass (abstract read).
+  arXiv:2201.10020, the radius gap against stellar mass (abstract, and
+  Table 3 read through study 75).
 - Picard, Davis, Gläser and Fujii 2008, *Metrologia* 45, 149,
   doi:10.1088/0026-1394/45/2/004, the CIPM-2007 formula for the density
   of moist air, Table 1, the composition of dry air and its argon (read,
@@ -6750,8 +6798,8 @@ another paper, from memory) is said where it is used.
   eaar6297, doi:10.1126/sciadv.aar6297, the noble gases of comet 67P,
   Table 2 (read in PMC6031375).
 - Salz, Schneider, Czesla and Schmitt 2016, *A&A* 585, L2,
-  arXiv:1511.09348, "Energy-limited escape revised", eq. 2 (read through
-  study 69).
+  arXiv:1511.09348, "Energy-limited escape revised", eqs. 1, 2, 4, 5, 6
+  and Table A.1 (read through studies 69 and 75).
 - Sato et al. 2005, "The N2K Consortium. II. A Transiting Hot Saturn
   around HD 149026 with a Large Dense Core", *ApJ* 633, 465,
   arXiv:astro-ph/0507009, its mass, orbit and core (abstract read
@@ -6908,6 +6956,9 @@ another paper, from memory) is said where it is used.
   measured response of the air to the volatile factors, and the targets.
 - Wiki study 76, potassium in the radiogenic draw (#1092): why the air's
   ⁴⁰Ar no longer follows the radiogenic abundance.
+- Winn, Sanchis-Ojeda and Rappaport 2018, *New Astron. Rev.* 83, 37,
+  doi:10.1016/j.newar.2019.03.006, arXiv:1803.03303 (abstract read),
+  ultra-short-period planets as the exposed rocky cores of gas dwarfs.
 - Witt and Kemp 1937, *J. Am. Chem. Soc.* 59, 273, ethane's enthalpy
   of vaporisation, through the NIST Chemistry WebBook.
 - Wolf and Toon 2014, doi:10.1089/ast.2013.1112.

@@ -27,7 +27,7 @@ pub use engine::{Generated, generate, generate_with};
 pub use error::SystemError;
 pub use families::Family;
 pub use inputs::{BodyRequest, INPUTS_SCHEMA, Inputs, Request, SystemRequest};
-pub use placement::{Classified, Classify, Placement, Trial, TrialOutcome};
+pub use placement::{Classified, Classify, Formation, Placement, Trial, TrialOutcome};
 pub use planet::KeptChain;
 
 use timeline::EngineVersion;
@@ -203,4 +203,9 @@ use timeline::EngineVersion;
 /// 61: the radiogenic abundance scales uranium and thorium only;
 /// potassium-40, and so the Ar-40 of the air, stays at Earth's (#1092,
 /// Wiki study 76).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(61);
+/// 62: the draw's Roche floor of a gas giant reads it as it formed,
+/// before the boil-off and the escape, twice that floor: a gas giant is
+/// no longer drawn inside its own Roche limit and left there as a bare
+/// core; any other body, ice giants included, keeps the floor of the
+/// body kept (#1151, Wiki study 75).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(62);

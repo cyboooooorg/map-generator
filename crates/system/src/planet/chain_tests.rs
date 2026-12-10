@@ -17,7 +17,7 @@ use crate::draw::same_group;
 use crate::sources::{light, sources};
 use crate::spin;
 use crate::star::star;
-use crate::{Placement, SystemError, Trial, TrialOutcome};
+use crate::{Formation, Placement, SystemError, Trial, TrialOutcome};
 use science::constants::MARS_SURFACE_PRESSURE;
 use science::habitable::OCEAN_MASS;
 use science::surface::ocean_fraction;
@@ -102,12 +102,14 @@ fn placed_with(
     }
 }
 
-/// The class, radius and density of `state`.
-fn outcome_of(state: &PlanetState) -> TrialOutcome {
+/// The class, radius and density of `state`, with the `formation` the
+/// state does not publish.
+fn outcome_of(state: &PlanetState, formation: Formation) -> TrialOutcome {
     TrialOutcome {
         class: *state.class.value(),
         radius: *state.bulk.radius.value(),
         mean_density: *state.bulk.mean_density.value(),
+        formation,
     }
 }
 
@@ -126,8 +128,9 @@ fn the_same_trial_gives_the_same_answer(seed: u64, mass: f64, au: f64, rocky: bo
     let read = class_read(&t, &trace).unwrap();
     let placement = placed(&t, &read.outcome, &mut trace);
     let state = model(&placement, &mut trace).unwrap();
-    // Equal, not close: the same draws on the same trial.
-    assert_eq!(outcome_of(&state), read.outcome);
+    // Equal, not close: the same draws on the same trial. The formation
+    // is not in the published state, so it is the read's own here.
+    assert_eq!(outcome_of(&state, read.outcome.formation), read.outcome);
     assert_eq!(state.surface.is_some(), rocky, "{:?}", read.outcome);
     if rocky {
         let obliquity = read.obliquity.expect("a surface");
@@ -282,6 +285,7 @@ fn a_giant_is_modelled_without_a_surface() {
             class,
             radius,
             mean_density: *chained.living.settled.bare.body.bulk().mean_density.value(),
+            formation: chained.living.settled.bare.formation,
         };
         let placement = placed(&t, &outcome, &mut trace);
         let state = state_of(&placement, chained, &mut trace).unwrap();

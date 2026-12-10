@@ -12,7 +12,7 @@ use crate::planet::InteriorError;
 use crate::sources::{Light, light};
 use crate::spin;
 use crate::star::Star;
-use crate::{Classified, Classify, Trial, TrialOutcome};
+use crate::{Classified, Classify, Formation, Trial, TrialOutcome};
 use rand_chacha::ChaCha8Rng;
 use rand_core::SeedableRng;
 use science::envelope::EnvelopeError;
@@ -187,20 +187,21 @@ fn pair(planet: &Placed) -> Pair {
     }
 }
 
-/// No periapsis inside the star or its Roche floor (twice it for a hot
-/// Jupiter), every e below 1, every pair at 2√3 or more, sorted by axis.
+/// No periapsis inside the star or the Roche floor (twice the formed
+/// giant's for a gas giant, the kept body's otherwise), every e below 1,
+/// every pair at 2√3 or more, sorted by axis.
 fn assert_valid(placed: &[Placed], ctx: &FamilyContext, what: &str) {
     for planet in placed {
         let e = planet.trial.orbit.eccentricity.value().get();
         assert!(e < 1.0, "{what}: e {e}");
         let periapsis = axis(planet) * (1.0 - e);
-        let roche =
-            orbit::semi_major_axis(orbit::roche_period(planet.outcome.mean_density), ctx.host).0;
-        let factor = if planet.outcome.class == PlanetClass::HotJupiter {
-            2.0
+        let formed = planet.outcome.formation;
+        let (density, factor) = if formed.giant {
+            (formed.mean_density, 2.0)
         } else {
-            1.0
+            (planet.outcome.mean_density, 1.0)
         };
+        let roche = orbit::semi_major_axis(orbit::roche_period(density), ctx.host).0;
         assert!(periapsis >= ctx.stellar_radius.0, "{what}: inside the star");
         assert!(
             periapsis >= factor * roche,
@@ -1208,8 +1209,11 @@ fn a_group_change_spends_the_try() {
 /// orbit the draw proposes, 1e-18 kg/m³ (a floor beyond 10⁴ au).
 const DILUTE: KilogramPerCubicMetre = KilogramPerCubicMetre(1e-18);
 
-/// The stand-in's group, then a full read whose density is [`DILUTE`].
-struct Dilute;
+/// The stand-in's group, then a full read of a body formed at density
+/// [`DILUTE`], a giant or not.
+struct Dilute {
+    giant: bool,
+}
 
 impl Classify for Dilute {
     fn group(&self, trial: &Trial, trace: &Trace) -> Result<TrialOutcome, SystemError> {
@@ -1219,7 +1223,10 @@ impl Classify for Dilute {
     fn classify(&self, trial: &Trial, trace: &Trace) -> Result<Classified, SystemError> {
         Ok(Classified {
             outcome: TrialOutcome {
-                mean_density: DILUTE,
+                formation: Formation {
+                    mean_density: DILUTE,
+                    giant: self.giant,
+                },
                 ..model(trial, trace)?
             },
             chain: None,
@@ -1227,15 +1234,45 @@ impl Classify for Dilute {
     }
 }
 
-/// The Roche check runs again on the classified density: a try the
-/// group's density let through is spent on the eccentric read's.
+/// The Roche check runs again on the eccentric read's formed giant: a
+/// try the group's density let through is spent on it.
 #[test]
-fn the_roche_recheck_reads_the_classified_density() {
+fn the_roche_recheck_reads_the_eccentric_formed_density() {
     let floor = orbit::semi_major_axis(orbit::roche_period(DILUTE), SolarMass(0.08));
     assert!(floor.0 > 1e4, "the floor {floor:?} lies beyond every orbit");
     for seed in 0..5 {
-        let drawn = draw_with(&system_inputs(seed), &mut Trace::new(), Dilute).unwrap();
+        let drawn = draw_with(
+            &system_inputs(seed),
+            &mut Trace::new(),
+            Dilute { giant: true },
+        )
+        .unwrap();
         assert!(drawn.placements.is_empty(), "seed {seed}");
+    }
+}
+
+/// A body that did not form a giant is held off the floor of the body
+/// kept, not of the one formed: its envelope overflowing its lobe is lost
+/// to the escape and leaves its core (Winn et al. 2018).
+#[test]
+fn the_roche_floor_of_a_small_body_reads_the_body_kept() {
+    let trials = |drawn: Drawn| {
+        drawn
+            .placements
+            .into_iter()
+            .map(|p| p.trial)
+            .collect::<Vec<_>>()
+    };
+    for seed in 0..5 {
+        let dilute = draw_with(
+            &system_inputs(seed),
+            &mut Trace::new(),
+            Dilute { giant: false },
+        )
+        .unwrap();
+        let plain = draw_with(&system_inputs(seed), &mut Trace::new(), model).unwrap();
+        assert!(!plain.placements.is_empty(), "seed {seed}");
+        assert_eq!(trials(dilute), trials(plain), "seed {seed}");
     }
 }
 

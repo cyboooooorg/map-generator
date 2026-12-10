@@ -126,9 +126,11 @@ const SCATTER_REDRAWS: u32 = 64;
 const MUTUAL_INCLINATION_SIGMA: Degree = Degree(1.4);
 
 /// Source: hot Jupiters stop close to twice the Roche limit (Ford & Rasio
-/// 2006, abstract p1; study G 1.2): a hot Jupiter's periapsis stays beyond
-/// twice the Roche axis.
-const HOT_JUPITER_ROCHE_FACTOR: f64 = 2.0;
+/// 2006, abstract p1; study G 1.2), the inner edge of a migrating giant
+/// (Owen & Lai 2018, § 4; Wiki study 75, § 3): the periapsis of a body
+/// that formed a giant stays beyond twice the Roche axis of the giant as
+/// it formed.
+const GIANT_ROCHE_FACTOR: f64 = 2.0;
 
 /// Definition: a full turn, the perihelion longitude is uniform in
 /// `[0°, 360°)`.
@@ -698,18 +700,24 @@ impl<C: Classify> Placer<'_, '_, C> {
         })
     }
 
-    /// The periapsis stays outside the star and the Roche floor of the
-    /// classified density (twice that floor for a hot Jupiter). A NaN
+    /// The periapsis stays outside the star and the Roche floor: for a
+    /// body that formed a gas giant (`Formation::giant`), twice the floor
+    /// of the giant as it formed, not of the core the escape may leave of
+    /// it (#1151, Wiki study 75, § 3); for any other body, ice giants
+    /// included, the floor of the body kept, whose envelope overflowing its
+    /// lobe is lost to the escape (`K = 0`) and leaves a rocky core, as ultra-short-period planets "might be the
+    /// exposed rocky cores of 'gas dwarfs'" (Winn et al. 2018). A NaN
     /// fails every check.
     fn clear_of_the_star(&self, a: AstronomicalUnit, e: Fraction, outcome: &TrialOutcome) -> bool {
         let ctx = self.system.ctx;
         let periapsis = a.0 * (1.0 - e.get());
-        let roche = orbit::semi_major_axis(orbit::roche_period(outcome.mean_density), ctx.host);
-        let factor = if outcome.class == PlanetClass::HotJupiter {
-            HOT_JUPITER_ROCHE_FACTOR
+        let formed = outcome.formation;
+        let (density, factor) = if formed.giant {
+            (formed.mean_density, GIANT_ROCHE_FACTOR)
         } else {
-            1.0
+            (outcome.mean_density, 1.0)
         };
+        let roche = orbit::semi_major_axis(orbit::roche_period(density), ctx.host);
         periapsis >= ctx.stellar_radius.0 && periapsis >= factor * roche.0
     }
 

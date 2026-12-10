@@ -32,7 +32,7 @@ use super::volcanism::volcanism;
 #[cfg(test)]
 use super::water::water;
 use super::water::{after_steam, surface_water};
-use crate::Trial;
+use crate::{Formation, Trial};
 use science::escape::MIN_ENVELOPE;
 use science::units::Kilogram;
 use science::units::{Bar, Fraction};
@@ -62,6 +62,8 @@ pub(crate) struct Bare {
     pub envelope_lost: Option<Traced<Kilogram>>,
     /// Whether the planet is a remnant core (`planet.remnant-core`).
     pub remnant_core: Traced<bool>,
+    /// The body as it formed, before its envelope's losses.
+    pub formation: Formation,
     /// The surface; `None` for a planet that kept an envelope.
     pub surface: Option<BareSurface>,
 }
@@ -174,6 +176,8 @@ pub(super) struct Formed {
     pub envelope_lost: Option<Traced<Kilogram>>,
     /// Whether the planet is a remnant core.
     pub remnant_core: Traced<bool>,
+    /// The body as it formed, before its envelope's losses.
+    pub formation: Formation,
     /// The surface water before the stars' light.
     pub surface: Traced<Kilogram>,
 }
@@ -195,6 +199,7 @@ pub(super) struct Surfaced {
     envelope_boiled: Option<Traced<Kilogram>>,
     envelope_lost: Option<Traced<Kilogram>>,
     remnant_core: Traced<bool>,
+    formation: Formation,
     /// The surface water before the stars' light.
     surface: Traced<Kilogram>,
     /// The water the stars' light leaves of it.
@@ -227,6 +232,10 @@ pub(super) fn formed(
         Body::MiniNeptune { .. } => trial.mass.value().0 >= MINI_NEPTUNE_MAX_MASS,
         Body::Rocky(_) => false,
     };
+    let formation = Formation {
+        mean_density: *body.bulk().mean_density.value(),
+        giant: matches!(body, Body::Giant(_)),
+    };
     let boiled = boiled_off(trial, drawn, body, trace)?;
     let escaped = escaped(&boiled.trial, &boiled.drawn, boiled.body, trace)?;
     let kept = escaped.drawn.envelope_fraction;
@@ -251,6 +260,7 @@ pub(super) fn formed(
             envelope_boiled: boiled.boiled,
             envelope_lost: escaped.lost,
             remnant_core,
+            formation,
             surface: None,
         })));
     }
@@ -263,6 +273,7 @@ pub(super) fn formed(
         envelope_boiled: boiled.boiled,
         envelope_lost: escaped.lost,
         remnant_core,
+        formation,
         surface,
     })))
 }
@@ -318,6 +329,7 @@ pub(super) fn surface_pass(
         envelope_boiled: formed.envelope_boiled,
         envelope_lost: formed.envelope_lost,
         remnant_core: formed.remnant_core,
+        formation: formed.formation,
         surface: formed.surface,
         water,
         regime,
@@ -374,6 +386,7 @@ pub(super) fn bare_air(
         envelope_boiled: ground.envelope_boiled,
         envelope_lost: ground.envelope_lost,
         remnant_core: ground.remnant_core,
+        formation: ground.formation,
         surface: Some(BareSurface {
             regime: ground.regime,
             volcanism: ground.volcanism,

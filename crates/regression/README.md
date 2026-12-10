@@ -54,6 +54,15 @@ the #979 oracle and prints each one's zonal snowfall against Earth's
 cold end (study 50 § 2.6, #983); it asserts that each has a surface and
 none an ice lid (#985).
 
+`tests/escape_census.rs` (tier 3) draws the census of Wiki study 75
+(#1151): the 14 archetypes over seeds 1 to 100, plus `super-earth` and
+`mini-neptune` over seeds 101 to 600, about 2 400 systems on three
+threads (some 2 h of CPU). It asserts that at most 3 % of the drawn
+planets of 0.5 to 1.4 M☉ hosts within 30 d fall inside the hot-Neptune desert of
+Castro-González et al. 2024, and that the radius valley's slope and
+centre stay near Petigura et al. 2022's (bounds chosen by the user,
+study 75, Decisions).
+
 `tests/cli.rs` runs the `map-generator system` command through the
 library (`report`, `explain`, `dispatch`) on reference 1's inputs only:
 the report's shape and `--explain`. Reference 1 is giants only, so its
