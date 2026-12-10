@@ -415,7 +415,9 @@ fn inputs_from(body: &ReferenceBody, au: f64, teff: Kelvin, fluence: Option<f64>
     }
     let bare = bare_with(&t, &d, &mut trace).unwrap();
     let spin = rotation(&mut trace, EARTH_OBLIQUITY, false);
-    ClimateInputs::of(&bare, &spin, Bar(0.0)).expect("the body has a surface")
+    ClimateInputs::of(&bare, &spin, Bar(0.0))
+        .unwrap()
+        .expect("the body has a surface")
 }
 
 /// Earth's inputs at `au` round the Sun.
@@ -2402,7 +2404,9 @@ fn the_reference_earth_lives_and_reaches_its_climate() {
         science::life_gases::modern_methane(&stars, gravity)
     );
     // Read by volume, the settled air is Earth's dry air (#768).
-    let p = super::weights(&second.atmosphere).partial_pressures();
+    let p = super::weights(&second.atmosphere.partial)
+        .unwrap()
+        .partial_pressures();
     let dry = p.total() - p.h2o;
     let read = [p.n2 / dry, p.o2 / dry, p.ar / dry];
     let gaps = [N2_O2_GAP, N2_O2_GAP, ARGON_GAP];

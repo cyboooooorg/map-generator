@@ -133,6 +133,7 @@ mod tests {
     use science::envelope::EnvelopeError;
     use science::eos::EosError;
     use science::giants::GiantError;
+    use science::radiation::gases::UnknownGas;
     use science::structure::StructureError;
     use science::units::{EarthMass, Fraction, FractionOutOfRange};
     use timeline::Code;
@@ -228,6 +229,9 @@ mod tests {
             InteriorError::ThresholdUnbracketed { .. }
                 => InteriorError::ThresholdUnbracketed { turning: "free" }
                 => "system.interior.threshold-unbracketed: turning=free",
+            InteriorError::UnknownGas(_)
+                => InteriorError::UnknownGas(UnknownGas("xe".into()))
+                => "science.gases.unknown-gas: gas=xe",
         });
     }
 

@@ -31,6 +31,7 @@ use science::eos::{
     EosError, MaterialEos, PhaseName, core_alloy, mantle, water, water_on_melting_curve,
 };
 use science::giants::GiantError;
+use science::radiation::gases::UnknownGas;
 use science::steam::envelope as steam_envelope;
 use science::stellar::StellarError;
 use science::structure::{LayerSpec, Structure, StructureError, integrate};
@@ -146,6 +147,9 @@ pub enum InteriorError {
     ThresholdUnbracketed {
         turning: &'static str,
     },
+    /// The air holds a gas the radiation laws have no weight field for
+    /// (`Weights::from_codes`).
+    UnknownGas(UnknownGas),
 }
 
 impl std::fmt::Display for InteriorError {
@@ -168,6 +172,7 @@ impl std::fmt::Display for InteriorError {
                     "system.interior.threshold-unbracketed: turning={turning}"
                 )
             }
+            Self::UnknownGas(error) => write!(f, "{error}"),
         }
     }
 }
@@ -207,6 +212,12 @@ impl From<EnvelopeError> for InteriorError {
 impl From<StellarError> for InteriorError {
     fn from(error: StellarError) -> Self {
         Self::Stellar(error)
+    }
+}
+
+impl From<UnknownGas> for InteriorError {
+    fn from(error: UnknownGas) -> Self {
+        Self::UnknownGas(error)
     }
 }
 

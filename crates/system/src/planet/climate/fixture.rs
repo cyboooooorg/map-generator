@@ -70,7 +70,9 @@ fn reference(body: &ReferenceBody, obliquity: Degree) -> ClimateInputs {
     let (t, d) = reference_trial(&mut trace, body);
     let bare = bare_with(&t, &d, &mut trace).unwrap();
     let spin = rotation(&mut trace, obliquity, false);
-    ClimateInputs::of(&bare, &spin, Bar(0.0)).expect("the body has a surface")
+    ClimateInputs::of(&bare, &spin, Bar(0.0))
+        .unwrap()
+        .expect("the body has a surface")
 }
 
 /// `inputs` of a body at 1 au moved to `au`: each star's flux falls as

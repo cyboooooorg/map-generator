@@ -146,7 +146,12 @@ pub(super) fn oxygenated(
         .flat_map(|s| [s.flux.node(), s.effective_temperature.node()])
         .collect();
     let surface = bare.surface.as_mut().expect("a climate has a surface");
-    let air = oxygenate(&weights(&surface.atmosphere), s, &stars, *gravity.value());
+    let air = oxygenate(
+        &weights(&surface.atmosphere.partial)?,
+        s,
+        &stars,
+        *gravity.value(),
+    );
     let partial = &mut surface.atmosphere.partial;
     let o2_from = if s == Stage::Modern {
         partial[&Gas::N2].node()

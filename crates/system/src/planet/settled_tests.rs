@@ -410,7 +410,10 @@ fn titan_has_its_seas() {
     assert!((low..=high).contains(&share), "{share}");
     // The air keeps at most what condense lets it keep at that
     // temperature, the inventory being the air the chain made.
-    let inventory = ClimateInputs::of(&titan.bare, &rot, Bar(0.0)).unwrap().air;
+    let inventory = ClimateInputs::of(&titan.bare, &rot, Bar(0.0))
+        .unwrap()
+        .unwrap()
+        .air;
     let cap = condense(&inventory, Kelvin(t)).air.ch4;
     assert!(air.ch4 <= cap * (1.0 + CAP_SLACK), "{} over {cap}", air.ch4);
     assert_eq!(*c.global.state.value(), ClimateState::Temperate);
@@ -584,7 +587,7 @@ fn an_oxygen_air_records_its_ozone() {
         .unwrap();
     let surface = bare.surface.as_mut().unwrap();
     surface.atmosphere.partial.insert(Gas::O2, o2);
-    let inputs = ClimateInputs::of(&bare, &rot, Bar(0.0)).unwrap();
+    let inputs = ClimateInputs::of(&bare, &rot, Bar(0.0)).unwrap().unwrap();
     let solved = solve(&inputs, DRAW).unwrap();
     let looped = Looped {
         solved,
@@ -626,7 +629,7 @@ fn an_unreachable_thaw_records_no_infinity() {
     let (t, d) = reference_trial(&mut trace, &MARS);
     let rot = rotation(&mut trace, MARS_OBLIQUITY, false);
     let bare = bare_with(&t, &d, &mut trace).unwrap();
-    let inputs = ClimateInputs::of(&bare, &rot, Bar(0.0)).unwrap();
+    let inputs = ClimateInputs::of(&bare, &rot, Bar(0.0)).unwrap().unwrap();
     // A bistable body, frozen over, which no CO₂ it can hold thaws: the
     // `Frozen` state of its frozen branch.
     let solved = Solved {
@@ -744,7 +747,9 @@ fn earth_has_its_climate() {
     );
 
     // The cloud cover the climate settles under.
-    let inputs = ClimateInputs::of(&earth.bare, &rot, Bar(0.0)).unwrap();
+    let inputs = ClimateInputs::of(&earth.bare, &rot, Bar(0.0))
+        .unwrap()
+        .unwrap();
     let air = air_of(c);
     let mut body = ClimateBody::new(&inputs, Numerics::DEFAULT);
     let ice = body.ice(Kelvin(t), &air);

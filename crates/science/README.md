@@ -279,9 +279,8 @@ classes](../../docs/science/climate-classes.md)); [`science::biome`](../../docs/
 ## Error codes
 
 Every error displays a code with named parameters ([format](../timeline/README.md#error-codes)),
-checked variant by variant in `src/error_codes_tests.rs` with
-`assert_error_codes!`, the macro this crate exports to every crate's tests;
-`StructureError::Eos` shows the equation of state's own code.
+checked in `src/error_codes_tests.rs` by `assert_error_codes!`, which this crate
+exports to every crate's tests; `StructureError::Eos` shows the EOS's own code.
 
 | Code | Parameters | When |
 | --- | --- | --- |
@@ -298,3 +297,4 @@ checked variant by variant in `src/error_codes_tests.rs` with
 | `science.envelope.out-of-table` | `mass` (M⊕), `envelope` (fraction) | Outside Lopez & Fortney's tables |
 | `science.giant.out-of-table` | `mass`, `core` (M⊕) | Outside the giant tables, or a heavy fraction over 0.9 |
 | `science.units.fraction-out-of-range` | `value` | A number outside 0 to 1 offered as a `Fraction` |
+| `science.gases.unknown-gas` | `gas` | A gas code `Weights::from_codes`, the engines' one conversion of an air to `Weights`, has no field for (#1193) |

@@ -412,7 +412,7 @@ pub(crate) fn climate_of(
     draw: Leaf<f64>,
     trace: &mut Trace,
 ) -> Result<(Climate, ClimateInputs, Settle, Option<UpperProfile>), InteriorError> {
-    let inputs = ClimateInputs::of(bare, rotation, Bar(0.0)).expect("a ground has a surface");
+    let inputs = ClimateInputs::of(bare, rotation, Bar(0.0))?.expect("a ground has a surface");
     let looped = upper_loop(&inputs, solve(&inputs, draw.0)?);
     let climate = record(&looped, &inputs, bare, rotation, draw, trace)?;
     Ok((climate, inputs, looped.solved.settle, looped.upper))

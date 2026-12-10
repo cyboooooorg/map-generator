@@ -23,7 +23,7 @@ use std::fmt;
 use science::energy_balance::spatial::surface_lapse_rate;
 use science::radiation::gases::Weights;
 use science::units::{Bar, MetrePerSecondSquared};
-use timeline::{Atmosphere, Gas, IceEdge, PlanetState, SeasonalProfile, ZONAL_BANDS, ZonalWater};
+use timeline::{Atmosphere, IceEdge, PlanetState, SeasonalProfile, ZONAL_BANDS, ZonalWater};
 
 pub(crate) use fields::iced;
 pub use fields::{
@@ -158,33 +158,16 @@ impl Forcing {
     }
 }
 
-/// The weights of the gases of `atmosphere`, bar, one [`Weights`] field
-/// per [`Gas`]; a gas it lacks is none.
+/// The weights of the gases of `atmosphere`, bar
+/// ([`Weights::from_codes`]); a gas it lacks is none.
 ///
 /// # Errors
 ///
 /// [`ClimateError::UnknownGas`] for a gas without a [`Weights`] field.
 fn weights(atmosphere: &Atmosphere) -> Result<Weights, ClimateError> {
-    let mut air = Weights::default();
-    for (gas, weight) in &atmosphere.partial {
-        let bar = weight.value().0;
-        match gas {
-            Gas::N2 => air.n2 = bar,
-            Gas::Co2 => air.co2 = bar,
-            Gas::H2o => air.h2o = bar,
-            Gas::Ch4 => air.ch4 = bar,
-            Gas::Nh3 => air.nh3 = bar,
-            Gas::So2 => air.so2 = bar,
-            Gas::O2 => air.o2 = bar,
-            Gas::Ar => air.ar = bar,
-            other => {
-                return Err(ClimateError::UnknownGas {
-                    gas: other.code().to_string(),
-                });
-            }
-        }
-    }
-    Ok(air)
+    let gases = atmosphere.partial.iter();
+    Weights::from_codes(gases.map(|(gas, weight)| (gas.code(), weight.value().0)))
+        .map_err(|unknown| ClimateError::UnknownGas { gas: unknown.0 })
 }
 
 /// The two band centres `band_value` reads at `x = sin φ`: `(i, u)`,
