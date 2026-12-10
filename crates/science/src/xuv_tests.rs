@@ -75,7 +75,7 @@ fn lyman_alpha_today_is_about_4e11_photons() {
 }
 
 #[test]
-fn the_band_history_integrates_and_inverts() {
+fn the_band_history_integrates() {
     for mass in [1.0, 0.5, 0.2].map(SolarMass) {
         for band in [XUV, LYMAN_ALPHA] {
             let age = CHECK_AGE;

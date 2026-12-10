@@ -1815,7 +1815,7 @@ impl Column<'_> {
     }
 
     /// What reaches space of the ground's Planck flux `planck` in a band
-    /// of transmission `seen` ([`Ground::sent`]; all of it, black).
+    /// of transmission `seen` (`Ground::sent` for a test's grey ground; all of it, black).
     fn ground_sent(&self, planck: f64, seen: f64) -> f64 {
         #[cfg(test)]
         if let Some(g) = self.ground {
@@ -2326,7 +2326,6 @@ fn radiate_reference(column: &Column) -> [f64; BANDS] {
         std::mem::swap(&mut rate, &mut rate_below);
         std::mem::swap(&mut planck, &mut planck_below);
     }
-    #[cfg(test)]
     if column.ground.is_some() {
         column.ground_planck(0..BINS, &mut planck);
     }
