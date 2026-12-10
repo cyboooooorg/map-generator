@@ -9,9 +9,13 @@ use catalogue::{
     CacheKey, CatalogueError, Engines, StoredSystem, SystemId, SystemRepository, TimelineCache,
     WorldCache, WorldKey,
 };
+use science::units::Gyr;
 use system::{ArchetypeId, BodyRequest, INPUTS_SCHEMA, Inputs, Request};
 use tempfile::TempDir;
-use timeline::{Code, Designation, EngineVersion, Seed, SystemNumber};
+use timeline::fixtures::earth_like_fixture;
+use timeline::{
+    BodyState, Code, Designation, EngineVersion, Keyframe, Seed, SystemNumber, Timeline, Trace,
+};
 
 const ENGINE: EngineVersion = EngineVersion(1);
 
@@ -168,7 +172,7 @@ fn a_cache_hit_survives_an_unwritable_ledger() {
     let dir = TempDir::new().unwrap();
     let store = store(&dir);
     let id = stored(7).id;
-    TimelineCache::put(&store, id, ENGINE, &[]).unwrap();
+    TimelineCache::put(&store, id, ENGINE, &[planet_timeline(ENGINE)]).unwrap();
     // A directory where the ledger should be: it can be neither read nor
     // replaced.
     let ledger = dir.path().join("cache/uses.json");
@@ -176,7 +180,7 @@ fn a_cache_hit_survives_an_unwritable_ledger() {
     fs::create_dir(&ledger).unwrap();
     assert_eq!(
         TimelineCache::get(&store, id, ENGINE).unwrap(),
-        Some(Vec::new())
+        Some(vec![planet_timeline(ENGINE)])
     );
 }
 
@@ -248,10 +252,16 @@ fn timelines_round_trip_and_another_engine_misses() {
     let dir = TempDir::new().unwrap();
     let store = store(&dir);
     let id = stored(7).id;
-    TimelineCache::put(&store, id, EngineVersion(1), &[]).unwrap();
+    TimelineCache::put(
+        &store,
+        id,
+        EngineVersion(1),
+        &[planet_timeline(EngineVersion(1))],
+    )
+    .unwrap();
     assert_eq!(
         TimelineCache::get(&store, id, EngineVersion(1)).unwrap(),
-        Some(Vec::new())
+        Some(vec![planet_timeline(EngineVersion(1))])
     );
     assert_eq!(
         TimelineCache::get(&store, id, EngineVersion(2)).unwrap(),
@@ -280,7 +290,7 @@ fn writes_leave_no_temporary_file() {
     let store = store(&dir);
     let system = stored(7);
     SystemRepository::put(&store, &system).unwrap();
-    TimelineCache::put(&store, system.id, ENGINE, &[]).unwrap();
+    TimelineCache::put(&store, system.id, ENGINE, &[planet_timeline(ENGINE)]).unwrap();
     TimelineCache::get(&store, system.id, ENGINE).unwrap();
     let mut files = Vec::new();
     files_under(dir.path(), &mut files);
@@ -306,13 +316,14 @@ fn eviction_drops_stale_then_least_used() {
     let dir = TempDir::new().unwrap();
     let (a, b) = (stored(1).id, stored(2).id);
     let (one, two) = (EngineVersion(1), EngineVersion(2));
-    let store = FsStore::new(dir.path().to_path_buf(), 2);
+    // A budget of one list: reading a makes b the least recently used.
+    let one_list = serde_json::to_vec(&[planet_timeline(two)]).unwrap().len();
+    let store = FsStore::new(dir.path().to_path_buf(), one_list as u64);
     SystemRepository::put(&store, &stored(1)).unwrap();
     SystemRepository::put(&store, &stored(2)).unwrap();
-    TimelineCache::put(&store, a, one, &[]).unwrap();
-    TimelineCache::put(&store, a, two, &[]).unwrap();
-    TimelineCache::put(&store, b, two, &[]).unwrap();
-    // `[]` is two bytes; reading a makes b the least recently used.
+    TimelineCache::put(&store, a, one, &[planet_timeline(one)]).unwrap();
+    TimelineCache::put(&store, a, two, &[planet_timeline(two)]).unwrap();
+    TimelineCache::put(&store, b, two, &[planet_timeline(two)]).unwrap();
     TimelineCache::get(&store, a, two).unwrap();
     let gone = store.evict(engines(two)).unwrap();
     assert_eq!(
@@ -332,7 +343,7 @@ fn eviction_drops_stale_then_least_used() {
     assert_eq!(TimelineCache::get(&store, b, two).unwrap(), None);
     assert_eq!(
         TimelineCache::get(&store, a, two).unwrap(),
-        Some(Vec::new())
+        Some(vec![planet_timeline(two)])
     );
     assert!(!dir.path().join("cache/1").exists());
 }
@@ -344,8 +355,8 @@ fn eviction_drops_caches_of_removed_systems() {
     let store = store(&dir);
     SystemRepository::put(&store, &kept).unwrap();
     SystemRepository::put(&store, &removed).unwrap();
-    TimelineCache::put(&store, kept.id, ENGINE, &[]).unwrap();
-    TimelineCache::put(&store, removed.id, ENGINE, &[]).unwrap();
+    TimelineCache::put(&store, kept.id, ENGINE, &[planet_timeline(ENGINE)]).unwrap();
+    TimelineCache::put(&store, removed.id, ENGINE, &[planet_timeline(ENGINE)]).unwrap();
     // A system is removed by deleting its directory by hand.
     fs::remove_dir_all(dir.path().join("systems").join(removed.id.to_string())).unwrap();
     let gone = store.evict(engines(ENGINE)).unwrap();
@@ -358,7 +369,7 @@ fn eviction_drops_caches_of_removed_systems() {
     );
     assert_eq!(
         TimelineCache::get(&store, kept.id, ENGINE).unwrap(),
-        Some(Vec::new())
+        Some(vec![planet_timeline(ENGINE)])
     );
     assert!(
         !dir.path()
@@ -460,7 +471,7 @@ fn unparseable_cache_files_are_evicted() {
     let store = store(&dir);
     let system = stored(7);
     SystemRepository::put(&store, &system).unwrap();
-    TimelineCache::put(&store, system.id, ENGINE, &[]).unwrap();
+    TimelineCache::put(&store, system.id, ENGINE, &[planet_timeline(ENGINE)]).unwrap();
     let cache = dir.path().join("cache");
     let entry = cache.join("1").join(system.id.to_string());
     let write = |path: std::path::PathBuf| {
@@ -572,4 +583,50 @@ fn eviction_never_follows_a_symlink_out_of_the_cache() {
     store.evict(engines(ENGINE)).unwrap();
     assert!(inputs.exists());
     assert!(outside.join("keep.txt").exists());
+}
+
+/// A valid planet timeline of `engine` (#1178).
+fn planet_timeline(engine: EngineVersion) -> Timeline {
+    let mut trace = Trace::new();
+    let state = earth_like_fixture(&mut trace, 4.57);
+    let keyframe = Keyframe::new(Gyr(4.57), BodyState::Planet(state), &trace).unwrap();
+    Timeline::new(
+        "MGS 12345 b".parse().unwrap(),
+        Seed::new(7),
+        engine,
+        Gyr(4.57),
+        vec![keyframe],
+    )
+    .unwrap()
+}
+
+#[test]
+fn a_cached_timeline_must_hold_the_contract_and_its_engine() {
+    let dir = TempDir::new().unwrap();
+    let store = store(&dir);
+    let id = stored(7).id;
+    let valid = planet_timeline(ENGINE);
+    TimelineCache::put(&store, id, ENGINE, std::slice::from_ref(&valid)).unwrap();
+    assert_eq!(
+        TimelineCache::get(&store, id, ENGINE).unwrap(),
+        Some(vec![valid.clone()])
+    );
+
+    // Another engine's timeline under this engine's name.
+    TimelineCache::put(&store, id, ENGINE, &[planet_timeline(EngineVersion(2))]).unwrap();
+    assert_eq!(TimelineCache::get(&store, id, ENGINE).unwrap(), None);
+
+    // An empty list: a system always has its star.
+    TimelineCache::put(&store, id, ENGINE, &[]).unwrap();
+    assert_eq!(TimelineCache::get(&store, id, ENGINE).unwrap(), None);
+
+    // Valid JSON that breaks the contract: the present outside the keyframes.
+    let mut broken = valid;
+    broken.present = Gyr(9.0);
+    assert!(broken.validate().is_err());
+    TimelineCache::put(&store, id, ENGINE, &[broken]).unwrap();
+    // A rejected list is not a use: it must not look recent to eviction.
+    let uses = fs::read(dir.path().join("cache/uses.json")).unwrap();
+    assert_eq!(TimelineCache::get(&store, id, ENGINE).unwrap(), None);
+    assert_eq!(fs::read(dir.path().join("cache/uses.json")).unwrap(), uses);
 }
