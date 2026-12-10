@@ -126,7 +126,8 @@ the budgets.
   tier-2 tests assert on the shared reference systems. One exception,
   the user's (2026-12-10, #1177): the world digest builds one world of a
   reference planet on a 240 km grid in tier 2, so that a change of
-  `world::build` forces its engine bump.
+  `world::build` forces its engine bump. A tier-1 test that would build
+  one is marked `#[ignore = "heavy: …"]` (#1192).
 - Expected values come from sources, not from the code. A test that pins
   the code's current output is allowed only in tier 2, as a regression
   net.
@@ -137,6 +138,8 @@ the budgets.
 - A pull request that changes what the engines produce pastes the output
   of `mise run test:heavy` (oracle report, censuses) in its description;
   the oracle is `the_legacy_oracle` (`crates/regression/tests/legacy_oracle.rs`).
+  It asserts nothing on the distributions, a report the user reads;
+  besides a crash, it fails only when no case reached both sides.
 - Tier 3 has no time budget but a generation-time gate: the oracle times
   each case's system draw and world on the process's CPU clock, one
   archetype after the other
