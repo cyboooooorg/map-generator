@@ -5,7 +5,8 @@ Keeps the workspace in the shape of the
 (section Guardrails). Its tests run in tier 1 (`mise run test:tier1`):
 
 - **Dependency direction** (`src/deps.rs`): every edge between workspace
-  crates, normal, build or dev, follows the graph of `CLAUDE.md`;
+  crates, normal, build or dev, follows the allowlist of `src/deps.rs`
+  (the graph of `CLAUDE.md`, plus `catalogue -> science`);
   the domain crates (`science`, `timeline`, `system`, `world`,
   `catalogue`) have no external dependency unless listed; a crate missing
   from the allowlist fails, so a new crate is placed in the graph first.

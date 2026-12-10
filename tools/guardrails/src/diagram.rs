@@ -59,9 +59,11 @@ pub fn block(claude_md: &str) -> Result<&str, String> {
 /// The diagram's edges, annotations removed. An error on a line without
 /// an arrow, a crate listed twice or a diagram with no line.
 pub fn parse(diagram: &str) -> Result<Edges, String> {
-    let name = |text: &str| text.split('(').next().unwrap_or("").trim().to_string();
+    let name = |text: &str| text.trim().to_string();
     let mut edges = Edges::new();
     for line in diagram.lines().filter(|line| !line.trim().is_empty()) {
+        // Annotations go first, so a comma inside one splits nothing.
+        let line = &without_annotations(line);
         let (from, to) = line
             .split_once(ARROW)
             .ok_or_else(|| format!("no `{ARROW}` in diagram line: {line}"))?;
@@ -74,6 +76,24 @@ pub fn parse(diagram: &str) -> Result<Edges, String> {
         return Err("the diagram has no line".into());
     }
     Ok(edges)
+}
+
+/// `line` without its `(...)` spans; an unclosed `(` drops the rest.
+fn without_annotations(line: &str) -> String {
+    let mut depth = 0_u32;
+    line.chars()
+        .filter(|&c| match c {
+            '(' => {
+                depth += 1;
+                false
+            }
+            ')' => {
+                depth = depth.saturating_sub(1);
+                false
+            }
+            _ => depth == 0,
+        })
+        .collect()
 }
 
 /// One line per crate the workspace does not have, per arrow the code
@@ -126,7 +146,7 @@ mod tests {
     fn annotations_are_ignored_and_a_matching_diagram_passes() {
         let diagram = parse(
             "timeline ──> science (units only)\n\
-             world  (the map) ──> timeline, science\n",
+             world  (the map) ──> timeline (read, only), science\n",
         )
         .unwrap();
         assert_eq!(diagram, edges(&REAL[1..]));
@@ -160,5 +180,7 @@ mod tests {
         let md = "# A\n\n## Architecture\n\nx\n\n```text\na ──> b\n```\n\n## Tests\n\n```text\nc ──> d\n```\n";
         assert_eq!(block(md).unwrap(), "a ──> b\n");
         assert!(block("# A\n\n## Architecture\n\n## Tests\n\n```text\nc\n```\n").is_err());
+        assert!(block("# A\n\n## Tests\n\n```text\nc ──> d\n```\n").is_err());
+        assert!(block("# A\n\n## Architecture\n\n```text\na ──> b\n").is_err());
     }
 }
