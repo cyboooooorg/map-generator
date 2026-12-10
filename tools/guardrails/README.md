@@ -22,12 +22,13 @@ Keeps the workspace in the shape of the
 - **No human text in the domain** (`src/human_text.rs`): the domain
   emits codes, never text (`CLAUDE.md`, Architecture). Every string
   literal of a domain crate, outside test code, has no space or the
-  shape `code: key=value, key=value` (#812), and so does the first
-  literal of `write!`, `writeln!` and `format!`. Developer messages are
-  left out: the other macros (`assert!`, `panic!`…), `.expect(…)`,
-  attributes and doc comments. A literal with a space that is not text
-  (a designation, a table key) goes in `ALLOWED` with why; an entry no
-  longer found fails, so the list only shrinks.
+  shape `code: key=value, key=value` (#812), and so does every string
+  literal inside a macro (`write!`, `format!`, the `contract_enum!`
+  codes). Developer messages are left out: `DEVELOPER_MACROS`
+  (`assert!`, `panic!`…), `.expect(…)`, `.expect_err(…)`, attributes,
+  doc comments and `#[cfg(test)]` or `#[test]` items. A literal with a
+  space that is not text (a designation, a table key) goes in `ALLOWED`
+  with why; an entry no longer found fails, so the list only shrinks.
 - **Sourced constants** (`src/constants.rs`): every numeric `const` or
   `static` of `crates/science`, `crates/system` and `crates/world` has a
   doc comment starting with `Source:`, `Calibration:` or `Definition:`,

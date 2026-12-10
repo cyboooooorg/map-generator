@@ -4,18 +4,36 @@
 //! A string literal of a domain crate, outside test code, has the shape
 //! of a code: no space at all (`terrain.age`, a serde name, a cause key),
 //! or a code with its parameters (`science.eos.out-of-range: pressure={}`,
-//! `…: mass={}, core={}`), the error format of #812. The first literal of
-//! `write!`, `writeln!` and `format!` is checked too, since the `Display`
-//! of an error is where text would go. Messages to the developer are left
-//! out: `assert!`, `panic!` and the other macros, `.expect(…)`, attributes
-//! and doc comments.
+//! `…: mass={}, core={}`), the error format of #812. Every string literal
+//! inside a macro is checked too (`write!`, `format!`, the `contract_enum!`
+//! codes…). Messages to the developer are left out: [`DEVELOPER_MACROS`],
+//! `.expect(…)`, `.expect_err(…)`, attributes and doc comments.
 
 use std::fs;
 use std::path::Path;
 
-use syn::punctuated::Punctuated;
+use syn::buffer::Cursor;
+use syn::parse::ParseStream;
 use syn::visit::{self, Visit};
-use syn::{Attribute, Expr, ExprLit, ExprMethodCall, ItemFn, ItemMod, Lit, LitStr, Macro, Token};
+use syn::{
+    Attribute, ExprMethodCall, ImplItemFn, ItemConst, ItemFn, ItemImpl, ItemMod, ItemStatic, Lit,
+    LitStr, Macro,
+};
+
+/// Macros whose text is for the developer, never emitted.
+pub const DEVELOPER_MACROS: [&str; 11] = [
+    "assert",
+    "assert_eq",
+    "assert_ne",
+    "debug_assert",
+    "debug_assert_eq",
+    "debug_assert_ne",
+    "panic",
+    "unreachable",
+    "todo",
+    "unimplemented",
+    "macro_rules",
+];
 
 /// Literals with a space that are not text, each with its file and why:
 /// the list only shrinks (an entry no longer found fails).
@@ -162,8 +180,32 @@ impl<'ast> Visit<'ast> for Finder {
         }
     }
 
+    fn visit_impl_item_fn(&mut self, item: &'ast ImplItemFn) {
+        if !is_test(&item.attrs) {
+            visit::visit_impl_item_fn(self, item);
+        }
+    }
+
+    fn visit_item_impl(&mut self, item: &'ast ItemImpl) {
+        if !is_test(&item.attrs) {
+            visit::visit_item_impl(self, item);
+        }
+    }
+
+    fn visit_item_const(&mut self, item: &'ast ItemConst) {
+        if !is_test(&item.attrs) {
+            visit::visit_item_const(self, item);
+        }
+    }
+
+    fn visit_item_static(&mut self, item: &'ast ItemStatic) {
+        if !is_test(&item.attrs) {
+            visit::visit_item_static(self, item);
+        }
+    }
+
     fn visit_expr_method_call(&mut self, call: &'ast ExprMethodCall) {
-        if call.method == "expect" {
+        if call.method == "expect" || call.method == "expect_err" {
             self.visit_expr(&call.receiver);
         } else {
             visit::visit_expr_method_call(self, call);
@@ -177,21 +219,43 @@ impl<'ast> Visit<'ast> for Finder {
     }
 
     fn visit_macro(&mut self, mac: &'ast Macro) {
-        let Some(name) = mac.path.segments.last().map(|s| s.ident.to_string()) else {
+        let name = mac.path.segments.last().map(|s| s.ident.to_string());
+        if name.is_some_and(|name| DEVELOPER_MACROS.contains(&name.as_str())) {
             return;
-        };
-        let at = match name.as_str() {
-            "format" => 0,
-            "write" | "writeln" => 1,
-            _ => return,
-        };
-        let args = mac.parse_body_with(Punctuated::<Expr, Token![,]>::parse_terminated);
-        if let Ok(args) = args
-            && let Some(Expr::Lit(ExprLit {
-                lit: Lit::Str(lit), ..
-            })) = args.iter().nth(at)
-        {
+        }
+        let mut literals = Vec::new();
+        // Walking raw tokens cannot fail: a body is a token stream.
+        let _ = mac.parse_body_with(|input: ParseStream| {
+            input.step(|cursor| Ok(((), string_literals(*cursor, &mut literals))))
+        });
+        for lit in &literals {
             self.check(lit);
+        }
+    }
+}
+
+/// Every string literal of the tokens from `cursor`, groups included;
+/// returns the end of the tokens.
+fn string_literals<'a>(mut cursor: Cursor<'a>, out: &mut Vec<LitStr>) -> Cursor<'a> {
+    loop {
+        // An attribute (`#[doc = "…"]` from a `///` in a macro) is no output.
+        if let Some((punct, next)) = cursor.punct()
+            && punct.as_char() == '#'
+            && let Some((_, _, _, after)) = next.any_group()
+        {
+            cursor = after;
+        } else if let Some((inside, _, _, next)) = cursor.any_group() {
+            string_literals(inside, out);
+            cursor = next;
+        } else if let Some((literal, next)) = cursor.literal() {
+            if let Lit::Str(lit) = Lit::new(literal) {
+                out.push(lit);
+            }
+            cursor = next;
+        } else if let Some((_, next)) = cursor.token_tree() {
+            cursor = next;
+        } else {
+            return cursor;
         }
     }
 }
@@ -233,16 +297,66 @@ mod tests {
                 write!(w, "the third one")?;
                 assert!(true, "a developer message");
                 x.expect("a developer message");
+                x.expect_err("a developer message");
+                let _ = vec![Some("a fourth one")];
                 Err("science.code: value={}".into())
             }
             #[test]
             fn t() { let _ = "test text"; }
             #[cfg(test)]
             mod tests { const T: &str = "test text"; }
+            #[cfg(test)]
+            const U: &str = "test text";
+            impl S {
+                #[cfg(test)]
+                fn t() { let _ = "test text"; }
+            }
+            contract_enum! { Kind { /// Doc text is not output.
+                Molten => "partly molten" } }
         "#;
         assert_eq!(
             texts(source),
-            ["a plain sentence", "another sentence {}", "the third one"]
+            [
+                "a plain sentence",
+                "another sentence {}",
+                "the third one",
+                "a fourth one",
+                "partly molten"
+            ]
+        );
+    }
+
+    #[test]
+    fn domain_texts_refuses_nothing_and_reports_stale_allowed_entries() {
+        let root = tempfile::tempdir().unwrap();
+        assert!(domain_texts(root.path()).is_err(), "no source");
+        for domain in crate::lints::DOMAIN {
+            let src = root.path().join("crates").join(domain).join("src");
+            fs::create_dir_all(&src).unwrap();
+            fs::write(src.join("lib.rs"), "").unwrap();
+            fs::write(src.join("tests.rs"), "const T: &str = \"test text\";").unwrap();
+        }
+        assert_eq!(domain_texts(root.path()).unwrap().len(), ALLOWED.len());
+        fs::write(
+            root.path().join("crates/timeline/src/designation.rs"),
+            "fn f() -> String { format!(\"MGS {} A\", 1) }\nconst E: &str = \"a sentence\";",
+        )
+        .unwrap();
+        let found = domain_texts(root.path()).unwrap();
+        assert_eq!(
+            found[0],
+            "crates/timeline/src/designation.rs: \"a sentence\""
+        );
+        assert_eq!(found.len(), ALLOWED.len(), "{found:?}");
+        assert!(
+            found[1..]
+                .iter()
+                .all(|line| line.ends_with("no longer found"))
+        );
+        assert!(
+            !found
+                .iter()
+                .any(|line| line.contains("\"MGS {} A\" is allowed"))
         );
     }
 }
