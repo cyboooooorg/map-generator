@@ -2,6 +2,9 @@
 //! tier ran past its budget (CLAUDE.md, Tests).
 //! `guardrails generation-time <measured> <reference> <margin>`: fails when
 //! an archetype's summed CPU time passed its reference by the margin (#866).
+//! `guardrails engine-digests <current> <main>`: fails when an engine's
+//! pinned digests changed against `main`'s file without its version
+//! raised (#1177).
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -35,6 +38,13 @@ enum Command {
         /// Allowed relative excess, e.g. 0.25; empty: report only.
         margin: String,
     },
+    /// Fail when a pinned engine digest changed against main's without its engine version raised.
+    EngineDigests {
+        /// The branch's file (crates/regression/data/engine-digests.csv).
+        current: PathBuf,
+        /// main's version of it.
+        main: PathBuf,
+    },
 }
 
 fn main() -> ExitCode {
@@ -49,6 +59,7 @@ fn main() -> ExitCode {
             reference,
             margin,
         } => generation_time(&measured, &reference, &margin),
+        Command::EngineDigests { current, main } => engine_digests(&current, &main),
     };
     match outcome {
         Ok(()) => ExitCode::SUCCESS,
@@ -56,6 +67,22 @@ fn main() -> ExitCode {
             eprintln!("{message}");
             ExitCode::FAILURE
         }
+    }
+}
+
+fn engine_digests(current: &std::path::Path, main: &std::path::Path) -> Result<(), String> {
+    use guardrails::engine_digests::{check, parse};
+    let read = |path: &std::path::Path| {
+        std::fs::read_to_string(path)
+            .map_err(|error| format!("cannot read {}: {error}", path.display()))
+            .and_then(|text| parse(&text).map_err(|e| format!("{}: {e}", path.display())))
+    };
+    let breaches = check(&read(current)?, &read(main)?);
+    if breaches.is_empty() {
+        println!("engine digests: every change has its engine version raised");
+        Ok(())
+    } else {
+        Err(format!("engine digests:\n  {}", breaches.join("\n  ")))
     }
 }
 

@@ -47,7 +47,12 @@ Rules (the anti-goals of the design):
 - The domain emits codes, parameters and cause trees, never human text;
   translation lives in `adapters`.
 - Only the inputs are stored truth; timelines, worlds and exports are
-  caches, invalidated by the engine version, never migrated.
+  caches, invalidated by the engine version, never migrated. A change of
+  output raises its engine's version: tier 2 pins the engines' digests
+  with their versions, one line per platform
+  (`crates/regression/data/engine-digests.csv`), and
+  `mise run engine:digests` fails when a digest changed against `main`
+  without its version raised (#1177).
 - Physics is ported from `legacy-final` with its source and its tests,
   never rewritten from memory.
 - No random draw outside the seed hierarchy, no file, network or process
@@ -118,7 +123,10 @@ the budgets.
 - A change to a law drawn by a figure regenerates it with
   `mise run docs:figures`: CI fails on a stale figure.
 - No test generates a system or a world of its own outside tier 3:
-  tier-2 tests assert on the shared reference systems.
+  tier-2 tests assert on the shared reference systems. One exception,
+  the user's (2026-12-10, #1177): the world digest builds one world of a
+  reference planet on a 240 km grid in tier 2, so that a change of
+  `world::build` forces its engine bump.
 - Expected values come from sources, not from the code. A test that pins
   the code's current output is allowed only in tier 2, as a regression
   net.

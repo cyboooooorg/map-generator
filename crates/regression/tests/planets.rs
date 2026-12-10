@@ -11,7 +11,9 @@
 use std::collections::BTreeSet;
 use std::f64::consts::TAU;
 
-use regression::{LoggedRead, Reference, digest, reference_requests, references};
+use regression::{
+    LoggedRead, Reference, digest, present_digest, reference_requests, references, world_digest,
+};
 use science::constants::{DAY, ZERO_CELSIUS};
 use science::energy_balance::diffusion::EARTH_ANGULAR_VELOCITY;
 use science::energy_balance::moisture::latent_heat;
@@ -94,7 +96,6 @@ fn reads_of<'a>(reference: &'a Reference, placement: &Placement) -> Vec<&'a Logg
 
 #[test]
 fn the_reference_planets() {
-    golden_digests();
     generation_is_pure_within_a_run();
     the_timelines_follow_the_draw();
     every_reference_planet_is_modelled();
@@ -130,6 +131,9 @@ fn the_reference_planets() {
     the_water_cycle_balances();
     the_water_node_cites_its_causes();
     the_earth_like_water_cycle();
+    // Last: any change of output moves it, so the contracts above fail
+    // first when one breaks.
+    golden_digests();
 }
 
 /// Every land cell of every reference planet has a Köppen class, the sea
@@ -477,63 +481,84 @@ fn plants_only_with_modern_life() {
     assert!(vegetated > 0, "no reference planet has a water cycle");
 }
 
-/// The pinned digests of the reference systems (a regression net, not a
-/// source), drawn with the planet model's classifier (engine 5, #771: the
-/// draw classifies the eccentric trial it keeps, so only spin periods
-/// moved, read from the final radius of that trial: giants, hot Jupiters
-/// and hot Neptunes by up to 2e-3; engine 4 classified the circular
-/// trial; before it, the stand-in classifier and spins from the body
-/// seed). Re-pinned for engine 6 (#796: the thresholds and the fixed point
-/// read the energy balance's ice extent, so references 4 and 7 moved).
-/// Re-pinned for system engine 15 (#920: a giant drawn in Jupiter masses
-/// uses the ratio 317.83 instead of 317.8, so every reference that draws
-/// one moved). Re-pinned for system engine 48 (#1100: an asked hot-neptune
-/// keeps an M to F host, so reference 8's star went from 2.16 to 1.59 M☉
-/// and its planets moved, and its eccentricity follows the small
-/// planets' law under 0.3, which shifts the later draws: planet c is now
-/// drawn above 20 M⊕ and ends as a lava world, #1108; decided
-/// 2026-12-08). Re-pinned for system engine 50 (#1108: a planet of 20 to
-/// 30 M⊕ is an ice giant, not a gas giant, so reference 5's 28.5 M⊕ and
-/// reference 7's 25.1 M⊕ giants are ice giants of 3.9 and 4.2 R⊕ instead
-/// of 9.3 and 8.3, and reference 8's planet c a hot Neptune of 22.6 M⊕
-/// instead of a lava world; decided 2026-12-08). Re-pinned for system
-/// engine 53 (#497, Wiki study 69: the escape is divided by Erkaev et
-/// al. 2007's Roche-lobe factor, decided 2026-12-08): the hot Jupiters
-/// of references 2 and 4 and the planets of reference 8 lose more
-/// envelope, their radii and so their spins move (reference 8's b from
-/// 2.151 to 2.132 R⊕, envelope 0.54 % to 0.50 %); reference 4 now keeps
-/// another try for its hot Jupiter (842 M⊕ at 0.047 AU instead of
-/// 1852 M⊕ at 0.053 AU); reference 5's ice giant moves in the fifth
-/// digit of its envelope. Re-pinned for system engine 59 (#701, Wiki
-/// study 72: an envelope round a host without a corona loses the escape
-/// of its Balmer-continuum light): reference 1's hot Jupiter round a
-/// 13 800 K host keeps its mass to 1e-6 M⊕ but its spin moves from
-/// 1.794986 to 1.795052 d; reference 8's host (6 240 K today, above
-/// 7 200 K when young) strips the hot Neptune it kept before, so another
-/// try is kept: planet b is 28.59 M⊕ at 0.0463 AU instead of 13.53 M⊕ at
-/// 0.0513 AU, planet c 25.72 M⊕ at 0.0706 AU instead of 22.63 M⊕ at
-/// 0.0741 AU.
-/// Pinned from a local macOS run: CI runs on Linux only on pull
-/// requests. macOS and Linux gave the same values for the stand-in
-/// digests (PR #629); if their libm differs by an ulp and flips a
-/// threshold of the draw, split this table per `target_os`.
-const EXPECTED: [u64; 8] = [
-    3528491626952700258,
-    15679151542815715145,
-    18138787488980420263,
-    8508737567170494162,
-    6575652424322137228,
-    6233997479138571296,
-    3095473274314446006,
-    16977403779376902874,
-];
+/// Definition: the pinned digests of what the engines produce, each with
+/// its engine version (#1177): `system`, one [`present_digest`] per
+/// reference system; `world`, the [`world_digest`]. A comment line starts
+/// with `#`. `mise run engine:digests` fails when a digest differs from
+/// `main`'s without its engine version raised (the world's may move with
+/// the system's), so an output change cannot be re-pinned without its
+/// bump, which the caches key on (CLAUDE.md, Architecture). A regression
+/// net, not a source.
+///
+/// One line per engine and platform (`std::env::consts::OS`): macOS and
+/// Linux's libm differ by an ulp in places, and the first Linux run moved
+/// reference 7's digest and the world's (the user chose per-platform
+/// lines, 2026-12-10). Each platform checks its own lines; CI checks
+/// Linux's, and prints them on a failure.
+///
+const ENGINE_DIGESTS: &str = include_str!("../data/engine-digests.csv");
 
-/// The digests of the reference systems match the table. A change means
-/// every drawn system changes: decide it on purpose, then paste the values
-/// the failure prints into the table.
+// Before #1177 the digests covered the drawn values only, pinned in this
+// file as a table: drawn with the planet model's classifier (engine 5,
+// #771: the draw classifies the eccentric trial it keeps, so only spin
+// periods moved, read from the final radius of that trial: giants, hot
+// Jupiters and hot Neptunes by up to 2e-3; engine 4 classified the
+// circular trial; before it, the stand-in classifier and spins from the
+// body seed). Re-pinned for engine 6 (#796: the thresholds and the fixed
+// point read the energy balance's ice extent, so references 4 and 7
+// moved). Re-pinned for system engine 15 (#920: a giant drawn in Jupiter
+// masses uses the ratio 317.83 instead of 317.8, so every reference that
+// draws one moved). Re-pinned for system engine 48 (#1100: an asked
+// hot-neptune keeps an M to F host, so reference 8's star went from 2.16
+// to 1.59 M☉ and its planets moved, and its eccentricity follows the
+// small planets' law under 0.3, which shifts the later draws: planet c
+// is now drawn above 20 M⊕ and ends as a lava world, #1108; decided
+// 2026-12-08). Re-pinned for system engine 50 (#1108: a planet of 20 to
+// 30 M⊕ is an ice giant, not a gas giant, so reference 5's 28.5 M⊕ and
+// reference 7's 25.1 M⊕ giants are ice giants of 3.9 and 4.2 R⊕ instead
+// of 9.3 and 8.3, and reference 8's planet c a hot Neptune of 22.6 M⊕
+// instead of a lava world; decided 2026-12-08). Re-pinned for system
+// engine 53 (#497, Wiki study 69: the escape is divided by Erkaev et al.
+// 2007's Roche-lobe factor, decided 2026-12-08): the hot Jupiters of
+// references 2 and 4 and the planets of reference 8 lose more envelope,
+// their radii and so their spins move (reference 8's b from 2.151 to
+// 2.132 R⊕, envelope 0.54 % to 0.50 %); reference 4 now keeps another
+// try for its hot Jupiter (842 M⊕ at 0.047 AU instead of 1852 M⊕ at
+// 0.053 AU); reference 5's ice giant moves in the fifth digit of its
+// envelope. Re-pinned for system engine 59 (#701, Wiki study 72: an
+// envelope round a host without a corona loses the escape of its
+// Balmer-continuum light): reference 1's hot Jupiter round a 13 800 K
+// host keeps its mass to 1e-6 M⊕ but its spin moves from 1.794986 to
+// 1.795052 d; reference 8's host (6 240 K today, above 7 200 K when
+// young) strips the hot Neptune it kept before, so another try is kept:
+// planet b is 28.59 M⊕ at 0.0463 AU instead of 13.53 M⊕ at 0.0513 AU,
+// planet c 25.72 M⊕ at 0.0706 AU instead of 22.63 M⊕ at 0.0741 AU.
+/// The digests of the reference systems and of the reference world match
+/// the file's lines for this platform, under the current engine versions. A change of output fails
+/// here: decide it on purpose, raise the engine version it belongs to,
+/// then paste the lines the failure prints into the file.
 fn golden_digests() {
-    let digests: Vec<u64> = references().iter().map(|r| digest(&r.drawn)).collect();
-    assert_eq!(digests, EXPECTED, "golden digests: {digests:?}");
+    let system: Vec<String> = references()
+        .iter()
+        .map(|r| format!("{:016x}", present_digest(r)))
+        .collect();
+    let os = std::env::consts::OS;
+    let expected = format!(
+        "system,{},{os},{}\nworld,{},{os},{:016x}\n",
+        system::ENGINE_VERSION.0,
+        system.join(" "),
+        world::ENGINE_VERSION.0,
+        world_digest()
+    );
+    let pinned: String = ENGINE_DIGESTS
+        .lines()
+        .filter(|line| !line.starts_with('#') && line.split(',').nth(2) == Some(os))
+        .map(|line| format!("{line}\n"))
+        .collect();
+    assert_eq!(
+        pinned, expected,
+        "golden digests: paste into crates/regression/data/engine-digests.csv:\n{expected}"
+    );
 }
 
 /// Generation is a pure function of its inputs: generating the first
