@@ -320,7 +320,51 @@ impl Weights {
             (root - d) / 2.0
         })
     }
+
+    /// The weights of an air given gas by gas as its code (`n2`, `co2`,
+    /// `h2o`, `ch4`, `nh3`, `so2`, `o2`, `ar`, the contract's gas codes)
+    /// and its weight, bar; a gas not given is none, a gas given twice
+    /// keeps its last weight. The one conversion from an engine's air to
+    /// [`Weights`] (#1193): a gas this struct has no field for is refused,
+    /// never dropped, so that a new gas cannot vanish from the laws.
+    ///
+    /// # Errors
+    ///
+    /// [`UnknownGas`] for a code without a field.
+    pub fn from_codes<'a>(
+        gases: impl IntoIterator<Item = (&'a str, f64)>,
+    ) -> Result<Weights, UnknownGas> {
+        let mut air = Weights::default();
+        for (code, weight) in gases {
+            let field = match code {
+                "n2" => &mut air.n2,
+                "co2" => &mut air.co2,
+                "h2o" => &mut air.h2o,
+                "ch4" => &mut air.ch4,
+                "nh3" => &mut air.nh3,
+                "so2" => &mut air.so2,
+                "o2" => &mut air.o2,
+                "ar" => &mut air.ar,
+                other => return Err(UnknownGas(other.to_string())),
+            };
+            *field = weight;
+        }
+        Ok(air)
+    }
 }
+
+/// A gas code [`Weights::from_codes`] has no field for. Its `Display` is
+/// a code with its parameter: `science.gases.unknown-gas: gas=xe`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct UnknownGas(pub String);
+
+impl std::fmt::Display for UnknownGas {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "science.gases.unknown-gas: gas={}", self.0)
+    }
+}
+
+impl std::error::Error for UnknownGas {}
 
 /// Source: molar mass of N2, 2 x 14.007 g/mol, in kg/mol (IUPAC 2021
 /// standard atomic weights, abridged: Prohaska et al. 2022, Pure Appl.
@@ -528,6 +572,28 @@ mod tests {
         assert_eq!(
             Weights::default().partial_pressures(),
             PartialPressures::default()
+        );
+    }
+
+    #[test]
+    fn weights_from_codes_fill_every_field_and_refuse_an_unknown_gas() {
+        let codes = ["n2", "co2", "h2o", "ch4", "nh3", "so2", "o2", "ar"];
+        let air = Weights::from_codes(codes.iter().zip(1..).map(|(c, i)| (*c, f64::from(i))));
+        let expected = Weights {
+            n2: 1.0,
+            co2: 2.0,
+            h2o: 3.0,
+            ch4: 4.0,
+            nh3: 5.0,
+            so2: 6.0,
+            o2: 7.0,
+            ar: 8.0,
+        };
+        assert_eq!(air, Ok(expected));
+        assert_eq!(Weights::from_codes([]), Ok(Weights::default()));
+        assert_eq!(
+            Weights::from_codes([("n2", 1.0), ("xe", 1.0)]),
+            Err(UnknownGas("xe".into()))
         );
     }
 }

@@ -21,6 +21,7 @@
 
 use std::collections::BTreeMap;
 
+use super::climate::weights;
 use super::codes::{self, AIR_GASES};
 use super::core::CoreRecord;
 use super::draws::Drawn;
@@ -244,7 +245,7 @@ pub(crate) fn air(
     let standing = Weights {
         ch4: photolysed.value().0,
         so2: so2_before,
-        ..weights_of(&partial)
+        ..weights(&partial)?
     };
     let wet = !runaway && water.inventory.value().0 > 0.0;
     let mut from: Vec<NodeId> = vec![water.runaway.node(), water.inventory.node()];
@@ -593,21 +594,6 @@ fn water_and_oxygen(
         Provenance::Imposed,
     )?;
     Ok([(Gas::H2o, h2o), (Gas::O2, o2)])
-}
-
-/// The weights of the gases of `partial`, bar; a gas it lacks is none.
-fn weights_of(partial: &BTreeMap<Gas, Traced<Bar>>) -> Weights {
-    let w = |gas: Gas| partial.get(&gas).map_or(0.0, |p| p.value().0);
-    Weights {
-        n2: w(Gas::N2),
-        co2: w(Gas::Co2),
-        h2o: w(Gas::H2o),
-        ch4: w(Gas::Ch4),
-        nh3: w(Gas::Nh3),
-        so2: w(Gas::So2),
-        o2: w(Gas::O2),
-        ar: w(Gas::Ar),
-    }
 }
 
 /// The CH4 the stars' ultraviolet leaves of the `kept` one (step 3 of

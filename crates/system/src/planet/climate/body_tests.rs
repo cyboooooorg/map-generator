@@ -17,7 +17,7 @@ use science::habitable::OCEAN_MASS;
 use science::radiation::gases::Weights;
 use science::radiation::ozone::ozone_column;
 use science::radiation::upper::UpperProfile;
-use science::surface::{ICE_LINE_TEMPERATURE, Ice, ice_reach, surface_vapour};
+use science::surface::{ICE_LINE_TEMPERATURE, Ice, Sea, ice_reach, surface_vapour};
 use science::units::{Bar, Degree, Kelvin, Kilogram, Radian};
 
 /// Source: Earth's average surface temperature, 288 K (NASA Earth fact
@@ -71,7 +71,7 @@ const BELT_TILT: Degree = Degree(75.0);
 /// ([`ozone_column`]), as the albedo of the Earth tests reads it.
 pub(super) fn earth_inputs() -> ClimateInputs {
     let mut inputs = earth();
-    inputs.water = OCEAN_MASS;
+    inputs.sea = Sea::of(OCEAN_MASS);
     inputs.runaway = false;
     inputs.air = EARTH_DRY_AIR.weights();
     for light in &mut inputs.sources {
@@ -91,7 +91,7 @@ fn tilted(obliquity: Degree) -> ClimateInputs {
 /// [`earth_inputs`] with no water.
 fn dry() -> ClimateInputs {
     ClimateInputs {
-        water: Kilogram(0.0),
+        sea: Sea::of(Kilogram(0.0)),
         ..earth_inputs()
     }
 }
@@ -280,14 +280,18 @@ fn a_shallow_ocean_publishes_the_ice_its_water_reaches() {
     // are caps of the reach's area at the pole, pure (#1018).
     let at = |oceans: f64| {
         let inputs = ClimateInputs {
-            water: Kilogram(oceans * OCEAN_MASS.0),
+            sea: Sea::of(Kilogram(oceans * OCEAN_MASS.0)),
             ..earth_inputs()
         };
         let mut body = ClimateBody::new(&inputs, Numerics::DEFAULT);
         let air = air_at(&mut body, EARTH_SURFACE);
         let ice = body.ice_extent(EARTH_SURFACE, &air);
         let zonal = body.zonal(EARTH_SURFACE, &air);
-        (ice_reach(inputs.water, inputs.radius).get(), ice, zonal)
+        (
+            ice_reach(inputs.sea.water(), inputs.radius).get(),
+            ice,
+            zonal,
+        )
     };
     let (reach, ice, zonal) = at(SHALLOW_OCEANS);
     assert!(
@@ -363,7 +367,7 @@ fn a_thick_dry_air_has_its_thresholds() {
     // all its 200 steps on this air; the bracketed root settles.
     let inputs = ClimateInputs {
         air: THICK_DRY_AIR,
-        water: Kilogram(0.0),
+        sea: Sea::of(Kilogram(0.0)),
         runaway: true,
         ..super::fixture::moved(&earth_inputs(), HOT_ORBIT_AU)
     };

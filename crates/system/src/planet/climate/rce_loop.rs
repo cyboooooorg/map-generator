@@ -134,7 +134,7 @@ pub(crate) fn upper_loop_observed(
 ) -> Looped {
     let s = &solved.settle;
     if s.air.total() <= 0.0
-        || (inputs.runaway && inputs.water.0 > 0.0)
+        || (inputs.runaway && inputs.sea.water().0 > 0.0)
         || s.temperature.0 >= CRITICAL_POINT_TEMPERATURE.0
         || !s.converged
     {

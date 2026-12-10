@@ -1076,3 +1076,22 @@ fn the_cold_trap_holds_callistos_co2_at_its_frost_pressure() {
 /// the photochemistry, after the trap, turns the trapped NH3 into N2 and
 /// sets the methane, 1e-6 of it: on Callisto it moves by 5e-7.
 const AFTER_THE_TRAP: f64 = 1e-6;
+
+/// Every gas the air draws ([`codes::AIR_GASES`]) converts to a weight
+/// field (`climate::weights`, `Weights::from_codes`), so that a gas added
+/// to the air fails here before a world refuses it (#1193).
+#[test]
+fn every_gas_of_the_air_has_a_weight() {
+    let mut trace = Trace::new();
+    let mut partial = std::collections::BTreeMap::new();
+    let mut sum = 0.0;
+    for (n, (gas, code, _)) in codes::AIR_GASES.into_iter().enumerate() {
+        // Distinct powers of two: the total is exact only if each lands.
+        let weight = f64::from(1u32 << n);
+        sum += weight;
+        let leaf = trace.leaf(Code::of(code), Bar(weight), Provenance::Input);
+        partial.insert(gas, leaf.unwrap());
+    }
+    let air = super::climate::weights(&partial).expect("every gas has a field");
+    assert_eq!(air.total(), sum);
+}

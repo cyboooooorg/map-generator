@@ -5,6 +5,7 @@ use crate::assert_error_codes;
 use crate::envelope::EnvelopeError;
 use crate::eos::EosError;
 use crate::giants::GiantError;
+use crate::radiation::gases::UnknownGas;
 use crate::stellar::StellarError;
 use crate::structure::StructureError;
 use crate::units::{Dex, EarthMass, Fraction, FractionOutOfRange, Gyr, Kelvin, Pascal, SolarMass};
@@ -75,5 +76,10 @@ fn every_table_error_displays_its_code() {
         FractionOutOfRange(_)
             => FractionOutOfRange(1.5)
             => "science.units.fraction-out-of-range: value=1.5",
+    });
+    assert_error_codes!(UnknownGas {
+        UnknownGas(_)
+            => UnknownGas("xe".into())
+            => "science.gases.unknown-gas: gas=xe",
     });
 }

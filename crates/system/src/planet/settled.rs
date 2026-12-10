@@ -237,6 +237,12 @@ pub(super) fn steam_world(
     entry: Entry,
     trace: &mut Trace,
 ) -> Result<Settled, InteriorError> {
+    // The climate stays the kept run's, solved on its water, while the
+    // bare below may take the water of the pass on the envelope. Its sea
+    // ([`Climate::sea`]) is then not that water's, but no share reads it:
+    // a steam world runs away, so `record_ocean_share` records none
+    // (no liquid, not frozen over), and `sea_share` checks the pair in
+    // debug builds.
     let climate = kept.climate;
     let temperature = climate.global.surface_temperature;
     let surface = kept.bare.surface.as_ref().expect("a run has a surface");
@@ -412,7 +418,7 @@ pub(crate) fn climate_of(
     draw: Leaf<f64>,
     trace: &mut Trace,
 ) -> Result<(Climate, ClimateInputs, Settle, Option<UpperProfile>), InteriorError> {
-    let inputs = ClimateInputs::of(bare, rotation, Bar(0.0)).expect("a ground has a surface");
+    let inputs = ClimateInputs::of(bare, rotation, Bar(0.0))?.expect("a ground has a surface");
     let looped = upper_loop(&inputs, solve(&inputs, draw.0)?);
     let climate = record(&looped, &inputs, bare, rotation, draw, trace)?;
     Ok((climate, inputs, looped.solved.settle, looped.upper))

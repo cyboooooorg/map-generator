@@ -72,14 +72,16 @@ mod wet_tests;
 
 use super::bare::Bare;
 use science::balance::Solver;
-use science::radiation::gases::Weights;
+use science::radiation::gases::{UnknownGas, Weights};
 use science::radiation::ozone::ozone_column;
 use science::relief::volcanoes::heat_flux;
+use science::surface::Sea;
 use science::units::{
-    Bar, Day, Degree, Dex, DobsonUnit, EarthFlux, Fraction, Kelvin, Kilogram, Metre,
-    MetrePerSecondSquared, Radian, Second, WattPerSquareMetre,
+    Bar, Day, Degree, Dex, DobsonUnit, EarthFlux, Fraction, Kelvin, Metre, MetrePerSecondSquared,
+    Radian, Second, WattPerSquareMetre,
 };
-use timeline::{Atmosphere, Gas, TectonicRegime, Traced};
+use std::collections::BTreeMap;
+use timeline::{Gas, TectonicRegime, Traced};
 
 /// Calibration: the largest ratio between two surface temperatures the
 /// wet balance tries in turn on its way up, 1.03 (legacy `SCAN_RATIO`):
@@ -347,8 +349,11 @@ pub(crate) struct ClimateInputs {
     /// law that reads a partial pressure reads
     /// [`Weights::partial_pressures`] of the air at hand (issue #749).
     pub air: Weights,
-    /// The water kept: liquid and ice, or a runaway's steam.
-    pub water: Kilogram,
+    /// The water kept, liquid and ice or a runaway's steam, with the
+    /// share of the surface its sea covers ([`Sea`]): the cover reads it
+    /// while the body is wet, and the ocean share records its share
+    /// (`record::sea_share`).
+    pub sea: Sea,
     /// Whether the water ran away by its stars' light.
     pub runaway: bool,
     /// Whether the planet has plates, the carbonate thermostat.
@@ -416,14 +421,24 @@ impl ClimateInputs {
     /// an envelope. The heat flux is the total internal power over the
     /// bulk's `4 π R²` (`heat_flux`), the gravity and radius the bulk's.
     /// `settled` is the one caller that sets `so2_frost` (#678).
-    pub(crate) fn of(bare: &Bare, rotation: &Rotation, so2_frost: Bar) -> Option<ClimateInputs> {
-        let surface = bare.surface.as_ref()?;
+    ///
+    /// # Errors
+    ///
+    /// [`UnknownGas`] for a gas of the air without a [`Weights`] field.
+    pub(crate) fn of(
+        bare: &Bare,
+        rotation: &Rotation,
+        so2_frost: Bar,
+    ) -> Result<Option<ClimateInputs>, UnknownGas> {
+        let Some(surface) = bare.surface.as_ref() else {
+            return Ok(None);
+        };
         let bulk = bare.body.bulk();
         let radius = Metre::from(*bulk.radius.value());
         let heat = &bare.heat;
         let total = heat.total();
-        let air = weights(&surface.atmosphere);
-        Some(ClimateInputs {
+        let air = weights(&surface.atmosphere.partial)?;
+        Ok(Some(ClimateInputs {
             sources: bare
                 .trial
                 .sources
@@ -440,7 +455,7 @@ impl ClimateInputs {
                 })
                 .collect(),
             air,
-            water: *surface.water.inventory.value(),
+            sea: Sea::of(*surface.water.inventory.value()),
             runaway: *surface.water.runaway.value(),
             plates: *surface.regime.value() == TectonicRegime::Plates,
             heat_flux: heat_flux(total, radius),
@@ -453,24 +468,18 @@ impl ClimateInputs {
             rotation_period: Second::from(*rotation.period.value()),
             obliquity: Radian::from(*rotation.obliquity.value()),
             locked: *rotation.locked.value(),
-        })
+        }))
     }
 }
 
-/// The weights of the gases of `atmosphere`, bar, as the chain keeps
-/// them; a gas it lacks is none.
-pub(crate) fn weights(atmosphere: &Atmosphere) -> Weights {
-    let w = |gas: Gas| atmosphere.partial.get(&gas).map_or(0.0, |p| p.value().0);
-    Weights {
-        n2: w(Gas::N2),
-        co2: w(Gas::Co2),
-        h2o: w(Gas::H2o),
-        ch4: w(Gas::Ch4),
-        nh3: w(Gas::Nh3),
-        so2: w(Gas::So2),
-        o2: w(Gas::O2),
-        ar: w(Gas::Ar),
-    }
+/// The weights of the gases of `partial`, bar, as the chain keeps them
+/// ([`Weights::from_codes`]); a gas it lacks is none.
+///
+/// # Errors
+///
+/// [`UnknownGas`] for a gas without a [`Weights`] field.
+pub(crate) fn weights(partial: &BTreeMap<Gas, Traced<Bar>>) -> Result<Weights, UnknownGas> {
+    Weights::from_codes(partial.iter().map(|(gas, p)| (gas.code(), p.value().0)))
 }
 
 /// The numerical settings of a climate solve: one field per constant of

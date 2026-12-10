@@ -459,8 +459,8 @@ pub(crate) const CLIMATE_UPPER_PASSES: &str = "planet.climate.upper.passes";
 /// `oscillating` or `failed` (#852).
 pub(crate) const CLIMATE_UPPER_END: &str = "planet.climate.upper.end";
 /// The state the climate is found in: temperate, snowball, frozen or
-/// runaway. Derived from the inputs and, on a bistable body, from the
-/// snowball chance and its draw.
+/// runaway. Derived from the inputs and whether the climate is frozen
+/// over and, on a bistable body, from the snowball chance and its draw.
 pub(crate) const CLIMATE_STATE: &str = "planet.climate.state";
 /// CO2 the temperate branch of a bistable body holds, with which it also
 /// freezes.
@@ -528,6 +528,11 @@ pub(crate) const CLIMATE_CONDENSATE_AR: &str = "planet.climate.condensate.ar";
 /// What fills the oceans, from the phase diagrams: recorded when there is
 /// a liquid.
 pub(crate) const SURFACE_LIQUID: &str = "planet.surface.liquid";
+/// Whether the settled climate is frozen over: no liquid water, the
+/// surface under the melting point of the stable ice at its pressure
+/// (the test of the `Frozen` and `Snowball` states, and of a frozen
+/// sea's ocean share).
+pub(crate) const CLIMATE_FROZEN_OVER: &str = "planet.climate.frozen-over";
 /// The share of the surface under water: the sea term of the cover
 /// law, recorded when the liquid is water; an imposed 0 for the other
 /// liquids (no sea level reads them yet).

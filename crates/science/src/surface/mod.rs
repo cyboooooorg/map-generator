@@ -29,7 +29,7 @@ pub use condense::{
 };
 pub use cover::{
     Cover, ICE_COVERED_TEMPERATURE, ICE_FREE_TEMPERATURE, ICE_LINE_TEMPERATURE, Ice,
-    N2_ICE_EMISSIVITY, RELATIVE_HUMIDITY, cover, frost_emissivity, ground_albedo, ice_reach,
+    N2_ICE_EMISSIVITY, RELATIVE_HUMIDITY, Sea, cover, frost_emissivity, ground_albedo, ice_reach,
     ocean_fraction, surface_vapour,
 };
 pub use evaporation::{Edge, potential_mm};

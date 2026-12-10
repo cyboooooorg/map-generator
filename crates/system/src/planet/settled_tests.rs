@@ -32,7 +32,7 @@ use science::habitable::OCEAN_MASS;
 use science::radiation::gases::{PartialPressures, Weights};
 use science::radiation::ozone::ozone_column;
 use science::steam::STEAM_WORLD_MIN_BAR;
-use science::surface::{condense, ocean_fraction, titan_like_air};
+use science::surface::{Sea, condense, ocean_fraction, titan_like_air};
 use science::units::{
     Bar, Degree, DobsonUnit, EarthFlux, Fraction, Kelvin, Kilogram, WattPerSquareMetre,
 };
@@ -410,7 +410,10 @@ fn titan_has_its_seas() {
     assert!((low..=high).contains(&share), "{share}");
     // The air keeps at most what condense lets it keep at that
     // temperature, the inventory being the air the chain made.
-    let inventory = ClimateInputs::of(&titan.bare, &rot, Bar(0.0)).unwrap().air;
+    let inventory = ClimateInputs::of(&titan.bare, &rot, Bar(0.0))
+        .unwrap()
+        .unwrap()
+        .air;
     let cap = condense(&inventory, Kelvin(t)).air.ch4;
     assert!(air.ch4 <= cap * (1.0 + CAP_SLACK), "{} over {cap}", air.ch4);
     assert_eq!(*c.global.state.value(), ClimateState::Temperate);
@@ -474,6 +477,7 @@ fn the_climate_records_its_causes() {
             (codes::CLIMATE_REGULATED, c.regulated.node()),
             (codes::CLIMATE_CONVERGED, c.converged.node()),
             (codes::CLIMATE_CYCLES, c.cycles.node()),
+            (codes::CLIMATE_FROZEN_OVER, c.frozen_over.node()),
             (
                 codes::CLIMATE_AIR_PRESSURE,
                 c.atmosphere.surface_pressure.node(),
@@ -584,7 +588,7 @@ fn an_oxygen_air_records_its_ozone() {
         .unwrap();
     let surface = bare.surface.as_mut().unwrap();
     surface.atmosphere.partial.insert(Gas::O2, o2);
-    let inputs = ClimateInputs::of(&bare, &rot, Bar(0.0)).unwrap();
+    let inputs = ClimateInputs::of(&bare, &rot, Bar(0.0)).unwrap().unwrap();
     let solved = solve(&inputs, DRAW).unwrap();
     let looped = Looped {
         solved,
@@ -626,7 +630,7 @@ fn an_unreachable_thaw_records_no_infinity() {
     let (t, d) = reference_trial(&mut trace, &MARS);
     let rot = rotation(&mut trace, MARS_OBLIQUITY, false);
     let bare = bare_with(&t, &d, &mut trace).unwrap();
-    let inputs = ClimateInputs::of(&bare, &rot, Bar(0.0)).unwrap();
+    let inputs = ClimateInputs::of(&bare, &rot, Bar(0.0)).unwrap().unwrap();
     // A bistable body, frozen over, which no CO₂ it can hold thaws: the
     // `Frozen` state of its frozen branch.
     let solved = Solved {
@@ -744,7 +748,9 @@ fn earth_has_its_climate() {
     );
 
     // The cloud cover the climate settles under.
-    let inputs = ClimateInputs::of(&earth.bare, &rot, Bar(0.0)).unwrap();
+    let inputs = ClimateInputs::of(&earth.bare, &rot, Bar(0.0))
+        .unwrap()
+        .unwrap();
     let air = air_of(c);
     let mut body = ClimateBody::new(&inputs, Numerics::DEFAULT);
     let ice = body.ice(Kelvin(t), &air);
@@ -1101,7 +1107,8 @@ fn a_wet_surface_records_its_sea_share() {
             &[water.inventory.node()],
         )
         .unwrap();
-    let share = sea_share(&water, Some(&liquid), false, &mut trace)
+    let sea = Sea::of(TEST_WATER);
+    let share = sea_share(&water, sea, Some(&liquid), None, &mut trace)
         .unwrap()
         .expect("water is the liquid");
     assert_eq!(
@@ -1127,7 +1134,7 @@ fn a_wet_surface_records_its_sea_share() {
         )
         .unwrap();
     assert!(
-        sea_share(&water, Some(&methane), false, &mut trace)
+        sea_share(&water, sea, Some(&methane), None, &mut trace)
             .unwrap()
             .is_none()
     );
@@ -1151,17 +1158,22 @@ fn a_frozen_sea_keeps_its_ocean_share() {
         ocean_share: None,
         can_be_liquid: None,
     };
-    let share = sea_share(&water, None, true, &mut trace)
+    let frozen = trace
+        .leaf(Code::of("test.frozen-over"), true, Provenance::Input)
+        .unwrap();
+    let sea = Sea::of(TEST_WATER);
+    let share = sea_share(&water, sea, None, Some(&frozen), &mut trace)
         .unwrap()
         .expect("a frozen water sea has a share");
     assert_eq!(
         share.value().get(),
         ocean_fraction(TEST_WATER.0 / OCEAN_MASS.0).get()
     );
-    assert_eq!(
-        derived_from(&trace, share.node()),
-        vec![water.inventory.node()]
-    );
+    let mut from = derived_from(&trace, share.node());
+    from.sort();
+    let mut expected = vec![water.inventory.node(), water.runaway.node(), frozen.node()];
+    expected.sort();
+    assert_eq!(from, expected);
     assert_eq!(
         trace.node(share.node()).unwrap().code.as_str(),
         codes::SURFACE_OCEAN_SHARE
@@ -1175,7 +1187,7 @@ fn a_frozen_sea_keeps_its_ocean_share() {
         )
         .unwrap();
     assert!(
-        sea_share(&water, Some(&methane), true, &mut trace)
+        sea_share(&water, sea, Some(&methane), Some(&frozen), &mut trace)
             .unwrap()
             .is_none()
     );
@@ -1187,9 +1199,15 @@ fn a_surface_without_liquid_has_no_sea_share() {
     assert!(climate(&venus).liquid.is_none());
     let water = venus.bare.surface.take().unwrap().water;
     assert!(
-        sea_share(&water, None, false, &mut trace)
-            .unwrap()
-            .is_none()
+        sea_share(
+            &water,
+            Sea::of(*water.inventory.value()),
+            None,
+            None,
+            &mut trace
+        )
+        .unwrap()
+        .is_none()
     );
 }
 
