@@ -309,7 +309,9 @@ fn column_depth(parts: &[(Gas, f64)], gravity_m_s2: f64) -> f64 {
 mod tests {
     use super::*;
     use crate::constants::{PASCALS_PER_BAR, STANDARD_GRAVITY};
-    use crate::radiation::test_points::{EARTH_AIR, TITAN_GRAVITY, TITAN_SURFACE_AIR};
+    use crate::radiation::test_points::{
+        EARTH_AIR, EARTH_DRY_AIR_BY_VOLUME, TITAN_GRAVITY, TITAN_SURFACE_AIR,
+    };
 
     /// Definition: one unit of the page's cross-sections, 10^-27 cm².
     const UNIT_CM2: f64 = 1e-27;
@@ -422,13 +424,12 @@ mod tests {
     /// tolerances, 0.05 % and 0.6 %, are a little wider than those gaps.
     #[test]
     fn earths_air_is_bucholtzs() {
-        // Source: dry air, NASA Earth fact sheet as the page reads it:
-        // 78.08 % N₂, 20.95 % O₂, 9340 ppm Ar, 420 ppm CO₂.
+        let dry = EARTH_DRY_AIR_BY_VOLUME;
         let air: [(Gas, f64); 4] = [
-            (Gas::N2, 0.7808),
-            (Gas::O2, 0.2095),
-            (Gas::Ar, 9340e-6),
-            (Gas::Co2, 420e-6),
+            (Gas::N2, dry.n2),
+            (Gas::O2, dry.o2),
+            (Gas::Ar, dry.ar),
+            (Gas::Co2, dry.co2),
         ];
         let shares: f64 = air.iter().map(|(_, x)| x).sum();
         let mean_sigma: f64 = air
@@ -462,9 +463,8 @@ mod tests {
     fn the_columns_sum_scatters_with_its_argon() {
         /// Definition: standard sea-level pressure, 1013.25 hPa, bar.
         const SURFACE_BAR: f64 = 1.013_25;
-        // Source: dry air, NASA Earth fact sheet as the page reads it:
-        // 78.08 % N₂, 20.95 % O₂, 9340 ppm Ar, 420 ppm CO₂.
-        let shares = [0.7808, 0.2095, 9340e-6, 420e-6];
+        let dry = EARTH_DRY_AIR_BY_VOLUME;
+        let shares = [dry.n2, dry.o2, dry.ar, dry.co2];
         let total: f64 = shares.iter().sum();
         let [n2, o2, ar, co2] = shares.map(|x| x / total * SURFACE_BAR);
         let air = PartialPressures {

@@ -412,6 +412,7 @@ pub const AR_HEAT_CAPACITY: f64 = 20.786;
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::radiation::test_points::EARTH_DRY_AIR_BY_VOLUME;
 
     #[test]
     fn partial_pressures_ignore_negative_parts() {
@@ -481,14 +482,8 @@ mod tests {
     /// N₂ target" and "Earth's argon, measured", at the fact sheet's
     /// 28.97 g/mol), to their last digit.
     const EARTH_BY_VOLUME: PartialPressures = PartialPressures {
-        n2: 0.7808,
         co2: 0.0,
-        h2o: 0.0,
-        ch4: 0.0,
-        nh3: 0.0,
-        so2: 0.0,
-        o2: 0.2095,
-        ar: 9340e-6,
+        ..EARTH_DRY_AIR_BY_VOLUME
     };
     /// Source: see [`EARTH_BY_VOLUME`]: the mass shares of N₂ and argon.
     const EARTH_BY_MASS: [f64; 2] = [0.7551, 0.012_88];
@@ -511,7 +506,11 @@ mod tests {
         }
         // And back: the inverse of `partial_pressures`.
         let back = w.partial_pressures();
-        for (a, b) in [(back.n2, 0.7808), (back.o2, 0.2095), (back.ar, 9340e-6)] {
+        for (a, b) in [
+            (back.n2, EARTH_BY_VOLUME.n2),
+            (back.o2, EARTH_BY_VOLUME.o2),
+            (back.ar, EARTH_BY_VOLUME.ar),
+        ] {
             assert!((a / b - 1.0).abs() < 1e-12, "{back:?}");
         }
     }

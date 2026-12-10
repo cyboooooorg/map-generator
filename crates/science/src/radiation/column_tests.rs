@@ -928,15 +928,7 @@ fn argon_has_a_monatomic_gass_heat_capacity() {
     let slope = MOLAR_GAS_CONSTANT / argon.cp(BARE_SURFACE_K);
     assert!((slope / MONATOMIC_SLOPE - 1.0).abs() < 1e-4, "{slope}");
 
-    // Source: dry air, NASA Earth fact sheet: 78.08 % N₂, 20.95 % O₂,
-    // 9340 ppm Ar, 420 ppm CO₂, by volume.
-    let air = PartialPressures {
-        n2: 0.7808,
-        o2: 0.2095,
-        ar: 9340e-6,
-        co2: 420e-6,
-        ..PartialPressures::default()
-    };
+    let air = crate::radiation::test_points::EARTH_DRY_AIR_BY_VOLUME;
     /// Source: the heat capacity of Earth's dry air with its argon at
     /// 298.15 K, 29.10 J/(mol·K) (`docs/science/radiative-transfer.md`,
     /// on argon's heat capacity, derived from the JANAF tables: 29.102),

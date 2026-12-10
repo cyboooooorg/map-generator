@@ -8,7 +8,8 @@ use crate::constants::SOLAR_EFFECTIVE_TEMPERATURE;
 use crate::orbit::EARTH_EQUILIBRIUM;
 use crate::radiation::ozone::EARTH_OZONE_COLUMN;
 use crate::radiation::test_points::{
-    EARTH_SURFACE_K, NO_OZONE, TITAN_EFFECTIVE_K, TITAN_GRAVITY, TITAN_SURFACE_AIR, TITAN_SURFACE_K,
+    EARTH_MEASURED_AIR, EARTH_SURFACE_K, NO_OZONE, TITAN_EFFECTIVE_K, TITAN_GRAVITY,
+    TITAN_SURFACE_AIR, TITAN_SURFACE_K,
 };
 
 /// Definition: the settings the tests solve with, 0.01 K and 60 steps,
@@ -444,23 +445,12 @@ fn earths_argon_warms_its_column_little() {
     assert!(warming < EARTH_ARGON_WARMING_K, "{warming}");
 }
 
-/// Source: Earth's surface pressure, 1.014 bar (NASA Earth fact sheet,
-/// nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html).
-const EARTH_PRESSURE_BAR: f64 = 1.014;
-
-/// Source: Earth's dry air by volume, 78.08 % N₂ and 20.95 % O₂ (NASA
-/// Earth fact sheet), and its preindustrial CO₂, 280 ppm, 2.8e-4 bar
-/// (Myhre et al. 1998, doi:10.1029/98GL01908): Earth's measured air at
-/// 280 ppm, without its argon (the checks add it), bar.
+/// Source: Earth's preindustrial CO₂, 280 ppm, 2.8e-4 bar (Myhre et al.
+/// 1998, doi:10.1029/98GL01908), in [`EARTH_MEASURED_AIR`]: Earth's
+/// measured air at 280 ppm, without its argon (the checks add it), bar.
 const EARTH_MEASURED_AIR_NO_AR: PartialPressures = PartialPressures {
-    n2: EARTH_PRESSURE_BAR * 0.7808,
     co2: 2.8e-4,
-    h2o: 0.0,
-    ch4: 0.0,
-    nh3: 0.0,
-    so2: 0.0,
-    o2: EARTH_PRESSURE_BAR * 0.2095,
-    ar: 0.0,
+    ..EARTH_MEASURED_AIR
 };
 
 /// Definition: the solver of the wet checks, [`SOLVER`] narrowed to
