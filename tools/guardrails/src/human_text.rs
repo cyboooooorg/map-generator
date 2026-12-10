@@ -9,9 +9,9 @@
 //! codes…). Messages to the developer are left out: [`DEVELOPER_MACROS`],
 //! `.expect(…)`, `.expect_err(…)`, attributes and doc comments.
 
-use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
+use crate::test_code::is_test;
 use syn::buffer::Cursor;
 use syn::parse::ParseStream;
 use syn::visit::{self, Visit};
@@ -97,53 +97,17 @@ pub fn is_code(text: &str) -> bool {
 
 /// One line per literal that reads as text in the domain crates under
 /// `root`, test files (`tests.rs`, `*_tests.rs`, and the files of
-/// `#[cfg(test)]` modules, see [`test_modules`]) left out and [`ALLOWED`]
-/// literals spared, and per [`ALLOWED`] entry no longer found. An error
-/// when a crate has no Rust source or a file cannot be read, so the check
-/// cannot pass on nothing.
+/// `#[cfg(test)]` modules, see [`crate::test_code::sources`]) left out
+/// and [`ALLOWED`] literals spared, and per [`ALLOWED`] entry no longer
+/// found. An error when a crate has no Rust source or a file cannot be
+/// read, so the check cannot pass on nothing.
 pub fn domain_texts(root: &Path) -> Result<Vec<String>, String> {
     let mut found = Vec::new();
     let mut seen = Vec::new();
     for domain in crate::lints::DOMAIN {
         let dir = root.join("crates").join(domain).join("src");
-        let mut sources = Vec::new();
-        for entry in walkdir::WalkDir::new(&dir)
-            .sort_by_file_name()
-            .into_iter()
-            .filter_map(Result::ok)
-            .filter(|entry| entry.path().extension().is_some_and(|ext| ext == "rs"))
-        {
-            let name = entry.file_name().to_string_lossy();
-            if name == "tests.rs" || name.ends_with("_tests.rs") {
-                continue;
-            }
-            let source = fs::read_to_string(entry.path())
-                .map_err(|error| format!("{}: {error}", entry.path().display()))?;
-            sources.push((entry.into_path(), source));
-        }
-        if sources.is_empty() {
-            return Err(format!("{}: no Rust source scanned", dir.display()));
-        }
-        // A test module's file, and the directory of its submodules.
-        let test_only: Vec<(PathBuf, PathBuf)> = sources
-            .iter()
-            .flat_map(|(path, source)| test_modules(path, source))
-            .map(|file| {
-                let children = if file.ends_with("mod.rs") {
-                    file.parent().unwrap_or(Path::new("")).to_path_buf()
-                } else {
-                    file.with_extension("")
-                };
-                (file, children)
-            })
-            .collect();
+        let sources = crate::test_code::sources(&dir, true)?;
         for (path, source) in &sources {
-            if test_only
-                .iter()
-                .any(|(file, children)| path == file || path.starts_with(children))
-            {
-                continue;
-            }
             let file = path.strip_prefix(root).unwrap_or(path);
             let file = file.to_string_lossy();
             for text in texts(source) {
@@ -163,93 +127,6 @@ pub fn domain_texts(root: &Path) -> Result<Vec<String>, String> {
     Ok(found)
 }
 
-/// The files of the test-only modules `file` declares: `mod x;` under
-/// `#[cfg(test)]` or inside an inline `#[cfg(test)]` module, as `x.rs`
-/// (whose directory `x/` holds its submodules) or `x/mod.rs`, or the file a
-/// `#[path = "…"]` names; inline modules nest the path as rustc does.
-// shortcut: rustc treats a `#[path]`-loaded file as a `mod.rs` for its own
-// `mod x;`; here it is an ordinary file, so a test module it declares is
-// looked for one level too deep and scanned (a loud false failure, never a
-// skip). None of the domain's `#[path]` files declares a module.
-fn test_modules(file: &Path, source: &str) -> Vec<PathBuf> {
-    let dir = file.parent().unwrap_or(Path::new(""));
-    let owns_dir = matches!(
-        file.file_name().and_then(|name| name.to_str()),
-        Some("lib.rs" | "main.rs" | "mod.rs")
-    );
-    let base = if owns_dir {
-        dir.to_path_buf()
-    } else {
-        dir.join(file.file_stem().unwrap_or_default())
-    };
-    let mut finder = TestMods {
-        dir: dir.to_path_buf(),
-        base,
-        inline: Vec::new(),
-        in_test: false,
-        found: Vec::new(),
-    };
-    finder.visit_file(&syn::parse_file(source).expect("source parses"));
-    finder.found
-}
-
-struct TestMods {
-    /// The declaring file's directory, where a top-level `#[path]` starts.
-    dir: PathBuf,
-    /// Where the declaring file's child modules live.
-    base: PathBuf,
-    /// The inline modules around the current item.
-    inline: Vec<String>,
-    /// Whether one of them is `#[cfg(test)]`.
-    in_test: bool,
-    found: Vec<PathBuf>,
-}
-
-impl<'ast> Visit<'ast> for TestMods {
-    fn visit_item_mod(&mut self, item: &'ast ItemMod) {
-        let test = self.in_test || is_test(&item.attrs);
-        let mut at = self.base.clone();
-        at.extend(&self.inline);
-        if item.content.is_some() {
-            let outer = std::mem::replace(&mut self.in_test, test);
-            self.inline.push(item.ident.to_string());
-            visit::visit_item_mod(self, item);
-            self.inline.pop();
-            self.in_test = outer;
-            return;
-        }
-        if !test {
-            return;
-        }
-        let path = item.attrs.iter().find_map(|attr| match &attr.meta {
-            syn::Meta::NameValue(meta) if meta.path.is_ident("path") => match &meta.value {
-                syn::Expr::Lit(syn::ExprLit {
-                    lit: Lit::Str(lit), ..
-                }) => Some(lit.value()),
-                _ => None,
-            },
-            _ => None,
-        });
-        if let Some(path) = path {
-            // Top level: next to the file; in an inline module: under it.
-            let start = if self.inline.is_empty() {
-                &self.dir
-            } else {
-                &at
-            };
-            self.found.push(start.join(path));
-            return;
-        }
-        let module = at.join(item.ident.to_string());
-        let file = module.with_extension("rs");
-        self.found.push(if file.exists() {
-            file
-        } else {
-            module.join("mod.rs")
-        });
-    }
-}
-
 #[derive(Default)]
 struct Finder {
     found: Vec<String>,
@@ -262,16 +139,6 @@ impl Finder {
             self.found.push(text);
         }
     }
-}
-
-fn is_test(attrs: &[Attribute]) -> bool {
-    attrs.iter().any(|attr| {
-        attr.path().is_ident("test")
-            || (attr.path().is_ident("cfg")
-                && attr
-                    .parse_args::<syn::Ident>()
-                    .is_ok_and(|ident| ident == "test"))
-    })
 }
 
 impl<'ast> Visit<'ast> for Finder {
@@ -372,6 +239,7 @@ fn string_literals<'a>(mut cursor: Cursor<'a>, out: &mut Vec<LitStr>) -> Cursor<
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs;
 
     #[test]
     fn codes_with_or_without_parameters_are_codes() {
@@ -451,48 +319,13 @@ mod tests {
             "fn f() -> String { format!(\"MGS {} A\", 1) }\nconst E: &str = \"a sentence\";",
         )
         .unwrap();
-        // Test-only module files are skipped: from a `lib.rs`, a `mod.rs`
-        // (with the `x/mod.rs` form) and an ordinary file, their
-        // submodules, a `#[path]` file and the modules of an inline
-        // `#[cfg(test)]` module. Modules declared without it are scanned.
+        // A test-only module file is skipped (the cases: `test_code`).
         let world = root.path().join("crates/world/src");
-        let files: [(&str, &str); 5] = [
-            (
-                "lib.rs",
-                "#[cfg(test)]\nmod helper;\n#[cfg(test)]\n#[path = \"far.rs\"]\nmod near;\n\
-                 mod out;\nmod planet;\nmod foo;",
-            ),
-            ("planet/mod.rs", "#[cfg(test)]\nmod t;"),
-            (
-                "foo.rs",
-                "#[cfg(test)]\nmod u;\nmod a { #[cfg(test)] mod v; }\n\
-                 #[cfg(test)]\nmod w { mod x; }\nmod y { #[cfg(test)] #[path = \"z.rs\"] mod z; }",
-            ),
-            ("out.rs", "const E: &str = \"out text\";"),
-            ("foo/kept.rs", "const E: &str = \"kept text\";"),
-        ];
-        for (file, source) in files {
-            fs::create_dir_all(world.join(file).parent().unwrap()).unwrap();
-            fs::write(world.join(file), source).unwrap();
-        }
-        let tests = [
-            "helper.rs",
-            "helper/inner.rs",
-            "far.rs",
-            "planet/t/mod.rs",
-            "planet/t/deep.rs",
-            "foo/u.rs",
-            "foo/a/v.rs",
-            "foo/w/x.rs",
-            "foo/y/z.rs",
-        ];
-        for file in tests {
-            fs::create_dir_all(world.join(file).parent().unwrap()).unwrap();
-            fs::write(world.join(file), "const T: &str = \"test text\";").unwrap();
-        }
+        fs::write(world.join("lib.rs"), "#[cfg(test)]\nmod helper;\nmod out;").unwrap();
+        fs::write(world.join("helper.rs"), "const T: &str = \"test text\";").unwrap();
+        fs::write(world.join("out.rs"), "const E: &str = \"out text\";").unwrap();
         let mut expected = vec![
             "crates/timeline/src/designation.rs: \"a sentence\"".to_owned(),
-            "crates/world/src/foo/kept.rs: \"kept text\"".to_owned(),
             "crates/world/src/out.rs: \"out text\"".to_owned(),
         ];
         expected.extend(
