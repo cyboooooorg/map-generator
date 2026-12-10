@@ -21,7 +21,7 @@ use world::{BuildError, FieldId, Grid};
 
 use crate::{
     BiomeStyle, CodecError, ExportError, Exported, FsStore, Ramp, StoreError, decode, encode,
-    export, ramp_for,
+    export, ramp_for, render_notes,
 };
 
 /// `path` made absolute, with its longest existing ancestor canonicalised
@@ -295,7 +295,7 @@ where
     let ((world, notes), world_cached) = match WorldCache::get(store, &key)? {
         Some(cached) => (cached, true),
         None => {
-            let built = world::build(
+            let (world, notes) = world::build(
                 state,
                 timeline.seed,
                 grid,
@@ -303,6 +303,7 @@ where
                 key.keyframe,
                 key.engine,
             )?;
+            let built = (world, render_notes(&notes));
             if request.store {
                 WorldCache::put(store, &key, &built)?;
             }

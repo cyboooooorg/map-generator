@@ -1,5 +1,7 @@
 use super::*;
-use crate::climate::{PRECIPITATION_RANGE, half_fields, koppen, precipitation_fields};
+use crate::climate::{
+    PRECIPITATION_RANGE, class_code, class_from_code, half_fields, koppen, precipitation_fields,
+};
 use crate::fields::Values;
 use science::constants::{DAY, JULIAN_YEAR_DAYS};
 use science::koppen::Class;
@@ -34,7 +36,7 @@ fn equal_steps_put_summer_second_and_end_in_f() {
     let map = f64::from(w.mean[0]) * DAY.0 * JULIAN_YEAR_DAYS;
     assert!((map - 730.5).abs() < 0.01, "{map}");
     let class = koppen(&s, &w, &h, &[0]).1;
-    assert_eq!(class.values, Values::U8(vec![Class::Cfb.code()]));
+    assert_eq!(class.values, Values::U8(vec![class_code(Class::Cfb)]));
 }
 
 #[test]
@@ -88,4 +90,14 @@ fn the_sea_has_no_class() {
     };
     assert_eq!(class[0], 0);
     assert!((1..=30).contains(&class[1]));
+}
+
+#[test]
+fn class_codes_follow_the_legend() {
+    for (i, c) in Class::ALL.into_iter().enumerate() {
+        assert_eq!(usize::from(class_code(c)), i + 1);
+        assert_eq!(class_from_code(class_code(c)), Some(c));
+    }
+    assert_eq!(class_from_code(0), None);
+    assert_eq!(class_from_code(31), None);
 }

@@ -343,14 +343,13 @@ fn the_liquid_ramp_has_a_stop_per_code() {
 
 #[test]
 fn the_biome_ramps_have_a_stop_and_a_name_per_code() {
-    use science::biome::Biome;
     for style in [BiomeStyle::Realistic, BiomeStyle::Schematic] {
         let stops = Ramp::biome(style).stops().to_vec();
-        assert_eq!(stops.len(), Biome::ALL.len());
+        assert_eq!(stops.len(), world::surface::BIOMES.len());
         assert!(stops.iter().enumerate().all(|(k, s)| s.0 == k as f32));
     }
     // The English names are the codes' words.
-    for b in Biome::ALL {
+    for b in world::surface::BIOMES {
         assert_eq!(adapters::biome_name(b), b.name().replace('-', " "));
     }
 }
@@ -381,8 +380,10 @@ fn rgb_distance(a: [u8; 3], b: [u8; 3]) -> f32 {
 #[test]
 fn salt_reads_apart_from_ice_and_the_rest() {
     const APART: f32 = 80.0;
-    let salt_code = f32::from(science::surface::Material::Salt.code());
-    let flat_code = f32::from(science::biome::Biome::SaltFlat.code());
+    let salt_code = f32::from(world::surface::material_code(
+        science::surface::Material::Salt,
+    ));
+    let flat_code = f32::from(world::surface::biome_code(science::biome::Biome::SaltFlat));
     let salt = Ramp::material().colour(salt_code);
     let material = Ramp::material().stops().to_vec();
     let biome = Ramp::biome(BiomeStyle::Schematic).stops().to_vec();
@@ -419,7 +420,7 @@ fn every_two_schematic_biomes_read_apart() {
 fn the_realistic_biomes_look_like_the_ground() {
     use science::biome::Biome::*;
     let ramp = Ramp::biome(BiomeStyle::Realistic);
-    let rgb = |b: science::biome::Biome| ramp.colour(f32::from(b.code()));
+    let rgb = |b: science::biome::Biome| ramp.colour(f32::from(world::surface::biome_code(b)));
     let light = |c: [u8; 3]| c.iter().map(|&v| u32::from(v)).sum::<u32>();
     let plants = [
         TropicalRainforest,
@@ -469,7 +470,7 @@ fn the_biome_field_takes_the_asked_style_realistic_by_default() {
 fn the_realistic_salt_flat_is_not_ice() {
     use science::biome::Biome::{IceSheet, SaltFlat};
     let ramp = Ramp::biome(BiomeStyle::Realistic);
-    let rgb = |b: science::biome::Biome| ramp.colour(f32::from(b.code()));
+    let rgb = |b: science::biome::Biome| ramp.colour(f32::from(world::surface::biome_code(b)));
     let d = rgb_distance(rgb(SaltFlat), rgb(IceSheet));
     assert!(d >= 80.0, "{d}");
 }

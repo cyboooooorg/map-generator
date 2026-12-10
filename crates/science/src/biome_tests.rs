@@ -5,17 +5,6 @@ use crate::koppen::Class;
 use crate::surface::Material;
 
 #[test]
-fn codes_follow_the_table() {
-    for (i, b) in Biome::ALL.iter().enumerate() {
-        assert_eq!(usize::from(b.code()), i);
-        assert_eq!(Biome::from_code(b.code()), Some(*b));
-        assert!(b.name().chars().all(|c| c.is_ascii_lowercase() || c == '-'));
-    }
-    assert_eq!(Biome::from_code(21), None);
-    assert_eq!(Biome::Tundra.code(), 20);
-}
-
-#[test]
 fn each_class_has_the_formation_of_the_study() {
     use Biome::*;
     use Class::*;

@@ -1,7 +1,9 @@
 // Expected values are the rules of docs/superpowers/specs/2026-12-03-w4b-surface-layers-design.md, "Material, in this order"; the inputs are hand-built.
 
 use super::*;
+use crate::Note;
 use crate::climate::{Rain, Steps};
+use crate::surface::material_code;
 use science::energy_balance::moisture::latent_heat;
 use science::radiation::gases::Weights;
 use science::units::{
@@ -197,7 +199,7 @@ fn plants_need_modern_life() {
     let l = run(&w, &forcing(false, 0.0), IceEdge::None, true, &cones);
     assert!(get(&l, VEGETATION).is_none());
     assert!(get(&l, SNOW_SEASON).is_some());
-    assert!(l.notes.contains(&SurfaceError::NoPlants.to_string()));
+    assert!(l.notes.contains(&Note::NoPlants));
 }
 
 #[test]
@@ -254,13 +256,13 @@ fn land_that_never_thaws_is_regolith() {
     assert!(
         (0..n)
             .filter(|&k| land(k) && w.cold[k])
-            .all(|k| m[k] == Material::Regolith.code())
+            .all(|k| m[k] == material_code(Material::Regolith))
     );
-    assert_eq!(m[once], Material::Soil.code());
+    assert_eq!(m[once], material_code(Material::Soil));
     assert!(
         (0..n)
             .filter(|&k| land(k) && !w.cold[k])
-            .all(|k| m[k] == Material::Soil.code())
+            .all(|k| m[k] == material_code(Material::Soil))
     );
 }
 
@@ -307,18 +309,25 @@ fn no_soil_or_salt_where_water_cannot_be_liquid() {
         )
     };
     let wet = lay(&forcing(false, 0.0));
-    assert!(wet.contains(&Material::Soil.code()), "the land is soil");
-    assert!(wet.contains(&Material::Salt.code()), "the bowl holds salt");
+    assert!(
+        wet.contains(&material_code(Material::Soil)),
+        "the land is soil"
+    );
+    assert!(
+        wet.contains(&material_code(Material::Salt)),
+        "the bowl holds salt"
+    );
     let dry = lay(&Forcing {
         can_be_liquid: false,
         ..forcing(false, 0.0)
     });
     for k in (0..n).filter(|&k| sea[k] == 0) {
-        let expected = if [Material::Soil.code(), Material::Salt.code()].contains(&wet[k]) {
-            Material::Regolith.code()
-        } else {
-            wet[k]
-        };
+        let expected =
+            if [material_code(Material::Soil), material_code(Material::Salt)].contains(&wet[k]) {
+                material_code(Material::Regolith)
+            } else {
+                wet[k]
+            };
         assert_eq!(dry[k], expected, "cell {k}, {} with liquid water", wet[k]);
     }
 }
@@ -523,4 +532,14 @@ fn the_layers_do_not_depend_on_the_thread_count() {
     let err = one_err.unwrap_err();
     assert!(matches!(err, SurfaceError::NotFinite { cell, .. } if cell == n / 3));
     assert_eq!(err, four_err.unwrap_err());
+}
+
+#[test]
+fn material_codes_follow_the_table() {
+    for (i, m) in Material::ALL.iter().enumerate() {
+        assert_eq!(usize::from(material_code(*m)), i + 1);
+        assert_eq!(material_from_code(material_code(*m)), Some(*m));
+    }
+    assert_eq!(material_from_code(SEA_CODE), None);
+    assert_eq!(material_from_code(7), None);
 }

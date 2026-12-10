@@ -1,7 +1,7 @@
 //! The build flow: one planet keyframe to its world (relief, then the
 //! climate steps, fields and precipitation, then the surface layers) and
 //! the notes of what was
-//! left out. Its callers (the CLI, later the server) only add the cache,
+//! left out (typed: `adapters` renders them). Its callers (the CLI, later the server) only add the cache,
 //! the store and the export around it.
 
 use std::error::Error;
@@ -14,6 +14,35 @@ use crate::climate::{self, ClimateError, Forcing};
 use crate::relief::{self, HEIGHT, ReliefError, SEA};
 use crate::surface::{self, LIQUID, SurfaceError};
 use crate::{ENGINE_VERSION, Field, FieldId, Grid, Values, World, WorldError};
+
+/// A non-fatal outcome of a build: a field or a layer that was left out
+/// or altered. The text stored with the world (`world.climate.…`) is
+/// rendered by the `adapters` crate.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Note {
+    /// The keyframe carries no zonal climate (no surface, or a tidally
+    /// locked rotator, #604).
+    NoZonalProfile,
+    /// A cell's temperature fell outside the stored range: the climate
+    /// fields are left out.
+    TemperatureOutOfRange {
+        /// The cell.
+        cell: usize,
+        /// Its temperature, K.
+        kelvin: f32,
+    },
+    /// The keyframe carries no water cycle: no precipitation.
+    NoWaterCycle,
+    /// Precipitation was clamped to the stored range on some cells.
+    PrecipitationClamped {
+        /// How many cells were clamped.
+        cells: usize,
+    },
+    /// A water cycle without plants: no vegetation layer.
+    NoPlants,
+    /// A water cycle with no sea for its rivers to reach.
+    NoOutlet,
+}
 
 /// Why a world could not be built; it displays the inner error's code.
 #[derive(Clone, Debug, PartialEq)]
@@ -61,8 +90,8 @@ impl From<WorldError> for BuildError {
 /// surface field. The named biome of [`surface::biomes`] is read from
 /// those fields, last.
 ///
-/// The notes are the codes of non-fatal outcomes, in this order:
-/// `world.climate.no-zonal-profile` when the keyframe has no zonal
+/// The notes are the non-fatal outcomes, in this order:
+/// [`Note::NoZonalProfile`] when the keyframe has no zonal
 /// climate, then those of [`climate_outcome`]. Empty when there is none.
 ///
 /// # Errors
@@ -77,7 +106,7 @@ pub fn build(
     body: Designation,
     keyframe: u32,
     engine: EngineVersion,
-) -> Result<(World, Vec<String>), BuildError> {
+) -> Result<(World, Vec<Note>), BuildError> {
     let forcing = Forcing::read(state);
     let mut notes = zonal_note(&forcing);
     let surface = match surface::Forcing::read(state) {
@@ -130,16 +159,16 @@ pub fn build(
     Ok((world, notes))
 }
 
-/// `world.climate.no-zonal-profile` when the forcing says so, else none.
-fn zonal_note(forcing: &Result<Forcing, ClimateError>) -> Vec<String> {
+/// [`Note::NoZonalProfile`] when the forcing says so, else none.
+fn zonal_note(forcing: &Result<Forcing, ClimateError>) -> Vec<Note> {
     match forcing {
-        Err(error @ ClimateError::NoZonalProfile) => vec![error.to_string()],
+        Err(ClimateError::NoZonalProfile) => vec![Note::NoZonalProfile],
         _ => Vec::new(),
     }
 }
 
 /// The climate fields and the notes of [`climate_outcome`].
-type Outcome = (Vec<(FieldId, Field)>, Vec<String>);
+type Outcome = (Vec<(FieldId, Field)>, Vec<Note>);
 
 /// The climate fields of a relief and the notes of what left them out:
 ///
@@ -151,11 +180,11 @@ type Outcome = (Vec<(FieldId, Field)>, Vec<String>);
 ///   a water cycle, and only when the temperatures were in range the
 ///   five of [`climate::half_fields`] and the Koppen class (when they
 ///   were not, only the three year precipitation fields are kept), with
-///   `world.climate.precipitation-clamped` when some cells were clamped;
-///   `world.climate.no-water-cycle` otherwise;
+///   [`Note::PrecipitationClamped`] when some cells were clamped;
+///   [`Note::NoWaterCycle`] otherwise;
 /// - with a `surface` forcing (and the volcanoes' `cones`), the fields
-///   and notes of [`surface::layers`] (`world.surface.no-plants`,
-///   `.no-outlet`).
+///   and notes of [`surface::layers`] ([`Note::NoPlants`],
+///   [`Note::NoOutlet`]).
 ///
 /// # Errors
 ///
@@ -185,14 +214,16 @@ fn climate_outcome(
         .and_then(|seasons| Ok((climate::fields(&seasons, &forcing, grid, sea)?, seasons)))
     {
         Ok((fields, seasons)) => (Vec::from(fields), Vec::new(), Some(seasons)),
-        Err(error @ ClimateError::TemperatureOutOfRange { .. }) => {
-            (Vec::new(), vec![error.to_string()], None)
-        }
+        Err(ClimateError::TemperatureOutOfRange { cell, kelvin }) => (
+            Vec::new(),
+            vec![Note::TemperatureOutOfRange { cell, kelvin }],
+            None,
+        ),
         Err(error) => return Err(BuildError::Climate(error)),
     };
     let rain = climate::precipitation(&forcing, grid, radius, height, sea, &distance);
     match &rain {
-        None => notes.push(ClimateError::NoWaterCycle.to_string()),
+        None => notes.push(Note::NoWaterCycle),
         Some(rain) => {
             let wetness = climate::wetness(rain);
             let (rain_fields, cells) = climate::precipitation_fields(&wetness);
@@ -203,7 +234,7 @@ fn climate_outcome(
                 fields.push(climate::koppen(seasons, &wetness, &halves, sea));
             }
             if cells > 0 {
-                notes.push(ClimateError::PrecipitationClamped { cells }.to_string());
+                notes.push(Note::PrecipitationClamped { cells });
             }
         }
     }

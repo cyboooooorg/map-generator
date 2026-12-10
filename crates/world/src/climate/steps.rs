@@ -2,7 +2,6 @@
 //! and only here (later stages read [`Steps`], never recompute a
 //! temperature their own way).
 
-use science::energy_balance::spatial::coast_weight;
 use science::units::Metre;
 use timeline::{SEASON_STEPS, ZONAL_BANDS};
 
@@ -63,6 +62,21 @@ pub fn sea_distance(grid: &Grid, radius: Metre, sea: &[u8]) -> Vec<f32> {
     assert_eq!(sea.len(), grid.cell_count(), "one flag per cell");
     let wet: Vec<bool> = sea.iter().map(|&s| s == 1).collect();
     distance_to(grid, radius, &wet, None)
+}
+
+/// Calibration: the coastal distance `L` of [`coast_weight`], 680 km
+/// (560–850), fitted by least squares on the annual gains of twenty low
+/// stations from 48 to 57 °N, Valentia to Irkutsk (NOAA NCEI, WMO normals
+/// 1991–2020), against their great-circle distance to the nearest sea
+/// (`docs/science/surface-temperature.md`, "Calibrations"; study 43, § 2).
+pub const COAST_LENGTH: Metre = Metre(680e3);
+
+/// The weight `w(d) = 1 − e^(−d/L)` of a land cell's seasonal swing at
+/// the distance `distance` from the nearest sea, with `L` the
+/// [`COAST_LENGTH`]: 0 on the coast, 0.63 at `L`, 1 at an infinite
+/// distance.
+pub fn coast_weight(distance: Metre) -> f64 {
+    1.0 - (-distance.0 / COAST_LENGTH.0).exp()
 }
 
 /// The factor `w(d) / ⟨w⟩` of each cell's seasonal swing: on a land cell

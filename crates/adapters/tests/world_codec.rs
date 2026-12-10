@@ -331,3 +331,30 @@ fn a_field_the_world_refuses_is_a_world_error() {
         decode(&bytes)
     );
 }
+
+#[test]
+fn a_note_renders_to_the_text_stored_in_the_trailer() {
+    use adapters::render_notes;
+    use world::Note;
+    assert_eq!(
+        render_notes(&[
+            Note::NoZonalProfile,
+            Note::TemperatureOutOfRange {
+                cell: 3,
+                kelvin: 4301.5
+            },
+            Note::NoWaterCycle,
+            Note::PrecipitationClamped { cells: 7 },
+            Note::NoPlants,
+            Note::NoOutlet,
+        ]),
+        [
+            "world.climate.no-zonal-profile",
+            "world.climate.temperature-out-of-range: cell=3, kelvin=4301.5",
+            "world.climate.no-water-cycle",
+            "world.climate.precipitation-clamped: cells=7",
+            "world.surface.no-plants",
+            "world.surface.no-outlet",
+        ]
+    );
+}

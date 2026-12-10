@@ -9,6 +9,7 @@
 //! "What the map does"). The map reads only the keyframe's physical
 //! forcings: it never feeds anything back into the system engine.
 
+mod band;
 mod fields;
 mod rain;
 mod seasons;
@@ -29,13 +30,27 @@ pub use fields::{
     COLDEST, KOPPEN, MEAN, PRECIPITATION_DRIEST, PRECIPITATION_MEAN, PRECIPITATION_RANGE,
     PRECIPITATION_SUMMER_DRIEST, PRECIPITATION_SUMMER_MEAN, PRECIPITATION_SUMMER_WETTEST,
     PRECIPITATION_WETTEST, PRECIPITATION_WINTER_DRIEST, PRECIPITATION_WINTER_WETTEST, SEA_ICE,
-    SUMMER, TEMPERATURE_RANGE, WARM_SEASON, WARMEST, fields, half_fields, koppen,
-    precipitation_fields,
+    SUMMER, TEMPERATURE_RANGE, WARM_SEASON, WARMEST, class_code, class_from_code, fields,
+    half_fields, koppen, precipitation_fields,
 };
 pub use rain::{Rain, precipitation};
 pub use seasons::{Halves, Seasons, Wetness, halves, seasons, wetness};
+#[cfg(any(test, feature = "testing"))]
 pub use steps::{Steps, coast_factors, sea_distance, steps};
+#[cfg(not(any(test, feature = "testing")))]
+pub(crate) use steps::{Steps, sea_distance, steps};
+// What only the regression crate reads is public under the `testing` feature.
+#[cfg(any(test, feature = "testing"))]
+pub use band::band_value;
+#[cfg(not(any(test, feature = "testing")))]
+pub(crate) use band::band_value;
+#[cfg(any(test, feature = "testing"))]
 pub use terrain::local_rise;
+#[cfg(not(any(test, feature = "testing")))]
+pub(crate) use terrain::local_rise;
+#[cfg(not(any(test, feature = "testing")))]
+pub(crate) use wind::upwind;
+#[cfg(any(test, feature = "testing"))]
 pub use wind::{Upwind, upwind};
 
 /// Definition: the width `h = 2 / ZONAL_BANDS` of a band in `x = sin φ`.
@@ -64,11 +79,6 @@ pub enum ClimateError {
     /// The keyframe carries no water cycle, so no precipitation can be
     /// laid on the map.
     NoWaterCycle,
-    /// Precipitation was clamped to the stored range on some cells.
-    PrecipitationClamped {
-        /// How many cells were clamped.
-        cells: usize,
-    },
 }
 
 impl fmt::Display for ClimateError {
@@ -82,9 +92,6 @@ impl fmt::Display for ClimateError {
             ClimateError::UnknownGas { gas } => write!(f, "world.climate.unknown-gas: gas={gas}"),
             ClimateError::UnknownIceEdge => write!(f, "world.climate.unknown-ice-edge"),
             ClimateError::NoWaterCycle => write!(f, "world.climate.no-water-cycle"),
-            ClimateError::PrecipitationClamped { cells } => {
-                write!(f, "world.climate.precipitation-clamped: cells={cells}")
-            }
         }
     }
 }
@@ -180,16 +187,7 @@ fn weights(atmosphere: &Atmosphere) -> Result<Weights, ClimateError> {
     Ok(air)
 }
 
-/// The value at `x = sin φ` of the band means `rows`, each taken as the
-/// value at its band's centre `x_i = −1 + (i + ½) h`: linear between the
-/// two centres around `x`, and extrapolated linearly from the two
-/// outermost centres poleward of them (`|x| > 1 − h/2`).
-pub fn band_value(rows: &[f64; ZONAL_BANDS], x: f64) -> f64 {
-    let (i, u) = band_segment(x);
-    rows[i] + (rows[i + 1] - rows[i]) * u
-}
-
-/// The two band centres [`band_value`] reads at `x = sin φ`: `(i, u)`,
+/// The two band centres `band_value` reads at `x = sin φ`: `(i, u)`,
 /// the value being `(1 − u)·rows[i] + u·rows[i + 1]`. `u` lies in
 /// `[0, 1)` between the centres, below 0 or above 1 poleward of the
 /// outermost ones (the linear extrapolation).

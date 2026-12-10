@@ -68,7 +68,8 @@ A `.world` file is the binary layout of `encode(world, notes)` and
 `MGWORLD3` (an `MGWORLD1` or `MGWORLD2` file is a miss, rebuilt and
 overwritten at the same path), then the system and world engine
 versions, then the little-endian header and fields, then the notes
-`world::build` returned with the world (each as the CLI prints it). The
+`world::build` returned with the world (each a `world::Note` rendered
+by `render_note` as the CLI prints it). The
 world cache stores the pair: `FsStore`'s `WorldCache::World` is
 `(world::World, Vec<String>)`, so a cache hit reads its notes back
 instead of recomputing them. A truncated, corrupt or mismatching file is

@@ -1,13 +1,10 @@
-//! The materials a surface layer is made of, and their codes.
+//! The materials a surface layer is made of. Their `u8` codes on the map
+//! are `world::surface::material_code`.
 //!
 //! Reference: `docs/science/surface-layers.md`, "Regolith and rock"
 //! (study [50](https://github.com/cyboooooorg/map-generator/wiki/50-surface-layers)).
 
 use crate::units::Gyr;
-
-/// Definition: the code of the sea in a material layer, 0; the materials
-/// start at 1.
-pub const SEA_CODE: u8 = 0;
 
 /// Calibration: the age under which a surface is young lava, 0.75 Gyr,
 /// Venus's mean surface age (~750 Ma; Schaber et al. 1992, McKinnon et al.
@@ -18,21 +15,21 @@ pub const YOUNG_LAVA: Gyr = Gyr(0.75);
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Material {
     /// Ice.
-    Ice = 1,
+    Ice,
     /// Loose, weathered rock.
-    Regolith = 2,
+    Regolith,
     /// Bare rock.
-    Rock = 3,
+    Rock,
     /// Soil.
-    Soil = 4,
+    Soil,
     /// Salt of a dry closed basin.
-    Salt = 5,
+    Salt,
     /// Sand.
-    Sand = 6,
+    Sand,
 }
 
 impl Material {
-    /// Every material, in code order.
+    /// Every material.
     pub const ALL: [Material; 6] = [
         Material::Ice,
         Material::Regolith,
@@ -41,12 +38,6 @@ impl Material {
         Material::Salt,
         Material::Sand,
     ];
-
-    /// The material's code in a layer, never [`SEA_CODE`].
-    #[must_use]
-    pub fn code(self) -> u8 {
-        self as u8
-    }
 
     /// The material's kebab-case name.
     #[must_use]

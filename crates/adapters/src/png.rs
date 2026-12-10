@@ -1,6 +1,5 @@
 //! A raster as an 8-bit RGB PNG.
 
-use science::biome::Biome;
 use science::surface::Material;
 use timeline::Code;
 use world::climate::{
@@ -10,7 +9,10 @@ use world::climate::{
     WARMEST,
 };
 use world::relief::{HEIGHT, SEA};
-use world::surface::{BIOME, LIQUID, LIQUIDS, MATERIAL, SNOW_SEASON, VEGETATION, liquid_code};
+use world::surface::{
+    BIOME, BIOMES, LIQUID, LIQUIDS, MATERIAL, SNOW_SEASON, VEGETATION, biome_code, liquid_code,
+    material_code,
+};
 use world::{FieldId, Raster, World};
 
 /// The value of a land pixel on the sea ice's ramp: the field is 0 on
@@ -272,7 +274,7 @@ impl Ramp {
                 (Material::Soil, [139, 107, 74]),
                 (Material::Salt, [240, 120, 180]),
             ]
-            .map(|(m, c)| (f32::from(m.code()), c)),
+            .map(|(m, c)| (f32::from(material_code(m)), c)),
         );
         Ramp::new(stops)
     }
@@ -293,7 +295,7 @@ impl Ramp {
     }
 
     /// The named biomes, one colour per code of `surface.biome` in the
-    /// order of `Biome::ALL`, drawn in `style`. Display choices: the realistic
+    /// order of `surface::BIOMES`, drawn in `style`. Display choices: the realistic
     /// style after the legacy's satellite-based colours, the schematic one
     /// for contrast.
     pub fn biome(style: BiomeStyle) -> Ramp {
@@ -356,10 +358,10 @@ impl Ramp {
             ],
         };
         Ramp::new(
-            Biome::ALL
+            BIOMES
                 .iter()
                 .zip(colours)
-                .map(|(b, c)| (f32::from(b.code()), c))
+                .map(|(b, c)| (f32::from(biome_code(*b)), c))
                 .collect(),
         )
     }

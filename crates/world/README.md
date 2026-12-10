@@ -30,16 +30,16 @@ object.
   mask `relief.sea` (see below), and the metres of its volcanoes pass per
   cell (`cones`, in memory only, never stored in the world).
 - `build(state, seed, grid, body, keyframe, engine)`: the whole flow of
-  one planet keyframe to its `World` (the relief, then the climate steps,
-  seasonal fields, precipitation and class, then the surface layers) and
-  its notes: the codes of non-fatal outcomes (`world.climate.no-zonal-profile`,
-  `.temperature-out-of-range`, `.no-water-cycle`, `.precipitation-clamped`,
-  then `world.surface.no-plants`, `.no-outlet`), in that order. `FIELDS`
-  lists every code it can store, for a caller to refuse others early. A
-  caller (the CLI, later the server) adds only the cache, the store and
-  the export, and stores the notes with the world (the `MGWORLD` codec of
-  `adapters`): nothing recomputes them on a cache hit. The surface layers,
-  relief searches and precipitation run on rayon, same at any thread count.
+  one planet keyframe to its `World` (the relief, the climate fields, the
+  surface layers) and its notes, typed `world::Note` values (`NoZonalProfile`,
+  `TemperatureOutOfRange`, `NoWaterCycle`, `PrecipitationClamped`, then
+  `NoPlants`, `NoOutlet`) in that order, rendered as `world.*` codes by
+  `adapters::render_note`. `FIELDS` lists every code it can store, for a
+  caller to refuse others early. A caller adds only the cache, the store
+  and the export, and stores the notes with the world (the `MGWORLD`
+  codec of `adapters`): nothing recomputes them on a cache hit. Surface
+  layers, relief searches and precipitation run on rayon, same at any
+  thread count.
 
 ## Fixtures
 
@@ -254,10 +254,10 @@ for the rivers). See [the surface layers
 page](../../docs/science/surface-layers.md#in-the-app).
 
 `surface::biomes` (W4c, engine 16) adds `surface.biome` (`u8`, exact,
-categorical; `science::biome::Biome`, 0 to 20), read from the fields
-above, `climate.sea-ice` and `climate.koppen`; without a zonal climate
-the seas are named and the land is 0. See [the biomes
-page](../../docs/science/biomes.md#in-the-app).
+categorical; `science::biome::Biome` coded 0 to 20 by
+`surface::biome_code`), read from the fields above, `climate.sea-ice`
+and `climate.koppen`; without a zonal climate the seas are named and
+the land is 0. See [the biomes page](../../docs/science/biomes.md#in-the-app).
 
 ## Error codes
 
@@ -277,11 +277,11 @@ the error of `build`, displays the code of the error it wraps.
 | `world.climate.unknown-gas` | `gas` | The air holds a gas without a weight field in the radiation laws; fatal |
 | `world.climate.unknown-ice-edge` | | The ice edge is of a kind the map does not know; fatal |
 | `world.climate.no-water-cycle` | | The keyframe publishes no water cycle, so no precipitation is laid |
-| `world.climate.precipitation-clamped` | `cells` | Precipitation was clamped to the stored range on this many cells |
+| `world.climate.precipitation-clamped` | `cells` | Precipitation was clamped to the stored range on this many cells; a *note* |
 | `world.climate.temperature-out-of-range` | `cell`, `kelvin` | A cell's step temperature is outside 20 to 4300 K or not a number; `build` keeps the relief and returns it as a note |
 | `world.surface.no-surface` | | The body has no solid surface |
-| `world.surface.no-plants` | | A water cycle on a world without plants; a note |
-| `world.surface.no-outlet` | | A water cycle with no sea for the rivers; a note |
+| `world.surface.no-plants` | | A water cycle on a world without plants; a *note* |
+| `world.surface.no-outlet` | | A water cycle with no sea for the rivers; a *note* |
 | `world.surface.unknown-liquid` | | The sea liquid is of a kind the map does not know; fatal |
 | `world.surface.unknown-renewal` | | A terrain unit renewed in a way the map does not know; fatal |
 | `world.surface.not-finite` | `cell`, `step` | A land cell's step temperature is not finite under a water cycle; fatal |

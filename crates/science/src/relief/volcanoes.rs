@@ -1,6 +1,7 @@
 //! Volcanism and the shape of volcanoes: how much of a surface the
 //! planet's heat makes volcanic, and the shapes real cones span (the
-//! draw of a cone's size is `world::relief::passes::cone_size`).
+//! draw of a cone's size is the world crate's volcano pass,
+//! `world/src/relief/passes.rs`).
 //!
 //! Values and their citations: the relief study,
 //! `docs/superpowers/studies/2026-11-22-relief/volcanoes.md`, and its

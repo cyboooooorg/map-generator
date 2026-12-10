@@ -85,9 +85,9 @@ fn the_notes_follow_the_cases() {
     let land = [0, 0];
     let sea = [0, 1];
     assert!(notes(&forcing, true, &sea).is_empty());
-    assert_eq!(notes(&forcing, true, &land), ["world.surface.no-outlet"]);
+    assert_eq!(notes(&forcing, true, &land), [Note::NoOutlet]);
     assert!(notes(&forcing, false, &land).is_empty());
     forcing.plants = false;
-    assert_eq!(notes(&forcing, true, &sea), ["world.surface.no-plants"]);
+    assert_eq!(notes(&forcing, true, &sea), [Note::NoPlants]);
     assert_eq!(notes(&forcing, true, &land).len(), 2);
 }
