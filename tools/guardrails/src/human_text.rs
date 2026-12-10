@@ -96,7 +96,8 @@ pub fn is_code(text: &str) -> bool {
 }
 
 /// One line per literal that reads as text in the domain crates under
-/// `root`, test files (`tests.rs`, `*_tests.rs`) left out and [`ALLOWED`]
+/// `root`, test files (`tests.rs`, `*_tests.rs`, and the files of
+/// `#[cfg(test)]` modules, see [`test_modules`]) left out and [`ALLOWED`]
 /// literals spared, and per [`ALLOWED`] entry no longer found. An error
 /// when a crate has no Rust source or a file cannot be read, so the check
 /// cannot pass on nothing.
@@ -162,10 +163,15 @@ pub fn domain_texts(root: &Path) -> Result<Vec<String>, String> {
     Ok(found)
 }
 
-/// The files of the modules `file` declares `#[cfg(test)] mod x;`: `x.rs`
+/// The files of the test-only modules `file` declares: `mod x;` under
+/// `#[cfg(test)]` or inside an inline `#[cfg(test)]` module, as `x.rs`
 /// (whose directory `x/` holds its submodules) or `x/mod.rs`, or the file a
-/// `#[path = "…"]` names. Resolved as rustc does, inline modules included.
-pub fn test_modules(file: &Path, source: &str) -> Vec<PathBuf> {
+/// `#[path = "…"]` names; inline modules nest the path as rustc does.
+// shortcut: rustc treats a `#[path]`-loaded file as a `mod.rs` for its own
+// `mod x;`; here it is an ordinary file, so a test module it declares is
+// looked for one level too deep and scanned (a loud false failure, never a
+// skip). None of the domain's `#[path]` files declares a module.
+fn test_modules(file: &Path, source: &str) -> Vec<PathBuf> {
     let dir = file.parent().unwrap_or(Path::new(""));
     let owns_dir = matches!(
         file.file_name().and_then(|name| name.to_str()),
@@ -180,6 +186,7 @@ pub fn test_modules(file: &Path, source: &str) -> Vec<PathBuf> {
         dir: dir.to_path_buf(),
         base,
         inline: Vec::new(),
+        in_test: false,
         found: Vec::new(),
     };
     finder.visit_file(&syn::parse_file(source).expect("source parses"));
@@ -191,20 +198,27 @@ struct TestMods {
     dir: PathBuf,
     /// Where the declaring file's child modules live.
     base: PathBuf,
+    /// The inline modules around the current item.
     inline: Vec<String>,
+    /// Whether one of them is `#[cfg(test)]`.
+    in_test: bool,
     found: Vec<PathBuf>,
 }
 
 impl<'ast> Visit<'ast> for TestMods {
     fn visit_item_mod(&mut self, item: &'ast ItemMod) {
-        let name = item.ident.to_string();
+        let test = self.in_test || is_test(&item.attrs);
+        let mut at = self.base.clone();
+        at.extend(&self.inline);
         if item.content.is_some() {
-            self.inline.push(name);
+            let outer = std::mem::replace(&mut self.in_test, test);
+            self.inline.push(item.ident.to_string());
             visit::visit_item_mod(self, item);
             self.inline.pop();
+            self.in_test = outer;
             return;
         }
-        if !is_test(&item.attrs) {
+        if !test {
             return;
         }
         let path = item.attrs.iter().find_map(|attr| match &attr.meta {
@@ -216,15 +230,17 @@ impl<'ast> Visit<'ast> for TestMods {
             },
             _ => None,
         });
-        // shortcut: a `#[path]` inside an inline module is resolved like a
-        // top-level one; no domain crate has one.
         if let Some(path) = path {
-            self.found.push(self.dir.join(path));
+            // Top level: next to the file; in an inline module: under it.
+            let start = if self.inline.is_empty() {
+                &self.dir
+            } else {
+                &at
+            };
+            self.found.push(start.join(path));
             return;
         }
-        let mut at = self.base.clone();
-        at.extend(&self.inline);
-        let module = at.join(&name);
+        let module = at.join(item.ident.to_string());
         let file = module.with_extension("rs");
         self.found.push(if file.exists() {
             file
@@ -435,37 +451,56 @@ mod tests {
             "fn f() -> String { format!(\"MGS {} A\", 1) }\nconst E: &str = \"a sentence\";",
         )
         .unwrap();
-        // Test modules declared in a `lib.rs`, their submodules and a
-        // `#[path]` file are skipped; a module declared without
-        // `#[cfg(test)]` is not.
+        // Test-only module files are skipped: from a `lib.rs`, a `mod.rs`
+        // (with the `x/mod.rs` form) and an ordinary file, their
+        // submodules, a `#[path]` file and the modules of an inline
+        // `#[cfg(test)]` module. Modules declared without it are scanned.
         let world = root.path().join("crates/world/src");
-        fs::write(
-            world.join("lib.rs"),
-            "#[cfg(test)]\nmod helper;\n#[cfg(test)]\n#[path = \"far.rs\"]\nmod near;\nmod out;",
-        )
-        .unwrap();
-        fs::create_dir_all(world.join("helper")).unwrap();
-        for file in ["helper.rs", "helper/inner.rs", "far.rs"] {
+        let files: [(&str, &str); 5] = [
+            (
+                "lib.rs",
+                "#[cfg(test)]\nmod helper;\n#[cfg(test)]\n#[path = \"far.rs\"]\nmod near;\n\
+                 mod out;\nmod planet;\nmod foo;",
+            ),
+            ("planet/mod.rs", "#[cfg(test)]\nmod t;"),
+            (
+                "foo.rs",
+                "#[cfg(test)]\nmod u;\nmod a { #[cfg(test)] mod v; }\n\
+                 #[cfg(test)]\nmod w { mod x; }\nmod y { #[cfg(test)] #[path = \"z.rs\"] mod z; }",
+            ),
+            ("out.rs", "const E: &str = \"out text\";"),
+            ("foo/kept.rs", "const E: &str = \"kept text\";"),
+        ];
+        for (file, source) in files {
+            fs::create_dir_all(world.join(file).parent().unwrap()).unwrap();
+            fs::write(world.join(file), source).unwrap();
+        }
+        let tests = [
+            "helper.rs",
+            "helper/inner.rs",
+            "far.rs",
+            "planet/t/mod.rs",
+            "planet/t/deep.rs",
+            "foo/u.rs",
+            "foo/a/v.rs",
+            "foo/w/x.rs",
+            "foo/y/z.rs",
+        ];
+        for file in tests {
+            fs::create_dir_all(world.join(file).parent().unwrap()).unwrap();
             fs::write(world.join(file), "const T: &str = \"test text\";").unwrap();
         }
-        fs::write(world.join("out.rs"), "const E: &str = \"out text\";").unwrap();
-        let found = domain_texts(root.path()).unwrap();
-        assert_eq!(
-            found[0],
-            "crates/timeline/src/designation.rs: \"a sentence\""
-        );
-        assert_eq!(found[1], "crates/world/src/out.rs: \"out text\"");
-        let found = &found[1..];
-        assert_eq!(found.len(), ALLOWED.len(), "{found:?}");
-        assert!(
-            found[1..]
+        let mut expected = vec![
+            "crates/timeline/src/designation.rs: \"a sentence\"".to_owned(),
+            "crates/world/src/foo/kept.rs: \"kept text\"".to_owned(),
+            "crates/world/src/out.rs: \"out text\"".to_owned(),
+        ];
+        expected.extend(
+            ALLOWED
                 .iter()
-                .all(|line| line.ends_with("no longer found"))
+                .filter(|(_, text, _)| *text != "MGS {} A")
+                .map(|(file, text, _)| format!("{file}: {text:?} is allowed but no longer found")),
         );
-        assert!(
-            !found
-                .iter()
-                .any(|line| line.contains("\"MGS {} A\" is allowed"))
-        );
+        assert_eq!(domain_texts(root.path()).unwrap(), expected);
     }
 }
