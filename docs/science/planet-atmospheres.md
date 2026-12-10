@@ -1644,7 +1644,7 @@ it under their nitrogen frost, far more than a surface veneer.
 **How the rewrite computes the reducing air** (`science::photochemistry::reducing`;
 `system::planet::air`). The air is solved in one pass: the step reads the
 methane the photolysis leaves and the combined equilibrium temperature
-(`StellarSources::equilibrium_k`, as the cold trap below), records `planet.air.reducing`, and the CO₂ is outgassed (or not) after
+(`planet.equilibrium-temperature`, as the cold trap below), records `planet.air.reducing`, and the CO₂ is outgassed (or not) after
 that node, so a reducing air's `planet.air.outgassed.co2` cites the
 reducing node only. Legacy solved the air without CO₂, then solved it
 again with CO₂ when the climate did not leave a Titan's air. The
@@ -1734,8 +1734,8 @@ frost (0.63, see *Volcanic SO₂*).
 `co2_frost_pressure`, `ammonia_frost_pressure`; `system::planet::air`).
 The CO₂ and the NH₃ of the kept air are each held to their frost pressure at one combined
 equilibrium temperature, the fourth root of the sum of every star's
-`T_eq⁴` (`StellarSources::equilibrium_k`; one star's own with a single
-star), which the reducing test and the methane line read too. The air
+`T_eq⁴` (`science::orbit::combined_equilibrium`, recorded as
+`planet.equilibrium-temperature`; one star's own with a single star), which the reducing test and the methane line read too. The air
 keeps weights, so each keeps the weight whose partial pressure, over the
 air as it stands (its photolysed methane, its washed SO₂), is its frost
 pressure (`science::surface::cold_trapped`, the closed form of *Weights

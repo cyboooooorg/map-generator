@@ -14,8 +14,8 @@ use super::interior::Water as Held;
 use super::regime::regime;
 use super::tests::{
     CALLISTO, EARTH, EARTH_CORE_MASS_FRACTION, HOT_ORBIT_AU, MARS, MERCURY, ReferenceBody, TITAN,
-    VENUS, WATER_WORLD_FRACTION, ancestry, derive_surface, derived_from, larger_exposed,
-    reference_trial, trial, with_fluence,
+    VENUS, WATER_WORLD_FRACTION, ancestry, cites_combined, derive_surface, derived_from,
+    larger_exposed, reference_trial, trial, with_fluence,
 };
 use crate::Trial;
 use crate::sources::{light, sources};
@@ -514,15 +514,21 @@ fn each_partial_cites_its_outgassing_and_the_shoreline() {
     // XUV fluence and the dynamo (ledger ruling 1: no escape velocity
     // node).
     let bulk = venus.body.bulk();
+    let from = derived_from(trace, shoreline);
     assert_eq!(
-        derived_from(trace, shoreline),
-        vec![
+        [from[0], from[1], from[3]],
+        [
             bulk.mass.node(),
             bulk.radius.node(),
-            venus.trial.sources.primary().xuv.fluence.node(),
-            venus.core.dynamo.node(),
+            venus.core.dynamo.node()
         ]
     );
+    assert!(cites_combined(
+        trace,
+        &from[2..3],
+        codes::XUV_FLUENCE,
+        venus.trial.sources.primary().xuv.fluence.node(),
+    ));
     assert_eq!(a.partial.len(), codes::AIR_GASES.len());
     for (gas, p) in &a.partial {
         let (outgassed, _) = codes_of(*gas);
@@ -577,7 +583,7 @@ fn a_hot_water_world_holds_its_air_with_its_whole_mass() {
     let bulk = p.body.bulk().clone();
     let whole = Kilogram(Kilogram::from(*bulk.mass.value()).0 + beyond.value().0);
     let radius = Metre::from(*bulk.radius.value());
-    let (_, fluence) = p.trial.sources.band_total(|s| &s.xuv);
+    let fluence = *p.trial.sources.primary().xuv.fluence.value();
     let xuv = p.trial.sources.primary().xuv.fluence.node();
 
     // The steam lost: 9 kg of water per kg of hydrogen lost at the whole
@@ -617,13 +623,16 @@ fn a_hot_water_world_holds_its_air_with_its_whole_mass() {
     .get();
     let value = number(&p.trace, shoreline);
     assert!((value / share - 1.0).abs() < ROUNDING, "{value} {share}");
+    // The fluence of all the stars, one node citing each star's (#1183).
+    let all = ancestor(&p.trace, shoreline, codes::XUV_FLUENCE);
+    assert_eq!(derived_from(&p.trace, all), vec![xuv]);
     assert_eq!(
         derived_from(&p.trace, shoreline),
         vec![
             bulk.mass.node(),
             beyond.node(),
             bulk.radius.node(),
-            xuv,
+            all,
             p.core.dynamo.node(),
         ]
     );
@@ -748,7 +757,12 @@ fn titan_outgasses_no_co2() {
     let from = derived_from(&titan.trace, air.reducing.node());
     let ch4 = air.atmosphere.partial[&Gas::Ch4].node();
     assert_eq!(from[0], derived_from(&titan.trace, ch4)[0]);
-    assert!(from.contains(&titan.trial.sources.primary().equilibrium.node()));
+    assert!(cites_combined(
+        &titan.trace,
+        &from,
+        codes::EQUILIBRIUM_TEMPERATURE,
+        titan.trial.sources.primary().equilibrium.node(),
+    ));
 }
 
 // Review Focus 5: on a wet body (Titan) the hold-back changes the
@@ -899,7 +913,7 @@ fn the_photolysis_reads_the_timelines_lyman_alpha() {
     let lyman = lyman_sources(&titan.trial, &histories);
     let g = *gravity.value();
     let destroyed = methane_destroyed(g, &lyman, Gyr(0.0), *titan.trial.age.value()).0;
-    let (_, fluence) = titan.trial.sources.band_total(|s| &s.lyman_alpha);
+    let fluence = *titan.trial.sources.primary().lyman_alpha.fluence.value();
     let expected = CH4_PER_LYMAN_ALPHA_PHOTON * fluence.0 / LYMAN_ALPHA_PHOTON_ENERGY
         * CH4_MOLECULE_MASS.0
         * g.0
@@ -1044,7 +1058,7 @@ fn argon_comes_from_the_mantle_the_heat_reads() {
 fn the_cold_trap_holds_callistos_co2_at_its_frost_pressure() {
     let mut callisto = planet(&CALLISTO);
     let a = callisto.air().0;
-    let t = callisto.trial.sources.equilibrium_k();
+    let t = *callisto.trial.sources.primary().equilibrium.value();
     let frost = science::volatiles::co2_frost_pressure(t)
         .expect("under CO2's triple point")
         .0

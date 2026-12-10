@@ -8,8 +8,8 @@ use super::enveloped::Body;
 use super::escape::{Escaped, escaped};
 use super::interior::interior;
 use super::tests::{
-    EARTH_CORE_MASS_FRACTION, EARTH_WATER_FRACTION, JUPITER, derived_from, jupiter_at, leaf, trial,
-    with_fluence,
+    EARTH_CORE_MASS_FRACTION, EARTH_WATER_FRACTION, JUPITER, cites_combined, derived_from,
+    jupiter_at, leaf, trial, with_fluence,
 };
 use crate::Trial;
 use science::escape::{MIN_ENVELOPE, RUNAWAY_DENSITY};
@@ -119,7 +119,12 @@ fn a_stripped_mini_neptune_is_rebuilt_rocky() {
         Code::of(codes::ENVELOPE_LOST)
     );
     let from = derived_from(&trace, lost.node());
-    assert!(from.contains(&t.sources.primary().xuv.fluence.node()));
+    assert!(cites_combined(
+        &trace,
+        &from,
+        codes::XUV_FLUENCE,
+        t.sources.primary().xuv.fluence.node(),
+    ));
 }
 
 // Review Focus 4: a giant's envelope is a deep well; its kept fraction is
@@ -433,5 +438,10 @@ fn the_balmer_light_alone_takes_its_loss() {
     );
     assert!(left.drawn.envelope_fraction.value().get() > 0.0);
     let from = derived_from(&trace, lost.node());
-    assert!(from.contains(&lit.sources.primary().balmer.fluence.node()));
+    assert!(cites_combined(
+        &trace,
+        &from,
+        codes::BALMER_FLUENCE,
+        lit.sources.primary().balmer.fluence.node(),
+    ));
 }

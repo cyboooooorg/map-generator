@@ -674,6 +674,20 @@ pub(super) fn derived_from(trace: &Trace, node: timeline::NodeId) -> Vec<timelin
     }
 }
 
+/// Whether `from` cites the node `code` that combines the stars' values,
+/// and that node cites `star` (#1183).
+pub(super) fn cites_combined(
+    trace: &Trace,
+    from: &[timeline::NodeId],
+    code: &'static str,
+    star: timeline::NodeId,
+) -> bool {
+    from.iter().any(|&n| {
+        trace.node(n).unwrap().code == timeline::Code::of(code)
+            && derived_from(trace, n).contains(&star)
+    })
+}
+
 #[test]
 fn central_pressure_cites_every_input() {
     let mut trace = Trace::new();

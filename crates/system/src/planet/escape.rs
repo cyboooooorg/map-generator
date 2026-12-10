@@ -19,6 +19,7 @@ use super::codes;
 use super::draws::Drawn;
 use super::enveloped::Body;
 use super::interior::{InteriorError, interior};
+use super::sources;
 use crate::Trial;
 use science::escape::{
     MIN_ENVELOPE, balmer_loss, energy_limited_loss, roche_factor, roche_lobe_ratio, runs_away,
@@ -117,8 +118,19 @@ pub(crate) fn escaped(
     let total = Kilogram::from(*mass.value());
     let envelope = total * f.value().get();
     let radius = body.bulk().radius;
-    let (_, xuv) = trial.sources.band_total(|s| &s.xuv);
-    let (_, balmer) = trial.sources.band_total(|s| &s.balmer);
+    let untouched = |body| Escaped {
+        trial: trial.clone(),
+        drawn: *drawn,
+        body,
+        lost: None,
+    };
+    // A bare planet has nothing to lose: no light is read, no node added.
+    if envelope.0 == 0.0 {
+        return Ok(untouched(body));
+    }
+    let xuv_fluence = sources::xuv_fluence(&trial.sources, trace)?;
+    let balmer_fluence = sources::balmer_fluence(&trial.sources, trace)?;
+    let (xuv, balmer) = (*xuv_fluence.value(), *balmer_fluence.value());
     let r = Metre::from(*radius.value());
     let (k, orbit) = roche(trial, r, total);
     let loss = (energy_limited_loss(r, total, xuv, k).0 + balmer_loss(r, total, balmer, k).0)
@@ -133,30 +145,28 @@ pub(crate) fn escaped(
     // A giant puffier than the runaway density once escaped loses its
     // whole envelope (Thorngren et al. 2023), at the radius before the
     // loss; tested only when the floor has not already dropped it.
-    let runaway = drawn.heavy_mass.is_some()
-        && loss > 0.0
-        && left >= MIN_ENVELOPE
-        && runs_away(
+    let runaway = if drawn.heavy_mass.is_some() && loss > 0.0 && left >= MIN_ENVELOPE {
+        let flux = sources::flux(&trial.sources, trace)?;
+        runs_away(
             Kilogram(total.0 - loss),
             Metre::from(*radius.value()),
-            trial.sources.total_flux(),
-        );
-    let stripped = left < MIN_ENVELOPE || runaway;
-    if envelope.0 == 0.0 || (loss == 0.0 && !stripped) {
-        return Ok(Escaped {
-            trial: trial.clone(),
-            drawn: *drawn,
-            body,
-            lost: None,
-        });
+            *flux.value(),
+        )
+        .then_some(flux)
+    } else {
+        None
+    };
+    let stripped = left < MIN_ENVELOPE || runaway.is_some();
+    if loss == 0.0 && !stripped {
+        return Ok(untouched(body));
     }
     let lost = if loss > 0.0 {
         let mut roche_from: Vec<NodeId> = vec![radius.node(), mass.node()];
         roche_from.extend(orbit);
         let k = trace.record(Code::of(codes::ENVELOPE_ROCHE_FACTOR), k, &roche_from)?;
         let mut from: Vec<NodeId> = vec![radius.node(), mass.node(), k.node()];
-        from.extend(trial.sources.iter().map(|s| s.xuv.fluence.node()));
-        from.extend(trial.sources.iter().map(|s| s.balmer.fluence.node()));
+        from.push(xuv_fluence.node());
+        from.push(balmer_fluence.node());
         from.push(f.node());
         Some(trace.record(Code::of(codes::ENVELOPE_LOST), Kilogram(loss), &from)?)
     } else {
@@ -165,10 +175,10 @@ pub(crate) fn escaped(
     // The floor's cause: the mass, the drawn fraction and the loss if any.
     let mut floored: Vec<NodeId> = vec![mass.node(), f.node()];
     floored.extend(lost.map(|l| l.node()));
-    if runaway {
+    if let Some(flux) = runaway {
         let mut from: Vec<NodeId> = vec![mass.node(), radius.node()];
         from.extend(lost.map(|l| l.node()));
-        from.extend(trial.sources.iter().map(|s| s.flux.node()));
+        from.push(flux.node());
         floored.push(
             trace
                 .record(Code::of(codes::ENVELOPE_RUNAWAY), true, &from)?

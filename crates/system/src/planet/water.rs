@@ -12,6 +12,7 @@ use super::draws::Drawn;
 use super::enveloped::{Body, Exposed};
 use super::escape::roche;
 use super::interior::{InteriorError, Water as Held};
+use super::sources;
 use crate::Trial;
 use science::escape::{WATER_PER_HYDROGEN, energy_limited_loss};
 use science::habitable::{SURFACE_WATER_SHARE, runaway_flux};
@@ -136,7 +137,8 @@ fn steam_lost(
     runaway: Traced<bool>,
     trace: &mut Trace,
 ) -> Result<Traced<Kilogram>, InteriorError> {
-    let (_, fluence) = trial.sources.band_total(|s| &s.xuv);
+    let xuv_fluence = sources::xuv_fluence(&trial.sources, trace)?;
+    let fluence = *xuv_fluence.value();
     let radius = Metre::from(*exposed.radius.value());
     let (k, orbit) = roche(trial, radius, exposed.mass);
     let mut roche_from: Vec<NodeId> = vec![exposed.radius.node()];
@@ -146,7 +148,7 @@ fn steam_lost(
     let hydrogen = energy_limited_loss(radius, exposed.mass, fluence, *k.value());
     let mut from: Vec<NodeId> = vec![runaway.node(), exposed.radius.node(), k.node()];
     from.extend(exposed.mass_from.iter().copied());
-    from.extend(trial.sources.iter().map(|s| s.xuv.fluence.node()));
+    from.push(xuv_fluence.node());
     from.push(surface.node());
     Ok(trace.record(
         Code::of(codes::WATER_STEAM_LOST),

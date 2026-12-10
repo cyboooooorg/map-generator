@@ -1814,7 +1814,7 @@ fn recondensing_water() -> f64 {
             panic!("an Earth has a surface");
         };
         let exposed = f.body.exposed();
-        let (_, fluence) = f.trial.sources.band_total(|s| &s.xuv);
+        let fluence = *f.trial.sources.primary().xuv.fluence.value();
         let radius = Metre::from(*exposed.radius.value());
         let (k, _) = crate::planet::escape::roche(&f.trial, radius, exposed.mass);
         let hydrogen = energy_limited_loss(radius, exposed.mass, fluence, k);
@@ -1953,7 +1953,7 @@ fn the_492_super_earth_is_a_steam_world() {
     let mut trace = Trace::new();
     let (t, d) = water_world_trial(&mut trace, MASS_492, CORE_492, WATER_492, AU_492);
     let t = with_star(&mut trace, &t, M9V);
-    assert!(t.sources.total_flux().0 > runaway_flux(M9V).0);
+    assert!(t.sources.primary().flux.value().0 > runaway_flux(M9V).0);
     let s = settle(&mut trace, &t, &d);
     let hides = s.hides_surface.expect("a body with a surface is judged");
     assert!(*hides.value());

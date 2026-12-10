@@ -110,51 +110,6 @@ impl StellarSources {
     pub fn len(&self) -> usize {
         self.0.len()
     }
-
-    /// The sum of the fluxes. With one star, its flux as stored.
-    pub fn total_flux(&self) -> EarthFlux {
-        if self.0.len() == 1 {
-            return *self.primary().flux.value();
-        }
-        EarthFlux(self.0.iter().map(|s| s.flux.value().0).sum())
-    }
-
-    /// The equilibrium temperature under all the stars, (Σ T⁴)^(1/4).
-    /// With one star, its value as stored.
-    pub fn equilibrium_k(&self) -> Kelvin {
-        if self.0.len() == 1 {
-            return *self.primary().equilibrium.value();
-        }
-        let sum: f64 = self.0.iter().map(|s| s.equilibrium.value().0.powi(4)).sum();
-        Kelvin(sum.sqrt().sqrt())
-    }
-
-    /// The sum of a band's flux and fluence over the stars, for example
-    /// `band_total(|s| &s.xuv)`. With one star, its values as stored.
-    pub fn band_total(
-        &self,
-        band: impl Fn(&StellarSource) -> &BandLight,
-    ) -> (WattPerSquareMetre, JoulePerSquareMetre) {
-        if self.0.len() == 1 {
-            let light = band(self.primary());
-            return (*light.flux.value(), *light.fluence.value());
-        }
-        self.0.iter().map(&band).fold(
-            (WattPerSquareMetre(0.0), JoulePerSquareMetre(0.0)),
-            |(flux, fluence), light| (flux + *light.flux.value(), fluence + *light.fluence.value()),
-        )
-    }
-
-    /// The mean of `f` weighted by flux, Σ flux·f / Σ flux. With one
-    /// star, `f` of the primary.
-    pub fn weighted(&self, f: impl Fn(&StellarSource) -> f64) -> f64 {
-        if self.0.len() == 1 {
-            return f(self.primary());
-        }
-        let total: f64 = self.0.iter().map(|s| s.flux.value().0).sum();
-        let sum: f64 = self.0.iter().map(|s| s.flux.value().0 * f(s)).sum();
-        sum / total
-    }
 }
 
 impl TracedFields for StellarSources {

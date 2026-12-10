@@ -222,3 +222,33 @@ fn k50_is_about_10_at_1_gyr() {
 fn two_planet_floor_is_2_sqrt_3() {
     assert!((TWO_PLANET_FLOOR - 2.0 * 3f64.sqrt()).abs() < 1e-15);
 }
+
+/// Definition: a flux of many digits, Earth fluxes, that a round trip
+/// through a sum of fourth powers would not keep bit for bit.
+const ODD_FLUX: EarthFlux = EarthFlux(0.737_1);
+
+/// Definition: a temperature of many digits, kelvin, as [`ODD_FLUX`].
+const ODD_TEMPERATURE: Kelvin = Kelvin(236.123_456_789);
+
+#[test]
+fn one_star_gives_its_own_light_and_temperature_bit_for_bit() {
+    let flux = combined_light(ODD_FLUX, &[]);
+    assert_eq!(flux.0.to_bits(), ODD_FLUX.0.to_bits());
+    let t = combined_equilibrium(ODD_TEMPERATURE, &[]);
+    assert_eq!(t.0.to_bits(), ODD_TEMPERATURE.0.to_bits());
+}
+
+#[test]
+fn two_stars_of_half_an_earth_flux_give_one_and_255_k() {
+    let half = EarthFlux(0.5);
+    assert!((combined_light(half, &[half]).0 - 1.0).abs() < ROUND_TRIP);
+    let t = equilibrium(half, fraction(0.0));
+    let both = combined_equilibrium(t, &[t]);
+    assert!((both.0 - EARTH_EQUILIBRIUM.0).abs() < 1e-9, "{both:?}");
+}
+
+#[test]
+fn three_stars_add_in_order() {
+    let each = [EarthFlux(0.25), EarthFlux(0.125)];
+    assert_eq!(combined_light(EarthFlux(0.5), &each).0, 0.875);
+}

@@ -297,6 +297,18 @@ The zone lives in [`star.rs`](https://github.com/cyboooooorg/map-generator/blob/
    like the climate, uses the mean light over the year, a little more
    than at the semi-major axis.
 
+**Under several stars.** The light of separate stars adds, so the flux a
+planet receives is the sum of each star's
+(`science::orbit::combined_light`, recorded as `planet.bolometric-flux`),
+and so are its XUV and Balmer fluences (`planet.xuv-fluence`,
+`planet.balmer-fluence`). Each star's $T_\text{eq}^4$ is proportional to
+its flux at the same albedo, so the equilibrium temperature under all of
+them is $\left(\sum_i T_{\text{eq},i}^4\right)^{1/4}$
+(`science::orbit::combined_equilibrium`, recorded as
+`planet.equilibrium-temperature`). With one star, each is that star's
+own value. The runaway test below does not use the sum: it weighs each
+star's flux against its own limit.
+
 **The rewrite.** The inner edge is `science::habitable::runaway_flux`,
 the same Kopparapu et al. (2014) fit for one Earth mass and one star,
 clamped to 2,600–7,200 K. A planet runs away

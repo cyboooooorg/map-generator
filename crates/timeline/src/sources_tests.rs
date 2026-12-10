@@ -84,42 +84,6 @@ fn list(n: usize) -> Vec<StellarSource> {
 }
 
 #[test]
-fn one_source_returns_the_primary_bit_for_bit() {
-    let s = sources(&[(0.737_1, 236.123_456_789, 5772.0)]);
-    assert_eq!(s.total_flux().0.to_bits(), 0.737_1f64.to_bits());
-    assert_eq!(s.equilibrium_k().0.to_bits(), 236.123_456_789f64.to_bits());
-    assert_eq!(s.weighted(|x| x.effective_temperature.value().0), 5772.0);
-    let (flux, fluence) = s.band_total(|x| &x.xuv);
-    assert_eq!(flux.0.to_bits(), (SUN_XUV.0 * 0.737_1).to_bits());
-    assert_eq!(fluence.0.to_bits(), (SUN_XUV.1 * 0.737_1).to_bits());
-}
-
-#[test]
-fn band_totals_add_the_stars() {
-    let s = sources(&[(0.75, 236.0, 5772.0), (0.25, 180.0, 3500.0)]);
-    let (flux, fluence) = s.band_total(|x| &x.lyman_alpha);
-    assert!((flux.0 / SUN_LYMAN_ALPHA.0 - 1.0).abs() < 1e-12, "{flux:?}");
-    assert!(
-        (fluence.0 / SUN_LYMAN_ALPHA.1 - 1.0).abs() < 1e-12,
-        "{fluence:?}"
-    );
-}
-
-#[test]
-fn two_half_sources_add_up_to_one() {
-    let t = 255.0 / 2f64.powf(0.25);
-    let s = sources(&[(0.5, t, 5772.0), (0.5, t, 5772.0)]);
-    assert!((s.total_flux().0 - 1.0).abs() < 1e-12);
-    assert!((s.equilibrium_k().0 - 255.0).abs() < 1e-9);
-}
-
-#[test]
-fn weighting_is_by_flux() {
-    let s = sources(&[(0.75, 250.0, 6000.0), (0.25, 180.0, 3000.0)]);
-    assert!((s.weighted(|x| x.effective_temperature.value().0) - 5250.0).abs() < 1e-9);
-}
-
-#[test]
 fn the_primary_is_the_first() {
     let s = sources(&[(0.75, 250.0, 6000.0), (0.25, 180.0, 3000.0)]);
     assert_eq!(s.primary().effective_temperature.value().0, 6000.0);
