@@ -45,9 +45,9 @@
 use std::collections::BTreeMap;
 
 use science::constants::{
-    EARTH_CO2_WEIGHT, EARTH_CORE_MASS_FRACTION, EARTH_N2_WEIGHT, MARS_CORE_MASS_FRACTION,
-    MARS_SURFACE_PRESSURE, MERCURY_CORE_MASS_FRACTION, VENUS_CORE_MASS_FRACTION,
-    VENUS_SURFACE_PRESSURE,
+    EARTH_CO2_WEIGHT, EARTH_CORE_MASS_FRACTION, EARTH_N2_WEIGHT, G2V_MASS, K0V_MASS, K2V_MASS,
+    MARS_CORE_MASS_FRACTION, MARS_SURFACE_PRESSURE, MERCURY_CORE_MASS_FRACTION, SOLAR_AGE,
+    VENUS_CORE_MASS_FRACTION, VENUS_SURFACE_PRESSURE,
 };
 use science::habitable::{EARTH_BULK_WATER_FRACTION, MARS_BULK_WATER_FRACTION};
 use science::units::{Bar, Day, Degree, EarthFlux, EarthMass, Gyr, SolarMass};
@@ -198,19 +198,6 @@ pub struct Host {
     pub age: Option<Gyr>,
 }
 
-/// Source: Pecaut & Mamajek (2013, ApJS 208, 9), mass of G2V, via the
-/// legacy star table (`legacy-final` crates/mapgen/src/star.rs).
-const G2V: SolarMass = SolarMass(1.00);
-/// Source: Pecaut & Mamajek (2013), mass of K0V, via the legacy star
-/// table (`legacy-final` crates/mapgen/src/star.rs).
-const K0V: SolarMass = SolarMass(0.88);
-/// Source: Pecaut & Mamajek (2013), mass of K2V, via the legacy star
-/// table (`legacy-final` crates/mapgen/src/star.rs).
-const K2V: SolarMass = SolarMass(0.82);
-/// Source: legacy-final archetypes (`age_gyr`), the age of the Solar
-/// System.
-const SOLAR_AGE: Gyr = Gyr(4.57);
-
 const fn mass(lo: f64, hi: f64) -> (EarthMass, EarthMass) {
     (EarthMass(lo), EarthMass(hi))
 }
@@ -247,7 +234,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
             mass: mass(1.0, 1.0),
             eccentricity: Some(Eccentricity::Range(0.017, 0.017)),
             obliquity: Some(Degree(23.44)),
-            host: host(G2V, Some(SOLAR_AGE)),
+            host: host(G2V_MASS, Some(SOLAR_AGE)),
         },
     ),
     (
@@ -288,7 +275,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
             mass: mass(286.0, 350.0),
             eccentricity: Some(Eccentricity::Range(0.049, 0.049)),
             obliquity: Some(Degree(3.1)),
-            host: host(G2V, Some(SOLAR_AGE)),
+            host: host(G2V_MASS, Some(SOLAR_AGE)),
         },
     ),
     (
@@ -299,7 +286,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
             mass: mass(1.0, 5.0),
             eccentricity: Some(Eccentricity::Range(0.0, 0.05)),
             obliquity: None,
-            host: host(K0V, None),
+            host: host(K0V_MASS, None),
         },
     ),
     (
@@ -310,7 +297,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
             mass: mass(0.1074, 0.1074),
             eccentricity: Some(Eccentricity::Range(0.093, 0.093)),
             obliquity: Some(Degree(25.19)),
-            host: host(G2V, Some(SOLAR_AGE)),
+            host: host(G2V_MASS, Some(SOLAR_AGE)),
         },
     ),
     (
@@ -321,7 +308,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
             mass: mass(0.05, 0.06),
             eccentricity: Some(Eccentricity::Range(0.206, 0.206)),
             obliquity: Some(Degree(0.03)),
-            host: host(G2V, Some(SOLAR_AGE)),
+            host: host(G2V_MASS, Some(SOLAR_AGE)),
         },
     ),
     (
@@ -336,7 +323,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
             mass: mass(5.0, crate::planet::MINI_NEPTUNE_MAX_MASS),
             eccentricity: Some(Eccentricity::Range(0.0, 0.05)),
             obliquity: None,
-            host: host(K2V, None),
+            host: host(K2V_MASS, None),
         },
     ),
     (
@@ -347,7 +334,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
             mass: mass(15.5, 19.0),
             eccentricity: Some(Eccentricity::Range(0.009, 0.009)),
             obliquity: Some(Degree(28.3)),
-            host: host(G2V, Some(SOLAR_AGE)),
+            host: host(G2V_MASS, Some(SOLAR_AGE)),
         },
     ),
     (
@@ -358,7 +345,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
             mass: mass(1.0, 3.0),
             eccentricity: Some(Eccentricity::Range(0.0, 0.05)),
             obliquity: None,
-            host: host(G2V, None),
+            host: host(G2V_MASS, None),
         },
     ),
     (
@@ -369,7 +356,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
             mass: mass(86.0, 105.0),
             eccentricity: Some(Eccentricity::Range(0.057, 0.057)),
             obliquity: Some(Degree(26.7)),
-            host: host(G2V, Some(SOLAR_AGE)),
+            host: host(G2V_MASS, Some(SOLAR_AGE)),
         },
     ),
     (
@@ -391,7 +378,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
             mass: mass(13.0, 16.0),
             eccentricity: Some(Eccentricity::Range(0.046, 0.046)),
             obliquity: Some(Degree(82.2)),
-            host: host(G2V, Some(SOLAR_AGE)),
+            host: host(G2V_MASS, Some(SOLAR_AGE)),
         },
     ),
     (
@@ -402,7 +389,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
             mass: mass(0.73, 0.90),
             eccentricity: Some(Eccentricity::Range(0.0068, 0.0068)),
             obliquity: Some(Degree(2.6)),
-            host: host(G2V, Some(SOLAR_AGE)),
+            host: host(G2V_MASS, Some(SOLAR_AGE)),
         },
     ),
 ];
