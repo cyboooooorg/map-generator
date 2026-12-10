@@ -299,4 +299,15 @@ fn the_legacy_oracle() {
         report_times(times);
     }
     write_times(&results);
+    // The distributions are a report the user reads, gated by nothing; the
+    // only failure is a run where no case reached both sides (#1192).
+    let compared = results
+        .iter()
+        .flat_map(|(pairs, _)| pairs)
+        .filter(|(legacy, new)| legacy.is_ok() && new.is_ok())
+        .count();
+    assert!(
+        compared > 0,
+        "the oracle compared no case: every one was refused on a side"
+    );
 }

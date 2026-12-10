@@ -90,8 +90,9 @@ reader of the `legacy-final` binary, and one per-seed sample builder fed
 by both sides. `the_legacy_oracle` runs seven rocky archetypes over seeds
 1 to 16 on both sides (the 15 km world of `world::build` against the legacy
 2048x1024 map) and prints the distributions per archetype; it asserts
-nothing on them, and fails only on a legacy crash or an unreadable
-export (a refusal is counted). It needs the legacy binary: `mise run
+nothing on them, and fails only on a legacy crash, an unreadable
+export or a run where no case reached both sides (a refusal is
+counted). It needs the legacy binary: `mise run
 test:heavy` builds it once (`mise run oracle:legacy`, in
 `target/legacy-final`) and sets `MAPGEN_LEGACY_BIN`; the archetypes
 run one after the other, about 25 to 35 minutes in all.

@@ -488,6 +488,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "heavy: generates a world"]
     fn a_body_without_a_zonal_climate_keeps_its_relief_and_says_so() {
         let dir = TempDir::new().unwrap();
         let store = FsStore::new(dir.path().join("store"), u64::MAX);
@@ -554,6 +555,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "heavy: generates a world"]
     fn a_cache_hit_gives_the_notes_of_the_miss() {
         let dir = TempDir::new().unwrap();
         let store = FsStore::new(dir.path().join("store"), u64::MAX);
@@ -590,6 +592,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "heavy: generates a world"]
     fn a_drawn_seed_stores_nothing_but_still_exports() {
         let dir = TempDir::new().unwrap();
         let store = FsStore::new(dir.path().join("store"), u64::MAX);

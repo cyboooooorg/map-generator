@@ -9,14 +9,18 @@ legacy code there (`git show legacy-final:<path>`,
 `git grep <term> legacy-final`), never from memory.
 
 Crates, and the direction of their dependencies (checked by
-`tools/guardrails`):
+`tools/guardrails`, whose `src/deps.rs` holds the allowed edges; it
+also lets `catalogue` reach `science`):
 
 ```text
-cli ──> adapters ──> catalogue, system, world, timeline, science
+map-generator (crates/cli) ──> adapters and every engine
+adapters ──> catalogue, system, world, timeline, science
 catalogue ──> system (the inputs type), timeline
 system ──> timeline, science
 world  ──> timeline, science
 timeline ──> science (units only)
+regression (tier 2) ──> map-generator, adapters and every engine
+figures ──> science; guardrails and the table tools ──> nothing internal
 ```
 
 Where a change goes:
@@ -46,8 +50,9 @@ Rules (the anti-goals of the design):
   its cause node; nothing recomputes a value to explain it.
 - The domain emits codes, parameters and cause trees, never human text;
   translation lives in `adapters`.
-- Only the inputs are stored truth; timelines, worlds and exports are
-  caches, invalidated by the engine version, never migrated. A change of
+- Only the inputs are stored truth; timelines and worlds are caches,
+  invalidated by the engine version, never migrated. Exports (`--out`)
+  are outputs handed to the user, neither stored nor migrated. A change of
   output raises its engine's version: tier 2 pins the engines' digests
   with their versions, one line per platform
   (`crates/regression/data/engine-digests.csv`), and
@@ -126,7 +131,8 @@ the budgets.
   tier-2 tests assert on the shared reference systems. One exception,
   the user's (2026-12-10, #1177): the world digest builds one world of a
   reference planet on a 240 km grid in tier 2, so that a change of
-  `world::build` forces its engine bump.
+  `world::build` forces its engine bump. A tier-1 test that would build
+  one is marked `#[ignore = "heavy: …"]` (#1192).
 - Expected values come from sources, not from the code. A test that pins
   the code's current output is allowed only in tier 2, as a regression
   net.
@@ -137,6 +143,8 @@ the budgets.
 - A pull request that changes what the engines produce pastes the output
   of `mise run test:heavy` (oracle report, censuses) in its description;
   the oracle is `the_legacy_oracle` (`crates/regression/tests/legacy_oracle.rs`).
+  It asserts nothing on the distributions, a report the user reads;
+  besides a crash, it fails only when no case reached both sides.
 - Tier 3 has no time budget but a generation-time gate: the oracle times
   each case's system draw and world on the process's CPU clock, one
   archetype after the other

@@ -11,7 +11,8 @@ use crate::{CatalogueError, SystemId, SystemRepository};
 pub struct StoredSystem {
     pub id: SystemId,
     pub inputs: Inputs,
-    /// The engine version that first generated it.
+    /// The engine version that first generated it. Read by nothing yet:
+    /// kept as a trace for a future migration notice (#1192).
     pub engine: EngineVersion,
 }
 

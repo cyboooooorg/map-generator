@@ -26,7 +26,8 @@ second system; an inputs-to-id index can come with the first migration
 (#941).
 
 `StoredSystem` holds the id, the inputs and the engine version that first
-generated them; a repository refuses an unknown inputs schema
+generated them (read by nothing yet, kept as a trace for a future
+migration notice); a repository refuses an unknown inputs schema
 (`CatalogueError::UnknownSchema`) on `get`.
 
 ## Error codes
