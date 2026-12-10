@@ -1,9 +1,9 @@
 //! The map's orographic weights of the precipitation: the inland decay
 //! from the sea and the relief's weight, a windward gain that grows with
 //! the rise above the local base (the lowest height within the map's
-//! `BASE_RADIUS`, in `world::climate`) and a lee factor that falls with
-//! the shadow of the relief upwind, over the saturation scale height at
-//! the crest.
+//! `BASE_RADIUS`, in the world crate's `climate/rain.rs`) and a lee
+//! factor that falls with the shadow of the relief upwind, over the
+//! saturation scale height at the crest.
 //!
 //! Study 44 of the Wiki (§ 5) and the reader's page
 //! `docs/science/precipitation.md`, "What the map does" (items 3 and
