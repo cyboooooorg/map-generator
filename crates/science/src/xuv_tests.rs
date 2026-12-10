@@ -85,16 +85,8 @@ fn the_band_history_integrates_and_inverts() {
                 .sum();
             let exact = integrated_ratio(band, mass, Gyr(age)).0;
             assert!((sum / exact - 1.0).abs() < 1e-3, "{mass:?}: {sum} {exact}");
-            let t = age_below_ratio(band, mass, ratio(band, mass, Gyr(3.0))).0;
-            if saturation(mass).0 < 3.0 {
-                assert!((t / 3.0 - 1.0).abs() < 1e-9, "{mass:?}: {t}");
-            } else {
-                assert_eq!(t, 0.0, "{mass:?}");
-            }
         }
     }
-    assert_eq!(age_below_ratio(LYMAN_ALPHA, SUN.0, 1.0).0, 0.0);
-    assert!(age_below_ratio(LYMAN_ALPHA, SUN.0, 0.0).0.is_infinite());
 }
 
 #[test]

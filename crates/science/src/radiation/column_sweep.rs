@@ -314,6 +314,7 @@ impl Sweep {
             ozone: self.ozone,
             n2o: self.n2o,
             cloud: self.cloud,
+            #[cfg(test)]
             ground: None,
         }
     }

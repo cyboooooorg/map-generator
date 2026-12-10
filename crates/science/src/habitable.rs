@@ -101,7 +101,9 @@ const OUTER_D: f64 = -5.575e-16;
 /// this effective temperature freezes whatever its CO2: the maximum
 /// greenhouse, the outer edge of the habitable zone. The temperature is
 /// clamped to the fit's range, as for [`runaway_flux`]. It is below the
-/// runaway flux at every temperature of the range.
+/// runaway flux at every temperature of the range. Public, though no
+/// engine calls it yet: the tier-3 climate test of `system` compares the
+/// model's own outer edge with this published fit.
 #[must_use]
 pub fn maximum_greenhouse_flux(effective_temperature: Kelvin) -> EarthFlux {
     let t = effective_temperature.0.clamp(FIT_MIN, FIT_MAX) - FIT_ORIGIN;

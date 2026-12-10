@@ -23,12 +23,19 @@ mod snowpack;
 mod sublimation;
 mod vegetation;
 
-pub use basin::*;
-pub use condense::*;
-pub use cover::*;
-pub use evaporation::*;
-pub use liquids::*;
-pub use material::*;
-pub use snowpack::*;
-pub use sublimation::*;
-pub use vegetation::*;
+pub use basin::{RUNOFF_SHARE, lake_share};
+pub use condense::{cold_trapped, condensables, condense, condensed_air, titan_like_air};
+pub use cover::{
+    ICE_COVERED_TEMPERATURE, ICE_FREE_TEMPERATURE, ICE_LINE_TEMPERATURE, Ice, N2_ICE_EMISSIVITY,
+    RELATIVE_HUMIDITY, cover, frost_emissivity, ground_albedo, ice_reach, ocean_fraction,
+    surface_vapour,
+};
+pub use evaporation::{Edge, potential_mm};
+pub use liquids::{
+    LAVA_TEMPERATURE, Liquid, PHASE_BAND, frost, liquid, methane_freezes, methane_sea_vapour,
+    substellar_temperature,
+};
+pub use material::{Material, SEA_CODE, YOUNG_LAVA};
+pub use snowpack::{SnowStep, snow_year};
+pub use sublimation::Sublimation;
+pub use vegetation::{summer_warmth, vegetation_cover};

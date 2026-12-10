@@ -184,7 +184,8 @@ pub fn rates(
 
 /// The largest crater [`rates`] gives a planet of surface gravity
 /// `gravity` against the Moon's: the π-scaled crater at the fastest
-/// impact, [`FASTEST_IMPACT`].
+/// impact, [`FASTEST_IMPACT`]. Public as the law's bound: the tier-2
+/// test of the published impacts checks every surface under it.
 pub fn crater_ceiling(gravity: MetrePerSecondSquared) -> MoonCrater {
     pi_scaled(gravity, FASTEST_IMPACT)
 }

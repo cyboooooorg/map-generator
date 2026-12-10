@@ -5187,8 +5187,8 @@ solar days is zonal for any non-locked rotator, so the flag is
 A reducing body keeps the air solved with its CO₂ held back only if
 its climate leaves methane and a total pressure over methane's
 triple-point pressure (0.11696 bar, Setzmann & Wagner 1991 as `volatiles_tests.rs` cites
-it, read as `volatiles::methane_saturation_pressure` at the triple-point
-temperature: a `Definition:`, one code path); otherwise it is solved
+it, read as `volatiles::methane_triple_pressure`, methane's saturation
+at the triple-point temperature: a `Definition:`, one code path); otherwise it is solved
 again with its CO₂. No new constant.
 
 #### Earth's longwave against CERES (study 32)
