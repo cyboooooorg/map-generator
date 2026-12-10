@@ -15,9 +15,8 @@ pub(crate) fn uniform(rng: &mut ChaCha8Rng) -> f64 {
 }
 
 /// A standard normal number, by the Box-Muller transform (Box & Muller
-/// 1958, Ann. Math. Stat. 29, 610), two uniforms per number: the same
-/// arithmetic as the planet model's own copy (`planet::draws`), to be
-/// unified with it later.
+/// 1958, Ann. Math. Stat. 29, 610), two uniforms per number; the planet
+/// model (`planet::draws`) draws with this one.
 pub(crate) fn normal(rng: &mut ChaCha8Rng) -> f64 {
     let radius = (-2.0 * uniform(rng).ln()).sqrt();
     radius * (std::f64::consts::TAU * uniform(rng)).cos()
