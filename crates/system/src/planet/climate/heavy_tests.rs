@@ -33,7 +33,7 @@ use super::wet_tests::with_partial;
 use super::wet_tests::{COLLAPSE_ORBIT, EARTH_SURFACE, TEST_ALBEDO, modern_air};
 use super::{
     ALBEDO_DAMPING, ALBEDO_TOLERANCE_K, COLLAPSE_TOLERANCE, ClimateInputs, Numerics, SCAN_RATIO,
-    THAW_STEPS,
+    THAW_STEPS, TOLERANCE,
 };
 use crate::planet::bare::{Ground, bare_air, bare_with, formed, surface_pass};
 use crate::planet::chain::{Spun, chain_with, state_of};
@@ -53,7 +53,7 @@ use crate::planet::water::boiled;
 use crate::{Placement, Trial};
 use science::balance::{
     EARTH_DRY_AIR, EARTH_MOIST_PLATEAU, EARTH_PLATEAU_OZONE, PLATEAU_SURFACES,
-    SIMPSON_NAKAJIMA_W_M2, Solver, TOLERANCE, absorbed, moist_plateau, skin,
+    SIMPSON_NAKAJIMA_W_M2, Solver, absorbed, moist_plateau, skin,
 };
 use science::constants::{PASCALS_PER_BAR, STANDARD_GRAVITY, STEFAN_BOLTZMANN};
 use science::energy_balance::annual::Edge;

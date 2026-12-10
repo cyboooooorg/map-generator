@@ -7,12 +7,22 @@
 use super::body::ClimateBody;
 use super::wet::{collapsed_climate, wet_climate};
 use science::balance::{
-    LEAST_EMISSIVITY, Point, THERMOSTAT_K, absorbed, regula_falsi, skin, surface_temperature,
+    LEAST_EMISSIVITY, Point, absorbed, regula_falsi, skin, surface_temperature,
 };
 use science::radiation::column::{Profile, outgoing_longwave};
 use science::radiation::gases::Weights;
 use science::surface::surface_vapour;
 use science::units::{Bar, Fraction, Kelvin, WattPerSquareMetre};
+
+/// Calibration: the temperature at which the carbonate thermostat holds a
+/// planet with plates and liquid water, 288 K: weathering draws CO₂ down
+/// faster when warm and volcanoes give it back (Walker, Hays & Kasting
+/// 1981, doi:10.1029/JC086iC10p09776). Fitted on Earth's "Average
+/// temperature: 288 K" (NASA Earth Fact Sheet,
+/// nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html, read for study
+/// 25). Searched and not found: a law for the temperature at which
+/// weathering regulates another planet (study 25, "The runaway branch").
+pub(crate) const THERMOSTAT_K: Kelvin = Kelvin(288.0);
 
 /// Definition: the least CO₂ the thermostat searches from, a share of the
 /// most, 2⁻⁶⁰ (legacy `thermostat`, l.2318): the resolution of the

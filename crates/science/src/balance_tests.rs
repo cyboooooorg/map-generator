@@ -11,6 +11,17 @@ use crate::radiation::test_points::{
     EARTH_SURFACE_K, NO_OZONE, TITAN_EFFECTIVE_K, TITAN_GRAVITY, TITAN_SURFACE_AIR, TITAN_SURFACE_K,
 };
 
+/// Definition: the settings the tests solve with, 0.01 K and 60 steps,
+/// the values `system` solves its climates with (study 25, "Solver
+/// constants"): `science` takes the solver as a parameter.
+const SOLVER: Solver = Solver {
+    tolerance: Kelvin(0.01),
+    iterations: ITERATIONS,
+};
+
+/// Definition: the most steps of the tests' root searches, 60.
+const ITERATIONS: usize = 60;
+
 /// Definition: the thin air of the greenhouse test, bar: 1 of N₂ and
 /// 1e-3 of CO₂ (legacy l.3341).
 const THIN_AIR: [f64; 2] = [1.0, 1e-3];

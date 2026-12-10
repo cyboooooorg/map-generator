@@ -11,9 +11,9 @@ use super::settle::{
 };
 use super::{
     ALBEDO_BRACKET, ALBEDO_ITERATIONS, ALBEDO_TOLERANCE_K, CONDENSE_ITERATIONS, CONDENSE_TOLERANCE,
-    ClimateInputs, Light, Numerics,
+    ClimateInputs, Light, Numerics, TOLERANCE,
 };
-use science::balance::{Point, Root, TOLERANCE, regula_falsi};
+use science::balance::{Point, Root, regula_falsi};
 use science::constants::STEFAN_BOLTZMANN;
 use science::energy_balance::annual::Edge;
 use science::radiation::gases::{PartialPressures, Weights};

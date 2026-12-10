@@ -68,7 +68,7 @@ mod settle_tests;
 mod wet_tests;
 
 use super::bare::Bare;
-use science::balance::{SOLVER, Solver};
+use science::balance::Solver;
 use science::radiation::gases::Weights;
 use science::radiation::ozone::ozone_column;
 use science::relief::volcanoes::heat_flux;
@@ -195,6 +195,25 @@ pub(crate) const ALBEDO_DAMPING: f64 = 0.5;
 /// `T Δε / (4 ε)`, is as small.
 pub(crate) const ALBEDO_BRACKET: f64 = 1e-6;
 
+/// Calibration: the absolute tolerance of the surface temperatures solved
+/// for, 0.01 K (legacy `TOLERANCE_K`). Study 25 ("Solver constants"): the
+/// reference climates solved at a tenth of it move by under 0.01 K, a
+/// convergence test in tier 1 (`system::planet::climate`,
+/// `the_fixed_points_are_converged`). No source sets a numerical
+/// tolerance.
+pub(crate) const TOLERANCE: Kelvin = Kelvin(0.01);
+
+/// Definition: the most steps of one root search, 60 (legacy
+/// `ITERATIONS`), a cap the solves stop under by [`TOLERANCE`] (study 25,
+/// "Solver constants"; `iterations_is_converged`).
+pub(crate) const ITERATIONS: usize = 60;
+
+/// The settings of the balance solves: [`TOLERANCE`] and [`ITERATIONS`].
+pub(crate) const SOLVER: Solver = Solver {
+    tolerance: TOLERANCE,
+    iterations: ITERATIONS,
+};
+
 /// Definition: the most steps of the condensation's fixed point, 100
 /// (legacy `CONDENSE_ITERATIONS`), a cap Titan and Triton settle under
 /// (study 25, "Solver constants").
@@ -202,7 +221,7 @@ pub(crate) const CONDENSE_ITERATIONS: usize = 100;
 
 /// Calibration: the width, K, under which the condensation's temperature
 /// is solved (the root search of `settle::under_light`), 0.01 K, the
-/// balance solver's own tolerance (`science::balance::TOLERANCE`): each
+/// balance solver's own tolerance ([`TOLERANCE`]): each
 /// point of that search solves the climate of its air, whose temperature
 /// is good only to that tolerance, so a narrower bracket only splits
 /// temperatures the inner solves do not tell apart. Held by the tier-1
@@ -213,7 +232,7 @@ pub(crate) const CONDENSE_ITERATIONS: usize = 100;
 /// `BRACKET_TOLERANCE_K`, a hundredth of it, made Titan's search land 6
 /// or 7 times on the same 0.01 K, each on an air a few bits apart that
 /// missed the column cache (#793).
-pub(crate) const CONDENSE_TOLERANCE: Kelvin = science::balance::TOLERANCE;
+pub(crate) const CONDENSE_TOLERANCE: Kelvin = TOLERANCE;
 
 /// Calibration: the width in `ln CO₂` under which the thermostat's root
 /// search stops, 1e-3, a tenth of a percent of the CO₂ (legacy
@@ -496,7 +515,7 @@ pub(crate) struct Numerics {
 }
 
 impl Numerics {
-    /// The solver's constants: `science::balance::SOLVER` and those of
+    /// The solver's constants: [`SOLVER`] and those of
     /// this module, the probe on and the maximum greenhouse searched
     /// once.
     pub(crate) const DEFAULT: Numerics = Numerics {

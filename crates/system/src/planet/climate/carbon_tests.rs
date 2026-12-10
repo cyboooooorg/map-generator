@@ -1,10 +1,9 @@
 //! Tier 1: the carbonate thermostat and the maximum greenhouse.
 
 use super::body::ClimateBody;
-use super::carbon::{maximum_greenhouse, thermostat};
+use super::carbon::{THERMOSTAT_K, maximum_greenhouse, thermostat};
 use super::fixture::{earth, titan};
-use super::{ClimateInputs, GREENHOUSE_DECADES, Numerics, THERMOSTAT_TOLERANCE};
-use science::balance::{THERMOSTAT_K, TOLERANCE};
+use super::{ClimateInputs, GREENHOUSE_DECADES, Numerics, THERMOSTAT_TOLERANCE, TOLERANCE};
 use science::radiation::gases::Weights;
 use science::units::{Bar, Fraction, Kelvin, WattPerSquareMetre};
 
@@ -17,8 +16,7 @@ const TEST_ALBEDO: f64 = 0.3;
 const EARTH_SURFACE: Kelvin = Kelvin(288.0);
 
 /// Definition: the window around Earth's 288 K the thermostat holds it
-/// in, 0.05 K, five times the solver's tolerance (`science::balance::
-/// TOLERANCE`).
+/// in, 0.05 K, five times the solver's tolerance ([`TOLERANCE`]).
 const HELD: Kelvin = Kelvin(0.05);
 
 /// Definition: the finer thermostat tolerance, a tenth of
