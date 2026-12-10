@@ -2,12 +2,10 @@
 //! the surface layers stored (study 61; `science::biome`).
 
 use science::biome::{Biome, land};
-use science::koppen::Class;
-use science::surface::Material;
 use timeline::{Code, LiquidKind};
 
-use super::fields::{LIQUID, LIQUIDS, MATERIAL, SEA_CODE, VEGETATION};
-use crate::climate::{KOPPEN, SEA_ICE};
+use super::fields::{LIQUID, LIQUIDS, MATERIAL, SEA_CODE, VEGETATION, material_from_code};
+use crate::climate::{KOPPEN, SEA_ICE, class_from_code};
 use crate::fields::{Field, FieldId, Storage, Values, World};
 
 /// The named biome: `science::biome::Biome`'s [`biome_code`], 0 to 20.
@@ -103,8 +101,8 @@ pub fn biomes(world: &World) -> Option<(FieldId, Field)> {
                 return Biome::None;
             }
             land(
-                Material::ALL[usize::from(code) - 1],
-                class.and_then(|c| Class::from_code(c.get_f32(k) as u8)),
+                material_from_code(code).expect("a stored material code"),
+                class.and_then(|c| class_from_code(c.get_f32(k) as u8)),
                 cover.map(|c| f64::from(c.get_f32(k))),
             )
         })

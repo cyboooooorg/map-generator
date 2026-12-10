@@ -594,12 +594,14 @@ fn the_surface_census() {
                     snow += a;
                 }
                 match material[k] {
-                    m if m == Material::Ice.code() => ice += a,
-                    m if m == Material::Salt.code() => salt += a,
-                    m if m == Material::Regolith.code() => regolith += a,
+                    m if m == surface::material_code(Material::Ice) => ice += a,
+                    m if m == surface::material_code(Material::Salt) => salt += a,
+                    m if m == surface::material_code(Material::Regolith) => regolith += a,
                     _ => {}
                 }
-                if material[k] != Material::Ice.code() && material[k] != Material::Salt.code() {
+                if material[k] != surface::material_code(Material::Ice)
+                    && material[k] != surface::material_code(Material::Salt)
+                {
                     let bin = if summer_warmth(&celsius, window) > 35.0 {
                         &mut warm
                     } else {
@@ -798,7 +800,7 @@ fn the_mars_like_material_census() {
             println!("{name}: no land, skipped");
             continue;
         }
-        let pct = |m: Material| share[usize::from(m.code())] / land * 100.0;
+        let pct = |m: Material| share[usize::from(surface::material_code(m))] / land * 100.0;
         println!(
             "{name}: share of land: ice {:.1} %, soil {:.1} %, regolith {:.1} %, rock {:.1} %, salt {:.1} %",
             pct(Material::Ice),

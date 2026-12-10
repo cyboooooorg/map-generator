@@ -11,6 +11,7 @@ use world::climate::{
 use world::relief::{HEIGHT, SEA};
 use world::surface::{
     BIOME, BIOMES, LIQUID, LIQUIDS, MATERIAL, SNOW_SEASON, VEGETATION, biome_code, liquid_code,
+    material_code,
 };
 use world::{FieldId, Raster, World};
 
@@ -273,7 +274,7 @@ impl Ramp {
                 (Material::Soil, [139, 107, 74]),
                 (Material::Salt, [240, 120, 180]),
             ]
-            .map(|(m, c)| (f32::from(m.code()), c)),
+            .map(|(m, c)| (f32::from(material_code(m)), c)),
         );
         Ramp::new(stops)
     }

@@ -277,12 +277,8 @@ fn warm_days_counts_the_longer_window() {
 }
 
 #[test]
-fn codes_round_trip() {
+fn symbols_follow_the_legend() {
     for (i, c) in Class::ALL.into_iter().enumerate() {
-        assert_eq!(c.code() as usize, i + 1);
-        assert_eq!(Class::from_code(c.code()), Some(c));
         assert_eq!(c.symbol(), SYMBOLS[i]);
     }
-    assert_eq!(Class::from_code(0), None);
-    assert_eq!(Class::from_code(31), None);
 }

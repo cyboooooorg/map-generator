@@ -17,7 +17,7 @@ pub use basins::{Basin, basins, lakes, salt};
 pub use biomes::{BIOME, BIOMES, biome_code, biome_from_code, biomes};
 pub use fields::{
     LIQUID, LIQUIDS, Layers, MATERIAL, SEA_CODE, SNOW_SEASON, VEGETATION, layers, liquid,
-    liquid_code,
+    liquid_code, material_code, material_from_code,
 };
 pub use forcing::{Forcing, notes};
 pub use rock::rock;

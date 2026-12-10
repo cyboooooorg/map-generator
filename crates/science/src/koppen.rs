@@ -95,20 +95,11 @@ const HOT_SUMMER: f64 = 22.0;
 /// Tcold < −38 °C.
 const VERY_COLD_WINTER: f64 = -38.0;
 
-/// A Köppen-Geiger class, coded 1 to 30 in the order of Beck et al.
-/// (2023)'s legend.
-/// Definition: the symbols of [`Class`], in the order of its codes 1 to
-/// 30 (Beck et al. 2023, `legend.txt`).
-const SYMBOLS: [&str; 30] = [
-    "Af", "Am", "Aw", "BWh", "BWk", "BSh", "BSk", "Csa", "Csb", "Csc", "Cwa", "Cwb", "Cwc", "Cfa",
-    "Cfb", "Cfc", "Dsa", "Dsb", "Dsc", "Dsd", "Dwa", "Dwb", "Dwc", "Dwd", "Dfa", "Dfb", "Dfc",
-    "Dfd", "ET", "EF",
-];
-
+/// A Köppen-Geiger class of Beck et al. (2023)'s legend, in its order. The
+/// map's `u8` code of each (1 to 30) is `world::climate::class_code`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[repr(u8)]
 pub enum Class {
-    Af = 1,
+    Af,
     Am,
     Aw,
     BWh,
@@ -141,7 +132,7 @@ pub enum Class {
 }
 
 impl Class {
-    /// Every class, in the order of their codes.
+    /// Every class, in the order of Beck et al.'s legend.
     pub const ALL: [Class; 30] = {
         use Class::*;
         [
@@ -150,19 +141,40 @@ impl Class {
         ]
     };
 
-    /// The class's code, 1 to 30.
-    pub fn code(self) -> u8 {
-        self as u8
-    }
-
     /// The class's symbol, such as `"Af"`.
     pub fn symbol(self) -> &'static str {
-        SYMBOLS[usize::from(self.code()) - 1]
-    }
-
-    /// The class of a code, `None` outside 1 to 30.
-    pub fn from_code(code: u8) -> Option<Class> {
-        Class::ALL.get(usize::from(code).checked_sub(1)?).copied()
+        match self {
+            Class::Af => "Af",
+            Class::Am => "Am",
+            Class::Aw => "Aw",
+            Class::BWh => "BWh",
+            Class::BWk => "BWk",
+            Class::BSh => "BSh",
+            Class::BSk => "BSk",
+            Class::Csa => "Csa",
+            Class::Csb => "Csb",
+            Class::Csc => "Csc",
+            Class::Cwa => "Cwa",
+            Class::Cwb => "Cwb",
+            Class::Cwc => "Cwc",
+            Class::Cfa => "Cfa",
+            Class::Cfb => "Cfb",
+            Class::Cfc => "Cfc",
+            Class::Dsa => "Dsa",
+            Class::Dsb => "Dsb",
+            Class::Dsc => "Dsc",
+            Class::Dsd => "Dsd",
+            Class::Dwa => "Dwa",
+            Class::Dwb => "Dwb",
+            Class::Dwc => "Dwc",
+            Class::Dwd => "Dwd",
+            Class::Dfa => "Dfa",
+            Class::Dfb => "Dfb",
+            Class::Dfc => "Dfc",
+            Class::Dfd => "Dfd",
+            Class::ET => "ET",
+            Class::EF => "EF",
+        }
     }
 }
 

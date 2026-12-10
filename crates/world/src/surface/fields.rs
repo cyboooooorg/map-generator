@@ -25,8 +25,30 @@ pub const MATERIAL: &str = "surface.material";
 pub const VEGETATION: &str = "surface.vegetation";
 
 /// Definition: the code of the sea in a material layer, 0; the materials
-/// (`science::surface::Material::code`) start at 1.
+/// start at 1 ([`material_code`]).
 pub const SEA_CODE: u8 = 0;
+
+/// Definition: the code of a material in the layer, 1 to 6 in the order
+/// of `Material::ALL`; never [`SEA_CODE`].
+#[must_use]
+pub fn material_code(material: Material) -> u8 {
+    match material {
+        Material::Ice => 1,
+        Material::Regolith => 2,
+        Material::Rock => 3,
+        Material::Soil => 4,
+        Material::Salt => 5,
+        Material::Sand => 6,
+    }
+}
+
+/// The material of a code, `None` for [`SEA_CODE`] and outside 1 to 6.
+#[must_use]
+pub fn material_from_code(code: u8) -> Option<Material> {
+    Material::ALL
+        .get(usize::from(code).checked_sub(1)?)
+        .copied()
+}
 
 /// Definition: the liquids in the order of their codes (water,
 /// hydrocarbons, nitrogen, lava).
@@ -286,10 +308,10 @@ pub fn layers(
     let material: Vec<u8> = (0..n)
         .map(|k| match () {
             () if sea[k] != 0 => SEA_CODE,
-            () if ice[k] => Material::Ice.code(),
-            () if salty[k] => Material::Salt.code(),
-            () if bare[k] => Material::Rock.code(),
-            () => ground(k).code(),
+            () if ice[k] => material_code(Material::Ice),
+            () if salty[k] => material_code(Material::Salt),
+            () if bare[k] => material_code(Material::Rock),
+            () => material_code(ground(k)),
         })
         .collect();
 
@@ -308,7 +330,7 @@ pub fn layers(
     if rain.is_some() && forcing.plants {
         let cover = (0..n)
             .map(|k| match &years[k] {
-                Some(y) if material[k] != Material::Ice.code() && !salty[k] => {
+                Some(y) if material[k] != material_code(Material::Ice) && !salty[k] => {
                     let ai = if y.pet > 0.0 {
                         y.precipitation / y.pet
                     } else {

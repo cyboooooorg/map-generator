@@ -134,10 +134,14 @@ pub fn field_labels(field: &FieldId) -> Vec<(f32, &'static str)> {
     match field.0.as_str() {
         climate::KOPPEN => Class::ALL
             .iter()
-            .map(|c| (f32::from(c.code()), c.symbol()))
+            .map(|c| (f32::from(climate::class_code(*c)), c.symbol()))
             .collect(),
         MATERIAL => std::iter::once((0.0, "sea"))
-            .chain(Ground::ALL.iter().map(|m| (f32::from(m.code()), m.name())))
+            .chain(
+                Ground::ALL
+                    .iter()
+                    .map(|m| (f32::from(surface::material_code(*m)), m.name())),
+            )
             .collect(),
         LIQUID => std::iter::once((0.0, "land"))
             .chain(

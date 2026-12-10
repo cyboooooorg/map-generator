@@ -30,8 +30,8 @@ pub use fields::{
     COLDEST, KOPPEN, MEAN, PRECIPITATION_DRIEST, PRECIPITATION_MEAN, PRECIPITATION_RANGE,
     PRECIPITATION_SUMMER_DRIEST, PRECIPITATION_SUMMER_MEAN, PRECIPITATION_SUMMER_WETTEST,
     PRECIPITATION_WETTEST, PRECIPITATION_WINTER_DRIEST, PRECIPITATION_WINTER_WETTEST, SEA_ICE,
-    SUMMER, TEMPERATURE_RANGE, WARM_SEASON, WARMEST, fields, half_fields, koppen,
-    precipitation_fields,
+    SUMMER, TEMPERATURE_RANGE, WARM_SEASON, WARMEST, class_code, class_from_code, fields,
+    half_fields, koppen, precipitation_fields,
 };
 pub use rain::{Rain, precipitation};
 pub use seasons::{Halves, Seasons, Wetness, halves, seasons, wetness};

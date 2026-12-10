@@ -369,7 +369,7 @@ fn every_cell_has_the_biome_of_its_layers() {
             }
             let klass = class
                 .as_ref()
-                .and_then(|c| Class::from_code(c.values.get_f32(k) as u8));
+                .and_then(|c| world::climate::class_from_code(c.values.get_f32(k) as u8));
             let cover = at(VEGETATION, k).map_or(0.0, f64::from);
             let expected = match klass {
                 Some(Class::BWh | Class::BWk) => Biome::Desert,
@@ -420,7 +420,10 @@ fn the_ice_shares_are_pinned() {
             .filter(|&(_, &s)| s == 0)
             .map(|(&m, _)| m)
             .collect();
-        let ice = land.iter().filter(|&&m| m == Material::Ice.code()).count();
+        let ice = land
+            .iter()
+            .filter(|&&m| m == surface::material_code(Material::Ice))
+            .count();
         shares.push((name(r, placement), ice, land.len()));
     }
     let pinned: Vec<(String, usize, usize)> = PINNED_ICE

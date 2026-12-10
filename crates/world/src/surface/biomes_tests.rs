@@ -1,9 +1,11 @@
 // Expected values are the rules of study 61, § 5 (docs/science/biomes.md); the inputs are hand-built.
 
 use super::*;
-use crate::climate::{KOPPEN, SEA_ICE};
+use crate::climate::{KOPPEN, SEA_ICE, class_code};
 use crate::grid::Grid;
+use crate::surface::material_code;
 use science::koppen::Class;
+use science::surface::Material;
 use timeline::{Code, Designation, EngineVersion, SystemNumber, WorldEngine};
 
 const CELLS: usize = 24;
@@ -67,7 +69,7 @@ fn seas_are_named_by_their_liquid() {
         (4, Biome::LavaSea, Biome::LavaSea),
     ];
     for (liquid, open, iced) in expected {
-        let c = codes(&world(&layers(liquid, Material::Regolith.code())));
+        let c = codes(&world(&layers(liquid, material_code(Material::Regolith))));
         assert_eq!(
             (c[0], c[1]),
             (biome_code(open), biome_code(iced)),
@@ -88,11 +90,11 @@ fn land_without_material_is_none() {
 
 #[test]
 fn land_reads_class_and_cover() {
-    let mut f = layers(1, Material::Soil.code());
-    let mut class = vec![Class::Dfc.code(); CELLS];
+    let mut f = layers(1, material_code(Material::Soil));
+    let mut class = vec![class_code(Class::Dfc); CELLS];
     class[0] = 0;
     class[1] = 0;
-    class[3] = Class::BWh.code();
+    class[3] = class_code(Class::BWh);
     let mut cover = vec![0.5_f32; CELLS];
     cover[4] = 0.05;
     f.push((KOPPEN, Values::U8(class)));
@@ -105,9 +107,9 @@ fn land_reads_class_and_cover() {
 
 #[test]
 fn lifeless_soil_is_bare_or_desert() {
-    let mut f = layers(1, Material::Soil.code());
-    let mut class = vec![Class::Cfb.code(); CELLS];
-    class[3] = Class::BWk.code();
+    let mut f = layers(1, material_code(Material::Soil));
+    let mut class = vec![class_code(Class::Cfb); CELLS];
+    class[3] = class_code(Class::BWk);
     f.push((KOPPEN, Values::U8(class)));
     let c = codes(&world(&f));
     assert_eq!(c[2], biome_code(Biome::BareGround));

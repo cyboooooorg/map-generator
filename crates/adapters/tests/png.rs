@@ -380,7 +380,9 @@ fn rgb_distance(a: [u8; 3], b: [u8; 3]) -> f32 {
 #[test]
 fn salt_reads_apart_from_ice_and_the_rest() {
     const APART: f32 = 80.0;
-    let salt_code = f32::from(science::surface::Material::Salt.code());
+    let salt_code = f32::from(world::surface::material_code(
+        science::surface::Material::Salt,
+    ));
     let flat_code = f32::from(world::surface::biome_code(science::biome::Biome::SaltFlat));
     let salt = Ramp::material().colour(salt_code);
     let material = Ramp::material().stops().to_vec();
