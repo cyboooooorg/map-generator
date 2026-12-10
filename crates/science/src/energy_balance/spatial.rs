@@ -11,7 +11,7 @@
 //! `docs/science/gas-heat-capacity.md`'s.
 
 use crate::radiation::gases::PartialPressures;
-use crate::units::{Bar, Kelvin, Metre, MetrePerSecondSquared};
+use crate::units::{Bar, Kelvin, MetrePerSecondSquared};
 
 /// Calibration: the surface pressure, bar, at and below which γ is 0:
 /// today's Mars (0.006 bar) shows "no significant effect" of the height
@@ -33,13 +33,6 @@ pub const LAPSE_THIN: (Bar, f64) = (Bar(0.5), 0.30);
 /// `docs/science/surface-temperature.md`, "What the map does"), as
 /// `(bar, γ)`.
 pub const LAPSE_THICK: (Bar, f64) = (Bar(2.0), 0.50);
-
-/// Calibration: the coastal distance `L` of [`coast_weight`], 680 km
-/// (560–850), fitted by least squares on the annual gains of twenty low
-/// stations from 48 to 57 °N, Valentia to Irkutsk (NOAA NCEI, WMO normals
-/// 1991–2020), against their great-circle distance to the nearest sea
-/// (`docs/science/surface-temperature.md`, "Calibrations"; study 43, § 2).
-pub const COAST_LENGTH: Metre = Metre(680e3);
 
 /// The share γ of the dry adiabat the surface temperature falls by with
 /// height, at the surface pressure `pressure`: 0 at or below
@@ -89,14 +82,6 @@ pub fn surface_lapse_rate(
         return 0.0;
     }
     share * dry_adiabat(gravity, air, mean)
-}
-
-/// The weight `w(d) = 1 − e^(−d/L)` of a land cell's seasonal swing at
-/// the distance `distance` from the nearest sea, with `L` the
-/// [`COAST_LENGTH`]: 0 on the coast, 0.63 at `L`, 1 at an infinite
-/// distance.
-pub fn coast_weight(distance: Metre) -> f64 {
-    1.0 - (-distance.0 / COAST_LENGTH.0).exp()
 }
 
 #[cfg(test)]

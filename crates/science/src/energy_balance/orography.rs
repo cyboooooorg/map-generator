@@ -1,8 +1,9 @@
 //! The map's orographic weights of the precipitation: the inland decay
 //! from the sea and the relief's weight, a windward gain that grows with
-//! the rise above the local base (the lowest height within
-//! [`BASE_RADIUS`]) and a lee factor that falls with the shadow of the
-//! relief upwind, over the saturation scale height at the crest.
+//! the rise above the local base (the lowest height within the map's
+//! `BASE_RADIUS`, in `world::climate`) and a lee factor that falls with
+//! the shadow of the relief upwind, over the saturation scale height at
+//! the crest.
 //!
 //! Study 44 of the Wiki (§ 5) and the reader's page
 //! `docs/science/precipitation.md`, "What the map does" (items 3 and
@@ -21,21 +22,6 @@ use crate::units::{Bar, Kelvin, Metre, MetrePerSecondSquared};
 /// `docs/science/precipitation.md`, "How rain fades inland" and
 /// "Calibrations").
 pub const DECAY_LENGTH: Metre = Metre(600e3);
-
-/// Calibration: the radius of the upwind search for the relief's shadow
-/// and crest, the [`DECAY_LENGTH`] reused, as study 44 does, a use no source
-/// makes (one number, two calibrations; `docs/science/precipitation.md`,
-/// "Calibrations"). The search also stops at the first sea upwind, which
-/// resets the shadow (Hergarten & Robl 2022, p. 2074), so the window
-/// bounds a run over land only.
-pub const UPWIND_WINDOW: Metre = DECAY_LENGTH;
-
-/// Calibration: the radius of the local base the windward rise is
-/// measured from, 40 km: Daly et al. 2002's effective terrain takes the
-/// lowest height "within about 40 km", a radius PRISM calls "subjectively
-/// chosen" and possibly "not transferable" (`docs/science/precipitation.md`,
-/// "Calibrations").
-pub const BASE_RADIUS: Metre = Metre(40e3);
 
 /// Calibration: the windward gain of the precipitation per metre of rise,
 /// relative to the rain at the base, 0.056 % per metre (Sauter 2020, on
@@ -91,10 +77,10 @@ pub fn inland_decay(distance: Metre) -> f64 {
 }
 
 /// The relief's weight of a cell, `(1 + g h_w) exp(−h_r / reach)`: `rise`
-/// (`h_w`) its height above the lowest cell within the [`BASE_RADIUS`]
+/// (`h_w`) its height above the lowest cell within the `BASE_RADIUS`
 /// of it (the local base, not upwind), `shadow` (`h_r`) the
 /// height above it of the highest land upwind since the sea (within the
-/// [`UPWIND_WINDOW`]), `g` the [`WINDWARD_GRADIENT`] and `reach` the
+/// `UPWIND_WINDOW`), `g` the [`WINDWARD_GRADIENT`] and `reach` the
 /// lee's reach, `k H_m(T_c)` ([`LEE_FACTOR`], [`saturation_scale_height`]
 /// at that crest, `h + h_r`). A reach
 /// that is not a positive finite length gives a lee factor of 1.

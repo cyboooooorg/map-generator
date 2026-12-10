@@ -270,9 +270,9 @@ relief, `H_m`). See [precipitation](../../docs/science/precipitation.md).
 (gamma(p_s): 0 at or below 0.01 bar, 0.30 at 0.5 bar, 0.50 at or above
 2 bar, linear in `ln p`; Forget et al. 2013), `dry_adiabat` (`g / c_p` of
 the planet's own air at its mean surface temperature), `surface_lapse_rate`
-(`Gamma_s = gamma g / c_p`, K/m, 0 for a body without air) and
-`coast_weight` (`w(d) = 1 - exp(-d / L)`, `L` = 680 km, calibrated; study
-43; [surface temperature](../../docs/science/surface-temperature.md)).
+(`Gamma_s = gamma g / c_p`, K/m, 0 for a body without air). The coast
+weight (`w(d) = 1 - exp(-d / L)`, `L` = 680 km; study 43; [surface
+temperature](../../docs/science/surface-temperature.md)) lives in `world`.
 `science::koppen`: `Class`, `classify`, `warm_days` ([climate
 classes](../../docs/science/climate-classes.md)); [`science::biome`](../../docs/science/biomes.md).
 

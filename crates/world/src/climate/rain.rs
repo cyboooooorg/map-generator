@@ -8,7 +8,7 @@
 
 use rayon::prelude::*;
 use science::energy_balance::orography::{
-    BASE_RADIUS, LEE_FACTOR, UPWIND_WINDOW, inland_decay, relief_weight, saturation_scale_height,
+    DECAY_LENGTH, LEE_FACTOR, inland_decay, relief_weight, saturation_scale_height,
 };
 use science::radiation::column::moist_ascent;
 use science::units::{Metre, Pascal};
@@ -17,6 +17,21 @@ use timeline::{SEASON_STEPS, ZONAL_BANDS};
 
 use super::{Forcing, band_of, band_segment, band_value, local_rise, upwind};
 use crate::grid::Grid;
+
+/// Calibration: the radius of the upwind search for the relief's shadow
+/// and crest, the [`DECAY_LENGTH`] reused, as study 44 does, a use no source
+/// makes (one number, two calibrations; `docs/science/precipitation.md`,
+/// "Calibrations"). The search also stops at the first sea upwind, which
+/// resets the shadow (Hergarten & Robl 2022, p. 2074), so the window
+/// bounds a run over land only.
+pub const UPWIND_WINDOW: Metre = DECAY_LENGTH;
+
+/// Calibration: the radius of the local base the windward rise is
+/// measured from, 40 km: Daly et al. 2002's effective terrain takes the
+/// lowest height "within about 40 km", a radius PRISM calls "subjectively
+/// chosen" and possibly "not transferable" (`docs/science/precipitation.md`,
+/// "Calibrations").
+pub const BASE_RADIUS: Metre = Metre(40e3);
 
 /// Definition: the height between two rows of the reach table, 100 m
 /// (the table's numerical resolution; the reach is linear between rows).
