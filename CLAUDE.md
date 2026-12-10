@@ -51,7 +51,8 @@ Rules (the anti-goals of the design):
 - One code path per value: the computation that derives a value produces
   its cause node; nothing recomputes a value to explain it.
 - The domain emits codes, parameters and cause trees, never human text;
-  translation lives in `adapters`.
+  translation lives in `adapters` (`tools/guardrails` checks the
+  domain's string literals).
 - Only the inputs are stored truth; timelines and worlds are caches,
   invalidated by the engine version, never migrated. Exports (`--out`)
   are outputs handed to the user, neither stored nor migrated. A change of
