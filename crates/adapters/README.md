@@ -29,8 +29,9 @@ Writes are staged in `<file>.<pid>-<n>.tmp`, synced, then renamed; there
 is no lock, so two writers of one file race and the last rename wins.
 `evict` also deletes leftover `*.tmp` files under `cache/`, once they are
 ten minutes old: a younger one may be another process's write in
-progress. A cache hit
-never fails because `uses.json` could not be updated. `WorldCache::put`
+progress. A cache file or directory another run removes during the
+sweep is skipped. A cache hit never fails because `uses.json` could not
+be updated. `WorldCache::put`
 refuses a world that does not match its key (`StoreError::KeyMismatch`).
 A cache file that cannot be read or parsed is a miss. `cache/uses.json`
 holds a logical use counter (no wall clock); `FsStore::evict(current)`
@@ -38,10 +39,10 @@ holds a logical use counter (no wall clock); `FsStore::evict(current)`
 (system, and world for worlds), then the least recently used ones until
 the cache fits `budget` bytes. World and timeline files are both listed.
 It also deletes the world files whose name is not of the form above
-(older layout, with their `uses.json` keys and the directories this
-leaves empty) and the cache entries of any system whose `inputs.json`
-no longer exists, so removing a system frees its caches at the next
-eviction.
+(older layout; staging files keep the ten-minute rule), with their
+`uses.json` keys and the directories this leaves empty, and the cache
+entries of any system whose `inputs.json` no longer exists, so removing
+a system frees its caches at the next eviction.
 
 A `.world` file is the binary layout of `encode(world, notes)` and
 `decode(bytes) -> (World, notes)` (see `src/world_codec.rs`): magic

@@ -12,8 +12,9 @@
 //! renamed, so a reader never sees half a file and two writers never
 //! share a staging file. (There is no lock: two writers of the same
 //! file race to the rename, and the last one wins.) Eviction removes a
-//! staging file only once it is ten minutes old, so it never takes the
-//! file of another process's write in progress. A cache file that cannot be read or parsed is a
+//! staging file only once it is ten minutes old, so it takes another
+//! process's write in progress only if that write stalls longer, and a
+//! file or directory another run removed meanwhile is skipped. A cache file that cannot be read or parsed is a
 //! miss, never an error: the cache is regenerated from the inputs.
 
 pub(crate) mod paths;
@@ -158,9 +159,19 @@ fn subdirs(dir: &Path) -> io::Result<Vec<(String, PathBuf)>> {
     Ok(found)
 }
 
+/// The entries of `dir`, none when another process removed it meanwhile.
+fn read_dir_or_empty(dir: &Path) -> io::Result<Vec<fs::DirEntry>> {
+    match fs::read_dir(dir) {
+        Ok(entries) => entries.collect(),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(Vec::new()),
+        Err(error) => Err(error),
+    }
+}
+
 /// Deletes the files under `<dir>/<engine>/<id>/worlds/<slug>/` whose
 /// name is not a world file of the current form: a cache entry of an
-/// older layout, never a valid one. Their keys leave the ledger, and the
+/// older layout, never a valid one. Staging files (`*.tmp`) are left to
+/// [`remove_temporaries`]. Their keys leave the ledger, and the
 /// directories the sweep emptied go too (never one it did not touch).
 /// Returns whether the ledger changed.
 fn remove_unparseable_worlds(dir: &Path, uses: &mut Uses) -> io::Result<bool> {
@@ -170,13 +181,11 @@ fn remove_unparseable_worlds(dir: &Path, uses: &mut Uses) -> io::Result<bool> {
             let worlds = id_dir.join("worlds");
             for (slug_name, slug_dir) in subdirs(&worlds)? {
                 let mut removed = false;
-                for file in fs::read_dir(&slug_dir)? {
-                    let file = file?;
+                for file in read_dir_or_empty(&slug_dir)? {
                     let name = file.file_name();
                     let current = name
                         .to_str()
                         .is_some_and(|name| paths::parse_world_name(name).is_some());
-                    // Staging files are `remove_temporaries`' to judge.
                     if !current && !is_staging(&file.path()) && file.file_type()?.is_file() {
                         match fs::remove_file(file.path()) {
                             Ok(()) => {}
@@ -299,8 +308,7 @@ impl FsStore {
                     let Some(body) = paths::parse_body_slug(&slug) else {
                         continue;
                     };
-                    for file in fs::read_dir(&slug_dir)? {
-                        let file = file?;
+                    for file in read_dir_or_empty(&slug_dir)? {
                         let Some((keyframe, grid, world)) =
                             file.file_name().to_str().and_then(paths::parse_world_name)
                         else {
@@ -314,8 +322,14 @@ impl FsStore {
                             engine,
                             world: EngineVersion(world),
                         };
+                        // A world another run evicted meanwhile is no entry.
+                        let bytes = match file.metadata() {
+                            Ok(meta) => meta.len(),
+                            Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
+                            Err(error) => return Err(error.into()),
+                        };
                         entries.push(CacheEntry {
-                            bytes: file.metadata()?.len(),
+                            bytes,
                             last_use: uses.last(&paths::world_use_key(&key)),
                             key: CacheKey::World(key),
                         });

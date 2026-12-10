@@ -401,7 +401,7 @@ where
         &ramp,
     )?;
     // After the export, and never fatal: the world is already written,
-    // and a cache that cannot be swept only grows until the next run.
+    // and a cache that cannot be swept only grows until the cause goes.
     let (evicted, eviction_error) = match store.evict(Engines {
         system: ENGINE_VERSION,
         world: world::ENGINE_VERSION,
