@@ -1350,7 +1350,8 @@ no class changes, and the thick airs of drawn moons (up to 36 bar round
 giants of 4 to 12 Jupiter masses) stay.
 
 **Volcanic SO₂** (`volcanic_so2_supply`, `volcanic_so2_frost_bar`,
-`volcanic_so2_vapour`; issue #525). A heat-pipe body erupts the heat its
+`volcanic_so2_vapour`; issue #525). *Legacy only: the rewrite has no
+volcanic SO₂ yet (#678).* A heat-pipe body erupts the heat its
 tides give it as magma, and the magma degasses its sulphur as SO₂,
 which falls back as frost and breathes a thin air over it. Io's air is
 that: a dayside column of 1e16 to 2e17 cm⁻² of SO₂ (about 1 to 10
@@ -2092,7 +2093,8 @@ which the core model gives a weak deep dynamo, 0.047 bar, where both are
 airless. Before methane photolysis they also kept 0.15 and 0.47 bar of
 CH₄. As moons (below), they come out airless.
 
-**Moons** (`planet::derive_moon_model`). A round moon goes through the
+**Moons** (`planet::derive_moon_model`). *Legacy only: the rewrite has
+neither of the two rules below yet.* A round moon goes through the
 same chain under its star's light at its planet's orbit (the same XUV
 fluence and shoreline), with two rules of its own:
 
@@ -2225,7 +2227,7 @@ and 62.2 against 60.6 TW at 1 Gyr (+2.6 %) (from the code's isotopes).
 **Earth's potassium.** The heat of the model takes 280 ppm of potassium in
 Earth's silicate part (`POTASSIUM_ABUNDANCE`, Arevalo, McDonough & Luong 2009;
 280 ± 60 ppm at 1σ as Marty 2012, p. 15, quotes it; Arevalo et al.'s
-abstract gives 280 ± 120 µg/g at 2σ, from a K/U of 13,800 ± 2600). Other estimates: Wang,
+abstract gives 280 ± 120 µg/g, from a K/U of 13 800 ± 2600 at 2σ). Other estimates: Wang,
 Lineweaver & Ireland 2018 (*Icarus* 299, 460, doi:10.1016/j.icarus.2017.08.024,
 arXiv:1708.08718, Table 1, read) average three primitive-mantle models
 (Lyubetskaya & Korenaga 2007, McDonough & Arevalo 2008, Palme & O'Neill 2014)
@@ -2630,9 +2632,10 @@ wired into the system draw (#659); it is since engine 4.
 
 ## Climate and surface liquid
 
-*The prose of this section, down to the census, describes the
-`legacy-final` solver (`planet::climate`, `planet::column`,
-`planet::albedo`). The rewrite's solver is described in "The climate
+*The prose of this section describes the `legacy-final` solver
+(`planet::climate`, `planet::column`, `planet::albedo`), except where a
+paragraph names the rewrite (a system engine, `archetype_census`, a
+tier-3 test). The rewrite's solver is described in "The climate
 solver of the rewrite (study 25)" and "Boiling and the steam envelope of
 the rewrite (study 26)" below, which hold where the two differ.*
 
@@ -6201,7 +6204,8 @@ another paper, from memory) is said where it is used.
   the NIST Chemistry WebBook.
 - Arevalo, McDonough and Luong 2009, *Earth Planet. Sci. Lett.* 278,
   361, potassium of the silicate Earth, 280 ± 60 ppm at 1σ (as Marty
-  2012, p. 15, quotes it; 280 ± 120 µg/g at 2σ in the abstract), and
+  2012, p. 15, quotes it; 280 ± 120 µg/g in the abstract, from a K/U of
+  13 800 ± 2600 at 2σ), and
   the continents' ⁴⁰Ar.
 - Armstrong et al. 2020, *Nature* 583, 39, arXiv:2003.10314, "A remnant
   planetary core in the hot-Neptune desert", TOI-849 b.
