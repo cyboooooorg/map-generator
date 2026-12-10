@@ -5,7 +5,7 @@
 //! real one in. The world itself is built by [`world::build`]: this
 //! module only adds the store, the caches, the eviction and the export.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use clap::Args;
 use serde::Serialize;
@@ -110,10 +110,24 @@ pub fn parse_cell_km(text: &str) -> Result<f64, String> {
 }
 
 /// Definition: the widest PNG export, in pixels. A 16384 x 8192 px
-/// export holds about 0.9 GiB of raster and image in memory; a wider one
-/// would allocate until the process aborts. A stated memory limit, no
-/// source.
+/// export peaks at about 1.5 to 2 GiB: the f32 raster (512 MiB), a second
+/// one for the sea mask of the sea-ice, snow and vegetation maps (512
+/// MiB), the RGB image (384 MiB), the encoder's growing buffer and the
+/// PNG; a wider one would allocate until the process aborts. A stated
+/// memory limit, no source.
 pub const MAX_WIDTH: u32 = 16384;
+
+/// `path` made absolute, with its longest existing ancestor canonicalised
+/// (symlinks resolved) and the rest, which may not exist yet, kept as is.
+fn resolved(path: &Path) -> PathBuf {
+    let absolute = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
+    for ancestor in absolute.ancestors() {
+        if let Ok(real) = ancestor.canonicalize() {
+            return real.join(absolute.strip_prefix(ancestor).unwrap_or(Path::new("")));
+        }
+    }
+    absolute
+}
 
 /// Parses `--width`: an even number of pixels from 2 to [`MAX_WIDTH`], as
 /// the 2:1 projection needs.
@@ -336,6 +350,11 @@ where
     }
     if request.width == 0 || !request.width.is_multiple_of(2) || request.width > MAX_WIDTH {
         return Err(CliError::Width(request.width));
+    }
+    // Eviction deletes what it did not write under `<root>/cache`.
+    let cache = resolved(&store.root().join("cache"));
+    if resolved(&request.out).starts_with(&cache) {
+        return Err(CliError::OutInCache(request.out.clone()));
     }
     // The stored system's id, or the one these inputs get: a drawn run is
     // not stored but reports it, the id a rerun with its `--seed` keeps.
@@ -876,6 +895,27 @@ mod tests {
         )
         .unwrap_err();
         assert!(matches!(error, CliError::Width(_)), "{error}");
+        assert!(!dir.path().join("store").exists());
+    }
+
+    #[test]
+    fn an_out_under_the_cache_is_refused() {
+        let dir = TempDir::new().unwrap();
+        let store = FsStore::new(dir.path().join("store"), u64::MAX);
+        for out in ["store/cache", "store/cache/deeper/not/yet"] {
+            let request = WorldRequest {
+                out: dir.path().join(out),
+                ..request(dir.path(), "c")
+            };
+            let error = run(
+                &store,
+                &inputs(),
+                &request,
+                |_| -> Result<_, ContractError> { panic!("refused before the producer") },
+            )
+            .unwrap_err();
+            assert!(matches!(error, CliError::OutInCache(_)), "{error}");
+        }
         assert!(!dir.path().join("store").exists());
     }
 

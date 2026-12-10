@@ -323,6 +323,11 @@ impl FsStore {
         FsStore { root, budget }
     }
 
+    /// The store's root directory.
+    pub fn root(&self) -> &Path {
+        &self.root
+    }
+
     /// The ledger; a missing or corrupt one starts afresh (a use is only
     /// a hint for eviction).
     fn load_uses(&self) -> Uses {
