@@ -3,6 +3,7 @@
 //!
 //! The only library crate allowed to touch the outside world.
 
+mod causes;
 mod cross_section;
 mod export;
 mod png;
@@ -14,6 +15,7 @@ mod world_codec;
 #[cfg(test)]
 mod error_codes_tests;
 
+pub use causes::render_tree;
 pub use cross_section::{
     CrossSectionError, CrossSectionStyle, cross_section_svg, write_cross_section,
 };

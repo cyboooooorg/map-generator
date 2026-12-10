@@ -197,6 +197,14 @@ except after "Ice" ("Ice Ih"), and nothing when the material and state
 already say it (a core's alloy, liquid water). A variant added to the
 contract and missing there shows its contract code.
 
+## Cause trees
+
+`render_tree(&CauseGraph, root)` is the text `system --explain` prints
+for a node: one line per node (code, value, provenance), its sources
+indented below, a repeated node as `code (see above)`, numbers in
+scientific notation outside 1e-3 to 1e6. It walks the typed graph; the
+CLI only finds the node.
+
 ## System report
 
 `report(&Inputs)` draws a system and returns the `SystemReport` the CLI
