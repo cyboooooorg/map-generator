@@ -26,7 +26,9 @@ Keeps the workspace in the shape of the
   literal inside a macro (`write!`, `format!`, the `contract_enum!`
   codes). Developer messages are left out: `DEVELOPER_MACROS`
   (`assert!`, `panic!`…), `.expect(…)`, `.expect_err(…)`, attributes,
-  doc comments and `#[cfg(test)]` or `#[test]` items. A literal with a
+  doc comments, `#[cfg(test)]` or `#[test]` items, and the files of
+  test-only modules (`#[cfg(test)] mod x;`, with their submodules and a
+  `#[path]` file). A literal with a
   space that is not text (a designation, a table key) goes in `ALLOWED`
   with why; an entry no longer found fails, so the list only shrinks.
 - **Sourced constants** (`src/constants.rs`): every numeric `const` or
