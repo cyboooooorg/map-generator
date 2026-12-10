@@ -25,6 +25,7 @@ pub mod impacts;
 pub mod koppen;
 pub mod life;
 pub mod life_gases;
+pub mod numeric;
 pub mod orbit;
 pub mod outgassing;
 pub mod photochemistry;

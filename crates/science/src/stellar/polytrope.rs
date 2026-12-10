@@ -7,7 +7,7 @@
 //! (Chandrasekhar 1939, *An Introduction to the Study of Stellar Structure*,
 //! ch. IV).
 
-use super::bracket;
+use crate::numeric::bracket;
 use std::sync::OnceLock;
 
 /// Definition: polytropic index of a fully convective, non-degenerate

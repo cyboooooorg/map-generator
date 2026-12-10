@@ -14,7 +14,7 @@
 //! minus the authors' own core radius (their Eq. 1), so that a caller adds
 //! it to a core of its own.
 
-use crate::giants::{bracket, clamp};
+use crate::numeric::{bracket, clamp_to};
 use crate::units::{EarthFlux, EarthMass, EarthRadius, Fraction, Gyr};
 use std::sync::LazyLock;
 
@@ -154,8 +154,8 @@ pub fn envelope_thickness(
     let mass = mass_read(total_mass);
     let f = envelope.get().max(LOWEST_TABULATED.get());
     let axes = [
-        bracket(&grid.log_ages, clamp(age.0, &grid.ages).log10()),
-        bracket(&grid.log_fluxes, clamp(flux.0, &grid.fluxes).log10()),
+        bracket(&grid.log_ages, clamp_to(&grid.ages, age.0).log10()),
+        bracket(&grid.log_fluxes, clamp_to(&grid.fluxes, flux.0).log10()),
         bracket(&grid.log_masses, mass.0.log10()),
         bracket(&grid.log_envelopes, f.log10()),
     ];
@@ -163,10 +163,10 @@ pub fn envelope_thickness(
         return Err(refused);
     };
     let mut radius = 0.0;
-    for &(a, wa) in &ages {
-        for &(l, wl) in &fluxes {
-            for &(m, wm) in &masses {
-                for &(e, we) in &envelopes {
+    for (a, wa) in ages.terms() {
+        for (l, wl) in fluxes.terms() {
+            for (m, wm) in masses.terms() {
+                for (e, we) in envelopes.terms() {
                     radius += wa * wl * wm * we * grid.radius(a, l, m, e);
                 }
             }

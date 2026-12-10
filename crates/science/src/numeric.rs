@@ -1,0 +1,152 @@
+//! Numeric helpers shared by the laws: reading a table between its grid
+//! points and the smooth step.
+//!
+//! Two lookups stay where they are, on purpose: `escape`'s `segment` takes
+//! the segment on the left of a grid point and returns its index only, and
+//! `energy_balance::insolation`'s `locate` computes the node on a regular
+//! grid without a search. The root finders stay apart too: `balance`'s
+//! `regula_falsi` (Illinois, never fails, returns the upper end of its
+//! last bracket) and `structure`'s `brent` (fallible, returns its best
+//! point) differ in contract and stopping rule, and their callers depend
+//! on their exact iterates (#1186).
+
+/// Two neighbouring grid points around a value and the weight of the upper
+/// one, in `[0, 1]`. `lo == hi` when the value falls on a grid point.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Bracket {
+    pub lo: usize,
+    pub hi: usize,
+    pub weight: f64,
+}
+
+impl Bracket {
+    /// The grid indices with a non-zero weight and their weights, which sum
+    /// to 1.
+    pub fn terms(self) -> impl Iterator<Item = (usize, f64)> {
+        let pairs = if self.lo == self.hi {
+            [(self.lo, 1.0), (self.hi, 0.0)]
+        } else {
+            [(self.lo, 1.0 - self.weight), (self.hi, self.weight)]
+        };
+        pairs.into_iter().filter(|&(_, weight)| weight > 0.0)
+    }
+}
+
+/// The bracket of `x` in the increasing `grid`, the weight linear in `x`;
+/// `None` outside the grid (or for NaN, or an empty grid).
+pub(crate) fn bracket(grid: &[f64], x: f64) -> Option<Bracket> {
+    bracket_by(grid.len(), |i| grid[i], x, |v| v)
+}
+
+/// As [`bracket`], the weight linear in `ln x` (all values positive).
+pub(crate) fn bracket_log(grid: &[f64], x: f64) -> Option<Bracket> {
+    bracket_by(grid.len(), |i| grid[i], x, f64::ln)
+}
+
+/// The bracket of `x` among `len` (at least one) increasing keys `key(i)`,
+/// the weight linear in `scale(x)`; outside the keys, the first or the last
+/// key alone (the value is held).
+pub(crate) fn bracket_clamped(
+    len: usize,
+    key: impl Fn(usize) -> f64,
+    x: f64,
+    scale: impl Fn(f64) -> f64,
+) -> Bracket {
+    let at = |i| Bracket {
+        lo: i,
+        hi: i,
+        weight: 0.0,
+    };
+    if x <= key(0) {
+        return at(0);
+    }
+    bracket_by(len, key, x, scale).unwrap_or(at(len - 1))
+}
+
+fn bracket_by(
+    len: usize,
+    key: impl Fn(usize) -> f64,
+    x: f64,
+    scale: impl Fn(f64) -> f64,
+) -> Option<Bracket> {
+    if len == 0 || !(x >= key(0) && x <= key(len - 1)) {
+        return None;
+    }
+    // The last key at or below `x`, by bisection: key(lo) <= x < key(hi).
+    let (mut lo, mut hi) = (0, len);
+    while hi - lo > 1 {
+        let mid = lo + (hi - lo) / 2;
+        if key(mid) <= x { lo = mid } else { hi = mid }
+    }
+    if key(lo) == x || lo == len - 1 {
+        return Some(Bracket {
+            lo,
+            hi: lo,
+            weight: 0.0,
+        });
+    }
+    let hi = lo + 1;
+    let (a, b) = (scale(key(lo)), scale(key(hi)));
+    Some(Bracket {
+        lo,
+        hi,
+        weight: (scale(x) - a) / (b - a),
+    })
+}
+
+/// `x` clamped to the first and last values of the increasing `grid`.
+pub(crate) fn clamp_to(grid: &[f64], x: f64) -> f64 {
+    x.max(grid[0]).min(grid[grid.len() - 1])
+}
+
+/// `a` at weight 0, `b` at weight 1.
+pub(crate) fn lerp(a: f64, b: f64, weight: f64) -> f64 {
+    a + (b - a) * weight
+}
+
+/// Definition: the smooth step (cubic Hermite), `3t² − 2t³` of
+/// `t = (x − lo) / (hi − lo)` clamped to `[0, 1]`: 0 at `lo`, 1 at `hi`,
+/// flat at both ends.
+pub fn smoothstep(lo: f64, hi: f64, x: f64) -> f64 {
+    let t = ((x - lo) / (hi - lo)).clamp(0.0, 1.0);
+    t * t * (3.0 - 2.0 * t)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Definition: a test grid.
+    const GRID: [f64; 3] = [1.0, 2.0, 4.0];
+
+    #[test]
+    fn a_bracket_weighs_the_upper_point() {
+        let b = bracket(&GRID, 3.0).unwrap();
+        assert_eq!((b.lo, b.hi, b.weight), (1, 2, 0.5));
+        let log = bracket_log(&GRID, 2.0_f64.powf(1.5)).unwrap();
+        assert!((log.weight - 0.5).abs() < 1e-12);
+    }
+
+    #[test]
+    fn a_grid_point_is_used_alone() {
+        for (i, x) in GRID.iter().enumerate() {
+            let terms: Vec<_> = bracket(&GRID, *x).unwrap().terms().collect();
+            assert_eq!(terms, vec![(i, 1.0)]);
+        }
+    }
+
+    #[test]
+    fn outside_the_grid_there_is_no_bracket() {
+        assert_eq!(bracket(&GRID, 0.5), None);
+        assert_eq!(bracket(&GRID, f64::NAN), None);
+        let held = bracket_clamped(GRID.len(), |i| GRID[i], 9.0, |v| v);
+        assert_eq!(held.terms().collect::<Vec<_>>(), vec![(2, 1.0)]);
+    }
+
+    #[test]
+    fn the_smooth_step_is_flat_at_both_ends() {
+        assert_eq!(smoothstep(1.0, 2.0, 0.5), 0.0);
+        assert_eq!(smoothstep(1.0, 2.0, 1.5), 0.5);
+        assert_eq!(smoothstep(1.0, 2.0, 3.0), 1.0);
+    }
+}
