@@ -28,7 +28,7 @@ const STANDARD_GRAVITY: f64 = 9.80665;
 /// Source: Marty 2012, bulk Earth water 2700 ppm of the mass
 /// (`science::habitable::EARTH_BULK_WATER_FRACTION`, which the earth-like
 /// archetype imposes too).
-pub(super) const EARTH_WATER_FRACTION: f64 = science::habitable::EARTH_BULK_WATER_FRACTION;
+pub(crate) const EARTH_WATER_FRACTION: f64 = science::habitable::EARTH_BULK_WATER_FRACTION;
 
 /// Source: Wang et al. 2018 core mass fraction of Earth, as quoted by
 /// Plotnykov & Valencia 2020, 0.325
@@ -1350,7 +1350,7 @@ fn the_volatile_scatter_is_recorded_as_drawn() {
 /// (`legacy-final:crates/mapgen/src/planet/reference.rs`), lit by the
 /// trial's Sun-like source at its semi-major axis.
 #[derive(Clone, Copy, Debug)]
-pub(super) struct ReferenceBody {
+pub(crate) struct ReferenceBody {
     /// Mass, Earth masses.
     pub mass: f64,
     /// Iron share of the refractory (iron and rock) mass.
@@ -1391,7 +1391,7 @@ pub(super) const VENUS: ReferenceBody = ReferenceBody {
 /// doi:10.3847/0004-637X/819/2/127); the bulk water of
 /// [`EARTH_WATER_FRACTION`] (Marty 2012), of which the surface share
 /// (`science::habitable::SURFACE_WATER_SHARE`) is its ocean.
-pub(super) const EARTH: ReferenceBody = ReferenceBody {
+pub(crate) const EARTH: ReferenceBody = ReferenceBody {
     mass: 1.0,
     core_mass_fraction: EARTH_CORE_MASS_FRACTION,
     water_fraction: EARTH_WATER_FRACTION,
@@ -1408,7 +1408,7 @@ pub(super) const GANYMEDE_RADIUS: science::units::EarthRadius =
 /// Source: NASA planetary fact sheet: 0.107 M_E at 1.524 au, eccentricity
 /// 0.0934; its core (`science::constants::MARS_CORE_MASS_FRACTION`, Khan
 /// et al. 2023); dry, as legacy's reference table.
-pub(super) const MARS: ReferenceBody = ReferenceBody {
+pub(crate) const MARS: ReferenceBody = ReferenceBody {
     mass: 0.107,
     core_mass_fraction: science::constants::MARS_CORE_MASS_FRACTION,
     water_fraction: 0.0,
@@ -1423,7 +1423,7 @@ pub(super) const MARS: ReferenceBody = ReferenceBody {
 /// (Sohl et al. 2003, doi:10.1029/2003JE002044: 50 to 60 wt % rock and
 /// iron, via Mosqueira 2026, arXiv:2610.34081, Table A1). Its core,
 /// 0.20 of the rock, is not sourced: see the field. Study 23 of the Wiki.
-pub(super) const TITAN: ReferenceBody = ReferenceBody {
+pub(crate) const TITAN: ReferenceBody = ReferenceBody {
     mass: 0.0225,
     // Definition: legacy's core fraction, kept by analogy as a test
     // input. The rock is chondritic (Kuskov & Kronrod, COSPAR 2006
@@ -1498,7 +1498,7 @@ pub(super) fn derive_surface(
 }
 
 /// `t` with its source's XUV fluence replaced by `fluence`, J/m².
-pub(super) fn with_fluence(trace: &mut Trace, t: &Trial, fluence: f64) -> Trial {
+pub(crate) fn with_fluence(trace: &mut Trace, t: &Trial, fluence: f64) -> Trial {
     let mut source = t.sources.primary().clone();
     source.xuv.fluence = trace
         .leaf(
@@ -1518,7 +1518,7 @@ pub(super) fn with_fluence(trace: &mut Trace, t: &Trial, fluence: f64) -> Trial 
 /// The trial of `body` around the trial's Sun-like source, and its
 /// composition set by hand: Earth's radiogenic abundance, no envelope,
 /// not migrated when it formed inside the ice line, no volatile scatter.
-pub(super) fn reference_trial(trace: &mut Trace, body: &ReferenceBody) -> (Trial, Drawn) {
+pub(crate) fn reference_trial(trace: &mut Trace, body: &ReferenceBody) -> (Trial, Drawn) {
     let t = trial(trace, 1, body.mass, body.orbit, body.eccentricity);
     let inside = t.orbit.semi_major_axis.value().0 < t.ice_line.value().0;
     let drawn = Drawn::fixed(
@@ -1584,7 +1584,7 @@ pub(super) fn larger_exposed(trace: &mut Trace, exposed: &Exposed) -> Exposed {
 
 /// `t` with its source's effective temperature replaced by `teff`, as
 /// [`with_fluence`] replaces its fluence.
-pub(super) fn with_star(trace: &mut Trace, t: &Trial, teff: Kelvin) -> Trial {
+pub(crate) fn with_star(trace: &mut Trace, t: &Trial, teff: Kelvin) -> Trial {
     let mut source = t.sources.primary().clone();
     source.effective_temperature = trace
         .leaf(Code::of("test.teff-star"), teff, Provenance::Input)

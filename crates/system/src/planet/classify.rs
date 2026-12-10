@@ -359,7 +359,7 @@ pub(crate) fn classify(
 
 /// The node of the liquid a climate reads: the liquid's, or the climate's
 /// state when there is none (as `life` does).
-pub(super) fn liquid_node(climate: &super::climate::record::Climate) -> NodeId {
+pub(crate) fn liquid_node(climate: &crate::climate::record::Climate) -> NodeId {
     climate
         .liquid
         .map_or(climate.global.state.node(), |liquid| liquid.node())

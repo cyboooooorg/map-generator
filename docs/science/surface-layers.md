@@ -813,7 +813,7 @@ Earth's, with no tolerance:
 
 The earth-like worlds of the census are generated planets, not Earth.
 The tier-3 test `the_reference_earth_available_energy_against_ceres`
-(`crates/system/src/planet/climate/ceres_tests.rs`, issue 935) runs
+(`crates/system/src/planet/ceres_tests.rs`, issue 935) runs
 the living reference Earth instead (1 au, $e$ = 0.0167, 23.44° of
 tilt, its perihelion at Earth's 282.9° from the spring equinox,
 the NASA Earth fact sheet's 102.947° seen from the Sun) and

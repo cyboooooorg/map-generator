@@ -4,14 +4,10 @@
 //! for a published frost cover) and its tidal episode (a moon's, T2):
 //! every surface is one unit.
 
-use super::bare::Bare;
-use super::classify::ICY_MIN_WATER;
-use super::classify::{ice_crust, liquid_node};
-use super::climate::record::Climate;
-use super::codes;
-use super::draws::{LABELS, uniform_draw};
-use super::interior::InteriorError;
-use super::regime::internal_flux;
+use crate::climate::record::Climate;
+use crate::planet::{
+    Bare, ICY_MIN_WATER, InteriorError, LABELS, ice_crust, internal_flux, liquid_node, uniform_draw,
+};
 use science::habitable::{MARS_BULK_WATER_FRACTION, OCEAN_MASS};
 use science::surface_age::{
     EPISODIC_SURFACE_AGE, HEAT_PIPE_SURFACE_AGE, PLATES_SURFACE_AGE, eroding_ramp,
@@ -21,6 +17,23 @@ use science::units::{Fraction, Gyr};
 use timeline::{
     Code, LiquidKind, NodeId, Provenance, Renewal, TectonicRegime, Terrain, TerrainUnit, Trace,
 };
+
+/// The cause codes of the terrain unit.
+pub(crate) mod codes {
+    /// What last renewed the surface's terrain unit: a liquid cycle, the
+    /// regime, or an ice lid or the formation under a stagnant lid, from
+    /// the nodes its rule read.
+    pub(crate) const TERRAIN_RENEWAL: &str = "planet.terrain.renewal";
+    /// Age of the terrain unit, Ga: the renewal's sourced age, or its law's
+    /// (`science::surface_age`), from the renewal and the nodes the law read.
+    pub(crate) const TERRAIN_AGE: &str = "planet.terrain.age";
+    /// The terrain draw, uniform in (0, 1), from the `planet/terrain`
+    /// sub-seed: where the unit's age falls within its renewal's range.
+    pub(crate) const TERRAIN_DRAW: &str = "planet.terrain.draw";
+    /// Share of the surface the terrain unit covers: the whole of it, one
+    /// unit per surface.
+    pub(crate) const TERRAIN_SHARE: &str = "planet.terrain.share";
+}
 
 // #985: an asked mars-like's water is under the icy bulk's threshold, so
 // it never draws an ice lid.

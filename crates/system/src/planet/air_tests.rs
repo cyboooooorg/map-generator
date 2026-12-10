@@ -1092,6 +1092,6 @@ fn every_gas_of_the_air_has_a_weight() {
         let leaf = trace.leaf(Code::of(code), Bar(weight), Provenance::Input);
         partial.insert(gas, leaf.unwrap());
     }
-    let air = super::climate::weights(&partial).expect("every gas has a field");
+    let air = crate::climate::weights(&partial).expect("every gas has a field");
     assert_eq!(air.total(), sum);
 }

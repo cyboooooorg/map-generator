@@ -21,13 +21,13 @@
 
 use std::collections::BTreeMap;
 
-use super::climate::weights;
 use super::codes::{self, AIR_GASES};
 use super::core::CoreRecord;
 use super::draws::Drawn;
 use super::enveloped::{Body, Exposed};
 use super::interior::InteriorError;
 use crate::Trial;
+use crate::climate::weights;
 use science::escape::{escape_velocity, shoreline_kept};
 use science::outgassing::{
     LID_SHARE, MOBILE_SHARE, NITROGEN_RECYCLED_UNDER_PLATES, RECYCLED_UNDER_PLATES, SO2_PER_S,

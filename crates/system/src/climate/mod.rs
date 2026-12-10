@@ -26,7 +26,16 @@
 //! - [`rce_loop`]: the upper atmosphere's radiative-convective
 //!   equilibrium over the settled climate, and the balance solved again
 //!   under it, until both settle;
-//! - [`record`]: the settled climate in the cause trace, node by node.
+//! - [`record`]: the settled climate in the cause trace, node by node,
+//!   with the cause codes of [`codes`].
+//!
+//! A sibling of `planet`, which runs it in its chain: of the planet it
+//! reads only what `planet` re-exports for it, the bare planet
+//! (`planet::Bare`), the draw's leaves (`planet::Leaf`) and its error
+//! (`planet::InteriorError`). Its tests build their bodies from the
+//! planet's reference bodies (`planet::testing`); the tests that run the
+//! planet's chain on them sit in `planet` (`planet::climate_chain_tests`,
+//! `planet::ceres_tests`).
 //!
 //! The solver's own numerical constants (its loops, not its laws) are
 //! here, each a `Definition:` or a `Calibration:` held by the convergence
@@ -43,6 +52,7 @@
 pub(crate) mod body;
 pub(crate) mod branches;
 pub(crate) mod carbon;
+pub(crate) mod codes;
 pub(crate) mod rce_loop;
 pub(crate) mod record;
 pub(crate) mod settle;
@@ -56,8 +66,6 @@ mod branches_tests;
 #[cfg(test)]
 mod carbon_tests;
 #[cfg(test)]
-mod ceres_tests;
-#[cfg(test)]
 pub(crate) mod fixture;
 #[cfg(test)]
 mod heavy_tests;
@@ -70,7 +78,7 @@ mod snowball_tests;
 #[cfg(test)]
 mod wet_tests;
 
-use super::bare::Bare;
+use crate::planet::Bare;
 use science::balance::Solver;
 use science::radiation::gases::{UnknownGas, Weights};
 use science::radiation::ozone::ozone_column;
@@ -203,7 +211,7 @@ pub(crate) const ALBEDO_BRACKET: f64 = 1e-6;
 /// Calibration: the absolute tolerance of the surface temperatures solved
 /// for, 0.01 K (legacy `TOLERANCE_K`). Study 25 ("Solver constants"): the
 /// reference climates solved at a tenth of it move by under 0.01 K, a
-/// convergence test in tier 1 (`system::planet::climate`,
+/// convergence test in tier 1 (`system::climate`,
 /// `the_fixed_points_are_converged`). No source sets a numerical
 /// tolerance.
 pub(crate) const TOLERANCE: Kelvin = Kelvin(0.01);

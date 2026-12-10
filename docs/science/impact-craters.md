@@ -843,7 +843,7 @@ more are flooded flat at a date of that window and darkened.
   its methane rain's wear (erosion half Earth's) removes most of the rest.
 - **The rewrite's terrain: one unit per planet (#957).** The system
   engine publishes each surface's terrain unit, what last renewed it and
-  its age (`system::planet::terrain`, laws and ages in
+  its age (`system::terrain`, laws and ages in
   `science::surface_age`), from the rules below. A world with plates,
   unless an ice crust covers it (see the ice lid below), is aged at the mean age of Earth's ocean crust, 64.2 Myr (Seton et al.
   2020, `PLATES_SURFACE_AGE`): its sea floor is most of its surface, and
@@ -861,7 +861,7 @@ more are flooded flat at a date of that window and darkened.
   the legacy's map did, the system draws each unit's age within its
   renewal's range, from the body's own sub-seed (`planet/terrain`), so
   that the timeline carries the drawn age and the craters read it
-  (`system::planet::terrain`). A stagnant lid, rock or ice, and an ice lid
+  (`system::terrain`). A stagnant lid, rock or ice, and an ice lid
   over any regime keep a share of their model age
   (`STAGNANT_AGE_SHARE`); plates keep their mean, which
   no source spreads. The share is the age that gives the surface's mean
@@ -887,7 +887,7 @@ more are flooded flat at a date of that window and darkened.
 - **The rewrite's impacts: the Solar System's impactors, a belt at the
   ice line (#958).** The system engine publishes each surface's impact
   flux and crater size against the Moon's (`Surface::impacts`,
-  `system::planet::impacts`, laws and constants in `science::impacts`),
+  `system::impacts`, laws and constants in `science::impacts`),
   by the rule of the flux from the orbit above, with two changes. The
   impactors $I$ are the Solar System's, 1, for every planet: the legacy's
   system impact factor (`belts::impact_factor` times

@@ -12,7 +12,7 @@ use super::body::{ClimateBody, Turning, ZonalInputs};
 use super::branches::frozen_over;
 use super::carbon::thermostat;
 use super::wet::{collapsed_climate, wet_climate};
-use crate::planet::interior::InteriorError;
+use crate::planet::InteriorError;
 use science::balance::{LEAST_EMISSIVITY, Point, Root, regula_falsi, surface_temperature};
 use science::constants::STEFAN_BOLTZMANN;
 use science::radiation::gases::Weights;

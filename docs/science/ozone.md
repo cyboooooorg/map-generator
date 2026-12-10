@@ -247,7 +247,7 @@ surface albedo raised to reproduce Earth.
 - **The column.** `ozone_column(o2, star)` gives an air's ozone in
   Dobson units from its O₂ and its host's effective temperature:
   calibration 1 below (`Calibration:`). The climate computes it once
-  per star (`system::planet::climate::Light::ozone`), passes it to
+  per star (`system::climate::Light::ozone`), passes it to
   `albedo::shortwave_budget`, and records it as
   `planet.climate.ozone-column` (one node per star, when positive) from
   the bare air's O₂ and the star's temperature; the Bond albedo derives

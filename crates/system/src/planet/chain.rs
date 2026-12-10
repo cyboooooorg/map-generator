@@ -10,18 +10,19 @@
 
 use super::bare::{Formed, Ground, formed};
 use super::classify::classify;
-use super::climate::Rotation;
-use super::climate::body::{ZonalInputs, annual_insolation, annual_tilt};
-use super::climate::record::{Climate, WaterCycle, ZonalCauses, sea_share, zonal};
 use super::codes;
 use super::draws::{Drawn, LABELS, Leaf, Shift, draw_shifted, snowball_draw, uniform_draw};
-use super::impacts::impacts;
 use super::interior::InteriorError;
 use super::life::{Living, living};
 use super::settled::{enveloped, settled_on};
-use super::terrain::terrain;
 use crate::archetype::{self, AirQuantity};
+use crate::climate::Rotation;
+use crate::climate::body::{ZonalInputs, annual_insolation, annual_tilt};
+use crate::climate::codes as climate_codes;
+use crate::climate::record::{Climate, WaterCycle, ZonalCauses, sea_share, zonal};
+use crate::impacts::impacts;
 use crate::spin;
+use crate::terrain::terrain;
 use crate::{Placement, SystemError, Trial};
 use science::energy_balance::annual::AnnualIce;
 use science::energy_balance::insolation::Seasons;
@@ -645,7 +646,7 @@ fn liquid(
     let zero = Fraction::new(0.0).expect("0 is a fraction");
     let imposed_share = |trace: &mut Trace| {
         trace.leaf(
-            Code::of(codes::SURFACE_OCEAN_SHARE),
+            Code::of(climate_codes::SURFACE_OCEAN_SHARE),
             zero,
             Provenance::Imposed,
         )

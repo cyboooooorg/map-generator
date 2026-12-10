@@ -9,7 +9,7 @@
 use super::carbon::maximum_greenhouse;
 use super::wet::with_vapour;
 use super::{ClimateInputs, Numerics};
-use crate::planet::interior::InteriorError;
+use crate::planet::InteriorError;
 use science::balance::PLATEAU_SURFACES;
 use science::balance::{
     EARTH_MOIST_PLATEAU, earth_moist_plateau_under, moist_plateau_above, runaway_albedo,

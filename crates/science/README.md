@@ -181,7 +181,7 @@ Map layers: `snowpack`, `sublimation` (on `science::transport`), `evaporation`
 and its root finders, up to the ceiling of `second_law_ceiling`, the hottest
 lighting star's effective temperature), the moist plateau of Earth's air and the
 runaway albedo. The solver that uses them, with the snowball chance, is
-`system::planet::climate`.
+`system::climate`.
 
 ## Radiation
 

@@ -3,13 +3,12 @@
 //! Ported from `legacy-final:crates/mapgen/src/planet/classify.rs`
 //! (`mod tests`) and re-sourced; what is not ported is listed in the
 //! report of the task. The classes that need a bistable solve are tier 3
-//! (`climate::heavy_tests`), as are the two water worlds here over 5 s.
+//! (`climate::heavy_tests`, `climate_chain_tests`), as are the two water worlds here over 5 s.
 
 use super::classify::{
     BodyKind, ClassView, DENSE_AIR_BAR, ICE_CRUST_MIN_LAYER, ICY_MIN_WATER, SurfaceView, class,
     classify, ice_crust,
 };
-use super::climate::fixture::{EARTH_OBLIQUITY, rotation};
 use super::codes;
 use super::draws::{Drawn, LABELS};
 use super::settled::{Settled, settled_with};
@@ -19,6 +18,7 @@ use super::tests::{
     water_world_trial,
 };
 use crate::Trial;
+use crate::climate::fixture::{EARTH_OBLIQUITY, rotation};
 use science::classes::{HOT_GIANT_MAX_PERIOD, SUPER_EARTH_MIN_RADIUS};
 use science::constants::ZERO_CELSIUS;
 use science::habitable::{LIQUID_WATER_DENSITY, OCEAN_MASS, global_equivalent_layer};
@@ -359,7 +359,7 @@ fn the_solar_system_classifies_as_itself() {
     // Its ice lid, on a few mW/m2 of radiogenic heat, keeps an old
     // surface, saturated with craters, about 4 Ga (Zahnle et al. 2003);
     // the legacy's `callisto_has_one_old_unit` bound.
-    let terrain = super::terrain::terrain(&settled.bare, climate, &mut trace).unwrap();
+    let terrain = crate::terrain::terrain(&settled.bare, climate, &mut trace).unwrap();
     let unit = &terrain.units[0];
     assert_eq!(*unit.renewal.value(), timeline::Renewal::IceLid);
     assert!(unit.age.value().0 >= 3.0, "{terrain:?}");
@@ -382,7 +382,7 @@ fn the_solar_system_classifies_as_itself() {
     let class = classify(&warm.bare.trial, &warm, &mut trace).unwrap();
     assert_ne!(*class.value(), IceWorld);
     let climate = warm.climate.as_ref().unwrap();
-    let terrain = super::terrain::terrain(&warm.bare, climate, &mut trace).unwrap();
+    let terrain = crate::terrain::terrain(&warm.bare, climate, &mut trace).unwrap();
     assert_ne!(*terrain.units[0].renewal.value(), timeline::Renewal::IceLid);
     // The ice crust, not the silicate regime, renews an ice world's
     // surface (#560): Callisto over mantle plates keeps its ice lid, at
@@ -398,7 +398,7 @@ fn the_solar_system_classifies_as_itself() {
     let mut mobile = settled.clone();
     mobile.bare.surface.as_mut().unwrap().regime = plates;
     let terrain =
-        super::terrain::terrain(&mobile.bare, mobile.climate.as_ref().unwrap(), &mut trace)
+        crate::terrain::terrain(&mobile.bare, mobile.climate.as_ref().unwrap(), &mut trace)
             .unwrap();
     assert_eq!(*terrain.units[0].renewal.value(), timeline::Renewal::IceLid);
     assert_eq!(terrain.units[0].age.value(), unit.age.value());
@@ -411,12 +411,12 @@ fn the_solar_system_classifies_as_itself() {
         .unwrap();
     mobile.bare.surface.as_mut().unwrap().regime = episodic;
     let terrain =
-        super::terrain::terrain(&mobile.bare, mobile.climate.as_ref().unwrap(), &mut trace)
+        crate::terrain::terrain(&mobile.bare, mobile.climate.as_ref().unwrap(), &mut trace)
             .unwrap();
     assert_eq!(*terrain.units[0].renewal.value(), timeline::Renewal::IceLid);
     warm.bare.surface.as_mut().unwrap().regime = plates;
     let terrain =
-        super::terrain::terrain(&warm.bare, warm.climate.as_ref().unwrap(), &mut trace).unwrap();
+        crate::terrain::terrain(&warm.bare, warm.climate.as_ref().unwrap(), &mut trace).unwrap();
     assert_eq!(*terrain.units[0].renewal.value(), timeline::Renewal::Plates);
     // The giants, on their trial.
     let mut trace = Trace::new();

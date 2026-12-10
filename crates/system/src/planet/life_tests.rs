@@ -6,11 +6,9 @@
 //! Every wet body found keeps a frozen branch (bistable, about a minute
 //! a solve at opt-level 0), so the second solve is tier 3: here on a
 //! small water world, and on the reference Earth in
-//! `climate::heavy_tests::the_reference_earth_lives_and_reaches_its_climate`.
+//! `climate_chain_tests::the_reference_earth_lives_and_reaches_its_climate`.
 
 use super::bare::bare_with;
-use super::climate::Rotation;
-use super::climate::fixture::rotation;
 use super::codes;
 use super::draws::{LABELS, uniform_draw};
 use super::life::{LIFE_CHANCE, Living, arises, living, oxygenated};
@@ -19,6 +17,9 @@ use super::settled_tests::{SMALL_MASS, nodes_of};
 use super::tests::{
     EARTH, MARS, ReferenceBody, VENUS, ancestry, derived_from, reference_trial, water_world_trial,
 };
+use crate::climate::Rotation;
+use crate::climate::codes as climate_codes;
+use crate::climate::fixture::rotation;
 use science::life::{O2_PER_N2, Stage};
 use science::life_gases::modern_methane;
 use science::units::{Degree, Gyr};
@@ -176,7 +177,7 @@ fn the_second_solve_is_what_the_class_reads() {
     assert_ne!(t.node(), first.global.surface_temperature.node());
     assert!(causes(&trace, t.node()).contains(codes::LIFE_AIR_O2));
     assert_eq!(life.settled.hides_surface, settled.hides_surface);
-    assert_eq!(nodes_of(&trace, codes::CLIMATE_BOILS).len(), 1);
+    assert_eq!(nodes_of(&trace, climate_codes::CLIMATE_BOILS).len(), 1);
 
     // A lifeless draw keeps the first climate.
     let (settled, lifeless, _) = living_with(small_water_world(), LIFELESS_DRAW);

@@ -394,7 +394,7 @@ fn a_regulated_climate_with_a_wet_balance_does_not_boil() {
     // air the thermostat left, and a wet balance exists under it. Being
     // regulated is not what keeps it from boiling: a regulated climate
     // whose saturated column cannot send out what it absorbs boils
-    // (`heavy_tests::a_boil_that_escapes_all_its_water_ends_dry`).
+    // (`planet::climate_chain_tests::a_boil_that_escapes_all_its_water_ends_dry`).
     let inputs = with_ocean(earth());
     let mut body = ClimateBody::new(&inputs, Numerics::DEFAULT);
     let bond = Fraction::new(EARTH_BOND).unwrap();
