@@ -3,9 +3,12 @@
 
 use std::fmt;
 
-use adapters::{CodecError, CrossSectionError, ExportError, StoreError};
+use adapters::{
+    CodecError, CrossSectionError, ExportError, ReportError, StoreError, WorldRefusal,
+    WorldRunError,
+};
 use system::SystemError;
-use timeline::{ContractError, Designation};
+use timeline::ContractError;
 use world::climate::ClimateError;
 use world::relief::ReliefError;
 use world::surface::SurfaceError;
@@ -43,19 +46,9 @@ pub enum CliError {
     World(WorldError),
     /// The world could not be quantised through the cache codec.
     Codec(CodecError),
-    /// The PNG width is odd or zero.
-    Width(u32),
-    /// `--out` lies under the store's `cache/`, which eviction empties.
-    OutInCache(std::path::PathBuf),
-    /// `--body` is not a designation's body part (`b`, `c`…, `A`).
-    InvalidBody(String),
-    /// The system has no such body; carries the designation asked for,
-    /// with the drawn system's number.
-    NoSuchBody(Designation),
-    /// The body is a star: only planets have a surface to map.
-    NotAPlanet(Designation),
-    /// The body's timeline has no keyframe at its present.
-    NoPresentKeyframe(Designation),
+    /// The world request was refused; the `cli.world.*` codes keep their
+    /// names until they are renamed (#1207).
+    Refused(WorldRefusal),
     /// A cross-section could not be drawn or written; its text is the
     /// adapters' own code.
     CrossSection(CrossSectionError),
@@ -78,14 +71,7 @@ impl fmt::Display for CliError {
             Self::World(error) => write!(f, "{error}"),
             Self::Codec(error) => write!(f, "{error}"),
             Self::CrossSection(error) => write!(f, "{error}"),
-            Self::Width(width) => write!(f, "cli.world.width: width={width}"),
-            Self::OutInCache(out) => write!(f, "cli.world.out-in-cache: out={}", out.display()),
-            Self::InvalidBody(body) => write!(f, "cli.world.invalid-body: body={body:?}"),
-            Self::NoSuchBody(body) => write!(f, "cli.world.no-such-body: body={body}"),
-            Self::NotAPlanet(body) => write!(f, "cli.world.not-a-planet: body={body}"),
-            Self::NoPresentKeyframe(body) => {
-                write!(f, "cli.world.no-present-keyframe: body={body}")
-            }
+            Self::Refused(error) => write!(f, "{error}"),
         }
     }
 }
@@ -95,6 +81,16 @@ impl std::error::Error for CliError {}
 impl From<SystemError> for CliError {
     fn from(error: SystemError) -> Self {
         Self::System(error)
+    }
+}
+
+/// Each report failure keeps its own variant, so its code is unchanged.
+impl From<ReportError> for CliError {
+    fn from(error: ReportError) -> Self {
+        match error {
+            ReportError::System(error) => Self::System(error),
+            ReportError::Contract(error) => Self::Contract(error),
+        }
     }
 }
 
@@ -176,6 +172,26 @@ impl From<CrossSectionError> for CliError {
     }
 }
 
+/// Each use-case failure keeps its own variant, so its code is unchanged.
+impl From<WorldRunError> for CliError {
+    fn from(error: WorldRunError) -> Self {
+        match error {
+            WorldRunError::Refused(error) => Self::Refused(error),
+            WorldRunError::Producer(error) => Self::System(error),
+            WorldRunError::Store(error) => Self::Store(error),
+            WorldRunError::Build(error) => error.into(),
+            WorldRunError::Codec(error) => Self::Codec(error),
+            WorldRunError::Export(error) => Self::Export(error),
+        }
+    }
+}
+
+impl From<WorldRefusal> for CliError {
+    fn from(error: WorldRefusal) -> Self {
+        Self::Refused(error)
+    }
+}
+
 impl From<CodecError> for CliError {
     fn from(error: CodecError) -> Self {
         Self::Codec(error)
@@ -191,7 +207,6 @@ mod tests {
     #[test]
     fn every_variant_displays_its_code() {
         let json = || serde_json::from_str::<u8>("x").unwrap_err();
-        let star = || "MGS 12345 A".parse::<Designation>().unwrap();
         let field = || Code::of("a.b");
         assert_error_codes!(CliError {
             CliError::System(_)
@@ -232,22 +247,9 @@ mod tests {
             CliError::CrossSection(_)
                 => CliError::CrossSection(CrossSectionError::Empty)
                 => "adapters.cross-section.empty",
-            CliError::Width(_) => CliError::Width(63) => "cli.world.width: width=63",
-            CliError::OutInCache(_)
-                => CliError::OutInCache("cache/out".into())
-                => "cli.world.out-in-cache: out=cache/out",
-            CliError::InvalidBody(_)
-                => CliError::InvalidBody(String::new())
-                => r#"cli.world.invalid-body: body="""#,
-            CliError::NoSuchBody(_)
-                => CliError::NoSuchBody("MGS 12345 c".parse().unwrap())
-                => "cli.world.no-such-body: body=MGS 12345 c",
-            CliError::NotAPlanet(_)
-                => CliError::NotAPlanet(star())
-                => "cli.world.not-a-planet: body=MGS 12345 A",
-            CliError::NoPresentKeyframe(_)
-                => CliError::NoPresentKeyframe(star())
-                => "cli.world.no-present-keyframe: body=MGS 12345 A",
+            CliError::Refused(_)
+                => CliError::Refused(WorldRefusal::Width(63))
+                => "cli.world.width: width=63",
         });
     }
 

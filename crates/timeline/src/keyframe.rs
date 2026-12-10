@@ -146,6 +146,16 @@ impl Timeline {
         Ok(timeline)
     }
 
+    /// The index and the keyframe dated at the present, or `None` when
+    /// no keyframe has that date.
+    #[must_use]
+    pub fn present_keyframe(&self) -> Option<(usize, &Keyframe)> {
+        self.keyframes
+            .iter()
+            .enumerate()
+            .find(|(_, keyframe)| keyframe.date() == self.present)
+    }
+
     /// At least one keyframe, dates strictly increasing, one kind of
     /// body that matches the designation (a planet rank below 650), a
     /// present date within the span of the keyframes, every keyframe

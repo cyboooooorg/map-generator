@@ -28,7 +28,7 @@ Where a change goes:
 | What the engines exchange | `timeline` |
 | How a state is laid out on the surface | `world` |
 | What is stored, cached, evicted | `catalogue` |
-| A file format, an export, a text catalogue | `adapters` |
+| A file format, an export, a text catalogue, a command's use case (what it runs between the store and the export) | `adapters` |
 | Wiring, command-line options | `cli` |
 
 A law or a value that holds outside this generator (a body's property, a
