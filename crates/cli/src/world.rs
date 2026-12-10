@@ -148,8 +148,11 @@ struct Summary {
     world_engine: EngineVersion,
     timelines_cached: bool,
     world_cached: bool,
-    /// How many cache entries the eviction removed after the run.
+    /// How many cache entries the eviction removed after the export.
     evicted: usize,
+    /// The error that stopped the eviction (the world is still exported).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    eviction_error: Option<String>,
     world: PathBuf,
     png: PathBuf,
     /// The stops of the ramp the PNG is coloured with, as
@@ -201,6 +204,7 @@ pub fn command(
         timelines_cached: done.timelines_cached,
         world_cached: done.world_cached,
         evicted: done.evicted.len(),
+        eviction_error: done.eviction_error,
         world: done.exported.world,
         png: done.exported.png,
         ramp: done.ramp.stops().to_vec(),
@@ -270,8 +274,10 @@ pub struct WorldRun {
     pub timelines_cached: bool,
     /// Whether the world came from the cache in this run.
     pub world_cached: bool,
-    /// The cache entries the eviction removed after the run.
+    /// The cache entries the eviction removed after the export.
     pub evicted: Vec<CacheKey>,
+    /// The error that stopped the eviction, which does not fail the run.
+    pub eviction_error: Option<String>,
     pub exported: Exported,
     /// The ramp the PNG was coloured with.
     pub ramp: Ramp,
@@ -288,7 +294,9 @@ pub struct WorldRun {
 }
 
 /// Builds (or loads) the world of `request.body` at its present, then
-/// exports it. Nothing is written to `request.out` before the world
+/// exports it, then evicts the caches: an eviction that fails is reported
+/// in [`WorldRun::eviction_error`] and does not fail the run, whose world
+/// is already exported. Nothing is written to `request.out` before the world
 /// exists. `timelines` is called only on a timeline cache miss.
 ///
 /// # Errors
@@ -382,10 +390,6 @@ where
             )
         }
     };
-    let evicted = store.evict(Engines {
-        system: ENGINE_VERSION,
-        world: world::ENGINE_VERSION,
-    })?;
     let ramp = ramp_for(&world, &request.field, request.biome_style);
     let exported = export(
         &request.out,
@@ -396,12 +400,22 @@ where
         request.width,
         &ramp,
     )?;
+    // After the export, and never fatal: the world is already written,
+    // and a cache that cannot be swept only grows until the next run.
+    let (evicted, eviction_error) = match store.evict(Engines {
+        system: ENGINE_VERSION,
+        world: world::ENGINE_VERSION,
+    }) {
+        Ok(evicted) => (evicted, None),
+        Err(error) => (Vec::new(), Some(error.to_string())),
+    };
     Ok(WorldRun {
         system: id,
         key,
         timelines_cached,
         world_cached,
         evicted,
+        eviction_error,
         exported,
         ramp,
         notes,
@@ -756,6 +770,26 @@ mod tests {
             "{error}"
         );
         assert_eq!(count(&request.out), 0);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    #[ignore = "heavy: generates a world"]
+    fn a_failing_eviction_still_exports() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = TempDir::new().unwrap();
+        let store = FsStore::new(dir.path().join("store"), u64::MAX);
+        // A cache directory the sweep cannot read.
+        let locked = dir.path().join("store/cache/1/locked");
+        fs::create_dir_all(&locked).unwrap();
+        fs::set_permissions(&locked, fs::Permissions::from_mode(0o000)).unwrap();
+        let request = request(dir.path(), "c");
+        let run = run(&store, &inputs(), &request, |_| timelines(false));
+        fs::set_permissions(&locked, fs::Permissions::from_mode(0o755)).unwrap();
+        let run = run.unwrap();
+        assert!(run.exported.world.exists() && run.exported.png.exists());
+        assert!(run.eviction_error.is_some());
+        assert!(run.evicted.is_empty());
     }
 
     #[test]
