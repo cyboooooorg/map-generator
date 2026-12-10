@@ -39,11 +39,26 @@ holds a logical use counter (no wall clock); `FsStore::evict(current)`
 (a `catalogue::Engines`) deletes the entries of other engine versions
 (system, and world for worlds), then the least recently used ones until
 the cache fits `budget` bytes. World and timeline files are both listed.
-It also deletes the world files whose name is not of the form above
-(older layout; staging files keep the ten-minute rule), with their
-`uses.json` keys and the directories this leaves empty, and the cache
-entries of any system whose `inputs.json` no longer exists, so removing
-a system frees its caches at the next eviction.
+It also deletes every regular file under `cache/` that is not a cache
+file of the current form (`uses.json`, `<engine>/<id>/timelines.json`,
+`<engine>/<id>/worlds/<slug>/<name>.world` with an engine that is a
+number and an id, a slug and a name that parse): an older layout, or a
+directory that does not parse, which no budget would count. They are not
+returned. Staging files keep the ten-minute rule, symlinks are left
+alone, nothing outside `cache/` is touched, and the `uses.json` keys of
+the deleted files and the directories this leaves empty go too. The
+entries of any system whose `inputs.json` no longer exists go as well, so
+removing a system frees its caches at the next eviction.
+
+`try_evict` is `evict` that keeps its partial result: when it fails
+midway it saves `uses.json` for the entries already removed and returns
+them (`Eviction::removed`) with the error (`Eviction::error`); `evict`
+returns only the error.
+
+One store root belongs to one build. Eviction deletes every entry of an
+engine version other than the running one, so two binaries of different
+engine versions sharing a root evict each other's caches at every run:
+give each build its own `root`.
 
 A `.world` file is the binary layout of `encode(world, notes)` and
 `decode(bytes) -> (World, notes)` (see `src/world_codec.rs`): magic

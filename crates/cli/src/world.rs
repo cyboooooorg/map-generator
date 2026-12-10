@@ -285,7 +285,8 @@ pub struct WorldRun {
     pub timelines_cached: bool,
     /// Whether the world came from the cache in this run.
     pub world_cached: bool,
-    /// The cache entries the eviction removed after the export.
+    /// The cache entries the eviction removed after the export, also those
+    /// it removed before an error.
     pub evicted: Vec<CacheKey>,
     /// The error that stopped the eviction, which does not fail the run.
     pub eviction_error: Option<String>,
@@ -413,13 +414,12 @@ where
     )?;
     // After the export, and never fatal: the world is already written,
     // and a cache that cannot be swept only grows until the cause goes.
-    let (evicted, eviction_error) = match store.evict(Engines {
+    // An eviction that fails midway still reports what it removed.
+    let eviction = store.try_evict(Engines {
         system: ENGINE_VERSION,
         world: world::ENGINE_VERSION,
-    }) {
-        Ok(evicted) => (evicted, None),
-        Err(error) => (Vec::new(), Some(error.to_string())),
-    };
+    });
+    let (evicted, eviction_error) = (eviction.removed, eviction.error.map(|e| e.to_string()));
     Ok(WorldRun {
         system: id,
         key,

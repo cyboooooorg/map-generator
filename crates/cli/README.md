@@ -187,17 +187,17 @@ is not a body part is refused before the system is drawn
 (`world.relief.no-surface`). Multiple-star systems (#585) will name their
 stars `A`, `B`… with no change to the flag.
 
-With `--seed`, the first run stores the inputs, then caches the
-timelines and the world; a second run with the same flags reads both
-from the cache and writes the same bytes. Without `--seed`, the run
-writes its files to `--out` but adds nothing to the store: each run draws a
-new system, and keeping them all would fill the store with systems never
-asked for again. Rerun with the printed `--seed N` to keep one. After
-each run's export, the eviction deletes every cache entry of another
-engine version (a cache is never migrated), then the least recently used
-ones until the cache fits the budget. An eviction that fails (a cache
-directory it cannot read) does not fail the run: the files are already
-written, and the summary's `eviction_error` gives the error.
+With `--seed`, the first run stores the inputs, then caches the timelines and
+the world; a second run with the same flags reads both from the cache and writes
+the same bytes. Without `--seed`, the run writes its files to `--out` but adds
+nothing to the store: keeping every drawn system would fill it. Rerun with the
+printed `--seed N` to keep one. After each run's export, the eviction deletes
+every cache entry of another engine version (a cache is never migrated), then
+the least recently used ones until the cache fits the budget. An eviction that
+fails (a cache directory it cannot read) does not fail the run: the files are
+already written, and `eviction_error` gives the error (`evicted` still counts
+what it removed before). One `--root` belongs to one build: binaries of other
+engine versions sharing it evict each other's caches.
 
 The command builds the world with `world::build` (see the [world
 crate](../world/README.md)) and only adds the store, the caches, the
@@ -219,8 +219,8 @@ It prints a JSON summary on stdout:
 | `grid` | The grid's subdivision count |
 | `engine`, `world_engine` | The system engine and map generator versions |
 | `timelines_cached`, `world_cached` | Whether each came from the cache |
-| `evicted` | How many cache entries the eviction removed |
-| `eviction_error` | The error that stopped the eviction, such as `adapters.store.io: …`; absent when it ran |
+| `evicted` | How many cache entries the eviction removed, also those it removed before an error |
+| `eviction_error` | The error that stopped the eviction, such as `adapters.store.io: …`; absent when it ran. The entries removed before it still count in `evicted` and leave `uses.json` |
 | `world`, `png` | The files written |
 | `ramp` | The PNG's legend: the stops of its colour ramp, each `[value, [r, g, b]]` in the field's unit (kelvin for a temperature), linear between stops and clamped at the ends |
 | `notes` | Codes of non-fatal outcomes, empty when none: `world.climate.no-zonal-profile` when the body has no zonal climate (a tidally locked rotator; a body with no surface fails earlier with `world.relief.no-surface`), so the world holds the relief only and a `climate.*` `--field` is refused; `world.climate.temperature-out-of-range: cell=…, kelvin=…` when a step temperature leaves the stored 20 to 4300 K range (a runaway greenhouse past the hottest published surface) or is not a number, with the same outcome: the relief is kept, no temperature field is stored; `world.climate.no-water-cycle` when the keyframe carries no water cycle, so no precipitation field is stored (the temperature fields are); `world.climate.precipitation-clamped: cells=…` when a step's precipitation passed the stored range's top (9300 mm a month) and was clamped to it. The precipitation fields are stored even when the temperature left its range. `world.surface.no-plants` when a water cycle meets no plants (no vegetation field), `world.surface.no-outlet` when it has no sea for its rivers to reach. A cache hit prints the notes stored with the world, the same as the run that built it |
