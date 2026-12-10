@@ -22,7 +22,7 @@
 //! them (see [`PlateMap::relief`]).
 
 use crate::grid::Grid;
-use crate::stats::distance_to;
+use crate::stats::{cell_points, distance_to_from};
 use ::noise::{NoiseFn, Perlin};
 use rayon::prelude::*;
 use science::relief::plates::{
@@ -303,6 +303,8 @@ impl PlateMap {
                 relief_level(kind, f64::from(l) / f64::from(levels))
             }
         };
+        // Every search below reads the same cell centres: map them once.
+        let points = cell_points(grid);
         // Distance to the cells of `kind` on `side` at least `l` strong,
         // within the reach of the profile at that strength.
         let distance = |kind: Boundary, side: Option<bool>, l: u32| {
@@ -315,7 +317,7 @@ impl PlateMap {
             let reach = relief_reach(kind, speed(kind, l));
             sources
                 .contains(&true)
-                .then(|| distance_to(grid, radius, &sources, Some(reach)))
+                .then(|| distance_to_from(grid, &points, radius, &sources, Some(reach)))
         };
         let scale = relief_scale(gravity);
         let mut out = PlateRelief {
