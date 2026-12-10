@@ -431,3 +431,25 @@ fn old_world_names_are_evicted() {
     assert!(untouched.exists(), "a directory it did not touch stays");
     assert!(!fs::read_to_string(&ledger).unwrap().contains(&old_key));
 }
+
+#[test]
+fn a_system_under_another_id_is_refused() {
+    let dir = TempDir::new().unwrap();
+    let store = store(&dir);
+    let (a, b) = (stored(7), stored_id(8));
+    SystemRepository::put(&store, &a).unwrap();
+    // A copied `inputs.json`: the directory of `b` holds the system of `a`.
+    let target = dir.path().join("systems").join(b.to_string());
+    fs::create_dir_all(&target).unwrap();
+    fs::copy(
+        dir.path()
+            .join("systems")
+            .join(a.id.to_string())
+            .join("inputs.json"),
+        target.join("inputs.json"),
+    )
+    .unwrap();
+    let error = SystemRepository::get(&store, b).unwrap_err();
+    assert!(matches!(error, StoreError::IdMismatch { .. }), "{error}");
+    assert!(error.to_string().starts_with("adapters.store.id-mismatch"));
+}

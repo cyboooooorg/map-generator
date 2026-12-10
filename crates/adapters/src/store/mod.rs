@@ -51,6 +51,12 @@ pub enum StoreError {
     Codec(CodecError),
     /// A world was put under a key that does not describe it.
     KeyMismatch,
+    /// The system stored under a directory has another id than the
+    /// directory's (a copied or hand-edited `inputs.json`).
+    IdMismatch {
+        directory: SystemId,
+        stored: SystemId,
+    },
 }
 
 impl fmt::Display for StoreError {
@@ -61,6 +67,10 @@ impl fmt::Display for StoreError {
             StoreError::Catalogue(error) => write!(f, "{error}"),
             StoreError::Codec(error) => write!(f, "{error}"),
             StoreError::KeyMismatch => write!(f, "adapters.store.key-mismatch"),
+            StoreError::IdMismatch { directory, stored } => write!(
+                f,
+                "adapters.store.id-mismatch: directory={directory}, stored={stored}"
+            ),
         }
     }
 }
@@ -438,6 +448,12 @@ impl SystemRepository for FsStore {
         };
         let system: StoredSystem = serde_json::from_slice(&bytes)?;
         system.check_schema()?;
+        if system.id != id {
+            return Err(StoreError::IdMismatch {
+                directory: id,
+                stored: system.id,
+            });
+        }
         Ok(Some(system))
     }
 }
