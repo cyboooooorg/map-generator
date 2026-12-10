@@ -79,11 +79,6 @@ pub enum ClimateError {
     /// The keyframe carries no water cycle, so no precipitation can be
     /// laid on the map.
     NoWaterCycle,
-    /// Precipitation was clamped to the stored range on some cells.
-    PrecipitationClamped {
-        /// How many cells were clamped.
-        cells: usize,
-    },
 }
 
 impl fmt::Display for ClimateError {
@@ -97,9 +92,6 @@ impl fmt::Display for ClimateError {
             ClimateError::UnknownGas { gas } => write!(f, "world.climate.unknown-gas: gas={gas}"),
             ClimateError::UnknownIceEdge => write!(f, "world.climate.unknown-ice-edge"),
             ClimateError::NoWaterCycle => write!(f, "world.climate.no-water-cycle"),
-            ClimateError::PrecipitationClamped { cells } => {
-                write!(f, "world.climate.precipitation-clamped: cells={cells}")
-            }
         }
     }
 }

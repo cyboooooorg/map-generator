@@ -97,14 +97,9 @@ mod tests {
             ClimateError::NoWaterCycle
                 => ClimateError::NoWaterCycle
                 => "world.climate.no-water-cycle",
-            ClimateError::PrecipitationClamped { .. }
-                => ClimateError::PrecipitationClamped { cells: 3 }
-                => "world.climate.precipitation-clamped: cells=3",
         });
         assert_error_codes!(SurfaceError {
             SurfaceError::NoSurface => SurfaceError::NoSurface => "world.surface.no-surface",
-            SurfaceError::NoPlants => SurfaceError::NoPlants => "world.surface.no-plants",
-            SurfaceError::NoOutlet => SurfaceError::NoOutlet => "world.surface.no-outlet",
             SurfaceError::UnknownLiquid
                 => SurfaceError::UnknownLiquid
                 => "world.surface.unknown-liquid",

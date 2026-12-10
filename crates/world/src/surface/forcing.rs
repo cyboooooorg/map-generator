@@ -73,7 +73,7 @@ impl Forcing {
     }
 }
 
-/// The notes of a surface: the the layers that could not be
+/// The notes of a surface: the layers that could not be
 /// laid. `water_cycle` is whether the keyframe publishes one.
 pub fn notes(forcing: &Forcing, water_cycle: bool, sea: &[u8]) -> Vec<Note> {
     let mut notes = Vec::new();
