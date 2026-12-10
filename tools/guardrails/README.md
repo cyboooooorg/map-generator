@@ -47,7 +47,8 @@ raised `system` version, since worlds are keyed on both). An engine
 `main` does not pin passes. `mise run engine:digests` writes `main`'s
 copy from `origin/main` (an empty file when `main` has none) and fails
 when there is no `origin/main`; `mise run ci` and the CI's `fmt-lint` job
-run it.
+run it. It guards pull requests only: on a push to `main`, `origin/main`
+is the pushed commit, so the file is compared with itself.
 
 It also compares the oracle's generation times to a reference (#866):
 

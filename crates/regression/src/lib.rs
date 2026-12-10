@@ -246,8 +246,8 @@ fn canonical(value: &Value) -> Value {
     }
 }
 
-/// Definition: the cell of the world digest's coarse grid, 240 km, the
-/// user's choice for the tier-2 budget (#1177).
+/// The cell of the world digest's coarse grid, 240 km: a test parameter,
+/// the user's choice for the tier-2 budget (#1177).
 pub const WORLD_DIGEST_CELL: Metre = Metre(240e3);
 
 /// The digest of the world `world::build` lays, as `map-generator world`
