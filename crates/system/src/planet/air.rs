@@ -121,8 +121,8 @@ pub(crate) struct Air {
 ///    trial's metallicity and age), over the trial's age.
 /// 4. **Reducing air** (`planet.air.reducing`): [`reducing`] of the
 ///    photolysed CH4 at the stars' equilibrium temperature
-///    (`planet.equilibrium-temperature`, from each star's `equilibrium`
-///    node), false without `hold_back`. A reducing air outgasses no CO2:
+///    (`planet.equilibrium-temperature`, which cites each star's
+///    `equilibrium` node), false without `hold_back`. A reducing air outgasses no CO2:
 ///    `planet.air.outgassed.co2` is then 0 bar, from the reducing node.
 ///    The other gases are outgassed and kept as in steps 1 and 2.
 /// 5. **Runaway**: the water inventory becomes the vapour kept, the

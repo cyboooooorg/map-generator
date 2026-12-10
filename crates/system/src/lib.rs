@@ -211,7 +211,8 @@ use timeline::EngineVersion;
 /// core; any other body, ice giants included, keeps the floor of the
 /// body kept (#1151, Wiki study 75).
 /// 63: what a planet receives from all its stars is one cause node each,
-/// recorded once per trial (`Trial::received`), citing every star's: the bolometric flux, the equilibrium temperature
+/// recorded once per trial (`Trial::received`), citing every star's:
+/// the bolometric flux, the equilibrium temperature
 /// (`planet.equilibrium-temperature`) and the XUV and Balmer fluences
 /// (`planet.xuv-fluence`, `planet.balmer-fluence`); the laws moved from
 /// the timeline to `science::orbit`, the values unchanged (#1183).
