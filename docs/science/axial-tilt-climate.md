@@ -216,8 +216,7 @@ says. It is described in
 swing?](energy-balance-climate.md), which replaces steps 3 to 6 below;
 the cooling with height (step 7) and the coast's reach (step 6) are in
 [How cold is a mountaintop, and how far inland do the seasons
-grow?](surface-temperature.md). This section is rewritten when the map
-takes them. Step 1's tilt is drawn isotropic in the rewrite
+grow?](surface-temperature.md). Step 1's tilt is drawn isotropic in the rewrite
 (`system::spin`), with no moon or despinning rule yet (#604); step 8's
 biomes are the Köppen classes of `science::koppen` and the named
 biomes of `science::biome` (see [Which biome is it?](biomes.md)).

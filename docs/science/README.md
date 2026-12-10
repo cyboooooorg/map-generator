@@ -172,6 +172,10 @@ Every article has these sections, in this order:
    - **Where it departs from the science**: each simplification, what it
      changes, and when it would show. Say it plainly: this section is what
      makes the article honest.
+
+   A part that still describes only the legacy app (`legacy-final`) says
+   so in an italic banner at its head (*Legacy only: …*), naming what the
+   rewrite has instead, or the track that will port it.
 5. **Sources**: a numbered list.
 6. **See also**: the study in the Wiki, related articles, the spec.
 
