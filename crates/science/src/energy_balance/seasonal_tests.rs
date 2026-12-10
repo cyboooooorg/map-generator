@@ -317,6 +317,7 @@ fn airless_body() {
         n2: 0.0,
         o2: 0.0,
         co2: 0.0,
+        ar: 0.0,
         ..EARTH_AIR
     };
     case.columns = Columns::of(&vacuum, STANDARD_GRAVITY, case.mean);

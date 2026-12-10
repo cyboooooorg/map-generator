@@ -2179,8 +2179,9 @@ the partials stay weights (*Earth's N₂ target*).
 
 **Earth's argon, measured.** Argon is 9340 ppm of the dry air by volume (NASA
 Earth fact sheet, read; Picard et al. 2008, *Metrologia* 45, 149,
-doi:10.1088/0026-1394/45/2/004, adopt a remeasured argon fraction in the
-CIPM-2007 density formula, abstract only). With the air's mean molecular weight,
+doi:10.1088/0026-1394/45/2/004, adopt the KRISS and LNE argon fraction,
+9332 ppm, in the CIPM-2007 density formula, Table 1, read in full for
+#1229: the engines' Earth air, Wiki study 77). With the air's mean molecular weight,
 28.97, and argon's standard atomic weight, 39.95 (CIAAW 2024), argon is 1.288 %
 of the dry air's mass, 5.1352e18 kg (Trenberth & Smith 2005): 6.61e16 kg,
 1.656e18 mol, which weighs 0.0127 bar at 9.80665 m/s² on a 6371 km sphere
@@ -2584,9 +2585,9 @@ the dry lapse is `g / c_p` per kilogram, and argon's 520 J/(kg·K) is half N₂'
 capacity, fails it. On that Earth the model's doubled N₂ (+0.78 bar) warms by
 +7.49 K, above Goldblatt et al. 2009's 4.4 K and the 3 to 7 K quoted under
 *Thick nitrogen* (late Archean Earths, under a fainter Sun and more CO₂, not
-this one). Earth's dry column (`EARTH_DRY_AIR`, no water vapour, test
-`earths_argon_warms_its_column_little`) warms by only 0.005 K with 0.0127 bar of
-argon: without the water's feedback it is about 12 times less sensitive
+this one). Earth's dry column (`EARTH_DRY_AIR` without its argon, no
+water vapour, test `earths_argon_warms_its_column_little`) warms by only
+0.003 K with 0.0127 bar of argon: without the water's feedback it is far less sensitive
 (doubling its N₂ gives +0.37 K), so that test holds an upper bound only. The
 reference Earth, held by the carbonate thermostat at 288 K, does not move.
 

@@ -1447,8 +1447,12 @@ The two estimates of water vapour differ by their lines: Kim &
 Ramanathan's HITRAN 2000 adds 3 to 4 W/m² over the earlier lists and the
 continuum 1 to 2 (§[53]).
 
-**The app's Earth column.** `EARTH_AIR` (0.78 bar of N₂, 0.21 of O₂,
-400 ppm of CO₂) at 77 % relative humidity over 288 K, humidity falling as
+**The app's Earth column.** `EARTH_AIR` (legacy's 0.78 bar of N₂, 0.21
+of O₂ and 400 ppm of CO₂ when these were measured; the CIPM-2007 air,
+argon included, at the weight of Earth's dry air since #1229, which
+holds 0.4 % less water: 1.6623 to 1.6559 cm on the shortwave's grid
+under the ozone of its O₂, measured) at 77 % relative humidity over
+288 K, humidity falling as
 in Manabe & Wetherald (1967), holds 1.67 cm of precipitable water
 (converged on 300 levels per decade; 1.735 cm on the shortwave's own grid
 of three levels per decade with the column's logarithmic layer mean).
@@ -1948,7 +1952,7 @@ and Hogan's CKDMIP erratum (source 137); Wiki study 57.
   9.6 µm band lies in the window that sets the limit, and an ozone-free
   floor would give an ozone-bearing runaway up to 0.35 W/m² (at 300 DU)
   its air cannot send out. The ozone-free reference plateau
-  (`balance::EARTH_MOIST_PLATEAU`, 289.710 W/m², a `Calibration:`
+  (`balance::EARTH_MOIST_PLATEAU`, 289.716 W/m², a `Calibration:`
   constant since #806, see below), the one checked
   against Goldblatt et al.'s 282 W/m², holds no ozone by definition
   (`EARTH_PLATEAU_OZONE`, a `Definition:`), as their pure water
@@ -2987,20 +2991,22 @@ study 33. The page no longer relies on the CRC polarizabilities. Bucholtz
 publisher's page (Tables 1 to 5).
 
 **Calibration of Earth's moist plateau** (#806). `EARTH_MOIST_PLATEAU`,
-289.7107029271402 W/m² (re-measured on #955's
-shortwave table, 0.6 µm and 9 g-points: 3.1e-12 above the
-289.7107029262431 before), is the column's own moist plateau on Earth's
-dry air, without ozone, solved by `balance::moist_plateau` from the
+289.7163297224525 W/m² (re-measured on the CIPM-2007 air of #1229,
+Wiki study 77: 289.7107029271402 on legacy's 0.78/0.21 bar without
+argon, itself re-measured on #955's shortwave table, 0.6 µm and 9
+g-points, 3.1e-12 above the 289.7107029262431 before), is the column's
+own moist plateau on Earth's dry air, without ozone, solved by `balance::moist_plateau` from the
 Simpson–Nakajima limit and written down to the last bit, so that no
 process pays the 0.2 s of its solve (10 of the draws of seeds 1 to 40
 each gained 0.22 s). Searched and not found: a published plateau for
-this column (Earth's N₂, O₂ and CO₂ under saturated water, no ozone);
+this column (Earth's N₂, O₂, argon and CO₂ under saturated water, no ozone);
 Goldblatt et al. 2013's 282 W/m² is for pure water, and the tier-1
 test `the_moist_plateau_is_goldblatts` holds the constant within its
 tolerance of it. The value is the model's: a change of the column, its
 gases or the plateau's inputs moves it, and tier 1
 (`the_earth_plateau_is_the_solved_plateau`) solves it again and fails
-until it is re-measured. Solved on system engine 8 (#828).
+until it is re-measured. Solved on system engine 8 (#828), re-measured
+on system engine 65 (#1229).
 
 ## Sources
 

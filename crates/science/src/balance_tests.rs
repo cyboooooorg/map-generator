@@ -418,7 +418,7 @@ fn a_runaways_light_follows_its_steam_down_to_none() {
 /// over its +0.07 to +0.11 K scaled from Goldblatt et al. 2009's doubled
 /// N₂ (argon, 0.0127 bar, broadens less than N₂). An upper bound only:
 /// that window is for a wet climate, and this dry column, without the
-/// water's feedback, is about 12 times less sensitive (+0.005 K for the
+/// water's feedback, is far less sensitive (+0.003 K for the
 /// argon, +0.37 K for doubled N₂; the wet Earth at 280 ppm gives +0.125 K
 /// for its argon, `docs/science/planet-atmospheres.md`, "Argon").
 const EARTH_ARGON_WARMING_K: f64 = 0.2;
@@ -431,7 +431,13 @@ const EARTH_ARGON_BAR: f64 = 0.0127;
 fn earths_argon_warms_its_column_little() {
     // Earth's dry air under Earth's light, with and without its argon:
     // the argon weighs, broadens as air and steepens the dry slope.
-    let without = earth_surface(&EARTH_DRY_AIR, WattPerSquareMetre(0.0));
+    let without = earth_surface(
+        &PartialPressures {
+            ar: 0.0,
+            ..EARTH_DRY_AIR
+        },
+        WattPerSquareMetre(0.0),
+    );
     let with = earth_surface(
         &PartialPressures {
             ar: EARTH_ARGON_BAR,
@@ -662,6 +668,7 @@ fn thick_runaway() -> (PartialPressures, Bar, MetrePerSecondSquared) {
         n2: 3.0,
         co2: 90.0,
         o2: 0.0,
+        ar: 0.0,
         ..EARTH_DRY_AIR
     };
     (dry, Bar(1.0), STANDARD_GRAVITY)

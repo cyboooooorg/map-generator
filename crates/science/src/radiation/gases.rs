@@ -132,7 +132,7 @@ impl PartialPressures {
     /// K⁻¹: the molar heat capacity of its gases without the vapour
     /// ([`PartialPressures::dry_molar_heat_capacity`]) over their mean
     /// molar mass ([`PartialPressures::molar_mass`] without the vapour).
-    /// Earth's dry air gets about 1011 at 288 and at 298.15 K
+    /// Earth's dry air gets about 1004 at 288 and at 298.15 K
     /// (`crate::balance::EARTH_DRY_AIR`); pure CO₂ 735 at 200 K, 844 at
     /// 298.15 K and 1142 at 737 K (`docs/science/gas-heat-capacity.md`).
     pub fn dry_heat_capacity(&self, temperature: Kelvin) -> f64 {

@@ -503,12 +503,13 @@ mod tests {
         let columns = (TITAN_SURFACE_AIR.total() / TITAN_GRAVITY.0)
             / (EARTH_AIR.total() / STANDARD_GRAVITY.0);
         // Source: the page's per-molecule ratios to N₂ at 550 nm (O₂
-        // 0.874, CH₄ 2.14, CO₂ 2.51) and the IUPAC molar masses: what
-        // each air scatters per unit mass, relative to N₂.
+        // 0.874, Ar 0.861, CH₄ 2.14, CO₂ 2.51) and the IUPAC molar
+        // masses: what each air scatters per unit mass, relative to N₂.
         let per_mass = |p: &PartialPressures| {
-            let scatter = p.n2 + 0.874 * p.o2 + 2.14 * p.ch4 + 2.51 * p.co2;
+            let scatter = p.n2 + 0.874 * p.o2 + 0.861 * p.ar + 2.14 * p.ch4 + 2.51 * p.co2;
             let mass = p.n2 * N2_MOLAR_MASS
                 + p.o2 * O2_MOLAR_MASS
+                + p.ar * AR_MOLAR_MASS
                 + p.ch4 * CH4_MOLAR_MASS
                 + p.co2 * CO2_MOLAR_MASS;
             scatter / mass

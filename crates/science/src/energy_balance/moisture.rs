@@ -88,11 +88,12 @@ use std::f64::consts::{FRAC_PI_2, FRAC_PI_6, TAU};
 /// `EARTH_DRY_AIR`, the whole light at the surface) through
 /// [`water_cycle`], with the ocean's share of the transport
 /// ([`ocean_transport`]) taken out of `A` and the bulk limit
-/// ([`evaporation_limit`]) applied: the fit gives 0.578693, kept to three
-/// decimals, 0.579, which gives 80.024 W m⁻² with the limit binding in 204
+/// ([`evaporation_limit`]) applied: the fit gives 0.578222 on the CIPM
+/// air of #1229 (0.578693 on legacy's air, kept 0.579), kept to three
+/// decimals, 0.578, which gives 79.983 W m⁻² with the limit binding in 204
 /// of the 432 band-steps (the study's own 0.510 is on Earth's observed
 /// annual profile, without the limit; `docs/science/precipitation.md#calibrations`).
-pub const AVAILABLE_SHARE: Fraction = match Fraction::new(0.579) {
+pub const AVAILABLE_SHARE: Fraction = match Fraction::new(0.578) {
     Some(share) => share,
     None => panic!("a share"),
 };

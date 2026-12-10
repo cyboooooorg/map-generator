@@ -35,8 +35,9 @@ pub const WINDWARD_GRADIENT: f64 = 0.56e-3;
 /// 2008), `exp(−2.43 km / (k H_m(T_c))) = 0.133` with the engine's
 /// saturation scale height at the crest of saturated air lifted 2.43 km
 /// from an illustrative 283 K at 1 atm (`docs/science/precipitation.md`,
-/// "Calibrations", the fit of `k`).
-pub const LEE_FACTOR: f64 = 0.570;
+/// "Calibrations", the fit of `k`): 0.57430 on the CIPM air of #1229
+/// (0.57035 on legacy's air, kept 0.570), kept to three decimals.
+pub const LEE_FACTOR: f64 = 0.574;
 
 /// The saturation scale height `H_m`, m: the height over which the
 /// saturated vapour density of air on the moist adiabat falls by `e`,

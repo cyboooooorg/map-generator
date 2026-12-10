@@ -56,8 +56,9 @@ use timeline::WorldEngine;
 /// transition (#1051); 18 turns the rain's wind from the easterlies to
 /// the westerlies over one zonal band round the Hadley edge, not at it
 /// (#997); 19 sets the rock crust's strength on Earth's central 3 km
-/// transition, 9.2 MPa, with no weakening of a wet crust (#1147).
-pub const ENGINE_VERSION: WorldEngine = WorldEngine(19);
+/// transition, 9.2 MPa, with no weakening of a wet crust (#1147); 20
+/// takes the lee factor refitted on the CIPM air of #1229, 0.574.
+pub const ENGINE_VERSION: WorldEngine = WorldEngine(20);
 
 /// Every field code [`build`] can store: a world holds a subset of
 /// them, by its body. A caller can refuse any other code before it

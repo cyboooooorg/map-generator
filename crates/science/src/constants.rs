@@ -233,6 +233,20 @@ pub const SOLAR_AGE: Gyr = Gyr(4.57);
 /// A6: 13.787 +/- 0.020 Gyr, TT,TE,EE+lowE+lensing+BAO).
 pub const AGE_OF_UNIVERSE: Gyr = Gyr(13.8);
 
+/// Source: the mass of Earth's dry atmosphere, 5.1352e18 kg (Trenberth &
+/// Smith 2005, J. Climate 18, 864, doi:10.1175/JCLI-3299.1, abstract).
+/// Wiki study 77.
+pub const EARTH_DRY_AIR_MASS: Kilogram = Kilogram(5.1352e18);
+
+/// Definition: the weight of Earth's dry air, bar, `m g / (4 π R²)` as
+/// the model weighs a gas ([`EARTH_N2_WEIGHT`]): [`EARTH_DRY_AIR_MASS`]
+/// on [`STANDARD_GRAVITY`] over a sphere of [`EARTH_MEAN_RADIUS`], about
+/// 0.987 31 bar. The total of the engines' Earth air
+/// (`balance::EARTH_DRY_AIR`). Wiki study 77.
+pub const EARTH_DRY_AIR_WEIGHT: Bar = Bar(EARTH_DRY_AIR_MASS.0 * STANDARD_GRAVITY.0
+    / (4.0 * std::f64::consts::PI * EARTH_MEAN_RADIUS.0 * EARTH_MEAN_RADIUS.0)
+    / PASCALS_PER_BAR);
+
 /// Source: the weight of Earth's N2 today, 0.746 bar, `m g / (4 π R²)` as
 /// the model weighs a gas: N2 is 78.08 % of dry air by volume, O2 20.95 %,
 /// Ar 9340 ppm and CO2 420 ppm (NASA Earth Fact Sheet,

@@ -192,7 +192,8 @@ band-steps and lowers $L\langle E\rangle$ from 80.009 to 74.40 W m⁻² at
 53). On the engine with the ocean's share (engine 19), it binds in 158
 band-steps and lowers 79.999 to 73.19 W m⁻² at 0.5015; the share refit
 to 0.579 gives back 80.024 W m⁻², with the limit binding in 204
-band-steps ([Calibrations](#calibrations)). The gap is not a missing term: the
+band-steps, and on the CIPM air of #1229 the refit to 0.578 gives
+79.983 W m⁻², binding in 204 ([Calibrations](#calibrations)). The gap is not a missing term: the
 engine's mean deficit at sea is 3.48 g/kg with $\Delta T$ (2.94
 without), against ICOADS's 3.86. A band and season step averages the
 temperature over longitude and over the month, and $q^*$ is convex, so
@@ -208,7 +209,7 @@ J kg⁻¹, 1.22 kg m⁻³, and $C_E$ at 8 m s⁻¹). ICOADS is the sea only and
 the engine land and sea, so the shape divides each by its own mean over
 44° S–59° N, the bands ICOADS reports every month. Annual $L E$, W m⁻²,
 northern bands (the profile is symmetric), on the engine with the ocean's
-share of study 53:
+share of study 53, on legacy's air (before #1229):
 
 | Band | No limit, 0.5015 | Limit, 0.579 | ICOADS | Shape: no limit / limit / ICOADS |
 | --- | --- | --- | --- | --- |
@@ -577,7 +578,7 @@ the surface layers read as the potential evapotranspiration
 (W4b, issue 862;
 [Plants against drought](surface-layers.md#plants-against-drought)),
 `min(η A / L, the bulk limit)`, the `evaporation_limit` of `science`.
-$A$ is the calibrated share (`AVAILABLE_SHARE`, 0.579) of the
+$A$ is the calibrated share (`AVAILABLE_SHARE`, 0.578) of the
 band's sunlight absorbed at the top of the atmosphere, standing for
 $R_s - G + \kappa$ (study 44 § 1), not the net surface radiation.
 The energy-flux equator $x_0$,
@@ -739,7 +740,7 @@ Mars-like at 461 Pa with ice (study 50 § 3.7, #1018).
 
    $$W = (1 + g\, h_w)\,\exp\!\left(-\frac{h_r}{k\,H_m(T_c)}\right)$$
 
-   $$g = 0.56\ \text{km}^{-1}, \qquad k = 0.570$$
+   $$g = 0.56\ \text{km}^{-1}, \qquad k = 0.574$$
 
    $h_w$ is the cell's height above the lowest cell within 40 km of it
    (the local base, `BASE_RADIUS`, whatever the wind's direction), and
@@ -764,13 +765,13 @@ Mars-like at 461 Pa with ice (study 50 § 3.7, #1018).
    to the cell's area alone, so the band still keeps the engine's rain.
    $\alpha = L / (R_v T^2)$, with $L$ the latent heat over the
    condensate stable at $T$, sublimation's below the triple point
-   (`science::energy_balance::orography`). At 1 atm and the surface, the
-   engine's $\Gamma_m$ is 5.889 (on the ice curve), 5.629, 5.285, 4.750
-   and 3.724 K km⁻¹ at 273, 280, 283, 288 and 300 K, and its $H_m$ 2.155,
-   2.727, 2.977, 3.450 and 4.843 km, against the study's 2.15, 2.70,
-   2.94, 3.40 and 4.71 km with its own $\Gamma_m$ (see "What the engine
-   settled"). $k$ is refit on the engine's $H_m$: 0.570, against the
-   study's 0.578.
+   (`science::energy_balance::orography`). At 1 atm and the surface, on
+   Earth's air (the CIPM-2007 air, #1229), the engine's $\Gamma_m$ is
+   5.918 (on the ice curve), 5.656, 5.309, 4.771 and 3.739 K km⁻¹ at
+   273, 280, 283, 288 and 300 K, and its $H_m$ 2.145, 2.714, 2.964,
+   3.435 and 4.823 km, against the study's 2.15, 2.70, 2.94, 3.40 and
+   4.71 km with its own $\Gamma_m$ (see "What the engine settled"). $k$
+   is refit on the engine's $H_m$: 0.574, against the study's 0.578.
 5. *Renormalisation.* The weights of the decay and of the relief are
    applied over all the band's cells, sea included, and the cells'
    precipitation is renormalised so that the band keeps the engine's
@@ -945,7 +946,7 @@ $E > P$, a wet storm track. $E - P$ changes sign near 9.6° and 37.7°
 storm-track maximum near 40°. No band has $P < 0$ before the clamp (the
 smallest $P$ is 1.22 mm a day, at 76.5°), so the clamp does not act.
 The global means of $E$ and $P$ are 80.00 W m⁻² and $E - P$ integrates
-to zero (the study's figures; the engine gives 79.945 W m⁻² on these
+to zero (the study's figures; the engine gives 80.015 W m⁻² on these
 inputs, see "What the engine settled"). $F$ peaks at 3.97 PW at 42.3°.
 At 15° N the latent flux is
 −0.58 PW (eddies +0.70, the Hadley branch −1.28, equatorward); at 45° N
@@ -978,18 +979,20 @@ Other checks (derived):
 
 - **The moist lapse rate is the engine's.** The column's saturated
   adiabat $\Gamma_m$ (`science::radiation::column`, with the moist mean
-  molar mass the column uses for its level heights) is 5.889, 5.629, 5.285,
-  4.750 and 3.724 K km⁻¹ at 273, 280, 283, 288 and 300 K, at 1 atm (the
-  273 K value on the ice curve, below the triple point). It
+  molar mass the column uses for its level heights) is 5.918, 5.656, 5.309,
+  4.771 and 3.739 K km⁻¹ at 273, 280, 283, 288 and 300 K, at 1 atm on
+  Earth's CIPM-2007 air (5.889, 5.629, 5.285, 4.750 and 3.724 on
+  legacy's air without argon, before #1229; the 273 K value on the ice
+  curve, below the triple point). It
   replaces the study's 5.92, 5.69, 5.35, 4.82 and 3.83, which came from a
   script that is lost and cannot be reproduced. The AMS Glossary's closed
   form, $\Gamma_m = g\,(1 + L r_s / (R_d T)) / (c_{pd} + L^2 r_s
   \varepsilon / (R_d T^2))$ with the engine's own $L$, $e_s$ and dry
-  $c_p$, gives 4.785 K km⁻¹ at 288 K, near the engine (the test prints the
+  $c_p$, gives 4.806 K km⁻¹ at 288 K, near the engine (the test prints the
   three side by side; no source gives a tolerance, so none is
   asserted). The gap with the study
-  grows with temperature (0.03 K km⁻¹ at 273 K, 0.11 at 300 K): a vapour
-  term, not the molar mass.
+  grows with temperature (0.002 K km⁻¹ at 273 K, 0.09 at 300 K): a vapour
+  term; the CIPM air's argon closed 0.015 to 0.03 of it.
 - **The scale heights follow from the study's formula.** $H_m = 1/((\alpha
   - 1/T)\,\Gamma_m)$ with $\alpha = L/(R_v T^2)$ and $L$ the latent heat
   of the condensate (sublimation's at 273 K, on the ice curve as the
@@ -998,8 +1001,8 @@ Other checks (derived):
   test asserts 0.01 km). PR 1 found the 273 K value "about 2.45 km" and
   concluded that the study's $H_m$ did not follow from its formula: that
   computation took $L_v$ at 273 K, and was wrong. The engine's $H_m$
-  (2.155, 2.727, 2.977, 3.450 and 4.843 km at 273, 280, 283, 288 and
-  300 K, at 1 atm) and $k$ (0.570 against the study's 0.578) move only
+  (2.145, 2.714, 2.964, 3.435 and 4.823 km at 273, 280, 283, 288 and
+  300 K, at 1 atm) and $k$ (0.574 against the study's 0.578) move only
   through the engine's $\Gamma_m$. The page keeps the study's values
   beside the engine's.
 - **$A_E$ is refit in the model that runs.** `AVAILABLE_SHARE` is 0.5015
@@ -1007,22 +1010,23 @@ Other checks (derived):
   the surface, fitted with the ocean's share of the transport; see
   [Calibrations](#calibrations)), against the study's 0.510, which
   gives 81.6 W m⁻² in the model without the ocean's share or the limit,
-  and not 80. In the engine `AVAILABLE_SHARE` is 0.579, fitted with the
+  and not 80. In the engine `AVAILABLE_SHARE` is 0.578, fitted with the
   ocean's share and the evaporation limit (see
   [Calibrations](#calibrations)). The engine's 80 W m⁻² is asserted.
 - **The Earth check, in the engine.** The study's script is lost. The
   engine reproduces the structure (the signs, the minima, no clamp) and,
   with $E$ converted at $L$(288 K) as the study did, the rows of the table
   above within 0.017 mm a day, except $E - P$ and $P$ at 66.4°
-  (−1.218 and 1.841 against −1.16 and 1.80) and $P$ at 76.5° (1.240
+  (−1.220 and 1.844 against −1.16 and 1.80) and $P$ at 76.5° (1.242
   against 1.22). Those two bands are below the triple point: with
   sublimation's latent heat in $h$ instead of $L_v$ they come within
   0.014 of the table, like the other rows (the largest gap, $P$ at
   66.4°: 1.786 against 1.80), so the study's lost
-  script likely took it; the engine keeps $L_v$ so that $h$ grows with
-  $T$ (step 2). On these inputs ($A_E$ = 122.1 W m⁻²) its
-  global latent heat is 79.945 W m⁻², not 80.00: the study's air (with
-  argon) gives an $\eta$ 0.2 % higher. The engine's 80 W m⁻² is asserted
+  script likely took it (measured on legacy's air); the engine keeps
+  $L_v$ so that $h$ grows with $T$ (step 2). On these inputs ($A_E$ =
+  122.1 W m⁻²) its global latent heat is 80.015 W m⁻², the study's own
+  on its air with argon: legacy's air without argon gave 79.945, its
+  $\eta$ 0.2 % lower, until the CIPM air of #1229. The engine's 80 W m⁻² is asserted
   on Earth's seasonal profile, with `AVAILABLE_SHARE`. The engine keeps
   $E$ as a mass flux at the local latent heat: over ice, sublimation's,
   2.837 / 2.469 = 1.149 times $L$(288 K) at those bands' 266 and 260 K,
@@ -1209,8 +1213,11 @@ numbers of the page are sourced, derived or definitions.
   kept to four decimals, 0.5015 (79.999 W m⁻²), the engine's
   `AVAILABLE_SHARE` in engine 19. With the evaporation limit of
   issue #937 as well (study 51 § 6.2), the fit gives 0.578693, kept to
-  three decimals, **0.579** (80.024 W m⁻², the limit binding in 204 of
-  the 432 band-steps). The share now
+  three decimals, 0.579 (80.024 W m⁻², the limit binding in 204 of
+  the 432 band-steps). On the CIPM-2007 air of #1229 (Wiki study 77),
+  0.579 gives 80.061 W m⁻², out of the 0.05; the fit gives 0.578222,
+  kept to three decimals, **0.578** (79.983 W m⁻², binding in 204). The
+  share now
   also absorbs the deficit the band-step's averaging loses (3.48 g/kg
   against ICOADS's 3.86). It keeps Earth's ratio of surface
   available energy to absorbed sunlight for every planet. *Searched and
@@ -1229,7 +1236,7 @@ numbers of the page are sourced, derived or definitions.
   (Patagonia), to every planet and temperature. At 2.5 km the linear
   form gives 2.40 where Daly et al.'s rates compounded would give 2.80
   to 4.08.
-- **The lee factor $k$ = 0.570.** Fitted on the Olympics' rain shadow,
+- **The lee factor $k$ = 0.574.** Fitted on the Olympics' rain shadow,
   the only measured equality, as study 43 fits its coastal reach, with
   the engine's $H_m$ (the study's 0.578 was fitted on its own $H_m$).
   *Searched and not found:* a sourced law for the lee's rain and any
@@ -1263,32 +1270,34 @@ sea level):
 
 | Range | Observed lee/windward | Crest | Base $T$ | $T_c$ | $H_m(T_c)$ | Windward weight | Model | Holds |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Olympics | 0.133 | 2.43 km | 283 K | 269.3 K | 2.11 km | 1 | 0.133 | by the fit |
-| Southern Alps | < 0.091 | 2.5 km | 283 K | 268.9 K | 2.09 km | 2.40 | 0.051 | yes |
-| Southern Andes | < 0.050 | 2.0 km | 280 K | 268.3 K | 2.00 km | 1 | 0.173 | **no** |
+| Olympics | 0.133 | 2.43 km | 283 K | 269.2 K | 2.10 km | 1 | 0.133 | by the fit |
+| Southern Alps | < 0.091 | 2.5 km | 283 K | 268.8 K | 2.07 km | 2.40 | 0.051 | yes |
+| Southern Andes | < 0.050 | 2.0 km | 280 K | 268.2 K | 1.99 km | 1 | 0.174 | **no** |
 
 The Southern Alps' windward maximum is taken at the crest, where the
 model's weight peaks ($h_w$ = 2.5 km, $h_r$ = 0, so $1 + g h_w$ = 2.40);
 the lowlands have $h_w$ = 0 and the lee lowlands $h_r$ equal to the
 crest. The model's ratio is the lee factor over the windward weight:
-$0.051 = \exp(-2.5 / (0.570 \cdot 2.09)) / 2.40$. The observed maximum
+$0.051 = \exp(-2.5 / (0.574 \cdot 2.07)) / 2.40$. The observed maximum
 lies "approximately 20 km upwind of the divide".
 
 The table is the engine's: $T_c$ is the base's saturated air lifted to
 the crest up the column's moist adiabat
-(`radiation::column::moist_ascent`, Earth's air at 1 atm), and
+(`radiation::column::moist_ascent`, Earth's CIPM-2007 air at 1 atm), and
 $H_m(T_c)$ the engine's scale height there, at the crest's pressure
-(0.752 bar over the Olympics). The study's table had 269.2, 268.7 and
+(0.751 bar over the Olympics). On legacy's air, before #1229, they were
+269.3, 268.9 and 268.3 K and 2.11, 2.09 and 2.00 km. The study's table had 269.2, 268.7 and
 268.2 K and 2.09, 2.06 and 1.98 km, with its own $\Gamma_m$.
 
-The Olympics give $\exp(-2.43 / (k \cdot 2.112)) = 0.133$, so
-$k = 0.570$ (fitted 0.5704) and $k\,H_m = 1.20$ km there, the reach the
+The Olympics give $\exp(-2.43 / (k \cdot 2.097)) = 0.133$, so
+$k = 0.574$ (fitted 0.5743; 0.570, fitted 0.5704 on 2.112 km, on legacy's
+air) and $k\,H_m = 1.20$ km there, the reach the
 fit sets whatever $H_m$ (the study's 0.578 and 2.09 km gave 1.21 by its
-rounding). The Southern Alps hold for any $k \le 0.787$ (0.066 with the
+rounding). The Southern Alps hold for any $k \le 0.792$ (0.066 with the
 eastern plains at an illustrative 0.3 km). The southern Andes need
-$k \le 0.333$. With $k = 1$, uncalibrated, and $H_m$ at the crest's
+$k \le 0.336$. With $k = 1$, uncalibrated, and $H_m$ at the crest's
 temperature as in the table, the Olympics and the Southern Alps come out
-at 0.316 and 0.126. The study's values were $k = 0.578$, $k \le 0.796$
+at 0.314 and 0.125. The study's values were $k = 0.578$, $k \le 0.796$
 and $k \le 0.337$.
 
 ### Departures
@@ -1298,12 +1307,12 @@ and $k \le 0.337$.
   (*How wide is the tropical belt*, above; #997). The band's width is the
   climate's zonal resolution, not a sourced width of the calm between
   the belts.
-- **The southern Andes' lee bound fails.** With $k = 0.570$ the model's
-  lee is 0.173 of the windward rain against an observed bound of 0.050:
+- **The southern Andes' lee bound fails.** With $k = 0.574$ the model's
+  lee is 0.174 of the windward rain against an observed bound of 0.050:
   the real shadow is 3.5 times deeper (0.269 with the Argentine lee at an
   illustrative 0.5 km). The refit on the engine's $H_m$ does not change
   it (0.175 with the study's). No single $k$ satisfies the three ranges:
-  $k$ = 0.333 would hold every bound but make the Olympics' lee about four
+  $k$ = 0.336 would hold every bound but make the Olympics' lee about four
   times too dry, and was set aside. The Andes' crest is the lowest of the
   three and its shadow the deepest; the range's width, the wind's
   strength and its constancy are not in the law. The tier-3 census does
@@ -1350,7 +1359,7 @@ and $k \le 0.337$.
 - **The band-step deficit is smaller than the mean one.** The engine's
   mean deficit at sea is 3.48 g/kg against ICOADS's 3.86: the variance
   within a band and step (longitude, weather, the day) is lost, and
-  `AVAILABLE_SHARE` absorbs it on Earth (0.579 instead of 0.5015).
+  `AVAILABLE_SHARE` absorbs it on Earth (0.578 instead of 0.5015).
   Monteith's (1981) radiatively coupled Penman, with a sensible-heat
   conductance, would be the more physical limit; it still needs a wind.
 - **Earth's surface–air difference is the ocean's.** ICOADS is ships
@@ -1649,7 +1658,7 @@ Read levels are in the study's own list (study 44, Sources).
 44. American Meteorological Society, *Glossary of Meteorology*,
     ["Saturation-adiabatic lapse
     rate"](https://glossary.ametsoc.org/wiki/Saturation-adiabatic_lapse_rate).
-    The closed form of $\Gamma_m$, 4.785 K km⁻¹ at 288 K and 1 atm with
+    The closed form of $\Gamma_m$, 4.806 K km⁻¹ at 288 K and 1 atm with
     the engine's $L$, $e_s$ and $c_p$; the saturated adiabat is shallower
     than the dry one and shallows as the air warms.
 45. Daly, C., Gibson, W. P., Taylor, G. H., Johnson, G. L. & Pasteris, P.

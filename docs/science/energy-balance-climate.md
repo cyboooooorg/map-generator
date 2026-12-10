@@ -108,7 +108,9 @@ molar mass and $\Omega$ the rotation rate, each against a reference
 state. Their worked case at 3.12 bar gives $D = 1.56\,D_0$, which the
 formula reproduces. Vladilo et al. (2013) use the same form. The engine
 takes $p$, $c_p$ and $m$ of the dry air: the vapour is left out of all
-three, against Earth's own dry air, and out of the air column's heat
+three, against Earth's own dry air (`EARTH_AIR`: the CIPM-2007 air,
+argon included, at the weight of Earth's dry air, 0.98728 bar; Wiki
+study 77, #1229), and out of the air column's heat
 capacity $c_p\,p/g$ in the seasons too. Since issue #828, $c_p$ is read
 at the global mean surface temperature the solver already holds, and
 Earth's reference at 298.15 K (`DIFFUSION_REFERENCE_TEMPERATURE`), so
@@ -443,7 +445,11 @@ equator-to-pole contrast is 44.5 K and $T_4$ is −3.0 °C at the ice edge
   engine runs. That is 8 % below the lowest published value (0.54): our $B$ is
   lower, and a co-albedo that only steps at the ice edge carries less of the
   latitude shape than Earth's observed one, so less transport is needed.
-  Every source fits this value to Earth; none derives it. A check it was
+  Every source fits this value to Earth; none derives it. The fit reads
+  no air: the air it holds for is the ratio's reference, `EARTH_AIR`,
+  legacy's 0.78/0.21 bar without argon until #1229 and the CIPM-2007 air
+  at the weight of Earth's dry air since, which raises every body's $D$
+  by 1.644 % (Wiki study 77). A check it was
   not fitted on: with modes 2 to 6 the model gives $T_4 = -3.0$ °C at
   Earth's edge, against the observed −3.5 °C; the contrast is then
   44.5 K (42.0 K with two modes).
