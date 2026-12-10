@@ -225,13 +225,13 @@ Earth.
 
 ## In the app
 
-*Legacy only: this part and the next describe the legacy app
-(`legacy-final`) and its viewer (`web/`, paused during the engine
-phase). The rewrite computes the air from the planet instead: its
-envelope's escape, the gases its mantle outgasses, what the cosmic
-shoreline keeps and the SO₂ that water washes out (`system::planet`,
-laws in `science::escape` and `science::outgassing`); see [Planet
-atmospheres, climate and surface](planet-atmospheres.md#atmosphere).*
+*Legacy only: this part describes the legacy app (`legacy-final`) and
+its viewer (`web/`, paused during the engine phase). The rewrite
+computes the air from the planet instead: its envelope's escape, the
+gases its mantle outgasses, what the cosmic shoreline keeps and the SO₂
+that water washes out (`system::planet`, laws in `science::escape` and
+`science::outgassing`); see [Planet atmospheres, climate and
+surface](planet-atmospheres.md#atmosphere).*
 
 ### What you see
 

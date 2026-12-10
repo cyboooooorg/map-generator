@@ -261,6 +261,12 @@ ground.
 
 ## In the app
 
+*"What you see" describes the legacy app (`legacy-final`) and its viewer
+(`web/`, paused during the engine phase): its presets, the Epoch panel
+(#960), worn craters (#962), rays and maria (#959), detail tiles and the
+form. The rewrite's crater field is described in "How it computes them"
+below.*
+
 ### What you see
 
 Dead worlds are covered in craters: `mercury-like` (4 Ga, airless) is

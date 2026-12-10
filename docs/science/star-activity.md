@@ -221,7 +221,9 @@ stars between the Sun and the saturated stars is measured for few stars.
 
 *Legacy only: this part describes the legacy app (`legacy-final`) and
 its viewer (`web/`, paused during the engine phase). The rewrite derives
-no stellar activity (rotation, spots, cycles) yet; no track owns it.*
+no rotation, spots or cycles yet; no track owns them. It does follow the
+star's high-energy activity with age, its saturation then its decay
+(`science::xuv`), for escape and photochemistry.*
 
 ### What you see
 

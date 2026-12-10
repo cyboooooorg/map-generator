@@ -226,9 +226,11 @@ Laskar et al. 2004).
 ported: steps 3 and 4 (`science::orbit::mean_flux_factor`,
 `mean_temperature_factor`) and Kepler's equation
 (`science::energy_balance`). Legacy only: the draw of step 1 (the
-rewrite draws from Rosenthal et al.'s Beta law by family,
-`system::families`), the giants' forced eccentricity of step 2, the
-factor 0.4 of step 5, and the viewer of step 6.*
+rewrite draws by class and family, a Beta law for giants and a Rayleigh
+or half-Gaussian law for small planets, see [What does a random planetary
+system look like?](system-architectures.md)), the giants' forced
+eccentricity of step 2, the factor 0.4 of step 5, and the viewer of step
+6.*
 
 ### What you see
 

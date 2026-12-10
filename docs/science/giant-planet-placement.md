@@ -236,8 +236,9 @@ temperatures. A few percent is enough to puff the planet up.
 its viewer (`web/`, paused during the engine phase). The rewrite places
 its giants differently: a system is drawn by family (`system::families`,
 `system::draw::place`), with an ice line at 2.7 AU times the host's mass
-(`science::orbit`), and its giants are not inflated
-(`science::giants`).*
+(`science::orbit`), see [What does a random planetary
+system look like?](system-architectures.md);
+and its giants are not inflated (`science::giants`).*
 
 ### What you see
 
