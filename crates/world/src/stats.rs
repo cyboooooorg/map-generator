@@ -1,6 +1,7 @@
 //! Area-weighted statistics and distances over the grid.
 
 use crate::grid::Grid;
+use rayon::prelude::*;
 use science::units::Metre;
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
@@ -68,7 +69,10 @@ impl Ord for Key {
 /// cells once (two `tan`, a square root each) and shares the table (#1191).
 #[must_use]
 pub fn cell_points(grid: &Grid) -> Vec<[f64; 3]> {
-    (0..grid.cell_count()).map(|k| grid.point(k)).collect()
+    (0..grid.cell_count())
+        .into_par_iter()
+        .map(|k| grid.point(k))
+        .collect()
 }
 
 /// Great-circle distance, in metres, from each cell to the nearest source
