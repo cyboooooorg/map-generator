@@ -4,8 +4,8 @@
 use std::fmt;
 
 use adapters::{
-    CodecError, CrossSectionError, ExportError, ReportError, StoreError, WorldRefusal,
-    WorldRunError,
+    CodecError, CrossSectionError, ExplainError, ExportError, PresentError, ReportError,
+    StoreError, WorldRefusal, WorldRunError,
 };
 use system::SystemError;
 use timeline::ContractError;
@@ -13,8 +13,6 @@ use world::climate::ClimateError;
 use world::relief::ReliefError;
 use world::surface::SurfaceError;
 use world::{BuildError, WorldError};
-
-use crate::explain::ExplainError;
 
 /// A failed command. `Display` starts with the error's code.
 #[derive(Debug)]
@@ -46,9 +44,11 @@ pub enum CliError {
     World(WorldError),
     /// The world could not be quantised through the cache codec.
     Codec(CodecError),
-    /// The world request was refused; the `cli.world.*` codes keep their
-    /// names until they are renamed (#1207).
+    /// The world request was refused; its text is the adapters' own code.
     Refused(WorldRefusal),
+    /// A body has no keyframe at its present; its text is the adapters' own
+    /// code.
+    NoPresentKeyframe(PresentError),
     /// A cross-section could not be drawn or written; its text is the
     /// adapters' own code.
     CrossSection(CrossSectionError),
@@ -72,6 +72,7 @@ impl fmt::Display for CliError {
             Self::Codec(error) => write!(f, "{error}"),
             Self::CrossSection(error) => write!(f, "{error}"),
             Self::Refused(error) => write!(f, "{error}"),
+            Self::NoPresentKeyframe(error) => write!(f, "{error}"),
         }
     }
 }
@@ -177,6 +178,7 @@ impl From<WorldRunError> for CliError {
     fn from(error: WorldRunError) -> Self {
         match error {
             WorldRunError::Refused(error) => Self::Refused(error),
+            WorldRunError::NoPresentKeyframe(error) => Self::NoPresentKeyframe(error),
             WorldRunError::Producer(error) => Self::System(error),
             WorldRunError::Store(error) => Self::Store(error),
             WorldRunError::Build(error) => error.into(),
@@ -218,7 +220,7 @@ mod tests {
             CliError::Json(_) => CliError::Json(json()) => format!("cli.json: {}", json()),
             CliError::Explain(_)
                 => CliError::Explain(ExplainError::NotFound { path: "/x".into() })
-                => r#"cli.explain.not-found: path="/x""#,
+                => r#"adapters.explain.not-found: path="/x""#,
             CliError::Seed(_)
                 => CliError::Seed(getrandom::Error::UNSUPPORTED)
                 => format!("cli.seed.unavailable: {}", getrandom::Error::UNSUPPORTED),
@@ -249,41 +251,10 @@ mod tests {
                 => "adapters.cross-section.empty",
             CliError::Refused(_)
                 => CliError::Refused(WorldRefusal::Width(63))
-                => "cli.world.width: width=63",
-        });
-    }
-
-    #[test]
-    fn every_explain_variant_displays_its_code() {
-        assert_error_codes!(ExplainError {
-            ExplainError::NotFound { .. }
-                => ExplainError::NotFound { path: "/x".into() }
-                => r#"cli.explain.not-found: path="/x""#,
-            ExplainError::NotTraced { .. }
-                => ExplainError::NotTraced { path: "/planets/0/designation".into() }
-                => r#"cli.explain.not-traced: path="/planets/0/designation""#,
-            ExplainError::Ambiguous { indirect: false, .. }
-                => ExplainError::Ambiguous {
-                    code: "planet.mass".into(),
-                    trees: 2,
-                    pointers: vec!["/planets/0/mass".into(), "/planets/1/mass".into()],
-                    indirect: false,
-                }
-                => concat!(
-                    r#"cli.explain.ambiguous: code="planet.mass", trees=2, indirect=false, "#,
-                    r#"pointers=["/planets/0/mass", "/planets/1/mass"]"#
-                ),
-            ExplainError::Ambiguous { indirect: true, .. }
-                => ExplainError::Ambiguous {
-                    code: "system.draw.break-up-fraction".into(),
-                    trees: 3,
-                    pointers: vec!["/a".into()],
-                    indirect: true,
-                }
-                => concat!(
-                    r#"cli.explain.ambiguous: code="system.draw.break-up-fraction", trees=3, "#,
-                    r#"indirect=true, pointers=["/a"]"#
-                ),
+                => "adapters.world.width: width=63",
+            CliError::NoPresentKeyframe(_)
+                => CliError::NoPresentKeyframe(PresentError("MGS 12345 A".parse().unwrap()))
+                => "adapters.no-present-keyframe: body=MGS 12345 A",
         });
     }
 }

@@ -107,7 +107,7 @@ drawn 2 px thick (see the [adapters README](../adapters/README.md#cross-sections
 Only the layers are drawn: the radial profiles wait on #772. A file
 that cannot be written fails with `adapters.cross-section.io`; a
 timeline without a keyframe at its present with
-`cli.world.no-present-keyframe` (the `world` command's code, shared).
+`adapters.no-present-keyframe`, the code `world` refuses it with too.
 
 ## Explaining a value
 
@@ -137,11 +137,8 @@ error lists the pointers to choose from. A code no field holds itself, only
 values that depend on it (`system.draw.break-up-fraction`), is reported
 with `indirect=true` and lists those values instead.
 
-| Error | Meaning |
-| --- | --- |
-| `cli.explain.not-found` | No value at the pointer, or no node with the code |
-| `cli.explain.not-traced` | The pointer leads to a value with no cause tree (a designation, say) |
-| `cli.explain.ambiguous` | Several values share the code: `code=`, `trees=` (how many cause trees hold it), `indirect=` and `pointers=[..]` |
+Its errors (`adapters.explain.*`) are listed in the
+[adapters README](../adapters/README.md#error-codes).
 
 ## The `world` command
 
@@ -182,8 +179,8 @@ them in its help and ignores them (#787).
 `--body` takes the body part only: the command builds the full
 designation (`MGS 99401 c`) from the drawn system's number. A text that
 is not a body part is refused before the system is drawn
-(`cli.world.invalid-body`); the star `A` is refused once it is drawn
-(`cli.world.not-a-planet`), and so is a planet without a solid surface
+(`adapters.world.invalid-body`); the star `A` is refused once it is drawn
+(`adapters.world.not-a-planet`), and so is a planet without a solid surface
 (`world.relief.no-surface`). Multiple-star systems (#585) will name their
 stars `A`, `B`… with no change to the flag.
 
@@ -236,21 +233,13 @@ The same with a smaller cache, given before the command:
 map-generator --cache-budget 512MiB world --seed 15 --body c --out out
 ```
 
-The `world` command fails with exit 1 and one of these codes, after
-those of the draw (`system.*`), the relief (`world.relief.*`), the
-climate (`world.climate.unknown-gas`: the air holds a
-gas without a weight field; `world.climate.unknown-ice-edge`: an ice edge
-of an unknown kind), the store and the cache codec
-(`adapters.*`) and the export:
-
-| Code | Meaning |
-| --- | --- |
-| `cli.world.invalid-body` | `--body` is not a body part (`b`, `c`…, `A`); refused before the draw |
-| `cli.world.no-such-body` | The system has no such body; `body` is the full designation (`MGS 99401 f`) |
-| `cli.world.not-a-planet` | The body is the star |
-| `cli.world.no-present-keyframe` | The body's timeline has no state at its present |
-| `cli.world.width` | The width is odd, zero or above 16384 (from `adapters::run_world`; the flag refuses it first) |
-| `cli.world.out-in-cache` | `--out` lies under `<root>/cache` |
+The `world` command fails with exit 1 and a code: those of the draw
+(`system.*`), the relief (`world.relief.*`), the climate
+(`world.climate.unknown-gas`: the air holds a gas without a weight field;
+`world.climate.unknown-ice-edge`: an ice edge of an unknown kind), and
+the `adapters.*` ones of the use case, the store, the cache codec and the
+export, listed in the
+[adapters README](../adapters/README.md#error-codes).
 
 A `--field` that no world stores (`relief.slope`, a typo) is refused as a
 usage error before anything is drawn (`world::FIELDS` lists the codes). A
@@ -262,14 +251,12 @@ generator's, so a new engine never reads an old cache entry.
 
 ## Error codes
 
-`CliError` and `ExplainError` display a code with named parameters
+`CliError` displays a code with named parameters
 ([format](../timeline/README.md#error-codes)); a failure of a library
 shows that library's
 own code (`system.*`, `contract.*`, `world.*`, `adapters.*`…). The
-`--explain` codes are listed under [Explaining a value](#explaining-a-value),
-the `world` command's under [The `world` command](#the-world-command),
-the ones `--cross-sections` adds under [Cross-sections](#cross-sections);
-the others are:
+`adapters.*` codes (`--explain`, `world`, `--cross-sections`) are listed in
+the [adapters README](../adapters/README.md#error-codes); the others are:
 
 | Code | Parameters | When |
 | --- | --- | --- |

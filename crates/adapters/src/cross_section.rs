@@ -15,13 +15,14 @@ use std::path::{Path, PathBuf};
 
 use catalogue::SystemId;
 use timeline::{
-    ContractError, Designation, InteriorProfile, Layer, LayerPhase, Material, MatterState,
-    Transport,
+    BodyState, ContractError, Designation, InteriorProfile, Layer, LayerPhase, Material,
+    MatterState, Timeline, Transport,
 };
 
 use crate::store::paths::export_stem;
 use crate::store::write_atomic;
 use crate::text::layer_label;
+use crate::world_run::PresentError;
 
 mod texture;
 
@@ -70,6 +71,8 @@ pub enum CrossSectionError {
     Invalid(ContractError),
     /// The file or its directory could not be written.
     Io(io::Error),
+    /// A timeline has no keyframe at its present.
+    NoPresentKeyframe(PresentError),
 }
 
 impl fmt::Display for CrossSectionError {
@@ -79,6 +82,7 @@ impl fmt::Display for CrossSectionError {
             Self::Radius => write!(f, "adapters.cross-section.radius"),
             Self::Invalid(error) => write!(f, "{error}"),
             Self::Io(error) => write!(f, "adapters.cross-section.io: {error}"),
+            Self::NoPresentKeyframe(error) => write!(f, "{error}"),
         }
     }
 }
@@ -223,6 +227,39 @@ pub fn write_cross_section(
     let path = out.join(format!("{}-interior.svg", export_stem(system, body)));
     write_atomic(&path, svg.as_bytes()).map_err(CrossSectionError::Io)?;
     Ok(path)
+}
+
+/// Writes the cross-section of each body's present interior of system
+/// `system`, drawn in `style`, under `out` (created when missing) and
+/// returns the paths, in the order of the timelines. A star without an
+/// interior profile is skipped; a timeline without a keyframe at its
+/// present fails with `NoPresentKeyframe`, before anything is written.
+pub fn write_cross_sections(
+    out: &Path,
+    system: SystemId,
+    timelines: &[Timeline],
+    style: CrossSectionStyle,
+) -> Result<Vec<PathBuf>, CrossSectionError> {
+    let mut cuts = Vec::with_capacity(timelines.len());
+    for timeline in timelines {
+        let (_, present) =
+            timeline
+                .present_keyframe()
+                .ok_or(CrossSectionError::NoPresentKeyframe(PresentError(
+                    timeline.body,
+                )))?;
+        let interior = match present.state() {
+            BodyState::Star(star) => star.interior.as_ref(),
+            BodyState::Planet(planet) => Some(&planet.interior),
+            _ => None,
+        };
+        if let Some(interior) = interior {
+            cuts.push((timeline.body, interior));
+        }
+    }
+    cuts.into_iter()
+        .map(|(body, interior)| write_cross_section(out, system, &body, interior, style))
+        .collect()
 }
 
 /// The outer radii in metres, checked: at least one, rising from the

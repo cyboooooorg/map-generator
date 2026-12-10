@@ -97,9 +97,21 @@ pub struct WorldRun {
     pub notes: Vec<String>,
 }
 
-/// A request the use case refuses; each variant shows its code. The
-/// `cli.world.*` codes are the ones users saw before the use case left
-/// the CLI, kept so that scripts matching them keep working.
+/// A body whose timeline has no keyframe at its present; shows
+/// `adapters.no-present-keyframe`. Shared by the world use case and the
+/// cross-section export.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PresentError(pub Designation);
+
+impl fmt::Display for PresentError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "adapters.no-present-keyframe: body={}", self.0)
+    }
+}
+
+impl std::error::Error for PresentError {}
+
+/// A request the use case refuses; each variant shows its code.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum WorldRefusal {
     /// The PNG width is odd, zero or above [`MAX_WIDTH`].
@@ -113,21 +125,18 @@ pub enum WorldRefusal {
     NoSuchBody(Designation),
     /// The body is a star: only planets have a surface to map.
     NotAPlanet(Designation),
-    /// The body's timeline has no keyframe at its present.
-    NoPresentKeyframe(Designation),
 }
 
 impl fmt::Display for WorldRefusal {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Width(width) => write!(f, "cli.world.width: width={width}"),
-            Self::OutInCache(out) => write!(f, "cli.world.out-in-cache: out={}", out.display()),
-            Self::InvalidBody(body) => write!(f, "cli.world.invalid-body: body={body:?}"),
-            Self::NoSuchBody(body) => write!(f, "cli.world.no-such-body: body={body}"),
-            Self::NotAPlanet(body) => write!(f, "cli.world.not-a-planet: body={body}"),
-            Self::NoPresentKeyframe(body) => {
-                write!(f, "cli.world.no-present-keyframe: body={body}")
+            Self::Width(width) => write!(f, "adapters.world.width: width={width}"),
+            Self::OutInCache(out) => {
+                write!(f, "adapters.world.out-in-cache: out={}", out.display())
             }
+            Self::InvalidBody(body) => write!(f, "adapters.world.invalid-body: body={body:?}"),
+            Self::NoSuchBody(body) => write!(f, "adapters.world.no-such-body: body={body}"),
+            Self::NotAPlanet(body) => write!(f, "adapters.world.not-a-planet: body={body}"),
         }
     }
 }
@@ -140,6 +149,8 @@ impl std::error::Error for WorldRefusal {}
 pub enum WorldRunError {
     /// The request was refused before any work.
     Refused(WorldRefusal),
+    /// The body's timeline has no keyframe at its present.
+    NoPresentKeyframe(PresentError),
     /// The timeline producer failed.
     Producer(SystemError),
     /// The store could not be read or written.
@@ -156,6 +167,7 @@ impl fmt::Display for WorldRunError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Refused(error) => write!(f, "{error}"),
+            Self::NoPresentKeyframe(error) => write!(f, "{error}"),
             Self::Producer(error) => write!(f, "{error}"),
             Self::Store(error) => write!(f, "{error}"),
             Self::Build(error) => write!(f, "{error}"),
@@ -267,7 +279,7 @@ where
         .ok_or(WorldRefusal::NoSuchBody(body))?;
     let (index, present) = timeline
         .present_keyframe()
-        .ok_or(WorldRefusal::NoPresentKeyframe(body))?;
+        .ok_or(WorldRunError::NoPresentKeyframe(PresentError(body)))?;
     let BodyState::Planet(state) = present.state() else {
         return Err(WorldRefusal::NotAPlanet(body).into());
     };
@@ -799,7 +811,11 @@ mod tests {
             matches!(error, WorldRunError::Refused(WorldRefusal::Width(63))),
             "{error}"
         );
-        assert!(error.to_string().starts_with("cli.world.width: width=63"));
+        assert!(
+            error
+                .to_string()
+                .starts_with("adapters.world.width: width=63")
+        );
         assert!(!dir.path().join("store").exists());
         assert_eq!(count(&request.out), 0);
     }
@@ -811,10 +827,7 @@ mod tests {
         let request = request(dir.path(), "c");
         let error = run(&store, &inputs(), &request, |_| two_keyframes(4.3)).unwrap_err();
         assert!(
-            matches!(
-                error,
-                WorldRunError::Refused(WorldRefusal::NoPresentKeyframe(_))
-            ),
+            matches!(error, WorldRunError::NoPresentKeyframe(_)),
             "{error}"
         );
         assert_eq!(count(&request.out), 0);

@@ -8,9 +8,7 @@ use clap::Args;
 use timeline::Seed;
 
 use crate::args::{SystemArgs, parse_cross_section_style};
-use crate::cross_sections;
 use crate::error::CliError;
-use crate::explain;
 
 /// `map-generator system`: the draw's flags and the explain option.
 #[derive(Args, Debug)]
@@ -42,7 +40,7 @@ pub fn run(command: &SystemCommand, seed: Seed) -> Result<String, CliError> {
     let inputs = command.system.inputs(seed);
     let report = adapters::report(&inputs)?;
     if let Some(out) = &command.cross_sections {
-        cross_sections::write_all(
+        adapters::write_cross_sections(
             out,
             SystemId::of(&inputs),
             &report.timelines,
@@ -50,7 +48,7 @@ pub fn run(command: &SystemCommand, seed: Seed) -> Result<String, CliError> {
         )?;
     }
     match &command.explain {
-        Some(path) => Ok(explain::explain(&serde_json::to_value(&report)?, path)?),
+        Some(path) => Ok(adapters::explain(&serde_json::to_value(&report)?, path)?),
         None => Ok(serde_json::to_string_pretty(&report)?),
     }
 }

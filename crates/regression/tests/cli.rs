@@ -1,5 +1,5 @@
 //! The CLI's commands that draw a system with the planet model, through
-//! the library (`map_generator::{report, explain, dispatch}`): the report
+//! the libraries (`adapters::{report, explain}`, `map_generator::dispatch`): the report
 //! of a draw and `--explain`. Moved from the CLI's unit and binary tests,
 //! which stay in tier 1 only where they never reach the classifier.
 //!
@@ -17,10 +17,9 @@
 
 use std::sync::OnceLock;
 
-use adapters::{REPORT_SCHEMA, SystemReport, report};
+use adapters::{ExplainError, REPORT_SCHEMA, SystemReport, explain, report};
 use clap::Parser;
 use map_generator::args::{Cli, Command};
-use map_generator::explain::{ExplainError, explain};
 use map_generator::{dispatch, error::CliError};
 use regression::reference_requests;
 use science::units::Gyr;

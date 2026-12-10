@@ -86,7 +86,7 @@ fn explain_errors_exit_1() {
     assert_eq!(output.status.code(), Some(1));
     assert_eq!(stdout(&output), "");
     assert!(
-        stderr(&output).starts_with("map-generator: cli.explain.not-traced"),
+        stderr(&output).starts_with("map-generator: adapters.explain.not-traced"),
         "{}",
         stderr(&output)
     );

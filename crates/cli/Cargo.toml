@@ -27,7 +27,6 @@ serde_json.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true
-timeline = { workspace = true, features = ["fixtures"] }
 
 [lints]
 workspace = true
