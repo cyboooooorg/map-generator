@@ -16,7 +16,7 @@ pub struct Measure {
 /// What `check` found.
 #[derive(Debug, PartialEq)]
 pub enum Outcome {
-    /// The machines differ: nothing compared.
+    /// The machines differ: nothing compared, the gate only warns.
     Skipped { measured: String, reference: String },
     Compared {
         /// Every archetype: name, measured and reference CPU seconds summed
@@ -26,7 +26,7 @@ pub enum Outcome {
         slower: Vec<(String, f64, f64)>,
         /// Every case on both sides: case, measured and reference CPU seconds.
         cases: Vec<(Case, f64, f64)>,
-        /// Cases present on one side only: listed, never failing.
+        /// Cases present on one side only: the gate fails on any (#1184).
         missing: Vec<Case>,
     },
 }

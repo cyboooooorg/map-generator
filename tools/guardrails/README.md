@@ -9,6 +9,9 @@ Keeps the workspace in the shape of the
   the domain crates (`science`, `timeline`, `system`, `world`,
   `catalogue`) have no external dependency unless listed; a crate missing
   from the allowlist fails, so a new crate is placed in the graph first.
+  No domain crate reaches `getrandom` (the operating system's entropy)
+  through its normal or build dependency tree, and `timeline`'s code
+  names no `science::` path but `science::units`.
 - **Sourced constants** (`src/constants.rs`): every numeric `const` or
   `static` of `crates/science`, `crates/system` and `crates/world` has a
   doc comment starting with `Source:`, `Calibration:` or `Definition:`,
@@ -23,9 +26,15 @@ Keeps the workspace in the shape of the
   600 lines or fewer, each `crates/*/README.md` at 300 or fewer.
 - **Clippy configurations** (`src/clippy_config.rs`): every
   `clippy.toml` keeps the determinism entries of the root one.
+- **Lint escapes** (`src/lints.rs`): every member inherits the workspace
+  lints, and no domain crate source allows `clippy::disallowed_*` or the
+  groups holding them (`clippy::all`, `clippy::style`). A domain crate
+  with no Rust source to scan, or an unreadable file, fails.
+
+Every check fails on an empty input rather than pass on nothing (#1184).
 
 Its binary gates the test tiers on their budgets, from nextest's JUnit
-report:
+report (a run of no test fails):
 
 ```bash
 cargo run -q -p guardrails -- budget target/nextest/tier1/junit.xml 120 "tier 1"
@@ -42,13 +51,14 @@ cargo run -q -p guardrails -- engine-digests crates/regression/data/engine-diges
 ```
 
 Its lines are `engine,version,os,digests`, one per engine and platform,
-every line of an engine at one version. It exits 1 on a version below
+every line of an engine at one version. It exits 1 on a `main` file that
+pins no engine, a version below
 `main`'s, or a digest changed while its
 engine's version stayed `main`'s (a `world` digest may also move with a
 raised `system` version, since worlds are keyed on both). An engine
 `main` does not pin passes. `mise run engine:digests` writes `main`'s
-copy from `origin/main` (an empty file when `main` has none) and fails
-when there is no `origin/main`; `mise run ci` and the CI's `fmt-lint` job
+copy from `origin/main` and fails when there is no `origin/main` or no
+file on it; `mise run ci` and the CI's `fmt-lint` job
 run it. It guards pull requests only: on a push to `main`, `origin/main`
 is the pushed commit, so the file is compared with itself.
 
@@ -61,10 +71,10 @@ cargo run -q -p guardrails -- generation-time target/generation-time.csv crates/
 Both files start with `# machine: <name>; commit: <sha>`, then
 `archetype,seed,step,cpu_s,wall_s`. It sums the CPU time of the cases on
 both sides per archetype (system plus world), prints each archetype's
-sums, the cases on one side only (never failing) and, for an archetype
+sums, the cases on one side only and, for an archetype
 past the margin, its cases with their ratios; it exits 1 on an archetype
-past `reference x (1 + margin)`, an unreadable file or a malformed
-margin. It exits 0, with a message,
-when the measure is absent, the reference is absent, or the machines
-differ; an empty margin only reports. `mise run test:heavy` calls it with
-`GENERATION_TIME_MARGIN`.
+past `reference x (1 + margin)`, a missing or unreadable file, a
+malformed margin, a case on one side only (retake the reference) or no
+case on both sides. When the machines differ it exits 0 with a warning
+on stderr, nothing compared; an empty margin only reports the times.
+`mise run test:heavy` calls it with `GENERATION_TIME_MARGIN`.

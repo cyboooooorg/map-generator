@@ -92,20 +92,15 @@ fn generation_time(
     margin: &str,
 ) -> Result<(), String> {
     use guardrails::generation_time::{Outcome, check, parse};
-    if !measured.is_file() {
-        println!("generation time: oracle not run, not checked");
-        return Ok(());
-    }
     let read = |path: &std::path::Path| {
         std::fs::read_to_string(path)
             .map_err(|error| format!("cannot read {}: {error}", path.display()))
             .and_then(|text| parse(&text).map_err(|e| format!("{}: {e}", path.display())))
     };
-    let measured = read(measured)?;
-    if !reference.is_file() {
-        println!("generation time: no reference yet, not checked");
-        return Ok(());
-    }
+    // test:heavy runs the oracle first and the reference is committed: a
+    // missing file means the gate would compare nothing (#1184).
+    let measured =
+        read(measured).map_err(|e| format!("{e} (oracle not run: a filtered test:heavy run?)"))?;
     let reference = read(reference)?;
     // An unset margin only reports: it is the user's to fix (#866). A typo
     // must not turn the gate off.
@@ -121,8 +116,8 @@ fn generation_time(
         Outcome::Skipped {
             measured,
             reference,
-        } => println!(
-            "generation time: machine {measured:?} is not the reference's {reference:?}, not checked"
+        } => eprintln!(
+            "WARNING generation time: machine {measured:?} is not the reference's {reference:?}, NOT CHECKED"
         ),
         Outcome::Compared {
             archetypes,
@@ -164,6 +159,14 @@ fn generation_time(
                     " (no margin set: report only)"
                 }
             );
+            if cases.is_empty() {
+                return Err("generation time: no case on both sides, nothing compared".to_owned());
+            }
+            if !missing.is_empty() {
+                return Err(
+                    "generation time: cases on one side only (retake the reference)".to_owned(),
+                );
+            }
             if gated && !slower.is_empty() {
                 return Err("generation time: past the margin".to_owned());
             }
@@ -206,15 +209,43 @@ mod tests {
     }
 
     #[test]
-    fn the_gate_reports_without_a_file_or_a_margin_and_fails_past_it() {
+    fn the_gate_fails_on_a_missing_file_or_case_and_reports_without_a_margin() {
         let slow = "earth-like,1,world,50,50\n";
         let reference = "earth-like,1,world,10,10\n";
-        assert_eq!(run(&dir("none", &[]), "0.25"), Ok(()), "no measure");
-        assert_eq!(
-            run(&dir("noref", &[("m.csv", slow)]), "0.25"),
-            Ok(()),
+        assert!(run(&dir("none", &[]), "0.25").is_err(), "no measure");
+        assert!(
+            run(&dir("noref", &[("m.csv", slow)]), "0.25").is_err(),
             "no reference"
         );
+        let apart = dir(
+            "apart",
+            &[("m.csv", slow), ("r.csv", "lava-world,1,world,10,10\n")],
+        );
+        assert!(
+            run(&apart, "")
+                .unwrap_err()
+                .contains("no case on both sides")
+        );
+        let extra = dir(
+            "extra",
+            &[
+                ("m.csv", slow),
+                (
+                    "r.csv",
+                    "earth-like,1,world,50,50\nearth-like,2,world,1,1\n",
+                ),
+            ],
+        );
+        assert!(
+            run(&extra, "")
+                .unwrap_err()
+                .contains("retake the reference")
+        );
+        let empty = dir("empty", &[("m.csv", ""), ("r.csv", "")]);
+        assert!(run(&empty, "").is_err(), "empty files");
+        for d in [apart, extra, empty] {
+            let _ = std::fs::remove_dir_all(d);
+        }
         let both = dir("both", &[("m.csv", slow), ("r.csv", reference)]);
         assert_eq!(run(&both, ""), Ok(()), "no margin: report only");
         assert!(run(&both, "0.25").is_err(), "past the margin");

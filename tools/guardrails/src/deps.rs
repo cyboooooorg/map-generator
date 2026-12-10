@@ -21,7 +21,7 @@ pub type Graph = BTreeMap<String, Edges>;
 /// (Architecture > Crates). A member missing here is a violation, so a new
 /// crate must be placed in the graph before it builds green.
 pub fn allowed() -> BTreeMap<&'static str, BTreeSet<&'static str>> {
-    let engines = ["science", "timeline", "system", "world", "catalogue"];
+    let engines = crate::lints::DOMAIN;
     let set = |names: &[&'static str]| names.iter().copied().collect::<BTreeSet<_>>();
     let mut every_engine_and_adapters = set(&engines);
     every_engine_and_adapters.insert("adapters");
@@ -63,6 +63,53 @@ pub fn external_allowed(package: &str) -> Option<&'static [&'static str]> {
         "catalogue" => Some(&["serde", "serde_json"]),
         _ => None,
     }
+}
+
+/// Crates that read the operating system's entropy: none may sit in the
+/// normal or build dependency tree of a domain crate, whatever pulls it
+/// in (clippy only sees the calls a crate writes itself).
+pub const ENTROPY: [&str; 1] = ["getrandom"];
+
+/// One line per domain crate that reaches an [`ENTROPY`] crate through its
+/// normal or build dependencies, from `cargo metadata` with dependencies
+/// resolved. An error when the metadata has no resolved graph or lacks a
+/// domain crate, so the check cannot pass on nothing.
+pub fn entropy_reached(meta: &Metadata) -> Result<Vec<String>, String> {
+    use cargo_metadata::{DependencyKind, PackageId};
+    let resolve = meta
+        .resolve
+        .as_ref()
+        .ok_or("cargo metadata has no resolved graph (run it without --no-deps)")?;
+    let nodes: BTreeMap<&PackageId, _> = resolve.nodes.iter().map(|n| (&n.id, n)).collect();
+    let name = |id: &PackageId| meta[id].name.to_string();
+    let mut found = Vec::new();
+    for domain in crate::lints::DOMAIN {
+        let root = meta
+            .workspace_packages()
+            .into_iter()
+            .find(|package| package.name.as_str() == domain)
+            .ok_or_else(|| format!("{domain}: not in the workspace"))?;
+        let mut seen = BTreeSet::from([&root.id]);
+        let mut stack = vec![&root.id];
+        while let Some(id) = stack.pop() {
+            let Some(node) = nodes.get(id) else { continue };
+            for dep in &node.deps {
+                let shipped = dep
+                    .dep_kinds
+                    .iter()
+                    .any(|kind| kind.kind != DependencyKind::Development);
+                if shipped && seen.insert(&dep.pkg) {
+                    stack.push(&dep.pkg);
+                }
+            }
+        }
+        for id in seen {
+            if ENTROPY.contains(&name(id).as_str()) {
+                found.push(format!("{domain} reaches {}", name(id)));
+            }
+        }
+    }
+    Ok(found)
 }
 
 /// The workspace graph read from `cargo metadata`.
@@ -182,5 +229,17 @@ mod tests {
             violations(&graph),
             ["newcrate: not in the allowlist of tools/guardrails/src/deps.rs"]
         );
+    }
+
+    /// `lints::DOMAIN` drives the lint-escape scan and the entropy check;
+    /// a crate restricted here but absent there would escape both.
+    #[test]
+    fn the_domain_list_is_the_restricted_list() {
+        let restricted: BTreeSet<&str> = allowed()
+            .keys()
+            .copied()
+            .filter(|name| external_allowed(name).is_some())
+            .collect();
+        assert_eq!(restricted, crate::lints::DOMAIN.into_iter().collect());
     }
 }

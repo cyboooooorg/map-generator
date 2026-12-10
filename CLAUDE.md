@@ -145,7 +145,11 @@ the budgets.
   `crates/regression/data/generation-time.csv`. An archetype whose
   CPU time, summed over its cases, is past the reference by
   `GENERATION_TIME_MARGIN` (`mise.toml`, the user's to fix) fails it,
-  on the reference's machine only; unset, it only reports.
+  on the reference's machine only; unset, the times only report. On any
+  machine and margin, the gate fails when the measure or the reference
+  is missing (a filtered run that skips the oracle), when no case is
+  compared, or when a case is on one side only: a change that makes the
+  oracle accept or refuse another seed retakes the reference.
   `mise run test:heavy:reference` rewrites the reference, by hand, and
   the pull request says why the times moved.
 
