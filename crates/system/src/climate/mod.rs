@@ -80,6 +80,7 @@ mod wet_tests;
 
 use crate::planet::Bare;
 use science::balance::Solver;
+use science::orbit::combined_light;
 use science::radiation::gases::{UnknownGas, Weights};
 use science::radiation::ozone::ozone_column;
 use science::relief::volcanoes::heat_flux;
@@ -348,7 +349,8 @@ pub(crate) struct Rotation {
 /// values.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct ClimateInputs {
-    /// The light of each star.
+    /// The light of each star, never empty: the trial's
+    /// `StellarSources`, which refuse an empty list.
     pub sources: Vec<Light>,
     /// The bare air, the inventory of what condenses, as the chain keeps
     /// it: the weights of its gases (bar, [`Weights`]). The climate's air
@@ -411,7 +413,7 @@ impl ClimateInputs {
     /// (`docs/science/ozone.md`, calibration 7;
     /// `docs/science/life-gases.md`, calibration 2).
     pub(crate) fn longwave_ozone(&self) -> DobsonUnit {
-        let total: f64 = self.sources.iter().map(|s| s.flux.0.max(0.0)).sum();
+        let total = self.combined(|s| s.flux.0.max(0.0));
         if total <= 0.0 {
             return DobsonUnit(0.0);
         }
@@ -422,6 +424,15 @@ impl ClimateInputs {
                 .sum::<f64>()
                 / total,
         )
+    }
+
+    /// The light of every star, each one's `each`, combined by
+    /// [`combined_light`]: the one rule by which the light of several
+    /// stars adds (#1217).
+    pub(crate) fn combined(&self, each: impl Fn(&Light) -> f64) -> f64 {
+        let (first, rest) = self.sources.split_first().expect("a planet has a star");
+        let rest: Vec<f64> = rest.iter().map(&each).collect();
+        combined_light(each(first), &rest)
     }
 
     /// The inputs of `bare`'s climate under `rotation`, with `so2_frost`
