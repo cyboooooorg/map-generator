@@ -228,6 +228,24 @@ fn a_present_outside_the_keyframes_is_refused() {
 }
 
 #[test]
+fn the_present_keyframe_is_the_one_dated_at_the_present() {
+    let at = |present: f64| {
+        Timeline::new(
+            "MGS 12345 b".parse().unwrap(),
+            Seed::new(7),
+            EngineVersion(1),
+            Gyr(present),
+            vec![planet_keyframe(1.0), planet_keyframe(4.57)],
+        )
+        .unwrap()
+    };
+    let timeline = at(4.57);
+    let (index, keyframe) = timeline.present_keyframe().unwrap();
+    assert_eq!((index, keyframe.date()), (1, Gyr(4.57)));
+    assert!(at(3.0).present_keyframe().is_none());
+}
+
+#[test]
 fn a_designation_must_match_the_kind_of_its_keyframes() {
     let make = |body: &str, keyframes| {
         Timeline::new(

@@ -11,7 +11,6 @@ use crate::args::{SystemArgs, parse_cross_section_style};
 use crate::cross_sections;
 use crate::error::CliError;
 use crate::explain;
-use crate::report;
 
 /// `map-generator system`: the draw's flags and the explain option.
 #[derive(Args, Debug)]
@@ -41,7 +40,7 @@ pub struct SystemCommand {
 /// before the JSON or the explanation is made.
 pub fn run(command: &SystemCommand, seed: Seed) -> Result<String, CliError> {
     let inputs = command.system.inputs(seed);
-    let report = report::report(&inputs)?;
+    let report = adapters::report(&inputs)?;
     if let Some(out) = &command.cross_sections {
         cross_sections::write_all(
             out,

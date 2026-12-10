@@ -1,15 +1,17 @@
 //! `--explain`: the cause tree of one drawn value, as text.
 //!
-//! It works on the report serialised to JSON, so it needs no type of the
-//! engines: a traced value is an object with exactly `value` and `node`,
-//! and its graph is the `causes.nodes` of its nearest ancestor that has
-//! a `causes` key (a keyframe's own graph, or the report's for the drawn
-//! masses of `planets` and for `failed_tries`).
+//! It works on the report serialised to JSON: a traced value is an object
+//! with exactly `value` and `node`, and its graph is the `causes` of its
+//! nearest ancestor that has a `causes` key (a keyframe's own graph, or
+//! the report's for the drawn masses of `planets` and for
+//! `failed_tries`). Each graph is read as a typed `CauseGraph` and
+//! printed by `adapters::render_tree`.
 
 use std::collections::BTreeSet;
-use std::fmt::{self, Write as _};
+use std::fmt;
 
 use serde_json::Value;
+use timeline::{CauseGraph, Origin};
 
 /// Why a value could not be explained. `Display` starts with the code.
 #[derive(Debug, PartialEq, Eq)]
@@ -77,8 +79,18 @@ fn traced_node(value: &Value) -> Option<usize> {
     usize::try_from(object.get("node")?.as_u64()?).ok()
 }
 
-fn nodes_of(holder: &Value) -> Option<&Vec<Value>> {
-    holder.get("causes")?.get("nodes")?.as_array()
+/// The graph a value holds under `causes`: `None` without the key, an
+/// error when the key is there but is not a graph.
+fn try_graph_of(holder: &Value) -> Result<Option<CauseGraph>, serde_json::Error> {
+    holder
+        .get("causes")
+        .map(|causes| serde_json::from_value(causes.clone()))
+        .transpose()
+}
+
+/// [`try_graph_of`] where an unreadable graph counts as none.
+fn graph_of(holder: &Value) -> Option<CauseGraph> {
+    try_graph_of(holder).ok().flatten()
 }
 
 fn explain_pointer(report: &Value, path: &str) -> Result<String, ExplainError> {
@@ -95,8 +107,14 @@ fn explain_pointer(report: &Value, path: &str) -> Result<String, ExplainError> {
         } else {
             report.pointer(&path[..end])
         };
-        if let Some(nodes) = holder.and_then(nodes_of) {
-            return render_tree(nodes, node).ok_or_else(|| not_found(path));
+        // A `causes` that is not a graph must not give way to another one.
+        let graph = holder
+            .map(try_graph_of)
+            .transpose()
+            .map_err(|_| not_found(path))?
+            .flatten();
+        if let Some(graph) = graph {
+            return adapters::render_tree(&graph, node).ok_or_else(|| not_found(path));
         }
         if end == 0 {
             return Err(not_found(path));
@@ -106,7 +124,7 @@ fn explain_pointer(report: &Value, path: &str) -> Result<String, ExplainError> {
 
 /// Every graph of the report: its own and each keyframe's, of every
 /// timeline.
-fn graphs(report: &Value) -> Vec<&Vec<Value>> {
+fn graphs(report: &Value) -> Vec<CauseGraph> {
     let keyframes = report
         .get("timelines")
         .and_then(Value::as_array)
@@ -114,18 +132,18 @@ fn graphs(report: &Value) -> Vec<&Vec<Value>> {
         .flatten()
         .filter_map(|timeline| timeline.get("keyframes")?.as_array())
         .flatten();
-    nodes_of(report)
+    graph_of(report)
         .into_iter()
-        .chain(keyframes.filter_map(nodes_of))
+        .chain(keyframes.filter_map(graph_of))
         .collect()
 }
 
 fn explain_code(report: &Value, code: &str) -> Result<String, ExplainError> {
     let mut trees: Vec<String> = Vec::new();
-    for nodes in graphs(report) {
-        for (id, node) in nodes.iter().enumerate() {
-            if node.get("code").and_then(Value::as_str) == Some(code)
-                && let Some(tree) = render_tree(nodes, id)
+    for graph in graphs(report) {
+        for (id, node) in graph.nodes.iter().enumerate() {
+            if node.code.as_str() == code
+                && let Some(tree) = adapters::render_tree(&graph, id)
                 && !trees.contains(&tree)
             {
                 trees.push(tree);
@@ -154,22 +172,22 @@ fn explain_code(report: &Value, code: &str) -> Result<String, ExplainError> {
 }
 
 /// Whether the tree of node `id` holds a node with `code`.
-fn tree_has(nodes: &[Value], id: usize, code: &str, seen: &mut BTreeSet<usize>) -> bool {
+fn tree_has(graph: &CauseGraph, id: usize, code: &str, seen: &mut BTreeSet<usize>) -> bool {
     if !seen.insert(id) {
         return false;
     }
-    let Some(node) = nodes.get(id) else {
+    let Some(node) = graph.nodes.get(id) else {
         return false;
     };
-    if node.get("code").and_then(Value::as_str) == Some(code) {
+    if node.code.as_str() == code {
         return true;
     }
-    node.pointer("/origin/Derived/from")
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-        .filter_map(|source| usize::try_from(source.as_u64()?).ok())
-        .any(|source| tree_has(nodes, source, code, seen))
+    match &node.origin {
+        Origin::Derived { from } => from
+            .iter()
+            .any(|source| tree_has(graph, source.get() as usize, code, seen)),
+        _ => false,
+    }
 }
 
 /// Walks the JSON depth-first and lists the traced values whose own node
@@ -178,26 +196,26 @@ fn collect_pointers(
     value: &Value,
     code: &str,
     depending: bool,
-    graph: Option<&Vec<Value>>,
+    graph: Option<&CauseGraph>,
     pointer: &str,
     out: &mut Vec<String>,
 ) {
-    if let (Some(nodes), Some(id)) = (graph, traced_node(value)) {
+    if let (Some(graph), Some(id)) = (graph, traced_node(value)) {
         let found = if depending {
-            tree_has(nodes, id, code, &mut BTreeSet::new())
+            tree_has(graph, id, code, &mut BTreeSet::new())
         } else {
-            nodes
+            graph
+                .nodes
                 .get(id)
-                .and_then(|node| node.get("code"))
-                .and_then(Value::as_str)
-                == Some(code)
+                .is_some_and(|node| node.code.as_str() == code)
         };
         if found {
             out.push(pointer.to_owned());
         }
         return;
     }
-    let graph = nodes_of(value).or(graph);
+    let own = graph_of(value);
+    let graph = own.as_ref().or(graph);
     match value {
         Value::Object(map) => {
             for (key, child) in map {
@@ -231,98 +249,11 @@ fn collect_pointers(
     }
 }
 
-/// The tree of node `root`, one line per node; `None` if an id is out of range.
-fn render_tree(nodes: &[Value], root: usize) -> Option<String> {
-    let mut out = String::new();
-    let mut seen = BTreeSet::new();
-    render_node(nodes, root, 0, &mut seen, &mut out)?;
-    out.pop();
-    Some(out)
-}
-
-fn render_node(
-    nodes: &[Value],
-    id: usize,
-    depth: usize,
-    seen: &mut BTreeSet<usize>,
-    out: &mut String,
-) -> Option<()> {
-    let node = nodes.get(id)?;
-    let code = node.get("code")?.as_str()?;
-    let indent = "  ".repeat(depth);
-    if !seen.insert(id) {
-        let _ = writeln!(out, "{indent}{code} (see above)");
-        return Some(());
-    }
-    let value = render_value(node.get("value")?)?;
-    let origin = node.get("origin")?;
-    if let Some(provenance) = origin.get("Leaf").and_then(Value::as_str) {
-        let _ = writeln!(
-            out,
-            "{indent}{code} = {value} [{}]",
-            provenance.to_lowercase()
-        );
-    } else {
-        let _ = writeln!(out, "{indent}{code} = {value}");
-        for source in origin.get("Derived")?.get("from")?.as_array()? {
-            let source = usize::try_from(source.as_u64()?).ok()?;
-            render_node(nodes, source, depth + 1, seen, out)?;
-        }
-    }
-    Some(())
-}
-
-/// A number for reading: plain up to a million and down to a thousandth,
-/// scientific with 5 significant digits (`1.1447e30`) beyond, so that a
-/// stellar mass in kilograms does not print thirty digits. Only the text
-/// is rounded; the JSON output keeps full precision.
-fn render_number(n: f64) -> String {
-    let magnitude = n.abs();
-    if magnitude >= 1e6 || (magnitude > 0.0 && magnitude < 1e-3) {
-        format!("{n:.4e}")
-    } else {
-        format!("{n}")
-    }
-}
-
-/// A node's value: a number with its unit (none for `1`), a code, a flag.
-fn render_value(value: &Value) -> Option<String> {
-    if let Some(number) = value.get("Number") {
-        let n = number.get("value")?.as_f64()?;
-        return Some(match number.get("unit")?.as_str()? {
-            "1" | "" => render_number(n),
-            unit => format!("{} {unit}", render_number(n)),
-        });
-    }
-    if let Some(code) = value.get("Code") {
-        return Some(code.as_str()?.to_owned());
-    }
-    Some(value.get("Flag")?.as_bool()?.to_string())
-}
-
 #[cfg(test)]
 mod tests {
     use serde_json::json;
 
     use super::*;
-
-    #[test]
-    fn numbers_read_plainly_or_in_scientific_notation() {
-        let cases = [
-            (1_144_684_557_374_294_400_000_000_000_000.0, "1.1447e30"),
-            (232_006_601.403_750_3, "2.3201e8"),
-            (999_999.0, "999999"),
-            (1e6, "1.0000e6"),
-            (0.001, "0.001"),
-            (0.0009, "9.0000e-4"),
-            (0.0, "0"),
-            (-2.5e7, "-2.5000e7"),
-            (5.350_512_601_505_564, "5.350512601505564"),
-        ];
-        for (n, text) in cases {
-            assert_eq!(render_number(n), text, "{n}");
-        }
-    }
 
     #[test]
     fn a_shared_source_prints_once() {
@@ -341,6 +272,23 @@ mod tests {
         assert_eq!(
             text,
             "a.top = plasma\n  a.root = 1 au [drawn]\n  a.mid = true\n    a.root (see above)"
+        );
+    }
+
+    #[test]
+    fn an_unreadable_graph_is_not_found() {
+        let report = json!({
+            "causes": { "nodes": [
+                { "code": "a.root", "value": { "Flag": true }, "origin": { "Leaf": "Drawn" } },
+            ] },
+            "k": { "causes": { "nodes": "broken" }, "x": { "value": 1, "node": 0 } },
+        });
+        let error = explain(&report, "/k/x").unwrap_err();
+        assert_eq!(
+            error,
+            ExplainError::NotFound {
+                path: "/k/x".into()
+            }
         );
     }
 }

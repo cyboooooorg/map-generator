@@ -8,13 +8,15 @@
 //! <root>/cache/uses.json
 //! ```
 //!
-//! Every write is staged in `<file>.<pid>-<n>.tmp`, synced, then
-//! renamed, so a reader never sees half a file and two writers never
-//! share a staging file. (There is no lock: two writers of the same
+//! Every write is staged in `<file>.<pid>-<n>.tmp`, synced, renamed,
+//! then its directory is synced, so a reader never sees half a file and
+//! two writers never share a staging file. (There is no lock: two writers of the same
 //! file race to the rename, and the last one wins.) Eviction removes a
 //! staging file only once it is ten minutes old, so it takes another
 //! process's write in progress only if that write stalls longer, and a
-//! file or directory another run removed meanwhile is skipped. A cache file that cannot be read or parsed is a
+//! file or directory another run removed meanwhile is skipped. One root
+//! belongs to one build: eviction deletes the entries of every other
+//! engine version. A cache file that cannot be read or parsed is a
 //! miss, never an error: the cache is regenerated from the inputs.
 
 pub(crate) mod paths;
@@ -51,6 +53,12 @@ pub enum StoreError {
     Codec(CodecError),
     /// A world was put under a key that does not describe it.
     KeyMismatch,
+    /// The system stored under a directory has another id than the
+    /// directory's (a copied or hand-edited `inputs.json`).
+    IdMismatch {
+        directory: SystemId,
+        stored: SystemId,
+    },
 }
 
 impl fmt::Display for StoreError {
@@ -61,6 +69,10 @@ impl fmt::Display for StoreError {
             StoreError::Catalogue(error) => write!(f, "{error}"),
             StoreError::Codec(error) => write!(f, "{error}"),
             StoreError::KeyMismatch => write!(f, "adapters.store.key-mismatch"),
+            StoreError::IdMismatch { directory, stored } => write!(
+                f,
+                "adapters.store.id-mismatch: directory={directory}, stored={stored}"
+            ),
         }
     }
 }
@@ -105,8 +117,37 @@ fn is_staging(path: &Path) -> bool {
     path.extension().is_some_and(|ext| ext == "tmp")
 }
 
+/// `ENOTSUP`, which `std` does not map to a kind on every platform.
+#[cfg(target_os = "macos")]
+const ENOTSUP: i32 = 45;
+#[cfg(all(unix, not(target_os = "macos")))]
+const ENOTSUP: i32 = 95;
+
+/// Syncs the directory `dir`, so a rename in it survives a crash. Unix
+/// only (Windows cannot open a directory); a file system that cannot sync
+/// a directory (`EINVAL`, or `ENOTSUP`: 45 on macOS, 95 on Linux) is
+/// skipped, a real I/O error is not.
+fn sync_dir(dir: &Path) -> io::Result<()> {
+    #[cfg(unix)]
+    match fs::File::open(dir).and_then(|handle| handle.sync_all()) {
+        Err(error)
+            if !(matches!(
+                error.kind(),
+                io::ErrorKind::InvalidInput | io::ErrorKind::Unsupported
+            ) || error.raw_os_error() == Some(ENOTSUP)) =>
+        {
+            return Err(error);
+        }
+        _ => {}
+    }
+    #[cfg(not(unix))]
+    let _ = dir;
+    Ok(())
+}
+
 /// Writes `bytes` to `path` through `<path>.<pid>-<n>.tmp`: the staging
-/// file is synced to disk, then renamed over `path`.
+/// file is synced to disk, renamed over `path`, then the parent
+/// directory is synced so the rename itself survives a crash.
 pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)?;
@@ -122,7 +163,8 @@ pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
         let mut file = fs::File::create(&staging)?;
         file.write_all(bytes)?;
         file.sync_all()?;
-        fs::rename(&staging, path)
+        fs::rename(&staging, path)?;
+        path.parent().map_or(Ok(()), sync_dir)
     })();
     if written.is_err() {
         let _ = fs::remove_file(&staging);
@@ -168,48 +210,67 @@ fn read_dir_or_empty(dir: &Path) -> io::Result<Vec<fs::DirEntry>> {
     }
 }
 
-/// Deletes the files under `<dir>/<engine>/<id>/worlds/<slug>/` whose
-/// name is not a world file of the current form: a cache entry of an
-/// older layout, never a valid one. Staging files (`*.tmp`) are left to
-/// [`remove_temporaries`]. Their keys leave the ledger, and the
-/// directories the sweep emptied go too (never one it did not touch).
-/// Returns whether the ledger changed.
-fn remove_unparseable_worlds(dir: &Path, uses: &mut Uses) -> io::Result<bool> {
-    let mut changed = false;
-    for (engine_name, engine_dir) in subdirs(dir)? {
-        for (id_name, id_dir) in subdirs(&engine_dir)? {
-            let worlds = id_dir.join("worlds");
-            for (slug_name, slug_dir) in subdirs(&worlds)? {
-                let mut removed = false;
-                for file in read_dir_or_empty(&slug_dir)? {
-                    let name = file.file_name();
-                    let current = name
-                        .to_str()
-                        .is_some_and(|name| paths::parse_world_name(name).is_some());
-                    if !current && !is_staging(&file.path()) && file.file_type()?.is_file() {
-                        match fs::remove_file(file.path()) {
-                            Ok(()) => {}
-                            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
-                            Err(error) => return Err(error),
-                        }
-                        removed = true;
-                        if let Some(name) = name.to_str() {
-                            let key = format!("{engine_name}/{id_name}/worlds/{slug_name}/{name}");
-                            changed |= uses.uses.remove(&key).is_some();
-                        }
-                    }
-                }
-                if removed {
-                    // Each `remove_dir` only succeeds on an empty directory.
-                    let _ = fs::remove_dir(&slug_dir);
-                    let _ = fs::remove_dir(&worlds);
-                    let _ = fs::remove_dir(&id_dir);
-                    let _ = fs::remove_dir(&engine_dir);
-                }
-            }
+/// Whether `rel`, the path of a file relative to `cache/`, is one the
+/// store writes: the ledger, a timelines file, or a world file, each under
+/// names that parse. Staging files are not asked here.
+fn is_cache_file(rel: &[String]) -> bool {
+    match rel {
+        [uses] => uses == "uses.json",
+        [engine, id, file] => {
+            paths::parse_engine(engine).is_some()
+                && paths::parse_id(id).is_some()
+                && file == "timelines.json"
         }
+        [engine, id, worlds, slug, name] => {
+            paths::parse_engine(engine).is_some()
+                && paths::parse_id(id).is_some()
+                && worlds == "worlds"
+                && paths::parse_body_slug(slug).is_some()
+                && paths::parse_world_name(name).is_some()
+        }
+        _ => false,
     }
-    Ok(changed)
+}
+
+/// Deletes the regular files under `dir` (the `cache/` directory) that
+/// are not a cache file of the current layout ([`is_cache_file`]): an
+/// entry of an older layout, or under a directory that does not parse
+/// (an engine that is no number, an id or a slug that is none), which
+/// no budget counts. Staging files (`*.tmp`) are left to
+/// [`remove_temporaries`], symlinks are never followed or removed. Their
+/// keys leave the ledger, and the directories the sweep emptied go too
+/// (never one it did not touch, never `dir` itself). Only files under
+/// `dir` are ever removed.
+fn remove_unknown(dir: &Path, rel: &mut Vec<String>, uses: &mut Uses) -> io::Result<bool> {
+    let entries = match fs::read_dir(dir) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(false),
+        Err(error) => return Err(error),
+    };
+    let mut removed = false;
+    for entry in entries {
+        let entry = entry?;
+        let path = entry.path();
+        let kind = entry.file_type()?;
+        rel.push(entry.file_name().to_string_lossy().into_owned());
+        if kind.is_dir() {
+            if remove_unknown(&path, rel, uses)? {
+                removed = true;
+                // Only succeeds on an empty directory: that is the point.
+                let _ = fs::remove_dir(&path);
+            }
+        } else if kind.is_file() && !is_staging(&path) && !is_cache_file(rel) {
+            match fs::remove_file(&path) {
+                Ok(()) => {}
+                Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+                Err(error) => return Err(error),
+            }
+            uses.uses.remove(&rel.join("/"));
+            removed = true;
+        }
+        rel.pop();
+    }
+    Ok(removed)
 }
 
 /// Deletes the `*.tmp` files under `dir` last modified more than
@@ -262,6 +323,11 @@ impl FsStore {
         FsStore { root, budget }
     }
 
+    /// The store's root directory.
+    pub fn root(&self) -> &Path {
+        &self.root
+    }
+
     /// The ledger; a missing or corrupt one starts afresh (a use is only
     /// a hint for eviction).
     fn load_uses(&self) -> Uses {
@@ -288,11 +354,11 @@ impl FsStore {
     fn entries(&self, uses: &Uses) -> Result<Vec<CacheEntry>, StoreError> {
         let mut entries = Vec::new();
         for (engine_name, engine_dir) in subdirs(&paths::cache_dir(&self.root))? {
-            let Ok(engine) = engine_name.parse::<u32>().map(EngineVersion) else {
+            let Some(engine) = paths::parse_engine(&engine_name).map(EngineVersion) else {
                 continue;
             };
             for (id_name, id_dir) in subdirs(&engine_dir)? {
-                let Ok(system) = id_name.parse::<SystemId>() else {
+                let Some(system) = paths::parse_id(&id_name) else {
                     continue;
                 };
                 let file = id_dir.join("timelines.json");
@@ -381,28 +447,69 @@ impl FsStore {
     /// Deletes the cache entries of the systems that are no longer
     /// stored, then those that the policy picks for the engine versions
     /// `current` and this store's budget, and the directories they leave
-    /// empty. Also deletes the world files whose name is not of the
-    /// current form (a cache entry of an older layout), which are not
-    /// returned. Returns the keys it removed: the orphans first, then the
-    /// policy's picks in policy order.
+    /// empty. Also deletes the cache files that are not of the current
+    /// form (an older layout, or under a directory that does not parse),
+    /// which are not returned. Returns the keys it removed: the orphans
+    /// first, then the policy's picks in policy order. See
+    /// [`FsStore::try_evict`] for what an error leaves behind.
     pub fn evict(&self, current: Engines) -> Result<Vec<CacheKey>, StoreError> {
+        self.try_evict(current).into_result()
+    }
+
+    /// [`FsStore::evict`], keeping what it removed when it fails midway:
+    /// the ledger is saved for those removals, and the keys are returned
+    /// with the error.
+    pub fn try_evict(&self, current: Engines) -> Eviction {
         let mut uses = self.load_uses();
-        remove_temporaries(&paths::cache_dir(&self.root))?;
-        let swept = remove_unparseable_worlds(&paths::cache_dir(&self.root), &mut uses)?;
+        let before = uses.clone();
+        let mut removed = Vec::new();
+        let mut error = self.evict_into(current, &mut uses, &mut removed).err();
+        if uses != before
+            && let Err(saving) = self.save_uses(&uses)
+        {
+            error.get_or_insert(saving);
+        }
+        Eviction { removed, error }
+    }
+
+    fn evict_into(
+        &self,
+        current: Engines,
+        uses: &mut Uses,
+        removed: &mut Vec<CacheKey>,
+    ) -> Result<(), StoreError> {
+        let cache = paths::cache_dir(&self.root);
+        remove_temporaries(&cache)?;
+        remove_unknown(&cache, &mut Vec::new(), uses)?;
         let (orphans, entries): (Vec<_>, Vec<_>) = self
-            .entries(&uses)?
+            .entries(uses)?
             .into_iter()
             .partition(|entry| !paths::inputs_file(&self.root, system_of(&entry.key)).exists());
         let mut gone: Vec<CacheKey> = orphans.into_iter().map(|entry| entry.key).collect();
         gone.sort();
         gone.extend(catalogue::evict(&entries, current, self.budget));
-        for key in &gone {
-            self.remove_entry(key, &mut uses)?;
+        for key in gone {
+            self.remove_entry(&key, uses)?;
+            removed.push(key);
         }
-        if swept || !gone.is_empty() {
-            self.save_uses(&uses)?;
-        }
-        Ok(gone)
+        Ok(())
+    }
+}
+
+/// What an eviction removed, and the error that stopped it, if any.
+#[derive(Debug)]
+pub struct Eviction {
+    /// The cache entries removed, in order, even when `error` is set.
+    pub removed: Vec<CacheKey>,
+    /// The error that stopped the eviction; the ledger was saved for
+    /// `removed` all the same.
+    pub error: Option<StoreError>,
+}
+
+impl Eviction {
+    /// The removed keys, or the error (which drops what was removed).
+    pub fn into_result(self) -> Result<Vec<CacheKey>, StoreError> {
+        self.error.map_or(Ok(self.removed), Err)
     }
 }
 
@@ -438,6 +545,12 @@ impl SystemRepository for FsStore {
         };
         let system: StoredSystem = serde_json::from_slice(&bytes)?;
         system.check_schema()?;
+        if system.id != id {
+            return Err(StoreError::IdMismatch {
+                directory: id,
+                stored: system.id,
+            });
+        }
         Ok(Some(system))
     }
 }

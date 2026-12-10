@@ -16,7 +16,7 @@ map-generator system [--seed N] [--present GYR] [--host-mass M]
 | Flag | Meaning |
 | --- | --- |
 | `--seed N` | The root seed of the run. Omitted: drawn from the OS |
-| `--present GYR` | The star's age in Gyr. Omitted: drawn |
+| `--present GYR` | The star's age in Gyr. Omitted: drawn. Must be finite (`nan` and `inf` are refused, as for the next two) |
 | `--host-mass M` | The host star's mass in solar masses, 0.08-8. Omitted: drawn |
 | `--metallicity DEX` | The host star's metallicity. Omitted: drawn |
 | `--archetype ID=COUNT` | Ask for planets of an archetype; repeatable, counts add up |
@@ -160,12 +160,12 @@ map-generator [--root PATH] [--cache-budget SIZE] world --body BODY --out DIR
 | Flag | Meaning |
 | --- | --- |
 | `--body BODY` | Required. The last part of the body's designation: `b`, `c`… for the planets in order from the star, `A` for the star |
-| `--out DIR` | Required. Where the world file and the PNG are written, as `<body>-<id8>-n<grid>-<keyframe>.world` and `<body>-<id8>-n<grid>-<keyframe>-<field>.png` (`MGS-99401-c-0123abcd-n64-0.world`; `<id8>`: the first 8 hex digits of `system`, `<grid>`: `grid`): another `--cell-km` or another system does not replace an earlier export |
+| `--out DIR` | Required. Where the world file and the PNG are written, as `<body>-<id8>-n<grid>-<keyframe>.world` and `<body>-<id8>-n<grid>-<keyframe>-<field>.png` (`MGS-99401-c-0123abcd-n64-0.world`; `<id8>`: the first 8 hex digits of `system`, `<grid>`: `grid`): another `--cell-km` or another system does not replace an earlier export. Never under `<root>/cache` |
 | `--cell-km KM` | The grid's cell size in km, finite and above 0. Default 15 |
 | `--field CODE` | The field to project: `relief.height` (default), `relief.sea` (the sea mask), `climate.temperature.mean`, `climate.temperature.warmest`, `climate.temperature.coldest` (K), `climate.sea-ice` (0 or 1), or `climate.precipitation.mean`, `climate.precipitation.wettest`, `climate.precipitation.driest` (kg m⁻² s⁻¹), `climate.precipitation.summer-mean`, `.summer-driest`, `.summer-wettest`, `.winter-driest`, `.winter-wettest` (the half-years, same unit), `climate.summer` (0 or 1), `climate.warm-season` (days above 10 °C), `climate.koppen` (Köppen-Geiger class, 1-30, 0 on the sea), `surface.liquid` (the sea's liquid: 0 land, 1 water, 2 hydrocarbons, 3 nitrogen, 4 lava), `surface.material` (0 sea, 1 ice, 2 regolith, 3 rock, 4 soil, 5 salt, 6 sand), `surface.snow-season` (days of snow cover), `surface.vegetation` (cover, 0-1) or `surface.biome` (the named biome, 0-20; see `docs/science/biomes.md`). The surface fields exist only for a body with a surface (the liquid only, without a zonal climate; the snow season needs a water cycle, the vegetation also a modern biosphere). The climate fields exist only for a body with a zonal climate; the precipitation fields and the class only when its keyframe also carries a water cycle; the half-year fields and the class also need the temperatures in range. The summary of `climate.koppen` also carries a `labels` array, `[value, "Af"]`, naming each class; `surface.material`, `surface.liquid` and `surface.biome` (the English names) carry one too |
-| `--width PIXELS` | The PNG width, even and above 0; the height is half. Default 2048 |
+| `--width PIXELS` | The PNG width, even, 2 to 16384 (about 2 GiB of memory at the top); the height is half. Default 2048 |
 | `--biome-style STYLE` | How `surface.biome` is drawn: `realistic` (default), the ground's flat colours as seen from orbit, without shading; or `schematic`, colours that tell every two biomes apart. Other fields ignore it |
-| `--root PATH` | The store's root directory. Default `$XDG_DATA_HOME/map-generator` when `XDG_DATA_HOME` is an absolute path, else `~/.local/share/map-generator` (`map-generator-store` in the working directory when there is no home), so every working directory shares one store |
+| `--root PATH` | The store's root directory. Default `$XDG_DATA_HOME/map-generator` when `XDG_DATA_HOME` is an absolute path, else `~/.local/share/map-generator` (`map-generator-store` in the working directory when there is no home), so every working directory shares one store. The store owns `<root>/cache/` and deletes anything in it it did not write: `--root` must be a directory of its own |
 | `--cache-budget SIZE` | The cache budget in bytes, with `KiB`, `MiB`, `GiB` or `TiB`. Default 2 GiB. SI suffixes (`MB`) are refused |
 
 The height of a world without a sea (no liquid, a liquid other than
@@ -187,27 +187,26 @@ is not a body part is refused before the system is drawn
 (`world.relief.no-surface`). Multiple-star systems (#585) will name their
 stars `A`, `B`… with no change to the flag.
 
-With `--seed`, the first run stores the inputs, then caches the
-timelines and the world; a second run with the same flags reads both
-from the cache and writes the same bytes. Without `--seed`, the run
-writes its files to `--out` but adds nothing to the store: each run draws a
-new system, and keeping them all would fill the store with systems never
-asked for again. Rerun with the printed `--seed N` to keep one. After
-each run's export, the eviction deletes every cache entry of another
-engine version (a cache is never migrated), then the least recently used
-ones until the cache fits the budget. An eviction that fails (a cache
-directory it cannot read) does not fail the run: the files are already
-written, and the summary's `eviction_error` gives the error.
+With `--seed`, the first run stores the inputs, then caches the timelines and
+the world; a second run with the same flags reads both from the cache and writes
+the same bytes. Without `--seed`, the run writes its files to `--out` but adds
+nothing to the store: keeping every drawn system would fill it. Rerun with the
+printed `--seed N` to keep one. After each run's export, the eviction deletes
+every cache entry of another engine version (a cache is never migrated), then
+the least recently used ones until the cache fits the budget. An eviction that
+fails (a cache directory it cannot read) does not fail the run: the files are
+already written, and `eviction_error` gives the error (`evicted` still counts
+what it removed before). One `--root` belongs to one build: binaries of other
+engine versions sharing it evict each other's caches.
 
-The command builds the world with `world::build` (see the [world
-crate](../world/README.md)) and only adds the store, the caches, the
-eviction and the export around it. The notes `world::build` returns are
+The command parses the flags and prints the summary; the store, caches,
+build ([world crate](../world/README.md)), export and eviction are
+[`run_world`](../adapters/README.md#the-world-use-case). Its notes are
 stored with the world in its cache entry (and in the exported `.world`):
 a cache hit prints them as read back, never recomputed.
 
 A store under the old default (`map-generator-store` in the working
-directory) is not moved: pass `--root map-generator-store` to keep using
-it, or move it to the new default path.
+directory) is not moved: pass `--root map-generator-store` or move it.
 
 It prints a JSON summary on stdout:
 
@@ -219,8 +218,8 @@ It prints a JSON summary on stdout:
 | `grid` | The grid's subdivision count |
 | `engine`, `world_engine` | The system engine and map generator versions |
 | `timelines_cached`, `world_cached` | Whether each came from the cache |
-| `evicted` | How many cache entries the eviction removed |
-| `eviction_error` | The error that stopped the eviction, such as `adapters.store.io: …`; absent when it ran |
+| `evicted` | How many cache entries the eviction removed, also those it removed before an error |
+| `eviction_error` | The error that stopped the eviction, such as `adapters.store.io: …`; absent when it ran. The entries removed before it still count in `evicted` and leave `uses.json` |
 | `world`, `png` | The files written |
 | `ramp` | The PNG's legend: the stops of its colour ramp, each `[value, [r, g, b]]` in the field's unit (kelvin for a temperature), linear between stops and clamped at the ends |
 | `notes` | Codes of non-fatal outcomes, empty when none: `world.climate.no-zonal-profile` when the body has no zonal climate (a tidally locked rotator; a body with no surface fails earlier with `world.relief.no-surface`), so the world holds the relief only and a `climate.*` `--field` is refused; `world.climate.temperature-out-of-range: cell=…, kelvin=…` when a step temperature leaves the stored 20 to 4300 K range (a runaway greenhouse past the hottest published surface) or is not a number, with the same outcome: the relief is kept, no temperature field is stored; `world.climate.no-water-cycle` when the keyframe carries no water cycle, so no precipitation field is stored (the temperature fields are); `world.climate.precipitation-clamped: cells=…` when a step's precipitation passed the stored range's top (9300 mm a month) and was clamped to it. The precipitation fields are stored even when the temperature left its range. `world.surface.no-plants` when a water cycle meets no plants (no vegetation field), `world.surface.no-outlet` when it has no sea for its rivers to reach. A cache hit prints the notes stored with the world, the same as the run that built it |
@@ -250,7 +249,8 @@ of an unknown kind), the store and the cache codec
 | `cli.world.no-such-body` | The system has no such body; `body` is the full designation (`MGS 99401 f`) |
 | `cli.world.not-a-planet` | The body is the star |
 | `cli.world.no-present-keyframe` | The body's timeline has no state at its present |
-| `cli.world.width` | The width is odd or zero (from the library; the flag refuses it first) |
+| `cli.world.width` | The width is odd, zero or above 16384 (from `adapters::run_world`; the flag refuses it first) |
+| `cli.world.out-in-cache` | `--out` lies under `<root>/cache` |
 
 A `--field` that no world stores (`relief.slope`, a typo) is refused as a
 usage error before anything is drawn (`world::FIELDS` lists the codes). A
@@ -283,7 +283,7 @@ the others are:
 | --- | --- |
 | 0 | Success (also when the reader closes stdout early) |
 | 1 | The command failed; stderr is `map-generator: <code>[: <parameters>]` ([format](../timeline/README.md#error-codes)) |
-| 2 | Usage error: a bad flag, a malformed `ID=COUNT`, a `--cell-km` at or below 0 or not finite, an odd or zero `--width`, a malformed `--field` |
+| 2 | Usage error: a bad flag, a malformed `ID=COUNT`, a `--cell-km` at or below 0 or not finite, an odd, zero or too large `--width`, a malformed `--field` |
 
 A stdout write error other than a closed pipe exits 1 with `cli.io`.
 

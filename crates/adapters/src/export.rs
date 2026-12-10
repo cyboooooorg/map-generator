@@ -64,14 +64,19 @@ impl From<WorldError> for ExportError {
 /// and the keyframe (`MGS-12345-b-0123abcd-n64-3.world`), so exports of
 /// another system or grid never replace each other.
 ///
-/// The projection is made first: when it fails, nothing is created.
+/// The projections (of the field and, for the fields below, of the sea
+/// mask) are made first: when one fails, nothing is created. The PNG is
+/// written before the `.world`.
 ///
-/// The sea ice is 0 on land as on open sea: when the world has a sea
-/// mask, the land pixels of that projection are set to [`LAND`] so the
-/// sea ice's ramp draws them apart.
+/// The sea ice is 0 on land as on open sea: the land pixels of the sea
+/// mask's projection are set to [`LAND`] so the sea ice's ramp draws them
+/// apart.
 ///
 /// The snow season and the vegetation are 0 on the sea as on bare land:
 /// the sea pixels are set to [`SEA_PIXEL`] so their ramps draw the sea.
+///
+/// Those three fields need the sea mask: a world without it fails with
+/// [`ExportError::World`] instead of drawing the sea as land.
 ///
 /// # Panics
 ///
@@ -87,18 +92,16 @@ pub fn export(
     ramp: &Ramp,
 ) -> Result<Exported, ExportError> {
     let mut raster = project(world, field, width)?;
-    if field.0.as_str() == SEA_ICE
-        && let Ok(sea) = project(world, &FieldId(Code::of(SEA)), width)
-    {
+    if field.0.as_str() == SEA_ICE {
+        let sea = project(world, &FieldId(Code::of(SEA)), width)?;
         for (pixel, sea) in raster.values.iter_mut().zip(&sea.values) {
             if *sea == 0.0 {
                 *pixel = LAND;
             }
         }
     }
-    if matches!(field.0.as_str(), SNOW_SEASON | VEGETATION)
-        && let Ok(sea) = project(world, &FieldId(Code::of(SEA)), width)
-    {
+    if matches!(field.0.as_str(), SNOW_SEASON | VEGETATION) {
+        let sea = project(world, &FieldId(Code::of(SEA)), width)?;
         for (pixel, sea) in raster.values.iter_mut().zip(&sea.values) {
             if *sea == 1.0 {
                 *pixel = SEA_PIXEL;
@@ -113,8 +116,10 @@ pub fn export(
     );
     let world_path = out.join(format!("{stem}.world"));
     let png_path = out.join(format!("{stem}-{}.png", field.0.as_str()));
-    write_atomic(&world_path, &encode(world, notes))?;
+    // The PNG first: a failure of the second write leaves a PNG alone,
+    // never a `.world` whose PNG is missing.
     write_atomic(&png_path, &encode_png(&raster, ramp))?;
+    write_atomic(&world_path, &encode(world, notes))?;
     Ok(Exported {
         world: world_path,
         png: png_path,

@@ -2,12 +2,18 @@
 //! codes of the contract.
 //!
 //! Only what the exports print today is here: the labels of interior
-//! layers and their phases, and the names of the map's biomes. A variant
+//! layers and their phases, the names of the map's biomes, and the
+//! legend of the fields that hold class codes. A variant
 //! added to the contract later and missing here falls back to its
 //! contract code, so an export never fails on it.
 
 use science::biome::Biome;
+use science::koppen::Class;
+use science::surface::Material as Ground;
 use timeline::{Layer, LayerPhase, Material, MatterState, Transport};
+use world::FieldId;
+use world::climate;
+use world::surface::{self, LIQUID, LIQUIDS, MATERIAL};
 
 /// The English name of a named biome of the map, lowercase.
 pub fn biome(biome: Biome) -> &'static str {
@@ -121,11 +127,39 @@ pub fn layer_label(layer: &Layer) -> String {
     format!("{capital}{}, {detail}", chars.as_str())
 }
 
+/// The legend's class names: the 30 of `climate.koppen`, the materials
+/// of `surface.material`, the liquids of `surface.liquid` and the English
+/// names of the biomes of `surface.biome`, none for another field.
+pub fn field_labels(field: &FieldId) -> Vec<(f32, &'static str)> {
+    match field.0.as_str() {
+        climate::KOPPEN => Class::ALL
+            .iter()
+            .map(|c| (f32::from(c.code()), c.symbol()))
+            .collect(),
+        MATERIAL => std::iter::once((0.0, "sea"))
+            .chain(Ground::ALL.iter().map(|m| (f32::from(m.code()), m.name())))
+            .collect(),
+        LIQUID => std::iter::once((0.0, "land"))
+            .chain(
+                LIQUIDS
+                    .iter()
+                    .map(|&k| (f32::from(surface::liquid_code(k)), k.code())),
+            )
+            .collect(),
+        surface::BIOME => Biome::ALL
+            .iter()
+            .map(|&b| (f32::from(b.code()), biome(b)))
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use timeline::Trace;
     use timeline::fixtures::leaf;
+    use timeline::{Code, Trace};
+    use world::relief::HEIGHT;
 
     const MATERIALS: [Material; 8] = [
         Material::Iron,
@@ -259,5 +293,36 @@ mod tests {
             Some(Transport::Convective),
         );
         assert_eq!(layer_label(&zone), "Plasma, convective zone");
+    }
+
+    #[test]
+    fn the_koppen_legend_names_its_classes() {
+        let koppen = field_labels(&FieldId(Code::of(climate::KOPPEN)));
+        assert_eq!(koppen.len(), 30);
+        let symbols: Vec<_> = Class::ALL.iter().map(|c| c.symbol()).collect();
+        assert_eq!(koppen.iter().map(|l| l.1).collect::<Vec<_>>(), symbols);
+        assert!(
+            koppen
+                .iter()
+                .enumerate()
+                .all(|(i, l)| l.0 == (i + 1) as f32)
+        );
+        assert!(field_labels(&FieldId(Code::of(HEIGHT))).is_empty());
+    }
+
+    #[test]
+    fn the_material_legend_names_every_code() {
+        let material = field_labels(&FieldId(Code::of(MATERIAL)));
+        assert_eq!(material.len(), 7);
+        assert_eq!(material[0].1, "sea");
+        assert!(material.iter().enumerate().all(|(i, l)| l.0 == i as f32));
+        let liquid = field_labels(&FieldId(Code::of(LIQUID)));
+        assert_eq!(liquid.len(), 5);
+        assert_eq!(liquid[0].1, "land");
+        assert!(liquid.iter().enumerate().all(|(i, l)| l.0 == i as f32));
+        let biome = field_labels(&FieldId(Code::of(surface::BIOME)));
+        assert_eq!(biome.len(), 21);
+        assert_eq!(biome[17], (17.0, "oceanic forest"));
+        assert!(biome.iter().enumerate().all(|(i, l)| l.0 == i as f32));
     }
 }

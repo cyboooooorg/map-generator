@@ -16,9 +16,10 @@ multiples of the star's present bolometric flux at the planet, and
 `History::integrated_between` the energy between two ages. It is the
 budget that drives photoevaporation. The same history serves the Lyman α
 line (`LYMAN_ALPHA`), which photolyses methane. The sources were checked
-in the study `docs/superpowers/studies/2026-11-21-xuv-history.md`. The
-sections after this one still describe the `legacy-final` planet model
-(`xuv_fluence`, `EARTH_XUV_FLUENCE_J_M2`) until it is ported (#602).
+in the study `docs/superpowers/studies/2026-11-21-xuv-history.md`. Most
+sections after this one describe laws the rewrite has ported; a section,
+or a part of one, that still describes only the `legacy-final` planet
+model says so at its head.
 
 **The Sun.** Ribas et al. 2005 (ApJ 622, 680, doi:10.1086/427977, Table 5)
 measure the Sun's XUV flux (1 to 1180 Å) at 1 au against its age from five
@@ -97,8 +98,8 @@ factor `K` of Erkaev et al. 2007 (since engine 53, below):
 ΔM = η π R³ F / (G M K)
 ```
 
-with `F` the XUV fluence in J/m² (the relative `xuv_fluence` times
-`EARTH_XUV_FLUENCE_J_M2`), `R` the planet's radius with its envelope, `M`
+with `F` the XUV fluence in J/m² (the relative fluence times
+`EARTH_XUV_FLUENCE`), `R` the planet's radius with its envelope, `M`
 its mass and `η = 0.1`, the constant efficiency Owen & Wu adopt ("of
 order 0.1 for low-mass planets", section 2.2, read; the paper's `Ṁ = η π R³
 L_HE / (4 π a² G M)` is the same law, integrated here over the fluence).
@@ -1223,7 +1224,8 @@ the bulk radius before the climate and the steam envelope's once the boil
 loop has one (PR 2d).
 
 **Non-thermal loss** (`non_thermal_loss`, after the shoreline, on the whole
-stock, frosts to come included). A thin air is an atmosphere only if the body
+stock, frosts to come included). *Legacy only: the rewrite has no
+non-thermal loss yet (#658).* A thin air is an atmosphere only if the body
 supplies it faster than it loses it. Inside a giant's magnetosphere (a moon of a
 host of 10 M⊕ to 13 Jupiter masses, the heaviest giant drawn,
 `HOST_PLASMA_MAX_MASS_EARTH`, `LossContext.host`; a heavier host is the star
@@ -1348,7 +1350,8 @@ no class changes, and the thick airs of drawn moons (up to 36 bar round
 giants of 4 to 12 Jupiter masses) stay.
 
 **Volcanic SO₂** (`volcanic_so2_supply`, `volcanic_so2_frost_bar`,
-`volcanic_so2_vapour`; issue #525). A heat-pipe body erupts the heat its
+`volcanic_so2_vapour`; issue #525). *Legacy only: the rewrite has no
+volcanic SO₂ yet (#678).* A heat-pipe body erupts the heat its
 tides give it as magma, and the magma degasses its sulphur as SO₂,
 which falls back as frost and breathes a thin air over it. Io's air is
 that: a dayside column of 1e16 to 2e17 cm⁻² of SO₂ (about 1 to 10
@@ -2090,7 +2093,8 @@ which the core model gives a weak deep dynamo, 0.047 bar, where both are
 airless. Before methane photolysis they also kept 0.15 and 0.47 bar of
 CH₄. As moons (below), they come out airless.
 
-**Moons** (`planet::derive_moon_model`). A round moon goes through the
+**Moons** (`planet::derive_moon_model`). *Legacy only: the rewrite has
+neither of the two rules below yet.* A round moon goes through the
 same chain under its star's light at its planet's orbit (the same XUV
 fluence and shoreline), with two rules of its own:
 
@@ -2222,7 +2226,9 @@ and 62.2 against 60.6 TW at 1 Gyr (+2.6 %) (from the code's isotopes).
 
 **Earth's potassium.** The heat of the model takes 280 ppm of potassium in
 Earth's silicate part (`POTASSIUM_ABUNDANCE`, Arevalo, McDonough & Luong 2009;
-280 ± 60 ppm at 1σ as Marty 2012, p. 15, quotes it). Other estimates: Wang,
+280 ± 60 ppm at 1σ as Marty 2012, p. 15, quotes it; Arevalo et al.'s
+abstract gives 280 ± 120 µg/g, from a K/U of 13 800 ± 2600 at 2σ).
+Other estimates: Wang,
 Lineweaver & Ireland 2018 (*Icarus* 299, 460, doi:10.1016/j.icarus.2017.08.024,
 arXiv:1708.08718, Table 1, read) average three primitive-mantle models
 (Lyubetskaya & Korenaga 2007, McDonough & Arevalo 2008, Palme & O'Neill 2014)
@@ -2626,6 +2632,13 @@ wired into the system draw (#659); it is since engine 4.
   law's production needs (0.12); their potassium and mantle mass were not read.
 
 ## Climate and surface liquid
+
+*The prose of this section describes the `legacy-final` solver
+(`planet::climate`, `planet::column`, `planet::albedo`), except where a
+paragraph names the rewrite (a system engine, `archetype_census`, a
+tier-3 test). The rewrite's solver is described in "The climate
+solver of the rewrite (study 25)" and "Boiling and the steam envelope of
+the rewrite (study 26)" below, which hold where the two differ.*
 
 `planet::climate` (called by `planet_model`) gives the mean
 surface temperature, the liquid on the surface (`SurfaceLiquid`: `none`,
@@ -3373,7 +3386,8 @@ model existed (`planet::ice_crust`): the ice test of
 `generation::model_crust_kind` (5 % of water or more, 0.01 oceans of it
 kept) narrowed to a stagnant lid out of a runaway. The crust's albedo
 replaced only the cover's ice and land, never open water, and only
-under an air thinner than `ERODING_BAR` (0.01 bar), where nothing
+under an air thinner than `ERODING_BAR` (0.01 bar, now
+`ERODING_PRESSURE`), where nothing
 erodes or buries the ice. The units were those of
 `surface_age::icy_estimate`, before the climate: an ice lid, and on a
 member of a Laplace-like chain the unit its past tidal episode renewed.
@@ -3507,7 +3521,8 @@ Where it departs:
   fallout stands for here: a Dione-like moon (half rock, old) comes out
   near Callisto's 0.2.
 - The albedo jumps between the crust's and the cover's ice and land (0.6
-  and soil) as the air crosses `ERODING_BAR` (0.01 bar) in the fixed
+  and soil) as the air crosses `ERODING_BAR` (0.01 bar, now
+  `ERODING_PRESSURE`) in the fixed
   point.
 - An ice crust with plates or episodic overturn (162 bodies over the 300
   drawn systems) keeps the ice albedo of 0.6.
@@ -3679,7 +3694,7 @@ branch is the only one (165 K at 1.6 AU, its CO₂ frosted out down to
 share `SULPHUR_IN_AIR` (5e-5); over liquid water or with free oxygen above
 0.01 bar it is washed out to sulphate in about a day and a half
 (`WET_SO2_SHARE`, 2.2e-9 of the dry lifetime), and in a dry, oxygen-free air
-its lifetime grows with the column (`DRY_COLUMN_BAR`, 10 bar). That gives
+its lifetime grows with the column (`DRY_COLUMN`, 10 bar). That gives
 Earth under 1e-6 bar of SO₂ (2e-11), Venus 0.0151 bar by weight, a
 partial pressure of 0.0103 bar, 115 ppm of its air by volume (inside the
 130 ± 50 ppmv below the clouds; the test reads the partial pressure, and
@@ -3695,7 +3710,7 @@ remembered, and ten times that in Bullock & Grinspoon 2001
 (doi:10.1006/icar.2000.6570, as quoted). `WET_SO2_SHARE` is 2.2e-9, 1.5 days over the 1.9 Myr read in Fegley & Prinn
 (a calibration; with Bullock & Grinspoon's ten times longer lifetime it would
 be 2e-10, a factor-10 disagreement of the sources that no target
-discriminates); `OXIDISING_O2_BAR` (0.01 bar, a twentieth of Earth's O₂)
+discriminates); `OXIDISING_O2` (0.01 bar, a twentieth of Earth's O₂)
 is a calibration with no source found ([study
 21](https://github.com/cyboooooorg/map-generator/wiki/21-escape-outgassing-audit)).
 The rewrite ports the wash-out to `science::outgassing::so2_kept`, the share
@@ -4849,7 +4864,8 @@ half the step the methane Earth's climates at 1.42875, 1.4355 and
 1.44 AU, around its outer edge, did not move (tier 3,
 `collapse_step_is_converged`). With the pairs and the split phase step
 of #746 the edge is 1.2534 AU and the test held 1.25, 1.2534 and
-1.264 AU (`STEP_ORBITS`); each moved under `ALBEDO_TOLERANCE_K` at half
+1.264 AU (`STEP_ORBITS`, a fixed list until #767 placed the orbits at
+run time); each moved under `ALBEDO_TOLERANCE_K` at half
 the step (at 1.264 AU, 231.5440 against 231.5523 K with the rules of
 2026-11-27; 231.6489 against 231.6492 K before them). That cycling
 climate moved by 0.105 K with the rules (231.6489 to 231.5440 K), the
@@ -5894,6 +5910,9 @@ age 0.5 and 13 Gyr, M5V and A0V stars.
 
 ## From the model to the map
 
+*Legacy only: the rewrite has no `planet::interim`; the world engine
+reads the timeline's forcings instead.*
+
 `planet::interim` turns the model's air into the sky and the climate of
 the world the planet renders (part 3a; issue #424 replaces it):
 
@@ -6186,7 +6205,9 @@ another paper, from memory) is said where it is used.
   the NIST Chemistry WebBook.
 - Arevalo, McDonough and Luong 2009, *Earth Planet. Sci. Lett.* 278,
   361, potassium of the silicate Earth, 280 ± 60 ppm at 1σ (as Marty
-  2012, p. 15, quotes it), and the continents' ⁴⁰Ar.
+  2012, p. 15, quotes it; 280 ± 120 µg/g in the abstract, from a K/U of
+  13 800 ± 2600 at 2σ), and
+  the continents' ⁴⁰Ar.
 - Armstrong et al. 2020, *Nature* 583, 39, arXiv:2003.10314, "A remnant
   planetary core in the hot-Neptune desert", TOI-849 b.
 - Atake and Chihara 1976, ethane's triple point (90.341 K) and

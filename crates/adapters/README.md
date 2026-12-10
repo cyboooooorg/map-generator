@@ -25,7 +25,8 @@ system was created and never recomputed from the inputs, so migrated
 inputs stay in their directory. Never write under `root` by hand:
 inputs are the only truth, the rest is rebuilt.
 
-Writes are staged in `<file>.<pid>-<n>.tmp`, synced, then renamed; there
+Writes are staged in `<file>.<pid>-<n>.tmp`, synced, renamed, then the
+directory is synced (Unix) so the rename survives a crash; there
 is no lock, so two writers of one file race and the last rename wins.
 `evict` also deletes leftover `*.tmp` files under `cache/`, once they are
 ten minutes old: a younger one may be another process's write in
@@ -38,11 +39,26 @@ holds a logical use counter (no wall clock); `FsStore::evict(current)`
 (a `catalogue::Engines`) deletes the entries of other engine versions
 (system, and world for worlds), then the least recently used ones until
 the cache fits `budget` bytes. World and timeline files are both listed.
-It also deletes the world files whose name is not of the form above
-(older layout; staging files keep the ten-minute rule), with their
-`uses.json` keys and the directories this leaves empty, and the cache
-entries of any system whose `inputs.json` no longer exists, so removing
-a system frees its caches at the next eviction.
+It also deletes every regular file under `cache/` that is not a cache
+file of the current form (`uses.json`, `<engine>/<id>/timelines.json`,
+`<engine>/<id>/worlds/<slug>/<name>.world` with an engine that is a
+number and an id, a slug and a name that parse): an older layout, or a
+directory that does not parse, which no budget would count. They are not
+returned. Staging files keep the ten-minute rule, symlinks are left
+alone, nothing outside `cache/` is touched, and the `uses.json` keys of
+the deleted files and the directories this leaves empty go too. The
+entries of any system whose `inputs.json` no longer exists go as well, so
+removing a system frees its caches at the next eviction.
+
+`try_evict` is `evict` that keeps its partial result: when it fails
+midway it saves `uses.json` for the entries already removed and returns
+them (`Eviction::removed`) with the error (`Eviction::error`); `evict`
+returns only the error.
+
+One store root belongs to one build. Eviction deletes every entry of an
+engine version other than the running one, so two binaries of different
+engine versions sharing a root evict each other's caches at every run:
+give each build its own `root`.
 
 A `.world` file is the binary layout of `encode(world, notes)` and
 `decode(bytes) -> (World, notes)` (see `src/world_codec.rs`): magic
@@ -87,7 +103,9 @@ ramp). The three
 the highest warmest temperature of the body. `Ramp::stops()` gives the
 stops, which the CLI prints as the PNG's legend. `Ramp::sea_ice()`
 colours `climate.sea-ice` (open sea, ice, and land at `LAND`, which
-`export` sets on the cells of the sea mask that are land).
+`export` sets on the cells of the sea mask that are land; a world
+without the mask fails the export, as for `surface.snow-season` and
+`surface.vegetation`). `export` writes the PNG before the `.world`.
 `Ramp::precipitation()` colours the three `climate.precipitation.*` fields
 on a fixed scale in kg m⁻² s⁻¹ (stops at 0, 1, 3, 6, 12 and 25 mm a day,
 from dry tan through green to deep blue). `ramp_for(world, field,
@@ -114,7 +132,7 @@ vegetation are 0 on the sea too, so `export` sets their sea pixels to
 `Ramp::sea_ice()`. Errors display their code first
 (`adapters.export.io: ..` or the world error's own code; the format is in
 the [timeline README](../timeline/README.md#error-codes)). `export` panics on a
-zero or odd `width`: callers check it (the CLI refuses it with
+zero or odd `width`: callers check it (`run_world` refuses it with
 `cli.world.width`).
 
 ## Cross-sections
@@ -170,16 +188,51 @@ The CLI writes one per body with `system --cross-sections DIR`
 
 The English text catalogue (`material`, `state`, `transport`, `phase`,
 `layer_label`, and `biome`, exported as `biome_name`, the names of the
-map's biomes) holds only these labels for now. A phase adds its words
+map's biomes) holds only these labels for now. `field_labels` is the
+legend of a class field: the 30 Koppen classes of `climate.koppen`, the
+materials, liquids and biomes of the `surface.*` fields, none for any
+other field; the CLI prints it as the summary's `labels`. A phase adds its words
 after the material, in parentheses ("Rock (bridgmanite, periclase)")
 except after "Ice" ("Ice Ih"), and nothing when the material and state
 already say it (a core's alloy, liquid water). A variant added to the
 contract and missing there shows its contract code.
 
+## The world use case
+
+`run_world(&FsStore, &Inputs, &WorldRequest, producer)` is what
+`map-generator world` runs: refuse a bad body, width or `out` under the
+store's `cache/` (a `WorldRefusal`, with the `cli.world.*` codes users
+already match), resolve the system (stored or not), take its timelines
+from the cache or from `producer` (called on a miss only), store the
+inputs and caches when `request.store` is set, build the world with
+`world::build` or read it from the cache, export it, then evict. The
+export comes before the eviction, and an eviction that fails is reported
+in `WorldRun::eviction_error` without failing the run. `WorldRun` is the
+typed result; the CLI prints it. `WorldRunError` carries the
+producer's `SystemError` besides the store, build, codec and export ones.
+
+## Cause trees
+
+`render_tree(&CauseGraph, root)` is the text `system --explain` prints
+for a node: one line per node (code, value, provenance), its sources
+indented below, a repeated node as `code (see above)`, numbers in
+scientific notation outside 1e-3 to 1e6. It walks the typed graph; the
+CLI only finds the node.
+
+## System report
+
+`report(&Inputs)` draws a system and returns the `SystemReport` the CLI
+prints as JSON for `system` (schema `REPORT_SCHEMA`): the inputs, one
+timeline per body, what the draw decided of each planet (`PlanetDraw`),
+the failed tries and the frozen cause graph. It fails with a
+`ReportError`, which shows the code of the system or contract error it
+carries.
+
 ## Error codes
 
-`CodecError`, `StoreError`, `ExportError` and `CrossSectionError`
-display a code with named parameters
+`CodecError`, `StoreError`, `ExportError`, `CrossSectionError`,
+`ReportError`, `WorldRefusal` and `WorldRunError` display a code with
+named parameters
 ([format](../timeline/README.md#error-codes)); a variant that carries a
 world, contract or catalogue error shows that error's own code, one that
 carries an `io::Error` or a `serde_json::Error` shows its code and then
@@ -193,10 +246,15 @@ that text.
 | `adapters.store.io` | the OS's text | A store file could not be read or written |
 | `adapters.store.json` | `serde_json`'s text | A stored system that is not the expected JSON |
 | `adapters.store.key-mismatch` | | A world put under a key that does not describe it |
+| `adapters.store.id-mismatch` | `directory`, `stored` | A stored system under another id's directory |
 | `adapters.export.io` | the OS's text | An export file could not be written |
 | `adapters.cross-section.empty` | | A cross-section of a profile without layers |
 | `adapters.cross-section.radius` | | A cross-section whose innermost layer does not end above the centre |
 | `adapters.cross-section.io` | the OS's text | A cross-section file could not be written |
+
+`WorldRefusal` keeps the `cli.world.*` codes listed in the
+[CLI README](../cli/README.md#the-world-command) (renamed in #1207).
+`WorldRunError` shows the code of the error it carries.
 
 ## Ports
 

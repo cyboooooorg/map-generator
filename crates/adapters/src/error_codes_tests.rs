@@ -11,7 +11,12 @@ use world::WorldError;
 
 use timeline::ContractError;
 
-use crate::{CodecError, CrossSectionError, ExportError, StoreError};
+use system::SystemError;
+
+use crate::{
+    CodecError, CrossSectionError, ExportError, ReportError, StoreError, WorldRefusal,
+    WorldRunError,
+};
 
 fn disk_full() -> io::Error {
     io::Error::other("disk full")
@@ -50,6 +55,12 @@ fn every_store_error_displays_its_code() {
             => StoreError::Codec(CodecError::Truncated)
             => "adapters.codec.truncated",
         StoreError::KeyMismatch => StoreError::KeyMismatch => "adapters.store.key-mismatch",
+        StoreError::IdMismatch { .. }
+            => StoreError::IdMismatch {
+                directory: "0123456789abcdef".parse().unwrap(),
+                stored: "fedcba9876543210".parse().unwrap(),
+            }
+            => "adapters.store.id-mismatch: directory=0123456789abcdef, stored=fedcba9876543210",
     });
 }
 
@@ -74,5 +85,64 @@ fn every_cross_section_error_displays_its_code() {
         CrossSectionError::Io(_)
             => CrossSectionError::Io(disk_full())
             => "adapters.cross-section.io: disk full",
+    });
+}
+
+#[test]
+fn every_report_error_displays_its_code() {
+    assert_error_codes!(ReportError {
+        ReportError::System(_)
+            => ReportError::System(SystemError::BodyRequestNotDrawn)
+            => "system.body-request-not-drawn",
+        ReportError::Contract(_)
+            => ReportError::Contract(ContractError::NoSource)
+            => "contract.no-source",
+    });
+}
+
+#[test]
+fn every_world_refusal_displays_its_code() {
+    let star = || "MGS 12345 A".parse::<timeline::Designation>().unwrap();
+    assert_error_codes!(WorldRefusal {
+        WorldRefusal::Width(_) => WorldRefusal::Width(63) => "cli.world.width: width=63",
+        WorldRefusal::OutInCache(_)
+            => WorldRefusal::OutInCache("cache/out".into())
+            => "cli.world.out-in-cache: out=cache/out",
+        WorldRefusal::InvalidBody(_)
+            => WorldRefusal::InvalidBody(String::new())
+            => r#"cli.world.invalid-body: body="""#,
+        WorldRefusal::NoSuchBody(_)
+            => WorldRefusal::NoSuchBody("MGS 12345 c".parse().unwrap())
+            => "cli.world.no-such-body: body=MGS 12345 c",
+        WorldRefusal::NotAPlanet(_)
+            => WorldRefusal::NotAPlanet(star())
+            => "cli.world.not-a-planet: body=MGS 12345 A",
+        WorldRefusal::NoPresentKeyframe(_)
+            => WorldRefusal::NoPresentKeyframe(star())
+            => "cli.world.no-present-keyframe: body=MGS 12345 A",
+    });
+}
+
+#[test]
+fn every_world_run_error_displays_its_code() {
+    assert_error_codes!(WorldRunError {
+        WorldRunError::Refused(_)
+            => WorldRunError::Refused(WorldRefusal::Width(63))
+            => "cli.world.width: width=63",
+        WorldRunError::Producer(_)
+            => WorldRunError::Producer(SystemError::BodyRequestNotDrawn)
+            => "system.body-request-not-drawn",
+        WorldRunError::Store(_)
+            => WorldRunError::Store(StoreError::KeyMismatch)
+            => "adapters.store.key-mismatch",
+        WorldRunError::Build(_)
+            => WorldRunError::Build(world::BuildError::Relief(world::relief::ReliefError::NoSurface))
+            => "world.relief.no-surface",
+        WorldRunError::Codec(_)
+            => WorldRunError::Codec(CodecError::Magic)
+            => "adapters.codec.magic",
+        WorldRunError::Export(_)
+            => WorldRunError::Export(ExportError::World(missing()))
+            => "world.missing: field=relief.elevation",
     });
 }

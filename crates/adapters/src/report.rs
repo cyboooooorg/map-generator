@@ -1,18 +1,53 @@
 //! The report of `map-generator system`: the generated system as one JSON
-//! document.
+//! document, the format `--explain` walks.
+
+use std::fmt;
 
 use science::units::EarthMass;
 use serde::Serialize;
+use system::SystemError;
 use system::planet::Chain;
 use system::{ArchetypeId, ENGINE_VERSION, Generated, Inputs, generate_with};
 use timeline::{
-    CauseGraph, Code, Designation, EngineVersion, NodeId, Timeline, Traced, TracedFields,
+    CauseGraph, Code, ContractError, Designation, EngineVersion, NodeId, Timeline, Traced,
+    TracedFields,
 };
-
-use crate::error::CliError;
 
 /// The version of the report's shape.
 pub const REPORT_SCHEMA: u32 = 4;
+
+/// Why a report could not be made: each variant shows the code of the
+/// error it carries.
+#[derive(Debug)]
+pub enum ReportError {
+    /// The system draw failed.
+    System(SystemError),
+    /// The cause graph violates the timeline contract.
+    Contract(ContractError),
+}
+
+impl fmt::Display for ReportError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::System(error) => write!(f, "{error}"),
+            Self::Contract(error) => write!(f, "{error}"),
+        }
+    }
+}
+
+impl std::error::Error for ReportError {}
+
+impl From<SystemError> for ReportError {
+    fn from(error: SystemError) -> Self {
+        Self::System(error)
+    }
+}
+
+impl From<ContractError> for ReportError {
+    fn from(error: ContractError) -> Self {
+        Self::Contract(error)
+    }
+}
 
 /// A generated system: the inputs to replay it, one timeline per body and
 /// what the draw decided of each planet.
@@ -62,7 +97,11 @@ impl TracedFields for PlanetDraw {
 }
 
 /// Generates the system of `inputs` and gathers the report.
-pub fn report(inputs: &Inputs) -> Result<SystemReport, CliError> {
+///
+/// # Errors
+///
+/// A failed draw, or a cause graph the timeline contract refuses.
+pub fn report(inputs: &Inputs) -> Result<SystemReport, ReportError> {
     let Generated {
         drawn,
         trace,

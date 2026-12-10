@@ -33,6 +33,25 @@ cargo run -q -p guardrails -- budget target/nextest/tier1/junit.xml 120 "tier 1"
 
 `mise run test:tier1` and `test:tier2` call it after their run.
 
+It checks that a changed engine digest comes with its engine version
+(#1177), comparing `crates/regression/data/engine-digests.csv` with
+`main`'s copy of it:
+
+```bash
+cargo run -q -p guardrails -- engine-digests crates/regression/data/engine-digests.csv target/engine-digests.main.csv
+```
+
+Its lines are `engine,version,os,digests`, one per engine and platform,
+every line of an engine at one version. It exits 1 on a version below
+`main`'s, or a digest changed while its
+engine's version stayed `main`'s (a `world` digest may also move with a
+raised `system` version, since worlds are keyed on both). An engine
+`main` does not pin passes. `mise run engine:digests` writes `main`'s
+copy from `origin/main` (an empty file when `main` has none) and fails
+when there is no `origin/main`; `mise run ci` and the CI's `fmt-lint` job
+run it. It guards pull requests only: on a push to `main`, `origin/main`
+is the pushed commit, so the file is compared with itself.
+
 It also compares the oracle's generation times to a reference (#866):
 
 ```bash

@@ -409,7 +409,8 @@ points after its review:
 - **Methane first, with its lines** (study 36's second pull request).
   N₂O's lines joined the same rebuild of the table (decided 2026-11-27:
   methane's tests need the N₂O of the line-by-line codes' air); N₂O as
-  a gas, its law and the `FORMAT` change come later (#737).
+  a gas, its law and the engine version bump (then the `FORMAT`
+  change) come later (#737).
 - **`Oxidising`** keeps no CH₄ and no N₂O until #717 gives it O₂; a
   study follows then (#736). **`Anoxic`** gets its own study (#735).
 - **Several stars** (calibration 2): the loss rates add, each star
