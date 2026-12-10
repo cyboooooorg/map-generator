@@ -586,12 +586,9 @@ pub(crate) fn under_light(
 ///
 /// [`Light::equilibrium`]: super::Light::equilibrium
 pub(crate) fn warm_start(body: &mut ClimateBody) -> Result<(Fraction, Fraction), InteriorError> {
-    let light: f64 = body
+    let light = body
         .inputs
-        .sources
-        .iter()
-        .map(|s| STEFAN_BOLTZMANN * s.equilibrium.0.max(0.0).powi(4))
-        .sum();
+        .combined(|s| STEFAN_BOLTZMANN * s.equilibrium.0.max(0.0).powi(4));
     let pass = under_light(body, WattPerSquareMetre(light), fraction(1.0));
     let warm = if body.wet() {
         body.at_least_threshold(pass.temperature, &pass.air, Turning::Free)?
