@@ -15,15 +15,10 @@ use catalogue::{
     CacheKey, Engines, StoredSystem, SystemId, SystemRepository, TimelineCache, WorldCache,
     WorldKey,
 };
-use science::biome::Biome;
-use science::koppen::Class;
-use science::surface::Material;
 use science::units::Metre;
 use system::{ENGINE_VERSION, Inputs};
 use timeline::{BodyState, Code, Designation, EngineVersion, SystemNumber, Timeline};
-use world::climate;
 use world::relief::HEIGHT;
-use world::surface::{self, LIQUID, LIQUIDS, MATERIAL};
 use world::{FieldId, Grid};
 
 use crate::args::{GlobalArgs, RootSeed, SystemArgs, parse_biome_style};
@@ -233,41 +228,10 @@ pub fn command(
         world: done.exported.world,
         png: done.exported.png,
         ramp: done.ramp.stops().to_vec(),
-        labels: labels(&command.field),
+        labels: adapters::field_labels(&command.field),
         notes: done.notes,
     };
     Ok(serde_json::to_string_pretty(&summary)?)
-}
-
-/// The legend's class names: the 30 of `climate.koppen`, the materials
-/// of `surface.material`, the liquids of `surface.liquid` and the English
-/// names of the biomes of `surface.biome`, none for another field.
-fn labels(field: &FieldId) -> Vec<(f32, &'static str)> {
-    match field.0.as_str() {
-        climate::KOPPEN => Class::ALL
-            .iter()
-            .map(|c| (f32::from(c.code()), c.symbol()))
-            .collect(),
-        MATERIAL => std::iter::once((0.0, "sea"))
-            .chain(
-                Material::ALL
-                    .iter()
-                    .map(|m| (f32::from(m.code()), m.name())),
-            )
-            .collect(),
-        LIQUID => std::iter::once((0.0, "land"))
-            .chain(
-                LIQUIDS
-                    .iter()
-                    .map(|&k| (f32::from(surface::liquid_code(k)), k.code())),
-            )
-            .collect(),
-        surface::BIOME => Biome::ALL
-            .iter()
-            .map(|&b| (f32::from(b.code()), adapters::biome_name(b)))
-            .collect(),
-        _ => Vec::new(),
-    }
 }
 
 /// What to build and where to write it.
@@ -456,6 +420,7 @@ mod tests {
     use std::fs;
     use std::path::Path;
     use world::relief::{self, SEA};
+    use world::surface::{self, LIQUID};
 
     use science::units::Gyr;
     use science::units::{Dex, Kelvin, SolarLuminosity, SolarMass, SolarRadius};
@@ -726,21 +691,6 @@ mod tests {
     }
 
     #[test]
-    fn the_koppen_legend_names_its_classes() {
-        let koppen = labels(&FieldId(Code::of(climate::KOPPEN)));
-        assert_eq!(koppen.len(), 30);
-        let symbols: Vec<_> = Class::ALL.iter().map(|c| c.symbol()).collect();
-        assert_eq!(koppen.iter().map(|l| l.1).collect::<Vec<_>>(), symbols);
-        assert!(
-            koppen
-                .iter()
-                .enumerate()
-                .all(|(i, l)| l.0 == (i + 1) as f32)
-        );
-        assert!(labels(&FieldId(Code::of(HEIGHT))).is_empty());
-    }
-
-    #[test]
     fn malformed_body_is_refused_before_the_engine_runs() {
         let dir = TempDir::new().unwrap();
         let store = FsStore::new(dir.path().join("store"), u64::MAX);
@@ -946,21 +896,5 @@ mod tests {
         let error = run(&store, &inputs(), &request, |_| two_keyframes(4.3)).unwrap_err();
         assert!(matches!(error, CliError::NoPresentKeyframe(_)), "{error}");
         assert_eq!(count(&request.out), 0);
-    }
-
-    #[test]
-    fn the_material_legend_names_every_code() {
-        let material = labels(&FieldId(Code::of(MATERIAL)));
-        assert_eq!(material.len(), 7);
-        assert_eq!(material[0].1, "sea");
-        assert!(material.iter().enumerate().all(|(i, l)| l.0 == i as f32));
-        let liquid = labels(&FieldId(Code::of(LIQUID)));
-        assert_eq!(liquid.len(), 5);
-        assert_eq!(liquid[0].1, "land");
-        assert!(liquid.iter().enumerate().all(|(i, l)| l.0 == i as f32));
-        let biome = labels(&FieldId(Code::of(surface::BIOME)));
-        assert_eq!(biome.len(), 21);
-        assert_eq!(biome[17], (17.0, "oceanic forest"));
-        assert!(biome.iter().enumerate().all(|(i, l)| l.0 == i as f32));
     }
 }

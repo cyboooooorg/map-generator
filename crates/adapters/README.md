@@ -188,7 +188,10 @@ The CLI writes one per body with `system --cross-sections DIR`
 
 The English text catalogue (`material`, `state`, `transport`, `phase`,
 `layer_label`, and `biome`, exported as `biome_name`, the names of the
-map's biomes) holds only these labels for now. A phase adds its words
+map's biomes) holds only these labels for now. `field_labels` is the
+legend of a class field: the 30 Koppen classes of `climate.koppen`, the
+materials, liquids and biomes of the `surface.*` fields, none for any
+other field; the CLI prints it as the summary's `labels`. A phase adds its words
 after the material, in parentheses ("Rock (bridgmanite, periclase)")
 except after "Ice" ("Ice Ih"), and nothing when the material and state
 already say it (a core's alloy, liquid water). A variant added to the
