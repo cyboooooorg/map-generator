@@ -3,7 +3,9 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use guardrails::{clippy_config, constants, deps, diagram, lints, readme, science_pages};
+use guardrails::{
+    clippy_config, constants, deps, diagram, human_text, lints, readme, science_pages,
+};
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -57,6 +59,17 @@ fn no_domain_crate_reaches_os_entropy() {
         .unwrap();
     let found = deps::entropy_reached(&meta).unwrap();
     assert!(found.is_empty(), "{}", found.join("\n"));
+}
+
+/// The domain emits codes, never human text (#1221).
+#[test]
+fn domain_crates_emit_no_human_text() {
+    let found = human_text::domain_texts(&root()).unwrap();
+    assert!(
+        found.is_empty(),
+        "human text in a domain crate:\n{}",
+        found.join("\n")
+    );
 }
 
 #[test]

@@ -721,8 +721,7 @@ mod tests {
         }
     }
 
-    /// Definition: metres per kilometre, for lapse rates in K/km.
-    const METRES_PER_KM: f64 = 1000.0;
+    use crate::constants::METRES_PER_KILOMETRE;
 
     /// Pure CO₂ at 200 K: 735.3 J kg⁻¹ K⁻¹ and, with Mars's mean surface
     /// gravity, 3.73 m s⁻² ([`MARS_SURFACE_GRAVITY`], NASA Mars Fact
@@ -744,7 +743,7 @@ mod tests {
             ..PartialPressures::default()
         };
         let cp = co2.dry_heat_capacity(Kelvin(MARS_K));
-        let lapse = MARS_SURFACE_GRAVITY.0 / cp * METRES_PER_KM;
+        let lapse = MARS_SURFACE_GRAVITY.0 / cp * METRES_PER_KILOMETRE;
         println!("Mars: c_p {cp:.2} J/(kg K), {lapse:.3} K/km");
         let ((page_cp, cp_within), (page_lapse, lapse_within)) = PAGE;
         assert!((cp - page_cp).abs() <= cp_within, "{cp}");
@@ -772,7 +771,7 @@ mod tests {
             n2: 1.0,
             ..PartialPressures::default()
         };
-        let lapse = TITAN_GRAVITY.0 / n2.dry_heat_capacity(Kelvin(TITAN_K)) * METRES_PER_KM;
+        let lapse = TITAN_GRAVITY.0 / n2.dry_heat_capacity(Kelvin(TITAN_K)) * METRES_PER_KILOMETRE;
         println!("Titan: {lapse:.4} K/km");
         assert!((lapse - PAGE.0).abs() <= PAGE.1, "{lapse}");
         assert!((lapse - VOYAGER.0).abs() <= VOYAGER.1, "{lapse}");
@@ -798,7 +797,7 @@ mod tests {
             ..PartialPressures::default()
         };
         let cp = co2.dry_heat_capacity(Kelvin(VENUS_K));
-        let lapse = VENUS_GRAVITY.0 / cp * METRES_PER_KM;
+        let lapse = VENUS_GRAVITY.0 / cp * METRES_PER_KILOMETRE;
         println!("Venus: c_p {cp:.2} J/(kg K), {lapse:.3} K/km");
         let ((page_cp, cp_within), (page_lapse, lapse_within)) = PAGE;
         assert!((cp - page_cp).abs() <= cp_within, "{cp}");

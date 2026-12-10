@@ -247,7 +247,7 @@ impl<'a> ClimateBody<'a> {
     /// The light its surface takes under the Bond `albedo`:
     /// `S₀/4 · Σ flux · (1 − albedo)`, `S₀` the unit of the flux.
     pub(crate) fn starlight(&mut self, albedo: Fraction) -> WattPerSquareMetre {
-        let flux: f64 = self.inputs.sources.iter().map(|s| s.flux.0).sum();
+        let flux = self.inputs.combined(|s| s.flux.0);
         let top = WattPerSquareMetre::from(science::units::EarthFlux(flux));
         WattPerSquareMetre(top.0 / 4.0 * (1.0 - albedo.get()))
     }
@@ -256,7 +256,7 @@ impl<'a> ClimateBody<'a> {
     /// weights when no star sends any.
     fn weights(&self) -> Vec<f64> {
         let sources = &self.inputs.sources;
-        let total: f64 = sources.iter().map(|s| s.flux.0.max(0.0)).sum();
+        let total = self.inputs.combined(|s| s.flux.0.max(0.0));
         sources
             .iter()
             .map(|s| {
