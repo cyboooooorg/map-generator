@@ -35,8 +35,9 @@ Keeps the workspace in the shape of the
   `static` of `crates/science`, `crates/system` and `crates/world` has a
   doc comment starting with `Source:`, `Calibration:` or `Definition:`,
   and no `let` binds a bare number. In `system` and `world` the test code
-  (`*_tests.rs`, `tests.rs`, `#[cfg(test)]` modules) is skipped: its
-  seeds and grid sizes are not data.
+  (`*_tests.rs`, `tests.rs`, `#[cfg(test)]` modules and the files of
+  test-only modules, as for human text, `src/test_code.rs`) is skipped:
+  its seeds and grid sizes are not data.
 - **Science pages** (`src/science_pages.rs`): every article of
   `docs/science/` has a `## Sources` section holding at least one line;
   a page exempted for now (`EXEMPT`, with why) fails once it has one,

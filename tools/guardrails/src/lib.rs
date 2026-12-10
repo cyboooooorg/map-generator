@@ -13,3 +13,4 @@ pub mod human_text;
 pub mod lints;
 pub mod readme;
 pub mod science_pages;
+pub mod test_code;
