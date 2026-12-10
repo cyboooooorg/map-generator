@@ -129,7 +129,7 @@ cell, with gettext and
   a `.fr.svg` by hand. A string with no French yet, or a fuzzy one, stays
   in English in the variant. The figures of `figures/` are drawn in both
   languages by `tools/figures`. Same rules as the text: French names of
-  bodies, decimal comma, `ua`, `Ga`; a source line keeps its references
+  bodies, decimal comma, `UA`, `Ga`; a source line keeps its references
   as in English.
 
 ## Writing an article

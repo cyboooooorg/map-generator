@@ -109,7 +109,7 @@ pub(crate) fn giant_radius_figure(lang: Lang) -> Result<String, FigureError> {
             .caption(
                 lang.pick(
                     "Radius of giant planets at 4.5 Gyr, 5.2 au",
-                    "Rayon des planètes géantes à 4,5 Ga, 5,2 ua",
+                    "Rayon des planètes géantes à 4,5 Ga, 5,2 UA",
                 ),
                 ("sans-serif", 18),
             )
