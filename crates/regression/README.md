@@ -37,10 +37,11 @@ on 2026-12-10). The check fails on any change of output, and prints the
 lines to paste. `mise run engine:digests` (in `mise run ci` and CI)
 compares the file with `origin/main`'s and fails when a digest changed
 without its engine version raised (a system bump also covers the world
-digest), since the caches are keyed on the versions alone. The digests
-were pinned on macOS; macOS and Linux gave the same values for the
-earlier stand-in digests. Pin them per platform if their libm ever
-differs by an ulp.
+digest), since the caches are keyed on the versions alone. Each engine
+has one line per platform (`std::env::consts::OS`): macOS and Linux's
+libm differ by an ulp in places (the first Linux run moved reference 7
+and the world). Each platform checks its own lines; CI checks Linux's and
+prints them on a failure, to paste after a change made on macOS.
 
 `tests/relief.rs` holds one test, `the_reference_reliefs` (about 30 s
 in debug): it lays the relief (`world::relief::generate`, 60 km cells)

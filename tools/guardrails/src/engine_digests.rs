@@ -2,11 +2,13 @@
 //! (`crates/regression/data/engine-digests.csv`, pinned by tier 2) may
 //! change only with that engine's version, since the caches are keyed on
 //! the versions alone (CLAUDE.md, Architecture). The file is compared with
-//! `main`'s.
+//! `main`'s. Each engine has one line per platform (`std::env::consts::OS`):
+//! macOS and Linux's libm differ by an ulp in places, which moves a digest
+//! (the first Linux run of #1177 moved reference 7 and the world).
 
 use std::collections::BTreeMap;
 
-/// One engine's pinned line: its version and its digests, as written.
+/// One pinned line: its engine's version and its digests, as written.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Pinned {
     pub version: u32,
@@ -19,24 +21,24 @@ pub struct Pinned {
 /// world.
 const COVERED_BY: &[(&str, &str)] = &[("world", "system")];
 
-/// The lines `engine,version,digests` of `text`, by engine; `#` starts a
-/// comment line.
+/// The lines `engine,version,os,digests` of `text`, by `engine,os`; `#`
+/// starts a comment line.
 ///
 /// # Errors
 ///
-/// A line without three fields, a version that is not a number, or an
-/// engine named twice.
+/// A line without four fields, a version that is not a number, an engine
+/// named twice for one platform, or one engine at two versions.
 pub fn parse(text: &str) -> Result<BTreeMap<String, Pinned>, String> {
     let mut pinned = BTreeMap::new();
     for line in text
         .lines()
         .filter(|line| !line.trim().is_empty() && !line.starts_with('#'))
     {
-        let mut fields = line.splitn(3, ',');
-        let (Some(engine), Some(version), Some(digests)) =
-            (fields.next(), fields.next(), fields.next())
+        let mut fields = line.splitn(4, ',');
+        let (Some(engine), Some(version), Some(os), Some(digests)) =
+            (fields.next(), fields.next(), fields.next(), fields.next())
         else {
-            return Err(format!("not engine,version,digests: {line}"));
+            return Err(format!("not engine,version,os,digests: {line}"));
         };
         let version = version
             .parse()
@@ -45,8 +47,13 @@ pub fn parse(text: &str) -> Result<BTreeMap<String, Pinned>, String> {
             version,
             digests: digests.to_owned(),
         };
-        if pinned.insert(engine.to_owned(), line).is_some() {
-            return Err(format!("{engine} named twice"));
+        if pinned.iter().any(|(key, other): (&String, &Pinned)| {
+            engine_of(key) == engine && other.version != line.version
+        }) {
+            return Err(format!("{engine} at two versions"));
+        }
+        if pinned.insert(format!("{engine},{os}"), line).is_some() {
+            return Err(format!("{engine} named twice for {os}"));
         }
     }
     Ok(pinned)
@@ -57,10 +64,21 @@ pub fn parse(text: &str) -> Result<BTreeMap<String, Pinned>, String> {
 /// lower than `main`'s, or a digest changed while its engine's version
 /// (or the version of an engine that covers it) stayed `main`'s. An
 /// engine `main` does not pin yet is free.
+/// The engine of a key `engine,os`.
+fn engine_of(key: &str) -> &str {
+    key.split(',').next().unwrap_or(key)
+}
+
 #[must_use]
 pub fn check(current: &BTreeMap<String, Pinned>, base: &BTreeMap<String, Pinned>) -> Vec<String> {
-    let raised = |engine: &str| match (current.get(engine), base.get(engine)) {
-        (Some(now), Some(then)) => now.version > then.version,
+    let version = |pinned: &BTreeMap<String, Pinned>, engine: &str| {
+        pinned
+            .iter()
+            .find(|(key, _)| engine_of(key) == engine)
+            .map(|(_, line)| line.version)
+    };
+    let raised = |engine: &str| match (version(current, engine), version(base, engine)) {
+        (Some(now), Some(then)) => now > then,
         _ => false,
     };
     let mut breaches: Vec<String> = base
@@ -68,13 +86,14 @@ pub fn check(current: &BTreeMap<String, Pinned>, base: &BTreeMap<String, Pinned>
         .filter(|engine| !current.contains_key(*engine))
         .map(|engine| format!("{engine}: main pins it, this file does not"))
         .collect();
-    for (engine, now) in current {
-        let Some(then) = base.get(engine) else {
+    for (key, now) in current {
+        let engine = engine_of(key);
+        let Some(then) = base.get(key) else {
             continue;
         };
         if now.version < then.version {
             breaches.push(format!(
-                "{engine}: version {} is below main's {}; merge main",
+                "{key}: version {} is below main's {}; merge main",
                 now.version, then.version
             ));
         } else if now.digests != then.digests {
@@ -83,7 +102,7 @@ pub fn check(current: &BTreeMap<String, Pinned>, base: &BTreeMap<String, Pinned>
                 .any(|&(covered, by)| covered == engine && raised(by));
             if !raised(engine) && !covered {
                 breaches.push(format!(
-                    "{engine}: its digests changed against main's at version {}; raise {engine}::ENGINE_VERSION",
+                    "{key}: its digests changed against main's at version {}; raise {engine}::ENGINE_VERSION",
                     now.version
                 ));
             }
@@ -100,7 +119,7 @@ mod tests {
         parse(text).unwrap()
     }
 
-    const MAIN: &str = "# comment\nsystem,62,aa bb\nworld,19,cc\n";
+    const MAIN: &str = "# comment\nsystem,62,macos,aa bb\nworld,19,macos,cc\n";
 
     #[test]
     fn the_same_file_passes() {
@@ -109,34 +128,59 @@ mod tests {
 
     #[test]
     fn a_digest_changed_without_a_bump_fails() {
-        let breaches = check(&pinned("system,62,aa bd\nworld,19,cc\n"), &pinned(MAIN));
+        let breaches = check(
+            &pinned("system,62,macos,aa bd\nworld,19,macos,cc\n"),
+            &pinned(MAIN),
+        );
         assert_eq!(breaches.len(), 1, "{breaches:?}");
-        assert!(breaches[0].starts_with("system:"), "{breaches:?}");
+        assert!(breaches[0].starts_with("system,"), "{breaches:?}");
     }
 
     #[test]
     fn a_digest_changed_with_its_bump_passes() {
-        assert!(check(&pinned("system,63,aa bd\nworld,19,cc\n"), &pinned(MAIN)).is_empty());
+        assert!(
+            check(
+                &pinned("system,63,macos,aa bd\nworld,19,macos,cc\n"),
+                &pinned(MAIN)
+            )
+            .is_empty()
+        );
     }
 
     #[test]
     fn a_system_bump_covers_the_world_digest() {
-        assert!(check(&pinned("system,63,aa bd\nworld,19,cd\n"), &pinned(MAIN)).is_empty());
-        let breaches = check(&pinned("system,62,aa bb\nworld,19,cd\n"), &pinned(MAIN));
+        assert!(
+            check(
+                &pinned("system,63,macos,aa bd\nworld,19,macos,cd\n"),
+                &pinned(MAIN)
+            )
+            .is_empty()
+        );
+        let breaches = check(
+            &pinned("system,62,macos,aa bb\nworld,19,macos,cd\n"),
+            &pinned(MAIN),
+        );
         assert_eq!(breaches.len(), 1, "{breaches:?}");
-        assert!(breaches[0].starts_with("world:"), "{breaches:?}");
+        assert!(breaches[0].starts_with("world,"), "{breaches:?}");
     }
 
     #[test]
     fn a_world_bump_does_not_cover_the_system_digests() {
-        let breaches = check(&pinned("system,62,aa bd\nworld,20,cd\n"), &pinned(MAIN));
+        let breaches = check(
+            &pinned("system,62,macos,aa bd\nworld,20,macos,cd\n"),
+            &pinned(MAIN),
+        );
         assert_eq!(breaches.len(), 1, "{breaches:?}");
     }
 
     #[test]
     fn a_version_below_mains_fails() {
         assert_eq!(
-            check(&pinned("system,61,aa bb\nworld,19,cc\n"), &pinned(MAIN)).len(),
+            check(
+                &pinned("system,61,macos,aa bb\nworld,19,macos,cc\n"),
+                &pinned(MAIN)
+            )
+            .len(),
             1
         );
     }
@@ -146,7 +190,7 @@ mod tests {
         assert!(check(&pinned(MAIN), &pinned("")).is_empty());
         assert!(
             check(
-                &pinned("system,62,aa bb\nworld,19,cc\nx,1,ee\n"),
+                &pinned("system,62,macos,aa bb\nworld,19,macos,cc\nx,1,macos,ee\n"),
                 &pinned(MAIN)
             )
             .is_empty()
@@ -154,14 +198,45 @@ mod tests {
     }
 
     #[test]
+    fn each_platform_is_checked_on_its_own() {
+        let main = "system,62,macos,aa\nsystem,62,linux,ab\n";
+        assert!(
+            check(
+                &pinned("system,62,macos,aa\nsystem,62,linux,ab\n"),
+                &pinned(main)
+            )
+            .is_empty()
+        );
+        assert_eq!(
+            check(
+                &pinned("system,62,macos,aa\nsystem,62,linux,ac\n"),
+                &pinned(main)
+            )
+            .len(),
+            1
+        );
+        assert!(
+            check(
+                &pinned("system,63,macos,ad\nsystem,63,linux,ac\n"),
+                &pinned(main)
+            )
+            .is_empty()
+        );
+        assert!(parse("system,63,macos,ad\nsystem,62,linux,ac\n").is_err());
+    }
+
+    #[test]
     fn a_dropped_engine_fails() {
-        assert_eq!(check(&pinned("system,62,aa bb\n"), &pinned(MAIN)).len(), 1);
+        assert_eq!(
+            check(&pinned("system,62,macos,aa bb\n"), &pinned(MAIN)).len(),
+            1
+        );
     }
 
     #[test]
     fn a_malformed_line_is_an_error() {
-        assert!(parse("system,62").is_err());
-        assert!(parse("system,sixty,aa").is_err());
-        assert!(parse("system,62,aa\nsystem,63,bb").is_err());
+        assert!(parse("system,62,macos").is_err());
+        assert!(parse("system,sixty,macos,aa").is_err());
+        assert!(parse("system,62,macos,aa\nsystem,63,macos,bb").is_err());
     }
 }

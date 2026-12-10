@@ -41,7 +41,9 @@ It checks that a changed engine digest comes with its engine version
 cargo run -q -p guardrails -- engine-digests crates/regression/data/engine-digests.csv target/engine-digests.main.csv
 ```
 
-It exits 1 on a version below `main`'s, or a digest changed while its
+Its lines are `engine,version,os,digests`, one per engine and platform,
+every line of an engine at one version. It exits 1 on a version below
+`main`'s, or a digest changed while its
 engine's version stayed `main`'s (a `world` digest may also move with a
 raised `system` version, since worlds are keyed on both). An engine
 `main` does not pin passes. `mise run engine:digests` writes `main`'s

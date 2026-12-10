@@ -490,10 +490,11 @@ fn plants_only_with_modern_life() {
 /// bump, which the caches key on (CLAUDE.md, Architecture). A regression
 /// net, not a source.
 ///
-/// Pinned from a local macOS run: CI runs on Linux only on pull
-/// requests. macOS and Linux gave the same values for the stand-in
-/// digests (PR #629); if their libm differs by an ulp and moves a digest,
-/// pin it per `target_os`.
+/// One line per engine and platform (`std::env::consts::OS`): macOS and
+/// Linux's libm differ by an ulp in places, and the first Linux run moved
+/// reference 7's digest and the world's (the user chose per-platform
+/// lines, 2026-12-10). Each platform checks its own lines; CI checks
+/// Linux's, and prints them on a failure.
 ///
 const ENGINE_DIGESTS: &str = include_str!("../data/engine-digests.csv");
 
@@ -533,7 +534,7 @@ const ENGINE_DIGESTS: &str = include_str!("../data/engine-digests.csv");
 // planet b is 28.59 M⊕ at 0.0463 AU instead of 13.53 M⊕ at 0.0513 AU,
 // planet c 25.72 M⊕ at 0.0706 AU instead of 22.63 M⊕ at 0.0741 AU.
 /// The digests of the reference systems and of the reference world match
-/// the file, under the current engine versions. A change of output fails
+/// the file's lines for this platform, under the current engine versions. A change of output fails
 /// here: decide it on purpose, raise the engine version it belongs to,
 /// then paste the lines the failure prints into the file.
 fn golden_digests() {
@@ -541,8 +542,9 @@ fn golden_digests() {
         .iter()
         .map(|r| format!("{:016x}", present_digest(r)))
         .collect();
+    let os = std::env::consts::OS;
     let expected = format!(
-        "system,{},{}\nworld,{},{:016x}\n",
+        "system,{},{os},{}\nworld,{},{os},{:016x}\n",
         system::ENGINE_VERSION.0,
         system.join(" "),
         world::ENGINE_VERSION.0,
@@ -550,7 +552,7 @@ fn golden_digests() {
     );
     let pinned: String = ENGINE_DIGESTS
         .lines()
-        .filter(|line| !line.starts_with('#'))
+        .filter(|line| !line.starts_with('#') && line.split(',').nth(2) == Some(os))
         .map(|line| format!("{line}\n"))
         .collect();
     assert_eq!(
