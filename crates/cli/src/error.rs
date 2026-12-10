@@ -3,7 +3,7 @@
 
 use std::fmt;
 
-use adapters::{CodecError, CrossSectionError, ExportError, StoreError};
+use adapters::{CodecError, CrossSectionError, ExportError, ReportError, StoreError};
 use system::SystemError;
 use timeline::{ContractError, Designation};
 use world::climate::ClimateError;
@@ -95,6 +95,16 @@ impl std::error::Error for CliError {}
 impl From<SystemError> for CliError {
     fn from(error: SystemError) -> Self {
         Self::System(error)
+    }
+}
+
+/// Each report failure keeps its own variant, so its code is unchanged.
+impl From<ReportError> for CliError {
+    fn from(error: ReportError) -> Self {
+        match error {
+            ReportError::System(error) => Self::System(error),
+            ReportError::Contract(error) => Self::Contract(error),
+        }
     }
 }
 

@@ -197,10 +197,19 @@ except after "Ice" ("Ice Ih"), and nothing when the material and state
 already say it (a core's alloy, liquid water). A variant added to the
 contract and missing there shows its contract code.
 
+## System report
+
+`report(&Inputs)` draws a system and returns the `SystemReport` the CLI
+prints as JSON for `system` (schema `REPORT_SCHEMA`): the inputs, one
+timeline per body, what the draw decided of each planet (`PlanetDraw`),
+the failed tries and the frozen cause graph. It fails with a
+`ReportError`, which shows the code of the system or contract error it
+carries.
+
 ## Error codes
 
-`CodecError`, `StoreError`, `ExportError` and `CrossSectionError`
-display a code with named parameters
+`CodecError`, `StoreError`, `ExportError`, `CrossSectionError` and
+`ReportError` display a code with named parameters
 ([format](../timeline/README.md#error-codes)); a variant that carries a
 world, contract or catalogue error shows that error's own code, one that
 carries an `io::Error` or a `serde_json::Error` shows its code and then

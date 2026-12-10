@@ -11,7 +11,9 @@ use world::WorldError;
 
 use timeline::ContractError;
 
-use crate::{CodecError, CrossSectionError, ExportError, StoreError};
+use system::SystemError;
+
+use crate::{CodecError, CrossSectionError, ExportError, ReportError, StoreError};
 
 fn disk_full() -> io::Error {
     io::Error::other("disk full")
@@ -80,5 +82,17 @@ fn every_cross_section_error_displays_its_code() {
         CrossSectionError::Io(_)
             => CrossSectionError::Io(disk_full())
             => "adapters.cross-section.io: disk full",
+    });
+}
+
+#[test]
+fn every_report_error_displays_its_code() {
+    assert_error_codes!(ReportError {
+        ReportError::System(_)
+            => ReportError::System(SystemError::BodyRequestNotDrawn)
+            => "system.body-request-not-drawn",
+        ReportError::Contract(_)
+            => ReportError::Contract(ContractError::NoSource)
+            => "contract.no-source",
     });
 }

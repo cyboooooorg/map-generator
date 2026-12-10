@@ -9,7 +9,6 @@ pub mod args;
 pub mod cross_sections;
 pub mod error;
 pub mod explain;
-pub mod report;
 pub mod system;
 pub mod world;
 
