@@ -22,7 +22,7 @@ use science::units::Metre;
 use system::planet::Chain;
 use system::{ArchetypeId, INPUTS_SCHEMA, Inputs, Request, SystemRequest, generate_with};
 use timeline::{BodyState, Code, Seed};
-use world::grid::Grid;
+use world::Grid;
 
 /// Definition: the archetypes the oracle compares.
 const ARCHETYPES: [&str; 7] = [

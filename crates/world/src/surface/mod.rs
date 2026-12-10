@@ -14,9 +14,10 @@ use std::fmt;
 use crate::climate::ClimateError;
 
 pub use basins::{Basin, basins, lakes, salt};
-pub use biomes::{BIOME, biomes};
+pub use biomes::{BIOME, BIOMES, biome_code, biome_from_code, biomes};
 pub use fields::{
-    LIQUID, LIQUIDS, Layers, MATERIAL, SNOW_SEASON, VEGETATION, layers, liquid, liquid_code,
+    LIQUID, LIQUIDS, Layers, MATERIAL, SEA_CODE, SNOW_SEASON, VEGETATION, layers, liquid,
+    liquid_code, material_code, material_from_code,
 };
 pub use forcing::{Forcing, notes};
 pub use rock::rock;
@@ -26,10 +27,6 @@ pub use rock::rock;
 pub enum SurfaceError {
     /// The body has no solid surface.
     NoSurface,
-    /// A water cycle without plants: a note, the layers still hold.
-    NoPlants,
-    /// A water cycle with no sea for its rivers to reach: a note.
-    NoOutlet,
     /// The liquid is of a kind this engine does not know.
     UnknownLiquid,
     /// A terrain unit renewed in a way this engine does not know.
@@ -49,8 +46,6 @@ impl fmt::Display for SurfaceError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             SurfaceError::NoSurface => write!(f, "world.surface.no-surface"),
-            SurfaceError::NoPlants => write!(f, "world.surface.no-plants"),
-            SurfaceError::NoOutlet => write!(f, "world.surface.no-outlet"),
             SurfaceError::UnknownLiquid => write!(f, "world.surface.unknown-liquid"),
             SurfaceError::UnknownRenewal => write!(f, "world.surface.unknown-renewal"),
             SurfaceError::Climate(e) => e.fmt(f),

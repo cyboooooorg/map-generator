@@ -8,7 +8,7 @@
 use timeline::{Code, IceEdge};
 
 use science::constants::{DAY, JULIAN_YEAR_DAYS, ZERO_CELSIUS};
-use science::koppen::{Cell, MONTH_DAYS, classify};
+use science::koppen::{Cell, Class, MONTH_DAYS, classify};
 
 use super::seasons::{Halves, Seasons, Wetness};
 use super::{ClimateError, Forcing};
@@ -56,8 +56,52 @@ pub const PRECIPITATION_WINTER_DRIEST: &str = "climate.precipitation.winter-drie
 pub const PRECIPITATION_WINTER_WETTEST: &str = "climate.precipitation.winter-wettest";
 
 /// The code of the Köppen-Geiger class: 0 on the sea, 1 to 30 on land
-/// (`science::koppen::Class::code`).
+/// (`science::koppen::Class`, by [`class_code`]).
 pub const KOPPEN: &str = "climate.koppen";
+
+/// Definition: the code of a Köppen-Geiger class on the map, 1 to 30, its
+/// place in `Class::ALL` (Beck et al. 2023's legend) plus 1.
+#[must_use]
+pub fn class_code(class: Class) -> u8 {
+    match class {
+        Class::Af => 1,
+        Class::Am => 2,
+        Class::Aw => 3,
+        Class::BWh => 4,
+        Class::BWk => 5,
+        Class::BSh => 6,
+        Class::BSk => 7,
+        Class::Csa => 8,
+        Class::Csb => 9,
+        Class::Csc => 10,
+        Class::Cwa => 11,
+        Class::Cwb => 12,
+        Class::Cwc => 13,
+        Class::Cfa => 14,
+        Class::Cfb => 15,
+        Class::Cfc => 16,
+        Class::Dsa => 17,
+        Class::Dsb => 18,
+        Class::Dsc => 19,
+        Class::Dsd => 20,
+        Class::Dwa => 21,
+        Class::Dwb => 22,
+        Class::Dwc => 23,
+        Class::Dwd => 24,
+        Class::Dfa => 25,
+        Class::Dfb => 26,
+        Class::Dfc => 27,
+        Class::Dfd => 28,
+        Class::ET => 29,
+        Class::EF => 30,
+    }
+}
+
+/// The class of a code, `None` outside 1 to 30.
+#[must_use]
+pub fn class_from_code(code: u8) -> Option<Class> {
+    Class::ALL.get(usize::from(code).checked_sub(1)?).copied()
+}
 
 /// The code of the sea ice: 1 on a sea cell inside the ice edge, 0
 /// elsewhere.
@@ -255,7 +299,7 @@ pub fn koppen(
             if sea[k] == 1 {
                 return 0;
             }
-            classify(&Cell {
+            class_code(classify(&Cell {
                 mat: f64::from(seasons.mean[k]) - ZERO_CELSIUS,
                 hot: f64::from(seasons.warmest[k]) - ZERO_CELSIUS,
                 cold: f64::from(seasons.coldest[k]) - ZERO_CELSIUS,
@@ -269,8 +313,7 @@ pub fn koppen(
                 winter_dry: month(halves.winter_driest[k]),
                 winter_wet: month(halves.winter_wettest[k]),
                 warm_days: f64::from(seasons.warm_days[k]),
-            })
-            .code()
+            }))
         })
         .collect();
     (

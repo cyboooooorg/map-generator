@@ -309,11 +309,8 @@ fn polytrope_profile(mass: SolarMass, radius: Metre, teff: Kelvin, age: Gyr) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::constants::SOLAR_AGE;
     use crate::stellar::{MAX_METALLICITY, MIN_METALLICITY, life};
-
-    /// Source: the Sun's age, 4.57 Gyr (Bahcall, Serenelli & Basu 2005,
-    /// ApJ 621, L85).
-    const SOLAR_AGE: Gyr = Gyr(4.57);
 
     /// Source: B23 standard solar model, `struct+nu_SF3_MB22m.dat`
     /// (Herrera & Serenelli 2023, Zenodo 10174172, CC-BY 4.0), as quoted in

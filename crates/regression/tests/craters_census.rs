@@ -19,9 +19,9 @@ use system::{ArchetypeId, INPUTS_SCHEMA, Inputs, Request, SystemRequest};
 use timeline::fixtures::leaf;
 use timeline::{BodyState, Code, PlanetState, Seed, TectonicRegime, Trace};
 use world::Values;
-use world::grid::{DEFAULT_CELL, Grid};
 use world::relief::craters::{Crater, Impacts, MIN_CELLS, field};
 use world::relief::generate;
+use world::{DEFAULT_CELL, Grid};
 
 /// Definition: the seed of each archetype's system, the one the
 /// generation profile of #634 measured.

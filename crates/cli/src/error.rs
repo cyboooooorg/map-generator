@@ -240,8 +240,8 @@ mod tests {
                 => CliError::Climate(ClimateError::TemperatureOutOfRange { cell: 3, kelvin: 5.0 })
                 => "world.climate.temperature-out-of-range: cell=3, kelvin=5",
             CliError::Surface(_)
-                => CliError::Surface(SurfaceError::NoOutlet)
-                => "world.surface.no-outlet",
+                => CliError::Surface(SurfaceError::UnknownLiquid)
+                => "world.surface.unknown-liquid",
             CliError::World(_)
                 => CliError::World(WorldError::Duplicate(field()))
                 => "world.duplicate: field=a.b",

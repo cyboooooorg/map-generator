@@ -1,8 +1,9 @@
-//! Sourced physical constants.
+//! Sourced physical constants, and the properties of the archetypes' host
+//! stars (`G2V_MASS`, `K0V_MASS`, `K2V_MASS`, `SOLAR_AGE`).
 
 use crate::units::{
     Bar, Gyr, Kelvin, Kilogram, KilogramPerCubicMetre, Metre, MetrePerSecond,
-    MetrePerSecondSquared, Pascal, Second, Watt, WattPerSquareMetre,
+    MetrePerSecondSquared, Pascal, Second, SolarMass, Watt, WattPerSquareMetre,
 };
 
 /// Definition: IAU 2012 Resolution B2, 149 597 870 700 m exactly.
@@ -207,6 +208,23 @@ pub const EARTH_DENSITY: KilogramPerCubicMetre = KilogramPerCubicMetre(5514.0);
 /// Definition: IAU 2015 Resolution B3 nominal solar effective temperature,
 /// 5772 K (Prša et al. 2016, AJ 152, 41).
 pub const SOLAR_EFFECTIVE_TEMPERATURE: Kelvin = Kelvin(5772.0);
+
+/// Source: Pecaut & Mamajek (2013, ApJS 208, 9), mass of G2V, via the
+/// legacy star table (`legacy-final` crates/mapgen/src/star.rs).
+pub const G2V_MASS: SolarMass = SolarMass(1.00);
+
+/// Source: Pecaut & Mamajek (2013), mass of K0V, via the legacy star
+/// table (`legacy-final` crates/mapgen/src/star.rs).
+pub const K0V_MASS: SolarMass = SolarMass(0.88);
+
+/// Source: Pecaut & Mamajek (2013), mass of K2V, via the legacy star
+/// table (`legacy-final` crates/mapgen/src/star.rs).
+pub const K2V_MASS: SolarMass = SolarMass(0.82);
+
+/// Source: the Sun's age, 4.57 Gyr (Bahcall, Serenelli & Basu 2005, ApJ
+/// 621, L85); legacy-final archetypes (`age_gyr`) took it for the age of
+/// the Solar System.
+pub const SOLAR_AGE: Gyr = Gyr(4.57);
 
 /// Source: age of the Universe, 13.8 Gyr (Planck 2018 results VI, A&A 641,
 /// A6: 13.787 +/- 0.020 Gyr, TT,TE,EE+lowE+lensing+BAO).

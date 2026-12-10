@@ -21,7 +21,7 @@ use system::{
 use timeline::{
     BodyState, CauseGraph, Code, PlanetState, Seed, TectonicRegime, Timeline, Trace, fnv1a64,
 };
-use world::grid::Grid;
+use world::Grid;
 
 /// Definition: the seeds of the shared reference systems, those of
 /// [`reference_requests`] in order.
@@ -290,7 +290,7 @@ pub fn world_digest() -> u64 {
         timeline.engine,
     )
     .expect("the reference world builds");
-    let mut bytes = notes.join("\n").into_bytes();
+    let mut bytes = adapters::render_notes(&notes).join("\n").into_bytes();
     for (id, field) in world.fields() {
         bytes.extend_from_slice(
             format!(

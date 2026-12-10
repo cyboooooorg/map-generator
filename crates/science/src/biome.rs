@@ -14,12 +14,12 @@ use crate::surface::Material;
 /// vegetation". A land cell whose plant cover is under it is bare.
 pub const BARE_COVER: f64 = 0.1;
 
-/// A named biome, coded 0 to 20 in the order of study 61, § 5.
+/// A named biome, in the order of study 61, § 5. The map's `u8` code of
+/// each (`surface.biome`) is `world::surface::biome_code`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[repr(u8)]
 pub enum Biome {
     /// Land with no material layer.
-    None = 0,
+    None,
     /// A sea of water.
     Ocean,
     /// A sea of water inside the ice edge.
@@ -63,46 +63,6 @@ pub enum Biome {
 }
 
 impl Biome {
-    /// Every biome, in the order of their codes.
-    pub const ALL: [Biome; 21] = {
-        use Biome::*;
-        [
-            None,
-            Ocean,
-            SeaIce,
-            HydrocarbonSea,
-            NitrogenSea,
-            LavaSea,
-            IceSheet,
-            SaltFlat,
-            LavaFlows,
-            RegolithPlain,
-            Desert,
-            BareGround,
-            TropicalRainforest,
-            Savanna,
-            Steppe,
-            MediterraneanScrub,
-            SubtropicalForest,
-            OceanicForest,
-            ContinentalForest,
-            Taiga,
-            Tundra,
-        ]
-    };
-
-    /// The biome's code, 0 to 20.
-    #[must_use]
-    pub fn code(self) -> u8 {
-        self as u8
-    }
-
-    /// The biome of a code, `None` above 20.
-    #[must_use]
-    pub fn from_code(code: u8) -> Option<Biome> {
-        Biome::ALL.get(usize::from(code)).copied()
-    }
-
     /// The biome's kebab-case code, such as `"oceanic-forest"`.
     #[must_use]
     pub fn name(self) -> &'static str {

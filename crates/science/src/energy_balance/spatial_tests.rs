@@ -66,14 +66,6 @@ const MARS_PRESSURE: Bar = Bar(0.006);
 /// 5.05), to its last digit.
 const MARS_DRY: (f64, f64) = (5.07, 0.005);
 
-/// Source: the coast weights at 50, 680 and 1360 km, 0.07, 0.63 and 0.86
-/// (`docs/science/surface-temperature.md`, "What the map does",
-/// derived), to their last digit, as `(km, w)`.
-const WEIGHTS: [(f64, f64); 3] = [(50.0, 0.07), (680.0, 0.63), (1360.0, 0.86)];
-
-/// Definition: the half-unit of the last digit [`WEIGHTS`] print.
-const WEIGHT_DIGIT: f64 = 0.005;
-
 /// Source: the surface pressure of the page's Earth check, 1 bar
 /// (`docs/science/surface-temperature.md`, "What the map does").
 const EARTH_PRESSURE: Bar = Bar(1.0);
@@ -130,13 +122,4 @@ fn airless_has_no_lapse() {
     );
     assert!(rate.is_finite());
     assert_eq!(rate, 0.0);
-}
-
-#[test]
-fn coast_weight_at_its_distances() {
-    for (km, expected) in WEIGHTS {
-        let w = coast_weight(Metre(km * KILOMETRE));
-        assert!((w - expected).abs() <= WEIGHT_DIGIT, "w({km} km) = {w}");
-    }
-    assert_eq!(coast_weight(Metre(f64::INFINITY)), 1.0);
 }

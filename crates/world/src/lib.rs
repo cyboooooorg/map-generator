@@ -4,17 +4,26 @@
 //!
 //! It spatializes the global state and never feeds anything back into the
 //! system engine. It never reads the kind of the central object.
+//!
+//! Features: `fixtures` adds [`fixtures`] (reference bodies for tests and
+//! previews); `testing` makes public the internals the `regression` crate
+//! reads (`stats`, the relief `craters`, `noise`, `passes` and `plates`),
+//! private otherwise.
 
-pub mod build;
+mod build;
 pub mod climate;
-pub mod error;
-pub mod fields;
+mod error;
+mod fields;
 #[cfg(any(test, feature = "fixtures"))]
 pub mod fixtures;
-pub mod grid;
-pub mod project;
+mod grid;
+mod project;
 pub mod relief;
+// Internals the regression crate reads (`testing` feature); private otherwise.
+#[cfg(any(test, feature = "testing"))]
 pub mod stats;
+#[cfg(not(any(test, feature = "testing")))]
+mod stats;
 pub mod surface;
 
 use timeline::WorldEngine;
@@ -79,7 +88,7 @@ pub const FIELDS: &[&str] = &[
     surface::BIOME,
 ];
 
-pub use build::{BuildError, build};
+pub use build::{BuildError, Note, build};
 pub use error::WorldError;
 pub use fields::{Field, FieldId, Storage, Values, World};
 pub use grid::{DEFAULT_CELL, Grid, MAX_CELLS, MAX_N};

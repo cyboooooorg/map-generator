@@ -12,12 +12,12 @@ use science::surface::{Material, SnowStep, Sublimation, ice_reach, snow_year, su
 use science::units::{Day, Kelvin, Metre, Pascal, Second};
 use system::ArchetypeId;
 use timeline::{BodyState, Code, IceEdge, Renewal, SEASON_STEPS, Timeline, ZONAL_BANDS};
+use world::Grid;
 use world::Values;
 use world::climate::{
     BAND_WIDTH, Forcing, band_of, band_value, coast_factors, halves, koppen, precipitation,
     precipitation_fields, sea_distance, seasons, steps, wetness,
 };
-use world::grid::Grid;
 use world::relief::generate;
 use world::surface::{self, MATERIAL, VEGETATION};
 
@@ -594,12 +594,14 @@ fn the_surface_census() {
                     snow += a;
                 }
                 match material[k] {
-                    m if m == Material::Ice.code() => ice += a,
-                    m if m == Material::Salt.code() => salt += a,
-                    m if m == Material::Regolith.code() => regolith += a,
+                    m if m == surface::material_code(Material::Ice) => ice += a,
+                    m if m == surface::material_code(Material::Salt) => salt += a,
+                    m if m == surface::material_code(Material::Regolith) => regolith += a,
                     _ => {}
                 }
-                if material[k] != Material::Ice.code() && material[k] != Material::Salt.code() {
+                if material[k] != surface::material_code(Material::Ice)
+                    && material[k] != surface::material_code(Material::Salt)
+                {
                     let bin = if summer_warmth(&celsius, window) > 35.0 {
                         &mut warm
                     } else {
@@ -798,7 +800,7 @@ fn the_mars_like_material_census() {
             println!("{name}: no land, skipped");
             continue;
         }
-        let pct = |m: Material| share[usize::from(m.code())] / land * 100.0;
+        let pct = |m: Material| share[usize::from(surface::material_code(m))] / land * 100.0;
         println!(
             "{name}: share of land: ice {:.1} %, soil {:.1} %, regolith {:.1} %, rock {:.1} %, salt {:.1} %",
             pct(Material::Ice),
@@ -962,7 +964,6 @@ fn the_ice_reach_census() {
 #[test]
 #[ignore = "heavy: builds the 15 km worlds of every reference planet twice"]
 fn the_biome_census() {
-    use science::biome::Biome;
     use std::collections::BTreeMap;
     use timeline::fixtures::leaf;
     use timeline::{Biosphere, Trace};
@@ -1008,7 +1009,7 @@ fn the_biome_census() {
                 };
                 let row = census[pass].entry(archetype.clone()).or_insert([0.0; 21]);
                 for (k, &b) in biome.iter().enumerate() {
-                    assert!(Biome::from_code(b).is_some(), "code {b}");
+                    assert!(surface::biome_from_code(b).is_some(), "code {b}");
                     row[usize::from(b)] += grid.area(k);
                 }
             }
@@ -1018,14 +1019,14 @@ fn the_biome_census() {
         println!("biome census, {label} (percent of the surface):");
         for (archetype, row) in &census[pass] {
             let total: f64 = row.iter().sum();
-            let shares: Vec<String> = Biome::ALL
+            let shares: Vec<String> = surface::BIOMES
                 .iter()
-                .filter(|b| row[usize::from(b.code())] > 0.0)
+                .filter(|b| row[usize::from(surface::biome_code(**b))] > 0.0)
                 .map(|b| {
                     format!(
                         "{} {:.1}",
                         b.name(),
-                        row[usize::from(b.code())] / total * 100.0
+                        row[usize::from(surface::biome_code(*b))] / total * 100.0
                     )
                 })
                 .collect();

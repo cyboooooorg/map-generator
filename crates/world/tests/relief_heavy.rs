@@ -10,9 +10,9 @@ use science::relief::crust::{MARS_CRUST, floating_height};
 use science::relief::spectrum::{MAX_RELIEF_SCALE, relief_scale};
 use science::units::{Metre, MetrePerSecondSquared};
 use timeline::{PlanetState, Seed, TectonicRegime, Trace};
+use world::Grid;
 use world::Values;
 use world::fixtures::{MARS_RADIUS, mars_relief_fixture as mars, relief_body as body};
-use world::grid::Grid;
 use world::relief::generate;
 
 const SEEDS: [u64; 3] = [1, 2, 3];

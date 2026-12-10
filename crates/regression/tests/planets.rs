@@ -36,12 +36,12 @@ use timeline::{
     SEASON_STEPS, Seed, SystemNumber, TargetOutcome, TectonicRegime, Timeline, Trace, ZONAL_BANDS,
     ZonalClimate,
 };
+use world::Grid;
+use world::Values;
 use world::climate::{
     BAND_WIDTH, ClimateError, Forcing, SEA_ICE, TEMPERATURE_RANGE, band_value, fields, halves,
     koppen, precipitation, sea_distance, seasons, steps, wetness,
 };
-use world::fields::Values;
-use world::grid::Grid;
 use world::relief::sea_mask;
 use world::surface::{self, MATERIAL, SNOW_SEASON, VEGETATION};
 
@@ -102,7 +102,7 @@ fn the_reference_planets() {
     every_trial_seed_is_unique();
     the_earth_like_reference_has_a_surface();
     the_asked_earth_like_reaches_both_paths();
-    the_obliquity_class_of_read_is_the_placements();
+    the_obliquity_classify_reads_is_the_placements();
     the_draw_class_is_the_state_class();
     every_reference_placement_carries_its_chain();
     the_draw_class_cites_the_chain_class();
@@ -240,7 +240,7 @@ fn probe_layers(
 }
 
 fn layer<'a>(layers: &'a surface::Layers, code: &'static str) -> Option<&'a Values> {
-    let id = world::fields::FieldId(Code::of(code));
+    let id = world::FieldId(Code::of(code));
     layers
         .fields
         .iter()
@@ -350,7 +350,7 @@ fn every_cell_has_the_biome_of_its_layers() {
             _ => Biome::None,
         };
         for k in 0..sea.len() {
-            let b = Biome::from_code(biome[k]).unwrap();
+            let b = surface::biome_from_code(biome[k]).unwrap();
             if sea[k] == 1 {
                 assert_eq!(b, sea_biome, "{name}: sea cell {k}");
                 continue;
@@ -369,7 +369,7 @@ fn every_cell_has_the_biome_of_its_layers() {
             }
             let klass = class
                 .as_ref()
-                .and_then(|c| Class::from_code(c.values.get_f32(k) as u8));
+                .and_then(|c| world::climate::class_from_code(c.values.get_f32(k) as u8));
             let cover = at(VEGETATION, k).map_or(0.0, f64::from);
             let expected = match klass {
                 Some(Class::BWh | Class::BWk) => Biome::Desert,
@@ -420,7 +420,10 @@ fn the_ice_shares_are_pinned() {
             .filter(|&(_, &s)| s == 0)
             .map(|(&m, _)| m)
             .collect();
-        let ice = land.iter().filter(|&&m| m == Material::Ice.code()).count();
+        let ice = land
+            .iter()
+            .filter(|&&m| m == surface::material_code(Material::Ice))
+            .count();
         shares.push((name(r, placement), ice, land.len()));
     }
     let pinned: Vec<(String, usize, usize)> = PINNED_ICE
@@ -773,7 +776,7 @@ fn the_earth_like_reference_has_a_surface() {
 /// An asked earth-like reaches both paths (moved from the system crate's
 /// tier 1, where its climate part took 5.6 s since the outer RCE loop,
 /// #852): the state holds the archetype's composition and obliquity as
-/// input leaves of its keyframe's graph, and `class_of`'s read of the
+/// input leaves of its keyframe's graph, and `classify`'s read of the
 /// trial agrees with the state on the class and has an obliquity.
 fn the_asked_earth_like_reaches_both_paths() {
     let earth_like = ArchetypeId(Code::of("earth-like"));
@@ -807,9 +810,9 @@ fn the_asked_earth_like_reaches_both_paths() {
     }
 }
 
-fn the_obliquity_class_of_read_is_the_placements() {
+fn the_obliquity_classify_reads_is_the_placements() {
     // mapgen3's condition (B2): a body with a surface has a class without
-    // the giant law, and the obliquity `class_of` read of its trial is the
+    // the giant law, and the obliquity `classify`'s read of its trial is the
     // placement's, bit for bit (it does not depend on the radius); a
     // giant's reads have none.
     let mut checked = 0;

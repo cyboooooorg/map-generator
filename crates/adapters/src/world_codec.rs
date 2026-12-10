@@ -11,9 +11,10 @@
 //! then u32 note count, per note: u16 len + note text
 //! ```
 //!
-//! The notes are those [`world::build`] returned with the world, as the
-//! CLI prints them (`code` or `code: key=value, ...`): a cache hit reads
-//! them back instead of recomputing them.
+//! The notes are those [`world::build`] returned with the world, rendered
+//! by [`render_note`] as the CLI prints them (`code` or
+//! `code: key=value, ...`): a cache hit reads them back instead of
+//! recomputing them.
 //!
 //! An `F32` field with `Storage::U16` is written as `u16`
 //! (`round((v - min) / (max - min) * 65535)`, clamped): the file keeps
@@ -22,7 +23,29 @@
 use std::fmt;
 
 use timeline::{Code, Designation, EngineVersion, WorldEngine};
-use world::{Field, FieldId, Grid, MAX_N, Storage, Values, World, WorldError};
+use world::{Field, FieldId, Grid, MAX_N, Note, Storage, Values, World, WorldError};
+
+/// The text of a build note, stored in the world file and printed by the
+/// CLI: the note's code, then its parameters as `key=value` pairs.
+pub fn render_note(note: &Note) -> String {
+    match note {
+        Note::NoZonalProfile => "world.climate.no-zonal-profile".to_string(),
+        Note::TemperatureOutOfRange { cell, kelvin } => {
+            format!("world.climate.temperature-out-of-range: cell={cell}, kelvin={kelvin}")
+        }
+        Note::NoWaterCycle => "world.climate.no-water-cycle".to_string(),
+        Note::PrecipitationClamped { cells } => {
+            format!("world.climate.precipitation-clamped: cells={cells}")
+        }
+        Note::NoPlants => "world.surface.no-plants".to_string(),
+        Note::NoOutlet => "world.surface.no-outlet".to_string(),
+    }
+}
+
+/// [`render_note`] of each of `notes`, in order.
+pub fn render_notes(notes: &[Note]) -> Vec<String> {
+    notes.iter().map(render_note).collect()
+}
 
 /// The file magic. Change it (`MGWORLD4`, ...) whenever the layout above
 /// changes: an old file then reads as another file (a cache miss), never

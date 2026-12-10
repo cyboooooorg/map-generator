@@ -6,12 +6,12 @@
 //! `"trial/slot-<n>"` (`draw/place.rs`), unique per planet, as legacy
 //! `system.rs:896-920` (`git show legacy-final:<path>`).
 //!
-//! `planet::class_of` runs the planet model's chain on a trial (its own
-//! seed, no spin, on a scratch copy of the trace) to read the class.
+//! `planet::Chain` runs the planet model's chain on a trial (its own
+//! seed, on a scratch copy of the trace) to read the class.
 //!
 //! The [`Placement`] adds the designation, the body seed and the spin.
 //! `planet::model` runs the same chain on it from the trial's seed, as
-//! `class_of` does, and the spin is drawn from that seed too, so that
+//! `Chain` does, and the spin is drawn from that seed too, so that
 //! the obliquity the climate reads is the placement's. The draw
 //! classifies the circular trial and `model` runs on the eccentric one.
 //! The body seed stays for what is drawn after the designation (nothing
@@ -70,10 +70,10 @@ pub struct Classified {
     pub chain: Option<KeptChain>,
 }
 
-/// What `class_of` reads from a trial: the class and the bulk values the
+/// What `Chain` reads from a trial: the class and the bulk values the
 /// draw needs to place it.
 ///
-/// It carries plain values, not traced ones, because `class_of` runs on a
+/// It carries plain values, not traced ones, because `Chain` runs on a
 /// scratch trace whose node ids mean nothing in the draw's trace. The
 /// draw records the kept class as `system.draw.class`, from the trial's
 /// mass, orbit and flux nodes.

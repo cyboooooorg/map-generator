@@ -101,16 +101,6 @@ impl Octaves {
     }
 }
 
-/// Fractional Brownian motion at `p`; see [`Octaves::fbm`].
-pub fn fbm(seed: Seed, spectrum: &Spectrum, p: [f64; 3]) -> f64 {
-    Octaves::new(seed, spectrum).fbm(p)
-}
-
-/// Ridged noise at `p`; see [`Octaves::ridged`].
-pub fn ridged(seed: Seed, spectrum: &Spectrum, p: [f64; 3]) -> f64 {
-    Octaves::new(seed, spectrum).ridged(p)
-}
-
 #[cfg(test)]
 #[path = "noise_tests.rs"]
 mod tests;

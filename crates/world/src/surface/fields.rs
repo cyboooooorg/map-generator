@@ -10,6 +10,7 @@ use science::units::{Day, Kelvin, Metre, Pascal, Second, WattPerSquareMetre};
 use timeline::{Code, LiquidKind, SEASON_STEPS, ZONAL_BANDS};
 
 use super::{Forcing, SurfaceError, basins, lakes, notes, rock, salt};
+use crate::Note;
 use crate::climate::{self, ClimateError, Rain, Steps, band_value};
 use crate::fields::{Field, FieldId, Storage, Values};
 use crate::grid::Grid;
@@ -22,6 +23,32 @@ pub const SNOW_SEASON: &str = "surface.snow-season";
 pub const MATERIAL: &str = "surface.material";
 /// The vegetation of the land.
 pub const VEGETATION: &str = "surface.vegetation";
+
+/// Definition: the code of the sea in a material layer, 0; the materials
+/// start at 1 ([`material_code`]).
+pub const SEA_CODE: u8 = 0;
+
+/// Definition: the code of a material in the layer, 1 to 6 in the order
+/// of `Material::ALL`; never [`SEA_CODE`].
+#[must_use]
+pub fn material_code(material: Material) -> u8 {
+    match material {
+        Material::Ice => 1,
+        Material::Regolith => 2,
+        Material::Rock => 3,
+        Material::Soil => 4,
+        Material::Salt => 5,
+        Material::Sand => 6,
+    }
+}
+
+/// The material of a code, `None` for [`SEA_CODE`] and outside 1 to 6.
+#[must_use]
+pub fn material_from_code(code: u8) -> Option<Material> {
+    Material::ALL
+        .get(usize::from(code).checked_sub(1)?)
+        .copied()
+}
 
 /// Definition: the liquids in the order of their codes (water,
 /// hydrocarbons, nitrogen, lava).
@@ -61,8 +88,8 @@ pub fn liquid(forcing: &Forcing, sea: &[u8]) -> (FieldId, Field) {
 pub struct Layers {
     /// The fields to store, by id.
     pub fields: Vec<(FieldId, Field)>,
-    /// The codes of the layers that could not be laid.
-    pub notes: Vec<String>,
+    /// The layers that could not be laid.
+    pub notes: Vec<Note>,
     /// The cells of the catchments of the basins that hold their water
     /// (their [`lakes`] entry is `Some`); empty without a water cycle, and
     /// all false where liquid water cannot stand at the surface (#1011).
@@ -280,11 +307,11 @@ pub fn layers(
     };
     let material: Vec<u8> = (0..n)
         .map(|k| match () {
-            () if sea[k] != 0 => science::surface::SEA_CODE,
-            () if ice[k] => Material::Ice.code(),
-            () if salty[k] => Material::Salt.code(),
-            () if bare[k] => Material::Rock.code(),
-            () => ground(k).code(),
+            () if sea[k] != 0 => SEA_CODE,
+            () if ice[k] => material_code(Material::Ice),
+            () if salty[k] => material_code(Material::Salt),
+            () if bare[k] => material_code(Material::Rock),
+            () => material_code(ground(k)),
         })
         .collect();
 
@@ -303,7 +330,7 @@ pub fn layers(
     if rain.is_some() && forcing.plants {
         let cover = (0..n)
             .map(|k| match &years[k] {
-                Some(y) if material[k] != Material::Ice.code() && !salty[k] => {
+                Some(y) if material[k] != material_code(Material::Ice) && !salty[k] => {
                     let ai = if y.pet > 0.0 {
                         y.precipitation / y.pet
                     } else {

@@ -3,10 +3,23 @@
 //! the continents, mountains and volcanoes built on them, and the impact
 //! craters dug over them.
 
+// Read by the regression crate behind the `testing` feature; private otherwise.
+#[cfg(any(test, feature = "testing"))]
 pub mod craters;
+#[cfg(not(any(test, feature = "testing")))]
+mod craters;
+#[cfg(any(test, feature = "testing"))]
 pub mod noise;
+#[cfg(not(any(test, feature = "testing")))]
+mod noise;
+#[cfg(any(test, feature = "testing"))]
 pub mod passes;
+#[cfg(not(any(test, feature = "testing")))]
+mod passes;
+#[cfg(any(test, feature = "testing"))]
 pub mod plates;
+#[cfg(not(any(test, feature = "testing")))]
+mod plates;
 
 use crate::fields::{Field, Storage, Values};
 use crate::grid::Grid;
@@ -17,7 +30,7 @@ use std::error::Error;
 use std::fmt;
 use timeline::{PlanetState, Seed};
 
-pub use noise::{Octaves, Spectrum, fbm, ridged};
+pub use noise::{Octaves, Spectrum};
 pub use passes::{Forcing, continents, highlands, mountains, raise_orogens, volcanoes};
 pub use plates::{PlateMap, PlateRelief};
 

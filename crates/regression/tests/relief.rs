@@ -19,8 +19,8 @@ use science::relief::spectrum::relief_scale;
 use science::surface::LAVA_TEMPERATURE;
 use science::units::{Metre, MetrePerSecondSquared};
 use timeline::{BodyState, Designation, PlanetState, Seed, TectonicRegime};
+use world::Grid;
 use world::Values;
-use world::grid::Grid;
 use world::relief::generate;
 use world::stats::area_mean;
 
