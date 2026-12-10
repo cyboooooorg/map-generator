@@ -104,8 +104,9 @@ const URANIUM_ABUNDANCE: f64 = 20e-9;
 /// `docs/science/planet-interiors.md#the-heat-inside`.
 const THORIUM_ABUNDANCE: f64 = 80e-9;
 /// Source: potassium of Earth's silicate part, 280 ug/g (Arevalo, McDonough
-/// & Luong 2009, EPSL 278, 361: 280 +/- 120 ug/g; abstract only, via the
-/// study), inside Dye 2012, Table 7 (140-420 ug/g). It is the sensitive
+/// & Luong 2009, EPSL 278, 361: 280 +/- 120 ug/g at 2 sigma, from a K/U of
+/// 13,800 +/- 2600; abstract only, via the study; Marty 2012 quotes it as
+/// +/- 60 at 1 sigma), inside Dye 2012, Table 7 (140-420 ug/g). It is the sensitive
 /// share: the heat follows it linearly.
 const POTASSIUM_ABUNDANCE: f64 = 280e-6;
 
