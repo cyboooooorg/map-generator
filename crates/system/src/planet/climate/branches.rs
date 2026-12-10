@@ -250,7 +250,7 @@ pub(crate) fn state_of(
 ) -> ClimateState {
     let inputs = body.inputs;
     match bistable {
-        _ if inputs.runaway && inputs.water.0 > 0.0 => ClimateState::Runaway,
+        _ if inputs.runaway && inputs.sea.water().0 > 0.0 => ClimateState::Runaway,
         Some(b) if frozen => match (frozen_over(settle), b.thaw) {
             (true, Some(_)) => ClimateState::Snowball,
             (true, None) => ClimateState::Frozen,
@@ -305,7 +305,7 @@ pub(crate) fn solve_with(
 ) -> Result<Solved, InteriorError> {
     let mut body = ClimateBody::new(inputs, *numerics);
     let (warm, bistable) = branches(&mut body)?;
-    let runaway = inputs.runaway && inputs.water.0 > 0.0;
+    let runaway = inputs.runaway && inputs.sea.water().0 > 0.0;
     let frozen = !runaway && bistable.is_some_and(|b| draw < b.chance.get());
     let settle = match bistable {
         Some(b) if frozen => frozen_at(&mut body, b.still_frozen)?,

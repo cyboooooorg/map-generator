@@ -8,7 +8,7 @@ use super::branches::{
 use super::fixture::{earth, moved};
 use super::settle::{frozen_at, frozen_start, settle, warm_start};
 use science::radiation::gases::Weights;
-use science::surface::{Ice, Liquid};
+use science::surface::{Ice, Liquid, Sea};
 use science::units::{Bar, Kilogram};
 use timeline::ClimateState;
 
@@ -53,7 +53,7 @@ const WARM_DRAW: f64 = 1.0;
 #[ignore = "heavy: two full solves of the bistable Earth, about 65 s each at opt-level 0"]
 fn earth_snowballs_as_often_as_hoffman_dates() {
     let inputs = earth();
-    assert!(inputs.water.0 > 0.0);
+    assert!(inputs.sea.water().0 > 0.0);
     let warm = solve(&inputs, WARM_DRAW).unwrap();
     let bistable = warm.bistable.expect("Earth at 1 AU is bistable");
     let thaw = bistable.thaw.expect("a CO₂ Earth can hold thaws it");
@@ -112,7 +112,7 @@ fn far_planets_only_freeze_whatever_the_draw() {
 #[test]
 fn a_dry_cold_body_is_temperate() {
     let inputs = ClimateInputs {
-        water: Kilogram(0.0),
+        sea: Sea::of(Kilogram(0.0)),
         ..moved(&earth(), FARTHER_ORBIT_AU)
     };
     let solved = solve(&inputs, COLD_DRAW).unwrap();

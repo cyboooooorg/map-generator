@@ -75,9 +75,10 @@ use science::balance::Solver;
 use science::radiation::gases::{UnknownGas, Weights};
 use science::radiation::ozone::ozone_column;
 use science::relief::volcanoes::heat_flux;
+use science::surface::Sea;
 use science::units::{
-    Bar, Day, Degree, Dex, DobsonUnit, EarthFlux, Fraction, Kelvin, Kilogram, Metre,
-    MetrePerSecondSquared, Radian, Second, WattPerSquareMetre,
+    Bar, Day, Degree, Dex, DobsonUnit, EarthFlux, Fraction, Kelvin, Metre, MetrePerSecondSquared,
+    Radian, Second, WattPerSquareMetre,
 };
 use std::collections::BTreeMap;
 use timeline::{Gas, TectonicRegime, Traced};
@@ -348,8 +349,11 @@ pub(crate) struct ClimateInputs {
     /// law that reads a partial pressure reads
     /// [`Weights::partial_pressures`] of the air at hand (issue #749).
     pub air: Weights,
-    /// The water kept: liquid and ice, or a runaway's steam.
-    pub water: Kilogram,
+    /// The water kept, liquid and ice or a runaway's steam, with the
+    /// share of the surface its sea covers ([`Sea`]): the cover reads it
+    /// while the body is wet, and the ocean share records its share
+    /// (`record::sea_share`).
+    pub sea: Sea,
     /// Whether the water ran away by its stars' light.
     pub runaway: bool,
     /// Whether the planet has plates, the carbonate thermostat.
@@ -451,7 +455,7 @@ impl ClimateInputs {
                 })
                 .collect(),
             air,
-            water: *surface.water.inventory.value(),
+            sea: Sea::of(*surface.water.inventory.value()),
             runaway: *surface.water.runaway.value(),
             plates: *surface.regime.value() == TectonicRegime::Plates,
             heat_flux: heat_flux(total, radius),

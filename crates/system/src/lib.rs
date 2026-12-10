@@ -217,4 +217,10 @@ use timeline::EngineVersion;
 /// (`planet.equilibrium-temperature`) and the XUV and Balmer fluences
 /// (`planet.xuv-fluence`, `planet.balmer-fluence`); the laws moved from
 /// the timeline to `science::orbit`, the values unchanged (#1183).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(63);
+/// 64: whether a climate is frozen over is a cause node
+/// (`planet.climate.frozen-over`, from the temperature, the pressure and
+/// the liquid), and a frozen sea's ocean share derives from it and the
+/// runaway flag; the share is the sea share the climate's cover read
+/// (`science::surface::Sea`), not computed again; the values unchanged
+/// (#1193).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(64);

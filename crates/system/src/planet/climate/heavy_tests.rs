@@ -65,7 +65,9 @@ use science::radiation::column::{ColumnCache, Profile, outgoing_longwave};
 use science::radiation::gases::{CO2_MOLAR_MASS, O2_MOLAR_MASS, PartialPressures, Weights};
 use science::radiation::ozone::{EARTH_OZONE_COLUMN, ozone_column};
 use science::radiation::upper::UpperProfile;
-use science::surface::{Liquid, N2_ICE_EMISSIVITY, PHASE_BAND, methane_freezes, surface_vapour};
+use science::surface::{
+    Liquid, N2_ICE_EMISSIVITY, PHASE_BAND, Sea, methane_freezes, surface_vapour,
+};
 use science::units::{
     Bar, Day, Degree, EarthFlux, EarthMass, EarthRadius, Fraction, Kelvin, Kilogram, Metre, Pascal,
 };
@@ -1083,7 +1085,7 @@ fn the_runaway_edge_steps_only_by_the_branches_albedos() {
     // else.
     let limit = runaway_flux(SUN).0;
     let base = earth_at((EDGE_SWEEP.0[0] * limit).powf(-0.5));
-    assert!(!base.runaway && base.water.0 > 0.0, "{base:?}");
+    assert!(!base.runaway && base.sea.water().0 > 0.0, "{base:?}");
     // (flux over `S_rg`, equilibrium temperature, Bond albedo)
     let at = |f: f64| {
         let mut inputs = lit(&base, f * limit);
@@ -1497,7 +1499,7 @@ fn a_dry_acid_air_settles_through_the_deck_onset() {
     let mars = inputs_at(&MARS, 1.0, SUN);
     let dry = ClimateInputs {
         air: ACID_AIR.weights(),
-        water: science::units::Kilogram(0.0),
+        sea: Sea::of(science::units::Kilogram(0.0)),
         runaway: false,
         carbon: Bar(ACID_AIR.weights().co2),
         ..mars
@@ -1605,7 +1607,7 @@ fn a_planet_just_past_the_runaway_limit_runs_away_hot() {
     let au = (RUNAWAY_OVER * runaway_flux(SUN).0).powf(-0.5);
     let inputs = inputs_from(&body, au, SUN, Some(NO_ESCAPE));
     assert!(inputs.runaway, "{inputs:?}");
-    assert!(inputs.water.0 > 0.0, "{inputs:?}");
+    assert!(inputs.sea.water().0 > 0.0, "{inputs:?}");
     let solved = solve(&inputs, WARM_DRAW).unwrap();
     let t = solved.settle.temperature.0;
     println!("runaway at {au:.4} AU: {t:.1} K, {:?}", solved.state);

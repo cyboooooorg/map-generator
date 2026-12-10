@@ -15,7 +15,7 @@ use science::radiation::albedo::{ShortwaveCache, shortwave_budget};
 use science::radiation::column::{Profile, outgoing_longwave};
 use science::radiation::gases::{CH4_MOLAR_MASS, CO2_MOLAR_MASS, O2_MOLAR_MASS, Weights};
 use science::radiation::ozone::{EARTH_OZONE_COLUMN, ozone_column};
-use science::surface::surface_vapour;
+use science::surface::{Sea, surface_vapour};
 use science::units::{Bar, EarthFlux, Fraction, Kelvin, Kilogram};
 use science::volatiles::co2_saturation_pressure;
 
@@ -338,7 +338,7 @@ fn boils_earth(inputs: &ClimateInputs) -> bool {
 
 /// `inputs` of Earth keeping its present ocean, not run away.
 fn with_ocean(mut inputs: ClimateInputs) -> ClimateInputs {
-    inputs.water = OCEAN_MASS;
+    inputs.sea = Sea::of(OCEAN_MASS);
     inputs.runaway = false;
     inputs
 }
@@ -411,7 +411,7 @@ fn a_trace_of_water_does_not_boil() {
     // outgoing radiation at the moist limit.
     let mut inputs = with_ocean(moved(&earth(), VENUS_ORBIT));
     let area = 4.0 * std::f64::consts::PI * inputs.radius.0 * inputs.radius.0;
-    inputs.water = Kilogram(TRACE_WATER.0 * 1e5 * area / inputs.gravity.0);
+    inputs.sea = Sea::of(Kilogram(TRACE_WATER.0 * 1e5 * area / inputs.gravity.0));
     let column = ClimateBody::new(&inputs, Numerics::DEFAULT)
         .water_column()
         .0;

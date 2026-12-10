@@ -20,7 +20,7 @@ use crate::radiation::test_points::{
     TITAN_GRAVITY, TITAN_SURFACE_AIR, TITAN_SURFACE_K, VENUS_GRAVITY, VENUS_PRESSURE_BAR,
     VENUS_SURFACE_K, earth_ice,
 };
-use crate::surface::{Ice, RELATIVE_HUMIDITY, cover, ground_albedo};
+use crate::surface::{Ice, RELATIVE_HUMIDITY, Sea, cover, ground_albedo};
 use crate::units::{Bar, Degree, Dex, DobsonUnit, Radian};
 use crate::water::vapour_saturation_bar;
 use std::sync::LazyLock;
@@ -364,7 +364,7 @@ pub(crate) fn earth_cover_ground() -> Fraction {
     let t = Kelvin(EARTH_SURFACE_K);
     let covered = cover(
         t,
-        OCEAN_MASS,
+        Sea::of(OCEAN_MASS),
         EARTH_MEAN_RADIUS,
         &crate::radiation::gases::Weights::default(),
         Ice::Extent(earth_ice(t, Radian::from(Degree(EARTH_OBLIQUITY_DEGREES)))),

@@ -41,7 +41,7 @@ fn no_frost() -> Weights {
 fn dry(t: f64) -> Cover {
     cover(
         Kelvin(t),
-        Kilogram(0.0),
+        Sea::of(Kilogram(0.0)),
         EARTH_MEAN_RADIUS,
         &no_frost(),
         Ice::Full,
@@ -81,7 +81,7 @@ fn ice_cover_grows_as_the_planet_cools() {
     let ice = |t: f64| {
         cover(
             Kelvin(t),
-            oceans(1.0),
+            Sea::of(oceans(1.0)),
             EARTH_MEAN_RADIUS,
             &no_frost(),
             Ice::Extent(earth.extent(Kelvin(t), &ins)),
@@ -155,7 +155,7 @@ fn a_nearly_dry_planet_whitens_only_its_poles() {
     ));
     let caps = cover(
         Kelvin(210.0),
-        oceans(0.005),
+        Sea::of(oceans(0.005)),
         EARTH_MEAN_RADIUS,
         &no_frost(),
         Ice::Extent(sheets),
@@ -167,7 +167,7 @@ fn a_nearly_dry_planet_whitens_only_its_poles() {
     assert!((0.2..=0.3).contains(&a), "{a}");
     let full = cover(
         Kelvin(210.0),
-        oceans(1.0),
+        Sea::of(oceans(1.0)),
         EARTH_MEAN_RADIUS,
         &no_frost(),
         earth_at(210.0),
@@ -180,7 +180,7 @@ fn ice_reach_scales_with_area() {
     let ice = |radius: f64| {
         cover(
             Kelvin(200.0),
-            oceans(0.05),
+            Sea::of(oceans(0.05)),
             Metre(radius),
             &no_frost(),
             Ice::Full,
@@ -213,7 +213,7 @@ fn frost_brightens_a_body_in_proportion_to_its_amount() {
     let at = |frost: &Weights| {
         cover(
             Kelvin(40.0),
-            Kilogram(0.0),
+            Sea::of(Kilogram(0.0)),
             EARTH_MEAN_RADIUS,
             frost,
             Ice::Full,
@@ -240,7 +240,7 @@ fn frost_brightens_a_body_in_proportion_to_its_amount() {
     // A quarter of the layer over the ice of a frozen ocean.
     let iced = cover(
         Kelvin(40.0),
-        oceans(1.0),
+        Sea::of(oceans(1.0)),
         EARTH_MEAN_RADIUS,
         &nitrogen(FROST_LAYER.0 / 4.0),
         Ice::Full,
@@ -260,7 +260,7 @@ fn earth_keeps_its_bond_albedo() {
     };
     let c = cover(
         t,
-        oceans(1.0),
+        Sea::of(oceans(1.0)),
         EARTH_MEAN_RADIUS,
         &no_frost(),
         earth_at(EARTH_SURFACE_K),
@@ -302,7 +302,13 @@ fn cover_shares_sum_to_one() {
                         so2: frost / 2.0,
                         ..no_frost()
                     };
-                    let c = cover(Kelvin(t), oceans(water), EARTH_MEAN_RADIUS, &mix, ice);
+                    let c = cover(
+                        Kelvin(t),
+                        Sea::of(oceans(water)),
+                        EARTH_MEAN_RADIUS,
+                        &mix,
+                        ice,
+                    );
                     let sum = c.ocean.get() + c.land.get() + c.ice.get() + c.frost.get();
                     assert!(
                         (sum - 1.0).abs() < TIGHT,
@@ -322,7 +328,7 @@ fn no_frost_divides_nothing() {
     assert_eq!(c.frost.get(), 0.0);
     let wet = cover(
         Kelvin(250.0),
-        oceans(1.0),
+        Sea::of(oceans(1.0)),
         EARTH_MEAN_RADIUS,
         &no_frost(),
         earth_at(250.0),
@@ -332,7 +338,7 @@ fn no_frost_divides_nothing() {
     // A fully iced disc divides nothing either.
     let iced = cover(
         Kelvin(200.0),
-        oceans(5.0),
+        Sea::of(oceans(5.0)),
         EARTH_MEAN_RADIUS,
         &no_frost(),
         Ice::Full,
@@ -357,7 +363,7 @@ fn the_ice_takes_the_light_of_its_extent() {
     let at = |water: f64, ice: Ice| {
         cover(
             Kelvin(EARTH_SURFACE_K),
-            oceans(water),
+            Sea::of(oceans(water)),
             EARTH_MEAN_RADIUS,
             &no_frost(),
             ice,
@@ -471,7 +477,7 @@ fn a_locked_body_freezes_from_its_night_side() {
     let at = |t: f64| {
         cover(
             Kelvin(t),
-            oceans(1.0),
+            Sea::of(oceans(1.0)),
             EARTH_MEAN_RADIUS,
             &no_frost(),
             Ice::Locked,
@@ -490,7 +496,7 @@ fn a_locked_body_freezes_from_its_night_side() {
     // first (#1018): no light under half the disc.
     let thin = cover(
         Kelvin(COLD_EARTH_K),
-        oceans(0.05),
+        Sea::of(oceans(0.05)),
         EARTH_MEAN_RADIUS,
         &no_frost(),
         Ice::Locked,

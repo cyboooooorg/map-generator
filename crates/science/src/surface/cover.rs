@@ -188,6 +188,37 @@ pub fn ocean_fraction(oceans: f64) -> Fraction {
     share(1.0 - (-k * oceans.max(0.0)).exp())
 }
 
+/// A body's surface water, liquid and ice, with the share of the disc
+/// its open sea would cover: [`ocean_fraction`] of its Earth oceans
+/// ([`OCEAN_MASS`]). The sea term of [`cover`], taken once where the
+/// water is known, so that what records the share reads the value the
+/// cover used (#1193).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Sea {
+    water: Kilogram,
+    share: Fraction,
+}
+
+impl Sea {
+    /// The sea of `water` kg.
+    pub fn of(water: Kilogram) -> Sea {
+        Sea {
+            water,
+            share: ocean_fraction(water.0 / OCEAN_MASS.0),
+        }
+    }
+
+    /// The water, kg.
+    pub fn water(self) -> Kilogram {
+        self.water
+    }
+
+    /// The share of the disc under open sea.
+    pub fn share(self) -> Fraction {
+        self.share
+    }
+}
+
 /// Share of the disc colder than [`ICE_LINE_TEMPERATURE`] on a body whose
 /// mean surface temperature is `t`, with the temperature falling to the
 /// poles as `T_mean - dT (x^2 - 1/3)` ([`ICE_LINE_CONTRAST`]), `x` the
@@ -270,9 +301,9 @@ pub enum Ice {
     Locked,
 }
 
-/// What covers a body at mean surface temperature `t` with `water` (kg of
-/// liquid and ice; 0 when the planet is dry or in runaway: the caller
-/// decides) on a sphere of `radius`, `frost` bar (weights) of N2, CH4,
+/// What covers a body at mean surface temperature `t` with the `sea` of
+/// its water (liquid and ice; none when the planet is dry or in runaway:
+/// the caller decides) on a sphere of `radius`, `frost` bar (weights) of N2, CH4,
 /// CO2 and SO2 frost on its ground, and the `ice` its climate gives it.
 ///
 /// - The water is ice or snow over the area share of `ice` and its share
@@ -280,14 +311,15 @@ pub enum Ice {
 ///   the water reaches, pure ice over the whole disc, the extent of the
 ///   planet's energy balance profile as given, or a locked rotator's
 ///   [`ice_line_share`] of `t` as far as the water reaches, weighted by
-///   [`locked_sunlit_ice`]), and open ocean ([`ocean_fraction`] of its
-///   oceans) over the rest. The water's reach ([`ice_reach`]) bounds the
+///   [`locked_sunlit_ice`]), and open ocean (the [`Sea::share`]) over the
+///   rest. The water's reach ([`ice_reach`]) bounds the
 ///   area of its ice: where it caps the ice, the ice is not thinned but
 ///   lies where it is coldest (#1018, study 60 of the Wiki).
 /// - The frost lies over the ocean's ice and the land, [`frost_cover`] of
 ///   the disc; the SO2 frost takes its part of that share.
 /// - The rest is bare land.
-pub fn cover(t: Kelvin, water: Kilogram, radius: Metre, frost: &Weights, ice: Ice) -> Cover {
+pub fn cover(t: Kelvin, sea: Sea, radius: Metre, frost: &Weights, ice: Ice) -> Cover {
+    let water = sea.water;
     let (sea, ice, sunlit) = if water.0 > 0.0 {
         let reach = ice_reach(water, radius);
         let (area, light) = match ice {
@@ -300,7 +332,7 @@ pub fn cover(t: Kelvin, water: Kilogram, radius: Metre, frost: &Weights, ice: Ic
                 (line.get(), locked_sunlit_ice(line).get())
             }
         };
-        (ocean_fraction(water.0 / OCEAN_MASS.0).get(), area, light)
+        (sea.share.get(), area, light)
     } else {
         (0.0, 0.0, 0.0)
     };

@@ -33,7 +33,7 @@ use science::radiation::rce::Heating;
 use science::radiation::upper::UpperProfile;
 use science::radiation::veils::sulphuric_deck;
 use science::surface::{
-    ICE_COVERED_TEMPERATURE, ICE_FREE_TEMPERATURE, ICE_LINE_TEMPERATURE, Ice, condensables,
+    ICE_COVERED_TEMPERATURE, ICE_FREE_TEMPERATURE, ICE_LINE_TEMPERATURE, Ice, Sea, condensables,
     condense, cover, frost, frost_emissivity, ground_albedo, ice_reach,
 };
 use science::units::{
@@ -236,12 +236,12 @@ impl<'a> ClimateBody<'a> {
     /// legacy `water_bar`).
     pub(crate) fn water_column(&mut self) -> Bar {
         let i = self.inputs;
-        column_pressure(i.water, i.gravity, i.radius)
+        column_pressure(i.sea.water(), i.gravity, i.radius)
     }
 
     /// Whether it keeps water out of a runaway.
     pub(crate) fn wet(&mut self) -> bool {
-        !self.inputs.runaway && self.inputs.water.0 > 0.0
+        !self.inputs.runaway && self.inputs.sea.water().0 > 0.0
     }
 
     /// The light its surface takes under the Bond `albedo`:
@@ -281,18 +281,18 @@ impl<'a> ClimateBody<'a> {
 
     /// What lies under its air at `t` under `air` with `ice` on its
     /// ground: the ground's albedo ([`ground_albedo`] of its [`cover`]:
-    /// its water when it is wet, none otherwise, its frost, the ice, under
+    /// its [`Sea`] when it is wet, none otherwise, its frost, the ice, under
     /// its air's pressure), the water clouds ([`cloud_cover`] of its
     /// vapour) and the sulphuric deck ([`sulphuric_deck`] of its SO₂'s
     /// partial pressure).
     pub(crate) fn underneath(&mut self, t: Kelvin, air: &Weights, ice: Ice) -> Underneath {
-        let water = if self.wet() {
-            self.inputs.water
+        let sea = if self.wet() {
+            self.inputs.sea
         } else {
-            Kilogram(0.0)
+            Sea::of(Kilogram(0.0))
         };
         let frost = self.frost(t, air);
-        let covered = cover(t, water, self.inputs.radius, &frost, ice);
+        let covered = cover(t, sea, self.inputs.radius, &frost, ice);
         Underneath {
             ground: ground_albedo(&covered, Bar(air.total())),
             clouds: cloud_cover(t, Bar(air.h2o)),
@@ -466,7 +466,7 @@ impl<'a> ClimateBody<'a> {
             d: diffusion(&air.partial_pressures(), self.inputs.rotation_period, t),
             free,
             ice,
-            reach: ice_reach(self.inputs.water, self.inputs.radius),
+            reach: ice_reach(self.inputs.sea.water(), self.inputs.radius),
         }
     }
 
@@ -719,7 +719,7 @@ impl<'a> ClimateBody<'a> {
             return p;
         }
         let i = self.inputs;
-        let p = if i.runaway && i.water.0 > 0.0 {
+        let p = if i.runaway && i.sea.water().0 > 0.0 {
             let ozone = i.longwave_ozone();
             let earth = earth_moist_plateau_under(ozone, &mut self.columns);
             let dry = Weights { h2o: 0.0, ..i.air };
@@ -752,7 +752,7 @@ impl<'a> ClimateBody<'a> {
     pub(crate) fn runaway_albedo(&mut self, derived: Fraction) -> Fraction {
         let i = self.inputs;
         let share = steam_share(Bar(i.air.h2o)).get();
-        if !(i.runaway && i.water.0 > 0.0) || share <= 0.0 {
+        if !(i.runaway && i.sea.water().0 > 0.0) || share <= 0.0 {
             return derived;
         }
         let plateau = self.plateau();
