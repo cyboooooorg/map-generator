@@ -30,7 +30,8 @@ pub fn undocumented(source: &str) -> Vec<String> {
 
 /// Like [`undocumented`], without `#[cfg(test)]` modules: the rule for the
 /// engine crates `system` and `world`, whose test seeds and grid sizes are
-/// not data. Separate `*_tests.rs` files are left out by the caller.
+/// not data. Test files (`*_tests.rs`, the files of `#[cfg(test)] mod x;`)
+/// are left out by the caller, with `crate::test_code::sources`.
 pub fn undocumented_outside_tests(source: &str) -> Vec<String> {
     scan(source, true)
 }

@@ -95,7 +95,8 @@ Claude and every agent:
    (the citation), `Calibration:` or `Definition:` (an exact definition
    or a unit conversion). A tier-1 test fails otherwise; in `system` and
    `world` it skips the test code (`*_tests.rs`, `tests.rs`,
-   `#[cfg(test)]` modules), whose seeds and grid sizes are not data.
+   `#[cfg(test)]` modules and their files), whose seeds and grid sizes
+   are not data.
 4. **Every page of `docs/science/` lists its references** under a
    non-empty `## Sources` heading. A tier-1 test fails otherwise; the
    pages exempted for now are listed, with why, in

@@ -4,7 +4,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use guardrails::{
-    clippy_config, constants, deps, diagram, human_text, lints, readme, science_pages,
+    clippy_config, constants, deps, diagram, human_text, lints, readme, science_pages, test_code,
 };
 
 fn root() -> PathBuf {
@@ -84,7 +84,7 @@ fn science_constants_are_sourced() {
 }
 
 /// `system` and `world` hold physical and engine constants too; their test
-/// code (seeds, grid sizes) is left out.
+/// code (seeds, grid sizes) is left out, test-only module files included.
 #[test]
 fn system_and_world_constants_are_sourced() {
     assert_sourced("crates/system/src", true);
@@ -93,27 +93,16 @@ fn system_and_world_constants_are_sourced() {
 
 fn assert_sourced(dir: &str, skip_tests: bool) {
     let mut missing = Vec::new();
-    let mut scanned = 0;
-    for entry in walkdir::WalkDir::new(root().join(dir))
-        .into_iter()
-        .filter_map(Result::ok)
-    {
-        let name = entry.file_name().to_string_lossy();
-        let test_file = name == "tests.rs" || name.ends_with("_tests.rs");
-        if name.ends_with(".rs") && !(skip_tests && test_file) {
-            scanned += 1;
-            let source = fs::read_to_string(entry.path()).unwrap();
-            let found = if skip_tests {
-                constants::undocumented_outside_tests(&source)
-            } else {
-                constants::undocumented(&source)
-            };
-            for name in found {
-                missing.push(format!("{}: {name}", entry.path().display()));
-            }
+    for (path, source) in test_code::sources(&root().join(dir), skip_tests).unwrap() {
+        let found = if skip_tests {
+            constants::undocumented_outside_tests(&source)
+        } else {
+            constants::undocumented(&source)
+        };
+        for name in found {
+            missing.push(format!("{}: {name}", path.display()));
         }
     }
-    assert!(scanned > 0, "no source file found under {dir}");
     assert!(
         missing.is_empty(),
         "constants without a doc comment starting with {:?}:\n{}",
