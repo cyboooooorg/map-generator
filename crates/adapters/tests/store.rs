@@ -1,7 +1,8 @@
 //! The filesystem store, in temporary directories only.
 
-use std::fs;
+use std::fs::{self, File};
 use std::path::Path;
+use std::time::Duration;
 
 use adapters::{FsStore, StoreError};
 use catalogue::{
@@ -208,9 +209,38 @@ fn eviction_removes_leftover_temporary_files() {
     SystemRepository::put(&store, &system).unwrap();
     TimelineCache::put(&store, system.id, EngineVersion(1), &[]).unwrap();
     let entry = dir.path().join("cache/1").join(system.id.to_string());
-    fs::write(entry.join("timelines.json.4242-0.tmp"), b"half").unwrap();
+    let staging = entry.join("timelines.json.4242-0.tmp");
+    fs::write(&staging, b"half").unwrap();
+    let written = fs::metadata(&staging).unwrap().modified().unwrap();
+    let hour_ago = written - Duration::from_secs(3600);
+    File::options()
+        .write(true)
+        .open(&staging)
+        .unwrap()
+        .set_modified(hour_ago)
+        .unwrap();
     store.evict(engines(EngineVersion(2))).unwrap();
     assert!(!dir.path().join("cache/1").exists());
+}
+
+#[test]
+fn eviction_keeps_a_staging_file_being_written() {
+    let dir = TempDir::new().unwrap();
+    let store = store(&dir);
+    let system = stored(7);
+    SystemRepository::put(&store, &system).unwrap();
+    TimelineCache::put(&store, system.id, EngineVersion(1), &[]).unwrap();
+    let entry = dir.path().join("cache/1").join(system.id.to_string());
+    // Another process's write in progress, in the cache and in a world's
+    // directory, which the sweep of unparseable worlds also visits.
+    let writing = entry.join("timelines.json.4242-0.tmp");
+    fs::write(&writing, b"half").unwrap();
+    let worlds = entry.join("worlds/b");
+    fs::create_dir_all(&worlds).unwrap();
+    let world = worlds.join("n10-k0.world.4242-1.tmp");
+    fs::write(&world, b"half").unwrap();
+    store.evict(engines(EngineVersion(1))).unwrap();
+    assert!(writing.exists() && world.exists());
 }
 
 #[test]

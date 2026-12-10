@@ -27,7 +27,9 @@ inputs are the only truth, the rest is rebuilt.
 
 Writes are staged in `<file>.<pid>-<n>.tmp`, synced, then renamed; there
 is no lock, so two writers of one file race and the last rename wins.
-`evict` also deletes leftover `*.tmp` files under `cache/`. A cache hit
+`evict` also deletes leftover `*.tmp` files under `cache/`, once they are
+ten minutes old: a younger one may be another process's write in
+progress. A cache hit
 never fails because `uses.json` could not be updated. `WorldCache::put`
 refuses a world that does not match its key (`StoreError::KeyMismatch`).
 A cache file that cannot be read or parsed is a miss. `cache/uses.json`
