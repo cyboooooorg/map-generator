@@ -16,7 +16,7 @@ map-generator system [--seed N] [--present GYR] [--host-mass M]
 | Flag | Meaning |
 | --- | --- |
 | `--seed N` | The root seed of the run. Omitted: drawn from the OS |
-| `--present GYR` | The star's age in Gyr. Omitted: drawn |
+| `--present GYR` | The star's age in Gyr. Omitted: drawn. Must be finite (`nan` and `inf` are refused, as for the next two) |
 | `--host-mass M` | The host star's mass in solar masses, 0.08-8. Omitted: drawn |
 | `--metallicity DEX` | The host star's metallicity. Omitted: drawn |
 | `--archetype ID=COUNT` | Ask for planets of an archetype; repeatable, counts add up |

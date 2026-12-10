@@ -48,13 +48,13 @@ pub struct SystemArgs {
     #[arg(long)]
     pub seed: Option<u64>,
     /// The star's age in Gyr [default: drawn].
-    #[arg(long, allow_negative_numbers = true)]
+    #[arg(long, allow_negative_numbers = true, value_parser = parse_finite)]
     pub present: Option<f64>,
     /// The host star's mass in M☉, 0.08-8 [default: drawn].
-    #[arg(long, allow_negative_numbers = true)]
+    #[arg(long, allow_negative_numbers = true, value_parser = parse_finite)]
     pub host_mass: Option<f64>,
     /// The host star's metallicity in dex [default: drawn].
-    #[arg(long, allow_negative_numbers = true)]
+    #[arg(long, allow_negative_numbers = true, value_parser = parse_finite)]
     pub metallicity: Option<f64>,
     /// ID=COUNT, repeatable; ids: earth-like, hot-jupiter, hot-neptune,
     /// jupiter-like, lava-world, mars-like, mercury-like, mini-neptune,
@@ -62,6 +62,19 @@ pub struct SystemArgs {
     /// venus-like.
     #[arg(long = "archetype", value_name = "ID=COUNT", value_parser = parse_archetype)]
     pub archetypes: Vec<(ArchetypeId, u32)>,
+}
+
+/// Parses a float flag that must be finite: `nan` or `inf` would be stored
+/// as JSON `null` and hash like an unset flag.
+pub fn parse_finite(text: &str) -> Result<f64, String> {
+    let value = text
+        .parse::<f64>()
+        .map_err(|error| format!("{text:?} is not a number: {error}"))?;
+    if value.is_finite() {
+        Ok(value)
+    } else {
+        Err(format!("the value must be finite, got {text}"))
+    }
 }
 
 /// The value of `--cross-section-style`: `textured` or `schematic`.
@@ -459,6 +472,16 @@ mod tests {
             request.archetypes,
             BTreeMap::from([(id("earth-like"), u32::MAX)])
         );
+    }
+
+    #[test]
+    fn non_finite_numbers_are_refused() {
+        for flag in ["--present", "--host-mass", "--metallicity"] {
+            for value in ["nan", "inf", "-inf"] {
+                let error = system_args(&[&format!("{flag}={value}")]).unwrap_err();
+                assert!(error.to_string().contains("must be finite"), "{error}");
+            }
+        }
     }
 
     #[test]
