@@ -288,7 +288,8 @@ flowchart LR
    hypsometry is unimodal, more than 80 % of it within 1 km of the mean
    radius (Pettengill et al. 1980; Ford & Pettengill 1992): with the
    rolling plains of a dry world (3 km of relief per unit of the
-   continents' noise at Earth's gravity, `DRY_PLAINS_KM`, scaled as
+   continents' noise at Earth's gravity, `DRY_PLAINS_KM`, the rewrite's
+   `DRY_PLAINS` of `world::relief`, scaled as
    `1/g`), the `venus-like` archetype gets 79 % within ±1 km of its
    median.
 3. **Plate boundaries.** The ranges, arcs and trenches that

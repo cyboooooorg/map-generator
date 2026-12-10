@@ -1832,6 +1832,9 @@ and envelope per class
 
 ### From the model to the map
 
+*Legacy only: this section describes `legacy-final`'s `planet::interim`;
+the rewrite's world engine reads the timeline's forcings instead.*
+
 A drawn planet's world is generated from its model, not from a type name
 (`planet::interim`, a transitional layer that issue #424 replaces with
 archetypes):
@@ -1887,7 +1890,8 @@ archetypes):
   not a frozen sea over a rocky floor. A frozen sea on a rocky planet (a
   snowball Earth, a cold Mars that kept its water) still fills its
   basins. A world with no water at its surface is dry: no open water anywhere, its
-  sea level only the datum of its relief (`DRY_SEA_LEVEL`, see
+  sea level only the datum of its relief (the legacy's `DRY_SEA_LEVEL`;
+  the rewrite takes the relief's area-weighted mean height, see
   [mountains and gravity](mountains-and-gravity.md)). Both
   pass over a coarse grid of the relief (about a second in release), so a
   system's draw leaves them to the generation of the world: the

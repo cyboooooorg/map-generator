@@ -646,7 +646,8 @@ and its craters 0.94 times the Moon's (1.17 for a Mars-sized one) instead
 of growing with the speed. Since the flux is bounded, so is the
 population of future craters, which has no saturation cap.
 
-**Epochs.** [`epoch.rs`](https://github.com/cyboooooorg/map-generator/blob/legacy-final/crates/mapgen/src/epoch.rs) shows the
+**Epochs.** *Legacy only: the rewrite has no epochs.*
+[`epoch.rs`](https://github.com/cyboooooorg/map-generator/blob/legacy-final/crates/mapgen/src/epoch.rs) shows the
 surface at another time $t$. The generation keeps the elevation without the
 craters of the dry era (`raw_data/elevation_base.png`). At an epoch, the
 craters at least $t$ old (and, in the future, those formed by then) are
@@ -918,6 +919,7 @@ more are flooded flat at a date of that window and darkened.
   heat it radiates) is not told apart, Enceladus taking its old plains'
   age (Triton's young surface is the volatile-ice unit below).
 - **A past tidal episode renews part of a resonant moon (Ganymede).**
+  *Legacy only: the rewrite has no tidal episode yet (#965).*
   A moon of a resonant chain of three or more, not its innermost, was
   captured into it after its inner moons had locked, through Laplace-like
   three-body resonances that pumped its eccentricity for a while:
@@ -987,14 +989,17 @@ more are flooded flat at a date of that window and darkened.
   which the legacy kept no liquid; no source gives the pressure under
   which a liquid cycle stops renewing a surface. Plate, episodic and heat-pipe regimes keep
   their own, faster, ages; Mars and Mercury (no liquid) stay old. A
-  nitrogen sea takes the hydrocarbons' age and erosion
-  (`HYDROCARBON_EROSION`, 0.5, as `NITROGEN_EROSION`): nitrogen rain and
+  nitrogen sea takes the hydrocarbons' age, in the rewrite too, and in
+  the legacy only their erosion as well
+  (`HYDROCARBON_EROSION`, 0.5, as `NITROGEN_EROSION`; the rewrite's
+  world has no erosion factor): nitrogen rain and
   rivers are analogous to Titan's methane cycle, and no source gives them
   their own, an assumption (issue #558; the map still draws no nitrogen
-  sea). Of the 38 nitrogen-sea planets of 500 drawn systems
-  (`planet_census 500`), the 29 under a stagnant lid change surface age
+  sea). In the legacy's census, of the 38 nitrogen-sea planets of 500
+  drawn systems (`planet_census 500`), the 29 under a stagnant lid change surface age
   (the others have plates, a faster renewal), all 38 gain erosion.
-- **Mobile volatile ice renews the surface (Triton).** A body whose air
+- **Mobile volatile ice renews the surface (Triton).** *Legacy only:
+  the rewrite has no volatile-ice unit yet (#964).* A body whose air
   is in vapour equilibrium with a nitrogen or methane frost (the
   condensate of `atmosphere::condense` under the gas's triple point or
   its sea's freezing point, `climate::frost`; carbon monoxide is not a
@@ -1007,11 +1012,14 @@ more are flooded flat at a date of that window and darkened.
   frost covers all of its disc, so the unit is the whole surface and the
   map reads under 0.1 Ga. The SO2 frost of Io is not mobile ice: its
   heat pipe renews faster.
-- **Sea floors are cleared by the preset, not by plates.** A crater on the
+- **Sea floors are cleared by the preset, not by plates.** *The
+  rewrite does the same with the sea of its ocean share, with no
+  preset.* A crater on the
   floor of a sea that still fills the basins leaves nothing on any world,
   whatever its tectonic regime: the rule reads only the sea, and plate
   recycling is not modelled apart.
-- **The slider stops at the wet era.** Worlds with liquid water today offer
+- **The slider stops at the wet era.** *Legacy only: the rewrite has no
+  epochs.* Worlds with liquid water today offer
   no epochs, and dry worlds stop at the end of their wet era: before it,
   rivers and lakes would change too.
 
