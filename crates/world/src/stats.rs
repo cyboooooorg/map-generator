@@ -1,6 +1,7 @@
 //! Area-weighted statistics and distances over the grid.
 
 use crate::grid::Grid;
+use rayon::prelude::*;
 use science::units::Metre;
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
@@ -62,26 +63,47 @@ impl Ord for Key {
     }
 }
 
+/// The centre of every cell on the unit sphere, by cell index: the table
+/// [`distance_to_from`] reads. One world's relief makes about 30 capped
+/// searches that together visit each cell several times, so it maps the
+/// cells once (two `tan`, a square root each) and shares the table (#1191).
+#[must_use]
+pub fn cell_points(grid: &Grid) -> Vec<[f64; 3]> {
+    (0..grid.cell_count())
+        .into_par_iter()
+        .map(|k| grid.point(k))
+        .collect()
+}
+
 /// Great-circle distance, in metres, from each cell to the nearest source
 /// cell: a multi-source Dijkstra over the neighbours, each edge being the
 /// arc between the two cell centres on a sphere of `radius`. Cells that no
 /// source reaches (no source at all, or farther than `reach` when one is
-/// given: the pass stops expanding there) are infinite.
-///
-/// A full search (no `reach`) computes each cell's point once, up front:
-/// it reads it once per pop and once per edge, and the cube-sphere mapping
-/// (two `tan`, a square root) costs more than the dot product that uses
-/// it. A capped search reaches few cells, so it maps only those it visits.
+/// given: the pass stops expanding there) are infinite. It maps the cells
+/// first; a caller that makes many searches on one grid calls
+/// [`distance_to_from`] with one [`cell_points`] table instead.
 ///
 /// # Panics
 ///
 /// Panics when `sources` does not hold one flag per cell.
 pub fn distance_to(grid: &Grid, radius: Metre, sources: &[bool], reach: Option<Metre>) -> Vec<f32> {
+    distance_to_from(grid, &cell_points(grid), radius, sources, reach)
+}
+
+/// [`distance_to`] on the cell centres `points` of `grid` ([`cell_points`]).
+///
+/// # Panics
+///
+/// Panics when `sources` or `points` does not hold one entry per cell.
+pub fn distance_to_from(
+    grid: &Grid,
+    points: &[[f64; 3]],
+    radius: Metre,
+    sources: &[bool],
+    reach: Option<Metre>,
+) -> Vec<f32> {
     assert_eq!(sources.len(), grid.cell_count(), "one flag per cell");
-    let points: Option<Vec<[f64; 3]>> = reach
-        .is_none()
-        .then(|| (0..sources.len()).map(|k| grid.point(k)).collect());
-    let point = |k: usize| points.as_ref().map_or_else(|| grid.point(k), |p| p[k]);
+    assert_eq!(points.len(), grid.cell_count(), "one point per cell");
     let reach = reach.map_or(f64::INFINITY, |r| r.0);
     let mut best = vec![f64::INFINITY; sources.len()];
     let mut queue = BinaryHeap::new();
@@ -93,9 +115,9 @@ pub fn distance_to(grid: &Grid, radius: Metre, sources: &[bool], reach: Option<M
         if d > best[k] {
             continue;
         }
-        let p = point(k);
+        let p = points[k];
         for j in grid.neighbours(k) {
-            let q = point(j);
+            let q = points[j];
             let cos: f64 = p.iter().zip(q).map(|(a, b)| a * b).sum();
             let edge = radius.0 * cos.clamp(-1.0, 1.0).acos();
             if d + edge <= reach && d + edge < best[j] {
