@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 440" width="860" height="440" role="img" aria-labelledby="title desc" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
   <title id="title">Les zones habitables de six étoiles de la séquence principale, d’une naine F5 à une naine M5</title>
-  <desc id="desc">Distances à chaque étoile en unités astronomiques, sur une échelle logarithmique de 0,03 à 4,5 ua. Pour chaque étoile, une bande vert foncé montre la zone habitable conservatrice, de la limite d’emballement de l’effet de serre à la limite d’effet de serre maximal, et une bande pâle la zone optimiste, de la limite de Vénus récente à celle de Mars primitive. F5V (6550 K) : 1,73 à 3,00 ua ; G2V (5770 K) : 0,96 à 1,70 ua ; K5V (4440 K) : 0,42 à 0,78 ua ; M0V (3850 K) : 0,27 à 0,52 ua ; M3V (3430 K) : 0,13 à 0,26 ua ; M5V (3060 K) : 0,06 à 0,11 ua. Vénus, la Terre et Mars sont repérées autour de l’étoile G2V, le Soleil.</desc>
+  <desc id="desc">Distances à chaque étoile en unités astronomiques, sur une échelle logarithmique de 0,03 à 4,5 UA. Pour chaque étoile, une bande vert foncé montre la zone habitable conservatrice, de la limite d’emballement de l’effet de serre à la limite d’effet de serre maximal, et une bande pâle la zone optimiste, de la limite de Vénus récente à celle de Mars primitive. F5V (6550 K) : 1,73 à 3,00 UA ; G2V (5770 K) : 0,96 à 1,70 UA ; K5V (4440 K) : 0,42 à 0,78 UA ; M0V (3850 K) : 0,27 à 0,52 UA ; M3V (3430 K) : 0,13 à 0,26 UA ; M5V (3060 K) : 0,06 à 0,11 UA. Vénus, la Terre et Mars sont repérées autour de l’étoile G2V, le Soleil.</desc>
   <style>
     .t { fill: #e6edf3; font-size: 13px; }
     .s { fill: #9aa7b4; font-size: 11px; }
@@ -14,15 +14,15 @@
   <text class="h" x="20" y="30">Où se situe la zone habitable autour de différentes étoiles</text>
   <text class="s" x="20" y="48">Distance à l’étoile, échelle logarithmique. Chaque étoile a la couleur de sa lumière telle que l’application la calcule, le Soleil blanc.</text>
   <line class="grid" x1="150.0" y1="72" x2="150.0" y2="346"/>
-  <text class="s" x="150.0" y="362" text-anchor="middle">0,03 ua</text>
+  <text class="s" x="150.0" y="362" text-anchor="middle">0,03 UA</text>
   <line class="grid" x1="313.4" y1="72" x2="313.4" y2="346"/>
-  <text class="s" x="313.4" y="362" text-anchor="middle">0,1 ua</text>
+  <text class="s" x="313.4" y="362" text-anchor="middle">0,1 UA</text>
   <line class="grid" x1="462.5" y1="72" x2="462.5" y2="346"/>
-  <text class="s" x="462.5" y="362" text-anchor="middle">0,3 ua</text>
+  <text class="s" x="462.5" y="362" text-anchor="middle">0,3 UA</text>
   <line class="grid" x1="625.9" y1="72" x2="625.9" y2="346"/>
-  <text class="s" x="625.9" y="362" text-anchor="middle">1 ua</text>
+  <text class="s" x="625.9" y="362" text-anchor="middle">1 UA</text>
   <line class="grid" x1="775.0" y1="72" x2="775.0" y2="346"/>
-  <text class="s" x="775.0" y="362" text-anchor="middle">3 ua</text>
+  <text class="s" x="775.0" y="362" text-anchor="middle">3 UA</text>
   <!-- F5V: Teff 6550 K, L 3.631 Lsun. -->
   <circle cx="30" cy="92" r="7" fill="rgb(233,241,255)"/>
   <text class="t" x="46" y="91">F5V</text>
