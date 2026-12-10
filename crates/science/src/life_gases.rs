@@ -21,6 +21,7 @@ use crate::constants::{
     DAY, EARTH_EQUATORIAL_RADIUS, JULIAN_YEAR_DAYS, SOLAR_EFFECTIVE_TEMPERATURE,
 };
 use crate::units::{Bar, EarthFlux, Kelvin, MetrePerSecondSquared, Pascal, Year};
+use std::sync::OnceLock;
 
 #[cfg(test)]
 #[path = "life_gases_tests.rs"]
@@ -102,17 +103,21 @@ const RUGHEIMER_2015A_SUN_CH4_PPM: f64 = 1.6;
 /// τ Ceti (5772 to 5500 K), a step one star's measured ultraviolet sets
 /// (the calibration's faults are listed on the page).
 pub fn methane_host_factor(star: Kelvin) -> f64 {
-    let mut points: Vec<(f64, f64)> = RUGHEIMER_2015A_CH4_PPM
-        .iter()
-        .map(|&(t, ppm)| (t, (ppm / RUGHEIMER_2015A_SUN_CH4_PPM).ln()))
-        .chain(
-            RK2018_CH4_PPM
-                .iter()
-                .map(|&(t, ppm)| (t, (ppm / RK2018_SUN_CH4_PPM).ln())),
-        )
-        .collect();
-    points.push((SOLAR_EFFECTIVE_TEMPERATURE.0, 0.0));
-    points.sort_by(|a, b| a.0.total_cmp(&b.0));
+    static POINTS: OnceLock<Vec<(f64, f64)>> = OnceLock::new();
+    let points = POINTS.get_or_init(|| {
+        let mut points: Vec<(f64, f64)> = RUGHEIMER_2015A_CH4_PPM
+            .iter()
+            .map(|&(t, ppm)| (t, (ppm / RUGHEIMER_2015A_SUN_CH4_PPM).ln()))
+            .chain(
+                RK2018_CH4_PPM
+                    .iter()
+                    .map(|&(t, ppm)| (t, (ppm / RK2018_SUN_CH4_PPM).ln())),
+            )
+            .collect();
+        points.push((SOLAR_EFFECTIVE_TEMPERATURE.0, 0.0));
+        points.sort_by(|a, b| a.0.total_cmp(&b.0));
+        points
+    });
     let (first, last) = (points[0], points[points.len() - 1]);
     let t = star.0;
     let ln_ratio = if t.is_nan() {

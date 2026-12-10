@@ -509,11 +509,15 @@ pub(crate) fn co2_latent_j_mol_over(t_k: f64, condensate: Condensate) -> f64 {
 /// Pressure of methane in equilibrium with its condensate at `t`: frost
 /// below the triple point (90.6941 K), liquid up to the critical point
 /// (190.564 K), infinite from there, where methane does not condense.
-pub fn methane_saturation_pressure(t: Kelvin) -> Pascal {
+/// For the tests: the engines read `methane_saturation_bar` or
+/// [`methane_triple_pressure`].
+#[cfg(test)]
+pub(crate) fn methane_saturation_pressure(t: Kelvin) -> Pascal {
     Pascal(methane_saturation_bar(t.0) * PASCALS_PER_BAR)
 }
 
-/// [`methane_saturation_pressure`] at `t_k` in bar.
+/// Methane's saturation pressure at `t_k`, bar (frost, liquid, then
+/// infinite past the critical point).
 pub(crate) fn methane_saturation_bar(t_k: f64) -> f64 {
     METHANE.pressure_pa(t_k) / PASCALS_PER_BAR
 }

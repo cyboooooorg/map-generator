@@ -1633,6 +1633,7 @@ fn with_column<R>(
         ozone: OzoneProfile::NONE,
         n2o: 0.0,
         cloud,
+        #[cfg(test)]
         ground: None,
     };
     Some(use_column(&column))
@@ -1669,13 +1670,14 @@ struct Cloud {
 /// the downward radiation of an isothermal air; the bound's width is
 /// measured in `docs/science/radiative-transfer.md`, "The radiation on
 /// RFMIP's field").
-#[cfg_attr(not(test), allow(dead_code))]
+#[cfg(test)]
 #[derive(Clone, Copy, Debug)]
 struct Ground {
     temperature_k: f64,
     emissivity: f64,
 }
 
+#[cfg(test)]
 impl Ground {
     /// What reaches space of the ground's Planck flux `planck` in a band
     /// of transmission `seen` to space.
@@ -1708,8 +1710,10 @@ struct Column<'a> {
     n2o: f64,
     /// Its water clouds, if any.
     cloud: Option<Cloud>,
-    /// A grey ground of its own ([`Ground`]); `None`, the climate's, is a
-    /// black ground at the lowest level's temperature.
+    /// A grey ground of its own ([`Ground`]), for tests only; `None`, and
+    /// always outside tests, the climate's: a black ground at the lowest
+    /// level's temperature.
+    #[cfg(test)]
     ground: Option<Ground>,
 }
 
@@ -1789,10 +1793,20 @@ impl Column<'_> {
         }
     }
 
+    /// The temperature of its ground, K: its lowest level's, but for a
+    /// test's grey ground.
+    fn ground_k(&self) -> f64 {
+        #[cfg(test)]
+        if let Some(g) = self.ground {
+            return g.temperature_k;
+        }
+        self.temperature[0]
+    }
+
     /// The Planck flux of its ground in the bands `bands`, the tail's
     /// too when they reach it, into `out` from index 0.
     fn ground_planck(&self, bands: Range<usize>, out: &mut [f64]) {
-        let t = self.ground.map_or(self.temperature[0], |g| g.temperature_k);
+        let t = self.ground_k();
         let bins = bands.start.min(BINS)..bands.end.min(BINS);
         spectrum::planck_bins(t, bins.clone(), out);
         if bands.end > BINS {
@@ -1801,9 +1815,13 @@ impl Column<'_> {
     }
 
     /// What reaches space of the ground's Planck flux `planck` in a band
-    /// of transmission `seen` ([`Ground::sent`]; all of it, black).
+    /// of transmission `seen` (`Ground::sent` for a test's grey ground; all of it, black).
     fn ground_sent(&self, planck: f64, seen: f64) -> f64 {
-        self.ground.map_or(planck * seen, |g| g.sent(planck, seen))
+        #[cfg(test)]
+        if let Some(g) = self.ground {
+            return g.sent(planck, seen);
+        }
+        planck * seen
     }
 }
 

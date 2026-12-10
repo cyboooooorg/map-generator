@@ -326,7 +326,7 @@ fn summed(column: &Column, ws: &mut Workspace) -> usize {
         rest += ws.planck[summed - 1];
         summed -= 1;
     }
-    spectrum::planck_over(ground_k(column), edges, &mut ws.ground);
+    spectrum::planck_over(column.ground_k(), edges, &mut ws.ground);
     summed
 }
 
@@ -458,13 +458,6 @@ pub(super) fn level_fluxes(
         *up += left_out + if above_cloud { screened } else { light };
     }
     top + screened
-}
-
-/// The temperature, K, of `column`'s ground.
-fn ground_k(column: &Column) -> f64 {
-    column
-        .ground
-        .map_or(column.temperature[0], |g| g.temperature_k)
 }
 
 /// The near infrared between the ascending `edges` (from `first_bin` of

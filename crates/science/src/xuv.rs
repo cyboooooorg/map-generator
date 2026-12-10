@@ -170,19 +170,6 @@ pub fn integrated_ratio(band: Band, mass: SolarMass, age: Gyr) -> Gyr {
     Gyr(band.saturated_ratio * (t_sat + decayed))
 }
 
-/// Age from which [`ratio`] for a star of `mass` is at most `share`: 0 if
-/// it never exceeds it (at or above the saturated share), infinite if it
-/// never falls to it (zero or less).
-pub fn age_below_ratio(band: Band, mass: SolarMass, share: f64) -> Gyr {
-    if share >= band.saturated_ratio {
-        Gyr(0.0)
-    } else if share <= 0.0 {
-        Gyr(f64::INFINITY)
-    } else {
-        Gyr(saturation(mass).0 * (share / band.saturated_ratio).powf(-1.0 / band.decay_exponent))
-    }
-}
-
 /// What a planet receives from a star in one band, relative to the star's
 /// present bolometric light at the planet.
 #[derive(Clone, Copy, Debug, PartialEq)]
