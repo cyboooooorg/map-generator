@@ -271,6 +271,7 @@ mod tests {
     fn conversions_use_the_constants() {
         assert_eq!(Metre::from(AstronomicalUnit(1.0)), ASTRONOMICAL_UNIT);
         assert_eq!(Second::from(Day(1.0)), DAY);
+        assert_eq!(Metre::from(Kilometre(1.0)), Metre(METRES_PER_KILOMETRE));
         assert_eq!(Kilogram::from(SolarMass(1.0)), SOLAR_MASS);
         assert!((Radian::from(Degree(180.0)).0 / std::f64::consts::PI - 1.0).abs() < TOLERANCE);
         assert_eq!(

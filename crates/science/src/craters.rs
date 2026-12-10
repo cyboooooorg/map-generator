@@ -16,7 +16,7 @@
 
 use crate::constants::{MOON_SURFACE_GRAVITY, STANDARD_GRAVITY};
 use crate::numeric::smoothstep;
-use crate::units::{Bar, Gyr, Kilometre, MetrePerSecondSquared};
+use crate::units::{Bar, Gyr, Kilometre, Metre, MetrePerSecondSquared};
 
 /// Source: Neukum, Ivanov & Hartmann 2001, "Cratering records in the
 /// inner Solar System in relation to the lunar reference system", *Space
@@ -158,7 +158,7 @@ pub const AIRLESS: Bar = Bar(1e-4);
 /// Artemieva 2006, *Meteorit. Planet. Sci.* 41, 607,
 /// doi:10.1111/j.1945-5100.2006.tb00485.x). It underestimates Titan's
 /// deficit about 3.5 times (Wood et al. 2010).
-pub const AIR_FILTER_KM: f64 = 0.1;
+pub const AIR_FILTER_KM: Kilometre = Kilometre(0.1);
 
 /// Calibration: the exponent of the air column in [`air_screen`],
 /// fitted on Venus with [`AIR_FILTER_KM`]; the physics (the air swept
@@ -257,7 +257,9 @@ pub fn transition_km(crust: Crust, gravity: MetrePerSecondSquared) -> Kilometre 
         Crust::DryRock | Crust::WetRock => (ROCK_STRENGTH, ROCK_DENSITY),
         Crust::Ice => (ICE_STRENGTH, ICE_DENSITY),
     };
-    Kilometre(STRENGTH_TRANSITION * strength / (density * gravity.0) / 1000.0)
+    Kilometre::from(Metre(
+        STRENGTH_TRANSITION * strength / (density * gravity.0),
+    ))
 }
 
 /// Depth from rim crest to floor of a fresh crater `d` km wide, km, over
@@ -271,10 +273,11 @@ pub fn depth_km(d: Kilometre, transition: Kilometre, complex_share: f64) -> Kilo
     let (k, e) = PIKE_COMPLEX_DEPTH;
     let moon = MOON_TRANSITION_KM.0;
     let per_transition = k * moon.powf(e) / moon;
+    let complexity = complexity(d, transition);
     let (d, transition) = (d.0, transition.0);
     let simple = SIMPLE_DEPTH * d;
     let complex = complex_share * per_transition * transition * (d / transition).powf(e);
-    Kilometre(simple + complexity(Kilometre(d), Kilometre(transition)) * (complex - simple))
+    Kilometre(simple + complexity * (complex - simple))
 }
 
 /// Calibration: the span, in transition diameters, over which a fresh
@@ -401,7 +404,7 @@ pub fn with_basins(
 /// impactor: the air it sweeps outweighs it.
 pub fn air_screen(pressure: Bar, gravity: MetrePerSecondSquared) -> Kilometre {
     let column = pressure.0.max(0.0) / (gravity.0 / STANDARD_GRAVITY.0).max(1e-3);
-    Kilometre(AIR_FILTER_KM * column.powf(AIR_FILTER_EXPONENT))
+    AIR_FILTER_KM * column.powf(AIR_FILTER_EXPONENT)
 }
 
 /// The share of craters `d` km wide that survive the air of screen

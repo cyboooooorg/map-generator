@@ -238,7 +238,7 @@ fn rock_basins_are_anchored_on_the_moon() {
 #[test]
 fn the_air_screens_by_its_column() {
     let earth = air_screen(Bar(1.0), STANDARD_GRAVITY).0;
-    assert!((earth - AIR_FILTER_KM).abs() < 1e-12);
+    assert!((earth - AIR_FILTER_KM.0).abs() < 1e-12);
     // Venus's craters stop at 2 to 3 km, its curve turns down by 25 to
     // 32 km.
     let venus = air_screen(Bar(92.0), VENUS).0;

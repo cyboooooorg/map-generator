@@ -9,6 +9,7 @@
 //! (#960), a locked planet's leading hemisphere (#961).
 
 use crate::grid::Grid;
+use science::constants::METRES_PER_KILOMETRE;
 use science::craters::{
     AIRLESS, Crust, ICE_COMPLEX_DEPTH, age_at, air_screen, air_survival, complexity,
     crater_density, crust, depth_km, rim_km, ring_share, saturated_octave, size_share,
@@ -106,7 +107,7 @@ impl Impacts {
             1.0
         };
         Some(Impacts {
-            radius_km: Metre::from(*state.bulk.radius.value()).0 / 1000.0,
+            radius_km: Kilometre::from(Metre::from(*state.bulk.radius.value())).0,
             units: units
                 .iter()
                 .map(|u| (*u.age.value(), u.share.value().get()))
@@ -498,11 +499,11 @@ impl Profile {
             })
         };
         Profile {
-            depth: (depth - (full_rim - rim)) * 1000.0,
-            rim: rim * 1000.0,
+            depth: (depth - (full_rim - rim)) * METRES_PER_KILOMETRE,
+            rim: rim * METRES_PER_KILOMETRE,
             floor: complex * (FLOOR_RADIUS.0 + (FLOOR_RADIUS.1 - FLOOR_RADIUS.0) * complexity),
-            peak: complex * (1.0 - ring) * PEAK_HEIGHT * depth * 1000.0,
-            ring: complex * ring * RING_HEIGHT * depth * 1000.0,
+            peak: complex * (1.0 - ring) * PEAK_HEIGHT * depth * METRES_PER_KILOMETRE,
+            ring: complex * ring * RING_HEIGHT * depth * METRES_PER_KILOMETRE,
             outline: harmonics(),
             lobes: harmonics(),
         }
@@ -617,7 +618,7 @@ pub(crate) fn cap_relief(height: &mut [f32], cap_km: f64) {
     let (lo, hi) = height
         .iter()
         .fold((f32::MAX, f32::MIN), |(a, b), &h| (a.min(h), b.max(h)));
-    let span_km = f64::from(hi - lo) / 1000.0;
+    let span_km = f64::from(hi - lo) / METRES_PER_KILOMETRE;
     if span_km > cap_km {
         let share = (cap_km / span_km) as f32;
         height.iter_mut().for_each(|h| *h *= share);
