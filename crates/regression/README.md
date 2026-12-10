@@ -32,7 +32,8 @@ version (#1177): `system`, one digest per reference system over its drawn
 values and every keyframe state (canonical JSON, reals to 9 digits, no
 node ids), and `world`, the encoded bytes of the world `world::build`
 lays for the first reference planet under plate tectonics and a sea, on a
-240 km grid. The check fails on any change of output, and prints the
+240 km grid (the one world tier 2 builds, an exception the user granted
+on 2026-12-10). The check fails on any change of output, and prints the
 lines to paste. `mise run engine:digests` (in `mise run ci` and CI)
 compares the file with `origin/main`'s and fails when a digest changed
 without its engine version raised (a system bump also covers the world

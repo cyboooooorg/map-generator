@@ -122,7 +122,10 @@ the budgets.
 - A change to a law drawn by a figure regenerates it with
   `mise run docs:figures`: CI fails on a stale figure.
 - No test generates a system or a world of its own outside tier 3:
-  tier-2 tests assert on the shared reference systems.
+  tier-2 tests assert on the shared reference systems. One exception,
+  the user's (2026-12-10, #1177): the world digest builds one world of a
+  reference planet on a 240 km grid in tier 2, so that a change of
+  `world::build` forces its engine bump.
 - Expected values come from sources, not from the code. A test that pins
   the code's current output is allowed only in tier 2, as a regression
   net.
