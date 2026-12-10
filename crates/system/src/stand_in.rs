@@ -1,5 +1,6 @@
-//! A provisional classifier for the draw's own tests; the CLI and the
-//! regression tests classify with the planet model's `class_of`.
+//! A provisional classifier for the draw's own tests (compiled for tests
+//! only); the CLI and the regression tests classify with
+//! [`crate::planet::Chain`].
 
 use science::constants::EARTH_DENSITY;
 use science::units::{EarthRadius, KilogramPerCubicMetre};
@@ -14,7 +15,7 @@ use crate::{Formation, SystemError, Trial, TrialOutcome};
 ///
 /// # Errors
 ///
-/// Never: the signature is the one `draw_with` takes.
+/// Never: the signature is the one a `Classify` closure takes.
 pub fn classify(trial: &Trial, _: &Trace) -> Result<TrialOutcome, SystemError> {
     let mass = trial.mass.value().0;
     let a = trial.orbit.semi_major_axis.value().0;

@@ -1,4 +1,4 @@
-//! Tier 1: the chain behind `class_of` and `model`, on cheap trials: the
+//! Tier 1: the chain behind `Chain` and `model`, on cheap trials: the
 //! same trial gives the same answer on both paths, an eccentric placement
 //! is modelled on its own orbit, a giant has no surface, an asked
 //! obliquity and an asked composition reach both paths, the state holds

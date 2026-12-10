@@ -42,16 +42,16 @@ fn structure(seed: Seed, s: &Spectrum, d: f64) -> f64 {
 }
 
 /// Kept beside `plate_map_is_deterministic`: the plate map draws its own
-/// Perlin warps and never calls `fbm` or `ridged`, so this is the only
+/// Perlin warps and never calls `Octaves`, so this is the only
 /// tier-1 check of the noise's determinism (the whole relief's is tier 3).
 #[test]
 fn fbm_is_deterministic() {
     let s = spectrum(0.8);
     let p = [0.3, -0.5, 0.7];
-    let a = Seed::new(1);
-    assert_eq!(fbm(a, &s, p), fbm(a, &s, p));
-    assert_ne!(fbm(a, &s, p), fbm(Seed::new(2), &s, p));
-    assert_eq!(ridged(a, &s, p), ridged(a, &s, p));
+    let octaves = |seed| Octaves::new(Seed::new(seed), &s);
+    assert_eq!(octaves(1).fbm(p), octaves(1).fbm(p));
+    assert_ne!(octaves(1).fbm(p), octaves(2).fbm(p));
+    assert_eq!(octaves(1).ridged(p), octaves(1).ridged(p));
 }
 
 #[test]
@@ -68,11 +68,10 @@ fn fbm_follows_its_hurst_exponent() {
 #[test]
 fn fbm_and_ridged_have_unit_variance() {
     let s = spectrum(0.7);
-    for f in [fbm, ridged] {
+    let octaves = Octaves::new(Seed::new(3), &s);
+    for f in [Octaves::fbm, Octaves::ridged] {
         let n = 5_000;
-        let v: Vec<f64> = (0..n)
-            .map(|i| f(Seed::new(3), &s, pair(i, 0.0).0))
-            .collect();
+        let v: Vec<f64> = (0..n).map(|i| f(&octaves, pair(i, 0.0).0)).collect();
         let mean = v.iter().sum::<f64>() / f64::from(n);
         let var = v.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / f64::from(n);
         assert!(mean.abs() < 0.1, "{mean}");

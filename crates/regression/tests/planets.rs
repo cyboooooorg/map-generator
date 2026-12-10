@@ -102,7 +102,7 @@ fn the_reference_planets() {
     every_trial_seed_is_unique();
     the_earth_like_reference_has_a_surface();
     the_asked_earth_like_reaches_both_paths();
-    the_obliquity_class_of_read_is_the_placements();
+    the_obliquity_classify_reads_is_the_placements();
     the_draw_class_is_the_state_class();
     every_reference_placement_carries_its_chain();
     the_draw_class_cites_the_chain_class();
@@ -773,7 +773,7 @@ fn the_earth_like_reference_has_a_surface() {
 /// An asked earth-like reaches both paths (moved from the system crate's
 /// tier 1, where its climate part took 5.6 s since the outer RCE loop,
 /// #852): the state holds the archetype's composition and obliquity as
-/// input leaves of its keyframe's graph, and `class_of`'s read of the
+/// input leaves of its keyframe's graph, and `classify`'s read of the
 /// trial agrees with the state on the class and has an obliquity.
 fn the_asked_earth_like_reaches_both_paths() {
     let earth_like = ArchetypeId(Code::of("earth-like"));
@@ -807,9 +807,9 @@ fn the_asked_earth_like_reaches_both_paths() {
     }
 }
 
-fn the_obliquity_class_of_read_is_the_placements() {
+fn the_obliquity_classify_reads_is_the_placements() {
     // mapgen3's condition (B2): a body with a surface has a class without
-    // the giant law, and the obliquity `class_of` read of its trial is the
+    // the giant law, and the obliquity `classify`'s read of its trial is the
     // placement's, bit for bit (it does not depend on the radius); a
     // giant's reads have none.
     let mut checked = 0;

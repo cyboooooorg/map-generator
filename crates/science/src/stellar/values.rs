@@ -454,12 +454,8 @@ fn dartmouth_offset(mass: f64, feh: f64) -> Logs {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::constants::SOLAR_EFFECTIVE_TEMPERATURE;
+    use crate::constants::{SOLAR_AGE, SOLAR_EFFECTIVE_TEMPERATURE};
     use crate::units::{Dex, Gyr, SolarMass};
-
-    /// Source: the Sun's age, 4.57 Gyr (Bahcall, Serenelli & Basu 2005,
-    /// ApJ 621, L85).
-    const SOLAR_AGE: Gyr = Gyr(4.57);
 
     #[test]
     fn the_sun_at_its_age() {

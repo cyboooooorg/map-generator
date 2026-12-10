@@ -1,8 +1,8 @@
 //! The planet model. Owner: mapgen1.
 //!
 //! ```text
-//! pub fn class_of(trial: &Trial, trace: &Trace) -> Result<TrialOutcome, SystemError>
-//! pub fn class_read(trial: &Trial, trace: &Trace) -> Result<ClassRead, SystemError>
+//! pub fn class_of(trial: &Trial, trace: &Trace) -> Result<TrialOutcome, SystemError> // tests only
+//! pub fn class_read(trial: &Trial, trace: &Trace) -> Result<ClassRead, SystemError> // tests only
 //! pub fn group_of(trial: &Trial, trace: &Trace) -> Result<TrialOutcome, SystemError>
 //! pub struct Chain; // impl Classify: group_of, then the chain kept
 //! pub fn model(placement: &Placement, trace: &mut Trace) -> Result<PlanetState, SystemError>
@@ -14,9 +14,11 @@
 //! so the same trial gives the same answer. The chain runs on a scratch
 //! copy of `trace` (so the `Traced` ids the trial holds stay valid), with
 //! the obliquity drawn from the trial seed (`spin::obliquity`, the rocky
-//! law, the node the draw then gives the placement's spin). [`class_read`]
-//! returns the class, the radius, the density and the obliquity the
-//! climate read, and [`class_of`] the outcome, both dropping the chain.
+//! law, the node the draw then gives the placement's spin). `class_read`
+//! (compiled for tests only, with `class_of`) returns the class, the
+//! radius, the density and the obliquity the climate read, and `class_of`
+//! the outcome, both dropping the chain; [`ClassRead`] stays public, the
+//! regression crate builds it.
 //! Legacy's `trial_class` (`legacy-final:crates/mapgen/src/system.rs:896`)
 //! ran without a spin.
 //!
@@ -78,7 +80,7 @@ mod codes;
 mod core;
 mod draws;
 mod envelope;
-pub(crate) use envelope::MINI_NEPTUNE_MAX_MASS;
+pub(crate) use envelope::{MINI_NEPTUNE_MAX_MASS, NO_ENVELOPE_BELOW};
 mod enveloped;
 mod escape;
 mod heat;
@@ -129,13 +131,15 @@ pub use terrain::{LIQUID_CYCLE_AGE_SHARE, STAGNANT_AGE_SHARE};
 
 use crate::spin::RockySpin;
 use crate::{Classified, Classify, Placement, SystemError, Trial, TrialOutcome};
-use chain::{Chained, Grounded, Spun, chain, grounded, obliquity_of, state_of};
+#[cfg(test)]
+use chain::obliquity_of;
+use chain::{Chained, Grounded, Spun, chain, grounded, state_of};
 use draws::draw;
 use science::units::Degree;
 use std::sync::Arc;
 use timeline::{PlanetClass, PlanetState, Trace, Traced};
 
-/// What [`class_of`] read of a trial (D2): the outcome, and the obliquity
+/// What `class_read` read of a trial (D2): the outcome, and the obliquity
 /// the climate read, `None` for a planet without a surface (one that kept
 /// an envelope). Plain values: the chain ran on a scratch trace whose node
 /// ids mean nothing in the caller's.
@@ -244,7 +248,7 @@ impl KeptChain {
 /// The chain of `trial` run on a scratch copy of `trace`, with the
 /// obliquity drawn from the trial seed, kept: the class, radius and
 /// density it gives, and the chain itself, to adopt and carry to
-/// [`model`]. `trace` is left as it was. [`class_read`] and [`class_of`]
+/// [`model`]. `trace` is left as it was. `class_read` and `class_of`
 /// are this, the chain dropped.
 ///
 /// # Errors
@@ -271,6 +275,7 @@ pub(crate) fn classified(trial: &Trial, trace: &Trace) -> Result<Classified, Sys
 /// # Errors
 ///
 /// As [`classified`].
+#[cfg(test)]
 pub fn class_read(trial: &Trial, trace: &Trace) -> Result<ClassRead, SystemError> {
     let Classified { outcome, chain } = classified(trial, trace)?;
     Ok(ClassRead {
@@ -334,11 +339,12 @@ fn outcome_of(chained: &Chained) -> TrialOutcome {
     }
 }
 
-/// The classifier of the draw: [`class_read`]'s outcome.
+/// `class_read`'s outcome, for the tests.
 ///
 /// # Errors
 ///
-/// As [`class_read`].
+/// As `class_read`.
+#[cfg(test)]
 pub fn class_of(trial: &Trial, trace: &Trace) -> Result<TrialOutcome, SystemError> {
     class_read(trial, trace).map(|read| read.outcome)
 }
@@ -353,7 +359,7 @@ pub fn class_of(trial: &Trial, trace: &Trace) -> Result<TrialOutcome, SystemErro
 ///
 /// # Errors
 ///
-/// As [`class_read`]; `SystemError::Contract` when the state does not
+/// As [`classified`]; `SystemError::Contract` when the state does not
 /// validate; `SystemError::ChainNeverAdopted` when the carried chain was
 /// never adopted.
 pub fn model(placement: &Placement, trace: &mut Trace) -> Result<PlanetState, SystemError> {

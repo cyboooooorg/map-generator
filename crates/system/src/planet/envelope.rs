@@ -28,7 +28,7 @@ use timeline::Seed;
 /// (arXiv:1505.06859) saying that near Mars's mass the atmosphere changes
 /// fast (`draw-bounds.md` section 4a, "Mass below which no envelope is
 /// kept").
-const NO_ENVELOPE_BELOW: f64 = 0.1;
+pub(crate) const NO_ENVELOPE_BELOW: f64 = 0.1;
 
 /// Source: Lopez & Fortney 2014 (ApJ 792, 1, arXiv:1311.0329) p. 8: "there
 /// is a fundamental change in the relationship around ~10 M_earth", above

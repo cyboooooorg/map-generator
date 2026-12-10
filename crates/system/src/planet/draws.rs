@@ -2,7 +2,7 @@
 //! seed the caller passes (`planet/cmf`, `planet/water`,
 //! `planet/radiogenic`, `planet/envelope`, `planet/volatiles`,
 //! `planet/snowball`), so that changing one draw never moves another.
-//! `class_of` and `model` both pass the trial seed.
+//! `Chain` and `model` both pass the trial seed.
 //!
 //! Why a planet is a water world is recorded beside its water: a flag
 //! derived from the orbit and the ice line (formed beyond it) and, inside
@@ -22,7 +22,7 @@
 //! fraction, the water fraction (with the migration flag an input `false`
 //! inside the ice line) and the envelope fraction become
 //! `Provenance::Input` leaves. Their sub-seeds are still derived and
-//! drawn, so the other draws do not move; `class_of` and `model` read the
+//! drawn, so the other draws do not move; `Chain` and `model` read the
 //! same trial, so the same composition. An archetype's envelope floor
 //! only raises the low end of the envelope draw, which stays drawn.
 
@@ -204,7 +204,7 @@ pub(crate) struct Shift {
 }
 
 /// Draws the composition of `trial` from `seed` and records it. The
-/// caller chooses the seed: the trial's, for `class_of` and `model` alike.
+/// caller chooses the seed: the trial's, for `Chain` and `model` alike.
 pub(crate) fn draw(seed: Seed, trial: &Trial, trace: &mut Trace) -> Result<Drawn, InteriorError> {
     draw_shifted(seed, trial, trace, &Shift::default())
 }
