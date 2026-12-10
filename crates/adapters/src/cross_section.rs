@@ -22,6 +22,7 @@ use timeline::{
 use crate::store::paths::export_stem;
 use crate::store::write_atomic;
 use crate::text::layer_label;
+use crate::world_run::PresentError;
 
 mod texture;
 
@@ -71,7 +72,7 @@ pub enum CrossSectionError {
     /// The file or its directory could not be written.
     Io(io::Error),
     /// A timeline has no keyframe at its present.
-    NoPresentKeyframe(Designation),
+    NoPresentKeyframe(PresentError),
 }
 
 impl fmt::Display for CrossSectionError {
@@ -81,9 +82,7 @@ impl fmt::Display for CrossSectionError {
             Self::Radius => write!(f, "adapters.cross-section.radius"),
             Self::Invalid(error) => write!(f, "{error}"),
             Self::Io(error) => write!(f, "adapters.cross-section.io: {error}"),
-            Self::NoPresentKeyframe(body) => {
-                write!(f, "cli.world.no-present-keyframe: body={body}")
-            }
+            Self::NoPresentKeyframe(error) => write!(f, "{error}"),
         }
     }
 }
@@ -243,9 +242,12 @@ pub fn write_cross_sections(
 ) -> Result<Vec<PathBuf>, CrossSectionError> {
     let mut cuts = Vec::with_capacity(timelines.len());
     for timeline in timelines {
-        let (_, present) = timeline
-            .present_keyframe()
-            .ok_or(CrossSectionError::NoPresentKeyframe(timeline.body))?;
+        let (_, present) =
+            timeline
+                .present_keyframe()
+                .ok_or(CrossSectionError::NoPresentKeyframe(PresentError(
+                    timeline.body,
+                )))?;
         let interior = match present.state() {
             BodyState::Star(star) => star.interior.as_ref(),
             BodyState::Planet(planet) => Some(&planet.interior),

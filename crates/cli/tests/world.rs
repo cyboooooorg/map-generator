@@ -91,7 +91,7 @@ fn a_malformed_body_is_refused_at_once() {
     let output = run(dir.path(), &["--seed", SEED, "--body", "b c"]);
     assert_eq!(output.status.code(), Some(1));
     assert!(
-        stderr(&output).starts_with("map-generator: cli.world.invalid-body"),
+        stderr(&output).starts_with("map-generator: adapters.world.invalid-body"),
         "{}",
         stderr(&output)
     );
@@ -112,7 +112,7 @@ fn a_drawn_seed_is_announced_even_when_the_run_fails() {
         .expect(&stderr);
     assert_eq!(n.0, n.1);
     assert!(
-        error.starts_with("map-generator: cli.world.invalid-body"),
+        error.starts_with("map-generator: adapters.world.invalid-body"),
         "{stderr}"
     );
 }

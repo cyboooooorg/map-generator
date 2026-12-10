@@ -31,5 +31,5 @@ pub use store::{Eviction, FsStore, StoreError};
 pub use text::{biome as biome_name, field_labels, layer_label};
 pub use world_codec::{CodecError, decode, encode};
 pub use world_run::{
-    MAX_WIDTH, WorldRefusal, WorldRequest, WorldRun, WorldRunError, run as run_world,
+    MAX_WIDTH, PresentError, WorldRefusal, WorldRequest, WorldRun, WorldRunError, run as run_world,
 };

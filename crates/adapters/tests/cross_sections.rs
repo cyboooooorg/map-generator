@@ -110,7 +110,7 @@ fn a_timeline_without_its_present_keyframe_fails_before_writing() {
     let error = write_cross_sections(&out, id(), &all, CrossSectionStyle::default()).unwrap_err();
     assert_eq!(
         error.to_string(),
-        "cli.world.no-present-keyframe: body=MGS 10001 b"
+        "adapters.no-present-keyframe: body=MGS 10001 b"
     );
     assert!(!out.exists());
 }

@@ -39,8 +39,8 @@ pub enum ExplainError {
 impl fmt::Display for ExplainError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::NotFound { path } => write!(f, "cli.explain.not-found: path={path:?}"),
-            Self::NotTraced { path } => write!(f, "cli.explain.not-traced: path={path:?}"),
+            Self::NotFound { path } => write!(f, "adapters.explain.not-found: path={path:?}"),
+            Self::NotTraced { path } => write!(f, "adapters.explain.not-traced: path={path:?}"),
             Self::Ambiguous {
                 code,
                 trees,
@@ -48,7 +48,7 @@ impl fmt::Display for ExplainError {
                 indirect,
             } => write!(
                 f,
-                "cli.explain.ambiguous: code={code:?}, trees={trees}, indirect={indirect}, \
+                "adapters.explain.ambiguous: code={code:?}, trees={trees}, indirect={indirect}, \
                  pointers={pointers:?}"
             ),
         }

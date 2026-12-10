@@ -136,7 +136,7 @@ vegetation are 0 on the sea too, so `export` sets their sea pixels to
 (`adapters.export.io: ..` or the world error's own code; the format is in
 the [timeline README](../timeline/README.md#error-codes)). `export` panics on a
 zero or odd `width`: callers check it (`run_world` refuses it with
-`cli.world.width`).
+`adapters.world.width`).
 
 ## Cross-sections
 
@@ -190,8 +190,8 @@ profile is checked and drawn first, so a bad profile writes nothing.
 body, each at its present, and returns the paths in the order of the
 timelines: a star without an interior profile is skipped, and a
 timeline without a keyframe at its present fails with
-`CrossSectionError::NoPresentKeyframe` before anything is written. The
-CLI runs it with `system --cross-sections DIR`
+`CrossSectionError::NoPresentKeyframe` (a `PresentError`) before
+anything is written. The CLI runs it with `system --cross-sections DIR`
 (`--cross-section-style schematic` for the flat style).
 
 The English text catalogue (`material`, `state`, `transport`, `phase`,
@@ -209,15 +209,16 @@ contract and missing there shows its contract code.
 
 `run_world(&FsStore, &Inputs, &WorldRequest, producer)` is what
 `map-generator world` runs: refuse a bad body, width or `out` under the
-store's `cache/` (a `WorldRefusal`, with the `cli.world.*` codes users
-already match), resolve the system (stored or not), take its timelines
-from the cache or from `producer` (called on a miss only), store the
-inputs and caches when `request.store` is set, build the world with
+store's `cache/` (a `WorldRefusal`, with the `adapters.world.*` codes),
+resolve the system (stored or not), take its timelines from the cache or
+from `producer` (called on a miss only), store the inputs and caches when
+`request.store` is set, build the world with
 `world::build` or read it from the cache, export it, then evict. The
 export comes before the eviction, and an eviction that fails is reported
 in `WorldRun::eviction_error` without failing the run. `WorldRun` is the
 typed result; the CLI prints it. `WorldRunError` carries the
-producer's `SystemError` besides the store, build, codec and export ones.
+producer's `SystemError`, a `PresentError` (no keyframe at the present)
+and the store, build, codec and export errors.
 
 ## Cause trees
 
@@ -246,7 +247,8 @@ carries.
 ## Error codes
 
 `CodecError`, `StoreError`, `ExportError`, `CrossSectionError`,
-`ReportError`, `WorldRefusal` and `WorldRunError` display a code with
+`ReportError`, `ExplainError`, `PresentError`, `WorldRefusal` and
+`WorldRunError` display a code with
 named parameters
 ([format](../timeline/README.md#error-codes)); a variant that carries a
 world, contract or catalogue error shows that error's own code, one that
@@ -266,9 +268,16 @@ that text.
 | `adapters.cross-section.empty` | | A cross-section of a profile without layers |
 | `adapters.cross-section.radius` | | A cross-section whose innermost layer does not end above the centre |
 | `adapters.cross-section.io` | the OS's text | A cross-section file could not be written |
+| `adapters.no-present-keyframe` | `body` | The body's timeline has no state at its present (`world`, `system --cross-sections`) |
+| `adapters.world.invalid-body` | `body` | The body is not a body part (`b`, `c`…, `A`); refused before the draw |
+| `adapters.world.no-such-body` | `body` | The system has no such body; `body` is the full designation (`MGS 99401 f`) |
+| `adapters.world.not-a-planet` | `body` | The body is the star |
+| `adapters.world.width` | `width` | The width is odd, zero or above 16384 (the CLI's flag refuses it first) |
+| `adapters.world.out-in-cache` | `out` | The output directory lies under `<root>/cache` |
+| `adapters.explain.not-found` | `path` | No value at the pointer, or no node with the code |
+| `adapters.explain.not-traced` | `path` | The pointer leads to a value with no cause tree (a designation, say) |
+| `adapters.explain.ambiguous` | `code`, `trees` (how many cause trees hold it), `indirect`, `pointers` | Several values share the code |
 
-`WorldRefusal` keeps the `cli.world.*` codes listed in the
-[CLI README](../cli/README.md#the-world-command) (renamed in #1207).
 `WorldRunError` shows the code of the error it carries.
 
 ## Ports

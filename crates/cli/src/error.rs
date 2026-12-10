@@ -4,8 +4,8 @@
 use std::fmt;
 
 use adapters::{
-    CodecError, CrossSectionError, ExplainError, ExportError, ReportError, StoreError,
-    WorldRefusal, WorldRunError,
+    CodecError, CrossSectionError, ExplainError, ExportError, PresentError, ReportError,
+    StoreError, WorldRefusal, WorldRunError,
 };
 use system::SystemError;
 use timeline::ContractError;
@@ -44,9 +44,11 @@ pub enum CliError {
     World(WorldError),
     /// The world could not be quantised through the cache codec.
     Codec(CodecError),
-    /// The world request was refused; the `cli.world.*` codes keep their
-    /// names until they are renamed (#1207).
+    /// The world request was refused; its text is the adapters' own code.
     Refused(WorldRefusal),
+    /// A body has no keyframe at its present; its text is the adapters' own
+    /// code.
+    NoPresentKeyframe(PresentError),
     /// A cross-section could not be drawn or written; its text is the
     /// adapters' own code.
     CrossSection(CrossSectionError),
@@ -70,6 +72,7 @@ impl fmt::Display for CliError {
             Self::Codec(error) => write!(f, "{error}"),
             Self::CrossSection(error) => write!(f, "{error}"),
             Self::Refused(error) => write!(f, "{error}"),
+            Self::NoPresentKeyframe(error) => write!(f, "{error}"),
         }
     }
 }
@@ -175,6 +178,7 @@ impl From<WorldRunError> for CliError {
     fn from(error: WorldRunError) -> Self {
         match error {
             WorldRunError::Refused(error) => Self::Refused(error),
+            WorldRunError::NoPresentKeyframe(error) => Self::NoPresentKeyframe(error),
             WorldRunError::Producer(error) => Self::System(error),
             WorldRunError::Store(error) => Self::Store(error),
             WorldRunError::Build(error) => error.into(),
@@ -216,7 +220,7 @@ mod tests {
             CliError::Json(_) => CliError::Json(json()) => format!("cli.json: {}", json()),
             CliError::Explain(_)
                 => CliError::Explain(ExplainError::NotFound { path: "/x".into() })
-                => r#"cli.explain.not-found: path="/x""#,
+                => r#"adapters.explain.not-found: path="/x""#,
             CliError::Seed(_)
                 => CliError::Seed(getrandom::Error::UNSUPPORTED)
                 => format!("cli.seed.unavailable: {}", getrandom::Error::UNSUPPORTED),
@@ -247,7 +251,10 @@ mod tests {
                 => "adapters.cross-section.empty",
             CliError::Refused(_)
                 => CliError::Refused(WorldRefusal::Width(63))
-                => "cli.world.width: width=63",
+                => "adapters.world.width: width=63",
+            CliError::NoPresentKeyframe(_)
+                => CliError::NoPresentKeyframe(PresentError("MGS 12345 A".parse().unwrap()))
+                => "adapters.no-present-keyframe: body=MGS 12345 A",
         });
     }
 }

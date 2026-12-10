@@ -14,8 +14,8 @@ use timeline::ContractError;
 use system::SystemError;
 
 use crate::{
-    CodecError, CrossSectionError, ExplainError, ExportError, ReportError, StoreError,
-    WorldRefusal, WorldRunError,
+    CodecError, CrossSectionError, ExplainError, ExportError, PresentError, ReportError,
+    StoreError, WorldRefusal, WorldRunError,
 };
 
 fn disk_full() -> io::Error {
@@ -86,8 +86,8 @@ fn every_cross_section_error_displays_its_code() {
             => CrossSectionError::Io(disk_full())
             => "adapters.cross-section.io: disk full",
         CrossSectionError::NoPresentKeyframe(_)
-            => CrossSectionError::NoPresentKeyframe("MGS 12345 A".parse().unwrap())
-            => "cli.world.no-present-keyframe: body=MGS 12345 A",
+            => CrossSectionError::NoPresentKeyframe(PresentError("MGS 12345 A".parse().unwrap()))
+            => "adapters.no-present-keyframe: body=MGS 12345 A",
     });
 }
 
@@ -107,22 +107,19 @@ fn every_report_error_displays_its_code() {
 fn every_world_refusal_displays_its_code() {
     let star = || "MGS 12345 A".parse::<timeline::Designation>().unwrap();
     assert_error_codes!(WorldRefusal {
-        WorldRefusal::Width(_) => WorldRefusal::Width(63) => "cli.world.width: width=63",
+        WorldRefusal::Width(_) => WorldRefusal::Width(63) => "adapters.world.width: width=63",
         WorldRefusal::OutInCache(_)
             => WorldRefusal::OutInCache("cache/out".into())
-            => "cli.world.out-in-cache: out=cache/out",
+            => "adapters.world.out-in-cache: out=cache/out",
         WorldRefusal::InvalidBody(_)
             => WorldRefusal::InvalidBody(String::new())
-            => r#"cli.world.invalid-body: body="""#,
+            => r#"adapters.world.invalid-body: body="""#,
         WorldRefusal::NoSuchBody(_)
             => WorldRefusal::NoSuchBody("MGS 12345 c".parse().unwrap())
-            => "cli.world.no-such-body: body=MGS 12345 c",
+            => "adapters.world.no-such-body: body=MGS 12345 c",
         WorldRefusal::NotAPlanet(_)
             => WorldRefusal::NotAPlanet(star())
-            => "cli.world.not-a-planet: body=MGS 12345 A",
-        WorldRefusal::NoPresentKeyframe(_)
-            => WorldRefusal::NoPresentKeyframe(star())
-            => "cli.world.no-present-keyframe: body=MGS 12345 A",
+            => "adapters.world.not-a-planet: body=MGS 12345 A",
     });
 }
 
@@ -131,7 +128,10 @@ fn every_world_run_error_displays_its_code() {
     assert_error_codes!(WorldRunError {
         WorldRunError::Refused(_)
             => WorldRunError::Refused(WorldRefusal::Width(63))
-            => "cli.world.width: width=63",
+            => "adapters.world.width: width=63",
+        WorldRunError::NoPresentKeyframe(_)
+            => WorldRunError::NoPresentKeyframe(PresentError("MGS 12345 A".parse().unwrap()))
+            => "adapters.no-present-keyframe: body=MGS 12345 A",
         WorldRunError::Producer(_)
             => WorldRunError::Producer(SystemError::BodyRequestNotDrawn)
             => "system.body-request-not-drawn",
@@ -155,10 +155,10 @@ fn every_explain_variant_displays_its_code() {
     assert_error_codes!(ExplainError {
         ExplainError::NotFound { .. }
             => ExplainError::NotFound { path: "/x".into() }
-            => r#"cli.explain.not-found: path="/x""#,
+            => r#"adapters.explain.not-found: path="/x""#,
         ExplainError::NotTraced { .. }
             => ExplainError::NotTraced { path: "/planets/0/designation".into() }
-            => r#"cli.explain.not-traced: path="/planets/0/designation""#,
+            => r#"adapters.explain.not-traced: path="/planets/0/designation""#,
         ExplainError::Ambiguous { indirect: false, .. }
             => ExplainError::Ambiguous {
                 code: "planet.mass".into(),
@@ -167,7 +167,7 @@ fn every_explain_variant_displays_its_code() {
                 indirect: false,
             }
             => concat!(
-                r#"cli.explain.ambiguous: code="planet.mass", trees=2, indirect=false, "#,
+                r#"adapters.explain.ambiguous: code="planet.mass", trees=2, indirect=false, "#,
                 r#"pointers=["/planets/0/mass", "/planets/1/mass"]"#
             ),
         ExplainError::Ambiguous { indirect: true, .. }
@@ -178,7 +178,7 @@ fn every_explain_variant_displays_its_code() {
                 indirect: true,
             }
             => concat!(
-                r#"cli.explain.ambiguous: code="system.draw.break-up-fraction", trees=3, "#,
+                r#"adapters.explain.ambiguous: code="system.draw.break-up-fraction", trees=3, "#,
                 r#"indirect=true, pointers=["/a"]"#
             ),
     });
