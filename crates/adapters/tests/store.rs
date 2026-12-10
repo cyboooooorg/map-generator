@@ -9,9 +9,13 @@ use catalogue::{
     CacheKey, CatalogueError, Engines, StoredSystem, SystemId, SystemRepository, TimelineCache,
     WorldCache, WorldKey,
 };
+use science::units::Gyr;
 use system::{ArchetypeId, BodyRequest, INPUTS_SCHEMA, Inputs, Request};
 use tempfile::TempDir;
-use timeline::{Code, Designation, EngineVersion, Seed, SystemNumber};
+use timeline::fixtures::earth_like_fixture;
+use timeline::{
+    BodyState, Code, Designation, EngineVersion, Keyframe, Seed, SystemNumber, Timeline, Trace,
+};
 
 const ENGINE: EngineVersion = EngineVersion(1);
 
@@ -572,4 +576,43 @@ fn eviction_never_follows_a_symlink_out_of_the_cache() {
     store.evict(engines(ENGINE)).unwrap();
     assert!(inputs.exists());
     assert!(outside.join("keep.txt").exists());
+}
+
+/// A valid planet timeline of `engine`.
+fn planet_timeline(engine: EngineVersion) -> Timeline {
+    let mut trace = Trace::new();
+    let state = earth_like_fixture(&mut trace, 4.57);
+    let keyframe = Keyframe::new(Gyr(4.57), BodyState::Planet(state), &trace).unwrap();
+    Timeline::new(
+        "MGS 12345 b".parse().unwrap(),
+        Seed::new(7),
+        engine,
+        Gyr(4.57),
+        vec![keyframe],
+    )
+    .unwrap()
+}
+
+#[test]
+fn a_cached_timeline_must_hold_the_contract_and_its_engine() {
+    let dir = TempDir::new().unwrap();
+    let store = store(&dir);
+    let id = stored(7).id;
+    let valid = planet_timeline(ENGINE);
+    TimelineCache::put(&store, id, ENGINE, std::slice::from_ref(&valid)).unwrap();
+    assert_eq!(
+        TimelineCache::get(&store, id, ENGINE).unwrap(),
+        Some(vec![valid.clone()])
+    );
+
+    // Another engine's timeline under this engine's name.
+    TimelineCache::put(&store, id, ENGINE, &[planet_timeline(EngineVersion(2))]).unwrap();
+    assert_eq!(TimelineCache::get(&store, id, ENGINE).unwrap(), None);
+
+    // Valid JSON that breaks the contract: the present outside the keyframes.
+    let mut broken = valid;
+    broken.present = Gyr(9.0);
+    assert!(broken.validate().is_err());
+    TimelineCache::put(&store, id, ENGINE, &[broken]).unwrap();
+    assert_eq!(TimelineCache::get(&store, id, ENGINE).unwrap(), None);
 }

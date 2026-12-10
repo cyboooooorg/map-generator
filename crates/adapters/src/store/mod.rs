@@ -567,7 +567,14 @@ impl TimelineCache for FsStore {
         let timelines = read_optional(&file)
             .ok()
             .flatten()
-            .and_then(|bytes| serde_json::from_slice::<Vec<Timeline>>(&bytes).ok());
+            .and_then(|bytes| serde_json::from_slice::<Vec<Timeline>>(&bytes).ok())
+            // A list that breaks the contract, or holds another engine's
+            // timelines than its name says, is a miss, as for worlds (#1178).
+            .filter(|timelines| {
+                timelines
+                    .iter()
+                    .all(|timeline| timeline.engine == engine && timeline.validate().is_ok())
+            });
         if timelines.is_some() {
             // A lost tick only makes the entry look older.
             let _ = self.touch(paths::timelines_use_key(engine, system));
