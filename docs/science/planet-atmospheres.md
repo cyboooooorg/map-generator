@@ -3866,8 +3866,9 @@ test-only `MANABE_HUMIDITY` of `radiation`. `science::surface::condense`
 holds the condensation of nitrogen and methane at the surface temperature.
 `science::balance` holds the radiative balance of one column, its root
 finders, the moist plateau and the runaway albedo. The solver itself is
-`system::planet::climate`, with the warm bar and the snowball chance
-(`snowball`), run by the chain step `planet::settled`.
+`system::planet::climate`, with its settings (`TOLERANCE`, `ITERATIONS`,
+`SOLVER`; `THERMOSTAT_K` in `carbon`), the warm bar and the snowball
+chance (`snowball`), run by the chain step `planet::settled`.
 `science::surface::liquids`
 holds the surface liquid and the frosts. The cloud cover stays out of
 `Cover`: the caller builds `Underneath { ground, clouds, deck }` from
@@ -5097,7 +5098,7 @@ condensation's tolerance below
 synthetic excess with two balances, seeds between them included).
 
 The condensation loop's own search (`settle::under_light`) stops at
-`CONDENSE_TOLERANCE`, the balance's `TOLERANCE`, since #793: each of its
+`CONDENSE_TOLERANCE`, the climate solver's `TOLERANCE`, since #793: each of its
 points solves a climate good only to that tolerance, and legacy's
 hundredth of it made Titan's search land 6 or 7 times on the same
 0.01 K, each on an air a few bits apart that missed the column cache.
@@ -5107,7 +5108,7 @@ computes 196 columns instead of 464.
 #### Calibration of `CONDENSE_TOLERANCE` (#793)
 
 `CONDENSE_TOLERANCE` is the width under which the condensation loop's
-root search (`settle::under_light`) stops, set to the balance's
+root search (`settle::under_light`) stops, set to the climate solver's
 `TOLERANCE`, 0.01 K. Searched and not found: a source for the
 tolerance of a nested root search. Study 25 ("Solver constants") found
 none for `TOLERANCE` either: a numerical tolerance is the solver's

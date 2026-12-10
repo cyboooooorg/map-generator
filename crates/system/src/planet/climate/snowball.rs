@@ -46,7 +46,7 @@ use science::units::{Bar, Fraction};
 /// [25](https://github.com/cyboooooorg/map-generator/wiki/25-climate-solver-audit),
 /// `docs/science/planet-atmospheres.md`, "Calibration of
 /// `SNOWBALL_WARM_BAR` (refit)".
-pub const SNOWBALL_WARM_BAR: Bar = Bar(7.76);
+pub(crate) const SNOWBALL_WARM_BAR: Bar = Bar(7.76);
 
 /// The share of its history a bistable planet spends frozen, from the
 /// CO₂ it needs `extra` above what it froze with to thaw (`thaw − froze`;
@@ -65,7 +65,7 @@ pub const SNOWBALL_WARM_BAR: Bar = Bar(7.76);
 /// more is needed, and on a planet that outgasses little. It is 1 when
 /// no CO₂ thaws the body (`extra` is `None`) or nothing outgasses
 /// (`volcanism` 0), never the `0 / 0` of a body with neither.
-pub fn snowball_chance(extra: Option<Bar>, volcanism: Fraction) -> Fraction {
+pub(crate) fn snowball_chance(extra: Option<Bar>, volcanism: Fraction) -> Fraction {
     let rate = volcanism.get() / EARTH_VOLCANIC_INTENSITY;
     let Some(extra) = extra.filter(|_| rate > 0.0) else {
         return Fraction::new(1.0).expect("one is a fraction");

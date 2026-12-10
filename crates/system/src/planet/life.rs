@@ -23,7 +23,7 @@ use timeline::{Biosphere, Code, Gas, LiquidKind, NodeId, Provenance, Trace, Trac
 /// world with life gives no probability (Spiegel & Turner 2012, *PNAS*
 /// 109, 395, doi:10.1073/pnas.1111694108). Nothing is calibrated on it.
 /// Page: `docs/science/planet-atmospheres.md`, "Life".
-pub const LIFE_CHANCE: f64 = 1.0 / 3.0;
+pub(crate) const LIFE_CHANCE: f64 = 1.0 / 3.0;
 
 /// Whether life arose on a planet that can have it, from its life `draw`
 /// in `(0, 1)`: the draw is under [`LIFE_CHANCE`].

@@ -5,6 +5,10 @@
 //! its own label from it (`relief.continents`, `relief.mountains`,
 //! `relief.volcanoes`), so no pass shares a stream with another.
 //!
+//! The highland and dry-plain tuning (`HIGHLANDS`, `DRY_PLAINS`) is ported
+//! from `legacy-final:crates/mapgen/src/generation.rs` (its `HIGHLANDS`
+//! and `DRY_PLAINS_KM`), numbers 13 and 14 of the relief study's list.
+//!
 //! Nothing here reads the kind of the central object: the passes take the
 //! radius, the gravity, the analogue body, the regime (plates or not), the
 //! heat flux and the ocean share of a [`Forcing`].
@@ -32,7 +36,7 @@ use timeline::{PlanetState, Seed, TectonicRegime};
 
 /// The noise that places the highland provinces of a world without plates.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Highlands {
+pub(crate) struct Highlands {
     /// Frequency of the first octave on the unit sphere.
     pub frequency: f64,
     /// Number of octaves.
@@ -52,7 +56,7 @@ pub struct Highlands {
 /// & Head 2011, doi:10.1016/j.pss.2011.07.008). Searched and not found: a
 /// law of the provinces of a world without plates (relief study, calibration
 /// 13, `docs/superpowers/studies/2026-11-22-relief/README.md`).
-pub const HIGHLANDS: Highlands = Highlands {
+pub(crate) const HIGHLANDS: Highlands = Highlands {
     frequency: 1.6,
     octaves: 3,
     edge: (0.23, 0.33),
@@ -61,7 +65,7 @@ pub const HIGHLANDS: Highlands = Highlands {
 /// Share of the mountains' weight at a value `noise` of the highlands'
 /// noise: a smooth step from 0 at `edge.0` to 1 at `edge.1`
 /// (see [`HIGHLANDS`]).
-pub fn highland_weight(noise: f64) -> f64 {
+pub(crate) fn highland_weight(noise: f64) -> f64 {
     let (low, high) = HIGHLANDS.edge;
     let t = ((noise - low) / (high - low)).clamp(0.0, 1.0);
     t * t * (3.0 - 2.0 * t)
@@ -78,19 +82,19 @@ pub fn highland_weight(noise: f64) -> f64 {
 /// doi:10.1029/92JE01085). Fitted in the legacy on its `venus-like`
 /// archetype (seed 12345, 2048 x 1024): 3 km puts 79 % of its area within
 /// 1 km of its median, 2 km 85 % (relief study, calibration 14).
-pub const DRY_PLAINS: Metre = Metre(3000.0);
+pub(crate) const DRY_PLAINS: Metre = Metre(3000.0);
 
 /// Calibration: spacing of isolated volcanoes, one at most per cell of
 /// 900 km, the legacy's lattice. Searched and not found: a global law of
 /// the spacing of isolated volcanoes (ten Brink 1991 and Hahn & Byrne 2023
 /// give local densities; relief study, calibration 5,
 /// `docs/superpowers/studies/2026-11-22-relief/volcanoes.md#cones`).
-pub const CONE_SPACING: Metre = Metre(900e3);
+pub(crate) const CONE_SPACING: Metre = Metre(900e3);
 
 /// Calibration: share of the [`CONE_SPACING`] cells that hold a volcano at
 /// Earth's intensity, 0.5, the legacy's (relief study, calibration 5, as
 /// [`CONE_SPACING`]).
-pub const CONE_PRESENCE: f64 = 0.5;
+pub(crate) const CONE_PRESENCE: f64 = 0.5;
 
 /// Calibration: volcanoes per metre of arc, one per 250 km, the legacy's
 /// (one per 200 km cell in 80 % of the cells); the cones stand at random
@@ -99,11 +103,11 @@ pub const CONE_PRESENCE: f64 = 0.5;
 /// law's mean (full text refused); the arcs of Alaska carry one every
 /// 50-70 km, a regional figure (relief study, calibration 6,
 /// `docs/superpowers/studies/2026-11-22-relief/volcanoes.md#arc-volcanoes`).
-pub const ARC_CONE_DENSITY: f64 = 1.0 / 250e3;
+pub(crate) const ARC_CONE_DENSITY: f64 = 1.0 / 250e3;
 
 /// A volcano's cone: its height and the radius of its base.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Cone {
+pub(crate) struct Cone {
     /// Height above the ground around it.
     pub height: Metre,
     /// Radius of its base.
@@ -116,7 +120,7 @@ pub struct Cone {
 /// [`CONE_ASPECT`], as no global distribution of volcano sizes was found;
 /// a cone `V = π r² h / 3` with `h = 2 a r`, capped at
 /// [`CONE_HEIGHT_MAX`] at the same aspect.
-pub fn cone_size(volume: Fraction, aspect: Fraction) -> Cone {
+pub(crate) fn cone_size(volume: Fraction, aspect: Fraction) -> Cone {
     let (low, high) = CONE_VOLUME;
     let v = low * (high / low).powf(volume.get());
     let a = CONE_ASPECT.0 + (CONE_ASPECT.1 - CONE_ASPECT.0) * aspect.get();

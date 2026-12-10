@@ -119,7 +119,7 @@ M☉ and [Fe/H] −1 to +0.5, from the tables of `data/`, and `CLASS_BOUNDS`
 `science::orbit`: Kepler, flux, ice line, Roche period, Hill spacing floors.
 `science::outgassing` also makes the air's argon (`radiogenic_argon`,
 `argon_degassed_share`). `science::{escape, dynamo, outgassing, volatiles,
-habitable, tectonics, photochemistry, snowball}`: [planet
+habitable, tectonics, photochemistry}`: [planet
 atmospheres](../../docs/science/planet-atmospheres.md). `science::life_gases`:
 `modern_methane` (the methane a `Modern` biosphere keeps, from Earth's flux, the
 lifetime under the stars and the gravity), `methane_lifetime`,

@@ -42,33 +42,33 @@ use timeline::Seed;
 /// not yet fitted; searched and not found: a
 /// source for the spread device itself (relief study, calibration 11,
 /// `docs/superpowers/studies/2026-11-22-relief/plates.md#plate-count-and-sizes`).
-pub const PLATE_WEIGHT: Radian = Radian(0.35);
+pub(crate) const PLATE_WEIGHT: Radian = Radian(0.35);
 
 /// Definition: frequency of the subplate lattice on the unit sphere, 5
 /// cells per unit, about 300 subplates whose jagged outlines the plates
 /// follow: a discretisation of the plate outlines, the legacy's
 /// (`legacy-final:crates/mapgen/src/plates.rs:40`; relief study,
 /// plates.md, plate count and sizes).
-pub const SUBPLATE_FREQUENCY: f64 = 5.0;
+pub(crate) const SUBPLATE_FREQUENCY: f64 = 5.0;
 
 /// Definition: displacement of the subplate lookup on the unit sphere,
 /// 0.08, so subplate borders wander: part of the discretisation of the
 /// plate outlines, the legacy's (`legacy-final:crates/mapgen/src/plates.rs:44`;
 /// relief study, plates.md).
-pub const SUBPLATE_WARP: f64 = 0.08;
+pub(crate) const SUBPLATE_WARP: f64 = 0.08;
 
 /// Definition: frequency of the first octave of the subplate warp on the
 /// unit sphere, 3; the second is twice as fine and half as strong. Part
 /// of the discretisation of the plate outlines, the legacy's
 /// (`legacy-final:crates/mapgen/src/plates.rs:45`; relief study, plates.md).
-pub const SUBPLATE_WARP_FREQUENCY: f64 = 3.0;
+pub(crate) const SUBPLATE_WARP_FREQUENCY: f64 = 3.0;
 
 /// Definition: half-width, in grid cells, of the window the direction
 /// across a boundary is taken over: one neighbour gives only one of 8
 /// directions, which jump from cell to cell along a stepped boundary. A
 /// numerical device, the legacy's (`legacy-final:crates/mapgen/src/plates.rs:58`;
 /// relief study, plates.md).
-pub const BOUNDARY_WINDOW: u32 = 3;
+pub(crate) const BOUNDARY_WINDOW: u32 = 3;
 
 /// The plates of a body on its grid.
 #[derive(Clone, Debug, PartialEq)]

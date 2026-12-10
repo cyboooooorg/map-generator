@@ -208,7 +208,9 @@ pub(crate) const TOLERANCE: Kelvin = Kelvin(0.01);
 
 /// Definition: the most steps of one root search, 60 (legacy
 /// `ITERATIONS`), a cap the solves stop under by [`TOLERANCE`] (study 25,
-/// "Solver constants"; `iterations_is_converged`).
+/// "Solver constants"). `science`'s `iterations_is_converged` checks it
+/// on a copy of these settings, which `the_solver_is_the_one_science_checks`
+/// holds equal.
 pub(crate) const ITERATIONS: usize = 60;
 
 /// The settings of the balance solves: [`TOLERANCE`] and [`ITERATIONS`].
