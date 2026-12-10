@@ -5,6 +5,7 @@
 use std::path::PathBuf;
 
 use clap::Args;
+use science::constants::METRES_PER_KILOMETRE;
 use serde::Serialize;
 
 use adapters::{BiomeStyle, MAX_WIDTH, WorldRequest};
@@ -16,9 +17,6 @@ use world::relief::HEIGHT;
 
 use crate::args::{GlobalArgs, RootSeed, SystemArgs, parse_biome_style};
 use crate::error::CliError;
-
-/// Definition: metres in a kilometre, for `--cell-km`.
-const METRES_PER_KM: f64 = 1000.0;
 
 /// `map-generator world`: the draw's flags, the body, and the export.
 #[derive(Args, Debug)]
@@ -35,7 +33,7 @@ pub struct WorldCommand {
         long,
         value_name = "KM",
         allow_negative_numbers = true,
-        default_value_t = world::DEFAULT_CELL.0 / METRES_PER_KM,
+        default_value_t = world::DEFAULT_CELL.0 / METRES_PER_KILOMETRE,
         value_parser = parse_cell_km
     )]
     pub cell_km: f64,
@@ -174,7 +172,7 @@ pub fn command(
 ) -> Result<String, CliError> {
     let request = WorldRequest {
         body: command.body.clone(),
-        cell: Metre(command.cell_km * METRES_PER_KM),
+        cell: Metre(command.cell_km * METRES_PER_KILOMETRE),
         field: command.field.clone(),
         width: command.width,
         biome_style: command.biome_style,

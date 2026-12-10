@@ -179,6 +179,9 @@ pub const SECOND_RADIATION_CONSTANT_CM_K: f64 = 1.438_776_877;
 /// Definition: pascals in a bar (exact, SI-accepted unit).
 pub const PASCALS_PER_BAR: f64 = 1e5;
 
+/// Definition: metres in a kilometre (exact, SI prefix).
+pub const METRES_PER_KILOMETRE: f64 = 1000.0;
+
 /// Definition: joules in a kiloelectronvolt, a thousand times the
 /// elementary charge 1.602 176 634e-19 C, exact since the SI
 /// redefinition of 2019 (CODATA 2018, Tiesinga et al. 2021, Rev. Mod.

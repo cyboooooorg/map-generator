@@ -21,7 +21,7 @@ use super::codes as planet_codes;
 use super::draws::Drawn;
 use super::interior_tests::{AU_492, CORE_492, MASS_492, WATER_492};
 use super::settled::{Settled, settled_with};
-use super::settled_tests::{SMALL_MASS, nodes_of};
+use super::settled_tests::{EARTH_AR_SHARE, EARTH_N2_SHARE, EARTH_O2_SHARE, SMALL_MASS, nodes_of};
 use super::tests::{
     EARTH, derived_from, reference_trial, trial, water_world_trial, with_fluence, with_star,
 };
@@ -447,10 +447,9 @@ fn a_thick_steam_runaway_settles_past_the_end_of_the_plateau() {
 /// `earth_has_oxygenic_life`).
 const LIVING_DRAW: f64 = 0.0;
 
-/// Source: Earth's dry air by volume, 78.08 % N₂, 20.95 % O₂ and 9340
-/// ppm of argon (NASA Earth fact sheet), the values of the constant of
-/// the same name in `science::radiation::gases`'s tests.
-const EARTH_BY_VOLUME: [f64; 3] = [0.7808, 0.2095, 9340e-6];
+/// Definition: Earth's dry air by volume, N₂, O₂ and argon, the
+/// settled tests' measured shares (NASA Earth fact sheet).
+const EARTH_BY_VOLUME: [f64; 3] = [EARTH_N2_SHARE, EARTH_O2_SHARE, EARTH_AR_SHARE];
 
 /// Definition: the relative tolerance on the N₂ and O₂ of
 /// [`EARTH_BY_VOLUME`], 1e-3: about twice the fact sheet's own gap to

@@ -14,7 +14,7 @@ use science::constants::MOON_SURFACE_GRAVITY;
 use science::craters::{
     AIRLESS, SATURATION, age_at, air_survival, crater_density, depth_km, size_share, with_basins,
 };
-use science::units::{EarthRadius, Gyr, Metre, MoonCrater, MoonFlux};
+use science::units::{EarthRadius, Gyr, Kilometre, Metre, MoonCrater, MoonFlux};
 use system::{ArchetypeId, INPUTS_SCHEMA, Inputs, Request, SystemRequest};
 use timeline::fixtures::leaf;
 use timeline::{BodyState, Code, PlanetState, Seed, TectonicRegime, Trace};
@@ -160,12 +160,12 @@ fn expected(impacts: &Impacts, low: f64) -> f64 {
             let formed = crater_density(age)
                 * impacts.flux
                 * share
-                * (size_share(low / scale) - size_share(2.0 * low / scale));
+                * (size_share(Kilometre(low / scale)) - size_share(Kilometre(2.0 * low / scale)));
             formed.min(share * 0.75 * SATURATION / (low * low))
         })
         .sum::<f64>()
         * area
-        * air_survival(low, impacts.air_km)
+        * air_survival(Kilometre(low), impacts.air_km)
 }
 
 #[test]
@@ -184,7 +184,7 @@ fn crater_counts_follow_the_laws() {
             w.impacts.units,
             w.impacts.flux,
             w.impacts.crater_scale,
-            w.impacts.transition_km,
+            w.impacts.transition_km.0,
             w.min_km(),
         );
         for octave in first..=last {
@@ -244,14 +244,11 @@ fn young_craters_are_as_deep_as_pikes() {
             let depth = (rim / rims - floor) / 1000.0;
             let t = w.impacts.transition_km;
             let i = &w.impacts;
-            let pike = with_basins(
-                crater.diameter_km,
-                t,
-                i.gravity,
-                i.crust,
-                i.impact_shaped,
-                |t| depth_km(crater.diameter_km, t, w.impacts.complex_depth),
-            );
+            let d = Kilometre(crater.diameter_km);
+            let pike = with_basins(d, t, i.gravity, i.crust, i.impact_shaped, |t| {
+                depth_km(d, t, w.impacts.complex_depth)
+            })
+            .0;
             eprintln!(
                 "{}: {:.0} km crater, {depth:.2} km deep, Pike {pike:.2} km",
                 w.archetype, crater.diameter_km
@@ -307,7 +304,7 @@ const HEAD_COUNT: f64 = 5185.0;
 /// more. Its maria are not drawn (#959).
 fn moon_age() -> Gyr {
     let area = 4.0 * std::f64::consts::PI * (MOON_RADIUS.0 / 1000.0).powi(2);
-    let n1 = HEAD_COUNT / (size_share(20.0) * area);
+    let n1 = HEAD_COUNT / (size_share(Kilometre(20.0)) * area);
     let oldest = Gyr(4.57);
     age_at(n1 / crater_density(oldest), oldest)
 }

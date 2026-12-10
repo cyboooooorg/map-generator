@@ -16,7 +16,7 @@
 
 use crate::constants::{MOON_SURFACE_GRAVITY, STANDARD_GRAVITY};
 use crate::numeric::smoothstep;
-use crate::units::{Bar, Gyr, MetrePerSecondSquared};
+use crate::units::{Bar, Gyr, Kilometre, Metre, MetrePerSecondSquared};
 
 /// Source: Neukum, Ivanov & Hartmann 2001, "Cratering records in the
 /// inner Solar System in relation to the lunar reference system", *Space
@@ -49,7 +49,7 @@ pub const SATURATION: f64 = 0.15;
 /// USGS Prof. Paper 1046-C, the mean of three transition centres;
 /// Melosh & Ivanov 1999, *Annu. Rev. Earth Planet. Sci.* 27, 385,
 /// doi:10.1146/annurev.earth.27.1.385).
-pub const MOON_TRANSITION_KM: f64 = 15.0;
+pub const MOON_TRANSITION_KM: Kilometre = Kilometre(15.0);
 
 /// Source: Pike 1980 (USGS Prof. Paper 1046-C, eqs. 1 and 3): fresh
 /// simple lunar craters are `0.196 D^1.010`, about 0.2 D, deep from rim
@@ -158,7 +158,7 @@ pub const AIRLESS: Bar = Bar(1e-4);
 /// Artemieva 2006, *Meteorit. Planet. Sci.* 41, 607,
 /// doi:10.1111/j.1945-5100.2006.tb00485.x). It underestimates Titan's
 /// deficit about 3.5 times (Wood et al. 2010).
-pub const AIR_FILTER_KM: f64 = 0.1;
+pub const AIR_FILTER_KM: Kilometre = Kilometre(0.1);
 
 /// Calibration: the exponent of the air column in [`air_screen`],
 /// fitted on Venus with [`AIR_FILTER_KM`]; the physics (the air swept
@@ -228,7 +228,8 @@ pub fn age_at(fraction: f64, surface: Gyr) -> Gyr {
 
 /// `N(>D) / N(>1 km)` for a diameter `d` km: [`SIZE_SLOPES`]'s piecewise
 /// power law, continuous at its breaks.
-pub fn size_share(d: f64) -> f64 {
+pub fn size_share(d: Kilometre) -> f64 {
+    let d = d.0;
     let (small, large) = SIZE_BREAKS_KM;
     let (s0, s1, s2) = SIZE_SLOPES;
     if d < small {
@@ -242,20 +243,23 @@ pub fn size_share(d: f64) -> f64 {
 
 /// The most craters of `[d, 2d)` km a surface keeps, per km²: the octave
 /// of [`SATURATION`]'s `c D⁻²`, `c (d⁻² − (2d)⁻²) = 0.75 c / d²`.
-pub fn saturated_octave(d: f64) -> f64 {
+pub fn saturated_octave(d: Kilometre) -> f64 {
+    let d = d.0;
     0.75 * SATURATION / (d * d)
 }
 
 /// The simple-to-complex transition diameter, km, of a crust `crust`
 /// under gravity `gravity`: `9.0 Y / (ρ g)` ([`STRENGTH_TRANSITION`]).
-pub fn transition_km(crust: Crust, gravity: MetrePerSecondSquared) -> f64 {
+pub fn transition_km(crust: Crust, gravity: MetrePerSecondSquared) -> Kilometre {
     let (strength, density) = match crust {
         // A crust rich in volatiles is no weaker: with Mercury at Talpe's
         // 8 km, Mars at 8.0 km asks the same strength (Wiki study 68, #1147).
         Crust::DryRock | Crust::WetRock => (ROCK_STRENGTH, ROCK_DENSITY),
         Crust::Ice => (ICE_STRENGTH, ICE_DENSITY),
     };
-    STRENGTH_TRANSITION * strength / (density * gravity.0) / 1000.0
+    Kilometre::from(Metre(
+        STRENGTH_TRANSITION * strength / (density * gravity.0),
+    ))
 }
 
 /// Depth from rim crest to floor of a fresh crater `d` km wide, km, over
@@ -265,12 +269,15 @@ pub fn transition_km(crust: Crust, gravity: MetrePerSecondSquared) -> f64 {
 /// transition), times `complex_share` (less on ice). The two fits do not
 /// meet at the transition (3.0 and 2.4 km at 15 km on the Moon): the
 /// depth passes from one to the other between 1 and 1.5 transitions.
-pub fn depth_km(d: f64, transition: f64, complex_share: f64) -> f64 {
+pub fn depth_km(d: Kilometre, transition: Kilometre, complex_share: f64) -> Kilometre {
     let (k, e) = PIKE_COMPLEX_DEPTH;
-    let per_transition = k * MOON_TRANSITION_KM.powf(e) / MOON_TRANSITION_KM;
+    let moon = MOON_TRANSITION_KM.0;
+    let per_transition = k * moon.powf(e) / moon;
+    let complexity = complexity(d, transition);
+    let (d, transition) = (d.0, transition.0);
     let simple = SIMPLE_DEPTH * d;
     let complex = complex_share * per_transition * transition * (d / transition).powf(e);
-    simple + complexity(d, transition) * (complex - simple)
+    Kilometre(simple + complexity * (complex - simple))
 }
 
 /// Calibration: the span, in transition diameters, over which a fresh
@@ -286,35 +293,36 @@ pub const COMPLEX_RAMP: (f64, f64) = (1.0, 1.5);
 /// How far a crater `d` km wide, over a transition of `transition` km, has
 /// turned complex: 0 up to the transition, 1 from the end of
 /// [`COMPLEX_RAMP`], a smooth step between.
-pub fn complexity(d: f64, transition: f64) -> f64 {
-    smoothstep(COMPLEX_RAMP.0, COMPLEX_RAMP.1, d / transition)
+pub fn complexity(d: Kilometre, transition: Kilometre) -> f64 {
+    smoothstep(COMPLEX_RAMP.0, COMPLEX_RAMP.1, d.0 / transition.0)
 }
 
 /// Where Pike's two rim fits meet, in lunar transitions: `(0.236 /
 /// 0.036)^(1 / (1 − 0.399)) / 15`, 1.52.
 pub fn rim_onset() -> f64 {
     let (k, e) = PIKE_COMPLEX_RIM;
-    (k / SIMPLE_RIM).powf(1.0 / (1.0 - e)) / MOON_TRANSITION_KM
+    (k / SIMPLE_RIM).powf(1.0 / (1.0 - e)) / MOON_TRANSITION_KM.0
 }
 
 /// Rim height of a fresh crater `d` km wide, km, over a transition of
 /// `transition` km: `0.036 D` up to [`rim_onset`] transitions, Pike's
 /// complex `D^0.399` beyond, joined there: Pike's own fits on the Moon.
-pub fn rim_km(d: f64, transition: f64) -> f64 {
+pub fn rim_km(d: Kilometre, transition: Kilometre) -> Kilometre {
+    let (d, transition) = (d.0, transition.0);
     let onset = rim_onset() * transition;
-    if d < onset {
+    Kilometre(if d < onset {
         SIMPLE_RIM * d
     } else {
         SIMPLE_RIM * onset * (d / onset).powf(PIKE_COMPLEX_RIM.1)
-    }
+    })
 }
 
 /// How far a crater `d` km wide is into the peak-ring basins, over a
 /// transition of `transition` km: 0 below the protobasins, 1 from the
 /// peak-ring basins, a smoothstep between ([`RING_ONSET_KM`]).
-pub fn ring_share(d: f64, transition: f64) -> f64 {
-    let scale = transition / MOON_TRANSITION_KM;
-    smoothstep(RING_ONSET_KM.0 * scale, RING_ONSET_KM.1 * scale, d)
+pub fn ring_share(d: Kilometre, transition: Kilometre) -> f64 {
+    let scale = transition.0 / MOON_TRANSITION_KM.0;
+    smoothstep(RING_ONSET_KM.0 * scale, RING_ONSET_KM.1 * scale, d.0)
 }
 
 /// The share of their relief rock basins `d` km wide keep on an
@@ -327,7 +335,8 @@ pub fn ring_share(d: f64, transition: f64) -> f64 {
 /// interpolation in `ln g`, and reading the whole ratio as gravity's, are
 /// a modelling choice no source checks: Baker et al. name thermal
 /// evolution and the target too.
-pub fn basin_relief(d: f64, gravity: MetrePerSecondSquared) -> f64 {
+pub fn basin_relief(d: Kilometre, gravity: MetrePerSecondSquared) -> f64 {
+    let d = d.0;
     let (mercury, moon) = (BAKER_MERCURY_BASIN_DEPTH, BAKER_MOON_BASIN_DEPTH);
     let ratio = (mercury.0 * d.powf(mercury.1) / (moon.0 * d.powf(moon.1))).min(1.0);
     let g = gravity.0.clamp(MOON_SURFACE_GRAVITY.0, MERCURY_GRAVITY.0);
@@ -342,8 +351,8 @@ pub fn basin_relief(d: f64, gravity: MetrePerSecondSquared) -> f64 {
 /// transitions, as [`depth_km`] is. Pike's law, extrapolated past 300 km,
 /// digs a 2 000 km basin 10 km deep where Williams & Zuber's gives 6.5 km
 /// (#984).
-pub fn basin_share(d: f64, transition: f64) -> f64 {
-    let lunar = d * MOON_TRANSITION_KM / transition;
+pub fn basin_share(d: Kilometre, transition: Kilometre) -> f64 {
+    let lunar = d.0 * MOON_TRANSITION_KM.0 / transition.0;
     let (k, e) = WILLIAMS_ZUBER_BASIN_DEPTH;
     let basin = 10f64.powf(k * lunar.log10().powf(e));
     let (pk, pe) = PIKE_COMPLEX_DEPTH;
@@ -366,26 +375,26 @@ pub fn basin_share(d: f64, transition: f64) -> f64 {
 /// checks. An icy crust, or a body with air, plates or a heat pipe,
 /// scales its basins with its own transition.
 pub fn with_basins(
-    d: f64,
-    transition: f64,
+    d: Kilometre,
+    transition: Kilometre,
     gravity: MetrePerSecondSquared,
     crust: Crust,
     impact_shaped: bool,
-    pike: impl Fn(f64) -> f64,
-) -> f64 {
+    pike: impl Fn(Kilometre) -> Kilometre,
+) -> Kilometre {
     let complex = pike(transition);
     let ring = ring_share(d, transition);
     if ring == 0.0 {
         return complex;
     }
     let (t, share) = if impact_shaped && crust != Crust::Ice {
-        let moon = MOON_TRANSITION_KM * (MOON_SURFACE_GRAVITY.0 / gravity.0).max(1.0);
-        (moon, basin_relief(d, gravity))
+        let moon = MOON_TRANSITION_KM.0 * (MOON_SURFACE_GRAVITY.0 / gravity.0).max(1.0);
+        (Kilometre(moon), basin_relief(d, gravity))
     } else {
         (transition, 1.0)
     };
-    let basin = pike(t) * basin_share(d, t) * share;
-    complex + ring * (basin - complex)
+    let basin = pike(t).0 * basin_share(d, t) * share;
+    Kilometre(complex.0 + ring * (basin - complex.0))
 }
 
 /// The smallest crater an atmosphere of surface pressure `pressure`
@@ -393,7 +402,7 @@ pub fn with_basins(
 /// column `P / g` against Earth's (1 bar under standard gravity) to the
 /// power [`AIR_FILTER_EXPONENT`]. The column, not the pressure, stops an
 /// impactor: the air it sweeps outweighs it.
-pub fn air_screen(pressure: Bar, gravity: MetrePerSecondSquared) -> f64 {
+pub fn air_screen(pressure: Bar, gravity: MetrePerSecondSquared) -> Kilometre {
     let column = pressure.0.max(0.0) / (gravity.0 / STANDARD_GRAVITY.0).max(1e-3);
     AIR_FILTER_KM * column.powf(AIR_FILTER_EXPONENT)
 }
@@ -401,11 +410,11 @@ pub fn air_screen(pressure: Bar, gravity: MetrePerSecondSquared) -> f64 {
 /// The share of craters `d` km wide that survive the air of screen
 /// `screen` km ([`air_screen`]): none below it, all from [`AIR_FADE`]
 /// times it.
-pub fn air_survival(d: f64, screen: f64) -> f64 {
-    if screen <= 0.0 {
+pub fn air_survival(d: Kilometre, screen: Kilometre) -> f64 {
+    if screen.0 <= 0.0 {
         return 1.0;
     }
-    smoothstep(screen, AIR_FADE * screen, d)
+    smoothstep(screen.0, AIR_FADE * screen.0, d.0)
 }
 
 #[cfg(test)]
