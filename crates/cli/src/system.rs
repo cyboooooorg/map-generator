@@ -9,7 +9,6 @@ use timeline::Seed;
 
 use crate::args::{SystemArgs, parse_cross_section_style};
 use crate::error::CliError;
-use crate::explain;
 
 /// `map-generator system`: the draw's flags and the explain option.
 #[derive(Args, Debug)]
@@ -49,7 +48,7 @@ pub fn run(command: &SystemCommand, seed: Seed) -> Result<String, CliError> {
         )?;
     }
     match &command.explain {
-        Some(path) => Ok(explain::explain(&serde_json::to_value(&report)?, path)?),
+        Some(path) => Ok(adapters::explain(&serde_json::to_value(&report)?, path)?),
         None => Ok(serde_json::to_string_pretty(&report)?),
     }
 }

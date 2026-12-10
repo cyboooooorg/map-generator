@@ -17,10 +17,9 @@
 
 use std::sync::OnceLock;
 
-use adapters::{REPORT_SCHEMA, SystemReport, report};
+use adapters::{ExplainError, REPORT_SCHEMA, SystemReport, explain, report};
 use clap::Parser;
 use map_generator::args::{Cli, Command};
-use map_generator::explain::{ExplainError, explain};
 use map_generator::{dispatch, error::CliError};
 use regression::reference_requests;
 use science::units::Gyr;

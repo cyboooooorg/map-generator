@@ -224,8 +224,15 @@ producer's `SystemError` besides the store, build, codec and export ones.
 `render_tree(&CauseGraph, root)` is the text `system --explain` prints
 for a node: one line per node (code, value, provenance), its sources
 indented below, a repeated node as `code (see above)`, numbers in
-scientific notation outside 1e-3 to 1e6. It walks the typed graph; the
-CLI only finds the node.
+scientific notation outside 1e-3 to 1e6. It walks the typed graph.
+
+`explain(&Value, path)` finds the node first, in the report serialised
+to JSON: `path` is a JSON pointer to a traced value (an object with
+exactly `value` and `node`; its graph is the `causes` of its nearest
+ancestor that has one) or a cause code. A code held by several cause
+trees fails with `ExplainError::Ambiguous`, listing the pointers that
+hold it or, when none holds it itself, those that depend on it. The CLI
+only passes the `--explain` flag and prints the text.
 
 ## System report
 

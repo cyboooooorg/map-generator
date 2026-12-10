@@ -1,17 +1,20 @@
-//! `--explain`: the cause tree of one drawn value, as text.
+//! `--explain`: the cause tree of one drawn value, as text (the pointer
+//! lookup; `render_tree` prints each graph).
 //!
 //! It works on the report serialised to JSON: a traced value is an object
 //! with exactly `value` and `node`, and its graph is the `causes` of its
 //! nearest ancestor that has a `causes` key (a keyframe's own graph, or
 //! the report's for the drawn masses of `planets` and for
 //! `failed_tries`). Each graph is read as a typed `CauseGraph` and
-//! printed by `adapters::render_tree`.
+//! printed by `render_tree`.
 
 use std::collections::BTreeSet;
 use std::fmt;
 
 use serde_json::Value;
 use timeline::{CauseGraph, Origin};
+
+use crate::render_tree;
 
 /// Why a value could not be explained. `Display` starts with the code.
 #[derive(Debug, PartialEq, Eq)]
@@ -114,7 +117,7 @@ fn explain_pointer(report: &Value, path: &str) -> Result<String, ExplainError> {
             .map_err(|_| not_found(path))?
             .flatten();
         if let Some(graph) = graph {
-            return adapters::render_tree(&graph, node).ok_or_else(|| not_found(path));
+            return render_tree(&graph, node).ok_or_else(|| not_found(path));
         }
         if end == 0 {
             return Err(not_found(path));
@@ -143,7 +146,7 @@ fn explain_code(report: &Value, code: &str) -> Result<String, ExplainError> {
     for graph in graphs(report) {
         for (id, node) in graph.nodes.iter().enumerate() {
             if node.code.as_str() == code
-                && let Some(tree) = adapters::render_tree(&graph, id)
+                && let Some(tree) = render_tree(&graph, id)
                 && !trees.contains(&tree)
             {
                 trees.push(tree);

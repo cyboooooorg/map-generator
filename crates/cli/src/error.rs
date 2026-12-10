@@ -4,8 +4,8 @@
 use std::fmt;
 
 use adapters::{
-    CodecError, CrossSectionError, ExportError, ReportError, StoreError, WorldRefusal,
-    WorldRunError,
+    CodecError, CrossSectionError, ExplainError, ExportError, ReportError, StoreError,
+    WorldRefusal, WorldRunError,
 };
 use system::SystemError;
 use timeline::ContractError;
@@ -13,8 +13,6 @@ use world::climate::ClimateError;
 use world::relief::ReliefError;
 use world::surface::SurfaceError;
 use world::{BuildError, WorldError};
-
-use crate::explain::ExplainError;
 
 /// A failed command. `Display` starts with the error's code.
 #[derive(Debug)]
@@ -250,40 +248,6 @@ mod tests {
             CliError::Refused(_)
                 => CliError::Refused(WorldRefusal::Width(63))
                 => "cli.world.width: width=63",
-        });
-    }
-
-    #[test]
-    fn every_explain_variant_displays_its_code() {
-        assert_error_codes!(ExplainError {
-            ExplainError::NotFound { .. }
-                => ExplainError::NotFound { path: "/x".into() }
-                => r#"cli.explain.not-found: path="/x""#,
-            ExplainError::NotTraced { .. }
-                => ExplainError::NotTraced { path: "/planets/0/designation".into() }
-                => r#"cli.explain.not-traced: path="/planets/0/designation""#,
-            ExplainError::Ambiguous { indirect: false, .. }
-                => ExplainError::Ambiguous {
-                    code: "planet.mass".into(),
-                    trees: 2,
-                    pointers: vec!["/planets/0/mass".into(), "/planets/1/mass".into()],
-                    indirect: false,
-                }
-                => concat!(
-                    r#"cli.explain.ambiguous: code="planet.mass", trees=2, indirect=false, "#,
-                    r#"pointers=["/planets/0/mass", "/planets/1/mass"]"#
-                ),
-            ExplainError::Ambiguous { indirect: true, .. }
-                => ExplainError::Ambiguous {
-                    code: "system.draw.break-up-fraction".into(),
-                    trees: 3,
-                    pointers: vec!["/a".into()],
-                    indirect: true,
-                }
-                => concat!(
-                    r#"cli.explain.ambiguous: code="system.draw.break-up-fraction", trees=3, "#,
-                    r#"indirect=true, pointers=["/a"]"#
-                ),
         });
     }
 }

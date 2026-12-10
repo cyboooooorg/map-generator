@@ -6,6 +6,7 @@
 
 mod causes;
 mod cross_section;
+mod explain;
 mod export;
 mod png;
 mod report;
@@ -22,6 +23,7 @@ pub use cross_section::{
     CrossSectionError, CrossSectionStyle, cross_section_svg, write_cross_section,
     write_cross_sections,
 };
+pub use explain::{ExplainError, explain};
 pub use export::{ExportError, Exported, export};
 pub use png::{BiomeStyle, LAND, Ramp, SEA_PIXEL, encode_png, ramp_for};
 pub use report::{PlanetDraw, REPORT_SCHEMA, ReportError, SystemReport, report};
