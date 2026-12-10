@@ -8,9 +8,9 @@
 //! <root>/cache/uses.json
 //! ```
 //!
-//! Every write is staged in `<file>.<pid>-<n>.tmp`, synced, then
-//! renamed, so a reader never sees half a file and two writers never
-//! share a staging file. (There is no lock: two writers of the same
+//! Every write is staged in `<file>.<pid>-<n>.tmp`, synced, renamed,
+//! then its directory is synced, so a reader never sees half a file and
+//! two writers never share a staging file. (There is no lock: two writers of the same
 //! file race to the rename, and the last one wins.) Eviction removes a
 //! staging file only once it is ten minutes old, so it takes another
 //! process's write in progress only if that write stalls longer, and a
@@ -115,8 +115,30 @@ fn is_staging(path: &Path) -> bool {
     path.extension().is_some_and(|ext| ext == "tmp")
 }
 
+/// Syncs the directory `dir`, so a rename in it survives a crash. Unix
+/// only (Windows cannot open a directory); a file system that cannot sync
+/// a directory (`EINVAL`, `ENOTSUP`) is skipped, a real I/O error is not.
+fn sync_dir(dir: &Path) -> io::Result<()> {
+    #[cfg(unix)]
+    match fs::File::open(dir).and_then(|handle| handle.sync_all()) {
+        Err(error)
+            if !matches!(
+                error.kind(),
+                io::ErrorKind::InvalidInput | io::ErrorKind::Unsupported
+            ) =>
+        {
+            return Err(error);
+        }
+        _ => {}
+    }
+    #[cfg(not(unix))]
+    let _ = dir;
+    Ok(())
+}
+
 /// Writes `bytes` to `path` through `<path>.<pid>-<n>.tmp`: the staging
-/// file is synced to disk, then renamed over `path`.
+/// file is synced to disk, renamed over `path`, then the parent
+/// directory is synced so the rename itself survives a crash.
 pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)?;
@@ -132,7 +154,8 @@ pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
         let mut file = fs::File::create(&staging)?;
         file.write_all(bytes)?;
         file.sync_all()?;
-        fs::rename(&staging, path)
+        fs::rename(&staging, path)?;
+        path.parent().map_or(Ok(()), sync_dir)
     })();
     if written.is_err() {
         let _ = fs::remove_file(&staging);

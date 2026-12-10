@@ -25,7 +25,8 @@ system was created and never recomputed from the inputs, so migrated
 inputs stay in their directory. Never write under `root` by hand:
 inputs are the only truth, the rest is rebuilt.
 
-Writes are staged in `<file>.<pid>-<n>.tmp`, synced, then renamed; there
+Writes are staged in `<file>.<pid>-<n>.tmp`, synced, renamed, then the
+directory is synced (Unix) so the rename survives a crash; there
 is no lock, so two writers of one file race and the last rename wins.
 `evict` also deletes leftover `*.tmp` files under `cache/`, once they are
 ten minutes old: a younger one may be another process's write in
