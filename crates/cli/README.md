@@ -163,7 +163,7 @@ map-generator [--root PATH] [--cache-budget SIZE] world --body BODY --out DIR
 | `--out DIR` | Required. Where the world file and the PNG are written, as `<body>-<id8>-n<grid>-<keyframe>.world` and `<body>-<id8>-n<grid>-<keyframe>-<field>.png` (`MGS-99401-c-0123abcd-n64-0.world`; `<id8>`: the first 8 hex digits of `system`, `<grid>`: `grid`): another `--cell-km` or another system does not replace an earlier export |
 | `--cell-km KM` | The grid's cell size in km, finite and above 0. Default 15 |
 | `--field CODE` | The field to project: `relief.height` (default), `relief.sea` (the sea mask), `climate.temperature.mean`, `climate.temperature.warmest`, `climate.temperature.coldest` (K), `climate.sea-ice` (0 or 1), or `climate.precipitation.mean`, `climate.precipitation.wettest`, `climate.precipitation.driest` (kg m⁻² s⁻¹), `climate.precipitation.summer-mean`, `.summer-driest`, `.summer-wettest`, `.winter-driest`, `.winter-wettest` (the half-years, same unit), `climate.summer` (0 or 1), `climate.warm-season` (days above 10 °C), `climate.koppen` (Köppen-Geiger class, 1-30, 0 on the sea), `surface.liquid` (the sea's liquid: 0 land, 1 water, 2 hydrocarbons, 3 nitrogen, 4 lava), `surface.material` (0 sea, 1 ice, 2 regolith, 3 rock, 4 soil, 5 salt, 6 sand), `surface.snow-season` (days of snow cover), `surface.vegetation` (cover, 0-1) or `surface.biome` (the named biome, 0-20; see `docs/science/biomes.md`). The surface fields exist only for a body with a surface (the liquid only, without a zonal climate; the snow season needs a water cycle, the vegetation also a modern biosphere). The climate fields exist only for a body with a zonal climate; the precipitation fields and the class only when its keyframe also carries a water cycle; the half-year fields and the class also need the temperatures in range. The summary of `climate.koppen` also carries a `labels` array, `[value, "Af"]`, naming each class; `surface.material`, `surface.liquid` and `surface.biome` (the English names) carry one too |
-| `--width PIXELS` | The PNG width, even and above 0; the height is half. Default 2048 |
+| `--width PIXELS` | The PNG width, even, 2 to 16384 (about 0.9 GiB of memory at the top); the height is half. Default 2048 |
 | `--biome-style STYLE` | How `surface.biome` is drawn: `realistic` (default), the ground's flat colours as seen from orbit, without shading; or `schematic`, colours that tell every two biomes apart. Other fields ignore it |
 | `--root PATH` | The store's root directory. Default `$XDG_DATA_HOME/map-generator` when `XDG_DATA_HOME` is an absolute path, else `~/.local/share/map-generator` (`map-generator-store` in the working directory when there is no home), so every working directory shares one store |
 | `--cache-budget SIZE` | The cache budget in bytes, with `KiB`, `MiB`, `GiB` or `TiB`. Default 2 GiB. SI suffixes (`MB`) are refused |
@@ -250,7 +250,7 @@ of an unknown kind), the store and the cache codec
 | `cli.world.no-such-body` | The system has no such body; `body` is the full designation (`MGS 99401 f`) |
 | `cli.world.not-a-planet` | The body is the star |
 | `cli.world.no-present-keyframe` | The body's timeline has no state at its present |
-| `cli.world.width` | The width is odd or zero (from the library; the flag refuses it first) |
+| `cli.world.width` | The width is odd, zero or above 16384 (from the library; the flag refuses it first) |
 
 A `--field` that no world stores (`relief.slope`, a typo) is refused as a
 usage error before anything is drawn (`world::FIELDS` lists the codes). A
@@ -283,7 +283,7 @@ the others are:
 | --- | --- |
 | 0 | Success (also when the reader closes stdout early) |
 | 1 | The command failed; stderr is `map-generator: <code>[: <parameters>]` ([format](../timeline/README.md#error-codes)) |
-| 2 | Usage error: a bad flag, a malformed `ID=COUNT`, a `--cell-km` at or below 0 or not finite, an odd or zero `--width`, a malformed `--field` |
+| 2 | Usage error: a bad flag, a malformed `ID=COUNT`, a `--cell-km` at or below 0 or not finite, an odd, zero or too large `--width`, a malformed `--field` |
 
 A stdout write error other than a closed pipe exits 1 with `cli.io`.
 
