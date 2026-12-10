@@ -666,7 +666,7 @@ fn first_difference(a: &Value, b: &Value) -> Option<String> {
     walk(String::new(), Some(a), Some(b))
 }
 
-/// `generate`'s contract with its readers (`world::run`): one timeline per
+/// `generate`'s contract with its readers (`adapters::run_world`): one timeline per
 /// body, the star first then the placements in order, each with its body
 /// seed and one keyframe at the present; the draw's ids index the trace.
 fn the_timelines_follow_the_draw() {

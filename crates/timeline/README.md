@@ -75,6 +75,8 @@ the kind of the central object.
 - `Keyframe`: a date, a `BodyState` and the cause graph of its fields.
 - `Timeline`: the keyframes of one body, with its seed, the
   `EngineVersion` that made it and the present date.
+  `present_keyframe()` returns the index and the keyframe dated at the
+  present, if any.
 
 Enums are `#[non_exhaustive]`, serialise in kebab-case and report their
 variant as a code to the cause graph.

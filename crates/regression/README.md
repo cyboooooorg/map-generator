@@ -15,7 +15,7 @@ nextest runs each test in its own process, and each process that calls
 digests of what the engines produce and the purity of the generation
 (reference 1 generated again with `planet::Chain`, same digest and
 timelines; a failure names the first differing body and field, as a
-JSON pointer), `generate`'s timelines as `world::run` reads them (one per
+JSON pointer), `generate`'s timelines as `adapters::run_world` reads them (one per
 body, star first, body seeds, one keyframe at the present), every
 placement modelled with a
 valid state, unique trial seeds, reference 7's asked `earth-like` placed
