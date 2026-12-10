@@ -132,7 +132,7 @@ vegetation are 0 on the sea too, so `export` sets their sea pixels to
 `Ramp::sea_ice()`. Errors display their code first
 (`adapters.export.io: ..` or the world error's own code; the format is in
 the [timeline README](../timeline/README.md#error-codes)). `export` panics on a
-zero or odd `width`: callers check it (the CLI refuses it with
+zero or odd `width`: callers check it (`run_world` refuses it with
 `cli.world.width`).
 
 ## Cross-sections
@@ -208,8 +208,8 @@ inputs and caches when `request.store` is set, build the world with
 `world::build` or read it from the cache, export it, then evict. The
 export comes before the eviction, and an eviction that fails is reported
 in `WorldRun::eviction_error` without failing the run. `WorldRun` is the
-typed result; the CLI prints it. `WorldRunError<E>` carries the
-producer's own error `E` besides the store, build, codec and export ones.
+typed result; the CLI prints it. `WorldRunError` carries the
+producer's `SystemError` besides the store, build, codec and export ones.
 
 ## Cause trees
 
@@ -230,8 +230,9 @@ carries.
 
 ## Error codes
 
-`CodecError`, `StoreError`, `ExportError`, `CrossSectionError` and
-`ReportError` display a code with named parameters
+`CodecError`, `StoreError`, `ExportError`, `CrossSectionError`,
+`ReportError`, `WorldRefusal` and `WorldRunError` display a code with
+named parameters
 ([format](../timeline/README.md#error-codes)); a variant that carries a
 world, contract or catalogue error shows that error's own code, one that
 carries an `io::Error` or a `serde_json::Error` shows its code and then
@@ -250,6 +251,10 @@ that text.
 | `adapters.cross-section.empty` | | A cross-section of a profile without layers |
 | `adapters.cross-section.radius` | | A cross-section whose innermost layer does not end above the centre |
 | `adapters.cross-section.io` | the OS's text | A cross-section file could not be written |
+
+`WorldRefusal` keeps the `cli.world.*` codes listed in the
+[CLI README](../cli/README.md#the-world-command) (renamed in #1207).
+`WorldRunError` shows the code of the error it carries.
 
 ## Ports
 

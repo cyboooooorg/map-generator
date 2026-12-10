@@ -249,7 +249,7 @@ of an unknown kind), the store and the cache codec
 | `cli.world.no-such-body` | The system has no such body; `body` is the full designation (`MGS 99401 f`) |
 | `cli.world.not-a-planet` | The body is the star |
 | `cli.world.no-present-keyframe` | The body's timeline has no state at its present |
-| `cli.world.width` | The width is odd, zero or above 16384 (from the library; the flag refuses it first) |
+| `cli.world.width` | The width is odd, zero or above 16384 (from `adapters::run_world`; the flag refuses it first) |
 | `cli.world.out-in-cache` | `--out` lies under `<root>/cache` |
 
 A `--field` that no world stores (`relief.slope`, a typo) is refused as a
