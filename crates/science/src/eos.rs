@@ -13,6 +13,7 @@
 //! curve ([`DensityLaw::IceIhOnMeltingCurve`]), with ices III, V and VI as
 //! Birch-Murnaghan cold curves.
 
+use crate::numeric::try_bisect;
 use crate::units::{Kelvin, KilogramPerCubicMetre, Pascal};
 use crate::water;
 
@@ -203,6 +204,7 @@ fn invert(
     if !p.0.is_finite() || p.0 < 0.0 || p.0 < pressure(low) || pressure(high) < p.0 {
         return Err(out_of_range);
     }
+    // Not `bisect`: Newton steps, bisecting only when a step leaves the bracket.
     let (mut low, mut high) = (low, high);
     let mut rho = low;
     for _ in 0..MAX_ITERATIONS {
@@ -261,10 +263,10 @@ impl Mix {
     /// [`EosError::OutOfRange`] when `rho` is below the density at zero
     /// pressure or above the range of the components.
     pub fn pressure(&self, rho: KilogramPerCubicMetre) -> Result<Pascal, EosError> {
-        let mut low = 0.0;
+        let low = 0.0;
         // Upper bound: the pressure at which the first component reaches
         // the top of its range, beyond which its density is out of range.
-        let mut high = self
+        let high = self
             .0
             .iter()
             .map(|(_, e)| e.top().1)
@@ -274,15 +276,10 @@ impl Mix {
                 pressure: Pascal(f64::NAN),
             });
         }
-        for _ in 0..MAX_ITERATIONS {
-            let mid = 0.5 * (low + high);
-            if self.density(Pascal(mid))?.0 < rho.0 {
-                low = mid;
-            } else {
-                high = mid;
-            }
-        }
-        Ok(Pascal(0.5 * (low + high)))
+        try_bisect(low, high, MAX_ITERATIONS, |mid| {
+            Ok(self.density(Pascal(mid))?.0 < rho.0)
+        })
+        .map(Pascal)
     }
 }
 
@@ -347,21 +344,16 @@ impl DensityLaw {
             Self::Mix(mix) => mix.pressure(rho),
             Self::LiquidWater(t) => Ok(water::liquid_pressure(*t, rho)),
             Self::IceIhOnMeltingCurve => {
-                let (mut low, mut high) = (0.0, water::IH_III_LIQUID_PRESSURE.0);
+                let (low, high) = (0.0, water::IH_III_LIQUID_PRESSURE.0);
                 if self.density(Pascal(low))?.0 > rho.0 || self.density(Pascal(high))?.0 < rho.0 {
                     return Err(EosError::OutOfRange {
                         pressure: Pascal(f64::NAN),
                     });
                 }
-                for _ in 0..MAX_ITERATIONS {
-                    let mid = 0.5 * (low + high);
-                    if self.density(Pascal(mid))?.0 < rho.0 {
-                        low = mid;
-                    } else {
-                        high = mid;
-                    }
-                }
-                Ok(Pascal(0.5 * (low + high)))
+                try_bisect(low, high, MAX_ITERATIONS, |mid| {
+                    Ok(self.density(Pascal(mid))?.0 < rho.0)
+                })
+                .map(Pascal)
             }
         }
     }

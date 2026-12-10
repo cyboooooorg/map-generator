@@ -15,7 +15,7 @@
 //! chronology and Pike's fits are published in.
 
 use crate::constants::{MOON_SURFACE_GRAVITY, STANDARD_GRAVITY};
-use crate::numeric::smoothstep;
+use crate::numeric::{bisect, smoothstep};
 use crate::units::{Bar, Gyr, MetrePerSecondSquared};
 
 /// Source: Neukum, Ivanov & Hartmann 2001, "Cratering records in the
@@ -209,21 +209,18 @@ pub fn crater_density(age: Gyr) -> f64 {
     a * ((b * age.0).exp() - 1.0) + c * age.0
 }
 
+/// Definition: the halvings of `[0, age]` in [`age_at`]: the bracket ends
+/// 2⁻⁴⁰ of the surface's age apart, about 1.5 days for a 4.5 Gyr surface.
+const AGE_BISECTIONS: usize = 40;
+
 /// The age at which a surface `surface` old had formed `1 − fraction`
 /// of its craters: the crater at `fraction` of the count, counting from
 /// the youngest. The inverse of [`crater_density`], by bisection.
 pub fn age_at(fraction: f64, surface: Gyr) -> Gyr {
     let target = fraction * crater_density(surface);
-    let (mut lo, mut hi) = (0.0, surface.0);
-    for _ in 0..40 {
-        let mid = 0.5 * (lo + hi);
-        if crater_density(Gyr(mid)) < target {
-            lo = mid;
-        } else {
-            hi = mid;
-        }
-    }
-    Gyr(0.5 * (lo + hi))
+    Gyr(bisect(0.0, surface.0, AGE_BISECTIONS, |mid| {
+        crater_density(Gyr(mid)) < target
+    }))
 }
 
 /// `N(>D) / N(>1 km)` for a diameter `d` km: [`SIZE_SLOPES`]'s piecewise

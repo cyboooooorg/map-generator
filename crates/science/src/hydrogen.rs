@@ -7,6 +7,7 @@
 //! layers it is checked against).
 
 use crate::constants::GRAVITATIONAL_CONSTANT;
+use crate::numeric::bisect;
 use crate::units::{Kilogram, Metre, Pascal};
 use std::f64::consts::PI;
 
@@ -25,7 +26,7 @@ pub const METALLIC_PRESSURE: Pascal = Pascal(100e9);
 
 /// Definition: the bisection halves the interval `(0, π)` of `xi` this
 /// many times, down to `π / 2^60`, below the precision of an `f64` radius.
-const BISECTION_STEPS: u32 = 60;
+const BISECTION_STEPS: usize = 60;
 
 /// An index-one polytrope (`P = K rho²`) of `mass` and `radius`: Hubbard
 /// 2013 (ApJ 768, 43), Sect. III.3, Eqs. 61 and 62, with the constants of
@@ -89,16 +90,10 @@ pub fn polytrope_radius_at(mass: Kilogram, radius: Metre, pressure: Pascal) -> O
     if polytrope.central_pressure < pressure.0 {
         return None;
     }
-    let (mut inner, mut outer) = (0.0, PI);
-    for _ in 0..BISECTION_STEPS {
-        let middle = 0.5 * (inner + outer);
-        if polytrope.pressure(middle) > pressure.0 {
-            inner = middle;
-        } else {
-            outer = middle;
-        }
-    }
-    Some(Metre(0.5 * (inner + outer) / PI * polytrope.radius))
+    let middle = bisect(0.0, PI, BISECTION_STEPS, |mid| {
+        polytrope.pressure(mid) > pressure.0
+    });
+    Some(Metre(middle / PI * polytrope.radius))
 }
 
 /// The mass inside `within` of the index-one polytrope of a planet of
