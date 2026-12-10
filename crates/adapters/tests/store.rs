@@ -15,6 +15,7 @@ use tempfile::TempDir;
 use timeline::fixtures::earth_like_fixture;
 use timeline::{
     BodyState, Code, Designation, EngineVersion, Keyframe, Seed, SystemNumber, Timeline, Trace,
+    WorldEngine,
 };
 
 const ENGINE: EngineVersion = EngineVersion(1);
@@ -22,7 +23,7 @@ const ENGINE: EngineVersion = EngineVersion(1);
 fn engines(system: EngineVersion) -> Engines {
     Engines {
         system,
-        world: EngineVersion(1),
+        world: WorldEngine(1),
     }
 }
 
@@ -383,7 +384,7 @@ fn designation() -> Designation {
     Designation::planet(SystemNumber::new(10_001).unwrap(), 1).unwrap()
 }
 
-fn world_key(system: SystemId, world: EngineVersion) -> WorldKey {
+fn world_key(system: SystemId, world: WorldEngine) -> WorldKey {
     WorldKey {
         system,
         body: designation(),
@@ -430,7 +431,7 @@ fn old_world_names_are_evicted() {
             &store,
             &WorldKey {
                 grid: 8,
-                ..world_key(system.id, EngineVersion(1))
+                ..world_key(system.id, WorldEngine(1))
             }
         )
         .unwrap()

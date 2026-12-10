@@ -185,6 +185,8 @@ use timeline::EngineVersion;
 /// core there, its radius scaled by Baraffe, Chabrier & Barman 2008's
 /// ratio between the two heavy fractions, instead of being refused; a
 /// heavy fraction above 0.9 stays refused (#1166, Wiki study 73).
+/// 56 and 57: never on `main`; the branches of #701 and #1079 took them
+/// while open, and landed as 59 and 60.
 /// 58: a drawn slot's classifier error spends the try only at the edge of
 /// the planet model's domain (`science.giant.out-of-table`,
 /// `science.envelope.out-of-table`, `system.interior.no-heavy-mass-range`,

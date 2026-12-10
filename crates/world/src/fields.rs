@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use timeline::{Code, Designation, EngineVersion};
+use timeline::{Code, Designation, EngineVersion, WorldEngine};
 
 use crate::error::WorldError;
 use crate::grid::Grid;
@@ -104,7 +104,7 @@ pub struct World {
     body: Designation,
     keyframe: u32,
     engine: EngineVersion,
-    world_engine: EngineVersion,
+    world_engine: WorldEngine,
     fields: BTreeMap<FieldId, Field>,
 }
 
@@ -116,7 +116,7 @@ impl World {
         body: Designation,
         keyframe: u32,
         engine: EngineVersion,
-        world_engine: EngineVersion,
+        world_engine: WorldEngine,
     ) -> World {
         World {
             grid,
@@ -149,7 +149,7 @@ impl World {
     }
 
     /// The version of the map generator that made the world.
-    pub fn world_engine(&self) -> EngineVersion {
+    pub fn world_engine(&self) -> WorldEngine {
         self.world_engine
     }
 

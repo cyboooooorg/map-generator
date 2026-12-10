@@ -46,6 +46,11 @@ pub fn generate(inputs: &Inputs) -> Result<Vec<Timeline>, SystemError> {
 /// ([`Chain`] carries it, #771; a plain closure does not, and the model
 /// then runs the chain itself).
 ///
+/// The timelines are stamped [`ENGINE_VERSION`] whatever `classify` is,
+/// though only [`Chain`], or a classifier that delegates to it, gives what
+/// that version promises: timelines made with another classifier (a
+/// test's stand-in) must never reach a cache.
+///
 /// # Errors
 ///
 /// As [`generate`], plus those of `classify`.

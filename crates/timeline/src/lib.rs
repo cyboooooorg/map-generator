@@ -29,7 +29,7 @@ pub use interior::{
     InteriorProfile, Layer, LayerPhase, Material, MatterState, RadialSample, RadialSamples,
     Transport,
 };
-pub use keyframe::{BodyState, EngineVersion, Keyframe, Timeline};
+pub use keyframe::{BodyState, EngineVersion, Keyframe, Timeline, WorldEngine};
 pub use planet::{
     Atmosphere, Biosphere, Bulk, ClimateState, Composition, Core, CoreState, Gas, GlobalClimate,
     Heat, IceEdge, Impacts, LiquidKind, Orbit, PRECIPITATION_MARGIN, PlanetClass, PlanetState,

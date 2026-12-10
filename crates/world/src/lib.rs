@@ -17,7 +17,7 @@ pub mod relief;
 pub mod stats;
 pub mod surface;
 
-use timeline::EngineVersion;
+use timeline::WorldEngine;
 
 /// Definition: the version of what the map generator produces, bumped by
 /// any change to it (a law, a field, a grid layout). Cached worlds of
@@ -48,7 +48,7 @@ use timeline::EngineVersion;
 /// the westerlies over one zonal band round the Hadley edge, not at it
 /// (#997); 19 sets the rock crust's strength on Earth's central 3 km
 /// transition, 9.2 MPa, with no weakening of a wet crust (#1147).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(19);
+pub const ENGINE_VERSION: WorldEngine = WorldEngine(19);
 
 /// Every field code [`build`] can store: a world holds a subset of
 /// them, by its body. A caller can refuse any other code before it

@@ -4,13 +4,13 @@ use super::*;
 use crate::climate::{KOPPEN, SEA_ICE};
 use crate::grid::Grid;
 use science::koppen::Class;
-use timeline::{Code, Designation, EngineVersion, SystemNumber};
+use timeline::{Code, Designation, EngineVersion, SystemNumber, WorldEngine};
 
 const CELLS: usize = 24;
 
 fn world(fields: &[(&'static str, Values)]) -> World {
     let body = Designation::star(SystemNumber::new(12_345).unwrap());
-    let mut w = World::new(Grid::new(2), body, 0, EngineVersion(1), EngineVersion(1));
+    let mut w = World::new(Grid::new(2), body, 0, EngineVersion(1), WorldEngine(1));
     for (code, values) in fields {
         let categorical = !matches!(values, Values::F32(_));
         w.insert(

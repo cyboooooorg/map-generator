@@ -21,7 +21,7 @@
 
 use std::fmt;
 
-use timeline::{Code, Designation, EngineVersion};
+use timeline::{Code, Designation, EngineVersion, WorldEngine};
 use world::{Field, FieldId, Grid, MAX_N, Storage, Values, World, WorldError};
 
 /// The file magic. Change it (`MGWORLD4`, ...) whenever the layout above
@@ -205,7 +205,7 @@ pub fn decode(bytes: &[u8]) -> Result<(World, Vec<String>), CodecError> {
         return Err(CodecError::Magic);
     }
     let engine = EngineVersion(r.u32()?);
-    let world_engine = EngineVersion(r.u32()?);
+    let world_engine = WorldEngine(r.u32()?);
     let body: Designation = r.text()?.parse().map_err(|_| invalid("designation"))?;
     let keyframe = r.u32()?;
     let n = r.u32()?;

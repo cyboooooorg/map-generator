@@ -1,6 +1,6 @@
 //! The ports the adapters implement: what is stored and what is cached.
 
-use timeline::{Designation, EngineVersion, Timeline};
+use timeline::{Designation, EngineVersion, Timeline, WorldEngine};
 
 use crate::{StoredSystem, SystemId};
 
@@ -16,7 +16,7 @@ pub struct WorldKey {
     /// The system engine of the timeline the world is built from.
     pub engine: EngineVersion,
     /// The version of the map generator that makes the world.
-    pub world: EngineVersion,
+    pub world: WorldEngine,
 }
 
 /// Where the stored systems live.

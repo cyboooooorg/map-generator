@@ -9,11 +9,11 @@ use catalogue::{
 };
 use system::{ArchetypeId, BodyRequest, INPUTS_SCHEMA, Inputs, Request};
 use tempfile::TempDir;
-use timeline::{Code, Designation, EngineVersion, Seed, SystemNumber};
+use timeline::{Code, Designation, EngineVersion, Seed, SystemNumber, WorldEngine};
 use world::{Field, FieldId, Grid, MAX_N, Storage, Values, World, WorldError};
 
 const ENGINE: EngineVersion = EngineVersion(1);
-const WORLD_ENGINE: EngineVersion = EngineVersion(1);
+const WORLD_ENGINE: WorldEngine = WorldEngine(1);
 
 fn designation() -> Designation {
     Designation::planet(SystemNumber::new(10_001).unwrap(), 1).unwrap()
@@ -31,7 +31,7 @@ fn sample() -> World {
     sample_with(ENGINE, WORLD_ENGINE)
 }
 
-fn sample_with(engine: EngineVersion, world_engine: EngineVersion) -> World {
+fn sample_with(engine: EngineVersion, world_engine: WorldEngine) -> World {
     let grid = Grid::new(4);
     let cells = grid.cell_count();
     let mut world = World::new(grid, designation(), 3, engine, world_engine);
@@ -104,7 +104,7 @@ fn world_file(dir: &TempDir, id: SystemId) -> PathBuf {
 
 #[test]
 fn a_world_round_trips_with_its_notes() {
-    let world = sample_with(EngineVersion(3), EngineVersion(7));
+    let world = sample_with(EngineVersion(3), WorldEngine(7));
     let notes = [
         "world.climate.temperature-out-of-range: cell=3, kelvin=5".to_string(),
         "world.climate.precipitation-clamped: cells=12".to_string(),
@@ -112,7 +112,7 @@ fn a_world_round_trips_with_its_notes() {
     ];
     let (decoded, read) = decode(&encode(&world, &notes)).unwrap();
     assert_eq!(decoded.engine(), EngineVersion(3));
-    assert_eq!(decoded.world_engine(), EngineVersion(7));
+    assert_eq!(decoded.world_engine(), WorldEngine(7));
     assert_eq!(decoded, world);
     assert_eq!(read, notes);
     assert_eq!(
@@ -200,7 +200,7 @@ fn a_world_put_is_got_back() {
     };
     assert!(WorldCache::get(&store, &other).unwrap().is_none());
     let other = WorldKey {
-        world: EngineVersion(2),
+        world: WorldEngine(2),
         ..key
     };
     assert!(WorldCache::get(&store, &other).unwrap().is_none());
@@ -260,7 +260,7 @@ fn a_world_put_under_another_key_is_refused() {
             ..good.clone()
         },
         WorldKey {
-            world: EngineVersion(2),
+            world: WorldEngine(2),
             ..good.clone()
         },
         WorldKey {
