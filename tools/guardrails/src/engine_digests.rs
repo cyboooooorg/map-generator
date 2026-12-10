@@ -63,7 +63,8 @@ pub fn parse(text: &str) -> Result<BTreeMap<String, Pinned>, String> {
 /// `main` pins that `current` drops, a version
 /// lower than `main`'s, or a digest changed while its engine's version
 /// (or the version of an engine that covers it) stayed `main`'s. An
-/// engine `main` does not pin yet is free.
+/// engine `main` does not pin yet is free; a `main` file that pins no
+/// engine is a breach, since nothing would be compared (#1184).
 /// The engine of a key `engine,os`.
 fn engine_of(key: &str) -> &str {
     key.split(',').next().unwrap_or(key)
@@ -81,6 +82,9 @@ pub fn check(current: &BTreeMap<String, Pinned>, base: &BTreeMap<String, Pinned>
         (Some(now), Some(then)) => now > then,
         _ => false,
     };
+    if base.is_empty() {
+        return vec!["main's file pins no engine: nothing to compare with".to_owned()];
+    }
     let mut breaches: Vec<String> = base
         .keys()
         .filter(|engine| !current.contains_key(*engine))
@@ -186,8 +190,8 @@ mod tests {
     }
 
     #[test]
-    fn a_new_engine_and_an_empty_main_pass() {
-        assert!(check(&pinned(MAIN), &pinned("")).is_empty());
+    fn a_new_engine_passes_and_an_empty_main_fails() {
+        assert_eq!(check(&pinned(MAIN), &pinned("# only a comment\n")).len(), 1);
         assert!(
             check(
                 &pinned("system,62,macos,aa bb\nworld,19,macos,cc\nx,1,macos,ee\n"),

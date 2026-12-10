@@ -47,8 +47,8 @@ run = "cargo fmt --check"
 
 # #1177: a pinned engine digest (crates/regression/data/engine-digests.csv,
 # checked by tier 2) changes only with its engine version. The file is
-# compared with origin/main's; without origin/main the task fails rather
-# than pass on nothing; it fetches main first, so a stale local copy
+# compared with origin/main's; without origin/main, or without the file
+# on it, the task fails rather than pass on nothing (#1184); it fetches main first, so a stale local copy
 # does not hide main's file.
 [tasks."engine:digests"]
 description = "Fail when a pinned engine digest changed against origin/main without its engine version raised"
@@ -57,11 +57,7 @@ set -e
 git fetch -q origin main 2>/dev/null || echo "engine:digests: cannot fetch origin/main, comparing with the local copy" >&2
 git rev-parse -q --verify origin/main >/dev/null || { echo "engine:digests: no origin/main to compare with (git fetch origin main)" >&2; exit 1; }
 mkdir -p target
-if git cat-file -e origin/main:crates/regression/data/engine-digests.csv 2>/dev/null; then
-  git show origin/main:crates/regression/data/engine-digests.csv > target/engine-digests.main.csv
-else
-  : > target/engine-digests.main.csv
-fi
+git show origin/main:crates/regression/data/engine-digests.csv > target/engine-digests.main.csv || { echo "engine:digests: origin/main has no crates/regression/data/engine-digests.csv" >&2; exit 1; }
 cargo run -q -p guardrails -- engine-digests crates/regression/data/engine-digests.csv target/engine-digests.main.csv
 """
 
