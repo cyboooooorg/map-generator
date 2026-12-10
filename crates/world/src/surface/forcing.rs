@@ -6,6 +6,7 @@ use timeline::{Biosphere, LiquidKind, PlanetState, Renewal};
 
 use super::SurfaceError;
 use super::fields::LIQUIDS;
+use crate::Note;
 
 /// What the surface layers read of a keyframe.
 #[derive(Clone, Debug, PartialEq)]
@@ -72,15 +73,15 @@ impl Forcing {
     }
 }
 
-/// The notes of a surface: the codes of the layers that could not be
+/// The notes of a surface: the the layers that could not be
 /// laid. `water_cycle` is whether the keyframe publishes one.
-pub fn notes(forcing: &Forcing, water_cycle: bool, sea: &[u8]) -> Vec<String> {
+pub fn notes(forcing: &Forcing, water_cycle: bool, sea: &[u8]) -> Vec<Note> {
     let mut notes = Vec::new();
     if water_cycle && !forcing.plants {
-        notes.push(SurfaceError::NoPlants.to_string());
+        notes.push(Note::NoPlants);
     }
     if water_cycle && !sea.contains(&1) {
-        notes.push(SurfaceError::NoOutlet.to_string());
+        notes.push(Note::NoOutlet);
     }
     notes
 }

@@ -88,7 +88,7 @@ pub const FIELDS: &[&str] = &[
     surface::BIOME,
 ];
 
-pub use build::{BuildError, build};
+pub use build::{BuildError, Note, build};
 pub use error::WorldError;
 pub use fields::{Field, FieldId, Storage, Values, World};
 pub use grid::{DEFAULT_CELL, Grid, MAX_CELLS, MAX_N};

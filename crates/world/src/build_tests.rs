@@ -28,7 +28,7 @@ fn a_zonal_climate_gives_the_six_climate_fields() {
     let forcing = uniform_forcing(280.0, 285.0, 0.0065);
     let (fields, notes) = outcome(Ok(forcing), &grid, &relief).unwrap();
     // The forcing has no water cycle: the temperature fields only.
-    assert_eq!(notes, ["world.climate.no-water-cycle"]);
+    assert_eq!(notes, [Note::NoWaterCycle]);
     let codes: Vec<&str> = fields.iter().map(|(id, _)| id.0.as_str()).collect();
     assert_eq!(
         codes,
@@ -50,10 +50,9 @@ fn a_temperature_outside_the_stored_range_keeps_the_relief_and_says_so() {
     let forcing = uniform_forcing(5.0, 5.0, 0.0);
     let (fields, notes) = outcome(Ok(forcing), &grid, &relief).unwrap();
     assert!(fields.is_empty());
-    let note = &notes[0];
     assert!(
-        note.starts_with("world.climate.temperature-out-of-range: cell="),
-        "{note}"
+        matches!(notes[0], Note::TemperatureOutOfRange { .. }),
+        "{notes:?}"
     );
 }
 
@@ -144,7 +143,7 @@ fn an_out_of_range_world_stores_no_class() {
         ]
     );
     assert_eq!(notes.len(), 1);
-    assert!(notes[0].starts_with("world.climate.temperature-out-of-range"));
+    assert!(matches!(notes[0], Note::TemperatureOutOfRange { .. }));
 }
 
 #[test]
@@ -153,7 +152,7 @@ fn rain_past_the_stored_range_is_clamped_and_noted() {
     let relief = flat_relief(&grid);
     let (_, notes) = outcome(Ok(wet_forcing(1e-2)), &grid, &relief).unwrap();
     assert_eq!(notes.len(), 1, "{notes:?}");
-    assert!(notes[0].starts_with("world.climate.precipitation-clamped: cells="));
+    assert!(matches!(notes[0], Note::PrecipitationClamped { .. }));
 }
 
 #[test]
@@ -259,6 +258,6 @@ fn the_surface_notes_join_the_climate_notes() {
     // Definition: a water cycle without plants notes `no-plants` (spec,
     // "Vegetation cover"; `surface::notes`), and the all-sea grid has an
     // outlet.
-    assert_eq!(notes, ["world.surface.no-plants"]);
+    assert_eq!(notes, [Note::NoPlants]);
     assert!(fields.iter().any(|(id, _)| id.0.as_str() == LIQUID));
 }

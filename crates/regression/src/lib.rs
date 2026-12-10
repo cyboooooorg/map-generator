@@ -290,7 +290,7 @@ pub fn world_digest() -> u64 {
         timeline.engine,
     )
     .expect("the reference world builds");
-    let mut bytes = notes.join("\n").into_bytes();
+    let mut bytes = adapters::render_notes(&notes).join("\n").into_bytes();
     for (id, field) in world.fields() {
         bytes.extend_from_slice(
             format!(

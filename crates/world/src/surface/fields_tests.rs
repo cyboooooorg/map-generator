@@ -1,6 +1,7 @@
 // Expected values are the rules of docs/superpowers/specs/2026-12-03-w4b-surface-layers-design.md, "Material, in this order"; the inputs are hand-built.
 
 use super::*;
+use crate::Note;
 use crate::climate::{Rain, Steps};
 use science::energy_balance::moisture::latent_heat;
 use science::radiation::gases::Weights;
@@ -197,7 +198,7 @@ fn plants_need_modern_life() {
     let l = run(&w, &forcing(false, 0.0), IceEdge::None, true, &cones);
     assert!(get(&l, VEGETATION).is_none());
     assert!(get(&l, SNOW_SEASON).is_some());
-    assert!(l.notes.contains(&SurfaceError::NoPlants.to_string()));
+    assert!(l.notes.contains(&Note::NoPlants));
 }
 
 #[test]

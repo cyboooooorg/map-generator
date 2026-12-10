@@ -10,6 +10,7 @@ use science::units::{Day, Kelvin, Metre, Pascal, Second, WattPerSquareMetre};
 use timeline::{Code, LiquidKind, SEASON_STEPS, ZONAL_BANDS};
 
 use super::{Forcing, SurfaceError, basins, lakes, notes, rock, salt};
+use crate::Note;
 use crate::climate::{self, ClimateError, Rain, Steps, band_value};
 use crate::fields::{Field, FieldId, Storage, Values};
 use crate::grid::Grid;
@@ -61,8 +62,8 @@ pub fn liquid(forcing: &Forcing, sea: &[u8]) -> (FieldId, Field) {
 pub struct Layers {
     /// The fields to store, by id.
     pub fields: Vec<(FieldId, Field)>,
-    /// The codes of the layers that could not be laid.
-    pub notes: Vec<String>,
+    /// The layers that could not be laid.
+    pub notes: Vec<Note>,
     /// The cells of the catchments of the basins that hold their water
     /// (their [`lakes`] entry is `Some`); empty without a water cycle, and
     /// all false where liquid water cannot stand at the surface (#1011).

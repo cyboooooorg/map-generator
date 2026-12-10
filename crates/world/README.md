@@ -30,28 +30,23 @@ object.
   mask `relief.sea` (see below), and the metres of its volcanoes pass per
   cell (`cones`, in memory only, never stored in the world).
 - `build(state, seed, grid, body, keyframe, engine)`: the whole flow of
-  one planet keyframe to its `World` (the relief, then the climate steps,
-  seasonal fields, precipitation and class, then the surface layers) and
-  its notes: the codes of non-fatal outcomes (`world.climate.no-zonal-profile`,
-  `.temperature-out-of-range`, `.no-water-cycle`, `.precipitation-clamped`,
-  then `world.surface.no-plants`, `.no-outlet`), in that order. `FIELDS`
+  one planet keyframe to its `World` (relief, climate fields, surface
+  layers) and its notes, typed `world::Note` values in the order of the codes below
+  (`adapters::render_note` renders each as its `world.*` code). `FIELDS`
   lists every code it can store, for a caller to refuse others early. A
-  caller (the CLI, later the server) adds only the cache, the store and
-  the export, and stores the notes with the world (the `MGWORLD` codec of
-  `adapters`): nothing recomputes them on a cache hit. The surface layers,
-  relief searches and precipitation run on rayon, same at any thread count.
+  caller adds the cache, the store and the export, and stores the notes
+  with the world (the `MGWORLD` codec of `adapters`). Surface layers,
+  relief searches and precipitation run on rayon, same at any thread
+  count.
 
 ## Fixtures
 
 The `fixtures` feature adds `world::fixtures`: Earth, Mars and Venus
-reference bodies (published radius and gravity) for tests and previews.
-The heavy relief tests need it: run them from the workspace
-(`mise run test:heavy`), not with `-p world` alone.
+reference bodies for tests and previews. The heavy relief tests need it:
+run them from the workspace (`mise run test:heavy`), not `-p world` alone.
 
-The `testing` feature makes public the internals only the `regression`
-crate reads: `stats`, and the relief `craters`, `noise`, `passes` and
-`plates`. Without it they are private; every other module is private and
-its public items are re-exported at the root (`world::Grid`, `world::build`).
+The `testing` feature makes public what only `regression` reads: `stats`
+and the relief `craters`, `noise`, `passes` and `plates`.
 
 ## Engine version
 
