@@ -44,7 +44,7 @@ use timeline::{
 
 /// Where the chain's rotation comes from (B3).
 #[derive(Clone, Copy, Debug)]
-pub(crate) enum Spun<'a> {
+pub(super) enum Spun<'a> {
     /// `Chain`: the obliquity is drawn from the trial seed
     /// ([`spin::obliquity`]), the one the draw gives the placement.
     Trial,
@@ -62,7 +62,7 @@ pub(crate) enum Spun<'a> {
 
 /// What the chain gives.
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Chained {
+pub(super) struct Chained {
     /// The settled planet and its life.
     pub living: Living,
     /// The class, recorded.
@@ -295,7 +295,7 @@ pub(super) fn grounded(
 /// # Errors
 ///
 /// As [`chain`].
-pub(crate) fn chain_with(
+pub(super) fn chain_with(
     trial: &Trial,
     drawn: &Drawn,
     spun: Spun<'_>,
@@ -409,7 +409,7 @@ pub(crate) fn can_be_liquid(
 /// # Errors
 ///
 /// The errors of the trace.
-pub(crate) fn state_of(
+pub(super) fn state_of(
     placement: &Placement,
     chained: Chained,
     trace: &mut Trace,
@@ -584,7 +584,7 @@ fn zonal_of(
 /// `placement` at the published spin `spin`, over a sea of `ocean_share`
 /// (none without a sea): the profile [`zonal_of`] publishes and its water
 /// cycle reads.
-pub(crate) fn seasonal_profile(
+pub(super) fn seasonal_profile(
     placement: &Placement,
     spin: &Spin,
     inputs: &ZonalInputs,

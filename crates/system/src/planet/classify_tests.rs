@@ -3,7 +3,7 @@
 //! Ported from `legacy-final:crates/mapgen/src/planet/classify.rs`
 //! (`mod tests`) and re-sourced; what is not ported is listed in the
 //! report of the task. The classes that need a bistable solve are tier 3
-//! (`climate::heavy_tests`), as are the two water worlds here over 5 s.
+//! (`climate::heavy_tests`, `climate_chain_tests`), as are the two water worlds here over 5 s.
 
 use super::classify::{
     BodyKind, ClassView, DENSE_AIR_BAR, ICE_CRUST_MIN_LAYER, ICY_MIN_WATER, SurfaceView, class,

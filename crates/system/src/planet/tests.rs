@@ -57,7 +57,7 @@ pub(super) fn leaf<T: NodeValueOf>(trace: &mut Trace, code: &'static str, value:
 
 /// Builds a trial of `mass` Earth masses at `au` around one 1 solar-mass
 /// source, with the ice line at 2.7 au.
-pub(crate) fn trial(trace: &mut Trace, seed: u64, mass: f64, au: f64, ecc: f64) -> Trial {
+pub(super) fn trial(trace: &mut Trace, seed: u64, mass: f64, au: f64, ecc: f64) -> Trial {
     let source = StellarSource {
         flux: leaf(trace, "test.flux", EarthFlux(1.0 / (au * au))),
         // Source: 255 K at one Earth flux, the Bond albedo 0.3 of the
@@ -669,7 +669,7 @@ pub(super) fn ancestry(
     seen
 }
 
-pub(crate) fn derived_from(trace: &Trace, node: timeline::NodeId) -> Vec<timeline::NodeId> {
+pub(super) fn derived_from(trace: &Trace, node: timeline::NodeId) -> Vec<timeline::NodeId> {
     match &trace.node(node).unwrap().origin {
         Origin::Derived { from } => from.clone(),
         origin => panic!("{origin:?} is not derived"),
@@ -1539,7 +1539,7 @@ pub(crate) fn reference_trial(trace: &mut Trace, body: &ReferenceBody) -> (Trial
 /// `au` with a core share `core` and a water share `water`, migrated in
 /// from beyond the ice line when it lies inside it: a water world, whose
 /// water is a layer of its own, all of it at its surface.
-pub(crate) fn water_world_trial(
+pub(super) fn water_world_trial(
     trace: &mut Trace,
     mass: f64,
     core: f64,

@@ -32,8 +32,10 @@
 //! A sibling of `planet`, which runs it in its chain: of the planet it
 //! reads only what `planet` re-exports for it, the bare planet
 //! (`planet::Bare`), the draw's leaves (`planet::Leaf`) and its error
-//! (`planet::InteriorError`); its chain-level tests run the planet's
-//! chain through `planet::testing`.
+//! (`planet::InteriorError`). Its tests build their bodies from the
+//! planet's reference bodies (`planet::testing`); the tests that run the
+//! planet's chain on them sit in `planet` (`planet::climate_chain_tests`,
+//! `planet::ceres_tests`).
 //!
 //! The solver's own numerical constants (its loops, not its laws) are
 //! here, each a `Definition:` or a `Calibration:` held by the convergence
@@ -63,8 +65,6 @@ mod body_tests;
 mod branches_tests;
 #[cfg(test)]
 mod carbon_tests;
-#[cfg(test)]
-mod ceres_tests;
 #[cfg(test)]
 pub(crate) mod fixture;
 #[cfg(test)]

@@ -9,12 +9,12 @@
 //! is the gap in absorbed sunlight; inside the cell the ocean's heat
 //! transport is taken out of A as well (study 53).
 
-use super::fixture::EARTH_OBLIQUITY;
+use super::chain::{Spun, chain_with, seasonal_profile, state_of};
+use super::settled_tests::PREINDUSTRIAL_RANGE;
+use super::tests::{EARTH, reference_trial};
+use super::{LABELS, uniform_draw};
 use crate::Placement;
-use crate::planet::settled_tests::PREINDUSTRIAL_RANGE;
-use crate::planet::testing::{Spun, chain_with, seasonal_profile, state_of};
-use crate::planet::tests::{EARTH, reference_trial};
-use crate::planet::{LABELS, uniform_draw};
+use crate::climate::fixture::EARTH_OBLIQUITY;
 use science::energy_balance::moisture::AVAILABLE_SHARE;
 use science::units::{Day, Degree};
 use timeline::{

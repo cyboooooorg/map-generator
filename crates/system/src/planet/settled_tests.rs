@@ -152,7 +152,7 @@ const EARTH_CLOUDS_WINDOW: f64 = 0.03;
 
 /// Source: Earth's preindustrial CO₂, 280 ppm, 2.8e-4 bar (Myhre et al.
 /// 1998, doi:10.1029/98GL01908).
-pub(crate) const PREINDUSTRIAL_CO2: Bar = Bar(2.8e-4);
+pub(super) const PREINDUSTRIAL_CO2: Bar = Bar(2.8e-4);
 
 /// Source: Earth's surface pressure, 1.014 bar (NASA Earth fact sheet,
 /// nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html; as
@@ -194,7 +194,7 @@ const EARTH_MEASURED_AIR: PartialPressures = PartialPressures {
 /// Myhre et al. 1998 (doi:10.1029/98GL01908) give the 280 ppm of CO₂,
 /// not this window, and no published preindustrial global mean surface
 /// temperature with its uncertainty was found to replace it.
-pub(crate) const PREINDUSTRIAL_RANGE: (Kelvin, Kelvin) = (Kelvin(286.0), Kelvin(290.0));
+pub(super) const PREINDUSTRIAL_RANGE: (Kelvin, Kelvin) = (Kelvin(286.0), Kelvin(290.0));
 
 /// Definition: the bracket of the search for the CO₂ that gives a
 /// temperature, 1e-6 to 1e-2 bar, and its 30 bisection steps (legacy).
@@ -259,7 +259,7 @@ fn air_of(climate: &Climate) -> Weights {
 }
 
 /// Every node of `trace` recorded under `code`, in order.
-pub(crate) fn nodes_of(trace: &Trace, code: &str) -> Vec<(NodeId, NodeValue)> {
+pub(super) fn nodes_of(trace: &Trace, code: &str) -> Vec<(NodeId, NodeValue)> {
     (0..trace.len())
         .map(|i| serde_json::from_value::<NodeId>(i.into()).unwrap())
         .filter_map(|id| {
@@ -997,7 +997,7 @@ fn a_dry_steam_run_is_not_condensed() {
 
 /// Definition: the cool small planet, 0.2 M⊕ (legacy
 /// `a_cool_small_planet_does_not_boil`).
-pub(crate) const SMALL_MASS: f64 = 0.2;
+pub(super) const SMALL_MASS: f64 = 0.2;
 
 /// Definition: the XUV fluence of the thin-steam Venus, 1e14 J/m², a test
 /// input about a hundred times under the Sun's at Venus (1.08e16): its

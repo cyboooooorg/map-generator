@@ -102,9 +102,13 @@ mod bare_tests;
 #[cfg(test)]
 mod boil_off_tests;
 #[cfg(test)]
-pub(crate) mod chain_tests;
+mod ceres_tests;
+#[cfg(test)]
+mod chain_tests;
 #[cfg(test)]
 mod classify_tests;
+#[cfg(test)]
+mod climate_chain_tests;
 #[cfg(test)]
 mod core_tests;
 #[cfg(test)]
@@ -112,13 +116,13 @@ mod envelope_tests;
 #[cfg(test)]
 mod escape_tests;
 #[cfg(test)]
-pub(crate) mod interior_tests;
+mod interior_tests;
 #[cfg(test)]
 mod life_tests;
 #[cfg(test)]
-pub(crate) mod settled_tests;
+mod settled_tests;
 #[cfg(test)]
-pub(crate) mod tests;
+mod tests;
 #[cfg(test)]
 mod volcanism_tests;
 #[cfg(test)]
@@ -138,26 +142,17 @@ pub(crate) use classify::{ICY_MIN_WATER, ice_crust, liquid_node};
 pub(crate) use draws::{LABELS, Leaf, uniform_draw};
 pub(crate) use regime::internal_flux;
 
-/// What the climate's tests (`crate::climate`) read of the planet's
-/// chain, to run it on reference bodies.
+/// What the climate's own tests (`crate::climate`) read of the planet:
+/// the reference bodies and their bare planet, from which they build the
+/// climate's inputs. Its tests that run the planet's chain sit here
+/// (`ceres_tests`, `climate_chain_tests`).
 #[cfg(test)]
 pub(crate) mod testing {
-    pub(crate) use super::bare::{Ground, bare_air, bare_with, formed, surface_pass};
-    pub(crate) use super::chain::{Chained, Spun, chain_with, seasonal_profile, state_of};
-    pub(crate) use super::classify::classify;
-    pub(crate) use super::draws::Drawn;
-    pub(crate) use super::escape::roche;
-    pub(crate) use super::life::living;
-    pub(crate) use super::settled::{Settled, climate_of, settled_with};
-    pub(crate) use super::water::boiled;
-
-    /// The planet's codes the climate's tests read.
-    pub(crate) mod codes {
-        pub(crate) use crate::planet::codes::{
-            AIR_SHORELINE_KEPT, RADIUS_STEAM, WATER_BOILED, WATER_INVENTORY, WATER_RUNAWAY,
-            WATER_STEAM_LOST,
-        };
-    }
+    pub(crate) use super::bare::bare_with;
+    pub(crate) use super::tests::{
+        EARTH, EARTH_WATER_FRACTION, MARS, ReferenceBody, TITAN, reference_trial, with_fluence,
+        with_star,
+    };
 }
 
 use crate::spin::RockySpin;

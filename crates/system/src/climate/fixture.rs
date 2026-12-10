@@ -1,8 +1,7 @@
 //! The climate inputs of the reference bodies, for the climate's tests.
 
 use super::{ClimateInputs, Rotation};
-use crate::planet::testing::bare_with;
-use crate::planet::tests::{EARTH, MARS, ReferenceBody, TITAN, reference_trial};
+use crate::planet::testing::{EARTH, MARS, ReferenceBody, TITAN, bare_with, reference_trial};
 use science::units::{Bar, Day, Degree, EarthFlux, Kelvin};
 use timeline::{Code, Provenance, Trace};
 

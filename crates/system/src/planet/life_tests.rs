@@ -6,7 +6,7 @@
 //! Every wet body found keeps a frozen branch (bistable, about a minute
 //! a solve at opt-level 0), so the second solve is tier 3: here on a
 //! small water world, and on the reference Earth in
-//! `climate::heavy_tests::the_reference_earth_lives_and_reaches_its_climate`.
+//! `climate_chain_tests::the_reference_earth_lives_and_reaches_its_climate`.
 
 use super::bare::bare_with;
 use super::codes;
