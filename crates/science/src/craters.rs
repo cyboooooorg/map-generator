@@ -276,8 +276,10 @@ pub fn depth_km(d: f64, transition: f64, complex_share: f64) -> f64 {
 /// Calibration: the span, in transition diameters, over which a fresh
 /// crater passes from Pike's simple bowl to his complex law: Pike's two
 /// depth fits do not meet at the transition (3.0 and 2.4 km at 15 km on
-/// the Moon), and no source gives the width of the passage: legacy's
-/// half a transition past it is kept (`docs/science/impact-craters.md`,
+/// the Moon), and no source gives the width of the passage (Pike 1980
+/// spreads the Moon's changes of shape over 10 to 20 km, 0.67 to 1.33
+/// transitions, a spread of shapes, not of depths): legacy's half a
+/// transition past it is kept (`docs/science/impact-craters.md`,
 /// "Calibrations with no source").
 pub const COMPLEX_RAMP: (f64, f64) = (1.0, 1.5);
 

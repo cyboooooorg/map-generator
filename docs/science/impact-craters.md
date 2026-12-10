@@ -806,7 +806,9 @@ more are flooded flat at a date of that window and darkened.
   60 km, read through Minton et al. (2019); the original was not read.
   The passage from Pike's simple bowl to his complex depth, from 1 to 1.5
   transitions (`craters::COMPLEX_RAMP`), is legacy's: his two fits do
-  not meet, and no source gives how wide the passage is.
+  not meet, and no source gives how wide the passage is (Pike's 1980
+  spread of the Moon's changes of shape, 10 to 20 km, is one of shapes,
+  not of depths).
   The shape of a crater past Pike's depth and rim is legacy's, with no
   source found in the constants study of #634: the ejecta's reach (3
   radii), the rim's and the ejecta's irregularity (6 % and 40 %), the

@@ -144,7 +144,26 @@ mod tests {
     }
 
     #[test]
+    fn the_bisection_finds_the_last_key_at_or_below() {
+        // Definition: the bracket's lower point is the last key at or
+        // below `x`, which a linear scan finds too.
+        let grid: Vec<f64> = (0..13).map(|i| f64::from(i * i)).collect();
+        let xs = (0..=1440).map(|i| f64::from(i) / 10.0);
+        for x in xs {
+            let b = bracket(&grid, x).unwrap();
+            let lo = grid.iter().rposition(|&g| g <= x).unwrap();
+            assert_eq!(b.lo, lo, "{x}");
+            assert_eq!(b.hi, if grid[lo] == x { lo } else { lo + 1 }, "{x}");
+        }
+        assert_eq!(bracket(&[3.0], 3.0).map(|b| (b.lo, b.hi)), Some((0, 0)));
+        assert_eq!(bracket(&[3.0, 5.0], 4.0).map(|b| b.lo), Some(0));
+        let below = bracket_clamped(grid.len(), |i| grid[i], -1.0, |v| v);
+        assert_eq!((below.lo, below.hi), (0, 0));
+    }
+
+    #[test]
     fn the_smooth_step_is_flat_at_both_ends() {
+        assert!(smoothstep(0.0, 1.0, 0.01) < 0.01 && smoothstep(0.0, 1.0, 0.99) > 0.99);
         assert_eq!(smoothstep(1.0, 2.0, 0.5), 0.0);
         assert_eq!(smoothstep(1.0, 2.0, 1.5), 0.5);
         assert_eq!(smoothstep(1.0, 2.0, 3.0), 1.0);

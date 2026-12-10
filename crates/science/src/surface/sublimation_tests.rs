@@ -5,7 +5,9 @@
 use super::*;
 use crate::constants::{DAY, MARS_SURFACE_GRAVITY, STANDARD_GRAVITY};
 use crate::radiation::gases::{CO2_MOLAR_MASS, PartialPressures};
-use crate::radiation::test_points::{EARTH_N2_O2_SHARES, EARTH_PRESSURE_BAR};
+use crate::radiation::test_points::{
+    EARTH_DRY_AIR_BY_VOLUME, EARTH_N2_O2_SHARES, EARTH_PRESSURE_BAR,
+};
 use crate::units::Bar;
 use crate::units::{Day, Kelvin, Pascal};
 
@@ -54,10 +56,6 @@ const SAME_ORDER: f64 = 3.0;
 
 /// Definition: Earth's snow at −10 °C, 263.15 K.
 const EARTH_SNOW: Kelvin = Kelvin(263.15);
-
-/// Source: Earth's argon, "Argon (Ar) - 9340" ppm (NASA Earth fact sheet,
-/// the page [`EARTH_N2_O2_SHARES`] cites), as a share by volume.
-const EARTH_ARGON_SHARE: f64 = 9340e-6;
 
 /// Source: Mars's air by volume, NASA Mars Fact Sheet
 /// (nssdc.gsfc.nasa.gov/planetary/factsheet/marsfact.html, read
@@ -131,7 +129,7 @@ fn earth_air() -> PartialPressures {
     PartialPressures {
         n2: p * EARTH_N2_O2_SHARES.0,
         o2: p * EARTH_N2_O2_SHARES.1,
-        ar: p * EARTH_ARGON_SHARE,
+        ar: p * EARTH_DRY_AIR_BY_VOLUME.ar,
         ..PartialPressures::default()
     }
 }
