@@ -6,7 +6,6 @@
 //! (arguments, stdout, stderr, exit codes).
 
 pub mod args;
-pub mod cross_sections;
 pub mod error;
 pub mod explain;
 pub mod system;

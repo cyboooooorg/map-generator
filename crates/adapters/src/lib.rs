@@ -20,6 +20,7 @@ mod error_codes_tests;
 pub use causes::render_tree;
 pub use cross_section::{
     CrossSectionError, CrossSectionStyle, cross_section_svg, write_cross_section,
+    write_cross_sections,
 };
 pub use export::{ExportError, Exported, export};
 pub use png::{BiomeStyle, LAND, Ramp, SEA_PIXEL, encode_png, ramp_for};

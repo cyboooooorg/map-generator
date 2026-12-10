@@ -85,6 +85,9 @@ fn every_cross_section_error_displays_its_code() {
         CrossSectionError::Io(_)
             => CrossSectionError::Io(disk_full())
             => "adapters.cross-section.io: disk full",
+        CrossSectionError::NoPresentKeyframe(_)
+            => CrossSectionError::NoPresentKeyframe("MGS 12345 A".parse().unwrap())
+            => "cli.world.no-present-keyframe: body=MGS 12345 A",
     });
 }
 

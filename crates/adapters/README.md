@@ -186,7 +186,12 @@ both:
 (`MGS-12345-b-0123abcd-interior.svg`, `<id8>` as for `export`) through
 the same staged write as the store, creating `out` when missing; the
 profile is checked and drawn first, so a bad profile writes nothing.
-The CLI writes one per body with `system --cross-sections DIR`
+`write_cross_sections(out, system, timelines, style)` writes one per
+body, each at its present, and returns the paths in the order of the
+timelines: a star without an interior profile is skipped, and a
+timeline without a keyframe at its present fails with
+`CrossSectionError::NoPresentKeyframe` before anything is written. The
+CLI runs it with `system --cross-sections DIR`
 (`--cross-section-style schematic` for the flat style).
 
 The English text catalogue (`material`, `state`, `transport`, `phase`,

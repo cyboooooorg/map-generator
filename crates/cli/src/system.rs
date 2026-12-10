@@ -8,7 +8,6 @@ use clap::Args;
 use timeline::Seed;
 
 use crate::args::{SystemArgs, parse_cross_section_style};
-use crate::cross_sections;
 use crate::error::CliError;
 use crate::explain;
 
@@ -42,7 +41,7 @@ pub fn run(command: &SystemCommand, seed: Seed) -> Result<String, CliError> {
     let inputs = command.system.inputs(seed);
     let report = adapters::report(&inputs)?;
     if let Some(out) = &command.cross_sections {
-        cross_sections::write_all(
+        adapters::write_cross_sections(
             out,
             SystemId::of(&inputs),
             &report.timelines,
