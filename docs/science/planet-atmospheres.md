@@ -3882,7 +3882,7 @@ test-only `MANABE_HUMIDITY` of `radiation`. `science::surface::condense`
 holds the condensation of nitrogen and methane at the surface temperature.
 `science::balance` holds the radiative balance of one column, its root
 finders, the moist plateau and the runaway albedo. The solver itself is
-`system::planet::climate`, with its settings (`TOLERANCE`, `ITERATIONS`,
+`system::climate`, with its settings (`TOLERANCE`, `ITERATIONS`,
 `SOLVER`; `THERMOSTAT_K` in `carbon`), the warm bar and the snowball
 chance (`snowball`), run by the chain step `planet::settled`.
 `science::surface::liquids`
@@ -4556,7 +4556,7 @@ Earth brighter, so its thermostat holds more CO₂ (0.013241 against
 (about 249 K, against the 254 K of the fixed `ICE_COVERED_TEMPERATURE`), so it thaws with less
 CO₂. The tier-3 test `earth_snowballs_as_often_as_hoffman_dates`
 holds Earth's chance in 0.013 to 0.016 on the full solve (65 s at the
-tier-1 opt-level); a tier-1 test of `system::planet::climate::snowball` holds the
+tier-1 opt-level); a tier-1 test of `system::climate::snowball` holds the
 arithmetic of the fit on the measured `d⊕` and `rate⊕`.
 Not refitted for #851's layered ozone and cloud albedo (0.322 to
 0.321, the albedo still lit by diffuse light): the reference Earth
@@ -4587,7 +4587,7 @@ the length of the Paleoproterozoic snowballs. Where no CO₂ thaws the
 body, `thaw_bar` is infinite and the trace takes no non-finite value:
 the chance 1 is recorded without it.
 
-The states of the rewrite (`system::planet::climate::branches`,
+The states of the rewrite (`system::climate::branches`,
 `timeline::ClimateState`): `Runaway` when the water ran away;
 `Snowball` when the body is bistable, its draw falls under the chance,
 and its frozen branch is frozen over with a thaw; `Frozen` for a body
