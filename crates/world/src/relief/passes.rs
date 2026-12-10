@@ -18,6 +18,7 @@ use super::plates::unit;
 use super::{ReliefError, sea_level};
 use crate::grid::Grid;
 use crate::stats::{area_quantile, distance_to};
+use science::numeric::smoothstep;
 use science::relief::crust::{CONTINENTAL_SLOPE, continental_share, crust, floating_height};
 use science::relief::highlands::MOUNTAIN_RELIEF;
 use science::relief::plates::arc_band_width;
@@ -66,9 +67,7 @@ pub(crate) const HIGHLANDS: Highlands = Highlands {
 /// noise: a smooth step from 0 at `edge.0` to 1 at `edge.1`
 /// (see [`HIGHLANDS`]).
 pub(crate) fn highland_weight(noise: f64) -> f64 {
-    let (low, high) = HIGHLANDS.edge;
-    let t = ((noise - low) / (high - low)).clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
+    smoothstep(HIGHLANDS.edge.0, HIGHLANDS.edge.1, noise)
 }
 
 /// Calibration: relief of a dry world's plains, 3 km per unit of the

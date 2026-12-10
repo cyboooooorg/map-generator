@@ -10,11 +10,12 @@
 
 use crate::grid::Grid;
 use science::craters::{
-    AIRLESS, Crust, ICE_COMPLEX_DEPTH, age_at, air_screen, air_survival, crater_density, crust,
-    depth_km, rim_km, ring_share, saturated_octave, size_share, smoothstep, transition_km,
-    with_basins,
+    AIRLESS, Crust, ICE_COMPLEX_DEPTH, age_at, air_screen, air_survival, complexity,
+    crater_density, crust, depth_km, rim_km, ring_share, saturated_octave, size_share,
+    transition_km, with_basins,
 };
 use science::habitable::OCEAN_MASS;
+use science::numeric::smoothstep;
 use science::units::{Bar, Fraction, Gyr, Metre, MetrePerSecondSquared};
 use std::f64::consts::{FRAC_PI_2, PI};
 use timeline::{PlanetState, Renewal, Seed, TectonicRegime};
@@ -471,7 +472,7 @@ impl Profile {
     fn shaped(crater: &Crater, impacts: &Impacts, cell: f64) -> Self {
         let d = crater.diameter_km;
         let t = impacts.transition_km;
-        let complex = smoothstep(1.0, 1.5, d / t);
+        let complex = complexity(d, t);
         // Basins follow Williams & Zuber's depths through `with_basins`;
         // fresh complex craters keep Pike's.
         let (g, crust, shaped) = (impacts.gravity, impacts.crust, impacts.impact_shaped);
