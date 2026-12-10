@@ -129,8 +129,8 @@ lifetime under the stars and the gravity), `methane_lifetime`,
 `O2_PER_N2` of the N₂ by weight and `modern_methane` under the stars on the
 gravity); see [Life](../../docs/science/planet-atmospheres.md#life).
 `science::classes`: the class thresholds (`HOT_GIANT_MAX_PERIOD`,
-`SUPER_EARTH_MIN_RADIUS`), `basin_capacity_oceans`, `habitable::global_equivalent_layer`; see
-[Classes](../../docs/science/planet-interiors.md#classes).
+`SUPER_EARTH_MIN_RADIUS`), `basin_capacity_oceans`,
+`habitable::global_equivalent_layer`; see [Classes](../../docs/science/planet-interiors.md#classes).
 
 ## Giants and envelopes
 
@@ -154,9 +154,9 @@ laws, tests and calibrations: [Mini-Neptunes](../../docs/science/planet-interior
 
 `science::relief`: a rocky body's height. `spectrum` (Hurst exponent, Haar
 amplitude per province, gravity's relief scale), `crust` (Airy), `plates`
-(boundary profiles, ridge depth), `highlands`, `volcanoes`; the draws' tuning is in `world::relief`. Values: [relief
-study](../../docs/superpowers/studies/2026-11-22-relief/README.md). Laws:
-[mountains and gravity](../../docs/science/mountains-and-gravity.md),
+(boundary profiles, ridge depth), `highlands`, `volcanoes`; the draws'
+tuning is in `world::relief`. Values: [relief study](../../docs/superpowers/studies/2026-11-22-relief/README.md).
+Laws: [mountains and gravity](../../docs/science/mountains-and-gravity.md),
 [plate tectonics](../../docs/science/plate-tectonics.md), [volcanoes](../../docs/science/volcanoes.md).
 
 ## Surface
