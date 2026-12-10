@@ -103,7 +103,9 @@ cell, with gettext and
   translated (a fuzzy entry), shows in English: the French book can lag
   behind the English one.
 - Leave equations, code (comments included) and link targets as they are;
-  translate the words around them and the link texts. One exception: an
+  translate the words around them and the link texts. Two exceptions: a
+  unit written in an equation takes its French spelling (`\text{UA}`,
+  `\text{Ga}`), its numbers keeping their decimal point; and an
   image whose figure has a French variant (`<name>.fr.svg`) points at it;
   `tools/science-po` rewrites that target for you. A link to another
   article takes that article's French title; an interface label quoted in

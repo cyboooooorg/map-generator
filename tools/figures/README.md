@@ -33,7 +33,7 @@ and its tick labels go through `lang.tick`, which writes `0,1` and
 `10 000` (U+202F from five digits) in French; an axis that keeps
 plotters' own rounding passes its text through `lang.number` instead.
 `--check` compares both files. The French follows the book's rules:
-decimal comma, `Ga`, `ua`, French names of bodies.
+decimal comma, `Ga`, `UA`, French names of bodies.
 
 ## Error codes
 
