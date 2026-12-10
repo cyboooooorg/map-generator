@@ -24,6 +24,7 @@
 
 use super::body::ClimateBody;
 use super::branches::{Bistable, Solved, solve, solve_with};
+use super::codes;
 use super::fixture::{EARTH_OBLIQUITY, earth, mars, moved, rotation, titan};
 use super::rce_loop::{LoopEnd, PassRecord, upper_loop_observed};
 use super::settle::{Settle, albedo_for, frozen_at, frozen_start, pair_residuals};
@@ -35,21 +36,21 @@ use super::{
     ALBEDO_DAMPING, ALBEDO_TOLERANCE_K, COLLAPSE_TOLERANCE, ClimateInputs, Numerics, SCAN_RATIO,
     THAW_STEPS, TOLERANCE,
 };
-use crate::planet::bare::{Ground, bare_air, bare_with, formed, surface_pass};
-use crate::planet::chain::{Spun, chain_with, state_of};
 use crate::planet::chain_tests::SNOWBALL;
-use crate::planet::classify::classify;
-use crate::planet::codes;
-use crate::planet::draws::{Drawn, LABELS};
 use crate::planet::interior_tests::{AU_492, CORE_492, MASS_492, WATER_492};
-use crate::planet::settled::{Settled, settled_with};
 use crate::planet::settled_tests::{SMALL_MASS, nodes_of};
+use crate::planet::testing::boiled;
+use crate::planet::testing::classify;
+use crate::planet::testing::codes as planet_codes;
+use crate::planet::testing::{Drawn, LABELS};
+use crate::planet::testing::{Ground, bare_air, bare_with, formed, surface_pass};
+use crate::planet::testing::{Settled, settled_with};
+use crate::planet::testing::{Spun, chain_with, state_of};
 use crate::planet::tests::{
     EARTH, EARTH_WATER_FRACTION, MARS, ReferenceBody, TITAN, reference_trial, with_fluence,
     with_star,
 };
 use crate::planet::tests::{derived_from, trial, water_world_trial};
-use crate::planet::water::boiled;
 use crate::{Placement, Trial};
 use science::balance::{
     EARTH_DRY_AIR, EARTH_MOIST_PLATEAU, EARTH_PLATEAU_OZONE, PLATEAU_SURFACES,
@@ -1820,7 +1821,7 @@ fn recondensing_water() -> f64 {
         let exposed = f.body.exposed();
         let fluence = *f.trial.sources.primary().xuv.fluence.value();
         let radius = Metre::from(*exposed.radius.value());
-        let (k, _) = crate::planet::escape::roche(&f.trial, radius, exposed.mass);
+        let (k, _) = crate::planet::testing::roche(&f.trial, radius, exposed.mass);
         let hydrogen = energy_limited_loss(radius, exposed.mass, fluence, k);
         let verdict = trace
             .leaf(Code::of("test.boils"), true, Provenance::Imposed)
@@ -1828,7 +1829,7 @@ fn recondensing_water() -> f64 {
         let steam = boiled(&f.trial, &exposed, f.surface, verdict, &mut trace).unwrap();
         let ground = surface_pass(&f, steam, None, &mut trace).unwrap();
         bare_air(&ground, true, &mut trace).unwrap();
-        let kept = nodes_of(&trace, codes::AIR_SHORELINE_KEPT);
+        let kept = nodes_of(&trace, planet_codes::AIR_SHORELINE_KEPT);
         let NodeValue::Number { value: share, .. } = kept.last().unwrap().1 else {
             panic!("a share: {kept:?}");
         };
@@ -1983,12 +1984,12 @@ fn the_492_super_earth_is_a_steam_world() {
     let core = layers[layers.len() - 2];
     assert!(EarthRadius::from(*core.outer_radius.value()).0 < s.bare.body.bulk().radius.value().0);
     let code_of = |id| trace.node(id).unwrap().code.as_str().to_owned();
-    let lost = nodes_of(&trace, codes::WATER_STEAM_LOST);
+    let lost = nodes_of(&trace, planet_codes::WATER_STEAM_LOST);
     let (last, _) = lost.last().expect("a runaway loses steam");
     assert!(
         derived_from(&trace, *last)
             .into_iter()
-            .any(|id| code_of(id) == codes::RADIUS_STEAM)
+            .any(|id| code_of(id) == planet_codes::RADIUS_STEAM)
     );
     let water = &s.bare.surface.as_ref().unwrap().water;
     assert!(
@@ -2355,11 +2356,11 @@ const ARGON_GAP: f64 = 0.02;
 #[test]
 #[ignore = "heavy: the bistable Earth settled, then solved twice more on its oxygenated air, about 243 s at opt-level 0, 8.3 s in release"]
 fn the_reference_earth_lives_and_reaches_its_climate() {
-    use crate::planet::climate::fixture::EARTH_OBLIQUITY as OBLIQUITY;
-    use crate::planet::draws::uniform_draw;
-    use crate::planet::life::living;
-    use crate::planet::settled::climate_of;
+    use crate::climate::fixture::EARTH_OBLIQUITY as OBLIQUITY;
     use crate::planet::settled_tests::{PREINDUSTRIAL_CO2, PREINDUSTRIAL_RANGE};
+    use crate::planet::testing::climate_of;
+    use crate::planet::testing::living;
+    use crate::planet::testing::uniform_draw;
     use science::life::O2_PER_N2;
     use timeline::Biosphere;
 
@@ -2529,7 +2530,7 @@ fn frozen_state(
     d: &Drawn,
     obliquity: Degree,
 ) -> (
-    crate::planet::chain::Chained,
+    crate::planet::testing::Chained,
     timeline::PlanetState,
     timeline::CauseGraph,
 ) {
@@ -2580,7 +2581,7 @@ fn a_recondensed_boil_shows_in_the_tree() {
     // The state keeps the settled water: its `boiled` node is the one of
     // the graph, derived from the true `planet.climate.boils` verdict.
     let boiled = surface.water.boiled.node();
-    assert_eq!(code(boiled), codes::WATER_BOILED);
+    assert_eq!(code(boiled), planet_codes::WATER_BOILED);
     let boils: Vec<_> = parents(boiled)
         .into_iter()
         .filter(|&id| code(id) == codes::CLIMATE_BOILS)
@@ -2594,11 +2595,17 @@ fn a_recondensed_boil_shows_in_the_tree() {
     // The runaway is the steam run's: its parents are that run's
     // inventory and runaway nodes, not the first run's.
     let runaway = surface.water.runaway.node();
-    assert_eq!(code(runaway), codes::WATER_RUNAWAY);
+    assert_eq!(code(runaway), planet_codes::WATER_RUNAWAY);
     assert!(!*surface.water.runaway.value());
     let from: Vec<String> = parents(runaway).into_iter().map(code).collect();
-    assert!(from.iter().any(|c| c == codes::WATER_INVENTORY), "{from:?}");
-    assert!(from.iter().any(|c| c == codes::WATER_RUNAWAY), "{from:?}");
+    assert!(
+        from.iter().any(|c| c == planet_codes::WATER_INVENTORY),
+        "{from:?}"
+    );
+    assert!(
+        from.iter().any(|c| c == planet_codes::WATER_RUNAWAY),
+        "{from:?}"
+    );
 }
 
 #[test]
@@ -2612,7 +2619,7 @@ fn the_steam_pass_boiled_node_is_not_kept() {
     let kept = graph
         .nodes
         .iter()
-        .filter(|n| n.code.as_str() == codes::WATER_BOILED)
+        .filter(|n| n.code.as_str() == planet_codes::WATER_BOILED)
         .count();
     assert_eq!(kept, 1, "one planet.water.boiled node in the frozen graph");
 }
@@ -2715,12 +2722,8 @@ fn the_upper_air_census() {
             );
             last = Some(r.upper.clone());
         };
-        let looped = upper_loop_observed(
-            &inputs,
-            solved,
-            crate::planet::climate::RCE_PASS_CAP,
-            &mut observe,
-        );
+        let looped =
+            upper_loop_observed(&inputs, solved, crate::climate::RCE_PASS_CAP, &mut observe);
         let after = &looped.solved.settle;
         println!(
             "   end {:?} passes {} surface {:.2} -> {:.2} K CO2 {co2_before:.6e} -> {:.6e} bar",

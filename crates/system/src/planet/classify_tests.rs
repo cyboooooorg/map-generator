@@ -9,7 +9,6 @@ use super::classify::{
     BodyKind, ClassView, DENSE_AIR_BAR, ICE_CRUST_MIN_LAYER, ICY_MIN_WATER, SurfaceView, class,
     classify, ice_crust,
 };
-use super::climate::fixture::{EARTH_OBLIQUITY, rotation};
 use super::codes;
 use super::draws::{Drawn, LABELS};
 use super::settled::{Settled, settled_with};
@@ -19,6 +18,7 @@ use super::tests::{
     water_world_trial,
 };
 use crate::Trial;
+use crate::climate::fixture::{EARTH_OBLIQUITY, rotation};
 use science::classes::{HOT_GIANT_MAX_PERIOD, SUPER_EARTH_MIN_RADIUS};
 use science::constants::ZERO_CELSIUS;
 use science::habitable::{LIQUID_WATER_DENSITY, OCEAN_MASS, global_equivalent_layer};

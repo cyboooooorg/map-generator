@@ -8,12 +8,12 @@
 //! the climate under the air life left.
 
 use super::bare::Bare;
-use super::climate::Rotation;
-use super::climate::weights;
 use super::codes;
 use super::draws::Leaf;
 use super::interior::InteriorError;
 use super::settled::{Settled, climate_of};
+use crate::climate::Rotation;
+use crate::climate::weights;
 use science::life::{Stage, oxygenate, stage};
 use science::units::{Bar, EarthFlux, Fraction, Gyr, Kelvin};
 use timeline::{Biosphere, Code, Gas, LiquidKind, NodeId, Provenance, Trace, Traced};

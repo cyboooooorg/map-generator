@@ -16,7 +16,7 @@ use super::Numerics;
 use super::body::ClimateBody;
 use super::settle::{Settle, frozen_at, settle, warm_start};
 use super::snowball::snowball_chance;
-use crate::planet::interior::InteriorError;
+use crate::planet::InteriorError;
 use science::constants::PASCALS_PER_BAR;
 use science::radiation::gases::Weights;
 use science::surface::Liquid;

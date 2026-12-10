@@ -6,6 +6,7 @@
 //! the map generator.
 
 mod archetype;
+mod climate;
 mod draw;
 pub mod engine;
 mod error;

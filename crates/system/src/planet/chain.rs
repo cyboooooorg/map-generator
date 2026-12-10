@@ -10,9 +10,6 @@
 
 use super::bare::{Formed, Ground, formed};
 use super::classify::classify;
-use super::climate::Rotation;
-use super::climate::body::{ZonalInputs, annual_insolation, annual_tilt};
-use super::climate::record::{Climate, WaterCycle, ZonalCauses, sea_share, zonal};
 use super::codes;
 use super::draws::{Drawn, LABELS, Leaf, Shift, draw_shifted, snowball_draw, uniform_draw};
 use super::impacts::impacts;
@@ -21,6 +18,10 @@ use super::life::{Living, living};
 use super::settled::{enveloped, settled_on};
 use super::terrain::terrain;
 use crate::archetype::{self, AirQuantity};
+use crate::climate::Rotation;
+use crate::climate::body::{ZonalInputs, annual_insolation, annual_tilt};
+use crate::climate::codes as climate_codes;
+use crate::climate::record::{Climate, WaterCycle, ZonalCauses, sea_share, zonal};
 use crate::spin;
 use crate::{Placement, SystemError, Trial};
 use science::energy_balance::annual::AnnualIce;
@@ -43,7 +44,7 @@ use timeline::{
 
 /// Where the chain's rotation comes from (B3).
 #[derive(Clone, Copy, Debug)]
-pub(super) enum Spun<'a> {
+pub(crate) enum Spun<'a> {
     /// `Chain`: the obliquity is drawn from the trial seed
     /// ([`spin::obliquity`]), the one the draw gives the placement.
     Trial,
@@ -61,7 +62,7 @@ pub(super) enum Spun<'a> {
 
 /// What the chain gives.
 #[derive(Clone, Debug, PartialEq)]
-pub(super) struct Chained {
+pub(crate) struct Chained {
     /// The settled planet and its life.
     pub living: Living,
     /// The class, recorded.
@@ -294,7 +295,7 @@ pub(super) fn grounded(
 /// # Errors
 ///
 /// As [`chain`].
-pub(super) fn chain_with(
+pub(crate) fn chain_with(
     trial: &Trial,
     drawn: &Drawn,
     spun: Spun<'_>,
@@ -408,7 +409,7 @@ pub(crate) fn can_be_liquid(
 /// # Errors
 ///
 /// The errors of the trace.
-pub(super) fn state_of(
+pub(crate) fn state_of(
     placement: &Placement,
     chained: Chained,
     trace: &mut Trace,
@@ -583,7 +584,7 @@ fn zonal_of(
 /// `placement` at the published spin `spin`, over a sea of `ocean_share`
 /// (none without a sea): the profile [`zonal_of`] publishes and its water
 /// cycle reads.
-pub(super) fn seasonal_profile(
+pub(crate) fn seasonal_profile(
     placement: &Placement,
     spin: &Spin,
     inputs: &ZonalInputs,
@@ -645,7 +646,7 @@ fn liquid(
     let zero = Fraction::new(0.0).expect("0 is a fraction");
     let imposed_share = |trace: &mut Trace| {
         trace.leaf(
-            Code::of(codes::SURFACE_OCEAN_SHARE),
+            Code::of(climate_codes::SURFACE_OCEAN_SHARE),
             zero,
             Provenance::Imposed,
         )

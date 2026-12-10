@@ -50,13 +50,15 @@
 //! reducing (its CO2 then held back), what the cold of its equilibrium
 //! temperature traps and what the photochemistry makes of it. [`bare`]
 //! chains them in legacy's order, from the draw to the bare air, before
-//! any climate. [`climate`] holds the climate solver (the body it settles,
-//! its albedo, its wet balance, the collapse of its CO₂, the carbonate
-//! thermostat, the maximum greenhouse, the fixed points of its
-//! condensation and of its albedo and emissivity, the temperate and
-//! frozen branches, the snowball chance and the state its draw finds,
-//! and [`climate::record`], which records the settled climate in the
-//! cause trace).
+//! any climate. The climate solver is a sibling module, `crate::climate`
+//! (the body it settles, its albedo, its wet balance, the collapse of its
+//! CO₂, the carbonate thermostat, the maximum greenhouse, the fixed points
+//! of its condensation and of its albedo and emissivity, the temperate and
+//! frozen branches, the snowball chance and the state its draw finds, and
+//! `climate::record`, which records the settled climate in the cause
+//! trace, with the codes of `climate::codes`); it reads of the planet only
+//! the items re-exported here for it (`Bare`, `Leaf`,
+//! [`InteriorError`]).
 //!
 //! In order, `chain` runs: the draw; the ground ([`bare`]'s `formed`: a
 //! planet that kept an envelope stops there, with no spin and no
@@ -75,7 +77,6 @@ mod bare;
 mod boil_off;
 mod chain;
 mod classify;
-mod climate;
 mod codes;
 mod core;
 mod draws;
@@ -101,7 +102,7 @@ mod bare_tests;
 #[cfg(test)]
 mod boil_off_tests;
 #[cfg(test)]
-mod chain_tests;
+pub(crate) mod chain_tests;
 #[cfg(test)]
 mod classify_tests;
 #[cfg(test)]
@@ -111,23 +112,50 @@ mod envelope_tests;
 #[cfg(test)]
 mod escape_tests;
 #[cfg(test)]
-mod interior_tests;
+pub(crate) mod interior_tests;
 #[cfg(test)]
 mod life_tests;
 #[cfg(test)]
-mod settled_tests;
+pub(crate) mod settled_tests;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 #[cfg(test)]
 mod volcanism_tests;
 #[cfg(test)]
 mod water_tests;
 
+pub use crate::climate::ALBEDO_TOLERANCE_K;
 pub use crate::spin::is_giant;
-pub use climate::ALBEDO_TOLERANCE_K;
 pub use interior::InteriorError;
 pub use sources::Received;
 pub use terrain::{LIQUID_CYCLE_AGE_SHARE, STAGNANT_AGE_SHARE};
+
+// What the climate (`crate::climate`) reads of the planet, with
+// `InteriorError`.
+pub(crate) use bare::Bare;
+pub(crate) use draws::Leaf;
+
+/// What the climate's tests (`crate::climate`) read of the planet's
+/// chain, to run it on reference bodies.
+#[cfg(test)]
+pub(crate) mod testing {
+    pub(crate) use super::bare::{Ground, bare_air, bare_with, formed, surface_pass};
+    pub(crate) use super::chain::{Chained, Spun, chain_with, seasonal_profile, state_of};
+    pub(crate) use super::classify::classify;
+    pub(crate) use super::draws::{Drawn, LABELS, uniform_draw};
+    pub(crate) use super::escape::roche;
+    pub(crate) use super::life::living;
+    pub(crate) use super::settled::{Settled, climate_of, settled_with};
+    pub(crate) use super::water::boiled;
+
+    /// The planet's codes the climate's tests read.
+    pub(crate) mod codes {
+        pub(crate) use crate::planet::codes::{
+            AIR_SHORELINE_KEPT, RADIUS_STEAM, WATER_BOILED, WATER_INVENTORY, WATER_RUNAWAY,
+            WATER_STEAM_LOST,
+        };
+    }
+}
 
 use crate::spin::RockySpin;
 use crate::{Classified, Classify, Placement, SystemError, Trial, TrialOutcome};

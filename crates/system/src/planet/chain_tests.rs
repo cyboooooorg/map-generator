@@ -7,12 +7,12 @@
 
 use super::bare::{Ground, formed};
 use super::chain::{Chained, Spun, can_be_liquid, chain_with, state_of, water_runs};
-use super::climate::fixture::rotation;
 use super::draws::{Drawn, draw};
 use super::tests::{HOT_ORBIT_AU, VENUS, jupiter_at, neptune_at, reference_trial, trial};
 use super::{Chain, KeptChain, class_of, class_read, classified, group_of, model};
 use crate::Classify;
 use crate::archetype::{self, ArchetypeId};
+use crate::climate::fixture::rotation;
 use crate::draw::same_group;
 use crate::sources::{light, sources};
 use crate::spin;

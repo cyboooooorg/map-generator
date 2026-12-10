@@ -10,12 +10,6 @@
 use super::air_tests::TITAN_N2_TOLERANCE;
 use super::bare::{Ground, bare_with, formed};
 use super::classify::classify;
-use super::climate::Rotation;
-use super::climate::branches::{Bistable, Solved, solve};
-use super::climate::fixture::{EARTH_OBLIQUITY, MARS_OBLIQUITY, TITAN_OBLIQUITY, rotation};
-use super::climate::rce_loop::{LoopEnd, Looped};
-use super::climate::record::{Climate, record, record_hides_surface, sea_share};
-use super::climate::{ClimateInputs, Light, Numerics};
 use super::codes;
 use super::draws::{Drawn, LABELS, draw};
 use super::enveloped::Body;
@@ -27,6 +21,13 @@ use super::tests::{
 };
 use super::water::water;
 use crate::Trial;
+use crate::climate::Rotation;
+use crate::climate::branches::{Bistable, Solved, solve};
+use crate::climate::codes as climate_codes;
+use crate::climate::fixture::{EARTH_OBLIQUITY, MARS_OBLIQUITY, TITAN_OBLIQUITY, rotation};
+use crate::climate::rce_loop::{LoopEnd, Looped};
+use crate::climate::record::{Climate, record, record_hides_surface, sea_share};
+use crate::climate::{ClimateInputs, Light, Numerics};
 use science::constants::STEFAN_BOLTZMANN;
 use science::habitable::OCEAN_MASS;
 use science::radiation::gases::{PartialPressures, Weights};
@@ -151,7 +152,7 @@ const EARTH_CLOUDS_WINDOW: f64 = 0.03;
 
 /// Source: Earth's preindustrial CO₂, 280 ppm, 2.8e-4 bar (Myhre et al.
 /// 1998, doi:10.1029/98GL01908).
-pub(super) const PREINDUSTRIAL_CO2: Bar = Bar(2.8e-4);
+pub(crate) const PREINDUSTRIAL_CO2: Bar = Bar(2.8e-4);
 
 /// Source: Earth's surface pressure, 1.014 bar (NASA Earth fact sheet,
 /// nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html; as
@@ -193,7 +194,7 @@ const EARTH_MEASURED_AIR: PartialPressures = PartialPressures {
 /// Myhre et al. 1998 (doi:10.1029/98GL01908) give the 280 ppm of CO₂,
 /// not this window, and no published preindustrial global mean surface
 /// temperature with its uncertainty was found to replace it.
-pub(super) const PREINDUSTRIAL_RANGE: (Kelvin, Kelvin) = (Kelvin(286.0), Kelvin(290.0));
+pub(crate) const PREINDUSTRIAL_RANGE: (Kelvin, Kelvin) = (Kelvin(286.0), Kelvin(290.0));
 
 /// Definition: the bracket of the search for the CO₂ that gives a
 /// temperature, 1e-6 to 1e-2 bar, and its 30 bisection steps (legacy).
@@ -203,7 +204,7 @@ const CO2_BRACKET: (f64, f64) = (1e-6, 1e-2);
 const CO2_STEPS: usize = 30;
 
 /// Source: the share of Earth's history spent frozen, Hoffman et al.
-/// 2017 (f⊕ = 0.014), 0.013 to 0.016 (`planet::climate::snowball`).
+/// 2017 (f⊕ = 0.014), 0.013 to 0.016 (`climate::snowball`).
 const EARTH_CHANCE: (f64, f64) = (0.013, 0.016);
 
 /// The seed of the snowball draw of the tests.
@@ -258,7 +259,7 @@ fn air_of(climate: &Climate) -> Weights {
 }
 
 /// Every node of `trace` recorded under `code`, in order.
-pub(super) fn nodes_of(trace: &Trace, code: &str) -> Vec<(NodeId, NodeValue)> {
+pub(crate) fn nodes_of(trace: &Trace, code: &str) -> Vec<(NodeId, NodeValue)> {
     (0..trace.len())
         .map(|i| serde_json::from_value::<NodeId>(i.into()).unwrap())
         .filter_map(|id| {
@@ -426,11 +427,11 @@ fn titan_has_its_seas() {
     assert!(*surface.reducing.value());
     assert_eq!(surface.outgassed_co2.value().0, 0.0);
     assert!(titan_like_air(&air));
-    let like = nodes_of(&trace, codes::CLIMATE_TITAN_LIKE);
+    let like = nodes_of(&trace, climate_codes::CLIMATE_TITAN_LIKE);
     assert_eq!(like.len(), 1);
     assert_eq!(like[0].1, NodeValue::Flag(true));
     assert_eq!(
-        nodes_of(&trace, codes::CLIMATE_SURFACE_TEMPERATURE).len(),
+        nodes_of(&trace, climate_codes::CLIMATE_SURFACE_TEMPERATURE).len(),
         1
     );
     // The sea carries its causes: the temperature, the pressure and the
@@ -467,25 +468,31 @@ fn the_climate_records_its_causes() {
         assert!(c.liquid.is_none() && c.condensate.is_empty(), "{name}");
         for (code, id) in [
             (
-                codes::CLIMATE_SURFACE_TEMPERATURE,
+                climate_codes::CLIMATE_SURFACE_TEMPERATURE,
                 c.global.surface_temperature.node(),
             ),
-            (codes::CLIMATE_EQUILIBRIUM, c.global.equilibrium.node()),
-            (codes::CLIMATE_BOND_ALBEDO, c.global.bond_albedo.node()),
-            (codes::CLIMATE_STATE, c.global.state.node()),
-            (codes::CLIMATE_EMISSIVITY, c.emissivity.node()),
-            (codes::CLIMATE_REGULATED, c.regulated.node()),
-            (codes::CLIMATE_CONVERGED, c.converged.node()),
-            (codes::CLIMATE_CYCLES, c.cycles.node()),
-            (codes::CLIMATE_FROZEN_OVER, c.frozen_over.node()),
             (
-                codes::CLIMATE_AIR_PRESSURE,
+                climate_codes::CLIMATE_EQUILIBRIUM,
+                c.global.equilibrium.node(),
+            ),
+            (
+                climate_codes::CLIMATE_BOND_ALBEDO,
+                c.global.bond_albedo.node(),
+            ),
+            (climate_codes::CLIMATE_STATE, c.global.state.node()),
+            (climate_codes::CLIMATE_EMISSIVITY, c.emissivity.node()),
+            (climate_codes::CLIMATE_REGULATED, c.regulated.node()),
+            (climate_codes::CLIMATE_CONVERGED, c.converged.node()),
+            (climate_codes::CLIMATE_CYCLES, c.cycles.node()),
+            (climate_codes::CLIMATE_FROZEN_OVER, c.frozen_over.node()),
+            (
+                climate_codes::CLIMATE_AIR_PRESSURE,
                 c.atmosphere.surface_pressure.node(),
             ),
         ] {
             assert_eq!(trace.node(id).unwrap().code.as_str(), code, "{name}");
         }
-        for (gas, code) in codes::CLIMATE_AIR_GASES {
+        for (gas, code) in climate_codes::CLIMATE_AIR_GASES {
             assert_eq!(
                 trace
                     .node(c.atmosphere.partial[&gas].node())
@@ -497,16 +504,16 @@ fn the_climate_records_its_causes() {
             );
         }
         for absent in [
-            codes::CLIMATE_FROZE_CO2,
-            codes::CLIMATE_THAWS,
-            codes::CLIMATE_THAW_CO2,
-            codes::CLIMATE_SNOWBALL_CHANCE,
-            codes::CLIMATE_SNOWBALL_DRAW,
-            codes::CLIMATE_TITAN_LIKE,
-            codes::CLIMATE_CONDENSATE_N2,
-            codes::CLIMATE_CONDENSATE_CH4,
-            codes::SURFACE_LIQUID,
-            codes::CLIMATE_OZONE_COLUMN,
+            climate_codes::CLIMATE_FROZE_CO2,
+            climate_codes::CLIMATE_THAWS,
+            climate_codes::CLIMATE_THAW_CO2,
+            climate_codes::CLIMATE_SNOWBALL_CHANCE,
+            climate_codes::CLIMATE_SNOWBALL_DRAW,
+            climate_codes::CLIMATE_TITAN_LIKE,
+            climate_codes::CLIMATE_CONDENSATE_N2,
+            climate_codes::CLIMATE_CONDENSATE_CH4,
+            climate_codes::SURFACE_LIQUID,
+            climate_codes::CLIMATE_OZONE_COLUMN,
         ] {
             assert!(nodes_of(&trace, absent).is_empty(), "{name}: {absent}");
         }
@@ -597,7 +604,7 @@ fn an_oxygen_air_records_its_ozone() {
         end: LoopEnd::Skipped,
     };
     let c = record(&looped, &inputs, &bare, &rot, SNOWBALL, &mut trace).unwrap();
-    let ozone = nodes_of(&trace, codes::CLIMATE_OZONE_COLUMN);
+    let ozone = nodes_of(&trace, climate_codes::CLIMATE_OZONE_COLUMN);
     assert_eq!(ozone.len(), bare.trial.sources.len());
     let star = bare
         .trial
@@ -656,7 +663,7 @@ fn an_unreachable_thaw_records_no_infinity() {
     assert!(nodes.thaw.is_none());
     assert_eq!(nodes.chance.value().get(), 1.0);
     assert_eq!(*c.global.state.value(), ClimateState::Frozen);
-    assert!(nodes_of(&trace, codes::CLIMATE_THAW_CO2).is_empty());
+    assert!(nodes_of(&trace, climate_codes::CLIMATE_THAW_CO2).is_empty());
     // The chance derives from the flag, the CO₂ it froze with and the
     // volcanism; the draw is a drawn leaf; the state reads both.
     let from = derived_from(&trace, nodes.chance.node());
@@ -695,11 +702,11 @@ fn a_triton_like_air_is_made_again_with_its_co2() {
     assert_eq!(outgassed.len(), 2);
     assert!(matches!(outgassed[0], NodeValue::Number { value, .. } if value == 0.0));
     assert!(matches!(outgassed[1], NodeValue::Number { value, .. } if value > 0.0));
-    let like = nodes_of(&trace, codes::CLIMATE_TITAN_LIKE);
+    let like = nodes_of(&trace, climate_codes::CLIMATE_TITAN_LIKE);
     assert_eq!(like.len(), 1);
     assert_eq!(like[0].1, NodeValue::Flag(false));
     assert_eq!(
-        nodes_of(&trace, codes::CLIMATE_SURFACE_TEMPERATURE).len(),
+        nodes_of(&trace, climate_codes::CLIMATE_SURFACE_TEMPERATURE).len(),
         2
     );
     assert!(!titan_like_air(&air_of(climate(&triton))));
@@ -708,8 +715,8 @@ fn a_triton_like_air_is_made_again_with_its_co2() {
 /// The temperature of the wet climate of `inputs` under `air`, at the
 /// Bond `albedo` and the settled emissivity of `c`.
 fn wet_temperature(inputs: &ClimateInputs, albedo: Fraction, c: &Climate, air: &Weights) -> f64 {
-    use super::climate::body::ClimateBody;
-    use super::climate::wet::wet_climate;
+    use crate::climate::body::ClimateBody;
+    use crate::climate::wet::wet_climate;
     let mut body = ClimateBody::new(inputs, Numerics::DEFAULT);
     let starlight = body.starlight(albedo);
     wet_climate(&mut body, starlight, air, *c.emissivity.value())
@@ -720,8 +727,8 @@ fn wet_temperature(inputs: &ClimateInputs, albedo: Fraction, c: &Climate, air: &
 #[test]
 #[ignore = "heavy: a bistable Earth settles in about a minute at opt-level 0 (the snowball branches), and the CO₂ bounds solve a wet climate sixty times"]
 fn earth_has_its_climate() {
-    use super::climate::body::ClimateBody;
-    use super::climate::carbon::thermostat;
+    use crate::climate::body::ClimateBody;
+    use crate::climate::carbon::thermostat;
     let (earth, rot, _) = settled_of(&EARTH, EARTH_OBLIQUITY);
     let c = climate(&earth);
     let t = temperature(&earth);
@@ -897,7 +904,7 @@ fn the_steam_world_line_records_its_causes() {
     assert!(*hides.value());
     assert_eq!(
         trace.node(hides.node()).unwrap().code.as_str(),
-        codes::CLIMATE_HIDES_SURFACE
+        climate_codes::CLIMATE_HIDES_SURFACE
     );
     let mut from = derived_from(&trace, hides.node());
     from.sort();
@@ -918,7 +925,7 @@ fn the_steam_world_line_records_its_causes() {
 /// The one `planet.climate.boils` node of `trace`, false, and the settled
 /// water's `boiled`, false and derived from it alone.
 fn assert_one_false_verdict(settled: &Settled, trace: &Trace, name: &str) {
-    let verdicts = nodes_of(trace, codes::CLIMATE_BOILS);
+    let verdicts = nodes_of(trace, climate_codes::CLIMATE_BOILS);
     assert_eq!(verdicts.len(), 1, "{name}: {verdicts:?}");
     assert_eq!(verdicts[0].1, NodeValue::Flag(false), "{name}");
     let water = &settled.bare.surface.as_ref().unwrap().water;
@@ -955,7 +962,7 @@ fn a_dry_body_does_not_boil() {
     let (mercury, _, trace) = settled_of(&MERCURY, NO_ICE_OBLIQUITY);
     assert_one_false_verdict(&mercury, &trace, "Mercury");
     assert_eq!(
-        nodes_of(&trace, codes::CLIMATE_SURFACE_TEMPERATURE).len(),
+        nodes_of(&trace, climate_codes::CLIMATE_SURFACE_TEMPERATURE).len(),
         1
     );
 }
@@ -982,12 +989,12 @@ fn a_dry_steam_run_is_not_condensed() {
     let kept = after_boil(&f, steam.clone(), &rot, SNOWBALL, &mut trace).unwrap();
     assert_eq!(kept, steam);
     assert_eq!(trace.len(), before);
-    assert!(nodes_of(&trace, codes::CLIMATE_BOILS).is_empty());
+    assert!(nodes_of(&trace, climate_codes::CLIMATE_BOILS).is_empty());
 }
 
 /// Definition: the cool small planet, 0.2 M⊕ (legacy
 /// `a_cool_small_planet_does_not_boil`).
-pub(super) const SMALL_MASS: f64 = 0.2;
+pub(crate) const SMALL_MASS: f64 = 0.2;
 
 /// Definition: the XUV fluence of the thin-steam Venus, 1e14 J/m², a test
 /// input about a hundred times under the Sun's at Venus (1.08e16): its
@@ -1037,7 +1044,7 @@ fn thin_steam_over_rock_stays_a_runaway() {
     assert!(!*hides.value());
     assert_eq!(
         trace.node(hides.node()).unwrap().code.as_str(),
-        codes::CLIMATE_HIDES_SURFACE
+        climate_codes::CLIMATE_HIDES_SURFACE
     );
     // The body of its run: no steam envelope was built.
     assert!(!has_steam(&s.bare.body));
@@ -1066,7 +1073,7 @@ fn a_steam_world_that_loses_its_steam_keeps_its_rock() {
     kept.climate.atmosphere.partial.insert(Gas::H2o, h2o);
     kept.climate.global.surface_temperature = temperature;
     let s = steam_world(&f, kept, Entry::Light, &mut trace).unwrap();
-    let lines = nodes_of(&trace, codes::CLIMATE_HIDES_SURFACE);
+    let lines = nodes_of(&trace, climate_codes::CLIMATE_HIDES_SURFACE);
     assert_eq!(
         lines.iter().map(|(_, v)| v.clone()).collect::<Vec<_>>(),
         [NodeValue::Flag(true), NodeValue::Flag(false)]
@@ -1102,7 +1109,7 @@ fn a_wet_surface_records_its_sea_share() {
     };
     let liquid = trace
         .record(
-            Code::of(codes::SURFACE_LIQUID),
+            Code::of(climate_codes::SURFACE_LIQUID),
             LiquidKind::Water,
             &[water.inventory.node()],
         )
@@ -1122,13 +1129,13 @@ fn a_wet_surface_records_its_sea_share() {
     assert_eq!(from, expected);
     assert_eq!(
         trace.node(share.node()).unwrap().code.as_str(),
-        codes::SURFACE_OCEAN_SHARE
+        climate_codes::SURFACE_OCEAN_SHARE
     );
 
     // A sea of another liquid has no sea share.
     let methane = trace
         .record(
-            Code::of(codes::SURFACE_LIQUID),
+            Code::of(climate_codes::SURFACE_LIQUID),
             LiquidKind::Hydrocarbons,
             &[water.inventory.node()],
         )
@@ -1176,12 +1183,12 @@ fn a_frozen_sea_keeps_its_ocean_share() {
     assert_eq!(from, expected);
     assert_eq!(
         trace.node(share.node()).unwrap().code.as_str(),
-        codes::SURFACE_OCEAN_SHARE
+        climate_codes::SURFACE_OCEAN_SHARE
     );
     // Another liquid is no frozen water sea, whatever `frozen` says.
     let methane = trace
         .record(
-            Code::of(codes::SURFACE_LIQUID),
+            Code::of(climate_codes::SURFACE_LIQUID),
             LiquidKind::Hydrocarbons,
             &[water.inventory.node()],
         )
@@ -1221,7 +1228,7 @@ fn a_surface_within_the_published_profiles_is_marked_so() {
     assert!(!*c.past_published.value(), "{c:?}");
     assert_eq!(
         trace.node(c.past_published.node()).unwrap().code.as_str(),
-        codes::CLIMATE_PAST_PUBLISHED_PROFILES
+        climate_codes::CLIMATE_PAST_PUBLISHED_PROFILES
     );
     assert_eq!(
         derived_from(&trace, c.past_published.node()),

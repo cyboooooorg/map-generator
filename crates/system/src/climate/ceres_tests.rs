@@ -11,9 +11,9 @@
 
 use super::fixture::EARTH_OBLIQUITY;
 use crate::Placement;
-use crate::planet::chain::{Spun, chain_with, seasonal_profile, state_of};
-use crate::planet::draws::{LABELS, uniform_draw};
 use crate::planet::settled_tests::PREINDUSTRIAL_RANGE;
+use crate::planet::testing::{LABELS, uniform_draw};
+use crate::planet::testing::{Spun, chain_with, seasonal_profile, state_of};
 use crate::planet::tests::{EARTH, reference_trial};
 use science::energy_balance::moisture::AVAILABLE_SHARE;
 use science::units::{Day, Degree};

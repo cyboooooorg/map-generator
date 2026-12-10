@@ -9,7 +9,7 @@ use super::ClimateInputs;
 use super::Numerics;
 use super::body::{ClimateBody, Turning, threshold_root};
 use super::fixture::earth;
-use crate::planet::interior::InteriorError;
+use crate::planet::InteriorError;
 use science::balance::EARTH_DRY_AIR;
 use science::energy_balance::annual::{Edge, Orientation};
 use science::energy_balance::diffusion::{D_E, EARTH_SIDEREAL_DAY};

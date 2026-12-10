@@ -147,7 +147,7 @@ pub(crate) fn bare_with(
 /// What [`formed`] leaves: a planet that kept an envelope, whole, or a
 /// planet with a surface, up to its surface water.
 #[derive(Clone, Debug, PartialEq)]
-pub(super) enum Ground {
+pub(crate) enum Ground {
     /// A planet that kept an envelope: it has no surface to make an air
     /// for.
     Enveloped(Box<Bare>),
@@ -160,7 +160,7 @@ pub(super) enum Ground {
 /// follows, depend on the steam envelope the climate may force
 /// ([`surface_pass`]).
 #[derive(Clone, Debug, PartialEq)]
-pub(super) struct Formed {
+pub(crate) struct Formed {
     /// The trial after the boil-off and the escape of the envelope.
     pub trial: Trial,
     /// The composition at the same step.
@@ -186,7 +186,7 @@ pub(super) struct Formed {
 /// before its air, which [`bare_air`] reads once or twice (the climate's
 /// reducing-air fallback runs it again without rebuilding the ground).
 #[derive(Clone, Debug, PartialEq)]
-pub(super) struct Surfaced {
+pub(crate) struct Surfaced {
     /// The trial and composition before a runaway's steam loss: the air
     /// reads them so that the volatiles keep their mass.
     before: (Trial, Drawn),
@@ -219,7 +219,7 @@ pub(super) struct Surfaced {
 /// # Errors
 ///
 /// The errors of each step.
-pub(super) fn formed(
+pub(crate) fn formed(
     trial: &Trial,
     drawn: &Drawn,
     trace: &mut Trace,
@@ -291,7 +291,7 @@ pub(super) fn formed(
 /// # Errors
 ///
 /// The errors of each step.
-pub(super) fn surface_pass(
+pub(crate) fn surface_pass(
     formed: &Formed,
     water: Water,
     exposed: Option<&Exposed>,
@@ -349,7 +349,7 @@ pub(super) fn surface_pass(
 /// # Errors
 ///
 /// The errors of each step.
-pub(super) fn bare_air(
+pub(crate) fn bare_air(
     ground: &Surfaced,
     hold_back: bool,
     trace: &mut Trace,

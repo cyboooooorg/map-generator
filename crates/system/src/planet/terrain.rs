@@ -7,11 +7,11 @@
 use super::bare::Bare;
 use super::classify::ICY_MIN_WATER;
 use super::classify::{ice_crust, liquid_node};
-use super::climate::record::Climate;
 use super::codes;
 use super::draws::{LABELS, uniform_draw};
 use super::interior::InteriorError;
 use super::regime::internal_flux;
+use crate::climate::record::Climate;
 use science::habitable::{MARS_BULK_WATER_FRACTION, OCEAN_MASS};
 use science::surface_age::{
     EPISODIC_SURFACE_AGE, HEAT_PIPE_SURFACE_AGE, PLATES_SURFACE_AGE, eroding_ramp,

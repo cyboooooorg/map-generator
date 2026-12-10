@@ -9,7 +9,7 @@
 //! (Manabe & Wetherald 1967; Pierrehumbert 2010, *Principles of Planetary
 //! Climate*, ch. 4). The solver that settles a body on it (its albedo,
 //! its condensing air, its thermostat and its branches) lives in
-//! `system::planet::climate`.
+//! `system::climate`.
 //!
 //! Ported from the tag `legacy-final` (`planet/climate.rs` l.291-297
 //! `absorbed_w_m2`, l.339-394 `solve` and `bracket`, l.396-472 the moist

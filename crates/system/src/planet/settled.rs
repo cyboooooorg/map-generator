@@ -18,15 +18,6 @@
 use super::bare::{Bare, Formed, bare_air, rock_of, surface_pass};
 #[cfg(test)]
 use super::bare::{Ground, formed};
-use super::climate::ClimateInputs;
-use super::climate::Rotation;
-use super::climate::branches::solve;
-use super::climate::rce_loop::upper_loop;
-use super::climate::record::{
-    Climate, record, record_boils, record_hides_surface, record_titan_like,
-};
-use super::climate::settle::Settle;
-use super::climate::wet::boils;
 use super::codes;
 use super::draws::Leaf;
 #[cfg(test)]
@@ -36,6 +27,15 @@ use super::interior::{InteriorError, steam_interior};
 use super::water::{boiled, recondensed, water};
 #[cfg(test)]
 use crate::Trial;
+use crate::climate::ClimateInputs;
+use crate::climate::Rotation;
+use crate::climate::branches::solve;
+use crate::climate::rce_loop::upper_loop;
+use crate::climate::record::{
+    Climate, record, record_boils, record_hides_surface, record_titan_like,
+};
+use crate::climate::settle::Settle;
+use crate::climate::wet::boils;
 use science::radiation::upper::UpperProfile;
 use science::units::Bar;
 #[cfg(test)]
