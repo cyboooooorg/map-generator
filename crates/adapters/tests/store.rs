@@ -578,7 +578,7 @@ fn eviction_never_follows_a_symlink_out_of_the_cache() {
     assert!(outside.join("keep.txt").exists());
 }
 
-/// A valid planet timeline of `engine`.
+/// A valid planet timeline of `engine` (#1178).
 fn planet_timeline(engine: EngineVersion) -> Timeline {
     let mut trace = Trace::new();
     let state = earth_like_fixture(&mut trace, 4.57);
@@ -614,5 +614,8 @@ fn a_cached_timeline_must_hold_the_contract_and_its_engine() {
     broken.present = Gyr(9.0);
     assert!(broken.validate().is_err());
     TimelineCache::put(&store, id, ENGINE, &[broken]).unwrap();
+    // A rejected list is not a use: it must not look recent to eviction.
+    let uses = fs::read(dir.path().join("cache/uses.json")).unwrap();
     assert_eq!(TimelineCache::get(&store, id, ENGINE).unwrap(), None);
+    assert_eq!(fs::read(dir.path().join("cache/uses.json")).unwrap(), uses);
 }
