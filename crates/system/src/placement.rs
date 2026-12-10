@@ -86,8 +86,10 @@ pub struct TrialOutcome {
 }
 
 /// The planet as it formed, before its envelope's losses: what the
-/// draw's Roche floor reads (#1151, Wiki study 75). A giant stripped to
-/// its core arrived as a giant: its floor is the giant's.
+/// draw's Roche floor reads for a gas giant (#1151, Wiki study 75). A
+/// giant stripped to its core arrived as a giant: its floor is the
+/// giant's. An ice giant is not one here: its envelope overflowing its
+/// lobe is lost and its core stays (the user's decision of 2026-12-10).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Formation {
     /// The mean density of the formed body.

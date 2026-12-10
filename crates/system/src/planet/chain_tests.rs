@@ -128,7 +128,8 @@ fn the_same_trial_gives_the_same_answer(seed: u64, mass: f64, au: f64, rocky: bo
     let read = class_read(&t, &trace).unwrap();
     let placement = placed(&t, &read.outcome, &mut trace);
     let state = model(&placement, &mut trace).unwrap();
-    // Equal, not close: the same draws on the same trial.
+    // Equal, not close: the same draws on the same trial. The formation
+    // is not in the published state, so it is the read's own here.
     assert_eq!(outcome_of(&state, read.outcome.formation), read.outcome);
     assert_eq!(state.surface.is_some(), rocky, "{:?}", read.outcome);
     if rocky {

@@ -4,7 +4,8 @@
 //! every planet of every system, deduplicated (one seed draws the same
 //! planets round several asked archetypes).
 //!
-//! Tier 3: about 2 400 systems, some 2 h of CPU in a release build.
+//! Tier 3: about 2 400 systems, some 2 h of CPU in a release build, on
+//! three threads.
 
 use std::collections::BTreeSet;
 use std::sync::Mutex;
@@ -40,25 +41,28 @@ const ARCHETYPES: [&str; 14] = [
 /// the valley about 1 000 planets (study 75, § 3).
 const VALLEY_ARCHETYPES: [&str; 2] = ["super-earth", "mini-neptune"];
 
-/// Source: the FGK hosts of the observed samples, 3 900 to 7 200 K (study
-/// 75, § 3; #1165 leaves hotter hosts' XUV open).
-const FGK_KELVIN: (f64, f64) = (3_900.0, 7_200.0);
+/// Source: the hosts of the valley's sample, 0.5 to 1.4 M☉ (Petigura et
+/// al. 2022, Table 3; the user's choice of 2026-12-10, study 75), also
+/// used for the desert.
+const HOST_MASS: (f64, f64) = (0.5, 1.4);
 
-/// Calibration: the highest share of drawn planets of FGK hosts within
-/// 30 d inside the desert of Castro-González et al. 2024 (0.1 % observed),
-/// chosen by the user on 2026-12-10 from study 75, § 5: 2.1 % measured
-/// (24 of 1 118, ±0.45 %), 14.4 % before #1151.
+/// Calibration: the highest share of drawn planets of [`HOST_MASS`] hosts
+/// within 30 d inside the desert of Castro-González et al. 2024 (0.1 %
+/// observed), chosen by the user on 2026-12-10 from study 75, § 5: 2.23 %
+/// measured by this test's census (25 of 1 119), 14.4 % of FGK hosts
+/// before #1151.
 const DESERT_MAX_SHARE: f64 = 0.03;
 
 /// Calibration: the valley's slope `m` the fit must find, chosen by the
 /// user on 2026-12-10 (study 75, § 5): negative, as every published fit
-/// (−0.11 ± 0.02, Petigura et al. 2022); −0.15 measured, bootstrap
-/// −0.19 to −0.08.
+/// (−0.11 ± 0.02, Petigura et al. 2022, Table 3); −0.16 by this test's
+/// fit, bootstrap of the FGK census −0.19 to −0.08.
 const VALLEY_SLOPE: (f64, f64) = (-0.25, -0.03);
 
 /// Calibration: the valley's centre at 10 d, in R⊕, chosen by the user on
 /// 2026-12-10 (study 75, § 5): 1.84 ± 0.03 observed (Petigura et al.
-/// 2022); 1.70 measured, bootstrap 1.66 to 1.76, a known 8 % departure.
+/// 2022, Table 3); 1.70 by this test's fit, bootstrap of the FGK census
+/// 1.66 to 1.76, a known 8 % departure.
 const VALLEY_CENTRE: (f64, f64) = (1.60, 1.95);
 
 /// Definition: the requests the census leaves out, each for an open bug:
@@ -66,11 +70,15 @@ const VALLEY_CENTRE: (f64, f64) = (1.60, 1.95);
 /// `surface.zonal.water` (#1145). Any other error fails the test.
 const KNOWN_FAILURES: [(&str, u64); 1] = [("super-earth", 174)];
 
+/// Definition: the census's worker threads, few enough to leave the
+/// shared machine and the oracle's timed draws their cores.
+const WORKERS: usize = 3;
+
 /// One planet of the census.
 struct Row {
     key: (u64, u64, u64, u64),
     asked: bool,
-    teff: f64,
+    host_mass: f64,
     period: f64,
     radius: f64,
 }
@@ -98,6 +106,7 @@ fn census_of(archetype: &'static str, seed: u64) -> Option<Vec<Row>> {
         Err(error) => panic!("{archetype} {seed}: {error:?}"),
     };
     let teff = drawn.star.effective_temperature.value().0;
+    let host_mass = drawn.star.mass.value().0;
     let rows = drawn
         .placements
         .iter()
@@ -112,7 +121,7 @@ fn census_of(archetype: &'static str, seed: u64) -> Option<Vec<Row>> {
                         teff.to_bits(),
                     ),
                     asked: placement.trial.archetype.is_some(),
-                    teff,
+                    host_mass,
                     period: state.orbit.period.value().0,
                     radius: state.bulk.radius.value().0,
                 }),
@@ -136,9 +145,8 @@ fn census() -> Vec<Row> {
         .collect();
     let next = AtomicUsize::new(0);
     let results: Mutex<Vec<Option<Vec<Row>>>> = Mutex::new((0..jobs.len()).map(|_| None).collect());
-    let workers = std::thread::available_parallelism().map_or(1, |n| n.get());
     std::thread::scope(|scope| {
-        for _ in 0..workers {
+        for _ in 0..WORKERS {
             scope.spawn(|| {
                 loop {
                     let i = next.fetch_add(1, Ordering::Relaxed);
@@ -162,8 +170,8 @@ fn census() -> Vec<Row> {
         .collect()
 }
 
-fn fgk(row: &Row) -> bool {
-    (FGK_KELVIN.0..FGK_KELVIN.1).contains(&row.teff)
+fn sun_like(row: &Row) -> bool {
+    (HOST_MASS.0..=HOST_MASS.1).contains(&row.host_mass)
 }
 
 /// Source: the desert of Castro-González et al. 2024, eqs. 6 to 9, in
@@ -223,13 +231,13 @@ fn the_drawn_population_keeps_the_desert_and_the_valley() {
     let rows = census();
     let close: Vec<&Row> = rows
         .iter()
-        .filter(|r| !r.asked && fgk(r) && r.period < 30.0)
+        .filter(|r| !r.asked && sun_like(r) && r.period < 30.0)
         .collect();
     let inside = close.iter().filter(|r| in_desert(r)).count();
     let share = inside as f64 / close.len() as f64;
-    let (m, r0) = valley(&rows.iter().filter(|r| fgk(r)).collect::<Vec<_>>());
+    let (m, r0) = valley(&rows.iter().filter(|r| sun_like(r)).collect::<Vec<_>>());
     println!(
-        "desert: {inside} of {} drawn FGK planets within 30 d ({:.2} %); valley: m {m:.2}, R0 {r0:.2} R⊕",
+        "desert: {inside} of {} drawn planets of 0.5-1.4 Msun hosts within 30 d ({:.2} %); valley: m {m:.2}, R0 {r0:.2} R⊕",
         close.len(),
         share * 100.0
     );

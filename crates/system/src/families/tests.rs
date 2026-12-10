@@ -181,7 +181,7 @@ pub(crate) fn placed(trace: &mut Trace, mass: f64, au: f64, e: f64, asked: bool)
             mean_density: KilogramPerCubicMetre(5500.0),
             formation: Formation {
                 mean_density: KilogramPerCubicMetre(5500.0),
-                giant: mass >= 30.0,
+                giant: mass >= science::giants::GAS_GIANT_MIN_MASS.0,
             },
         },
         label: "test".to_owned(),

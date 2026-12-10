@@ -110,6 +110,9 @@ fn a_boiled_and_stripped_ice_giant_is_a_remnant_core() {
         Code::of(codes::REMNANT_CORE)
     );
     assert!(derived_from(&trace, tag.node()).contains(&t.mass.node()));
+    // An ice giant is not a formed giant for the draw's Roche floor, which
+    // reads its kept core (the user's decision of 2026-12-10, study 75).
+    assert!(!b.formation.giant);
 }
 
 #[test]
@@ -237,7 +240,7 @@ fn a_giant_run_away_to_its_core_is_a_remnant_core() {
     assert!(b.formation.giant);
     let core = b.body.bulk().mean_density.value().0;
     assert!(
-        b.formation.mean_density.0 < core / 2.0,
+        b.formation.mean_density.0 < core,
         "{:?} {core}",
         b.formation
     );

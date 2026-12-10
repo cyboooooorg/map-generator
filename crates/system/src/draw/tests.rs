@@ -188,8 +188,8 @@ fn pair(planet: &Placed) -> Pair {
 }
 
 /// No periapsis inside the star or the Roche floor (twice the formed
-/// giant's for a giant, the kept body's otherwise), every e below 1, every pair at 2√3 or more,
-/// sorted by axis.
+/// giant's for a gas giant, the kept body's otherwise), every e below 1,
+/// every pair at 2√3 or more, sorted by axis.
 fn assert_valid(placed: &[Placed], ctx: &FamilyContext, what: &str) {
     for planet in placed {
         let e = planet.trial.orbit.eccentricity.value().get();
