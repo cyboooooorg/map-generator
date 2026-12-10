@@ -431,3 +431,145 @@ fn old_world_names_are_evicted() {
     assert!(untouched.exists(), "a directory it did not touch stays");
     assert!(!fs::read_to_string(&ledger).unwrap().contains(&old_key));
 }
+
+#[test]
+fn a_system_under_another_id_is_refused() {
+    let dir = TempDir::new().unwrap();
+    let store = store(&dir);
+    let (a, b) = (stored(7), stored_id(8));
+    SystemRepository::put(&store, &a).unwrap();
+    // A copied `inputs.json`: the directory of `b` holds the system of `a`.
+    let target = dir.path().join("systems").join(b.to_string());
+    fs::create_dir_all(&target).unwrap();
+    fs::copy(
+        dir.path()
+            .join("systems")
+            .join(a.id.to_string())
+            .join("inputs.json"),
+        target.join("inputs.json"),
+    )
+    .unwrap();
+    let error = SystemRepository::get(&store, b).unwrap_err();
+    assert!(matches!(error, StoreError::IdMismatch { .. }), "{error}");
+    assert!(error.to_string().starts_with("adapters.store.id-mismatch"));
+}
+
+#[test]
+fn unparseable_cache_files_are_evicted() {
+    let dir = TempDir::new().unwrap();
+    let store = store(&dir);
+    let system = stored(7);
+    SystemRepository::put(&store, &system).unwrap();
+    TimelineCache::put(&store, system.id, ENGINE, &[]).unwrap();
+    let cache = dir.path().join("cache");
+    let entry = cache.join("1").join(system.id.to_string());
+    let write = |path: std::path::PathBuf| {
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(&path, b"x").unwrap();
+        path
+    };
+    let junk = [
+        write(cache.join("abc/timelines.json")),
+        write(cache.join("1/not-an-id/timelines.json")),
+        write(entry.join("stray.txt")),
+        write(entry.join("worlds/not-a-body/0-8-w1.world")),
+        write(cache.join("stray.json")),
+    ];
+    // A write in progress and the valid entry stay.
+    let writing = write(cache.join("abc/x.json.4242-0.tmp"));
+    store.evict(engines(ENGINE)).unwrap();
+    for path in &junk {
+        assert!(!path.exists(), "{}", path.display());
+    }
+    assert!(!cache.join("1/not-an-id").exists(), "its directory goes");
+    assert!(writing.exists());
+    assert!(cache.join("uses.json").exists());
+    assert!(
+        TimelineCache::get(&store, system.id, ENGINE)
+            .unwrap()
+            .is_some()
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn a_failing_eviction_keeps_what_it_removed() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = TempDir::new().unwrap();
+    let store = store(&dir);
+    // Two cached timelines of systems that are not stored: orphans.
+    let (a, b) = (stored_id(1), stored_id(2));
+    let (first, second) = if a < b { (a, b) } else { (b, a) };
+    TimelineCache::put(&store, first, ENGINE, &[]).unwrap();
+    TimelineCache::put(&store, second, ENGINE, &[]).unwrap();
+    // The second one cannot be removed.
+    let locked = dir.path().join("cache/1").join(second.to_string());
+    fs::set_permissions(&locked, fs::Permissions::from_mode(0o555)).unwrap();
+    let eviction = store.try_evict(engines(ENGINE));
+    fs::set_permissions(&locked, fs::Permissions::from_mode(0o755)).unwrap();
+    assert!(matches!(eviction.error, Some(StoreError::Io(_))));
+    assert_eq!(
+        eviction.removed,
+        vec![CacheKey::Timelines {
+            system: first,
+            engine: ENGINE
+        }]
+    );
+    let ledger = fs::read_to_string(dir.path().join("cache/uses.json")).unwrap();
+    assert!(!ledger.contains(&first.to_string()), "{ledger}");
+    assert!(ledger.contains(&second.to_string()), "{ledger}");
+}
+
+#[test]
+fn non_canonical_cache_names_are_unknown_and_evicted() {
+    let dir = TempDir::new().unwrap();
+    let store = store(&dir);
+    let system = stored(7);
+    SystemRepository::put(&store, &system).unwrap();
+    let cache = dir.path().join("cache");
+    let id = system.id.to_string();
+    let junk = [
+        cache.join("05").join(&id).join("timelines.json"),
+        cache.join("+5").join(&id).join("timelines.json"),
+        cache
+            .join("1")
+            .join(&id)
+            .join("worlds")
+            .join(designation().to_string().replace(' ', "-"))
+            .join("01-8-w1.world"),
+    ];
+    for path in &junk {
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, b"x").unwrap();
+    }
+    let gone = store.evict(engines(ENGINE)).unwrap();
+    assert!(gone.is_empty(), "no key for a file it did not know");
+    for path in &junk {
+        assert!(!path.exists(), "{}", path.display());
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn eviction_never_follows_a_symlink_out_of_the_cache() {
+    use std::os::unix::fs::symlink;
+    let dir = TempDir::new().unwrap();
+    let store = store(&dir);
+    let system = stored(7);
+    SystemRepository::put(&store, &system).unwrap();
+    let inputs = dir
+        .path()
+        .join("systems")
+        .join(system.id.to_string())
+        .join("inputs.json");
+    let outside = dir.path().join("outside");
+    fs::create_dir(&outside).unwrap();
+    fs::write(outside.join("keep.txt"), b"x").unwrap();
+    let cache = dir.path().join("cache");
+    fs::create_dir_all(&cache).unwrap();
+    symlink(&inputs, cache.join("link-to-file")).unwrap();
+    symlink(&outside, cache.join("link-to-dir")).unwrap();
+    store.evict(engines(ENGINE)).unwrap();
+    assert!(inputs.exists());
+    assert!(outside.join("keep.txt").exists());
+}

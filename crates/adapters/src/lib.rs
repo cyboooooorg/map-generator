@@ -18,6 +18,6 @@ pub use cross_section::{
 };
 pub use export::{ExportError, Exported, export};
 pub use png::{BiomeStyle, LAND, Ramp, SEA_PIXEL, encode_png, ramp_for};
-pub use store::{FsStore, StoreError};
+pub use store::{Eviction, FsStore, StoreError};
 pub use text::{biome as biome_name, layer_label};
 pub use world_codec::{CodecError, decode, encode};

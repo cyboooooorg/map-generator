@@ -5,7 +5,7 @@
 //! real one in. The world itself is built by [`world::build`]: this
 //! module only adds the store, the caches, the eviction and the export.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use clap::Args;
 use serde::Serialize;
@@ -79,7 +79,7 @@ pub struct WorldCommand {
     /// biosphere.
     #[arg(long, value_name = "CODE", default_value = HEIGHT, value_parser = parse_field)]
     pub field: FieldId,
-    /// The PNG width in pixels, even and above 0; the height is half.
+    /// The PNG width in pixels, even, from 2 to 16384; the height is half.
     #[arg(long, value_name = "PIXELS", default_value_t = 2048, allow_negative_numbers = true, value_parser = parse_width)]
     pub width: u32,
     /// How `surface.biome` is drawn: `realistic`, the ground's flat
@@ -109,14 +109,39 @@ pub fn parse_cell_km(text: &str) -> Result<f64, String> {
     }
 }
 
-/// Parses `--width`: an even number of pixels above 0, as the 2:1
-/// projection needs.
+/// Definition: the widest PNG export, in pixels. A 16384 x 8192 px
+/// export peaks at about 1.5 to 2 GiB: the f32 raster (512 MiB), a second
+/// one for the sea mask of the sea-ice, snow and vegetation maps (512
+/// MiB), the RGB image (384 MiB), the encoder's growing buffer and the
+/// PNG; a wider one would allocate until the process aborts. A stated
+/// memory limit, no source.
+pub const MAX_WIDTH: u32 = 16384;
+
+/// `path` made absolute, with its longest existing ancestor canonicalised
+/// (symlinks resolved) and the rest, which may not exist yet, kept as is.
+fn resolved(path: &Path) -> PathBuf {
+    let absolute = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
+    for ancestor in absolute.ancestors() {
+        if let Ok(real) = ancestor.canonicalize() {
+            return real.join(absolute.strip_prefix(ancestor).unwrap_or(Path::new("")));
+        }
+    }
+    absolute
+}
+
+/// Parses `--width`: an even number of pixels from 2 to [`MAX_WIDTH`], as
+/// the 2:1 projection needs.
 pub fn parse_width(text: &str) -> Result<u32, String> {
     let width = text
         .parse::<u32>()
         .map_err(|error| format!("the width {text:?} is not a number of pixels: {error}"))?;
     if width == 0 || !width.is_multiple_of(2) {
         return Err(format!("the width must be even and above 0, got {width}"));
+    }
+    if width > MAX_WIDTH {
+        return Err(format!(
+            "the width must be at most {MAX_WIDTH}, got {width}"
+        ));
     }
     Ok(width)
 }
@@ -255,7 +280,7 @@ pub struct WorldRequest {
     pub cell: Metre,
     /// The field to project, `relief.height` by default.
     pub field: FieldId,
-    /// The PNG width in pixels: even and above 0, 2048 by default.
+    /// The PNG width in pixels: even, 2 to [`MAX_WIDTH`], 2048 by default.
     pub width: u32,
     /// How `surface.biome` is drawn.
     pub biome_style: BiomeStyle,
@@ -274,7 +299,8 @@ pub struct WorldRun {
     pub timelines_cached: bool,
     /// Whether the world came from the cache in this run.
     pub world_cached: bool,
-    /// The cache entries the eviction removed after the export.
+    /// The cache entries the eviction removed after the export, also those
+    /// it removed before an error.
     pub evicted: Vec<CacheKey>,
     /// The error that stopped the eviction, which does not fail the run.
     pub eviction_error: Option<String>,
@@ -322,8 +348,13 @@ where
     {
         return Err(CliError::InvalidBody(request.body.clone()));
     }
-    if request.width == 0 || !request.width.is_multiple_of(2) {
+    if request.width == 0 || !request.width.is_multiple_of(2) || request.width > MAX_WIDTH {
         return Err(CliError::Width(request.width));
+    }
+    // Eviction deletes what it did not write under `<root>/cache`.
+    let cache = resolved(&store.root().join("cache"));
+    if resolved(&request.out).starts_with(&cache) {
+        return Err(CliError::OutInCache(request.out.clone()));
     }
     // The stored system's id, or the one these inputs get: a drawn run is
     // not stored but reports it, the id a rerun with its `--seed` keeps.
@@ -402,13 +433,12 @@ where
     )?;
     // After the export, and never fatal: the world is already written,
     // and a cache that cannot be swept only grows until the cause goes.
-    let (evicted, eviction_error) = match store.evict(Engines {
+    // An eviction that fails midway still reports what it removed.
+    let eviction = store.try_evict(Engines {
         system: ENGINE_VERSION,
         world: world::ENGINE_VERSION,
-    }) {
-        Ok(evicted) => (evicted, None),
-        Err(error) => (Vec::new(), Some(error.to_string())),
-    };
+    });
+    let (evicted, eviction_error) = (eviction.removed, eviction.error.map(|e| e.to_string()));
     Ok(WorldRun {
         system: id,
         key,
@@ -845,6 +875,48 @@ mod tests {
                 .unwrap()
                 .is_none()
         );
+    }
+
+    #[test]
+    fn a_width_above_the_limit_is_refused() {
+        assert_eq!(parse_width("16384"), Ok(16384));
+        assert!(parse_width("16386").is_err());
+        let dir = TempDir::new().unwrap();
+        let store = FsStore::new(dir.path().join("store"), u64::MAX);
+        let request = WorldRequest {
+            width: MAX_WIDTH + 2,
+            ..request(dir.path(), "c")
+        };
+        let error = run(
+            &store,
+            &inputs(),
+            &request,
+            |_| -> Result<_, ContractError> { panic!("refused before the producer") },
+        )
+        .unwrap_err();
+        assert!(matches!(error, CliError::Width(_)), "{error}");
+        assert!(!dir.path().join("store").exists());
+    }
+
+    #[test]
+    fn an_out_under_the_cache_is_refused() {
+        let dir = TempDir::new().unwrap();
+        let store = FsStore::new(dir.path().join("store"), u64::MAX);
+        for out in ["store/cache", "store/cache/deeper/not/yet"] {
+            let request = WorldRequest {
+                out: dir.path().join(out),
+                ..request(dir.path(), "c")
+            };
+            let error = run(
+                &store,
+                &inputs(),
+                &request,
+                |_| -> Result<_, ContractError> { panic!("refused before the producer") },
+            )
+            .unwrap_err();
+            assert!(matches!(error, CliError::OutInCache(_)), "{error}");
+        }
+        assert!(!dir.path().join("store").exists());
     }
 
     #[test]

@@ -45,6 +45,8 @@ pub enum CliError {
     Codec(CodecError),
     /// The PNG width is odd or zero.
     Width(u32),
+    /// `--out` lies under the store's `cache/`, which eviction empties.
+    OutInCache(std::path::PathBuf),
     /// `--body` is not a designation's body part (`b`, `c`…, `A`).
     InvalidBody(String),
     /// The system has no such body; carries the designation asked for,
@@ -77,6 +79,7 @@ impl fmt::Display for CliError {
             Self::Codec(error) => write!(f, "{error}"),
             Self::CrossSection(error) => write!(f, "{error}"),
             Self::Width(width) => write!(f, "cli.world.width: width={width}"),
+            Self::OutInCache(out) => write!(f, "cli.world.out-in-cache: out={}", out.display()),
             Self::InvalidBody(body) => write!(f, "cli.world.invalid-body: body={body:?}"),
             Self::NoSuchBody(body) => write!(f, "cli.world.no-such-body: body={body}"),
             Self::NotAPlanet(body) => write!(f, "cli.world.not-a-planet: body={body}"),
@@ -230,6 +233,9 @@ mod tests {
                 => CliError::CrossSection(CrossSectionError::Empty)
                 => "adapters.cross-section.empty",
             CliError::Width(_) => CliError::Width(63) => "cli.world.width: width=63",
+            CliError::OutInCache(_)
+                => CliError::OutInCache("cache/out".into())
+                => "cli.world.out-in-cache: out=cache/out",
             CliError::InvalidBody(_)
                 => CliError::InvalidBody(String::new())
                 => r#"cli.world.invalid-body: body="""#,

@@ -50,6 +50,12 @@ fn every_store_error_displays_its_code() {
             => StoreError::Codec(CodecError::Truncated)
             => "adapters.codec.truncated",
         StoreError::KeyMismatch => StoreError::KeyMismatch => "adapters.store.key-mismatch",
+        StoreError::IdMismatch { .. }
+            => StoreError::IdMismatch {
+                directory: "0123456789abcdef".parse().unwrap(),
+                stored: "fedcba9876543210".parse().unwrap(),
+            }
+            => "adapters.store.id-mismatch: directory=0123456789abcdef, stored=fedcba9876543210",
     });
 }
 

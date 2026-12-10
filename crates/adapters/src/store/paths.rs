@@ -62,8 +62,26 @@ pub(crate) fn export_stem(system: SystemId, body: &Designation) -> String {
 }
 
 /// The body of a directory name made by [`body_slug`].
+/// `None` for a name that is not the canonical one (a path the store
+/// would never write).
 pub(super) fn parse_body_slug(slug: &str) -> Option<Designation> {
-    slug.replace('-', " ").parse().ok()
+    let body: Designation = slug.replace('-', " ").parse().ok()?;
+    (body_slug(&body) == slug).then_some(body)
+}
+
+/// The engine version of a cache directory name, `None` unless canonical
+/// (`5`, never `05` or `+5`).
+pub(super) fn parse_engine(name: &str) -> Option<u32> {
+    name.parse()
+        .ok()
+        .filter(|engine: &u32| engine.to_string() == name)
+}
+
+/// The system id of a cache directory name, `None` unless canonical.
+pub(super) fn parse_id(name: &str) -> Option<SystemId> {
+    name.parse()
+        .ok()
+        .filter(|id: &SystemId| id.to_string() == name)
 }
 
 /// The cached world of a key.
@@ -82,11 +100,13 @@ pub(super) fn world_file(root: &Path, key: &WorldKey) -> PathBuf {
 pub(super) fn parse_world_name(name: &str) -> Option<(u32, u32, u32)> {
     let (keyframe, rest) = name.strip_suffix(".world")?.split_once('-')?;
     let (grid, world) = rest.split_once("-w")?;
-    Some((
+    let parsed = (
         keyframe.parse().ok()?,
         grid.parse().ok()?,
         world.parse().ok()?,
-    ))
+    );
+    // Canonical only: `01-8-w1.world` is no file the store writes.
+    (format!("{}-{}-w{}.world", parsed.0, parsed.1, parsed.2) == name).then_some(parsed)
 }
 
 /// The key of a world file in `uses.json`: its path relative to `cache/`.
