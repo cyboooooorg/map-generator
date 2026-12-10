@@ -5,7 +5,6 @@
 //! the solver's, never recomputed here: one code path for each.
 
 use super::body::ZonalInputs;
-use super::branches::frozen_over;
 use super::rce_loop::{LoopEnd, Looped};
 use super::{ClimateInputs, Rotation};
 use crate::planet::bare::Bare;
@@ -17,7 +16,7 @@ use science::energy_balance::moisture::HadleyEdge;
 use science::energy_balance::seasonal::{Profile, SEASON_STEPS};
 use science::radiation::gases::Weights;
 use science::steam::{hides_surface, past_published_profiles};
-use science::surface::Liquid;
+use science::surface::{Liquid, Sea};
 use science::units::{Bar, Degree, Fraction, Kelvin, WattPerSquareMetre};
 use std::collections::BTreeMap;
 use timeline::{
@@ -62,9 +61,9 @@ pub(crate) struct Climate {
     /// and `Snowball` states read, here whatever the plates, for the
     /// ocean share of a frozen sea.
     pub frozen_over: Traced<bool>,
-    /// The share of the surface the sea of its water covers, the one its
-    /// cover read ([`ClimateInputs::sea`]); [`sea_share`] records it.
-    pub sea: Fraction,
+    /// The sea of its water, the one its cover read
+    /// ([`ClimateInputs::sea`]); [`sea_share`] records its share.
+    pub sea: Sea,
 }
 
 /// The nodes of a bistable body's frozen branch and of the draw that
@@ -132,10 +131,13 @@ fn partial(air: &Weights, gas: Gas) -> f64 {
 ///
 /// The nodes derive as follows:
 ///
+/// - `frozen-over` from `I` ([`Settle::frozen_over`], taken in the
+///   solve);
 /// - `froze-co2`, `thaws` and `thaw-co2` (when it thaws) from `I`; the
 ///   chance from the thaws flag, the thaw, the CO2 it froze with and the
 ///   volcanism; the draw is a drawn leaf;
-/// - the state from `I`, plus the chance and the draw on a bistable body;
+/// - the state from `I` and `frozen-over`, plus the chance and the draw
+///   on a bistable body; the upper loop's passes and end from the same;
 /// - the temperature from `I` and the state;
 /// - the albedo, the emissivity, `regulated`, `converged` and `cycles`
 ///   from the temperature and `I`;
@@ -152,12 +154,10 @@ fn partial(air: &Weights, gas: Gas) -> f64 {
 ///   whether it ran away and whether the body is locked, and the N2 and
 ///   CH4 condensates (not the argon frost, which it does not read); for a
 ///   locked body also from each source's flux and the albedo (the
-///   substellar temperature);
-/// - `frozen-over` from the temperature, the pressure and the liquid,
-///   when there is one ([`frozen_over`]).
+///   substellar temperature).
 ///
-/// The sea share is the inputs' ([`ClimateInputs::sea`]), the one the
-/// cover read, kept as a value for [`sea_share`] to record.
+/// The sea is the inputs' ([`ClimateInputs::sea`]), the one the cover
+/// read, kept as a value for [`sea_share`] to record.
 ///
 /// # Errors
 ///
@@ -181,7 +181,7 @@ pub(crate) fn record(
         .expect("only a planet with a surface has a climate");
     let solved = &looped.solved;
     let settle = &solved.settle;
-    let sea = inputs.sea.share();
+    let sea = inputs.sea;
     let bulk = bare.body.bulk();
     let fluxes: Vec<NodeId> = bare.trial.sources.iter().map(|s| s.flux.node()).collect();
     assert_eq!(
@@ -224,8 +224,16 @@ pub(crate) fn record(
         rotation.locked.node(),
     ]);
 
-    // The snowball branches, the chance and the draw, then the state.
+    // Whether the settled climate is frozen over, the test the state
+    // reads; then the snowball branches, the chance and the draw, and the
+    // state.
+    let frozen_over = trace.record(
+        Code::of(codes::CLIMATE_FROZEN_OVER),
+        settle.frozen_over,
+        &inputs,
+    )?;
     let mut state_from = inputs.clone();
+    state_from.push(frozen_over.node());
     let snowball = if let Some(b) = &solved.bistable {
         let froze = trace.record(Code::of(codes::CLIMATE_FROZE_CO2), b.froze, &inputs)?;
         let thaws = trace.record(Code::of(codes::CLIMATE_THAWS), b.thaw.is_some(), &inputs)?;
@@ -384,13 +392,6 @@ pub(crate) fn record(
             trace.record(Code::of(codes::SURFACE_LIQUID), kind(liquid), &from)
         })
         .transpose()?;
-    let mut from = vec![temperature.node(), surface_pressure.node()];
-    from.extend(liquid.map(|l| l.node()));
-    let frozen_over = trace.record(
-        Code::of(codes::CLIMATE_FROZEN_OVER),
-        frozen_over(settle),
-        &from,
-    )?;
 
     Ok(Climate {
         global: GlobalClimate {
@@ -509,9 +510,10 @@ pub(crate) fn record_hides_surface(
     )?)
 }
 
-/// The share of the surface under water: the `sea` share the climate's
-/// cover read ([`Climate::sea`], `science::surface::Sea`), recorded, not
-/// computed again. Recorded for a liquid that is water, and for a water
+/// The share of the surface under water: the share of the `sea` the
+/// climate's cover read ([`Climate::sea`]), recorded, not computed again;
+/// `sea` must be the sea of `water`, whose inventory node the share
+/// cites (checked in debug builds). Recorded for a liquid that is water, and for a water
 /// sea that froze over (`frozen`, the climate's
 /// [`Climate::frozen_over`] node, given when there is no liquid and the
 /// water did not run away): the ice lies where the sea was. `None` for
@@ -524,7 +526,7 @@ pub(crate) fn record_hides_surface(
 /// The errors of the trace.
 pub(crate) fn sea_share(
     water: &Water,
-    sea: Fraction,
+    sea: Sea,
     liquid: Option<&Traced<LiquidKind>>,
     frozen: Option<&Traced<bool>>,
     trace: &mut Trace,
@@ -535,9 +537,14 @@ pub(crate) fn sea_share(
         (Some(_), _) | (None, None) => return Ok(None),
         (None, Some(frozen)) => from.extend([water.runaway.node(), frozen.node()]),
     }
+    debug_assert_eq!(
+        sea.water(),
+        *water.inventory.value(),
+        "a share cites the water its value came from"
+    );
     Ok(Some(trace.record(
         Code::of(codes::SURFACE_OCEAN_SHARE),
-        sea,
+        sea.share(),
         &from,
     )?))
 }

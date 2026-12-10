@@ -9,6 +9,7 @@
 
 use super::Numerics;
 use super::body::{ClimateBody, Turning, ZonalInputs};
+use super::branches::frozen_over;
 use super::carbon::thermostat;
 use super::wet::{collapsed_climate, wet_climate};
 use crate::planet::interior::InteriorError;
@@ -85,6 +86,11 @@ pub(crate) struct Settle {
     /// a tidally locked rotator, whose ice is the 42 K ice line's until
     /// #604.
     pub zonal: Option<ZonalInputs>,
+    /// Whether it is frozen over ([`frozen_over`] of its temperature,
+    /// air and liquid): the test the `Frozen` and `Snowball` states and
+    /// the icy start read, and the climate records
+    /// (`planet.climate.frozen-over`).
+    pub frozen_over: bool,
 }
 
 /// One end of the bracket of the albedo's fixed point: the albedo and
@@ -889,6 +895,14 @@ pub(crate) fn settled_from(
     let condensate = condense(&condensables(&pass.air, &inventory(body)), t).condensate;
     let substellar = i.locked.then(|| substellar_temperature(pass.starlight));
     let zonal = (!i.locked).then(|| body.zonal(t, &pass.air));
+    let liquid = liquid(
+        t,
+        &pass.air,
+        i.sea.water(),
+        i.runaway,
+        &condensate,
+        substellar,
+    );
     Settle {
         air: pass.air,
         temperature: t,
@@ -898,18 +912,12 @@ pub(crate) fn settled_from(
         regulated: pass.regulated,
         converged,
         condensate,
-        liquid: liquid(
-            t,
-            &pass.air,
-            i.sea.water(),
-            i.runaway,
-            &condensate,
-            substellar,
-        ),
+        liquid,
         iterations: pass.iterations,
         steps,
         cycles,
         zonal,
+        frozen_over: frozen_over(&pass.air, t, liquid),
     }
 }
 

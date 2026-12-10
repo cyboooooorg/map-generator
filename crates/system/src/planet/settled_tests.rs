@@ -1107,7 +1107,7 @@ fn a_wet_surface_records_its_sea_share() {
             &[water.inventory.node()],
         )
         .unwrap();
-    let sea = Sea::of(TEST_WATER).share();
+    let sea = Sea::of(TEST_WATER);
     let share = sea_share(&water, sea, Some(&liquid), None, &mut trace)
         .unwrap()
         .expect("water is the liquid");
@@ -1161,7 +1161,7 @@ fn a_frozen_sea_keeps_its_ocean_share() {
     let frozen = trace
         .leaf(Code::of("test.frozen-over"), true, Provenance::Input)
         .unwrap();
-    let sea = Sea::of(TEST_WATER).share();
+    let sea = Sea::of(TEST_WATER);
     let share = sea_share(&water, sea, None, Some(&frozen), &mut trace)
         .unwrap()
         .expect("a frozen water sea has a share");
@@ -1199,9 +1199,15 @@ fn a_surface_without_liquid_has_no_sea_share() {
     assert!(climate(&venus).liquid.is_none());
     let water = venus.bare.surface.take().unwrap().water;
     assert!(
-        sea_share(&water, Fraction::new(0.5).unwrap(), None, None, &mut trace)
-            .unwrap()
-            .is_none()
+        sea_share(
+            &water,
+            Sea::of(*water.inventory.value()),
+            None,
+            None,
+            &mut trace
+        )
+        .unwrap()
+        .is_none()
     );
 }
 

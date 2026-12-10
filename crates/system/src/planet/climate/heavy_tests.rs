@@ -23,7 +23,7 @@
 //! answer" on a bistable body (`earth_twice_is_the_same_earth`).
 
 use super::body::ClimateBody;
-use super::branches::{Bistable, Solved, frozen_over, solve, solve_with};
+use super::branches::{Bistable, Solved, solve, solve_with};
 use super::fixture::{EARTH_OBLIQUITY, earth, mars, moved, rotation, titan};
 use super::rce_loop::{LoopEnd, PassRecord, upper_loop_observed};
 use super::settle::{Settle, albedo_for, frozen_at, frozen_start, pair_residuals};
@@ -1483,7 +1483,7 @@ fn a_frozen_state_no_co2_thaws_is_no_snowball() {
         }
     }
     let frozen = no_thaw.expect("a bistable orbit no CO₂ thaws");
-    assert!(frozen_over(&frozen.settle), "{frozen:?}");
+    assert!(frozen.settle.frozen_over, "{frozen:?}");
     assert_eq!(frozen.state, ClimateState::Frozen, "{frozen:?}");
     let snowball = thaws.expect("a bistable orbit a CO₂ thaws");
     assert_eq!(snowball.state, ClimateState::Snowball, "{snowball:?}");
@@ -1577,7 +1577,7 @@ fn a_snowball_holds_the_co2_its_thermostat_reaches() {
             "{au:.3} AU: CO₂ {:.4} bar, thaw {:?}, cap {cap:.4}, {state:?}, {:.1} K",
             c.air.co2, b.thaw, c.temperature.0
         );
-        assert!(frozen_over(&c), "{au} AU: {c:?}");
+        assert!(c.frozen_over, "{au} AU: {c:?}");
         if state == ClimateState::Snowball {
             seen += 1;
             assert!(
@@ -2183,7 +2183,7 @@ fn collapse_step_is_converged() {
         );
         assert!(a.converged || a.cycles, "{au} AU: {a:?}");
         assert!(b.converged || b.cycles, "{au} AU, half the step: {b:?}");
-        assert_eq!(frozen_over(&a), frozen_over(&b), "{au} AU: {a:?} {b:?}");
+        assert_eq!(a.frozen_over, b.frozen_over, "{au} AU: {a:?} {b:?}");
         assert!(
             (a.temperature.0 - b.temperature.0).abs() < super::ALBEDO_TOLERANCE_K.0,
             "{au} AU: {a:?} {b:?}"
@@ -2227,7 +2227,7 @@ fn collapse_step_is_converged() {
         };
         let co2 = Bar((froze.0 * still_frozen.0).sqrt());
         let icy = frozen_at(&mut ClimateBody::new(&inputs, Numerics::DEFAULT), co2).unwrap();
-        let settles = icy.converged && !icy.cycles && frozen_over(&icy);
+        let settles = icy.converged && !icy.cycles && icy.frozen_over;
         // An icy start on the boundary between a collapsed and an intact
         // frozen climate, both stable, reaches one or the other by the
         // solver's path (#989: at 1.308653 AU the default step collapsed
@@ -2317,11 +2317,7 @@ fn collapse_step_is_converged() {
             let at = format!("{} K, {au} AU, {} bar", teff.0, co2.0);
             assert!(a.converged || a.cycles, "{at}: {a:?}");
             assert!(b.converged || b.cycles, "{at}, {name}: {b:?}");
-            assert_eq!(
-                frozen_over(&a),
-                frozen_over(&b),
-                "{at}, {name}: {a:?} {b:?}"
-            );
+            assert_eq!(a.frozen_over, b.frozen_over, "{at}, {name}: {a:?} {b:?}");
             // The thaw search stops at its first cycling call: a step
             // that flipped a climate between settling and cycling would
             // move the thaw.

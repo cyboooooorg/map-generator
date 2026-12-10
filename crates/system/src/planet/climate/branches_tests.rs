@@ -2,9 +2,7 @@ use super::ClimateInputs;
 use super::Numerics;
 use super::THAW_STEPS;
 use super::body::ClimateBody;
-use super::branches::{
-    IcyStart, Solved, THAW_FLOOR, frozen_branch, frozen_over, solve, thaw_search,
-};
+use super::branches::{IcyStart, Solved, THAW_FLOOR, frozen_branch, solve, thaw_search};
 use super::fixture::{earth, moved};
 use super::settle::{frozen_at, frozen_start, settle, warm_start};
 use science::radiation::gases::Weights;
@@ -336,5 +334,5 @@ fn earths_icy_start_is_white_and_stays_frozen() {
     assert_eq!(albedo, full);
     let frozen = frozen_at(&mut body, froze).unwrap();
     println!("{frozen:?}");
-    assert!(frozen_over(&frozen), "{frozen:?}");
+    assert!(frozen.frozen_over, "{frozen:?}");
 }

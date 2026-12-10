@@ -18,8 +18,9 @@ use super::settle::{Settle, frozen_at, settle, warm_start};
 use super::snowball::snowball_chance;
 use crate::planet::interior::InteriorError;
 use science::constants::PASCALS_PER_BAR;
+use science::radiation::gases::Weights;
 use science::surface::Liquid;
-use science::units::{Bar, Fraction, Pascal};
+use science::units::{Bar, Fraction, Kelvin, Pascal};
 use science::water::melting_temperature;
 use timeline::ClimateState;
 
@@ -93,7 +94,7 @@ pub(crate) enum IcyStart {
 /// What the icy start of `body` comes to at `co2`.
 fn icy_start(body: &mut ClimateBody, co2: Bar) -> Result<IcyStart, InteriorError> {
     let climate = frozen_at(body, co2)?;
-    Ok(if !frozen_over(&climate) {
+    Ok(if !climate.frozen_over {
         IcyStart::Thaws
     } else if climate.cycles {
         IcyStart::Cycles
@@ -173,12 +174,14 @@ pub(crate) fn frozen_branch<C>(
     Some((low, Some(high)))
 }
 
-/// Whether `climate` is frozen over: no liquid water, and a surface under
-/// the melting temperature of the stable ice at its pressure
-/// ([`melting_temperature`], the curve `liquid` reads).
-pub(crate) fn frozen_over(climate: &Settle) -> bool {
-    let pressure = Pascal(climate.air.total() * PASCALS_PER_BAR);
-    climate.liquid != Some(Liquid::Water) && climate.temperature.0 < melting_temperature(pressure).0
+/// Whether a climate of surface temperature `temperature` under `air`
+/// with `liquid` on its surface is frozen over: no liquid water, and a
+/// surface under the melting temperature of the stable ice at its
+/// pressure ([`melting_temperature`], the curve `liquid` reads). Taken
+/// once, where the climate settles ([`Settle::frozen_over`]).
+pub(crate) fn frozen_over(air: &Weights, temperature: Kelvin, liquid: Option<Liquid>) -> bool {
+    let pressure = Pascal(air.total() * PASCALS_PER_BAR);
+    liquid != Some(Liquid::Water) && temperature.0 < melting_temperature(pressure).0
 }
 
 /// The temperate branch of `body` and, where it keeps liquid water and
@@ -251,13 +254,13 @@ pub(crate) fn state_of(
     let inputs = body.inputs;
     match bistable {
         _ if inputs.runaway && inputs.sea.water().0 > 0.0 => ClimateState::Runaway,
-        Some(b) if frozen => match (frozen_over(settle), b.thaw) {
+        Some(b) if frozen => match (settle.frozen_over, b.thaw) {
             (true, Some(_)) => ClimateState::Snowball,
             (true, None) => ClimateState::Frozen,
             (false, _) => ClimateState::Temperate,
         },
         Some(_) => ClimateState::Temperate,
-        None if body.wet() && inputs.plates && frozen_over(settle) => ClimateState::Frozen,
+        None if body.wet() && inputs.plates && settle.frozen_over => ClimateState::Frozen,
         None => ClimateState::Temperate,
     }
 }
