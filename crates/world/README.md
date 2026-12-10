@@ -50,12 +50,11 @@ The heavy relief tests need it: run them from the workspace
 
 ## Engine version
 
-`ENGINE_VERSION` is the world engine version (a `timeline::WorldEngine`,
-so that it cannot be swapped with the system engine's `EngineVersion`),
-stored in every world and in its cache key. Bump it with any change to what the map generator produces
-(a field, an algorithm, a constant, a quantisation). A change to the system
-engine does not need it: that has its own version, and a cached world is
-current only when both match.
+`ENGINE_VERSION` is the world engine version (a `WorldEngine`, not the
+system's `EngineVersion`), stored in every world and in its cache key.
+Bump it with any change to what the map generator produces (a field, an
+algorithm, a constant, a quantisation); a system engine change has its
+own version, and a cached world is current only when both match.
 
 ## Relief
 
