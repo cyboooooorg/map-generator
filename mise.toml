@@ -48,8 +48,8 @@ run = "cargo fmt --check"
 # #1177: a pinned engine digest (crates/regression/data/engine-digests.csv,
 # checked by tier 2) changes only with its engine version. The file is
 # compared with origin/main's; without origin/main, or without the file
-# on it, the task fails rather than pass on nothing (#1184); it fetches main first, so a stale local copy
-# does not hide main's file.
+# on it, the task fails rather than pass on nothing (#1184); it fetches
+# main first, so a stale local copy does not hide main's file.
 [tasks."engine:digests"]
 description = "Fail when a pinned engine digest changed against origin/main without its engine version raised"
 run = """
@@ -115,7 +115,8 @@ env.MAPGEN_LEGACY_BIN = "{{config_root}}/target/legacy-final/target/release/map-
 # per archetype reached 1.239. The user kept 0.25.
 env.GENERATION_TIME_MARGIN = "0.25"
 run = [
-  # A filtered run that skips the oracle must not be checked against a stale measure.
+  # A filtered run that skips the oracle must not be checked against a
+  # stale measure: without the oracle's measure the gate fails (#1184).
   "rm -f target/generation-time.csv",
   "eval cargo nextest run --profile heavy --release --workspace --run-ignored only --no-tests pass ${usage_nextest_args:-}",
   "cargo run -q -p guardrails -- generation-time target/generation-time.csv crates/regression/data/generation-time.csv \"$GENERATION_TIME_MARGIN\"",

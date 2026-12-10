@@ -230,4 +230,16 @@ mod tests {
             ["newcrate: not in the allowlist of tools/guardrails/src/deps.rs"]
         );
     }
+
+    /// `lints::DOMAIN` drives the lint-escape scan and the entropy check;
+    /// a crate restricted here but absent there would escape both.
+    #[test]
+    fn the_domain_list_is_the_restricted_list() {
+        let restricted: BTreeSet<&str> = allowed()
+            .keys()
+            .copied()
+            .filter(|name| external_allowed(name).is_some())
+            .collect();
+        assert_eq!(restricted, crate::lints::DOMAIN.into_iter().collect());
+    }
 }

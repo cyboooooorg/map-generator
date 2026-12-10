@@ -18,8 +18,37 @@ fn allows(source: &str, group: &str) -> bool {
     })
 }
 
-/// One line per `science::` path of `timeline`'s code (comments left out)
-/// other than `science::units`: the timeline depends on the units of
+fn science_unit(path: &str) -> bool {
+    let path = path.trim_start();
+    path.starts_with("units") || path.starts_with("assert_error_codes")
+}
+
+/// The members of a `{…}` group, split on its top-level commas, up to its
+/// closing brace.
+fn top_level(group: &str) -> Vec<&str> {
+    let (mut depth, mut from, mut members) = (0, 0, Vec::new());
+    for (i, c) in group.char_indices() {
+        match c {
+            '{' => depth += 1,
+            '}' if depth == 0 => {
+                members.push(&group[from..i]);
+                break;
+            }
+            '}' => depth -= 1,
+            ',' if depth == 0 => {
+                members.push(&group[from..i]);
+                from = i + 1;
+            }
+            _ => {}
+        }
+    }
+    members.retain(|m| !m.trim().is_empty());
+    members
+}
+
+/// One `file:line` per `science::` path of `timeline`'s code (comments
+/// left out) other than `science::units`, each member of a `science::{…}`
+/// group included, and per `science as` alias: the timeline depends on the units of
 /// science only (CLAUDE.md, Architecture). `assert_error_codes` is a test
 /// helper.
 pub fn timeline_science_paths(root: &Path) -> Result<Vec<String>, String> {
@@ -34,19 +63,30 @@ pub fn timeline_science_paths(root: &Path) -> Result<Vec<String>, String> {
         scanned += 1;
         let source = fs::read_to_string(entry.path())
             .map_err(|error| format!("{}: {error}", entry.path().display()))?;
-        for (number, line) in source.lines().enumerate() {
-            let code = line.split("//").next().unwrap_or_default();
-            for (at, _) in code.match_indices("science::") {
-                let rest = &code[at + "science::".len()..];
-                let module = rest.trim_start_matches('{');
-                if !(module.starts_with("units") || module.starts_with("assert_error_codes")) {
-                    found.push(format!(
-                        "{}:{}: {}",
-                        entry.path().display(),
-                        number + 1,
-                        line.trim()
-                    ));
+        let code: String = source
+            .lines()
+            .map(|line| line.split("//").next().unwrap_or_default())
+            .collect::<Vec<_>>()
+            .join("\n");
+        let line_of = |at: usize| code[..at].matches('\n').count() + 1;
+        for (at, _) in code.match_indices("science") {
+            let rest = &code[at + "science".len()..];
+            let word_start =
+                at == 0 || !code[..at].ends_with(|c: char| c.is_alphanumeric() || c == '_');
+            let bad = if !word_start {
+                false
+            } else if let Some(path) = rest.strip_prefix("::") {
+                if let Some(group) = path.strip_prefix('{') {
+                    top_level(group).iter().any(|member| !science_unit(member))
+                } else {
+                    !science_unit(path)
                 }
+            } else {
+                // `use science as s;` would hide every path behind `s::`.
+                rest.trim_start().starts_with("as ")
+            };
+            if bad {
+                found.push(format!("{}:{}", entry.path().display(), line_of(at)));
             }
         }
     }
@@ -114,7 +154,7 @@ pub fn escapes(root: &Path) -> Vec<String> {
             // The disallowed_* lints belong to `style`, itself in `all`.
             if GROUPS.iter().any(|group| allows(&compact, group)) {
                 found.push(format!(
-                    "{}: allows a lint group that holds the disallowed_* lints",
+                    "{}: names a lint group that holds the disallowed_* lints (allow or expect it away)",
                     entry.path().display()
                 ));
             }
@@ -203,7 +243,7 @@ mod tests {
         .unwrap();
         let found = escapes(root.path());
         assert_eq!(found.len(), 1, "{found:?}");
-        assert!(found[0].contains("crates/system/src/lib.rs: allows a lint group"));
+        assert!(found[0].contains("crates/system/src/lib.rs: names a lint group"));
     }
 
     #[test]
@@ -225,11 +265,13 @@ mod tests {
         fs::create_dir_all(root.path().join("crates/timeline/src")).unwrap();
         fs::write(
             root.path().join("crates/timeline/src/lib.rs"),
-            "use science::units::Gyr;\nuse science::{units::K};\n/// `science::xuv::XUV`\nconst A: u8 = 0; // science::impacts\nuse science::impacts::rates;\n",
+            "use science::units::Gyr;\nuse science::{units::{K, Gyr}};\n/// `science::xuv::XUV`\nconst A: u8 = 0; // science::impacts\nuse science::impacts::rates;\nuse science::{\n    units::K,\n    xuv::XUV,\n};\nuse science as s;\nfn f(sciences: u8) {}\n",
         )
         .unwrap();
         let found = timeline_science_paths(root.path()).unwrap();
-        assert_eq!(found.len(), 1, "{found:?}");
-        assert!(found[0].ends_with("lib.rs:5: use science::impacts::rates;"));
+        assert_eq!(found.len(), 3, "{found:?}");
+        assert!(found[0].ends_with("lib.rs:5"), "{found:?}");
+        assert!(found[1].ends_with("lib.rs:6"), "{found:?}");
+        assert!(found[2].ends_with("lib.rs:10"), "{found:?}");
     }
 }

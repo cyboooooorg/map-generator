@@ -33,6 +33,7 @@ fn dependency_graph_points_inwards() {
 fn no_domain_crate_reaches_os_entropy() {
     let meta = cargo_metadata::MetadataCommand::new()
         .current_dir(root())
+        .features(cargo_metadata::CargoOpt::AllFeatures)
         .exec()
         .unwrap();
     let found = deps::entropy_reached(&meta).unwrap();
@@ -215,4 +216,30 @@ fn entropy_through_a_dependency_is_reached() {
         deps::entropy_reached(&meta).unwrap(),
         ["science reaches getrandom"]
     );
+}
+
+/// Without a resolved graph, or without a domain crate, the entropy check
+/// is an error rather than a pass on nothing.
+#[test]
+fn the_entropy_check_refuses_an_empty_input() {
+    let meta = cargo_metadata::MetadataCommand::new()
+        .current_dir(root())
+        .no_deps()
+        .exec()
+        .unwrap();
+    assert!(deps::entropy_reached(&meta).is_err(), "no resolved graph");
+    // A workspace of one crate that is not a domain crate.
+    let empty = tempfile::tempdir().unwrap();
+    fs::create_dir_all(empty.path().join("src")).unwrap();
+    fs::write(empty.path().join("src/lib.rs"), "").unwrap();
+    fs::write(
+        empty.path().join("Cargo.toml"),
+        "[package]\nname = \"other\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+    )
+    .unwrap();
+    let meta = cargo_metadata::MetadataCommand::new()
+        .current_dir(empty.path())
+        .exec()
+        .unwrap();
+    assert!(deps::entropy_reached(&meta).is_err(), "no domain crate");
 }

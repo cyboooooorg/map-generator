@@ -59,17 +59,17 @@ pub fn parse(text: &str) -> Result<BTreeMap<String, Pinned>, String> {
     Ok(pinned)
 }
 
+/// The engine of a key `engine,os`.
+fn engine_of(key: &str) -> &str {
+    key.split(',').next().unwrap_or(key)
+}
+
 /// Every breach of `current` against `base` (`main`'s file): an engine
 /// `main` pins that `current` drops, a version
 /// lower than `main`'s, or a digest changed while its engine's version
 /// (or the version of an engine that covers it) stayed `main`'s. An
 /// engine `main` does not pin yet is free; a `main` file that pins no
 /// engine is a breach, since nothing would be compared (#1184).
-/// The engine of a key `engine,os`.
-fn engine_of(key: &str) -> &str {
-    key.split(',').next().unwrap_or(key)
-}
-
 #[must_use]
 pub fn check(current: &BTreeMap<String, Pinned>, base: &BTreeMap<String, Pinned>) -> Vec<String> {
     let version = |pinned: &BTreeMap<String, Pinned>, engine: &str| {

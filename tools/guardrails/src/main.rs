@@ -99,7 +99,8 @@ fn generation_time(
     };
     // test:heavy runs the oracle first and the reference is committed: a
     // missing file means the gate would compare nothing (#1184).
-    let measured = read(measured)?;
+    let measured =
+        read(measured).map_err(|e| format!("{e} (oracle not run: a filtered test:heavy run?)"))?;
     let reference = read(reference)?;
     // An unset margin only reports: it is the user's to fix (#866). A typo
     // must not turn the gate off.
@@ -220,7 +221,11 @@ mod tests {
             "apart",
             &[("m.csv", slow), ("r.csv", "lava-world,1,world,10,10\n")],
         );
-        assert!(run(&apart, "").is_err(), "nothing compared");
+        assert!(
+            run(&apart, "")
+                .unwrap_err()
+                .contains("no case on both sides")
+        );
         let extra = dir(
             "extra",
             &[
@@ -231,7 +236,11 @@ mod tests {
                 ),
             ],
         );
-        assert!(run(&extra, "").is_err(), "a case on one side only");
+        assert!(
+            run(&extra, "")
+                .unwrap_err()
+                .contains("retake the reference")
+        );
         let empty = dir("empty", &[("m.csv", ""), ("r.csv", "")]);
         assert!(run(&empty, "").is_err(), "empty files");
         for d in [apart, extra, empty] {
