@@ -242,3 +242,45 @@ fn sea_pixels_of_the_vegetation_are_sea_coloured() {
     assert!(colours.contains(&Ramp::sea_ice().colour(0.0)));
     assert!(colours.contains(&Ramp::vegetation().colour(0.0)));
 }
+
+#[test]
+fn a_field_that_needs_the_sea_mask_fails_without_it() {
+    let dir = TempDir::new().unwrap();
+    let out = dir.path().join("out");
+    let mut world = sample();
+    let cells = world.grid().cell_count();
+    let ice = Field {
+        values: Values::U8(vec![0; cells]),
+        categorical: true,
+        storage: Storage::Exact,
+    };
+    world.insert(id("climate.sea-ice"), ice).unwrap();
+    let result = export(
+        &out,
+        &world,
+        &[],
+        system(),
+        &id("climate.sea-ice"),
+        16,
+        &Ramp::sea_ice(),
+    );
+    assert!(matches!(result, Err(ExportError::World(_))));
+    assert!(!out.exists());
+}
+
+#[test]
+fn a_failed_png_write_leaves_no_world_without_its_png() {
+    let dir = TempDir::new().unwrap();
+    let out = dir.path().join("out");
+    fs::create_dir(&out).unwrap();
+    let world = sample();
+    let field = id("relief.height");
+    let first = export(&out, &world, &[], system(), &field, 16, &Ramp::relief()).unwrap();
+    fs::remove_file(&first.world).unwrap();
+    fs::remove_file(&first.png).unwrap();
+    // The PNG's path is a directory, so only its write fails.
+    fs::create_dir(&first.png).unwrap();
+    let result = export(&out, &world, &[], system(), &field, 16, &Ramp::relief());
+    assert!(matches!(result, Err(ExportError::Io(_))));
+    assert!(!first.world.exists(), "a .world without its PNG");
+}

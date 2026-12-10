@@ -87,7 +87,9 @@ ramp). The three
 the highest warmest temperature of the body. `Ramp::stops()` gives the
 stops, which the CLI prints as the PNG's legend. `Ramp::sea_ice()`
 colours `climate.sea-ice` (open sea, ice, and land at `LAND`, which
-`export` sets on the cells of the sea mask that are land).
+`export` sets on the cells of the sea mask that are land; a world
+without the mask fails the export, as for `surface.snow-season` and
+`surface.vegetation`). `export` writes the PNG before the `.world`.
 `Ramp::precipitation()` colours the three `climate.precipitation.*` fields
 on a fixed scale in kg m⁻² s⁻¹ (stops at 0, 1, 3, 6, 12 and 25 mm a day,
 from dry tan through green to deep blue). `ramp_for(world, field,
