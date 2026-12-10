@@ -180,6 +180,8 @@ whole climate from the left of the chart above to the right.
 
 ## In the app
 
+*The viewer below is the legacy one (`web/`, paused during the engine phase).*
+
 ### What you see
 
 - **The tilt.** The creation wizard has an **Axial tilt (°)** field (help:
@@ -215,7 +217,9 @@ swing?](energy-balance-climate.md), which replaces steps 3 to 6 below;
 the cooling with height (step 7) and the coast's reach (step 6) are in
 [How cold is a mountaintop, and how far inland do the seasons
 grow?](surface-temperature.md). This section is rewritten when the map
-takes them.
+takes them. Step 1's tilt is drawn isotropic in the rewrite
+(`system::spin`), with no moon or despinning rule yet (#604); step 8's
+biomes are the Köppen classes of `science::koppen`.
 
 1. **The tilt.** A tilt asked for is kept. A drawn one comes from 5 to 40°.
    If no moon has at least 0.005 of the planet's mass (the Moon: 0.0123),

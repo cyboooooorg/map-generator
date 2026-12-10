@@ -190,6 +190,10 @@ tentative, and expected a repeat observation to test it from February
 
 ## In the app
 
+*Legacy only: this part describes the legacy app (`legacy-final`) and
+its viewer (`web/`, paused during the engine phase). The rewrite draws
+no trojans yet: small-body populations are track T8 (#609).*
+
 ### What you see
 
 In the star view of a planetary system:

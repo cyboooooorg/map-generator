@@ -181,6 +181,10 @@ is a fair first guess, and an upper bound for a moon with a denser core.
 
 ## In the app
 
+*Legacy only: this part describes the legacy app (`legacy-final`) and
+its viewer (`web/`, paused during the engine phase). The rewrite has no
+moons, so no moon shapes, yet: moons are track T2 (#604).*
+
 ### What you see
 
 Every moon is a body of its system, generated as a world of its own. A

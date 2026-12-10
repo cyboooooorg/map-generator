@@ -173,6 +173,16 @@ neighbours closer together than any in the Solar System (Obertas et al.
 
 ## In the app
 
+*This part describes the legacy app (`legacy-final`) and its viewer
+(`web/`, paused during the engine phase). The rewrite keeps the spacing
+rule of steps 2 and 3 only in part: pairs clear Gladman's $2\sqrt{3}$
+mutual Hill radii from apoapsis to periapsis, and a system the K50 rule
+(`science::orbit`, `system::draw::place`). Legacy only: the bands of
+step 1 (the rewrite places by family and slot, `system::families`), the
+$\mu^{-1/12}$ law, the hot Jupiters' four periods, the belt zone, and
+the 24 tries and `zone_full` (the rewrite tries a slot 20 times, then
+drops it or refuses an asked planet).*
+
 ### What you see
 
 In the star view, the planets of a drawn system sit at their distances

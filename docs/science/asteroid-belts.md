@@ -192,6 +192,12 @@ when collisions slowly grind the belt down.
 
 ## In the app
 
+*Legacy only: this part describes the legacy app (`legacy-final`) and
+its viewer (`web/`, paused during the engine phase). The rewrite draws
+no belts yet: belts are track T8 (#609). Its impact flux takes the Solar
+System's impactors meanwhile (`science::impacts`, see [impact
+craters](impact-craters.md)).*
+
 ### What you see
 
 In the star view of a planetary system, the "Belts" layer draws each belt

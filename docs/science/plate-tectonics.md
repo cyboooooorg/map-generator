@@ -188,6 +188,11 @@ establishing a carbon cycle that regulates climate", though plates remain
 
 ## In the app
 
+*"What you see" describes the legacy app (`legacy-final`): its presets,
+its viewer and `--drift`. The rewrite decides the regime from the planet
+(`system::planet::regime`) and lays its plates for the present only (no
+drift yet, track T4, #606).*
+
 ### What you see
 
 Each planet type records a regime in its preset (`[geology] regime`), shown

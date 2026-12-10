@@ -241,6 +241,13 @@ for one of 5 Earth masses. The outer edge hardly moves.
 
 ## In the app
 
+*This part describes the legacy app (`legacy-final`) and its viewer
+(`web/`, paused during the engine phase), except the paragraph "The
+rewrite". Legacy only: the position $h$ (step 3), the edges in AU (step
+2) and the regulation of the climate (`star_temperatures`); the rewrite
+reads the Kopparapu fit of step 1 (`science::habitable`) and Earth's
+equilibrium temperature of step 4 (`science::orbit::equilibrium`).*
+
 ### What you see
 
 In the star view a green ring marks the habitable zone, and the star's

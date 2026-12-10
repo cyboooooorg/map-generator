@@ -281,6 +281,13 @@ regime.
 
 ### How it computes them
 
+*Steps 1 to 8 below are ported, to `science::craters` and
+`world::relief::craters`; "On the rewrite's world grid (#634)" below
+holds where they differ (#1210 rewrites this section for the rewrite).
+Legacy only: the wear of step 9 (#962), the future craters of step 4
+(#960), the impact factor $I$ of the belts and giants (the rewrite takes
+$I$ = 1), a giant's moons, and the rays and maria.*
+
 [`craters.rs`](https://github.com/cyboooooorg/map-generator/blob/legacy-final/crates/mapgen/src/craters.rs) draws a crater field that
 depends only on the planet and the seed:
 
@@ -372,7 +379,7 @@ depends only on the planet and the seed:
    that level to the pixel's own ground. Without it, a large crater on a
    slope (its rim is low against its radius) lost its rim uphill, where the
    ground climbs higher than the rim stands.
-9. **Wear.** Each crater keeps a share of its relief: the diffusion of small
+9. **Wear.** *Legacy only (#962).* Each crater keeps a share of its relief: the diffusion of small
    impacts since it formed, and on worlds that had water, an exponential
    wear for the time it spent in the wet era (`[geology] wet_until`).
    Craters of the wet era are drawn before the hydraulic erosion, which wears
@@ -591,7 +598,8 @@ to $C$, never above it.
   tested much beyond the Solar System's impact speeds. The knee and the use
   of Mercury's speed as the ceiling are calibrations.
 
-**A giant's moons.** The impactors of the outer giants' moons are mostly
+**A giant's moons.** *Legacy only: the rewrite has no moons yet (T2,
+#604).* The impactors of the outer giants' moons are mostly
 ecliptic comets, focused by the giant's gravity, at a rate per unit area
 that falls outward through its moons (Zahnle et al. 2003). A moon of a
 gas or ice giant takes (`impacts::giant_moon_flux`) the heliocentric flux
@@ -657,7 +665,7 @@ worlds below `LIQUID_WATER_BAR` (0.01 bar) offer epochs, back to the surface
 age or to `wet_until`, whichever is more recent: on a wet world the relief
 would move lakes and rivers, which are not recomputed.
 
-**Rays and maria.** Fresh craters brighten their floor, ejecta and 6 to 14
+**Rays and maria.** *Legacy only (#959).* Fresh craters brighten their floor, ejecta and 6 to 14
 rays into `raw_data/albedo.png`, which fade with age, `1/e` every 250 Ma.
 On presets with `[geology] maria`, 30 to 90 % of the basins of 100 km or
 more are flooded flat at a date of that window and darkened.

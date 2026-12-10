@@ -219,6 +219,10 @@ stars between the Sun and the saturated stars is measured for few stars.
 
 ## In the app
 
+*Legacy only: this part describes the legacy app (`legacy-final`) and
+its viewer (`web/`, paused during the engine phase). The rewrite derives
+no stellar activity (rotation, spots, cycles) yet; no track owns it.*
+
 ### What you see
 
 Each system's star carries its activity: its rotation, its cycle, its

@@ -221,6 +221,15 @@ Laskar et al. 2004).
 
 ## In the app
 
+*This part describes the legacy app (`legacy-final`) and its viewer
+(`web/`, paused during the engine phase), part of which the rewrite has
+ported: steps 3 and 4 (`science::orbit::mean_flux_factor`,
+`mean_temperature_factor`) and Kepler's equation
+(`science::energy_balance`). Legacy only: the draw of step 1 (the
+rewrite draws from Rosenthal et al.'s Beta law by family,
+`system::families`), the giants' forced eccentricity of step 2, the
+factor 0.4 of step 5, and the viewer of step 6.*
+
 ### What you see
 
 - **Star view.** The world's orbit is an ellipse with the star at a focus,

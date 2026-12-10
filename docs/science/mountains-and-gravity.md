@@ -142,6 +142,9 @@ potatoes?](moon-shapes.md).
 
 ## In the app
 
+*"What you see" describes the legacy viewer (`web/`, paused during the
+engine phase) and its form.*
+
 ### What you see
 
 A rocky world's relief is drawn on the globe and the flat map, shaded by

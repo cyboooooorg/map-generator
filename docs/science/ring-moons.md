@@ -171,6 +171,10 @@ ran out of ring material before they reached their critical density.
 
 ## In the app
 
+*Legacy only: this part describes the legacy app (`legacy-final`) and
+its viewer (`web/`, paused during the engine phase). The rewrite draws
+no rings or ring moons yet: rings are track T8 (#609), moons T2 (#604).*
+
 ### What you see
 
 A giant's bright rings end at the fluid Roche limit of their particles. Its

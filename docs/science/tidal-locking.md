@@ -228,6 +228,12 @@ flowchart LR
 
 ## In the app
 
+*Legacy only: this part describes the legacy app (`legacy-final`) and
+its viewer (`web/`, paused during the engine phase). The rewrite has no
+tidal locking, 3:2 resonance or moon despinning yet: tides and spin are
+track T2 (#604), locking events T5 (#607). Its planets draw an isotropic
+tilt (`system::spin`).*
+
 ### What you see
 
 - **A planet locked to its star** has "tidally locked" on its world card,
