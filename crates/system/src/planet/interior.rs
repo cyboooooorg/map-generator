@@ -331,9 +331,10 @@ fn condensed(
     ];
     let mut water_state = Water::InMantle;
     if drawn.is_water_world() {
-        let sources: Vec<NodeId> = trial.sources.iter().map(|s| s.equilibrium.node()).collect();
-        let t = trial.sources.equilibrium_k();
-        let temperature = trace.record(Code::of(codes::WATER_TEMPERATURE), t, &sources)?;
+        let equilibrium = trial.received.equilibrium;
+        let t = *equilibrium.value();
+        let temperature =
+            trace.record(Code::of(codes::WATER_TEMPERATURE), t, &[equilibrium.node()])?;
         let mut from = fractions.to_vec();
         from.push(temperature.node());
         // The structure depends on the water temperature whenever the
@@ -569,11 +570,12 @@ pub(crate) fn steam_interior(
     let core_mass = Kilogram(core.iter().map(|s| s.mass.value().0).sum());
     let share = Fraction::try_from(steam_kg / (core_mass.0 + steam_kg))
         .map_err(InteriorError::NotAFraction)?;
-    let one_call = steam_envelope(core_mass, core_radius, share, trial.sources.total_flux());
+    let flux = trial.received.flux;
+    let one_call = steam_envelope(core_mass, core_radius, share, *flux.value());
     let mut from: Vec<NodeId> = core.iter().map(|s| s.mass.node()).collect();
     from.push(top.outer_radius.node());
     from.push(steam.node());
-    from.extend(trial.sources.iter().map(|s| s.flux.node()));
+    from.push(flux.node());
     trace.record(
         Code::of(codes::STEAM_TEMPERATURE),
         one_call.temperature,

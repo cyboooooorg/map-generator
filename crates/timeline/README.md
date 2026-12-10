@@ -17,7 +17,9 @@ the kind of the central object.
 - `StellarSources`: one to three stars as a planet sees them (flux,
   equilibrium temperature, star parameters, and per band of high-energy
   light, XUV, Lyman α and Balmer, a `BandLight`: present flux in W/m² and fluence
-  since the star's birth in J/m²; `band_total` sums them).
+  since the star's birth in J/m²). Data only: combining the stars is
+  `science::orbit`'s (`combined_light`, `combined_equilibrium`), and the
+  system engine records each combined value as a cause node.
 - `StarState`, `PlanetState` (and their parts: `Orbit`, `Spin`, `Bulk`,
   `Composition`, `Heat`, `Surface`, `Atmosphere`, `GlobalClimate`,
   `SurfaceLiquid`, `Terrain`, `Impacts`, `Biosphere`): the state of a body

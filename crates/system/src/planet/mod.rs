@@ -87,6 +87,7 @@ mod interior;
 mod life;
 mod regime;
 mod settled;
+mod sources;
 mod terrain;
 mod volcanism;
 mod water;
@@ -123,6 +124,7 @@ mod water_tests;
 pub use crate::spin::is_giant;
 pub use climate::ALBEDO_TOLERANCE_K;
 pub use interior::InteriorError;
+pub use sources::Received;
 pub use terrain::{LIQUID_CYCLE_AGE_SHARE, STAGNANT_AGE_SHARE};
 
 use crate::spin::RockySpin;

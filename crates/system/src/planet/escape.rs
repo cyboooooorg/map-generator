@@ -117,8 +117,8 @@ pub(crate) fn escaped(
     let total = Kilogram::from(*mass.value());
     let envelope = total * f.value().get();
     let radius = body.bulk().radius;
-    let (_, xuv) = trial.sources.band_total(|s| &s.xuv);
-    let (_, balmer) = trial.sources.band_total(|s| &s.balmer);
+    let (xuv_fluence, balmer_fluence) = (trial.received.xuv_fluence, trial.received.balmer_fluence);
+    let (xuv, balmer) = (*xuv_fluence.value(), *balmer_fluence.value());
     let r = Metre::from(*radius.value());
     let (k, orbit) = roche(trial, r, total);
     let loss = (energy_limited_loss(r, total, xuv, k).0 + balmer_loss(r, total, balmer, k).0)
@@ -139,7 +139,7 @@ pub(crate) fn escaped(
         && runs_away(
             Kilogram(total.0 - loss),
             Metre::from(*radius.value()),
-            trial.sources.total_flux(),
+            *trial.received.flux.value(),
         );
     let stripped = left < MIN_ENVELOPE || runaway;
     if envelope.0 == 0.0 || (loss == 0.0 && !stripped) {
@@ -155,8 +155,8 @@ pub(crate) fn escaped(
         roche_from.extend(orbit);
         let k = trace.record(Code::of(codes::ENVELOPE_ROCHE_FACTOR), k, &roche_from)?;
         let mut from: Vec<NodeId> = vec![radius.node(), mass.node(), k.node()];
-        from.extend(trial.sources.iter().map(|s| s.xuv.fluence.node()));
-        from.extend(trial.sources.iter().map(|s| s.balmer.fluence.node()));
+        from.push(xuv_fluence.node());
+        from.push(balmer_fluence.node());
         from.push(f.node());
         Some(trace.record(Code::of(codes::ENVELOPE_LOST), Kilogram(loss), &from)?)
     } else {
@@ -168,7 +168,7 @@ pub(crate) fn escaped(
     if runaway {
         let mut from: Vec<NodeId> = vec![mass.node(), radius.node()];
         from.extend(lost.map(|l| l.node()));
-        from.extend(trial.sources.iter().map(|s| s.flux.node()));
+        from.push(trial.received.flux.node());
         floored.push(
             trace
                 .record(Code::of(codes::ENVELOPE_RUNAWAY), true, &from)?

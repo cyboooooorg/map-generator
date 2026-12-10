@@ -382,7 +382,8 @@ runaway as above.
   ZAMS, the ZAMS values from age 0, as for the XUV), in Gyr of the
   present bolometric flux; the system draw records it as
   `system.draw.balmer-flux` and `system.draw.balmer-fluence`
-  (`StellarSource::balmer`), and `planet.envelope.lost` cites it.
+  (`StellarSource::balmer`), and `planet.envelope.lost` cites it through
+  `planet.balmer-fluence`, the sum over the stars.
 - **Not for steam nor air.** The steam of a runaway greenhouse and the
   atmosphere escape stay XUV-only: the mechanism is the absorption by
   excited hydrogen in a H/He thermosphere, and no paper read applies it
@@ -1644,7 +1645,7 @@ it under their nitrogen frost, far more than a surface veneer.
 **How the rewrite computes the reducing air** (`science::photochemistry::reducing`;
 `system::planet::air`). The air is solved in one pass: the step reads the
 methane the photolysis leaves and the combined equilibrium temperature
-(`StellarSources::equilibrium_k`, as the cold trap below), records `planet.air.reducing`, and the CO₂ is outgassed (or not) after
+(`planet.equilibrium-temperature`, as the cold trap below), records `planet.air.reducing`, and the CO₂ is outgassed (or not) after
 that node, so a reducing air's `planet.air.outgassed.co2` cites the
 reducing node only. Legacy solved the air without CO₂, then solved it
 again with CO₂ when the climate did not leave a Titan's air. The
@@ -1734,8 +1735,8 @@ frost (0.63, see *Volcanic SO₂*).
 `co2_frost_pressure`, `ammonia_frost_pressure`; `system::planet::air`).
 The CO₂ and the NH₃ of the kept air are each held to their frost pressure at one combined
 equilibrium temperature, the fourth root of the sum of every star's
-`T_eq⁴` (`StellarSources::equilibrium_k`; one star's own with a single
-star), which the reducing test and the methane line read too. The air
+`T_eq⁴` (`science::orbit::combined_equilibrium`, recorded as
+`planet.equilibrium-temperature`; one star's own with a single star), which the reducing test and the methane line read too. The air
 keeps weights, so each keeps the weight whose partial pressure, over the
 air as it stands (its photolysed methane, its washed SO₂), is its frost
 pressure (`science::surface::cold_trapped`, the closed form of *Weights
@@ -1744,7 +1745,7 @@ share; issue #749: the trap capped the weight itself before, which left
 a trace CO₂ in an N₂ air at 28/44 of its frost pressure, Callisto's
 4.88e-6 bar becoming 7.66e-6 bar by weight). The step records
 `planet.air.trapped.co2` and `planet.air.trapped.nh3`, each citing the
-kept gas, the rest of the air and the equilibria, and
+kept gas, the rest of the air and the equilibrium temperature, and
 `planet.air.frozen-co2`, citing the kept and the trapped CO₂. What
 the trap leaves is what the photochemistry reads. Where it departs from
 legacy: the frost curves of CO₂ and ammonia are the sourced ones above;
@@ -1780,7 +1781,7 @@ trap (above).
 `N2_PER_NH3` and methane is kept only under `METHANE_SURVIVES`. The
 nodes are `planet.air.photochemistry.n2` (citing the kept N₂ and the
 trapped NH₃), `.nh3` (the trapped NH₃) and `.ch4` (the photolysed
-methane and the equilibria); the partial pressures of the final air are
+methane and the equilibrium temperature); the partial pressures of the final air are
 these nodes and the trapped CO₂, so each gas's tree reads in
 chain order (outgassed, shoreline-kept, then photolysed, trapped or
 photochemistry, as the gas goes through them). Where it
@@ -5477,7 +5478,7 @@ temperature and the thickness) and `science::steam::THICKNESS_CAP`.
   stars (it applies its relations to TRAPPIST-1 in § 3.2, and says only
   that the runaway limit depends on the host star, Appendix D step 3).
   The rewrite feeds Eq. 3 the plain sum of its sources' fluxes
-  (`interior::steam_interior`, the trial's `sources.total_flux()`),
+  (`interior::steam_interior`, `planet.bolometric-flux`),
   whatever their spectra, so a steam world round a cool star (the #492
   body's 2400 K M9V) reads a fit made for the Sun's light.
 - **Calibration of the thickness cap** (the core's radius, legacy's

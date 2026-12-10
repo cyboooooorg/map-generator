@@ -107,11 +107,13 @@ pub(super) fn trial(trace: &mut Trace, seed: u64, mass: f64, au: f64, ecc: f64) 
         period: leaf(trace, "test.period", Day(365.25 * au.powf(1.5))),
         perihelion_longitude: leaf(trace, "test.varpi", Degree(0.0)),
     };
+    let lit_sources = StellarSources::new(vec![source]).unwrap();
     Trial {
         seed: Seed::new(seed),
         mass: leaf(trace, "test.mass", EarthMass(mass)),
         orbit,
-        sources: StellarSources::new(vec![source]).unwrap(),
+        received: crate::planet::Received::of(&lit_sources, trace).unwrap(),
+        sources: lit_sources,
         age: leaf(trace, "test.age", Gyr(4.5673)),
         metallicity: leaf(trace, "test.metallicity", Dex(0.0)),
         ice_line: leaf(trace, "test.ice-line", AstronomicalUnit(2.7)),
@@ -674,6 +676,20 @@ pub(super) fn derived_from(trace: &Trace, node: timeline::NodeId) -> Vec<timelin
     }
 }
 
+/// Whether `from` cites the node `code` that combines the stars' values,
+/// and that node cites `star` (#1183).
+pub(super) fn cites_combined(
+    trace: &Trace,
+    from: &[timeline::NodeId],
+    code: &'static str,
+    star: timeline::NodeId,
+) -> bool {
+    from.iter().any(|&n| {
+        trace.node(n).unwrap().code == timeline::Code::of(code)
+            && derived_from(trace, n).contains(&star)
+    })
+}
+
 #[test]
 fn central_pressure_cites_every_input() {
     let mut trace = Trace::new();
@@ -1107,6 +1123,7 @@ fn the_flux_record_cites_every_source() {
         second.flux = leaf(&mut trace, "test.flux", *second.flux.value());
         stars.push(second);
         t.sources = StellarSources::new(stars).unwrap();
+        t.received = super::Received::of(&t.sources, &mut trace).unwrap();
         let body = interior(&t, &drawn, &mut trace).unwrap();
         // The node the envelope or the giant's radius reads the flux from.
         let read = match &body {
@@ -1121,6 +1138,57 @@ fn the_flux_record_cites_every_source() {
         let every: Vec<_> = t.sources.iter().map(|s| s.flux.node()).collect();
         assert_eq!(derived_from(&trace, flux), every);
     }
+}
+
+#[test]
+fn each_combined_value_cites_every_star_and_combines_them() {
+    let mut trace = Trace::new();
+    let t = trial(&mut trace, 1, 1.0, 1.0, 0.0);
+    // Two stars of half an Earth flux each, with their own nodes: their
+    // flux adds to 1 and their equilibrium temperature to Earth's
+    // (`science::orbit`).
+    let half = |trace: &mut Trace, star: &StellarSource| {
+        let light = |trace: &mut Trace, band: &BandLight| BandLight {
+            flux: leaf(trace, "test.band-flux", *band.flux.value() * 0.5),
+            fluence: leaf(trace, "test.band-fluence", *band.fluence.value() * 0.5),
+        };
+        StellarSource {
+            flux: leaf(trace, "test.flux", EarthFlux(0.5)),
+            equilibrium: leaf(
+                trace,
+                "test.equilibrium",
+                science::orbit::equilibrium(EarthFlux(0.5), Fraction::new(0.0).unwrap()),
+            ),
+            xuv: light(trace, &star.xuv),
+            balmer: light(trace, &star.balmer),
+            ..star.clone()
+        }
+    };
+    let primary = t.sources.primary().clone();
+    let stars = vec![half(&mut trace, &primary), half(&mut trace, &primary)];
+    let sources = StellarSources::new(stars).unwrap();
+    let cites = |trace: &Trace, node, each: &dyn Fn(&StellarSource) -> timeline::NodeId| {
+        derived_from(trace, node) == sources.iter().map(each).collect::<Vec<_>>()
+    };
+
+    let received = super::Received::of(&sources, &mut trace).unwrap();
+    let flux = received.flux;
+    assert!((flux.value().0 - 1.0).abs() < 1e-12, "{flux:?}");
+    assert!(cites(&trace, flux.node(), &|s| s.flux.node()));
+    let equilibrium = received.equilibrium;
+    let earth = science::orbit::EARTH_EQUILIBRIUM.0;
+    assert!(
+        (equilibrium.value().0 - earth).abs() < 1e-9,
+        "{equilibrium:?}"
+    );
+    assert!(cites(&trace, equilibrium.node(), &|s| s.equilibrium.node()));
+    let xuv = received.xuv_fluence;
+    let whole = primary.xuv.fluence.value().0;
+    assert!((xuv.value().0 / whole - 1.0).abs() < 1e-12, "{xuv:?}");
+    assert!(cites(&trace, xuv.node(), &|s| s.xuv.fluence.node()));
+    let balmer = received.balmer_fluence;
+    assert_eq!(balmer.value().0, primary.balmer.fluence.value().0);
+    assert!(cites(&trace, balmer.node(), &|s| s.balmer.fluence.node()));
 }
 
 #[test]
@@ -1439,8 +1507,10 @@ pub(super) fn with_fluence(trace: &mut Trace, t: &Trial, fluence: f64) -> Trial 
             Provenance::Input,
         )
         .unwrap();
+    let lit_sources = StellarSources::new(vec![source]).unwrap();
     Trial {
-        sources: StellarSources::new(vec![source]).unwrap(),
+        received: crate::planet::Received::of(&lit_sources, trace).unwrap(),
+        sources: lit_sources,
         ..t.clone()
     }
 }
@@ -1519,8 +1589,10 @@ pub(super) fn with_star(trace: &mut Trace, t: &Trial, teff: Kelvin) -> Trial {
     source.effective_temperature = trace
         .leaf(Code::of("test.teff-star"), teff, Provenance::Input)
         .unwrap();
+    let lit_sources = StellarSources::new(vec![source]).unwrap();
     Trial {
-        sources: StellarSources::new(vec![source]).unwrap(),
+        received: crate::planet::Received::of(&lit_sources, trace).unwrap(),
+        sources: lit_sources,
         ..t.clone()
     }
 }

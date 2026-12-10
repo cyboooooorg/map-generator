@@ -210,4 +210,9 @@ use timeline::EngineVersion;
 /// no longer drawn inside its own Roche limit and left there as a bare
 /// core; any other body, ice giants included, keeps the floor of the
 /// body kept (#1151, Wiki study 75).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(62);
+/// 63: what a planet receives from all its stars is one cause node each,
+/// recorded once per trial (`Trial::received`), citing every star's: the bolometric flux, the equilibrium temperature
+/// (`planet.equilibrium-temperature`) and the XUV and Balmer fluences
+/// (`planet.xuv-fluence`, `planet.balmer-fluence`); the laws moved from
+/// the timeline to `science::orbit`, the values unchanged (#1183).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(63);

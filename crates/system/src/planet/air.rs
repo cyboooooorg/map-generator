@@ -121,7 +121,7 @@ pub(crate) struct Air {
 ///    trial's metallicity and age), over the trial's age.
 /// 4. **Reducing air** (`planet.air.reducing`): [`reducing`] of the
 ///    photolysed CH4 at the stars' equilibrium temperature
-///    (`StellarSources::equilibrium_k`, from each star's `equilibrium`
+///    (`planet.equilibrium-temperature`, from each star's `equilibrium`
 ///    node), false without `hold_back`. A reducing air outgasses no CO2:
 ///    `planet.air.outgassed.co2` is then 0 bar, from the reducing node.
 ///    The other gases are outgassed and kept as in steps 1 and 2.
@@ -197,14 +197,11 @@ pub(crate) fn air(
     outgassed.insert(Gas::Ch4, ch4);
     partial.insert(Gas::Ch4, keep(Gas::Ch4, ch4, trace)?);
     let photolysed = photolysed(trial, body, partial[&Gas::Ch4], trace)?;
-    let equilibrium = trial.sources.equilibrium_k();
-    let cold: Vec<NodeId> = trial.sources.iter().map(|s| s.equilibrium.node()).collect();
-    let mut from = vec![photolysed.node()];
-    from.extend(&cold);
+    let equilibrium = trial.received.equilibrium;
     let reducing = trace.record(
         Code::of(codes::AIR_REDUCING),
-        hold_back && reducing(*photolysed.value(), equilibrium),
-        &from,
+        hold_back && reducing(*photolysed.value(), *equilibrium.value()),
+        &[photolysed.node(), equilibrium.node()],
     )?;
     for gas in [Gas::N2, Gas::Co2, Gas::Nh3, Gas::So2, Gas::Ar] {
         let p = if gas == Gas::Co2 && *reducing.value() {
@@ -280,14 +277,14 @@ pub(crate) fn air(
         so2: p.value().0,
         ..standing
     };
-    let trapped = cold_trapped(&standing, equilibrium);
+    let trapped = cold_trapped(&standing, *equilibrium.value());
     let mut whole: Vec<NodeId> = partial
         .iter()
         .filter(|(gas, _)| **gas != Gas::Ch4)
         .map(|(_, p)| p.node())
         .collect();
     whole.push(photolysed.node());
-    whole.extend(&cold);
+    whole.push(equilibrium.node());
     let mut trap = |code: &'static str, kept: Traced<Bar>, gas: f64| {
         let mut from = vec![kept.node()];
         from.extend(whole.iter().filter(|n| **n != kept.node()));
@@ -317,16 +314,14 @@ pub(crate) fn air(
         &[trapped_nh3.node()],
     )?;
     partial.insert(Gas::Nh3, nh3);
-    let mut from = vec![photolysed.node()];
-    from.extend(&cold);
     let ch4 = trace.record(
         Code::of(codes::AIR_PHOTOCHEMISTRY_CH4),
-        if methane_survives(equilibrium) {
+        if methane_survives(*equilibrium.value()) {
             *photolysed.value()
         } else {
             Bar(0.0)
         },
-        &from,
+        &[photolysed.node(), equilibrium.node()],
     )?;
     partial.insert(Gas::Ch4, ch4);
 
@@ -680,13 +675,13 @@ fn shoreline(
     let radius = exposed.radius;
     let mut from = exposed.mass_from.clone();
     let velocity = escape_velocity(exposed.mass, Metre::from(*radius.value()));
-    let (_, fluence) = trial.sources.band_total(|s| &s.xuv);
+    let fluence = trial.received.xuv_fluence;
     from.push(radius.node());
-    from.extend(trial.sources.iter().map(|s| s.xuv.fluence.node()));
+    from.push(fluence.node());
     from.push(core.dynamo.node());
     Ok(trace.record(
         Code::of(codes::AIR_SHORELINE_KEPT),
-        shoreline_kept(velocity, fluence, *core.dynamo.value()),
+        shoreline_kept(velocity, *fluence.value(), *core.dynamo.value()),
         &from,
     )?)
 }

@@ -16,6 +16,7 @@ use crate::units::{
     KilogramPerCubicMetre, Radian, Second, SolarLuminosity, SolarMass, Year,
 };
 use std::f64::consts::TAU;
+use std::ops::Add;
 
 /// Calibration: equilibrium temperature of a fast rotator under one Earth
 /// flux with Earth's Bond albedo 0.3, 255 K (legacy `star.rs`
@@ -104,6 +105,28 @@ pub fn mean_temperature_factor(e: Fraction) -> f64 {
 /// [`mean_flux_factor`].
 pub fn equilibrium(circular: EarthFlux, e: Fraction) -> Kelvin {
     EARTH_EQUILIBRIUM * (circular.0.powf(0.25) * mean_temperature_factor(e))
+}
+
+/// The light a planet receives from several stars, `first` and `rest`:
+/// the sum of each star's, a flux or a fluence, bolometric or in a band
+/// (the light of separate sources adds). With one star, `first` as it is.
+pub fn combined_light<T: Add<Output = T> + Copy>(first: T, rest: &[T]) -> T {
+    rest.iter().fold(first, |sum, light| sum + *light)
+}
+
+/// The equilibrium temperature under several stars, `(Σ Tᵢ⁴)^¼` over each
+/// star's own, `first` and `rest`. Each `Tᵢ⁴` is proportional to the flux
+/// of its star at the same albedo (`T = 255 K × S^¼`, [`equilibrium`]), so
+/// the fourth powers add as [`combined_light`] adds the fluxes. With one
+/// star, `first` as it is, bit for bit.
+pub fn combined_equilibrium(first: Kelvin, rest: &[Kelvin]) -> Kelvin {
+    if rest.is_empty() {
+        return first;
+    }
+    let sum = rest
+        .iter()
+        .fold(first.0.powi(4), |sum, t| sum + t.0.powi(4));
+    Kelvin(sum.sqrt().sqrt())
 }
 
 /// The disk's ice line around a host of `host` solar masses:

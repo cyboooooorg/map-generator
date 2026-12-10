@@ -10,8 +10,8 @@ use super::interior::{Water as Held, interior};
 use super::regime::regime;
 use super::tests::{
     EARTH, EARTH_CORE_MASS_FRACTION, LARGER_RADIUS, MARS, MERCURY, ReferenceBody, VENUS,
-    WATER_WORLD_FRACTION, WET_VENUS, derive, derive_surface, derived_from, larger_exposed,
-    reference_trial, trial, with_fluence,
+    WATER_WORLD_FRACTION, WET_VENUS, cites_combined, derive, derive_surface, derived_from,
+    larger_exposed, reference_trial, trial, with_fluence,
 };
 use super::water::{after_steam, boiled, recondensed, surface_water, water};
 use crate::Trial;
@@ -95,8 +95,10 @@ fn lit(trace: &mut Trace, t: &Trial, lights: &[(f64, f64)]) -> Trial {
             source
         })
         .collect();
+    let lit_sources = StellarSources::new(sources).unwrap();
     Trial {
-        sources: StellarSources::new(sources).unwrap(),
+        received: crate::planet::Received::of(&lit_sources, trace).unwrap(),
+        sources: lit_sources,
         ..t.clone()
     }
 }
@@ -135,7 +137,12 @@ fn venus_ran_away_and_dried() {
     );
     let lost_from = derived_from(&trace, lost);
     assert_eq!(lost_from[0], w.runaway.node());
-    assert!(lost_from.contains(&t.sources.primary().xuv.fluence.node()));
+    assert!(cites_combined(
+        &trace,
+        &lost_from,
+        codes::XUV_FLUENCE,
+        t.sources.primary().xuv.fluence.node(),
+    ));
     assert!(lost_from.contains(&surface.node()));
     assert!(!*w.boiled.value());
 }

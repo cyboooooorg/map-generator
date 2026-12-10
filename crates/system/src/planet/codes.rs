@@ -66,8 +66,17 @@ pub(crate) const TABLE_AGE_USED: &str = "planet.table-age-used";
 /// the mass asked.
 pub(crate) const TABLE_MASS_USED: &str = "planet.table-mass-used";
 /// Bolometric flux the planet receives from all its stars, the sum of
-/// every source's flux: the flux the envelope and giant tables read.
+/// every source's flux (`science::orbit::combined_light`), citing each.
 pub(crate) const BOLOMETRIC_FLUX: &str = "planet.bolometric-flux";
+/// Equilibrium temperature under all the planet's stars, `(Σ Tᵢ⁴)^¼` of
+/// every source's (`science::orbit::combined_equilibrium`), citing each.
+pub(crate) const EQUILIBRIUM_TEMPERATURE: &str = "planet.equilibrium-temperature";
+/// X-ray and extreme-ultraviolet energy per unit area the planet received
+/// from all its stars, birth to present, the sum of every source's.
+pub(crate) const XUV_FLUENCE: &str = "planet.xuv-fluence";
+/// Balmer-continuum energy per unit area the planet received from all its
+/// stars, birth to present, the sum of every source's.
+pub(crate) const BALMER_FLUENCE: &str = "planet.balmer-fluence";
 /// Mass of a mini-Neptune's hydrogen-helium envelope, `f M`.
 pub(crate) const ENVELOPE_MASS: &str = "planet.envelope.mass";
 /// The largest envelope mass fraction a mini-Neptune keeps after the

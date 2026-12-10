@@ -202,16 +202,6 @@ pub(crate) fn enveloped(
     }
 }
 
-/// The flux the tables read: the sum over the stars, citing each one's.
-fn bolometric_flux(trial: &Trial, trace: &mut Trace) -> Result<Traced<EarthFlux>, InteriorError> {
-    let from: Vec<NodeId> = trial.sources.iter().map(|s| s.flux.node()).collect();
-    Ok(trace.record(
-        Code::of(codes::BOLOMETRIC_FLUX),
-        trial.sources.total_flux(),
-        &from,
-    )?)
-}
-
 /// The bulk of a whole planet of `mass` and `radius`: `G M / R^2` and
 /// `M / (4/3 pi R^3)`.
 fn bulk_of(
@@ -298,7 +288,7 @@ fn mini_neptune(trial: &Trial, drawn: &Drawn, trace: &mut Trace) -> Result<Body,
         &[mass.node(), f.node()],
     )?;
     let core = rocky_core(&core_mass, drawn, trial, trace)?;
-    let flux = bolometric_flux(trial, trace)?;
+    let flux = trial.received.flux;
     let thickness = trace.record(
         Code::of(codes::ENVELOPE_THICKNESS),
         envelope_thickness(*mass.value(), *f.value(), *flux.value(), *trial.age.value())?,
@@ -377,7 +367,7 @@ fn gas_giant(
     trace: &mut Trace,
 ) -> Result<GiantRecord, InteriorError> {
     let mass = trial.mass;
-    let flux = bolometric_flux(trial, trace)?;
+    let flux = trial.received.flux;
     let table = giant(
         *mass.value(),
         *heavy.value(),
