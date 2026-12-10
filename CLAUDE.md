@@ -9,14 +9,18 @@ legacy code there (`git show legacy-final:<path>`,
 `git grep <term> legacy-final`), never from memory.
 
 Crates, and the direction of their dependencies (checked by
-`tools/guardrails`):
+`tools/guardrails`, whose `src/deps.rs` holds the allowed edges; it
+also lets `catalogue` reach `science`):
 
 ```text
-cli ──> adapters ──> catalogue, system, world, timeline, science
+map-generator (crates/cli) ──> adapters and every engine
+adapters ──> catalogue, system, world, timeline, science
 catalogue ──> system (the inputs type), timeline
 system ──> timeline, science
 world  ──> timeline, science
 timeline ──> science (units only)
+regression (tier 2) ──> map-generator, adapters and every engine
+figures ──> science; guardrails and the table tools ──> nothing internal
 ```
 
 Where a change goes:
@@ -46,8 +50,9 @@ Rules (the anti-goals of the design):
   its cause node; nothing recomputes a value to explain it.
 - The domain emits codes, parameters and cause trees, never human text;
   translation lives in `adapters`.
-- Only the inputs are stored truth; timelines, worlds and exports are
-  caches, invalidated by the engine version, never migrated. A change of
+- Only the inputs are stored truth; timelines and worlds are caches,
+  invalidated by the engine version, never migrated. Exports (`--out`)
+  are outputs handed to the user, neither stored nor migrated. A change of
   output raises its engine's version: tier 2 pins the engines' digests
   with their versions, one line per platform
   (`crates/regression/data/engine-digests.csv`), and

@@ -1,5 +1,5 @@
-//! The inputs: the only stored truth. Timelines, worlds and exports are
-//! caches derived from them and invalidated by
+//! The inputs: the only stored truth. Timelines and worlds are caches
+//! derived from them and invalidated by
 //! [`ENGINE_VERSION`](crate::ENGINE_VERSION).
 //!
 //! mapgen3 may refine the request and mapgen1 the archetypes in their
