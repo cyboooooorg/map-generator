@@ -74,10 +74,10 @@ the kind of the central object.
 - `Keyframe`: a date, a `BodyState` and the cause graph of its fields.
 - `Timeline`: the keyframes of one body, with its seed, the
   `EngineVersion` of the system engine that made it and the present date.
-- `WorldEngine`: the version of the map generator, a type of its own so
-  that a world's two engine versions cannot be swapped.
   `present_keyframe()` returns the index and the keyframe dated at the
   present, if any.
+- `WorldEngine`: the version of the map generator, a type of its own so
+  that a world's two engine versions cannot be swapped.
 
 Enums are `#[non_exhaustive]`, serialise in kebab-case and report their
 variant as a code to the cause graph.

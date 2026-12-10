@@ -47,8 +47,9 @@ pub fn generate(inputs: &Inputs) -> Result<Vec<Timeline>, SystemError> {
 /// then runs the chain itself).
 ///
 /// The timelines are stamped [`ENGINE_VERSION`] whatever `classify` is,
-/// though only [`Chain`] gives what that version promises: timelines made
-/// with another classifier (a test's stand-in) must never reach a cache.
+/// though only [`Chain`], or a classifier that delegates to it, gives what
+/// that version promises: timelines made with another classifier (a
+/// test's stand-in) must never reach a cache.
 ///
 /// # Errors
 ///
