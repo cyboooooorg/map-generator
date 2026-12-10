@@ -13,7 +13,10 @@ use timeline::ContractError;
 
 use system::SystemError;
 
-use crate::{CodecError, CrossSectionError, ExportError, ReportError, StoreError, WorldRefusal};
+use crate::{
+    CodecError, CrossSectionError, ExportError, ReportError, StoreError, WorldRefusal,
+    WorldRunError,
+};
 
 fn disk_full() -> io::Error {
     io::Error::other("disk full")
@@ -117,5 +120,29 @@ fn every_world_refusal_displays_its_code() {
         WorldRefusal::NoPresentKeyframe(_)
             => WorldRefusal::NoPresentKeyframe(star())
             => "cli.world.no-present-keyframe: body=MGS 12345 A",
+    });
+}
+
+#[test]
+fn every_world_run_error_displays_its_code() {
+    assert_error_codes!(WorldRunError {
+        WorldRunError::Refused(_)
+            => WorldRunError::Refused(WorldRefusal::Width(63))
+            => "cli.world.width: width=63",
+        WorldRunError::Producer(_)
+            => WorldRunError::Producer(SystemError::BodyRequestNotDrawn)
+            => "system.body-request-not-drawn",
+        WorldRunError::Store(_)
+            => WorldRunError::Store(StoreError::KeyMismatch)
+            => "adapters.store.key-mismatch",
+        WorldRunError::Build(_)
+            => WorldRunError::Build(world::BuildError::Relief(world::relief::ReliefError::NoSurface))
+            => "world.relief.no-surface",
+        WorldRunError::Codec(_)
+            => WorldRunError::Codec(CodecError::Magic)
+            => "adapters.codec.magic",
+        WorldRunError::Export(_)
+            => WorldRunError::Export(ExportError::World(missing()))
+            => "world.missing: field=relief.elevation",
     });
 }

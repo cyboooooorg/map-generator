@@ -46,7 +46,8 @@ pub enum CliError {
     World(WorldError),
     /// The world could not be quantised through the cache codec.
     Codec(CodecError),
-    /// The world request was refused; its text is the adapters' own code.
+    /// The world request was refused; the `cli.world.*` codes keep their
+    /// names until they are renamed (#1207).
     Refused(WorldRefusal),
     /// A cross-section could not be drawn or written; its text is the
     /// adapters' own code.
@@ -172,14 +173,11 @@ impl From<CrossSectionError> for CliError {
 }
 
 /// Each use-case failure keeps its own variant, so its code is unchanged.
-impl<E> From<WorldRunError<E>> for CliError
-where
-    CliError: From<E>,
-{
-    fn from(error: WorldRunError<E>) -> Self {
+impl From<WorldRunError> for CliError {
+    fn from(error: WorldRunError) -> Self {
         match error {
             WorldRunError::Refused(error) => Self::Refused(error),
-            WorldRunError::Producer(error) => error.into(),
+            WorldRunError::Producer(error) => Self::System(error),
             WorldRunError::Store(error) => Self::Store(error),
             WorldRunError::Build(error) => error.into(),
             WorldRunError::Codec(error) => Self::Codec(error),

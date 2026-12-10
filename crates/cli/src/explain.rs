@@ -79,9 +79,18 @@ fn traced_node(value: &Value) -> Option<usize> {
     usize::try_from(object.get("node")?.as_u64()?).ok()
 }
 
-/// The graph a value holds under `causes`, if any.
+/// The graph a value holds under `causes`: `None` without the key, an
+/// error when the key is there but is not a graph.
+fn try_graph_of(holder: &Value) -> Result<Option<CauseGraph>, serde_json::Error> {
+    holder
+        .get("causes")
+        .map(|causes| serde_json::from_value(causes.clone()))
+        .transpose()
+}
+
+/// [`try_graph_of`] where an unreadable graph counts as none.
 fn graph_of(holder: &Value) -> Option<CauseGraph> {
-    serde_json::from_value(holder.get("causes")?.clone()).ok()
+    try_graph_of(holder).ok().flatten()
 }
 
 fn explain_pointer(report: &Value, path: &str) -> Result<String, ExplainError> {
@@ -98,7 +107,13 @@ fn explain_pointer(report: &Value, path: &str) -> Result<String, ExplainError> {
         } else {
             report.pointer(&path[..end])
         };
-        if let Some(graph) = holder.and_then(graph_of) {
+        // A `causes` that is not a graph must not give way to another one.
+        let graph = holder
+            .map(try_graph_of)
+            .transpose()
+            .map_err(|_| not_found(path))?
+            .flatten();
+        if let Some(graph) = graph {
             return adapters::render_tree(&graph, node).ok_or_else(|| not_found(path));
         }
         if end == 0 {
@@ -257,6 +272,23 @@ mod tests {
         assert_eq!(
             text,
             "a.top = plasma\n  a.root = 1 au [drawn]\n  a.mid = true\n    a.root (see above)"
+        );
+    }
+
+    #[test]
+    fn an_unreadable_graph_is_not_found() {
+        let report = json!({
+            "causes": { "nodes": [
+                { "code": "a.root", "value": { "Flag": true }, "origin": { "Leaf": "Drawn" } },
+            ] },
+            "k": { "causes": { "nodes": "broken" }, "x": { "value": 1, "node": 0 } },
+        });
+        let error = explain(&report, "/k/x").unwrap_err();
+        assert_eq!(
+            error,
+            ExplainError::NotFound {
+                path: "/k/x".into()
+            }
         );
     }
 }

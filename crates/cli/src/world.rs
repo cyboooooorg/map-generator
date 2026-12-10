@@ -166,7 +166,7 @@ struct Summary {
 ///
 /// # Errors
 ///
-/// Those of [`run`], and a summary that cannot be written as JSON.
+/// Those of `adapters::run_world`, and a summary that cannot be written as JSON.
 pub fn command(
     command: &WorldCommand,
     global: &GlobalArgs,

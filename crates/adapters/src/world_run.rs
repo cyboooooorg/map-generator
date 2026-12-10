@@ -1,6 +1,6 @@
 //! The world use case: stored inputs to a cached world and its export.
 //!
-//! [`run`] resolves the system, takes its timelines from the cache or
+//! [`run`] (exported as `run_world`) resolves the system, takes its timelines from the cache or
 //! from an injected producer (so it is tested without running the system
 //! engine), builds the world with [`world::build`] or reads it from the
 //! cache, stores what the caller asked to store, exports the world file
@@ -15,7 +15,7 @@ use catalogue::{
     WorldKey,
 };
 use science::units::Metre;
-use system::{ENGINE_VERSION, Inputs};
+use system::{ENGINE_VERSION, Inputs, SystemError};
 use timeline::{BodyState, Designation, SystemNumber, Timeline};
 use world::{BuildError, FieldId, Grid};
 
@@ -134,14 +134,14 @@ impl fmt::Display for WorldRefusal {
 
 impl std::error::Error for WorldRefusal {}
 
-/// Why [`run`] failed: `E` is the timeline producer's own error. Each
-/// variant shows the code of the error it carries.
+/// Why [`run_world`](crate::run_world) failed. Each variant shows the
+/// code of the error it carries.
 #[derive(Debug)]
-pub enum WorldRunError<E> {
+pub enum WorldRunError {
     /// The request was refused before any work.
     Refused(WorldRefusal),
     /// The timeline producer failed.
-    Producer(E),
+    Producer(SystemError),
     /// The store could not be read or written.
     Store(StoreError),
     /// The world could not be built.
@@ -152,7 +152,7 @@ pub enum WorldRunError<E> {
     Export(ExportError),
 }
 
-impl<E: fmt::Display> fmt::Display for WorldRunError<E> {
+impl fmt::Display for WorldRunError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Refused(error) => write!(f, "{error}"),
@@ -165,33 +165,33 @@ impl<E: fmt::Display> fmt::Display for WorldRunError<E> {
     }
 }
 
-impl<E: fmt::Debug + fmt::Display> std::error::Error for WorldRunError<E> {}
+impl std::error::Error for WorldRunError {}
 
-impl<E> From<WorldRefusal> for WorldRunError<E> {
+impl From<WorldRefusal> for WorldRunError {
     fn from(error: WorldRefusal) -> Self {
         Self::Refused(error)
     }
 }
 
-impl<E> From<StoreError> for WorldRunError<E> {
+impl From<StoreError> for WorldRunError {
     fn from(error: StoreError) -> Self {
         Self::Store(error)
     }
 }
 
-impl<E> From<BuildError> for WorldRunError<E> {
+impl From<BuildError> for WorldRunError {
     fn from(error: BuildError) -> Self {
         Self::Build(error)
     }
 }
 
-impl<E> From<CodecError> for WorldRunError<E> {
+impl From<CodecError> for WorldRunError {
     fn from(error: CodecError) -> Self {
         Self::Codec(error)
     }
 }
 
-impl<E> From<ExportError> for WorldRunError<E> {
+impl From<ExportError> for WorldRunError {
     fn from(error: ExportError) -> Self {
         Self::Export(error)
     }
@@ -205,16 +205,21 @@ impl<E> From<ExportError> for WorldRunError<E> {
 ///
 /// # Errors
 ///
-/// A [`WorldRefusal`] (a body text that is not a designation's body part (refused before the
-/// producer runs), an odd or zero width, a store, producer, store, relief or
-/// export failure, or a body that is missing, is a star, or has no
-/// keyframe at its present.
+/// A [`WorldRefusal`], before the producer runs: a body text that is not
+/// a designation's body part, a width that is odd, zero or above
+/// [`MAX_WIDTH`], or an `out` under the store's `cache/`. After it, the
+/// same type for a body that is missing, is a star or has no keyframe at
+/// its present. Otherwise a store, producer, build, codec or export
+/// failure.
 pub fn run<E>(
     store: &FsStore,
     inputs: &Inputs,
     request: &WorldRequest,
     timelines: impl FnOnce(&Inputs) -> Result<Vec<Timeline>, E>,
-) -> Result<WorldRun, WorldRunError<E>> {
+) -> Result<WorldRun, WorldRunError>
+where
+    SystemError: From<E>,
+{
     // Any valid system number: the body part is checked before the engine
     // runs, the real number is known only once the timelines exist.
     if format!("MGS {} {}", SystemNumber::MIN.get(), request.body)
@@ -236,7 +241,10 @@ pub fn run<E>(
     let (id, stored) = catalogue::resolve(store, inputs)?;
     let (all, timelines_cached) = match TimelineCache::get(store, id, ENGINE_VERSION)? {
         Some(all) => (all, true),
-        None => (timelines(inputs).map_err(WorldRunError::Producer)?, false),
+        None => (
+            timelines(inputs).map_err(|e| WorldRunError::Producer(e.into()))?,
+            false,
+        ),
     };
     // The inputs become stored truth only once the engine has accepted
     // them, and before their cache entry (eviction drops the caches of
@@ -716,7 +724,7 @@ mod tests {
         assert!(called.get());
         assert!(matches!(
             error,
-            WorldRunError::Producer(ContractError::NoKeyframe)
+            WorldRunError::Producer(SystemError::Contract(ContractError::NoKeyframe))
         ));
         // Inputs the engine refuses are not stored truth.
         assert!(

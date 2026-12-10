@@ -7,7 +7,7 @@
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
 
-use timeline::{CauseGraph, NodeValue, Origin};
+use timeline::{CauseGraph, NodeValue, Origin, Provenance};
 
 /// The tree of the node at index `root`, one line per node: its code, its
 /// value, then its provenance for a leaf (`input`, `observed`, `drawn`,
@@ -43,7 +43,13 @@ fn render_node(
     let value = render_value(&node.value)?;
     match &node.origin {
         Origin::Leaf(provenance) => {
-            let provenance = format!("{provenance:?}").to_lowercase();
+            let provenance = match provenance {
+                Provenance::Input => "input",
+                Provenance::Observed => "observed",
+                Provenance::Drawn => "drawn",
+                Provenance::Imposed => "imposed",
+                _ => return None,
+            };
             let _ = writeln!(out, "{indent}{code} = {value} [{provenance}]");
         }
         Origin::Derived { from } => {
