@@ -33,6 +33,8 @@ use std::collections::BTreeMap;
 
 use rand_chacha::ChaCha8Rng;
 use rand_core::SeedableRng;
+use science::envelope::EnvelopeError;
+use science::giants::GiantError;
 use science::habitable::runaway_flux;
 use science::orbit::{self, Pair, TWO_PLANET_FLOOR, mean_flux_factor};
 use science::units::{
@@ -50,7 +52,7 @@ use crate::families::table::SLOT_TRIES;
 use crate::families::{
     FULTON_OUTER_SUPPORT, Family, FamilyContext, Placed, SlotKind, ends_chain, propose,
 };
-use crate::planet::{MINI_NEPTUNE_MAX_MASS, NO_ENVELOPE_BELOW, Received};
+use crate::planet::{InteriorError, MINI_NEPTUNE_MAX_MASS, NO_ENVELOPE_BELOW, Received};
 use crate::random::{log_uniform, normal, uniform};
 use crate::sources::{Light, sources};
 use crate::star::Star;
@@ -86,12 +88,20 @@ pub(super) const DOMAIN_EDGE: [&str; 4] = [
     "system.interior.no-envelope",
 ];
 
-/// The [`DOMAIN_EDGE`] code `error` displays first, if any (every error's
-/// `Display` starts with its code, pinned by `assert_error_codes!`).
+/// The [`DOMAIN_EDGE`] code of `error`, if it is one: decided on the
+/// error's variants, the codes `Display` shows (pinned by
+/// `assert_error_codes!` and `the_domain_edge_codes_are_the_decided_ones`).
 fn domain_edge(error: &SystemError) -> Option<&'static str> {
-    let shown = error.to_string();
-    let code = shown.split(':').next()?;
-    DOMAIN_EDGE.into_iter().find(|edge| *edge == code)
+    let SystemError::Planet(interior) = error else {
+        return None;
+    };
+    Some(match interior {
+        InteriorError::Giant(GiantError::OutOfTable { .. }) => DOMAIN_EDGE[0],
+        InteriorError::Envelope(EnvelopeError::OutOfTable { .. }) => DOMAIN_EDGE[1],
+        InteriorError::NoHeavyMassRange(_) => DOMAIN_EDGE[2],
+        InteriorError::NoEnvelope => DOMAIN_EDGE[3],
+        _ => return None,
+    })
 }
 
 /// Definition: the contract's rank limit, `Designation::planet` refuses
