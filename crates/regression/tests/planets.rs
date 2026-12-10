@@ -11,7 +11,9 @@
 use std::collections::BTreeSet;
 use std::f64::consts::TAU;
 
-use regression::{LoggedRead, Reference, digest, reference_requests, references};
+use regression::{
+    LoggedRead, Reference, digest, present_digest, reference_requests, references, world_digest,
+};
 use science::constants::{DAY, ZERO_CELSIUS};
 use science::energy_balance::diffusion::EARTH_ANGULAR_VELOCITY;
 use science::energy_balance::moisture::latent_heat;
@@ -477,8 +479,17 @@ fn plants_only_with_modern_life() {
     assert!(vegetated > 0, "no reference planet has a water cycle");
 }
 
-/// The pinned digests of the reference systems (a regression net, not a
-/// source), drawn with the planet model's classifier (engine 5, #771: the
+/// Definition: the pinned digests of what the engines produce, each with
+/// its engine version (#1177): `system`, one [`present_digest`] per
+/// reference system; `world`, the [`world_digest`]. A comment line starts
+/// with `#`. `mise run engine:digests` fails when a digest differs from
+/// `main`'s without its engine version raised (the world's may move with
+/// the system's), so an output change cannot be re-pinned without its
+/// bump, which the caches key on (CLAUDE.md, Architecture).
+const ENGINE_DIGESTS: &str = include_str!("../data/engine-digests.csv");
+
+/// Before #1177 the digests covered the drawn values only, pinned in this
+/// file (a regression net, not a source), drawn with the planet model's classifier (engine 5, #771: the
 /// draw classifies the eccentric trial it keeps, so only spin periods
 /// moved, read from the final radius of that trial: giants, hot Jupiters
 /// and hot Neptunes by up to 2e-3; engine 4 classified the circular
@@ -515,25 +526,34 @@ fn plants_only_with_modern_life() {
 /// 0.0741 AU.
 /// Pinned from a local macOS run: CI runs on Linux only on pull
 /// requests. macOS and Linux gave the same values for the stand-in
-/// digests (PR #629); if their libm differs by an ulp and flips a
-/// threshold of the draw, split this table per `target_os`.
-const EXPECTED: [u64; 8] = [
-    3528491626952700258,
-    15679151542815715145,
-    18138787488980420263,
-    8508737567170494162,
-    6575652424322137228,
-    6233997479138571296,
-    3095473274314446006,
-    16977403779376902874,
-];
-
-/// The digests of the reference systems match the table. A change means
-/// every drawn system changes: decide it on purpose, then paste the values
-/// the failure prints into the table.
+/// digests (PR #629); if their libm differs by an ulp and moves a digest,
+/// pin it per `target_os`.
+///
+/// The digests of the reference systems and of the reference world match
+/// the file, under the current engine versions. A change of output fails
+/// here: decide it on purpose, raise the engine version it belongs to,
+/// then paste the lines the failure prints into the file.
 fn golden_digests() {
-    let digests: Vec<u64> = references().iter().map(|r| digest(&r.drawn)).collect();
-    assert_eq!(digests, EXPECTED, "golden digests: {digests:?}");
+    let system: Vec<String> = references()
+        .iter()
+        .map(|r| format!("{:016x}", present_digest(r)))
+        .collect();
+    let expected = format!(
+        "system,{},{}\nworld,{},{:016x}\n",
+        system::ENGINE_VERSION.0,
+        system.join(" "),
+        world::ENGINE_VERSION.0,
+        world_digest()
+    );
+    let pinned: String = ENGINE_DIGESTS
+        .lines()
+        .filter(|line| !line.starts_with('#'))
+        .map(|line| format!("{line}\n"))
+        .collect();
+    assert_eq!(
+        pinned, expected,
+        "golden digests: paste into crates/regression/data/engine-digests.csv:\n{expected}"
+    );
 }
 
 /// Generation is a pure function of its inputs: generating the first

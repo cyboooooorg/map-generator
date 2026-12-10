@@ -12,7 +12,7 @@ even as a dev-dependency. Budget: 8 minutes on CI.
 sub-checks share one generation of the references (`system::generate_with`;
 nextest runs each test in its own process, and each process that calls
 `references()` draws and models the eight systems again): the pinned
-digests of the reference systems and the purity of the generation
+digests of what the engines produce and the purity of the generation
 (reference 1 generated again with `planet::Chain`, same digest and
 timelines; a failure names the first differing body and field, as a
 JSON pointer), `generate`'s timelines as `world::run` reads them (one per
@@ -25,10 +25,21 @@ chain carried by every placement, the draw's class node citing the
 chain's, one obliquity node per planet with a surface) and
 the planets' class, liquid, biosphere and temperature pinned, the
 living planets' stage, and the boil-off leaving references 6 and 8's
-stripped planets bare. The digests were pinned on macOS; macOS and
-Linux gave the same values for the earlier stand-in digests. Split the
-table per platform if their libm ever differs by an ulp (a threshold of
-the draw would flip).
+stripped planets bare.
+
+The digests live in `data/engine-digests.csv`, each line with its engine
+version (#1177): `system`, one digest per reference system over its drawn
+values and every keyframe state (canonical JSON, reals to 9 digits, no
+node ids), and `world`, the encoded bytes of the world `world::build`
+lays for the first reference planet under plate tectonics and a sea, on a
+240 km grid. The check fails on any change of output, and prints the
+lines to paste. `mise run engine:digests` (in `mise run ci` and CI)
+compares the file with `origin/main`'s and fails when a digest changed
+without its engine version raised (a system bump also covers the world
+digest), since the caches are keyed on the versions alone. The digests
+were pinned on macOS; macOS and Linux gave the same values for the
+earlier stand-in digests. Pin them per platform if their libm ever
+differs by an ulp.
 
 `tests/relief.rs` holds one test, `the_reference_reliefs` (about 30 s
 in debug): it lays the relief (`world::relief::generate`, 60 km cells)

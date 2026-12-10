@@ -47,7 +47,11 @@ Rules (the anti-goals of the design):
 - The domain emits codes, parameters and cause trees, never human text;
   translation lives in `adapters`.
 - Only the inputs are stored truth; timelines, worlds and exports are
-  caches, invalidated by the engine version, never migrated.
+  caches, invalidated by the engine version, never migrated. A change of
+  output raises its engine's version: tier 2 pins the engines' digests
+  with their versions (`crates/regression/data/engine-digests.csv`), and
+  `mise run engine:digests` fails when a digest changed against `main`
+  without its version raised (#1177).
 - Physics is ported from `legacy-final` with its source and its tests,
   never rewritten from memory.
 - No random draw outside the seed hierarchy, no file, network or process

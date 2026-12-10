@@ -11,13 +11,18 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
+use science::units::Metre;
 use science::units::{Dex, SolarMass};
+use serde_json::Value;
 use system::planet::{Chain, ClassRead};
 use system::{
     ArchetypeId, Classified, Classify, Drawn, Generated, INPUTS_SCHEMA, Inputs, KeptChain, Request,
     SystemError, SystemRequest, Trial, TrialOutcome, generate_with,
 };
-use timeline::{BodyState, CauseGraph, Code, PlanetState, Seed, Timeline, Trace, fnv1a64};
+use timeline::{
+    BodyState, CauseGraph, Code, PlanetState, Seed, TectonicRegime, Timeline, Trace, fnv1a64,
+};
+use world::grid::Grid;
 
 /// Definition: the seeds of the shared reference systems, those of
 /// [`reference_requests`] in order.
@@ -204,4 +209,83 @@ pub fn digest(drawn: &Drawn) -> u64 {
         );
     }
     fnv1a64(text.as_bytes())
+}
+
+/// The digest of a reference system's whole present: its drawn values
+/// ([`digest`]), then every keyframe state of its timelines as canonical
+/// JSON, each real written as [`digest`] writes it and without node ids,
+/// so that a cause renamed or renumbered moves nothing (#1177).
+///
+/// # Panics
+///
+/// When a state does not serialise, which no generated state does.
+#[must_use]
+pub fn present_digest(reference: &Reference) -> u64 {
+    let mut text = format!("{:016x}", digest(&reference.drawn));
+    for keyframe in reference.timelines.iter().flat_map(|t| &t.keyframes) {
+        let state = serde_json::to_value(keyframe.state()).expect("a state serialises");
+        text.push('\n');
+        text += &canonical(&state).to_string();
+    }
+    fnv1a64(text.as_bytes())
+}
+
+/// `value` without its `node` keys, each real as [`real`] writes it.
+fn canonical(value: &Value) -> Value {
+    match value {
+        Value::Object(map) => Value::Object(
+            map.iter()
+                .filter(|(key, _)| key.as_str() != "node")
+                .map(|(key, value)| (key.clone(), canonical(value)))
+                .collect(),
+        ),
+        Value::Array(items) => Value::Array(items.iter().map(canonical).collect()),
+        Value::Number(number) if number.is_f64() => {
+            Value::String(real(number.as_f64().unwrap_or(f64::NAN)))
+        }
+        other => other.clone(),
+    }
+}
+
+/// Definition: the cell of the world digest's coarse grid, 240 km, the
+/// user's choice for the tier-2 budget (#1177).
+pub const WORLD_DIGEST_CELL: Metre = Metre(240e3);
+
+/// The digest of the encoded bytes (`adapters::encode`) of the world
+/// `world::build` lays, as `map-generator world` does, for the first
+/// planet of the references under plate tectonics and a sea, on a grid of
+/// [`WORLD_DIGEST_CELL`] (#1177).
+///
+/// # Panics
+///
+/// When no reference planet has plate tectonics under a sea, or its world
+/// fails to build.
+#[must_use]
+pub fn world_digest() -> u64 {
+    let (timeline, state) = references()
+        .iter()
+        .flat_map(|reference| &reference.timelines[1..])
+        .find_map(|timeline| {
+            let BodyState::Planet(state) = timeline.keyframes[0].state() else {
+                return None;
+            };
+            let surface = state.surface.as_ref()?;
+            let sea = surface
+                .liquid
+                .as_ref()
+                .is_some_and(|liquid| liquid.ocean_share.value().get() > 0.0);
+            (*surface.regime.value() == TectonicRegime::Plates && sea).then_some((timeline, state))
+        })
+        .expect("a reference planet under plate tectonics and a sea");
+    let grid = Grid::for_radius(Metre::from(*state.bulk.radius.value()), WORLD_DIGEST_CELL);
+    let (world, notes) = world::build(
+        state,
+        timeline.seed,
+        grid,
+        timeline.body,
+        0,
+        timeline.engine,
+    )
+    .expect("the reference world builds");
+    fnv1a64(&adapters::encode(&world, &notes))
 }
