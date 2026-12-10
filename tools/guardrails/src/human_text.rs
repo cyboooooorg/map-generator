@@ -10,7 +10,7 @@
 //! `.expect(…)`, `.expect_err(…)`, attributes and doc comments.
 
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use syn::buffer::Cursor;
 use syn::parse::ParseStream;
@@ -105,7 +105,7 @@ pub fn domain_texts(root: &Path) -> Result<Vec<String>, String> {
     let mut seen = Vec::new();
     for domain in crate::lints::DOMAIN {
         let dir = root.join("crates").join(domain).join("src");
-        let mut scanned = 0;
+        let mut sources = Vec::new();
         for entry in walkdir::WalkDir::new(&dir)
             .sort_by_file_name()
             .into_iter()
@@ -116,21 +116,42 @@ pub fn domain_texts(root: &Path) -> Result<Vec<String>, String> {
             if name == "tests.rs" || name.ends_with("_tests.rs") {
                 continue;
             }
-            scanned += 1;
             let source = fs::read_to_string(entry.path())
                 .map_err(|error| format!("{}: {error}", entry.path().display()))?;
-            let file = entry.path().strip_prefix(root).unwrap_or(entry.path());
+            sources.push((entry.into_path(), source));
+        }
+        if sources.is_empty() {
+            return Err(format!("{}: no Rust source scanned", dir.display()));
+        }
+        // A test module's file, and the directory of its submodules.
+        let test_only: Vec<(PathBuf, PathBuf)> = sources
+            .iter()
+            .flat_map(|(path, source)| test_modules(path, source))
+            .map(|file| {
+                let children = if file.ends_with("mod.rs") {
+                    file.parent().unwrap_or(Path::new("")).to_path_buf()
+                } else {
+                    file.with_extension("")
+                };
+                (file, children)
+            })
+            .collect();
+        for (path, source) in &sources {
+            if test_only
+                .iter()
+                .any(|(file, children)| path == file || path.starts_with(children))
+            {
+                continue;
+            }
+            let file = path.strip_prefix(root).unwrap_or(path);
             let file = file.to_string_lossy();
-            for text in texts(&source) {
+            for text in texts(source) {
                 if ALLOWED.iter().any(|(f, t, _)| *f == file && *t == text) {
                     seen.push((file.to_string(), text));
                 } else {
                     found.push(format!("{file}: {text:?}"));
                 }
             }
-        }
-        if scanned == 0 {
-            return Err(format!("{}: no Rust source scanned", dir.display()));
         }
     }
     for (file, text, _) in ALLOWED {
@@ -139,6 +160,78 @@ pub fn domain_texts(root: &Path) -> Result<Vec<String>, String> {
         }
     }
     Ok(found)
+}
+
+/// The files of the modules `file` declares `#[cfg(test)] mod x;`: `x.rs`
+/// (whose directory `x/` holds its submodules) or `x/mod.rs`, or the file a
+/// `#[path = "…"]` names. Resolved as rustc does, inline modules included.
+pub fn test_modules(file: &Path, source: &str) -> Vec<PathBuf> {
+    let dir = file.parent().unwrap_or(Path::new(""));
+    let owns_dir = matches!(
+        file.file_name().and_then(|name| name.to_str()),
+        Some("lib.rs" | "main.rs" | "mod.rs")
+    );
+    let base = if owns_dir {
+        dir.to_path_buf()
+    } else {
+        dir.join(file.file_stem().unwrap_or_default())
+    };
+    let mut finder = TestMods {
+        dir: dir.to_path_buf(),
+        base,
+        inline: Vec::new(),
+        found: Vec::new(),
+    };
+    finder.visit_file(&syn::parse_file(source).expect("source parses"));
+    finder.found
+}
+
+struct TestMods {
+    /// The declaring file's directory, where a top-level `#[path]` starts.
+    dir: PathBuf,
+    /// Where the declaring file's child modules live.
+    base: PathBuf,
+    inline: Vec<String>,
+    found: Vec<PathBuf>,
+}
+
+impl<'ast> Visit<'ast> for TestMods {
+    fn visit_item_mod(&mut self, item: &'ast ItemMod) {
+        let name = item.ident.to_string();
+        if item.content.is_some() {
+            self.inline.push(name);
+            visit::visit_item_mod(self, item);
+            self.inline.pop();
+            return;
+        }
+        if !is_test(&item.attrs) {
+            return;
+        }
+        let path = item.attrs.iter().find_map(|attr| match &attr.meta {
+            syn::Meta::NameValue(meta) if meta.path.is_ident("path") => match &meta.value {
+                syn::Expr::Lit(syn::ExprLit {
+                    lit: Lit::Str(lit), ..
+                }) => Some(lit.value()),
+                _ => None,
+            },
+            _ => None,
+        });
+        // shortcut: a `#[path]` inside an inline module is resolved like a
+        // top-level one; no domain crate has one.
+        if let Some(path) = path {
+            self.found.push(self.dir.join(path));
+            return;
+        }
+        let mut at = self.base.clone();
+        at.extend(&self.inline);
+        let module = at.join(&name);
+        let file = module.with_extension("rs");
+        self.found.push(if file.exists() {
+            file
+        } else {
+            module.join("mod.rs")
+        });
+    }
 }
 
 #[derive(Default)]
@@ -342,11 +435,27 @@ mod tests {
             "fn f() -> String { format!(\"MGS {} A\", 1) }\nconst E: &str = \"a sentence\";",
         )
         .unwrap();
+        // Test modules declared in a `lib.rs`, their submodules and a
+        // `#[path]` file are skipped; a module declared without
+        // `#[cfg(test)]` is not.
+        let world = root.path().join("crates/world/src");
+        fs::write(
+            world.join("lib.rs"),
+            "#[cfg(test)]\nmod helper;\n#[cfg(test)]\n#[path = \"far.rs\"]\nmod near;\nmod out;",
+        )
+        .unwrap();
+        fs::create_dir_all(world.join("helper")).unwrap();
+        for file in ["helper.rs", "helper/inner.rs", "far.rs"] {
+            fs::write(world.join(file), "const T: &str = \"test text\";").unwrap();
+        }
+        fs::write(world.join("out.rs"), "const E: &str = \"out text\";").unwrap();
         let found = domain_texts(root.path()).unwrap();
         assert_eq!(
             found[0],
             "crates/timeline/src/designation.rs: \"a sentence\""
         );
+        assert_eq!(found[1], "crates/world/src/out.rs: \"out text\"");
+        let found = &found[1..];
         assert_eq!(found.len(), ALLOWED.len(), "{found:?}");
         assert!(
             found[1..]
