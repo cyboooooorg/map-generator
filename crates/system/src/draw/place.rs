@@ -701,11 +701,11 @@ impl<C: Classify> Placer<'_, '_, C> {
     }
 
     /// The periapsis stays outside the star and the Roche floor: for a
-    /// body that formed a gas giant (`Formation::giant`), twice the floor of the giant as it
-    /// formed, not of the core the escape may leave of it (#1151, Wiki
-    /// study 75, § 3); for any other body, ice giants included, the floor of the body kept,
-    /// whose envelope overflowing its lobe is lost to the escape (`K = 0`)
-    /// and leaves a rocky core, as ultra-short-period planets "might be the
+    /// body that formed a gas giant (`Formation::giant`), twice the floor
+    /// of the giant as it formed, not of the core the escape may leave of
+    /// it (#1151, Wiki study 75, § 3); for any other body, ice giants
+    /// included, the floor of the body kept, whose envelope overflowing its
+    /// lobe is lost to the escape (`K = 0`) and leaves a rocky core, as ultra-short-period planets "might be the
     /// exposed rocky cores of 'gas dwarfs'" (Winn et al. 2018). A NaN
     /// fails every check.
     fn clear_of_the_star(&self, a: AstronomicalUnit, e: Fraction, outcome: &TrialOutcome) -> bool {

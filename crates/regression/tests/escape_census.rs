@@ -9,7 +9,7 @@
 
 use std::collections::BTreeSet;
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use system::planet::Chain;
 use system::{
@@ -132,7 +132,8 @@ fn census_of(archetype: &'static str, seed: u64) -> Option<Vec<Row>> {
     Some(rows)
 }
 
-/// Every system of the census on all cores, gathered in the jobs' order.
+/// Every system of the census on [`WORKERS`] threads, gathered in the
+/// jobs' order. The first failure stops every worker.
 fn census() -> Vec<Row> {
     let jobs: Vec<(&'static str, u64)> = ARCHETYPES
         .iter()
@@ -144,16 +145,20 @@ fn census() -> Vec<Row> {
         )
         .collect();
     let next = AtomicUsize::new(0);
+    let failed = AtomicBool::new(false);
     let results: Mutex<Vec<Option<Vec<Row>>>> = Mutex::new((0..jobs.len()).map(|_| None).collect());
     std::thread::scope(|scope| {
         for _ in 0..WORKERS {
             scope.spawn(|| {
-                loop {
+                while !failed.load(Ordering::Relaxed) {
                     let i = next.fetch_add(1, Ordering::Relaxed);
                     let Some(&(archetype, seed)) = jobs.get(i) else {
                         break;
                     };
-                    let rows = census_of(archetype, seed);
+                    let Ok(rows) = std::panic::catch_unwind(|| census_of(archetype, seed)) else {
+                        failed.store(true, Ordering::Relaxed);
+                        panic!("the census stopped at {archetype} {seed}");
+                    };
                     results.lock().unwrap()[i] = rows;
                 }
             });
