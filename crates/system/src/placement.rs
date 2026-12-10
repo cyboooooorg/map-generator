@@ -29,7 +29,7 @@ use timeline::{Designation, Orbit, PlanetClass, Seed, Spin, StellarSources, Trac
 
 use crate::ArchetypeId;
 use crate::SystemError;
-use crate::planet::KeptChain;
+use crate::planet::{KeptChain, Received};
 
 /// A candidate body, before designations.
 #[derive(Clone, Debug, PartialEq)]
@@ -38,6 +38,9 @@ pub struct Trial {
     pub mass: Traced<EarthMass>,
     pub orbit: Orbit,
     pub sources: StellarSources,
+    /// The values combined over `sources`, recorded once with them: set
+    /// it again with every new `sources` ([`Received::of`]).
+    pub received: Received,
     pub age: Traced<Gyr>,
     pub metallicity: Traced<Dex>,
     pub ice_line: Traced<AstronomicalUnit>,

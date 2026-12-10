@@ -417,8 +417,10 @@ fn the_balmer_light_alone_takes_its_loss() {
         "test.balmer-fluence",
         science::units::JoulePerSquareMetre(BALMER_FLUENCE),
     );
+    let lit_sources = timeline::StellarSources::new(vec![source]).unwrap();
     let lit = Trial {
-        sources: timeline::StellarSources::new(vec![source]).unwrap(),
+        received: crate::planet::Received::of(&lit_sources, &mut trace).unwrap(),
+        sources: lit_sources,
         ..dark
     };
     let radius = science::units::Metre::from(*body.bulk().radius.value());

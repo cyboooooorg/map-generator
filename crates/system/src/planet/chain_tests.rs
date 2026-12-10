@@ -191,6 +191,7 @@ fn sun_trial(trace: &mut Trace, seed: u64, mass: f64, au: f64, e: f64) -> Trial 
         )
         .unwrap();
     let sources = sources(&sun, &light, &a, &e, trace).unwrap();
+    let lit_sources = sources;
     Trial {
         seed: Seed::new(seed),
         mass: trace
@@ -214,7 +215,8 @@ fn sun_trial(trace: &mut Trace, seed: u64, mass: f64, au: f64, e: f64) -> Trial 
                 )
                 .unwrap(),
         },
-        sources,
+        received: crate::planet::Received::of(&lit_sources, trace).unwrap(),
+        sources: lit_sources,
         age: sun.age,
         metallicity: sun.state.metallicity,
         ice_line: trace

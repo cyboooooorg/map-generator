@@ -50,6 +50,7 @@ use crate::families::table::SLOT_TRIES;
 use crate::families::{
     FULTON_OUTER_SUPPORT, Family, FamilyContext, Placed, SlotKind, ends_chain, propose,
 };
+use crate::planet::Received;
 use crate::random::{log_uniform, normal, uniform};
 use crate::sources::{Light, sources};
 use crate::star::Star;
@@ -452,9 +453,11 @@ impl<C: Classify> Placer<'_, '_, C> {
             &orbit.eccentricity,
             trace,
         )?;
+        let received = Received::of(&sources, trace)?;
         let trial = Trial {
             orbit,
             sources,
+            received,
             ..circular
         };
         let asked = archetype.is_some();
@@ -683,6 +686,7 @@ impl<C: Classify> Placer<'_, '_, C> {
             Provenance::Imposed,
         )?;
         let sources = sources(star, self.system.light, &a, &eccentricity, trace)?;
+        let received = Received::of(&sources, trace)?;
         Ok(Trial {
             seed,
             mass,
@@ -693,6 +697,7 @@ impl<C: Classify> Placer<'_, '_, C> {
                 perihelion_longitude,
             },
             sources,
+            received,
             age: star.age,
             metallicity: star.state.metallicity,
             ice_line: self.ice_line,

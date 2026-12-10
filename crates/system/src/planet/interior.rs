@@ -24,7 +24,6 @@
 use super::codes;
 use super::draws::Drawn;
 use super::enveloped::{Body, enveloped};
-use super::sources;
 use crate::Trial;
 use science::constants::GRAVITATIONAL_CONSTANT;
 use science::envelope::EnvelopeError;
@@ -332,7 +331,7 @@ fn condensed(
     ];
     let mut water_state = Water::InMantle;
     if drawn.is_water_world() {
-        let equilibrium = sources::equilibrium(&trial.sources, trace)?;
+        let equilibrium = trial.received.equilibrium;
         let t = *equilibrium.value();
         let temperature =
             trace.record(Code::of(codes::WATER_TEMPERATURE), t, &[equilibrium.node()])?;
@@ -571,7 +570,7 @@ pub(crate) fn steam_interior(
     let core_mass = Kilogram(core.iter().map(|s| s.mass.value().0).sum());
     let share = Fraction::try_from(steam_kg / (core_mass.0 + steam_kg))
         .map_err(InteriorError::NotAFraction)?;
-    let flux = sources::flux(&trial.sources, trace)?;
+    let flux = trial.received.flux;
     let one_call = steam_envelope(core_mass, core_radius, share, *flux.value());
     let mut from: Vec<NodeId> = core.iter().map(|s| s.mass.node()).collect();
     from.push(top.outer_radius.node());

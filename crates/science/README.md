@@ -116,7 +116,8 @@ with what was searched, in [The heat inside](../../docs/science/planet-interiors
 M☉ and [Fe/H] −1 to +0.5, from the tables of `data/`, and `CLASS_BOUNDS`
 (Pecaut & Mamajek); see [STELLAR.md](data/STELLAR.md#reading-the-tables).
 `science::xuv` (`history`): a star's XUV, Lyman α, Balmer history; see [XUV fluence](../../docs/science/planet-atmospheres.md#xuv-fluence).
-`science::orbit`: Kepler, flux, ice line, Roche period, Hill spacing floors.
+`science::orbit`: Kepler, flux, ice line, Roche period, Hill spacing floors,
+several stars' light (`combined_light`, `combined_equilibrium`).
 `science::outgassing` also makes the air's argon (`radiogenic_argon`,
 `argon_degassed_share`). `science::{escape, dynamo, outgassing, volatiles,
 habitable, tectonics, photochemistry}`: [planet

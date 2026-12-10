@@ -95,8 +95,10 @@ fn lit(trace: &mut Trace, t: &Trial, lights: &[(f64, f64)]) -> Trial {
             source
         })
         .collect();
+    let lit_sources = StellarSources::new(sources).unwrap();
     Trial {
-        sources: StellarSources::new(sources).unwrap(),
+        received: crate::planet::Received::of(&lit_sources, trace).unwrap(),
+        sources: lit_sources,
         ..t.clone()
     }
 }

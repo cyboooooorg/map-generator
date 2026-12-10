@@ -12,7 +12,6 @@ use super::draws::Drawn;
 use super::enveloped::{Body, Exposed};
 use super::escape::roche;
 use super::interior::{InteriorError, Water as Held};
-use super::sources;
 use crate::Trial;
 use science::escape::{WATER_PER_HYDROGEN, energy_limited_loss};
 use science::habitable::{SURFACE_WATER_SHARE, runaway_flux};
@@ -137,7 +136,7 @@ fn steam_lost(
     runaway: Traced<bool>,
     trace: &mut Trace,
 ) -> Result<Traced<Kilogram>, InteriorError> {
-    let xuv_fluence = sources::xuv_fluence(&trial.sources, trace)?;
+    let xuv_fluence = trial.received.xuv_fluence;
     let fluence = *xuv_fluence.value();
     let radius = Metre::from(*exposed.radius.value());
     let (k, orbit) = roche(trial, radius, exposed.mass);

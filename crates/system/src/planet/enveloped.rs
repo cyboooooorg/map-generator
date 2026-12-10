@@ -12,7 +12,6 @@
 use super::codes;
 use super::draws::Drawn;
 use super::interior::{Interior, InteriorError, ShellRecord, Water, rocky_core};
-use super::sources;
 use crate::Trial;
 use science::constants::GRAVITATIONAL_CONSTANT;
 use science::envelope::envelope_thickness;
@@ -289,7 +288,7 @@ fn mini_neptune(trial: &Trial, drawn: &Drawn, trace: &mut Trace) -> Result<Body,
         &[mass.node(), f.node()],
     )?;
     let core = rocky_core(&core_mass, drawn, trial, trace)?;
-    let flux = sources::flux(&trial.sources, trace)?;
+    let flux = trial.received.flux;
     let thickness = trace.record(
         Code::of(codes::ENVELOPE_THICKNESS),
         envelope_thickness(*mass.value(), *f.value(), *flux.value(), *trial.age.value())?,
@@ -368,7 +367,7 @@ fn gas_giant(
     trace: &mut Trace,
 ) -> Result<GiantRecord, InteriorError> {
     let mass = trial.mass;
-    let flux = sources::flux(&trial.sources, trace)?;
+    let flux = trial.received.flux;
     let table = giant(
         *mass.value(),
         *heavy.value(),

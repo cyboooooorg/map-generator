@@ -884,8 +884,10 @@ fn the_photolysis_reads_the_timelines_lyman_alpha() {
         &mut trace,
     )
     .unwrap();
+    let lit_sources = lit;
     let t = Trial {
-        sources: lit,
+        received: crate::planet::Received::of(&lit_sources, &mut trace).unwrap(),
+        sources: lit_sources,
         age: sun.age,
         metallicity: sun.state.metallicity,
         ..t

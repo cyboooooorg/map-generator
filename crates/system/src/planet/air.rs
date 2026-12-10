@@ -26,7 +26,6 @@ use super::core::CoreRecord;
 use super::draws::Drawn;
 use super::enveloped::{Body, Exposed};
 use super::interior::InteriorError;
-use super::sources;
 use crate::Trial;
 use science::escape::{escape_velocity, shoreline_kept};
 use science::outgassing::{
@@ -198,7 +197,7 @@ pub(crate) fn air(
     outgassed.insert(Gas::Ch4, ch4);
     partial.insert(Gas::Ch4, keep(Gas::Ch4, ch4, trace)?);
     let photolysed = photolysed(trial, body, partial[&Gas::Ch4], trace)?;
-    let equilibrium = sources::equilibrium(&trial.sources, trace)?;
+    let equilibrium = trial.received.equilibrium;
     let reducing = trace.record(
         Code::of(codes::AIR_REDUCING),
         hold_back && reducing(*photolysed.value(), *equilibrium.value()),
@@ -676,7 +675,7 @@ fn shoreline(
     let radius = exposed.radius;
     let mut from = exposed.mass_from.clone();
     let velocity = escape_velocity(exposed.mass, Metre::from(*radius.value()));
-    let fluence = sources::xuv_fluence(&trial.sources, trace)?;
+    let fluence = trial.received.xuv_fluence;
     from.push(radius.node());
     from.push(fluence.node());
     from.push(core.dynamo.node());
