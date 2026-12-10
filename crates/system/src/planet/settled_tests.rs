@@ -162,15 +162,15 @@ const EARTH_PRESSURE: f64 = 1.014;
 /// Source: the share of N₂ in Earth's dry air by volume, 78.08 % (NASA
 /// Earth fact sheet, as `docs/science/radiative-transfer.md`, "Dry air of
 /// 78.08 % N₂, 20.95 % O₂, 9340 ppm Ar").
-const EARTH_N2_SHARE: f64 = 0.7808;
+pub(super) const EARTH_N2_SHARE: f64 = 0.7808;
 
 /// Source: the share of O₂ in Earth's dry air by volume, 20.95 % (NASA
 /// Earth fact sheet, as [`EARTH_N2_SHARE`]).
-const EARTH_O2_SHARE: f64 = 0.2095;
+pub(super) const EARTH_O2_SHARE: f64 = 0.2095;
 
 /// Source: the share of argon in Earth's dry air by volume, 9340 ppm
 /// (NASA Earth fact sheet, as [`EARTH_N2_SHARE`]).
-const EARTH_AR_SHARE: f64 = 9340e-6;
+pub(super) const EARTH_AR_SHARE: f64 = 9340e-6;
 
 /// Earth's measured air as an imposed test input, without its CO₂ (the
 /// test sets it): [`EARTH_N2_SHARE`], [`EARTH_O2_SHARE`] and
