@@ -221,8 +221,9 @@ pub const K0V_MASS: SolarMass = SolarMass(0.88);
 /// table (`legacy-final` crates/mapgen/src/star.rs).
 pub const K2V_MASS: SolarMass = SolarMass(0.82);
 
-/// Source: legacy-final archetypes (`age_gyr`), the age of the Solar
-/// System.
+/// Source: the Sun's age, 4.57 Gyr (Bahcall, Serenelli & Basu 2005, ApJ
+/// 621, L85); legacy-final archetypes (`age_gyr`) took it for the age of
+/// the Solar System.
 pub const SOLAR_AGE: Gyr = Gyr(4.57);
 
 /// Source: age of the Universe, 13.8 Gyr (Planck 2018 results VI, A&A 641,
