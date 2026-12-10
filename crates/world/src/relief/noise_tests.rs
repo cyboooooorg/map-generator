@@ -48,10 +48,10 @@ fn structure(seed: Seed, s: &Spectrum, d: f64) -> f64 {
 fn fbm_is_deterministic() {
     let s = spectrum(0.8);
     let p = [0.3, -0.5, 0.7];
-    let a = Octaves::new(Seed::new(1), &s);
-    assert_eq!(a.fbm(p), a.fbm(p));
-    assert_ne!(a.fbm(p), Octaves::new(Seed::new(2), &s).fbm(p));
-    assert_eq!(a.ridged(p), a.ridged(p));
+    let octaves = |seed| Octaves::new(Seed::new(seed), &s);
+    assert_eq!(octaves(1).fbm(p), octaves(1).fbm(p));
+    assert_ne!(octaves(1).fbm(p), octaves(2).fbm(p));
+    assert_eq!(octaves(1).ridged(p), octaves(1).ridged(p));
 }
 
 #[test]
