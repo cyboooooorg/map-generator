@@ -5,7 +5,7 @@ use super::*;
 use crate::fixtures::relief_body;
 use science::constants::MOON_SURFACE_GRAVITY;
 use science::craters::{MERCURY_GRAVITY, MOON_TRANSITION_KM};
-use science::units::MetrePerSecondSquared;
+use science::units::{Kilometre, MetrePerSecondSquared};
 use timeline::Trace;
 use timeline::fixtures::{earth_like_fixture, leaf};
 
@@ -24,7 +24,7 @@ fn moon(age: f64) -> Impacts {
         crust: Crust::DryRock,
         complex_depth: 1.0,
         gravity: MOON_SURFACE_GRAVITY,
-        air_km: 0.0,
+        air_km: Kilometre(0.0),
         impact_shaped: true,
     }
 }
@@ -44,7 +44,7 @@ fn crater(diameter_km: f64, shape: u64) -> Crater {
 
 /// A profile on an infinitely fine grid, on an impact-shaped body under
 /// gravity `gravity`.
-fn profile(diameter_km: f64, transition: f64, gravity: MetrePerSecondSquared) -> Profile {
+fn profile(diameter_km: f64, transition: Kilometre, gravity: MetrePerSecondSquared) -> Profile {
     let impacts = Impacts {
         transition_km: transition,
         gravity,
@@ -59,7 +59,7 @@ fn counts_follow_the_chronology() {
     // (5 185 counted by Head et al. 2010), below saturation.
     let found = field(&moon(4.0), Seed::new(7), 20.0);
     let area = 4.0 * PI * MOON_RADIUS_KM * MOON_RADIUS_KM;
-    let expected = crater_density(Gyr(4.0)) * size_share(20.0) * area;
+    let expected = crater_density(Gyr(4.0)) * size_share(Kilometre(20.0)) * area;
     let n = found.len() as f64;
     assert!((n / expected - 1.0).abs() < 0.05, "{n} vs {expected}");
     assert!(
@@ -104,7 +104,7 @@ fn the_flux_raises_the_craters_up_to_saturation_only() {
         OctaveFill::new(&impacts, impacts.units[0], -2).kept
     };
     for flux in [0.7, 1.0, 1.8] {
-        assert_eq!(kept(4.0, flux), saturated_octave(0.25));
+        assert_eq!(kept(4.0, flux), saturated_octave(Kilometre(0.25)));
     }
     let young = kept(0.1, 1.8) / kept(0.1, 0.7);
     assert!((young - 1.8 / 0.7).abs() < 1e-9, "{young}");
@@ -114,7 +114,7 @@ fn the_flux_raises_the_craters_up_to_saturation_only() {
 fn dense_air_filters_small_impactors() {
     let count = |air_km| {
         let impacts = Impacts {
-            air_km,
+            air_km: Kilometre(air_km),
             ..moon(0.5)
         };
         field(&impacts, Seed::new(3), 1.0)
@@ -202,7 +202,7 @@ fn large_craters_have_flat_floors_and_peaks() {
     assert!(basin.ring > 0.0 && basin.peak == 0.0);
     // A lower transition turns an 8 km crater complex.
     assert_eq!(profile(8.0, t, MOON_SURFACE_GRAVITY).floor, 0.0);
-    assert!(profile(8.0, 4.0, MOON_SURFACE_GRAVITY).floor > 0.0);
+    assert!(profile(8.0, Kilometre(4.0), MOON_SURFACE_GRAVITY).floor > 0.0);
 }
 
 #[test]
@@ -306,7 +306,8 @@ fn impacts_are_read_from_the_state() {
     let impacts = Impacts::read(&state).unwrap();
     // A plate world: dry rock at 9.8 m/s², air, Earth's column.
     assert!(
-        (impacts.transition_km - transition_km(Crust::DryRock, MetrePerSecondSquared(9.8))).abs()
+        (impacts.transition_km.0 - transition_km(Crust::DryRock, MetrePerSecondSquared(9.8)).0)
+            .abs()
             < 1e-12
     );
     assert_eq!(impacts.gravity, *state.bulk.surface_gravity.value());

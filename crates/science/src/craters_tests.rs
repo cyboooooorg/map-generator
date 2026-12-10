@@ -37,13 +37,14 @@ fn ages_invert_the_chronology() {
 
 #[test]
 fn sizes_follow_hartmanns_piecewise_slopes() {
-    assert_eq!(size_share(1.0), 1.0);
-    let slope = |a: f64, b: f64| (size_share(a) / size_share(b)).ln() / (b / a).ln();
+    assert_eq!(size_share(Kilometre(1.0)), 1.0);
+    let share = |d| size_share(Kilometre(d));
+    let slope = |a: f64, b: f64| (share(a) / share(b)).ln() / (b / a).ln();
     assert!((slope(0.25, 0.5) - 3.82).abs() < 1e-9);
     assert!((slope(2.0, 32.0) - 1.80).abs() < 1e-9);
     assert!((slope(100.0, 400.0) - 2.2).abs() < 1e-9);
     for b in [1.4, 64.0] {
-        assert!((size_share(b * (1.0 - 1e-9)) / size_share(b) - 1.0).abs() < 1e-6);
+        assert!((share(b * (1.0 - 1e-9)) / share(b) - 1.0).abs() < 1e-6);
     }
 }
 
@@ -58,12 +59,12 @@ fn saturation_is_hartmanns_highlands_line_at_sixty_km() {
     assert!((c - SATURATION).abs() < 0.005, "{c}");
     // A tenth of Gault's geometric saturation, 1.54 D⁻².
     assert!((SATURATION / 1.54 - 0.1).abs() < 0.01);
-    assert!((saturated_octave(10.0) - 0.75 * SATURATION / 100.0).abs() < 1e-15);
+    assert!((saturated_octave(Kilometre(10.0)) - 0.75 * SATURATION / 100.0).abs() < 1e-15);
 }
 
 #[test]
 fn transitions_fall_in_their_measured_ranges() {
-    let t = transition_km;
+    let t = |crust, g| transition_km(crust, g).0;
     // Earth 2 to 4 km (Dence 1972), up to 5 for Melosh & Ivanov 1999.
     let earth = t(Crust::DryRock, EARTH);
     assert!((2.0..=4.5).contains(&earth), "earth {earth}");
@@ -88,41 +89,44 @@ fn transitions_fall_in_their_measured_ranges() {
 #[test]
 fn depths_follow_pike() {
     // Simple: 0.2 D. Complex: 4.2 km at 100 km on the Moon.
-    assert!((depth_km(10.0, MOON_TRANSITION_KM, 1.0) - 2.0).abs() < 1e-12);
-    let hundred = depth_km(100.0, MOON_TRANSITION_KM, 1.0);
+    assert!((depth_km(Kilometre(10.0), MOON_TRANSITION_KM, 1.0).0 - 2.0).abs() < 1e-12);
+    let hundred = depth_km(Kilometre(100.0), MOON_TRANSITION_KM, 1.0).0;
     assert!(
         (hundred - 1.044 * 100.0_f64.powf(0.301)).abs() < 1e-9,
         "{hundred}"
     );
     assert!((hundred - 4.2).abs() < 0.05, "{hundred}");
     // Ice keeps rock's bowl and 0.4 of its complex depth.
-    assert_eq!(depth_km(1.0, 2.5, ICE_COMPLEX_DEPTH), 0.2);
-    let ice = depth_km(26.0, 2.5, ICE_COMPLEX_DEPTH) / depth_km(26.0, 2.5, 1.0);
+    let depth = |d, share| depth_km(Kilometre(d), Kilometre(2.5), share).0;
+    assert_eq!(depth(1.0, ICE_COMPLEX_DEPTH), 0.2);
+    let ice = depth(26.0, ICE_COMPLEX_DEPTH) / depth(26.0, 1.0);
     assert!((ice - ICE_COMPLEX_DEPTH).abs() < 1e-12);
 }
 
 #[test]
 fn rims_follow_pikes_two_fits_on_the_moon() {
     let t = MOON_TRANSITION_KM;
-    assert!((rim_km(10.0, t) - 0.36).abs() < 1e-12);
+    let rim = |d: f64| rim_km(Kilometre(d), t).0;
+    assert!((rim(10.0) - 0.36).abs() < 1e-12);
     for d in [30.0, 100.0, 300.0] {
         let pike = 0.236 * f64::powf(d, 0.399);
-        assert!((rim_km(d, t) / pike - 1.0).abs() < 1e-9, "{d}");
+        assert!((rim(d) / pike - 1.0).abs() < 1e-9, "{d}");
     }
     // Continuous where the fits meet, about 1.5 transitions.
-    let onset = rim_onset() * t;
+    let onset = rim_onset() * t.0;
     assert!((22.0..24.0).contains(&onset), "{onset}");
-    assert!((rim_km(onset * (1.0 - 1e-9), t) / rim_km(onset, t) - 1.0).abs() < 1e-6);
+    assert!((rim(onset * (1.0 - 1e-9)) / rim(onset) - 1.0).abs() < 1e-6);
 }
 
 #[test]
 fn rings_start_at_bakers_basins() {
     let t = MOON_TRANSITION_KM;
-    assert_eq!(ring_share(130.0, t), 0.0);
-    assert!(ring_share(160.0, t) > 0.0 && ring_share(160.0, t) < 1.0);
-    assert_eq!(ring_share(210.0, t), 1.0);
+    let ring = |d, t| ring_share(Kilometre(d), t);
+    assert_eq!(ring(130.0, t), 0.0);
+    assert!(ring(160.0, t) > 0.0 && ring(160.0, t) < 1.0);
+    assert_eq!(ring(210.0, t), 1.0);
     // Scaled with the transition.
-    assert_eq!(ring_share(210.0 / 2.0, t / 2.0), 1.0);
+    assert_eq!(ring(210.0 / 2.0, t / 2.0), 1.0);
 }
 
 #[test]
@@ -130,42 +134,46 @@ fn basins_keep_bakers_share_on_mercury() {
     // Baker et al. 2012: Mercury's peak-ring basins against the Moon's,
     // 0.039 D^0.83 / (0.35 D^0.44): 0.671 at 100 km, 0.897 at 210 km,
     // the Moon's from where the fits cross, near 280 km.
-    let mercury = basin_relief(100.0, MERCURY);
+    let relief = |d, g| basin_relief(Kilometre(d), g);
+    let mercury = relief(100.0, MERCURY);
     assert!((mercury - 0.671).abs() < 0.001, "{mercury}");
-    assert!((basin_relief(210.0, MERCURY) - 0.897).abs() < 0.001);
-    assert_eq!(basin_relief(400.0, MERCURY), 1.0);
+    assert!((relief(210.0, MERCURY) - 0.897).abs() < 0.001);
+    assert_eq!(relief(400.0, MERCURY), 1.0);
     // 1 at the Moon's gravity, log-interpolated between: half the
     // logarithm at the geometric mean of the two gravities.
     // The ln g interpolation is a modelling choice (#1051),
     // not a value of Baker et al.'s: no source checks it.
-    assert_eq!(basin_relief(100.0, MOON_SURFACE_GRAVITY), 1.0);
+    assert_eq!(relief(100.0, MOON_SURFACE_GRAVITY), 1.0);
     let between = MetrePerSecondSquared((MOON_SURFACE_GRAVITY.0 * MERCURY.0).sqrt());
-    assert!((basin_relief(100.0, between) - mercury.sqrt()).abs() < 1e-9);
+    assert!((relief(100.0, between) - mercury.sqrt()).abs() < 1e-9);
     // Held at Mercury's share above its gravity, 1 below the Moon's.
-    assert_eq!(basin_relief(100.0, EARTH), mercury);
-    assert_eq!(basin_relief(100.0, GANYMEDE), 1.0);
+    assert_eq!(relief(100.0, EARTH), mercury);
+    assert_eq!(relief(100.0, GANYMEDE), 1.0);
 }
 
 #[test]
 fn basins_follow_williams_and_zuber() {
     let t = MOON_TRANSITION_KM;
     // Complex craters and protobasins below the rings keep Pike's.
-    let pike = |t| depth_km(100.0, t, 1.0);
+    let pike = |t| depth_km(Kilometre(100.0), t, 1.0);
     assert_eq!(
-        with_basins(100.0, t, MERCURY, Crust::DryRock, true, pike),
+        with_basins(Kilometre(100.0), t, MERCURY, Crust::DryRock, true, pike),
         pike(t)
     );
     // Williams & Zuber 1998: 10^(0.41 (log D)^0.57) km, against Pike's
     // 1.044 D^0.301.
     for d in [300.0, 1000.0, 2000.0] {
         let want = 10f64.powf(0.41 * f64::log10(d).powf(0.57)) / (1.044 * f64::powf(d, 0.301));
-        assert!((basin_share(d, t) - want).abs() < 1e-12, "{d}");
+        assert!((basin_share(Kilometre(d), t) - want).abs() < 1e-12, "{d}");
     }
     // A 2 000 km lunar basin about 6.5 km deep, not Pike's 10.3.
-    let depth = depth_km(2000.0, t, 1.0) * basin_share(2000.0, t);
+    let depth = depth_km(Kilometre(2000.0), t, 1.0).0 * basin_share(Kilometre(2000.0), t);
     assert!((6.3..6.7).contains(&depth), "{depth}");
     // Written in transitions.
-    assert_eq!(basin_share(1000.0, t), basin_share(2000.0, 2.0 * t));
+    assert_eq!(
+        basin_share(Kilometre(1000.0), t),
+        basin_share(Kilometre(2000.0), t * 2.0)
+    );
 }
 
 /// Source: Williams & Zuber 1998, the lunar basin depth at `d` km,
@@ -178,11 +186,12 @@ fn williams_zuber(d: f64) -> f64 {
 fn mercurys_basins_take_bakers_ratio_once() {
     let t = transition_km(Crust::DryRock, MERCURY);
     let depth = |d: f64, shaped| {
-        with_basins(d, t, MERCURY, Crust::DryRock, shaped, |t| {
-            depth_km(d, t, 1.0)
+        with_basins(Kilometre(d), t, MERCURY, Crust::DryRock, shaped, |t| {
+            depth_km(Kilometre(d), t, 1.0)
         })
+        .0
     };
-    assert_eq!(ring_share(200.0, t), 1.0);
+    assert_eq!(ring_share(Kilometre(200.0), t), 1.0);
     // A 200 km basin: the Moon's at 200 km (Williams & Zuber, 4.56 km)
     // times Baker et al.'s Mercury over Moon fits, 0.039 D^0.83 /
     // (0.35 D^0.44) = 0.880, 4.02 km. Baker's Mercury fit alone gives
@@ -195,7 +204,7 @@ fn mercurys_basins_take_bakers_ratio_once() {
     // (Baker's Mercury fit 4.44 km, his lunar one 4.31 km).
     assert!((depth(300.0, true) / williams_zuber(300.0) - 1.0).abs() < 1e-9);
     // With air or plates, the basin scales with the transition instead.
-    let s = t / MOON_TRANSITION_KM;
+    let s = t.0 / MOON_TRANSITION_KM.0;
     let scaled = s * williams_zuber(300.0 / s);
     assert!((depth(300.0, false) / scaled - 1.0).abs() < 1e-9);
 }
@@ -207,38 +216,41 @@ fn rock_basins_are_anchored_on_the_moon() {
     // s = 2, whatever the body's own transition; no Baker share there.
     let half = MetrePerSecondSquared(MOON_SURFACE_GRAVITY.0 / 2.0);
     let t = transition_km(Crust::DryRock, half);
-    assert_eq!(ring_share(1000.0, t), 1.0);
-    let depth = with_basins(1000.0, t, half, Crust::DryRock, true, |t| {
-        depth_km(1000.0, t, 1.0)
-    });
+    assert_eq!(ring_share(Kilometre(1000.0), t), 1.0);
+    let depth = with_basins(Kilometre(1000.0), t, half, Crust::DryRock, true, |t| {
+        depth_km(Kilometre(1000.0), t, 1.0)
+    })
+    .0;
     assert!((depth / (2.0 * williams_zuber(500.0)) - 1.0).abs() < 1e-9);
     // An icy crust keeps its own transition, and no Baker share, even on
     // an impact-shaped body at Mercury's gravity: the scaled basin,
     // faded in with the rings.
     for (g, d) in [(GANYMEDE, 1000.0), (MERCURY, 150.0), (MERCURY, 400.0)] {
         let t = transition_km(Crust::Ice, g);
+        let d = Kilometre(d);
         let pike = |t| depth_km(d, t, ICE_COMPLEX_DEPTH);
-        let want = pike(t) * (1.0 + ring_share(d, t) * (basin_share(d, t) - 1.0));
-        let got = with_basins(d, t, g, Crust::Ice, true, pike);
-        assert!((got / want - 1.0).abs() < 1e-12, "{g:?} {d}");
+        let want = pike(t).0 * (1.0 + ring_share(d, t) * (basin_share(d, t) - 1.0));
+        let got = with_basins(d, t, g, Crust::Ice, true, pike).0;
+        assert!((got / want - 1.0).abs() < 1e-12, "{g:?} {d:?}");
     }
 }
 
 #[test]
 fn the_air_screens_by_its_column() {
-    let earth = air_screen(Bar(1.0), STANDARD_GRAVITY);
+    let earth = air_screen(Bar(1.0), STANDARD_GRAVITY).0;
     assert!((earth - AIR_FILTER_KM).abs() < 1e-12);
     // Venus's craters stop at 2 to 3 km, its curve turns down by 25 to
     // 32 km.
-    let venus = air_screen(Bar(92.0), VENUS);
+    let venus = air_screen(Bar(92.0), VENUS).0;
     assert!((2.9..3.4).contains(&venus), "{venus}");
     assert!((25.0..=34.0).contains(&(AIR_FADE * venus)));
-    let titan = air_screen(Bar(1.5), TITAN);
+    let titan = air_screen(Bar(1.5), TITAN).0;
     assert!((0.5..0.7).contains(&titan), "{titan}");
-    assert_eq!(air_screen(Bar(0.0), MERCURY), 0.0);
-    assert_eq!(air_survival(1.0, 0.0), 1.0);
-    assert_eq!(air_survival(2.0, venus), 0.0);
-    assert_eq!(air_survival(40.0, venus), 1.0);
+    assert_eq!(air_screen(Bar(0.0), MERCURY), Kilometre(0.0));
+    let survival = |d, screen| air_survival(Kilometre(d), Kilometre(screen));
+    assert_eq!(survival(1.0, 0.0), 1.0);
+    assert_eq!(survival(2.0, venus), 0.0);
+    assert_eq!(survival(40.0, venus), 1.0);
 }
 
 #[test]

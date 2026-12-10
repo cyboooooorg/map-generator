@@ -16,7 +16,7 @@ use science::craters::{
 };
 use science::habitable::OCEAN_MASS;
 use science::numeric::smoothstep;
-use science::units::{Bar, Fraction, Gyr, Metre, MetrePerSecondSquared};
+use science::units::{Bar, Fraction, Gyr, Kilometre, Metre, MetrePerSecondSquared};
 use std::f64::consts::{FRAC_PI_2, PI};
 use timeline::{PlanetState, Renewal, Seed, TectonicRegime};
 
@@ -65,7 +65,7 @@ pub struct Impacts {
     /// Crater diameter against the Moon's for the same impactor.
     pub crater_scale: f64,
     /// Simple-to-complex transition, km.
-    pub transition_km: f64,
+    pub transition_km: Kilometre,
     /// What the crust is made of, as its craters feel it.
     pub crust: Crust,
     /// Complex depth against rock's (less on ice).
@@ -74,7 +74,7 @@ pub struct Impacts {
     /// Moon's ([`with_basins`]).
     pub gravity: MetrePerSecondSquared,
     /// Smallest crater the air lets through, km.
-    pub air_km: f64,
+    pub air_km: Kilometre,
     /// Whether impacts shape the body's relief: airless, with a stagnant
     /// or episodic lid ([`noise_cap_km`]).
     pub impact_shaped: bool,
@@ -218,11 +218,14 @@ impl OctaveFill {
     fn new(impacts: &Impacts, (age, share): (Gyr, f64), octave: i32) -> Self {
         let low = 2f64.powi(octave);
         let scale = impacts.crater_scale;
-        let (a, b) = (size_share(low / scale), size_share(2.0 * low / scale));
+        let (a, b) = (
+            size_share(Kilometre(low / scale)),
+            size_share(Kilometre(2.0 * low / scale)),
+        );
         let formed = crater_density(age) * impacts.flux * share * (a - b);
         OctaveFill {
             formed,
-            kept: formed.min(share * saturated_octave(low)),
+            kept: formed.min(share * saturated_octave(Kilometre(low))),
             slope: (a / b).log2(),
         }
     }
@@ -324,7 +327,7 @@ fn cell_craters(
         // Power law within the octave: N(>D) ∝ D^-slope.
         let diameter_km = low * (1.0 - (1.0 - 0.5f64.powf(slope)) * rng.unit()).powf(-1.0 / slope);
         let age = age_at(kept_share * rng.unit(), age);
-        let survives = rng.unit() < air_survival(diameter_km, air_km);
+        let survives = rng.unit() < air_survival(Kilometre(diameter_km), air_km);
         let shape = rng.next();
         survives.then_some(Crater {
             centre,
@@ -470,7 +473,7 @@ impl Profile {
     /// The profile of `crater` on the body of `impacts`, drawn on cells
     /// `cell` crater radii wide (0: infinitely fine).
     fn shaped(crater: &Crater, impacts: &Impacts, cell: f64) -> Self {
-        let d = crater.diameter_km;
+        let d = Kilometre(crater.diameter_km);
         let t = impacts.transition_km;
         let complex = complexity(d, t);
         // Basins follow Williams & Zuber's depths through `with_basins`;
@@ -478,13 +481,14 @@ impl Profile {
         let (g, crust, shaped) = (impacts.gravity, impacts.crust, impacts.impact_shaped);
         let depth = with_basins(d, t, g, crust, shaped, |t| {
             depth_km(d, t, impacts.complex_depth)
-        });
-        let full_rim = with_basins(d, t, g, crust, shaped, |t| rim_km(d, t));
+        })
+        .0;
+        let full_rim = with_basins(d, t, g, crust, shaped, |t| rim_km(d, t)).0;
         // A rim a cell or two wide is sampled, not drawn: it grows from
         // nothing at the smallest crater drawn to its height at three
         // times that. The floor stays where it was.
         let rim = full_rim * smoothstep(MIN_CELLS, 3.0 * MIN_CELLS, 2.0 / cell.max(1e-9));
-        let complexity = ((d / t).log2() / 4.0).clamp(0.0, 1.0);
+        let complexity = ((d.0 / t.0).log2() / 4.0).clamp(0.0, 1.0);
         let ring = ring_share(d, t);
         let mut rng = Rng(crater.shape);
         let mut harmonics = || {
@@ -601,7 +605,8 @@ pub fn craters(
 /// traceable source.
 pub fn noise_cap_km(impacts: &Impacts, min_km: f64) -> f64 {
     let t = impacts.transition_km;
-    depth_km(min_km, t, impacts.complex_depth) + rim_km(min_km, t)
+    let min = Kilometre(min_km);
+    depth_km(min, t, impacts.complex_depth).0 + rim_km(min, t).0
 }
 
 /// Shrinks `height` (m) so that its span is at most `cap_km`: neither

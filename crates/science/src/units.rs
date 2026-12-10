@@ -6,8 +6,8 @@
 
 use crate::constants::{
     ASTRONOMICAL_UNIT, CENTIMETRE_PER_YEAR, DAY, DEGREES_PER_HALF_TURN, EARTH_EQUATORIAL_RADIUS,
-    EARTH_MASS, JULIAN_YEAR_DAYS, PASCALS_PER_BAR, SOLAR_IRRADIANCE, SOLAR_LUMINOSITY, SOLAR_MASS,
-    SOLAR_RADIUS, YEARS_PER_GYR,
+    EARTH_MASS, JULIAN_YEAR_DAYS, METRES_PER_KILOMETRE, PASCALS_PER_BAR, SOLAR_IRRADIANCE,
+    SOLAR_LUMINOSITY, SOLAR_MASS, SOLAR_RADIUS, YEARS_PER_GYR,
 };
 use serde::{Deserialize, Serialize};
 use std::ops::{Add, Div, Mul, Sub};
@@ -108,6 +108,8 @@ unit!(/// Plane angle, radian.
 unit!(/// Magnetic flux density, tesla.
     Tesla, "T");
 
+unit!(/// Length, kilometre (crater diameters and reliefs).
+    Kilometre, "km");
 unit!(/// Distance, astronomical unit (IAU 2012 exact definition).
     AstronomicalUnit, "au");
 unit!(/// Mass in solar masses (nominal solar mass parameter over G).
@@ -155,6 +157,7 @@ unit!(
     /// (`radiation::ozone::molecules_per_cm2`).
     DobsonUnit, "DU");
 
+convert!(Kilometre, Metre, METRES_PER_KILOMETRE);
 convert!(AstronomicalUnit, Metre, ASTRONOMICAL_UNIT.0);
 convert!(SolarMass, Kilogram, SOLAR_MASS.0);
 convert!(EarthMass, Kilogram, EARTH_MASS.0);
@@ -248,6 +251,7 @@ mod tests {
 
     #[test]
     fn conversions_round_trip() {
+        round_trip!(Kilometre, Metre);
         round_trip!(AstronomicalUnit, Metre);
         round_trip!(SolarMass, Kilogram);
         round_trip!(EarthMass, Kilogram);
@@ -330,6 +334,7 @@ mod tests {
         assert_eq!(Kelvin::SYMBOL, "K");
         assert_eq!(WattPerSquareMetre::SYMBOL, "W/m2");
         assert_eq!(Gyr::SYMBOL, "Gyr");
+        assert_eq!(Kilometre::SYMBOL, "km");
         assert_eq!(MetrePerSecond::SYMBOL, "m/s");
         assert_eq!(CentimetrePerYear::SYMBOL, "cm/yr");
         assert_eq!(WattPerSquareMetreKelvin::SYMBOL, "W/m2/K");
