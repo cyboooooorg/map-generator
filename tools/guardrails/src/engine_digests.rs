@@ -52,7 +52,8 @@ pub fn parse(text: &str) -> Result<BTreeMap<String, Pinned>, String> {
     Ok(pinned)
 }
 
-/// Every breach of `current` against `base` (`main`'s file): a version
+/// Every breach of `current` against `base` (`main`'s file): an engine
+/// `main` pins that `current` drops, a version
 /// lower than `main`'s, or a digest changed while its engine's version
 /// (or the version of an engine that covers it) stayed `main`'s. An
 /// engine `main` does not pin yet is free.
@@ -62,7 +63,11 @@ pub fn check(current: &BTreeMap<String, Pinned>, base: &BTreeMap<String, Pinned>
         (Some(now), Some(then)) => now.version > then.version,
         _ => false,
     };
-    let mut breaches = Vec::new();
+    let mut breaches: Vec<String> = base
+        .keys()
+        .filter(|engine| !current.contains_key(*engine))
+        .map(|engine| format!("{engine}: main pins it, this file does not"))
+        .collect();
     for (engine, now) in current {
         let Some(then) = base.get(engine) else {
             continue;
@@ -146,6 +151,11 @@ mod tests {
             )
             .is_empty()
         );
+    }
+
+    #[test]
+    fn a_dropped_engine_fails() {
+        assert_eq!(check(&pinned("system,62,aa bb\n"), &pinned(MAIN)).len(), 1);
     }
 
     #[test]

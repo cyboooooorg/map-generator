@@ -11,8 +11,7 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
-use science::units::Metre;
-use science::units::{Dex, SolarMass};
+use science::units::{Dex, Metre, SolarMass};
 use serde_json::Value;
 use system::planet::{Chain, ClassRead};
 use system::{
@@ -251,10 +250,12 @@ fn canonical(value: &Value) -> Value {
 /// user's choice for the tier-2 budget (#1177).
 pub const WORLD_DIGEST_CELL: Metre = Metre(240e3);
 
-/// The digest of the encoded bytes (`adapters::encode`) of the world
-/// `world::build` lays, as `map-generator world` does, for the first
-/// planet of the references under plate tectonics and a sea, on a grid of
-/// [`WORLD_DIGEST_CELL`] (#1177).
+/// The digest of the world `world::build` lays, as `map-generator world`
+/// does, for the present keyframe of the first planet of the references
+/// under plate tectonics and a sea, on a grid of [`WORLD_DIGEST_CELL`]
+/// (#1177): its notes, then each field's id, storage and values, bit for
+/// bit. The header the codec writes (engine versions, body, keyframe) is
+/// left out, so that a bump alone moves nothing.
 ///
 /// # Panics
 ///
@@ -262,11 +263,15 @@ pub const WORLD_DIGEST_CELL: Metre = Metre(240e3);
 /// fails to build.
 #[must_use]
 pub fn world_digest() -> u64 {
-    let (timeline, state) = references()
+    let (timeline, present, state) = references()
         .iter()
         .flat_map(|reference| &reference.timelines[1..])
         .find_map(|timeline| {
-            let BodyState::Planet(state) = timeline.keyframes[0].state() else {
+            let present = timeline
+                .keyframes
+                .iter()
+                .position(|keyframe| keyframe.date() == timeline.present)?;
+            let BodyState::Planet(state) = timeline.keyframes[present].state() else {
                 return None;
             };
             let surface = state.surface.as_ref()?;
@@ -274,7 +279,8 @@ pub fn world_digest() -> u64 {
                 .liquid
                 .as_ref()
                 .is_some_and(|liquid| liquid.ocean_share.value().get() > 0.0);
-            (*surface.regime.value() == TectonicRegime::Plates && sea).then_some((timeline, state))
+            (*surface.regime.value() == TectonicRegime::Plates && sea)
+                .then_some((timeline, present, state))
         })
         .expect("a reference planet under plate tectonics and a sea");
     let grid = Grid::for_radius(Metre::from(*state.bulk.radius.value()), WORLD_DIGEST_CELL);
@@ -283,9 +289,30 @@ pub fn world_digest() -> u64 {
         timeline.seed,
         grid,
         timeline.body,
-        0,
+        u32::try_from(present).expect("a keyframe index"),
         timeline.engine,
     )
     .expect("the reference world builds");
-    fnv1a64(&adapters::encode(&world, &notes))
+    let mut bytes = notes.join("\n").into_bytes();
+    for (id, field) in world.fields() {
+        bytes.extend_from_slice(
+            format!(
+                "\n{} {:?} {}\n",
+                id.0.as_str(),
+                field.storage,
+                field.categorical
+            )
+            .as_bytes(),
+        );
+        match &field.values {
+            world::Values::F32(values) => values
+                .iter()
+                .for_each(|v| bytes.extend_from_slice(&v.to_le_bytes())),
+            world::Values::U16(values) => values
+                .iter()
+                .for_each(|v| bytes.extend_from_slice(&v.to_le_bytes())),
+            world::Values::U8(values) => bytes.extend_from_slice(values),
+        }
+    }
+    fnv1a64(&bytes)
 }

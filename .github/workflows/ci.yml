@@ -76,7 +76,7 @@ jobs:
       - run: mise run lint
       - run: mise run ci:actions
       # The engine digests are compared with main's file (#1177).
-      - run: git fetch --depth=1 origin main:refs/remotes/origin/main
+      - run: git fetch --depth=1 origin +main:refs/remotes/origin/main
       - run: mise run engine:digests
 
   tier1:

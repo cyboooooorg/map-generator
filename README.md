@@ -64,7 +64,8 @@ The tasks check the workspace:
 
 | Task | What it does |
 | --- | --- |
-| `mise run ci` | Everything the pipeline runs but the front-end: format, clippy, workflows, tiers 1 and 2 with their budgets, markdownlint, `docs:check` |
+| `mise run ci` | Everything the pipeline runs but the front-end: format, clippy, workflows, the engine digests, tiers 1 and 2 with their budgets, markdownlint, `docs:check` |
+| `mise run engine:digests` | Fail when an engine digest pinned by tier 2 changed against `origin/main` without its engine version raised (#1177) |
 | `mise run test:tier1` | Unit tests and architecture guardrails (budget 2 min, 10 s per test) |
 | `mise run test:tier2` | Regression tests on shared reference systems (budget 8 min) |
 | `mise run test:heavy` | Tier 3: full-size worlds, oracle, censuses (release, no time budget; checks generation times per archetype against the reference) |
