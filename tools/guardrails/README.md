@@ -5,13 +5,20 @@ Keeps the workspace in the shape of the
 (section Guardrails). Its tests run in tier 1 (`mise run test:tier1`):
 
 - **Dependency direction** (`src/deps.rs`): every edge between workspace
-  crates, normal, build or dev, follows the graph of `CLAUDE.md`;
+  crates, normal, build or dev, follows the allowlist of `src/deps.rs`
+  (the graph of `CLAUDE.md`, plus `catalogue -> science`);
   the domain crates (`science`, `timeline`, `system`, `world`,
   `catalogue`) have no external dependency unless listed; a crate missing
   from the allowlist fails, so a new crate is placed in the graph first.
   No domain crate reaches `getrandom` (the operating system's entropy)
   through its normal or build dependency tree, and `timeline`'s code
   names no `science::` path but `science::units`.
+- **Crate diagram** (`src/diagram.rs`): the `text` block of `CLAUDE.md`
+  (Architecture) has one line per crate with internal dependencies,
+  `crate ──> dep, dep`, text in parentheses ignored; its arrows are
+  exactly the normal dependencies between workspace members (not dev
+  ones, nor the allowlist of `src/deps.rs`). A missing arrow, an extra
+  arrow or an unknown crate fails.
 - **Sourced constants** (`src/constants.rs`): every numeric `const` or
   `static` of `crates/science`, `crates/system` and `crates/world` has a
   doc comment starting with `Source:`, `Calibration:` or `Definition:`,

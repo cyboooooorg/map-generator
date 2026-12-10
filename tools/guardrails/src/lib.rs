@@ -6,6 +6,7 @@ pub mod budget;
 pub mod clippy_config;
 pub mod constants;
 pub mod deps;
+pub mod diagram;
 pub mod engine_digests;
 pub mod generation_time;
 pub mod lints;

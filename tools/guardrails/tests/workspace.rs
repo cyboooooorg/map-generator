@@ -3,7 +3,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use guardrails::{clippy_config, constants, deps, lints, readme, science_pages};
+use guardrails::{clippy_config, constants, deps, diagram, lints, readme, science_pages};
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -24,6 +24,25 @@ fn dependency_graph_points_inwards() {
         violations.is_empty(),
         "dependencies against the architecture:\n{}",
         violations.join("\n")
+    );
+}
+
+/// The crate diagram of `CLAUDE.md` draws the normal dependencies the
+/// workspace really has, no more, no less (#1223).
+#[test]
+fn claude_md_diagram_matches_the_dependencies() {
+    let meta = cargo_metadata::MetadataCommand::new()
+        .current_dir(root())
+        .no_deps()
+        .exec()
+        .unwrap();
+    let claude_md = fs::read_to_string(root().join("CLAUDE.md")).unwrap();
+    let drawn = diagram::parse(diagram::block(&claude_md).unwrap()).unwrap();
+    let found = diagram::mismatches(&drawn, &diagram::normal_internal(&meta));
+    assert!(
+        found.is_empty(),
+        "CLAUDE.md crate diagram:\n{}",
+        found.join("\n")
     );
 }
 

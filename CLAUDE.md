@@ -8,19 +8,21 @@ roadmap #427). The last legacy commit is the tag `legacy-final`: read the
 legacy code there (`git show legacy-final:<path>`,
 `git grep <term> legacy-final`), never from memory.
 
-Crates, and the direction of their dependencies (checked by
-`tools/guardrails`, whose `src/deps.rs` holds the allowed edges; it
-also lets `catalogue` reach `science`):
+Crates, and the direction of their dependencies: one line per crate
+that has internal ones, its normal dependencies (not dev ones), text in
+parentheses an annotation. `tools/guardrails` checks this block against
+the code; its `src/deps.rs` holds the allowed edges, which also let
+`catalogue` reach `science`:
 
 ```text
-map-generator (crates/cli) ──> adapters and every engine
+map-generator (crates/cli) ──> adapters, catalogue, system, world, timeline, science
 adapters ──> catalogue, system, world, timeline, science
 catalogue ──> system (the inputs type), timeline
 system ──> timeline, science
-world  ──> timeline, science
+world ──> timeline, science
 timeline ──> science (units only)
-regression (tier 2) ──> map-generator, adapters and every engine
-figures ──> science; guardrails and the table tools ──> nothing internal
+regression (tier 2) ──> map-generator, adapters, catalogue, system, world, timeline, science
+figures ──> science
 ```
 
 Where a change goes:
