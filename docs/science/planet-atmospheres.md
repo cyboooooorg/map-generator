@@ -5568,8 +5568,8 @@ at 295 bar and find the plateau's end constant past it, to columns of
 
 ## Life
 
-`science::life::stage` decides from the climate whether life arose and
-where it stands (`Stage`: `Lifeless`, `Anoxic`, `Oxidising`, `Modern`),
+`science::life::stage` decides from the climate and the outcome of the
+life draw whether life arose and where it stands (`Stage`: `Lifeless`, `Anoxic`, `Oxidising`, `Modern`),
 and `science::life::oxygenate` gives the air of a living world what its
 stage makes of it. The values below come
 from [study 27](https://github.com/cyboooooorg/map-generator/wiki/27-life-and-class-audit),
@@ -5579,7 +5579,7 @@ which read the sources; the user decided its open choices on
 **When life can arise.** Life is possible when the surface liquid is
 water now and the system is at least `LIFE_MIN_GYR` old. It then arises
 when the planet's life draw, from its own seed (`planet/life`, beside
-the snowball draw), is below `LIFE_CHANCE`.
+the snowball draw), is below `LIFE_CHANCE` (`system::planet::life`).
 
 - `LIFE_MIN_GYR`, the oldest generally accepted evidence of life after
   Earth formed. The Solar System's age is that of its first solids, the

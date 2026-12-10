@@ -425,7 +425,7 @@ pub(crate) fn radiogenic_abundance(seed: Seed) -> f64 {
 /// planet's climate compares with its snowball chance
 /// (`science::snowball::snowball_chance`), frozen under it; the life draw
 /// (`LABELS.life`), which the life stage compares with
-/// `science::life::LIFE_CHANCE`; the terrain draw (`LABELS.terrain`),
+/// `planet::life::LIFE_CHANCE`; the terrain draw (`LABELS.terrain`),
 /// which places a terrain unit's age within its renewal's range
 /// (`planet::terrain`). It reads nothing of the trace, so the same planet
 /// gets the same answer.
