@@ -1,12 +1,12 @@
 //! The internal heat of a planet: radiogenic, secular and tidal power,
 //! each recorded with the nodes it comes from.
 
+use super::classify::ICY_MIN_WATER;
 use super::codes;
 use super::enveloped::Body;
 use super::interior::Water;
 use super::interior::{Interior, InteriorError};
 use crate::Trial;
-use science::classes::ICY_MIN_WATER;
 use science::constants::ASTRONOMICAL_UNIT;
 use science::heat::{TidalKind, k2_over_q, radiogenic, secular, tidal};
 use science::units::{Dex, Fraction, Kilogram, Metre, Watt};

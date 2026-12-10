@@ -185,7 +185,7 @@ mobile ice shell (Europa) renews it through its heat flux, which the ice
 lid's share already reads. The crust is ice by the ice world's own test
 (`classify::ice_crust`: at least 5 % water and ices, surface water
 of at least 3 km of global equivalent layer,
-`science::classes::ICY_MIN_WATER` and `ICE_CRUST_MIN_LAYER`,
+`classify::ICY_MIN_WATER` and `ICE_CRUST_MIN_LAYER`,
 no liquid water at the surface and the surface under water's
 melting point; since engine 30, #1006, and for the class too since
 engine 35, #1015). Since engine 26 every age but the

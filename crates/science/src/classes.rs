@@ -1,7 +1,7 @@
 //! The thresholds of the planet classes: the hot giants' period, the
-//! super-Earth's radius, the ocean world's basins, the runaway's dense
-//! air, and the ice crust's icy bulk and surface water. The class itself
-//! is read in `system::planet`, off the chain's result.
+//! super-Earth's radius and the ocean world's basins. The class itself,
+//! with the calibrated thresholds of the dense air and the ice crust, is
+//! read in `system::planet::classify`, off the chain's result.
 //!
 //! Values of study
 //! [27](https://github.com/cyboooooorg/map-generator/wiki/27-life-and-class-audit),
@@ -10,7 +10,7 @@
 //! surface classes".
 
 use crate::constants::STANDARD_GRAVITY;
-use crate::units::{Bar, Day, EarthRadius, Metre, MetrePerSecondSquared};
+use crate::units::{Day, EarthRadius, MetrePerSecondSquared};
 
 /// Source: a hot Jupiter has "P < 10 d" (Wright et al. 2012, *ApJ* 753,
 /// 160, doi:10.1088/0004-637X/753/2/160, § 3); Dawson & Johnson 2018
@@ -39,47 +39,6 @@ pub const BASIN_OCEANS: f64 = 3.7;
 pub fn basin_capacity_oceans(radius: EarthRadius, gravity: MetrePerSecondSquared) -> f64 {
     BASIN_OCEANS * radius.0 * radius.0 * (STANDARD_GRAVITY.0 / gravity.0)
 }
-
-/// Calibration: the air over which a planet in runaway is a runaway
-/// greenhouse rather than a bare rock, 1 bar (Venus has 92; a runaway
-/// that lost its air is a bare rock). Searched and not found: a pressure
-/// that parts a runaway greenhouse from a bare rock; the published
-/// criteria are the absorbed light (Goldblatt et al. 2013,
-/// doi:10.1038/ngeo1892) or the distance to the star (Hamano et al.
-/// 2013). Kept from legacy (study 27). Page:
-/// `docs/science/planet-atmospheres.md`, "The dense air".
-pub const DENSE_AIR_BAR: Bar = Bar(1.0);
-
-/// Calibration: the least global equivalent layer of surface water
-/// (`science::habitable::global_equivalent_layer`) that makes an icy
-/// body's crust ice, 3 km, for the ice world class and the ice lid alike
-/// (`system::planet::classify::ice_crust`, #1006). Not a published value: no paper read gives a
-/// surface water at which a crust craters as ice rather than rock. It is
-/// inferred from three results: an ice crust shapes the craters about
-/// twice as wide as it is deep (Europa's ~8 km shell gives its ~17 km
-/// craters, Silber & Johnson 2017, doi:10.1002/2017JE005456; Schenk 2002,
-/// doi:10.1038/417419a, ties its 4 and 8 km transitions to warm ice at 7
-/// to 8 km); a shell under 3 to 4 km keeps no central peaks (Turtle &
-/// Pierazzo 2001, as Silber & Johnson report it); and a crust with 30 to
-/// 40 % of ice still keeps rock-like craters (Ceres, Bland et al. 2016,
-/// doi:10.1038/ngeo2743; Durham et al. 1992, doi:10.1029/92JE02326, for
-/// the stiffening). 3 km is the low end of the central-peak shell: about
-/// 1.1 Earth oceans on an Earth-size body, 0.3 on a Mars-size one. Page:
-/// `docs/science/planet-interiors.md`, "Calibration of the ice crust's
-/// surface water".
-pub const ICE_CRUST_MIN_LAYER: Metre = Metre(3_000.0);
-
-/// Calibration: least share of the mass in water and ices that makes a
-/// body without an envelope icy, 0.05: it responds to tides as an icy one
-/// (`system::planet::heat::tidal_kind`), and with [`ICE_CRUST_MIN_LAYER`]
-/// its crust is ice (`system::planet::classify::ice_crust`, the ice world
-/// class and the ice lid). Searched: a published threshold of the tidal
-/// response against the composition; none found (study
-/// `heat-and-composition.md` section A4). From legacy: Europa (about 8 %
-/// water) is icy, Io and Earth (0.02 %) are rocky. Page:
-/// `docs/science/planet-interiors.md`, "Classes" and "Calibrations of the
-/// interior and the heat".
-pub const ICY_MIN_WATER: f64 = 0.05;
 
 #[cfg(test)]
 #[path = "classes_tests.rs"]

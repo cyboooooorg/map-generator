@@ -3,6 +3,7 @@ use crate::constants::{EARTH_MEAN_RADIUS, STANDARD_GRAVITY};
 use crate::outgassing::{column_mass, column_pressure};
 use crate::radiation::gases::Weights;
 use crate::surface::titan_like_air;
+use crate::units::Bar;
 use crate::volatiles::methane_triple_pressure;
 
 /// Definition: the tolerance of an identity of the law, 1e-12.

@@ -5757,10 +5757,11 @@ Otherwise the `Surface` holds the water, regime, core, final gases,
 climate and life, and `classify` reads the class off it. Nothing derives
 from the class.
 
-The first rule that holds wins. Its thresholds are in `science::classes`:
-`HOT_GIANT_MAX_PERIOD`, `SUPER_EARTH_MIN_RADIUS`, `DENSE_AIR_BAR`, the
+The first rule that holds wins. Its thresholds are in `science::classes`
+(`HOT_GIANT_MAX_PERIOD`, `SUPER_EARTH_MIN_RADIUS`) and in
+`system::planet::classify`: `DENSE_AIR_BAR`, the
 ice crust's `ICY_MIN_WATER` (the icy bulk's share, which the tides read
-too) and `ICE_CRUST_MIN_LAYER`, and the basins' capacity
+too) and `ICE_CRUST_MIN_LAYER`, and, in `science::classes`, the basins' capacity
 `basin_capacity_oceans` (`BASIN_OCEANS`); methane's triple-point pressure is
 `science::volatiles::methane_triple_pressure`, which `titan_like_air`
 reads too.
