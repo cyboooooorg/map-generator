@@ -11,8 +11,9 @@ use syn::{Attribute, ItemMod, Lit};
 /// The Rust files under `dir`, sorted by name, each with its source. With
 /// `skip_tests`, test code is left out: `tests.rs`, `*_tests.rs`, and the
 /// files of `#[cfg(test)]` modules with their submodules (`x.rs`,
-/// `x/mod.rs`, a `#[path]` file, under inline modules too). An error when no file is found or one cannot be
-/// read, so a check cannot pass on nothing.
+/// `x/mod.rs`, a `#[path]` file, under inline modules too). An error
+/// when no file is found or one cannot be read, so a check cannot pass on
+/// nothing.
 pub fn sources(dir: &Path, skip_tests: bool) -> Result<Vec<(PathBuf, String)>, String> {
     let mut sources = Vec::new();
     for entry in walkdir::WalkDir::new(dir)

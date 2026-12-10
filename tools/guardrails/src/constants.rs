@@ -106,7 +106,7 @@ impl<'ast> Visit<'ast> for Finder {
     }
 
     fn visit_item_mod(&mut self, item: &'ast ItemMod) {
-        if self.skip_tests && is_cfg_test(&item.attrs) {
+        if self.skip_tests && crate::test_code::is_test(&item.attrs) {
             return;
         }
         self.path.push(item.ident.to_string());
@@ -134,15 +134,6 @@ impl<'ast> Visit<'ast> for Finder {
         visit::visit_item_trait(self, item);
         self.path.pop();
     }
-}
-
-fn is_cfg_test(attrs: &[Attribute]) -> bool {
-    attrs.iter().any(|attr| {
-        attr.path().is_ident("cfg")
-            && attr
-                .parse_args::<syn::Ident>()
-                .is_ok_and(|ident| ident == "test")
-    })
 }
 
 fn documented(attrs: &[Attribute]) -> bool {
