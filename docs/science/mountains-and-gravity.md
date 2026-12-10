@@ -159,8 +159,9 @@ continents themselves and the sea floor look alike at any gravity.
 The rewrite builds the relief of every planet whose keyframe has a
 surface on the cube-sphere grid, in metres, from the physical forcings
 of the timeline: radius, surface gravity, tectonic regime, heat flux and
-surface liquid. It never reads what the central object is. The laws and
-constants live in `science::relief`, the passes in `world::relief`; each
+surface liquid. It never reads what the central object is. The laws
+live in `science::relief`, the passes and their tuning constants in
+`world::relief`; each
 number below and its source is in the [relief
 study](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/studies/2026-11-22-relief/README.md#retained-values).
 

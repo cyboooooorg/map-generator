@@ -4,7 +4,7 @@ use crate::relief::ReliefError;
 use crate::stats::area_quantile;
 use science::constants::{EARTH_MEAN_RADIUS, MARS_SURFACE_GRAVITY, STANDARD_GRAVITY};
 use science::relief::crust::{CONTINENTAL_SLOPE, crust, floating_height};
-use science::relief::highlands::{DRY_PLAINS, MOUNTAIN_RELIEF};
+use science::relief::highlands::MOUNTAIN_RELIEF;
 use science::relief::spectrum::{
     Analogue, Province, REFERENCE_WAVELENGTH, amplitude, analogue_relief_scale, hurst, relief_scale,
 };
@@ -183,7 +183,6 @@ fn a_dry_world_rolls_on_its_plains_and_the_highlands_gate_its_mountains() {
 #[test]
 fn arc_cones_follow_their_density_per_length_of_arc() {
     use science::relief::plates::{ARC_SPEED, Boundary, arc_weight};
-    use science::relief::volcanoes::ARC_CONE_DENSITY;
     use science::units::Metre;
     // A small body, so that the cells (39 km) resolve the arc band.
     let grid = Grid::new(24);
@@ -471,4 +470,44 @@ fn orogens_raise_the_column_to_their_elevation_not_above_it() {
             assert_eq!(high[k], kept[k]);
         }
     }
+}
+
+#[test]
+fn the_highland_ramp_is_smooth_between_its_edges() {
+    assert_eq!(highland_weight(HIGHLANDS.edge.0 - 0.1), 0.0);
+    assert_eq!(highland_weight(HIGHLANDS.edge.1 + 0.1), 1.0);
+    let middle = (HIGHLANDS.edge.0 + HIGHLANDS.edge.1) / 2.0;
+    assert!((highland_weight(middle) - 0.5).abs() < 1e-12);
+    assert!(highland_weight(0.26) < highland_weight(0.30));
+}
+
+#[test]
+fn cones_keep_their_published_shape() {
+    // Grosse & Kervyn 2018: H/WB 0.01-0.1, volumes 0.1-1000 km³.
+    assert_eq!(CONE_ASPECT, (0.01, 0.1));
+    assert_eq!(CONE_VOLUME, (0.1e9, 1000e9));
+    // Plescia 2004's 22 km on Mars, at standard gravity: 8.4 km.
+    assert!(
+        (CONE_HEIGHT_MAX.0 - 8.4e3).abs() < 50.0,
+        "{CONE_HEIGHT_MAX:?}"
+    );
+    let draws = [0.0, 0.25, 0.5, 0.75, 1.0].map(|x| Fraction::new(x).unwrap());
+    for volume in draws {
+        for aspect in draws {
+            let cone = cone_size(volume, aspect);
+            let ratio = cone.height.0 / (2.0 * cone.radius.0);
+            assert!(
+                ratio >= CONE_ASPECT.0 - 1e-12 && ratio <= CONE_ASPECT.1 + 1e-12,
+                "{cone:?}"
+            );
+            assert!(cone.height <= CONE_HEIGHT_MAX, "{cone:?}");
+            let v = std::f64::consts::PI * cone.radius.0.powi(2) * cone.height.0 / 3.0;
+            assert!(v >= CONE_VOLUME.0 * (1.0 - 1e-9), "{cone:?}");
+            assert!(v <= CONE_VOLUME.1 * (1.0 + 1e-9), "{cone:?}");
+        }
+    }
+    // The draw spans the range: the smallest and largest volumes.
+    let low = cone_size(draws[0], draws[2]);
+    let high = cone_size(draws[4], draws[2]);
+    assert!(high.radius > low.radius && high.height > low.height);
 }

@@ -155,7 +155,7 @@ laws, tests and calibrations: [Mini-Neptunes](../../docs/science/planet-interior
 
 `science::relief`: a rocky body's height. `spectrum` (Hurst exponent, Haar
 amplitude per province, gravity's relief scale), `crust` (Airy), `plates`
-(boundary profiles, ridge depth), `highlands`, `volcanoes`. Values: [relief
+(boundary profiles, ridge depth), `highlands`, `volcanoes`; the draws' tuning is in `world::relief`. Values: [relief
 study](../../docs/superpowers/studies/2026-11-22-relief/README.md). Laws:
 [mountains and gravity](../../docs/science/mountains-and-gravity.md),
 [plate tectonics](../../docs/science/plate-tectonics.md), [volcanoes](../../docs/science/volcanoes.md).
