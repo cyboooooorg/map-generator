@@ -2,7 +2,7 @@
 //!
 //! [`draw_with`] draws the star, the family and the planets (in a later
 //! task, their designations and spins). `classify` is a parameter: the
-//! planet model's `class_of` is mapgen1's, and the tests pass a closure.
+//! planet model's `planet::Chain` is mapgen1's, and the tests pass a closure.
 
 use rand_chacha::ChaCha8Rng;
 use rand_core::SeedableRng;

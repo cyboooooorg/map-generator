@@ -1,11 +1,11 @@
-//! The planet chain behind [`super::class_of`] and [`super::model`]: the
+//! The planet chain behind [`super::Chain`] and [`super::model`]: the
 //! composition drawn from the trial seed, the ground, the spin, the
 //! climate and its boil loop, the steam world, life and the class, then,
 //! for `model`, the [`PlanetState`] built from what the chain recorded.
 //!
 //! Every draw derives from the trial seed (`trial.seed`), never from the
 //! trace: the composition ([`draw`]), the snowball and life draws, drawn
-//! once here as values and passed down, and the spin `class_of` draws.
+//! once here as values and passed down, and the spin `Chain` draws.
 //! So the same trial gives the same answer on both paths.
 
 use super::bare::{Formed, Ground, formed};
@@ -688,6 +688,7 @@ fn liquid(
 
 /// The obliquity the climate of `chained` read, `None` without a surface:
 /// the one [`super::ClassRead`] carries (D2).
+#[cfg(test)]
 pub(super) fn obliquity_of(chained: &Chained) -> Option<Degree> {
     chained.rotation.map(|rotation| *rotation.obliquity.value())
 }

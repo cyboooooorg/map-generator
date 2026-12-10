@@ -22,7 +22,7 @@
 //! Beside the placement, [`composition`] gives what an archetype imposes
 //! on its planet's composition ([`ArchetypeComposition`]), read only by
 //! the planet chain (`planet::draws`): each value it sets replaces the
-//! draw as an input leaf, on `class_of`'s path and `model`'s alike, but
+//! draw as an input leaf, on `Chain`'s path and `model`'s alike, but
 //! the snowball state, an outcome it forces, is an imposed leaf.
 //! `earth-like` sets Earth's core, its bulk water and no envelope (#695);
 //! `mars-like` sets Mars's (#985), so that it never draws an icy bulk.
