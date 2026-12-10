@@ -35,7 +35,8 @@ sweep is skipped. A cache hit never fails because `uses.json` could not
 be updated. `WorldCache::put`
 refuses a world that does not match its key (`StoreError::KeyMismatch`).
 A cache file that cannot be read or parsed is a miss, and so is a
-timeline list with a timeline that fails `Timeline::validate` or carries
+timeline list that is empty (a system always has its star) or holds a
+timeline that fails `Timeline::validate` or carries
 another engine version than its file's (#1178). `cache/uses.json`
 holds a logical use counter (no wall clock); `FsStore::evict(current)`
 (a `catalogue::Engines`) deletes the entries of other engine versions

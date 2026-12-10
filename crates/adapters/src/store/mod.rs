@@ -569,11 +569,13 @@ impl TimelineCache for FsStore {
             .flatten()
             .and_then(|bytes| serde_json::from_slice::<Vec<Timeline>>(&bytes).ok())
             // A list that breaks the contract, or holds another engine's
-            // timelines than its name says, is a miss, as for worlds (#1178).
+            // timelines than its name says, is a miss, as for worlds
+            // (#1178); so is an empty one, as a system always has its star.
             .filter(|timelines| {
-                timelines
-                    .iter()
-                    .all(|timeline| timeline.engine == engine && timeline.validate().is_ok())
+                !timelines.is_empty()
+                    && timelines
+                        .iter()
+                        .all(|timeline| timeline.engine == engine && timeline.validate().is_ok())
             });
         if timelines.is_some() {
             // A lost tick only makes the entry look older.
