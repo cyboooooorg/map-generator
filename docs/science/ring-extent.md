@@ -160,6 +160,10 @@ renewed while their moons feed them.
 
 ## In the app
 
+*Legacy only: this part describes the legacy app (`legacy-final`) and
+its viewer (`web/`, paused during the engine phase). The rewrite draws
+no rings yet: rings are track T8 (#609).*
+
 ### What you see
 
 A giant drawn in a planetary system gets bright rings, faint narrow rings,

@@ -224,6 +224,14 @@ class.
 
 ## In the app
 
+*Legacy only: this part describes the legacy app (`legacy-final`) and
+its viewer (`web/`, paused during the engine phase). The rewrite
+generates no giant-atmosphere world yet: that world kind is track T3
+(#605). Two inputs already differ: the internal heat, which the rewrite
+reads from evolution tables (`science::giants`) instead of the power law
+of step 1, and the spin of step 2, which it draws as a fraction of the
+break-up rate (`system::spin`), with no tidal locking.*
+
 ### What you see
 
 A giant world is all clouds. Its globe shows pale zones and dark belts from

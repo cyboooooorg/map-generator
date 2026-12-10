@@ -250,6 +250,10 @@ $2^{2/3} \approx 1.59$ times the last.
 
 ## In the app
 
+*Legacy only: this part describes the legacy app (`legacy-final`) and
+its viewer (`web/`, paused during the engine phase). The rewrite draws
+no moons yet: moons are track T2 (#604).*
+
 ### What you see
 
 - The world card's **Moons** row counts the moons and names them; the body

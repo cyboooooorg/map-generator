@@ -232,6 +232,14 @@ temperatures. A few percent is enough to puff the planet up.
 
 ## In the app
 
+*Legacy only: this part describes the legacy app (`legacy-final`) and
+its viewer (`web/`, paused during the engine phase). The rewrite places
+its giants differently: a system is drawn by family (`system::families`,
+`system::draw::place`), with an ice line at 2.7 AU times the host's mass
+(`science::orbit`), see [What does a random planetary
+system look like?](system-architectures.md);
+and its giants are not inflated (`science::giants`).*
+
 ### What you see
 
 Each rocky world has the giant planets its seed draws, unless it was made

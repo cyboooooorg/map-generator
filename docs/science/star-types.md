@@ -206,6 +206,13 @@ column are counted from their Table 3.
 
 ## In the app
 
+*This part describes the legacy app (`legacy-final`) and its viewer
+(`web/`, paused during the engine phase), except the paragraphs on "the
+rewrite's system engine" and `CLASS_BOUNDS`. Legacy only: the type
+number, the table, the lifetimes, the colour and `CLASS_SHARES` of steps
+1 to 5; the rewrite computes a star from its mass, metallicity and age
+(`science::stellar`).*
+
 ### What you see
 
 The form's star selector offers a class and a subtype, or "Auto", which
@@ -346,7 +353,8 @@ Its glow grows with the log of the luminosity, within bounds
 - **Only dwarfs.** Every star is on the main sequence, at the mean of its
   type. There are no giants, white dwarfs or binaries, and a star does not
   age: it keeps the same luminosity forever, while a real star brightens
-  slowly as it burns its hydrogen.
+  slowly as it burns its hydrogen. (The rewrite's star does age on the
+  main sequence: `science::stellar::main_sequence` takes its age.)
 - **Lifetimes by mass, between a few rows.** The app reads the lifetime
   from the star's mass in Table 22.1 of Fraknoi et al. (2022), whose types
   are heavier than Pecaut & Mamajek's: its A0 weighs 3.3 Sun masses, the

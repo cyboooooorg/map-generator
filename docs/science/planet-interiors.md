@@ -1819,6 +1819,10 @@ $4.03 \times 10^{24}$ kg silicate Earth.
 
 ### Measuring it
 
+*Legacy only: `planet_census` is an example of the legacy crate
+(`legacy-final`); the rewrite measures its archetypes with the tier-3
+censuses instead.*
+
 ```bash
 cargo run --release -p mapgen --example planet_census -- 500
 ```
