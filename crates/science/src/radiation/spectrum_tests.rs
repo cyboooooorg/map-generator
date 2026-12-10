@@ -602,15 +602,7 @@ fn a_level_weighs_its_argon() {
         n2o_bar: 0.0,
         gravity_m_s2: EARTH_GRAVITY,
     };
-    // Source: dry air, NASA Earth fact sheet: 78.08 % N₂, 20.95 % O₂,
-    // 9340 ppm Ar, 420 ppm CO₂, by volume.
-    let air = PartialPressures {
-        n2: 0.7808,
-        o2: 0.2095,
-        ar: 9340e-6,
-        co2: 420e-6,
-        ..PartialPressures::default()
-    };
+    let air = crate::radiation::test_points::EARTH_DRY_AIR_BY_VOLUME;
     let mass = level(air).molar_mass_kg();
     assert!((mass / DRY_AIR_MOLAR_MASS - 1.0).abs() < 1e-3, "{mass}");
     let without = level(PartialPressures { ar: 0.0, ..air }).molar_mass_kg();

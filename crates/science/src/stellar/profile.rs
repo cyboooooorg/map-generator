@@ -20,8 +20,9 @@
 use super::polytrope::{INDEX, burning_exponent, polytrope};
 use super::tables::{ProfileLayer, ProfileSample, ProfileTrack, Snapshot, profiles};
 use super::values::{TrackClock, low_mass_central_temperature, track_xc_frac};
-use super::{StellarError, bracket, bracket_clamped, bracket_log, lerp, main_sequence};
+use super::{StellarError, main_sequence};
 use crate::constants::{GRAVITATIONAL_CONSTANT, SOLAR_MASS, SOLAR_RADIUS};
+use crate::numeric::{bracket, bracket_clamped, bracket_log, lerp};
 use crate::units::{Dex, Fraction, Gyr, Kelvin, KilogramPerCubicMetre, Metre, Pascal, SolarMass};
 use std::f64::consts::PI;
 

@@ -15,6 +15,7 @@
 //! chronology and Pike's fits are published in.
 
 use crate::constants::{MOON_SURFACE_GRAVITY, STANDARD_GRAVITY};
+use crate::numeric::smoothstep;
 use crate::units::{Bar, Gyr, MetrePerSecondSquared};
 
 /// Source: Neukum, Ivanov & Hartmann 2001, "Cratering records in the
@@ -269,7 +270,24 @@ pub fn depth_km(d: f64, transition: f64, complex_share: f64) -> f64 {
     let per_transition = k * MOON_TRANSITION_KM.powf(e) / MOON_TRANSITION_KM;
     let simple = SIMPLE_DEPTH * d;
     let complex = complex_share * per_transition * transition * (d / transition).powf(e);
-    simple + smoothstep(1.0, 1.5, d / transition) * (complex - simple)
+    simple + complexity(d, transition) * (complex - simple)
+}
+
+/// Calibration: the span, in transition diameters, over which a fresh
+/// crater passes from Pike's simple bowl to his complex law: Pike's two
+/// depth fits do not meet at the transition (3.0 and 2.4 km at 15 km on
+/// the Moon), and no source gives the width of the passage (Pike 1980
+/// spreads the Moon's changes of shape over 10 to 20 km, 0.67 to 1.33
+/// transitions, a spread of shapes, not of depths): legacy's half a
+/// transition past it is kept (`docs/science/impact-craters.md`,
+/// "Calibrations with no source").
+pub const COMPLEX_RAMP: (f64, f64) = (1.0, 1.5);
+
+/// How far a crater `d` km wide, over a transition of `transition` km, has
+/// turned complex: 0 up to the transition, 1 from the end of
+/// [`COMPLEX_RAMP`], a smooth step between.
+pub fn complexity(d: f64, transition: f64) -> f64 {
+    smoothstep(COMPLEX_RAMP.0, COMPLEX_RAMP.1, d / transition)
 }
 
 /// Where Pike's two rim fits meet, in lunar transitions: `(0.236 /
@@ -388,12 +406,6 @@ pub fn air_survival(d: f64, screen: f64) -> f64 {
         return 1.0;
     }
     smoothstep(screen, AIR_FADE * screen, d)
-}
-
-/// `3t² − 2t³` of `x` between `lo` and `hi`, clamped to `[0, 1]`.
-pub fn smoothstep(lo: f64, hi: f64, x: f64) -> f64 {
-    let t = ((x - lo) / (hi - lo)).clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
 }
 
 #[cfg(test)]

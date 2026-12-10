@@ -144,11 +144,26 @@ pub(crate) const EARTH_INCOMING_W_M2: f64 = crate::constants::SOLAR_IRRADIANCE.0
 /// `system`'s settled tests take it).
 pub(crate) const EARTH_PRESSURE_BAR: f64 = 1.014;
 
-/// Source: the shares of N₂ and O₂ in Earth's dry air by volume, 78.08 %
-/// and 20.95 % (NASA Earth fact sheet, the page [`EARTH_PRESSURE_BAR`]
-/// cites: "Major: 78.08% Nitrogen (N2), 20.95% Oxygen (O2)", with "Argon
-/// (Ar) - 9340" ppm among the minor gases).
-pub(crate) const EARTH_N2_O2_SHARES: (f64, f64) = (0.7808, 0.2095);
+/// Source: Earth's dry air by volume, 78.08 % N₂, 20.95 % O₂, 9340 ppm
+/// of argon and 420 ppm of CO₂ (NASA Earth fact sheet, the page
+/// [`EARTH_PRESSURE_BAR`] cites: "Major: 78.08% Nitrogen (N2), 20.95%
+/// Oxygen (O2)", with "Argon (Ar) - 9340" ppm among the minor gases; the
+/// CO₂ as `docs/science/radiative-transfer.md` reads it). The tests' one
+/// measured air (#1186); the engines keep legacy's [`EARTH_AIR`].
+pub(crate) const EARTH_DRY_AIR_BY_VOLUME: PartialPressures = PartialPressures {
+    n2: 0.7808,
+    co2: 420e-6,
+    h2o: 0.0,
+    ch4: 0.0,
+    nh3: 0.0,
+    so2: 0.0,
+    o2: 0.2095,
+    ar: 9340e-6,
+};
+
+/// Definition: the shares of N₂ and O₂ in [`EARTH_DRY_AIR_BY_VOLUME`].
+pub(crate) const EARTH_N2_O2_SHARES: (f64, f64) =
+    (EARTH_DRY_AIR_BY_VOLUME.n2, EARTH_DRY_AIR_BY_VOLUME.o2);
 
 /// Definition: Earth's measured air as a test input, without its CO₂ and
 /// water (the tests set them) and, as study 32 measured it, without its

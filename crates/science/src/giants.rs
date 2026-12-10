@@ -20,6 +20,7 @@
 //! 73).
 
 use crate::constants::{EARTH_EQUATORIAL_RADIUS, EARTH_MASSES_PER_JUPITER_MASS};
+use crate::numeric::{bracket, clamp_to};
 use crate::units::{EarthFlux, EarthMass, EarthRadius, Gyr, Metre, Watt};
 use std::sync::LazyLock;
 
@@ -175,9 +176,9 @@ pub fn giant(
 fn fortney(mass: EarthMass, core: EarthMass, age: Gyr, flux: EarthFlux) -> Option<Giant> {
     let grid = &*GRID;
     let cores = bracket(&grid.cores, core.0)?;
-    let age = clamp(age.0, &grid.ages);
+    let age = clamp_to(&grid.ages, age.0);
     let ages = bracket(&grid.log_ages, age.log10())?;
-    let d_eq = clamp(1.0 / flux.0.sqrt(), &grid.distances);
+    let d_eq = clamp_to(&grid.distances, 1.0 / flux.0.sqrt());
     let distances = bracket(&grid.log_distances, d_eq.log10())?;
     let mass_used = mass_read(mass, grid);
     let log_mass = mass_used.0.log10();
@@ -186,9 +187,9 @@ fn fortney(mass: EarthMass, core: EarthMass, age: Gyr, flux: EarthFlux) -> Optio
     let mut fell_back = false;
     // The one age every corner read at, if they all read at the same one.
     let mut one_age: Option<Option<usize>> = None;
-    for &(c, wc) in &cores {
-        for &(d, wd) in &distances {
-            for &(a, wa) in &ages {
+    for (c, wc) in cores.terms() {
+        for (d, wd) in distances.terms() {
+            for (a, wa) in ages.terms() {
                 let weight = wc * wd * wa;
                 let (read_at, row) = (a..grid.ages.len())
                     .find_map(|older| grid.block(c, d, older).at(log_mass).map(|r| (older, r)))?;
@@ -370,25 +371,6 @@ impl Grid {
 /// The parsed table, built on first use.
 static GRID: LazyLock<Grid> = LazyLock::new(|| parse(TABLE));
 
-/// `x` clamped to the first and last values of the increasing `grid`.
-pub(crate) fn clamp(x: f64, grid: &[f64]) -> f64 {
-    x.max(grid[0]).min(grid[grid.len() - 1])
-}
-
-/// The one or two indices of the increasing `grid` around `x`, with their
-/// linear weights, a zero weight left out; `None` outside the grid.
-pub(crate) fn bracket(grid: &[f64], x: f64) -> Option<Vec<(usize, f64)>> {
-    if !(x >= grid[0] && x <= grid[grid.len() - 1]) {
-        return None;
-    }
-    let i = grid.partition_point(|&g| g <= x);
-    if i == grid.len() || grid[i - 1] == x {
-        return Some(vec![(i - 1, 1.0)]);
-    }
-    let t = (x - grid[i - 1]) / (grid[i] - grid[i - 1]);
-    Some(vec![(i - 1, 1.0 - t), (i, t)])
-}
-
 /// Parses the table; a malformed line panics with its line number.
 fn parse(text: &str) -> Grid {
     const FILE: &str = "giants-fortney2007.tsv";
@@ -473,8 +455,8 @@ impl Track {
     /// Radius (R_J) at `log_age`, linear in it, the age clamped to the
     /// track.
     fn radius_rj(&self, log_age: f64) -> f64 {
-        let ages = bracket(&self.log_ages, clamp(log_age, &self.log_ages)).expect("age clamped");
-        ages.iter().map(|&(i, w)| w * self.radius_rj[i]).sum()
+        let ages = bracket(&self.log_ages, clamp_to(&self.log_ages, log_age)).expect("age clamped");
+        ages.terms().map(|(i, w)| w * self.radius_rj[i]).sum()
     }
 }
 
@@ -500,9 +482,9 @@ impl Tracks {
     fn radius_rj(&self, mass: EarthMass, z: f64, age: Gyr) -> Option<f64> {
         let (log_mass, log_age) = (mass.0.log10(), age.0.log10());
         let mut radius = 0.0;
-        for (zi, wz) in bracket(&self.zs, z)? {
+        for (zi, wz) in bracket(&self.zs, z)?.terms() {
             let enrichment = &self.enrichments[zi];
-            for (mi, wm) in bracket(&enrichment.log_masses, log_mass)? {
+            for (mi, wm) in bracket(&enrichment.log_masses, log_mass)?.terms() {
                 radius += wz * wm * enrichment.tracks[mi].radius_rj(log_age);
             }
         }

@@ -21,7 +21,7 @@
 //!   linear in mass from 0 to 1.
 
 use super::tables::{LowMassTrack, Track, tables};
-use super::{Bracket, bracket, bracket_clamped, bracket_log, lerp};
+use crate::numeric::{Bracket, bracket, bracket_clamped, bracket_log, lerp};
 use crate::units::{Dex, Gyr, Kelvin, SolarLuminosity, SolarMass, SolarRadius};
 use std::fmt;
 

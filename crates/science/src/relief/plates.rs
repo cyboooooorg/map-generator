@@ -9,6 +9,7 @@
 //! bump is `2 √ln 2 ≈ 1.665` sigma wide at half its height.
 
 use crate::constants::{CENTIMETRE_PER_YEAR, DEGREES_PER_HALF_TURN};
+use crate::numeric::smoothstep;
 use crate::units::{Fraction, Gyr, Metre, MetrePerSecond, Radian, Second, Year};
 
 /// What a boundary is, from how its plates move (closing or parting) and
@@ -266,7 +267,7 @@ pub fn boundary_height(kind: Boundary, distance: Metre, convergence: MetrePerSec
         Boundary::Rift => {
             let shoulder = bump(d.abs(), RIFT_SHOULDER_DISTANCE.0, RIFT_SHOULDER_SIGMA.0);
             let axis = bump(d, 0.0, sigma(RIFT_WIDTH));
-            let parting = smooth(RELIEF_SPEED.0.0, RELIEF_SPEED.1.0, -convergence.0);
+            let parting = smoothstep(RELIEF_SPEED.0.0, RELIEF_SPEED.1.0, -convergence.0);
             (RIFT_SHOULDER_HEIGHT * shoulder - RIFT_AXIS_DEPTH * axis) * parting
         }
         Boundary::Ridge => ridge_height(d.abs(), -convergence.0),
@@ -297,7 +298,7 @@ pub fn orogen_elevation(kind: Boundary) -> Metre {
 pub fn arc_weight(kind: Boundary, distance: Metre, convergence: MetrePerSecond) -> Fraction {
     let weight = match kind {
         Boundary::Andean | Boundary::IslandArc => {
-            smooth(RELIEF_SPEED.0.0, ARC_SPEED.0, convergence.0)
+            smoothstep(RELIEF_SPEED.0.0, ARC_SPEED.0, convergence.0)
                 * bump(distance.0, arc_distance().0, ISLAND_ARC_SIGMA.0)
         }
         _ => 0.0,
@@ -390,7 +391,7 @@ pub fn relief_reach(kind: Boundary, convergence: MetrePerSecond) -> Metre {
 /// How far closing at `convergence` m/s has built its relief, over
 /// [`RELIEF_SPEED`].
 fn closing(convergence: f64) -> f64 {
-    smooth(RELIEF_SPEED.0.0, RELIEF_SPEED.1.0, convergence)
+    smoothstep(RELIEF_SPEED.0.0, RELIEF_SPEED.1.0, convergence)
 }
 
 /// Height of the floor `d` metres from a ridge spreading at `spreading`
@@ -404,7 +405,7 @@ fn ridge_height(d: f64, spreading: f64) -> Metre {
     if age > RIDGE_FLOOR_AGE {
         return Metre(0.0);
     }
-    let fade = smooth(0.0, RELIEF_SPEED.0.0, spreading);
+    let fade = smoothstep(0.0, RELIEF_SPEED.0.0, spreading);
     (ridge_depth(RIDGE_FLOOR_AGE) - ridge_depth(age)) * fade
 }
 
@@ -417,12 +418,6 @@ fn bump(d: f64, mu: f64, sigma: f64) -> f64 {
 /// Sigma of a bump `width` wide at half its height: `width / (2 √ln 2)`.
 fn sigma(width: Metre) -> f64 {
     width.0 / (2.0 * std::f64::consts::LN_2.sqrt())
-}
-
-/// Smooth step from 0 at `edge0` to 1 at `edge1` (Hermite cubic).
-fn smooth(edge0: f64, edge1: f64, x: f64) -> f64 {
-    let t = ((x - edge0) / (edge1 - edge0)).clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
 }
 
 #[cfg(test)]

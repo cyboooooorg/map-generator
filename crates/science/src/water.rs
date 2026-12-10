@@ -832,7 +832,10 @@ const SUBLIMATION_B: [f64; 3] = [0.333_333_333e-2, 0.120_666_667e1, 0.170_333_33
 
 /// The sum `f = sum a_i tau^n_i` of the vapour pressure over liquid,
 /// `ln(p / pc) = (Tc / T) f` with `tau = 1 - T / Tc` (IAPWS SR1-86(1992),
-/// eq. 1), and its derivative `df / dtau`.
+/// eq. 1), and its derivative `df / dtau`. The same sum as
+/// `volatiles`' `vapour_sum`, kept apart: the latent heat reads `df / dtau`
+/// where `vapour_sum` gives `df / dT`, and converting it would change its
+/// bits (#1186).
 fn saturation_sum(t_k: f64) -> (f64, f64) {
     let tau = 1.0 - t_k / CRITICAL_TEMPERATURE;
     let mut f = 0.0;
