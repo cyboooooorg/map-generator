@@ -146,9 +146,9 @@ pub fn field_labels(field: &FieldId) -> Vec<(f32, &'static str)> {
                     .map(|&k| (f32::from(surface::liquid_code(k)), k.code())),
             )
             .collect(),
-        surface::BIOME => Biome::ALL
+        surface::BIOME => surface::BIOMES
             .iter()
-            .map(|&b| (f32::from(b.code()), biome(b)))
+            .map(|&b| (f32::from(surface::biome_code(b)), biome(b)))
             .collect(),
         _ => Vec::new(),
     }

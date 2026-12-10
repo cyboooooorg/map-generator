@@ -350,7 +350,7 @@ fn every_cell_has_the_biome_of_its_layers() {
             _ => Biome::None,
         };
         for k in 0..sea.len() {
-            let b = Biome::from_code(biome[k]).unwrap();
+            let b = surface::biome_from_code(biome[k]).unwrap();
             if sea[k] == 1 {
                 assert_eq!(b, sea_biome, "{name}: sea cell {k}");
                 continue;

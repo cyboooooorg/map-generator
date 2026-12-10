@@ -962,7 +962,6 @@ fn the_ice_reach_census() {
 #[test]
 #[ignore = "heavy: builds the 15 km worlds of every reference planet twice"]
 fn the_biome_census() {
-    use science::biome::Biome;
     use std::collections::BTreeMap;
     use timeline::fixtures::leaf;
     use timeline::{Biosphere, Trace};
@@ -1008,7 +1007,7 @@ fn the_biome_census() {
                 };
                 let row = census[pass].entry(archetype.clone()).or_insert([0.0; 21]);
                 for (k, &b) in biome.iter().enumerate() {
-                    assert!(Biome::from_code(b).is_some(), "code {b}");
+                    assert!(surface::biome_from_code(b).is_some(), "code {b}");
                     row[usize::from(b)] += grid.area(k);
                 }
             }
@@ -1018,14 +1017,14 @@ fn the_biome_census() {
         println!("biome census, {label} (percent of the surface):");
         for (archetype, row) in &census[pass] {
             let total: f64 = row.iter().sum();
-            let shares: Vec<String> = Biome::ALL
+            let shares: Vec<String> = surface::BIOMES
                 .iter()
-                .filter(|b| row[usize::from(b.code())] > 0.0)
+                .filter(|b| row[usize::from(surface::biome_code(**b))] > 0.0)
                 .map(|b| {
                     format!(
                         "{} {:.1}",
                         b.name(),
-                        row[usize::from(b.code())] / total * 100.0
+                        row[usize::from(surface::biome_code(*b))] / total * 100.0
                     )
                 })
                 .collect();

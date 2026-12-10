@@ -24,6 +24,10 @@ pub const MATERIAL: &str = "surface.material";
 /// The vegetation of the land.
 pub const VEGETATION: &str = "surface.vegetation";
 
+/// Definition: the code of the sea in a material layer, 0; the materials
+/// (`science::surface::Material::code`) start at 1.
+pub const SEA_CODE: u8 = 0;
+
 /// Definition: the liquids in the order of their codes (water,
 /// hydrocarbons, nitrogen, lava).
 pub const LIQUIDS: [LiquidKind; 4] = [
@@ -281,7 +285,7 @@ pub fn layers(
     };
     let material: Vec<u8> = (0..n)
         .map(|k| match () {
-            () if sea[k] != 0 => science::surface::SEA_CODE,
+            () if sea[k] != 0 => SEA_CODE,
             () if ice[k] => Material::Ice.code(),
             () if salty[k] => Material::Salt.code(),
             () if bare[k] => Material::Rock.code(),

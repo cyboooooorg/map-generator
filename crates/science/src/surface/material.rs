@@ -1,13 +1,10 @@
-//! The materials a surface layer is made of, and their codes.
+//! The materials a surface layer is made of, and their codes (from 1; the
+//! sea's code, 0, is `world::surface::SEA_CODE`).
 //!
 //! Reference: `docs/science/surface-layers.md`, "Regolith and rock"
 //! (study [50](https://github.com/cyboooooorg/map-generator/wiki/50-surface-layers)).
 
 use crate::units::Gyr;
-
-/// Definition: the code of the sea in a material layer, 0; the materials
-/// start at 1.
-pub const SEA_CODE: u8 = 0;
 
 /// Calibration: the age under which a surface is young lava, 0.75 Gyr,
 /// Venus's mean surface age (~750 Ma; Schaber et al. 1992, McKinnon et al.
@@ -42,7 +39,8 @@ impl Material {
         Material::Sand,
     ];
 
-    /// The material's code in a layer, never [`SEA_CODE`].
+    /// The material's code in a layer, from 1: 0 is the sea's
+    /// (`world::surface::SEA_CODE`).
     #[must_use]
     pub fn code(self) -> u8 {
         self as u8

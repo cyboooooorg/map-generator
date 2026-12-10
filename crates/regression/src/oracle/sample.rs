@@ -2,7 +2,6 @@
 
 use std::collections::BTreeMap;
 
-use science::biome::Biome;
 use science::constants::ZERO_CELSIUS;
 use timeline::Code;
 use world::Grid;
@@ -138,7 +137,7 @@ pub fn new_sample(grid: &Grid, world: &World) -> Option<Sample> {
         Some(Values::U8(codes)) => Some(
             codes
                 .iter()
-                .map(|&c| Biome::from_code(c).map_or("unmapped", named_group))
+                .map(|&c| world::surface::biome_from_code(c).map_or("unmapped", named_group))
                 .collect(),
         ),
         _ => None,
