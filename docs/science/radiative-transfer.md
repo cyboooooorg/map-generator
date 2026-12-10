@@ -2995,7 +2995,8 @@ publisher's page (Tables 1 to 5).
 Wiki study 77: 289.7107029271402 on legacy's 0.78/0.21 bar without
 argon, itself re-measured on #955's shortwave table, 0.6 µm and 9
 g-points, 3.1e-12 above the 289.7107029262431 before), is the column's
-own moist plateau on Earth's dry air, without ozone, solved by `balance::moist_plateau` from the
+own moist plateau on Earth's dry air, without ozone, solved by
+`balance::moist_plateau` from the
 Simpson–Nakajima limit and written down to the last bit, so that no
 process pays the 0.2 s of its solve (10 of the draws of seeds 1 to 40
 each gained 0.22 s). Searched and not found: a published plateau for

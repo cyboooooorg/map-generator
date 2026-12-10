@@ -193,7 +193,8 @@ band-steps and lowers $L\langle E\rangle$ from 80.009 to 74.40 W m⁻² at
 band-steps and lowers 79.999 to 73.19 W m⁻² at 0.5015; the share refit
 to 0.579 gives back 80.024 W m⁻², with the limit binding in 204
 band-steps, and on the CIPM air of #1229 the refit to 0.578 gives
-79.983 W m⁻², binding in 204 ([Calibrations](#calibrations)). The gap is not a missing term: the
+79.983 W m⁻², binding in 204 ([Calibrations](#calibrations)). The gap
+is not a missing term: the
 engine's mean deficit at sea is 3.48 g/kg with $\Delta T$ (2.94
 without), against ICOADS's 3.86. A band and season step averages the
 temperature over longitude and over the month, and $q^*$ is convex, so
@@ -1286,7 +1287,8 @@ the crest up the column's moist adiabat
 (`radiation::column::moist_ascent`, Earth's CIPM-2007 air at 1 atm), and
 $H_m(T_c)$ the engine's scale height there, at the crest's pressure
 (0.751 bar over the Olympics). On legacy's air, before #1229, they were
-269.3, 268.9 and 268.3 K and 2.11, 2.09 and 2.00 km. The study's table had 269.2, 268.7 and
+269.3, 268.9 and 268.3 K and 2.11, 2.09 and 2.00 km. The study's table
+had 269.2, 268.7 and
 268.2 K and 2.09, 2.06 and 1.98 km, with its own $\Gamma_m$.
 
 The Olympics give $\exp(-2.43 / (k \cdot 2.097)) = 0.133$, so
