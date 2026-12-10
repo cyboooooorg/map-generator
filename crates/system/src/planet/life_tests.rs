@@ -13,7 +13,7 @@ use super::climate::Rotation;
 use super::climate::fixture::rotation;
 use super::codes;
 use super::draws::{LABELS, uniform_draw};
-use super::life::{Living, living, oxygenated};
+use super::life::{LIFE_CHANCE, Living, arises, living, oxygenated};
 use super::settled::{Settled, settled_with};
 use super::settled_tests::{SMALL_MASS, nodes_of};
 use super::tests::{
@@ -116,6 +116,14 @@ fn causes(trace: &Trace, node: timeline::NodeId) -> BTreeSet<String> {
         .into_iter()
         .map(|id| trace.node(id).unwrap().code.as_str().to_owned())
         .collect()
+}
+
+#[test]
+fn life_arises_only_under_its_chance() {
+    assert!(arises(0.0));
+    assert!(arises(LIFE_CHANCE - 1e-12));
+    assert!(!arises(LIFE_CHANCE));
+    assert!(!arises(0.99));
 }
 
 #[test]

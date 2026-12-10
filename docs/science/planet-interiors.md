@@ -1623,8 +1623,9 @@ checked them and the user decided on 2026-11-24, with the giant and
 small-planet rules only; the surface classes are in
 [the atmospheres page](planet-atmospheres.md#the-chain-and-the-surface-classes).
 The thresholds are in `science::classes` (`HOT_GIANT_MAX_PERIOD`,
-`SUPER_EARTH_MIN_RADIUS`, the ice crust's `ICY_MIN_WATER` and
-`ICE_CRUST_MIN_LAYER`; the tides read `ICY_MIN_WATER` too); the families
+`SUPER_EARTH_MIN_RADIUS`) and `system::planet::classify` (the ice
+crust's `ICY_MIN_WATER` and `ICE_CRUST_MIN_LAYER`, `DENSE_AIR_BAR`; the
+tides read `ICY_MIN_WATER` too); the families
 draw their hot Jupiters within the same `HOT_GIANT_MAX_PERIOD`.
 
 | Class | Rule | Source of the threshold |

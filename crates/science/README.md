@@ -119,19 +119,18 @@ M☉ and [Fe/H] −1 to +0.5, from the tables of `data/`, and `CLASS_BOUNDS`
 `science::orbit`: Kepler, flux, ice line, Roche period, Hill spacing floors.
 `science::outgassing` also makes the air's argon (`radiogenic_argon`,
 `argon_degassed_share`). `science::{escape, dynamo, outgassing, volatiles,
-habitable, tectonics, photochemistry, snowball}`: [planet
+habitable, tectonics, photochemistry}`: [planet
 atmospheres](../../docs/science/planet-atmospheres.md). `science::life_gases`:
 `modern_methane` (the methane a `Modern` biosphere keeps, from Earth's flux, the
 lifetime under the stars and the gravity), `methane_lifetime`,
 `methane_host_factor`; see [life gases](../../docs/science/life-gases.md).
-`science::life`: `stage` (life from `LIFE_MIN_GYR`, by `LIFE_CHANCE`, then
+`science::life`: `stage` (life from `LIFE_MIN_GYR` where it arose, then
 `Anoxic`, `Oxidising`, `Modern`) and `oxygenate` (no methane, then O₂ at
 `O2_PER_N2` of the N₂ by weight and `modern_methane` under the stars on the
 gravity); see [Life](../../docs/science/planet-atmospheres.md#life).
 `science::classes`: the class thresholds (`HOT_GIANT_MAX_PERIOD`,
-`SUPER_EARTH_MIN_RADIUS`, `DENSE_AIR_BAR`, `ICY_MIN_WATER`, `ICE_CRUST_MIN_LAYER`),
-`basin_capacity_oceans`, `habitable::global_equivalent_layer`; see
-[Classes](../../docs/science/planet-interiors.md#classes).
+`SUPER_EARTH_MIN_RADIUS`), `basin_capacity_oceans`,
+`habitable::global_equivalent_layer`; see [Classes](../../docs/science/planet-interiors.md#classes).
 
 ## Giants and envelopes
 
@@ -155,9 +154,9 @@ laws, tests and calibrations: [Mini-Neptunes](../../docs/science/planet-interior
 
 `science::relief`: a rocky body's height. `spectrum` (Hurst exponent, Haar
 amplitude per province, gravity's relief scale), `crust` (Airy), `plates`
-(boundary profiles, ridge depth), `highlands`, `volcanoes`. Values: [relief
-study](../../docs/superpowers/studies/2026-11-22-relief/README.md). Laws:
-[mountains and gravity](../../docs/science/mountains-and-gravity.md),
+(boundary profiles, ridge depth), `highlands`, `volcanoes`; the draws'
+tuning is in `world::relief`. Values: [relief study](../../docs/superpowers/studies/2026-11-22-relief/README.md).
+Laws: [mountains and gravity](../../docs/science/mountains-and-gravity.md),
 [plate tectonics](../../docs/science/plate-tectonics.md), [volcanoes](../../docs/science/volcanoes.md).
 
 ## Surface
@@ -180,8 +179,8 @@ Map layers: `snowpack`, `sublimation` (on `science::transport`), `evaporation`
 `science::balance`: the radiative balance of one column (`surface_temperature`
 and its root finders, up to the ceiling of `second_law_ceiling`, the hottest
 lighting star's effective temperature), the moist plateau of Earth's air and the
-runaway albedo. `science::snowball`: `SNOWBALL_WARM_BAR` and the snowball
-chance. The solver that uses them is `system::planet::climate`.
+runaway albedo. The solver that uses them, with the snowball chance, is
+`system::planet::climate`.
 
 ## Radiation
 

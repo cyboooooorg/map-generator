@@ -1,5 +1,6 @@
 //! Volcanism and the shape of volcanoes: how much of a surface the
-//! planet's heat makes volcanic, and the size of its cones.
+//! planet's heat makes volcanic, and the shapes real cones span (the
+//! draw of a cone's size is `world::relief::passes::cone_size`).
 //!
 //! Values and their citations: the relief study,
 //! `docs/superpowers/studies/2026-11-22-relief/volcanoes.md`, and its
@@ -65,54 +66,6 @@ pub const CONE_VOLUME: (f64, f64) = (0.1e9, 1000e9);
 /// ([`MARS_SURFACE_GRAVITY`], NASA Mars fact sheet) over standard gravity, relief standing as one over gravity
 /// (Weisskopf 1975). Mauna Loa's 9 km from the sea floor agrees.
 pub const CONE_HEIGHT_MAX: Metre = Metre(22e3 * MARS_SURFACE_GRAVITY.0 / STANDARD_GRAVITY.0);
-
-/// Calibration: spacing of isolated volcanoes, one at most per cell of
-/// 900 km, the legacy's lattice. Searched and not found: a global law of
-/// the spacing of isolated volcanoes (ten Brink 1991 and Hahn & Byrne 2023
-/// give local densities; relief study, calibration 5,
-/// `docs/superpowers/studies/2026-11-22-relief/volcanoes.md#cones`).
-pub const CONE_SPACING: Metre = Metre(900e3);
-
-/// Calibration: share of the [`CONE_SPACING`] cells that hold a volcano at
-/// Earth's intensity, 0.5, the legacy's (relief study, calibration 5, as
-/// [`CONE_SPACING`]).
-pub const CONE_PRESENCE: f64 = 0.5;
-
-/// Calibration: volcanoes per metre of arc, one per 250 km, the legacy's
-/// (one per 200 km cell in 80 % of the cells); the cones stand at random
-/// points of the arc band, as de Bremond d'Ars, Jaupart & Sparks (1995,
-/// doi:10.1029/95JB02153) find them. Searched and not found: their Gamma
-/// law's mean (full text refused); the arcs of Alaska carry one every
-/// 50-70 km, a regional figure (relief study, calibration 6,
-/// `docs/superpowers/studies/2026-11-22-relief/volcanoes.md#arc-volcanoes`).
-pub const ARC_CONE_DENSITY: f64 = 1.0 / 250e3;
-
-/// A volcano's cone: its height and the radius of its base.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Cone {
-    /// Height above the ground around it.
-    pub height: Metre,
-    /// Radius of its base.
-    pub radius: Metre,
-}
-
-/// The cone of draws `volume` and `aspect` (uniform in `[0, 1]`), at
-/// standard gravity. Calibration (relief study, calibration 4): the volume
-/// log-uniform within [`CONE_VOLUME`] and the aspect uniform within
-/// [`CONE_ASPECT`], as no global distribution of volcano sizes was found;
-/// a cone `V = π r² h / 3` with `h = 2 a r`, capped at
-/// [`CONE_HEIGHT_MAX`] at the same aspect.
-pub fn cone_size(volume: Fraction, aspect: Fraction) -> Cone {
-    let (low, high) = CONE_VOLUME;
-    let v = low * (high / low).powf(volume.get());
-    let a = CONE_ASPECT.0 + (CONE_ASPECT.1 - CONE_ASPECT.0) * aspect.get();
-    let radius = (3.0 * v / (2.0 * PI * a)).cbrt();
-    let height = (2.0 * a * radius).min(CONE_HEIGHT_MAX.0);
-    Cone {
-        height: Metre(height),
-        radius: Metre(height / (2.0 * a)),
-    }
-}
 
 #[cfg(test)]
 #[path = "volcanoes_tests.rs"]

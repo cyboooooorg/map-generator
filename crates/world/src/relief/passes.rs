@@ -5,6 +5,10 @@
 //! its own label from it (`relief.continents`, `relief.mountains`,
 //! `relief.volcanoes`), so no pass shares a stream with another.
 //!
+//! The highland and dry-plain tuning (`HIGHLANDS`, `DRY_PLAINS`) is ported
+//! from `legacy-final:crates/mapgen/src/generation.rs` (its `HIGHLANDS`
+//! and `DRY_PLAINS_KM`), numbers 13 and 14 of the relief study's list.
+//!
 //! Nothing here reads the kind of the central object: the passes take the
 //! radius, the gravity, the analogue body, the regime (plates or not), the
 //! heat flux and the ocean share of a [`Forcing`].
@@ -15,20 +19,118 @@ use super::{ReliefError, sea_level};
 use crate::grid::Grid;
 use crate::stats::{area_quantile, distance_to};
 use science::relief::crust::{CONTINENTAL_SLOPE, continental_share, crust, floating_height};
-use science::relief::highlands::{DRY_PLAINS, HIGHLANDS, MOUNTAIN_RELIEF, highland_weight};
+use science::relief::highlands::MOUNTAIN_RELIEF;
 use science::relief::plates::arc_band_width;
 use science::relief::spectrum::{
     Analogue, Province, REFERENCE_WAVELENGTH, amplitude, analogue_relief_scale, hurst, octaves,
     persistence, relief_scale,
 };
 use science::relief::volcanoes::{
-    ARC_CONE_DENSITY, CONE_PRESENCE, CONE_SPACING, Cone, EARTH_VOLCANIC_INTENSITY, cone_size,
-    heat_flux, volcanic_intensity,
+    CONE_ASPECT, CONE_HEIGHT_MAX, CONE_VOLUME, EARTH_VOLCANIC_INTENSITY, heat_flux,
+    volcanic_intensity,
 };
 use science::units::{Fraction, Metre, MetrePerSecondSquared, WattPerSquareMetre};
 use std::collections::BTreeSet;
 use std::f64::consts::{FRAC_PI_2, PI};
 use timeline::{PlanetState, Seed, TectonicRegime};
+
+/// The noise that places the highland provinces of a world without plates.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Highlands {
+    /// Frequency of the first octave on the unit sphere.
+    pub frequency: f64,
+    /// Number of octaves.
+    pub octaves: u32,
+    /// Values of the noise between which the mountains ramp from none to
+    /// all their weight.
+    pub edge: (f64, f64),
+}
+
+/// Calibration: the highland provinces of a world without plates (stagnant,
+/// episodic or heat-pipe lids), the only places its noise mountains rise:
+/// a three-octave noise at frequency 1.6 on the unit sphere, a few provinces
+/// whatever the world's size, ramping the mountains in between 0.23 and
+/// 0.33. Fitted, in the legacy, over 40 seeds: the noise passes the middle
+/// of the ramp (0.28) on about 9 % of the sphere, Venus's highland share
+/// (tesserae about 7-8 % and the highlands with them about a tenth, Ivanov
+/// & Head 2011, doi:10.1016/j.pss.2011.07.008). Searched and not found: a
+/// law of the provinces of a world without plates (relief study, calibration
+/// 13, `docs/superpowers/studies/2026-11-22-relief/README.md`).
+pub(crate) const HIGHLANDS: Highlands = Highlands {
+    frequency: 1.6,
+    octaves: 3,
+    edge: (0.23, 0.33),
+};
+
+/// Share of the mountains' weight at a value `noise` of the highlands'
+/// noise: a smooth step from 0 at `edge.0` to 1 at `edge.1`
+/// (see [`HIGHLANDS`]).
+pub(crate) fn highland_weight(noise: f64) -> f64 {
+    let (low, high) = HIGHLANDS.edge;
+    let t = ((noise - low) / (high - low)).clamp(0.0, 1.0);
+    t * t * (3.0 - 2.0 * t)
+}
+
+/// Calibration: relief of a dry world's plains, 3 km per unit of the
+/// legacy's continents noise (five Perlin octaves of gain one half divided
+/// by their total amplitude, 1.9375; the world converts it to its own
+/// unit-variance noise) at Earth's gravity, scaled as 1/g
+/// ([`relief_scale`]). With no sea to level them the
+/// plains of a dry world roll: Venus's lowlands and upland plains spread
+/// its unimodal hypsometry over about +-1 km, more than 80 % of the surface
+/// within 1 km of the mean radius (Ford & Pettengill 1992,
+/// doi:10.1029/92JE01085). Fitted in the legacy on its `venus-like`
+/// archetype (seed 12345, 2048 x 1024): 3 km puts 79 % of its area within
+/// 1 km of its median, 2 km 85 % (relief study, calibration 14).
+pub(crate) const DRY_PLAINS: Metre = Metre(3000.0);
+
+/// Calibration: spacing of isolated volcanoes, one at most per cell of
+/// 900 km, the legacy's lattice. Searched and not found: a global law of
+/// the spacing of isolated volcanoes (ten Brink 1991 and Hahn & Byrne 2023
+/// give local densities; relief study, calibration 5,
+/// `docs/superpowers/studies/2026-11-22-relief/volcanoes.md#cones`).
+pub(crate) const CONE_SPACING: Metre = Metre(900e3);
+
+/// Calibration: share of the [`CONE_SPACING`] cells that hold a volcano at
+/// Earth's intensity, 0.5, the legacy's (relief study, calibration 5, as
+/// [`CONE_SPACING`]).
+pub(crate) const CONE_PRESENCE: f64 = 0.5;
+
+/// Calibration: volcanoes per metre of arc, one per 250 km, the legacy's
+/// (one per 200 km cell in 80 % of the cells); the cones stand at random
+/// points of the arc band, as de Bremond d'Ars, Jaupart & Sparks (1995,
+/// doi:10.1029/95JB02153) find them. Searched and not found: their Gamma
+/// law's mean (full text refused); the arcs of Alaska carry one every
+/// 50-70 km, a regional figure (relief study, calibration 6,
+/// `docs/superpowers/studies/2026-11-22-relief/volcanoes.md#arc-volcanoes`).
+pub(crate) const ARC_CONE_DENSITY: f64 = 1.0 / 250e3;
+
+/// A volcano's cone: its height and the radius of its base.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Cone {
+    /// Height above the ground around it.
+    pub height: Metre,
+    /// Radius of its base.
+    pub radius: Metre,
+}
+
+/// The cone of draws `volume` and `aspect` (uniform in `[0, 1]`), at
+/// standard gravity. Calibration (relief study, calibration 4): the volume
+/// log-uniform within [`CONE_VOLUME`] and the aspect uniform within
+/// [`CONE_ASPECT`], as no global distribution of volcano sizes was found;
+/// a cone `V = π r² h / 3` with `h = 2 a r`, capped at
+/// [`CONE_HEIGHT_MAX`] at the same aspect.
+pub(crate) fn cone_size(volume: Fraction, aspect: Fraction) -> Cone {
+    let (low, high) = CONE_VOLUME;
+    let v = low * (high / low).powf(volume.get());
+    let a = CONE_ASPECT.0 + (CONE_ASPECT.1 - CONE_ASPECT.0) * aspect.get();
+    let radius = (3.0 * v / (2.0 * PI * a)).cbrt();
+    let height = (2.0 * a * radius).min(CONE_HEIGHT_MAX.0);
+    Cone {
+        height: Metre(height),
+        radius: Metre(height / (2.0 * a)),
+    }
+}
 
 /// Definition: the frequency of the first octave of the continents' noise
 /// on the unit sphere, a sampling choice: the first octave's wavelength is

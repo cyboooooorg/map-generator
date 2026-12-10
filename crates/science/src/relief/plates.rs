@@ -60,42 +60,6 @@ pub const PLATE_RMS_SPEED: (MetrePerSecond, MetrePerSecond) = (
 /// An `f64`, not a `Fraction`, to stay a plain constant.
 pub const SLAB_FULL_SHARE: f64 = 0.25;
 
-/// Calibration: largest weight of a plate centre, 0.35 rad: a plate of
-/// weight `w` reaches `w` farther than an unweighted one (a power
-/// diagram), so plates come in varied sizes. The legacy's
-/// (`legacy-final:crates/mapgen/src/plates.rs:49`), to fit on Sornette &
-/// Pisarenko's 0.25 exponent ([`PLATE_SIZE_EXPONENT`]) and PB2002's areas,
-/// not yet fitted; searched and not found: a
-/// source for the spread device itself (relief study, calibration 11,
-/// `docs/superpowers/studies/2026-11-22-relief/plates.md#plate-count-and-sizes`).
-pub const PLATE_WEIGHT: Radian = Radian(0.35);
-
-/// Definition: frequency of the subplate lattice on the unit sphere, 5
-/// cells per unit, about 300 subplates whose jagged outlines the plates
-/// follow: a discretisation of the plate outlines, the legacy's
-/// (`legacy-final:crates/mapgen/src/plates.rs:40`; relief study,
-/// plates.md, plate count and sizes).
-pub const SUBPLATE_FREQUENCY: f64 = 5.0;
-
-/// Definition: displacement of the subplate lookup on the unit sphere,
-/// 0.08, so subplate borders wander: part of the discretisation of the
-/// plate outlines, the legacy's (`legacy-final:crates/mapgen/src/plates.rs:44`;
-/// relief study, plates.md).
-pub const SUBPLATE_WARP: f64 = 0.08;
-
-/// Definition: frequency of the first octave of the subplate warp on the
-/// unit sphere, 3; the second is twice as fine and half as strong. Part
-/// of the discretisation of the plate outlines, the legacy's
-/// (`legacy-final:crates/mapgen/src/plates.rs:45`; relief study, plates.md).
-pub const SUBPLATE_WARP_FREQUENCY: f64 = 3.0;
-
-/// Definition: half-width, in grid cells, of the window the direction
-/// across a boundary is taken over: one neighbour gives only one of 8
-/// directions, which jump from cell to cell along a stepped boundary. A
-/// numerical device, the legacy's (`legacy-final:crates/mapgen/src/plates.rs:58`;
-/// relief study, plates.md).
-pub const BOUNDARY_WINDOW: u32 = 3;
-
 /// Source: depth of the top of the slab under the volcanic arc, 105 km,
 /// the global average of 72-173 km over 500 km arc segments (Syracuse &
 /// Abers 2006, doi:10.1029/2005GC001045).

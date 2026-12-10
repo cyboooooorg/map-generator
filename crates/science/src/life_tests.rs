@@ -14,12 +14,6 @@ const SUN: [(Kelvin, EarthFlux); 1] = [(SOLAR_EFFECTIVE_TEMPERATURE, EarthFlux(1
 /// methane is not the Sun's.
 const K2V: [(Kelvin, EarthFlux); 1] = [(Kelvin(5000.0), EarthFlux(1.0))];
 
-/// Definition: a draw under any chance, the lowest a draw can be.
-const LUCKY: f64 = 0.0;
-
-/// Definition: a draw over [`LIFE_CHANCE`], near the top of `[0, 1)`.
-const UNLUCKY: f64 = 0.99;
-
 /// Definition: an age just under [`LIFE_MIN_GYR`] (1.17 Gyr), 1.16 Gyr.
 const JUST_TOO_YOUNG: Gyr = Gyr(1.16);
 
@@ -61,13 +55,13 @@ const LIVING_EARTH_O2: std::ops::RangeInclusive<f64> = 0.15..=0.30;
 
 #[test]
 fn life_waits_for_the_oldest_accepted_evidence() {
-    assert_eq!(stage(true, JUST_TOO_YOUNG, LUCKY), Stage::Lifeless);
-    assert_eq!(stage(true, LIFE_MIN_GYR, LUCKY), Stage::Anoxic);
+    assert_eq!(stage(true, JUST_TOO_YOUNG, true), Stage::Lifeless);
+    assert_eq!(stage(true, LIFE_MIN_GYR, true), Stage::Anoxic);
 }
 
 #[test]
 fn the_ages_of_a_living_earth() {
-    let stages = EARTH_AGES.map(|age| stage(true, age, LUCKY));
+    let stages = EARTH_AGES.map(|age| stage(true, age, true));
     assert_eq!(
         stages,
         [
@@ -77,21 +71,20 @@ fn the_ages_of_a_living_earth() {
             Stage::Modern
         ]
     );
-    assert_eq!(stage(true, OXYGEN_AFTER_GYR, LUCKY), Stage::Oxidising);
-    assert_eq!(stage(true, MODERN_OXYGEN_AFTER_GYR, LUCKY), Stage::Modern);
+    assert_eq!(stage(true, OXYGEN_AFTER_GYR, true), Stage::Oxidising);
+    assert_eq!(stage(true, MODERN_OXYGEN_AFTER_GYR, true), Stage::Modern);
 }
 
 #[test]
 fn a_habitable_world_can_be_lifeless() {
-    assert_eq!(stage(true, TODAY, UNLUCKY), Stage::Lifeless);
-    assert_eq!(stage(true, TODAY, LIFE_CHANCE), Stage::Lifeless);
+    assert_eq!(stage(true, TODAY, false), Stage::Lifeless);
 }
 
 #[test]
 fn no_water_no_life() {
-    for draw in [LUCKY, 0.5, UNLUCKY] {
+    for lives in [true, false] {
         for age in [EARTH_AGES[0], TODAY] {
-            assert_eq!(stage(false, age, draw), Stage::Lifeless, "{draw} {age:?}");
+            assert_eq!(stage(false, age, lives), Stage::Lifeless, "{lives} {age:?}");
         }
     }
 }

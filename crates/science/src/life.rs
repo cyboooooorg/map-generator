@@ -7,8 +7,8 @@
 //! decided on 2026-11-24: life from 1.17 Gyr (legacy 1.0, a calibration),
 //! oxygen in two steps (legacy one, at 2.2 Gyr), and O₂ at the CIPM ratio
 //! to N₂ (legacy 0.27). Page: `docs/science/planet-atmospheres.md`,
-//! "Life". The engine draws the life draw from the planet's seed; this
-//! module only reads it.
+//! "Life". The engine draws the life draw from the planet's seed and
+//! compares it with its chance; this module only reads the outcome.
 
 use crate::life_gases::modern_methane;
 use crate::radiation::gases::{N2_MOLAR_MASS, O2_MOLAR_MASS, Weights};
@@ -21,13 +21,6 @@ use crate::units::{EarthFlux, Gyr, Kelvin, MetrePerSecondSquared};
 /// ago" of Javaux 2019 (*Nature* 572, 451, doi:10.1038/s41586-019-1436-4,
 /// abstract). Page: `docs/science/planet-atmospheres.md`, "Life".
 pub const LIFE_MIN_GYR: Gyr = Gyr(1.17);
-
-/// Definition: the chance that life arises where it can, 1/3, a game
-/// choice set with the user on 2026-11-12. No measured rate exists: one
-/// world with life gives no probability (Spiegel & Turner 2012, *PNAS*
-/// 109, 395, doi:10.1073/pnas.1111694108). Nothing is calibrated on it.
-/// Page: `docs/science/planet-atmospheres.md`, "Life".
-pub const LIFE_CHANCE: f64 = 1.0 / 3.0;
 
 /// Source: the permanent rise of O₂ 2.4 to 2.1 Ga (Lyons, Reinhard &
 /// Planavsky 2014, *Nature* 506, 307, doi:10.1038/nature13068, p. 307),
@@ -77,13 +70,13 @@ pub enum Stage {
 }
 
 /// The stage of a planet whose surface liquid is water now (`water`), in
-/// a system `age` old, with its life `draw` in `(0, 1)`: [`Stage::Lifeless`]
-/// unless `water`, `age` at least [`LIFE_MIN_GYR`] and `draw` under
-/// [`LIFE_CHANCE`]; then by age, each step from its threshold on. The
-/// model counts from the system's formation, not from when the planet
+/// a system `age` old, where life arose or not (`lives`, the engine's
+/// draw against its chance): [`Stage::Lifeless`] unless `water`, `age` at
+/// least [`LIFE_MIN_GYR`] and `lives`; then by age, each step from its
+/// threshold on. The model counts from the system's formation, not from when the planet
 /// became habitable, which it does not know (a declared simplification).
-pub fn stage(water: bool, age: Gyr, draw: f64) -> Stage {
-    if !(water && age >= LIFE_MIN_GYR && draw < LIFE_CHANCE) {
+pub fn stage(water: bool, age: Gyr, lives: bool) -> Stage {
+    if !(water && age >= LIFE_MIN_GYR && lives) {
         Stage::Lifeless
     } else if age >= MODERN_OXYGEN_AFTER_GYR {
         Stage::Modern

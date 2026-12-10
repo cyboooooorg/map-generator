@@ -1,5 +1,6 @@
 //! Tier 1: the composition draws, the interior and the heat of one planet.
 
+use super::classify::ICY_MIN_WATER;
 use super::codes;
 use super::draws::{self, Drawn, LABELS, Labels};
 use super::enveloped::{Body, Exposed};
@@ -7,7 +8,6 @@ use super::heat::{self, ENVELOPED_MIN_ENVELOPE};
 use super::interior::{Interior, Water, interior};
 use crate::Trial;
 use crate::archetype::ArchetypeId;
-use science::classes::ICY_MIN_WATER;
 use science::constants::EARTH_MEAN_RADIUS;
 use science::heat::TidalKind;
 use science::units::{

@@ -3865,9 +3865,10 @@ the ground albedo: `cover` (takes the ice its climate lays,
 test-only `MANABE_HUMIDITY` of `radiation`. `science::surface::condense`
 holds the condensation of nitrogen and methane at the surface temperature.
 `science::balance` holds the radiative balance of one column, its root
-finders, the moist plateau and the runaway albedo, and `science::snowball`
-the warm bar and the chance. The solver itself is
-`system::planet::climate`, run by the chain step `planet::settled`.
+finders, the moist plateau and the runaway albedo. The solver itself is
+`system::planet::climate`, with its settings (`TOLERANCE`, `ITERATIONS`,
+`SOLVER`; `THERMOSTAT_K` in `carbon`), the warm bar and the snowball
+chance (`snowball`), run by the chain step `planet::settled`.
 `science::surface::liquids`
 holds the surface liquid and the frosts. The cloud cover stays out of
 `Cover`: the caller builds `Underneath { ground, clouds, deck }` from
@@ -4539,7 +4540,7 @@ Earth brighter, so its thermostat holds more CO₂ (0.013241 against
 (about 249 K, against the 254 K of the fixed `ICE_COVERED_TEMPERATURE`), so it thaws with less
 CO₂. The tier-3 test `earth_snowballs_as_often_as_hoffman_dates`
 holds Earth's chance in 0.013 to 0.016 on the full solve (65 s at the
-tier-1 opt-level); a tier-1 test of `science::snowball` holds the
+tier-1 opt-level); a tier-1 test of `system::planet::climate::snowball` holds the
 arithmetic of the fit on the measured `d⊕` and `rate⊕`.
 Not refitted for #851's layered ozone and cloud albedo (0.322 to
 0.321, the albedo still lit by diffuse light): the reference Earth
@@ -5097,7 +5098,7 @@ condensation's tolerance below
 synthetic excess with two balances, seeds between them included).
 
 The condensation loop's own search (`settle::under_light`) stops at
-`CONDENSE_TOLERANCE`, the balance's `TOLERANCE`, since #793: each of its
+`CONDENSE_TOLERANCE`, the climate solver's `TOLERANCE`, since #793: each of its
 points solves a climate good only to that tolerance, and legacy's
 hundredth of it made Titan's search land 6 or 7 times on the same
 0.01 K, each on an air a few bits apart that missed the column cache.
@@ -5107,7 +5108,7 @@ computes 196 columns instead of 464.
 #### Calibration of `CONDENSE_TOLERANCE` (#793)
 
 `CONDENSE_TOLERANCE` is the width under which the condensation loop's
-root search (`settle::under_light`) stops, set to the balance's
+root search (`settle::under_light`) stops, set to the climate solver's
 `TOLERANCE`, 0.01 K. Searched and not found: a source for the
 tolerance of a nested root search. Study 25 ("Solver constants") found
 none for `TOLERANCE` either: a numerical tolerance is the solver's
@@ -5568,8 +5569,8 @@ at 295 bar and find the plateau's end constant past it, to columns of
 
 ## Life
 
-`science::life::stage` decides from the climate whether life arose and
-where it stands (`Stage`: `Lifeless`, `Anoxic`, `Oxidising`, `Modern`),
+`science::life::stage` decides from the climate and the outcome of the
+life draw whether life arose and where it stands (`Stage`: `Lifeless`, `Anoxic`, `Oxidising`, `Modern`),
 and `science::life::oxygenate` gives the air of a living world what its
 stage makes of it. The values below come
 from [study 27](https://github.com/cyboooooorg/map-generator/wiki/27-life-and-class-audit),
@@ -5579,7 +5580,7 @@ which read the sources; the user decided its open choices on
 **When life can arise.** Life is possible when the surface liquid is
 water now and the system is at least `LIFE_MIN_GYR` old. It then arises
 when the planet's life draw, from its own seed (`planet/life`, beside
-the snowball draw), is below `LIFE_CHANCE`.
+the snowball draw), is below `LIFE_CHANCE` (`system::planet::life`).
 
 - `LIFE_MIN_GYR`, the oldest generally accepted evidence of life after
   Earth formed. The Solar System's age is that of its first solids, the
@@ -5757,10 +5758,11 @@ Otherwise the `Surface` holds the water, regime, core, final gases,
 climate and life, and `classify` reads the class off it. Nothing derives
 from the class.
 
-The first rule that holds wins. Its thresholds are in `science::classes`:
-`HOT_GIANT_MAX_PERIOD`, `SUPER_EARTH_MIN_RADIUS`, `DENSE_AIR_BAR`, the
+The first rule that holds wins. Its thresholds are in `science::classes`
+(`HOT_GIANT_MAX_PERIOD`, `SUPER_EARTH_MIN_RADIUS`) and in
+`system::planet::classify`: `DENSE_AIR_BAR`, the
 ice crust's `ICY_MIN_WATER` (the icy bulk's share, which the tides read
-too) and `ICE_CRUST_MIN_LAYER`, and the basins' capacity
+too) and `ICE_CRUST_MIN_LAYER`, and, in `science::classes`, the basins' capacity
 `basin_capacity_oceans` (`BASIN_OCEANS`); methane's triple-point pressure is
 `science::volatiles::methane_triple_pressure`, which `titan_like_air`
 reads too.

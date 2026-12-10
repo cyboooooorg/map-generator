@@ -203,7 +203,7 @@ const CO2_BRACKET: (f64, f64) = (1e-6, 1e-2);
 const CO2_STEPS: usize = 30;
 
 /// Source: the share of Earth's history spent frozen, Hoffman et al.
-/// 2017 (f⊕ = 0.014), 0.013 to 0.016 (`science::snowball`).
+/// 2017 (f⊕ = 0.014), 0.013 to 0.016 (`planet::climate::snowball`).
 const EARTH_CHANCE: (f64, f64) = (0.013, 0.016);
 
 /// The seed of the snowball draw of the tests.

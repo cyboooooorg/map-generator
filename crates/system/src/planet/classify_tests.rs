@@ -5,7 +5,10 @@
 //! report of the task. The classes that need a bistable solve are tier 3
 //! (`climate::heavy_tests`), as are the two water worlds here over 5 s.
 
-use super::classify::{BodyKind, ClassView, SurfaceView, class, classify, ice_crust};
+use super::classify::{
+    BodyKind, ClassView, DENSE_AIR_BAR, ICE_CRUST_MIN_LAYER, ICY_MIN_WATER, SurfaceView, class,
+    classify, ice_crust,
+};
 use super::climate::fixture::{EARTH_OBLIQUITY, rotation};
 use super::codes;
 use super::draws::{Drawn, LABELS};
@@ -16,9 +19,7 @@ use super::tests::{
     water_world_trial,
 };
 use crate::Trial;
-use science::classes::{
-    DENSE_AIR_BAR, HOT_GIANT_MAX_PERIOD, ICE_CRUST_MIN_LAYER, ICY_MIN_WATER, SUPER_EARTH_MIN_RADIUS,
-};
+use science::classes::{HOT_GIANT_MAX_PERIOD, SUPER_EARTH_MIN_RADIUS};
 use science::constants::ZERO_CELSIUS;
 use science::habitable::{LIQUID_WATER_DENSITY, OCEAN_MASS, global_equivalent_layer};
 use science::units::{Bar, Day, Degree, EarthMass, EarthRadius, Kelvin, Kilogram, Metre};

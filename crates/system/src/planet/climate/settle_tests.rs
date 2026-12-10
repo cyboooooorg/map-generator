@@ -11,9 +11,9 @@ use super::settle::{
 };
 use super::{
     ALBEDO_BRACKET, ALBEDO_ITERATIONS, ALBEDO_TOLERANCE_K, CONDENSE_ITERATIONS, CONDENSE_TOLERANCE,
-    ClimateInputs, Light, Numerics,
+    ClimateInputs, Light, Numerics, TOLERANCE,
 };
-use science::balance::{Point, Root, TOLERANCE, regula_falsi};
+use science::balance::{Point, Root, regula_falsi};
 use science::constants::STEFAN_BOLTZMANN;
 use science::energy_balance::annual::Edge;
 use science::radiation::gases::{PartialPressures, Weights};
@@ -1030,4 +1030,18 @@ fn a_closed_bracket_converges_whatever_its_upper_excess() {
         high.f,
         solver.tolerance.0
     ));
+}
+
+/// `science`'s `iterations_is_converged` checks the step cap on its own
+/// copy of the solver's settings (it cannot read `system`'s): this holds
+/// the two equal, so a change here fails until that test is moved too.
+#[test]
+fn the_solver_is_the_one_science_checks() {
+    assert_eq!(
+        super::SOLVER,
+        science::balance::Solver {
+            tolerance: science::units::Kelvin(0.01),
+            iterations: 60,
+        }
+    );
 }

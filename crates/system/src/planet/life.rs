@@ -18,6 +18,19 @@ use science::life::{Stage, oxygenate, stage};
 use science::units::{Bar, EarthFlux, Fraction, Gyr, Kelvin};
 use timeline::{Biosphere, Code, Gas, LiquidKind, NodeId, Provenance, Trace, Traced};
 
+/// Definition: the chance that life arises where it can, 1/3, a game
+/// choice set with the user on 2026-11-12. No measured rate exists: one
+/// world with life gives no probability (Spiegel & Turner 2012, *PNAS*
+/// 109, 395, doi:10.1073/pnas.1111694108). Nothing is calibrated on it.
+/// Page: `docs/science/planet-atmospheres.md`, "Life".
+pub(crate) const LIFE_CHANCE: f64 = 1.0 / 3.0;
+
+/// Whether life arose on a planet that can have it, from its life `draw`
+/// in `(0, 1)`: the draw is under [`LIFE_CHANCE`].
+pub(super) fn arises(draw: f64) -> bool {
+    draw < LIFE_CHANCE
+}
+
 /// A settled planet and its life.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Living {
@@ -77,7 +90,7 @@ pub(crate) fn living(
     let water = climate
         .liquid
         .is_some_and(|l| *l.value() == LiquidKind::Water);
-    let s = stage(water, *age.value(), life);
+    let s = stage(water, *age.value(), arises(life));
     let why = climate
         .liquid
         .map_or(climate.global.state.node(), |l| l.node());

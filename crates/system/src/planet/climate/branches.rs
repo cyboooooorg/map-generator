@@ -7,7 +7,7 @@
 //! Ported from `legacy-final:crates/mapgen/src/planet/climate.rs`
 //! (`climate_over`, l.1475-1525; `frozen_over`, l.1550-1554;
 //! `FrozenBranch` and `branches`, l.1861-1935), with the snowball chance
-//! of `science::snowball`, "frozen over" read on the melting curve of the
+//! of [`snowball`], "frozen over" read on the melting curve of the
 //! stable ice (#671), the state `Frozen` for a body frozen for good, and
 //! a thaw search that stops where the icy start first cycles (#731).
 
@@ -15,9 +15,9 @@ use super::ClimateInputs;
 use super::Numerics;
 use super::body::ClimateBody;
 use super::settle::{Settle, frozen_at, settle, warm_start};
+use super::snowball::snowball_chance;
 use crate::planet::interior::InteriorError;
 use science::constants::PASCALS_PER_BAR;
-use science::snowball::snowball_chance;
 use science::surface::Liquid;
 use science::units::{Bar, Fraction, Pascal};
 use science::water::melting_temperature;

@@ -1,4 +1,6 @@
-use super::*;
+use super::snowball::{SNOWBALL_WARM_BAR, snowball_chance};
+use science::relief::volcanoes::EARTH_VOLCANIC_INTENSITY;
+use science::units::{Bar, Fraction};
 
 /// Definition: a CO₂ to thaw, 0.1 bar, for the shape of the law: any
 /// positive value would do.

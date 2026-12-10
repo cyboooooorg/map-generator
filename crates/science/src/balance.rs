@@ -41,35 +41,6 @@ pub struct Solver {
     pub iterations: usize,
 }
 
-/// Calibration: the absolute tolerance of the surface temperatures solved
-/// for, 0.01 K (legacy `TOLERANCE_K`). Study 25 ("Solver constants"): the
-/// reference climates solved at a tenth of it move by under 0.01 K, a
-/// convergence test in tier 1 (`system::planet::climate`,
-/// `the_fixed_points_are_converged`). No source sets a numerical
-/// tolerance.
-pub const TOLERANCE: Kelvin = Kelvin(0.01);
-
-/// Definition: the most steps of one root search, 60 (legacy
-/// `ITERATIONS`), a cap the solves stop under by [`TOLERANCE`] (study 25,
-/// "Solver constants"; `iterations_is_converged`).
-pub const ITERATIONS: usize = 60;
-
-/// The settings of the balance solves: [`TOLERANCE`] and [`ITERATIONS`].
-pub const SOLVER: Solver = Solver {
-    tolerance: TOLERANCE,
-    iterations: ITERATIONS,
-};
-
-/// Calibration: the temperature at which the carbonate thermostat holds a
-/// planet with plates and liquid water, 288 K: weathering draws CO₂ down
-/// faster when warm and volcanoes give it back (Walker, Hays & Kasting
-/// 1981, doi:10.1029/JC086iC10p09776). Fitted on Earth's "Average
-/// temperature: 288 K" (NASA Earth Fact Sheet,
-/// nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html, read for study
-/// 25). Searched and not found: a law for the temperature at which
-/// weathering regulates another planet (study 25, "The runaway branch").
-pub const THERMOSTAT_K: Kelvin = Kelvin(288.0);
-
 /// Definition: the least outgoing radiation a bracket step divides by, a
 /// share of the absorbed flux, 1e-3 (legacy `climate.rs` l.383 and 1170):
 /// a guard against a step of `(absorbed / 0)^¼`; it does not change the

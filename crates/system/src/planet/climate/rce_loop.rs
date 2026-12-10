@@ -11,8 +11,10 @@ use super::body::ClimateBody;
 use super::branches::{Solved, state_of};
 use super::settle::{settled_from, under_light};
 use super::wet::with_vapour;
-use super::{ClimateInputs, Numerics, RCE_PASS_CAP, RCE_PROFILE_TOLERANCE_K, RCE_RELAXATION};
-use science::balance::{TOLERANCE, skin};
+use super::{
+    ClimateInputs, Numerics, RCE_PASS_CAP, RCE_PROFILE_TOLERANCE_K, RCE_RELAXATION, TOLERANCE,
+};
+use science::balance::skin;
 use science::radiation::column::{Profile, skin_profile};
 use science::radiation::gases::Weights;
 use science::radiation::rce::{RceFailure, solve_rce};
@@ -26,7 +28,7 @@ pub(crate) enum LoopEnd {
     /// Not run: no air, a runaway that keeps water, a surface above
     /// water's critical point, or a climate that did not converge.
     Skipped,
-    /// The surface moved under `science::balance::TOLERANCE` and every
+    /// The surface moved under [`TOLERANCE`] and every
     /// level of the profile ([`UpperProfile::moves`]) by at most what the
     /// pass's equilibrium resolves there, or [`RCE_PROFILE_TOLERANCE_K`]
     /// where it resolves finer, between two successive passes (Wiki study
@@ -74,7 +76,7 @@ pub(crate) fn upper_loop(inputs: &ClimateInputs, solved: Solved) -> Looped {
 
 /// Whether a move of the surface `this_move` after `previous_move`
 /// oscillates: the two of opposite sign, the second no smaller, and both
-/// at least `science::balance::TOLERANCE`. A move under that tolerance is
+/// at least [`TOLERANCE`]. A move under that tolerance is
 /// within the balance's own root search (a thermostat holding its
 /// surface moves it by noise of either sign), not an oscillation.
 pub(crate) fn oscillates(previous_move: f64, this_move: f64) -> bool {
