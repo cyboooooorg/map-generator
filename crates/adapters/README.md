@@ -197,6 +197,20 @@ except after "Ice" ("Ice Ih"), and nothing when the material and state
 already say it (a core's alloy, liquid water). A variant added to the
 contract and missing there shows its contract code.
 
+## The world use case
+
+`run_world(&FsStore, &Inputs, &WorldRequest, producer)` is what
+`map-generator world` runs: refuse a bad body, width or `out` under the
+store's `cache/` (a `WorldRefusal`, with the `cli.world.*` codes users
+already match), resolve the system (stored or not), take its timelines
+from the cache or from `producer` (called on a miss only), store the
+inputs and caches when `request.store` is set, build the world with
+`world::build` or read it from the cache, export it, then evict. The
+export comes before the eviction, and an eviction that fails is reported
+in `WorldRun::eviction_error` without failing the run. `WorldRun` is the
+typed result; the CLI prints it. `WorldRunError<E>` carries the
+producer's own error `E` besides the store, build, codec and export ones.
+
 ## Cause trees
 
 `render_tree(&CauseGraph, root)` is the text `system --explain` prints

@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-use adapters::{CrossSectionStyle, write_cross_section};
+use adapters::{CrossSectionStyle, WorldRefusal, write_cross_section};
 use catalogue::SystemId;
 use timeline::{BodyState, Timeline};
 
@@ -24,7 +24,7 @@ pub fn write_all(
     for timeline in timelines {
         let (_, present) = timeline
             .present_keyframe()
-            .ok_or(CliError::NoPresentKeyframe(timeline.body))?;
+            .ok_or(WorldRefusal::NoPresentKeyframe(timeline.body))?;
         let interior = match present.state() {
             BodyState::Star(star) => star.interior.as_ref(),
             BodyState::Planet(planet) => Some(&planet.interior),

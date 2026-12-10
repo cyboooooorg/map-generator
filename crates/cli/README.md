@@ -199,9 +199,9 @@ already written, and `eviction_error` gives the error (`evicted` still counts
 what it removed before). One `--root` belongs to one build: binaries of other
 engine versions sharing it evict each other's caches.
 
-The command builds the world with `world::build` (see the [world
-crate](../world/README.md)) and only adds the store, the caches, the
-eviction and the export around it. The notes `world::build` returns are
+The command parses the flags and prints the summary; the store, caches,
+build ([world crate](../world/README.md)), export and eviction are
+[`run_world`](../adapters/README.md#the-world-use-case). Its notes are
 stored with the world in its cache entry (and in the exported `.world`):
 a cache hit prints them as read back, never recomputed.
 

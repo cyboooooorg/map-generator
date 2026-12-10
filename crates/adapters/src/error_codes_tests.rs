@@ -13,7 +13,7 @@ use timeline::ContractError;
 
 use system::SystemError;
 
-use crate::{CodecError, CrossSectionError, ExportError, ReportError, StoreError};
+use crate::{CodecError, CrossSectionError, ExportError, ReportError, StoreError, WorldRefusal};
 
 fn disk_full() -> io::Error {
     io::Error::other("disk full")
@@ -94,5 +94,28 @@ fn every_report_error_displays_its_code() {
         ReportError::Contract(_)
             => ReportError::Contract(ContractError::NoSource)
             => "contract.no-source",
+    });
+}
+
+#[test]
+fn every_world_refusal_displays_its_code() {
+    let star = || "MGS 12345 A".parse::<timeline::Designation>().unwrap();
+    assert_error_codes!(WorldRefusal {
+        WorldRefusal::Width(_) => WorldRefusal::Width(63) => "cli.world.width: width=63",
+        WorldRefusal::OutInCache(_)
+            => WorldRefusal::OutInCache("cache/out".into())
+            => "cli.world.out-in-cache: out=cache/out",
+        WorldRefusal::InvalidBody(_)
+            => WorldRefusal::InvalidBody(String::new())
+            => r#"cli.world.invalid-body: body="""#,
+        WorldRefusal::NoSuchBody(_)
+            => WorldRefusal::NoSuchBody("MGS 12345 c".parse().unwrap())
+            => "cli.world.no-such-body: body=MGS 12345 c",
+        WorldRefusal::NotAPlanet(_)
+            => WorldRefusal::NotAPlanet(star())
+            => "cli.world.not-a-planet: body=MGS 12345 A",
+        WorldRefusal::NoPresentKeyframe(_)
+            => WorldRefusal::NoPresentKeyframe(star())
+            => "cli.world.no-present-keyframe: body=MGS 12345 A",
     });
 }
