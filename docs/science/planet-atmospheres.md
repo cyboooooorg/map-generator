@@ -2227,7 +2227,8 @@ and 62.2 against 60.6 TW at 1 Gyr (+2.6 %) (from the code's isotopes).
 **Earth's potassium.** The heat of the model takes 280 ppm of potassium in
 Earth's silicate part (`POTASSIUM_ABUNDANCE`, Arevalo, McDonough & Luong 2009;
 280 ± 60 ppm at 1σ as Marty 2012, p. 15, quotes it; Arevalo et al.'s
-abstract gives 280 ± 120 µg/g, from a K/U of 13 800 ± 2600 at 2σ). Other estimates: Wang,
+abstract gives 280 ± 120 µg/g, from a K/U of 13 800 ± 2600 at 2σ).
+Other estimates: Wang,
 Lineweaver & Ireland 2018 (*Icarus* 299, 460, doi:10.1016/j.icarus.2017.08.024,
 arXiv:1708.08718, Table 1, read) average three primitive-mantle models
 (Lyubetskaya & Korenaga 2007, McDonough & Arevalo 2008, Palme & O'Neill 2014)
