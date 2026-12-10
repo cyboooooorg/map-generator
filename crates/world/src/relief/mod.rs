@@ -17,7 +17,7 @@ use std::error::Error;
 use std::fmt;
 use timeline::{PlanetState, Seed};
 
-pub use noise::{Octaves, Spectrum, fbm, ridged};
+pub use noise::{Octaves, Spectrum};
 pub use passes::{Forcing, continents, highlands, mountains, raise_orogens, volcanoes};
 pub use plates::{PlateMap, PlateRelief};
 
