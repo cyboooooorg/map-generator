@@ -1,5 +1,5 @@
 use adapters::{BiomeStyle, Ramp, encode_png, ramp_for};
-use timeline::{Code, Designation, EngineVersion, SystemNumber};
+use timeline::{Code, Designation, EngineVersion, SystemNumber, WorldEngine};
 use world::climate::{
     COLDEST, KOPPEN, MEAN, PRECIPITATION_DRIEST, PRECIPITATION_MEAN, PRECIPITATION_SUMMER_DRIEST,
     PRECIPITATION_SUMMER_MEAN, PRECIPITATION_SUMMER_WETTEST, PRECIPITATION_WETTEST,
@@ -11,7 +11,7 @@ use world::{Field, FieldId, Grid, Raster, Storage, Values, World};
 
 fn world() -> World {
     let body = Designation::planet(SystemNumber::new(10_001).unwrap(), 1).unwrap();
-    World::new(Grid::new(1), body, 0, EngineVersion(1), EngineVersion(1))
+    World::new(Grid::new(1), body, 0, EngineVersion(1), WorldEngine(1))
 }
 
 fn continuous(values: Vec<f32>) -> Field {

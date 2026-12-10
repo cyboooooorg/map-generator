@@ -320,7 +320,9 @@ impl Trace {
     /// replaces this trace when this trace's nodes are a prefix of its
     /// own, node for node, so every id issued by either means the same
     /// node afterwards. A scratch copy is how a computation that may be
-    /// thrown away records its causes; adopting it keeps them.
+    /// thrown away records its causes; adopting it keeps them. It lives
+    /// with the trace, not in the engine, because only the trace can check
+    /// that the ids it issued keep their meaning.
     ///
     /// # Errors
     ///

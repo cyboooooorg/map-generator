@@ -10,7 +10,7 @@ use serde::Serialize;
 use adapters::{BiomeStyle, MAX_WIDTH, WorldRequest};
 use catalogue::SystemId;
 use science::units::Metre;
-use timeline::{Code, Designation, EngineVersion};
+use timeline::{Code, Designation, EngineVersion, WorldEngine};
 use world::FieldId;
 use world::relief::HEIGHT;
 
@@ -138,7 +138,7 @@ struct Summary {
     /// The system engine the timeline comes from.
     engine: EngineVersion,
     /// The map generator that made the world.
-    world_engine: EngineVersion,
+    world_engine: WorldEngine,
     timelines_cached: bool,
     world_cached: bool,
     /// How many cache entries the eviction removed after the export.

@@ -34,7 +34,7 @@ use catalogue::{
     CacheEntry, CacheKey, CatalogueError, Engines, StoredSystem, SystemId, SystemRepository,
     TimelineCache, WorldCache, WorldKey,
 };
-use timeline::{EngineVersion, Timeline};
+use timeline::{EngineVersion, Timeline, WorldEngine};
 
 use crate::world_codec::{self, CodecError};
 
@@ -386,7 +386,7 @@ impl FsStore {
                             keyframe,
                             grid,
                             engine,
-                            world: EngineVersion(world),
+                            world: WorldEngine(world),
                         };
                         // A world another run evicted meanwhile is no entry.
                         let bytes = match file.metadata() {

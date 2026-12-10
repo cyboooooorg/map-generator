@@ -1,6 +1,6 @@
 //! The eviction policy of the caches.
 
-use timeline::EngineVersion;
+use timeline::{EngineVersion, WorldEngine};
 
 use crate::{SystemId, WorldKey};
 
@@ -26,7 +26,7 @@ pub struct Engines {
     /// The system engine, which makes the timelines.
     pub system: EngineVersion,
     /// The map generator, which makes the worlds.
-    pub world: EngineVersion,
+    pub world: WorldEngine,
 }
 
 impl CacheKey {

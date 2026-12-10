@@ -633,7 +633,7 @@ impl ZonalWater {
     /// before the global evaporation cap (Siler, Roe, Armour & Feldl 2018,
     /// Eq. 10; study 44): it bounds the potential evaporation, which is
     /// `min(η A / L, evaporation_limit)`. It is
-    /// the calibrated share (`AVAILABLE_SHARE`) of the band's sunlight
+    /// a calibrated share, the system engine's, of the band's sunlight
     /// absorbed at the top of the atmosphere, standing for R_s − G + κ
     /// (study 44 § 1), less the divergence of the ocean's heat transport
     /// inside the Hadley cell, then bounded at 0 (study 53). In W m⁻²,
@@ -713,6 +713,9 @@ pub struct PlanetState {
     pub surface: Option<Surface>,
     /// One outcome per archetype target, empty without an archetype, so
     /// a missed target that changes no value still reaches the keyframe.
+    /// Part of the contract, not an engine detail: it is an output, whether
+    /// the asked archetype was reached and why not, which the timeline
+    /// carries to its readers with its causes (#1183).
     pub targets: Vec<Traced<TargetOutcome>>,
 }
 

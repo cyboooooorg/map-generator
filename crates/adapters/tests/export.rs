@@ -5,7 +5,7 @@ use std::fs;
 use adapters::{ExportError, Ramp, decode, export};
 use catalogue::SystemId;
 use tempfile::TempDir;
-use timeline::{Code, Designation, EngineVersion, SystemNumber};
+use timeline::{Code, Designation, EngineVersion, SystemNumber, WorldEngine};
 use world::{Field, FieldId, Grid, Storage, Values, World};
 
 fn id(code: &str) -> FieldId {
@@ -20,7 +20,7 @@ fn sample() -> World {
     let grid = Grid::new(4);
     let cells = grid.cell_count();
     let body = Designation::planet(SystemNumber::new(10_001).unwrap(), 1).unwrap();
-    let mut world = World::new(grid, body, 3, EngineVersion(1), EngineVersion(1));
+    let mut world = World::new(grid, body, 3, EngineVersion(1), WorldEngine(1));
     let heights = (0..cells)
         .map(|k| if k < cells / 2 { -1000.0 } else { 1000.0 })
         .collect();
@@ -144,7 +144,7 @@ fn two_grids_of_the_same_body_write_two_worlds() {
         *coarse.body(),
         3,
         EngineVersion(1),
-        EngineVersion(1),
+        WorldEngine(1),
     );
     let cells = fine.grid().cell_count();
     let field = Field {

@@ -1,9 +1,9 @@
 use super::*;
-use timeline::{Designation, SystemNumber};
+use timeline::{Designation, SystemNumber, WorldEngine};
 
 const NOW: Engines = Engines {
     system: EngineVersion(5),
-    world: EngineVersion(3),
+    world: WorldEngine(3),
 };
 
 fn system(n: u64) -> SystemId {
@@ -28,7 +28,7 @@ fn world(n: u64, engine: EngineVersion, bytes: u64, last_use: u64) -> CacheEntry
 fn world_of(
     n: u64,
     engine: EngineVersion,
-    world: EngineVersion,
+    world: WorldEngine,
     bytes: u64,
     last_use: u64,
 ) -> CacheEntry {
@@ -92,7 +92,7 @@ fn a_zero_budget_drops_everything() {
 
 #[test]
 fn stale_world_version_goes_first() {
-    let stale = world_of(1, NOW.system, EngineVersion(0), 10, 9);
+    let stale = world_of(1, NOW.system, WorldEngine(0), 10, 9);
     let current = world(2, NOW.system, 10, 1);
     let same_system_timelines = timelines(3, NOW.system, 10, 1);
     let gone = evict(

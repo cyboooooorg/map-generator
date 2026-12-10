@@ -74,8 +74,7 @@ pub struct Layer {
     pub transport: Option<Traced<Transport>>,
     /// The phase of the equation of state the layer is cut from; `None`
     /// for a layer without one (an envelope, steam, a giant's core, a
-    /// star's zones). Absent from a timeline written before engine 13,
-    /// read as `None`.
+    /// star's zones).
     pub phase: Option<Traced<LayerPhase>>,
 }
 

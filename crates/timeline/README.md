@@ -70,11 +70,12 @@ the kind of the central object.
   `liquid-water`, `ice-ih`, `ice-iii`, `ice-v`, `ice-vi`, `ice-vii`), so
   that two adjacent layers of one material and state tell apart.
   `phase` is optional: `None` for an envelope, steam, a giant's core or
-  a star's zone, and a timeline written before system engine 13 reads
-  without it.
+  a star's zone.
 - `Keyframe`: a date, a `BodyState` and the cause graph of its fields.
 - `Timeline`: the keyframes of one body, with its seed, the
-  `EngineVersion` that made it and the present date.
+  `EngineVersion` of the system engine that made it and the present date.
+- `WorldEngine`: the version of the map generator, a type of its own so
+  that a world's two engine versions cannot be swapped.
   `present_keyframe()` returns the index and the keyframe dated at the
   present, if any.
 

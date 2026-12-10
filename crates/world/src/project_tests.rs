@@ -1,7 +1,7 @@
 use super::*;
 use crate::{Field, Grid, Storage, Values, World};
 use std::f64::consts::PI;
-use timeline::{Code, Designation, EngineVersion, SystemNumber};
+use timeline::{Code, Designation, EngineVersion, SystemNumber, WorldEngine};
 
 fn id() -> FieldId {
     FieldId(Code::of("test.field"))
@@ -9,7 +9,7 @@ fn id() -> FieldId {
 
 fn world_with(n: u32, values: Values, categorical: bool) -> World {
     let body = Designation::star(SystemNumber::new(12_345).unwrap());
-    let mut w = World::new(Grid::new(n), body, 0, EngineVersion(1), EngineVersion(1));
+    let mut w = World::new(Grid::new(n), body, 0, EngineVersion(1), WorldEngine(1));
     w.insert(
         id(),
         Field {

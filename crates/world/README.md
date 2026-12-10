@@ -50,8 +50,9 @@ The heavy relief tests need it: run them from the workspace
 
 ## Engine version
 
-`ENGINE_VERSION` is the world engine version, stored in every world and in
-its cache key. Bump it with any change to what the map generator produces
+`ENGINE_VERSION` is the world engine version (a `timeline::WorldEngine`,
+so that it cannot be swapped with the system engine's `EngineVersion`),
+stored in every world and in its cache key. Bump it with any change to what the map generator produces
 (a field, an algorithm, a constant, a quantisation). A change to the system
 engine does not need it: that has its own version, and a cached world is
 current only when both match.
@@ -205,8 +206,8 @@ over it. A value past the top is clamped to it, and
 `precipitation_fields` returns the number of cells where that happened
 (`ClimateError::PrecipitationClamped`, which `build` returns as a note).
 
-`ENGINE_VERSION` is 19 (the rock strength refit, #1147); its doc comment
-lists what each version changed.
+The doc comment of `ENGINE_VERSION` (`src/lib.rs`) gives the current
+version and lists what each version changed.
 The summer and warm-season fields need only the temperature; the five
 half-year precipitation fields and the class need the rain too, so a
 world without a water cycle has no class. The class is the one of

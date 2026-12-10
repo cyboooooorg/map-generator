@@ -46,11 +46,18 @@ impl TracedFields for BodyState {
     }
 }
 
-/// The version of the engines that made a timeline: a cache key, never
-/// migrated.
+/// The version of the system engine that made a timeline: a cache key,
+/// never migrated.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct EngineVersion(pub u32);
+
+/// The version of the map generator that made a world: a cache key, never
+/// migrated. A type of its own, so that it cannot be passed where the
+/// system engine's [`EngineVersion`] is expected, nor the other way round.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct WorldEngine(pub u32);
 
 fn check_date(date: Gyr, code: &str) -> Result<(), ContractError> {
     if date.0.is_finite() {
