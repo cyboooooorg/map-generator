@@ -612,6 +612,82 @@ mod tests {
         assert!(!dir.path().join("store").exists());
     }
 
+    /// The world key [`run`] computes for the planet of [`timelines`], with
+    /// a world made by hand (a flat `relief.height`) put under it in the
+    /// cache with `notes`: a run then hits it without building a world.
+    fn cached_world(store: &FsStore, request: &WorldRequest, notes: &[&str]) -> WorldKey {
+        use world::{Field, Storage, Values, World};
+        let all = timelines(false).unwrap();
+        let (index, present) = all[0].present_keyframe().unwrap();
+        let BodyState::Planet(state) = present.state() else {
+            panic!("a planet")
+        };
+        let grid = Grid::for_radius(Metre::from(*state.bulk.radius.value()), request.cell);
+        let key = WorldKey {
+            system: SystemId::of(&inputs()),
+            body: all[0].body,
+            keyframe: u32::try_from(index).unwrap(),
+            grid: grid.n(),
+            engine: all[0].engine,
+            world: world::ENGINE_VERSION,
+        };
+        let cells = grid.cell_count();
+        let mut world = World::new(grid, key.body, key.keyframe, key.engine, key.world);
+        let height = Field {
+            values: Values::F32(vec![0.0; cells]),
+            categorical: false,
+            storage: Storage::Exact,
+        };
+        world.insert(FieldId(Code::of(HEIGHT)), height).unwrap();
+        let notes = notes.iter().map(|note| note.to_string()).collect();
+        WorldCache::put(store, &key, &(world, notes)).unwrap();
+        key
+    }
+
+    /// Tier 1's view of [`a_cache_hit_gives_the_notes_of_the_miss`]: the
+    /// notes stored with a cached world come back from the hit (#1222).
+    #[test]
+    fn a_cache_hit_returns_the_stored_notes() {
+        let dir = TempDir::new().unwrap();
+        let store = FsStore::new(dir.path().join("store"), u64::MAX);
+        let request = request(dir.path(), "c");
+        let notes = [
+            "world.climate.no-zonal-profile",
+            "world.climate.no-water-cycle",
+        ];
+        let key = cached_world(&store, &request, &notes);
+        let hit = run(&store, &inputs(), &request, |_| timelines(false)).unwrap();
+        assert!(hit.world_cached);
+        assert_eq!(hit.key, key);
+        assert_eq!(hit.notes, notes);
+        let exported = decode(&fs::read(&hit.exported.world).unwrap()).unwrap();
+        assert_eq!(exported.1, notes);
+    }
+
+    /// Tier 1's view of [`a_drawn_seed_stores_nothing_but_still_exports`],
+    /// on a cached world: a run with `store: false` writes neither the
+    /// system nor its timelines, and still exports (#1222). That a miss
+    /// with `store: false` writes no world needs a build: tier 3 only.
+    #[test]
+    fn a_drawn_seed_stores_no_system_nor_timelines() {
+        let dir = TempDir::new().unwrap();
+        let store = FsStore::new(dir.path().join("store"), u64::MAX);
+        let request = WorldRequest {
+            store: false,
+            ..request(dir.path(), "c")
+        };
+        cached_world(&store, &request, &[]);
+        let run = run(&store, &inputs(), &request, |_| timelines(false)).unwrap();
+        assert!(run.world_cached && !run.timelines_cached);
+        assert!(run.exported.png.is_file() && run.exported.world.is_file());
+        assert!(SystemRepository::get(&store, run.system).unwrap().is_none());
+        assert!(
+            TimelineCache::get(&store, run.system, ENGINE_VERSION)
+                .unwrap()
+                .is_none()
+        );
+    }
+
     #[test]
     fn malformed_body_is_refused_before_the_engine_runs() {
         let dir = TempDir::new().unwrap();
