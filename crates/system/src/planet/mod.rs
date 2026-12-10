@@ -80,7 +80,7 @@ mod codes;
 mod core;
 mod draws;
 mod envelope;
-pub(crate) use envelope::MINI_NEPTUNE_MAX_MASS;
+pub(crate) use envelope::{MINI_NEPTUNE_MAX_MASS, NO_ENVELOPE_BELOW};
 mod enveloped;
 mod escape;
 mod heat;
