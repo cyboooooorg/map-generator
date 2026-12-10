@@ -37,7 +37,7 @@ pub use liquids::{
     LAVA_TEMPERATURE, Liquid, PHASE_BAND, frost, hydrocarbon_freezes, liquid, melting,
     methane_freezes, methane_sea_vapour, sea_freezes, substellar_temperature,
 };
-pub use material::{Material, SEA_CODE, YOUNG_LAVA};
+pub use material::{Material, YOUNG_LAVA};
 pub use snowpack::{MELT_RATE, SnowStep, SnowYear, snow_year};
 pub use sublimation::Sublimation;
 pub use vegetation::{COLD_POINTS, summer_warmth, vegetation_cover};
