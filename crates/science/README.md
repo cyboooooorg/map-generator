@@ -25,7 +25,8 @@ the unit the domain thinks in (au for an orbit, solar masses for a star); `From`
 converts both ways between such a unit and its SI one. `EarthRadius` is the IAU
 nominal equatorial radius (6378.1 km): a law fitted against the mean radius
 (6371 km) converts explicitly. `KilogramPerSquareMetreSecond` (`kg/m2/s`) is a
-mass flux: evaporation, precipitation, runoff.
+mass flux: evaporation, precipitation, runoff. `science::numeric`: the table
+lookups, bisection and `smoothstep` the laws share (#1186, #1230).
 
 ## Constants
 
@@ -71,8 +72,7 @@ borrowed `MaterialEos`; zero-mass layers are skipped). It returns a `Structure`:
 the surface radius, the normalised moment of inertia `C/MR^2`, the `Shell`s (one
 per layer and phase present, so a phase change inside a layer is a shell
 boundary) and the `Sample`s (radius, enclosed mass, density, pressure at the
-centre and at the end of every step). Errors: `NoMass`, `NotFinite`,
-`NoConvergence`, `Eos`.
+centre and at the end of every step). Errors: see [Error codes](#error-codes).
 
 The method is the planet-interior study's prototype (`solve.py`): fourth order
 Runge-Kutta in `t = (m/M)^(1/3)`, shooting on the central pressure (Brent, 1e-10
@@ -159,6 +159,7 @@ amplitude per province, gravity's relief scale), `crust` (Airy), `plates`
 tuning is in `world::relief`. Values: [relief study](../../docs/superpowers/studies/2026-11-22-relief/README.md).
 Laws: [mountains and gravity](../../docs/science/mountains-and-gravity.md),
 [plate tectonics](../../docs/science/plate-tectonics.md), [volcanoes](../../docs/science/volcanoes.md).
+`science::craters`: crater counts, shapes, basins, the air's screen; see [Craters](../../docs/science/impact-craters.md).
 
 ## Surface
 
@@ -180,8 +181,7 @@ Map layers: `snowpack`, `sublimation` (on `science::transport`), `evaporation`
 `science::balance`: the radiative balance of one column (`surface_temperature`
 and its root finders, up to the ceiling of `second_law_ceiling`, the hottest
 lighting star's effective temperature), the moist plateau of Earth's air and the
-runaway albedo. The solver that uses them, with the snowball chance, is
-`system::climate`.
+runaway albedo; `system::climate` solves with them.
 
 ## Radiation
 

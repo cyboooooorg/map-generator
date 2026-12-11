@@ -43,10 +43,10 @@ object.
 
 ## Fixtures
 
-The `fixtures` feature adds `world::fixtures`: Earth, Mars and Venus
-reference bodies (published radius and gravity) for tests and previews.
-The heavy relief tests need it: run them from the workspace
-(`mise run test:heavy`), not with `-p world` alone.
+The `fixtures` feature adds Earth, Mars and Venus for tests and previews; the
+heavy relief tests need it: run them with `mise run test:heavy`, not `-p world`.
+`testing` makes public what `regression` reads: `stats`, the relief `craters`,
+`noise`, `passes`, `plates`.
 
 ## Engine version
 

@@ -1,7 +1,7 @@
 # `catalogue`: inputs and caches
 
 Stores the inputs of each system, the only source of truth, and caches
-everything regenerated from them (timelines, worlds, projections) with
+everything regenerated from them (timelines, worlds) with
 the eviction policy. A cache is invalidated by the engine version, never
 migrated; only the inputs carry a schema version.
 
@@ -61,7 +61,7 @@ world is current when both match) is pure: it returns the keys to
 delete, stale engine versions first, then the least recently used (by a
 logical tick, never the wall clock) until the total fits `budget` bytes.
 `DEFAULT_BUDGET` is 2 GiB; the store takes the budget at
-construction and the CLI will expose it with W2.
+construction and the CLI exposes it as `--cache-budget`.
 
 ## Dependencies
 

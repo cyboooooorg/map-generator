@@ -1,6 +1,6 @@
 //! The published contract between the system engine and the map
-//! generator: per body, keyframes (the full state at a date) and dated
-//! events, with their cause trees.
+//! generator: per body, its keyframes (the full state at a date, with
+//! its cause trees) and the present date; no dated events yet.
 //!
 //! Data types with validation; the only behaviour is seed derivation
 //! and freezing a keyframe's causes. A keyframe carries physical
