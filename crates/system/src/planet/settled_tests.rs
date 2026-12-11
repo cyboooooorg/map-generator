@@ -410,7 +410,7 @@ fn titan_has_its_seas() {
     assert!((0.2..=1.0).contains(&unit.age.value().0), "{terrain:?}");
     // Under thick air its share is drawn within Titan's whole range
     // (#982): the age is the retention age times the share.
-    let [low, high] = super::LIQUID_CYCLE_AGE_SHARE;
+    let [low, high] = crate::terrain::LIQUID_CYCLE_AGE_SHARE;
     let share = unit.age.value().0 / science::surface_age::LIQUID_CYCLE_RETENTION.0;
     assert!((low..=high).contains(&share), "{share}");
     // The air keeps at most what condense lets it keep at that

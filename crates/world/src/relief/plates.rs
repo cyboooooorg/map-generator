@@ -228,17 +228,20 @@ impl PlateMap {
     }
 
     /// Plate of each cell.
+    #[cfg(test)]
     pub fn plate(&self) -> &[u16] {
         &self.plate
     }
 
     /// Rotation of each plate, m/s: see [`PlateMap::velocity`].
+    #[cfg(test)]
     pub fn motion(&self) -> &[[f64; 3]] {
         &self.motion
     }
 
     /// Velocity of plate `plate` at the unit vector `p`, m/s, in the
     /// tangent plane.
+    #[cfg(test)]
     pub fn velocity(&self, plate: usize, p: [f64; 3]) -> [f64; 3] {
         cross(self.motion[plate], p)
     }

@@ -137,24 +137,6 @@ impl From<ExportError> for CliError {
     }
 }
 
-impl From<ReliefError> for CliError {
-    fn from(error: ReliefError) -> Self {
-        Self::Relief(error)
-    }
-}
-
-impl From<SurfaceError> for CliError {
-    fn from(error: SurfaceError) -> Self {
-        Self::Surface(error)
-    }
-}
-
-impl From<WorldError> for CliError {
-    fn from(error: WorldError) -> Self {
-        Self::World(error)
-    }
-}
-
 /// Each build failure keeps its own variant, so its code is unchanged.
 impl From<BuildError> for CliError {
     fn from(error: BuildError) -> Self {
@@ -185,18 +167,6 @@ impl From<WorldRunError> for CliError {
             WorldRunError::Codec(error) => Self::Codec(error),
             WorldRunError::Export(error) => Self::Export(error),
         }
-    }
-}
-
-impl From<WorldRefusal> for CliError {
-    fn from(error: WorldRefusal) -> Self {
-        Self::Refused(error)
-    }
-}
-
-impl From<CodecError> for CliError {
-    fn from(error: CodecError) -> Self {
-        Self::Codec(error)
     }
 }
 

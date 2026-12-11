@@ -130,7 +130,7 @@ mod water_tests;
 
 pub use crate::climate::ALBEDO_TOLERANCE_K;
 pub use crate::spin::is_giant;
-pub use crate::terrain::{LIQUID_CYCLE_AGE_SHARE, STAGNANT_AGE_SHARE};
+pub use crate::terrain::STAGNANT_AGE_SHARE;
 pub use interior::InteriorError;
 pub use sources::Received;
 

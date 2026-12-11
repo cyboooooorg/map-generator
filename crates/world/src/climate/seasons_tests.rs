@@ -1,7 +1,6 @@
 use super::*;
-use crate::climate::{
-    PRECIPITATION_RANGE, class_code, class_from_code, half_fields, koppen, precipitation_fields,
-};
+use crate::climate::fields::PRECIPITATION_RANGE;
+use crate::climate::{class_code, class_from_code, half_fields, koppen, precipitation_fields};
 use crate::fields::Values;
 use science::constants::{DAY, JULIAN_YEAR_DAYS};
 use science::koppen::Class;

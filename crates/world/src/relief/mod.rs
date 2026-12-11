@@ -8,17 +8,8 @@
 pub mod craters;
 #[cfg(not(any(test, feature = "testing")))]
 mod craters;
-#[cfg(any(test, feature = "testing"))]
-pub mod noise;
-#[cfg(not(any(test, feature = "testing")))]
 mod noise;
-#[cfg(any(test, feature = "testing"))]
-pub mod passes;
-#[cfg(not(any(test, feature = "testing")))]
 mod passes;
-#[cfg(any(test, feature = "testing"))]
-pub mod plates;
-#[cfg(not(any(test, feature = "testing")))]
 mod plates;
 
 use crate::fields::{Field, Storage, Values};
@@ -30,9 +21,8 @@ use std::error::Error;
 use std::fmt;
 use timeline::{PlanetState, Seed};
 
-pub use noise::{Octaves, Spectrum};
-pub use passes::{Forcing, continents, highlands, mountains, raise_orogens, volcanoes};
-pub use plates::{PlateMap, PlateRelief};
+pub(crate) use passes::{Forcing, continents, highlands, mountains, raise_orogens, volcanoes};
+pub(crate) use plates::PlateMap;
 
 /// Why a body's relief cannot be built.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

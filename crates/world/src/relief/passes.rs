@@ -478,7 +478,8 @@ pub fn mountains(grid: &Grid, body: Seed, forcing: &Forcing, weight: &[f32]) -> 
 /// Raises the columns under the orogens towards their elevation above the
 /// sea: each cell gains `w · max(0, e − (height − sea))`, `w` its orogeny
 /// weight and `e` its orogen's elevation
-/// ([`super::PlateRelief::orogeny`] and [`super::PlateRelief::elevation`]),
+/// ([`super::plates::PlateRelief::orogeny`] and
+/// [`super::plates::PlateRelief::elevation`]),
 /// the sea the level that `ocean_share` sets on `height` ([`sea_level`]).
 /// The sources give the orogens' elevations above sea level, so what is
 /// added is the lift from the local surface the model built, never a

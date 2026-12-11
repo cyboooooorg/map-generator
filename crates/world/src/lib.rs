@@ -7,8 +7,8 @@
 //!
 //! Features: `fixtures` adds [`fixtures`] (reference bodies for tests and
 //! previews); `testing` makes public the internals the `regression` crate
-//! reads (`stats`, the relief `craters`, `noise`, `passes` and `plates`),
-//! private otherwise.
+//! reads (`stats`, the relief `craters`, a few climate helpers), private
+//! otherwise.
 
 mod build;
 pub mod climate;
