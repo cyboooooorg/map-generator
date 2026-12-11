@@ -25,14 +25,13 @@ use science::radiation::gases::Weights;
 use science::units::{Bar, MetrePerSecondSquared};
 use timeline::{Atmosphere, IceEdge, PlanetState, SeasonalProfile, ZONAL_BANDS, ZonalWater};
 
-pub(crate) use fields::iced;
 pub use fields::{
-    COLDEST, KOPPEN, MEAN, PRECIPITATION_DRIEST, PRECIPITATION_MEAN, PRECIPITATION_RANGE,
-    PRECIPITATION_SUMMER_DRIEST, PRECIPITATION_SUMMER_MEAN, PRECIPITATION_SUMMER_WETTEST,
-    PRECIPITATION_WETTEST, PRECIPITATION_WINTER_DRIEST, PRECIPITATION_WINTER_WETTEST, SEA_ICE,
-    SUMMER, TEMPERATURE_RANGE, WARM_SEASON, WARMEST, class_code, class_from_code, fields,
-    half_fields, koppen, precipitation_fields,
+    COLDEST, KOPPEN, MEAN, PRECIPITATION_DRIEST, PRECIPITATION_MEAN, PRECIPITATION_SUMMER_DRIEST,
+    PRECIPITATION_SUMMER_MEAN, PRECIPITATION_SUMMER_WETTEST, PRECIPITATION_WETTEST,
+    PRECIPITATION_WINTER_DRIEST, PRECIPITATION_WINTER_WETTEST, SEA_ICE, SUMMER, TEMPERATURE_RANGE,
+    WARM_SEASON, WARMEST, class_code, class_from_code, fields, koppen, precipitation_fields,
 };
+pub(crate) use fields::{half_fields, iced};
 pub use rain::{Rain, precipitation};
 pub use seasons::{Halves, Seasons, Wetness, halves, seasons, wetness};
 #[cfg(any(test, feature = "testing"))]
@@ -44,14 +43,8 @@ pub(crate) use steps::{Steps, sea_distance, steps};
 pub use band::band_value;
 #[cfg(not(any(test, feature = "testing")))]
 pub(crate) use band::band_value;
-#[cfg(any(test, feature = "testing"))]
-pub use terrain::local_rise;
-#[cfg(not(any(test, feature = "testing")))]
 pub(crate) use terrain::local_rise;
-#[cfg(not(any(test, feature = "testing")))]
 pub(crate) use wind::upwind;
-#[cfg(any(test, feature = "testing"))]
-pub use wind::{Upwind, upwind};
 
 /// Definition: the width `h = 2 / ZONAL_BANDS` of a band in `x = sin φ`.
 pub const BAND_WIDTH: f64 = 2.0 / ZONAL_BANDS as f64;

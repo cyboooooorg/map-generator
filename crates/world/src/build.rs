@@ -86,14 +86,14 @@ impl From<WorldError> for BuildError {
 
 /// Builds the world of `state`, keyframe `keyframe` of `body`'s timeline
 /// (made by system engine `engine`, drawn with `seed`), on `grid`: the
-/// relief, then the climate and surface fields of [`climate_outcome`];
-/// without a zonal climate, the liquid of [`surface::liquid`] is the only
+/// relief, then the climate and surface fields of `climate_outcome`;
+/// without a zonal climate, the liquid of `surface::liquid` is the only
 /// surface field. The named biome of [`surface::biomes`] is read from
 /// those fields, last.
 ///
 /// The notes are the non-fatal outcomes, in this order:
 /// [`Note::NoZonalProfile`] when the keyframe has no zonal
-/// climate, then those of [`climate_outcome`]. Empty when there is none.
+/// climate, then those of `climate_outcome`. Empty when there is none.
 ///
 /// # Errors
 ///

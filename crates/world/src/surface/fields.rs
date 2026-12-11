@@ -29,7 +29,7 @@ pub const VEGETATION: &str = "surface.vegetation";
 pub const SEA_CODE: u8 = 0;
 
 /// Definition: the code of a material in the layer, 1 to 6 in the order
-/// of `Material::ALL`; never [`SEA_CODE`].
+/// of `Material::ALL`; never `SEA_CODE`.
 #[must_use]
 pub fn material_code(material: Material) -> u8 {
     match material {
@@ -91,7 +91,7 @@ pub struct Layers {
     /// The layers that could not be laid.
     pub notes: Vec<Note>,
     /// The cells of the catchments of the basins that hold their water
-    /// (their [`lakes`] entry is `Some`); empty without a water cycle, and
+    /// (their `lakes` entry is `Some`); empty without a water cycle, and
     /// all false where liquid water cannot stand at the surface (#1011).
     pub closed_catchment: Vec<bool>,
 }

@@ -134,11 +134,11 @@ impl ReachTable {
 /// None when the forcing carries no water cycle.
 ///
 /// Per step, a cell takes the band rain `P̃` at its `x = sin φ`
-/// ([`band_value`] of the engine's `E + net`, at least 0), weighted by
+/// (`band_value` of the engine's `E + net`, at least 0), weighted by
 /// the inland decay of its distance to the sea and by the relief weight
-/// of its relief: the rise above its local base ([`local_rise`] within
-/// [`BASE_RADIUS`]), the shadow and the crest of its upwind window
-/// ([`upwind`], the shadow over the land since the sea only: the sea
+/// of its relief: the rise above its local base (`local_rise` within
+/// `BASE_RADIUS`), the shadow and the crest of its upwind window
+/// (`upwind`, the shadow over the land since the sea only: the sea
 /// resets the air), over a surface whose sea cells stand at 0, so a
 /// trench casts no shadow. The lee's reach is read from the reach table
 /// at the crest that casts the shadow, the top of the land run
@@ -146,7 +146,7 @@ impl ReachTable {
 /// mean of each band's cells is the engine's `P_b`, by a scale
 /// continuous in `x` over each run of consecutive bands that have rain
 /// and their full weight: linear between the band centres, constant
-/// beyond the run's outermost ones ([`continuous_scale`]), so the rain
+/// beyond the run's outermost ones (`continuous_scale`), so the rain
 /// does not step at the edges inside a run. Where the weights of a band
 /// vanish (no sea, an infinite decay), the decay is dropped, then the
 /// band rain, then the relief, so the band still keeps its rain. Such a
@@ -157,7 +157,7 @@ impl ReachTable {
 /// # Panics
 ///
 /// When `height`, `sea` or `distance` (the distance to the sea,
-/// [`sea_distance`](super::sea_distance)) does not hold one value per cell.
+/// `sea_distance`) does not hold one value per cell.
 pub fn precipitation(
     forcing: &Forcing,
     grid: &Grid,

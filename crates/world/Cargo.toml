@@ -14,7 +14,7 @@ rayon.workspace = true
 [features]
 # Reference bodies (Earth, Mars, Venus) for tests and previews.
 fixtures = ["timeline/fixtures"]
-# Internals the regression crate's tests read (stats, relief passes and craters).
+# Internals the regression crate's tests read (stats, relief craters).
 testing = []
 
 # The heavy relief tests read the reference bodies of `world::fixtures`:

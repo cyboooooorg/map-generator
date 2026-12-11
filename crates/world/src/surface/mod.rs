@@ -13,14 +13,16 @@ use std::fmt;
 
 use crate::climate::ClimateError;
 
-pub use basins::{Basin, basins, lakes, salt};
+pub use basins::{Basin, basins};
+pub(crate) use basins::{lakes, salt};
 pub use biomes::{BIOME, BIOMES, biome_code, biome_from_code, biomes};
+pub(crate) use fields::liquid;
 pub use fields::{
-    LIQUID, LIQUIDS, Layers, MATERIAL, SEA_CODE, SNOW_SEASON, VEGETATION, layers, liquid,
-    liquid_code, material_code, material_from_code,
+    LIQUID, LIQUIDS, Layers, MATERIAL, SNOW_SEASON, VEGETATION, layers, liquid_code, material_code,
 };
-pub use forcing::{Forcing, notes};
-pub use rock::rock;
+pub use forcing::Forcing;
+pub(crate) use forcing::notes;
+pub(crate) use rock::rock;
 
 /// Why the surface of a body cannot be laid on the map.
 #[derive(Clone, Debug, PartialEq)]
