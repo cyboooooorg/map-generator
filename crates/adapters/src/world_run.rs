@@ -269,6 +269,11 @@ where
     if resolved(&request.out).starts_with(&cache) {
         return Err(WorldRefusal::OutInCache(request.out.clone()).into());
     }
+    // A foreign `cache/` is refused before anything is written under the
+    // root (#1257).
+    if request.store {
+        store.claim_cache()?;
+    }
     // The stored system's id, or the one these inputs get: a drawn run is
     // not stored but reports it, the id a rerun with its `--seed` keeps.
     let (id, stored) = catalogue::resolve(store, inputs)?;
@@ -779,7 +784,9 @@ mod tests {
         use std::os::unix::fs::PermissionsExt;
         let dir = TempDir::new().unwrap();
         let store = FsStore::new(dir.path().join("store"), u64::MAX);
-        // A cache directory the sweep cannot read.
+        // The store's cache, with a directory the sweep cannot read.
+        let id = StoredSystem::new(inputs(), ENGINE_VERSION).id;
+        TimelineCache::put(&store, id, ENGINE_VERSION, &[]).unwrap();
         let locked = dir.path().join("store/cache/1/locked");
         fs::create_dir_all(&locked).unwrap();
         fs::set_permissions(&locked, fs::Permissions::from_mode(0o000)).unwrap();
@@ -942,6 +949,26 @@ mod tests {
             matches!(error, WorldRunError::Refused(WorldRefusal::OutInCache(_))),
             "{error}"
         );
+    }
+
+    #[test]
+    fn a_foreign_cache_is_refused_before_anything_is_stored() {
+        let dir = TempDir::new().unwrap();
+        let store = FsStore::new(dir.path().join("store"), u64::MAX);
+        fs::create_dir_all(dir.path().join("store/cache")).unwrap();
+        fs::write(dir.path().join("store/cache/notes.txt"), b"mine").unwrap();
+        let error = run(
+            &store,
+            &inputs(),
+            &request(dir.path(), "c"),
+            |_| -> Result<_, ContractError> { panic!("refused before the producer") },
+        )
+        .unwrap_err();
+        assert!(
+            matches!(error, WorldRunError::Store(StoreError::ForeignCache(_))),
+            "{error}"
+        );
+        assert!(!dir.path().join("store/systems").exists());
     }
 
     #[test]

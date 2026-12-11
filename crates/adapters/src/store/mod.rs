@@ -6,6 +6,7 @@
 //! <root>/cache/<engine>/<id>/timelines.json
 //! <root>/cache/<engine>/<id>/worlds/<slug>/<keyframe>-<grid>-w<world>.world
 //! <root>/cache/uses.json
+//! <root>/cache/CACHEDIR.TAG
 //! ```
 //!
 //! Every write is staged in `<file>.<pid>-<n>.tmp`, synced, renamed,
@@ -18,6 +19,11 @@
 //! belongs to one build: eviction deletes the entries of every other
 //! engine version. A cache file that cannot be read or parsed is a
 //! miss, never an error: the cache is regenerated from the inputs.
+//!
+//! `cache/CACHEDIR.TAG` (the Cache Directory Tagging marker) proves that
+//! `cache/` belongs to the store: the store writes it when it creates
+//! `cache/`, or adopts a `cache/` that is empty or holds its ledger, and
+//! never writes into or sweeps a `cache/` it cannot claim (#1257).
 
 pub(crate) mod paths;
 mod uses;
@@ -59,6 +65,10 @@ pub enum StoreError {
         directory: SystemId,
         stored: SystemId,
     },
+    /// `<root>/cache` exists but is not the store's: it has no marker,
+    /// no ledger and is not empty, so the store neither writes into it
+    /// nor sweeps it (#1257).
+    ForeignCache(PathBuf),
 }
 
 impl fmt::Display for StoreError {
@@ -73,6 +83,9 @@ impl fmt::Display for StoreError {
                 f,
                 "adapters.store.id-mismatch: directory={directory}, stored={stored}"
             ),
+            StoreError::ForeignCache(dir) => {
+                write!(f, "adapters.store.foreign-cache: dir={dir:?}")
+            }
         }
     }
 }
@@ -111,6 +124,12 @@ static STAGING: AtomicU64 = AtomicU64::new(0);
 /// a write lasts seconds, so a younger one may belong to another process
 /// writing to the same store and is left alone.
 const STALE_STAGING: Duration = Duration::from_secs(600);
+
+/// The content of the cache marker: the signature of the Cache Directory
+/// Tagging specification (<https://bford.info/cachedir/>), which backup
+/// tools also read to skip the directory.
+const MARKER: &[u8] = b"Signature: 8a477f597d28d172789f06886806bc55\n\
+# This directory holds map-generator caches, rebuilt from systems/.\n";
 
 /// Whether `path` is a staging file (`*.tmp`).
 fn is_staging(path: &Path) -> bool {
@@ -215,7 +234,7 @@ fn read_dir_or_empty(dir: &Path) -> io::Result<Vec<fs::DirEntry>> {
 /// names that parse. Staging files are not asked here.
 fn is_cache_file(rel: &[String]) -> bool {
     match rel {
-        [uses] => uses == "uses.json",
+        [file] => file == "uses.json" || file == "CACHEDIR.TAG",
         [engine, id, file] => {
             paths::parse_engine(engine).is_some()
                 && paths::parse_id(id).is_some()
@@ -326,6 +345,40 @@ impl FsStore {
     /// The store's root directory.
     pub fn root(&self) -> &Path {
         &self.root
+    }
+
+    /// Makes sure `cache/` is the store's before writing into it or
+    /// sweeping it: it holds the store's marker (by content: other tools
+    /// write a `CACHEDIR.TAG` too), or it is missing, empty or holds a
+    /// ledger that parses (a store made before the marker), and the marker
+    /// is written. Anything else is [`StoreError::ForeignCache`].
+    pub(crate) fn claim_cache(&self) -> Result<(), StoreError> {
+        let marker = paths::marker_file(&self.root);
+        let marked = || fs::read(&marker).is_ok_and(|bytes| bytes == MARKER);
+        if marked() {
+            return Ok(());
+        }
+        let cache = paths::cache_dir(&self.root);
+        // Another writer's staging file does not make `cache/` foreign:
+        // it is claiming it at the same time.
+        let occupied = read_dir_or_empty(&cache)?
+            .iter()
+            .any(|entry| !is_staging(&entry.path()));
+        let ledger = read_optional(&paths::uses_file(&self.root))
+            .ok()
+            .flatten()
+            .is_some_and(|bytes| serde_json::from_slice::<Uses>(&bytes).is_ok());
+        if occupied && !ledger {
+            // A writer that claimed `cache/` during the listing wrote the
+            // marker before anything else.
+            return if marked() {
+                Ok(())
+            } else {
+                Err(StoreError::ForeignCache(cache))
+            };
+        }
+        write_atomic(&marker, MARKER)?;
+        Ok(())
     }
 
     /// The ledger; a missing or corrupt one starts afresh (a use is only
@@ -479,6 +532,11 @@ impl FsStore {
         removed: &mut Vec<CacheKey>,
     ) -> Result<(), StoreError> {
         let cache = paths::cache_dir(&self.root);
+        // Nothing to sweep, and a run that stores nothing creates nothing.
+        if !cache.exists() {
+            return Ok(());
+        }
+        self.claim_cache()?;
         remove_temporaries(&cache)?;
         remove_unknown(&cache, &mut Vec::new(), uses)?;
         let (orphans, entries): (Vec<_>, Vec<_>) = self
@@ -591,6 +649,7 @@ impl TimelineCache for FsStore {
         timelines: &[Timeline],
     ) -> Result<(), StoreError> {
         let bytes = serde_json::to_vec(timelines)?;
+        self.claim_cache()?;
         write_atomic(&paths::timelines_file(&self.root, engine, system), &bytes)?;
         self.touch(paths::timelines_use_key(engine, system))
     }
@@ -624,6 +683,7 @@ impl WorldCache for FsStore {
                 "grid-size".to_string(),
             )));
         }
+        self.claim_cache()?;
         write_atomic(
             &paths::world_file(&self.root, key),
             &world_codec::encode(world, notes),
