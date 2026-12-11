@@ -38,6 +38,11 @@ pub(super) fn timelines_use_key(engine: EngineVersion, id: SystemId) -> String {
     format!("{}/{id}/timelines.json", engine.0)
 }
 
+/// The marker that proves `cache/` is the store's (#1257).
+pub(super) fn marker_file(root: &Path) -> PathBuf {
+    cache_dir(root).join("CACHEDIR.TAG")
+}
+
 /// The usage ledger.
 pub(super) fn uses_file(root: &Path) -> PathBuf {
     cache_dir(root).join("uses.json")

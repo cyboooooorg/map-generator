@@ -15,6 +15,7 @@ systems/<id>/inputs.json
 cache/<engine>/<id>/timelines.json
 cache/<engine>/<id>/worlds/<slug>/<keyframe>-<grid>-w<world>.world
 cache/uses.json
+cache/CACHEDIR.TAG
 ```
 
 `<slug>` is the body's designation with `-` for spaces (`MGS-12345-b`),
@@ -42,16 +43,19 @@ holds a logical use counter (no wall clock); `FsStore::evict(current)`
 (a `catalogue::Engines`) deletes the entries of other engine versions
 (system, and world for worlds), then the least recently used ones until
 the cache fits `budget` bytes. World and timeline files are both listed.
-It also deletes every regular file under `cache/` that is not a cache
-file of the current form (`uses.json`, `<engine>/<id>/timelines.json`,
-`<engine>/<id>/worlds/<slug>/<name>.world` with an engine that is a
-number and an id, a slug and a name that parse): an older layout, or a
-directory that does not parse, which no budget would count. They are not
-returned. Staging files keep the ten-minute rule, symlinks are left
-alone, nothing outside `cache/` is touched, and the `uses.json` keys of
-the deleted files and the directories this leaves empty go too. The
-entries of any system whose `inputs.json` no longer exists go as well, so
-removing a system frees its caches at the next eviction.
+It also deletes every regular file under `cache/` that is not a cache file
+of the current form (`uses.json`, `CACHEDIR.TAG`,
+`<engine>/<id>/timelines.json`, `<engine>/<id>/worlds/<slug>/<name>.world`
+with an engine that is a number and an id, a slug and a name that parse):
+an older layout, or a directory that does not parse, which no budget would
+count. They are not returned. Staging files keep the ten-minute rule,
+symlinks are left alone, nothing outside `cache/` is touched, and the
+`uses.json` keys of the deleted files and the directories this leaves
+empty go too. The entries of any system whose `inputs.json` no longer
+exists go as well, so removing a system frees its caches at the next
+eviction. `cache/CACHEDIR.TAG` marks `cache/` as the store's (#1257): a
+non-empty `cache/` with neither it nor `uses.json` is never written or
+swept.
 
 `try_evict` is `evict` that keeps its partial result: when it fails
 midway it saves `uses.json` for the entries already removed and returns
@@ -265,6 +269,7 @@ that text.
 | `adapters.store.json` | `serde_json`'s text | A stored system that is not the expected JSON |
 | `adapters.store.key-mismatch` | | A world put under a key that does not describe it |
 | `adapters.store.id-mismatch` | `directory`, `stored` | A stored system under another id's directory |
+| `adapters.store.foreign-cache` | `dir` | `<root>/cache` is not the store's (not empty, without the store's `CACHEDIR.TAG` or a `uses.json` that parses): nothing is written or evicted there. Pick another `--root`, or delete that `cache/` if it is an old store's |
 | `adapters.export.io` | the OS's text | An export file could not be written |
 | `adapters.cross-section.empty` | | A cross-section of a profile without layers |
 | `adapters.cross-section.radius` | | A cross-section whose innermost layer does not end above the centre |

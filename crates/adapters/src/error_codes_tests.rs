@@ -61,6 +61,9 @@ fn every_store_error_displays_its_code() {
                 stored: "fedcba9876543210".parse().unwrap(),
             }
             => "adapters.store.id-mismatch: directory=0123456789abcdef, stored=fedcba9876543210",
+        StoreError::ForeignCache(_)
+            => StoreError::ForeignCache("root/cache".into())
+            => r#"adapters.store.foreign-cache: dir="root/cache""#,
     });
 }
 

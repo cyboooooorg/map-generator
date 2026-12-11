@@ -306,6 +306,7 @@ fn writes_leave_no_temporary_file() {
         relative,
         vec![
             "/cache/1/".to_string() + &id.to_string() + "/timelines.json",
+            "/cache/CACHEDIR.TAG".to_string(),
             "/cache/uses.json".to_string(),
             "/systems/".to_string() + &id.to_string() + "/inputs.json",
         ]
@@ -538,6 +539,7 @@ fn non_canonical_cache_names_are_unknown_and_evicted() {
     let store = store(&dir);
     let system = stored(7);
     SystemRepository::put(&store, &system).unwrap();
+    TimelineCache::put(&store, system.id, ENGINE, &[]).unwrap();
     let cache = dir.path().join("cache");
     let id = system.id.to_string();
     let junk = [
@@ -577,13 +579,79 @@ fn eviction_never_follows_a_symlink_out_of_the_cache() {
     let outside = dir.path().join("outside");
     fs::create_dir(&outside).unwrap();
     fs::write(outside.join("keep.txt"), b"x").unwrap();
+    TimelineCache::put(&store, system.id, ENGINE, &[]).unwrap();
     let cache = dir.path().join("cache");
-    fs::create_dir_all(&cache).unwrap();
     symlink(&inputs, cache.join("link-to-file")).unwrap();
     symlink(&outside, cache.join("link-to-dir")).unwrap();
     store.evict(engines(ENGINE)).unwrap();
     assert!(inputs.exists());
     assert!(outside.join("keep.txt").exists());
+}
+
+#[test]
+fn a_foreign_cache_directory_is_never_swept_or_written() {
+    let dir = TempDir::new().unwrap();
+    let store = store(&dir);
+    let cache = dir.path().join("cache");
+    fs::create_dir_all(&cache).unwrap();
+    let mine = cache.join("notes.txt");
+    fs::write(&mine, b"the user's own file").unwrap();
+    let error = store.evict(engines(ENGINE)).unwrap_err();
+    assert!(matches!(&error, StoreError::ForeignCache(path) if *path == cache));
+    let error = TimelineCache::put(&store, stored_id(7), ENGINE, &[]).unwrap_err();
+    assert!(matches!(error, StoreError::ForeignCache(_)));
+    assert!(mine.exists());
+    assert!(!cache.join("CACHEDIR.TAG").exists());
+}
+
+#[test]
+fn another_tools_cache_tag_is_not_the_stores() {
+    let dir = TempDir::new().unwrap();
+    let cache = dir.path().join("cache");
+    fs::create_dir_all(&cache).unwrap();
+    // Cargo, borg or ccache write the same file name with their own text.
+    fs::write(
+        cache.join("CACHEDIR.TAG"),
+        b"Signature: 8a477f597d28d172789f06886806bc55\n# cargo\n",
+    )
+    .unwrap();
+    fs::write(cache.join("build.log"), b"theirs").unwrap();
+    let error = store(&dir).evict(engines(ENGINE)).unwrap_err();
+    assert!(matches!(error, StoreError::ForeignCache(_)));
+    assert!(cache.join("build.log").exists());
+}
+
+#[test]
+fn an_eviction_without_a_cache_creates_nothing() {
+    let dir = TempDir::new().unwrap();
+    let root = dir.path().join("root");
+    let store = FsStore::new(root.clone(), u64::MAX);
+    assert!(store.evict(engines(ENGINE)).unwrap().is_empty());
+    assert!(!root.exists());
+}
+
+#[test]
+fn a_store_made_before_the_marker_is_adopted() {
+    let dir = TempDir::new().unwrap();
+    let store = store(&dir);
+    let system = stored(7);
+    SystemRepository::put(&store, &system).unwrap();
+    TimelineCache::put(&store, system.id, ENGINE, &[planet_timeline(ENGINE)]).unwrap();
+    let marker = dir.path().join("cache/CACHEDIR.TAG");
+    assert!(marker.is_file(), "the first write marks the cache");
+    fs::remove_file(&marker).unwrap();
+    // The ledger shows the cache is the store's: it is claimed, not refused.
+    assert!(store.evict(engines(ENGINE)).unwrap().is_empty());
+    assert!(
+        fs::read_to_string(&marker)
+            .unwrap()
+            .starts_with("Signature: ")
+    );
+    assert!(
+        TimelineCache::get(&store, system.id, ENGINE)
+            .unwrap()
+            .is_some()
+    );
 }
 
 /// A valid planet timeline of `engine` (#1178).
