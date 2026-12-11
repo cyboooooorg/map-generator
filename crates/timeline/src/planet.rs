@@ -856,9 +856,26 @@ mod tests {
             SeasonalProfile::new(rows(ZONAL_BANDS, 280.0), sea.clone()),
             Err(ContractError::ProfileNotAboveZero { band: 3, step: 7 })
         );
+        // Land's first, and below zero too.
+        let mut land = rows(ZONAL_BANDS, 280.0);
+        land[5][1] = Kelvin(-1.0);
+        assert_eq!(
+            SeasonalProfile::new(land, sea.clone()),
+            Err(ContractError::ProfileNotAboveZero { band: 5, step: 1 })
+        );
+        // Any temperature above zero is in the contract.
+        let mut warm = rows(ZONAL_BANDS, 280.0);
+        warm[0][0] = Kelvin(f64::MIN_POSITIVE);
+        assert!(SeasonalProfile::new(warm, rows(ZONAL_BANDS, 280.0)).is_ok());
         // A cached file gets the same check as a fresh profile.
         let cold = serde_json::json!({ "land": rows(ZONAL_BANDS, 280.0), "sea": sea });
-        assert!(serde_json::from_value::<SeasonalProfile>(cold).is_err());
+        let error = serde_json::from_value::<SeasonalProfile>(cold).unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("contract.profile-not-above-zero"),
+            "{error}"
+        );
     }
 
     fn flux(n: usize, v: f64) -> Vec<[KilogramPerSquareMetreSecond; SEASON_STEPS]> {
