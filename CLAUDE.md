@@ -162,9 +162,12 @@ the budgets.
   `GENERATION_TIME_MARGIN` (`mise.toml`, the user's to fix) fails it,
   on the reference's machine only; unset, the times only report. On any
   machine and margin, the gate fails when the measure or the reference
-  is missing (a filtered run that skips the oracle), when no case is
-  compared, or when a case is on one side only: a change that makes the
-  oracle accept or refuse another seed retakes the reference.
+  is missing (a filtered run that skips the oracle). On the reference's
+  machine it also fails when no case is compared or when a case is on
+  one side only: a change that makes the oracle accept or refuse another
+  seed retakes the reference. Another machine skips the comparison with
+  a warning: the engines' bytes, so the seeds the oracle accepts, can
+  differ between platforms (`engine-digests.csv`, #1263).
   `mise run test:heavy:reference` rewrites the reference, by hand, and
   the pull request says why the times moved.
 
