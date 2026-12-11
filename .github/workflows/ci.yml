@@ -21,6 +21,7 @@ jobs:
       web: ${{ steps.filter.outputs.web }}
       markdown: ${{ steps.filter.outputs.markdown }}
       docs: ${{ steps.filter.outputs.docs }}
+      guardrails: ${{ steps.filter.outputs.guardrails }}
     steps:
       - uses: actions/checkout@v7
       - uses: dorny/paths-filter@v4
@@ -37,6 +38,11 @@ jobs:
               - 'mise.toml'
               - 'README.md'
               - '.github/workflows/**'
+            # Read by the guardrails' tier-1 tests (#1262): tier 1 only, not
+            # tier 2, so a docs-only PR stays cheap.
+            guardrails:
+              - 'CLAUDE.md'
+              - 'docs/science/**'
             web:
               - 'web/**'
               - 'mise.toml'
@@ -81,7 +87,7 @@ jobs:
 
   tier1:
     needs: changes
-    if: needs.changes.outputs.rust == 'true'
+    if: needs.changes.outputs.rust == 'true' || needs.changes.outputs.guardrails == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
