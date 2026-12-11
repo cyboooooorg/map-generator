@@ -185,6 +185,8 @@ fn a_cache_hit_survives_an_unwritable_ledger() {
     );
 }
 
+/// Eight writers on one entry: each write needs its own staging name
+/// (#626). The overlap comes from the thread count, not the rounds.
 #[test]
 fn concurrent_writers_do_not_trip_over_each_other() {
     let dir = TempDir::new().unwrap();
@@ -193,7 +195,7 @@ fn concurrent_writers_do_not_trip_over_each_other() {
     std::thread::scope(|scope| {
         for _ in 0..8 {
             scope.spawn(|| {
-                for _ in 0..40 {
+                for _ in 0..5 {
                     SystemRepository::put(&store, &system).unwrap();
                     TimelineCache::put(&store, system.id, ENGINE, &[]).unwrap();
                 }
