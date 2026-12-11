@@ -8,7 +8,7 @@
 //! command line: the CLI wires it and shows the [`WorldRun`] it returns.
 
 use std::fmt;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 use catalogue::{
     CacheKey, Engines, StoredSystem, SystemId, SystemRepository, TimelineCache, WorldCache,
@@ -25,12 +25,27 @@ use crate::{
 };
 
 /// `path` made absolute, with its longest existing ancestor canonicalised
-/// (symlinks resolved) and the rest, which may not exist yet, kept as is.
+/// (symlinks resolved) and the rest, which may not exist yet, folded
+/// lexically: its `..` and `.` name directories the export creates, so
+/// `new/../cache` reaches `cache` once written.
 fn resolved(path: &Path) -> PathBuf {
     let absolute = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
     for ancestor in absolute.ancestors() {
-        if let Ok(real) = ancestor.canonicalize() {
-            return real.join(absolute.strip_prefix(ancestor).unwrap_or(Path::new("")));
+        if let Ok(mut real) = ancestor.canonicalize() {
+            for part in absolute
+                .strip_prefix(ancestor)
+                .unwrap_or(Path::new(""))
+                .components()
+            {
+                match part {
+                    Component::ParentDir => {
+                        real.pop();
+                    }
+                    Component::CurDir => {}
+                    other => real.push(other),
+                }
+            }
+            return real;
         }
     }
     absolute
@@ -852,7 +867,12 @@ mod tests {
     fn an_out_under_the_cache_is_refused() {
         let dir = TempDir::new().unwrap();
         let store = FsStore::new(dir.path().join("store"), u64::MAX);
-        for out in ["store/cache", "store/cache/deeper/not/yet"] {
+        for out in [
+            "store/cache",
+            "store/cache/deeper/not/yet",
+            "new/../store/cache/x",
+            "new/./../store/./cache",
+        ] {
             let request = WorldRequest {
                 out: dir.path().join(out),
                 ..request(dir.path(), "c")
