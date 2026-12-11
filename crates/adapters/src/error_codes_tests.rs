@@ -113,7 +113,7 @@ fn every_world_refusal_displays_its_code() {
         WorldRefusal::Width(_) => WorldRefusal::Width(63) => "adapters.world.width: width=63",
         WorldRefusal::OutInCache(_)
             => WorldRefusal::OutInCache("cache/out".into())
-            => "adapters.world.out-in-cache: out=cache/out",
+            => r#"adapters.world.out-in-cache: out="cache/out""#,
         WorldRefusal::InvalidBody(_)
             => WorldRefusal::InvalidBody(String::new())
             => r#"adapters.world.invalid-body: body="""#,

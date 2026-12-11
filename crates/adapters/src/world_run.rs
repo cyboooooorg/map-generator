@@ -153,7 +153,7 @@ impl fmt::Display for WorldRefusal {
         match self {
             Self::Width(width) => write!(f, "adapters.world.width: width={width}"),
             Self::OutInCache(out) => {
-                write!(f, "adapters.world.out-in-cache: out={}", out.display())
+                write!(f, "adapters.world.out-in-cache: out={out:?}")
             }
             Self::InvalidBody(body) => write!(f, "adapters.world.invalid-body: body={body:?}"),
             Self::NoSuchBody(body) => write!(f, "adapters.world.no-such-body: body={body}"),
