@@ -4,7 +4,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use guardrails::{
-    clippy_config, constants, deps, diagram, human_text, lints, readme, science_pages, test_code,
+    clippy_config, constants, deps, diagram, human_text, lints, literals, readme, science_pages,
+    test_code,
 };
 
 fn root() -> PathBuf {
@@ -107,6 +108,31 @@ fn assert_sourced(dir: &str, skip_tests: bool) {
         missing.is_empty(),
         "constants without a doc comment starting with {:?}:\n{}",
         constants::PREFIXES,
+        missing.join("\n")
+    );
+}
+
+/// The decimal numbers written inside expressions of the same crates,
+/// test code left out (#1261).
+#[test]
+fn literals_in_expressions_are_sourced() {
+    let mut missing = Vec::new();
+    for dir in [
+        "crates/science/src",
+        "crates/system/src",
+        "crates/world/src",
+    ] {
+        for (path, source) in test_code::sources(&root().join(dir), true).unwrap() {
+            for found in literals::unexplained(&source) {
+                missing.push(format!("{}: {found}", path.display()));
+            }
+        }
+    }
+    assert!(
+        missing.is_empty(),
+        "float literals in expressions without a `// Source:`, `// Calibration:` \
+         or `// Definition:` comment after them, or above their line or statement (or name \
+         them as a documented constant):\n{}",
         missing.join("\n")
     );
 }

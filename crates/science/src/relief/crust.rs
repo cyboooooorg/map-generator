@@ -64,7 +64,9 @@ pub fn crust(analogue: Analogue) -> Crust {
 /// Asphaug 2008, doi:10.1038/nature07070).
 pub fn continental_share(analogue: Analogue) -> Fraction {
     let share = match analogue {
+        // Source: Earth's continental share, Cogley 1984 (doc above).
         Analogue::Earth => 0.41,
+        // Source: Marinova, Aharonson & Asphaug 2008, doi:10.1038/nature07070.
         Analogue::Mars => 0.58,
     };
     Fraction::new(share).expect("a share within 0 and 1")

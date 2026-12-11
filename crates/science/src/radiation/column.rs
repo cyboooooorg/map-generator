@@ -2250,6 +2250,7 @@ const LOG_MEAN_SERIES_BELOW: f32 = 1e-2;
 #[inline(always)]
 fn log_mean_f32(a: f32, ln_a: f32, b: f32, ln_b: f32) -> f32 {
     let d = ln_b - ln_a;
+    // Definition: the 1/3! and 1/4! of e^d's cubic and quartic Taylor terms.
     let series = a * (1.0 + d * (0.5 + d * (1.0 / 6.0 + d * (1.0 / 24.0))));
     let exact = (b - a) / d;
     let mean = if d.abs() < LOG_MEAN_SERIES_BELOW {

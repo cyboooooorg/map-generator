@@ -96,7 +96,11 @@ Claude and every agent:
    or a unit conversion). A tier-1 test fails otherwise; in `system` and
    `world` it skips the test code (`*_tests.rs`, `tests.rs`,
    `#[cfg(test)]` modules and their files), whose seeds and grid sizes
-   are not data.
+   are not data. A decimal number written inside an expression needs a
+   line comment with one of the three prefixes after it on its line, or
+   right above its line or its statement, unless it is a plain number
+   (0, ¼, ½, 1 to 4, 10, 100, 1000; `tools/guardrails/src/literals.rs`,
+   #1261).
 4. **Every page of `docs/science/` lists its references** under a
    non-empty `## Sources` heading. A tier-1 test fails otherwise; the
    pages exempted for now are listed, with why, in

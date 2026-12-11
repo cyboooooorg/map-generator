@@ -33,6 +33,7 @@ const PP_GAMOW_COEFFICIENT: f64 = 33.80;
 /// ν ≈ 11.3 T₆^(−1/3) − 2/3: about 6 at 5 × 10⁶ K and 4 near 1.5 × 10⁷ K.
 /// It falls as T rises, so the coolest cores burn the most concentrated.
 pub(crate) fn burning_exponent(temperature: f64) -> f64 {
+    // Definition: 10⁶ K, the unit of T₆.
     let t6 = temperature / 1e6;
     PP_GAMOW_COEFFICIENT / t6.cbrt() / 3.0 - 2.0 / 3.0
 }
@@ -143,6 +144,7 @@ fn rk4_step(xi: f64, y: [f64; 2], h: f64) -> [f64; 2] {
     let k2 = slope(xi + h / 2.0, shift(y, k1, h / 2.0));
     let k3 = slope(xi + h / 2.0, shift(y, k2, h / 2.0));
     let k4 = slope(xi + h, shift(y, k3, h));
+    // Definition: the 1/6 and 2 of the classical fourth-order Runge-Kutta weights.
     std::array::from_fn(|i| y[i] + h / 6.0 * (k1[i] + 2.0 * k2[i] + 2.0 * k3[i] + k4[i]))
 }
 

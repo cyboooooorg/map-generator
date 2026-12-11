@@ -11,6 +11,7 @@ pub mod engine_digests;
 pub mod generation_time;
 pub mod human_text;
 pub mod lints;
+pub mod literals;
 pub mod readme;
 pub mod science_pages;
 pub mod test_code;

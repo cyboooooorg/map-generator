@@ -60,6 +60,7 @@ mod tests;
 
 /// Definition: wavenumber, cm⁻¹, of a wavelength in metres.
 fn wavenumber_cm(wavelength_m: f64) -> f64 {
+    // Definition: 1e-2 m per cm, so a wavenumber in cm⁻¹ is 1 / (wavelength in cm).
     1e-2 / wavelength_m
 }
 

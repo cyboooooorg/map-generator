@@ -345,6 +345,7 @@ version = "0.1.0"
 dependencies = [
  "cargo_metadata",
  "clap",
+ "proc-macro2",
  "quick-xml",
  "syn 2.0.119",
  "tempfile",

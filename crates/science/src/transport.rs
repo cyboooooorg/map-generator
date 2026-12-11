@@ -244,6 +244,7 @@ pub fn air_viscosity(air: &PartialPressures, t: Kelvin) -> Option<f64> {
                     .filter(held)
                     .map(|j| {
                         let top = 1.0 + (eta[i] / eta[j]).sqrt() * (m[j] / m[i]).powf(0.25);
+                        // Source: Wilke (1950) mixture viscosity, Φ = (1 + √(η_i/η_j) (M_j/M_i)^¼)² / √(8 (1 + M_i/M_j)).
                         x[j] * top * top / (8.0 * (1.0 + m[i] / m[j])).sqrt()
                     })
                     .sum();

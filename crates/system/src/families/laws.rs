@@ -223,6 +223,7 @@ pub(crate) fn spacing_ratio(rng: &mut ChaCha8Rng) -> f64 {
         if d >= SPACING_D_LIMIT {
             continue;
         }
+        // Definition: the 3/2 power of EPOS I's eq. 11, the Kepler period ratio of a pair.
         let ratio = ((2.0 + d) / (2.0 - d)).powf(1.5);
         if ratio >= WEISS_WALL {
             return ratio;

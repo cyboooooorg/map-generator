@@ -296,8 +296,11 @@ impl Model<'_> {
         let sum = |k: usize| a[k] + 2.0 * (b[k] + c[k]) + d[k];
         Ok(State {
             t: s.t + h,
+            // Definition: the 1/6 and 2 of the classical fourth-order Runge-Kutta weights.
             r: s.r + h / 6.0 * sum(0),
+            // Definition: the 1/6 of the classical fourth-order Runge-Kutta weights.
             p: s.p + h / 6.0 * sum(1),
+            // Definition: the 1/6 of the classical fourth-order Runge-Kutta weights.
             i: s.i + h / 6.0 * sum(2),
         })
     }
@@ -451,6 +454,7 @@ impl Model<'_> {
         }
         let radius = (3.0 * volume / (4.0 * PI)).cbrt();
         let guess =
+            // Definition: P_c = P_s + 3GM²/(8πR⁴), the central pressure of a uniform sphere.
             ps + 3.0 * GRAVITATIONAL_CONSTANT * self.mass * self.mass / (8.0 * PI * radius.powi(4));
         let out_of_range = Cell::new(None);
         let mut f = |x: f64| self.mismatch(x, ps, &out_of_range);

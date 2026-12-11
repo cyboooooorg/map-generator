@@ -17,7 +17,9 @@ pub enum Analogue {
 /// 0.479, Mars 0.53 (Landais, Schmidt & Lovejoy 2019, Table 2).
 pub fn hurst(analogue: Analogue) -> f64 {
     match analogue {
+        // Source: Landais, Schmidt & Lovejoy 2019, Table 2, see the doc above.
         Analogue::Earth => 0.479,
+        // Source: Landais, Schmidt & Lovejoy 2019, Table 2.
         Analogue::Mars => 0.53,
     }
 }
@@ -99,8 +101,11 @@ pub enum Province {
 /// scaled to this statistic, measured on the noise itself.
 pub fn amplitude(analogue: Analogue, province: Province) -> Metre {
     match (analogue, province) {
+        // Source: ETOPO 2022 land windows, the study's measure (doc above).
         (Analogue::Earth, Province::Thick) => Metre(131.0),
+        // Source: ETOPO 2022 sea-floor windows, the study's measure (doc above).
         (Analogue::Earth, Province::Thin) => Metre(246.0),
+        // Source: MOLA MEGDR, the study's measure (doc above).
         (Analogue::Mars, _) => Metre(233.0),
     }
 }
