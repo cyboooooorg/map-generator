@@ -50,7 +50,7 @@ fn a_loop_pass_not_finite_is_an_error() {
     assert!(
         error
             .to_string()
-            .starts_with("system.climate.not-finite: quantity=annual-balance"),
+            .starts_with("system.climate.out-of-range: quantity=annual-balance"),
         "{error}"
     );
 }

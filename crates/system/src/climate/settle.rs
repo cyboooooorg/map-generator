@@ -240,7 +240,7 @@ pub(crate) trait AlbedoMap {
     ///
     /// # Errors
     ///
-    /// [`InteriorError::ClimateNotFinite`] when the solve produces a
+    /// [`InteriorError::ClimateOutOfRange`] when the solve produces a
     /// value that is not finite (#1247).
     fn solve(&mut self, albedo: f64, emissivity: f64) -> Result<Self::Climate, InteriorError>;
     /// Its surface temperature, K.
@@ -442,7 +442,7 @@ pub(super) fn climate_of(
 ///
 /// # Errors
 ///
-/// [`InteriorError::ClimateNotFinite`], as [`under_light`].
+/// [`InteriorError::ClimateOutOfRange`], as [`under_light`].
 pub(crate) fn under_albedo(
     body: &mut ClimateBody,
     albedo: Fraction,
@@ -487,7 +487,7 @@ pub(crate) fn bracket_settles(root: Root, cap: usize, excess: f64, tolerance: f6
 ///
 /// # Errors
 ///
-/// [`InteriorError::ClimateNotFinite`] when its grey body's start is
+/// [`InteriorError::ClimateOutOfRange`] when its grey body's start is
 /// not finite, or a climate it solves ([`checked_climate_of`]) or the
 /// temperature its bracket settles on is not finite or not above 0 K:
 /// the pass stops there, so that no law of the loop reads it (#1247).
@@ -593,7 +593,7 @@ pub(crate) fn under_light(
 ///
 /// # Errors
 ///
-/// [`InteriorError::ClimateNotFinite`] with `quantity`
+/// [`InteriorError::ClimateOutOfRange`] with `quantity`
 /// `surface-temperature` or `vapour`.
 fn checked_climate_of(
     body: &mut ClimateBody,
@@ -612,13 +612,13 @@ fn checked_climate_of(
 ///
 /// # Errors
 ///
-/// [`InteriorError::ClimateNotFinite`] with `quantity`
+/// [`InteriorError::ClimateOutOfRange`] with `quantity`
 /// `surface-temperature` otherwise.
 pub(crate) fn checked_temperature(t: Kelvin) -> Result<Kelvin, InteriorError> {
     if t.0.is_finite() && t.0 > 0.0 {
         Ok(t)
     } else {
-        Err(InteriorError::ClimateNotFinite {
+        Err(InteriorError::ClimateOutOfRange {
             quantity: "surface-temperature",
             value: t.0,
         })
@@ -629,12 +629,12 @@ pub(crate) fn checked_temperature(t: Kelvin) -> Result<Kelvin, InteriorError> {
 ///
 /// # Errors
 ///
-/// [`InteriorError::ClimateNotFinite`] otherwise.
+/// [`InteriorError::ClimateOutOfRange`] otherwise.
 pub(crate) fn finite(quantity: &'static str, value: f64) -> Result<f64, InteriorError> {
     if value.is_finite() {
         Ok(value)
     } else {
-        Err(InteriorError::ClimateNotFinite { quantity, value })
+        Err(InteriorError::ClimateOutOfRange { quantity, value })
     }
 }
 
@@ -665,7 +665,7 @@ pub(crate) fn finite(quantity: &'static str, value: f64) -> Result<f64, Interior
 ///
 /// [`InteriorError::ThresholdUnbracketed`] when `T_free`'s root search
 /// finds no finite gap ([`ClimateBody::threshold`]);
-/// [`InteriorError::ClimateNotFinite`], as [`under_light`].
+/// [`InteriorError::ClimateOutOfRange`], as [`under_light`].
 ///
 /// [`Light::equilibrium`]: super::Light::equilibrium
 pub(crate) fn warm_start(body: &mut ClimateBody) -> Result<(Fraction, Fraction), InteriorError> {
@@ -943,7 +943,7 @@ pub(crate) fn albedo_fixed_point<M: AlbedoMap>(
 ///
 /// # Errors
 ///
-/// [`InteriorError::ClimateNotFinite`] when a pass ([`under_light`]) or
+/// [`InteriorError::ClimateOutOfRange`] when a pass ([`under_light`]) or
 /// the settled state ([`settled_from`]) is not finite (#1247).
 pub(crate) fn settle(
     body: &mut ClimateBody,
@@ -976,7 +976,7 @@ pub(crate) fn settle(
 ///
 /// # Errors
 ///
-/// [`InteriorError::ClimateNotFinite`] when its moist plateau or a
+/// [`InteriorError::ClimateOutOfRange`] when its moist plateau or a
 /// coefficient of its profile's annual balance (`Q`, `B`, `D`) is not
 /// finite: the profile's band temperatures would be NaN (#1247).
 pub(crate) fn settled_from(
@@ -1034,7 +1034,7 @@ pub(crate) fn settled_from(
 /// # Errors
 ///
 /// [`InteriorError::ThresholdUnbracketed`], as [`frozen_start`];
-/// [`InteriorError::ClimateNotFinite`], as [`settle`].
+/// [`InteriorError::ClimateOutOfRange`], as [`settle`].
 pub(crate) fn frozen_at(body: &mut ClimateBody, co2: Bar) -> Result<Settle, InteriorError> {
     let (_, start) = frozen_start(body, co2)?;
     let held = body.co2.replace(co2);

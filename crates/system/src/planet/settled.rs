@@ -412,7 +412,7 @@ pub(super) fn after_boil(
 ///
 /// The errors of the trace, an ice threshold whose root search finds
 /// no finite gap ([`InteriorError::ThresholdUnbracketed`]), and a climate
-/// solve that is not finite ([`InteriorError::ClimateNotFinite`]).
+/// solve that is not finite ([`InteriorError::ClimateOutOfRange`]).
 pub(crate) fn climate_of(
     bare: &Bare,
     rotation: &Rotation,

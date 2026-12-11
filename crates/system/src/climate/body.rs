@@ -750,7 +750,7 @@ impl<'a> ClimateBody<'a> {
     ///
     /// # Errors
     ///
-    /// [`InteriorError::ClimateNotFinite`] with `quantity` `plateau` when
+    /// [`InteriorError::ClimateOutOfRange`] with `quantity` `plateau` when
     /// its moist plateau is not finite (#1247).
     ///
     /// [`plateau`]: ClimateBody::plateau

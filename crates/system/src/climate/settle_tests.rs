@@ -1059,7 +1059,7 @@ fn a_temperature_not_finite_or_not_above_zero_is_refused() {
         let error = checked_temperature(Kelvin(t)).unwrap_err();
         assert_eq!(
             error.to_string(),
-            format!("system.climate.not-finite: quantity=surface-temperature, value={t}")
+            format!("system.climate.out-of-range: quantity=surface-temperature, value={t}")
         );
     }
     assert_eq!(checked_temperature(Kelvin(288.0)), Ok(Kelvin(288.0)));
@@ -1072,7 +1072,7 @@ fn a_value_not_finite_is_refused_under_its_name() {
     for value in [f64::NAN, f64::NEG_INFINITY] {
         assert_eq!(
             finite("vapour", value).unwrap_err().to_string(),
-            format!("system.climate.not-finite: quantity=vapour, value={value}")
+            format!("system.climate.out-of-range: quantity=vapour, value={value}")
         );
     }
     assert_eq!(finite("vapour", 0.0), Ok(0.0));
@@ -1093,7 +1093,7 @@ fn a_pass_under_an_infinite_light_is_refused() {
     )
     .unwrap_err();
     assert!(
-        matches!(error, InteriorError::ClimateNotFinite { .. }),
+        matches!(error, InteriorError::ClimateOutOfRange { .. }),
         "{error}"
     );
 }
@@ -1113,7 +1113,7 @@ fn a_nan_annual_balance_is_refused() {
     assert!(
         error
             .to_string()
-            .starts_with("system.climate.not-finite: quantity=annual-balance"),
+            .starts_with("system.climate.out-of-range: quantity=annual-balance"),
         "{error}"
     );
 }
@@ -1126,7 +1126,7 @@ fn the_fixed_point_returns_the_error_of_a_solve() {
     impl AlbedoMap for Failing {
         type Climate = Constructed;
         fn solve(&mut self, _: f64, _: f64) -> Result<Constructed, InteriorError> {
-            Err(InteriorError::ClimateNotFinite {
+            Err(InteriorError::ClimateOutOfRange {
                 quantity: "surface-temperature",
                 value: -1.0,
             })
@@ -1148,7 +1148,7 @@ fn the_fixed_point_returns_the_error_of_a_solve() {
         albedo_fixed_point(&mut Failing, (COLD_DERIVES, 1.0), &Numerics::DEFAULT).unwrap_err();
     assert_eq!(
         error,
-        InteriorError::ClimateNotFinite {
+        InteriorError::ClimateOutOfRange {
             quantity: "surface-temperature",
             value: -1.0
         }
@@ -1170,6 +1170,6 @@ fn a_nan_plateau_is_refused() {
         .unwrap_err();
     assert_eq!(
         error.to_string(),
-        "system.climate.not-finite: quantity=plateau, value=NaN"
+        "system.climate.out-of-range: quantity=plateau, value=NaN"
     );
 }

@@ -151,7 +151,7 @@ pub enum InteriorError {
     /// `vapour`, `plateau`, or a coefficient of the profile's
     /// `annual-balance`) that is not finite, or a surface temperature not
     /// above 0 K: the solver stops there rather than read it on (#1247).
-    ClimateNotFinite {
+    ClimateOutOfRange {
         quantity: &'static str,
         value: f64,
     },
@@ -180,10 +180,10 @@ impl std::fmt::Display for InteriorError {
                     "system.interior.threshold-unbracketed: turning={turning}"
                 )
             }
-            Self::ClimateNotFinite { quantity, value } => {
+            Self::ClimateOutOfRange { quantity, value } => {
                 write!(
                     f,
-                    "system.climate.not-finite: quantity={quantity}, value={value}"
+                    "system.climate.out-of-range: quantity={quantity}, value={value}"
                 )
             }
             Self::UnknownGas(error) => write!(f, "{error}"),

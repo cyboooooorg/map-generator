@@ -74,7 +74,7 @@ pub(crate) struct Looped {
 ///
 /// # Errors
 ///
-/// [`InteriorError::ClimateNotFinite`] when a pass's balance is not
+/// [`InteriorError::ClimateOutOfRange`] when a pass's balance is not
 /// finite ([`under_light`], [`settled_from`]; #1247).
 pub(crate) fn upper_loop(inputs: &ClimateInputs, solved: Solved) -> Result<Looped, InteriorError> {
     upper_loop_with(inputs, solved, RCE_PASS_CAP)

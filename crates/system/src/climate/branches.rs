@@ -196,7 +196,7 @@ pub(crate) fn frozen_over(air: &Weights, temperature: Kelvin, liquid: Option<Liq
 ///
 /// [`InteriorError::ThresholdUnbracketed`] from a start
 /// ([`warm_start`], [`frozen_at`]): the first, which stops the search;
-/// [`InteriorError::ClimateNotFinite`] from a fixed point ([`settle`]).
+/// [`InteriorError::ClimateOutOfRange`] from a fixed point ([`settle`]).
 pub(crate) fn branches(
     body: &mut ClimateBody,
 ) -> Result<(Settle, Option<Bistable>), InteriorError> {

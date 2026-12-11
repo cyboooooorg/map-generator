@@ -237,7 +237,7 @@ variant that carries a
 | `system.interior.no-heavy-mass-range` | `mass` (M⊕) | A giant with no heavy-element mass its tables and fit share |
 | `system.interior.no-envelope` | | A giant whose radius is not above its core's |
 | `system.interior.threshold-unbracketed` | `turning` (`covered`, `free`) | An ice threshold's root search finds no finite gap at its first probe, the ice line (no sign change alone returns the last finite probe, not converged) |
-| `system.climate.not-finite` | `quantity`, `value` | A climate solve's `surface-temperature` (also when not above 0 K), `vapour`, moist `plateau` or profile's `annual-balance` coefficient is not finite; the solver stops there (#1247) |
+| `system.climate.out-of-range` | `quantity`, `value` | A climate solve's `surface-temperature` (also when not above 0 K), `vapour`, moist `plateau` or profile's `annual-balance` coefficient is NaN or infinite; the solver stops there (#1247) |
 
 ## Versions
 

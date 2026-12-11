@@ -229,12 +229,12 @@ mod tests {
             InteriorError::ThresholdUnbracketed { .. }
                 => InteriorError::ThresholdUnbracketed { turning: "free" }
                 => "system.interior.threshold-unbracketed: turning=free",
-            InteriorError::ClimateNotFinite { .. }
-                => InteriorError::ClimateNotFinite {
+            InteriorError::ClimateOutOfRange { .. }
+                => InteriorError::ClimateOutOfRange {
                     quantity: "surface-temperature",
                     value: f64::NAN,
                 }
-                => "system.climate.not-finite: quantity=surface-temperature, value=NaN",
+                => "system.climate.out-of-range: quantity=surface-temperature, value=NaN",
             InteriorError::UnknownGas(_)
                 => InteriorError::UnknownGas(UnknownGas("xe".into()))
                 => "science.gases.unknown-gas: gas=xe",
