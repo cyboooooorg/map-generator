@@ -61,6 +61,11 @@ const PERIHELION: f64 = 1.0;
 /// Definition: the land and sea annual means agree to rounding, K.
 const EQUAL_MEANS: f64 = 1e-9;
 
+/// Source: the balance of super-earth seed 174 on main 98ef2924, whose
+/// poles the linear model puts below 0 K (Wiki study 78, § 1), as
+/// `(B, D)`, W m⁻² K⁻¹.
+const SEED_174: (f64, f64) = (0.072, 0.0196);
+
 /// A planet with Earth's law inputs at `tilt` degrees and eccentricity
 /// `e`, its edge at the mean `mean`.
 struct Case {
@@ -117,6 +122,10 @@ impl Case {
     }
 
     fn profile(&self, ocean: f64) -> Profile {
+        self.published(ocean).expect("the profile is in its domain")
+    }
+
+    fn published(&self, ocean: f64) -> Option<Profile> {
         seasonal(
             &self.annual,
             &self.ins,
@@ -309,6 +318,19 @@ fn missing_columns_are_limits() {
 /// limit is local radiative balance, band by band, in the annual mean;
 /// the seasons follow it through `C_SOLID`'s response of a few days
 /// (`C / B`), not exactly, so only the annual mean is held to it.
+/// With Earth's forcing and seed 174's `B` and `D` (study 78, § 3),
+/// `B + 6D ≈ 0.19` against Earth's 5: the mode-2 amplitude
+/// `Q H₂ a / (B + 6D)` passes the 288 K mean, so the linear profile's
+/// poles fall below 0 K, and the balance publishes none.
+#[test]
+fn no_profile_below_absolute_zero() {
+    let mut case = Case::earth(EARTH_TILT, 0.0, 0.0);
+    case.annual.b = WattPerSquareMetreKelvin(SEED_174.0);
+    case.annual.d = WattPerSquareMetreKelvin(SEED_174.1);
+    assert!(case.published(OCEAN).is_none());
+    assert!(Case::earth(EARTH_TILT, 0.0, 0.0).published(OCEAN).is_some());
+}
+
 #[test]
 fn airless_body() {
     let mut case = Case::earth(EARTH_TILT, 0.0, 0.0);

@@ -227,6 +227,14 @@ impl Sunlight {
 /// Galerkin system. The annual part (`k = 0`) is [`Annual`]'s own mode
 /// solution with `mean` as mode 0, so the 12-step means of land and sea
 /// are equal and are the fixed point's profile.
+///
+/// `None` when the profile leaves the model's domain: a band of land or
+/// sea at or below 0 K at any step. The linear balance gets there where
+/// `B + 6D` is far below Earth's (a column at a shoulder or a plateau of
+/// its outgoing flux, a fast rotator), and more modes make it colder, not
+/// warmer; published balances refuse what lies outside their domain and
+/// clamp nothing (Wiki study 78, §§ 2, 5 and 7;
+/// `docs/science/energy-balance-climate.md`, "Where the model stops").
 #[expect(
     clippy::too_many_arguments,
     reason = "the inputs of one seasonal solve, the plan's interface"
@@ -241,7 +249,7 @@ pub fn seasonal(
     columns: Columns,
     mean: Kelvin,
     year: Second,
-) -> Profile {
+) -> Option<Profile> {
     let solution = solve(
         annual, ins, ice, seasons, fluxes, ocean, columns, mean, year,
     );
@@ -335,14 +343,18 @@ pub fn seasonal(
         .map(|b| step_mean(&|j| lit[j][b]).map(WattPerSquareMetre))
         .collect();
 
-    Profile {
-        land: profile(&land),
-        sea: profile(&sea),
+    let (land, sea) = (profile(&land), profile(&sea));
+    if land.iter().chain(&sea).flatten().any(|t| t.0 <= 0.0) {
+        return None;
+    }
+    Some(Profile {
+        land,
+        sea,
         edge_mean,
         edge_flux,
         modes,
         absorbed,
-    }
+    })
 }
 
 /// A complex number, the amplitude and phase of a harmonic.

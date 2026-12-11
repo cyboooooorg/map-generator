@@ -338,7 +338,9 @@ pub struct Surface {
     pub impacts: Impacts,
     pub life: Traced<Biosphere>,
     /// The zonal and seasonal climate; `None` for a tidally locked
-    /// rotator (its day side is not a zonal band, #604).
+    /// rotator (its day side is not a zonal band, #604) and where the
+    /// seasonal balance leaves its domain, a band at or below 0 K
+    /// (#1145).
     pub zonal: Option<ZonalClimate>,
 }
 

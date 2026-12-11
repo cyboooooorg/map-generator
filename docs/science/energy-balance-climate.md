@@ -300,6 +300,23 @@ Equal-time steps recover the orbit's mean light $1/\sqrt{1 - e^2}$ to
   Hoffert 1984): all make Mars nearly in radiative balance by latitude,
   two to three orders below Earth.
 
+- **A flat outgoing flux, a fast rotation.** The pole-to-equator
+  contrast grows as $Q / (B + 6D)$. $B$ is the solver's slope at its
+  mean: on a column at a shoulder or a plateau of its outgoing flux
+  (thick CO₂, a steam atmosphere) it falls one to two orders of
+  magnitude below Earth's, and $D \propto \Omega^{-2}$ does the same on
+  a fast rotator. The line then runs hundreds of kelvin from where it
+  was taken, and the profile's poles fall below 0 K: a super-Earth of
+  14 bar of CO₂ turning in 1.8 h reaches −6 to −9 K, a steam world
+  −1 334 K (Wiki study 78, derived). More modes make it colder, not
+  warmer. The linear flux is a fit across Earth's zones (NCC81, § 4);
+  the balances that leave Earth solve a nonlinear $I(T)$ on a latitude
+  grid (WK97; Spiegel et al. 2008; Vladilo et al. 2015) and declare a
+  domain they do not leave. The engine publishes no profile with a
+  band at or below 0 K (below); a nonlinear grid is left to a track of
+  its own. Its poles may also sit below the condensation of the air's
+  CO₂ (Turbet et al. 2017), which the model does not hold by latitude.
+
 ### What we do not know
 
 - How $D$ scales with radius, and with rotation far from a 24 h day.
@@ -423,7 +440,10 @@ its step. The 12-step mean of a band is the same for land and sea. The
 diffusion $D$ and the slope $B$ are cause nodes (`diffusion`,
 `longwave-slope`), not fields. The seasonal solve runs once per
 published planet, never in the trials or the probes. A tidally locked
-rotator publishes none until #604. Since engine 11, `ZonalClimate.water`
+rotator publishes none until #604, nor does a planet whose profile has
+a band of land or sea at or below 0 K at any step, out of the linear
+model's domain (#1145, "Where the model stops"): no temperature is
+clamped. Since engine 11, `ZonalClimate.water`
 (`planet.surface.zonal.water`) holds the zonal water cycle over a water
 sea under air: the evaporation and $P - E$ by band and step, the
 available energy $A$ by band and step, and the Hadley cell's edge, a
@@ -667,6 +687,16 @@ The engine departs from the science in these ways:
     Geodäsie, Table 1.2: Earth's nominal mean angular velocity
     ω = 7.292115 × 10⁻⁵ rad/s (GRS80), whose 2π / ω (about 86 164.10 s)
     is the rotation $D_E$ holds for.
+27. Vladilo, G., Silva, L., Murante, G., Filippi, L. & Provenzale, A.
+    2015, "Modeling the surface temperature of Earth-like planets",
+    *ApJ* 804, 50, arXiv:1504.07474: an outgoing flux tabulated by
+    column and read at each zone's temperature, and the domain it is
+    tested over (§§ 2.2, 3.1; abstract).
+28. Turbet, M., Forget, F., Leconte, J., Charnay, B. & Tobie, G. 2017,
+    "CO₂ condensation is a serious limit to the deglaciation of
+    Earth-like planets", *Earth Planet. Sci. Lett.* 476, 11,
+    arXiv:1703.04624: fast rotation steepens the pole-to-equator
+    contrast and CO₂ condenses at the poles (§§ 3.1, 3.4.2).
 
 The values marked "derived" were computed for study 42 from these
 sources and, for the solver's $B$ and co-albedos, from the engine's own
@@ -678,6 +708,9 @@ sources list says how far each source was read.
 
 - [42-seasonal-energy-balance (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/42-seasonal-energy-balance):
   the study, with every number's derivation and what was not found.
+- [78-zonal-balance-out-of-its-domain (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/78-zonal-balance-out-of-its-domain):
+  where the linear profile falls below 0 K, and the rule the engine
+  keeps.
 - [Planet atmospheres, climate and surface](planet-atmospheres.md):
   the global solver, the ice line and its calibration today.
 - [How does axial tilt make climate zones and seasons?](axial-tilt-climate.md):
