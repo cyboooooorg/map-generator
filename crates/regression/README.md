@@ -32,8 +32,9 @@ equal to the placement's, the draw's class equal to the state's (the
 chain carried by every placement, the draw's class node citing the
 chain's, one obliquity node per planet with a surface) and
 the planets' class, liquid, biosphere and temperature pinned, the
-living planets' stage, and the boil-off leaving references 6 and 8's
-stripped planets bare.
+living planets' stage, the boil-off leaving references 6 and 8's
+stripped planets bare, and the settled CO2 the bare air's plus its
+`planet.climate.air.co2-change` step (#1265).
 
 The digests live in `data/engine-digests.csv`, each line with its engine
 version (#1177): `system`, one digest per reference system over its drawn

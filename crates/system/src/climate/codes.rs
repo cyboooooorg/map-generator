@@ -80,6 +80,13 @@ pub(crate) const CLIMATE_HIDES_SURFACE: &str = "planet.climate.hides-surface";
 pub(crate) const CLIMATE_AIR_N2: &str = "planet.climate.air.n2";
 /// Weight of CO2 in the air the climate leaves.
 pub(crate) const CLIMATE_AIR_CO2: &str = "planet.climate.air.co2";
+/// The CO2 the climate adds to the bare air's weight, negative when it
+/// takes some away: the carbonate thermostat's build-up or draw-down, the
+/// frozen branch's CO2, the frost. The weight of CO2 the climate leaves
+/// derives from the bare air's and this change, their sum; the change
+/// derives from the temperature, the outgassed and frozen CO2 and the
+/// bare air's gases.
+pub(crate) const CLIMATE_AIR_CO2_CHANGE: &str = "planet.climate.air.co2-change";
 /// Weight of water vapour in the air the climate leaves: over a wet
 /// surface, the saturation pressure at its temperature, which the column
 /// takes as the vapour's weight (`science::radiation::gases::Weights`);

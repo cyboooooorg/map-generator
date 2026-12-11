@@ -132,6 +132,7 @@ fn the_reference_planets() {
     every_surface_says_whether_water_can_be_liquid();
     the_water_cycle_balances();
     the_water_node_cites_its_causes();
+    the_settled_co2_is_the_bare_co2_plus_its_change();
     the_earth_like_water_cycle();
     two_export_widths_agree();
     // Last: any change of output moves it, so the contracts above fail
@@ -2121,6 +2122,60 @@ fn causes_with<'a>(graph: &'a CauseGraph, node: &Node, code: &str) -> Vec<&'a No
         .map(|id| graph_node(graph, *id))
         .filter(|cause| cause.code.as_str() == code)
         .collect()
+}
+
+/// The CO2 the climate leaves is a step of the pressure tree (#526,
+/// #1265): the `planet.climate.air.co2` node of every planet with an
+/// atmosphere derives from one `planet.climate.air.co2-change` node and
+/// at most one other cause, the bare air's CO2, and its value is their
+/// sum. The tolerance is the rounding of that sum (a definition).
+fn the_settled_co2_is_the_bare_co2_plus_its_change() {
+    let (mut checked, mut moved) = (0, 0);
+    for (_, r, placement, state, graph) in planets() {
+        let Some(air) = state.surface.as_ref().and_then(|s| s.atmosphere.as_ref()) else {
+            continue;
+        };
+        let Some(co2) = air.partial.get(&Gas::Co2) else {
+            continue;
+        };
+        let node = graph_node(graph, co2.node());
+        if node.code.as_str() != "planet.climate.air.co2" {
+            continue;
+        }
+        let name = name(r, placement);
+        let value = |n: &Node| match n.value {
+            NodeValue::Number { value, .. } => value,
+            _ => panic!("{name}: {n:?} is not a number"),
+        };
+        let change = causes_with(graph, node, "planet.climate.air.co2-change");
+        assert_eq!(change.len(), 1, "{name}");
+        let Origin::Derived { from } = &node.origin else {
+            panic!("{name}: the settled CO2 is derived");
+        };
+        assert!(from.len() <= 2, "{name}: {from:?}");
+        let bare: f64 = from
+            .iter()
+            .map(|id| graph_node(graph, *id))
+            .filter(|n| n.code.as_str() != "planet.climate.air.co2-change")
+            .inspect(|n| {
+                // The bare air's CO2 partial, not the outgassed or frozen CO2.
+                let code = n.code.as_str();
+                assert!(
+                    ["planet.air.kept.co2", "planet.air.trapped.co2"].contains(&code),
+                    "{name}: {code}"
+                );
+            })
+            .map(value)
+            .sum();
+        let (settled, step) = (value(node), value(change[0]));
+        assert!(
+            (bare + step - settled).abs() <= 4.0 * f64::EPSILON * settled.abs().max(bare.abs()),
+            "{name}: {bare} + {step} != {settled}"
+        );
+        checked += 1;
+        moved += usize::from(step != 0.0);
+    }
+    assert!(checked > 0 && moved > 0, "{checked} checked, {moved} moved");
 }
 
 /// Each `planet.surface.zonal.water` node is derived from the seasonal
