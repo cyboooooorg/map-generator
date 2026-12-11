@@ -12,7 +12,8 @@ use std::collections::BTreeSet;
 use std::f64::consts::TAU;
 
 use regression::{
-    LoggedRead, Reference, digest, present_digest, reference_requests, references, world_digest,
+    LoggedRead, Reference, digest, present_digest, reference_requests, reference_world, references,
+    world_digest,
 };
 use science::constants::{DAY, ZERO_CELSIUS};
 use science::energy_balance::diffusion::EARTH_ANGULAR_VELOCITY;
@@ -131,9 +132,97 @@ fn the_reference_planets() {
     the_water_cycle_balances();
     the_water_node_cites_its_causes();
     the_earth_like_water_cycle();
+    two_export_widths_agree();
     // Last: any change of output moves it, so the contracts above fail
     // first when one breaks.
     golden_digests();
+}
+
+/// Two export widths of the reference world agree (#381, #1267): for every
+/// continuous field, the area-weighted means of rasters 96 and 384 pixels
+/// wide match the grid's (`stats::area_mean`) and each other, and the area
+/// share above zero of the 384-pixel raster matches the grid's. Raster
+/// rows are weighted by their band's area (`sin φ_top − sin φ_bottom`).
+///
+/// A pixel averages equal-area samples of the cells it covers, so the
+/// raster's area mean is a stratified quadrature of the grid's field over
+/// at least `N = 4 · cells` samples (two per mean cell side,
+/// `world::project`'s `SAMPLES_PER_CELL`). Its only error is the samples
+/// near cell borders; taking those errors as independent, its standard
+/// deviation is about `range / √N`. The share is a quadrature too only
+/// where a pixel holds one sample: at 384 pixels a pixel (about 104 km on
+/// the 240 km world) is under half a cell, so it reads one cell. At 96 a
+/// pixel (about 417 km) averages cells, and one mixing zero and positive
+/// cells reads positive: thresholding an average is not averaging a
+/// threshold, so the share is not compared there.
+/// Calibration: three of those deviations, `3 · range / √N` for the mean
+/// and `3 / √N` for the share (about 1.6 % and 0.016 on the 240 km
+/// world); the user's choice (2026-12-11, #1267), with no published
+/// bound. A constant field (zero range) keeps a floor of one f32 epsilon
+/// of its mean, the rounding of `stats::area_mean`.
+fn two_export_widths_agree() {
+    let (world, _) = reference_world();
+    let grid = world.grid();
+    let cells = grid.cell_count();
+    let samples = (4 * cells) as f64;
+    // The share is compared at 384 only while a pixel there holds one
+    // sample: `2 · (2π / 384)` radians under the mean cell side, as
+    // `world::project` sizes its lattice. A larger reference planet breaks
+    // it and must fail here, not inside the share.
+    let cell_side = (4.0 * std::f64::consts::PI / cells as f64).sqrt();
+    assert!(
+        2.0 * TAU / 384.0 <= cell_side,
+        "two_export_widths_agree: a 384-pixel pixel holds more than one sample"
+    );
+    let total: f64 = (0..cells).map(|k| grid.area(k)).sum();
+    let mut checked = 0;
+    for (id, field) in world.fields().filter(|(_, field)| !field.categorical) {
+        let values: Vec<f32> = (0..cells).map(|k| field.values.get_f32(k)).collect();
+        let (lo, hi) = values
+            .iter()
+            .fold((f32::MAX, f32::MIN), |(lo, hi), &v| (lo.min(v), hi.max(v)));
+        let range = f64::from(hi - lo);
+        let grid_mean = f64::from(world::stats::area_mean(grid, &values));
+        let grid_share = (0..cells)
+            .filter(|&k| values[k] > 0.0)
+            .map(|k| grid.area(k))
+            .sum::<f64>()
+            / total;
+        let stats = |width: u32| {
+            let r = world::project(world, id, width).expect("a field of the world");
+            let (mut sum, mut above, mut weight) = (0.0, 0.0, 0.0);
+            for j in 0..r.height {
+                let top = (90.0 - 180.0 * f64::from(j) / f64::from(r.height)).to_radians();
+                let bottom = (90.0 - 180.0 * f64::from(j + 1) / f64::from(r.height)).to_radians();
+                let row = top.sin() - bottom.sin();
+                for i in 0..r.width {
+                    let v = f64::from(r.values[(j * r.width + i) as usize]);
+                    sum += row * v;
+                    if v > 0.0 {
+                        above += row;
+                    }
+                    weight += row;
+                }
+            }
+            (sum / weight, above / weight)
+        };
+        let (mean_a, share_a) = stats(96);
+        let (mean_b, share_b) = stats(384);
+        let mean_tol =
+            (3.0 * range / samples.sqrt()).max(f64::from(f32::EPSILON) * grid_mean.abs());
+        let share_tol = 3.0 / samples.sqrt();
+        let field = id.0.as_str();
+        let msg = format!(
+            "two_export_widths_agree: {field}: grid ({grid_mean}, {grid_share}); \
+             96 ({mean_a}, {share_a}); 384 ({mean_b}, {share_b}); tol ({mean_tol}, {share_tol})"
+        );
+        for (a, b) in [(mean_a, grid_mean), (mean_b, grid_mean), (mean_a, mean_b)] {
+            assert!((a - b).abs() <= mean_tol, "mean: {msg}");
+        }
+        assert!((share_b - grid_share).abs() <= share_tol, "share: {msg}");
+        checked += 1;
+    }
+    assert!(checked > 0, "two_export_widths_agree: no continuous field");
 }
 
 /// Every land cell of every reference planet has a Köppen class, the sea
