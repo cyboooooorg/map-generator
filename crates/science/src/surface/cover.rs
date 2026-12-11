@@ -166,10 +166,14 @@ pub struct Cover {
     pub so2_frost: Fraction,
 }
 
-/// `x` as a share, held within 0 to 1; a NaN reads as none.
+/// `x` as a share, held within 0 to 1.
+///
+/// # Panics
+///
+/// On a NaN or an infinite `x`: the laws that call it take finite inputs
+/// (the climate solver checks its temperatures, #1247).
 pub(super) fn share(x: f64) -> Fraction {
-    Fraction::new(if x.is_nan() { 0.0 } else { x.clamp(0.0, 1.0) })
-        .expect("a clamped finite value is a fraction")
+    Fraction::clamped(x).expect("a share of finite inputs")
 }
 
 /// Water vapour pressure of the surface air at `t`: [`RELATIVE_HUMIDITY`]

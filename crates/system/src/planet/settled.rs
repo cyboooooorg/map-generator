@@ -410,8 +410,9 @@ pub(super) fn after_boil(
 ///
 /// # Errors
 ///
-/// The errors of the trace, and an ice threshold whose root search finds
-/// no finite gap ([`InteriorError::ThresholdUnbracketed`]).
+/// The errors of the trace, an ice threshold whose root search finds
+/// no finite gap ([`InteriorError::ThresholdUnbracketed`]), and a climate
+/// solve that is not finite ([`InteriorError::ClimateNotFinite`]).
 pub(crate) fn climate_of(
     bare: &Bare,
     rotation: &Rotation,
@@ -419,7 +420,7 @@ pub(crate) fn climate_of(
     trace: &mut Trace,
 ) -> Result<(Climate, ClimateInputs, Settle, Option<UpperProfile>), InteriorError> {
     let inputs = ClimateInputs::of(bare, rotation, Bar(0.0))?.expect("a ground has a surface");
-    let looped = upper_loop(&inputs, solve(&inputs, draw.0)?);
+    let looped = upper_loop(&inputs, solve(&inputs, draw.0)?)?;
     let climate = record(&looped, &inputs, bare, rotation, draw, trace)?;
     Ok((climate, inputs, looped.solved.settle, looped.upper))
 }

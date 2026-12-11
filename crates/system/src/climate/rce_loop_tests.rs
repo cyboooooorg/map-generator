@@ -30,7 +30,7 @@ fn a_failed_loop_keeps_the_climate_it_started_from() {
     // One pass moves the profile from the skin column by far more than
     // the equilibrium resolves: it cannot settle, so the loop ends capped
     // after moving the climate.
-    let looped = upper_loop_with(&inputs, solved, 1);
+    let looped = upper_loop_with(&inputs, solved, 1).expect("a finite climate");
     assert_eq!(looped.end, LoopEnd::Capped, "{looped:?}");
     assert_eq!(looped.solved, solved);
     assert_eq!(looped.upper, None);
@@ -46,7 +46,7 @@ fn mars_settles_under_its_upper_air() {
         state: ClimateState::Runaway,
         ..solved
     };
-    let looped = upper_loop(&inputs, wrong);
+    let looped = upper_loop(&inputs, wrong).expect("a finite climate");
     assert_eq!(looped.end, LoopEnd::Settled, "{looped:?}");
     assert!(looped.upper.is_some());
     assert_eq!(looped.solved.state, solved.state);

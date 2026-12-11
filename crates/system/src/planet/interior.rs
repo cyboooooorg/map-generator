@@ -147,6 +147,14 @@ pub enum InteriorError {
     ThresholdUnbracketed {
         turning: &'static str,
     },
+    /// A climate solve produced a `quantity` (`surface-temperature`,
+    /// `vapour`, `plateau`, or a coefficient of the profile's
+    /// `annual-balance`) that is not finite, or a surface temperature not
+    /// above 0 K: the solver stops there rather than read it on (#1247).
+    ClimateNotFinite {
+        quantity: &'static str,
+        value: f64,
+    },
     /// The air holds a gas the radiation laws have no weight field for
     /// (`Weights::from_codes`).
     UnknownGas(UnknownGas),
@@ -170,6 +178,12 @@ impl std::fmt::Display for InteriorError {
                 write!(
                     f,
                     "system.interior.threshold-unbracketed: turning={turning}"
+                )
+            }
+            Self::ClimateNotFinite { quantity, value } => {
+                write!(
+                    f,
+                    "system.climate.not-finite: quantity={quantity}, value={value}"
                 )
             }
             Self::UnknownGas(error) => write!(f, "{error}"),

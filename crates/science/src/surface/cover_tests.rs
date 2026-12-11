@@ -512,3 +512,17 @@ fn the_ice_free_temperature_is_where_the_ice_line_vanishes() {
     assert!((ICE_FREE_TEMPERATURE.0 - 296.15).abs() < TIGHT);
     assert_eq!(ice_line_share(ICE_FREE_TEMPERATURE).get(), 0.0);
 }
+
+/// A share holds a finite value within 0 to 1 (none for zero or less,
+/// all past 1) and refuses NaN and the infinities, which the laws that
+/// call it never pass (#1247).
+#[test]
+fn a_share_holds_finite_values_and_refuses_the_others() {
+    assert_eq!(share(0.0).get(), 0.0);
+    assert_eq!(share(-0.5).get(), 0.0);
+    assert_eq!(share(0.25).get(), 0.25);
+    assert_eq!(share(1.5).get(), 1.0);
+    for x in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        assert!(std::panic::catch_unwind(|| share(x)).is_err(), "{x}");
+    }
+}
