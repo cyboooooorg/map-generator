@@ -67,6 +67,7 @@ fn exports_a_planet_then_hits_the_caches() {
     let dir = TempDir::new().unwrap();
     let first = json(&run(dir.path(), &["--seed", SEED, "--body", body]));
     assert_eq!(first["body"], designation.as_str());
+    assert_eq!(first["schema"], adapters::WORLD_SUMMARY_SCHEMA);
     assert_eq!(first["timelines_cached"], false);
     assert_eq!(first["world_cached"], false);
     let png = first["png"].as_str().expect("the PNG path");

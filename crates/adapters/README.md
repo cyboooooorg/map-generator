@@ -221,7 +221,8 @@ from `producer` (called on a miss only), store the inputs and caches when
 `world::build` or read it from the cache, export it, then evict. The
 export comes before the eviction, and an eviction that fails is reported
 in `WorldRun::eviction_error` without failing the run. `WorldRun` is the
-typed result; the CLI prints it. `WorldRunError` carries the
+typed result; the CLI prints `WorldRun::summary(field)`, a `WorldSummary`
+whose `schema` is `WORLD_SUMMARY_SCHEMA`. `WorldRunError` carries the
 producer's `SystemError`, a `PresentError` (no keyframe at the present)
 and the store, build, codec and export errors.
 

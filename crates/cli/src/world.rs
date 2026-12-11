@@ -6,12 +6,10 @@ use std::path::PathBuf;
 
 use clap::Args;
 use science::constants::METRES_PER_KILOMETRE;
-use serde::Serialize;
 
 use adapters::{BiomeStyle, MAX_WIDTH, WorldRequest};
-use catalogue::SystemId;
 use science::units::Metre;
-use timeline::{Code, Designation, EngineVersion, WorldEngine};
+use timeline::Code;
 use world::FieldId;
 use world::relief::HEIGHT;
 
@@ -125,39 +123,6 @@ pub fn parse_field(text: &str) -> Result<FieldId, String> {
     Ok(FieldId(code))
 }
 
-/// What the `world` command prints.
-#[derive(Serialize, Debug)]
-struct Summary {
-    system: SystemId,
-    body: Designation,
-    keyframe: u32,
-    /// The grid's subdivision count.
-    grid: u32,
-    /// The system engine the timeline comes from.
-    engine: EngineVersion,
-    /// The map generator that made the world.
-    world_engine: WorldEngine,
-    timelines_cached: bool,
-    world_cached: bool,
-    /// How many cache entries the eviction removed after the export.
-    evicted: usize,
-    /// The error that stopped the eviction (the world is still exported).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    eviction_error: Option<String>,
-    world: PathBuf,
-    png: PathBuf,
-    /// The stops of the ramp the PNG is coloured with, as
-    /// `[value, [r, g, b]]` in the field's unit: its legend.
-    ramp: Vec<(f32, [u8; 3])>,
-    /// The name of each class code (`[1.0, "Af"]`), for `climate.koppen`,
-    /// `surface.liquid`, `surface.material` and `surface.biome`.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    labels: Vec<(f32, &'static str)>,
-    /// Codes of non-fatal outcomes (a world without climate fields);
-    /// empty when there is none.
-    notes: Vec<String>,
-}
-
 /// Runs the command with the real system engine and returns the JSON
 /// summary for stdout. `main` resolves the seed first; a drawn seed
 /// adds nothing to the store (rerun with `--seed` to keep the system).
@@ -185,23 +150,7 @@ pub fn command(
         &request,
         system::generate,
     )?;
-    let summary = Summary {
-        system: done.system,
-        body: done.key.body,
-        keyframe: done.key.keyframe,
-        grid: done.key.grid,
-        engine: done.key.engine,
-        world_engine: done.key.world,
-        timelines_cached: done.timelines_cached,
-        world_cached: done.world_cached,
-        evicted: done.evicted.len(),
-        eviction_error: done.eviction_error,
-        world: done.exported.world,
-        png: done.exported.png,
-        ramp: done.ramp.stops().to_vec(),
-        labels: adapters::field_labels(&command.field),
-        notes: done.notes,
-    };
+    let summary = done.summary(&command.field);
     Ok(serde_json::to_string_pretty(&summary)?)
 }
 
