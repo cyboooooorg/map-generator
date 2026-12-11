@@ -52,6 +52,7 @@ pub(crate) fn exp(x: f32) -> f32 {
     let p = 1.0
         + f * (1.0
             + f * (1.0 / 2.0
+                // Definition: the Taylor coefficients 1/3!, 1/4!, 1/5! and 1/6! of e^f.
                 + f * (1.0 / 6.0 + f * (1.0 / 24.0 + f * (1.0 / 120.0 + f * (1.0 / 720.0))))));
     let power = shifted
         .to_bits()
@@ -81,6 +82,7 @@ pub(crate) fn ln(x: f32) -> f32 {
     let s = (m - 1.0) / (m + 1.0);
     let s2 = s * s;
     let series =
+        // Definition: the 2/3, 2/5, 2/7 and 2/9 of the series of 2 atanh s.
         s * (2.0 + s2 * (2.0 / 3.0 + s2 * (2.0 / 5.0 + s2 * (2.0 / 7.0 + s2 * (2.0 / 9.0)))));
     e as f32 * LN_2 + series
 }

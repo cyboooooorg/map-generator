@@ -28,7 +28,7 @@ pub fn relief_body(
     gravity: f64,
     ocean_share: Option<f64>,
 ) -> PlanetState {
-    let mut state = earth_like_fixture(trace, 4.57);
+    let mut state = earth_like_fixture(trace, science::constants::SOLAR_AGE.0);
     state.bulk.radius = leaf(trace, "bulk.radius", EarthRadius::from(radius));
     state.bulk.surface_gravity = leaf(trace, "bulk.gravity", MetrePerSecondSquared(gravity));
     let surface = state.surface.as_mut().unwrap();
@@ -52,6 +52,9 @@ pub fn earth_relief_fixture(trace: &mut Trace) -> PlanetState {
         TectonicRegime::Plates,
         EARTH_MEAN_RADIUS,
         STANDARD_GRAVITY.0,
+        // Source: Earth's ocean cover, about 0.71: Cogley 1984's continental crust covers
+        // 0.41 of the surface, 30.6 % of it under the sea, 1 - 0.41 x 0.694 = 0.715
+        // (docs/science/mountains-and-gravity.md).
         Some(0.71),
     )
 }

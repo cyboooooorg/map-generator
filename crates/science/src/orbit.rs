@@ -95,6 +95,7 @@ pub fn mean_flux_factor(e: Fraction) -> f64 {
 /// mean flux rises: the planet spends longer far out.
 pub fn mean_temperature_factor(e: Fraction) -> f64 {
     let e2 = e.get() * e.get();
+    // Source: 1 - e²/16 - 15e⁴/1024 (Méndez & Rivera-Valentín 2017, ApJL 837, L1, eq. 16).
     1.0 - e2 / 16.0 - 15.0 * e2 * e2 / 1024.0
 }
 

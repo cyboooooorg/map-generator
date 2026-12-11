@@ -143,7 +143,9 @@ const H2O_TEMPERATURE_K: f64 = 288.15;
 
 /// Cross-section of one molecule of `gas` at `wavelength_m`, cm².
 pub(crate) fn cross_section_cm2(gas: Gas, wavelength_m: f64) -> f64 {
+    // Definition: 0.01 m per cm, the wavenumber in cm^-1.
     let nu = 0.01 / wavelength_m;
+    // Definition: 1e-6 m per µm, `s` being the wavenumber in µm^-1.
     let s2 = (1e-6 / wavelength_m).powi(2);
     let f2 = (SPEED_OF_LIGHT / wavelength_m).powi(2);
     let nu2 = nu * nu;
@@ -152,12 +154,14 @@ pub(crate) fn cross_section_cm2(gas: Gas, wavelength_m: f64) -> f64 {
         Gas::N2 => {
             let [a, b, c] = N2_INDEX;
             let [k0, k2] = N2_KING;
+            // Definition: the fit gives `10^8 (n - 1)`.
             let n1 = (a + b / (c - s2)) * 1e-8;
             (lorentz_lorenz(n1) / DENSITY_288_CM3, k0 + k2 * nu2)
         }
         Gas::O2 => {
             let [a, b, c] = O2_INDEX;
             let [k0, k2, k4] = O2_KING;
+            // Definition: the fit gives `10^8 (n - 1)`.
             let n1 = (a + b / (c - nu2)) * 1e-8;
             (
                 lorentz_lorenz(n1) / DENSITY_273_CM3,
@@ -166,6 +170,7 @@ pub(crate) fn cross_section_cm2(gas: Gas, wavelength_m: f64) -> f64 {
         }
         Gas::Ar => {
             let [a, b, c] = AR_INDEX;
+            // Definition: the fit gives `10^7 (n - 1)`.
             let n1 = (a + b / (c - s2)) * 1e-7;
             (lorentz_lorenz(n1) / DENSITY_288_CM3, 1.0)
         }
@@ -177,6 +182,7 @@ pub(crate) fn cross_section_cm2(gas: Gas, wavelength_m: f64) -> f64 {
         }
         Gas::Ch4 => {
             let [a, b, c] = CH4_INDEX;
+            // Definition: the fit gives `10^8 (n - 1)`.
             let n1 = (a + b / (c - nu2)) * 1e-8;
             (lorentz_lorenz(n1) / DENSITY_288_CM3, 1.0)
         }
@@ -198,6 +204,8 @@ pub(crate) fn cross_section_cm2(gas: Gas, wavelength_m: f64) -> f64 {
         }
         Gas::H2o => (water_per_molecule_cm3(wavelength_m), water_king_factor()),
     };
+    // `24 pi^3 nu^4 ((n^2 - 1) / (n^2 + 2) / N)^2 F_K`, Bodhaine et al. 1999, eq. 2.
+    // Definition: the exact coefficient 24 pi^3 of Rayleigh's cross-section.
     24.0 * PI.powi(3) * nu2 * nu2 * per_molecule * per_molecule * king
 }
 
@@ -212,6 +220,7 @@ fn lorentz_lorenz(refractivity: f64) -> f64 {
 /// notes 7, §9; Bodhaine et al. 1999, eq. 2; the page's "King factor from a
 /// depolarization ratio or an anisotropy").
 fn king_factor(mean: f64, anisotropy: f64) -> f64 {
+    // Definition: the 2/9 of the King factor `1 + 2 eps / 9` (see above).
     1.0 + 2.0 * (anisotropy / mean).powi(2) / 9.0
 }
 
@@ -236,6 +245,7 @@ fn water_per_molecule_cm3(wavelength_m: f64) -> f64 {
     let l2 = (wavelength_m / wavelength).powi(2);
     let l = a0 + a2 * t + a3 * l2 * t + a4 / l2 + a5 / (l2 - uv * uv) + a6 / (l2 - ir * ir);
     let molecule_kg = H2O_MOLAR_MASS / AVOGADRO;
+    // Definition: 1e6 cm³ per m³.
     molecule_kg / density * l * 1e6
 }
 
@@ -297,7 +307,7 @@ fn column_depth(parts: &[(Gas, f64)], gravity_m_s2: f64) -> f64 {
         .map(|&(gas, p)| p * gas.molar_mass())
         .sum::<f64>()
         / pressure;
-    // Molecules per m² for each pascal, then per cm².
+    // Definition: molecules per m² for each pascal, then per cm² (1e-4 m² per cm²).
     let per_pascal_cm2 = AVOGADRO / (gravity_m_s2 * mean_molar_mass) * 1e-4;
     parts
         .iter()

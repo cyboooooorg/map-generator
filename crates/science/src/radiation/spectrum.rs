@@ -271,6 +271,7 @@ const BERNOULLI: [f64; 10] = [
 /// `x < 2π`; at `x` = 2 its last term is under 1e-10 of the sum.
 fn planck_head(x: f64) -> f64 {
     let x = x.max(0.0);
+    // Definition: the `B1 x^4 / (1! 4)` term of the series, `B1 = -1/2`.
     let mut sum = x * x * x / 3.0 - x.powi(4) / 8.0;
     let mut power = x.powi(3);
     let mut factorial = 1.0;
@@ -296,7 +297,7 @@ const INVERSES: [f64; 64] = {
 
 /// `∫ₓ^∞ t³/(eᵗ − 1) dt` for `x` ≥ [`SERIES_SWITCH`]:
 /// `Σₙ e^(−nx) (x³/n + 3x²/n² + 6x/n³ + 6/n⁴)`, summed until its terms
-/// fall under 1e-16 of the first.
+/// fall under 1e-16 of the sum.
 fn planck_tail(x: f64) -> f64 {
     let mut sum = 0.0;
     // `e^(−nx)` as the powers of `e^(−x)`: one exponential per edge.
@@ -305,8 +306,10 @@ fn planck_tail(x: f64) -> f64 {
     for inverse in &INVERSES {
         e *= first;
         let (i1, i2) = (*inverse, inverse * inverse);
+        // Definition: the coefficients 3, 6, 6 of the integration by parts of `t^3 e^(-nt)`.
         let term = e * (x * x * x * i1 + 3.0 * x * x * i2 + 6.0 * x * i2 * i1 + 6.0 * i2 * i2);
         sum += term;
+        // Definition: stop once a term is under 1e-16 of the sum, below the double epsilon.
         if term <= 1e-16 * sum {
             break;
         }
@@ -663,6 +666,7 @@ impl Pair {
             self.gases.1.bar(&level.gases),
         );
         (a > 0.0 && b > 0.0).then(|| {
+            // Definition: 1e-10 m^5 per cm^5.
             1e-10 * level.density_m3(a) * level.density_m3(b) * level.thickness_per_ln_p_m()
         })
     }
@@ -803,6 +807,7 @@ pub(crate) fn water_continuum_depth(coefficients: (f64, f64, f64), nu: f64, leve
         / MT_CKD_REFERENCE_BAR
         * ratio
         * radiation;
+    // Definition: 1e-4 m² per cm².
     per_molecule_cm2 * 1e-4 * level.molecules_per_ln_p(e)
 }
 
@@ -851,6 +856,7 @@ pub(crate) fn co2_continuum_depth(
     let ln_t = (t / t_eff_k).ln();
     co2_continuum_per_molecule(coefficient, nu, t, ln_t)
         * density
+        // Definition: 1e-4 m² per cm².
         * 1e-4
         * level.molecules_per_ln_p(co2)
 }
@@ -953,6 +959,7 @@ impl SmoothRates {
             let e = g.h2o;
             let ratio = MT_CKD_REFERENCE_K / t;
             let others = (p - e).max(0.0);
+            // Definition: 1e-4 m² per cm².
             let scale = ratio / MT_CKD_REFERENCE_BAR * 1e-4 * level.molecules_per_ln_p(e);
             (e, ratio.ln(), others, scale)
         });
@@ -967,6 +974,7 @@ impl SmoothRates {
             let density = p / MT_CKD_REFERENCE_BAR * MT_CKD_REFERENCE_K / t;
             (
                 (t / OPACITY.co2_continuum_t_eff_k).ln(),
+                // Definition: 1e-4 m² per cm².
                 density * 1e-4 * level.molecules_per_ln_p(g.co2),
             )
         });
@@ -990,6 +998,7 @@ impl SmoothRates {
                 e as f32,
                 ln_ratio as f32,
                 others as f32,
+                // Definition: undoes the 1e20 that `FAST_CONTINUUM` scales its coefficients by.
                 (scale * 1e-20) as f32,
             );
             let c2_t = (SECOND_RADIATION_CONSTANT_CM_K / self.t) as f32;
@@ -999,7 +1008,10 @@ impl SmoothRates {
                 // `tanh (y/2)`, from its series where the subtraction
                 // would cancel.
                 let y = c2_t * nu;
+                // Under 0.1 the subtraction cancels in f32; the series' next term is under 1e-6.
+                // Definition: the cut y = 0.1, from that cancellation against that term.
                 let tanh = if y < 0.1 {
+                    // Definition: the 1/12 of the series `tanh z = z - z^3 / 3` at `z = y / 2`.
                     0.5 * y * (1.0 - y * y / 12.0)
                 } else {
                     1.0 - 2.0 / (exp(y) + 1.0)
@@ -1160,6 +1172,8 @@ pub(crate) fn log_mean(a: f64, b: f64) -> f64 {
         return 0.5 * (a + b);
     }
     let r = b / a;
+    // Within 1e-6 of 1, `ln r` cancels; the arithmetic mean's error there is under 1e-13.
+    // Definition: the cut |r - 1| = 1e-6, from that cancellation against that error.
     if (r - 1.0).abs() < 1e-6 {
         0.5 * (a + b)
     } else {

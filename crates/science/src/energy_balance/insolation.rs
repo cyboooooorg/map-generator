@@ -186,6 +186,7 @@ fn piece_nodes(a: f64, b: f64) -> impl Iterator<Item = (f64, f64)> {
         .flat_map(move |(node, weight)| {
             [0.5 * (1.0 - node), 0.5 * (1.0 + node)].map(|s| {
                 let t = a + (b - a) * s * s * (3.0 - 2.0 * s);
+                // Definition: d/ds of the smoothstep s²(3 - 2s) is 6s(1 - s), the Jacobian of the map.
                 (t, 0.5 * weight * (b - a) * 6.0 * s * (1.0 - s))
             })
         })

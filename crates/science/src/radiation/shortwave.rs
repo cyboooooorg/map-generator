@@ -340,9 +340,12 @@ pub(crate) fn layer(absorption: f64, scattering: f64) -> (f64, f64) {
     // not overflow.
     let e = (-x).exp();
     let cosh = 0.5 * (1.0 + e * e);
+    // Definition: under x = 1e-8, `e^{-x} sinh x / lambda` is `tau` within a relative
+    // x (1e-8), and a pure scatterer (lambda = 0) divides nothing by zero.
     let sinh_over = if x < 1e-8 {
         tau
     } else if x < 1e-2 {
+        // Definition: below it `1 - e^{-2x}` loses digits: `expm1`.
         -(-2.0 * x).exp_m1() / (2.0 * lambda)
     } else {
         (1.0 - e * e) / (2.0 * lambda)
@@ -369,6 +372,7 @@ pub(crate) fn layer_fast(absorption: f32, scattering: f32) -> (f32, f32) {
     let e = fast_math::exp(-x);
     let cosh = 0.5 * (1.0 + e * e);
     // `1 − e^{−2x}` loses its digits for a thin layer: its series there.
+    // Definition: the cut x = 1e-2 is that of `layer`.
     let sinh_over = if x < 1e-2 {
         tau * (1.0 - x * (1.0 - x * (2.0 / 3.0)))
     } else {
@@ -713,6 +717,7 @@ fn pieces(levels: &Levels) -> (Vec<Piece>, usize) {
                 span: (to - from) * span,
                 mass: (p(from) - top) / surface,
             });
+            // Definition: a tolerance, in `ln p`, against the rounding of `up + to * span`.
             if up + to * span <= cloud_up + 1e-12 {
                 below_cloud = out.len();
             }
@@ -768,6 +773,8 @@ fn piece_depth_fast(piece: &Piece, lower: f32, upper: f32) -> f64 {
     };
     let (a, b) = (at(piece.from), at(piece.to));
     let ln_ab = ln_ratio * (piece.to - piece.from) as f32;
+    // Under 1e-4 the exact mean's `b - a` cancels in f32; the arithmetic mean's error is under 1e-9.
+    // Definition: the cut on `ln_ab`, from that cancellation against that error.
     let mean = if ln_ab.abs() < 1e-4 {
         0.5 * (a + b)
     } else {

@@ -242,6 +242,7 @@ pub fn size_share(d: Kilometre) -> f64 {
 /// of [`SATURATION`]'s `c D⁻²`, `c (d⁻² − (2d)⁻²) = 0.75 c / d²`.
 pub fn saturated_octave(d: Kilometre) -> f64 {
     let d = d.0;
+    // Definition: the octave sum 1 - 1/4 of the `c D⁻²` saturation density.
     0.75 * SATURATION / (d * d)
 }
 
@@ -400,6 +401,7 @@ pub fn with_basins(
 /// power [`AIR_FILTER_EXPONENT`]. The column, not the pressure, stops an
 /// impactor: the air it sweeps outweighs it.
 pub fn air_screen(pressure: Bar, gravity: MetrePerSecondSquared) -> Kilometre {
+    // Definition: floor on the gravity ratio, against a division by zero at no gravity.
     let column = pressure.0.max(0.0) / (gravity.0 / STANDARD_GRAVITY.0).max(1e-3);
     AIR_FILTER_KM * column.powf(AIR_FILTER_EXPONENT)
 }

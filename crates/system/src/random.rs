@@ -55,6 +55,7 @@ pub(crate) fn gamma(rng: &mut ChaCha8Rng, shape: f64) -> f64 {
         return boosted * uniform(rng).powf(1.0 / shape);
     }
     let d = shape - 1.0 / 3.0;
+    // Definition: Marsaglia & Tsang 2000's `c = 1/sqrt(9d)`.
     let c = 1.0 / (9.0 * d).sqrt();
     loop {
         let x = normal(rng);

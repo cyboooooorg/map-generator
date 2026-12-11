@@ -9,6 +9,7 @@ publish = false
 cargo_metadata = "0.23.1"
 clap.workspace = true
 quick-xml = "0.42.0"
+proc-macro2 = { version = "1.0.107", features = ["span-locations"] }
 syn = { version = "2", features = ["full", "visit"] }
 toml = "1.2.1"
 walkdir = "2.5.0"

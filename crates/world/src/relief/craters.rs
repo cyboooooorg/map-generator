@@ -273,6 +273,7 @@ impl OctaveFill {
 /// Lattice cells per face edge of an octave: about two craters a cell,
 /// at least one cell a face.
 fn cells(fill: &OctaveFill, radius_km: f64) -> u32 {
+    // Definition: a cube has six faces.
     let face_area = 4.0 * PI * radius_km * radius_km / 6.0;
     ((fill.kept * face_area / 2.0).sqrt().ceil() as u32).max(1)
 }
@@ -305,6 +306,7 @@ fn cells(fill: &OctaveFill, radius_km: f64) -> u32 {
 // maps them (one unit per planet until then).
 pub fn field(impacts: &Impacts, seed: Seed, min_km: f64) -> Vec<Crater> {
     let mut craters = Vec::new();
+    // Definition: a 1 m floor on the smallest crater, which keeps `log2` finite.
     let first = min_km.max(1e-3).log2().floor() as i32;
     let largest = impacts.radius_km.log2().floor() as i32;
     for (u, &unit) in impacts.units.iter().enumerate() {
@@ -428,6 +430,7 @@ pub fn draw(
             }
             let (e, n) = (dot(v, east), dot(v, north));
             let len = (e * e + n * n).sqrt();
+            // Definition: a float floor on the tangent's length, below which no direction exists.
             let direction = if len > 1e-12 {
                 (e / len, n / len)
             } else {
@@ -470,6 +473,7 @@ fn reference_level(
         let p = [0, 1, 2].map(|a| k * c[a] + s * (cp * east[a] + sp * north[a]));
         sum += f64::from(height[grid.index_of(p)]);
     }
+    // Definition: the mean of the centre and its six ring samples.
     sum / 7.0
 }
 
@@ -477,6 +481,7 @@ fn reference_level(
 /// the poles).
 fn tangent_basis(c: [f64; 3]) -> ([f64; 3], [f64; 3]) {
     let len = (c[0] * c[0] + c[1] * c[1]).sqrt();
+    // Definition: a float floor on the pole test, east is undefined below it.
     let east = if len < 1e-9 {
         [1.0, 0.0, 0.0]
     } else {
@@ -526,6 +531,7 @@ impl Profile {
         // A rim a cell or two wide is sampled, not drawn: it grows from
         // nothing at the smallest crater drawn to its height at three
         // times that. The floor stays where it was.
+        // Definition: a float floor on the cell size, against division by zero.
         let rim = full_rim * smoothstep(MIN_CELLS, RIM_GROWTH * MIN_CELLS, 2.0 / cell.max(1e-9));
         let complexity = ((d.0 / t.0).log2() / FLOOR_OCTAVES).clamp(0.0, 1.0);
         let ring = ring_share(d, t);
@@ -557,6 +563,8 @@ impl Profile {
         }
         let mut sum = 0.0;
         for (&(ac, as_), k) in terms.iter().zip(first..) {
+            // Calibration: legacy-final's outline, each harmonic weighted 2/k
+            // (#1261), with no data on crater outlines' spectra.
             sum += (ac * c - as_ * s) * 2.0 / f64::from(k);
             (c, s) = (c * c1 - s * s1, c * s1 + s * c1);
         }
