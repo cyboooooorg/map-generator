@@ -61,9 +61,9 @@ const PERIHELION: f64 = 1.0;
 /// Definition: the land and sea annual means agree to rounding, K.
 const EQUAL_MEANS: f64 = 1e-9;
 
-/// Source: the balance of super-earth seed 174 on main 98ef2924, whose
-/// poles the linear model puts below 0 K (Wiki study 78, § 1), as
-/// `(B, D)`, W m⁻² K⁻¹.
+/// Source: the `B` and `D` of super-earth seed 174 in Wiki study 78's
+/// table (§ 1), W m⁻² K⁻¹: inputs that put the linear profile's poles
+/// below 0 K. Only `B + 6D` matters (§ 3); the test pins no output.
 const SEED_174: (f64, f64) = (0.072, 0.0196);
 
 /// A planet with Earth's law inputs at `tilt` degrees and eccentricity
@@ -314,10 +314,6 @@ fn missing_columns_are_limits() {
     }
 }
 
-/// An airless body: no transport and the ground's capacity alone. Its
-/// limit is local radiative balance, band by band, in the annual mean;
-/// the seasons follow it through `C_SOLID`'s response of a few days
-/// (`C / B`), not exactly, so only the annual mean is held to it.
 /// With Earth's forcing and seed 174's `B` and `D` (study 78, § 3),
 /// `B + 6D ≈ 0.19` against Earth's 5: the mode-2 amplitude
 /// `Q H₂ a / (B + 6D)` passes the 288 K mean, so the linear profile's
@@ -331,6 +327,10 @@ fn no_profile_below_absolute_zero() {
     assert!(Case::earth(EARTH_TILT, 0.0, 0.0).published(OCEAN).is_some());
 }
 
+/// An airless body: no transport and the ground's capacity alone. Its
+/// limit is local radiative balance, band by band, in the annual mean;
+/// the seasons follow it through `C_SOLID`'s response of a few days
+/// (`C / B`), not exactly, so only the annual mean is held to it.
 #[test]
 fn airless_body() {
     let mut case = Case::earth(EARTH_TILT, 0.0, 0.0);

@@ -229,7 +229,8 @@ impl Sunlight {
 /// are equal and are the fixed point's profile.
 ///
 /// `None` when the profile leaves the model's domain: a band of land or
-/// sea at or below 0 K at any step. The linear balance gets there where
+/// sea, or the zonal mean at a band edge (the poles included), at or
+/// below 0 K at any step. The linear balance gets there where
 /// `B + 6D` is far below Earth's (a column at a shoulder or a plateau of
 /// its outgoing flux, a fast rotator), and more modes make it colder, not
 /// warmer; published balances refuse what lies outside their domain and
@@ -344,7 +345,10 @@ pub fn seasonal(
         .collect();
 
     let (land, sea) = (profile(&land), profile(&sea));
-    if land.iter().chain(&sea).flatten().any(|t| t.0 <= 0.0) {
+    // The band means and the edges (the poles included), every
+    // temperature the profile hands on.
+    let edges_and_bands = land.iter().chain(&sea).chain(&edge_mean);
+    if edges_and_bands.flatten().any(|t| t.0 <= 0.0) {
         return None;
     }
     Some(Profile {

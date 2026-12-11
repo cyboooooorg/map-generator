@@ -59,8 +59,10 @@ the kind of the central object.
   floored at 0, the only place P is formed; a negative sum beyond a
   rounding margin (`PRECIPITATION_MARGIN`, a share of E) is
   `contract.negative-precipitation`. `zonal` is `None`
-  for a tidally locked rotator (#604). `Water::ocean_share` is the share
-  of the surface the water covers, liquid or frozen;
+  for a tidally locked rotator (#604) and where the seasonal balance
+  leaves its domain, a temperature at or below 0 K (#1145).
+  `Water::ocean_share` is the share of the surface the water covers,
+  liquid or frozen;
   `Water::can_be_liquid`, whether liquid water can stand at the surface
   (the pressure at or above water's triple point).
 - `InteriorProfile`: layers with their stored mass, and radial samples.

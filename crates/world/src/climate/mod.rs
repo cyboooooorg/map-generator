@@ -59,8 +59,9 @@ pub const BAND_WIDTH: f64 = 2.0 / ZONAL_BANDS as f64;
 /// Why the climate of a body cannot be laid on the map.
 #[derive(Clone, Debug, PartialEq)]
 pub enum ClimateError {
-    /// The keyframe carries no zonal climate (no surface, or a tidally
-    /// locked rotator, #604).
+    /// The keyframe carries no zonal climate (no surface, a tidally
+    /// locked rotator, #604, or a seasonal profile out of its domain,
+    /// #1145).
     NoZonalProfile,
     /// A cell's temperature falls outside the stored range.
     TemperatureOutOfRange {

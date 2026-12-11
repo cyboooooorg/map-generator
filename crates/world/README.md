@@ -161,7 +161,7 @@ where they vanish, so a world without sea keeps its rain too. Such a band,
 a dry band, and a band whose node would go negative (peeled off its run,
 the rest solved again) keep one factor of their own.
 
-A body with no zonal profile (no surface, or a tidally locked rotator) is
+A body with no zonal profile (no surface, locked, out of the EBM's domain) is
 `ClimateError::NoZonalProfile`, and the world holds its relief only.
 
 `climate::steps` lays the twelve step temperatures on every cell, the one

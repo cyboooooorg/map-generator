@@ -465,7 +465,8 @@ fn the_planet_state_holds_the_chain() {
 fn first_bad(value: &serde_json::Value, path: &str, key: &str) -> Option<String> {
     /// Definition: the `Option` fields of `PlanetState` and its parts
     /// (`ocean_share` and `zonal` since engine 6: a dry body has no sea,
-    /// a tidally locked rotator no zonal climate).
+    /// a tidally locked rotator or a profile out of its domain no zonal
+    /// climate, #1145).
     /// `phase` since engine 13: a layer without an equation of state
     /// (steam, an envelope, a giant's core) has none.
     const OPTIONAL: [&str; 8] = [

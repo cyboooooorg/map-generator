@@ -239,12 +239,12 @@ northern spring equinox (12 up to e = 0.3, doubling with the eccentricity to 768
 at most), each with its exact time mean of `(a/r)²` and its declination (Vladilo
 et al. 2013, appendix A.5); `eccentric_anomaly`, `true_anomaly`, `legendre`,
 `legendre_integral` and `legendre_slope` (`(1 − x²) P′ₙ`, finite at the poles).
-`seasonal::seasonal` gives a `Profile`: the land and sea temperatures by band
-and step, and for the water cycle the mean temperature and the northward flux at
-the `ZONAL_EDGES` band edges (`edge_mean`, `edge_flux`, 0 at the poles),
-`modes[i][n]` (K, the coefficient of `Pₙ(x)` in `T̄ = (1 − f_W) T_L + f_W T_W`
-averaged over season step `i`; the water cycle takes the exact argmax of `T̄`
-from them) and the absorbed sunlight by band and step (`absorbed`).
+`seasonal::seasonal` gives a `Profile`, none with a temperature at or below 0 K
+(#1145): land and sea by band and step, the mean and the northward flux at the
+`ZONAL_EDGES` band edges (`edge_mean`, `edge_flux`, 0 at the poles), `modes[i][n]`
+(K, the coefficient of `Pₙ(x)` in `T̄ = (1 − f_W) T_L + f_W T_W` over season step
+`i`; the water cycle takes the exact argmax of `T̄` from them) and the absorbed
+sunlight by band and step (`absorbed`).
 `science::energy_balance::diffusion::diffusion` scales Earth's `D_E` to an air,
 a rotation and a global mean surface temperature, at which the air's heat
 capacity is read, Earth's at `DIFFUSION_REFERENCE_TEMPERATURE` (298.15 K);
