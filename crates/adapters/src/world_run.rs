@@ -900,6 +900,27 @@ mod tests {
 
     #[cfg(unix)]
     #[test]
+    fn a_dot_dot_that_leaves_the_cache_is_not_refused() {
+        let dir = TempDir::new().unwrap();
+        std::fs::create_dir_all(dir.path().join("store/cache")).unwrap();
+        std::os::unix::fs::symlink(dir.path().join("store/cache"), dir.path().join("link"))
+            .unwrap();
+        let cache = resolved(&dir.path().join("store/cache"));
+        for out in [
+            "new/../out",
+            "store/cache/../elsewhere",
+            "link/../x",
+            "new/../link/../x",
+        ] {
+            assert!(
+                !resolved(&dir.path().join(out)).starts_with(&cache),
+                "{out}"
+            );
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
     fn an_out_through_a_link_to_the_cache_is_refused() {
         let dir = TempDir::new().unwrap();
         let store = FsStore::new(dir.path().join("store"), u64::MAX);
