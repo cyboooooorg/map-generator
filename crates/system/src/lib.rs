@@ -234,4 +234,7 @@ use timeline::EngineVersion;
 /// 66: a planet whose seasonal profile has a band at or below 0 K has no
 /// zonal climate (the linear balance out of its domain, #1145, Wiki
 /// study 78); every other value unchanged.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(66);
+/// 67: the CO2 the climate adds to the bare air's or takes from it is a
+/// cause node of its own (`planet.climate.air.co2-change`), the settled
+/// CO2's cause with the bare air's (#1265); every value unchanged.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(67);

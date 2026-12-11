@@ -335,7 +335,23 @@ pub(crate) fn record(
                 }
             }
         }
-        let p = trace.record(Code::of(code), Bar(partial(&settle.air, gas)), &from)?;
+        let settled = partial(&settle.air, gas);
+        let p = if gas == Gas::Co2 {
+            // The CO2 the climate adds to the bare air's or takes from
+            // it is a step of its own: bare plus change is the settled
+            // weight (#526, #1265).
+            let bare = surface.atmosphere.partial.get(&gas);
+            let change = trace.record(
+                Code::of(codes::CLIMATE_AIR_CO2_CHANGE),
+                Bar(settled - bare.map_or(0.0, |p| p.value().0)),
+                &from,
+            )?;
+            let mut from: Vec<NodeId> = bare.map(Traced::node).into_iter().collect();
+            from.push(change.node());
+            trace.record(Code::of(code), Bar(settled), &from)?
+        } else {
+            trace.record(Code::of(code), Bar(settled), &from)?
+        };
         partials.insert(gas, p);
     }
     let from: Vec<NodeId> = partials.values().map(Traced::node).collect();
