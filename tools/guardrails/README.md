@@ -46,8 +46,11 @@ Keeps the workspace in the shape of the
   statement that holds it (doc comments do not count), unless it is a
   plain number of `TRIVIAL` (0, ¼, ½, 1 to 4, 10, 100, 1000). Name a
   value that is data as a documented constant; a `let` bound to a bare
-  number fails the constants check as well. Literals inside macro calls
-  are not seen. Positions come from `proc-macro2`'s `span-locations`.
+  number fails the constants check as well. A macro call's arguments
+  are read when they parse as a list of expressions or an array
+  (#1292); a body that is neither (a `matches!` guard, a `macro_rules!`
+  definition) is skipped. Positions come from `proc-macro2`'s
+  `span-locations`.
 - **Science pages** (`src/science_pages.rs`): every article of
   `docs/science/` has a `## Sources` section holding at least one line;
   a page exempted for now (`EXEMPT`, with why) fails once it has one,
