@@ -197,7 +197,9 @@ case is needed.
 ### Worlds with no class
 
 A tidally locked world has no season steps (`zonal_of` returns none
-until #604), and a world without a water cycle has no precipitation
+until #604), nor has a world whose seasonal profile leaves the energy
+balance's domain (a temperature at or below 0 K, #1145), and a world
+without a water cycle has no precipitation
 (`world.climate.no-water-cycle`): neither gets a class.
 
 ### The Earth check
@@ -263,7 +265,8 @@ Where the class means nothing:
   temperature is the water's.
 - A land cell of a world with a class always gets one of 1-30: the
   criteria cover every case.
-- A world with no season steps (a tidally locked rotator) has no climate
+- A world with no season steps (a tidally locked rotator, or a profile
+  out of the energy balance's domain) has no climate
   field, and a world with no water cycle has the temperature statistics,
   `climate.summer` and `climate.warm-season`, but no precipitation field
   and no class (`world.climate.no-water-cycle`). Asking the CLI for

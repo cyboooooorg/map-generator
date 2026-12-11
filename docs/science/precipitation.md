@@ -613,7 +613,8 @@ which is not a water budget of the cell.
 Where the water cycle does not run, the study says: evaporation is 0
 where $e_s \ge p_s$ (the engine publishes no surface liquid there
 either); a tidally locked planet has no zonal profile (`Surface.zonal`
-is `None`, issue #604) and so no water cycle; a body without air has
+is `None`, issue #604) and so no water cycle, nor has a planet whose
+profile leaves the energy balance's domain (issue #1145); a body without air has
 $p_s = 0$, outside the domain of $\eta$. The engine runs the cycle only
 over a water sea, liquid or frozen (an ocean share above 0), under air;
 a planet with air but no water sea has no water cycle (`None`),

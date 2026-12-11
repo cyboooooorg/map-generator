@@ -231,4 +231,7 @@ use timeline::EngineVersion;
 /// diffusion's reference and the moist plateau move, and the plateau
 /// (289.7163 W/m²) and `AVAILABLE_SHARE` (0.578) are re-measured on it
 /// (#1229, Wiki study 77).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(65);
+/// 66: a planet whose seasonal profile has a band at or below 0 K has no
+/// zonal climate (the linear balance out of its domain, #1145, Wiki
+/// study 78); every other value unchanged.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(66);

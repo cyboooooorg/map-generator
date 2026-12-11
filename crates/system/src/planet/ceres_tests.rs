@@ -223,7 +223,8 @@ fn the_reference_earth_available_energy_against_ceres() {
         &placement.spin,
         climate.zonal.as_ref().expect("Earth rotates freely"),
         ground.water.ocean_share,
-    );
+    )
+    .expect("Earth's profile is in its domain");
     let state = state_of(&placement, chained, &mut trace).unwrap();
     let surface = state.surface.as_ref().expect("Earth has a surface");
     let t_s = surface.climate.surface_temperature.value().0;

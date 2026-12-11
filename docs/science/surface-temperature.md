@@ -253,8 +253,9 @@ the sea ice (`climate.sea-ice`: 1 on a sea cell inside the ice line, 0
 elsewhere), then `climate.summer` and `climate.warm-season` (see
 [climate-classes.md](climate-classes.md#in-the-map)). The twelve step
 temperatures are computed once, in one place, and the fields are read
-from them. A tidally locked planet has no zonal profile (issue #604), so
-it has no climate fields.
+from them. A tidally locked planet has no zonal profile (issue #604),
+nor has a planet whose profile leaves the energy balance's domain
+(issue #1145), so it has no climate fields.
 
 ### The check of the map's mean
 

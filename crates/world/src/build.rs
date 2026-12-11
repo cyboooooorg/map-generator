@@ -20,8 +20,9 @@ use crate::{ENGINE_VERSION, Field, FieldId, Grid, Values, World, WorldError};
 /// rendered by the `adapters` crate.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Note {
-    /// The keyframe carries no zonal climate (no surface, or a tidally
-    /// locked rotator, #604).
+    /// The keyframe carries no zonal climate (no surface, a tidally
+    /// locked rotator, #604, or a seasonal profile out of its domain,
+    /// #1145).
     NoZonalProfile,
     /// A cell's temperature fell outside the stored range: the climate
     /// fields are left out.

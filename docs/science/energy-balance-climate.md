@@ -119,7 +119,7 @@ that Earth at 288 K gets 0.035 % under $D_E$
 ([gas heat capacity](gas-heat-capacity.md)).
 
 Its tested range is narrow: WK97 keep a 24 h day and test up to about
-3 bar; Vladilo et al. run 1/3 to 3 bar. Spiegel et al. (2008) warn that
+3 bar; Vladilo et al. (2013) run 1/3 to 3 bar. Spiegel et al. (2008) warn that
 GCMs "do not necessarily support the extreme simplicity" of the
 $\Omega^{-2}$ law, and Ferreira et al. (2014) find in a GCM that $D$
 "is itself a function of the climate" (0.7–0.8 W m⁻² K⁻¹ at 23° and 90°
@@ -189,7 +189,7 @@ which WK97 say makes them "underestimate the amplitude of the seasonal
 cycle over the continents".
 
 - **Land** holds the heat of its air column, $c_p p / g$, plus a thin
-  layer of ground. Vladilo et al. (eqs. A1–A2) give
+  layer of ground. Vladilo et al. (2013, eqs. A1–A2) give
   10.1 × 10⁶ J m⁻² K⁻¹ for Earth's air, and $C_\text{solid} \approx 1
   \times 10^6$ for "a layer of rock or ice with Δl = 0.5 m". So an
   airless body keeps a capacity.
@@ -247,7 +247,7 @@ harmonic $k \geq 1$, and each harmonic is one complex linear solve.
 Solved this way, by a discrete Fourier transform over equal-time steps
 of the year, there is no time stepping and no spin-up. The EBMs
 that step in time need one: Spiegel et al. (2008) "at least 130 years",
-Vladilo et al. "fewer than 100 orbits", Bhatnagar et al. "at least 200
+Vladilo et al. (2013) "fewer than 100 orbits", Bhatnagar et al. "at least 200
 model years".
 
 On Earth, NCC81's Table I gives the northern hemisphere's observed
@@ -300,9 +300,29 @@ Equal-time steps recover the orbit's mean light $1/\sqrt{1 - e^2}$ to
   Hoffert 1984): all make Mars nearly in radiative balance by latitude,
   two to three orders below Earth.
 
+- **A flat outgoing flux, a fast rotation.** The pole-to-equator
+  contrast grows as $Q / (B + 6D)$. $B$ is the solver's slope at its
+  mean: on a column at a shoulder or a plateau of its outgoing flux
+  (thick CO₂, a steam atmosphere) it falls one to two orders of
+  magnitude below Earth's, and $D \propto \Omega^{-2}$ does the same on
+  a fast rotator. The line then runs hundreds of kelvin from where it
+  was taken, and the profile's poles fall below 0 K: a super-Earth of
+  14 bar of CO₂ turning in 1.8 h reaches −6 to −10 K, a steam world
+  −1 334 K (Wiki study 78, derived). More modes make it colder, not
+  warmer. The linear flux is a fit across Earth's zones (NCC81, § 4);
+  the balances that leave Earth solve a nonlinear $I(T)$ on a latitude
+  grid (WK97; Spiegel et al. 2008; Vladilo et al. 2015), and WK97 and
+  Vladilo et al. 2015 declare a domain they do not leave. The engine
+  publishes no profile with a temperature at or below 0 K (below); a
+  nonlinear grid is left to a track of its own (issue #1251). Its poles
+  may also sit below the condensation of the air's CO₂ (Turbet et al.
+  2017), which the model does not hold by latitude.
+
 ### What we do not know
 
-- How $D$ scales with radius, and with rotation far from a 24 h day.
+- How $D$ scales with radius, and with rotation far from a 24 h day:
+  Vladilo et al. (2015, § 3.1.1) find $\Omega^{-4/5}$ in a 3D model over
+  0.5 to 2 times Earth's rate, not WK97's $\Omega^{-2}$ (issue #816).
 - How the albedo of clouds and of a low sun changes with latitude on a
   planet other than Earth (issue #801).
 - A published rule for when the day-averaged light stops being valid on
@@ -423,7 +443,10 @@ its step. The 12-step mean of a band is the same for land and sea. The
 diffusion $D$ and the slope $B$ are cause nodes (`diffusion`,
 `longwave-slope`), not fields. The seasonal solve runs once per
 published planet, never in the trials or the probes. A tidally locked
-rotator publishes none until #604. Since engine 11, `ZonalClimate.water`
+rotator publishes none until #604, nor does a planet whose profile has
+a band of land or sea, or a band edge, at or below 0 K at any step, out
+of the linear model's domain (#1145, "Where the model stops"): no temperature is
+clamped. Since engine 11, `ZonalClimate.water`
 (`planet.surface.zonal.water`) holds the zonal water cycle over a water
 sea under air: the evaporation and $P - E$ by band and step, the
 available energy $A$ by band and step, and the Hadley cell's edge, a
@@ -471,7 +494,7 @@ equator-to-pole contrast is 44.5 K and $T_4$ is −3.0 °C at the ice edge
   3.20 × 10⁸ J m⁻² K⁻¹, the value $\nu$ was fitted with. The observed
   global mean depth
   (de Boyer Montégut et al. 2004) was not reached.
-- **$C_\text{solid} \approx 1 \times 10^6$ J m⁻² K⁻¹.** Vladilo et al.'s
+- **$C_\text{solid} \approx 1 \times 10^6$ J m⁻² K⁻¹.** Vladilo et al. 2013's
   order of magnitude for half a metre of rock or ice. No other value of
   the ground's seasonal capacity was searched for a planet in general.
 - **The ice-line temperature, −5 °C, and its band.** Fitted with the
@@ -565,15 +588,18 @@ The engine departs from the science in these ways:
    climate models", *Reviews of Geophysics and Space Physics* 19, 91–121,
    [doi:10.1029/RG019i001p00091](https://doi.org/10.1029/RG019i001p00091).
    The mode solution (eqs. 22–31), Earth's $T_2$ and $T_4$, the ice edge
-   (eqs. 15, 37), land and sea columns (§ 3, eqs. 54–59), Table I.
+   (eqs. 15, 37), land and sea columns (§ 3, eqs. 54–59), Table I, the
+   infrared parameterisation and Cess's zonal fit (§ 4).
 2. Williams, D. M. & Kasting, J. F. 1997, "Habitable planets with high
    obliquities", *Icarus* 129, 254–267,
    [doi:10.1006/icar.1997.5759](https://doi.org/10.1006/icar.1997.5759).
-   The scaling of $D$ (eq. 9).
+   The scaling of $D$ (eq. 9); appendix E, an outgoing flux polynomial in
+   $T$ over 190–380 K solved on 18 zones, read for Wiki study 78.
 3. Spiegel, D. S., Menou, K. & Scharf, C. A. 2008, "Habitable climates",
    *The Astrophysical Journal* 681, 1609–1623,
    [doi:10.1086/588089](https://doi.org/10.1086/588089), preprint
-   [arXiv:0711.4856](https://arxiv.org/abs/0711.4856).
+   [arXiv:0711.4856](https://arxiv.org/abs/0711.4856). A latitude grid
+   (§ 2.2, read for study 78; its § 2.1 cooling read in a summary).
 4. Dressing, C. D. et al. 2010, "Habitable climates: the influence of
    eccentricity", *The Astrophysical Journal* 721, 1295–1307,
    [doi:10.1088/0004-637X/721/2/1295](https://doi.org/10.1088/0004-637X/721/2/1295).
@@ -667,6 +693,16 @@ The engine departs from the science in these ways:
     Geodäsie, Table 1.2: Earth's nominal mean angular velocity
     ω = 7.292115 × 10⁻⁵ rad/s (GRS80), whose 2π / ω (about 86 164.10 s)
     is the rotation $D_E$ holds for.
+27. Vladilo, G., Silva, L., Murante, G., Filippi, L. & Provenzale, A.
+    2015, "Modeling the surface temperature of Earth-like planets",
+    *ApJ* 804, 50, arXiv:1504.07474: an outgoing flux tabulated by
+    column and read at each zone's temperature, and the domain it is
+    tested over (§§ 2.2, 3.1; abstract).
+28. Turbet, M., Forget, F., Leconte, J., Charnay, B. & Tobie, G. 2017,
+    "CO₂ condensation is a serious limit to the deglaciation of
+    Earth-like planets", *Earth Planet. Sci. Lett.* 476, 11,
+    arXiv:1703.04624: fast rotation steepens the pole-to-equator
+    contrast and CO₂ condenses at the poles (§§ 3.1, 3.4.2).
 
 The values marked "derived" were computed for study 42 from these
 sources and, for the solver's $B$ and co-albedos, from the engine's own
@@ -678,6 +714,9 @@ sources list says how far each source was read.
 
 - [42-seasonal-energy-balance (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/42-seasonal-energy-balance):
   the study, with every number's derivation and what was not found.
+- [78-zonal-balance-out-of-its-domain (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/78-zonal-balance-out-of-its-domain):
+  where the linear profile falls below 0 K, and the rule the engine
+  keeps.
 - [Planet atmospheres, climate and surface](planet-atmospheres.md):
   the global solver, the ice line and its calibration today.
 - [How does axial tilt make climate zones and seasons?](axial-tilt-climate.md):

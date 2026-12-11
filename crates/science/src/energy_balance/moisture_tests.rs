@@ -427,6 +427,7 @@ fn earth_profile() -> Profile {
         mean,
         earth_year(),
     )
+    .expect("Earth's profile is in its domain")
 }
 
 /// The annual ice of [`earth_profile`]: Earth's law inputs, the edge at

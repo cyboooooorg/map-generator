@@ -498,7 +498,9 @@ fn published_spin(placement: &Placement, chained: &Chained) -> Spin {
 /// on the trial of `placement` with the published spin `spin`: the annual balance and the ice its solve
 /// settled with ([`Climate::zonal`]), and the seasonal solve on them, once
 /// per published planet, never in the trials' or the probes' solves.
-/// `None` without a surface and for a tidally locked rotator.
+/// `None` without a surface, for a tidally locked rotator, and when the
+/// seasonal profile leaves its domain (a temperature at or below 0 K,
+/// [`seasonal`], #1145).
 ///
 /// # Errors
 ///
@@ -520,7 +522,9 @@ fn zonal_of(
     };
     let orbit = &placement.trial.orbit;
     let tilt = annual_tilt(Radian::from(*spin.obliquity.value()));
-    let profile = seasonal_profile(placement, spin, &inputs, ground.water.ocean_share);
+    let Some(profile) = seasonal_profile(placement, spin, &inputs, ground.water.ocean_share) else {
+        return Ok(None);
+    };
     let ocean = ground.water.ocean_share.map(|share| *share.value());
     let surface_pressure = *climate.atmosphere.surface_pressure.value();
     // No cycle without air over a water sea, nor where `water_cycle`
@@ -583,13 +587,13 @@ fn zonal_of(
 /// The seasonal solve of the zonal climate `inputs` on the orbit of
 /// `placement` at the published spin `spin`, over a sea of `ocean_share`
 /// (none without a sea): the profile [`zonal_of`] publishes and its water
-/// cycle reads.
+/// cycle reads; `None` out of the profile's domain ([`seasonal`]).
 pub(super) fn seasonal_profile(
     placement: &Placement,
     spin: &Spin,
     inputs: &ZonalInputs,
     ocean_share: Option<Traced<Fraction>>,
-) -> Profile {
+) -> Option<Profile> {
     let orbit = &placement.trial.orbit;
     let e = *orbit.eccentricity.value();
     let tilt = annual_tilt(Radian::from(*spin.obliquity.value()));

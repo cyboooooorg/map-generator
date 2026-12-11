@@ -1310,15 +1310,17 @@ fn a_timeline_difference_names_the_body_and_the_field() {
     );
 }
 
-/// The zonal climate of a planet, which every planet with a surface has
-/// (no tidally locked rotator yet, #604).
+/// The zonal climate of a planet, which every reference planet with a
+/// surface has (no tidally locked rotator yet, #604, and none out of the
+/// seasonal balance's domain, #1145).
 fn zonal(state: &PlanetState) -> Option<&ZonalClimate> {
     state.surface.as_ref().and_then(|s| s.zonal.as_ref())
 }
 
 /// Every reference planet with a surface publishes a zonal climate: none
 /// is a locked rotator (`planet.spin.locked` is an imposed `false` until
-/// #604), and a giant has no surface.
+/// #604) or out of the seasonal balance's domain (#1145), and a giant
+/// has no surface.
 fn every_surface_has_a_zonal_climate() {
     let mut checked = 0;
     for (_, r, placement, state, _) in planets() {

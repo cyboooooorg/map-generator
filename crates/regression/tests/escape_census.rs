@@ -65,11 +65,6 @@ const VALLEY_SLOPE: (f64, f64) = (-0.25, -0.03);
 /// 1.66 to 1.76, a known 8 % departure.
 const VALLEY_CENTRE: (f64, f64) = (1.60, 1.95);
 
-/// Definition: the requests the census leaves out, each for an open bug:
-/// super-earth 174 fails with `contract.not-finite` on
-/// `surface.zonal.water` (#1145). Any other error fails the test.
-const KNOWN_FAILURES: [(&str, u64); 1] = [("super-earth", 174)];
-
 /// Definition: the census's worker threads, few enough to leave the
 /// shared machine and the oracle's timed draws their cores.
 const WORKERS: usize = 3;
@@ -84,8 +79,7 @@ struct Row {
 }
 
 /// The planets of one system, or `None` when the draw finds no room for
-/// the asked archetype (super-earth 26, for one) or the request is a
-/// [`KNOWN_FAILURES`].
+/// the asked archetype (super-earth 26, for one).
 fn census_of(archetype: &'static str, seed: u64) -> Option<Vec<Row>> {
     let inputs = Inputs {
         schema: INPUTS_SCHEMA,
@@ -102,7 +96,6 @@ fn census_of(archetype: &'static str, seed: u64) -> Option<Vec<Row>> {
     } = match generate_with(&inputs, Chain) {
         Ok(generated) => generated,
         Err(SystemError::NoRoom { .. }) => return None,
-        Err(_) if KNOWN_FAILURES.contains(&(archetype, seed)) => return None,
         Err(error) => panic!("{archetype} {seed}: {error:?}"),
     };
     let teff = drawn.star.effective_temperature.value().0;
