@@ -818,7 +818,8 @@ more are flooded flat at a date of that window and darkened.
   wall rising as the power 1.6 of the distance from the floor, the
   central peak at 0.3 and the peak ring at 0.18 of the depth, the peak
   0.13 radius wide and the ring at 0.5 radius, 0.07 wide, the flat floor
-  from 0.25 to 0.6 radii, the site's level read at 0.7 radius, and the
+  from 0.25 to 0.6 radii between a crater at the transition and one
+  sixteen transitions wide, the site's level read at 0.7 radius, and the
   rim growing to its height on a crater three times the smallest drawn. So is the smallest crater
   the world draws, 4 cells, below which a rim is a ring of dots. So is
   the largest: the draw's last octave of diameters is the one that holds

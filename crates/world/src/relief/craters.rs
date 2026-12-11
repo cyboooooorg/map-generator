@@ -74,15 +74,19 @@ const LEVEL_RADII: f64 = 0.7;
 /// crater radii; it is gone at [`EJECTA_RADII`]. No source (legacy-final,
 /// `blend`).
 const EJECTA_FADE: f64 = 2.0;
-/// Source: McGetchin, Settle & Head 1973: an ejecta blanket thins about
-/// as the cube of the distance from the centre, in crater radii.
+/// Source: McGetchin, T. R., Settle, M. & Head, J. W. 1973, "Radial
+/// thickness variation in impact crater ejecta: implications for lunar
+/// basin deposits", *Earth and Planetary Science Letters* 20, 226-236,
+/// doi:10.1016/0012-821X(73)90162-3: an ejecta blanket thins about as
+/// the cube of the distance from the centre, in crater radii.
 const EJECTA_DECAY: i32 = -3;
 /// Calibration: a rim reaches its full height on a crater this many
 /// times [`MIN_CELLS`] across. No source (legacy-final).
 const RIM_GROWTH: f64 = 3.0;
-/// Definition: the octaves of diameter, over the transition, across
-/// which the flat floor widens: the sixteen transitions of
-/// [`FLOOR_RADIUS`] are 2⁴.
+/// Calibration: the octaves of diameter, over the transition, across
+/// which the flat floor widens, from a crater at the transition to one
+/// sixteen transitions wide (2⁴), as in [`PEAK_HEIGHT`]. No source
+/// (legacy-final).
 const FLOOR_OCTAVES: f64 = 4.0;
 /// Calibration: the lowest harmonic of the rim outline's irregularity,
 /// then of the ejecta lobes'. No source (legacy-final, `blend`).
@@ -590,9 +594,12 @@ impl Profile {
             0.0
         };
         let outside = if w < 1.0 {
-            let lobes = (1.0 + EJECTA_LOBES * Self::wave(&self.lobes, FIRST_HARMONIC.1, direction)).max(0.0);
-            let ejecta =
-                self.rim * lobes * r.max(1.0).powi(EJECTA_DECAY) * (1.0 - smoothstep(EJECTA_FADE, EJECTA_RADII, r));
+            let lobes = (1.0 + EJECTA_LOBES * Self::wave(&self.lobes, FIRST_HARMONIC.1, direction))
+                .max(0.0);
+            let ejecta = self.rim
+                * lobes
+                * r.max(1.0).powi(EJECTA_DECAY)
+                * (1.0 - smoothstep(EJECTA_FADE, EJECTA_RADII, r));
             old + ejecta
         } else {
             0.0
