@@ -42,7 +42,13 @@ fn resolved(path: &Path) -> PathBuf {
                         real.pop();
                     }
                     Component::CurDir => {}
-                    other => real.push(other),
+                    // A part past a `..` may exist (a symlink into the cache).
+                    other => {
+                        real.push(other);
+                        if let Ok(link) = real.canonicalize() {
+                            real = link;
+                        }
+                    }
                 }
             }
             return real;
@@ -890,6 +896,31 @@ mod tests {
             );
         }
         assert!(!dir.path().join("store").exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn an_out_through_a_link_to_the_cache_is_refused() {
+        let dir = TempDir::new().unwrap();
+        let store = FsStore::new(dir.path().join("store"), u64::MAX);
+        std::fs::create_dir_all(dir.path().join("store/cache")).unwrap();
+        std::os::unix::fs::symlink(dir.path().join("store/cache"), dir.path().join("link"))
+            .unwrap();
+        let request = WorldRequest {
+            out: dir.path().join("new/../link/x"),
+            ..request(dir.path(), "c")
+        };
+        let error = run(
+            &store,
+            &inputs(),
+            &request,
+            |_| -> Result<_, ContractError> { panic!("refused before the producer") },
+        )
+        .unwrap_err();
+        assert!(
+            matches!(error, WorldRunError::Refused(WorldRefusal::OutInCache(_))),
+            "{error}"
+        );
     }
 
     #[test]
