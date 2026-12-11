@@ -2,8 +2,8 @@
 //! of each cell over the season steps, its summer half and warm season,
 //! the sea ice, the precipitation of the year and of each half, and the
 //! Köppen-Geiger class. They are laid out from the reductions of
-//! [`super::seasons`], the one place a cell's statistics are computed;
-//! [`Steps`] is the one place its temperature is.
+//! [`super::seasons()`], the one place a cell's statistics are computed;
+//! [`super::Steps`] is the one place its temperature is.
 
 use timeline::{Code, IceEdge};
 
@@ -216,10 +216,10 @@ fn rain_field(v: &[f32]) -> Field {
 /// [`PRECIPITATION_MEAN`], [`PRECIPITATION_WETTEST`],
 /// [`PRECIPITATION_DRIEST`]: the mean over the season steps (the average
 /// [`MEAN`] takes), the largest step and the smallest step of each cell,
-/// `f32` stored in 16 bits over [`PRECIPITATION_RANGE`]. A value past the
+/// `f32` stored in 16 bits over `PRECIPITATION_RANGE`. A value past the
 /// top of the range is clamped to it; the second item is the number of
 /// cells where the wettest step was (a half's wettest is never above the
-/// year's, so it covers [`half_fields`]).
+/// year's, so it covers `half_fields`).
 pub fn precipitation_fields(wetness: &Wetness) -> ([(FieldId, Field); 3], usize) {
     let (low, top) = PRECIPITATION_RANGE;
     // The wettest step is the largest value of the cell: it is stored at

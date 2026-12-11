@@ -80,7 +80,7 @@ pub fn coast_weight(distance: Metre) -> f64 {
 }
 
 /// The factor `w(d) / ⟨w⟩` of each cell's seasonal swing: on a land cell
-/// (mask 0), its [`coast_weight`] at its great-circle distance `d` to the
+/// (mask 0), its `coast_weight` at its great-circle distance `d` to the
 /// nearest sea cell (`distance`, from [`sea_distance`]) over the
 /// area-weighted mean `⟨w⟩` of the weights of the land cells of its band,
 /// so the factors average to 1 over each band's land; 0 on a sea cell,

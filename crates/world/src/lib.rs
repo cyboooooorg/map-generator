@@ -5,7 +5,7 @@
 //! It spatializes the global state and never feeds anything back into the
 //! system engine. It never reads the kind of the central object.
 //!
-//! Features: `fixtures` adds [`fixtures`] (reference bodies for tests and
+//! Features: `fixtures` adds the `fixtures` module (reference bodies for tests and
 //! previews); `testing` makes public the internals the `regression` crate
 //! reads (`stats`, the relief `craters`, a few climate helpers), private
 //! otherwise.
@@ -60,7 +60,7 @@ use timeline::WorldEngine;
 /// takes the lee factor refitted on the CIPM air of #1229, 0.574.
 pub const ENGINE_VERSION: WorldEngine = WorldEngine(20);
 
-/// Every field code [`build`] can store: a world holds a subset of
+/// Every field code [`build()`] can store: a world holds a subset of
 /// them, by its body. A caller can refuse any other code before it
 /// builds (the CLI's `--field`, #787); `build` checks in debug builds
 /// that its fields are listed.

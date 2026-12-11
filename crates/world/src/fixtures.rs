@@ -68,7 +68,7 @@ pub fn mars_relief_fixture(trace: &mut Trace, ocean_share: Option<f64>) -> Plane
     )
 }
 
-/// Venus: [`VENUS_RADIUS`] and [`VENUS_GRAVITY`]; no liquid, episodic
+/// Venus: `VENUS_RADIUS` and `VENUS_GRAVITY`; no liquid, episodic
 /// resurfacing.
 pub fn venus_relief_fixture(trace: &mut Trace) -> PlanetState {
     relief_body(
