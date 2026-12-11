@@ -55,7 +55,7 @@ const ONE_THIRD: f64 = 1.0 / 3.0;
 /// A closed-form equation of state at the reference temperature.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Eos {
-    /// Vinet universal form (Vinet et al. 1987; Seager et al. 2007, eq. 8):
+    /// Vinet universal form (Vinet et al. 1987; Seager et al. 2007, eq. 4):
     /// `P = 3 K0 (1 - x) / x^2 exp[1.5 (K0' - 1)(1 - x)]`, `x = (rho0/rho)^(1/3)`.
     Vinet {
         /// Density at zero pressure.
@@ -65,7 +65,7 @@ pub enum Eos {
         /// Pressure derivative of the bulk modulus (dimensionless).
         k0_prime: f64,
     },
-    /// Third-order Birch-Murnaghan (Seager et al. 2007, eq. 7), `eta = rho/rho0`:
+    /// Third-order Birch-Murnaghan (Seager et al. 2007, eq. 5), `eta = rho/rho0`:
     /// `P = 1.5 K0 (eta^(7/3) - eta^(5/3)) [1 + 0.75 (K0' - 4)(eta^(2/3) - 1)]`.
     BirchMurnaghan3 {
         /// Density at zero pressure.
@@ -76,7 +76,7 @@ pub enum Eos {
         k0_prime: f64,
     },
     /// Second-order Birch-Murnaghan: the third-order form with `K0' = 4`
-    /// (the bracket of eq. 7 of Seager et al. 2007 vanishes).
+    /// (the bracket of eq. 5 of Seager et al. 2007 vanishes).
     BirchMurnaghan2 {
         /// Density at zero pressure.
         rho0: KilogramPerCubicMetre,
@@ -136,7 +136,7 @@ impl Eos {
             Self::Vinet { rho0, k0, k0_prime } => {
                 let x = (rho0.0 / rho.0).powf(ONE_THIRD);
                 Pascal(
-                    // Definition: the 3/2 of the Vinet exponent (Vinet et al. 1987; Seager et al. 2007, eq. 8).
+                    // Definition: the 3/2 of the Vinet exponent (Vinet et al. 1987; Seager et al. 2007, eq. 4).
                     3.0 * k0.0 * (1.0 - x) / (x * x) * (1.5 * (k0_prime - 1.0) * (1.0 - x)).exp(),
                 )
             }
@@ -232,11 +232,11 @@ fn invert(
 
 /// Third-order Birch-Murnaghan pressure at `eta = rho / rho0`.
 fn birch_murnaghan(eta: f64, k0: f64, k0_prime: f64) -> f64 {
-    // Definition: the 3/2, 7/3, 5/3, 3/4 of third-order Birch-Murnaghan (Seager et al. 2007, eq. 7).
+    // Definition: the 3/2, 7/3, 5/3, 3/4 of third-order Birch-Murnaghan (Seager et al. 2007, eq. 5).
     1.5 * k0
-        // Definition: the 5/3 and 7/3 of third-order Birch-Murnaghan (Seager et al. 2007, eq. 7).
+        // Definition: the 5/3 and 7/3 of third-order Birch-Murnaghan (Seager et al. 2007, eq. 5).
         * (eta.powf(7.0 / 3.0) - eta.powf(5.0 / 3.0))
-        // Definition: the 3/4 of third-order Birch-Murnaghan (Seager et al. 2007, eq. 7).
+        // Definition: the 3/4 of third-order Birch-Murnaghan (Seager et al. 2007, eq. 5).
         * (1.0 + 0.75 * (k0_prime - 4.0) * (eta.powf(2.0 / 3.0) - 1.0))
 }
 

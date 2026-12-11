@@ -541,8 +541,22 @@ and a central pressure of 367 GPa (PREM: 364 GPa).
 $P(\rho)$ that the code inverts. Vinet and third-order Birch-Murnaghan
 (BM3) laws are fitted to experiments or to ab initio models near a
 reference density $\rho_0$, bulk modulus $K_0$ and its pressure
-derivative $K_0'$. A mix of minerals adds the volumes of its parts at
-equal pressure (Amagat's law), by mass share. The values are in
+derivative $K_0'$ (Seager et al. 2007, § 3.1, eqs. 4 and 5; Vinet et al.
+1987). With $\eta = \rho / \rho_0$,
+
+$$
+P_\mathrm{Vinet} = 3 K_0\, \eta^{2/3} \left(1 - \eta^{-1/3}\right)
+\exp\left[\tfrac{3}{2} (K_0' - 1) \left(1 - \eta^{-1/3}\right)\right],
+$$
+
+$$
+P_\mathrm{BM3} = \tfrac{3}{2} K_0 \left(\eta^{7/3} - \eta^{5/3}\right)
+\left[1 + \tfrac{3}{4} (K_0' - 4) \left(\eta^{2/3} - 1\right)\right],
+$$
+
+and the second-order law is BM3 with $K_0' = 4$. A mix of minerals
+adds the volumes of its parts at equal pressure (Amagat's law), by mass
+share. The values are in
 `science::eos` and `science::water`, each with its source; the studies
 ([equations of state](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/studies/2026-11-21-planet-interior/equations-of-state.md),
 [core and dynamo](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/studies/2026-11-21-planet-interior/core-and-dynamo.md))
@@ -2931,6 +2945,12 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
      draw](https://github.com/cyboooooorg/map-generator/wiki/76-potassium-in-the-radiogenic-draw):
      the sources on potassium's spread, the heat at the draw's ends with
      and without it, and the options weighed (#1092).
+170. Vinet, P., Ferrante, J., Rose, J. H. & Smith, J. R. 1987,
+     "Compressibility of solids", *Journal of Geophysical Research* 92,
+     9319,
+     [doi:10.1029/JB092iB09p09319](https://doi.org/10.1029/JB092iB09p09319):
+     the universal equation of state, as Seager et al. 2007 (entry 91)
+     write it, eq. 4.
 
 Entry 148 was read in Plotnykov & Valencia 2020 (entry 89). The values,
 tables and pages read for entries 143 to 147 are in
