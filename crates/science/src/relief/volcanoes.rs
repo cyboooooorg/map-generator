@@ -8,7 +8,7 @@
 //! calibration list (`README.md#final-calibration-list`).
 
 use crate::constants::{MARS_SURFACE_GRAVITY, STANDARD_GRAVITY};
-use crate::units::{Fraction, Metre, Watt, WattPerSquareMetre};
+use crate::units::{Fraction, FractionOutOfRange, Metre, Watt, WattPerSquareMetre};
 use std::f64::consts::PI;
 
 /// Source: Earth's mean surface heat flux, 0.087 W/m², from 44.2 TW over
@@ -42,14 +42,19 @@ pub fn heat_flux(total: Watt, radius: Metre) -> WattPerSquareMetre {
 /// `k = ln 2 / ln(2.5 / 0.087) = 0.206`, capped at 1. The legacy's square
 /// root reached 1 at four times Earth's flux, below the heat pipe; no law
 /// is published (see [`EARTH_VOLCANIC_INTENSITY`]).
-pub fn volcanic_intensity(flux: WattPerSquareMetre) -> Fraction {
+///
+/// # Errors
+///
+/// [`FractionOutOfRange`] for a NaN or an infinite `flux`.
+pub fn volcanic_intensity(flux: WattPerSquareMetre) -> Result<Fraction, FractionOutOfRange> {
     if flux.0 <= 0.0 {
-        return Fraction::new(0.0).expect("zero is a fraction");
+        return Ok(Fraction::new(0.0).expect("zero is a fraction"));
     }
     let exponent =
         (1.0 / EARTH_VOLCANIC_INTENSITY).ln() / (FULL_VOLCANISM_FLUX.0 / EARTH_HEAT_FLUX.0).ln();
     let intensity = EARTH_VOLCANIC_INTENSITY * (flux.0 / EARTH_HEAT_FLUX.0).powf(exponent);
-    Fraction::new(intensity.min(1.0)).expect("an intensity within 0 and 1")
+    // NaN and +inf pass the guard above and reach `clamped`, which refuses them.
+    Fraction::clamped(intensity)
 }
 
 /// Source: aspect of a volcano, its height over its basal width, "mostly

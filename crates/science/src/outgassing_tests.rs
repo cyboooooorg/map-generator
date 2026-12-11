@@ -68,13 +68,22 @@ fn wash_out_shares() {
     // oxygen-free bar keeps a tenth, a thick dry air all, a wet or
     // oxidising air the wet share.
     assert_eq!(
-        so2_kept(false, Bar(0.0), Bar(1.0)).get(),
+        so2_kept(false, Bar(0.0), Bar(1.0)).unwrap().get(),
         1.0 / DRY_COLUMN.0
     );
-    assert_eq!(so2_kept(false, Bar(0.0), THICK_DRY).get(), 1.0);
-    assert_eq!(so2_kept(true, Bar(0.0), Bar(1.0)).get(), WET_SO2_SHARE);
-    assert_eq!(so2_kept(false, OXIDISING_O2, Bar(1.0)).get(), WET_SO2_SHARE);
-    assert_eq!(so2_kept(true, Bar(0.0), THICK_DRY).get(), WET_SO2_SHARE);
+    assert_eq!(so2_kept(false, Bar(0.0), THICK_DRY).unwrap().get(), 1.0);
+    assert_eq!(
+        so2_kept(true, Bar(0.0), Bar(1.0)).unwrap().get(),
+        WET_SO2_SHARE
+    );
+    assert_eq!(
+        so2_kept(false, OXIDISING_O2, Bar(1.0)).unwrap().get(),
+        WET_SO2_SHARE
+    );
+    assert_eq!(
+        so2_kept(true, Bar(0.0), THICK_DRY).unwrap().get(),
+        WET_SO2_SHARE
+    );
 }
 
 /// Definition: a mass of NH3 to decompose, 1e18 kg, a test input.
@@ -173,4 +182,15 @@ fn a_lid_degasses_lid_share_over_mobile_share_of_the_plates_argon() {
     /// share degassed).
     const STUDY_LID_SHARE: f64 = 0.0863;
     assert!((lid - STUDY_LID_SHARE).abs() < 5e-5, "{lid}");
+}
+
+/// A pressure that is NaN or infinite is refused (#1185): a NaN total
+/// used to keep no SO2. Below zero, the dry share stays nothing.
+#[test]
+fn so2_kept_refuses_a_pressure_that_is_not_finite() {
+    for x in [f64::NAN, f64::INFINITY] {
+        assert!(so2_kept(false, Bar(0.0), Bar(x)).is_err(), "{x}");
+        assert!(so2_kept(false, Bar(x), Bar(1.0)).is_err(), "{x}");
+    }
+    assert_eq!(so2_kept(false, Bar(0.0), Bar(-1.0)).unwrap().get(), 0.0);
 }

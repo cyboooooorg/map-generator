@@ -88,7 +88,7 @@ fn the_roche_factor_is_erkaevs_eq_11() {
         (4.0, 81.0 / 128.0),
         (3.9, 1.0 - 3.0 / 7.8 + 1.0 / (2.0 * 3.9_f64.powi(3))),
     ] {
-        let k = roche_factor(ratio).get();
+        let k = roche_factor(ratio).unwrap().get();
         assert!(
             relative(k, expected) < ROUND_OFF,
             "{ratio}: {k} against {expected}"
@@ -100,7 +100,7 @@ fn the_roche_factor_is_erkaevs_eq_11() {
 /// alone: `K → 1` as `ξ → ∞` (eq. 11), `1 − 3/(2ξ)` to first order.
 #[test]
 fn far_out_the_roche_factor_is_one() {
-    let k = roche_factor(1.0e4).get();
+    let k = roche_factor(1.0e4).unwrap().get();
     assert!(relative(k, 1.0 - 1.5e-4) < 1e-9, "{k}");
 }
 
@@ -113,7 +113,7 @@ fn far_out_the_roche_factor_is_one() {
 #[test]
 fn a_planet_filling_its_roche_lobe_is_unbound() {
     for ratio in [1.0, 0.7, 0.1] {
-        let k = roche_factor(ratio);
+        let k = roche_factor(ratio).unwrap();
         assert_eq!(k.get(), 0.0, "{ratio}");
         let loss = energy_limited_loss(EARTH_MEAN_RADIUS, EARTH_MASS, EARTH_XUV_FLUENCE, k);
         assert_eq!(loss.0, f64::INFINITY, "{ratio}");
@@ -167,7 +167,7 @@ fn erkaevs_table_1_ratios_and_factor() {
         Kilogram::from(SolarMass(star)),
         JUPITER_RADIUS * radius,
     );
-    let k = roche_factor(xi).get();
+    let k = roche_factor(xi).unwrap().get();
     assert!((k - 0.74).abs() < TABLE_1_FACTOR_ROUNDING, "{k}");
 }
 
@@ -181,7 +181,9 @@ fn no_fluence_no_loss() {
     for v in VELOCITIES {
         for magnetised in [true, false] {
             assert_eq!(
-                shoreline_kept(MetrePerSecond(v), none, magnetised).get(),
+                shoreline_kept(MetrePerSecond(v), none, magnetised)
+                    .unwrap()
+                    .get(),
                 1.0,
                 "{v} {magnetised}"
             );
@@ -200,7 +202,9 @@ fn earths_escape_velocity_is_11_2_km_s() {
 
 #[test]
 fn the_shoreline_passes_half_at_its_line() {
-    let kept = shoreline_kept(SHORELINE_VELOCITY, EARTH_XUV_FLUENCE, true).get();
+    let kept = shoreline_kept(SHORELINE_VELOCITY, EARTH_XUV_FLUENCE, true)
+        .unwrap()
+        .get();
     assert!(relative(kept, 0.5) < ROUND_OFF, "{kept}");
 }
 
@@ -209,8 +213,12 @@ fn a_missing_dynamo_doubles_the_fluence() {
     for v in VELOCITIES {
         for phi in [0.1, 1.0, 10.0, 1e3] {
             let fluence = EARTH_XUV_FLUENCE * phi;
-            let bare = shoreline_kept(MetrePerSecond(v), fluence, false).get();
-            let doubled = shoreline_kept(MetrePerSecond(v), fluence * 2.0, true).get();
+            let bare = shoreline_kept(MetrePerSecond(v), fluence, false)
+                .unwrap()
+                .get();
+            let doubled = shoreline_kept(MetrePerSecond(v), fluence * 2.0, true)
+                .unwrap()
+                .get();
             assert!(
                 (bare - doubled).abs() <= ROUND_OFF * doubled.max(f64::MIN_POSITIVE),
                 "{v} {phi}: {bare} against {doubled}"
@@ -364,7 +372,9 @@ const SAMPLES_PER_DECADE: f64 = 20.0;
 const DECIDED: (f64, f64) = (1e-5, 0.15);
 
 fn ceiling(core: f64, flux: f64) -> f64 {
-    boil_off_ceiling(EarthMass(core), EarthFlux(flux)).get()
+    boil_off_ceiling(EarthMass(core), EarthFlux(flux))
+        .unwrap()
+        .get()
 }
 
 /// The largest core the ceiling strips at `flux`: under it the ceiling
@@ -491,7 +501,7 @@ fn hd_56414_b_keeps_a_neptunes_envelope() {
         assert!(ceiling(core, flux) >= MIN_ENVELOPE, "{core} M⊕");
     }
     let radius = |core: f64| {
-        let kept = boil_off_ceiling(EarthMass(core), EarthFlux(flux));
+        let kept = boil_off_ceiling(EarthMass(core), EarthFlux(flux)).unwrap();
         let total = EarthMass(core / (1.0 - kept.get()));
         let thickness = crate::envelope::envelope_thickness(
             total,
@@ -598,7 +608,7 @@ fn hd_56414_b_loses_a_third_of_its_envelope_in_a_gyr() {
     let mass = EARTH_MASS * p.masses.0;
     let radius = EARTH_MEAN_RADIUS * p.radius.0;
     let host = Kilogram::from(SolarMass(HD_56414_MASS));
-    let k = roche_factor(roche_lobe_ratio(Metre(au), mass, host, radius));
+    let k = roche_factor(roche_lobe_ratio(Metre(au), mass, host, radius)).unwrap();
     let loss = balmer_loss(radius, mass, fluence, k).0;
     let bound = HD_56414_B_LOST * HD_56414_B_ENVELOPE * mass.0;
     assert!(
@@ -636,8 +646,55 @@ fn kelt_9_b_loses_within_wyttenbachs_span() {
     let radius = JUPITER_RADIUS * radius_j;
     // One second of the present Balmer flux at the planet.
     let fluence = JoulePerSquareMetre(KELT_9_BALMER_AT_1_AU / (orbit * orbit));
-    let k = roche_factor(1.0 / KELT_9_B_ROCHE_FILLING);
+    let k = roche_factor(1.0 / KELT_9_B_ROCHE_FILLING).unwrap();
     let rate = (balmer_loss(radius, mass, fluence, k).0 * GRAMS_PER_KILOGRAM).log10();
     let (low, high) = KELT_9_B_RATE;
     assert!(rate >= low && rate <= high, "10^{rate} g/s, K {k:?}");
+}
+
+/// A NaN or an infinite input is refused (#1185): `roche_factor` and the
+/// velocity of `shoreline_kept` used to panic, a NaN fluence or a NaN
+/// input of `boil_off_ceiling` to come out as one, keeping everything.
+/// The documented ends at zero and below stay.
+#[test]
+fn escape_shares_refuse_inputs_that_are_not_finite() {
+    for x in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        assert!(roche_factor(x).is_err(), "{x}");
+        assert!(
+            shoreline_kept(MetrePerSecond(x), EARTH_XUV_FLUENCE, true).is_err(),
+            "{x}"
+        );
+        assert!(
+            shoreline_kept(SHORELINE_VELOCITY, JoulePerSquareMetre(x), false).is_err(),
+            "{x}"
+        );
+        assert!(
+            boil_off_ceiling(EarthMass(x), EarthFlux(1.0)).is_err(),
+            "{x}"
+        );
+        assert!(
+            boil_off_ceiling(EarthMass(1.0), EarthFlux(x)).is_err(),
+            "{x}"
+        );
+    }
+    let share = |r: Result<Fraction, FractionOutOfRange>| r.unwrap().get();
+    assert_eq!(share(roche_factor(-1.0)), 0.0);
+    assert_eq!(
+        share(shoreline_kept(
+            SHORELINE_VELOCITY,
+            JoulePerSquareMetre(-1.0),
+            true
+        )),
+        1.0
+    );
+    assert_eq!(share(boil_off_ceiling(EarthMass(0.0), EarthFlux(1.0))), 0.0);
+    assert_eq!(
+        share(boil_off_ceiling(EarthMass(-1.0), EarthFlux(1.0))),
+        0.0
+    );
+    assert_eq!(share(boil_off_ceiling(EarthMass(1.0), EarthFlux(0.0))), 1.0);
+    assert_eq!(
+        share(boil_off_ceiling(EarthMass(1.0), EarthFlux(-1.0))),
+        1.0
+    );
 }

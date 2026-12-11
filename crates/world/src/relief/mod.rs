@@ -39,12 +39,16 @@ pub use plates::{PlateMap, PlateRelief};
 pub enum ReliefError {
     /// The body has no solid surface: the keyframe carries none.
     NoSurface,
+    /// The body's radius is not positive: no cell has a size, no surface
+    /// a heat flux.
+    NoRadius,
 }
 
 impl fmt::Display for ReliefError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             ReliefError::NoSurface => write!(f, "world.relief.no-surface"),
+            ReliefError::NoRadius => write!(f, "world.relief.no-radius"),
         }
     }
 }

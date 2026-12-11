@@ -7,7 +7,19 @@ use crate::units::{Watt, WattPerSquareMetre};
 const EARTH_HEAT_LOSS: Watt = Watt(44.2e12);
 
 fn intensity(flux: f64) -> f64 {
-    volcanic_intensity(WattPerSquareMetre(flux)).get()
+    volcanic_intensity(WattPerSquareMetre(flux)).unwrap().get()
+}
+
+#[test]
+fn a_flux_that_is_not_finite_is_refused() {
+    // NaN used to pass the `flux <= 0` guard and come out as 1, a heat pipe
+    // (#1185).
+    for flux in [f64::NAN, f64::INFINITY] {
+        assert!(
+            volcanic_intensity(WattPerSquareMetre(flux)).is_err(),
+            "{flux}"
+        );
+    }
 }
 
 #[test]

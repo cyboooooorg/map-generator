@@ -34,13 +34,43 @@ pub fn persistence(hurst: f64) -> f64 {
 /// Definition: the grid's Nyquist limit. Number of octaves from the
 /// first octave's wavelength `longest` (the world passes the body's
 /// radius) down to a wavelength of two cells, at least 1.
-pub fn octaves(longest: Metre, cell: Metre) -> u32 {
+///
+/// # Errors
+///
+/// [`OctavesOutOfRange`] when `longest` or `cell` is not positive, or
+/// their ratio not finite: no grid has that many octaves, and none is
+/// made up (#1185).
+pub fn octaves(longest: Metre, cell: Metre) -> Result<u32, OctavesOutOfRange> {
     let ratio = longest.0 / (2.0 * cell.0);
-    if ratio < 1.0 {
-        return 1;
+    if !(longest.0 > 0.0 && cell.0 > 0.0 && ratio.is_finite()) {
+        return Err(OctavesOutOfRange { longest, cell });
     }
-    ratio.log2().floor() as u32 + 1
+    if ratio < 1.0 {
+        return Ok(1);
+    }
+    Ok(ratio.log2().floor() as u32 + 1)
 }
+
+/// [`octaves`] asked of a wavelength or a cell that is not positive, or
+/// of a ratio that is not finite. Its `Display` is a code with its
+/// parameters: `science.spectrum.octaves-out-of-range: longest=1, cell=0`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct OctavesOutOfRange {
+    pub longest: Metre,
+    pub cell: Metre,
+}
+
+impl std::fmt::Display for OctavesOutOfRange {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "science.spectrum.octaves-out-of-range: longest={}, cell={}",
+            self.longest.0, self.cell.0
+        )
+    }
+}
+
+impl std::error::Error for OctavesOutOfRange {}
 
 /// Definition: the lag at which [`amplitude`] is measured, 100 km, above
 /// the 10-20 km break of the spectrum.

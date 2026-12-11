@@ -425,7 +425,7 @@ fn the_balmer_light_alone_takes_its_loss() {
     };
     let radius = science::units::Metre::from(*body.bulk().radius.value());
     let total = Kilogram::from(*lit.mass.value());
-    let (k, _) = super::escape::roche(&lit, radius, total);
+    let (k, _) = super::escape::roche(&lit, radius, total).unwrap();
     let expected = science::escape::balmer_loss(
         radius,
         total,

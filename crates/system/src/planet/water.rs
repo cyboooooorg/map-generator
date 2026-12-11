@@ -139,7 +139,7 @@ fn steam_lost(
     let xuv_fluence = trial.received.xuv_fluence;
     let fluence = *xuv_fluence.value();
     let radius = Metre::from(*exposed.radius.value());
-    let (k, orbit) = roche(trial, radius, exposed.mass);
+    let (k, orbit) = roche(trial, radius, exposed.mass)?;
     let mut roche_from: Vec<NodeId> = vec![exposed.radius.node()];
     roche_from.extend(exposed.mass_from.iter().copied());
     roche_from.extend(orbit);

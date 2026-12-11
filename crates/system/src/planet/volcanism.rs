@@ -27,7 +27,8 @@ use timeline::{Code, Heat, TectonicRegime, Trace, Traced};
 ///
 /// # Errors
 ///
-/// The errors of the trace.
+/// The errors of the trace; [`InteriorError::NotAFraction`] for a heat
+/// flux that is not finite (a radius of zero).
 pub(crate) fn volcanism(
     body: &Body,
     heat: &Heat,
@@ -36,7 +37,7 @@ pub(crate) fn volcanism(
 ) -> Result<Traced<Fraction>, InteriorError> {
     let radius = body.bulk().radius;
     let flux = heat_flux(heat.total(), Metre::from(*radius.value()));
-    let intensity = volcanic_intensity(flux);
+    let intensity = volcanic_intensity(flux).map_err(InteriorError::NotAFraction)?;
     let scaled = match regime.value() {
         TectonicRegime::Stagnant => intensity.get() * LID_SHARE / MOBILE_SHARE,
         _ => intensity.get(),

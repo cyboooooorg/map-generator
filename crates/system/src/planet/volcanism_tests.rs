@@ -27,7 +27,7 @@ fn recorded(body: &super::tests::ReferenceBody) -> (f64, f64, TectonicRegime) {
     let s = b.surface.as_ref().unwrap();
     let radius = Metre::from(*b.body.bulk().radius.value());
     let power = b.heat.total();
-    let mut intensity = volcanic_intensity(heat_flux(power, radius)).get();
+    let mut intensity = volcanic_intensity(heat_flux(power, radius)).unwrap().get();
     if *s.regime.value() == TectonicRegime::Stagnant {
         intensity *= LID_SHARE / MOBILE_SHARE;
     }
@@ -83,7 +83,9 @@ fn a_heat_pipe_reads_the_law() {
             secular: leaf("test.secular", Watt(0.0)),
         };
         let v = volcanism(&b.body, &heat, &regime, &mut trace).unwrap();
-        let law = volcanic_intensity(science::units::WattPerSquareMetre(flux)).get();
+        let law = volcanic_intensity(science::units::WattPerSquareMetre(flux))
+            .unwrap()
+            .get();
         assert!((v.value().get() - law).abs() < SAME);
         assert_eq!(saturated, (v.value().get() - 1.0).abs() < SAME);
         assert!(saturated || v.value().get() < 1.0);

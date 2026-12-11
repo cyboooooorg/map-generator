@@ -102,7 +102,7 @@ pub const LIQUID_CYCLE_AGE_SHARE: [f64; 2] = [0.2, 1.0];
 ///
 /// # Errors
 ///
-/// The errors of the trace.
+/// The errors of the trace; [`InteriorError::NotAFraction`] for an input of a share law that is not finite (#1185).
 ///
 /// # Panics
 ///
@@ -173,7 +173,8 @@ pub(crate) fn terrain(
                 heat.secular.node(),
                 radius.node(),
             ]);
-            (Renewal::IceLid, Gyr(kept * ice_lid_age_share(flux).get()))
+            let share = ice_lid_age_share(flux).map_err(InteriorError::NotAFraction)?;
+            (Renewal::IceLid, Gyr(kept * share.get()))
         } else {
             match regime {
                 TectonicRegime::Plates => (Renewal::Plates, PLATES_SURFACE_AGE),

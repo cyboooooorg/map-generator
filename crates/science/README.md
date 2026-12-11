@@ -279,8 +279,7 @@ classes](../../docs/science/climate-classes.md)); [`science::biome`](../../docs/
 ## Error codes
 
 Every error displays a code with named parameters ([format](../timeline/README.md#error-codes)),
-checked in `src/error_codes_tests.rs` by `assert_error_codes!`, which this crate
-exports to every crate's tests; `StructureError::Eos` shows the EOS's own code.
+checked by `assert_error_codes!`, which this crate exports to every crate's tests.
 
 | Code | Parameters | When |
 | --- | --- | --- |
@@ -288,7 +287,7 @@ exports to every crate's tests; `StructureError::Eos` shows the EOS's own code.
 | `science.stellar.metallicity-out-of-range` | `metallicity`, `min`, `max` (dex) | A metallicity outside the tables |
 | `science.stellar.before-zams` | `zams` (Gyr) | A star still contracting towards the main sequence |
 | `science.stellar.after-tams` | `tams` (Gyr) | A star past the main sequence or the end of the tables |
-| `science.eos.out-of-range` | `pressure` (Pa) | A pressure negative, not finite or beyond `100 rho0` |
+| `science.eos.out-of-range` | `pressure` (Pa) | A pressure negative, not finite or beyond `100 rho0`; `StructureError::Eos` shows the EOS's codes |
 | `science.eos.no-convergence` | | The equation of state's iteration ran out of steps |
 | `science.eos.temperature-out-of-range` | `temperature` (K) | A material built outside the range of its laws |
 | `science.structure.no-mass` | | No layer has mass |
@@ -296,5 +295,6 @@ exports to every crate's tests; `StructureError::Eos` shows the EOS's own code.
 | `science.structure.no-convergence` | | No central pressure gives the surface pressure |
 | `science.envelope.out-of-table` | `mass` (M⊕), `envelope` (fraction) | Outside Lopez & Fortney's tables |
 | `science.giant.out-of-table` | `mass`, `core` (M⊕) | Outside the giant tables, or a heavy fraction over 0.9 |
-| `science.units.fraction-out-of-range` | `value` | A number outside 0 to 1 offered as a `Fraction` |
+| `science.units.fraction-out-of-range` | `value` | A number outside 0 to 1 offered as a `Fraction`; also the input that is NaN or infinite of a law that returns a share (`roche_factor`, `shoreline_kept`, `boil_off_ceiling`, `volcanic_intensity`, `so2_kept`, `ice_lid_age_share`), and a non-finite value given to `Fraction::clamped` (#1185) |
+| `science.spectrum.octaves-out-of-range` | `longest`, `cell` (m) | `octaves` of a wavelength or a cell that is not positive, or of a ratio that is not finite |
 | `science.gases.unknown-gas` | `gas` | A gas code `Weights::from_codes`, the engines' one conversion of an air to `Weights`, has no field for (#1193) |

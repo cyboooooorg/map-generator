@@ -80,6 +80,7 @@ mod tests {
         });
         assert_error_codes!(ReliefError {
             ReliefError::NoSurface => ReliefError::NoSurface => "world.relief.no-surface",
+            ReliefError::NoRadius => ReliefError::NoRadius => "world.relief.no-radius",
         });
         assert_error_codes!(ClimateError {
             ClimateError::NoZonalProfile

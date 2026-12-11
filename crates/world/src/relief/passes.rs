@@ -185,7 +185,9 @@ impl Forcing {
     ///
     /// # Errors
     ///
-    /// [`ReliefError::NoSurface`] when the state has no solid surface.
+    /// [`ReliefError::NoSurface`] when the state has no solid surface,
+    /// [`ReliefError::NoRadius`] when its radius is not positive. The
+    /// contract keeps every number finite, so the heat flux is finite too.
     pub fn read(state: &PlanetState) -> Result<Forcing, ReliefError> {
         let surface = state.surface.as_ref().ok_or(ReliefError::NoSurface)?;
         let (plates, analogue) = match surface.regime.value() {
@@ -193,6 +195,9 @@ impl Forcing {
             _ => (false, Analogue::Mars),
         };
         let radius = Metre::from(*state.bulk.radius.value());
+        if radius.0 <= 0.0 {
+            return Err(ReliefError::NoRadius);
+        }
         let heat = &state.heat;
         let total = heat.total();
         Ok(Forcing {
@@ -263,7 +268,8 @@ pub(crate) fn continent_noise(grid: &Grid, seed: Seed, forcing: &Forcing) -> (Ve
     let h = hurst(forcing.analogue);
     let spectrum = Spectrum {
         hurst: h,
-        octaves: octaves(forcing.radius, Metre(cell_length(grid, forcing.radius))),
+        octaves: octaves(forcing.radius, Metre(cell_length(grid, forcing.radius)))
+            .expect("Forcing::read refuses a radius of zero"),
         base_frequency: BASE_FREQUENCY,
     };
     let octs = Octaves::new(seed, &spectrum);
@@ -437,7 +443,8 @@ pub fn mountains(grid: &Grid, body: Seed, forcing: &Forcing, weight: &[f32]) -> 
     assert_eq!(weight.len(), grid.cell_count(), "one weight per cell");
     let spectrum = Spectrum {
         hurst: hurst(forcing.analogue),
-        octaves: octaves(forcing.radius, Metre(cell_length(grid, forcing.radius))),
+        octaves: octaves(forcing.radius, Metre(cell_length(grid, forcing.radius)))
+            .expect("Forcing::read refuses a radius of zero"),
         base_frequency: BASE_FREQUENCY,
     };
     let octs = Octaves::new(body.derive("relief.mountains"), &spectrum);
@@ -535,7 +542,9 @@ pub(crate) fn cones(grid: &Grid, body: Seed, forcing: &Forcing, arcs: &[f32]) ->
         }
     };
     let mut placed = Vec::new();
-    let intensity = volcanic_intensity(forcing.heat_flux).get();
+    let intensity = volcanic_intensity(forcing.heat_flux)
+        .expect("Forcing::read refuses a radius of zero, the contract a non-finite heat")
+        .get();
     let presence = (CONE_PRESENCE * intensity / EARTH_VOLCANIC_INTENSITY).min(1.0);
     if presence > 0.0 {
         let rows = ((PI * forcing.radius.0 / CONE_SPACING.0).round() as usize).max(1);

@@ -7,7 +7,7 @@
 //! Ported from the tag `legacy-final` (`planet/surface_age.rs`,
 //! `planet/interim.rs`, `atmosphere.rs`); the plate age is new (#957).
 
-use crate::units::{Bar, Fraction, Gyr, WattPerSquareMetre};
+use crate::units::{Bar, Fraction, FractionOutOfRange, Gyr, WattPerSquareMetre};
 
 /// Source: the mean age of the ocean crust, 64.2 Myr, from the global
 /// age grid of Seton et al. 2020 (*Geochemistry, Geophysics,
@@ -62,9 +62,17 @@ pub const ICE_LID_EXPONENT: i32 = 4;
 
 /// The share of a rock lid's surface age that an ice lid losing
 /// `flux` keeps, `1 / (1 + (F / F½)^n)` ([`ICE_LID_HALF_FLUX`]).
-pub fn ice_lid_age_share(flux: WattPerSquareMetre) -> Fraction {
+///
+/// # Errors
+///
+/// [`FractionOutOfRange`] with `flux` when it is NaN or infinite: a NaN
+/// flux used to keep the whole age.
+pub fn ice_lid_age_share(flux: WattPerSquareMetre) -> Result<Fraction, FractionOutOfRange> {
+    if !flux.0.is_finite() {
+        return Err(FractionOutOfRange(flux.0));
+    }
     let share = 1.0 / (1.0 + (flux.0.max(0.0) / ICE_LID_HALF_FLUX.0).powi(ICE_LID_EXPONENT));
-    Fraction::new(share).expect("1 / (1 + x) with x >= 0 is a fraction")
+    Fraction::try_from(share)
 }
 
 /// Source: the age under which a liquid cycle (rain, rivers, seas)

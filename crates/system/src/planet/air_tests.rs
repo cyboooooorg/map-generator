@@ -620,6 +620,7 @@ fn a_hot_water_world_holds_its_air_with_its_whole_mass() {
         fluence,
         *p.core.dynamo.value(),
     )
+    .unwrap()
     .get();
     let value = number(&p.trace, shoreline);
     assert!((value / share - 1.0).abs() < ROUNDING, "{value} {share}");
