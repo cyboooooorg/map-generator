@@ -8,7 +8,7 @@
 //! command line: the CLI wires it and shows the [`WorldRun`] it returns.
 
 use std::fmt;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 use catalogue::{
     CacheKey, Engines, StoredSystem, SystemId, SystemRepository, TimelineCache, WorldCache,
@@ -25,12 +25,33 @@ use crate::{
 };
 
 /// `path` made absolute, with its longest existing ancestor canonicalised
-/// (symlinks resolved) and the rest, which may not exist yet, kept as is.
+/// (symlinks resolved) and the rest, which may not exist yet, folded
+/// lexically: its `..` and `.` name directories the export creates, so
+/// `new/../cache` reaches `cache` once written.
 fn resolved(path: &Path) -> PathBuf {
     let absolute = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
     for ancestor in absolute.ancestors() {
-        if let Ok(real) = ancestor.canonicalize() {
-            return real.join(absolute.strip_prefix(ancestor).unwrap_or(Path::new("")));
+        if let Ok(mut real) = ancestor.canonicalize() {
+            for part in absolute
+                .strip_prefix(ancestor)
+                .unwrap_or(Path::new(""))
+                .components()
+            {
+                match part {
+                    Component::ParentDir => {
+                        real.pop();
+                    }
+                    Component::CurDir => {}
+                    // A part past a `..` may exist (a symlink into the cache).
+                    other => {
+                        real.push(other);
+                        if let Ok(link) = real.canonicalize() {
+                            real = link;
+                        }
+                    }
+                }
+            }
+            return real;
         }
     }
     absolute
@@ -852,7 +873,12 @@ mod tests {
     fn an_out_under_the_cache_is_refused() {
         let dir = TempDir::new().unwrap();
         let store = FsStore::new(dir.path().join("store"), u64::MAX);
-        for out in ["store/cache", "store/cache/deeper/not/yet"] {
+        for out in [
+            "store/cache",
+            "store/cache/deeper/not/yet",
+            "new/../store/cache/x",
+            "new/./../store/./cache",
+        ] {
             let request = WorldRequest {
                 out: dir.path().join(out),
                 ..request(dir.path(), "c")
@@ -870,6 +896,52 @@ mod tests {
             );
         }
         assert!(!dir.path().join("store").exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_dot_dot_that_leaves_the_cache_is_not_refused() {
+        let dir = TempDir::new().unwrap();
+        std::fs::create_dir_all(dir.path().join("store/cache")).unwrap();
+        std::os::unix::fs::symlink(dir.path().join("store/cache"), dir.path().join("link"))
+            .unwrap();
+        let cache = resolved(&dir.path().join("store/cache"));
+        for out in [
+            "new/../out",
+            "store/cache/../elsewhere",
+            "link/../x",
+            "new/../link/../x",
+        ] {
+            assert!(
+                !resolved(&dir.path().join(out)).starts_with(&cache),
+                "{out}"
+            );
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn an_out_through_a_link_to_the_cache_is_refused() {
+        let dir = TempDir::new().unwrap();
+        let store = FsStore::new(dir.path().join("store"), u64::MAX);
+        std::fs::create_dir_all(dir.path().join("store/cache")).unwrap();
+        std::os::unix::fs::symlink(dir.path().join("store/cache"), dir.path().join("link"))
+            .unwrap();
+        let request = WorldRequest {
+            out: dir.path().join("new/../link/x"),
+            ..request(dir.path(), "c")
+        };
+        let error = run(
+            &store,
+            &inputs(),
+            &request,
+            |_| -> Result<_, ContractError> { panic!("refused before the producer") },
+        )
+        .unwrap_err();
+        assert!(
+            matches!(error, WorldRunError::Refused(WorldRefusal::OutInCache(_))),
+            "{error}"
+        );
     }
 
     #[test]
