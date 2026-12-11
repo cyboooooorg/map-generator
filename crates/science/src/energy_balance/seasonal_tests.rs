@@ -327,6 +327,23 @@ fn no_profile_below_absolute_zero() {
     assert!(Case::earth(EARTH_TILT, 0.0, 0.0).published(OCEAN).is_some());
 }
 
+/// The domain covers the band edges, the poles included, and refuses a
+/// NaN: a pole at 0 K under bands above it is out (the pole point runs
+/// colder than its band, study 78 § 7).
+#[test]
+fn the_domain_holds_the_edges() {
+    /// Definition: a temperature above 0 K, K.
+    const WARM: f64 = 100.0;
+    let warm = vec![[Kelvin(WARM); SEASON_STEPS]; 2];
+    let mut pole = warm.clone();
+    pole[0][0] = Kelvin(0.0);
+    let mut nan = warm.clone();
+    nan[1][3] = Kelvin(f64::NAN);
+    assert!(in_domain(&[&warm, &warm, &warm]));
+    assert!(!in_domain(&[&warm, &warm, &pole]));
+    assert!(!in_domain(&[&warm, &nan, &warm]));
+}
+
 /// An airless body: no transport and the ground's capacity alone. Its
 /// limit is local radiative balance, band by band, in the annual mean;
 /// the seasons follow it through `C_SOLID`'s response of a few days

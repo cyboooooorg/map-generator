@@ -345,10 +345,7 @@ pub fn seasonal(
         .collect();
 
     let (land, sea) = (profile(&land), profile(&sea));
-    // The band means and the edges (the poles included), every
-    // temperature the profile hands on.
-    let edges_and_bands = land.iter().chain(&sea).chain(&edge_mean);
-    if edges_and_bands.flatten().any(|t| t.0 <= 0.0) {
+    if !in_domain(&[&land, &sea, &edge_mean]) {
         return None;
     }
     Some(Profile {
@@ -359,6 +356,17 @@ pub fn seasonal(
         modes,
         absorbed,
     })
+}
+
+/// Whether every temperature of `fields` (land and sea by band, the
+/// band edges with the poles) is above 0 K; a NaN is out too.
+fn in_domain(fields: &[&Vec<[Kelvin; SEASON_STEPS]>]) -> bool {
+    fields
+        .iter()
+        .copied()
+        .flatten()
+        .flatten()
+        .all(|t| t.0 > 0.0)
 }
 
 /// A complex number, the amplitude and phase of a harmonic.

@@ -499,7 +499,7 @@ fn published_spin(placement: &Placement, chained: &Chained) -> Spin {
 /// settled with ([`Climate::zonal`]), and the seasonal solve on them, once
 /// per published planet, never in the trials' or the probes' solves.
 /// `None` without a surface, for a tidally locked rotator, and when the
-/// seasonal profile leaves its domain (a band at or below 0 K,
+/// seasonal profile leaves its domain (a temperature at or below 0 K,
 /// [`seasonal`], #1145).
 ///
 /// # Errors
