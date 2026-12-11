@@ -161,8 +161,7 @@ where they vanish, so a world without sea keeps its rain too. Such a band,
 a dry band, and a band whose node would go negative (peeled off its run,
 the rest solved again) keep one factor of their own.
 
-A body with no zonal profile (no
-surface, or a tidally locked rotator) is
+A body with no zonal profile (no surface, or a tidally locked rotator) is
 `ClimateError::NoZonalProfile`, and the world holds its relief only.
 
 `climate::steps` lays the twelve step temperatures on every cell, the one
@@ -273,6 +272,7 @@ the error of `build`, displays the code of the error it wraps.
 | `world.missing` | `field` | A field the reader needs is absent |
 | `world.storage` | `field` | A storage mode that does not fit the field |
 | `world.relief.no-surface` | | The body has no solid surface |
+| `world.relief.no-radius` | | The body's radius is not positive: no cell has a size |
 | `world.climate.no-zonal-profile` | | The keyframe has no zonal climate |
 | `world.climate.unknown-gas` | `gas` | The air holds a gas without a weight field in the radiation laws; fatal |
 | `world.climate.unknown-ice-edge` | | The ice edge is of a kind the map does not know; fatal |

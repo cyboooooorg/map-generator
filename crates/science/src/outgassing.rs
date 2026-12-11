@@ -37,7 +37,9 @@
 use crate::heat::potassium_40_decayed;
 use crate::photochemistry::N2_PER_NH3;
 use crate::radiation::gases::AR_MOLAR_MASS;
-use crate::units::{Bar, Fraction, Gyr, Kilogram, Metre, MetrePerSecondSquared, Mole, Pascal};
+use crate::units::{
+    Bar, Fraction, FractionOutOfRange, Gyr, Kilogram, Metre, MetrePerSecondSquared, Mole, Pascal,
+};
 
 /// Calibration: share of each volatile that plates, an episodic lid
 /// (Venus's resurfacing) and heat pipes (Io) bring up over a body's life:
@@ -201,15 +203,22 @@ pub fn released_under_ocean(seafloor: Bar) -> Fraction {
 /// water (`wet`) or with `o2` of [`OXIDISING_O2`] or more, the wet share
 /// [`WET_SO2_SHARE`]; otherwise `min(total / DRY_COLUMN, 1)` of a surface
 /// pressure `total` ([`DRY_COLUMN`]): the thinner the dry air, the less
-/// it keeps. Sulphuric acid clouds are not made here. Takes finite
-/// pressures.
-pub fn so2_kept(wet: bool, o2: Bar, total: Bar) -> Fraction {
+/// it keeps. Sulphuric acid clouds are not made here.
+///
+/// # Errors
+///
+/// [`FractionOutOfRange`] with the pressure that is NaN or infinite: a
+/// NaN total used to keep no SO2.
+pub fn so2_kept(wet: bool, o2: Bar, total: Bar) -> Result<Fraction, FractionOutOfRange> {
+    if let Some(x) = [o2.0, total.0].into_iter().find(|x| !x.is_finite()) {
+        return Err(FractionOutOfRange(x));
+    }
     let kept = if wet || o2.0 >= OXIDISING_O2.0 {
         WET_SO2_SHARE
     } else {
         (total.0.max(0.0) / DRY_COLUMN.0).min(1.0)
     };
-    Fraction::new(kept).expect("a share in 0 to 1 for finite pressures")
+    Fraction::try_from(kept)
 }
 
 /// Source: share of the decays of K-40 that make Ar-40, 0.10439: electron

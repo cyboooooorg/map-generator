@@ -6,9 +6,12 @@ use crate::envelope::EnvelopeError;
 use crate::eos::EosError;
 use crate::giants::GiantError;
 use crate::radiation::gases::UnknownGas;
+use crate::relief::spectrum::OctavesOutOfRange;
 use crate::stellar::StellarError;
 use crate::structure::StructureError;
-use crate::units::{Dex, EarthMass, Fraction, FractionOutOfRange, Gyr, Kelvin, Pascal, SolarMass};
+use crate::units::{
+    Dex, EarthMass, Fraction, FractionOutOfRange, Gyr, Kelvin, Metre, Pascal, SolarMass,
+};
 
 #[test]
 fn every_stellar_error_displays_its_code() {
@@ -76,6 +79,11 @@ fn every_table_error_displays_its_code() {
         FractionOutOfRange(_)
             => FractionOutOfRange(1.5)
             => "science.units.fraction-out-of-range: value=1.5",
+    });
+    assert_error_codes!(OctavesOutOfRange {
+        OctavesOutOfRange { .. }
+            => OctavesOutOfRange { longest: Metre(1.0), cell: Metre(0.0) }
+            => "science.spectrum.octaves-out-of-range: longest=1, cell=0",
     });
     assert_error_codes!(UnknownGas {
         UnknownGas(_)

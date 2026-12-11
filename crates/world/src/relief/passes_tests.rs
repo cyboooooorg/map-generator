@@ -9,7 +9,7 @@ use science::relief::spectrum::{
     Analogue, Province, REFERENCE_WAVELENGTH, amplitude, analogue_relief_scale, hurst, relief_scale,
 };
 use science::relief::volcanoes::{CONE_ASPECT, CONE_HEIGHT_MAX, EARTH_HEAT_FLUX};
-use science::units::{Fraction, WattPerSquareMetre};
+use science::units::{EarthRadius, Fraction, WattPerSquareMetre};
 use science::units::{Metre, MetrePerSecondSquared};
 use timeline::Seed;
 use timeline::fixtures::{earth_like_fixture, leaf};
@@ -154,6 +154,14 @@ fn forcing_reads_the_regime_not_the_body() {
     assert!(!f.plates);
     assert_eq!(f.analogue, Analogue::Mars);
     assert_eq!(f.ocean_share, None);
+    for radius in [0.0, -1.0] {
+        state.bulk.radius = leaf(&mut trace, "bulk.radius", EarthRadius(radius));
+        assert_eq!(
+            Forcing::read(&state),
+            Err(ReliefError::NoRadius),
+            "{radius}"
+        );
+    }
     state.surface = None;
     assert_eq!(Forcing::read(&state), Err(ReliefError::NoSurface));
 }
@@ -222,7 +230,7 @@ fn arc_cones_follow_their_density_per_length_of_arc() {
 fn unit_noise(grid: &Grid, seed: Seed, forcing: &Forcing) -> (Octaves, Vec<f64>) {
     let spectrum = Spectrum {
         hurst: hurst(forcing.analogue),
-        octaves: octaves(forcing.radius, Metre(cell_length(grid, forcing.radius))),
+        octaves: octaves(forcing.radius, Metre(cell_length(grid, forcing.radius))).unwrap(),
         base_frequency: BASE_FREQUENCY,
     };
     let octs = Octaves::new(seed, &spectrum);

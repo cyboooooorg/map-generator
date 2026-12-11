@@ -54,7 +54,15 @@ pub(crate) struct Escaped {
 /// and one star (§ 2), and the system draw lights a planet by its host
 /// alone. One code path for the escape and the steam
 /// ([`super::water`]).
-pub(crate) fn roche(trial: &Trial, radius: Metre, mass: Kilogram) -> (Fraction, [NodeId; 2]) {
+///
+/// # Errors
+///
+/// [`InteriorError::NotAFraction`] for a lobe ratio that is not finite.
+pub(crate) fn roche(
+    trial: &Trial,
+    radius: Metre,
+    mass: Kilogram,
+) -> Result<(Fraction, [NodeId; 2]), InteriorError> {
     let (a, host) = (&trial.orbit.semi_major_axis, &trial.sources.primary().mass);
     let ratio = roche_lobe_ratio(
         Metre::from(*a.value()),
@@ -62,7 +70,8 @@ pub(crate) fn roche(trial: &Trial, radius: Metre, mass: Kilogram) -> (Fraction, 
         Kilogram::from(*host.value()),
         radius,
     );
-    (roche_factor(ratio), [a.node(), host.node()])
+    let k = roche_factor(ratio).map_err(InteriorError::NotAFraction)?;
+    Ok((k, [a.node(), host.node()]))
 }
 
 /// The planet `trial` of composition `drawn` and `body` (the body the
@@ -106,7 +115,8 @@ pub(crate) fn roche(trial: &Trial, radius: Metre, mass: Kilogram) -> (Fraction, 
 ///
 /// # Errors
 ///
-/// The errors of the trace and of [`interior`](super::interior::interior).
+/// The errors of the trace, of [`interior`](super::interior::interior)
+/// and of [`roche`].
 pub(crate) fn escaped(
     trial: &Trial,
     drawn: &Drawn,
@@ -120,7 +130,7 @@ pub(crate) fn escaped(
     let (xuv_fluence, balmer_fluence) = (trial.received.xuv_fluence, trial.received.balmer_fluence);
     let (xuv, balmer) = (*xuv_fluence.value(), *balmer_fluence.value());
     let r = Metre::from(*radius.value());
-    let (k, orbit) = roche(trial, r, total);
+    let (k, orbit) = roche(trial, r, total)?;
     let loss = (energy_limited_loss(r, total, xuv, k).0 + balmer_loss(r, total, balmer, k).0)
         .clamp(0.0, envelope.0);
     // The kept mass and fraction, computed once: the floor tests the

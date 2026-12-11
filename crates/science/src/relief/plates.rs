@@ -295,6 +295,12 @@ pub fn orogen_elevation(kind: Boundary) -> Metre {
 /// island arc once the plates close at [`ARC_SPEED`], fading over
 /// [`ISLAND_ARC_SIGMA`]; zero elsewhere. Arc cones stand where it is
 /// strong.
+///
+/// # Panics
+///
+/// On a NaN `distance` or `convergence` of an Andean margin or an island
+/// arc (other kinds weigh 0): the world reads them from its grid and from
+/// plate speeds the contract keeps finite.
 pub fn arc_weight(kind: Boundary, distance: Metre, convergence: MetrePerSecond) -> Fraction {
     let weight = match kind {
         Boundary::Andean | Boundary::IslandArc => {
@@ -317,6 +323,10 @@ pub fn arc_band_width() -> Metre {
 /// Weight of mountain ridges at `distance` from a boundary of kind `kind`:
 /// the shape of a collision range or of an Andean plateau, scaled by how
 /// fast the plates close ([`RELIEF_SPEED`]); zero elsewhere.
+///
+/// # Panics
+///
+/// As [`arc_weight`], for a collision or an Andean margin.
 pub fn orogeny_weight(kind: Boundary, distance: Metre, convergence: MetrePerSecond) -> Fraction {
     let shape = match kind {
         Boundary::Collision => bump(distance.0, 0.0, COLLISION_SIGMA.0),

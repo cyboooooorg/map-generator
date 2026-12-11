@@ -14,16 +14,19 @@ fn callisto_keeps_an_old_surface_and_europa_a_young_one() {
     /// Calibration: Europa's tidal flux in the model, W/m2, from
     /// `ICY_K2_OVER_Q`, as the page gives it.
     const EUROPA: WattPerSquareMetre = WattPerSquareMetre(0.035);
-    let callisto = SOLAR_AGE.0 * ice_lid_age_share(CALLISTO).get();
-    let europa = SOLAR_AGE.0 * ice_lid_age_share(EUROPA).get();
+    let callisto = SOLAR_AGE.0 * ice_lid_age_share(CALLISTO).unwrap().get();
+    let europa = SOLAR_AGE.0 * ice_lid_age_share(EUROPA).unwrap().get();
     assert!(callisto > 4.0, "{callisto}");
     assert!(europa < 0.1, "{europa}");
 }
 
 #[test]
 fn the_ice_lid_keeps_half_at_its_half_flux() {
-    assert!((ice_lid_age_share(ICE_LID_HALF_FLUX).get() - 0.5).abs() < 1e-12);
-    assert_eq!(ice_lid_age_share(WattPerSquareMetre(0.0)).get(), 1.0);
+    assert!((ice_lid_age_share(ICE_LID_HALF_FLUX).unwrap().get() - 0.5).abs() < 1e-12);
+    assert_eq!(
+        ice_lid_age_share(WattPerSquareMetre(0.0)).unwrap().get(),
+        1.0
+    );
 }
 
 #[test]
@@ -75,4 +78,13 @@ fn the_eroding_ramp_runs_from_its_pressure_to_ten_times_it() {
     assert_eq!(eroding_ramp(ERODING_PRESSURE), 0.0);
     assert_eq!(eroding_ramp(Bar(10.0 * ERODING_PRESSURE.0)), 1.0);
     assert!((eroding_ramp(Bar(ERODING_PRESSURE.0 * 10f64.sqrt())) - 0.5).abs() < 1e-12);
+}
+
+/// A flux that is NaN or infinite is refused (#1185): a NaN flux used to
+/// keep the whole age.
+#[test]
+fn ice_lid_age_share_refuses_a_flux_that_is_not_finite() {
+    for x in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        assert!(ice_lid_age_share(WattPerSquareMetre(x)).is_err(), "{x}");
+    }
 }

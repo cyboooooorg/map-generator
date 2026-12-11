@@ -157,8 +157,11 @@ fn try_bisect_bracket<E>(
     Ok((lo, hi))
 }
 
-/// `x` clamped to the first and last values of the increasing `grid`.
+/// `x` clamped to the first and last values of the increasing `grid`. An
+/// infinity lands on its end; a NaN would land on the first value, which
+/// debug builds refuse (#1185).
 pub(crate) fn clamp_to(grid: &[f64], x: f64) -> f64 {
+    debug_assert!(!x.is_nan(), "clamp_to of NaN");
     x.max(grid[0]).min(grid[grid.len() - 1])
 }
 
@@ -181,6 +184,13 @@ mod tests {
 
     /// Definition: a test grid.
     const GRID: [f64; 3] = [1.0, 2.0, 4.0];
+
+    #[test]
+    #[cfg(debug_assertions)]
+    #[should_panic(expected = "clamp_to of NaN")]
+    fn clamp_to_refuses_nan_in_debug_builds() {
+        let _ = clamp_to(&GRID, f64::NAN);
+    }
 
     #[test]
     fn a_bracket_weighs_the_upper_point() {

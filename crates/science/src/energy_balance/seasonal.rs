@@ -535,8 +535,9 @@ pub(super) fn solve(
     let omega = TAU / year.0;
 
     let orientation = annual.orientation(ins);
-    let s = Fraction::new(edge_share(extent.edge, orientation).clamp(0.0, 1.0))
-        .unwrap_or_else(|| unreachable!("an edge in [0, 1]"));
+    // Never NaN or infinite, as `annual::share` (#1247).
+    let s = Fraction::clamped(edge_share(extent.edge, orientation))
+        .expect("an edge of finite coefficients");
     let mut fixed = [Complex::ZERO; MODES];
     fixed[0] = Complex::real(mean.0);
     for &n in &SHAPE_MODES {

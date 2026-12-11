@@ -66,9 +66,12 @@ pub(crate) fn exp(x: f32) -> f32 {
 /// [`exp`] is the floor. `x = 2^e m` with `m` in `[√½, √2)` (the bits
 /// shifted by those of `√½`, so that the exponent comes out without a
 /// branch), and `ln m = 2 atanh s`, `s = (m − 1)/(m + 1)`, `|s| ≤ 0.172`,
-/// from its series to `s⁹` (remainder under 1e-9).
+/// from its series to `s⁹` (remainder under 1e-9). A NaN or a negative
+/// `x` would read as 0: debug builds refuse it, release builds keep the
+/// hot path free of a branch (#1185).
 #[inline(always)]
 pub(crate) fn ln(x: f32) -> f32 {
+    debug_assert!(x >= 0.0, "ln of {x}");
     let shifted = x
         .max(f32::MIN_POSITIVE)
         .to_bits()
@@ -143,5 +146,19 @@ mod tests {
         }
         assert!(worst < LN_TOLERANCE, "worst error {worst:e}");
         assert!((ln(0.0) - EXP_FLOOR).abs() < LN_ZERO_TOLERANCE);
+    }
+
+    #[test]
+    #[cfg(debug_assertions)]
+    #[should_panic(expected = "ln of NaN")]
+    fn ln_refuses_nan_in_debug_builds() {
+        let _ = ln(f32::NAN);
+    }
+
+    #[test]
+    #[cfg(debug_assertions)]
+    #[should_panic(expected = "ln of -1")]
+    fn ln_refuses_a_negative_in_debug_builds() {
+        let _ = ln(-1.0);
     }
 }

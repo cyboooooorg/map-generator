@@ -67,7 +67,8 @@ pub(crate) struct BoiledOff {
 ///
 /// # Errors
 ///
-/// The errors of the trace and of [`interior`].
+/// The errors of the trace and of [`interior`]; [`InteriorError::NotAFraction`]
+/// for an input of a share law that is not finite (#1185).
 pub(crate) fn boiled_off(
     trial: &Trial,
     drawn: &Drawn,
@@ -85,7 +86,7 @@ pub(crate) fn boiled_off(
     };
     let (core, flux) = (envelope.mass_without, envelope.flux);
     let f = drawn.envelope_fraction;
-    let c = boil_off_ceiling(*core.value(), *flux.value());
+    let c = boil_off_ceiling(*core.value(), *flux.value()).map_err(InteriorError::NotAFraction)?;
     if f.value().get() <= c.get() {
         return Ok(unchanged(body));
     }

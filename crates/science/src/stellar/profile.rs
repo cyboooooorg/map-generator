@@ -157,8 +157,10 @@ impl Blend {
 }
 
 /// A share computed from shares, kept within 0 to 1 against rounding.
+/// The shares come from the finite tables of the tracks: a NaN or an
+/// infinity panics.
 fn fraction(value: f64) -> Fraction {
-    Fraction::new(value.clamp(0.0, 1.0)).expect("a finite share")
+    Fraction::clamped(value).expect("a share of the finite tables")
 }
 
 /// The transport of the layer that holds radius `r` (a bound belongs to

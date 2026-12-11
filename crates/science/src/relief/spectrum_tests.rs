@@ -11,8 +11,8 @@ fn persistence_follows_the_hurst_exponent() {
 #[test]
 fn octaves_reach_two_cells() {
     // From Earth's radius: floor(log2(6371 km / 30 km)) + 1 = 7 + 1.
-    assert_eq!(octaves(Metre(6_371e3), Metre(15e3)), 8);
-    assert_eq!(octaves(Metre(1e3), Metre(15e3)), 1);
+    assert_eq!(octaves(Metre(6_371e3), Metre(15e3)), Ok(8));
+    assert_eq!(octaves(Metre(1e3), Metre(15e3)), Ok(1));
 }
 
 #[test]
@@ -58,4 +58,24 @@ fn relief_stands_as_one_over_gravity_up_to_a_cap() {
     assert_eq!(relief_scale(MARS_SURFACE_GRAVITY), MAX_RELIEF_SCALE);
     assert_eq!(MAX_RELIEF_SCALE, 2.49);
     assert!((relief_scale(MetrePerSecondSquared(19.6133)) - 0.5).abs() < 1e-12);
+}
+
+#[test]
+fn octaves_refuse_a_cell_or_a_wavelength_that_is_not_positive() {
+    // A cell of 0 used to overflow `u32::MAX + 1` (#1185).
+    for (longest, cell) in [
+        (6_371e3, 0.0),
+        (6_371e3, -15e3),
+        (6_371e3, f64::NAN),
+        (6_371e3, f64::INFINITY),
+        (f64::NAN, 15e3),
+        (f64::INFINITY, 15e3),
+        (0.0, 15e3),
+        (-1e3, 15e3),
+    ] {
+        assert!(
+            octaves(Metre(longest), Metre(cell)).is_err(),
+            "{longest}, {cell}"
+        );
+    }
 }

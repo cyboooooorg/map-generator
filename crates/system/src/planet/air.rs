@@ -155,8 +155,9 @@ pub(crate) struct Air {
 ///
 /// # Errors
 ///
-/// The errors of the trace, and [`InteriorError::Stellar`] when a star
-/// has no high-energy history at the trial's age.
+/// The errors of the trace, [`InteriorError::Stellar`] when a star has no
+/// high-energy history at the trial's age, and [`InteriorError::NotAFraction`]
+/// for an input of a share law that is not finite (#1185).
 #[expect(
     clippy::too_many_arguments,
     reason = "one argument per step of the chain the air reads"
@@ -262,7 +263,8 @@ pub(crate) fn air(
             wet,
             Bar(standing.partial_pressures().o2),
             Bar(standing.total()),
-        ),
+        )
+        .map_err(InteriorError::NotAFraction)?,
         &from,
     )?;
     let p = trace.record(
@@ -667,7 +669,8 @@ fn shoreline(
     from.push(core.dynamo.node());
     Ok(trace.record(
         Code::of(codes::AIR_SHORELINE_KEPT),
-        shoreline_kept(velocity, *fluence.value(), *core.dynamo.value()),
+        shoreline_kept(velocity, *fluence.value(), *core.dynamo.value())
+            .map_err(InteriorError::NotAFraction)?,
         &from,
     )?)
 }

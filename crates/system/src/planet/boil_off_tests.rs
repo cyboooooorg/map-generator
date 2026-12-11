@@ -89,7 +89,9 @@ fn a_close_planet_of_an_a_star_boils_bare() {
     // The planet carries the envelope boiled off: the drawn mass less the
     // mass left under the ceiling, `M − M_c / (1 − c)`, with its cause.
     let boiled = b.envelope_boiled.expect("the boil-off cut the envelope");
-    let c = boil_off_ceiling(EarthMass(core), EarthFlux(flux)).get();
+    let c = boil_off_ceiling(EarthMass(core), EarthFlux(flux))
+        .unwrap()
+        .get();
     let expected = lit.mass.value().0 - core / (1.0 - c);
     let recorded = EarthMass::from(*boiled.value()).0;
     assert!(
@@ -128,7 +130,9 @@ fn earth_with_lammers_top_envelope_keeps_some_at_one_au() {
     let (t, drawn) = planet(&mut trace, 1.0, 1.0, LAMMER_EARTH_TOP);
     let b = bare_with(&t, &drawn, &mut trace).unwrap();
     let kept = b.drawn.envelope_fraction.value().get();
-    let ceiling = boil_off_ceiling(EarthMass(1.0), EarthFlux(1.0)).get();
+    let ceiling = boil_off_ceiling(EarthMass(1.0), EarthFlux(1.0))
+        .unwrap()
+        .get();
     assert!(kept >= MIN_ENVELOPE, "{kept}");
     assert!(kept <= ceiling, "{kept} above the ceiling {ceiling}");
     assert!(b.surface.is_none());
@@ -144,7 +148,7 @@ fn the_cut_envelope_derives_from_the_core_and_the_flux() {
     };
     let (core, flux) = (envelope.mass_without, envelope.flux);
     let left = boiled_off(&t, &drawn, body.clone(), &mut trace).unwrap();
-    let ceiling = boil_off_ceiling(*core.value(), *flux.value());
+    let ceiling = boil_off_ceiling(*core.value(), *flux.value()).unwrap();
 
     // The fraction left is the ceiling; the mass is the core under it.
     let fraction = left.drawn.envelope_fraction;

@@ -320,3 +320,18 @@ fn the_arc_band_width_is_the_integral_of_the_arc_weight() {
         .sum();
     assert!((sum / arc_band_width().0 - 1.0).abs() < 1e-3, "{sum}");
 }
+
+/// The weights take finite inputs and say so loudly (#1185): a NaN
+/// distance panics rather than lay a made-up weight.
+#[test]
+#[should_panic(expected = "a bump within 0 and 1")]
+fn a_nan_distance_has_no_arc_weight() {
+    let _ = arc_weight(Boundary::Andean, Metre(f64::NAN), ARC_SPEED);
+}
+
+/// As [`a_nan_distance_has_no_arc_weight`], for the speed and the ridges.
+#[test]
+#[should_panic(expected = "a bump within 0 and 1")]
+fn a_nan_convergence_has_no_orogeny_weight() {
+    let _ = orogeny_weight(Boundary::Collision, Metre(0.0), MetrePerSecond(f64::NAN));
+}

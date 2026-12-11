@@ -69,8 +69,8 @@
 
 use crate::constants::GRAVITATIONAL_CONSTANT;
 use crate::units::{
-    EarthFlux, EarthMass, Fraction, JoulePerSquareMetre, Kilogram, KilogramPerCubicMetre, Metre,
-    MetrePerSecond,
+    EarthFlux, EarthMass, Fraction, FractionOutOfRange, JoulePerSquareMetre, Kilogram,
+    KilogramPerCubicMetre, Metre, MetrePerSecond,
 };
 use crate::xuv::EARTH_XUV_FLUENCE;
 
@@ -311,13 +311,21 @@ pub fn roche_lobe_ratio(
 /// forces and can freely escape" (Erkaev § 1) and eq. 8's potential
 /// difference has fallen to zero: `K = 0` there, eq. 11 being read only
 /// on its domain.
-pub fn roche_factor(ratio: f64) -> Fraction {
+///
+/// # Errors
+///
+/// [`FractionOutOfRange`] for a NaN or an infinite `ratio`.
+pub fn roche_factor(ratio: f64) -> Result<Fraction, FractionOutOfRange> {
+    if !ratio.is_finite() {
+        return Err(FractionOutOfRange(ratio));
+    }
     let k = if ratio <= 1.0 {
         0.0
     } else {
         (ratio - 1.0).powi(2) * (2.0 * ratio + 1.0) / (2.0 * ratio.powi(3))
     };
-    Fraction::new(k).expect("K is in 0 to 1 for a finite ratio")
+    // Rounding takes the product form past 1 from ξ ≈ 7e17; it tends to 1.
+    Fraction::clamped(k)
 }
 
 /// Escape velocity at the surface of a body of `mass` and `radius`:
@@ -339,21 +347,32 @@ pub fn escape_velocity(mass: Kilogram, radius: Metre) -> MetrePerSecond {
 /// Half on the line, nearly all well below it, nearly nothing well above.
 /// Every gas is kept in the same share: the shoreline is a bulk rule, not
 /// a species-by-species escape. No fluence keeps all the air, whatever
-/// the velocity. Takes finite inputs.
+/// the velocity.
+///
+/// # Errors
+///
+/// [`FractionOutOfRange`] with the input that is NaN or infinite.
 pub fn shoreline_kept(
     escape_velocity: MetrePerSecond,
     fluence: JoulePerSquareMetre,
     magnetised: bool,
-) -> Fraction {
+) -> Result<Fraction, FractionOutOfRange> {
+    // An infinite velocity (a radius of zero) would keep all the air.
+    if let Some(x) = [escape_velocity.0, fluence.0]
+        .into_iter()
+        .find(|x| !x.is_finite())
+    {
+        return Err(FractionOutOfRange(x));
+    }
     let phi = fluence.0.max(0.0) / EARTH_XUV_FLUENCE.0;
     if phi == 0.0 {
-        return Fraction::new(1.0).expect("one is a fraction");
+        return Ok(Fraction::new(1.0).expect("one is a fraction"));
     }
     let shield = if magnetised { 1.0 } else { UNMAGNETISED_ESCAPE };
     let line = (escape_velocity.0 / SHORELINE_VELOCITY.0).powi(SHORELINE_EXPONENT);
     let exposure = phi * shield / line;
     let kept = 1.0 / (1.0 + exposure.powf(SHORELINE_STEEPNESS));
-    Fraction::new(kept).expect("a share in 0 to 1 for finite inputs")
+    Fraction::try_from(kept)
 }
 
 /// The largest hydrogen-helium mass fraction a planet of rocky
@@ -368,12 +387,23 @@ pub fn shoreline_kept(
 /// without the bilinear cross term. A ceiling read above one is one: a
 /// share is at most the whole planet. A core of no mass keeps nothing; a
 /// planet under no light keeps everything (the limits of the extension).
-/// Takes finite inputs.
+/// A NaN or an infinite input is an error, [`FractionOutOfRange`] with
+/// that input: it used to read as a ceiling of one.
 ///
 /// The ceiling stands for the boil-off and the core-powered loss after
 /// it, which Tang et al. find removes at most 0.1 % more (§ 3.5): one
 /// bolometric law, never two.
-pub fn boil_off_ceiling(core_mass: EarthMass, flux: EarthFlux) -> Fraction {
+///
+/// # Errors
+///
+/// [`FractionOutOfRange`], as above.
+pub fn boil_off_ceiling(
+    core_mass: EarthMass,
+    flux: EarthFlux,
+) -> Result<Fraction, FractionOutOfRange> {
+    if let Some(x) = [core_mass.0, flux.0].into_iter().find(|x| !x.is_finite()) {
+        return Err(FractionOutOfRange(x));
+    }
     let share = if core_mass.0 <= 0.0 {
         0.0
     } else if flux.0 <= 0.0 {
@@ -381,7 +411,8 @@ pub fn boil_off_ceiling(core_mass: EarthMass, flux: EarthFlux) -> Fraction {
     } else {
         log_log_read(core_mass.0.ln(), flux.0.ln()).exp().min(1.0)
     };
-    Fraction::new(share).expect("a share in 0 to 1 for finite inputs")
+    // A ceiling read above one is one, an overflow of `exp` included.
+    Fraction::clamped(share)
 }
 
 /// `log f` at `x = log M_c`, `y = log F`: inside the grid, the bilinear

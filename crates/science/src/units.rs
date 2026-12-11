@@ -191,6 +191,21 @@ impl Fraction {
         }
     }
 
+    /// `value` brought into 0 to 1, for a share rounding may carry past
+    /// either end; an error for NaN and for an infinity, which no rounding
+    /// gives.
+    ///
+    /// # Errors
+    ///
+    /// [`FractionOutOfRange`] with `value` when it is not finite.
+    pub fn clamped(value: f64) -> Result<Self, FractionOutOfRange> {
+        if value.is_finite() {
+            Ok(Self(value.clamp(0.0, 1.0)))
+        } else {
+            Err(FractionOutOfRange(value))
+        }
+    }
+
     /// The share as a plain number.
     pub const fn get(self) -> f64 {
         self.0
@@ -312,6 +327,16 @@ mod tests {
             serde_json::from_str::<Fraction>("0.25").unwrap().get(),
             0.25
         );
+    }
+
+    #[test]
+    fn clamped_saturates_finite_values_and_refuses_the_rest() {
+        assert_eq!(Fraction::clamped(1.5).map(Fraction::get), Ok(1.0));
+        assert_eq!(Fraction::clamped(-0.1).map(Fraction::get), Ok(0.0));
+        assert_eq!(Fraction::clamped(0.25).map(Fraction::get), Ok(0.25));
+        for x in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            assert!(Fraction::clamped(x).is_err(), "{x}");
+        }
     }
 
     #[test]
