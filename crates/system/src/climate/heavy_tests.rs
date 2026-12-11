@@ -1969,9 +1969,9 @@ fn the_upper_air_census() {
     hot.air = with_partial(hot.air, |w, v| w.co2 = v, CO2_MOLAR_MASS, HOT_EARTH_CO2.0);
     let planets: [(&str, ClimateInputs); 6] = [
         ("Earth, no O2", earth()),
-        ("Earth, 0.207 bar O2", earth_with_o2(EARTH_DRY_AIR.o2, None)),
+        ("Earth, its O2", earth_with_o2(EARTH_DRY_AIR.o2, None)),
         (
-            "Earth, 0.207 bar O2, 3300 K star",
+            "Earth, its O2, 3300 K star",
             earth_with_o2(EARTH_DRY_AIR.o2, Some(COOL_STARS[1])),
         ),
         ("Mars", mars()),
