@@ -48,6 +48,9 @@ pub enum ContractError {
     /// A seasonal profile whose land or sea does not have one row per
     /// band: `land` and `sea` are the row counts it was given.
     ProfileBands { land: usize, sea: usize },
+    /// A seasonal profile with a temperature at or below 0 K at `band`
+    /// and `step`, in its land, else its sea.
+    ProfileNotAboveZero { band: usize, step: usize },
     /// A zonal water cycle whose evaporation, net flux or available
     /// energy does not have one row per band: the row counts it was given.
     WaterBands {
@@ -97,6 +100,12 @@ impl fmt::Display for ContractError {
             ContractError::NotAPrefix { len } => write!(f, "contract.not-a-prefix: len={len}"),
             ContractError::ProfileBands { land, sea } => {
                 write!(f, "contract.profile-bands: land={land}, sea={sea}")
+            }
+            ContractError::ProfileNotAboveZero { band, step } => {
+                write!(
+                    f,
+                    "contract.profile-not-above-zero: band={band}, step={step}"
+                )
             }
             ContractError::WaterBands {
                 evaporation,
@@ -179,6 +188,9 @@ mod tests {
             ContractError::ProfileBands { .. }
                 => ContractError::ProfileBands { land: 35, sea: 36 }
                 => "contract.profile-bands: land=35, sea=36",
+            ContractError::ProfileNotAboveZero { .. }
+                => ContractError::ProfileNotAboveZero { band: 3, step: 7 }
+                => "contract.profile-not-above-zero: band=3, step=7",
             ContractError::WaterBands { .. }
                 => ContractError::WaterBands { evaporation: 35, net: 36, available: 34 }
                 => "contract.water-bands: evaporation=35, net=36, available=34",

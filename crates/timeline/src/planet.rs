@@ -434,10 +434,12 @@ impl SeasonalProfile {
     ///
     /// # Errors
     ///
-    /// `ProfileBands` when either has not [`ZONAL_BANDS`] rows, and
+    /// `ProfileBands` when either has not [`ZONAL_BANDS`] rows,
     /// `NotFinite` for a NaN or an infinite temperature, under the
     /// profile's path in the planet state, `surface.zonal.profile` (as
-    /// the interior's samples are checked under `interior.samples`).
+    /// the interior's samples are checked under `interior.samples`), and
+    /// `ProfileNotAboveZero` for a temperature at or below 0 K, land's
+    /// first (the engine publishes none, #1145; a cached file may).
     pub fn new(
         land: Vec<[Kelvin; SEASON_STEPS]>,
         sea: Vec<[Kelvin; SEASON_STEPS]>,
@@ -452,6 +454,13 @@ impl SeasonalProfile {
             return Err(ContractError::NotFinite {
                 code: "surface.zonal.profile".to_owned(),
             });
+        }
+        for rows in [&land, &sea] {
+            for (band, row) in rows.iter().enumerate() {
+                if let Some(step) = row.iter().position(|t| t.0 <= 0.0) {
+                    return Err(ContractError::ProfileNotAboveZero { band, step });
+                }
+            }
         }
         Ok(Self { land, sea })
     }
@@ -841,6 +850,15 @@ mod tests {
                 code: "surface.zonal.profile".to_owned()
             })
         );
+        let mut sea = rows(ZONAL_BANDS, 280.0);
+        sea[3][7] = Kelvin(0.0);
+        assert_eq!(
+            SeasonalProfile::new(rows(ZONAL_BANDS, 280.0), sea.clone()),
+            Err(ContractError::ProfileNotAboveZero { band: 3, step: 7 })
+        );
+        // A cached file gets the same check as a fresh profile.
+        let cold = serde_json::json!({ "land": rows(ZONAL_BANDS, 280.0), "sea": sea });
+        assert!(serde_json::from_value::<SeasonalProfile>(cold).is_err());
     }
 
     fn flux(n: usize, v: f64) -> Vec<[KilogramPerSquareMetreSecond; SEASON_STEPS]> {
