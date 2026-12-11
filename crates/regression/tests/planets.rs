@@ -27,7 +27,7 @@ use science::water::TRIPLE_POINT_PRESSURE;
 use serde_json::{Value, json};
 use system::planet::{ALBEDO_TOLERANCE_K, Chain, STAGNANT_AGE_SHARE, is_giant, model};
 use system::{
-    ArchetypeId, ENGINE_VERSION, Placement, archetype_composition, archetype_placement,
+    ArchetypeId, ENGINE_VERSION, Placement, Request, archetype_composition, archetype_placement,
     generate_with,
 };
 use timeline::fixtures::earth_like_fixture;
@@ -98,6 +98,7 @@ fn reads_of<'a>(reference: &'a Reference, placement: &Placement) -> Vec<&'a Logg
 #[test]
 fn the_reference_planets() {
     generation_is_pure_within_a_run();
+    pinning_the_drawn_host_keeps_every_draw();
     the_timelines_follow_the_draw();
     every_reference_planet_is_modelled();
     every_trial_seed_is_unique();
@@ -669,6 +670,26 @@ fn generation_is_pure_within_a_run() {
     if let Some(difference) = timelines_difference(&again.timelines, &references()[0].timelines) {
         panic!("purity: {difference}");
     }
+}
+
+/// One sub-seed per drawn value (#473): asking the first reference's
+/// host for the mass it drew leaves every drawn value of the system
+/// unchanged, its metallicity, age, family and each planet's mass, orbit,
+/// spin and fluxes, since the star still draws the value it is asked
+/// and each later draw keeps its own stream.
+fn pinning_the_drawn_host_keeps_every_draw() {
+    let mut request = reference_requests()[0].clone();
+    let Request::System(system) = &mut request.request else {
+        panic!("the reference requests are systems");
+    };
+    assert_eq!(system.host_mass, None, "the first reference draws its host");
+    system.host_mass = Some(*references()[0].drawn.star.mass.value());
+    let pinned = generate_with(&request, Chain).unwrap();
+    assert_eq!(
+        digest(&pinned.drawn),
+        digest(&references()[0].drawn),
+        "pinning the drawn host"
+    );
 }
 
 /// Definition: the longest value, in characters of compact JSON, that a
