@@ -316,7 +316,7 @@ fn earths_icy_start_is_white_and_stays_frozen() {
     let inputs = earth();
     let mut body = ClimateBody::new(&inputs, Numerics::DEFAULT);
     let start = warm_start(&mut body).unwrap();
-    let warm = settle(&mut body, start);
+    let warm = settle(&mut body, start).expect("a finite climate");
     assert_eq!(warm.liquid, Some(Liquid::Water), "{warm:?}");
     let froze = Bar(warm.air.co2);
     let (t, (albedo, _)) = frozen_start(&mut body, froze).unwrap();

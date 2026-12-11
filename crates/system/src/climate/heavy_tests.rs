@@ -951,7 +951,7 @@ fn follow(base: &ClimateInputs, fluxes: &[f64], start: (Fraction, Fraction)) -> 
         .map(|&flux| {
             let at = lit(base, flux);
             let mut body = ClimateBody::new(&at, Numerics::DEFAULT);
-            let c = super::settle::settle(&mut body, start);
+            let c = super::settle::settle(&mut body, start).expect("a finite climate");
             start = (c.bond_albedo, c.emissivity);
             (flux, c)
         })
@@ -1025,7 +1025,8 @@ fn a_nitrogen_world_keeps_its_frost_and_its_liquid_over_a_range_of_light() {
             let again = super::settle::settle(
                 &mut ClimateBody::new(&at, Numerics::DEFAULT),
                 (Fraction::new(moved).unwrap(), c.emissivity),
-            );
+            )
+            .expect("a finite climate");
             (again.temperature.0 - c.temperature.0).abs() < tolerance
         };
         assert!(
@@ -2011,7 +2012,8 @@ fn the_upper_air_census() {
             last = Some(r.upper.clone());
         };
         let looped =
-            upper_loop_observed(&inputs, solved, crate::climate::RCE_PASS_CAP, &mut observe);
+            upper_loop_observed(&inputs, solved, crate::climate::RCE_PASS_CAP, &mut observe)
+                .expect("a finite climate");
         let after = &looped.solved.settle;
         println!(
             "   end {:?} passes {} surface {:.2} -> {:.2} K CO2 {co2_before:.6e} -> {:.6e} bar",

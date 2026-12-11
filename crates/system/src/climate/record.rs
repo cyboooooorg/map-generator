@@ -858,7 +858,7 @@ fn water_nodes(
     )?;
     let efficiency = trace.record(
         Code::of(codes::ZONAL_WATER_EFFICIENCY),
-        Fraction::new(efficiency.clamp(0.0, 1.0)).expect("a mean of shares is a share"),
+        Fraction::clamped(efficiency).expect("a mean of shares is a share"),
         &[profile, pressure]
             .into_iter()
             .chain(dry_gas_nodes(climate))

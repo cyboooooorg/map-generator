@@ -14,6 +14,7 @@ use super::wet::with_vapour;
 use super::{
     ClimateInputs, Numerics, RCE_PASS_CAP, RCE_PROFILE_TOLERANCE_K, RCE_RELAXATION, TOLERANCE,
 };
+use crate::planet::InteriorError;
 use science::balance::skin;
 use science::radiation::column::{Profile, skin_profile};
 use science::radiation::gases::Weights;
@@ -70,7 +71,12 @@ pub(crate) struct Looped {
 
 /// The upper atmosphere's loop over `solved`, the settled climate of
 /// `inputs`, at most [`RCE_PASS_CAP`] passes ([`upper_loop_with`]).
-pub(crate) fn upper_loop(inputs: &ClimateInputs, solved: Solved) -> Looped {
+///
+/// # Errors
+///
+/// [`InteriorError::ClimateOutOfRange`] when a pass's balance is not
+/// finite ([`under_light`], [`settled_from`]; #1247).
+pub(crate) fn upper_loop(inputs: &ClimateInputs, solved: Solved) -> Result<Looped, InteriorError> {
     upper_loop_with(inputs, solved, RCE_PASS_CAP)
 }
 
@@ -100,7 +106,15 @@ pub(crate) fn oscillates(previous_move: f64, this_move: f64) -> bool {
 /// [`super::settle::settle`] builds it ([`settled_from`]). A loop that
 /// settles derives the state again on the climate it settled
 /// ([`state_of`]), as [`super::branches::solve_with`] does.
-pub(crate) fn upper_loop_with(inputs: &ClimateInputs, solved: Solved, cap: usize) -> Looped {
+///
+/// # Errors
+///
+/// As [`upper_loop`].
+pub(crate) fn upper_loop_with(
+    inputs: &ClimateInputs,
+    solved: Solved,
+    cap: usize,
+) -> Result<Looped, InteriorError> {
     upper_loop_observed(inputs, solved, cap, &mut |_| {})
 }
 
@@ -126,24 +140,28 @@ pub(crate) struct PassRecord<'a> {
 /// seam for the tier-3 census, which prints each pass. Production
 /// passes a closure that does nothing; the loop's result never depends
 /// on it.
+///
+/// # Errors
+///
+/// As [`upper_loop`].
 pub(crate) fn upper_loop_observed(
     inputs: &ClimateInputs,
     solved: Solved,
     cap: usize,
     observe: &mut dyn FnMut(PassRecord),
-) -> Looped {
+) -> Result<Looped, InteriorError> {
     let s = &solved.settle;
     if s.air.total() <= 0.0
         || (inputs.runaway && inputs.sea.water().0 > 0.0)
         || s.temperature.0 >= CRITICAL_POINT_TEMPERATURE.0
         || !s.converged
     {
-        return Looped {
+        return Ok(Looped {
             solved,
             upper: None,
             passes: 0,
             end: LoopEnd::Skipped,
-        };
+        });
     }
     let before = solved;
     let failed = |passes: usize, end: LoopEnd| Looped {
@@ -176,14 +194,14 @@ pub(crate) fn upper_loop_observed(
         )
     };
     let Some(mut current) = first else {
-        return failed(0, LoopEnd::Failed(LoopFailure::Light));
+        return Ok(failed(0, LoopEnd::Failed(LoopFailure::Light)));
     };
     let mut previous_move = 0.0;
     for passes in 1..=cap {
         let t = solved.settle.temperature;
         let gases = gases_of(&mut body, &solved.settle.air, t);
         let Some((albedo, heating)) = body.upper_light(t, &gases, &current) else {
-            return failed(passes, LoopEnd::Failed(LoopFailure::Light));
+            return Ok(failed(passes, LoopEnd::Failed(LoopFailure::Light)));
         };
         let light = body.starlight(albedo);
         let start = (passes > 1).then_some(&current);
@@ -197,7 +215,7 @@ pub(crate) fn upper_loop_observed(
             start,
         ) {
             Ok(found) => found,
-            Err(e) => return failed(passes, LoopEnd::Failed(LoopFailure::Rce(e))),
+            Err(e) => return Ok(failed(passes, LoopEnd::Failed(LoopFailure::Rce(e)))),
         };
         let next = if passes > 1 {
             new.relaxed(&current, RCE_RELAXATION)
@@ -216,9 +234,9 @@ pub(crate) fn upper_loop_observed(
             .all(|(m, e)| *m <= e.max(RCE_PROFILE_TOLERANCE_K));
         current = next;
         body.set_upper(Some(current.clone()));
-        let pass = under_light(&mut body, light, emissivity);
+        let pass = under_light(&mut body, light, emissivity)?;
         if !pass.converged {
-            return failed(passes, LoopEnd::Failed(LoopFailure::Balance));
+            return Ok(failed(passes, LoopEnd::Failed(LoopFailure::Balance)));
         }
         let s = &solved.settle;
         let (steps_before, cycles) = (s.steps, s.cycles);
@@ -230,7 +248,7 @@ pub(crate) fn upper_loop_observed(
             steps_before,
             cycles,
             true,
-        );
+        )?;
         let this_move = solved.settle.temperature.0 - t.0;
         observe(PassRecord {
             pass: passes,
@@ -242,17 +260,17 @@ pub(crate) fn upper_loop_observed(
         });
         if this_move.abs() < TOLERANCE.0 && profile_settled {
             solved.state = state_of(&mut body, &solved.settle, solved.bistable, solved.frozen);
-            return Looped {
+            return Ok(Looped {
                 solved,
                 upper: Some(current),
                 passes,
                 end: LoopEnd::Settled,
-            };
+            });
         }
         if oscillates(previous_move, this_move) {
-            return failed(passes, LoopEnd::Oscillating);
+            return Ok(failed(passes, LoopEnd::Oscillating));
         }
         previous_move = this_move;
     }
-    failed(cap, LoopEnd::Capped)
+    Ok(failed(cap, LoopEnd::Capped))
 }

@@ -7,12 +7,14 @@ use super::body::{ClimateBody, Turning};
 use super::fixture::{earth, mars, moved, titan};
 use super::settle::{
     AlbedoMap, Bracket, End, Next, Settle, albedo_fixed_point, albedo_for, attracting,
-    bracket_settles, climate_of, frozen_start, settle, warm_start,
+    bracket_settles, checked_temperature, climate_of, finite, frozen_start, settle, under_light,
+    warm_start,
 };
 use super::{
     ALBEDO_BRACKET, ALBEDO_ITERATIONS, ALBEDO_TOLERANCE_K, CONDENSE_ITERATIONS, CONDENSE_TOLERANCE,
     ClimateInputs, Light, Numerics, TOLERANCE,
 };
+use crate::planet::InteriorError;
 use science::balance::{Point, Root, regula_falsi};
 use science::constants::STEFAN_BOLTZMANN;
 use science::energy_balance::annual::Edge;
@@ -148,7 +150,7 @@ const FINER_ALBEDO: Kelvin = Kelvin(0.01);
 pub(super) fn settled(inputs: &ClimateInputs, numerics: Numerics) -> Settle {
     let mut body = ClimateBody::new(inputs, numerics);
     let start = warm_start(&mut body).unwrap();
-    settle(&mut body, start)
+    settle(&mut body, start).expect("a finite climate")
 }
 
 /// Mars's inputs under the imposed air of [`MARS_AIR`].
@@ -629,10 +631,10 @@ fn radiative(albedo: f64, emissivity: f64) -> f64 {
 
 impl AlbedoMap for Jump {
     type Climate = Constructed;
-    fn solve(&mut self, albedo: f64, emissivity: f64) -> Constructed {
+    fn solve(&mut self, albedo: f64, emissivity: f64) -> Result<Constructed, InteriorError> {
         let x = radiative(albedo, emissivity);
         let temperature = if x >= JUMP_AT { x + 30.0 } else { x - 60.0 };
-        Constructed { x, temperature }
+        Ok(Constructed { x, temperature })
     }
     fn temperature(climate: &Constructed) -> f64 {
         climate.temperature
@@ -655,12 +657,12 @@ impl AlbedoMap for Jump {
 
 impl AlbedoMap for Smooth {
     type Climate = Constructed;
-    fn solve(&mut self, albedo: f64, emissivity: f64) -> Constructed {
+    fn solve(&mut self, albedo: f64, emissivity: f64) -> Result<Constructed, InteriorError> {
         let x = radiative(albedo, emissivity);
-        Constructed {
+        Ok(Constructed {
             x,
             temperature: x + 30.0,
-        }
+        })
     }
     fn temperature(climate: &Constructed) -> f64 {
         climate.temperature
@@ -683,7 +685,8 @@ fn a_climate_with_no_fixed_point_stops_on_its_cold_side() {
     // collapsed one a darker albedo that warms it back. The plain step
     // swings across the jump, the bracket narrows on it, and the fixed
     // point stops there with the colder end, not converged.
-    let fixed = albedo_fixed_point(&mut Jump, (COLD_DERIVES, 1.0), &Numerics::DEFAULT);
+    let fixed = albedo_fixed_point(&mut Jump, (COLD_DERIVES, 1.0), &Numerics::DEFAULT)
+        .expect("a finite climate");
     println!(
         "albedo {:.8}, {:.3} K, {} steps",
         fixed.albedo, fixed.climate.temperature, fixed.steps
@@ -701,7 +704,8 @@ fn a_climate_with_no_fixed_point_stops_on_its_cold_side() {
 fn a_climate_with_a_stable_root_settles_on_it() {
     // The same loop on a smooth climate: it settles, and its albedo is
     // the one it derives within the tolerance.
-    let fixed = albedo_fixed_point(&mut Smooth, (COLD_DERIVES, 1.0), &Numerics::DEFAULT);
+    let fixed = albedo_fixed_point(&mut Smooth, (COLD_DERIVES, 1.0), &Numerics::DEFAULT)
+        .expect("a finite climate");
     assert!(fixed.settled && !fixed.cycles, "{fixed:?}");
     let derived = Smooth.derived(&fixed.climate).0;
     let off = radiative(derived, 1.0) - fixed.climate.x;
@@ -753,7 +757,8 @@ impl UpwardJump {
     /// shallow side (`k` near 1) that tolerance spans some 0.008 of
     /// albedo about the root.
     fn assert_settles_on_its_side(&mut self, start: f64) {
-        let fixed = albedo_fixed_point(self, (start, 1.0), &Numerics::DEFAULT);
+        let fixed =
+            albedo_fixed_point(self, (start, 1.0), &Numerics::DEFAULT).expect("a finite climate");
         println!(
             "{self:?} from {start}: albedo {:.5}, {} steps",
             fixed.albedo, fixed.steps
@@ -786,12 +791,12 @@ impl UpwardJump {
 
 impl AlbedoMap for UpwardJump {
     type Climate = Constructed;
-    fn solve(&mut self, albedo: f64, emissivity: f64) -> Constructed {
+    fn solve(&mut self, albedo: f64, emissivity: f64) -> Result<Constructed, InteriorError> {
         let x = radiative(albedo, emissivity);
-        Constructed {
+        Ok(Constructed {
             x,
             temperature: x + 30.0,
-        }
+        })
     }
     fn temperature(climate: &Constructed) -> f64 {
         climate.temperature
@@ -877,7 +882,7 @@ fn earth_near_its_snowball_threshold() {
         let scaled = moved(&inputs, flux.powf(-0.5));
         let mut body = ClimateBody::new(&scaled, Numerics::DEFAULT);
         let start = warm_start(&mut body).unwrap();
-        let c = settle(&mut body, start);
+        let c = settle(&mut body, start).expect("a finite climate");
         let extent = body.ice_extent(c.temperature, &c.air).sheets;
         println!(
             "{flux:.3} S⊕: {:.3} K, ice {:.4} {:?}, converged {}, cycles {}, {} steps",
@@ -1043,5 +1048,128 @@ fn the_solver_is_the_one_science_checks() {
             tolerance: science::units::Kelvin(0.01),
             iterations: 60,
         }
+    );
+}
+
+/// A surface temperature that is not finite, or not above 0 K, stops the
+/// solver with its code; one above 0 K passes (#1247).
+#[test]
+fn a_temperature_not_finite_or_not_above_zero_is_refused() {
+    for t in [f64::NAN, f64::INFINITY, 0.0, -5.0] {
+        let error = checked_temperature(Kelvin(t)).unwrap_err();
+        assert_eq!(
+            error.to_string(),
+            format!("system.climate.out-of-range: quantity=surface-temperature, value={t}")
+        );
+    }
+    assert_eq!(checked_temperature(Kelvin(288.0)), Ok(Kelvin(288.0)));
+}
+
+/// A vapour, a plateau or a coefficient that is not finite is refused
+/// under its own name; any finite one, zero or negative, passes (#1247).
+#[test]
+fn a_value_not_finite_is_refused_under_its_name() {
+    for value in [f64::NAN, f64::NEG_INFINITY] {
+        assert_eq!(
+            finite("vapour", value).unwrap_err().to_string(),
+            format!("system.climate.out-of-range: quantity=vapour, value={value}")
+        );
+    }
+    assert_eq!(finite("vapour", 0.0), Ok(0.0));
+    assert_eq!(finite("plateau", -1.0), Ok(-1.0));
+}
+
+/// A pass under an infinite light ends with the solver's error rather
+/// than an infinite climate (#1247). A NaN light reads as none in the
+/// balance (`surface_temperature`), so it gives a finite pass.
+#[test]
+fn a_pass_under_an_infinite_light_is_refused() {
+    let inputs = mars();
+    let mut body = ClimateBody::new(&inputs, Numerics::DEFAULT);
+    let error = under_light(
+        &mut body,
+        WattPerSquareMetre(f64::INFINITY),
+        Fraction::new(1.0).unwrap(),
+    )
+    .unwrap_err();
+    assert!(
+        matches!(error, InteriorError::ClimateOutOfRange { .. }),
+        "{error}"
+    );
+}
+
+/// A NaN diffusion (a NaN rotation period) leaves the profile's band
+/// temperatures NaN: the settled state refuses its annual balance rather
+/// than hand them to the timeline (#1247, measured on #1185).
+#[test]
+fn a_nan_annual_balance_is_refused() {
+    let mut inputs = earth();
+    inputs.rotation_period = science::units::Second(f64::NAN);
+    let mut body = ClimateBody::new(&inputs, Numerics::DEFAULT);
+    // From a fixed start: the warm start's own threshold search refuses
+    // the NaN gap first (`threshold_root`).
+    let start = (Fraction::new(0.3).unwrap(), Fraction::new(1.0).unwrap());
+    let error = settle(&mut body, start).unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .starts_with("system.climate.out-of-range: quantity=annual-balance"),
+        "{error}"
+    );
+}
+
+/// A map whose solve fails stops the albedo's fixed point with that
+/// error.
+#[test]
+fn the_fixed_point_returns_the_error_of_a_solve() {
+    struct Failing;
+    impl AlbedoMap for Failing {
+        type Climate = Constructed;
+        fn solve(&mut self, _: f64, _: f64) -> Result<Constructed, InteriorError> {
+            Err(InteriorError::ClimateOutOfRange {
+                quantity: "surface-temperature",
+                value: -1.0,
+            })
+        }
+        fn temperature(climate: &Constructed) -> f64 {
+            climate.temperature
+        }
+        fn regulated(_: &Constructed) -> bool {
+            false
+        }
+        fn derived(&mut self, _: &Constructed) -> (f64, f64) {
+            (COLD_DERIVES, 1.0)
+        }
+        fn radiative(&mut self, albedo: f64, emissivity: f64) -> f64 {
+            radiative(albedo, emissivity)
+        }
+    }
+    let error =
+        albedo_fixed_point(&mut Failing, (COLD_DERIVES, 1.0), &Numerics::DEFAULT).unwrap_err();
+    assert_eq!(
+        error,
+        InteriorError::ClimateOutOfRange {
+            quantity: "surface-temperature",
+            value: -1.0
+        }
+    );
+}
+
+/// A runaway whose moist plateau is NaN is refused under its name before
+/// the runaway albedo reads it (#1247). No input found makes the plateau
+/// NaN (its column absorbs a NaN air): it is set on the body.
+#[test]
+fn a_nan_plateau_is_refused() {
+    let mut inputs = earth();
+    inputs.runaway = true;
+    inputs.air.h2o = 1.0;
+    let mut body = ClimateBody::new(&inputs, Numerics::DEFAULT);
+    body.plateau = Some(WattPerSquareMetre(f64::NAN));
+    let error = body
+        .runaway_albedo(Fraction::new(0.3).unwrap())
+        .unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "system.climate.out-of-range: quantity=plateau, value=NaN"
     );
 }

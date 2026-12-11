@@ -237,7 +237,12 @@ pub(crate) trait AlbedoMap {
     /// The climate one solve gives.
     type Climate: Copy;
     /// The climate solved under `albedo` and `emissivity`.
-    fn solve(&mut self, albedo: f64, emissivity: f64) -> Self::Climate;
+    ///
+    /// # Errors
+    ///
+    /// [`InteriorError::ClimateOutOfRange`] when the solve produces a
+    /// value that is not finite (#1247).
+    fn solve(&mut self, albedo: f64, emissivity: f64) -> Result<Self::Climate, InteriorError>;
     /// Its surface temperature, K.
     fn temperature(climate: &Self::Climate) -> f64;
     /// Whether a thermostat holds its temperature whatever its albedo.
@@ -250,7 +255,7 @@ pub(crate) trait AlbedoMap {
 
 impl AlbedoMap for ClimateBody<'_> {
     type Climate = Pass;
-    fn solve(&mut self, albedo: f64, emissivity: f64) -> Pass {
+    fn solve(&mut self, albedo: f64, emissivity: f64) -> Result<Pass, InteriorError> {
         under_albedo(self, fraction(albedo), fraction(emissivity))
     }
     fn temperature(climate: &Pass) -> f64 {
@@ -275,12 +280,16 @@ impl AlbedoMap for ClimateBody<'_> {
 /// The push of `map` solved under `albedo` and `emissivity`: the point
 /// (the radiative equilibrium used, and the derived one less it) and the
 /// climate.
-fn push_under<M: AlbedoMap>(map: &mut M, albedo: f64, emissivity: f64) -> (Point, M::Climate) {
-    let pass = map.solve(albedo, emissivity);
+fn push_under<M: AlbedoMap>(
+    map: &mut M,
+    albedo: f64,
+    emissivity: f64,
+) -> Result<(Point, M::Climate), InteriorError> {
+    let pass = map.solve(albedo, emissivity)?;
     let x = map.radiative(albedo, emissivity);
     let (derived, derived_emissivity) = map.derived(&pass);
     let f = map.radiative(derived, derived_emissivity) - x;
-    (Point { x, f }, pass)
+    Ok((Point { x, f }, pass))
 }
 
 /// Whether the root of `map`'s albedo's fixed point at `albedo` and
@@ -302,15 +311,15 @@ fn probe_root<M: AlbedoMap>(
     emissivity: f64,
     push: f64,
     tolerance: f64,
-) -> Option<(f64, M::Climate)> {
+) -> Result<Option<(f64, M::Climate)>, InteriorError> {
     let used = map.radiative(albedo, emissivity);
     if used <= tolerance {
-        return None;
+        return Ok(None);
     }
     let cold_albedo = albedo_for(albedo, used, used - tolerance).clamp(0.0, 1.0);
-    let (cold, cold_pass) = push_under(map, cold_albedo, emissivity);
+    let (cold, cold_pass) = push_under(map, cold_albedo, emissivity)?;
     let root = Point { x: used, f: push };
-    (!attracting(cold, root)).then_some((cold_albedo, cold_pass))
+    Ok((!attracting(cold, root)).then_some((cold_albedo, cold_pass)))
 }
 
 /// The albedo's and the emissivity's own residuals of `map` under
@@ -430,8 +439,16 @@ pub(super) fn climate_of(
 /// The climate of `body` under its derived Bond `albedo`, before the
 /// runaway's blend ([`ClimateBody::runaway_albedo`]), its surface
 /// radiating with `emissivity` ([`under_light`] of the light it takes).
-pub(crate) fn under_albedo(body: &mut ClimateBody, albedo: Fraction, emissivity: Fraction) -> Pass {
-    let absorbing = body.runaway_albedo(albedo);
+///
+/// # Errors
+///
+/// [`InteriorError::ClimateOutOfRange`], as [`under_light`].
+pub(crate) fn under_albedo(
+    body: &mut ClimateBody,
+    albedo: Fraction,
+    emissivity: Fraction,
+) -> Result<Pass, InteriorError> {
+    let absorbing = body.runaway_albedo(albedo)?;
     let starlight = body.starlight(absorbing);
     under_light(body, starlight, emissivity)
 }
@@ -467,29 +484,41 @@ pub(crate) fn bracket_settles(root: Root, cap: usize, excess: f64, tolerance: f6
 /// `condense_iterations` steps, not converged. A collapse of CO₂ that
 /// stops at the numerics' `collapse_iterations` before settling leaves
 /// the pass not converged too.
+///
+/// # Errors
+///
+/// [`InteriorError::ClimateOutOfRange`] when its grey body's start is
+/// not finite, or a climate it solves ([`checked_climate_of`]) or the
+/// temperature its bracket settles on is not finite or not above 0 K:
+/// the pass stops there, so that no law of the loop reads it (#1247).
 pub(crate) fn under_light(
     body: &mut ClimateBody,
     starlight: WattPerSquareMetre,
     emissivity: Fraction,
-) -> Pass {
+) -> Result<Pass, InteriorError> {
     let numerics = body.numerics;
     let solver = numerics.solver;
     let gases = inventory(body);
     let absorbed = starlight.0.max(0.0) + body.inputs.heat_flux.0.max(0.0);
     let e = emissivity.get().clamp(LEAST_EMISSIVITY, 1.0);
-    let mut t = (absorbed / (e * STEFAN_BOLTZMANN)).powf(0.25);
+    // The grey body's start: finite, so that the first condensation reads
+    // a finite temperature; a dark body's 0 K is only a start.
+    let mut t = finite(
+        "surface-temperature",
+        (absorbed / (e * STEFAN_BOLTZMANN)).powf(0.25),
+    )?;
     let mut air = condense(&gases, Kelvin(t)).air;
     body.collapse_capped = false;
-    let mut pass = climate_of(body, starlight, &air, emissivity);
+    let mut pass = checked_climate_of(body, starlight, &air, emissivity)?;
     if air == gases {
-        return Pass {
+        return Ok(Pass {
             air: pass.0,
             temperature: pass.1,
             regulated: pass.2,
             starlight,
             converged: !body.collapse_capped,
             iterations: 0,
-        };
+        });
     }
     let mut converged = false;
     let mut last: Option<Point> = None;
@@ -526,9 +555,9 @@ pub(crate) fn under_light(
                     numerics.condense_tolerance.0,
                     solver.iterations,
                 );
-                t = root.x;
+                t = checked_temperature(Kelvin(root.x))?.0;
                 air = condensed_over(&gases, &around, Kelvin(t));
-                pass = climate_of(body, starlight, &air, emissivity);
+                pass = checked_climate_of(body, starlight, &air, emissivity)?;
                 converged =
                     bracket_settles(root, solver.iterations, t - pass.1.0, solver.tolerance.0);
                 break;
@@ -544,15 +573,68 @@ pub(crate) fn under_light(
             break;
         }
         air = next;
-        pass = climate_of(body, starlight, &air, emissivity);
+        pass = checked_climate_of(body, starlight, &air, emissivity)?;
     }
-    Pass {
+    Ok(Pass {
         air: condensed_air(&pass.0, &gases, pass.1),
         temperature: pass.1,
         regulated: pass.2,
         starlight,
         converged: converged && !body.collapse_capped,
         iterations,
+    })
+}
+
+/// The climate of `body` ([`climate_of`]), refused when its temperature
+/// is not finite or not above 0 K, or its vapour not finite: the one
+/// check of each pass's climate where it is produced (#1247). The probes
+/// of a bracket's search inside a pass are not checked: the temperature
+/// it settles on is ([`checked_temperature`]).
+///
+/// # Errors
+///
+/// [`InteriorError::ClimateOutOfRange`] with `quantity`
+/// `surface-temperature` or `vapour`.
+fn checked_climate_of(
+    body: &mut ClimateBody,
+    starlight: WattPerSquareMetre,
+    air: &Weights,
+    emissivity: Fraction,
+) -> Result<(Weights, Kelvin, bool), InteriorError> {
+    let climate = climate_of(body, starlight, air, emissivity);
+    checked_temperature(climate.1)?;
+    finite("vapour", climate.0.h2o)?;
+    Ok(climate)
+}
+
+/// `t` when it is a surface temperature the climate's laws can read:
+/// finite and above 0 K (a `Definition:` of the kelvin's zero).
+///
+/// # Errors
+///
+/// [`InteriorError::ClimateOutOfRange`] with `quantity`
+/// `surface-temperature` otherwise.
+pub(crate) fn checked_temperature(t: Kelvin) -> Result<Kelvin, InteriorError> {
+    if t.0.is_finite() && t.0 > 0.0 {
+        Ok(t)
+    } else {
+        Err(InteriorError::ClimateOutOfRange {
+            quantity: "surface-temperature",
+            value: t.0,
+        })
+    }
+}
+
+/// `value` of `quantity` when it is finite.
+///
+/// # Errors
+///
+/// [`InteriorError::ClimateOutOfRange`] otherwise.
+pub(crate) fn finite(quantity: &'static str, value: f64) -> Result<f64, InteriorError> {
+    if value.is_finite() {
+        Ok(value)
+    } else {
+        Err(InteriorError::ClimateOutOfRange { quantity, value })
     }
 }
 
@@ -582,14 +664,15 @@ pub(crate) fn under_light(
 /// # Errors
 ///
 /// [`InteriorError::ThresholdUnbracketed`] when `T_free`'s root search
-/// finds no finite gap ([`ClimateBody::threshold`]).
+/// finds no finite gap ([`ClimateBody::threshold`]);
+/// [`InteriorError::ClimateOutOfRange`], as [`under_light`].
 ///
 /// [`Light::equilibrium`]: super::Light::equilibrium
 pub(crate) fn warm_start(body: &mut ClimateBody) -> Result<(Fraction, Fraction), InteriorError> {
     let light = body
         .inputs
         .combined(|s| STEFAN_BOLTZMANN * s.equilibrium.0.max(0.0).powi(4));
-    let pass = under_light(body, WattPerSquareMetre(light), fraction(1.0));
+    let pass = under_light(body, WattPerSquareMetre(light), fraction(1.0))?;
     let warm = if body.wet() {
         body.at_least_threshold(pass.temperature, &pass.air, Turning::Free)?
     } else {
@@ -629,15 +712,19 @@ pub(crate) struct Fixed<C> {
 /// `start`, under `numerics` (its `albedo_*` constants): the loop of
 /// [`settle`], which reads its climate only through [`AlbedoMap`], so
 /// that a constructed map drives it in the solver's tests (#767).
+///
+/// # Errors
+///
+/// The first error of a solve ([`AlbedoMap::solve`]).
 pub(crate) fn albedo_fixed_point<M: AlbedoMap>(
     map: &mut M,
     start: (f64, f64),
     numerics: &Numerics,
-) -> Fixed<M::Climate> {
+) -> Result<Fixed<M::Climate>, InteriorError> {
     let tolerance = numerics.albedo_tolerance.0;
     let (mut albedo, mut emissivity) = start;
     let mut last = f64::NAN;
-    let mut pass = map.solve(albedo, emissivity);
+    let mut pass = map.solve(albedo, emissivity)?;
     let mut settled = false;
     let mut steps = 0;
     let mut damping = numerics.albedo_damping;
@@ -678,7 +765,7 @@ pub(crate) fn albedo_fixed_point<M: AlbedoMap>(
             let plain = !bracketed
                 && before.is_some_and(|b| b.x != used && attracting(b, Point { x: used, f: push }));
             stable = M::regulated(&pass) || back || plain || {
-                let probe = probe_root(map, albedo, emissivity, push, tolerance);
+                let probe = probe_root(map, albedo, emissivity, push, tolerance)?;
                 if let Some((cold_albedo, cold_pass)) = probe {
                     rejected = Some(used);
                     albedo = cold_albedo;
@@ -747,7 +834,7 @@ pub(crate) fn albedo_fixed_point<M: AlbedoMap>(
                 moved = push;
                 last = t;
                 (albedo, emissivity) = (a, e);
-                pass = map.solve(albedo, emissivity);
+                pass = map.solve(albedo, emissivity)?;
                 steps += 1;
                 bracketed = true;
                 continue;
@@ -776,18 +863,18 @@ pub(crate) fn albedo_fixed_point<M: AlbedoMap>(
         last = t;
         albedo += share * (derived - albedo);
         emissivity += share * (derived_emissivity - emissivity);
-        pass = map.solve(albedo, emissivity);
+        pass = map.solve(albedo, emissivity)?;
         steps += 1;
         bracketed = false;
     }
-    Fixed {
+    Ok(Fixed {
         albedo,
         emissivity,
         climate: pass,
         settled,
         steps,
         cycles,
-    }
+    })
 }
 
 /// The fixed point of the albedo, the emissivity and the climate of
@@ -853,12 +940,20 @@ pub(crate) fn albedo_fixed_point<M: AlbedoMap>(
 /// and the last condensation in it settled. The liquid reads the substellar
 /// temperature of the light it took ([`substellar_temperature`]) when the
 /// body is tidally locked.
-pub(crate) fn settle(body: &mut ClimateBody, start: (Fraction, Fraction)) -> Settle {
+///
+/// # Errors
+///
+/// [`InteriorError::ClimateOutOfRange`] when a pass ([`under_light`]) or
+/// the settled state ([`settled_from`]) is not finite (#1247).
+pub(crate) fn settle(
+    body: &mut ClimateBody,
+    start: (Fraction, Fraction),
+) -> Result<Settle, InteriorError> {
     // Each fixed point seeds its wet balances with its own (#793): a
     // seed from another branch or CO₂ would only be tried in vain.
     body.last_balance = None;
     let numerics = body.numerics;
-    let fixed = albedo_fixed_point(body, (start.0.get(), start.1.get()), &numerics);
+    let fixed = albedo_fixed_point(body, (start.0.get(), start.1.get()), &numerics)?;
     let pass = fixed.climate;
     settled_from(
         body,
@@ -878,6 +973,12 @@ pub(crate) fn settle(body: &mut ClimateBody, start: (Fraction, Fraction)) -> Set
 /// blend of its albedo and its liquid, at the pass's temperature and air.
 /// The one code path of [`settle`] and of the upper atmosphere's loop
 /// (`super::rce_loop`).
+///
+/// # Errors
+///
+/// [`InteriorError::ClimateOutOfRange`] when its moist plateau or a
+/// coefficient of its profile's annual balance (`Q`, `B`, `D`) is not
+/// finite: the profile's band temperatures would be NaN (#1247).
 pub(crate) fn settled_from(
     body: &mut ClimateBody,
     albedo: Fraction,
@@ -886,12 +987,17 @@ pub(crate) fn settled_from(
     steps: usize,
     cycles: bool,
     converged: bool,
-) -> Settle {
+) -> Result<Settle, InteriorError> {
     let i = body.inputs;
     let t = pass.temperature;
     let condensate = condense(&condensables(&pass.air, &inventory(body)), t).condensate;
     let substellar = i.locked.then(|| substellar_temperature(pass.starlight));
     let zonal = (!i.locked).then(|| body.zonal(t, &pass.air));
+    if let Some(z) = &zonal {
+        for value in [z.annual.q.0, z.annual.b.0, z.annual.d.0] {
+            finite("annual-balance", value)?;
+        }
+    }
     let liquid = liquid(
         t,
         &pass.air,
@@ -900,11 +1006,12 @@ pub(crate) fn settled_from(
         &condensate,
         substellar,
     );
-    Settle {
+    let bond_albedo = body.runaway_albedo(albedo)?;
+    Ok(Settle {
         air: pass.air,
         temperature: t,
         equilibrium: equilibrium(pass.starlight),
-        bond_albedo: body.runaway_albedo(albedo),
+        bond_albedo,
         emissivity,
         regulated: pass.regulated,
         converged,
@@ -915,7 +1022,7 @@ pub(crate) fn settled_from(
         cycles,
         zonal,
         frozen_over: frozen_over(&pass.air, t, liquid),
-    }
+    })
 }
 
 /// The frozen branch of `body` with `co2` of CO₂ in its air: the fixed
@@ -926,13 +1033,14 @@ pub(crate) fn settled_from(
 ///
 /// # Errors
 ///
-/// [`InteriorError::ThresholdUnbracketed`], as [`frozen_start`].
+/// [`InteriorError::ThresholdUnbracketed`], as [`frozen_start`];
+/// [`InteriorError::ClimateOutOfRange`], as [`settle`].
 pub(crate) fn frozen_at(body: &mut ClimateBody, co2: Bar) -> Result<Settle, InteriorError> {
     let (_, start) = frozen_start(body, co2)?;
     let held = body.co2.replace(co2);
     let settled = settle(body, start);
     body.co2 = held;
-    Ok(settled)
+    settled
 }
 
 /// The icy start of `body`'s frozen branch with `co2` of CO₂ in its air
@@ -981,5 +1089,5 @@ pub(crate) fn frozen_start(
 /// `value` as a fraction, held within 0 to 1: the albedo and emissivity
 /// move between fractions, so only a rounding leaves the range.
 fn fraction(value: f64) -> Fraction {
-    Fraction::new(value.clamp(0.0, 1.0)).expect("a value held within 0 to 1 is a fraction")
+    Fraction::clamped(value).expect("albedos and emissivities step between finite fractions")
 }

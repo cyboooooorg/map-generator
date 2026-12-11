@@ -860,3 +860,21 @@ fn earths_reference_air_weighs_as_the_cipm_air() {
         "{m}"
     );
 }
+
+/// A plateau of none, or a negative one, holds the runaway albedo at the
+/// top of its guard (#1247).
+#[test]
+fn the_runaway_albedo_holds_its_guard() {
+    let (_, greatest) = RUNAWAY_ALBEDO;
+    for plateau in [0.0, -1.0] {
+        let albedo = runaway_albedo(SOLAR_EFFECTIVE_TEMPERATURE, WattPerSquareMetre(plateau));
+        assert_eq!(albedo.get(), greatest, "{plateau} W/m²");
+    }
+}
+
+/// A NaN plateau panics: the climate solver refuses it before (#1247).
+#[test]
+#[should_panic(expected = "a held albedo of a finite plateau")]
+fn a_nan_plateau_panics_in_the_runaway_albedo() {
+    runaway_albedo(SOLAR_EFFECTIVE_TEMPERATURE, WattPerSquareMetre(f64::NAN));
+}

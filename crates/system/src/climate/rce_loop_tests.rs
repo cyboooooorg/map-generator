@@ -30,10 +30,29 @@ fn a_failed_loop_keeps_the_climate_it_started_from() {
     // One pass moves the profile from the skin column by far more than
     // the equilibrium resolves: it cannot settle, so the loop ends capped
     // after moving the climate.
-    let looped = upper_loop_with(&inputs, solved, 1);
+    let looped = upper_loop_with(&inputs, solved, 1).expect("a finite climate");
     assert_eq!(looped.end, LoopEnd::Capped, "{looped:?}");
     assert_eq!(looped.solved, solved);
     assert_eq!(looped.upper, None);
+}
+
+/// A pass of the loop whose profile's annual balance is not finite (a
+/// NaN rotation period, so a NaN diffusion) fails the loop with the
+/// solver's error rather than a failed pass that keeps the climate it
+/// started from (#1247).
+#[test]
+fn a_loop_pass_not_finite_is_an_error() {
+    let inputs = mars();
+    let solved = solve(&inputs, WARM_DRAW).unwrap();
+    let mut spun = inputs.clone();
+    spun.rotation_period = science::units::Second(f64::NAN);
+    let error = upper_loop(&spun, solved).unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .starts_with("system.climate.out-of-range: quantity=annual-balance"),
+        "{error}"
+    );
 }
 
 #[test]
@@ -46,7 +65,7 @@ fn mars_settles_under_its_upper_air() {
         state: ClimateState::Runaway,
         ..solved
     };
-    let looped = upper_loop(&inputs, wrong);
+    let looped = upper_loop(&inputs, wrong).expect("a finite climate");
     assert_eq!(looped.end, LoopEnd::Settled, "{looped:?}");
     assert!(looped.upper.is_some());
     assert_eq!(looped.solved.state, solved.state);

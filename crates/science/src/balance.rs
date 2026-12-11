@@ -617,17 +617,17 @@ pub const RUNAWAY_ALBEDO: (f64, f64) = (0.0, 0.9);
 /// ported). On the rewrite's Earth plateau ([`EARTH_MOIST_PLATEAU`],
 /// about 289.7 W/m²) it is about 0.23 round the Sun: a consequence of the
 /// plateau, not a target (study 25 derived 0.247 from legacy's
-/// 283.5 W/m²). A NaN plateau reads as the least albedo.
+/// 283.5 W/m²).
+///
+/// # Panics
+///
+/// On a NaN `plateau` or `star`: the climate solver checks its plateau
+/// before it reads this law (#1247).
 pub fn runaway_albedo(star: Kelvin, plateau: WattPerSquareMetre) -> Fraction {
     let limit = WattPerSquareMetre::from(runaway_flux(star)).0;
     let albedo = 1.0 - 4.0 * plateau.0 / limit;
     let (least, greatest) = RUNAWAY_ALBEDO;
-    let held = if albedo.is_nan() {
-        least
-    } else {
-        albedo.clamp(least, greatest)
-    };
-    Fraction::new(held).expect("a held albedo is a fraction")
+    Fraction::new(albedo.clamp(least, greatest)).expect("a held albedo of a finite plateau")
 }
 
 /// Calibration: the steam column, bar, over which a runaway's Bond albedo

@@ -7,6 +7,7 @@
 //! (`Body`, l.1605-1785, and `derived_albedo_over`, l.2102-2128).
 
 use super::carbon::maximum_greenhouse;
+use super::settle::finite;
 use super::wet::with_vapour;
 use super::{ClimateInputs, Numerics};
 use crate::planet::InteriorError;
@@ -372,8 +373,7 @@ impl<'a> ClimateBody<'a> {
                 *sum += share * top;
             }
         }
-        let albedo =
-            Fraction::new(albedo.clamp(0.0, 1.0)).expect("a mean of fractions is a fraction");
+        let albedo = Fraction::clamped(albedo).expect("a mean of fractions is a fraction");
         (shared && !heating.pressure_bar.is_empty()).then_some((albedo, heating))
     }
 
@@ -408,7 +408,7 @@ impl<'a> ClimateBody<'a> {
                 w * share(&budget)
             })
             .sum();
-        Fraction::new(mean.clamp(0.0, 1.0)).expect("a mean of fractions is a fraction")
+        Fraction::clamped(mean).expect("a mean of fractions is a fraction")
     }
 
     /// The ice its climate lays on its ground at `t` under `air`: none on
@@ -748,14 +748,20 @@ impl<'a> ClimateBody<'a> {
     /// weighted by the stars' flux) by the [`steam_share`] of its air's
     /// vapour; `derived` otherwise.
     ///
+    /// # Errors
+    ///
+    /// [`InteriorError::ClimateOutOfRange`] with `quantity` `plateau` when
+    /// its moist plateau is not finite (#1247).
+    ///
     /// [`plateau`]: ClimateBody::plateau
-    pub(crate) fn runaway_albedo(&mut self, derived: Fraction) -> Fraction {
+    pub(crate) fn runaway_albedo(&mut self, derived: Fraction) -> Result<Fraction, InteriorError> {
         let i = self.inputs;
         let share = steam_share(Bar(i.air.h2o)).get();
         if !(i.runaway && i.sea.water().0 > 0.0) || share <= 0.0 {
-            return derived;
+            return Ok(derived);
         }
         let plateau = self.plateau();
+        finite("plateau", plateau.0)?;
         let weights = self.weights();
         let moist: f64 = self
             .inputs
@@ -765,7 +771,7 @@ impl<'a> ClimateBody<'a> {
             .map(|(s, w)| w * runaway_albedo(s.effective_temperature, plateau).get())
             .sum();
         let a = derived.get() + (moist - derived.get()) * share;
-        Fraction::new(a.clamp(0.0, 1.0)).expect("a blend of fractions is a fraction")
+        Ok(Fraction::clamped(a).expect("a blend of fractions is a fraction"))
     }
 
     /// The CO₂ of its maximum greenhouse under `air`
@@ -797,7 +803,7 @@ pub(crate) fn annual_insolation(obliquity: Radian) -> AnnualInsolation {
 
 /// `x` as a fraction, held within 0 to 1.
 fn fraction(x: f64) -> Fraction {
-    Fraction::new(x.clamp(0.0, 1.0)).expect("a value held within 0 to 1 is a fraction")
+    Fraction::clamped(x).expect("a finite value held within 0 to 1 is a fraction")
 }
 
 /// The tilt the annual insolation reads of an `obliquity` from 0 to π:
