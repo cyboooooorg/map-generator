@@ -205,10 +205,11 @@ a cache hit prints them as read back, never recomputed.
 A store under the old default (`map-generator-store` in the working
 directory) is not moved: pass `--root map-generator-store` or move it.
 
-It prints a JSON summary on stdout:
+It prints a JSON summary on stdout (`schema` 1, made by `adapters`):
 
 | Field | Meaning |
 | --- | --- |
+| `schema` | The version of this summary's shape (`adapters::WORLD_SUMMARY_SCHEMA`), raised when a field changes or goes |
 | `system` | The system's id (16 hex digits): the stored system's for these inputs, else the id it gets once stored; a drawn seed is not stored, rerun with its `--seed` to store it under this id |
 | `body` | The full designation |
 | `keyframe` | The index of the present keyframe in the body's timeline |
@@ -218,6 +219,7 @@ It prints a JSON summary on stdout:
 | `evicted` | How many cache entries the eviction removed, also those it removed before an error |
 | `eviction_error` | The error that stopped the eviction, such as `adapters.store.io: …`; absent when it ran. The entries removed before it still count in `evicted` and leave `uses.json` |
 | `world`, `png` | The files written |
+| `labels` | The name of each class code, `[code, "name"]` (`[1.0, "Af"]`), for `climate.koppen`, `surface.liquid`, `surface.material` and `surface.biome`; absent for other fields |
 | `ramp` | The PNG's legend: the stops of its colour ramp, each `[value, [r, g, b]]` in the field's unit (kelvin for a temperature), linear between stops and clamped at the ends |
 | `notes` | Codes of non-fatal outcomes, empty when none: `world.climate.no-zonal-profile` when the body has no zonal climate (a tidally locked rotator, or a seasonal profile with a temperature at or below 0 K, out of the model's domain; a body with no surface fails earlier with `world.relief.no-surface`), so the world holds the relief only and a `climate.*` `--field` is refused; `world.climate.temperature-out-of-range: cell=…, kelvin=…` when a step temperature leaves the stored 20 to 4300 K range (a runaway greenhouse past the hottest published surface) or is not a number, with the same outcome: the relief is kept, no temperature field is stored; `world.climate.no-water-cycle` when the keyframe carries no water cycle, so no precipitation field is stored (the temperature fields are); `world.climate.precipitation-clamped: cells=…` when a step's precipitation passed the stored range's top (9300 mm a month) and was clamped to it. The precipitation fields are stored even when the temperature left its range. `world.surface.no-plants` when a water cycle meets no plants (no vegetation field), `world.surface.no-outlet` when it has no sea for its rivers to reach. A cache hit prints the notes stored with the world, the same as the run that built it |
 

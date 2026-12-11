@@ -14,6 +14,7 @@ mod store;
 mod text;
 mod world_codec;
 mod world_run;
+mod world_summary;
 
 #[cfg(test)]
 mod error_codes_tests;
@@ -33,3 +34,4 @@ pub use world_codec::{CodecError, decode, encode, render_note, render_notes};
 pub use world_run::{
     MAX_WIDTH, PresentError, WorldRefusal, WorldRequest, WorldRun, WorldRunError, run as run_world,
 };
+pub use world_summary::{WORLD_SUMMARY_SCHEMA, WorldSummary};
