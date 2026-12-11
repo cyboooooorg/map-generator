@@ -45,7 +45,10 @@ the kind of the central object.
   (12) equal-time steps from the northern spring equinox (`land(band,
   step)`, `sea(band, step)`). The 12-step mean of a band is the same for
   land and sea. Both vectors must hold one row per band, else
-  `contract.profile-bands` on construction and on deserialisation. The
+  `contract.profile-bands` on construction and on deserialisation, and
+  every temperature must be above 0 K, else
+  `contract.profile-not-above-zero` (the engine publishes no profile
+  below its domain, #1145). The
   diffusion `D` and the longwave slope `B` it was solved with are cause
   nodes (`planet.surface.zonal.diffusion`,
   `planet.surface.zonal.longwave-slope`), not fields. `ZonalClimate::water`
@@ -164,6 +167,7 @@ Each crate's README lists its own codes. The contract's:
 | `contract.sources-not-ordered` | | Stellar sources not in non-increasing mass |
 | `contract.not-a-prefix` | `len` | A scratch trace adopted by a trace that is not its prefix |
 | `contract.profile-bands` | `land`, `sea` (row counts) | A seasonal profile without one row per band |
+| `contract.profile-not-above-zero` | `band`, `step` | A seasonal profile with a temperature at or below 0 K, land's first |
 | `contract.water-bands` | `evaporation`, `net`, `available` (row counts) | A zonal water cycle without one row per band |
 | `contract.negative-available` | `band`, `step` | A zonal water cycle whose available energy A is below 0 |
 | `contract.negative-precipitation` | `band`, `step` | A zonal water cycle whose E + (P - E) is below 0 beyond `PRECIPITATION_MARGIN` |

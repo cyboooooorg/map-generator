@@ -434,10 +434,12 @@ impl SeasonalProfile {
     ///
     /// # Errors
     ///
-    /// `ProfileBands` when either has not [`ZONAL_BANDS`] rows, and
+    /// `ProfileBands` when either has not [`ZONAL_BANDS`] rows,
     /// `NotFinite` for a NaN or an infinite temperature, under the
     /// profile's path in the planet state, `surface.zonal.profile` (as
-    /// the interior's samples are checked under `interior.samples`).
+    /// the interior's samples are checked under `interior.samples`), and
+    /// `ProfileNotAboveZero` for a temperature at or below 0 K, land's
+    /// first (the engine publishes none, #1145; a cached file may).
     pub fn new(
         land: Vec<[Kelvin; SEASON_STEPS]>,
         sea: Vec<[Kelvin; SEASON_STEPS]>,
@@ -452,6 +454,13 @@ impl SeasonalProfile {
             return Err(ContractError::NotFinite {
                 code: "surface.zonal.profile".to_owned(),
             });
+        }
+        for rows in [&land, &sea] {
+            for (band, row) in rows.iter().enumerate() {
+                if let Some(step) = row.iter().position(|t| t.0 <= 0.0) {
+                    return Err(ContractError::ProfileNotAboveZero { band, step });
+                }
+            }
         }
         Ok(Self { land, sea })
     }
@@ -840,6 +849,32 @@ mod tests {
             Err(ContractError::NotFinite {
                 code: "surface.zonal.profile".to_owned()
             })
+        );
+        let mut sea = rows(ZONAL_BANDS, 280.0);
+        sea[3][7] = Kelvin(0.0);
+        assert_eq!(
+            SeasonalProfile::new(rows(ZONAL_BANDS, 280.0), sea.clone()),
+            Err(ContractError::ProfileNotAboveZero { band: 3, step: 7 })
+        );
+        // Land's first, and below zero too.
+        let mut land = rows(ZONAL_BANDS, 280.0);
+        land[5][1] = Kelvin(-1.0);
+        assert_eq!(
+            SeasonalProfile::new(land, sea.clone()),
+            Err(ContractError::ProfileNotAboveZero { band: 5, step: 1 })
+        );
+        // Any temperature above zero is in the contract.
+        let mut warm = rows(ZONAL_BANDS, 280.0);
+        warm[0][0] = Kelvin(f64::MIN_POSITIVE);
+        assert!(SeasonalProfile::new(warm, rows(ZONAL_BANDS, 280.0)).is_ok());
+        // A cached file gets the same check as a fresh profile.
+        let cold = serde_json::json!({ "land": rows(ZONAL_BANDS, 280.0), "sea": sea });
+        let error = serde_json::from_value::<SeasonalProfile>(cold).unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("contract.profile-not-above-zero"),
+            "{error}"
         );
     }
 
