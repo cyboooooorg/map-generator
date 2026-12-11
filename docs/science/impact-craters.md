@@ -811,10 +811,15 @@ more are flooded flat at a date of that window and darkened.
   not of depths).
   The shape of a crater past Pike's depth and rim is legacy's, with no
   source found in the constants study of #634: the ejecta's reach (3
-  radii), the rim's and the ejecta's irregularity (6 % and 40 %), the
-  15 % of the old relief kept inside, the rim standing on its ground from
-  half a radius, the central peak at 0.3 and the peak ring at 0.18 of the
-  depth, the flat floor from 0.25 to 0.6 radii. So is the smallest crater
+  radii, thinning out from 2), the rim's and the ejecta's irregularity
+  (6 % and 40 %, from the second and the third harmonic), the 15 % of
+  the old relief kept inside, the rim standing on its ground from half a
+  radius and giving way to the ejecta between 0.92 and 1.08 radii, the
+  wall rising as the power 1.6 of the distance from the floor, the
+  central peak at 0.3 and the peak ring at 0.18 of the depth, the peak
+  0.13 radius wide and the ring at 0.5 radius, 0.07 wide, the flat floor
+  from 0.25 to 0.6 radii, the site's level read at 0.7 radius, and the
+  rim growing to its height on a crater three times the smallest drawn. So is the smallest crater
   the world draws, 4 cells, below which a rim is a ring of dots. So is
   the largest: the draw's last octave of diameters is the one that holds
   the body's radius, so craters stay under a bound between one and two

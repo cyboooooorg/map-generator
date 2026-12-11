@@ -70,6 +70,23 @@ const RING_SHAPE: (f64, f64) = (0.5, 0.07);
 /// Calibration: where the site's mean level is sampled, in crater radii
 /// from the centre. No source (legacy-final, `reference_level`).
 const LEVEL_RADII: f64 = 0.7;
+/// Calibration: where the ejecta blanket starts thinning to nothing, in
+/// crater radii; it is gone at [`EJECTA_RADII`]. No source (legacy-final,
+/// `blend`).
+const EJECTA_FADE: f64 = 2.0;
+/// Source: McGetchin, Settle & Head 1973: an ejecta blanket thins about
+/// as the cube of the distance from the centre, in crater radii.
+const EJECTA_DECAY: i32 = -3;
+/// Calibration: a rim reaches its full height on a crater this many
+/// times [`MIN_CELLS`] across. No source (legacy-final).
+const RIM_GROWTH: f64 = 3.0;
+/// Definition: the octaves of diameter, over the transition, across
+/// which the flat floor widens: the sixteen transitions of
+/// [`FLOOR_RADIUS`] are 2⁴.
+const FLOOR_OCTAVES: f64 = 4.0;
+/// Calibration: the lowest harmonic of the rim outline's irregularity,
+/// then of the ejecta lobes'. No source (legacy-final, `blend`).
+const FIRST_HARMONIC: (u32, u32) = (2, 3);
 
 /// What the craters of a body are drawn from, read from its state.
 #[derive(Clone, Debug, PartialEq)]
@@ -505,8 +522,8 @@ impl Profile {
         // A rim a cell or two wide is sampled, not drawn: it grows from
         // nothing at the smallest crater drawn to its height at three
         // times that. The floor stays where it was.
-        let rim = full_rim * smoothstep(MIN_CELLS, 3.0 * MIN_CELLS, 2.0 / cell.max(1e-9));
-        let complexity = ((d.0 / t.0).log2() / 4.0).clamp(0.0, 1.0);
+        let rim = full_rim * smoothstep(MIN_CELLS, RIM_GROWTH * MIN_CELLS, 2.0 / cell.max(1e-9));
+        let complexity = ((d.0 / t.0).log2() / FLOOR_OCTAVES).clamp(0.0, 1.0);
         let ring = ring_share(d, t);
         let mut rng = Rng(crater.shape);
         let mut harmonics = || {
@@ -546,7 +563,7 @@ impl Profile {
     /// direction `(cos θ, sin θ)` of the tangent plane, over `old`, for a
     /// crater formed on ground at `level`.
     fn blend(&self, r: f64, direction: (f64, f64), old: f64, level: f64) -> f64 {
-        let r = r / (1.0 + RIM_JITTER * Self::wave(&self.outline, 2, direction));
+        let r = r / (1.0 + RIM_JITTER * Self::wave(&self.outline, FIRST_HARMONIC.0, direction));
         // Share of the cavity, against the ejecta, across the rim.
         let w = 1.0 - smoothstep(RIM_BLEND.0, RIM_BLEND.1, r);
         let inside = if w > 0.0 {
@@ -573,9 +590,9 @@ impl Profile {
             0.0
         };
         let outside = if w < 1.0 {
-            let lobes = (1.0 + EJECTA_LOBES * Self::wave(&self.lobes, 3, direction)).max(0.0);
+            let lobes = (1.0 + EJECTA_LOBES * Self::wave(&self.lobes, FIRST_HARMONIC.1, direction)).max(0.0);
             let ejecta =
-                self.rim * lobes * r.max(1.0).powi(-3) * (1.0 - smoothstep(2.0, EJECTA_RADII, r));
+                self.rim * lobes * r.max(1.0).powi(EJECTA_DECAY) * (1.0 - smoothstep(EJECTA_FADE, EJECTA_RADII, r));
             old + ejecta
         } else {
             0.0
