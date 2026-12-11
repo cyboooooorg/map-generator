@@ -53,6 +53,23 @@ const PEAK_HEIGHT: f64 = 0.3;
 const RING_HEIGHT: f64 = 0.18;
 /// Calibration: see [`PEAK_HEIGHT`].
 const FLOOR_RADIUS: (f64, f64) = (0.25, 0.6);
+/// Calibration: the radii, in crater radii, across which the cavity
+/// gives way to the ejecta at the rim. No source (legacy-final
+/// `crates/mapgen/src/craters.rs`, `blend`).
+const RIM_BLEND: (f64, f64) = (0.92, 1.08);
+/// Calibration: the power of a complex crater's wall, from its flat
+/// floor up to the rim (a simple crater's bowl is the square). No
+/// source (legacy-final, `blend`).
+const WALL_POWER: f64 = 1.6;
+/// Calibration: the width of the central peak, in crater radii (a
+/// Gaussian's scale). No source (legacy-final, `blend`).
+const PEAK_WIDTH: f64 = 0.13;
+/// Calibration: the peak ring's radius and width, in crater radii (a
+/// Gaussian's centre and scale). No source (legacy-final, `blend`).
+const RING_SHAPE: (f64, f64) = (0.5, 0.07);
+/// Calibration: where the site's mean level is sampled, in crater radii
+/// from the centre. No source (legacy-final, `reference_level`).
+const LEVEL_RADII: f64 = 0.7;
 
 /// What the craters of a body are drawn from, read from its state.
 #[derive(Clone, Debug, PartialEq)]
@@ -416,7 +433,7 @@ fn reach(radius: f64) -> f64 {
 }
 
 /// Mean height over a crater's site before it forms: its centre and six
-/// points at 0.7 radii.
+/// points at [`LEVEL_RADII`].
 fn reference_level(
     grid: &Grid,
     height: &[f32],
@@ -425,7 +442,7 @@ fn reference_level(
     east: [f64; 3],
     north: [f64; 3],
 ) -> f64 {
-    let (s, k) = (0.7 * radius).sin_cos();
+    let (s, k) = (LEVEL_RADII * radius).sin_cos();
     let mut sum = f64::from(height[grid.index_of(c)]);
     for i in 0..6 {
         let (sp, cp) = (f64::from(i) * PI / 3.0).sin_cos();
@@ -531,20 +548,22 @@ impl Profile {
     fn blend(&self, r: f64, direction: (f64, f64), old: f64, level: f64) -> f64 {
         let r = r / (1.0 + RIM_JITTER * Self::wave(&self.outline, 2, direction));
         // Share of the cavity, against the ejecta, across the rim.
-        let w = 1.0 - smoothstep(0.92, 1.08, r);
+        let w = 1.0 - smoothstep(RIM_BLEND.0, RIM_BLEND.1, r);
         let inside = if w > 0.0 {
             let x = r.min(1.0);
             let wall = if self.floor > 0.0 {
-                ((x - self.floor) / (1.0 - self.floor)).max(0.0).powf(1.6)
+                ((x - self.floor) / (1.0 - self.floor))
+                    .max(0.0)
+                    .powf(WALL_POWER)
             } else {
                 x * x
             };
             let mut cavity = self.rim - self.depth * (1.0 - wall);
             if self.peak > 0.0 {
-                cavity += self.peak * (-(x / 0.13).powi(2)).exp();
+                cavity += self.peak * (-(x / PEAK_WIDTH).powi(2)).exp();
             }
             if self.ring > 0.0 {
-                cavity += self.ring * (-((x - 0.5) / 0.07).powi(2)).exp();
+                cavity += self.ring * (-((x - RING_SHAPE.0) / RING_SHAPE.1).powi(2)).exp();
             }
             // The floor lies flat at the site's level, the wall and the
             // rim on the ground they are dug in.
