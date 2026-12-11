@@ -53,8 +53,7 @@ world of references 6 and 8 are left out), the storage range on all,
 and the determinism of the plate path. The censuses with no reference
 analogue stay in `crates/world/tests/relief_heavy.rs` (tier 3).
 
-`tests/contracts.rs` checks the reference seeds, a pinned system id and
-that the workspace builds.
+`tests/contracts.rs` checks the reference seeds and a pinned system id.
 
 `tests/climate_census.rs` holds the heavy climate censuses (tier 3,
 ignored by default, run by `mise run test:heavy`). On the 15 km worlds

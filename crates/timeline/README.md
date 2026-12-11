@@ -1,9 +1,9 @@
 # `timeline`: the contract between the engines
 
 The published language shared by the system engine and the map
-generator: per body, keyframes (the full state at a date) and dated
-events with the state before and after, each with its cause trees. Data
-types only, with validation.
+generator: per body, its keyframes (the full state at a date, with its
+cause trees) and the present date. Dated events are not in the contract
+yet. Data types only, with validation.
 
 A keyframe carries physical forcings and states (fluxes per stellar
 source, orbit, spin, interior, climate, atmosphere, surface liquid), never

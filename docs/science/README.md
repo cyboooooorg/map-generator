@@ -236,7 +236,7 @@ Add a diagram whenever a picture explains faster than a paragraph.
 - Trim the excerpt to the lines that carry the idea, keep the source's
   names, and say which file it comes from.
 - Link source files with absolute GitHub `blob/main` URLs
-  (`https://github.com/cyboooooorg/map-generator/blob/main/crates/mapgen/src/rings.rs`),
+  (`https://github.com/cyboooooorg/map-generator/blob/main/crates/science/src/orbit.rs`),
   not relative paths, which leave the book, and not line numbers, which
   drift.
 - When the code changes the behaviour an article describes, update the

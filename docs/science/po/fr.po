@@ -944,11 +944,11 @@ msgstr ""
 #: index.md
 msgid ""
 "Link source files with absolute GitHub `blob/main` URLs (`https://github.com/"
-"cyboooooorg/map-generator/blob/main/crates/mapgen/src/rings.rs`), not "
+"cyboooooorg/map-generator/blob/main/crates/science/src/orbit.rs`), not "
 "relative paths, which leave the book, and not line numbers, which drift."
 msgstr ""
 "Liez les fichiers source par des URL GitHub absolues `blob/main` (`https://"
-"github.com/cyboooooorg/map-generator/blob/main/crates/mapgen/src/rings.rs`), "
+"github.com/cyboooooorg/map-generator/blob/main/crates/science/src/orbit.rs`), "
 "pas par des chemins relatifs, qui sortent du livre, ni par des numéros de "
 "ligne, qui dérivent."
 
