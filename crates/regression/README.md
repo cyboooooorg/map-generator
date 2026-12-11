@@ -2,8 +2,14 @@
 
 The tier-2 regression suite (see `CLAUDE.md`, Tests): a few reference
 systems generated once per run on a coarse grid, then statistics with
-tolerances, contracts and determinism asserted on them. No other test
-generates a system or a world of its own outside tier 3.
+tolerances, contracts and determinism asserted on them. No test
+generates a system or a world other than the shared reference requests
+outside tier 3; tier 2 may redraw a reference request (purity, the CLI's
+commands) where reading the shared references would cost more (#1271):
+`generation_is_pure_within_a_run` in `tests/planets.rs` and each test of
+`tests/cli.rs`, since `regression::references()` costs about 350 s per
+nextest process (#785). The world digest's 240 km world stays an
+exception the user granted (#1177).
 
 Test-only: it may depend on every engine, which a domain crate may not,
 even as a dev-dependency. Budget: 8 minutes on CI.

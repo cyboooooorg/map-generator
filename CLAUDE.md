@@ -131,12 +131,15 @@ the budgets.
   (no `npm ci` there on this machine).
 - A change to a law drawn by a figure regenerates it with
   `mise run docs:figures`: CI fails on a stale figure.
-- No test generates a system or a world of its own outside tier 3:
-  tier-2 tests assert on the shared reference systems. One exception,
-  the user's (2026-12-10, #1177): the world digest builds one world of a
-  reference planet on a 240 km grid in tier 2, so that a change of
-  `world::build` forces its engine bump. A tier-1 test that would build
-  one is marked `#[ignore = "heavy: …"]` (#1192).
+- No test generates a system or a world other than the shared reference
+  requests outside tier 3: tier-2 tests assert on the shared reference
+  systems. Tier 2 may redraw a reference request (purity, the CLI's
+  commands) where reading the shared references would cost more (the
+  user's, 2026-12-11, #1271). One exception, the user's (2026-12-10,
+  #1177): the world digest builds one world of a reference planet on a
+  240 km grid in tier 2, so that a change of `world::build` forces its
+  engine bump. A tier-1 test that would build one is marked
+  `#[ignore = "heavy: …"]` (#1192).
 - Expected values come from sources, not from the code. A test that pins
   the code's current output is allowed only in tier 2, as a regression
   net.

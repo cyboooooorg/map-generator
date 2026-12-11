@@ -18,8 +18,12 @@ split by `.config/nextest.toml`.
   `#[ignore = "heavy: <why>"]`. Flag a test in the wrong tier, and any
   `#[ignore]` without the `heavy:` reason.
 - **No world of its own.** Outside tier 3, no test draws a system or
-  generates a world itself: tier-2 tests use the shared references, tier-1
-  tests use hand-built inputs small enough to read.
+  generates a world other than the shared reference requests: tier-2
+  tests use the shared references, tier-1 tests use hand-built inputs
+  small enough to read. Tier 2 may redraw a reference request where
+  reading the shared references would cost more (purity, the CLI's
+  commands, #1271), and the world digest builds its 240 km world (#1177);
+  see CLAUDE.md, Tests.
 - **Sources.** Every expected value cites where it comes from (a paper,
   a measured body, a published table) in a comment or the test name. A
   value copied from the code's own output is allowed only in tier 2, as a
