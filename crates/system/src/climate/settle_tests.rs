@@ -1154,3 +1154,22 @@ fn the_fixed_point_returns_the_error_of_a_solve() {
         }
     );
 }
+
+/// A runaway whose moist plateau is NaN is refused under its name before
+/// the runaway albedo reads it (#1247). No input found makes the plateau
+/// NaN (its column absorbs a NaN air): it is set on the body.
+#[test]
+fn a_nan_plateau_is_refused() {
+    let mut inputs = earth();
+    inputs.runaway = true;
+    inputs.air.h2o = 1.0;
+    let mut body = ClimateBody::new(&inputs, Numerics::DEFAULT);
+    body.plateau = Some(WattPerSquareMetre(f64::NAN));
+    let error = body
+        .runaway_albedo(Fraction::new(0.3).unwrap())
+        .unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "system.climate.not-finite: quantity=plateau, value=NaN"
+    );
+}

@@ -36,6 +36,25 @@ fn a_failed_loop_keeps_the_climate_it_started_from() {
     assert_eq!(looped.upper, None);
 }
 
+/// A pass of the loop whose profile's annual balance is not finite (a
+/// NaN rotation period, so a NaN diffusion) fails the loop with the
+/// solver's error rather than a failed pass that keeps the climate it
+/// started from (#1247).
+#[test]
+fn a_loop_pass_not_finite_is_an_error() {
+    let inputs = mars();
+    let solved = solve(&inputs, WARM_DRAW).unwrap();
+    let mut spun = inputs.clone();
+    spun.rotation_period = science::units::Second(f64::NAN);
+    let error = upper_loop(&spun, solved).unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .starts_with("system.climate.not-finite: quantity=annual-balance"),
+        "{error}"
+    );
+}
+
 #[test]
 fn mars_settles_under_its_upper_air() {
     let inputs = mars();
