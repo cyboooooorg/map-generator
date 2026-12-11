@@ -47,13 +47,15 @@ pub fn heat_flux(total: Watt, radius: Metre) -> WattPerSquareMetre {
 ///
 /// [`FractionOutOfRange`] for a NaN or an infinite `flux`.
 pub fn volcanic_intensity(flux: WattPerSquareMetre) -> Result<Fraction, FractionOutOfRange> {
+    if !flux.0.is_finite() {
+        return Err(FractionOutOfRange(flux.0));
+    }
     if flux.0 <= 0.0 {
         return Ok(Fraction::new(0.0).expect("zero is a fraction"));
     }
     let exponent =
         (1.0 / EARTH_VOLCANIC_INTENSITY).ln() / (FULL_VOLCANISM_FLUX.0 / EARTH_HEAT_FLUX.0).ln();
     let intensity = EARTH_VOLCANIC_INTENSITY * (flux.0 / EARTH_HEAT_FLUX.0).powf(exponent);
-    // NaN and +inf pass the guard above and reach `clamped`, which refuses them.
     Fraction::clamped(intensity)
 }
 

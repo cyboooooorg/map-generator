@@ -324,7 +324,8 @@ pub fn roche_factor(ratio: f64) -> Result<Fraction, FractionOutOfRange> {
     } else {
         (ratio - 1.0).powi(2) * (2.0 * ratio + 1.0) / (2.0 * ratio.powi(3))
     };
-    Fraction::try_from(k)
+    // Rounding takes the product form past 1 from ξ ≈ 7e17; it tends to 1.
+    Fraction::clamped(k)
 }
 
 /// Escape velocity at the surface of a body of `mass` and `radius`:
@@ -408,9 +409,9 @@ pub fn boil_off_ceiling(
     } else if flux.0 <= 0.0 {
         1.0
     } else {
-        log_log_read(core_mass.0.ln(), flux.0.ln()).exp()
+        log_log_read(core_mass.0.ln(), flux.0.ln()).exp().min(1.0)
     };
-    // A ceiling read above one is one.
+    // A ceiling read above one is one, an overflow of `exp` included.
     Fraction::clamped(share)
 }
 

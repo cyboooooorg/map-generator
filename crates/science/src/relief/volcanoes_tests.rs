@@ -14,7 +14,7 @@ fn intensity(flux: f64) -> f64 {
 fn a_flux_that_is_not_finite_is_refused() {
     // NaN used to pass the `flux <= 0` guard and come out as 1, a heat pipe
     // (#1185).
-    for flux in [f64::NAN, f64::INFINITY] {
+    for flux in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
         assert!(
             volcanic_intensity(WattPerSquareMetre(flux)).is_err(),
             "{flux}"

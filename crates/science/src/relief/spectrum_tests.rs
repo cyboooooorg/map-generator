@@ -67,6 +67,7 @@ fn octaves_refuse_a_cell_or_a_wavelength_that_is_not_positive() {
         (6_371e3, 0.0),
         (6_371e3, -15e3),
         (6_371e3, f64::NAN),
+        (6_371e3, f64::INFINITY),
         (f64::NAN, 15e3),
         (f64::INFINITY, 15e3),
         (0.0, 15e3),

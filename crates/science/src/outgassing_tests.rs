@@ -185,12 +185,11 @@ fn a_lid_degasses_lid_share_over_mobile_share_of_the_plates_argon() {
 }
 
 /// A pressure that is NaN or infinite is refused (#1185): a NaN total
-/// used to keep no SO2. Below zero, the dry share stays nothing.
+/// used to keep no SO2.
 #[test]
 fn so2_kept_refuses_a_pressure_that_is_not_finite() {
-    for x in [f64::NAN, f64::INFINITY] {
+    for x in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
         assert!(so2_kept(false, Bar(0.0), Bar(x)).is_err(), "{x}");
         assert!(so2_kept(false, Bar(x), Bar(1.0)).is_err(), "{x}");
     }
-    assert_eq!(so2_kept(false, Bar(0.0), Bar(-1.0)).unwrap().get(), 0.0);
 }

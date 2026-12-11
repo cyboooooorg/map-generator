@@ -652,14 +652,27 @@ fn kelt_9_b_loses_within_wyttenbachs_span() {
     assert!(rate >= low && rate <= high, "10^{rate} g/s, K {k:?}");
 }
 
-/// A NaN or an infinite input is refused (#1185): `roche_factor` and the
-/// velocity of `shoreline_kept` used to panic, a NaN fluence or a NaN
-/// input of `boil_off_ceiling` to come out as one, keeping everything.
-/// The documented ends at zero and below stay.
+/// Definition: the inputs that are not finite, refused by every share law
+/// of this module (#1185).
+const NOT_FINITE: [f64; 3] = [f64::NAN, f64::INFINITY, f64::NEG_INFINITY];
+
+/// A ratio that is not finite is refused (#1185; it used to panic). Within
+/// the lobe `K = 0` stays (Erkaev et al. 2007, § 1, as
+/// [`a_planet_filling_its_roche_lobe_is_unbound`]), below zero too.
 #[test]
-fn escape_shares_refuse_inputs_that_are_not_finite() {
-    for x in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+fn roche_factor_refuses_a_ratio_that_is_not_finite() {
+    for x in NOT_FINITE {
         assert!(roche_factor(x).is_err(), "{x}");
+    }
+    assert_eq!(roche_factor(-1.0).unwrap().get(), 0.0);
+}
+
+/// A velocity or a fluence that is not finite is refused (#1185): a NaN
+/// fluence used to keep all the air. No fluence keeps all the air
+/// (`shoreline_kept`'s doc), below zero too.
+#[test]
+fn shoreline_kept_refuses_inputs_that_are_not_finite() {
+    for x in NOT_FINITE {
         assert!(
             shoreline_kept(MetrePerSecond(x), EARTH_XUV_FLUENCE, true).is_err(),
             "{x}"
@@ -668,6 +681,18 @@ fn escape_shares_refuse_inputs_that_are_not_finite() {
             shoreline_kept(SHORELINE_VELOCITY, JoulePerSquareMetre(x), false).is_err(),
             "{x}"
         );
+    }
+    let kept = shoreline_kept(SHORELINE_VELOCITY, JoulePerSquareMetre(-1.0), true);
+    assert_eq!(kept.unwrap().get(), 1.0);
+}
+
+/// A core mass or a flux that is not finite is refused (#1185): a NaN used
+/// to read as a ceiling of one. A core of no mass keeps nothing, a planet
+/// under no light everything (`boil_off_ceiling`'s doc, the limits of the
+/// extension), below zero too.
+#[test]
+fn boil_off_ceiling_refuses_inputs_that_are_not_finite() {
+    for x in NOT_FINITE {
         assert!(
             boil_off_ceiling(EarthMass(x), EarthFlux(1.0)).is_err(),
             "{x}"
@@ -677,24 +702,13 @@ fn escape_shares_refuse_inputs_that_are_not_finite() {
             "{x}"
         );
     }
-    let share = |r: Result<Fraction, FractionOutOfRange>| r.unwrap().get();
-    assert_eq!(share(roche_factor(-1.0)), 0.0);
-    assert_eq!(
-        share(shoreline_kept(
-            SHORELINE_VELOCITY,
-            JoulePerSquareMetre(-1.0),
-            true
-        )),
-        1.0
-    );
-    assert_eq!(share(boil_off_ceiling(EarthMass(0.0), EarthFlux(1.0))), 0.0);
-    assert_eq!(
-        share(boil_off_ceiling(EarthMass(-1.0), EarthFlux(1.0))),
-        0.0
-    );
-    assert_eq!(share(boil_off_ceiling(EarthMass(1.0), EarthFlux(0.0))), 1.0);
-    assert_eq!(
-        share(boil_off_ceiling(EarthMass(1.0), EarthFlux(-1.0))),
-        1.0
-    );
+    let ceiling = |core, flux| {
+        boil_off_ceiling(EarthMass(core), EarthFlux(flux))
+            .unwrap()
+            .get()
+    };
+    assert_eq!(ceiling(0.0, 1.0), 0.0);
+    assert_eq!(ceiling(-1.0, 1.0), 0.0);
+    assert_eq!(ceiling(1.0, 0.0), 1.0);
+    assert_eq!(ceiling(1.0, -1.0), 1.0);
 }

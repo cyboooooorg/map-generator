@@ -279,7 +279,7 @@ classes](../../docs/science/climate-classes.md)); [`science::biome`](../../docs/
 ## Error codes
 
 Every error displays a code with named parameters ([format](../timeline/README.md#error-codes)),
-checked by `assert_error_codes!`, which this crate exports to every crate's tests.
+checked by `assert_error_codes!` (`src/error_codes_tests.rs`, every crate).
 
 | Code | Parameters | When |
 | --- | --- | --- |

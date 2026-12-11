@@ -356,8 +356,10 @@ impl Annual {
 }
 
 /// `x` in `[0, 1]` as a [`Fraction`] (a rounding past either end is
-/// clamped). Panics on NaN, which only NaN coefficients give: the climate
-/// solver that builds them has no finiteness guard yet (#1247).
+/// clamped). Panics on NaN or an infinity, which the bisections feeding it
+/// never give: under NaN coefficients they keep `x` finite and the
+/// temperatures come out NaN instead, for the climate solver's guard
+/// (#1247).
 fn share(x: f64) -> Fraction {
     Fraction::clamped(x).expect("a finite share of finite coefficients")
 }

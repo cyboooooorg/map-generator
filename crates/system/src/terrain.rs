@@ -102,7 +102,8 @@ pub const LIQUID_CYCLE_AGE_SHARE: [f64; 2] = [0.2, 1.0];
 ///
 /// # Errors
 ///
-/// The errors of the trace; [`InteriorError::NotAFraction`] for an input of a share law that is not finite (#1185).
+/// The errors of the trace; [`InteriorError::NotAFraction`] for an input of a
+/// share law that is not finite (#1185).
 ///
 /// # Panics
 ///

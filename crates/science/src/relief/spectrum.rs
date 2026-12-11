@@ -37,12 +37,11 @@ pub fn persistence(hurst: f64) -> f64 {
 ///
 /// # Errors
 ///
-/// [`OctavesOutOfRange`] when `longest` or `cell` is not positive, or
-/// their ratio not finite: no grid has that many octaves, and none is
-/// made up (#1185).
+/// [`OctavesOutOfRange`] when `longest` or `cell` is not positive and
+/// finite: no grid has that many octaves, and none is made up (#1185).
 pub fn octaves(longest: Metre, cell: Metre) -> Result<u32, OctavesOutOfRange> {
     let ratio = longest.0 / (2.0 * cell.0);
-    if !(longest.0 > 0.0 && cell.0 > 0.0 && ratio.is_finite()) {
+    if !(longest.0 > 0.0 && cell.0 > 0.0 && ratio.is_finite() && cell.0.is_finite()) {
         return Err(OctavesOutOfRange { longest, cell });
     }
     if ratio < 1.0 {
@@ -51,8 +50,8 @@ pub fn octaves(longest: Metre, cell: Metre) -> Result<u32, OctavesOutOfRange> {
     Ok(ratio.log2().floor() as u32 + 1)
 }
 
-/// [`octaves`] asked of a wavelength or a cell that is not positive, or
-/// of a ratio that is not finite. Its `Display` is a code with its
+/// [`octaves`] asked of a wavelength or a cell that is not positive and
+/// finite. Its `Display` is a code with its
 /// parameters: `science.spectrum.octaves-out-of-range: longest=1, cell=0`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct OctavesOutOfRange {

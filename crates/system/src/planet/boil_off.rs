@@ -67,7 +67,8 @@ pub(crate) struct BoiledOff {
 ///
 /// # Errors
 ///
-/// The errors of the trace and of [`interior`]; [`InteriorError::NotAFraction`] for an input of a share law that is not finite (#1185).
+/// The errors of the trace and of [`interior`]; [`InteriorError::NotAFraction`]
+/// for an input of a share law that is not finite (#1185).
 pub(crate) fn boiled_off(
     trial: &Trial,
     drawn: &Drawn,

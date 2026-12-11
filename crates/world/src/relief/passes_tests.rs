@@ -154,8 +154,14 @@ fn forcing_reads_the_regime_not_the_body() {
     assert!(!f.plates);
     assert_eq!(f.analogue, Analogue::Mars);
     assert_eq!(f.ocean_share, None);
-    state.bulk.radius = leaf(&mut trace, "bulk.radius", EarthRadius(0.0));
-    assert_eq!(Forcing::read(&state), Err(ReliefError::NoRadius));
+    for radius in [0.0, -1.0] {
+        state.bulk.radius = leaf(&mut trace, "bulk.radius", EarthRadius(radius));
+        assert_eq!(
+            Forcing::read(&state),
+            Err(ReliefError::NoRadius),
+            "{radius}"
+        );
+    }
     state.surface = None;
     assert_eq!(Forcing::read(&state), Err(ReliefError::NoSurface));
 }

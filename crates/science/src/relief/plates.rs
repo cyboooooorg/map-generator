@@ -298,8 +298,9 @@ pub fn orogen_elevation(kind: Boundary) -> Metre {
 ///
 /// # Panics
 ///
-/// On a NaN `distance` or `convergence`: the world reads them from its
-/// grid and from plate speeds the contract keeps finite.
+/// On a NaN `distance` or `convergence` of an Andean margin or an island
+/// arc (other kinds weigh 0): the world reads them from its grid and from
+/// plate speeds the contract keeps finite.
 pub fn arc_weight(kind: Boundary, distance: Metre, convergence: MetrePerSecond) -> Fraction {
     let weight = match kind {
         Boundary::Andean | Boundary::IslandArc => {
@@ -325,7 +326,7 @@ pub fn arc_band_width() -> Metre {
 ///
 /// # Panics
 ///
-/// As [`arc_weight`].
+/// As [`arc_weight`], for a collision or an Andean margin.
 pub fn orogeny_weight(kind: Boundary, distance: Metre, convergence: MetrePerSecond) -> Fraction {
     let shape = match kind {
         Boundary::Collision => bump(distance.0, 0.0, COLLISION_SIGMA.0),

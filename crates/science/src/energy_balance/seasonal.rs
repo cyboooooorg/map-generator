@@ -535,7 +535,7 @@ pub(super) fn solve(
     let omega = TAU / year.0;
 
     let orientation = annual.orientation(ins);
-    // NaN only from NaN coefficients, as `annual::share` (#1247).
+    // Never NaN or infinite, as `annual::share` (#1247).
     let s = Fraction::clamped(edge_share(extent.edge, orientation))
         .expect("an edge of finite coefficients");
     let mut fixed = [Complex::ZERO; MODES];

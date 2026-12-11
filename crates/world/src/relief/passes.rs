@@ -195,7 +195,7 @@ impl Forcing {
             _ => (false, Analogue::Mars),
         };
         let radius = Metre::from(*state.bulk.radius.value());
-        if radius.0 <= 0.0 {
+        if radius.0.is_nan() || radius.0 <= 0.0 {
             return Err(ReliefError::NoRadius);
         }
         let heat = &state.heat;
@@ -377,6 +377,11 @@ pub(crate) fn haar_fluctuation(grid: &Grid, octs: &Octaves, forcing: &Forcing, h
 /// and Airy's step does not: on a light enough wet world (an Earth
 /// analogue under about 0.4 g) the platform is 0 and the mean step
 /// exceeds Airy's by what the noise carries beyond it. A dry world (no ocean) keeps only the noise, its plains.
+///
+/// # Panics
+///
+/// Panics on a `forcing` of a radius that is not positive, which
+/// [`Forcing::read`] refuses.
 pub fn continents(grid: &Grid, body: Seed, forcing: &Forcing) -> (Vec<f32>, Vec<bool>) {
     let (noise, mask) = continent_noise(grid, body.derive("relief.continents"), forcing);
     if forcing.ocean_share.is_none() {
@@ -438,7 +443,9 @@ pub fn highlands(grid: &Grid, body: Seed) -> Vec<f32> {
 ///
 /// # Panics
 ///
-/// Panics when `weight` does not hold one value per cell.
+/// Panics when `weight` does not hold one value per cell, and on a
+/// `forcing` of a radius that is not positive, which [`Forcing::read`]
+/// refuses.
 pub fn mountains(grid: &Grid, body: Seed, forcing: &Forcing, weight: &[f32]) -> Vec<f32> {
     assert_eq!(weight.len(), grid.cell_count(), "one weight per cell");
     let spectrum = Spectrum {
@@ -597,6 +604,11 @@ pub(crate) fn cones(grid: &Grid, body: Seed, forcing: &Forcing, arcs: &[f32]) ->
 /// radius; one narrower than a cell puts its volume into the cell it stands
 /// in (mean height over the cell). Cones overlap by their maximum. Uses
 /// `body.derive("relief.volcanoes")`; see [`cones`].
+///
+/// # Panics
+///
+/// Panics on a `forcing` of a radius that is not positive, which
+/// [`Forcing::read`] refuses.
 pub fn volcanoes(grid: &Grid, body: Seed, forcing: &Forcing, arcs: &[f32]) -> Vec<f32> {
     let mut out = vec![0.0_f32; grid.cell_count()];
     let side = cell_length(grid, forcing.radius);

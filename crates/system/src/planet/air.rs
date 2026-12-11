@@ -155,9 +155,9 @@ pub(crate) struct Air {
 ///
 /// # Errors
 ///
-/// The errors of the trace, [`InteriorError::Stellar`] when a star
-/// has no high-energy history at the trial's age, and
-/// [`InteriorError::NotAFraction`] for an input of a share law that is not finite (#1185).
+/// The errors of the trace, [`InteriorError::Stellar`] when a star has no
+/// high-energy history at the trial's age, and [`InteriorError::NotAFraction`]
+/// for an input of a share law that is not finite (#1185).
 #[expect(
     clippy::too_many_arguments,
     reason = "one argument per step of the chain the air reads"

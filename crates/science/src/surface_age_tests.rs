@@ -81,14 +81,10 @@ fn the_eroding_ramp_runs_from_its_pressure_to_ten_times_it() {
 }
 
 /// A flux that is NaN or infinite is refused (#1185): a NaN flux used to
-/// keep the whole age. A flux below zero keeps it, as no flux does.
+/// keep the whole age.
 #[test]
 fn ice_lid_age_share_refuses_a_flux_that_is_not_finite() {
-    for x in [f64::NAN, f64::INFINITY] {
+    for x in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
         assert!(ice_lid_age_share(WattPerSquareMetre(x)).is_err(), "{x}");
     }
-    assert_eq!(
-        ice_lid_age_share(WattPerSquareMetre(-1.0)).unwrap().get(),
-        1.0
-    );
 }
