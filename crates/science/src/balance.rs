@@ -19,8 +19,9 @@
 //! see `docs/science/planet-atmospheres.md`, "The climate solver of the
 //! rewrite (study 25)".
 
-use crate::constants::{STANDARD_GRAVITY, STEFAN_BOLTZMANN};
+use crate::constants::{EARTH_DRY_AIR_WEIGHT, STANDARD_GRAVITY, STEFAN_BOLTZMANN};
 use crate::habitable::runaway_flux;
+use crate::life::{CIPM_AR_SHARE, CIPM_CO2_SHARE, CIPM_N2_SHARE, CIPM_O2_SHARE};
 use crate::radiation::column::{ColumnCache, Profile, outgoing_longwave, skin_temperature};
 use crate::radiation::gases::PartialPressures;
 use crate::radiation::methane::stratospheric_share;
@@ -383,21 +384,25 @@ pub const PLATEAU_SETTLED: WattPerSquareMetre = WattPerSquareMetre(0.01);
 /// and the start of its fixed point.
 pub const SIMPSON_NAKAJIMA_W_M2: WattPerSquareMetre = WattPerSquareMetre(282.0);
 
-/// Definition: Earth's dry air, bar: 0.78 of N₂, 0.21 of O₂ and 400 ppm
-/// of CO₂ (the legacy `EARTH_AIR`). Its argon is left at 0, as legacy
-/// had it: argon neither absorbs nor changes the adiabat much (study 29:
-/// under 0.1 K on Earth), and the moist plateau and the radiation tests
-/// keep the air they were checked on. The air of Earth's moist plateau
-/// ([`EARTH_MOIST_PLATEAU`]) and of the radiation tests.
+/// Definition: Earth's dry air, bar: the reference dry air of the
+/// CIPM-2007 formula (Picard et al. 2008, Table 1: N₂, O₂, argon and CO₂,
+/// its 27 ppm of minor gases left out) times the weight of Earth's dry
+/// air ([`EARTH_DRY_AIR_WEIGHT`]), about 0.98728 bar in all: the dry air
+/// the model's own Earth weighs (Wiki study 77). It replaces legacy's
+/// 0.78 bar of N₂, 0.21 of O₂ and 400 ppm of CO₂ without argon (#1229).
+/// The air of Earth's moist plateau ([`EARTH_MOIST_PLATEAU`]), the
+/// reference of the diffusion
+/// ([`crate::energy_balance::diffusion::EARTH_AIR`]) and of the radiation
+/// tests.
 pub const EARTH_DRY_AIR: PartialPressures = PartialPressures {
-    n2: 0.78,
-    co2: 4e-4,
+    n2: CIPM_N2_SHARE * EARTH_DRY_AIR_WEIGHT.0,
+    co2: CIPM_CO2_SHARE * EARTH_DRY_AIR_WEIGHT.0,
     h2o: 0.0,
     ch4: 0.0,
     nh3: 0.0,
     so2: 0.0,
-    o2: 0.21,
-    ar: 0.0,
+    o2: CIPM_O2_SHARE * EARTH_DRY_AIR_WEIGHT.0,
+    ar: CIPM_AR_SHARE * EARTH_DRY_AIR_WEIGHT.0,
 };
 
 /// The moist plateau, W/m², of the `dry` air and the ozone column `ozone`
@@ -531,7 +536,7 @@ fn settle_plateau(
 /// 2013's 282 W/m², that of "a pure water atmosphere: neither any
 /// background gas nor any greenhouse gas other than water" (*Nature
 /// Geosci.* 6, 661, accepted manuscript p. 4). The plateau also holds
-/// Earth's N₂, O₂ and CO₂ ([`EARTH_DRY_AIR`]), which Goldblatt's does
+/// Earth's N₂, O₂, argon and CO₂ ([`EARTH_DRY_AIR`]), which Goldblatt's does
 /// not: the column's test holds that its CO₂ (400 ppm to 1 %) and N₂
 /// (one to three Earth's) move its outgoing radiation by under 3 %
 /// (`the_plateau_ignores_co2_and_nitrogen`; its O₂ is not varied). Earth holds 300 DU; a
@@ -549,7 +554,8 @@ pub const EARTH_PLATEAU_OZONE: DobsonUnit = DobsonUnit(0.0);
 /// star's limit ([`runaway_albedo`]) when its air holds no ozone.
 /// Solved by [`moist_plateau`] from [`SIMPSON_NAKAJIMA_W_M2`] over the
 /// [`PLATEAU_SURFACES`] (system engine 8, the gases' heat capacity read
-/// at their temperature, #828) and written down to the last bit: it
+/// at their temperature, #828; re-measured on system engine 65, the
+/// CIPM air of #1229, 289.7107 before) and written down to the last bit: it
 /// settles in one step (the second moves it by under 1e-13 W/m²), and
 /// was solved once per process before (about 0.2 s, #806). A change of
 /// the column, its gases or the plateau's inputs moves it: tier 1
@@ -557,7 +563,7 @@ pub const EARTH_PLATEAU_OZONE: DobsonUnit = DobsonUnit(0.0);
 /// fails until this value is re-measured. Page:
 /// `docs/science/radiative-transfer.md`, "Calibration of Earth's moist
 /// plateau".
-pub const EARTH_MOIST_PLATEAU: WattPerSquareMetre = WattPerSquareMetre(289.710_702_927_140_2);
+pub const EARTH_MOIST_PLATEAU: WattPerSquareMetre = WattPerSquareMetre(289.716_329_722_452_5);
 
 /// The moist plateau of Earth's dry air ([`EARTH_DRY_AIR`]) holding
 /// `ozone` in its infrared column, otherwise as [`EARTH_MOIST_PLATEAU`]

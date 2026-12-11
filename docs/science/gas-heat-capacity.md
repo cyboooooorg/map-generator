@@ -110,9 +110,18 @@ Reference Atmosphere, Seiff et al. 1985, through them).
   1181, and with Venus's 8.87 m s⁻² (NASA Venus Fact Sheet) a
   near-surface $g / c_p$ of 7.8 K/km (derived). Venus's real air is not
   an ideal gas (Dutt & Limaye 2018), which the 3 % may hold.
-- **Earth.** The model's dry air (78 % N₂, 21 % O₂, 400 ppm CO₂ by
-  volume) holds 1010.58 J kg⁻¹ K⁻¹ at 288 K and 1010.93 at 298.15 K, a
-  change of 0.035 % (derived).
+- **Earth.** The model's dry air ([the CIPM-2007
+  air](radiative-transfer.md#earths-reference-air): 78.0848 % N₂,
+  20.9390 % O₂, 0.9332 % argon and 400 ppm CO₂ by volume, #1229) holds
+  1004.35 J kg⁻¹ K⁻¹ at 288 K and 1004.70 at 298.15 K, a change of
+  0.035 % (derived); study 44's script took about 1004. Legacy's air,
+  without argon, held 1010.58 and 1010.93. On Lemmon et al. 2000's
+  three-gas air (78.12 % N₂, 20.96 % O₂, 0.92 % argon, their Table 3),
+  their ideal-gas capacity (eq. 18 and Table 12) gives 1004.925
+  J kg⁻¹ K⁻¹ at 298.15 K and 1005.014 at 300 K; the model, mixing the
+  JANAF rows the same way, gives 1004.878 and 1004.970, inside one unit
+  of the tables' last digit and the abridged atomic weights
+  (`earth_air_mixes_as_lemmon`).
 
 ## In the app
 
@@ -221,6 +230,12 @@ took before), cool by 120 to 675 K (engine 8, measured).
    (Venus Fact Sheet), and Titan's mass and mean radius, 1345.5e20 kg
    and 2575 km, giving 1.354 m s⁻² (Saturnian Satellite Fact Sheet), as
    the code's constants cite them.
+10. Lemmon, E. W., Jacobsen, R. T., Penoncello, S. G. & Friend, D. G.
+    2000, "Thermodynamic properties of air and mixtures of nitrogen,
+    argon, and oxygen from 60 to 2000 K at pressures to 2000 MPa",
+    *J. Phys. Chem. Ref. Data* 29, 331, doi:10.1063/1.1285884: Table 3,
+    eq. 18 and Table 12 (p. 345), the molar mass of air (p. 334), read
+    in the NIST reprint.
 
 ## See also
 

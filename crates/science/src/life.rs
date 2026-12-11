@@ -45,6 +45,17 @@ pub const CIPM_N2_SHARE: f64 = 0.780_848;
 /// CIPM-2007 formula, 0.209 390 (Picard et al. 2008, Table 1).
 pub const CIPM_O2_SHARE: f64 = 0.209_390;
 
+/// Source: the mole fraction of argon in the reference dry air of the
+/// CIPM-2007 formula, 0.009 332, the KRISS determination confirmed by the
+/// LNE: "x_Ar = 9.332(3) mmol mol⁻¹" (Picard et al. 2008, p. 150 and
+/// Table 1). Wiki study 77.
+pub const CIPM_AR_SHARE: f64 = 0.009_332;
+
+/// Source: the mole fraction of CO₂ in the reference dry air of the
+/// CIPM-2007 formula, 0.000 40, its "default value" for laboratory air
+/// (Picard et al. 2008, p. 150 and Table 1). Wiki study 77.
+pub const CIPM_CO2_SHARE: f64 = 0.000_40;
+
 /// Definition: the O₂ of a modern living air per bar of its N₂, by
 /// weight: the CIPM shares times the molar masses,
 /// `(O2 share × O2_MOLAR_MASS) / (N2 share × N2_MOLAR_MASS)`, about 0.306.

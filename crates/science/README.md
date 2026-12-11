@@ -261,7 +261,7 @@ fit's range, capped at the pole); `evaporation_efficiency` the Penman share `η`
 (Siler, Roe, Armour & Feldl 2018); `latent_heat` the latent heat its evaporation
 is converted with (over the stable condensate); `AVAILABLE_SHARE` the share of
 the absorbed sunlight available to evaporate, calibrated on Earth's 80 W m⁻²
-(0.579); `atmosphere_share` and `ocean_transport` give the ocean's part of the
+(0.578); `atmosphere_share` and `ocean_transport` give the ocean's part of the
 Hadley transport, whose divergence `A` loses (bounded at 0); `evaporation_limit`
 caps `E` (bulk formula). `orography`: the map's rain weights (inland decay,
 relief, `H_m`). See [precipitation](../../docs/science/precipitation.md).

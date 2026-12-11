@@ -838,17 +838,57 @@ mod tests {
         assert!((cp - expected).abs() <= within, "{cp}");
     }
 
+    /// Source: the three-gas air of Lemmon et al. 2000, Table 3: mole
+    /// fractions 0.7812 of N₂, 0.2096 of O₂ and 0.0092 of argon, taken as
+    /// partial pressures of a 1 bar air (*J. Phys. Chem. Ref. Data* 29,
+    /// 331, doi:10.1063/1.1285884).
+    const LEMMON_AIR: PartialPressures = PartialPressures {
+        n2: 0.7812,
+        co2: 0.0,
+        h2o: 0.0,
+        ch4: 0.0,
+        nh3: 0.0,
+        so2: 0.0,
+        o2: 0.2096,
+        ar: 0.0092,
+    };
+
+    /// Source: the ideal-gas heat capacity of that air, J kg⁻¹ K⁻¹, at
+    /// the JANAF rows of 298.15 and 300 K: Lemmon et al. 2000's eq. 18
+    /// with the coefficients of Table 12 (p. 345), times their R, 8.314 510
+    /// J mol⁻¹ K⁻¹, over their molar mass of air, 28.9586 g/mol (fixed points of air, p. 334),
+    /// evaluated to 0.001.
+    const LEMMON_CP: [(f64, f64); 2] = [(298.15, 1004.925), (300.0, 1005.014)];
+
+    /// Definition: how far the model's capacity may sit from Lemmon's,
+    /// J kg⁻¹ K⁻¹: one unit of the JANAF tables' last digit, 0.001 J mol⁻¹
+    /// K⁻¹, over 28.9586 g/mol (0.035), plus the abridged atomic weights'
+    /// half digit on the air's molar mass, 0.001 038 g/mol, times 1005 over
+    /// 28.9586 (0.036), plus half the last digit of [`LEMMON_CP`], 0.0005.
+    const LEMMON_TOLERANCE: f64 = 0.072;
+
+    /// The model mixes the JANAF capacities of N₂, O₂ and argon by mass as
+    /// Lemmon et al. 2000 mix theirs (eq. 14): on their air, at the rows
+    /// where JANAF needs no interpolation, it gives their eq. 18.
+    #[test]
+    fn earth_air_mixes_as_lemmon() {
+        for (t, page) in LEMMON_CP {
+            let cp = LEMMON_AIR.dry_heat_capacity(Kelvin(t));
+            println!("Lemmon's air at {t} K: {cp:.4} against {page}");
+            assert!((cp - page).abs() <= LEMMON_TOLERANCE, "{cp} at {t} K");
+        }
+    }
+
     /// The model's Earth dry air ([`EARTH_DRY_AIR`]) moves by 0.035 %
-    /// between 288 and 298.15 K, and holds about 1011 J kg⁻¹ K⁻¹ at both
-    /// (the page, "Check values", derived).
+    /// between 288 and 298.15 K (the page, "Check values", derived). Its
+    /// 1004.35 and 1004.70 J kg⁻¹ K⁻¹ there are printed, not asserted: they
+    /// are the code's own output, and every gas's capacity is held against
+    /// the JANAF tables above.
     #[test]
     fn earth_air_barely_moves() {
         /// Source: the page's derived change, 0.035 %, with half its last
         /// digit.
         const PAGE_CHANGE: (f64, f64) = (3.5e-4, 5e-6);
-        /// Source: the page's (and `gases.rs`'s) Earth dry air, about 1011
-        /// J kg⁻¹ K⁻¹, with half its last digit.
-        const PAGE_CP: (f64, f64) = (1011.0, 0.5);
         /// Source: Earth's mean surface temperature of the page's check,
         /// 288 K, and the tables' standard temperature, 298.15 K.
         const TEMPERATURES: (f64, f64) = (288.0, 298.15);
@@ -858,8 +898,5 @@ mod tests {
         let change = 1.0 - at_mean / at_standard;
         println!("Earth: {at_mean:.3} and {at_standard:.3} J/(kg K), {change:.6}");
         assert!((change - PAGE_CHANGE.0).abs() <= PAGE_CHANGE.1, "{change}");
-        for cp in [at_mean, at_standard] {
-            assert!((cp - PAGE_CP.0).abs() <= PAGE_CP.1, "{cp}");
-        }
     }
 }

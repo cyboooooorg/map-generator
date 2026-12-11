@@ -149,7 +149,8 @@ pub(crate) const EARTH_PRESSURE_BAR: f64 = 1.014;
 /// [`EARTH_PRESSURE_BAR`] cites: "Major: 78.08% Nitrogen (N2), 20.95%
 /// Oxygen (O2)", with "Argon (Ar) - 9340" ppm among the minor gases; the
 /// CO₂ as `docs/science/radiative-transfer.md` reads it). The tests' one
-/// measured air (#1186); the engines keep legacy's [`EARTH_AIR`].
+/// measured air (#1186); the engines take the CIPM-2007 air
+/// ([`EARTH_AIR`], #1229).
 pub(crate) const EARTH_DRY_AIR_BY_VOLUME: PartialPressures = PartialPressures {
     n2: 0.7808,
     co2: 420e-6,
@@ -170,7 +171,7 @@ pub(crate) const EARTH_N2_O2_SHARES: (f64, f64) =
 /// argon (`ar` is zero: the column now has a field for it, and the
 /// 9340 ppm are not put in it here): [`EARTH_N2_O2_SHARES`] of
 /// [`EARTH_PRESSURE_BAR`].
-/// [`EARTH_AIR`] is legacy's rounded 0.78 and 0.21 bar, not this air.
+/// [`EARTH_AIR`] is the engines' CIPM-2007 air (#1229), not this air.
 pub(crate) const EARTH_MEASURED_AIR: PartialPressures = PartialPressures {
     n2: EARTH_PRESSURE_BAR * EARTH_N2_O2_SHARES.0,
     co2: 0.0,

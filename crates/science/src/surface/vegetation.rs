@@ -16,7 +16,11 @@ use crate::units::Day;
 /// engine's PET ([`super::potential_mm`], capped by the bulk limit),
 /// Earth's `A` taken from CERES EBAF-TOA Ed4.2.1
 /// (doi:10.5067/TERRA-AQUA-NOAA20/CERES/EBAF_L3B004.2.1) absorbed
-/// sunlight × 0.579; RMSE 0.039, R² 0.991 (refit on 2026-12-05).
+/// sunlight × 0.579; RMSE 0.039, R² 0.991 (refit on 2026-12-05). Not
+/// refitted when `AVAILABLE_SHARE` became 0.578 (#1229): Earth's `A`
+/// fell by 0.17 % and the CIPM air's `η` rose by under 0.15 %, so every
+/// AI moves by under 0.32 %, inside half the last digit of 0.135
+/// (0.37 %), and a common factor leaves the slope as it is.
 pub const AI_HALF: f64 = 0.135;
 
 /// Calibration: fitted by us (study 50, section 4.2): the steepness of

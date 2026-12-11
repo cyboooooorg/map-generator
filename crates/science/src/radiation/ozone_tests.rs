@@ -58,7 +58,7 @@ const SEGURA_TABLE_2: [(f64, f64); 3] = [(3100.0, 1.2e18), (3400.0, 2.4e18), (36
 /// Source: Segura et al. 2005, Table 2, the Sun's column, cm⁻².
 const SEGURA_SUN: f64 = 8.4e18;
 
-/// Earth's O₂ (`balance::EARTH_DRY_AIR`, 0.21 bar).
+/// Earth's O₂ (`balance::EARTH_DRY_AIR`, about 0.207 bar).
 const EARTH_O2: Bar = Bar(crate::balance::EARTH_DRY_AIR.o2);
 
 /// Definition: the tolerance of an identity.

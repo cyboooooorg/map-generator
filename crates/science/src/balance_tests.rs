@@ -418,8 +418,8 @@ fn a_runaways_light_follows_its_steam_down_to_none() {
 /// over its +0.07 to +0.11 K scaled from Goldblatt et al. 2009's doubled
 /// N₂ (argon, 0.0127 bar, broadens less than N₂). An upper bound only:
 /// that window is for a wet climate, and this dry column, without the
-/// water's feedback, is about 12 times less sensitive (+0.005 K for the
-/// argon, +0.37 K for doubled N₂; the wet Earth at 280 ppm gives +0.125 K
+/// water's feedback, is far less sensitive (+0.003 K for the
+/// argon, +1.72 K for doubled N₂; the wet Earth at 280 ppm gives +0.125 K
 /// for its argon, `docs/science/planet-atmospheres.md`, "Argon").
 const EARTH_ARGON_WARMING_K: f64 = 0.2;
 
@@ -431,7 +431,13 @@ const EARTH_ARGON_BAR: f64 = 0.0127;
 fn earths_argon_warms_its_column_little() {
     // Earth's dry air under Earth's light, with and without its argon:
     // the argon weighs, broadens as air and steepens the dry slope.
-    let without = earth_surface(&EARTH_DRY_AIR, WattPerSquareMetre(0.0));
+    let without = earth_surface(
+        &PartialPressures {
+            ar: 0.0,
+            ..EARTH_DRY_AIR
+        },
+        WattPerSquareMetre(0.0),
+    );
     let with = earth_surface(
         &PartialPressures {
             ar: EARTH_ARGON_BAR,
@@ -662,6 +668,7 @@ fn thick_runaway() -> (PartialPressures, Bar, MetrePerSecondSquared) {
         n2: 3.0,
         co2: 90.0,
         o2: 0.0,
+        ar: 0.0,
         ..EARTH_DRY_AIR
     };
     (dry, Bar(1.0), STANDARD_GRAVITY)
@@ -822,5 +829,34 @@ fn the_earth_plateau_is_the_solved_plateau() {
         "solved {:?} vs EARTH_MOIST_PLATEAU {:?}",
         solved.0,
         EARTH_MOIST_PLATEAU.0
+    );
+}
+
+/// Source: the molar mass of the CIPM-2007 reference dry air, 28.965 46
+/// g/mol (Picard et al. 2008, eq. 3 over Table 1), kg/mol.
+const CIPM_DRY_AIR_MOLAR_MASS: f64 = 28.965_46e-3;
+
+/// Source: what Table 1's eight minor gases add to that molar mass,
+/// 0.000 537 g/mol (the sum of their `x_i M_i`), kg/mol: the most that
+/// leaving them out can move it.
+const CIPM_MINOR_GASES_MOLAR_MASS: f64 = 0.000_537e-3;
+
+/// Definition: the most the column's abridged atomic weights (IUPAC 2021,
+/// half a unit of their last digit: N₂ and O₂ ±0.001, Ar ±0.005, CO₂
+/// ±0.0015 g/mol) can move the air's molar mass, its shares times those,
+/// 0.001 038 g/mol (rounded up), kg/mol.
+const ABRIDGED_WEIGHTS_MOLAR_MASS: f64 = 0.001_038e-3;
+
+/// Earth's reference air is the CIPM-2007 air: its molar mass is the
+/// formula's, but for the minor gases it leaves out and the abridged
+/// atomic weights the column takes (Wiki study 77).
+#[test]
+fn earths_reference_air_weighs_as_the_cipm_air() {
+    let m = EARTH_DRY_AIR.molar_mass();
+    println!("Earth's reference air: {:.5} g/mol", m * 1e3);
+    assert!(
+        (m - CIPM_DRY_AIR_MOLAR_MASS).abs()
+            <= CIPM_MINOR_GASES_MOLAR_MASS + ABRIDGED_WEIGHTS_MOLAR_MASS,
+        "{m}"
     );
 }

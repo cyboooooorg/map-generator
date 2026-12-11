@@ -35,8 +35,7 @@ const SILER_ETA: [(f64, f64, f64); 3] = [
 ];
 
 /// Source: study 44 § 1's table, `η` = 0.455 and 0.143 at 288 K and 2 and
-/// 10 bar (derived), as `(K, Pa, η)`: printed, not asserted (see
-/// [`eta_matches_siler`]).
+/// 10 bar (derived), as `(K, Pa, η)` (see [`eta_matches_siler`]).
 const SILER_ETA_DENSE: [(f64, f64, f64); 2] = [
     (288.0, 2.0 * ONE_BAR, 0.455),
     (288.0, 10.0 * ONE_BAR, 0.143),
@@ -483,18 +482,16 @@ fn assert_eta((t, p, expected): (f64, f64, f64)) {
 }
 
 /// `η` reproduces study 44's checks of Siler et al.'s Penman share. The
-/// 2 and 10 bar rows are printed beside the study's values, not asserted:
-/// the study's script read air with argon (`M` = 28.97 g mol⁻¹, `c_p` ≈
-/// 1004 J kg⁻¹ K⁻¹, giving 0.45512 and 0.14283), the engine reads
-/// `EARTH_DRY_AIR` (0.45445 and 0.14250), half a unit of the last digit
-/// apart: a convention of the study's air, not of the law.
+/// study's script read air with argon (`M` = 28.97 g mol⁻¹, `c_p` ≈
+/// 1004 J kg⁻¹ K⁻¹, giving 0.45512 and 0.14283 at 2 and 10 bar), as
+/// `EARTH_DRY_AIR` does since #1229 (legacy's air without argon gave
+/// 0.45445, outside the 2 bar row's rounding).
 #[test]
 fn eta_matches_siler() {
-    SILER_ETA.into_iter().for_each(assert_eta);
-    for (t, p, study) in SILER_ETA_DENSE {
-        let eta = evaporation_efficiency(Kelvin(t), Pascal(p), &EARTH_DRY_AIR).expect("an η");
-        println!("η({t} K, {p} Pa) = {eta:.5}, study 44 (air with argon) {study}");
-    }
+    SILER_ETA
+        .into_iter()
+        .chain(SILER_ETA_DENSE)
+        .for_each(assert_eta);
 }
 
 /// `η`'s slope at 1 atm is study 44's, inside O'Gorman et al.'s range.
@@ -700,10 +697,10 @@ fn earth_check_table() {
     }
 
     // L⟨E⟩ is printed, not asserted: `A_E` = 122.1 W m⁻² was fitted to
-    // 80.0 W m⁻² under the study's air (with argon, `η` 0.2 % higher),
-    // which gives 80.015; on `EARTH_DRY_AIR` the same `A_E` gives 79.945,
-    // 0.005 under the one-decimal rounding. The engine's own fit on its
-    // air is `available_share_gives_earth_80`.
+    // 80.0 W m⁻² under the study's air (with argon), which gives 80.015,
+    // as `EARTH_DRY_AIR` does since #1229 (legacy's air without argon
+    // gave 79.945). The engine's own fit on its air is
+    // `available_share_gives_earth_80`.
     let latent = global_latent(&profile, &water);
     println!(
         "L⟨E⟩ {latent:.3} W m⁻²; study 44 (air with argon) {}",

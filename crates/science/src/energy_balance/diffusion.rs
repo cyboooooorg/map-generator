@@ -46,9 +46,11 @@ pub const EARTH_SIDEREAL_DAY: Second = Second(2.0 * std::f64::consts::PI / EARTH
 pub const DIFFUSION_REFERENCE_TEMPERATURE: Kelvin = STANDARD_TEMPERATURE;
 
 /// Definition: the air [`D_E`] holds for, the model's Earth dry air
-/// ([`crate::balance::EARTH_DRY_AIR`]): [`diffusion`] reads its pressure,
-/// heat capacity and molar mass as the reference of Williams & Kasting's
-/// ratio, so that Earth gets [`D_E`] exactly.
+/// ([`crate::balance::EARTH_DRY_AIR`], the CIPM-2007 air at the weight of
+/// Earth's dry air, #1229): [`diffusion`] reads its pressure, heat
+/// capacity and molar mass as the reference of Williams & Kasting's
+/// ratio, so that Earth gets [`D_E`] exactly (the model's Earth, which
+/// weighs its own air, to 0.03 % in pressure; Wiki study 77).
 pub const EARTH_AIR: PartialPressures = EARTH_DRY_AIR;
 
 /// The diffusion coefficient of an `air` (its vapour left out) on a body

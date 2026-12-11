@@ -1447,8 +1447,14 @@ The two estimates of water vapour differ by their lines: Kim &
 Ramanathan's HITRAN 2000 adds 3 to 4 W/m² over the earlier lists and the
 continuum 1 to 2 (§[53]).
 
-**The app's Earth column.** `EARTH_AIR` (0.78 bar of N₂, 0.21 of O₂,
-400 ppm of CO₂) at 77 % relative humidity over 288 K, humidity falling as
+**The app's Earth column.** `EARTH_AIR` (legacy's 0.78 bar of N₂, 0.21
+of O₂ and 400 ppm of CO₂ when these were measured; the CIPM-2007 air,
+argon included, at the weight of Earth's dry air since #1229, which
+holds 0.4 % less water: 1.6623 to 1.6559 cm, measured on the albedo
+tests' column at 77 % on the shortwave's grid, a set-up other than the
+one that gave the 1.67 and 1.735 cm below, which were not measured
+again) at 77 % relative humidity over
+288 K, humidity falling as
 in Manabe & Wetherald (1967), holds 1.67 cm of precipitable water
 (converged on 300 levels per decade; 1.735 cm on the shortwave's own grid
 of three levels per decade with the column's logarithmic layer mean).
@@ -1883,6 +1889,34 @@ and its 2024 update, `crates/science/data/OPACITY.md`); HITRAN CIA
 2019, source 138); CKDMIP's Sun (Coddington et al. 2016, source 136)
 and Hogan's CKDMIP erratum (source 137); Wiki study 57.
 
+### Earth's reference air
+
+The engines' Earth air, `balance::EARTH_DRY_AIR` (#1229, Wiki
+[study 77](https://github.com/cyboooooorg/map-generator/wiki/77-earth-reference-air)),
+is the reference dry air of the CIPM-2007 formula: by mole fraction
+0.780 848 of N₂, 0.209 390 of O₂, 0.009 332 of argon ("x_Ar = 9.332(3)
+mmol mol⁻¹", the KRISS determination confirmed by the LNE) and 0.000 40
+of CO₂, its default for laboratory air (Picard et al. 2008, Table 1 and
+p. 150, source 141). Its 27 ppm of minor gases (Ne, He, CH₄, Kr, H₂,
+N₂O, CO, Xe), which the column carries no band of but CH₄'s, are left
+out, and the four shares are taken as published, 3 × 10⁻⁵ short of 1.
+They are times the weight of Earth's dry air, the way the model weighs
+every air: Trenberth & Smith 2005's 5.1352 × 10¹⁸ kg (source 105) on
+the standard gravity over a sphere of Earth's mean radius,
+0.987 306 bar (`constants::EARTH_DRY_AIR_WEIGHT`, a `Definition:`), so
+0.987 28 bar in all, 28.966 g/mol. The model's own Earth, which weighs
+its air the same way, settles within 0.03 % of that pressure.
+
+The air is the reference of two laws: the moist plateau
+(`EARTH_MOIST_PLATEAU`, below) and the diffusion's ratio
+([the energy balance](energy-balance-climate.md)), and the air of the
+fits of `AVAILABLE_SHARE` and of the lee factor
+([precipitation](precipitation.md#calibrations)). Legacy's air, 0.78 bar
+of N₂, 0.21 of O₂ and 400 ppm of CO₂ without argon, was an unsourced
+rounding; the CIPM air raises every body's diffusion by 1.644 % and the
+plateau by 0.0056 W/m². The fact sheet's measured air (78.08 %, 20.95 %,
+9340 ppm) stays the tests' (`radiation::test_points`).
+
 ### Where it departs from the science
 
 **What the app simplifies.**
@@ -1948,13 +1982,13 @@ and Hogan's CKDMIP erratum (source 137); Wiki study 57.
   9.6 µm band lies in the window that sets the limit, and an ozone-free
   floor would give an ozone-bearing runaway up to 0.35 W/m² (at 300 DU)
   its air cannot send out. The ozone-free reference plateau
-  (`balance::EARTH_MOIST_PLATEAU`, 289.710 W/m², a `Calibration:`
+  (`balance::EARTH_MOIST_PLATEAU`, 289.716 W/m², a `Calibration:`
   constant since #806, see below), the one checked
   against Goldblatt et al.'s 282 W/m², holds no ozone by definition
   (`EARTH_PLATEAU_OZONE`, a `Definition:`), as their pure water
   atmosphere holds none; Earth's 300 DU lower it to 289.356 W/m² (on
   the U.S. Standard's ozone shape, before #878, #970). It
-  also holds Earth's N₂, O₂ and CO₂, which theirs does not: varying its
+  also holds Earth's N₂, O₂, argon and CO₂, which theirs does not: varying its
   CO₂ and N₂ moves it by under 3 %
   (`the_plateau_ignores_co2_and_nitrogen`). The floor at the body's own
   ozone is the user's decision (2026-11-27). See [ozone.md](ozone.md),
@@ -2987,20 +3021,23 @@ study 33. The page no longer relies on the CRC polarizabilities. Bucholtz
 publisher's page (Tables 1 to 5).
 
 **Calibration of Earth's moist plateau** (#806). `EARTH_MOIST_PLATEAU`,
-289.7107029271402 W/m² (re-measured on #955's
-shortwave table, 0.6 µm and 9 g-points: 3.1e-12 above the
-289.7107029262431 before), is the column's own moist plateau on Earth's
-dry air, without ozone, solved by `balance::moist_plateau` from the
+289.7163297224525 W/m² (re-measured on the CIPM-2007 air of #1229,
+Wiki study 77: 289.7107029271402 on legacy's 0.78/0.21 bar without
+argon, itself re-measured on #955's shortwave table, 0.6 µm and 9
+g-points, 3.1e-12 above the 289.7107029262431 before), is the column's
+own moist plateau on Earth's dry air, without ozone, solved by
+`balance::moist_plateau` from the
 Simpson–Nakajima limit and written down to the last bit, so that no
 process pays the 0.2 s of its solve (10 of the draws of seeds 1 to 40
 each gained 0.22 s). Searched and not found: a published plateau for
-this column (Earth's N₂, O₂ and CO₂ under saturated water, no ozone);
+this column (Earth's N₂, O₂, argon and CO₂ under saturated water, no ozone);
 Goldblatt et al. 2013's 282 W/m² is for pure water, and the tier-1
 test `the_moist_plateau_is_goldblatts` holds the constant within its
 tolerance of it. The value is the model's: a change of the column, its
 gases or the plateau's inputs moves it, and tier 1
 (`the_earth_plateau_is_the_solved_plateau`) solves it again and fails
-until it is re-measured. Solved on system engine 8 (#828).
+until it is re-measured. Solved on system engine 8 (#828), re-measured
+on system engine 65 (#1229).
 
 ## Sources
 
@@ -3457,6 +3494,9 @@ until it is re-measured. Solved on system engine 8 (#828).
      it under diffuse light and the hemisphere's beams, Earth settled
      under PIFM),
      <https://github.com/cyboooooorg/map-generator/wiki/59-shortwave-two-stream-closure>.
+141. Picard, A., Davis, R. S., Gläser, M., Fujii, K. 2008, *Metrologia*
+     45, 149, doi:10.1088/0026-1394/45/2/004 (Table 1 and p. 150, read
+     in the NIST copy, the CIPM-2007 reference dry air).
 
 ## See also
 

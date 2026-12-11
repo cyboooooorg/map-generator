@@ -38,7 +38,7 @@ const STUDY_SEA: (f64, f64) = (3.20e8, 0.005e8);
 
 /// Source: Vladilo et al. 2013's air column of Earth, "C_atm = 10.1 ×
 /// 10⁶ J m⁻² K⁻¹" (eq. A1), with a tolerance of 2 % for the model's own
-/// Earth air (0.99 bar of N₂, O₂ and CO₂).
+/// Earth air (0.987 bar of N₂, O₂, argon and CO₂).
 const VLADILO_AIR: (f64, f64) = (10.1e6, 0.02);
 
 /// Source: a tilt past 53.9° (derived: the pole's annual light passes the
@@ -317,6 +317,7 @@ fn airless_body() {
         n2: 0.0,
         o2: 0.0,
         co2: 0.0,
+        ar: 0.0,
         ..EARTH_AIR
     };
     case.columns = Columns::of(&vacuum, STANDARD_GRAVITY, case.mean);

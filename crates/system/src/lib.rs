@@ -226,4 +226,9 @@ use timeline::EngineVersion;
 /// the runaway flag); the share is the sea share the climate's cover
 /// read (`science::surface::Sea`), not computed again; the values
 /// unchanged (#1193).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(64);
+/// 65: Earth's reference dry air is the CIPM-2007 air (with its argon)
+/// at the weight of Earth's dry air, not legacy's 0.78/0.21 bar: the
+/// diffusion's reference and the moist plateau move, and the plateau
+/// (289.7163 W/m²) and `AVAILABLE_SHARE` (0.578) are re-measured on it
+/// (#1229, Wiki study 77).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(65);

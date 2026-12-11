@@ -326,8 +326,8 @@ surface albedo raised to reproduce Earth.
   checked against Goldblatt et al.'s 282 W/m², holds none by definition
   (`EARTH_PLATEAU_OZONE`, a `Definition:`): their limit is that of "a
   pure water atmosphere: neither any background gas nor any greenhouse
-  gas other than water" (p. 4). The plateau also holds Earth's N₂, O₂
-  and CO₂, which theirs does not; the column's test holds that its CO₂
+  gas other than water" (p. 4). The plateau also holds Earth's N₂, O₂,
+  argon and CO₂, which theirs does not; the column's test holds that its CO₂
   (400 ppm to 1 %) and N₂ (one to three Earth's) move it by under 3 %
   (`the_plateau_ignores_co2_and_nitrogen`; its O₂ is not varied).
   Measured on the U.S. Standard's ozone shape, before #878: Earth's
@@ -336,10 +336,11 @@ surface albedo raised to reproduce Earth.
   saturated column's by 0.353 (289.718 to 289.365), the drop's sign
   Goldblatt et al.'s, its size the column's own (no published plateau
   with ozone was found). A runaway of Earth's air and gravity holding
-  300 DU takes 289.387 W/m² on the global-mean shape (289.365 before
-  #878), where before #761 the floor, ozone-free, gave it 289.710
+  300 DU takes 289.391 W/m² on the global-mean shape (289.387 on
+  legacy's air before #1229, 289.365 before #878), where before #761
+  the floor, ozone-free, gave it 289.710
   (`a_runaways_ozone_lowers_its_plateau`); round the Sun (`S_rg` about
-  1.107 S⊕, 1507 W/m²) its runaway albedo rises by 4 × 0.324 / 1507,
+  1.107 S⊕, 1507 W/m²) its runaway albedo rises by 4 × 0.325 / 1507,
   0.0009. Each ozone-bearing runaway solves one more
   plateau, Earth's air's under its ozone.
 - **Decision (user, 2026-11-27): the floor at the body's own ozone.**
