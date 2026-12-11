@@ -250,47 +250,57 @@ fn canonical(value: &Value) -> Value {
 /// the user's choice for the tier-2 budget (#1177).
 pub const WORLD_DIGEST_CELL: Metre = Metre(240e3);
 
-/// The digest of the world `world::build` lays, as `map-generator world`
-/// does, for the present keyframe of the first planet of the references
-/// under plate tectonics and a sea, on a grid of [`WORLD_DIGEST_CELL`]
-/// (#1177): its notes, then each field's id, storage and values, bit for
-/// bit. The header the codec writes (engine versions, body, keyframe) is
-/// left out, so that a bump alone moves nothing.
+/// The world `world::build` lays, as `map-generator world` does, for the
+/// present keyframe of the first planet of the references under plate
+/// tectonics and a sea, on a grid of [`WORLD_DIGEST_CELL`], with its
+/// notes: the one world tier 2 builds (#1177), once per process, read by
+/// [`world_digest`] and the export-width check (#1267).
 ///
 /// # Panics
 ///
 /// When no reference planet has plate tectonics under a sea, or its world
 /// fails to build.
+pub fn reference_world() -> &'static (world::World, Vec<world::Note>) {
+    static WORLD: OnceLock<(world::World, Vec<world::Note>)> = OnceLock::new();
+    WORLD.get_or_init(|| {
+        let (timeline, present, state) = references()
+            .iter()
+            .flat_map(|reference| &reference.timelines[1..])
+            .find_map(|timeline| {
+                let (present, keyframe) = timeline.present_keyframe()?;
+                let BodyState::Planet(state) = keyframe.state() else {
+                    return None;
+                };
+                let surface = state.surface.as_ref()?;
+                let sea = surface
+                    .liquid
+                    .as_ref()
+                    .is_some_and(|liquid| liquid.ocean_share.value().get() > 0.0);
+                (*surface.regime.value() == TectonicRegime::Plates && sea)
+                    .then_some((timeline, present, state))
+            })
+            .expect("a reference planet under plate tectonics and a sea");
+        let grid = Grid::for_radius(Metre::from(*state.bulk.radius.value()), WORLD_DIGEST_CELL);
+        world::build(
+            state,
+            timeline.seed,
+            grid,
+            timeline.body,
+            u32::try_from(present).expect("a keyframe index"),
+            timeline.engine,
+        )
+        .expect("the reference world builds")
+    })
+}
+
+/// The digest of [`reference_world`] (#1177): its notes, then each field's
+/// id, storage and values, bit for bit. The header the codec writes
+/// (engine versions, body, keyframe) is left out, so that a bump alone
+/// moves nothing.
 #[must_use]
 pub fn world_digest() -> u64 {
-    let (timeline, present, state) = references()
-        .iter()
-        .flat_map(|reference| &reference.timelines[1..])
-        .find_map(|timeline| {
-            let (present, keyframe) = timeline.present_keyframe()?;
-            let BodyState::Planet(state) = keyframe.state() else {
-                return None;
-            };
-            let surface = state.surface.as_ref()?;
-            let sea = surface
-                .liquid
-                .as_ref()
-                .is_some_and(|liquid| liquid.ocean_share.value().get() > 0.0);
-            (*surface.regime.value() == TectonicRegime::Plates && sea)
-                .then_some((timeline, present, state))
-        })
-        .expect("a reference planet under plate tectonics and a sea");
-    let grid = Grid::for_radius(Metre::from(*state.bulk.radius.value()), WORLD_DIGEST_CELL);
-    let (world, notes) = world::build(
-        state,
-        timeline.seed,
-        grid,
-        timeline.body,
-        u32::try_from(present).expect("a keyframe index"),
-        timeline.engine,
-    )
-    .expect("the reference world builds");
-    let mut bytes = adapters::render_notes(&notes).join("\n").into_bytes();
+    let (world, notes) = reference_world();
+    let mut bytes = adapters::render_notes(notes).join("\n").into_bytes();
     for (id, field) in world.fields() {
         bytes.extend_from_slice(
             format!(

@@ -48,6 +48,11 @@ has one line per platform (`std::env::consts::OS`): macOS and Linux's
 libm differ by an ulp in places (the first Linux run moved reference 7
 and the world). Each platform checks its own lines; CI checks Linux's and
 prints them on a failure, to paste after a change made on macOS.
+The same world, built once per process (`regression::reference_world`),
+also checks that two export widths agree (#381, #1267,
+`two_export_widths_agree`): the area means of 96- and 384-pixel rasters
+match the grid's, and the 384-pixel share above zero, within three
+standard deviations of the projection's sampling.
 
 `tests/relief.rs` holds one test, `the_reference_reliefs` (about 30 s
 in debug): it lays the relief (`world::relief::generate`, 60 km cells)
