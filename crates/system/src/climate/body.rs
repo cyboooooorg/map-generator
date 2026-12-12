@@ -7,7 +7,7 @@
 //! (`Body`, l.1605-1785, and `derived_albedo_over`, l.2102-2128).
 
 use super::carbon::maximum_greenhouse;
-use super::settle::finite;
+use super::settle::{equilibrium, finite};
 use super::wet::with_vapour;
 use super::{ClimateInputs, Numerics};
 use crate::planet::InteriorError;
@@ -16,7 +16,7 @@ use science::balance::{
     EARTH_MOIST_PLATEAU, earth_moist_plateau_under, moist_plateau_above, runaway_albedo,
     steam_share,
 };
-use science::balance::{LEAST_EMISSIVITY, skin};
+use science::balance::{LEAST_EMISSIVITY, absorbed, skin};
 use science::balance::{Point, regula_falsi_over};
 use science::constants::STEFAN_BOLTZMANN;
 use science::energy_balance::annual::{Annual, AnnualIce, Edge, IceExtent};
@@ -28,7 +28,7 @@ use science::radiation::albedo::{
     ShortwaveBudget, ShortwaveCache, Underneath, shortwave_budget, upper_shortwave,
 };
 use science::radiation::clouds::cloud_cover;
-use science::radiation::column::{ColumnCache, Profile, outgoing_longwave};
+use science::radiation::column::{ColumnCache, Profile, co2_saturates, outgoing_longwave};
 use science::radiation::gases::{PartialPressures, Weights};
 use science::radiation::rce::Heating;
 use science::radiation::upper::UpperProfile;
@@ -138,11 +138,13 @@ struct Linear {
 }
 
 /// The key of [`Linear`]: the exact bits of the temperature and of each
-/// gas of the air.
-type LinearKey = [u64; 9];
+/// gas of the air, and whether the slope was taken on
+/// [`Profile::CO2_PLATEAU`].
+type LinearKey = [u64; 10];
 
-fn linear_key(t: Kelvin, air: &Weights) -> LinearKey {
+fn linear_key(t: Kelvin, air: &Weights, profile: Profile) -> LinearKey {
     [
+        u64::from(profile == Profile::CO2_PLATEAU),
         t.0.to_bits(),
         air.n2.to_bits(),
         air.co2.to_bits(),
@@ -192,17 +194,39 @@ pub(crate) struct ClimateBody<'a> {
     /// loop has found them ([`ClimateBody::set_upper`]); `None`: the
     /// column's own.
     pub upper: Option<UpperProfile>,
-    /// The grid of its climate's column, for every outgoing radiation of
-    /// its balance, its slope, its thermostat and its maximum greenhouse
-    /// ([`Profile::CLIMATE`], or [`Profile::CO2_PLATEAU`] where its CO₂
-    /// condenses, Wiki study 81).
+    /// The grid of the climate's column the balance being solved takes
+    /// ([`ClimateBody::grid`] of its [`Path`]), which the wet balance
+    /// reads.
     pub profile: Profile,
+    /// The grid of its paths on its inventory air ([`Path::Inventory`]),
+    /// decided once ([`ClimateBody::profile_for`] of its inputs' air).
+    inventory_grid: Profile,
+    /// How its last thermostat ended: [`Path::Collapse`] when it handed
+    /// over to the collapse of its most CO₂, [`Path::Thermostat`]
+    /// otherwise; the slope of the air it settled reads its grid.
+    pub thermostat_path: Path,
+}
+
+/// The path by which the climate solves a balance ([`super::settle::climate_of`]),
+/// which sets the grid of its column (rule H of #1299, Wiki study 81 § 7,
+/// [`ClimateBody::grid`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Path {
+    /// A dry body, or a wet one without plates: the balance of its
+    /// inventory air.
+    Inventory,
+    /// The carbon thermostat of a wet body with plates, and its maximum
+    /// greenhouse.
+    Thermostat,
+    /// The collapse of a CO₂ that condenses at the surface: the frozen
+    /// branch, and a thermostat past its most CO₂.
+    Collapse,
 }
 
 impl<'a> ClimateBody<'a> {
     /// The body of `inputs` solved with `numerics`, nothing found yet.
     pub(crate) fn new(inputs: &'a ClimateInputs, numerics: Numerics) -> Self {
-        ClimateBody {
+        let mut body = ClimateBody {
             inputs,
             numerics,
             co2: None,
@@ -216,6 +240,51 @@ impl<'a> ClimateBody<'a> {
             linear: BTreeMap::new(),
             upper: None,
             profile: Profile::CLIMATE,
+            inventory_grid: Profile::CLIMATE,
+            thermostat_path: Path::Thermostat,
+        };
+        body.inventory_grid = body.profile_for(&inputs.air);
+        body.profile = body.grid(body.path());
+        body
+    }
+
+    /// The path its climate takes now ([`super::settle::climate_of`]): a
+    /// dry body, or a wet one without plates or a frozen branch's CO₂,
+    /// balances its inventory; a wet one with plates runs its thermostat;
+    /// a wet one on its frozen branch collapses its CO₂.
+    pub(crate) fn path(&self) -> Path {
+        if !self.wet() {
+            Path::Inventory
+        } else if self.co2.is_some() {
+            Path::Collapse
+        } else if self.inputs.plates {
+            Path::Thermostat
+        } else {
+            Path::Inventory
+        }
+    }
+
+    /// The grid of its climate's column on `path` (rule H, the user's,
+    /// 2026-12-12, #1299, Wiki study 81 § 7): a collapse, whose CO₂
+    /// condenses at the surface by construction, on
+    /// [`Profile::CO2_PLATEAU`]; the thermostat and the maximum
+    /// greenhouse on [`Profile::CLIMATE`]; its inventory on the grid
+    /// decided once from its inputs' air ([`ClimateBody::profile_for`]),
+    /// which is fixed on that path. The one place that decides.
+    pub(crate) fn grid(&self, path: Path) -> Profile {
+        match path {
+            Path::Inventory => self.inventory_grid,
+            Path::Thermostat => Profile::CLIMATE,
+            Path::Collapse => Profile::CO2_PLATEAU,
+        }
+    }
+
+    /// The grid of the path that settles its air now: its [`Self::path`],
+    /// the thermostat's as it last ended.
+    fn settling_grid(&self) -> Profile {
+        match self.path() {
+            Path::Thermostat => self.grid(self.thermostat_path),
+            path => self.grid(path),
         }
     }
 
@@ -247,8 +316,41 @@ impl<'a> ClimateBody<'a> {
     }
 
     /// Whether it keeps water out of a runaway.
-    pub(crate) fn wet(&mut self) -> bool {
+    pub(crate) fn wet(&self) -> bool {
         !self.inputs.runaway && self.inputs.sea.water().0 > 0.0
+    }
+
+    /// The grid of its climate's column under `air` (Wiki study 81 § 7,
+    /// #1299): [`Profile::CO2_PLATEAU`] when the air's CO₂ condenses in
+    /// the climate's column ([`co2_saturates`]) at its grey body under no
+    /// albedo, the light and the internal heat it absorbs under `air`'s
+    /// dry gases radiated with an emissivity of 1, its vapour there for a
+    /// wet body; [`Profile::CLIMATE`] otherwise. That grey body is the
+    /// hottest the lowest end of its balance's bracket reaches, and CO₂
+    /// saturates at every temperature under its plateau's top, so the grid
+    /// holds over every balance of that air.
+    pub(crate) fn profile_for(&mut self, air: &Weights) -> Profile {
+        let i = self.inputs;
+        let light = self.starlight(Fraction::new(0.0).expect("zero is a fraction"));
+        let dry = Weights { h2o: 0.0, ..*air };
+        let grey = equilibrium(absorbed(light, &dry.partial_pressures(), i.heat_flux));
+        let gases = if self.wet() {
+            with_vapour(air, grey.0, self.water_column())
+        } else {
+            *air
+        };
+        let saturates = co2_saturates(
+            &gases.partial_pressures(),
+            grey,
+            skin(light),
+            i.gravity,
+            Profile::CLIMATE,
+        );
+        if saturates {
+            Profile::CO2_PLATEAU
+        } else {
+            Profile::CLIMATE
+        }
     }
 
     /// The light its surface takes under the Bond `albedo`:
@@ -437,7 +539,9 @@ impl<'a> ClimateBody<'a> {
     /// The slope `B = dOLR/dT` of the outgoing flux its solve balances
     /// at `t` under `air` (the plan of #796, "The ice edge"): the centred
     /// difference over ±[`SLOPE_STEP`] of its surface's emissivity at `t`
-    /// times the climate's column ([`ClimateBody::profile`]) over the air, the
+    /// times the climate's column over the air, on the grid of the path
+    /// that settles it (its frozen branch's collapse, the thermostat as it
+    /// last ended, or its inventory's, [`ClimateBody::grid`]), the
     /// relative humidity held for a wet body (its vapour at each end
     /// [`with_vapour`] of its [`ClimateBody::water_column`], as the wet
     /// balance builds it), the air's own otherwise. The column's
@@ -655,7 +759,8 @@ impl<'a> ClimateBody<'a> {
     /// of 46 evaluations (about 1.5 % of the solve time) and would move
     /// values.
     fn linear(&mut self, t: Kelvin, air: &Weights) -> Linear {
-        let key = linear_key(t, air);
+        let profile = self.settling_grid();
+        let key = linear_key(t, air, profile);
         if let Some(found) = self.linear.get(&key) {
             return *found;
         }
@@ -682,7 +787,7 @@ impl<'a> ClimateBody<'a> {
                 Kelvin(surface),
                 skin(light),
                 i.gravity,
-                body.profile,
+                profile,
                 body.upper.as_ref(),
                 &mut body.columns,
             )

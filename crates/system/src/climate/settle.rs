@@ -8,7 +8,7 @@
 //! l.2159-2272, with the secant step of #593).
 
 use super::Numerics;
-use super::body::{ClimateBody, Turning, ZonalInputs};
+use super::body::{ClimateBody, Path, Turning, ZonalInputs};
 use super::branches::frozen_over;
 use super::carbon::thermostat;
 use super::wet::{collapsed_climate, wet_climate};
@@ -365,7 +365,7 @@ pub(crate) fn pair_residuals(
 /// The equilibrium temperature of a surface that takes `starlight`,
 /// `(starlight / σ)^¼` (a `Definition:`); a negative light reads as
 /// none.
-fn equilibrium(starlight: WattPerSquareMetre) -> Kelvin {
+pub(super) fn equilibrium(starlight: WattPerSquareMetre) -> Kelvin {
     Kelvin((starlight.0.max(0.0) / STEFAN_BOLTZMANN).powf(0.25))
 }
 
@@ -404,36 +404,43 @@ fn condensed_over(gases: &Weights, last: &Weights, t: Kelvin) -> Weights {
 /// - a wet body on its frozen branch: the [`collapsed_climate`] of its
 ///   CO₂;
 /// - any other wet body: the [`wet_climate`].
+///
+/// Each on the grid of its path ([`ClimateBody::grid`], #1299).
 pub(super) fn climate_of(
     body: &mut ClimateBody,
     starlight: WattPerSquareMetre,
     air: &Weights,
     emissivity: Fraction,
 ) -> (Weights, Kelvin, bool) {
-    if !body.wet() {
-        let i = body.inputs;
-        let t = surface_temperature(
-            starlight,
-            &air.partial_pressures(),
-            i.longwave_ozone(),
-            i.heat_flux,
-            emissivity,
-            i.gravity,
-            body.numerics.solver,
-            i.ceiling(),
-            body.profile,
-            body.upper.as_ref(),
-            &mut body.columns,
-        );
-        (*air, t, false)
-    } else if body.inputs.plates && body.co2.is_none() {
-        thermostat(body, starlight, air, emissivity)
-    } else if body.co2.is_some() {
-        let c = collapsed_climate(body, starlight, air, emissivity);
-        (c.air, c.temperature, false)
-    } else {
-        let (air, t) = wet_climate(body, starlight, air, emissivity);
-        (air, t, false)
+    let path = body.path();
+    body.profile = body.grid(path);
+    match path {
+        Path::Inventory if !body.wet() => {
+            let i = body.inputs;
+            let t = surface_temperature(
+                starlight,
+                &air.partial_pressures(),
+                i.longwave_ozone(),
+                i.heat_flux,
+                emissivity,
+                i.gravity,
+                body.numerics.solver,
+                i.ceiling(),
+                body.profile,
+                body.upper.as_ref(),
+                &mut body.columns,
+            );
+            (*air, t, false)
+        }
+        Path::Thermostat => thermostat(body, starlight, air, emissivity),
+        Path::Collapse => {
+            let c = collapsed_climate(body, starlight, air, emissivity);
+            (c.air, c.temperature, false)
+        }
+        Path::Inventory => {
+            let (air, t) = wet_climate(body, starlight, air, emissivity);
+            (air, t, false)
+        }
     }
 }
 

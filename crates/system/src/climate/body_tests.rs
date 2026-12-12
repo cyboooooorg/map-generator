@@ -7,13 +7,14 @@
 
 use super::ClimateInputs;
 use super::Numerics;
-use super::body::{ClimateBody, Turning, threshold_root};
+use super::body::{ClimateBody, Path, Turning, threshold_root};
 use super::fixture::earth;
 use crate::planet::InteriorError;
 use science::balance::EARTH_DRY_AIR;
 use science::energy_balance::annual::{Edge, Orientation};
 use science::energy_balance::diffusion::{D_E, EARTH_SIDEREAL_DAY};
 use science::habitable::OCEAN_MASS;
+use science::radiation::column::Profile;
 use science::radiation::gases::Weights;
 use science::radiation::ozone::ozone_column;
 use science::radiation::upper::UpperProfile;
@@ -478,4 +479,47 @@ fn the_passes_light_weights_its_stars_by_their_flux() {
     for (x, y) in heat.absorbed_w_m2.iter().zip(&heats.absorbed_w_m2) {
         assert!((x - y).abs() < 1e-12, "{x} {y}");
     }
+}
+
+/// Definition: study 81's base CO₂, bar (§ 1), and the distance, au, at
+/// which the tests put Earth under it, so that its zero-albedo grey body
+/// (about 227 K) lies under the plateau of that CO₂.
+const THICK_CO2: (f64, f64) = (19.75, 1.5);
+
+/// Definition: Earth's CO₂ as its thermostat settles it at 1 au, bar
+/// (`solve_with` of the fixture's Earth on main f125af87, rounded).
+const EARTH_SETTLED_CO2: f64 = 0.0138;
+
+#[test]
+fn the_grid_follows_the_climates_path() {
+    // Rule H of #1299 (Wiki study 81 § 7): a collapse on the CO₂ plateau's
+    // grid, the thermostat on the climate's, the inventory on the grid
+    // its air's CO₂ asks for at its zero-albedo grey body.
+    let (co2, au) = THICK_CO2;
+    let thick = ClimateInputs {
+        air: Weights { co2, ..earth().air },
+        plates: false,
+        ..super::fixture::moved(&earth(), au)
+    };
+    let mut body = ClimateBody::new(&thick, Numerics::DEFAULT);
+    assert_eq!(body.path(), Path::Inventory);
+    assert_eq!(body.grid(Path::Inventory), Profile::CO2_PLATEAU);
+    assert_eq!(body.profile_for(&thick.air), Profile::CO2_PLATEAU);
+    let thin = ClimateInputs {
+        air: Weights {
+            co2: EARTH_SETTLED_CO2,
+            ..earth().air
+        },
+        plates: false,
+        ..earth()
+    };
+    let body = ClimateBody::new(&thin, Numerics::DEFAULT);
+    assert_eq!(body.grid(Path::Inventory), Profile::CLIMATE);
+    let earth = earth();
+    let mut body = ClimateBody::new(&earth, Numerics::DEFAULT);
+    assert_eq!(body.path(), Path::Thermostat);
+    assert_eq!(body.profile, Profile::CLIMATE);
+    assert_eq!(body.grid(Path::Collapse), Profile::CO2_PLATEAU);
+    body.co2 = Some(Bar(co2));
+    assert_eq!(body.path(), Path::Collapse);
 }

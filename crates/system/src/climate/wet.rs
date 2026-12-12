@@ -4,7 +4,7 @@
 //! (`wet_balance`, `first_balance`, `wet_climate` and
 //! `collapsed_climate`, l.1109-1270).
 
-use super::body::ClimateBody;
+use super::body::{ClimateBody, Path};
 use super::{ClimateInputs, Numerics};
 use science::balance::{
     LEAST_EMISSIVITY, LEAST_STEP, OLR_FLOOR, OVERSHOOT, Point, absorbed, regula_falsi, skin,
@@ -630,6 +630,9 @@ pub(crate) fn collapsed_climate(
     emissivity: Fraction,
 ) -> Collapsed {
     let numerics = body.numerics;
+    // Its CO₂ condenses at the surface: every balance of the search on
+    // the CO₂ plateau's grid (#1299), a thermostat's hand-over included.
+    body.profile = body.grid(Path::Collapse);
     // The collapse's balances are solved finer than the solver's own
     // tolerance (`COLLAPSE_BALANCE_TOLERANCE`, #1023), and the body's
     // numerics given back after.
