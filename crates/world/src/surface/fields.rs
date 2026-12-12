@@ -1,7 +1,7 @@
 //! The stored surface fields.
 
 use rayon::prelude::*;
-use science::constants::{JULIAN_YEAR_DAYS, ZERO_CELSIUS};
+use science::constants::{JULIAN_YEAR_DAYS, MILLIMETRES_PER_METRE, ZERO_CELSIUS};
 use science::radiation::gases::PartialPressures;
 use science::surface::{
     Edge, Material, SnowStep, Sublimation, potential_mm, snow_year, summer_warmth, vegetation_cover,
@@ -9,7 +9,7 @@ use science::surface::{
 use science::units::{Day, Kelvin, Metre, Pascal, Second, WattPerSquareMetre};
 use timeline::{Code, LiquidKind, SEASON_STEPS, ZONAL_BANDS};
 
-use super::{Forcing, SurfaceError, basins, lakes, notes, rock, salt};
+use super::{Drainage, Forcing, SurfaceError, lakes, notes, rock, salt};
 use crate::Note;
 use crate::climate::{self, ClimateError, Rain, Steps, band_value};
 use crate::fields::{Field, FieldId, Storage, Values};
@@ -23,6 +23,12 @@ pub const SNOW_SEASON: &str = "surface.snow-season";
 pub const MATERIAL: &str = "surface.material";
 /// The vegetation of the land.
 pub const VEGETATION: &str = "surface.vegetation";
+/// The mean discharge through each land cell, m³ s⁻¹.
+pub const DISCHARGE: &str = "hydrology.discharge";
+
+/// Definition: a cell is in a closed catchment when most of its water,
+/// at least half, ends in a basin that holds its water.
+const MOST: f64 = 0.5;
 
 /// Definition: the code of the sea in a material layer, 0; the materials
 /// start at 1 ([`material_code`]).
@@ -90,9 +96,10 @@ pub struct Layers {
     pub fields: Vec<(FieldId, Field)>,
     /// The layers that could not be laid.
     pub notes: Vec<Note>,
-    /// The cells of the catchments of the basins that hold their water
-    /// (their `lakes` entry is `Some`); empty without a water cycle, and
-    /// all false where liquid water cannot stand at the surface (#1011).
+    /// The cells most of whose water ([`MOST`]) ends in a basin that
+    /// holds its water (its `lakes` entry is `Some`); empty without a
+    /// water cycle, and all false without sea or where liquid water
+    /// cannot stand at the surface (#1011).
     pub closed_catchment: Vec<bool>,
 }
 
@@ -268,23 +275,39 @@ pub fn layers(
     let mut ice = vec![false; n];
     let mut salty = vec![false; n];
     let mut closed_catchment = Vec::new();
+    let mut discharge = None;
     if rain.is_some() {
         for (k, y) in years.iter().enumerate() {
             ice[k] = y.as_ref().is_some_and(|y| y.perennial);
         }
         closed_catchment = vec![false; n];
         // A closed basin holds a lake, and its salt is the lake's floor:
-        // neither without liquid water (IAPWS R10-06's triple point, #1011).
-        if forcing.can_be_liquid {
-            let found = basins(grid, height, sea);
+        // neither without liquid water (IAPWS R10-06's triple point,
+        // #1011), nor rivers.
+        if forcing.can_be_liquid
+            && let Some(drainage) = Drainage::new(grid, height, sea)
+        {
             let (p, pet) = (per(|y| y.precipitation), per(|y| y.pet));
-            let lakes = lakes(grid, &found, &p, &pet);
-            salty = salt(grid, &found, &lakes);
-            for (b, _) in found.iter().zip(&lakes).filter(|x| x.1.is_some()) {
-                for &k in &b.cells {
-                    closed_catchment[k] = true;
-                }
-            }
+            let (lakes, through) = lakes(grid, &drainage, &p, &pet);
+            salty = salt(grid, drainage.floors(), &lakes);
+            // The water stops only on the floors that hold it, as in the
+            // discharge; overflowing floors pass it on by their shares.
+            let ends = drainage.ending(|k| {
+                drainage
+                    .depression(k)
+                    .is_some_and(|d| lakes[d].is_some())
+                    .then_some(1.0)
+            });
+            closed_catchment = ends.iter().map(|&e| e >= MOST).collect();
+            // mm times the unit sphere's area per year to m³ s⁻¹.
+            let scale = radius.0 * radius.0 / MILLIMETRES_PER_METRE / Second::from(forcing.year).0;
+            discharge = Some(
+                through
+                    .iter()
+                    .zip(&years)
+                    .map(|(q, y)| if y.is_some() { (q * scale) as f32 } else { 0.0 })
+                    .collect(),
+            );
         }
     } else {
         for k in (0..n).filter(|&k| sea[k] == 0) {
@@ -327,6 +350,9 @@ pub fn layers(
             storage: Storage::Exact,
         },
     ));
+    if let Some(discharge) = discharge {
+        fields.push(field(DISCHARGE, discharge, Storage::Exact));
+    }
     if rain.is_some() && forcing.plants {
         let cover = (0..n)
             .map(|k| match &years[k] {
