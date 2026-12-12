@@ -7,8 +7,8 @@
 use super::*;
 use crate::balance::{self, EARTH_MOIST_PLATEAU, PLATEAU_SURFACES, SIMPSON_NAKAJIMA_W_M2};
 use crate::constants::{MARS_SURFACE_GRAVITY, STANDARD_GRAVITY, STEFAN_BOLTZMANN};
-use crate::radiation::gases::H2O_MOLAR_MASS;
 use crate::radiation::gases::heat_capacity::STANDARD_TEMPERATURE;
+use crate::radiation::gases::{H2O_MOLAR_MASS, Weights};
 use crate::radiation::ozone::EARTH_OZONE_COLUMN;
 use crate::radiation::test_points::{
     EARTH_AIR, EARTH_MEASURED_AIR, EARTH_PRESSURE_BAR, EARTH_SURFACE_K, NO_OZONE, PER_MILLION,
@@ -320,7 +320,12 @@ const SMOOTH_STEP_K: f64 = 0.25;
 /// The same bound holds CO₂'s column across its own triple point
 /// (`a_co2_column_is_smooth_across_its_triple_point`): 5.6 % since its
 /// split, 176 % before (three steps falling), a factor 1.8 under the bound
-/// and 18 above it.
+/// and 18 above it. It holds Titan's column across its N₂ onset too
+/// (`titans_column_rises_across_its_nitrogen_onset`, over steps of
+/// [`ONSET_STEP_K`]; a kink changes the rise by the same share at any
+/// step): measured on #999's branch by the code, 5.6 % with the onset
+/// found exactly, 59 % with it taken linear across its step, a factor
+/// 1.8 under the bound and 5.9 above.
 const SMOOTH_RISE_CHANGE: f64 = 0.1;
 
 /// The skin temperature of a body of equilibrium temperature `t_eq_k`.
@@ -2491,4 +2496,121 @@ fn the_radiation_does_not_depend_on_the_thread_count() {
             assert!(stops.iter().all(|&s| s == stop[0]), "{stops:?} vs {stop:?}");
         }
     }
+}
+
+/// Definition: Wiki study 79's thick CO₂ air, by weight, bar: the
+/// methane Earth of the heavy climate tests frozen at 19.75 bar of CO₂
+/// (0.746 bar N₂, 2.11 bar CH₄, 0.0007 bar of water), whose CO₂ first
+/// saturates a little above a surface over about 248 K (#999).
+const THICK_CO2_AIR: Weights = Weights {
+    n2: 0.746,
+    co2: 19.75,
+    h2o: 0.0007,
+    ch4: 2.11,
+    nh3: 0.0,
+    so2: 0.0,
+    o2: 0.0,
+    ar: 0.0,
+};
+
+/// Definition: the skin of [`THICK_CO2_AIR`]'s column, K, the methane
+/// Earth's of Wiki study 79 (189.67 K).
+const THICK_CO2_SKIN: Kelvin = Kelvin(189.67);
+
+/// Definition: the surfaces, K, over which [`THICK_CO2_AIR`]'s outgoing
+/// radiation is scanned, 249 to 254 K: its CO₂ onset crosses a level at
+/// 251.30 K at 20 levels per decade, and at 249.6, 251.3 and 253.0 K at
+/// 40 (Wiki study 79, § 2).
+const THICK_CO2_RANGE_K: (f64, f64) = (249.0, 254.0);
+
+/// Definition: the surfaces, K, over which the outgoing radiation of
+/// [`TITAN_SURFACE_AIR`] is scanned, 88 to 91 K: its N₂ onset crosses a
+/// level twice there, near 88.5 and 90.35 K, where its rise jumped by up
+/// to 59 % with the onset taken linear across its step (measured on
+/// #999's branch).
+const TITAN_ONSET_RANGE_K: (f64, f64) = (88.0, 91.0);
+
+/// Definition: the step, K, of the onset scans, Wiki study 79's 0.05 K.
+const ONSET_STEP_K: f64 = 0.05;
+
+/// The rises, W/m², of `olr_at(surface_k)` over steps of
+/// [`ONSET_STEP_K`] across `(from, to)`.
+fn onset_rises((from, to): (f64, f64), mut olr_at: impl FnMut(f64) -> f64) -> Vec<f64> {
+    let n = ((to - from) / ONSET_STEP_K).round() as usize;
+    let olrs: Vec<f64> = (0..=n)
+        .map(|i| olr_at(from + i as f64 * ONSET_STEP_K))
+        .collect();
+    olrs.windows(2).map(|w| w[1] - w[0]).collect()
+}
+
+#[test]
+fn a_thick_co2_column_rises_across_its_onset() {
+    // Where CO₂ first saturates aloft, the split of that step at a
+    // fraction taken linear in the excess misses the onset by up to 0.01
+    // of a step, a miss that vanishes at both ends: the outgoing
+    // radiation sawed by 0.013 W/m² per level step and fell on its
+    // plateau, so the balance could have several roots (#999, Wiki study
+    // 79). Found exactly, the onset leaves it rising with the surface.
+    let cache = &mut ColumnCache::default();
+    let rises = onset_rises(THICK_CO2_RANGE_K, |t| {
+        olr(
+            &THICK_CO2_AIR.partial_pressures(),
+            t,
+            THICK_CO2_SKIN,
+            EARTH,
+            Profile::CLEAR,
+            cache,
+        )
+    });
+    assert!(rises.iter().all(|&r| r >= 0.0), "falls: {rises:?}");
+}
+
+#[test]
+fn titans_column_rises_across_its_nitrogen_onset() {
+    // N₂'s onset step is split as CO₂'s: taken linear across its step,
+    // it was too little off to make Titan's outgoing radiation fall, but
+    // its rise jumped where the onset crossed a level. The bound is the water column's
+    // ([`SMOOTH_RISE_CHANGE`]).
+    let cache = &mut ColumnCache::default();
+    let rises = onset_rises(TITAN_ONSET_RANGE_K, |t| {
+        olr(
+            &TITAN_SURFACE_AIR,
+            t,
+            skin(TITAN_EFFECTIVE_K),
+            TITAN,
+            Profile::CLEAR,
+            cache,
+        )
+    });
+    let worst = most_change(&rises);
+    assert!(rises.iter().all(|&r| r >= 0.0), "falls: {rises:?}");
+    assert!(worst <= SMOOTH_RISE_CHANGE, "a rise changes by {worst:.3}");
+}
+
+/// Definition: a root near 0 for the bisection's test, as an onset at
+/// a step's very start.
+const NEAR_ZERO_ROOT: f64 = 1e-12;
+
+#[test]
+fn the_onset_is_the_excess_root_to_an_f64() {
+    // The bisection runs until its bracket is no wider than
+    // `f64::EPSILON`, the resolution of a fraction on [0, 1]: it returns
+    // a fraction at which the excess is no longer negative, within that
+    // of the root, in 52 halvings even for a root near 0.
+    let root = std::f64::consts::FRAC_1_SQRT_2;
+    let f = onset_fraction(|g| g - root);
+    assert!(f >= root && f - root <= f64::EPSILON, "{f}");
+    let curved = |g: f64| g * g - 0.5;
+    let f = onset_fraction(curved);
+    assert!(curved(f) >= 0.0 && (f - root).abs() <= f64::EPSILON, "{f}");
+    let calls = std::cell::Cell::new(0_u32);
+    let f = onset_fraction(|g| {
+        calls.set(calls.get() + 1);
+        g - NEAR_ZERO_ROOT
+    });
+    assert!(
+        f >= NEAR_ZERO_ROOT && f - NEAR_ZERO_ROOT <= f64::EPSILON,
+        "{f}"
+    );
+    assert_eq!(calls.get(), f64::MANTISSA_DIGITS - 1, "halvings");
 }

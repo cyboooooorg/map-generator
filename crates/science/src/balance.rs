@@ -555,7 +555,9 @@ pub const EARTH_PLATEAU_OZONE: DobsonUnit = DobsonUnit(0.0);
 /// Solved by [`moist_plateau`] from [`SIMPSON_NAKAJIMA_W_M2`] over the
 /// [`PLATEAU_SURFACES`] (system engine 8, the gases' heat capacity read
 /// at their temperature, #828; re-measured on system engine 65, the
-/// CIPM air of #1229, 289.7107 before) and written down to the last bit: it
+/// CIPM air of #1229, 289.7107 before; re-measured on system engine 68,
+/// the condensation onsets found exactly of #999, 289.7163 before) and
+/// written down to the last bit: it
 /// settles in one step (the second moves it by under 1e-13 W/m²), and
 /// was solved once per process before (about 0.2 s, #806). A change of
 /// the column, its gases or the plateau's inputs moves it: tier 1
@@ -563,7 +565,7 @@ pub const EARTH_PLATEAU_OZONE: DobsonUnit = DobsonUnit(0.0);
 /// fails until this value is re-measured. Page:
 /// `docs/science/radiative-transfer.md`, "Calibration of Earth's moist
 /// plateau".
-pub const EARTH_MOIST_PLATEAU: WattPerSquareMetre = WattPerSquareMetre(289.716_329_722_452_5);
+pub const EARTH_MOIST_PLATEAU: WattPerSquareMetre = WattPerSquareMetre(289.718_073_992_314_43);
 
 /// The moist plateau of Earth's dry air ([`EARTH_DRY_AIR`]) holding
 /// `ozone` in its infrared column, otherwise as [`EARTH_MOIST_PLATEAU`]
