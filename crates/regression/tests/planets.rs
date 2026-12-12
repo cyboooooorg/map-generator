@@ -250,7 +250,7 @@ fn every_land_cell_has_a_class() {
             continue;
         };
         let map = steps(&forcing, &grid, &height, &sea, &distance);
-        let seasons = seasons(&map, *state.orbit.period.value()).unwrap();
+        let seasons = seasons(&map, *state.year.value()).unwrap();
         let (_, field) = koppen(
             &seasons,
             &wetness(&rain),
@@ -388,7 +388,7 @@ fn probe_class(state: &PlanetState) -> Option<world::Field> {
     let distance = sea_distance(&grid, radius, &sea);
     let rain = precipitation(&forcing, &grid, radius, &height, &sea, &distance)?;
     let map = steps(&forcing, &grid, &height, &sea, &distance);
-    let seasons = seasons(&map, *state.orbit.period.value()).ok()?;
+    let seasons = seasons(&map, *state.year.value()).ok()?;
     let halves = halves(&rain, &seasons.summer);
     Some(koppen(&seasons, &wetness(&rain), &halves, &sea).1)
 }
@@ -1741,7 +1741,7 @@ fn the_map_mean_matches_the_global_mean() {
             .flat_map(|st| (0..grid.cell_count()).map(move |k| (st, k)))
             .map(|(st, k)| map.at(st, k))
             .fold(f32::MIN, f32::max);
-        match seasons(&map, *state.orbit.period.value())
+        match seasons(&map, *state.year.value())
             .and_then(|seasons| fields(&seasons, &forcing, &grid, &sea))
         {
             Ok(_) => {
@@ -1856,7 +1856,7 @@ fn the_sea_ice_bounds_its_zone() {
             &sea,
             &sea_distance(&grid, radius, &sea),
         );
-        let seasons = seasons(&map, *state.orbit.period.value()).unwrap();
+        let seasons = seasons(&map, *state.year.value()).unwrap();
         let stored = fields(&seasons, &forcing, &grid, &sea).unwrap();
         let (_, ice) = &stored[5];
         let Values::U8(ice) = &ice.values else {
