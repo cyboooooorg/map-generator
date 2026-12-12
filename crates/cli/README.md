@@ -156,7 +156,7 @@ map-generator [--root PATH] [--cache-budget SIZE] world --body BODY --out DIR
 
 | Flag | Meaning |
 | --- | --- |
-| `--body BODY` | Required. The last part of the body's designation: `b`, `c`… for the planets in order from the star, `A` for the star |
+| `--body BODY` | Required. The last part of the body's designation: `b`, `c`… for the planets in order from the star, `"b I"`, `"b II"`… for the moons of planet `b`, `A` for the star |
 | `--out DIR` | Required. Where the world file and the PNG are written, as `<body>-<id8>-n<grid>-<keyframe>.world` and `<body>-<id8>-n<grid>-<keyframe>-<field>.png` (`MGS-99401-c-0123abcd-n64-0.world`; `<id8>`: the first 8 hex digits of `system`, `<grid>`: `grid`): another `--cell-km` or another system does not replace an earlier export. Never under `<root>/cache` |
 | `--cell-km KM` | The grid's cell size in km, finite and above 0. Default 15 |
 | `--field CODE` | The field to project: `relief.height` (default), `relief.sea` (the sea mask: the largest connected water under the waterline), `climate.temperature.mean`, `climate.temperature.warmest`, `climate.temperature.coldest` (K), `climate.sea-ice` (0 or 1), or `climate.precipitation.mean`, `climate.precipitation.wettest`, `climate.precipitation.driest` (kg m⁻² s⁻¹), `climate.precipitation.summer-mean`, `.summer-driest`, `.summer-wettest`, `.winter-driest`, `.winter-wettest` (the half-years, same unit), `climate.summer` (0 or 1), `climate.warm-season` (days above 10 °C), `climate.koppen` (Köppen-Geiger class, 1-30, 0 on the sea), `surface.liquid` (the liquid of the sea and the lakes: 0 land, 1 water, 2 hydrocarbons, 3 nitrogen, 4 lava), `surface.material` (0 water, 1 ice, 2 regolith, 3 rock, 4 soil, 5 salt, 6 sand), `surface.snow-season` (days of snow cover), `surface.vegetation` (cover, 0-1), `surface.biome` (the named biome, 0-21; see `docs/science/biomes.md`) or `hydrology.discharge` (the mean river discharge through each land cell, m³ s⁻¹, 0 on the sea; see `docs/science/rivers-and-lakes.md`). The surface fields exist only for a body with a surface (the liquid only, without a zonal climate; the snow season needs a water cycle, the vegetation also a modern biosphere; the discharge a water cycle, a sea and liquid water at the surface). The climate fields exist only for a body with a zonal climate; the precipitation fields and the class only when its keyframe also carries a water cycle; the half-year fields and the class also need the temperatures in range. The summary of `climate.koppen` also carries a `labels` array, `[value, "Af"]`, naming each class; `surface.material`, `surface.liquid` and `surface.biome` (the English names) carry one too |
@@ -176,13 +176,15 @@ The `system` flags (`--seed` and the others) mean what they mean for
 after the command's name. Only `world` reads them so far; `system` shows
 them in its help and ignores them (#787).
 
-`--body` takes the body part only: the command builds the full
-designation (`MGS 99401 c`) from the drawn system's number. A text that
-is not a body part is refused before the system is drawn
-(`adapters.world.invalid-body`); the star `A` is refused once it is drawn
-(`adapters.world.not-a-planet`), and so is a planet without a solid surface
-(`world.relief.no-surface`). Multiple-star systems (#585) will name their
-stars `A`, `B`… with no change to the flag.
+`--body` takes the body part only: the command builds the full designation
+(`MGS 99401 c`) from the drawn system's number. A text that is not a body part
+is refused before the system is drawn (`adapters.world.invalid-body`); the
+star `A` is refused once it is drawn (`adapters.world.not-a-planet`), and so
+is a planet without a solid surface (`world.relief.no-surface`). A moon's body
+part (`--body "b I"`, upper-case Roman numerals from `I`) parses, but no moon
+is drawn yet, so the run ends with `adapters.world.no-such-body` (#1296).
+Multiple-star systems (#585) will name their stars `A`, `B`… with no change to
+the flag.
 
 With `--seed`, the first run stores the inputs, then caches the timelines and
 the world; a second run with the same flags reads both from the cache and writes

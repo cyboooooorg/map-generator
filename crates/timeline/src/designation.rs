@@ -1,7 +1,7 @@
 //! Catalogue designations: `MGS 12345 A` for a star, `MGS 12345 b` for
-//! its closest planet.
+//! its closest planet, `MGS 12345 b I` for that planet's first moon.
 
-use std::fmt;
+use std::fmt::{self, Write as _};
 use std::str::FromStr;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
@@ -13,6 +13,10 @@ const CATALOGUE: &str = "MGS";
 const LETTERS: u32 = 25;
 /// Planets that fit in one or two letters.
 pub(crate) const MAX_RANKS: u32 = LETTERS + LETTERS * LETTERS;
+/// The highest moon index a designation parses, `C`. A bound on the
+/// text, not a law: it keeps the Roman numerals short and the parse
+/// cheap.
+pub const MAX_MOONS: u32 = 100;
 
 /// The survey number of a system, 10 000 to 99 999 (the legacy `MGS`
 /// range).
@@ -38,15 +42,20 @@ impl SystemNumber {
     }
 }
 
-/// Which body of a system: the star, or the planet at `rank` from it.
-/// The derived order puts the star before the planets, then by rank.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+/// Which body of a system: the star, the planet at `rank` from it, or
+/// a moon of that planet. The derived order puts the star before the
+/// planets, then by rank, and every moon after every planet.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
 #[non_exhaustive]
 pub enum BodyPath {
     /// The central star.
     Star,
     /// The planet at `rank` (0 is the closest), 0 to 649.
     Planet { rank: u32 },
+    /// The moon at `index` (1 is the first, 1 to 100) of the planet at
+    /// rank `planet`.
+    Moon { planet: u32, index: u32 },
 }
 
 /// A body's catalogue designation.
@@ -78,23 +87,46 @@ impl Designation {
         Ok(designation)
     }
 
+    /// The designation of the moon at `index` (from 1) of the planet at
+    /// `rank`, or `RankOutOfRange` from rank 650 on, or
+    /// `MoonIndexOutOfRange` outside 1 to `MAX_MOONS`.
+    pub fn moon(system: SystemNumber, rank: u32, index: u32) -> Result<Designation, ContractError> {
+        let designation = Designation {
+            system,
+            body: BodyPath::Moon {
+                planet: rank,
+                index,
+            },
+        };
+        designation.validate()?;
+        Ok(designation)
+    }
+
     /// The text a body's seed is derived from: `MGS <number> A` for the
-    /// star, `MGS <number> <letters>` for a planet. Frozen, whatever
+    /// star, `MGS <number> <letters>` for a planet, the text itself
+    /// (`MGS <number> <letters> <roman>`) for a moon. Frozen, whatever
     /// `Display` becomes: changing it redraws every system without an
     /// `ENGINE_VERSION` bump. Pinned by `seed_key_is_frozen`.
     pub fn seed_key(&self) -> String {
         match self.body {
             BodyPath::Star => format!("MGS {} A", self.system.0),
             BodyPath::Planet { rank } => format!("MGS {} {}", self.system.0, planet_letters(rank)),
+            BodyPath::Moon { .. } => self.to_string(),
         }
     }
 
-    /// A planet rank below 650 (the fields are public, so a value built
-    /// by hand is checked here; a parsed one is checked by `FromStr`).
+    /// A planet rank below 650 and a moon index in 1 to `MAX_MOONS` (the
+    /// fields are public, so a value built by hand is checked here; a
+    /// parsed one is checked by `FromStr`).
     pub(crate) fn validate(&self) -> Result<(), ContractError> {
         match self.body {
-            BodyPath::Planet { rank } if rank >= MAX_RANKS => {
+            BodyPath::Planet { rank } | BodyPath::Moon { planet: rank, .. }
+                if rank >= MAX_RANKS =>
+            {
                 Err(ContractError::RankOutOfRange { rank })
+            }
+            BodyPath::Moon { index, .. } if !(1..=MAX_MOONS).contains(&index) => {
+                Err(ContractError::MoonIndexOutOfRange { index })
             }
             _ => Ok(()),
         }
@@ -118,6 +150,36 @@ pub fn planet_letters(rank: u32) -> String {
     }
 }
 
+/// `index` in upper-case Roman numerals: `I`, `II`, `IV`... `C`. Empty
+/// for 0.
+fn roman(mut index: u32) -> String {
+    const DIGITS: [(u32, &str); 9] = [
+        (100, "C"),
+        (90, "XC"),
+        (50, "L"),
+        (40, "XL"),
+        (10, "X"),
+        (9, "IX"),
+        (5, "V"),
+        (4, "IV"),
+        (1, "I"),
+    ];
+    let mut text = String::new();
+    for (value, digits) in DIGITS {
+        while index >= value {
+            text.push_str(digits);
+            index -= value;
+        }
+    }
+    text
+}
+
+/// The moon index a canonical numeral names, 1 to `MAX_MOONS`: `IIII`
+/// or `VX` are refused, since none prints as them.
+fn index_of(numeral: &str) -> Option<u32> {
+    (1..=MAX_MOONS).find(|&index| roman(index) == numeral)
+}
+
 fn rank_of(letters: &str) -> Option<u32> {
     let index = |c: char| {
         c.is_ascii_lowercase()
@@ -138,8 +200,14 @@ impl fmt::Display for Designation {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self.body {
             BodyPath::Star => write!(f, "{CATALOGUE} {} A", self.system.0),
-            BodyPath::Planet { rank } => {
-                write!(f, "{CATALOGUE} {} {}", self.system.0, planet_letters(rank))
+            BodyPath::Planet { rank } | BodyPath::Moon { planet: rank, .. } => {
+                write!(f, "{CATALOGUE} {} {}", self.system.0, planet_letters(rank))?;
+                // A moon: its planet's designation, a space, its numeral.
+                if let BodyPath::Moon { index, .. } = self.body {
+                    f.write_char(' ')?;
+                    f.write_str(&roman(index))?;
+                }
+                Ok(())
             }
         }
     }
@@ -151,9 +219,13 @@ impl FromStr for Designation {
     fn from_str(text: &str) -> Result<Designation, ContractError> {
         let bad = || ContractError::InvalidDesignation(text.to_string());
         let mut parts = text.split(' ');
-        let (Some(CATALOGUE), Some(number), Some(body), None) =
-            (parts.next(), parts.next(), parts.next(), parts.next())
-        else {
+        let (Some(CATALOGUE), Some(number), Some(body), moon, None) = (
+            parts.next(),
+            parts.next(),
+            parts.next(),
+            parts.next(),
+            parts.next(),
+        ) else {
             return Err(bad());
         };
         if number.len() != 5 || !number.bytes().all(|b| b.is_ascii_digit()) {
@@ -164,11 +236,20 @@ impl FromStr for Designation {
             .ok()
             .and_then(|n| SystemNumber::new(n).ok())
             .ok_or_else(bad)?;
-        let body = if body == "A" {
-            BodyPath::Star
-        } else {
-            let rank = rank_of(body).filter(|r| *r < MAX_RANKS).ok_or_else(bad)?;
-            BodyPath::Planet { rank }
+        let body = match (body, moon) {
+            ("A", None) => BodyPath::Star,
+            (letters, moon) => {
+                let rank = rank_of(letters)
+                    .filter(|r| *r < MAX_RANKS)
+                    .ok_or_else(bad)?;
+                match moon {
+                    None => BodyPath::Planet { rank },
+                    Some(numeral) => BodyPath::Moon {
+                        planet: rank,
+                        index: index_of(numeral).ok_or_else(bad)?,
+                    },
+                }
+            }
         };
         Ok(Designation { system, body })
     }
@@ -207,6 +288,61 @@ mod tests {
         assert_eq!(planet(24), "MGS 12345 z");
         assert_eq!(planet(25), "MGS 12345 bb");
         assert_eq!(planet(649), "MGS 12345 zz");
+        let moon = |rank, index| Designation::moon(system, rank, index).unwrap().seed_key();
+        assert_eq!(moon(0, 1), "MGS 12345 b I");
+        assert_eq!(moon(25, 14), "MGS 12345 bb XIV");
+    }
+
+    #[test]
+    fn moons_print_parse_and_sort() {
+        for text in [
+            "MGS 12345 b I",
+            "MGS 12345 c IV",
+            "MGS 12345 zz XCIX",
+            "MGS 12345 b C",
+        ] {
+            let d: Designation = text.parse().unwrap();
+            assert_eq!(d.to_string(), text);
+        }
+        for index in 1..=MAX_MOONS {
+            let text = format!("MGS 10000 b {}", roman(index));
+            let d: Designation = text.parse().unwrap();
+            assert_eq!(d.body, BodyPath::Moon { planet: 0, index });
+        }
+        for bad in [
+            "MGS 12345 b IIII",
+            "MGS 12345 b VX",
+            "MGS 12345 b i",
+            "MGS 12345 b CI",
+            "MGS 12345 b ",
+            "MGS 12345 A I",
+            "MGS 12345 b I I",
+        ] {
+            assert!(bad.parse::<Designation>().is_err(), "{bad}");
+        }
+        let b: Designation = "MGS 12345 b".parse().unwrap();
+        let b1: Designation = "MGS 12345 b I".parse().unwrap();
+        let b2: Designation = "MGS 12345 b II".parse().unwrap();
+        assert!(b < b1 && b1 < b2);
+    }
+
+    #[test]
+    fn the_moon_constructor_checks_rank_and_index() {
+        let system = SystemNumber::new(12_345).unwrap();
+        assert_eq!(
+            Designation::moon(system, 1, 2).unwrap().to_string(),
+            "MGS 12345 c II"
+        );
+        assert_eq!(
+            Designation::moon(system, 650, 1),
+            Err(ContractError::RankOutOfRange { rank: 650 })
+        );
+        for index in [0, MAX_MOONS + 1] {
+            assert_eq!(
+                Designation::moon(system, 0, index),
+                Err(ContractError::MoonIndexOutOfRange { index })
+            );
+        }
     }
 
     #[test]
@@ -275,5 +411,9 @@ mod tests {
         assert_eq!(json, "\"MGS 12345 c\"");
         assert_eq!(serde_json::from_str::<Designation>(&json).unwrap(), d);
         assert!(serde_json::from_str::<Designation>("\"nope\"").is_err());
+        let moon: Designation = "MGS 12345 c II".parse().unwrap();
+        let json = serde_json::to_string(&moon).unwrap();
+        assert_eq!(json, "\"MGS 12345 c II\"");
+        assert_eq!(serde_json::from_str::<Designation>(&json).unwrap(), moon);
     }
 }

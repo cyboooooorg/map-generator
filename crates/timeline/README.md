@@ -12,7 +12,17 @@ the kind of the central object.
 ## Types
 
 - `Seed`, `Designation`: the seed hierarchy and the catalogue name of a
-  body.
+  body, a `BodyPath`: the star `MGS 12345 A`, the planet `MGS 12345 b`
+  (letters `b` to `zz` from the star, ranks 0 to 649), or the moon
+  `MGS 12345 b I` of that planet (upper-case Roman numerals from `I`,
+  index 1, to `C`; `MAX_MOONS`, 100, bounds the parse, not the science).
+  Only canonical numerals parse (`IIII` does not). `Designation::moon`
+  checks the rank and the index. A `Designation`'s `Display`, `FromStr`
+  and serde use the text; a `BodyPath` stored as `Orbit.host` is a
+  kebab-case tagged enum (`"star"`, `{"planet":{"rank":0}}`,
+  `{"moon":{"planet":0,"index":1}}`); `seed_key()` is frozen: the
+  star's and the planets' keys never change, a moon's is its text
+  (#1296).
 - `Trace`, `Traced<T>`, `CauseGraph`: the causes (see below).
 - `StellarSources`: one to three stars as a planet sees them (flux,
   equilibrium temperature, star parameters, and per band of high-energy
@@ -35,6 +45,15 @@ the kind of the central object.
   `partial`), whose sum is the surface pressure. A gas's partial pressure
   depends on the whole air: a reader converts it
   (`science::radiation::gases::Weights::partial_pressures`, issue #749).
+- `Orbit` names its `host` (a `BodyPath`, not traced): the star for a
+  planet, its planet for a moon, checked by `Timeline::validate`
+  (`contract.host-mismatch`). Its `inclination` is measured against the
+  plane of the host's orbit: the system's invariable plane for the star,
+  the planet's orbit for a moon. `PlanetState::year` is the heliocentric
+  year, the orbital period round the star (a moon's is its planet's):
+  the world reads the seasons from it. On an orbit round the star it is
+  `orbit.period`, checked by `PlanetState::validate`
+  (`contract.year-mismatch`).
 - `Spin` holds the rotation period, the obliquity and a `SpinState`
   (`Free`, `Synchronous { substellar_longitude }`, `Resonant { spin,
   orbit }`, #604): a held state's period is `SpinState::period`'s on the
@@ -156,6 +175,7 @@ Each crate's README lists its own codes. The contract's:
 | --- | --- | --- |
 | `contract.invalid-designation` | `text` (quoted) | A designation that does not parse or is out of range |
 | `contract.rank-out-of-range` | `rank`, `max` (the last rank, 649) | A planet rank past `zz`, in a designation built by hand through its public fields (a parsed one fails with `contract.invalid-designation`) |
+| `contract.moon-index-out-of-range` | `index`, `max` (100) | A moon index outside 1 to 100, in a designation built by hand through its public fields |
 | `contract.invalid-code` | `text` (quoted) | A cause or event code that is not a valid code |
 | `contract.not-finite` | `code` | A NaN or infinite number, found under `code` |
 | `contract.unknown-node` | `node` | A reference to a cause node that does not exist |
@@ -176,6 +196,8 @@ Each crate's README lists its own codes. The contract's:
 | `contract.water-bands` | `evaporation`, `net`, `available` (row counts) | A zonal water cycle without one row per band |
 | `contract.negative-available` | `band`, `step` | A zonal water cycle whose available energy A is below 0 |
 | `contract.negative-precipitation` | `band`, `step` | A zonal water cycle whose E + (P - E) is below 0 beyond `PRECIPITATION_MARGIN` |
+| `contract.year-mismatch` | | A planet state round the star whose year is not its orbital period |
+| `contract.host-mismatch` | | An orbit round another host than the designation names: the star for a planet, its planet for a moon |
 
 Each crate checks every variant of its errors with
 `science::assert_error_codes!` (#803): one row per variant, a pattern,

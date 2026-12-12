@@ -22,8 +22,9 @@ pub struct WorldCommand {
     #[command(flatten)]
     pub system: SystemArgs,
     /// The body: the last part of its designation, `b`, `c`… for the
-    /// planets in order from the star, `A` for the star (refused: it has
-    /// no surface).
+    /// planets in order from the star, `b I`, `b II`… for the moons of
+    /// planet `b` (upper-case Roman numerals from I; none is drawn yet),
+    /// `A` for the star (refused: it has no surface).
     #[arg(long)]
     pub body: String,
     /// The grid's cell size in km, above 0.

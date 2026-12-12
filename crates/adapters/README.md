@@ -18,13 +18,13 @@ cache/uses.json
 cache/CACHEDIR.TAG
 ```
 
-`<slug>` is the body's designation with `-` for spaces (`MGS-12345-b`),
-`<keyframe>` its index in the timeline and `<grid>` the cells per face
-side, `<world>` the map generator version (`world::ENGINE_VERSION`) that
-made it. `<id>` is the id stored in `inputs.json`, assigned when the
-system was created and never recomputed from the inputs, so migrated
-inputs stay in their directory. Never write under `root` by hand:
-inputs are the only truth, the rest is rebuilt.
+`<slug>` is the body's designation with `-` for spaces (`MGS-12345-b`,
+`MGS-12345-b-I` for a moon), `<keyframe>` its index in the timeline and
+`<grid>` the cells per face side, `<world>` the map generator version
+(`world::ENGINE_VERSION`) that made it. `<id>` is the id stored in
+`inputs.json`, assigned when the system was created and never recomputed
+from the inputs, so migrated inputs stay in their directory. Never write
+under `root` by hand: inputs are the only truth, the rest is rebuilt.
 
 Writes are staged in `<file>.<pid>-<n>.tmp`, synced, renamed, then the
 directory is synced (Unix) so the rename survives a crash; there
@@ -276,7 +276,7 @@ that text.
 | `adapters.cross-section.radius` | | A cross-section whose innermost layer does not end above the centre |
 | `adapters.cross-section.io` | the OS's text | A cross-section file could not be written |
 | `adapters.no-present-keyframe` | `body` | The body's timeline has no state at its present (`world`, `system --cross-sections`) |
-| `adapters.world.invalid-body` | `body` | The body is not a body part (`b`, `c`…, `A`); refused before the draw |
+| `adapters.world.invalid-body` | `body` | The body is not a body part (`b`, `b I`…, `A`); refused before the draw |
 | `adapters.world.no-such-body` | `body` | The system has no such body; `body` is the full designation (`MGS 99401 f`) |
 | `adapters.world.not-a-planet` | `body` | The body is the star |
 | `adapters.world.width` | `width` | The width is odd, zero or above 16384 (the CLI's flag refuses it first) |

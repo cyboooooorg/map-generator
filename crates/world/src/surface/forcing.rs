@@ -67,7 +67,7 @@ impl Forcing {
             plants: *surface.life.value() == Biosphere::Modern,
             // A sum of shares can pass 1 by rounding: clamp, never fail.
             young_lava: Fraction::new(young.min(1.0)).ok_or(SurfaceError::UnknownRenewal)?,
-            year: *state.orbit.period.value(),
+            year: *state.year.value(),
             can_be_liquid: surface.water.can_be_liquid.is_some_and(|c| *c.value()),
         })
     }

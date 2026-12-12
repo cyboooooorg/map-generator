@@ -167,18 +167,18 @@ the rest solved again) keep one factor of their own.
 A body with no zonal profile (no surface, locked, out of the EBM's domain) is
 `ClimateError::NoZonalProfile`, and the world holds its relief only.
 
-`climate::steps` lays the twelve step temperatures on every cell, the one
-place a cell's temperature is computed: the band rows read linearly in
-`x = sin(lat)` (`band_value`), a sea cell takes the sea row, a land cell
-`T_sea + (T_land - T_sea) w/<w>` (`coast_factors`: the coast weight at the
-distance to the nearest sea cell over the band's land mean, no cap), then
-`T -= Gamma_s h`. That distance (`climate::sea_distance`) is computed once
-per world and handed to `climate::steps` and `climate::precipitation`.
-`climate::fields` stores, from `Seasons`, six fields, and
-`climate::precipitation_fields` three more from the rain. Since engine 7
-`climate::seasons` reduces the steps once (with the orbital period,
-`orbit.period`, passed by the caller), `climate::halves` the rain of each
-half-year, and `climate::half_fields` and `climate::koppen` store the rest:
+`climate::steps` lays the twelve step temperatures on every cell, the one place
+a cell's temperature is computed: the band rows read linearly in `x = sin(lat)`
+(`band_value`), a sea cell takes the sea row, a land cell `T_sea + (T_land -
+T_sea) w/<w>` (`coast_factors`: the coast weight at the distance to the nearest
+sea cell over the band's land mean, no cap), then `T -= Gamma_s h`. That
+distance (`climate::sea_distance`) is computed once per world and handed to
+`climate::steps` and `climate::precipitation`. `climate::fields` stores, from
+`Seasons`, six fields, and `climate::precipitation_fields` three more from the
+rain. Since engine 7 `climate::seasons` reduces the steps once (with the
+heliocentric year, `PlanetState::year`, a planet's orbital period, passed by the
+caller), `climate::halves` the rain of each half-year, and
+`climate::half_fields` and `climate::koppen` store the rest:
 
 | Code | Content |
 | --- | --- |
@@ -218,11 +218,11 @@ class page](../../docs/science/climate-classes.md#in-the-map).
 ## Surface
 
 `surface::layers` lays what lies on the ground and in the sea of each cell (W4b,
-engine 8; the pack sublimates from engine 12; land that never thaws is
-regolith from engine 13). It reads `surface::Forcing::read(state)` (the
-sea's liquid; whether water can be liquid, `Water::can_be_liquid`; the
-life, plants only under a `Modern` biosphere; the terrain units, whose share
-renewed by lava younger than 0.75 Gyr becomes rock; the orbital period, the
+engine 8; the pack sublimates from engine 12; land that never thaws is regolith
+from engine 13). It reads `surface::Forcing::read(state)` (the sea's liquid;
+whether water can be liquid, `Water::can_be_liquid`; the life, plants only under
+a `Modern` biosphere; the terrain units, whose share renewed by lava younger
+than 0.75 Gyr becomes rock; the heliocentric year, `PlanetState::year`, the
 snow's window), the climate's forcing (the season steps, the rain, the ice edge,
 the surface pressure `p_s`, the dry air, the surface gravity and the available
 energy `ZonalWater::available` of every band and step), the relief's height and

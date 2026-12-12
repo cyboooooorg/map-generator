@@ -123,7 +123,7 @@ pub fn build(
         Metre::from(*state.bulk.radius.value()),
         &relief.height.values,
         &relief.sea.values,
-        *state.orbit.period.value(),
+        *state.year.value(),
         surface
             .as_ref()
             .map(|surface| (surface, relief.cones.as_slice())),

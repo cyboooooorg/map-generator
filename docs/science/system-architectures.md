@@ -441,6 +441,9 @@ choices this draw makes where no source gives one:
   and the gas-giant spin law are not sourced for those cases.
 - **Moderately eccentric hot Jupiters** (e above 0.2, still
   circularising) are left out: no distribution was found.
+- **Coplanar orbits.** Every planet's published orbit lies in the
+  system's invariable plane, with an inclination of 0 (#503). The mutual
+  inclinations of $\sigma_{inc} = 1.4°$ enter only $K_{50}$.
 
 ## Sources
 
