@@ -503,6 +503,8 @@ pub(super) fn state_of(
         sources: trial.sources.clone(),
         age: trial.age,
         orbit: trial.orbit.clone(),
+        // A planet orbits the star: its year is its orbital period.
+        year: trial.orbit.period,
         spin,
         bulk,
         composition: Composition {

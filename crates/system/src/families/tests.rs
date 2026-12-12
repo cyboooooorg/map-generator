@@ -162,6 +162,8 @@ pub(crate) fn placed(trace: &mut Trace, mass: f64, au: f64, e: f64, asked: bool)
                 orbit::period(AstronomicalUnit(au), SolarMass(1.0)),
             ),
             perihelion_longitude: leaf(trace, "test.varpi", Degree(0.0)),
+            inclination: leaf(trace, "test.inclination", Degree(0.0)),
+            host: timeline::BodyPath::Star,
         },
         received: crate::planet::Received::of(&lit_sources, trace).unwrap(),
         sources: lit_sources,

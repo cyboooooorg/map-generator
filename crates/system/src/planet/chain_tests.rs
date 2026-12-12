@@ -216,6 +216,14 @@ fn sun_trial(trace: &mut Trace, seed: u64, mass: f64, au: f64, e: f64) -> Trial 
                     Provenance::Input,
                 )
                 .unwrap(),
+            inclination: trace
+                .leaf(
+                    Code::of("test.inclination"),
+                    science::units::Degree(0.0),
+                    Provenance::Input,
+                )
+                .unwrap(),
+            host: timeline::BodyPath::Star,
         },
         received: crate::planet::Received::of(&lit_sources, trace).unwrap(),
         sources: lit_sources,

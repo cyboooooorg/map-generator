@@ -48,14 +48,13 @@ of running it again (#771).
   mass and an axis, reads the group of a circular trial, draws the
   eccentricity from that group, and checks the star, the Roche floor, the
   spacing to every placed planet and the hot Jupiters' cleared zone; then
-  it classifies the eccentric trial, spends the try when the group
-  changed or, for an asked archetype that keeps its classes
-  (`kept_classes`), when it ends another class (#1111, #1134), and runs
-  the checks again on that outcome. 20 tries per slot: a drawn slot
-  stays empty, an asked one fails with `NoRoom`. A compact try past
-  1071 d ends the chain: its slot and the later ones stay empty, with no
-  retry. More than 649 planets is `TooManyPlanets`, before any
-  allocation.
+  it classifies the eccentric trial, spends the try when the group changed
+  or, for an asked archetype that keeps its classes (`kept_classes`), when
+  it ends another class (#1111, #1134), and runs the checks again on that
+  outcome. 20 tries per slot: a drawn slot stays empty, an asked one fails
+  with `NoRoom`. A compact try past 1071 d ends the chain: its slot and the
+  later ones stay empty, with no retry. More than 649 planets is
+  `TooManyPlanets`, before any allocation.
 - **Classifier errors (#1101).** A drawn slot whose circular or
   eccentric read fails at the edge of the planet model's domain
   (`DOMAIN_EDGE` in `draw/place.rs`: `science.giant.out-of-table`,
@@ -89,8 +88,9 @@ of running it again (#771).
   tides then brake it to the system's age (#604, `spin::tidal`, codes
   `system.tide.*`, capture drawn from `derive("spin/capture")`); a
   synchronous planet's climate reads it locked, with no zonal climate.
-- **Cause codes** start with `system.draw.`, and `system.tide.` for
-  the tides' spin.
+- **Cause codes** start with `system.draw.`, and `system.tide.` for the
+  tides' spin. Every orbit is round the star at inclination 0
+  (`system.draw.coplanar`, a departure until #503); `year` is its period.
 
 The sources, the choices that are the draw's own and where it departs from
 the science are in [the science page](../../docs/science/system-architectures.md).

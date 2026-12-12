@@ -68,8 +68,9 @@ pub const MAX_WIDTH: u32 = 16384;
 /// What to build and where to write it.
 #[derive(Clone, Debug)]
 pub struct WorldRequest {
-    /// The body part of the designation: `b`, `c`… for the planets, `A`
-    /// for the star. The system number comes from the drawn system.
+    /// The body part of the designation: `b`, `c`… for the planets, `b I`,
+    /// `b II`… for their moons, `A` for the star. The system number comes
+    /// from the drawn system.
     pub body: String,
     /// The cell size, [`world::DEFAULT_CELL`] by default.
     pub cell: Metre,
@@ -139,7 +140,7 @@ pub enum WorldRefusal {
     Width(u32),
     /// `out` lies under the store's `cache/`, which eviction empties.
     OutInCache(PathBuf),
-    /// The body text is not a designation's body part (`b`, `c`…, `A`).
+    /// The body text is not a designation's body part (`b`, `b I`…, `A`).
     InvalidBody(String),
     /// The system has no such body; carries the designation asked for,
     /// with the drawn system's number.
@@ -718,7 +719,7 @@ mod tests {
     fn malformed_body_is_refused_before_the_engine_runs() {
         let dir = TempDir::new().unwrap();
         let store = FsStore::new(dir.path().join("store"), u64::MAX);
-        for bad in ["", "b c", "aa", "MGS 10001 b"] {
+        for bad in ["", "b c", "aa", "MGS 10001 b", "b IIII", "b 0"] {
             let request = request(dir.path(), bad);
             let error = run(
                 &store,
@@ -751,14 +752,17 @@ mod tests {
     fn unknown_body_is_refused() {
         let dir = TempDir::new().unwrap();
         let store = FsStore::new(dir.path().join("store"), u64::MAX);
-        let request = request(dir.path(), "d");
-        let error = run(&store, &inputs(), &request, |_| timelines(false)).unwrap_err();
-        let asked = format!("MGS {} d", number().get());
-        assert!(
-            matches!(&error, WorldRunError::Refused(WorldRefusal::NoSuchBody(d)) if d.to_string() == asked),
-            "{error}"
-        );
-        assert_eq!(count(&request.out), 0);
+        // A moon's designation parses; the system has none (#1296).
+        for body in ["d", "b I"] {
+            let request = request(dir.path(), body);
+            let error = run(&store, &inputs(), &request, |_| timelines(false)).unwrap_err();
+            let asked = format!("MGS {} {body}", number().get());
+            assert!(
+                matches!(&error, WorldRunError::Refused(WorldRefusal::NoSuchBody(d)) if d.to_string() == asked),
+                "{error}"
+            );
+            assert_eq!(count(&request.out), 0);
+        }
     }
 
     #[test]

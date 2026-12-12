@@ -2,9 +2,9 @@
 //! contract (behind the `fixtures` feature, and in this crate's tests).
 
 use crate::{
-    Atmosphere, BandLight, Biosphere, Bulk, ClimateState, Code, Composition, Core, CoreState, Gas,
-    GlobalClimate, Heat, Impacts, InteriorProfile, Layer, LayerPhase, LiquidKind, Material,
-    MatterState, NodeValueOf, Orbit, PlanetClass, PlanetState, Provenance, RadialSample,
+    Atmosphere, BandLight, Biosphere, BodyPath, Bulk, ClimateState, Code, Composition, Core,
+    CoreState, Gas, GlobalClimate, Heat, Impacts, InteriorProfile, Layer, LayerPhase, LiquidKind,
+    Material, MatterState, NodeValueOf, Orbit, PlanetClass, PlanetState, Provenance, RadialSample,
     RadialSamples, Renewal, Spin, SpinState, StellarSource, StellarSources, Surface, SurfaceLiquid,
     TargetOutcome, TectonicRegime, Terrain, TerrainUnit, Trace, Traced, Transport, Water,
 };
@@ -140,15 +140,19 @@ pub fn earth_like_fixture(trace: &mut Trace, age: f64) -> PlanetState {
         life: leaf(trace, "life", Biosphere::Modern),
         zonal: None,
     };
+    let orbit = Orbit {
+        semi_major_axis: leaf(trace, "orbit.a", AstronomicalUnit(1.0)),
+        eccentricity: leaf(trace, "orbit.e", frac(0.017)),
+        period: leaf(trace, "orbit.period", Day(365.25)),
+        perihelion_longitude: leaf(trace, "orbit.longitude", Degree(102.9)),
+        inclination: leaf(trace, "orbit.inclination", Degree(0.0)),
+        host: BodyPath::Star,
+    };
     PlanetState {
         sources: StellarSources::new(vec![source]).unwrap(),
         age: leaf(trace, "planet.age", Gyr(age)),
-        orbit: Orbit {
-            semi_major_axis: leaf(trace, "orbit.a", AstronomicalUnit(1.0)),
-            eccentricity: leaf(trace, "orbit.e", frac(0.017)),
-            period: leaf(trace, "orbit.period", Day(365.25)),
-            perihelion_longitude: leaf(trace, "orbit.longitude", Degree(102.9)),
-        },
+        year: orbit.period,
+        orbit,
         spin: Spin {
             rotation_period: leaf(trace, "spin.period", Day(1.0)),
             obliquity: leaf(trace, "spin.obliquity", Degree(23.4)),
