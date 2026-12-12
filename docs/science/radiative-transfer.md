@@ -1683,7 +1683,9 @@ reads the forcings, never the central object's kind).
 
 1. **The grid.** The column runs from the surface up a log-pressure grid,
    20 levels per decade, to a thousandth of the surface pressure and at
-   least to $10^{-4}$ bar, with 80 levels per decade on the moist plateau.
+   least to $10^{-4}$ bar, with 80 levels per decade on the moist plateau
+   and where the climate collapses a condensing CO₂ (*The CO₂ plateau's
+   grid*, below).
    Its temperature follows the dry and moist adiabats above, down to the
    skin temperature $T_\text{eq}/2^{1/4}$.
 2. **The infrared.** 250 bins of 20 cm⁻¹ from 0 to 5000 cm⁻¹ (a black
@@ -2350,7 +2352,8 @@ plateau by 0.0056 W/m². The fact sheet's measured air (78.08 %, 20.95 %,
   cores make $k(g)$ steep: Lacis & Oinas 1991 describe the method, not
   these edges), 20 levels per decade, the top share of the column
   ($10^{-3}$ of the surface pressure, at least $10^{-4}$ bar, which keeps
-  water's emitting levels inside), 80 levels on the plateau, the opaque
+  water's emitting levels inside), 80 levels on the moist plateau and 80
+  on a condensing CO₂'s (two constants), the opaque
   cut-off $e^{-40}$, the 0.2-5 µm range and 240 bands (they miss 4.5 % of
   the light of a 2600 K star, 0.7 % of the Sun's, which the code
   renormalises away), the 0.1 slant-depth threshold under which a
@@ -2358,7 +2361,8 @@ plateau by 0.0056 W/m². The fact sheet's measured air (78.08 %, 20.95 %,
   Each has a convergence test: levels per decade against a grid 2.5 times
   finer (0.13-0.21 W/m²), the plateau grid against twice as many levels
   (under 0.5 W/m²; a heavy test, run with `mise run test:heavy` and not in
-  CI), the shortwave levels against 16 per decade (albedo under
+  CI), the CO₂ plateau's grid against twice as many levels (the balance's
+  root within 0.1 K), the shortwave levels against 16 per decade (albedo under
   1e-3, absorption under 1 W/m²), halving the bins (0.006 W/m² on the
   forcing). The tests compare the model with itself: they prove the
   numerics converge, not that the physics is right. No convergence test
@@ -2566,7 +2570,43 @@ plateau by 0.0056 W/m². The fact sheet's measured air (78.08 %, 20.95 %,
   both measured on this change's code). Earth's moist plateau
   (`EARTH_MOIST_PLATEAU`) moved by 0.0017 W/m² and was re-measured. What
   is left against a finer grid, about 0.02 W/m² on the CO₂ plateau, is
-  the grid's own convergence (#1299).
+  the grid's own convergence (#1299, next item).
+- **The CO₂ plateau's grid** (#1299, Wiki
+  [study 81](https://github.com/cyboooooorg/map-generator/wiki/81-co2-plateau-grid-convergence)).
+  On the plateau of a thick condensing CO₂ air (Kasting 1991) the
+  outgoing radiation rises by only about 0.013 W/m² per kelvin, so the
+  0.02 to 0.1 W/m² that 20 levels per decade send out too much (a coarser
+  grid always sends out more) left the balance's root 0.7 to 2 K too cold
+  on study 81's 13 cases (CO₂ 2 to 50 bar, 0.38 to 2.5 g, hosts 3300 to
+  5772 K). On 80 levels every root lies within 0.099 K of 160 levels, at
+  2.8 to 3.3 times the cost of an outgoing radiation.
+  `CO2_PLATEAU_LEVELS_PER_DECADE` (80, `Profile::CO2_PLATEAU`) is a
+  calibration of its own, not shared with the moist plateau's, held by
+  the tier-1 test `the_co2_plateaus_grid_is_converged` (the root on 80
+  levels within 0.1 K of 160 on study 81's base air, and 20 levels more
+  than 0.5 K colder). A grid switched with the surface temperature would
+  bring back several roots: saturation flips seven times at the
+  plateau's ragged top (study 81 § 4). The grid follows instead the
+  climate's path (rule H, the user's, 2026-12-12), decided in one place
+  (`ClimateBody::grid`):
+
+  - a collapse, whose CO₂ condenses at the surface by construction (the
+    frozen branch, its icy starts and thaw search, a thermostat past its
+    most CO₂), on 80 levels for every balance of its search;
+  - the carbon thermostat, its regulated balance and the maximum
+    greenhouse on 20, so that a thermostat world such as Earth keeps its
+    warm climate to the bit (#1310 follows the maximum greenhouse);
+  - a dry body, or a wet one without plates, balances its inventory air
+    on a grid decided once from it: 80 levels when that air's CO₂
+    condenses in the 20-level column at its grey body under no albedo
+    (its light and internal heat, emissivity 1), the hottest the
+    balance's lowest end reaches (`co2_saturates`, the column's own
+    onset);
+  - the longwave slope on the grid of the path that settles its air.
+
+  The upper atmosphere's equilibrium keeps its own 20-level grid; its
+  profile is read by pressure and σ, never by level, so it lays out on
+  an 80-level column as on a 20-level one.
 - **Argon (study 29).** The column counts argon as air in the lines'
   widths and in the water's foreign continuum, where
   it broadens CO₂'s lines 0.78 times as much as N₂ and water's about 0.37
