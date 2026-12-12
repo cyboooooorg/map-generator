@@ -923,7 +923,11 @@ fn frozen_at_uses_the_swapped_air() {
     // A snowball is ice everywhere: the start's albedo is the one under
     // global ice, not the cap the branch's coldest end holds.
     assert_eq!(albedo, body.derived_albedo(start, &swapped, Ice::Full));
+    // Its threshold read on the frozen branch, whose collapse sets the
+    // slope's grid (#1299).
+    body.co2 = Some(SWAPPED_CO2);
     let (own, settled) = body.threshold(&swapped, Turning::Covered).unwrap();
+    body.co2 = None;
     let (inventory, _) = body.threshold(&inputs.air, Turning::Covered).unwrap();
     println!(
         "the icy start: {:.3} K; T_cov {:.3} K with 1 bar of CO₂, {:.3} K on the inventory air",
