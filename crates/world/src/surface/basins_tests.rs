@@ -21,13 +21,13 @@ fn setup() -> (Grid, usize, Vec<f64>) {
     (grid, centre, theta)
 }
 
-/// Sea beyond 2.5 rad from the centre.
 /// The depressions' floors of a height map ([`Drainage::floors`]), none
 /// without sea.
 fn floors(grid: &Grid, height: &[f32], sea: &[u8]) -> Vec<Vec<usize>> {
     Drainage::new(grid, height, sea).map_or_else(Vec::new, |d| d.floors().to_vec())
 }
 
+/// Sea beyond 2.5 rad from the centre.
 fn sea(theta: &[f64]) -> Vec<u8> {
     theta.iter().map(|&t| u8::from(t > 2.5)).collect()
 }
