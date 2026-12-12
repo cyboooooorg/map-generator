@@ -18,8 +18,8 @@ pub const TRIVIAL: [f64; 10] = [0.0, 0.25, 0.5, 1.0, 2.0, 3.0, 4.0, 10.0, 100.0,
 /// [`TRIVIAL`] and with no line comment holding one of [`PREFIXES`]
 /// after them on their line, or in the block of line comments (doc
 /// comments do not count) right above their line or above the statement
-/// that holds them, as `path line N: value`. Literals inside macro calls
-/// (`vec!`, `assert!`) are not seen: `syn` keeps them as tokens.
+/// that holds them, as `path line N: value`. A macro call's arguments are
+/// read as expressions when they parse as a list or an array (#1292).
 /// Test code (`#[cfg(test)]` modules, `#[test]` functions) is skipped;
 /// test files are left out by the caller. Panics when `source` does not
 /// parse: the compiler would reject it first.
@@ -42,6 +42,12 @@ struct Finder<'a> {
     /// The first line of each statement the visitor is inside.
     statements: Vec<usize>,
     found: Vec<String>,
+}
+
+/// `[tokens]`, with the tokens' own spans kept for the comment lookup.
+fn quote_array(tokens: &proc_macro2::TokenStream) -> proc_macro2::TokenStream {
+    let group = proc_macro2::Group::new(proc_macro2::Delimiter::Bracket, tokens.clone());
+    proc_macro2::TokenTree::Group(group).into()
 }
 
 /// Whether `text` holds one of [`PREFIXES`].
@@ -115,6 +121,23 @@ impl<'ast> Visit<'ast> for Finder<'_> {
         self.statements.push(stmt.span().start().line);
         visit::visit_stmt(self, stmt);
         self.statements.pop();
+    }
+
+    /// A macro call's arguments are tokens to `syn`: read them as a list
+    /// of expressions (`assert!`, `format!`, `vec![a, b]`) or as an array
+    /// (`vec![a; n]`) and visit those; a body that is neither is skipped.
+    fn visit_macro(&mut self, mac: &'ast syn::Macro) {
+        use syn::parse::Parser;
+        use syn::punctuated::Punctuated;
+        let list = Punctuated::<syn::Expr, syn::Token![,]>::parse_terminated;
+        if let Ok(args) = list.parse2(mac.tokens.clone()) {
+            args.iter().for_each(|arg| self.visit_expr(arg));
+        } else {
+            let tokens = &mac.tokens;
+            if let Ok(array) = syn::parse2::<syn::Expr>(quote_array(tokens)) {
+                self.visit_expr(&array);
+            }
+        }
     }
 
     fn visit_lit_float(&mut self, lit: &'ast syn::LitFloat) {
@@ -217,6 +240,37 @@ mod tests {
     fn suffixed_and_exponent_forms_are_read() {
         let source = "fn f(x: f32) -> f32 {\n    x * 0.13f32 + 1e-7\n}";
         assert_eq!(unexplained(source), ["f line 2: 0.13", "f line 2: 1e-7"]);
+    }
+
+    #[test]
+    fn literals_in_macro_calls_are_read() {
+        let source = "fn f(x: f64) -> Vec<f64> {\n    \
+            assert!(x < 0.37, \"{}\", 0.5);\n    \
+            let _ = vec![0.13, x];\n    vec![0.29; 3]\n}";
+        assert_eq!(
+            unexplained(source),
+            ["f line 2: 0.37", "f line 3: 0.13", "f line 4: 0.29"]
+        );
+    }
+
+    #[test]
+    fn a_comment_explains_a_macro_literal_too() {
+        let source =
+            "fn f() -> Vec<f64> {\n    // Definition: a seed of 0.29.\n    vec![0.29; 3]\n}";
+        assert!(unexplained(source).is_empty());
+    }
+
+    #[test]
+    fn a_nested_macro_is_read() {
+        let source = "fn f() {\n    assert!(vec![0.13].len() > 0);\n}";
+        assert_eq!(unexplained(source), ["f line 2: 0.13"]);
+    }
+
+    #[test]
+    fn a_body_that_is_not_expressions_is_skipped() {
+        let source = "macro_rules! m { ($x:expr) => { $x * 0.13 }; }\n\
+            fn f(x: Option<f64>) -> bool {\n    matches!(x, Some(y) if y > 0.37)\n}";
+        assert!(unexplained(source).is_empty());
     }
 
     #[test]
