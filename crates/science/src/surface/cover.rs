@@ -112,7 +112,7 @@ pub const ICE_LINE_TEMPERATURE: Kelvin = Kelvin(268.15);
 /// `T(x) = T0 + T2 P2(x)` with the observed `T2 = -28 K`, so that
 /// `T = T0 - 42 K (x^2 - 1/3)` (derived, `-3/2 T2`). One contrast for
 /// every planet. Study 24, section 6. The tidally locked rotator's only
-/// ([`Ice::Locked`]) until #604: a rotator's ice comes from its own
+/// ([`Ice::Locked`]) until #325: a rotator's ice comes from its own
 /// energy balance profile ([`Ice::Extent`]).
 pub const ICE_LINE_CONTRAST: Kelvin = Kelvin(42.0);
 
@@ -120,7 +120,7 @@ pub const ICE_LINE_CONTRAST: Kelvin = Kelvin(42.0);
 /// disc, `ICE_LINE_TEMPERATURE - ICE_LINE_CONTRAST / 3`, about 254 K: the
 /// pole-to-equator profile of [`ice_line_share`] reaches the equator at
 /// that mean. The start of the frozen branch of 2d-3. The tidally locked
-/// rotator's ([`Ice::Locked`]) until #604; a rotator's comes from its own
+/// rotator's ([`Ice::Locked`]) until #325; a rotator's comes from its own
 /// energy balance profile.
 pub const ICE_COVERED_TEMPERATURE: Kelvin =
     Kelvin(ICE_LINE_TEMPERATURE.0 - ICE_LINE_CONTRAST.0 / 3.0);
@@ -129,7 +129,7 @@ pub const ICE_COVERED_TEMPERATURE: Kelvin =
 /// ice, `ICE_LINE_TEMPERATURE + 2/3 ICE_LINE_CONTRAST`, about 296 K: its
 /// poles reach the ice line at that mean ([`ice_line_share`] is 0 from
 /// there). Legacy's `ICE_FREE_K`. The tidally locked rotator's
-/// ([`Ice::Locked`]) until #604; a rotator's comes from its own energy
+/// ([`Ice::Locked`]) until #325; a rotator's comes from its own energy
 /// balance profile.
 pub const ICE_FREE_TEMPERATURE: Kelvin =
     Kelvin(ICE_LINE_TEMPERATURE.0 + 2.0 / 3.0 * ICE_LINE_CONTRAST.0);
@@ -229,7 +229,7 @@ impl Sea {
 /// sine of the latitude: an energy-balance ice line in the manner of
 /// Budyko and Sellers. None above about 296 K, all of it below
 /// [`ICE_COVERED_TEMPERATURE`]. The tidally locked rotator's
-/// ([`Ice::Locked`]) until #604.
+/// ([`Ice::Locked`]) until #325.
 pub fn ice_line_share(t: Kelvin) -> Fraction {
     let x2 = 1.0 / 3.0 + (t.0 - ICE_LINE_TEMPERATURE.0) / ICE_LINE_CONTRAST.0;
     share(1.0 - x2.clamp(0.0, 1.0).sqrt())
@@ -299,7 +299,7 @@ pub enum Ice {
     /// area share and its share of the annual light, from the exact
     /// annual insolation of its obliquity. Laid as given.
     Extent(IceExtent),
-    /// A tidally locked rotator's ice until #604: [`ice_line_share`] of
+    /// A tidally locked rotator's ice until #325: [`ice_line_share`] of
     /// the mean surface temperature as far as the water reaches, from the
     /// night side ([`locked_sunlit_ice`]).
     Locked,

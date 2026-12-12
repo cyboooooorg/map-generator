@@ -896,7 +896,6 @@ fn a_planet_spin_comes_from_its_trial_seed() {
         outcome.radius,
         crate::archetype::placement(&id("earth-like")),
         planet.trial.seed,
-        None,
         &mut trace,
     )
     .unwrap();
@@ -905,6 +904,8 @@ fn a_planet_spin_comes_from_its_trial_seed() {
         planet.spin.rotation_period.value()
     );
     assert_eq!(again.obliquity.value(), planet.spin.obliquity.value());
+    // A classifier that carries no chain leaves the spin untided.
+    assert_eq!(*planet.spin.state.value(), timeline::SpinState::Free);
 }
 
 #[test]

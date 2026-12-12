@@ -14,7 +14,7 @@ request, the archetype targets, the present date.
 | `placement` | shared | `Trial`, `Placement`, `TrialOutcome`, `Classified`, `Classify`: the seam (the outcome holds plain values, since the chain runs on a scratch trace; `Classified` adds the kept chain, `Placement::chain` carries it to `planet::model`) |
 | `draw` | mapgen3 | `draw_with(inputs, trace, classify: impl Classify) -> Drawn`: the star, its system number, the family and one `Placement` per planet; a body request is `BodyRequestNotDrawn` |
 | `families` | mapgen3 | `Family`: the five system architectures, untraced engine data carried by `Drawn`; `families::table` holds every count range |
-| `spin` | mapgen3 | the primordial spin of a planet (period, obliquity), drawn from its trial seed; `rocky` draws the rocky period (from the formed radius) and obliquity, the nodes the planet chain's climate reads and the placement's spin then reuses, and `rocky_period` the period alone, for a `model` run without a carried chain |
+| `spin` | mapgen3 | the primordial spin of a planet (period, obliquity), drawn from its trial seed; `rocky` draws the rocky period (from the formed radius) and obliquity, and `rocky_period` the period alone, for a `model` run without a carried chain; `tidal` brakes it by the primary's tides to the system's age and sets its `SpinState` (synchronous, 3:2, 2:1 drawn by the capture ramps for a despun rocky body; pseudo-synchronous and free for an enveloped one), the spin the planet chain's climate reads and the placement's spin then reuses |
 | `stand_in` | mapgen3 | `classify`: a provisional classifier for `draw_with` (mass steps, one radius law), compiled for the draw's own tests only: the CLI and the regression tests classify with `planet::Chain` |
 | `star` | mapgen3 | `star(...) -> Star`: the asked or drawn host, its values and its interior, traced |
 | `planet` | mapgen1 | `group_of`, `Chain`, `ClassRead` (`class_of` and `class_read`, which build it, are compiled for tests only), `KeptChain`, `model`: wired since engine 4; since engine 5 `Chain` classifies the draw in two steps (`group_of` on the circular trial before its climate, then the chain once on the eccentric trial, kept) and `engine::generate_with` runs `model` once on each placement, reusing the carried chain (#771); `draws`, `envelope`, `enveloped`, `interior`, `boil_off`, `heat`, `escape`, `water`, `regime`, `core`, `air`, `bare`, `settled`, `codes`, `sources` (`Received`, each value combined over the stars as one cause node citing every star's: flux, equilibrium temperature, XUV and Balmer fluences, recorded once per trial in `Trial::received` when its sources are set, #1183): `bare::bare` chains a trial in legacy's order from its draws, structure (rocky, mini-Neptune, giant), the boil-off of a mini-Neptune's envelope down to Tang et al. 2024's ceiling, its XUV and Balmer escape and heat to, once the envelope is gone, its water, regime, core and bare air (the radiogenic argon of its mantle included), which runs to the photochemistry (outgassed, shoreline, methane photolysis, reducing air, cold trap, photochemistry); the sibling module `climate` is the climate solver (the body it settles, its albedo, the carbonate thermostat, the state branches, the snowball chance, `rce_loop` for the upper atmosphere's loop, `record` for its causes); since engine 16 `climate` ends with that loop: the radiative-convective equilibrium of `science` over the settled surface, relaxed by 0.7 and the balance solved again under it, at most 8 passes, on every settled climate except an airless body, a runaway with water, a surface above water's critical point and an unconverged climate; it ends settled, capped, oscillating, failed or skipped, any end but settled and skipped restores the climate found before it, and the codes `planet.climate.upper.passes` and `planet.climate.upper.end` record it for every end (each level across a moved tropopause is relaxed and compared; on a settled end the state is derived again on the loop's climate, the frozen branch keeps the CO₂ of the branch solved, and the boil's verdict reads the loop's profile; [radiative transfer](../../docs/science/radiative-transfer.md)) and `settled::settled` chains it after `bare` with the reducing-air fallback (the air made again with its CO₂ when the climate leaves no Titan-like air) and the boil loop (a wet planet with no wet balance boils: run again from the forced steam, its leftover condensed again when that run does not boil) and the steam world (a runaway past the steam world line gets a Turbet et al. 2020 steam envelope, `interior::steam_interior`, on which one more pass reads its steam loss and cosmic shoreline, without a climate; the line is read again on the water kept); `life` then gives a planet with liquid water its biosphere (`Lifeless`, `Anoxic`, `Oxidising` or `Modern`, from the planet's own life draw and its age), oxygenates its air and solves the climate a second time on that air, so the surface and the class read the climate under the air life left (no boil verdict in that second solve); `settled` and `life` are reached through `Chain` and `model` (laws, sources and limits: [interiors](../../docs/science/planet-interiors.md), [atmospheres](../../docs/science/planet-atmospheres.md#the-chain-and-the-surface-classes)) |
@@ -83,9 +83,14 @@ of running it again (#771).
   giant into Earth masses is `science::constants::EARTH_MASSES_PER_JUPITER_MASS`.
 - **Spin.** Rocky: Kokubo & Genda's Gaussian spin vector, drawn in units
   of the break-up rate (the obliquity depends on the seed alone); giants
-  (ice giants too): a log-uniform fraction of break-up, 0.07 to 0.40;
-  obliquity isotropic. Birth values: tidal locking is track T2 (#604).
-- **Cause codes** start with `system.draw.`.
+  (ice giants and mini-Neptunes too, #478): a log-uniform fraction of
+  break-up, 0.07 to 0.40; every enveloped planet below the Roche
+  break-up, `sqrt(8/27)`; obliquity isotropic, kept. The primary's
+  tides then brake it to the system's age (#604, `spin::tidal`, codes
+  `system.tide.*`, capture drawn from `derive("spin/capture")`); a
+  synchronous planet's climate reads it locked, with no zonal climate.
+- **Cause codes** start with `system.draw.`, and `system.tide.` for
+  the tides' spin.
 
 The sources, the choices that are the draw's own and where it departs from
 the science are in [the science page](../../docs/science/system-architectures.md).
@@ -131,9 +136,9 @@ The draw places orbits and produces a `Trial` per candidate body, with
 its own seed. Once every orbit is placed and the letters assigned, a
 trial becomes a `Placement` (designation, body seed, spin). The planet
 model runs on the placement and draws from the trial seed, as `Chain`
-does, and so does the spin (one period node and one obliquity node for
-both: the chain's, drawn from the formed radius, reused by the
-placement's spin). A placement modelled without a carried chain keeps
+does, and so does the spin (one braked spin: the chain's, from the
+formed radius, reused by the placement's; a planet without a surface is
+braked in the draw). A placement modelled without a carried chain keeps
 its obliquity node, and the chain draws the period from the formed
 radius as the carried chain does; the state publishes the rotation the
 climate read. The orbit's period is the draw's, never recomputed.

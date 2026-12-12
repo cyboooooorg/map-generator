@@ -230,7 +230,8 @@ generates no giant-atmosphere world yet: that world kind is track T3
 (#605). Two inputs already differ: the internal heat, which the rewrite
 reads from evolution tables (`science::giants`) instead of the power law
 of step 1, and the spin of step 2, which it draws as a fraction of the
-break-up rate (`system::spin`), with no tidal locking.*
+break-up rate (`system::spin`), then braked by the star's tides to a
+pseudo-synchronous rate at most, never locked.*
 
 ### What you see
 

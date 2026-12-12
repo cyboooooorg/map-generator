@@ -32,6 +32,20 @@ pub(crate) fn tidal_kind(envelope_fraction: f64, water_fraction: f64) -> TidalKi
     }
 }
 
+/// The tidal kind of `body` with the envelope fraction `envelope`
+/// ([`tidal_kind`]): a water beyond the laws is not part of the condensed
+/// planet that responds to the tide, so it does not make the body icy.
+pub(crate) fn body_tidal_kind(body: &Body, envelope: f64) -> TidalKind {
+    let water = match body {
+        Body::Rocky(interior) | Body::MiniNeptune { core: interior, .. } => match interior.water {
+            Water::BeyondLaw { .. } => 0.0,
+            _ => interior.composition.water_fraction.value().get(),
+        },
+        Body::Giant(_) => 0.0,
+    };
+    tidal_kind(envelope, water)
+}
+
 /// Definition: a giant's radiogenic power, 0 W: the internal luminosity
 /// of the Fortney et al. 2007 tables, its secular heat, already includes
 /// whatever its interior radiates (one model for the radius and the heat).
@@ -63,14 +77,8 @@ pub(crate) fn heat(
     let (radiogenic_power, secular_power, water) = match body {
         Body::Rocky(interior) | Body::MiniNeptune { core: interior, .. } => {
             let (radiogenic, secular) = condensed(trial, interior, abundance, trace)?;
-            // A water beyond the laws is not part of the condensed planet
-            // that responds to the tide: it does not make the body icy.
-            let icy_water = match interior.water {
-                Water::BeyondLaw { .. } => 0.0,
-                _ => interior.composition.water_fraction.value().get(),
-            };
             let water = interior.composition.water_fraction;
-            (radiogenic, secular, Some((icy_water, water.node())))
+            (radiogenic, secular, Some(water.node()))
         }
         Body::Giant(record) => {
             let luminosity = record.luminosity;
@@ -90,14 +98,14 @@ pub(crate) fn heat(
 
     let primary = trial.sources.primary().mass;
     let orbit = &trial.orbit;
-    let kind = tidal_kind(envelope.value().get(), water.map_or(0.0, |(w, _)| w));
+    let kind = body_tidal_kind(body, envelope.value().get());
     let mut from = vec![
         primary.node(),
         radius.node(),
         orbit.semi_major_axis.node(),
         orbit.eccentricity.node(),
     ];
-    from.extend(water.map(|(_, node)| node));
+    from.extend(water);
     from.push(envelope.node());
     let tidal_power = trace.record(
         Code::of(codes::HEAT_TIDAL),

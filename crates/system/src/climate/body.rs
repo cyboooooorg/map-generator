@@ -524,7 +524,7 @@ impl<'a> ClimateBody<'a> {
     /// whose ground [`ClimateBody::underneath`] lays out with no water and
     /// so with no ice whatever the extent (`cover`), so its profile is not
     /// solved for an ice it cannot hold; a tidally locked rotator's 42 K
-    /// ice line until #604 ([`Ice::Locked`]); the ice sheets of its annual
+    /// ice line until #325 ([`Ice::Locked`]); the ice sheets of its annual
     /// energy balance otherwise ([`Annual::ice`], [`ClimateBody::ice_extent`]).
     pub(crate) fn ice(&mut self, t: Kelvin, air: &Weights) -> Ice {
         if !self.wet() {
@@ -637,7 +637,7 @@ impl<'a> ClimateBody<'a> {
     /// The plain fixed point `T ← end(T)` this replaces swung between two
     /// iterates on a thick, dry CO₂ air (318 and 777 K under 10.7 bar),
     /// for all its steps. A tidally locked rotator has no profile until
-    /// #604: its thresholds are the 42 K ice line's
+    /// #325: its thresholds are the 42 K ice line's
     /// ([`ICE_COVERED_TEMPERATURE`], [`ICE_FREE_TEMPERATURE`]), settled.
     ///
     /// # Errors
@@ -718,7 +718,7 @@ impl<'a> ClimateBody<'a> {
     ///
     /// # Panics
     ///
-    /// On a tidally locked rotator, which has no profile until #604.
+    /// On a tidally locked rotator, which has no profile until #325.
     pub(crate) fn zonal(&mut self, t: Kelvin, air: &Weights) -> ZonalInputs {
         assert!(
             !self.inputs.locked,

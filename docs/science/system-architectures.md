@@ -143,8 +143,9 @@ M/M_\odot$. Giants scale their positions with it: Fulton's break near
 
 **What we do not know.** No source gives an obliquity for giants, nor a
 primordial spin for ice giants (Bryan et al. 2018 leave them out of their
-test). Tidal despinning and Cassini states change the birth spin later;
-they are a separate track (#604).
+test). The star's tides then brake the birth spin (#604, see [Why does a
+world always show the same face to its host?](tidal-locking.md)); Cassini
+states are not modelled.
 
 ## In the app
 
@@ -362,7 +363,10 @@ choices this draw makes where no source gives one:
   archetypes are not bound by it.
 - Giant spin fraction $f$ log-uniform from 0.07 to 0.40, for gas and ice
   giants alike (it holds 0.126 and every Solar System giant: Uranus 0.17,
-  Neptune 0.16, Jupiter 0.30 and Saturn 0.40; user, 2026-11-22). A rocky
+  Neptune 0.16, Jupiter 0.30 and Saturn 0.40; user, 2026-11-22), and for
+  mini-Neptunes too (#478: the only datum, Kepler-51d, is at most 0.42).
+  Every planet with an envelope spins below $\sqrt{8/27} \approx 0.544$
+  of break-up, the Roche-model limit. A rocky
   spin is redrawn 64 times when it reaches break-up, then scaled to 0.99
   of it.
 - Where a class has no law in a family, a fallback: a giant in a compact
@@ -430,9 +434,9 @@ choices this draw makes where no source gives one:
   once it runs.
 - **Eccentric family from the outside in.** Giants first, then the small
   planets inside their periapsis: a real system forms the other way round.
-- **No tidal locking.** The spin is the birth value. A planet close to its
-  star, which would be locked or in a Cassini state today, still shows its
-  primordial rotation until track T2 (#604) lands.
+- **No Cassini state.** The star's tides brake the birth spin and lock or
+  trap the close planets (#604, [Why does a world always show the same
+  face to its host?](tidal-locking.md)), but the drawn obliquity is kept.
 - **Giant obliquity and ice-giant spin are guesses.** The isotropic law
   and the gas-giant spin law are not sourced for those cases.
 - **Moderately eccentric hot Jupiters** (e above 0.2, still

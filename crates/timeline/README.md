@@ -35,6 +35,11 @@ the kind of the central object.
   `partial`), whose sum is the surface pressure. A gas's partial pressure
   depends on the whole air: a reader converts it
   (`science::radiation::gases::Weights::partial_pressures`, issue #749).
+- `Spin` holds the rotation period, the obliquity and a `SpinState`
+  (`Free`, `Synchronous { substellar_longitude }`, `Resonant { spin,
+  orbit }`, #604): a held state's period is `SpinState::period`'s on the
+  orbit, exactly, checked by `Spin::validate` (`PlanetState::validate`,
+  `contract.spin-state-mismatch`).
 - `ZonalClimate` (`Surface::zonal`, engine 6): the profile's ice line
   (`ice_edge`, an `IceEdge`: `None`, `Cap { x }`, `Belt { x }` or
   `Global`, with `x = sin φ`), the edge of the ice sheets the albedo
