@@ -43,12 +43,73 @@ impl Orbit {
 pub struct Spin {
     pub rotation_period: Traced<Day>,
     pub obliquity: Traced<Degree>,
+    /// What the host's tides left of the spin; its period is
+    /// [`SpinState::period`]'s when it has one, checked by `validate`.
+    pub state: Traced<SpinState>,
 }
 
 traced_fields!(Spin {
     rotation_period,
-    obliquity
+    obliquity,
+    state
 });
+
+impl Spin {
+    /// A held state has the rotation period [`SpinState::period`] gives
+    /// on `orbit`, exactly; a resonance with a zero term is refused.
+    pub fn validate(&self, orbit: &Orbit) -> Result<(), ContractError> {
+        let state = *self.state.value();
+        match state.period(*orbit.period.value()) {
+            Some(period) if period == *self.rotation_period.value() => Ok(()),
+            None if state == SpinState::Free => Ok(()),
+            _ => Err(ContractError::SpinStateMismatch),
+        }
+    }
+}
+
+/// The rotation state the host's tides left (#604).
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+#[non_exhaustive]
+pub enum SpinState {
+    /// Not held by the tides: still spinning down, never despun, or a
+    /// fluid body at its pseudo-synchronous rate.
+    Free,
+    /// One turn per orbit, the point at `substellar_longitude` facing
+    /// the host on average.
+    Synchronous { substellar_longitude: Degree },
+    /// `spin` turns every `orbit` orbits (3:2, 2:1).
+    Resonant { spin: u32, orbit: u32 },
+}
+
+impl SpinState {
+    /// The rotation period the state holds on an orbit of period
+    /// `orbit_period`: the orbit's for `Synchronous`, `orbit / spin` of
+    /// it for `Resonant`; `None` for `Free`, and for a resonance with a
+    /// zero term.
+    pub fn period(self, orbit_period: Day) -> Option<Day> {
+        match self {
+            SpinState::Free => None,
+            SpinState::Synchronous { .. } => Some(orbit_period),
+            SpinState::Resonant { spin, orbit } if spin > 0 && orbit > 0 => {
+                Some(Day(orbit_period.0 * f64::from(orbit) / f64::from(spin)))
+            }
+            SpinState::Resonant { .. } => None,
+        }
+    }
+}
+
+impl NodeValueOf for SpinState {
+    /// The kind of state: `free`, `synchronous` or `resonant`.
+    fn node_value(&self) -> NodeValue {
+        let code = match self {
+            SpinState::Free => "free",
+            SpinState::Synchronous { .. } => "synchronous",
+            SpinState::Resonant { .. } => "resonant",
+        };
+        NodeValue::Code(crate::Code::of(code))
+    }
+}
 
 /// Mass, size and what follows from them.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -747,9 +808,11 @@ traced_fields!(PlanetState {
 });
 
 impl PlanetState {
-    /// The orbit is bound and the interior is well formed.
+    /// The orbit is bound, the spin agrees with its state and the
+    /// interior is well formed.
     pub fn validate(&self) -> Result<(), ContractError> {
         self.orbit.validate()?;
+        self.spin.validate(&self.orbit)?;
         self.interior.validate()
     }
 }
@@ -778,6 +841,9 @@ mod tests {
         let mut spin = Spin {
             rotation_period: trace.leaf(Code::of("spin.p"), Day(1.0), input).unwrap(),
             obliquity: trace.leaf(Code::of("spin.o"), Degree(23.0), input).unwrap(),
+            state: trace
+                .leaf(Code::of("spin.s"), SpinState::Free, input)
+                .unwrap(),
         };
         let expected = [
             orbit.semi_major_axis.node(),
@@ -786,6 +852,7 @@ mod tests {
             orbit.perihelion_longitude.node(),
             spin.rotation_period.node(),
             spin.obliquity.node(),
+            spin.state.node(),
         ];
         let mut seen = Vec::new();
         orbit.for_each_node(&mut |id| seen.push(*id));
@@ -793,6 +860,69 @@ mod tests {
         assert_eq!(seen, expected);
         let graph = trace.freeze(&mut vec![orbit]).unwrap();
         assert_eq!(graph.nodes.len(), 4);
+    }
+
+    #[test]
+    fn a_held_spin_has_the_period_of_its_state() {
+        let mut trace = Trace::new();
+        let input = Provenance::Input;
+        let orbit = Orbit {
+            semi_major_axis: trace
+                .leaf(Code::of("orbit.a"), AstronomicalUnit(0.4), input)
+                .unwrap(),
+            eccentricity: trace
+                .leaf(Code::of("orbit.e"), Fraction::new(0.2).unwrap(), input)
+                .unwrap(),
+            period: trace.leaf(Code::of("orbit.p"), Day(88.0), input).unwrap(),
+            perihelion_longitude: trace.leaf(Code::of("orbit.w"), Degree(0.0), input).unwrap(),
+        };
+        let spin = |trace: &mut Trace, period: f64, state: SpinState| Spin {
+            rotation_period: trace.leaf(Code::of("spin.p"), Day(period), input).unwrap(),
+            obliquity: trace.leaf(Code::of("spin.o"), Degree(0.0), input).unwrap(),
+            state: trace.leaf(Code::of("spin.s"), state, input).unwrap(),
+        };
+        let synchronous = SpinState::Synchronous {
+            substellar_longitude: Degree(0.0),
+        };
+        let three_two = SpinState::Resonant { spin: 3, orbit: 2 };
+        let two_one = SpinState::Resonant { spin: 2, orbit: 1 };
+        assert_eq!(three_two.period(Day(88.0)), Some(Day(88.0 * 2.0 / 3.0)));
+        assert_eq!(two_one.period(Day(88.0)), Some(Day(44.0)));
+        for (period, state, ok) in [
+            (88.0, synchronous, true),
+            (88.0 * 2.0 / 3.0, three_two, true),
+            (44.0, two_one, true),
+            (1.0, SpinState::Free, true),
+            (88.0, SpinState::Free, true),
+            (87.9, synchronous, false),
+            (88.0, three_two, false),
+            (88.0, SpinState::Resonant { spin: 0, orbit: 2 }, false),
+            (88.0, SpinState::Resonant { spin: 3, orbit: 0 }, false),
+        ] {
+            let result = spin(&mut trace, period, state).validate(&orbit);
+            let expected = if ok {
+                Ok(())
+            } else {
+                Err(ContractError::SpinStateMismatch)
+            };
+            assert_eq!(result, expected, "{period} {state:?}");
+        }
+    }
+
+    #[test]
+    fn spin_states_serialise_in_kebab_case() {
+        let json = serde_json::to_string(&SpinState::Synchronous {
+            substellar_longitude: Degree(0.0),
+        })
+        .unwrap();
+        assert_eq!(json, r#"{"synchronous":{"substellar_longitude":0.0}}"#);
+        let resonant = SpinState::Resonant { spin: 3, orbit: 2 };
+        let json = serde_json::to_string(&resonant).unwrap();
+        assert_eq!(serde_json::from_str::<SpinState>(&json).unwrap(), resonant);
+        assert_eq!(
+            serde_json::to_string(&SpinState::Free).unwrap(),
+            r#""free""#
+        );
     }
 
     #[test]

@@ -196,10 +196,10 @@ case is needed.
 
 ### Worlds with no class
 
-A tidally locked world has no season steps (`zonal_of` returns none
-until #604), nor has a world whose seasonal profile leaves the energy
-balance's domain (a temperature at or below 0 K, #1145), and a world
-without a water cycle has no precipitation
+A tidally locked (synchronous, #604) world has no season steps
+(`zonal_of` returns none until #325), nor has a world whose seasonal
+profile leaves the energy balance's domain (a temperature at or below
+0 K, #1145), and a world without a water cycle has no precipitation
 (`world.climate.no-water-cycle`): neither gets a class.
 
 ### The Earth check

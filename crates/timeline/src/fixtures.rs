@@ -5,7 +5,7 @@ use crate::{
     Atmosphere, BandLight, Biosphere, Bulk, ClimateState, Code, Composition, Core, CoreState, Gas,
     GlobalClimate, Heat, Impacts, InteriorProfile, Layer, LayerPhase, LiquidKind, Material,
     MatterState, NodeValueOf, Orbit, PlanetClass, PlanetState, Provenance, RadialSample,
-    RadialSamples, Renewal, Spin, StellarSource, StellarSources, Surface, SurfaceLiquid,
+    RadialSamples, Renewal, Spin, SpinState, StellarSource, StellarSources, Surface, SurfaceLiquid,
     TargetOutcome, TectonicRegime, Terrain, TerrainUnit, Trace, Traced, Transport, Water,
 };
 use science::units::{
@@ -152,6 +152,7 @@ pub fn earth_like_fixture(trace: &mut Trace, age: f64) -> PlanetState {
         spin: Spin {
             rotation_period: leaf(trace, "spin.period", Day(1.0)),
             obliquity: leaf(trace, "spin.obliquity", Degree(23.4)),
+            state: leaf(trace, "spin.state", SpinState::Free),
         },
         bulk: Bulk {
             mass: leaf(trace, "bulk.mass", EarthMass(1.0)),

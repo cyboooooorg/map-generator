@@ -34,8 +34,8 @@ use timeline::fixtures::earth_like_fixture;
 use timeline::{
     Biosphere, BodyState, CauseGraph, Code, Designation, Gas, IceEdge, Keyframe, LiquidKind, Node,
     NodeId, NodeValue, NodeValueOf, Origin, PRECIPITATION_MARGIN, PlanetState, Provenance, Renewal,
-    SEASON_STEPS, Seed, SystemNumber, TargetOutcome, TectonicRegime, Timeline, Trace, ZONAL_BANDS,
-    ZonalClimate,
+    SEASON_STEPS, Seed, SpinState, SystemNumber, TargetOutcome, TectonicRegime, Timeline, Trace,
+    ZONAL_BANDS, ZonalClimate,
 };
 use world::Grid;
 use world::Values;
@@ -113,7 +113,8 @@ fn the_reference_planets() {
     the_reference_planets_are_pinned();
     living_planets_keep_their_stage();
     boiled_off_placements_end_bare();
-    every_surface_has_a_zonal_climate();
+    every_unlocked_surface_has_a_zonal_climate();
+    every_held_spin_has_the_period_of_its_state();
     every_surface_has_one_terrain_unit();
     every_surface_has_its_orbits_impacts();
     land_and_sea_annual_means_are_equal();
@@ -1040,7 +1041,8 @@ fn one_obliquity_node_per_surface_planet() {
 /// with a surface records it with its obliquity, and the draw reuses the
 /// node (a planet without a surface, or a giant, gets its own from the
 /// draw). The trace holds one `system.draw.rotation-period` node per
-/// placement, and each placement's is one of them, derived from the
+/// placement, and each placement's period is what the tides left of one
+/// of them (`system.tide.rotation-period`, #604), derived from the
 /// planet's own mass.
 fn the_chain_draws_the_rotation_once() {
     for (_, r, _, _, _) in planets().filter(|(.., state, _)| state.surface.is_some()) {
@@ -1054,19 +1056,32 @@ fn the_chain_draws_the_rotation_once() {
             "{:?}",
             r.inputs.seed
         );
+        let sources = |node: NodeId| match &r.trace.node(node).unwrap().origin {
+            Origin::Derived { from } => from.clone(),
+            Origin::Leaf(_) => Vec::new(),
+            _ => unreachable!("an origin added later"),
+        };
+        let mut seen = Vec::new();
         for placement in &r.drawn.placements {
             let node = placement.spin.rotation_period.node();
             assert_eq!(
-                periods.iter().filter(|id| **id == node).count(),
-                1,
+                r.trace.node(node).unwrap().code.as_str(),
+                "system.tide.rotation-period",
                 "{}",
                 name(r, placement)
             );
-            let Origin::Derived { from } = &r.trace.node(node).unwrap().origin else {
-                panic!("{}: the period is derived", name(r, placement));
+            let drawn: Vec<NodeId> = sources(node)
+                .into_iter()
+                .filter(|id| periods.contains(id))
+                .collect();
+            let [primordial] = drawn.as_slice() else {
+                panic!("{}: {drawn:?}", name(r, placement));
             };
+            // Two placements never share a primordial period.
+            assert!(!seen.contains(primordial), "{}", name(r, placement));
+            seen.push(*primordial);
             assert!(
-                from.contains(&placement.trial.mass.node()),
+                sources(*primordial).contains(&placement.trial.mass.node()),
                 "{}",
                 name(r, placement)
             );
@@ -1422,28 +1437,68 @@ fn a_timeline_difference_names_the_body_and_the_field() {
 }
 
 /// The zonal climate of a planet, which every reference planet with a
-/// surface has (no tidally locked rotator yet, #604, and none out of the
+/// surface that is not tidally locked has (#604; none is out of the
 /// seasonal balance's domain, #1145).
 fn zonal(state: &PlanetState) -> Option<&ZonalClimate> {
     state.surface.as_ref().and_then(|s| s.zonal.as_ref())
 }
 
-/// Every reference planet with a surface publishes a zonal climate: none
-/// is a locked rotator (`planet.spin.locked` is an imposed `false` until
-/// #604) or out of the seasonal balance's domain (#1145), and a giant
-/// has no surface.
-fn every_surface_has_a_zonal_climate() {
+/// Every reference planet with an unlocked surface publishes a zonal
+/// climate, and a synchronous one none (its climate reads it locked,
+/// `planet.spin.locked`, #604): none is out of the seasonal balance's
+/// domain (#1145), and a giant has no surface.
+fn every_unlocked_surface_has_a_zonal_climate() {
     let mut checked = 0;
     for (_, r, placement, state, _) in planets() {
+        let synchronous = matches!(state.spin.state.value(), SpinState::Synchronous { .. });
         match &state.surface {
             Some(_) => {
-                assert!(zonal(state).is_some(), "{}", name(r, placement));
-                checked += 1;
+                assert_eq!(
+                    zonal(state).is_some(),
+                    !synchronous,
+                    "{}",
+                    name(r, placement)
+                );
+                checked += usize::from(!synchronous);
             }
             None => assert!(zonal(state).is_none(), "{}", name(r, placement)),
         }
     }
-    assert!(checked > 0, "no reference planet has a surface");
+    assert!(checked > 0, "no reference planet has an unlocked surface");
+}
+
+/// Every reference planet's spin agrees with its state (#604): a
+/// synchronous one turns once per orbit and a resonant one `orbit/spin`
+/// times its period, exactly; a free one is whatever the tides left.
+fn every_held_spin_has_the_period_of_its_state() {
+    let mut held = 0;
+    for (_, r, placement, state, _) in planets() {
+        let period = *state.spin.rotation_period.value();
+        let orbital = *state.orbit.period.value();
+        match *state.spin.state.value() {
+            SpinState::Synchronous { .. } => {
+                assert_eq!(period, orbital, "{}", name(r, placement));
+                held += 1;
+            }
+            resonant @ SpinState::Resonant { .. } => {
+                assert_eq!(
+                    Some(period),
+                    resonant.period(orbital),
+                    "{}",
+                    name(r, placement)
+                );
+                held += 1;
+            }
+            _ => {}
+        }
+        assert_eq!(
+            state.spin.validate(&state.orbit),
+            Ok(()),
+            "{}",
+            name(r, placement)
+        );
+    }
+    assert!(held > 0, "no reference planet is held by its star's tides");
 }
 
 /// Every surface is one terrain unit over the whole of it (#957), renewed
@@ -1650,7 +1705,12 @@ fn the_map_mean_matches_the_global_mean() {
     let mut checked = 0;
     let mut in_range = Vec::new();
     let mut no_forcing = Vec::new();
+    let mut synchronous = Vec::new();
+    let mut hottest: Vec<(String, f32)> = Vec::new();
     for (_, r, placement, state, _) in planets() {
+        if matches!(state.spin.state.value(), SpinState::Synchronous { .. }) {
+            synchronous.push(name(r, placement));
+        }
         let Ok(forcing) = Forcing::read(state) else {
             no_forcing.push(name(r, placement));
             continue;
@@ -1677,11 +1737,16 @@ fn the_map_mean_matches_the_global_mean() {
         let some_step_outside = (0..SEASON_STEPS)
             .flat_map(|st| (0..grid.cell_count()).map(move |k| (st, k)))
             .any(|(st, k)| !(low..=high).contains(&map.at(st, k)));
+        let top = (0..SEASON_STEPS)
+            .flat_map(|st| (0..grid.cell_count()).map(move |k| (st, k)))
+            .map(|(st, k)| map.at(st, k))
+            .fold(f32::MIN, f32::max);
         match seasons(&map, *state.orbit.period.value())
             .and_then(|seasons| fields(&seasons, &forcing, &grid, &sea))
         {
             Ok(_) => {
                 in_range.push(name(r, placement));
+                hottest.push((name(r, placement), top));
                 assert!(!some_step_outside, "{}", name(r, placement));
             }
             Err(ClimateError::TemperatureOutOfRange { .. }) => {
@@ -1735,14 +1800,28 @@ fn the_map_mean_matches_the_global_mean() {
         "no reference planet fits the stored range"
     );
     // The hot runaways (#841): a regression net pinned from the current
-    // output (their hottest steps, 3455.7 to 3804.8 K on this grid, read
-    // with a scratch probe), under the published top, 4300 K.
-    // Seed 8's planet d left it at system engine 48 (#1100: its host went
-    // from 2.16 to 1.59 M☉, 1470 K; decided 2026-12-08).
-    for hot in ["MGS 43177 b (seed 6)", "MGS 43177 c (seed 6)"] {
+    // output, under the published top, 4300 K. Seed 8's planet d left it
+    // at system engine 48 (#1100: its host went from 2.16 to 1.59 M☉,
+    // 1470 K; decided 2026-12-08). Since system engine 69 (#604) the
+    // star's tides lock seed 6's b and c, whose hottest steps (3455.7 to
+    // 3804.8 K) reached nearest the top: they have no zonal climate, so
+    // no map to range, and are allowed out while synchronous. The net now
+    // holds the hottest unlocked reference planet, seed 6's f, whose
+    // hottest step is 2197.7 K: no unlocked reference planet reaches
+    // above about 2200 K, so the range from there to 4300 K is no longer
+    // exercised in tier 2 until the locked profile (#325) maps b and c.
+    let (name_of_hottest, top) = hottest
+        .iter()
+        .max_by(|a, b| a.1.total_cmp(&b.1))
+        .expect("a planet in the stored range");
+    assert_eq!(name_of_hottest, "MGS 43177 f (seed 6)", "{hottest:?}");
+    // Calibration: the pinned hottest step, 2197.65 K, within 1 K.
+    assert!((top - 2197.65).abs() < 1.0, "{top}");
+    assert!(*top < TEMPERATURE_RANGE.1, "{top}");
+    for locked in ["MGS 43177 b (seed 6)", "MGS 43177 c (seed 6)"] {
         assert!(
-            in_range.iter().any(|n| n == hot),
-            "{hot} is not among the planets in the stored range (without a \
+            in_range.iter().any(|n| n == locked) || synchronous.iter().any(|n| n == locked),
+            "{locked} is neither in the stored range nor synchronous (without a \
              zonal climate: {no_forcing:?})"
         );
     }

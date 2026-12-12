@@ -37,6 +37,7 @@ pub mod structure;
 pub mod surface;
 pub mod surface_age;
 pub mod tectonics;
+pub mod tides;
 pub mod transport;
 pub mod units;
 pub mod volatiles;

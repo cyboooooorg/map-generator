@@ -243,4 +243,12 @@ use timeline::EngineVersion;
 /// outgoing radiation no longer saws with the grid where a thick CO₂ air
 /// condenses aloft; Earth's moist plateau (289.7181 W/m²) is re-measured
 /// (#999, Wiki study 79).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(68);
+/// 69: the primary star's tides brake every planet's spin from its birth
+/// to the system's age (Barnes 2017's constant-phase-lag law, #604); a
+/// despun rocky planet is drawn synchronous, 3:2 or 2:1 by its
+/// eccentricity (calibrated on Makarov 2012 and Ribas et al. 2016), and
+/// a synchronous one reads its climate locked, without a zonal profile; a
+/// despun enveloped planet turns pseudo-synchronously (Leconte et al.
+/// 2010). `Spin` publishes its state. Mini-Neptunes take the giants' spin
+/// law and every enveloped planet stays below the Roche break-up (#478).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(69);
