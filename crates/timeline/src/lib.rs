@@ -23,7 +23,7 @@ pub use cause::{
     CauseGraph, Code, Node, NodeId, NodeValue, NodeValueOf, Origin, Provenance, Trace, Traced,
     TracedFields,
 };
-pub use designation::{BodyPath, Designation, SystemNumber, planet_letters};
+pub use designation::{BodyPath, Designation, MAX_MOONS, SystemNumber, planet_letters};
 pub use error::ContractError;
 pub use interior::{
     InteriorProfile, Layer, LayerPhase, Material, MatterState, RadialSample, RadialSamples,

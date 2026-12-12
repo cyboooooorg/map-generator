@@ -251,4 +251,10 @@ use timeline::EngineVersion;
 /// despun enveloped planet turns pseudo-synchronously (Leconte et al.
 /// 2010). `Spin` publishes its state. Mini-Neptunes take the giants' spin
 /// law and every enveloped planet stays below the Roche break-up (#478).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(69);
+/// 71 (70 is held by another pull request): the nesting contract for
+/// moons (#1296): a planet's orbit names its host, the star, and carries
+/// an inclination, 0 for every planet (`system.draw.coplanar`, a
+/// departure until mutual inclinations, #503); its state carries its
+/// heliocentric year, its orbital period. No value of a planet changes;
+/// the keyframes gain the fields and a cause node.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(71);

@@ -106,6 +106,8 @@ pub(super) fn trial(trace: &mut Trace, seed: u64, mass: f64, au: f64, ecc: f64) 
         eccentricity: leaf(trace, "test.e", Fraction::new(ecc).unwrap()),
         period: leaf(trace, "test.period", Day(365.25 * au.powf(1.5))),
         perihelion_longitude: leaf(trace, "test.varpi", Degree(0.0)),
+        inclination: leaf(trace, "test.inclination", Degree(0.0)),
+        host: timeline::BodyPath::Star,
     };
     let lit_sources = StellarSources::new(vec![source]).unwrap();
     Trial {

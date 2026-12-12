@@ -394,7 +394,7 @@ fn the_koppen_census() {
                 continue;
             };
             let map = steps(&forcing, &grid, height, sea, &distance);
-            let seasons = seasons(&map, *state.orbit.period.value()).unwrap();
+            let seasons = seasons(&map, *state.year.value()).unwrap();
             let (_, field) = koppen(
                 &seasons,
                 &wetness(&rain),

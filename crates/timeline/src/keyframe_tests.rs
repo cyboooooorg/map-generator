@@ -5,7 +5,7 @@ use crate::{
     StarPhase,
 };
 use science::units::{
-    Dex, Kelvin, KilogramPerCubicMetre, Metre, Pascal, SolarLuminosity, SolarMass, SolarRadius,
+    Day, Dex, Kelvin, KilogramPerCubicMetre, Metre, Pascal, SolarLuminosity, SolarMass, SolarRadius,
 };
 
 fn star(trace: &mut Trace) -> StarState {
@@ -283,6 +283,54 @@ fn a_planet_rank_of_650_or_more_is_refused_by_the_timeline() {
         ),
         Err(ContractError::RankOutOfRange { rank: 650 })
     );
+}
+
+fn keyframe_round(host: BodyPath) -> Keyframe {
+    let mut trace = Trace::new();
+    let mut state = earth_like_fixture(&mut trace, 4.57);
+    state.orbit.host = host;
+    Keyframe::new(Gyr(4.57), BodyState::Planet(state), &trace).unwrap()
+}
+
+#[test]
+fn a_body_must_orbit_the_host_its_designation_names() {
+    let make = |body: &str, host| {
+        Timeline::new(
+            body.parse().unwrap(),
+            Seed::new(7),
+            EngineVersion(1),
+            Gyr(4.57),
+            vec![keyframe_round(host)],
+        )
+    };
+    let b = BodyPath::Planet { rank: 0 };
+    let c = BodyPath::Planet { rank: 1 };
+    assert!(make("MGS 12345 b", BodyPath::Star).is_ok());
+    assert!(make("MGS 12345 b I", b).is_ok());
+    assert_eq!(make("MGS 12345 b", c), Err(ContractError::HostMismatch));
+    assert_eq!(
+        make("MGS 12345 b I", BodyPath::Star),
+        Err(ContractError::HostMismatch)
+    );
+    assert_eq!(make("MGS 12345 b I", c), Err(ContractError::HostMismatch));
+}
+
+#[test]
+fn a_planet_year_is_its_orbital_period() {
+    let mut trace = Trace::new();
+    let mut state = earth_like_fixture(&mut trace, 4.57);
+    state.year = leaf(&mut trace, "planet.year", Day(365.0));
+    let moon = {
+        let mut state = state.clone();
+        state.orbit.host = BodyPath::Planet { rank: 0 };
+        state
+    };
+    assert_eq!(
+        Keyframe::new(Gyr(4.57), BodyState::Planet(state), &trace),
+        Err(ContractError::YearMismatch)
+    );
+    // A moon's year is its planet's, not its own orbital period.
+    assert!(Keyframe::new(Gyr(4.57), BodyState::Planet(moon), &trace).is_ok());
 }
 
 #[test]

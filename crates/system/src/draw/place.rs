@@ -40,7 +40,7 @@ use science::orbit::{self, Pair, TWO_PLANET_FLOOR, mean_flux_factor};
 use science::units::{
     AstronomicalUnit, Day, Degree, EarthFlux, EarthMass, Fraction, Gyr, Radian, SolarMass,
 };
-use timeline::{Code, Orbit, PlanetClass, Provenance, Seed, Trace, Traced};
+use timeline::{BodyPath, Code, Orbit, PlanetClass, Provenance, Seed, Trace, Traced};
 
 use crate::archetype::{self, ArchetypePlacement, Band, Eccentricity};
 use crate::error::SystemError;
@@ -67,6 +67,9 @@ mod codes {
     pub(crate) const PERIOD: &str = "system.draw.period";
     pub(crate) const ECCENTRICITY: &str = "system.draw.eccentricity";
     pub(crate) const PERIHELION_LONGITUDE: &str = "system.draw.perihelion-longitude";
+    /// Every planet in the invariable plane, inclination 0: a declared
+    /// departure until mutual inclinations are drawn (#503).
+    pub(crate) const COPLANAR: &str = "system.draw.coplanar";
     pub(crate) const CLASS: &str = "system.draw.class";
     pub(crate) const FAILED_TRY: &str = "system.draw.failed-try";
 }
@@ -701,16 +704,20 @@ impl<C: Classify> Placer<'_, '_, C> {
             Degree(0.0),
             Provenance::Imposed,
         )?;
+        let inclination =
+            trace.leaf(Code::of(codes::COPLANAR), Degree(0.0), Provenance::Imposed)?;
         let sources = sources(star, self.system.light, &a, &eccentricity, trace)?;
         let received = Received::of(&sources, trace)?;
         Ok(Trial {
             seed,
             mass,
             orbit: Orbit {
+                host: BodyPath::Star,
                 semi_major_axis: a,
                 eccentricity,
                 period,
                 perihelion_longitude,
+                inclination,
             },
             sources,
             received,

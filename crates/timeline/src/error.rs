@@ -13,6 +13,9 @@ pub enum ContractError {
     /// 649), in a designation built by hand through its public fields
     /// (deserialisation parses the text, `InvalidDesignation`).
     RankOutOfRange { rank: u32 },
+    /// A moon index outside 1 to `MAX_MOONS`, in a designation built by
+    /// hand through its public fields.
+    MoonIndexOutOfRange { index: u32 },
     /// A cause or event code that is not a valid code.
     InvalidCode(String),
     /// A number that is NaN or infinite, found under `code`.
@@ -67,6 +70,12 @@ pub enum ContractError {
     /// A spin whose rotation period is not the one its state holds on
     /// its orbit (`SpinState::period`).
     SpinStateMismatch,
+    /// A planet state on an orbit round the star whose year is not its
+    /// orbital period.
+    YearMismatch,
+    /// A body whose orbit is round another host than its designation
+    /// names: the star for a planet, its planet for a moon.
+    HostMismatch,
 }
 
 impl fmt::Display for ContractError {
@@ -79,6 +88,11 @@ impl fmt::Display for ContractError {
                 f,
                 "contract.rank-out-of-range: rank={rank}, max={}",
                 crate::designation::MAX_RANKS - 1
+            ),
+            ContractError::MoonIndexOutOfRange { index } => write!(
+                f,
+                "contract.moon-index-out-of-range: index={index}, max={}",
+                crate::designation::MAX_MOONS
             ),
             ContractError::InvalidCode(text) => write!(f, "contract.invalid-code: text={text:?}"),
             ContractError::NotFinite { code } => write!(f, "contract.not-finite: code={code}"),
@@ -130,6 +144,8 @@ impl fmt::Display for ContractError {
                 write!(f, "contract.negative-available: band={band}, step={step}")
             }
             ContractError::SpinStateMismatch => write!(f, "contract.spin-state-mismatch"),
+            ContractError::YearMismatch => write!(f, "contract.year-mismatch"),
+            ContractError::HostMismatch => write!(f, "contract.host-mismatch"),
         }
     }
 }
@@ -150,6 +166,9 @@ mod tests {
             ContractError::RankOutOfRange { .. }
                 => ContractError::RankOutOfRange { rank: 650 }
                 => "contract.rank-out-of-range: rank=650, max=649",
+            ContractError::MoonIndexOutOfRange { .. }
+                => ContractError::MoonIndexOutOfRange { index: 0 }
+                => "contract.moon-index-out-of-range: index=0, max=100",
             ContractError::InvalidCode(_)
                 => ContractError::InvalidCode("a, b=c".into())
                 => r#"contract.invalid-code: text="a, b=c""#,
@@ -207,6 +226,12 @@ mod tests {
             ContractError::SpinStateMismatch
                 => ContractError::SpinStateMismatch
                 => "contract.spin-state-mismatch",
+            ContractError::YearMismatch
+                => ContractError::YearMismatch
+                => "contract.year-mismatch",
+            ContractError::HostMismatch
+                => ContractError::HostMismatch
+                => "contract.host-mismatch",
         });
     }
 }

@@ -225,9 +225,15 @@ fn a_repeated_code_is_ambiguous() {
     assert!(planets >= 2, "reference 1 draws {planets} planets");
     match explain(report, "system.draw.period") {
         Err(ExplainError::Ambiguous { pointers, .. }) => {
-            // One field per node: each planet holds its period once, in
-            // its state's orbit.
-            assert_eq!(pointers.len(), planets, "{pointers:?}");
+            // Each planet holds its period node twice: in its orbit and
+            // as its year, the same node round the star (#1296).
+            assert_eq!(pointers.len(), 2 * planets, "{pointers:?}");
+            assert!(
+                pointers
+                    .iter()
+                    .all(|p| p.ends_with("/orbit/period") || p.ends_with("/year")),
+                "{pointers:?}"
+            );
             assert!(pointers.iter().all(|p| p.starts_with("/timelines/")));
         }
         other => panic!("expected Ambiguous, got {other:?}"),

@@ -126,3 +126,26 @@ pub(super) fn world_use_key(key: &WorldKey) -> String {
         key.world.0
     )
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn body_slugs_round_trip_for_every_kind_of_body() {
+        for text in [
+            "MGS 12345 A",
+            "MGS 12345 b",
+            "MGS 12345 b I",
+            "MGS 12345 zz XIV",
+        ] {
+            let body: Designation = text.parse().unwrap();
+            let slug = body_slug(&body);
+            assert_eq!(slug, text.replace(' ', "-"));
+            assert_eq!(parse_body_slug(&slug), Some(body));
+        }
+        for bad in ["MGS-12345-b-IIII", "MGS-12345-b--I", "MGS-12345-b-i"] {
+            assert_eq!(parse_body_slug(bad), None, "{bad}");
+        }
+    }
+}
