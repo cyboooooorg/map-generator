@@ -228,233 +228,142 @@ flowchart LR
 
 ## In the app
 
-*Legacy only: this part describes the legacy app (`legacy-final`) and
-its viewer (`web/`, paused during the engine phase). The rewrite has no
-tidal locking, 3:2 resonance or moon despinning yet: tides and spin are
-track T2 (#604), locking events T5 (#607). Its planets draw an isotropic
-tilt (`system::spin`).*
+*The rewrite brakes every planet's spin with its star's tides (track T2,
+#604). Moons, their locking and the viewer's dial come later (T5, #607);
+the legacy app's rules are in `legacy-final`.*
 
 ### What you see
 
-- **A planet locked to its star** has "tidally locked" on its world card,
-  beside the star's apparent size, with the tooltip "One face always lit:
-  the star does not move in its sky". Its map has the point under the star
-  at its centre, a hot day side and a frozen night side, and the *Light and
-  season* panel says "Tidally locked: the star stays above the centre of
-  the map on average, with no seasons". Its axis stands upright (a drawn
-  tilt is 0). It may keep a moonlet light enough to outlast the system's
-  age, never a large moon.
-- **A planet in the 3:2 resonance** (a despun planet on an orbit of
-  eccentricity 0.06 or more, such as the `mercury-like` preset) has "3:2
-  spin–orbit resonance" on its world card instead, with the tooltip "Like
-  Mercury: the star's tides hold it at three turns every two orbits, its
-  eccentric orbit keeping it from locking; its solar day lasts two years".
-  Its climate is that of a rotating planet, with seasons. Its body card
-  says "Day: …, 3:2 resonance: three turns every two orbits", and the dial
-  reads "3:2 spin–orbit resonance · Rotation …". The `mercury-like` preset
-  has a 176-day solar day, two of its 88-day years.
-- **A moon** is locked to its planet when the planet's tides have despun it
-  within the system's age, which is the case of the giant-impact and debris
-  moons, and usually of the regular moons of a giant. Its body card in the
-  **Info** panel reads "Day: locked to its parent"; its sky label "Locked:
-  the same face to its planet: a turn per orbit". In its sky, the planet
-  hangs over longitude 180° of its map and swings slightly. A small captured
-  moon far out, whose despinning would take longer than the age, says
-  instead "This captured moon is not locked: it spins in … h, its planet
-  rising and setting". The world of a moon is never locked to the star: it
-  keeps the climate of a rotating world, its star rising and setting.
-- **A planet with a heavy moon** (a binary such as Pluto and Charon) turns
-  with that moon when the moon's tides despin it within the age: its day
-  is the moon's month, and the moon hangs over the same point of its sky.
-- **The Rotation dial** (icon bar, sky group) draws a ring round the
-  equator of a body of a system. On a locked body the ring is graduated
-  against the host, 0° pointing at it; the pointer starts from the face
-  turned to the host and swings round 0° by the libration. The *Light and
-  season* panel then reads, for example, "Synchronous rotation · Libration
-  +0.3° (±0.4°)", and its glossary defines synchronous rotation, libration
-  and the 3:2 resonance. The camera turns with a locked body by default, so
-  the host stays still on screen.
+- **A planet's spin state.** Every planet's spin in the timeline carries
+  a state: `free` (still turning, or a fluid planet at its
+  pseudo-synchronous rate), `synchronous` (one turn per orbit, its
+  longitude 0° facing the star on average) or `resonant` (3:2 or 2:1,
+  three turns every two orbits or two per orbit). Its rotation period is
+  then exactly the orbit's, two thirds of it or half of it.
+- **A synchronous planet has no seasons by latitude.** Its climate reads
+  it locked: the ice forms on its night side, the lava rule reads the
+  temperature under the star, and it publishes no zonal profile; its
+  world says "no zonal profile" (`world.climate.no-zonal-profile`).
+  Rocky planets on orbits of one to three days round a Sun-like star,
+  the lava worlds, end there.
+- **A planet in 3:2 or 2:1 keeps a rotating climate**, with the slow
+  day its resonance gives.
+- **A planet far out keeps almost its birth spin.** The Sun slows a fast
+  Earth at 1 au by about 0.3 % in 4.6 Gyr: tides from the star alone
+  never make an Earth's day 24 hours.
+- **Giants and mini-Neptunes never lock.** Once despun they turn a little
+  faster than their orbit, pseudo-synchronously.
 
 ### How it computes them
 
-**Whether a planet is despun, locked or in 3:2.** The generator keeps the
-scaling of the first equation for an Earth-like planet (`locking_gyr` in
-[star.rs](https://github.com/cyboooooorg/map-generator/blob/legacy-final/crates/mapgen/src/star.rs)) and compares it with the star's
-age (`age_gyr` of the star: drawn per system between 0.5 and 10 Gyr, or
-the star's whole main-sequence life if shorter; 4.6 Gyr, the Sun's, for
-stored files that have none). An older system therefore locks more of its
-planets. A despun
-planet is then locked below an eccentricity of 0.06 and in the 3:2
-resonance from it (`locked` and `resonant` in
-[spin.rs](https://github.com/cyboooooorg/map-generator/blob/legacy-final/crates/mapgen/src/spin.rs), the rule of Ribas et al. 2016):
+**The brake.** [science/src/tides.rs](https://github.com/cyboooooorg/map-generator/blob/main/crates/science/src/tides.rs)
+holds Barnes (2017)'s constant-phase-lag law (his equations 1 to 5):
 
-```rust
-/// Time for the star's tides to lock an Earth-like planet's spin, Gyr
-/// (Gladman et al. 1996, with an initial 12 h day, Q = 100, k₂ = 0.3):
-/// about 166 Gyr × a⁶ / M², so Earth is far from it and a habitable planet
-/// of an M dwarf locks within a million years.
-pub fn locking_gyr(orbit_au: f32, mass: f32) -> f32 {
-    166.0 * orbit_au.powi(6) / (mass * mass)
-}
+$$
+\frac{d\Omega}{dt} = -\frac{Z'}{8 M r_g^2 R^2 n}\left(4\varepsilon_0 + e^2\left[-20\varepsilon_0 + 49\varepsilon_1 + \varepsilon_2\right] + 2\sin^2\psi\left[-2\varepsilon_0 + \varepsilon_8 + \varepsilon_9\right]\right),
+\qquad Z' = \frac{3 G^2 k_2 M_\star^2 (M + M_\star) R^5}{a^9 n Q}
+$$
 
-// In StarInfo::new:
-let locking = locking_gyr(orbit_au, v.mass);
-tidally_locked: crate::spin::locked(locking, age_gyr, eccentricity),
-spin_orbit_3_2: crate::spin::resonant(locking, age_gyr, eccentricity),
+where the $\varepsilon$ are the signs of $2\Omega - 2n$, $2\Omega - 3n$,
+$2\Omega - n$, $\Omega - 2n$ and $\Omega$, and $\psi$ the obliquity. At
+$e = 0$ and $\psi = 0$ it is
+$|d\Omega/dt| = \tfrac32 G (k_2/Q) M_\star^2 R^3 / (r_g^2 M a^6)$, half
+the rate of Gladman et al.'s formula above. Between two sign flips the
+rate is constant, so the spin falls in a straight line: the app
+integrates it exactly, from the spin the planet was born with to the
+system's age, first above $2n$, then between $1.5n$ and $2n$. The body
+reaches the end of the brake at $1.5n$: below it this law has a known
+flaw (its bracket $4 - 68e^2$ vanishes near $e = 0.24$; Barnes's
+equation 6 gives the CPL equilibrium as the orbital period below
+$e = \sqrt{1/19}$ and $2P/3$ above it, printed "for $e \le \sqrt{1/19}$",
+a typo for $\ge$), so a planet
+there is despun, and a planet born slower than $1.5n$ is despun from the
+start. Its $k_2/Q$ is the one its tidal heat uses
+([planet interiors](planet-interiors.md#the-heat-inside)); its moment of
+inertia is its own structure's for a rocky or icy planet, Jupiter's
+0.254 for every planet wrapped in hydrogen and helium.
 
-// spin.rs
-pub const RESONANCE_CAPTURE_ECCENTRICITY: f32 = 0.06;
+**The end state** ([system/src/spin.rs](https://github.com/cyboooooorg/map-generator/blob/main/crates/system/src/spin.rs)):
 
-pub fn locked(locking_gyr: f32, age_gyr: f32, eccentricity: f32) -> bool {
-    locking_gyr < age_gyr && eccentricity < RESONANCE_CAPTURE_ECCENTRICITY
-}
+- a fluid (enveloped) planet never turns slower than
+  $\omega/n = N(e)/\Omega(e)$, about $1 + 6e^2$ (Leconte et al. 2010,
+  equation 12, after Hut 1981), the rate it settles at once despun: its
+  state stays `free`;
+- a rocky or icy planet draws its captures from the seed as it slows
+  past them: crossing $2n$, it is caught in 2:1 with the 2:1 chance;
+  reaching $1.5n$ uncaught, in 3:2, else it is synchronous, with the
+  chances below. Between the two crossings, uncaught, it turns freely.
 
-pub fn resonant(locking_gyr: f32, age_gyr: f32, eccentricity: f32) -> bool {
-    locking_gyr < age_gyr && eccentricity >= RESONANCE_CAPTURE_ECCENTRICITY
-}
-```
+| $e$ | synchronous | 3:2 | 2:1 |
+| --- | --- | --- | --- |
+| up to 0.06 | 1 | 0 | 0 |
+| 0.10 | 0.63 | 0.37 | 0 |
+| 0.15 | 0.28 | 0.61 | 0.11 |
+| 0.2056 (Mercury) | 0 | 0.77 | 0.23 |
+| 0.25 | 0 | 0.52 | 0.48 |
+| 0.30 | 0 | 0.23 | 0.77 |
+| from 0.34 | 0 | 0 | 1 |
 
-`a` is in AU and `M` in solar masses. The orbit's eccentricity is 0 only
-when the tides have circularised it: `circularisation_gyr` evaluates
-$\tau_e$ above for an Earth-like planet (`Q' = 500`) and compares it with
-the same age. Anything farther out than about 0.05 AU from a red dwarf, or
-0.07 AU from the Sun, keeps the eccentricity it was drawn or given, and
-those closer in end locked. A despun planet then:
+**Calibration.** No source gives the capture chance as a law. The two
+ramps behind the table, piecewise linear in $e$, were fitted by hand on
+the curves of Makarov (2012, figure 8) and Ribas et al. (2016,
+figure 4), read by pixel: P(3:2) is 0 to $e = 0.06$ (Ribas: capture
+"rather unlikely for an eccentricity below 0.06"), 0.37 at 0.10
+(Makarov's curve) and 1 from 0.20 (Makarov: capture "inevitable for
+0.2 < e < 0.41"); P(2:1) is 0 to 0.10, 0.23 at 0.2056 (Makarov's
+simulations of a Mercury-like planet) and 1 from 0.34 ("inevitable for
+0.34 < e < 0.49"). Searched and not found: a closed-form capture
+probability usable for any planet (Goldreich & Peale's, in Correia &
+Laskar 2009, gives Mercury 7 % with a linear torque).
 
-1. **Turns once a year** (locked), or **three times every two years**
-   (3:2): its sidereal day is its year divided by 1 or by 1.5 in the
-   system ([system.rs](https://github.com/cyboooooorg/map-generator/blob/legacy-final/crates/mapgen/src/system.rs)) and in the moons
-   of a lone world ([moons.rs](https://github.com/cyboooooorg/map-generator/blob/legacy-final/crates/mapgen/src/moons.rs)). A hot or
-   locked giant turns once a year too
-   ([giant_world.rs](https://github.com/cyboooooorg/map-generator/blob/legacy-final/crates/mapgen/src/giant_world.rs)).
-2. **Gets a substellar climate if locked.** Its temperature follows the
-   angle from the point under the star instead of the latitude
-   (`LockedClimate`, see
-   [generation.rs](https://github.com/cyboooooorg/map-generator/blob/legacy-final/crates/mapgen/src/generation.rs)). A planet in
-   3:2 has the climate of a rotating one, with the wind belts of its
-   slow day.
-3. **Gets a circular orbit** when the tides have circularised it, in a
-   lone world and in a system alike
-   ([request.rs](https://github.com/cyboooooorg/map-generator/blob/legacy-final/crates/mapgen/src/request.rs),
-   `tidal_eccentricity` in
-   [system.rs](https://github.com/cyboooooorg/map-generator/blob/legacy-final/crates/mapgen/src/system.rs)).
-4. **Stands upright:** a drawn axial tilt becomes 0 (`spin::upright`, after
-   Heller et al. 2011: the Cassini state, Mercury's obliquity being 2
-   arcminutes). A tilt the user sets stays.
-5. **Keeps only the moons light enough to outlast its age** (Barnes &
-   O'Brien 2002, eq. 8; see
-   [How many moons can a planet keep?](how-many-moons.md)).
-6. **Draws more craters on its leading side** since it locked, if it is
-   locked, not in 3:2
-   ([craters.rs](https://github.com/cyboooooorg/map-generator/blob/legacy-final/crates/mapgen/src/craters.rs)).
+**Calibration, what was searched.** The capture chances: a closed-form
+probability for any planet was searched and not found (above); the
+ramps are hand fits on two figures for one rheology, a Mercury-like
+planet (Makarov) and Proxima b (Ribas). The moment of inertia of an
+enveloped planet: only Jupiter's (0.254, the NSSDCA fact sheet) was
+read; no value for Saturn, Uranus, Neptune or a sub-Neptune was looked
+up, so every enveloped planet takes Jupiter's (#1307 tracks a sourced
+value).
 
-**Giants.** A giant has its own constants in `giant_locking_gyr`: the Love
-number $k_2 = 0.565$ measured by Juno (Durante et al. 2020), $Q \approx
-5 \times 10^4$ from the $k_2/Q$ Lainey et al. (2009) measured in the
-Galilean moons' orbits, a moment of inertia of $0.254\,mR^2$ and a first
-day of 10 hours. Jupiter's density makes its locking time about 56 times
-a rocky planet's at the same place: a hot Jupiter locks in a hundred
-thousand years, a giant at 0.3 AU from the Sun never does. A despun giant
-is locked, never in 3:2, and its orbit is circularised by its own tides
-(`giant_circularised`).
+**Mini-Neptunes.** They take the giants' birth spin, 0.07 to 0.40 of
+their break-up rate, for want of a law of their own (the only measure,
+Kepler-51d, is at most 42 % of break-up, Lammers & Winn 2024). Every
+planet with an envelope spins below $\sqrt{8/27} \approx 0.544$ of
+$\sqrt{GM/R^3}$, the break-up of a body whose mass sits at its centre:
+the pole and the equator on one equipotential give an equator 1.5 times
+the polar radius, so $\Omega^2 R^3 / GM = 1/1.5^3 = 8/27$.
 
-**Whether a moon is locked.** [moons.rs](https://github.com/cyboooooorg/map-generator/blob/legacy-final/crates/mapgen/src/moons.rs)
-computes the time with `despin_gyr`, Gladman et al.'s formula for the
-moon: a first day of 12 hours, $Q = 100$, a moment of inertia of
-$0.4\,mR^2$, and a Love number from the rigidity of rock
-($\mu = 3 \times 10^{10}$ Pa, at most 0.3). A moon is locked when that is
-shorter than the age. Phobos takes about 20,000 years; the Earth would
-take 35 Gyr to turn with the Moon, so only a heavy, close moon can lock its
-planet (a binary like Pluto and Charon: under 0.05 Gyr). A moon locked
-this way also gets the shape of a tidal ellipsoid (see
-[Why are small moons shaped like potatoes?](moon-shapes.md)).
-
-**The moon's tilt.** A moon's world and its spin in the system share one
-tilt (`moon_tilt_deg`): 6.68° for a giant-impact moon, the Moon's
-obliquity to its orbit, so that its planet swings north and south in its
-sky; 0 for the others (a calibration with no source).
-
-**The libration.** The viewer places each body from `system.json`
-([systemSky.ts](https://github.com/cyboooooorg/map-generator/blob/main/web/src/lib/systemSky.ts)). A locked body turns
-steadily: its longitude 180° faces the point of its orbit at the mean
-anomaly, not the host itself, so the host is off by the true minus the mean
-anomaly. A body in 3:2 turns at 1.5 times the mean anomaly from its
-periapsis, so its long axis faces the star at each periapsis:
-
-```ts
-// placeSystem: a locked body faces where its host would be on a circular
-// orbit at the same mean anomaly.
-if (body.spin.locked) {
-  z = pointOnOrbit(plane, body.orbit.periapsis_deg * DEG
-    + anomalies(body.orbit, days).mean, 1);
-}
-
-// The libration after `days`, radians in (-pi, pi].
-export function libration(orbit: Orbit, days: number): number {
-  const { mean, true: nu } = anomalies(orbit, days);
-  return Math.atan2(Math.sin(nu - mean), Math.cos(nu - mean));
-}
-```
-
-The dial ([rotationDial.ts](https://github.com/cyboooooorg/map-generator/blob/main/web/src/lib/rotationDial.ts), drawn by
-[viewer/rotationDial.ts](https://github.com/cyboooooorg/map-generator/blob/main/web/src/lib/viewer/rotationDial.ts)) reads
-the host's bearing on the equator. It shows the exact amplitude
-(`librationAmplitude` in `systemSky.ts`, the greatest true minus mean
-anomaly from Kepler's equation: 28.9° at $e = 0.25$, against $2e = 28.6°$).
+**The substellar longitude** of a synchronous planet is 0°, a
+convention, as the Moon's prime meridian is its mean sub-Earth point
+(LRO Project 2008).
 
 ### Where it departs from the science
 
-- **One brake for every rocky world.** The locking time uses Earth's $Q$,
-  $k_2$, moment of inertia and a 12-hour first day for every rocky planet,
-  and its circularisation Earth's mass and radius (a super-Earth of 5.5
-  Earth masses would circularise about three times faster). Real values
-  vary by orders of magnitude between bodies (Barnes 2017), so the line
-  between locked and free is only a rough one. Giants have their own
-  values, but one set for all of them: the $Q$ is Jupiter's, measured at
-  Io's tidal frequency. Jackson, Greenberg & Barnes (2008) find the best
-  fits to the eccentricities of close-in giants for a planetary $Q'$ of
-  about $10^{6.5}$, about 20 times the 1.4 × 10⁵ the app takes from
-  Jupiter, which would circularise them about 20 times more slowly.
-- **All or nothing.** A planet just outside the limit keeps a day drawn
-  from 12 to 36 hours, as fast as one far out. Real planets slow down
-  gradually before they lock.
-- **A sharp line at 0.06.** The app locks a despun planet below an
-  eccentricity of 0.06 and holds it in 3:2 above. In Ribas et al. (2016)
-  the odds of capture rise gradually, for Proxima b's period and one
-  rheology, and the seed could draw the state instead. A planet at 0.059
-  and one at 0.061 differ completely in the app.
-- **Only 3:2.** Mercury at 0.2056 could have been caught in 2:1 or 5:2
-  first; its chaotic eccentricity brought it to 3:2 (Correia & Laskar
-  2004, 2009; Makarov 2012 gives 2:1 a probability of about 0.23 for a
-  Mercury-like planet). Large
-  eccentricities favour the higher resonances, which the app does not
-  model.
-- **A rotating climate for 3:2 worlds.** Their solar day lasts two years,
-  so a night would last a year. The app gives them the rotating climate
-  (day-night average, seasons) regardless, as it does a planet that turns
-  freely.
-- **Most despun red-dwarf planets are in 3:2.** The eccentricities are
-  drawn from the distribution Kipping (2013) fitted to the known planets,
-  mostly giants: four draws in five are above 0.06 (this article's
-  evaluation of the distribution), though small close-in planets are
-  likely less eccentric. The circularisation reaches only the closest
-  planets, so few habitable-zone planets of M dwarfs come out locked,
-  against the common picture of locked red-dwarf planets. This follows
-  from the rule above and from Barnes (2017): locked planets "on eccentric
-  orbits will either librate or rotate super-synchronously", but it
-  changes how often a locked world turns up.
-- **Giants lock once despun.** A fluid planet on an eccentric orbit would
-  turn pseudo-synchronously, not exactly once per orbit.
-- **A moon's tilt is a rule, not a state.** A giant-impact moon takes the
-  Moon's 6.68° and the others 0, instead of the Cassini state each would
-  have for its own orbit and shape.
-- **Moons locked by timescale, with Earth's tides.** A moon's despinning
-  uses $Q = 100$ and the rigidity of rock, even for an icy moon, which
-  would lock a little slower than it should. A captured moon far out may
-  come out unlocked where a real one, spun by its capture, could be
-  locked.
-- **No atmospheric tides.** The thermal tides that may keep habitable-zone
-  planets of K stars turning (Leconte et al. 2015) are not modelled.
+- **One $k_2/Q$ per kind of body.** Rocky, icy and enveloped planets each
+  take one value; real ones vary by orders of magnitude (Barnes 2017), so
+  the line between locked and free is a rough one.
+- **No atmospheric tides.** The thermal tides that may keep
+  habitable-zone planets of K stars, and Venus, turning (Leconte et al.
+  2015) are not modelled.
+- **A cold mantle's odds.** Both figures behind the capture chances
+  assume a mantle's Maxwell time of 500 years; Makarov warns that a
+  hotter interior changes them. The chance is drawn at today's
+  eccentricity, not at the one the planet had when it despun.
+- **No 5:2 and nothing above 2:1.** Makarov gives 5:2 a chance from
+  $e \approx 0.12$; the app lets the planet pass it, and above
+  $e = 0.49$, where higher resonances take over, it stays in 2:1.
+- **The obliquity is kept.** Tides would also stand a despun planet's
+  axis upright (Heller et al. 2011); the drawn tilt stays. A synchronous
+  planet can so keep an obliquity above 90°, turning backwards against
+  its orbit while it faces its star, which a real one would not.
+- **The spin stops at $1.5n$.** Below it the app does not follow the
+  spin further: a despun planet takes its end state at once.
+- **One moment of inertia for every enveloped planet,** Jupiter's 0.254
+  (Saturn's is 0.210).
+- **The star only.** Moons do not brake their planet, and a planet's
+  orbit is not circularised by the tides.
+- **A rotating climate for 3:2 and 2:1 worlds**, whose solar day lasts
+  two orbits or one.
 
 ## Sources
 
@@ -555,6 +464,35 @@ anomaly from Kepler's equation: 28.9° at $e = 0.25$, against $2e = 28.6°$).
     [doi:10.1038/nature08108](https://doi.org/10.1038/nature08108).
     Jupiter's $k_2/Q = (1.102 \pm 0.203) \times 10^{-5}$, read in the
     abstract.
+
+20. Leconte, J., Chabrier, G., Baraffe, I. & Levrard, B. 2010, "Is
+    tidal heating sufficient to explain bloated exoplanets? Consistent
+    calculations accounting for finite initial eccentricity", *Astronomy
+    & Astrophysics* 516, A64,
+    [doi:10.1051/0004-6361/201014337](https://doi.org/10.1051/0004-6361/201014337),
+    preprint [arXiv:1004.0463](https://arxiv.org/abs/1004.0463). The
+    pseudo-synchronous rate (equations 3, 11 and 12) and fluid bodies.
+21. Hut, P. 1981, "Tidal evolution in close binary systems", *Astronomy
+    & Astrophysics* 99, 126–140. The pseudo-synchronous rate, read
+    through source 20 (equation 42 there).
+22. Lammers, C. & Winn, J. N. 2024, preprint
+    [arXiv:2409.06697](https://arxiv.org/abs/2409.06697). Spins of
+    giants and of Kepler-51d as fractions of break-up.
+23. Agol, E. et al. 2021, "Refining the transit-timing and photometric
+    analysis of TRAPPIST-1", *The Planetary Science Journal* 2, 1,
+    [doi:10.3847/psj/abd022](https://doi.org/10.3847/psj/abd022). The
+    planets' masses, radii and orbits the tests check.
+24. Guillot, T., Burrows, A., Hubbard, W. B., Lunine, J. I. & Saumon, D.
+    1996, "Giant planets at small orbital distances", *The Astrophysical
+    Journal* 459, L35,
+    preprint [arXiv:astro-ph/9511109](https://arxiv.org/abs/astro-ph/9511109).
+    The despinning time of a hot Jupiter (equation 1).
+25. LRO Project and LGCWG 2008, "A Standardized Lunar Coordinate System
+    for the Lunar Reconnaissance Orbiter", NASA white paper, section 6.1:
+    the Moon's prime meridian at its mean sub-Earth point.
+26. NASA Space Science Data Coordinated Archive, [Jupiter fact
+    sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/jupiterfact.html):
+    Jupiter's moment of inertia, 0.254.
 
 ## See also
 

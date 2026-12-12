@@ -6,18 +6,21 @@
 
 use rand_chacha::ChaCha8Rng;
 use rand_core::SeedableRng;
-use timeline::{Code, Designation, Seed, StarState, SystemNumber, Trace, Traced};
+use timeline::{
+    Code, Designation, PlanetClass, Seed, Spin, StarState, SystemNumber, Trace, Traced,
+};
 
-use crate::archetype::{self, asked_host};
+use crate::archetype::{self, ArchetypePlacement, asked_host};
 use crate::error::SystemError;
 use crate::families::{Family, FamilyContext, Placed, pick_family, possible};
 use crate::inputs::{Inputs, Request};
-use crate::placement::{Classify, Placement};
+use crate::placement::{Classify, Placement, Trial};
 use crate::planet::KeptChain;
 use crate::sources::light;
 use crate::spin;
 use crate::star;
-use science::units::Gyr;
+use science::heat::TidalKind;
+use science::units::{EarthRadius, Gyr};
 
 mod place;
 
@@ -79,16 +82,12 @@ pub fn draw_with(
         let designation = Designation::planet(system, rank)?;
         let seed = inputs.seed.derive(&designation.seed_key());
         let archetype = planet.asked.as_ref().and_then(archetype::placement);
-        // A planet with a surface whose chain was carried reuses the
-        // period and obliquity nodes its climate read (the formed
-        // radius's); the rest is drawn here from the final radius.
-        let spin = spin::spin(
+        let spin = placed_spin(
             planet.outcome.class,
-            &planet.trial.mass,
+            &planet.trial,
             planet.outcome.radius,
             archetype,
-            planet.trial.seed,
-            planet.chain.as_ref().and_then(KeptChain::spin),
+            planet.chain.as_ref(),
             trace,
         )?;
         drawn.placements.push(Placement {
@@ -100,6 +99,58 @@ pub fn draw_with(
         });
     }
     Ok(drawn)
+}
+
+/// The spin of a placement of class `class` and radius `radius` on
+/// `trial`: a planet with a surface whose chain was carried reuses the
+/// spin its climate read (the formed radius's, braked by the tides,
+/// [`KeptChain::spin`]); the rest is drawn here from the final radius
+/// ([`spin::spin`]), an enveloped planet's then braked by the tides
+/// ([`spin::tidal`]) at the mass and radius its chain kept, cited with
+/// what made it enveloped. Only the chain has a rocky planet's structure:
+/// one placed without a chain is refused, `SpinWithoutChain` (the tests'
+/// chain-less classifiers leave it untided, [`spin::untided`]).
+///
+/// # Errors
+///
+/// The trace's, and `SpinWithoutChain`.
+pub(crate) fn placed_spin(
+    class: PlanetClass,
+    trial: &Trial,
+    radius: EarthRadius,
+    archetype: Option<&ArchetypePlacement>,
+    chain: Option<&KeptChain>,
+    trace: &mut Trace,
+) -> Result<Spin, SystemError> {
+    if let Some(spin) = chain.and_then(KeptChain::spin) {
+        return Ok(spin);
+    }
+    if !spin::is_enveloped(class) {
+        #[cfg(not(test))]
+        return Err(SystemError::SpinWithoutChain);
+        #[cfg(test)]
+        {
+            let primordial = spin::spin(class, &trial.mass, radius, archetype, trial.seed, trace)?;
+            return spin::untided(primordial, trace);
+        }
+    }
+    let primordial = spin::spin(class, &trial.mass, radius, archetype, trial.seed, trace)?;
+    let (mass, radius, from) = match chain.and_then(KeptChain::enveloped) {
+        Some((bulk, mut from)) => {
+            from.insert(0, bulk.radius.node());
+            (bulk.mass, *bulk.radius.value(), from)
+        }
+        // A chain-less classifier (the tests'): the trial's mass.
+        None => (trial.mass, radius, Vec::new()),
+    };
+    let body = spin::Braked {
+        mass: &mass,
+        radius,
+        moment_of_inertia: None,
+        kind: TidalKind::Enveloped,
+        from,
+    };
+    spin::tidal(primordial, &body, trial, trace)
 }
 
 /// The star, the family and the placed planets sorted by semi-major axis,

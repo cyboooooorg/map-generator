@@ -195,6 +195,14 @@ fn the_reference_earth_available_energy_against_ceres() {
                 Provenance::Input,
             )
             .unwrap(),
+
+        state: trace
+            .leaf(
+                Code::of("test.spin-state"),
+                timeline::SpinState::Free,
+                Provenance::Input,
+            )
+            .unwrap(),
     };
     let snowball = (
         uniform_draw(Seed::new(SEED).derive(LABELS.snowball)),

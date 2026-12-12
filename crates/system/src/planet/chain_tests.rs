@@ -20,11 +20,14 @@ use crate::star::star;
 use crate::{Formation, Placement, SystemError, Trial, TrialOutcome};
 use science::constants::MARS_SURFACE_PRESSURE;
 use science::habitable::OCEAN_MASS;
+use science::heat::TidalKind;
 use science::surface::ocean_fraction;
-use science::units::{AstronomicalUnit, Bar, Day, Dex, EarthMass, Fraction, Gyr, SolarMass};
+use science::units::{
+    AstronomicalUnit, Bar, Day, Degree, Dex, EarthMass, Fraction, Gyr, SolarMass,
+};
 use timeline::{
     Biosphere, ClimateState, Code, ContractError, Designation, Orbit, Origin, PlanetClass,
-    PlanetState, Provenance, Renewal, Seed, SystemNumber, TargetOutcome, Trace,
+    PlanetState, Provenance, Renewal, Seed, Spin, SpinState, SystemNumber, TargetOutcome, Trace,
 };
 
 /// Definition: the seed of the hot rocky trial, chosen once.
@@ -83,13 +86,12 @@ fn placed_with(
     trace: &mut Trace,
 ) -> Placement {
     let archetype = trial.archetype.as_ref().and_then(archetype::placement);
-    let spin = spin::spin(
+    let spin = crate::draw::placed_spin(
         outcome.class,
-        &trial.mass,
+        trial,
         outcome.radius,
         archetype,
-        trial.seed,
-        chain.as_ref().and_then(KeptChain::spin),
+        chain.as_ref(),
         trace,
     )
     .unwrap();
@@ -415,6 +417,14 @@ fn the_planet_state_holds_the_chain() {
             .leaf(Code::of("test.rotation"), Day(243.0), Provenance::Input)
             .unwrap(),
         obliquity: rot.obliquity,
+
+        state: trace
+            .leaf(
+                Code::of("test.spin-state"),
+                timeline::SpinState::Free,
+                Provenance::Input,
+            )
+            .unwrap(),
     };
     let chained: Chained =
         chain_with(&t, &drawn, Spun::Placed(&spin), SNOWBALL, HALF, &mut trace).unwrap();
@@ -887,4 +897,153 @@ fn the_search_step_solves_a_power_of_the_scale() {
         super::chain::next_scale(&[(1.0, 8.0), (0.25, 8.0)], goal),
         None
     );
+}
+
+/// Definition: the semi-major axis of a one-day orbit round the trial's
+/// 1 M☉ source, au: `(1 / 365.25)^(2/3)`, the fixture's Kepler period.
+const ONE_DAY_AU: f64 = 0.019_573;
+
+/// The spin `spin::tidal` gives a rocky body of Earth's moment of inertia
+/// born with a one-hour day, at `au` and `ecc` on trial seed `seed`.
+fn tided(seed: u64, au: f64, ecc: f64, kind: TidalKind) -> (Spin, Trial, Trace) {
+    let mut trace = Trace::new();
+    let t = trial(&mut trace, seed, 1.0, au, ecc);
+    let primordial = spin::RockySpin {
+        rotation_period: trace
+            .leaf(
+                Code::of("test.rotation"),
+                Day(1.0 / 24.0),
+                Provenance::Input,
+            )
+            .unwrap(),
+        obliquity: trace
+            .leaf(Code::of("test.obliquity"), Degree(0.0), Provenance::Input)
+            .unwrap(),
+    };
+    let body = spin::Braked {
+        mass: &t.mass,
+        radius: science::units::EarthRadius(1.0),
+        // Source: Earth's C/MR², 0.3308 (NSSDCA Earth fact sheet).
+        moment_of_inertia: (kind != TidalKind::Enveloped).then_some(0.3308),
+        kind,
+        from: Vec::new(),
+    };
+    let spin = spin::tidal(primordial, &body, &t, &mut trace).unwrap();
+    (spin, t, trace)
+}
+
+#[test]
+fn a_despun_rocky_body_draws_its_end_state_by_the_capture_ramps() {
+    // Study E1b §4 at e = 0.15: 1:1 0.281, 3:2 0.610, 2:1 0.109.
+    const SAMPLES: u64 = 2_000;
+    let mut counts = [0usize; 3];
+    for seed in 0..SAMPLES {
+        let (spin, t, trace) = tided(seed, ONE_DAY_AU, 0.15, TidalKind::Rocky);
+        assert_eq!(spin.validate(&t.orbit), Ok(()));
+        let index = match *spin.state.value() {
+            SpinState::Synchronous {
+                substellar_longitude,
+            } => {
+                assert_eq!(substellar_longitude, Degree(0.0));
+                0
+            }
+            SpinState::Resonant { spin: 3, orbit: 2 } => 1,
+            SpinState::Resonant { spin: 2, orbit: 1 } => 2,
+            other => panic!("{other:?}"),
+        };
+        counts[index] += 1;
+        let Origin::Derived { from } = &trace.node(spin.state.node()).unwrap().origin else {
+            panic!("the state is derived");
+        };
+        let draw = trace.node(*from.last().unwrap()).unwrap();
+        assert_eq!(draw.code.as_str(), "system.tide.capture-draw");
+        assert!(matches!(draw.origin, Origin::Leaf(Provenance::Drawn)));
+    }
+    for (count, share) in counts.iter().zip([0.281, 0.610, 0.109]) {
+        let got = *count as f64 / SAMPLES as f64;
+        // Definition: sampling tolerance over 2000 draws, about 3 standard
+        // errors.
+        assert!((got - share).abs() < 0.035, "{counts:?}");
+    }
+}
+
+#[test]
+fn a_circular_close_rocky_body_is_synchronous_and_a_far_one_free() {
+    let (close, t, _) = tided(1, ONE_DAY_AU, 0.0, TidalKind::Rocky);
+    assert!(matches!(close.state.value(), SpinState::Synchronous { .. }));
+    assert_eq!(close.rotation_period.value(), t.orbit.period.value());
+    let (far, _, _) = tided(1, 1.0, 0.0, TidalKind::Rocky);
+    assert_eq!(*far.state.value(), SpinState::Free);
+    // The Sun slows a fast Earth at 1 au by under 1 % (study E1 Q7).
+    let slowed = far.rotation_period.value().0 * 24.0;
+    assert!((1.0..1.01).contains(&slowed), "{slowed}");
+}
+
+#[test]
+fn a_despun_enveloped_body_turns_pseudo_synchronously() {
+    let (spin, t, _) = tided(1, ONE_DAY_AU, 0.1, TidalKind::Enveloped);
+    assert_eq!(*spin.state.value(), SpinState::Free);
+    let ratio = t.orbit.period.value().0 / spin.rotation_period.value().0;
+    assert_eq!(ratio, science::tides::pseudo_synchronous_ratio(0.1));
+    assert!(ratio > 1.0);
+}
+
+#[test]
+fn a_rocky_planet_on_a_one_day_orbit_is_published_synchronous_without_a_zonal_climate() {
+    // #1048: the star's tides lock it, so the climate reads it locked
+    // (`planet.spin.locked`) and publishes no zonal profile.
+    let mut trace = Trace::new();
+    let t = trial(&mut trace, 3, 1.0, ONE_DAY_AU, 0.0);
+    let read = class_read(&t, &trace).unwrap();
+    let placement = placed(&t, &read.outcome, &mut trace);
+    let state = model(&placement, &mut trace).unwrap();
+    assert!(
+        matches!(state.spin.state.value(), SpinState::Synchronous { .. }),
+        "{:?}",
+        state.spin.state.value()
+    );
+    assert_eq!(state.spin.rotation_period.value(), t.orbit.period.value());
+    let surface = state.surface.as_ref().expect("a surface");
+    assert!(surface.zonal.is_none());
+}
+
+/// Definition: the semi-major axes the crossing tests sweep, au, a
+/// geometric grid from 0.01 to 1 au.
+fn swept_axes() -> impl Iterator<Item = f64> {
+    (0..120).map(|k| 0.01 * 100f64.powf(f64::from(k) / 119.0))
+}
+
+#[test]
+fn a_rocky_body_past_2n_is_drawn_into_2_1_there_and_never_left_free_above_e_0_34() {
+    // At e = 0.4 the 2:1 chance is 1 (Makarov 2012 §3.2): crossing 2n,
+    // the body is held in 2:1, whether it reaches 1.5n within the age or
+    // not; it is never published free between 1.5n and 2n.
+    let mut between = 0;
+    for au in swept_axes() {
+        let (spin, t, _) = tided(7, au, 0.4, TidalKind::Rocky);
+        let orbital = t.orbit.period.value().0;
+        let rate = orbital / spin.rotation_period.value().0;
+        match *spin.state.value() {
+            SpinState::Resonant { spin: 2, orbit: 1 } => between += 1,
+            SpinState::Free => assert!(rate > 2.0, "{au} au: free at {rate} n"),
+            other => panic!("{au} au: {other:?}"),
+        }
+    }
+    assert!(between > 0, "no body crossed 2n");
+}
+
+#[test]
+fn an_enveloped_body_never_turns_slower_than_its_pseudo_synchronous_rate() {
+    // At e = 0.4, ω_eq ≈ 2.1n lies above the 1.5n where the integration
+    // stops (Leconte et al. 2010 eq 12): the published spin is never
+    // slower, and some bodies sit exactly at it.
+    let pseudo = science::tides::pseudo_synchronous_ratio(0.4);
+    let mut at_rate = 0;
+    for au in swept_axes() {
+        let (spin, t, _) = tided(7, au, 0.4, TidalKind::Enveloped);
+        let rate = t.orbit.period.value().0 / spin.rotation_period.value().0;
+        assert!(rate >= pseudo * (1.0 - 1e-12), "{au} au: {rate} n");
+        at_rate += usize::from((rate / pseudo - 1.0).abs() < 1e-12);
+    }
+    assert!(at_rate > 0);
 }

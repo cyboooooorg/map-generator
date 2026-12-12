@@ -64,6 +64,9 @@ pub enum ContractError {
     /// A zonal water cycle whose available energy is negative at `band`
     /// and `step`.
     NegativeAvailable { band: usize, step: usize },
+    /// A spin whose rotation period is not the one its state holds on
+    /// its orbit (`SpinState::period`).
+    SpinStateMismatch,
 }
 
 impl fmt::Display for ContractError {
@@ -126,6 +129,7 @@ impl fmt::Display for ContractError {
             ContractError::NegativeAvailable { band, step } => {
                 write!(f, "contract.negative-available: band={band}, step={step}")
             }
+            ContractError::SpinStateMismatch => write!(f, "contract.spin-state-mismatch"),
         }
     }
 }
@@ -200,6 +204,9 @@ mod tests {
             ContractError::NegativeAvailable { .. }
                 => ContractError::NegativeAvailable { band: 7, step: 2 }
                 => "contract.negative-available: band=7, step=2",
+            ContractError::SpinStateMismatch
+                => ContractError::SpinStateMismatch
+                => "contract.spin-state-mismatch",
         });
     }
 }

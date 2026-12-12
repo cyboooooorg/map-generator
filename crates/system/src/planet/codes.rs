@@ -418,8 +418,9 @@ pub(crate) const LIFE_AIR_CH4: &str = "planet.life.air.ch4";
 /// Surface pressure of the air life has oxygenated: the sum of its
 /// partial pressures.
 pub(crate) const LIFE_AIR_PRESSURE: &str = "planet.life.air.pressure";
-/// Whether the planet is tidally locked, which the climate reads: an
-/// imposed `false` until the tidal evolution of the spin (#604).
+/// Whether the planet is tidally locked, which the climate reads: true
+/// when the star's tides left it synchronous (#604), recorded from
+/// `system.tide.spin-state`.
 pub(crate) const SPIN_LOCKED: &str = "planet.spin.locked";
 /// The radial samples of the interior: an imposed empty list until a
 /// planet's temperature profile exists (a sample needs a temperature).
