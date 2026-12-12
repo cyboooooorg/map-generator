@@ -1982,7 +1982,7 @@ plateau by 0.0056 W/m². The fact sheet's measured air (78.08 %, 20.95 %,
   9.6 µm band lies in the window that sets the limit, and an ozone-free
   floor would give an ozone-bearing runaway up to 0.35 W/m² (at 300 DU)
   its air cannot send out. The ozone-free reference plateau
-  (`balance::EARTH_MOIST_PLATEAU`, 289.716 W/m², a `Calibration:`
+  (`balance::EARTH_MOIST_PLATEAU`, 289.718 W/m², a `Calibration:`
   constant since #806, see below), the one checked
   against Goldblatt et al.'s 282 W/m², holds no ozone by definition
   (`EARTH_PLATEAU_OZONE`, a `Definition:`), as their pure water
@@ -2534,6 +2534,39 @@ plateau by 0.0056 W/m². The fact sheet's measured air (78.08 %, 20.95 %,
   air from 250 to 450 K by 10 K, from 300 to 310 K by 0.5 K (around
   CO₂'s critical point, 304.13 K) and at 268 K (where the runaway's N₂
   crossed its point), each column finite and positive (NaN before).
+- **The condensation onset found exactly** (#999, Wiki
+  [study 79](https://github.com/cyboooooorg/map-generator/wiki/79-co2-onset-sawtooth)).
+  The step in which water, CO₂ or N₂ first saturates is split where it
+  does, the rest taken on its pseudo-adiabat. The fraction of the step
+  was the excess `ln(p / p_sat)` taken linear across the step; along the
+  step's path the excess is curved, so the onset missed by up to 0.01 of
+  a step, a miss that vanishes at both ends of a step. The column above
+  then sawed with the grid: a thick CO₂ air's outgoing radiation (study
+  79's methane Earth, 19.75 bar of CO₂ by weight) fell by up to 0.013
+  W/m² once per level step on its plateau, so its balance could have
+  several roots, and the system's reference Titan's sawed by about
+  0.0045 W/m² at N₂'s onset (study 79, § 5). The fraction is now the
+  root of the excess on the step's own path, the step the column would
+  take before the onset over a share of its span: for water, its
+  unsaturated midpoint step; for CO₂, that step, or water's moist step
+  (`saturated_step`) when the water is saturated at the step's start,
+  water's split included when it falls in the same step; for N₂, the
+  step before its own split. One bisection (`onset_fraction`) finds it,
+  run until its bracket is no wider than `f64::EPSILON`, the resolution
+  of a fraction on `[0, 1]`: the bracket stays a power of two, so it
+  takes exactly 52 halvings, even for an onset near the step's start. No
+  number is added, and the cost per column does not move. The critical
+  point's rule above is kept. Tier 1 holds it:
+  `a_thick_co2_column_rises_across_its_onset` scans that air from 249 to
+  254 K by 0.05 K, its rises all non-negative (down to −0.0012 W/m² per
+  step before); `titans_column_rises_across_its_nitrogen_onset` scans
+  `TITAN_SURFACE_AIR` (Huygens's 1.467 bar with 5.65 % of methane) from
+  88 to 91 K, where its N₂ onset crosses a level near 88.5 and 90.35 K,
+  its rises changing by under `SMOOTH_RISE_CHANGE` (5.6 %; 59 % before,
+  both measured on this change's code). Earth's moist plateau
+  (`EARTH_MOIST_PLATEAU`) moved by 0.0017 W/m² and was re-measured. What
+  is left against a finer grid, about 0.02 W/m² on the CO₂ plateau, is
+  the grid's own convergence (#1299).
 - **Argon (study 29).** The column counts argon as air in the lines'
   widths and in the water's foreign continuum, where
   it broadens CO₂'s lines 0.78 times as much as N₂ and water's about 0.37
@@ -3021,23 +3054,24 @@ study 33. The page no longer relies on the CRC polarizabilities. Bucholtz
 publisher's page (Tables 1 to 5).
 
 **Calibration of Earth's moist plateau** (#806). `EARTH_MOIST_PLATEAU`,
-289.7163297224525 W/m² (re-measured on the CIPM-2007 air of #1229,
-Wiki study 77: 289.7107029271402 on legacy's 0.78/0.21 bar without
-argon, itself re-measured on #955's shortwave table, 0.6 µm and 9
-g-points, 3.1e-12 above the 289.7107029262431 before), is the column's
-own moist plateau on Earth's dry air, without ozone, solved by
-`balance::moist_plateau` from the
-Simpson–Nakajima limit and written down to the last bit, so that no
-process pays the 0.2 s of its solve (10 of the draws of seeds 1 to 40
-each gained 0.22 s). Searched and not found: a published plateau for
-this column (Earth's N₂, O₂, argon and CO₂ under saturated water, no ozone);
-Goldblatt et al. 2013's 282 W/m² is for pure water, and the tier-1
-test `the_moist_plateau_is_goldblatts` holds the constant within its
+289.71807399231443 W/m² (re-measured on the condensation onsets found
+exactly of #999, Wiki study 79: 289.7163297224525 before; on the
+CIPM-2007 air of #1229, Wiki study 77: 289.7107029271402 on legacy's
+0.78/0.21 bar without argon, itself re-measured on #955's shortwave
+table, 0.6 µm and 9 g-points, 3.1e-12 above the 289.7107029262431
+before), is the column's own moist plateau on Earth's dry air, without
+ozone, solved by `balance::moist_plateau` from the Simpson–Nakajima
+limit and written down to the last bit, so that no process pays the 0.2
+s of its solve (10 of the draws of seeds 1 to 40 each gained 0.22 s).
+Searched and not found: a published plateau for this column (Earth's N₂,
+O₂, argon and CO₂ under saturated water, no ozone); Goldblatt et al.
+2013's 282 W/m² is for pure water, and the tier-1 test
+`the_moist_plateau_is_goldblatts` holds the constant within its
 tolerance of it. The value is the model's: a change of the column, its
 gases or the plateau's inputs moves it, and tier 1
 (`the_earth_plateau_is_the_solved_plateau`) solves it again and fails
 until it is re-measured. Solved on system engine 8 (#828), re-measured
-on system engine 65 (#1229).
+on system engine 65 (#1229) and 68 (#999).
 
 ## Sources
 
