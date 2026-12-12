@@ -170,8 +170,8 @@ from their sources; the rest are definitions.
 
 ## In the app
 
-The rules #408 and #1298 implement, decided on 2026-12-12 (track T1,
-#603; world engines 21 and 22), in `world::relief::sea_mask`,
+The rules #408 and #1298 implement, decided on 2026-12-12 (track
+T1, #603; world engines 21 and 22), in `world::relief::sea_mask`,
 `world::surface::Drainage` and `world::surface::layers`:
 
 - **sea**: the largest connected set, by area, of the cells at or

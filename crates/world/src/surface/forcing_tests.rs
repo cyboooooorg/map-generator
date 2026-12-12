@@ -76,7 +76,10 @@ fn the_liquid_field_marks_the_sea_and_the_lakes() {
     assert_eq!(id.0, timeline::Code::of(LIQUID));
     assert_eq!(field.values, Values::U8(vec![1, 1, 1, 0]));
     forcing.liquid = None;
-    assert_eq!(liquid(&forcing, &sea, &lake).1.values, Values::U8(vec![0; 4]));
+    assert_eq!(
+        liquid(&forcing, &sea, &lake).1.values,
+        Values::U8(vec![0; 4])
+    );
 }
 
 #[test]

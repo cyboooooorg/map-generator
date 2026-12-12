@@ -343,9 +343,7 @@ pub fn layers(
         }
     }
     let lake: Vec<bool> = lake.unwrap_or_else(|| detached(height, sea));
-    let candidates: Vec<bool> = (0..n)
-        .map(|k| sea[k] == 0 && !lake[k] && !ice[k])
-        .collect();
+    let candidates: Vec<bool> = (0..n).map(|k| sea[k] == 0 && !lake[k] && !ice[k]).collect();
     let bare = rock(grid, radius, cones, height, &candidates, forcing.young_lava);
     // Calibration: soil where liquid water can weather the ground, read
     // as a season step's mean above 0 °C (SWI > 0), not as warm days;

@@ -131,7 +131,10 @@ fn codes_follow_the_table() {
 fn a_liquid_off_the_sea_is_a_lake() {
     // #1298: cell 0 is on the sea, cell 1 holds water off it (even
     // inside the ice edge), the rest is land.
-    let mut fields = layers(liquid_code(LiquidKind::Water), material_code(Material::Soil));
+    let mut fields = layers(
+        liquid_code(LiquidKind::Water),
+        material_code(Material::Soil),
+    );
     let mut sea = vec![0; CELLS];
     sea[0] = 1;
     fields.push((SEA, Values::U8(sea)));

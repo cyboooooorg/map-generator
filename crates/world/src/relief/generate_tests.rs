@@ -167,7 +167,10 @@ fn a_dry_world_has_no_sea_cell() {
     let h: Vec<f32> = (0..grid.cell_count()).map(|k| k as f32 - 3.0).collect();
     let n = h.len();
     assert_eq!(sea_mask(&grid, &h, None), vec![0; n]);
-    assert_eq!(sea_mask(&grid, &h, Some(Fraction::new(0.0).unwrap())), vec![0; n]);
+    assert_eq!(
+        sea_mask(&grid, &h, Some(Fraction::new(0.0).unwrap())),
+        vec![0; n]
+    );
 }
 
 #[test]

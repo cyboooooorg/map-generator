@@ -129,8 +129,9 @@ al. (2023)'s legend over the codes 1 to 30 (`climate.koppen`),
 precipitation fields use the precipitation ramp. The surface layers:
 `Ramp::material()` (`surface.material`, one colour per code, 0 the sea
 or a fresh lake), `Ramp::liquid()` (`surface.liquid`, 0 land then
-water, hydrocarbons, nitrogen, lava, on the sea and the lakes), `Ramp::snow_season(max)` (grey at 0 days to white at the
-world's largest value, at least 1), `Ramp::vegetation()` (tan at 0 to
+water, hydrocarbons, nitrogen, lava, on the sea and the lakes),
+`Ramp::snow_season(max)` (grey at 0 days to white at the world's
+largest value, at least 1), `Ramp::vegetation()` (tan at 0 to
 green at 1) and `Ramp::biome(style)` (`surface.biome`):
 `BiomeStyle::Realistic` (the default), the ground's flat colours from
 orbit, the albedo a renderer shades; `Schematic`, colours that keep

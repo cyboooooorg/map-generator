@@ -29,14 +29,15 @@ fn every_row_of_study_61_maps() {
     assert_eq!(legacy_group("Forest"), "temperate-forests");
     assert_eq!(legacy_group("Taiga"), "taiga");
     assert_eq!(legacy_group("Tundra"), "tundra");
+    // Added by #1298 (Wiki study 80 § 8), in study 61 § 6 since.
+    for key in ["Lake", "FrozenLake", "HydrocarbonLake"] {
+        assert_eq!(legacy_group(key), "lake", "{key}");
+    }
     for key in [
         "Beach",
         "Wetland",
         "Mountain",
-        "Lake",
         "River",
-        "FrozenLake",
-        "HydrocarbonLake",
         "AcidSea",
         "DeepAcidSea",
         "CausticLake",

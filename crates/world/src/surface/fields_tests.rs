@@ -78,7 +78,13 @@ fn world() -> World {
     // The land above the waterline (none of it a detached lake, #1298),
     // rising to the north.
     let height = (0..n)
-        .map(|k| if sea[k] == 1 { -1.0 } else { grid.point(k)[2] as f32 + 1.0 })
+        .map(|k| {
+            if sea[k] == 1 {
+                -1.0
+            } else {
+                grid.point(k)[2] as f32 + 1.0
+            }
+        })
         .collect();
     let cold = (0..n).map(|k| grid.point(k)[2] > 0.8).collect();
     World {
@@ -296,7 +302,13 @@ fn no_soil_or_salt_where_water_cannot_be_liquid() {
     let height: Vec<f32> = theta
         .iter()
         // The bottom above the waterline: not a detached lake (#1298).
-        .map(|&t| if t > 2.5 { -4.0 } else { (t.min(4.0 - t) + 0.1) as f32 })
+        .map(|&t| {
+            if t > 2.5 {
+                -4.0
+            } else {
+                (t.min(4.0 - t) + 0.1) as f32
+            }
+        })
         .collect();
     let steps = Steps::from_fn(n, |_, _| 288.0);
     let rain = Rain::from_fn(n, |_, _| 1.6e-5);
