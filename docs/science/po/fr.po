@@ -152,6 +152,10 @@ msgid "What covers the ground: rock, soil, ice, snow or plants?"
 msgstr ""
 "Qu’est-ce qui couvre le sol : roche, sol meuble, glace, neige ou plantes ?"
 
+#: SUMMARY.md rivers-and-lakes.md
+msgid "How does water find its way to the sea?"
+msgstr "Comment l’eau trouve-t-elle son chemin jusqu’à la mer ?"
+
 #: SUMMARY.md biomes.md
 msgid "Which biome is it: forest, steppe, ice sheet or hydrocarbon sea?"
 msgstr "Quel biome : forêt, steppe, inlandsis ou mer d’hydrocarbures ?"
@@ -888,9 +892,10 @@ msgstr ""
 #: planet-interiors.md atmospheres.md planet-atmospheres.md
 #: axial-tilt-climate.md energy-balance-climate.md surface-temperature.md
 #: precipitation.md rain-shadows.md climate-classes.md surface-layers.md
-#: biomes.md impact-craters.md plate-tectonics.md mountains-and-gravity.md
-#: volcanoes.md plant-colours.md radiative-transfer.md gas-heat-capacity.md
-#: ozone.md longwave-absorbers.md nitrogen-phases.md life-gases.md
+#: rivers-and-lakes.md biomes.md impact-craters.md plate-tectonics.md
+#: mountains-and-gravity.md volcanoes.md plant-colours.md radiative-transfer.md
+#: gas-heat-capacity.md ozone.md longwave-absorbers.md nitrogen-phases.md
+#: life-gases.md
 msgid "Sources"
 msgstr "Sources"
 
@@ -976,10 +981,10 @@ msgstr ""
 #: how-many-moons.md moon-shapes.md gas-giant-bands.md planet-interiors.md
 #: atmospheres.md axial-tilt-climate.md energy-balance-climate.md
 #: surface-temperature.md precipitation.md rain-shadows.md climate-classes.md
-#: surface-layers.md biomes.md impact-craters.md plate-tectonics.md
-#: mountains-and-gravity.md volcanoes.md plant-colours.md radiative-transfer.md
-#: gas-heat-capacity.md ozone.md longwave-absorbers.md nitrogen-phases.md
-#: life-gases.md
+#: surface-layers.md rivers-and-lakes.md biomes.md impact-craters.md
+#: plate-tectonics.md mountains-and-gravity.md volcanoes.md plant-colours.md
+#: radiative-transfer.md gas-heat-capacity.md ozone.md longwave-absorbers.md
+#: nitrogen-phases.md life-gases.md
 msgid "Short answer"
 msgstr "Réponse courte {#short-answer}"
 
@@ -1012,10 +1017,10 @@ msgstr ""
 #: how-many-moons.md moon-shapes.md gas-giant-bands.md planet-interiors.md
 #: atmospheres.md axial-tilt-climate.md energy-balance-climate.md
 #: surface-temperature.md precipitation.md rain-shadows.md climate-classes.md
-#: surface-layers.md biomes.md impact-craters.md plate-tectonics.md
-#: mountains-and-gravity.md volcanoes.md plant-colours.md radiative-transfer.md
-#: gas-heat-capacity.md ozone.md longwave-absorbers.md nitrogen-phases.md
-#: life-gases.md
+#: surface-layers.md rivers-and-lakes.md biomes.md impact-craters.md
+#: plate-tectonics.md mountains-and-gravity.md volcanoes.md plant-colours.md
+#: radiative-transfer.md gas-heat-capacity.md ozone.md longwave-absorbers.md
+#: nitrogen-phases.md life-gases.md
 msgid "The science"
 msgstr "La science {#the-science}"
 
@@ -1700,9 +1705,10 @@ msgstr ""
 #: moon-shapes.md gas-giant-bands.md planet-interiors.md atmospheres.md
 #: axial-tilt-climate.md energy-balance-climate.md surface-temperature.md
 #: precipitation.md rain-shadows.md climate-classes.md surface-layers.md
-#: biomes.md impact-craters.md plate-tectonics.md mountains-and-gravity.md
-#: volcanoes.md plant-colours.md radiative-transfer.md gas-heat-capacity.md
-#: ozone.md longwave-absorbers.md nitrogen-phases.md life-gases.md
+#: rivers-and-lakes.md biomes.md impact-craters.md plate-tectonics.md
+#: mountains-and-gravity.md volcanoes.md plant-colours.md radiative-transfer.md
+#: gas-heat-capacity.md ozone.md longwave-absorbers.md nitrogen-phases.md
+#: life-gases.md
 msgid "In the app"
 msgstr "Dans l’application {#in-the-app}"
 
@@ -2216,9 +2222,9 @@ msgstr ""
 #: tidal-locking.md ring-moons.md ring-extent.md how-many-moons.md
 #: moon-shapes.md gas-giant-bands.md planet-interiors.md atmospheres.md
 #: axial-tilt-climate.md energy-balance-climate.md surface-temperature.md
-#: rain-shadows.md surface-layers.md impact-craters.md plate-tectonics.md
-#: mountains-and-gravity.md volcanoes.md plant-colours.md radiative-transfer.md
-#: gas-heat-capacity.md
+#: rain-shadows.md surface-layers.md rivers-and-lakes.md impact-craters.md
+#: plate-tectonics.md mountains-and-gravity.md volcanoes.md plant-colours.md
+#: radiative-transfer.md gas-heat-capacity.md
 msgid "Where it departs from the science"
 msgstr "Où elle s’écarte de la science {#where-it-departs-from-the-science}"
 
@@ -2446,10 +2452,10 @@ msgstr ""
 #: how-many-moons.md moon-shapes.md gas-giant-bands.md planet-interiors.md
 #: atmospheres.md axial-tilt-climate.md energy-balance-climate.md
 #: surface-temperature.md precipitation.md rain-shadows.md climate-classes.md
-#: surface-layers.md biomes.md impact-craters.md plate-tectonics.md
-#: mountains-and-gravity.md volcanoes.md plant-colours.md radiative-transfer.md
-#: gas-heat-capacity.md ozone.md longwave-absorbers.md nitrogen-phases.md
-#: life-gases.md
+#: surface-layers.md rivers-and-lakes.md biomes.md impact-craters.md
+#: plate-tectonics.md mountains-and-gravity.md volcanoes.md plant-colours.md
+#: radiative-transfer.md gas-heat-capacity.md ozone.md longwave-absorbers.md
+#: nitrogen-phases.md life-gases.md
 msgid "See also"
 msgstr "Voir aussi {#see-also}"
 
@@ -3470,7 +3476,8 @@ msgstr ""
 "(Kopparapu et al. 2013, §4,1)."
 
 #: stellar-spectra.md energy-balance-climate.md surface-temperature.md
-#: precipitation.md surface-layers.md ozone.md life-gases.md
+#: precipitation.md surface-layers.md rivers-and-lakes.md ozone.md
+#: life-gases.md
 msgid "Calibrations"
 msgstr "Calibrations {#calibrations}"
 
@@ -62325,32 +62332,41 @@ msgstr ""
 "$$"
 
 #: surface-layers.md
-msgid "so the lake covers"
-msgstr "donc le lac couvre"
+msgid ""
+"The map knows the inflow without α: the runoff of Budyko's curve, routed "
+"down to the basin's floor ([How does water find its way to the sea?](rivers-"
+"and-lakes.md)). With $Q_{in}$ that inflow in place of $\\alpha P (A_B - A_L)"
+"$, the balance $Q_{in} + P A_L = E A_L$ gives the lake"
+msgstr ""
+"La carte connaît l’apport sans α : le ruissellement de la courbe de Budyko, "
+"acheminé jusqu’au fond du bassin ([Comment l’eau trouve-t-elle son chemin "
+"jusqu’à la mer ?](rivers-and-lakes.md)). Avec $Q_{in}$ cet apport à la place "
+"de $\\alpha P (A_B - A_L)$, le bilan $Q_{in} + P A_L = E A_L$ donne le lac"
 
 #: surface-layers.md
 msgid ""
 "$$\n"
-"\\frac{A_L}{A_B} = \\frac{\\alpha P}{E - (1-\\alpha) P}\n"
+"A_L = \\frac{Q_{in}}{E - P}\n"
 "$$"
 msgstr ""
 "$$\n"
-"\\frac{A_L}{A_B} = \\frac{\\alpha P}{E - (1-\\alpha) P}\n"
+"A_L = \\frac{Q_{in}}{E - P}\n"
 "$$"
 
 #: surface-layers.md
 msgid ""
-"**In words.** The stronger the evaporation against the rain, the smaller the "
-"lake. When evaporation is no more than the rain ($E \\le P$) the lake would "
-"be at least as large as its basin: the water spills over the rim and the "
-"basin is not closed after all. Past that, the lake shrinks towards a salt "
-"flat as evaporation grows."
+"**In words.** The more water flows in, the larger the lake; the stronger the "
+"evaporation against the rain on the lake, the smaller. When evaporation is "
+"no more than the rain ($E \\le P$) no lake can balance its inflow: the water "
+"spills over the rim and the basin is not closed after all. Past that, the "
+"lake shrinks towards a salt flat as evaporation grows."
 msgstr ""
-"**En clair.** Plus l’évaporation est forte face à la pluie, plus le lac est "
-"petit. Quand l’évaporation n’excède pas la pluie ($E \\le P$), le lac serait "
-"au moins aussi grand que son bassin : l’eau déborde par le bord et le bassin "
-"n’est finalement pas fermé. Au-delà, le lac rétrécit vers une plaine de sel "
-"à mesure que l’évaporation croît."
+"**En clair.** Plus il entre d’eau, plus le lac est grand ; plus "
+"l’évaporation est forte face à la pluie sur le lac, plus il est petit. Quand "
+"l’évaporation ne dépasse pas la pluie ($E \\le P$), aucun lac ne peut "
+"équilibrer son apport : l’eau déborde par-dessus le rebord et le bassin "
+"n’est finalement pas fermé. Au-delà, le lac se réduit vers une saline à "
+"mesure que l’évaporation croît."
 
 #: surface-layers.md
 msgid ""
@@ -62927,12 +62943,10 @@ msgstr ""
 "sol."
 
 #: surface-layers.md
-msgid ""
-"**How much of a closed basin is salt.** No global area of playas; one "
-"basin's α."
+msgid "**How much of a closed basin is salt.** No global area of playas."
 msgstr ""
-"**Quelle part d’un bassin fermé est du sel.** Aucune aire mondiale de "
-"playas ; l’α d’un seul bassin."
+"**Quelle part d’un bassin fermé est du sel.** Aucune surface mondiale de "
+"playas."
 
 #: surface-layers.md
 msgid ""
@@ -63001,18 +63015,16 @@ msgstr ""
 
 #: surface-layers.md
 msgid ""
-"**Runoff share, α = 0.13** (`science::surface::RUNOFF_SHARE`). The Great "
-"Salt Lake's value in Huybers, Rupper & Roe (2015), one basin used for all. "
-"Searched: Mason et al. 1994 (abstract only), Street-Perrott (not found), "
-"Bracht-Flyr et al. 2013 (named in a search summary, not read). Not found: α "
-"for another basin, or a global value."
+"**Withdrawn: the runoff share, α = 0.13** (world engine 21, #408). It was "
+"the Great Salt Lake's value in Huybers, Rupper & Roe (2015), used for every "
+"basin; the lake's inflow is now the routed runoff of Fu's curve ([Salt in "
+"closed basins](#salt-in-closed-basins))."
 msgstr ""
-"**Part de ruissellement, α = 0,13** (`science::surface::RUNOFF_SHARE`). La "
-"valeur du Grand Lac Salé dans Huybers, Rupper & Roe (2015), un seul bassin "
-"utilisé pour tous. Cherché : Mason et al. 1994 (résumé seulement), Street-"
-"Perrott (introuvable), Bracht-Flyr et al. 2013 (nommé dans un résumé de "
-"recherche, non lu). Non trouvé : α pour un autre bassin, ou une valeur "
-"mondiale."
+"**Retirée : la part de ruissellement, α = 0,13** (moteur du monde 21, #408). "
+"C’était la valeur du Grand Lac Salé chez Huybers, Rupper & Roe (2015), "
+"appliquée à tous les bassins ; l’apport du lac est désormais le "
+"ruissellement acheminé de la courbe de Fu ([Sel dans les bassins fermés]"
+"(#salt-in-closed-basins))."
 
 #: surface-layers.md
 msgid ""
@@ -63307,27 +63319,31 @@ msgid ""
 "evaporation is no more than its rain ($E \\le P$) overflows and gets no "
 "salt; so does a basin whose lake would be larger than the depression's "
 "floor, since it would rise above its spill level and the basin spills. In "
-"the others, the lowest cells in the order of filling are salt, over the "
-"share $A_L/A_B$ of the basin's area given above, with α = 0.13, the Great "
-"Salt Lake's value (a calibration). Salt lakes and playas are one class: the "
-"map has no lake layer. E is the potential evaporation of [Plants against "
-"drought](#plants-against-drought) (the vegetation's, the same annual value "
-"per cell) averaged over the basin by area, and P the basin's mean "
-"precipitation;"
+"the others, the floor's lowest cells by height are salt, over the lake's "
+"area $A_L = Q_{in}/(E - P)$ given above. Salt lakes and playas are one "
+"class: the map has no lake layer. $Q_{in}$ is the runoff of Fu's curve "
+"routed to the floor, the overflow of the basins above included, by the "
+"routing of [How does water find its way to the sea?](rivers-and-lakes.md) "
+"(world engine 21); E is the potential evaporation of [Plants against drought]"
+"(#plants-against-drought) (the vegetation's, the same annual value per cell) "
+"and P the precipitation, both averaged over the floor by area;"
 msgstr ""
-"**sel** dans les bassins fermés : les bassins sont trouvés par remplissage à "
-"inondation prioritaire de la grille des hauteurs avec la mer pour exutoire "
-"(Barnes et al. 2014). Un bassin dont l’évaporation n’excède pas sa pluie ($E "
-"\\le P$) déborde et ne reçoit pas de sel ; de même un bassin dont le lac "
-"serait plus grand que le fond de la dépression, puisqu’il monterait au-"
-"dessus de son niveau de déversement et que le bassin déverse. Dans les "
-"autres, les cellules les plus basses dans l’ordre de remplissage sont du "
-"sel, sur la part $A_L/A_B$ de l’aire du bassin donnée ci-dessus, avec α = "
-"0,13, la valeur du Grand Lac Salé (une calibration). Lacs salés et playas "
-"forment une seule classe : la carte n’a pas de couche de lacs. E est "
-"l’évaporation potentielle de [Plantes contre la sécheresse](#plants-against-"
-"drought) (celle de la végétation, la même valeur annuelle par cellule) "
-"moyennée sur le bassin par aire, et P la précipitation moyenne du bassin ;"
+"**sel** dans les bassins fermés : les bassins se trouvent par remplissage "
+"par priorité (priority-flood) de la grille des hauteurs, avec la mer pour "
+"exutoire (Barnes et al. 2014). Un bassin dont l’évaporation ne dépasse pas "
+"la pluie ($E \\le P$) déborde et ne reçoit pas de sel ; de même un bassin "
+"dont le lac serait plus grand que le fond de la dépression, puisqu’il "
+"monterait au-dessus de son niveau de déversement et que le bassin déborde. "
+"Dans les autres, les cellules les plus basses du fond, par hauteur, sont du "
+"sel, sur la surface du lac $A_L = Q_{in}/(E - P)$ donnée plus haut. Lacs "
+"salés et playas forment une seule classe : la carte n’a pas de couche de "
+"lacs. $Q_{in}$ est le ruissellement de la courbe de Fu acheminé jusqu’au "
+"fond, débordement des bassins en amont compris, par l’acheminement de "
+"[Comment l’eau trouve-t-elle son chemin jusqu’à la mer ?](rivers-and-"
+"lakes.md) (moteur du monde 21) ; E est l’évaporation potentielle de [Plantes "
+"contre la sécheresse](#plants-against-drought) (celle de la végétation, la "
+"même valeur annuelle par cellule) et P la précipitation, toutes deux "
+"moyennées sur le fond par surface ;"
 
 #: surface-layers.md
 msgid ""
@@ -64557,6 +64573,724 @@ msgid "[What colour would plants be under another star?](plant-colours.md)."
 msgstr ""
 "[De quelle couleur seraient les plantes sous une autre étoile ?](plant-"
 "colours.md)."
+
+#: rivers-and-lakes.md
+msgid ""
+"Seen from: the map's drainage, cell by cell, once #408 routes the rain of "
+"[Where does the rain fall?](precipitation.md), less the evaporation of [What "
+"covers the ground?](surface-layers.md), down the relief to the sea. The "
+"study behind this page is study [80](https://github.com/cyboooooorg/map-"
+"generator/wiki/80-flow-routing-and-runoff) of the Wiki, the hydrology "
+"literature study of track T1 (#603). [In the app](#in-the-app) says what the "
+"map does with it."
+msgstr ""
+"Vu de : le drainage de la carte, cellule par cellule, une fois que #408 "
+"achemine la pluie de [Où tombe la pluie, et en quelle quantité ?]"
+"(precipitation.md), moins l’évaporation de [Qu’est-ce qui couvre le sol : "
+"roche, sol meuble, glace, neige ou plantes ?](surface-layers.md), le long du "
+"relief jusqu’à la mer. L’étude à l’origine de cette page est l’étude [80]"
+"(https://github.com/cyboooooorg/map-generator/wiki/80-flow-routing-and-"
+"runoff) du Wiki, l’étude de littérature hydrologique de la piste T1 (#603). "
+"[Dans l’application](#in-the-app) dit ce que la carte en fait."
+
+#: rivers-and-lakes.md
+msgid ""
+"Water runs downhill, but a height grid has pits, flat floors and only eight "
+"directions to choose from. The map first fills every pit to the level where "
+"it spills (Barnes et al. 2014b), then gives each flat a gentle slope towards "
+"its outlet and away from higher ground (Barnes et al. 2014a), without "
+"changing a single height. Each cell then shares its water among all its "
+"lower neighbours, more to the steeper ones (Freeman 1991), so the flow does "
+"not lock onto the grid's rows and diagonals, the stripes that a single-"
+"direction routing draws on flat ice caps (#408)."
+msgstr ""
+"L’eau coule vers le bas, mais une grille de hauteurs a des cuvettes, des "
+"fonds plats et seulement huit directions à choisir. La carte commence par "
+"remplir chaque cuvette jusqu’au niveau où elle déborde (Barnes et al. "
+"2014b), puis donne à chaque plat une légère pente vers sa sortie et à "
+"l’écart des terrains plus hauts (Barnes et al. 2014a), sans changer une "
+"seule hauteur. Chaque cellule partage ensuite son eau entre tous ses voisins "
+"plus bas, davantage vers les plus raides (Freeman 1991) : l’écoulement ne "
+"s’accroche donc pas aux lignes et aux diagonales de la grille, les rayures "
+"que dessine un routage à direction unique sur les calottes glaciaires plates "
+"(#408)."
+
+#: rivers-and-lakes.md
+msgid ""
+"The water each cell adds is its rain less what evaporates, from Budyko's "
+"curve in Fu's form (Fu 1981; Zhang et al. 2004): wet places run off most of "
+"their rain, dry ones almost none. Summed down the drainage, it gives each "
+"cell's mean river discharge in m³ s⁻¹. Where a river is drawn is left to the "
+"viewer."
+msgstr ""
+"L’eau que chaque cellule ajoute est sa pluie moins ce qui s’évapore, d’après "
+"la courbe de Budyko sous la forme de Fu (Fu 1981 ; Zhang et al. 2004) : les "
+"lieux humides font ruisseler la plus grande part de leur pluie, les lieux "
+"secs presque rien. Sommé le long du drainage, cela donne le débit moyen de "
+"la rivière de chaque cellule en m³ s⁻¹. Où une rivière est tracée est laissé "
+"au visualiseur."
+
+#: rivers-and-lakes.md
+msgid "Routing: many directions, weighted by slope"
+msgstr ""
+"Routage : plusieurs directions, pondérées par la pente {#routing-many-"
+"directions-weighted-by-slope}"
+
+#: rivers-and-lakes.md
+msgid ""
+"A single-direction routing (D8) sends all of a cell's water to its steepest "
+"neighbour. On a surface not aligned with the grid \"the D8 method gives "
+"straight lines following grid lines\" (Tarboton 1997, p. 316). A multiple-"
+"flow-direction (MFD) routing splits it. Freeman's partition sends neighbour "
+"$j$ the share"
+msgstr ""
+"Un routage à direction unique (D8) envoie toute l’eau d’une cellule vers son "
+"voisin le plus raide. Sur une surface non alignée avec la grille, « la "
+"méthode D8 donne des lignes droites qui suivent les lignes de la grille » "
+"(Tarboton 1997, p. 316). Un routage à directions multiples (MFD) la "
+"répartit. La répartition de Freeman envoie au voisin $j$ la part"
+
+#: rivers-and-lakes.md
+msgid ""
+"$$\n"
+"f_j = \\frac{S_j^{\\,p}}{\\sum_i S_i^{\\,p}}\n"
+"$$"
+msgstr ""
+"$$\n"
+"f_j = \\frac{S_j^{\\,p}}{\\sum_i S_i^{\\,p}}\n"
+"$$"
+
+#: rivers-and-lakes.md
+msgid ""
+"over the lower neighbours, with $S_j$ the slope to $j$ and $p = 1.1$ "
+"(Prescott et al. 2025, eq. 6; RichDEM, \"Flow Metrics\"). Freeman chose 1.1 "
+"\"based on a trial-and-error minimization of the directional bias of his "
+"algorithm\": on an outward cone, \"values of p higher than 1.1 bias flow "
+"towards the cardinal and ordinal directions of the grid, while values of p "
+"smaller than 1.1 bias flow away\" (Prescott et al. 2025, p. 240; also Qin et "
+"al. 2007, p. 448). Quinn et al. (1991) weight each share by a contour length "
+"as well, 0.5 and 0.354 cell sizes for the cardinal and diagonal neighbours "
+"of a square grid (Qin et al. 2007, p. 445)."
+msgstr ""
+"sur les voisins plus bas, avec $S_j$ la pente vers $j$ et $p = 1.1$ "
+"(Prescott et al. 2025, éq. 6 ; RichDEM, « Flow Metrics »). Freeman a choisi "
+"1,1 « par minimisation, par essais et erreurs, du biais directionnel de son "
+"algorithme » : sur un cône divergent, « des valeurs de p supérieures à 1,1 "
+"orientent l’écoulement vers les directions cardinales et ordinales de la "
+"grille, tandis que des valeurs inférieures à 1,1 l’en écartent » (Prescott "
+"et al. 2025, p. 240 ; aussi Qin et al. 2007, p. 448). Quinn et al. (1991) "
+"pondèrent aussi chaque part par une longueur de contour, 0,5 et 0,354 taille "
+"de cellule pour les voisins cardinaux et diagonaux d’une grille carrée (Qin "
+"et al. 2007, p. 445)."
+
+#: rivers-and-lakes.md
+msgid ""
+"**In words.** Water spreads over every way down, a little more down the "
+"steeper ones, so a smooth slope sends a smooth sheet of water instead of a "
+"few straight lines."
+msgstr ""
+"**En clair.** L’eau s’étale sur toutes les voies descendantes, un peu plus "
+"sur les plus raides : une pente douce envoie donc une nappe d’eau régulière "
+"plutôt que quelques lignes droites."
+
+#: rivers-and-lakes.md
+msgid ""
+"**Orders of magnitude.** On a 101 × 101 grid, Freeman's MFD misses the "
+"analytic specific catchment area of an outward cone by 0.33 cell sizes on "
+"average and of a plane turned 30° off the grid by 3.55 (Prescott et al. "
+"2025, Table 2); it \"overpredicts a values by less than 5 % everywhere\" on "
+"the cone (p. 247). The analytic values are $a = \\Delta x + r/2$ on the "
+"outward cone (eq. 1; eq. 2 is the inward cone's) and the length upslope on "
+"the plane."
+msgstr ""
+"**Ordres de grandeur.** Sur une grille de 101 × 101, le MFD de Freeman "
+"manque l’aire contributive spécifique analytique d’un cône divergent de 0,33 "
+"taille de cellule en moyenne, et d’un plan tourné de 30° par rapport à la "
+"grille de 3,55 (Prescott et al. 2025, tableau 2) ; il « surestime les "
+"valeurs de a de moins de 5 % partout » sur le cône (p. 247). Les valeurs "
+"analytiques sont $a = \\Delta x + r/2$ sur le cône divergent (éq. 1 ; l’éq. "
+"2 est celle du cône convergent) et la longueur en amont sur le plan."
+
+#: rivers-and-lakes.md
+msgid "Pits and flats"
+msgstr "Cuvettes et plats {#pits-and-flats}"
+
+#: rivers-and-lakes.md
+msgid ""
+"A priority-flood fill raises every pit to the level of its lowest spill "
+"point: the sea seeds a priority queue, the lowest cell is taken out, and "
+"each neighbour not yet reached gets the larger of its own height and that "
+"level (Barnes, Lehman & Mulla 2014b). The fill leaves flat floors. Raising "
+"each filled cell by a small $\\varepsilon$ instead has its own trouble: \"if "
+"too small an ε is used, then adding it to a cell may produce no change in "
+"its elevation; if too great an ε is used, then large depressions may be "
+"converted into mesas\" (Barnes et al. 2014b, p. 12), and it grows a gradient "
+"away from the outlet only."
+msgstr ""
+"Un remplissage par priorité (priority-flood) relève chaque cuvette au niveau "
+"de son point de débordement le plus bas : la mer amorce une file de "
+"priorité, la cellule la plus basse en sort, et chaque voisin pas encore "
+"atteint reçoit le plus grand de sa propre hauteur et de ce niveau (Barnes, "
+"Lehman & Mulla 2014b). Le remplissage laisse des fonds plats. Relever plutôt "
+"chaque cellule remplie d’un petit $\\varepsilon$ a ses propres ennuis : « si "
+"ε est trop petit, l’ajouter à une cellule peut ne produire aucun changement "
+"d’altitude ; s’il est trop grand, de grandes dépressions peuvent être "
+"converties en mesas » (Barnes et al. 2014b, p. 12), et il ne crée un "
+"gradient qu’en s’éloignant de la sortie."
+
+#: rivers-and-lakes.md
+msgid ""
+"Barnes, Lehman & Mulla (2014a) resolve a flat with two searches: one from "
+"its lower edge (the cells off it at its level, its outlets) and one from its "
+"higher edge (the cells above it), the second inverted so that it falls away "
+"from the high ground. Their sum, the first counted twice, is a mask that "
+"drains the flat: \"By giving the gradient towards lower terrain twice the "
+"weight as the gradient away from higher terrain, all ambiguities are "
+"eliminated and convergent flow patterns produced\" (Fig. 3). \"Using only "
+"the gradient towards lower terrain results in parallel flows\" (p. 2). The "
+"heights stay: \"the DEM's elevations themselves are left unaltered\" (p. 3)."
+msgstr ""
+"Barnes, Lehman & Mulla (2014a) résolvent un plat par deux recherches : l’une "
+"depuis son bord bas (les cellules hors du plat à son niveau, ses sorties) et "
+"l’autre depuis son bord haut (les cellules au-dessus), la seconde inversée "
+"pour qu’elle s’éloigne des hauteurs. Leur somme, la première comptée deux "
+"fois, est un masque qui draine le plat : « En donnant au gradient vers le "
+"terrain plus bas deux fois le poids du gradient qui s’éloigne du terrain "
+"plus haut, toutes les ambiguïtés sont éliminées et des écoulements "
+"convergents sont produits » (fig. 3). « N’utiliser que le gradient vers le "
+"terrain plus bas donne des écoulements parallèles » (p. 2). Les hauteurs "
+"restent : « les altitudes du MNT elles-mêmes ne sont pas modifiées » (p. 3)."
+
+#: rivers-and-lakes.md
+msgid "Runoff"
+msgstr "Ruissellement {#runoff}"
+
+#: rivers-and-lakes.md
+msgid ""
+"Over a long year a catchment's rain $P$ either evaporates ($E$) or runs off "
+"($Q = P - E$). Budyko-type curves give $E/P$ from the aridity index $"
+"\\varphi = \\mathrm{PET}/P$. Fu's form is (Moussa & Lhomme 2016, Table 1)"
+msgstr ""
+"Sur une longue année, la pluie $P$ d’un bassin versant s’évapore ($E$) ou "
+"ruisselle ($Q = P - E$). Les courbes de type Budyko donnent $E/P$ à partir "
+"de l’indice d’aridité $\\varphi = \\mathrm{PET}/P$. La forme de Fu est "
+"(Moussa & Lhomme 2016, tableau 1)"
+
+#: rivers-and-lakes.md
+msgid ""
+"$$\n"
+"\\frac{E}{P} = 1 + \\varphi - \\left(1 + \\varphi^{\\omega}"
+"\\right)^{1/\\omega}\n"
+"$$"
+msgstr ""
+"$$\n"
+"\\frac{E}{P} = 1 + \\varphi - \\left(1 + \\varphi^{\\omega}"
+"\\right)^{1/\\omega}\n"
+"$$"
+
+#: rivers-and-lakes.md
+msgid ""
+"and \"the original formulation introduced by Budyko (1956, 1974) is best "
+"represented by setting ω = 2.6 (Zhang et al., 2004)\" (Greve et al. 2016, "
+"eq. 1). Zhang et al. (2004) fitted the curve on \"over 470 catchments "
+"worldwide\", with a mean absolute error of 54 mm. The curves \"are valid on "
+"long timescales under steady-state conditions\" (Moussa & Lhomme 2016, "
+"abstract): yearly means, not months."
+msgstr ""
+"et « la formulation originale introduite par Budyko (1956, 1974) est le "
+"mieux représentée en prenant ω = 2,6 (Zhang et al., 2004) » (Greve et al. "
+"2016, éq. 1). Zhang et al. (2004) ont ajusté la courbe sur « plus de 470 "
+"bassins versants dans le monde », avec une erreur absolue moyenne de 54 mm. "
+"Les courbes « sont valables sur de longues échelles de temps en régime "
+"permanent » (Moussa & Lhomme 2016, résumé) : des moyennes annuelles, pas des "
+"mois."
+
+#: rivers-and-lakes.md
+msgid ""
+"**In words.** Where the air could evaporate much less than the rain ($"
+"\\varphi \\to 0$) it evaporates what it can, $E \\to \\mathrm{PET}$; where "
+"it could evaporate much more ($\\varphi \\to \\infty$) all the rain goes "
+"back to the air, $E \\to P$. In between the curve stays under both limits."
+msgstr ""
+"**En clair.** Là où l’air pourrait évaporer bien moins que la pluie ($"
+"\\varphi \\to 0$), il évapore ce qu’il peut, $E \\to \\mathrm{PET}$ ; là où "
+"il pourrait évaporer bien plus ($\\varphi \\to \\infty$), toute la pluie "
+"retourne à l’air, $E \\to P$. Entre les deux, la courbe reste sous les deux "
+"limites."
+
+#: rivers-and-lakes.md
+msgid "Where a river begins"
+msgstr "Où commence une rivière {#where-a-river-begins}"
+
+#: rivers-and-lakes.md
+msgid ""
+"Channel heads lie at a threshold of contributing area (Montgomery & Dietrich "
+"1992; Tarboton, Bras & Rodriguez-Iturbe 1991), found per landscape and far "
+"below a 15 km cell. HydroRIVERS starts its streams where the upstream area "
+"\"exceeds 10 km², or where the long-term average natural discharge exceeds "
+"0.1 cubic meters per second\" (Lehner 2019, § 2.1), on a grid of about 500 "
+"m, and classes its rivers by discharge in powers of ten, from ORD_FLOW 9 "
+"(0.001 to 0.01 m³ s⁻¹) to ORD_FLOW 1 (100 000 m³ s⁻¹ and more) (§ 3.2). A 15 "
+"km cell already covers about 225 km², more than the area threshold: on this "
+"grid a river is a matter of display, by discharge class, not a physical "
+"channel head."
+msgstr ""
+"Les têtes de chenal se trouvent à un seuil d’aire contributive (Montgomery & "
+"Dietrich 1992 ; Tarboton, Bras & Rodriguez-Iturbe 1991), trouvé par paysage "
+"et bien en dessous d’une cellule de 15 km. HydroRIVERS fait commencer ses "
+"cours d’eau là où l’aire amont « dépasse 10 km², ou là où le débit naturel "
+"moyen à long terme dépasse 0,1 mètre cube par seconde » (Lehner 2019, § "
+"2.1), sur une grille d’environ 500 m, et classe ses rivières par débit en "
+"puissances de dix, de ORD_FLOW 9 (0,001 à 0,01 m³ s⁻¹) à ORD_FLOW 1 (100 000 "
+"m³ s⁻¹ et plus) (§ 3.2). Une cellule de 15 km couvre déjà environ 225 km², "
+"plus que le seuil d’aire : sur cette grille, une rivière est affaire "
+"d’affichage, par classe de débit, non un vrai début de chenal."
+
+#: rivers-and-lakes.md
+msgid ""
+"None. Freeman's exponent, Fu's ω and the factor 2 of the flats come from "
+"their sources; the rest are definitions."
+msgstr ""
+"Aucune. L’exposant de Freeman, le ω de Fu et le facteur 2 des plats viennent "
+"de leurs sources ; le reste sont des définitions."
+
+#: rivers-and-lakes.md
+msgid ""
+"The rules #408 implements, decided on 2026-12-12 (track T1, #603; world "
+"engine 21), in `world::surface::Drainage` and `world::surface::layers`:"
+msgstr ""
+"Les règles que met en œuvre #408, décidées le 2026-12-12 (piste T1, #603 ; "
+"moteur du monde 21), dans `world::surface::Drainage` et "
+"`world::surface::layers` :"
+
+#: rivers-and-lakes.md
+msgid ""
+"**fill**: Barnes et al. (2014b)'s priority-flood from the sea, no $"
+"\\varepsilon$; the depressions (land filled above its height) are the ones "
+"the salt reads ([Salt in closed basins](surface-layers.md#salt-in-closed-"
+"basins));"
+msgstr ""
+"**remplissage** : le priority-flood de Barnes et al. (2014b) depuis la mer, "
+"sans $\\varepsilon$ ; les dépressions (terre remplie au-dessus de sa "
+"hauteur) sont celles que lit le sel ([Sel dans les bassins fermés](surface-"
+"layers.md#salt-in-closed-basins)) ;"
+
+#: rivers-and-lakes.md
+msgid ""
+"**flats**: a land cell with no neighbour below its filled level is flat; its "
+"mask is $2t + (A - a)$, with $t$ the distance to the flat's lower edge, $a$ "
+"the distance to its higher edge and $A$ the largest $a$ of the flat (no $A - "
+"a$ on a flat with no higher edge). Barnes et al. count both distances in "
+"hops of a breadth-first search; the map measures them as great-circle steps "
+"between cell centres (a shortest-path search), because hop counts leave each "
+"cell on a flat's diagonals with a single lower neighbour, a straight line of "
+"the kind #408 removes;"
+msgstr ""
+"**plats** : une cellule de terre sans voisin sous son niveau rempli est "
+"plate ; son masque vaut $2t + (A - a)$, avec $t$ la distance au bord bas du "
+"plat, $a$ la distance à son bord haut et $A$ le plus grand $a$ du plat (pas "
+"de $A - a$ sur un plat sans bord haut). Barnes et al. comptent les deux "
+"distances en sauts d’une recherche en largeur ; la carte les mesure en pas "
+"de grand cercle entre centres de cellules (une recherche de plus court "
+"chemin), parce que les sauts laissent chaque cellule des diagonales d’un "
+"plat avec un seul voisin plus bas, une ligne droite du genre que #408 "
+"supprime ;"
+
+#: rivers-and-lakes.md
+msgid ""
+"**routing**: Freeman's partition with $p = 1.1$ over the neighbours below a "
+"cell's filled level, $S_j$ the drop over the great-circle angle between the "
+"centres, no contour-length factor; on a flat, the mask's drop over the same "
+"angle, towards the neighbours of the same level with a lower mask. The "
+"cube's corners, where a cell has seven distinct neighbours, need no special "
+"case;"
+msgstr ""
+"**routage** : la répartition de Freeman avec $p = 1.1$ sur les voisins sous "
+"le niveau rempli d’une cellule, $S_j$ la dénivelée sur l’angle de grand "
+"cercle entre les centres, sans facteur de longueur de contour ; sur un plat, "
+"la dénivelée du masque sur le même angle, vers les voisins de même niveau au "
+"masque plus bas. Les coins du cube, où une cellule a sept voisins distincts, "
+"n’ont besoin d’aucun cas particulier ;"
+
+#: rivers-and-lakes.md
+msgid ""
+"**order**: sums are carried down with the filled level descending, then the "
+"mask descending, then the cell index, one cell after the other, so a world "
+"is the same bytes at any thread count;"
+msgstr ""
+"**ordre** : les sommes sont reportées vers l’aval avec le niveau rempli "
+"décroissant, puis le masque décroissant, puis l’indice de la cellule, une "
+"cellule après l’autre, de sorte qu’un monde donne les mêmes octets à tout "
+"nombre de threads ;"
+
+#: rivers-and-lakes.md
+msgid ""
+"**runoff**: each land cell adds $Q \\cdot A_k$ a year, with $Q$ Fu's runoff "
+"of its annual precipitation and PET (the vegetation's) and $A_k$ its area, "
+"on every land cell, perennial ice included;"
+msgstr ""
+"**ruissellement** : chaque cellule de terre ajoute $Q \\cdot A_k$ par an, "
+"avec $Q$ le ruissellement de Fu de sa précipitation annuelle et de son ETP "
+"(celle de la végétation) et $A_k$ sa surface, sur chaque cellule de terre, "
+"glace pérenne comprise ;"
+
+#: rivers-and-lakes.md
+msgid ""
+"**basins**: the runoff is carried down in the order above, so a depression's "
+"floor has received all its water, the overflow of the depressions above "
+"included, when the pass leaves its last cell. Its lake is then the steady "
+"lake of that inflow, $A_L = Q_{in} / (E - P)$ with $P$ and $E$ (the PET) the "
+"floor's area means ([Salt in closed basins](surface-layers.md#salt-in-closed-"
+"basins)). A floor with $E \\le P$, or whose lake would be larger than the "
+"floor, overflows and passes its water on by its shares; the others keep it. "
+"A cell is in a closed catchment when at least half of its water ends on a "
+"floor that keeps it, the water stopping only there and passing every "
+"overflowing floor by its shares, as in the discharge. Half is a definition "
+"(\"most of its water\"), not a sourced value;"
+msgstr ""
+"**bassins** : le ruissellement est acheminé dans l’ordre ci-dessus, si bien "
+"que le fond d’une dépression a reçu toute son eau, débordement des "
+"dépressions en amont compris, quand la passe quitte sa dernière cellule. Son "
+"lac est alors le lac stationnaire de cet apport, $A_L = Q_{in} / (E - P)$ "
+"avec $P$ et $E$ (l’ETP) les moyennes du fond par surface ([Sel dans les "
+"bassins fermés](surface-layers.md#salt-in-closed-basins)). Un fond avec $E "
+"\\le P$, ou dont le lac serait plus grand que le fond, déborde et passe son "
+"eau par ses parts ; les autres la gardent. Une cellule est dans un bassin "
+"versant fermé quand au moins la moitié de son eau finit sur un fond qui la "
+"garde, l’eau ne s’arrêtant que là et passant tout fond qui déborde par ses "
+"parts, comme dans le débit. La moitié est une définition (« la plus grande "
+"partie de son eau »), non une valeur sourcée ;"
+
+#: rivers-and-lakes.md
+msgid ""
+"**discharge**: the same pass, in m³ s⁻¹: what passes through each cell, the "
+"floors that keep their water keeping what reaches them. Stored as "
+"`hydrology.discharge`, exact `f32`, 0 on the sea, only with a water cycle, a "
+"sea and liquid water at the surface."
+msgstr ""
+"**débit** : la même passe, en m³ s⁻¹ : ce qui traverse chaque cellule, les "
+"fonds qui gardent leur eau gardant ce qui leur parvient. Stocké comme "
+"`hydrology.discharge`, `f32` exact, 0 sur la mer, seulement avec un cycle de "
+"l’eau, une mer et de l’eau liquide en surface."
+
+#: rivers-and-lakes.md
+msgid ""
+"The tier-1 tests run Prescott et al.'s cases on the cube-sphere grid at a "
+"face's centre: the outward cone (50 cells of radius on a grid of 256 cells a "
+"face side) misses the analytic value by 1.7 % of its mean against Prescott's "
+"1.9 %, and overpredicts it by at most 3.3 %; the plane turned 30° (50 cells "
+"of radius, 128 a side) by 6.4 % against 7.5 %. A flat cap, with or without a "
+"hill in its middle, drains every cell to the sea, each through at least two "
+"neighbours."
+msgstr ""
+"Les tests de niveau 1 exécutent les cas de Prescott et al. sur la grille "
+"cube-sphère au centre d’une face : le cône divergent (50 cellules de rayon "
+"sur une grille de 256 cellules de côté de face) manque la valeur analytique "
+"de 1,7 % de sa moyenne contre 1,9 % pour Prescott, et la surestime d’au plus "
+"3,3 % ; le plan tourné de 30° (50 cellules de rayon, 128 de côté) de 6,4 % "
+"contre 7,5 %. Une calotte plate, avec ou sans colline en son milieu, draine "
+"chaque cellule vers la mer, chacune par au moins deux voisins."
+
+#: rivers-and-lakes.md
+msgid ""
+"Freeman (1991) and Quinn et al. (1991) are read at second hand (Prescott et "
+"al. 2025, eq. 6; RichDEM; Qin et al. 2007, eq. 1): whether Freeman's slope "
+"divides a diagonal drop by $\\sqrt{2}\\,\\Delta x$ is not confirmed. The map "
+"divides every drop by the true distance."
+msgstr ""
+"Freeman (1991) et Quinn et al. (1991) sont lus de seconde main (Prescott et "
+"al. 2025, éq. 6 ; RichDEM ; Qin et al. 2007, éq. 1) : on ne confirme pas si "
+"la pente de Freeman divise une dénivelée diagonale par $\\sqrt{2}\\,\\Delta "
+"x$. La carte divise chaque dénivelée par la vraie distance."
+
+#: rivers-and-lakes.md
+msgid ""
+"No source validates an MFD routing, or its exponent, on a cube-sphere grid; "
+"the tests above compare it with the square grid's benchmarks."
+msgstr ""
+"Aucune source ne valide un routage MFD, ni son exposant, sur une grille cube-"
+"sphère ; les tests ci-dessus le comparent aux références de la grille carrée."
+
+#: rivers-and-lakes.md
+msgid ""
+"Budyko's curve is fitted on long-term catchment means. Applying it to each "
+"15 km cell is an extrapolation no source tests. It also runs off the "
+"perennial ice: the map assumes a steady state, the ice passing on as much "
+"water as falls on it."
+msgstr ""
+"La courbe de Budyko est ajustée sur des moyennes de bassins versants à long "
+"terme. L’appliquer à chaque cellule de 15 km est une extrapolation qu’aucune "
+"source ne teste. Elle fait aussi ruisseler la glace pérenne : la carte "
+"suppose un régime stationnaire, la glace transmettant autant d’eau qu’il en "
+"tombe dessus."
+
+#: rivers-and-lakes.md
+msgid ""
+"Study 80 offers to weight each share by a flow width, the length of the edge "
+"two cells share; the map keeps Freeman's own form, with no width (above)."
+msgstr ""
+"L’étude 80 propose de pondérer chaque part par une largeur d’écoulement, la "
+"longueur de l’arête que deux cellules partagent ; la carte garde la forme "
+"propre de Freeman, sans largeur (ci-dessus)."
+
+#: rivers-and-lakes.md
+msgid ""
+"The flats' distances are great-circle steps between centres, found by a "
+"shortest-path search (Dijkstra, $O(N \\log N)$), not Barnes et al.'s hop "
+"counts of a breadth-first search (above)."
+msgstr ""
+"Les distances des replats sont des pas de grand cercle entre centres, "
+"trouvés par une recherche de plus court chemin (Dijkstra, $O(N \\log N)$), "
+"et non les nombres de sauts d’un parcours en largeur de Barnes et al. (ci-"
+"dessus)."
+
+#: rivers-and-lakes.md
+msgid ""
+"A lake's inflow counts the runoff of its whole floor, the part under the "
+"lake included, on top of the rain on the lake: the lake gets the runoff of "
+"its own area twice. The runoff is a small share of the rain where a basin "
+"holds its water."
+msgstr ""
+"L’apport d’un lac compte le ruissellement de tout son fond, la partie sous "
+"le lac comprise, en plus de la pluie sur le lac : le lac reçoit deux fois le "
+"ruissellement de sa propre surface. Le ruissellement est une petite part de "
+"la pluie là où un bassin garde son eau."
+
+#: rivers-and-lakes.md
+msgid ""
+"Two pits of one flat (a floor split by a rim at exactly the flat's level) "
+"are decided one after the other: water the second sends to the first, after "
+"the first was found to hold its water, stays there without resizing its lake."
+msgstr ""
+"Deux cuvettes d’un même replat (un fond coupé par un rebord exactement au "
+"niveau du replat) sont décidées l’une après l’autre : l’eau que la seconde "
+"envoie à la première, après que la première a été reconnue garder son eau, y "
+"reste sans redimensionner son lac."
+
+#: rivers-and-lakes.md
+msgid "Lakes on the map and the sea's connectivity are not drawn yet (#1298)."
+msgstr ""
+"Les lacs sur la carte et la connectivité de la mer ne sont pas encore "
+"dessinés (#1298)."
+
+#: rivers-and-lakes.md
+msgid ""
+"Study [80](https://github.com/cyboooooorg/map-generator/wiki/80-flow-routing-"
+"and-runoff) of the Wiki, \"Flow routing and runoff\": the study behind this "
+"page."
+msgstr ""
+"Étude [80](https://github.com/cyboooooorg/map-generator/wiki/80-flow-routing-"
+"and-runoff) du Wiki, « Flow routing and runoff » : l’étude à l’origine de "
+"cette page."
+
+#: rivers-and-lakes.md
+msgid ""
+"Barnes, R., Lehman, C., Mulla, D. (2014a). An efficient assignment of "
+"drainage direction over flat surfaces in raster digital elevation models. "
+"_Computers & Geosciences_ 62, 128-135. [doi:10.1016/j.cageo.2013.01.009]"
+"(https://doi.org/10.1016/j.cageo.2013.01.009); read in [arXiv:1511.04433]"
+"(https://arxiv.org/abs/1511.04433)."
+msgstr ""
+"Barnes, R., Lehman, C., Mulla, D. (2014a). An efficient assignment of "
+"drainage direction over flat surfaces in raster digital elevation models. "
+"_Computers & Geosciences_ 62, 128-135. [doi:10.1016/j.cageo.2013.01.009]"
+"(https://doi.org/10.1016/j.cageo.2013.01.009); read in [arXiv:1511.04433]"
+"(https://arxiv.org/abs/1511.04433)."
+
+#: rivers-and-lakes.md
+msgid ""
+"Barnes, R., Lehman, C., Mulla, D. (2014b). Priority-Flood: an optimal "
+"depression-filling and watershed-labeling algorithm for digital elevation "
+"models. _Computers & Geosciences_ 62, 117-127. [doi:10.1016/"
+"j.cageo.2013.04.024](https://doi.org/10.1016/j.cageo.2013.04.024); read in "
+"[arXiv:1511.04463](https://arxiv.org/abs/1511.04463)."
+msgstr ""
+"Barnes, R., Lehman, C., Mulla, D. (2014b). Priority-Flood: an optimal "
+"depression-filling and watershed-labeling algorithm for digital elevation "
+"models. _Computers & Geosciences_ 62, 117-127. [doi:10.1016/"
+"j.cageo.2013.04.024](https://doi.org/10.1016/j.cageo.2013.04.024); read in "
+"[arXiv:1511.04463](https://arxiv.org/abs/1511.04463)."
+
+#: rivers-and-lakes.md
+msgid ""
+"Budyko, M. I. (1974). _Climate and Life_. Academic Press. Not read; via "
+"Moussa & Lhomme (2016)."
+msgstr ""
+"Budyko, M. I. (1974). _Climate and Life_. Academic Press. Not read; via "
+"Moussa & Lhomme (2016)."
+
+#: rivers-and-lakes.md
+msgid ""
+"Freeman, T. G. (1991). Calculating catchment area with divergent flow based "
+"on a regular grid. _Computers & Geosciences_ 17(3), 413-422. "
+"[doi:10.1016/0098-3004(91)90048-I](https://doi.org/"
+"10.1016/0098-3004(91)90048-I). Not read; via Prescott et al. (2025) and "
+"RichDEM."
+msgstr ""
+"Freeman, T. G. (1991). Calculating catchment area with divergent flow based "
+"on a regular grid. _Computers & Geosciences_ 17(3), 413-422. "
+"[doi:10.1016/0098-3004(91)90048-I](https://doi.org/"
+"10.1016/0098-3004(91)90048-I). Not read; via Prescott et al. (2025) and "
+"RichDEM."
+
+#: rivers-and-lakes.md
+msgid ""
+"Fu, B. P. (1981). On the calculation of the evaporation from land surface. "
+"_Scientia Atmospherica Sinica_ 5, 23-31 (in Chinese). Not read; via Moussa & "
+"Lhomme (2016) and Greve et al. (2016)."
+msgstr ""
+"Fu, B. P. (1981). On the calculation of the evaporation from land surface. "
+"_Scientia Atmospherica Sinica_ 5, 23-31 (in Chinese). Not read; via Moussa & "
+"Lhomme (2016) and Greve et al. (2016)."
+
+#: rivers-and-lakes.md
+msgid ""
+"Greve, P., Gudmundsson, L., Orlowsky, B., Seneviratne, S. I. (2016). A two-"
+"parameter Budyko function to represent conditions under which "
+"evapotranspiration exceeds precipitation. _Hydrology and Earth System "
+"Sciences_ 20, 2195-2205. [doi:10.5194/hess-20-2195-2016](https://doi.org/"
+"10.5194/hess-20-2195-2016)."
+msgstr ""
+"Greve, P., Gudmundsson, L., Orlowsky, B., Seneviratne, S. I. (2016). A two-"
+"parameter Budyko function to represent conditions under which "
+"evapotranspiration exceeds precipitation. _Hydrology and Earth System "
+"Sciences_ 20, 2195-2205. [doi:10.5194/hess-20-2195-2016](https://doi.org/"
+"10.5194/hess-20-2195-2016)."
+
+#: rivers-and-lakes.md
+msgid ""
+"Lehner, B. (2019). HydroRIVERS Technical Documentation v1.0. Dataset: "
+"Lehner, B., Grill, G. (2013). Global river hydrography and network routing. "
+"_Hydrological Processes_ 27, 2171-2186. [doi:10.1002/hyp.9740](https://"
+"doi.org/10.1002/hyp.9740)."
+msgstr ""
+"Lehner, B. (2019). HydroRIVERS Technical Documentation v1.0. Dataset: "
+"Lehner, B., Grill, G. (2013). Global river hydrography and network routing. "
+"_Hydrological Processes_ 27, 2171-2186. [doi:10.1002/hyp.9740](https://"
+"doi.org/10.1002/hyp.9740)."
+
+#: rivers-and-lakes.md
+msgid ""
+"Montgomery, D. R., Dietrich, W. E. (1992). Channel initiation and the "
+"problem of landscape scale. _Science_ 255, 826-830. [doi:10.1126/"
+"science.255.5046.826](https://doi.org/10.1126/science.255.5046.826); "
+"abstract only."
+msgstr ""
+"Montgomery, D. R., Dietrich, W. E. (1992). Channel initiation and the "
+"problem of landscape scale. _Science_ 255, 826-830. [doi:10.1126/"
+"science.255.5046.826](https://doi.org/10.1126/science.255.5046.826); "
+"abstract only."
+
+#: rivers-and-lakes.md
+msgid ""
+"Moussa, R., Lhomme, J.-P. (2016). The Budyko functions under non-steady-"
+"state conditions. _Hydrology and Earth System Sciences_ 20, 4867-4879. "
+"[doi:10.5194/hess-20-4867-2016](https://doi.org/10.5194/hess-20-4867-2016)."
+msgstr ""
+"Moussa, R., Lhomme, J.-P. (2016). The Budyko functions under non-steady-"
+"state conditions. _Hydrology and Earth System Sciences_ 20, 4867-4879. "
+"[doi:10.5194/hess-20-4867-2016](https://doi.org/10.5194/hess-20-4867-2016)."
+
+#: rivers-and-lakes.md
+msgid ""
+"Prescott, A. B., Pelletier, J. D., Chataut, S., Ananthanarayan, S. (2025). "
+"An evaluation of flow-routing algorithms for calculating contributing area "
+"on regular grids. _Earth Surface Dynamics_ 13, 239-256. [doi:10.5194/"
+"esurf-13-239-2025](https://doi.org/10.5194/esurf-13-239-2025)."
+msgstr ""
+"Prescott, A. B., Pelletier, J. D., Chataut, S., Ananthanarayan, S. (2025). "
+"An evaluation of flow-routing algorithms for calculating contributing area "
+"on regular grids. _Earth Surface Dynamics_ 13, 239-256. [doi:10.5194/"
+"esurf-13-239-2025](https://doi.org/10.5194/esurf-13-239-2025)."
+
+#: rivers-and-lakes.md
+msgid ""
+"Qin, C., Zhu, A.-X., Pei, T., Li, B., Zhou, C., Yang, L. (2007). An adaptive "
+"approach to selecting a flow-partition exponent for a multiple-flow-"
+"direction algorithm. _International Journal of Geographical Information "
+"Science_ 21(4), 443-458. [doi:10.1080/13658810601073240](https://doi.org/"
+"10.1080/13658810601073240)."
+msgstr ""
+"Qin, C., Zhu, A.-X., Pei, T., Li, B., Zhou, C., Yang, L. (2007). An adaptive "
+"approach to selecting a flow-partition exponent for a multiple-flow-"
+"direction algorithm. _International Journal of Geographical Information "
+"Science_ 21(4), 443-458. [doi:10.1080/13658810601073240](https://doi.org/"
+"10.1080/13658810601073240)."
+
+#: rivers-and-lakes.md
+msgid ""
+"Quinn, P., Beven, K., Chevallier, P., Planchon, O. (1991). The prediction of "
+"hillslope flow paths for distributed hydrological modelling using digital "
+"terrain models. _Hydrological Processes_ 5, 59-79. [doi:10.1002/"
+"hyp.3360050106](https://doi.org/10.1002/hyp.3360050106); via Qin et al. "
+"(2007)."
+msgstr ""
+"Quinn, P., Beven, K., Chevallier, P., Planchon, O. (1991). The prediction of "
+"hillslope flow paths for distributed hydrological modelling using digital "
+"terrain models. _Hydrological Processes_ 5, 59-79. [doi:10.1002/"
+"hyp.3360050106](https://doi.org/10.1002/hyp.3360050106); via Qin et al. "
+"(2007)."
+
+#: rivers-and-lakes.md
+msgid ""
+"RichDEM documentation, \"Flow Metrics\" (Barnes, R.). "
+"[richdem.readthedocs.io](https://richdem.readthedocs.io/)."
+msgstr ""
+"RichDEM documentation, \"Flow Metrics\" (Barnes, R.). "
+"[richdem.readthedocs.io](https://richdem.readthedocs.io/)."
+
+#: rivers-and-lakes.md
+msgid ""
+"Tarboton, D. G. (1997). A new method for the determination of flow "
+"directions and upslope areas in grid digital elevation models. _Water "
+"Resources Research_ 33(2), 309-319. [doi:10.1029/96WR03137](https://doi.org/"
+"10.1029/96WR03137)."
+msgstr ""
+"Tarboton, D. G. (1997). A new method for the determination of flow "
+"directions and upslope areas in grid digital elevation models. _Water "
+"Resources Research_ 33(2), 309-319. [doi:10.1029/96WR03137](https://doi.org/"
+"10.1029/96WR03137)."
+
+#: rivers-and-lakes.md
+msgid ""
+"Tarboton, D. G., Bras, R. L., Rodriguez-Iturbe, I. (1991). On the extraction "
+"of channel networks from digital elevation data. _Hydrological Processes_ 5, "
+"81-100. [doi:10.1002/hyp.3360050107](https://doi.org/10.1002/hyp.3360050107)."
+msgstr ""
+"Tarboton, D. G., Bras, R. L., Rodriguez-Iturbe, I. (1991). On the extraction "
+"of channel networks from digital elevation data. _Hydrological Processes_ 5, "
+"81-100. [doi:10.1002/hyp.3360050107](https://doi.org/10.1002/hyp.3360050107)."
+
+#: rivers-and-lakes.md
+msgid ""
+"Zhang, L., Hickel, K., Dawes, W. R., Chiew, F. H. S., Western, A. W., "
+"Briggs, P. R. (2004). A rational function approach for estimating mean "
+"annual evapotranspiration. _Water Resources Research_ 40, W02502. "
+"[doi:10.1029/2003WR002710](https://doi.org/10.1029/2003WR002710); abstract "
+"only."
+msgstr ""
+"Zhang, L., Hickel, K., Dawes, W. R., Chiew, F. H. S., Western, A. W., "
+"Briggs, P. R. (2004). A rational function approach for estimating mean "
+"annual evapotranspiration. _Water Resources Research_ 40, W02502. "
+"[doi:10.1029/2003WR002710](https://doi.org/10.1029/2003WR002710); abstract "
+"only."
+
+#: rivers-and-lakes.md
+msgid ""
+"[What covers the ground: rock, soil, ice, snow or plants?](surface-"
+"layers.md), the salt of the closed basins and the PET the runoff reads."
+msgstr ""
+"[Qu’est-ce qui couvre le sol : roche, sol meuble, glace, neige ou plantes ?]"
+"(surface-layers.md), le sel des bassins fermés et la PET que lit le "
+"ruissellement."
+
+#: rivers-and-lakes.md
+msgid ""
+"[Where does the rain fall, and how much?](precipitation.md), the "
+"precipitation the runoff starts from."
+msgstr ""
+"[Où tombe la pluie, et en quelle quantité ?](precipitation.md), les "
+"précipitations dont part le ruissellement."
 
 #: biomes.md
 msgid ""
@@ -94508,6 +95242,80 @@ msgstr ""
 "Excentricités : fiche NASA de la Lune (0,0549) ; éléments moyens JPL des "
 "satellites planétaires (Io 0,004)."
 
+#~ msgid "so the lake covers"
+#~ msgstr "donc le lac couvre"
+
+#~ msgid ""
+#~ "$$\n"
+#~ "\\frac{A_L}{A_B} = \\frac{\\alpha P}{E - (1-\\alpha) P}\n"
+#~ "$$"
+#~ msgstr ""
+#~ "$$\n"
+#~ "\\frac{A_L}{A_B} = \\frac{\\alpha P}{E - (1-\\alpha) P}\n"
+#~ "$$"
+
+#~ msgid ""
+#~ "**Runoff share, α = 0.13** (`science::surface::RUNOFF_SHARE`). The Great "
+#~ "Salt Lake's value in Huybers, Rupper & Roe (2015), one basin used for "
+#~ "all. Searched: Mason et al. 1994 (abstract only), Street-Perrott (not "
+#~ "found), Bracht-Flyr et al. 2013 (named in a search summary, not read). "
+#~ "Not found: α for another basin, or a global value."
+#~ msgstr ""
+#~ "**Part de ruissellement, α = 0,13** (`science::surface::RUNOFF_SHARE`). "
+#~ "La valeur du Grand Lac Salé dans Huybers, Rupper & Roe (2015), un seul "
+#~ "bassin utilisé pour tous. Cherché : Mason et al. 1994 (résumé seulement), "
+#~ "Street-Perrott (introuvable), Bracht-Flyr et al. 2013 (nommé dans un "
+#~ "résumé de recherche, non lu). Non trouvé : α pour un autre bassin, ou une "
+#~ "valeur mondiale."
+
+#~ msgid ""
+#~ "**salt** in closed basins: the basins are found by priority-flood filling "
+#~ "of the height grid with the sea as sink (Barnes et al. 2014). A basin "
+#~ "whose evaporation is no more than its rain ($E \\le P$) overflows and "
+#~ "gets no salt; so does a basin whose lake would be larger than the "
+#~ "depression's floor, since it would rise above its spill level and the "
+#~ "basin spills. In the others, the lowest cells in the order of filling are "
+#~ "salt, over the share $A_L/A_B$ of the basin's area given above, with α = "
+#~ "0.13, the Great Salt Lake's value (a calibration). Salt lakes and playas "
+#~ "are one class: the map has no lake layer. E is the potential evaporation "
+#~ "of [Plants against drought](#plants-against-drought) (the vegetation's, "
+#~ "the same annual value per cell) averaged over the basin by area, and P "
+#~ "the basin's mean precipitation. Since world engine 21 the basin is the "
+#~ "share of each cell's water that reaches its floor by the routing of [How "
+#~ "does water find its way to the sea?](rivers-and-lakes.md), not a steepest-"
+#~ "descent path;"
+#~ msgstr ""
+#~ "**sel** dans les bassins fermés : les bassins sont trouvés par "
+#~ "remplissage à inondation prioritaire de la grille des hauteurs avec la "
+#~ "mer pour exutoire (Barnes et al. 2014). Un bassin dont l’évaporation "
+#~ "n’excède pas sa pluie ($E \\le P$) déborde et ne reçoit pas de sel ; de "
+#~ "même un bassin dont le lac serait plus grand que le fond de la "
+#~ "dépression, puisqu’il monterait au-dessus de son niveau de déversement et "
+#~ "que le bassin déverse. Dans les autres, les cellules les plus basses dans "
+#~ "l’ordre de remplissage sont du sel, sur la part $A_L/A_B$ de l’aire du "
+#~ "bassin donnée ci-dessus, avec α = 0,13, la valeur du Grand Lac Salé (une "
+#~ "calibration). Lacs salés et playas forment une seule classe : la carte "
+#~ "n’a pas de couche de lacs. E est l’évaporation potentielle de [Plantes "
+#~ "contre la sécheresse](#plants-against-drought) (celle de la végétation, "
+#~ "la même valeur annuelle par cellule) moyennée sur le bassin par aire, et "
+#~ "P la précipitation moyenne du bassin. Depuis le moteur du monde 21, le "
+#~ "bassin est la part de l’eau de chaque cellule qui atteint son fond par le "
+#~ "routage de [Comment l’eau trouve-t-elle son chemin jusqu’à la mer ?]"
+#~ "(rivers-and-lakes.md), non un chemin de plus forte pente ;"
+
+#~ msgid ""
+#~ "**basins**: a depression's catchment is the share of each cell's water "
+#~ "that reaches its floor (every floor keeping what reaches it); its area "
+#~ "and its mean precipitation and PET, weighted by those shares, decide its "
+#~ "lake as before. A cell is in a closed catchment when at least half of its "
+#~ "water ends in a basin that holds its water;"
+#~ msgstr ""
+#~ "**bassins** : le bassin versant d’une dépression est la part de l’eau de "
+#~ "chaque cellule qui atteint son fond (chaque fond gardant ce qui "
+#~ "l’atteint) ; son aire et ses précipitations et PET moyennes, pondérées "
+#~ "par ces parts, décident de son lac comme avant. Une cellule est dans un "
+#~ "bassin fermé quand au moins la moitié de son eau finit dans un bassin qui "
+#~ "garde son eau ;"
 #~ msgid ""
 #~ "**No tidal locking.** The spin is the birth value. A planet close to its "
 #~ "star, which would be locked or in a Cassini state today, still shows its "

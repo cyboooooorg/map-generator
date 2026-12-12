@@ -6,6 +6,7 @@ use crate::climate::{Rain, Steps};
 use crate::surface::material_code;
 use science::energy_balance::moisture::latent_heat;
 use science::radiation::gases::Weights;
+use science::surface::runoff_mm;
 use science::units::{
     Bar, Fraction, Kelvin, KilogramPerSquareMetreSecond, MetrePerSecondSquared, Radian,
 };
@@ -268,8 +269,9 @@ fn land_that_never_thaws_is_regolith() {
 
 /// #1011 (study 50 § 3.7): where liquid water cannot stand at the
 /// surface (below water's triple point), the map lays no soil and no
-/// salt: the ground is regolith. A dry bowl (about 50 mm a year under a
-/// warm air) holds salt and soil when liquid water can stand.
+/// salt: the ground is regolith. A dry bowl (about 500 mm a year under a
+/// warm air, below its evaporation) holds salt and soil when liquid water
+/// can stand.
 #[test]
 fn no_soil_or_salt_where_water_cannot_be_liquid() {
     let grid = Grid::new(16);
@@ -291,7 +293,7 @@ fn no_soil_or_salt_where_water_cannot_be_liquid() {
         .map(|&t| if t > 2.5 { -4.0 } else { t.min(4.0 - t) as f32 })
         .collect();
     let steps = Steps::from_fn(n, |_, _| 288.0);
-    let rain = Rain::from_fn(n, |_, _| 1.6e-6);
+    let rain = Rain::from_fn(n, |_, _| 1.6e-5);
     let lay = |f: &Forcing| {
         material(
             &layers(
@@ -542,4 +544,199 @@ fn material_codes_follow_the_table() {
     }
     assert_eq!(material_from_code(SEA_CODE), None);
     assert_eq!(material_from_code(7), None);
+}
+
+/// The runoff of a warm land cell of [`world`], m³ s⁻¹ over its area: Fu's
+/// runoff of its annual rain and PET (as in
+/// [`vegetation_is_wired_to_potential_mm`]) over the year.
+fn own_discharge(w: &World, k: usize) -> f64 {
+    let seconds = Second::from(Day(365.25 / 12.0)).0;
+    let pet = 12.0 * step_pet(AVAILABLE, seconds);
+    let precipitation = 12.0 * 3e-5 * seconds;
+    let year = Second::from(Day(365.25)).0;
+    runoff_mm(precipitation, pet) / 1000.0 * w.grid.area(k) * RADIUS.0 * RADIUS.0 / year
+}
+
+/// The discharge is the runoff of the land carried down the drainage: a
+/// cell nothing drains into holds its own runoff, the sea holds none, and
+/// what reaches the sea is all the land's runoff (no closed basin here).
+#[test]
+fn discharge_carries_the_runoff_to_the_sea() {
+    let w = world();
+    let n = w.grid.cell_count();
+    // Warm everywhere, so every land cell has the same rain and PET.
+    let w = World {
+        cold: vec![false; n],
+        ..w
+    };
+    let l = run(&w, &forcing(false, 0.0), IceEdge::None, true, &vec![0.0; n]);
+    let q = floats(&l, DISCHARGE);
+    let drainage = Drainage::new(&w.grid, &w.height, &w.sea).unwrap();
+    let mut shares = Vec::new();
+    let mut into_sea = 0.0;
+    let mut runoff = 0.0;
+    for (k, &qk) in q.iter().enumerate() {
+        if w.sea[k] != 0 {
+            assert_eq!(qk, 0.0);
+            continue;
+        }
+        runoff += own_discharge(&w, k);
+        drainage.shares(k, &mut shares);
+        into_sea += shares
+            .iter()
+            .filter(|s| w.sea[s.0] != 0)
+            .map(|s| s.1 * f64::from(qk))
+            .sum::<f64>();
+    }
+    assert!(runoff > 0.0);
+    assert!(
+        (into_sea / runoff - 1.0).abs() < 1e-5,
+        "{into_sea} of {runoff}"
+    );
+    // The highest cell receives nothing.
+    let top = (0..n)
+        .max_by(|&a, &b| w.height[a].total_cmp(&w.height[b]))
+        .unwrap();
+    assert!((f64::from(q[top]) / own_discharge(&w, top) - 1.0).abs() < 1e-5);
+}
+
+/// No discharge without a water cycle or where liquid water cannot
+/// stand.
+#[test]
+fn discharge_needs_liquid_water() {
+    let w = world();
+    let n = w.grid.cell_count();
+    let f = forcing(false, 0.0);
+    assert!(get(&run(&w, &f, IceEdge::None, true, &vec![0.0; n]), DISCHARGE).is_some());
+    assert!(get(&run(&w, &f, IceEdge::None, false, &vec![0.0; n]), DISCHARGE).is_none());
+    let frozen = Forcing {
+        can_be_liquid: false,
+        ..f
+    };
+    assert!(
+        get(
+            &run(&w, &frozen, IceEdge::None, true, &vec![0.0; n]),
+            DISCHARGE
+        )
+        .is_none()
+    );
+}
+
+/// A dry bowl keeps its water: its floor's cells are in a closed
+/// catchment, the slopes outside its rim are not, and nothing of the
+/// bowl's runoff reaches the sea.
+#[test]
+fn a_closed_basin_keeps_its_discharge() {
+    let grid = Grid::new(16);
+    let c = grid.point(grid.cell(0, 8, 8));
+    let n = grid.cell_count();
+    let theta: Vec<f64> = (0..n)
+        .map(|k| {
+            let p = grid.point(k);
+            (0..3)
+                .map(|a| p[a] * c[a])
+                .sum::<f64>()
+                .clamp(-1.0, 1.0)
+                .acos()
+        })
+        .collect();
+    let sea: Vec<u8> = theta.iter().map(|&t| u8::from(t > 2.5)).collect();
+    // A bowl inside a rim at 2 rad, an outer slope down to the sea.
+    let height: Vec<f32> = theta
+        .iter()
+        .map(|&t| if t > 2.5 { -4.0 } else { t.min(4.0 - t) as f32 })
+        .collect();
+    let steps = Steps::from_fn(n, |_, _| 288.0);
+    // About 50 mm a year under a warm air: drier than its rain.
+    let rain = Rain::from_fn(n, |_, _| 1.6e-6);
+    let l = layers(
+        &forcing(false, 0.0),
+        &climate(IceEdge::None),
+        &grid,
+        RADIUS,
+        &steps,
+        Some(&rain),
+        &height,
+        &sea,
+        &vec![0.0; n],
+    )
+    .unwrap();
+    let centre = grid.cell(0, 8, 8);
+    assert!(l.closed_catchment[centre]);
+    for k in (0..n).filter(|&k| theta[k] > 2.1) {
+        assert!(!l.closed_catchment[k], "cell {k}");
+    }
+    let q = floats(&l, DISCHARGE);
+    assert!(q[centre] > 0.0);
+    // What reaches the sea is the runoff of each land cell times the
+    // share of its water that does not end in the bowl.
+    let drainage = Drainage::new(&grid, &height, &sea).unwrap();
+    let kept = drainage.ending(|k| drainage.depression(k).map(|_| 1.0));
+    let seconds = Second::from(Day(365.25 / 12.0)).0;
+    let own = runoff_mm(12.0 * 1.6e-6 * seconds, 12.0 * step_pet(AVAILABLE, seconds)) / 1000.0
+        * RADIUS.0
+        * RADIUS.0
+        / Second::from(Day(365.25)).0;
+    let mut shares = Vec::new();
+    let (mut into_sea, mut expected) = (0.0, 0.0);
+    for k in (0..n).filter(|&k| sea[k] == 0) {
+        expected += own * grid.area(k) * (1.0 - kept[k]);
+        if drainage.depression(k).is_some() {
+            continue;
+        }
+        drainage.shares(k, &mut shares);
+        into_sea += shares
+            .iter()
+            .filter(|s| sea[s.0] != 0)
+            .map(|s| s.1 * f64::from(q[k]))
+            .sum::<f64>();
+    }
+    assert!(expected > 0.0);
+    assert!(
+        (into_sea / expected - 1.0).abs() < 1e-5,
+        "{into_sea} of {expected}"
+    );
+}
+
+/// A pit that overflows into a dry basin: the pit's cells send their
+/// water on to the basin below, so they are in its closed catchment.
+#[test]
+fn an_overflowing_pit_is_in_the_catchment_below() {
+    let grid = Grid::new(16);
+    let centre = grid.cell(0, 8, 8);
+    let c = grid.point(centre);
+    let n = grid.cell_count();
+    let theta: Vec<f64> = (0..n)
+        .map(|k| {
+            let p = grid.point(k);
+            (0..3)
+                .map(|a| p[a] * c[a])
+                .sum::<f64>()
+                .clamp(-1.0, 1.0)
+                .acos()
+        })
+        .collect();
+    let sea: Vec<u8> = theta.iter().map(|&t| u8::from(t > 2.5)).collect();
+    let height = super::super::basins::tests::cascade(&theta);
+    let steps = Steps::from_fn(n, |_, _| 288.0);
+    // About 3 m a year over the pit, above its evaporation; 50 mm
+    // elsewhere.
+    let rain = Rain::from_fn(n, |_, k| if theta[k] < 0.4 { 1e-4 } else { 1.6e-6 });
+    let l = layers(
+        &forcing(false, 0.0),
+        &climate(IceEdge::None),
+        &grid,
+        RADIUS,
+        &steps,
+        Some(&rain),
+        &height,
+        &sea,
+        &vec![0.0; n],
+    )
+    .unwrap();
+    let drainage = Drainage::new(&grid, &height, &sea).unwrap();
+    assert_eq!(drainage.floors().len(), 2);
+    let bottom = (0..n).find(|&k| (theta[k] - 0.8).abs() < 0.05).unwrap();
+    assert!(l.closed_catchment[bottom]);
+    assert!(l.closed_catchment[centre]);
 }

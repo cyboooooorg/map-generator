@@ -1,0 +1,431 @@
+//! Where the water of the land runs: the depressions filled to their
+//! spill level, the flats resolved towards their outlets, each cell's
+//! water split between its lower neighbours, and the sums carried down
+//! in a fixed order.
+//!
+//! Reference: `docs/science/rivers-and-lakes.md`, "Routing: many
+//! directions, weighted by slope", "Pits and flats" and "In the app".
+
+use std::cmp::Reverse;
+use std::collections::{BTreeMap, BinaryHeap};
+
+use crate::grid::Grid;
+use crate::stats::{Key, cell_points};
+
+/// Source: the exponent of Freeman's (1991) multiple-flow-direction
+/// partition, `f_j = S_j^p / Σ S^p` over the lower neighbours, 1.1, which
+/// Freeman chose to minimise the grid's directional bias on an outward
+/// cone (read at second hand: Prescott et al. 2025, ESurf 13, 239, eq. 6
+/// and p. 240; RichDEM's "Flow Metrics"; Qin et al. 2007, IJGIS 21, 443,
+/// p. 448).
+pub const FREEMAN_EXPONENT: f64 = 1.1;
+
+/// Source: the weight of the gradient towards lower terrain on a flat
+/// against the one away from higher terrain, twice (Barnes, Lehman &
+/// Mulla 2014a, Computers & Geosciences 62, 128, Fig. 3 caption: "By
+/// giving the gradient towards lower terrain twice the weight as the
+/// gradient away from higher terrain, all ambiguities are eliminated and
+/// convergent flow patterns produced").
+const TOWARDS_LOWER_WEIGHT: f64 = 2.0;
+
+/// The drainage of a height map whose sea cells are the only outlets.
+#[derive(Clone, Debug)]
+pub struct Drainage<'a> {
+    grid: &'a Grid,
+    /// The centre of every cell ([`cell_points`]), mapped once.
+    points: Vec<[f64; 3]>,
+    sea: &'a [u8],
+    /// The filled level of each cell.
+    level: Vec<f32>,
+    /// The flat gradient: 0 off the flats, above 0 on them, falling
+    /// towards their outlets.
+    mask: Vec<f32>,
+    /// Every cell, upstream first: filled level descending, ties by the
+    /// flat gradient descending, then index.
+    order: Vec<u32>,
+    /// The depression each cell's floor belongs to, if any.
+    depression: Vec<Option<u32>>,
+    floors: Vec<Vec<usize>>,
+}
+
+/// The filled level of each cell of a height map whose sea cells (`sea`
+/// non-zero) are the only outlets.
+///
+/// Priority-flood (Barnes, Lehman & Mulla 2014b, "Priority-flood: An
+/// optimal depression-filling and watershed-labeling algorithm for
+/// digital elevation models", arXiv 1511.04463): every sea cell seeds a
+/// priority queue at its height; the lowest cell is taken out (ties by
+/// index) and each neighbour not yet reached gets the filled level
+/// `W = max(h, W of the cell it was reached from)`. No epsilon: the flats
+/// it leaves are resolved by the flat gradient. Infinite everywhere
+/// without sea.
+fn fill(grid: &Grid, height: &[f32], sea: &[u8]) -> Vec<f32> {
+    let n = grid.cell_count();
+    let mut level = vec![f32::INFINITY; n];
+    let mut reached = vec![false; n];
+    let mut queue = BinaryHeap::new();
+    for k in (0..n).filter(|&k| sea[k] != 0) {
+        level[k] = height[k];
+        reached[k] = true;
+        queue.push(Reverse((Key(f64::from(height[k])), k)));
+    }
+    while let Some(Reverse((_, k))) = queue.pop() {
+        for j in grid.neighbours(k) {
+            if !reached[j] {
+                reached[j] = true;
+                level[j] = height[j].max(level[k]);
+                queue.push(Reverse((Key(f64::from(level[j])), j)));
+            }
+        }
+    }
+    level
+}
+
+/// The distinct neighbours of `k`, without `k` (a cube corner repeats one).
+fn around(grid: &Grid, k: usize) -> impl Iterator<Item = usize> {
+    let mut seen = [usize::MAX; 8];
+    let mut count = 0;
+    for j in grid.neighbours(k) {
+        if j != k && !seen[..count].contains(&j) {
+            seen[count] = j;
+            count += 1;
+        }
+    }
+    seen.into_iter().take(count)
+}
+
+/// The shortest distance (radians, along neighbour steps between centres)
+/// over the `flat` cells from the edge `start` gives each flat cell (its
+/// distance to the edge's nearest cell, infinite when it is not on the
+/// edge); infinite where not reached.
+fn distances(
+    grid: &Grid,
+    points: &[[f64; 3]],
+    flat: &[bool],
+    start: impl Fn(usize) -> f64,
+) -> Vec<f64> {
+    let mut distance = vec![f64::INFINITY; flat.len()];
+    let mut queue = BinaryHeap::new();
+    for k in (0..flat.len()).filter(|&k| flat[k]) {
+        distance[k] = start(k);
+        if distance[k].is_finite() {
+            queue.push(Reverse((Key(distance[k]), k)));
+        }
+    }
+    while let Some(Reverse((Key(d), k))) = queue.pop() {
+        if d > distance[k] {
+            continue;
+        }
+        for j in around(grid, k).filter(|&j| flat[j]) {
+            let next = d + angle(points, k, j);
+            if next < distance[j] {
+                distance[j] = next;
+                queue.push(Reverse((Key(next), j)));
+            }
+        }
+    }
+    distance
+}
+
+/// The angle between the centres `points` of cells `a` and `b`, radians.
+fn angle(points: &[[f64; 3]], a: usize, b: usize) -> f64 {
+    let (p, q) = (points[a], points[b]);
+    let cross = [
+        p[1] * q[2] - p[2] * q[1],
+        p[2] * q[0] - p[0] * q[2],
+        p[0] * q[1] - p[1] * q[0],
+    ];
+    let sin = (cross[0] * cross[0] + cross[1] * cross[1] + cross[2] * cross[2]).sqrt();
+    sin.atan2(p[0] * q[0] + p[1] * q[1] + p[2] * q[2])
+}
+
+impl<'a> Drainage<'a> {
+    /// The drainage of `height` with the sea cells of `sea` (non-zero) as
+    /// its outlets; `None` without sea.
+    ///
+    /// - Fill: [`fill`]'s priority-flood. A depression is a connected set
+    ///   of land cells filled above their height; its floor is those
+    ///   cells, lowest first, ties by index.
+    /// - Flats: a land cell with no neighbour below its filled level is
+    ///   flat. Barnes, Lehman & Mulla 2014a ("An efficient assignment of
+    ///   drainage direction over flat surfaces in raster digital
+    ///   elevation models"): a distance `t` across the flat from its
+    ///   lower edge (the cells off it at its level, its outlets), and one
+    ///   `a` from its higher edge (the cells above it), inverted within
+    ///   each flat against its largest `A`; the gradient is
+    ///   `2 t + (A - a)` (no `A - a` on a flat with no higher edge).
+    ///   Barnes counts both in hops of a breadth-first search; here they
+    ///   are great-circle steps between centres (a shortest-path search),
+    ///   because hop counts leave the diagonals of a flat with one lower
+    ///   neighbour each, the straight lines of #408. Heights are left as
+    ///   they are.
+    ///
+    /// # Panics
+    ///
+    /// Panics when `height` or `sea` does not hold one value per cell.
+    pub fn new(grid: &'a Grid, height: &[f32], sea: &'a [u8]) -> Option<Drainage<'a>> {
+        let n = grid.cell_count();
+        assert_eq!(height.len(), n, "one height per cell");
+        assert_eq!(sea.len(), n, "one sea flag per cell");
+        if sea.iter().all(|&s| s == 0) {
+            return None;
+        }
+        let level = fill(grid, height, sea);
+        let points = cell_points(grid);
+
+        // Depressions: connected land cells filled above their height.
+        let low = |k: usize| sea[k] == 0 && level[k] > height[k];
+        let mut depression: Vec<Option<u32>> = vec![None; n];
+        let mut floors: Vec<Vec<usize>> = Vec::new();
+        for start in 0..n {
+            if !low(start) || depression[start].is_some() {
+                continue;
+            }
+            let id = floors.len() as u32;
+            depression[start] = Some(id);
+            let mut stack = vec![start];
+            let mut floor = Vec::new();
+            while let Some(k) = stack.pop() {
+                floor.push(k);
+                for j in grid.neighbours(k) {
+                    if low(j) && depression[j].is_none() {
+                        depression[j] = Some(id);
+                        stack.push(j);
+                    }
+                }
+            }
+            floor.sort_by(|&a, &b| height[a].total_cmp(&height[b]).then(a.cmp(&b)));
+            floors.push(floor);
+        }
+
+        // Flats. Two neighbouring flat cells share their level, so the
+        // searches stay on one flat by walking flat cells only.
+        let flat: Vec<bool> = (0..n)
+            .map(|k| sea[k] == 0 && around(grid, k).all(|j| level[j] >= level[k]))
+            .collect();
+        // A flat's lower edge: the cells off it at its level (its
+        // outlets); its higher edge: the cells above it.
+        let nearest = |k: usize, edge: &dyn Fn(usize) -> bool| {
+            around(grid, k)
+                .filter(|&j| edge(j))
+                .map(|j| angle(&points, k, j))
+                .fold(f64::INFINITY, f64::min)
+        };
+        let towards = distances(grid, &points, &flat, |k| {
+            nearest(k, &|j| !flat[j] && level[j] == level[k])
+        });
+        let away = distances(grid, &points, &flat, |k| {
+            nearest(k, &|j| level[j] > level[k])
+        });
+        let mut mask = vec![0.0_f32; n];
+        let mut seen = vec![false; n];
+        for start in (0..n).filter(|&k| flat[k]) {
+            if seen[start] {
+                continue;
+            }
+            seen[start] = true;
+            let mut piece = vec![start];
+            let mut i = 0;
+            while i < piece.len() {
+                for j in around(grid, piece[i]) {
+                    if flat[j] && !seen[j] {
+                        seen[j] = true;
+                        piece.push(j);
+                    }
+                }
+                i += 1;
+            }
+            let top = piece
+                .iter()
+                .map(|&k| away[k])
+                .filter(|a| a.is_finite())
+                .fold(0.0, f64::max);
+            for &k in &piece {
+                let from_higher = if away[k].is_finite() {
+                    top - away[k]
+                } else {
+                    0.0
+                };
+                mask[k] = (TOWARDS_LOWER_WEIGHT * towards[k] + from_higher) as f32;
+            }
+        }
+
+        let mut order: Vec<u32> = (0..n as u32).collect();
+        order.sort_unstable_by(|&a, &b| {
+            let (a, b) = (a as usize, b as usize);
+            level[b]
+                .total_cmp(&level[a])
+                .then(mask[b].total_cmp(&mask[a]))
+                .then(a.cmp(&b))
+        });
+        Some(Drainage {
+            grid,
+            points,
+            sea,
+            level,
+            mask,
+            order,
+            depression,
+            floors,
+        })
+    }
+
+    /// The depressions' floors, each lowest first, ties by index.
+    pub fn floors(&self) -> &[Vec<usize>] {
+        &self.floors
+    }
+
+    /// The depression whose floor holds cell `k`, if any.
+    pub fn depression(&self, k: usize) -> Option<usize> {
+        self.depression[k].map(|d| d as usize)
+    }
+
+    /// The share of cell `k`'s water each neighbour receives, into `out`
+    /// (cleared first; empty on the sea): Freeman's partition,
+    /// `S_j^p / Σ S^p` with `p` [`FREEMAN_EXPONENT`], over the neighbours
+    /// below `k`'s filled level, `S_j` the drop over the great-circle angle
+    /// between the centres; on a flat, over the neighbours at its level
+    /// with a lower flat gradient, `S_j` the gradient's drop over the same
+    /// angle. No contour-length factor.
+    pub fn shares(&self, k: usize, out: &mut Vec<(usize, f64)>) {
+        out.clear();
+        if self.sea[k] != 0 {
+            return;
+        }
+        let (level, mask) = (self.level[k], self.mask[k]);
+        for j in around(self.grid, k) {
+            let drop = if mask > 0.0 {
+                if self.level[j] == level && self.mask[j] < mask {
+                    f64::from(mask) - f64::from(self.mask[j])
+                } else {
+                    continue;
+                }
+            } else if self.level[j] < level {
+                f64::from(level - self.level[j])
+            } else {
+                continue;
+            };
+            out.push((j, (drop / angle(&self.points, k, j)).powf(FREEMAN_EXPONENT)));
+        }
+        let total: f64 = out.iter().map(|s| s.1).sum();
+        for s in out.iter_mut() {
+            s.1 /= total;
+        }
+    }
+
+    /// What passes through each cell: its own `source` plus what its
+    /// upstream neighbours send it by their [`Drainage::shares`], carried
+    /// down in the fixed order (upstream first), so the sums are the same
+    /// bytes on every run.
+    ///
+    /// A depression's floor keeps what reaches it until the pass leaves
+    /// its last cell, when no more can reach it; `holds` then gets the
+    /// depression and the sum of what its floor received (its own source
+    /// included). A floor `holds` accepts keeps it; one it refuses
+    /// overflows and passes it on by its shares, so the depressions below
+    /// receive the overflow of those above before their turn.
+    pub fn accumulate<const D: usize>(
+        &self,
+        source: &[[f64; D]],
+        mut holds: impl FnMut(usize, [f64; D]) -> bool,
+    ) -> Vec<[f64; D]> {
+        let n = self.order.len();
+        assert_eq!(source.len(), n, "one source per cell");
+        let mut rank = vec![0_u32; n];
+        for (i, &k) in self.order.iter().enumerate() {
+            rank[k as usize] = i as u32;
+        }
+        // The depression whose floor's last cell in the order is at each rank.
+        let mut last = vec![u32::MAX; n];
+        for (d, floor) in self.floors.iter().enumerate() {
+            let r = floor
+                .iter()
+                .map(|&k| rank[k])
+                .max()
+                .expect("a floor has cells");
+            last[r as usize] = d as u32;
+        }
+        // Each depression's choice: undecided, holds, overflows.
+        let mut kept: Vec<Option<bool>> = vec![None; self.floors.len()];
+        let mut through = source.to_vec();
+        let mut shares = Vec::new();
+        for (i, &k) in self.order.iter().enumerate() {
+            let k = k as usize;
+            if self.depression[k].is_none() {
+                self.shares(k, &mut shares);
+                let v = through[k];
+                for &(j, s) in &shares {
+                    for d in 0..D {
+                        through[j][d] += v[d] * s;
+                    }
+                }
+            }
+            let Some(d) = (last[i] != u32::MAX).then_some(last[i] as usize) else {
+                continue;
+            };
+            let floor = &self.floors[d];
+            let total = floor.iter().fold([0.0; D], |mut sum, &f| {
+                for x in 0..D {
+                    sum[x] += through[f][x];
+                }
+                sum
+            });
+            kept[d] = Some(holds(d, total));
+            if kept[d] == Some(true) {
+                continue;
+            }
+            // Overflow: the floor's water goes on by the shares. The pass
+            // has already left the cells ranked up to `i`, so what reaches
+            // them is carried on here, in rank order; the later cells
+            // pass it with their own. Water reaching a floor that holds
+            // stays there.
+            // shortcut: a floor already decided to hold (a second pit of
+            // the same flat, ranked between this floor's cells) keeps
+            // what reaches it without resizing its lake; split the flat's
+            // floors' decisions if a census shows such pairs.
+            let mut queue: BTreeMap<u32, [f64; D]> =
+                floor.iter().map(|&f| (rank[f], through[f])).collect();
+            while let Some((r, v)) = queue.pop_first() {
+                self.shares(self.order[r as usize] as usize, &mut shares);
+                for &(j, s) in &shares {
+                    let add = v.map(|x| x * s);
+                    for x in 0..D {
+                        through[j][x] += add[x];
+                    }
+                    let passes = self.depression[j].is_none_or(|e| kept[e as usize] == Some(false));
+                    if rank[j] as usize <= i && passes {
+                        let carry = queue.entry(rank[j]).or_insert([0.0; D]);
+                        for x in 0..D {
+                            carry[x] += add[x];
+                        }
+                    }
+                }
+            }
+        }
+        through
+    }
+
+    /// The share of each cell's water that ends in a cell `end` gives a
+    /// value for (the value is that cell's own: 1 where all its water ends
+    /// there, 0 where none does), the others passing theirs on by their
+    /// [`Drainage::shares`]. The sea ends everything at 0.
+    pub fn ending(&self, end: impl Fn(usize) -> Option<f64>) -> Vec<f64> {
+        let mut share = vec![0.0; self.order.len()];
+        let mut shares = Vec::new();
+        for &k in self.order.iter().rev() {
+            let k = k as usize;
+            share[k] = match end(k) {
+                Some(v) => v,
+                None => {
+                    self.shares(k, &mut shares);
+                    shares.iter().map(|&(j, s)| s * share[j]).sum()
+                }
+            };
+        }
+        share
+    }
+}
+
+#[cfg(test)]
+#[path = "drainage_tests.rs"]
+mod tests;

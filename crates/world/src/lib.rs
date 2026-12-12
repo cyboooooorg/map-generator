@@ -57,8 +57,13 @@ use timeline::WorldEngine;
 /// the westerlies over one zonal band round the Hadley edge, not at it
 /// (#997); 19 sets the rock crust's strength on Earth's central 3 km
 /// transition, 9.2 MPa, with no weakening of a wet crust (#1147); 20
-/// takes the lee factor refitted on the CIPM air of #1229, 0.574.
-pub const ENGINE_VERSION: WorldEngine = WorldEngine(20);
+/// takes the lee factor refitted on the CIPM air of #1229, 0.574; 21
+/// routes the water by Freeman's multiple flow directions on the filled
+/// surface and its flats' gradient, sizes the closed basins' lakes from
+/// the Fu runoff it carries to their floors, upstream overflow included,
+/// finds the closed catchments by it, and stores the river discharge,
+/// `hydrology.discharge` (#408).
+pub const ENGINE_VERSION: WorldEngine = WorldEngine(21);
 
 /// Every field code [`build()`] can store: a world holds a subset of
 /// them, by its body. A caller can refuse any other code before it
@@ -87,6 +92,7 @@ pub const FIELDS: &[&str] = &[
     surface::SNOW_SEASON,
     surface::VEGETATION,
     surface::BIOME,
+    surface::DISCHARGE,
 ];
 
 pub use build::{BuildError, Note, build};

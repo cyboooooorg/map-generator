@@ -1,6 +1,7 @@
 // Expected values are the rules of docs/superpowers/specs/2026-12-03-w4b-surface-layers-design.md, "Material, in this order", salt in closed basins"; the inputs are hand-built.
 
 use super::*;
+use science::surface::runoff_mm;
 
 /// The grid, its centre cell and each cell's angular distance from it.
 fn setup() -> (Grid, usize, Vec<f64>) {
@@ -18,6 +19,12 @@ fn setup() -> (Grid, usize, Vec<f64>) {
         })
         .collect();
     (grid, centre, theta)
+}
+
+/// The depressions' floors of a height map ([`Drainage::floors`]), none
+/// without sea.
+fn floors(grid: &Grid, height: &[f32], sea: &[u8]) -> Vec<Vec<usize>> {
+    Drainage::new(grid, height, sea).map_or_else(Vec::new, |d| d.floors().to_vec())
 }
 
 /// Sea beyond 2.5 rad from the centre.
@@ -38,16 +45,17 @@ fn bowl(theta: &[f64]) -> Vec<f32> {
 fn an_open_slope_has_no_basin() {
     let (grid, _, theta) = setup();
     let height: Vec<f32> = theta.iter().map(|&t| -t as f32).collect();
-    assert!(basins(&grid, &height, &sea(&theta)).is_empty());
+    assert!(floors(&grid, &height, &sea(&theta)).is_empty());
 }
 
 #[test]
 fn a_bowl_is_one_basin() {
     let (grid, centre, theta) = setup();
     let height = bowl(&theta);
-    let found = basins(&grid, &height, &sea(&theta));
-    assert_eq!(found.len(), 1);
-    let floor = &found[0].floor;
+    let sea = sea(&theta);
+    let drainage = Drainage::new(&grid, &height, &sea).unwrap();
+    assert_eq!(drainage.floors().len(), 1);
+    let floor = &drainage.floors()[0];
     assert_eq!(floor[0], centre);
     assert!(floor.windows(2).all(|w| height[w[0]] <= height[w[1]]));
     assert!(floor.iter().all(|&k| theta[k] < 2.0));
@@ -56,8 +64,18 @@ fn a_bowl_is_one_basin() {
             .filter(|&k| theta[k] < 1.8)
             .all(|k| floor.contains(&k))
     );
-    assert!(found[0].cells.iter().all(|&k| theta[k] <= 2.0 + 0.1));
-    assert!(found[0].cells.len() > floor.len());
+    // Its catchment: the floor and the inner slope up to the rim.
+    let area = |inside: &dyn Fn(usize) -> bool| -> f64 {
+        (0..grid.cell_count())
+            .filter(|&k| inside(k))
+            .map(|k| grid.area(k))
+            .sum()
+    };
+    let cells: Vec<[f64; 1]> = (0..grid.cell_count()).map(|k| [grid.area(k)]).collect();
+    let through = drainage.accumulate(&cells, |_, _| true);
+    let catchment: f64 = floor.iter().map(|&k| through[k][0]).sum();
+    assert!(catchment > area(&|k| floor.contains(&k)));
+    assert!(catchment <= area(&|k| theta[k] <= 2.0 + 0.1));
 }
 
 #[test]
@@ -90,27 +108,28 @@ fn a_bowl_with_a_notch_drains() {
             height[k] = -theta[k] as f32;
         }
     }
-    assert!(basins(&grid, &height, &sea(&theta)).is_empty());
+    assert!(floors(&grid, &height, &sea(&theta)).is_empty());
 }
 
 #[test]
 fn no_sea_no_basin() {
     let (grid, _, theta) = setup();
     let none = vec![0; grid.cell_count()];
-    assert!(basins(&grid, &bowl(&theta), &none).is_empty());
+    assert!(floors(&grid, &bowl(&theta), &none).is_empty());
 }
 
 #[test]
 fn a_dry_bowl_holds_salt_at_its_bottom() {
     let (grid, centre, theta) = setup();
-    let found = basins(&grid, &bowl(&theta), &sea(&theta));
+    let (height, sea) = (bowl(&theta), sea(&theta));
+    let drainage = Drainage::new(&grid, &height, &sea).unwrap();
     let n = grid.cell_count();
     let salty = salt(
         &grid,
-        &found,
-        &lakes(&grid, &found, &vec![50.0; n], &vec![2000.0; n]),
+        drainage.floors(),
+        &lakes(&grid, &drainage, &vec![400.0; n], &vec![1000.0; n]).0,
     );
-    let floor = &found[0].floor;
+    let floor = &drainage.floors()[0];
     let m = floor.iter().take_while(|&&k| salty[k]).count();
     assert!(salty[centre]);
     assert_eq!(
@@ -118,8 +137,13 @@ fn a_dry_bowl_holds_salt_at_its_bottom() {
         m,
         "salt is a prefix of the floor"
     );
-    let basin_area: f64 = found[0].cells.iter().map(|&k| grid.area(k)).sum();
-    let lake = lake_share(RUNOFF_SHARE, 50.0, 2000.0).unwrap() * basin_area;
+    // The steady lake of the routed inflow: every catchment cell's Fu
+    // runoff by the share of its water that reaches the floor.
+    let reach = drainage.ending(|k| drainage.depression(k).map(|_| 1.0));
+    let inflow: f64 = (0..n)
+        .map(|k| runoff_mm(400.0, 1000.0) * grid.area(k) * reach[k])
+        .sum();
+    let lake = inflow / (1000.0 - 400.0);
     let covered: f64 = floor[..m].iter().map(|&k| grid.area(k)).sum();
     let largest = (0..n).map(|k| grid.area(k)).fold(0.0, f64::max);
     assert!(
@@ -131,10 +155,12 @@ fn a_dry_bowl_holds_salt_at_its_bottom() {
 #[test]
 fn only_a_dry_bowl_is_closed() {
     let (grid, _, theta) = setup();
-    let found = basins(&grid, &bowl(&theta), &sea(&theta));
+    let (height, sea) = (bowl(&theta), sea(&theta));
+    let drainage = Drainage::new(&grid, &height, &sea).unwrap();
     let n = grid.cell_count();
     let closed = |p: f32, pet: f32| -> Vec<bool> {
-        lakes(&grid, &found, &vec![p; n], &vec![pet; n])
+        lakes(&grid, &drainage, &vec![p; n], &vec![pet; n])
+            .0
             .iter()
             .map(Option::is_some)
             .collect()
@@ -146,12 +172,69 @@ fn only_a_dry_bowl_is_closed() {
 #[test]
 fn a_wet_bowl_overflows() {
     let (grid, _, theta) = setup();
-    let found = basins(&grid, &bowl(&theta), &sea(&theta));
+    let (height, sea) = (bowl(&theta), sea(&theta));
+    let drainage = Drainage::new(&grid, &height, &sea).unwrap();
     let n = grid.cell_count();
     let salty = salt(
         &grid,
-        &found,
-        &lakes(&grid, &found, &vec![1000.0; n], &vec![800.0; n]),
+        drainage.floors(),
+        &lakes(&grid, &drainage, &vec![1000.0; n], &vec![800.0; n]).0,
     );
     assert!(salty.iter().all(|&s| !s));
+}
+
+/// Two basins in a row: a pit perched at the centre, its rim at 1.5,
+/// spilling into a ring-shaped basin whose rim, at 1.0, spills to the sea.
+pub(in crate::surface) fn cascade(theta: &[f64]) -> Vec<f32> {
+    theta
+        .iter()
+        .map(|&t| {
+            (match t {
+                t if t < 0.3 => 1.2 + t,
+                t if t < 0.8 => 1.5 - (t - 0.3) * 3.0,
+                t if t < 1.3 => (t - 0.8) * 2.0,
+                t if t <= 2.5 => 1.0 - (t - 1.3) / 1.2,
+                _ => -4.0,
+            }) as f32
+        })
+        .collect()
+}
+
+#[test]
+fn an_overflowing_basin_feeds_the_one_below() {
+    let (grid, centre, theta) = setup();
+    let (height, sea) = (cascade(&theta), sea(&theta));
+    let drainage = Drainage::new(&grid, &height, &sea).unwrap();
+    let pit = drainage.depression(centre).unwrap();
+    let bottom = (0..grid.cell_count())
+        .find(|&k| (theta[k] - 0.8).abs() < 0.05)
+        .unwrap();
+    let ring = drainage.depression(bottom).unwrap();
+    assert_eq!(drainage.floors().len(), 2);
+    assert_ne!(pit, ring);
+    // Wet over the pit (E <= P: it overflows), dry over the ring.
+    let n = grid.cell_count();
+    let wet = |k: usize| theta[k] < 0.4;
+    let p: Vec<f32> = (0..n).map(|k| if wet(k) { 1000.0 } else { 50.0 }).collect();
+    let pet: Vec<f32> = (0..n)
+        .map(|k| if wet(k) { 800.0 } else { 2000.0 })
+        .collect();
+    let (found, through) = lakes(&grid, &drainage, &p, &pet);
+    assert_eq!(found[pit], None);
+    // The ring's inflow is the runoff of every cell by the share of its
+    // water that reaches the ring's floor, the pit's overflow included.
+    let reach = drainage.ending(|k| (drainage.depression(k) == Some(ring)).then_some(1.0));
+    let runoff = |k: usize| runoff_mm(f64::from(p[k]), f64::from(pet[k])) * grid.area(k);
+    let inflow: f64 = (0..n).map(|k| runoff(k) * reach[k]).sum();
+    assert!(reach[centre] > 1.0 - 1e-9, "{}", reach[centre]);
+    let lake = found[ring].unwrap();
+    assert!(
+        (lake / (inflow / (2000.0 - 50.0)) - 1.0).abs() < 1e-9,
+        "{lake} against {inflow}"
+    );
+    let held: f64 = drainage.floors()[ring].iter().map(|&k| through[k]).sum();
+    assert!(
+        (held / inflow - 1.0).abs() < 1e-9,
+        "{held} against {inflow}"
+    );
 }
