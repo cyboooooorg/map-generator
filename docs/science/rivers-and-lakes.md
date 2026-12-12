@@ -3,9 +3,10 @@
 Seen from: the map's drainage, cell by cell, once #408 routes the rain
 of [Where does the rain fall?](precipitation.md), less the evaporation
 of [What covers the ground?](surface-layers.md), down the relief to
-the sea. The study behind this page is the hydrology literature study
-of track T1 (#603). [In the app](#in-the-app) says what the map does
-with it.
+the sea. The study behind this page is study
+[80](https://github.com/cyboooooorg/map-generator/wiki/80-flow-routing-and-runoff)
+of the Wiki, the hydrology literature study of track T1 (#603).
+[In the app](#in-the-app) says what the map does with it.
 
 ## Short answer
 
@@ -59,8 +60,8 @@ analytic specific catchment area of an outward cone by 0.33 cell sizes
 on average and of a plane turned 30° off the grid by 3.55 (Prescott et
 al. 2025, Table 2); it "overpredicts a values by less than 5 %
 everywhere" on the cone (p. 247). The analytic values are
-$a = \Delta x + r/2$ on the cone and the length upslope on the plane
-(eqs. 1-2).
+$a = \Delta x + r/2$ on the outward cone (eq. 1; eq. 2 is the inward
+cone's) and the length upslope on the plane.
 
 ### Pits and flats
 
@@ -193,9 +194,15 @@ cell to the sea, each through at least two neighbours.
 - No source validates an MFD routing, or its exponent, on a cube-sphere
   grid; the tests above compare it with the square grid's benchmarks.
 - Budyko's curve is fitted on long-term catchment means. Applying it to
-  each 15 km cell is an extrapolation no source tests.
-- The flats' distances are great-circle steps, not Barnes et al.'s hop
-  counts (above).
+  each 15 km cell is an extrapolation no source tests. It also runs off
+  the perennial ice: the map assumes a steady state, the ice passing on
+  as much water as falls on it.
+- Study 80 offers to weight each share by a flow width, the length of
+  the edge two cells share; the map keeps Freeman's own form, with no
+  width (above).
+- The flats' distances are great-circle steps between centres, found
+  by a shortest-path search (Dijkstra, $O(N \log N)$), not Barnes et
+  al.'s hop counts of a breadth-first search (above).
 - A lake's inflow counts the runoff of its whole floor, the part under
   the lake included, on top of the rain on the lake: the lake gets the
   runoff of its own area twice. The runoff is a small share of the rain
@@ -209,6 +216,8 @@ cell to the sea, each through at least two neighbours.
 
 ## Sources
 
+- Study [80](https://github.com/cyboooooorg/map-generator/wiki/80-flow-routing-and-runoff)
+  of the Wiki, "Flow routing and runoff": the study behind this page.
 - Barnes, R., Lehman, C., Mulla, D. (2014a). An efficient assignment of
   drainage direction over flat surfaces in raster digital elevation
   models. *Computers & Geosciences* 62, 128-135.

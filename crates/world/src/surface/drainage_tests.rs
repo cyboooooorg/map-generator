@@ -1,6 +1,7 @@
 // Expected values: Freeman's partition (Prescott et al. 2025, eq. 6), the
-// analytic specific catchment areas of an outward cone and of a plane
-// (Prescott et al. 2025, eqs. 1-2, Table 2), Barnes, Lehman & Mulla
+// analytic specific catchment areas of an outward cone (Prescott et al.
+// 2025, eq. 1) and of a plane, with Freeman's errors on both (Table 2),
+// Barnes, Lehman & Mulla
 // 2014a's flats; the inputs are hand-built grids.
 
 use super::*;

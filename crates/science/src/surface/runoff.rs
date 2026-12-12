@@ -7,8 +7,9 @@
 //! (a departure the page states). The law knows no grid.
 
 /// Source: the parameter of Fu's curve that reproduces Budyko's (1974)
-/// original, 2.6 (Greve et al. 2016, HESS 20, 2195, eq. 1 and text,
-/// citing Zhang et al. 2004, WRR 40, W02502, fitted on 470 catchments).
+/// original curve, 2.6 (Greve et al. 2016, HESS 20, 2195, eq. 1 and
+/// text, quoting Zhang et al. 2004, WRR 40, W02502). Zhang et al.'s 470
+/// catchments fitted Budyko's curve, not this value.
 pub const FU_OMEGA: f64 = 2.6;
 
 /// The annual runoff `Q = P - E`, in the unit of `precipitation` and

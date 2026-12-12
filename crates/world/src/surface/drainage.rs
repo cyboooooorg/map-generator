@@ -20,10 +20,12 @@ use crate::stats::Key;
 /// p. 448).
 pub const FREEMAN_EXPONENT: f64 = 1.1;
 
-/// Definition: the weight of the gradient towards lower terrain on a
-/// flat against the one away from higher terrain, twice (Barnes, Lehman
-/// & Mulla 2014a, Computers & Geosciences 62, 128, Fig. 3 and § 2.4: "all
-/// ambiguities are eliminated and convergent flow patterns produced").
+/// Source: the weight of the gradient towards lower terrain on a flat
+/// against the one away from higher terrain, twice (Barnes, Lehman &
+/// Mulla 2014a, Computers & Geosciences 62, 128, Fig. 3 caption: "By
+/// giving the gradient towards lower terrain twice the weight as the
+/// gradient away from higher terrain, all ambiguities are eliminated and
+/// convergent flow patterns produced").
 const TOWARDS_LOWER_WEIGHT: f64 = 2.0;
 
 /// The drainage of a height map whose sea cells are the only outlets.
