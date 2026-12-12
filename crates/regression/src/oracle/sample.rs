@@ -32,6 +32,9 @@ pub struct Sample {
     /// The legacy export clamps temperatures to its range: p5 at the floor
     /// or p95 at the ceiling. Always false on the new side.
     pub temperature_clipped: bool,
+    /// Share of the surface at or under the waterline but off the
+    /// connected sea (#1298): lakes or dry pits. `None` on the legacy side.
+    pub detached_share: Option<f64>,
 }
 
 /// The one code path: both sides feed it their per-cell arrays, `height`
@@ -76,6 +79,7 @@ pub fn sample(
         temperature_k,
         groups,
         temperature_clipped: false,
+        detached_share: None,
     }
 }
 
@@ -129,8 +133,15 @@ pub fn new_sample(grid: &Grid, world: &World) -> Option<Sample> {
     let sea = values(relief::SEA)?;
     let n = grid.cell_count();
     let heights: Vec<f32> = (0..n).map(|k| height.get_f32(k)).collect();
-    let land: Vec<bool> = (0..n).map(|k| sea.get_f32(k) == 0.0).collect();
+    // Definition: land is above the waterline, as on the legacy side: a
+    // pit under it apart from the sea (#1298) is not land here either.
+    let land: Vec<bool> = heights.iter().map(|&h| h > 0.0).collect();
     let weights: Vec<f64> = (0..n).map(|k| grid.area(k)).collect();
+    let total: f64 = weights.iter().sum();
+    let detached: f64 = (0..n)
+        .filter(|&k| !land[k] && sea.get_f32(k) == 0.0)
+        .map(|k| weights[k])
+        .sum();
     let temperature: Option<Vec<f32>> =
         values(world::climate::MEAN).map(|v| (0..n).map(|k| v.get_f32(k)).collect());
     let groups: Option<Vec<&'static str>> = match values(surface::BIOME) {
@@ -142,11 +153,13 @@ pub fn new_sample(grid: &Grid, world: &World) -> Option<Sample> {
         ),
         _ => None,
     };
-    Some(sample(
+    let mut s = sample(
         &heights,
         &land,
         temperature.as_deref(),
         groups.as_deref(),
         &weights,
-    ))
+    );
+    s.detached_share = Some(detached / total);
+    Some(s)
 }

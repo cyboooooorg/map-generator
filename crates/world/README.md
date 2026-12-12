@@ -255,8 +255,8 @@ for the rivers). See [the surface layers page](../../docs/science/surface-layers
 `surface::biomes` (W4c, engine 16) adds `surface.biome` (`u8`, exact,
 categorical; `science::biome::Biome` coded 0 to 21 by
 `surface::biome_code`), read from the fields above, `climate.sea-ice`
-and `climate.koppen`; without a zonal climate the seas are named and
-the land is 0. See [the biomes page](../../docs/science/biomes.md#in-the-app).
+and `climate.koppen`; without a zonal climate the seas and lakes are
+named and the land is 0. See [the biomes page](../../docs/science/biomes.md#in-the-app).
 
 ## Error codes
 

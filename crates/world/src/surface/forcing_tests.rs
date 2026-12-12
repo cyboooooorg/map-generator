@@ -84,6 +84,7 @@ fn the_liquid_field_marks_the_sea_and_the_lakes() {
 
 #[test]
 fn detached_cells_are_under_the_waterline_off_the_sea() {
+    // Wiki study 80 § 8.1 (#1298): without a balance, filled to the waterline.
     let height = [-5.0_f32, -1.0, 0.0, 3.0];
     assert_eq!(
         detached(&height, &[1, 0, 0, 0]),

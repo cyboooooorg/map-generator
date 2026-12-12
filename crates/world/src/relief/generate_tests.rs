@@ -200,6 +200,7 @@ fn the_mask_is_the_cells_at_or_under_the_sea() {
 
 #[test]
 fn a_pit_apart_from_the_sea_is_not_sea() {
+    // Wiki study 80 § 8.1 (#1298): the sea is the largest connected set.
     // #1298: a face of the cube under the waterline, and one cell under
     // it on the opposite face, ringed by land: the sea is the face only.
     let grid = Grid::new(8);
@@ -217,6 +218,7 @@ fn a_pit_apart_from_the_sea_is_not_sea() {
 
 #[test]
 fn equal_sets_keep_the_one_with_the_lowest_cell() {
+    // Wiki study 80 § 8.1 (#1298): a tie goes to the lowest cell index.
     let grid = Grid::new(8);
     let n = grid.cell_count();
     let mut h = vec![100.0_f32; n];

@@ -242,6 +242,9 @@ fn report(archetype: &str, pairs: &Pairs) {
         line(label, &column(&legacy, pick), &column(&new, pick));
     };
     both("land share", &|s| Some(s.land_share));
+    both("water off the connected sea (new only, #1298)", &|s| {
+        s.detached_share
+    });
     both("relief shape", &|s| s.relief_shape);
     both(
         "land height p50 m (dry worlds: each engine's own datum)",

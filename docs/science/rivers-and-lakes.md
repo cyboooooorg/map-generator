@@ -229,9 +229,10 @@ T1, #603; world engines 21 and 22), in `world::relief::sea_mask`,
   balance (no water cycle, or no liquid water) every cell at or under
   the waterline off the sea is lake, filled to the waterline as the
   relief left it. A lake is a cell of `surface.liquid` off the sea: the
-  surface's liquid code where `relief.sea` is 0. Its material is its
-  salt, ice, or 0 (water); it has no vegetation, and its biome is
-  `lake` ([biomes](biomes.md#in-the-app)). No minimum area or depth:
+  surface's liquid code where `relief.sea` is 0. A closed lake's
+  material is its salt, or ice where the ground is perennially iced; a
+  lake without salt has 0 (water), like the sea; it has no vegetation,
+  and its biome is `lake` ([biomes](biomes.md#in-the-app)). No minimum area or depth:
   one cell is already far above HydroLAKES' 10 ha.
 
 The tier-1 tests run Prescott et al.'s cases on the cube-sphere grid
@@ -275,7 +276,10 @@ cell to the sea, each through at least two neighbours.
   the lake does not reach is counted in the one lake (#1313).
 - The climate reads the connected sea only: a lake neither tempers its
   shores' seasons nor counts in the distance to the sea, because the
-  lakes are found after the climate whose rain they need (#1312).
+  lakes are found after the climate whose rain they need (#1312). Its
+  cells take the land's temperature at the height of their floor, not
+  of their water: a deep pit's lake is as warm as its floor's lapse
+  rate makes it (a dry pit is, like the Dead Sea's shores).
 - The sea level is still the height that leaves the system's ocean
   share under it. The detached sets' water now follows their balance,
   so the connected sea covers a little less than that share (#773).

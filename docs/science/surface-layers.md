@@ -618,18 +618,21 @@ engine 13):
 The notes (`world.surface.no-plants`, `world.surface.no-outlet`) are in
 the world crate's error codes.
 Sea cells hold 0 in the snow and vegetation fields and 0 in the
-material. The layers read the map's season steps, which the map still
-has when a step temperature leaves the stored range (a Venus-like
-world): the climate fields are then dropped, and the liquid and the
+material. Lake cells hold 0 in the vegetation; they keep the snow days
+of their climate, as lake ice holds snow. The layers read the map's
+season steps, which the map still has when a step temperature leaves
+the stored range (a Venus-like world): the climate fields are then
+dropped, and the liquid and the
 material are still stored, with the snow and the vegetation when the
 keyframe has a water cycle. A body with no zonal climate has no steps:
 it stores the liquid only.
 
 ### Surface liquid
 
-The map stores, on each sea cell, what fills the sea: water,
+The map stores, on each sea and lake cell, what fills the sea: water,
 hydrocarbons, nitrogen or lava, the planet's `SurfaceLiquid.kind`; land
-cells store 0.
+cells store 0. The lakes are those of [Where a lake
+stands](rivers-and-lakes.md#where-a-lake-stands) (#1298).
 
 ### Seasonal snow
 
@@ -696,7 +699,9 @@ The map stores one material per cell, the dominant one:
   regolith for want of a thawed step (where it is for want of liquid
   water, there are no plants: a modern biosphere needs a water sea).
 
-Ice has the first claim, then salt, then rock; a world with no water
+Ice has the first claim, then salt, then rock, except on a lake
+without salt (an overflowing depression, or a lake of a world without
+a balance), whose material is 0 like the sea's, ice or not; a world with no water
 cycle has neither salt nor snow, and its ice is the land inside the
 edge of the climate's ice sheets: as far as its water reaches, at the
 coldest end of the profile, not the whole region under the ice line

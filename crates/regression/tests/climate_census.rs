@@ -978,7 +978,7 @@ fn the_biome_census() {
     use timeline::{Biosphere, Trace};
 
     // archetype -> (area per biome code), per pass.
-    let mut census: [BTreeMap<String, [f64; 21]>; 2] = Default::default();
+    let mut census: [BTreeMap<String, [f64; surface::BIOMES.len()]>; 2] = Default::default();
     for reference in references() {
         for (placement, timeline) in reference
             .drawn
@@ -1016,7 +1016,9 @@ fn the_biome_census() {
                 else {
                     continue;
                 };
-                let row = census[pass].entry(archetype.clone()).or_insert([0.0; 21]);
+                let row = census[pass]
+                    .entry(archetype.clone())
+                    .or_insert([0.0; surface::BIOMES.len()]);
                 for (k, &b) in biome.iter().enumerate() {
                     assert!(surface::biome_from_code(b).is_some(), "code {b}");
                     row[usize::from(b)] += grid.area(k);

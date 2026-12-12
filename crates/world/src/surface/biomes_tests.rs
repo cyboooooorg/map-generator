@@ -129,6 +129,7 @@ fn codes_follow_the_table() {
 
 #[test]
 fn a_liquid_off_the_sea_is_a_lake() {
+    // Wiki study 80 § 8.1 (#1298): a liquid off the sea is a lake.
     // #1298: cell 0 is on the sea, cell 1 holds water off it (even
     // inside the ice edge), the rest is land.
     let mut fields = layers(

@@ -31,7 +31,7 @@ pub fn legacy_group(key: &str) -> &'static str {
         "Forest" => "temperate-forests",
         "Taiga" => "taiga",
         "Tundra" => "tundra",
-        // Study 80 § 8 (#1298): the new lake holds any liquid, iced or not.
+        // Study 61 § 6, since #1298: the lake holds any liquid, iced or not.
         "Lake" | "FrozenLake" | "HydrocarbonLake" => "lake",
         _ => "unmapped",
     }
