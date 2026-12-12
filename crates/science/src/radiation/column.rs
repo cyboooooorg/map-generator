@@ -584,6 +584,32 @@ fn n2_excess(temperature_k: f64, n2_bar: f64) -> f64 {
     (n2_bar / saturation).ln()
 }
 
+/// The fraction of a step, in `(0, 1]`, at which a gas first saturates:
+/// the root of its `excess` (`ln(p / p_sat)`, [`co2_excess`],
+/// [`n2_excess`] or water's) on the step's own path, negative at the
+/// step's start and not at its end, found by bisection until the bracket
+/// is no wider than `f64::EPSILON` (Definition: the spacing of `f64`
+/// at 1, the resolution of a fraction on `[0, 1]`: the bracket stays a
+/// power of two, so exactly 52 halvings, where running on to the
+/// subnormals near 0 would take some 1075).
+/// Taken linear across the step, the
+/// excess, curved along the path, put the onset up to 0.01 of a step off,
+/// a miss that vanishes at both ends of a step: the column sawed with the
+/// grid, and a thick CO₂ air's outgoing radiation fell on its plateau
+/// (#999, Wiki study 79).
+fn onset_fraction(excess: impl Fn(f64) -> f64) -> f64 {
+    let (mut lo, mut hi) = (0.0, 1.0);
+    while hi - lo > f64::EPSILON {
+        let mid = 0.5 * (lo + hi);
+        if excess(mid) >= 0.0 {
+            hi = mid;
+        } else {
+            lo = mid;
+        }
+    }
+    hi
+}
+
 /// `d T / d ln p`, K, at `temperature_k` on the dry adiabat of air
 /// holding `vapour_share` of unsaturated vapour (mole fraction). A
 /// saturated step takes water's moist pseudo-adiabat instead
@@ -1444,26 +1470,52 @@ fn with_column<R>(
         } else {
             // Midpoint (second-order Runge–Kutta) step up the adiabat. Where
             // CO₂ saturates (so cold an air holds next to no water), its
-            // pseudo-adiabat; the step in which it first saturates is split
-            // where it does (the excess `ln(p_CO₂ / p_sat)` taken linear
-            // across the step), so that the column moves smoothly with its
-            // CO₂.
+            // pseudo-adiabat. The step in which water, CO₂ or N₂ first
+            // saturates is split where it does, the rest taken on its
+            // pseudo-adiabat, so that the column moves smoothly with the
+            // grid and the surface: the onset is the root of the gas's
+            // excess `ln(p / p_sat)` on the step's own path, taken over a
+            // share `g` of `h` as the step before the split
+            // ([`onset_fraction`]; linear across the step, it sawed with
+            // the grid, #999, Wiki study 79).
+            let (wet, co2_wet) = (saturated, co2_saturated);
+            let along = |g: f64| p_here * (-g * h).exp();
+            // The path before water's onset.
+            let water_path = |g: f64| {
+                let gh = g * h;
+                if wet {
+                    saturated_step(&air, start, p_here, gh)
+                } else {
+                    let half = start - 0.5 * gh * lapse(&air, start, vapour_share);
+                    start - gh * lapse(&air, half, vapour_share)
+                }
+            };
+            // The path before CO₂'s onset, with water's split `(f, crossed)`.
+            let co2_path = |g: f64, water: Option<(f64, f64)>| match water {
+                Some((f, crossed)) if g > f => saturated_step(&air, crossed, along(f), (g - f) * h),
+                _ => water_path(g),
+            };
+            // The path before N₂'s onset, with water's and CO₂'s splits.
+            let n2_path = |g: f64, water: Option<(f64, f64)>, co2: Option<(f64, f64)>| {
+                if co2_wet {
+                    co2_step(&air, start, p_here, g * h)
+                } else {
+                    match co2 {
+                        Some((f, crossed)) if g > f => {
+                            co2_step(&air, crossed, along(f), (g - f) * h)
+                        }
+                        _ => co2_path(g, water),
+                    }
+                }
+            };
+            let mut water_split = None;
+            let mut co2_split = None;
             if n2_saturated {
                 t = n2_step(&air, t, p_here, h);
             } else if co2_saturated {
                 t = co2_step(&air, t, p_here, h);
             } else {
-                let mut next = if saturated {
-                    saturated_step(&air, t, p_here, h)
-                } else {
-                    let half = t - 0.5 * h * lapse(&air, t, vapour_share);
-                    t - h * lapse(&air, half, vapour_share)
-                };
-                // The step in which the vapour first saturates is split where
-                // it does (the excess `ln(e / e_sat)` taken linear across the
-                // step), the rest taken on the moist adiabat: the vapour the
-                // column keeps above then moves smoothly with the grid and the
-                // surface, instead of jumping by a step's condensation.
+                let mut next = water_path(1.0);
                 if !saturated && vapour_share > 0.0 && next < WATER_CRITICAL_K {
                     let excess = |t: f64, p: f64| {
                         (vapour_share * p / vapour_saturation_bar(t.min(WATER_CRITICAL_K))).ln()
@@ -1473,12 +1525,11 @@ fn with_column<R>(
                         let f = if below >= 0.0 {
                             0.0
                         } else {
-                            below / (below - above)
+                            onset_fraction(|g| excess(water_path(g), along(g)))
                         };
-                        let crossed = t + f * (next - t);
-                        let from = p_here * (-f * h).exp();
-                        let rest = (1.0 - f) * h;
-                        next = saturated_step(&air, crossed, from, rest);
+                        let crossed = water_path(f);
+                        water_split = Some((f, crossed));
+                        next = saturated_step(&air, crossed, along(f), (1.0 - f) * h);
                         saturated = true;
                     }
                 }
@@ -1497,24 +1548,24 @@ fn with_column<R>(
                     let f = if below >= 0.0 {
                         0.0
                     } else {
-                        below / (below - above)
+                        let co2 = |g: f64| co2_share * along(g) * (1.0 - vapour_share);
+                        onset_fraction(|g| co2_excess(co2_path(g, water_split), co2(g)))
                     }
                     .max(cooled);
-                    let crossed = (t + f * (next - t)).min(critical.next_down());
-                    t = co2_step(&air, crossed, p_here * (-f * h).exp(), (1.0 - f) * h);
+                    let crossed = co2_path(f, water_split).min(critical.next_down());
+                    co2_split = Some((f, crossed));
+                    t = co2_step(&air, crossed, along(f), (1.0 - f) * h);
                     co2_saturated = true;
                 } else {
                     t = next;
                 }
             }
-            // The step in which N₂ first saturates is split where it does, as
-            // CO₂'s is (the excess `ln(p_N₂ / p_sat)` taken linear across the
-            // step), the rest taken on N₂'s pseudo-adiabat. Above N₂'s
-            // critical point it does not condense: a step that starts above
-            // it saturates where it cools through it at the earliest, just
-            // below it (the excess, held at the critical pressure above it,
-            // would put an N₂ thicker than that at the start, where the
-            // pseudo-adiabat has no curve and no latent heat).
+            // N₂'s onset, as CO₂'s. Above N₂'s critical point it does not
+            // condense: a step that starts above it saturates where it cools
+            // through it at the earliest, just below it (the excess, held at
+            // the critical pressure above it, would put an N₂ thicker than
+            // that at the start, where the pseudo-adiabat has no curve and
+            // no latent heat).
             let critical = NITROGEN_CRITICAL_TEMPERATURE.0;
             if !n2_saturated && level.n2 > 0.0 && t < critical {
                 let share = n2_share.unwrap_or_else(|| air.n2_share(co2_share));
@@ -1529,11 +1580,12 @@ fn with_column<R>(
                     let f = if below >= 0.0 {
                         0.0
                     } else {
-                        below / (below - above)
+                        let n2 = |g: f64| share * along(g) * (1.0 - vapour_share);
+                        onset_fraction(|g| n2_excess(n2_path(g, water_split, co2_split), n2(g)))
                     }
                     .max(cooled);
-                    let crossed = (start + f * (t - start)).min(critical.next_down());
-                    t = n2_step(&air, crossed, p_here * (-f * h).exp(), (1.0 - f) * h);
+                    let crossed = n2_path(f, water_split, co2_split).min(critical.next_down());
+                    t = n2_step(&air, crossed, along(f), (1.0 - f) * h);
                     n2_saturated = true;
                 }
             }

@@ -237,4 +237,10 @@ use timeline::EngineVersion;
 /// 67: the CO2 the climate adds to the bare air's or takes from it is a
 /// cause node of its own (`planet.climate.air.co2-change`), the settled
 /// CO2's cause with the bare air's (#1265); every value unchanged.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(67);
+/// 68: the step in which water, CO₂ or N₂ first saturates in the
+/// climate's column is split at the root of the gas's excess on the
+/// step's own path, not at the excess taken linear across the step: the
+/// outgoing radiation no longer saws with the grid where a thick CO₂ air
+/// condenses aloft; Earth's moist plateau (289.7181 W/m²) is re-measured
+/// (#999, Wiki study 79).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(68);
