@@ -11,7 +11,8 @@
 //! The map's surface layers (`snowpack`, `evaporation`, `vegetation`,
 //! `basin`, `material`) are not ported: they follow study
 //! [50](https://github.com/cyboooooorg/map-generator/wiki/50-surface-layers);
-//! see `docs/science/surface-layers.md`.
+//! see `docs/science/surface-layers.md`. The runoff (`runoff`) follows
+//! `docs/science/rivers-and-lakes.md`.
 
 mod basin;
 mod condense;
@@ -19,6 +20,7 @@ mod cover;
 mod evaporation;
 mod liquids;
 mod material;
+mod runoff;
 mod snowpack;
 mod sublimation;
 mod vegetation;
@@ -38,6 +40,7 @@ pub use liquids::{
     methane_freezes, methane_sea_vapour, sea_freezes, substellar_temperature,
 };
 pub use material::{Material, YOUNG_LAVA};
+pub use runoff::{FU_OMEGA, runoff_mm};
 pub use snowpack::{MELT_RATE, SnowStep, SnowYear, snow_year};
 pub use sublimation::Sublimation;
 pub use vegetation::{COLD_POINTS, summer_warmth, vegetation_cover};
