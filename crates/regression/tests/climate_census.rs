@@ -611,8 +611,17 @@ fn the_surface_census() {
                     bin.1 += a * f64::from(cover[k]);
                 }
             }
-            for basin in surface::basins(&grid, height, sea) {
-                depressions += basin.area;
+            // Every depression keeping what reaches it: the area that drains
+            // into one, overflowing or not.
+            if let Some(drainage) = surface::Drainage::new(&grid, height, sea) {
+                let cells: Vec<[f64; 1]> = (0..grid.cell_count()).map(|k| [grid.area(k)]).collect();
+                let through = drainage.accumulate(&cells, |_, _| true);
+                depressions += drainage
+                    .floors()
+                    .iter()
+                    .flatten()
+                    .map(|&k| through[k][0])
+                    .sum::<f64>();
             }
             for (k, _) in layers.closed_catchment.iter().enumerate().filter(|c| *c.1) {
                 closed += grid.area(k);

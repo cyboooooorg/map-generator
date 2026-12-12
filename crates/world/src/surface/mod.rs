@@ -14,7 +14,6 @@ use std::fmt;
 
 use crate::climate::ClimateError;
 
-pub use basins::{Basin, basins};
 pub(crate) use basins::{lakes, salt};
 pub use biomes::{BIOME, BIOMES, biome_code, biome_from_code, biomes};
 pub use drainage::{Drainage, FREEMAN_EXPONENT};

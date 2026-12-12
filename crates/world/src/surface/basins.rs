@@ -8,42 +8,6 @@ use science::surface::{lake_area, runoff_mm};
 use super::Drainage;
 use crate::grid::Grid;
 
-/// A closed basin of the map.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Basin {
-    /// The depression's cells (filled above their height), lowest first,
-    /// ties by index.
-    pub floor: Vec<usize>,
-    /// The catchment's area, in the unit of the grid's areas: each cell's
-    /// area times the share of its water whose first depression is this
-    /// one (its floor included).
-    pub area: f64,
-}
-
-/// The depressions of a height map whose sea cells (`sea` non-zero) are
-/// the only outlets ([`Drainage::new`]), each with the area draining into
-/// it by the drainage's shares, every depression's floor keeping what
-/// reaches it. Empty without sea.
-///
-/// # Panics
-///
-/// Panics when `height` or `sea` does not hold one value per cell.
-pub fn basins(grid: &Grid, height: &[f32], sea: &[u8]) -> Vec<Basin> {
-    let Some(drainage) = Drainage::new(grid, height, sea) else {
-        return Vec::new();
-    };
-    let area: Vec<[f64; 1]> = (0..grid.cell_count()).map(|k| [grid.area(k)]).collect();
-    let through = drainage.accumulate(&area, |_, _| true);
-    drainage
-        .floors()
-        .iter()
-        .map(|floor| Basin {
-            floor: floor.clone(),
-            area: floor.iter().map(|&k| through[k][0]).sum(),
-        })
-        .collect()
-}
-
 /// The lake of each depression of `drainage` and the runoff passing
 /// through each cell.
 ///

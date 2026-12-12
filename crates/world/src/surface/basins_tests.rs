@@ -22,6 +22,12 @@ fn setup() -> (Grid, usize, Vec<f64>) {
 }
 
 /// Sea beyond 2.5 rad from the centre.
+/// The depressions' floors of a height map ([`Drainage::floors`]), none
+/// without sea.
+fn floors(grid: &Grid, height: &[f32], sea: &[u8]) -> Vec<Vec<usize>> {
+    Drainage::new(grid, height, sea).map_or_else(Vec::new, |d| d.floors().to_vec())
+}
+
 fn sea(theta: &[f64]) -> Vec<u8> {
     theta.iter().map(|&t| u8::from(t > 2.5)).collect()
 }
@@ -39,16 +45,17 @@ fn bowl(theta: &[f64]) -> Vec<f32> {
 fn an_open_slope_has_no_basin() {
     let (grid, _, theta) = setup();
     let height: Vec<f32> = theta.iter().map(|&t| -t as f32).collect();
-    assert!(basins(&grid, &height, &sea(&theta)).is_empty());
+    assert!(floors(&grid, &height, &sea(&theta)).is_empty());
 }
 
 #[test]
 fn a_bowl_is_one_basin() {
     let (grid, centre, theta) = setup();
     let height = bowl(&theta);
-    let found = basins(&grid, &height, &sea(&theta));
-    assert_eq!(found.len(), 1);
-    let floor = &found[0].floor;
+    let sea = sea(&theta);
+    let drainage = Drainage::new(&grid, &height, &sea).unwrap();
+    assert_eq!(drainage.floors().len(), 1);
+    let floor = &drainage.floors()[0];
     assert_eq!(floor[0], centre);
     assert!(floor.windows(2).all(|w| height[w[0]] <= height[w[1]]));
     assert!(floor.iter().all(|&k| theta[k] < 2.0));
@@ -64,8 +71,11 @@ fn a_bowl_is_one_basin() {
             .map(|k| grid.area(k))
             .sum()
     };
-    assert!(found[0].area > area(&|k| floor.contains(&k)));
-    assert!(found[0].area <= area(&|k| theta[k] <= 2.0 + 0.1));
+    let cells: Vec<[f64; 1]> = (0..grid.cell_count()).map(|k| [grid.area(k)]).collect();
+    let through = drainage.accumulate(&cells, |_, _| true);
+    let catchment: f64 = floor.iter().map(|&k| through[k][0]).sum();
+    assert!(catchment > area(&|k| floor.contains(&k)));
+    assert!(catchment <= area(&|k| theta[k] <= 2.0 + 0.1));
 }
 
 #[test]
@@ -98,21 +108,20 @@ fn a_bowl_with_a_notch_drains() {
             height[k] = -theta[k] as f32;
         }
     }
-    assert!(basins(&grid, &height, &sea(&theta)).is_empty());
+    assert!(floors(&grid, &height, &sea(&theta)).is_empty());
 }
 
 #[test]
 fn no_sea_no_basin() {
     let (grid, _, theta) = setup();
     let none = vec![0; grid.cell_count()];
-    assert!(basins(&grid, &bowl(&theta), &none).is_empty());
+    assert!(floors(&grid, &bowl(&theta), &none).is_empty());
 }
 
 #[test]
 fn a_dry_bowl_holds_salt_at_its_bottom() {
     let (grid, centre, theta) = setup();
     let (height, sea) = (bowl(&theta), sea(&theta));
-    let found = basins(&grid, &height, &sea);
     let drainage = Drainage::new(&grid, &height, &sea).unwrap();
     let n = grid.cell_count();
     let salty = salt(
@@ -120,7 +129,7 @@ fn a_dry_bowl_holds_salt_at_its_bottom() {
         drainage.floors(),
         &lakes(&grid, &drainage, &vec![400.0; n], &vec![1000.0; n]).0,
     );
-    let floor = &found[0].floor;
+    let floor = &drainage.floors()[0];
     let m = floor.iter().take_while(|&&k| salty[k]).count();
     assert!(salty[centre]);
     assert_eq!(
