@@ -1,4 +1,4 @@
-// Expected values are the rules of docs/superpowers/specs/2026-12-03-w4b-surface-layers-design.md, "Material, in this order", salt in closed basins"; the inputs are hand-built.
+// Expected values are the rules of docs/superpowers/specs/2026-12-03-w4b-surface-layers-design.md, "Material, in this order", salt in closed basins"; the lakes, Wiki study 80 § 8.2; the inputs are hand-built.
 
 use super::*;
 use science::surface::runoff_mm;
@@ -119,23 +119,24 @@ fn no_sea_no_basin() {
 }
 
 #[test]
-fn a_dry_bowl_holds_salt_at_its_bottom() {
+fn a_dry_bowl_holds_its_lake_at_its_bottom() {
     let (grid, centre, theta) = setup();
     let (height, sea) = (bowl(&theta), sea(&theta));
     let drainage = Drainage::new(&grid, &height, &sea).unwrap();
     let n = grid.cell_count();
-    let salty = salt(
+    let (salty, open) = lake_cells(
         &grid,
-        drainage.floors(),
+        &drainage,
         &lakes(&grid, &drainage, &vec![400.0; n], &vec![1000.0; n]).0,
     );
+    assert!(open.iter().all(|&o| !o), "a closed lake does not spill");
     let floor = &drainage.floors()[0];
     let m = floor.iter().take_while(|&&k| salty[k]).count();
     assert!(salty[centre]);
     assert_eq!(
         salty.iter().filter(|&&s| s).count(),
         m,
-        "salt is a prefix of the floor"
+        "the lake is a prefix of the floor"
     );
     // The steady lake of the routed inflow: every catchment cell's Fu
     // runoff by the share of its water that reaches the floor.
@@ -175,12 +176,45 @@ fn a_wet_bowl_overflows() {
     let (height, sea) = (bowl(&theta), sea(&theta));
     let drainage = Drainage::new(&grid, &height, &sea).unwrap();
     let n = grid.cell_count();
-    let salty = salt(
+    let (salty, open) = lake_cells(
         &grid,
-        drainage.floors(),
+        &drainage,
         &lakes(&grid, &drainage, &vec![1000.0; n], &vec![800.0; n]).0,
     );
     assert!(salty.iter().all(|&s| !s));
+    // Filled to its spill level: the whole floor, and nothing else.
+    let floor = &drainage.floors()[0];
+    assert!(floor.iter().all(|&k| open[k]));
+    assert_eq!(open.iter().filter(|&&o| o).count(), floor.len());
+}
+
+#[test]
+fn a_closed_lake_floods_from_its_pit_not_behind_a_saddle() {
+    // Barnes, Callaghan & Wickert 2021 § 3.3: the flood climbs from the
+    // pit through neighbours. A second hollow, higher than the lake's
+    // first cells but behind a saddle, stays dry while the lake is small.
+    let (grid, centre, theta) = setup();
+    let mut height = bowl(&theta);
+    // A hollow at 0.9 rad (height 0.9 there) dug to 0.05, under the
+    // bowl's cells beyond its centre ring.
+    let hollow = (0..grid.cell_count())
+        .filter(|&k| (theta[k] - 0.9).abs() < 0.05)
+        .min()
+        .unwrap();
+    height[hollow] = 0.05;
+    let sea = sea(&theta);
+    let drainage = Drainage::new(&grid, &height, &sea).unwrap();
+    let d = drainage.depression(centre).unwrap();
+    assert_eq!(drainage.depression(hollow), Some(d), "one depression");
+    // A lake of three cells' area: the pit and two of its neighbours.
+    let mut lakes = vec![None; drainage.floors().len()];
+    lakes[d] = Some(3.0 * grid.area(centre));
+    let (closed, _) = lake_cells(&grid, &drainage, &lakes);
+    assert!(closed[centre]);
+    assert!(!closed[hollow], "the hollow behind the saddle stays dry");
+    // A plain sort of the floor would have wetted it: it is among the
+    // three lowest cells.
+    assert!(drainage.floors()[d][..3].contains(&hollow));
 }
 
 /// Two basins in a row: a pit perched at the centre, its rim at 1.5,

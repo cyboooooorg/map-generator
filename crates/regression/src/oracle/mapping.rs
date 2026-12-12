@@ -31,6 +31,7 @@ pub fn legacy_group(key: &str) -> &'static str {
         "Forest" => "temperate-forests",
         "Taiga" => "taiga",
         "Tundra" => "tundra",
+        "Lake" => "lake",
         _ => "unmapped",
     }
 }

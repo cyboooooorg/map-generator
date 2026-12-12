@@ -95,7 +95,9 @@ fn the_relief_carries_its_sea_mask() {
     };
     assert!(relief.sea.categorical);
     assert_eq!(relief.sea.storage, Storage::Exact);
-    assert!(h.iter().zip(sea).all(|(&h, &m)| (m == 1) == (h <= 0.0)));
+    // The sea is a part of the cells at or under the waterline.
+    assert!(h.iter().zip(sea).all(|(&h, &m)| m == 0 || h <= 0.0));
+    assert!(sea.contains(&1));
 }
 
 #[test]
@@ -161,9 +163,11 @@ fn a_wet_world_without_plates_raises_its_highlands_on_thick_crust() {
 
 #[test]
 fn a_dry_world_has_no_sea_cell() {
-    let h = [-3.0_f32, -1.0, 0.0, 2.0];
-    assert_eq!(sea_mask(&h, None), vec![0; 4]);
-    assert_eq!(sea_mask(&h, Some(Fraction::new(0.0).unwrap())), vec![0; 4]);
+    let grid = Grid::new(1);
+    let h: Vec<f32> = (0..grid.cell_count()).map(|k| k as f32 - 3.0).collect();
+    let n = h.len();
+    assert_eq!(sea_mask(&grid, &h, None), vec![0; n]);
+    assert_eq!(sea_mask(&grid, &h, Some(Fraction::new(0.0).unwrap())), vec![0; n]);
 }
 
 #[test]
@@ -173,7 +177,7 @@ fn a_full_ocean_marks_every_cell() {
     let sea = sea_level(&grid, &h, Some(Fraction::new(1.0).unwrap()));
     h.iter_mut().for_each(|v| *v -= sea);
     assert!(
-        sea_mask(&h, Some(Fraction::new(1.0).unwrap()))
+        sea_mask(&grid, &h, Some(Fraction::new(1.0).unwrap()))
             .iter()
             .all(|&m| m == 1)
     );
@@ -186,9 +190,41 @@ fn the_mask_is_the_cells_at_or_under_the_sea() {
     let mut h = ramp(&grid);
     let level = sea_level(&grid, &h, share);
     h.iter_mut().for_each(|v| *v -= level);
-    let sea = sea_mask(&h, share);
+    let sea = sea_mask(&grid, &h, share);
     assert!(sea.contains(&0) && sea.contains(&1));
     assert!(h.iter().zip(&sea).all(|(&h, &m)| (m == 1) == (h <= 0.0)));
+}
+
+#[test]
+fn a_pit_apart_from_the_sea_is_not_sea() {
+    // #1298: a face of the cube under the waterline, and one cell under
+    // it on the opposite face, ringed by land: the sea is the face only.
+    let grid = Grid::new(8);
+    let n = grid.cell_count();
+    let mut h = vec![100.0_f32; n];
+    let face = n / 6;
+    h[..face].iter_mut().for_each(|v| *v = -100.0);
+    let pit = grid.cell(5, 4, 4);
+    h[pit] = -500.0;
+    let sea = sea_mask(&grid, &h, Some(Fraction::new(0.2).unwrap()));
+    assert_eq!(sea[pit], 0, "the pit is not sea");
+    assert!(sea[..face].iter().all(|&m| m == 1), "the face is sea");
+    assert_eq!(sea.iter().filter(|&&m| m == 1).count(), face);
+}
+
+#[test]
+fn equal_sets_keep_the_one_with_the_lowest_cell() {
+    let grid = Grid::new(8);
+    let n = grid.cell_count();
+    let mut h = vec![100.0_f32; n];
+    let (a, b) = (grid.cell(0, 4, 4), grid.cell(5, 4, 4));
+    h[a] = -1.0;
+    h[b] = -1.0;
+    // Same area by the cube's symmetry between faces.
+    assert_eq!(grid.area(a), grid.area(b));
+    let sea = sea_mask(&grid, &h, Some(Fraction::new(0.1).unwrap()));
+    assert!(a < b);
+    assert_eq!((sea[a], sea[b]), (1, 0));
 }
 
 #[test]

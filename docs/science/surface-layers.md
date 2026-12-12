@@ -610,9 +610,9 @@ engine 13):
 
 | Field | Code | Values | Stored |
 | --- | --- | --- | --- |
-| Surface liquid | `surface.liquid` | 0 land, 1 water, 2 hydrocarbons, 3 nitrogen, 4 lava | exact |
+| Surface liquid | `surface.liquid` | 0 land, 1 water, 2 hydrocarbons, 3 nitrogen, 4 lava, on the sea and the lakes | exact |
 | Seasonal snow | `surface.snow-season` | days a year | exact |
-| Surface material | `surface.material` | 0 sea, 1 ice, 2 regolith, 3 rock, 4 soil, 5 salt, 6 sand | exact |
+| Surface material | `surface.material` | 0 water (the sea, a lake without salt), 1 ice, 2 regolith, 3 rock, 4 soil, 5 salt, 6 sand | exact |
 | Vegetation | `surface.vegetation` | cover, 0 to 1 | 16 bits over 0 to 1 |
 
 The notes (`world.surface.no-plants`, `world.surface.no-outlet`) are in
@@ -676,10 +676,13 @@ The map stores one material per cell, the dominant one:
   A basin whose evaporation is no more than its rain ($E \le P$)
   overflows and gets no salt; so does a basin whose lake would be
   larger than the depression's floor, since it would rise above its
-  spill level and the basin spills. In the others, the floor's lowest
-  cells by height are salt, over the lake's area $A_L = Q_{in}/(E - P)$
-  given above. Salt lakes and playas are one class: the map has no
-  lake layer. $Q_{in}$ is the runoff of Fu's curve routed to the floor,
+  spill level and the basin spills. In the others, the lake of area
+  $A_L = Q_{in}/(E - P)$ given above floods from the floor's lowest
+  cell through its neighbours on the floor, lowest first (world engine
+  22, #1298; [Where a lake stands](rivers-and-lakes.md#where-a-lake-stands)),
+  and its cells are salt, the lake's bed, with the lake's liquid over
+  them in `surface.liquid`. Salt lakes and playas are one class.
+  $Q_{in}$ is the runoff of Fu's curve routed to the floor,
   the overflow of the basins above included, by the routing of [How
   does water find its way to the sea?](rivers-and-lakes.md) (world
   engine 21); E is the potential evaporation of
@@ -739,7 +742,7 @@ $$
 | $f_c$ | 0 | 0.025 | 0.15 | 0.275 | 0.65 | 0.9 | 1 |
 
 and is 1 beyond SWI = 35. The middles are a calibration. Vegetation is
-0 on the sea, on ice and on salt, and is kept on bare rock (the cover
+0 on the sea, on the lakes, on ice and on salt, and is kept on bare rock (the cover
 is the climate's limit, not a reading of the material). On a year that
 is not Earth's, SWI is counted like W4a's warm season
 ([The growing season as a duration](climate-classes.md#the-growing-season-as-a-duration)):

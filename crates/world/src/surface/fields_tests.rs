@@ -61,6 +61,7 @@ fn climate(ice_edge: IceEdge) -> climate::Forcing {
 }
 
 /// Sea where the sine of the latitude is below -0.8; land elsewhere,
+/// above the waterline,
 /// at 288 K and 3e-5 kg m^-2 s^-1 (about 950 mm a year) except on the
 /// cells `cold` picks, at 250 K.
 struct World {
@@ -73,8 +74,12 @@ struct World {
 fn world() -> World {
     let grid = Grid::new(8);
     let n = grid.cell_count();
-    let sea = (0..n).map(|k| u8::from(grid.point(k)[2] < -0.8)).collect();
-    let height = (0..n).map(|k| grid.point(k)[2] as f32).collect();
+    let sea: Vec<u8> = (0..n).map(|k| u8::from(grid.point(k)[2] < -0.8)).collect();
+    // The land above the waterline (none of it a detached lake, #1298),
+    // rising to the north.
+    let height = (0..n)
+        .map(|k| if sea[k] == 1 { -1.0 } else { grid.point(k)[2] as f32 + 1.0 })
+        .collect();
     let cold = (0..n).map(|k| grid.point(k)[2] > 0.8).collect();
     World {
         grid,
@@ -290,7 +295,8 @@ fn no_soil_or_salt_where_water_cannot_be_liquid() {
     let sea: Vec<u8> = theta.iter().map(|&t| u8::from(t > 2.5)).collect();
     let height: Vec<f32> = theta
         .iter()
-        .map(|&t| if t > 2.5 { -4.0 } else { t.min(4.0 - t) as f32 })
+        // The bottom above the waterline: not a detached lake (#1298).
+        .map(|&t| if t > 2.5 { -4.0 } else { (t.min(4.0 - t) + 0.1) as f32 })
         .collect();
     let steps = Steps::from_fn(n, |_, _| 288.0);
     let rain = Rain::from_fn(n, |_, _| 1.6e-5);
@@ -739,4 +745,20 @@ fn an_overflowing_pit_is_in_the_catchment_below() {
     let bottom = (0..n).find(|&k| (theta[k] - 0.8).abs() < 0.05).unwrap();
     assert!(l.closed_catchment[bottom]);
     assert!(l.closed_catchment[centre]);
+    // #1298: the pit overflows, so its whole floor is a fresh lake (the
+    // liquid, no material); the dry basin's lake is its salt, the
+    // liquid over it; the slopes stay land.
+    let Values::U8(liquid) = &get(&l, LIQUID).unwrap().values else {
+        panic!("liquid is U8")
+    };
+    let m = material(&l);
+    let pit = drainage.depression(centre).unwrap();
+    for &k in &drainage.floors()[pit] {
+        assert_eq!((liquid[k], m[k]), (1, SEA_CODE), "pit cell {k}");
+    }
+    assert_eq!(m[bottom], material_code(Material::Salt));
+    assert_eq!(liquid[bottom], 1);
+    for k in (0..n).filter(|&k| sea[k] == 0 && drainage.depression(k).is_none()) {
+        assert_eq!(liquid[k], 0, "slope cell {k}");
+    }
 }

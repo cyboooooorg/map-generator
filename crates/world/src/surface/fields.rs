@@ -9,13 +9,14 @@ use science::surface::{
 use science::units::{Day, Kelvin, Metre, Pascal, Second, WattPerSquareMetre};
 use timeline::{Code, LiquidKind, SEASON_STEPS, ZONAL_BANDS};
 
-use super::{Drainage, Forcing, SurfaceError, lakes, notes, rock, salt};
+use super::{Drainage, Forcing, SurfaceError, lake_cells, lakes, notes, rock};
 use crate::Note;
 use crate::climate::{self, ClimateError, Rain, Steps, band_value};
 use crate::fields::{Field, FieldId, Storage, Values};
 use crate::grid::Grid;
 
-/// The sea's liquid: 0 on land, else [`liquid_code`].
+/// The liquid of the sea and the lakes: 0 on land, else [`liquid_code`].
+/// A lake is a cell with a liquid off the sea (`relief.sea` 0).
 pub const LIQUID: &str = "surface.liquid";
 /// The season the snow lies in.
 pub const SNOW_SEASON: &str = "surface.snow-season";
@@ -30,8 +31,8 @@ pub const DISCHARGE: &str = "hydrology.discharge";
 /// at least half, ends in a basin that holds its water.
 const MOST: f64 = 0.5;
 
-/// Definition: the code of the sea in a material layer, 0; the materials
-/// start at 1 ([`material_code`]).
+/// Definition: the code of the sea, or of a lake with no salt bed, in a
+/// material layer, 0; the materials start at 1 ([`material_code`]).
 pub const SEA_CODE: u8 = 0;
 
 /// Definition: the code of a material in the layer, 1 to 6 in the order
@@ -74,11 +75,15 @@ pub fn liquid_code(kind: LiquidKind) -> u8 {
         .map_or(0, |i| i as u8 + 1)
 }
 
-/// The liquid of each cell: the kind's code on the sea, 0 on land and
-/// everywhere when the surface has no liquid.
-pub fn liquid(forcing: &Forcing, sea: &[u8]) -> (FieldId, Field) {
+/// The liquid of each cell: the kind's code on the sea and the `lake`
+/// cells, 0 on land and everywhere when the surface has no liquid.
+pub fn liquid(forcing: &Forcing, sea: &[u8], lake: &[bool]) -> (FieldId, Field) {
     let code = forcing.liquid.map_or(0, liquid_code);
-    let values = sea.iter().map(|&s| if s == 1 { code } else { 0 }).collect();
+    let values = sea
+        .iter()
+        .zip(lake)
+        .map(|(&s, &l)| if s == 1 || l { code } else { 0 })
+        .collect();
     (
         FieldId(Code::of(LIQUID)),
         Field {
@@ -191,8 +196,28 @@ fn year(
     })
 }
 
-/// The four surface fields of a body: the sea's liquid, the snow season,
+/// The cells at or under the waterline off the sea, on a world with a
+/// sea: the lakes of a world whose lakes have no balance to size them
+/// (no water cycle, or no liquid water), filled to the waterline as the
+/// relief left them (Wiki study 80 § 8.1).
+pub fn detached(height: &[f32], sea: &[u8]) -> Vec<bool> {
+    let wet = sea.contains(&1);
+    height
+        .iter()
+        .zip(sea)
+        .map(|(&h, &s)| wet && s == 0 && h <= 0.0)
+        .collect()
+}
+
+/// The four surface fields of a body: the liquid of the sea and the
+/// lakes, the snow season,
 /// the material and the vegetation, and the notes of what is missing.
+///
+/// A lake (Wiki study 80 § 8) stands in each depression of the drainage
+/// that holds its water, on its lowest cells, with its salt as its bed,
+/// and fills each depression that overflows; without that balance (no
+/// `rain`, or no liquid water) the [`detached`] cells are the lakes.
+/// Lakes have no vegetation, and no material but their salt or ice.
 ///
 /// Without `rain` (no water cycle) there is no snow season, no
 /// vegetation and no salt: the ice is the land inside the edge of the
@@ -274,6 +299,7 @@ pub fn layers(
 
     let mut ice = vec![false; n];
     let mut salty = vec![false; n];
+    let mut lake = None;
     let mut closed_catchment = Vec::new();
     let mut discharge = None;
     if rain.is_some() {
@@ -289,7 +315,9 @@ pub fn layers(
         {
             let (p, pet) = (per(|y| y.precipitation), per(|y| y.pet));
             let (lakes, through) = lakes(grid, &drainage, &p, &pet);
-            salty = salt(grid, drainage.floors(), &lakes);
+            let (closed, open) = lake_cells(grid, &drainage, &lakes);
+            lake = Some(closed.iter().zip(&open).map(|(&c, &o)| c || o).collect());
+            salty = closed;
             // The water stops only on the floors that hold it, as in the
             // discharge; overflowing floors pass it on by their shares.
             let ends = drainage.ending(|k| {
@@ -314,8 +342,9 @@ pub fn layers(
             ice[k] = climate::iced(climate.ice_sheet_edge, grid.point(k)[2])?;
         }
     }
+    let lake: Vec<bool> = lake.unwrap_or_else(|| detached(height, sea));
     let candidates: Vec<bool> = (0..n)
-        .map(|k| sea[k] == 0 && !ice[k] && !salty[k])
+        .map(|k| sea[k] == 0 && !lake[k] && !ice[k])
         .collect();
     let bare = rock(grid, radius, cones, height, &candidates, forcing.young_lava);
     // Calibration: soil where liquid water can weather the ground, read
@@ -331,6 +360,7 @@ pub fn layers(
     let material: Vec<u8> = (0..n)
         .map(|k| match () {
             () if sea[k] != 0 => SEA_CODE,
+            () if lake[k] && !salty[k] => SEA_CODE,
             () if ice[k] => material_code(Material::Ice),
             () if salty[k] => material_code(Material::Salt),
             () if bare[k] => material_code(Material::Rock),
@@ -338,7 +368,7 @@ pub fn layers(
         })
         .collect();
 
-    let mut fields = vec![liquid(forcing, sea)];
+    let mut fields = vec![liquid(forcing, sea, &lake)];
     if rain.is_some() {
         fields.push(field(SNOW_SEASON, per(|y| y.snow_days), Storage::Exact));
     }
@@ -356,7 +386,7 @@ pub fn layers(
     if rain.is_some() && forcing.plants {
         let cover = (0..n)
             .map(|k| match &years[k] {
-                Some(y) if material[k] != material_code(Material::Ice) && !salty[k] => {
+                Some(y) if material[k] != material_code(Material::Ice) && !lake[k] => {
                     let ai = if y.pet > 0.0 {
                         y.precipitation / y.pet
                     } else {

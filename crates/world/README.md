@@ -94,8 +94,11 @@ the body seed (no shared stream):
 
 The height is stored as `relief.height`, `u16` over plus or minus 25 km
 (`HEIGHT_RANGE`), a step under a metre. The sea mask `relief.sea`
-(`sea_mask`) is `u8`, categorical, stored exactly: 1 where the height is
-at or under 0 m on a world with an ocean share above 0, 0 elsewhere. A
+(`sea_mask`) is `u8`, categorical, stored exactly: 1 on the largest
+connected set, by area, of the cells at or under 0 m on a world with an
+ocean share above 0, 0 elsewhere (engine 22, #1298): a pit under the
+waterline apart from it is not sea but a depression of the surface's
+drainage, where `surface.liquid` may lay a lake. A
 world without liquid has no sea cell, and neither, for now, has a world
 of hydrocarbons, nitrogen or lava, whose `ocean_share` the system engine
 publishes as 0, nor a frozen ocean (a snowball world), which the engine
@@ -230,9 +233,9 @@ not ice. It stores five fields:
 
 | Code | Values | Storage |
 | --- | --- | --- |
-| `surface.liquid` | 0 land, 1 water, 2 hydrocarbons, 3 nitrogen, 4 lava, `u8` | exact, categorical |
+| `surface.liquid` | 0 land, 1 water, 2 hydrocarbons, 3 nitrogen, 4 lava, `u8`, on the sea and the lakes; a lake is a liquid where `relief.sea` is 0 | exact, categorical |
 | `surface.snow-season` | Days a year under snow, `f32`; never exactly 0 on land under a water cycle (the logistic snow share), so compare it to a number of days | exact |
-| `surface.material` | 0 sea, 1 ice, 2 regolith, 3 rock, 4 soil, 5 salt, 6 sand, `u8` | exact, categorical |
+| `surface.material` | 0 water (the sea, a lake without salt), 1 ice, 2 regolith, 3 rock, 4 soil, 5 salt, 6 sand, `u8` | exact, categorical |
 | `surface.vegetation` | Cover, 0 to 1, `f32` | `u16` over 0 to 1 |
 | `hydrology.discharge` | Mean river discharge through a land cell, m³ s⁻¹, `f32`; 0 on the sea; needs a water cycle, a sea and liquid water; Fu's runoff summed down `surface::Drainage` (Freeman's MFD on the filled surface and its flats), the closed basins' floors keeping theirs, the same pass that sizes their lakes (engine 21, [rivers](../../docs/science/rivers-and-lakes.md#in-the-app)) | exact |
 
@@ -241,6 +244,12 @@ also plants); with one, the material is ice, salt, rock, then soil
 where a step's mean is above 0 °C and water can be liquid (salt too),
 regolith elsewhere; without one, ice inside the ice sheets' edge (#1018),
 then rock or regolith. A body with no zonal climate stores the liquid only.
+The lakes (engine 22, #1298): a closed basin's lake floods from its
+floor's lowest cell up to its balance's area and its salt is its bed;
+an overflowing depression is lake over its whole floor; without a
+water cycle or liquid water, every cell at or under the waterline off
+the sea is lake (`surface::detached`). See
+[rivers and lakes](../../docs/science/rivers-and-lakes.md#in-the-app).
 The vegetation's aridity reads the potential evaporation
 `science::surface::potential_mm`, the climate engine's `η A / L` under
 its bulk limit (the water cycle's `min`) at the cell's step
@@ -253,7 +262,7 @@ plants) and `world.surface.no-outlet` (a water cycle with no water sea
 for the rivers). See [the surface layers page](../../docs/science/surface-layers.md#in-the-app).
 
 `surface::biomes` (W4c, engine 16) adds `surface.biome` (`u8`, exact,
-categorical; `science::biome::Biome` coded 0 to 20 by
+categorical; `science::biome::Biome` coded 0 to 21 by
 `surface::biome_code`), read from the fields above, `climate.sea-ice`
 and `climate.koppen`; without a zonal climate the seas are named and
 the land is 0. See [the biomes page](../../docs/science/biomes.md#in-the-app).

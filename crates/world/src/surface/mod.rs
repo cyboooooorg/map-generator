@@ -14,10 +14,10 @@ use std::fmt;
 
 use crate::climate::ClimateError;
 
-pub(crate) use basins::{lakes, salt};
+pub(crate) use basins::{lake_cells, lakes};
 pub use biomes::{BIOME, BIOMES, biome_code, biome_from_code, biomes};
 pub use drainage::{Drainage, FREEMAN_EXPONENT};
-pub(crate) use fields::liquid;
+pub(crate) use fields::{detached, liquid};
 pub use fields::{
     DISCHARGE, LIQUID, LIQUIDS, Layers, MATERIAL, SNOW_SEASON, VEGETATION, layers, liquid_code,
     material_code,

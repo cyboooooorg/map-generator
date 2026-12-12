@@ -26,6 +26,12 @@ run off most of their rain, dry ones almost none. Summed down the
 drainage, it gives each cell's mean river discharge in m³ s⁻¹. Where a
 river is drawn is left to the viewer.
 
+The sea is the one body of water under the waterline that is connected
+and largest; any other pit under the waterline is a depression like
+the others. A depression whose water evaporates as fast as it arrives
+holds a lake at its bottom; one that receives more spills over and is
+full to its rim (Barnes, Callaghan & Wickert 2021).
+
 ## The science
 
 ### Routing: many directions, weighted by slope
@@ -124,6 +130,39 @@ covers about 225 km², more than the area threshold: on this grid a
 river is a matter of display, by discharge class, not a physical
 channel head.
 
+### Sea or lake
+
+Height alone does not tell the sea: "Since land close to the shoreline
+can also be 0 or even negative, using elevation alone as a criterion
+does not allow for a clean identification of the ocean shoreline", and
+HydroSHEDS treats "all detached ocean surfaces (e.g. small estuaries
+entirely surrounded by land cells)" as land (Lehner 2022, § 3.1.2).
+HydroLAKES counts the Caspian Sea, below sea level and the largest
+inland water, among its lakes (Messager et al. 2016). The sea is the
+water connected to the ocean; what lies apart from it is a lake, or
+dry ground.
+
+### Where a lake stands
+
+"As depressions fill, their water surfaces eventually reach a spill
+elevation [...] at which they overflow into neighboring depressions"
+(Barnes, Callaghan & Wickert 2021, § 2.1). A depression that holds less
+than it can take floods from its pit upwards: a priority queue "returns
+cells ordered from lowest to highest elevation", taking only the
+neighbours of cells already flooded, until "the cells visited so far
+collectively have enough volume to hold the water" (§ 3.3). Two
+sub-depressions merge only "when both depressions are full" (Fig. 1).
+Barnes et al. route a given runoff and leave out evaporation: the
+closed lake's size comes from its balance, Huybers, Rupper & Roe
+(2015)'s $A_L = Q_{in} / (E - P)$ ([Salt in closed
+basins](surface-layers.md#salt-in-closed-basins)).
+
+**Orders of magnitude.** HydroLAKES maps "1.42 million individual
+polygons of natural lakes with a total surface area of
+2.67 × 10⁶ km² (1.8% of global land area)" (Messager et al. 2016,
+abstract), lakes of 10 ha and more. A 15 km cell covers about
+225 km².
+
 ## Calibrations
 
 None. Freeman's exponent, Fu's ω and the factor 2 of the flats come
@@ -131,9 +170,15 @@ from their sources; the rest are definitions.
 
 ## In the app
 
-The rules #408 implements, decided on 2026-12-12 (track T1, #603;
-world engine 21), in `world::surface::Drainage` and
-`world::surface::layers`:
+The rules #408 and #1298 implement, decided on 2026-12-12 (track T1,
+#603; world engines 21 and 22), in `world::relief::sea_mask`,
+`world::surface::Drainage` and `world::surface::layers`:
+
+- **sea**: the largest connected set, by area, of the cells at or
+  under the waterline, through the grid's neighbours (eight, seven at
+  the cube's corners), a tie going to the set with the lowest cell
+  index (`relief.sea`). The other sets are land for the drainage and
+  for the climate;
 
 - **fill**: Barnes et al. (2014b)'s priority-flood from the sea, no
   $\varepsilon$; the depressions (land filled above its height) are the
@@ -175,7 +220,19 @@ world engine 21), in `world::surface::Drainage` and
 - **discharge**: the same pass, in m³ s⁻¹: what passes through each
   cell, the floors that keep their water keeping what reaches them.
   Stored as `hydrology.discharge`, exact `f32`, 0 on the sea, only with
-  a water cycle, a sea and liquid water at the surface.
+  a water cycle, a sea and liquid water at the surface;
+- **lakes**: a floor that keeps its water floods from its lowest cell,
+  the lowest neighbour on the floor first (Barnes et al. 2021's
+  traversal), as long as the flooded area stays within $A_L$; its salt
+  takes the same cells, as the lake's bed. A floor that overflows is
+  lake over its whole floor, filled to its spill level. Without that
+  balance (no water cycle, or no liquid water) every cell at or under
+  the waterline off the sea is lake, filled to the waterline as the
+  relief left it. A lake is a cell of `surface.liquid` off the sea: the
+  surface's liquid code where `relief.sea` is 0. Its material is its
+  salt, ice, or 0 (water); it has no vegetation, and its biome is
+  `lake` ([biomes](biomes.md#in-the-app)). No minimum area or depth:
+  one cell is already far above HydroLAKES' 10 ha.
 
 The tier-1 tests run Prescott et al.'s cases on the cube-sphere grid
 at a face's centre: the outward cone (50 cells of radius on a grid of
@@ -211,8 +268,21 @@ cell to the sea, each through at least two neighbours.
   level) are decided one after the other: water the second sends to the
   first, after the first was found to hold its water, stays there
   without resizing its lake.
-- Lakes on the map and the sea's connectivity are not drawn yet
-  (#1298).
+- One lake per depression of the fill, sized from all the water its
+  floor receives and grown from its single lowest cell. Barnes et al.
+  (2021) fill each sub-depression from its own water and merge them
+  when both are full; water reaching a second sub-pit behind a saddle
+  the lake does not reach is counted in the one lake (#1313).
+- The climate reads the connected sea only: a lake neither tempers its
+  shores' seasons nor counts in the distance to the sea, because the
+  lakes are found after the climate whose rain they need (#1312).
+- The sea level is still the height that leaves the system's ocean
+  share under it. The detached sets' water now follows their balance,
+  so the connected sea covers a little less than that share (#773).
+- The relief is not eroded yet (#635): it keeps pits that erosion would
+  fill or breach, so the map holds more lakes than an eroded relief
+  would. HydroLAKES' 1.8 % of the land is a yardstick for the oracle's
+  report, not a target.
 
 ## Sources
 
@@ -228,6 +298,10 @@ cell to the sea, each through at least two neighbours.
   elevation models. *Computers & Geosciences* 62, 117-127.
   [doi:10.1016/j.cageo.2013.04.024](https://doi.org/10.1016/j.cageo.2013.04.024);
   read in [arXiv:1511.04463](https://arxiv.org/abs/1511.04463).
+- Barnes, R., Callaghan, K. L., Wickert, A. D. (2021). Computing water
+  flow through complex landscapes – Part 3: Fill–Spill–Merge: flow
+  routing in depression hierarchies. *Earth Surface Dynamics* 9,
+  105–121. doi:10.5194/esurf-9-105-2021.
 - Budyko, M. I. (1974). *Climate and Life*. Academic Press. Not read;
   via Moussa & Lhomme (2016).
 - Freeman, T. G. (1991). Calculating catchment area with divergent flow
@@ -242,10 +316,18 @@ cell to the sea, each through at least two neighbours.
   evapotranspiration exceeds precipitation. *Hydrology and Earth System
   Sciences* 20, 2195-2205.
   [doi:10.5194/hess-20-2195-2016](https://doi.org/10.5194/hess-20-2195-2016).
+- Huybers, K., Rupper, S., Roe, G. H. (2015). *Climate Dynamics*.
+  [PDF](https://earthweb.ess.washington.edu/roe/GerardWeb/Publications_files/HuybersRupperRoe_Lakes_ClimDyn15.pdf).
 - Lehner, B. (2019). HydroRIVERS Technical Documentation v1.0. Dataset:
   Lehner, B., Grill, G. (2013). Global river hydrography and network
   routing. *Hydrological Processes* 27, 2171-2186.
   [doi:10.1002/hyp.9740](https://doi.org/10.1002/hyp.9740).
+- Lehner, B. (2022). HydroSHEDS Technical Documentation v1.4. Read in
+  study 80, § 6.
+- Messager, M. L., Lehner, B., Grill, G., Nedeva, I., Schmitt, O.
+  (2016). Estimating the volume and age of water stored in global lakes
+  using a geo-statistical approach. *Nature Communications* 7, 13603.
+  doi:10.1038/ncomms13603.
 - Montgomery, D. R., Dietrich, W. E. (1992). Channel initiation and the
   problem of landscape scale. *Science* 255, 826-830.
   [doi:10.1126/science.255.5046.826](https://doi.org/10.1126/science.255.5046.826);

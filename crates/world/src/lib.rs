@@ -62,8 +62,12 @@ use timeline::WorldEngine;
 /// surface and its flats' gradient, sizes the closed basins' lakes from
 /// the Fu runoff it carries to their floors, upstream overflow included,
 /// finds the closed catchments by it, and stores the river discharge,
-/// `hydrology.discharge` (#408).
-pub const ENGINE_VERSION: WorldEngine = WorldEngine(21);
+/// `hydrology.discharge` (#408); 22 keeps as sea only the largest
+/// connected set under the waterline, lays the lakes on
+/// `surface.liquid` (a closed basin's lake flooded from its pit, an
+/// overflowing depression filled to its spill level) and names them
+/// with the `lake` biome (#1298).
+pub const ENGINE_VERSION: WorldEngine = WorldEngine(22);
 
 /// Every field code [`build()`] can store: a world holds a subset of
 /// them, by its body. A caller can refuse any other code before it

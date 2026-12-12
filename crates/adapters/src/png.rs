@@ -329,6 +329,7 @@ impl Ramp {
                 [42, 62, 32],    // continental forest
                 [38, 56, 36],    // taiga
                 [118, 112, 88],  // tundra
+                [28, 60, 90],    // lake: the legacy's lake colour
             ],
             // Colours for telling the biomes apart, every two at least 80
             // apart in RGB (#1083): blues for water and ice, greens for
@@ -355,6 +356,7 @@ impl Ramp {
                 [30, 150, 105],  // continental forest
                 [15, 75, 75],    // taiga
                 [165, 150, 195], // tundra
+                [0, 150, 255],   // lake
             ],
         };
         Ramp::new(

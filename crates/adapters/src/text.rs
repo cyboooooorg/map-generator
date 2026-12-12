@@ -39,6 +39,7 @@ pub fn biome(biome: Biome) -> &'static str {
         Biome::ContinentalForest => "continental forest",
         Biome::Taiga => "taiga",
         Biome::Tundra => "tundra",
+        Biome::Lake => "lake",
     }
 }
 
@@ -136,7 +137,7 @@ pub fn field_labels(field: &FieldId) -> Vec<(f32, &'static str)> {
             .iter()
             .map(|c| (f32::from(climate::class_code(*c)), c.symbol()))
             .collect(),
-        MATERIAL => std::iter::once((0.0, "sea"))
+        MATERIAL => std::iter::once((0.0, "water"))
             .chain(
                 Ground::ALL
                     .iter()
@@ -318,14 +319,14 @@ mod tests {
     fn the_material_legend_names_every_code() {
         let material = field_labels(&FieldId(Code::of(MATERIAL)));
         assert_eq!(material.len(), 7);
-        assert_eq!(material[0].1, "sea");
+        assert_eq!(material[0].1, "water");
         assert!(material.iter().enumerate().all(|(i, l)| l.0 == i as f32));
         let liquid = field_labels(&FieldId(Code::of(LIQUID)));
         assert_eq!(liquid.len(), 5);
         assert_eq!(liquid[0].1, "land");
         assert!(liquid.iter().enumerate().all(|(i, l)| l.0 == i as f32));
         let biome = field_labels(&FieldId(Code::of(surface::BIOME)));
-        assert_eq!(biome.len(), 21);
+        assert_eq!(biome.len(), 22);
         assert_eq!(biome[17], (17.0, "oceanic forest"));
         assert!(biome.iter().enumerate().all(|(i, l)| l.0 == i as f32));
     }

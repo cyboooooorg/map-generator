@@ -1,7 +1,10 @@
 //! Closed basins: the depressions no path down leads out of to the sea,
-//! their catchments, and the salt flat a dry one leaves on its floor.
+//! their catchments, and the lakes they hold on the map.
 //!
 //! Reference: `docs/science/surface-layers.md`, "Salt in closed basins".
+
+use std::cmp::Reverse;
+use std::collections::BinaryHeap;
 
 use science::surface::{lake_area, runoff_mm};
 
@@ -60,27 +63,54 @@ pub fn lakes(
     (lakes, through.into_iter().map(|[q]| q).collect())
 }
 
-/// Which cells hold salt: in each depression that holds its water (its
-/// entry of [`lakes`] is `Some`), the floor's lowest cells by height as
-/// long as their area stays within the lake.
-pub fn salt(grid: &Grid, floors: &[Vec<usize>], lakes: &[Option<f64>]) -> Vec<bool> {
-    let mut salt = vec![false; grid.cell_count()];
-    for (floor, &lake) in floors.iter().zip(lakes) {
+/// The lakes on the map: which cells a closed lake covers (its salt is
+/// its bed), and which an overflowing one does (Wiki study 80 § 8.2).
+///
+/// - A depression that holds its water (its entry of [`lakes`] is
+///   `Some`) floods from its floor's lowest cell, the lowest neighbour on
+///   its floor first (Barnes, Callaghan & Wickert 2021, ESurf 9, 105,
+///   § 3.3), as long as the area flooded stays within the lake.
+/// - One that overflows (`None`) stands at its spill level: its whole
+///   floor is lake.
+pub fn lake_cells(
+    grid: &Grid,
+    drainage: &Drainage,
+    lakes: &[Option<f64>],
+) -> (Vec<bool>, Vec<bool>) {
+    let n = grid.cell_count();
+    let (mut closed, mut open) = (vec![false; n], vec![false; n]);
+    // A cell's place on its floor, lowest first (height, then index): the
+    // flood's priority. The floors are disjoint, so one table serves all.
+    let mut rank = vec![0; n];
+    let mut queued = vec![false; n];
+    for (d, (floor, &lake)) in drainage.floors().iter().zip(lakes).enumerate() {
         let Some(lake) = lake else {
+            floor.iter().for_each(|&k| open[k] = true);
             continue;
         };
+        for (r, &k) in floor.iter().enumerate() {
+            rank[k] = r;
+        }
+        let mut queue = BinaryHeap::from([Reverse(0)]);
+        queued[floor[0]] = true;
         let mut covered = 0.0;
-        for &k in floor {
+        while let Some(Reverse(r)) = queue.pop() {
+            let k = floor[r];
             covered += grid.area(k);
             if covered > lake {
                 break;
             }
-            salt[k] = true;
+            closed[k] = true;
+            for j in grid.neighbours(k) {
+                if drainage.depression(j) == Some(d) && !queued[j] {
+                    queued[j] = true;
+                    queue.push(Reverse(rank[j]));
+                }
+            }
         }
     }
-    salt
+    (closed, open)
 }
-
 #[cfg(test)]
 #[path = "basins_tests.rs"]
 pub(super) mod tests;

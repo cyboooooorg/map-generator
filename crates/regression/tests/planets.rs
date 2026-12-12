@@ -296,7 +296,7 @@ fn every_land_cell_has_a_class() {
 }
 
 /// The surface layers of `state` on the probe layout of
-/// [`every_land_cell_has_a_class`] (flat height, `k % 2` sea, no cones),
+/// [`every_land_cell_has_a_class`] (`k % 2` sea, the land 1 m above it, no cones),
 /// with the water cycle's presence: none when the reference has no zonal
 /// climate or no surface.
 fn probe_layers(
@@ -311,8 +311,10 @@ fn probe_layers(
     forcing.plants |= plants;
     let radius = Metre::from(*state.bulk.radius.value());
     let cells = grid.cell_count();
-    let height = vec![0.0_f32; cells];
     let sea: Vec<u8> = (0..cells).map(|k| (k % 2) as u8).collect();
+    // The land 1 m above the waterline: at 0 it would be a lake detached
+    // from the sea (#1298).
+    let height: Vec<f32> = sea.iter().map(|&s| f32::from(1 - s)).collect();
     let distance = sea_distance(&grid, radius, &sea);
     let rain = precipitation(&climate, &grid, radius, &height, &sea, &distance);
     let map = steps(&climate, &grid, &height, &sea, &distance);
@@ -1723,7 +1725,7 @@ fn the_map_mean_matches_the_global_mean() {
         let height: Vec<f32> = (0..grid.cell_count())
             .map(|k| ((k * 37) % 101) as f32 * 80.0 - 4000.0)
             .collect();
-        let sea = sea_mask(&height, share);
+        let sea = sea_mask(&grid, &height, share);
         let map = steps(
             &forcing,
             &grid,

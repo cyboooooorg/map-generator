@@ -65,12 +65,54 @@ pub struct Relief {
     pub cones: Vec<f32>,
 }
 
-/// The sea mask of `heights`, given above the sea: 1 where a cell is at
-/// or under the sea, 0 elsewhere. A dry world (no liquid, or a share of
-/// 0) has no sea cell, whatever its heights.
-pub fn sea_mask(heights: &[f32], ocean_share: Option<Fraction>) -> Vec<u8> {
-    let wet = ocean_share.is_some_and(|share| share.get() > 0.0);
-    heights.iter().map(|&h| u8::from(wet && h <= 0.0)).collect()
+/// The sea mask of `heights`, given above the sea: 1 on the sea, 0
+/// elsewhere. The sea is the largest connected set of cells at or under
+/// the waterline, by area, through the grid's neighbours; a tie goes to
+/// the set holding the lowest cell index (#1298; Wiki study 80 § 8).
+/// The other sets are not sea: the surface's drainage treats them as
+/// depressions. A dry world (no liquid, or a share of 0) has no sea
+/// cell, whatever its heights.
+///
+/// # Panics
+///
+/// Panics when `heights` does not hold one value per cell of `grid`.
+pub fn sea_mask(grid: &Grid, heights: &[f32], ocean_share: Option<Fraction>) -> Vec<u8> {
+    let n = grid.cell_count();
+    assert_eq!(heights.len(), n, "one height per cell");
+    let mut sea = vec![0; n];
+    if !ocean_share.is_some_and(|share| share.get() > 0.0) {
+        return sea;
+    }
+    let under = |k: usize| heights[k] <= 0.0;
+    let mut seen = vec![false; n];
+    let mut largest: (f64, Vec<usize>) = (0.0, Vec::new());
+    for start in 0..n {
+        if !under(start) || seen[start] {
+            continue;
+        }
+        seen[start] = true;
+        let mut set = vec![start];
+        let mut i = 0;
+        while i < set.len() {
+            for j in grid.neighbours(set[i]) {
+                if under(j) && !seen[j] {
+                    seen[j] = true;
+                    set.push(j);
+                }
+            }
+            i += 1;
+        }
+        let area: f64 = set.iter().map(|&k| grid.area(k)).sum();
+        // Strictly larger: the first set found, holding the lowest index,
+        // keeps a tie.
+        if area > largest.0 {
+            largest = (area, set);
+        }
+    }
+    for k in largest.1 {
+        sea[k] = 1;
+    }
+    sea
 }
 
 /// The height of the sea: the quantile that leaves `ocean_share` of the
@@ -131,7 +173,7 @@ pub fn generate(state: &PlanetState, seed: Seed, grid: &Grid) -> Result<Relief, 
         *h -= level;
     }
     let sea = Field {
-        values: Values::U8(sea_mask(&height, forcing.ocean_share)),
+        values: Values::U8(sea_mask(grid, &height, forcing.ocean_share)),
         categorical: true,
         storage: Storage::Exact,
     };
