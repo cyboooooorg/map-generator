@@ -25,7 +25,7 @@ mod snowpack;
 mod sublimation;
 mod vegetation;
 
-pub use basin::{RUNOFF_SHARE, lake_share};
+pub use basin::lake_area;
 pub use condense::{
     Condensed, cold_trapped, condensables, condense, condensed_air, titan_like_air,
 };

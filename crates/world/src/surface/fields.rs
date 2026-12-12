@@ -4,8 +4,7 @@ use rayon::prelude::*;
 use science::constants::{JULIAN_YEAR_DAYS, MILLIMETRES_PER_METRE, ZERO_CELSIUS};
 use science::radiation::gases::PartialPressures;
 use science::surface::{
-    Edge, Material, SnowStep, Sublimation, potential_mm, runoff_mm, snow_year, summer_warmth,
-    vegetation_cover,
+    Edge, Material, SnowStep, Sublimation, potential_mm, snow_year, summer_warmth, vegetation_cover,
 };
 use science::units::{Day, Kelvin, Metre, Pascal, Second, WattPerSquareMetre};
 use timeline::{Code, LiquidKind, SEASON_STEPS, ZONAL_BANDS};
@@ -289,18 +288,26 @@ pub fn layers(
             && let Some(drainage) = Drainage::new(grid, height, sea)
         {
             let (p, pet) = (per(|y| y.precipitation), per(|y| y.pet));
-            let lakes = lakes(grid, &drainage, &p, &pet);
+            let (lakes, through) = lakes(grid, &drainage, &p, &pet);
             salty = salt(grid, drainage.floors(), &lakes);
-            let closed = |k: usize| drainage.depression(k).is_some_and(|d| lakes[d].is_some());
+            // The water stops only on the floors that hold it, as in the
+            // discharge; overflowing floors pass it on by their shares.
             let ends = drainage.ending(|k| {
                 drainage
                     .depression(k)
-                    .map(|_| f64::from(u8::from(closed(k))))
+                    .is_some_and(|d| lakes[d].is_some())
+                    .then_some(1.0)
             });
             closed_catchment = ends.iter().map(|&e| e >= MOST).collect();
-            discharge = Some(river_discharge(
-                grid, radius, forcing, &drainage, &years, closed,
-            ));
+            // mm times the unit sphere's area per year to m³ s⁻¹.
+            let scale = radius.0 * radius.0 / MILLIMETRES_PER_METRE / Second::from(forcing.year).0;
+            discharge = Some(
+                through
+                    .iter()
+                    .zip(&years)
+                    .map(|(q, y)| if y.is_some() { (q * scale) as f32 } else { 0.0 })
+                    .collect(),
+            );
         }
     } else {
         for k in (0..n).filter(|&k| sea[k] == 0) {
@@ -371,38 +378,6 @@ pub fn layers(
         notes: notes(forcing, rain.is_some(), sea),
         closed_catchment,
     })
-}
-
-/// The mean discharge through each cell, m³ s⁻¹: the runoff of each land
-/// cell ([`runoff_mm`] of its annual precipitation and PET, a depth over
-/// the year `forcing.year`) times its area, carried down the drainage;
-/// the floors of the basins `closed` accepts keep what reaches them,
-/// those that overflow pass it on. 0 on the sea.
-fn river_discharge(
-    grid: &Grid,
-    radius: Metre,
-    forcing: &Forcing,
-    drainage: &Drainage,
-    years: &[Option<Year>],
-    closed: impl Fn(usize) -> bool,
-) -> Vec<f32> {
-    let year = Second::from(forcing.year).0;
-    let source: Vec<[f64; 1]> = years
-        .iter()
-        .enumerate()
-        .map(|(k, y)| {
-            let depth = y
-                .as_ref()
-                .map_or(0.0, |y| runoff_mm(y.precipitation, y.pet));
-            [depth / MILLIMETRES_PER_METRE * grid.area(k) * radius.0 * radius.0 / year]
-        })
-        .collect();
-    drainage
-        .accumulate(&source, closed)
-        .iter()
-        .zip(years)
-        .map(|(q, y)| if y.is_some() { q[0] as f32 } else { 0.0 })
-        .collect()
 }
 
 fn field(code: &'static str, values: Vec<f32>, storage: Storage) -> (FieldId, Field) {

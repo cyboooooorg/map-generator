@@ -6,6 +6,7 @@ use crate::climate::{Rain, Steps};
 use crate::surface::material_code;
 use science::energy_balance::moisture::latent_heat;
 use science::radiation::gases::Weights;
+use science::surface::runoff_mm;
 use science::units::{
     Bar, Fraction, Kelvin, KilogramPerSquareMetreSecond, MetrePerSecondSquared, Radian,
 };
@@ -268,8 +269,9 @@ fn land_that_never_thaws_is_regolith() {
 
 /// #1011 (study 50 § 3.7): where liquid water cannot stand at the
 /// surface (below water's triple point), the map lays no soil and no
-/// salt: the ground is regolith. A dry bowl (about 50 mm a year under a
-/// warm air) holds salt and soil when liquid water can stand.
+/// salt: the ground is regolith. A dry bowl (about 500 mm a year under a
+/// warm air, below its evaporation) holds salt and soil when liquid water
+/// can stand.
 #[test]
 fn no_soil_or_salt_where_water_cannot_be_liquid() {
     let grid = Grid::new(16);
@@ -291,7 +293,7 @@ fn no_soil_or_salt_where_water_cannot_be_liquid() {
         .map(|&t| if t > 2.5 { -4.0 } else { t.min(4.0 - t) as f32 })
         .collect();
     let steps = Steps::from_fn(n, |_, _| 288.0);
-    let rain = Rain::from_fn(n, |_, _| 1.6e-6);
+    let rain = Rain::from_fn(n, |_, _| 1.6e-5);
     let lay = |f: &Forcing| {
         material(
             &layers(
@@ -694,4 +696,47 @@ fn a_closed_basin_keeps_its_discharge() {
         (into_sea / expected - 1.0).abs() < 1e-5,
         "{into_sea} of {expected}"
     );
+}
+
+/// A pit that overflows into a dry basin: the pit's cells send their
+/// water on to the basin below, so they are in its closed catchment.
+#[test]
+fn an_overflowing_pit_is_in_the_catchment_below() {
+    let grid = Grid::new(16);
+    let centre = grid.cell(0, 8, 8);
+    let c = grid.point(centre);
+    let n = grid.cell_count();
+    let theta: Vec<f64> = (0..n)
+        .map(|k| {
+            let p = grid.point(k);
+            (0..3)
+                .map(|a| p[a] * c[a])
+                .sum::<f64>()
+                .clamp(-1.0, 1.0)
+                .acos()
+        })
+        .collect();
+    let sea: Vec<u8> = theta.iter().map(|&t| u8::from(t > 2.5)).collect();
+    let height = super::super::basins::tests::cascade(&theta);
+    let steps = Steps::from_fn(n, |_, _| 288.0);
+    // About 3 m a year over the pit, above its evaporation; 50 mm
+    // elsewhere.
+    let rain = Rain::from_fn(n, |_, k| if theta[k] < 0.4 { 1e-4 } else { 1.6e-6 });
+    let l = layers(
+        &forcing(false, 0.0),
+        &climate(IceEdge::None),
+        &grid,
+        RADIUS,
+        &steps,
+        Some(&rain),
+        &height,
+        &sea,
+        &vec![0.0; n],
+    )
+    .unwrap();
+    let drainage = Drainage::new(&grid, &height, &sea).unwrap();
+    assert_eq!(drainage.floors().len(), 2);
+    let bottom = (0..n).find(|&k| (theta[k] - 0.8).abs() < 0.05).unwrap();
+    assert!(l.closed_catchment[bottom]);
+    assert!(l.closed_catchment[centre]);
 }

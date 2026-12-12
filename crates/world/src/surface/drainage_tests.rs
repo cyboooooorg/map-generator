@@ -40,7 +40,7 @@ fn width(grid: &Grid, k: usize) -> f64 {
 fn specific(drainage: &Drainage, grid: &Grid) -> Vec<f64> {
     let area: Vec<[f64; 1]> = (0..grid.cell_count()).map(|k| [grid.area(k)]).collect();
     drainage
-        .accumulate(&area, |_| false)
+        .accumulate(&area, |_, _| false)
         .iter()
         .enumerate()
         .map(|(k, a)| a[0] / width(grid, k))

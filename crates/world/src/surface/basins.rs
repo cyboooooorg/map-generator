@@ -3,7 +3,7 @@
 //!
 //! Reference: `docs/science/surface-layers.md`, "Salt in closed basins".
 
-use science::surface::{RUNOFF_SHARE, lake_share};
+use science::surface::{lake_area, runoff_mm};
 
 use super::Drainage;
 use crate::grid::Grid;
@@ -20,10 +20,10 @@ pub struct Basin {
     pub area: f64,
 }
 
-/// The closed basins of a height map whose sea cells (`sea` non-zero) are
-/// the only outlets: the depressions of [`Drainage::new`], each with the
-/// area draining into it by the drainage's shares, every depression's
-/// floor keeping what reaches it. Empty without sea.
+/// The depressions of a height map whose sea cells (`sea` non-zero) are
+/// the only outlets ([`Drainage::new`]), each with the area draining into
+/// it by the drainage's shares, every depression's floor keeping what
+/// reaches it. Empty without sea.
 ///
 /// # Panics
 ///
@@ -33,42 +33,31 @@ pub fn basins(grid: &Grid, height: &[f32], sea: &[u8]) -> Vec<Basin> {
         return Vec::new();
     };
     let area: Vec<[f64; 1]> = (0..grid.cell_count()).map(|k| [grid.area(k)]).collect();
-    catchments(&drainage, &area)
-        .into_iter()
-        .zip(drainage.floors())
-        .map(|(a, floor)| Basin {
-            floor: floor.clone(),
-            area: a[0],
-        })
-        .collect()
-}
-
-/// The sums of `values` over each depression's catchment: what reaches
-/// its floor by the drainage's shares, every floor keeping what reaches
-/// it.
-fn catchments<const D: usize>(drainage: &Drainage, values: &[[f64; D]]) -> Vec<[f64; D]> {
-    let through = drainage.accumulate(values, |k| drainage.depression(k).is_some());
+    let through = drainage.accumulate(&area, |_, _| true);
     drainage
         .floors()
         .iter()
-        .map(|floor| {
-            floor.iter().fold([0.0; D], |mut sum, &k| {
-                for d in 0..D {
-                    sum[d] += through[k][d];
-                }
-                sum
-            })
+        .map(|floor| Basin {
+            floor: floor.clone(),
+            area: floor.iter().map(|&k| through[k][0]).sum(),
         })
         .collect()
 }
 
-/// The lake of each depression of `drainage`, in the same unit as the
-/// grid's areas: `Some` for a basin that holds its water, `None` for one
-/// that overflows, because it is not drier than its rain (`lake_share`
-/// of its catchment's means of the annual `precipitation_mm` and
-/// `pet_mm`, weighted by [`Basin::area`]'s shares), or because the lake
-/// would cover more than its floor and spill over its rim. Annual totals
-/// in mm.
+/// The lake of each depression of `drainage` and the runoff passing
+/// through each cell.
+///
+/// The runoff of each cell is Fu's ([`runoff_mm`]) of its annual
+/// `precipitation_mm` and `pet_mm` times its area, carried down the
+/// drainage ([`Drainage::accumulate`]), upstream depressions first. A
+/// depression holds its water (`Some` lake, in the grid's area unit)
+/// when the steady lake of what reaches its floor ([`lake_area`], with
+/// the floor's area means of the precipitation and the evaporation)
+/// fits on its floor; otherwise (`None`: no drier than its rain, or a
+/// lake that would rise over its rim) it overflows and its water runs
+/// on to the depressions below. The runoff is in mm times the grid's
+/// area unit per year; the floors of the depressions that hold keep
+/// theirs.
 ///
 /// # Panics
 ///
@@ -79,33 +68,37 @@ pub fn lakes(
     drainage: &Drainage,
     precipitation_mm: &[f32],
     pet_mm: &[f32],
-) -> Vec<Option<f64>> {
+) -> (Vec<Option<f64>>, Vec<f64>) {
     let n = grid.cell_count();
     assert_eq!(precipitation_mm.len(), n, "one precipitation per cell");
     assert_eq!(pet_mm.len(), n, "one evaporation per cell");
-    let values: Vec<[f64; 3]> = (0..n)
+    let runoff: Vec<[f64; 1]> = (0..n)
         .map(|k| {
-            let a = grid.area(k);
-            [
-                a,
-                a * f64::from(precipitation_mm[k]),
-                a * f64::from(pet_mm[k]),
-            ]
+            let (p, pet) = (f64::from(precipitation_mm[k]), f64::from(pet_mm[k]));
+            [runoff_mm(p, pet) * grid.area(k)]
         })
         .collect();
-    catchments(drainage, &values)
-        .into_iter()
-        .zip(drainage.floors())
-        .map(|([total, p, pet], floor)| {
-            let lake = lake_share(RUNOFF_SHARE, p / total, pet / total)? * total;
-            (lake <= floor.iter().map(|&k| grid.area(k)).sum::<f64>()).then_some(lake)
-        })
-        .collect()
+    let mut lakes = vec![None; drainage.floors().len()];
+    let through = drainage.accumulate(&runoff, |d, [inflow]| {
+        let floor = &drainage.floors()[d];
+        let area: f64 = floor.iter().map(|&k| grid.area(k)).sum();
+        let mean = |v: &[f32]| {
+            floor
+                .iter()
+                .map(|&k| grid.area(k) * f64::from(v[k]))
+                .sum::<f64>()
+                / area
+        };
+        lakes[d] =
+            lake_area(inflow, mean(precipitation_mm), mean(pet_mm)).filter(|&lake| lake <= area);
+        lakes[d].is_some()
+    });
+    (lakes, through.into_iter().map(|[q]| q).collect())
 }
 
 /// Which cells hold salt: in each depression that holds its water (its
-/// entry of [`lakes`] is `Some`), the floor's lowest cells as long as
-/// their area stays within the lake.
+/// entry of [`lakes`] is `Some`), the floor's lowest cells by height as
+/// long as their area stays within the lake.
 pub fn salt(grid: &Grid, floors: &[Vec<usize>], lakes: &[Option<f64>]) -> Vec<bool> {
     let mut salt = vec![false; grid.cell_count()];
     for (floor, &lake) in floors.iter().zip(lakes) {
@@ -126,4 +119,4 @@ pub fn salt(grid: &Grid, floors: &[Vec<usize>], lakes: &[Option<f64>]) -> Vec<bo
 
 #[cfg(test)]
 #[path = "basins_tests.rs"]
-mod tests;
+pub(super) mod tests;

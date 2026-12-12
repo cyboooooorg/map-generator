@@ -156,16 +156,24 @@ world engine 21), in `world::surface::Drainage` and
 - **order**: sums are carried down with the filled level descending,
   then the mask descending, then the cell index, one cell after the
   other, so a world is the same bytes at any thread count;
-- **basins**: a depression's catchment is the share of each cell's
-  water that reaches its floor (every floor keeping what reaches it);
-  its area and its mean precipitation and PET, weighted by those
-  shares, decide its lake as before. A cell is in a closed catchment
-  when at least half of its water ends in a basin that holds its water;
-- **discharge**: each land cell adds $Q \cdot A_k / \text{year}$, with
-  $Q$ Fu's runoff of its annual precipitation and PET (the vegetation's)
-  and $A_k$ its area; the floors of the basins that hold their water
-  keep what reaches them, those that overflow pass it on. Stored as
-  `hydrology.discharge`, m³ s⁻¹, exact `f32`, 0 on the sea, only with
+- **runoff**: each land cell adds $Q \cdot A_k$ a year, with $Q$ Fu's
+  runoff of its annual precipitation and PET (the vegetation's) and
+  $A_k$ its area, on every land cell, perennial ice included;
+- **basins**: the runoff is carried down in the order above, so a
+  depression's floor has received all its water, the overflow of the
+  depressions above included, when the pass leaves its last cell. Its
+  lake is then the steady lake of that inflow, $A_L = Q_{in} / (E - P)$
+  with $P$ and $E$ (the PET) the floor's area means ([Salt in closed
+  basins](surface-layers.md#salt-in-closed-basins)). A floor with
+  $E \le P$, or whose lake would be larger than the floor, overflows
+  and passes its water on by its shares; the others keep it. A cell is
+  in a closed catchment when at least half of its water ends on a floor
+  that keeps it, the water stopping only there and passing every
+  overflowing floor by its shares, as in the discharge. Half is a
+  definition ("most of its water"), not a sourced value;
+- **discharge**: the same pass, in m³ s⁻¹: what passes through each
+  cell, the floors that keep their water keeping what reaches them.
+  Stored as `hydrology.discharge`, exact `f32`, 0 on the sea, only with
   a water cycle, a sea and liquid water at the surface.
 
 The tier-1 tests run Prescott et al.'s cases on the cube-sphere grid
@@ -188,6 +196,14 @@ cell to the sea, each through at least two neighbours.
   each 15 km cell is an extrapolation no source tests.
 - The flats' distances are great-circle steps, not Barnes et al.'s hop
   counts (above).
+- A lake's inflow counts the runoff of its whole floor, the part under
+  the lake included, on top of the rain on the lake: the lake gets the
+  runoff of its own area twice. The runoff is a small share of the rain
+  where a basin holds its water.
+- Two pits of one flat (a floor split by a rim at exactly the flat's
+  level) are decided one after the other: water the second sends to the
+  first, after the first was found to hold its water, stays there
+  without resizing its lake.
 - Lakes on the map and the sea's connectivity are not drawn yet
   (#1298).
 

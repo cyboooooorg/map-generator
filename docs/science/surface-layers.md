@@ -313,17 +313,22 @@ $$
 \alpha P (A_B - A_L) + P A_L = E A_L
 $$
 
-so the lake covers
+The map knows the inflow without α: the runoff of Budyko's curve,
+routed down to the basin's floor ([How does water find its way to the
+sea?](rivers-and-lakes.md)). With $Q_{in}$ that inflow in place of
+$\alpha P (A_B - A_L)$, the balance $Q_{in} + P A_L = E A_L$ gives the
+lake
 
 $$
-\frac{A_L}{A_B} = \frac{\alpha P}{E - (1-\alpha) P}
+A_L = \frac{Q_{in}}{E - P}
 $$
 
-**In words.** The stronger the evaporation against the rain, the
-smaller the lake. When evaporation is no more than the rain ($E \le P$)
-the lake would be at least as large as its basin: the water spills over
-the rim and the basin is not closed after all. Past that, the lake
-shrinks towards a salt flat as evaporation grows.
+**In words.** The more water flows in, the larger the lake; the
+stronger the evaporation against the rain on the lake, the smaller.
+When evaporation is no more than the rain ($E \le P$) no lake can
+balance its inflow: the water spills over the rim and the basin is not
+closed after all. Past that, the lake shrinks towards a salt flat as
+evaporation grows.
 
 **Orders of magnitude.** In the western United States, salt pans and
 playas cover about 10 000 km² of an endorheic region of about
@@ -523,8 +528,7 @@ found for how much land the early crusts covered.
   thawed days or hours, temperature or age was found that turns
   regolith into soil; ground that never thaws for a day is still
   called soil.
-- **How much of a closed basin is salt.** No global area of playas;
-  one basin's α.
+- **How much of a closed basin is salt.** No global area of playas.
 - **Whether other life follows Earth's limits.** Both vegetation limits
   are Earth's plants.
 
@@ -552,12 +556,10 @@ published value was found; its `Calibration:` doc comment points here
    units younger than the age above); the map applies it to the land
    cells, as if the unit spread evenly between land and sea. Nothing
    was found on how lava splits between land and sea.
-4. **Runoff share, α = 0.13** (`science::surface::RUNOFF_SHARE`). The
-   Great Salt Lake's value in Huybers, Rupper & Roe (2015), one basin
-   used for all. Searched: Mason et al. 1994 (abstract only),
-   Street-Perrott (not found), Bracht-Flyr et al. 2013 (named in a
-   search summary, not read). Not found: α for another basin, or a
-   global value.
+4. **Withdrawn: the runoff share, α = 0.13** (world engine 21, #408).
+   It was the Great Salt Lake's value in Huybers, Rupper & Roe (2015),
+   used for every basin; the lake's inflow is now the routed runoff of
+   Fu's curve ([Salt in closed basins](#salt-in-closed-basins)).
 5. **The CAVM midpoints** (`science::surface::COLD_POINTS`), chosen by us: the middle
    of each subzone's SWI range (3, 7.5, 10.5, 16, 27.5) against the
    middle of its vascular cover range (0.025, 0.15, 0.275, 0.65, 0.9),
@@ -674,17 +676,16 @@ The map stores one material per cell, the dominant one:
   A basin whose evaporation is no more than its rain ($E \le P$)
   overflows and gets no salt; so does a basin whose lake would be
   larger than the depression's floor, since it would rise above its
-  spill level and the basin spills. In the others, the lowest cells in the
-  order of filling are salt, over the share $A_L/A_B$ of the basin's
-  area given above, with α = 0.13, the Great Salt Lake's value (a
-  calibration). Salt lakes and playas are one class: the map has no
-  lake layer. E is the potential evaporation of
+  spill level and the basin spills. In the others, the floor's lowest
+  cells by height are salt, over the lake's area $A_L = Q_{in}/(E - P)$
+  given above. Salt lakes and playas are one class: the map has no
+  lake layer. $Q_{in}$ is the runoff of Fu's curve routed to the floor,
+  the overflow of the basins above included, by the routing of [How
+  does water find its way to the sea?](rivers-and-lakes.md) (world
+  engine 21); E is the potential evaporation of
   [Plants against drought](#plants-against-drought) (the vegetation's,
-  the same annual value per cell) averaged over the basin by area, and
-  P the basin's mean precipitation. Since world engine 21 the basin is
-  the share of each cell's water that reaches its floor by the routing
-  of [How does water find its way to the sea?](rivers-and-lakes.md),
-  not a steepest-descent path;
+  the same annual value per cell) and P the precipitation, both
+  averaged over the floor by area;
 - **soil** on the rest of the land of a world with a water cycle: land
   with at least one season step above 0 °C, where liquid water can
   weather the ground. It reads the summer warmth index the vegetation

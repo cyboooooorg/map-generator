@@ -7,7 +7,7 @@
 //! directions, weighted by slope", "Pits and flats" and "In the app".
 
 use std::cmp::Reverse;
-use std::collections::BinaryHeap;
+use std::collections::{BTreeMap, BinaryHeap};
 
 use crate::grid::Grid;
 use crate::stats::Key;
@@ -303,25 +303,89 @@ impl<'a> Drainage<'a> {
     /// What passes through each cell: its own `source` plus what its
     /// upstream neighbours send it by their [`Drainage::shares`], carried
     /// down in the fixed order (upstream first), so the sums are the same
-    /// bytes on every run. A cell `sink` accepts keeps what reaches it.
+    /// bytes on every run.
+    ///
+    /// A depression's floor keeps what reaches it until the pass leaves
+    /// its last cell, when no more can reach it; `holds` then gets the
+    /// depression and the sum of what its floor received (its own source
+    /// included). A floor `holds` accepts keeps it; one it refuses
+    /// overflows and passes it on by its shares, so the depressions below
+    /// receive the overflow of those above before their turn.
     pub fn accumulate<const D: usize>(
         &self,
         source: &[[f64; D]],
-        sink: impl Fn(usize) -> bool,
+        mut holds: impl FnMut(usize, [f64; D]) -> bool,
     ) -> Vec<[f64; D]> {
-        assert_eq!(source.len(), self.order.len(), "one source per cell");
+        let n = self.order.len();
+        assert_eq!(source.len(), n, "one source per cell");
+        let mut rank = vec![0_u32; n];
+        for (i, &k) in self.order.iter().enumerate() {
+            rank[k as usize] = i as u32;
+        }
+        // The depression whose floor's last cell in the order is at each rank.
+        let mut last = vec![u32::MAX; n];
+        for (d, floor) in self.floors.iter().enumerate() {
+            let r = floor
+                .iter()
+                .map(|&k| rank[k])
+                .max()
+                .expect("a floor has cells");
+            last[r as usize] = d as u32;
+        }
+        // Each depression's choice: undecided, holds, overflows.
+        let mut kept: Vec<Option<bool>> = vec![None; self.floors.len()];
         let mut through = source.to_vec();
         let mut shares = Vec::new();
-        for &k in &self.order {
+        for (i, &k) in self.order.iter().enumerate() {
             let k = k as usize;
-            if sink(k) {
+            if self.depression[k].is_none() {
+                self.shares(k, &mut shares);
+                let v = through[k];
+                for &(j, s) in &shares {
+                    for d in 0..D {
+                        through[j][d] += v[d] * s;
+                    }
+                }
+            }
+            let Some(d) = (last[i] != u32::MAX).then_some(last[i] as usize) else {
+                continue;
+            };
+            let floor = &self.floors[d];
+            let total = floor.iter().fold([0.0; D], |mut sum, &f| {
+                for x in 0..D {
+                    sum[x] += through[f][x];
+                }
+                sum
+            });
+            kept[d] = Some(holds(d, total));
+            if kept[d] == Some(true) {
                 continue;
             }
-            self.shares(k, &mut shares);
-            let v = through[k];
-            for &(j, s) in &shares {
-                for d in 0..D {
-                    through[j][d] += v[d] * s;
+            // Overflow: the floor's water goes on by the shares. The pass
+            // has already left the cells ranked up to `i`, so what reaches
+            // them is carried on here, in rank order; the later cells
+            // pass it with their own. Water reaching a floor that holds
+            // stays there.
+            // shortcut: a floor already decided to hold (a second pit of
+            // the same flat, ranked between this floor's cells) keeps
+            // what reaches it without resizing its lake; split the flat's
+            // floors' decisions if a census shows such pairs.
+            let mut queue: BTreeMap<u32, [f64; D]> =
+                floor.iter().map(|&f| (rank[f], through[f])).collect();
+            while let Some((r, v)) = queue.pop_first() {
+                self.shares(self.order[r as usize] as usize, &mut shares);
+                for &(j, s) in &shares {
+                    let add = v.map(|x| x * s);
+                    for x in 0..D {
+                        through[j][x] += add[x];
+                    }
+                    let passes = self.depression[j].is_none_or(|e| kept[e as usize] == Some(false));
+                    if rank[j] as usize <= i && passes {
+                        let carry = queue.entry(rank[j]).or_insert([0.0; D]);
+                        for x in 0..D {
+                            carry[x] += add[x];
+                        }
+                    }
                 }
             }
         }

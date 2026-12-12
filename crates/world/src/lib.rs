@@ -59,8 +59,10 @@ use timeline::WorldEngine;
 /// transition, 9.2 MPa, with no weakening of a wet crust (#1147); 20
 /// takes the lee factor refitted on the CIPM air of #1229, 0.574; 21
 /// routes the water by Freeman's multiple flow directions on the filled
-/// surface and its flats' gradient, finds the closed catchments by it,
-/// and stores the river discharge, `hydrology.discharge` (#408).
+/// surface and its flats' gradient, sizes the closed basins' lakes from
+/// the Fu runoff it carries to their floors, upstream overflow included,
+/// finds the closed catchments by it, and stores the river discharge,
+/// `hydrology.discharge` (#408).
 pub const ENGINE_VERSION: WorldEngine = WorldEngine(21);
 
 /// Every field code [`build()`] can store: a world holds a subset of
