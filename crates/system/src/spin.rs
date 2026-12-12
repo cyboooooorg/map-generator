@@ -307,7 +307,7 @@ pub(crate) fn tidal(
     trial: &Trial,
     trace: &mut Trace,
 ) -> Result<Spin, SystemError> {
-    let host = trial.sources.primary().mass;
+    let host = trial.host_mass;
     let orbit = &trial.orbit;
     let e = orbit.eccentricity.value().get();
     let tide = Tide {

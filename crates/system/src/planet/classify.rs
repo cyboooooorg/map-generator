@@ -305,7 +305,7 @@ pub(crate) fn classify(
     let view = ClassView {
         kind,
         mass: *trial.mass.value(),
-        period: *trial.orbit.period.value(),
+        period: *trial.star_orbit().period.value(),
         surface,
     };
     let (class, reads) = decide(&view);
@@ -313,7 +313,7 @@ pub(crate) fn classify(
     for read in reads {
         let nodes: Vec<NodeId> = match read {
             Read::Mass => vec![trial.mass.node()],
-            Read::Period => vec![trial.orbit.period.node()],
+            Read::Period => vec![trial.star_orbit().period.node()],
             Read::Hides => settled.hides_surface.iter().map(Traced::node).collect(),
             Read::Liquid => settled.climate.iter().map(liquid_node).collect(),
             Read::Runaway => settled

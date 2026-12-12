@@ -493,7 +493,7 @@ pub(super) fn state_of(
             climate: climate.global.clone(),
             liquid: liquid(climate, &ground.water, &bulk, trace)?,
             terrain: terrain(bare, climate, trace)?,
-            impacts: impacts(&trial.sources, &trial.orbit, &bulk, trace)?,
+            impacts: impacts(&trial.sources, trial.star_orbit(), &bulk, trace)?,
             life: living.life.expect("a climate has a life node"),
             zonal,
         }),
@@ -503,8 +503,9 @@ pub(super) fn state_of(
         sources: trial.sources.clone(),
         age: trial.age,
         orbit: trial.orbit.clone(),
-        // A planet orbits the star: its year is its orbital period.
-        year: trial.orbit.period,
+        // The year round the star: a planet's orbital period, a moon's
+        // planet's.
+        year: trial.star_orbit().period,
         spin,
         bulk,
         composition: Composition {
@@ -560,7 +561,7 @@ fn zonal_of(
     let Some(inputs) = climate.zonal else {
         return Ok(None);
     };
-    let orbit = &placement.trial.orbit;
+    let orbit = placement.trial.star_orbit();
     let tilt = annual_tilt(Radian::from(*spin.obliquity.value()));
     let Some(profile) = seasonal_profile(placement, spin, &inputs, ground.water.ocean_share) else {
         return Ok(None);
@@ -634,7 +635,7 @@ pub(super) fn seasonal_profile(
     inputs: &ZonalInputs,
     ocean_share: Option<Traced<Fraction>>,
 ) -> Option<Profile> {
-    let orbit = &placement.trial.orbit;
+    let orbit = placement.trial.star_orbit();
     let e = *orbit.eccentricity.value();
     let tilt = annual_tilt(Radian::from(*spin.obliquity.value()));
     // The circular flux of each star, W m-2 (`S0/4`): the mean flux the

@@ -194,6 +194,7 @@ fn sun_trial(trace: &mut Trace, seed: u64, mass: f64, au: f64, e: f64) -> Trial 
         .unwrap();
     let sources = sources(&sun, &light, &a, &e, trace).unwrap();
     let lit_sources = sources;
+    let lit_sources_mass = lit_sources.primary().mass;
     Trial {
         seed: Seed::new(seed),
         mass: trace
@@ -237,6 +238,8 @@ fn sun_trial(trace: &mut Trace, seed: u64, mass: f64, au: f64, e: f64) -> Trial 
             )
             .unwrap(),
         archetype: None,
+        host_mass: lit_sources_mass,
+        heliocentric: None,
     }
 }
 

@@ -24,7 +24,9 @@
 //!
 //! Neither type is serialised.
 
-use science::units::{AstronomicalUnit, Dex, EarthMass, EarthRadius, Gyr, KilogramPerCubicMetre};
+use science::units::{
+    AstronomicalUnit, Dex, EarthMass, EarthRadius, Gyr, KilogramPerCubicMetre, SolarMass,
+};
 use timeline::{Designation, Orbit, PlanetClass, Seed, Spin, StellarSources, Trace, Traced};
 
 use crate::ArchetypeId;
@@ -45,6 +47,22 @@ pub struct Trial {
     pub metallicity: Traced<Dex>,
     pub ice_line: Traced<AstronomicalUnit>,
     pub archetype: Option<ArchetypeId>,
+    /// The mass of the body `orbit` goes round, whose tides heat and brake
+    /// this one and whose Roche lobe bounds its escape: the star's (the
+    /// primary source's node) for a planet, its planet's for a moon.
+    pub host_mass: Traced<SolarMass>,
+    /// The orbit round the star of the planet a moon goes round; `None`
+    /// for a planet, whose own orbit is round the star.
+    pub heliocentric: Option<Orbit>,
+}
+
+impl Trial {
+    /// The orbit round the star: a planet's own, a moon's planet's. The
+    /// year, the seasons, the disc's temperature, the impactors and the
+    /// hot-giant test read it.
+    pub fn star_orbit(&self) -> &Orbit {
+        self.heliocentric.as_ref().unwrap_or(&self.orbit)
+    }
 }
 
 /// A trial once the orbits are placed and the letters assigned.
