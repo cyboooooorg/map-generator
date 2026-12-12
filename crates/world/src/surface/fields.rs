@@ -1,15 +1,16 @@
 //! The stored surface fields.
 
 use rayon::prelude::*;
-use science::constants::{JULIAN_YEAR_DAYS, ZERO_CELSIUS};
+use science::constants::{JULIAN_YEAR_DAYS, MILLIMETRES_PER_METRE, ZERO_CELSIUS};
 use science::radiation::gases::PartialPressures;
 use science::surface::{
-    Edge, Material, SnowStep, Sublimation, potential_mm, snow_year, summer_warmth, vegetation_cover,
+    Edge, Material, SnowStep, Sublimation, potential_mm, runoff_mm, snow_year, summer_warmth,
+    vegetation_cover,
 };
 use science::units::{Day, Kelvin, Metre, Pascal, Second, WattPerSquareMetre};
 use timeline::{Code, LiquidKind, SEASON_STEPS, ZONAL_BANDS};
 
-use super::{Forcing, SurfaceError, basins, lakes, notes, rock, salt};
+use super::{Drainage, Forcing, SurfaceError, lakes, notes, rock, salt};
 use crate::Note;
 use crate::climate::{self, ClimateError, Rain, Steps, band_value};
 use crate::fields::{Field, FieldId, Storage, Values};
@@ -23,6 +24,12 @@ pub const SNOW_SEASON: &str = "surface.snow-season";
 pub const MATERIAL: &str = "surface.material";
 /// The vegetation of the land.
 pub const VEGETATION: &str = "surface.vegetation";
+/// The mean discharge through each land cell, m³ s⁻¹.
+pub const DISCHARGE: &str = "hydrology.discharge";
+
+/// Definition: a cell is in a closed catchment when most of its water,
+/// at least half, ends in a basin that holds its water.
+const MOST: f64 = 0.5;
 
 /// Definition: the code of the sea in a material layer, 0; the materials
 /// start at 1 ([`material_code`]).
@@ -90,9 +97,10 @@ pub struct Layers {
     pub fields: Vec<(FieldId, Field)>,
     /// The layers that could not be laid.
     pub notes: Vec<Note>,
-    /// The cells of the catchments of the basins that hold their water
-    /// (their `lakes` entry is `Some`); empty without a water cycle, and
-    /// all false where liquid water cannot stand at the surface (#1011).
+    /// The cells most of whose water ([`MOST`]) ends in a basin that
+    /// holds its water (its `lakes` entry is `Some`); empty without a
+    /// water cycle, and all false without sea or where liquid water
+    /// cannot stand at the surface (#1011).
     pub closed_catchment: Vec<bool>,
 }
 
@@ -268,23 +276,31 @@ pub fn layers(
     let mut ice = vec![false; n];
     let mut salty = vec![false; n];
     let mut closed_catchment = Vec::new();
+    let mut discharge = None;
     if rain.is_some() {
         for (k, y) in years.iter().enumerate() {
             ice[k] = y.as_ref().is_some_and(|y| y.perennial);
         }
         closed_catchment = vec![false; n];
         // A closed basin holds a lake, and its salt is the lake's floor:
-        // neither without liquid water (IAPWS R10-06's triple point, #1011).
-        if forcing.can_be_liquid {
-            let found = basins(grid, height, sea);
+        // neither without liquid water (IAPWS R10-06's triple point,
+        // #1011), nor rivers.
+        if forcing.can_be_liquid
+            && let Some(drainage) = Drainage::new(grid, height, sea)
+        {
             let (p, pet) = (per(|y| y.precipitation), per(|y| y.pet));
-            let lakes = lakes(grid, &found, &p, &pet);
-            salty = salt(grid, &found, &lakes);
-            for (b, _) in found.iter().zip(&lakes).filter(|x| x.1.is_some()) {
-                for &k in &b.cells {
-                    closed_catchment[k] = true;
-                }
-            }
+            let lakes = lakes(grid, &drainage, &p, &pet);
+            salty = salt(grid, drainage.floors(), &lakes);
+            let closed = |k: usize| drainage.depression(k).is_some_and(|d| lakes[d].is_some());
+            let ends = drainage.ending(|k| {
+                drainage
+                    .depression(k)
+                    .map(|_| f64::from(u8::from(closed(k))))
+            });
+            closed_catchment = ends.iter().map(|&e| e >= MOST).collect();
+            discharge = Some(river_discharge(
+                grid, radius, forcing, &drainage, &years, closed,
+            ));
         }
     } else {
         for k in (0..n).filter(|&k| sea[k] == 0) {
@@ -327,6 +343,9 @@ pub fn layers(
             storage: Storage::Exact,
         },
     ));
+    if let Some(discharge) = discharge {
+        fields.push(field(DISCHARGE, discharge, Storage::Exact));
+    }
     if rain.is_some() && forcing.plants {
         let cover = (0..n)
             .map(|k| match &years[k] {
@@ -352,6 +371,38 @@ pub fn layers(
         notes: notes(forcing, rain.is_some(), sea),
         closed_catchment,
     })
+}
+
+/// The mean discharge through each cell, m³ s⁻¹: the runoff of each land
+/// cell ([`runoff_mm`] of its annual precipitation and PET, a depth over
+/// the year `forcing.year`) times its area, carried down the drainage;
+/// the floors of the basins `closed` accepts keep what reaches them,
+/// those that overflow pass it on. 0 on the sea.
+fn river_discharge(
+    grid: &Grid,
+    radius: Metre,
+    forcing: &Forcing,
+    drainage: &Drainage,
+    years: &[Option<Year>],
+    closed: impl Fn(usize) -> bool,
+) -> Vec<f32> {
+    let year = Second::from(forcing.year).0;
+    let source: Vec<[f64; 1]> = years
+        .iter()
+        .enumerate()
+        .map(|(k, y)| {
+            let depth = y
+                .as_ref()
+                .map_or(0.0, |y| runoff_mm(y.precipitation, y.pet));
+            [depth / MILLIMETRES_PER_METRE * grid.area(k) * radius.0 * radius.0 / year]
+        })
+        .collect();
+    drainage
+        .accumulate(&source, closed)
+        .iter()
+        .zip(years)
+        .map(|(q, y)| if y.is_some() { q[0] as f32 } else { 0.0 })
+        .collect()
 }
 
 fn field(code: &'static str, values: Vec<f32>, storage: Storage) -> (FieldId, Field) {

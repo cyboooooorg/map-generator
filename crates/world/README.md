@@ -223,10 +223,9 @@ renewed by lava younger than 0.75 Gyr becomes rock; the orbital period, the
 snow's window), the climate's forcing (the season steps, the rain, the ice edge,
 the surface pressure `p_s`, the dry air, the surface gravity and the available
 energy `ZonalWater::available` of every band and step), the relief's height and
-sea mask, and the cones. The snowpack loses its melt and its sublimation
-(`science::surface::Sublimation`, one table per world from `p_s`, the dry air
-and the gravity), so a cold, dry cell whose snowfall sublimates every year is
-not ice. It stores four fields:
+sea mask, and the cones. The snowpack loses its melt and sublimation
+(`science::surface::Sublimation`, from `p_s`, the dry air and the gravity), so
+a cold, dry cell whose snowfall sublimates every year is not ice. It stores:
 
 | Code | Values | Storage |
 | --- | --- | --- |
@@ -234,6 +233,7 @@ not ice. It stores four fields:
 | `surface.snow-season` | Days a year under snow, `f32`; never exactly 0 on land under a water cycle (the logistic snow share), so compare it to a number of days | exact |
 | `surface.material` | 0 sea, 1 ice, 2 regolith, 3 rock, 4 soil, 5 salt, 6 sand, `u8` | exact, categorical |
 | `surface.vegetation` | Cover, 0 to 1, `f32` | `u16` over 0 to 1 |
+| `hydrology.discharge` | Mean river discharge through a land cell, m³ s⁻¹, `f32`; 0 on the sea; needs a sea and liquid water; Fu's runoff summed down `surface::Drainage` (Freeman's MFD on the filled surface and its flats, which the closed basins read too; engine 21, [rivers](../../docs/science/rivers-and-lakes.md#in-the-app)) | exact |
 
 The snow season and the vegetation need a water cycle (the vegetation
 also plants); with one, the material is ice, salt, rock, then soil

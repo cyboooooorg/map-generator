@@ -56,8 +56,15 @@ fn a_bowl_is_one_basin() {
             .filter(|&k| theta[k] < 1.8)
             .all(|k| floor.contains(&k))
     );
-    assert!(found[0].cells.iter().all(|&k| theta[k] <= 2.0 + 0.1));
-    assert!(found[0].cells.len() > floor.len());
+    // Its catchment: the floor and the inner slope up to the rim.
+    let area = |inside: &dyn Fn(usize) -> bool| -> f64 {
+        (0..grid.cell_count())
+            .filter(|&k| inside(k))
+            .map(|k| grid.area(k))
+            .sum()
+    };
+    assert!(found[0].area > area(&|k| floor.contains(&k)));
+    assert!(found[0].area <= area(&|k| theta[k] <= 2.0 + 0.1));
 }
 
 #[test]
@@ -103,12 +110,14 @@ fn no_sea_no_basin() {
 #[test]
 fn a_dry_bowl_holds_salt_at_its_bottom() {
     let (grid, centre, theta) = setup();
-    let found = basins(&grid, &bowl(&theta), &sea(&theta));
+    let (height, sea) = (bowl(&theta), sea(&theta));
+    let found = basins(&grid, &height, &sea);
+    let drainage = Drainage::new(&grid, &height, &sea).unwrap();
     let n = grid.cell_count();
     let salty = salt(
         &grid,
-        &found,
-        &lakes(&grid, &found, &vec![50.0; n], &vec![2000.0; n]),
+        drainage.floors(),
+        &lakes(&grid, &drainage, &vec![50.0; n], &vec![2000.0; n]),
     );
     let floor = &found[0].floor;
     let m = floor.iter().take_while(|&&k| salty[k]).count();
@@ -118,8 +127,7 @@ fn a_dry_bowl_holds_salt_at_its_bottom() {
         m,
         "salt is a prefix of the floor"
     );
-    let basin_area: f64 = found[0].cells.iter().map(|&k| grid.area(k)).sum();
-    let lake = lake_share(RUNOFF_SHARE, 50.0, 2000.0).unwrap() * basin_area;
+    let lake = lake_share(RUNOFF_SHARE, 50.0, 2000.0).unwrap() * found[0].area;
     let covered: f64 = floor[..m].iter().map(|&k| grid.area(k)).sum();
     let largest = (0..n).map(|k| grid.area(k)).fold(0.0, f64::max);
     assert!(
@@ -131,10 +139,11 @@ fn a_dry_bowl_holds_salt_at_its_bottom() {
 #[test]
 fn only_a_dry_bowl_is_closed() {
     let (grid, _, theta) = setup();
-    let found = basins(&grid, &bowl(&theta), &sea(&theta));
+    let (height, sea) = (bowl(&theta), sea(&theta));
+    let drainage = Drainage::new(&grid, &height, &sea).unwrap();
     let n = grid.cell_count();
     let closed = |p: f32, pet: f32| -> Vec<bool> {
-        lakes(&grid, &found, &vec![p; n], &vec![pet; n])
+        lakes(&grid, &drainage, &vec![p; n], &vec![pet; n])
             .iter()
             .map(Option::is_some)
             .collect()
@@ -146,12 +155,13 @@ fn only_a_dry_bowl_is_closed() {
 #[test]
 fn a_wet_bowl_overflows() {
     let (grid, _, theta) = setup();
-    let found = basins(&grid, &bowl(&theta), &sea(&theta));
+    let (height, sea) = (bowl(&theta), sea(&theta));
+    let drainage = Drainage::new(&grid, &height, &sea).unwrap();
     let n = grid.cell_count();
     let salty = salt(
         &grid,
-        &found,
-        &lakes(&grid, &found, &vec![1000.0; n], &vec![800.0; n]),
+        drainage.floors(),
+        &lakes(&grid, &drainage, &vec![1000.0; n], &vec![800.0; n]),
     );
     assert!(salty.iter().all(|&s| !s));
 }

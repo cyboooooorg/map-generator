@@ -1,0 +1,268 @@
+# How does water find its way to the sea?
+
+Seen from: the map's drainage, cell by cell, once #408 routes the rain
+of [Where does the rain fall?](precipitation.md), less the evaporation
+of [What covers the ground?](surface-layers.md), down the relief to
+the sea. The study behind this page is the hydrology literature study
+of track T1 (#603). [In the app](#in-the-app) says what the map does
+with it.
+
+## Short answer
+
+Water runs downhill, but a height grid has pits, flat floors and only
+eight directions to choose from. The map first fills every pit to the
+level where it spills (Barnes et al. 2014b), then gives each flat a
+gentle slope towards its outlet and away from higher ground (Barnes et
+al. 2014a), without changing a single height. Each cell then shares its
+water among all its lower neighbours, more to the steeper ones
+(Freeman 1991), so the flow does not lock onto the grid's rows and
+diagonals, the stripes that a single-direction routing draws on flat
+ice caps (#408).
+
+The water each cell adds is its rain less what evaporates, from
+Budyko's curve in Fu's form (Fu 1981; Zhang et al. 2004): wet places
+run off most of their rain, dry ones almost none. Summed down the
+drainage, it gives each cell's mean river discharge in m³ s⁻¹. Where a
+river is drawn is left to the viewer.
+
+## The science
+
+### Routing: many directions, weighted by slope
+
+A single-direction routing (D8) sends all of a cell's water to its
+steepest neighbour. On a surface not aligned with the grid "the D8
+method gives straight lines following grid lines" (Tarboton 1997,
+p. 316). A multiple-flow-direction (MFD) routing splits it. Freeman's
+partition sends neighbour $j$ the share
+
+$$
+f_j = \frac{S_j^{\,p}}{\sum_i S_i^{\,p}}
+$$
+
+over the lower neighbours, with $S_j$ the slope to $j$ and $p = 1.1$
+(Prescott et al. 2025, eq. 6; RichDEM, "Flow Metrics"). Freeman chose
+1.1 "based on a trial-and-error minimization of the directional bias
+of his algorithm": on an outward cone, "values of p higher than 1.1 bias
+flow towards the cardinal and ordinal directions of the grid, while
+values of p smaller than 1.1 bias flow away" (Prescott et al. 2025,
+p. 240; also Qin et al. 2007, p. 448). Quinn et al. (1991) weight each
+share by a contour length as well, 0.5 and 0.354 cell sizes for the
+cardinal and diagonal neighbours of a square grid (Qin et al. 2007,
+p. 445).
+
+**In words.** Water spreads over every way down, a little more down
+the steeper ones, so a smooth slope sends a smooth sheet of water
+instead of a few straight lines.
+
+**Orders of magnitude.** On a 101 × 101 grid, Freeman's MFD misses the
+analytic specific catchment area of an outward cone by 0.33 cell sizes
+on average and of a plane turned 30° off the grid by 3.55 (Prescott et
+al. 2025, Table 2); it "overpredicts a values by less than 5 %
+everywhere" on the cone (p. 247). The analytic values are
+$a = \Delta x + r/2$ on the cone and the length upslope on the plane
+(eqs. 1-2).
+
+### Pits and flats
+
+A priority-flood fill raises every pit to the level of its lowest
+spill point: the sea seeds a priority queue, the lowest cell is taken
+out, and each neighbour not yet reached gets the larger of its own
+height and that level (Barnes, Lehman & Mulla 2014b). The fill leaves
+flat floors. Raising each filled cell by a small $\varepsilon$ instead
+has its own trouble: "if too small an ε is used, then adding it to a
+cell may produce no change in its elevation; if too great an ε is used,
+then large depressions may be converted into mesas" (Barnes et al.
+2014b, p. 12), and it grows a gradient away from the outlet only.
+
+Barnes, Lehman & Mulla (2014a) resolve a flat with two searches: one
+from its lower edge (the cells off it at its level, its outlets) and
+one from its higher edge (the cells above it), the second inverted so
+that it falls away from the high ground. Their sum, the first counted
+twice, is a mask that drains the flat: "By giving the gradient towards
+lower terrain twice the weight as the gradient away from higher
+terrain, all ambiguities are eliminated and convergent flow patterns
+produced" (Fig. 3). "Using only the gradient towards lower terrain
+results in parallel flows" (p. 2). The heights stay: "the DEM's
+elevations themselves are left unaltered" (p. 3).
+
+### Runoff
+
+Over a long year a catchment's rain $P$ either evaporates ($E$) or runs
+off ($Q = P - E$). Budyko-type curves give $E/P$ from the aridity
+index $\varphi = \mathrm{PET}/P$. Fu's form is (Moussa & Lhomme 2016,
+Table 1)
+
+$$
+\frac{E}{P} = 1 + \varphi - \left(1 + \varphi^{\omega}\right)^{1/\omega}
+$$
+
+and "the original formulation introduced by Budyko (1956, 1974) is best
+represented by setting ω = 2.6 (Zhang et al., 2004)" (Greve et al.
+2016, eq. 1). Zhang et al. (2004) fitted the curve on "over 470
+catchments worldwide", with a mean absolute error of 54 mm. The curves
+"are valid on long timescales under steady-state conditions" (Moussa &
+Lhomme 2016, abstract): yearly means, not months.
+
+**In words.** Where the air could evaporate much less than the rain
+($\varphi \to 0$) it evaporates what it can, $E \to \mathrm{PET}$;
+where it could evaporate much more ($\varphi \to \infty$) all the rain
+goes back to the air, $E \to P$. In between the curve stays under both
+limits.
+
+### Where a river begins
+
+Channel heads lie at a threshold of contributing area (Montgomery &
+Dietrich 1992; Tarboton, Bras & Rodriguez-Iturbe 1991), found per
+landscape and far below a 15 km cell. HydroRIVERS starts its streams
+where the upstream area "exceeds 10 km², or where the long-term
+average natural discharge exceeds 0.1 cubic meters per second"
+(Lehner 2019, § 2.1), on a grid of about 500 m, and classes its rivers
+by discharge in powers of ten, from ORD_FLOW 9 (0.001 to 0.01 m³ s⁻¹)
+to ORD_FLOW 1 (100 000 m³ s⁻¹ and more) (§ 3.2). A 15 km cell already
+covers about 225 km², more than the area threshold: on this grid a
+river is a matter of display, by discharge class, not a physical
+channel head.
+
+## Calibrations
+
+None. Freeman's exponent, Fu's ω and the factor 2 of the flats come
+from their sources; the rest are definitions.
+
+## In the app
+
+The rules #408 implements, decided on 2026-12-12 (track T1, #603;
+world engine 21), in `world::surface::Drainage` and
+`world::surface::layers`:
+
+- **fill**: Barnes et al. (2014b)'s priority-flood from the sea, no
+  $\varepsilon$; the depressions (land filled above its height) are the
+  ones the salt reads ([Salt in closed
+  basins](surface-layers.md#salt-in-closed-basins));
+- **flats**: a land cell with no neighbour below its filled level is
+  flat; its mask is $2t + (A - a)$, with $t$ the distance to the
+  flat's lower edge, $a$ the distance to its higher edge and $A$ the
+  largest $a$ of the flat (no $A - a$ on a flat with no higher edge).
+  Barnes et al. count both distances in hops of a breadth-first search;
+  the map measures them as great-circle steps between cell centres (a
+  shortest-path search), because hop counts leave each cell on a
+  flat's diagonals with a single lower neighbour, a straight line of
+  the kind #408 removes;
+- **routing**: Freeman's partition with $p = 1.1$ over the neighbours
+  below a cell's filled level, $S_j$ the drop over the great-circle
+  angle between the centres, no contour-length factor; on a flat, the
+  mask's drop over the same angle, towards the neighbours of the same
+  level with a lower mask. The cube's corners, where a cell has seven
+  distinct neighbours, need no special case;
+- **order**: sums are carried down with the filled level descending,
+  then the mask descending, then the cell index, one cell after the
+  other, so a world is the same bytes at any thread count;
+- **basins**: a depression's catchment is the share of each cell's
+  water that reaches its floor (every floor keeping what reaches it);
+  its area and its mean precipitation and PET, weighted by those
+  shares, decide its lake as before. A cell is in a closed catchment
+  when at least half of its water ends in a basin that holds its water;
+- **discharge**: each land cell adds $Q \cdot A_k / \text{year}$, with
+  $Q$ Fu's runoff of its annual precipitation and PET (the vegetation's)
+  and $A_k$ its area; the floors of the basins that hold their water
+  keep what reaches them, those that overflow pass it on. Stored as
+  `hydrology.discharge`, m³ s⁻¹, exact `f32`, 0 on the sea, only with
+  a water cycle, a sea and liquid water at the surface.
+
+The tier-1 tests run Prescott et al.'s cases on the cube-sphere grid
+at a face's centre: the outward cone (50 cells of radius on a grid of
+256 cells a face side) misses the analytic value by 1.7 % of its mean
+against Prescott's 1.9 %, and overpredicts it by at most 3.3 %; the
+plane turned 30° (50 cells of radius, 128 a side) by 6.4 % against
+7.5 %. A flat cap, with or without a hill in its middle, drains every
+cell to the sea, each through at least two neighbours.
+
+### Where it departs from the science
+
+- Freeman (1991) and Quinn et al. (1991) are read at second hand
+  (Prescott et al. 2025, eq. 6; RichDEM; Qin et al. 2007, eq. 1):
+  whether Freeman's slope divides a diagonal drop by $\sqrt{2}\,\Delta x$
+  is not confirmed. The map divides every drop by the true distance.
+- No source validates an MFD routing, or its exponent, on a cube-sphere
+  grid; the tests above compare it with the square grid's benchmarks.
+- Budyko's curve is fitted on long-term catchment means. Applying it to
+  each 15 km cell is an extrapolation no source tests.
+- The flats' distances are great-circle steps, not Barnes et al.'s hop
+  counts (above).
+- Lakes on the map and the sea's connectivity are not drawn yet
+  (#1298).
+
+## Sources
+
+- Barnes, R., Lehman, C., Mulla, D. (2014a). An efficient assignment of
+  drainage direction over flat surfaces in raster digital elevation
+  models. *Computers & Geosciences* 62, 128-135.
+  [doi:10.1016/j.cageo.2013.01.009](https://doi.org/10.1016/j.cageo.2013.01.009);
+  read in [arXiv:1511.04433](https://arxiv.org/abs/1511.04433).
+- Barnes, R., Lehman, C., Mulla, D. (2014b). Priority-Flood: an optimal
+  depression-filling and watershed-labeling algorithm for digital
+  elevation models. *Computers & Geosciences* 62, 117-127.
+  [doi:10.1016/j.cageo.2013.04.024](https://doi.org/10.1016/j.cageo.2013.04.024);
+  read in [arXiv:1511.04463](https://arxiv.org/abs/1511.04463).
+- Budyko, M. I. (1974). *Climate and Life*. Academic Press. Not read;
+  via Moussa & Lhomme (2016).
+- Freeman, T. G. (1991). Calculating catchment area with divergent flow
+  based on a regular grid. *Computers & Geosciences* 17(3), 413-422.
+  [doi:10.1016/0098-3004(91)90048-I](https://doi.org/10.1016/0098-3004(91)90048-I).
+  Not read; via Prescott et al. (2025) and RichDEM.
+- Fu, B. P. (1981). On the calculation of the evaporation from land
+  surface. *Scientia Atmospherica Sinica* 5, 23-31 (in Chinese). Not
+  read; via Moussa & Lhomme (2016) and Greve et al. (2016).
+- Greve, P., Gudmundsson, L., Orlowsky, B., Seneviratne, S. I. (2016).
+  A two-parameter Budyko function to represent conditions under which
+  evapotranspiration exceeds precipitation. *Hydrology and Earth System
+  Sciences* 20, 2195-2205.
+  [doi:10.5194/hess-20-2195-2016](https://doi.org/10.5194/hess-20-2195-2016).
+- Lehner, B. (2019). HydroRIVERS Technical Documentation v1.0. Dataset:
+  Lehner, B., Grill, G. (2013). Global river hydrography and network
+  routing. *Hydrological Processes* 27, 2171-2186.
+  [doi:10.1002/hyp.9740](https://doi.org/10.1002/hyp.9740).
+- Montgomery, D. R., Dietrich, W. E. (1992). Channel initiation and the
+  problem of landscape scale. *Science* 255, 826-830.
+  [doi:10.1126/science.255.5046.826](https://doi.org/10.1126/science.255.5046.826);
+  abstract only.
+- Moussa, R., Lhomme, J.-P. (2016). The Budyko functions under
+  non-steady-state conditions. *Hydrology and Earth System Sciences* 20,
+  4867-4879.
+  [doi:10.5194/hess-20-4867-2016](https://doi.org/10.5194/hess-20-4867-2016).
+- Prescott, A. B., Pelletier, J. D., Chataut, S., Ananthanarayan, S.
+  (2025). An evaluation of flow-routing algorithms for calculating
+  contributing area on regular grids. *Earth Surface Dynamics* 13,
+  239-256.
+  [doi:10.5194/esurf-13-239-2025](https://doi.org/10.5194/esurf-13-239-2025).
+- Qin, C., Zhu, A.-X., Pei, T., Li, B., Zhou, C., Yang, L. (2007). An
+  adaptive approach to selecting a flow-partition exponent for a
+  multiple-flow-direction algorithm. *International Journal of
+  Geographical Information Science* 21(4), 443-458.
+  [doi:10.1080/13658810601073240](https://doi.org/10.1080/13658810601073240).
+- Quinn, P., Beven, K., Chevallier, P., Planchon, O. (1991). The
+  prediction of hillslope flow paths for distributed hydrological
+  modelling using digital terrain models. *Hydrological Processes* 5,
+  59-79. [doi:10.1002/hyp.3360050106](https://doi.org/10.1002/hyp.3360050106);
+  via Qin et al. (2007).
+- RichDEM documentation, "Flow Metrics" (Barnes, R.).
+  [richdem.readthedocs.io](https://richdem.readthedocs.io/).
+- Tarboton, D. G. (1997). A new method for the determination of flow
+  directions and upslope areas in grid digital elevation models.
+  *Water Resources Research* 33(2), 309-319.
+  [doi:10.1029/96WR03137](https://doi.org/10.1029/96WR03137).
+- Tarboton, D. G., Bras, R. L., Rodriguez-Iturbe, I. (1991). On the
+  extraction of channel networks from digital elevation data.
+  *Hydrological Processes* 5, 81-100.
+  [doi:10.1002/hyp.3360050107](https://doi.org/10.1002/hyp.3360050107).
+- Zhang, L., Hickel, K., Dawes, W. R., Chiew, F. H. S., Western, A. W.,
+  Briggs, P. R. (2004). A rational function approach for estimating
+  mean annual evapotranspiration. *Water Resources Research* 40,
+  W02502. [doi:10.1029/2003WR002710](https://doi.org/10.1029/2003WR002710);
+  abstract only.
+
+## See also
+
+- [What covers the ground: rock, soil, ice, snow or plants?](surface-layers.md),
+  the salt of the closed basins and the PET the runoff reads.
+- [Where does the rain fall, and how much?](precipitation.md), the
+  precipitation the runoff starts from.

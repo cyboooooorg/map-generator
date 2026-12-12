@@ -612,7 +612,7 @@ fn the_surface_census() {
                 }
             }
             for basin in surface::basins(&grid, height, sea) {
-                depressions += basin.cells.iter().map(|&k| grid.area(k)).sum::<f64>();
+                depressions += basin.area;
             }
             for (k, _) in layers.closed_catchment.iter().enumerate().filter(|c| *c.1) {
                 closed += grid.area(k);

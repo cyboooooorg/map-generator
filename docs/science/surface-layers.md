@@ -681,7 +681,10 @@ The map stores one material per cell, the dominant one:
   lake layer. E is the potential evaporation of
   [Plants against drought](#plants-against-drought) (the vegetation's,
   the same annual value per cell) averaged over the basin by area, and
-  P the basin's mean precipitation;
+  P the basin's mean precipitation. Since world engine 21 the basin is
+  the share of each cell's water that reaches its floor by the routing
+  of [How does water find its way to the sea?](rivers-and-lakes.md),
+  not a steepest-descent path;
 - **soil** on the rest of the land of a world with a water cycle: land
   with at least one season step above 0 °C, where liquid water can
   weather the ground. It reads the summer warmth index the vegetation

@@ -60,7 +60,9 @@ pub struct WorldCommand {
     /// summary's `labels` name the codes of the liquid, the material and
     /// the biome. They exist only for a body with a surface; the snow
     /// season needs a water cycle and the vegetation also a modern
-    /// biosphere.
+    /// biosphere. `hydrology.discharge` (the mean river discharge through
+    /// each land cell, m3 s-1, 0 on the sea) needs a water cycle, a sea
+    /// and liquid water at the surface.
     #[arg(long, value_name = "CODE", default_value = HEIGHT, value_parser = parse_field)]
     pub field: FieldId,
     /// The PNG width in pixels, even, from 2 to 16384; the height is half.
