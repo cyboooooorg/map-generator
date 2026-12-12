@@ -1,22 +1,73 @@
-//! The primordial spin of a planet: rotation period and obliquity, drawn
-//! from the `spin` stream of the planet's trial seed. This is the birth value: tidal
-//! despinning and Cassini states are a later step (#604).
+//! The spin of a planet: the primordial rotation period and obliquity,
+//! drawn from the `spin` stream of the planet's trial seed, then what the
+//! primary star's tides leave of it at the system's age ([`tidal`], #604):
+//! the constant-phase-lag despinning of `science::tides`, and for a
+//! despun body its end state. Obliquity damping and Cassini states are
+//! not modelled: the drawn obliquity is kept.
 
-use crate::SystemError;
 use crate::archetype::ArchetypePlacement;
 use crate::random::{log_uniform, normal, uniform};
+use crate::{SystemError, Trial};
 use rand_chacha::ChaCha8Rng;
 use rand_core::SeedableRng;
 use science::constants::{DAY, EARTH_EQUATORIAL_RADIUS, EARTH_MASS_PARAMETER};
-use science::units::{Day, Degree, EarthMass, EarthRadius, Fraction};
-use timeline::{Code, ContractError, PlanetClass, Provenance, Seed, Spin, Trace, Traced};
+use science::heat::{TidalKind, k2_over_q};
+use science::tides::{
+    JUPITER_MOMENT_OF_INERTIA, ROCHE_BREAK_UP_FRACTION, SpinDown, Tide, pseudo_synchronous_ratio,
+    spin_down,
+};
+use science::units::{
+    Day, Degree, EarthMass, EarthRadius, Fraction, Kilogram, Metre, Radian, Second, Year,
+};
+use std::f64::consts::TAU;
+use timeline::{
+    Code, ContractError, NodeId, PlanetClass, Provenance, Seed, Spin, SpinState, Trace, Traced,
+};
 
 /// Cause codes of the spin's nodes.
 mod codes {
     pub(crate) const ROTATION_PERIOD: &str = "system.draw.rotation-period";
     pub(crate) const BREAK_UP_FRACTION: &str = "system.draw.break-up-fraction";
     pub(crate) const OBLIQUITY: &str = "system.draw.obliquity";
+    /// The rotation period the host's tides leave at the system's age.
+    pub(crate) const TIDAL_PERIOD: &str = "system.tide.rotation-period";
+    /// The spin state the host's tides leave.
+    pub(crate) const SPIN_STATE: &str = "system.tide.spin-state";
+    /// The uniform the end state of a despun rocky body is drawn with.
+    pub(crate) const CAPTURE_DRAW: &str = "system.tide.capture-draw";
 }
+
+/// Definition: the longitude that faces the host of a synchronous body,
+/// 0°. A convention: the Moon's prime meridian is its mean sub-Earth
+/// point (LRO Project and LGCWG 2008, "A Standardized Lunar Coordinate
+/// System for the LRO", §6.1); physics fixes only the long axis, not
+/// which end faces the host (study E1 Q6).
+pub const SUBSTELLAR_LONGITUDE: Degree = Degree(0.0);
+
+/// Calibration: the moment of inertia factor of every enveloped body,
+/// Jupiter's ([`JUPITER_MOMENT_OF_INERTIA`]). Searched: values for Uranus,
+/// Neptune and sub-Neptunes were not looked up (study E1, "Values that
+/// would have to be calibrations" 2); Saturn's is 0.210 (NSSDCA).
+const ENVELOPED_MOMENT_OF_INERTIA: f64 = JUPITER_MOMENT_OF_INERTIA;
+
+/// Calibration: the chance that a despun rocky body is caught in the 3:2
+/// resonance, by eccentricity, piecewise linear between `(e, P)` knots
+/// and constant beyond the last: 0 to e = 0.06 (Ribas et al. 2016, A&A
+/// 596, A111, p10: capture "rather unlikely" below 0.06, black below
+/// 0.03 to 0.05 in Fig. 4 at triaxialities ≤ 1e-5), 0.37 at 0.10
+/// (Makarov 2012, ApJ 752, 73, Fig. 8 left, 0.373), 1 from 0.20
+/// (Makarov §3.2, capture "inevitable for 0.2 < e < 0.41"). Fitted by hand
+/// on the two figures, read by pixel (study E1b §1–4); both assume a cold
+/// mantle (τM = 500 yr). See `docs/science/tidal-locking.md`.
+const CAPTURE_THREE_TWO: [(f64, f64); 3] = [(0.06, 0.0), (0.10, 0.37), (0.20, 1.0)];
+
+/// Calibration: the chance that a despun rocky body is caught in the 2:1
+/// resonance, as [`CAPTURE_THREE_TWO`]: 0 to e = 0.10 (Makarov 2012
+/// Fig. 8, 0.031), 0.23 at 0.2056 (Makarov's abstract, his simulations of
+/// a Mercury-like planet), 1 from 0.34 (Makarov §3.2, "inevitable for
+/// 0.34 < e < 0.49"); above 0.49 the higher resonances are not modelled
+/// and the body stays in 2:1 (study E1b §4).
+const CAPTURE_TWO_ONE: [(f64, f64); 3] = [(0.10, 0.0), (0.2056, 0.23), (0.34, 1.0)];
 
 /// Source: Kokubo & Genda 2010 (ApJL 714, L21) p19 table 2, realistic
 /// model: the spin vector has three independent Gaussian components of
@@ -43,12 +94,25 @@ const GIANT_FRACTION_RANGE: (f64, f64) = (0.07, 0.40);
 /// Definition: the classes drawn with the giant law (a gas-accreting
 /// spin); every other class takes the rocky law. Ice giants share it for
 /// want of a sourced primordial spin (Uranus 0.17 and Neptune 0.16 lie
-/// inside the range, derived).
+/// inside the range, derived), and so do mini-Neptunes (#478): no source
+/// gives a sub-Neptune's primordial spin, the only datum being Kepler-51d
+/// at 42 % of break-up or less (Lammers & Winn 2024, arXiv:2409.06697),
+/// inside the range's bound with Uranus and Neptune.
 pub fn is_giant(class: PlanetClass) -> bool {
     matches!(
         class,
-        PlanetClass::GasGiant | PlanetClass::HotJupiter | PlanetClass::IceGiant
+        PlanetClass::GasGiant
+            | PlanetClass::HotJupiter
+            | PlanetClass::IceGiant
+            | PlanetClass::MiniNeptune
     )
+}
+
+/// The classes of a planet that kept a hydrogen-helium envelope: a fluid
+/// body for the tides, whose spin is capped at
+/// [`ROCHE_BREAK_UP_FRACTION`] of break-up.
+pub(crate) fn is_enveloped(class: PlanetClass) -> bool {
+    is_giant(class) || class == PlanetClass::HotNeptune
 }
 
 /// Source: isotropic orientation, `p(eps) = sin(eps) / 2` on 0 to 180 deg
@@ -65,16 +129,6 @@ fn isotropic_obliquity(u: f64) -> Degree {
 pub(crate) struct RockySpin {
     pub rotation_period: Traced<Day>,
     pub obliquity: Traced<Degree>,
-}
-
-impl RockySpin {
-    /// The contract's spin of these nodes.
-    fn into_spin(self) -> Spin {
-        Spin {
-            rotation_period: self.rotation_period,
-            obliquity: self.obliquity,
-        }
-    }
 }
 
 /// The break-up angular rate of a body, `sqrt(GM / R^3)`, in 1/s.
@@ -167,44 +221,223 @@ pub(crate) fn rocky_period(
 /// The primordial spin of a planet of mass `mass` and radius `radius`
 /// (the trial's own, which the traced mass cannot give).
 ///
-/// Drawn from `seed.derive("spin")`: a rocky planet takes the rocky law
-/// ([`rocky`]); a giant takes the obliquity then the rate fraction. The
+/// Drawn from `seed.derive("spin")`: a planet that is not a giant
+/// ([`is_giant`]) takes the rocky law ([`rocky`]), its rate capped at
+/// [`ROCHE_BREAK_UP_FRACTION`] of break-up when it kept an envelope (a hot
+/// Neptune, #478); a giant takes the obliquity then the rate fraction. The
 /// rate as a fraction of break-up is the drawn leaf
 /// (`system.draw.break-up-fraction`) and the period is recorded from it
 /// and the mass.
 ///
 /// Giant: `P = 2 pi R / (f v_break)`, `v_break = sqrt(GM / R)`, `f`
-/// log-uniform on 0.07 to 0.40.
-///
-/// `rocky`, for a planet that is not a giant, is the spin the planet
-/// chain already recorded ([`rocky`], from its formed radius): its nodes
-/// are the spin's and none is recorded here. `None`, and a giant, record
-/// the spin here from `radius`.
+/// log-uniform on 0.07 to 0.40, below the cap.
 pub(crate) fn spin(
     class: PlanetClass,
     mass: &Traced<EarthMass>,
     radius: EarthRadius,
     archetype: Option<&ArchetypePlacement>,
     seed: Seed,
-    given: Option<RockySpin>,
     trace: &mut Trace,
-) -> Result<Spin, SystemError> {
-    if !is_giant(class) {
-        let spin = match given {
-            Some(given) => given,
-            None => rocky(archetype, seed, mass, radius, trace)?,
-        };
-        return Ok(spin.into_spin());
-    }
+) -> Result<RockySpin, SystemError> {
     let mut rng = spin_stream(seed);
-    let obliquity = isotropic_obliquity(uniform(&mut rng));
-    let fraction = log_uniform(&mut rng, GIANT_FRACTION_RANGE.0, GIANT_FRACTION_RANGE.1);
+    let (fraction, obliquity) = if is_giant(class) {
+        let obliquity = isotropic_obliquity(uniform(&mut rng));
+        let fraction = log_uniform(&mut rng, GIANT_FRACTION_RANGE.0, GIANT_FRACTION_RANGE.1);
+        (fraction, obliquity)
+    } else if is_enveloped(class) {
+        let (fraction, obliquity) = rocky_draw(&mut rng);
+        (fraction.min(ROCHE_BREAK_UP_FRACTION), obliquity)
+    } else {
+        return rocky(archetype, seed, mass, radius, trace);
+    };
     let rotation_period = record_period(fraction, break_up_rate(mass, radius), mass, trace)?;
     let obliquity = record_obliquity(obliquity, archetype, trace)?;
-    Ok(Spin {
+    Ok(RockySpin {
         rotation_period,
         obliquity,
     })
+}
+
+/// The body whose spin the primary's tides brake.
+pub(crate) struct Braked<'a> {
+    /// The body's mass now.
+    pub mass: &'a Traced<EarthMass>,
+    pub radius: EarthRadius,
+    /// Its moment of inertia factor `C / (M R²)`; `None` for an enveloped
+    /// body, which takes [`ENVELOPED_MOMENT_OF_INERTIA`].
+    pub moment_of_inertia: Option<f64>,
+    /// Its tidal response.
+    pub kind: TidalKind,
+    /// The nodes its radius, moment of inertia and response come from.
+    pub from: Vec<NodeId>,
+}
+
+/// The spin the primary star's tides leave at the system's age to a body
+/// born with `primordial` on `trial`'s orbit ([`spin_down`], Barnes 2017's
+/// constant-phase-lag law with the body's `k2/Q`, its moment of inertia,
+/// the primordial spin and obliquity, integrated from the system's birth
+/// to `trial.age`):
+///
+/// - an enveloped body: `Free`, at the faster of the spin the tides left
+///   and its pseudo-synchronous rate ([`pseudo_synchronous_ratio`]): a
+///   fluid body never locks, nor turns slower than that rate;
+/// - a rocky or icy body: one uniform `u` from
+///   `trial.seed.derive("spin/capture")`, recorded as
+///   `system.tide.capture-draw`, decides its captures at the crossings it
+///   reached within the age. Crossing `2n` (born above it), it is caught
+///   in 2:1 when `u` is below the 2:1 chance ([`CAPTURE_TWO_ONE`]);
+///   reaching `1.5n` uncaught, in 3:2 when `u` is below the 2:1 chance
+///   plus `(1 − P(2:1)) · P(3:2)` ([`CAPTURE_THREE_TWO`]), else it is
+///   synchronous. Between the crossings, uncaught, it is `Free` at the
+///   period the tides left; without a crossing, too. 5:2 and higher
+///   resonances are not modelled.
+///
+/// The state (`system.tide.spin-state`) derives from the primordial
+/// spin, the masses, the orbit, the age, the body's nodes and the draw;
+/// the period (`system.tide.rotation-period`) from the state and the
+/// same nodes with the orbital period: a held state's period is
+/// [`SpinState::period`]'s, exactly. The obliquity is kept.
+///
+/// # Errors
+///
+/// The trace's.
+pub(crate) fn tidal(
+    primordial: RockySpin,
+    body: &Braked<'_>,
+    trial: &Trial,
+    trace: &mut Trace,
+) -> Result<Spin, SystemError> {
+    let host = trial.sources.primary().mass;
+    let orbit = &trial.orbit;
+    let e = orbit.eccentricity.value().get();
+    let tide = Tide {
+        host: Kilogram::from(*host.value()),
+        mass: Kilogram::from(*body.mass.value()),
+        radius: Metre::from(body.radius),
+        moment_of_inertia: body
+            .moment_of_inertia
+            .unwrap_or(ENVELOPED_MOMENT_OF_INERTIA),
+        k2_over_q: k2_over_q(body.kind),
+        semi_major_axis: Metre::from(*orbit.semi_major_axis.value()),
+        eccentricity: e,
+        obliquity: Radian::from(*primordial.obliquity.value()),
+    };
+    let age = Second::from(Year::from(*trial.age.value()));
+    let mut from = vec![
+        primordial.rotation_period.node(),
+        primordial.obliquity.node(),
+        body.mass.node(),
+        host.node(),
+        orbit.semi_major_axis.node(),
+        orbit.eccentricity.node(),
+        trial.age.node(),
+    ];
+    from.extend(&body.from);
+    let orbital = *orbit.period.value();
+    let initial = Second::from(*primordial.rotation_period.value());
+    let left = spin_down(&tide, initial, age);
+    let (state, period) = if body.kind == TidalKind::Enveloped {
+        // A fluid body never turns slower than its pseudo-synchronous rate.
+        let pseudo = Day(orbital.0 / pseudo_synchronous_ratio(e));
+        let period = match left {
+            SpinDown::Spinning(period) => Day((period.0 / DAY.0).min(pseudo.0)),
+            SpinDown::Despun => pseudo,
+        };
+        (SpinState::Free, period)
+    } else {
+        // The rate in units of the mean motion, at birth and at the age.
+        let n = tide.mean_motion();
+        let born_above_2n = TAU / initial.0 > 2.0 * n;
+        let crossed_2n = born_above_2n
+            && match left {
+                SpinDown::Spinning(period) => TAU / period.0 <= 2.0 * n,
+                SpinDown::Despun => true,
+            };
+        let despun = left == SpinDown::Despun;
+        if crossed_2n || despun {
+            let mut rng = ChaCha8Rng::seed_from_u64(trial.seed.derive("spin/capture").get());
+            let draw = uniform(&mut rng);
+            let fraction = Fraction::new(draw).expect("a uniform is a fraction");
+            let leaf = trace.leaf(Code::of(codes::CAPTURE_DRAW), fraction, Provenance::Drawn)?;
+            from.push(leaf.node());
+            let two_one = if crossed_2n {
+                ramp(&CAPTURE_TWO_ONE, e)
+            } else {
+                0.0
+            };
+            let three_two = (1.0 - two_one) * ramp(&CAPTURE_THREE_TWO, e);
+            let state = if draw < two_one {
+                SpinState::Resonant { spin: 2, orbit: 1 }
+            } else if despun && draw < two_one + three_two {
+                SpinState::Resonant { spin: 3, orbit: 2 }
+            } else if despun {
+                SpinState::Synchronous {
+                    substellar_longitude: SUBSTELLAR_LONGITUDE,
+                }
+            } else {
+                SpinState::Free
+            };
+            let period = match (state.period(orbital), left) {
+                (Some(held), _) => held,
+                (None, SpinDown::Spinning(period)) => Day(period.0 / DAY.0),
+                (None, SpinDown::Despun) => unreachable!("a despun rocky body is held"),
+            };
+            (state, period)
+        } else {
+            let SpinDown::Spinning(period) = left else {
+                unreachable!("not despun")
+            };
+            (SpinState::Free, Day(period.0 / DAY.0))
+        }
+    };
+    let state = trace.record(Code::of(codes::SPIN_STATE), state, &from)?;
+    let mut period_from = vec![state.node(), orbit.period.node()];
+    period_from.extend(from);
+    let rotation_period = trace.record(Code::of(codes::TIDAL_PERIOD), period, &period_from)?;
+    Ok(Spin {
+        rotation_period,
+        obliquity: primordial.obliquity,
+        state,
+    })
+}
+
+/// The primordial spin of a placement the planet chain did not carry
+/// (the tests' classifiers, which keep no chain): `Free`, an imposed
+/// leaf. Only the chain has the structure a rocky body's tides need;
+/// outside the tests such a placement is refused
+/// (`SystemError::SpinWithoutChain`).
+///
+/// # Errors
+///
+/// The trace's.
+#[cfg(test)]
+pub(crate) fn untided(primordial: RockySpin, trace: &mut Trace) -> Result<Spin, SystemError> {
+    let state = trace.leaf(
+        Code::of(codes::SPIN_STATE),
+        SpinState::Free,
+        Provenance::Imposed,
+    )?;
+    Ok(Spin {
+        rotation_period: primordial.rotation_period,
+        obliquity: primordial.obliquity,
+        state,
+    })
+}
+
+/// The value at `e` of the piecewise linear ramp through `knots` (`(e, P)`,
+/// increasing in `e`): the first knot's below it, the last's beyond it.
+fn ramp(knots: &[(f64, f64)], e: f64) -> f64 {
+    let (first, last) = (knots[0], knots[knots.len() - 1]);
+    if e <= first.0 {
+        return first.1;
+    }
+    knots
+        .windows(2)
+        .find(|pair| e <= pair[1].0)
+        .map_or(last.1, |pair| {
+            let ((e0, p0), (e1, p1)) = (pair[0], pair[1]);
+            p0 + (p1 - p0) * (e - e0) / (e1 - e0)
+        })
 }
 
 /// The spin stream of a trial seed.
@@ -285,7 +518,7 @@ mod tests {
             .unwrap()
     }
 
-    fn draw(class: PlanetClass, seed: u64) -> (Spin, Trace) {
+    fn draw(class: PlanetClass, seed: u64) -> (RockySpin, Trace) {
         let mut trace = Trace::new();
         let (mass, radius) = match class {
             PlanetClass::GasGiant | PlanetClass::HotJupiter | PlanetClass::IceGiant => {
@@ -293,16 +526,7 @@ mod tests {
             }
             _ => (earth(&mut trace), EarthRadius(1.0)),
         };
-        let spin = spin(
-            class,
-            &mass,
-            radius,
-            None,
-            Seed::new(seed),
-            None,
-            &mut trace,
-        )
-        .unwrap();
+        let spin = spin(class, &mass, radius, None, Seed::new(seed), &mut trace).unwrap();
         (spin, trace)
     }
 
@@ -322,7 +546,6 @@ mod tests {
             PlanetClass::SuperEarth,
             PlanetClass::OceanWorld,
             PlanetClass::SteamWorld,
-            PlanetClass::MiniNeptune,
         ];
         let obliquity = |class, mass: f64, radius: f64, seed: u64| {
             let mut trace = Trace::new();
@@ -335,7 +558,6 @@ mod tests {
                 EarthRadius(radius),
                 None,
                 Seed::new(seed),
-                None,
                 &mut trace,
             )
             .unwrap()
@@ -448,7 +670,6 @@ mod tests {
             EarthRadius(1.0),
             Some(archetype),
             Seed::new(5),
-            None,
             &mut trace,
         )
         .unwrap();
@@ -483,7 +704,7 @@ mod tests {
         );
     }
 
-    fn rocky_of(seed: u64, archetype: Option<&ArchetypePlacement>) -> (Spin, Trace) {
+    fn rocky_of(seed: u64, archetype: Option<&ArchetypePlacement>) -> (RockySpin, Trace) {
         let mut trace = Trace::new();
         let mass = earth(&mut trace);
         let spin = spin(
@@ -492,7 +713,6 @@ mod tests {
             EarthRadius(1.0),
             archetype,
             Seed::new(seed),
-            None,
             &mut trace,
         )
         .unwrap();
@@ -533,26 +753,64 @@ mod tests {
         }
     }
 
-    /// Invariant: a given spin is the spin's, no node is recorded.
+    /// The end states of a despun rocky body by eccentricity, study E1b
+    /// §4's table (rounded to 0.001): P(1:1), P(3:2), P(2:1).
     #[test]
-    fn spin_reuses_a_given_spin() {
-        let mut trace = Trace::new();
-        let mass = earth(&mut trace);
-        let given = rocky(None, Seed::new(7), &mass, EarthRadius(1.0), &mut trace).unwrap();
-        let before = trace.len();
-        let reused = spin(
-            PlanetClass::Rocky,
-            &mass,
-            EarthRadius(1.3),
-            None,
-            Seed::new(7),
-            Some(given),
-            &mut trace,
-        )
-        .unwrap();
-        assert_eq!(reused.obliquity.node(), given.obliquity.node());
-        assert_eq!(reused.rotation_period.node(), given.rotation_period.node());
-        assert_eq!(trace.len(), before, "nothing is recorded again");
+    fn the_capture_ramps_give_the_end_states_of_study_e1b() {
+        for (e, synchronous, three_two, two_one) in [
+            (0.0, 1.0, 0.0, 0.0),
+            (0.06, 1.0, 0.0, 0.0),
+            (0.08, 0.815, 0.185, 0.0),
+            (0.10, 0.63, 0.37, 0.0),
+            (0.15, 0.281, 0.610, 0.109),
+            (0.2056, 0.0, 0.77, 0.23),
+            (0.25, 0.0, 0.516, 0.484),
+            (0.30, 0.0, 0.230, 0.770),
+            (0.34, 0.0, 0.0, 1.0),
+            (0.6, 0.0, 0.0, 1.0),
+        ] {
+            let p21 = ramp(&CAPTURE_TWO_ONE, e);
+            let p32 = (1.0 - p21) * ramp(&CAPTURE_THREE_TWO, e);
+            let p11 = 1.0 - p21 - p32;
+            for (got, want) in [(p11, synchronous), (p32, three_two), (p21, two_one)] {
+                assert!((got - want).abs() < 1.5e-3, "e {e}: {got} vs {want}");
+            }
+        }
+    }
+
+    #[test]
+    fn mini_neptunes_take_the_giant_law_and_hot_neptunes_stay_below_the_roche_break_up() {
+        // #478: a mini-Neptune's rate is a giant's, 0.07 to 0.40 of
+        // break-up; a hot Neptune keeps the rocky law, capped at
+        // sqrt(8/27).
+        let critical = break_up_days(5.0, 2.5, 3);
+        let mut capped = 0;
+        for seed in 0..SAMPLES {
+            let rate = |class| {
+                let mut trace = Trace::new();
+                let mass = trace
+                    .leaf(Code::of("test.mass"), EarthMass(5.0), Provenance::Input)
+                    .unwrap();
+                let spin = spin(
+                    class,
+                    &mass,
+                    EarthRadius(2.5),
+                    None,
+                    Seed::new(seed),
+                    &mut trace,
+                )
+                .unwrap();
+                critical / spin.rotation_period.value().0
+            };
+            let mini = rate(PlanetClass::MiniNeptune);
+            assert!((0.07 - 1e-9..=0.40 + 1e-9).contains(&mini), "{mini}");
+            let hot = rate(PlanetClass::HotNeptune);
+            assert!(hot <= ROCHE_BREAK_UP_FRACTION + 1e-12, "{hot}");
+            capped += usize::from((hot - ROCHE_BREAK_UP_FRACTION).abs() < 1e-12);
+        }
+        // Study E1 Q5: 57 % of rocky-law draws exceed the bound.
+        let share = capped as f64 / SAMPLES as f64;
+        assert!((share - 0.57).abs() < 0.04, "{share}");
     }
 
     /// Invariant: the period follows the radius given, the obliquity does

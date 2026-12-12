@@ -652,6 +652,14 @@ fn frozen_state(
         obliquity: trace
             .leaf(Code::of("test.obliquity"), obliquity, Provenance::Input)
             .unwrap(),
+
+        state: trace
+            .leaf(
+                Code::of("test.spin-state"),
+                timeline::SpinState::Free,
+                Provenance::Input,
+            )
+            .unwrap(),
     };
     let chained = chain_with(&t, d, Spun::Placed(&spin), SNOWBALL, HALF, trace).unwrap();
     let placement = Placement {

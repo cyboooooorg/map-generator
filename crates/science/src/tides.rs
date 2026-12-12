@@ -1,0 +1,157 @@
+//! The spin a host's tides leave a body: the constant-phase-lag (CPL)
+//! despinning of Barnes 2017, integrated in closed form, the
+//! pseudo-synchronous rate a fluid body settles at (Leconte et al. 2010,
+//! after Hut 1981), and the Roche-model break-up bound of a centrally
+//! condensed body. See `docs/science/tidal-locking.md`.
+
+use crate::constants::GRAVITATIONAL_CONSTANT;
+use crate::units::{Kilogram, Metre, Radian, Second};
+use std::f64::consts::TAU;
+
+/// Definition: the spin, as a multiple of the mean motion `n`, at which
+/// the despinning stops: `Ω = 1.5 n`. Below it the CPL law of Barnes 2017
+/// has a known pathology (its bracket `4 − 68 e²` vanishes near
+/// `e ≈ 0.24`), so a body that reaches it within its age is despun, its
+/// end state decided by the caller (a domain limit of [`spin_down`]).
+pub const DESPUN_SPIN_RATIO: f64 = 1.5;
+
+/// Definition: the largest spin of a centrally condensed (Roche-model)
+/// body as a fraction of `sqrt(GM / R³)`, `R` the polar (about unspun)
+/// radius: `sqrt(8/27)`. With all the mass at the centre, the potential is
+/// `−GM/r − ½ Ω² r² sin²θ`; at break-up `GM/R_e² = Ω² R_e`, and the pole
+/// and the equator on one equipotential give `GM/R_p = 1.5 GM/R_e`, so
+/// `R_e = 1.5 R_p` and `Ω² R_p³ / GM = 1/1.5³ = 8/27` (derived, study E1
+/// Q5). Above it the equator sheds mass.
+pub const ROCHE_BREAK_UP_FRACTION: f64 = 0.544_331_053_951_817_4;
+
+/// Source: Jupiter's moment of inertia factor `C / (M R²)`, 0.254 (NASA
+/// NSSDCA Jupiter fact sheet, row "Moment of inertia (I/MR²)").
+pub const JUPITER_MOMENT_OF_INERTIA: f64 = 0.254;
+
+/// A body raising and feeling its host's tide on its orbit.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Tide {
+    /// The host's mass, `M_j` in Barnes 2017.
+    pub host: Kilogram,
+    /// The body's mass, `M_i`.
+    pub mass: Kilogram,
+    /// The body's radius, `R_i`.
+    pub radius: Metre,
+    /// The body's moment of inertia factor `C / (M R²)`, `r_g²`.
+    pub moment_of_inertia: f64,
+    /// The body's `k2 / Q`.
+    pub k2_over_q: f64,
+    pub semi_major_axis: Metre,
+    pub eccentricity: f64,
+    /// The angle between the spin axis and the orbit normal, `ψ`.
+    pub obliquity: Radian,
+}
+
+impl Tide {
+    /// The mean motion `n = sqrt(G (M_i + M_j) / a³)`, rad/s.
+    pub fn mean_motion(&self) -> f64 {
+        (GRAVITATIONAL_CONSTANT * (self.host.0 + self.mass.0) / self.semi_major_axis.0.powi(3))
+            .sqrt()
+    }
+
+    /// The rate of change of the spin `Ω` (rad/s), rad/s²: Barnes 2017
+    /// (CeMDA 129, 509; arXiv:1708.02981), the spin line of the block
+    /// numbered (1)–(2), p7, with `Z′` of eq 3 and the signs of eq 5:
+    ///
+    /// ```text
+    /// dΩ/dt = −Z′ / (8 M r_g² R² n) · (4ε0 + e² [−20ε0 + 49ε1 + ε2]
+    ///                                  + 2 sin²ψ [−2ε0 + ε8 + ε9])
+    /// Z′ = 3 G² k2 M_j² (M_i + M_j) R⁵ / (a⁹ n Q)
+    /// ε0 = σ(2Ω − 2n), ε1 = σ(2Ω − 3n), ε2 = σ(2Ω − n),
+    /// ε8 = σ(Ω − 2n), ε9 = σ(Ω), σ the sign (0 at 0).
+    /// ```
+    pub fn spin_rate(&self, spin: f64) -> f64 {
+        let g = GRAVITATIONAL_CONSTANT;
+        let n = self.mean_motion();
+        let (m, mh, r, a) = (
+            self.mass.0,
+            self.host.0,
+            self.radius.0,
+            self.semi_major_axis.0,
+        );
+        let z = 3.0 * g * g * self.k2_over_q * mh * mh * (m + mh) * r.powi(5) / (a.powi(9) * n);
+        let sign = |x: f64| {
+            if x > 0.0 {
+                1.0
+            } else if x < 0.0 {
+                -1.0
+            } else {
+                0.0
+            }
+        };
+        let e0 = sign(2.0 * spin - 2.0 * n);
+        let e1 = sign(2.0 * spin - 3.0 * n);
+        let e2 = sign(2.0 * spin - n);
+        let e8 = sign(spin - 2.0 * n);
+        let e9 = sign(spin);
+        let e_sq = self.eccentricity * self.eccentricity;
+        let sin_sq = self.obliquity.0.sin().powi(2);
+        // Source: Barnes 2017 eq 1–2, the integers of the bracket.
+        let bracket =
+            4.0 * e0 + e_sq * (-20.0 * e0 + 49.0 * e1 + e2) + 2.0 * sin_sq * (-2.0 * e0 + e8 + e9);
+        // Definition: 8, the denominator of Barnes 2017's spin line.
+        -z / (8.0 * m * self.moment_of_inertia * r * r * n) * bracket
+    }
+}
+
+/// Where the despinning leaves a body at its age.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum SpinDown {
+    /// Still above [`DESPUN_SPIN_RATIO`] `n`: the rotation period.
+    Spinning(Second),
+    /// Despun to [`DESPUN_SPIN_RATIO`] `n` within the age, or born at or
+    /// below it.
+    Despun,
+}
+
+/// The spin `tide` leaves at `age` a body born with the rotation period
+/// `initial`. Between the sign flips of [`Tide::spin_rate`] the rate is
+/// constant, so the spin falls linearly: the law is integrated in closed
+/// form, segment by segment (`Ω > 2n`, then `1.5n < Ω ≤ 2n`), each
+/// segment's rate read at its middle. The integration stops at
+/// [`DESPUN_SPIN_RATIO`] `n` (a domain limit); a body born at or below it
+/// is despun from the start. A segment whose rate does not slow the spin
+/// (`ψ = 90°` on a circular orbit) keeps it.
+pub fn spin_down(tide: &Tide, initial: Second, age: Second) -> SpinDown {
+    let n = tide.mean_motion();
+    let floor = DESPUN_SPIN_RATIO * n;
+    let mut spin = TAU / initial.0;
+    let mut left = age.0;
+    while spin > floor {
+        let lower = if spin > 2.0 * n { 2.0 * n } else { floor };
+        let rate = -tide.spin_rate((spin + lower) / 2.0);
+        if rate <= 0.0 || (spin - lower) / rate > left {
+            return SpinDown::Spinning(Second(TAU / (spin - rate.max(0.0) * left)));
+        }
+        left -= (spin - lower) / rate;
+        spin = lower;
+    }
+    SpinDown::Despun
+}
+
+/// The pseudo-synchronous spin of a fluid body over its mean motion,
+/// `N(e) / Ω(e)`: Leconte et al. 2010 (A&A 516, A64; arXiv:1004.0463)
+/// eq 12 at zero obliquity, with `N(e)` of eq 3 and `Ω(e)` of eq 11, after
+/// Hut 1981 (A&A 99, 126, eq 42, cited through Leconte et al.). About
+/// `1 + 6 e²` at small `e` (Leconte et al. p5).
+pub fn pseudo_synchronous_ratio(eccentricity: f64) -> f64 {
+    let e2 = eccentricity * eccentricity;
+    let (e4, e6) = (e2 * e2, e2 * e2 * e2);
+    let beta = 1.0 - e2;
+    // Source: Leconte et al. 2010 eq 3, N(e)'s coefficients 15/2, 45/8,
+    // 5/16 and power 6.
+    let big_n = (1.0 + 7.5 * e2 + 5.625 * e4 + 0.3125 * e6) / beta.powi(6);
+    // Source: Leconte et al. 2010 eq 11, Ω(e)'s coefficients 3, 3/8 and
+    // power 9/2.
+    let big_omega = (1.0 + 3.0 * e2 + 0.375 * e4) / beta.powf(4.5);
+    big_n / big_omega
+}
+
+#[cfg(test)]
+#[path = "tides_tests.rs"]
+mod tests;

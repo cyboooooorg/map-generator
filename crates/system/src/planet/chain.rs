@@ -8,10 +8,11 @@
 //! once here as values and passed down, and the spin `Chain` draws.
 //! So the same trial gives the same answer on both paths.
 
-use super::bare::{Formed, Ground, formed};
+use super::bare::{Formed, Ground, formed, rock_of};
 use super::classify::classify;
 use super::codes;
 use super::draws::{Drawn, LABELS, Leaf, Shift, draw_shifted, snowball_draw, uniform_draw};
+use super::heat::body_tidal_kind;
 use super::interior::InteriorError;
 use super::life::{Living, living};
 use super::settled::{enveloped, settled_on};
@@ -21,7 +22,7 @@ use crate::climate::body::{ZonalInputs, annual_insolation, annual_tilt};
 use crate::climate::codes as climate_codes;
 use crate::climate::record::{Climate, WaterCycle, ZonalCauses, sea_share, zonal};
 use crate::impacts::impacts;
-use crate::spin;
+use crate::spin::{self, RockySpin};
 use crate::terrain::terrain;
 use crate::{Placement, SystemError, Trial};
 use science::energy_balance::annual::AnnualIce;
@@ -38,8 +39,8 @@ use science::units::{
 use science::water::boiling_temperature;
 use timeline::{
     Bulk, Code, Composition, Gas, InteriorProfile, Layer, LiquidKind, PlanetClass, PlanetState,
-    Provenance, RadialSamples, Spin, Surface, SurfaceLiquid, TargetOutcome, Trace, Traced,
-    ZonalClimate,
+    Provenance, RadialSamples, Spin, SpinState, Surface, SurfaceLiquid, TargetOutcome, Trace,
+    Traced, ZonalClimate,
 };
 
 /// Where the chain's rotation comes from (B3).
@@ -69,6 +70,9 @@ pub(super) struct Chained {
     pub class: Traced<PlanetClass>,
     /// The rotation the climate read; `None` without a surface.
     pub rotation: Option<Rotation>,
+    /// The spin the rotation comes from, the one published; `None`
+    /// without a surface.
+    pub spin: Option<Spin>,
     /// One outcome per target of the asked archetype's backward search;
     /// empty without one.
     pub targets: Vec<Traced<TargetOutcome>>,
@@ -270,6 +274,7 @@ pub(super) fn grounded(
                 },
                 class,
                 rotation: None,
+                spin: None,
                 targets: Vec::new(),
             }))
         }
@@ -287,7 +292,8 @@ pub(super) fn grounded(
 ///    with a surface can get takes it; the trial's archetype, whose
 ///    asked obliquity is an input) or the placement's node
 ///    (`Spun::Obliquity`, the period drawn as `Spun::Trial` draws it), or
-///    a given spin (`Spun::Placed`), and `locked` an imposed `false`
+///    a given spin (`Spun::Placed`), braked by the star's tides unless
+///    given, and `locked` from its spin state, true when synchronous
 ///    (#604);
 /// 3. the climate and its boil loop ([`settled_on`]), life and the
 ///    second solve ([`living`]), the class ([`classify`]).
@@ -307,33 +313,38 @@ pub(super) fn chain_with(
         Grounded::Enveloped(chained) => return Ok(*chained),
         Grounded::Formed(f) => f,
     };
-    let (period, obliquity) = match spun {
+    let radius = *f.body.bulk().radius.value();
+    let spin = match spun {
         Spun::Trial => {
             let rocky = spin::rocky(
                 trial.archetype.as_ref().and_then(archetype::placement),
                 trial.seed,
                 &trial.mass,
-                *f.body.bulk().radius.value(),
+                radius,
                 trace,
             )?;
-            (rocky.rotation_period, rocky.obliquity)
+            braked(trial, &f, rocky, trace)?
         }
         #[cfg(test)]
-        Spun::Placed(spin) => (spin.rotation_period, spin.obliquity),
-        Spun::Obliquity(obliquity) => (
-            spin::rocky_period(
-                trial.seed,
-                &trial.mass,
-                *f.body.bulk().radius.value(),
-                trace,
-            )?,
-            *obliquity,
-        ),
+        Spun::Placed(spin) => spin.clone(),
+        Spun::Obliquity(obliquity) => {
+            let rotation_period = spin::rocky_period(trial.seed, &trial.mass, radius, trace)?;
+            let primordial = RockySpin {
+                rotation_period,
+                obliquity: *obliquity,
+            };
+            braked(trial, &f, primordial, trace)?
+        }
     };
-    let locked = trace.leaf(Code::of(codes::SPIN_LOCKED), false, Provenance::Imposed)?;
+    let synchronous = matches!(spin.state.value(), SpinState::Synchronous { .. });
+    let locked = trace.record(
+        Code::of(codes::SPIN_LOCKED),
+        synchronous,
+        &[spin.state.node()],
+    )?;
     let rotation = Rotation {
-        period,
-        obliquity,
+        period: spin.rotation_period,
+        obliquity: spin.obliquity,
         locked,
     };
     let settled = settled_on(*f, &rotation, snowball, trace)?;
@@ -349,8 +360,38 @@ pub(super) fn chain_with(
         living,
         class,
         rotation: Some(rotation),
+        spin: Some(spin),
         targets: Vec::new(),
     })
+}
+
+/// The spin the primary's tides leave to the formed planet `f` of
+/// `trial`, born with `primordial` ([`spin::tidal`]): its mass and radius
+/// now, its structure's moment of inertia and its tidal response
+/// ([`body_tidal_kind`], as its tidal heat's).
+fn braked(
+    trial: &Trial,
+    f: &Formed,
+    primordial: RockySpin,
+    trace: &mut Trace,
+) -> Result<Spin, SystemError> {
+    let bulk = f.body.bulk();
+    let envelope = f.drawn.envelope_fraction;
+    let interior = rock_of(&f.body);
+    let from = vec![
+        bulk.radius.node(),
+        envelope.node(),
+        interior.central_pressure.node(),
+        interior.composition.water_fraction.node(),
+    ];
+    let body = spin::Braked {
+        mass: &bulk.mass,
+        radius: *bulk.radius.value(),
+        moment_of_inertia: Some(interior.structure.moment_of_inertia),
+        kind: body_tidal_kind(&f.body, envelope.value().get()),
+        from,
+    };
+    spin::tidal(primordial, &body, trial, trace)
 }
 
 /// Records the ocean share of the published climate once, on the water
@@ -485,13 +526,10 @@ pub(super) fn state_of(
 /// (`Spun::Obliquity`), and the placement's, from the final radius, is
 /// not the one the climate read.
 fn published_spin(placement: &Placement, chained: &Chained) -> Spin {
-    chained.rotation.as_ref().map_or_else(
-        || placement.spin.clone(),
-        |rotation| Spin {
-            rotation_period: rotation.period,
-            obliquity: rotation.obliquity,
-        },
-    )
+    chained
+        .spin
+        .clone()
+        .unwrap_or_else(|| placement.spin.clone())
 }
 
 /// The zonal and seasonal climate of the published chain `chained`, run

@@ -392,9 +392,9 @@ W m⁻² K⁻¹ and co-albedos 0.692 and 0.418), and its fixture's $D$ is
 1.0055 $D_E$. The ice of the branch's coldest end covers 80.1 % of the
 disc on that body at 255.082 K ($x_s$ = 0.199), against study 42's
 80.8 % ($x_s$ = 0.192) with modes 2 to 6 on the fixed inputs. A tidally locked
-rotator keeps the fixed
-`ICE_COVERED_TEMPERATURE` and `ICE_FREE_TEMPERATURE` until #604 brings
-the lock flag.
+rotator, synchronous since #604, keeps the fixed
+`ICE_COVERED_TEMPERATURE` and `ICE_FREE_TEMPERATURE` until its own
+profile (#325).
 
 **The frozen branch** starts from global ice, as far as its water
 reaches, at the planet's own
@@ -424,8 +424,8 @@ ice line and the ice share; the map lays it out in W3a (#797), with the
 height and coast of
 [How cold is a mountaintop?](surface-temperature.md). Every
 planet with a surface gets a profile. An airless body gets local
-radiative balance ($D = 0$). A tidally locked planet keeps the older
-single-mean behaviour until #604.
+radiative balance ($D = 0$). A tidally locked (synchronous) planet keeps
+the older single-mean behaviour until its own profile (#325).
 
 **What the timeline publishes (engine 6).** `Surface.zonal:
 Option<ZonalClimate>` holds the profile's ice line
@@ -443,8 +443,9 @@ its step. The 12-step mean of a band is the same for land and sea. The
 diffusion $D$ and the slope $B$ are cause nodes (`diffusion`,
 `longwave-slope`), not fields. The seasonal solve runs once per
 published planet, never in the trials or the probes. A tidally locked
-rotator publishes none until #604, nor does a planet whose profile has
-a band of land or sea, or a band edge, at or below 0 K at any step, out
+(synchronous) rotator publishes none (#604, until #325), nor does a
+planet whose profile has a band of land or sea, or a band edge, at or
+below 0 K at any step, out
 of the linear model's domain (#1145, "Where the model stops"): no temperature is
 clamped. Since engine 11, `ZonalClimate.water`
 (`planet.surface.zonal.water`) holds the zonal water cycle over a water

@@ -50,6 +50,9 @@ pub enum SystemError {
     /// A chain kept by the draw reached the model without being adopted
     /// into the trace, or its adoption was refused.
     ChainNeverAdopted,
+    /// A planet without an envelope placed by a classifier that kept no
+    /// planet chain: only the chain has the structure its tides brake.
+    SpinWithoutChain,
 }
 
 impl fmt::Display for SystemError {
@@ -96,6 +99,7 @@ impl fmt::Display for SystemError {
             Self::Planet(error) => write!(f, "{error}"),
             Self::ChainAdoptedTwice => write!(f, "system.chain-adopted-twice"),
             Self::ChainNeverAdopted => write!(f, "system.chain-never-adopted"),
+            Self::SpinWithoutChain => write!(f, "system.spin-without-chain"),
         }
     }
 }
@@ -187,6 +191,9 @@ mod tests {
             SystemError::ChainNeverAdopted
                 => SystemError::ChainNeverAdopted
                 => "system.chain-never-adopted",
+            SystemError::SpinWithoutChain
+                => SystemError::SpinWithoutChain
+                => "system.spin-without-chain",
         });
     }
 

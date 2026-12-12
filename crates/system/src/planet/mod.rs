@@ -64,8 +64,8 @@
 //!
 //! In order, `chain` runs: the draw; the ground ([`bare`]'s `formed`: a
 //! planet that kept an envelope stops there, with no spin and no
-//! surface); the rotation (the obliquity, and `locked` an imposed false
-//! until #604); [`settled`]: the ground and the air, the climate, the
+//! surface); the rotation (the obliquity, and `locked` from the spin
+//! state the star's tides left, #604); [`settled`]: the ground and the air, the climate, the
 //! reducing-air fallback, the boil loop (a wet planet with no wet balance
 //! boils: run again from the steam forced on its ocean, its leftover
 //! condensed again when that run does not boil) and the steam world (its
@@ -155,7 +155,6 @@ pub(crate) mod testing {
     };
 }
 
-use crate::spin::RockySpin;
 use crate::{Classified, Classify, Placement, SystemError, Trial, TrialOutcome};
 #[cfg(test)]
 use chain::obliquity_of;
@@ -163,7 +162,7 @@ use chain::{Chained, Grounded, Spun, chain, grounded, state_of};
 use draws::draw;
 use science::units::Degree;
 use std::sync::Arc;
-use timeline::{PlanetClass, PlanetState, Trace, Traced};
+use timeline::{PlanetClass, PlanetState, Spin, Trace, Traced};
 
 /// What `class_read` read of a trial (D2): the outcome, and the obliquity
 /// the climate read, `None` for a planet without a surface (one that kept
@@ -239,14 +238,27 @@ impl KeptChain {
         }
     }
 
-    /// The rotation period and obliquity nodes the chain's climate read,
-    /// `None` for a planet that kept an envelope. Once the chain is
-    /// adopted they are the placement's spin.
-    pub(crate) fn spin(&self) -> Option<RockySpin> {
-        self.chained.rotation.map(|rotation| RockySpin {
-            rotation_period: rotation.period,
-            obliquity: rotation.obliquity,
-        })
+    /// The spin the chain's climate read, braked by the tides, `None`
+    /// for a planet that kept an envelope. Once the chain is adopted it
+    /// is the placement's spin.
+    pub(crate) fn spin(&self) -> Option<Spin> {
+        self.chained.spin.clone()
+    }
+
+    /// What the draw brakes of a planet that kept an envelope, `None` for
+    /// one with a surface: its bulk now (its final mass and radius), and
+    /// the nodes that made it enveloped, its envelope fraction and its
+    /// class.
+    pub(crate) fn enveloped(&self) -> Option<(timeline::Bulk, Vec<timeline::NodeId>)> {
+        if self.chained.rotation.is_some() {
+            return None;
+        }
+        let bare = &self.chained.living.settled.bare;
+        let from = vec![
+            bare.drawn.envelope_fraction.node(),
+            self.chained.class.node(),
+        ];
+        Some((bare.body.bulk().clone(), from))
     }
 
     /// The obliquity node the chain's climate read, `None` for a planet
