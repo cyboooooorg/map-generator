@@ -251,10 +251,9 @@ use timeline::EngineVersion;
 /// despun enveloped planet turns pseudo-synchronously (Leconte et al.
 /// 2010). `Spin` publishes its state. Mini-Neptunes take the giants' spin
 /// law and every enveloped planet stays below the Roche break-up (#478).
-/// 70: the climate's collapse of a condensing CO₂ (the frozen branch, its
-/// icy starts and thaw search, a thermostat past its most CO₂) balances
-/// on 80 levels per decade, and a dry body or a wet one without plates
-/// does when its inventory's CO₂ condenses in the column at its
-/// zero-albedo grey body; the thermostat and the maximum greenhouse keep
-/// 20 (rule H, #1299, Wiki study 81).
+/// 70: a collapse search whose held CO₂, and a dry body or a wet one
+/// without plates whose inventory's CO₂, condenses in the column at the
+/// zero-albedo grey body balances on 80 levels per decade; the
+/// thermostat and the maximum greenhouse keep 20 (rule H′, #1299, Wiki
+/// study 81).
 pub const ENGINE_VERSION: EngineVersion = EngineVersion(70);

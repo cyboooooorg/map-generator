@@ -1366,11 +1366,14 @@ fn with_column<R>(
     )
 }
 
-/// Whether CO₂ condenses somewhere in the column of `gases` over
-/// `surface` under a stratosphere at `skin`, on `gravity`, built as
-/// `profile` says ([`with_column`]'s own onset): the test that sends the
-/// climate to [`Profile::CO2_PLATEAU`] (Wiki study 81 § 7). `false`
-/// without air.
+/// Whether CO₂ reaches its saturation somewhere in the column of `gases`
+/// over `surface` under a stratosphere at `skin`, on `gravity`, built as
+/// `profile` says, so that the air above follows CO₂'s pseudo-adiabat:
+/// [`with_column`]'s own onset, met at the surface or on the way up,
+/// below the skin (where the air reaches the skin first, its CO₂ only
+/// keeps the share of its cold trap, and this is `false`). The test that
+/// sends the climate to [`Profile::CO2_PLATEAU`] (Wiki study 81 § 7).
+/// `false` without air.
 pub fn co2_saturates(
     gases: &PartialPressures,
     surface: Kelvin,

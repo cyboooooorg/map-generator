@@ -885,11 +885,10 @@ fn a_nan_plateau_panics_in_the_runaway_albedo() {
     runaway_albedo(SOLAR_EFFECTIVE_TEMPERATURE, WattPerSquareMetre(f64::NAN));
 }
 
-/// Definition: the condensing-CO₂ air of Wiki study 81's base case (§ 1:
-/// a methane Earth at 1.31365 au round a 3300 K star on its frozen
-/// branch, 19.75 bar of CO₂), its surface partial pressures, bar, at the
-/// foot of its CO₂ plateau (247.94 K), as the study's probe printed them
-/// (its SO₂ trace left out).
+/// Source: Wiki study 81 § 1: the condensing-CO₂ air of its base case (a
+/// methane Earth at 1.31365 au round a 3300 K star on its frozen branch,
+/// 19.75 bar of CO₂), its surface partial pressures, bar, at the foot of
+/// its CO₂ plateau (247.94 K), its SO₂ trace left out.
 const CO2_PLATEAU_AIR: PartialPressures = PartialPressures {
     n2: 0.991_431_090_349_439_1,
     co2: 16.711_651_483_892_766,
@@ -901,15 +900,15 @@ const CO2_PLATEAU_AIR: PartialPressures = PartialPressures {
     ar: 0.012_065_600_470_670_672,
 };
 
-/// Definition: the light, W/m², that study 81's base case absorbs under
-/// its 0.2555 albedo (§ 1).
+/// Source: Wiki study 81 § 1: the light, W/m², its base case absorbs
+/// under its 0.2555 albedo.
 const CO2_PLATEAU_LIGHT: WattPerSquareMetre = WattPerSquareMetre(146.7863);
 
-/// Definition: the internal heat, W/m², of study 81's base case (§ 1,
-/// the reference Earth's of the climate's fixtures).
+/// Source: Wiki study 81 § 1: the internal heat, W/m², of its base case
+/// (the reference Earth's of the climate's fixtures).
 const CO2_PLATEAU_HEAT: WattPerSquareMetre = WattPerSquareMetre(0.092_232_453_164_622_56);
 
-/// Definition: the gravity, m/s², of study 81's base case (§ 1).
+/// Source: Wiki study 81 § 1: the gravity, m/s², of its base case.
 const CO2_PLATEAU_GRAVITY: MetrePerSecondSquared = MetrePerSecondSquared(9.87415);
 
 /// Calibration: how far the balance's root on
@@ -958,13 +957,13 @@ fn the_co2_plateaus_grid_is_converged() {
     assert!(fine - coarse > CO2_PLATEAU_COARSE_K, "{coarse} vs {fine}");
 }
 
-/// Definition: study 81's base case's albedo (§ 1), which its light is
+/// Source: Wiki study 81 § 1: its base case's albedo, which its light is
 /// taken back through to the light it would absorb under none.
 const CO2_PLATEAU_ALBEDO: f64 = 0.2555;
 
 /// Definition: the surfaces, K, over which Earth's air is shown not to
 /// saturate its CO₂: from its grey body under no albedo (about 278 K) to
-/// 200 K above it, every 10 K (study 81 § 4 scanned it every 0.1 K).
+/// 200 K above it, every 10 K (the range of study 81 § 4).
 const EARTH_SCAN_K: (f64, f64, f64) = (278.0, 478.0, 10.0);
 
 #[test]

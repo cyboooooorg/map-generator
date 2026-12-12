@@ -486,15 +486,16 @@ fn the_passes_light_weights_its_stars_by_their_flux() {
 /// (about 227 K) lies under the plateau of that CO₂.
 const THICK_CO2: (f64, f64) = (19.75, 1.5);
 
-/// Definition: Earth's CO₂ as its thermostat settles it at 1 au, bar
-/// (`solve_with` of the fixture's Earth on main f125af87, rounded).
-const EARTH_SETTLED_CO2: f64 = 0.0138;
+/// Source: Earth's pre-industrial CO₂, 280 ppm, 2.8e-4 bar (Myhre et al.
+/// 1998, doi:10.1029/98GL01908, as `planet::settled_tests` takes it): a
+/// thin CO₂ that condenses nowhere in Earth's column.
+const PREINDUSTRIAL_CO2: f64 = 2.8e-4;
 
 #[test]
 fn the_grid_follows_the_climates_path() {
-    // Rule H of #1299 (Wiki study 81 § 7): a collapse on the CO₂ plateau's
-    // grid, the thermostat on the climate's, the inventory on the grid
-    // its air's CO₂ asks for at its zero-albedo grey body.
+    // Rule H′ of #1299 (Wiki study 81 § 7): the thermostat on the
+    // climate's grid; the inventory, and a collapse at its entry, on the
+    // grid their air's CO₂ asks for at the zero-albedo grey body.
     let (co2, au) = THICK_CO2;
     let thick = ClimateInputs {
         air: Weights { co2, ..earth().air },
@@ -507,19 +508,30 @@ fn the_grid_follows_the_climates_path() {
     assert_eq!(body.profile_for(&thick.air), Profile::CO2_PLATEAU);
     let thin = ClimateInputs {
         air: Weights {
-            co2: EARTH_SETTLED_CO2,
+            co2: PREINDUSTRIAL_CO2,
             ..earth().air
         },
         plates: false,
         ..earth()
     };
-    let body = ClimateBody::new(&thin, Numerics::DEFAULT);
+    let mut body = ClimateBody::new(&thin, Numerics::DEFAULT);
     assert_eq!(body.grid(Path::Inventory), Profile::CLIMATE);
     let earth = earth();
     let mut body = ClimateBody::new(&earth, Numerics::DEFAULT);
     assert_eq!(body.path(), Path::Thermostat);
     assert_eq!(body.profile, Profile::CLIMATE);
-    assert_eq!(body.grid(Path::Collapse), Profile::CO2_PLATEAU);
+    // Earth's icy starts hold hundredths of a bar: the climate's grid;
+    // its whole inventory condenses at its grey body.
+    assert_eq!(
+        body.grid(Path::Collapse {
+            co2: PREINDUSTRIAL_CO2
+        }),
+        Profile::CLIMATE
+    );
+    assert_eq!(
+        body.grid(Path::Collapse { co2: earth.air.co2 }),
+        Profile::CO2_PLATEAU
+    );
     body.co2 = Some(Bar(co2));
-    assert_eq!(body.path(), Path::Collapse);
+    assert_eq!(body.path(), Path::Collapse { co2 });
 }

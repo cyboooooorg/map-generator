@@ -630,9 +630,10 @@ pub(crate) fn collapsed_climate(
     emissivity: Fraction,
 ) -> Collapsed {
     let numerics = body.numerics;
-    // Its CO₂ condenses at the surface: every balance of the search on
-    // the CO₂ plateau's grid (#1299), a thermostat's hand-over included.
-    body.profile = body.grid(Path::Collapse);
+    // The grid of the search, decided once at its entry from the CO₂ it
+    // holds and kept through it (rule H′, #1299), a thermostat's
+    // hand-over included.
+    body.profile = body.grid(Path::Collapse { co2: air.co2 });
     // The collapse's balances are solved finer than the solver's own
     // tolerance (`COLLAPSE_BALANCE_TOLERANCE`, #1023), and the body's
     // numerics given back after.

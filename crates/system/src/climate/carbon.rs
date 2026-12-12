@@ -105,7 +105,7 @@ pub(crate) fn thermostat(
     };
     let all = gain_at(most);
     if all <= 0.0 {
-        body.thermostat_path = Path::Collapse;
+        body.thermostat_path = Path::Collapse { co2: most };
         let c = collapsed_climate(body, starlight, &Weights { co2: most, ..air }, emissivity);
         return (c.air, c.temperature, false);
     }

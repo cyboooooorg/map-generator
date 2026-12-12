@@ -1683,9 +1683,9 @@ reads the forcings, never the central object's kind).
 
 1. **The grid.** The column runs from the surface up a log-pressure grid,
    20 levels per decade, to a thousandth of the surface pressure and at
-   least to $10^{-4}$ bar, with 80 levels per decade on the moist plateau
-   and where the climate collapses a condensing CO₂ (*The CO₂ plateau's
-   grid*, below).
+   least to $10^{-4}$ bar, with 80 levels per decade on the moist plateau,
+   and on a body whose inventory's CO₂, or the CO₂ a collapse holds,
+   condenses in its column (*The CO₂ plateau's grid*, below).
    Its temperature follows the dry and moist adiabats above, down to the
    skin temperature $T_\text{eq}/2^{1/4}$.
 2. **The infrared.** 250 bins of 20 cm⁻¹ from 0 to 5000 cm⁻¹ (a black
@@ -2587,22 +2587,31 @@ plateau by 0.0056 W/m². The fact sheet's measured air (78.08 %, 20.95 %,
   than 0.5 K colder). A grid switched with the surface temperature would
   bring back several roots: saturation flips seven times at the
   plateau's ragged top (study 81 § 4). The grid follows instead the
-  climate's path (rule H, the user's, 2026-12-12), decided in one place
-  (`ClimateBody::grid`):
+  climate's path (rule H′, the user's, 2026-12-12), decided in one place
+  (`ClimateBody::grid`), each time by one test: 80 levels when the air's
+  CO₂ reaches its saturation in the 20-level column, below its skin, at
+  the body's grey body under no albedo (its light and internal heat,
+  emissivity 1; `co2_saturates`, the column's own onset). At an
+  emissivity of 1 that grey body is the hottest the lowest end of a
+  balance's bracket reaches, and CO₂ saturates at every temperature under
+  its plateau's top, so the grid fits every balance of that air; the
+  exceptions are a water runaway, whose lowest end is its steam's
+  boiling point, and an emissivity under $1 - A$, whose lowest end lies
+  above that grey body.
 
-  - a collapse, whose CO₂ condenses at the surface by construction (the
-    frozen branch, its icy starts and thaw search, a thermostat past its
-    most CO₂), on 80 levels for every balance of its search;
-  - the carbon thermostat, its regulated balance and the maximum
-    greenhouse on 20, so that a thermostat world such as Earth keeps its
-    warm climate to the bit (#1310 follows the maximum greenhouse);
-  - a dry body, or a wet one without plates, balances its inventory air
-    on a grid decided once from it: 80 levels when that air's CO₂
-    condenses in the 20-level column at its grey body under no albedo
-    (its light and internal heat, emissivity 1), the hottest the
-    balance's lowest end reaches (`co2_saturates`, the column's own
-    onset);
-  - the longwave slope on the grid of the path that settles its air.
+  - A collapse search (a CO₂ with no thermostat to hold it frosting out
+    where the surface is cold enough: every wet body's icy starts, thaw
+    search and frozen branch, and a thermostat past its most CO₂) takes
+    the grid of the test on the inventory air with the CO₂ it holds at
+    its entry, and keeps it through the search. Earth's icy starts, at
+    hundredths of a bar, stay on 20 levels.
+  - The carbon thermostat, its regulated balance and the maximum
+    greenhouse stay on 20, so that a thermostat world such as Earth keeps
+    its climate to the bit (#1310 follows the maximum greenhouse, #1311
+    the thermostat).
+  - A dry body, or a wet one without plates, balances its inventory air
+    on the grid of the test on that air, decided once.
+  - The longwave slope takes the grid of the path that settles its air.
 
   The upper atmosphere's equilibrium keeps its own 20-level grid; its
   profile is read by pressure and σ, never by level, so it lays out on
@@ -3571,6 +3580,14 @@ on system engine 65 (#1229) and 68 (#999).
 141. Picard, A., Davis, R. S., Gläser, M., Fujii, K. 2008, *Metrologia*
      45, 149, doi:10.1088/0026-1394/45/2/004 (Table 1 and p. 150, read
      in the NIST copy, the CIPM-2007 reference dry air).
+142. Wiki study 79, "The outgoing radiation's sawtooth at CO₂'s
+     condensation onset" (issue #999; the onset found on the step's own
+     path),
+     <https://github.com/cyboooooorg/map-generator/wiki/79-co2-onset-sawtooth>.
+143. Wiki study 81, "The column's grid on condensing-CO₂ plateaus"
+     (issue #1299; 13 cases against 160 levels, the cost and the choice
+     of the grid),
+     <https://github.com/cyboooooorg/map-generator/wiki/81-co2-plateau-grid-convergence>.
 
 ## See also
 

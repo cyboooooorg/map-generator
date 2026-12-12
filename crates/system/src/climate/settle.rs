@@ -433,7 +433,7 @@ pub(super) fn climate_of(
             (*air, t, false)
         }
         Path::Thermostat => thermostat(body, starlight, air, emissivity),
-        Path::Collapse => {
+        Path::Collapse { .. } => {
             let c = collapsed_climate(body, starlight, air, emissivity);
             (c.air, c.temperature, false)
         }

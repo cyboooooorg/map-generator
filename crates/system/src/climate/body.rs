@@ -201,16 +201,16 @@ pub(crate) struct ClimateBody<'a> {
     /// The grid of its paths on its inventory air ([`Path::Inventory`]),
     /// decided once ([`ClimateBody::profile_for`] of its inputs' air).
     inventory_grid: Profile,
-    /// How its last thermostat ended: [`Path::Collapse`] when it handed
-    /// over to the collapse of its most CO₂, [`Path::Thermostat`]
+    /// How its last thermostat ended: [`Path::Collapse`] of its most CO₂
+    /// when it handed over to that collapse, [`Path::Thermostat`]
     /// otherwise; the slope of the air it settled reads its grid.
     pub thermostat_path: Path,
 }
 
 /// The path by which the climate solves a balance ([`super::settle::climate_of`]),
-/// which sets the grid of its column (rule H of #1299, Wiki study 81 § 7,
+/// which sets the grid of its column (rule H′ of #1299, Wiki study 81 § 7,
 /// [`ClimateBody::grid`]).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum Path {
     /// A dry body, or a wet one without plates: the balance of its
     /// inventory air.
@@ -218,9 +218,12 @@ pub(crate) enum Path {
     /// The carbon thermostat of a wet body with plates, and its maximum
     /// greenhouse.
     Thermostat,
-    /// The collapse of a CO₂ that condenses at the surface: the frozen
-    /// branch, and a thermostat past its most CO₂.
-    Collapse,
+    /// The collapse search that lets a CO₂ with no thermostat to hold it
+    /// frost out where the surface is cold enough (`collapsed_climate`):
+    /// every wet body's icy starts, thaw search and frozen branch, and a
+    /// thermostat past its most CO₂. `co2` is the CO₂ held at the
+    /// search's entry, bar, a weight.
+    Collapse { co2: f64 },
 }
 
 impl<'a> ClimateBody<'a> {
@@ -255,8 +258,8 @@ impl<'a> ClimateBody<'a> {
     pub(crate) fn path(&self) -> Path {
         if !self.wet() {
             Path::Inventory
-        } else if self.co2.is_some() {
-            Path::Collapse
+        } else if let Some(co2) = self.co2 {
+            Path::Collapse { co2: co2.0 }
         } else if self.inputs.plates {
             Path::Thermostat
         } else {
@@ -264,24 +267,32 @@ impl<'a> ClimateBody<'a> {
         }
     }
 
-    /// The grid of its climate's column on `path` (rule H, the user's,
-    /// 2026-12-12, #1299, Wiki study 81 § 7): a collapse, whose CO₂
-    /// condenses at the surface by construction, on
-    /// [`Profile::CO2_PLATEAU`]; the thermostat and the maximum
-    /// greenhouse on [`Profile::CLIMATE`]; its inventory on the grid
-    /// decided once from its inputs' air ([`ClimateBody::profile_for`]),
-    /// which is fixed on that path. The one place that decides.
-    pub(crate) fn grid(&self, path: Path) -> Profile {
+    /// The grid of its climate's column on `path` (rule H′, the user's,
+    /// 2026-12-12, #1299, Wiki study 81 § 7), the one place that decides:
+    /// the thermostat and the maximum greenhouse on [`Profile::CLIMATE`];
+    /// its inventory on the grid decided once from its inputs' air; a
+    /// collapse search on the grid decided at its entry from its inputs'
+    /// air with the CO₂ it holds there, kept through the search (both by
+    /// [`ClimateBody::profile_for`]). A collapse whose CO₂ does not
+    /// condense in the column (Earth's icy starts, at hundredths of a
+    /// bar) keeps the climate's grid.
+    pub(crate) fn grid(&mut self, path: Path) -> Profile {
         match path {
             Path::Inventory => self.inventory_grid,
             Path::Thermostat => Profile::CLIMATE,
-            Path::Collapse => Profile::CO2_PLATEAU,
+            Path::Collapse { co2 } => {
+                let held = Weights {
+                    co2,
+                    ..self.inputs.air
+                };
+                self.profile_for(&held)
+            }
         }
     }
 
     /// The grid of the path that settles its air now: its [`Self::path`],
-    /// the thermostat's as it last ended.
-    fn settling_grid(&self) -> Profile {
+    /// the thermostat's as it last ended, so the grid its balance used.
+    fn settling_grid(&mut self) -> Profile {
         match self.path() {
             Path::Thermostat => self.grid(self.thermostat_path),
             path => self.grid(path),
@@ -325,10 +336,13 @@ impl<'a> ClimateBody<'a> {
     /// the climate's column ([`co2_saturates`]) at its grey body under no
     /// albedo, the light and the internal heat it absorbs under `air`'s
     /// dry gases radiated with an emissivity of 1, its vapour there for a
-    /// wet body; [`Profile::CLIMATE`] otherwise. That grey body is the
-    /// hottest the lowest end of its balance's bracket reaches, and CO₂
-    /// saturates at every temperature under its plateau's top, so the grid
-    /// holds over every balance of that air.
+    /// wet body; [`Profile::CLIMATE`] otherwise. Under an emissivity of 1
+    /// that grey body is the hottest the lowest end of a balance's bracket
+    /// (`(absorbed / ε σ)^¼`) reaches, and CO₂ saturates at every
+    /// temperature under its plateau's top, so the grid fits every balance
+    /// of that air. Two exceptions: a water runaway, whose lowest end is
+    /// the boiling point of its steam, and an emissivity under
+    /// `1 − albedo`, whose lowest end lies above that grey body.
     pub(crate) fn profile_for(&mut self, air: &Weights) -> Profile {
         let i = self.inputs;
         let light = self.starlight(Fraction::new(0.0).expect("zero is a fraction"));

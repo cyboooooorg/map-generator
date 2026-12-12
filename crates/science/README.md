@@ -180,7 +180,9 @@ Map layers: `snowpack`, `sublimation` (on `science::transport`), `evaporation`
 
 `science::balance`: the radiative balance of one column (`surface_temperature`
 and its root finders, up to the ceiling of `second_law_ceiling`, the hottest
-lighting star's effective temperature), the moist plateau of Earth's air and the
+lighting star's effective temperature, on the column `profile` it is given:
+`Profile::CLIMATE`, or `Profile::CO2_PLATEAU`, its 80 levels per decade, where
+the climate's CO₂ condenses, #1299), the moist plateau of Earth's air and the
 runaway albedo; `system::climate` solves with them.
 
 ## Radiation
@@ -189,9 +191,13 @@ runaway albedo; `system::climate` solves with them.
 lines of CO₂, water, methane, ozone and N₂O from `data/opacity.bin`, the ozone
 column laid out on Earth's global-mean shape, continua, pairs, clouds; past
 5000 cm⁻¹ `data/shortwave.bin`'s gases, continua and pairs to 0.6 µm and
-Rayleigh scattering past it; the caller owns the `ColumnCache`) and
-`skin_temperature`; `radiation::clouds::cloud_cover`; `science::volatiles`: CO₂,
-methane, nitrogen and argon saturation. Shortwave: `albedo::shortwave_budget`
+Rayleigh scattering past it; the caller owns the `ColumnCache`),
+`skin_temperature` and `co2_saturates` (whether a column's CO₂ reaches its
+saturation below the skin, the test `system::climate` picks
+`Profile::CO2_PLATEAU` by: "The CO₂ plateau's grid" of
+[radiative transfer](../../docs/science/radiative-transfer.md));
+`radiation::clouds::cloud_cover`; `science::volatiles`: CO₂, methane, nitrogen
+and argon saturation. Shortwave: `albedo::shortwave_budget`
 (Bond albedo and absorbed light, for a star's temperature and metallicity,
 lit by the sunlit hemisphere's four beams, the set-up of a Bond albedo; the
 caller owns the `ShortwaveCache`), `starlight` (the star's spectrum, from
