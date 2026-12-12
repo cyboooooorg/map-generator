@@ -32,7 +32,7 @@ pub(super) fn with_vapour(air: &Weights, t: f64, water: Bar) -> Weights {
 /// after its albedo) when its water vapour follows its temperature: the
 /// gases with that vapour ([`surface_vapour`] of its
 /// [`ClimateBody::water_column`]) and the temperature at which the
-/// climate's column ([`Profile::CLIMATE`]) over the surface, times its
+/// climate's column (its [`ClimateBody::profile`]) over the surface, times its
 /// `emissivity`, sends out what the surface [`absorbed`] plus its
 /// internal heat, both on those gases: the vapour dilutes the methane
 /// whose stratosphere takes a share of the light, so the light absorbed
@@ -70,6 +70,7 @@ pub(crate) fn wet_balance(
     }
     let ozone = body.inputs.longwave_ozone();
     let seed = body.last_balance.map(|t| t.0);
+    let climate = body.profile;
     let upper = body.upper.as_ref();
     let columns = &mut body.columns;
     let mut excess_of = |t: f64, profile: Profile| {
@@ -98,13 +99,7 @@ pub(crate) fn wet_balance(
             None,
         )?;
     }
-    let t = first_balance(
-        |t| excess_of(t, Profile::CLIMATE),
-        least,
-        bare,
-        &numerics,
-        seed,
-    )?;
+    let t = first_balance(|t| excess_of(t, climate), least, bare, &numerics, seed)?;
     body.last_balance = Some(Kelvin(t));
     Some((with_vapour(air, t, water), Kelvin(t)))
 }
@@ -251,6 +246,7 @@ pub(crate) fn wet_climate(
         i.gravity,
         body.numerics.solver,
         i.ceiling(),
+        body.profile,
         body.upper.as_ref(),
         &mut body.columns,
     );

@@ -192,6 +192,11 @@ pub(crate) struct ClimateBody<'a> {
     /// loop has found them ([`ClimateBody::set_upper`]); `None`: the
     /// column's own.
     pub upper: Option<UpperProfile>,
+    /// The grid of its climate's column, for every outgoing radiation of
+    /// its balance, its slope, its thermostat and its maximum greenhouse
+    /// ([`Profile::CLIMATE`], or [`Profile::CO2_PLATEAU`] where its CO₂
+    /// condenses, Wiki study 81).
+    pub profile: Profile,
 }
 
 impl<'a> ClimateBody<'a> {
@@ -210,6 +215,7 @@ impl<'a> ClimateBody<'a> {
             insolation: OnceCell::new(),
             linear: BTreeMap::new(),
             upper: None,
+            profile: Profile::CLIMATE,
         }
     }
 
@@ -431,7 +437,7 @@ impl<'a> ClimateBody<'a> {
     /// The slope `B = dOLR/dT` of the outgoing flux its solve balances
     /// at `t` under `air` (the plan of #796, "The ice edge"): the centred
     /// difference over ±[`SLOPE_STEP`] of its surface's emissivity at `t`
-    /// times the climate's column ([`Profile::CLIMATE`]) over the air, the
+    /// times the climate's column ([`ClimateBody::profile`]) over the air, the
     /// relative humidity held for a wet body (its vapour at each end
     /// [`with_vapour`] of its [`ClimateBody::water_column`], as the wet
     /// balance builds it), the air's own otherwise. The column's
@@ -676,7 +682,7 @@ impl<'a> ClimateBody<'a> {
                 Kelvin(surface),
                 skin(light),
                 i.gravity,
-                Profile::CLIMATE,
+                body.profile,
                 body.upper.as_ref(),
                 &mut body.columns,
             )

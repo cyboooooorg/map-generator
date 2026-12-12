@@ -421,6 +421,7 @@ pub(super) fn climate_of(
             i.gravity,
             body.numerics.solver,
             i.ceiling(),
+            body.profile,
             body.upper.as_ref(),
             &mut body.columns,
         );

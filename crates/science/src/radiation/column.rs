@@ -142,8 +142,24 @@ const OPAQUE: f64 = 4.248_354_255_291_589e-18;
 /// 500-640 K by under 0.05 W/m²; ten levels move Earth's by 0.5 to
 /// 0.6 W/m². No data exists for it: it is a property of the
 /// discretisation (`docs/science/radiative-transfer.md`, numerical
-/// choices).
+/// choices). On a condensing-CO₂ plateau it is too coarse; the climate
+/// takes [`CO2_PLATEAU_LEVELS_PER_DECADE`] there ([`co2_saturates`]).
 const LEVELS_PER_DECADE: f64 = 20.0;
+
+/// Calibration: levels per decade of the climate's column over an air
+/// whose CO₂ condenses in it ([`Profile::CO2_PLATEAU`]), a numerical
+/// choice with no source, held by convergence (Wiki study 81, issue
+/// #1299): on the plateau of a thick condensing CO₂ air (Kasting 1991)
+/// the outgoing radiation rises by about 0.013 W/m² per K, so the
+/// 0.02-0.1 W/m² that [`LEVELS_PER_DECADE`] sends out too much moves the
+/// balance's root 0.7 to 2 K too cold. On 13 cases (CO₂ 2 to 50 bar,
+/// 0.38 to 2.5 g, hosts 3300 to 5772 K) 80 levels put every root within
+/// 0.099 K of 160 levels, at 2.8 to 3.3 times the cost of an outgoing
+/// radiation. Its own constant, not shared with
+/// [`PLATEAU_LEVELS_PER_DECADE`], so that neither moves the other; held
+/// by the test `the_co2_plateaus_grid_is_converged`
+/// (`docs/science/radiative-transfer.md`, numerical choices).
+pub(crate) const CO2_PLATEAU_LEVELS_PER_DECADE: f64 = 80.0;
 
 /// Calibration: levels per decade of the column that measures the moist
 /// plateau ([`Profile::PLATEAU`]), a numerical choice held by the test
@@ -941,6 +957,14 @@ impl Profile {
         ..Profile::SATURATED
     };
 
+    /// [`Profile::CLIMATE`] on the finer grid of
+    /// [`CO2_PLATEAU_LEVELS_PER_DECADE`], for a body whose CO₂ condenses
+    /// in its column (Wiki study 81).
+    pub const CO2_PLATEAU: Profile = Profile {
+        levels_per_decade: CO2_PLATEAU_LEVELS_PER_DECADE,
+        ..Profile::CLIMATE
+    };
+
     /// The column the star's near infrared crosses (the shortwave of PR
     /// 2b-2, through [`levels`]): the same adiabats and the same falling
     /// humidity as the climate's, on a coarser grid
@@ -1331,6 +1355,52 @@ fn with_column<R>(
     upper: Option<&UpperProfile>,
     use_column: impl FnOnce(&Column) -> R,
 ) -> Option<R> {
+    built_column(
+        gases,
+        surface_k,
+        skin_k,
+        gravity_m_s2,
+        profile,
+        upper,
+        |c, _| use_column(c),
+    )
+}
+
+/// Whether CO₂ condenses somewhere in the column of `gases` over
+/// `surface` under a stratosphere at `skin`, on `gravity`, built as
+/// `profile` says ([`with_column`]'s own onset): the test that sends the
+/// climate to [`Profile::CO2_PLATEAU`] (Wiki study 81 § 7). `false`
+/// without air.
+pub fn co2_saturates(
+    gases: &PartialPressures,
+    surface: Kelvin,
+    skin: Kelvin,
+    gravity: MetrePerSecondSquared,
+    profile: Profile,
+) -> bool {
+    built_column(
+        gases,
+        surface.0,
+        skin.0,
+        gravity.0,
+        profile,
+        None,
+        |_, co2| co2,
+    )
+    .unwrap_or(false)
+}
+
+/// [`with_column`], `use_column` also told whether the column's CO₂
+/// saturated anywhere.
+fn built_column<R>(
+    gases: &PartialPressures,
+    surface_k: f64,
+    skin_k: f64,
+    gravity_m_s2: f64,
+    profile: Profile,
+    upper: Option<&UpperProfile>,
+    use_column: impl FnOnce(&Column, bool) -> R,
+) -> Option<R> {
     let Profile {
         sky,
         levels_per_decade,
@@ -1688,7 +1758,7 @@ fn with_column<R>(
         #[cfg(test)]
         ground: None,
     };
-    Some(use_column(&column))
+    Some(use_column(&column, co2_saturated))
 }
 
 /// Span in `ln p` of the layer above level `i` of a column of `n`
