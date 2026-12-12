@@ -25,8 +25,9 @@ const PRESCOTT_CONE_OVER: f64 = 0.05;
 fn setup(n: u32) -> (Grid, usize, Vec<f64>) {
     let grid = Grid::new(n);
     let centre = grid.cell(0, i64::from(n / 2), i64::from(n / 2));
+    let points = cell_points(&grid);
     let theta = (0..grid.cell_count())
-        .map(|k| angle(&grid, centre, k))
+        .map(|k| angle(&points, centre, k))
         .collect();
     (grid, centre, theta)
 }
@@ -75,7 +76,8 @@ fn freeman_shares_follow_the_slope_to_the_power_p() {
     drainage.shares(k, &mut shares);
     let total: f64 = shares.iter().map(|s| s.1).sum();
     assert!((total - 1.0).abs() < 1e-12);
-    let slope = |j: usize| f64::from(height[k] - height[j]) / angle(&grid, k, j);
+    let points = cell_points(&grid);
+    let slope = |j: usize| f64::from(height[k] - height[j]) / angle(&points, k, j);
     let lower: Vec<usize> = around(&grid, k)
         .filter(|&j| height[j] < height[k])
         .collect();

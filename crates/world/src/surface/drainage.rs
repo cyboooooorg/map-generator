@@ -10,7 +10,7 @@ use std::cmp::Reverse;
 use std::collections::{BTreeMap, BinaryHeap};
 
 use crate::grid::Grid;
-use crate::stats::Key;
+use crate::stats::{Key, cell_points};
 
 /// Source: the exponent of Freeman's (1991) multiple-flow-direction
 /// partition, `f_j = S_j^p / Σ S^p` over the lower neighbours, 1.1, which
@@ -32,6 +32,8 @@ const TOWARDS_LOWER_WEIGHT: f64 = 2.0;
 #[derive(Clone, Debug)]
 pub struct Drainage<'a> {
     grid: &'a Grid,
+    /// The centre of every cell ([`cell_points`]), mapped once.
+    points: Vec<[f64; 3]>,
     sea: &'a [u8],
     /// The filled level of each cell.
     level: Vec<f32>,
@@ -96,7 +98,12 @@ fn around(grid: &Grid, k: usize) -> impl Iterator<Item = usize> {
 /// over the `flat` cells from the edge `start` gives each flat cell (its
 /// distance to the edge's nearest cell, infinite when it is not on the
 /// edge); infinite where not reached.
-fn distances(grid: &Grid, flat: &[bool], start: impl Fn(usize) -> f64) -> Vec<f64> {
+fn distances(
+    grid: &Grid,
+    points: &[[f64; 3]],
+    flat: &[bool],
+    start: impl Fn(usize) -> f64,
+) -> Vec<f64> {
     let mut distance = vec![f64::INFINITY; flat.len()];
     let mut queue = BinaryHeap::new();
     for k in (0..flat.len()).filter(|&k| flat[k]) {
@@ -110,7 +117,7 @@ fn distances(grid: &Grid, flat: &[bool], start: impl Fn(usize) -> f64) -> Vec<f6
             continue;
         }
         for j in around(grid, k).filter(|&j| flat[j]) {
-            let next = d + angle(grid, k, j);
+            let next = d + angle(points, k, j);
             if next < distance[j] {
                 distance[j] = next;
                 queue.push(Reverse((Key(next), j)));
@@ -120,9 +127,9 @@ fn distances(grid: &Grid, flat: &[bool], start: impl Fn(usize) -> f64) -> Vec<f6
     distance
 }
 
-/// The angle between the centres of cells `a` and `b`, radians.
-fn angle(grid: &Grid, a: usize, b: usize) -> f64 {
-    let (p, q) = (grid.point(a), grid.point(b));
+/// The angle between the centres `points` of cells `a` and `b`, radians.
+fn angle(points: &[[f64; 3]], a: usize, b: usize) -> f64 {
+    let (p, q) = (points[a], points[b]);
     let cross = [
         p[1] * q[2] - p[2] * q[1],
         p[2] * q[0] - p[0] * q[2],
@@ -164,6 +171,7 @@ impl<'a> Drainage<'a> {
             return None;
         }
         let level = fill(grid, height, sea);
+        let points = cell_points(grid);
 
         // Depressions: connected land cells filled above their height.
         let low = |k: usize| sea[k] == 0 && level[k] > height[k];
@@ -200,13 +208,15 @@ impl<'a> Drainage<'a> {
         let nearest = |k: usize, edge: &dyn Fn(usize) -> bool| {
             around(grid, k)
                 .filter(|&j| edge(j))
-                .map(|j| angle(grid, k, j))
+                .map(|j| angle(&points, k, j))
                 .fold(f64::INFINITY, f64::min)
         };
-        let towards = distances(grid, &flat, |k| {
+        let towards = distances(grid, &points, &flat, |k| {
             nearest(k, &|j| !flat[j] && level[j] == level[k])
         });
-        let away = distances(grid, &flat, |k| nearest(k, &|j| level[j] > level[k]));
+        let away = distances(grid, &points, &flat, |k| {
+            nearest(k, &|j| level[j] > level[k])
+        });
         let mut mask = vec![0.0_f32; n];
         let mut seen = vec![false; n];
         for start in (0..n).filter(|&k| flat[k]) {
@@ -250,6 +260,7 @@ impl<'a> Drainage<'a> {
         });
         Some(Drainage {
             grid,
+            points,
             sea,
             level,
             mask,
@@ -294,7 +305,7 @@ impl<'a> Drainage<'a> {
             } else {
                 continue;
             };
-            out.push((j, (drop / angle(self.grid, k, j)).powf(FREEMAN_EXPONENT)));
+            out.push((j, (drop / angle(&self.points, k, j)).powf(FREEMAN_EXPONENT)));
         }
         let total: f64 = out.iter().map(|s| s.1).sum();
         for s in out.iter_mut() {
