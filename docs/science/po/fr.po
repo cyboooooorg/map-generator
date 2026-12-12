@@ -12033,6 +12033,16 @@ msgstr ""
 
 #: system-architectures.md
 msgid ""
+"**Coplanar orbits.** Every planet's published orbit lies in the system's "
+"invariable plane, with an inclination of 0 (#503). The mutual inclinations "
+"of $\\sigma_{inc} = 1.4°$ enter only $K_{50}$."
+msgstr ""
+"**Orbites coplanaires.** L’orbite publiée de chaque planète est dans le plan "
+"invariable du système, avec une inclinaison nulle (#503). Les inclinaisons "
+"mutuelles d’échelle $\\sigma_{inc} = 1.4°$ n’entrent que dans $K_{50}$."
+
+#: system-architectures.md
+msgid ""
 "The study [architecture families](https://github.com/cyboooooorg/map-"
 "generator/blob/main/docs/superpowers/studies/2026-11-21-architecture-"
 "families/README.md) gives the page of every number and how each paper was "

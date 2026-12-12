@@ -164,9 +164,10 @@ impl Timeline {
     }
 
     /// At least one keyframe, dates strictly increasing, one kind of
-    /// body that matches the designation (a planet rank below 650), a
-    /// present date within the span of the keyframes, every keyframe
-    /// valid.
+    /// body that matches the designation (a planet rank below 650), an
+    /// orbit round the host the designation names (the star for a
+    /// planet, its planet for a moon), a present date within the span of
+    /// the keyframes, every keyframe valid.
     pub fn validate(&self) -> Result<(), ContractError> {
         check_date(self.present, "timeline.present")?;
         let first = self.keyframes.first().ok_or(ContractError::NoKeyframe)?;
@@ -186,6 +187,17 @@ impl Timeline {
         let is_star = matches!(first.state, BodyState::Star(_));
         if is_star != (self.body.body == BodyPath::Star) {
             return Err(ContractError::BodyKindMismatch);
+        }
+        let host = match self.body.body {
+            BodyPath::Moon { planet, .. } => BodyPath::Planet { rank: planet },
+            _ => BodyPath::Star,
+        };
+        let wrong_host = |k: &Keyframe| match &k.state {
+            BodyState::Planet(planet) => planet.orbit.host != host,
+            _ => false,
+        };
+        if self.keyframes.iter().any(wrong_host) {
+            return Err(ContractError::HostMismatch);
         }
         let last = self.keyframes.last().unwrap_or(first);
         if self.present.0 < first.date.0 || self.present.0 > last.date.0 {

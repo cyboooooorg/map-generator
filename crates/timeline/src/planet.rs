@@ -1,7 +1,9 @@
 //! The state of a planet at a date.
 
 use crate::macros::{contract_enum, traced_fields};
-use crate::{ContractError, InteriorProfile, NodeValue, NodeValueOf, StellarSources, Traced};
+use crate::{
+    BodyPath, ContractError, InteriorProfile, NodeValue, NodeValueOf, StellarSources, Traced,
+};
 use science::units::{
     AstronomicalUnit, Bar, Day, Degree, EarthMass, EarthRadius, Fraction, Gyr, Kelvin, Kilogram,
     KilogramPerCubicMetre, KilogramPerSquareMetreSecond, MetrePerSecondSquared, MoonCrater,
@@ -11,21 +13,29 @@ use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
 use std::collections::BTreeMap;
 
-/// The orbit around the primary.
+/// The orbit around the host.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Orbit {
+    /// The body orbited: the star for a planet, its planet for a moon,
+    /// checked by `Timeline::validate`. Not traced: the designation
+    /// fixes it.
+    pub host: BodyPath,
     pub semi_major_axis: Traced<AstronomicalUnit>,
     /// Below 1, checked by `validate`.
     pub eccentricity: Traced<Fraction>,
     pub period: Traced<Day>,
     pub perihelion_longitude: Traced<Degree>,
+    /// Measured against the plane of the host's orbit: the system's
+    /// invariable plane for the star, the planet's orbit for a moon.
+    pub inclination: Traced<Degree>,
 }
 
 traced_fields!(Orbit {
     semi_major_axis,
     eccentricity,
     period,
-    perihelion_longitude
+    perihelion_longitude,
+    inclination
 });
 
 impl Orbit {
@@ -770,6 +780,10 @@ pub struct PlanetState {
     pub sources: StellarSources,
     pub age: Traced<Gyr>,
     pub orbit: Orbit,
+    /// The heliocentric year: the orbital period round the star, the
+    /// planet's for a moon. A planet's is its `orbit.period`, checked
+    /// by `validate`.
+    pub year: Traced<Day>,
     pub spin: Spin,
     pub bulk: Bulk,
     pub composition: Composition,
@@ -795,6 +809,7 @@ traced_fields!(PlanetState {
     sources,
     age,
     orbit,
+    year,
     spin,
     bulk,
     composition,
@@ -808,10 +823,14 @@ traced_fields!(PlanetState {
 });
 
 impl PlanetState {
-    /// The orbit is bound, the spin agrees with its state and the
-    /// interior is well formed.
+    /// The orbit is bound, the year of a body round the star is its
+    /// orbital period, the spin agrees with its state and the interior
+    /// is well formed.
     pub fn validate(&self) -> Result<(), ContractError> {
         self.orbit.validate()?;
+        if self.orbit.host == BodyPath::Star && self.year.value() != self.orbit.period.value() {
+            return Err(ContractError::YearMismatch);
+        }
         self.spin.validate(&self.orbit)?;
         self.interior.validate()
     }
@@ -837,6 +856,8 @@ mod tests {
             perihelion_longitude: trace
                 .leaf(Code::of("orbit.w"), Degree(10.0), input)
                 .unwrap(),
+            inclination: trace.leaf(Code::of("orbit.i"), Degree(0.0), input).unwrap(),
+            host: BodyPath::Star,
         };
         let mut spin = Spin {
             rotation_period: trace.leaf(Code::of("spin.p"), Day(1.0), input).unwrap(),
@@ -850,6 +871,7 @@ mod tests {
             orbit.eccentricity.node(),
             orbit.period.node(),
             orbit.perihelion_longitude.node(),
+            orbit.inclination.node(),
             spin.rotation_period.node(),
             spin.obliquity.node(),
             spin.state.node(),
@@ -859,7 +881,7 @@ mod tests {
         spin.for_each_node(&mut |id| seen.push(*id));
         assert_eq!(seen, expected);
         let graph = trace.freeze(&mut vec![orbit]).unwrap();
-        assert_eq!(graph.nodes.len(), 4);
+        assert_eq!(graph.nodes.len(), 5);
     }
 
     #[test]
@@ -875,6 +897,8 @@ mod tests {
                 .unwrap(),
             period: trace.leaf(Code::of("orbit.p"), Day(88.0), input).unwrap(),
             perihelion_longitude: trace.leaf(Code::of("orbit.w"), Degree(0.0), input).unwrap(),
+            inclination: trace.leaf(Code::of("orbit.i"), Degree(0.0), input).unwrap(),
+            host: BodyPath::Star,
         };
         let spin = |trace: &mut Trace, period: f64, state: SpinState| Spin {
             rotation_period: trace.leaf(Code::of("spin.p"), Day(period), input).unwrap(),

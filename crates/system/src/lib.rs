@@ -251,9 +251,15 @@ use timeline::EngineVersion;
 /// despun enveloped planet turns pseudo-synchronously (Leconte et al.
 /// 2010). `Spin` publishes its state. Mini-Neptunes take the giants' spin
 /// law and every enveloped planet stays below the Roche break-up (#478).
-/// 70: a collapse search whose held CO₂, and a dry body or a wet one
+/// 71 (70 is held by another pull request): the nesting contract for
+/// moons (#1296): a planet's orbit names its host, the star, and carries
+/// an inclination, 0 for every planet (`system.draw.coplanar`, a
+/// departure until mutual inclinations, #503); its state carries its
+/// heliocentric year, its orbital period. No value of a planet changes;
+/// the keyframes gain the fields and a cause node.
+/// 72: a collapse search whose held CO₂, and a dry body or a wet one
 /// without plates whose inventory's CO₂, condenses in the column at the
 /// zero-albedo grey body balances on 80 levels per decade; the
 /// thermostat and the maximum greenhouse keep 20 (rule H′, #1299, Wiki
 /// study 81).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(70);
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(72);
