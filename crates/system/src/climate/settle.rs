@@ -84,7 +84,7 @@ pub(crate) struct Settle {
     /// Its annual energy balance profile at its temperature and air, and
     /// the ice extent its albedo used ([`ClimateBody::zonal`]); `None` for
     /// a tidally locked rotator, whose ice is the 42 K ice line's until
-    /// #604.
+    /// #325.
     pub zonal: Option<ZonalInputs>,
     /// Whether it is frozen over ([`frozen_over`] of its temperature,
     /// air and liquid): the test the `Frozen` and `Snowball` states and
