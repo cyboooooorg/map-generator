@@ -224,7 +224,8 @@ it wraps `ContractError` and the host errors of `science::stellar`.
 
 `SystemError` and the planet chain's `InteriorError` display a code with
 named parameters ([format](../timeline/README.md#error-codes)); a
-variant that carries a `ContractError` or a `science` error shows that error's own code.
+variant that carries a
+`ContractError` or a `science` error shows that error's own code.
 
 | Code | Parameters | When |
 | --- | --- | --- |
