@@ -61,7 +61,7 @@ pub(crate) const TOLERANCE_SHARE: f64 = 1e-4;
 /// a tolerance a step can meet (far under Earth's 0.024 W/m² and Titan's).
 ///
 /// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".
-const TOLERANCE_FLOOR_W_M2: f64 = 1e-6;
+pub(super) const TOLERANCE_FLOOR_W_M2: f64 = 1e-6;
 
 /// Calibration: the most steps an equilibrium takes before it is said
 /// not to converge, 60: the probe's cap, Wiki study 46 § 2 ("numerical
@@ -78,7 +78,7 @@ pub(crate) const MAX_ITERATIONS: usize = 60;
 /// equilibrium reached).
 ///
 /// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".
-const RESTART_GROWTH: f64 = 1.5;
+pub(super) const RESTART_GROWTH: f64 = 1.5;
 
 /// Calibration: the ridge, (K)², added to the diagonal of the mixing's
 /// least-squares system so that two equal past steps leave it solvable,
@@ -94,7 +94,7 @@ const ANDERSON_RIDGE_K2: f64 = 1e-10;
 /// settings").
 ///
 /// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".
-const LAMBDA_FLOOR_W_M2_K: f64 = 1e-9;
+pub(super) const LAMBDA_FLOOR_W_M2_K: f64 = 1e-9;
 
 /// The temperature, K, the solve leaves undetermined at each level once it
 /// stops: `ε_i = tolerance / max(λ_i, LAMBDA_FLOOR_W_M2_K)`, the step it
@@ -140,6 +140,15 @@ pub enum RceFailure {
     /// Two of the column's levels share a pressure (its last step in
     /// ln p rounded to zero), so no profile can be built on them.
     LevelsNotFalling,
+    /// The search for the surface temperature of
+    /// [`super::rce_free::solve_rce_free`] stopped after `evaluations`
+    /// equilibria without one whose top balances the light absorbed: the
+    /// last still gained `residual_w_m2` (absorbed less outgoing), over
+    /// the search's tolerance.
+    NoSurfaceRoot {
+        evaluations: usize,
+        residual_w_m2: f64,
+    },
 }
 
 /// The radiative-convective equilibrium of an air heated by its star, on
@@ -212,17 +221,17 @@ pub(crate) fn solve_rce_with(
 /// An equilibrium being solved: the column's sweep at its current
 /// temperatures, its levels' pressures and adiabat, and each level's
 /// heating.
-struct Equilibrium {
-    sweep: Sweep,
+pub(super) struct Equilibrium {
+    pub(super) sweep: Sweep,
     /// The levels' pressures, bar, from the ground up.
-    pressure_bar: Vec<f64>,
+    pub(super) pressure_bar: Vec<f64>,
     /// Their current temperatures, K (the sweep's).
-    temperature_k: Vec<f64>,
+    pub(super) temperature_k: Vec<f64>,
     /// The column's adiabat continued without the skin, K: the floor.
-    adiabat_k: Vec<f64>,
+    pub(super) adiabat_k: Vec<f64>,
     /// The star's heating of each level, W/m²: half of each layer around
     /// it, the top level all the air above it; none at the ground.
-    heat_w_m2: Vec<f64>,
+    pub(super) heat_w_m2: Vec<f64>,
     /// What the solve resolves at each level, K ([`resolved`]): empty
     /// until it converges.
     resolved_k: Vec<f64>,
@@ -238,7 +247,7 @@ impl Equilibrium {
         clippy::too_many_arguments,
         reason = "the inputs of one column, its heating and its start"
     )]
-    fn start(
+    pub(super) fn start(
         gases: &PartialPressures,
         ozone: DobsonUnit,
         surface: Kelvin,
@@ -363,25 +372,9 @@ impl Equilibrium {
         unreachable!("the last iteration returns")
     }
 
-    /// Each level's gain, W/m²: half the infrared convergence of each
-    /// layer around it (the top level all that of the air above it) plus
-    /// its heating; none at the ground, whose temperature is held (the
-    /// probe's `gains`).
+    /// Each level's gain, W/m² ([`gains`] of its heating).
     fn gains(&self, fluxes: &LevelFluxes, gain: &mut Vec<f64>) {
-        let n = self.pressure_bar.len() - 1;
-        gain.clear();
-        gain.resize(n + 1, 0.0);
-        let net = |i: usize| fluxes.up[i] - fluxes.down[i];
-        let layer = |j: usize| net(j) - net(j + 1);
-        for (i, (g, heat)) in gain.iter_mut().zip(&self.heat_w_m2).enumerate().skip(1) {
-            let mut v = 0.5 * layer(i - 1);
-            if i < n {
-                v += 0.5 * layer(i);
-            } else {
-                v += net(n) - fluxes.outgoing;
-            }
-            *g = v + heat;
-        }
+        gains(fluxes, &self.heat_w_m2, gain);
     }
 
     /// Whether level `i` takes a step: above the ground, radiative, or on
@@ -418,11 +411,32 @@ impl Equilibrium {
     }
 }
 
+/// Each level's gain, W/m², into `gain`: half the infrared convergence
+/// of each layer around it (the top level all that of the air above it)
+/// plus its heating `heat_w_m2` (one per level, the ground first); none
+/// at the ground, whose temperature is held (the probe's `gains`).
+pub(super) fn gains(fluxes: &LevelFluxes, heat_w_m2: &[f64], gain: &mut Vec<f64>) {
+    let n = heat_w_m2.len() - 1;
+    gain.clear();
+    gain.resize(n + 1, 0.0);
+    let net = |i: usize| fluxes.up[i] - fluxes.down[i];
+    let layer = |j: usize| net(j) - net(j + 1);
+    for (i, (g, heat)) in gain.iter_mut().zip(heat_w_m2).enumerate().skip(1) {
+        let mut v = 0.5 * layer(i - 1);
+        if i < n {
+            v += 0.5 * layer(i);
+        } else {
+            v += net(n) - fluxes.outgoing;
+        }
+        *g = v + heat;
+    }
+}
+
 /// The next temperatures from the past ones `xs` and their steps `rs`
 /// (the oldest first): the last ones moved by their step, or Anderson's
 /// mix of them, the combination that makes the steps' difference least in
 /// least squares over the levels above the ground (the probe's).
-fn mix(xs: &[Vec<f64>], rs: &[Vec<f64>]) -> Vec<f64> {
+pub(super) fn mix(xs: &[Vec<f64>], rs: &[Vec<f64>]) -> Vec<f64> {
     let m = xs.len();
     let k = m - 1;
     let (x, r) = (&xs[k], &rs[k]);

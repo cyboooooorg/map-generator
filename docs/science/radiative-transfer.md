@@ -828,6 +828,154 @@ The cloud screen is not a cause: the mean of a clear and an overcast
 column, weighted by the cover (0.682), settles within 0.03 K of the
 single column from 0.2 bar to 1 hPa (study 54 § 3).
 
+#### The equilibrium with a free surface
+
+`solve_rce_free` (`radiation::rce_free`, Wiki study
+[83](https://github.com/cyboooooorg/map-generator/wiki/83-rce-sets-surface-temperature),
+the user's decisions of 2026-12-13; #757, #850, #1310) solves the
+equilibrium that sets the surface temperature $T_s$ itself, beside
+`solve_rce`, which holds it. It is Manabe & Strickler's (1964) scheme as
+Wiki study 82 reads it (their § 2b): a convective region touching the
+ground changes by its radiative gains plus the ground's net gain
+(their eq. 4, the ground without heat capacity), a convective region
+cut off from the ground by its radiative gains alone (eq. 5a), and a
+stable level is in radiative equilibrium (eq. 5b). The climate's loop
+does not call it yet (study 83's PR 2): the engines are unchanged.
+
+- *Each convective region closes its own energy (S1, study 83 §§ 2
+  and 9).* Each step of `solve_rce`'s Λ-iteration (its Anderson mixing,
+  `STEP_CAP_K` and tolerance) is followed by a weighted isotonic fit.
+  Each level's virtual surface temperature
+
+  $$T_v = T_s + \frac{T - A}{s} = T_s \frac{T}{A},\quad s = \frac{A}{T_s},$$
+
+  with $A$ the column's adiabat from $T_s$ and $s$ its sensitivity to
+  $T_s$, must not fall upward: adjacent levels that break it are pooled
+  (pool-adjacent-violators) with weights $w_i = \lambda_i s_i$, each
+  level's Λ diagonal times its sensitivity. A step moves level $i$ to
+  $T_i + g_i/\lambda_i$ (its gain $g_i$), so a pooled block moves to
+
+  $$T_v' = \frac{\sum_i w_i T_{v,i} + \sum_i g_i}{\sum_i w_i}$$
+
+  by its summed gain over its summed weight: at the fixed point every
+  block's gains sum to zero (eq. 5a) and every level alone balances
+  (eq. 5b). The block holding the ground is pinned exactly on $A(T_s)$;
+  a block away from the ground follows the adiabat linearised,
+  $T = A + s (T_v - T_s)$. A level within `RADIATIVE_MARGIN_K` of the
+  block under it joins it. The solve stops when no block away from the
+  ground gains more than the tolerance in sum; the ground's block is
+  not counted, the ground supplies it (eq. 4).
+- *The surface.* The search marches, then runs Illinois's regula falsi
+  (Dowell & Jarratt 1971) on $N(T_s) = F_{abs} - OLR$, each evaluation
+  a held solve started from the last one's profile: with the levels and
+  the cut-off blocks balanced, $N$ is the ground's block's budget
+  (eq. 4). It stops when $|N|$ falls under `TOLERANCE_SHARE` of the
+  light absorbed (at least `TOLERANCE_FLOOR_W_M2`). The first step is
+  $N / (4 F_{abs} / T_s)$, a grey body's $dOLR/dT_s$ where it sends out
+  what it absorbs, at most `STEP_CAP_K`; the march then follows its
+  secant (the grey slope where the secant does not fall), at most
+  `MARCH_CAP_K` a step. It fails (`RceFailure::NoSurfaceRoot`) after
+  `SURFACE_EVALUATIONS`, or when the bracket closes under
+  `SURFACE_BRACKET_K` with $|N|$ still over the tolerance (a step in
+  $N$, no root). What it resolves of $T_s$ is the tolerance over
+  $|dN/dT_s|$, the slope of its last secant (study 83 decision 5).
+  Stepping $T_s$ inside the Λ-iteration failed in the probe: the block
+  layout changed at almost every step (§ 9).
+- *The layout* it returns, a definition: whether the ground's block is
+  convective (it holds a level of air), and whether a convective block
+  lies away from the ground. Study 83's decision 3 ends the loop
+  `Failed` when the ground has none and a cut-off block exists (#850).
+- *Ported from the probe* of study 83 § 9 (`probe_s1`, `adjust`, `pav`,
+  `probe_s1_secant`, never committed), with four departures. The
+  sensitivity is the dry adiabat's $A / T_s$, exact for the grey column
+  below, where the probe took a central difference of the column's
+  adiabat over 1 K (a number no source gives; it shapes only the path
+  and the cut-off blocks, the ground's block being pinned on $A$
+  itself). The pooling margin is `RADIATIVE_MARGIN_K` (the probe's
+  1e-9 K). The step cap applies to the fitted step, not to each level's
+  step before the fit: capping the top level of Earth's column (−23 K
+  asked, −15 K allowed) took away energy the pooled block needed, and
+  the block stalled at −0.037 W/m² over 400 steps. A bracket that
+  closes without balancing the top fails, where the probe returned its
+  last evaluation.
+
+Validation (`rce_free_tests`), first on *Robinson & Catling's grey
+column* (2012, § 2.6, "the simplest radiative-convective model"): no
+light absorbed in the air, all of it, $F$, at the ground;
+$\tau = \tau_0 (p/p_0)^n$ (eq. 6); the dry adiabat
+$T = T_0 (p/p_0)^\beta$, $\beta = 2/7$ for a diatomic air (eqs. 7 and
+9). Above the boundary $\tau_{rc}$, $\sigma T^4 = (F/2)(1 + D\tau)$ and
+$F_\uparrow = (F/2)(2 + D\tau)$ (eqs. 24, 25); under it the upward flux
+from the ground at $T_0$ (eqs. 12, 13), with $a = 4\beta/n$:
+
+$$
+F_\uparrow(\tau) = \sigma T_0^4 \left[e^{-D(\tau_0 - \tau)} +
+  \frac{e^{D\tau}}{(D\tau_0)^a}
+  \left(\Gamma(1+a, D\tau) - \Gamma(1+a, D\tau_0)\right)\right].
+$$
+
+Temperature and upward flux continuous at $\tau_{rc}$ (eqs. 27, 28), one
+divided by the other, give eq. 30, with $x = D\tau_{rc}$ and
+$X = D\tau_0$:
+
+$$
+\left(\frac{X}{x}\right)^a e^{-(X-x)}
+  \left[1 + \frac{e^X}{X^a}\left(\Gamma(1+a, x) - \Gamma(1+a, X)\right)\right] =
+  \frac{2 + x}{1 + x}.
+$$
+
+With $n = 8/7$, $a = 1$ and $\Gamma(2, y) = e^{-y}(1 + y)$, the left side
+is $(1+x)/x - e^{-(X-x)}/x$, so eq. 30 reads $e^{X-x} = 1 + x$,
+$X = x + \ln(1 + x)$, and eq. 27 gives
+$\sigma T_0^4 = (F/2)(1 + x)\,X/x$. Re-derived from eqs. 12, 24 and 25
+(the PDF's own eq. 30 extracts garbled) and cross-checked: eq. 30 solved
+by quadrature finds $x$ = 1 and 3 at $X = 1 + \ln 2$ and $3 + \ln 4$;
+for $X \to \infty$ it tends to eq. 31, whose roots at $a$ = 0.3, 0.4 and
+0.5 are $D\tau_{rc}$ = 0.097, 0.240 and 0.481, under one as § 3.1 says,
+higher in the air than Sagan's boundary $x/(1+x) = a$ (0.43, 0.67, 1.0)
+as § 3.1 says, with no root at $a = 1$, where the grey radiative
+equilibrium is nowhere unstable (eq. 32): the convection of the test is
+the ground's alone. The test takes $D\tau_{rc} = 1$ (§ 3.1's line
+between deep and shallow tropospheres), so $D\tau_0 = 1 + \ln 2$
+($\tau_0$ = 1.020 at the column's diffusivity 1.66; only $D\tau$
+enters), and $F$ the flux of a 255 K body: $T_0$ = 290.880 K,
+$\tau_{rc}$ at level 10.01 on 50 levels a decade. The discrete grey
+column, swept as the climate's is, finds 290.887 K (+0.007 K), its
+ground's block to level 10. Then:
+
+- *Earth's column* (`earth_upper_air`, its heating on the skin column,
+  absorbing `EARTH_Q` times the co-albedo 0.720, 245 W/m²): 289.687 K
+  in 5 evaluations from 288 K and the skin's profile, the top balanced
+  to +0.015 W/m² against 0.0245, $T_s$ resolved to 0.009 K; every
+  block away from the ground balances in sum (eqs. 5a and 5b).
+
+Limitations:
+
+- *The held tolerance adds up in $N$.* Each level of a held solve keeps
+  a gain under the tolerance, and $N$ sums them with the ground's
+  budget. On the grey column the levels away from the ground's block
+  gain +0.04 W/m² in all on 20 levels a decade, +0.12 on 50, −0.56 on
+  200 and +1.9 on 800, and the surface strays from $T_0$ by −0.074,
+  +0.007, −0.075 and +0.337 K (+0.014 on 100). On 400 levels a decade
+  the sums made $N$ jump and the search found no root: a finer grid
+  needs a finer held tolerance. It bears on #850's several equilibria
+  at one $T_s$ (study 83 § 9, measured on 40 to 160 levels), not
+  measured again.
+- *Earth's top levels form a cut-off block.* From 9.2e-4 bar to the
+  top (1e-4 bar) the column's adiabat from 288 K has reached CO₂'s
+  frost line, about 40 K, and falls more slowly in $\ln p$ than the
+  mesosphere's 235 to 265 K, so $T_v$ falls upward there and the fit
+  pools those levels, though the mesosphere is far under the dry lapse
+  rate through its own temperatures (the probe's Earths showed blocks
+  there too). `detached` is then true on Earth; the ground's block
+  being convective, decision 3 does not fail it. Linearising the cut-off
+  blocks on the ground's adiabat is a departure from study 83 § 2's
+  rule (a level joins the region of the one under it when it is no
+  warmer than the adiabat continued from that one); what PR 2 reads as
+  a cut-off block is left to it.
+- The column's ground is black, as `solve_rce`'s: an emissivity under
+  one is not taken (study 83 decision list, left to PR 2).
+
 #### Calibrations of the equilibrium
 
 No sourced law gives the constants of a numerical scheme: they are the
@@ -894,6 +1042,20 @@ port takes.
   converged; Earth, the M-dwarf Earth, the Earth without O₂, Mars and
   Titan all converged under the probe's settings. The restart changes
   the path, not the equilibrium reached; 60 steps is five times Earth's.
+- **`SURFACE_EVALUATIONS` = 40, `MARCH_CAP_K` = 60 K (four times
+  `STEP_CAP_K`), `SURFACE_BRACKET_K` = 1e-3 K** (`rce_free`, the search
+  for the surface temperature; the user's choice of 2026-12-13). The
+  probe's settings (Wiki study 83 § 9), kept as measured. The solvers
+  study 83 read give none for a bracketed search on $T_s$ over held
+  equilibria: Nicholls et al. (2024, § 2.3) solve Newton–Raphson with
+  $T_s$ among the unknowns, with step caps and line searches, and
+  Manabe & Strickler (1964) march in time. Measured in the probe: the
+  most any planet took was 20 evaluations (#850, 52 bar of CO₂), the
+  Earths 2 to 6, so 40 leaves twice the worst; #850 marched from 421 to
+  437 K, in steps the 60 K cap holds; the bracket's 1e-3 K was never
+  reached before the tolerance on $N$, and is a hundred times under the
+  climate loop's 0.01 K on the surface. The step's first cap is
+  `STEP_CAP_K` itself, the grey body's slope a definition.
 - **`TOLERANCE_SHARE` = 1e-4** (`rce`). The stop at a share of the
   outgoing infrared flux was searched for in the same codes and not
   found stated as a share. A tolerance of 0.002 W/m² is 8e-6 of Earth's
@@ -3467,15 +3629,17 @@ on system engine 65 (#1229) and 68 (#999).
      <https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf>,
      PDF page 569).
 118. Robinson, T. D., Catling, D. C. 2012, *ApJ* 757, 104,
-     doi:10.1088/0004-637X/757/1/104, arXiv:1209.1833 (read: §2.4,
-     eqs. 15 to 18, and §2.5).
+     doi:10.1088/0004-637X/757/1/104, arXiv:1209.1833 (read: §§ 2.1 to
+     2.6, eqs. 1 to 30, § 3.1, eqs. 30 to 32, and the Appendix; eq. 30
+     re-derived for the free surface's grey test).
 119. Guillot, T. 2010, *A&A* 520, A27,
      doi:10.1051/0004-6361/200913396, arXiv:1006.4702 (its global-mean
      profile, eq. 49, located; not used).
 120. Manabe, S., Strickler, R. F. 1964, *J. Atmos. Sci.* 21, 361,
      doi:10.1175/1520-0469(1964)021<0361:TEOTAW>2.0.CO;2 (the first
-     radiative–convective equilibrium with ozone; not read: the
-     publisher refused the download).
+     radiative–convective equilibrium with ozone; not read here: the
+     publisher refused the download. § 2b, eqs. 4, 5a and 5b, as Wiki
+     study 82 read it in full and study 83 quotes it).
 121. Mlawer, E., Pernak, R. 2019, AER LBLRTM model output prepared for
      CMIP6 RFMIP rad-irf, Earth System Grid Federation,
      doi:10.22033/ESGF/CMIP6.2528, and Pincus, R. 2019,
@@ -3596,6 +3760,20 @@ on system engine 65 (#1229) and 68 (#999).
      of #850's case per grid, the loop's flip, the grey body refused under
      an upper profile),
      <https://github.com/cyboooooorg/map-generator/wiki/82-rce-detached-convection>.
+145. Dowell, M., Jarratt, P. 1971, "A modified regula falsi method for
+     computing the root of an equation", *BIT* 11, 168-174,
+     doi:10.1007/BF01934364 (the Illinois method the free surface's
+     search takes: the end kept twice running has its value halved;
+     named as the method's origin, not read).
+146. Wiki study 83, "The RCE sets the surface temperature" (issues #757
+     and #850; § 2: the convective scheme S1; § 9: its probe, the
+     weighted isotonic fit and the secant on $T_s$; § 11: the user's
+     decisions),
+     <https://github.com/cyboooooorg/map-generator/wiki/83-rce-sets-surface-temperature>.
+147. Nicholls, H., Pierrehumbert, R. T., Lichtenberg, T., Soucasse, L.,
+     Smeets, S. 2024, "Convective shutdown in the atmospheres of lava
+     worlds", arXiv:2412.11987 (§ 2.3, the solver, as Wiki study 83
+     reads it).
 
 ## See also
 

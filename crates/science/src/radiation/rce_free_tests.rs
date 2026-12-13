@@ -1,0 +1,315 @@
+//! Tests of the equilibrium that sets the surface temperature
+//! ([`solve_rce_free`], Wiki study 83): Robinson & Catling's (2012) grey
+//! radiative-convective column, whose surface temperature and boundary
+//! are known in closed form; Manabe & Strickler's (1964) budgets on
+//! Earth's column; the block layout.
+//!
+//! The grey column (Robinson & Catling 2012, ApJ 757, 104, § 2.6, "the
+//! simplest radiative-convective model"): no light absorbed in the air,
+//! all of it, `F`, at the ground; `τ = τ0 (p/p0)^n` (eq. 6); the dry
+//! adiabat `T = T0 (p/p0)^β` under the boundary `τ_rc` (eq. 7). Above it
+//! `σT⁴ = (F/2)(1 + Dτ)` and `F↑ = (F/2)(2 + Dτ)` (eqs. 24, 25); under it
+//! the upward flux from the ground at `T0` (eq. 12),
+//! `F↑(τ) = σT0⁴ [e^(−D(τ0−τ)) + e^(Dτ) (Dτ0)^(−a) (Γ(1+a, Dτ) − Γ(1+a, Dτ0))]`,
+//! `a = 4β/n` (eq. 13). Temperature and upward flux continuous at `τ_rc`
+//! (eqs. 27, 28), divided one by the other, give eq. 30 with `x = Dτ_rc`,
+//! `X = Dτ0`:
+//!
+//! `(X/x)^a e^(−(X−x)) [1 + e^X X^(−a) (Γ(1+a, x) − Γ(1+a, X))] = (2+x)/(1+x)`.
+//!
+//! With `a = 1`, `Γ(2, y) = e^(−y)(1 + y)` and the left side is
+//! `(1+x)/x − e^(−(X−x))/x`, so eq. 30 is `e^(X−x) = 1 + x`:
+//! `X = x + ln(1 + x)`. Then eq. 27 gives `σT0⁴ = (F/2)(1 + x) X/x`.
+//! Cross-checked when the test was written: eq. 30 solved by quadrature
+//! agrees with that closed form, and for `X → ∞` it tends to
+//! eq. 31, whose roots for `a` = 0.3, 0.4, 0.5 are `Dτ_rc` = 0.097,
+//! 0.240, 0.481, under one as § 3.1 says, above Sagan's boundary
+//! `x/(1+x) = a` (0.43, 0.67, 1.0) as § 3.1 says, and without a root at
+//! `a = 1`, where the grey radiative equilibrium is nowhere unstable
+//! (eq. 32): the convection here is the ground's alone.
+
+use super::*;
+use crate::constants::{STANDARD_GRAVITY, STEFAN_BOLTZMANN};
+use crate::orbit::EARTH_EQUILIBRIUM;
+use crate::radiation::column::skin_temperature;
+use crate::radiation::ozone::EARTH_OZONE_COLUMN;
+use crate::radiation::spectrum::DIFFUSIVITY;
+use crate::radiation::test_points::{
+    EARTH_CO_ALBEDOS, EARTH_Q, EARTH_SURFACE_K, earth_heating, earth_upper_air,
+};
+
+/// Source: the dry adiabat's exponent of a diatomic air, `β = (γ − 1)/γ`
+/// with `γ = 7/5` (Robinson & Catling 2012, eqs. 7 and 9: five degrees of
+/// freedom; `α` = 1, the dry adiabat of eq. 10).
+const BETA: f64 = 2.0 / 7.0;
+
+/// Definition: the power of the optical depth in pressure,
+/// `τ = τ0 (p/p0)^n` (Robinson & Catling 2012, eq. 6), 8/7, so that
+/// `4β/n = 1` and the incomplete gamma function of eq. 30 is
+/// `Γ(2, y) = e^(−y)(1 + y)`; within the 1 to 2 of their § 2.2.
+const DEPTH_POWER: f64 = 8.0 / 7.0;
+
+/// Definition: the grey column's radiative-convective boundary,
+/// `Dτ_rc = 1`, Robinson & Catling's (2012, § 3.1) line between deep and
+/// shallow tropospheres.
+const BOUNDARY_DEPTH: f64 = 1.0;
+
+/// Definition: the grey column's levels per decade of pressure, 50.
+/// Every held solve leaves each level a gain under its tolerance, and the
+/// top's balance sums them: the finer the grid, the more they add up
+/// (+0.04 W/m² on 20 levels a decade, +0.12 on 50, −0.56 on 200, +1.9 on
+/// 800), so the surface found strays from `T0` by −0.074, +0.007, −0.075
+/// and +0.337 K (+0.014 on 100; no root on 400, the sums making `N` jump).
+/// 50 levels resolve the column without that sum mattering.
+const GREY_LEVELS_PER_DECADE: usize = 50;
+
+/// Definition: the decades of pressure from the grey column's ground to
+/// its top level (`Dτ` = 6.3e-4 there; the air above is one isothermal
+/// layer, as the climate's column takes it).
+const GREY_DECADES: usize = 3;
+
+/// Definition: the grey column's ground, bar (only `p / p0` enters).
+const GREY_SURFACE_BAR: f64 = 1.0;
+
+/// Source: the accuracy the climate's surface temperature is held to,
+/// 0.1 K (#1310's criterion, Wiki study 83 decision 6).
+const ACCURACY_K: f64 = 0.1;
+
+/// Definition: how close, as a share of its terms, eq. 30 must hold at
+/// its closed-form root, the rounding of a few operations on doubles.
+const ROUNDING: f64 = 1e-12;
+
+/// The grey column's whole depth `Dτ0 = Dτ_rc + ln(1 + Dτ_rc)`: eq. 30's
+/// closed form at `4β/n = 1` (the module's documentation).
+fn ground_depth() -> f64 {
+    BOUNDARY_DEPTH + BOUNDARY_DEPTH.ln_1p()
+}
+
+/// Robinson & Catling's (2012) eq. 30 at `4β/n = 1`, left side less right
+/// side, for `x = Dτ_rc` and `big_x = Dτ0`, with `Γ(2, y) = e^(−y)(1 + y)`.
+fn eq30(x: f64, big_x: f64) -> f64 {
+    let gamma2 = |y: f64| (-y).exp() * (1.0 + y);
+    let left =
+        big_x / x * (x - big_x).exp() * (1.0 + big_x.exp() / big_x * (gamma2(x) - gamma2(big_x)));
+    left - (2.0 + x) / (1.0 + x)
+}
+
+/// A grey two-stream column (Robinson & Catling 2012, eqs. 1 and 2),
+/// swept as the climate's column is: each layer's transmission
+/// `e^(−D Δτ)` and mean Planck flux `½ (σT_j⁴ + σT_(j+1)⁴)`, the ground
+/// black at level 0's temperature, the air above the top level one
+/// isothermal layer. `depth` is each level's `Dτ`.
+struct Grey {
+    depth: Vec<f64>,
+    temperature: Vec<f64>,
+}
+
+impl Radiator for Grey {
+    type Work = ();
+
+    fn set_temperature(&mut self, level: usize, t_k: f64) {
+        self.temperature[level] = t_k;
+    }
+
+    fn fluxes(&self, _: &mut (), out: &mut LevelFluxes) {
+        let n = self.depth.len() - 1;
+        let planck = |i: usize| STEFAN_BOLTZMANN * self.temperature[i].powi(4);
+        // Definition: dB/dT = 4σT³.
+        let dplanck = |i: usize| 4.0 * STEFAN_BOLTZMANN * self.temperature[i].powi(3);
+        for v in [&mut out.up, &mut out.down, &mut out.lambda] {
+            v.clear();
+            v.resize(n + 1, 0.0);
+        }
+        let through = |j: usize| (self.depth[j + 1] - self.depth[j]).exp();
+        out.up[0] = planck(0);
+        for j in 0..n {
+            let (t, mid) = (through(j), 0.5 * (planck(j) + planck(j + 1)));
+            out.up[j + 1] = out.up[j] * t + mid * (1.0 - t);
+            out.lambda[j] += 0.5 * dplanck(j) * (1.0 - t);
+            out.lambda[j + 1] += 0.5 * dplanck(j + 1) * (1.0 - t);
+        }
+        let above = (-self.depth[n]).exp();
+        out.outgoing = out.up[n] * above + planck(n) * (1.0 - above);
+        out.down[n] = planck(n) * (1.0 - above);
+        out.lambda[n] += 2.0 * dplanck(n) * (1.0 - above);
+        for j in (0..n).rev() {
+            let (t, mid) = (through(j), 0.5 * (planck(j) + planck(j + 1)));
+            out.down[j] = out.down[j + 1] * t + mid * (1.0 - t);
+        }
+    }
+}
+
+/// The grey column held at `surface_k`, the planet absorbing
+/// `absorbed_w_m2` at the ground, started under `start` as the climate's
+/// column is (the adiabat plus the excess in σ under the tropopause, the
+/// profile above it), or without one at the skin of eq. 24,
+/// `σT⁴ = F/2`; never under the adiabat.
+fn grey_at(
+    surface_k: f64,
+    absorbed_w_m2: f64,
+    start: Option<&UpperProfile>,
+) -> Result<Held<Grey>, RceFailure> {
+    let levels = GREY_LEVELS_PER_DECADE * GREY_DECADES;
+    let sigma: Vec<f64> = (0..=levels)
+        .map(|i| 10f64.powf(-(i as f64) / GREY_LEVELS_PER_DECADE as f64))
+        .collect();
+    let pressure_bar: Vec<f64> = sigma.iter().map(|s| GREY_SURFACE_BAR * s).collect();
+    let adiabat_k: Vec<f64> = sigma.iter().map(|s| surface_k * s.powf(BETA)).collect();
+    let depth: Vec<f64> = sigma
+        .iter()
+        .map(|s| ground_depth() * s.powf(DEPTH_POWER))
+        .collect();
+    let skin = (absorbed_w_m2 / (2.0 * STEFAN_BOLTZMANN)).powf(0.25);
+    let mut temperature_k: Vec<f64> = pressure_bar
+        .iter()
+        .zip(&adiabat_k)
+        .map(|(&p, &a)| {
+            let t = match start {
+                Some(u) if u.reaches_tropopause(p, GREY_SURFACE_BAR) => u.at(p),
+                Some(u) => a + u.excess_in_sigma(p, GREY_SURFACE_BAR),
+                None => skin,
+            };
+            t.max(a)
+        })
+        .collect();
+    temperature_k[0] = surface_k;
+    Ok(Held {
+        radiator: Grey {
+            depth,
+            temperature: temperature_k.clone(),
+        },
+        work: (),
+        surface_k,
+        pressure_bar,
+        temperature_k,
+        adiabat_k,
+        heat_w_m2: vec![0.0; levels + 1],
+    })
+}
+
+/// The grey column's surface temperature is Robinson & Catling's `T0`
+/// within [`ACCURACY_K`], and its ground's block ends at their `τ_rc`
+/// within one level.
+#[test]
+fn the_grey_column_finds_robinson_and_catlings_surface() {
+    let (x, big_x) = (BOUNDARY_DEPTH, ground_depth());
+    assert!(
+        eq30(x, big_x).abs() < ROUNDING,
+        "eq. 30: {}",
+        eq30(x, big_x)
+    );
+    let absorbed = STEFAN_BOLTZMANN * EARTH_EQUILIBRIUM.0.powi(4);
+    // Eq. 27 at the boundary.
+    let expected = (absorbed / (2.0 * STEFAN_BOLTZMANN) * (1.0 + x) * big_x / x).powf(0.25);
+    // The boundary's level, from σ = (τ_rc / τ0)^(1/n).
+    let boundary = (big_x / x).log10() / DEPTH_POWER * GREY_LEVELS_PER_DECADE as f64;
+    let root = free(
+        absorbed,
+        EARTH_EQUILIBRIUM.0,
+        None,
+        MAX_ITERATIONS,
+        |t, start| grey_at(t, absorbed, start),
+    )
+    .expect("the grey column balances");
+    let surface = root.equilibrium.surface.0;
+    let top = root.settled.ends[0];
+    println!(
+        "grey: T0 {expected:.4} K, solved {surface:.4} K after {} evaluations ({} steps \
+         last); τ_rc at level {boundary:.2}, ground's block to level {top}; D = {DIFFUSIVITY}, \
+         τ0 = {:.4}",
+        root.equilibrium.evaluations,
+        root.settled.iterations,
+        big_x / DIFFUSIVITY,
+    );
+    assert!(
+        (surface - expected).abs() < ACCURACY_K,
+        "{surface} K against {expected} K"
+    );
+    assert!(
+        (top as f64 - boundary).abs() <= 1.0,
+        "ground's block to level {top}, τ_rc at level {boundary}"
+    );
+    assert!(root.equilibrium.ground_convective && !root.equilibrium.detached);
+}
+
+/// Earth's column with its surface free closes Manabe & Strickler's
+/// budgets: the top sends out what the planet absorbs (the ground's
+/// block, eq. 4, once the rest balances), and every block away from the
+/// ground balances in sum (eqs. 5a, 5b).
+#[test]
+fn earths_free_surface_closes_manabe_and_stricklers_budgets() {
+    let gases = earth_upper_air(EARTH_SURFACE_K);
+    let skin = skin_temperature(EARTH_EQUILIBRIUM);
+    let heating = earth_heating(&gases, skin);
+    let absorbed = WattPerSquareMetre(EARTH_Q * EARTH_CO_ALBEDOS.0);
+    let root = solve_rce_free_with(
+        &gases,
+        EARTH_OZONE_COLUMN,
+        absorbed,
+        Kelvin(EARTH_SURFACE_K),
+        skin,
+        STANDARD_GRAVITY,
+        &heating,
+        None,
+        Profile::CLIMATE,
+        MAX_ITERATIONS,
+    )
+    .expect("Earth's surface balances");
+    let e = &root.equilibrium;
+    let s = &root.settled;
+    println!(
+        "Earth: {:.3} K (resolved {:.4} K) after {} evaluations ({} steps last); top {:+.4} \
+         W/m² against {:.4}; tropopause {:.3} bar; blocks end at {:?} (detached: {})",
+        e.surface.0,
+        e.surface_resolved_k,
+        e.evaluations,
+        s.iterations,
+        root.residual_w_m2,
+        root.tolerance_w_m2,
+        e.profile.tropopause().0.0,
+        s.ends,
+        e.detached,
+    );
+    assert!(
+        root.residual_w_m2.abs() < root.tolerance_w_m2,
+        "top: {} W/m²",
+        root.residual_w_m2
+    );
+    for w in s.ends.windows(2) {
+        let sum: f64 = s.gain_w_m2[w[0] + 1..=w[1]].iter().sum();
+        assert!(
+            sum.abs() < s.tolerance_w_m2,
+            "levels {} to {}: {sum} W/m²",
+            w[0] + 1,
+            w[1]
+        );
+    }
+    assert!(e.ground_convective, "Earth's ground convects");
+    assert!(e.surface_resolved_k.is_finite() && e.surface_resolved_k > 0.0);
+}
+
+/// The block layout of constructed virtual temperatures: the ground's
+/// block convective or not, a block away from the ground or not.
+#[test]
+fn the_layout_reads_the_ground_block_and_the_detached_ones() {
+    let ts = EARTH_SURFACE_K;
+    let cases: [(&[f64], (bool, bool)); 5] = [
+        // On the adiabat to level 2, radiative above.
+        (&[ts, ts, ts, ts + 1.0, ts + 2.0], (true, false)),
+        // Radiative from the ground, levels 2 and 3 one block.
+        (&[ts, ts + 1.0, ts + 2.0, ts + 2.0, ts + 3.0], (false, true)),
+        // Both.
+        (&[ts, ts, ts + 1.0, ts + 1.0, ts + 2.0], (true, true)),
+        // Radiative everywhere.
+        (&[ts, ts + 1.0, ts + 2.0, ts + 3.0], (false, false)),
+        // Level 2 colder in T_v than level 1: the two pool.
+        (&[ts, ts + 2.0, ts + 1.0, ts + 3.0], (false, true)),
+    ];
+    for (tv, expected) in cases {
+        let (ends, values) = pav(tv, &vec![1.0; tv.len()], ts);
+        assert_eq!(layout(&ends), expected, "{tv:?}: blocks to {ends:?}");
+        assert!(values.windows(2).all(|v| v[1] > v[0]), "{values:?}");
+    }
+    // A level at the ground's value or under it joins the ground's block.
+    assert_eq!(pav(&[ts, ts - 1.0, ts + 1.0], &[1.0; 3], ts).0, vec![1, 2]);
+}

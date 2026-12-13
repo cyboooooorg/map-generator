@@ -7,17 +7,11 @@
 use std::sync::OnceLock;
 
 use super::*;
-use crate::constants::{SOLAR_EFFECTIVE_TEMPERATURE, STANDARD_GRAVITY};
+use crate::constants::STANDARD_GRAVITY;
 use crate::orbit::EARTH_EQUILIBRIUM;
-use crate::radiation::albedo::{Underneath, upper_shortwave};
-use crate::radiation::clouds::cloud_cover;
-use crate::radiation::column::{CLOUD_TOP_SHARE, skin_profile, skin_temperature};
+use crate::radiation::column::{CLOUD_TOP_SHARE, skin_temperature};
 use crate::radiation::ozone::EARTH_OZONE_COLUMN;
-use crate::radiation::starlight::SOLAR_METALLICITY;
-use crate::radiation::test_points::{
-    EARTH_GROUND_ALBEDO, EARTH_Q, EARTH_SURFACE_K, earth_upper_air,
-};
-use crate::units::{Bar, Dex, Fraction};
+use crate::radiation::test_points::{EARTH_SURFACE_K, earth_heating, earth_upper_air};
 
 /// Earth's loop let settle: each pass starts from the last one's profile
 /// and radiates its water, until one takes no step. Solved once for the
@@ -122,40 +116,6 @@ struct Earth {
 }
 
 static EARTH: OnceLock<Earth> = OnceLock::new();
-
-/// The heating of Earth's air under the Sun, on the skin column (the
-/// first pass of the loop): [`upper_shortwave`]'s shares times
-/// [`EARTH_Q`], over Earth's ground under the cover the climate's law
-/// gives.
-fn earth_heating(gases: &PartialPressures, skin: Kelvin) -> Heating {
-    let upper = skin_profile(
-        gases,
-        Kelvin(EARTH_SURFACE_K),
-        skin,
-        STANDARD_GRAVITY,
-        Profile::CLIMATE,
-    )
-    .expect("Earth's column reaches the skin");
-    let below = Underneath {
-        ground: Fraction::new(EARTH_GROUND_ALBEDO).expect("a share"),
-        clouds: cloud_cover(Kelvin(EARTH_SURFACE_K), Bar(gases.h2o)),
-        deck: Fraction::new(0.0).expect("a share"),
-    };
-    let light = upper_shortwave(
-        gases,
-        EARTH_OZONE_COLUMN,
-        Kelvin(EARTH_SURFACE_K),
-        STANDARD_GRAVITY,
-        SOLAR_EFFECTIVE_TEMPERATURE,
-        Dex(SOLAR_METALLICITY),
-        below,
-        &upper,
-    );
-    Heating {
-        absorbed_w_m2: light.absorbed.iter().map(|a| a * EARTH_Q).collect(),
-        pressure_bar: light.pressure_bar,
-    }
-}
 
 fn earth() -> &'static Earth {
     EARTH.get_or_init(|| {

@@ -11,6 +11,7 @@ pub mod methane;
 pub mod ozone;
 pub(crate) mod rayleigh;
 pub mod rce;
+pub mod rce_free;
 #[cfg(test)]
 mod rfmip_tests;
 pub(crate) mod shortwave;
