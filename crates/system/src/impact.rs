@@ -267,9 +267,10 @@ fn evolve(ratio: f64, total: f64, planet: Planet, age: Second, reach: Metre) -> 
 ///   after the impact and [`evolve`] gives the spin the moon leaves: the
 ///   moon fell (`system.moons.impact-fell`) or escaped
 ///   (`system.moons.impact-escaped`), the planet `Free`; or it is kept,
-///   `Free`, or `Corotating { moon: 1 }` (the planet's only moon in 2b-1)
-///   at the moon's period, `orbit::period` with the planet as the host,
-///   as [`crate::moons::of_impact`] gives it;
+///   `Free`, or `Corotating { moon: 1 }` at the moon's period,
+///   `orbit::period` with the planet as the host, as
+///   [`crate::moons::of_rocky`] gives it (which renumbers the state once
+///   the planet's moons are numbered closest first);
 /// - then the star's tides brake that spin ([`spin::tidal`], its period as
 ///   the primordial one). When they despin or capture the planet (not
 ///   `Free`), the spin is theirs and the moon is kept at its birth orbit
@@ -359,7 +360,7 @@ pub(crate) fn braked_by_moon(
         ),
     };
     let period = match outcome {
-        // The moon's own period, as `moons::of_impact` records it.
+        // The moon's own period, as `moons::of_rocky` records it.
         Outcome::Corotating { axis, .. } => {
             orbit::period(AstronomicalUnit::from(axis), SolarMass::from(planet.mass))
         }

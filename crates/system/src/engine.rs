@@ -69,7 +69,7 @@ pub fn generate_with(inputs: &Inputs, classify: impl Classify) -> Result<Generat
         .unzip();
     // The giants' moons read their modelled planets (#1296); a rocky
     // planet's impact moon is placed with them (#1297).
-    drawn.moons = moons::draw(&drawn, &states, &impacts, &mut trace)?;
+    drawn.moons = moons::draw(&drawn, &mut states, &impacts, &mut trace)?;
     for moon in &drawn.moons {
         states.push(model(moon, &mut trace)?);
     }
