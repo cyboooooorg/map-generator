@@ -1210,8 +1210,15 @@ fn the_chain_draws_the_rotation_once() {
         let mut seen = Vec::new();
         for placement in r.drawn.placements.iter().chain(&r.drawn.moons) {
             let node = placement.spin.rotation_period.node();
+            let code = r.trace.node(node).unwrap().code.as_str();
+            // A rocky planet with an impact moon takes its period from the
+            // moon's angular momentum, not from the drawn primordial one
+            // (#1297): the drawn node stays in the trace, unused.
+            if code == "system.moons.impact-rotation-period" {
+                continue;
+            }
             assert_eq!(
-                r.trace.node(node).unwrap().code.as_str(),
+                code,
                 "system.tide.rotation-period",
                 "{}",
                 name(r, placement)

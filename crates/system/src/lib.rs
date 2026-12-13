@@ -270,4 +270,9 @@ use timeline::EngineVersion;
 /// planet chain on its own orbit (its planet's tides, its planet's year,
 /// no envelope, the disc's ice line), synchronous at obliquity 0; one
 /// timeline per moon after the planets'.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(73);
+/// 74: rocky planets draw a giant-impact moon (#1297) that migrates
+/// outward by constant-Q tides and brakes the planet's spin from the
+/// post-impact angular momentum; a moon massive enough corotates with
+/// its planet (`SpinState::Corotating`, #953). Rocky planets keep their
+/// star's braking only when they have no impact moon.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(74);
