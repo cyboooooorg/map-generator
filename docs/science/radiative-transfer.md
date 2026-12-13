@@ -832,43 +832,52 @@ single column from 0.2 bar to 1 hPa (study 54 § 3).
 
 `solve_rce_free` (`radiation::rce_free`, Wiki study
 [83](https://github.com/cyboooooorg/map-generator/wiki/83-rce-sets-surface-temperature),
-the user's decisions of 2026-12-13; #757, #850, #1310) solves the
-equilibrium that sets the surface temperature $T_s$ itself, beside
-`solve_rce`, which holds it. It is Manabe & Strickler's (1964) scheme as
-Wiki study 82 reads it (their § 2b): a convective region touching the
-ground changes by its radiative gains plus the ground's net gain
-(their eq. 4, the ground without heat capacity), a convective region
-cut off from the ground by its radiative gains alone (eq. 5a), and a
-stable level is in radiative equilibrium (eq. 5b). The climate's loop
-does not call it yet (study 83's PR 2): the engines are unchanged.
+the user's decisions of 2026-12-13 recorded in its § 12; issues #757, #850
+and #1310) solves the equilibrium that sets the surface temperature
+$T_s$ itself, beside `solve_rce`, which holds it. It is Manabe &
+Strickler's (1964) scheme as Wiki study 82 reads it (their § 2b), for
+the region that touches the ground: a convective region touching the ground
+changes by its radiative gains plus the ground's net gain (their eq. 4,
+the ground without heat capacity), and a stable level is in radiative
+equilibrium (eq. 5b). A convective region cut off from the ground
+(eq. 5a) is not solved here: the levels over the ground's block keep
+`solve_rce`'s floor (below), and the cut-off regions, their fit and the
+verdict on them are #1333's, in study 83's PR 2. The climate's loop does
+not call it yet: the engines are unchanged.
 
-- *Each convective region closes its own energy (S1, study 83 §§ 2
-  and 9).* Each step of `solve_rce`'s Λ-iteration (its Anderson mixing,
-  `STEP_CAP_K` and tolerance) is followed by a weighted isotonic fit.
-  Each level's virtual surface temperature
+- *The ground's block closes its own energy (S1, study 83 §§ 2 and 9,
+  restricted by § 12).* Each step of `solve_rce`'s Λ-iteration (its
+  Anderson mixing, `STEP_CAP_K` and tolerance) is followed by a weighted
+  isotonic fit that finds the ground's block. Each level's virtual
+  surface temperature
 
   $$T_v = T_s + \frac{T - A}{s} = T_s \frac{T}{A},\quad s = \frac{A}{T_s},$$
 
   with $A$ the column's adiabat from $T_s$ and $s$ its sensitivity to
   $T_s$, must not fall upward: adjacent levels that break it are pooled
   (pool-adjacent-violators) with weights $w_i = \lambda_i s_i$, each
-  level's Λ diagonal times its sensitivity. A step moves level $i$ to
-  $T_i + g_i/\lambda_i$ (its gain $g_i$), so a pooled block moves to
+  level's Λ diagonal times its sensitivity, the ground's value pinned at
+  $T_s$. A step moves level $i$ to $T_i + g_i/\lambda_i$ (its gain
+  $g_i$), so a pooled block moves to
 
   $$T_v' = \frac{\sum_i w_i T_{v,i} + \sum_i g_i}{\sum_i w_i}$$
 
-  by its summed gain over its summed weight: at the fixed point every
-  block's gains sum to zero (eq. 5a) and every level alone balances
-  (eq. 5b). The block holding the ground is pinned exactly on $A(T_s)$;
-  a block away from the ground follows the adiabat linearised,
-  $T = A + s (T_v - T_s)$. A level within `RADIATIVE_MARGIN_K` of the
-  block under it joins it. The solve stops when no block away from the
-  ground gains more than the tolerance in sum; the ground's block is
-  not counted, the ground supplies it (eq. 4).
-- *The surface.* The search marches, then runs Illinois's regula falsi
-  (Dowell & Jarratt 1971) on $N(T_s)$, the ground's block's own budget,
-  eq. 4 taken literally (the user's decision of 2026-12-13), each
-  evaluation a held solve started from the last one's profile:
+  by its summed gain over its summed weight, and the block the fit
+  gives the ground is set on $A(T_s)$. Every level over it keeps
+  `solve_rce`'s rule, $T = \max(T_{radiative}, A)$, even where the fit
+  would pool it with its neighbours: it balances alone (eq. 5b) or sits
+  on the adiabat with a gain that would not warm it. A level within
+  `RADIATIVE_MARGIN_K` of the block under it joins it. The solve stops
+  when no level over the ground's block gains more than the tolerance
+  (a level on the adiabat only by a gain that would warm it, as
+  `solve_rce` counts it); the ground's block is not counted, the ground
+  supplies it (eq. 4).
+- *The surface.* The search marches, then runs regula falsi with the
+  Illinois rule (Dowell & Jarratt 1971) in the variant of
+  `balance::regula_falsi`, the end kept halved from its second
+  retention running, on $N(T_s)$, the ground's block's own budget, eq. 4
+  taken literally, each evaluation a held solve started from the last
+  one's profile:
 
   $$N = F_{abs} - \sum_{i \ge 1} h_i - \tfrac12 (n_0 + n_1) + \sum_{i=1}^{k} g_i,$$
 
@@ -878,44 +887,59 @@ does not call it yet (study 83's PR 2): the engines are unchanged.
   lowest layer ($n_i = F_\uparrow - F_\downarrow$ at level $i$, the
   half the levels' gains leave it), and the gains of the block's air
   levels, up to its top level $k$. By conservation $F_{abs} - OLR$ is
-  $N$ plus every other level's gain; each of those is only under the
-  held tolerance, and their sum grows with the levels (+0.04 W/m² on
-  the grey column below at 20 levels a decade, +1.9 at 800), so $N$
-  leaves it out. It stops when $|N|$ falls under `TOLERANCE_SHARE` of
-  the light absorbed (at least `TOLERANCE_FLOOR_W_M2`). The first step is
-  $N / (4 F_{abs} / T_s)$, a grey body's $dOLR/dT_s$ where it sends out
-  what it absorbs, at most `STEP_CAP_K`; the march then follows its
-  secant (the grey slope where the secant does not fall), at most
-  `MARCH_CAP_K` a step. It fails (`RceFailure::NoSurfaceRoot`) after
-  `SURFACE_EVALUATIONS`, or when the bracket closes under
-  `SURFACE_BRACKET_K` with $|N|$ still over the tolerance (a step in
-  $N$, no root). What it resolves of $T_s$ is the tolerance over
-  $|dN/dT_s|$, the slope of its last secant (study 83 decision 5).
-  Stepping $T_s$ inside the Λ-iteration failed in the probe: the block
-  layout changed at almost every step (§ 9).
+  $N$ plus every other level's gain, exactly (the Earth test checks it
+  to 4e-14 W/m²); each of those gains is only under the held tolerance,
+  and their sum grows with the levels (+0.04 W/m² on the grey column
+  below at 20 levels a decade, +1.9 at 800, when cut-off blocks were
+  still pooled), so $N$ leaves them out. It stops when $|N|$ falls under
+  `TOLERANCE_SHARE` of the light absorbed (at least
+  `TOLERANCE_FLOOR_W_M2`). The first step is $N / (4 F_{abs} / T_s)$, a
+  grey body's $dOLR/dT_s$ where it sends out what it absorbs; it and
+  each step of the march (which follows its secant, the grey slope where
+  the secant does not fall) move $T_s$ at most `STEP_CAP_K`. It fails
+  (`RceFailure::NoSurfaceRoot`) after `SURFACE_EVALUATIONS`, or when the
+  bracket closes under `SURFACE_BRACKET_K` with $|N|$ still over the
+  tolerance (a step in $N$, no root). What it resolves of $T_s$ is the
+  tolerance over $|dN/dT_s|$, the slope of its last secant (study 83
+  decision 5). Stepping $T_s$ inside the Λ-iteration failed in the
+  probe: the block layout changed at almost every step (§ 9).
 - *Whether the ground convects*, a definition it returns
   (`ground_convective`): whether the ground's block holds a level of
   air. Study 83's decision 3 ends the loop `Failed` when the ground has
-  none and a cut-off block exists (#850); PR 2 defines the cut-off
-  block by study 83 § 2's rule (below, the limitations), so the
-  solver returns no flag for it.
+  none and a cut-off block exists (#850); PR 2 defines the cut-off block
+  by study 83 § 2's rule (#1333), so the solver returns no flag for it.
 - *Ported from the probe* of study 83 § 9 (`probe_s1`, `adjust`, `pav`,
-  `probe_s1_secant`, never committed), with five departures, the user
-  accepting the sensitivity, the step cap and the failing bracket on
-  2026-12-13, and choosing the budget $N$ above (the probe's was
-  $F_{abs} - OLR$). The
-  sensitivity is the dry adiabat's $A / T_s$, exact for the grey column
-  below, where the probe took a central difference of the column's
-  adiabat over 1 K (a number no source gives; it shapes only the path
-  and the cut-off blocks, the ground's block being pinned on $A$
-  itself). The pooling margin is `RADIATIVE_MARGIN_K` (the probe's
-  1e-9 K). The step cap applies to the fitted step, not to each level's
-  step before the fit: capping the top level of Earth's column (−23 K
-  asked, −15 K allowed) took away energy the pooled block needed, and
-  the block stalled at −0.037 W/m² over 400 steps. A bracket that
-  closes under `SURFACE_BRACKET_K` without balancing the ground's block
-  fails (`RceFailure::NoSurfaceRoot`), where the probe returned its last
-  evaluation: $N$ steps there, it has no root.
+  `probe_s1_secant`, never committed), with seven departures (Wiki
+  study 83 § 12):
+  1. The pooling margin is `RADIATIVE_MARGIN_K`, 1e-6 K (the probe's
+     1e-9 K), in the plan the user approved.
+  2. The sensitivity is the dry adiabat's $A / T_s$, exact for the grey
+     column below, where the probe took a central difference of the
+     column's adiabat over 1 K (a span no source gives). Accepted by the
+     user on 2026-12-13.
+  3. The step cap applies to the fitted step, not to each level's step
+     before the fit. Capped first, the top level of Earth's mesospheric
+     block, while such blocks were pooled, asked −23 K and kept −15 K:
+     the block lost the energy the fit pools and stalled at
+     −0.0366 W/m² over 400 steps. Accepted by the user on 2026-12-13.
+  4. A bracket that closes under `SURFACE_BRACKET_K` without balancing
+     the ground's block fails (`RceFailure::NoSurfaceRoot`), where the
+     probe returned its last evaluation: $N$ steps there, it has no
+     root. Accepted by the user on 2026-12-13.
+  5. $N$ is the ground's block's budget above, where the probe took
+     $F_{abs} - OLR$. The user's decision of 2026-12-13.
+  6. Only the ground's block is pooled; the probe also pooled blocks
+     away from the ground. On Earth the fit pooled the mesosphere from
+     9.2e-4 bar up: there the column's adiabat from 288 K has reached
+     CO₂'s frost line, about 40 K, and falls more slowly in $\ln p$ than
+     the mesosphere's 235 to 265 K, so $T_v$ fell upward and the fit bent
+     a layer that is stable against the dry lapse rate through its own
+     temperatures. The user's decision of 2026-12-13; the cut-off
+     regions go to #1333.
+  7. The march steps at most `STEP_CAP_K`, where the probe took four
+     times it (60 K): the largest march step the probe measured was
+     7.4 K (#850 at 80 levels a decade, 439.23 to 431.84 K). The user's
+     decision of 2026-12-13.
 
 Validation (`rce_free_tests`), first on *Robinson & Catling's grey
 column* (2012, § 2.6, "the simplest radiative-convective model"): no
@@ -962,46 +986,40 @@ column, swept as the climate's is, finds 290.862 K (−0.018 K), its
 ground's block to level 10. Then:
 
 - *Earth's column* (`earth_upper_air`, its heating on the skin column,
-  absorbing `EARTH_Q` times the co-albedo 0.720, 245 W/m²): 289.711 K
+  absorbing `EARTH_Q` times the co-albedo 0.720, 245 W/m²): 289.700 K
   in 3 evaluations from 288 K and the skin's profile, the ground's
-  block balanced to +0.0002 W/m² against 0.0245 (eq. 4), $T_s$
-  resolved to 0.0065 K; every block away from the ground balances in
-  sum (eqs. 5a and 5b), and the top sends out what the planet absorbs
-  to −0.037 W/m², within the 2.03 W/m² the 82 levels' held tolerances
-  allow.
+  block (to level 11) balanced to +0.017 W/m² against 0.0245 (eq. 4),
+  $T_s$ resolved to 0.0063 K; no level over the ground's block gains
+  the tolerance (eq. 5b, the floor), the top sends out what the planet
+  absorbs to +0.015 W/m², and $F_{abs} - OLR - N - \sum_{i>k} g_i$ is
+  4e-14 W/m², conservation to rounding. Study 83 § 9's Earths land near
+  288 K because the probe gave each the light its settled climate
+  absorbs; the test absorbs `EARTH_Q` × 0.720 = 245 W/m², a sourced
+  co-albedo rather than a settled climate's, hence 289.7 K.
 
 Limitations:
 
 - *The held tolerance limits fine grids.* Each level of a held solve
   keeps a gain under the tolerance, a temperature error
   $\tau / \lambda_i$ that grows as the levels thin. On the grey column
-  the surface strays from $T_0$ by −0.073, −0.018, −0.015, +0.048,
-  −0.173 and −0.052 K on 20, 50, 100, 200, 400 and 800 levels a
-  decade; from 400 on, the ground's block ends 2 to 5 levels over
-  $\tau_{rc}$. With $N = F_{abs} - OLR$ the leftover gains also added
-  up (−0.074, +0.007, +0.014, −0.075 and +0.337 K on 20 to 800 levels,
-  no root on 400). In a run of the test with a held tolerance a hundred
-  times finer (not kept), 400 and 800 levels land within 0.001 and
-  0.004 K of $T_0$, their block on $\tau_{rc}$'s level, but 20 to 200
-  levels find a step in $N$ under the 1e-3 K bracket: a finer grid
-  needs a finer held tolerance, and the block's top moving one level
-  makes $N$ step by more than that finer tolerance. It bears on #850's
-  several equilibria at one $T_s$ (study 83 § 9, measured on 40 to 160
-  levels), not measured again.
-- *Earth's top levels form a cut-off block.* From 9.2e-4 bar to the
-  top (1e-4 bar) the column's adiabat from 288 K has reached CO₂'s
-  frost line, about 40 K, and falls more slowly in $\ln p$ than the
-  mesosphere's 235 to 265 K, so $T_v$ falls upward there and the fit
-  pools those levels, though the mesosphere is far under the dry lapse
-  rate through its own temperatures (the probe's Earths showed blocks
-  there too). The ground's block being convective, decision 3 would
-  not fail Earth, but a planet whose ground is radiative could be
-  failed on such a block. Linearising the cut-off blocks on the
-  ground's adiabat is a departure from study 83 § 2's rule (a level
-  joins the region of the one under it when it is no warmer than the
-  adiabat continued from that one); the user decided on 2026-12-13
-  that PR 2 defines a cut-off block by that rule, so the solver does
-  not report one.
+  the surface strays from $T_0$ by −0.077, −0.018, +0.006, −0.071,
+  −0.059 and +0.264 K on 20, 50, 100, 200, 400 and 800 levels a decade;
+  from 400 on, the ground's block ends 2 to 4 levels off $\tau_{rc}$'s.
+  With $N = F_{abs} - OLR$ and cut-off blocks pooled, the leftover gains
+  also added up (−0.074, +0.007, +0.014, −0.075 and +0.337 K on 20, 50,
+  100, 200 and 800 levels, no root on 400). In a run of the test with a
+  held tolerance a hundred times finer (not kept, with cut-off blocks
+  still pooled), 400 and 800 levels landed within 0.001 and 0.004 K of
+  $T_0$, their block on $\tau_{rc}$'s level, but 20 to 200 levels found
+  a step in $N$ under the 1e-3 K bracket: a finer grid needs a finer
+  held tolerance, and the block's top moving one level makes $N$ step
+  by more than that finer tolerance. It bears on #850's several
+  equilibria at one $T_s$ (study 83 § 9, measured on 40 to 160 levels),
+  not measured again.
+- *No cut-off convection.* A region convective over a stable layer is
+  held on the floor of the ground's adiabat, not closed by eq. 5a; on a
+  planet where one matters (#850) the profile above the ground's block
+  is `solve_rce`'s, until #1333.
 - The column's ground is black, as `solve_rce`'s: an emissivity under
   one is not taken (study 83 decision list, left to PR 2).
 
@@ -1071,25 +1089,33 @@ port takes.
   converged; Earth, the M-dwarf Earth, the Earth without O₂, Mars and
   Titan all converged under the probe's settings. The restart changes
   the path, not the equilibrium reached; 60 steps is five times Earth's.
-- **`SURFACE_EVALUATIONS` = 40, `MARCH_CAP_K` = 60 K (four times
-  `STEP_CAP_K`), `SURFACE_BRACKET_K` = 1e-3 K** (`rce_free`, the search
-  for the surface temperature; the user's choice of 2026-12-13). The
-  probe's settings (Wiki study 83 § 9), kept as measured. The solvers
-  study 83 read give none for a bracketed search on $T_s$ over held
-  equilibria: Nicholls et al. (2024, § 2.3) solve Newton–Raphson with
-  $T_s$ among the unknowns, with step caps and line searches, and
-  Manabe & Strickler (1964) march in time. Measured in the probe: the
-  most any planet took was 20 evaluations (#850, 52 bar of CO₂), the
-  Earths 2 to 6, so 40 leaves twice the worst; #850 marched from 421 to
-  437 K, in steps the 60 K cap holds; the bracket's 1e-3 K was never
-  reached before the tolerance on $N$, and is a hundred times under the
-  climate loop's 0.01 K on the surface. The step's first cap is
-  `STEP_CAP_K` itself, the grey body's slope a definition.
+  `STEP_CAP_K` also caps the free surface's first step and each step of
+  its march (`rce_free`, the user's decision of 2026-12-13, Wiki study
+  83 § 12): the largest march step its probe measured was 7.4 K (#850
+  at 80 levels a decade).
+- **`SURFACE_EVALUATIONS` = 40, `SURFACE_BRACKET_K` = 1e-3 K**
+  (`rce_free`, the search for the surface temperature; the user's
+  choice of 2026-12-13). The probe's settings (Wiki study 83 §§ 9 and
+  12), kept as measured. The solvers study 83 read give none for a
+  bracketed search on $T_s$ over held equilibria: Nicholls et al. (2024,
+  § 2.3) solve Newton–Raphson with $T_s$ among the unknowns, with step
+  caps and line searches, and Manabe & Strickler (1964) march in time.
+  Measured in the probe: the most a search took was 20 evaluations, on
+  #850 (52 bar of CO₂) at 80 levels a decade, a search that ended on the
+  1e-3 K bracket with $N$ = −0.71 W/m²; the others took 2 to 6 on the
+  Earths, 2 to 3 on Mars, 3 to 8 on Titan and 5 to 11 on #850 at 20, 40
+  and 160 levels, so 40 leaves twice the worst. The bracket's 1e-3 K
+  was reached once, in that #850 search; it is a hundred times under
+  the climate loop's 0.01 K on the surface. The march's steps take
+  `STEP_CAP_K` (below), the grey body's slope a definition.
 - **`TOLERANCE_SHARE` = 1e-4** (`rce`). The stop at a share of the
   outgoing infrared flux was searched for in the same codes and not
   found stated as a share. A tolerance of 0.002 W/m² is 8e-6 of Earth's
   outgoing flux but 1e-3 of Titan's; 1e-4 of the flux (0.025 W/m² on
   Earth) moves Earth's levels by under 0.4 K and halves the sweeps.
+  The free surface's search (`rce_free`) takes the same share of the
+  light the planet absorbs as its tolerance on the ground's block's
+  budget $N$ (Wiki study 83 § 12; 0.0245 W/m² on Earth's 245 W/m²).
 - **`TOLERANCE_FLOOR_W_M2` = 1e-6** (`rce`). The least tolerance, so
   that an air sending out next to nothing still has one a step can
   meet: the probe's `(TOLERANCE_SHARE * olr).max(1e-6)`, the tolerance
@@ -1103,8 +1129,11 @@ port takes.
   (far under the squared steps), a floor on the Λ diagonal so that a
   level that neither emits nor absorbs divides by no zero, and the
   margin over the adiabat by which a level counts as radiative (the
-  solve holds convective levels on the adiabat exactly). No source
-  gives such guards.
+  solve holds convective levels on the adiabat exactly). The free
+  surface's fit (`rce_free`) takes `RADIATIVE_MARGIN_K` as its margin
+  on the virtual surface temperatures too, a level no more than it over
+  the block under it joining it (in the plan the user approved, Wiki
+  study 83 § 12; the probe's was 1e-9 K). No source gives such guards.
 - **`PLANCK_STEP_K` = 1** (`column_sweep`). The span of the central
   difference `B(T + ½) − B(T − ½)` that gives each band's `dB/dT` for
   the Λ diagonal. The probe's (study 46 § 2's numerical settings).
@@ -3791,13 +3820,15 @@ on system engine 65 (#1229) and 68 (#999).
      <https://github.com/cyboooooorg/map-generator/wiki/82-rce-detached-convection>.
 145. Dowell, M., Jarratt, P. 1971, "A modified regula falsi method for
      computing the root of an equation", *BIT* 11, 168-174,
-     doi:10.1007/BF01934364 (the Illinois method the free surface's
-     search takes: the end kept twice running has its value halved;
-     named as the method's origin, not read).
+     doi:10.1007/BF01934364 (the Illinois method, named as the origin
+     of `balance::regula_falsi`'s and the free surface's search, whose
+     variant halves the end kept from its second retention running; not
+     read, nothing quoted from it).
 146. Wiki study 83, "The RCE sets the surface temperature" (issues #757
      and #850; § 2: the convective scheme S1; § 9: its probe, the
      weighted isotonic fit and the secant on $T_s$; § 11: the user's
-     decisions),
+     decisions; § 12: the decisions of its PR 1 and the probe's
+     measures),
      <https://github.com/cyboooooorg/map-generator/wiki/83-rce-sets-surface-temperature>.
 147. Nicholls, H., Pierrehumbert, R. T., Lichtenberg, T., Soucasse, L.,
      Smeets, S. 2024, "Convective shutdown in the atmospheres of lava

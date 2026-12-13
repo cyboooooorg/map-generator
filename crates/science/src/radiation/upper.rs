@@ -27,7 +27,9 @@ mod tests;
 /// count as radiative, the numerical margin of "on the adiabat", 1e-6: a
 /// numerical choice of the probe, Wiki study 46 § 2 ("numerical
 /// settings"; the equilibrium holds its convective levels on the adiabat
-/// exactly).
+/// exactly). The free surface's fit ([`super::rce_free`]) takes it as its
+/// margin on the virtual surface temperatures, a level no more than it
+/// over the block under it joining it (Wiki study 83 § 12).
 ///
 /// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".
 pub(crate) const RADIATIVE_MARGIN_K: f64 = 1e-6;

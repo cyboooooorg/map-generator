@@ -55,11 +55,11 @@ const DEPTH_POWER: f64 = 8.0 / 7.0;
 const BOUNDARY_DEPTH: f64 = 1.0;
 
 /// Definition: the grey column's levels per decade of pressure, 50.
-/// The surface found strays from `T0` by −0.073, −0.018, −0.015,
-/// +0.048, −0.173 and −0.052 K on 20, 50, 100, 200, 400 and 800 levels a
+/// The surface found strays from `T0` by −0.077, −0.018, +0.006,
+/// −0.071, −0.059 and +0.264 K on 20, 50, 100, 200, 400 and 800 levels a
 /// decade: each level of a held solve keeps a gain under its tolerance,
 /// a temperature error `tolerance / λ_i` that grows as the levels thin
-/// and, from 400 on, moves the top of the ground's block by 2 to 5
+/// and, from 400 on, moves the top of the ground's block by 2 to 4
 /// levels. 50 levels resolve the column within that error.
 const GREY_LEVELS_PER_DECADE: usize = 50;
 
@@ -212,7 +212,7 @@ fn the_grey_column_finds_robinson_and_catlings_surface() {
     )
     .expect("the grey column balances");
     let surface = root.equilibrium.surface.0;
-    let top = root.settled.ends[0];
+    let top = root.settled.ground_top;
     println!(
         "grey: T0 {expected:.4} K, solved {surface:.4} K after {} evaluations ({} steps \
          last); τ_rc at level {boundary:.2}, ground's block to level {top}; D = {DIFFUSIVITY}, \
@@ -233,9 +233,10 @@ fn the_grey_column_finds_robinson_and_catlings_surface() {
 }
 
 /// Earth's column with its surface free closes Manabe & Strickler's
-/// budgets: the ground's block balances (eq. 4) and every block away from
-/// the ground in sum (eqs. 5a, 5b); the top then sends out what the planet
-/// absorbs within what the levels leave, each its held tolerance.
+/// budgets: the ground's block balances (eq. 4) and every level above it
+/// balances alone or sits on the adiabat with a gain that would not warm
+/// it (eq. 5b, `solve_rce`'s floor); energy is conserved, `absorbed − OLR`
+/// being exactly the ground's block's budget plus every other level's gain.
 #[test]
 fn earths_free_surface_closes_manabe_and_stricklers_budgets() {
     let gases = earth_upper_air(EARTH_SURFACE_K);
@@ -258,59 +259,59 @@ fn earths_free_surface_closes_manabe_and_stricklers_budgets() {
     let e = &root.equilibrium;
     let s = &root.settled;
     let top = absorbed.0 - s.outgoing_w_m2;
-    // By conservation, absorbed − OLR is the ground's block's budget plus
-    // every other level's gain, each under the held tolerance.
-    let leftover = root.tolerance_w_m2 + s.gain_w_m2.len() as f64 * s.tolerance_w_m2;
+    let above: f64 = s.gain_w_m2[s.ground_top + 1..].iter().sum();
+    // Energy conservation: what the planet absorbs less what leaves the
+    // top is what the ground's block and the levels above it keep.
+    let identity = top - root.residual_w_m2 - above;
     println!(
         "Earth: {:.3} K (resolved {:.4} K) after {} evaluations ({} steps last); \
-         ground's block {:+.4} W/m² against {:.4}, absorbed − OLR {:+.4} W/m² against \
-         {:.4}; tropopause {:.3} bar; blocks end at {:?}",
+         ground's block {:+.4} W/m² against {:.4}, to level {}; absorbed − OLR {:+.4} \
+         W/m², the levels above {:+.4}, identity {:+.3e} W/m²",
         e.surface.0,
         e.surface_resolved_k,
         e.evaluations,
         s.iterations,
         root.residual_w_m2,
         root.tolerance_w_m2,
+        s.ground_top,
         top,
-        leftover,
-        e.profile.tropopause().0.0,
-        s.ends,
+        above,
+        identity,
     );
     assert!(
         root.residual_w_m2.abs() < root.tolerance_w_m2,
         "ground's block: {} W/m²",
         root.residual_w_m2
     );
-    assert!(top.abs() <= leftover, "absorbed − OLR: {top} W/m²");
-    for w in s.ends.windows(2) {
-        let sum: f64 = s.gain_w_m2[w[0] + 1..=w[1]].iter().sum();
-        assert!(
-            sum.abs() < s.tolerance_w_m2,
-            "levels {} to {}: {sum} W/m²",
-            w[0] + 1,
-            w[1]
-        );
+    assert!(
+        identity.abs() < ROUNDING * absorbed.0,
+        "absorbed − OLR − N − the levels above: {identity} W/m²"
+    );
+    for (i, &g) in s.gain_w_m2.iter().enumerate().skip(s.ground_top + 1) {
+        assert!(g < s.tolerance_w_m2, "level {i}: {g} W/m²");
     }
     assert!(e.ground_convective, "Earth's ground convects");
-    assert!(e.surface_resolved_k.is_finite() && e.surface_resolved_k > 0.0);
 }
 
-/// The ground's block of constructed virtual temperatures: convective
-/// when it holds a level of air, whatever lies above it.
+/// The ground's block (Manabe & Strickler 1964, eq. 4: the convective
+/// layer touching the ground) as the fit of Wiki study 83 § 9 finds it on
+/// constructed virtual temperatures, `T_v` non-decreasing upward with the
+/// ground pinned: convective when it holds a level of air, whatever lies
+/// above it.
 #[test]
 fn the_grounds_block_is_convective_when_it_holds_air() {
     let ts = EARTH_SURFACE_K;
     let cases: [(&[f64], bool); 5] = [
         // On the adiabat to level 2, radiative above.
         (&[ts, ts, ts, ts + 1.0, ts + 2.0], true),
-        // Radiative from the ground, levels 2 and 3 one block.
+        // Radiative from the ground, levels 2 and 3 equal above it.
         (&[ts, ts + 1.0, ts + 2.0, ts + 2.0, ts + 3.0], false),
-        // A block on the ground and one above it.
+        // On the adiabat to level 1, levels 2 and 3 equal above it.
         (&[ts, ts, ts + 1.0, ts + 1.0, ts + 2.0], true),
         // Radiative everywhere.
         (&[ts, ts + 1.0, ts + 2.0, ts + 3.0], false),
-        // A level colder in T_v than the one under it, the ground's under
-        // both: the two pool above the ground.
+        // A level colder in T_v than the one under it, both over the
+        // ground's: they pool above the ground, not into its block.
         (&[ts, ts + 2.0, ts + 1.0, ts + 3.0], false),
     ];
     for (tv, expected) in cases {
@@ -320,4 +321,31 @@ fn the_grounds_block_is_convective_when_it_holds_air() {
     }
     // A level at the ground's value or under it joins the ground's block.
     assert_eq!(pav(&[ts, ts - 1.0, ts + 1.0], &[1.0; 3], ts).0, vec![1, 2]);
+}
+
+/// Only the ground's block is pooled (Wiki study 83 § 12): levels over it
+/// keep `solve_rce`'s rule, `T = max(T, A)`, even where their virtual
+/// temperatures fall upward.
+#[test]
+fn only_the_grounds_block_is_set_on_the_adiabat() {
+    let ts = EARTH_SURFACE_K;
+    let held =
+        grey_at(ts, STEFAN_BOLTZMANN * EARTH_EQUILIBRIUM.0.powi(4), None).expect("a grey column");
+    let a = &held.adiabat_k;
+    let weight = vec![1.0; a.len()];
+    // Level 1 under its adiabat, level 2 on it: both join the ground's
+    // block. Levels 3 and 4 over it, 4 colder in T_v than 3: kept. Level 5
+    // under its adiabat over a radiative level: floored on it.
+    let mut t: Vec<f64> = a.iter().map(|a| a + 3.0).collect();
+    t[0] = ts;
+    t[1] = a[1] - 1.0;
+    t[2] = a[2];
+    t[3] = a[3] + 2.0;
+    t[4] = a[4] + 1.0;
+    t[5] = a[5] - 1.0;
+    let out = held.adjust(&t, &weight);
+    assert_eq!(out[1..=2], a[1..=2], "the ground's block");
+    assert_eq!(out[3..=4], t[3..=4], "over the ground's block");
+    assert_eq!(out[5], a[5], "floored");
+    assert_eq!(out[6..], t[6..], "radiative");
 }

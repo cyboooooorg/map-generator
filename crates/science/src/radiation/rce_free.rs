@@ -4,43 +4,53 @@
 //! own energy, with the ground's region (eq. 4) finding `T_s` where its
 //! own budget balances.
 //!
-//! *At a held `T_s`* (scheme S1, study 83 §§ 2 and 9): the Λ-iteration of
-//! [`super::rce`] (its Anderson mixing, step cap and tolerance), each step
-//! followed by a weighted isotonic fit. Each level's virtual surface
-//! temperature `T_v = T_s + (T − A) / s`, with `A` the column's adiabat
-//! from `T_s` and `s = A / T_s` its sensitivity to `T_s`, must not fall
-//! upward; adjacent levels that break it are pooled (pool-adjacent-
-//! violators) with weights `λ_i s_i`, each level's Λ diagonal times its
-//! sensitivity, so that a step moves a pooled block by its summed gain over
-//! its summed weight: at the fixed point every block's gains sum to zero
-//! (eq. 5a), every level alone balances (eq. 5b). The block holding the
-//! ground is pinned exactly on `A(T_s)`; a block away from the ground
-//! follows the adiabat linearised, `T = A + s (T_v − T_s)`. The block
-//! layout reads the virtual temperatures within
+//! *At a held `T_s`* (scheme S1, study 83 §§ 2 and 9, as Wiki study 83
+//! § 12 restricts it): the Λ-iteration of [`super::rce`] (its Anderson
+//! mixing, step cap and tolerance), each step followed by a weighted
+//! isotonic fit that finds the ground's block. Each level's virtual
+//! surface temperature `T_v = T_s + (T − A) / s`, with `A` the column's
+//! adiabat from `T_s` and `s = A / T_s` its sensitivity to `T_s`, must
+//! not fall upward; adjacent levels that break it are pooled
+//! (pool-adjacent-violators) with weights `λ_i s_i`, each level's Λ
+//! diagonal times its sensitivity, the ground's value pinned at `T_s`.
+//! The block the fit gives the ground is set on `A(T_s)` (eq. 4: the
+//! ground supplies it); every other level keeps `solve_rce`'s rule,
+//! `T = max(T_radiative, A)`, so that it balances alone (eq. 5b) or sits
+//! on the floor with a gain that would not warm it. No block away from the
+//! ground is pooled: on Earth the fit pooled the mesosphere from
+//! 9.2e-4 bar up, where the ground's adiabat has reached CO₂'s frost
+//! line, and bent a stable radiative layer; regions cut off from the
+//! ground are #1333's. The fit reads the virtual temperatures within
 //! [`RADIATIVE_MARGIN_K`], as [`UpperProfile`] reads "on the adiabat".
 //!
-//! *`T_s` free* (study 83 § 9, decision 2): a march, then Illinois's
-//! regula falsi (Dowell & Jarratt 1971) on `N(T_s)`, the ground's block's
-//! own budget (eq. 4 taken literally: the ground's net gain plus its
-//! block's air levels' gains), each evaluation a held solve started from
-//! the last one's profile. `absorbed − OLR` would also sum every other
-//! level's leftover gain under the held tolerance, which grows with the
-//! levels (the user's decision of 2026-12-13). Stepping `T_s` inside the
-//! Λ-iteration was measured in the probe and failed (§ 9: the layout
-//! changed at almost every step).
+//! *`T_s` free* (study 83 § 9, decision 2): a march, then regula falsi
+//! with the Illinois rule (Dowell & Jarratt 1971), in the variant of
+//! [`crate::balance::regula_falsi`] (the end kept is halved from its
+//! second retention running), on `N(T_s)`, the ground's block's own
+//! budget (eq. 4 taken literally: the ground's net gain plus its block's
+//! air levels' gains), each evaluation a held solve started from the last
+//! one's profile. `absorbed − OLR` would also sum every other level's
+//! leftover gain under the held tolerance, which grows with the levels.
+//! Stepping `T_s` inside the Λ-iteration was measured in the probe and
+//! failed (§ 9: the layout changed at almost every step).
 //!
 //! Ported from the study's probe (`probe_s1`, `adjust`, `pav`,
-//! `probe_s1_secant`, never committed), with four departures: the
-//! sensitivity `s` is the dry adiabat's `A / T_s` (the probe took a
-//! central difference of the column's adiabat over 1 K, a span no source
-//! gives); the pooling margin is [`RADIATIVE_MARGIN_K`] (the probe's
-//! 1e-9 K); [`STEP_CAP_K`] caps the fitted step, not each level's step
-//! before the fit (capped first, Earth's top level, asking −23 K, took
-//! from its block the energy the fit pools, and the block stalled at
-//! −0.037 W/m²); and a search whose bracket closes without balancing the
-//! ground's block fails ([`RceFailure::NoSurfaceRoot`]) where the probe
-//! returned its last evaluation. `docs/science/radiative-transfer.md`, "The
-//! equilibrium with a free surface".
+//! `probe_s1_secant`, never committed), with seven departures (Wiki study
+//! 83 § 12): the pooling margin is [`RADIATIVE_MARGIN_K`] (the probe's
+//! 1e-9 K), in the plan the user approved; and, the user's decisions of
+//! 2026-12-13, the sensitivity `s` is the dry adiabat's `A / T_s` (the
+//! probe took a central difference of the column's adiabat over 1 K, a
+//! span no source gives); [`STEP_CAP_K`] caps the fitted step, not each
+//! level's step before the fit (capped first, the top level of Earth's
+//! mesospheric block asked −23 K, kept −15 K, and the block, losing the
+//! energy the fit pools, stalled at −0.0366 W/m²); a search whose bracket
+//! closes without balancing the ground's block fails
+//! ([`RceFailure::NoSurfaceRoot`]) where the probe returned its last
+//! evaluation; `N` is the ground's block's budget, not `absorbed − OLR`;
+//! only the ground's block is pooled, the other levels floored on `A`;
+//! and the march steps at most [`STEP_CAP_K`] (the probe's four times
+//! it). `docs/science/radiative-transfer.md`, "The equilibrium with a
+//! free surface".
 
 use super::column::{LevelFluxes, Profile, Sweep, SweepWork};
 use super::gases::PartialPressures;
@@ -56,24 +66,20 @@ use crate::units::{DobsonUnit, Kelvin, MetrePerSecondSquared, WattPerSquareMetre
 mod tests;
 
 /// Calibration: the most held equilibria the search for the surface
-/// temperature evaluates, 40: the probe's cap (Wiki study 83 § 9); the
-/// most any probe planet took was 20 (#850, 52 bar of CO₂), the Earths 2
-/// to 6.
+/// temperature evaluates, 40: the probe's cap (Wiki study 83 §§ 9 and
+/// 12). The most a probe search took was 20, on #850 (52 bar of CO₂) at
+/// 80 levels a decade, a search that ended on [`SURFACE_BRACKET_K`] with
+/// `N` = −0.71 W/m²; the others took 2 to 6 on the Earths, 2 to 3 on
+/// Mars, 3 to 8 on Titan, 5 to 11 on #850 at 20, 40 and 160 levels.
 ///
 /// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".
 const SURFACE_EVALUATIONS: usize = 40;
 
-/// Calibration: the most the march moves the surface temperature in one
-/// evaluation, K, 60 (four times [`STEP_CAP_K`]): the probe's (Wiki study
-/// 83 § 9); #850 marched from 421 to 437 K.
-///
-/// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".
-const MARCH_CAP_K: f64 = 4.0 * STEP_CAP_K;
-
 /// Calibration: the bracket around the surface temperature, K, under
-/// which the search stops, 1e-3: the probe's (Wiki study 83 § 9), never
-/// reached there before the tolerance on `N`; a hundred
-/// times under the climate loop's tolerance on the surface (0.01 K).
+/// which the search stops, 1e-3: the probe's (Wiki study 83 §§ 9 and 12),
+/// reached once there, in #850's search at 80 levels a decade (`N` still
+/// −0.71 W/m²); a hundred times under the climate loop's tolerance on the
+/// surface (0.01 K).
 ///
 /// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".
 const SURFACE_BRACKET_K: f64 = 1e-3;
@@ -130,8 +136,8 @@ pub(crate) struct Settled {
     pub(crate) tolerance_w_m2: f64,
     /// What it resolves at each level, K ([`resolved`]).
     pub(crate) resolved_k: Vec<f64>,
-    /// The last level of each block, from the ground up.
-    pub(crate) ends: Vec<usize>,
+    /// The top level of the ground's block (0: the ground alone).
+    pub(crate) ground_top: usize,
     /// Each level's gain, W/m² (none at the ground).
     #[cfg_attr(not(test), expect(dead_code, reason = "the tests read it"))]
     pub(crate) gain_w_m2: Vec<f64>,
@@ -162,33 +168,35 @@ impl<R: Radiator> Held<R> {
             .collect()
     }
 
-    /// The temperatures `t` after the fit: each block of more than one
-    /// level of [`pav`] on its virtual temperatures moved onto the
-    /// adiabat at its pooled value, `T = A + s (T_v − T_s)` (the ground's
-    /// block on `A` itself), the ground held.
+    /// The top level of the ground's block that [`pav`] gives the
+    /// virtual temperatures of `t` (0: the ground alone).
+    fn ground_top(&self, t: &[f64], weight: &[f64]) -> usize {
+        pav(&self.virtual_k(t), weight, self.surface_k).0[0]
+    }
+
+    /// The temperatures `t` after the fit: the ground's block
+    /// ([`Held::ground_top`]) on the adiabat, every level above it at
+    /// least on the adiabat, the ground held.
     fn adjust(&self, t: &[f64], weight: &[f64]) -> Vec<f64> {
-        let (ends, values) = pav(&self.virtual_k(t), weight, self.surface_k);
-        let mut out = t.to_vec();
-        let mut lo = 0;
-        for (&hi, &v) in ends.iter().zip(&values) {
-            if hi > lo {
-                for (o, a) in out[lo..=hi].iter_mut().zip(&self.adiabat_k[lo..=hi]) {
-                    *o = a * v / self.surface_k;
-                }
-            }
-            lo = hi + 1;
-        }
+        let top = self.ground_top(t, weight);
+        let mut out: Vec<f64> = t
+            .iter()
+            .zip(&self.adiabat_k)
+            .map(|(t, a)| t.max(*a))
+            .collect();
+        out[1..=top].copy_from_slice(&self.adiabat_k[1..=top]);
         out[0] = t[0];
         out
     }
 
     /// The equilibrium at the held surface temperature: the Λ-iteration
     /// of [`super::rce`] with each step fitted ([`Held::adjust`]), until
-    /// no block away from the ground gains more than the tolerance in sum
-    /// (a level alone counts as a block), or `max_iterations` steps. The
-    /// ground's block is not counted: the ground supplies it (Manabe &
-    /// Strickler 1964, eq. 4); its budget is returned, the planet
-    /// absorbing `absorbed_w_m2` in all ([`ground_budget`]).
+    /// no level above the ground's block gains more than the tolerance (a
+    /// level on the floor only by a gain that would warm it, as
+    /// [`super::rce`] counts it), or `max_iterations` steps. The ground's
+    /// block is not counted: the ground supplies it (Manabe & Strickler
+    /// 1964, eq. 4); its budget is returned, the planet absorbing
+    /// `absorbed_w_m2` in all ([`ground_budget`]).
     /// `Err(NotConverged)` when the steps run out.
     fn settle(&mut self, absorbed_w_m2: f64, max_iterations: usize) -> Result<Settled, RceFailure> {
         let n = self.pressure_bar.len() - 1;
@@ -216,12 +224,8 @@ impl<R: Radiator> Held<R> {
                 .zip(&sensitivity)
                 .map(|(l, s)| l * s)
                 .collect();
-            let (ends, _) = pav(
-                &self.virtual_k(&self.temperature_k),
-                &weight,
-                self.surface_k,
-            );
-            let residual = off_ground_residual(&gain, &ends);
+            let top = self.ground_top(&self.temperature_k, &weight);
+            let residual = off_ground_residual(&gain, &self.temperature_k, &self.adiabat_k, top);
             if residual < tolerance {
                 return Ok(Settled {
                     iterations: iteration,
@@ -230,11 +234,11 @@ impl<R: Radiator> Held<R> {
                         absorbed_w_m2,
                         &self.heat_w_m2,
                         &fluxes,
-                        &gain[1..=ends[0]],
+                        &gain[1..=top],
                     ),
                     tolerance_w_m2: tolerance,
                     resolved_k: resolved(tolerance, &fluxes.lambda),
-                    ends,
+                    ground_top: top,
                     gain_w_m2: gain,
                 });
             }
@@ -275,16 +279,22 @@ impl<R: Radiator> Held<R> {
     }
 }
 
-/// The largest summed gain, W/m², of a block of `ends` that does not
-/// hold the ground (a level alone is a block), infinite when a gain is
-/// not a number.
-fn off_ground_residual(gain: &[f64], ends: &[usize]) -> f64 {
+/// The largest gain, W/m², of a level above the ground's block, whose top
+/// is level `top`: a radiative level's either way, a level on the adiabat
+/// `adiabat_k` (within [`RADIATIVE_MARGIN_K`]) only a gain that would warm
+/// it off it, as [`super::rce`] counts them; infinite when a gain is not a
+/// number.
+fn off_ground_residual(gain: &[f64], temperature_k: &[f64], adiabat_k: &[f64], top: usize) -> f64 {
     if gain.iter().any(|g| g.is_nan()) {
         return f64::INFINITY;
     }
-    ends.windows(2)
-        .map(|w| gain[w[0] + 1..=w[1]].iter().sum::<f64>().abs())
-        .fold(0.0, f64::max)
+    (top + 1..gain.len()).fold(0.0, |r: f64, i| {
+        if temperature_k[i] > adiabat_k[i] + RADIATIVE_MARGIN_K {
+            r.max(gain[i].abs())
+        } else {
+            r.max(gain[i])
+        }
+    })
 }
 
 /// The budget, W/m², of the ground's block (Manabe & Strickler 1964,
@@ -513,8 +523,8 @@ fn evaluate<R: Radiator>(
 /// The search for the surface temperature (the probe's
 /// `probe_s1_secant`): from `first_guess_k`, a march until
 /// the ground's block's budget `N` ([`ground_budget`]) changes sign, then
-/// Illinois's regula falsi in
-/// the bracket, each evaluation a held solve of the column `held_at`
+/// regula falsi with the Illinois rule in the variant of
+/// [`crate::balance::regula_falsi`] in the bracket, each evaluation a held solve of the column `held_at`
 /// builds at a surface temperature under the last evaluation's profile
 /// (`previous` first). It stops when `|N|` falls under the tolerance,
 /// [`TOLERANCE_SHARE`] of `absorbed` and at least
@@ -526,7 +536,7 @@ fn evaluate<R: Radiator>(
 /// The first step is `N / (4 absorbed / T_s)` (a grey body's
 /// `dOLR/dT_s` where it sends out what it absorbs), at most
 /// [`STEP_CAP_K`]; the march then follows its secant, the grey slope again
-/// where the secant does not fall, at most [`MARCH_CAP_K`] a step.
+/// where the secant does not fall, at most [`STEP_CAP_K`] a step.
 fn free<R: Radiator>(
     absorbed_w_m2: f64,
     first_guess_k: f64,
@@ -566,9 +576,10 @@ fn free<R: Radiator>(
         }
         let step = -b.residual_w_m2 / if slope < 0.0 { slope } else { grey_slope };
         a = (b.surface_k, b.residual_w_m2);
-        next = b.surface_k + step.clamp(-MARCH_CAP_K, MARCH_CAP_K);
+        next = b.surface_k + step.clamp(-STEP_CAP_K, STEP_CAP_K);
     }
-    // Illinois's regula falsi in the bracket [a, b], b the last evaluation.
+    // Regula falsi in the bracket [a, b], b the last evaluation, with the
+    // Illinois rule as `balance::regula_falsi` applies it.
     let mut kept = false;
     while b.residual_w_m2.abs() >= tolerance {
         if evaluations == SURFACE_EVALUATIONS || (b.surface_k - a.0).abs() < SURFACE_BRACKET_K {
@@ -579,7 +590,7 @@ fn free<R: Radiator>(
         evaluations += 1;
         slope = secant((b.surface_k, b.residual_w_m2), &c, slope);
         if (c.residual_w_m2 < 0.0) == (b.residual_w_m2 < 0.0) {
-            // The same end kept twice running: halve its N (Illinois).
+            // The end `a` kept a second time running: halve its N.
             if kept {
                 a.1 *= 0.5;
             }
@@ -597,7 +608,7 @@ fn free<R: Radiator>(
             profile: b.profile,
             resolved_k: b.settled.resolved_k.clone(),
             evaluations,
-            ground_convective: b.settled.ends[0] > 0,
+            ground_convective: b.settled.ground_top > 0,
         },
         residual_w_m2: b.residual_w_m2,
         tolerance_w_m2: tolerance,

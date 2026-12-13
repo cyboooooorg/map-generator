@@ -41,7 +41,10 @@ pub(crate) const ANDERSON_DEPTH: usize = 3;
 /// Calibration: the most a level moves in one step, K, 15: the probe's
 /// cap, Wiki study 46 § 2 ("numerical settings", under which Earth, the
 /// M-dwarf Earth, the Earth without O₂, Mars and Titan converged; in the
-/// uncommitted probe, `run_anderson(.., 15.0, 60, ..)`).
+/// uncommitted probe, `run_anderson(.., 15.0, 60, ..)`). The free
+/// surface's search ([`super::rce_free`]) takes it too, as the most its
+/// first step and each step of its march move the surface (Wiki study 83
+/// § 12; its probe marched at most 7.4 K a step).
 ///
 /// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".
 pub(crate) const STEP_CAP_K: f64 = 15.0;
@@ -50,7 +53,10 @@ pub(crate) const STEP_CAP_K: f64 = 15.0;
 /// exceeds this share of the outgoing infrared flux, 1e-4: Wiki study 46
 /// § 2 measured that it moves Earth's levels by under 0.4 K against a
 /// tolerance of 0.002 W/m² and halves the sweeps (0.025 W/m² on Earth,
-/// 1e-4 of the flux on Titan as on Earth).
+/// 1e-4 of the flux on Titan as on Earth). The free surface's search
+/// ([`super::rce_free`]) takes the same share of the light the planet
+/// absorbs as its tolerance on the ground's block's budget (Wiki study 83
+/// § 12).
 ///
 /// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".
 pub(crate) const TOLERANCE_SHARE: f64 = 1e-4;
