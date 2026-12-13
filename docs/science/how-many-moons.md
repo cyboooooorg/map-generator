@@ -251,8 +251,10 @@ $2^{2/3} \approx 1.59$ times the last.
 ## In the app
 
 The rewrite draws the regular moons of giant planets (#1296, step 2a of
-track T2, #604). The moons of rocky planets (#1297) and captured moons
-such as Triton (#1316) come later; until then a rocky planet has no moon.
+track T2, #604) and the giant-impact moon of rocky planets (#1297, #953):
+a rocky planet draws one impact moon at most, which brakes its spin. Debris
+moons like Phobos and Deimos (#1297) and captured moons such as Triton
+(#1316) come later; until then a rocky planet has no other moon.
 
 ### What you see
 
@@ -397,11 +399,111 @@ if a.0 * (1.0 + e) >= self.reach.0 {
 }
 ```
 
+### How it computes a rocky planet's impact moon
+
+A rocky planet (one with a surface and no envelope kept) draws its impact
+moon inside the spin chain, before the climate, in
+[impact.rs](https://github.com/cyboooooorg/map-generator/blob/main/crates/system/src/impact.rs),
+because the moon decides the planet's day. The draws use the planet's
+`moons/impact` stream.
+
+1. **Whether there is a moon.** The odds are 1/2, the share of rocky
+   planets with an impact satellite in Elser et al. (2011), times a factor
+   that falls linearly from 1 at 1.3 $R_\oplus$ to 0 at 1.6 $R_\oplus$:
+   Nakajima et al. (2022) find that the impacts onto bigger planets
+   vaporise the disc. The ramp's shape is a calibration.
+2. **The moon's mass.** Elser et al. (2011) find 15 massive moons (above
+   half a lunar mass, $q = 0.0062$ of the planet) in 88 satellites. A
+   moon is massive with that share. A light moon's $q$ is log-uniform
+   from 0.001 (a calibration) to 0.0062. A massive moon's is log-uniform
+   from 0.0062 to 0.06 in one law. Below 0.4 $R_\oplus$ the ceiling rises
+   linearly to 0.15 at 0.25 $R_\oplus$, the legacy ramp, anchored on
+   Charon (Canup 2005); the ramp is a calibration.
+3. **Where it forms.** It starts on a circular orbit in the planet's
+   equator ($e = 0$, $i = 0$) at 1.3 times the fluid Roche limit
+   (Kokubo et al. 2000, who find a single moon accreting there), with the
+   fluid limit
+   $a_R = 2.456\,(\rho_p/\rho_m)^{1/3} R_p$ (Chandrasekhar 1969). The
+   moon's density is 3.3 g/cm³, a calibration anchored on the Moon
+   (3.344 g/cm³, JPL). A rigid limit, 1.26 in the same form, is for
+   irregular bodies and is kept for the debris moons.
+4. **How far it migrates.** The planet's tides lift the moon over the age
+   by the constant-Q law (Goldreich 1966; Murray & Dermott 1999, § 4.9),
+   the model the app already uses for the spin (Barnes 2017):
+
+   $$a^{13/2} - a_0^{13/2} = \frac{39}{2}\,\frac{k_2}{Q}\,\frac{m}{M}\,\sqrt{G M}\,R^5\,t$$
+
+   with the rocky planet's $k_2/Q = 6 \times 10^{-3}$ (Henning et al. 2009, as in
+   [the planet interiors page](planet-interiors.md)). Check: an Earth whose Moon starts at 3.77 $R_\oplus$ reaches
+   56.8 $R_\oplus$ in 4.5 Gyr; the Moon is at 60.3. The moon is lost past
+   0.36 of the Hill radius (Barnes & O'Brien 2002), at once when it is born
+   past it (a planet very close to a small star), and falls if the planet
+   spins more slowly than the moon orbits.
+5. **The planet's spin.** Right after the impact the planet spins at
+   $\omega_0$, drawn uniform from 0.279 to 0.316 of its critical spin
+   $\omega_\mathrm{cr} = \sqrt{GM/R^3}$. The range is derived from the
+   Earth-Moon system: all the scenarios in the literature end near 1.0 to
+   1.1 times its angular momentum $L_\mathrm{EM}$ (Canup 2008 starts at
+   about 1.1 $L_\mathrm{EM}$; Ćuk et al. 2016 at 1.8 before a loss; Meier
+   et al. 2024 at an excess of 1 to 2 $L_\mathrm{EM}$ cut by a factor of 2
+   to 3; a start above about 2 $L_\mathrm{EM}$ does not end at today's
+   value, Rufu & Canup 2020), which with the Moon at 1.3 $a_R$ leaves the
+   Earth 0.279 to 0.316 $\omega_\mathrm{cr}$. Taking the same share of
+   the critical spin for every planet is a calibration (the user,
+   2026-12-13). The system's angular momentum is then
+   $L = C\,\omega_0 + m\sqrt{G M a_0}$, and once the moon has migrated,
+   what its orbit does not hold is the planet's spin. For an Earth at
+   1 au after 4.5 Gyr:
+
+   | Moon ($q = m/M$) | Day at $0.279\,\omega_\mathrm{cr}$ | Day at $0.316\,\omega_\mathrm{cr}$ |
+   |---|---|---|
+   | 0.001 | 5.3 h | 4.6 h |
+   | 0.0123 (the Moon) | 19.8 h | 13.0 h |
+   | 0.06 | 52 h, corotating at 11 $R_\oplus$ | 64 h, corotating at 13 $R_\oplus$ |
+   | 0.15 | 19.5 h, corotating at 6 $R_\oplus$ | 22 h, corotating at 6 $R_\oplus$ |
+
+   A moon falls back if the planet spins more slowly than the moon's birth
+   orbit; with this draw that no longer happens at the usual densities.
+6. **A moon that holds the planet.** When the planet's spin falls to the
+   moon's mean motion, migration stops and the planet turns once per orbit
+   of the moon: its state is `SpinState::Corotating { moon }`, with the
+   moon's period as its day (Pluto-Charon's end state), heavy moons such
+   as $q = 0.06$ and 0.15 in the table above.
+7. **The star's tides.** The star's tides then brake the spin the moon
+   left, as they brake a planet without a moon. A planet they leave
+   `Free` keeps that braked spin, or its corotation. A planet they despin
+   or capture in a resonance takes their spin; it keeps its moon at the
+   formation orbit only if the moon stays under the heaviest the star's
+   tides leave (Barnes & O'Brien 2002, eq. 8, read with the rocky
+   $k_2/Q$).
+
 ### Where it departs from the science
 
-- **Only regular moons of giants.** Rocky planets have no moon yet
-  (#1297), and no giant captures one (#1316): Neptune's Triton and the
-  irregular moons have no counterpart.
+- **Only regular moons of giants, and the impact moon of rocky planets.**
+  A rocky planet has no debris moon like Phobos and Deimos, and nothing
+  captures one, a giant included (#1297, #1316): Neptune's Triton and the
+  irregular moons have no counterpart yet.
+- **The moon's tides, then the star's.** A rocky planet with an impact
+  moon is braked by the moon over the whole age, then by the star over the
+  whole age, one after the other rather than together: a sequential
+  approximation (the star's share is at most 0.65 % of the spin at 1 au,
+  study E1). A corotating planet the star does not lock keeps the moon's
+  period.
+- **The planet's mass alone.** The moon's mean motion $n$ and orbital
+  angular momentum $m\sqrt{G M a}$ take the planet's mass $M$, not
+  $M + m$ and the reduced mass: about 3 % on the day for the Moon
+  ($q = 0.0123$), more for heavier moons.
+- **Circular and equatorial at birth.** The impact moon starts with
+  $e = 0$ and $i = 0$ (a disc accretes it, Kokubo et al. 2000), and the
+  migration does not raise them.
+- **No evection.** The evection resonance, which can take angular momentum
+  from the system (Rufu & Canup 2020; Ćuk et al. 2016), is not modelled:
+  the draw takes the end state of the angular momentum, near 1
+  $L_\mathrm{EM}$.
+- **Binary planets are moons.** A moon as massive as Charon is drawn as a
+  moon, not as a binary planet orbiting a common point (#1329).
+- **A moon kept at its formation orbit.** When the star has despun the
+  planet, its impact moon stays where it formed: it does not migrate.
 - **Calibrated shapes.** The uniform disc masses, the disc type's curve,
   the counts, the weights, the dominant moon's place and the bins' ends
   (0.97 and 0.80) fit the Solar System's three or four giants and
@@ -538,6 +640,44 @@ if a.0 * (1.0 + e) >= self.reach.0 {
     stars", *Monthly Notices of the Royal Astronomical Society*,
     [arXiv:1401.2765](https://arxiv.org/abs/1401.2765). The planets'
     envelope law, which moons do not take.
+24. Goldreich, P. 1966, "History of the lunar orbit", *Reviews of
+    Geophysics* 4, 411–439,
+    [doi:10.1029/RG004i004p00411](https://doi.org/10.1029/RG004i004p00411).
+    The constant-Q tidal migration of a moon.
+25. Chandrasekhar, S. 1969, *Ellipsoidal Figures of Equilibrium*, Yale
+    University Press. The fluid Roche limit, 2.456 $(\rho_p/\rho_m)^{1/3}
+    R_p$.
+26. Kokubo, E., Ida, S. & Makino, J. 2000, "Evolution of a circumterrestrial
+    disk and formation of a single Moon", *Icarus* 148, 419–436,
+    [doi:10.1006/icar.2000.6496](https://doi.org/10.1006/icar.2000.6496).
+    A moon accretes at about 1.3 fluid Roche limits. Read through Elser et
+    al. 2011.
+27. Canup, R. M. 2008, "Lunar-forming collisions with pre-impact rotation",
+    *Icarus* 196, 518–538,
+    [doi:10.1016/j.icarus.2008.03.011](https://doi.org/10.1016/j.icarus.2008.03.011).
+    The post-impact angular momentum, about 1.1 $L_\mathrm{EM}$. Read
+    secondhand, through Elser et al. 2011 (§ 1).
+28. Ćuk, M., Hamilton, D. P., Lock, S. J. & Stewart, S. T. 2016, "Tidal
+    evolution of the Moon from a high-obliquity, high-angular-momentum
+    Earth", *Nature* 539, 402–406,
+    [doi:10.1038/nature19846](https://doi.org/10.1038/nature19846). A start
+    at 1.8 $L_\mathrm{EM}$, before the loss (Methods).
+29. Meier, T., Reinhardt, C., Timpe, M. L., Stadel, J. & Moore, B. 2024,
+    "A Systematic Survey of Moon-forming Giant Impacts. II. Rotating
+    Bodies", *The Astrophysical Journal* 978, 11,
+    [doi:10.3847/1538-4357/ad9248](https://doi.org/10.3847/1538-4357/ad9248),
+    preprint [arXiv:2409.02746](https://arxiv.org/abs/2409.02746). An
+    excess of 1 to 2 $L_\mathrm{EM}$ cut by a factor of 2 to 3 (§ 1).
+30. Rufu, R. & Canup, R. M. 2020, "Tidal evolution of the evection
+    resonance/quasi-resonance and the angular momentum of the Earth-Moon
+    system", *Journal of Geophysical Research: Planets* 125, e2019JE006312,
+    [doi:10.1029/2019JE006312](https://doi.org/10.1029/2019JE006312),
+    preprint [arXiv:2008.02968](https://arxiv.org/abs/2008.02968).
+    A start above about 2 $L_\mathrm{EM}$ does not end at today's value.
+31. Nakajima, M., Genda, H., Asphaug, E. & Ida, S. 2022, "Large planets may
+    not form fractionally large moons", *Nature Communications* 13, 568,
+    [doi:10.1038/s41467-022-28063-8](https://doi.org/10.1038/s41467-022-28063-8).
+    Impacts on planets above 1.6 $R_\oplus$ vaporise the disc.
 
 ## See also
 

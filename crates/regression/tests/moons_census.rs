@@ -126,3 +126,133 @@ fn the_giant_moons_census() {
     println!("synchronous moons: {synchronous} of {moons}");
     assert!(!all.is_empty(), "no giant got moons");
 }
+
+/// Definition: the rocky archetypes asked alone (#1297).
+const ROCKY: [&str; 3] = ["earth-like", "mars-like", "super-earth"];
+
+/// Definition: a massive impact moon, q above Earth-Moon's 0.0123 / 2,
+/// the lower edge of the massive law (0.0062, #1297).
+const MASSIVE_Q: f64 = 0.0062;
+
+/// Definition: the metres of one astronomical unit (IAU 2012) and of one
+/// Earth radius (IAU 2015 nominal equatorial), to express a moon's axis
+/// in planet radii.
+const AU_M: f64 = 1.495_978_707e11;
+const EARTH_RADIUS_M: f64 = 6.378_1e6;
+
+/// One rocky planet of the census: the impact moon's mass ratio and
+/// axis in planet radii when it kept one, and the planet's day.
+struct Rocky {
+    name: String,
+    radius: f64,
+    moon: Option<(f64, f64)>,
+    day_hours: f64,
+    state: &'static str,
+}
+
+fn rockies(label: &str, inputs: &Inputs) -> Vec<Rocky> {
+    let generated = generate_with(inputs, Chain).unwrap_or_else(|e| panic!("{e}"));
+    let n = generated.drawn.placements.len();
+    let mut rockies = Vec::new();
+    for (rank, timeline) in generated.timelines[1..=n].iter().enumerate() {
+        let BodyState::Planet(state) = timeline.keyframes[0].state() else {
+            unreachable!("a planet timeline")
+        };
+        if matches!(
+            state.class.value(),
+            PlanetClass::IceGiant
+                | PlanetClass::GasGiant
+                | PlanetClass::HotJupiter
+                | PlanetClass::MiniNeptune
+                | PlanetClass::HotNeptune
+        ) {
+            continue;
+        }
+        let radius = state.bulk.radius.value().0;
+        let mass = state.bulk.mass.value().0;
+        let moon = generated.timelines.iter().find_map(|t| {
+            let (BodyPath::Moon { planet, index: 1 }, BodyState::Planet(moon)) =
+                (t.body.body, t.keyframes[0].state())
+            else {
+                return None;
+            };
+            (planet as usize == rank).then(|| {
+                (
+                    moon.bulk.mass.value().0 / mass,
+                    moon.orbit.semi_major_axis.value().0 * AU_M / (radius * EARTH_RADIUS_M),
+                )
+            })
+        });
+        rockies.push(Rocky {
+            name: format!("{label} p{rank}"),
+            radius,
+            moon,
+            day_hours: state.spin.rotation_period.value().0 * 24.0,
+            state: match state.spin.state.value() {
+                SpinState::Free => "Free",
+                SpinState::Synchronous { .. } => "Synchronous",
+                SpinState::Resonant { .. } => "Resonant",
+                SpinState::Corotating { .. } => "Corotating",
+                _ => "other",
+            },
+        });
+    }
+    rockies
+}
+
+fn median(mut values: Vec<f64>) -> f64 {
+    values.sort_by(f64::total_cmp);
+    values.get(values.len() / 2).copied().unwrap_or(f64::NAN)
+}
+
+#[test]
+#[ignore = "heavy: draws 32 free systems and 24 asked rocky planets with their impact moons"]
+fn the_rocky_moons_census() {
+    let mut all = Vec::new();
+    for seed in FREE_SEEDS {
+        all.extend(rockies(&format!("free {seed}"), &inputs(seed, None)));
+    }
+    for archetype in ROCKY {
+        for seed in ASKED_SEEDS {
+            let label = format!("{archetype} {seed}");
+            all.extend(rockies(&label, &inputs(seed, Some(archetype))));
+        }
+    }
+    println!("planet | R (R_earth) | moon | q | a/R_p | day (h) | spin");
+    for r in &all {
+        let (moon, q, axis) = r
+            .moon
+            .map_or(("no", f64::NAN, f64::NAN), |(q, a)| ("yes", q, a));
+        println!(
+            "{} | {:.2} | {moon} | {q:.4} | {axis:.1} | {:.1} | {}",
+            r.name, r.radius, r.day_hours, r.state
+        );
+    }
+    let share = |count: usize| 100.0 * count as f64 / all.len().max(1) as f64;
+    let with = all.iter().filter(|r| r.moon.is_some()).count();
+    let massive = all
+        .iter()
+        .filter(|r| r.moon.is_some_and(|(q, _)| q >= MASSIVE_Q))
+        .count();
+    let corotating = all.iter().filter(|r| r.state == "Corotating").count();
+    println!(
+        "{} rocky planets: with a moon {:.1} %, massive {:.1} %, corotating {:.1} %",
+        all.len(),
+        share(with),
+        share(massive),
+        share(corotating)
+    );
+    let day = |moon: bool| {
+        median(
+            all.iter()
+                .filter(|r| r.moon.is_some() == moon)
+                .map(|r| r.day_hours)
+                .collect(),
+        )
+    };
+    println!(
+        "median day: {:.1} h with a moon, {:.1} h without",
+        day(true),
+        day(false)
+    );
+}

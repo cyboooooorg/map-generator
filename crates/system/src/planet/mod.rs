@@ -155,6 +155,7 @@ pub(crate) mod testing {
     };
 }
 
+use crate::impact::ImpactMoon;
 use crate::{Classified, Classify, Placement, SystemError, Trial, TrialOutcome};
 #[cfg(test)]
 use chain::obliquity_of;
@@ -418,6 +419,19 @@ pub fn class_of(trial: &Trial, trace: &Trace) -> Result<TrialOutcome, SystemErro
 /// validate; `SystemError::ChainNeverAdopted` when the carried chain was
 /// never adopted.
 pub fn model(placement: &Placement, trace: &mut Trace) -> Result<PlanetState, SystemError> {
+    model_with_moon(placement, trace).map(|(state, _)| state)
+}
+
+/// [`model`], and the impact moon the planet keeps, which braked its spin
+/// (#1297): the engine places it as a moon of the planet.
+///
+/// # Errors
+///
+/// As [`model`].
+pub(crate) fn model_with_moon(
+    placement: &Placement,
+    trace: &mut Trace,
+) -> Result<(PlanetState, Option<ImpactMoon>), SystemError> {
     let chained = match &placement.chain {
         Some(kept) => kept.adopted()?.clone(),
         None => chain(
@@ -426,7 +440,8 @@ pub fn model(placement: &Placement, trace: &mut Trace) -> Result<PlanetState, Sy
             trace,
         )?,
     };
+    let impact_moon = chained.impact_moon;
     let state = state_of(placement, chained, trace)?;
     state.validate()?;
-    Ok(state)
+    Ok((state, impact_moon))
 }

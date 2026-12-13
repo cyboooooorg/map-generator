@@ -462,7 +462,7 @@ pub(crate) fn untided(primordial: RockySpin, trace: &mut Trace) -> Result<Spin, 
 
 /// The value at `e` of the piecewise linear ramp through `knots` (`(e, P)`,
 /// increasing in `e`): the first knot's below it, the last's beyond it.
-fn ramp(knots: &[(f64, f64)], e: f64) -> f64 {
+pub(crate) fn ramp(knots: &[(f64, f64)], e: f64) -> f64 {
     let (first, last) = (knots[0], knots[knots.len() - 1]);
     if e <= first.0 {
         return first.1;

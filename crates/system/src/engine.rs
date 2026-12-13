@@ -11,7 +11,7 @@
 use timeline::{BodyState, Keyframe, Timeline, Trace};
 
 use crate::moons;
-use crate::planet::{Chain, model};
+use crate::planet::{Chain, model, model_with_moon};
 use crate::{Classify, Drawn, ENGINE_VERSION, Inputs, SystemError, draw_with};
 
 /// What one generation produced.
@@ -60,13 +60,16 @@ pub fn generate(inputs: &Inputs) -> Result<Vec<Timeline>, SystemError> {
 pub fn generate_with(inputs: &Inputs, classify: impl Classify) -> Result<Generated, SystemError> {
     let mut trace = Trace::new();
     let mut drawn = draw_with(inputs, &mut trace, classify)?;
-    let mut states = drawn
+    let (mut states, impacts): (Vec<_>, Vec<_>) = drawn
         .placements
         .iter()
-        .map(|placement| model(placement, &mut trace))
-        .collect::<Result<Vec<_>, _>>()?;
-    // The giants' moons read their modelled planets (#1296).
-    drawn.moons = moons::draw(&drawn, &states, &mut trace)?;
+        .map(|placement| model_with_moon(placement, &mut trace))
+        .collect::<Result<Vec<_>, _>>()?
+        .into_iter()
+        .unzip();
+    // The giants' moons read their modelled planets (#1296); a rocky
+    // planet's impact moon is placed with them (#1297).
+    drawn.moons = moons::draw(&drawn, &states, &impacts, &mut trace)?;
     for moon in &drawn.moons {
         states.push(model(moon, &mut trace)?);
     }

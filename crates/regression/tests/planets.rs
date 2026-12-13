@@ -107,7 +107,7 @@ fn the_reference_planets() {
     the_timelines_follow_the_draw();
     every_reference_planet_is_modelled();
     every_trial_seed_is_unique();
-    every_moon_is_a_moon_of_its_giant();
+    every_moon_is_a_moon_of_its_planet();
     the_giants_chains_keep_the_solar_system_bounds();
     the_earth_like_reference_has_a_surface();
     the_asked_earth_like_reaches_both_paths();
@@ -849,11 +849,13 @@ fn every_reference_planet_is_modelled() {
 
 /// Every moon of the references validates, orbits its planet, reads its
 /// planet's year, is synchronous with obliquity 0 against its orbit
-/// (#1296) or still free, most of them locked, and lies outside its giant's rigid Roche limit
-/// `R_p (2 ρ_p / ρ_m)^⅓` (Roche 1849, the rigid-body form), so that no
-/// floor is needed under the first orbit's 4 giant radii: the density
-/// ratio stays under 32.
-fn every_moon_is_a_moon_of_its_giant() {
+/// (#1296) or still free, most of them locked, and lies outside its
+/// planet's rigid Roche limit `R_p (2 ρ_p / ρ_m)^⅓` (Roche 1849, the
+/// rigid-body form). A giant's moons need no floor under the first
+/// orbit's 4 radii as the density ratio stays under 32; a rocky planet's
+/// impact moon (#1297) is born at 1.3 fluid Roche limits of a 3300 kg/m³
+/// moon, beyond it.
+fn every_moon_is_a_moon_of_its_planet() {
     let (mut count, mut synchronous) = (0, 0);
     for r in references() {
         let planets: Vec<&PlanetState> = r.planets().map(|(state, _)| state).collect();
@@ -864,8 +866,8 @@ fn every_moon_is_a_moon_of_its_giant() {
                 panic!("{who}: not a moon");
             };
             assert_eq!(state.orbit.host, BodyPath::Planet { rank }, "{who}");
-            let giant = planets[rank as usize];
-            assert_eq!(state.year.value(), giant.orbit.period.value(), "{who}");
+            let planet = planets[rank as usize];
+            assert_eq!(state.year.value(), planet.orbit.period.value(), "{who}");
             // The planet's tides lock a moon within the age (Barnes 2017's
             // integration), or leave it free: a far moon of a young
             // system (seed 1's `c V`, 58 radii out at 98 Myr) still turns.
@@ -878,9 +880,9 @@ fn every_moon_is_a_moon_of_its_giant() {
                 other => panic!("{who}: {other:?}"),
             }
             let density = |s: &PlanetState| s.bulk.mean_density.value().0;
-            let ratio = density(giant) / density(state);
+            let ratio = density(planet) / density(state);
             assert!(ratio < 32.0, "{who}: density ratio {ratio}");
-            let radius = Metre::from(*giant.bulk.radius.value()).0;
+            let radius = Metre::from(*planet.bulk.radius.value()).0;
             let roche = radius * (2.0 * ratio).cbrt();
             let a = Metre::from(*state.orbit.semi_major_axis.value()).0;
             assert!(a > roche, "{who}: {a} m inside the Roche limit {roche} m");
@@ -916,6 +918,10 @@ fn the_giants_chains_keep_the_solar_system_bounds() {
             let who = name(r, placement);
             let class = *giant.class.value();
             let gas = matches!(class, PlanetClass::GasGiant | PlanetClass::HotJupiter);
+            // A rocky planet's only moon is its impact moon (#1297).
+            if !gas && !matches!(class, PlanetClass::IceGiant | PlanetClass::HotNeptune) {
+                continue;
+            }
             gas_chains += usize::from(gas);
             // 2 to 5 drawn, fewer when the reach cuts the chain.
             assert!((1..=5).contains(&moons.len()), "{who}: {}", moons.len());
@@ -1181,9 +1187,13 @@ fn one_obliquity_node_per_surface_planet() {
 /// with a surface records it with its obliquity, and the draw reuses the
 /// node (a planet without a surface, or a giant, gets its own from the
 /// draw). The trace holds one `system.draw.rotation-period` node per
-/// placement and per moon, and each placement's period is what the tides left of one
-/// of them (`system.tide.rotation-period`, #604), derived from the
-/// planet's own mass.
+/// placement and per moon, and each placement's period is what the tides
+/// left of one of them (`system.tide.rotation-period`, #604), derived from
+/// the planet's own mass. A rocky planet with an impact moon (#1297)
+/// starts instead from the moon's period
+/// (`system.moons.impact-rotation-period`, its post-impact spin drawn on
+/// the planet's mass), kept as is when corotating, else braked by the
+/// star's tides.
 fn the_chain_draws_the_rotation_once() {
     for (_, r, _, _, _) in planets().filter(|(.., state, _)| state.surface.is_some()) {
         let periods: Vec<NodeId> = (0..r.trace.len())
@@ -1204,8 +1214,43 @@ fn the_chain_draws_the_rotation_once() {
         let mut seen = Vec::new();
         for placement in r.drawn.placements.iter().chain(&r.drawn.moons) {
             let node = placement.spin.rotation_period.node();
+            let code = |id: NodeId| r.trace.node(id).unwrap().code.as_str();
+            let impact = |id: NodeId| code(id) == "system.moons.impact-rotation-period";
+            // A rocky planet with an impact moon takes its period from the
+            // moon's, not from the drawn primordial one (#1297): the drawn
+            // node stays in the trace, unused.
+            let moon = if impact(node) {
+                Some(node)
+            } else {
+                sources(node).into_iter().find(|&id| impact(id))
+            };
+            if let Some(moon) = moon {
+                let from = sources(moon);
+                // The formed planet's mass, derived from the trial's.
+                let mut ancestors = from.clone();
+                let mut i = 0;
+                while i < ancestors.len() {
+                    ancestors.extend(sources(ancestors[i]));
+                    i += 1;
+                }
+                assert!(
+                    ancestors.contains(&placement.trial.mass.node()),
+                    "{}",
+                    name(r, placement)
+                );
+                assert!(
+                    !from
+                        .iter()
+                        .any(|&id| periods.contains(&id)
+                            || code(id) == "system.tide.rotation-period"),
+                    "{}",
+                    name(r, placement)
+                );
+                continue;
+            }
+            let code = code(node);
             assert_eq!(
-                r.trace.node(node).unwrap().code.as_str(),
+                code,
                 "system.tide.rotation-period",
                 "{}",
                 name(r, placement)
