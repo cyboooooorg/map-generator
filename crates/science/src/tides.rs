@@ -81,6 +81,7 @@ pub fn migrated_axis(
         * (GRAVITATIONAL_CONSTANT * planet.0).sqrt()
         * radius.0.powi(5)
         * time.0;
+    // Source: a^(13/2) grows linearly in time (Murray & Dermott 1999, §4.9).
     Metre((start.0.powf(6.5) + grown).powf(1.0 / 6.5))
 }
 
@@ -107,6 +108,7 @@ pub fn corotation_axis(
     // spin never exceeds the mean motion by more than a sliver.
     let mut low = high;
     for _ in 0..400 {
+        // Definition: the search step down from a_L, not a physical value.
         low *= 0.9;
         if excess(low) >= 0.0 {
             for _ in 0..200 {

@@ -89,10 +89,7 @@ of running it again (#771).
   break-up, `sqrt(8/27)`; obliquity isotropic, kept. The primary's
   tides then brake it to the system's age (#604, `spin::tidal`, codes
   `system.tide.*`, capture drawn from `derive("spin/capture")`); a
-  synchronous planet's climate reads it locked, with no zonal climate. A
-  rocky planet with an impact moon (#1297, `impact`) starts instead from
-  its post-impact spin, braked by the moon (free, or corotating with it),
-  then by the star's tides.
+  synchronous planet's climate reads it locked, with no zonal climate.
 - **Cause codes** start with `system.draw.` (`system.tide.`: the spin). A
   planet's orbit lies at inclination 0 (`system.draw.coplanar`, until #503).
 
@@ -109,8 +106,7 @@ water log-uniform 1e-5 to 1e-2 inside the ice line and uniform
 abundance ±0.5 dex. `planet::envelope` draws the hydrogen-helium share by
 mass (none under 0.1 M⊕, Lammer et al. 2014 bounds up to 5 M⊕, capped at
 0.20 under 30 M⊕, then a giant's heavy-element mass around the
-Thorngren et al. 2016 fit, inside the cores of the Fortney et al. 2007
-tables).
+Thorngren et al. 2016 fit, inside the cores of the Fortney et al. 2007 tables).
 
 `planet::interior` dispatches on the envelope. Without one, the layers
 are core alloy and mantle (holding a dry planet's water, 0.085 of which
@@ -228,8 +224,7 @@ it wraps `ContractError` and the host errors of `science::stellar`.
 
 `SystemError` and the planet chain's `InteriorError` display a code with
 named parameters ([format](../timeline/README.md#error-codes)); a
-variant that carries a
-`ContractError` or a `science` error shows that error's own code.
+variant that carries a `ContractError` or a `science` error shows that error's own code.
 
 | Code | Parameters | When |
 | --- | --- | --- |

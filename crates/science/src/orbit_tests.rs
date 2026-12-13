@@ -264,9 +264,12 @@ fn the_earth_hill_radius() {
     assert!((hill.0 / 1.50e9 - 1.0).abs() < 0.01, "{}", hill.0);
 }
 
+/// Source: the Earth's mean radius, metres (Moritz 2000, GRS 80).
+const EARTH_MEAN_RADIUS: Metre = Metre(6.371e6);
+
 #[test]
 fn the_earth_roche_limit_is_2_9_radii() {
-    let radius = Metre(6.371e6);
+    let radius = EARTH_MEAN_RADIUS;
     let limit = roche_limit(
         radius,
         KilogramPerCubicMetre(5514.0),

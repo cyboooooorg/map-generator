@@ -66,12 +66,12 @@ const MASSIVE_ODDS: f64 = 15.0 / 88.0;
 /// Elser et al. 2011's cut between light and massive moons.
 const MASSIVE_RATIO_FLOOR: f64 = 0.0062;
 
-/// The largest mass ratio of a massive moon, by planet radius: 0.06 from
+/// Calibration: the largest mass ratio of a massive moon, by planet
+/// radius, a linear ramp decided by the user 2026-12-13 (#1297), as
+/// legacy's SMALL_WORLD/LARGE_WORLD, between sourced ends: 0.06 from
 /// 0.4 R⊕ (Source: Elser et al. 2011's cut; Barr & Bruck Syal 2017, MNRAS
 /// 466, 4868), 0.15 below 0.25 R⊕ (Source: Charon, Canup 2005, Science
-/// 307, 546). Calibration: the linear ramp between, decided by the user
-/// 2026-12-13 (#1297), as legacy's SMALL_WORLD/LARGE_WORLD.
-/// `(radius in R⊕, ratio)` knots.
+/// 307, 546). `(radius in R⊕, ratio)` knots.
 const MASSIVE_RATIO_CEILING: [(f64, f64); 2] = [(0.25, 0.15), (0.4, 0.06)];
 
 /// Calibration: the smallest mass ratio of a light moon, 0.001, decided by
@@ -87,12 +87,12 @@ const MOON_DENSITY: KilogramPerCubicMetre = KilogramPerCubicMetre(3300.0);
 /// al. 2000, Icarus 148, 419, via Elser et al. 2011).
 const BIRTH_ROCHE_FACTOR: f64 = 1.3;
 
-/// The planet's spin right after the impact, as a share of its critical
-/// spin `ω_cr = √(GM/R³)`, drawn uniform. Derived: the 1.0-1.1 L_EM of the
+/// Calibration: the planet's spin right after the impact, as a share of its
+/// critical spin `ω_cr = √(GM/R³)`, drawn uniform. Derived: the 1.0-1.1 L_EM of the
 /// Earth-Moon system (Canup 2008 via Elser et al. 2011; Ćuk et al. 2016;
 /// Meier et al. 2024; Rufu & Canup 2020) with the Moon at 1.3 a_R gives the
-/// Earth 0.279-0.316 ω_cr right after the impact. Calibration: the same
-/// share of the critical spin for every planet (user, 2026-12-13, #1297).
+/// Earth 0.279-0.316 ω_cr right after the impact; the calibration is the
+/// same share of the critical spin for every planet (user, 2026-12-13, #1297).
 const SPIN_OVER_CRITICAL: (f64, f64) = (0.279, 0.316);
 
 /// The impact moon a planet keeps, round it.
