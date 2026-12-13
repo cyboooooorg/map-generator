@@ -66,8 +66,11 @@ use timeline::WorldEngine;
 /// connected set under the waterline, lays the lakes on
 /// `surface.liquid` (a closed basin's lake flooded from its pit, an
 /// overflowing depression filled to its spill level) and names them
-/// with the `lake` biome (#1298).
-pub const ENGINE_VERSION: WorldEngine = WorldEngine(22);
+/// with the `lake` biome (#1298); 23 sizes a closed lake on its own
+/// cells as it floods them, its inflow without the runoff of the cells it
+/// covers and its precipitation and evaporation those of its cells
+/// (#1302).
+pub const ENGINE_VERSION: WorldEngine = WorldEngine(23);
 
 /// Every field code [`build()`] can store: a world holds a subset of
 /// them, by its body. A caller can refuse any other code before it

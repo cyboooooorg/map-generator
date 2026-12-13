@@ -381,8 +381,12 @@ impl<'a> Drainage<'a> {
             // stays there.
             // shortcut: a floor already decided to hold (a second pit of
             // the same flat, ranked between this floor's cells) keeps
-            // what reaches it without resizing its lake; split the flat's
-            // floors' decisions if a census shows such pairs.
+            // what reaches it without resizing its lake. Measured on the
+            // oracle's 26 worlds with lakes (seeds 1-16, world engine 22,
+            // #1302): no water ever reached a floor after its decision.
+            // Re-decide such a floor (it can only flip to overflow) if a
+            // change of the routing or the flats (#1303, #1313, #635)
+            // makes them appear.
             let mut queue: BTreeMap<u32, [f64; D]> =
                 floor.iter().map(|&f| (rank[f], through[f])).collect();
             while let Some((r, v)) = queue.pop_first() {

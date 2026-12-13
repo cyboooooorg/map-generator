@@ -4,7 +4,7 @@
 //! Reference: `docs/science/surface-layers.md`, "Salt in closed basins".
 
 use std::cmp::Reverse;
-use std::collections::BinaryHeap;
+use std::collections::{BTreeMap, BTreeSet, BinaryHeap};
 
 use science::surface::{lake_area, runoff_mm};
 
@@ -16,15 +16,20 @@ use crate::grid::Grid;
 ///
 /// The runoff of each cell is Fu's ([`runoff_mm`]) of its annual
 /// `precipitation_mm` and `pet_mm` times its area, carried down the
-/// drainage ([`Drainage::accumulate`]), upstream depressions first. A
-/// depression holds its water (`Some` lake, in the grid's area unit)
-/// when the steady lake of what reaches its floor ([`lake_area`], with
-/// the floor's area means of the precipitation and the evaporation)
-/// fits on its floor; otherwise (`None`: no drier than its rain, or a
-/// lake that would rise over its rim) it overflows and its water runs
-/// on to the depressions below. The runoff is in mm times the grid's
-/// area unit per year; the floors of the depressions that hold keep
-/// theirs.
+/// drainage ([`Drainage::accumulate`]), upstream depressions first. When
+/// the pass has left a depression's floor, its lake floods from the
+/// floor's lowest cell, the lowest neighbour on the floor first (Barnes,
+/// Callaghan & Wickert 2021, ESurf 9, 105, § 3.3). A cell joins while
+/// the steady lake ([`lake_area`]) of the water reaching the floor less
+/// the runoff of the lake's own cells, with the lake cells' area means of
+/// the precipitation and the evaporation, still covers the cells flooded
+/// so far: the lake's rain enters its balance once, as rain (Huybers,
+/// Rupper & Roe 2015, whose inflow is the runoff of the basin outside the
+/// lake). A depression whose flood stops before its whole floor holds its
+/// water (`Some`: the lake's cells, in flood order, possibly none); one
+/// whose flood covers it all overflows (`None`) and its water runs on to
+/// the depressions below. The runoff is in mm times the grid's area unit
+/// per year; the floors of the depressions that hold keep theirs.
 ///
 /// # Panics
 ///
@@ -35,7 +40,7 @@ pub fn lakes(
     drainage: &Drainage,
     precipitation_mm: &[f32],
     pet_mm: &[f32],
-) -> (Vec<Option<f64>>, Vec<f64>) {
+) -> (Vec<Option<Vec<usize>>>, Vec<f64>) {
     let n = grid.cell_count();
     assert_eq!(precipitation_mm.len(), n, "one precipitation per cell");
     assert_eq!(pet_mm.len(), n, "one evaporation per cell");
@@ -47,66 +52,77 @@ pub fn lakes(
         .collect();
     let mut lakes = vec![None; drainage.floors().len()];
     let through = drainage.accumulate(&runoff, |d, [inflow]| {
-        let floor = &drainage.floors()[d];
-        let area: f64 = floor.iter().map(|&k| grid.area(k)).sum();
-        let mean = |v: &[f32]| {
-            floor
-                .iter()
-                .map(|&k| grid.area(k) * f64::from(v[k]))
-                .sum::<f64>()
-                / area
-        };
-        lakes[d] =
-            lake_area(inflow, mean(precipitation_mm), mean(pet_mm)).filter(|&lake| lake <= area);
-        lakes[d].is_some()
+        // The water left for the lake, its area, and its area-weighted
+        // precipitation and evaporation.
+        let (mut supply, mut area, mut rain, mut evaporation) = (inflow, 0.0, 0.0, 0.0);
+        let cells = flood(grid, drainage, d, |k| {
+            let a = grid.area(k);
+            let next = (
+                supply - runoff[k][0],
+                area + a,
+                rain + a * f64::from(precipitation_mm[k]),
+                evaporation + a * f64::from(pet_mm[k]),
+            );
+            let fits = lake_area(next.0, next.2 / next.1, next.3 / next.1)
+                .is_none_or(|lake| lake >= next.1);
+            if fits {
+                (supply, area, rain, evaporation) = next;
+            }
+            fits
+        });
+        let holds = cells.len() < drainage.floors()[d].len();
+        lakes[d] = holds.then_some(cells);
+        holds
     });
     (lakes, through.into_iter().map(|[q]| q).collect())
 }
 
-/// The lakes on the map: which cells a closed lake covers (its salt is
-/// its bed), and which an overflowing one does (Wiki study 80 § 8.2).
-///
-/// - A depression that holds its water (its entry of [`lakes`] is
-///   `Some`) floods from its floor's lowest cell, the lowest neighbour on
-///   its floor first (Barnes, Callaghan & Wickert 2021, ESurf 9, 105,
-///   § 3.3), as long as the area flooded stays within the lake.
-/// - One that overflows (`None`) stands at its spill level: its whole
-///   floor is lake.
+/// The cells of depression `d`'s floor a flood from its lowest cell takes
+/// while `accept` takes each next one: the lowest neighbour on the floor
+/// of the cells already flooded first (height, then index), as Barnes,
+/// Callaghan & Wickert 2021 § 3.3, stopping at the first cell refused.
+fn flood(
+    grid: &Grid,
+    drainage: &Drainage,
+    d: usize,
+    mut accept: impl FnMut(usize) -> bool,
+) -> Vec<usize> {
+    let floor = &drainage.floors()[d];
+    // A cell's place on its floor, lowest first: the flood's priority.
+    let rank: BTreeMap<usize, usize> = floor.iter().enumerate().map(|(r, &k)| (k, r)).collect();
+    let mut queued = BTreeSet::from([floor[0]]);
+    let mut queue = BinaryHeap::from([Reverse(0)]);
+    let mut cells = Vec::new();
+    while let Some(Reverse(r)) = queue.pop() {
+        let k = floor[r];
+        if !accept(k) {
+            break;
+        }
+        cells.push(k);
+        for j in grid.neighbours(k) {
+            if drainage.depression(j) == Some(d) && queued.insert(j) {
+                queue.push(Reverse(rank[&j]));
+            }
+        }
+    }
+    cells
+}
+
+/// The lakes on the map (Wiki study 80 § 8.2): the cells a closed lake
+/// covers, its salt as its bed (the cells [`lakes`] gives it), and the
+/// cells an overflowing depression covers, standing at its spill level
+/// (its whole floor).
 pub fn lake_cells(
     grid: &Grid,
     drainage: &Drainage,
-    lakes: &[Option<f64>],
+    lakes: &[Option<Vec<usize>>],
 ) -> (Vec<bool>, Vec<bool>) {
     let n = grid.cell_count();
     let (mut closed, mut open) = (vec![false; n], vec![false; n]);
-    // A cell's place on its floor, lowest first (height, then index): the
-    // flood's priority. The floors are disjoint, so one table serves all.
-    let mut rank = vec![0; n];
-    let mut queued = vec![false; n];
-    for (d, (floor, &lake)) in drainage.floors().iter().zip(lakes).enumerate() {
-        let Some(lake) = lake else {
-            floor.iter().for_each(|&k| open[k] = true);
-            continue;
-        };
-        for (r, &k) in floor.iter().enumerate() {
-            rank[k] = r;
-        }
-        let mut queue = BinaryHeap::from([Reverse(0)]);
-        queued[floor[0]] = true;
-        let mut covered = 0.0;
-        while let Some(Reverse(r)) = queue.pop() {
-            let k = floor[r];
-            covered += grid.area(k);
-            if covered > lake {
-                break;
-            }
-            closed[k] = true;
-            for j in grid.neighbours(k) {
-                if drainage.depression(j) == Some(d) && !queued[j] {
-                    queued[j] = true;
-                    queue.push(Reverse(rank[j]));
-                }
-            }
+    for (floor, lake) in drainage.floors().iter().zip(lakes) {
+        match lake {
+            Some(cells) => cells.iter().for_each(|&k| closed[k] = true),
+            None => floor.iter().for_each(|&k| open[k] = true),
         }
     }
     (closed, open)

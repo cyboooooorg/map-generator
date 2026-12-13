@@ -170,8 +170,9 @@ from their sources; the rest are definitions.
 
 ## In the app
 
-The rules #408 and #1298 implement, decided on 2026-12-12 (track
-T1, #603; world engines 21 and 22), in `world::relief::sea_mask`,
+The rules #408, #1298 and #1302 implement, decided on 2026-12-12 and
+2026-12-13 (track T1, #603; world engines 21 to 23), in
+`world::relief::sea_mask`,
 `world::surface::Drainage` and `world::surface::layers`:
 
 - **sea**: the largest connected set, by area, of the cells at or
@@ -208,14 +209,20 @@ T1, #603; world engines 21 and 22), in `world::relief::sea_mask`,
 - **basins**: the runoff is carried down in the order above, so a
   depression's floor has received all its water, the overflow of the
   depressions above included, when the pass leaves its last cell. Its
-  lake is then the steady lake of that inflow, $A_L = Q_{in} / (E - P)$
-  with $P$ and $E$ (the PET) the floor's area means ([Salt in closed
-  basins](surface-layers.md#salt-in-closed-basins)). A floor with
-  $E \le P$, or whose lake would be larger than the floor, overflows
-  and passes its water on by its shares; the others keep it. A cell is
-  in a closed catchment when at least half of its water ends on a floor
-  that keeps it, the water stopping only there and passing every
-  overflowing floor by its shares, as in the discharge. Half is a
+  lake then floods from its lowest cell (Barnes et al. 2021's
+  traversal, below), and a cell joins while the steady lake
+  $A_L = Q_{in} / (E - P)$ still covers the cells flooded so far, with
+  $Q_{in}$ the water reaching the floor less the runoff of the lake's
+  own cells, and $P$ and $E$ (the PET) the lake cells' area means
+  ([Salt in closed basins](surface-layers.md#salt-in-closed-basins)):
+  the rain on the lake enters its balance once, as rain, as in Huybers,
+  Rupper & Roe (2015), whose inflow comes from the basin outside the
+  lake. A floor the flood covers whole overflows and passes its water
+  on by its shares; the others keep it (#1302, world engine 23; Wiki
+  study 80 § 8.4). A cell is in a closed catchment when at least half
+  of its water ends on a floor that keeps it, the water stopping only
+  there and passing every overflowing floor by its shares, as in the
+  discharge. Half is a
   definition ("most of its water"), not a sourced value;
 - **discharge**: the same pass, in m³ s⁻¹: what passes through each
   cell, the floors that keep their water keeping what reaches them.
@@ -223,8 +230,9 @@ T1, #603; world engines 21 and 22), in `world::relief::sea_mask`,
   a water cycle, a sea and liquid water at the surface;
 - **lakes**: a floor that keeps its water floods from its lowest cell,
   the lowest neighbour on the floor first (Barnes et al. 2021's
-  traversal), as long as the flooded area stays within $A_L$; its salt
-  takes the same cells, as the lake's bed. A floor that overflows is
+  traversal), as long as its balance closes (**basins**, above); the
+  flood stops at the first cell that would not fit. Its salt takes the
+  same cells, as the lake's bed. A floor that overflows is
   lake over its whole floor, filled to its spill level. Without that
   balance (no water cycle, or no liquid water) every cell at or under
   the waterline off the sea is lake, filled to the waterline as the
@@ -261,14 +269,16 @@ cell to the sea, each through at least two neighbours.
 - The flats' distances are great-circle steps between centres, found
   by a shortest-path search (Dijkstra, $O(N \log N)$), not Barnes et
   al.'s hop counts of a breadth-first search (above).
-- A lake's inflow counts the runoff of its whole floor, the part under
-  the lake included, on top of the rain on the lake: the lake gets the
-  runoff of its own area twice. The runoff is a small share of the rain
-  where a basin holds its water.
 - Two pits of one flat (a floor split by a rim at exactly the flat's
   level) are decided one after the other: water the second sends to the
-  first, after the first was found to hold its water, stays there
-  without resizing its lake.
+  first, after the first was found to hold its water, would stay there
+  without resizing its lake. Measured on the oracle's 26 worlds with
+  lakes (seeds 1-16, world engine 22): no water ever reached a floor
+  after its decision (#1302). A change of the routing or the flats
+  (#1303, #1313, #635) reopens it.
+- The flood stops at the first cell its balance refuses, even where a
+  wetter cell further up would let it close again: a lake is one
+  connected spread from its pit.
 - One lake per depression of the fill, sized from all the water its
   floor receives and grown from its single lowest cell. Barnes et al.
   (2021) fill each sub-depression from its own water and merge them

@@ -315,9 +315,10 @@ $$
 
 The map knows the inflow without α: the runoff of Budyko's curve,
 routed down to the basin's floor ([How does water find its way to the
-sea?](rivers-and-lakes.md)). With $Q_{in}$ that inflow in place of
-$\alpha P (A_B - A_L)$, the balance $Q_{in} + P A_L = E A_L$ gives the
-lake
+sea?](rivers-and-lakes.md)), less the runoff of the cells the lake
+covers, whose rain the balance counts as $P A_L$. With $Q_{in}$ that
+inflow in place of $\alpha P (A_B - A_L)$, and $P$ and $E$ those of the
+lake's cells, the balance $Q_{in} + P A_L = E A_L$ gives the lake
 
 $$
 A_L = \frac{Q_{in}}{E - P}
