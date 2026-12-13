@@ -638,16 +638,22 @@ because the moon decides the planet's day. The draws use the planet's
     Earth", *Nature* 539, 402–406,
     [doi:10.1038/nature19846](https://doi.org/10.1038/nature19846). A start
     at 1.8 $L_\mathrm{EM}$, before the loss (Methods).
-29. Meier, M. M. M. et al. 2024, an excess of 1 to 2 $L_\mathrm{EM}$ cut
-    by a factor of 2 to 3 (§ 1). Only that summary was read; the title and
-    the venue are not checked.
+29. Meier, T., Reinhardt, C., Timpe, M. L., Stadel, J. & Moore, B. 2024,
+    "A Systematic Survey of Moon-forming Giant Impacts. II. Rotating
+    Bodies", *The Astrophysical Journal* 978, 11,
+    [doi:10.3847/1538-4357/ad9248](https://doi.org/10.3847/1538-4357/ad9248),
+    preprint [arXiv:2409.02746](https://arxiv.org/abs/2409.02746). An
+    excess of 1 to 2 $L_\mathrm{EM}$ cut by a factor of 2 to 3 (§ 1).
 30. Rufu, R. & Canup, R. M. 2020, "Tidal evolution of the evection
     resonance/quasi-resonance and the angular momentum of the Earth-Moon
-    system", *Journal of Geophysical Research: Planets* 125, e2019JE006312.
+    system", *Journal of Geophysical Research: Planets* 125, e2019JE006312,
+    [doi:10.1029/2019JE006312](https://doi.org/10.1029/2019JE006312),
+    preprint [arXiv:2008.02968](https://arxiv.org/abs/2008.02968).
     A start above about 2 $L_\mathrm{EM}$ does not end at today's value.
-31. Nakajima, M. et al. 2022, *Nature Communications* 13, 568. Impacts on
-    planets above 1.6 $R_\oplus$ vaporise the disc. Cited by the app's
-    constants; not reread for this page.
+31. Nakajima, M., Genda, H., Asphaug, E. & Ida, S. 2022, "Large planets may
+    not form fractionally large moons", *Nature Communications* 13, 568,
+    [doi:10.1038/s41467-022-28063-8](https://doi.org/10.1038/s41467-022-28063-8).
+    Impacts on planets above 1.6 $R_\oplus$ vaporise the disc.
 
 ## See also
 
