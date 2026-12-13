@@ -199,8 +199,13 @@ pub(crate) struct ClimateBody<'a> {
     /// reads.
     pub profile: Profile,
     /// The grid of its paths on its inventory air ([`Path::Inventory`]),
-    /// decided once ([`ClimateBody::profile_for`] of its inputs' air).
-    inventory_grid: Profile,
+    /// decided once, at its first use ([`ClimateBody::profile_for`] of its
+    /// inputs' air): a wet body with plates never reads it.
+    inventory_grid: Option<Profile>,
+    /// The grid of each collapse search, by the bits of the CO₂ it holds
+    /// at its entry ([`ClimateBody::profile_for`]), found once: each
+    /// costs a column.
+    collapse_grids: BTreeMap<u64, Profile>,
     /// How its last thermostat ended: [`Path::Collapse`] of its most CO₂
     /// when it handed over to that collapse, [`Path::Thermostat`]
     /// otherwise; the slope of the air it settled reads its grid.
@@ -243,10 +248,10 @@ impl<'a> ClimateBody<'a> {
             linear: BTreeMap::new(),
             upper: None,
             profile: Profile::CLIMATE,
-            inventory_grid: Profile::CLIMATE,
+            inventory_grid: None,
+            collapse_grids: BTreeMap::new(),
             thermostat_path: Path::Thermostat,
         };
-        body.inventory_grid = body.profile_for(&inputs.air);
         body.profile = body.grid(body.path());
         body
     }
@@ -278,14 +283,27 @@ impl<'a> ClimateBody<'a> {
     /// bar) keeps the climate's grid.
     pub(crate) fn grid(&mut self, path: Path) -> Profile {
         match path {
-            Path::Inventory => self.inventory_grid,
+            Path::Inventory => {
+                if let Some(grid) = self.inventory_grid {
+                    return grid;
+                }
+                let air = self.inputs.air;
+                let grid = self.profile_for(&air);
+                self.inventory_grid = Some(grid);
+                grid
+            }
             Path::Thermostat => Profile::CLIMATE,
             Path::Collapse { co2 } => {
+                if let Some(grid) = self.collapse_grids.get(&co2.to_bits()) {
+                    return *grid;
+                }
                 let held = Weights {
                     co2,
                     ..self.inputs.air
                 };
-                self.profile_for(&held)
+                let grid = self.profile_for(&held);
+                self.collapse_grids.insert(co2.to_bits(), grid);
+                grid
             }
         }
     }
