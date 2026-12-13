@@ -825,6 +825,7 @@ impl Rocky {
     /// moon always passes the first two (born at 1.3 fluid Roche limits of
     /// a denser moon, and kept inside the prograde reach by its chain).
     pub(crate) fn stable(&self, moon: &Candidate) -> bool {
+        // Definition: an inclination past 90° is a retrograde orbit.
         let share = if moon.i.0 > 90.0 {
             RETROGRADE_REACH
         } else {
