@@ -19,7 +19,7 @@ use world::climate::{
     precipitation_fields, sea_distance, seasons, steps, wetness,
 };
 use world::relief::generate;
-use world::surface::{self, MATERIAL, VEGETATION};
+use world::surface::{self, LIQUID, MATERIAL, VEGETATION};
 
 /// Definition: the census grid's cell size, 15 km, the heavy tier's
 /// world resolution.
@@ -461,6 +461,11 @@ const EARTH_VEGETATED: (f64, f64) = (0.786, 0.736);
 /// surface, 32.67 million km^2 (Wang et al. 2018, Nature Geoscience 11,
 /// 926); `docs/science/surface-layers.md`, "The Earth check".
 const EARTH_ENDORHEIC_SHARE: f64 = 0.2;
+/// Source: the natural lakes of 10 ha and more cover 2.67 million km^2,
+/// 1.8 % of the global land area (Messager et al. 2016, Nature
+/// Communications 7, 13603, abstract: HydroLAKES);
+/// `docs/science/rivers-and-lakes.md`, "Where a lake stands".
+const EARTH_LAKE_SHARE: f64 = 0.018;
 /// Source: Earth's available energy for the PET, 0.578 (the engine's
 /// `AVAILABLE_SHARE` since #1229; 0.579 and 139.9 before) of the global
 /// mean sunlight absorbed at the top of the atmosphere, 241.6 W m^-2 over 2001-2024 (CERES EBAF-TOA
@@ -538,16 +543,17 @@ fn the_surface_census() {
                     .unwrap();
                 f.values.clone()
             };
-            let (Values::U8(material), Values::F32(cover)) = (field(MATERIAL), field(VEGETATION))
+            let (Values::U8(material), Values::F32(cover), Values::U8(liquid)) =
+                (field(MATERIAL), field(VEGETATION), field(LIQUID))
             else {
-                panic!("the material is u8 and the vegetation f32")
+                panic!("the material and the liquid are u8 and the vegetation f32")
             };
             let window = Day(forcing.year.0.max(JULIAN_YEAR_DAYS));
             let days = Day(forcing.year.0 / SEASON_STEPS as f64);
             let seconds = Second::from(days).0;
             let km2 = radius.0 * radius.0 / 1e6;
             let (mut land, mut ice, mut snow) = (0.0, 0.0, 0.0);
-            let (mut salt, mut closed, mut depressions) = (0.0, 0.0, 0.0);
+            let (mut salt, mut closed, mut depressions, mut lakes) = (0.0, 0.0, 0.0, 0.0);
             let mut regolith = 0.0;
             // (area, area-weighted cover) of the dry ground above and
             // at or below SWI 35.
@@ -592,6 +598,9 @@ fn the_surface_census() {
                 if grid.point(k)[2] > 0.0 && snow_year(&year, window).pack_end[MIDWINTER_STEP] > 0.0
                 {
                     snow += a;
+                }
+                if liquid[k] != 0 {
+                    lakes += a;
                 }
                 match material[k] {
                     m if m == surface::material_code(Material::Ice) => ice += a,
@@ -661,6 +670,11 @@ fn the_surface_census() {
             println!(
                 "  all depressions' catchment, overflowing ones included, share of land: {:.1} %",
                 depressions / land * 100.0
+            );
+            println!(
+                "  lakes (liquid off the sea), share of land: {:.2} % (Earth {:.1} %)",
+                lakes / land * 100.0,
+                EARTH_LAKE_SHARE * 100.0
             );
             println!("  salt, share of land: {:.2} %", salt / land * 100.0);
             println!(

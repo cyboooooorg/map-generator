@@ -9,8 +9,9 @@
 
 /// The area of a closed basin's steady lake, `A_L = Q / (E - P)`, from
 /// the balance `Q + P A_L = E A_L` of Huybers, Rupper & Roe (2015),
-/// with `Q` the inflow routed to the lake in place of their runoff share
-/// of the rain on the rest of the basin.
+/// with `Q` the inflow routed to the lake from the basin outside it, in
+/// place of their runoff share of the rain on the rest of the basin, and
+/// `P` and `E` those of the lake's surface.
 ///
 /// `inflow` is a volume per time (a depth times an area), `precipitation`
 /// and `evaporation` are depths per time in the same units; the area is
