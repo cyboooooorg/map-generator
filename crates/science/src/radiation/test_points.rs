@@ -1,14 +1,22 @@
 //! The bodies and the Earth case the radiation tests share, each defined
 //! once.
 
-use crate::constants::{AVOGADRO, GRAVITATIONAL_CONSTANT, PASCALS_PER_BAR};
+use crate::constants::{
+    AVOGADRO, GRAVITATIONAL_CONSTANT, PASCALS_PER_BAR, SOLAR_EFFECTIVE_TEMPERATURE,
+    STANDARD_GRAVITY,
+};
 use crate::energy_balance::annual::{Annual, IceExtent};
 use crate::energy_balance::diffusion::D_E;
 use crate::energy_balance::insolation::AnnualInsolation;
+use crate::radiation::albedo::{Underneath, upper_shortwave};
+use crate::radiation::clouds::cloud_cover;
+use crate::radiation::column::{Profile, skin_profile};
 use crate::radiation::gases::PartialPressures;
-use crate::radiation::ozone::molecules_per_cm2;
+use crate::radiation::ozone::{EARTH_OZONE_COLUMN, molecules_per_cm2};
+use crate::radiation::rce::Heating;
+use crate::radiation::starlight::SOLAR_METALLICITY;
 use crate::units::{
-    DobsonUnit, Fraction, Kelvin, MetrePerSecondSquared, Radian, WattPerSquareMetre,
+    Bar, Dex, DobsonUnit, Fraction, Kelvin, MetrePerSecondSquared, Radian, WattPerSquareMetre,
     WattPerSquareMetreKelvin,
 };
 
@@ -228,5 +236,39 @@ pub(crate) fn earth_upper_air(surface_k: f64) -> PartialPressures {
         h2o: crate::surface::surface_vapour(Kelvin(surface_k), crate::units::Bar(f64::INFINITY)).0,
         ar: EARTH_ARGON_PPM * PER_MILLION * EARTH_PRESSURE_BAR,
         ..EARTH_MEASURED_AIR
+    }
+}
+
+/// The heating of Earth's air under the Sun, on the skin column (the
+/// first pass of the loop): [`upper_shortwave`]'s shares times
+/// [`EARTH_Q`], over Earth's ground under the cover the climate's law
+/// gives.
+pub(crate) fn earth_heating(gases: &PartialPressures, skin: Kelvin) -> Heating {
+    let upper = skin_profile(
+        gases,
+        Kelvin(EARTH_SURFACE_K),
+        skin,
+        STANDARD_GRAVITY,
+        Profile::CLIMATE,
+    )
+    .expect("Earth's column reaches the skin");
+    let below = Underneath {
+        ground: Fraction::new(EARTH_GROUND_ALBEDO).expect("a share"),
+        clouds: cloud_cover(Kelvin(EARTH_SURFACE_K), Bar(gases.h2o)),
+        deck: Fraction::new(0.0).expect("a share"),
+    };
+    let light = upper_shortwave(
+        gases,
+        EARTH_OZONE_COLUMN,
+        Kelvin(EARTH_SURFACE_K),
+        STANDARD_GRAVITY,
+        SOLAR_EFFECTIVE_TEMPERATURE,
+        Dex(SOLAR_METALLICITY),
+        below,
+        &upper,
+    );
+    Heating {
+        absorbed_w_m2: light.absorbed.iter().map(|a| a * EARTH_Q).collect(),
+        pressure_bar: light.pressure_bar,
     }
 }
