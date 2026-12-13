@@ -21,6 +21,7 @@ use crate::climate::Rotation;
 use crate::climate::body::{ZonalInputs, annual_insolation, annual_tilt};
 use crate::climate::codes as climate_codes;
 use crate::climate::record::{Climate, WaterCycle, ZonalCauses, sea_share, zonal};
+use crate::impact::{self, ImpactMoon};
 use crate::impacts::impacts;
 use crate::spin::{self, RockySpin};
 use crate::terrain::terrain;
@@ -76,6 +77,10 @@ pub(super) struct Chained {
     /// One outcome per target of the asked archetype's backward search;
     /// empty without one.
     pub targets: Vec<Traced<TargetOutcome>>,
+    /// The impact moon the rocky planet keeps, which braked its spin
+    /// ([`impact::braked_by_moon`]); `None` for a moon, a giant or a
+    /// planet without one.
+    pub impact_moon: Option<ImpactMoon>,
 }
 
 /// Calibration: the backward search's tolerance, 1 % of each target
@@ -276,6 +281,7 @@ pub(super) fn grounded(
                 rotation: None,
                 spin: None,
                 targets: Vec::new(),
+                impact_moon: None,
             }))
         }
         Ground::Formed(f) => Grounded::Formed(f),
@@ -314,7 +320,7 @@ pub(super) fn chain_with(
         Grounded::Formed(f) => f,
     };
     let radius = *f.body.bulk().radius.value();
-    let spin = match spun {
+    let (spin, impact_moon) = match spun {
         Spun::Trial => {
             let rocky = spin::rocky(
                 trial.archetype.as_ref().and_then(archetype::placement),
@@ -326,7 +332,7 @@ pub(super) fn chain_with(
             braked(trial, &f, rocky, trace)?
         }
         #[cfg(test)]
-        Spun::Placed(spin) => spin.clone(),
+        Spun::Placed(spin) => (spin.clone(), None),
         Spun::Obliquity(obliquity) => {
             let rotation_period = spin::rocky_period(trial.seed, &trial.mass, radius, trace)?;
             let primordial = RockySpin {
@@ -365,19 +371,22 @@ pub(super) fn chain_with(
         rotation: Some(rotation),
         spin: Some(spin),
         targets: Vec::new(),
+        impact_moon,
     })
 }
 
 /// The spin the primary's tides leave to the formed planet `f` of
 /// `trial`, born with `primordial` ([`spin::tidal`]): its mass and radius
 /// now, its structure's moment of inertia and its tidal response
-/// ([`body_tidal_kind`], as its tidal heat's).
+/// ([`body_tidal_kind`], as its tidal heat's). A planet (not a moon) then
+/// takes the impact moon it may keep and the spin that moon leaves it
+/// ([`impact::braked_by_moon`]).
 fn braked(
     trial: &Trial,
     f: &Formed,
     primordial: RockySpin,
     trace: &mut Trace,
-) -> Result<Spin, SystemError> {
+) -> Result<(Spin, Option<ImpactMoon>), SystemError> {
     let bulk = f.body.bulk();
     let envelope = f.drawn.envelope_fraction;
     let interior = rock_of(&f.body);
@@ -392,9 +401,20 @@ fn braked(
         radius: *bulk.radius.value(),
         moment_of_inertia: Some(interior.structure.moment_of_inertia),
         kind: body_tidal_kind(&f.body, envelope.value().get()),
+        from: from.clone(),
+    };
+    let star_braked = spin::tidal(primordial, &body, trial, trace)?;
+    if trial.heliocentric.is_some() {
+        return Ok((star_braked, None));
+    }
+    let body = impact::Body {
+        mass: &bulk.mass,
+        radius: *bulk.radius.value(),
+        moment_of_inertia: interior.structure.moment_of_inertia,
+        density: *bulk.mean_density.value(),
         from,
     };
-    spin::tidal(primordial, &body, trial, trace)
+    impact::braked_by_moon(star_braked, &primordial, &body, trial, trace)
 }
 
 /// Records the ocean share of the published climate once, on the water

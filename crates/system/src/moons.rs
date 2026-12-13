@@ -38,7 +38,7 @@
 //! - **Roche.** The rigid Roche limit `R_p (2 ρ_p / ρ_m)^⅓` lies inside
 //!   the first orbit's lowest 4 R_p as long as `ρ_p / ρ_m < 32`, true of
 //!   every giant and moon the engine makes (pinned by the tier-2 test
-//!   `every_moon_is_a_moon_of_its_giant`): no floor is needed. Rings
+//!   `every_moon_is_a_moon_of_its_planet`): no floor is needed. Rings
 //!   come with T8.
 //! - **Composition.** A moon inside the disc's ice line ([`ICE_LINE`]) is
 //!   rocky, outside it icy: the moon's trial carries that line as its
@@ -58,11 +58,12 @@ use science::units::{
     SolarMass, Year,
 };
 use timeline::{
-    BodyPath, Code, ContractError, Designation, Orbit, PlanetClass, PlanetState, Provenance, Trace,
-    Traced,
+    BodyPath, Code, ContractError, Designation, Orbit, PlanetClass, PlanetState, Provenance, Seed,
+    SystemNumber, Trace, Traced,
 };
 
 use crate::draw::placed_spin;
+use crate::impact::ImpactMoon;
 use crate::planet::chained_in;
 use crate::random::uniform;
 use crate::{Classified, Drawn, Placement, SystemError, Trial};
@@ -91,6 +92,13 @@ mod codes {
     pub(crate) const MAX_MASS: &str = "system.moons.max-mass";
     /// A moon above [`MAX_MASS`], removed with its mass.
     pub(crate) const TIDAL_LOSS: &str = "system.moons.tidal-loss";
+    /// The impact moon's mass, as the planet's impact draw left it.
+    pub(crate) const IMPACT_MASS: &str = "system.moons.impact-mass";
+    /// The impact moon's semi-major axis, where the planet's impact draw
+    /// left it.
+    pub(crate) const IMPACT_AXIS: &str = "system.moons.impact-axis";
+    /// The impact moon's orbit starts round, in the planet's equator.
+    pub(crate) const IMPACT_ROUND: &str = "system.moons.impact-round-orbit";
 }
 
 /// Source: the regular moons' total mass of a gas giant over the giant's,
@@ -518,7 +526,9 @@ pub(crate) fn outer_axis(
 }
 
 /// The moons of every giant of `drawn`, whose planets are modelled as
-/// `states` (in the placements' order): grouped by planet, closest first.
+/// `states` (in the placements' order), and the impact moon of each rocky
+/// planet that kept one (`impacts`, aligned with the placements, #1297):
+/// grouped by planet, closest first.
 ///
 /// # Errors
 ///
@@ -527,16 +537,111 @@ pub(crate) fn outer_axis(
 pub(crate) fn draw(
     drawn: &Drawn,
     states: &[PlanetState],
+    impacts: &[Option<ImpactMoon>],
     trace: &mut Trace,
 ) -> Result<Vec<Placement>, SystemError> {
     let mut moons = Vec::new();
-    for (rank, (placement, state)) in (0_u32..).zip(drawn.placements.iter().zip(states)) {
+    for (rank, ((placement, state), impact)) in
+        (0_u32..).zip(drawn.placements.iter().zip(states).zip(impacts))
+    {
         let Some(gas) = disc_kind(*state.class.value()) else {
+            moons.extend(
+                impact
+                    .map(|impact| {
+                        of_impact(
+                            (drawn.designation.system, drawn.seed),
+                            rank,
+                            placement,
+                            state,
+                            impact,
+                            trace,
+                        )
+                    })
+                    .transpose()?,
+            );
             continue;
         };
         moons.extend(of_giant(drawn, rank, placement, state, gas, trace)?);
     }
     Ok(moons)
+}
+
+/// The impact moon of the rocky planet at `rank`: its only moon, number
+/// 1, born round (e = 0) in the planet's equator (i = 0), where the
+/// planet's impact draw left it (decided with the user 2026-12-13, #1297).
+pub(crate) fn of_impact(
+    (system, system_seed): (SystemNumber, Seed),
+    rank: u32,
+    planet: &Placement,
+    state: &PlanetState,
+    impact: ImpactMoon,
+    trace: &mut Trace,
+) -> Result<Placement, SystemError> {
+    let from = [state.bulk.mass.node(), state.spin.state.node()];
+    let mass = trace.record(Code::of(codes::IMPACT_MASS), impact.mass, &from)?;
+    let a = trace.record(Code::of(codes::IMPACT_AXIS), impact.axis, &from)?;
+    let host_mass = trace.record(
+        Code::of(codes::HOST_MASS),
+        SolarMass::from(Kilogram::from(*state.bulk.mass.value())),
+        &[state.bulk.mass.node()],
+    )?;
+    let round = trace.leaf(
+        Code::of(codes::IMPACT_ROUND),
+        Degree(0.0),
+        Provenance::Imposed,
+    )?;
+    let designation = Designation::moon(system, rank, 1)?;
+    let seed = system_seed.derive(&designation.seed_key());
+    let mut stream = ChaCha8Rng::seed_from_u64(planet.seed.derive("moons/impact-orbit").get());
+    let orbit = Orbit {
+        host: BodyPath::Planet { rank },
+        semi_major_axis: a,
+        eccentricity: trace.leaf(
+            Code::of(codes::ECCENTRICITY),
+            fraction(0.0, codes::ECCENTRICITY)?,
+            Provenance::Imposed,
+        )?,
+        period: trace.record(
+            Code::of(codes::PERIOD),
+            orbit::period(impact.axis, *host_mass.value()),
+            &[a.node(), host_mass.node()],
+        )?,
+        perihelion_longitude: trace.leaf(
+            Code::of(codes::PERIHELION_LONGITUDE),
+            Degree(FULL_TURN.0 * uniform(&mut stream)),
+            Provenance::Drawn,
+        )?,
+        inclination: round,
+    };
+    let trial = Trial {
+        seed,
+        mass,
+        orbit,
+        sources: planet.trial.sources.clone(),
+        received: planet.trial.received,
+        age: planet.trial.age,
+        metallicity: planet.trial.metallicity,
+        ice_line: planet.trial.ice_line,
+        archetype: None,
+        host_mass,
+        heliocentric: Some(planet.trial.orbit.clone()),
+    };
+    let Classified { outcome, chain } = chained_in(&trial, trace)?;
+    let spin = placed_spin(
+        outcome.class,
+        &trial,
+        outcome.radius,
+        None,
+        chain.as_ref(),
+        trace,
+    )?;
+    Ok(Placement {
+        designation,
+        seed,
+        spin,
+        trial,
+        chain,
+    })
 }
 
 /// The moons of the giant at `rank`, a gas giant when `gas`.
