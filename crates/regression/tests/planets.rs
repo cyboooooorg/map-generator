@@ -874,7 +874,7 @@ fn every_moon_is_a_moon_of_its_giant() {
                     assert_eq!(state.spin.obliquity.value().0, 0.0, "{who}");
                     synchronous += 1;
                 }
-                SpinState::Free => {}
+                SpinState::Free | SpinState::Corotating { .. } => {}
                 other => panic!("{who}: {other:?}"),
             }
             let density = |s: &PlanetState| s.bulk.mean_density.value().0;

@@ -56,9 +56,12 @@ the kind of the central object.
   (`contract.year-mismatch`).
 - `Spin` holds the rotation period, the obliquity and a `SpinState`
   (`Free`, `Synchronous { substellar_longitude }`, `Resonant { spin,
-  orbit }`, #604): a held state's period is `SpinState::period`'s on the
-  orbit, exactly, checked by `Spin::validate` (`PlanetState::validate`,
-  `contract.spin-state-mismatch`).
+  orbit }`, `Corotating { moon }`, #604, #1297): a held state's period is
+  `SpinState::period`'s on the orbit, exactly; `Corotating` (a planet
+  locked to its own moon, Pluto-Charon; `moon` counts from 1 as
+  `BodyPath::Moon`'s `index`) has no such period, its `rotation_period`
+  is the moon's orbital period and consumers treat it as `Free`; checked by `Spin::validate`
+  (`PlanetState::validate`, `contract.spin-state-mismatch`).
 - `ZonalClimate` (`Surface::zonal`, engine 6): the profile's ice line
   (`ice_edge`, an `IceEdge`: `None`, `Cap { x }`, `Belt { x }` or
   `Global`, with `x = sin φ`), the edge of the ice sheets the albedo
