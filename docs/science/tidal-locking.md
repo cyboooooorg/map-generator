@@ -229,8 +229,10 @@ flowchart LR
 ## In the app
 
 *The rewrite brakes every planet's spin with its star's tides (track T2,
-#604). Moons, their locking and the viewer's dial come later (T5, #607);
-the legacy app's rules are in `legacy-final`.*
+#604), and a giant's regular moons' with their giant's (#1296): a moon
+locked to its giant publishes obliquity 0. The moons of rocky planets
+come later (#1297), the viewer's dial with T5 (#607); the legacy app's
+rules are in `legacy-final`.*
 
 ### What you see
 

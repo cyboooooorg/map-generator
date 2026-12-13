@@ -41,6 +41,7 @@ a `classifier` field):
 - `engine`, `family`: the engine version and the family of the system;
 - `timelines`: `system::generate`'s output, one timeline per body: the
   star's first, then one per planet in the draw's order (closest first),
+  then one per moon of the giants, grouped by planet (closest first, #1296),
   each with its body seed and one keyframe at the present. A planet's
   keyframe holds the planet model's `PlanetState` (orbit, spin, stellar
   sources, class, climate, liquid, biosphere...) on the drawn orbit, under
@@ -70,7 +71,8 @@ a `classifier` field):
 `--cross-sections DIR` writes, next to the JSON on stdout (unchanged),
 the SVG cross-section of each body's interior layers at its present:
 `DIR/MGS-12345-A-0123abcd-interior.svg` for the star, then one per
-planet (`MGS-12345-b-0123abcd-interior.svg`…), creating `DIR` when
+planet (`MGS-12345-b-0123abcd-interior.svg`…) and one per moon
+(`MGS-12345-b-I-0123abcd-interior.svg`…), creating `DIR` when
 missing. `0123abcd` stands for the first 8 hex digits of the system's
 id (the `system` field of `world`'s summary), so two systems with the
 same number write apart. A star
@@ -181,8 +183,9 @@ them in its help and ignores them (#787).
 is refused before the system is drawn (`adapters.world.invalid-body`); the
 star `A` is refused once it is drawn (`adapters.world.not-a-planet`), and so
 is a planet without a solid surface (`world.relief.no-surface`). A moon's body
-part (`--body "b I"`, upper-case Roman numerals from `I`) parses, but no moon
-is drawn yet, so the run ends with `adapters.world.no-such-body` (#1296).
+part (`--body "b I"`, upper-case Roman numerals from `I`) names one of a
+giant's regular moons, whose world is built as a planet's (#1296); a moon the
+system does not have ends the run with `adapters.world.no-such-body`.
 Multiple-star systems (#585) will name their stars `A`, `B`… with no change to
 the flag.
 

@@ -250,218 +250,190 @@ $2^{2/3} \approx 1.59$ times the last.
 
 ## In the app
 
-*Legacy only: this part describes the legacy app (`legacy-final`) and
-its viewer (`web/`, paused during the engine phase). The rewrite draws
-no moons yet: moons are track T2 (#604).*
+The rewrite draws the regular moons of giant planets (#1296, step 2a of
+track T2, #604). The moons of rocky planets (#1297) and captured moons
+such as Triton (#1316) come later; until then a rocky planet has no moon.
 
 ### What you see
+
+*Legacy only: the viewer (`web/`) is paused during the engine phase, and
+this list describes the legacy app (`legacy-final`). The rewrite
+publishes each moon as a timeline of its own, `MGS 12345 c I` for the
+first moon of planet `c`, which `map-generator system` prints after the
+planets and `map-generator world --body "c I"` maps as it maps a
+planet.*
 
 - The world card's **Moons** row counts the moons and names them; the body
   card in the **Info** panel links to each. Each moon is a body of its own,
   opened in the planet view.
-- The generation form's **Moons** field takes "auto" (the seed's moons),
-  none, or 1 to 6. Its help reads "about one rocky planet in 12 has a large
-  moon, small worlds often a companion, others small debris or captured
-  moons, planets despun by their star only moonlets light enough to outlast
-  its tides". When a number is asked, a drawn star and orbit that leave no
-  room (a planet its star has despun, a Hill sphere too small) are drawn
-  again; set ones are refused ("No stable orbits for 2 moons: the star and
-  orbit chosen keep the planet too close to its star, whose tides pull down
-  all but the lightest moons"). A giant asked for more moons than it keeps
-  gets a similar message.
 - In the star view the moons circle their planet on orbits not to scale,
-  retrograde ones backwards, and a binary planet swings round its
-  barycentre. The **Hill spheres** switch draws each planet's Hill sphere
-  at periapsis.
+  retrograde ones backwards. The **Hill spheres** switch draws each
+  planet's Hill sphere at periapsis.
 
 ### How it computes them
 
-A rocky planet's moons come from `MoonSystem::draw` in
-[moons.rs](https://github.com/cyboooooorg/map-generator/blob/legacy-final/crates/mapgen/src/moons.rs), on a noise stream of their
-own:
+The giants are the gas giants and hot Jupiters, and the ice giants and hot
+Neptunes. Their moons are drawn in
+[moons.rs](https://github.com/cyboooooorg/map-generator/blob/main/crates/system/src/moons.rs),
+once the planet is modelled: the draw reads its mass, radius, obliquity
+and equilibrium temperature. The disc's draws use the planet's
+`moons/disc` stream, the orbits its `moons/orbits` stream.
 
-1. **The planet.** Its mass follows from its size by the mass–radius
-   relation of rocky planets (`rocky_gravity` in
-   [world.rs](https://github.com/cyboooooorg/map-generator/blob/legacy-final/crates/mapgen/src/world.rs), after Zeng et al. 2016).
-   Its Hill radius is taken at periapsis. A planet its star has despun
-   (locked, or in the 3:2 resonance: see
-   [Why does a world always show the same face to its
-   host?](tidal-locking.md)) keeps only the moons light enough to outlast
-   the system, by the equation above (`lasting_moon_kg`, with the Love
-   number of rock and $Q = 100$): a moonlet of 60 km round an Earth at
-   0.07 AU from an M5V dwarf, never a giant-impact moon. They are all
-   marked as decaying.
-2. **One draw per origin**, each with its odds:
-   - **giant impact**: 1 in 12 from 0.4 Earth radii up, 1 in 2 below 0.25
-     (linear in between); a mass ratio of 0.005 to 0.03, up to 0.15 on
-     small worlds; 10 to 65 planet radii out (8 to 25 on small worlds);
-   - **debris**: 1 in 5 when there is no impact moon; one or two small
-     moons 2.2 to 9 planet radii out, sized like Phobos round Mars and
-     scaled with the planet;
-   - **capture**: 15 %, about 1 in 7; one to three moons of 1 to 30 km,
-     0.05 to 0.3 Hill radii out, eccentric, half of them retrograde, at
-     inclinations of 130 to 170° (retrograde) or 10 to 55°, outside the
-     unstable band of 55 to 130°.
-3. **The stable zone.** A moon is kept only from the Roche limit (fluid for
-   round moons, rigid for irregular ones) out to a third of the Hill
-   radius, or half for a retrograde one, from periapsis to apoapsis, and
-   only if it is light enough to last on a despun planet. A moon closer
-   than eight mutual Hill radii to a heavier one, or than 1.2 times its
-   orbit, is dropped.
-4. **Tides.** The planet's day is drawn from 12 to 36 hours (a despun
-   planet turns once a year, or three times every two years in 3:2). A
-   moon above the synchronous orbit recedes, one below it or retrograde
-   falls in, one beyond a tenth of the Hill radius hardly moves. The
-   planet turns with its largest moon when that moon's tides despin it
-   within the system's age (`despin_gyr`, the despinning time of
-   [Why does a world always show the same face to its
-   host?](tidal-locking.md)): the Earth would need 35 Gyr to do it for
-   the Moon, Pluto under 0.05 Gyr for Charon. A binary is a planet whose
-   barycentre with that moon lies outside it.
+1. **The disc's mass.** A gas giant's regular moons weigh 1.0 to
+   2.5 × $10^{-4}$ of it: Canup & Ward's ~$10^{-4}$, Jupiter's
+   2.07 × $10^{-4}$ and Saturn's 2.47 × $10^{-4}$ (JPL). An ice giant's
+   weigh 0.9 to 1.2 × $10^{-4}$, about Uranus's 1.04 × $10^{-4}$ (JPL; Ida
+   et al. 2020 give ≃1.0 × $10^{-4}$ for its impact disc). Both are drawn
+   uniformly: the shape and the ice giants' width are calibrations.
+2. **The disc's type.** A gas giant's disc has an inner cavity (Jupiter's
+   type) or none (Saturn's). Sasaki et al. (2010) derive the two outcomes
+   from the disc but give no usable mass threshold, so the type is drawn
+   with $P(\text{no cavity}) = 1/(1 + (M/174\,M_\oplus)^2)$, a
+   calibration: 174 Earth masses is the geometric mean of Saturn's and
+   Jupiter's, which gives Saturn no cavity 77 % of the time and Jupiter
+   23 %. An ice giant's disc was raised by a giant impact (Ida et al.
+   2020): it has no type to draw.
+3. **The moons and their masses.**
+   - A cavity disc leaves 4 or 5 moons with equal odds (Sasaki et al.
+     2010, § 4.2: "4 or 5 large bodies … in about 80% of the runs"; the
+     equal odds are a calibration).
+   - Any other disc leaves 2 to 5, uniformly (a calibration; Uranus has
+     5).
+   - Without a cavity, one dominant moon holds most of the mass in 70 %
+     of the discs (Sasaki et al. 2010, § 4.1). Its share is drawn in
+     Sasaki's three bins: 0.95 to 0.97 with odds 31/67, 0.90 to 0.95 with
+     21/67, 0.80 to 0.90 with 15/67; uniform inside a bin, with 0.97
+     (above Titan's 0.957) and 0.80 as calibrations. It sits in the
+     chain's outer half, as Titan, the sixth of Saturn's seven regular
+     moons.
+   - The other moons share the rest by weights drawn uniformly from 0.3
+     to 1.7 and normalised (a calibration: the Galilean masses over their
+     mean run from 0.49 to 1.51, JPL).
+4. **Resonances.** A cavity disc traps its inner three moons in 2:1
+   resonances every time, and its fourth in half the discs (Sasaki et al.
+   2010, § 4.2). A disc without a cavity and without a dominant moon traps
+   each neighbouring pair with odds 8.5 % (Cilibrasi et al. 2021). A
+   dominant disc and an ice giant's disc trap none (Ida et al. 2020).
+5. **The orbits.**
+   - The first moon orbits 4 to 8 giant radii out, uniformly (a
+     calibration, inside Fujii et al. 2017's 3.4 to 8.5).
+   - A moon in resonance with the one inside it orbits with exactly twice
+     its period.
+   - Any other moon sits $\Delta$ mutual Hill radii beyond its inner
+     neighbour, periapsis against apoapsis, with $\Delta$ uniform from 10
+     to 28: the Solar System's neighbours not in resonance sit 9.9 to
+     28.2 apart (JPL).
+   - The chain stops at its count, or before a moon whose apoapsis
+     reaches a third of the giant's Hill radius at its periapsis (Barnes
+     & O'Brien 2002). The disc's mass then goes to the moons that fit:
+     their shares and the dominant moon's place are drawn again on them.
+   - The star's tides then remove every moon heavier than Barnes &
+     O'Brien's bound (eq. 8 above) over the system's age, with
+     $f = 0.36$ (their eq. 6, prograde) and the giant's $k_2/Q$ of
+     $1.102 \times 10^{-5}$ (Lainey et al. 2009 and 2016, the app's tides
+     of an enveloped planet). The others stay where they were placed, and
+     the mass of a removed moon is lost, not shared again among them: a
+     declared choice. After 4.6 Gyr a Jupiter at 0.05 AU from the Sun
+     keeps moons below about $8 \times 10^{-6}$ Earth masses, far below
+     any its disc makes, so a hot Jupiter loses all of them; a Jupiter at
+     5.2 AU keeps moons up to about $10^8$ Earth masses, and loses none.
+   - Eccentricities: log-uniform from 0.001 to 0.01 among other moons
+     (Ganymede 0.0013, Io 0.0041, Europa 0.009, JPL), uniform up to 0.03
+     for a dominant moon (Titan 0.0288). The perihelion longitude is
+     uniform over a full turn.
+   - A regular moon orbits in its planet's equator: its inclination to the
+     planet's orbit is the planet's obliquity.
+   - The rigid Roche limit $R_p\,(2\rho_p/\rho_m)^{1/3}$ stays inside the
+     lowest first orbit, 4 giant radii, as long as the giant is less than
+     32 times as dense as the moon, which every giant and moon the engine
+     makes is (a tier-2 test checks it): no floor is needed.
+6. **Each moon is a body.** A moon runs the chain of the planets on its
+   own orbit round its planet, with its own seed (the system's seed and
+   its designation):
+   - It is rocky inside the disc's ice line and icy beyond it. The line is
+     $11\,(T_\mathrm{eq}/110\,\mathrm{K})^4$ giant radii of the giant's
+     equilibrium temperature, a calibration that puts Jupiter's between
+     Europa and Ganymede, and Saturn's at 3.50 Saturn radii, between Mimas
+     (3.19) and Enceladus (3.95). A moon never
+     migrated in from beyond the line, unlike 10 % of the planets.
+   - A moon captures no hydrogen and helium envelope, whatever its mass: a
+     declared rule. It grew in its giant's disc, not in the nebula, and the
+     envelope law of the planets (Lammer et al. 2014) is for planets.
+   - Its planet's tides heat it and brake its spin, the planet's Roche
+     lobe bounds its escape. Its light, its year, its seasons and the
+     impactors that crater it are those of its planet's orbit round the
+     star.
+   - The planet's tides lock it within the system's age (Barnes 2017's
+     integration, as the star locks a planet), in practice every moon but
+     the far ones of young systems. A synchronous moon's obliquity to its
+     orbit is 0, an approximation of a Cassini state: Titan's is 0.3°
+     (Stiles et al. 2008). Its equator then lies in its orbit, so its
+     seasons read its planet's obliquity, and its climate is not locked to
+     the star: it turns once per orbit round its planet under the Sun, as
+     Titan does.
 
-The stable zone, trimmed (from `crates/mapgen/src/moons.rs`):
+The placement of a chain, trimmed (from `crates/system/src/moons.rs`):
 
 ```rust
-// Stable orbits only: beyond the Roche limit, within the Hill sphere,
-// and light enough to outlast the age on a planet its star has despun.
-let stable = |c: &Candidate| {
-    let roche = if c.round() {
-        2.44 * r_p * (planet_density / c.density).cbrt()
-    } else {
-        1.26 * r_p * (planet_density / c.density).cbrt()
-    };
-    let reach = if c.inclination_deg > 90.0 {
-        RETROGRADE_REACH // 0.5
-    } else {
-        PROGRADE_REACH // 1/3
-    };
-    c.a_km * (1.0 - c.eccentricity) > roche
-        && c.a_km * (1.0 + c.eccentricity) < reach * hill
-        && c.mass_kg <= lasting(reach)
+let a = match placed.last() {
+    None => lo + (hi - lo) * draws.first, // 4 to 8 giant radii
+    // A resonant pair: exactly twice the inner period.
+    Some(inner) if resonant => {
+        orbit::semi_major_axis(Day(RESONANT_RATIO * inner.period.0), host).0 / self.radius.0
+    }
+    // Δ mutual Hill radii out, Δ uniform in [10, 28].
+    Some(inner) => {
+        let delta = spacing(draws.spacing[k - 1]);
+        match outer_axis(inner, mass, e, delta, self.mass) {
+            Some(a) => a.0 / self.radius.0,
+            None => break,
+        }
+    }
 };
-```
-
-A giant draws its moons with `of_giant` in the same file, whether it is a
-giant world or a giant of a planetary system
-([system.rs](https://github.com/cyboooooorg/map-generator/blob/legacy-final/crates/mapgen/src/system.rs) calls `MoonSystem::draw`
-for it). Two to five regular moons share 1 to 2.5 × $10^{-4}$ of its
-mass (uniform, the Solar System's range, Canup & Ward 2006), on a resonant
-chain, each orbit $2^{2/3}$ times the last, from 4 to 8 giant radii
-outwards: beyond the Roche limit and its rings, and within a third of the
-Hill radius, where the chain stops (room left for an eccentricity of
-0.03). The disk leaves either a chain of moons of comparable mass, or one
-dominant moon, in the chain's outer half, holding 90 to 97 % of the mass
-as Titan does at Saturn. A heavy giant opens a gap in the nebula, cuts its
-disk's inflow and keeps several moons; a light one keeps feeding its disk
-until only its last large moon is left (Sasaki, Stewart & Ida 2010), so
-the odds of a dominant moon are $1/(1 + (M/174\,M_\oplus)^2)$, a
-calibration that gives Saturn one 77 % of the time and Jupiter a chain 77 %
-of the time. An ice giant always keeps a chain, with 1 to 1.2 × $10^{-4}$
-of its mass: its regular moons formed in the disk its giant impact raised,
-which grows several comparable moons (Ida et al. 2020), as Uranus's five
-major moons, 1.0 × $10^{-4}$ of its mass. A moon is icy beyond the disk's ice line, rocky inside it; the
-line moves out with the giant's equilibrium temperature,
-$11\,(T_\mathrm{eq}/110\,\mathrm{K})^4$ giant radii (a calibration: 11
-radii for Jupiter, between Europa and Ganymede, 3.5 for Saturn, inside its
-first moon). Moons on a chain keep a forced eccentricity, log-uniform from
-0.001 to 0.01 (Ganymede 0.0013, Io 0.0041, Europa 0.009, JPL); a dominant
-moon up to 0.03 (Titan 0.0288). On 35 % of ice giants
-(unless a number of moons is asked), a captured retrograde Triton, 1.5 to
-3 times $10^{-4}$ of the giant's mass, orbits 12 to 16 radii out; the
-regular moons then weigh a fiftieth of the usual and keep inside its
-orbit. A hot giant keeps none,
-and a giant its star has locked only the moons light enough to last
-(`giant_locked`, the same equation with a giant's own $k_2$ and $Q$):
-
-```rust
-let disk = disk_mass_ratio(look.kind, &mut rng); // 1e-4 to 2.5e-4
-let kind = disk_shape(look.kind, f64::from(mass_earth), &mut rng); // Chain or Dominant
-// Moons asked for by archetype take their share; the drawn ones the rest.
-let disk_kg = (disk * m_g).max(asked_kg / DOMINANT_SHARE.1);
-let rest_kg = disk_kg - asked_kg;
-for k in 0..count {
-    let a_radii = base * CHAIN_STEP.powi(k as i32) * rng.uniform(0.95, 1.05);
-    // The chain ends at the edge of the stable zone.
-    if a_radii * r_g * (1.0 + DOMINANT_MAX_ECCENTRICITY) >= PROGRADE_REACH * hill { break; }
-    slots.push(a_radii);
+let a = AstronomicalUnit(a * self.radius.0);
+// The chain ends before an apoapsis at a third of the Hill radius.
+if a.0 * (1.0 + e) >= self.reach.0 {
+    break;
 }
-// ... a dominant moon in the outer half takes 0.9 to 0.97, the rest by weight
-let mass = rest_kg * share * if captured_triton { 0.02 } else { 1.0 };
-let icy = a_radii > disk_ice_line_radii(f64::from(star.equilibrium_k));
 ```
-
-A whole system can ask for a moon by archetype (`titan-like`,
-`europa-like`, `ganymede-like`, `callisto-like`, `io-like`,
-`triton-like`, `enceladus-like`, in `archetypes/`). The moon is drawn once
-in its archetype's ranges and its giant's draw makes it first, at its
-orbit (pushed out of the rings and the Roche limit as the chain is): its
-mass is its share of the disk, the disk holding at least what a dominant
-moon of that mass leaves (a Titan asked of a Saturn whose drawn disk is
-lighter than it), and the drawn moons share the rest, none within half a
-chain step of it or within 8 mutual Hill radii. Holding half the disk or
-more, it is the dominant moon. A captured one (`triton-like`) replaces the
-drawn Triton. A despun giant never drops it: `carries` placed its giant
-only where the draw could have made it and where it lasts, with the
-lightest giant and the nearest orbit its archetype gives: the disk-born
-moons within 2.5 × $10^{-4}$ of the heaviest giant's mass (1.2 × $10^{-4}$
-for an ice giant), a captured one only round an ice giant and within
-3 × $10^{-4}$, an icy one (20 % ice or more, a calibration between Europa's
-6 to 10 % and Ganymede's half) beyond the disk's ice line, every orbit
-outside the Roche limit and within the stable part of the Hill sphere,
-and each kept by a despun giant (the same equation). A Neptune cannot
-carry a Titan (1.3 × $10^{-3}$ of its mass); a Saturn round a late M
-dwarf has no room for one.
-
-A rocky world drawn as the moon of a giant
-([exomoon.rs](https://github.com/cyboooooorg/map-generator/blob/legacy-final/crates/mapgen/src/exomoon.rs)) gets siblings on the same
-chain round it. Ring moons are drawn apart (see
-[Why are ring moons so small?](ring-moons.md)).
 
 ### Where it departs from the science
 
-- **The odds are calibrations.** Elser et al.'s 1 in 12 applies to every
-  rocky planet from 0.4 Earth radii, round any star and at any distance,
-  though they simulated Earth-like planets of a Sun-like star, and the
-  paper gives no dependence on the star, the planet's mass or its
-  distance to scale by. The odds of debris and captured moons (1 in 5,
-  about 1 in 7) are assumptions: no statistics exist. The companion of one
-  small world in two rests loosely on Brown et al.'s three Kuiper belt
-  objects in four. The code labels all of them as calibrations.
-- **The stable zone is strict.** A third and a half of the Hill radius are
-  the cautious end of the published range (Shen & Tremaine 2008 find
-  moons out to about 0.5 and 0.7; Barnes & O'Brien take 0.36 and 0.5). The
-  app loses some far moons a real planet could keep, never the reverse.
-- **Inclinations against the equator, limits against the orbit.** Captured
-  moons are drawn outside the unstable band of 55 to 130° (Carruba et al.
-  2002, via Shen & Tremaine 2008), but the app's inclinations are to the
-  planet's equator and those limits to its orbit; for a tilted planet the
-  two differ, so a drawn moon may sit in the unstable band.
-- **Light moons on despun planets, from one equation.** Barnes & O'Brien's
-  limit is for a moon starting at the edge of the stable zone and falling
-  in under the star's tides; the app applies it with one $Q$ and one
-  Love number for all rocky planets and drops the moons above it. A
-  despun planet may keep a moonlet in reality in more cases, or fewer
-  (the equation is only good to orders of magnitude).
-- **Present places, no history.** A giant-impact moon is placed 10 to 65
-  planet radii out, as the Moon is now, without the tidal migration from
-  much closer in that took it there (Canup 2005). Migration is a label,
-  not a computed rate.
-- **Masses from size.** The planet's mass follows from the mass–radius
-  relation of rocky planets, never less dense than uncompressed rock (the
-  Moon's 3.34 g/cm³). A small icy world comes out almost twice as dense
-  as Pluto (1.85 g/cm³), so heavier, which makes binaries rarer than a
-  Pluto-like density would.
-- **An exact chain.** Every giant's moons sit on a 1:2:4… chain, however
-  many there are. At Jupiter only Io, Europa and Ganymede do: Callisto's
-  period is 2.33 times Ganymede's (JPL).
-- **A temperature for the ice line.** The disk's ice line follows the
+- **Only regular moons of giants.** Rocky planets have no moon yet
+  (#1297), and no giant captures one (#1316): Neptune's Triton and the
+  irregular moons have no counterpart.
+- **Calibrated shapes.** The uniform disc masses, the disc type's curve,
+  the counts, the weights, the dominant moon's place and the bins' ends
+  (0.97 and 0.80) fit the Solar System's three or four giants and
+  Sasaki's runs; none comes from a population, since no exomoon is
+  confirmed.
+- **Resonances drawn, not migrated.** A resonance is drawn from the
+  disc type's odds, not reached by migration in the disc: the rewrite does
+  not model the disc's migration time. Saturn's resonances between moons
+  that are not neighbours (Mimas-Tethys, Enceladus-Dione) are left to a
+  later step on tidal migration.
+- **Present places.** The moons kept sit where they formed, as the Solar
+  System's are now: no tidal migration moves them over the age, and a
+  moon inside the synchronous orbit does not fall in. Eq. 8 only says
+  which moons are gone; a moon it removes leaves its neighbours' orbits
+  as they were, and its mass to no one.
+- **No stability check of the spacing.** $\Delta$ is drawn from the Solar
+  System's moons, without the age-dependent survival ($K_{50}$) the
+  planets face.
+- **The planet's light on its moons.** The planet's eclipses of its moons,
+  and the sunlight it reflects and the heat it radiates onto them, are not
+  modelled: a moon sees only the star.
+- **A temperature for the ice line.** The disc's ice line follows the
   giant's equilibrium temperature today, a proxy for the nebula it formed
-  in, with a steep power fitted to Jupiter and Saturn alone; the disk's
-  own accretion heating, which sets the line in the models, is not
-  computed.
-- **The Earth-sized moon of a giant.** A rocky world drawn as a giant's moon
-  (one in 50, or on request) is far above the $10^{-4}$ scaling: it would
-  have to be captured. Its siblings follow the scaling.
+  in, with a steep power fitted to Jupiter and Saturn; the disc's own
+  accretion heating, which sets the line in the models, is not computed.
+- **Impacts without focusing.** A moon's impact rates are its planet's
+  heliocentric ones: the giant's gravity, which focuses impactors on its
+  moons, is left out.
+- **One obliquity for a synchronous moon.** A Cassini state's small
+  obliquity (Titan's 0.3°) is set to 0; a moon the tides left unlocked
+  keeps its drawn obliquity for its seasons, its node against its orbit
+  undrawn.
 
 ## Sources
 
@@ -539,6 +511,33 @@ chain round it. Ring moons are drawn apart (see
     formation by evolution of a water vapour disk generated by a giant
     impact", *Nature Astronomy* 4, 880,
     [doi:10.1038/s41550-020-1049-8](https://doi.org/10.1038/s41550-020-1049-8).
+18. Cilibrasi, M., Flock, M., Szulágyi, J. et al. 2021, "Satellites form
+    fast and late: a population synthesis for the Galilean moons",
+    *Monthly Notices of the Royal Astronomical Society* 504, 5455,
+    preprint [arXiv:2011.11513](https://arxiv.org/abs/2011.11513). The
+    share of massive moons in a resonant pair, 8.5 % (conclusions).
+19. Fujii, Y. I., Kobayashi, H., Takahashi, S. Z. & Gressel, O. 2017,
+    "Orbital evolution of moons in weakly accreting circumplanetary
+    disks", *The Astronomical Journal* 153, 238,
+    preprint [arXiv:1703.03759](https://arxiv.org/abs/1703.03759), § 4.
+    The first moon stops 3.4 to 8.5 planet radii out.
+20. Stiles, B. W. et al. 2008, "Determining Titan's spin state from Cassini
+    RADAR images", *The Astronomical Journal* 135, 1669,
+    [doi:10.1088/0004-6256/135/5/1669](https://doi.org/10.1088/0004-6256/135/5/1669).
+    Titan's obliquity, 0.3°, close to a Cassini state.
+21. Pu, B. & Wu, Y. 2015, "Spacing of Kepler Planets: Sculpting by
+    Dynamical Instability", *The Astrophysical Journal* 807, 44,
+    [doi:10.1088/0004-637X/807/1/44](https://doi.org/10.1088/0004-637X/807/1/44).
+    $K_{50}$, eq. 12 and 14.
+22. Barnes, R. 2017, "Tidal locking of habitable exoplanets", *Celestial
+    Mechanics and Dynamical Astronomy* 129, 509–536,
+    [doi:10.1007/s10569-017-9783-7](https://doi.org/10.1007/s10569-017-9783-7).
+    The constant-phase-lag spin-down that locks the moons.
+23. Lammer, H. et al. 2014, "Origin and loss of nebula-captured hydrogen
+    envelopes from sub- to super-Earths in the habitable zone of Sun-like
+    stars", *Monthly Notices of the Royal Astronomical Society*,
+    [arXiv:1401.2765](https://arxiv.org/abs/1401.2765). The planets'
+    envelope law, which moons do not take.
 
 ## See also
 

@@ -52,6 +52,11 @@ pub struct Drawn {
     /// code, caused by the trial's mass, axis and eccentricity), in draw
     /// order (#1101).
     pub failed_tries: Vec<Traced<Code>>,
+    /// The giants' moons, grouped by planet in rank order, each planet's
+    /// closest first (`crate::moons`, #1296); empty until
+    /// `engine::generate_with` has modelled the planets, which the moons
+    /// read.
+    pub moons: Vec<Placement>,
 }
 
 /// Draws the system of `inputs`, recording every node in `trace`.
@@ -193,6 +198,7 @@ pub(crate) fn draw_system(
         family,
         placements: Vec::new(),
         failed_tries,
+        moons: Vec::new(),
     };
     Ok((drawn, placed))
 }

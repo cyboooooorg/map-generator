@@ -725,6 +725,8 @@ impl<C: Classify> Placer<'_, '_, C> {
             metallicity: star.state.metallicity,
             ice_line: self.ice_line,
             archetype: archetype.cloned(),
+            host_mass: *host,
+            heliocentric: None,
         })
     }
 

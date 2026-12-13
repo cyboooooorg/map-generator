@@ -89,12 +89,18 @@ Castro-González et al. 2024, and that the radius valley's slope and
 centre stay near Petigura et al. 2022's (bounds chosen by the user,
 study 75, Decisions).
 
+`tests/moons_census.rs` (tier 3, #1296) draws free seeds 1 to 32 and
+the `jupiter-like`, `saturn-like` and `uranus-like` archetypes over seeds
+1 to 8, and prints the giants' moons per class, the share of adjacent
+pairs in 2:1, the dominant chains and the synchronous moons against the
+Solar System's; it asserts only that some giant has moons.
+
 `tests/cli.rs` runs the `map-generator system` command through the
 library (`report`, `explain`, `dispatch`) on reference 1's inputs only:
-the report's shape and `--explain`. Reference 1 is giants only, so its
-draw solves no climate and stays cheap: each test generates it (about 0.1 s, #785)
-rather than read `references()`, which would cost each test's process
-the eight systems.
+the report's shape and `--explain`. Reference 1's planets are giants
+only, but it solves its moons' climates (#1296): each test generates it
+(about 2.5 s in debug, #1296) rather than read `references()`, which
+would cost each test's process the eight systems.
 
 `src/oracle/` and `tests/legacy_oracle.rs` hold the legacy oracle (#865,
 tier 3). The module has the statistics (quartiles, Cliff's delta,

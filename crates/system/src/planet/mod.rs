@@ -306,6 +306,23 @@ pub(crate) fn classified(trial: &Trial, trace: &Trace) -> Result<Classified, Sys
     })
 }
 
+/// The chain of `trial` run on `trace` itself, already adopted: a moon's
+/// (`crate::moons`), which no draw classifies on a scratch trace first.
+///
+/// # Errors
+///
+/// As [`classified`].
+pub(crate) fn chained_in(trial: &Trial, trace: &mut Trace) -> Result<Classified, SystemError> {
+    let chained = chain(trial, Spun::Trial, trace)?;
+    Ok(Classified {
+        outcome: outcome_of(&chained),
+        chain: Some(KeptChain {
+            chained: Arc::new(chained),
+            adoption: Adoption::Adopted,
+        }),
+    })
+}
+
 /// The class, radius and density of `trial`, and the obliquity its
 /// climate read: [`classified`], the chain dropped. `trace` is left as it
 /// was.

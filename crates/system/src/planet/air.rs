@@ -394,7 +394,7 @@ impl Volatiles {
 /// timeline holds, as Hayashi 1981 took the Sun's today's for its young
 /// disc (`docs/science/giant-planet-placement.md`).
 fn ice_traps_nitrogen(trial: &Trial, trace: &mut Trace) -> Result<Traced<bool>, InteriorError> {
-    let a = trial.orbit.semi_major_axis;
+    let a = trial.star_orbit().semi_major_axis;
     let luminosity = trial.sources.primary().luminosity;
     let disc = trace.record(
         Code::of(codes::VOLATILE_DISC_TEMPERATURE),

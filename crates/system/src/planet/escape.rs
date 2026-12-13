@@ -63,7 +63,7 @@ pub(crate) fn roche(
     radius: Metre,
     mass: Kilogram,
 ) -> Result<(Fraction, [NodeId; 2]), InteriorError> {
-    let (a, host) = (&trial.orbit.semi_major_axis, &trial.sources.primary().mass);
+    let (a, host) = (&trial.orbit.semi_major_axis, &trial.host_mass);
     let ratio = roche_lobe_ratio(
         Metre::from(*a.value()),
         mass,

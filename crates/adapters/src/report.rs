@@ -60,10 +60,13 @@ pub struct SystemReport {
     /// The family of the system, as a code.
     pub family: &'static str,
     /// One per body, `system::generate`'s output: the star, then the
-    /// planets closest first. Each has one keyframe, the present, with
-    /// its own cause graph.
+    /// planets closest first, then the giants' moons grouped by planet,
+    /// each planet's closest first. Each has one keyframe, the present,
+    /// with its own cause graph.
     pub timelines: Vec<Timeline>,
-    /// What the draw decided of each planet, in `timelines[1..]`'s order.
+    /// What the draw decided of each planet, in the order of the planets'
+    /// timelines (`timelines[1..=planets.len()]`); the moons have no
+    /// entry, their state holding all the draw decided of them.
     pub planets: Vec<PlanetDraw>,
     /// The tries of drawn slots the planet model refused at its domain's
     /// edge, in draw order: each is the error's code, and its node

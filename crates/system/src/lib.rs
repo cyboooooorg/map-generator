@@ -13,6 +13,7 @@ mod error;
 mod families;
 mod impacts;
 mod inputs;
+mod moons;
 mod placement;
 pub mod planet;
 mod random;
@@ -262,4 +263,10 @@ use timeline::EngineVersion;
 /// zero-albedo grey body balances on 80 levels per decade; the
 /// thermostat and the maximum greenhouse keep 20 (rule H′, #1299, Wiki
 /// study 81).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(72);
+/// 73: gas and ice giants get their regular moons (#1296): a disc drawn
+/// by type, mass and count, a chain in 2:1 or spaced in mutual Hill
+/// radii out to a third of the Hill radius, each moon modelled by the
+/// planet chain on its own orbit (its planet's tides, its planet's year,
+/// no envelope, the disc's ice line), synchronous at obliquity 0; one
+/// timeline per moon after the planets'.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(73);

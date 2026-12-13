@@ -182,8 +182,9 @@ is a fair first guess, and an upper bound for a moon with a denser core.
 ## In the app
 
 *Legacy only: this part describes the legacy app (`legacy-final`) and
-its viewer (`web/`, paused during the engine phase). The rewrite has no
-moons, so no moon shapes, yet: moons are track T2 (#604).*
+its viewer (`web/`, paused during the engine phase). The rewrite draws
+the regular moons of giants (#1296) but no moon shapes yet: its moons are
+spheres, as its planets.*
 
 ### What you see
 

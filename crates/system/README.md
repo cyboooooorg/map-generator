@@ -11,7 +11,7 @@ request, the archetype targets, the present date.
 | --- | --- | --- |
 | `inputs` | shared | `Inputs`, `Request`, `SystemRequest`, `BodyRequest` |
 | `archetype` | mapgen3, mapgen1 | `ArchetypeId`; placement half (draw; `ocean-world` and `super-earth` cut their insolation band at the host's runaway limit, `Band::BelowRunaway`, #1066, and `super-earth` also raises its low end to the flux at the host's ice line, `Band::Dry`, #1065), composition half (`composition(id)`, read by the planet chain: the values an archetype imposes replace the draws as input leaves; `earth-like`, `mars-like`, `mercury-like` and `venus-like` set their core (the last two stay dry), `ocean-world` and `super-earth` no envelope and their migration flag, `earth-like`, `mars-like` and `venus-like` the volatile factors their backward search starts from and the present air it aims at (`AirTarget`, #1079, Wiki study 74: `planet::chain` scales the factors until the air lands within 1 %, at most three runs, and publishes each target's outcome in `PlanetState::targets`), `earth-like` and `ocean-world` their temperate state, `earth-like` its radiogenic abundance, #695, #985; `mini-neptune` only a floor of 0.01 under its envelope draw, still a drawn leaf, #1100; `host_classes` bounds an asked `super-earth`'s host to M, K and G and an asked `hot-neptune`'s to M, K, G and F (#1100); `kept_classes` names the classes an asked archetype must end with: `hot-jupiter` (#701), `hot-neptune` (#1111), `lava-world`, `ocean-world`, `super-earth` (a super-Earth or an ocean world) and `venus-like` (a runaway greenhouse, #1134)) |
-| `placement` | shared | `Trial`, `Placement`, `TrialOutcome`, `Classified`, `Classify`: the seam (the outcome holds plain values, since the chain runs on a scratch trace; `Classified` adds the kept chain, `Placement::chain` carries it to `planet::model`) |
+| `placement` | shared | `Trial` (with the mass of the host whose tides heat and brake it and whose Roche lobe bounds its escape, and a moon's heliocentric orbit, `Trial::star_orbit`, which the year, the seasons, the disc's temperature, the impactors and the hot-giant test read), `Placement`, `TrialOutcome`, `Classified`, `Classify`: the seam (the outcome holds plain values, since the chain runs on a scratch trace; `Classified` adds the kept chain, `Placement::chain` carries it to `planet::model`) |
 | `draw` | mapgen3 | `draw_with(inputs, trace, classify: impl Classify) -> Drawn`: the star, its system number, the family and one `Placement` per planet; a body request is `BodyRequestNotDrawn` |
 | `families` | mapgen3 | `Family`: the five system architectures, untraced engine data carried by `Drawn`; `families::table` holds every count range |
 | `spin` | mapgen3 | the primordial spin of a planet (period, obliquity), drawn from its trial seed; `rocky` draws the rocky period (from the formed radius) and obliquity, and `rocky_period` the period alone, for a `model` run without a carried chain; `tidal` brakes it by the primary's tides to the system's age and sets its `SpinState` (synchronous, 3:2, 2:1 drawn by the capture ramps for a despun rocky body; pseudo-synchronous and free for an enveloped one), the spin the planet chain's climate reads and the placement's spin then reuses |
@@ -21,9 +21,10 @@ request, the archetype targets, the present date.
 | `climate` | mapgen1 | the climate solver the planet chain runs (`settled`, `life`), a sibling of `planet` since #1194: of the planet it reads only `planet::Bare`, `planet::Leaf` and `planet::InteriorError`, and it records its causes with its own codes (`climate::codes`: `planet.climate.*`, `planet.surface.liquid`, `planet.surface.ocean-share`, `planet.surface.zonal.*`) |
 | `terrain` | mapgen1 | the terrain unit of a planet's surface, its renewal and age, which `planet`'s `state_of` publishes; a sibling of `planet` since #1194, it reads `planet::Bare`, the icy crust's test and the liquid's node (`classify`), the draw's labels and uniform draw, the internal heat flux (`regime`) and the settled climate, with its own codes (`terrain::codes`: `planet.terrain.*`) |
 | `impacts` | mapgen1 | the impact flux and crater size against the Moon's, which `planet`'s `state_of` publishes; a sibling of `planet` since #1194, it reads only `planet::InteriorError`, with its own codes (`planet.impacts.*`) |
+| `moons` | mapgen3 | the giants' regular moons (#1296), drawn by `engine::generate_with` once the planets are modelled (`moons::draw`, into `Drawn::moons`): a gas giant's or hot Jupiter's disc (cavity or open, by mass), an ice giant's or hot Neptune's (impact), its mass ratio, count, weights, dominant moon and 2:1 resonances on the planet's `moons/disc` stream, the orbits on `moons/orbits` (4 to 8 radii, then 2:1 or `U[10, 28]` mutual Hill radii, cut at a third of the Hill radius), less the moons above Barnes & O'Brien's tidal bound (`science::tides::max_moon_mass`, their mass lost); each moon's trial (seed `derive(moon.seed_key())`, the planet's sources, its tides, the disc's ice line, no envelope, no migration) runs the planet chain (`planet::chained_in`), and a synchronous moon publishes obliquity 0 while its seasons read its planet's (`spin::moon_tilt`); codes `system.moons.*`, `system.tide.cassini-obliquity` ([how many moons](../../docs/science/how-many-moons.md#how-it-computes-them)) |
 | `random` | shared | `uniform`, the number every draw builds on, and the samplers on it (`normal`, `log_uniform`, `rayleigh`, `gamma`, `beta`, `broken_power_law`…), each reading its own stream |
 | `sources` | shared | the stars lighting a planet at its orbit (flux, equilibrium temperature, X-ray, XUV, Lyman α and Balmer light); one source for now, the host, whose high-energy history `light` computes once for every planet |
-| `engine` | shared | `generate(inputs) -> Vec<Timeline>`: the draw with `planet::Chain`, `model` once per placement (reusing the chain the draw carried), then one timeline per body (the star first, then the planets closest first), each with one keyframe at the present; `generate_with(inputs, classify: impl Classify) -> Generated` is the same with the classifier injected and keeps the draw and its trace (`Generated { drawn, trace, timelines }`), for the CLI report and the regression references |
+| `engine` | shared | `generate(inputs) -> Vec<Timeline>`: the draw with `planet::Chain`, `model` once per placement (reusing the chain the draw carried), then the giants' moons (`moons`) and one timeline per body (the star first, then the planets closest first, then the moons grouped by planet), each with one keyframe at the present; `generate_with(inputs, classify: impl Classify) -> Generated` is the same with the classifier injected and keeps the draw and its trace (`Generated { drawn, trace, timelines }`), for the CLI report and the regression references |
 
 `SystemError`, the engine's error type, lives in `src/error.rs`.
 
@@ -88,9 +89,8 @@ of running it again (#771).
   tides then brake it to the system's age (#604, `spin::tidal`, codes
   `system.tide.*`, capture drawn from `derive("spin/capture")`); a
   synchronous planet's climate reads it locked, with no zonal climate.
-- **Cause codes** start with `system.draw.`, and `system.tide.` for the
-  tides' spin. Every orbit is round the star at inclination 0
-  (`system.draw.coplanar`, a departure until #503); `year` is its period.
+- **Cause codes** start with `system.draw.` (`system.tide.`: the spin). A
+  planet's orbit lies at inclination 0 (`system.draw.coplanar`, until #503).
 
 The sources, the choices that are the draw's own and where it departs from
 the science are in [the science page](../../docs/science/system-architectures.md).
@@ -207,14 +207,14 @@ The volatile ice and the tidal episode of legacy's units are not ported
 yet: the first needs the climate's frost cover published, the second a
 moon (T2).
 
-Since engine 24 `state_of` publishes the surface's impacts
-(`impacts`, `Surface::impacts`): the impact flux per unit area and
-the crater size of the same impactor, both against the Moon's, from the
-primary's mass, the semi-major axis, the surface gravity and the radius
-(`science::impacts::rates`), recorded as
-`planet.impacts.{flux,crater-scale}`. The impactors are the Solar System's
-(the system's belts and their impact factor come with T8) and their belt
-sits at the star's ice line; a moon's impacts wait for T2
+Since engine 24 `state_of` publishes the surface's impacts (`impacts`,
+`Surface::impacts`): the impact flux per unit area and the crater size of the
+same impactor, both against the Moon's, from the primary's mass, the
+semi-major axis, the surface gravity and the radius
+(`science::impacts::rates`), recorded as `planet.impacts.{flux,crater-scale}`.
+The impactors are the Solar System's (the system's belts and their impact
+factor come with T8) and their belt sits at the star's ice line; a moon takes
+its planet's heliocentric rates, without the giant's focusing
 ([impact craters](../../docs/science/impact-craters.md#where-it-departs-from-the-science)).
 
 `SystemError` (`error.rs`) is the error type of the engine, `non_exhaustive`;

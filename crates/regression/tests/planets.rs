@@ -19,10 +19,15 @@ use science::constants::{DAY, ZERO_CELSIUS};
 use science::energy_balance::diffusion::EARTH_ANGULAR_VELOCITY;
 use science::energy_balance::moisture::latent_heat;
 use science::escape::MIN_ENVELOPE;
+use science::heat::ENVELOPED_K2_OVER_Q;
+use science::orbit::{Pair, mutual_hill_spacing};
 use science::surface::ICE_LINE_TEMPERATURE;
 use science::surface::Material;
 use science::surface_age::{EPISODIC_SURFACE_AGE, HEAT_PIPE_SURFACE_AGE, PLATES_SURFACE_AGE};
-use science::units::{Gyr, Kelvin, Metre, Pascal, Second};
+use science::tides;
+use science::units::{
+    AstronomicalUnit, EarthMass, Gyr, Kelvin, Kilogram, Metre, Pascal, Second, SolarMass, Year,
+};
 use science::water::TRIPLE_POINT_PRESSURE;
 use serde_json::{Value, json};
 use system::planet::{ALBEDO_TOLERANCE_K, Chain, STAGNANT_AGE_SHARE, is_giant, model};
@@ -32,10 +37,10 @@ use system::{
 };
 use timeline::fixtures::earth_like_fixture;
 use timeline::{
-    Biosphere, BodyState, CauseGraph, Code, Designation, Gas, IceEdge, Keyframe, LiquidKind, Node,
-    NodeId, NodeValue, NodeValueOf, Origin, PRECIPITATION_MARGIN, PlanetState, Provenance, Renewal,
-    SEASON_STEPS, Seed, SpinState, SystemNumber, TargetOutcome, TectonicRegime, Timeline, Trace,
-    ZONAL_BANDS, ZonalClimate,
+    Biosphere, BodyPath, BodyState, CauseGraph, Code, Designation, Gas, IceEdge, Keyframe,
+    LiquidKind, Node, NodeId, NodeValue, NodeValueOf, Origin, PRECIPITATION_MARGIN, PlanetClass,
+    PlanetState, Provenance, Renewal, SEASON_STEPS, Seed, SpinState, SystemNumber, TargetOutcome,
+    TectonicRegime, Timeline, Trace, ZONAL_BANDS, ZonalClimate,
 };
 use world::Grid;
 use world::Values;
@@ -102,6 +107,8 @@ fn the_reference_planets() {
     the_timelines_follow_the_draw();
     every_reference_planet_is_modelled();
     every_trial_seed_is_unique();
+    every_moon_is_a_moon_of_its_giant();
+    the_giants_chains_keep_the_solar_system_bounds();
     the_earth_like_reference_has_a_surface();
     the_asked_earth_like_reaches_both_paths();
     the_obliquity_classify_reads_is_the_placements();
@@ -784,13 +791,17 @@ fn first_difference(a: &Value, b: &Value) -> Option<String> {
 }
 
 /// `generate`'s contract with its readers (`adapters::run_world`): one timeline per
-/// body, the star first then the placements in order, each with its body
+/// body, the star first then the placements in order, then the moons, each with its body
 /// seed and one keyframe at the present; the draw's ids index the trace.
 fn the_timelines_follow_the_draw() {
     for r in references() {
         let who = r.drawn.designation.to_string();
         let present = *r.drawn.age.value();
-        assert_eq!(r.timelines.len(), 1 + r.drawn.placements.len(), "{who}");
+        assert_eq!(
+            r.timelines.len(),
+            1 + r.drawn.placements.len() + r.drawn.moons.len(),
+            "{who}"
+        );
         let star = &r.timelines[0];
         assert_eq!(star.body, r.drawn.designation, "{who}");
         assert_eq!(star.seed, r.drawn.seed, "{who}");
@@ -798,7 +809,7 @@ fn the_timelines_follow_the_draw() {
             matches!(star.keyframes[0].state(), BodyState::Star(_)),
             "{who}: the first timeline is not the star's"
         );
-        for (i, p) in r.drawn.placements.iter().enumerate() {
+        for (i, p) in r.drawn.placements.iter().chain(&r.drawn.moons).enumerate() {
             let timeline = &r.timelines[i + 1];
             assert_eq!(timeline.body, p.designation, "{who}");
             assert_eq!(timeline.seed, p.seed, "{}", p.designation);
@@ -834,6 +845,133 @@ fn every_reference_planet_is_modelled() {
         }
     }
     assert!(count > 0);
+}
+
+/// Every moon of the references validates, orbits its planet, reads its
+/// planet's year, is synchronous with obliquity 0 against its orbit
+/// (#1296) or still free, most of them locked, and lies outside its giant's rigid Roche limit
+/// `R_p (2 ρ_p / ρ_m)^⅓` (Roche 1849, the rigid-body form), so that no
+/// floor is needed under the first orbit's 4 giant radii: the density
+/// ratio stays under 32.
+fn every_moon_is_a_moon_of_its_giant() {
+    let (mut count, mut synchronous) = (0, 0);
+    for r in references() {
+        let planets: Vec<&PlanetState> = r.planets().map(|(state, _)| state).collect();
+        for (moon, (state, _)) in r.drawn.moons.iter().zip(r.moons()) {
+            let who = moon.designation.to_string();
+            state.validate().unwrap();
+            let BodyPath::Moon { planet: rank, .. } = moon.designation.body else {
+                panic!("{who}: not a moon");
+            };
+            assert_eq!(state.orbit.host, BodyPath::Planet { rank }, "{who}");
+            let giant = planets[rank as usize];
+            assert_eq!(state.year.value(), giant.orbit.period.value(), "{who}");
+            // The planet's tides lock a moon within the age (Barnes 2017's
+            // integration), or leave it free: a far moon of a young
+            // system (seed 1's `c V`, 58 radii out at 98 Myr) still turns.
+            match state.spin.state.value() {
+                SpinState::Synchronous { .. } => {
+                    assert_eq!(state.spin.obliquity.value().0, 0.0, "{who}");
+                    synchronous += 1;
+                }
+                SpinState::Free => {}
+                other => panic!("{who}: {other:?}"),
+            }
+            let density = |s: &PlanetState| s.bulk.mean_density.value().0;
+            let ratio = density(giant) / density(state);
+            assert!(ratio < 32.0, "{who}: density ratio {ratio}");
+            let radius = Metre::from(*giant.bulk.radius.value()).0;
+            let roche = radius * (2.0 * ratio).cbrt();
+            let a = Metre::from(*state.orbit.semi_major_axis.value()).0;
+            assert!(a > roche, "{who}: {a} m inside the Roche limit {roche} m");
+            count += 1;
+        }
+    }
+    assert!(count > 0, "the references have moons");
+    assert!(
+        2 * synchronous > count,
+        "{synchronous} of {count} moons locked"
+    );
+}
+
+/// Every giant's chain keeps the bounds the Solar System's moons gave
+/// (#1296): 2 to 5 moons, the first at 4 to 8 giant radii, neighbours in
+/// 2:1 or at least 10 mutual Hill radii apart, and the disc's mass conserved within its drawn range (1 to
+/// 2.5e-4 of a gas giant, 0.9 to 1.2e-4 of an ice giant).
+fn the_giants_chains_keep_the_solar_system_bounds() {
+    let mut gas_chains = 0;
+    for r in references() {
+        for (rank, (placement, (giant, _))) in
+            r.drawn.placements.iter().zip(r.planets()).enumerate()
+        {
+            let moons: Vec<&Placement> = r
+                .drawn
+                .moons
+                .iter()
+                .filter(|m| matches!(m.designation.body, BodyPath::Moon { planet, .. } if planet as usize == rank))
+                .collect();
+            if moons.is_empty() {
+                continue;
+            }
+            let who = name(r, placement);
+            let class = *giant.class.value();
+            let gas = matches!(class, PlanetClass::GasGiant | PlanetClass::HotJupiter);
+            gas_chains += usize::from(gas);
+            // 2 to 5 drawn, fewer when the reach cuts the chain.
+            assert!((1..=5).contains(&moons.len()), "{who}: {}", moons.len());
+            // Barnes & O'Brien's bound: every moon kept lies below it, and
+            // the chain is whole when no moon of the disc could exceed it.
+            let bound = EarthMass::from(tides::max_moon_mass(
+                Kilogram::from(*placement.trial.host_mass.value()),
+                Kilogram::from(*giant.bulk.mass.value()),
+                Metre::from(*giant.bulk.radius.value()),
+                Metre::from(*placement.trial.orbit.semi_major_axis.value()),
+                ENVELOPED_K2_OVER_Q,
+                Second::from(Year::from(*r.drawn.age.value())),
+            ))
+            .0;
+            for moon in &moons {
+                assert!(moon.trial.mass.value().0 <= bound, "{who}: above eq 8");
+            }
+            let whole = bound >= 2.5e-4 * giant.bulk.mass.value().0;
+            if !whole {
+                continue;
+            }
+            let radius = AstronomicalUnit::from(Metre::from(*giant.bulk.radius.value())).0;
+            let first = moons[0].trial.orbit.semi_major_axis.value().0 / radius;
+            assert!(
+                (4.0..=8.0).contains(&first),
+                "{who}: first orbit {first} radii"
+            );
+            let host = SolarMass::from(Kilogram::from(*giant.bulk.mass.value()));
+            let pair = |m: &Placement| Pair {
+                mass: *m.trial.mass.value(),
+                a: *m.trial.orbit.semi_major_axis.value(),
+                e: *m.trial.orbit.eccentricity.value(),
+            };
+            for two in moons.windows(2) {
+                let ratio =
+                    two[1].trial.orbit.period.value().0 / two[0].trial.orbit.period.value().0;
+                let delta = mutual_hill_spacing(pair(two[0]), pair(two[1]), host);
+                assert!(
+                    (ratio - 2.0).abs() < 1e-9 || (10.0 - 1e-9..=28.0 + 1e-9).contains(&delta),
+                    "{who}: ratio {ratio}, spacing {delta}"
+                );
+            }
+            let total: f64 = moons.iter().map(|m| m.trial.mass.value().0).sum();
+            let share = total / giant.bulk.mass.value().0;
+            let (lo, hi) = if gas {
+                (1.0e-4, 2.5e-4)
+            } else {
+                (0.9e-4, 1.2e-4)
+            };
+            assert!(
+                (lo * (1.0 - 1e-12)..=hi * (1.0 + 1e-12)).contains(&share),
+                "{who}: disc {share}"
+            );
+        }
+    }
+    assert!(gas_chains > 0, "a reference gas giant has moons");
 }
 
 fn every_trial_seed_is_unique() {
@@ -1043,7 +1181,7 @@ fn one_obliquity_node_per_surface_planet() {
 /// with a surface records it with its obliquity, and the draw reuses the
 /// node (a planet without a surface, or a giant, gets its own from the
 /// draw). The trace holds one `system.draw.rotation-period` node per
-/// placement, and each placement's period is what the tides left of one
+/// placement and per moon, and each placement's period is what the tides left of one
 /// of them (`system.tide.rotation-period`, #604), derived from the
 /// planet's own mass.
 fn the_chain_draws_the_rotation_once() {
@@ -1054,7 +1192,7 @@ fn the_chain_draws_the_rotation_once() {
             .collect();
         assert_eq!(
             periods.len(),
-            r.drawn.placements.len(),
+            r.drawn.placements.len() + r.drawn.moons.len(),
             "{:?}",
             r.inputs.seed
         );
@@ -1064,7 +1202,7 @@ fn the_chain_draws_the_rotation_once() {
             _ => unreachable!("an origin added later"),
         };
         let mut seen = Vec::new();
-        for placement in &r.drawn.placements {
+        for placement in r.drawn.placements.iter().chain(&r.drawn.moons) {
             let node = placement.spin.rotation_period.node();
             assert_eq!(
                 r.trace.node(node).unwrap().code.as_str(),
@@ -1955,13 +2093,14 @@ fn the_ice_edge_is_where_the_profile_crosses_t_ice() {
     assert!(checked > 0, "no reference planet has a cap or a belt");
 }
 
-/// One `planet.surface.zonal.profile` node per published planet in the
-/// reference's trace, each planet's own: the trial solves and the probes
+/// One `planet.surface.zonal.profile` node per published planet and moon
+/// in the reference's trace, each planet's own: the trial solves and the probes
 /// run no seasonal solve.
 fn the_seasonal_solve_runs_once_per_planet() {
     for r in references() {
         let published = r
             .planets()
+            .chain(r.moons())
             .filter(|(state, _)| zonal(state).is_some())
             .count();
         let profiles: Vec<NodeId> = (0..r.trace.len())

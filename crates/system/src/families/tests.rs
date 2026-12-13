@@ -150,6 +150,7 @@ pub(crate) fn placed(trace: &mut Trace, mass: f64, au: f64, e: f64, asked: bool)
         balmer: band(trace),
     };
     let lit_sources = StellarSources::new(vec![source]).unwrap();
+    let lit_sources_mass = lit_sources.primary().mass;
     let trial = Trial {
         seed: Seed::new(1),
         mass: leaf(trace, "test.mass", EarthMass(mass)),
@@ -171,6 +172,8 @@ pub(crate) fn placed(trace: &mut Trace, mass: f64, au: f64, e: f64, asked: bool)
         metallicity: leaf(trace, "test.metallicity", Dex(0.0)),
         ice_line: leaf(trace, "test.ice-line", AstronomicalUnit(2.7)),
         archetype: None,
+        host_mass: lit_sources_mass,
+        heliocentric: None,
     };
     Placed {
         trial,

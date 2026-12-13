@@ -81,7 +81,8 @@ pub struct Reference {
     /// ids `drawn` holds. The states of `timelines` hold ids of their own
     /// keyframe's graph instead.
     pub trace: Trace,
-    /// The star's timeline, then one per placement of `drawn`, in order.
+    /// The star's timeline, then one per placement of `drawn`, in order,
+    /// then one per moon of `drawn.moons`.
     pub timelines: Vec<Timeline>,
     /// Every classification the draw made, in order, rejected tries
     /// included.
@@ -96,7 +97,30 @@ impl Reference {
     ///
     /// When a planet timeline's keyframe does not hold a planet.
     pub fn planets(&self) -> impl Iterator<Item = (&PlanetState, &CauseGraph)> {
-        self.timelines[1..].iter().map(|timeline| {
+        self.bodies(self.planet_timelines())
+    }
+
+    /// Per moon of `drawn` (`Drawn::moons`), in order: its present state
+    /// and the cause graph of that state's keyframe.
+    ///
+    /// # Panics
+    ///
+    /// When a moon timeline's keyframe does not hold a planet state.
+    pub fn moons(&self) -> impl Iterator<Item = (&PlanetState, &CauseGraph)> {
+        self.bodies(&self.timelines[1 + self.drawn.placements.len()..])
+    }
+
+    /// The planets' timelines, after the star's and before the moons'.
+    #[must_use]
+    pub fn planet_timelines(&self) -> &[Timeline] {
+        &self.timelines[1..=self.drawn.placements.len()]
+    }
+
+    fn bodies<'a>(
+        &'a self,
+        timelines: &'a [Timeline],
+    ) -> impl Iterator<Item = (&'a PlanetState, &'a CauseGraph)> {
+        timelines.iter().map(|timeline| {
             let keyframe = &timeline.keyframes[0];
             match keyframe.state() {
                 BodyState::Planet(state) => (state, keyframe.causes()),
@@ -173,8 +197,9 @@ fn real(value: f64) -> String {
 }
 
 /// A canonical text of every value of a drawn system, hashed: its
-/// designation, family, star and age, then per planet its mass, orbit,
-/// spin and fluxes, each real written with 9 significant digits.
+/// designation, family, star and age, then per planet, then per moon, its
+/// mass, orbit, spin and fluxes, each real written with 9 significant
+/// digits.
 #[must_use]
 pub fn digest(drawn: &Drawn) -> u64 {
     let star = &drawn.star;
@@ -190,7 +215,8 @@ pub fn digest(drawn: &Drawn) -> u64 {
         real(drawn.age.value().0),
         drawn.placements.len(),
     );
-    for placement in &drawn.placements {
+    // The moons follow the planets, written alike (#1296).
+    for placement in drawn.placements.iter().chain(&drawn.moons) {
         let orbit = &placement.trial.orbit;
         let source = placement.trial.sources.primary();
         text += &format!(
@@ -265,7 +291,7 @@ pub fn reference_world() -> &'static (world::World, Vec<world::Note>) {
     WORLD.get_or_init(|| {
         let (timeline, present, state) = references()
             .iter()
-            .flat_map(|reference| &reference.timelines[1..])
+            .flat_map(Reference::planet_timelines)
             .find_map(|timeline| {
                 let (present, keyframe) = timeline.present_keyframe()?;
                 let BodyState::Planet(state) = keyframe.state() else {

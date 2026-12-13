@@ -336,15 +336,18 @@ pub(super) fn chain_with(
             braked(trial, &f, primordial, trace)?
         }
     };
+    let (spin, tilt) = spin::moon_tilt(spin, trial, trace)?;
+    // Locked to the star: a synchronous planet. A synchronous moon is
+    // locked to its planet and turns once per orbit under the Sun.
     let synchronous = matches!(spin.state.value(), SpinState::Synchronous { .. });
     let locked = trace.record(
         Code::of(codes::SPIN_LOCKED),
-        synchronous,
+        synchronous && trial.heliocentric.is_none(),
         &[spin.state.node()],
     )?;
     let rotation = Rotation {
         period: spin.rotation_period,
-        obliquity: spin.obliquity,
+        obliquity: tilt,
         locked,
     };
     let settled = settled_on(*f, &rotation, snowball, trace)?;
@@ -456,7 +459,17 @@ pub(super) fn state_of(
     trace: &mut Trace,
 ) -> Result<PlanetState, InteriorError> {
     let spin = published_spin(placement, &chained);
-    let zonal = zonal_of(placement, &spin, &chained, trace)?;
+    // The seasons read the tilt the climate read: a planet's obliquity, a
+    // synchronous moon's equator against its planet's orbit
+    // ([`spin::moon_tilt`]).
+    let seasons = chained.rotation.map_or_else(
+        || spin.clone(),
+        |rotation| Spin {
+            obliquity: rotation.obliquity,
+            ..spin.clone()
+        },
+    );
+    let zonal = zonal_of(placement, &seasons, &chained, trace)?;
     let Chained {
         living,
         class,
@@ -493,7 +506,7 @@ pub(super) fn state_of(
             climate: climate.global.clone(),
             liquid: liquid(climate, &ground.water, &bulk, trace)?,
             terrain: terrain(bare, climate, trace)?,
-            impacts: impacts(&trial.sources, &trial.orbit, &bulk, trace)?,
+            impacts: impacts(&trial.sources, trial.star_orbit(), &bulk, trace)?,
             life: living.life.expect("a climate has a life node"),
             zonal,
         }),
@@ -503,8 +516,9 @@ pub(super) fn state_of(
         sources: trial.sources.clone(),
         age: trial.age,
         orbit: trial.orbit.clone(),
-        // A planet orbits the star: its year is its orbital period.
-        year: trial.orbit.period,
+        // The year round the star: a planet's orbital period, a moon's
+        // planet's.
+        year: trial.star_orbit().period,
         spin,
         bulk,
         composition: Composition {
@@ -560,7 +574,7 @@ fn zonal_of(
     let Some(inputs) = climate.zonal else {
         return Ok(None);
     };
-    let orbit = &placement.trial.orbit;
+    let orbit = placement.trial.star_orbit();
     let tilt = annual_tilt(Radian::from(*spin.obliquity.value()));
     let Some(profile) = seasonal_profile(placement, spin, &inputs, ground.water.ocean_share) else {
         return Ok(None);
@@ -634,7 +648,7 @@ pub(super) fn seasonal_profile(
     inputs: &ZonalInputs,
     ocean_share: Option<Traced<Fraction>>,
 ) -> Option<Profile> {
-    let orbit = &placement.trial.orbit;
+    let orbit = placement.trial.star_orbit();
     let e = *orbit.eccentricity.value();
     let tilt = annual_tilt(Radian::from(*spin.obliquity.value()));
     // The circular flux of each star, W m-2 (`S0/4`): the mean flux the

@@ -30,7 +30,7 @@ const CELL: Metre = Metre(15e3);
 fn the_coast_factor_census() {
     let mut worst = (0.0_f64, String::new(), 0);
     for reference in references() {
-        for timeline in &reference.timelines[1..] {
+        for timeline in reference.planet_timelines() {
             let BodyState::Planet(state) = timeline.keyframes[0].state() else {
                 continue;
             };
@@ -141,7 +141,7 @@ fn band_mean(forcing: &Forcing, ocean: f64, b: usize, s: usize) -> f64 {
 #[ignore = "heavy: generates the 15 km worlds of the reference planets"]
 fn the_precipitation_census() {
     for reference in references() {
-        for timeline in &reference.timelines[1..] {
+        for timeline in reference.planet_timelines() {
             let BodyState::Planet(state) = timeline.keyframes[0].state() else {
                 continue;
             };

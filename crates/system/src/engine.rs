@@ -10,6 +10,7 @@
 
 use timeline::{BodyState, Keyframe, Timeline, Trace};
 
+use crate::moons;
 use crate::planet::{Chain, model};
 use crate::{Classify, Drawn, ENGINE_VERSION, Inputs, SystemError, draw_with};
 
@@ -22,14 +23,16 @@ pub struct Generated {
     /// The system's trace: the draw's nodes, then the planet model's.
     pub trace: Trace,
     /// One timeline per body: the star's, then one per placement in the
-    /// draw's order (closest first). Each has one keyframe, at the
+    /// draw's order (closest first), then one per moon (`Drawn::moons`,
+    /// grouped by planet, closest first). Each has one keyframe, at the
     /// present, whose state holds ids of that keyframe's own graph.
     pub timelines: Vec<Timeline>,
 }
 
 /// The timelines of the system `inputs` asks for: the star's first, then
-/// one per planet in the draw's order, each with one keyframe at the
-/// present. A planet's timeline carries its body seed.
+/// one per planet in the draw's order, then one per moon of the giants
+/// (grouped by planet, closest first, #1296), each with one keyframe at
+/// the present. A planet's timeline carries its body seed.
 ///
 /// # Errors
 ///
@@ -56,12 +59,17 @@ pub fn generate(inputs: &Inputs) -> Result<Vec<Timeline>, SystemError> {
 /// As [`generate`], plus those of `classify`.
 pub fn generate_with(inputs: &Inputs, classify: impl Classify) -> Result<Generated, SystemError> {
     let mut trace = Trace::new();
-    let drawn = draw_with(inputs, &mut trace, classify)?;
-    let states = drawn
+    let mut drawn = draw_with(inputs, &mut trace, classify)?;
+    let mut states = drawn
         .placements
         .iter()
         .map(|placement| model(placement, &mut trace))
         .collect::<Result<Vec<_>, _>>()?;
+    // The giants' moons read their modelled planets (#1296).
+    drawn.moons = moons::draw(&drawn, &states, &mut trace)?;
+    for moon in &drawn.moons {
+        states.push(model(moon, &mut trace)?);
+    }
     // Every keyframe after the last model call: each freezes the whole
     // trace's subgraph its state holds.
     let present = *drawn.age.value();
@@ -77,7 +85,7 @@ pub fn generate_with(inputs: &Inputs, classify: impl Classify) -> Result<Generat
             &trace,
         )?],
     )?);
-    for (placement, state) in drawn.placements.iter().zip(states) {
+    for (placement, state) in drawn.placements.iter().chain(&drawn.moons).zip(states) {
         timelines.push(Timeline::new(
             placement.designation,
             placement.seed,

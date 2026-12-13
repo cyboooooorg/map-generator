@@ -35,6 +35,9 @@ mod codes {
     pub(crate) const SPIN_STATE: &str = "system.tide.spin-state";
     /// The uniform the end state of a despun rocky body is drawn with.
     pub(crate) const CAPTURE_DRAW: &str = "system.tide.capture-draw";
+    /// A synchronous moon's obliquity against its own orbit, 0: Cassini
+    /// state 1, approximated (#1296).
+    pub(crate) const CASSINI_OBLIQUITY: &str = "system.tide.cassini-obliquity";
 }
 
 /// Definition: the longitude that faces the host of a synchronous body,
@@ -307,7 +310,7 @@ pub(crate) fn tidal(
     trial: &Trial,
     trace: &mut Trace,
 ) -> Result<Spin, SystemError> {
-    let host = trial.sources.primary().mass;
+    let host = trial.host_mass;
     let orbit = &trial.orbit;
     let e = orbit.eccentricity.value().get();
     let tide = Tide {
@@ -399,6 +402,39 @@ pub(crate) fn tidal(
         obliquity: primordial.obliquity,
         state,
     })
+}
+
+/// The obliquity a moon's spin publishes and the tilt its climate reads
+/// against its planet's orbit round the star. A planet keeps its own for
+/// both. A synchronous moon's obliquity against its own orbit is 0
+/// (`system.tide.cassini-obliquity`, from its spin state): an
+/// approximation of Cassini state 1, Titan's pole being at 0.3° (Stiles
+/// et al. 2008, AJ 135, 1669, abstract; it "closely follows but departs
+/// slightly from a Cassini state", § 6). Its equator then lies in its
+/// orbit, at its orbit's inclination to the planet's orbit (the planet's
+/// obliquity, the moon orbiting in its equator), the tilt its seasons
+/// read. A moon the tides left unlocked keeps its drawn obliquity for
+/// both, its node against its orbit being undrawn: an approximation.
+///
+/// # Errors
+///
+/// The trace's.
+pub(crate) fn moon_tilt(
+    spin: Spin,
+    trial: &Trial,
+    trace: &mut Trace,
+) -> Result<(Spin, Traced<Degree>), SystemError> {
+    let synchronous = matches!(spin.state.value(), SpinState::Synchronous { .. });
+    if trial.heliocentric.is_none() || !synchronous {
+        let tilt = spin.obliquity;
+        return Ok((spin, tilt));
+    }
+    let obliquity = trace.record(
+        Code::of(codes::CASSINI_OBLIQUITY),
+        Degree(0.0),
+        &[spin.state.node()],
+    )?;
+    Ok((Spin { obliquity, ..spin }, trial.orbit.inclination))
 }
 
 /// The primordial spin of a placement the planet chain did not carry

@@ -110,6 +110,7 @@ pub(super) fn trial(trace: &mut Trace, seed: u64, mass: f64, au: f64, ecc: f64) 
         host: timeline::BodyPath::Star,
     };
     let lit_sources = StellarSources::new(vec![source]).unwrap();
+    let lit_sources_mass = lit_sources.primary().mass;
     Trial {
         seed: Seed::new(seed),
         mass: leaf(trace, "test.mass", EarthMass(mass)),
@@ -120,6 +121,8 @@ pub(super) fn trial(trace: &mut Trace, seed: u64, mass: f64, au: f64, ecc: f64) 
         metallicity: leaf(trace, "test.metallicity", Dex(0.0)),
         ice_line: leaf(trace, "test.ice-line", AstronomicalUnit(2.7)),
         archetype: None,
+        host_mass: lit_sources_mass,
+        heliocentric: None,
     }
 }
 

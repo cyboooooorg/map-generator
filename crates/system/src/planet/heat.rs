@@ -96,7 +96,7 @@ pub(crate) fn heat(
         }
     };
 
-    let primary = trial.sources.primary().mass;
+    let primary = trial.host_mass;
     let orbit = &trial.orbit;
     let kind = body_tidal_kind(body, envelope.value().get());
     let mut from = vec![
