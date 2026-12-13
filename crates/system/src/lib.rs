@@ -11,6 +11,14 @@ mod draw;
 pub mod engine;
 mod error;
 mod families;
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "the planet chain calls it from the next step of #1297"
+    )
+)]
+mod impact;
 mod impacts;
 mod inputs;
 mod moons;
