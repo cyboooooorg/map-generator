@@ -133,9 +133,11 @@ pub fn new_sample(grid: &Grid, world: &World) -> Option<Sample> {
     let sea = values(relief::SEA)?;
     let n = grid.cell_count();
     let heights: Vec<f32> = (0..n).map(|k| height.get_f32(k)).collect();
-    // Definition: land is above the waterline, as on the legacy side: a
-    // pit under it apart from the sea (#1298) is not land here either.
-    let land: Vec<bool> = heights.iter().map(|&h| h > 0.0).collect();
+    // Definition: on a world with a sea, land is above the waterline, as
+    // on the legacy side: a pit under it apart from the sea (#1298) is not
+    // land here either. A world without a sea is all land.
+    let wet = (0..n).any(|k| sea.get_f32(k) == 1.0);
+    let land: Vec<bool> = heights.iter().map(|&h| !wet || h > 0.0).collect();
     let weights: Vec<f64> = (0..n).map(|k| grid.area(k)).collect();
     let total: f64 = weights.iter().sum();
     let detached: f64 = (0..n)
