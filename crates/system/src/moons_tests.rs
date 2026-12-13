@@ -421,6 +421,15 @@ fn a_moon_past_the_reach_is_dropped() {
 }
 
 #[test]
+fn the_chains_impact_moon_is_always_kept() {
+    // Over the despun bound and past the reach: the chain kept it, so it stays.
+    let despun = earth(Some(EarthMass(5e-9)));
+    let radii = despun.hill.0 / despun.radius.0;
+    let impact = moon(Origin::Impact, 1e-2, radii, 0.0, 0.0);
+    assert_eq!(despun.fates(&[impact]), [Fate::Kept]);
+}
+
+#[test]
 fn same_seed_same_moons() {
     let host = earth(None);
     let draw = |seed| {

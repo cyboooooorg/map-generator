@@ -887,7 +887,10 @@ impl Rocky {
         let mut fates: Vec<Fate> = candidates
             .iter()
             .map(|moon| {
-                if self.stable(moon) {
+                // The impact moon passed its own checks in the chain, which
+                // already braked the planet with it: dropping it here would
+                // leave a spin set by a moon that is not there.
+                if moon.origin == Origin::Impact || self.stable(moon) {
                     Fate::Kept
                 } else {
                     Fate::Unstable
