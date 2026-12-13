@@ -363,3 +363,22 @@ fn the_roche_break_up_fraction_is_the_root_of_eight_over_twenty_seven() {
     let at_equator = gm / equator + 0.5 * omega * omega * equator * equator;
     assert!((pole - at_equator).abs() < ROUND_OFF);
 }
+
+/// Barnes & O'Brien 2002's case of HD 209458b (§ 4): `M_* = 1.1 M☉`,
+/// `M_p = 0.69 M_J`, `a_p = 0.0468 au`, `R_p = 1.35 R_J`, `Q_p = 1e5` with
+/// `k2_p = 0.5`, `T = 5 Gyr`: eq 8 gives about 7.1e-7 Earth masses
+/// (7.136e-7 evaluated by hand; tolerance: the rounding of that value).
+#[test]
+fn hd_209458_b_keeps_only_a_tiny_moon() {
+    let jupiter = Kilogram(JUPITER_MASS_PARAMETER / GRAVITATIONAL_CONSTANT);
+    let bound = max_moon_mass(
+        Kilogram(1.1 * SOLAR_MASS.0),
+        Kilogram(0.69 * jupiter.0),
+        Metre(1.35 * JUPITER_RADIUS.0),
+        Metre(0.0468 * ASTRONOMICAL_UNIT.0),
+        0.5 / 1e5,
+        Second::from(Year::from(Gyr(5.0))),
+    );
+    let earths = bound.0 / EARTH_MASS.0;
+    assert!((earths / 7.136e-7 - 1.0).abs() < 1e-3, "{earths}");
+}

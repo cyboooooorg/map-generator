@@ -6,14 +6,16 @@
 //! No test here draws a system of its own: each draws reference 1
 //! (`regression::reference_requests()[0]`, seed 1 at solar metallicity),
 //! through `report` or, with the flags that give the same inputs, through
-//! `dispatch`. These draws stay cheap: reference 1 is giants only (a hot
-//! Jupiter and a gas giant), so the planet model solves no climate.
+//! `dispatch`. Reference 1's planets are giants only (a hot Jupiter and a
+//! gas giant), whose climates the planet model does not solve; its moons'
+//! it does (#1296).
 //!
 //! They do not read `regression::references()`: nextest runs each test in
 //! its own process, and a process that calls it generates the eight
 //! systems (about 350 s in debug, measured for #785), while reference 1
-//! costs each test about 0.1 s. Hence separate tests rather than named checks of one
-//! test sharing the references, as in `planets.rs` (#785).
+//! costs each test about 2.5 s in debug (measured for #1296). Hence
+//! separate tests rather than named checks of one test sharing the
+//! references, as in `planets.rs` (#785).
 
 use std::sync::OnceLock;
 
@@ -25,7 +27,7 @@ use regression::reference_requests;
 use science::units::Gyr;
 use serde_json::Value;
 use system::{ArchetypeId, Inputs};
-use timeline::{BodyState, Code, Seed, TracedFields};
+use timeline::{BodyPath, BodyState, Code, Seed, TracedFields};
 
 /// The flags that give reference 1's inputs.
 const REFERENCE_ONE: &[&str] = &["--seed", "1", "--metallicity", "0"];
@@ -64,7 +66,13 @@ fn reference_one_json() -> &'static Value {
 fn every_timeline_has_one_keyframe_at_the_present() {
     let report = report_one();
     assert!(!report.planets.is_empty(), "reference 1 draws a planet");
-    assert_eq!(report.timelines.len(), 1 + report.planets.len());
+    // The star, the planets, then the giants' moons (#1296).
+    let moons = &report.timelines[1 + report.planets.len()..];
+    assert!(
+        moons
+            .iter()
+            .all(|t| matches!(t.body.body, BodyPath::Moon { .. }))
+    );
     assert!(matches!(
         report.timelines[0].keyframes[0].state(),
         BodyState::Star(_)
@@ -167,7 +175,10 @@ fn prints_the_draw_as_json() {
         }
     }
     let timelines = json["timelines"].as_array().unwrap();
-    assert_eq!(timelines.len(), 1 + planets.len());
+    assert!(
+        timelines.len() > planets.len(),
+        "the star, the planets, the moons"
+    );
     for timeline in &timelines[1..] {
         let state = &timeline["keyframes"][0]["state"]["planet"];
         assert!(state["class"].is_object(), "{timeline}");
@@ -221,13 +232,15 @@ fn a_unique_code_explains_it() {
 #[test]
 fn a_repeated_code_is_ambiguous() {
     let report = reference_one_json();
-    let planets = report["timelines"].as_array().unwrap().len() - 1;
+    let planets = report["planets"].as_array().unwrap().len();
+    let moons = report["timelines"].as_array().unwrap().len() - 1 - planets;
     assert!(planets >= 2, "reference 1 draws {planets} planets");
     match explain(report, "system.draw.period") {
         Err(ExplainError::Ambiguous { pointers, .. }) => {
             // Each planet holds its period node twice: in its orbit and
-            // as its year, the same node round the star (#1296).
-            assert_eq!(pointers.len(), 2 * planets, "{pointers:?}");
+            // as its year, the same node round the star; each moon holds
+            // its planet's as its year (#1296).
+            assert_eq!(pointers.len(), 2 * planets + moons, "{pointers:?}");
             assert!(
                 pointers
                     .iter()

@@ -604,8 +604,10 @@ to $C$, never above it.
   tested much beyond the Solar System's impact speeds. The knee and the use
   of Mercury's speed as the ceiling are calibrations.
 
-**A giant's moons.** *Legacy only: the rewrite has no moons yet (T2,
-#604).* The impactors of the outer giants' moons are mostly
+**A giant's moons.** *Legacy only: the rewrite's moons (#1296) take
+their giant's heliocentric flux by the rule above, without its focusing
+([How many moons?](how-many-moons.md#where-it-departs-from-the-science)).*
+The impactors of the outer giants' moons are mostly
 ecliptic comets, focused by the giant's gravity, at a rate per unit area
 that falls outward through its moons (Zahnle et al. 2003). A moon of a
 gas or ice giant takes (`impacts::giant_moon_flux`) the heliocentric flux

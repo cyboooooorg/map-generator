@@ -21,7 +21,7 @@ pub struct SystemCommand {
     #[arg(long)]
     pub explain: Option<String>,
     /// Also write the SVG cross-section of each body's layers at its
-    /// present (the star and every planet) to
+    /// present (the star, every planet and every moon) to
     /// DIR/<body>-<id8>-interior.svg (<id8>: the first 8 hex digits of
     /// the system's id), creating DIR when missing. stdout is unchanged.
     #[arg(long, value_name = "DIR")]

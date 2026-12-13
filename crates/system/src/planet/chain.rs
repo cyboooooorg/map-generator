@@ -336,15 +336,18 @@ pub(super) fn chain_with(
             braked(trial, &f, primordial, trace)?
         }
     };
+    let (spin, tilt) = spin::moon_tilt(spin, trial, trace)?;
+    // Locked to the star: a synchronous planet. A synchronous moon is
+    // locked to its planet and turns once per orbit under the Sun.
     let synchronous = matches!(spin.state.value(), SpinState::Synchronous { .. });
     let locked = trace.record(
         Code::of(codes::SPIN_LOCKED),
-        synchronous,
+        synchronous && trial.heliocentric.is_none(),
         &[spin.state.node()],
     )?;
     let rotation = Rotation {
         period: spin.rotation_period,
-        obliquity: spin.obliquity,
+        obliquity: tilt,
         locked,
     };
     let settled = settled_on(*f, &rotation, snowball, trace)?;
@@ -456,7 +459,17 @@ pub(super) fn state_of(
     trace: &mut Trace,
 ) -> Result<PlanetState, InteriorError> {
     let spin = published_spin(placement, &chained);
-    let zonal = zonal_of(placement, &spin, &chained, trace)?;
+    // The seasons read the tilt the climate read: a planet's obliquity, a
+    // synchronous moon's equator against its planet's orbit
+    // ([`spin::moon_tilt`]).
+    let seasons = chained.rotation.map_or_else(
+        || spin.clone(),
+        |rotation| Spin {
+            obliquity: rotation.obliquity,
+            ..spin.clone()
+        },
+    );
+    let zonal = zonal_of(placement, &seasons, &chained, trace)?;
     let Chained {
         living,
         class,

@@ -2115,8 +2115,9 @@ fluence and shoreline), with two rules of its own:
   captured moon (a body from beyond the ice line, Triton) keeps these
   ices; a moon born of an impact, or without ice, draws as a planet. The
   amounts kept are the planet rule's (1 % of the ice in NH₃ and in CH₄),
-  which give Titan its nitrogen. The rewrite has no moons yet; its Titan,
-  a planet, takes its nitrogen from the share of its NH₃ its interior
+  which give Titan its nitrogen. The rewrite draws a giant's moons
+  (#1296) as it draws planets, without this rule: its Titan, planet or
+  moon, takes its nitrogen from the share of its NH₃ its interior
   decomposes, its ice carrying no N₂ (*Titan's nitrogen* above).
 - *Inside a giant's magnetosphere, no shield.* A moon of a giant (a host
   of 10 M⊕ or more) meets the unshielded escape whatever its own dynamo:

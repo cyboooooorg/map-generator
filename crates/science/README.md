@@ -106,18 +106,18 @@ heats (K-40's half-life is DDEP 2025's, shared with the argon,
 `potassium_40_decayed`; potassium's heat per kilogram derives from DDEP's
 decay data); secular cooling scales Earth's 26.4 TW by the silicate mass;
 tidal heat is Peale, Cassen and Reynolds (1979). The `Calibration:` constants
-(U, Th, cooling time and mass exponent, rocky and icy k2/Q) are listed,
-with what was searched, in [The heat inside](../../docs/science/planet-interiors.md#the-heat-inside).
+(U, Th, cooling time and exponent, k2/Q) and what was searched: [The heat inside](../../docs/science/planet-interiors.md#the-heat-inside).
 
 ## Stars, light and orbits
 
-`science::stellar`: `life` (ZAMS age, TAMS or `Beyond(20 Gyr)`), `main_sequence`
-(R, L, T_eff) and `profile` (layers; ρ, P, T, fusion share) of a star of 0.08-8
-M☉ and [Fe/H] −1 to +0.5, from the tables of `data/`, and `CLASS_BOUNDS`
-(Pecaut & Mamajek); see [STELLAR.md](data/STELLAR.md#reading-the-tables).
+`science::stellar`: `life` (ZAMS age, TAMS or `Beyond(20 Gyr)`),
+`main_sequence` (R, L, T_eff) and `profile` (layers; ρ, P, T, fusion share)
+of a star of 0.08-8 M☉ and [Fe/H] −1 to +0.5, from the tables of `data/`, and
+`CLASS_BOUNDS` (Pecaut & Mamajek); [STELLAR.md](data/STELLAR.md#reading-the-tables).
 `science::xuv` (`history`): a star's XUV, Lyman α, Balmer history; see [XUV fluence](../../docs/science/planet-atmospheres.md#xuv-fluence).
 `science::orbit`: Kepler, flux, ice line, Roche period, Hill floors, several
-stars' light (`combined_light`, `combined_equilibrium`). `science::tides`: [spin-down](../../docs/science/tidal-locking.md#how-it-computes-them).
+stars' light (`combined_light`, `combined_equilibrium`). `science::tides`: [spin-down](../../docs/science/tidal-locking.md#how-it-computes-them),
+[heaviest moon](../../docs/science/how-many-moons.md#how-it-computes-them).
 `science::outgassing` also makes the air's argon (`radiogenic_argon`,
 `argon_degassed_share`). `science::{escape, dynamo, outgassing, volatiles,
 habitable, tectonics, photochemistry}`: [planet

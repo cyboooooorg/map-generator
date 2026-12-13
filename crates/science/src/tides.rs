@@ -2,7 +2,9 @@
 //! despinning of Barnes 2017, integrated in closed form, the
 //! pseudo-synchronous rate a fluid body settles at (Leconte et al. 2010,
 //! after Hut 1981), and the Roche-model break-up bound of a centrally
-//! condensed body. See `docs/science/tidal-locking.md`.
+//! condensed body. See `docs/science/tidal-locking.md`. Also the heaviest
+//! moon a planet's tides leave it over an age (Barnes & O'Brien 2002),
+//! see `docs/science/how-many-moons.md`.
 
 use crate::constants::GRAVITATIONAL_CONSTANT;
 use crate::units::{Kilogram, Metre, Radian, Second};
@@ -27,6 +29,38 @@ pub const ROCHE_BREAK_UP_FRACTION: f64 = 0.544_331_053_951_817_4;
 /// Source: Jupiter's moment of inertia factor `C / (M R²)`, 0.254 (NASA
 /// NSSDCA Jupiter fact sheet, row "Moment of inertia (I/MR²)").
 pub const JUPITER_MOMENT_OF_INERTIA: f64 = 0.254;
+
+/// Source: the outermost stable prograde moon orbit as a share of the
+/// planet's Hill radius, `f = 0.36` (Barnes & O'Brien 2002, ApJ 575,
+/// 1087, eq 6), the orbit [`max_moon_mass`] lets a moon migrate out to.
+pub const PROGRADE_STABLE_HILL_FRACTION: f64 = 0.36;
+
+/// The heaviest moon a planet's tides leave it at `age`: a heavier moon
+/// spirals out past [`PROGRADE_STABLE_HILL_FRACTION`] of the Hill radius
+/// and is lost, or (round a planet the star despun) in. Barnes & O'Brien
+/// 2002 (ApJ 575, 1087; arXiv:astro-ph/0205035) eq 8:
+///
+/// `M_max = (2/13) [(f a_p)³ / (3 M_*)]^(13/6) M_p^(8/3) Q_p / (3 k2_p T R_p⁵ √G)`
+///
+/// with `star` the star's mass `M_*`, `planet` and `radius` the planet's
+/// `M_p` and `R_p`, `axis` its heliocentric semi-major axis `a_p`,
+/// `k2_over_q` its `k2_p / Q_p` and `age` the time `T`.
+pub fn max_moon_mass(
+    star: Kilogram,
+    planet: Kilogram,
+    radius: Metre,
+    axis: Metre,
+    k2_over_q: f64,
+    age: Second,
+) -> Kilogram {
+    let stable = (PROGRADE_STABLE_HILL_FRACTION * axis.0).powi(3) / (3.0 * star.0);
+    // Source: Barnes & O'Brien 2002 eq 8's coefficient 2/13 and powers
+    // 13/6 and 8/3.
+    Kilogram(
+        2.0 / 13.0 * stable.powf(13.0 / 6.0) * planet.0.powf(8.0 / 3.0)
+            / (3.0 * k2_over_q * age.0 * radius.0.powi(5) * GRAVITATIONAL_CONSTANT.sqrt()),
+    )
+}
 
 /// A body raising and feeling its host's tide on its orbit.
 #[derive(Clone, Copy, Debug, PartialEq)]

@@ -14,7 +14,7 @@
 //! ones. What has no analogue among the references (a wet Mars-like dichotomy, gravities
 //! of 0.2 and 3 g) stays in tier 3.
 
-use regression::references;
+use regression::{Reference, references};
 use science::relief::spectrum::relief_scale;
 use science::surface::LAVA_TEMPERATURE;
 use science::units::{Metre, MetrePerSecondSquared};
@@ -90,7 +90,7 @@ fn heights(state: &PlanetState, seed: Seed, grid: &Grid) -> Vec<f32> {
 fn laid() -> Vec<Laid> {
     references()
         .iter()
-        .flat_map(|reference| &reference.timelines[1..])
+        .flat_map(Reference::planet_timelines)
         .filter_map(|timeline| {
             let BodyState::Planet(state) = timeline.keyframes[0].state() else {
                 return None;

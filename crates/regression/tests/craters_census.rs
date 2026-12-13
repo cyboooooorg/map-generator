@@ -97,6 +97,7 @@ fn world_of(archetype: &'static str, seed: u64, pick: impl Fn(&PlanetState) -> b
     let timelines = system::generate(&inputs).unwrap();
     let (state, seed) = timelines[1..]
         .iter()
+        .filter(|t| matches!(t.body.body, timeline::BodyPath::Planet { .. }))
         .find_map(|t| match t.keyframes[0].state() {
             BodyState::Planet(state) if state.surface.is_some() && pick(state) => {
                 Some((state.clone(), t.seed))

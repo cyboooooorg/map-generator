@@ -229,6 +229,7 @@ pub(crate) fn draw_labelled(
     shift: &Shift,
 ) -> Result<Drawn, InteriorError> {
     let beyond = formed_beyond_ice_line(trial);
+    let moon = trial.heliocentric.is_some();
     let cmf = core_mass_fraction(seed.derive(labels.core));
     let water = water_draws(seed.derive(labels.water));
     let radiogenic = radiogenic_abundance(seed.derive(labels.radiogenic));
@@ -252,11 +253,17 @@ pub(crate) fn draw_labelled(
         ),
         None => {
             // An archetype may set the migration flag alone (`migrated`).
-            let (migration, provenance) = asked
-                .and_then(|a| a.migrated)
-                .map_or((water.migrated, Provenance::Drawn), |m| {
-                    (m, Provenance::Input)
-                });
+            // A moon never migrated: its ice comes from its disc's ice
+            // line alone (#1296).
+            let (migration, provenance) = if moon {
+                (false, Provenance::Imposed)
+            } else {
+                asked
+                    .and_then(|a| a.migrated)
+                    .map_or((water.migrated, Provenance::Drawn), |m| {
+                        (m, Provenance::Input)
+                    })
+            };
             let fraction = if beyond || migration {
                 water.icy
             } else {
@@ -270,6 +277,9 @@ pub(crate) fn draw_labelled(
     };
     let envelope = match asked.and_then(|a| a.envelope_fraction) {
         Some(f) => ((f, Provenance::Input), None),
+        // A moon grows in its giant's disc and captures no nebular gas: a
+        // declared rule (#1296, `docs/science/how-many-moons.md`).
+        None if moon => ((0.0, Provenance::Imposed), None),
         None => ((envelope.fraction, Provenance::Drawn), envelope.heavy_mass),
     };
     record(
