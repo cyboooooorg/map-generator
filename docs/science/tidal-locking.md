@@ -230,18 +230,20 @@ flowchart LR
 
 *The rewrite brakes every planet's spin with its star's tides (track T2,
 #604), and a giant's regular moons' with their giant's (#1296): a moon
-locked to its giant publishes obliquity 0. The moons of rocky planets
-come later (#1297), the viewer's dial with T5 (#607); the legacy app's
-rules are in `legacy-final`.*
+locked to its giant publishes obliquity 0. A rocky planet's giant-impact
+moon brakes it first, then the star's tides (#1297); the viewer's dial
+comes with T5 (#607); the legacy app's rules are in `legacy-final`.*
 
 ### What you see
 
 - **A planet's spin state.** Every planet's spin in the timeline carries
   a state: `free` (still turning, or a fluid planet at its
   pseudo-synchronous rate), `synchronous` (one turn per orbit, its
-  longitude 0° facing the star on average) or `resonant` (3:2 or 2:1,
-  three turns every two orbits or two per orbit). Its rotation period is
-  then exactly the orbit's, two thirds of it or half of it.
+  longitude 0° facing the star on average), `resonant` (3:2 or 2:1,
+  three turns every two orbits or two per orbit) or `corotating` (one
+  turn per orbit of its impact moon, which the planet's tides stopped
+  there, as Pluto with Charon). Its rotation period is then exactly the
+  orbit's, two thirds of it, half of it or the moon's.
 - **A synchronous planet has no seasons by latitude.** Its climate reads
   it locked: the ice forms on its night side, the lava rule reads the
   temperature under the star, and it publishes no zonal profile; its
@@ -362,8 +364,10 @@ convention, as the Moon's prime meridian is its mean sub-Earth point
   spin further: a despun planet takes its end state at once.
 - **One moment of inertia for every enveloped planet,** Jupiter's 0.254
   (Saturn's is 0.210).
-- **The star only.** Moons do not brake their planet, and a planet's
-  orbit is not circularised by the tides.
+- **The star, and one impact moon.** Only a rocky planet's impact moon
+  brakes its planet, before the star's tides and not together with them
+  (#1297); a giant's moons do not, and a planet's orbit is not
+  circularised by the tides.
 - **A rotating climate for 3:2 and 2:1 worlds**, whose solar day lasts
   two orbits or one.
 

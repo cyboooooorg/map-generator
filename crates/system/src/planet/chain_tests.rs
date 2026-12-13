@@ -1081,7 +1081,8 @@ fn the_carried_and_rerun_chains_draw_the_same_impact_moon() {
     let (t, carried) = with_impact_moon(&mut trace);
     let obliquity = carried.spin.as_ref().unwrap().obliquity;
     let rerun = super::chain::chain(&t, Spun::Obliquity(&obliquity), &mut trace).unwrap();
-    assert_eq!(rerun.impact_moon, carried.impact_moon);
+    let values = |c: &Chained| c.impact_moon.map(|moon| (moon.mass, moon.axis));
+    assert_eq!(values(&rerun), values(&carried));
 }
 
 #[test]
@@ -1099,10 +1100,10 @@ fn a_moon_draws_no_impact_moon() {
 #[test]
 fn a_rocky_planet_with_an_impact_moon_gets_one_numbered_1() {
     // The first seed with an impact moon is placed; the first corotating
-    // planet, if one turns up in the scan, turns once per orbit of that
-    // moon, Kepler's period with the planet's mass as the host.
+    // planet turns once per orbit of that moon, bit for bit, Kepler's
+    // period with the planet's mass as the host.
     let (mut placed_one, mut corotating) = (false, false);
-    for seed in 1..40 {
+    for seed in 1..200 {
         let mut trace = Trace::new();
         let t = sun_trial(&mut trace, seed, 1.0, 1.0, 0.0);
         let chained = super::chain::chain(&t, Spun::Trial, &mut trace).unwrap();
@@ -1113,7 +1114,8 @@ fn a_rocky_planet_with_an_impact_moon_gets_one_numbered_1() {
             let outcome = class_of(&t, &trace).unwrap();
             let planet = placed(&t, &outcome, &mut trace);
             let (state, kept) = super::model_with_moon(&planet, &mut trace).unwrap();
-            assert_eq!(kept, Some(impact));
+            let kept = kept.expect("the model keeps the moon");
+            assert_eq!((kept.mass, kept.axis), (impact.mass, impact.axis));
             let moon = crate::moons::of_impact(
                 (SystemNumber::new(SYSTEM).unwrap(), Seed::new(1)),
                 0,
@@ -1139,13 +1141,16 @@ fn a_rocky_planet_with_an_impact_moon_gets_one_numbered_1() {
                 *chained.living.settled.bare.body.bulk().mass.value(),
             ));
             let orbital = science::orbit::period(impact.axis, host);
-            assert_eq!(spin.rotation_period.value().0, orbital.0);
+            assert_eq!(
+                spin.rotation_period.value().0.to_bits(),
+                orbital.0.to_bits()
+            );
             corotating = true;
         }
         if placed_one && corotating {
             break;
         }
     }
-    assert!(placed_one, "one seed in 40 draws an impact moon");
-    println!("a corotating planet was found: {corotating}");
+    assert!(placed_one, "one seed in 200 draws an impact moon");
+    assert!(corotating, "one seed in 200 leaves a corotating planet");
 }

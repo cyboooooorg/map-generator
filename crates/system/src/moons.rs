@@ -577,9 +577,16 @@ pub(crate) fn of_impact(
     impact: ImpactMoon,
     trace: &mut Trace,
 ) -> Result<Placement, SystemError> {
-    let from = [state.bulk.mass.node(), state.spin.state.node()];
-    let mass = trace.record(Code::of(codes::IMPACT_MASS), impact.mass, &from)?;
-    let a = trace.record(Code::of(codes::IMPACT_AXIS), impact.axis, &from)?;
+    let mass = trace.record(
+        Code::of(codes::IMPACT_MASS),
+        impact.mass,
+        &[state.bulk.mass.node(), impact.mass_from],
+    )?;
+    let a = trace.record(
+        Code::of(codes::IMPACT_AXIS),
+        impact.axis,
+        &[state.bulk.mass.node(), impact.axis_from],
+    )?;
     let host_mass = trace.record(
         Code::of(codes::HOST_MASS),
         SolarMass::from(Kilogram::from(*state.bulk.mass.value())),

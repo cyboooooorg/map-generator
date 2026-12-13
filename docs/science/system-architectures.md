@@ -144,8 +144,10 @@ M/M_\odot$. Giants scale their positions with it: Fulton's break near
 **What we do not know.** No source gives an obliquity for giants, nor a
 primordial spin for ice giants (Bryan et al. 2018 leave them out of their
 test). The star's tides then brake the birth spin (#604, see [Why does a
-world always show the same face to its host?](tidal-locking.md)); Cassini
-states are not modelled.
+world always show the same face to its host?](tidal-locking.md)); a rocky
+planet with a giant-impact moon starts instead from a post-impact spin
+the moon brakes first (#1297, see [How many moons can a planet
+keep?](how-many-moons.md)). Cassini states are not modelled.
 
 ## In the app
 

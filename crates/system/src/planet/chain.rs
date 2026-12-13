@@ -378,9 +378,9 @@ pub(super) fn chain_with(
 /// The spin the primary's tides leave to the formed planet `f` of
 /// `trial`, born with `primordial` ([`spin::tidal`]): its mass and radius
 /// now, its structure's moment of inertia and its tidal response
-/// ([`body_tidal_kind`], as its tidal heat's). A planet (not a moon) then
-/// takes the impact moon it may keep and the spin that moon leaves it
-/// ([`impact::braked_by_moon`]).
+/// ([`body_tidal_kind`], as its tidal heat's). A planet (not a moon)
+/// first takes the impact moon it may keep and the spin that moon leaves
+/// it, then the star's tides on that spin ([`impact::braked_by_moon`]).
 fn braked(
     trial: &Trial,
     f: &Formed,
@@ -396,25 +396,26 @@ fn braked(
         interior.central_pressure.node(),
         interior.composition.water_fraction.node(),
     ];
-    let body = spin::Braked {
-        mass: &bulk.mass,
-        radius: *bulk.radius.value(),
-        moment_of_inertia: Some(interior.structure.moment_of_inertia),
-        kind: body_tidal_kind(&f.body, envelope.value().get()),
-        from: from.clone(),
-    };
-    let star_braked = spin::tidal(primordial, &body, trial, trace)?;
+    let kind = body_tidal_kind(&f.body, envelope.value().get());
     if trial.heliocentric.is_some() {
-        return Ok((star_braked, None));
+        let body = spin::Braked {
+            mass: &bulk.mass,
+            radius: *bulk.radius.value(),
+            moment_of_inertia: Some(interior.structure.moment_of_inertia),
+            kind,
+            from,
+        };
+        return Ok((spin::tidal(primordial, &body, trial, trace)?, None));
     }
     let body = impact::Body {
         mass: &bulk.mass,
         radius: *bulk.radius.value(),
         moment_of_inertia: interior.structure.moment_of_inertia,
         density: *bulk.mean_density.value(),
+        kind,
         from,
     };
-    impact::braked_by_moon(star_braked, &primordial, &body, trial, trace)
+    impact::braked_by_moon(primordial, &body, trial, trace)
 }
 
 /// Records the ocean share of the published climate once, on the water

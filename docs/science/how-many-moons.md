@@ -438,26 +438,43 @@ because the moon decides the planet's day. The draws use the planet's
    56.8 $R_\oplus$ in 4.5 Gyr; the Moon is at 60.3. The moon is lost past
    0.36 of the Hill radius (Barnes & O'Brien 2002), and falls if the planet
    spins more slowly than the moon orbits.
-5. **The planet's spin.** The system's angular momentum after the impact is
-   uniform from 1.0 to 1.1 times the Earth-Moon system's. All the scenarios
-   in the literature end near it: Canup (2008) starts at about
-   1.1 $L_\mathrm{EM}$; Ćuk et al. (2016) at 1.8 before a loss; Meier et
-   al. (2024) at an excess of 1 to 2 $L_\mathrm{EM}$ cut by a factor of 2
-   to 3; and a start above about 2 $L_\mathrm{EM}$ does not end at today's
-   value (Rufu & Canup 2020). The draw takes that end state. It is scaled
-   to each planet by its critical spin $\omega_\mathrm{cr} =
-   \sqrt{GM/R^3}$, taking $0.352\,C\,\omega_\mathrm{cr}$ for the Earth
-   (a calibration). Once the moon has migrated, what the orbit does not
-   hold is the planet's spin: an Earth gets a day of 6.5 h to 19.7 h for a
-   light moon ($q = 0.0062$ to 0.0123).
+5. **The planet's spin.** Right after the impact the planet spins at
+   $\omega_0$, drawn uniform from 0.279 to 0.316 of its critical spin
+   $\omega_\mathrm{cr} = \sqrt{GM/R^3}$. The range is derived from the
+   Earth-Moon system: all the scenarios in the literature end near 1.0 to
+   1.1 times its angular momentum $L_\mathrm{EM}$ (Canup 2008 starts at
+   about 1.1 $L_\mathrm{EM}$; Ćuk et al. 2016 at 1.8 before a loss; Meier
+   et al. 2024 at an excess of 1 to 2 $L_\mathrm{EM}$ cut by a factor of 2
+   to 3; a start above about 2 $L_\mathrm{EM}$ does not end at today's
+   value, Rufu & Canup 2020), which with the Moon at 1.3 $a_R$ leaves the
+   Earth 0.279 to 0.316 $\omega_\mathrm{cr}$. Taking the same share of
+   the critical spin for every planet is a calibration (the user,
+   2026-12-13). The system's angular momentum is then
+   $L = C\,\omega_0 + m\sqrt{G M a_0}$, and once the moon has migrated,
+   what its orbit does not hold is the planet's spin. For an Earth at
+   1 au after 4.5 Gyr:
+
+   | Moon ($q = m/M$) | Day at $0.279\,\omega_\mathrm{cr}$ | Day at $0.316\,\omega_\mathrm{cr}$ |
+   |---|---|---|
+   | 0.001 | 5.3 h | 4.6 h |
+   | 0.0123 (the Moon) | 19.8 h | 13.0 h |
+   | 0.06 | 52 h, corotating at 11 $R_\oplus$ | 64 h, corotating at 13 $R_\oplus$ |
+   | 0.15 | 19.5 h, corotating at 6 $R_\oplus$ | 22 h, corotating at 6 $R_\oplus$ |
+
+   A moon falls back if the planet spins more slowly than the moon's birth
+   orbit; with this draw that no longer happens at the usual densities.
 6. **A moon that holds the planet.** When the planet's spin falls to the
    moon's mean motion, migration stops and the planet turns once per orbit
    of the moon: its state is `SpinState::Corotating { moon }`, with the
-   moon's period as its day (Pluto-Charon's end state). It happens to moons
-   above about 2 % of the planet's mass. A planet its star has already
-   despun keeps the moon at its formation orbit, and it must stay under the
-   heaviest moon the star's tides leave (Barnes & O'Brien 2002, eq. 8, read
-   with the rocky $k_2/Q$).
+   moon's period as its day (Pluto-Charon's end state), heavy moons such
+   as $q = 0.06$ and 0.15 in the table above.
+7. **The star's tides.** The star's tides then brake the spin the moon
+   left, as they brake a planet without a moon. A planet they leave
+   `Free` keeps that braked spin, or its corotation. A planet they despin
+   or capture in a resonance takes their spin; it keeps its moon at the
+   formation orbit only if the moon stays under the heaviest the star's
+   tides leave (Barnes & O'Brien 2002, eq. 8, read with the rocky
+   $k_2/Q$).
 
 ### Where it departs from the science
 
@@ -465,10 +482,16 @@ because the moon decides the planet's day. The draws use the planet's
   A rocky planet has no debris moon like Phobos and Deimos, and nothing
   captures one, a giant included (#1297, #1316): Neptune's Triton and the
   irregular moons have no counterpart yet.
-- **The star's braking is not added to the moon's.** A rocky planet with
-  an impact moon takes its spin from the angular momentum and the moon's
-  tides alone; the star's own braking, at most 0.65 % of the spin at
-  1 au (study E1), is left out.
+- **The moon's tides, then the star's.** A rocky planet with an impact
+  moon is braked by the moon over the whole age, then by the star over the
+  whole age, one after the other rather than together: a sequential
+  approximation (the star's share is at most 0.65 % of the spin at 1 au,
+  study E1). A corotating planet the star does not lock keeps the moon's
+  period.
+- **The planet's mass alone.** The moon's mean motion $n$ and orbital
+  angular momentum $m\sqrt{G M a}$ take the planet's mass $M$, not
+  $M + m$ and the reduced mass: about 3 % on the day for the Moon
+  ($q = 0.0123$), more for heavier moons.
 - **Circular and equatorial at birth.** The impact moon starts with
   $e = 0$ and $i = 0$ (a disc accretes it, Kokubo et al. 2000), and the
   migration does not raise them.

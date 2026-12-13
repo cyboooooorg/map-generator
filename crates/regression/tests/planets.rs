@@ -876,7 +876,7 @@ fn every_moon_is_a_moon_of_its_planet() {
                     assert_eq!(state.spin.obliquity.value().0, 0.0, "{who}");
                     synchronous += 1;
                 }
-                SpinState::Free | SpinState::Corotating { .. } => {}
+                SpinState::Free => {}
                 other => panic!("{who}: {other:?}"),
             }
             let density = |s: &PlanetState| s.bulk.mean_density.value().0;
@@ -1187,9 +1187,13 @@ fn one_obliquity_node_per_surface_planet() {
 /// with a surface records it with its obliquity, and the draw reuses the
 /// node (a planet without a surface, or a giant, gets its own from the
 /// draw). The trace holds one `system.draw.rotation-period` node per
-/// placement and per moon, and each placement's period is what the tides left of one
-/// of them (`system.tide.rotation-period`, #604), derived from the
-/// planet's own mass.
+/// placement and per moon, and each placement's period is what the tides
+/// left of one of them (`system.tide.rotation-period`, #604), derived from
+/// the planet's own mass. A rocky planet with an impact moon (#1297)
+/// starts instead from the moon's period
+/// (`system.moons.impact-rotation-period`, its post-impact spin drawn on
+/// the planet's mass), kept as is when corotating, else braked by the
+/// star's tides.
 fn the_chain_draws_the_rotation_once() {
     for (_, r, _, _, _) in planets().filter(|(.., state, _)| state.surface.is_some()) {
         let periods: Vec<NodeId> = (0..r.trace.len())
@@ -1210,13 +1214,41 @@ fn the_chain_draws_the_rotation_once() {
         let mut seen = Vec::new();
         for placement in r.drawn.placements.iter().chain(&r.drawn.moons) {
             let node = placement.spin.rotation_period.node();
-            let code = r.trace.node(node).unwrap().code.as_str();
+            let code = |id: NodeId| r.trace.node(id).unwrap().code.as_str();
+            let impact = |id: NodeId| code(id) == "system.moons.impact-rotation-period";
             // A rocky planet with an impact moon takes its period from the
-            // moon's angular momentum, not from the drawn primordial one
-            // (#1297): the drawn node stays in the trace, unused.
-            if code == "system.moons.impact-rotation-period" {
+            // moon's, not from the drawn primordial one (#1297): the drawn
+            // node stays in the trace, unused.
+            let moon = if impact(node) {
+                Some(node)
+            } else {
+                sources(node).into_iter().find(|&id| impact(id))
+            };
+            if let Some(moon) = moon {
+                let from = sources(moon);
+                // The formed planet's mass, derived from the trial's.
+                let mut ancestors = from.clone();
+                let mut i = 0;
+                while i < ancestors.len() {
+                    ancestors.extend(sources(ancestors[i]));
+                    i += 1;
+                }
+                assert!(
+                    ancestors.contains(&placement.trial.mass.node()),
+                    "{}",
+                    name(r, placement)
+                );
+                assert!(
+                    !from
+                        .iter()
+                        .any(|&id| periods.contains(&id)
+                            || code(id) == "system.tide.rotation-period"),
+                    "{}",
+                    name(r, placement)
+                );
                 continue;
             }
+            let code = code(node);
             assert_eq!(
                 code,
                 "system.tide.rotation-period",

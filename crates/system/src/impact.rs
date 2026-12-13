@@ -2,26 +2,27 @@
 //! fixes #953): the moon is drawn on `trial.seed.derive("moons/impact")`,
 //! born just outside the Roche limit, migrated out by the planet's
 //! constant-Q tides over the system's age, and the planet's spin braked
-//! by conserving the system's angular momentum.
+//! by conserving the system's angular momentum; the star's tides then
+//! brake the spin the moon left.
 //!
-//! The star's own braking is not added on top of the moon's: a departure,
-//! at most 0.65 % of the spin at 1 au (study E1). The obliquity stays the
-//! primordial draw's.
+//! The two tides act one after the other, not together: a sequential
+//! approximation (the star's share is at most 0.65 % of the spin at 1 au,
+//! study E1). The obliquity stays the primordial draw's.
 
 use crate::random::{log_uniform, uniform};
-use crate::spin::{RockySpin, ramp};
+use crate::spin::{self, RockySpin, ramp};
 use crate::{SystemError, Trial};
 use rand_chacha::ChaCha8Rng;
 use rand_core::SeedableRng;
 use science::constants::{DAY, GRAVITATIONAL_CONSTANT};
-use science::heat::ROCKY_K2_OVER_Q;
-use science::orbit::{Rigidity, hill_radius, roche_limit};
+use science::heat::{ROCKY_K2_OVER_Q, TidalKind};
+use science::orbit::{self, Rigidity, hill_radius, roche_limit};
 use science::tides::{
     PROGRADE_STABLE_HILL_FRACTION, corotation_axis, max_moon_mass, migrated_axis,
 };
 use science::units::{
     AstronomicalUnit, Day, EarthMass, EarthRadius, Fraction, Kilogram, KilogramPerCubicMetre,
-    Metre, Second, Year,
+    Metre, Second, SolarMass, Year,
 };
 use std::f64::consts::TAU;
 use timeline::{Code, NodeId, Provenance, Seed, Spin, SpinState, Trace, Traced};
@@ -34,8 +35,8 @@ mod codes {
     pub(crate) const MASSIVE_DRAW: &str = "system.moons.impact-massive-draw";
     /// The moon's mass as a share of the planet's.
     pub(crate) const MASS_RATIO: &str = "system.moons.impact-mass-ratio";
-    /// The uniform the post-impact angular momentum is drawn with.
-    pub(crate) const MOMENTUM_DRAW: &str = "system.moons.impact-momentum-draw";
+    /// The uniform the planet's post-impact spin is drawn with.
+    pub(crate) const SPIN_DRAW: &str = "system.moons.impact-spin-draw";
     /// The spin state the impact moon leaves, the moon kept.
     pub(crate) const SPIN_STATE: &str = "system.moons.impact-spin-state";
     /// The spin state of a planet whose impact moon spiralled in.
@@ -86,21 +87,23 @@ const MOON_DENSITY: KilogramPerCubicMetre = KilogramPerCubicMetre(3300.0);
 /// al. 2000, Icarus 148, 419, via Elser et al. 2011).
 const BIRTH_ROCHE_FACTOR: f64 = 1.3;
 
-/// Source: the post-impact angular momentum, 1.0 to 1.1 times the
-/// Earth-Moon system's (Canup 2008 via Elser et al. 2011 §1, "L∼1.1 LEM";
-/// Ćuk et al. 2016; Meier et al. 2024; Rufu & Canup 2020), drawn uniform.
-const MOMENTUM_RANGE: (f64, f64) = (1.0, 1.1);
-
-/// Calibration: the Earth-Moon angular momentum as a share of the Earth's
-/// `C ω_cr` (`ω_cr = √(GM/R³)`), 0.352, so that every planet's draw scales
-/// with its critical spin; decided by the user 2026-12-13 (#1297).
-const EARTH_MOON_MOMENTUM_OVER_CRITICAL: f64 = 0.352;
+/// The planet's spin right after the impact, as a share of its critical
+/// spin `ω_cr = √(GM/R³)`, drawn uniform. Derived: the 1.0-1.1 L_EM of the
+/// Earth-Moon system (Canup 2008 via Elser et al. 2011; Ćuk et al. 2016;
+/// Meier et al. 2024; Rufu & Canup 2020) with the Moon at 1.3 a_R gives the
+/// Earth 0.279-0.316 ω_cr right after the impact. Calibration: the same
+/// share of the critical spin for every planet (user, 2026-12-13, #1297).
+const SPIN_OVER_CRITICAL: (f64, f64) = (0.279, 0.316);
 
 /// The impact moon a planet keeps, round it.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct ImpactMoon {
     pub mass: EarthMass,
     pub axis: AstronomicalUnit,
+    /// The node its mass derives from (the drawn mass ratio).
+    pub mass_from: NodeId,
+    /// The node its axis derives from (the spin state it was left with).
+    pub axis_from: NodeId,
 }
 
 /// The formed planet whose impact moon is drawn.
@@ -111,6 +114,8 @@ pub(crate) struct Body<'a> {
     pub moment_of_inertia: f64,
     /// Its bulk density, for the moon's Roche limit.
     pub density: KilogramPerCubicMetre,
+    /// Its tidal response to the star.
+    pub kind: TidalKind,
     /// The nodes its radius, moment of inertia and density come from.
     pub from: Vec<NodeId>,
 }
@@ -122,13 +127,13 @@ struct Draw {
     odds: f64,
     massive: f64,
     ratio: f64,
-    momentum: f64,
+    spin: f64,
 }
 
 /// The impact draw of a planet of `radius` from `seed.derive("moons/impact")`:
 /// the odds ([`IMPACT_MOON_ODDS`] × [`ODDS_RADIUS_RAMP`]), then massive or
 /// light ([`MASSIVE_ODDS`]), the mass ratio log-uniform on its range, then
-/// the momentum's uniform. Always drawn in that order, so that the planet
+/// the post-impact spin's uniform. Always drawn in that order, so that the planet
 /// chain and the model's re-run give the same moon.
 fn draw(seed: Seed, radius: EarthRadius) -> Option<Draw> {
     let mut rng = ChaCha8Rng::seed_from_u64(seed.derive("moons/impact").get());
@@ -140,12 +145,12 @@ fn draw(seed: Seed, radius: EarthRadius) -> Option<Draw> {
     } else {
         log_uniform(&mut rng, LIGHT_RATIO_FLOOR, MASSIVE_RATIO_FLOOR)
     };
-    let momentum = uniform(&mut rng);
+    let spin = uniform(&mut rng);
     (odds < IMPACT_MOON_ODDS * ramp(&ODDS_RADIUS_RAMP, radius.0)).then_some(Draw {
         odds,
         massive,
         ratio,
-        momentum,
+        spin,
     })
 }
 
@@ -172,12 +177,14 @@ impl Planet {
         moon.0 * (GRAVITATIONAL_CONSTANT * self.mass.0 * axis.0).sqrt()
     }
 
-    /// The angular momentum the impact leaves for a momentum uniform `u`:
-    /// [`MOMENTUM_RANGE`] × [`EARTH_MOON_MOMENTUM_OVER_CRITICAL`] × `C ω_cr`.
-    fn momentum(self, u: f64) -> f64 {
+    /// The angular momentum the impact leaves for a spin uniform `u` and a
+    /// moon of mass ratio `ratio` at its birth orbit: `C ω0 + m √(G M a0)`,
+    /// `ω0` on [`SPIN_OVER_CRITICAL`] × `ω_cr`.
+    fn momentum(self, u: f64, ratio: f64) -> f64 {
         let critical = (GRAVITATIONAL_CONSTANT * self.mass.0 / self.radius.0.powi(3)).sqrt();
-        let factor = MOMENTUM_RANGE.0 + (MOMENTUM_RANGE.1 - MOMENTUM_RANGE.0) * u;
-        factor * EARTH_MOON_MOMENTUM_OVER_CRITICAL * self.inertia * critical
+        let share = SPIN_OVER_CRITICAL.0 + (SPIN_OVER_CRITICAL.1 - SPIN_OVER_CRITICAL.0) * u;
+        let moon = Kilogram(ratio * self.mass.0);
+        self.inertia * share * critical + self.orbital(moon, self.birth_axis())
     }
 
     /// The moon's birth orbit, [`BIRTH_ROCHE_FACTOR`] fluid Roche limits.
@@ -244,35 +251,47 @@ fn evolve(ratio: f64, total: f64, planet: Planet, age: Second, reach: Metre) -> 
     }
 }
 
-/// The spin the impact moon leaves, and the moon, for a planet
-/// (`trial.heliocentric` None), from [`draw`] on its formed `body`:
+/// The spin a planet (`trial.heliocentric` None) is left with, and its
+/// impact moon, from [`draw`] on its formed `body`:
 ///
-/// - no impact moon: `star_braked`, unchanged;
-/// - a planet the star despun (`star_braked.state` not `Free`): the moon is
-///   kept when no heavier than `max_moon_mass` (rocky `k2/Q`, the age), the
-///   spin stays `star_braked`;
-/// - otherwise [`evolve`]: the moon fell (`system.moons.impact-fell`) or
-///   escaped (`system.moons.impact-escaped`), the planet `Free` at the rate
-///   it was left; or it is kept, `Free`, or `Corotating { moon: 1 }` (the
-///   planet's only moon in 2b-1) at the moon's period.
+/// - no impact moon: the star's tides on `primordial` ([`spin::tidal`]);
+/// - otherwise the planet spins at `ω0` ([`SPIN_OVER_CRITICAL`]) right
+///   after the impact and [`evolve`] gives the spin the moon leaves: the
+///   moon fell (`system.moons.impact-fell`) or escaped
+///   (`system.moons.impact-escaped`), the planet `Free`; or it is kept,
+///   `Free`, or `Corotating { moon: 1 }` (the planet's only moon in 2b-1)
+///   at the moon's period, `orbit::period` with the planet as the host,
+///   as [`crate::moons::of_impact`] gives it;
+/// - then the star's tides brake that spin ([`spin::tidal`], its period as
+///   the primordial one). When they despin or capture the planet (not
+///   `Free`), the spin is theirs and the moon is kept at its birth orbit
+///   when no heavier than `max_moon_mass` (rocky `k2/Q`, the age); else
+///   the spin is the star's `Free` one, or the corotating one unchanged.
 ///
 /// The reach is [`PROGRADE_STABLE_HILL_FRACTION`] of the Hill radius on the
-/// planet's orbit round the star. The state derives from the draws, the
-/// body, the orbit, the host and the age; the period from the state and
-/// the same nodes. The obliquity is the primordial one.
+/// planet's orbit round the star. The mass ratio derives from the massive
+/// draw and the body; the moon's state from the draws, the body, the
+/// orbit, the host and the age; its period from the state and the same
+/// nodes. The obliquity is the primordial one.
 ///
 /// # Errors
 ///
 /// The trace's.
 pub(crate) fn braked_by_moon(
-    star_braked: Spin,
-    primordial: &RockySpin,
+    primordial: RockySpin,
     body: &Body<'_>,
     trial: &Trial,
     trace: &mut Trace,
 ) -> Result<(Spin, Option<ImpactMoon>), SystemError> {
+    let tide = spin::Braked {
+        mass: body.mass,
+        radius: body.radius,
+        moment_of_inertia: Some(body.moment_of_inertia),
+        kind: body.kind,
+        from: body.from.clone(),
+    };
     let Some(drawn) = draw(trial.seed, body.radius) else {
-        return Ok((star_braked, None));
+        return Ok((spin::tidal(primordial, &tide, trial, trace)?, None));
     };
     let mass = Kilogram::from(*body.mass.value());
     let planet = Planet {
@@ -281,79 +300,102 @@ pub(crate) fn braked_by_moon(
         inertia: body.moment_of_inertia * mass.0 * Metre::from(body.radius).0.powi(2),
         density: body.density,
     };
-    let moon = Kilogram(drawn.ratio * mass.0);
-    let moon_at = |axis: Metre| ImpactMoon {
-        mass: EarthMass::from(moon),
-        axis: AstronomicalUnit::from(axis),
-    };
     let age = Second::from(Year::from(*trial.age.value()));
     let star = Kilogram::from(*trial.host_mass.value());
     let axis = Metre::from(*trial.orbit.semi_major_axis.value());
-    if *star_braked.state.value() != SpinState::Free {
-        // A simplification: the kept moon stays at its birth orbit, the
-        // star's tides having taken the spin it would have migrated on.
-        let bound = max_moon_mass(star, mass, planet.radius, axis, ROCKY_K2_OVER_Q, age);
-        let kept = (moon.0 <= bound.0).then(|| moon_at(planet.birth_axis()));
-        return Ok((star_braked, kept));
-    }
     let eccentricity = trial.orbit.eccentricity.value().get();
     let reach =
         Metre(PROGRADE_STABLE_HILL_FRACTION * hill_radius(axis, eccentricity, mass, star).0);
     let outcome = evolve(
         drawn.ratio,
-        planet.momentum(drawn.momentum),
+        planet.momentum(drawn.spin, drawn.ratio),
         planet,
         age,
         reach,
     );
 
+    let leaf = |trace: &mut Trace, code, value| {
+        let fraction = Fraction::new(value).expect("a draw of the impact stream is a fraction");
+        Ok::<_, SystemError>(
+            trace
+                .leaf(Code::of(code), fraction, Provenance::Drawn)?
+                .node(),
+        )
+    };
+    let odds = leaf(trace, codes::ODDS_DRAW, drawn.odds)?;
+    let massive = leaf(trace, codes::MASSIVE_DRAW, drawn.massive)?;
+    let spin_draw = leaf(trace, codes::SPIN_DRAW, drawn.spin)?;
+    let mut ratio_from = vec![massive];
+    ratio_from.extend(&body.from);
+    let ratio = Fraction::new(drawn.ratio).expect("a mass ratio is a fraction");
+    let ratio = trace
+        .record(Code::of(codes::MASS_RATIO), ratio, &ratio_from)?
+        .node();
     let mut from = vec![
         body.mass.node(),
         trial.age.node(),
         trial.host_mass.node(),
         trial.orbit.semi_major_axis.node(),
         trial.orbit.eccentricity.node(),
-        star_braked.state.node(),
     ];
     from.extend(&body.from);
-    for (code, value) in [
-        (codes::ODDS_DRAW, drawn.odds),
-        (codes::MASSIVE_DRAW, drawn.massive),
-        (codes::MASS_RATIO, drawn.ratio),
-        (codes::MOMENTUM_DRAW, drawn.momentum),
-    ] {
-        let fraction = Fraction::new(value).expect("a draw of the impact stream is a fraction");
-        from.push(
-            trace
-                .leaf(Code::of(code), fraction, Provenance::Drawn)?
-                .node(),
-        );
-    }
-    let (code, state, rate, kept) = match outcome {
-        Outcome::Fell { rate } => (codes::FELL, SpinState::Free, rate, None),
-        Outcome::Escaped { rate } => (codes::ESCAPED, SpinState::Free, rate, None),
-        Outcome::Free { rate, axis } => (codes::SPIN_STATE, SpinState::Free, rate, Some(axis)),
-        Outcome::Corotating { rate, axis } => (
+    from.extend([odds, massive, spin_draw, ratio]);
+    let (code, state, kept) = match outcome {
+        Outcome::Fell { .. } => (codes::FELL, SpinState::Free, None),
+        Outcome::Escaped { .. } => (codes::ESCAPED, SpinState::Free, None),
+        Outcome::Free { axis, .. } => (codes::SPIN_STATE, SpinState::Free, Some(axis)),
+        Outcome::Corotating { axis, .. } => (
             codes::SPIN_STATE,
             SpinState::Corotating { moon: 1 },
-            rate,
             Some(axis),
         ),
+    };
+    let period = match outcome {
+        // The moon's own period, as `moons::of_impact` records it.
+        Outcome::Corotating { axis, .. } => {
+            orbit::period(AstronomicalUnit::from(axis), SolarMass::from(planet.mass))
+        }
+        Outcome::Fell { rate } | Outcome::Escaped { rate } | Outcome::Free { rate, .. } => {
+            Day(TAU / rate / DAY.0)
+        }
     };
     let state = trace.record(Code::of(code), state, &from)?;
     let mut period_from = vec![state.node()];
     period_from.extend(from);
-    let rotation_period = trace.record(
-        Code::of(codes::PERIOD),
-        Day(TAU / rate / DAY.0),
-        &period_from,
-    )?;
-    let spin = Spin {
+    let rotation_period = trace.record(Code::of(codes::PERIOD), period, &period_from)?;
+    let moon = Kilogram(drawn.ratio * mass.0);
+    let moon_at = |axis: Metre, axis_from: NodeId| ImpactMoon {
+        mass: EarthMass::from(moon),
+        axis: AstronomicalUnit::from(axis),
+        mass_from: ratio,
+        axis_from,
+    };
+
+    let moon_braked = RockySpin {
         rotation_period,
         obliquity: primordial.obliquity,
-        state,
     };
-    Ok((spin, kept.map(moon_at)))
+    let star_braked = spin::tidal(moon_braked, &tide, trial, trace)?;
+    if *star_braked.state.value() != SpinState::Free {
+        // A simplification: the kept moon stays at its birth orbit, the
+        // star's tides having taken the spin it would have migrated on.
+        let bound = max_moon_mass(star, mass, planet.radius, axis, ROCKY_K2_OVER_Q, age);
+        let kept = kept
+            .filter(|_| moon.0 <= bound.0)
+            .map(|_| moon_at(planet.birth_axis(), star_braked.state.node()));
+        return Ok((star_braked, kept));
+    }
+    let kept = kept.map(|axis| moon_at(axis, state.node()));
+    if matches!(outcome, Outcome::Corotating { .. }) {
+        // The star does not lock it: the planet keeps turning with its moon.
+        let spin = Spin {
+            rotation_period,
+            obliquity: primordial.obliquity,
+            state,
+        };
+        return Ok((spin, kept));
+    }
+    Ok((star_braked, kept))
 }
 
 #[cfg(test)]
