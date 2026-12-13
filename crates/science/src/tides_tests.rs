@@ -382,3 +382,28 @@ fn hd_209458_b_keeps_only_a_tiny_moon() {
     let earths = bound.0 / EARTH_MASS.0;
     assert!((earths / 7.136e-7 - 1.0).abs() < 1e-3, "{earths}");
 }
+
+#[test]
+fn the_moon_reaches_57_earth_radii() {
+    let (m, r) = (5.972e24, 6.371e6);
+    let a = migrated_axis(
+        Metre(3.772 * r),
+        6e-3,
+        Kilogram(0.0123 * m),
+        Kilogram(m),
+        Metre(r),
+        Second(4.5 * 3.156e16),
+    );
+    assert!((a.0 / r - 56.8).abs() < 0.2, "{}", a.0 / r);
+}
+
+#[test]
+fn a_heavy_moon_corotates() {
+    let (m, r) = (5.972e24, 6.371e6);
+    let (moon, inertia) = (Kilogram(0.03 * m), 0.3307 * m * r * r);
+    let a = corotation_axis(3.5e34, inertia, moon, Kilogram(m)).expect("a root");
+    let gm = GRAVITATIONAL_CONSTANT * m;
+    let spin = (3.5e34 - moon.0 * (gm * a.0).sqrt()) / inertia;
+    let n = (gm / a.0.powi(3)).sqrt();
+    assert!((spin / n - 1.0).abs() < 1e-9, "{}", spin / n - 1.0);
+}

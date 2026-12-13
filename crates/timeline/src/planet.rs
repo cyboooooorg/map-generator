@@ -66,12 +66,19 @@ traced_fields!(Spin {
 
 impl Spin {
     /// A held state has the rotation period [`SpinState::period`] gives
-    /// on `orbit`, exactly; a resonance with a zero term is refused.
+    /// on `orbit`, exactly; a resonance with a zero term is refused. A
+    /// `Free` spin keeps any rotation period; a `Corotating` one any
+    /// positive period (its moon's orbital period).
     pub fn validate(&self, orbit: &Orbit) -> Result<(), ContractError> {
         let state = *self.state.value();
         match state.period(*orbit.period.value()) {
             Some(period) if period == *self.rotation_period.value() => Ok(()),
             None if state == SpinState::Free => Ok(()),
+            None if matches!(state, SpinState::Corotating { .. })
+                && self.rotation_period.value().0 > 0.0 =>
+            {
+                Ok(())
+            }
             _ => Err(ContractError::SpinStateMismatch),
         }
     }
@@ -90,16 +97,22 @@ pub enum SpinState {
     Synchronous { substellar_longitude: Degree },
     /// `spin` turns every `orbit` orbits (3:2, 2:1).
     Resonant { spin: u32, orbit: u32 },
+    /// Locked to its own moon, not to its host (Pluto-Charon): the
+    /// planet turns once per orbit of moon number `moon` (from 1, as
+    /// `BodyPath::Moon`'s `index`). `Spin::rotation_period` is
+    /// authoritative and equals that moon's orbital period; consumers
+    /// treat the state as `Free`.
+    Corotating { moon: u32 },
 }
 
 impl SpinState {
     /// The rotation period the state holds on an orbit of period
     /// `orbit_period`: the orbit's for `Synchronous`, `orbit / spin` of
-    /// it for `Resonant`; `None` for `Free`, and for a resonance with a
-    /// zero term.
+    /// it for `Resonant`; `None` for `Free` and `Corotating` (the moon's
+    /// period is the spin's own), and for a resonance with a zero term.
     pub fn period(self, orbit_period: Day) -> Option<Day> {
         match self {
-            SpinState::Free => None,
+            SpinState::Free | SpinState::Corotating { .. } => None,
             SpinState::Synchronous { .. } => Some(orbit_period),
             SpinState::Resonant { spin, orbit } if spin > 0 && orbit > 0 => {
                 Some(Day(orbit_period.0 * f64::from(orbit) / f64::from(spin)))
@@ -110,12 +123,13 @@ impl SpinState {
 }
 
 impl NodeValueOf for SpinState {
-    /// The kind of state: `free`, `synchronous` or `resonant`.
+    /// The kind of state: `free`, `synchronous`, `resonant` or `corotating`.
     fn node_value(&self) -> NodeValue {
         let code = match self {
             SpinState::Free => "free",
             SpinState::Synchronous { .. } => "synchronous",
             SpinState::Resonant { .. } => "resonant",
+            SpinState::Corotating { .. } => "corotating",
         };
         NodeValue::Code(crate::Code::of(code))
     }
@@ -840,6 +854,23 @@ impl PlanetState {
 mod tests {
     use super::*;
     use crate::{Code, Provenance, Trace, TracedFields};
+
+    #[test]
+    fn a_corotating_spin_validates_at_its_moons_period() {
+        let mut trace = Trace::new();
+        let orbit = crate::fixtures::earth_like_fixture(&mut trace, 1.0).orbit;
+        let input = Provenance::Input;
+        let state = SpinState::Corotating { moon: 1 };
+        let mut spin = Spin {
+            rotation_period: trace.leaf(Code::of("spin.p"), Day(6.4), input).unwrap(),
+            obliquity: trace.leaf(Code::of("spin.o"), Degree(0.0), input).unwrap(),
+            state: trace.leaf(Code::of("spin.s"), state, input).unwrap(),
+        };
+        assert_eq!(state.period(*orbit.period.value()), None);
+        assert_eq!(spin.validate(&orbit), Ok(()));
+        spin.rotation_period = trace.leaf(Code::of("spin.q"), Day(0.0), input).unwrap();
+        assert_eq!(spin.validate(&orbit), Err(ContractError::SpinStateMismatch));
+    }
 
     #[test]
     fn orbit_and_spin_visit_every_traced_field() {

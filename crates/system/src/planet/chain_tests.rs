@@ -1058,3 +1058,110 @@ fn an_enveloped_body_never_turns_slower_than_its_pseudo_synchronous_rate() {
     }
     assert!(at_rate > 0);
 }
+
+/// An Earth mass at 1 au, round the Sun, whose chain keeps an impact
+/// moon: the first of the seeds to draw one (the odds are one half), with
+/// its chain.
+fn with_impact_moon(trace: &mut Trace) -> (Trial, Chained) {
+    let t = sun_trial(trace, IMPACT_MOON_SEED, 1.0, 1.0, 0.0);
+    let chained = super::chain::chain(&t, Spun::Trial, trace).unwrap();
+    assert!(
+        chained.impact_moon.is_some(),
+        "seed {IMPACT_MOON_SEED} draws an impact moon"
+    );
+    (t, chained)
+}
+
+/// Definition: the first seed of `sun_trial` at 1 au with an impact moon
+/// (free), found by a release scan of seeds 1 to 199 at system engine 74.
+const IMPACT_MOON_SEED: u64 = 1;
+
+/// Definition: the first seed of that scan whose planet corotates with its
+/// impact moon.
+const COROTATING_SEED: u64 = 18;
+
+#[test]
+#[ignore = "heavy: two or more whole chains at 1 au, about 6 s each at opt-level 0"]
+fn the_carried_and_rerun_chains_draw_the_same_impact_moon() {
+    // `model` reruns the chain with the placement's obliquity when none is
+    // carried: the moon is the same, drawn from the trial seed and the
+    // formed radius alone.
+    let mut trace = Trace::new();
+    let (t, carried) = with_impact_moon(&mut trace);
+    let obliquity = carried.spin.as_ref().unwrap().obliquity;
+    let rerun = super::chain::chain(&t, Spun::Obliquity(&obliquity), &mut trace).unwrap();
+    let values = |c: &Chained| c.impact_moon.map(|moon| (moon.mass, moon.axis));
+    assert_eq!(values(&rerun), values(&carried));
+}
+
+#[test]
+#[ignore = "heavy: two or more whole chains at 1 au, about 6 s each at opt-level 0"]
+fn a_moon_draws_no_impact_moon() {
+    let mut trace = Trace::new();
+    let (t, _) = with_impact_moon(&mut trace);
+    let moon = Trial {
+        heliocentric: Some(t.orbit.clone()),
+        ..t
+    };
+    let chained = super::chain::chain(&moon, Spun::Trial, &mut trace).unwrap();
+    assert_eq!(chained.impact_moon, None);
+}
+
+#[test]
+#[ignore = "heavy: two or more whole chains at 1 au, about 6 s each at opt-level 0"]
+fn a_rocky_planet_with_an_impact_moon_gets_one_numbered_1() {
+    // The first seed with an impact moon is placed; the first corotating
+    // planet turns once per orbit of that moon, bit for bit, Kepler's
+    // period with the planet's mass as the host.
+    let (mut placed_one, mut corotating) = (false, false);
+    for seed in [IMPACT_MOON_SEED, COROTATING_SEED] {
+        let mut trace = Trace::new();
+        let t = sun_trial(&mut trace, seed, 1.0, 1.0, 0.0);
+        let chained = super::chain::chain(&t, Spun::Trial, &mut trace).unwrap();
+        let Some(impact) = chained.impact_moon else {
+            continue;
+        };
+        if !placed_one {
+            let outcome = class_of(&t, &trace).unwrap();
+            let planet = placed(&t, &outcome, &mut trace);
+            let (state, kept) = super::model_with_moon(&planet, &mut trace).unwrap();
+            let kept = kept.expect("the model keeps the moon");
+            assert_eq!((kept.mass, kept.axis), (impact.mass, impact.axis));
+            let moon = crate::moons::of_impact(
+                (SystemNumber::new(SYSTEM).unwrap(), Seed::new(1)),
+                0,
+                &planet,
+                &state,
+                impact,
+                &mut trace,
+            )
+            .unwrap();
+            let expected = Designation::moon(SystemNumber::new(SYSTEM).unwrap(), 0, 1).unwrap();
+            assert_eq!(moon.designation, expected);
+            assert_eq!(
+                moon.trial.orbit.host,
+                timeline::BodyPath::Planet { rank: 0 }
+            );
+            assert_eq!(*moon.trial.orbit.semi_major_axis.value(), impact.axis);
+            assert_eq!(moon.trial.mass.value().0, impact.mass.0);
+            placed_one = true;
+        }
+        let spin = chained.spin.unwrap();
+        if matches!(spin.state.value(), SpinState::Corotating { moon: 1 }) {
+            let host = SolarMass::from(science::units::Kilogram::from(
+                *chained.living.settled.bare.body.bulk().mass.value(),
+            ));
+            let orbital = science::orbit::period(impact.axis, host);
+            assert_eq!(
+                spin.rotation_period.value().0.to_bits(),
+                orbital.0.to_bits()
+            );
+            corotating = true;
+        }
+    }
+    assert!(placed_one, "seed {IMPACT_MOON_SEED} draws an impact moon");
+    assert!(
+        corotating,
+        "seed {COROTATING_SEED} leaves a corotating planet"
+    );
+}
