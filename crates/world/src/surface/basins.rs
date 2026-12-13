@@ -4,7 +4,7 @@
 //! Reference: `docs/science/surface-layers.md`, "Salt in closed basins".
 
 use std::cmp::Reverse;
-use std::collections::{BTreeMap, BTreeSet, BinaryHeap};
+use std::collections::BinaryHeap;
 
 use science::surface::{lake_area, runoff_mm};
 
@@ -24,13 +24,14 @@ use crate::grid::Grid;
 /// the runoff of the lake's own cells, with the lake cells' area means of
 /// the precipitation and the evaporation, still covers the cells flooded
 /// so far, or while the evaporation is no more than the precipitation
-/// over them (the lake must still grow): the lake's rain enters its balance once, as rain (Huybers,
-/// Rupper & Roe 2015, whose inflow is the runoff of the basin outside the
-/// lake). A depression whose flood stops before its whole floor holds its
-/// water (`Some`: the lake's cells, in flood order, possibly none); one
-/// whose flood covers it all overflows (`None`) and its water runs on to
-/// the depressions below. The runoff is in mm times the grid's area unit
-/// per year; the floors of the depressions that hold keep theirs.
+/// over them (the lake must still grow): the lake's rain enters its
+/// balance once, as rain (Huybers, Rupper & Roe 2015, whose inflow is the
+/// runoff of the basin outside the lake). A depression whose flood stops
+/// before its whole floor holds its water (`Some`: the lake's cells, in
+/// flood order, possibly none); one whose flood covers it all overflows
+/// (`None`) and its water runs on to the depressions below. The runoff
+/// is in mm times the grid's area unit per year; the floors of the
+/// depressions that hold keep theirs.
 ///
 /// # Panics
 ///
@@ -52,11 +53,13 @@ pub fn lakes(
         })
         .collect();
     let mut lakes = vec![None; drainage.floors().len()];
+    // The flood's tables, shared by every floor: the floors are disjoint.
+    let (mut rank, mut queued) = (vec![0; n], vec![false; n]);
     let through = drainage.accumulate(&runoff, |d, [inflow]| {
         // The water left for the lake, its area, and its area-weighted
         // precipitation and evaporation.
         let (mut supply, mut area, mut rain, mut evaporation) = (inflow, 0.0, 0.0, 0.0);
-        let cells = flood(grid, drainage, d, |k| {
+        let cells = flood(grid, drainage, d, &mut rank, &mut queued, |k| {
             let a = grid.area(k);
             let next = (
                 supply - runoff[k][0],
@@ -82,16 +85,22 @@ pub fn lakes(
 /// while `accept` takes each next one: the lowest neighbour on the floor
 /// of the cells already flooded first (height, then index), as Barnes,
 /// Callaghan & Wickert 2021 § 3.3, stopping at the first cell refused.
+/// `rank` and `queued` hold one entry per cell of the grid; the flood
+/// writes only those of `d`'s floor, so one pair serves every floor once.
 fn flood(
     grid: &Grid,
     drainage: &Drainage,
     d: usize,
+    rank: &mut [usize],
+    queued: &mut [bool],
     mut accept: impl FnMut(usize) -> bool,
 ) -> Vec<usize> {
     let floor = &drainage.floors()[d];
     // A cell's place on its floor, lowest first: the flood's priority.
-    let rank: BTreeMap<usize, usize> = floor.iter().enumerate().map(|(r, &k)| (k, r)).collect();
-    let mut queued = BTreeSet::from([floor[0]]);
+    for (r, &k) in floor.iter().enumerate() {
+        rank[k] = r;
+    }
+    queued[floor[0]] = true;
     let mut queue = BinaryHeap::from([Reverse(0)]);
     let mut cells = Vec::new();
     while let Some(Reverse(r)) = queue.pop() {
@@ -101,18 +110,19 @@ fn flood(
         }
         cells.push(k);
         for j in grid.neighbours(k) {
-            if drainage.depression(j) == Some(d) && queued.insert(j) {
-                queue.push(Reverse(rank[&j]));
+            if drainage.depression(j) == Some(d) && !queued[j] {
+                queued[j] = true;
+                queue.push(Reverse(rank[j]));
             }
         }
     }
     cells
 }
 
-/// The lakes on the map (Wiki study 80 §§ 8.2 and 8.4): the cells a closed lake
-/// covers, its salt as its bed (the cells [`lakes`] gives it), and the
-/// cells an overflowing depression covers, standing at its spill level
-/// (its whole floor).
+/// The lakes on the map (Wiki study 80 §§ 8.2 and 8.4): the cells a
+/// closed lake covers, its salt as its bed (the cells [`lakes`] gives
+/// it), and the cells an overflowing depression covers, standing at its
+/// spill level (its whole floor).
 pub fn lake_cells(
     grid: &Grid,
     drainage: &Drainage,

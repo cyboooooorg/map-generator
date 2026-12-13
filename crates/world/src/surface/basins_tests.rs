@@ -240,7 +240,9 @@ fn a_closed_lake_floods_from_its_pit_not_behind_a_saddle() {
     assert_eq!(drainage.depression(hollow), Some(d), "one depression");
     // A flood of three cells: the pit and two of its neighbours.
     let mut taken = 0;
-    let cells = flood(&grid, &drainage, d, |_| {
+    let n = grid.cell_count();
+    let (mut rank, mut queued) = (vec![0; n], vec![false; n]);
+    let cells = flood(&grid, &drainage, d, &mut rank, &mut queued, |_| {
         taken += 1;
         taken <= 3
     });
