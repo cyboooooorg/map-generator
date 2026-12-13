@@ -179,9 +179,9 @@ Map layers: `snowpack`, `sublimation` (on `science::transport`), `evaporation`
 ## Radiative balance
 
 `science::balance`: the radiative balance of one column (`surface_temperature`
-and its root finders, up to the ceiling of `second_law_ceiling`, the hottest
-lighting star's effective temperature), the moist plateau of Earth's air and the
-runaway albedo; `system::climate` solves with them.
+and its root finders, up to `second_law_ceiling`, the hottest lighting star's
+effective temperature, on the `Profile` `column::co2_saturates` picks), the
+moist plateau of Earth's air and the runaway albedo, for `system::climate`.
 
 ## Radiation
 

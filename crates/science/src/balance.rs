@@ -240,7 +240,9 @@ pub fn absorbed(
 /// [`LEAST_EMISSIVITY`] to 1), on `gravity`.
 ///
 /// The temperature at which the outgoing radiation of the climate's
-/// column ([`Profile::CLIMATE`]), times the emissivity, balances what the
+/// column built as `profile` says ([`Profile::CLIMATE`], or
+/// [`Profile::CO2_PLATEAU`] for a body whose CO₂ condenses in it),
+/// times the emissivity, balances what the
 /// surface [`absorbed`]; the column's stratosphere sits at the [`skin`]
 /// of the light. The column radiates no more than its surface, so the
 /// grey body `(absorbed / ε σ)^¼` is a lower bound, and so is the
@@ -268,12 +270,14 @@ pub fn surface_temperature(
     gravity: MetrePerSecondSquared,
     solver: Solver,
     ceiling: Kelvin,
+    profile: Profile,
     upper: Option<&UpperProfile>,
     cache: &mut ColumnCache,
 ) -> Kelvin {
     Kelvin(
         surface_root(
-            starlight, gases, ozone, heat, emissivity, gravity, solver, ceiling, upper, cache,
+            starlight, gases, ozone, heat, emissivity, gravity, solver, ceiling, profile, upper,
+            cache,
         )
         .x,
     )
@@ -294,6 +298,7 @@ pub(crate) fn surface_root(
     gravity: MetrePerSecondSquared,
     solver: Solver,
     ceiling: Kelvin,
+    profile: Profile,
     upper: Option<&UpperProfile>,
     cache: &mut ColumnCache,
 ) -> Root {
@@ -314,7 +319,7 @@ pub(crate) fn surface_root(
             Kelvin(t),
             skin,
             gravity,
-            Profile::CLIMATE,
+            profile,
             upper,
             cache,
         )

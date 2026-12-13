@@ -6,9 +6,10 @@
 use super::*;
 use crate::constants::SOLAR_EFFECTIVE_TEMPERATURE;
 use crate::orbit::EARTH_EQUILIBRIUM;
+use crate::radiation::column::{CO2_PLATEAU_LEVELS_PER_DECADE, co2_saturates};
 use crate::radiation::ozone::EARTH_OZONE_COLUMN;
 use crate::radiation::test_points::{
-    EARTH_MEASURED_AIR, EARTH_SURFACE_K, NO_OZONE, TITAN_EFFECTIVE_K, TITAN_GRAVITY,
+    EARTH_AIR, EARTH_MEASURED_AIR, EARTH_SURFACE_K, NO_OZONE, TITAN_EFFECTIVE_K, TITAN_GRAVITY,
     TITAN_SURFACE_AIR, TITAN_SURFACE_K,
 };
 
@@ -164,6 +165,7 @@ fn earth_surface(gases: &PartialPressures, heat: WattPerSquareMetre) -> f64 {
         STANDARD_GRAVITY,
         SOLVER,
         HOTTEST,
+        Profile::CLIMATE,
         None,
         &mut ColumnCache::default(),
     )
@@ -218,6 +220,7 @@ fn a_dark_body_is_warmed_by_its_heat_alone() {
             STANDARD_GRAVITY,
             SOLVER,
             HOTTEST,
+            Profile::CLIMATE,
             None,
             &mut ColumnCache::default(),
         )
@@ -318,6 +321,7 @@ fn iterations_is_converged() {
             gravity,
             SOLVER,
             HOTTEST,
+            Profile::CLIMATE,
             None,
             &mut ColumnCache::default(),
         );
@@ -347,6 +351,7 @@ fn titans_pairs_hold_its_column_just_under_its_measured_surface() {
         TITAN_GRAVITY,
         SOLVER,
         HOTTEST,
+        Profile::CLIMATE,
         None,
         &mut ColumnCache::default(),
     )
@@ -623,6 +628,7 @@ fn no_surface_is_hotter_than_its_star() {
             STANDARD_GRAVITY,
             SOLVER,
             ceiling,
+            Profile::CLIMATE,
             None,
             &mut ColumnCache::default(),
         )
@@ -877,4 +883,124 @@ fn the_runaway_albedo_holds_its_guard() {
 #[should_panic(expected = "a held albedo of a finite plateau")]
 fn a_nan_plateau_panics_in_the_runaway_albedo() {
     runaway_albedo(SOLAR_EFFECTIVE_TEMPERATURE, WattPerSquareMetre(f64::NAN));
+}
+
+/// Source: Wiki study 81 § 1: the condensing-CO₂ air of its base case (a
+/// methane Earth at 1.31365 au round a 3300 K star on its frozen branch,
+/// 19.75 bar of CO₂), its surface partial pressures, bar, at the foot of
+/// its CO₂ plateau (247.94 K), its SO₂ trace left out.
+const CO2_PLATEAU_AIR: PartialPressures = PartialPressures {
+    n2: 0.991_431_090_349_439_1,
+    co2: 16.711_651_483_892_766,
+    h2o: 0.000_476_871_834_163_582_6,
+    ch4: 4.908_136_580_947_572,
+    nh3: 0.0,
+    so2: 0.0,
+    o2: 0.0,
+    ar: 0.012_065_600_470_670_672,
+};
+
+/// Source: Wiki study 81 § 1: the light, W/m², its base case absorbs
+/// under its 0.2555 albedo.
+const CO2_PLATEAU_LIGHT: WattPerSquareMetre = WattPerSquareMetre(146.7863);
+
+/// Source: Wiki study 81 § 1: the internal heat, W/m², of its base case
+/// (the reference Earth's of the climate's fixtures).
+const CO2_PLATEAU_HEAT: WattPerSquareMetre = WattPerSquareMetre(0.092_232_453_164_622_56);
+
+/// Source: Wiki study 81 § 1: the gravity, m/s², of its base case.
+const CO2_PLATEAU_GRAVITY: MetrePerSecondSquared = MetrePerSecondSquared(9.87415);
+
+/// Calibration: how far the balance's root on
+/// [`CO2_PLATEAU_LEVELS_PER_DECADE`] may sit from the root on twice as
+/// many levels, K: Wiki study 81 § 7's criterion, 0.1 K (its 13 cases
+/// within 0.099 K of 160 levels).
+const CO2_PLATEAU_ROOT_K: f64 = 0.1;
+
+/// Calibration: the least the climate's own grid
+/// ([`Profile::CLIMATE`]) leaves the same root too cold, K, so that the
+/// test reads a plateau where the grid matters: study 81 § 3 (a) measured
+/// 0.68 to 2.04 K over its 13 cases (1.51 K on this one).
+const CO2_PLATEAU_COARSE_K: f64 = 0.5;
+
+#[test]
+fn the_co2_plateaus_grid_is_converged() {
+    // Study 81's base case, its albedo held: the root of the balance on
+    // the CO₂ plateau's grid against twice as many levels, and against
+    // the climate's own grid, which leaves it too cold.
+    let root = |profile: Profile| {
+        surface_temperature(
+            CO2_PLATEAU_LIGHT,
+            &CO2_PLATEAU_AIR,
+            NO_OZONE,
+            CO2_PLATEAU_HEAT,
+            black(),
+            CO2_PLATEAU_GRAVITY,
+            FINE_SOLVER,
+            HOTTEST,
+            profile,
+            None,
+            &mut ColumnCache::default(),
+        )
+        .0
+    };
+    let plateau = root(Profile::CO2_PLATEAU);
+    let fine = root(Profile::CO2_PLATEAU.on(2.0 * CO2_PLATEAU_LEVELS_PER_DECADE));
+    let coarse = root(Profile::CLIMATE);
+    println!(
+        "CO₂ plateau's root: {plateau:.4} K, twice as fine {fine:.4} K, climate's grid {coarse:.4} K"
+    );
+    assert!(
+        (plateau - fine).abs() < CO2_PLATEAU_ROOT_K,
+        "{plateau} vs {fine}"
+    );
+    assert!(fine - coarse > CO2_PLATEAU_COARSE_K, "{coarse} vs {fine}");
+}
+
+/// Source: Wiki study 81 § 1: its base case's albedo, which its light is
+/// taken back through to the light it would absorb under none.
+const CO2_PLATEAU_ALBEDO: f64 = 0.2555;
+
+/// Definition: the surfaces, K, over which Earth's air is shown not to
+/// saturate its CO₂: from its grey body under no albedo (about 278 K) to
+/// 200 K above it, every 10 K (the range of study 81 § 4).
+const EARTH_SCAN_K: (f64, f64, f64) = (278.0, 478.0, 10.0);
+
+#[test]
+fn co2_saturates_in_a_thick_co2_air_and_not_in_earths() {
+    // Study 81 § 4: the base case's CO₂ condenses in the climate's column
+    // at its grey body under no albedo, the hottest the balance's lowest
+    // end reaches; Earth's never does from there up.
+    let light = WattPerSquareMetre(CO2_PLATEAU_LIGHT.0 / (1.0 - CO2_PLATEAU_ALBEDO));
+    let held = absorbed(light, &CO2_PLATEAU_AIR, CO2_PLATEAU_HEAT);
+    let grey = Kelvin((held.0 / STEFAN_BOLTZMANN).powf(0.25));
+    assert!(co2_saturates(
+        &CO2_PLATEAU_AIR,
+        grey,
+        skin(light),
+        CO2_PLATEAU_GRAVITY,
+        Profile::CLIMATE
+    ));
+    let (from, to, step) = EARTH_SCAN_K;
+    let mut t = from;
+    while t <= to {
+        assert!(
+            !co2_saturates(
+                &EARTH_AIR,
+                Kelvin(t),
+                skin(earth_light()),
+                STANDARD_GRAVITY,
+                Profile::CLIMATE
+            ),
+            "{t} K"
+        );
+        t += step;
+    }
+    assert!(!co2_saturates(
+        &PartialPressures::default(),
+        grey,
+        skin(light),
+        CO2_PLATEAU_GRAVITY,
+        Profile::CLIMATE
+    ));
 }
