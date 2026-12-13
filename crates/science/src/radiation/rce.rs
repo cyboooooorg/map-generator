@@ -142,8 +142,8 @@ pub enum RceFailure {
     LevelsNotFalling,
     /// The search for the surface temperature of
     /// [`super::rce_free::solve_rce_free`] stopped after `evaluations`
-    /// equilibria without one whose top balances the light absorbed: the
-    /// last still gained `residual_w_m2` (absorbed less outgoing), over
+    /// equilibria without one whose ground's block balances (Manabe &
+    /// Strickler 1964, eq. 4): the last still gained `residual_w_m2`, over
     /// the search's tolerance.
     NoSurfaceRoot {
         evaluations: usize,

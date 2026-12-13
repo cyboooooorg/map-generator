@@ -1,8 +1,8 @@
 //! The radiative-convective equilibrium that sets the surface temperature
 //! (Wiki study 83, decisions of 2026-12-13; issues #757, #850, #1310):
 //! Manabe & Strickler's (1964) scheme, each convective region closing its
-//! own energy, with the ground's region (eq. 4) finding `T_s` where the top
-//! of the column sends out what the planet absorbs.
+//! own energy, with the ground's region (eq. 4) finding `T_s` where its
+//! own budget balances.
 //!
 //! *At a held `T_s`* (scheme S1, study 83 §§ 2 and 9): the Λ-iteration of
 //! [`super::rce`] (its Anderson mixing, step cap and tolerance), each step
@@ -20,11 +20,14 @@
 //! [`RADIATIVE_MARGIN_K`], as [`UpperProfile`] reads "on the adiabat".
 //!
 //! *`T_s` free* (study 83 § 9, decision 2): a march, then Illinois's
-//! regula falsi (Dowell & Jarratt 1971) on `N(T_s) = absorbed − OLR`, each
-//! evaluation a held solve started from the last one's profile. With the
-//! levels and the detached blocks balanced, `N` is the ground's block's
-//! budget (eq. 4). Stepping `T_s` inside the Λ-iteration was measured in
-//! the probe and failed (§ 9: the layout changed at almost every step).
+//! regula falsi (Dowell & Jarratt 1971) on `N(T_s)`, the ground's block's
+//! own budget (eq. 4 taken literally: the ground's net gain plus its
+//! block's air levels' gains), each evaluation a held solve started from
+//! the last one's profile. `absorbed − OLR` would also sum every other
+//! level's leftover gain under the held tolerance, which grows with the
+//! levels (the user's decision of 2026-12-13). Stepping `T_s` inside the
+//! Λ-iteration was measured in the probe and failed (§ 9: the layout
+//! changed at almost every step).
 //!
 //! Ported from the study's probe (`probe_s1`, `adjust`, `pav`,
 //! `probe_s1_secant`, never committed), with four departures: the
@@ -35,8 +38,8 @@
 //! before the fit (capped first, Earth's top level, asking −23 K, took
 //! from its block the energy the fit pools, and the block stalled at
 //! −0.037 W/m²); and a search whose bracket closes without balancing the
-//! top fails ([`RceFailure::NoSurfaceRoot`]) where the probe returned its
-//! last evaluation. `docs/science/radiative-transfer.md`, "The
+//! ground's block fails ([`RceFailure::NoSurfaceRoot`]) where the probe
+//! returned its last evaluation. `docs/science/radiative-transfer.md`, "The
 //! equilibrium with a free surface".
 
 use super::column::{LevelFluxes, Profile, Sweep, SweepWork};
@@ -69,7 +72,7 @@ const MARCH_CAP_K: f64 = 4.0 * STEP_CAP_K;
 
 /// Calibration: the bracket around the surface temperature, K, under
 /// which the search stops, 1e-3: the probe's (Wiki study 83 § 9), never
-/// reached there before the tolerance on the top's balance; a hundred
+/// reached there before the tolerance on `N`; a hundred
 /// times under the climate loop's tolerance on the surface (0.01 K).
 ///
 /// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".
@@ -118,7 +121,10 @@ pub(crate) struct Settled {
     #[cfg_attr(not(test), expect(dead_code, reason = "the tests read it"))]
     pub(crate) iterations: usize,
     /// What leaves the top, W/m².
+    #[cfg_attr(not(test), expect(dead_code, reason = "the tests read it"))]
     pub(crate) outgoing_w_m2: f64,
+    /// The ground's block's budget, W/m² ([`ground_budget`]).
+    pub(crate) ground_w_m2: f64,
     /// Its tolerance, W/m².
     #[cfg_attr(not(test), expect(dead_code, reason = "the tests read it"))]
     pub(crate) tolerance_w_m2: f64,
@@ -181,8 +187,10 @@ impl<R: Radiator> Held<R> {
     /// no block away from the ground gains more than the tolerance in sum
     /// (a level alone counts as a block), or `max_iterations` steps. The
     /// ground's block is not counted: the ground supplies it (Manabe &
-    /// Strickler 1964, eq. 4). `Err(NotConverged)` when the steps run out.
-    fn settle(&mut self, max_iterations: usize) -> Result<Settled, RceFailure> {
+    /// Strickler 1964, eq. 4); its budget is returned, the planet
+    /// absorbing `absorbed_w_m2` in all ([`ground_budget`]).
+    /// `Err(NotConverged)` when the steps run out.
+    fn settle(&mut self, absorbed_w_m2: f64, max_iterations: usize) -> Result<Settled, RceFailure> {
         let n = self.pressure_bar.len() - 1;
         let sensitivity = self.sensitivity();
         let mut fluxes = LevelFluxes::default();
@@ -218,6 +226,12 @@ impl<R: Radiator> Held<R> {
                 return Ok(Settled {
                     iterations: iteration,
                     outgoing_w_m2: fluxes.outgoing,
+                    ground_w_m2: ground_budget(
+                        absorbed_w_m2,
+                        &self.heat_w_m2,
+                        &fluxes,
+                        &gain[1..=ends[0]],
+                    ),
                     tolerance_w_m2: tolerance,
                     resolved_k: resolved(tolerance, &fluxes.lambda),
                     ends,
@@ -273,6 +287,30 @@ fn off_ground_residual(gain: &[f64], ends: &[usize]) -> f64 {
         .fold(0.0, f64::max)
 }
 
+/// The budget, W/m², of the ground's block (Manabe & Strickler 1964,
+/// eq. 4): the ground's own net gain plus the summed gains `block_gain_w_m2`
+/// of its block's air levels. The ground takes the light the air's levels
+/// do not, `absorbed_w_m2` less their heating `heat_w_m2` (so the lower
+/// half of the lowest layer's heating too), and the infrared of its half
+/// of the lowest layer, `−½ (net₀ + net₁)` with `net = F↑ − F↓` (the
+/// half-layer the levels' gains leave it, as [`gains`] shares them).
+fn ground_budget(
+    absorbed_w_m2: f64,
+    heat_w_m2: &[f64],
+    fluxes: &LevelFluxes,
+    block_gain_w_m2: &[f64],
+) -> f64 {
+    let net = |i: usize| fluxes.up[i] - fluxes.down[i];
+    let light = absorbed_w_m2 - heat_w_m2[1..].iter().sum::<f64>();
+    // A column of the ground alone sends its infrared out.
+    let infrared = if fluxes.up.len() > 1 {
+        -0.5 * (net(0) + net(1))
+    } else {
+        -fluxes.outgoing
+    };
+    light + infrared + block_gain_w_m2.iter().sum::<f64>()
+}
+
 /// Pool-adjacent-violators: the weighted isotonic fit of `tv` (one value
 /// per level, the ground first), non-decreasing upward, the ground's value
 /// pinned at `ground` (an infinite weight). A level no more than
@@ -308,26 +346,17 @@ fn pav(tv: &[f64], weight: &[f64], ground: f64) -> (Vec<usize>, Vec<f64>) {
     )
 }
 
-/// The layout of the blocks whose last levels are `ends` (the ground's
-/// first): whether the ground's block is convective (it holds a level of
-/// air over the ground), and whether a convective block does not touch
-/// the ground (more than one level, the ground's not among them).
-fn layout(ends: &[usize]) -> (bool, bool) {
-    let ground = ends.first().is_some_and(|&e| e > 0);
-    let detached = ends.windows(2).any(|w| w[1] > w[0] + 1);
-    (ground, detached)
-}
-
 /// The radiative-convective equilibrium whose surface temperature it
 /// sets ([`solve_rce_free`]).
 #[derive(Clone, Debug, PartialEq)]
 pub struct FreeEquilibrium {
-    /// The surface temperature at which the top sends out what the planet
-    /// absorbs.
+    /// The surface temperature at which the ground's block balances
+    /// (Manabe & Strickler 1964, eq. 4).
     pub surface: Kelvin,
-    /// What the search resolves of it, K: its tolerance on the top's
-    /// balance over `|dN/dT_s|` at the root, the slope of its last secant
-    /// (a grey body's `4 absorbed / T_s` when the first guess balances).
+    /// What the search resolves of it, K: its tolerance on the ground's
+    /// block's budget `N` over `|dN/dT_s|` at the root, the slope of its
+    /// last secant (a grey body's `4 absorbed / T_s` when the first guess
+    /// balances).
     /// Wiki study 83, decision 5.
     pub surface_resolved_k: f64,
     /// The profile of the equilibrium at that surface.
@@ -340,13 +369,10 @@ pub struct FreeEquilibrium {
     /// Whether the ground's block is convective: it holds a level of air
     /// over the ground.
     pub ground_convective: bool,
-    /// Whether a convective block lies away from the ground, over a
-    /// stable layer.
-    pub detached: bool,
 }
 
-/// [`FreeEquilibrium`] with what the tests read: the top's balance
-/// `absorbed − outgoing`, the search's tolerance on it, and the last held
+/// [`FreeEquilibrium`] with what the tests read: the ground's block's
+/// budget at the root, the search's tolerance on it, and the last held
 /// solve.
 pub(crate) struct Root {
     pub(crate) equilibrium: FreeEquilibrium,
@@ -367,11 +393,13 @@ pub(crate) struct Root {
 /// surface gravity `gravity`, heated by `heating` (laid onto its layers by
 /// pressure, at each surface temperature tried), whose planet absorbs
 /// `absorbed` in all (the air's heating, the ground's light and any heat
-/// from inside): the search starts at `first_guess`, its first column
+/// from inside; the ground takes what the air's levels do not): the
+/// search starts at `first_guess`, its first column
 /// under `previous` or, without one, under the skin `skin`'s profile, as
 /// [`super::rce::solve_rce`] starts. `Err(NoAir)` without air,
 /// `Err(NotConverged)` when a held solve runs out of steps,
-/// `Err(NoSurfaceRoot)` when the search does not balance the top.
+/// `Err(NoSurfaceRoot)` when the search does not balance the ground's
+/// block.
 ///
 /// Each held solve radiates its start's water, as
 /// [`super::rce::solve_rce`].
@@ -451,8 +479,8 @@ pub(crate) fn solve_rce_free_with(
     )
 }
 
-/// One held equilibrium of the search: its surface, the top's balance
-/// `absorbed − outgoing`, its profile and its solve.
+/// One held equilibrium of the search: its surface, the ground's block's
+/// budget, its profile and its solve.
 struct Evaluation {
     surface_k: f64,
     residual_w_m2: f64,
@@ -470,13 +498,13 @@ fn evaluate<R: Radiator>(
     held_at: &mut impl FnMut(f64, Option<&UpperProfile>) -> Result<Held<R>, RceFailure>,
 ) -> Result<Evaluation, RceFailure> {
     let mut held = held_at(surface_k, start.as_ref())?;
-    let settled = held.settle(max_iterations)?;
+    let settled = held.settle(absorbed_w_m2, max_iterations)?;
     let profile = UpperProfile::new(held.pressure_bar, held.temperature_k, held.adiabat_k)
         .ok_or(RceFailure::LevelsNotFalling)?;
     *start = Some(profile.clone());
     Ok(Evaluation {
         surface_k,
-        residual_w_m2: absorbed_w_m2 - settled.outgoing_w_m2,
+        residual_w_m2: settled.ground_w_m2,
         profile,
         settled,
     })
@@ -484,7 +512,8 @@ fn evaluate<R: Radiator>(
 
 /// The search for the surface temperature (the probe's
 /// `probe_s1_secant`): from `first_guess_k`, a march until
-/// `N = absorbed − outgoing` changes sign, then Illinois's regula falsi in
+/// the ground's block's budget `N` ([`ground_budget`]) changes sign, then
+/// Illinois's regula falsi in
 /// the bracket, each evaluation a held solve of the column `held_at`
 /// builds at a surface temperature under the last evaluation's profile
 /// (`previous` first). It stops when `|N|` falls under the tolerance,
@@ -561,7 +590,6 @@ fn free<R: Radiator>(
         }
         b = c;
     }
-    let (ground_convective, detached) = layout(&b.settled.ends);
     Ok(Root {
         equilibrium: FreeEquilibrium {
             surface: Kelvin(b.surface_k),
@@ -569,8 +597,7 @@ fn free<R: Radiator>(
             profile: b.profile,
             resolved_k: b.settled.resolved_k.clone(),
             evaluations,
-            ground_convective,
-            detached,
+            ground_convective: b.settled.ends[0] > 0,
         },
         residual_w_m2: b.residual_w_m2,
         tolerance_w_m2: tolerance,

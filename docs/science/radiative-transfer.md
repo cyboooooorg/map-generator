@@ -866,11 +866,23 @@ does not call it yet (study 83's PR 2): the engines are unchanged.
   ground gains more than the tolerance in sum; the ground's block is
   not counted, the ground supplies it (eq. 4).
 - *The surface.* The search marches, then runs Illinois's regula falsi
-  (Dowell & Jarratt 1971) on $N(T_s) = F_{abs} - OLR$, each evaluation
-  a held solve started from the last one's profile: with the levels and
-  the cut-off blocks balanced, $N$ is the ground's block's budget
-  (eq. 4). It stops when $|N|$ falls under `TOLERANCE_SHARE` of the
-  light absorbed (at least `TOLERANCE_FLOOR_W_M2`). The first step is
+  (Dowell & Jarratt 1971) on $N(T_s)$, the ground's block's own budget,
+  eq. 4 taken literally (the user's decision of 2026-12-13), each
+  evaluation a held solve started from the last one's profile:
+
+  $$N = F_{abs} - \sum_{i \ge 1} h_i - \tfrac12 (n_0 + n_1) + \sum_{i=1}^{k} g_i,$$
+
+  the light reaching the ground (what the planet absorbs, $F_{abs}$,
+  less the air levels' heating $h_i$, so the lower half of the lowest
+  layer's heating with it), the infrared of the ground's half of the
+  lowest layer ($n_i = F_\uparrow - F_\downarrow$ at level $i$, the
+  half the levels' gains leave it), and the gains of the block's air
+  levels, up to its top level $k$. By conservation $F_{abs} - OLR$ is
+  $N$ plus every other level's gain; each of those is only under the
+  held tolerance, and their sum grows with the levels (+0.04 W/m² on
+  the grey column below at 20 levels a decade, +1.9 at 800), so $N$
+  leaves it out. It stops when $|N|$ falls under `TOLERANCE_SHARE` of
+  the light absorbed (at least `TOLERANCE_FLOOR_W_M2`). The first step is
   $N / (4 F_{abs} / T_s)$, a grey body's $dOLR/dT_s$ where it sends out
   what it absorbs, at most `STEP_CAP_K`; the march then follows its
   secant (the grey slope where the secant does not fall), at most
@@ -881,12 +893,17 @@ does not call it yet (study 83's PR 2): the engines are unchanged.
   $|dN/dT_s|$, the slope of its last secant (study 83 decision 5).
   Stepping $T_s$ inside the Λ-iteration failed in the probe: the block
   layout changed at almost every step (§ 9).
-- *The layout* it returns, a definition: whether the ground's block is
-  convective (it holds a level of air), and whether a convective block
-  lies away from the ground. Study 83's decision 3 ends the loop
-  `Failed` when the ground has none and a cut-off block exists (#850).
+- *Whether the ground convects*, a definition it returns
+  (`ground_convective`): whether the ground's block holds a level of
+  air. Study 83's decision 3 ends the loop `Failed` when the ground has
+  none and a cut-off block exists (#850); PR 2 defines the cut-off
+  block by study 83 § 2's rule (below, the limitations), so the
+  solver returns no flag for it.
 - *Ported from the probe* of study 83 § 9 (`probe_s1`, `adjust`, `pav`,
-  `probe_s1_secant`, never committed), with four departures. The
+  `probe_s1_secant`, never committed), with five departures, the user
+  accepting the sensitivity, the step cap and the failing bracket on
+  2026-12-13, and choosing the budget $N$ above (the probe's was
+  $F_{abs} - OLR$). The
   sensitivity is the dry adiabat's $A / T_s$, exact for the grey column
   below, where the probe took a central difference of the column's
   adiabat over 1 K (a number no source gives; it shapes only the path
@@ -896,8 +913,9 @@ does not call it yet (study 83's PR 2): the engines are unchanged.
   step before the fit: capping the top level of Earth's column (−23 K
   asked, −15 K allowed) took away energy the pooled block needed, and
   the block stalled at −0.037 W/m² over 400 steps. A bracket that
-  closes without balancing the top fails, where the probe returned its
-  last evaluation.
+  closes under `SURFACE_BRACKET_K` without balancing the ground's block
+  fails (`RceFailure::NoSurfaceRoot`), where the probe returned its last
+  evaluation: $N$ steps there, it has no root.
 
 Validation (`rce_free_tests`), first on *Robinson & Catling's grey
 column* (2012, § 2.6, "the simplest radiative-convective model"): no
@@ -940,39 +958,50 @@ between deep and shallow tropospheres), so $D\tau_0 = 1 + \ln 2$
 ($\tau_0$ = 1.020 at the column's diffusivity 1.66; only $D\tau$
 enters), and $F$ the flux of a 255 K body: $T_0$ = 290.880 K,
 $\tau_{rc}$ at level 10.01 on 50 levels a decade. The discrete grey
-column, swept as the climate's is, finds 290.887 K (+0.007 K), its
+column, swept as the climate's is, finds 290.862 K (−0.018 K), its
 ground's block to level 10. Then:
 
 - *Earth's column* (`earth_upper_air`, its heating on the skin column,
-  absorbing `EARTH_Q` times the co-albedo 0.720, 245 W/m²): 289.687 K
-  in 5 evaluations from 288 K and the skin's profile, the top balanced
-  to +0.015 W/m² against 0.0245, $T_s$ resolved to 0.009 K; every
-  block away from the ground balances in sum (eqs. 5a and 5b).
+  absorbing `EARTH_Q` times the co-albedo 0.720, 245 W/m²): 289.711 K
+  in 3 evaluations from 288 K and the skin's profile, the ground's
+  block balanced to +0.0002 W/m² against 0.0245 (eq. 4), $T_s$
+  resolved to 0.0065 K; every block away from the ground balances in
+  sum (eqs. 5a and 5b), and the top sends out what the planet absorbs
+  to −0.037 W/m², within the 2.03 W/m² the 82 levels' held tolerances
+  allow.
 
 Limitations:
 
-- *The held tolerance adds up in $N$.* Each level of a held solve keeps
-  a gain under the tolerance, and $N$ sums them with the ground's
-  budget. On the grey column the levels away from the ground's block
-  gain +0.04 W/m² in all on 20 levels a decade, +0.12 on 50, −0.56 on
-  200 and +1.9 on 800, and the surface strays from $T_0$ by −0.074,
-  +0.007, −0.075 and +0.337 K (+0.014 on 100). On 400 levels a decade
-  the sums made $N$ jump and the search found no root: a finer grid
-  needs a finer held tolerance. It bears on #850's several equilibria
-  at one $T_s$ (study 83 § 9, measured on 40 to 160 levels), not
-  measured again.
+- *The held tolerance limits fine grids.* Each level of a held solve
+  keeps a gain under the tolerance, a temperature error
+  $\tau / \lambda_i$ that grows as the levels thin. On the grey column
+  the surface strays from $T_0$ by −0.073, −0.018, −0.015, +0.048,
+  −0.173 and −0.052 K on 20, 50, 100, 200, 400 and 800 levels a
+  decade; from 400 on, the ground's block ends 2 to 5 levels over
+  $\tau_{rc}$. With $N = F_{abs} - OLR$ the leftover gains also added
+  up (−0.074, +0.007, +0.014, −0.075 and +0.337 K on 20 to 800 levels,
+  no root on 400). In a run of the test with a held tolerance a hundred
+  times finer (not kept), 400 and 800 levels land within 0.001 and
+  0.004 K of $T_0$, their block on $\tau_{rc}$'s level, but 20 to 200
+  levels find a step in $N$ under the 1e-3 K bracket: a finer grid
+  needs a finer held tolerance, and the block's top moving one level
+  makes $N$ step by more than that finer tolerance. It bears on #850's
+  several equilibria at one $T_s$ (study 83 § 9, measured on 40 to 160
+  levels), not measured again.
 - *Earth's top levels form a cut-off block.* From 9.2e-4 bar to the
   top (1e-4 bar) the column's adiabat from 288 K has reached CO₂'s
   frost line, about 40 K, and falls more slowly in $\ln p$ than the
   mesosphere's 235 to 265 K, so $T_v$ falls upward there and the fit
   pools those levels, though the mesosphere is far under the dry lapse
   rate through its own temperatures (the probe's Earths showed blocks
-  there too). `detached` is then true on Earth; the ground's block
-  being convective, decision 3 does not fail it. Linearising the cut-off
-  blocks on the ground's adiabat is a departure from study 83 § 2's
-  rule (a level joins the region of the one under it when it is no
-  warmer than the adiabat continued from that one); what PR 2 reads as
-  a cut-off block is left to it.
+  there too). The ground's block being convective, decision 3 would
+  not fail Earth, but a planet whose ground is radiative could be
+  failed on such a block. Linearising the cut-off blocks on the
+  ground's adiabat is a departure from study 83 § 2's rule (a level
+  joins the region of the one under it when it is no warmer than the
+  adiabat continued from that one); the user decided on 2026-12-13
+  that PR 2 defines a cut-off block by that rule, so the solver does
+  not report one.
 - The column's ground is black, as `solve_rce`'s: an emissivity under
   one is not taken (study 83 decision list, left to PR 2).
 

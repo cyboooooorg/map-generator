@@ -2,7 +2,7 @@
 //! ([`solve_rce_free`], Wiki study 83): Robinson & Catling's (2012) grey
 //! radiative-convective column, whose surface temperature and boundary
 //! are known in closed form; Manabe & Strickler's (1964) budgets on
-//! Earth's column; the block layout.
+//! Earth's column; the ground's block.
 //!
 //! The grey column (Robinson & Catling 2012, ApJ 757, 104, § 2.6, "the
 //! simplest radiative-convective model"): no light absorbed in the air,
@@ -55,12 +55,12 @@ const DEPTH_POWER: f64 = 8.0 / 7.0;
 const BOUNDARY_DEPTH: f64 = 1.0;
 
 /// Definition: the grey column's levels per decade of pressure, 50.
-/// Every held solve leaves each level a gain under its tolerance, and the
-/// top's balance sums them: the finer the grid, the more they add up
-/// (+0.04 W/m² on 20 levels a decade, +0.12 on 50, −0.56 on 200, +1.9 on
-/// 800), so the surface found strays from `T0` by −0.074, +0.007, −0.075
-/// and +0.337 K (+0.014 on 100; no root on 400, the sums making `N` jump).
-/// 50 levels resolve the column without that sum mattering.
+/// The surface found strays from `T0` by −0.073, −0.018, −0.015,
+/// +0.048, −0.173 and −0.052 K on 20, 50, 100, 200, 400 and 800 levels a
+/// decade: each level of a held solve keeps a gain under its tolerance,
+/// a temperature error `tolerance / λ_i` that grows as the levels thin
+/// and, from 400 on, moves the top of the ground's block by 2 to 5
+/// levels. 50 levels resolve the column within that error.
 const GREY_LEVELS_PER_DECADE: usize = 50;
 
 /// Definition: the decades of pressure from the grey column's ground to
@@ -229,13 +229,13 @@ fn the_grey_column_finds_robinson_and_catlings_surface() {
         (top as f64 - boundary).abs() <= 1.0,
         "ground's block to level {top}, τ_rc at level {boundary}"
     );
-    assert!(root.equilibrium.ground_convective && !root.equilibrium.detached);
+    assert!(root.equilibrium.ground_convective);
 }
 
 /// Earth's column with its surface free closes Manabe & Strickler's
-/// budgets: the top sends out what the planet absorbs (the ground's
-/// block, eq. 4, once the rest balances), and every block away from the
-/// ground balances in sum (eqs. 5a, 5b).
+/// budgets: the ground's block balances (eq. 4) and every block away from
+/// the ground in sum (eqs. 5a, 5b); the top then sends out what the planet
+/// absorbs within what the levels leave, each its held tolerance.
 #[test]
 fn earths_free_surface_closes_manabe_and_stricklers_budgets() {
     let gases = earth_upper_air(EARTH_SURFACE_K);
@@ -257,24 +257,31 @@ fn earths_free_surface_closes_manabe_and_stricklers_budgets() {
     .expect("Earth's surface balances");
     let e = &root.equilibrium;
     let s = &root.settled;
+    let top = absorbed.0 - s.outgoing_w_m2;
+    // By conservation, absorbed − OLR is the ground's block's budget plus
+    // every other level's gain, each under the held tolerance.
+    let leftover = root.tolerance_w_m2 + s.gain_w_m2.len() as f64 * s.tolerance_w_m2;
     println!(
-        "Earth: {:.3} K (resolved {:.4} K) after {} evaluations ({} steps last); top {:+.4} \
-         W/m² against {:.4}; tropopause {:.3} bar; blocks end at {:?} (detached: {})",
+        "Earth: {:.3} K (resolved {:.4} K) after {} evaluations ({} steps last); \
+         ground's block {:+.4} W/m² against {:.4}, absorbed − OLR {:+.4} W/m² against \
+         {:.4}; tropopause {:.3} bar; blocks end at {:?}",
         e.surface.0,
         e.surface_resolved_k,
         e.evaluations,
         s.iterations,
         root.residual_w_m2,
         root.tolerance_w_m2,
+        top,
+        leftover,
         e.profile.tropopause().0.0,
         s.ends,
-        e.detached,
     );
     assert!(
         root.residual_w_m2.abs() < root.tolerance_w_m2,
-        "top: {} W/m²",
+        "ground's block: {} W/m²",
         root.residual_w_m2
     );
+    assert!(top.abs() <= leftover, "absorbed − OLR: {top} W/m²");
     for w in s.ends.windows(2) {
         let sum: f64 = s.gain_w_m2[w[0] + 1..=w[1]].iter().sum();
         assert!(
@@ -288,26 +295,27 @@ fn earths_free_surface_closes_manabe_and_stricklers_budgets() {
     assert!(e.surface_resolved_k.is_finite() && e.surface_resolved_k > 0.0);
 }
 
-/// The block layout of constructed virtual temperatures: the ground's
-/// block convective or not, a block away from the ground or not.
+/// The ground's block of constructed virtual temperatures: convective
+/// when it holds a level of air, whatever lies above it.
 #[test]
-fn the_layout_reads_the_ground_block_and_the_detached_ones() {
+fn the_grounds_block_is_convective_when_it_holds_air() {
     let ts = EARTH_SURFACE_K;
-    let cases: [(&[f64], (bool, bool)); 5] = [
+    let cases: [(&[f64], bool); 5] = [
         // On the adiabat to level 2, radiative above.
-        (&[ts, ts, ts, ts + 1.0, ts + 2.0], (true, false)),
+        (&[ts, ts, ts, ts + 1.0, ts + 2.0], true),
         // Radiative from the ground, levels 2 and 3 one block.
-        (&[ts, ts + 1.0, ts + 2.0, ts + 2.0, ts + 3.0], (false, true)),
-        // Both.
-        (&[ts, ts, ts + 1.0, ts + 1.0, ts + 2.0], (true, true)),
+        (&[ts, ts + 1.0, ts + 2.0, ts + 2.0, ts + 3.0], false),
+        // A block on the ground and one above it.
+        (&[ts, ts, ts + 1.0, ts + 1.0, ts + 2.0], true),
         // Radiative everywhere.
-        (&[ts, ts + 1.0, ts + 2.0, ts + 3.0], (false, false)),
-        // Level 2 colder in T_v than level 1: the two pool.
-        (&[ts, ts + 2.0, ts + 1.0, ts + 3.0], (false, true)),
+        (&[ts, ts + 1.0, ts + 2.0, ts + 3.0], false),
+        // A level colder in T_v than the one under it, the ground's under
+        // both: the two pool above the ground.
+        (&[ts, ts + 2.0, ts + 1.0, ts + 3.0], false),
     ];
     for (tv, expected) in cases {
         let (ends, values) = pav(tv, &vec![1.0; tv.len()], ts);
-        assert_eq!(layout(&ends), expected, "{tv:?}: blocks to {ends:?}");
+        assert_eq!(ends[0] > 0, expected, "{tv:?}: blocks to {ends:?}");
         assert!(values.windows(2).all(|v| v[1] > v[0]), "{values:?}");
     }
     // A level at the ground's value or under it joins the ground's block.
