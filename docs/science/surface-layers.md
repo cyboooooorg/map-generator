@@ -677,22 +677,23 @@ The map stores one material per cell, the dominant one:
   world engine 13);
 - **salt** in closed basins: the basins are found by priority-flood
   filling of the height grid with the sea as sink (Barnes et al. 2014).
-  A basin whose evaporation is no more than its rain ($E \le P$)
-  overflows and gets no salt; so does a basin whose lake would be
-  larger than the depression's floor, since it would rise above its
-  spill level and the basin spills. In the others, the lake of area
-  $A_L = Q_{in}/(E - P)$ given above floods from the floor's lowest
-  cell through its neighbours on the floor, lowest first (world engine
-  22, #1298; [Where a lake stands](rivers-and-lakes.md#where-a-lake-stands)),
-  and its cells are salt, the lake's bed, with the lake's liquid over
-  them in `surface.liquid`. Salt lakes and playas are one class.
-  $Q_{in}$ is the runoff of Fu's curve routed to the floor,
-  the overflow of the basins above included, by the routing of [How
-  does water find its way to the sea?](rivers-and-lakes.md) (world
-  engine 21); E is the potential evaporation of
-  [Plants against drought](#plants-against-drought) (the vegetation's,
-  the same annual value per cell) and P the precipitation, both
-  averaged over the floor by area;
+  The lake floods from the floor's lowest cell through its neighbours
+  on the floor, lowest first, and a cell joins while the lake of area
+  $A_L = Q_{in}/(E - P)$ given above still covers the cells flooded so
+  far, or while $E \le P$ over them (the lake must still grow). A basin
+  whose flood covers its whole floor overflows, since its lake would
+  rise above its spill level, and gets no salt. In the others, the cells
+  flooded are salt, the lake's bed, with the lake's liquid over them in
+  `surface.liquid` (world engines 22 and 23, #1298, #1302; [Where a
+  lake stands](rivers-and-lakes.md#where-a-lake-stands)). Salt lakes
+  and playas are one class. $Q_{in}$ is the runoff of Fu's curve routed
+  to the floor, the overflow of the basins above included, by the
+  routing of [How does water find its way to the
+  sea?](rivers-and-lakes.md) (world engine 21), less the runoff of the
+  cells flooded; E is the potential evaporation of [Plants against
+  drought](#plants-against-drought) (the vegetation's, the same annual
+  value per cell) and P the precipitation, both averaged over the
+  cells flooded by area;
 - **soil** on the rest of the land of a world with a water cycle: land
   with at least one season step above 0 °C, where liquid water can
   weather the ground. It reads the summer warmth index the vegetation

@@ -211,7 +211,8 @@ The rules #408, #1298 and #1302 implement, decided on 2026-12-12 and
   depressions above included, when the pass leaves its last cell. Its
   lake then floods from its lowest cell (Barnes et al. 2021's
   traversal, below), and a cell joins while the steady lake
-  $A_L = Q_{in} / (E - P)$ still covers the cells flooded so far, with
+  $A_L = Q_{in} / (E - P)$ still covers the cells flooded so far, or
+  while $E \le P$ over them (the lake must still grow), with
   $Q_{in}$ the water reaching the floor less the runoff of the lake's
   own cells, and $P$ and $E$ (the PET) the lake cells' area means
   ([Salt in closed basins](surface-layers.md#salt-in-closed-basins)):
@@ -276,9 +277,6 @@ cell to the sea, each through at least two neighbours.
   lakes (seeds 1-16, world engine 22): no water ever reached a floor
   after its decision (#1302). A change of the routing or the flats
   (#1303, #1313, #635) reopens it.
-- The flood stops at the first cell its balance refuses, even where a
-  wetter cell further up would let it close again: a lake is one
-  connected spread from its pit.
 - One lake per depression of the fill, sized from all the water its
   floor receives and grown from its single lowest cell. Barnes et al.
   (2021) fill each sub-depression from its own water and merge them

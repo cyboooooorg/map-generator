@@ -299,7 +299,9 @@ fn an_overflowing_basin_feeds_the_one_below() {
     let runoff = |k: usize| runoff_mm(f64::from(p[k]), f64::from(pet[k])) * grid.area(k);
     let inflow: f64 = (0..n).map(|k| runoff(k) * reach[k]).sum();
     assert!(reach[centre] > 1.0 - 1e-9, "{}", reach[centre]);
-    // The ring's lake lies on dry cells: Q - r A = (E - P) A.
+    // The ring's lake lies on dry cells: Q - r A = (E - P) A. Here r is
+    // negligible (P 50, E 2000): this test checks the pit's overflow
+    // reaching the ring; the dry bowl checks the lake's own runoff.
     let cells = found[ring].as_ref().unwrap();
     assert!(!cells.is_empty() && cells.iter().all(|&k| !wet(k)));
     let lake = inflow / (2000.0 - 50.0 + runoff_mm(50.0, 2000.0));

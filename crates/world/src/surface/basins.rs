@@ -23,7 +23,8 @@ use crate::grid::Grid;
 /// the steady lake ([`lake_area`]) of the water reaching the floor less
 /// the runoff of the lake's own cells, with the lake cells' area means of
 /// the precipitation and the evaporation, still covers the cells flooded
-/// so far: the lake's rain enters its balance once, as rain (Huybers,
+/// so far, or while the evaporation is no more than the precipitation
+/// over them (the lake must still grow): the lake's rain enters its balance once, as rain (Huybers,
 /// Rupper & Roe 2015, whose inflow is the runoff of the basin outside the
 /// lake). A depression whose flood stops before its whole floor holds its
 /// water (`Some`: the lake's cells, in flood order, possibly none); one
@@ -108,7 +109,7 @@ fn flood(
     cells
 }
 
-/// The lakes on the map (Wiki study 80 § 8.2): the cells a closed lake
+/// The lakes on the map (Wiki study 80 §§ 8.2 and 8.4): the cells a closed lake
 /// covers, its salt as its bed (the cells [`lakes`] gives it), and the
 /// cells an overflowing depression covers, standing at its spill level
 /// (its whole floor).
