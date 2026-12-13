@@ -155,6 +155,24 @@ fn a_moon_past_the_reach_escapes() {
     );
 }
 
+#[test]
+fn a_moon_born_past_the_reach_escapes_at_once() {
+    let planet = earth();
+    // Definition: a reach of half the birth orbit, as round a planet very
+    // close to a small star (a test choice).
+    let reach = Metre(0.5 * planet.birth_axis().0);
+    let total = planet.momentum(0.0, MOON_RATIO);
+    let outcome = evolve(MOON_RATIO, total, planet, age(), reach);
+    let moon = Kilogram(MOON_RATIO * planet.mass.0);
+    let birth = planet.orbital(moon, planet.birth_axis());
+    assert_eq!(
+        outcome,
+        Outcome::Escaped {
+            rate: (total - birth) / planet.inertia
+        }
+    );
+}
+
 /// A primordial spin of 1 day at 23.4°.
 fn primordial(trace: &mut Trace) -> RockySpin {
     RockySpin {

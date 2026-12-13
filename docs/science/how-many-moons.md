@@ -436,7 +436,8 @@ because the moon decides the planet's day. The draws use the planet's
    with the rocky planet's $k_2/Q = 6 \times 10^{-3}$ (Henning et al. 2009, as in
    [the planet interiors page](planet-interiors.md)). Check: an Earth whose Moon starts at 3.77 $R_\oplus$ reaches
    56.8 $R_\oplus$ in 4.5 Gyr; the Moon is at 60.3. The moon is lost past
-   0.36 of the Hill radius (Barnes & O'Brien 2002), and falls if the planet
+   0.36 of the Hill radius (Barnes & O'Brien 2002), at once when it is born
+   past it (a planet very close to a small star), and falls if the planet
    spins more slowly than the moon orbits.
 5. **The planet's spin.** Right after the impact the planet spins at
    $\omega_0$, drawn uniform from 0.279 to 0.316 of its critical spin

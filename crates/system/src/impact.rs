@@ -203,7 +203,8 @@ enum Outcome {
     /// in and gave its angular momentum back.
     Fell { rate: f64 },
     /// The moon migrated past the reach and was lost; the rate is the
-    /// planet's when the moon crossed it.
+    /// planet's when the moon crossed it, or right after the impact when
+    /// it was born past the reach.
     Escaped { rate: f64 },
     /// The moon kept, still migrating.
     Free { rate: f64, axis: Metre },
@@ -221,6 +222,13 @@ fn evolve(ratio: f64, total: f64, planet: Planet, age: Second, reach: Metre) -> 
     if rate_at(birth) <= planet.mean_motion(birth) {
         return Outcome::Fell {
             rate: total / planet.inertia,
+        };
+    }
+    if birth.0 >= reach.0 {
+        // Born past the reach (a planet very close to a small star): lost
+        // at once, the spin the impact left.
+        return Outcome::Escaped {
+            rate: rate_at(birth),
         };
     }
     let migrated = migrated_axis(
