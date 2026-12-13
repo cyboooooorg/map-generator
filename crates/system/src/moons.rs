@@ -27,8 +27,9 @@
 //!   one exactly 2:1 in period from a resonant neighbour, otherwise Δ
 //!   mutual Hill radii beyond it (`science::orbit::mutual_hill_spacing`),
 //!   Δ uniform in `[10, 28]` ([`SPACING`]). The chain stops at its count,
-//!   or before a moon whose apoapsis reaches [`PROGRADE_REACH`] of the
-//!   giant's Hill radius at its periapsis; the disc's mass then goes to
+//!   or before a moon whose apoapsis reaches
+//!   [`tides::PROGRADE_STABLE_HILL_FRACTION`] (0.36) of the giant's Hill
+//!   radius at its periapsis (`science::orbit::hill_radius`); the disc's mass then goes to
 //!   the moons that fit (shares and dominant place drawn again on them).
 //! - **Tidal loss.** A moon heavier than the bound of Barnes & O'Brien
 //!   2002 eq 8 (`science::tides::max_moon_mass`, with the giant's
@@ -187,10 +188,11 @@ pub(crate) const FORCED_ECCENTRICITY: (f64, f64) = (0.001, 0.01);
 /// (JPL; decision 9 of #1296). Calibration: the uniform shape.
 pub(crate) const DOMINANT_ECCENTRICITY: f64 = 0.03;
 
-/// Source: the share of the Hill radius within which a prograde moon's
-/// orbit lasts, 1/3 (Barnes & O'Brien 2002, ApJ 575, 1087, § 2, from the
-/// Solar System's moons; decision 9 of #1296).
-pub(crate) const PROGRADE_REACH: f64 = 1.0 / 3.0;
+/// Source: the share of the Hill radius within which a retrograde moon's
+/// orbit lasts, 1/2 (Barnes & O'Brien 2002, ApJ 575, 1087; item 9 of
+/// #1296). The prograde share is
+/// [`tides::PROGRADE_STABLE_HILL_FRACTION`], 0.36.
+pub(crate) const RETROGRADE_REACH: f64 = 0.5;
 
 /// Calibration: the disc's ice line, `11 (T_eq / 110 K)⁴` giant radii, of
 /// the giant's equilibrium temperature: legacy's, which puts Jupiter's
@@ -396,7 +398,8 @@ pub(crate) struct Layout {
     pub radius: AstronomicalUnit,
     /// The giant's mass.
     pub mass: EarthMass,
-    /// [`PROGRADE_REACH`] of the Hill radius at the giant's periapsis.
+    /// [`tides::PROGRADE_STABLE_HILL_FRACTION`] of the Hill radius at the
+    /// giant's periapsis ([`hill`]).
     pub reach: AstronomicalUnit,
 }
 
@@ -485,6 +488,18 @@ impl Layout {
 pub(crate) fn spacing(u: f64) -> f64 {
     let (lo, hi) = SPACING;
     lo + (hi - lo) * u
+}
+
+/// The Hill radius of the planet of `trial`, of `mass`, at the periapsis
+/// of its orbit round its star ([`orbit::hill_radius`]).
+pub(crate) fn hill(trial: &Trial, mass: EarthMass) -> AstronomicalUnit {
+    let around = &trial.orbit;
+    AstronomicalUnit::from(orbit::hill_radius(
+        Metre::from(*around.semi_major_axis.value()),
+        around.eccentricity.value().get(),
+        Kilogram::from(mass),
+        Kilogram::from(*trial.host_mass.value()),
+    ))
 }
 
 /// The heaviest moon a giant of `mass` and `radius` keeps at `age` on its
@@ -667,14 +682,10 @@ fn of_giant(
     let radius = AstronomicalUnit::from(Metre::from(*state.bulk.radius.value()));
     let star_orbit = &planet.trial.orbit;
     let star = *planet.trial.host_mass.value();
-    let periapsis =
-        star_orbit.semi_major_axis.value().0 * (1.0 - star_orbit.eccentricity.value().get());
-    // The Hill radius, `a (1 - e) (M_p / 3 M_*)^⅓`.
-    let hill = periapsis * (SolarMass::from(Kilogram::from(mass)).0 / (3.0 * star.0)).cbrt();
     let layout = Layout {
         radius,
         mass,
-        reach: AstronomicalUnit(PROGRADE_REACH * hill),
+        reach: AstronomicalUnit(tides::PROGRADE_STABLE_HILL_FRACTION * hill(&planet.trial, mass).0),
     };
     let placed = layout.place(&disc, &draws);
     let axis = star_orbit.semi_major_axis;

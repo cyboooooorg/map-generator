@@ -129,7 +129,7 @@ fn the_outer_axis_lies_delta_mutual_hill_radii_out() {
     }
 }
 
-/// A Jupiter at 5.2 au round the Sun, its R_H/3 at 0.118 au (derived).
+/// A Jupiter at 5.2 au round the Sun, its 0.36 R_H at 0.128 au (derived).
 fn jupiter_layout(reach: f64) -> Layout {
     Layout {
         radius: AstronomicalUnit::from(Metre(71_492e3)),
@@ -140,7 +140,7 @@ fn jupiter_layout(reach: f64) -> Layout {
 
 #[test]
 fn a_chain_keeps_its_spacing_resonances_and_mass() {
-    let layout = jupiter_layout(0.118);
+    let layout = jupiter_layout(0.128);
     let host = layout.host();
     let mut r = rng(4);
     for _ in 0..500 {
@@ -200,7 +200,7 @@ const SUN: SolarMass = SolarMass(1.0);
 
 #[test]
 fn the_tides_strip_a_hot_jupiter_and_spare_jupiter() {
-    let layout = jupiter_layout(0.118);
+    let layout = jupiter_layout(0.128);
     let bound = |axis| {
         max_moon_mass(
             SUN,
@@ -220,4 +220,24 @@ fn the_tides_strip_a_hot_jupiter_and_spare_jupiter() {
             assert!(moon.mass.0 < cold.0, "{} vs {}", moon.mass.0, cold.0);
         }
     }
+}
+
+#[test]
+fn the_giants_use_the_036_reach() {
+    use crate::planet::testing::{EARTH, reference_trial};
+    let mut trace = Trace::new();
+    let (trial, _) = reference_trial(&mut trace, &EARTH);
+    let around = &trial.orbit;
+    let (a, e) = (
+        around.semi_major_axis.value().0,
+        around.eccentricity.value().get(),
+    );
+    let star = trial.host_mass.value().0;
+    // `a (1 - e) (m / 3M)^⅓`, Jupiter's mass round the reference star.
+    let expected =
+        a * (1.0 - e) * (SolarMass::from(Kilogram::from(JUPITER)).0 / (3.0 * star)).cbrt();
+    let got = hill(&trial, JUPITER).0;
+    assert!((got / expected - 1.0).abs() < 1e-12, "{got} vs {expected}");
+    assert_eq!(tides::PROGRADE_STABLE_HILL_FRACTION, 0.36);
+    assert_eq!(RETROGRADE_REACH, 0.5);
 }
