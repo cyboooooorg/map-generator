@@ -4,12 +4,12 @@
 //! `legacy-final:crates/mapgen/src/planet/climate.rs` (`thermostat`,
 //! l.2274-2350, and `maximum_greenhouse`, l.2352-2423).
 
-use super::body::ClimateBody;
+use super::body::{ClimateBody, Path};
 use super::wet::{collapsed_climate, wet_climate};
 use science::balance::{
     LEAST_EMISSIVITY, Point, absorbed, regula_falsi, skin, surface_temperature,
 };
-use science::radiation::column::{Profile, outgoing_longwave};
+use science::radiation::column::outgoing_longwave;
 use science::radiation::gases::Weights;
 use science::surface::surface_vapour;
 use science::units::{Bar, Fraction, Kelvin, WattPerSquareMetre};
@@ -70,6 +70,7 @@ pub(crate) fn thermostat(
     emissivity: Fraction,
 ) -> (Weights, Kelvin, bool) {
     let most = body.greenhouse_co2(air).0;
+    body.thermostat_path = Path::Thermostat;
     let water = body.water_column();
     let i = body.inputs;
     let numerics = body.numerics;
@@ -81,7 +82,7 @@ pub(crate) fn thermostat(
     let skin = skin(starlight);
     let e = emissivity.get().clamp(LEAST_EMISSIVITY, 1.0);
     let ozone = i.longwave_ozone();
-    let upper = body.upper.as_ref();
+    let (profile, upper) = (body.grid(Path::Thermostat), body.upper.as_ref());
     let columns = &mut body.columns;
     // What a surface at `THERMOSTAT_K` under `co2` absorbs less what it
     // sends out, both on that air: its methane's stratosphere takes a
@@ -96,7 +97,7 @@ pub(crate) fn thermostat(
                 THERMOSTAT_K,
                 skin,
                 i.gravity,
-                Profile::CLIMATE,
+                profile,
                 upper,
                 columns,
             )
@@ -104,6 +105,7 @@ pub(crate) fn thermostat(
     };
     let all = gain_at(most);
     if all <= 0.0 {
+        body.thermostat_path = Path::Collapse { co2: most };
         let c = collapsed_climate(body, starlight, &Weights { co2: most, ..air }, emissivity);
         return (c.air, c.temperature, false);
     }
@@ -144,6 +146,7 @@ pub(crate) fn thermostat(
         i.gravity,
         numerics.solver,
         i.ceiling(),
+        profile,
         body.upper.as_ref(),
         &mut body.columns,
     );
@@ -194,7 +197,7 @@ pub(crate) fn maximum_greenhouse(body: &mut ClimateBody, air: &Weights) -> Bar {
                 THERMOSTAT_K,
                 skin(light),
                 i.gravity,
-                Profile::CLIMATE,
+                body.grid(Path::Thermostat),
                 body.upper.as_ref(),
                 &mut body.columns,
             )
