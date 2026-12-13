@@ -15,7 +15,8 @@ use super::wet::{collapsed_climate, wet_climate};
 use crate::planet::InteriorError;
 use science::balance::{LEAST_EMISSIVITY, Point, Root, regula_falsi, surface_temperature};
 use science::constants::STEFAN_BOLTZMANN;
-use science::radiation::gases::Weights;
+use science::radiation::column::Profile;
+use science::radiation::gases::{PartialPressures, Weights};
 use science::surface::{
     Ice, Liquid, condensables, condense, condensed_air, liquid, substellar_temperature,
     surface_vapour,
@@ -414,22 +415,11 @@ pub(super) fn climate_of(
 ) -> (Weights, Kelvin, bool) {
     let path = body.path();
     body.profile = body.grid(path);
+    body.unbalanced = false;
     match path {
         Path::Inventory if !body.wet() => {
-            let i = body.inputs;
-            let t = surface_temperature(
-                starlight,
-                &air.partial_pressures(),
-                i.longwave_ozone(),
-                i.heat_flux,
-                emissivity,
-                i.gravity,
-                body.numerics.solver,
-                i.ceiling(),
-                body.profile,
-                body.upper.as_ref(),
-                &mut body.columns,
-            );
+            let gases = air.partial_pressures();
+            let t = column_balance(body, starlight, &gases, emissivity, body.profile);
             (*air, t, false)
         }
         Path::Thermostat => thermostat(body, starlight, air, emissivity),
@@ -442,6 +432,38 @@ pub(super) fn climate_of(
             (air, t, false)
         }
     }
+}
+
+/// The balance of `body`'s column with `gases` under `starlight`, its
+/// surface radiating with `emissivity`, on the grid `profile` and under
+/// its upper profile ([`surface_temperature`]). Where the upper profile
+/// makes the grey body no balance ([`science::balance::Unbalanced`]), the
+/// grey body, with [`ClimateBody::unbalanced`] set (#850).
+pub(super) fn column_balance(
+    body: &mut ClimateBody,
+    starlight: WattPerSquareMetre,
+    gases: &PartialPressures,
+    emissivity: Fraction,
+    profile: Profile,
+) -> Kelvin {
+    let i = body.inputs;
+    surface_temperature(
+        starlight,
+        gases,
+        i.longwave_ozone(),
+        i.heat_flux,
+        emissivity,
+        i.gravity,
+        body.numerics.solver,
+        i.ceiling(),
+        profile,
+        body.upper.as_ref(),
+        &mut body.columns,
+    )
+    .unwrap_or_else(|u| {
+        body.unbalanced = true;
+        u.lowest
+    })
 }
 
 /// The climate of `body` under its derived Bond `albedo`, before the
@@ -524,7 +546,7 @@ pub(crate) fn under_light(
             temperature: pass.1,
             regulated: pass.2,
             starlight,
-            converged: !body.collapse_capped,
+            converged: !body.collapse_capped && !body.unbalanced,
             iterations: 0,
         });
     }
@@ -588,7 +610,7 @@ pub(crate) fn under_light(
         temperature: pass.1,
         regulated: pass.2,
         starlight,
-        converged: converged && !body.collapse_capped,
+        converged: converged && !body.collapse_capped && !body.unbalanced,
         iterations,
     })
 }
