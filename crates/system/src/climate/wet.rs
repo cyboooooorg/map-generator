@@ -646,10 +646,13 @@ pub(crate) fn collapsed_climate(
             .min(numerics.collapse_balance_tolerance.0),
     );
     let within = body.numerics.solver.tolerance;
-    let (_, (kept_air, t), iterations, held) = collapse_search(
+    let (_, (kept_air, t, unbalanced), iterations, held) = collapse_search(
         air.co2,
         |co2| {
             let next = Weights { co2, ..*air };
+            // Each CO₂ tried keeps its own verdict: the search returns one
+            // of them, not always the last (#850).
+            body.unbalanced = false;
             let (kept_air, t) = wet_climate(body, starlight, &next, emissivity);
             // The CO₂ weight whose partial pressure is the saturation,
             // over the air's other gases.
@@ -670,7 +673,7 @@ pub(crate) fn collapsed_climate(
             Kept {
                 kept,
                 noise: (warmer - kept).abs(),
-                state: (kept_air, t),
+                state: (kept_air, t, body.unbalanced),
             }
         },
         numerics.collapse_tolerance,
@@ -678,6 +681,7 @@ pub(crate) fn collapsed_climate(
         numerics.collapse_step,
     );
     body.numerics = numerics;
+    body.unbalanced = unbalanced;
     if !held {
         body.collapse_capped = true;
     }

@@ -177,11 +177,12 @@ pub(crate) struct ClimateBody<'a> {
     /// before settling, since the pass solving it (`under_light`) cleared
     /// it: the pass it belongs to is then not converged.
     pub collapse_capped: bool,
-    /// Whether the last climate ([`super::settle::climate_of`]) found no
-    /// balance under the upper profile: its column already sends out
-    /// more than the surface absorbs at the lowest surface of the search,
-    /// so the lower bound it returned is no balance (issue #850, Wiki
-    /// study 82). The pass it belongs to is then not converged.
+    /// Whether the last climate ([`super::settle::climate_of`]) returned
+    /// its grey body where that is no balance under the upper profile:
+    /// the column sends out more than the surface absorbs there and one
+    /// solver tolerance under it (issue #850, Wiki study 82). A collapse
+    /// keeps the verdict of the CO₂ it returns, not of every one it
+    /// tried. The pass it belongs to is then not converged.
     pub unbalanced: bool,
     /// The last balance the wet balance found on the climate's column,
     /// which seeds the next one ([`super::wet::first_balance`], #793);

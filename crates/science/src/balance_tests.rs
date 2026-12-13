@@ -1059,9 +1059,9 @@ const TOO_THIN_BAR: f64 = 1e-20;
 #[test]
 fn a_column_too_thin_to_radiate_balances_at_its_grey_body_under_an_upper_profile() {
     // The column sends out what its surface does, so the excess at the
-    // grey body is zero up to rounding and negative one tolerance under
-    // it: the grey body is the balance, as the reference systems' nearly
-    // airless planets find it (#850).
+    // grey body is zero up to rounding (its sign is the rounding's) and
+    // negative one tolerance under it: the grey body is the balance, as
+    // the reference systems' nearly airless planets find it (#850).
     let air = PartialPressures {
         n2: TOO_THIN_BAR,
         ..PartialPressures::default()

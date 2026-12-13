@@ -436,9 +436,9 @@ pub(super) fn climate_of(
 
 /// The balance of `body`'s column with `gases` under `starlight`, its
 /// surface radiating with `emissivity`, on the grid `profile` and under
-/// its upper profile ([`surface_temperature`]). Where the upper profile leaves no
-/// balance at or above the lower bound, the bound, with
-/// [`ClimateBody::unbalanced`] set (#850).
+/// its upper profile ([`surface_temperature`]). Where the upper profile
+/// makes the grey body no balance ([`science::balance::Unbalanced`]), the
+/// grey body, with [`ClimateBody::unbalanced`] set (#850).
 pub(super) fn column_balance(
     body: &mut ClimateBody,
     starlight: WattPerSquareMetre,

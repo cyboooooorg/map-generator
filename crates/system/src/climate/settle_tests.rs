@@ -1181,8 +1181,8 @@ fn a_nan_plateau_is_refused() {
 
 /// Under a stratosphere far hotter than any surface its light can hold,
 /// the column sends out more than the surface absorbs at the grey body:
-/// no surface at or above it balances, and the pass is not converged
-/// rather than settled on the bound (#850, Wiki study 82). Mars takes
+/// the grey body is no balance, and the pass is not converged rather
+/// than settled on it (#850, Wiki study 82). Mars takes
 /// the dry balance, Earth the wet one; with no upper profile both
 /// converge.
 #[test]
@@ -1202,5 +1202,10 @@ fn a_pass_under_a_hotter_stratosphere_than_its_ground_is_not_converged() {
         let pass = under_light(&mut body, WattPerSquareMetre(light), black).unwrap();
         assert!(!pass.converged, "{name}: {pass:?}");
         assert!(body.unbalanced, "{name}");
+        // The verdict is the last climate's: under the skin again, the
+        // pass converges.
+        body.set_upper(None);
+        let again = under_light(&mut body, WattPerSquareMetre(light), black).unwrap();
+        assert!(again.converged && !body.unbalanced, "{name}: {again:?}");
     }
 }

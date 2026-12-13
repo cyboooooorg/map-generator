@@ -262,8 +262,9 @@ pub fn absorbed(
 ///
 /// [`Unbalanced`] under an `upper` profile whose column, at the grey
 /// body and one `solver.tolerance` under it, already sends out more than
-/// the surface absorbs: it can radiate more than its surface, so the
-/// grey body is no balance (issue #850).
+/// the surface absorbs, when the vapour's boiling point is not above the
+/// grey body: the column can radiate more than its surface, so the grey
+/// body is no balance (issue #850).
 #[expect(
     clippy::too_many_arguments,
     reason = "the inputs of one balance, and the caller's cache"
@@ -290,10 +291,10 @@ pub fn surface_temperature(
 /// The balance that [`surface_temperature`] cannot find under an upper
 /// profile: at the grey body, the lowest surface of the search, the
 /// column already sends out more than the surface absorbs, and still
-/// does one solver tolerance under it, so no surface at or above the
-/// grey body balances (issue #850, Wiki study 82). Under the skin the
-/// column sends out no more than its surface, and the grey body is the
-/// balance.
+/// does one solver tolerance under it, so the grey body is no balance
+/// and the search, which starts there, finds none (issue #850, Wiki
+/// study 82). Under the skin the column sends out no more than its
+/// surface, and the grey body is the balance.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Unbalanced {
     /// The grey body, K.
