@@ -20,6 +20,7 @@ use science::constants::STEFAN_BOLTZMANN;
 use science::energy_balance::annual::Edge;
 use science::radiation::gases::{PartialPressures, Weights};
 use science::radiation::ozone::ozone_column;
+use science::radiation::upper::UpperProfile;
 use science::surface::{Ice, Liquid, Sea};
 use science::units::{Bar, Dex, EarthFlux, Fraction, Kelvin, Kilogram, WattPerSquareMetre};
 
@@ -1176,4 +1177,30 @@ fn a_nan_plateau_is_refused() {
         error.to_string(),
         "system.climate.out-of-range: quantity=plateau, value=NaN"
     );
+}
+
+/// Under a stratosphere far hotter than any surface its light can hold,
+/// the column sends out more than the surface absorbs at the grey body:
+/// no surface at or above it balances, and the pass is not converged
+/// rather than settled on the bound (#850, Wiki study 82). Mars takes
+/// the dry balance, Earth the wet one; with no upper profile both
+/// converge.
+#[test]
+fn a_pass_under_a_hotter_stratosphere_than_its_ground_is_not_converged() {
+    for (name, inputs, light) in [("Mars", mars(), 100.0), ("Earth", earth(), 240.0)] {
+        let black = Fraction::new(1.0).unwrap();
+        let mut body = ClimateBody::new(&inputs, Numerics::DEFAULT);
+        let free = under_light(&mut body, WattPerSquareMetre(light), black).unwrap();
+        assert!(free.converged, "{name}: {free:?}");
+        let ground = inputs.air.total();
+        let hot = UpperProfile::new(
+            vec![ground, ground / 10.0, ground / 100.0],
+            vec![free.temperature.0, 1000.0, 1000.0],
+            vec![free.temperature.0; 3],
+        );
+        body.set_upper(Some(hot.expect("a falling profile")));
+        let pass = under_light(&mut body, WattPerSquareMetre(light), black).unwrap();
+        assert!(!pass.converged, "{name}: {pass:?}");
+        assert!(body.unbalanced, "{name}");
+    }
 }

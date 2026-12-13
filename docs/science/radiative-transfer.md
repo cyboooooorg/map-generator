@@ -713,7 +713,10 @@ the climate's loop that calls it is part 2 of #852.
   successive surface moves of opposite sign, the second no smaller, both
   at least the balance's 0.01 K: a smaller move is the root search's noise,
   not a cycle) or `failed` (the equilibrium finds none, the balance under
-  the profile does not converge, no light heats the air, as under a
+  the profile does not converge or finds no surface at or above its grey
+  body that balances, the column sending out more there, and one
+  tolerance under it, than the surface absorbs (#850, Wiki study 82), no
+  light heats the air, as under a
   whole sulphuric deck, or the column never reaches its skin on the first
   pass). Any end but `settled` and `skipped` restores the
   climate found before the loop, so a planet the loop cannot settle keeps

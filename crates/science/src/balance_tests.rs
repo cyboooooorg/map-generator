@@ -169,6 +169,7 @@ fn earth_surface(gases: &PartialPressures, heat: WattPerSquareMetre) -> f64 {
         None,
         &mut ColumnCache::default(),
     )
+    .expect("a column under its skin balances")
     .0
 }
 
@@ -224,6 +225,7 @@ fn a_dark_body_is_warmed_by_its_heat_alone() {
             None,
             &mut ColumnCache::default(),
         )
+        .expect("a column under its skin balances")
         .0;
         println!("{gases:?}: {t} K against {floor} K");
         assert!(t.is_finite() && t >= floor, "{gases:?}: {t} vs {floor}");
@@ -324,7 +326,8 @@ fn iterations_is_converged() {
             Profile::CLIMATE,
             None,
             &mut ColumnCache::default(),
-        );
+        )
+        .expect("a column under its skin balances");
         println!("{name}: {:.3} K in {} steps", root.x, root.iterations);
         assert!(root.x.is_finite(), "{name}: {root:?}");
         assert!(root.iterations < ITERATIONS, "{name}: {root:?}");
@@ -355,6 +358,7 @@ fn titans_pairs_hold_its_column_just_under_its_measured_surface() {
         None,
         &mut ColumnCache::default(),
     )
+    .expect("a column under its skin balances")
     .0;
     println!("Titan's column: {t:.3} K against {TITAN_SURFACE_K} K");
     let coldest = TITAN_SURFACE_K - TITAN_SURFACE_TOLERANCE_K - TITAN_MISSING_WARMING_K;
@@ -632,6 +636,7 @@ fn no_surface_is_hotter_than_its_star() {
             None,
             &mut ColumnCache::default(),
         )
+        .expect("a column under its skin balances")
     };
     let free = solve(HOTTEST);
     let capped = solve(SOLAR_EFFECTIVE_TEMPERATURE);
@@ -942,6 +947,7 @@ fn the_co2_plateaus_grid_is_converged() {
             None,
             &mut ColumnCache::default(),
         )
+        .expect("a column under its skin balances")
         .0
     };
     let plateau = root(Profile::CO2_PLATEAU);
@@ -1003,4 +1009,81 @@ fn co2_saturates_in_a_thick_co2_air_and_not_in_earths() {
         CO2_PLATEAU_GRAVITY,
         Profile::CLIMATE
     ));
+}
+
+/// Definition: the hot stratosphere's levels, bar, from Earth's ground
+/// up.
+const HOT_ALOFT_BAR: [f64; 4] = [1.0, 0.1, 0.01, 1e-3];
+
+/// Definition: the hot stratosphere's temperatures, K: Earth's 288 K
+/// ground under a stratosphere at 1000 K, far hotter than any surface
+/// Earth's light can hold.
+const HOT_ALOFT_K: [f64; 4] = [288.0, 1000.0, 1000.0, 1000.0];
+
+#[test]
+fn a_column_hotter_aloft_than_its_ground_has_no_balance_at_the_bound() {
+    // Under the skin the column radiates no more than its surface, so the
+    // grey body bounds the balance from below. A stratosphere hotter than
+    // the surface radiates more, so the excess at the bound is positive
+    // and the bound is no balance (#850, Wiki study 82).
+    let adiabat = vec![HOT_ALOFT_K[0]; HOT_ALOFT_BAR.len()];
+    let upper = UpperProfile::new(HOT_ALOFT_BAR.to_vec(), HOT_ALOFT_K.to_vec(), adiabat)
+        .expect("a valid profile");
+    let solve = |upper: Option<&UpperProfile>| {
+        surface_temperature(
+            earth_light(),
+            &EARTH_AIR,
+            NO_OZONE,
+            WattPerSquareMetre(0.0),
+            black(),
+            STANDARD_GRAVITY,
+            SOLVER,
+            HOTTEST,
+            Profile::CLIMATE,
+            upper,
+            &mut ColumnCache::default(),
+        )
+    };
+    let bare = EARTH_EQUILIBRIUM.0;
+    match solve(Some(&upper)) {
+        Err(Unbalanced { lowest }) => assert!((lowest.0 - bare).abs() < 1e-9 * bare, "{lowest:?}"),
+        found => panic!("a balance under the hot stratosphere: {found:?}"),
+    }
+    let skin = solve(None).expect("a column under its skin balances");
+    assert!(skin.0 > bare, "{skin:?}");
+}
+
+/// Definition: an air too thin to radiate, bar of N₂.
+const TOO_THIN_BAR: f64 = 1e-20;
+
+#[test]
+fn a_column_too_thin_to_radiate_balances_at_its_grey_body_under_an_upper_profile() {
+    // The column sends out what its surface does, so the excess at the
+    // grey body is zero up to rounding and negative one tolerance under
+    // it: the grey body is the balance, as the reference systems' nearly
+    // airless planets find it (#850).
+    let air = PartialPressures {
+        n2: TOO_THIN_BAR,
+        ..PartialPressures::default()
+    };
+    let pressure: Vec<f64> = HOT_ALOFT_BAR.iter().map(|p| p * TOO_THIN_BAR).collect();
+    let adiabat = vec![HOT_ALOFT_K[0]; pressure.len()];
+    let upper =
+        UpperProfile::new(pressure, HOT_ALOFT_K.to_vec(), adiabat).expect("a valid profile");
+    let t = surface_temperature(
+        earth_light(),
+        &air,
+        NO_OZONE,
+        WattPerSquareMetre(0.0),
+        black(),
+        STANDARD_GRAVITY,
+        SOLVER,
+        HOTTEST,
+        Profile::CLIMATE,
+        Some(&upper),
+        &mut ColumnCache::default(),
+    )
+    .expect("the grey body balances");
+    let bare = EARTH_EQUILIBRIUM.0;
+    assert!((t.0 - bare).abs() < 1e-9 * bare, "{t:?} against {bare} K");
 }

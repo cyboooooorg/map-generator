@@ -4087,10 +4087,21 @@ on the 52 bar air with Titan's methane at 1 AU, from 436.853 to
 Tier-1 tests: `the_thermostat_holds_a_methane_earth_at_its_target`,
 `a_wet_methane_balance_is_its_own_airs`.
 
-Limitation: `balance::surface_root` still returns its lower bound (the
-grey body or the dew point) without saying so when the column already
-sends out more there; a regulated surface off `THERMOSTAT_K` would go
-unnoticed (issue #706).
+Limitation: under the skin, `balance::surface_root` still returns its
+lower bound (the grey body or the dew point) without saying so when the
+column already sends out more there; a regulated surface off
+`THERMOSTAT_K` would go unnoticed (issue #706). Under an upper profile
+it refuses the grey body instead (`balance::Unbalanced`), and so does
+the wet scan when it would return its grey body: a stratosphere warmer
+than the surface can send out more than the surface absorbs there, so
+the grey body is a balance only when the excess falls below zero within
+the solver's tolerance (0.01 K) under it, as it does for a column too
+thin to radiate (an excess of 0 up to rounding); otherwise the pass is
+not converged (issue #850, Wiki study 82; tier-1 tests
+`a_column_hotter_aloft_than_its_ground_has_no_balance_at_the_bound`,
+`a_column_too_thin_to_radiate_balances_at_its_grey_body_under_an_upper_profile`,
+`a_pass_under_a_hotter_stratosphere_than_its_ground_is_not_converged`).
+The boiling point, a floor of the vapour's phase, is kept.
 
 #### Condensation at the surface
 

@@ -244,8 +244,8 @@ pub fn absorbed(
 /// [`Profile::CO2_PLATEAU`] for a body whose CO₂ condenses in it),
 /// times the emissivity, balances what the
 /// surface [`absorbed`]; the column's stratosphere sits at the [`skin`]
-/// of the light. The column radiates no more than its surface, so the
-/// grey body `(absorbed / ε σ)^¼` is a lower bound, and so is the
+/// of the light. Under the skin the column radiates no more than its
+/// surface, so the grey body `(absorbed / ε σ)^¼` is a lower bound, and so is the
 /// temperature at which the vapour of `gases` boils (a runaway's steam is
 /// all in its air: its surface cannot be colder). Without air the surface
 /// sits at that lower bound: the light and the heat alone. The root is
@@ -257,6 +257,13 @@ pub fn absorbed(
 /// profile the column takes the upper atmosphere's temperatures instead
 /// of the skin's ([`outgoing_longwave`], issue #852); with `None`, the
 /// skin's.
+///
+/// # Errors
+///
+/// [`Unbalanced`] under an `upper` profile whose column, at the grey
+/// body and one `solver.tolerance` under it, already sends out more than
+/// the surface absorbs: it can radiate more than its surface, so the
+/// grey body is no balance (issue #850).
 #[expect(
     clippy::too_many_arguments,
     reason = "the inputs of one balance, and the caller's cache"
@@ -273,14 +280,24 @@ pub fn surface_temperature(
     profile: Profile,
     upper: Option<&UpperProfile>,
     cache: &mut ColumnCache,
-) -> Kelvin {
-    Kelvin(
-        surface_root(
-            starlight, gases, ozone, heat, emissivity, gravity, solver, ceiling, profile, upper,
-            cache,
-        )
-        .x,
+) -> Result<Kelvin, Unbalanced> {
+    surface_root(
+        starlight, gases, ozone, heat, emissivity, gravity, solver, ceiling, profile, upper, cache,
     )
+    .map(|root| Kelvin(root.x))
+}
+
+/// The balance that [`surface_temperature`] cannot find under an upper
+/// profile: at the grey body, the lowest surface of the search, the
+/// column already sends out more than the surface absorbs, and still
+/// does one solver tolerance under it, so no surface at or above the
+/// grey body balances (issue #850, Wiki study 82). Under the skin the
+/// column sends out no more than its surface, and the grey body is the
+/// balance.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Unbalanced {
+    /// The grey body, K.
+    pub lowest: Kelvin,
 }
 
 /// [`surface_temperature`] with the steps of its root search (none when
@@ -301,15 +318,15 @@ pub(crate) fn surface_root(
     profile: Profile,
     upper: Option<&UpperProfile>,
     cache: &mut ColumnCache,
-) -> Root {
+) -> Result<Root, Unbalanced> {
     let absorbed = absorbed(starlight, gases, heat).0;
     let e = emissivity.get().clamp(LEAST_EMISSIVITY, 1.0);
     let bare = (absorbed / (e * STEFAN_BOLTZMANN)).powf(0.25);
     if gases.total() <= 0.0 || bare <= 0.0 {
-        return Root {
+        return Ok(Root {
             x: bare,
             iterations: 0,
-        };
+        });
     }
     let skin = skin(starlight);
     let mut excess = |t: f64| {
@@ -337,20 +354,35 @@ pub(crate) fn surface_root(
         f: excess(lowest),
     };
     if start.f >= 0.0 {
-        return Root {
+        // Under an upper profile the column can send out more than its
+        // surface: the grey body is a balance only when the excess falls
+        // below zero within the tolerance under it (#850). The boiling
+        // point is a floor of the vapour's phase, kept.
+        if upper.is_some() && condenses <= bare && excess(bare - solver.tolerance.0) >= 0.0 {
+            return Err(Unbalanced {
+                lowest: Kelvin(bare),
+            });
+        }
+        return Ok(Root {
             x: lowest,
             iterations: 0,
-        };
+        });
     }
     let top = Kelvin(ceiling.0.max(lowest));
     let (low, high) = bracket_up(&mut excess, absorbed, start, top);
     if high.f < 0.0 {
-        return Root {
+        return Ok(Root {
             x: high.x,
             iterations: 0,
-        };
+        });
     }
-    regula_falsi(excess, low, high, solver.tolerance.0, solver.iterations)
+    Ok(regula_falsi(
+        excess,
+        low,
+        high,
+        solver.tolerance.0,
+        solver.iterations,
+    ))
 }
 
 /// Calibration: the surfaces, K, over which the moist plateau averages

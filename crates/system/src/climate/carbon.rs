@@ -5,10 +5,9 @@
 //! l.2274-2350, and `maximum_greenhouse`, l.2352-2423).
 
 use super::body::{ClimateBody, Path};
+use super::settle::column_balance;
 use super::wet::{collapsed_climate, wet_climate};
-use science::balance::{
-    LEAST_EMISSIVITY, Point, absorbed, regula_falsi, skin, surface_temperature,
-};
+use science::balance::{LEAST_EMISSIVITY, Point, absorbed, regula_falsi, skin};
 use science::radiation::column::outgoing_longwave;
 use science::radiation::gases::Weights;
 use science::surface::surface_vapour;
@@ -52,13 +51,13 @@ const TRACE_CO2_SHARE: f64 = 1.0 / (1u64 << 60) as f64;
 /// - otherwise the CO₂ at which a surface at [`THERMOSTAT_K`] sends out
 ///   what it absorbs, found by [`regula_falsi`] in `ln CO₂` from
 ///   [`TRACE_CO2_SHARE`] of the most within the numerics'
-///   `thermostat_tolerance`, and the temperature [`surface_temperature`]
+///   `thermostat_tolerance`, and the temperature [`surface_temperature`](science::balance::surface_temperature)
 ///   gives that air: regulated.
 ///
 /// Each CO₂ tried, the two ends included, is weighed on its own air: what
 /// that air's surface [`absorbed`] (the methane anti-greenhouse takes a
 /// share of the light that more CO₂ dilutes) against what its column
-/// sends out, the same function [`surface_temperature`] reads. Legacy
+/// sends out, the same function [`surface_temperature`](science::balance::surface_temperature) reads. Legacy
 /// took the light absorbed once, on `air` (the air's CO₂ before the
 /// thermostat, 52 bar for the reference Earth): under methane its
 /// regulated surface then fell to the dew point of its vapour, not
@@ -137,18 +136,12 @@ pub(crate) fn thermostat(
         .exp()
     };
     let regulated = Weights { co2, ..at_target };
-    let t = surface_temperature(
+    let t = column_balance(
+        body,
         starlight,
         &regulated.partial_pressures(),
-        ozone,
-        i.heat_flux,
         emissivity,
-        i.gravity,
-        numerics.solver,
-        i.ceiling(),
         profile,
-        body.upper.as_ref(),
-        &mut body.columns,
     );
     (regulated, t, true)
 }

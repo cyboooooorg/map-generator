@@ -5,10 +5,10 @@
 //! `collapsed_climate`, l.1109-1270).
 
 use super::body::{ClimateBody, Path};
+use super::settle::column_balance;
 use super::{ClimateInputs, Numerics};
 use science::balance::{
     LEAST_EMISSIVITY, LEAST_STEP, OLR_FLOOR, OVERSHOOT, Point, absorbed, regula_falsi, skin,
-    surface_temperature,
 };
 use science::constants::STEFAN_BOLTZMANN;
 use science::radiation::column::{Profile, outgoing_longwave};
@@ -36,7 +36,7 @@ pub(super) fn with_vapour(air: &Weights, t: f64, water: Bar) -> Weights {
 /// `emissivity`, sends out what the surface [`absorbed`] plus its
 /// internal heat, both on those gases: the vapour dilutes the methane
 /// whose stratosphere takes a share of the light, so the light absorbed
-/// is that air's, as [`surface_temperature`] reads it (#681; legacy took
+/// is that air's, as [`surface_temperature`](science::balance::surface_temperature) reads it (#681; legacy took
 /// it once, on `air`). A cooling planet stops at the first such
 /// temperature above the grey body of the dry air, which absorbs least
 /// (the vapour only lowers the outgoing radiation and raises the light
@@ -100,6 +100,14 @@ pub(crate) fn wet_balance(
         )?;
     }
     let t = first_balance(|t| excess_of(t, climate), least, bare, &numerics, seed)?;
+    // Only the bound's own return lands on `bare` (every step and seed is
+    // above it). Under an upper profile the column can send out more than
+    // its surface, so the grey body is a balance only when the excess
+    // falls below zero within the solver's tolerance under it (#850).
+    let unbalanced = upper.is_some()
+        && t == bare
+        && excess_of(bare - numerics.solver.tolerance.0, climate) >= 0.0;
+    body.unbalanced |= unbalanced;
     body.last_balance = Some(Kelvin(t));
     Some((with_vapour(air, t, water), Kelvin(t)))
 }
@@ -219,7 +227,7 @@ fn seeded(
 /// water vapour follows its temperature: the coldest balance of
 /// [`wet_balance`]. Without one (a moist runaway), all of its water as
 /// vapour ([`ClimateBody::water_column`]) and the temperature
-/// [`surface_temperature`] gives it. As in legacy's `wet_climate`
+/// [`surface_temperature`](science::balance::surface_temperature) gives it. As in legacy's `wet_climate`
 /// (l.1212) this is a stand-in: a body without a balance boils
 /// ([`boils`]), and `settled` runs the climate again on its steam, so
 /// this air is never the one a boiled body keeps.
@@ -236,19 +244,12 @@ pub(crate) fn wet_climate(
         h2o: body.water_column().0.max(0.0),
         ..*air
     };
-    let i = body.inputs;
-    let t = surface_temperature(
+    let t = column_balance(
+        body,
         starlight,
         &steam.partial_pressures(),
-        i.longwave_ozone(),
-        i.heat_flux,
         emissivity,
-        i.gravity,
-        body.numerics.solver,
-        i.ceiling(),
         body.profile,
-        body.upper.as_ref(),
-        &mut body.columns,
     );
     (steam, t)
 }
