@@ -13,7 +13,7 @@
 use crate::constants::{ASTRONOMICAL_UNIT, SOLAR_MASS_PARAMETER};
 use crate::units::{
     AstronomicalUnit, Day, EarthFlux, EarthMass, Fraction, Gyr, Kelvin, Kilogram,
-    KilogramPerCubicMetre, Radian, Second, SolarLuminosity, SolarMass, Year,
+    KilogramPerCubicMetre, Metre, Radian, Second, SolarLuminosity, SolarMass, Year,
 };
 use std::f64::consts::TAU;
 use std::ops::Add;
@@ -145,6 +145,47 @@ pub fn ice_line(host: SolarMass) -> AstronomicalUnit {
 /// longer.
 pub fn roche_period(density: KilogramPerCubicMetre) -> Day {
     ROCHE_PERIOD_AT_REFERENCE * (density.0 / ROCHE_REFERENCE_DENSITY.0).powf(-0.5)
+}
+
+/// Source: the Roche coefficient of a fluid satellite, 2.456
+/// (Chandrasekhar 1969, Ellipsoidal Figures of Equilibrium).
+const ROCHE_FLUID_COEFFICIENT: f64 = 2.456;
+
+/// Source: the Roche coefficient of a rigid satellite, 1.26 (rigid-body
+/// limit of the same Roche problem, see Murray & Dermott 1999 §4.8).
+const ROCHE_RIGID_COEFFICIENT: f64 = 1.26;
+
+/// How a body held together against its host's tide behaves, for
+/// [`roche_limit`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Rigidity {
+    /// A fluid body, deformed by the tide (coefficient 2.456).
+    Fluid,
+    /// A rigid body, held by its strength (coefficient 1.26).
+    Rigid,
+}
+
+/// The Hill radius of a body of mass `body` on an orbit of `axis` and
+/// `eccentricity` round `host`: `a (1 - e) (m / 3M)^⅓`, evaluated at the
+/// periapsis.
+pub fn hill_radius(axis: Metre, eccentricity: f64, body: Kilogram, host: Kilogram) -> Metre {
+    Metre(axis.0 * (1.0 - eccentricity) * (body.0 / (3.0 * host.0)).cbrt())
+}
+
+/// The Roche limit of a satellite of density `body_density` round a host of
+/// `radius` and `host_density`: `k R (ρ_host / ρ_body)^⅓`, `k` 2.456 for a
+/// fluid body and 1.26 for a rigid one.
+pub fn roche_limit(
+    radius: Metre,
+    host_density: KilogramPerCubicMetre,
+    body_density: KilogramPerCubicMetre,
+    rigidity: Rigidity,
+) -> Metre {
+    let k = match rigidity {
+        Rigidity::Fluid => ROCHE_FLUID_COEFFICIENT,
+        Rigidity::Rigid => ROCHE_RIGID_COEFFICIENT,
+    };
+    Metre(k * radius.0 * (host_density.0 / body_density.0).cbrt())
 }
 
 /// One planet of a neighbouring pair, for [`mutual_hill_spacing`].

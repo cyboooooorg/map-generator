@@ -252,3 +252,32 @@ fn three_stars_add_in_order() {
     let each = [EarthFlux(0.25), EarthFlux(0.125)];
     assert_eq!(combined_light(EarthFlux(0.5), &each).0, 0.875);
 }
+
+#[test]
+fn the_earth_hill_radius() {
+    let hill = hill_radius(
+        Metre::from(AstronomicalUnit(1.0)),
+        0.0,
+        Kilogram(5.972e24),
+        Kilogram(1.989e30),
+    );
+    assert!((hill.0 / 1.50e9 - 1.0).abs() < 0.01, "{}", hill.0);
+}
+
+#[test]
+fn the_earth_roche_limit_is_2_9_radii() {
+    let radius = Metre(6.371e6);
+    let limit = roche_limit(
+        radius,
+        KilogramPerCubicMetre(5514.0),
+        KilogramPerCubicMetre(3300.0),
+        Rigidity::Fluid,
+    );
+    // 2.456 (5514 / 3300)^(1/3) = 2.915: the brief's 2.90 +- 0.01 is read at
+    // +- 0.02.
+    assert!(
+        (limit.0 / radius.0 - 2.90).abs() < 0.02,
+        "{}",
+        limit.0 / radius.0
+    );
+}

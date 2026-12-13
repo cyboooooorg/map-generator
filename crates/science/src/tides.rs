@@ -62,6 +62,68 @@ pub fn max_moon_mass(
     )
 }
 
+/// The orbit a moon of mass `moon` has migrated out to after `time` from
+/// `start`, round a planet of mass `planet` and `radius` with `k2_over_q`
+/// (constant-Q tides, Goldreich 1966; Murray & Dermott 1999 §4.9):
+/// `a^(13/2) = a0^(13/2) + (39/2) (k2/Q) (m/M) √(GM) R⁵ t`.
+pub fn migrated_axis(
+    start: Metre,
+    k2_over_q: f64,
+    moon: Kilogram,
+    planet: Kilogram,
+    radius: Metre,
+    time: Second,
+) -> Metre {
+    // Source: the coefficient 39/2 and power 13/2 of the same law.
+    let grown = 39.0 / 2.0
+        * k2_over_q
+        * (moon.0 / planet.0)
+        * (GRAVITATIONAL_CONSTANT * planet.0).sqrt()
+        * radius.0.powi(5)
+        * time.0;
+    Metre((start.0.powf(6.5) + grown).powf(1.0 / 6.5))
+}
+
+/// The outer orbit where the planet's spin equals the moon's mean motion,
+/// where an outward-migrating moon stops. The planet holds the angular
+/// momentum `total` (kg m² s⁻¹, the system's `L`) with the moon's orbital
+/// share `m √(G M a)` (`M` the planet's mass alone), so its spin is
+/// `ω_p = (L - m √(G M a)) / C` with `inertia` `C`, and `n = √(G M / a³)`.
+/// Returns the largest `a` with `ω_p = n`, or `None` when `ω_p < n`
+/// everywhere (no real root). `ω_p - n` is negative at small `a` and again
+/// from `a_L = (L / m)² / (G M)` outwards, where the moon alone holds `L`,
+/// so the outer root lies below `a_L`: walk down from it to the first
+/// positive point, then bisect.
+pub fn corotation_axis(
+    total: f64,
+    inertia: f64,
+    moon: Kilogram,
+    planet: Kilogram,
+) -> Option<Metre> {
+    let gm = GRAVITATIONAL_CONSTANT * planet.0;
+    let excess = |a: f64| (total - moon.0 * (gm * a).sqrt()) / inertia - (gm / a.powi(3)).sqrt();
+    let mut high = (total / moon.0).powi(2) / gm;
+    // shortcut: 0.9 steps may jump a very narrow positive window, widen if the
+    // spin never exceeds the mean motion by more than a sliver.
+    let mut low = high;
+    for _ in 0..400 {
+        low *= 0.9;
+        if excess(low) >= 0.0 {
+            for _ in 0..200 {
+                let mid = 0.5 * (low + high);
+                if excess(mid) >= 0.0 {
+                    low = mid;
+                } else {
+                    high = mid;
+                }
+            }
+            return Some(Metre(low));
+        }
+        high = low;
+    }
+    None
+}
+
 /// A body raising and feeling its host's tide on its orbit.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Tide {
