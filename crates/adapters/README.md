@@ -111,9 +111,9 @@ ramp). The three
 the highest warmest temperature of the body. `Ramp::stops()` gives the
 stops, which the CLI prints as the PNG's legend. `Ramp::sea_ice()`
 colours `climate.sea-ice` (open sea, ice, and land at `LAND`, which
-`export` sets on the cells of the sea mask that are land; a world
-without the mask fails the export, as for `surface.snow-season` and
-`surface.vegetation`). `export` writes the PNG before the `.world`.
+`export` sets on the land of the sea mask; without the mask the export
+fails, as the snow season's and the vegetation's do without
+`surface.liquid`). `export` writes the PNG before the `.world`.
 `Ramp::precipitation()` colours the three `climate.precipitation.*` fields
 on a fixed scale in kg m⁻² s⁻¹ (stops at 0, 1, 3, 6, 12 and 25 mm a day,
 from dry tan through green to deep blue). `ramp_for(world, field,
@@ -127,17 +127,17 @@ al. (2023)'s legend over the codes 1 to 30 (`climate.koppen`),
 `Ramp::summer()` the half of the year (`climate.summer`), and
 `Ramp::warm_season()` the days above 10 °C; the five half-year
 precipitation fields use the precipitation ramp. The surface layers:
-`Ramp::material()` (`surface.material`, one colour per code, 0 the sea),
+`Ramp::material()` (`surface.material`, one colour per code, 0 water),
 `Ramp::liquid()` (`surface.liquid`, 0 land then water, hydrocarbons,
-nitrogen, lava), `Ramp::snow_season(max)` (grey at 0 days to white at the
-world's largest value, at least 1), `Ramp::vegetation()` (tan at 0 to
-green at 1) and `Ramp::biome(style)` (`surface.biome`):
+nitrogen, lava, on sea and lakes), `Ramp::snow_season(max)` (grey at 0
+days to white at the world's largest value, at least 1),
+`Ramp::vegetation()` (tan at 0 to green at 1) and `Ramp::biome(style)` (`surface.biome`):
 `BiomeStyle::Realistic` (the default), the ground's flat colours from
 orbit, the albedo a renderer shades; `Schematic`, colours that keep
 every two biomes at least 80 apart in RGB (#1083). The snow season and the
-vegetation are 0 on the sea too, so `export` sets their sea pixels to
-`SEA_PIXEL` (-1), which their ramps draw in the sea colour of
-`Ramp::sea_ice()`. Errors display their code first
+vegetation are 0 on the sea and the lakes, so `export` sets their
+pixels of `surface.liquid` not 0 to `SEA_PIXEL` (-1), which their ramps
+draw in the sea colour of `Ramp::sea_ice()`. Errors display their code first
 (`adapters.export.io: ..` or the world error's own code; the format is in
 the [timeline README](../timeline/README.md#error-codes)). `export` panics on a
 zero or odd `width`: callers check it (`run_world` refuses it with

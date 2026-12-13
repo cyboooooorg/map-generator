@@ -8,7 +8,7 @@ use catalogue::SystemId;
 use timeline::Code;
 use world::climate::SEA_ICE;
 use world::relief::SEA;
-use world::surface::{SNOW_SEASON, VEGETATION};
+use world::surface::{LIQUID, SNOW_SEASON, VEGETATION};
 use world::{FieldId, World, WorldError, project};
 
 use crate::png::{LAND, Ramp, SEA_PIXEL, encode_png};
@@ -100,10 +100,11 @@ pub fn export(
             }
         }
     }
+    // The sea and the lakes (#1298) alike: every cell under a liquid.
     if matches!(field.0.as_str(), SNOW_SEASON | VEGETATION) {
-        let sea = project(world, &FieldId(Code::of(SEA)), width)?;
-        for (pixel, sea) in raster.values.iter_mut().zip(&sea.values) {
-            if *sea == 1.0 {
+        let liquid = project(world, &FieldId(Code::of(LIQUID)), width)?;
+        for (pixel, liquid) in raster.values.iter_mut().zip(&liquid.values) {
+            if *liquid != 0.0 {
                 *pixel = SEA_PIXEL;
             }
         }

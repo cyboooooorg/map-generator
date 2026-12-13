@@ -3,10 +3,10 @@
 use super::*;
 use crate::climate::{KOPPEN, SEA_ICE, class_code};
 use crate::grid::Grid;
-use crate::surface::material_code;
+use crate::surface::{liquid_code, material_code};
 use science::koppen::Class;
 use science::surface::Material;
-use timeline::{Code, Designation, EngineVersion, SystemNumber, WorldEngine};
+use timeline::{Code, Designation, EngineVersion, LiquidKind, SystemNumber, WorldEngine};
 
 const CELLS: usize = 24;
 
@@ -123,6 +123,24 @@ fn codes_follow_the_table() {
         assert_eq!(biome_from_code(biome_code(*b)), Some(*b));
         assert!(b.name().chars().all(|c| c.is_ascii_lowercase() || c == '-'));
     }
-    assert_eq!(biome_from_code(21), None);
+    assert_eq!(biome_from_code(22), None);
     assert_eq!(biome_code(Biome::Tundra), 20);
+}
+
+#[test]
+fn a_liquid_off_the_sea_is_a_lake() {
+    // Wiki study 80 § 8.1 (#1298): a liquid off the sea is a lake.
+    // #1298: cell 0 is on the sea, cell 1 holds water off it (even
+    // inside the ice edge), the rest is land.
+    let mut fields = layers(
+        liquid_code(LiquidKind::Water),
+        material_code(Material::Soil),
+    );
+    let mut sea = vec![0; CELLS];
+    sea[0] = 1;
+    fields.push((SEA, Values::U8(sea)));
+    let c = codes(&world(&fields));
+    assert_eq!(c[0], biome_code(Biome::Ocean));
+    assert_eq!(c[1], biome_code(Biome::Lake));
+    assert_ne!(c[2], biome_code(Biome::Lake));
 }

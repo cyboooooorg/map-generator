@@ -7,13 +7,15 @@ use timeline::{Code, LiquidKind};
 use super::fields::{LIQUID, LIQUIDS, MATERIAL, SEA_CODE, VEGETATION, material_from_code};
 use crate::climate::{KOPPEN, SEA_ICE, class_from_code};
 use crate::fields::{Field, FieldId, Storage, Values, World};
+use crate::relief::SEA;
 
-/// The named biome: `science::biome::Biome`'s [`biome_code`], 0 to 20.
+/// The named biome: `science::biome::Biome`'s [`biome_code`], 0 to 21.
 pub const BIOME: &str = "surface.biome";
 
 /// Definition: the biomes in the order of their codes, in the order of
-/// study 61, § 5: a biome's code is its place here.
-pub const BIOMES: [Biome; 21] = {
+/// study 61, § 5, then the lake (Wiki study 80 § 8): a biome's code is
+/// its place here.
+pub const BIOMES: [Biome; 22] = {
     use Biome::*;
     [
         None,
@@ -37,6 +39,7 @@ pub const BIOMES: [Biome; 21] = {
         ContinentalForest,
         Taiga,
         Tundra,
+        Lake,
     ]
 };
 
@@ -66,10 +69,11 @@ pub fn biome_code(biome: Biome) -> u8 {
         ContinentalForest => 18,
         Taiga => 19,
         Tundra => 20,
+        Lake => 21,
     }
 }
 
-/// The biome of a code, `None` above 20.
+/// The biome of a code, `None` above 21.
 #[must_use]
 pub fn biome_from_code(code: u8) -> Option<Biome> {
     BIOMES.get(usize::from(code)).copied()
@@ -77,13 +81,15 @@ pub fn biome_from_code(code: u8) -> Option<Biome> {
 
 /// The biome field of a world, from its stored `surface.liquid`,
 /// `climate.sea-ice`, `surface.material`, `climate.koppen` and
-/// `surface.vegetation`; `None` when the world has no `surface.liquid`
-/// (no surface). A sea cell is named by its liquid (water inside the
-/// ice edge is sea ice); a land cell by [`land`], or
+/// `surface.vegetation`, and `relief.sea`; `None` when the world has no
+/// `surface.liquid` (no surface). A sea cell is named by its liquid
+/// (water inside the ice edge is sea ice), a liquid off the sea is a
+/// [`Biome::Lake`]; a land cell is named by [`land`], or
 /// [`Biome::None`] without a material layer.
 pub fn biomes(world: &World) -> Option<(FieldId, Field)> {
     let get = |code| world.field(&FieldId(Code::of(code))).map(|f| &f.values);
     let liquid = get(LIQUID)?;
+    let on_sea = get(SEA);
     let sea_ice = get(SEA_ICE);
     let material = get(MATERIAL);
     let class = get(KOPPEN);
@@ -91,6 +97,9 @@ pub fn biomes(world: &World) -> Option<(FieldId, Field)> {
     let values = (0..liquid.len())
         .map(|k| {
             let l = liquid.get_f32(k) as usize;
+            if l > 0 && on_sea.is_some_and(|s| s.get_f32(k) == 0.0) {
+                return Biome::Lake;
+            }
             if l > 0 {
                 return sea(LIQUIDS[l - 1], sea_ice.is_some_and(|i| i.get_f32(k) == 1.0));
             }

@@ -209,7 +209,7 @@ fn two_systems_with_the_same_number_write_two_worlds() {
 }
 
 #[test]
-fn sea_pixels_of_the_vegetation_are_sea_coloured() {
+fn liquid_pixels_of_the_vegetation_are_sea_coloured() {
     let dir = TempDir::new().unwrap();
     let mut world = sample();
     let cells = world.grid().cell_count();
@@ -218,8 +218,11 @@ fn sea_pixels_of_the_vegetation_are_sea_coloured() {
         categorical,
         storage: Storage::Exact,
     };
-    let sea = (0..cells).map(|k| u8::from(k >= cells / 2)).collect();
-    world.insert(id("relief.sea"), field(sea, true)).unwrap();
+    // The sea and the lakes (#1298) carry the liquid alike.
+    let liquid = (0..cells).map(|k| u8::from(k >= cells / 2)).collect();
+    world
+        .insert(id("surface.liquid"), field(liquid, true))
+        .unwrap();
     world
         .insert(id("surface.vegetation"), field(vec![0; cells], false))
         .unwrap();

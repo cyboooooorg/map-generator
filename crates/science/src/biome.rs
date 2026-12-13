@@ -14,7 +14,8 @@ use crate::surface::Material;
 /// vegetation". A land cell whose plant cover is under it is bare.
 pub const BARE_COVER: f64 = 0.1;
 
-/// A named biome, in the order of study 61, § 5. The map's `u8` code of
+/// A named biome, in the order of study 61, § 5, then the lake (Wiki
+/// study 80 § 8). The map's `u8` code of
 /// each (`surface.biome`) is `world::surface::biome_code`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Biome {
@@ -60,6 +61,8 @@ pub enum Biome {
     Taiga,
     /// ET.
     Tundra,
+    /// Liquid off the sea: a lake of the surface's liquid (#1298).
+    Lake,
 }
 
 impl Biome {
@@ -89,6 +92,7 @@ impl Biome {
             ContinentalForest => "continental-forest",
             Taiga => "taiga",
             Tundra => "tundra",
+            Lake => "lake",
         }
     }
 }

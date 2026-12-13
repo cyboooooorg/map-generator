@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::fields::Values;
-use crate::surface::{LIQUID, liquid};
+use crate::surface::{LIQUID, detached, liquid};
 use timeline::fixtures::{earth_like_fixture, frac, leaf};
 use timeline::{TerrainUnit, Trace};
 
@@ -67,15 +67,31 @@ fn only_young_lava_units_count() {
 }
 
 #[test]
-fn the_liquid_field_marks_the_sea() {
+fn the_liquid_field_marks_the_sea_and_the_lakes() {
     let (_, state) = state();
     let mut forcing = Forcing::read(&state).unwrap();
     let sea = [1, 0, 1, 0];
-    let (id, field) = liquid(&forcing, &sea);
+    let lake = [false, true, false, false];
+    let (id, field) = liquid(&forcing, &sea, &lake);
     assert_eq!(id.0, timeline::Code::of(LIQUID));
-    assert_eq!(field.values, Values::U8(vec![1, 0, 1, 0]));
+    assert_eq!(field.values, Values::U8(vec![1, 1, 1, 0]));
     forcing.liquid = None;
-    assert_eq!(liquid(&forcing, &sea).1.values, Values::U8(vec![0; 4]));
+    assert_eq!(
+        liquid(&forcing, &sea, &lake).1.values,
+        Values::U8(vec![0; 4])
+    );
+}
+
+#[test]
+fn detached_cells_are_under_the_waterline_off_the_sea() {
+    // Wiki study 80 § 8.1 (#1298): without a balance, filled to the waterline.
+    let height = [-5.0_f32, -1.0, 0.0, 3.0];
+    assert_eq!(
+        detached(&height, &[1, 0, 0, 0]),
+        vec![false, true, true, false]
+    );
+    // A world with no sea has no lake to fill.
+    assert_eq!(detached(&height, &[0; 4]), vec![false; 4]);
 }
 
 #[test]

@@ -140,10 +140,13 @@ pub fn build(
     if let Some(surface) = &surface
         && world.field(&FieldId(Code::of(LIQUID))).is_none()
     {
-        let Some(Values::U8(sea)) = world.field(&FieldId(Code::of(SEA))).map(|f| &f.values) else {
-            unreachable!("the relief stores its sea mask as u8")
+        let (Some(Values::U8(sea)), Some(Values::F32(height))) = (
+            world.field(&FieldId(Code::of(SEA))).map(|f| &f.values),
+            world.field(&FieldId(Code::of(HEIGHT))).map(|f| &f.values),
+        ) else {
+            unreachable!("the relief stores its sea mask as u8 and its height as f32")
         };
-        let (id, field) = surface::liquid(surface, sea);
+        let (id, field) = surface::liquid(surface, sea, &surface::detached(height, sea));
         world.insert(id, field)?;
     }
     if let Some((id, field)) = surface::biomes(&world) {

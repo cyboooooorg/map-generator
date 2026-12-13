@@ -174,7 +174,7 @@ fn sea_is_not_cooled_with_depth() {
     let heights: Vec<f32> = (0..n)
         .map(|k| if k % 2 == 0 { -4000.0 } else { 500.0 })
         .collect();
-    let sea = sea_mask(&heights, Some(Fraction::new(0.5).unwrap()));
+    let sea = sea_mask(&grid, &heights, Some(Fraction::new(0.5).unwrap()));
     let p = profile(
         |b, s| 270.0 + b as f64 + s as f64,
         |b, s| 280.0 + b as f64 - s as f64,
@@ -205,7 +205,7 @@ fn a_dry_world_uses_the_land_row() {
     let heights: Vec<f32> = (0..n)
         .map(|k| (k as f32 * 37.0) % 2000.0 - 1000.0)
         .collect();
-    let sea = sea_mask(&heights, None);
+    let sea = sea_mask(&grid, &heights, None);
     assert!(sea.iter().all(|&s| s == 0));
     let lapse = 3.9e-3;
     let p = profile(|b, s| 250.0 + b as f64 + 2.0 * s as f64, |_, _| 100.0);
@@ -239,7 +239,7 @@ fn an_ocean_world_uses_the_sea_row() {
     let grid = Grid::new(8);
     let n = grid.cell_count();
     let heights: Vec<f32> = (0..n).map(|k| -(k as f32 % 300.0) - 1.0).collect();
-    let sea = sea_mask(&heights, Some(Fraction::new(1.0).unwrap()));
+    let sea = sea_mask(&grid, &heights, Some(Fraction::new(1.0).unwrap()));
     assert!(sea.iter().all(|&s| s == 1));
     let p = profile(|_, _| 400.0, |b, s| 260.0 + b as f64 + s as f64);
     let rows =

@@ -53,11 +53,11 @@ pub struct WorldCommand {
     /// exist only for a body with a zonal climate, the precipitation ones
     /// only when it also has a water cycle, the halves' and the class only
     /// when its temperatures are also within the stored range. The surface
-    /// fields: `surface.liquid` (the liquid of the sea: 0 on land, then
+    /// fields: `surface.liquid` (the liquid of the sea and the lakes: 0 on land, then
     /// 1 water, 2 hydrocarbons, 3 nitrogen, 4 lava), `surface.material`
-    /// (0 sea, 1 ice, 2 regolith, 3 rock, 4 soil, 5 salt, 6 sand),
+    /// (0 water, 1 ice, 2 regolith, 3 rock, 4 soil, 5 salt, 6 sand),
     /// `surface.snow-season` (days of snow cover), `surface.vegetation`
-    /// (cover, 0 to 1) and `surface.biome` (the named biome, 0 to 20); the
+    /// (cover, 0 to 1) and `surface.biome` (the named biome, 0 to 21); the
     /// summary's `labels` name the codes of the liquid, the material and
     /// the biome. They exist only for a body with a surface; the snow
     /// season needs a water cycle and the vegetation also a modern
