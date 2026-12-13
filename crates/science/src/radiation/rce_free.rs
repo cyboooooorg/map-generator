@@ -381,15 +381,10 @@ pub struct FreeEquilibrium {
     pub ground_convective: bool,
 }
 
-/// [`FreeEquilibrium`] with what the tests read: the ground's block's
-/// budget at the root, the search's tolerance on it, and the last held
-/// solve.
+/// [`FreeEquilibrium`] with the last held solve, which the tests read
+/// (its `ground_w_m2` is the ground's block's budget at the root).
 pub(crate) struct Root {
     pub(crate) equilibrium: FreeEquilibrium,
-    #[cfg_attr(not(test), expect(dead_code, reason = "the tests read it"))]
-    pub(crate) residual_w_m2: f64,
-    #[cfg_attr(not(test), expect(dead_code, reason = "the tests read it"))]
-    pub(crate) tolerance_w_m2: f64,
     #[cfg_attr(not(test), expect(dead_code, reason = "the tests read it"))]
     pub(crate) settled: Settled,
 }
@@ -610,8 +605,6 @@ fn free<R: Radiator>(
             evaluations,
             ground_convective: b.settled.ground_top > 0,
         },
-        residual_w_m2: b.residual_w_m2,
-        tolerance_w_m2: tolerance,
         settled: b.settled,
     })
 }

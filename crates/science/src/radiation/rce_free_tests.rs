@@ -258,11 +258,14 @@ fn earths_free_surface_closes_manabe_and_stricklers_budgets() {
     .expect("Earth's surface balances");
     let e = &root.equilibrium;
     let s = &root.settled;
+    let n = s.ground_w_m2;
+    // The search's tolerance, as `free` sets it.
+    let tolerance = (TOLERANCE_SHARE * absorbed.0).max(TOLERANCE_FLOOR_W_M2);
     let top = absorbed.0 - s.outgoing_w_m2;
     let above: f64 = s.gain_w_m2[s.ground_top + 1..].iter().sum();
     // Energy conservation: what the planet absorbs less what leaves the
     // top is what the ground's block and the levels above it keep.
-    let identity = top - root.residual_w_m2 - above;
+    let identity = top - n - above;
     println!(
         "Earth: {:.3} K (resolved {:.4} K) after {} evaluations ({} steps last); \
          ground's block {:+.4} W/m² against {:.4}, to level {}; absorbed − OLR {:+.4} \
@@ -271,18 +274,14 @@ fn earths_free_surface_closes_manabe_and_stricklers_budgets() {
         e.surface_resolved_k,
         e.evaluations,
         s.iterations,
-        root.residual_w_m2,
-        root.tolerance_w_m2,
+        n,
+        tolerance,
         s.ground_top,
         top,
         above,
         identity,
     );
-    assert!(
-        root.residual_w_m2.abs() < root.tolerance_w_m2,
-        "ground's block: {} W/m²",
-        root.residual_w_m2
-    );
+    assert!(n.abs() < tolerance, "ground's block: {} W/m²", n);
     assert!(
         identity.abs() < ROUNDING * absorbed.0,
         "absorbed − OLR − N − the levels above: {identity} W/m²"
@@ -348,4 +347,37 @@ fn only_the_grounds_block_is_set_on_the_adiabat() {
     assert_eq!(out[3..=4], t[3..=4], "over the ground's block");
     assert_eq!(out[5], a[5], "floored");
     assert_eq!(out[6..], t[6..], "radiative");
+}
+
+/// A search that cannot reach its root fails rather than return the last
+/// surface it tried. A transparent column (the grey one with no opacity)
+/// settles at once and its ground's budget is `absorbed − σT_s⁴`: absorbing
+/// a thousand times `σ·(255 K)⁴`, it balances at `1000^¼ × 255 K`, past the
+/// [`SURFACE_EVALUATIONS`] steps of at most [`STEP_CAP_K`] from 255 K.
+#[test]
+fn a_search_past_its_reach_finds_no_root() {
+    let absorbed = 1000.0 * STEFAN_BOLTZMANN * EARTH_EQUILIBRIUM.0.powi(4);
+    let reach = EARTH_EQUILIBRIUM.0 + (SURFACE_EVALUATIONS - 1) as f64 * STEP_CAP_K;
+    // Definition: 1000^(1/4), the root's ratio to the start.
+    assert!(reach < 1000f64.powf(0.25) * EARTH_EQUILIBRIUM.0);
+    let failure = free(
+        absorbed,
+        EARTH_EQUILIBRIUM.0,
+        None,
+        MAX_ITERATIONS,
+        |t, start| {
+            let mut held = grey_at(t, absorbed, start)?;
+            held.radiator.depth.fill(0.0);
+            Ok(held)
+        },
+    )
+    .err();
+    assert!(
+        matches!(
+            failure,
+            Some(RceFailure::NoSurfaceRoot { evaluations, residual_w_m2 })
+                if evaluations == SURFACE_EVALUATIONS && residual_w_m2 > 0.0
+        ),
+        "{failure:?}"
+    );
 }
