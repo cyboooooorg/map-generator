@@ -29,8 +29,11 @@
 //! own adiabat continued from level `i` ([`continued_adiabat`], the step
 //! the column takes up its adiabat), within [`RADIATIVE_MARGIN_K`]: Manabe
 //! & Strickler's (1964, § 2b) lapse-rate criterion with the column's
-//! adiabat for their critical lapse rate. A region over the ground's
-//! block is cut off ([`FreeEquilibrium::detached`]). Earth's mesosphere,
+//! adiabat for their critical lapse rate. The levels linked upward from
+//! the ground's block continue its region; a region above them is cut off
+//! ([`FreeEquilibrium::detached`]) when one of its levels sits on its
+//! floor, the ground's adiabat, which then feeds it (study 82's defect;
+//! the user's decisions of 2026-12-14, study 83 § 13). Earth's mesosphere,
 //! under the virtual-temperature rule a block, is not one: its lapse rate
 //! is under the adiabat's continued from its own levels.
 //!
@@ -354,7 +357,7 @@ fn ground_budget(
 /// with heat convection cannot carry across the stable layer under it,
 /// Wiki study 82's defect (the user's decision of 2026-12-14). A region
 /// that balances radiatively above its floor is not fed: Earth's top
-/// level, 18.6 K colder than the adiabat continued from the level under
+/// level, 16.9 K colder than the adiabat continued from the level under
 /// it over the grid's last, short step, is 160 K over its floor.
 fn detached(
     temperature_k: &[f64],
@@ -446,10 +449,13 @@ pub struct FreeEquilibrium {
     /// over the ground.
     pub ground_convective: bool,
     /// Whether a convective region is cut off from the ground's block
-    /// (Manabe & Strickler 1964, § 2b and eq. 5a; Wiki study 83 § 2): two
-    /// levels or more over the ground's block, each no warmer than the
-    /// column's adiabat continued from the level under it, within
-    /// [`RADIATIVE_MARGIN_K`] ([`detached`]). Such a region is detected,
+    /// (Manabe & Strickler 1964, § 2b and eq. 5a; Wiki study 83 §§ 2 and
+    /// 13): two levels or more, each no warmer than the column's adiabat
+    /// continued from the level under it, within [`RADIATIVE_MARGIN_K`],
+    /// above the levels so linked upward from the ground's block, one of
+    /// them on its floor, the ground's adiabat ([`detached`]). A region
+    /// that balances radiatively over its floor does not count. Such a
+    /// region is detected,
     /// not fitted: it keeps the floor of the levels above the ground's
     /// block (#1333). With no convective ground, it is the case decision 3
     /// of Wiki study 83 sends to the skin climate (#850).

@@ -924,7 +924,7 @@ yet: the engines are unchanged.
   heat that convection cannot carry across the stable layer under it,
   study 82's defect. A region that balances radiatively over its floor
   is not fed and does not count. Both rules are the user's decisions
-  of 2026-12-14.
+  of 2026-12-14 (study 83 § 13).
   $A_i$ is the column's own step up its adiabat
   (`column::continued_adiabat`, the step `column_temperatures` takes):
   the air lifted is the column's at level $i$, its water, CO₂ and N₂
@@ -941,10 +941,10 @@ yet: the engines are unchanged.
   criterion: on Earth $T_v$ falls upward from 9.2e-4 bar (deviation 6
   below), a block of that fit, but the mesosphere there is warmer than
   the adiabat continued from each of its own levels, so it is stable.
-  Only Earth's top level, over the grid's last, short step (1.027e-4
-  to 1e-4 bar), is 16.9 K colder than the adiabat continued from the
-  level under it; it balances radiatively about 160 K over its floor,
-  so it is not cut off.
+  Measured once on main a10a9bdd, only Earth's top level, over the
+  grid's last, short step (1.027e-4 to 1e-4 bar), is 16.9 K colder
+  than the adiabat continued from the level under it; it balances
+  radiatively about 160 K over its floor, so it is not cut off.
 - *Ported from the probe* of study 83 § 9 (`probe_s1`, `adjust`, `pav`,
   `probe_s1_secant`, never committed), with seven departures (Wiki
   study 83 § 12):
@@ -1035,9 +1035,14 @@ ground's block to level 10. Then:
   co-albedo rather than a settled climate's, hence 289.7 K.
 - *Cut-off regions.* The column's adiabat continued from each level of
   its own adiabat lands on the next one to the bit, on Earth (water's
-  onset and triple point, CO₂'s frost aloft), Mars, a CO₂-rich air
+  onset and triple point, CO₂'s frost aloft; on the climate's grid and
+  the plateau's), Mars, a CO₂-rich air
   condensing from its surface, Titan and a saturated N₂ air over its
-  liquid. On the grey column, a run of levels on the ground's dry
+  liquid. A parcel warmer than the adiabat rises dry: on Earth's
+  column held at 250 K, each level above 0.01 bar reaches the next on
+  the dry adiabat within 0.01 K, and a tropospheric parcel warmed 5 K
+  over the adiabat cools, never faster than a dry step. On the grey
+  column, a run of levels on the ground's dry
   adiabat (its floor) over an isothermal layer over a radiative ground
   is cut off. It is not cut off without the run, with the run in the
   ground's block or starting at its top, or when the run follows the

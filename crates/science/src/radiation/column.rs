@@ -1447,9 +1447,10 @@ pub(crate) fn column_temperatures(
 /// more), and the step's own onsets add what starts to; warmer, whether
 /// its water, CO₂ or N₂ condenses is decided afresh at `temperature_k[i]`
 /// by those onsets, so that it rises dry until it saturates. From a level
-/// of the adiabat itself it gives the adiabat's next level. The criterion of Manabe & Strickler's (1964,
-/// § 2b) convective layers, read in Wiki study 83 § 2: level `i + 1`
-/// belongs to level `i`'s region when it is not warmer than this.
+/// of the adiabat itself it gives the adiabat's next level. The
+/// criterion of Manabe & Strickler's (1964, § 2b) convective layers,
+/// read in Wiki study 83 § 2: level `i + 1` belongs to level `i`'s
+/// region when it is not warmer than this.
 /// `None` without air, or unless `temperature_k` holds one temperature
 /// per level of the column.
 pub(crate) fn continued_adiabat(
