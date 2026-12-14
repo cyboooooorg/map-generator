@@ -711,7 +711,7 @@ pub(crate) struct Candidate {
     /// publishes and the reach reads.
     pub i: Degree,
     /// A regular moon's tilt to the planet's equator, what `k50` reads (0
-    /// for the impact moon); 0 for a captured moon, which `k50` skips.
+    /// for the impact moon); a captured moon's `i`.
     pub tilt: Degree,
     /// The uniforms of its mass (a debris moon's mass ratio, a captured
     /// moon's radius) and of its axis; 0 for the impact moon.
@@ -802,8 +802,7 @@ pub(crate) fn captures(hill: AstronomicalUnit, rng: &mut ChaCha8Rng) -> Vec<Cand
                 a: AstronomicalUnit(hill.0 * log_between(CAPTURE_ORBIT, axis)),
                 e,
                 i,
-                // Unread: k50 takes the regular moons' tilts only.
-                tilt: Degree(0.0),
+                tilt: i,
                 draws: (size, axis),
                 longitude,
             });
