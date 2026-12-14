@@ -625,11 +625,12 @@ Its tidal decay is not modelled (see the departures below).
   radii, $e$ = 0.751, JPL), whose origin is debated (a captured moon or a
   regular one scattered by Triton), has no counterpart, nor do the giants'
   small irregular moons.
-- **A retrograde capture does not spiral in.** The giant's tides would
-  shrink its orbit over about 1 to 7 Gyr, and the moon would reach the
-  Roche limit after that (Chyba et al. 1989); the inward tidal evolution
-  waits for #1095, so the low end of the axis is not safe for very old
-  systems.
+- **A retrograde capture does not spiral in.** Triton reaches Neptune's
+  Roche limit in about 3.6 Gyr (Chyba et al. 1989, abstract). Scaled by
+  $a^{13/2}$ (Nogueira et al. 2011, eq. 10), a captured moon at 12 to 16
+  planet radii would take about 1.2 to 7 Gyr (derived, not a published
+  figure). The inward tidal evolution waits for #1095, so the low end of
+  the axis is not safe for very old systems.
 - **Calibrated capture.** The odds, the mass, the axis band and the tilt
   bands are calibrations on Triton and on a histogram of one set of
   simulations of Neptune; none comes from a population of captures.
