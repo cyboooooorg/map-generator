@@ -2614,3 +2614,138 @@ fn the_onset_is_the_excess_root_to_an_f64() {
     );
     assert_eq!(calls.get(), f64::MANTISSA_DIGITS - 1, "halvings");
 }
+
+#[test]
+fn the_adiabat_continued_from_its_own_levels_is_the_column_s() {
+    // `continued_adiabat` lifts each level's air by the column's own step
+    // (`climb`): started from a level of the column's adiabat, it lands on
+    // the next one, to the bit, through water's onset and triple point
+    // (Earth), CO₂'s condensation aloft (Mars), from the surface and
+    // across its triple point (the CO₂-rich air), N₂'s aloft (Titan) and
+    // from a liquid ground across its triple point (the saturated
+    // nitrogen). On Titan and the nitrogen, N₂'s frost curve sits 0.27 %
+    // over its liquid's at the triple point: a parcel whose saturation
+    // were decided afresh there would rise dry, by up to 0.011 K on Titan
+    // in the branch's probe (Wiki study 83 § 13), before
+    // condensing again, which is why a parcel no warmer than the adiabat
+    // keeps the adiabat's saturations.
+    let cases: [(&str, PartialPressures, f64, MetrePerSecondSquared, Profile); 6] = [
+        (
+            "Earth",
+            earth_upper_air(EARTH_SURFACE_K),
+            EARTH_SURFACE_K,
+            EARTH,
+            Profile::CLIMATE,
+        ),
+        (
+            "Earth, plateau",
+            earth_upper_air(EARTH_SURFACE_K),
+            EARTH_SURFACE_K,
+            EARTH,
+            Profile::PLATEAU,
+        ),
+        (
+            "Mars",
+            MARS_SURFACE_AIR,
+            MARS_SURFACE_K,
+            MARS,
+            Profile::CLIMATE,
+        ),
+        (
+            "CO₂-rich",
+            CO2_RICH_AIR,
+            CO2_SMOOTH_RANGE_K.0,
+            EARTH,
+            Profile::CLEAR,
+        ),
+        (
+            "Titan",
+            TITAN_SURFACE_AIR,
+            TITAN_SURFACE_K,
+            TITAN,
+            Profile::CLIMATE,
+        ),
+        (
+            "nitrogen",
+            saturated_nitrogen(NITROGEN_STATES_K[2]),
+            NITROGEN_STATES_K[2],
+            TITAN,
+            Profile::CLEAR,
+        ),
+    ];
+    for (name, gases, surface_k, gravity, profile) in cases {
+        let (_, adiabat) =
+            column_temperatures(&gases, surface_k, 0.0, gravity.0, profile).expect("an air");
+        let continued = continued_adiabat(&gases, surface_k, gravity.0, profile, &adiabat)
+            .expect("one temperature per level");
+        assert_eq!(continued, adiabat[1..], "{name}");
+    }
+    // Not one temperature per level: none.
+    let gases = earth_upper_air(EARTH_SURFACE_K);
+    assert!(
+        continued_adiabat(&gases, EARTH_SURFACE_K, EARTH.0, Profile::CLIMATE, &[1.0]).is_none()
+    );
+}
+
+/// Source: a parcel warmer than the ground's adiabat has its condensation
+/// decided afresh and rises dry until it saturates (the user's decision of
+/// 2026-12-14, Wiki study 83 § 13), so over a dry step it follows
+/// the dry adiabat `T₁ = T₀ (p₁ / p₀)^(R / c_p)` (Robinson & Catling 2012,
+/// eq. 7 with α = 1, the dry adiabat of eq. 10), and it never
+/// cools faster.
+#[test]
+fn a_parcel_warmer_than_the_adiabat_rises_dry() {
+    /// Definition: an isothermal column held at 250 K, far warmer than
+    /// Earth's adiabat aloft (40 to 85 K above 0.01 bar).
+    const WARM_K: f64 = 250.0;
+    /// Definition: the levels read as dry, above 0.01 bar, where the
+    /// column's water is its cold trap's trace and CO₂ is far from its
+    /// frost at 250 K.
+    const ALOFT_BAR: f64 = 0.01;
+    /// Definition: the climate's tolerance on a temperature, 0.01 K
+    /// (`system::climate::TOLERANCE`), against the midpoint step's error
+    /// and the trace of water.
+    const WITHIN_K: f64 = 0.01;
+    /// Definition: a tropospheric parcel warmed by 5 K over the adiabat.
+    const WARMED_K: f64 = 5.0;
+    /// Definition: the troposphere's levels read, deeper than 0.5 bar.
+    const TROPOSPHERE_BAR: f64 = 0.5;
+    let gases = earth_upper_air(EARTH_SURFACE_K);
+    let (pressure, adiabat) =
+        column_temperatures(&gases, EARTH_SURFACE_K, 0.0, EARTH.0, Profile::CLIMATE)
+            .expect("an air");
+    let poisson = |t: f64, i: usize| {
+        let r = pressure[i + 1] / pressure[i];
+        let cp = gases.dry_molar_heat_capacity(t, super::ar_heat_capacity());
+        t * r.powf(crate::constants::MOLAR_GAS_CONSTANT / cp)
+    };
+    let warm = vec![WARM_K; pressure.len()];
+    let continued = continued_adiabat(&gases, EARTH_SURFACE_K, EARTH.0, Profile::CLIMATE, &warm)
+        .expect("one temperature per level");
+    let aloft: Vec<usize> = (0..continued.len())
+        .filter(|&i| pressure[i] < ALOFT_BAR)
+        .collect();
+    assert!(!aloft.is_empty());
+    for &i in &aloft {
+        let dry = poisson(WARM_K, i);
+        assert!(
+            (continued[i] - dry).abs() < WITHIN_K,
+            "level {i}: {} K against Poisson's {dry} K",
+            continued[i]
+        );
+    }
+    // A tropospheric parcel warmed over the saturated adiabat rises dry
+    // until it saturates: it cools, but never faster than a dry step.
+    let warmed: Vec<f64> = adiabat.iter().map(|t| t + WARMED_K).collect();
+    let continued = continued_adiabat(&gases, EARTH_SURFACE_K, EARTH.0, Profile::CLIMATE, &warmed)
+        .expect("one temperature per level");
+    for i in (0..continued.len()).filter(|&i| pressure[i] > TROPOSPHERE_BAR) {
+        assert!(continued[i] < warmed[i], "level {i} cools");
+        assert!(
+            continued[i] >= poisson(warmed[i], i) - WITHIN_K,
+            "level {i}: {} K, colder than a dry step {} K",
+            continued[i],
+            poisson(warmed[i], i)
+        );
+    }
+}

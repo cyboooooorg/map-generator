@@ -840,10 +840,10 @@ the region that touches the ground: a convective region touching the ground
 changes by its radiative gains plus the ground's net gain (their eq. 4,
 the ground without heat capacity), and a stable level is in radiative
 equilibrium (eq. 5b). A convective region cut off from the ground
-(eq. 5a) is not solved here: the levels over the ground's block keep
-`solve_rce`'s floor (below), and the cut-off regions, their fit and the
-verdict on them are #1333's, in study 83's PR 2. The climate's loop does
-not call it yet: the engines are unchanged.
+(eq. 5a) is detected, not solved: the levels over the ground's block
+keep `solve_rce`'s floor (below), and the fit of a cut-off region stays
+with #1333 unless it proves needed. The climate's loop does not call it
+yet: the engines are unchanged.
 
 - *The ground's block closes its own energy (S1, study 83 §§ 2 and 9,
   restricted by § 12).* Each step of `solve_rce`'s Λ-iteration (its
@@ -905,9 +905,46 @@ not call it yet: the engines are unchanged.
   probe: the block layout changed at almost every step (§ 9).
 - *Whether the ground convects*, a definition it returns
   (`ground_convective`): whether the ground's block holds a level of
-  air. Study 83's decision 3 ends the loop `Failed` when the ground has
-  none and a cut-off block exists (#850); PR 2 defines the cut-off block
-  by study 83 § 2's rule (#1333), so the solver returns no flag for it.
+  air.
+- *Whether a convective region is cut off from the ground*, a
+  definition it returns (`detached`, #1333), on the equilibrium the
+  search ends on. Manabe & Strickler (1964, § 2b) call a layer
+  convective where its lapse rate reaches the critical one; study 83
+  § 2 reads it on the column's levels: level $i + 1$ belongs to the
+  convective region of level $i$ when
+
+  $$T_{i+1} \le A_i(p_{i+1}) + \delta,$$
+
+  $A_i$ the column's adiabat continued from $(p_i, T_i)$ and $\delta$
+  `RADIATIVE_MARGIN_K`. A region is a run of two levels or more so
+  linked. The levels linked upward from the top of the ground's block
+  continue the ground's region. A region above them is cut off only
+  when one of its levels sits on its floor, the ground's adiabat within
+  $\delta$: the floor $\max(T_\text{radiative}, A)$ then feeds it with
+  heat that convection cannot carry across the stable layer under it,
+  study 82's defect. A region that balances radiatively over its floor
+  is not fed and does not count. Both rules are the user's decisions
+  of 2026-12-14 (study 83 § 13).
+  $A_i$ is the column's own step up its adiabat
+  (`column::continued_adiabat`, the step `column_temperatures` takes):
+  the air lifted is the column's at level $i$, its water, CO₂ and N₂
+  shares. A level no warmer than the ground's adiabat condenses what
+  that adiabat condenses there; a warmer one has its condensation
+  decided afresh at $T_i$ by the step's own onsets, so it rises dry
+  until it saturates. From a level of the ground's adiabat, $A_i$ lands
+  on its next level to the bit. Deciding afresh on the adiabat too
+  would miss by up to 0.011 K on Titan's column, where N₂'s frost curve
+  sits 0.27 % over its liquid's at the triple point. Study 83's
+  decision 3 ends the loop `Failed` when the ground does not convect
+  and a cut-off region exists (#850); the climate's loop reads neither
+  flag yet. Study 83 § 9's virtual-temperature fit is not the
+  criterion: on Earth $T_v$ falls upward from 9.2e-4 bar (deviation 6
+  below), a block of that fit, but the mesosphere there is warmer than
+  the adiabat continued from each of its own levels, so it is stable.
+  Measured once on main a10a9bdd, only Earth's top level, over the
+  grid's last, short step (1.027e-4 to 1e-4 bar), is 16.9 K colder
+  than the adiabat continued from the level under it; it balances
+  radiatively about 160 K over its floor, so it is not cut off.
 - *Ported from the probe* of study 83 § 9 (`probe_s1`, `adjust`, `pav`,
   `probe_s1_secant`, never committed), with seven departures (Wiki
   study 83 § 12):
@@ -996,6 +1033,23 @@ ground's block to level 10. Then:
   288 K because the probe gave each the light its settled climate
   absorbs; the test absorbs `EARTH_Q` × 0.720 = 245 W/m², a sourced
   co-albedo rather than a settled climate's, hence 289.7 K.
+- *Cut-off regions.* The column's adiabat continued from each level of
+  its own adiabat lands on the next one to the bit, on Earth (water's
+  onset and triple point, CO₂'s frost aloft; on the climate's grid and
+  the plateau's), Mars, a CO₂-rich air
+  condensing from its surface, Titan and a saturated N₂ air over its
+  liquid. A parcel warmer than the adiabat rises dry: on Earth's
+  column held at 250 K, each level above 0.01 bar reaches the next on
+  the dry adiabat within 0.01 K, and a tropospheric parcel warmed 5 K
+  over the adiabat cools, never faster than a dry step. On the grey
+  column, a run of levels on the ground's dry
+  adiabat (its floor) over an isothermal layer over a radiative ground
+  is cut off. It is not cut off without the run, with the run in the
+  ground's block or starting at its top, or when the run follows the
+  adiabat continued from its own base over the floor. Earth's
+  equilibrium convects from its ground and has no cut-off region,
+  although $T_v$ falls upward through its mesosphere and its top level
+  is colder than the adiabat continued from the level under it.
 
 Limitations:
 
@@ -1016,10 +1070,11 @@ Limitations:
   by more than that finer tolerance. It bears on #850's several
   equilibria at one $T_s$ (study 83 § 9, measured on 40 to 160 levels),
   not measured again.
-- *No cut-off convection.* A region convective over a stable layer is
-  held on the floor of the ground's adiabat, not closed by eq. 5a; on a
-  planet where one matters (#850) the profile above the ground's block
-  is `solve_rce`'s, until #1333.
+- *Cut-off convection detected, not closed.* A region convective over
+  a stable layer is flagged (`detached`) but not closed by eq. 5a: its
+  levels keep the floor of the ground's adiabat or their radiative
+  temperatures. On a planet where one matters (#850) the profile above
+  the ground's block is `solve_rce`'s; the fit stays with #1333.
 - The column's ground is black, as `solve_rce`'s: an emissivity under
   one is not taken (study 83 decision list, left to PR 2).
 

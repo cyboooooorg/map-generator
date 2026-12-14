@@ -31,7 +31,7 @@
 use super::*;
 use crate::constants::{STANDARD_GRAVITY, STEFAN_BOLTZMANN};
 use crate::orbit::EARTH_EQUILIBRIUM;
-use crate::radiation::column::skin_temperature;
+use crate::radiation::column::{column_temperatures, skin_temperature};
 use crate::radiation::ozone::EARTH_OZONE_COLUMN;
 use crate::radiation::spectrum::DIFFUSIVITY;
 use crate::radiation::test_points::{
@@ -139,6 +139,25 @@ impl Radiator for Grey {
     }
 }
 
+/// The grey column's levels, `σ = p / p0` from the ground up.
+fn grey_sigma() -> Vec<f64> {
+    (0..=GREY_LEVELS_PER_DECADE * GREY_DECADES)
+        .map(|i| 10f64.powf(-(i as f64) / GREY_LEVELS_PER_DECADE as f64))
+        .collect()
+}
+
+/// The grey column's adiabat continued from each of its levels at
+/// `temperature_k` to the next: the dry adiabat `T ∝ p^β` (Robinson &
+/// Catling 2012, eq. 7), whatever the surface.
+fn grey_continued(_surface_k: f64, temperature_k: &[f64]) -> Result<Vec<f64>, RceFailure> {
+    let sigma = grey_sigma();
+    Ok(temperature_k
+        .iter()
+        .zip(sigma.windows(2))
+        .map(|(t, s)| t * (s[1] / s[0]).powf(BETA))
+        .collect())
+}
+
 /// The grey column held at `surface_k`, the planet absorbing
 /// `absorbed_w_m2` at the ground, started under `start` as the climate's
 /// column is (the adiabat plus the excess in σ under the tropopause, the
@@ -149,10 +168,8 @@ fn grey_at(
     absorbed_w_m2: f64,
     start: Option<&UpperProfile>,
 ) -> Result<Held<Grey>, RceFailure> {
-    let levels = GREY_LEVELS_PER_DECADE * GREY_DECADES;
-    let sigma: Vec<f64> = (0..=levels)
-        .map(|i| 10f64.powf(-(i as f64) / GREY_LEVELS_PER_DECADE as f64))
-        .collect();
+    let sigma = grey_sigma();
+    let levels = sigma.len() - 1;
     let pressure_bar: Vec<f64> = sigma.iter().map(|s| GREY_SURFACE_BAR * s).collect();
     let adiabat_k: Vec<f64> = sigma.iter().map(|s| surface_k * s.powf(BETA)).collect();
     let depth: Vec<f64> = sigma
@@ -208,6 +225,7 @@ fn the_grey_column_finds_robinson_and_catlings_surface() {
         EARTH_EQUILIBRIUM.0,
         None,
         MAX_ITERATIONS,
+        grey_continued,
         |t, start| grey_at(t, absorbed, start),
     )
     .expect("the grey column balances");
@@ -365,6 +383,7 @@ fn a_search_past_its_reach_finds_no_root() {
         EARTH_EQUILIBRIUM.0,
         None,
         MAX_ITERATIONS,
+        grey_continued,
         |t, start| {
             let mut held = grey_at(t, absorbed, start)?;
             held.radiator.depth.fill(0.0);
@@ -380,4 +399,139 @@ fn a_search_past_its_reach_finds_no_root() {
         ),
         "{failure:?}"
     );
+}
+
+/// A convective region over a stable layer, as #850's (its ground
+/// radiative, a convective layer from about 1.8 to 1.0 bar over a stable
+/// one, on the floor the ground's adiabat sets, Wiki study 82 § 2 and
+/// study 83 §§ 9 and 10), is cut off from the ground (Manabe & Strickler
+/// 1964, § 2b; study 83 § 2): on the grey column, the ground alone in its
+/// block, an isothermal layer over it (stable: warmer than the adiabat
+/// continued from each level), a run of levels on the ground's dry
+/// adiabat (eq. 7), the floor, isothermal again above. Without the run,
+/// nothing is cut off; a run that starts in the ground's block, or at its
+/// top, is the ground's; and a run on the adiabat continued from its own
+/// base but warmer than the floor balances radiatively, is not fed, and
+/// does not count (the user's decisions of 2026-12-14).
+#[test]
+fn a_convective_layer_over_a_stable_one_is_cut_off() {
+    let sigma = grey_sigma();
+    let n = sigma.len() - 1;
+    let ts = EARTH_SURFACE_K;
+    let floor: Vec<f64> = sigma
+        .iter()
+        .map(|s| ts * (s / sigma[0]).powf(BETA))
+        .collect();
+    // The run: from the first third of the column to its middle.
+    let (base, top) = (n / 3, n / 2);
+    let mut fed = vec![ts; n + 1];
+    fed[base..=top].copy_from_slice(&floor[base..=top]);
+    let above = fed[top];
+    fed[top + 1..].fill(above);
+    let continued = grey_continued(ts, &fed).expect("the dry adiabat");
+    assert!(
+        detached(&fed, &continued, &floor, 0),
+        "the run on the floor"
+    );
+    assert!(
+        !detached(&fed, &continued, &floor, top - 1),
+        "the ground's own run"
+    );
+    assert!(
+        !detached(&fed, &continued, &floor, base - 1),
+        "a run from the block's top"
+    );
+    let isothermal = vec![ts; n + 1];
+    let continued = grey_continued(ts, &isothermal).expect("the dry adiabat");
+    assert!(
+        !detached(&isothermal, &continued, &floor, 0),
+        "stable throughout"
+    );
+    // The same run, on the adiabat continued from its base at the
+    // isothermal layer's temperature: over the floor.
+    let mut warm = vec![ts; n + 1];
+    for i in base..top {
+        warm[i + 1] = warm[i] * (sigma[i + 1] / sigma[i]).powf(BETA);
+    }
+    let above = warm[top];
+    warm[top + 1..].fill(above);
+    let continued = grey_continued(ts, &warm).expect("the dry adiabat");
+    assert!(
+        !detached(&warm, &continued, &floor, 0),
+        "a run over its floor is not fed"
+    );
+}
+
+/// Earth's equilibrium convects from its ground and holds no region cut
+/// off from it (#1333): from 9.2e-4 bar up, where the ground's adiabat has
+/// reached CO₂'s frost line, the virtual surface temperature `T_s T / A`
+/// falls upward through the mesosphere, the block the weighted fit of Wiki
+/// study 83 § 9 found there; but each level is warmer than the column's
+/// adiabat continued from the level under it (the mesosphere's lapse rate
+/// is under the dry adiabat's), so Manabe & Strickler's (1964, § 2b)
+/// criterion, study 83 § 2's, finds no convective layer there. Only the
+/// top level, over the grid's last, short step (1.027e-4 to 1e-4 bar), is
+/// colder than the adiabat continued from the level under it (by 16.9 K
+/// on main a10a9bdd): a run that balances radiatively about 160 K over
+/// its floor, which the floor does not feed, so not cut off.
+#[test]
+fn earths_mesosphere_is_not_cut_off_from_its_ground() {
+    let gases = earth_upper_air(EARTH_SURFACE_K);
+    let skin = skin_temperature(EARTH_EQUILIBRIUM);
+    let heating = earth_heating(&gases, skin);
+    let absorbed = WattPerSquareMetre(EARTH_Q * EARTH_CO_ALBEDOS.0);
+    let root = solve_rce_free_with(
+        &gases,
+        EARTH_OZONE_COLUMN,
+        absorbed,
+        Kelvin(EARTH_SURFACE_K),
+        skin,
+        STANDARD_GRAVITY,
+        &heating,
+        None,
+        Profile::CLIMATE,
+        MAX_ITERATIONS,
+    )
+    .expect("Earth's surface balances");
+    let e = &root.equilibrium;
+    let s = &root.settled;
+    let ts = e.surface.0;
+    let (pressure, adiabat) =
+        column_temperatures(&gases, ts, 0.0, STANDARD_GRAVITY.0, Profile::CLIMATE).expect("an air");
+    let continued = continued_adiabat(
+        &gases,
+        ts,
+        STANDARD_GRAVITY.0,
+        Profile::CLIMATE,
+        &s.temperature_k,
+    )
+    .expect("one temperature per level");
+    let t = &s.temperature_k;
+    let tv: Vec<f64> = t.iter().zip(&adiabat).map(|(t, a)| ts * t / a).collect();
+    // The levels over the ground's block whose virtual temperature falls
+    // upward: the fit's spurious block.
+    let falling: Vec<usize> = (s.ground_top + 1..t.len() - 1)
+        .filter(|&i| tv[i + 1] < tv[i] - RADIATIVE_MARGIN_K)
+        .collect();
+    // How much warmer each level over the block is than the adiabat
+    // continued from the one under it, the least of them.
+    let (least, at) = (s.ground_top + 1..t.len() - 1)
+        .map(|i| (t[i + 1] - continued[i], i + 1))
+        .fold((f64::INFINITY, 0), |a, b| if b.0 < a.0 { b } else { a });
+    println!(
+        "Earth: {ts:.3} K, ground's block to {:.3e} bar; T_v falls upward over {:?} bar; \
+         least excess over the continued adiabat {least:.3} K at {:.3e} bar",
+        pressure[s.ground_top],
+        falling
+            .iter()
+            .map(|&i| format!("{:.2e}", pressure[i]))
+            .collect::<Vec<_>>(),
+        pressure[at],
+    );
+    assert!(e.ground_convective, "Earth's ground convects");
+    assert!(
+        !falling.is_empty(),
+        "the frost line's spurious block is there"
+    );
+    assert!(!e.detached, "{least} K at level {at}");
 }
