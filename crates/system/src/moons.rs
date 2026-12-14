@@ -545,6 +545,12 @@ pub(crate) struct Layout {
     /// [`tides::PROGRADE_STABLE_HILL_FRACTION`] of the Hill radius at the
     /// giant's periapsis ([`hill`]).
     pub reach: AstronomicalUnit,
+    /// The radii of the first orbit: [`FIRST_ORBIT_RADII`], or
+    /// [`REMNANT_FIRST_ORBIT_RADII`] after a capture.
+    pub first: (f64, f64),
+    /// The share of the disc's mass the chain holds: 1, or
+    /// [`REMNANT_SHARE`] after a capture.
+    pub kept: f64,
 }
 
 /// One placed moon.
@@ -585,7 +591,7 @@ impl Layout {
         let host = self.host();
         let shares = disc.shares(n);
         let dominant = disc.dominant(n);
-        let (lo, hi) = FIRST_ORBIT_RADII;
+        let (lo, hi) = self.first;
         let mut placed: Vec<Placed> = Vec::with_capacity(n);
         for (k, &share) in shares.iter().enumerate().take(n) {
             let u = draws.eccentricity[k];
@@ -595,7 +601,7 @@ impl Layout {
                 let (lo, hi) = FORCED_ECCENTRICITY;
                 (lo.ln() + (hi / lo).ln() * u).exp()
             };
-            let mass = EarthMass(self.mass.0 * disc.ratio * share);
+            let mass = EarthMass(self.mass.0 * disc.ratio * share * self.kept);
             let resonant = k > 0 && disc.resonant[k - 1];
             let a = match placed.last() {
                 None => lo + (hi - lo) * draws.first,
@@ -1398,6 +1404,8 @@ fn of_giant(
         radius,
         mass,
         reach: AstronomicalUnit(tides::PROGRADE_STABLE_HILL_FRACTION * hill(&planet.trial, mass).0),
+        first: FIRST_ORBIT_RADII,
+        kept: 1.0,
     };
     let placed = layout.place(&disc, &draws);
     let axis = star_orbit.semi_major_axis;

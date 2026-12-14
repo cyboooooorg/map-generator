@@ -135,6 +135,8 @@ fn jupiter_layout(reach: f64) -> Layout {
         radius: AstronomicalUnit::from(Metre(71_492e3)),
         mass: JUPITER,
         reach: AstronomicalUnit(reach),
+        first: FIRST_ORBIT_RADII,
+        kept: 1.0,
     }
 }
 
@@ -560,4 +562,39 @@ fn the_triton_draw_takes_seven_uniforms_formed_or_not() {
         }
         assert_eq!(uniform(&mut r), uniform(&mut fresh));
     }
+}
+
+#[test]
+fn after_a_capture_the_chain_is_light_inside_a_third() {
+    // Neptune, its Triton-like capture at 14.33 radii (decision A).
+    let radius = Metre(24_764e3);
+    let mass = EarthMass(17.15);
+    let cut = REMNANT_CUT * 14.33;
+    let layout = Layout {
+        radius: AstronomicalUnit::from(radius),
+        mass,
+        reach: AstronomicalUnit(cut * AstronomicalUnit::from(radius).0),
+        first: REMNANT_FIRST_ORBIT_RADII,
+        kept: REMNANT_SHARE,
+    };
+    let mut r = rng(41);
+    let (mut filled, runs) = (0, 2000);
+    for _ in 0..runs {
+        let disc = Disc::draw(false, mass, &mut r);
+        let draws = OrbitDraws::draw(disc.count(), &mut r);
+        let placed = layout.place(&disc, &draws);
+        for moon in &placed {
+            assert!(moon.a.0 * (1.0 + moon.e) / layout.radius.0 < cut);
+        }
+        if placed.is_empty() {
+            continue;
+        }
+        filled += 1;
+        let first = placed[0].a.0 / layout.radius.0;
+        assert!((2.0..=4.0).contains(&first), "{first}");
+        let total: f64 = placed.iter().map(|p| p.mass.0).sum();
+        assert!((total / (mass.0 * disc.ratio / 200.0) - 1.0).abs() < 1e-12);
+    }
+    let share = f64::from(filled) / f64::from(runs);
+    assert!(share > 0.99, "non-empty share {share}");
 }
