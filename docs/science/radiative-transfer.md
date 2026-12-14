@@ -832,9 +832,10 @@ single column from 0.2 bar to 1 hPa (study 54 § 3).
 
 `solve_rce_free` (`radiation::rce_free`, Wiki study
 [83](https://github.com/cyboooooorg/map-generator/wiki/83-rce-sets-surface-temperature),
-the user's decisions of 2026-12-13 recorded in its § 12; issues #757, #850
-and #1310) solves the equilibrium that sets the surface temperature
-$T_s$ itself, beside `solve_rce`, which holds it. It is Manabe &
+the user's decisions of 2026-12-13 recorded in its § 12 and of
+2026-12-14 in its § 14; issues #757, #850 and #1310) solves the
+equilibrium that sets the surface temperature $T_s$ itself, beside
+`solve_rce`, which holds it. It is Manabe &
 Strickler's (1964) scheme as Wiki study 82 reads it (their § 2b), for
 the region that touches the ground: a convective region touching the ground
 changes by its radiative gains plus the ground's net gain (their eq. 4,
@@ -876,8 +877,8 @@ yet: the engines are unchanged.
   Illinois rule (Dowell & Jarratt 1971) in the variant of
   `balance::regula_falsi`, the end kept halved from its second
   retention running, on $N(T_s)$, the ground's block's own budget, eq. 4
-  taken literally, each evaluation a held solve started from the last
-  one's profile:
+  taken literally, each evaluation a held solve at the surface $T_s$ it
+  tries:
 
   $$N = F_{abs} - \sum_{i \ge 1} h_i - \tfrac12 (n_0 + n_1) + \sum_{i=1}^{k} g_i,$$
 
@@ -903,6 +904,35 @@ yet: the engines are unchanged.
   tolerance over $|dN/dT_s|$, the slope of its last secant (study 83
   decision 5). Stepping $T_s$ inside the Λ-iteration failed in the
   probe: the block layout changed at almost every step (§ 9).
+- *Each held solve of a search starts from the search's start* (the
+  user's decision of 2026-12-14, study 83 § 14): the profile the caller
+  gives (`previous`, the last pass's) or, without one, the skin's
+  profile at the surface it tries, never the last evaluation's. Started
+  from a nearby settled profile, a held solve stops in 0 to 3 steps on
+  a budget about 1.5 W/m² off the one its own start gives (60 times the
+  search's tolerance on the ozone Earth of study 83 § 14): false sign
+  changes, and a root that depends on the path. On the test's Earth,
+  from 288 and 296 K, the chained searches ended 0.061 K apart against
+  0.020 K resolved; from one start they end 1e-4 K apart. With the
+  water following the surface too, the search from 288 K takes 24 Λ
+  steps where main's, chained and its water held, took 11; chained
+  with the water following, it took 13, so the start costs about twice
+  the steps.
+- *The gases follow the surface* (the user's decision of 2026-12-14,
+  study 83 § 14): `solve_rce_free` takes them as a function of $T_s$,
+  the caller's law (the climate's vapour), and each held solve radiates
+  the gases at the surface it tries. Only the infrared column follows
+  $T_s$: the light absorbed and the air's heating are the caller's,
+  set once per pass with the albedo (limitations below). Held at one
+  surface's (the pass's), the column takes any surface under their
+  water's dew point as saturated (`column`'s `saturated`, the case of a
+  boiling surface, Kopparapu et al. 2013): every level saturated, no
+  cold trap, and $N$ jumps there by 14 to 15.5 W/m² on 20 to 160
+  levels a decade (study 83 § 14, the Earth without O₂), a step the
+  search cannot cross. On the test's Earth at 20 levels, from 296 K
+  with that surface's water held, $N$ jumps by 17.5 W/m² (−1.7 to
+  +15.8 W/m²) at its dew point, 291.75 K, and the search ends
+  `NoSurfaceRoot`; following $T_s$, it balances at 290.81 K.
 - *Whether the ground convects*, a definition it returns
   (`ground_convective`): whether the ground's block holds a level of
   air.
@@ -941,13 +971,15 @@ yet: the engines are unchanged.
   criterion: on Earth $T_v$ falls upward from 9.2e-4 bar (deviation 6
   below), a block of that fit, but the mesosphere there is warmer than
   the adiabat continued from each of its own levels, so it is stable.
-  Measured once on main a10a9bdd, only Earth's top level, over the
-  grid's last, short step (1.027e-4 to 1e-4 bar), is 16.9 K colder
-  than the adiabat continued from the level under it; it balances
+  Measured on main a10a9bdd, only Earth's top level, over the grid's
+  last, short step (1.027e-4 to 1e-4 bar), is 16.9 K colder than the
+  adiabat continued from the level under it (18.1 K once its water
+  follows the surface and each held solve starts from the search's
+  start); it balances
   radiatively about 160 K over its floor, so it is not cut off.
 - *Ported from the probe* of study 83 § 9 (`probe_s1`, `adjust`, `pav`,
-  `probe_s1_secant`, never committed), with seven departures (Wiki
-  study 83 § 12):
+  `probe_s1_secant`, never committed), with nine departures (Wiki
+  study 83 §§ 12 and 14):
   1. The pooling margin is `RADIATIVE_MARGIN_K`, 1e-6 K (the probe's
      1e-9 K), in the plan the user approved.
   2. The sensitivity is the dry adiabat's $A / T_s$, exact for the grey
@@ -977,6 +1009,12 @@ yet: the engines are unchanged.
      times it (60 K): the largest march step the probe measured was
      7.4 K (#850 at 80 levels a decade, 439.23 to 431.84 K). The user's
      decision of 2026-12-13.
+  8. Each held solve starts from the search's start, where the probe
+     started it from the last evaluation's profile (above). The user's
+     decision of 2026-12-14.
+  9. The gases follow the surface each held solve tries, where the
+     probe held them at the pass's (above). The user's decision of
+     2026-12-14.
 
 Validation (`rce_free_tests`), first on *Robinson & Catling's grey
 column* (2012, § 2.6, "the simplest radiative-convective model"): no
@@ -1019,20 +1057,33 @@ between deep and shallow tropospheres), so $D\tau_0 = 1 + \ln 2$
 ($\tau_0$ = 1.020 at the column's diffusivity 1.66; only $D\tau$
 enters), and $F$ the flux of a 255 K body: $T_0$ = 290.880 K,
 $\tau_{rc}$ at level 10.01 on 50 levels a decade. The discrete grey
-column, swept as the climate's is, finds 290.862 K (−0.018 K), its
+column, swept as the climate's is, finds 290.885 K (+0.005 K), its
 ground's block to level 10. Then:
 
-- *Earth's column* (`earth_upper_air`, its heating on the skin column,
-  absorbing `EARTH_Q` times the co-albedo 0.720, 245 W/m²): 289.700 K
-  in 3 evaluations from 288 K and the skin's profile, the ground's
-  block (to level 11) balanced to +0.017 W/m² against 0.0245 (eq. 4),
-  $T_s$ resolved to 0.0063 K; no level over the ground's block gains
+- *Earth's column* (`earth_upper_air` at each surface tried, its water
+  at 77 % relative humidity; its heating on the skin column at 288 K,
+  absorbing `EARTH_Q` times the co-albedo 0.720, 245 W/m²): 290.814 K
+  in 4 evaluations from 288 K and the skin's profile, the ground's
+  block (to level 12) balanced to −0.002 W/m² against 0.0245 (eq. 4),
+  $T_s$ resolved to 0.0103 K; no level over the ground's block gains
   the tolerance (eq. 5b, the floor), the top sends out what the planet
-  absorbs to +0.015 W/m², and $F_{abs} - OLR - N - \sum_{i>k} g_i$ is
-  4e-14 W/m², conservation to rounding. Study 83 § 9's Earths land near
+  absorbs to +0.008 W/m², and $F_{abs} - OLR - N - \sum_{i>k} g_i$ is
+  1e-14 W/m², conservation to rounding. Study 83 § 9's Earths land near
   288 K because the probe gave each the light its settled climate
   absorbs; the test absorbs `EARTH_Q` × 0.720 = 245 W/m², a sourced
-  co-albedo rather than a settled climate's, hence 289.7 K.
+  co-albedo rather than a settled climate's, hence 290.8 K. Its water
+  held at 288 K's and each held solve started from the last one's, the
+  search found 289.700 K in 3 evaluations (11 Λ steps against 24).
+- *The path.* From 288 and 296 K, either side of the root, the two
+  searches end within what each resolves (290.8141 and 290.8142 K), and
+  so do the two started under the first one's settled profile, as a
+  pass after the first is (290.1786 and 290.1814 K). With chained
+  starts both pairs end apart (0.061 K against 0.020 K resolved, and
+  0.029 against 0.022 K).
+- *The dew point.* From 296 K with that surface's water held, the
+  search ends `NoSurfaceRoot` on the jump at the water's dew point;
+  with the water following $T_s$ it crosses that dew point and
+  balances under it.
 - *Cut-off regions.* The column's adiabat continued from each level of
   its own adiabat lands on the next one to the bit, on Earth (water's
   onset and triple point, CO₂'s frost aloft; on the climate's grid and
@@ -1056,9 +1107,12 @@ Limitations:
 - *The held tolerance limits fine grids.* Each level of a held solve
   keeps a gain under the tolerance, a temperature error
   $\tau / \lambda_i$ that grows as the levels thin. On the grey column
-  the surface strays from $T_0$ by −0.077, −0.018, +0.006, −0.071,
-  −0.059 and +0.264 K on 20, 50, 100, 200, 400 and 800 levels a decade;
-  from 400 on, the ground's block ends 2 to 4 levels off $\tau_{rc}$'s.
+  the surface strays from $T_0$ by −0.070, +0.005, +0.015, +0.058,
+  +0.059 and −0.325 K on 20, 50, 100, 200, 400 and 800 levels a decade;
+  at 800, the ground's block ends 2 levels off $\tau_{rc}$'s. Each held
+  solve started from the last one's profile, they strayed by −0.077,
+  −0.018, +0.006, −0.071, −0.059 and +0.264 K, the block 2 to 4 levels
+  off from 400 on.
   With $N = F_{abs} - OLR$ and cut-off blocks pooled, the leftover gains
   also added up (−0.074, +0.007, +0.014, −0.075 and +0.337 K on 20, 50,
   100, 200 and 800 levels, no root on 400). In a run of the test with a
@@ -1077,6 +1131,28 @@ Limitations:
   the ground's block is `solve_rce`'s; the fit stays with #1333.
 - The column's ground is black, as `solve_rce`'s: an emissivity under
   one is not taken (study 83 decision list, left to PR 2).
+- *Only the infrared follows the surface.* Within one search the light
+  absorbed and the air's heating stay the caller's, set once per pass
+  with the albedo, while the skin balance (`system`'s
+  `climate::wet::wet_balance`) recomputes the light absorbed at each
+  surface it tries. Following them at each surface tried would cost
+  about 40 % per evaluation on Earth's column at 20 levels a decade
+  (37.5 ms an `albedo::upper_shortwave` against 96 ms a held solve,
+  release). Kept, the user's decision of 2026-12-14.
+- *A held solve keeps its start's water.* The column's water aloft is
+  set by its start's cold trap. From the skin's profile, whose cold trap
+  sits at the skin (214.4 K on the test's Earth, against 204.4 K under a
+  settled profile), the stratosphere holds about 1.8 times the water: at
+  290.5 K the settled start's air is 1 to 3 K warmer from 0.2 to 2e-4
+  bar, up to 5 K at the top level, $N$ is 1.48 W/m² higher from the
+  skin, and the root lands 0.6 K warm (290.81 against 290.18 K), sixty
+  times what the search resolves. It is not a loose stop: with the held
+  stop ten and a hundred times tighter the gap is 0.598 and 0.597 K.
+  Restarted from the last search's profile, as each pass of the
+  climate's loop starts from the last one's, the root settles in 2 to 3
+  searches, at 290.189 K (290.206 K with the held stop a hundred times
+  tighter). Kept, the user's decision of 2026-12-14: the loop's passes
+  make the water consistent. Measured by a probe never committed.
 
 #### Calibrations of the equilibrium
 

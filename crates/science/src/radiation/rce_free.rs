@@ -42,18 +42,40 @@
 //! [`crate::balance::regula_falsi`] (the end kept is halved from its
 //! second retention running), on `N(T_s)`, the ground's block's own
 //! budget (eq. 4 taken literally: the ground's net gain plus its block's
-//! air levels' gains), each evaluation a held solve started from the last
-//! one's profile. `absorbed − OLR` would also sum every other level's
-//! leftover gain under the held tolerance, which grows with the levels.
-//! Stepping `T_s` inside the Λ-iteration was measured in the probe and
-//! failed (§ 9: the layout changed at almost every step).
+//! air levels' gains), each evaluation a held solve started from the
+//! search's own start and radiating the gases at the surface it tries
+//! (the user's decisions of 2026-12-14, study 83 § 14); the light absorbed
+//! and the air's heating stay the caller's. `absorbed − OLR`
+//! would also sum every other level's leftover gain under the held
+//! tolerance, which grows with the levels. Stepping `T_s` inside the
+//! Λ-iteration was measured in the probe and failed (§ 9: the layout
+//! changed at almost every step). Started from the last evaluation's
+//! profile, a held solve stopped in 0 to 3 steps on a budget about
+//! 1.5 W/m² off its own start's (false sign changes); with the gases held
+//! at one surface's (the pass's), the column turns saturated under their
+//! water's dew point and `N` jumps there by 14 to 15.5 W/m² on 20 to 160
+//! levels a decade (§ 14, the Earth without O₂), 17.5 W/m² on the tests'
+//! Earth at 20 levels (−1.7 to +15.8 W/m²).
+//!
+//! *Two lags, kept* (the user's decisions of 2026-12-14). A held solve
+//! keeps its start's water aloft: from the skin's profile, whose cold trap
+//! sits at the skin (214 K on the tests' Earth, against 204 K once
+//! settled), the stratosphere holds about 1.8 times the water, `N` is
+//! 1.48 W/m² higher and the root 0.6 K warm (290.81 against 290.18 K).
+//! It is not a loose stop: a held stop a hundred times tighter leaves
+//! 0.597 K. Restarted from the last search's profile, as each pass of the
+//! climate's loop starts, the root settles in 2 to 3 searches (290.189 K;
+//! 290.206 K with the stop a hundred times tighter). And the light
+//! absorbed and the air's heating stay the caller's, set once per pass:
+//! following them at each surface tried would cost about 40 % per
+//! evaluation (37.5 ms an `upper_shortwave` against 96 ms a held solve).
 //!
 //! Ported from the study's probe (`probe_s1`, `adjust`, `pav`,
-//! `probe_s1_secant`, never committed), with seven departures (Wiki study
-//! 83 § 12): the pooling margin is [`RADIATIVE_MARGIN_K`] (the probe's
-//! 1e-9 K), in the plan the user approved; and, the user's decisions of
-//! 2026-12-13, the sensitivity `s` is the dry adiabat's `A / T_s` (the
-//! probe took a central difference of the column's adiabat over 1 K, a
+//! `probe_s1_secant`, never committed), with nine departures (Wiki study
+//! 83 §§ 12 and 14): the pooling margin is [`RADIATIVE_MARGIN_K`] (the
+//! probe's 1e-9 K), in the plan the user approved; and, the user's
+//! decisions of 2026-12-13, the sensitivity `s` is the dry adiabat's
+//! `A / T_s` (the probe took a central difference of the column's adiabat over 1 K, a
 //! span no source gives); [`STEP_CAP_K`] caps the fitted step, not each
 //! level's step before the fit (capped first, the top level of Earth's
 //! mesospheric block asked −23 K, kept −15 K, and the block, losing the
@@ -62,9 +84,12 @@
 //! ([`RceFailure::NoSurfaceRoot`]) where the probe returned its last
 //! evaluation; `N` is the ground's block's budget, not `absorbed − OLR`;
 //! only the ground's block is pooled, the other levels floored on `A`;
-//! and the march steps at most [`STEP_CAP_K`] (the probe's four times
-//! it). `docs/science/radiative-transfer.md`, "The equilibrium with a
-//! free surface".
+//! the march steps at most [`STEP_CAP_K`] (the probe's four times
+//! it); and, the user's decisions of 2026-12-14, each held solve starts
+//! from the search's start and radiates the gases at the surface it
+//! tries (the probe chained the starts and held the gases).
+//! `docs/science/radiative-transfer.md`, "The equilibrium with a free
+//! surface".
 
 use super::column::{LevelFluxes, Profile, Sweep, SweepWork, continued_adiabat};
 use super::gases::PartialPressures;
@@ -456,8 +481,9 @@ pub struct FreeEquilibrium {
     /// them on its floor, the ground's adiabat ([`detached`]). A region
     /// that balances radiatively over its floor does not count. Such a
     /// region is detected, not fitted: it keeps the floor of the levels
-    /// above the ground's block (#1333). With no convective ground, it is the case decision 3
-    /// of Wiki study 83 sends to the skin climate (#850).
+    /// above the ground's block (#1333). With no convective ground, it is
+    /// the case decision 3 of Wiki study 83 sends to the skin climate
+    /// (#850).
     pub detached: bool,
 }
 
@@ -474,26 +500,32 @@ pub(crate) struct Root {
 /// [`solve_rce_free_with`] on [`Profile::CLIMATE`], each held solve at
 /// most [`MAX_ITERATIONS`] steps.
 ///
-/// The column of `gases` with the ozone column `ozone`, on a body of
+/// The column of `gases`, the gases over a ground at the surface
+/// temperature it is given (its water, at least, follows the surface: the
+/// caller's law), with the ozone column `ozone`, on a body of
 /// surface gravity `gravity`, heated by `heating` (laid onto its layers by
 /// pressure, at each surface temperature tried), whose planet absorbs
 /// `absorbed` in all (the air's heating, the ground's light and any heat
 /// from inside; the ground takes what the air's levels do not): the
-/// search starts at `first_guess`, its first column
-/// under `previous` or, without one, under the skin `skin`'s profile, as
-/// [`super::rce::solve_rce`] starts. `Err(NoAir)` without air,
+/// search starts at `first_guess`, each of its columns under `previous`
+/// or, without one, under the skin `skin`'s profile at the surface it
+/// tries, as [`super::rce::solve_rce`] starts. `Err(NoAir)` without air,
 /// `Err(NotConverged)` when a held solve runs out of steps,
 /// `Err(NoSurfaceRoot)` when the search does not balance the ground's
 /// block.
 ///
-/// Each held solve radiates its start's water, as
-/// [`super::rce::solve_rce`].
+/// Each held solve radiates `gases` at the surface it tries, its levels'
+/// water set from its start as [`super::rce::solve_rce`] sets it, so
+/// that a search from the skin's profile lands warm until a pass restarts
+/// it from its own profile (the module's "Two lags, kept"). Only the
+/// infrared column follows the surface: `absorbed` and `heating` are the
+/// caller's, held over the search.
 #[expect(
     clippy::too_many_arguments,
     reason = "the inputs of one column, its heating, its budget and its start"
 )]
 pub fn solve_rce_free(
-    gases: &PartialPressures,
+    gases: impl Fn(Kelvin) -> PartialPressures,
     ozone: DobsonUnit,
     absorbed: WattPerSquareMetre,
     first_guess: Kelvin,
@@ -524,7 +556,7 @@ pub fn solve_rce_free(
     reason = "the inputs of one column, its heating, its budget, its start and the solve's cap"
 )]
 pub(crate) fn solve_rce_free_with(
-    gases: &PartialPressures,
+    gases: impl Fn(Kelvin) -> PartialPressures,
     ozone: DobsonUnit,
     absorbed: WattPerSquareMetre,
     first_guess: Kelvin,
@@ -541,12 +573,18 @@ pub(crate) fn solve_rce_free_with(
         previous,
         max_iterations,
         |surface_k, temperature_k| {
-            continued_adiabat(gases, surface_k, gravity.0, profile, temperature_k)
-                .ok_or(RceFailure::NoAir)
+            continued_adiabat(
+                &gases(Kelvin(surface_k)),
+                surface_k,
+                gravity.0,
+                profile,
+                temperature_k,
+            )
+            .ok_or(RceFailure::NoAir)
         },
         |surface_k, start| {
             let e = Equilibrium::start(
-                gases,
+                &gases(Kelvin(surface_k)),
                 ozone,
                 Kelvin(surface_k),
                 skin,
@@ -578,19 +616,18 @@ struct Evaluation {
 }
 
 /// The held equilibrium at `surface_k` of the column `held_at` builds
-/// under `start`, then `start` moved to its profile.
+/// under `start`.
 fn evaluate<R: Radiator>(
     surface_k: f64,
     absorbed_w_m2: f64,
     max_iterations: usize,
-    start: &mut Option<UpperProfile>,
+    start: Option<&UpperProfile>,
     held_at: &mut impl FnMut(f64, Option<&UpperProfile>) -> Result<Held<R>, RceFailure>,
 ) -> Result<Evaluation, RceFailure> {
-    let mut held = held_at(surface_k, start.as_ref())?;
+    let mut held = held_at(surface_k, start)?;
     let settled = held.settle(absorbed_w_m2, max_iterations)?;
     let profile = UpperProfile::new(held.pressure_bar, held.temperature_k, held.adiabat_k)
         .ok_or(RceFailure::LevelsNotFalling)?;
-    *start = Some(profile.clone());
     Ok(Evaluation {
         surface_k,
         residual_w_m2: settled.ground_w_m2,
@@ -603,10 +640,12 @@ fn evaluate<R: Radiator>(
 /// `probe_s1_secant`): from `first_guess_k`, a march until
 /// the ground's block's budget `N` ([`ground_budget`]) changes sign, then
 /// regula falsi with the Illinois rule in the variant of
-/// [`crate::balance::regula_falsi`] in the bracket, each evaluation a held solve of the column `held_at`
-/// builds at a surface temperature under the last evaluation's profile
-/// (`previous` first). It stops when `|N|` falls under the tolerance,
-/// [`TOLERANCE_SHARE`] of `absorbed` and at least
+/// [`crate::balance::regula_falsi`] in the bracket, each evaluation a held
+/// solve of the column `held_at` builds at a surface temperature under
+/// `previous`, the search's one start: started from the last evaluation's
+/// profile, a held solve stops in a few steps on a budget that depends on
+/// the path (Wiki study 83 § 14). It stops when `|N|` falls under the
+/// tolerance, [`TOLERANCE_SHARE`] of `absorbed` and at least
 /// [`TOLERANCE_FLOOR_W_M2`]; `Err(NoSurfaceRoot)` after
 /// [`SURFACE_EVALUATIONS`], or when the bracket closes under
 /// [`SURFACE_BRACKET_K`] with `|N|` still over it (a step in `N`, no
@@ -633,8 +672,7 @@ fn free<R: Radiator>(
     // Definition: a grey body's dN/dT_s, −4 σ T³ = −4 absorbed / T where it
     // sends out what it absorbs.
     let grey_slope = -4.0 * absorbed_w_m2 / first_guess_k;
-    let mut start = previous.cloned();
-    let mut eval = |t: f64| evaluate(t, absorbed_w_m2, max_iterations, &mut start, &mut held_at);
+    let mut eval = |t: f64| evaluate(t, absorbed_w_m2, max_iterations, previous, &mut held_at);
     let mut b = eval(first_guess_k)?;
     let mut evaluations = 1;
     let mut slope = grey_slope;

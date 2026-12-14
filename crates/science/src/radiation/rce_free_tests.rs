@@ -37,6 +37,7 @@ use crate::radiation::spectrum::DIFFUSIVITY;
 use crate::radiation::test_points::{
     EARTH_CO_ALBEDOS, EARTH_Q, EARTH_SURFACE_K, earth_heating, earth_upper_air,
 };
+use crate::water::vapour_saturation_bar;
 
 /// Source: the dry adiabat's exponent of a diatomic air, `β = (γ − 1)/γ`
 /// with `γ = 7/5` (Robinson & Catling 2012, eqs. 7 and 9: five degrees of
@@ -55,12 +56,13 @@ const DEPTH_POWER: f64 = 8.0 / 7.0;
 const BOUNDARY_DEPTH: f64 = 1.0;
 
 /// Definition: the grey column's levels per decade of pressure, 50.
-/// The surface found strays from `T0` by −0.077, −0.018, +0.006,
-/// −0.071, −0.059 and +0.264 K on 20, 50, 100, 200, 400 and 800 levels a
-/// decade: each level of a held solve keeps a gain under its tolerance,
-/// a temperature error `tolerance / λ_i` that grows as the levels thin
-/// and, from 400 on, moves the top of the ground's block by 2 to 4
-/// levels. 50 levels resolve the column within that error.
+/// The surface found strays from `T0` by −0.070, +0.005, +0.015,
+/// +0.058, +0.059 and −0.325 K on 20, 50, 100, 200, 400 and 800 levels a
+/// decade, each held solve started from the search's start: each level of
+/// a held solve keeps a gain under its tolerance, a temperature error
+/// `tolerance / λ_i` that grows as the levels thin and, at 800, moves the
+/// top of the ground's block by 2 levels. 50 levels resolve the column
+/// within that error.
 const GREY_LEVELS_PER_DECADE: usize = 50;
 
 /// Definition: the decades of pressure from the grey column's ground to
@@ -257,23 +259,8 @@ fn the_grey_column_finds_robinson_and_catlings_surface() {
 /// being exactly the ground's block's budget plus every other level's gain.
 #[test]
 fn earths_free_surface_closes_manabe_and_stricklers_budgets() {
-    let gases = earth_upper_air(EARTH_SURFACE_K);
-    let skin = skin_temperature(EARTH_EQUILIBRIUM);
-    let heating = earth_heating(&gases, skin);
-    let absorbed = WattPerSquareMetre(EARTH_Q * EARTH_CO_ALBEDOS.0);
-    let root = solve_rce_free_with(
-        &gases,
-        EARTH_OZONE_COLUMN,
-        absorbed,
-        Kelvin(EARTH_SURFACE_K),
-        skin,
-        STANDARD_GRAVITY,
-        &heating,
-        None,
-        Profile::CLIMATE,
-        MAX_ITERATIONS,
-    )
-    .expect("Earth's surface balances");
+    let absorbed = earths_absorbed();
+    let root = earths_free_surface(EARTH_SURFACE_K, None, None).expect("Earth's surface balances");
     let e = &root.equilibrium;
     let s = &root.settled;
     let n = s.ground_w_m2;
@@ -471,31 +458,17 @@ fn a_convective_layer_over_a_stable_one_is_cut_off() {
 /// is under the dry adiabat's), so Manabe & Strickler's (1964, § 2b)
 /// criterion, study 83 § 2's, finds no convective layer there. Only the
 /// top level, over the grid's last, short step (1.027e-4 to 1e-4 bar), is
-/// colder than the adiabat continued from the level under it (by 16.9 K
-/// on main a10a9bdd): a run that balances radiatively about 160 K over
-/// its floor, which the floor does not feed, so not cut off.
+/// colder than the adiabat continued from the level under it (by 18.1 K,
+/// 16.9 K on main a10a9bdd before the water followed the surface): a run
+/// that balances radiatively about 160 K over its floor, which the floor
+/// does not feed, so not cut off.
 #[test]
 fn earths_mesosphere_is_not_cut_off_from_its_ground() {
-    let gases = earth_upper_air(EARTH_SURFACE_K);
-    let skin = skin_temperature(EARTH_EQUILIBRIUM);
-    let heating = earth_heating(&gases, skin);
-    let absorbed = WattPerSquareMetre(EARTH_Q * EARTH_CO_ALBEDOS.0);
-    let root = solve_rce_free_with(
-        &gases,
-        EARTH_OZONE_COLUMN,
-        absorbed,
-        Kelvin(EARTH_SURFACE_K),
-        skin,
-        STANDARD_GRAVITY,
-        &heating,
-        None,
-        Profile::CLIMATE,
-        MAX_ITERATIONS,
-    )
-    .expect("Earth's surface balances");
+    let root = earths_free_surface(EARTH_SURFACE_K, None, None).expect("Earth's surface balances");
     let e = &root.equilibrium;
     let s = &root.settled;
     let ts = e.surface.0;
+    let gases = earth_upper_air(ts);
     let (pressure, adiabat) =
         column_temperatures(&gases, ts, 0.0, STANDARD_GRAVITY.0, Profile::CLIMATE).expect("an air");
     let continued = continued_adiabat(
@@ -534,4 +507,130 @@ fn earths_mesosphere_is_not_cut_off_from_its_ground() {
         "the frost line's spurious block is there"
     );
     assert!(!e.detached, "{least} K at level {at}");
+}
+
+/// Earth's column of the tests whose surface the search sets from
+/// `first_guess` under `previous`, its water following the surface it
+/// tries ([`earth_upper_air`]), or held at `held`'s.
+fn earths_free_surface(
+    first_guess: f64,
+    held: Option<PartialPressures>,
+    previous: Option<&UpperProfile>,
+) -> Result<Root, RceFailure> {
+    let skin = skin_temperature(EARTH_EQUILIBRIUM);
+    let heating = earth_heating(&earth_upper_air(EARTH_SURFACE_K), skin);
+    solve_rce_free_with(
+        |t: Kelvin| held.unwrap_or_else(|| earth_upper_air(t.0)),
+        EARTH_OZONE_COLUMN,
+        earths_absorbed(),
+        Kelvin(first_guess),
+        skin,
+        STANDARD_GRAVITY,
+        &heating,
+        previous,
+        Profile::CLIMATE,
+        MAX_ITERATIONS,
+    )
+}
+
+/// What Earth's planet absorbs in the tests: [`EARTH_Q`] under its
+/// cloudy co-albedo.
+fn earths_absorbed() -> WattPerSquareMetre {
+    WattPerSquareMetre(EARTH_Q * EARTH_CO_ALBEDOS.0)
+}
+
+/// Definition: a first guess of Earth's surface over its root (about
+/// 290.8 K), K, whose water at 77 % relative humidity
+/// ([`crate::surface::RELATIVE_HUMIDITY`]) has its dew point, about
+/// 291.7 K, over the root too.
+const WARM_GUESS_K: f64 = 296.0;
+
+/// The surface the search finds does not depend on its path (Wiki study 83
+/// § 14, decision 2): from first guesses on either side of Earth's root,
+/// each held solve started from the search's own start, the two roots
+/// agree within what each resolves, from the skin's profile and under the
+/// first search's settled profile (`previous`, as a pass after the first
+/// starts). Started from the last evaluation's profile, a held solve
+/// stopped in 0 to 3 steps on a budget off the one its own start gives,
+/// and the two pairs ended 0.061 K apart against 0.020 K resolved, and
+/// 0.029 K against 0.022 K.
+#[test]
+fn the_surface_found_does_not_depend_on_the_path() {
+    let roots = [EARTH_SURFACE_K, WARM_GUESS_K].map(|guess| {
+        earths_free_surface(guess, None, None)
+            .expect("Earth's surface balances")
+            .equilibrium
+    });
+    let [cold, warm] = &roots;
+    println!(
+        "Earth from {EARTH_SURFACE_K} K: {:.4} K (resolved {:.4} K, {} evaluations); \
+         from {WARM_GUESS_K} K: {:.4} K (resolved {:.4} K, {} evaluations)",
+        cold.surface.0,
+        cold.surface_resolved_k,
+        cold.evaluations,
+        warm.surface.0,
+        warm.surface_resolved_k,
+        warm.evaluations,
+    );
+    // Under a settled profile, the start of a pass after the first.
+    let settled = &cold.profile;
+    let [cold_after, warm_after] = [EARTH_SURFACE_K, WARM_GUESS_K].map(|guess| {
+        earths_free_surface(guess, None, Some(settled))
+            .expect("Earth's surface balances")
+            .equilibrium
+    });
+    println!(
+        "under the first's profile, from {EARTH_SURFACE_K} K: {:.4} K (resolved {:.4} K, {} \
+         evaluations); from {WARM_GUESS_K} K: {:.4} K (resolved {:.4} K, {} evaluations)",
+        cold_after.surface.0,
+        cold_after.surface_resolved_k,
+        cold_after.evaluations,
+        warm_after.surface.0,
+        warm_after.surface_resolved_k,
+        warm_after.evaluations,
+    );
+    for (a, b) in [(cold, warm), (&cold_after, &warm_after)] {
+        assert!(a.surface.0 > EARTH_SURFACE_K && b.surface.0 < WARM_GUESS_K);
+        assert!(
+            (a.surface.0 - b.surface.0).abs() <= a.surface_resolved_k + b.surface_resolved_k,
+            "{} K against {} K",
+            a.surface.0,
+            b.surface.0
+        );
+    }
+}
+
+/// The water follows the surface the search tries (Wiki study 83 § 14,
+/// decision 1). Held at its first guess's, the column takes any surface
+/// under that water's dew point as saturated (no cold trap; Kopparapu et
+/// al. 2013): the ground's budget jumps there across zero, by 14 to
+/// 15.5 W/m² on 20 to 160 levels a decade (Wiki study 83 § 14, the Earth
+/// without O₂), 17.5 W/m² here at 20 levels (−1.7 to +15.8 W/m²), and the
+/// search finds no root. Following the surface, the search
+/// crosses that dew point and balances.
+#[test]
+fn a_search_whose_water_follows_the_surface_crosses_its_dew_point() {
+    let held = earth_upper_air(WARM_GUESS_K);
+    let tolerance = (TOLERANCE_SHARE * earths_absorbed().0).max(TOLERANCE_FLOOR_W_M2);
+    let failure = earths_free_surface(WARM_GUESS_K, Some(held), None).err();
+    assert!(
+        matches!(
+            failure,
+            Some(RceFailure::NoSurfaceRoot { residual_w_m2, .. }) if residual_w_m2.abs() >= tolerance
+        ),
+        "{failure:?}"
+    );
+    let root = earths_free_surface(WARM_GUESS_K, None, None).expect("Earth's surface balances");
+    let surface = root.equilibrium.surface.0;
+    println!(
+        "Earth from {WARM_GUESS_K} K, its water held: {failure:?}; following: {surface:.4} K, \
+         ground's block {:+.4} W/m² after {} evaluations",
+        root.settled.ground_w_m2, root.equilibrium.evaluations,
+    );
+    assert!(root.settled.ground_w_m2.abs() < tolerance);
+    // Under the held water's dew point: that water would saturate it.
+    assert!(
+        vapour_saturation_bar(surface) < held.h2o,
+        "{surface} K, over the dew point"
+    );
 }
