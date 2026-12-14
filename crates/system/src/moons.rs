@@ -1531,7 +1531,7 @@ fn of_giant(
         })
         .transpose()?;
     let capture_nodes = capture
-        .map(|c| capture_nodes(c, state, &giant, bound, trace))
+        .map(|c| capture_nodes(c, planet, state, &giant, bound, trace))
         .transpose()?;
     let giant_body = (
         Metre::from(*state.bulk.radius.value()),
@@ -1703,6 +1703,7 @@ struct CaptureNodes {
 /// tidal `bound`) is recorded too when it does not last.
 fn capture_nodes(
     (t, i, a, mass, fate): Capture,
+    planet: &Placement,
     state: &PlanetState,
     giant: &Giant,
     bound: Traced<EarthMass>,
@@ -1757,6 +1758,14 @@ fn capture_nodes(
         ];
         if code == codes::TIDAL_LOSS {
             from.push(bound.node());
+        } else {
+            // The Hill radius's causes, as for the rocky planets' moons.
+            let star_orbit = &planet.trial.orbit;
+            from.extend([
+                state.bulk.mass.node(),
+                star_orbit.semi_major_axis.node(),
+                star_orbit.eccentricity.node(),
+            ]);
         }
         trace.record(Code::of(code), mass, &from)?;
     }
