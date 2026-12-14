@@ -29,6 +29,9 @@ fn deposition_is_g_times_flux_over_the_runoff_weighted_area() {
     assert!((deposition(10.0, 3000.0, 0.3) - DEPOSITION * 1e-3).abs() < 1e-15);
     // Half the runoff over the same area: a shorter transport length, twice the deposition.
     assert!((deposition(10.0, 1500.0, 0.3) - 2.0 * DEPOSITION * 1e-3).abs() < 1e-15);
+    // The runoff-weighted area Q / p is the same whether both are per second or per year.
+    let year = crate::constants::JULIAN_YEAR_DAYS * crate::constants::DAY.0;
+    assert!((deposition(10.0, 3000.0 / year, 0.3 / year) - DEPOSITION * 1e-3).abs() < 1e-15);
     assert_eq!(deposition(10.0, 0.0, 0.3), 0.0);
     assert_eq!(deposition(0.0, 3000.0, 0.3), 0.0);
 }

@@ -57,10 +57,13 @@ pub fn detachment(erodibility: f64, discharge: f64, slope: f64) -> f64 {
 /// drained area weighted by runoff, `Q / p`, as FastScape weights it by
 /// precipitation (`StreamPowerLaw.f90`, study 84 § 6): the transport
 /// length grows with the water flux, not with the bare area. `sediment`
-/// is the flux entering a cell (m³/yr), `discharge` its water flux
-/// (m³/yr) and `reference_runoff` the runoff (m/yr) at which `A` is the
-/// bare area; times [`DEPOSITION`], in m/yr. Under a uniform runoff
-/// equal to the reference it is `G Qs / A`. Zero without discharge.
+/// is the volume flux entering a cell (m³ per a time unit), `discharge`
+/// its water flux (m³ per a time unit) and `reference_runoff` the runoff
+/// at which `A` is the bare area, in m per the same time unit as
+/// `discharge` (m³ s⁻¹ with m s⁻¹, as `hydrology.discharge` is per
+/// second); times [`DEPOSITION`], in m per the time unit of `sediment`.
+/// Under a uniform runoff equal to the reference it is `G Qs / A`. Zero
+/// without discharge.
 #[must_use]
 pub fn deposition(sediment: f64, discharge: f64, reference_runoff: f64) -> f64 {
     if discharge <= 0.0 || sediment <= 0.0 {
