@@ -528,3 +528,36 @@ fn a_corotating_planet_names_its_impact_moon() {
         .unwrap();
     assert_eq!(corotating_with(&free, 2, &mut trace).unwrap(), None);
 }
+
+#[test]
+fn an_ice_giant_captures_a_triton_with_the_decided_odds_and_ranges() {
+    let mut r = rng(40);
+    let n = 20_000;
+    let (mut formed, mut retrograde) = (0, 0);
+    for _ in 0..n {
+        let Some(t) = triton(&mut r) else { continue };
+        formed += 1;
+        retrograde += usize::from(t.to_equator.0 > 90.0);
+        assert!((1.5e-4..3e-4).contains(&t.ratio));
+        assert!((12.0..16.0).contains(&t.radii));
+        assert!((140.0..160.0).contains(&t.to_equator.0) || (20.0..70.0).contains(&t.to_equator.0));
+        assert!((0.0..360.0).contains(&t.node.0));
+    }
+    let share = formed as f64 / n as f64;
+    assert!((share - 0.35).abs() < 0.015, "formed {share}");
+    let retro = retrograde as f64 / formed as f64;
+    assert!((retro - 2.0 / 3.0).abs() < 0.02, "retrograde {retro}");
+}
+
+#[test]
+fn the_triton_draw_takes_seven_uniforms_formed_or_not() {
+    for seed in 0..200 {
+        let mut r = rng(seed);
+        triton(&mut r);
+        let mut fresh = rng(seed);
+        for _ in 0..7 {
+            uniform(&mut fresh);
+        }
+        assert_eq!(uniform(&mut r), uniform(&mut fresh));
+    }
+}

@@ -295,6 +295,49 @@ pub(crate) const PROGRADE_INCLINATION: (Degree, Degree) = (Degree(10.0), Degree(
 /// Calibration: the 170° ceiling and the uniform shape (legacy's).
 pub(crate) const RETROGRADE_INCLINATION: (Degree, Degree) = (Degree(130.0), Degree(170.0));
 
+/// Calibration: the share of ice giants that capture a Triton-like moon,
+/// 0.35 (decision 6 of #1296).
+pub(crate) const TRITON_ODDS: f64 = 0.35;
+
+/// Calibration: a Triton-like moon's mass over its giant's, uniform in
+/// 1.5e-4 to 3e-4 (Triton's 2.090e-4, JPL GM).
+pub(crate) const TRITON_MASS_RATIO: (f64, f64) = (1.5e-4, 3.0e-4);
+
+/// Calibration: a Triton-like moon's semi-major axis, uniform in 12 to 16
+/// giant radii, twice the capture's pericentre floor `q_min` (Agnor &
+/// Hamilton 2006, Nature 441, 192; Nogueira, Brasser & Gomes 2011, Icarus
+/// 214, 113).
+pub(crate) const TRITON_ORBIT_RADII: (f64, f64) = (12.0, 16.0);
+
+/// Source: the share of retrograde Triton-like captures, 2/3 (Nogueira,
+/// Brasser & Gomes 2011, Icarus 214, 113, section 3.3).
+pub(crate) const TRITON_RETROGRADE_SHARE: f64 = 2.0 / 3.0;
+
+/// Calibration: a retrograde Triton-like moon's inclination to the giant's
+/// equator, uniform in 140° to 160° (read on Fig. 10 of Nogueira, Brasser
+/// & Gomes 2011).
+pub(crate) const TRITON_RETROGRADE_EQUATOR: (Degree, Degree) = (Degree(140.0), Degree(160.0));
+
+/// Calibration: a prograde Triton-like moon's inclination to the giant's
+/// equator, uniform in 20° to 70° (read on Fig. 10 of Nogueira, Brasser &
+/// Gomes 2011).
+pub(crate) const TRITON_PROGRADE_EQUATOR: (Degree, Degree) = (Degree(20.0), Degree(70.0));
+
+/// Calibration: the share of the disc the regular moons keep after a
+/// capture, 1/200 (decision 6 of #1296).
+pub(crate) const REMNANT_SHARE: f64 = 1.0 / 200.0;
+
+/// Calibration: the regular chain stops before a moon whose apoapsis
+/// reaches this share of the captured moon's axis, 1/3 (Proteus / Triton =
+/// 0.332, JPL).
+pub(crate) const REMNANT_CUT: f64 = 1.0 / 3.0;
+
+/// Calibration: the first orbit of the regular moons after a capture,
+/// uniform in 2 to 4 giant radii: the lower bound anchored on Naiad
+/// (1.95 R_N, JPL), the upper one the usual first orbit's floor (decision A
+/// of #1296).
+pub(crate) const REMNANT_FIRST_ORBIT_RADII: (f64, f64) = (2.0, 4.0);
+
 /// Calibration: the disc's ice line, `11 (T_eq / 110 K)⁴` giant radii, of
 /// the giant's equilibrium temperature: legacy's, which puts Jupiter's
 /// line between Europa and Ganymede, and Saturn's at 3.50 Saturn radii,
@@ -809,6 +852,43 @@ pub(crate) fn captures(hill: AstronomicalUnit, rng: &mut ChaCha8Rng) -> Vec<Cand
         }
     }
     moons
+}
+
+/// A Triton-like capture of an ice giant, from [`triton`].
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Triton {
+    /// Its mass over the giant's.
+    pub ratio: f64,
+    /// Its semi-major axis, in giant radii.
+    pub radii: f64,
+    /// Its inclination to the giant's equator.
+    pub to_equator: Degree,
+    /// Its node on the giant's equator.
+    pub node: Degree,
+    /// Its perihelion longitude, a uniform draw like every moon's.
+    pub longitude: f64,
+    /// The seven uniforms, in draw order, odds first.
+    pub draws: [f64; 7],
+}
+
+/// The Triton-like capture of an ice giant, `None` when it does not form.
+/// Always seven uniforms, formed or not: the odds, the mass, the axis, the
+/// sense, the inclination, the node, the longitude.
+pub(crate) fn triton(rng: &mut ChaCha8Rng) -> Option<Triton> {
+    let draws: [f64; 7] = std::array::from_fn(|_| uniform(rng));
+    let band = if draws[3] < TRITON_RETROGRADE_SHARE {
+        TRITON_RETROGRADE_EQUATOR
+    } else {
+        TRITON_PROGRADE_EQUATOR
+    };
+    (draws[0] < TRITON_ODDS).then(|| Triton {
+        ratio: between(TRITON_MASS_RATIO, draws[1]),
+        radii: between(TRITON_ORBIT_RADII, draws[2]),
+        to_equator: Degree(between((band.0.0, band.1.0), draws[4])),
+        node: Degree(draws[5] * FULL_TURN.0),
+        longitude: draws[6],
+        draws,
+    })
 }
 
 /// Why a candidate is not placed.
