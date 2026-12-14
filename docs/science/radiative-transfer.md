@@ -1135,12 +1135,24 @@ Limitations:
   absorbed and the air's heating stay the caller's, set once per pass
   with the albedo, while the skin balance (`system`'s
   `climate::wet::wet_balance`) recomputes the light absorbed at each
-  surface it tries.
-- *The start still moves the root.* Started under the profile of its
-  own equilibrium (290.814 K on the test's Earth), the search lands at
-  290.18 K, 0.63 K lower, sixty times what it resolves: one start per
-  search makes the root independent of the first guess, not of the
-  start. Not studied further here.
+  surface it tries. Following them at each surface tried would cost
+  about 40 % per evaluation on Earth's column at 20 levels a decade
+  (37.5 ms an `albedo::upper_shortwave` against 96 ms a held solve,
+  release). Kept, the user's decision of 2026-12-14.
+- *A held solve keeps its start's water.* The column's water aloft is
+  set by its start's cold trap. From the skin's profile, whose cold trap
+  sits at the skin (214.4 K on the test's Earth, against 204.4 K under a
+  settled profile), the stratosphere holds about 1.8 times the water: at
+  290.5 K the settled start's air is 1 to 3 K warmer from 0.2 to 2e-4
+  bar, up to 5 K at the top level, $N$ is 1.48 W/m² higher from the
+  skin, and the root lands 0.6 K warm (290.81 against 290.18 K), sixty
+  times what the search resolves. It is not a loose stop: with the held
+  stop ten and a hundred times tighter the gap is 0.598 and 0.597 K.
+  Restarted from the last search's profile, as each pass of the
+  climate's loop starts from the last one's, the root settles in 2 to 3
+  searches, at 290.189 K (290.206 K with the held stop a hundred times
+  tighter). Kept, the user's decision of 2026-12-14: the loop's passes
+  make the water consistent. Measured by a probe never committed.
 
 #### Calibrations of the equilibrium
 

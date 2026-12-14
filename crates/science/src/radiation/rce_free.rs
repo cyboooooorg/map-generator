@@ -57,6 +57,19 @@
 //! levels a decade (§ 14, the Earth without O₂), 17.5 W/m² on the tests'
 //! Earth at 20 levels (−1.7 to +15.8 W/m²).
 //!
+//! *Two lags, kept* (the user's decisions of 2026-12-14). A held solve
+//! keeps its start's water aloft: from the skin's profile, whose cold trap
+//! sits at the skin (214 K on the tests' Earth, against 204 K once
+//! settled), the stratosphere holds about 1.8 times the water, `N` is
+//! 1.48 W/m² higher and the root 0.6 K warm (290.81 against 290.18 K).
+//! It is not a loose stop: a held stop a hundred times tighter leaves
+//! 0.597 K. Restarted from the last search's profile, as each pass of the
+//! climate's loop starts, the root settles in 2 to 3 searches (290.189 K;
+//! 290.206 K with the stop a hundred times tighter). And the light
+//! absorbed and the air's heating stay the caller's, set once per pass:
+//! following them at each surface tried would cost about 40 % per
+//! evaluation (37.5 ms an `upper_shortwave` against 96 ms a held solve).
+//!
 //! Ported from the study's probe (`probe_s1`, `adjust`, `pav`,
 //! `probe_s1_secant`, never committed), with nine departures (Wiki study
 //! 83 §§ 12 and 14): the pooling margin is [`RADIATIVE_MARGIN_K`] (the
@@ -502,9 +515,11 @@ pub(crate) struct Root {
 /// block.
 ///
 /// Each held solve radiates `gases` at the surface it tries, its levels'
-/// water set from its start as [`super::rce::solve_rce`] sets it. Only
-/// the infrared column follows the surface: `absorbed` and `heating` are
-/// the caller's, held over the search.
+/// water set from its start as [`super::rce::solve_rce`] sets it, so
+/// that a search from the skin's profile lands warm until a pass restarts
+/// it from its own profile (the module's "Two lags, kept"). Only the
+/// infrared column follows the surface: `absorbed` and `heating` are the
+/// caller's, held over the search.
 #[expect(
     clippy::too_many_arguments,
     reason = "the inputs of one column, its heating, its budget and its start"
