@@ -849,7 +849,8 @@ fn every_reference_planet_is_modelled() {
 
 /// Every moon of the references validates, orbits its planet, reads its
 /// planet's year, is synchronous with obliquity 0 against its orbit
-/// (#1296) or still free, most of them locked, and lies outside its
+/// (#1296), resonant on an eccentric captured orbit (#1297) or still
+/// free, most of them locked, and lies outside its
 /// planet's rigid Roche limit `R_p (2 ρ_p / ρ_m)^⅓` (Roche 1849, the
 /// rigid-body form). A giant's moons need no floor under the first
 /// orbit's 4 radii as the density ratio stays under 32; a rocky planet's
@@ -877,6 +878,9 @@ fn every_moon_is_a_moon_of_its_planet() {
                     synchronous += 1;
                 }
                 SpinState::Free => {}
+                // A captured moon's eccentric orbit (e from 0.1, #1297)
+                // traps it in a spin-orbit resonance, as Mercury's.
+                SpinState::Resonant { .. } if state.orbit.eccentricity.value().get() >= 0.1 => {}
                 other => panic!("{who}: {other:?}"),
             }
             let density = |s: &PlanetState| s.bulk.mean_density.value().0;
@@ -918,7 +922,8 @@ fn the_giants_chains_keep_the_solar_system_bounds() {
             let who = name(r, placement);
             let class = *giant.class.value();
             let gas = matches!(class, PlanetClass::GasGiant | PlanetClass::HotJupiter);
-            // A rocky planet's only moon is its impact moon (#1297).
+            // A rocky planet's moons (impact, debris, captured) are checked
+            // by the system crate's tests (#1297).
             if !gas && !matches!(class, PlanetClass::IceGiant | PlanetClass::HotNeptune) {
                 continue;
             }

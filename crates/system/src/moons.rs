@@ -1,5 +1,5 @@
-//! The regular moons of giant planets (#1296, step 2a of T2, #604).
-//! Owner: mapgen3.
+//! The regular moons of giant planets (#1296, step 2a of T2, #604), and
+//! the moons of rocky planets (#1297, step 2b). Owner: mapgen3.
 //!
 //! A gas giant (`GasGiant`, `HotJupiter`) or an ice giant (`IceGiant`,
 //! `HotNeptune`) grows its regular moons in a circumplanetary disc. The
@@ -27,8 +27,9 @@
 //!   one exactly 2:1 in period from a resonant neighbour, otherwise Δ
 //!   mutual Hill radii beyond it (`science::orbit::mutual_hill_spacing`),
 //!   Δ uniform in `[10, 28]` ([`SPACING`]). The chain stops at its count,
-//!   or before a moon whose apoapsis reaches [`PROGRADE_REACH`] of the
-//!   giant's Hill radius at its periapsis; the disc's mass then goes to
+//!   or before a moon whose apoapsis reaches
+//!   [`tides::PROGRADE_STABLE_HILL_FRACTION`] (0.36) of the giant's Hill
+//!   radius at its periapsis (`science::orbit::hill_radius`); the disc's mass then goes to
 //!   the moons that fit (shares and dominant place drawn again on them).
 //! - **Tidal loss.** A moon heavier than the bound of Barnes & O'Brien
 //!   2002 eq 8 (`science::tides::max_moon_mass`, with the giant's
@@ -45,21 +46,33 @@
 //!   `ice_line`. A moon never migrated and captures no envelope
 //!   (`planet::draws`).
 //!
+//! A rocky planet keeps the impact moon its chain left it
+//! ([`crate::impact`]); one with a surface (no envelope kept) may have
+//! captured moons ([`captures`]), and debris moons ([`debris`]) when it
+//! has no impact moon, each candidate drawn whatever the odds. They last
+//! inside the reach (0.36 of the Hill radius prograde,
+//! [`RETROGRADE_REACH`] retrograde, on the inclination to the planet's
+//! orbit), outside the rigid Roche limit, under the tidal bound of a
+//! planet its star despun, and `k50` apart unless both are captured
+//! ([`Rocky::fates`]); the impact moon is never dropped. They are numbered
+//! closest first, and a corotating planet's state names its impact moon's
+//! number.
+//!
 //! Triton-like captures are step 2c (#1316). The sources and the choices
 //! are on [How many moons?](../../../docs/science/how-many-moons.md).
 
 use rand_chacha::ChaCha8Rng;
 use rand_core::SeedableRng;
-use science::heat::ENVELOPED_K2_OVER_Q;
+use science::heat::{ENVELOPED_K2_OVER_Q, ROCKY_K2_OVER_Q};
 use science::orbit;
 use science::tides;
 use science::units::{
-    AstronomicalUnit, Day, Degree, EarthMass, Fraction, Gyr, Kelvin, Kilogram, Metre, Second,
-    SolarMass, Year,
+    AstronomicalUnit, Day, Degree, EarthMass, Fraction, Gyr, Kelvin, Kilogram,
+    KilogramPerCubicMetre, Metre, Radian, Second, SolarMass, Year,
 };
 use timeline::{
     BodyPath, Code, ContractError, Designation, Orbit, PlanetClass, PlanetState, Provenance, Seed,
-    SystemNumber, Trace, Traced,
+    SpinState, SystemNumber, Trace, Traced,
 };
 
 use crate::draw::placed_spin;
@@ -76,7 +89,8 @@ mod codes {
     pub(crate) const ICE_LINE: &str = "system.moons.ice-line";
     pub(crate) const HOST_MASS: &str = "system.moons.host-mass";
     /// A regular moon orbits in its planet's equator: its inclination to
-    /// the planet's orbit is the planet's obliquity.
+    /// the planet's orbit is the planet's obliquity (plus a debris moon's
+    /// drawn tilt).
     pub(crate) const INCLINATION: &str = "system.moons.inclination";
     pub(crate) const SHARE: &str = "system.moons.share";
     pub(crate) const MASS: &str = "system.moons.mass";
@@ -97,8 +111,26 @@ mod codes {
     /// The impact moon's semi-major axis, where the planet's impact draw
     /// left it.
     pub(crate) const IMPACT_AXIS: &str = "system.moons.impact-axis";
-    /// The impact moon's orbit starts round, in the planet's equator.
+    /// The impact moon's orbit starts round, in the planet's equator: its
+    /// inclination to the planet's orbit is the planet's obliquity.
     pub(crate) const IMPACT_ROUND: &str = "system.moons.impact-round-orbit";
+    /// The uniform of a debris moon's mass ratio or a captured moon's
+    /// radius.
+    pub(crate) const MASS_DRAW: &str = "system.moons.mass-draw";
+    /// The uniform of a debris or captured moon's semi-major axis.
+    pub(crate) const AXIS_DRAW: &str = "system.moons.axis-draw";
+    /// A debris moon's tilt to its planet's equator, or a captured moon's
+    /// inclination to its planet's orbit, as drawn.
+    pub(crate) const DRAWN_INCLINATION: &str = "system.moons.drawn-inclination";
+    /// A rocky planet's moon past the reach, inside the Roche limit, or
+    /// above the tidal bound, dropped.
+    pub(crate) const UNSTABLE: &str = "system.moons.unstable";
+    /// A rocky planet's moon closer than `k50` to a heavier kept one,
+    /// dropped.
+    pub(crate) const TOO_CLOSE: &str = "system.moons.too-close";
+    /// A corotating planet's moon number, its impact moon's rank among its
+    /// moons closest first.
+    pub(crate) const COROTATING_MOON: &str = "system.moons.corotating-moon";
 }
 
 /// Source: the regular moons' total mass of a gas giant over the giant's,
@@ -187,10 +219,81 @@ pub(crate) const FORCED_ECCENTRICITY: (f64, f64) = (0.001, 0.01);
 /// (JPL; decision 9 of #1296). Calibration: the uniform shape.
 pub(crate) const DOMINANT_ECCENTRICITY: f64 = 0.03;
 
-/// Source: the share of the Hill radius within which a prograde moon's
-/// orbit lasts, 1/3 (Barnes & O'Brien 2002, ApJ 575, 1087, § 2, from the
-/// Solar System's moons; decision 9 of #1296).
-pub(crate) const PROGRADE_REACH: f64 = 1.0 / 3.0;
+/// Source: the share of the Hill radius within which a retrograde moon's
+/// orbit lasts, 1/2 (Barnes & O'Brien 2002, ApJ 575, 1087; item 9 of
+/// #1296). The prograde share is
+/// [`tides::PROGRADE_STABLE_HILL_FRACTION`], 0.36.
+pub(crate) const RETROGRADE_REACH: f64 = 0.5;
+
+/// Calibration: a rocky planet without an impact moon has debris moons
+/// in 1/5 of the draws (legacy's, item 16 of #1296).
+pub(crate) const DEBRIS_ODDS: f64 = 0.2;
+
+/// Calibration: the chance of a second debris moon, the count being
+/// `1 + (u < 0.5)` (value 5 of #1297, the user's 2026-12-13).
+pub(crate) const DEBRIS_SECOND: f64 = 0.5;
+
+/// Calibration: the first and the second debris moon's semi-major axes,
+/// log-uniform in 2.2 to 4 and 5 to 9 planet radii (legacy's; Phobos at
+/// 2.76, Deimos at 6.92 Mars radii, JPL; item 16 of #1296).
+pub(crate) const DEBRIS_ORBITS: [(f64, f64); 2] = [(2.2, 4.0), (5.0, 9.0)];
+
+/// Source: a debris moon's mass over its planet's, log-uniform under
+/// 1e-7 (Canup & Salmon 2018, Sci. Adv. 4, eaar6887; item 16 of #1296).
+/// Calibration: the floor, 1e-9, anchored on Phobos's 1.7e-8 of Mars
+/// (JPL; value 5 of #1297, the user's 2026-12-13).
+pub(crate) const DEBRIS_MASS_RATIO: (f64, f64) = (1e-9, 1e-7);
+
+/// Calibration: a debris moon's eccentricity, uniform in 0 to 0.02
+/// (legacy's; value 5 of #1297).
+pub(crate) const DEBRIS_ECCENTRICITY: f64 = 0.02;
+
+/// Calibration: a debris moon's tilt to its planet's equator, uniform in 0
+/// to 2° (legacy's; value 5 of #1297).
+pub(crate) const DEBRIS_INCLINATION: Degree = Degree(2.0);
+
+/// Calibration: the density, 2.0 g/cm³, that turns a captured moon's drawn
+/// radius into its mass and sets every debris or captured moon's rigid
+/// Roche limit, anchored on Phobos (1.86) and Deimos (1.47, JPL) (user,
+/// 2026-12-13, #1297). The density and radius a moon publishes come from
+/// its own chain (`planet::chained_in`).
+pub(crate) const SMALL_MOON_DENSITY: KilogramPerCubicMetre = KilogramPerCubicMetre(2000.0);
+
+/// Calibration: a rocky planet captures moons in 15 % of the draws
+/// (legacy's, item 16 of #1296).
+pub(crate) const CAPTURE_ODDS: f64 = 0.15;
+
+/// Calibration: the most captured moons, the count being `1 + ⌊3u⌋`
+/// (value 6 of #1297, the user's 2026-12-13).
+pub(crate) const CAPTURE_MAX: usize = 3;
+
+/// Calibration: a captured moon's radius, log-uniform in 1 to 30 km
+/// (legacy's, item 16 of #1296).
+pub(crate) const CAPTURE_RADIUS_KM: (f64, f64) = (1.0, 30.0);
+
+/// Calibration: a captured moon's semi-major axis, log-uniform in 0.05 to
+/// 0.3 of the planet's Hill radius (legacy's, item 16 of #1296).
+pub(crate) const CAPTURE_ORBIT: (f64, f64) = (0.05, 0.3);
+
+/// Calibration: a captured moon's eccentricity, uniform in 0.1 to 0.45
+/// (legacy's; value 6 of #1297).
+pub(crate) const CAPTURE_ECCENTRICITY: (f64, f64) = (0.1, 0.45);
+
+/// Calibration: the share of retrograde captured moons, 1/2 (legacy's,
+/// item 16 of #1296).
+pub(crate) const RETROGRADE_SHARE: f64 = 0.5;
+
+/// Source: a prograde captured moon's inclination to its planet's orbit,
+/// uniform in 10° to 55°, below the band 55° to 130° where the Kozai
+/// cycles and the solar tide destabilise orbits (Carruba et al. 2002,
+/// Icarus 158, 434; item 16 of #1296). Calibration: the 10° floor and the
+/// uniform shape (legacy's).
+pub(crate) const PROGRADE_INCLINATION: (Degree, Degree) = (Degree(10.0), Degree(55.0));
+
+/// Source: a retrograde captured moon's inclination, uniform in 130° to
+/// 170°, above the same band (Carruba et al. 2002; item 16 of #1296).
+/// Calibration: the 170° ceiling and the uniform shape (legacy's).
+pub(crate) const RETROGRADE_INCLINATION: (Degree, Degree) = (Degree(130.0), Degree(170.0));
 
 /// Calibration: the disc's ice line, `11 (T_eq / 110 K)⁴` giant radii, of
 /// the giant's equilibrium temperature: legacy's, which puts Jupiter's
@@ -396,7 +499,8 @@ pub(crate) struct Layout {
     pub radius: AstronomicalUnit,
     /// The giant's mass.
     pub mass: EarthMass,
-    /// [`PROGRADE_REACH`] of the Hill radius at the giant's periapsis.
+    /// [`tides::PROGRADE_STABLE_HILL_FRACTION`] of the Hill radius at the
+    /// giant's periapsis ([`hill`]).
     pub reach: AstronomicalUnit,
 }
 
@@ -487,6 +591,18 @@ pub(crate) fn spacing(u: f64) -> f64 {
     lo + (hi - lo) * u
 }
 
+/// The Hill radius of the planet of `trial`, of `mass`, at the periapsis
+/// of its orbit round its star ([`orbit::hill_radius`]).
+pub(crate) fn hill(trial: &Trial, mass: EarthMass) -> AstronomicalUnit {
+    let around = &trial.orbit;
+    AstronomicalUnit::from(orbit::hill_radius(
+        Metre::from(*around.semi_major_axis.value()),
+        around.eccentricity.value().get(),
+        Kilogram::from(mass),
+        Kilogram::from(*trial.host_mass.value()),
+    ))
+}
+
 /// The heaviest moon a giant of `mass` and `radius` keeps at `age` on its
 /// orbit of semi-major axis `axis` round a star of `star`:
 /// [`science::tides::max_moon_mass`] with the enveloped planets' `k2/Q`.
@@ -525,101 +641,632 @@ pub(crate) fn outer_axis(
     (denominator > 0.0).then(|| AstronomicalUnit(inner.a.0 * (1.0 + inner.e + half) / denominator))
 }
 
-/// The moons of every giant of `drawn`, whose planets are modelled as
-/// `states` (in the placements' order), and the impact moon of each rocky
-/// planet that kept one (`impacts`, aligned with the placements, #1297):
-/// grouped by planet, closest first.
+/// The moons of every planet of `drawn`, whose planets are modelled as
+/// `states` (in the placements' order): a giant's regular moons, and a
+/// rocky planet's impact moon (`impacts`, aligned with the placements),
+/// debris and captured moons (#1297). Grouped by planet, closest first.
+/// A planet corotating with its impact moon has its state's moon number,
+/// and its placement's in `drawn`, set to that moon's rank among its moons.
 ///
 /// # Errors
 ///
 /// The trace's, the contract's (a designation), and those of each moon's
 /// chain and spin.
 pub(crate) fn draw(
-    drawn: &Drawn,
-    states: &[PlanetState],
+    drawn: &mut Drawn,
+    states: &mut [PlanetState],
     impacts: &[Option<ImpactMoon>],
     trace: &mut Trace,
 ) -> Result<Vec<Placement>, SystemError> {
     let mut moons = Vec::new();
+    let mut renamed = Vec::new();
     for (rank, ((placement, state), impact)) in
         (0_u32..).zip(drawn.placements.iter().zip(states).zip(impacts))
     {
         let Some(gas) = disc_kind(*state.class.value()) else {
-            moons.extend(
-                impact
-                    .map(|impact| {
-                        of_impact(
-                            (drawn.designation.system, drawn.seed),
-                            rank,
-                            placement,
-                            state,
-                            impact,
-                            trace,
-                        )
-                    })
-                    .transpose()?,
-            );
+            let (rocky, corotating) = of_rocky(
+                (drawn.designation.system, drawn.seed),
+                rank,
+                placement,
+                state,
+                *impact,
+                drawn.age,
+                trace,
+            )?;
+            if let Some(corotating) = corotating {
+                state.spin.state = corotating;
+                renamed.push((rank, corotating));
+            }
+            moons.extend(rocky);
             continue;
         };
         moons.extend(of_giant(drawn, rank, placement, state, gas, trace)?);
     }
+    // The draw's spin agrees with the modelled state's.
+    for (rank, corotating) in renamed {
+        drawn.placements[rank as usize].spin.state = corotating;
+    }
     Ok(moons)
 }
 
-/// The impact moon of the rocky planet at `rank`: its only moon, number
-/// 1, born round (e = 0) in the planet's equator (i = 0), where the
-/// planet's impact draw left it (decided with the user 2026-12-13, #1297).
-pub(crate) fn of_impact(
+/// Where a rocky planet's moon comes from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Origin {
+    /// The giant impact's moon, as the planet's chain left it.
+    Impact,
+    /// A small moon of the impact's debris disc (Phobos, Deimos).
+    Debris,
+    /// A body captured from the planet's orbit.
+    Capture,
+}
+
+/// A rocky planet's moon as drawn, before the checks of [`Rocky`].
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Candidate {
+    pub origin: Origin,
+    pub mass: EarthMass,
+    pub a: AstronomicalUnit,
+    pub e: f64,
+    /// Against the planet's orbit, prograde below 90°: what the moon
+    /// publishes and the reach reads.
+    pub i: Degree,
+    /// A regular moon's tilt to the planet's equator, what `k50` reads (0
+    /// for the impact moon); a captured moon's `i`.
+    pub tilt: Degree,
+    /// The uniforms of its mass (a debris moon's mass ratio, a captured
+    /// moon's radius) and of its axis; 0 for the impact moon.
+    pub draws: (f64, f64),
+    /// The uniform of its perihelion longitude.
+    pub longitude: f64,
+}
+
+/// `lo (hi / lo)^u`: log-uniform in `(lo, hi)` from its uniform `u`.
+fn log_between((lo, hi): (f64, f64), u: f64) -> f64 {
+    lo * (hi / lo).powf(u)
+}
+
+/// `lo + (hi - lo) u`.
+fn between((lo, hi): (f64, f64), u: f64) -> f64 {
+    lo + (hi - lo) * u
+}
+
+/// The debris moons of a planet of `mass`, `radius` and `obliquity`, from
+/// its `moons/debris` stream: none when it kept an impact moon. Every
+/// candidate's uniforms are drawn whatever the odds and the count, so they
+/// never shift the draws (legacy's rule): the odds, the count, then per
+/// candidate its axis, its mass ratio, `e`, `i` and longitude.
+pub(crate) fn debris(
+    impact: bool,
+    mass: EarthMass,
+    radius: AstronomicalUnit,
+    obliquity: Degree,
+    rng: &mut ChaCha8Rng,
+) -> Vec<Candidate> {
+    let formed = uniform(rng) < DEBRIS_ODDS && !impact;
+    let count = 1 + usize::from(uniform(rng) < DEBRIS_SECOND);
+    let mut moons = Vec::new();
+    for (k, orbit) in DEBRIS_ORBITS.into_iter().enumerate() {
+        let axis = uniform(rng);
+        let ratio = uniform(rng);
+        let e = DEBRIS_ECCENTRICITY * uniform(rng);
+        let tilt = Degree(DEBRIS_INCLINATION.0 * uniform(rng));
+        let longitude = uniform(rng);
+        if formed && k < count {
+            moons.push(Candidate {
+                origin: Origin::Debris,
+                mass: EarthMass(mass.0 * log_between(DEBRIS_MASS_RATIO, ratio)),
+                a: AstronomicalUnit(radius.0 * log_between(orbit, axis)),
+                e,
+                // shortcut: adds the tilts as if their nodes aligned (at most 2° off), until moon nodes are drawn
+                // Definition: an inclination runs from 0° to 180°.
+                i: Degree((obliquity.0 + tilt.0).min(180.0)),
+                tilt,
+                draws: (ratio, axis),
+                longitude,
+            });
+        }
+    }
+    moons
+}
+
+/// The mass of a small moon of `radius` at [`SMALL_MOON_DENSITY`].
+fn small_moon_mass(radius: Metre) -> EarthMass {
+    let volume = 4.0 / 3.0 * std::f64::consts::PI * radius.0.powi(3);
+    EarthMass::from(Kilogram(volume * SMALL_MOON_DENSITY.0))
+}
+
+/// The captured moons of a planet of Hill radius `hill`, from its
+/// `moons/capture` stream, every candidate's uniforms drawn as in
+/// [`debris`]: the odds, the count, then per candidate its radius, its
+/// axis, `e`, its direction, `i` and longitude.
+pub(crate) fn captures(hill: AstronomicalUnit, rng: &mut ChaCha8Rng) -> Vec<Candidate> {
+    let formed = uniform(rng) < CAPTURE_ODDS;
+    let count = (1 + (uniform(rng) * CAPTURE_MAX as f64) as usize).min(CAPTURE_MAX);
+    let mut moons = Vec::new();
+    for k in 0..CAPTURE_MAX {
+        let size = uniform(rng);
+        let axis = uniform(rng);
+        let e = between(CAPTURE_ECCENTRICITY, uniform(rng));
+        let band = if uniform(rng) < RETROGRADE_SHARE {
+            RETROGRADE_INCLINATION
+        } else {
+            PROGRADE_INCLINATION
+        };
+        let i = Degree(between((band.0.0, band.1.0), uniform(rng)));
+        let longitude = uniform(rng);
+        if formed && k < count {
+            let radius = Metre(1e3 * log_between(CAPTURE_RADIUS_KM, size));
+            moons.push(Candidate {
+                origin: Origin::Capture,
+                mass: small_moon_mass(radius),
+                a: AstronomicalUnit(hill.0 * log_between(CAPTURE_ORBIT, axis)),
+                e,
+                i,
+                tilt: i,
+                draws: (size, axis),
+                longitude,
+            });
+        }
+    }
+    moons
+}
+
+/// Why a candidate is not placed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Fate {
+    Kept,
+    /// Past the reach, inside the Roche limit, or above the tidal bound.
+    Unstable,
+    /// Closer than `k50` to the candidate at this index, heavier.
+    TooClose(usize),
+}
+
+/// What the checks of a rocky planet's moons read.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Rocky {
+    pub radius: AstronomicalUnit,
+    pub mass: EarthMass,
+    pub density: KilogramPerCubicMetre,
+    /// The Hill radius at the planet's periapsis ([`hill`]).
+    pub hill: AstronomicalUnit,
+    /// The heaviest moon the planet keeps when its star despun it
+    /// ([`max_moon_mass`], rocky `k2/Q`); `None` otherwise.
+    pub bound: Option<EarthMass>,
+    pub age: Gyr,
+}
+
+impl Rocky {
+    fn host(&self) -> SolarMass {
+        SolarMass::from(Kilogram::from(self.mass))
+    }
+
+    /// Whether `moon` lasts: its apoapsis inside the reach
+    /// ([`tides::PROGRADE_STABLE_HILL_FRACTION`], [`RETROGRADE_REACH`]
+    /// above 90°), its periapsis outside the rigid Roche limit of a
+    /// [`SMALL_MOON_DENSITY`] body, its mass under the bound. The impact
+    /// moon is not checked here: [`Rocky::fates`] exempts it, since the
+    /// chain already braked the planet with it.
+    pub(crate) fn stable(&self, moon: &Candidate) -> bool {
+        // Definition: an inclination past 90° is a retrograde orbit.
+        let share = if moon.i.0 > 90.0 {
+            RETROGRADE_REACH
+        } else {
+            tides::PROGRADE_STABLE_HILL_FRACTION
+        };
+        let roche = AstronomicalUnit::from(orbit::roche_limit(
+            Metre::from(self.radius),
+            self.density,
+            SMALL_MOON_DENSITY,
+            orbit::Rigidity::Rigid,
+        ));
+        moon.a.0 * (1.0 + moon.e) < share * self.hill.0
+            && moon.a.0 * (1.0 - moon.e) > roche.0
+            && self.bound.is_none_or(|bound| moon.mass.0 <= bound.0)
+    }
+
+    /// `k50` of the regular (impact, debris) moons among `moons`: the
+    /// system's age, the innermost one's period, the RMS of their `e` and
+    /// tilt to the equator (value 7 of #1297); `None` without a regular
+    /// moon.
+    pub(crate) fn k50(&self, moons: &[&Candidate]) -> Option<f64> {
+        let regular: Vec<_> = moons
+            .iter()
+            .filter(|moon| moon.origin != Origin::Capture)
+            .collect();
+        let n = regular.len() as f64;
+        let rms = |of: &dyn Fn(&Candidate) -> f64| {
+            (regular.iter().map(|moon| of(moon).powi(2)).sum::<f64>() / n).sqrt()
+        };
+        let innermost = regular.iter().map(|moon| moon.a.0).reduce(f64::min)?;
+        Some(orbit::k50(
+            self.age,
+            orbit::period(AstronomicalUnit(innermost), self.host()),
+            rms(&|moon| moon.e),
+            Radian::from(Degree(rms(&|moon| moon.tilt.0))),
+        ))
+    }
+
+    /// The spacing of `one` and `other` in mutual Hill radii, the outer's
+    /// periapsis over the inner's apoapsis ([`orbit::mutual_hill_spacing`]).
+    fn spacing(&self, one: &Candidate, other: &Candidate) -> f64 {
+        let pair = |moon: &Candidate| orbit::Pair {
+            mass: moon.mass,
+            a: moon.a,
+            e: Fraction::new(moon.e).expect("a drawn eccentricity is finite"),
+        };
+        let (inner, outer) = if one.a.0 <= other.a.0 {
+            (one, other)
+        } else {
+            (other, one)
+        };
+        orbit::mutual_hill_spacing(pair(inner), pair(outer), self.host())
+    }
+
+    /// The fate of each of `candidates`: the unstable ones out, then the
+    /// impact moon and the others heaviest first, each kept when at least
+    /// `k50` from every kept moon. Two captured moons are never checked against each other
+    /// (irregular moons overlap: Sheppard & Jewitt 2003, Nature 423, 261;
+    /// Nesvorný et al. 2003, AJ 126, 398; #1297).
+    pub(crate) fn fates(&self, candidates: &[Candidate]) -> Vec<Fate> {
+        let mut fates: Vec<Fate> = candidates
+            .iter()
+            .map(|moon| {
+                // The impact moon passed its own checks in the chain, which
+                // already braked the planet with it: dropping it here would
+                // leave a spin set by a moon that is not there.
+                if moon.origin == Origin::Impact || self.stable(moon) {
+                    Fate::Kept
+                } else {
+                    Fate::Unstable
+                }
+            })
+            .collect();
+        let mut order: Vec<usize> = (0..candidates.len())
+            .filter(|&k| fates[k] == Fate::Kept)
+            .collect();
+        let stable: Vec<&Candidate> = order.iter().map(|&k| &candidates[k]).collect();
+        let k50 = self.k50(&stable);
+        // The impact moon first, so the spacing never drops it either: the
+        // chain braked the planet with it.
+        order.sort_by(|&x, &y| {
+            let impact = |k: usize| candidates[k].origin == Origin::Impact;
+            impact(y)
+                .cmp(&impact(x))
+                .then(candidates[y].mass.0.total_cmp(&candidates[x].mass.0))
+        });
+        let mut kept: Vec<usize> = Vec::new();
+        for x in order {
+            let moon = &candidates[x];
+            let close = kept.iter().copied().find(|&y| {
+                let other = &candidates[y];
+                let both_captured =
+                    moon.origin == Origin::Capture && other.origin == Origin::Capture;
+                !both_captured && k50.is_some_and(|k50| self.spacing(moon, other) < k50)
+            });
+            match close {
+                Some(y) => fates[x] = Fate::TooClose(y),
+                None => kept.push(x),
+            }
+        }
+        fates
+    }
+}
+
+/// The indices of the kept `candidates` (by `fates`), closest first: the
+/// moons' order, numbered from 1.
+pub(crate) fn closest_first(candidates: &[Candidate], fates: &[Fate]) -> Vec<usize> {
+    let mut kept: Vec<usize> = (0..candidates.len())
+        .filter(|&k| fates[k] == Fate::Kept)
+        .collect();
+    kept.sort_by(|&x, &y| candidates[x].a.0.total_cmp(&candidates[y].a.0));
+    kept
+}
+
+/// The planet's spin state `spin` naming `number` when it corotates with
+/// a moon of another number: recorded from the old state (`None` when it
+/// holds already, or does not corotate).
+///
+/// # Errors
+///
+/// The trace's.
+pub(crate) fn corotating_with(
+    spin: &Traced<SpinState>,
+    number: u32,
+    trace: &mut Trace,
+) -> Result<Option<Traced<SpinState>>, SystemError> {
+    match *spin.value() {
+        SpinState::Corotating { moon } if moon != number => Ok(Some(trace.record(
+            Code::of(codes::COROTATING_MOON),
+            SpinState::Corotating { moon: number },
+            &[spin.node()],
+        )?)),
+        _ => Ok(None),
+    }
+}
+
+/// The moons of the rocky planet at `rank` (#1297): its impact moon, born
+/// round (e = 0) in its equator (i = its obliquity) where its chain left it
+/// (decided with the user 2026-12-13); its debris and captured moons
+/// ([`debris`], [`captures`]) for a planet with a surface. They are
+/// checked ([`Rocky::fates`]; a dropped one leaves `system.moons.unstable`
+/// or `system.moons.too-close`), then numbered closest first, and the
+/// planet's state, when it corotates with its impact moon, is given back
+/// naming that moon's number.
+///
+/// # Errors
+///
+/// The trace's, the contract's (a designation), and those of each moon's
+/// chain and spin.
+pub(crate) fn of_rocky(
     (system, system_seed): (SystemNumber, Seed),
     rank: u32,
     planet: &Placement,
     state: &PlanetState,
-    impact: ImpactMoon,
+    impact: Option<ImpactMoon>,
+    age: Traced<Gyr>,
     trace: &mut Trace,
-) -> Result<Placement, SystemError> {
-    let mass = trace.record(
-        Code::of(codes::IMPACT_MASS),
-        impact.mass,
-        &[state.bulk.mass.node(), impact.mass_from],
-    )?;
-    let a = trace.record(
-        Code::of(codes::IMPACT_AXIS),
-        impact.axis,
-        &[state.bulk.mass.node(), impact.axis_from],
-    )?;
+) -> Result<(Vec<Placement>, Option<Traced<SpinState>>), SystemError> {
+    let stream = |label: &str| ChaCha8Rng::seed_from_u64(planet.seed.derive(label).get());
+    let mass = *state.bulk.mass.value();
+    let radius = AstronomicalUnit::from(Metre::from(*state.bulk.radius.value()));
+    let hill = hill(&planet.trial, mass);
+    let obliquity = *state.spin.obliquity.value();
+    let mut candidates: Vec<Candidate> = impact
+        .map(|impact| {
+            impact_candidate(
+                impact,
+                obliquity,
+                uniform(&mut stream("moons/impact-orbit")),
+            )
+        })
+        .into_iter()
+        .collect();
+    if !crate::spin::is_enveloped(*state.class.value()) {
+        candidates.extend(debris(
+            impact.is_some(),
+            mass,
+            radius,
+            obliquity,
+            &mut stream("moons/debris"),
+        ));
+        candidates.extend(captures(hill, &mut stream("moons/capture")));
+    }
+    if candidates.is_empty() {
+        return Ok((Vec::new(), None));
+    }
+    let star = *planet.trial.host_mass.value();
+    let star_orbit = &planet.trial.orbit;
+    let despun = !matches!(
+        state.spin.state.value(),
+        SpinState::Free | SpinState::Corotating { .. }
+    );
+    let bound = despun.then(|| {
+        EarthMass::from(tides::max_moon_mass(
+            Kilogram::from(star),
+            Kilogram::from(mass),
+            Metre::from(radius),
+            Metre::from(*star_orbit.semi_major_axis.value()),
+            ROCKY_K2_OVER_Q,
+            Second::from(Year::from(*age.value())),
+        ))
+    });
+    let rocky = Rocky {
+        radius,
+        mass,
+        density: *state.bulk.mean_density.value(),
+        hill,
+        bound,
+        age: *age.value(),
+    };
+    let fates = rocky.fates(&candidates);
+
     let host_mass = trace.record(
         Code::of(codes::HOST_MASS),
-        SolarMass::from(Kilogram::from(*state.bulk.mass.value())),
+        SolarMass::from(Kilogram::from(mass)),
         &[state.bulk.mass.node()],
     )?;
-    let round = trace.leaf(
-        Code::of(codes::IMPACT_ROUND),
-        Degree(0.0),
-        Provenance::Imposed,
-    )?;
-    let designation = Designation::moon(system, rank, 1)?;
-    let seed = system_seed.derive(&designation.seed_key());
-    let mut stream = ChaCha8Rng::seed_from_u64(planet.seed.derive("moons/impact-orbit").get());
-    let orbit = Orbit {
-        host: BodyPath::Planet { rank },
-        semi_major_axis: a,
-        eccentricity: trace.leaf(
-            Code::of(codes::ECCENTRICITY),
-            fraction(0.0, codes::ECCENTRICITY)?,
-            Provenance::Imposed,
-        )?,
-        period: trace.record(
-            Code::of(codes::PERIOD),
-            orbit::period(impact.axis, *host_mass.value()),
-            &[a.node(), host_mass.node()],
-        )?,
-        perihelion_longitude: trace.leaf(
-            Code::of(codes::PERIHELION_LONGITUDE),
-            Degree(FULL_TURN.0 * uniform(&mut stream)),
+    let bound = bound
+        .map(|bound| {
+            trace.record(
+                Code::of(codes::MAX_MASS),
+                bound,
+                &[
+                    planet.trial.host_mass.node(),
+                    state.bulk.mass.node(),
+                    state.bulk.radius.node(),
+                    star_orbit.semi_major_axis.node(),
+                    age.node(),
+                    state.spin.state.node(),
+                ],
+            )
+        })
+        .transpose()?;
+    // The Hill radius's causes: the planet's mass and orbit, the star.
+    let hill_from = [
+        state.bulk.mass.node(),
+        planet.trial.host_mass.node(),
+        star_orbit.semi_major_axis.node(),
+        star_orbit.eccentricity.node(),
+    ];
+    let mut nodes = Vec::with_capacity(candidates.len());
+    for moon in &candidates {
+        nodes.push(Nodes::record(moon, impact, state, &hill_from, trace)?);
+    }
+    for (k, fate) in fates.iter().enumerate() {
+        let moon = &nodes[k];
+        let mut from = vec![moon.mass.node(), moon.a.node(), moon.e.node()];
+        let code = match *fate {
+            Fate::Kept => continue,
+            Fate::Unstable => {
+                from.push(moon.i.node());
+                from.extend(hill_from);
+                from.extend([state.bulk.radius.node(), state.bulk.mean_density.node()]);
+                from.extend(bound.map(|bound| bound.node()));
+                codes::UNSTABLE
+            }
+            Fate::TooClose(other) => {
+                let other = &nodes[other];
+                from.extend([other.mass.node(), other.a.node(), other.e.node()]);
+                from.extend([host_mass.node(), age.node()]);
+                codes::TOO_CLOSE
+            }
+        };
+        trace.record(Code::of(code), candidates[k].mass, &from)?;
+    }
+
+    let order = closest_first(&candidates, &fates);
+    let mut moons = Vec::with_capacity(order.len());
+    let mut corotating = None;
+    for (number, k) in (1_u32..).zip(order) {
+        let (moon, traced) = (&candidates[k], &nodes[k]);
+        if moon.origin == Origin::Impact {
+            corotating = corotating_with(&state.spin.state, number, trace)?;
+        }
+        let orbit = Orbit {
+            host: BodyPath::Planet { rank },
+            semi_major_axis: traced.a,
+            eccentricity: traced.e,
+            period: trace.record(
+                Code::of(codes::PERIOD),
+                orbit::period(moon.a, *host_mass.value()),
+                &[traced.a.node(), host_mass.node()],
+            )?,
+            perihelion_longitude: trace.leaf(
+                Code::of(codes::PERIHELION_LONGITUDE),
+                Degree(FULL_TURN.0 * moon.longitude),
+                Provenance::Drawn,
+            )?,
+            inclination: traced.i,
+        };
+        moons.push(placed_moon(
+            (system, system_seed),
+            rank,
+            number,
+            planet,
+            (traced.mass, orbit, host_mass, planet.trial.ice_line),
+            trace,
+        )?);
+    }
+    Ok((moons, corotating))
+}
+
+/// The impact moon `impact` as a candidate: round, in the equator of a
+/// planet of `obliquity`; `longitude` its perihelion longitude's uniform.
+fn impact_candidate(impact: ImpactMoon, obliquity: Degree, longitude: f64) -> Candidate {
+    Candidate {
+        origin: Origin::Impact,
+        mass: impact.mass,
+        a: impact.axis,
+        e: 0.0,
+        i: obliquity,
+        tilt: Degree(0.0),
+        draws: (0.0, 0.0),
+        longitude,
+    }
+}
+
+/// The traced values of a rocky planet's candidate moon.
+struct Nodes {
+    mass: Traced<EarthMass>,
+    a: Traced<AstronomicalUnit>,
+    e: Traced<Fraction>,
+    i: Traced<Degree>,
+}
+
+impl Nodes {
+    /// The nodes of `moon`: the impact moon's as `impact` left them
+    /// (round: imposed; equatorial: inclined by the planet's obliquity); a
+    /// debris moon's from its draws and the planet's mass, radius and
+    /// obliquity; a captured moon's from its draws and the Hill radius's
+    /// causes `hill_from`.
+    fn record(
+        moon: &Candidate,
+        impact: Option<ImpactMoon>,
+        state: &PlanetState,
+        hill_from: &[timeline::NodeId],
+        trace: &mut Trace,
+    ) -> Result<Nodes, SystemError> {
+        let e = fraction(moon.e, codes::ECCENTRICITY)?;
+        if let (Origin::Impact, Some(impact)) = (moon.origin, impact) {
+            return Ok(Nodes {
+                mass: trace.record(
+                    Code::of(codes::IMPACT_MASS),
+                    impact.mass,
+                    &[state.bulk.mass.node(), impact.mass_from],
+                )?,
+                a: trace.record(
+                    Code::of(codes::IMPACT_AXIS),
+                    impact.axis,
+                    &[state.bulk.mass.node(), impact.axis_from],
+                )?,
+                e: trace.leaf(Code::of(codes::ECCENTRICITY), e, Provenance::Imposed)?,
+                i: trace.record(
+                    Code::of(codes::IMPACT_ROUND),
+                    moon.i,
+                    &[state.spin.obliquity.node()],
+                )?,
+            });
+        }
+        let (size, axis) = moon.draws;
+        let size = fraction(size, codes::MASS_DRAW)?;
+        let size = trace.leaf(Code::of(codes::MASS_DRAW), size, Provenance::Drawn)?;
+        let axis = fraction(axis, codes::AXIS_DRAW)?;
+        let axis = trace.leaf(Code::of(codes::AXIS_DRAW), axis, Provenance::Drawn)?;
+        let drawn = trace.leaf(
+            Code::of(codes::DRAWN_INCLINATION),
+            moon.tilt,
             Provenance::Drawn,
-        )?,
-        inclination: round,
-    };
+        )?;
+        let i = if moon.origin == Origin::Debris {
+            trace.record(
+                Code::of(codes::INCLINATION),
+                moon.i,
+                &[drawn.node(), state.spin.obliquity.node()],
+            )?
+        } else {
+            drawn
+        };
+        let (mass_from, axis_from): (Vec<_>, Vec<_>) = if moon.origin == Origin::Debris {
+            (
+                vec![size.node(), state.bulk.mass.node()],
+                vec![axis.node(), state.bulk.radius.node()],
+            )
+        } else {
+            let mut from = vec![axis.node()];
+            from.extend(hill_from);
+            (vec![size.node()], from)
+        };
+        Ok(Nodes {
+            mass: trace.record(Code::of(codes::MASS), moon.mass, &mass_from)?,
+            a: trace.record(Code::of(codes::SEMI_MAJOR_AXIS), moon.a, &axis_from)?,
+            e: trace.leaf(Code::of(codes::ECCENTRICITY), e, Provenance::Drawn)?,
+            i,
+        })
+    }
+}
+
+/// Moon `number` of the planet at `rank`, of `mass` on `orbit` round
+/// `host_mass`, its composition by `ice_line`: its trial (seeded with
+/// `system_seed.derive(moon.seed_key())`), its planet chain and its spin.
+///
+/// # Errors
+///
+/// The contract's (a designation), and those of the chain and the spin.
+fn placed_moon(
+    (system, system_seed): (SystemNumber, Seed),
+    rank: u32,
+    number: u32,
+    planet: &Placement,
+    (mass, orbit, host_mass, ice_line): (
+        Traced<EarthMass>,
+        Orbit,
+        Traced<SolarMass>,
+        Traced<AstronomicalUnit>,
+    ),
+    trace: &mut Trace,
+) -> Result<Placement, SystemError> {
+    let designation = Designation::moon(system, rank, number)?;
+    let seed = system_seed.derive(&designation.seed_key());
     let trial = Trial {
         seed,
         mass,
@@ -628,7 +1275,7 @@ pub(crate) fn of_impact(
         received: planet.trial.received,
         age: planet.trial.age,
         metallicity: planet.trial.metallicity,
-        ice_line: planet.trial.ice_line,
+        ice_line,
         archetype: None,
         host_mass,
         heliocentric: Some(planet.trial.orbit.clone()),
@@ -667,14 +1314,10 @@ fn of_giant(
     let radius = AstronomicalUnit::from(Metre::from(*state.bulk.radius.value()));
     let star_orbit = &planet.trial.orbit;
     let star = *planet.trial.host_mass.value();
-    let periapsis =
-        star_orbit.semi_major_axis.value().0 * (1.0 - star_orbit.eccentricity.value().get());
-    // The Hill radius, `a (1 - e) (M_p / 3 M_*)^⅓`.
-    let hill = periapsis * (SolarMass::from(Kilogram::from(mass)).0 / (3.0 * star.0)).cbrt();
     let layout = Layout {
         radius,
         mass,
-        reach: AstronomicalUnit(PROGRADE_REACH * hill),
+        reach: AstronomicalUnit(tides::PROGRADE_STABLE_HILL_FRACTION * hill(&planet.trial, mass).0),
     };
     let placed = layout.place(&disc, &draws);
     let axis = star_orbit.semi_major_axis;
@@ -755,9 +1398,6 @@ fn of_giant(
             )?;
             continue;
         }
-        let number = moons.len() as u32 + 1;
-        let designation = Designation::moon(drawn.designation.system, rank, number)?;
-        let seed = drawn.seed.derive(&designation.seed_key());
         let orbit = Orbit {
             host: BodyPath::Planet { rank },
             semi_major_axis: a,
@@ -774,35 +1414,15 @@ fn of_giant(
             )?,
             inclination: giant.inclination,
         };
-        let trial = Trial {
-            seed,
-            mass: moon_mass,
-            orbit,
-            sources: planet.trial.sources.clone(),
-            received: planet.trial.received,
-            age: planet.trial.age,
-            metallicity: planet.trial.metallicity,
-            ice_line: giant.ice_line,
-            archetype: None,
-            host_mass: giant.host_mass,
-            heliocentric: Some(planet.trial.orbit.clone()),
-        };
-        let Classified { outcome, chain } = chained_in(&trial, trace)?;
-        let spin = placed_spin(
-            outcome.class,
-            &trial,
-            outcome.radius,
-            None,
-            chain.as_ref(),
+        let number = moons.len() as u32 + 1;
+        moons.push(placed_moon(
+            (drawn.designation.system, drawn.seed),
+            rank,
+            number,
+            planet,
+            (moon_mass, orbit, giant.host_mass, giant.ice_line),
             trace,
-        )?;
-        moons.push(Placement {
-            designation,
-            seed,
-            spin,
-            trial,
-            chain,
-        });
+        )?);
     }
     Ok(moons)
 }

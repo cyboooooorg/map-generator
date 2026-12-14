@@ -252,9 +252,10 @@ $2^{2/3} \approx 1.59$ times the last.
 
 The rewrite draws the regular moons of giant planets (#1296, step 2a of
 track T2, #604) and the giant-impact moon of rocky planets (#1297, #953):
-a rocky planet draws one impact moon at most, which brakes its spin. Debris
-moons like Phobos and Deimos (#1297) and captured moons such as Triton
-(#1316) come later; until then a rocky planet has no other moon.
+a rocky planet draws one impact moon at most, which brakes its spin. A
+rocky planet without an envelope also draws debris moons like Phobos and
+Deimos and captured moons (#1297). Captured moons round giants, such as
+Triton (#1316), come later.
 
 ### What you see
 
@@ -326,8 +327,8 @@ and equilibrium temperature. The disc's draws use the planet's
      to 28: the Solar System's neighbours not in resonance sit 9.9 to
      28.2 apart (JPL).
    - The chain stops at its count, or before a moon whose apoapsis
-     reaches a third of the giant's Hill radius at its periapsis (Barnes
-     & O'Brien 2002). The disc's mass then goes to the moons that fit:
+     reaches 0.36 of the giant's Hill radius at its periapsis (Barnes
+     & O'Brien 2002, the prograde share). The disc's mass then goes to the moons that fit:
      their shares and the dominant moon's place are drawn again on them.
    - The star's tides then remove every moon heavier than Barnes &
      O'Brien's bound (eq. 8 above) over the system's age, with
@@ -393,7 +394,7 @@ let a = match placed.last() {
     }
 };
 let a = AstronomicalUnit(a * self.radius.0);
-// The chain ends before an apoapsis at a third of the Hill radius.
+// The chain ends before an apoapsis at 0.36 of the Hill radius.
 if a.0 * (1.0 + e) >= self.reach.0 {
     break;
 }
@@ -420,7 +421,8 @@ because the moon decides the planet's day. The draws use the planet's
    linearly to 0.15 at 0.25 $R_\oplus$, the legacy ramp, anchored on
    Charon (Canup 2005); the ramp is a calibration.
 3. **Where it forms.** It starts on a circular orbit in the planet's
-   equator ($e = 0$, $i = 0$) at 1.3 times the fluid Roche limit
+   equator ($e = 0$, so inclined to the planet's orbit by the planet's
+   obliquity) at 1.3 times the fluid Roche limit
    (Kokubo et al. 2000, who find a single moon accreting there), with the
    fluid limit
    $a_R = 2.456\,(\rho_p/\rho_m)^{1/3} R_p$ (Chandrasekhar 1969). The
@@ -477,12 +479,84 @@ because the moon decides the planet's day. The draws use the planet's
    tides leave (Barnes & O'Brien 2002, eq. 8, read with the rocky
    $k_2/Q$).
 
+### How it computes a rocky planet's debris and captured moons
+
+A rocky planet that keeps no envelope (a mini-Neptune draws neither kind)
+draws these moons after its impact moon, in
+[moons.rs](https://github.com/cyboooooorg/map-generator/blob/main/crates/system/src/moons.rs),
+from two streams of its own, `moons/debris` and `moons/capture`. Every
+candidate's uniforms are drawn whatever the odds and the count, so a
+change to one moon never shifts the draws of another.
+
+1. **Debris moons.** A planet without an impact moon has debris moons
+   like Phobos and Deimos with odds 1/5 (the legacy app's); a second one
+   follows with odds 1/2, so one or two in all. The first orbits at 2.2
+   to 4 planet radii, log-uniform, the second at 5 to 9 (the legacy
+   app's; Phobos sits at 2.76 and Deimos at 6.92 Mars radii, JPL). A
+   moon's mass is log-uniform from $10^{-9}$ to $10^{-7}$ of the planet's:
+   Canup & Salmon (2018) find debris moons under $10^{-7}$, and the floor
+   is anchored on Phobos's $1.7 \times 10^{-8}$ (JPL). Its eccentricity
+   is uniform from 0 to 0.02 and its tilt to the planet's equator uniform
+   from 0 to 2° (the legacy app's). Its inclination to the planet's orbit
+   is the planet's obliquity plus that tilt, capped at 180°, a shortcut
+   that adds the two as if their nodes lined up (at most 2° off). A
+   planet with an impact moon draws none: the impact's debris went into
+   that moon.
+2. **Captured moons.** A rocky planet captures moons with odds 15 % (the
+   legacy app's), one to three of them. A moon's radius is log-uniform
+   from 1 to 30 km and its semi-major axis log-uniform from 0.05 to 0.3
+   of the planet's Hill radius (the legacy app's). Its eccentricity is
+   uniform from 0.1 to 0.45. Half of them are retrograde, with an
+   inclination uniform from 130° to 170°; the others are prograde, from
+   10° to 55°. Both bands avoid the 55° to 130° orbits that the Kozai
+   cycles and the star's tide destabilise (Carruba et al. 2002).
+3. **Density.** A captured moon's mass is its drawn radius at 2.0
+   g/cm³, a calibration anchored on Phobos (1.86) and Deimos (1.47, JPL),
+   and the Roche check below takes that density for every debris or
+   captured moon. The density and radius a moon publishes come from its
+   own planet chain, as for any moon.
+4. **What lasts.** A moon is dropped when its apoapsis passes 0.36 of the
+   Hill radius at the planet's periapsis if prograde, 0.5 if retrograde
+   (Barnes & O'Brien 2002), retrograde meaning an inclination to the
+   planet's orbit past 90°, so a debris moon of a planet tipped past 90°
+   counts as one; when its periapsis falls inside the rigid
+   Roche limit (1.26 in the form above), since bodies under about 40 km
+   are far below the size of a round body; or, for a planet its star has
+   despun, when it is heavier than Barnes & O'Brien's bound with the rocky
+   $k_2/Q$. A dropped moon is not drawn again.
+5. **Spacing.** The regular moons (impact and debris) keep at least the
+   $K_{50}$ spacing of the planets between neighbours, from the system's
+   age, the innermost moon's period and the RMS of their eccentricities
+   and tilts to the equator. A captured moon keeps the same $K_{50}$ from every
+   regular moon, taken from its periapsis to its apoapsis, and the
+   heavier of two keeps its place. The impact moon is never dropped, by
+   these checks or by the spacing: its chain already braked the planet
+   with it. Captured moons are not spaced among
+   themselves: irregular satellites overlap in nature (Sheppard & Jewitt
+   2003; Nesvorný et al. 2003).
+6. **Numbering.** The moons are numbered closest first, whatever their
+   kind. A planet that corotates with its impact moon names that moon's
+   rank as its Corotating moon.
+
 ### Where it departs from the science
 
-- **Only regular moons of giants, and the impact moon of rocky planets.**
-  A rocky planet has no debris moon like Phobos and Deimos, and nothing
-  captures one, a giant included (#1297, #1316): Neptune's Triton and the
-  irregular moons have no counterpart yet.
+- **No capture round giants.** A rocky planet has an impact moon, debris
+  moons and captured moons, but nothing captures a moon round a giant
+  (#1316): Neptune's Triton and the giants' irregular moons have no
+  counterpart yet.
+- **Captured moons are not spaced among themselves.** Only the reach and
+  the Roche limit bound them, and only the regular moons space them:
+  $K_{50}$, fitted on regular orbits, would extrapolate far outside its
+  range for eccentricities of 0.3 and inclinations of 2.6 rad.
+- **The rigid Roche limit for every small moon.** A debris or captured
+  moon takes the rigid limit, 1.26, as a body of a few tens of kilometres
+  is not fluid; the impact moon keeps its fluid-limit birth.
+- **One density.** A captured moon's mass comes from its radius at one
+  density, 2.0 g/cm³, which also sets every debris or captured moon's
+  Roche limit, a calibration anchored on Phobos and Deimos, not drawn per
+  body; the density a moon publishes comes from its own chain.
+- **Mini-Neptunes have none.** A planet that keeps an envelope draws no
+  debris or captured moon: they are for rocky planets.
 - **The moon's tides, then the star's.** A rocky planet with an impact
   moon is braked by the moon over the whole age, then by the star over the
   whole age, one after the other rather than together: a sequential
@@ -678,6 +752,19 @@ because the moon decides the planet's day. The draws use the planet's
     not form fractionally large moons", *Nature Communications* 13, 568,
     [doi:10.1038/s41467-022-28063-8](https://doi.org/10.1038/s41467-022-28063-8).
     Impacts on planets above 1.6 $R_\oplus$ vaporise the disc.
+32. Sheppard, S. S. & Jewitt, D. C. 2003, "An abundant population of small
+    irregular satellites around Jupiter", *Nature* 423, 261–263,
+    [doi:10.1038/nature01584](https://doi.org/10.1038/nature01584).
+    Irregular satellites' orbits overlap.
+33. Nesvorný, D., Alvarellos, J. L. A., Dones, L. & Levison, H. F. 2003,
+    "Orbital and collisional evolution of the irregular satellites", *The
+    Astronomical Journal* 126, 398–429,
+    [doi:10.1086/375461](https://doi.org/10.1086/375461).
+34. Carruba, V., Burns, J. A., Nicholson, P. D. & Gladman, B. J. 2002, "On
+    the inclination distribution of the Jovian irregular satellites",
+    *Icarus* 158, 434–449,
+    [doi:10.1006/icar.2002.6896](https://doi.org/10.1006/icar.2002.6896).
+    Orbits inclined between 55° and 130° are unstable.
 
 ## See also
 

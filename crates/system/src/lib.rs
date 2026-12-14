@@ -276,4 +276,11 @@ use timeline::EngineVersion;
 /// enough corotating with its planet (`SpinState::Corotating`, #953);
 /// the star's tides then brake the spin the moon left, and a planet
 /// they despin keeps only a light moon.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(74);
+/// 75: rocky planets without an envelope draw debris moons (none beside
+/// an impact moon) and captured moons, half of them retrograde (#1297);
+/// a moon is kept inside the reach (0.36 of the Hill radius prograde,
+/// 0.5 retrograde) and outside the rigid Roche limit, regular moons
+/// `k50` apart; giants' chains now reach 0.36 of the Hill radius instead
+/// of a third; moons are numbered closest first, and a corotating
+/// planet names its impact moon's number.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(75);

@@ -146,6 +146,8 @@ struct Rocky {
     name: String,
     radius: f64,
     moon: Option<(f64, f64)>,
+    /// Debris and captured moons, and how many of them are retrograde.
+    small: (usize, usize),
     day_hours: f64,
     state: &'static str,
 }
@@ -170,23 +172,38 @@ fn rockies(label: &str, inputs: &Inputs) -> Vec<Rocky> {
         }
         let radius = state.bulk.radius.value().0;
         let mass = state.bulk.mass.value().0;
-        let moon = generated.timelines.iter().find_map(|t| {
-            let (BodyPath::Moon { planet, index: 1 }, BodyState::Planet(moon)) =
-                (t.body.body, t.keyframes[0].state())
-            else {
-                return None;
-            };
-            (planet as usize == rank).then(|| {
-                (
-                    moon.bulk.mass.value().0 / mass,
-                    moon.orbit.semi_major_axis.value().0 * AU_M / (radius * EARTH_RADIUS_M),
-                )
+        // (q, a in planet radii, inclination in degrees) of each moon.
+        let moons: Vec<(f64, f64, f64)> = generated
+            .timelines
+            .iter()
+            .filter_map(|t| match (t.body.body, t.keyframes[0].state()) {
+                (BodyPath::Moon { planet, .. }, BodyState::Planet(moon))
+                    if planet as usize == rank =>
+                {
+                    Some((
+                        moon.bulk.mass.value().0 / mass,
+                        moon.orbit.semi_major_axis.value().0 * AU_M / (radius * EARTH_RADIUS_M),
+                        moon.orbit.inclination.value().0,
+                    ))
+                }
+                _ => None,
             })
-        });
+            .collect();
+        // The impact moon's q is at least 1e-3; debris stop at 1e-7 (#1297).
+        let moon = moons
+            .iter()
+            .find(|(q, ..)| *q >= 1e-3)
+            .map(|&(q, a, _)| (q, a));
+        let small = moons.iter().filter(|(q, ..)| *q < 1e-3);
+        let small = (
+            small.clone().count(),
+            small.filter(|(.., i)| *i > 90.0).count(),
+        );
         rockies.push(Rocky {
             name: format!("{label} p{rank}"),
             radius,
             moon,
+            small,
             day_hours: state.spin.rotation_period.value().0 * 24.0,
             state: match state.spin.state.value() {
                 SpinState::Free => "Free",
@@ -206,7 +223,7 @@ fn median(mut values: Vec<f64>) -> f64 {
 }
 
 #[test]
-#[ignore = "heavy: draws 32 free systems and 24 asked rocky planets with their impact moons"]
+#[ignore = "heavy: draws 32 free systems and 24 asked rocky planets with their moons"]
 fn the_rocky_moons_census() {
     let mut all = Vec::new();
     for seed in FREE_SEEDS {
@@ -218,14 +235,14 @@ fn the_rocky_moons_census() {
             all.extend(rockies(&label, &inputs(seed, Some(archetype))));
         }
     }
-    println!("planet | R (R_earth) | moon | q | a/R_p | day (h) | spin");
+    println!("planet | R (R_earth) | moon | q | a/R_p | small moons (retro) | day (h) | spin");
     for r in &all {
         let (moon, q, axis) = r
             .moon
             .map_or(("no", f64::NAN, f64::NAN), |(q, a)| ("yes", q, a));
         println!(
-            "{} | {:.2} | {moon} | {q:.4} | {axis:.1} | {:.1} | {}",
-            r.name, r.radius, r.day_hours, r.state
+            "{} | {:.2} | {moon} | {q:.4} | {axis:.1} | {} ({}) | {:.1} | {}",
+            r.name, r.radius, r.small.0, r.small.1, r.day_hours, r.state
         );
     }
     let share = |count: usize| 100.0 * count as f64 / all.len().max(1) as f64;
@@ -241,6 +258,13 @@ fn the_rocky_moons_census() {
         share(with),
         share(massive),
         share(corotating)
+    );
+    let with_small = all.iter().filter(|r| r.small.0 > 0).count();
+    let small: usize = all.iter().map(|r| r.small.0).sum();
+    let retro: usize = all.iter().map(|r| r.small.1).sum();
+    println!(
+        "debris or captured moons: {:.1} % of planets, {small} moons, {retro} retrograde",
+        share(with_small)
     );
     let day = |moon: bool| {
         median(
