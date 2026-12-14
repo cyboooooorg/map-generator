@@ -913,20 +913,26 @@ yet: the engines are unchanged.
   search's tolerance on the ozone Earth of study 83 § 14): false sign
   changes, and a root that depends on the path. On the test's Earth,
   from 288 and 296 K, the chained searches ended 0.061 K apart against
-  0.020 K resolved; from one start they end 1e-4 K apart. It costs
-  about twice the Λ steps: 24 against 11 on that Earth from 288 K.
+  0.020 K resolved; from one start they end 1e-4 K apart. With the
+  water following the surface too, the search from 288 K takes 24 Λ
+  steps where main's, chained and its water held, took 11; chained
+  with the water following, it took 13, so the start costs about twice
+  the steps.
 - *The gases follow the surface* (the user's decision of 2026-12-14,
   study 83 § 14): `solve_rce_free` takes them as a function of $T_s$,
   the caller's law (the climate's vapour), and each held solve radiates
-  the gases at the surface it tries, as the skin balance does
-  (`system`'s `climate::wet::wet_balance`). Held at one surface's, the
-  column takes any surface under their water's dew point as saturated (`column`'s
-  `saturated`, the case of a boiling surface, Kopparapu et al. 2013):
-  every level saturated, no cold trap, and $N$ jumps by 14 to
-  18 W/m² there on any grid, a step the search cannot cross. On the
-  test's Earth from 296 K with that surface's water held, $N$ jumps
-  from −1.7 to +15.8 W/m² at its dew point, 291.75 K, and the search
-  ends `NoSurfaceRoot`; following $T_s$, it balances at 290.81 K.
+  the gases at the surface it tries. Only the infrared column follows
+  $T_s$: the light absorbed and the air's heating are the caller's,
+  set once per pass with the albedo (limitations below). Held at one
+  surface's (the pass's), the column takes any surface under their
+  water's dew point as saturated (`column`'s `saturated`, the case of a
+  boiling surface, Kopparapu et al. 2013): every level saturated, no
+  cold trap, and $N$ jumps there by 14 to 15.5 W/m² on 20 to 160
+  levels a decade (study 83 § 14, the Earth without O₂), a step the
+  search cannot cross. On the test's Earth at 20 levels, from 296 K
+  with that surface's water held, $N$ jumps by 17.5 W/m² (−1.7 to
+  +15.8 W/m²) at its dew point, 291.75 K, and the search ends
+  `NoSurfaceRoot`; following $T_s$, it balances at 290.81 K.
 - *Whether the ground convects*, a definition it returns
   (`ground_convective`): whether the ground's block holds a level of
   air.
@@ -1069,7 +1075,11 @@ ground's block to level 10. Then:
   held at 288 K's and each held solve started from the last one's, the
   search found 289.700 K in 3 evaluations (11 Λ steps against 24).
 - *The path.* From 288 and 296 K, either side of the root, the two
-  searches end within what each resolves (290.8141 and 290.8142 K).
+  searches end within what each resolves (290.8141 and 290.8142 K), and
+  so do the two started under the first one's settled profile, as a
+  pass after the first is (290.1786 and 290.1814 K). With chained
+  starts both pairs end apart (0.061 K against 0.020 K resolved, and
+  0.029 against 0.022 K).
 - *The dew point.* From 296 K with that surface's water held, the
   search ends `NoSurfaceRoot` on the jump at the water's dew point;
   with the water following $T_s$ it crosses that dew point and
@@ -1121,6 +1131,16 @@ Limitations:
   the ground's block is `solve_rce`'s; the fit stays with #1333.
 - The column's ground is black, as `solve_rce`'s: an emissivity under
   one is not taken (study 83 decision list, left to PR 2).
+- *Only the infrared follows the surface.* Within one search the light
+  absorbed and the air's heating stay the caller's, set once per pass
+  with the albedo, while the skin balance (`system`'s
+  `climate::wet::wet_balance`) recomputes the light absorbed at each
+  surface it tries.
+- *The start still moves the root.* Started under the profile of its
+  own equilibrium (290.814 K on the test's Earth), the search lands at
+  290.18 K, 0.63 K lower, sixty times what it resolves: one start per
+  search makes the root independent of the first guess, not of the
+  start. Not studied further here.
 
 #### Calibrations of the equilibrium
 

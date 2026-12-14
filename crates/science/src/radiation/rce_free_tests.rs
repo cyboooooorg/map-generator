@@ -260,7 +260,7 @@ fn the_grey_column_finds_robinson_and_catlings_surface() {
 #[test]
 fn earths_free_surface_closes_manabe_and_stricklers_budgets() {
     let absorbed = earths_absorbed();
-    let root = earths_free_surface(EARTH_SURFACE_K, None).expect("Earth's surface balances");
+    let root = earths_free_surface(EARTH_SURFACE_K, None, None).expect("Earth's surface balances");
     let e = &root.equilibrium;
     let s = &root.settled;
     let n = s.ground_w_m2;
@@ -459,11 +459,12 @@ fn a_convective_layer_over_a_stable_one_is_cut_off() {
 /// criterion, study 83 § 2's, finds no convective layer there. Only the
 /// top level, over the grid's last, short step (1.027e-4 to 1e-4 bar), is
 /// colder than the adiabat continued from the level under it (by 18.1 K,
-/// 16.9 K on main a10a9bdd before the water followed the surface): a run that balances radiatively about 160 K over
-/// its floor, which the floor does not feed, so not cut off.
+/// 16.9 K on main a10a9bdd before the water followed the surface): a run
+/// that balances radiatively about 160 K over its floor, which the floor
+/// does not feed, so not cut off.
 #[test]
 fn earths_mesosphere_is_not_cut_off_from_its_ground() {
-    let root = earths_free_surface(EARTH_SURFACE_K, None).expect("Earth's surface balances");
+    let root = earths_free_surface(EARTH_SURFACE_K, None, None).expect("Earth's surface balances");
     let e = &root.equilibrium;
     let s = &root.settled;
     let ts = e.surface.0;
@@ -509,11 +510,12 @@ fn earths_mesosphere_is_not_cut_off_from_its_ground() {
 }
 
 /// Earth's column of the tests whose surface the search sets from
-/// `first_guess`, its water following the surface it tries
-/// ([`earth_upper_air`]), or held at `held`'s.
+/// `first_guess` under `previous`, its water following the surface it
+/// tries ([`earth_upper_air`]), or held at `held`'s.
 fn earths_free_surface(
     first_guess: f64,
     held: Option<PartialPressures>,
+    previous: Option<&UpperProfile>,
 ) -> Result<Root, RceFailure> {
     let skin = skin_temperature(EARTH_EQUILIBRIUM);
     let heating = earth_heating(&earth_upper_air(EARTH_SURFACE_K), skin);
@@ -525,7 +527,7 @@ fn earths_free_surface(
         skin,
         STANDARD_GRAVITY,
         &heating,
-        None,
+        previous,
         Profile::CLIMATE,
         MAX_ITERATIONS,
     )
@@ -546,14 +548,16 @@ const WARM_GUESS_K: f64 = 296.0;
 /// The surface the search finds does not depend on its path (Wiki study 83
 /// § 14, decision 2): from first guesses on either side of Earth's root,
 /// each held solve started from the search's own start, the two roots
-/// agree within what each resolves. Started from the last evaluation's
-/// profile, a held solve stopped in 0 to 3 steps on a budget off the one
-/// its own start gives, and the two searches ended 0.061 K apart against
-/// 0.020 K resolved.
+/// agree within what each resolves, from the skin's profile and under the
+/// first search's settled profile (`previous`, as a pass after the first
+/// starts). Started from the last evaluation's profile, a held solve
+/// stopped in 0 to 3 steps on a budget off the one its own start gives,
+/// and the two pairs ended 0.061 K apart against 0.020 K resolved, and
+/// 0.029 K against 0.022 K.
 #[test]
 fn the_surface_found_does_not_depend_on_the_path() {
     let roots = [EARTH_SURFACE_K, WARM_GUESS_K].map(|guess| {
-        earths_free_surface(guess, None)
+        earths_free_surface(guess, None, None)
             .expect("Earth's surface balances")
             .equilibrium
     });
@@ -568,27 +572,47 @@ fn the_surface_found_does_not_depend_on_the_path() {
         warm.surface_resolved_k,
         warm.evaluations,
     );
-    assert!(cold.surface.0 > EARTH_SURFACE_K && warm.surface.0 < WARM_GUESS_K);
-    assert!(
-        (cold.surface.0 - warm.surface.0).abs()
-            <= cold.surface_resolved_k + warm.surface_resolved_k,
-        "{} K against {} K",
-        cold.surface.0,
-        warm.surface.0
+    // Under a settled profile, the start of a pass after the first.
+    let settled = &cold.profile;
+    let [cold_after, warm_after] = [EARTH_SURFACE_K, WARM_GUESS_K].map(|guess| {
+        earths_free_surface(guess, None, Some(settled))
+            .expect("Earth's surface balances")
+            .equilibrium
+    });
+    println!(
+        "under the first's profile, from {EARTH_SURFACE_K} K: {:.4} K (resolved {:.4} K, {} \
+         evaluations); from {WARM_GUESS_K} K: {:.4} K (resolved {:.4} K, {} evaluations)",
+        cold_after.surface.0,
+        cold_after.surface_resolved_k,
+        cold_after.evaluations,
+        warm_after.surface.0,
+        warm_after.surface_resolved_k,
+        warm_after.evaluations,
     );
+    for (a, b) in [(cold, warm), (&cold_after, &warm_after)] {
+        assert!(a.surface.0 > EARTH_SURFACE_K && b.surface.0 < WARM_GUESS_K);
+        assert!(
+            (a.surface.0 - b.surface.0).abs() <= a.surface_resolved_k + b.surface_resolved_k,
+            "{} K against {} K",
+            a.surface.0,
+            b.surface.0
+        );
+    }
 }
 
 /// The water follows the surface the search tries (Wiki study 83 § 14,
 /// decision 1). Held at its first guess's, the column takes any surface
 /// under that water's dew point as saturated (no cold trap; Kopparapu et
-/// al. 2013): the ground's budget jumps there by 15 to 18 W/m² across
-/// zero, and the search finds no root. Following the surface, the search
+/// al. 2013): the ground's budget jumps there across zero, by 14 to
+/// 15.5 W/m² on 20 to 160 levels a decade (Wiki study 83 § 14, the Earth
+/// without O₂), 17.5 W/m² here at 20 levels (−1.7 to +15.8 W/m²), and the
+/// search finds no root. Following the surface, the search
 /// crosses that dew point and balances.
 #[test]
 fn a_search_whose_water_follows_the_surface_crosses_its_dew_point() {
     let held = earth_upper_air(WARM_GUESS_K);
     let tolerance = (TOLERANCE_SHARE * earths_absorbed().0).max(TOLERANCE_FLOOR_W_M2);
-    let failure = earths_free_surface(WARM_GUESS_K, Some(held)).err();
+    let failure = earths_free_surface(WARM_GUESS_K, Some(held), None).err();
     assert!(
         matches!(
             failure,
@@ -596,7 +620,7 @@ fn a_search_whose_water_follows_the_surface_crosses_its_dew_point() {
         ),
         "{failure:?}"
     );
-    let root = earths_free_surface(WARM_GUESS_K, None).expect("Earth's surface balances");
+    let root = earths_free_surface(WARM_GUESS_K, None, None).expect("Earth's surface balances");
     let surface = root.equilibrium.surface.0;
     println!(
         "Earth from {WARM_GUESS_K} K, its water held: {failure:?}; following: {surface:.4} K, \

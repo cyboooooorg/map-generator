@@ -44,22 +44,25 @@
 //! budget (eq. 4 taken literally: the ground's net gain plus its block's
 //! air levels' gains), each evaluation a held solve started from the
 //! search's own start and radiating the gases at the surface it tries
-//! (the user's decisions of 2026-12-14, study 83 § 14). `absorbed − OLR`
+//! (the user's decisions of 2026-12-14, study 83 § 14); the light absorbed
+//! and the air's heating stay the caller's. `absorbed − OLR`
 //! would also sum every other level's leftover gain under the held
 //! tolerance, which grows with the levels. Stepping `T_s` inside the
 //! Λ-iteration was measured in the probe and failed (§ 9: the layout
 //! changed at almost every step). Started from the last evaluation's
 //! profile, a held solve stopped in 0 to 3 steps on a budget about
 //! 1.5 W/m² off its own start's (false sign changes); with the gases held
-//! at the first guess's, the column turns saturated under their water's
-//! dew point and `N` jumps by about 15 W/m² there (§ 14).
+//! at one surface's (the pass's), the column turns saturated under their
+//! water's dew point and `N` jumps there by 14 to 15.5 W/m² on 20 to 160
+//! levels a decade (§ 14, the Earth without O₂), 17.5 W/m² on the tests'
+//! Earth at 20 levels (−1.7 to +15.8 W/m²).
 //!
 //! Ported from the study's probe (`probe_s1`, `adjust`, `pav`,
 //! `probe_s1_secant`, never committed), with nine departures (Wiki study
 //! 83 §§ 12 and 14): the pooling margin is [`RADIATIVE_MARGIN_K`] (the
 //! probe's 1e-9 K), in the plan the user approved; and, the user's
-//! decisions of 2026-12-13, the sensitivity `s` is the dry adiabat's `A / T_s` (the
-//! probe took a central difference of the column's adiabat over 1 K, a
+//! decisions of 2026-12-13, the sensitivity `s` is the dry adiabat's
+//! `A / T_s` (the probe took a central difference of the column's adiabat over 1 K, a
 //! span no source gives); [`STEP_CAP_K`] caps the fitted step, not each
 //! level's step before the fit (capped first, the top level of Earth's
 //! mesospheric block asked −23 K, kept −15 K, and the block, losing the
@@ -465,8 +468,9 @@ pub struct FreeEquilibrium {
     /// them on its floor, the ground's adiabat ([`detached`]). A region
     /// that balances radiatively over its floor does not count. Such a
     /// region is detected, not fitted: it keeps the floor of the levels
-    /// above the ground's block (#1333). With no convective ground, it is the case decision 3
-    /// of Wiki study 83 sends to the skin climate (#850).
+    /// above the ground's block (#1333). With no convective ground, it is
+    /// the case decision 3 of Wiki study 83 sends to the skin climate
+    /// (#850).
     pub detached: bool,
 }
 
@@ -498,7 +502,9 @@ pub(crate) struct Root {
 /// block.
 ///
 /// Each held solve radiates `gases` at the surface it tries, its levels'
-/// water set from its start as [`super::rce::solve_rce`] sets it.
+/// water set from its start as [`super::rce::solve_rce`] sets it. Only
+/// the infrared column follows the surface: `absorbed` and `heating` are
+/// the caller's, held over the search.
 #[expect(
     clippy::too_many_arguments,
     reason = "the inputs of one column, its heating, its budget and its start"
@@ -623,8 +629,8 @@ fn evaluate<R: Radiator>(
 /// solve of the column `held_at` builds at a surface temperature under
 /// `previous`, the search's one start: started from the last evaluation's
 /// profile, a held solve stops in a few steps on a budget that depends on
-/// the path (Wiki study 83 § 14). It stops when `|N|` falls under the tolerance,
-/// [`TOLERANCE_SHARE`] of `absorbed` and at least
+/// the path (Wiki study 83 § 14). It stops when `|N|` falls under the
+/// tolerance, [`TOLERANCE_SHARE`] of `absorbed` and at least
 /// [`TOLERANCE_FLOOR_W_M2`]; `Err(NoSurfaceRoot)` after
 /// [`SURFACE_EVALUATIONS`], or when the bracket closes under
 /// [`SURFACE_BRACKET_K`] with `|N|` still over it (a step in `N`, no
