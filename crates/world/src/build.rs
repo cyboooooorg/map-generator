@@ -7,11 +7,13 @@
 use std::error::Error;
 use std::fmt;
 
-use science::units::{Day, Metre};
+use science::habitable::LIQUID_WATER_DENSITY;
+use science::surface::gravity_factor;
+use science::units::{Day, Fraction, Metre, Second};
 use timeline::{Code, Designation, EngineVersion, PlanetState, Seed};
 
 use crate::climate::{self, ClimateError, Forcing};
-use crate::relief::{self, HEIGHT, ReliefError, SEA};
+use crate::relief::{self, HEIGHT, Relief, ReliefError, SEA};
 use crate::surface::{self, LIQUID, SurfaceError};
 use crate::{ENGINE_VERSION, Field, FieldId, Grid, Values, World, WorldError};
 
@@ -86,7 +88,9 @@ impl From<WorldError> for BuildError {
 
 /// Builds the world of `state`, keyframe `keyframe` of `body`'s timeline
 /// (made by system engine `engine`, drawn with `seed`), on `grid`: the
-/// relief, then the climate and surface fields of `climate_outcome`;
+/// relief eroded by its rivers ([`eroded_relief`]: a first climate runs
+/// on the relief for the erosion), then the climate and surface fields
+/// of `climate_outcome` on the eroded relief;
 /// without a zonal climate, the liquid of `surface::liquid` is the only
 /// surface field. The named biome of [`surface::biomes`] is read from
 /// those fields, last.
@@ -116,11 +120,12 @@ pub fn build(
         Err(SurfaceError::NoSurface) => None,
         Err(error) => return Err(BuildError::Surface(error)),
     };
-    let relief = relief::generate(state, seed, &grid)?;
+    let relief = eroded_relief(state, seed, &grid)?;
+    let radius = Metre::from(*state.bulk.radius.value());
     let (climate, said) = climate_outcome(
         forcing,
         &grid,
-        Metre::from(*state.bulk.radius.value()),
+        radius,
         &relief.height.values,
         &relief.sea.values,
         *state.year.value(),
@@ -161,6 +166,164 @@ pub fn build(
         "a field missing from world::FIELDS"
     );
     Ok((world, notes))
+}
+
+/// The relief of `state` on `grid` ([`relief::generate`]), eroded by
+/// its rivers ([`surface::erode`]) where the pass runs (see
+/// [`erosion_water`]): the relief [`build`] lays, before its climate.
+/// The erodibility is the table's at the grid's cell size
+/// ([`surface::erodibility`]) times the factor of its liquid and gravity
+/// ([`gravity_factor`], liquid water: the only liquid that runs, #1343).
+///
+/// # Errors
+///
+/// As [`build`].
+pub fn eroded_relief(state: &PlanetState, seed: Seed, grid: &Grid) -> Result<Relief, BuildError> {
+    let mut relief = relief::generate(state, seed, grid)?;
+    let radius = Metre::from(*state.bulk.radius.value());
+    let surface = surface::Forcing::read(state).ok();
+    if let Some(water) = erosion_water(
+        &Forcing::read(state),
+        surface.as_ref(),
+        grid,
+        radius,
+        &relief,
+    )? {
+        let erodibility = surface::erodibility(relief::cell_length(grid, radius))
+            * gravity_factor(LIQUID_WATER_DENSITY.0, water.gravity);
+        let ocean_share = relief::Forcing::read(state)?.ocean_share;
+        erode(&mut relief, grid, radius, &water, erodibility, ocean_share);
+    }
+    Ok(relief)
+}
+
+/// What the erosion of `relief` reads of its first climate
+/// ([`surface::water`]), with the year in seconds and the gravity; `None`
+/// (no erosion) without a zonal climate, a surface, a liquid that can
+/// stand on it ([`surface::Forcing::can_be_liquid`]), a water cycle, a
+/// sea or land.
+///
+/// # Errors
+///
+/// [`BuildError::Climate`] or [`BuildError::Surface`] for a climate the
+/// surface cannot read (as [`climate_outcome`]).
+fn erosion_water(
+    forcing: &Result<Forcing, ClimateError>,
+    surface: Option<&surface::Forcing>,
+    grid: &Grid,
+    radius: Metre,
+    relief: &Relief,
+) -> Result<Option<ErosionWater>, BuildError> {
+    let (Ok(forcing), Some(surface)) = (forcing, surface) else {
+        return Ok(None);
+    };
+    let (Values::F32(height), Values::U8(sea)) = (&relief.height.values, &relief.sea.values) else {
+        unreachable!("the relief stores its height as f32 and its sea mask as u8")
+    };
+    if !surface.can_be_liquid || !sea.contains(&1) || !sea.contains(&0) {
+        return Ok(None);
+    }
+    let distance = climate::sea_distance(grid, radius, sea);
+    let steps = climate::steps(forcing, grid, height, sea, &distance);
+    let Some(rain) = climate::precipitation(forcing, grid, radius, height, sea, &distance) else {
+        return Ok(None);
+    };
+    let (precipitation_mm, pet_mm, ice) = surface::water(
+        surface, forcing, grid, &steps, &rain, sea,
+    )
+    .map_err(|error| match error {
+        SurfaceError::Climate(error) => BuildError::Climate(error),
+        error => BuildError::Surface(error),
+    })?;
+    Ok(Some(ErosionWater {
+        precipitation_mm,
+        pet_mm,
+        ice,
+        year_seconds: Second::from(surface.year).0,
+        gravity: forcing.gravity.0,
+    }))
+}
+
+/// The climate's water over a relief, as the erosion reads it.
+struct ErosionWater {
+    precipitation_mm: Vec<f32>,
+    pet_mm: Vec<f32>,
+    ice: Vec<bool>,
+    year_seconds: f64,
+    /// m s⁻²
+    gravity: f64,
+}
+
+impl ErosionWater {
+    fn view(&self) -> surface::Water<'_> {
+        surface::Water {
+            precipitation_mm: &self.precipitation_mm,
+            pet_mm: &self.pet_mm,
+            ice: &self.ice,
+            year_seconds: self.year_seconds,
+        }
+    }
+}
+
+/// Erodes `relief` ([`surface::erode`]) at `erodibility`, then places the
+/// sea level back at `ocean_share` and redraws the sea mask, as
+/// [`relief::generate`] does.
+fn erode(
+    relief: &mut Relief,
+    grid: &Grid,
+    radius: Metre,
+    water: &ErosionWater,
+    erodibility: f64,
+    ocean_share: Option<Fraction>,
+) {
+    let (Values::F32(height), Values::U8(sea)) =
+        (&mut relief.height.values, &mut relief.sea.values)
+    else {
+        unreachable!("the relief stores its height as f32 and its sea mask as u8")
+    };
+    let Some(mut eroded) = surface::erode(grid, radius.0, height, sea, &water.view(), erodibility)
+    else {
+        return;
+    };
+    let level = relief::sea_level(grid, &eroded, ocean_share);
+    for h in &mut eroded {
+        *h -= level;
+    }
+    *sea = relief::sea_mask(grid, &eroded, ocean_share);
+    *height = eroded;
+}
+
+/// The erodibility at which the relief of `state` on `grid` erodes at
+/// Earth's mean rate at the start of the pass, before the factor of its
+/// liquid and gravity: the fit of the erodibility table
+/// (`docs/science/erosion.md`, "Calibrations"), for the tier-3 test that
+/// checks it. `None` where the pass does not run.
+///
+/// # Errors
+///
+/// As [`build`].
+#[doc(hidden)]
+pub fn erodibility_fit(
+    state: &PlanetState,
+    seed: Seed,
+    grid: &Grid,
+) -> Result<Option<f64>, BuildError> {
+    let forcing = Forcing::read(state);
+    let surface = match surface::Forcing::read(state) {
+        Ok(forcing) => Some(forcing),
+        Err(SurfaceError::NoSurface) => None,
+        Err(error) => return Err(BuildError::Surface(error)),
+    };
+    let relief = relief::generate(state, seed, grid)?;
+    let radius = Metre::from(*state.bulk.radius.value());
+    let Some(water) = erosion_water(&forcing, surface.as_ref(), grid, radius, &relief)? else {
+        return Ok(None);
+    };
+    let (Values::F32(height), Values::U8(sea)) = (&relief.height.values, &relief.sea.values) else {
+        unreachable!("the relief stores its height as f32 and its sea mask as u8")
+    };
+    Ok(surface::fit(grid, radius.0, height, sea, &water.view())
+        .map(|k| k / gravity_factor(LIQUID_WATER_DENSITY.0, water.gravity)))
 }
 
 /// [`Note::NoZonalProfile`] when the forcing says so, else none.

@@ -1,0 +1,268 @@
+//! The fluvial erosion pass (#635): the fit of its erodibility table on
+//! the earth-like reference world, and what the pass does to the relief,
+//! the lakes and the closed basins of the legacy oracle's archetypes and
+//! seeds, before and after.
+//!
+//! Tier 3: it builds worlds at 15 km.
+
+use regression::references;
+use science::units::Metre;
+use system::planet::Chain;
+use system::{ArchetypeId, INPUTS_SCHEMA, Inputs, Request, SystemRequest, generate_with};
+use timeline::{BodyState, Code, PlanetState, Seed};
+use world::climate::{Forcing, precipitation, sea_distance, steps};
+use world::relief::{Relief, generate};
+use world::surface::{self, LIQUID};
+use world::{Grid, Values, eroded_relief, erodibility_fit};
+
+/// Definition: the cell sizes of the erodibility table, m (#635).
+const TABLE_CELLS: [f64; 3] = [15e3, 60e3, 240e3];
+
+/// Definition: how far the table's erodibility may stray from the fit on
+/// the reference world: the table is written to four significant digits,
+/// and its sizes are the grids' nominal ones.
+const TABLE_TOLERANCE: f64 = 0.01;
+
+/// Definition: the legacy oracle's archetypes and seeds
+/// (`legacy_oracle.rs`).
+const ARCHETYPES: [&str; 7] = [
+    "earth-like",
+    "mars-like",
+    "venus-like",
+    "mercury-like",
+    "ocean-world",
+    "lava-world",
+    "super-earth",
+];
+const SEEDS: std::ops::RangeInclusive<u32> = 1..=16;
+
+/// Definition: the census's cell, the oracle's.
+const CELL: Metre = Metre(15e3);
+
+/// Definition: the hypsometry's thresholds, m above the sea (study 84's
+/// ETOPO comparison, `docs/science/erosion.md`).
+const LOW: f32 = 500.0;
+const HIGH: f32 = 2000.0;
+const TOP: f32 = 4000.0;
+
+/// The `earth-like` planet of the reference requests (request 7), at its
+/// present keyframe, with its seed.
+fn reference_earth() -> (&'static PlanetState, Seed) {
+    let earth_like = ArchetypeId(Code::of("earth-like"));
+    references()
+        .iter()
+        .flat_map(|r| r.drawn.placements.iter().zip(r.planet_timelines()))
+        .find_map(|(placement, timeline)| {
+            if placement.trial.archetype.as_ref() != Some(&earth_like) {
+                return None;
+            }
+            let (_, keyframe) = timeline.present_keyframe()?;
+            match keyframe.state() {
+                BodyState::Planet(state) => Some((state, timeline.seed)),
+                _ => None,
+            }
+        })
+        .expect("an earth-like reference planet")
+}
+
+/// Prints the erodibility fitted on the reference world at each of the
+/// table's sizes, and checks the table against it.
+#[test]
+#[ignore = "heavy: builds the earth-like reference relief and its climate at 15, 60 and 240 km"]
+fn the_erodibility_table_erodes_the_reference_at_the_earth_rate() {
+    let (state, seed) = reference_earth();
+    let radius = Metre::from(*state.bulk.radius.value());
+    let mut failures = Vec::new();
+    for cell in TABLE_CELLS {
+        let grid = Grid::for_radius(radius, Metre(cell));
+        let fitted = erodibility_fit(state, seed, &grid)
+            .expect("the reference world builds")
+            .expect("the pass runs on the reference world");
+        let table = surface::erodibility(cell);
+        println!(
+            "{:.0} km: fitted K = {fitted:.4e}, table {table:.4e}",
+            cell / 1e3
+        );
+        let close = (table / fitted - 1.0).abs() < TABLE_TOLERANCE;
+        if !close {
+            failures.push(format!(
+                "{:.0} km: table {table:.4e}, fit {fitted:.4e}",
+                cell / 1e3
+            ));
+        }
+    }
+    assert!(failures.is_empty(), "{failures:?}");
+}
+
+/// What a relief's world holds, as shares of its land.
+#[derive(Clone, Copy, Debug, Default)]
+struct Census {
+    land: f64,
+    low: f64,
+    high: f64,
+    top: f64,
+    mean_height: f64,
+    lakes: f64,
+    closed: f64,
+}
+
+/// The census of `relief` under the climate and surface of `state` (the
+/// flow of `world::build`), `None` without a surface.
+fn census(state: &PlanetState, grid: &Grid, relief: &Relief) -> Option<Census> {
+    let (Values::F32(height), Values::U8(sea)) = (&relief.height.values, &relief.sea.values) else {
+        panic!("the height is f32 and the sea mask u8")
+    };
+    let radius = Metre::from(*state.bulk.radius.value());
+    let n = grid.cell_count();
+    let total: f64 = (0..n).map(|k| grid.area(k)).sum();
+    let area =
+        |f: &dyn Fn(usize) -> bool| -> f64 { (0..n).filter(|&k| f(k)).map(|k| grid.area(k)).sum() };
+    let land = area(&|k| sea[k] == 0);
+    if land == 0.0 {
+        return None;
+    }
+    let mean_height = (0..n)
+        .filter(|&k| sea[k] == 0)
+        .map(|k| f64::from(height[k]) * grid.area(k))
+        .sum::<f64>()
+        / land;
+    let mut c = Census {
+        land: land / total,
+        low: area(&|k| sea[k] == 0 && height[k] < LOW) / land,
+        high: area(&|k| sea[k] == 0 && height[k] > HIGH) / land,
+        top: area(&|k| sea[k] == 0 && height[k] > TOP) / land,
+        mean_height,
+        lakes: f64::NAN,
+        closed: f64::NAN,
+    };
+    let (Ok(climate), Ok(forcing)) = (Forcing::read(state), surface::Forcing::read(state)) else {
+        return Some(c);
+    };
+    let distance = sea_distance(grid, radius, sea);
+    let rain = precipitation(&climate, grid, radius, height, sea, &distance);
+    let map = steps(&climate, grid, height, sea, &distance);
+    let layers = surface::layers(
+        &forcing,
+        &climate,
+        grid,
+        radius,
+        &map,
+        rain.as_ref(),
+        height,
+        sea,
+        &relief.cones,
+    )
+    .ok()?;
+    let Some((_, liquid)) = layers
+        .fields
+        .iter()
+        .find(|(id, _)| id.0 == Code::of(LIQUID))
+    else {
+        return Some(c);
+    };
+    let Values::U8(liquid) = &liquid.values else {
+        panic!("the liquid is u8")
+    };
+    c.lakes = area(&|k| sea[k] == 0 && liquid[k] != 0) / land;
+    if !layers.closed_catchment.is_empty() {
+        c.closed = area(&|k| layers.closed_catchment[k]) / land;
+    }
+    Some(c)
+}
+
+fn median(mut values: Vec<f64>) -> f64 {
+    values.retain(|v| v.is_finite());
+    if values.is_empty() {
+        return f64::NAN;
+    }
+    values.sort_by(f64::total_cmp);
+    let m = values.len() / 2;
+    if values.len() % 2 == 1 {
+        values[m]
+    } else {
+        (values[m - 1] + values[m]) / 2.0
+    }
+}
+
+/// Prints, per archetype and seed of the oracle, the hypsometry, the
+/// lakes and the closed basins of the relief alone and of the eroded
+/// relief, then the medians; it asserts nothing (a report, #635).
+#[test]
+#[ignore = "heavy: builds the oracle's worlds at 15 km twice"]
+fn the_erosion_census() {
+    for archetype in ARCHETYPES {
+        let id = ArchetypeId(Code::of(archetype));
+        let mut rows: [Vec<Census>; 2] = Default::default();
+        for seed in SEEDS {
+            let inputs = Inputs {
+                schema: INPUTS_SCHEMA,
+                seed: Seed::new(u64::from(seed)),
+                present: None,
+                request: Request::System(SystemRequest {
+                    host_mass: None,
+                    metallicity: None,
+                    archetypes: [(id.clone(), 1)].into(),
+                }),
+            };
+            let Ok(generated) = generate_with(&inputs, Chain) else {
+                continue;
+            };
+            let Some(i) = generated
+                .drawn
+                .placements
+                .iter()
+                .position(|p| p.trial.archetype.as_ref() == Some(&id))
+            else {
+                continue;
+            };
+            let timeline = &generated.timelines[i + 1];
+            let BodyState::Planet(state) = timeline.keyframes[0].state() else {
+                continue;
+            };
+            let grid = Grid::for_radius(Metre::from(*state.bulk.radius.value()), CELL);
+            let (Ok(before), Ok(after)) = (
+                generate(state, timeline.seed, &grid),
+                eroded_relief(state, timeline.seed, &grid),
+            ) else {
+                continue;
+            };
+            let eroded = before != after;
+            let (Some(b), Some(a)) = (census(state, &grid, &before), census(state, &grid, &after))
+            else {
+                continue;
+            };
+            println!(
+                "{archetype} {seed}: eroded {eroded} | land {:.3} -> {:.3}, <500 m {:.3} -> {:.3}, >2 km {:.3} -> {:.3}, >4 km {:.3} -> {:.3}, mean {:.0} -> {:.0} m, lakes {:.3} -> {:.3}, closed {:.3} -> {:.3}",
+                b.land,
+                a.land,
+                b.low,
+                a.low,
+                b.high,
+                a.high,
+                b.top,
+                a.top,
+                b.mean_height,
+                a.mean_height,
+                b.lakes,
+                a.lakes,
+                b.closed,
+                a.closed
+            );
+            rows[0].push(b);
+            rows[1].push(a);
+        }
+        for (label, row) in ["relief alone", "eroded"].iter().zip(&rows) {
+            let m = |f: fn(&Census) -> f64| median(row.iter().map(f).collect());
+            println!(
+                "MEDIAN {archetype} {label} ({} worlds): <500 m {:.3}, >2 km {:.3}, >4 km {:.3}, mean {:.0} m, lakes {:.3}, closed {:.3}",
+                row.len(),
+                m(|c| c.low),
+                m(|c| c.high),
+                m(|c| c.top),
+                m(|c| c.mean_height),
+                m(|c| c.lakes),
+                m(|c| c.closed)
+            );
+        }
+    }
+}
