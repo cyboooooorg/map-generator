@@ -12,7 +12,7 @@
 
 use crate::constants::{ASTRONOMICAL_UNIT, SOLAR_MASS_PARAMETER};
 use crate::units::{
-    AstronomicalUnit, Day, EarthFlux, EarthMass, Fraction, Gyr, Kelvin, Kilogram,
+    AstronomicalUnit, Day, Degree, EarthFlux, EarthMass, Fraction, Gyr, Kelvin, Kilogram,
     KilogramPerCubicMetre, Metre, Radian, Second, SolarLuminosity, SolarMass, Year,
 };
 use std::f64::consts::TAU;
@@ -186,6 +186,21 @@ pub fn roche_limit(
         Rigidity::Rigid => ROCHE_RIGID_COEFFICIENT,
     };
     Metre(k * radius.0 * (host_density.0 / body_density.0).cbrt())
+}
+
+/// The inclination of a moon's orbit to the orbit of its giant, from its
+/// inclination `to_equator` to the giant's equator, its node `node` on that
+/// equator and the giant's `obliquity`: `acos(cos ε cos i - sin ε sin i
+/// cos Ω)`, in [0°, 180°]. Source: Nogueira, Brasser & Gomes 2011, Icarus
+/// 214, 113, §3.3 (arXiv:1105.1179).
+pub fn inclination_to_orbit(obliquity: Degree, to_equator: Degree, node: Degree) -> Degree {
+    let (e, i, n) = (
+        Radian::from(obliquity).0,
+        Radian::from(to_equator).0,
+        Radian::from(node).0,
+    );
+    let cosine = (e.cos() * i.cos() - e.sin() * i.sin() * n.cos()).clamp(-1.0, 1.0);
+    Degree::from(Radian(cosine.acos()))
 }
 
 /// One planet of a neighbouring pair, for [`mutual_hill_spacing`].

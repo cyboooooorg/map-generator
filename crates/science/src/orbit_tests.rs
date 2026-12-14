@@ -284,3 +284,23 @@ fn the_earth_roche_limit_is_2_9_radii() {
         limit.0 / radius.0
     );
 }
+
+#[test]
+fn the_orbit_frame_inclination_spans_i_minus_to_i_plus_obliquity() {
+    let (i, e) = (Degree(157.3), Degree(28.32));
+    let close = |a: Degree, b: f64| assert!((a.0 - b).abs() < 1e-9, "{} vs {b}", a.0);
+    close(inclination_to_orbit(Degree(0.0), i, Degree(70.0)), 157.3);
+    close(inclination_to_orbit(e, Degree(0.0), Degree(70.0)), 28.32);
+    close(
+        inclination_to_orbit(e, i, Degree(0.0)),
+        360.0 - (157.3 + 28.32),
+    );
+    close(inclination_to_orbit(e, i, Degree(180.0)), 157.3 - 28.32);
+    for node in 0..360 {
+        let got = inclination_to_orbit(e, i, Degree(f64::from(node))).0;
+        assert!(
+            (128.98 - 1e-9..=174.38 + 1e-9).contains(&got),
+            "{node}: {got}"
+        );
+    }
+}
