@@ -170,11 +170,11 @@ and nitrogen seas included), all on an air of `Weights`; `surface::condense`:
 allows at a temperature (nitrogen, methane and argon, in rounds since each
 raises the others' shares) and returns the condensate; `condensables` puts an
 inventory's three condensing gases over an air's others; `cold_trapped` caps an
-air's CO₂ and NH₃ at their frost pressures (the chain's cold trap);
-`surface_age`: ages by renewal; `impacts`: impacts against the Moon's. Values:
+air's CO₂ and NH₃ at frost pressure; `surface_age`, `impacts`. Values:
 [planet atmospheres](../../docs/science/planet-atmospheres.md#climate-and-surface-liquid).
-Map layers: `snowpack`, `sublimation` (on `science::transport`), `evaporation`
-(`potential_mm`, `Edge`), `vegetation`, `basin`, `material`; see [surface layers](../../docs/science/surface-layers.md).
+Map layers: `snowpack`, `sublimation`, `evaporation` (`potential_mm`, `Edge`),
+`vegetation`, `basin`, `material`: [surface layers](../../docs/science/surface-layers.md).
+`runoff_mm`, `detachment`, `deposition`, `gravity_factor`: [erosion](../../docs/science/erosion.md).
 
 ## Radiative balance
 
