@@ -1,0 +1,317 @@
+//! Fluvial erosion of the relief: the stream-power law with deposition,
+//! solved by FastScape's implicit step on the drainage's routing.
+//!
+//! Reference: `docs/science/erosion.md`, "In the app".
+
+use rayon::prelude::*;
+use science::constants::MILLIMETRES_PER_METRE;
+use science::surface::{DISCHARGE_EXPONENT, EARTH_RATE, RESPONSE_YEARS, deposition, runoff_mm};
+
+use super::{Drainage, lakes};
+use crate::grid::Grid;
+
+/// Calibration: the time steps the duration [`RESPONSE_YEARS`] is cut
+/// into. The implicit step is stable at any step for `n = 1` (Braun &
+/// Willett 2013), but the routing, the lakes and the deposition are
+/// redrawn only between steps. Fitted on the probe of #635 (oracle seeds
+/// 1 to 16, `earth-like` at 60 km): 10 steps lowered the land by 63.7 m
+/// against 68.8 m at 20, lakes on 2.4 % of the land against 2.3 %; the
+/// user's choice (2026-12-14, #635). See
+/// `docs/science/erosion.md#calibrations`.
+pub(crate) const STEPS: usize = 10;
+
+/// Source: FastScape's relative tolerance of the Gauss–Seidel iteration
+/// on the sediment flux (`tol_rel`, Braun, `StreamPowerLaw.f90`, the
+/// default of fastscapelib-fortran): the iteration stops when the RMS
+/// change of the heights is below this share of the largest height plus
+/// [`ABSOLUTE_TOLERANCE`].
+const RELATIVE_TOLERANCE: f64 = 1e-4;
+
+/// Source: FastScape's absolute tolerance (`tol_abs`, m), as
+/// [`RELATIVE_TOLERANCE`].
+const ABSOLUTE_TOLERANCE: f64 = 1e-4;
+
+/// Source: FastScape's cap on the Gauss–Seidel iterations
+/// (`nGSStreamPowerLawMax`), as [`RELATIVE_TOLERANCE`].
+const MAX_ITERATIONS: usize = 100;
+
+/// Calibration: the erodibility `K` (m^(1 - 3m) s^m per year, with `Q`
+/// in m³ s⁻¹) by cell size (m), fitted by [`fit`] so that the earth-like
+/// reference world (the reference request 7's `earth-like`) erodes its
+/// land at [`EARTH_RATE`] on average at the start, at each size; checked
+/// by `crates/regression/tests/erosion_census.rs`. Slopes are gentler on
+/// coarser cells, and no correction of `K` for 15 to 60 km cells was
+/// found (study 84 § 4; the user's decision, 2026-12-14, #635). See
+/// `docs/science/erosion.md#calibrations`.
+const ERODIBILITY: [(f64, f64); 3] = [(15e3, 1.115e-3), (60e3, 9.193e-4), (240e3, 7.454e-4)];
+
+/// The erodibility of a grid of cells of `cell` m ([`ERODIBILITY`]):
+/// linear in `ln K` against `ln cell` between the table's sizes, the end
+/// value outside them (a definition, #635).
+pub fn erodibility(cell: f64) -> f64 {
+    let (first, last) = (ERODIBILITY[0], ERODIBILITY[ERODIBILITY.len() - 1]);
+    if cell <= first.0 {
+        return first.1;
+    }
+    ERODIBILITY
+        .windows(2)
+        .find(|w| cell <= w[1].0)
+        .map_or(last.1, |w| {
+            let t = (cell / w[0].0).ln() / (w[1].0 / w[0].0).ln();
+            (w[0].1.ln() + t * (w[1].1 / w[0].1).ln()).exp()
+        })
+}
+
+/// What the climate gives the erosion, per cell: the annual
+/// precipitation and potential evaporation (mm per year of the body),
+/// whether the cell is under perennial ice, and the year in seconds.
+pub(crate) struct Water<'a> {
+    pub precipitation_mm: &'a [f32],
+    pub pet_mm: &'a [f32],
+    pub ice: &'a [bool],
+    pub year_seconds: f64,
+}
+
+/// One step's routing: the drainage, which of its depressions hold their
+/// water (a lake), each cell's discharge (m³ s⁻¹), and each land cell's
+/// lower neighbours with their coefficient `(Q w_k)^m / L_k` (m^(3m - 1)
+/// s^-m), empty on the sea, on a depression's floor and under ice.
+struct Routing<'g> {
+    drainage: Drainage<'g>,
+    holds: Vec<bool>,
+    discharge: Vec<f64>,
+    links: Vec<Vec<(usize, f64)>>,
+}
+
+impl<'g> Routing<'g> {
+    /// The routing of `height` (m above the sea level) on `grid`, `None`
+    /// without sea.
+    fn new(
+        grid: &'g Grid,
+        radius: f64,
+        height: &[f64],
+        sea: &'g [u8],
+        water: &Water,
+    ) -> Option<Routing<'g>> {
+        let height: Vec<f32> = height.iter().map(|&h| h as f32).collect();
+        let drainage = Drainage::new(grid, &height, sea)?;
+        let (lakes, through) = lakes(grid, &drainage, water.precipitation_mm, water.pet_mm);
+        // mm times the unit sphere's area per year to m³ s⁻¹, as the
+        // `hydrology.discharge` field.
+        let scale = radius * radius / MILLIMETRES_PER_METRE / water.year_seconds;
+        let discharge: Vec<f64> = through.iter().map(|q| (q * scale).max(0.0)).collect();
+        let links = (0..grid.cell_count())
+            .into_par_iter()
+            .map_init(Vec::new, |shares, k| {
+                if sea[k] != 0 || water.ice[k] || drainage.depression(k).is_some() {
+                    return Vec::new();
+                }
+                drainage.shares(k, shares);
+                shares
+                    .iter()
+                    .map(|&(j, w)| {
+                        let length = radius * drainage.angle(k, j);
+                        (j, (discharge[k] * w).powf(DISCHARGE_EXPONENT) / length)
+                    })
+                    .collect()
+            })
+            .collect();
+        Some(Routing {
+            holds: lakes.iter().map(Option::is_some).collect(),
+            drainage,
+            discharge,
+            links,
+        })
+    }
+}
+
+/// The base level a receiver offers: the sea's surface (0 m) on the sea,
+/// its height on land.
+fn base(height: &[f64], sea: &[u8], j: usize) -> f64 {
+    if sea[j] != 0 { 0.0 } else { height[j] }
+}
+
+/// The area mean of the runoff over the land, m s⁻¹: the reference
+/// runoff `p̄` of [`deposition`] (a definition, #635).
+fn reference_runoff(grid: &Grid, sea: &[u8], water: &Water) -> f64 {
+    let (mut runoff, mut area) = (0.0, 0.0);
+    for k in (0..grid.cell_count()).filter(|&k| sea[k] == 0) {
+        let p = f64::from(water.precipitation_mm[k]);
+        let pet = f64::from(water.pet_mm[k]);
+        runoff += runoff_mm(p, pet) * grid.area(k);
+        area += grid.area(k);
+    }
+    runoff / area / MILLIMETRES_PER_METRE / water.year_seconds
+}
+
+/// The erodibility `K` at which the land of `height` erodes at
+/// [`EARTH_RATE`] on average at the start: the rate over the land's
+/// area, over the area sum of `Σ_k (Q w_k)^m S_k` (`S_k` the drop to
+/// receiver `k` over their distance, 0 under ice and on lake floors).
+/// The fit of the erodibility table (`docs/science/erosion.md`,
+/// "Calibrations"). `None` without sea, land or slope.
+pub(crate) fn fit(
+    grid: &Grid,
+    radius: f64,
+    height: &[f32],
+    sea: &[u8],
+    water: &Water,
+) -> Option<f64> {
+    let height: Vec<f64> = height.iter().map(|&h| f64::from(h)).collect();
+    let routing = Routing::new(grid, radius, &height, sea, water)?;
+    let land = (0..grid.cell_count()).filter(|&k| sea[k] == 0);
+    let (mut sum, mut area) = (0.0, 0.0);
+    for k in land {
+        let slope: f64 = routing.links[k]
+            .iter()
+            .map(|&(j, c)| c * (height[k] - base(&height, sea, j)).max(0.0))
+            .sum();
+        sum += grid.area(k) * slope;
+        area += grid.area(k);
+    }
+    (sum > 0.0).then(|| EARTH_RATE * area / sum)
+}
+
+/// `height` (m above the sea level) after [`RESPONSE_YEARS`] of fluvial
+/// erosion at erodibility `erodibility` (m^(1 - 3m) s^m per year), in
+/// [`STEPS`] steps; `None` without sea. The sea's cells keep their
+/// height.
+///
+/// Each step routes the water on the current relief ([`Drainage`],
+/// [`lakes`]), then solves FastScape's implicit step (Braun & Willett
+/// 2013; Yuan et al. 2019), receivers first: each land cell's new height
+/// is `h = (h* + Σ F_k h_k) / (1 + Σ F_k)`, `F_k = K Δt (Q w_k)^m / L_k`,
+/// `h*` its height raised by the deposition of what reaches it from
+/// upstream ([`deposition`], at most that volume over its area); the sediment flux depends on the heights,
+/// so the step repeats until the RMS change of the heights is below
+/// [`RELATIVE_TOLERANCE`] of the largest plus [`ABSOLUTE_TOLERANCE`], at
+/// most [`MAX_ITERATIONS`] times. Perennial ice receives the deposition
+/// and is not eroded; a depression's floor is neither eroded nor raised
+/// by the deposition. The sediment reaching a depression
+/// that holds a lake fills it in proportion to its depth, up to its
+/// volume; the rest is lost, as in FastScape.
+pub(crate) fn erode(
+    grid: &Grid,
+    radius: f64,
+    height: &[f32],
+    sea: &[u8],
+    water: &Water,
+    erodibility: f64,
+) -> Option<Vec<f32>> {
+    let n = grid.cell_count();
+    let area: Vec<f64> = (0..n).map(|k| grid.area(k) * radius * radius).collect();
+    let runoff = reference_runoff(grid, sea, water);
+    let dt = RESPONSE_YEARS / STEPS as f64;
+    let mut h: Vec<f64> = height.iter().map(|&x| f64::from(x)).collect();
+    for _ in 0..STEPS {
+        let routing = Routing::new(grid, radius, &h, sea, water)?;
+        h = step(&routing, &area, &h, sea, erodibility * dt, runoff, dt);
+    }
+    Some(h.iter().map(|&x| x as f32).collect())
+}
+
+/// One implicit step of `dt` years from `start`, `k_dt` the erodibility
+/// times `dt`.
+fn step(
+    routing: &Routing,
+    area: &[f64],
+    start: &[f64],
+    sea: &[u8],
+    k_dt: f64,
+    runoff: f64,
+    dt: f64,
+) -> Vec<f64> {
+    let n = start.len();
+    let drainage = &routing.drainage;
+    let order: Vec<usize> = drainage.order().iter().rev().map(|&k| k as usize).collect();
+    let mut raised = vec![0.0; n];
+    let mut held = vec![0.0; drainage.floors().len()];
+    let mut next = start.to_vec();
+    for iteration in 0..MAX_ITERATIONS {
+        let previous = std::mem::replace(&mut next, start.to_vec());
+        for &k in &order {
+            if sea[k] != 0 {
+                continue;
+            }
+            let lifted = start[k] + raised[k];
+            let (mut sum_f, mut sum_fh) = (0.0, 0.0);
+            for &(j, c) in &routing.links[k] {
+                let f = k_dt * c;
+                sum_f += f;
+                sum_fh += f * base(&next, sea, j);
+            }
+            next[k] = (lifted + sum_fh) / (1.0 + sum_f);
+        }
+        // The volume each cell sends on (m³ per year), carried down; the
+        // floors that hold a lake keep theirs.
+        let sent: Vec<[f64; 1]> = (0..n)
+            .map(|k| [(start[k] - next[k]) * area[k] / dt])
+            .collect();
+        held.fill(0.0);
+        let flux = drainage.accumulate(&sent, |d, [s]| {
+            held[d] = s;
+            routing.holds[d]
+        });
+        raised = (0..n)
+            .into_par_iter()
+            .map(|k| {
+                // A floor's sediment goes to its lake, or on with the water.
+                if sea[k] != 0 || drainage.depression(k).is_some() {
+                    return 0.0;
+                }
+                let incoming = flux[k][0] - sent[k][0];
+                // Definition: a cell keeps no more than reaches it, the
+                // incoming volume over its area (mass conservation); the
+                // law alone diverges where the runoff, so `Q`, nears 0.
+                let arrived = (incoming * dt / area[k]).max(0.0);
+                (deposition(incoming, routing.discharge[k], runoff) * dt).min(arrived)
+            })
+            .collect();
+        let largest = next.iter().fold(0.0_f64, |m, x| m.max(x.abs()));
+        let squares: Vec<f64> = next
+            .par_iter()
+            .zip(&previous)
+            .map(|(x, y)| (x - y).powi(2))
+            .collect();
+        let rms = (squares.iter().sum::<f64>() / n as f64).sqrt();
+        if iteration > 0 && rms < RELATIVE_TOLERANCE * largest + ABSOLUTE_TOLERANCE {
+            break;
+        }
+    }
+    fill_lakes(drainage, &routing.holds, &held, area, dt, &mut next);
+    next
+}
+
+/// Raises the floors of the depressions that hold a lake by the sediment
+/// `held` reaching them (m³ per year, over `dt` years): each cell in
+/// proportion to its depth under the filled level, up to the lake's
+/// volume (FastScape).
+fn fill_lakes(
+    drainage: &Drainage,
+    holds: &[bool],
+    held: &[f64],
+    area: &[f64],
+    dt: f64,
+    height: &mut [f64],
+) {
+    let level = drainage.level();
+    for (d, floor) in drainage.floors().iter().enumerate() {
+        if !holds[d] || held[d] <= 0.0 {
+            continue;
+        }
+        let depth = |k: usize, h: &[f64]| (f64::from(level[k]) - h[k]).max(0.0);
+        let volume: f64 = floor.iter().map(|&k| depth(k, height) * area[k]).sum();
+        if volume <= 0.0 {
+            continue;
+        }
+        let share = (held[d] * dt / volume).min(1.0);
+        for &k in floor {
+            let deeper = share * depth(k, height);
+            height[k] += deeper;
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "erosion_tests.rs"]
+mod tests;

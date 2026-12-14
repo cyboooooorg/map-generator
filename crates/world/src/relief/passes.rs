@@ -212,7 +212,7 @@ impl Forcing {
 }
 
 /// Length of a cell's side, from the cube's face spanning a quarter turn.
-fn cell_length(grid: &Grid, radius: Metre) -> f64 {
+pub(crate) fn cell_length(grid: &Grid, radius: Metre) -> f64 {
     radius.0 * FRAC_PI_2 / f64::from(grid.n())
 }
 

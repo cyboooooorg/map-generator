@@ -270,6 +270,23 @@ impl<'a> Drainage<'a> {
         })
     }
 
+    /// Every cell, upstream first: filled level descending, ties by the
+    /// flat gradient descending, then index.
+    pub(super) fn order(&self) -> &[u32] {
+        &self.order
+    }
+
+    /// The filled level of each cell.
+    pub(super) fn level(&self) -> &[f32] {
+        &self.level
+    }
+
+    /// The great-circle angle between the centres of cells `a` and `b`,
+    /// radians.
+    pub(super) fn angle(&self, a: usize, b: usize) -> f64 {
+        angle(&self.points, a, b)
+    }
+
     /// The depressions' floors, each lowest first, ties by index.
     pub fn floors(&self) -> &[Vec<usize>] {
         &self.floors
