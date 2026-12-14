@@ -2614,3 +2614,81 @@ fn the_onset_is_the_excess_root_to_an_f64() {
     );
     assert_eq!(calls.get(), f64::MANTISSA_DIGITS - 1, "halvings");
 }
+
+#[test]
+fn the_adiabat_continued_from_its_own_levels_is_the_column_s() {
+    // `continued_adiabat` lifts each level's air by the column's own step
+    // (`climb`): started from a level of the column's adiabat, it lands on
+    // the next one, to the bit, through water's onset and triple point
+    // (Earth), CO₂'s condensation aloft (Mars), from the surface and
+    // across its triple point (the CO₂-rich air), N₂'s aloft (Titan) and
+    // from a liquid ground across its triple point (the saturated
+    // nitrogen). On Titan and the nitrogen, N₂'s frost curve sits 0.27 %
+    // over its liquid's at the triple point: a parcel whose saturation
+    // were decided afresh there would rise dry by up to 0.011 K before
+    // condensing again, which is why a parcel no warmer than the adiabat
+    // keeps the adiabat's saturations.
+    let cases: [(&str, PartialPressures, f64, MetrePerSecondSquared, Profile); 6] = [
+        (
+            "Earth",
+            earth_upper_air(EARTH_SURFACE_K),
+            EARTH_SURFACE_K,
+            EARTH,
+            Profile::CLIMATE,
+        ),
+        (
+            "Earth, plateau",
+            earth_upper_air(EARTH_SURFACE_K),
+            EARTH_SURFACE_K,
+            EARTH,
+            Profile::PLATEAU,
+        ),
+        (
+            "Mars",
+            MARS_SURFACE_AIR,
+            MARS_SURFACE_K,
+            MARS,
+            Profile::CLIMATE,
+        ),
+        (
+            "CO₂-rich",
+            CO2_RICH_AIR,
+            CO2_SMOOTH_RANGE_K.0,
+            EARTH,
+            Profile::CLEAR,
+        ),
+        (
+            "Titan",
+            TITAN_SURFACE_AIR,
+            TITAN_SURFACE_K,
+            TITAN,
+            Profile::CLIMATE,
+        ),
+        (
+            "nitrogen",
+            saturated_nitrogen(NITROGEN_STATES_K[2]),
+            NITROGEN_STATES_K[2],
+            TITAN,
+            Profile::CLEAR,
+        ),
+    ];
+    for (name, gases, surface_k, gravity, profile) in cases {
+        let (_, adiabat) =
+            column_temperatures(&gases, surface_k, 0.0, gravity.0, profile).expect("an air");
+        let continued = continued_adiabat(&gases, surface_k, gravity.0, profile, &adiabat)
+            .expect("one temperature per level");
+        let co2 = co2_saturates(&gases, Kelvin(surface_k), Kelvin(0.0), gravity, profile);
+        println!(
+            "{name}: {} levels, {:.2} to {:.2} K, CO₂ condenses {co2}",
+            adiabat.len(),
+            adiabat[0],
+            adiabat[adiabat.len() - 1],
+        );
+        assert_eq!(continued, adiabat[1..], "{name}");
+    }
+    // Not one temperature per level: none.
+    let gases = earth_upper_air(EARTH_SURFACE_K);
+    assert!(
+        continued_adiabat(&gases, EARTH_SURFACE_K, EARTH.0, Profile::CLIMATE, &[1.0]).is_none()
+    );
+}

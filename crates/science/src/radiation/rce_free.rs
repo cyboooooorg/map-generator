@@ -19,9 +19,20 @@
 //! on the floor with a gain that would not warm it. No block away from the
 //! ground is pooled: on Earth the fit pooled the mesosphere from
 //! 9.2e-4 bar up, where the ground's adiabat has reached CO₂'s frost
-//! line, and bent a stable radiative layer; regions cut off from the
-//! ground are #1333's. The fit reads the virtual temperatures within
-//! [`RADIATIVE_MARGIN_K`], as [`UpperProfile`] reads "on the adiabat".
+//! line, and bent a stable radiative layer. The fit reads the virtual
+//! temperatures within [`RADIATIVE_MARGIN_K`], as [`UpperProfile`] reads
+//! "on the adiabat".
+//!
+//! *Regions cut off from the ground* (study 83 § 2, #1333): detected on
+//! the equilibrium the search ends on, not fitted. Level `i + 1` belongs
+//! to level `i`'s convective region when it is no warmer than the column's
+//! own adiabat continued from level `i` ([`continued_adiabat`], the step
+//! the column takes up its adiabat), within [`RADIATIVE_MARGIN_K`]: Manabe
+//! & Strickler's (1964, § 2b) lapse-rate criterion with the column's
+//! adiabat for their critical lapse rate. A region over the ground's
+//! block is cut off ([`FreeEquilibrium::detached`]). Earth's mesosphere,
+//! under the virtual-temperature rule a block, is not one: its lapse rate
+//! is under the adiabat's continued from its own levels.
 //!
 //! *`T_s` free* (study 83 § 9, decision 2): a march, then regula falsi
 //! with the Illinois rule (Dowell & Jarratt 1971), in the variant of
@@ -52,7 +63,7 @@
 //! it). `docs/science/radiative-transfer.md`, "The equilibrium with a
 //! free surface".
 
-use super::column::{LevelFluxes, Profile, Sweep, SweepWork};
+use super::column::{LevelFluxes, Profile, Sweep, SweepWork, continued_adiabat};
 use super::gases::PartialPressures;
 use super::rce::{
     ANDERSON_DEPTH, Equilibrium, Heating, LAMBDA_FLOOR_W_M2_K, MAX_ITERATIONS, RESTART_GROWTH,
@@ -138,6 +149,10 @@ pub(crate) struct Settled {
     pub(crate) resolved_k: Vec<f64>,
     /// The top level of the ground's block (0: the ground alone).
     pub(crate) ground_top: usize,
+    /// Each level's temperature, K, from the ground up.
+    pub(crate) temperature_k: Vec<f64>,
+    /// The floor of each level, K: the column's adiabat from the surface.
+    pub(crate) adiabat_k: Vec<f64>,
     /// Each level's gain, W/m² (none at the ground).
     #[cfg_attr(not(test), expect(dead_code, reason = "the tests read it"))]
     pub(crate) gain_w_m2: Vec<f64>,
@@ -239,6 +254,8 @@ impl<R: Radiator> Held<R> {
                     tolerance_w_m2: tolerance,
                     resolved_k: resolved(tolerance, &fluxes.lambda),
                     ground_top: top,
+                    temperature_k: self.temperature_k.clone(),
+                    adiabat_k: self.adiabat_k.clone(),
                     gain_w_m2: gain,
                 });
             }
@@ -321,6 +338,55 @@ fn ground_budget(
     light + infrared + block_gain_w_m2.iter().sum::<f64>()
 }
 
+/// Whether the levels at `temperature_k`, from the ground up, hold a
+/// convective region cut off from the ground's block, whose top is level
+/// `ground_top`: Manabe & Strickler's (1964, § 2b) convective layer not
+/// touching the ground, read as Wiki study 83 § 2 does. Level `i + 1`
+/// belongs to the region of level `i` when it is no warmer than
+/// `continued_k[i]`, the column's adiabat continued from level `i` to it
+/// ([`continued_adiabat`]), within [`RADIATIVE_MARGIN_K`]; a region is a
+/// run of two levels or more so linked. The levels linked upward from
+/// `ground_top` belong to the ground's region (the user's decision of
+/// 2026-12-14: a level that continues the ground's adiabat is not cut
+/// off). A region above them counts as cut off only when one of its
+/// levels sits on its floor `floor_k` (the ground's adiabat, within
+/// [`RADIATIVE_MARGIN_K`]): the floor `max(T_radiative, A)` then feeds it
+/// with heat convection cannot carry across the stable layer under it,
+/// Wiki study 82's defect (the user's decision of 2026-12-14). A region
+/// that balances radiatively above its floor is not fed: Earth's top
+/// level, 18.6 K colder than the adiabat continued from the level under
+/// it over the grid's last, short step, is 160 K over its floor.
+fn detached(
+    temperature_k: &[f64],
+    continued_k: &[f64],
+    floor_k: &[f64],
+    ground_top: usize,
+) -> bool {
+    let linked = |i: usize| temperature_k[i + 1] <= continued_k[i] + RADIATIVE_MARGIN_K;
+    let floored = |i: usize| temperature_k[i] <= floor_k[i] + RADIATIVE_MARGIN_K;
+    let mut top = ground_top;
+    while top < continued_k.len() && linked(top) {
+        top += 1;
+    }
+    // Each run of linked levels above the ground's region: fed if a level
+    // of it is on its floor.
+    let mut i = top + 1;
+    while i < continued_k.len() {
+        if !linked(i) {
+            i += 1;
+            continue;
+        }
+        let start = i;
+        while i < continued_k.len() && linked(i) {
+            i += 1;
+        }
+        if (start..=i).any(floored) {
+            return true;
+        }
+    }
+    false
+}
+
 /// Pool-adjacent-violators: the weighted isotonic fit of `tv` (one value
 /// per level, the ground first), non-decreasing upward, the ground's value
 /// pinned at `ground` (an infinite weight). A level no more than
@@ -379,6 +445,15 @@ pub struct FreeEquilibrium {
     /// Whether the ground's block is convective: it holds a level of air
     /// over the ground.
     pub ground_convective: bool,
+    /// Whether a convective region is cut off from the ground's block
+    /// (Manabe & Strickler 1964, § 2b and eq. 5a; Wiki study 83 § 2): two
+    /// levels or more over the ground's block, each no warmer than the
+    /// column's adiabat continued from the level under it, within
+    /// [`RADIATIVE_MARGIN_K`] ([`detached`]). Such a region is detected,
+    /// not fitted: it keeps the floor of the levels above the ground's
+    /// block (#1333). With no convective ground, it is the case decision 3
+    /// of Wiki study 83 sends to the skin climate (#850).
+    pub detached: bool,
 }
 
 /// [`FreeEquilibrium`] with the last held solve, which the tests read
@@ -460,6 +535,10 @@ pub(crate) fn solve_rce_free_with(
         first_guess.0,
         previous,
         max_iterations,
+        |surface_k, temperature_k| {
+            continued_adiabat(gases, surface_k, gravity.0, profile, temperature_k)
+                .ok_or(RceFailure::NoAir)
+        },
         |surface_k, start| {
             let e = Equilibrium::start(
                 gases,
@@ -532,11 +611,17 @@ fn evaluate<R: Radiator>(
 /// `dOLR/dT_s` where it sends out what it absorbs), at most
 /// [`STEP_CAP_K`]; the march then follows its secant, the grey slope again
 /// where the secant does not fall, at most [`STEP_CAP_K`] a step.
+///
+/// The equilibrium it ends on is read for a region cut off from the
+/// ground ([`detached`]), `continued` giving, at a surface temperature,
+/// the column's adiabat continued from each of the levels' temperatures
+/// ([`continued_adiabat`]).
 fn free<R: Radiator>(
     absorbed_w_m2: f64,
     first_guess_k: f64,
     previous: Option<&UpperProfile>,
     max_iterations: usize,
+    continued: impl Fn(f64, &[f64]) -> Result<Vec<f64>, RceFailure>,
     mut held_at: impl FnMut(f64, Option<&UpperProfile>) -> Result<Held<R>, RceFailure>,
 ) -> Result<Root, RceFailure> {
     let tolerance = (TOLERANCE_SHARE * absorbed_w_m2).max(TOLERANCE_FLOOR_W_M2);
@@ -596,6 +681,7 @@ fn free<R: Radiator>(
         }
         b = c;
     }
+    let continued_k = continued(b.surface_k, &b.settled.temperature_k)?;
     Ok(Root {
         equilibrium: FreeEquilibrium {
             surface: Kelvin(b.surface_k),
@@ -604,6 +690,12 @@ fn free<R: Radiator>(
             resolved_k: b.settled.resolved_k.clone(),
             evaluations,
             ground_convective: b.settled.ground_top > 0,
+            detached: detached(
+                &b.settled.temperature_k,
+                &continued_k,
+                &b.settled.adiabat_k,
+                b.settled.ground_top,
+            ),
         },
         settled: b.settled,
     })
