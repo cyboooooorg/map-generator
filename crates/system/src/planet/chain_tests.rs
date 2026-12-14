@@ -1109,7 +1109,7 @@ fn a_moon_draws_no_impact_moon() {
 
 #[test]
 #[ignore = "heavy: two or more whole chains at 1 au, about 6 s each at opt-level 0"]
-fn a_rocky_planet_with_an_impact_moon_gets_one_numbered_1() {
+fn a_rocky_planet_with_an_impact_moon_places_it() {
     // The first seed with an impact moon is placed; the first corotating
     // planet turns once per orbit of that moon, bit for bit, Kepler's
     // period with the planet's mass as the host.
@@ -1127,16 +1127,25 @@ fn a_rocky_planet_with_an_impact_moon_gets_one_numbered_1() {
             let (state, kept) = super::model_with_moon(&planet, &mut trace).unwrap();
             let kept = kept.expect("the model keeps the moon");
             assert_eq!((kept.mass, kept.axis), (impact.mass, impact.axis));
-            let moon = crate::moons::of_impact(
+            let (moons, _) = crate::moons::of_rocky(
                 (SystemNumber::new(SYSTEM).unwrap(), Seed::new(1)),
                 0,
                 &planet,
                 &state,
-                impact,
+                Some(impact),
+                t.age,
                 &mut trace,
             )
             .unwrap();
-            let expected = Designation::moon(SystemNumber::new(SYSTEM).unwrap(), 0, 1).unwrap();
+            // Numbered closest first: a captured moon may sit inside it.
+            let (k, moon) = moons
+                .iter()
+                .enumerate()
+                .find(|(_, moon)| moon.trial.mass.value().0 == impact.mass.0)
+                .expect("the impact moon is placed");
+            let number = u32::try_from(k).unwrap() + 1;
+            let expected =
+                Designation::moon(SystemNumber::new(SYSTEM).unwrap(), 0, number).unwrap();
             assert_eq!(moon.designation, expected);
             assert_eq!(
                 moon.trial.orbit.host,

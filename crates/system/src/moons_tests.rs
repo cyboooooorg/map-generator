@@ -129,7 +129,7 @@ fn the_outer_axis_lies_delta_mutual_hill_radii_out() {
     }
 }
 
-/// A Jupiter at 5.2 au round the Sun, its R_H/3 at 0.118 au (derived).
+/// A Jupiter at 5.2 au round the Sun, its 0.36 R_H at 0.128 au (derived).
 fn jupiter_layout(reach: f64) -> Layout {
     Layout {
         radius: AstronomicalUnit::from(Metre(71_492e3)),
@@ -140,7 +140,7 @@ fn jupiter_layout(reach: f64) -> Layout {
 
 #[test]
 fn a_chain_keeps_its_spacing_resonances_and_mass() {
-    let layout = jupiter_layout(0.118);
+    let layout = jupiter_layout(0.128);
     let host = layout.host();
     let mut r = rng(4);
     for _ in 0..500 {
@@ -200,7 +200,7 @@ const SUN: SolarMass = SolarMass(1.0);
 
 #[test]
 fn the_tides_strip_a_hot_jupiter_and_spare_jupiter() {
-    let layout = jupiter_layout(0.118);
+    let layout = jupiter_layout(0.128);
     let bound = |axis| {
         max_moon_mass(
             SUN,
@@ -220,4 +220,311 @@ fn the_tides_strip_a_hot_jupiter_and_spare_jupiter() {
             assert!(moon.mass.0 < cold.0, "{} vs {}", moon.mass.0, cold.0);
         }
     }
+}
+
+#[test]
+fn the_giants_use_the_036_reach() {
+    use crate::planet::testing::{EARTH, reference_trial};
+    let mut trace = Trace::new();
+    let (trial, _) = reference_trial(&mut trace, &EARTH);
+    let around = &trial.orbit;
+    let (a, e) = (
+        around.semi_major_axis.value().0,
+        around.eccentricity.value().get(),
+    );
+    let star = trial.host_mass.value().0;
+    // `a (1 - e) (m / 3M)^⅓`, Jupiter's mass round the reference star.
+    let expected =
+        a * (1.0 - e) * (SolarMass::from(Kilogram::from(JUPITER)).0 / (3.0 * star)).cbrt();
+    let got = hill(&trial, JUPITER).0;
+    assert!((got / expected - 1.0).abs() < 1e-12, "{got} vs {expected}");
+    assert_eq!(tides::PROGRADE_STABLE_HILL_FRACTION, 0.36);
+    assert_eq!(RETROGRADE_REACH, 0.5);
+}
+
+/// An Earth at 1 au round the Sun: its radius, its density (5514 kg/m³,
+/// NASA NSSDCA), its Hill radius, 4.5 Gyr old; `bound` its tidal bound.
+fn earth(bound: Option<EarthMass>) -> Rocky {
+    Rocky {
+        radius: AstronomicalUnit::from(Metre::from(science::units::EarthRadius(1.0))),
+        mass: EarthMass(1.0),
+        density: KilogramPerCubicMetre(5514.0),
+        hill: AstronomicalUnit((EarthMass(1.0).0 / (3.0 * 332_946.0)).cbrt()),
+        bound,
+        age: Gyr(4.5),
+    }
+}
+
+/// A test moon `origin` of `mass` M⊕ at `a` planet radii of `earth()`.
+fn moon(origin: Origin, mass: f64, a: f64, e: f64, i: f64) -> Candidate {
+    Candidate {
+        origin,
+        mass: EarthMass(mass),
+        a: AstronomicalUnit(a * earth(None).radius.0),
+        e,
+        i: Degree(i),
+        tilt: Degree(i),
+        draws: (0.5, 0.5),
+        longitude: 0.5,
+    }
+}
+
+#[test]
+fn debris_only_without_an_impact_moon() {
+    let host = earth(None);
+    let (mut formed, mut second) = (0, 0);
+    for seed in 0..4000 {
+        assert!(debris(true, host.mass, host.radius, Degree(0.0), &mut rng(seed)).is_empty());
+        let (mut with, mut without) = (rng(seed), rng(seed));
+        debris(true, host.mass, host.radius, Degree(0.0), &mut with);
+        let moons = debris(false, host.mass, host.radius, Degree(0.0), &mut without);
+        // Every candidate is drawn: the stream ends at the same place.
+        assert_eq!(uniform(&mut with), uniform(&mut without));
+        formed += usize::from(!moons.is_empty());
+        second += usize::from(moons.len() == 2);
+        for (k, moon) in moons.iter().enumerate() {
+            let (lo, hi) = DEBRIS_ORBITS[k];
+            let radii = moon.a.0 / host.radius.0;
+            assert!((lo..=hi).contains(&radii), "{radii}");
+            assert!((DEBRIS_MASS_RATIO.0..=DEBRIS_MASS_RATIO.1).contains(&moon.mass.0));
+            assert!(moon.e < DEBRIS_ECCENTRICITY && moon.i.0 < DEBRIS_INCLINATION.0);
+            assert_eq!(moon.origin, Origin::Debris);
+        }
+    }
+    let odds = formed as f64 / 4000.0;
+    assert!((odds - DEBRIS_ODDS).abs() < 0.02, "{odds}");
+    let share = second as f64 / formed as f64;
+    assert!((share - DEBRIS_SECOND).abs() < 0.05, "{share}");
+}
+
+#[test]
+fn captured_moons_avoid_55_to_130_degrees() {
+    let hill = earth(None).hill;
+    let (mut formed, mut moons, mut retrograde) = (0, 0, 0);
+    for seed in 0..4000 {
+        let mut stream = rng(seed);
+        let drawn = captures(hill, &mut stream);
+        // Six uniforms per candidate after the odds and the count.
+        let mut fixed = rng(seed);
+        for _ in 0..2 + 6 * CAPTURE_MAX {
+            uniform(&mut fixed);
+        }
+        assert_eq!(uniform(&mut stream), uniform(&mut fixed));
+        formed += usize::from(!drawn.is_empty());
+        assert!(drawn.len() <= CAPTURE_MAX);
+        for moon in &drawn {
+            moons += 1;
+            let i = moon.i.0;
+            assert!(
+                (10.0..=55.0).contains(&i) || (130.0..=170.0).contains(&i),
+                "{i}"
+            );
+            retrograde += usize::from(i > 90.0);
+            let share = moon.a.0 / hill.0;
+            assert!((CAPTURE_ORBIT.0..=CAPTURE_ORBIT.1).contains(&share));
+            assert!((CAPTURE_ECCENTRICITY.0..=CAPTURE_ECCENTRICITY.1).contains(&moon.e));
+            let (small, large) = (
+                small_moon_mass(Metre(1e3 * CAPTURE_RADIUS_KM.0)),
+                small_moon_mass(Metre(1e3 * CAPTURE_RADIUS_KM.1)),
+            );
+            assert!((small.0..=large.0).contains(&moon.mass.0));
+        }
+    }
+    let odds = formed as f64 / 4000.0;
+    assert!((odds - CAPTURE_ODDS).abs() < 0.02, "{odds}");
+    let share = retrograde as f64 / moons as f64;
+    assert!((share - RETROGRADE_SHARE).abs() < 0.05, "{share}");
+}
+
+#[test]
+fn regular_neighbours_stay_k50_apart() {
+    // A light impact moon at 20 R⊕ and a capture straddling it: the
+    // capture is too close; one far inside is kept.
+    let host = earth(None);
+    let candidates = [
+        moon(Origin::Impact, 0.001, 20.0, 0.0, 0.0),
+        moon(Origin::Capture, 1e-10, 18.0, 0.3, 30.0),
+        moon(Origin::Capture, 1e-10, 4.0, 0.1, 30.0),
+    ];
+    assert_eq!(
+        host.fates(&candidates),
+        [Fate::Kept, Fate::TooClose(0), Fate::Kept]
+    );
+    // Over many draws, every kept pair but two captures keeps k50.
+    let mut checked = 0;
+    for seed in 0..3000 {
+        let mut candidates = debris(false, host.mass, host.radius, Degree(0.0), &mut rng(seed));
+        if seed % 2 == 0 {
+            candidates.push(moon(Origin::Impact, 0.002, 30.0, 0.0, 0.0));
+        }
+        candidates.extend(captures(host.hill, &mut rng(seed + 10_000)));
+        let fates = host.fates(&candidates);
+        let stable: Vec<&Candidate> = candidates.iter().filter(|c| host.stable(c)).collect();
+        let kept: Vec<&Candidate> = closest_first(&candidates, &fates)
+            .into_iter()
+            .map(|k| &candidates[k])
+            .collect();
+        for (x, one) in kept.iter().enumerate() {
+            for other in &kept[x + 1..] {
+                if one.origin == Origin::Capture && other.origin == Origin::Capture {
+                    continue;
+                }
+                let k50 = host.k50(&stable).unwrap();
+                assert!(host.spacing(one, other) >= k50, "seed {seed}");
+                checked += 1;
+            }
+        }
+    }
+    assert!(checked > 0);
+}
+
+#[test]
+fn captures_may_overlap_each_other() {
+    let host = earth(None);
+    let crossing = [
+        moon(Origin::Capture, 1e-10, 40.0, 0.4, 30.0),
+        moon(Origin::Capture, 2e-10, 42.0, 0.3, 150.0),
+    ];
+    assert_eq!(host.fates(&crossing), [Fate::Kept, Fate::Kept]);
+    // Still with a regular moon far inside setting a k50.
+    let mut with = crossing.to_vec();
+    with.push(moon(Origin::Debris, 1e-8, 3.0, 0.01, 1.0));
+    assert!(host.fates(&with).iter().all(|&fate| fate == Fate::Kept));
+}
+
+#[test]
+fn a_moon_past_the_reach_is_dropped() {
+    let host = earth(None);
+    let radii = host.hill.0 / host.radius.0;
+    // Apoapsis at 0.4 R_H: past the prograde 0.36, inside the retrograde 0.5.
+    let a = 0.4 * radii / 1.2;
+    let prograde = moon(Origin::Capture, 1e-10, a, 0.2, 50.0);
+    let retrograde = moon(Origin::Capture, 1e-10, a, 0.2, 140.0);
+    let far = moon(Origin::Capture, 1e-10, 0.55 * radii / 1.2, 0.2, 140.0);
+    // Rigid Roche limit of a 2 g/cm³ moon: 1.26 (5514/2000)^⅓ = 1.77 R⊕.
+    let grazing = moon(Origin::Debris, 1e-8, 2.0, 0.15, 1.0);
+    let inside = moon(Origin::Debris, 1e-8, 1.9, 0.0, 1.0);
+    assert_eq!(
+        host.fates(&[prograde, retrograde, far, grazing, inside]),
+        [
+            Fate::Unstable,
+            Fate::Kept,
+            Fate::Unstable,
+            Fate::Unstable,
+            Fate::Kept
+        ]
+    );
+    // A star-despun planet keeps only the moons under its bound.
+    let despun = earth(Some(EarthMass(5e-9)));
+    let light = moon(Origin::Debris, 1e-9, 3.0, 0.0, 0.0);
+    let heavy = moon(Origin::Debris, 1e-8, 7.0, 0.0, 0.0);
+    assert_eq!(despun.fates(&[light, heavy]), [Fate::Kept, Fate::Unstable]);
+}
+
+#[test]
+fn the_chains_impact_moon_is_always_kept() {
+    // Over the despun bound and past the reach: the chain kept it, so it stays.
+    let despun = earth(Some(EarthMass(5e-9)));
+    let radii = despun.hill.0 / despun.radius.0;
+    let impact = moon(Origin::Impact, 1e-2, radii, 0.0, 0.0);
+    assert_eq!(despun.fates(&[impact]), [Fate::Kept]);
+    // Lighter than a debris moon too close to it: the debris moon goes.
+    let host = earth(None);
+    let light = moon(Origin::Impact, 1e-9, 5.0, 0.0, 0.0);
+    let heavy = moon(Origin::Debris, 1e-8, 5.01, 0.0, 1.0);
+    assert_eq!(host.fates(&[light, heavy]), [Fate::Kept, Fate::TooClose(0)]);
+}
+
+#[test]
+fn regular_moons_are_inclined_by_their_planets_obliquity() {
+    // Obliquity 25°: the impact moon publishes 25°, a debris moon 25-27°,
+    // each derived from the obliquity, against the planet's orbit.
+    let mut trace = Trace::new();
+    let mut state = timeline::fixtures::earth_like_fixture(&mut trace, 4.5);
+    state.spin.obliquity = trace
+        .leaf(Code::of("test.obliquity"), Degree(25.0), Provenance::Input)
+        .unwrap();
+    let obliquity = state.spin.obliquity;
+    let host = earth(None);
+    let impact = ImpactMoon {
+        mass: EarthMass(0.01),
+        axis: AstronomicalUnit(20.0 * host.radius.0),
+        mass_from: state.bulk.mass.node(),
+        axis_from: state.spin.state.node(),
+    };
+    let mut published = |moon: &Candidate| {
+        let nodes = Nodes::record(moon, Some(impact), &state, &[], &mut trace).unwrap();
+        let timeline::Origin::Derived { from } = &trace.node(nodes.i.node()).unwrap().origin else {
+            panic!("the inclination derives from the obliquity");
+        };
+        assert!(from.contains(&obliquity.node()));
+        assert_eq!(*nodes.i.value(), moon.i);
+        moon.i.0
+    };
+    assert_eq!(
+        published(&impact_candidate(impact, *obliquity.value(), 0.5)),
+        25.0
+    );
+    let moons: Vec<Candidate> = (0..100)
+        .flat_map(|seed| debris(false, host.mass, host.radius, Degree(25.0), &mut rng(seed)))
+        .collect();
+    assert!(!moons.is_empty());
+    for moon in &moons {
+        let i = published(moon);
+        assert!((25.0..=27.0).contains(&i), "{i}");
+    }
+    // Round a planet tipped past 90°, a debris moon is retrograde; capped at 180°.
+    for seed in 0..100 {
+        for moon in debris(false, host.mass, host.radius, Degree(179.5), &mut rng(seed)) {
+            assert!(moon.i.0 > 90.0 && moon.i.0 <= 180.0 && moon.tilt.0 < 2.0);
+        }
+    }
+}
+
+#[test]
+fn same_seed_same_moons() {
+    let host = earth(None);
+    let draw = |seed| {
+        let mut candidates = debris(false, host.mass, host.radius, Degree(0.0), &mut rng(seed));
+        candidates.extend(captures(host.hill, &mut rng(seed)));
+        candidates
+    };
+    for seed in 0..200 {
+        let (first, second) = (draw(seed), draw(seed));
+        assert_eq!(first, second);
+        assert_eq!(host.fates(&first), host.fates(&second));
+    }
+}
+
+#[test]
+fn a_corotating_planet_names_its_impact_moon() {
+    // A capture inside the impact moon: the impact moon is number 2.
+    let host = earth(None);
+    let candidates = [
+        moon(Origin::Impact, 0.001, 16.0, 0.0, 0.0),
+        moon(Origin::Capture, 1e-10, 5.0, 0.1, 30.0),
+    ];
+    let fates = host.fates(&candidates);
+    assert_eq!(fates, [Fate::Kept, Fate::Kept]);
+    let order = closest_first(&candidates, &fates);
+    assert_eq!(order, [1, 0]);
+    let number = order.iter().position(|&k| k == 0).unwrap() as u32 + 1;
+    let mut trace = Trace::new();
+    let spin = trace
+        .leaf(
+            Code::of("test.spin"),
+            SpinState::Corotating { moon: 1 },
+            Provenance::Input,
+        )
+        .unwrap();
+    let named = corotating_with(&spin, number, &mut trace).unwrap().unwrap();
+    assert_eq!(*named.value(), SpinState::Corotating { moon: 2 });
+    let node = trace.node(named.node()).unwrap();
+    assert_eq!(node.code.as_str(), codes::COROTATING_MOON);
+    // Already right, or not corotating: unchanged.
+    assert_eq!(corotating_with(&spin, 1, &mut trace).unwrap(), None);
+    let free = trace
+        .leaf(Code::of("test.free"), SpinState::Free, Provenance::Input)
+        .unwrap();
+    assert_eq!(corotating_with(&free, 2, &mut trace).unwrap(), None);
 }
