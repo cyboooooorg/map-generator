@@ -421,7 +421,8 @@ because the moon decides the planet's day. The draws use the planet's
    linearly to 0.15 at 0.25 $R_\oplus$, the legacy ramp, anchored on
    Charon (Canup 2005); the ramp is a calibration.
 3. **Where it forms.** It starts on a circular orbit in the planet's
-   equator ($e = 0$, $i = 0$) at 1.3 times the fluid Roche limit
+   equator ($e = 0$, so inclined to the planet's orbit by the planet's
+   obliquity) at 1.3 times the fluid Roche limit
    (Kokubo et al. 2000, who find a single moon accreting there), with the
    fluid limit
    $a_R = 2.456\,(\rho_p/\rho_m)^{1/3} R_p$ (Chandrasekhar 1969). The
@@ -495,9 +496,12 @@ change to one moon never shifts the draws of another.
    moon's mass is log-uniform from $10^{-9}$ to $10^{-7}$ of the planet's:
    Canup & Salmon (2018) find debris moons under $10^{-7}$, and the floor
    is anchored on Phobos's $1.7 \times 10^{-8}$ (JPL). Its eccentricity
-   is uniform from 0 to 0.02 and its inclination uniform from 0 to 2°
-   (the legacy app's). A planet with an impact moon draws none: the
-   impact's debris went into that moon.
+   is uniform from 0 to 0.02 and its tilt to the planet's equator uniform
+   from 0 to 2° (the legacy app's). Its inclination to the planet's orbit
+   is the planet's obliquity plus that tilt, capped at 180°, a shortcut
+   that adds the two as if their nodes lined up (at most 2° off). A
+   planet with an impact moon draws none: the impact's debris went into
+   that moon.
 2. **Captured moons.** A rocky planet captures moons with odds 15 % (the
    legacy app's), one to three of them. A moon's radius is log-uniform
    from 1 to 30 km and its semi-major axis log-uniform from 0.05 to 0.3
@@ -506,11 +510,16 @@ change to one moon never shifts the draws of another.
    inclination uniform from 130° to 170°; the others are prograde, from
    10° to 55°. Both bands avoid the 55° to 130° orbits that the Kozai
    cycles and the star's tide destabilise (Carruba et al. 2002).
-3. **Density.** A debris or captured moon's density is 2.0 g/cm³, a
-   calibration anchored on Phobos (1.86) and Deimos (1.47, JPL).
+3. **Density.** A captured moon's mass is its drawn radius at 2.0
+   g/cm³, a calibration anchored on Phobos (1.86) and Deimos (1.47, JPL),
+   and the Roche check below takes that density for every debris or
+   captured moon. The density and radius a moon publishes come from its
+   own planet chain, as for any moon.
 4. **What lasts.** A moon is dropped when its apoapsis passes 0.36 of the
    Hill radius at the planet's periapsis if prograde, 0.5 if retrograde
-   (Barnes & O'Brien 2002); when its periapsis falls inside the rigid
+   (Barnes & O'Brien 2002), retrograde meaning an inclination to the
+   planet's orbit past 90°, so a debris moon of a planet tipped past 90°
+   counts as one; when its periapsis falls inside the rigid
    Roche limit (1.26 in the form above), since bodies under about 40 km
    are far below the size of a round body; or, for a planet its star has
    despun, when it is heavier than Barnes & O'Brien's bound with the rocky
@@ -518,9 +527,11 @@ change to one moon never shifts the draws of another.
 5. **Spacing.** The regular moons (impact and debris) keep at least the
    $K_{50}$ spacing of the planets between neighbours, from the system's
    age, the innermost moon's period and the RMS of their eccentricities
-   and inclinations. A captured moon keeps the same $K_{50}$ from every
+   and tilts to the equator. A captured moon keeps the same $K_{50}$ from every
    regular moon, taken from its periapsis to its apoapsis, and the
-   heavier of two keeps its place. Captured moons are not spaced among
+   heavier of two keeps its place. The impact moon is never dropped, by
+   these checks or by the spacing: its chain already braked the planet
+   with it. Captured moons are not spaced among
    themselves: irregular satellites overlap in nature (Sheppard & Jewitt
    2003; Nesvorný et al. 2003).
 6. **Numbering.** The moons are numbered closest first, whatever their
@@ -540,8 +551,10 @@ change to one moon never shifts the draws of another.
 - **The rigid Roche limit for every small moon.** A debris or captured
   moon takes the rigid limit, 1.26, as a body of a few tens of kilometres
   is not fluid; the impact moon keeps its fluid-limit birth.
-- **One density.** Debris and captured moons all weigh 2.0 g/cm³, a
-  calibration anchored on Phobos and Deimos, not drawn per body.
+- **One density.** A captured moon's mass comes from its radius at one
+  density, 2.0 g/cm³, which also sets every debris or captured moon's
+  Roche limit, a calibration anchored on Phobos and Deimos, not drawn per
+  body; the density a moon publishes comes from its own chain.
 - **Mini-Neptunes have none.** A planet that keeps an envelope draws no
   debris or captured moon: they are for rocky planets.
 - **The moon's tides, then the star's.** A rocky planet with an impact
