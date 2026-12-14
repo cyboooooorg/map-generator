@@ -37,7 +37,7 @@ pub use cover::{
     ocean_fraction, surface_vapour,
 };
 pub use erosion::{
-    DEPOSITION, DISCHARGE_EXPONENT, DURATION_YEARS, EARTH_RATE, SLOPE_EXPONENT, deposition,
+    DEPOSITION, DISCHARGE_EXPONENT, EARTH_RATE, RESPONSE_YEARS, SLOPE_EXPONENT, deposition,
     detachment, gravity_factor,
 };
 pub use evaporation::{Edge, potential_mm};

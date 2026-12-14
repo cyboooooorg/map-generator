@@ -18,10 +18,11 @@ lowering rate is a power of the discharge times a power of the slope
 again further down, more of it where the river is small for the load it
 carries (Davy & Lague 2009; Hergarten 2020b).
 
-The map runs that law on its own rivers, for 2.5 million years: the
-time real rivers take to readjust to a change of their relief (Whipple
-2001), not the much longer time they take to wear a range flat. Over
-that time an Earth-like world loses some 70 m of its land on average.
+The map will run that law on its own rivers (#635), for 2.5 million
+years: the time real rivers take to readjust to a change of their
+relief (Whipple 2001), not the much longer time they take to wear a
+range flat. Over that time an Earth-like world loses some 70 m of its
+land on average.
 Pits are cut open or filled, so the map holds fewer lakes and closed
 basins, but its land stays much higher than Earth's: rivers alone, over
 a sourced time, do not make Earth's lowlands (#1340).
@@ -42,7 +43,9 @@ is a power $a$ of the stream power per unit bed area (their eq. 2),
 whose channel width grows as $W = k_w Q^{b}$ (eq. 6, $b = 1/2$ after
 Leopold & Maddock 1953). Then $n = a$ (eq. 10c), and on discharge
 $m = a(1 - b)$ (study 84, § 3.3), so $a = 1$ gives $m = 0.5$ and
-$n = 1$. Global landscape models use the same law on discharge, with
+$n = 1$. On bedrock channels Lague (2014) measures $b = 0.35 \pm 0.11$
+instead, which would give $m = 0.65$ (study 84, § 3.3). Global
+landscape models use the same law on discharge, with
 the same exponents (Salles 2019, eq. 5; Salles et al. 2023).
 
 **The exponents in the field.** The ratio $m/n$, the river's concavity,
@@ -72,7 +75,8 @@ erodibility is Earth's times $\rho_{\ell}\,g / (\rho_{w}\,g_{\oplus})$,
 the liquid's density $\rho_{\ell}$ times the surface gravity $g$ over
 water's on Earth. That assumes the bed's own erodibility $k_e$ and the
 width coefficient $k_w$ are Earth's; no source gives them for another
-planet or another liquid.
+planet or another liquid. Eq. 10a's sediment term $f(q_s)$ is left
+out here: the deposition below takes its place.
 
 ### Deposition
 
@@ -82,9 +86,14 @@ of a particle in the flow before being trapped on topography", that
 grows with the discharge. Hergarten (2020b, eqs. 28 and 32) writes the
 deposition per unit area as $G\,Q_s/A$: the sediment flux $Q_s$ over
 the drained area $A$, times a dimensionless $G$, "exactly the relation
-proposed by Davy and Lague (2009)". FastScape solves the same term
-(Yuan et al. 2019). At equilibrium a river with deposition runs steeper
-by $1 + G$ (Hergarten 2020b, eq. 33).
+proposed by Davy and Lague (2009)". That holds under uniform rain: the
+transport length grows with the water flux, so FastScape weights $A$
+by the precipitation (Yuan et al. 2019; `StreamPowerLaw.f90`). The map
+weights it by the runoff, $A = Q/\bar p$, with $\bar p$ the land-mean
+runoff of the world, so that a dry basin's sediment settles sooner
+than a wet one's (the user's decision, 2026-12-14, #635). At
+equilibrium a river with deposition runs steeper by $1 + G$ (Hergarten
+2020b, eq. 33).
 
 **Orders of magnitude.** Guerit et al. (2019) measure $G$ from the
 slopes of rivers where they leave their catchment for their fan, on 29
@@ -145,8 +154,9 @@ their sources (above).
 
 ## In the app
 
-The rules #635 decided on 2026-12-14 (track T1, #603), for the world
-pass that runs after the climate on a world with a liquid at its
+Not in the maps yet: the world pass arrives with the second part
+of #635. The rules #635 decided on 2026-12-14 (track T1, #603), for the
+world pass that will run after the climate on a world with a liquid at its
 surface and land:
 
 - **law**: $E = K\,Q^{0.5}S$, with $Q$ the discharge of the routing
@@ -162,10 +172,10 @@ surface and land:
   height is $h = (h^{*} + \sum_k F_k h_k)/(1 + \sum_k F_k)$, with
   $F_k = K\,\Delta t\,(Q\,w_k)^{m}/L_k$ over its lower neighbours $k$,
   $w_k$ their shares of its water and $L_k$ their distance, and $h^{*}$
-  its height raised by the deposition $G\,Q_s\,\Delta t/A$. The
+  its height raised by the deposition $G\,Q_s\,\bar p\,\Delta t/Q$. The
   sediment flux comes from upstream, so the step repeats, Gauss–Seidel,
-  until the heights move by less than $10^{-4}$ of the highest plus
-  $10^{-4}$, at most 100 times (FastScape's defaults);
+  until the RMS change of the heights is less than $10^{-4}$ of the
+  highest plus $10^{-4}$ m, at most 100 times (FastScape's defaults);
 - **lakes**: a cell under its lake's level receives deposition and is
   not eroded; the sediment reaching a closed lake fills it in proportion
   to its depth, up to its volume, and the rest passes on (FastScape);

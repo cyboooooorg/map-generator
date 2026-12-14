@@ -20,15 +20,17 @@ pub const DISCHARGE_EXPONENT: f64 = 0.5;
 /// study 84 § 12.
 pub const SLOPE_EXPONENT: f64 = 1.0;
 
-/// Source: the dimensionless deposition coefficient G = 1.6, Hergarten's
-/// (2020b, Earth Surf. Dyn. 8, 841) median of the ξ-q model fits (Davy &
-/// Lague 2009; Guerit et al. 2019 give 0 to above 0.4), study 84 § 6.
+/// Source: the dimensionless deposition coefficient G = 1.6 of the ξ-q
+/// model (Davy & Lague 2009), the median of natural river profiles for
+/// n = 1 in Hergarten 2020b (Earth Surf. Dyn. 8, 841, Sect. 6), citing
+/// Guerit et al. 2019, whose abstract gives 0 to above 0.4; study 84 § 6.
 pub const DEPOSITION: f64 = 1.6;
 
-/// Source: the duration of the pass, 2.5 Myr, the upper end of the
-/// fluvial response time to a change of uplift, 0.25 to 2.5 Myr
-/// (Whipple 2001, Am. J. Sci. 301, 313), in years; study 84 § 8.
-pub const DURATION_YEARS: f64 = 2.5e6;
+/// Source: the time a river network takes to respond to a change of
+/// uplift, 0.25 to 2.5 Myr (Whipple 2001, Am. J. Sci. 301, 313, a
+/// minimum by its own statement), its upper end, in years; study 84 § 8.
+/// The world erodes its relief for this long.
+pub const RESPONSE_YEARS: f64 = 2.5e6;
 
 /// Source: Earth's land-mean erosion rate, 54 m/Myr, in metres per year:
 /// the median of 1149 ¹⁰Be basin rates (Portenga & Bierman 2011, GSA
@@ -51,15 +53,20 @@ pub fn detachment(erodibility: f64, discharge: f64, slope: f64) -> f64 {
 }
 
 /// The deposition rate `D = G Qs / A` of the ξ-q model (Davy & Lague
-/// 2009, JGR 114, F03007; Hergarten 2020b, Sect. 6): the sediment flux
-/// `sediment` (m³/yr) entering a cell, over its drained area `area`
-/// (m²), times [`DEPOSITION`]; in m/yr. Zero without area.
+/// 2009, JGR 114, F03007; Hergarten 2020b, Sect. 6), with `A` the
+/// drained area weighted by runoff, `Q / p`, as FastScape weights it by
+/// precipitation (`StreamPowerLaw.f90`, study 84 § 6): the transport
+/// length grows with the water flux, not with the bare area. `sediment`
+/// is the flux entering a cell (m³/yr), `discharge` its water flux
+/// (m³/yr) and `reference_runoff` the runoff (m/yr) at which `A` is the
+/// bare area; times [`DEPOSITION`], in m/yr. Under a uniform runoff
+/// equal to the reference it is `G Qs / A`. Zero without discharge.
 #[must_use]
-pub fn deposition(sediment: f64, area: f64) -> f64 {
-    if area <= 0.0 || sediment <= 0.0 {
+pub fn deposition(sediment: f64, discharge: f64, reference_runoff: f64) -> f64 {
+    if discharge <= 0.0 || sediment <= 0.0 {
         return 0.0;
     }
-    DEPOSITION * sediment / area
+    DEPOSITION * sediment * reference_runoff / discharge
 }
 
 /// The factor `(ρ g)^a / (ρ_w g₀)^a`, a = [`SLOPE_EXPONENT`], by which
