@@ -161,7 +161,7 @@ use crate::{Classified, Classify, Placement, SystemError, Trial, TrialOutcome};
 use chain::obliquity_of;
 use chain::{Chained, Grounded, Spun, chain, grounded, state_of};
 use draws::draw;
-use science::units::Degree;
+use science::units::{Degree, KilogramPerCubicMetre};
 use std::sync::Arc;
 use timeline::{PlanetClass, PlanetState, Spin, Trace, Traced};
 
@@ -213,6 +213,11 @@ impl PartialEq for KeptChain {
 }
 
 impl KeptChain {
+    /// The mean density node the chain formed.
+    pub(crate) fn mean_density(&self) -> Traced<KilogramPerCubicMetre> {
+        self.chained.living.settled.bare.body.bulk().mean_density
+    }
+
     /// Adopts the chain's scratch trace into `trace` ([`Trace::adopt`]):
     /// afterwards the chain's node ids are `trace`'s.
     ///

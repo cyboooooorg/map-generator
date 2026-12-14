@@ -598,3 +598,31 @@ fn after_a_capture_the_chain_is_light_inside_a_third() {
     let share = f64::from(filled) / f64::from(runs);
     assert!(share > 0.99, "non-empty share {share}");
 }
+
+#[test]
+fn only_ice_giants_capture_a_triton() {
+    assert!(captures_triton(PlanetClass::IceGiant));
+    for class in [
+        PlanetClass::HotNeptune,
+        PlanetClass::GasGiant,
+        PlanetClass::HotJupiter,
+        PlanetClass::Rocky,
+        PlanetClass::MiniNeptune,
+    ] {
+        assert!(!captures_triton(class), "{class:?}");
+    }
+}
+
+#[test]
+fn a_tilted_giant_judges_the_reach_on_the_orbit_frame() {
+    let obliquity = Degree(98.0);
+    let prograde = orbit::inclination_to_orbit(obliquity, Degree(150.0), Degree(180.0));
+    assert!((prograde.0 - 52.0).abs() < 1e-9, "{prograde:?}");
+    assert_eq!(
+        capture_reach(prograde),
+        tides::PROGRADE_STABLE_HILL_FRACTION
+    );
+    let retrograde = orbit::inclination_to_orbit(obliquity, Degree(150.0), Degree(0.0));
+    assert!((retrograde.0 - 112.0).abs() < 1e-9, "{retrograde:?}");
+    assert_eq!(capture_reach(retrograde), RETROGRADE_REACH);
+}

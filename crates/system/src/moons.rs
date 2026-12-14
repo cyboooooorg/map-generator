@@ -37,10 +37,22 @@
 //!   kept where they are; its mass is lost, not shared again (a declared
 //!   choice, #1296). Hot giants lose their moons this way.
 //! - **Roche.** The rigid Roche limit `R_p (2 ρ_p / ρ_m)^⅓` lies inside
-//!   the first orbit's lowest 4 R_p as long as `ρ_p / ρ_m < 32`, true of
-//!   every giant and moon the engine makes (pinned by the tier-2 test
-//!   `every_moon_is_a_moon_of_its_planet`): no floor is needed. Rings
-//!   come with T8.
+//!   the usual first orbit's lowest 4 R_p as long as `ρ_p / ρ_m < 32`,
+//!   true of every giant and moon the engine makes; the first orbit
+//!   after a capture starts at 2 R_p ([`REMNANT_FIRST_ORBIT_RADII`]), so
+//!   every giant moon is checked against the limit with its own density,
+//!   and one whose periapsis lies inside it is removed with its mass
+//!   (`system.moons.unstable`), the next taking its number. Rings come
+//!   with T8.
+//! - **Capture.** An ice giant captures a Triton-like moon with
+//!   [`TRITON_ODDS`] ([`triton`], on the `moons/capture` stream), last of
+//!   its moons, on a circular orbit of 12 to 16 R_p, retrograde in two
+//!   cases of three. A capture past its reach (0.5 of the Hill radius
+//!   when its inclination to the giant's orbit is above 90°, else 0.36)
+//!   or above the tidal bound is not placed and the chain stays whole.
+//!   A placed one leaves the regular moons [`REMNANT_SHARE`] of the disc,
+//!   a first orbit of 2 to 4 R_p, and a chain that stops before
+//!   [`REMNANT_CUT`] of its axis.
 //! - **Composition.** A moon inside the disc's ice line ([`ICE_LINE`]) is
 //!   rocky, outside it icy: the moon's trial carries that line as its
 //!   `ice_line`. A moon never migrated and captures no envelope
@@ -79,7 +91,7 @@ use crate::draw::placed_spin;
 use crate::impact::ImpactMoon;
 use crate::planet::chained_in;
 use crate::random::uniform;
-use crate::{Classified, Drawn, Placement, SystemError, Trial};
+use crate::{Classified, Drawn, KeptChain, Placement, SystemError, Trial};
 
 /// Cause codes of the moons' nodes.
 mod codes {
@@ -122,12 +134,28 @@ mod codes {
     /// A debris moon's tilt to its planet's equator, or a captured moon's
     /// inclination to its planet's orbit, as drawn.
     pub(crate) const DRAWN_INCLINATION: &str = "system.moons.drawn-inclination";
-    /// A rocky planet's moon past the reach, inside the Roche limit, or
-    /// above the tidal bound, dropped.
+    /// A moon past the reach, inside the Roche limit, or (a rocky
+    /// planet's) above the tidal bound, dropped.
     pub(crate) const UNSTABLE: &str = "system.moons.unstable";
     /// A rocky planet's moon closer than `k50` to a heavier kept one,
     /// dropped.
     pub(crate) const TOO_CLOSE: &str = "system.moons.too-close";
+    /// The odds that an ice giant captured a Triton-like moon, as drawn.
+    pub(crate) const TRITON_ODDS: &str = "system.moons.triton-odds";
+    /// The uniform of the captured moon's mass ratio.
+    pub(crate) const TRITON_MASS_RATIO: &str = "system.moons.triton-mass-ratio";
+    /// The uniform of the captured moon's semi-major axis.
+    pub(crate) const TRITON_AXIS_DRAW: &str = "system.moons.triton-axis-draw";
+    /// The uniform that gives the captured moon its sense.
+    pub(crate) const TRITON_SENSE: &str = "system.moons.triton-sense";
+    /// The captured moon's inclination to the giant's equator, as drawn.
+    pub(crate) const TRITON_EQUATOR_INCLINATION: &str = "system.moons.triton-equator-inclination";
+    /// The captured moon's node on the giant's equator, as drawn.
+    pub(crate) const TRITON_NODE: &str = "system.moons.triton-node";
+    /// The captured moon is icy whatever the disc: its ice line is 0 au.
+    pub(crate) const TRITON_ICE_LINE: &str = "system.moons.triton-ice-line";
+    /// The share of the disc the regular moons keep after a capture.
+    pub(crate) const REMNANT_SHARE: &str = "system.moons.remnant-share";
     /// A corotating planet's moon number, its impact moon's rank among its
     /// moons closest first.
     pub(crate) const COROTATING_MOON: &str = "system.moons.corotating-moon";
@@ -860,6 +888,36 @@ pub(crate) fn captures(hill: AstronomicalUnit, rng: &mut ChaCha8Rng) -> Vec<Cand
     moons
 }
 
+/// The reach, in Hill radii, of an orbit inclined by `inclination` to its
+/// planet's: [`RETROGRADE_REACH`] past 90° (a retrograde orbit, by
+/// definition), else [`tides::PROGRADE_STABLE_HILL_FRACTION`].
+pub(crate) fn capture_reach(inclination: Degree) -> f64 {
+    // Definition: an orbit inclined past 90° is retrograde.
+    if inclination.0 > 90.0 {
+        RETROGRADE_REACH
+    } else {
+        tides::PROGRADE_STABLE_HILL_FRACTION
+    }
+}
+
+/// Whether a giant of this class captures a Triton-like moon: ice giants
+/// only (gas giants: #1345; mini-Neptunes: #1337).
+pub(crate) fn captures_triton(class: PlanetClass) -> bool {
+    class == PlanetClass::IceGiant
+}
+
+/// Whether a moon of `moon_density` on an orbit of `a` and `e` has its
+/// periapsis inside the rigid Roche limit of its `giant` (radius, density).
+fn inside_roche(
+    giant: (Metre, KilogramPerCubicMetre),
+    moon_density: KilogramPerCubicMetre,
+    a: AstronomicalUnit,
+    e: f64,
+) -> bool {
+    let limit = orbit::roche_limit(giant.0, giant.1, moon_density, orbit::Rigidity::Rigid);
+    a.0 * (1.0 - e) <= AstronomicalUnit::from(limit).0
+}
+
 /// A Triton-like capture of an ice giant, from [`triton`].
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Triton {
@@ -933,12 +991,7 @@ impl Rocky {
     /// moon is not checked here: [`Rocky::fates`] exempts it, since the
     /// chain already braked the planet with it.
     pub(crate) fn stable(&self, moon: &Candidate) -> bool {
-        // Definition: an inclination past 90° is a retrograde orbit.
-        let share = if moon.i.0 > 90.0 {
-            RETROGRADE_REACH
-        } else {
-            tides::PROGRADE_STABLE_HILL_FRACTION
-        };
+        let share = capture_reach(moon.i);
         let roche = AstronomicalUnit::from(orbit::roche_limit(
             Metre::from(self.radius),
             self.density,
@@ -1224,14 +1277,15 @@ pub(crate) fn of_rocky(
             )?,
             inclination: traced.i,
         };
-        moons.push(placed_moon(
+        let (placement, _) = placed_moon(
             (system, system_seed),
             rank,
             number,
             planet,
             (traced.mass, orbit, host_mass, planet.trial.ice_line),
             trace,
-        )?);
+        )?;
+        moons.push(placement);
     }
     Ok((moons, corotating))
 }
@@ -1350,7 +1404,7 @@ fn placed_moon(
         Traced<AstronomicalUnit>,
     ),
     trace: &mut Trace,
-) -> Result<Placement, SystemError> {
+) -> Result<(Placement, Traced<KilogramPerCubicMetre>), SystemError> {
     let designation = Designation::moon(system, rank, number)?;
     let seed = system_seed.derive(&designation.seed_key());
     let trial = Trial {
@@ -1375,13 +1429,20 @@ fn placed_moon(
         chain.as_ref(),
         trace,
     )?;
-    Ok(Placement {
-        designation,
-        seed,
-        spin,
-        trial,
-        chain,
-    })
+    let density = chain
+        .as_ref()
+        .map(KeptChain::mean_density)
+        .ok_or(SystemError::ChainNeverAdopted)?;
+    Ok((
+        Placement {
+            designation,
+            seed,
+            spin,
+            trial,
+            chain,
+        },
+        density,
+    ))
 }
 
 /// The moons of the giant at `rank`, a gas giant when `gas`.
@@ -1400,21 +1461,53 @@ fn of_giant(
     let radius = AstronomicalUnit::from(Metre::from(*state.bulk.radius.value()));
     let star_orbit = &planet.trial.orbit;
     let star = *planet.trial.host_mass.value();
+    let axis = star_orbit.semi_major_axis;
+    let age = drawn.age;
+    let hill = hill(&planet.trial, mass);
+    let bound = max_moon_mass(star, mass, radius, *axis.value(), *age.value());
+    // The capture, when it forms: its orbit-frame inclination and whether
+    // it lasts. An unstable one is treated as no capture (decision B).
+    let capture = captures_triton(*state.class.value())
+        .then(|| triton(&mut stream("moons/capture")))
+        .flatten()
+        .map(|t| {
+            let i =
+                orbit::inclination_to_orbit(*state.spin.obliquity.value(), t.to_equator, t.node);
+            let a = AstronomicalUnit(t.radii * radius.0);
+            let mass = EarthMass(t.ratio * mass.0);
+            let fate = if a.0 >= capture_reach(i) * hill.0 {
+                Some(codes::UNSTABLE)
+            } else if mass.0 > bound.0 {
+                Some(codes::TIDAL_LOSS)
+            } else {
+                None
+            };
+            (t, i, a, mass, fate)
+        });
+    let kept = capture.filter(|c| c.4.is_none());
     let layout = Layout {
         radius,
         mass,
-        reach: AstronomicalUnit(tides::PROGRADE_STABLE_HILL_FRACTION * hill(&planet.trial, mass).0),
-        first: FIRST_ORBIT_RADII,
-        kept: 1.0,
+        reach: AstronomicalUnit(tides::PROGRADE_STABLE_HILL_FRACTION * hill.0),
+        first: if kept.is_some() {
+            REMNANT_FIRST_ORBIT_RADII
+        } else {
+            FIRST_ORBIT_RADII
+        },
+        kept: if kept.is_some() { REMNANT_SHARE } else { 1.0 },
+    };
+    let layout = match kept {
+        Some((_, _, a, ..)) => Layout {
+            reach: AstronomicalUnit(layout.reach.0.min(REMNANT_CUT * a.0)),
+            ..layout
+        },
+        None => layout,
     };
     let placed = layout.place(&disc, &draws);
-    let axis = star_orbit.semi_major_axis;
-    let age = drawn.age;
-    if placed.is_empty() {
+    if placed.is_empty() && capture.is_none() {
         return Ok(Vec::new());
     }
     // Recorded even when it removes every moon: the trace tells why.
-    let bound = max_moon_mass(star, mass, radius, *axis.value(), *age.value());
     let giant = Giant::record(&disc, planet, state, radius, trace)?;
     let bound = trace.record(
         Code::of(codes::MAX_MASS),
@@ -1427,7 +1520,24 @@ fn of_giant(
             age.node(),
         ],
     )?;
-    let mut moons = Vec::with_capacity(placed.len());
+    let remnant = kept
+        .map(|_| {
+            let share = fraction(REMNANT_SHARE, codes::REMNANT_SHARE)?;
+            Ok::<_, SystemError>(trace.leaf(
+                Code::of(codes::REMNANT_SHARE),
+                share,
+                Provenance::Imposed,
+            )?)
+        })
+        .transpose()?;
+    let capture_nodes = capture
+        .map(|c| capture_nodes(c, state, &giant, bound, trace))
+        .transpose()?;
+    let giant_body = (
+        Metre::from(*state.bulk.radius.value()),
+        *state.bulk.mean_density.value(),
+    );
+    let mut moons = Vec::with_capacity(placed.len() + 1);
     // The inner neighbour's axis, eccentricity and mass, which place the
     // next moon, kept or not.
     let mut inner: Option<(
@@ -1438,11 +1548,9 @@ fn of_giant(
     for (k, moon) in placed.iter().enumerate() {
         let share = fraction(moon.share, codes::SHARE)?;
         let share = trace.leaf(Code::of(codes::SHARE), share, Provenance::Drawn)?;
-        let moon_mass = trace.record(
-            Code::of(codes::MASS),
-            moon.mass,
-            &[share.node(), giant.disc_mass.node()],
-        )?;
+        let mut from = vec![share.node(), giant.disc_mass.node()];
+        from.extend(remnant.map(|share| share.node()));
+        let moon_mass = trace.record(Code::of(codes::MASS), moon.mass, &from)?;
         let e = fraction(moon.e, codes::ECCENTRICITY)?;
         let e = trace.leaf(Code::of(codes::ECCENTRICITY), e, Provenance::Drawn)?;
         let a = match inner {
@@ -1503,17 +1611,172 @@ fn of_giant(
             inclination: giant.inclination,
         };
         let number = moons.len() as u32 + 1;
-        moons.push(placed_moon(
+        let (placement, density) = placed_moon(
             (drawn.designation.system, drawn.seed),
             rank,
             number,
             planet,
             (moon_mass, orbit, giant.host_mass, giant.ice_line),
             trace,
-        )?);
+        )?;
+        // Numbers stay contiguous: a moon inside the Roche limit takes none.
+        if inside_roche(giant_body, *density.value(), moon.a, moon.e) {
+            roche_loss(moon_mass, a, e, density, state, trace)?;
+            continue;
+        }
+        moons.push(placement);
+    }
+    // The captured moon goes last: its axis is beyond every regular apoapsis.
+    if let (Some((_, _, a_value, ..)), Some(nodes)) = (kept, capture_nodes) {
+        let e = fraction(0.0, codes::ECCENTRICITY)?;
+        let e = trace.leaf(Code::of(codes::ECCENTRICITY), e, Provenance::Imposed)?;
+        let orbit = Orbit {
+            host: BodyPath::Planet { rank },
+            semi_major_axis: nodes.a,
+            eccentricity: e,
+            period: trace.record(
+                Code::of(codes::PERIOD),
+                orbit::period(a_value, *giant.host_mass.value()),
+                &[nodes.a.node(), giant.host_mass.node()],
+            )?,
+            perihelion_longitude: nodes.longitude,
+            inclination: nodes.i,
+        };
+        let ice_line = trace.leaf(
+            Code::of(codes::TRITON_ICE_LINE),
+            AstronomicalUnit(0.0),
+            Provenance::Imposed,
+        )?;
+        let number = moons.len() as u32 + 1;
+        let (placement, density) = placed_moon(
+            (drawn.designation.system, drawn.seed),
+            rank,
+            number,
+            planet,
+            (nodes.mass, orbit, giant.host_mass, ice_line),
+            trace,
+        )?;
+        if inside_roche(giant_body, *density.value(), a_value, 0.0) {
+            roche_loss(nodes.mass, nodes.a, e, density, state, trace)?;
+        } else {
+            moons.push(placement);
+        }
     }
     Ok(moons)
 }
+
+/// A giant moon's periapsis inside the rigid Roche limit: recorded, its
+/// mass lost.
+fn roche_loss(
+    mass: Traced<EarthMass>,
+    a: Traced<AstronomicalUnit>,
+    e: Traced<Fraction>,
+    density: Traced<KilogramPerCubicMetre>,
+    state: &PlanetState,
+    trace: &mut Trace,
+) -> Result<(), SystemError> {
+    trace.record(
+        Code::of(codes::UNSTABLE),
+        *mass.value(),
+        &[
+            mass.node(),
+            a.node(),
+            e.node(),
+            density.node(),
+            state.bulk.radius.node(),
+            state.bulk.mean_density.node(),
+        ],
+    )?;
+    Ok(())
+}
+
+/// The nodes of a captured moon.
+struct CaptureNodes {
+    mass: Traced<EarthMass>,
+    a: Traced<AstronomicalUnit>,
+    i: Traced<Degree>,
+    longitude: Traced<Degree>,
+}
+
+/// The nodes of the capture `(drawn, inclination, axis, mass, fate)`,
+/// recorded when it forms; its `fate` (past the reach, or above the
+/// tidal `bound`) is recorded too when it does not last.
+fn capture_nodes(
+    (t, i, a, mass, fate): Capture,
+    state: &PlanetState,
+    giant: &Giant,
+    bound: Traced<EarthMass>,
+    trace: &mut Trace,
+) -> Result<CaptureNodes, SystemError> {
+    let draw = |trace: &mut Trace, code: &'static str, u: f64| {
+        let u = fraction(u, code)?;
+        Ok::<_, SystemError>(trace.leaf(Code::of(code), u, Provenance::Drawn)?)
+    };
+    let odds = draw(trace, codes::TRITON_ODDS, t.draws[0])?;
+    let ratio = draw(trace, codes::TRITON_MASS_RATIO, t.draws[1])?;
+    let axis = draw(trace, codes::TRITON_AXIS_DRAW, t.draws[2])?;
+    let sense = draw(trace, codes::TRITON_SENSE, t.draws[3])?;
+    let equator = trace.leaf(
+        Code::of(codes::TRITON_EQUATOR_INCLINATION),
+        t.to_equator,
+        Provenance::Drawn,
+    )?;
+    let node = trace.leaf(Code::of(codes::TRITON_NODE), t.node, Provenance::Drawn)?;
+    let mass_node = trace.record(
+        Code::of(codes::MASS),
+        mass,
+        &[odds.node(), ratio.node(), state.bulk.mass.node()],
+    )?;
+    let a_node = trace.record(
+        Code::of(codes::SEMI_MAJOR_AXIS),
+        a,
+        &[axis.node(), state.bulk.radius.node()],
+    )?;
+    let i_node = trace.record(
+        Code::of(codes::INCLINATION),
+        i,
+        &[
+            state.spin.obliquity.node(),
+            equator.node(),
+            node.node(),
+            sense.node(),
+        ],
+    )?;
+    let longitude = trace.leaf(
+        Code::of(codes::PERIHELION_LONGITUDE),
+        Degree(FULL_TURN.0 * t.longitude),
+        Provenance::Drawn,
+    )?;
+    if let Some(code) = fate {
+        let mut from = vec![
+            mass_node.node(),
+            a_node.node(),
+            i_node.node(),
+            giant.host_mass.node(),
+            state.bulk.radius.node(),
+        ];
+        if code == codes::TIDAL_LOSS {
+            from.push(bound.node());
+        }
+        trace.record(Code::of(code), mass, &from)?;
+    }
+    Ok(CaptureNodes {
+        mass: mass_node,
+        a: a_node,
+        i: i_node,
+        longitude,
+    })
+}
+
+/// A Triton-like capture with its orbit-frame inclination, axis, mass
+/// and, when it does not last, the code that says why.
+type Capture = (
+    Triton,
+    Degree,
+    AstronomicalUnit,
+    EarthMass,
+    Option<&'static str>,
+);
 
 /// `value` as a fraction, or `contract.not-finite` under `code`.
 fn fraction(value: f64, code: &str) -> Result<Fraction, SystemError> {
