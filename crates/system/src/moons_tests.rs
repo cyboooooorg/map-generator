@@ -263,6 +263,7 @@ fn moon(origin: Origin, mass: f64, a: f64, e: f64, i: f64) -> Candidate {
         a: AstronomicalUnit(a * earth(None).radius.0),
         e,
         i: Degree(i),
+        tilt: Degree(i),
         draws: (0.5, 0.5),
         longitude: 0.5,
     }
@@ -273,10 +274,10 @@ fn debris_only_without_an_impact_moon() {
     let host = earth(None);
     let (mut formed, mut second) = (0, 0);
     for seed in 0..4000 {
-        assert!(debris(true, host.mass, host.radius, &mut rng(seed)).is_empty());
+        assert!(debris(true, host.mass, host.radius, Degree(0.0), &mut rng(seed)).is_empty());
         let (mut with, mut without) = (rng(seed), rng(seed));
-        debris(true, host.mass, host.radius, &mut with);
-        let moons = debris(false, host.mass, host.radius, &mut without);
+        debris(true, host.mass, host.radius, Degree(0.0), &mut with);
+        let moons = debris(false, host.mass, host.radius, Degree(0.0), &mut without);
         // Every candidate is drawn: the stream ends at the same place.
         assert_eq!(uniform(&mut with), uniform(&mut without));
         formed += usize::from(!moons.is_empty());
@@ -352,7 +353,7 @@ fn regular_neighbours_stay_k50_apart() {
     // Over many draws, every kept pair but two captures keeps k50.
     let mut checked = 0;
     for seed in 0..3000 {
-        let mut candidates = debris(false, host.mass, host.radius, &mut rng(seed));
+        let mut candidates = debris(false, host.mass, host.radius, Degree(0.0), &mut rng(seed));
         if seed % 2 == 0 {
             candidates.push(moon(Origin::Impact, 0.002, 30.0, 0.0, 0.0));
         }
@@ -427,13 +428,64 @@ fn the_chains_impact_moon_is_always_kept() {
     let radii = despun.hill.0 / despun.radius.0;
     let impact = moon(Origin::Impact, 1e-2, radii, 0.0, 0.0);
     assert_eq!(despun.fates(&[impact]), [Fate::Kept]);
+    // Lighter than a debris moon too close to it: the debris moon goes.
+    let host = earth(None);
+    let light = moon(Origin::Impact, 1e-9, 5.0, 0.0, 0.0);
+    let heavy = moon(Origin::Debris, 1e-8, 5.01, 0.0, 1.0);
+    assert_eq!(host.fates(&[light, heavy]), [Fate::Kept, Fate::TooClose(0)]);
+}
+
+#[test]
+fn regular_moons_are_inclined_by_their_planets_obliquity() {
+    // Obliquity 25°: the impact moon publishes 25°, a debris moon 25-27°,
+    // each derived from the obliquity, against the planet's orbit.
+    let mut trace = Trace::new();
+    let mut state = timeline::fixtures::earth_like_fixture(&mut trace, 4.5);
+    state.spin.obliquity = trace
+        .leaf(Code::of("test.obliquity"), Degree(25.0), Provenance::Input)
+        .unwrap();
+    let obliquity = state.spin.obliquity;
+    let host = earth(None);
+    let impact = ImpactMoon {
+        mass: EarthMass(0.01),
+        axis: AstronomicalUnit(20.0 * host.radius.0),
+        mass_from: state.bulk.mass.node(),
+        axis_from: state.spin.state.node(),
+    };
+    let mut published = |moon: &Candidate| {
+        let nodes = Nodes::record(moon, Some(impact), &state, &[], &mut trace).unwrap();
+        let timeline::Origin::Derived { from } = &trace.node(nodes.i.node()).unwrap().origin else {
+            panic!("the inclination derives from the obliquity");
+        };
+        assert!(from.contains(&obliquity.node()));
+        assert_eq!(*nodes.i.value(), moon.i);
+        moon.i.0
+    };
+    assert_eq!(
+        published(&impact_candidate(impact, *obliquity.value(), 0.5)),
+        25.0
+    );
+    let moons: Vec<Candidate> = (0..100)
+        .flat_map(|seed| debris(false, host.mass, host.radius, Degree(25.0), &mut rng(seed)))
+        .collect();
+    assert!(!moons.is_empty());
+    for moon in &moons {
+        let i = published(moon);
+        assert!((25.0..=27.0).contains(&i), "{i}");
+    }
+    // Round a planet tipped past 90°, a debris moon is retrograde; capped at 180°.
+    for seed in 0..100 {
+        for moon in debris(false, host.mass, host.radius, Degree(179.5), &mut rng(seed)) {
+            assert!(moon.i.0 > 90.0 && moon.i.0 <= 180.0 && moon.tilt.0 < 2.0);
+        }
+    }
 }
 
 #[test]
 fn same_seed_same_moons() {
     let host = earth(None);
     let draw = |seed| {
-        let mut candidates = debris(false, host.mass, host.radius, &mut rng(seed));
+        let mut candidates = debris(false, host.mass, host.radius, Degree(0.0), &mut rng(seed));
         candidates.extend(captures(host.hill, &mut rng(seed)));
         candidates
     };

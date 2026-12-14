@@ -184,7 +184,9 @@ is refused before the system is drawn (`adapters.world.invalid-body`); the
 star `A` is refused once it is drawn (`adapters.world.not-a-planet`), and so
 is a planet without a solid surface (`world.relief.no-surface`). A moon's body
 part (`--body "b I"`, upper-case Roman numerals from `I`) names one of a
-giant's regular moons, whose world is built as a planet's (#1296); a moon the
+planet's moons, closest first: a giant's regular moons (#1296) or a rocky
+planet's impact, debris and captured moons (#1297), whose world is built as a
+planet's; a moon the
 system does not have ends the run with `adapters.world.no-such-body`.
 Multiple-star systems (#585) will name their stars `A`, `B`… with no change to
 the flag.

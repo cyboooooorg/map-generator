@@ -30,8 +30,8 @@ pub struct Generated {
 }
 
 /// The timelines of the system `inputs` asks for: the star's first, then
-/// one per planet in the draw's order, then one per moon of the giants
-/// (grouped by planet, closest first, #1296), each with one keyframe at
+/// one per planet in the draw's order, then one per moon (grouped by
+/// planet, closest first: #1296, #1297), each with one keyframe at
 /// the present. A planet's timeline carries its body seed.
 ///
 /// # Errors
@@ -67,9 +67,9 @@ pub fn generate_with(inputs: &Inputs, classify: impl Classify) -> Result<Generat
         .collect::<Result<Vec<_>, _>>()?
         .into_iter()
         .unzip();
-    // The giants' moons read their modelled planets (#1296); a rocky
-    // planet's impact moon is placed with them (#1297).
-    drawn.moons = moons::draw(&drawn, &mut states, &impacts, &mut trace)?;
+    // The moons read their modelled planets: the giants' regular moons
+    // (#1296), a rocky planet's impact, debris and captured moons (#1297).
+    drawn.moons = moons::draw(&mut drawn, &mut states, &impacts, &mut trace)?;
     for moon in &drawn.moons {
         states.push(model(moon, &mut trace)?);
     }
