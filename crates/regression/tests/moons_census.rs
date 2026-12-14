@@ -175,7 +175,10 @@ fn the_giant_moons_census() {
     );
     println!("synchronous moons: {synchronous} of {moons}");
     let captures = all.iter().filter(|chain| chain.capture.is_some()).count();
-    println!("captured moons: {captures} of {} giants with moons", all.len());
+    println!(
+        "captured moons: {captures} of {} giants with moons",
+        all.len()
+    );
     assert!(!all.is_empty(), "no giant got moons");
     assert!(captures > 0, "no ice giant captured a moon");
 }
