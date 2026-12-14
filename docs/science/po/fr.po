@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: The science behind map-generator\n"
-"POT-Creation-Date: 2026-12-14T01:36:57+01:00\n"
+"POT-Creation-Date: 2026-12-14T11:38:40+01:00\n"
 "PO-Revision-Date: 2026-12-08T01:32:59+01:00\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -155,6 +155,10 @@ msgstr ""
 #: SUMMARY.md rivers-and-lakes.md
 msgid "How does water find its way to the sea?"
 msgstr "Comment l’eau trouve-t-elle son chemin jusqu’à la mer ?"
+
+#: SUMMARY.md erosion.md
+msgid "How do rivers wear the land down?"
+msgstr "Comment les rivières usent-elles les terres ?"
 
 #: SUMMARY.md biomes.md
 msgid "Which biome is it: forest, steppe, ice sheet or hydrocarbon sea?"
@@ -892,10 +896,10 @@ msgstr ""
 #: planet-interiors.md atmospheres.md planet-atmospheres.md
 #: axial-tilt-climate.md energy-balance-climate.md surface-temperature.md
 #: precipitation.md rain-shadows.md climate-classes.md surface-layers.md
-#: rivers-and-lakes.md biomes.md impact-craters.md plate-tectonics.md
-#: mountains-and-gravity.md volcanoes.md plant-colours.md radiative-transfer.md
-#: gas-heat-capacity.md ozone.md longwave-absorbers.md nitrogen-phases.md
-#: life-gases.md
+#: rivers-and-lakes.md erosion.md biomes.md impact-craters.md
+#: plate-tectonics.md mountains-and-gravity.md volcanoes.md plant-colours.md
+#: radiative-transfer.md gas-heat-capacity.md ozone.md longwave-absorbers.md
+#: nitrogen-phases.md life-gases.md
 msgid "Sources"
 msgstr "Sources"
 
@@ -981,7 +985,7 @@ msgstr ""
 #: how-many-moons.md moon-shapes.md gas-giant-bands.md planet-interiors.md
 #: atmospheres.md axial-tilt-climate.md energy-balance-climate.md
 #: surface-temperature.md precipitation.md rain-shadows.md climate-classes.md
-#: surface-layers.md rivers-and-lakes.md biomes.md impact-craters.md
+#: surface-layers.md rivers-and-lakes.md erosion.md biomes.md impact-craters.md
 #: plate-tectonics.md mountains-and-gravity.md volcanoes.md plant-colours.md
 #: radiative-transfer.md gas-heat-capacity.md ozone.md longwave-absorbers.md
 #: nitrogen-phases.md life-gases.md
@@ -1017,7 +1021,7 @@ msgstr ""
 #: how-many-moons.md moon-shapes.md gas-giant-bands.md planet-interiors.md
 #: atmospheres.md axial-tilt-climate.md energy-balance-climate.md
 #: surface-temperature.md precipitation.md rain-shadows.md climate-classes.md
-#: surface-layers.md rivers-and-lakes.md biomes.md impact-craters.md
+#: surface-layers.md rivers-and-lakes.md erosion.md biomes.md impact-craters.md
 #: plate-tectonics.md mountains-and-gravity.md volcanoes.md plant-colours.md
 #: radiative-transfer.md gas-heat-capacity.md ozone.md longwave-absorbers.md
 #: nitrogen-phases.md life-gases.md
@@ -1705,10 +1709,10 @@ msgstr ""
 #: moon-shapes.md gas-giant-bands.md planet-interiors.md atmospheres.md
 #: axial-tilt-climate.md energy-balance-climate.md surface-temperature.md
 #: precipitation.md rain-shadows.md climate-classes.md surface-layers.md
-#: rivers-and-lakes.md biomes.md impact-craters.md plate-tectonics.md
-#: mountains-and-gravity.md volcanoes.md plant-colours.md radiative-transfer.md
-#: gas-heat-capacity.md ozone.md longwave-absorbers.md nitrogen-phases.md
-#: life-gases.md
+#: rivers-and-lakes.md erosion.md biomes.md impact-craters.md
+#: plate-tectonics.md mountains-and-gravity.md volcanoes.md plant-colours.md
+#: radiative-transfer.md gas-heat-capacity.md ozone.md longwave-absorbers.md
+#: nitrogen-phases.md life-gases.md
 msgid "In the app"
 msgstr "Dans l’application {#in-the-app}"
 
@@ -2222,9 +2226,9 @@ msgstr ""
 #: tidal-locking.md ring-moons.md ring-extent.md how-many-moons.md
 #: moon-shapes.md gas-giant-bands.md planet-interiors.md atmospheres.md
 #: axial-tilt-climate.md energy-balance-climate.md surface-temperature.md
-#: rain-shadows.md surface-layers.md rivers-and-lakes.md impact-craters.md
-#: plate-tectonics.md mountains-and-gravity.md volcanoes.md plant-colours.md
-#: radiative-transfer.md gas-heat-capacity.md
+#: rain-shadows.md surface-layers.md rivers-and-lakes.md erosion.md
+#: impact-craters.md plate-tectonics.md mountains-and-gravity.md volcanoes.md
+#: plant-colours.md radiative-transfer.md gas-heat-capacity.md
 msgid "Where it departs from the science"
 msgstr "Où elle s’écarte de la science {#where-it-departs-from-the-science}"
 
@@ -2452,7 +2456,7 @@ msgstr ""
 #: how-many-moons.md moon-shapes.md gas-giant-bands.md planet-interiors.md
 #: atmospheres.md axial-tilt-climate.md energy-balance-climate.md
 #: surface-temperature.md precipitation.md rain-shadows.md climate-classes.md
-#: surface-layers.md rivers-and-lakes.md biomes.md impact-craters.md
+#: surface-layers.md rivers-and-lakes.md erosion.md biomes.md impact-craters.md
 #: plate-tectonics.md mountains-and-gravity.md volcanoes.md plant-colours.md
 #: radiative-transfer.md gas-heat-capacity.md ozone.md longwave-absorbers.md
 #: nitrogen-phases.md life-gases.md
@@ -3476,7 +3480,7 @@ msgstr ""
 "(Kopparapu et al. 2013, §4,1)."
 
 #: stellar-spectra.md energy-balance-climate.md surface-temperature.md
-#: precipitation.md surface-layers.md rivers-and-lakes.md ozone.md
+#: precipitation.md surface-layers.md rivers-and-lakes.md erosion.md ozone.md
 #: life-gases.md
 msgid "Calibrations"
 msgstr "Calibrations {#calibrations}"
@@ -30584,8 +30588,8 @@ msgstr "240–300 K"
 msgid "6.3–5.0"
 msgstr "6,3–5,0"
 
-#: atmospheres.md planet-atmospheres.md surface-layers.md impact-craters.md
-#: plate-tectonics.md images/habitable-zone-stars.svg
+#: atmospheres.md planet-atmospheres.md surface-layers.md erosion.md
+#: impact-craters.md plate-tectonics.md images/habitable-zone-stars.svg
 #: images/how-many-moons-zones.svg images/impact-craters-transition.svg
 #: images/mountains-and-gravity-heights.svg
 msgid "Earth"
@@ -31192,7 +31196,7 @@ msgstr "+20 °C"
 msgid "0 to 0.01 bar"
 msgstr "0 à 0,01 bar"
 
-#: atmospheres.md
+#: atmospheres.md erosion.md
 msgid "`earth-like`"
 msgstr "`earth-like`"
 
@@ -66069,6 +66073,940 @@ msgid ""
 msgstr ""
 "[Où tombe la pluie, et en quelle quantité ?](precipitation.md), les "
 "précipitations dont part le ruissellement."
+
+#: erosion.md
+msgid ""
+"Seen from: the map's relief once its rivers have worked on it. The water of "
+"[How does water find its way to the sea?](rivers-and-lakes.md) cuts into the "
+"relief of [Why are mountains lower on heavier planets?](mountains-and-"
+"gravity.md) and drops what it carries further down (#635). The study behind "
+"this page is study [84](https://github.com/cyboooooorg/map-generator/wiki/84-"
+"fluvial-erosion-stream-power) of the Wiki, the erosion literature study of "
+"track T1 (#603). [In the app](#in-the-app) says what the map does with it."
+msgstr ""
+"Vu depuis : le relief de la carte une fois que ses rivières l’ont travaillé. "
+"L’eau de [Comment l’eau trouve-t-elle son chemin jusqu’à la mer ?](rivers-"
+"and-lakes.md) entaille le relief de [Pourquoi les montagnes sont-elles plus "
+"basses sur les planètes plus lourdes ?](mountains-and-gravity.md) et dépose "
+"plus bas ce qu’elle charrie (#635). L’étude à l’origine de cette page est "
+"l’étude [84](https://github.com/cyboooooorg/map-generator/wiki/84-fluvial-"
+"erosion-stream-power) du Wiki, l’étude de la littérature sur l’érosion de la "
+"piste T1 (#603). [Dans l’application](#in-the-app) dit ce que la carte en "
+"fait."
+
+#: erosion.md
+msgid ""
+"A river erodes its bed faster where it carries more water and where it runs "
+"steeper. Geomorphologists write it as the stream-power law: the lowering "
+"rate is a power of the discharge times a power of the slope (Whipple & "
+"Tucker 1999; Lague 2014). Part of what is torn off settles again further "
+"down, more of it where the river is small for the load it carries (Davy & "
+"Lague 2009; Hergarten 2020b)."
+msgstr ""
+"Une rivière érode son lit plus vite là où elle porte plus d’eau et là où "
+"elle est plus pentue. Les géomorphologues l’écrivent sous la forme de la loi "
+"de puissance du cours d’eau : le taux d’abaissement est une puissance du "
+"débit multipliée par une puissance de la pente (Whipple & Tucker 1999 ; "
+"Lague 2014). Une partie de ce qui est arraché se redépose plus bas, d’autant "
+"plus que la rivière est petite pour la charge qu’elle transporte (Davy & "
+"Lague 2009 ; Hergarten 2020b)."
+
+#: erosion.md
+msgid ""
+"The map runs that law on its own rivers, for 2.5 million years: the time "
+"real rivers take to readjust to a change of their relief (Whipple 2001), not "
+"the much longer time they take to wear a range flat. Over that time an Earth-"
+"like world loses some 70 m of its land on average. Pits are cut open or "
+"filled, so the map holds fewer lakes and closed basins, but its land stays "
+"much higher than Earth's: rivers alone, over a sourced time, do not make "
+"Earth's lowlands (#1340)."
+msgstr ""
+"La carte applique cette loi à ses propres rivières pendant 2,5 millions "
+"d’années : le temps que mettent les vraies rivières à se réajuster à un "
+"changement de leur relief (Whipple 2001), et non le temps, bien plus long, "
+"qu’il leur faut pour raser une chaîne de montagnes. Sur cette durée, un "
+"monde semblable à la Terre perd en moyenne quelque 70 m de ses terres. Les "
+"cuvettes sont ouvertes ou comblées, si bien que la carte compte moins de "
+"lacs et de bassins fermés, mais ses terres restent bien plus hautes que "
+"celles de la Terre : les rivières seules, sur une durée sourcée, ne font pas "
+"les basses terres terrestres (#1340)."
+
+#: erosion.md
+msgid "The stream-power law"
+msgstr "La loi de puissance du cours d’eau {#the-stream-power-law}"
+
+#: erosion.md
+msgid ""
+"The rate at which a river lowers its bed, $E$, grows with its discharge $Q$ "
+"and its slope $S$:"
+msgstr ""
+"Le taux auquel une rivière abaisse son lit, $E$, croît avec son débit $Q$ et "
+"sa pente $S$ :"
+
+#: erosion.md
+msgid ""
+"$$\n"
+"E = K\\,Q^{m}\\,S^{n}\n"
+"$$"
+msgstr ""
+"$$\n"
+"E = K\\,Q^{m}\\,S^{n}\n"
+"$$"
+
+#: erosion.md
+msgid ""
+"Whipple & Tucker (1999) derive it from the hydraulics: the erosion rate is a "
+"power $a$ of the stream power per unit bed area (their eq. 2), whose channel "
+"width grows as $W = k_w Q^{b}$ (eq. 6, $b = 1/2$ after Leopold & Maddock "
+"1953). Then $n = a$ (eq. 10c), and on discharge $m = a(1 - b)$ (study 84, § "
+"3.3), so $a = 1$ gives $m = 0.5$ and $n = 1$. Global landscape models use "
+"the same law on discharge, with the same exponents (Salles 2019, eq. 5; "
+"Salles et al. 2023)."
+msgstr ""
+"Whipple & Tucker (1999) la déduisent de l’hydraulique : le taux d’érosion "
+"est une puissance $a$ de la puissance du cours d’eau par unité de surface du "
+"lit (leur éq. 2), dont la largeur du chenal croît comme $W = k_w Q^{b}$ (éq. "
+"6, $b = 1/2$ d’après Leopold & Maddock 1953). Alors $n = a$ (éq. 10c), et "
+"sur le débit $m = a(1 - b)$ (étude 84, § 3.3), si bien que $a = 1$ donne $m "
+"= 0,5$ et $n = 1$. Les modèles de paysage globaux emploient la même loi sur "
+"le débit, avec les mêmes exposants (Salles 2019, éq. 5 ; Salles et al. 2023)."
+
+#: erosion.md
+msgid ""
+"**The exponents in the field.** The ratio $m/n$, the river's concavity, is "
+"\"predicted to fall into a narrow range near 0.5 (0.35 \\< m/n \\< 0.6)\" "
+"(Whipple & Tucker 1999, p. 17,664); over 5,033 basins its median is 0.425, "
+"its interquartile range 0.225–0.575 (Gailleton et al. 2021). The slope "
+"exponent is above 1: about 2 at steady state (Lague 2014, p. 41), 1.3 to 2.3 "
+"in a global fit to ¹⁰Be rates (Ruetenik et al. 2023). $n = 1$ is the "
+"convention of the implicit solvers (Braun & Willett 2013; FastScape), kept "
+"because it makes each step exact."
+msgstr ""
+"**Les exposants sur le terrain.** Le rapport $m/n$, la concavité de la "
+"rivière, est « prédit comme tombant dans une plage étroite proche de 0,5 "
+"(0,35 \\< m/n \\< 0,6) » (Whipple & Tucker 1999, p. 17 664) ; sur 5 033 "
+"bassins, sa médiane est de 0,425 et son intervalle interquartile de 0,225–"
+"0,575 (Gailleton et al. 2021). L’exposant de la pente est supérieur à 1 : "
+"environ 2 à l’état stationnaire (Lague 2014, p. 41), de 1,3 à 2,3 dans un "
+"ajustement global sur les taux de ¹⁰Be (Ruetenik et al. 2023). $n = 1$ est "
+"la convention des solveurs implicites (Braun & Willett 2013 ; FastScape), "
+"conservée parce qu’elle rend chaque pas exact."
+
+#: erosion.md
+msgid ""
+"**In words.** Double the water and a river cuts about 1.4 times faster; "
+"double the slope and it cuts twice as fast. Big rivers on steep ground do "
+"most of the work."
+msgstr ""
+"**En clair.** Doublez l’eau et une rivière incise environ 1,4 fois plus "
+"vite ; doublez la pente et elle incise deux fois plus vite. Les grandes "
+"rivières sur terrain pentu font l’essentiel du travail."
+
+#: erosion.md
+msgid "Gravity and the liquid"
+msgstr "Gravité et liquide {#gravity-and-the-liquid}"
+
+#: erosion.md
+msgid ""
+"The same derivation puts the weight of the liquid in the erodibility $K$ "
+"(Whipple & Tucker 1999, eq. 10a):"
+msgstr ""
+"La même déduction place le poids du liquide dans l’érodabilité $K$ (Whipple "
+"& Tucker 1999, éq. 10a) :"
+
+#: erosion.md
+msgid ""
+"$$\n"
+"K = k_e\\,k_w^{-a}\\,k_q^{a(1-b)}\\,f(q_s)\\,\\rho^{a}\\,g^{a}\n"
+"$$"
+msgstr ""
+"$$\n"
+"K = k_e\\,k_w^{-a}\\,k_q^{a(1-b)}\\,f(q_s)\\,\\rho^{a}\\,g^{a}\n"
+"$$"
+
+#: erosion.md
+msgid ""
+"On discharge the $k_q$ term drops out. With $a = n = 1$, a planet's "
+"erodibility is Earth's times $\\rho_{\\ell}\\,g / (\\rho_{w}\\,g_{\\oplus})"
+"$, the liquid's density $\\rho_{\\ell}$ times the surface gravity $g$ over "
+"water's on Earth. That assumes the bed's own erodibility $k_e$ and the width "
+"coefficient $k_w$ are Earth's; no source gives them for another planet or "
+"another liquid."
+msgstr ""
+"Sur le débit, le terme en $k_q$ disparaît. Avec $a = n = 1$, l’érodabilité "
+"d’une planète est celle de la Terre multipliée par $\\rho_{\\ell}\\,g / "
+"(\\rho_{w}\\,g_{\\oplus})$, la masse volumique du liquide $\\rho_{\\ell}$ "
+"fois la gravité de surface $g$, rapportées à celles de l’eau sur Terre. Cela "
+"suppose que l’érodabilité propre du lit $k_e$ et le coefficient de largeur "
+"$k_w$ sont ceux de la Terre ; aucune source ne les donne pour une autre "
+"planète ou un autre liquide."
+
+#: erosion.md
+msgid "Deposition"
+msgstr "Dépôt {#deposition}"
+
+#: erosion.md
+msgid ""
+"A river does not carry all it erodes to the sea. Davy & Lague (2009) let "
+"each grain travel a length $\\xi(q)$, \"the average travel distance of a "
+"particle in the flow before being trapped on topography\", that grows with "
+"the discharge. Hergarten (2020b, eqs. 28 and 32) writes the deposition per "
+"unit area as $G\\,Q_s/A$: the sediment flux $Q_s$ over the drained area $A$, "
+"times a dimensionless $G$, \"exactly the relation proposed by Davy and Lague "
+"(2009)\". FastScape solves the same term (Yuan et al. 2019). At equilibrium "
+"a river with deposition runs steeper by $1 + G$ (Hergarten 2020b, eq. 33)."
+msgstr ""
+"Une rivière ne porte pas à la mer tout ce qu’elle érode. Davy & Lague (2009) "
+"font parcourir à chaque grain une longueur $\\xi(q)$, « la distance moyenne "
+"parcourue par une particule dans l’écoulement avant d’être piégée par la "
+"topographie », qui croît avec le débit. Hergarten (2020b, éq. 28 et 32) "
+"écrit le dépôt par unité de surface sous la forme $G\\,Q_s/A$ : le flux de "
+"sédiments $Q_s$ rapporté à la surface drainée $A$, multiplié par un $G$ sans "
+"dimension, « exactement la relation proposée par Davy et Lague (2009) ». "
+"FastScape résout le même terme (Yuan et al. 2019). À l’équilibre, une "
+"rivière avec dépôt est plus pentue d’un facteur $1 + G$ (Hergarten 2020b, "
+"éq. 33)."
+
+#: erosion.md
+msgid ""
+"**Orders of magnitude.** Guerit et al. (2019) measure $G$ from the slopes of "
+"rivers where they leave their catchment for their fan, on 29 experiments and "
+"68 natural rivers: \"a continuum from detachment-limited (G = 0) to "
+"transport-limited behavior (G > 0.4 from the studied examples)\". Hergarten "
+"(2020b, Sect. 6) gives their natural rivers a median of 1.6 for $n = 1$."
+msgstr ""
+"**Ordres de grandeur.** Guerit et al. (2019) mesurent $G$ à partir des "
+"pentes des rivières à l’endroit où elles quittent leur bassin pour leur "
+"cône, sur 29 expériences et 68 rivières naturelles : « un continuum du "
+"comportement limité par le détachement (G = 0) à celui limité par le "
+"transport (G > 0,4 d’après les exemples étudiés) ». Hergarten (2020b, sect. "
+"6) donne à leurs rivières naturelles une médiane de 1,6 pour $n = 1$."
+
+#: erosion.md
+msgid "How long"
+msgstr "Combien de temps {#how-long}"
+
+#: erosion.md
+msgid ""
+"Earth's relief is still being built: uplift and erosion run together. The "
+"map's relief has no uplift once it is drawn, so the erosion must stop at the "
+"time a river takes to readjust to a change, not at the time it takes to wear "
+"the relief down. Whipple (2001) puts that response time at \"0.25 to 2.5 Ma, "
+"depending on the non-linearity of the incision rule and the magnitude and "
+"type of perturbation\", a minimum by his own statement. Without uplift, "
+"stream power wears an orogen down in \"relatively short postorogenic decay "
+"times of 1–10 Myr\" (Baldwin, Whipple & Tucker 2003); real orogens last far "
+"longer, held up by isostasy, thresholds and landslides (Baldwin et al. 2003; "
+"Egholm, Knudsen & Sandiford 2013)."
+msgstr ""
+"Le relief de la Terre est encore en construction : soulèvement et érosion "
+"agissent ensemble. Le relief de la carte n’a plus de soulèvement une fois "
+"tiré, l’érosion doit donc s’arrêter au bout du temps que met une rivière à "
+"se réajuster à un changement, et non du temps qu’il faut pour user le "
+"relief. Whipple (2001) situe ce temps de réponse à « 0,25 à 2,5 Ma, selon la "
+"non-linéarité de la règle d’incision et l’ampleur et le type de la "
+"perturbation », un minimum de son propre aveu. Sans soulèvement, la "
+"puissance du cours d’eau use un orogène en « temps de décroissance "
+"postorogénique relativement courts de 1–10 Ma » (Baldwin, Whipple & Tucker "
+"2003) ; les vrais orogènes durent bien plus longtemps, soutenus par "
+"l’isostasie, les seuils et les glissements de terrain (Baldwin et al. 2003 ; "
+"Egholm, Knudsen & Sandiford 2013)."
+
+#: erosion.md
+msgid ""
+"**Orders of magnitude.** Basins dated by ¹⁰Be erode at a median 54 m per "
+"million years (Portenga & Bierman 2011, 1,149 basins), and the large rivers "
+"carry 54 mm per thousand years of rock off the land (Wittmann et al. 2020). "
+"Basin slope is the strongest single correlate of those rates; mean elevation "
+"is a weak one (Portenga & Bierman 2011)."
+msgstr ""
+"**Ordres de grandeur.** Les bassins datés au ¹⁰Be s’érodent à une médiane de "
+"54 m par million d’années (Portenga & Bierman 2011, 1 149 bassins), et les "
+"grands fleuves évacuent des terres 54 mm de roche par millier d’années "
+"(Wittmann et al. 2020). La pente du bassin est la meilleure corrélation "
+"isolée avec ces taux ; l’altitude moyenne n’en est qu’une faible (Portenga & "
+"Bierman 2011)."
+
+#: erosion.md
+msgid "Hillslopes"
+msgstr "Versants {#hillslopes}"
+
+#: erosion.md
+msgid ""
+"Soil also creeps down slopes, as a diffusion of the height, $D \\approx\n"
+"0.003$ m² yr⁻¹ on the Oregon Coast Range (Roering et al. 1999, via Roering & "
+"Gerber 2005). Over 2.5 million years it spreads a height over $"
+"\\sqrt{D\\tau} \\approx 87$ m, $1/173$ of a 15 km cell. Crossing one cell "
+"would take it $L^2/D \\approx 7.5 \\times 10^{10}$ years. At the map's scale "
+"it does nothing (study 84, § 9)."
+msgstr ""
+"Le sol rampe aussi le long des pentes, comme une diffusion de la hauteur, $D "
+"\\approx\n"
+"0.003$ m² an⁻¹ dans la chaîne côtière de l’Oregon (Roering et al. 1999, via "
+"Roering & Gerber 2005). Sur 2,5 millions d’années, elle étale une hauteur "
+"sur $\\sqrt{D\\tau} \\approx 87$ m, soit $1/173$ d’une cellule de 15 km. "
+"Traverser une cellule lui prendrait $L^2/D \\approx 7.5 \\times 10^{10}$ "
+"ans. À l’échelle de la carte, elle ne fait rien (étude 84, § 9)."
+
+#: erosion.md
+msgid ""
+"**Erodibility $K$.** Fitted so that the Earth reference world's land erodes "
+"at a mean of 54 m per million years at the start of the pass: the area mean "
+"of $K\\,Q^{m}S^{n}$ over its land. The rate is measured, the median of ¹⁰Be "
+"basin rates (Portenga & Bierman 2011) and the large-river rate (Wittmann et "
+"al. 2020); $K$ is a calibration against it. Searched and not found (study "
+"84, § 4): an erodibility measured on discharge with $m = 0.5$ and $n = 1$ "
+"for mixed rock (the published values are per lithology and on drainage area, "
+"Stock & Montgomery 1999, or a model's own, Salles 2019; Salles et al. 2023), "
+"and any correction of $K$ or of the slope for cells of 15 to 60 km. Slopes "
+"are gentler on coarser cells, so $K$ is fitted once per cell size: at 15, 60 "
+"and 240 km, on the earth-like reference world, and interpolated between them "
+"(the user's decision, 2026-12-14, #635). Each world's own rain and relief "
+"then set its rate. Other planets scale it by $\\rho_{\\ell}\\,g$ ([Gravity "
+"and the liquid](#gravity-and-the-liquid))."
+msgstr ""
+"**Érodabilité $K$.** Ajustée pour que les terres du monde de référence "
+"terrestre s’érodent en moyenne de 54 m par million d’années au début de la "
+"passe : la moyenne en surface de $K\\,Q^{m}S^{n}$ sur ses terres. Le taux "
+"est mesuré, médiane des taux de bassins au ¹⁰Be (Portenga & Bierman 2011) et "
+"taux des grands fleuves (Wittmann et al. 2020) ; $K$ est une calibration "
+"contre lui. Cherché et non trouvé (étude 84, § 4) : une érodabilité mesurée "
+"sur le débit avec $m = 0,5$ et $n = 1$ pour une roche mixte (les valeurs "
+"publiées sont par lithologie et sur la surface drainée, Stock & Montgomery "
+"1999, ou propres à un modèle, Salles 2019 ; Salles et al. 2023), et toute "
+"correction de $K$ ou de la pente pour des cellules de 15 à 60 km. Les pentes "
+"sont plus douces sur des cellules plus grossières, donc $K$ est ajustée une "
+"fois par taille de cellule : à 15, 60 et 240 km, sur le monde de référence "
+"semblable à la Terre, et interpolée entre elles (décision de l’utilisateur, "
+"2026-12-14, #635). La pluie et le relief propres à chaque monde fixent alors "
+"son taux. Les autres planètes le mettent à l’échelle par $\\rho_{\\ell}\\,g$ "
+"([Gravité et liquide](#gravity-and-the-liquid))."
+
+#: erosion.md
+msgid ""
+"The duration, $G$ and the exponents are not calibrated: they come from their "
+"sources (above)."
+msgstr ""
+"La durée, $G$ et les exposants ne sont pas calibrés : ils viennent de leurs "
+"sources (ci-dessus)."
+
+#: erosion.md
+msgid ""
+"The rules #635 decided on 2026-12-14 (track T1, #603), for the world pass "
+"that runs after the climate on a world with a liquid at its surface and land:"
+msgstr ""
+"Les règles décidées par #635 le 2026-12-14 (piste T1, #603), pour la passe "
+"du monde qui s’exécute après le climat sur un monde ayant un liquide en "
+"surface et des terres :"
+
+#: erosion.md
+msgid ""
+"**law**: $E = K\\,Q^{0.5}S$, with $Q$ the discharge of the routing "
+"(`hydrology.discharge`, Freeman's partition with $p = 1.1$, Fu's runoff: "
+"[rivers and lakes](rivers-and-lakes.md#in-the-app)) and $S$ the drop to each "
+"lower neighbour over the great-circle distance;"
+msgstr ""
+"**loi** : $E = K\\,Q^{0.5}S$, avec $Q$ le débit du routage "
+"(`hydrology.discharge`, partition de Freeman avec $p = 1.1$, ruissellement "
+"de Fu : [Comment l’eau trouve-t-elle son chemin jusqu’à la mer ?](rivers-and-"
+"lakes.md#in-the-app)) et $S$ la chute vers chaque voisine plus basse "
+"rapportée à la distance orthodromique ;"
+
+#: erosion.md
+msgid ""
+"**values**: $\\tau = 2.5$ Myr (the upper end of Whipple 2001's response "
+"time), $G = 1.6$ (Hergarten 2020b's median), $K$ from the calibration above, "
+"scaled by $\\rho_{\\ell}\\,g$; no hillslope diffusion;"
+msgstr ""
+"**valeurs** : $\\tau = 2.5$ Ma (le haut de la fourchette du temps de réponse "
+"de Whipple 2001), $G = 1.6$ (médiane de Hergarten 2020b), $K$ issue de la "
+"calibration ci-dessus, mise à l’échelle par $\\rho_{\\ell}\\,g$ ; pas de "
+"diffusion des versants ;"
+
+#: erosion.md
+msgid ""
+"**solver**: FastScape's implicit step (Braun & Willett 2013; Yuan et al. "
+"2019). In the drainage order, receivers first, each cell's new height is $h "
+"= (h^{*} + \\sum_k F_k h_k)/(1 + \\sum_k F_k)$, with $F_k = K\\,\\Delta t\\,"
+"(Q\\,w_k)^{m}/L_k$ over its lower neighbours $k$, $w_k$ their shares of its "
+"water and $L_k$ their distance, and $h^{*}$ its height raised by the "
+"deposition $G\\,Q_s\\,\\Delta t/A$. The sediment flux comes from upstream, "
+"so the step repeats, Gauss–Seidel, until the heights move by less than "
+"$10^{-4}$ of the highest plus $10^{-4}$, at most 100 times (FastScape's "
+"defaults);"
+msgstr ""
+"**solveur** : le pas implicite de FastScape (Braun & Willett 2013 ; Yuan et "
+"al. 2019). Dans l’ordre du drainage, récepteurs d’abord, la nouvelle hauteur "
+"de chaque cellule est $h = (h^{*} + \\sum_k F_k h_k)/(1 + \\sum_k F_k)$, "
+"avec $F_k = K\\,\\Delta t\\,(Q\\,w_k)^{m}/L_k$ sur ses voisines plus basses "
+"$k$, $w_k$ leurs parts de son eau et $L_k$ leur distance, et $h^{*}$ sa "
+"hauteur augmentée du dépôt $G\\,Q_s\\,\\Delta t/A$. Le flux de sédiments "
+"vient de l’amont, donc le pas se répète, en Gauss–Seidel, jusqu’à ce que les "
+"hauteurs bougent de moins de $10^{-4}$ de la plus haute plus $10^{-4}$, au "
+"plus 100 fois (valeurs par défaut de FastScape) ;"
+
+#: erosion.md
+msgid ""
+"**lakes**: a cell under its lake's level receives deposition and is not "
+"eroded; the sediment reaching a closed lake fills it in proportion to its "
+"depth, up to its volume, and the rest passes on (FastScape);"
+msgstr ""
+"**lacs** : une cellule sous le niveau de son lac reçoit du dépôt et n’est "
+"pas érodée ; les sédiments atteignant un lac fermé le comblent en proportion "
+"de sa profondeur, dans la limite de son volume, et le reste passe plus loin "
+"(FastScape) ;"
+
+#: erosion.md
+msgid ""
+"**after**: the sea level is placed back at the ocean share and the sea mask "
+"redrawn, the climate runs again on the eroded relief, then the surface "
+"(drainage, lakes, layers)."
+msgstr ""
+"**ensuite** : le niveau de la mer est replacé à la part d’océan et le masque "
+"marin redessiné, le climat est relancé sur le relief érodé, puis la surface "
+"(drainage, lacs, couches)."
+
+#: erosion.md
+msgid ""
+"What it does, on a throwaway probe over the oracle's seeds 1 to 16 (#635), "
+"medians, shares of the land:"
+msgstr ""
+"Ce qu’elle fait, sur une sonde jetable portant sur les graines 1 à 16 de "
+"l’oracle (#635), médianes, parts des terres :"
+
+#: erosion.md
+msgid "Under 500 m"
+msgstr "Sous 500 m"
+
+#: erosion.md
+msgid "Above 2 km"
+msgstr "Au-dessus de 2 km"
+
+#: erosion.md
+msgid "Above 4 km"
+msgstr "Au-dessus de 4 km"
+
+#: erosion.md
+msgid "Lakes"
+msgstr "Lacs"
+
+#: erosion.md
+msgid "Closed"
+msgstr "Fermés"
+
+#: erosion.md
+msgid "60 km, relief alone"
+msgstr "60 km, relief seul"
+
+#: erosion.md
+msgid "26.9 %"
+msgstr "26,9 %"
+
+#: erosion.md
+msgid "24.4 %"
+msgstr "24,4 %"
+
+#: erosion.md
+msgid "7.6 %"
+msgstr "7,6 %"
+
+#: erosion.md
+msgid "3.4 %"
+msgstr "3,4 %"
+
+#: erosion.md
+msgid "40.4 %"
+msgstr "40,4 %"
+
+#: erosion.md
+msgid "60 km, eroded"
+msgstr "60 km, érodé"
+
+#: erosion.md
+msgid "29.7 %"
+msgstr "29,7 %"
+
+#: erosion.md
+msgid "22.8 %"
+msgstr "22,8 %"
+
+#: erosion.md
+msgid "6.5 %"
+msgstr "6,5 %"
+
+#: erosion.md
+msgid "2.6 %"
+msgstr "2,6 %"
+
+#: erosion.md
+msgid "38.2 %"
+msgstr "38,2 %"
+
+#: erosion.md
+msgid "15 km, relief alone"
+msgstr "15 km, relief seul"
+
+#: erosion.md
+msgid "27.7 %"
+msgstr "27,7 %"
+
+#: erosion.md
+msgid "22.6 %"
+msgstr "22,6 %"
+
+#: erosion.md
+msgid "7.4 %"
+msgstr "7,4 %"
+
+#: erosion.md
+msgid "9.2 %"
+msgstr "9,2 %"
+
+#: erosion.md
+msgid "43.5 %"
+msgstr "43,5 %"
+
+#: erosion.md
+msgid "15 km, eroded"
+msgstr "15 km, érodé"
+
+#: erosion.md
+msgid "29.6 %"
+msgstr "29,6 %"
+
+#: erosion.md
+msgid "20.9 %"
+msgstr "20,9 %"
+
+#: erosion.md
+msgid "41.4 %"
+msgstr "41,4 %"
+
+#: erosion.md
+msgid "56.0 %"
+msgstr "56,0 %"
+
+#: erosion.md
+msgid "10.9 %"
+msgstr "10,9 %"
+
+#: erosion.md
+msgid "1.77 %"
+msgstr "1,77 %"
+
+#: erosion.md
+msgid "1.8 %"
+msgstr "1,8 %"
+
+#: erosion.md
+msgid "about 20 %"
+msgstr "environ 20 %"
+
+#: erosion.md
+msgid ""
+"Earth's hypsometry is ETOPO 2022 with the ice surfaces (computed in study 84 "
+"on a 0.25° grid), its lakes HydroLAKES (Messager et al. 2016) and its closed "
+"basins Wang et al. (2018). At 60 km the land loses 68 m on average. The pass "
+"about doubles a world's build time at 15 km."
+msgstr ""
+"L’hypsométrie de la Terre est celle d’ETOPO 2022 avec les surfaces de glace "
+"(calculée dans l’étude 84 sur une grille de 0,25°), ses lacs sont ceux de "
+"HydroLAKES (Messager et al. 2016) et ses bassins fermés ceux de Wang et al. "
+"(2018). À 60 km, les terres perdent 68 m en moyenne. La passe double à peu "
+"près le temps de construction d’un monde à 15 km."
+
+#: erosion.md
+msgid ""
+"**The slope exponent.** $n = 1$ where the field measures 1.3 to 2.3 "
+"(Ruetenik et al. 2023) or about 2 (Lague 2014): with $n > 1$ the steep "
+"reaches would erode faster against the gentle ones."
+msgstr ""
+"**L’exposant de la pente.** $n = 1$ là où le terrain mesure de 1,3 à 2,3 "
+"(Ruetenik et al. 2023) ou environ 2 (Lague 2014) : avec $n > 1$, les biefs "
+"raides s’éroderaient plus vite par rapport aux doux."
+
+#: erosion.md
+msgid ""
+"**The hypsometry.** The land stays far from Earth's: the probe needed 25 to "
+"over 50 million years of erosion, 10 to 20 times the response time, to reach "
+"ETOPO's shape. The duration is not stretched to fit it; the gap is followed "
+"in #1340 (the W2 relief, glacial erosion after Egholm et al. 2009, "
+"isostasy), see [W2 hypsometry departures](mountains-and-gravity.md#w2-"
+"hypsometry-departures)."
+msgstr ""
+"**L’hypsométrie.** Les terres restent loin de celles de la Terre : la sonde "
+"a eu besoin de 25 à plus de 50 millions d’années d’érosion, soit 10 à 20 "
+"fois le temps de réponse, pour atteindre la forme d’ETOPO. La durée n’est "
+"pas étirée pour s’y ajuster ; l’écart est suivi dans #1340 (le relief de W2, "
+"l’érosion glaciaire d’après Egholm et al. 2009, l’isostasie), voir [Écarts "
+"d’hypsométrie de W2](mountains-and-gravity.md#w2-hypsometry-departures)."
+
+#: erosion.md
+msgid ""
+"**Lakes and closed basins.** Fewer than before, still more than on Earth; "
+"their water balance, not the erosion, decides the rest ([rivers and lakes]"
+"(rivers-and-lakes.md#where-it-departs-from-the-science))."
+msgstr ""
+"**Lacs et bassins fermés.** Moins qu’avant, encore plus que sur Terre ; "
+"c’est leur bilan hydrique, non l’érosion, qui décide du reste ([Comment "
+"l’eau trouve-t-elle son chemin jusqu’à la mer ?](rivers-and-lakes.md#where-"
+"it-departs-from-the-science))."
+
+#: erosion.md
+msgid ""
+"**The probe's Mars-like line.** The probe's `mars-like` world held lakes on "
+"40 % of its land, from a world with no connected sea; it is probably an "
+"artifact of the probe, which the world pass checks."
+msgstr ""
+"**La ligne martienne de la sonde.** Le monde `mars-like` de la sonde "
+"comptait des lacs sur 40 % de ses terres, à partir d’un monde sans mer "
+"connectée ; c’est probablement un artefact de la sonde, que la passe du "
+"monde vérifie."
+
+#: erosion.md
+msgid ""
+"**The grid.** $K$ carries no correction for 15 to 60 km cells, which flatten "
+"slopes; none was found. Large rivers' profiles are the part least sensitive "
+"to resolution (Hergarten 2020a), and an MFD routing reduces the dependence "
+"(Armitage 2019)."
+msgstr ""
+"**La grille.** $K$ ne porte aucune correction pour les cellules de 15 à 60 "
+"km, qui aplatissent les pentes ; aucune n’a été trouvée. Les profils des "
+"grandes rivières sont la partie la moins sensible à la résolution (Hergarten "
+"2020a), et un routage MFD réduit la dépendance (Armitage 2019)."
+
+#: erosion.md
+msgid ""
+"**$G$ past the proof.** The iteration is proven to converge for $G \\le 1$ "
+"only (Yuan et al. 2019, quoted in Hergarten 2020b's review); at 1.6 it "
+"converged in 2 to 6 iterations on the probe."
+msgstr ""
+"**$G$ au-delà de la preuve.** La convergence de l’itération n’est démontrée "
+"que pour $G \\le 1$ (Yuan et al. 2019, cité dans la revue de Hergarten "
+"2020b) ; à 1,6, elle a convergé en 2 à 6 itérations sur la sonde."
+
+#: erosion.md
+msgid ""
+"**The anchor.** 54 m per million years is a net denudation rate, used for "
+"the erosion term alone, before deposition."
+msgstr ""
+"**L’ancrage.** 54 m par million d’années est un taux de dénudation net, "
+"utilisé pour le seul terme d’érosion, avant dépôt."
+
+#: erosion.md
+msgid ""
+"**Another planet.** The gravity and liquid factor holds only if the bed and "
+"the channels' width answer as on Earth (above)."
+msgstr ""
+"**Une autre planète.** Le facteur de gravité et de liquide ne tient que si "
+"le lit et la largeur des chenaux répondent comme sur Terre (ci-dessus)."
+
+#: erosion.md
+msgid ""
+"Study [84](https://github.com/cyboooooorg/map-generator/wiki/84-fluvial-"
+"erosion-stream-power) of the Wiki, \"Fluvial erosion and sedimentation\": "
+"the study behind this page, with the pages read and the probe's full tables."
+msgstr ""
+"Étude [84](https://github.com/cyboooooorg/map-generator/wiki/84-fluvial-"
+"erosion-stream-power) du Wiki, « Érosion et sédimentation fluviales » : "
+"l’étude à l’origine de cette page, avec les pages lues et les tableaux "
+"complets de la sonde."
+
+#: erosion.md
+msgid ""
+"Armitage, J. J. (2019). _Earth Surface Dynamics_ 7, 67-75. [doi:10.5194/"
+"esurf-7-67-2019](https://doi.org/10.5194/esurf-7-67-2019)."
+msgstr ""
+"Armitage, J. J. (2019). _Earth Surface Dynamics_ 7, 67-75. [doi:10.5194/"
+"esurf-7-67-2019](https://doi.org/10.5194/esurf-7-67-2019)."
+
+#: erosion.md
+msgid ""
+"Baldwin, J. A., Whipple, K. X., Tucker, G. E. (2003). _Journal of "
+"Geophysical Research_ 108(B3), 2158. [doi:10.1029/2001JB000550](https://"
+"doi.org/10.1029/2001JB000550); abstract only."
+msgstr ""
+"Baldwin, J. A., Whipple, K. X., Tucker, G. E. (2003). _Journal of "
+"Geophysical Research_ 108(B3), 2158. [doi:10.1029/2001JB000550](https://"
+"doi.org/10.1029/2001JB000550) ; résumé seul."
+
+#: erosion.md
+msgid ""
+"Braun, J., Willett, S. D. (2013). _Geomorphology_ 180-181, 170-179. "
+"[doi:10.1016/j.geomorph.2012.10.008](https://doi.org/10.1016/"
+"j.geomorph.2012.10.008). Not read; via Barnes (2018, arXiv:1803.02977) and "
+"the FastScape code."
+msgstr ""
+"Braun, J., Willett, S. D. (2013). _Geomorphology_ 180-181, 170-179. "
+"[doi:10.1016/j.geomorph.2012.10.008](https://doi.org/10.1016/"
+"j.geomorph.2012.10.008). Non lu ; via Barnes (2018, arXiv:1803.02977) et le "
+"code de FastScape."
+
+#: erosion.md
+msgid ""
+"Davy, P., Lague, D. (2009). Fluvial erosion/transport equation of landscape "
+"evolution models revisited. _Journal of Geophysical Research_ 114, F03007. "
+"[doi:10.1029/2008JF001146](https://doi.org/10.1029/2008JF001146); abstract "
+"only."
+msgstr ""
+"Davy, P., Lague, D. (2009). Fluvial erosion/transport equation of landscape "
+"evolution models revisited. _Journal of Geophysical Research_ 114, F03007. "
+"[doi:10.1029/2008JF001146](https://doi.org/10.1029/2008JF001146) ; résumé "
+"seul."
+
+#: erosion.md
+msgid ""
+"Egholm, D. L., Nielsen, S. B., Pedersen, V. K., Lesemann, J.-E. (2009). "
+"Glacial effects limiting mountain height. _Nature_ 460, 884-887. "
+"[doi:10.1038/nature08263](https://doi.org/10.1038/nature08263); abstract "
+"only."
+msgstr ""
+"Egholm, D. L., Nielsen, S. B., Pedersen, V. K., Lesemann, J.-E. (2009). "
+"Glacial effects limiting mountain height. _Nature_ 460, 884-887. "
+"[doi:10.1038/nature08263](https://doi.org/10.1038/nature08263) ; résumé seul."
+
+#: erosion.md
+msgid ""
+"Egholm, D. L., Knudsen, M. F., Sandiford, M. (2013). _Nature_ 498, 475-478. "
+"[doi:10.1038/nature12218](https://doi.org/10.1038/nature12218); abstract "
+"only."
+msgstr ""
+"Egholm, D. L., Knudsen, M. F., Sandiford, M. (2013). _Nature_ 498, 475-478. "
+"[doi:10.1038/nature12218](https://doi.org/10.1038/nature12218) ; résumé seul."
+
+#: erosion.md
+msgid ""
+"ETOPO 2022: NOAA National Centers for Environmental Information (2022). "
+"ETOPO 2022 15 Arc-Second Global Relief Model. [doi:10.25921/fd45-gt74]"
+"(https://doi.org/10.25921/fd45-gt74)."
+msgstr ""
+"ETOPO 2022: NOAA National Centers for Environmental Information (2022). "
+"ETOPO 2022 15 Arc-Second Global Relief Model. [doi:10.25921/fd45-gt74]"
+"(https://doi.org/10.25921/fd45-gt74)."
+
+#: erosion.md
+msgid ""
+"FastScape: fastscape-lem/fastscapelib-fortran, `src/StreamPowerLaw.f90` and "
+"`src/FastScape_ctx.f90`, commits a5841094 and 45f9036b."
+msgstr ""
+"FastScape: fastscape-lem/fastscapelib-fortran, `src/StreamPowerLaw.f90` and "
+"`src/FastScape_ctx.f90`, commits a5841094 and 45f9036b."
+
+#: erosion.md
+msgid ""
+"Gailleton, B., Mudd, S. M., Clubb, F. J., Grieve, S. W. D., Hurst, M. D. "
+"(2021). Impact of changing concavity indices on channel steepness and divide "
+"migration metrics. _Journal of Geophysical Research: Earth Surface_ 126(10), "
+"e2020JF006060. [doi:10.1029/2020JF006060](https://doi.org/"
+"10.1029/2020JF006060)."
+msgstr ""
+"Gailleton, B., Mudd, S. M., Clubb, F. J., Grieve, S. W. D., Hurst, M. D. "
+"(2021). Impact of changing concavity indices on channel steepness and divide "
+"migration metrics. _Journal of Geophysical Research: Earth Surface_ 126(10), "
+"e2020JF006060. [doi:10.1029/2020JF006060](https://doi.org/"
+"10.1029/2020JF006060)."
+
+#: erosion.md
+msgid ""
+"Guerit, L., Yuan, X. P., Carretier, S., Bonnet, S., Rohais, S., Braun, J., "
+"Rouby, D. (2019). Fluvial landscape evolution controlled by the sediment "
+"deposition coefficient: estimation from experimental and natural landscapes. "
+"_Geology_ 47(9), 853-856. [doi:10.1130/G46356.1](https://doi.org/10.1130/"
+"G46356.1); abstract only."
+msgstr ""
+"Guerit, L., Yuan, X. P., Carretier, S., Bonnet, S., Rohais, S., Braun, J., "
+"Rouby, D. (2019). Fluvial landscape evolution controlled by the sediment "
+"deposition coefficient: estimation from experimental and natural landscapes. "
+"_Geology_ 47(9), 853-856. [doi:10.1130/G46356.1](https://doi.org/10.1130/"
+"G46356.1) ; résumé seul."
+
+#: erosion.md
+msgid ""
+"Hergarten, S. (2020a). Rivers as linear elements in landform evolution "
+"models. _Earth Surface Dynamics_ 8, 367-377. [doi:10.5194/esurf-8-367-2020]"
+"(https://doi.org/10.5194/esurf-8-367-2020)."
+msgstr ""
+"Hergarten, S. (2020a). Rivers as linear elements in landform evolution "
+"models. _Earth Surface Dynamics_ 8, 367-377. [doi:10.5194/esurf-8-367-2020]"
+"(https://doi.org/10.5194/esurf-8-367-2020)."
+
+#: erosion.md
+msgid ""
+"Hergarten, S. (2020b). Transport-limited fluvial erosion – simple "
+"formulation and efficient numerical treatment. _Earth Surface Dynamics_ 8, "
+"841-854. [doi:10.5194/esurf-8-841-2020](https://doi.org/10.5194/"
+"esurf-8-841-2020)."
+msgstr ""
+"Hergarten, S. (2020b). Transport-limited fluvial erosion – simple "
+"formulation and efficient numerical treatment. _Earth Surface Dynamics_ 8, "
+"841-854. [doi:10.5194/esurf-8-841-2020](https://doi.org/10.5194/"
+"esurf-8-841-2020)."
+
+#: erosion.md
+msgid ""
+"Lague, D. (2014). _Earth Surface Processes and Landforms_ 39, 38-61. "
+"[doi:10.1002/esp.3462](https://doi.org/10.1002/esp.3462)."
+msgstr ""
+"Lague, D. (2014). _Earth Surface Processes and Landforms_ 39, 38-61. "
+"[doi:10.1002/esp.3462](https://doi.org/10.1002/esp.3462)."
+
+#: erosion.md
+msgid ""
+"Leopold, L. B., Maddock, T. (1953). Not read; via Whipple & Tucker (1999), "
+"eq. 6."
+msgstr ""
+"Leopold, L. B., Maddock, T. (1953). Non lu ; via Whipple & Tucker (1999), "
+"éq. 6."
+
+#: erosion.md
+msgid ""
+"Messager, M. L., Lehner, B., Grill, G., Nedeva, I., Schmitt, O. (2016). "
+"Estimating the volume and age of water stored in global lakes using a geo-"
+"statistical approach. _Nature Communications_ 7, 13603. [doi:10.1038/"
+"ncomms13603](https://doi.org/10.1038/ncomms13603)."
+msgstr ""
+"Messager, M. L., Lehner, B., Grill, G., Nedeva, I., Schmitt, O. (2016). "
+"Estimating the volume and age of water stored in global lakes using a geo-"
+"statistical approach. _Nature Communications_ 7, 13603. [doi:10.1038/"
+"ncomms13603](https://doi.org/10.1038/ncomms13603)."
+
+#: erosion.md
+msgid ""
+"Portenga, E. W., Bierman, P. R. (2011). _GSA Today_ 21(8), 4-10. "
+"[doi:10.1130/G111A.1](https://doi.org/10.1130/G111A.1)."
+msgstr ""
+"Portenga, E. W., Bierman, P. R. (2011). _GSA Today_ 21(8), 4-10. "
+"[doi:10.1130/G111A.1](https://doi.org/10.1130/G111A.1)."
+
+#: erosion.md
+msgid ""
+"Roering, J. J., Kirchner, J. W., Dietrich, W. E. (1999). _Water Resources "
+"Research_ 35(3), 853-870. [doi:10.1029/1998WR900090](https://doi.org/"
+"10.1029/1998WR900090); value via Roering & Gerber (2005)."
+msgstr ""
+"Roering, J. J., Kirchner, J. W., Dietrich, W. E. (1999). _Water Resources "
+"Research_ 35(3), 853-870. [doi:10.1029/1998WR900090](https://doi.org/"
+"10.1029/1998WR900090) ; valeur via Roering & Gerber (2005)."
+
+#: erosion.md
+msgid ""
+"Roering, J. J., Gerber, M. (2005). _Geology_ 33(5), 349-352. [doi:10.1130/"
+"G21260.1](https://doi.org/10.1130/G21260.1)."
+msgstr ""
+"Roering, J. J., Gerber, M. (2005). _Geology_ 33(5), 349-352. [doi:10.1130/"
+"G21260.1](https://doi.org/10.1130/G21260.1)."
+
+#: erosion.md
+msgid ""
+"Ruetenik, G. A., Jansen, J. D., Val, P., Ylä-Mella, L. (2023). _Earth "
+"Surface Dynamics_ 11, 865-880. [doi:10.5194/esurf-11-865-2023](https://"
+"doi.org/10.5194/esurf-11-865-2023)."
+msgstr ""
+"Ruetenik, G. A., Jansen, J. D., Val, P., Ylä-Mella, L. (2023). _Earth "
+"Surface Dynamics_ 11, 865-880. [doi:10.5194/esurf-11-865-2023](https://"
+"doi.org/10.5194/esurf-11-865-2023)."
+
+#: erosion.md
+msgid ""
+"Salles, T. (2019). eSCAPE. _Geoscientific Model Development_ 12, 4165-4184. "
+"[doi:10.5194/gmd-12-4165-2019](https://doi.org/10.5194/gmd-12-4165-2019)."
+msgstr ""
+"Salles, T. (2019). eSCAPE. _Geoscientific Model Development_ 12, 4165-4184. "
+"[doi:10.5194/gmd-12-4165-2019](https://doi.org/10.5194/gmd-12-4165-2019)."
+
+#: erosion.md
+msgid ""
+"Salles, T., Husson, L., Lorcery, M., Hadler Boggiani, B. (2023). _Nature_ "
+"624, 115-121. [doi:10.1038/s41586-023-06777-z](https://doi.org/10.1038/"
+"s41586-023-06777-z)."
+msgstr ""
+"Salles, T., Husson, L., Lorcery, M., Hadler Boggiani, B. (2023). _Nature_ "
+"624, 115-121. [doi:10.1038/s41586-023-06777-z](https://doi.org/10.1038/"
+"s41586-023-06777-z)."
+
+#: erosion.md
+msgid ""
+"Stock, J. D., Montgomery, D. R. (1999). _Journal of Geophysical Research_ "
+"104(B3), 4983-4993. [doi:10.1029/98JB02139](https://doi.org/"
+"10.1029/98JB02139); abstract only."
+msgstr ""
+"Stock, J. D., Montgomery, D. R. (1999). _Journal of Geophysical Research_ "
+"104(B3), 4983-4993. [doi:10.1029/98JB02139](https://doi.org/"
+"10.1029/98JB02139) ; résumé seul."
+
+#: erosion.md
+msgid ""
+"Wang, J., Song, C., Reager, J. T., et al. (2018). Recent global decline in "
+"endorheic basin water storages. _Nature Geoscience_ 11, 926-932. "
+"[doi:10.1038/s41561-018-0265-7](https://doi.org/10.1038/s41561-018-0265-7)."
+msgstr ""
+"Wang, J., Song, C., Reager, J. T., et al. (2018). Recent global decline in "
+"endorheic basin water storages. _Nature Geoscience_ 11, 926-932. "
+"[doi:10.1038/s41561-018-0265-7](https://doi.org/10.1038/s41561-018-0265-7)."
+
+#: erosion.md
+msgid ""
+"Whipple, K. X. (2001). _American Journal of Science_ 301(4-5), 313-325. "
+"[doi:10.2475/ajs.301.4-5.313](https://doi.org/10.2475/ajs.301.4-5.313); "
+"abstract only."
+msgstr ""
+"Whipple, K. X. (2001). _American Journal of Science_ 301(4-5), 313-325. "
+"[doi:10.2475/ajs.301.4-5.313](https://doi.org/10.2475/ajs.301.4-5.313) ; "
+"résumé seul."
+
+#: erosion.md
+msgid ""
+"Whipple, K. X., Tucker, G. E. (1999). _Journal of Geophysical Research_ "
+"104(B8), 17661-17674. [doi:10.1029/1999JB900120](https://doi.org/"
+"10.1029/1999JB900120)."
+msgstr ""
+"Whipple, K. X., Tucker, G. E. (1999). _Journal of Geophysical Research_ "
+"104(B8), 17661-17674. [doi:10.1029/1999JB900120](https://doi.org/"
+"10.1029/1999JB900120)."
+
+#: erosion.md
+msgid ""
+"Wittmann, H., et al. (2020). _Earth-Science Reviews_ 204, 103147. "
+"[doi:10.1016/j.earscirev.2020.103147](https://doi.org/10.1016/"
+"j.earscirev.2020.103147). Not read; via an EGU22 abstract of the same group, "
+"[doi:10.5194/egusphere-egu22-4535](https://doi.org/10.5194/egusphere-"
+"egu22-4535)."
+msgstr ""
+"Wittmann, H., et al. (2020). _Earth-Science Reviews_ 204, 103147. "
+"[doi:10.1016/j.earscirev.2020.103147](https://doi.org/10.1016/"
+"j.earscirev.2020.103147). Non lu ; via un résumé EGU22 du même groupe, "
+"[doi:10.5194/egusphere-egu22-4535](https://doi.org/10.5194/egusphere-"
+"egu22-4535)."
+
+#: erosion.md
+msgid ""
+"Yuan, X. P., Braun, J., Guerit, L., Rouby, D., Cordonnier, G. (2019). A new "
+"efficient method to solve the stream power law model taking into account "
+"sediment deposition. _Journal of Geophysical Research: Earth Surface_ "
+"124(6), 1346-1365. [doi:10.1029/2018JF004867](https://doi.org/"
+"10.1029/2018JF004867); abstract only."
+msgstr ""
+"Yuan, X. P., Braun, J., Guerit, L., Rouby, D., Cordonnier, G. (2019). A new "
+"efficient method to solve the stream power law model taking into account "
+"sediment deposition. _Journal of Geophysical Research: Earth Surface_ "
+"124(6), 1346-1365. [doi:10.1029/2018JF004867](https://doi.org/"
+"10.1029/2018JF004867) ; résumé seul."
+
+#: erosion.md
+msgid ""
+"[How does water find its way to the sea?](rivers-and-lakes.md), the "
+"discharge that drives the erosion and the lakes it fills."
+msgstr ""
+"[Comment l’eau trouve-t-elle son chemin jusqu’à la mer ?](rivers-and-"
+"lakes.md), le débit qui pilote l’érosion et les lacs qu’elle comble."
+
+#: erosion.md
+msgid ""
+"[Why are mountains lower on heavier planets?](mountains-and-gravity.md), the "
+"relief the rivers start from."
+msgstr ""
+"[Pourquoi les montagnes sont-elles plus basses sur les planètes plus "
+"lourdes ?](mountains-and-gravity.md), le relief dont partent les rivières."
 
 #: biomes.md
 msgid ""

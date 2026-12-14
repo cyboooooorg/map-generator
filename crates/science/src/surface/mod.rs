@@ -12,11 +12,13 @@
 //! `basin`, `material`) are not ported: they follow study
 //! [50](https://github.com/cyboooooorg/map-generator/wiki/50-surface-layers);
 //! see `docs/science/surface-layers.md`. The runoff (`runoff`) follows
-//! `docs/science/rivers-and-lakes.md`.
+//! `docs/science/rivers-and-lakes.md`, the erosion (`erosion`)
+//! `docs/science/erosion.md`.
 
 mod basin;
 mod condense;
 mod cover;
+mod erosion;
 mod evaporation;
 mod liquids;
 mod material;
@@ -33,6 +35,10 @@ pub use cover::{
     Cover, ICE_COVERED_TEMPERATURE, ICE_FREE_TEMPERATURE, ICE_LINE_TEMPERATURE, Ice,
     N2_ICE_EMISSIVITY, RELATIVE_HUMIDITY, Sea, cover, frost_emissivity, ground_albedo, ice_reach,
     ocean_fraction, surface_vapour,
+};
+pub use erosion::{
+    DEPOSITION, DISCHARGE_EXPONENT, DURATION_YEARS, EARTH_RATE, SLOPE_EXPONENT, deposition,
+    detachment, gravity_factor,
 };
 pub use evaporation::{Edge, potential_mm};
 pub use liquids::{
