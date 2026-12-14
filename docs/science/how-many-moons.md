@@ -580,7 +580,7 @@ its other draws, its trace and its moons unchanged.
    $\cos i = \cos\varepsilon \cos I - \sin\varepsilon \sin I \cos\Omega$,
    with $\varepsilon$ the giant's obliquity, $i$ the tilt to the equator
    and $I$ the inclination to the orbit: as the node turns, $I$ sweeps
-   from $|i - \varepsilon|$ to $i + \varepsilon$.
+   from $|i - \varepsilon|$ to $\min(i + \varepsilon,\ 360° - i - \varepsilon)$.
 6. **Its composition.** It is icy whatever the disc: its ice line is 0 au,
    since it formed in the planetesimal disc, not round the giant (Agnor &
    Hamilton 2006; Vokrouhlický et al. 2008). It runs the chain of the
@@ -616,20 +616,19 @@ Its tidal decay is not modelled (see the departures below).
   possible round gas giants but harder, as encounters are faster, and no
   source gives a rate (#1345). Mini-Neptunes are left out too (#1337).
 - **A prograde capture clears the regular moons like a retrograde one.**
-  Nogueira et al. (2011, § 3.4) say the sense does not matter for
-  disrupting a Uranus-like system, but no simulation of prograde captures
-  among regular moons exists, and a prograde capture near the moons' plane
-  might merge with them instead (an inference from Rufu & Canup 2017's
-  remark on collision speeds). Merging is not modelled.
+  This choice has no source: it is a declared calibration. No simulation
+  of prograde captures among regular moons exists, and a prograde capture
+  near the moons' plane might merge with them instead. Merging is not
+  modelled.
 - **Outer irregular moons are not drawn.** Nereid ($a$ = 222.7 Neptune
   radii, $e$ = 0.751, JPL), whose origin is debated (a captured moon or a
   regular one scattered by Triton), has no counterpart, nor do the giants'
   small irregular moons.
 - **A retrograde capture does not spiral in.** Triton reaches Neptune's
   Roche limit in about 3.6 Gyr (Chyba et al. 1989, abstract). Scaled by
-  $a^{13/2}$ (Nogueira et al. 2011, eq. 10), a captured moon at 12 to 16
-  planet radii would take about 1.2 to 7 Gyr (derived, not a published
-  figure). The inward tidal evolution waits for #1095, so the low end of
+  $a^{13/2}$ (Nogueira et al. 2011, eq. 10, $t \propto a^{13/2} / (m \cos i)$),
+  a captured moon at 12 to 16 planet radii would take about 1.2 to 7 Gyr
+  at Triton's mass and inclination (derived, not a published figure). The inward tidal evolution waits for #1095, so the low end of
   the axis is not safe for very old systems.
 - **Calibrated capture.** The odds, the mass, the axis band and the tilt
   bands are calibrations on Triton and on a histogram of one set of
