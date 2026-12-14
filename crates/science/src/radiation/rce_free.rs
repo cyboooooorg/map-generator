@@ -455,9 +455,8 @@ pub struct FreeEquilibrium {
     /// above the levels so linked upward from the ground's block, one of
     /// them on its floor, the ground's adiabat ([`detached`]). A region
     /// that balances radiatively over its floor does not count. Such a
-    /// region is detected,
-    /// not fitted: it keeps the floor of the levels above the ground's
-    /// block (#1333). With no convective ground, it is the case decision 3
+    /// region is detected, not fitted: it keeps the floor of the levels
+    /// above the ground's block (#1333). With no convective ground, it is the case decision 3
     /// of Wiki study 83 sends to the skin climate (#850).
     pub detached: bool,
 }
