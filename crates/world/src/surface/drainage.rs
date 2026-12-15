@@ -7,7 +7,7 @@
 //! directions, weighted by slope", "Pits and flats" and "In the app".
 
 use std::cmp::Reverse;
-use std::collections::{BTreeMap, BinaryHeap};
+use std::collections::{BTreeMap, BinaryHeap, VecDeque};
 
 use crate::grid::Grid;
 use crate::stats::{Key, cell_points};
@@ -51,6 +51,11 @@ pub struct Drainage<'a> {
     /// down read them many times, #635).
     offsets: Vec<u32>,
     routes: Vec<(u32, f64)>,
+    /// Each cell's place in `order`.
+    rank: Vec<u32>,
+    /// The depression whose floor's last cell in `order` is at each
+    /// place, `u32::MAX` elsewhere.
+    last: Vec<u32>,
 }
 
 /// The filled level of each cell of a height map whose sea cells (`sea`
@@ -74,12 +79,30 @@ fn fill(grid: &Grid, height: &[f32], sea: &[u8]) -> Vec<f32> {
         reached[k] = true;
         queue.push(Reverse((Key(f64::from(height[k])), k)));
     }
-    while let Some(Reverse((_, k))) = queue.pop() {
+    // A cell at or under the level it is reached from goes to a plain
+    // queue, taken before the heap: its level is that of the cell it was
+    // reached from, at most the heap's lowest (Barnes, Lehman & Mulla
+    // 2014b, the improved Priority-Flood). The filled levels are the
+    // same as by the heap alone, fewer cells passing through it.
+    let mut pit = VecDeque::new();
+    loop {
+        let k = match pit.pop_front() {
+            Some(k) => k,
+            None => match queue.pop() {
+                Some(Reverse((_, k))) => k,
+                None => break,
+            },
+        };
         for j in grid.neighbours(k) {
             if !reached[j] {
                 reached[j] = true;
-                level[j] = height[j].max(level[k]);
-                queue.push(Reverse((Key(f64::from(level[j])), j)));
+                if height[j] <= level[k] {
+                    level[j] = level[k];
+                    pit.push_back(j);
+                } else {
+                    level[j] = height[j];
+                    queue.push(Reverse((Key(f64::from(level[j])), j)));
+                }
             }
         }
     }
@@ -274,7 +297,23 @@ impl<'a> Drainage<'a> {
             floors,
             offsets: Vec::with_capacity(n + 1),
             routes: Vec::new(),
+            rank: Vec::new(),
+            last: Vec::new(),
         };
+        let mut rank = vec![0_u32; n];
+        for (i, &k) in drainage.order.iter().enumerate() {
+            rank[k as usize] = i as u32;
+        }
+        let mut last = vec![u32::MAX; n];
+        for (d, floor) in drainage.floors.iter().enumerate() {
+            let r = floor
+                .iter()
+                .map(|&k| rank[k])
+                .max()
+                .expect("a floor has cells");
+            last[r as usize] = d as u32;
+        }
+        (drainage.rank, drainage.last) = (rank, last);
         let (mut offsets, mut routes, mut buffer) = (vec![0_u32], Vec::new(), Vec::new());
         for k in 0..n {
             drainage.compute_shares(k, &mut buffer);
@@ -373,20 +412,7 @@ impl<'a> Drainage<'a> {
     ) -> Vec<[f64; D]> {
         let n = self.order.len();
         assert_eq!(source.len(), n, "one source per cell");
-        let mut rank = vec![0_u32; n];
-        for (i, &k) in self.order.iter().enumerate() {
-            rank[k as usize] = i as u32;
-        }
-        // The depression whose floor's last cell in the order is at each rank.
-        let mut last = vec![u32::MAX; n];
-        for (d, floor) in self.floors.iter().enumerate() {
-            let r = floor
-                .iter()
-                .map(|&k| rank[k])
-                .max()
-                .expect("a floor has cells");
-            last[r as usize] = d as u32;
-        }
+        let (rank, last) = (&self.rank, &self.last);
         // Each depression's choice: undecided, holds, overflows.
         let mut kept: Vec<Option<bool>> = vec![None; self.floors.len()];
         let mut through = source.to_vec();

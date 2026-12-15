@@ -236,9 +236,11 @@ fn step(
     let order: Vec<usize> = drainage.order().iter().rev().map(|&k| k as usize).collect();
     let mut raised = vec![0.0; n];
     let mut held = vec![0.0; drainage.floors().len()];
-    let mut next = start.to_vec();
+    let (mut next, mut previous) = (start.to_vec(), start.to_vec());
+    let mut sent = vec![[0.0]; n];
     for iteration in 0..MAX_ITERATIONS {
-        let previous = std::mem::replace(&mut next, start.to_vec());
+        previous.copy_from_slice(&next);
+        next.copy_from_slice(start);
         for &k in &order {
             if sea[k] != 0 {
                 continue;
@@ -254,9 +256,9 @@ fn step(
         }
         // The volume each cell sends on (m³ per year), carried down; the
         // floors that hold a lake keep theirs.
-        let sent: Vec<[f64; 1]> = (0..n)
-            .map(|k| [(start[k] - next[k]) * area[k] / dt])
-            .collect();
+        for (k, s) in sent.iter_mut().enumerate() {
+            *s = [(start[k] - next[k]) * area[k] / dt];
+        }
         held.fill(0.0);
         let flux = drainage.accumulate(&sent, |d, [s]| {
             held[d] = s;
@@ -278,12 +280,12 @@ fn step(
             })
             .collect();
         let largest = next.iter().fold(0.0_f64, |m, x| m.max(x.abs()));
-        let squares: Vec<f64> = next
-            .par_iter()
+        let squares: f64 = next
+            .iter()
             .zip(&previous)
             .map(|(x, y)| (x - y).powi(2))
-            .collect();
-        let rms = (squares.iter().sum::<f64>() / n as f64).sqrt();
+            .sum();
+        let rms = (squares / n as f64).sqrt();
         if iteration > 0 && rms < RELATIVE_TOLERANCE * largest + ABSOLUTE_TOLERANCE {
             break;
         }
