@@ -297,7 +297,7 @@ pub(crate) fn terrain(
     let episode_renewal = trace.record(
         Code::of(codes::TERRAIN_RENEWAL),
         Renewal::TidalEpisode,
-        &[laplace.node()],
+        &[laplace.node(), renewal.node(), lid_age.node(), age.node()],
     )?;
     let episode = TerrainUnit {
         age: trace.record(
