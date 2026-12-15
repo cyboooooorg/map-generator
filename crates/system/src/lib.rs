@@ -35,6 +35,7 @@ pub use families::Family;
 pub use inputs::{BodyRequest, INPUTS_SCHEMA, Inputs, Request, SystemRequest};
 pub use placement::{Classified, Classify, Formation, Placement, Trial, TrialOutcome};
 pub use planet::KeptChain;
+pub use terrain::TIDAL_EPISODE_AGE_SHARE;
 
 use timeline::EngineVersion;
 

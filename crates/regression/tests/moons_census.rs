@@ -11,7 +11,10 @@
 use std::collections::BTreeMap;
 
 use system::planet::Chain;
-use system::{ArchetypeId, INPUTS_SCHEMA, Inputs, Request, SystemRequest, generate_with};
+use system::{
+    ArchetypeId, INPUTS_SCHEMA, Inputs, Request, SystemRequest, TIDAL_EPISODE_AGE_SHARE,
+    generate_with,
+};
 use timeline::{BodyPath, BodyState, Code, PlanetClass, Renewal, Seed, SpinState};
 
 /// Definition: the free seeds of the census, 1 to 32.
@@ -544,10 +547,6 @@ fn asked_moon_archetypes() {
     }
     assert!(failures.is_empty(), "{} failures", failures.len());
 }
-
-/// A Laplace chain's tidal episode age as `system::terrain` defines it
-/// (private there), as a share of the moon's age, the legacy 3.0 Ga of 4.57 written as a share.
-const TIDAL_EPISODE_AGE_SHARE: f64 = 0.44;
 
 /// The terrain units of the asked moon `id` at `seed`, with its age in Gyr.
 fn moon_terrain(seed: u64, id: &'static str) -> (Vec<(Renewal, f64, f64)>, f64) {
