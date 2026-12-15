@@ -46,6 +46,11 @@ pub struct Drainage<'a> {
     /// The depression each cell's floor belongs to, if any.
     depression: Vec<Option<u32>>,
     floors: Vec<Vec<usize>>,
+    /// Each cell's [`Drainage::shares`], computed once: cell `k`'s are
+    /// `routes[offsets[k]..offsets[k + 1]]` (the passes that carry water
+    /// down read them many times, #635).
+    offsets: Vec<u32>,
+    routes: Vec<(u32, f64)>,
 }
 
 /// The filled level of each cell of a height map whose sea cells (`sea`
@@ -258,7 +263,7 @@ impl<'a> Drainage<'a> {
                 .then(mask[b].total_cmp(&mask[a]))
                 .then(a.cmp(&b))
         });
-        Some(Drainage {
+        let mut drainage = Drainage {
             grid,
             points,
             sea,
@@ -267,7 +272,22 @@ impl<'a> Drainage<'a> {
             order,
             depression,
             floors,
-        })
+            offsets: Vec::with_capacity(n + 1),
+            routes: Vec::new(),
+        };
+        let (mut offsets, mut routes, mut buffer) = (vec![0_u32], Vec::new(), Vec::new());
+        for k in 0..n {
+            drainage.compute_shares(k, &mut buffer);
+            routes.extend(buffer.iter().map(|&(j, s)| (j as u32, s)));
+            offsets.push(routes.len() as u32);
+        }
+        (drainage.offsets, drainage.routes) = (offsets, routes);
+        Some(drainage)
+    }
+
+    /// Cell `k`'s [`Drainage::shares`], as computed once.
+    fn route(&self, k: usize) -> &[(u32, f64)] {
+        &self.routes[self.offsets[k] as usize..self.offsets[k + 1] as usize]
     }
 
     /// Every cell, upstream first: filled level descending, ties by the
@@ -305,6 +325,11 @@ impl<'a> Drainage<'a> {
     /// with a lower flat gradient, `S_j` the gradient's drop over the same
     /// angle. No contour-length factor.
     pub fn shares(&self, k: usize, out: &mut Vec<(usize, f64)>) {
+        out.clear();
+        out.extend(self.route(k).iter().map(|&(j, s)| (j as usize, s)));
+    }
+
+    fn compute_shares(&self, k: usize, out: &mut Vec<(usize, f64)>) {
         out.clear();
         if self.sea[k] != 0 {
             return;
@@ -365,13 +390,12 @@ impl<'a> Drainage<'a> {
         // Each depression's choice: undecided, holds, overflows.
         let mut kept: Vec<Option<bool>> = vec![None; self.floors.len()];
         let mut through = source.to_vec();
-        let mut shares = Vec::new();
         for (i, &k) in self.order.iter().enumerate() {
             let k = k as usize;
             if self.depression[k].is_none() {
-                self.shares(k, &mut shares);
                 let v = through[k];
-                for &(j, s) in &shares {
+                for &(j, s) in self.route(k) {
+                    let j = j as usize;
                     for d in 0..D {
                         through[j][d] += v[d] * s;
                     }
@@ -407,8 +431,8 @@ impl<'a> Drainage<'a> {
             let mut queue: BTreeMap<u32, [f64; D]> =
                 floor.iter().map(|&f| (rank[f], through[f])).collect();
             while let Some((r, v)) = queue.pop_first() {
-                self.shares(self.order[r as usize] as usize, &mut shares);
-                for &(j, s) in &shares {
+                for &(j, s) in self.route(self.order[r as usize] as usize) {
+                    let j = j as usize;
                     let add = v.map(|x| x * s);
                     for x in 0..D {
                         through[j][x] += add[x];
@@ -432,15 +456,15 @@ impl<'a> Drainage<'a> {
     /// [`Drainage::shares`]. The sea ends everything at 0.
     pub fn ending(&self, end: impl Fn(usize) -> Option<f64>) -> Vec<f64> {
         let mut share = vec![0.0; self.order.len()];
-        let mut shares = Vec::new();
         for &k in self.order.iter().rev() {
             let k = k as usize;
             share[k] = match end(k) {
                 Some(v) => v,
-                None => {
-                    self.shares(k, &mut shares);
-                    shares.iter().map(|&(j, s)| s * share[j]).sum()
-                }
+                None => self
+                    .route(k)
+                    .iter()
+                    .map(|&(j, s)| s * share[j as usize])
+                    .sum(),
             };
         }
         share
