@@ -1351,13 +1351,12 @@ more are flooded flat at a date of that window and darkened.
     [doi:10.1006/icar.1996.5669](https://doi.org/10.1006/icar.1996.5669).
     The passage through resonances that pumped Ganymede's eccentricity to
     about 0.07 and heated it enough to resurface its grooved terrain, the
-    tidal episode's source; as the legacy code cites it.
-60. Collins, G. C., Patterson, G. W., Head, J. W., Pappalardo, R. T.,
-    Prockter, L. M., Lucchitta, B. K. & Kay, J. P. 2013, "Global geologic
-    map of Ganymede", USGS Scientific Investigations Map 3237,
-    [doi:10.3133/sim3237](https://doi.org/10.3133/sim3237). Light terrain
-    over about 65 % of Ganymede, dark materials 35 %; as the legacy code
-    cites it.
+    tidal episode's source; the 0.07 checked against its abstract.
+60. Collins, G. C. et al. 2013, "Global geologic map of Ganymede", USGS
+    Scientific Investigations Map 3237,
+    [doi:10.3133/sim3237](https://doi.org/10.3133/sim3237). Dark materials
+    cover 35 % of Ganymede, nearly all the rest is light terrain; read on
+    the USGS publication page, the map itself not read.
 
 ## See also
 
