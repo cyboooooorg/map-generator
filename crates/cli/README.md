@@ -19,7 +19,7 @@ map-generator system [--seed N] [--present GYR] [--host-mass M]
 | `--present GYR` | The star's age in Gyr. Omitted: drawn. Must be finite (`nan` and `inf` are refused, as for the next two) |
 | `--host-mass M` | The host star's mass in solar masses, 0.08-8. Omitted: drawn |
 | `--metallicity DEX` | The host star's metallicity. Omitted: drawn |
-| `--archetype ID=COUNT` | Ask for planets of an archetype; repeatable, counts add up |
+| `--archetype ID=COUNT` | Ask for planets or moons of an archetype (`jupiter-like=1`, `titan-like=1`: a moon asks its host giant too); repeatable, counts add up |
 | `--explain PATH` | Explain one value of the draw: a JSON pointer or a cause code (see below) |
 | `--cross-sections DIR` | Also write the SVG cross-section of each body (see [Cross-sections](#cross-sections)) |
 | `--cross-section-style STYLE` | `textured` (default) or `schematic`: the look of the cross-sections |

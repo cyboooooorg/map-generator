@@ -609,6 +609,44 @@ its other draws, its trace and its moons unchanged.
 
 Its tidal decay is not modelled (see the departures below).
 
+### How it computes an asked moon
+
+A request may ask for the Solar System's moons by archetype (#1095): `io-like`,
+`europa-like`, `ganymede-like`, `callisto-like`, `titan-like`,
+`triton-like` and `enceladus-like`, ported from the legacy generator's
+files, each with its source in
+[archetype.rs](https://github.com/cyboooooorg/map-generator/blob/main/crates/system/src/archetype.rs).
+
+1. **Its giant.** Asking a moon asks its host archetype too (`saturn-like`
+   for `titan-like`) when the request has none, and the moons asked for one
+   host archetype share one planet: Io, Europa and Ganymede go round one
+   Jupiter. The giant's disc is drawn as usual.
+2. **Its orbit.** Its mass, its axis in giant radii and its eccentricity
+   are uniform in the archetype's ranges, taken from the moon's present
+   values (JPL, NASA fact sheets); Titan's mass is fixed, since the weight
+   of its air hangs on it. The eccentricity is pinned, so the tidal heat
+   reads it, not a resonance.
+3. **The drawn moon it replaces.** An asked moon takes the place of the
+   drawn moon closest to its axis, or is added when the giant drew none.
+   The drawn moon's mass is lost with it, not shared again, and the trace
+   records it (`system.moons.replaced`).
+4. **The drawn moons it crowds out.** A drawn moon closer to an asked one
+   than the low end of the spacing, 10 mutual Hill radii, is removed, and
+   the trace says it is unstable (`system.moons.unstable`).
+5. **Its mass is its own.** The asked mass is not taken from the disc's
+   mass: the drawn moons keep their shares, whatever the asked moon weighs.
+6. **A captured moon.** `triton-like` takes the place of the ice giant's
+   captured moon, read on the same uniforms, and is always retrograde.
+7. **Its composition.** Its ice share is the archetype's, whatever its
+   host's ice line (a capture, `triton-like` has none: 0 au); its uranium
+   and thorium are the Earth's, as the rocky archetypes' are (the
+   planet-interiors chapter says why), and its potassium too.
+8. **Does it last.** An asked moon goes through the checks of a drawn one:
+   its reach, the Roche limit and the tidal bound. One that fails them
+   cannot be placed, and the request fails with `system.asked-moon-lost`
+   rather than dropping it. So does a host that is not a giant, or not an
+   ice giant for `triton-like`.
+
 ### Where it departs from the science
 
 - **Gas giants capture no large moon.** Only ice giants draw a
@@ -620,6 +658,15 @@ Its tidal decay is not modelled (see the departures below).
   of prograde captures among regular moons exists, and a prograde capture
   near the moons' plane might merge with them instead. Merging is not
   modelled.
+- **Asked moons have no resonance partners.** Legacy's
+  `[moon.resonance]` named the moons that hold an asked moon in a Laplace
+  or 2:1 resonance. The rewrite draws its chains from the disc, so an asked
+  Io has no pinned partner, and its pinned eccentricity stands where the
+  resonance forced it (#1095).
+- **Titan's air is not pinned.** Legacy's `titan-like` also set Titan's
+  methane and nitrogen factors. The rewrite derives its air, and holds
+  Titan's nitrogen within 10 % without them (#692, #1095). The moon's age
+  is its host's, not an archetype's.
 - **Outer irregular moons are not drawn.** Nereid ($a$ = 222.7 Neptune
   radii, $e$ = 0.751, JPL), whose origin is debated (a captured moon or a
   regular one scattered by Triton), has no counterpart, nor do the giants'
@@ -628,8 +675,9 @@ Its tidal decay is not modelled (see the departures below).
   Roche limit in about 3.6 Gyr (Chyba et al. 1989, abstract). Scaled by
   $a^{13/2}$ (Nogueira et al. 2011, eq. 10, $t \propto a^{13/2} / (m \cos i)$),
   a captured moon at 12 to 16 planet radii would take about 1.2 to 7 Gyr
-  at Triton's mass and inclination (derived, not a published figure). The inward tidal evolution waits for #1095, so the low end of
-  the axis is not safe for very old systems.
+  at Triton's mass and inclination (derived, not a published figure). The
+  inward tidal evolution waits for #1357 (split from #1095), so the low end
+  of the axis is not safe for very old systems.
 - **Calibrated capture.** The odds, the mass, the axis band and the tilt
   bands are calibrations on Triton and on a histogram of one set of
   simulations of Neptune; none comes from a population of captures.

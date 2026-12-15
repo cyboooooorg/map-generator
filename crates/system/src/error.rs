@@ -37,8 +37,13 @@ pub enum SystemError {
     NoRoom { archetype: ArchetypeId },
     /// An asked archetype names a host that disagrees with the others.
     IncompatibleHost { archetype: ArchetypeId },
-    /// An asked archetype is not known (moons included: they are T2).
+    /// An asked archetype is not known.
     UnknownArchetype { archetype: ArchetypeId },
+    /// An asked moon archetype cannot last round its host: the host did
+    /// not end a giant (an ice giant for a captured moon), or the moon
+    /// lies past the reach, inside the Roche limit or above the tidal
+    /// bound (#1095).
+    AskedMoonLost { archetype: ArchetypeId },
     /// The request is a single body, which the system draw does not draw.
     BodyRequestNotDrawn,
     /// The request asks more planets than a system can hold.
@@ -92,6 +97,11 @@ impl fmt::Display for SystemError {
             Self::UnknownArchetype { archetype } => write!(
                 f,
                 "system.unknown-archetype: archetype={}",
+                archetype.0.as_str()
+            ),
+            Self::AskedMoonLost { archetype } => write!(
+                f,
+                "system.asked-moon-lost: archetype={}",
                 archetype.0.as_str()
             ),
             Self::BodyRequestNotDrawn => write!(f, "system.body-request-not-drawn"),
@@ -176,6 +186,9 @@ mod tests {
             SystemError::UnknownArchetype { .. }
                 => SystemError::UnknownArchetype { archetype: archetype() }
                 => "system.unknown-archetype: archetype=hot-jupiter",
+            SystemError::AskedMoonLost { .. }
+                => SystemError::AskedMoonLost { archetype: ArchetypeId(Code::of("io-like")) }
+                => "system.asked-moon-lost: archetype=io-like",
             SystemError::BodyRequestNotDrawn
                 => SystemError::BodyRequestNotDrawn
                 => "system.body-request-not-drawn",

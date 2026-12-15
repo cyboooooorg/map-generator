@@ -626,3 +626,344 @@ fn a_tilted_giant_judges_the_reach_on_the_orbit_frame() {
     assert!((retrograde.0 - 112.0).abs() < 1e-9, "{retrograde:?}");
     assert_eq!(capture_reach(retrograde), RETROGRADE_REACH);
 }
+
+/// A 318 M⊕ giant of Jupiter's radius, its reach far out.
+fn asked_layout() -> Layout {
+    Layout {
+        mass: EarthMass(318.0),
+        ..jupiter_layout(1.0)
+    }
+}
+
+/// A circular moon of 0.01 M⊕ at `radii` giant radii of `layout`.
+fn placed_at(layout: &Layout, radii: f64) -> Placed {
+    let a = AstronomicalUnit(radii * layout.radius.0);
+    Placed {
+        a,
+        e: 0.0,
+        period: orbit::period(a, layout.host()),
+        mass: EarthMass(0.01),
+        share: 0.5,
+        resonant: false,
+    }
+}
+
+/// An asked circular moon of 0.01 M⊕ at `radii` giant radii of `layout`.
+fn asked_at(radii: f64) -> AskedMoon {
+    AskedMoon {
+        id: ArchetypeId(Code::of("io-like")),
+        mass: EarthMass(0.01),
+        radii,
+        e: 0.0,
+        longitude: 0.0,
+    }
+}
+
+/// The sources and the axes, in giant radii, of `with_asked`'s moons.
+fn sources_and_radii(layout: &Layout, moons: &[(Placed, Source)]) -> Vec<(Source, f64)> {
+    moons
+        .iter()
+        .map(|(moon, source)| (*source, (moon.a.0 / layout.radius.0 * 1e9).round() / 1e9))
+        .collect()
+}
+
+#[test]
+fn asked_moon_replaces_the_closest_drawn_one() {
+    let layout = asked_layout();
+    let placed = [6.0, 15.0, 30.0].map(|r| placed_at(&layout, r)).to_vec();
+    let WithAsked {
+        moons,
+        replaced,
+        removed,
+    } = layout.with_asked(placed, &[asked_at(14.0)]);
+    assert_eq!(
+        sources_and_radii(&layout, &moons),
+        [
+            (Source::Drawn(0), 6.0),
+            (Source::Asked(0), 14.0),
+            (Source::Drawn(2), 30.0)
+        ]
+    );
+    assert_eq!(replaced, [1]);
+    assert!(removed.is_empty());
+    let (asked, _) = moons[1];
+    assert_eq!((asked.share, asked.resonant), (0.0, false));
+    assert_eq!(asked.period, orbit::period(asked.a, layout.host()));
+}
+
+#[test]
+fn two_asked_moons_take_distinct_slots() {
+    let layout = asked_layout();
+    let placed = [6.0, 40.0].map(|r| placed_at(&layout, r)).to_vec();
+    let asked = [asked_at(15.0), asked_at(12.0)];
+    let WithAsked {
+        moons,
+        replaced,
+        removed,
+    } = layout.with_asked(placed, &asked);
+    // Increasing a: the one at 12 takes the slot at 6, the one at 15 the
+    // one left.
+    assert_eq!(
+        sources_and_radii(&layout, &moons),
+        [(Source::Asked(1), 12.0), (Source::Asked(0), 15.0)]
+    );
+    assert_eq!(replaced, [0, 1]);
+    assert!(removed.is_empty());
+}
+
+#[test]
+fn asked_moon_without_drawn_ones_is_added() {
+    let layout = asked_layout();
+    let WithAsked {
+        moons,
+        replaced,
+        removed,
+    } = layout.with_asked(Vec::new(), &[asked_at(9.5)]);
+    assert_eq!(
+        sources_and_radii(&layout, &moons),
+        [(Source::Asked(0), 9.5)]
+    );
+    assert!(replaced.is_empty() && removed.is_empty());
+}
+
+#[test]
+fn drawn_moon_too_close_to_an_asked_one_is_dropped() {
+    let layout = asked_layout();
+    let placed: Vec<Placed> = [6.0, 13.0, 15.0].map(|r| placed_at(&layout, r)).to_vec();
+    let asked = asked_at(14.5);
+    let pair = |moon: &Placed| Pair {
+        mass: moon.mass,
+        a: moon.a,
+        e: Fraction::new(moon.e).unwrap(),
+    };
+    let to_asked = |moon: &Placed| {
+        mutual_hill_spacing(pair(moon), pair(&placed_at(&layout, 14.5)), layout.host())
+    };
+    let (near, far) = (to_asked(&placed[1]), to_asked(&placed[0]));
+    assert!(
+        (near - 4.0).abs() < 0.1 && (far - 30.0).abs() < 0.5,
+        "{near} {far}"
+    );
+    let WithAsked {
+        moons,
+        replaced,
+        removed,
+    } = layout.with_asked(placed, &[asked]);
+    assert_eq!(
+        sources_and_radii(&layout, &moons),
+        [(Source::Drawn(0), 6.0), (Source::Asked(0), 14.5)]
+    );
+    assert_eq!(removed, [1]);
+    // The asked moon replaced the drawn one at 15, closest to 14.5.
+    assert_eq!(replaced, [2]);
+}
+
+#[test]
+fn asked_moon_draws_within_its_ranges_on_its_own_stream() {
+    for name in ["europa-like", "titan-like"] {
+        let id = ArchetypeId(Code::of(name));
+        let placement = crate::archetype::moon(&id).unwrap();
+        for seed in 0..50 {
+            let moon = asked_moon(&id, placement, Seed::new(seed));
+            assert_eq!(moon, asked_moon(&id, placement, Seed::new(seed)));
+            let within = |(lo, hi): (f64, f64), v: f64| lo <= v && v <= hi;
+            assert!(within(
+                (placement.mass.0.0, placement.mass.1.0),
+                moon.mass.0
+            ));
+            assert!(within(placement.axis_radii, moon.radii));
+            assert!(within(placement.eccentricity, moon.e));
+            assert!((0.0..1.0).contains(&moon.longitude));
+        }
+    }
+    // A zero-width range is its value, the uniform still drawn: Titan's
+    // mass, and its longitude is the fourth uniform of the stream.
+    let id = ArchetypeId(Code::of("titan-like"));
+    let placement = crate::archetype::moon(&id).unwrap();
+    let moon = asked_moon(&id, placement, Seed::new(3));
+    assert_eq!(moon.mass, placement.mass.0);
+    let mut r = rng(Seed::new(3).derive("moons/asked/titan-like").get());
+    let fourth = (0..4).map(|_| uniform(&mut r)).last().unwrap();
+    assert_eq!(moon.longitude, fourth);
+}
+
+#[test]
+fn asked_triton_is_retrograde() {
+    for (odds, sense) in [(0.0, 0.0), (0.99, 0.99), (0.5, 0.9)] {
+        let draws = [odds, 0.3, 0.4, sense, 0.6, 0.7, 0.8];
+        let t = asked_triton(draws, 2.1e-4, 14.3);
+        let (lo, hi) = TRITON_RETROGRADE_EQUATOR;
+        assert!((lo.0..=hi.0).contains(&t.to_equator.0), "{t:?}");
+        assert_eq!((t.ratio, t.radii, t.draws), (2.1e-4, 14.3, draws));
+    }
+}
+
+#[test]
+fn an_asked_moon_needs_a_giant_and_a_capturing_one_if_captured() {
+    fn ids(names: &[&'static str]) -> Vec<ArchetypeId> {
+        names.iter().map(|n| ArchetypeId(Code::of(n))).collect()
+    }
+    fn lost(name: &'static str) -> Result<(), SystemError> {
+        Err(SystemError::AskedMoonLost {
+            archetype: ArchetypeId(Code::of(name)),
+        })
+    }
+    assert_eq!(asked_host_fits(&ids(&[]), PlanetClass::Rocky), Ok(()));
+    assert_eq!(
+        asked_host_fits(&ids(&["io-like"]), PlanetClass::GasGiant),
+        Ok(())
+    );
+    assert_eq!(
+        asked_host_fits(&ids(&["io-like"]), PlanetClass::Rocky),
+        lost("io-like")
+    );
+    assert_eq!(
+        asked_host_fits(&ids(&["triton-like"]), PlanetClass::IceGiant),
+        Ok(())
+    );
+    assert_eq!(
+        asked_host_fits(&ids(&["triton-like"]), PlanetClass::HotNeptune),
+        lost("triton-like")
+    );
+}
+
+#[test]
+fn an_asked_moon_past_the_reach_or_the_bound_does_not_last() {
+    let layout = asked_layout();
+    let moon = asked_at(10.0);
+    let (radius, a) = (layout.radius, moon.axis(layout.radius));
+    let reach = AstronomicalUnit(a.0 * 1.5);
+    assert!(lasts(&moon, radius, reach, EarthMass(1.0)));
+    assert!(!lasts(&moon, radius, a, EarthMass(1.0)));
+    assert!(!lasts(&moon, radius, reach, EarthMass(0.005)));
+}
+
+/// The axis of a resonant drawn moon 1 at 4 radii of `asked_layout()`,
+/// with or without its inner `neighbour`, and the nodes it may cite:
+/// the neighbour's axis, the giant's mass and radius.
+fn resonant_axis(neighbour: bool) -> (Trace, Traced<AstronomicalUnit>, [timeline::NodeId; 3]) {
+    let mut trace = Trace::new();
+    let mut leaf = |code: &'static str| {
+        trace
+            .leaf(Code::of(code), AstronomicalUnit(0.001), Provenance::Input)
+            .unwrap()
+    };
+    let (inner, host, radius) = (leaf("t.inner"), leaf("t.host"), leaf("t.radius"));
+    let moon_mass = trace
+        .leaf(Code::of("t.mass"), EarthMass(0.01), Provenance::Input)
+        .unwrap();
+    let e = trace
+        .leaf(
+            Code::of("t.e"),
+            Fraction::new(0.0).unwrap(),
+            Provenance::Input,
+        )
+        .unwrap();
+    let draws = OrbitDraws {
+        first: 0.5,
+        eccentricity: vec![0.0; 2],
+        longitude: vec![0.0; 2],
+        spacing: vec![0.5],
+    };
+    let moon = Placed {
+        resonant: true,
+        ..placed_at(&asked_layout(), 4.0)
+    };
+    let axis = drawn_axis(
+        &moon,
+        1,
+        neighbour.then_some((moon_mass, inner, e)),
+        moon_mass,
+        &draws,
+        (host.node(), radius.node()),
+        &mut trace,
+    )
+    .unwrap();
+    (trace, axis, [inner.node(), host.node(), radius.node()])
+}
+
+#[test]
+fn a_resonant_moon_whose_neighbour_is_gone_has_no_cause() {
+    // With its neighbour it derives from that neighbour's axis and the
+    // giant's mass, never from the spacing uniform; without it, it is a
+    // drawn leaf: no neighbour, no uniform of its own explains the value.
+    let (trace, axis, nodes) = resonant_axis(true);
+    let timeline::Origin::Derived { from } = &trace.node(axis.node()).unwrap().origin else {
+        panic!("a resonant moon with its neighbour derives");
+    };
+    assert_eq!(from, &[nodes[0], nodes[1]]);
+    let (trace, axis, _) = resonant_axis(false);
+    assert_eq!(
+        trace.node(axis.node()).unwrap().origin,
+        timeline::Origin::Leaf(Provenance::Drawn)
+    );
+}
+
+#[test]
+fn an_asked_axis_derives_from_its_radii_and_the_giants_radius() {
+    let layout = asked_layout();
+    for (range, provenance) in [
+        ((4.0, 4.0), Provenance::Input),
+        ((4.0, 8.0), Provenance::Drawn),
+    ] {
+        let mut trace = Trace::new();
+        let radius = trace
+            .leaf(
+                Code::of("t.radius"),
+                AstronomicalUnit(0.001),
+                Provenance::Input,
+            )
+            .unwrap();
+        let moon = asked_at(4.0);
+        let axis = asked_axis(
+            &moon,
+            moon.axis(layout.radius),
+            range,
+            radius.node(),
+            &mut trace,
+        )
+        .unwrap();
+        let timeline::Origin::Derived { from } = &trace.node(axis.node()).unwrap().origin else {
+            panic!("an asked axis derives");
+        };
+        assert_eq!(from.len(), 2);
+        assert_eq!(from[1], radius.node());
+        assert_eq!(
+            trace.node(from[0]).unwrap().origin,
+            timeline::Origin::Leaf(provenance)
+        );
+    }
+}
+
+#[test]
+fn an_asked_moon_inside_the_roche_limit_is_lost_a_drawn_one_removed() {
+    // A Saturn: equatorial radius 60 268 km (NASA Saturn fact sheet),
+    // mean density 687 kg/m3 (same); a moon of 1000 kg/m3, water ice
+    // (a test definition).
+    let radius = Metre(60_268e3);
+    let giant = (radius, KilogramPerCubicMetre(687.0));
+    let density = KilogramPerCubicMetre(1000.0);
+    let id = ArchetypeId(Code::of("enceladus-like"));
+    let at = |radii: f64| AstronomicalUnit::from(Metre(radii * radius.0));
+    let limit = AstronomicalUnit::from(orbit::roche_limit(
+        giant.0,
+        giant.1,
+        density,
+        orbit::Rigidity::Rigid,
+    ));
+    let (inside, outside) = (at(1.0), at(4.0));
+    // The limit is about 1.11 radii here.
+    assert!(inside.0 < limit.0 && limit.0 < outside.0);
+    assert_eq!(
+        roche_keeps(giant, density, inside, 0.0, Some(&id)),
+        Err(SystemError::AskedMoonLost {
+            archetype: id.clone()
+        })
+    );
+    assert_eq!(roche_keeps(giant, density, inside, 0.0, None), Ok(false));
+    assert_eq!(
+        roche_keeps(giant, density, outside, 0.0, Some(&id)),
+        Ok(true)
+    );
+    assert_eq!(roche_keeps(giant, density, outside, 0.0, None), Ok(true));
+}

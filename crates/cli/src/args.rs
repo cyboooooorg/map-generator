@@ -56,10 +56,11 @@ pub struct SystemArgs {
     /// The host star's metallicity in dex [default: drawn].
     #[arg(long, allow_negative_numbers = true, value_parser = parse_finite)]
     pub metallicity: Option<f64>,
-    /// ID=COUNT, repeatable; ids: earth-like, hot-jupiter, hot-neptune,
+    /// ID=COUNT, repeatable; ids: callisto-like, earth-like, enceladus-like,
+    /// europa-like, ganymede-like, hot-jupiter, hot-neptune, io-like,
     /// jupiter-like, lava-world, mars-like, mercury-like, mini-neptune,
-    /// neptune-like, ocean-world, saturn-like, super-earth, uranus-like,
-    /// venus-like.
+    /// neptune-like, ocean-world, saturn-like, super-earth, titan-like,
+    /// triton-like, uranus-like, venus-like (a moon id asks its host too).
     #[arg(long = "archetype", value_name = "ID=COUNT", value_parser = parse_archetype)]
     pub archetypes: Vec<(ArchetypeId, u32)>,
 }
