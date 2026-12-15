@@ -840,11 +840,12 @@ Strickler's (1964) scheme as Wiki study 82 reads it (their § 2b), for
 the region that touches the ground: a convective region touching the ground
 changes by its radiative gains plus the ground's net gain (their eq. 4,
 the ground without heat capacity), and a stable level is in radiative
-equilibrium (eq. 5b). A convective region cut off from the ground
-(eq. 5a) is detected, not solved: the levels over the ground's block
-keep `solve_rce`'s floor (below), and the fit of a cut-off region stays
-with #1333 unless it proves needed. The climate's loop does not call it
-yet: the engines are unchanged.
+equilibrium (eq. 5b). The ground's block reaches the highest level at
+or under the ground's adiabat, as konrad's hard adjustment does (Kluft
+et al. 2019; the user's decision of 2026-12-15, Wiki study 83 § 17), so
+a convective region over a stable layer (eq. 5a) joins it rather than
+being fed by a floor (limitations below; #1365). The climate's loop does
+not call it yet: the engines are unchanged.
 
 - *The ground's block closes its own energy (S1, study 83 §§ 2 and 9,
   restricted by § 12).* Each step of `solve_rce`'s Λ-iteration (its
@@ -863,16 +864,32 @@ yet: the engines are unchanged.
 
   $$T_v' = \frac{\sum_i w_i T_{v,i} + \sum_i g_i}{\sum_i w_i}$$
 
-  by its summed gain over its summed weight, and the block the fit
-  gives the ground is set on $A(T_s)$. Every level over it keeps
-  `solve_rce`'s rule, $T = \max(T_{radiative}, A)$, even where the fit
-  would pool it with its neighbours: it balances alone (eq. 5b) or sits
-  on the adiabat with a gain that would not warm it. A level within
-  `RADIATIVE_MARGIN_K` of the block under it joins it. The solve stops
-  when no level over the ground's block gains more than the tolerance
-  (a level on the adiabat only by a gain that would warm it, as
-  `solve_rce` counts it); the ground's block is not counted, the ground
-  supplies it (eq. 4).
+  by its summed gain over its summed weight. A level within
+  `RADIATIVE_MARGIN_K` of the block under it joins it.
+- *The ground's block reaches the highest floored level* (konrad's
+  `HardAdjustment`, Kluft et al. 2019; the user's decision of
+  2026-12-15, Wiki study 83 § 17). Its top is the higher of the fit's
+  and $k_c$, the highest level where
+  $T_i \le A_i + \delta$ ($\delta$ `RADIATIVE_MARGIN_K`), konrad's
+  `contop`, the highest level where the adiabat from the surface is
+  warmer than the radiative temperature. Every level up to it is set on
+  $A(T_s)$, a warmer radiative level under $k_c$ too, as konrad sets
+  it; every level over it is warmer than $A$ and balances alone
+  (eq. 5b). The solve stops when no level over the ground's block gains
+  or loses more than the tolerance; the ground's block is not counted,
+  the ground supplies it (eq. 4). Before it, the levels over the block
+  kept `solve_rce`'s rule, $T = \max(T_{radiative}, A)$: a run floored
+  on $A$ over a radiative layer lost energy the floor made up with heat
+  no budget counted, so $N$ stepped by 12 to 28 W/m² where the layout
+  changed, and both layouts were fixed points of the held solve (study
+  83 § 17: from 5772 K's 16.7 bar of CO₂, +13.98 to −19.88 W/m², the
+  floored run at −34.96 W/m²; with its gains counted, the step is
+  0.25 W/m²). Variants measured there: billing the floored gains to
+  $N$ kept the bistable layouts; pooling every block on its own adiabat
+  without a floor (Akmaev 1991's fit; Malik et al. 2019) agreed with
+  this rule within 0.15 K where it converged, but its layers flipped in
+  and out of blocks, which Mollière et al.'s (2015, App. C) limit of two
+  layers an iteration did not cure.
 - *The surface.* The search marches, then runs regula falsi with the
   Illinois rule (Dowell & Jarratt 1971) in the variant of
   `balance::regula_falsi`, the end kept halved from its second
@@ -938,8 +955,11 @@ yet: the engines are unchanged.
   air.
 - *Whether a convective region is cut off from the ground*, a
   definition it returns (`detached`, #1333), on the equilibrium the
-  search ends on. Manabe & Strickler (1964, § 2b) call a layer
-  convective where its lapse rate reaches the critical one; study 83
+  search ends on. With the ground's block reaching the highest floored
+  level, no region above it sits on its floor, so the flag is never set
+  (study 83 § 17); it is kept for the climate's loop, which reads it.
+  Manabe & Strickler (1964, § 2b) call a layer convective where its
+  lapse rate reaches the critical one; study 83
   § 2 reads it on the column's levels: level $i + 1$ belongs to the
   convective region of level $i$ when
 
@@ -978,8 +998,8 @@ yet: the engines are unchanged.
   start); it balances
   radiatively about 160 K over its floor, so it is not cut off.
 - *Ported from the probe* of study 83 § 9 (`probe_s1`, `adjust`, `pav`,
-  `probe_s1_secant`, never committed), with nine departures (Wiki
-  study 83 §§ 12 and 14):
+  `probe_s1_secant`, never committed), with ten departures (Wiki
+  study 83 §§ 12, 14 and 17):
   1. The pooling margin is `RADIATIVE_MARGIN_K`, 1e-6 K (the probe's
      1e-9 K), in the plan the user approved.
   2. The sensitivity is the dry adiabat's $A / T_s$, exact for the grey
@@ -1015,6 +1035,9 @@ yet: the engines are unchanged.
   9. The gases follow the surface each held solve tries, where the
      probe held them at the pass's (above). The user's decision of
      2026-12-14.
+  10. The ground's block reaches the highest level at or under the
+      adiabat (above), where the probe floored the levels over it on the
+      adiabat. The user's decision of 2026-12-15.
 
 Validation (`rce_free_tests`), first on *Robinson & Catling's grey
 column* (2012, § 2.6, "the simplest radiative-convective model"): no
@@ -1065,8 +1088,9 @@ ground's block to level 10. Then:
   absorbing `EARTH_Q` times the co-albedo 0.720, 245 W/m²): 290.814 K
   in 4 evaluations from 288 K and the skin's profile, the ground's
   block (to level 12) balanced to −0.002 W/m² against 0.0245 (eq. 4),
-  $T_s$ resolved to 0.0103 K; no level over the ground's block gains
-  the tolerance (eq. 5b, the floor), the top sends out what the planet
+  $T_s$ resolved to 0.0103 K; every level over the ground's block is
+  radiative and balances alone within the tolerance (eq. 5b), the top
+  sends out what the planet
   absorbs to +0.008 W/m², and $F_{abs} - OLR - N - \sum_{i>k} g_i$ is
   1e-14 W/m², conservation to rounding. Study 83 § 9's Earths land near
   288 K because the probe gave each the light its settled climate
@@ -1074,6 +1098,18 @@ ground's block to level 10. Then:
   co-albedo rather than a settled climate's, hence 290.8 K. Its water
   held at 288 K's and each held solve started from the last one's, the
   search found 289.700 K in 3 evaluations (11 Λ steps against 24).
+- *A floored run over a stable layer.* A deep grey column ($n = 2$,
+  collision-induced or pressure-broadened, Robinson & Catling 2012
+  under eq. 6; $D\tau_0 = 10$), its light warming its lowest five
+  levels, is held at 365.586 K, 3 % under eq. 24's radiative
+  temperature at the top of that layer: the radiative equilibrium falls
+  under the ground's adiabat over levels 10 to 33. The ground's block
+  reaches level 28 and every level over it is radiative and balances
+  alone, so $F_{abs} - OLR$ (−23.838 W/m²) is $N$ (−23.842 W/m²)
+  within the summed tolerance of the 122 levels above. Under the floor
+  of `solve_rce`, the block was the ground alone and the floored run
+  kept $F_{abs} - OLR$ at −27.30 W/m² against $N$ = +14.35 W/m²:
+  41.65 W/m² counted nowhere.
 - *The path.* From 288 and 296 K, either side of the root, the two
   searches end within what each resolves (290.8141 and 290.8142 K), and
   so do the two started under the first one's settled profile, as a
@@ -1093,11 +1129,12 @@ ground's block to level 10. Then:
   column held at 250 K, each level above 0.01 bar reaches the next on
   the dry adiabat within 0.01 K, and a tropospheric parcel warmed 5 K
   over the adiabat cools, never faster than a dry step. On the grey
-  column, a run of levels on the ground's dry
-  adiabat (its floor) over an isothermal layer over a radiative ground
-  is cut off. It is not cut off without the run, with the run in the
-  ground's block or starting at its top, or when the run follows the
-  adiabat continued from its own base over the floor. Earth's
+  column, a run of levels on the ground's dry adiabat (its floor) over
+  an isothermal layer over the ground joins the ground's block, which
+  reaches the run's top; `detached` would read it cut off only were the
+  block to stop under it. It is not cut off without the run, with the
+  run in the ground's block or starting at its top, or when the run
+  follows the adiabat continued from its own base over the floor. Earth's
   equilibrium convects from its ground and has no cut-off region,
   although $T_v$ falls upward through its mesosphere and its top level
   is colder than the adiabat continued from the level under it.
@@ -1124,11 +1161,18 @@ Limitations:
   by more than that finer tolerance. It bears on #850's several
   equilibria at one $T_s$ (study 83 § 9, measured on 40 to 160 levels),
   not measured again.
-- *Cut-off convection detected, not closed.* A region convective over
-  a stable layer is flagged (`detached`) but not closed by eq. 5a: its
-  levels keep the floor of the ground's adiabat or their radiative
-  temperatures. On a planet where one matters (#850) the profile above
-  the ground's block is `solve_rce`'s; the fit stays with #1333.
+- *A stable layer under a convective region is erased.* Where the
+  radiative equilibrium falls under the ground's adiabat over a stable
+  layer (#850: a convective layer from about 1.8 to 1.0 bar over a
+  stable one, Wiki study 82 § 2), the ground's block reaches the top of
+  that region and sets the stable layer on the adiabat too, as konrad
+  does: the region is not closed by its own eq. 5a. On study 81's
+  CO₂-rich cases it settles 36 to 120 K over the skin; Titan's surface
+  falls by 1.8 K (99.075 to 97.252 K), a correction the user accepted on
+  2026-12-15 (study 83 § 17). A boundary placed between two levels,
+  where temperature and upwelling flux are continuous (Robinson &
+  Catling 2012, p. 4 and eqs. 27, 28), would keep the stable layer:
+  #1365.
 - The column's ground is black, as `solve_rce`'s: an emissivity under
   one is not taken (study 83 decision list, left to PR 2).
 - *Only the infrared follows the surface.* Within one search the light
@@ -3965,6 +4009,25 @@ on system engine 65 (#1229) and 68 (#999).
      Smeets, S. 2024, "Convective shutdown in the atmospheres of lava
      worlds", arXiv:2412.11987 (§ 2.3, the solver, as Wiki study 83
      reads it).
+148. konrad, the radiative-convective equilibrium model of Kluft et al.
+     2019 (source 55) and Dacie et al. 2019, `konrad/convection.py`,
+     `HardAdjustment.convective_profile` (`contop`, the highest level
+     where the adiabat from the surface is warmer than the radiative
+     temperature) and its energy closure, read at
+     <https://github.com/atmtools/konrad> for Wiki study 83 § 17.
+149. Mollière, P., van Boekel, R., Dullemond, C., Henning, Th.,
+     Mordasini, C. 2015, *ApJ* 813, 47,
+     doi:10.1088/0004-637X/813/1/47, arXiv:1509.07523 (read: § 4.3.1,
+     pp. 11–12, and Appendix C, p. 29, the limit on layers turning
+     convective per iteration).
+150. Malik, M., Kitzmann, D., Mendonça, J. M., Grimm, S. L., Marleau,
+     G.-D., Linder, E. F., Tsai, S.-M., Heng, K. 2019, *AJ* 157, 170,
+     doi:10.3847/1538-3881/ab1084, arXiv:1903.06794 (read: § 2.2,
+     eqs. 17 to 21, and Appendix D).
+151. Akmaev, R. A. 1991, *Mon. Weather Rev.* 119, 2499,
+     doi:10.1175/1520-0493(1991)119<2499:ADAFCA>2.0.CO;2 (not read;
+     its algorithm read in climlab's
+     `climlab/convection/akmaev_adjustment.py`).
 
 ## See also
 

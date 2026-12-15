@@ -13,18 +13,26 @@
 //! not fall upward; adjacent levels that break it are pooled
 //! (pool-adjacent-violators) with weights `λ_i s_i`, each level's Λ
 //! diagonal times its sensitivity, the ground's value pinned at `T_s`.
-//! The block the fit gives the ground is set on `A(T_s)` (eq. 4: the
-//! ground supplies it); every other level keeps `solve_rce`'s rule,
-//! `T = max(T_radiative, A)`, so that it balances alone (eq. 5b) or sits
-//! on the floor with a gain that would not warm it. No block away from the
-//! ground is pooled: on Earth the fit pooled the mesosphere from
+//! The ground's block reaches at least the highest level at or under
+//! `A(T_s)` ([`floored_top`], konrad's `HardAdjustment`; Kluft et al.
+//! 2019; the user's decision of 2026-12-15, Wiki study 83 § 17), and is
+//! set on `A(T_s)` (eq. 4: the ground supplies it), a warmer radiative
+//! level under that top too; every level above it is radiative and
+//! balances alone (eq. 5b). `solve_rce`'s floor, `T = max(T_radiative,
+//! A)`, left a run of floored levels over a radiative layer whose loss
+//! the floor made up with heat no budget counted: `N` stepped by 12 to
+//! 28 W/m² where the layout changed (study 83 § 17). No block away from
+//! the ground is pooled: on Earth the fit pooled the mesosphere from
 //! 9.2e-4 bar up, where the ground's adiabat has reached CO₂'s frost
 //! line, and bent a stable radiative layer. The fit reads the virtual
 //! temperatures within [`RADIATIVE_MARGIN_K`], as [`UpperProfile`] reads
-//! "on the adiabat".
+//! "on the adiabat". The rule merges a convective region over a stable
+//! layer, #850's, into the ground's block, its stable layer set on the
+//! adiabat: the boundary placed between levels that would keep it
+//! (Robinson & Catling 2012) is #1365.
 //!
-//! *Regions cut off from the ground* (study 83 § 2, #1333): detected on
-//! the equilibrium the search ends on, not fitted. Level `i + 1` belongs
+//! *Regions cut off from the ground* (study 83 § 2, #1333): read on the
+//! equilibrium the search ends on, not fitted. Level `i + 1` belongs
 //! to level `i`'s convective region when it is no warmer than the column's
 //! own adiabat continued from level `i` ([`continued_adiabat`], the step
 //! the column takes up its adiabat), within [`RADIATIVE_MARGIN_K`]: Manabe
@@ -33,7 +41,9 @@
 //! the ground's block continue its region; a region above them is cut off
 //! ([`FreeEquilibrium::detached`]) when one of its levels sits on its
 //! floor, the ground's adiabat, which then feeds it (study 82's defect;
-//! the user's decisions of 2026-12-14, study 83 § 13). Earth's mesosphere,
+//! the user's decisions of 2026-12-14, study 83 § 13). With the ground's
+//! block reaching the highest floored level, no level above it is on its
+//! floor and the flag is never set (study 83 § 17). Earth's mesosphere,
 //! under the virtual-temperature rule a block, is not one: its lapse rate
 //! is under the adiabat's continued from its own levels.
 //!
@@ -71,8 +81,8 @@
 //! evaluation (37.5 ms an `upper_shortwave` against 96 ms a held solve).
 //!
 //! Ported from the study's probe (`probe_s1`, `adjust`, `pav`,
-//! `probe_s1_secant`, never committed), with nine departures (Wiki study
-//! 83 §§ 12 and 14): the pooling margin is [`RADIATIVE_MARGIN_K`] (the
+//! `probe_s1_secant`, never committed), with ten departures (Wiki study
+//! 83 §§ 12, 14 and 17): the pooling margin is [`RADIATIVE_MARGIN_K`] (the
 //! probe's 1e-9 K), in the plan the user approved; and, the user's
 //! decisions of 2026-12-13, the sensitivity `s` is the dry adiabat's
 //! `A / T_s` (the probe took a central difference of the column's adiabat over 1 K, a
@@ -83,7 +93,9 @@
 //! closes without balancing the ground's block fails
 //! ([`RceFailure::NoSurfaceRoot`]) where the probe returned its last
 //! evaluation; `N` is the ground's block's budget, not `absorbed − OLR`;
-//! only the ground's block is pooled, the other levels floored on `A`;
+//! only the ground's block is pooled; that block reaches the highest
+//! level at or under `A` (konrad's `contop`, the user's decision of
+//! 2026-12-15), where the probe floored the levels over it on `A`;
 //! the march steps at most [`STEP_CAP_K`] (the probe's four times
 //! it); and, the user's decisions of 2026-12-14, each held solve starts
 //! from the search's start and radiates the gases at the surface it
@@ -211,22 +223,20 @@ impl<R: Radiator> Held<R> {
             .collect()
     }
 
-    /// The top level of the ground's block that [`pav`] gives the
-    /// virtual temperatures of `t` (0: the ground alone).
+    /// The top level of the ground's block at the temperatures `t` (0: the
+    /// ground alone): the higher of the block [`pav`] gives their virtual
+    /// temperatures and the highest level at or under the adiabat
+    /// ([`floored_top`]).
     fn ground_top(&self, t: &[f64], weight: &[f64]) -> usize {
-        pav(&self.virtual_k(t), weight, self.surface_k).0[0]
+        pav(&self.virtual_k(t), weight, self.surface_k).0[0].max(floored_top(t, &self.adiabat_k))
     }
 
     /// The temperatures `t` after the fit: the ground's block
-    /// ([`Held::ground_top`]) on the adiabat, every level above it at
-    /// least on the adiabat, the ground held.
+    /// ([`Held::ground_top`]) on the adiabat, the levels above it, all
+    /// warmer than the adiabat, kept; the ground held.
     fn adjust(&self, t: &[f64], weight: &[f64]) -> Vec<f64> {
         let top = self.ground_top(t, weight);
-        let mut out: Vec<f64> = t
-            .iter()
-            .zip(&self.adiabat_k)
-            .map(|(t, a)| t.max(*a))
-            .collect();
+        let mut out = t.to_vec();
         out[1..=top].copy_from_slice(&self.adiabat_k[1..=top]);
         out[0] = t[0];
         out
@@ -234,9 +244,8 @@ impl<R: Radiator> Held<R> {
 
     /// The equilibrium at the held surface temperature: the Λ-iteration
     /// of [`super::rce`] with each step fitted ([`Held::adjust`]), until
-    /// no level above the ground's block gains more than the tolerance (a
-    /// level on the floor only by a gain that would warm it, as
-    /// [`super::rce`] counts it), or `max_iterations` steps. The ground's
+    /// no level above the ground's block, all of them radiative, gains or
+    /// loses more than the tolerance, or `max_iterations` steps. The ground's
     /// block is not counted: the ground supplies it (Manabe & Strickler
     /// 1964, eq. 4); its budget is returned, the planet absorbing
     /// `absorbed_w_m2` in all ([`ground_budget`]).
@@ -268,7 +277,7 @@ impl<R: Radiator> Held<R> {
                 .map(|(l, s)| l * s)
                 .collect();
             let top = self.ground_top(&self.temperature_k, &weight);
-            let residual = off_ground_residual(&gain, &self.temperature_k, &self.adiabat_k, top);
+            let residual = off_ground_residual(&gain, top);
             if residual < tolerance {
                 return Ok(Settled {
                     iterations: iteration,
@@ -324,22 +333,31 @@ impl<R: Radiator> Held<R> {
     }
 }
 
-/// The largest gain, W/m², of a level above the ground's block, whose top
-/// is level `top`: a radiative level's either way, a level on the adiabat
-/// `adiabat_k` (within [`RADIATIVE_MARGIN_K`]) only a gain that would warm
-/// it off it, as [`super::rce`] counts them; infinite when a gain is not a
-/// number.
-fn off_ground_residual(gain: &[f64], temperature_k: &[f64], adiabat_k: &[f64], top: usize) -> f64 {
+/// The largest gain or loss, W/m², of a level above the ground's block,
+/// whose top is level `top` (every one of them radiative,
+/// [`floored_top`]); infinite when a gain is not a number.
+fn off_ground_residual(gain: &[f64], top: usize) -> f64 {
     if gain.iter().any(|g| g.is_nan()) {
         return f64::INFINITY;
     }
-    (top + 1..gain.len()).fold(0.0, |r: f64, i| {
-        if temperature_k[i] > adiabat_k[i] + RADIATIVE_MARGIN_K {
-            r.max(gain[i].abs())
-        } else {
-            r.max(gain[i])
-        }
-    })
+    gain[top + 1..].iter().fold(0.0, |r: f64, g| r.max(g.abs()))
+}
+
+/// The highest level of `temperature_k` (the ground first, not counted) at
+/// or under its adiabat `adiabat_k` within [`RADIATIVE_MARGIN_K`], 0 for
+/// none: konrad's `HardAdjustment` (Kluft et al. 2019; `contop` in its
+/// `convective_profile`, `konrad/convection.py`) sets every level up to
+/// the highest one where the adiabat from the surface is warmer than the
+/// radiative temperature on that adiabat, a warmer radiative level under it
+/// too. The ground's block reaches it (the user's decision of 2026-12-15,
+/// Wiki study 83 § 17): a level floored on the adiabat over a radiative
+/// layer would be warmed by a heat no budget counts, 12 to 28 W/m² in the
+/// steps of `N` that study measured.
+fn floored_top(temperature_k: &[f64], adiabat_k: &[f64]) -> usize {
+    (1..temperature_k.len())
+        .rev()
+        .find(|&i| temperature_k[i] <= adiabat_k[i] + RADIATIVE_MARGIN_K)
+        .unwrap_or(0)
 }
 
 /// The budget, W/m², of the ground's block (Manabe & Strickler 1964,
@@ -368,7 +386,8 @@ fn ground_budget(
 
 /// Whether the levels at `temperature_k`, from the ground up, hold a
 /// convective region cut off from the ground's block, whose top is level
-/// `ground_top`: Manabe & Strickler's (1964, § 2b) convective layer not
+/// `ground_top` (never on an equilibrium, whose block reaches the highest
+/// floored level, [`floored_top`]): Manabe & Strickler's (1964, § 2b) convective layer not
 /// touching the ground, read as Wiki study 83 § 2 does. Level `i + 1`
 /// belongs to the region of level `i` when it is no warmer than
 /// `continued_k[i]`, the column's adiabat continued from level `i` to it
@@ -480,10 +499,12 @@ pub struct FreeEquilibrium {
     /// above the levels so linked upward from the ground's block, one of
     /// them on its floor, the ground's adiabat ([`detached`]). A region
     /// that balances radiatively over its floor does not count. Such a
-    /// region is detected, not fitted: it keeps the floor of the levels
-    /// above the ground's block (#1333). With no convective ground, it is
-    /// the case decision 3 of Wiki study 83 sends to the skin climate
-    /// (#850).
+    /// region is detected, not fitted (#1333). With no convective ground,
+    /// it is the case decision 3 of Wiki study 83 sends to the skin
+    /// climate (#850). Never set since the ground's block reaches the
+    /// highest level on its floor ([`floored_top`], Wiki study 83 § 17):
+    /// such a region joins it, its stable layer with it (#1365); kept for
+    /// the climate's loop, which reads it.
     pub detached: bool,
 }
 

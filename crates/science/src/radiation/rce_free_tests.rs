@@ -170,14 +170,23 @@ fn grey_at(
     absorbed_w_m2: f64,
     start: Option<&UpperProfile>,
 ) -> Result<Held<Grey>, RceFailure> {
+    grey_column(surface_k, absorbed_w_m2, start, ground_depth(), DEPTH_POWER)
+}
+
+/// [`grey_at`] with the ground's depth `Dτ0` and the power `n` of
+/// `τ = τ0 (p/p0)^n` (Robinson & Catling 2012, eq. 6) given.
+fn grey_column(
+    surface_k: f64,
+    absorbed_w_m2: f64,
+    start: Option<&UpperProfile>,
+    ground_depth: f64,
+    power: f64,
+) -> Result<Held<Grey>, RceFailure> {
     let sigma = grey_sigma();
     let levels = sigma.len() - 1;
     let pressure_bar: Vec<f64> = sigma.iter().map(|s| GREY_SURFACE_BAR * s).collect();
     let adiabat_k: Vec<f64> = sigma.iter().map(|s| surface_k * s.powf(BETA)).collect();
-    let depth: Vec<f64> = sigma
-        .iter()
-        .map(|s| ground_depth() * s.powf(DEPTH_POWER))
-        .collect();
+    let depth: Vec<f64> = sigma.iter().map(|s| ground_depth * s.powf(power)).collect();
     let skin = (absorbed_w_m2 / (2.0 * STEFAN_BOLTZMANN)).powf(0.25);
     let mut temperature_k: Vec<f64> = pressure_bar
         .iter()
@@ -254,9 +263,10 @@ fn the_grey_column_finds_robinson_and_catlings_surface() {
 
 /// Earth's column with its surface free closes Manabe & Strickler's
 /// budgets: the ground's block balances (eq. 4) and every level above it
-/// balances alone or sits on the adiabat with a gain that would not warm
-/// it (eq. 5b, `solve_rce`'s floor); energy is conserved, `absorbed − OLR`
-/// being exactly the ground's block's budget plus every other level's gain.
+/// is radiative and balances alone (eq. 5b), none on the ground's adiabat
+/// (the block reaches the highest such level, konrad's `contop`); energy
+/// is conserved, `absorbed − OLR` being exactly the ground's block's
+/// budget plus every other level's gain.
 #[test]
 fn earths_free_surface_closes_manabe_and_stricklers_budgets() {
     let absorbed = earths_absorbed();
@@ -292,7 +302,11 @@ fn earths_free_surface_closes_manabe_and_stricklers_budgets() {
         "absorbed − OLR − N − the levels above: {identity} W/m²"
     );
     for (i, &g) in s.gain_w_m2.iter().enumerate().skip(s.ground_top + 1) {
-        assert!(g < s.tolerance_w_m2, "level {i}: {g} W/m²");
+        assert!(
+            s.temperature_k[i] > s.adiabat_k[i] + RADIATIVE_MARGIN_K,
+            "level {i} on the adiabat over the ground's block"
+        );
+        assert!(g.abs() < s.tolerance_w_m2, "level {i}: {g} W/m²");
     }
     assert!(e.ground_convective, "Earth's ground convects");
 }
@@ -327,19 +341,23 @@ fn the_grounds_block_is_convective_when_it_holds_air() {
     assert_eq!(pav(&[ts, ts - 1.0, ts + 1.0], &[1.0; 3], ts).0, vec![1, 2]);
 }
 
-/// Only the ground's block is pooled (Wiki study 83 § 12): levels over it
-/// keep `solve_rce`'s rule, `T = max(T, A)`, even where their virtual
-/// temperatures fall upward.
+/// The ground's block reaches the highest level at or under the ground's
+/// adiabat (konrad's `HardAdjustment`, `contop`, Kluft et al. 2019): every
+/// level under it is set on the adiabat, a warmer radiative one too, so no
+/// level over the block sits on the adiabat with energy counted nowhere
+/// (Wiki study 83 § 17). Without such a level the block is the
+/// virtual-temperature fit's (study 83 § 9) and the levels over it keep
+/// their temperatures, even where their virtual temperatures fall upward.
 #[test]
-fn only_the_grounds_block_is_set_on_the_adiabat() {
+fn the_grounds_block_reaches_the_highest_floored_level() {
     let ts = EARTH_SURFACE_K;
     let held =
         grey_at(ts, STEFAN_BOLTZMANN * EARTH_EQUILIBRIUM.0.powi(4), None).expect("a grey column");
     let a = &held.adiabat_k;
     let weight = vec![1.0; a.len()];
     // Level 1 under its adiabat, level 2 on it: both join the ground's
-    // block. Levels 3 and 4 over it, 4 colder in T_v than 3: kept. Level 5
-    // under its adiabat over a radiative level: floored on it.
+    // block. Levels 3 and 4 over it, 4 colder in T_v than 3. Level 5 under
+    // its adiabat over them: the block reaches it, levels 3 and 4 with it.
     let mut t: Vec<f64> = a.iter().map(|a| a + 3.0).collect();
     t[0] = ts;
     t[1] = a[1] - 1.0;
@@ -348,10 +366,102 @@ fn only_the_grounds_block_is_set_on_the_adiabat() {
     t[4] = a[4] + 1.0;
     t[5] = a[5] - 1.0;
     let out = held.adjust(&t, &weight);
-    assert_eq!(out[1..=2], a[1..=2], "the ground's block");
-    assert_eq!(out[3..=4], t[3..=4], "over the ground's block");
-    assert_eq!(out[5], a[5], "floored");
+    assert_eq!(out[1..=5], a[1..=5], "the ground's block, to level 5");
     assert_eq!(out[6..], t[6..], "radiative");
+    // Level 5 over its adiabat: the block ends at level 2.
+    t[5] = a[5] + 1.0;
+    let out = held.adjust(&t, &weight);
+    assert_eq!(out[1..=2], a[1..=2], "the ground's block");
+    assert_eq!(out[3..], t[3..], "over the ground's block");
+}
+
+/// Source: the power of the optical depth in pressure, `τ ∝ p²`
+/// (Robinson & Catling 2012, eq. 6 and the text under it: `n = 2` for a
+/// collision-induced or pressure-broadened opacity, `n` typically from 1
+/// to 2):
+/// with it the grey radiative equilibrium falls faster than the dry
+/// adiabat where `Dτ > 4β/(n − 4β)` (eq. 32), so deep in the column.
+const DEEP_POWER: f64 = 2.0;
+
+/// Definition: the deep grey column's whole depth `Dτ0`, a thick air whose
+/// radiative equilibrium is unstable from its ground up to `Dτ = 4/3`
+/// (eq. 32 with [`DEEP_POWER`]).
+const DEEP_DEPTH: f64 = 10.0;
+
+/// Definition: the levels of the deep grey column that take the light,
+/// its lowest five (a tenth of a decade), the ground none: warmed by it,
+/// they make a stable layer over the ground.
+const HEATED_LEVELS: usize = 5;
+
+/// Definition: how much colder than the radiative equilibrium over the
+/// heated levels the ground's adiabat is held there, 3 %.
+const HELD_UNDER: f64 = 0.03;
+
+/// Energy is conserved where the floor fed a convective run over a stable
+/// layer (Wiki study 83 § 17, the 12 to 28 W/m² steps of `N`): on a deep
+/// grey column whose light warms its lowest air, held at a surface whose
+/// adiabat sits under that air but over the radiative equilibrium higher
+/// up (Robinson & Catling 2012, eq. 24 over the heated levels,
+/// `σT⁴ = (F/2)(1 + Dτ)`), every level above the ground's block is
+/// radiative and balances alone (Manabe & Strickler 1964, eq. 5b), so
+/// `absorbed − OLR` is the ground's block's budget `N` within their
+/// summed tolerance. On main before Wiki study 83 § 17, the floored run's
+/// gains were counted nowhere.
+#[test]
+fn a_floored_run_over_a_stable_layer_conserves_energy() {
+    let absorbed = STEFAN_BOLTZMANN * EARTH_EQUILIBRIUM.0.powi(4);
+    let sigma = grey_sigma();
+    // Eq. 24 over the heated levels, and where it falls under the held
+    // ground's adiabat.
+    let radiative = |s: f64| {
+        (absorbed / (2.0 * STEFAN_BOLTZMANN) * (1.0 + DEEP_DEPTH * s.powf(DEEP_POWER))).powf(0.25)
+    };
+    let base = sigma[HEATED_LEVELS];
+    let surface = radiative(base) / base.powf(BETA) / (1.0 + HELD_UNDER);
+    let under: Vec<usize> = (HEATED_LEVELS..sigma.len())
+        .filter(|&i| radiative(sigma[i]) < surface * sigma[i].powf(BETA))
+        .collect();
+    assert!(
+        !under.is_empty(),
+        "the radiative equilibrium never falls under the adiabat"
+    );
+    let mut held =
+        grey_column(surface, absorbed, None, DEEP_DEPTH, DEEP_POWER).expect("a grey column");
+    // Definition: the light shared evenly by the heated levels.
+    held.heat_w_m2[1..=HEATED_LEVELS].fill(absorbed / HEATED_LEVELS as f64);
+    let s = held
+        .settle(absorbed, MAX_ITERATIONS)
+        .expect("the held column settles");
+    let above: Vec<usize> = (s.ground_top + 1..s.gain_w_m2.len()).collect();
+    let top = absorbed - s.outgoing_w_m2;
+    println!(
+        "deep grey at {surface:.3} K: equilibrium under the adiabat over levels {}..={}; \
+         ground's block to level {} after {} steps; absorbed − OLR {top:+.4} W/m², N {:+.4} W/m², \
+         {} levels above, tolerance {:.4} W/m²",
+        under[0],
+        under[under.len() - 1],
+        s.ground_top,
+        s.iterations,
+        s.ground_w_m2,
+        above.len(),
+        s.tolerance_w_m2,
+    );
+    for &i in &above {
+        assert!(
+            s.temperature_k[i] > s.adiabat_k[i] + RADIATIVE_MARGIN_K,
+            "level {i} on the adiabat over the ground's block"
+        );
+        assert!(
+            s.gain_w_m2[i].abs() < s.tolerance_w_m2,
+            "level {i}: {} W/m²",
+            s.gain_w_m2[i]
+        );
+    }
+    assert!(
+        (top - s.ground_w_m2).abs() < above.len() as f64 * s.tolerance_w_m2,
+        "absorbed − OLR {top} W/m² against N {} W/m²",
+        s.ground_w_m2
+    );
 }
 
 /// A search that cannot reach its root fails rather than return the last
@@ -391,17 +501,20 @@ fn a_search_past_its_reach_finds_no_root() {
 /// A convective region over a stable layer, as #850's (its ground
 /// radiative, a convective layer from about 1.8 to 1.0 bar over a stable
 /// one, on the floor the ground's adiabat sets, Wiki study 82 § 2 and
-/// study 83 §§ 9 and 10), is cut off from the ground (Manabe & Strickler
-/// 1964, § 2b; study 83 § 2): on the grey column, the ground alone in its
-/// block, an isothermal layer over it (stable: warmer than the adiabat
+/// study 83 §§ 9 and 10), joins the ground's block: on the grey column, an
+/// isothermal layer over the ground (stable: warmer than the adiabat
 /// continued from each level), a run of levels on the ground's dry
-/// adiabat (eq. 7), the floor, isothermal again above. Without the run,
-/// nothing is cut off; a run that starts in the ground's block, or at its
-/// top, is the ground's; and a run on the adiabat continued from its own
-/// base but warmer than the floor balances radiatively, is not fed, and
-/// does not count (the user's decisions of 2026-12-14).
+/// adiabat (eq. 7), the floor, isothermal again above. The block reaches
+/// the run's top (konrad's `contop`, the user's decision of 2026-12-15,
+/// Wiki study 83 § 17), so nothing is left cut off, and [`detached`],
+/// which reads such a run when the block stops under it, cannot be true
+/// on an equilibrium. Without the run, nothing is cut off; a run that
+/// starts in the ground's block, or at its top, is the ground's; and a
+/// run on the adiabat continued from its own base but warmer than the
+/// floor balances radiatively, is not fed, and does not count (the
+/// user's decisions of 2026-12-14).
 #[test]
-fn a_convective_layer_over_a_stable_one_is_cut_off() {
+fn a_convective_layer_over_a_stable_one_joins_the_grounds_block() {
     let sigma = grey_sigma();
     let n = sigma.len() - 1;
     let ts = EARTH_SURFACE_K;
@@ -416,9 +529,14 @@ fn a_convective_layer_over_a_stable_one_is_cut_off() {
     let above = fed[top];
     fed[top + 1..].fill(above);
     let continued = grey_continued(ts, &fed).expect("the dry adiabat");
+    assert_eq!(floored_top(&fed, &floor), top, "the block reaches the run");
+    assert!(
+        !detached(&fed, &continued, &floor, top),
+        "the run in the ground's block"
+    );
     assert!(
         detached(&fed, &continued, &floor, 0),
-        "the run on the floor"
+        "the run, were the block to stop under it"
     );
     assert!(
         !detached(&fed, &continued, &floor, top - 1),
@@ -430,6 +548,7 @@ fn a_convective_layer_over_a_stable_one_is_cut_off() {
     );
     let isothermal = vec![ts; n + 1];
     let continued = grey_continued(ts, &isothermal).expect("the dry adiabat");
+    assert_eq!(floored_top(&isothermal, &floor), 0, "nothing floored");
     assert!(
         !detached(&isothermal, &continued, &floor, 0),
         "stable throughout"
@@ -443,6 +562,7 @@ fn a_convective_layer_over_a_stable_one_is_cut_off() {
     let above = warm[top];
     warm[top + 1..].fill(above);
     let continued = grey_continued(ts, &warm).expect("the dry adiabat");
+    assert_eq!(floored_top(&warm, &floor), 0, "the run over its floor");
     assert!(
         !detached(&warm, &continued, &floor, 0),
         "a run over its floor is not fed"
