@@ -1332,7 +1332,8 @@ into the Laplace resonance (Yoder 1979). A captured moon is moved onto
 the commensurability (period exactly twice its inner neighbour's), one
 left free just out of the 1 % band, so that the stored orbits say which
 pairs are locked. A moon asked by archetype is never
-moved, and is locked to no partner (#1095). The share of the age since a drawn moon's capture is kept
+moved, and is locked to no partner (#1095). The share of the age since a
+drawn moon's capture is kept
 (`Captures::age_share`): a moon of a chain of three or more, not its
 innermost, went through Laplace-like resonances, whose tidal episode it
 dates (see [impact-craters.md](impact-craters.md), "A past tidal

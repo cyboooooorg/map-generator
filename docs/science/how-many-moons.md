@@ -635,10 +635,10 @@ files, each with its source in
    mass: the drawn moons keep their shares, whatever the asked moon weighs.
 6. **A captured moon.** `triton-like` takes the place of the ice giant's
    captured moon, read on the same uniforms, and is always retrograde.
-7. **Its composition.** It is a moon of its disc, with the archetype's ice
-   share; its uranium and thorium are the Earth's, as the rocky
-   archetypes' are (the planet-interiors chapter says why), and its
-   potassium too.
+7. **Its composition.** Its ice share is the archetype's, whatever its
+   host's ice line (a capture, `triton-like` has none: 0 au); its uranium
+   and thorium are the Earth's, as the rocky archetypes' are (the
+   planet-interiors chapter says why), and its potassium too.
 8. **Does it last.** An asked moon goes through the checks of a drawn one:
    its reach, the Roche limit and the tidal bound. One that fails them
    cannot be placed, and the request fails with `system.asked-moon-lost`
@@ -673,8 +673,9 @@ files, each with its source in
   Roche limit in about 3.6 Gyr (Chyba et al. 1989, abstract). Scaled by
   $a^{13/2}$ (Nogueira et al. 2011, eq. 10, $t \propto a^{13/2} / (m \cos i)$),
   a captured moon at 12 to 16 planet radii would take about 1.2 to 7 Gyr
-  at Triton's mass and inclination (derived, not a published figure). The inward tidal evolution waits for #1095, so the low end of
-  the axis is not safe for very old systems.
+  at Triton's mass and inclination (derived, not a published figure). The
+  inward tidal evolution waits for #1357 (split from #1095), so the low end
+  of the axis is not safe for very old systems.
 - **Calibrated capture.** The odds, the mass, the axis band and the tilt
   bands are calibrations on Triton and on a histogram of one set of
   simulations of Neptune; none comes from a population of captures.
