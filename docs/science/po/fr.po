@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: The science behind map-generator\n"
-"POT-Creation-Date: 2026-12-15T17:23:57+01:00\n"
+"POT-Creation-Date: 2026-12-15T23:00:57+01:00\n"
 "PO-Revision-Date: 2026-12-08T01:32:59+01:00\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -67205,9 +67205,9 @@ msgstr "Érodé"
 msgid "32.7 %"
 msgstr "32,7 %"
 
-#: erosion.md mountains-and-gravity.md
-msgid "20.3 %"
-msgstr "20,3 %"
+#: erosion.md
+msgid "20.2 %"
+msgstr "20,2 %"
 
 #: erosion.md
 msgid "6.2 %"
@@ -67218,8 +67218,8 @@ msgid "7.5 %"
 msgstr "7,5 %"
 
 #: erosion.md
-msgid "42.2 %"
-msgstr "42,2 %"
+msgid "42.1 %"
+msgstr "42,1 %"
 
 #: erosion.md
 msgid "56.0 %"
@@ -67348,13 +67348,13 @@ msgstr ""
 msgid ""
 "**Lakes that fill up close their basins.** A lake raised by its sediment "
 "holds less water, so a depression that used to overflow can end its water "
-"instead: on some `super-earth` seeds the closed basins grow (32 % to 53 % of "
+"instead: on some `super-earth` seeds the closed basins grow (32 % to 54 % of "
 "the land on seed 7) while the lakes shrink."
 msgstr ""
 "**Les lacs qui se comblent ferment leurs bassins.** Un lac exhaussé par ses "
 "sédiments contient moins d’eau, si bien qu’une dépression qui débordait "
 "auparavant peut garder son eau : sur certaines graines de `super-earth`, les "
-"bassins fermés s’étendent (32 % à 53 % des terres sur la graine 7) tandis "
+"bassins fermés s’étendent (32 % à 54 % des terres sur la graine 7) tandis "
 "que les lacs rétrécissent."
 
 #: erosion.md
@@ -74557,6 +74557,10 @@ msgstr "Terres au-dessus de 2 km"
 #: mountains-and-gravity.md
 msgid "4-15 % (10.85 %)"
 msgstr "4-15 % (10,85 %)"
+
+#: mountains-and-gravity.md
+msgid "20.3 %"
+msgstr "20,3 %"
 
 #: mountains-and-gravity.md
 msgid "erosion"

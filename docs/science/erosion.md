@@ -229,7 +229,7 @@ What it does, on the oracle's seeds 1 to 16 at 15 km
 | `earth-like` | Under 500 m | Above 2 km | Above 4 km | Lakes | Closed |
 | --- | --- | --- | --- | --- | --- |
 | Relief alone | 31.1 % | 21.5 % | 7.1 % | 9.4 % | 43.0 % |
-| Eroded | 32.7 % | 20.3 % | 6.2 % | 7.5 % | 42.2 % |
+| Eroded | 32.7 % | 20.2 % | 6.2 % | 7.5 % | 42.1 % |
 | Earth | 56.0 % | 10.9 % | 1.77 % | 1.8 % | about 20 % |
 
 Earth's hypsometry is ETOPO 2022 with the ice surfaces (computed in
@@ -276,7 +276,7 @@ on them.
 - **Lakes that fill up close their basins.** A lake raised by its
   sediment holds less water, so a depression that used to overflow can
   end its water instead: on some `super-earth` seeds the closed basins
-  grow (32 % to 53 % of the land on seed 7) while the lakes shrink.
+  grow (32 % to 54 % of the land on seed 7) while the lakes shrink.
 - **The grid.** $K$ carries no correction for 15 to 60 km cells, which
   flatten slopes; none was found. Large rivers' profiles are the part
   least sensitive to resolution (Hergarten 2020a), and an MFD routing
