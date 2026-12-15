@@ -626,3 +626,197 @@ fn a_tilted_giant_judges_the_reach_on_the_orbit_frame() {
     assert!((retrograde.0 - 112.0).abs() < 1e-9, "{retrograde:?}");
     assert_eq!(capture_reach(retrograde), RETROGRADE_REACH);
 }
+
+/// A 318 M⊕ giant of Jupiter's radius, its reach far out.
+fn asked_layout() -> Layout {
+    Layout {
+        mass: EarthMass(318.0),
+        ..jupiter_layout(1.0)
+    }
+}
+
+/// A circular moon of 0.01 M⊕ at `radii` giant radii of `layout`.
+fn placed_at(layout: &Layout, radii: f64) -> Placed {
+    let a = AstronomicalUnit(radii * layout.radius.0);
+    Placed {
+        a,
+        e: 0.0,
+        period: orbit::period(a, layout.host()),
+        mass: EarthMass(0.01),
+        share: 0.5,
+        resonant: false,
+    }
+}
+
+/// An asked circular moon of 0.01 M⊕ at `radii` giant radii of `layout`.
+fn asked_at(layout: &Layout, radii: f64) -> AskedMoon {
+    AskedMoon {
+        id: ArchetypeId(Code::of("io-like")),
+        mass: EarthMass(0.01),
+        a: AstronomicalUnit(radii * layout.radius.0),
+        e: 0.0,
+        longitude: 0.0,
+    }
+}
+
+/// The sources and the axes, in giant radii, of `with_asked`'s moons.
+fn sources_and_radii(layout: &Layout, moons: &[(Placed, Source)]) -> Vec<(Source, f64)> {
+    moons
+        .iter()
+        .map(|(moon, source)| (*source, (moon.a.0 / layout.radius.0 * 1e9).round() / 1e9))
+        .collect()
+}
+
+#[test]
+fn asked_moon_replaces_the_closest_drawn_one() {
+    let layout = asked_layout();
+    let placed = [6.0, 15.0, 30.0].map(|r| placed_at(&layout, r)).to_vec();
+    let (moons, removed) = layout.with_asked(placed, &[asked_at(&layout, 14.0)]);
+    assert_eq!(
+        sources_and_radii(&layout, &moons),
+        [
+            (Source::Drawn(0), 6.0),
+            (Source::Asked(0), 14.0),
+            (Source::Drawn(2), 30.0)
+        ]
+    );
+    assert!(removed.is_empty());
+    let (asked, _) = moons[1];
+    assert_eq!((asked.share, asked.resonant), (0.0, false));
+    assert_eq!(asked.period, orbit::period(asked.a, layout.host()));
+}
+
+#[test]
+fn two_asked_moons_take_distinct_slots() {
+    let layout = asked_layout();
+    let placed = [6.0, 40.0].map(|r| placed_at(&layout, r)).to_vec();
+    let asked = [asked_at(&layout, 15.0), asked_at(&layout, 12.0)];
+    let (moons, removed) = layout.with_asked(placed, &asked);
+    // Increasing a: the one at 12 takes the slot at 6, the one at 15 the
+    // one left.
+    assert_eq!(
+        sources_and_radii(&layout, &moons),
+        [(Source::Asked(1), 12.0), (Source::Asked(0), 15.0)]
+    );
+    assert!(removed.is_empty());
+}
+
+#[test]
+fn asked_moon_without_drawn_ones_is_added() {
+    let layout = asked_layout();
+    let (moons, removed) = layout.with_asked(Vec::new(), &[asked_at(&layout, 9.5)]);
+    assert_eq!(
+        sources_and_radii(&layout, &moons),
+        [(Source::Asked(0), 9.5)]
+    );
+    assert!(removed.is_empty());
+}
+
+#[test]
+fn drawn_moon_too_close_to_an_asked_one_is_dropped() {
+    let layout = asked_layout();
+    let placed: Vec<Placed> = [6.0, 13.0, 15.0].map(|r| placed_at(&layout, r)).to_vec();
+    let asked = asked_at(&layout, 14.5);
+    let pair = |moon: &Placed| Pair {
+        mass: moon.mass,
+        a: moon.a,
+        e: Fraction::new(moon.e).unwrap(),
+    };
+    let to_asked = |moon: &Placed| {
+        mutual_hill_spacing(pair(moon), pair(&placed_at(&layout, 14.5)), layout.host())
+    };
+    let (near, far) = (to_asked(&placed[1]), to_asked(&placed[0]));
+    assert!(
+        (near - 4.0).abs() < 0.1 && (far - 30.0).abs() < 0.5,
+        "{near} {far}"
+    );
+    let (moons, removed) = layout.with_asked(placed, &[asked]);
+    assert_eq!(
+        sources_and_radii(&layout, &moons),
+        [(Source::Drawn(0), 6.0), (Source::Asked(0), 14.5)]
+    );
+    assert_eq!(removed, [1]);
+}
+
+#[test]
+fn asked_moon_draws_within_its_ranges_on_its_own_stream() {
+    let layout = asked_layout();
+    for name in ["europa-like", "titan-like"] {
+        let id = ArchetypeId(Code::of(name));
+        let placement = crate::archetype::moon(&id).unwrap();
+        for seed in 0..50 {
+            let moon = asked_moon(&id, placement, layout.radius, Seed::new(seed));
+            assert_eq!(
+                moon,
+                asked_moon(&id, placement, layout.radius, Seed::new(seed))
+            );
+            let within = |(lo, hi): (f64, f64), v: f64| lo <= v && v <= hi;
+            assert!(within(
+                (placement.mass.0.0, placement.mass.1.0),
+                moon.mass.0
+            ));
+            assert!(within(placement.axis_radii, moon.a.0 / layout.radius.0));
+            assert!(within(placement.eccentricity, moon.e));
+            assert!((0.0..1.0).contains(&moon.longitude));
+        }
+    }
+    // A zero-width range is its value, the uniform still drawn: Titan's
+    // mass, and its longitude is the fourth uniform of the stream.
+    let id = ArchetypeId(Code::of("titan-like"));
+    let placement = crate::archetype::moon(&id).unwrap();
+    let moon = asked_moon(&id, placement, layout.radius, Seed::new(3));
+    assert_eq!(moon.mass, placement.mass.0);
+    let mut r = rng(Seed::new(3).derive("moons/asked/titan-like").get());
+    let fourth = (0..4).map(|_| uniform(&mut r)).last().unwrap();
+    assert_eq!(moon.longitude, fourth);
+}
+
+#[test]
+fn asked_triton_is_retrograde() {
+    for (odds, sense) in [(0.0, 0.0), (0.99, 0.99), (0.5, 0.9)] {
+        let draws = [odds, 0.3, 0.4, sense, 0.6, 0.7, 0.8];
+        let t = asked_triton(draws, 2.1e-4, 14.3);
+        let (lo, hi) = TRITON_RETROGRADE_EQUATOR;
+        assert!((lo.0..=hi.0).contains(&t.to_equator.0), "{t:?}");
+        assert_eq!((t.ratio, t.radii, t.draws), (2.1e-4, 14.3, draws));
+    }
+}
+
+#[test]
+fn an_asked_moon_needs_a_giant_and_a_capturing_one_if_captured() {
+    fn ids(names: &[&'static str]) -> Vec<ArchetypeId> {
+        names.iter().map(|n| ArchetypeId(Code::of(n))).collect()
+    }
+    fn lost(name: &'static str) -> Result<(), SystemError> {
+        Err(SystemError::AskedMoonLost {
+            archetype: ArchetypeId(Code::of(name)),
+        })
+    }
+    assert_eq!(asked_host_fits(&ids(&[]), PlanetClass::Rocky), Ok(()));
+    assert_eq!(
+        asked_host_fits(&ids(&["io-like"]), PlanetClass::GasGiant),
+        Ok(())
+    );
+    assert_eq!(
+        asked_host_fits(&ids(&["io-like"]), PlanetClass::Rocky),
+        lost("io-like")
+    );
+    assert_eq!(
+        asked_host_fits(&ids(&["triton-like"]), PlanetClass::IceGiant),
+        Ok(())
+    );
+    assert_eq!(
+        asked_host_fits(&ids(&["triton-like"]), PlanetClass::HotNeptune),
+        lost("triton-like")
+    );
+}
+
+#[test]
+fn an_asked_moon_past_the_reach_or_the_bound_does_not_last() {
+    let layout = asked_layout();
+    let moon = asked_at(&layout, 10.0);
+    let reach = AstronomicalUnit(moon.a.0 * 1.5);
+    assert!(lasts(&moon, reach, EarthMass(1.0)));
+    assert!(!lasts(&moon, moon.a, EarthMass(1.0)));
+    assert!(!lasts(&moon, reach, EarthMass(0.005)));
+}

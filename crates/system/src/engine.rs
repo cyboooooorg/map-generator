@@ -8,11 +8,13 @@
 //! callers that also need the draw (the CLI report, the regression
 //! references).
 
+use std::collections::BTreeMap;
+
 use timeline::{BodyState, Keyframe, Timeline, Trace};
 
 use crate::moons;
 use crate::planet::{Chain, model, model_with_moon};
-use crate::{Classify, Drawn, ENGINE_VERSION, Inputs, SystemError, draw_with};
+use crate::{Classify, Drawn, ENGINE_VERSION, Inputs, Request, SystemError, draw_with};
 
 /// What one generation produced.
 #[derive(Debug)]
@@ -69,7 +71,12 @@ pub fn generate_with(inputs: &Inputs, classify: impl Classify) -> Result<Generat
         .unzip();
     // The moons read their modelled planets: the giants' regular moons
     // (#1296), a rocky planet's impact, debris and captured moons (#1297).
-    drawn.moons = moons::draw(&mut drawn, &mut states, &impacts, &mut trace)?;
+    let empty = BTreeMap::new();
+    let asked = match &inputs.request {
+        Request::System(request) => &request.archetypes,
+        Request::Body(_) => &empty,
+    };
+    drawn.moons = moons::draw(&mut drawn, &mut states, &impacts, asked, &mut trace)?;
     for moon in &drawn.moons {
         states.push(model(moon, &mut trace)?);
     }

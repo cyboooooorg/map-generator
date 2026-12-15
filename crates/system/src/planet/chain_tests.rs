@@ -410,6 +410,32 @@ fn an_asked_composition_reaches_the_draw() {
 }
 
 #[test]
+fn an_asked_moon_draws_its_water_in_its_range() {
+    // Europa's ice share is a range (#1095): drawn in it from the asked
+    // seed, while its pinned U and Th stay an input.
+    let mut trace = Trace::new();
+    let t = sun_trial(&mut trace, COLD_SEED, 0.008, 5.2, 0.0);
+    let moon = Trial {
+        archetype: Some(ArchetypeId(Code::of("europa-like"))),
+        heliocentric: Some(t.orbit.clone()),
+        ..t
+    };
+    let drawn = draw(moon.seed, &moon, &mut trace).unwrap();
+    let origin = |node| trace.node(node).unwrap().origin.clone();
+    let water = drawn.water_fraction.value().get();
+    assert!((0.06..=0.10).contains(&water), "{water}");
+    assert_eq!(
+        origin(drawn.water_fraction.node()),
+        Origin::Leaf(Provenance::Drawn)
+    );
+    assert_eq!(drawn.radiogenic_abundance.value().0, 0.0);
+    assert_eq!(
+        origin(drawn.radiogenic_abundance.node()),
+        Origin::Leaf(Provenance::Input)
+    );
+}
+
+#[test]
 #[ignore = "heavy: a bistable Earth solved on both paths, 160 s at opt-level 0"]
 fn an_asked_earth_like_has_a_surface_at_one_au() {
     let (mass, au) = EARTH_LIKE;
