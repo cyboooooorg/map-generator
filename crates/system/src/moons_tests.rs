@@ -654,6 +654,7 @@ fn asked_at(layout: &Layout, radii: f64) -> AskedMoon {
         id: ArchetypeId(Code::of("io-like")),
         mass: EarthMass(0.01),
         a: AstronomicalUnit(radii * layout.radius.0),
+        radii,
         e: 0.0,
         longitude: 0.0,
     }
@@ -819,4 +820,94 @@ fn an_asked_moon_past_the_reach_or_the_bound_does_not_last() {
     assert!(lasts(&moon, reach, EarthMass(1.0)));
     assert!(!lasts(&moon, moon.a, EarthMass(1.0)));
     assert!(!lasts(&moon, reach, EarthMass(0.005)));
+}
+
+/// The axis of a resonant drawn moon 1 at 4 radii of `asked_layout()`,
+/// with or without its inner `neighbour`, and the nodes it may cite:
+/// the neighbour's axis, the giant's mass and radius.
+fn resonant_axis(neighbour: bool) -> (Trace, Traced<AstronomicalUnit>, [timeline::NodeId; 3]) {
+    let mut trace = Trace::new();
+    let mut leaf = |code: &'static str| {
+        trace
+            .leaf(Code::of(code), AstronomicalUnit(0.001), Provenance::Input)
+            .unwrap()
+    };
+    let (inner, host, radius) = (leaf("t.inner"), leaf("t.host"), leaf("t.radius"));
+    let moon_mass = trace
+        .leaf(Code::of("t.mass"), EarthMass(0.01), Provenance::Input)
+        .unwrap();
+    let e = trace
+        .leaf(
+            Code::of("t.e"),
+            Fraction::new(0.0).unwrap(),
+            Provenance::Input,
+        )
+        .unwrap();
+    let draws = OrbitDraws {
+        first: 0.5,
+        eccentricity: vec![0.0; 2],
+        longitude: vec![0.0; 2],
+        spacing: vec![0.5],
+    };
+    let moon = Placed {
+        resonant: true,
+        ..placed_at(&asked_layout(), 4.0)
+    };
+    let axis = drawn_axis(
+        &moon,
+        1,
+        neighbour.then_some((moon_mass, inner, e)),
+        moon_mass,
+        &draws,
+        (host.node(), radius.node()),
+        &mut trace,
+    )
+    .unwrap();
+    (trace, axis, [inner.node(), host.node(), radius.node()])
+}
+
+#[test]
+fn a_resonant_moon_whose_neighbour_is_gone_has_no_cause() {
+    // With its neighbour it derives from that neighbour's axis and the
+    // giant's mass, never from the spacing uniform; without it, it is a
+    // drawn leaf: no neighbour, no uniform of its own explains the value.
+    let (trace, axis, nodes) = resonant_axis(true);
+    let timeline::Origin::Derived { from } = &trace.node(axis.node()).unwrap().origin else {
+        panic!("a resonant moon with its neighbour derives");
+    };
+    assert_eq!(from, &[nodes[0], nodes[1]]);
+    let (trace, axis, _) = resonant_axis(false);
+    assert_eq!(
+        trace.node(axis.node()).unwrap().origin,
+        timeline::Origin::Leaf(Provenance::Drawn)
+    );
+}
+
+#[test]
+fn an_asked_axis_derives_from_its_radii_and_the_giants_radius() {
+    let layout = asked_layout();
+    for (range, provenance) in [
+        ((4.0, 4.0), Provenance::Input),
+        ((4.0, 8.0), Provenance::Drawn),
+    ] {
+        let mut trace = Trace::new();
+        let radius = trace
+            .leaf(
+                Code::of("t.radius"),
+                AstronomicalUnit(0.001),
+                Provenance::Input,
+            )
+            .unwrap();
+        let moon = asked_at(&layout, 4.0);
+        let axis = asked_axis(&moon, range, radius.node(), &mut trace).unwrap();
+        let timeline::Origin::Derived { from } = &trace.node(axis.node()).unwrap().origin else {
+            panic!("an asked axis derives");
+        };
+        assert_eq!(from.len(), 2);
+        assert_eq!(from[1], radius.node());
+        assert_eq!(
+            trace.node(from[0]).unwrap().origin,
+            timeline::Origin::Leaf(provenance)
+        );
+    }
 }

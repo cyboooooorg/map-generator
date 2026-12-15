@@ -86,6 +86,7 @@
 //! Triton-like captures are step 2c (#1316). The sources and the choices
 //! are on [How many moons?](../../../docs/science/how-many-moons.md).
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 
 use rand_chacha::ChaCha8Rng;
@@ -98,8 +99,8 @@ use science::units::{
     KilogramPerCubicMetre, Metre, Radian, Second, SolarMass, Year,
 };
 use timeline::{
-    BodyPath, Code, ContractError, Designation, Orbit, PlanetClass, PlanetState, Provenance, Seed,
-    SpinState, SystemNumber, Trace, Traced,
+    BodyPath, Code, ContractError, Designation, NodeId, NodeValue, NodeValueOf, Orbit, PlanetClass,
+    PlanetState, Provenance, Seed, SpinState, SystemNumber, Trace, Traced,
 };
 
 use crate::ArchetypeId;
@@ -124,6 +125,8 @@ mod codes {
     pub(crate) const SHARE: &str = "system.moons.share";
     pub(crate) const MASS: &str = "system.moons.mass";
     pub(crate) const SEMI_MAJOR_AXIS: &str = "system.moons.semi-major-axis";
+    /// An asked moon's axis in radii of its giant, as asked (#1095).
+    pub(crate) const AXIS_RADII: &str = "system.moons.axis-radii";
     pub(crate) const ECCENTRICITY: &str = "system.moons.eccentricity";
     pub(crate) const PERIOD: &str = "system.moons.period";
     pub(crate) const PERIHELION_LONGITUDE: &str = "system.moons.perihelion-longitude";
@@ -741,6 +744,8 @@ pub(crate) struct AskedMoon {
     pub id: ArchetypeId,
     pub mass: EarthMass,
     pub a: AstronomicalUnit,
+    /// Its axis in radii of the giant, as drawn: `a` over the radius.
+    pub radii: f64,
     pub e: f64,
     /// The uniform of its perihelion longitude.
     pub longitude: f64,
@@ -764,12 +769,14 @@ pub(crate) fn asked_moon(
         if lo == hi { lo } else { between((lo, hi), u) }
     };
     let mass = EarthMass(within((placement.mass.0.0, placement.mass.1.0)));
-    let a = AstronomicalUnit(within(placement.axis_radii) * radius.0);
+    let radii = within(placement.axis_radii);
+    let a = AstronomicalUnit(radii * radius.0);
     let e = within(placement.eccentricity);
     AskedMoon {
         id: id.clone(),
         mass,
         a,
+        radii,
         e,
         longitude: uniform(&mut rng),
     }
@@ -1663,6 +1670,40 @@ type MoonNodes = (
     Traced<Fraction>,
 );
 
+/// A length in radii of the giant: a number with no unit.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Radii(f64);
+
+impl NodeValueOf for Radii {
+    fn node_value(&self) -> NodeValue {
+        NodeValue::Number {
+            value: self.0,
+            unit: Cow::Borrowed(Fraction::SYMBOL),
+        }
+    }
+}
+
+/// An asked moon's axis (#1095): its value in radii of the giant, an
+/// input for a zero-width `range`, else drawn, and the axis in au that
+/// comes of it and the giant's `radius` node.
+fn asked_axis(
+    moon: &AskedMoon,
+    range: (f64, f64),
+    radius: NodeId,
+    trace: &mut Trace,
+) -> Result<Traced<AstronomicalUnit>, SystemError> {
+    let radii = trace.leaf(
+        Code::of(codes::AXIS_RADII),
+        Radii(moon.radii),
+        range_provenance(range),
+    )?;
+    Ok(trace.record(
+        Code::of(codes::SEMI_MAJOR_AXIS),
+        moon.a,
+        &[radii.node(), radius],
+    )?)
+}
+
 /// `Input` for a zero-width range, its value; `Drawn` for a wider one.
 fn range_provenance((lo, hi): (f64, f64)) -> Provenance {
     if lo == hi {
@@ -1672,11 +1713,63 @@ fn range_provenance((lo, hi): (f64, f64)) -> Provenance {
     }
 }
 
+/// A drawn moon `k`'s axis node. Its `neighbour`, the inner moon's mass,
+/// axis and eccentricity, when still just inside it, places it: a
+/// resonant moon by the 2:1 period ratio (the spacing uniform plays no
+/// part), another by its spacing uniform. Without one, a resonant moon's
+/// value came from a drawing neighbour that is gone, so it is a drawn
+/// leaf with no cause; any other has its own draw and the giant's radius.
+/// `host_and_radius` are the nodes of the giant's mass and radius.
+fn drawn_axis(
+    moon: &Placed,
+    k: usize,
+    neighbour: Option<MoonNodes>,
+    moon_mass: Traced<EarthMass>,
+    draws: &OrbitDraws,
+    (host_mass, radius): (NodeId, NodeId),
+    trace: &mut Trace,
+) -> Result<Traced<AstronomicalUnit>, SystemError> {
+    let code = Code::of(codes::SEMI_MAJOR_AXIS);
+    Ok(match neighbour {
+        Some((_, inner, _)) if moon.resonant => {
+            trace.record(code, moon.a, &[inner.node(), host_mass])?
+        }
+        Some((inner_mass, inner_a, inner_e)) => {
+            let u = fraction(draws.spacing[k - 1], codes::SPACING_DRAW)?;
+            let u = trace.leaf(Code::of(codes::SPACING_DRAW), u, Provenance::Drawn)?;
+            trace.record(
+                code,
+                moon.a,
+                &[
+                    inner_a.node(),
+                    inner_e.node(),
+                    inner_mass.node(),
+                    moon_mass.node(),
+                    u.node(),
+                    host_mass,
+                ],
+            )?
+        }
+        None if moon.resonant => trace.leaf(code, moon.a, Provenance::Drawn)?,
+        None => {
+            let (draw, u) = if k == 0 {
+                (codes::FIRST_ORBIT_DRAW, draws.first)
+            } else {
+                (codes::SPACING_DRAW, draws.spacing[k - 1])
+            };
+            let u = fraction(u, draw)?;
+            let u = trace.leaf(Code::of(draw), u, Provenance::Drawn)?;
+            trace.record(code, moon.a, &[u.node(), radius])?
+        }
+    })
+}
+
 /// The leaves of an asked moon (#1095): its mass, axis and eccentricity,
 /// each an input when its range is a value, else drawn.
 fn asked_leaves(
     moon: &AskedMoon,
     ranges: &MoonPlacement,
+    radius: NodeId,
     trace: &mut Trace,
 ) -> Result<MoonNodes, SystemError> {
     let mass = trace.leaf(
@@ -1684,11 +1777,7 @@ fn asked_leaves(
         moon.mass,
         range_provenance((ranges.mass.0.0, ranges.mass.1.0)),
     )?;
-    let a = trace.leaf(
-        Code::of(codes::SEMI_MAJOR_AXIS),
-        moon.a,
-        range_provenance(ranges.axis_radii),
-    )?;
+    let a = asked_axis(moon, ranges.axis_radii, radius, trace)?;
     let e = fraction(moon.e, codes::ECCENTRICITY)?;
     let e = trace.leaf(
         Code::of(codes::ECCENTRICITY),
@@ -1868,48 +1957,21 @@ fn of_giant(
                 // Its layout neighbour, when still just inside it, places
                 // it; otherwise its own draw and the giant's radius do.
                 let neighbour = inner.filter(|(s, _)| k > 0 && *s == Source::Drawn(k - 1));
-                let a = match neighbour {
-                    Some((_, (_, inner, _))) if moon.resonant => trace.record(
-                        Code::of(codes::SEMI_MAJOR_AXIS),
-                        moon.a,
-                        &[inner.node(), giant.host_mass.node()],
-                    )?,
-                    Some((_, (inner_mass, inner_a, inner_e))) => {
-                        let u = fraction(draws.spacing[k - 1], codes::SPACING_DRAW)?;
-                        let u = trace.leaf(Code::of(codes::SPACING_DRAW), u, Provenance::Drawn)?;
-                        trace.record(
-                            Code::of(codes::SEMI_MAJOR_AXIS),
-                            moon.a,
-                            &[
-                                inner_a.node(),
-                                inner_e.node(),
-                                inner_mass.node(),
-                                moon_mass.node(),
-                                u.node(),
-                                giant.host_mass.node(),
-                            ],
-                        )?
-                    }
-                    None => {
-                        let (code, u) = if k == 0 {
-                            (codes::FIRST_ORBIT_DRAW, draws.first)
-                        } else {
-                            (codes::SPACING_DRAW, draws.spacing[k - 1])
-                        };
-                        let u = fraction(u, code)?;
-                        let u = trace.leaf(Code::of(code), u, Provenance::Drawn)?;
-                        trace.record(
-                            Code::of(codes::SEMI_MAJOR_AXIS),
-                            moon.a,
-                            &[u.node(), state.bulk.radius.node()],
-                        )?
-                    }
-                };
+                let a = drawn_axis(
+                    &moon,
+                    k,
+                    neighbour.map(|(_, nodes)| nodes),
+                    moon_mass,
+                    &draws,
+                    (giant.host_mass.node(), state.bulk.radius.node()),
+                    trace,
+                )?;
                 (moon_mass, a, e, draws.longitude[k], None)
             }
             Source::Asked(j) => {
                 let asked = &disc_asked[j];
-                let (moon_mass, a, e) = asked_leaves(asked, disc_ranges[j], trace)?;
+                let (moon_mass, a, e) =
+                    asked_leaves(asked, disc_ranges[j], state.bulk.radius.node(), trace)?;
                 (moon_mass, a, e, asked.longitude, Some(asked.id.clone()))
             }
         };
@@ -2070,7 +2132,7 @@ fn capture_nodes(
     // The drawn uniforms first, in the order the unasked trace has always
     // recorded them; an asked capture's ranges instead.
     let uniforms = match asked {
-        Some((_, ranges)) => Err(*ranges),
+        Some((moon, ranges)) => Err((moon, *ranges)),
         None => Ok((
             draw(trace, codes::TRITON_ODDS, t.draws[0])?,
             draw(trace, codes::TRITON_MASS_RATIO, t.draws[1])?,
@@ -2097,17 +2159,13 @@ fn capture_nodes(
                 &[axis.node(), state.bulk.radius.node()],
             )?,
         ),
-        Err(ranges) => (
+        Err((moon, ranges)) => (
             trace.leaf(
                 Code::of(codes::MASS),
                 mass,
                 range_provenance((ranges.mass.0.0, ranges.mass.1.0)),
             )?,
-            trace.leaf(
-                Code::of(codes::SEMI_MAJOR_AXIS),
-                a,
-                range_provenance(ranges.axis_radii),
-            )?,
+            asked_axis(moon, ranges.axis_radii, state.bulk.radius.node(), trace)?,
         ),
     };
     let mut i_from = vec![state.spin.obliquity.node(), equator.node(), node.node()];
