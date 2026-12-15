@@ -254,8 +254,8 @@ The rewrite draws the regular moons of giant planets (#1296, step 2a of
 track T2, #604) and the giant-impact moon of rocky planets (#1297, #953):
 a rocky planet draws one impact moon at most, which brakes its spin. A
 rocky planet without an envelope also draws debris moons like Phobos and
-Deimos and captured moons (#1297). Captured moons round giants, such as
-Triton (#1316), come later.
+Deimos and captured moons (#1297). An ice giant may also capture a large
+moon like Triton (#1316).
 
 ### What you see
 
@@ -347,9 +347,13 @@ and equilibrium temperature. The disc's draws use the planet's
    - A regular moon orbits in its planet's equator: its inclination to the
      planet's orbit is the planet's obliquity.
    - The rigid Roche limit $R_p\,(2\rho_p/\rho_m)^{1/3}$ stays inside the
-     lowest first orbit, 4 giant radii, as long as the giant is less than
-     32 times as dense as the moon, which every giant and moon the engine
-     makes is (a tier-2 test checks it): no floor is needed.
+     usual lowest first orbit, 4 giant radii, as long as the giant is less
+     than 32 times as dense as the moon, which every giant and moon the
+     engine makes is. After a capture the first orbit starts at 2 giant
+     radii (see below), so every giant moon is checked against the limit
+     with the mean density its own chain computed: a moon whose periapsis
+     lies inside it is removed, its mass lost, and the next one takes its
+     number.
 6. **Each moon is a body.** A moon runs the chain of the planets on its
    own orbit round its planet, with its own seed (the system's seed and
    its designation):
@@ -538,19 +542,109 @@ change to one moon never shifts the draws of another.
    kind. A planet that corotates with its impact moon names that moon's
    rank as its Corotating moon.
 
+### How it computes an ice giant's captured moon
+
+An ice giant may capture one large moon like Triton (#1316), drawn in
+[moons.rs](https://github.com/cyboooooorg/map-generator/blob/main/crates/system/src/moons.rs)
+from the planet's `moons/capture` stream. Gas giants, hot Jupiters and hot
+Neptunes capture none (see the departures below). The seven uniforms are
+always drawn, whatever the odds, so a giant that captures nothing keeps
+its other draws, its trace and its moons unchanged.
+
+1. **The odds.** An ice giant captures one with odds 0.35, a calibration:
+   Neptune has Triton and Uranus has no such moon, so the capture "was at
+   most a 50 % event" (Nogueira et al. 2011). No source gives a rate per
+   giant.
+2. **Its mass.** Uniform from 1.5 to 3 × $10^{-4}$ of the giant's, a
+   calibration on Triton's 2.090 × $10^{-4}$ of Neptune's (JPL, from the
+   two GM). The low end sits near the $10^{-4}$ of a regular disc, which a
+   captured body must outweigh to clear it (Rufu & Canup 2017).
+3. **Its orbit.** Circular, with an axis uniform from 12 to 16 giant
+   radii. Tides circularise a capture at constant angular momentum, to
+   about twice its pericentre $q_\mathrm{min}$ (Agnor & Hamilton 2006;
+   Nogueira et al. 2011), but no source gives a distribution of
+   $q_\mathrm{min}$: the band is a calibration on Triton's 14.3 Neptune
+   radii (JPL), the same as $q_\mathrm{min}$ from 6 to 8 radii. The
+   eccentricity is 0: Triton's is about $10^{-5}$, and the
+   circularisation takes a few $10^8$ yr (Nogueira et al. 2011). The
+   perihelion longitude is uniform like every moon's.
+4. **Its sense.** It is retrograde with odds 2/3: Nogueira et al. (2011,
+   § 3.3) find twice as many retrograde as prograde circular end states.
+5. **Its tilt.** The tilt to the giant's equator is uniform from 140° to
+   160° if retrograde (the peak of the end states, 140° to 150°, slightly
+   below Triton's 157°) and from 20° to 70° if prograde, both bands read
+   on Fig. 10 of Nogueira et al. (2011), which prints a histogram, not a
+   law: calibrations. The node $\Omega$ on the equator is uniform over a
+   full turn, and the inclination to the giant's orbit follows from the
+   spherical relation of Nogueira et al. (2011, § 3.3)
+   $\cos i = \cos\varepsilon \cos I - \sin\varepsilon \sin I \cos\Omega$,
+   with $\varepsilon$ the giant's obliquity, $i$ the tilt to the equator
+   and $I$ the inclination to the orbit: as the node turns, $I$ sweeps
+   from $|i - \varepsilon|$ to $\min(i + \varepsilon,\ 360° - i - \varepsilon)$.
+6. **Its composition.** It is icy whatever the disc: its ice line is 0 au,
+   since it formed in the planetesimal disc, not round the giant (Agnor &
+   Hamilton 2006; Vokrouhlický et al. 2008). It runs the chain of the
+   planets like any moon.
+7. **What is left of the regular moons.** A capture destroys or ejects
+   the regular moons outside about 5 Neptune radii, and the inner ones
+   re-form from debris (Ćuk & Gladman 2005; Rufu & Canup 2017). After a
+   capture the regular moons weigh 1/200 of the disc (a calibration
+   anchored on Neptune's inner moons, whose largest mass is uncertain:
+   Proteus's GM is known to about 94 %, JPL), their first orbit is
+   uniform from 2 to 4 giant radii (the lower bound anchored on Naiad at
+   1.95 radii, JPL, the upper one the
+   usual first orbit's floor), and the chain stops before a moon whose
+   apoapsis reaches a third of the captured axis (Proteus over Triton is
+   0.332, JPL), on top of the 0.36 Hill radius reach. The captured moon
+   is numbered last, beyond every regular moon.
+8. **Does it last.** Its axis must stay inside 0.5 of the giant's Hill
+   radius if its inclination to the giant's orbit is above 90°, inside
+   0.36 otherwise (Barnes & O'Brien 2002), and its mass must stay under
+   their tidal bound (eq. 8, $f = 0.36$), as the regular moons'. A capture
+   that fails either is not placed (declared choice): the trace says why,
+   and the regular moons stay as they would be without a capture.
+9. **The Roche limit.** The rigid limit is checked for the captured moon
+   and for every regular moon, with the mean density that moon's own chain
+   computes; one inside it is removed, its mass lost.
+
+Its tidal decay is not modelled (see the departures below).
+
 ### Where it departs from the science
 
-- **No capture round giants.** A rocky planet has an impact moon, debris
-  moons and captured moons, but nothing captures a moon round a giant
-  (#1316): Neptune's Triton and the giants' irregular moons have no
-  counterpart yet.
+- **Gas giants capture no large moon.** Only ice giants draw a
+  Triton-like capture. Williams (2013) finds that binary exchange is
+  possible round gas giants but harder, as encounters are faster, and no
+  source gives a rate (#1345). Mini-Neptunes are left out too (#1337).
+- **A prograde capture clears the regular moons like a retrograde one.**
+  This choice has no source: it is a declared calibration. No simulation
+  of prograde captures among regular moons exists, and a prograde capture
+  near the moons' plane might merge with them instead. Merging is not
+  modelled.
+- **Outer irregular moons are not drawn.** Nereid ($a$ = 222.7 Neptune
+  radii, $e$ = 0.751, JPL), whose origin is debated (a captured moon or a
+  regular one scattered by Triton), has no counterpart, nor do the giants'
+  small irregular moons.
+- **A retrograde capture does not spiral in.** Triton reaches Neptune's
+  Roche limit in about 3.6 Gyr (Chyba et al. 1989, abstract). Scaled by
+  $a^{13/2}$ (Nogueira et al. 2011, eq. 10, $t \propto a^{13/2} / (m \cos i)$),
+  a captured moon at 12 to 16 planet radii would take about 1.2 to 7 Gyr
+  at Triton's mass and inclination (derived, not a published figure). The inward tidal evolution waits for #1095, so the low end of
+  the axis is not safe for very old systems.
+- **Calibrated capture.** The odds, the mass, the axis band and the tilt
+  bands are calibrations on Triton and on a histogram of one set of
+  simulations of Neptune; none comes from a population of captures.
+- **One circular capture.** The capture is drawn at its end state, on a
+  circular orbit: the eccentric phase before the circularisation, and the
+  capture mechanism itself, are not modelled.
 - **Captured moons are not spaced among themselves.** Only the reach and
   the Roche limit bound them, and only the regular moons space them:
   $K_{50}$, fitted on regular orbits, would extrapolate far outside its
   range for eccentricities of 0.3 and inclinations of 2.6 rad.
 - **The rigid Roche limit for every small moon.** A debris or captured
   moon takes the rigid limit, 1.26, as a body of a few tens of kilometres
-  is not fluid; the impact moon keeps its fluid-limit birth.
+  is not fluid; the impact moon keeps its fluid-limit birth. A giant's
+  moons take it too, with their own density, since a capture brings the
+  first orbit inside the old floor of 4 radii.
 - **One density.** A captured moon's mass comes from its radius at one
   density, 2.0 g/cm³, which also sets every debris or captured moon's
   Roche limit, a calibration anchored on Phobos and Deimos, not drawn per
@@ -765,6 +859,37 @@ change to one moon never shifts the draws of another.
     *Icarus* 158, 434–449,
     [doi:10.1006/icar.2002.6896](https://doi.org/10.1006/icar.2002.6896).
     Orbits inclined between 55° and 130° are unstable.
+35. Nogueira, E., Brasser, R. & Gomes, R. 2011, "Reassessing the origin of
+    Triton", *Icarus* 214, 113,
+    preprint [arXiv:1105.1179](https://arxiv.org/abs/1105.1179). The
+    capture odds' bound, the 2:1 retrograde end states, the tilts and the
+    tide (§ 1.2, § 3.3, § 3.4, Fig. 10).
+36. Rufu, R. & Canup, R. M. 2017, "Triton's evolution with a primordial
+    Neptunian satellite system", *The Astronomical Journal* 154, 208,
+    [doi:10.3847/1538-3881/aa9184](https://doi.org/10.3847/1538-3881/aa9184),
+    preprint [arXiv:1711.01581](https://arxiv.org/abs/1711.01581). What
+    survives of a regular system after a capture.
+37. Ćuk, M. & Gladman, B. J. 2005, "Constraints on the orbital evolution
+    of Triton", *The Astrophysical Journal* 626, L113–L116,
+    [doi:10.1086/431743](https://doi.org/10.1086/431743), preprint
+    [arXiv:astro-ph/0505235](https://arxiv.org/abs/astro-ph/0505235). The
+    regular moons outside 5 Neptune radii are lost.
+38. Vokrouhlický, D., Nesvorný, D. & Levison, H. F. 2008, "Irregular
+    satellite capture by exchange reactions", *The Astronomical Journal*
+    136, 1463–1476,
+    [doi:10.1088/0004-6256/136/4/1463](https://doi.org/10.1088/0004-6256/136/4/1463).
+    A capture forms in the planetesimal disc.
+39. Tremaine, S., Touma, J. & Namouni, F. 2009, "Satellite dynamics on the
+    Laplace surface", *The Astronomical Journal* 137, 3706,
+    preprint [arXiv:0809.0237](https://arxiv.org/abs/0809.0237). At
+    14 Neptune radii the Laplace plane is the equator (eq. 24, Table 1).
+40. Williams, D. M. 2013, "Capture of terrestrial-sized moons by gas giant
+    planets", *Astrobiology* 13, 315–323 (abstract only). Binary exchange
+    round gas giants.
+41. Chyba, C. F., Jankowski, D. G. & Nicholson, P. D. 1989, "Tidal
+    evolution in the Neptune-Triton system", *Astronomy & Astrophysics*
+    219, L23 (abstract only). Triton reaches the Roche limit in about
+    3.6 Gyr.
 
 ## See also
 
