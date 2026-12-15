@@ -157,9 +157,9 @@ The fit, on reference request 7's `earth-like` at its present keyframe
 
 | Cell | $K$ |
 | --- | --- |
-| 15 km | $1.115 \times 10^{-3}$ |
-| 60 km | $9.193 \times 10^{-4}$ |
-| 240 km | $7.454 \times 10^{-4}$ |
+| 15 km | $7.750 \times 10^{-4}$ |
+| 60 km | $7.075 \times 10^{-4}$ |
+| 240 km | $6.243 \times 10^{-4}$ |
 
 Between the sizes $\ln K$ is linear in the logarithm of the cell size;
 outside them the nearest end holds (a definition). The cell size is the

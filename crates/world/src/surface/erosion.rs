@@ -5,7 +5,9 @@
 
 use rayon::prelude::*;
 use science::constants::MILLIMETRES_PER_METRE;
-use science::surface::{DISCHARGE_EXPONENT, EARTH_RATE, RESPONSE_YEARS, deposition, runoff_mm};
+use science::surface::{
+    DISCHARGE_EXPONENT, EARTH_RATE, RESPONSE_YEARS, SLOPE_EXPONENT, deposition, runoff_mm,
+};
 
 use super::{Drainage, lakes};
 use crate::grid::Grid;
@@ -20,9 +22,12 @@ use crate::grid::Grid;
 /// `docs/science/erosion.md#calibrations`.
 pub(crate) const STEPS: usize = 10;
 
+// The implicit step below is FastScape's linear form, exact for `n = 1`.
+const _: () = assert!(SLOPE_EXPONENT == 1.0);
+
 /// Source: FastScape's relative tolerance of the Gauss–Seidel iteration
-/// on the sediment flux (`tol_rel`, Braun, `StreamPowerLaw.f90`, the
-/// default of fastscapelib-fortran): the iteration stops when the RMS
+/// on the sediment flux (`tol_rel`, the default of fastscapelib-fortran,
+/// `FastScape_ctx.f90`): the iteration stops when the RMS
 /// change of the heights is below this share of the largest height plus
 /// [`ABSOLUTE_TOLERANCE`].
 const RELATIVE_TOLERANCE: f64 = 1e-4;
@@ -43,7 +48,7 @@ const MAX_ITERATIONS: usize = 100;
 /// coarser cells, and no correction of `K` for 15 to 60 km cells was
 /// found (study 84 § 4; the user's decision, 2026-12-14, #635). See
 /// `docs/science/erosion.md#calibrations`.
-const ERODIBILITY: [(f64, f64); 3] = [(15e3, 1.115e-3), (60e3, 9.193e-4), (240e3, 7.454e-4)];
+const ERODIBILITY: [(f64, f64); 3] = [(15e3, 7.750e-4), (60e3, 7.075e-4), (240e3, 6.243e-4)];
 
 /// The erodibility of a grid of cells of `cell` m ([`ERODIBILITY`]):
 /// linear in `ln K` against `ln cell` between the table's sizes, the end
@@ -145,9 +150,11 @@ fn reference_runoff(grid: &Grid, sea: &[u8], water: &Water) -> f64 {
 }
 
 /// The erodibility `K` at which the land of `height` erodes at
-/// [`EARTH_RATE`] on average at the start: the rate over the land's
-/// area, over the area sum of `Σ_k (Q w_k)^m S_k` (`S_k` the drop to
-/// receiver `k` over their distance, 0 under ice and on lake floors).
+/// [`EARTH_RATE`] on average at the start: the rate over the area of the
+/// land that erodes, over its area sum of `Σ_k (Q w_k)^m S_k` (`S_k` the
+/// drop to receiver `k` over their distance). Perennial ice and lake
+/// floors are left out: they do not erode, and the rate is measured on
+/// eroding basins (the user's decision, 2026-12-14, #635).
 /// The fit of the erodibility table (`docs/science/erosion.md`,
 /// "Calibrations"). `None` without sea, land or slope.
 pub(crate) fn fit(
@@ -161,7 +168,9 @@ pub(crate) fn fit(
     let routing = Routing::new(grid, radius, &height, sea, water)?;
     let land = (0..grid.cell_count()).filter(|&k| sea[k] == 0);
     let (mut sum, mut area) = (0.0, 0.0);
-    for k in land {
+    // Only the cells that erode: ice and lake floors have no links, and
+    // the rate it anchors on is measured on eroding basins.
+    for k in land.filter(|&k| !routing.links[k].is_empty()) {
         let slope: f64 = routing.links[k]
             .iter()
             .map(|&(j, c)| c * (height[k] - base(&height, sea, j)).max(0.0))
@@ -188,8 +197,9 @@ pub(crate) fn fit(
 /// most [`MAX_ITERATIONS`] times. Perennial ice receives the deposition
 /// and is not eroded; a depression's floor is neither eroded nor raised
 /// by the deposition. The sediment reaching a depression
-/// that holds a lake fills it in proportion to its depth, up to its
-/// volume; the rest is lost, as in FastScape.
+/// that holds a lake fills it in proportion to its depth, up to its spill
+/// level (FastScape); the rest is lost, where FastScape, whose lakes all
+/// spill, passes it on (`docs/science/erosion.md`, "Where it departs").
 pub(crate) fn erode(
     grid: &Grid,
     radius: f64,

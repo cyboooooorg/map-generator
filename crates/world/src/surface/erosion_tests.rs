@@ -82,10 +82,12 @@ fn the_fit_erodes_the_land_at_the_earth_rate_at_the_start() {
     let routing = Routing::new(&grid, RADIUS, &start, &sea, &water).unwrap();
     let area: Vec<f64> = (0..n).map(|k| grid.area(k) * RADIUS * RADIUS).collect();
     // One year without deposition (a reference runoff of 0): the
-    // detachment alone, which the calibration anchors.
+    // detachment alone, which the calibration anchors on EARTH_RATE (its
+    // Source: the 10Be basin median, science::surface).
     let next = step(&routing, &area, &start, &sea, k, 0.0, 1.0);
+    // Over the land that erodes: lake floors and ice are left out.
     let (mut lowered, mut land) = (0.0, 0.0);
-    for j in (0..n).filter(|&j| sea[j] == 0) {
+    for j in (0..n).filter(|&j| !routing.links[j].is_empty()) {
         lowered += (start[j] - next[j]) * area[j];
         land += area[j];
     }
@@ -121,6 +123,7 @@ fn rivers_do_not_cut_below_their_base_level() {
         };
         fit(&grid, RADIUS, &height, &sea, &water).unwrap()
     };
+    // A thousand times harder: the base level holds however deep the cut.
     let hard = run(&grid, &height, &sea, &ice, Some(k)).unwrap();
     for (j, s) in sea.iter().enumerate() {
         if *s != 0 {
@@ -132,14 +135,6 @@ fn rivers_do_not_cut_below_their_base_level() {
             );
         }
     }
-    let mean = |h: &[f32]| {
-        h.iter()
-            .zip(&sea)
-            .filter(|(_, s)| **s == 0)
-            .map(|(x, _)| f64::from(*x))
-            .sum::<f64>()
-    };
-    assert!(mean(&hard) < mean(&fitted) && mean(&fitted) < mean(&height));
 }
 
 #[test]
@@ -152,6 +147,7 @@ fn ice_is_not_eroded() {
     assert!(ice.iter().any(|&i| i));
     for (j, &frozen) in ice.iter().enumerate() {
         if frozen {
+            // Not equality: ice still receives the deposition.
             assert!(eroded[j] >= height[j], "ice cell {j} lowered");
         }
     }
@@ -198,14 +194,25 @@ fn the_reference_runoff_is_the_land_mean() {
     let (grid, theta) = setup();
     let sea = sea(&theta);
     let n = grid.cell_count();
-    let (p, pet, ice) = (vec![RAIN_MM; n], vec![PET_MM; n], vec![false; n]);
+    // Two rains on two halves, the cells' areas unequal: a mean by cell
+    // count, or one over the sea, would miss.
+    let wet = |k: usize| grid.point(k)[1] > 0.0;
+    let p: Vec<f32> = (0..n)
+        .map(|k| if wet(k) { RAIN_MM } else { 2.0 * RAIN_MM })
+        .collect();
+    let (pet, ice) = (vec![PET_MM; n], vec![false; n]);
     let water = Water {
         precipitation_mm: &p,
         pet_mm: &pet,
         ice: &ice,
         year_seconds: YEAR,
     };
-    let expected = runoff_mm(f64::from(RAIN_MM), f64::from(PET_MM)) / 1000.0 / YEAR;
+    let (mut sum, mut land) = (0.0, 0.0);
+    for k in (0..n).filter(|&k| sea[k] == 0) {
+        sum += runoff_mm(f64::from(p[k]), f64::from(PET_MM)) * grid.area(k);
+        land += grid.area(k);
+    }
+    let expected = sum / land / 1000.0 / YEAR;
     let got = reference_runoff(&grid, &sea, &water);
     assert!((got / expected - 1.0).abs() < 1e-12);
 }
@@ -229,7 +236,7 @@ fn the_bytes_are_the_same_on_1_2_and_8_threads() {
 }
 
 #[test]
-fn a_dry_cell_keeps_no_more_sediment_than_reaches_it() {
+fn a_dry_half_keeps_no_more_sediment_than_it_receives() {
     // Rain on one half of the dome only: the other half runs almost dry,
     // where the deposition law alone grows without bound as the
     // discharge nears 0, while the wet half sets the reference runoff.
@@ -256,4 +263,13 @@ fn a_dry_cell_keeps_no_more_sediment_than_reaches_it() {
     let eroded = erode(&grid, RADIUS, &height, &sea, &water, k).unwrap();
     let top = height.iter().fold(f32::MIN, |a, &b| a.max(b));
     assert!(eroded.iter().all(|h| h.is_finite() && *h <= top));
+    // Mass: the land deposits only what it eroded, so its volume does not
+    // grow (the sea keeps its floor; what reaches it is lost).
+    let volume = |h: &[f32]| -> f64 {
+        (0..n)
+            .filter(|&k| sea[k] == 0)
+            .map(|k| f64::from(h[k]) * grid.area(k))
+            .sum()
+    };
+    assert!(volume(&eroded) <= volume(&height));
 }

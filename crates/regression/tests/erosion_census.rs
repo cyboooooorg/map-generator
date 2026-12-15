@@ -254,8 +254,9 @@ fn the_erosion_census() {
         for (label, row) in ["relief alone", "eroded"].iter().zip(&rows) {
             let m = |f: fn(&Census) -> f64| median(row.iter().map(f).collect());
             println!(
-                "MEDIAN {archetype} {label} ({} worlds): <500 m {:.3}, >2 km {:.3}, >4 km {:.3}, mean {:.0} m, lakes {:.3}, closed {:.3}",
+                "MEDIAN {archetype} {label} ({} of {} seeds built): <500 m {:.3}, >2 km {:.3}, >4 km {:.3}, mean {:.0} m, lakes {:.3}, closed {:.3}",
                 row.len(),
+                SEEDS.count(),
                 m(|c| c.low),
                 m(|c| c.high),
                 m(|c| c.top),
