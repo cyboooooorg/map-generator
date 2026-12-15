@@ -201,8 +201,9 @@ and the legacy files `git show legacy-final:archetypes/<id>.toml`.
     one tagged moon.
   - `drawn_moon_too_close_to_an_asked_one_is_dropped`: a drawn moon whose
     mutual-Hill spacing with an asked one (`science::orbit::mutual_hill_spacing`)
-    is under `SPACING.0` is removed (drawn at 6 and 10, asked at 10.5:
-    the one at 10 goes).
+    is under `SPACING.0` is removed (drawn at 6, 13 and 15, asked at
+    14.5: the one at 15 is replaced, the one at 13 goes, about 4 mutual
+    Hill radii away; the one at 6, about 30 away, stays).
   - `asked_triton_is_retrograde`: `asked_triton` gives `to_equator` in
     `TRITON_RETROGRADE_EQUATOR`, the given ratio and radii, whatever
     `draws[0]` and `draws[3]`.
