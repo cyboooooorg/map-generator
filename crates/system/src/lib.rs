@@ -283,4 +283,6 @@ use timeline::EngineVersion;
 /// `k50` apart; giants' chains now reach 0.36 of the Hill radius instead
 /// of a third; moons are numbered closest first, and a corotating
 /// planet names its impact moon's number.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(75);
+/// 77: 2c (#1316): Triton-like captures of ice giants; Roche check of
+/// giant moons. (76 is another change's.)
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(77);

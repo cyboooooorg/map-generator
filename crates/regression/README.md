@@ -93,7 +93,10 @@ study 75, Decisions).
 the `jupiter-like`, `saturn-like` and `uranus-like` archetypes over seeds
 1 to 8, and prints the giants' moons per class, the share of adjacent
 pairs in 2:1, the dominant chains and the synchronous moons against the
-Solar System's; it asserts only that some giant has moons.
+Solar System's, and the captured Triton-like moons; it asserts that some
+giant has moons and some ice giant captured one (the per-capture checks,
+mass ratio, axis, circular orbit, no regular moon past a third of the
+axis, run on every capture drawn).
 
 `tests/cli.rs` runs the `map-generator system` command through the
 library (`report`, `explain`, `dispatch`) on reference 1's inputs only:

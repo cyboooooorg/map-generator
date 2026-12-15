@@ -3,7 +3,10 @@
 //! share, against the Solar System's (2 of 13 adjacent pairs of regular
 //! moons in 2:1, about 15 %, 20 % with Titan-Hyperion's 4:3; Titan
 //! holds 96 % of Saturn's regular moons' mass; study E2 of #604). A
-//! check of the draw, not an input: printed, not asserted.
+//! check of the draw, not an input: printed, not asserted. The Triton-like
+//! captures of the ice giants (#1316) are left out of those statistics
+//! and checked on their own: one at most per giant, its last moon, of
+//! Triton's mass ratio and orbit, with every regular moon well inside.
 
 use std::collections::BTreeMap;
 
@@ -47,6 +50,10 @@ struct Moons {
     masses: Vec<f64>,
     periods: Vec<f64>,
     synchronous: usize,
+    /// The semi-major axis in AU of the Triton-like capture, if any.
+    capture: Option<f64>,
+    /// The largest apoapsis in AU among the regular moons.
+    reach: f64,
 }
 
 fn chains(inputs: &Inputs) -> Vec<Moons> {
@@ -65,18 +72,61 @@ fn chains(inputs: &Inputs) -> Vec<Moons> {
         else {
             continue;
         };
+        let BodyState::Planet(giant) =
+            generated.timelines[1 + planet as usize].keyframes[0].state()
+        else {
+            unreachable!("a planet timeline")
+        };
         let chain = chains.entry(planet).or_insert_with(|| Moons {
             class: classes[planet as usize],
             masses: Vec::new(),
             periods: Vec::new(),
             synchronous: 0,
+            capture: None,
+            reach: 0.0,
         });
+        let who = format!("{} planet {planet}", generated.drawn.designation);
+        let a = state.orbit.semi_major_axis.value().0;
+        let e = state.orbit.eccentricity.value().get();
+        let i = state.orbit.inclination.value().0;
+        // A giant's capture is the moon whose orbit is not inclined by the
+        // giant's obliquity alone (#1316, as in `planets.rs`); a rocky
+        // planet's moons have inclinations of their own.
+        let round_giant = matches!(chain.class, PlanetClass::IceGiant | PlanetClass::GasGiant);
+        if round_giant && i != giant.spin.obliquity.value().0 {
+            assert_eq!(chain.class, PlanetClass::IceGiant, "{who}: capture");
+            assert!(chain.capture.is_none(), "{who}: two captures");
+            // `TRITON_MASS_RATIO`, `TRITON_ORBIT_RADII` of the system crate.
+            let ratio = state.bulk.mass.value().0 / giant.bulk.mass.value().0;
+            assert!((1.5e-4..=3.0e-4).contains(&ratio), "{who}: ratio {ratio}");
+            let radius = giant.bulk.radius.value().0 * EARTH_RADIUS_M / AU_M;
+            assert!(
+                (12.0..=16.0).contains(&(a / radius)),
+                "{who}: {} R_p",
+                a / radius
+            );
+            assert_eq!(e, 0.0, "{who}: eccentricity");
+            assert!((0.0..=180.0).contains(&i), "{who}: i {i}");
+            chain.capture = Some(a);
+            continue;
+        }
+        assert!(chain.capture.is_none(), "{who}: the capture is not last");
+        chain.reach = chain.reach.max(a * (1.0 + e));
         chain.masses.push(state.bulk.mass.value().0);
         chain.periods.push(state.orbit.period.value().0);
         chain.synchronous += usize::from(matches!(
             state.spin.state.value(),
             SpinState::Synchronous { .. }
         ));
+    }
+    for (planet, chain) in &chains {
+        if let Some(a) = chain.capture {
+            // `REMNANT_CUT`: the regular chain stops before a third of the axis.
+            assert!(
+                chain.reach < a / 3.0,
+                "planet {planet}: a moon past a third"
+            );
+        }
     }
     chains.into_values().collect()
 }
@@ -124,7 +174,13 @@ fn the_giant_moons_census() {
         all.len()
     );
     println!("synchronous moons: {synchronous} of {moons}");
+    let captures = all.iter().filter(|chain| chain.capture.is_some()).count();
+    println!(
+        "captured moons: {captures} of {} giants with moons",
+        all.len()
+    );
     assert!(!all.is_empty(), "no giant got moons");
+    assert!(captures > 0, "no ice giant captured a moon");
 }
 
 /// Definition: the rocky archetypes asked alone (#1297).

@@ -135,6 +135,8 @@ fn jupiter_layout(reach: f64) -> Layout {
         radius: AstronomicalUnit::from(Metre(71_492e3)),
         mass: JUPITER,
         reach: AstronomicalUnit(reach),
+        first: FIRST_ORBIT_RADII,
+        kept: 1.0,
     }
 }
 
@@ -527,4 +529,100 @@ fn a_corotating_planet_names_its_impact_moon() {
         .leaf(Code::of("test.free"), SpinState::Free, Provenance::Input)
         .unwrap();
     assert_eq!(corotating_with(&free, 2, &mut trace).unwrap(), None);
+}
+
+#[test]
+fn an_ice_giant_captures_a_triton_with_the_decided_odds_and_ranges() {
+    let mut r = rng(40);
+    let n = 20_000;
+    let (mut formed, mut retrograde) = (0, 0);
+    for _ in 0..n {
+        let Some(t) = triton(&mut r) else { continue };
+        formed += 1;
+        retrograde += usize::from(t.to_equator.0 > 90.0);
+        assert!((1.5e-4..3e-4).contains(&t.ratio));
+        assert!((12.0..16.0).contains(&t.radii));
+        assert!((140.0..160.0).contains(&t.to_equator.0) || (20.0..70.0).contains(&t.to_equator.0));
+        assert!((0.0..360.0).contains(&t.node.0));
+    }
+    let share = formed as f64 / n as f64;
+    assert!((share - 0.35).abs() < 0.015, "formed {share}");
+    let retro = retrograde as f64 / formed as f64;
+    assert!((retro - 2.0 / 3.0).abs() < 0.02, "retrograde {retro}");
+}
+
+#[test]
+fn the_triton_draw_takes_seven_uniforms_formed_or_not() {
+    for seed in 0..200 {
+        let mut r = rng(seed);
+        triton(&mut r);
+        let mut fresh = rng(seed);
+        for _ in 0..7 {
+            uniform(&mut fresh);
+        }
+        assert_eq!(uniform(&mut r), uniform(&mut fresh));
+    }
+}
+
+#[test]
+fn after_a_capture_the_chain_is_light_inside_a_third() {
+    // Neptune, its Triton-like capture at 14.33 radii (decision A).
+    let radius = Metre(24_764e3);
+    let mass = EarthMass(17.15);
+    let cut = REMNANT_CUT * 14.33;
+    let layout = Layout {
+        radius: AstronomicalUnit::from(radius),
+        mass,
+        reach: AstronomicalUnit(cut * AstronomicalUnit::from(radius).0),
+        first: REMNANT_FIRST_ORBIT_RADII,
+        kept: REMNANT_SHARE,
+    };
+    let mut r = rng(41);
+    let (mut filled, runs) = (0, 2000);
+    for _ in 0..runs {
+        let disc = Disc::draw(false, mass, &mut r);
+        let draws = OrbitDraws::draw(disc.count(), &mut r);
+        let placed = layout.place(&disc, &draws);
+        for moon in &placed {
+            assert!(moon.a.0 * (1.0 + moon.e) / layout.radius.0 < cut);
+        }
+        if placed.is_empty() {
+            continue;
+        }
+        filled += 1;
+        let first = placed[0].a.0 / layout.radius.0;
+        assert!((2.0..=4.0).contains(&first), "{first}");
+        let total: f64 = placed.iter().map(|p| p.mass.0).sum();
+        assert!((total / (mass.0 * disc.ratio / 200.0) - 1.0).abs() < 1e-12);
+    }
+    let share = f64::from(filled) / f64::from(runs);
+    assert!(share > 0.99, "non-empty share {share}");
+}
+
+#[test]
+fn only_ice_giants_capture_a_triton() {
+    assert!(captures_triton(PlanetClass::IceGiant));
+    for class in [
+        PlanetClass::HotNeptune,
+        PlanetClass::GasGiant,
+        PlanetClass::HotJupiter,
+        PlanetClass::Rocky,
+        PlanetClass::MiniNeptune,
+    ] {
+        assert!(!captures_triton(class), "{class:?}");
+    }
+}
+
+#[test]
+fn a_tilted_giant_judges_the_reach_on_the_orbit_frame() {
+    let obliquity = Degree(98.0);
+    let prograde = orbit::inclination_to_orbit(obliquity, Degree(150.0), Degree(180.0));
+    assert!((prograde.0 - 52.0).abs() < 1e-9, "{prograde:?}");
+    assert_eq!(
+        capture_reach(prograde),
+        tides::PROGRADE_STABLE_HILL_FRACTION
+    );
+    let retrograde = orbit::inclination_to_orbit(obliquity, Degree(150.0), Degree(0.0));
+    assert!((retrograde.0 - 112.0).abs() < 1e-9, "{retrograde:?}");
+    assert_eq!(capture_reach(retrograde), RETROGRADE_REACH);
 }

@@ -916,10 +916,25 @@ fn the_giants_chains_keep_the_solar_system_bounds() {
                 .iter()
                 .filter(|m| matches!(m.designation.body, BodyPath::Moon { planet, .. } if planet as usize == rank))
                 .collect();
+            let who = name(r, placement);
+            // Numbered 1..n without gaps (a Roche drop leaves none),
+            // closest first.
+            for (k, moon) in moons.iter().enumerate() {
+                assert!(
+                    matches!(moon.designation.body, BodyPath::Moon { index, .. } if index as usize == k + 1),
+                    "{who}: moon numbers"
+                );
+            }
+            for two in moons.windows(2) {
+                assert!(
+                    two[0].trial.orbit.semi_major_axis.value().0
+                        < two[1].trial.orbit.semi_major_axis.value().0,
+                    "{who}: axes increase"
+                );
+            }
             if moons.is_empty() {
                 continue;
             }
-            let who = name(r, placement);
             let class = *giant.class.value();
             let gas = matches!(class, PlanetClass::GasGiant | PlanetClass::HotJupiter);
             // A rocky planet's moons (impact, debris, captured) are checked
@@ -928,8 +943,47 @@ fn the_giants_chains_keep_the_solar_system_bounds() {
                 continue;
             }
             gas_chains += usize::from(gas);
-            // 2 to 5 drawn, fewer when the reach cuts the chain.
-            assert!((1..=5).contains(&moons.len()), "{who}: {}", moons.len());
+            // A Triton-like capture (#1316) is the moon whose orbit is not
+            // inclined by the giant's obliquity alone: at most one, of an
+            // ice giant, numbered last.
+            let obliquity = giant.spin.obliquity.value().0;
+            let captured: Vec<&&Placement> = moons
+                .iter()
+                .filter(|m| m.trial.orbit.inclination.value().0 != obliquity)
+                .collect();
+            assert!(captured.len() <= 1, "{who}: {} captures", captured.len());
+            let capture = captured.first().copied().copied();
+            if let Some(capture) = capture {
+                assert_eq!(class, PlanetClass::IceGiant, "{who}: capture");
+                assert!(
+                    std::ptr::eq(*moons.last().unwrap(), capture),
+                    "{who}: capture last"
+                );
+                let ratio = capture.trial.mass.value().0 / giant.bulk.mass.value().0;
+                assert!((1.5e-4..=3.0e-4).contains(&ratio), "{who}: ratio {ratio}");
+                let radius = AstronomicalUnit::from(Metre::from(*giant.bulk.radius.value())).0;
+                let radii = capture.trial.orbit.semi_major_axis.value().0 / radius;
+                assert!((12.0..=16.0).contains(&radii), "{who}: {radii} radii");
+                assert_eq!(capture.trial.orbit.eccentricity.value().get(), 0.0, "{who}");
+                assert_eq!(capture.trial.ice_line.value().0, 0.0, "{who}");
+                let i = capture.trial.orbit.inclination.value().0;
+                assert!((0.0..=180.0).contains(&i), "{who}: i {i}");
+            }
+            // The regular chain: the capture is not counted below.
+            let regular_moons: Vec<&Placement> = moons
+                .iter()
+                .copied()
+                .filter(|m| capture.is_none_or(|c| !std::ptr::eq(*m, c)))
+                .collect();
+            let moons = regular_moons;
+            // 2 to 5 drawn, fewer when the reach cuts the chain; a capture
+            // can leave none.
+            let fewest = usize::from(capture.is_none());
+            assert!(
+                (fewest..=5).contains(&moons.len()),
+                "{who}: {}",
+                moons.len()
+            );
             // Barnes & O'Brien's bound: every moon kept lies below it, and
             // the chain is whole when no moon of the disc could exceed it.
             let bound = EarthMass::from(tides::max_moon_mass(
@@ -949,11 +1003,16 @@ fn the_giants_chains_keep_the_solar_system_bounds() {
                 continue;
             }
             let radius = AstronomicalUnit::from(Metre::from(*giant.bulk.radius.value())).0;
+            if moons.is_empty() {
+                continue;
+            }
             let first = moons[0].trial.orbit.semi_major_axis.value().0 / radius;
-            assert!(
-                (4.0..=8.0).contains(&first),
-                "{who}: first orbit {first} radii"
-            );
+            let band = if capture.is_some() {
+                2.0..=4.0
+            } else {
+                4.0..=8.0
+            };
+            assert!(band.contains(&first), "{who}: first orbit {first} radii");
             let host = SolarMass::from(Kilogram::from(*giant.bulk.mass.value()));
             let pair = |m: &Placement| Pair {
                 mass: *m.trial.mass.value(),
@@ -976,6 +1035,8 @@ fn the_giants_chains_keep_the_solar_system_bounds() {
             } else {
                 (0.9e-4, 1.2e-4)
             };
+            let kept = if capture.is_some() { 1.0 / 200.0 } else { 1.0 };
+            let (lo, hi) = (lo * kept, hi * kept);
             assert!(
                 (lo * (1.0 - 1e-12)..=hi * (1.0 + 1e-12)).contains(&share),
                 "{who}: disc {share}"
