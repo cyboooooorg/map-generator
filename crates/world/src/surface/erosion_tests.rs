@@ -54,11 +54,10 @@ fn run(
     erodibility: Option<f64>,
 ) -> Option<Vec<f32>> {
     let n = grid.cell_count();
-    let (p, pet) = (vec![RAIN_MM; n], vec![PET_MM; n]);
     let water = Water {
-        precipitation_mm: &p,
-        pet_mm: &pet,
-        ice,
+        precipitation_mm: vec![RAIN_MM; n],
+        pet_mm: vec![PET_MM; n],
+        ice: ice.to_vec(),
         year_seconds: YEAR,
     };
     let k = erodibility.unwrap_or_else(|| fit(grid, RADIUS, height, sea, &water).unwrap());
@@ -70,11 +69,10 @@ fn the_fit_erodes_the_land_at_the_earth_rate_at_the_start() {
     let (grid, theta) = setup();
     let (height, sea) = (relief(&theta), sea(&theta));
     let n = grid.cell_count();
-    let (p, pet, ice) = (vec![RAIN_MM; n], vec![PET_MM; n], vec![false; n]);
     let water = Water {
-        precipitation_mm: &p,
-        pet_mm: &pet,
-        ice: &ice,
+        precipitation_mm: vec![RAIN_MM; n],
+        pet_mm: vec![PET_MM; n],
+        ice: vec![false; n],
         year_seconds: YEAR,
     };
     let k = fit(&grid, RADIUS, &height, &sea, &water).unwrap();
@@ -114,11 +112,10 @@ fn rivers_do_not_cut_below_their_base_level() {
     let fitted = run(&grid, &height, &sea, &ice, None).unwrap();
     let k = 1e3 * {
         let n = grid.cell_count();
-        let (p, pet) = (vec![RAIN_MM; n], vec![PET_MM; n]);
         let water = Water {
-            precipitation_mm: &p,
-            pet_mm: &pet,
-            ice: &ice,
+            precipitation_mm: vec![RAIN_MM; n],
+            pet_mm: vec![PET_MM; n],
+            ice: ice.clone(),
             year_seconds: YEAR,
         };
         fit(&grid, RADIUS, &height, &sea, &water).unwrap()
@@ -200,11 +197,10 @@ fn the_reference_runoff_is_the_land_mean() {
     let p: Vec<f32> = (0..n)
         .map(|k| if wet(k) { RAIN_MM } else { 2.0 * RAIN_MM })
         .collect();
-    let (pet, ice) = (vec![PET_MM; n], vec![false; n]);
     let water = Water {
-        precipitation_mm: &p,
-        pet_mm: &pet,
-        ice: &ice,
+        precipitation_mm: p.clone(),
+        pet_mm: vec![PET_MM; n],
+        ice: vec![false; n],
         year_seconds: YEAR,
     };
     let (mut sum, mut land) = (0.0, 0.0);
@@ -252,11 +248,10 @@ fn a_dry_half_keeps_no_more_sediment_than_it_receives() {
             }
         })
         .collect();
-    let (pet, ice) = (vec![PET_MM; n], vec![false; n]);
     let water = Water {
-        precipitation_mm: &p,
-        pet_mm: &pet,
-        ice: &ice,
+        precipitation_mm: p,
+        pet_mm: vec![PET_MM; n],
+        ice: vec![false; n],
         year_seconds: YEAR,
     };
     let k = fit(&grid, RADIUS, &height, &sea, &water).unwrap();

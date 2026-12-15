@@ -72,10 +72,10 @@ pub fn erodibility(cell: f64) -> f64 {
 /// What the climate gives the erosion, per cell: the annual
 /// precipitation and potential evaporation (mm per year of the body),
 /// whether the cell is under perennial ice, and the year in seconds.
-pub(crate) struct Water<'a> {
-    pub precipitation_mm: &'a [f32],
-    pub pet_mm: &'a [f32],
-    pub ice: &'a [bool],
+pub(crate) struct Water {
+    pub precipitation_mm: Vec<f32>,
+    pub pet_mm: Vec<f32>,
+    pub ice: Vec<bool>,
     pub year_seconds: f64,
 }
 
@@ -103,7 +103,7 @@ impl<'g> Routing<'g> {
     ) -> Option<Routing<'g>> {
         let height: Vec<f32> = height.iter().map(|&h| h as f32).collect();
         let drainage = Drainage::new(grid, &height, sea)?;
-        let (lakes, through) = lakes(grid, &drainage, water.precipitation_mm, water.pet_mm);
+        let (lakes, through) = lakes(grid, &drainage, &water.precipitation_mm, &water.pet_mm);
         // mm times the unit sphere's area per year to m³ s⁻¹, as the
         // `hydrology.discharge` field.
         let scale = radius * radius / MILLIMETRES_PER_METRE / water.year_seconds;
