@@ -56,6 +56,10 @@ pub struct Drainage<'a> {
     /// The depression whose floor's last cell in `order` is at each
     /// place, `u32::MAX` elsewhere.
     last: Vec<u32>,
+    /// Each floor's cells in `order`, and each floor cell's place among
+    /// them (`u32::MAX` off the floors).
+    by_rank: Vec<Vec<u32>>,
+    slot: Vec<u32>,
 }
 
 /// The filled level of each cell of a height map whose sea cells (`sea`
@@ -74,10 +78,13 @@ fn fill(grid: &Grid, height: &[f32], sea: &[u8]) -> Vec<f32> {
     let mut level = vec![f32::INFINITY; n];
     let mut reached = vec![false; n];
     let mut queue = BinaryHeap::new();
+    // The heap's key: the level's bits in their total order, then the
+    // cell, one integer (the same order as the level, ties by index).
+    let key = |level: f32, k: usize| Reverse(u64::from(total_order(level)) << 32 | k as u64);
     for k in (0..n).filter(|&k| sea[k] != 0) {
         level[k] = height[k];
         reached[k] = true;
-        queue.push(Reverse((Key(f64::from(height[k])), k)));
+        queue.push(key(height[k], k));
     }
     // A cell at or under the level it is reached from goes to a plain
     // queue, taken before the heap: its level is that of the cell it was
@@ -89,7 +96,7 @@ fn fill(grid: &Grid, height: &[f32], sea: &[u8]) -> Vec<f32> {
         let k = match pit.pop_front() {
             Some(k) => k,
             None => match queue.pop() {
-                Some(Reverse((_, k))) => k,
+                Some(Reverse(entry)) => (entry & u64::from(u32::MAX)) as usize,
                 None => break,
             },
         };
@@ -101,12 +108,22 @@ fn fill(grid: &Grid, height: &[f32], sea: &[u8]) -> Vec<f32> {
                     pit.push_back(j);
                 } else {
                     level[j] = height[j];
-                    queue.push(Reverse((Key(f64::from(level[j])), j)));
+                    queue.push(key(level[j], j));
                 }
             }
         }
     }
     level
+}
+
+/// The bits of `x` as an integer in [`f32::total_cmp`]'s order.
+fn total_order(x: f32) -> u32 {
+    let bits = x.to_bits();
+    if bits >> 31 == 1 {
+        !bits
+    } else {
+        bits | 1 << 31
+    }
 }
 
 /// The distinct neighbours of `k`, without `k` (a cube corner repeats one).
@@ -299,6 +316,8 @@ impl<'a> Drainage<'a> {
             routes: Vec::new(),
             rank: Vec::new(),
             last: Vec::new(),
+            by_rank: Vec::new(),
+            slot: Vec::new(),
         };
         let mut rank = vec![0_u32; n];
         for (i, &k) in drainage.order.iter().enumerate() {
@@ -313,7 +332,21 @@ impl<'a> Drainage<'a> {
                 .expect("a floor has cells");
             last[r as usize] = d as u32;
         }
+        let mut slot = vec![u32::MAX; n];
+        let by_rank = drainage
+            .floors
+            .iter()
+            .map(|floor| {
+                let mut cells: Vec<u32> = floor.iter().map(|&k| k as u32).collect();
+                cells.sort_unstable_by_key(|&k| rank[k as usize]);
+                for (i, &k) in cells.iter().enumerate() {
+                    slot[k as usize] = i as u32;
+                }
+                cells
+            })
+            .collect();
         (drainage.rank, drainage.last) = (rank, last);
+        (drainage.by_rank, drainage.slot) = (by_rank, slot);
         let (mut offsets, mut routes, mut buffer) = (vec![0_u32], Vec::new(), Vec::new());
         for k in 0..n {
             drainage.compute_shares(k, &mut buffer);
@@ -454,9 +487,26 @@ impl<'a> Drainage<'a> {
             // Re-decide such a floor (it can only flip to overflow) if a
             // change of the routing or the flats (#1303, #1313, #635)
             // makes them appear.
-            let mut queue: BTreeMap<u32, [f64; D]> =
-                floor.iter().map(|&f| (rank[f], through[f])).collect();
-            while let Some((r, v)) = queue.pop_first() {
+            // The floor's cells come in rank order from `by_rank`, their
+            // values taken now; the rare other cells reached go through
+            // `extra`. Whichever is lower in rank is carried on first.
+            let cells = &self.by_rank[d];
+            let mut value: Vec<[f64; D]> = cells.iter().map(|&f| through[f as usize]).collect();
+            let mut extra: BTreeMap<u32, [f64; D]> = BTreeMap::new();
+            let mut next = 0;
+            loop {
+                let floor_first = match (cells.get(next), extra.first_key_value()) {
+                    (Some(&f), Some((&r, _))) => rank[f as usize] < r,
+                    (Some(_), None) => true,
+                    (None, Some(_)) => false,
+                    (None, None) => break,
+                };
+                let (r, v) = if floor_first {
+                    next += 1;
+                    (rank[cells[next - 1] as usize], value[next - 1])
+                } else {
+                    extra.pop_first().expect("a cell to carry")
+                };
                 for &(j, s) in self.route(self.order[r as usize] as usize) {
                     let j = j as usize;
                     let add = v.map(|x| x * s);
@@ -465,7 +515,13 @@ impl<'a> Drainage<'a> {
                     }
                     let passes = self.depression[j].is_none_or(|e| kept[e as usize] == Some(false));
                     if rank[j] as usize <= i && passes {
-                        let carry = queue.entry(rank[j]).or_insert([0.0; D]);
+                        let waiting =
+                            self.depression[j] == Some(d as u32) && self.slot[j] as usize >= next;
+                        let carry = if waiting {
+                            &mut value[self.slot[j] as usize]
+                        } else {
+                            extra.entry(rank[j]).or_insert([0.0; D])
+                        };
                         for x in 0..D {
                             carry[x] += add[x];
                         }
