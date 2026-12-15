@@ -628,6 +628,8 @@ files, each with its source in
    reads it, not a resonance.
 3. **The drawn moon it replaces.** An asked moon takes the place of the
    drawn moon closest to its axis, or is added when the giant drew none.
+   The drawn moon's mass is lost with it, not shared again, and the trace
+   records it (`system.moons.replaced`).
 4. **The drawn moons it crowds out.** A drawn moon closer to an asked one
    than the low end of the spacing, 10 mutual Hill radii, is removed, and
    the trace says it is unstable (`system.moons.unstable`).

@@ -19437,11 +19437,14 @@ msgstr ""
 #: how-many-moons.md
 msgid ""
 "**The drawn moon it replaces.** An asked moon takes the place of the drawn "
-"moon closest to its axis, or is added when the giant drew none."
+"moon closest to its axis, or is added when the giant drew none. The drawn "
+"moon's mass is lost with it, not shared again, and the trace records it "
+"(`system.moons.replaced`)."
 msgstr ""
 "**La lune tirée qu’elle remplace.** Une lune demandée prend la place de la "
 "lune tirée la plus proche de son demi-grand axe, ou s’ajoute quand la géante "
-"n’en a tiré aucune."
+"n’en a tiré aucune. La masse de la lune tirée est perdue avec elle, non "
+"partagée de nouveau, et la trace la consigne (`system.moons.replaced`)."
 
 #: how-many-moons.md
 msgid ""
