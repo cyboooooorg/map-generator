@@ -21,10 +21,9 @@ carries (Davy & Lague 2009; Hergarten 2020b).
 The map runs that law on its own rivers (#635), for 2.5 million
 years: the time real rivers take to readjust to a change of their
 relief (Whipple 2001), not the much longer time they take to wear a
-range flat. Over that time an Earth-like world loses some 70 m of its
+range flat. Over that time an Earth-like world loses some 50 m of its
 land on average.
-Pits are cut open or filled, so the map holds fewer lakes and closed
-basins, but its land stays much higher than Earth's: rivers alone, over
+Pits are cut open or filled, so the map holds fewer lakes, but its land stays much higher than Earth's: rivers alone, over
 a sourced time, do not make Earth's lowlands (#1340).
 
 ## The science
@@ -135,7 +134,10 @@ scale it does nothing (study 84, § 9).
 
 **Erodibility $K$.** Fitted so that the Earth reference world's land
 erodes at a mean of 54 m per million years at the start of the pass:
-the area mean of $K\,Q^{m}S^{n}$ over its land. The rate is measured,
+the area mean of $K\sum_k (Q\,w_k)^{m}S_k$, the solver's own sum over a
+cell's lower neighbours, over the land that erodes. Perennial ice and
+lake floors are left out: they do not erode, and the rate is measured
+on eroding basins (the user's decision, 2026-12-14). The rate is measured,
 the median of ¹⁰Be basin rates (Portenga & Bierman 2011) and the
 large-river rate (Wittmann et al. 2020); $K$ is a calibration against
 it. Searched and not found (study 84, § 4): an erodibility measured on
@@ -214,9 +216,10 @@ relief and the surface (drainage, lakes, layers) on it
 - **ice and lakes**: a cell under perennial ice receives deposition and
   is not eroded (glacial erosion is #1340); a depression's floor is
   neither eroded nor raised by the deposition; the sediment reaching a
-  closed lake fills it in proportion to its depth, up to its volume,
-  and the rest is lost (FastScape); a depression that overflows passes
-  its sediment on.
+  closed lake fills it in proportion to its depth, up to its spill
+  level, as FastScape fills its lakes, and the rest is lost; a
+  depression that overflows passes its sediment on (both departures,
+  below).
 
 What it does, on the oracle's seeds 1 to 16 at 15 km
 (`the_erosion_census`, tier 3), medians, shares of the land:
@@ -224,14 +227,15 @@ What it does, on the oracle's seeds 1 to 16 at 15 km
 | `earth-like` | Under 500 m | Above 2 km | Above 4 km | Lakes | Closed |
 | --- | --- | --- | --- | --- | --- |
 | Relief alone | 31.1 % | 21.5 % | 7.1 % | 9.4 % | 43.0 % |
-| Eroded | 33.5 % | 19.8 % | 6.0 % | 7.1 % | 42.0 % |
+| Eroded | 32.7 % | 20.3 % | 6.2 % | 7.5 % | 42.2 % |
 | Earth | 56.0 % | 10.9 % | 1.77 % | 1.8 % | about 20 % |
 
 Earth's hypsometry is ETOPO 2022 with the ice surfaces (computed in
 study 84 on a 0.25° grid), its lakes HydroLAKES (Messager et al. 2016)
 and its closed basins Wang et al. (2018). The land of an `earth-like`
-loses 71 m on average (median; 47 to 105 m). `super-earth` erodes on 10
-of its 16 seeds, by 15 m (median; 2 to 42 m): its rivers end mostly in
+loses 54 m on average (median; 30 to 80 m: the drop of its mean height
+above the sea, the sea level placed back included). `super-earth` erodes
+on 10 of its 16 seeds, by 11 m (median; 2 to 33 m): its rivers end mostly in
 closed basins, whose floors the pass does not erode. `mars-like`,
 `venus-like`, `mercury-like` and `lava-world` have no sea or no liquid
 water at the surface, and `ocean-world` no land: the pass does not run
@@ -257,10 +261,20 @@ on them.
   nears 0 under a world's mean runoff $\bar p$, and the iteration
   diverged on desert cells ($Q$ down to $10^{-21}$ m³ s⁻¹, heights past
   $10^{38}$ m on `earth-like` seed 1 at 15 km, #635).
+- **The lakes' sediment.** FastScape's lakes all spill: each fills
+  with the sediment reaching it, the rest going on downstream
+  (`StreamPowerLaw.f90`). The map's closed lakes have no outlet, so
+  what exceeds a full lake within a step is lost, and its overflowing
+  lakes pass all their sediment on without filling. The first loses
+  mass in the steps where a closed lake fills up; the second keeps
+  overflowing lakes deeper than FastScape would.
+- **Ice.** A cell under perennial ice receives deposition but is not
+  eroded: the stream-power law is for rivers, and glacial erosion
+  (Egholm et al. 2009) is not modelled (#1340).
 - **Lakes that fill up close their basins.** A lake raised by its
   sediment holds less water, so a depression that used to overflow can
   end its water instead: on some `super-earth` seeds the closed basins
-  grow (32 % to 54 % of the land on seed 7) while the lakes shrink.
+  grow (32 % to 53 % of the land on seed 7) while the lakes shrink.
 - **The grid.** $K$ carries no correction for 15 to 60 km cells, which
   flatten slopes; none was found. Large rivers' profiles are the part
   least sensitive to resolution (Hergarten 2020a), and an MFD routing
