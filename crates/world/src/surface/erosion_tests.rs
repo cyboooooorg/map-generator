@@ -84,7 +84,7 @@ fn the_fit_erodes_the_land_at_the_earth_rate_at_the_start() {
     // One year without deposition (a reference runoff of 0): the
     // detachment alone, which the calibration anchors on EARTH_RATE (its
     // Source: the 10Be basin median, science::surface).
-    let next = step(&routing, &area, &start, &sea, k, 0.0, 1.0);
+    let next = step(&routing, &area, &start, k, 0.0, 1.0, &mut vec![0.0; n]);
     // Over the land that erodes: lake floors and ice are left out.
     let (mut lowered, mut land) = (0.0, 0.0);
     for j in (0..n).filter(|&j| !routing.links[j].is_empty()) {

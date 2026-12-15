@@ -83,6 +83,7 @@ pub(crate) struct Water<'a> {
 /// s^-m), empty on the sea, on a depression's floor and under ice.
 struct Routing<'g> {
     drainage: Drainage<'g>,
+    sea: &'g [u8],
     holds: Vec<bool>,
     discharge: Vec<f64>,
     links: Vec<Vec<(usize, f64)>>,
@@ -124,6 +125,7 @@ impl<'g> Routing<'g> {
         Some(Routing {
             holds: lakes.iter().map(Option::is_some).collect(),
             drainage,
+            sea,
             discharge,
             links,
         })
@@ -213,28 +215,39 @@ pub(crate) fn erode(
     let runoff = reference_runoff(grid, sea, water);
     let dt = RESPONSE_YEARS / STEPS as f64;
     let mut h: Vec<f64> = height.iter().map(|&x| f64::from(x)).collect();
+    let mut raised = vec![0.0; n];
     for _ in 0..STEPS {
         let routing = Routing::new(grid, radius, &h, sea, water)?;
-        h = step(&routing, &area, &h, sea, erodibility * dt, runoff, dt);
+        h = step(
+            &routing,
+            &area,
+            &h,
+            erodibility * dt,
+            runoff,
+            dt,
+            &mut raised,
+        );
     }
     Some(h.iter().map(|&x| x as f32).collect())
 }
 
 /// One implicit step of `dt` years from `start`, `k_dt` the erodibility
-/// times `dt`.
+/// times `dt`. The iteration starts from `raised`, the deposition the
+/// previous step converged on (0 at the first), and leaves this step's
+/// in it: a start for the fixed point, not a change of it, which cuts
+/// the iterations of most steps from some 25 to 2 (#635).
 fn step(
     routing: &Routing,
     area: &[f64],
     start: &[f64],
-    sea: &[u8],
     k_dt: f64,
     runoff: f64,
     dt: f64,
+    raised: &mut Vec<f64>,
 ) -> Vec<f64> {
-    let n = start.len();
+    let (n, sea) = (start.len(), routing.sea);
     let drainage = &routing.drainage;
     let order: Vec<usize> = drainage.order().iter().rev().map(|&k| k as usize).collect();
-    let mut raised = vec![0.0; n];
     let mut held = vec![0.0; drainage.floors().len()];
     let (mut next, mut previous) = (start.to_vec(), start.to_vec());
     let mut sent = vec![[0.0]; n];
@@ -264,7 +277,7 @@ fn step(
             held[d] = s;
             routing.holds[d]
         });
-        raised = (0..n)
+        *raised = (0..n)
             .into_par_iter()
             .map(|k| {
                 // A floor's sediment goes to its lake, or on with the water.

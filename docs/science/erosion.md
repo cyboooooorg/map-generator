@@ -213,7 +213,8 @@ relief and the surface (drainage, lakes, layers) on it
   reaching it over its area. The sediment flux comes from upstream, so
   the step repeats, Gauss–Seidel, until the RMS change of the heights is
   less than $10^{-4}$ of the highest plus $10^{-4}$ m, at most 100
-  times (FastScape's defaults);
+  times (FastScape's defaults), each step starting from the deposition
+  the previous one converged on;
 - **ice and lakes**: a cell under perennial ice receives deposition and
   is not eroded (glacial erosion is #1340); a depression's floor is
   neither eroded nor raised by the deposition; the sediment reaching a
