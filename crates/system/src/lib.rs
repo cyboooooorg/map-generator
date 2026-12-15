@@ -285,4 +285,5 @@ use timeline::EngineVersion;
 /// planet names its impact moon's number.
 /// 77: 2c (#1316): Triton-like captures of ice giants; Roche check of
 /// giant moons. (76 is another change's.)
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(77);
+/// 79: #965/#566: a tidal-episode terrain unit on icy moons of a Laplace chain (asked europa-like and ganymede-like included). (78 is another change's.)
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(79);
