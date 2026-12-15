@@ -29,23 +29,17 @@ object.
   `relief.height` of one body, in metres **above sea level**, and its sea
   mask `relief.sea` (see below), and the metres of its volcanoes pass per
   cell (`cones`, in memory only, never stored in the world).
-- `build(state, seed, grid, body, keyframe, engine)`: the whole flow of
-  one planet keyframe to its `World` (the relief, a first climate, the
-  erosion pass, the sea level placed back at the ocean share, the climate
-  again on the eroded relief, the surface layers) and its notes, typed `world::Note` values (`NoZonalProfile`,
-  `TemperatureOutOfRange`, `NoWaterCycle`, `PrecipitationClamped`, then
-  `NoPlants`, `NoOutlet`) in that order, rendered as `world.*` codes by
-  `adapters::render_note`. `FIELDS` lists every code it can store, for a
-  caller to refuse others early. A caller adds only the cache, the store
-  and the export, and stores the notes with the world (the `MGWORLD`
-  codec of `adapters`): nothing recomputes them on a cache hit. Surface
-  layers, relief searches, precipitation and the erosion's cells run on
-  rayon, same at any thread count.
-- `eroded_relief(state, seed, grid)`: the relief `build` keeps, eroded by
-  its rivers (engine 24, #635); the relief as drawn where the pass does
-  not run (no surface liquid water, no sea, no land, no water cycle).
-  `surface::erodibility(cell)` gives the calibrated `K` of a cell size;
-  `erodibility_fit` (hidden, for the tier-3 check) refits it on a world.
+- `build(state, seed, grid, body, keyframe, engine)`: the whole flow of one
+  planet keyframe to its `World` (the relief, a first climate, the erosion of
+  `eroded_relief`, the climate again, the surface layers) and its notes, typed
+  `world::Note` values (`NoZonalProfile`, `TemperatureOutOfRange`,
+  `NoWaterCycle`, `PrecipitationClamped`, then `NoPlants`, `NoOutlet`) in that
+  order, rendered as `world.*` codes by `adapters::render_note`. `FIELDS`
+  lists every code it can store, for a caller to refuse others early. A caller
+  adds only the cache, the store and the export, and stores the notes with the
+  world (the `MGWORLD` codec of `adapters`): nothing recomputes them on a
+  cache hit. Surface layers, relief searches, precipitation and the erosion's
+  cells run on rayon, same at any thread count.
 
 ## Fixtures
 
@@ -257,12 +251,6 @@ water's triple-point pressure) `η` and the limit hold their edge values
 the layers laid: `world.surface.no-plants` (a water cycle without
 plants) and `world.surface.no-outlet` (a water cycle with no water sea
 for the rivers). See [the surface layers page](../../docs/science/surface-layers.md#in-the-app).
-
-`surface::erode` (engine 24, #635) lowers the relief before the climate
-`build` keeps: the stream-power law with deposition over 2.5 Myr, by
-FastScape's implicit step on the drainage's receivers, perennial ice and
-lake floors not eroded, closed lakes filled by their sediment. See
-[the erosion page](../../docs/science/erosion.md#in-the-app).
 
 `surface::biomes` (W4c, engine 16) adds `surface.biome` (`u8`, exact,
 categorical; `science::biome::Biome` coded 0 to 21 by

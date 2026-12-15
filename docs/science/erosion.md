@@ -23,8 +23,9 @@ years: the time real rivers take to readjust to a change of their
 relief (Whipple 2001), not the much longer time they take to wear a
 range flat. Over that time an Earth-like world loses some 50 m of its
 land on average.
-Pits are cut open or filled, so the map holds fewer lakes, but its land stays much higher than Earth's: rivers alone, over
-a sourced time, do not make Earth's lowlands (#1340).
+Pits are cut open or filled, so the map holds fewer lakes, but its land
+stays much higher than Earth's: rivers alone, over a sourced time, do
+not make Earth's lowlands (#1340).
 
 ## The science
 
