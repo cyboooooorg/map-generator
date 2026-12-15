@@ -1311,10 +1311,9 @@ in its disk, on prograde orbits, form chains among themselves (the moons
 too small to be round take no part, nor do captured or retrograde ones,
 which keep the heat of their own tide and do not set the host's `k₂/Q`); the
 world a request asks around a giant forms one with the giant's round
-regular moons, spaced 1:2 around it. A moon asked by archetype brings
-its partners at 2:1 (see the archetypes' `[moon.resonance]`), and an
-asked moon near another's partner orbit is placed on it (Io, Europa and
-Ganymede asked together make the Laplace chain).
+regular moons, spaced 1:2 around it. A moon asked by archetype
+brings no partner: its eccentricity is pinned by its archetype, and the
+resonances of a giant's moons come from its drawn chain (#1095).
 
 **Which drawn moons are locked.** A giant draws its regular moons near
 a 2:1 chain, each orbit 5 % either way of its step; that scatter is not
@@ -1332,17 +1331,8 @@ and may catch the next one out, as Io drove Europa and the two Ganymede
 into the Laplace resonance (Yoder 1979). A captured moon is moved onto
 the commensurability (period exactly twice its inner neighbour's), one
 left free just out of the 1 % band, so that the stored orbits say which
-pairs are locked. A moon asked by archetype is never moved, and is
-locked only on the sides its archetype names a partner on
-(`[moon.resonance]`, `resonance::Placement`): the drawn moons keep out
-of the 2:1 band on its other sides instead, a drawn moon left
-uncaptured where its capture would put it there and moved just out of
-it when it lies in it (a drawn innermost moon always outward, to a
-period ratio of 1.970, so that it never comes nearer the Roche limit or
-the rings than it was drawn). Ganymede, which names Europa and Io inside it,
-locks with no drawn moon outside it, and Callisto, which names none,
-with no neighbour, as the real Callisto turns 2.33 times Ganymede's
-period. The share of the age since a drawn moon's capture is kept
+pairs are locked. A moon asked by archetype is never
+moved, and is locked to no partner (#1095). The share of the age since a drawn moon's capture is kept
 (`Captures::age_share`): a moon of a chain of three or more, not its
 innermost, went through Laplace-like resonances, whose tidal episode it
 dates (see [impact-craters.md](impact-craters.md), "A past tidal
@@ -1538,10 +1528,11 @@ and 75 to 126 km of ocean above ice V; Titan, with its ammonia, 125 to
 177 km over 63 to 120 km; Callisto, whose water layer above its mixed
 rock and ice is thin, and whose dark surface is at 111 to 119 K, gets
 155 to 240 km of ice over 0 to 99 km of ocean. The Solar System's moon
-archetypes carry
-the chondritic radiogenic abundance of the solar nebula, 0.9 to 1.1
-times the Earth's (Lodders 2003), not the ±0.5 dex drawn across stellar
-systems; their potassium, as every body's, stays at Earth's (study 76).
+archetypes pin uranium and thorium at the Earth's (0 dex), as `earth-like`
+does, not the ±0.5 dex drawn across stellar systems; their potassium, as
+every body's, stays at Earth's (study 76). What a chondritic rock holds,
+which legacy's 0.9 to 1.1 times the Earth's meant, is left to a study
+(#1354).
 
 **Geysers.** A shell over an ocean cracks through where it is thin
 enough: Rudolph & Manga (2009) model cracks opened by 1 to 3 MPa of
