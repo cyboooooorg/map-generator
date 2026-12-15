@@ -594,9 +594,14 @@ fn asked_moon_terrain() {
             [(Renewal::LiquidCycle, ..)] => {
                 println!("seed {seed} ganymede-like: a liquid cycle, skipped (#1361)");
             }
+            // A weak tide leaves the lid the larger unit, so either order.
             [
                 (Renewal::TidalEpisode, share, episode),
                 (Renewal::IceLid, _, other),
+            ]
+            | [
+                (Renewal::IceLid, _, other),
+                (Renewal::TidalEpisode, share, episode),
             ] => {
                 if !(0.4..=0.8).contains(share)
                     || (episode - TIDAL_EPISODE_AGE_SHARE * age).abs() > 1e-9 * age

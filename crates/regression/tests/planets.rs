@@ -1775,7 +1775,12 @@ fn every_surface_has_its_terrain_units() {
         let kinds: Vec<Renewal> = units.iter().map(|u| *u.renewal.value()).collect();
         let unit = match (units, kinds.as_slice()) {
             ([unit], _) => unit,
-            ([_, unit], [Renewal::TidalEpisode, Renewal::IceLid]) => unit,
+            // The unit is found by its renewal: a weak tide leaves the lid first.
+            ([_, _], [Renewal::TidalEpisode, Renewal::IceLid])
+            | ([_, _], [Renewal::IceLid, Renewal::TidalEpisode]) => {
+                let at = kinds.iter().position(|k| *k == Renewal::IceLid).unwrap();
+                &units[at]
+            }
             _ => panic!("{who}: {:?}", surface.terrain),
         };
         let total: f64 = units.iter().map(|u| u.share.value().get()).sum();
