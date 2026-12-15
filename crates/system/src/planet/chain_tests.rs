@@ -240,6 +240,7 @@ fn sun_trial(trace: &mut Trace, seed: u64, mass: f64, au: f64, e: f64) -> Trial 
         archetype: None,
         host_mass: lit_sources_mass,
         heliocentric: None,
+        laplace: None,
     }
 }
 
@@ -418,6 +419,7 @@ fn an_asked_moon_draws_its_water_in_its_range() {
     let moon = Trial {
         archetype: Some(ArchetypeId(Code::of("europa-like"))),
         heliocentric: Some(t.orbit.clone()),
+        laplace: None,
         ..t
     };
     let drawn = draw(moon.seed, &moon, &mut trace).unwrap();
@@ -1127,6 +1129,7 @@ fn a_moon_draws_no_impact_moon() {
     let (t, _) = with_impact_moon(&mut trace);
     let moon = Trial {
         heliocentric: Some(t.orbit.clone()),
+        laplace: None,
         ..t
     };
     let chained = super::chain::chain(&moon, Spun::Trial, &mut trace).unwrap();

@@ -45,7 +45,8 @@
 //! ([`with_moon_hosts`]), and [`moons_for`] lists the moons of a copy of
 //! a host. Not ported: `age_gyr` (the host carries the age), Titan's
 //! `ch4` and `n2` factors (the rewrite derives its air, D4) and
-//! `[moon.resonance]` (the resonances come from the drawn chain, D2).
+//! the partners of `[moon.resonance]` (the resonances come from the drawn
+//! chain, D2): only its `laplace` flag is ported.
 //!
 //! The backward search (`planet::chain`) moves only the planet's own
 //! volatile factors and records each target's outcome, reached or not,
@@ -438,6 +439,10 @@ pub(crate) struct MoonPlacement {
     pub axis_radii: (f64, f64),
     /// Eccentricity.
     pub eccentricity: (f64, f64),
+    /// In a Laplace chain, not its innermost: the archetype names
+    /// resonant partners inside and around it (legacy-final
+    /// `[moon.resonance]`).
+    pub laplace: bool,
 }
 
 const fn moon_at(
@@ -446,6 +451,7 @@ const fn moon_at(
     m: (f64, f64),
     axis_radii: (f64, f64),
     eccentricity: (f64, f64),
+    laplace: bool,
 ) -> MoonPlacement {
     MoonPlacement {
         host,
@@ -453,6 +459,7 @@ const fn moon_at(
         mass: mass(m.0, m.1),
         axis_radii,
         eccentricity,
+        laplace,
     }
 }
 
@@ -474,6 +481,7 @@ static MOONS: [(&str, MoonPlacement); 7] = [
             (0.014, 0.016),
             (5.8, 6.0),
             (0.004, 0.005),
+            false,
         ),
     ),
     (
@@ -488,6 +496,7 @@ static MOONS: [(&str, MoonPlacement); 7] = [
             (0.007, 0.009),
             (9.0, 10.0),
             (0.008, 0.01),
+            true,
         ),
     ),
     (
@@ -502,6 +511,7 @@ static MOONS: [(&str, MoonPlacement); 7] = [
             (0.022, 0.027),
             (14.0, 16.0),
             (0.001, 0.002),
+            true,
         ),
     ),
     (
@@ -516,6 +526,7 @@ static MOONS: [(&str, MoonPlacement); 7] = [
             (0.016, 0.020),
             (25.0, 28.0),
             (0.005, 0.01),
+            false,
         ),
     ),
     (
@@ -534,6 +545,7 @@ static MOONS: [(&str, MoonPlacement); 7] = [
             (0.0225, 0.0225),
             (18.0, 22.0),
             (0.02, 0.03),
+            false,
         ),
     ),
     (
@@ -552,6 +564,7 @@ static MOONS: [(&str, MoonPlacement); 7] = [
             (0.003, 0.004),
             (13.0, 15.0),
             (0.0, 0.0001),
+            false,
         ),
     ),
     (
@@ -567,6 +580,7 @@ static MOONS: [(&str, MoonPlacement); 7] = [
             (1.6e-5, 2.0e-5),
             (3.9, 4.0),
             (0.004, 0.005),
+            false,
         ),
     ),
 ];
@@ -1391,5 +1405,12 @@ mod tests {
             vec![id("europa-like"), id("io-like")]
         );
         assert_eq!(moons_for(&a, &jupiter, 1), vec![id("europa-like")]);
+    }
+
+    #[test]
+    fn only_europa_and_ganymede_archetypes_are_laplace() {
+        for (id, moon) in &super::MOONS {
+            assert_eq!(moon.laplace, matches!(*id, "europa-like" | "ganymede-like"));
+        }
     }
 }

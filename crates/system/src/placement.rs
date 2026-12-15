@@ -54,6 +54,11 @@ pub struct Trial {
     /// The orbit round the star of the planet a moon goes round; `None`
     /// for a planet, whose own orbit is round the star.
     pub heliocentric: Option<Orbit>,
+    /// Whether this moon went through Laplace-like resonances: a moon of
+    /// a 2:1 chain of three or more, not its innermost (Showman &
+    /// Malhotra 1997's scope). `None` for a planet and a moon in no such
+    /// chain; only ever `Some(true)`.
+    pub laplace: Option<Traced<bool>>,
 }
 
 impl Trial {

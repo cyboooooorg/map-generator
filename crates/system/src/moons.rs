@@ -135,6 +135,10 @@ mod codes {
     pub(crate) const FIRST_ORBIT_DRAW: &str = "system.moons.first-orbit-draw";
     /// The uniform that gives a spaced moon its Δ in [`super::SPACING`].
     pub(crate) const SPACING_DRAW: &str = "system.moons.spacing-draw";
+    /// Whether the moon went through Laplace-like resonances (a 2:1 chain
+    /// of three or more, not its innermost): drawn from the chain, or an
+    /// archetype's input.
+    pub(crate) const LAPLACE: &str = "system.moons.laplace";
     /// The heaviest moon the giant's tides leave it over the age.
     pub(crate) const MAX_MASS: &str = "system.moons.max-mass";
     /// A moon above [`MAX_MASS`], removed with its mass.
@@ -828,6 +832,41 @@ pub(crate) enum Source {
     Drawn(usize),
     /// An asked moon, by its index among the asked ones.
     Asked(usize),
+}
+
+/// For each slot of `slots` (sorted by axis), whether it is in 2:1 with
+/// the slot inside it: a resonant drawn moon whose layout neighbour is
+/// still just inside it. An asked moon, or a drawn one an asked moon
+/// replaced, breaks the link.
+pub(crate) fn slot_links(slots: &[(Placed, Source)]) -> Vec<bool> {
+    (0..slots.len())
+        .map(|i| match (i.checked_sub(1).map(|j| slots[j].1), slots[i]) {
+            (Some(Source::Drawn(inner)), (placed, Source::Drawn(k))) => {
+                placed.resonant && k == inner + 1
+            }
+            _ => false,
+        })
+        .collect()
+}
+
+/// For each moon, whether it is of a 2:1 chain of three moons or more
+/// and not its innermost; `links[i]` is whether moon `i` is linked to
+/// the one inside it (legacy `resonance.rs:493-498`).
+pub(crate) fn laplace_members(links: &[bool]) -> Vec<bool> {
+    let mut members = vec![false; links.len()];
+    let mut start = 0;
+    while start < links.len() {
+        // The chain runs from `start` over the moons linked to the one inside.
+        let mut end = start + 1;
+        while end < links.len() && links[end] {
+            end += 1;
+        }
+        if end - start >= 3 {
+            members[start + 1..end].fill(true);
+        }
+        start = end;
+    }
+    members
 }
 
 /// What [`Layout::with_asked`] makes of a giant's moons.
@@ -1546,7 +1585,7 @@ pub(crate) fn of_rocky(
             number,
             planet,
             (traced.mass, orbit, host_mass, planet.trial.ice_line),
-            None,
+            (None, None),
             trace,
         )?;
         moons.push(placement);
@@ -1651,7 +1690,7 @@ impl Nodes {
 
 /// Moon `number` of the planet at `rank`, of `mass` on `orbit` round
 /// `host_mass`, its composition by `ice_line` and its asked `archetype`'s
-/// (#1095): its trial (seeded with
+/// (#1095), and its Laplace-chain flag: its trial (seeded with
 /// `system_seed.derive(moon.seed_key())`), its planet chain and its spin.
 ///
 /// # Errors
@@ -1668,7 +1707,7 @@ fn placed_moon(
         Traced<SolarMass>,
         Traced<AstronomicalUnit>,
     ),
-    archetype: Option<ArchetypeId>,
+    (archetype, laplace): (Option<ArchetypeId>, Option<Traced<bool>>),
     trace: &mut Trace,
 ) -> Result<(Placement, Traced<KilogramPerCubicMetre>), SystemError> {
     let designation = Designation::moon(system, rank, number)?;
@@ -1685,6 +1724,7 @@ fn placed_moon(
         archetype,
         host_mass,
         heliocentric: Some(planet.trial.orbit.clone()),
+        laplace,
     };
     let Classified { outcome, chain } = chained_in(&trial, trace)?;
     let spin = placed_spin(
@@ -2012,7 +2052,8 @@ fn of_giant(
     // The inner neighbour's source, axis, eccentricity and mass, which
     // place the next drawn moon, kept or not.
     let mut inner: Option<(Source, MoonNodes)> = None;
-    for &(moon, source) in &slots {
+    let members = laplace_members(&slot_links(&slots));
+    for (slot, &(moon, source)) in slots.iter().enumerate() {
         let (moon_mass, a, e, longitude, archetype) = match source {
             Source::Drawn(k) => {
                 let moon_mass = drawn_mass(&moon, trace)?;
@@ -2069,6 +2110,21 @@ fn of_giant(
             )?,
             inclination: giant.inclination,
         };
+        // shortcut: read before the Roche and tidal losses, so a member
+        // lost later still counts for its chain.
+        let in_chain = match source {
+            Source::Drawn(_) => members[slot],
+            Source::Asked(_) => archetype
+                .as_ref()
+                .is_some_and(|id| archetype::moon(id).is_some_and(|m| m.laplace)),
+        };
+        let provenance = match source {
+            Source::Drawn(_) => Provenance::Drawn,
+            Source::Asked(_) => Provenance::Input,
+        };
+        let laplace = in_chain
+            .then(|| trace.leaf(Code::of(codes::LAPLACE), true, provenance))
+            .transpose()?;
         let number = moons.len() as u32 + 1;
         let (placement, density) = placed_moon(
             (drawn.designation.system, drawn.seed),
@@ -2076,7 +2132,7 @@ fn of_giant(
             number,
             planet,
             (moon_mass, orbit, giant.host_mass, giant.ice_line),
-            archetype,
+            (archetype, laplace),
             trace,
         )?;
         // Numbers stay contiguous: a moon inside the Roche limit takes none.
@@ -2131,7 +2187,7 @@ fn of_giant(
             number,
             planet,
             (nodes.mass, orbit, giant.host_mass, ice_line),
-            captured.as_ref().map(|(moon, _)| moon.id.clone()),
+            (captured.as_ref().map(|(moon, _)| moon.id.clone()), None),
             trace,
         )?;
         let asked_id = captured.as_ref().map(|(moon, _)| &moon.id);
