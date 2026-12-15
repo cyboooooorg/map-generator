@@ -1,19 +1,22 @@
 //! The terrain units of a planet's surface: what last renewed it and how
 //! old it is. Ported from `legacy-final:crates/mapgen/src/planet/surface_age.rs`
 //! (`terrain`, `base_terrain`) without its volatile ice (#957 leaves it
-//! for a published frost cover) and its tidal episode (a moon's, T2):
-//! every surface is one unit.
+//! for a published frost cover): every surface is one unit, but an icy
+//! moon of a Laplace chain has two, its ice lid and its tidal episode's.
 
 use crate::climate::record::Climate;
 use crate::planet::{
     Bare, ICY_MIN_WATER, InteriorError, LABELS, ice_crust, internal_flux, liquid_node, uniform_draw,
 };
+use science::constants::ASTRONOMICAL_UNIT;
 use science::habitable::{MARS_BULK_WATER_FRACTION, OCEAN_MASS};
+use science::heat::{ICY_K2_OVER_Q, tidal};
+use science::relief::volcanoes::heat_flux;
 use science::surface_age::{
     EPISODIC_SURFACE_AGE, HEAT_PIPE_SURFACE_AGE, PLATES_SURFACE_AGE, eroding_ramp,
     ice_lid_age_share, liquid_cycle_age,
 };
-use science::units::{Fraction, Gyr};
+use science::units::{Fraction, Gyr, Kilogram, Metre};
 use timeline::{
     Code, LiquidKind, NodeId, Provenance, Renewal, TectonicRegime, Terrain, TerrainUnit, Trace,
 };
@@ -30,14 +33,71 @@ pub(crate) mod codes {
     /// The terrain draw, uniform in (0, 1), from the `planet/terrain`
     /// sub-seed: where the unit's age falls within its renewal's range.
     pub(crate) const TERRAIN_DRAW: &str = "planet.terrain.draw";
-    /// Share of the surface the terrain unit covers: the whole of it, one
-    /// unit per surface.
+    /// Share of the surface the terrain unit covers: the whole surface, or
+    /// a tidal episode's share and the rest.
     pub(crate) const TERRAIN_SHARE: &str = "planet.terrain.share";
 }
 
 // #985: an asked mars-like's water is under the icy bulk's threshold, so
 // it never draws an ice lid.
 const _: () = assert!(MARS_BULK_WATER_FRACTION < ICY_MIN_WATER);
+
+/// Source: the eccentricity a moon's passage through Laplace-like
+/// resonances pumps it to: Ganymede's, "can pump Ganymede's eccentricity
+/// to ~0.07", tidal heating several hundred times today's (Showman &
+/// Malhotra 1997, Icarus 127, 93, doi:10.1006/icar.1996.5669, abstract).
+pub const TIDAL_EPISODE_ECCENTRICITY: f64 = 0.07;
+
+/// Calibration: on Ganymede, its light terrain; dark materials cover
+/// 35 % of its surface, nearly all the rest is light (Collins et al.
+/// 2013, USGS SIM 3237); no law says why the episode stopped short of the
+/// whole surface.
+pub const TIDAL_EPISODE_SHARE: f64 = 0.65;
+
+/// Calibration: on Ganymede, no law: 0.44 of 4.57 Ga is 2.0 Ga, the
+/// grooved-terrain age legacy took from Zahnle et al. 2003 model A
+/// (doi:10.1016/S0019-1035(03)00048-4), not checked: the paper could not
+/// be read, and a 2023 reading of it quotes about 0.8 Ga for Gilgamesh
+/// (case A). Every moon takes it: the rewrite has no capture model (T4,
+/// #606, may replace it).
+pub const TIDAL_EPISODE_AGE_SHARE: f64 = 0.44;
+
+/// Calibration: no source: a smaller patch is not a unit.
+pub const TIDAL_EPISODE_MIN_SHARE: f64 = 0.01;
+
+/// The age and share of the unit a tidal episode left on a moon of `host`
+/// of `radius` on an orbit of `a`, in a system `age` old whose ice lid is
+/// `lid` old: the episode `age` times [`TIDAL_EPISODE_AGE_SHARE`] ago,
+/// renewing [`TIDAL_EPISODE_SHARE`] of the surface times the share an ice
+/// lid heated by the tide at [`TIDAL_EPISODE_ECCENTRICITY`] would renew.
+/// `None` when the episode is no younger than the lid (Io's, Europa's) or
+/// its share is under [`TIDAL_EPISODE_MIN_SHARE`].
+///
+/// # Errors
+///
+/// [`InteriorError::NotAFraction`] for a flux that is not finite.
+pub(crate) fn tidal_episode(
+    host: Kilogram,
+    radius: Metre,
+    a: Metre,
+    age: Gyr,
+    lid: Gyr,
+) -> Result<Option<(Gyr, Fraction)>, InteriorError> {
+    let episode = Gyr(age.0 * TIDAL_EPISODE_AGE_SHARE);
+    if episode.0 >= lid.0 {
+        return Ok(None);
+    }
+    let power = tidal(host, radius, a, TIDAL_EPISODE_ECCENTRICITY, ICY_K2_OVER_Q);
+    let flux = heat_flux(power, radius);
+    let kept = ice_lid_age_share(flux).map_err(InteriorError::NotAFraction)?;
+    let share = TIDAL_EPISODE_SHARE * (1.0 - kept.get());
+    Ok((share >= TIDAL_EPISODE_MIN_SHARE).then(|| {
+        (
+            episode,
+            Fraction::new(share).expect("a share of a fraction is a fraction"),
+        )
+    }))
+}
 
 /// Calibration: the share of its model age a stagnant lid's surface keeps,
 /// rock or ice, drawn: the age that gives the surface's mean density of
@@ -196,16 +256,68 @@ pub(crate) fn terrain(
         age_from.push(draw.node());
     }
     age_from.splice(0..0, [renewal.node(), age.node()]);
-    let unit = TerrainUnit {
-        age: trace.record(Code::of(codes::TERRAIN_AGE), years, &age_from)?,
-        share: trace.leaf(
+    let lid_age = trace.record(Code::of(codes::TERRAIN_AGE), years, &age_from)?;
+    let trial = &bare.trial;
+    let radius = bare.body.bulk().radius;
+    let episode = match &trial.laplace {
+        Some(laplace) if *renewal.value() == Renewal::IceLid => tidal_episode(
+            Kilogram::from(*trial.host_mass.value()),
+            Metre::from(*radius.value()),
+            Metre(trial.orbit.semi_major_axis.value().0 * ASTRONOMICAL_UNIT.0),
+            *age.value(),
+            years,
+        )?
+        .map(|found| (laplace, found)),
+        _ => None,
+    };
+    let Some((laplace, (episode_age, episode_share))) = episode else {
+        let share = trace.leaf(
             Code::of(codes::TERRAIN_SHARE),
             Fraction::new(1.0).expect("1 is a fraction"),
             Provenance::Imposed,
+        )?;
+        return Ok(Terrain {
+            units: vec![TerrainUnit {
+                age: lid_age,
+                share,
+                renewal,
+            }],
+        });
+    };
+    let share = trace.record(
+        Code::of(codes::TERRAIN_SHARE),
+        episode_share,
+        &[
+            laplace.node(),
+            trial.host_mass.node(),
+            trial.orbit.semi_major_axis.node(),
+            radius.node(),
+        ],
+    )?;
+    let episode_renewal = trace.record(
+        Code::of(codes::TERRAIN_RENEWAL),
+        Renewal::TidalEpisode,
+        &[laplace.node()],
+    )?;
+    let episode = TerrainUnit {
+        age: trace.record(
+            Code::of(codes::TERRAIN_AGE),
+            episode_age,
+            &[episode_renewal.node(), age.node(), laplace.node()],
         )?,
+        share,
+        renewal: episode_renewal,
+    };
+    let rest = Fraction::new(1.0 - episode_share.get()).expect("the rest is a fraction");
+    let lid = TerrainUnit {
+        age: lid_age,
+        share: trace.record(Code::of(codes::TERRAIN_SHARE), rest, &[share.node()])?,
         renewal,
     };
-    Ok(Terrain { units: vec![unit] })
+    // Largest first, as legacy's `icy_estimate`.
+    let mut units = vec![episode, lid];
+    units.sort_by(|a, b| b.share.value().get().total_cmp(&a.share.value().get()));
+    Ok(Terrain { units })
 }
 
 /// `years`, no older than its planet's `age`: a young planet's regime
