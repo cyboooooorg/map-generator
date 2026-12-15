@@ -114,12 +114,7 @@ pub fn build(
 ) -> Result<(World, Vec<Note>), BuildError> {
     let forcing = Forcing::read(state);
     let mut notes = zonal_note(&forcing);
-    let surface = match surface::Forcing::read(state) {
-        Ok(forcing) => Some(forcing),
-        // A body without a surface keeps its other fields.
-        Err(SurfaceError::NoSurface) => None,
-        Err(error) => return Err(BuildError::Surface(error)),
-    };
+    let surface = surface_forcing(state)?;
     let relief = eroded_relief(state, seed, &grid)?;
     let radius = Metre::from(*state.bulk.radius.value());
     let (climate, said) = climate_outcome(
@@ -179,9 +174,9 @@ pub fn build(
 ///
 /// As [`build`].
 pub fn eroded_relief(state: &PlanetState, seed: Seed, grid: &Grid) -> Result<Relief, BuildError> {
+    let surface = surface_forcing(state)?;
     let mut relief = relief::generate(state, seed, grid)?;
     let radius = Metre::from(*state.bulk.radius.value());
-    let surface = surface::Forcing::read(state).ok();
     if let Some(water) = erosion_water(
         &Forcing::read(state),
         surface.as_ref(),
@@ -195,6 +190,16 @@ pub fn eroded_relief(state: &PlanetState, seed: Seed, grid: &Grid) -> Result<Rel
         erode(&mut relief, grid, radius, &water, erodibility, ocean_share);
     }
     Ok(relief)
+}
+
+/// The surface's forcing of `state`; `None` for a body without a
+/// surface, which keeps its other fields.
+fn surface_forcing(state: &PlanetState) -> Result<Option<surface::Forcing>, BuildError> {
+    match surface::Forcing::read(state) {
+        Ok(forcing) => Ok(Some(forcing)),
+        Err(SurfaceError::NoSurface) => Ok(None),
+        Err(error) => Err(BuildError::Surface(error)),
+    }
 }
 
 /// What the erosion of `relief` reads of its first climate
@@ -309,11 +314,7 @@ pub fn erodibility_fit(
     grid: &Grid,
 ) -> Result<Option<f64>, BuildError> {
     let forcing = Forcing::read(state);
-    let surface = match surface::Forcing::read(state) {
-        Ok(forcing) => Some(forcing),
-        Err(SurfaceError::NoSurface) => None,
-        Err(error) => return Err(BuildError::Surface(error)),
-    };
+    let surface = surface_forcing(state)?;
     let relief = relief::generate(state, seed, grid)?;
     let radius = Metre::from(*state.bulk.radius.value());
     let Some(water) = erosion_water(&forcing, surface.as_ref(), grid, radius, &relief)? else {

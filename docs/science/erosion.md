@@ -137,8 +137,9 @@ scale it does nothing (study 84, § 9).
 erodes at a mean of 54 m per million years at the start of the pass:
 the area mean of $K\sum_k (Q\,w_k)^{m}S_k$, the solver's own sum over a
 cell's lower neighbours, over the land that erodes. Perennial ice and
-lake floors are left out: they do not erode, and the rate is measured
-on eroding basins (the user's decision, 2026-12-14). The rate is measured,
+the floors of depressions (a lake's, or an overflowing one's) are left
+out: they do not erode, and the rate is measured on eroding basins (the
+user's decision, 2026-12-14). The rate is measured,
 the median of ¹⁰Be basin rates (Portenga & Bierman 2011) and the
 large-river rate (Wittmann et al. 2020); $K$ is a calibration against
 it. Searched and not found (study 84, § 4): an erodibility measured on
@@ -156,7 +157,9 @@ The fit, on reference request 7's `earth-like` at its present keyframe
 (`world::erodibility_fit`; the tier-3 test
 `the_erodibility_table_erodes_the_reference_at_the_earth_rate` in
 `crates/regression/tests/erosion_census.rs` refits it and fails beyond
-1 %), in m$^{1-3m}$ s$^{m}$ per year with $Q$ in m³ s⁻¹:
+1 %), in m$^{1-3m}$ s$^{m}$ per year with $Q$ in m³ s⁻¹, for liquid
+water at Earth's gravity (the reference world's own factor
+$\rho_{\ell}\,g$ divided out):
 
 | Cell | $K$ |
 | --- | --- |
@@ -165,7 +168,9 @@ The fit, on reference request 7's `earth-like` at its present keyframe
 | 240 km | $6.243 \times 10^{-4}$ |
 
 Between the sizes $\ln K$ is linear in the logarithm of the cell size;
-outside them the nearest end holds (a definition). The cell size is the
+outside them the nearest end holds. This form is a calibration too: no
+source gives $K$ against the cell size (the user's decision,
+2026-12-15). The cell size is the
 grid's, $\pi r / 2n$ for $n$ cells per face side.
 
 **Time steps.** The 2.5 million years are cut into 10 steps of
@@ -183,8 +188,8 @@ their sources (above).
 ## In the app
 
 The world pass of #635 (track T1, #603), world engine 24. It runs on a
-world with a sea, land, a water cycle and a liquid that can stand at
-its surface (`can_be_liquid`); elsewhere the relief stays as drawn.
+world with a zonal climate, a sea, land, a water cycle and a liquid
+that can stand at its surface (`can_be_liquid`); elsewhere the relief stays as drawn.
 `world::build` runs, in order: the relief, a first climate on it (the
 precipitation and the potential evaporation of each cell, and its
 perennial ice), the erosion, the sea level placed back at the ocean
@@ -212,7 +217,8 @@ relief and the surface (drainage, lakes, layers) on it
   $G\,Q_s\,\bar p\,\Delta t/Q$, at most the volume $Q_s\,\Delta t$
   reaching it over its area. The sediment flux comes from upstream, so
   the step repeats, Gauss–Seidel, until the RMS change of the heights is
-  less than $10^{-4}$ of the highest plus $10^{-4}$ m, at most 100
+  less than $10^{-4}$ of the largest absolute height (ocean depths
+  included) plus $10^{-4}$ m, at most 100
   times (FastScape's defaults), each step starting from the deposition
   the previous one converged on;
 - **ice and lakes**: a cell under perennial ice receives deposition and
@@ -283,8 +289,10 @@ on them.
   reduces the dependence (Armitage 2019).
 - **$G$ past the proof.** The iteration is proven to converge for
   $G \le 1$ only (Yuan et al. 2019, quoted in Hergarten 2020b's
-  review); at 1.6 it converged in 2 to 6 iterations on the probe, and
-  the deposition's cap (above) bounds it in the driest cells.
+  review); at 1.6 the pass converges, in some 25 iterations from a
+  cold start and 2 on most steps from the last deposition, but only
+  with the deposition's cap (above), which bounds it in the driest
+  cells.
 - **The anchor.** 54 m per million years is a net denudation rate,
   used for the erosion term alone, before deposition.
 - **Another planet.** The gravity and liquid factor holds only if the

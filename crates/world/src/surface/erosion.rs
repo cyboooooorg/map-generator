@@ -52,7 +52,9 @@ const ERODIBILITY: [(f64, f64); 3] = [(15e3, 7.750e-4), (60e3, 7.075e-4), (240e3
 
 /// The erodibility of a grid of cells of `cell` m ([`ERODIBILITY`]):
 /// linear in `ln K` against `ln cell` between the table's sizes, the end
-/// value outside them (a definition, #635).
+/// value outside them. Calibration: no source gives `K` against the cell
+/// size, so the form is a choice (the user's decision, 2026-12-15, #635;
+/// `docs/science/erosion.md#calibrations`).
 pub fn erodibility(cell: f64) -> f64 {
     let (first, last) = (ERODIBILITY[0], ERODIBILITY[ERODIBILITY.len() - 1]);
     if cell <= first.0 {
@@ -154,9 +156,10 @@ fn reference_runoff(grid: &Grid, sea: &[u8], water: &Water) -> f64 {
 /// The erodibility `K` at which the land of `height` erodes at
 /// [`EARTH_RATE`] on average at the start: the rate over the area of the
 /// land that erodes, over its area sum of `Σ_k (Q w_k)^m S_k` (`S_k` the
-/// drop to receiver `k` over their distance). Perennial ice and lake
-/// floors are left out: they do not erode, and the rate is measured on
-/// eroding basins (the user's decision, 2026-12-14, #635).
+/// drop to receiver `k` over their distance). Perennial ice and
+/// depression floors (a lake's or an overflowing one's) are left out:
+/// they do not erode, and the rate is measured on eroding basins (the
+/// user's decision, 2026-12-14, #635).
 /// The fit of the erodibility table (`docs/science/erosion.md`,
 /// "Calibrations"). `None` without sea, land or slope.
 pub(crate) fn fit(
@@ -170,7 +173,7 @@ pub(crate) fn fit(
     let routing = Routing::new(grid, radius, &height, sea, water)?;
     let land = (0..grid.cell_count()).filter(|&k| sea[k] == 0);
     let (mut sum, mut area) = (0.0, 0.0);
-    // Only the cells that erode: ice and lake floors have no links, and
+    // Only the cells that erode: ice and depression floors have no links, and
     // the rate it anchors on is measured on eroding basins.
     for k in land.filter(|&k| !routing.links[k].is_empty()) {
         let slope: f64 = routing.links[k]
