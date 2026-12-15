@@ -247,8 +247,13 @@ pub(crate) fn draw_labelled(
     let radiogenic = pick(asked.and_then(|a| a.radiogenic_abundance), radiogenic);
     let (fraction, migrated) = match asked.and_then(|a: &ArchetypeComposition| a.water_fraction) {
         // An asked water is held in the mantle: the planet did not migrate.
-        Some(w) => (
-            (w, Provenance::Input),
+        Some((lo, hi)) => (
+            if lo == hi {
+                (lo, Provenance::Input)
+            } else {
+                let u = uniform_draw(seed.derive(labels.water).derive("asked"));
+                (lo + (hi - lo) * u, Provenance::Drawn)
+            },
             (!beyond).then_some((false, Provenance::Input)),
         ),
         None => {

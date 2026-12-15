@@ -57,6 +57,20 @@
 //!   rocky, outside it icy: the moon's trial carries that line as its
 //!   `ice_line`. A moon never migrated and captures no envelope
 //!   (`planet::draws`).
+//! - **Asked moons.** A moon archetype (#1095) goes round the copy of its
+//!   host archetype that `archetype::moons_for` names. Its mass, axis,
+//!   eccentricity and longitude are drawn in its ranges on the giant's
+//!   `moons/asked/<id>` stream ([`asked_moon`]). A disc moon replaces the
+//!   unclaimed drawn moon closest to it, its mass lost with it, not shared
+//!   again (`system.moons.replaced`), and the drawn moons closer to it
+//!   than [`SPACING`]`.0` mutual Hill radii are removed
+//!   (`system.moons.unstable`, [`Layout::with_asked`]); a captured one
+//!   (`triton-like`) replaces the capture, read on the same
+//!   `moons/capture` uniforms, retrograde ([`asked_triton`]). Its trial
+//!   carries its archetype, whose composition `planet::draws` applies.
+//!   One that cannot last (a host not a giant, or not an ice giant for a
+//!   captured one; past the reach, inside the Roche limit or above the
+//!   tidal bound) fails with `system.asked-moon-lost`.
 //!
 //! A rocky planet keeps the impact moon its chain left it
 //! ([`crate::impact`]); one with a surface (no envelope kept) may have
@@ -73,6 +87,9 @@
 //! Triton-like captures are step 2c (#1316). The sources and the choices
 //! are on [How many moons?](../../../docs/science/how-many-moons.md).
 
+use std::borrow::Cow;
+use std::collections::BTreeMap;
+
 use rand_chacha::ChaCha8Rng;
 use rand_core::SeedableRng;
 use science::heat::{ENVELOPED_K2_OVER_Q, ROCKY_K2_OVER_Q};
@@ -83,10 +100,12 @@ use science::units::{
     KilogramPerCubicMetre, Metre, Radian, Second, SolarMass, Year,
 };
 use timeline::{
-    BodyPath, Code, ContractError, Designation, Orbit, PlanetClass, PlanetState, Provenance, Seed,
-    SpinState, SystemNumber, Trace, Traced,
+    BodyPath, Code, ContractError, Designation, NodeId, NodeValue, NodeValueOf, Orbit, PlanetClass,
+    PlanetState, Provenance, Seed, SpinState, SystemNumber, Trace, Traced,
 };
 
+use crate::ArchetypeId;
+use crate::archetype::{self, MoonOrigin, MoonPlacement};
 use crate::draw::placed_spin;
 use crate::impact::ImpactMoon;
 use crate::planet::chained_in;
@@ -107,6 +126,8 @@ mod codes {
     pub(crate) const SHARE: &str = "system.moons.share";
     pub(crate) const MASS: &str = "system.moons.mass";
     pub(crate) const SEMI_MAJOR_AXIS: &str = "system.moons.semi-major-axis";
+    /// An asked moon's axis in radii of its giant, as asked (#1095).
+    pub(crate) const AXIS_RADII: &str = "system.moons.axis-radii";
     pub(crate) const ECCENTRICITY: &str = "system.moons.eccentricity";
     pub(crate) const PERIOD: &str = "system.moons.period";
     pub(crate) const PERIHELION_LONGITUDE: &str = "system.moons.perihelion-longitude";
@@ -137,6 +158,9 @@ mod codes {
     /// A moon past the reach, inside the Roche limit, or (a rocky
     /// planet's) above the tidal bound, dropped.
     pub(crate) const UNSTABLE: &str = "system.moons.unstable";
+    /// A drawn moon an asked one took the place of (#1095): its mass is
+    /// lost, not shared again.
+    pub(crate) const REPLACED: &str = "system.moons.replaced";
     /// A rocky planet's moon closer than `k50` to a heavier kept one,
     /// dropped.
     pub(crate) const TOO_CLOSE: &str = "system.moons.too-close";
@@ -718,21 +742,205 @@ pub(crate) fn outer_axis(
     (denominator > 0.0).then(|| AstronomicalUnit(inner.a.0 * (1.0 + inner.e + half) / denominator))
 }
 
+/// A moon an archetype asks (#1095), drawn by [`asked_moon`].
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct AskedMoon {
+    pub id: ArchetypeId,
+    pub mass: EarthMass,
+    /// Its axis in radii of the giant, as drawn.
+    pub radii: f64,
+    pub e: f64,
+    /// The uniform of its perihelion longitude.
+    pub longitude: f64,
+}
+
+/// The asked moon `id` of `placement` round a giant, on the giant's `moons/asked/<id>` stream (from `seed`, the giant's): its mass,
+/// axis, eccentricity and longitude, uniform in their ranges in that
+/// order. A zero-width range is its value; its uniform is drawn all the
+/// same, so the order never moves.
+pub(crate) fn asked_moon(id: &ArchetypeId, placement: &MoonPlacement, seed: Seed) -> AskedMoon {
+    let label = format!("moons/asked/{}", id.0.as_str());
+    let mut rng = ChaCha8Rng::seed_from_u64(seed.derive(&label).get());
+    let mut within = |(lo, hi): (f64, f64)| {
+        let u = uniform(&mut rng);
+        if lo == hi { lo } else { between((lo, hi), u) }
+    };
+    let mass = EarthMass(within((placement.mass.0.0, placement.mass.1.0)));
+    let radii = within(placement.axis_radii);
+    let e = within(placement.eccentricity);
+    AskedMoon {
+        id: id.clone(),
+        mass,
+        radii,
+        e,
+        longitude: uniform(&mut rng),
+    }
+}
+
+impl AskedMoon {
+    /// Its semi-major axis round a giant of `radius`.
+    pub(crate) fn axis(&self, radius: AstronomicalUnit) -> AstronomicalUnit {
+        AstronomicalUnit(self.radii * radius.0)
+    }
+}
+
+/// Whether `moon` lasts round its giant of `radius`: its apoapsis inside
+/// `reach`, its mass under the tidal `bound`, the checks a drawn moon
+/// passes.
+pub(crate) fn lasts(
+    moon: &AskedMoon,
+    radius: AstronomicalUnit,
+    reach: AstronomicalUnit,
+    bound: EarthMass,
+) -> bool {
+    moon.axis(radius).0 * (1.0 + moon.e) < reach.0 && moon.mass.0 <= bound.0
+}
+
+/// `Ok` when every moon of `asked` can go round a planet of `class`: a
+/// giant, an ice giant for a captured one ([`captures_triton`]); else
+/// `AskedMoonLost` for the first that cannot.
+///
+/// # Errors
+///
+/// `AskedMoonLost`.
+pub(crate) fn asked_host_fits(
+    asked: &[ArchetypeId],
+    class: PlanetClass,
+) -> Result<(), SystemError> {
+    let fits = |id: &ArchetypeId| match archetype::moon(id).map(|m| m.origin) {
+        Some(MoonOrigin::Captured) => captures_triton(class),
+        _ => disc_kind(class).is_some(),
+    };
+    match asked.iter().find(|id| !fits(id)) {
+        Some(id) => Err(SystemError::AskedMoonLost {
+            archetype: id.clone(),
+        }),
+        None => Ok(()),
+    }
+}
+
+/// Where a giant's moon comes from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Source {
+    /// A drawn moon, by its index in the layout: it indexes
+    /// [`OrbitDraws`]' longitudes and spacings, and its layout neighbour
+    /// is `index - 1`.
+    Drawn(usize),
+    /// An asked moon, by its index among the asked ones.
+    Asked(usize),
+}
+
+/// What [`Layout::with_asked`] makes of a giant's moons.
+#[derive(Debug)]
+pub(crate) struct WithAsked {
+    /// The moons, sorted by `a`.
+    pub moons: Vec<(Placed, Source)>,
+    /// The drawn moons, by index, an asked one took the place of.
+    pub replaced: Vec<usize>,
+    /// The drawn moons, by index, removed for their spacing.
+    pub removed: Vec<usize>,
+}
+
+impl Layout {
+    /// The drawn moons `placed` with the `asked` ones put among them,
+    /// and which drawn moons that replaced or removed. The asked moons, taken in increasing `a`, each
+    /// replace the unclaimed drawn moon closest in `a` (or are appended
+    /// when none is left); then every drawn moon closer than
+    /// [`SPACING`]`.0` mutual Hill radii ([`orbit::mutual_hill_spacing`])
+    /// to an asked one is removed.
+    pub(crate) fn with_asked(&self, placed: Vec<Placed>, asked: &[AskedMoon]) -> WithAsked {
+        let host = self.host();
+        let mut moons: Vec<(Placed, Source)> = placed
+            .into_iter()
+            .enumerate()
+            .map(|(k, moon)| (moon, Source::Drawn(k)))
+            .collect();
+        let mut replaced = Vec::new();
+        let mut order: Vec<usize> = (0..asked.len()).collect();
+        order.sort_by(|&x, &y| asked[x].radii.total_cmp(&asked[y].radii));
+        for j in order {
+            let moon = &asked[j];
+            let a = moon.axis(self.radius);
+            let placed = Placed {
+                a,
+                e: moon.e,
+                period: orbit::period(a, host),
+                mass: moon.mass,
+                share: 0.0,
+                resonant: false,
+            };
+            let slot = moons
+                .iter()
+                .enumerate()
+                .filter(|(_, (_, source))| matches!(source, Source::Drawn(_)))
+                .min_by(|(_, (x, _)), (_, (y, _))| {
+                    (x.a.0 - a.0).abs().total_cmp(&(y.a.0 - a.0).abs())
+                })
+                .map(|(k, _)| k);
+            match slot {
+                Some(k) => {
+                    if let Source::Drawn(d) = moons[k].1 {
+                        replaced.push(d);
+                    }
+                    moons[k] = (placed, Source::Asked(j));
+                }
+                None => moons.push((placed, Source::Asked(j))),
+            }
+        }
+        let pair = |moon: &Placed| orbit::Pair {
+            mass: moon.mass,
+            a: moon.a,
+            e: Fraction::new(moon.e).expect("a placed eccentricity is finite"),
+        };
+        let spacing = |one: &Placed, other: &Placed| {
+            let (inner, outer) = if one.a.0 <= other.a.0 {
+                (one, other)
+            } else {
+                (other, one)
+            };
+            orbit::mutual_hill_spacing(pair(inner), pair(outer), host)
+        };
+        let asked_ones: Vec<Placed> = moons
+            .iter()
+            .filter(|(_, source)| matches!(source, Source::Asked(_)))
+            .map(|(moon, _)| *moon)
+            .collect();
+        let mut removed = Vec::new();
+        moons.retain(|(moon, source)| match source {
+            Source::Drawn(k) if asked_ones.iter().any(|a| spacing(moon, a) < SPACING.0) => {
+                removed.push(*k);
+                false
+            }
+            _ => true,
+        });
+        moons.sort_by(|(x, _), (y, _)| x.a.0.total_cmp(&y.a.0));
+        WithAsked {
+            moons,
+            removed,
+            replaced,
+        }
+    }
+}
+
 /// The moons of every planet of `drawn`, whose planets are modelled as
 /// `states` (in the placements' order): a giant's regular moons, and a
 /// rocky planet's impact moon (`impacts`, aligned with the placements),
 /// debris and captured moons (#1297). Grouped by planet, closest first.
 /// A planet corotating with its impact moon has its state's moon number,
 /// and its placement's in `drawn`, set to that moon's rank among its moons.
+/// The moon archetypes of the request's `asked` (#1095) go round the
+/// copies of their host archetype, in the placements' order
+/// ([`archetype::moons_for`]).
 ///
 /// # Errors
 ///
-/// The trace's, the contract's (a designation), and those of each moon's
-/// chain and spin.
+/// The trace's, the contract's (a designation), those of each moon's
+/// chain and spin, and `AskedMoonLost` for an asked moon that cannot last.
 pub(crate) fn draw(
     drawn: &mut Drawn,
     states: &mut [PlanetState],
     impacts: &[Option<ImpactMoon>],
+    asked: &BTreeMap<ArchetypeId, u32>,
     trace: &mut Trace,
 ) -> Result<Vec<Placement>, SystemError> {
     let mut moons = Vec::new();
@@ -740,6 +948,17 @@ pub(crate) fn draw(
     for (rank, ((placement, state), impact)) in
         (0_u32..).zip(drawn.placements.iter().zip(states).zip(impacts))
     {
+        let wanted = match &placement.trial.archetype {
+            Some(id) => {
+                let copy = drawn.placements[..rank as usize]
+                    .iter()
+                    .filter(|earlier| earlier.trial.archetype.as_ref() == Some(id))
+                    .count();
+                archetype::moons_for(asked, id, copy as u32)
+            }
+            None => Vec::new(),
+        };
+        asked_host_fits(&wanted, *state.class.value())?;
         let Some(gas) = disc_kind(*state.class.value()) else {
             let (rocky, corotating) = of_rocky(
                 (drawn.designation.system, drawn.seed),
@@ -757,7 +976,9 @@ pub(crate) fn draw(
             moons.extend(rocky);
             continue;
         };
-        moons.extend(of_giant(drawn, rank, placement, state, gas, trace)?);
+        moons.extend(of_giant(
+            drawn, rank, placement, state, gas, &wanted, trace,
+        )?);
     }
     // The draw's spin agrees with the modelled state's.
     for (rank, corotating) in renamed {
@@ -918,6 +1139,31 @@ fn inside_roche(
     a.0 * (1.0 - e) <= AstronomicalUnit::from(limit).0
 }
 
+/// Whether a moon of `density` on an orbit of `a` and `e` keeps clear of
+/// its `giant`'s rigid Roche limit: `Ok(false)` removes a drawn moon
+/// (`asked` is `None`), an `asked` one is an error, never dropped.
+///
+/// # Errors
+///
+/// `AskedMoonLost` for an asked moon inside the limit.
+pub(crate) fn roche_keeps(
+    giant: (Metre, KilogramPerCubicMetre),
+    density: KilogramPerCubicMetre,
+    a: AstronomicalUnit,
+    e: f64,
+    asked: Option<&ArchetypeId>,
+) -> Result<bool, SystemError> {
+    if !inside_roche(giant, density, a, e) {
+        return Ok(true);
+    }
+    match asked {
+        Some(id) => Err(SystemError::AskedMoonLost {
+            archetype: id.clone(),
+        }),
+        None => Ok(false),
+    }
+}
+
 /// A Triton-like capture of an ice giant, from [`triton`].
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Triton {
@@ -953,6 +1199,23 @@ pub(crate) fn triton(rng: &mut ChaCha8Rng) -> Option<Triton> {
         longitude: draws[6],
         draws,
     })
+}
+
+/// An asked Triton-like capture (#1095) of the capture stream's seven
+/// uniforms `draws`, of mass `ratio` of its giant's and axis `radii` giant
+/// radii: always formed and retrograde, whatever the odds' and the sense's
+/// uniforms, its inclination to the equator in
+/// [`TRITON_RETROGRADE_EQUATOR`], its node and longitude as [`triton`]'s.
+pub(crate) fn asked_triton(draws: [f64; 7], ratio: f64, radii: f64) -> Triton {
+    let (lo, hi) = TRITON_RETROGRADE_EQUATOR;
+    Triton {
+        ratio,
+        radii,
+        to_equator: Degree(between((lo.0, hi.0), draws[4])),
+        node: Degree(draws[5] * FULL_TURN.0),
+        longitude: draws[6],
+        draws,
+    }
 }
 
 /// Why a candidate is not placed.
@@ -1283,6 +1546,7 @@ pub(crate) fn of_rocky(
             number,
             planet,
             (traced.mass, orbit, host_mass, planet.trial.ice_line),
+            None,
             trace,
         )?;
         moons.push(placement);
@@ -1386,7 +1650,8 @@ impl Nodes {
 }
 
 /// Moon `number` of the planet at `rank`, of `mass` on `orbit` round
-/// `host_mass`, its composition by `ice_line`: its trial (seeded with
+/// `host_mass`, its composition by `ice_line` and its asked `archetype`'s
+/// (#1095): its trial (seeded with
 /// `system_seed.derive(moon.seed_key())`), its planet chain and its spin.
 ///
 /// # Errors
@@ -1403,6 +1668,7 @@ fn placed_moon(
         Traced<SolarMass>,
         Traced<AstronomicalUnit>,
     ),
+    archetype: Option<ArchetypeId>,
     trace: &mut Trace,
 ) -> Result<(Placement, Traced<KilogramPerCubicMetre>), SystemError> {
     let designation = Designation::moon(system, rank, number)?;
@@ -1416,7 +1682,7 @@ fn placed_moon(
         age: planet.trial.age,
         metallicity: planet.trial.metallicity,
         ice_line,
-        archetype: None,
+        archetype,
         host_mass,
         heliocentric: Some(planet.trial.orbit.clone()),
     };
@@ -1445,13 +1711,145 @@ fn placed_moon(
     ))
 }
 
-/// The moons of the giant at `rank`, a gas giant when `gas`.
+/// A giant moon's mass, axis and eccentricity nodes.
+type MoonNodes = (
+    Traced<EarthMass>,
+    Traced<AstronomicalUnit>,
+    Traced<Fraction>,
+);
+
+/// A length in radii of the giant: a number with no unit.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Radii(f64);
+
+impl NodeValueOf for Radii {
+    fn node_value(&self) -> NodeValue {
+        NodeValue::Number {
+            value: self.0,
+            unit: Cow::Borrowed(Fraction::SYMBOL),
+        }
+    }
+}
+
+/// An asked moon's axis (#1095): its value in radii of the giant, an
+/// input for a zero-width `range`, else drawn, and the axis in au that
+/// comes of it and the giant's `radius` node.
+fn asked_axis(
+    moon: &AskedMoon,
+    a: AstronomicalUnit,
+    range: (f64, f64),
+    radius: NodeId,
+    trace: &mut Trace,
+) -> Result<Traced<AstronomicalUnit>, SystemError> {
+    let radii = trace.leaf(
+        Code::of(codes::AXIS_RADII),
+        Radii(moon.radii),
+        range_provenance(range),
+    )?;
+    Ok(trace.record(Code::of(codes::SEMI_MAJOR_AXIS), a, &[radii.node(), radius])?)
+}
+
+/// `Input` for a zero-width range, its value; `Drawn` for a wider one.
+fn range_provenance((lo, hi): (f64, f64)) -> Provenance {
+    if lo == hi {
+        Provenance::Input
+    } else {
+        Provenance::Drawn
+    }
+}
+
+/// A drawn moon `k`'s axis node. Its `neighbour`, the inner moon's mass,
+/// axis and eccentricity, when still just inside it, places it: a
+/// resonant moon by the 2:1 period ratio (the spacing uniform plays no
+/// part), another by its spacing uniform. Without one, a resonant moon's
+/// value came from a drawing neighbour that is gone, so it is a drawn
+/// leaf with no cause; any other has its own draw and the giant's radius.
+/// `host_and_radius` are the nodes of the giant's mass and radius.
+fn drawn_axis(
+    moon: &Placed,
+    k: usize,
+    neighbour: Option<MoonNodes>,
+    moon_mass: Traced<EarthMass>,
+    draws: &OrbitDraws,
+    (host_mass, radius): (NodeId, NodeId),
+    trace: &mut Trace,
+) -> Result<Traced<AstronomicalUnit>, SystemError> {
+    let code = Code::of(codes::SEMI_MAJOR_AXIS);
+    Ok(match neighbour {
+        Some((_, inner, _)) if moon.resonant => {
+            trace.record(code, moon.a, &[inner.node(), host_mass])?
+        }
+        Some((inner_mass, inner_a, inner_e)) => {
+            let u = fraction(draws.spacing[k - 1], codes::SPACING_DRAW)?;
+            let u = trace.leaf(Code::of(codes::SPACING_DRAW), u, Provenance::Drawn)?;
+            trace.record(
+                code,
+                moon.a,
+                &[
+                    inner_a.node(),
+                    inner_e.node(),
+                    inner_mass.node(),
+                    moon_mass.node(),
+                    u.node(),
+                    host_mass,
+                ],
+            )?
+        }
+        None if moon.resonant => trace.leaf(code, moon.a, Provenance::Drawn)?,
+        None => {
+            let (draw, u) = if k == 0 {
+                (codes::FIRST_ORBIT_DRAW, draws.first)
+            } else {
+                (codes::SPACING_DRAW, draws.spacing[k - 1])
+            };
+            let u = fraction(u, draw)?;
+            let u = trace.leaf(Code::of(draw), u, Provenance::Drawn)?;
+            trace.record(code, moon.a, &[u.node(), radius])?
+        }
+    })
+}
+
+/// The leaves of an asked moon (#1095): its mass, axis and eccentricity,
+/// each an input when its range is a value, else drawn.
+fn asked_leaves(
+    moon: &AskedMoon,
+    ranges: &MoonPlacement,
+    radius: (AstronomicalUnit, NodeId),
+    trace: &mut Trace,
+) -> Result<MoonNodes, SystemError> {
+    let mass = trace.leaf(
+        Code::of(codes::MASS),
+        moon.mass,
+        range_provenance((ranges.mass.0.0, ranges.mass.1.0)),
+    )?;
+    let a = asked_axis(
+        moon,
+        moon.axis(radius.0),
+        ranges.axis_radii,
+        radius.1,
+        trace,
+    )?;
+    let e = fraction(moon.e, codes::ECCENTRICITY)?;
+    let e = trace.leaf(
+        Code::of(codes::ECCENTRICITY),
+        e,
+        range_provenance(ranges.eccentricity),
+    )?;
+    Ok((mass, a, e))
+}
+
+/// The moons of the giant at `rank`, a gas giant when `gas`, with the
+/// moon archetypes `asked` of it (#1095): a disc moon takes the place of
+/// the drawn moon closest to it ([`Layout::with_asked`]), a captured one
+/// that of the Triton-like capture ([`asked_triton`]). An asked moon that
+/// cannot last is an error, never dropped.
 fn of_giant(
     drawn: &Drawn,
     rank: u32,
     planet: &Placement,
     state: &PlanetState,
     gas: bool,
+    asked: &[ArchetypeId],
     trace: &mut Trace,
 ) -> Result<Vec<Placement>, SystemError> {
     let stream = |label: &str| ChaCha8Rng::seed_from_u64(planet.seed.derive(label).get());
@@ -1465,16 +1863,47 @@ fn of_giant(
     let age = drawn.age;
     let hill = hill(&planet.trial, mass);
     let bound = max_moon_mass(star, mass, radius, *axis.value(), *age.value());
+    let lost = |moon: &AskedMoon| SystemError::AskedMoonLost {
+        archetype: moon.id.clone(),
+    };
+    // The asked moons, each with its ranges: the disc's, and the capture.
+    let (mut disc_asked, mut disc_ranges, mut captured) = (Vec::new(), Vec::new(), None);
+    for id in asked {
+        let ranges = archetype::moon(id).expect("moons_for gives moon ids");
+        let moon = asked_moon(id, ranges, planet.seed);
+        match ranges.origin {
+            MoonOrigin::Disc => {
+                disc_asked.push(moon);
+                disc_ranges.push(ranges);
+            }
+            MoonOrigin::Captured => captured = Some((moon, ranges)),
+        }
+    }
     // The capture, when it forms: its orbit-frame inclination and whether
-    // it lasts. An unstable one is treated as no capture (decision B).
+    // it lasts. An unstable one is treated as no capture (decision B). An
+    // asked one reads the same seven uniforms and always forms.
     let capture = captures_triton(*state.class.value())
-        .then(|| triton(&mut stream("moons/capture")))
+        .then(|| {
+            let mut rng = stream("moons/capture");
+            match &captured {
+                Some((moon, _)) => {
+                    let draws = std::array::from_fn(|_| uniform(&mut rng));
+                    let t = asked_triton(draws, moon.mass.0 / mass.0, moon.radii);
+                    Some((t, moon.axis(radius), moon.mass))
+                }
+                None => triton(&mut rng).map(|t| {
+                    (
+                        t,
+                        AstronomicalUnit(t.radii * radius.0),
+                        EarthMass(t.ratio * mass.0),
+                    )
+                }),
+            }
+        })
         .flatten()
-        .map(|t| {
+        .map(|(t, a, mass)| {
             let i =
                 orbit::inclination_to_orbit(*state.spin.obliquity.value(), t.to_equator, t.node);
-            let a = AstronomicalUnit(t.radii * radius.0);
-            let mass = EarthMass(t.ratio * mass.0);
             let fate = if a.0 >= capture_reach(i) * hill.0 {
                 Some(codes::UNSTABLE)
             } else if mass.0 > bound.0 {
@@ -1484,6 +1913,11 @@ fn of_giant(
             };
             (t, i, a, mass, fate)
         });
+    if let Some((moon, _)) = &captured
+        && capture.is_some_and(|c| c.4.is_some())
+    {
+        return Err(lost(moon));
+    }
     let kept = capture.filter(|c| c.4.is_none());
     let layout = Layout {
         radius,
@@ -1503,8 +1937,19 @@ fn of_giant(
         },
         None => layout,
     };
+    if let Some(moon) = disc_asked
+        .iter()
+        .find(|m| !lasts(m, radius, layout.reach, bound))
+    {
+        return Err(lost(moon));
+    }
     let placed = layout.place(&disc, &draws);
-    if placed.is_empty() && capture.is_none() {
+    let WithAsked {
+        moons: slots,
+        replaced,
+        removed,
+    } = layout.with_asked(placed.clone(), &disc_asked);
+    if slots.is_empty() && capture.is_none() {
         return Ok(Vec::new());
     }
     // Recorded even when it removes every moon: the trace tells why.
@@ -1531,61 +1976,75 @@ fn of_giant(
         })
         .transpose()?;
     let capture_nodes = capture
-        .map(|c| capture_nodes(c, planet, state, &giant, bound, trace))
+        .map(|c| capture_nodes(c, captured.as_ref(), planet, state, &giant, bound, trace))
         .transpose()?;
     let giant_body = (
         Metre::from(*state.bulk.radius.value()),
         *state.bulk.mean_density.value(),
     );
-    let mut moons = Vec::with_capacity(placed.len() + 1);
-    // The inner neighbour's axis, eccentricity and mass, which place the
-    // next moon, kept or not.
-    let mut inner: Option<(
-        Traced<AstronomicalUnit>,
-        Traced<Fraction>,
-        Traced<EarthMass>,
-    )> = None;
-    for (k, moon) in placed.iter().enumerate() {
+    // A drawn moon's mass, its share of the disc's.
+    let drawn_mass = |moon: &Placed, trace: &mut Trace| {
         let share = fraction(moon.share, codes::SHARE)?;
         let share = trace.leaf(Code::of(codes::SHARE), share, Provenance::Drawn)?;
         let mut from = vec![share.node(), giant.disc_mass.node()];
         from.extend(remnant.map(|share| share.node()));
-        let moon_mass = trace.record(Code::of(codes::MASS), moon.mass, &from)?;
-        let e = fraction(moon.e, codes::ECCENTRICITY)?;
-        let e = trace.leaf(Code::of(codes::ECCENTRICITY), e, Provenance::Drawn)?;
-        let a = match inner {
-            Some((inner, ..)) if moon.resonant => trace.record(
-                Code::of(codes::SEMI_MAJOR_AXIS),
-                moon.a,
-                &[inner.node(), giant.host_mass.node()],
-            )?,
-            Some((inner_a, inner_e, inner_mass)) => {
-                let u = fraction(draws.spacing[k - 1], codes::SPACING_DRAW)?;
-                let u = trace.leaf(Code::of(codes::SPACING_DRAW), u, Provenance::Drawn)?;
-                trace.record(
-                    Code::of(codes::SEMI_MAJOR_AXIS),
-                    moon.a,
-                    &[
-                        inner_a.node(),
-                        inner_e.node(),
-                        inner_mass.node(),
-                        moon_mass.node(),
-                        u.node(),
-                        giant.host_mass.node(),
-                    ],
-                )?
+        Ok::<_, SystemError>(trace.record(Code::of(codes::MASS), moon.mass, &from)?)
+    };
+    // A drawn moon an asked one replaced, or too close to one: removed
+    // with its mass, as the Roche limit removes one; it takes no number.
+    for &k in &replaced {
+        let moon_mass = drawn_mass(&placed[k], trace)?;
+        trace.record(
+            Code::of(codes::REPLACED),
+            placed[k].mass,
+            &[moon_mass.node()],
+        )?;
+    }
+    for &k in &removed {
+        let moon_mass = drawn_mass(&placed[k], trace)?;
+        trace.record(
+            Code::of(codes::UNSTABLE),
+            placed[k].mass,
+            &[moon_mass.node()],
+        )?;
+    }
+    let mut moons = Vec::with_capacity(slots.len() + 1);
+    // The inner neighbour's source, axis, eccentricity and mass, which
+    // place the next drawn moon, kept or not.
+    let mut inner: Option<(Source, MoonNodes)> = None;
+    for &(moon, source) in &slots {
+        let (moon_mass, a, e, longitude, archetype) = match source {
+            Source::Drawn(k) => {
+                let moon_mass = drawn_mass(&moon, trace)?;
+                let e = fraction(moon.e, codes::ECCENTRICITY)?;
+                let e = trace.leaf(Code::of(codes::ECCENTRICITY), e, Provenance::Drawn)?;
+                // Its layout neighbour, when still just inside it, places
+                // it; otherwise its own draw and the giant's radius do.
+                let neighbour = inner.filter(|(s, _)| k > 0 && *s == Source::Drawn(k - 1));
+                let a = drawn_axis(
+                    &moon,
+                    k,
+                    neighbour.map(|(_, nodes)| nodes),
+                    moon_mass,
+                    &draws,
+                    (giant.host_mass.node(), state.bulk.radius.node()),
+                    trace,
+                )?;
+                (moon_mass, a, e, draws.longitude[k], None)
             }
-            None => {
-                let u = fraction(draws.first, codes::FIRST_ORBIT_DRAW)?;
-                let u = trace.leaf(Code::of(codes::FIRST_ORBIT_DRAW), u, Provenance::Drawn)?;
-                trace.record(
-                    Code::of(codes::SEMI_MAJOR_AXIS),
-                    moon.a,
-                    &[u.node(), state.bulk.radius.node()],
-                )?
+            Source::Asked(j) => {
+                let asked = &disc_asked[j];
+                let (moon_mass, a, e) = asked_leaves(
+                    asked,
+                    disc_ranges[j],
+                    (radius, state.bulk.radius.node()),
+                    trace,
+                )?;
+                (moon_mass, a, e, asked.longitude, Some(asked.id.clone()))
             }
         };
-        inner = Some((a, e, moon_mass));
+        inner = Some((source, (moon_mass, a, e)));
+        // Never an asked moon: `lasts` checked it against the same bound.
         if moon.mass.0 > bound.value().0 {
             trace.record(
                 Code::of(codes::TIDAL_LOSS),
@@ -1605,7 +2064,7 @@ fn of_giant(
             )?,
             perihelion_longitude: trace.leaf(
                 Code::of(codes::PERIHELION_LONGITUDE),
-                Degree(FULL_TURN.0 * draws.longitude[k]),
+                Degree(FULL_TURN.0 * longitude),
                 Provenance::Drawn,
             )?,
             inclination: giant.inclination,
@@ -1617,10 +2076,15 @@ fn of_giant(
             number,
             planet,
             (moon_mass, orbit, giant.host_mass, giant.ice_line),
+            archetype,
             trace,
         )?;
         // Numbers stay contiguous: a moon inside the Roche limit takes none.
-        if inside_roche(giant_body, *density.value(), moon.a, moon.e) {
+        let asked_id = match source {
+            Source::Asked(j) => Some(&disc_asked[j].id),
+            Source::Drawn(_) => None,
+        };
+        if !roche_keeps(giant_body, *density.value(), moon.a, moon.e, asked_id)? {
             roche_loss(moon_mass, a, e, density, state, trace)?;
             continue;
         }
@@ -1628,8 +2092,21 @@ fn of_giant(
     }
     // The captured moon goes last: its axis is beyond every regular apoapsis.
     if let (Some((_, _, a_value, ..)), Some(nodes)) = (kept, capture_nodes) {
-        let e = fraction(0.0, codes::ECCENTRICITY)?;
-        let e = trace.leaf(Code::of(codes::ECCENTRICITY), e, Provenance::Imposed)?;
+        let (e_value, e) = match &captured {
+            Some((moon, ranges)) => {
+                let e = fraction(moon.e, codes::ECCENTRICITY)?;
+                let provenance = range_provenance(ranges.eccentricity);
+                (
+                    moon.e,
+                    trace.leaf(Code::of(codes::ECCENTRICITY), e, provenance)?,
+                )
+            }
+            None => {
+                let e = fraction(0.0, codes::ECCENTRICITY)?;
+                let e = trace.leaf(Code::of(codes::ECCENTRICITY), e, Provenance::Imposed)?;
+                (0.0, e)
+            }
+        };
         let orbit = Orbit {
             host: BodyPath::Planet { rank },
             semi_major_axis: nodes.a,
@@ -1654,12 +2131,14 @@ fn of_giant(
             number,
             planet,
             (nodes.mass, orbit, giant.host_mass, ice_line),
+            captured.as_ref().map(|(moon, _)| moon.id.clone()),
             trace,
         )?;
-        if inside_roche(giant_body, *density.value(), a_value, 0.0) {
-            roche_loss(nodes.mass, nodes.a, e, density, state, trace)?;
-        } else {
+        let asked_id = captured.as_ref().map(|(moon, _)| &moon.id);
+        if roche_keeps(giant_body, *density.value(), a_value, e_value, asked_id)? {
             moons.push(placement);
+        } else {
+            roche_loss(nodes.mass, nodes.a, e, density, state, trace)?;
         }
     }
     Ok(moons)
@@ -1700,9 +2179,13 @@ struct CaptureNodes {
 
 /// The nodes of the capture `(drawn, inclination, axis, mass, fate)`,
 /// recorded when it forms; its `fate` (past the reach, or above the
-/// tidal `bound`) is recorded too when it does not last.
+/// tidal `bound`) is recorded too when it does not last. An `asked` one
+/// (#1095) has its mass and axis as leaves, in place of the odds', the
+/// mass ratio's and the axis' uniforms, and no sense: it is retrograde
+/// whatever its uniform.
 fn capture_nodes(
     (t, i, a, mass, fate): Capture,
+    asked: Option<&(AskedMoon, &MoonPlacement)>,
     planet: &Placement,
     state: &PlanetState,
     giant: &Giant,
@@ -1713,36 +2196,48 @@ fn capture_nodes(
         let u = fraction(u, code)?;
         Ok::<_, SystemError>(trace.leaf(Code::of(code), u, Provenance::Drawn)?)
     };
-    let odds = draw(trace, codes::TRITON_ODDS, t.draws[0])?;
-    let ratio = draw(trace, codes::TRITON_MASS_RATIO, t.draws[1])?;
-    let axis = draw(trace, codes::TRITON_AXIS_DRAW, t.draws[2])?;
-    let sense = draw(trace, codes::TRITON_SENSE, t.draws[3])?;
+    // The drawn uniforms first, in the order the unasked trace has always
+    // recorded them; an asked capture's ranges instead.
+    let uniforms = match asked {
+        Some((moon, ranges)) => Err((moon, *ranges)),
+        None => Ok((
+            draw(trace, codes::TRITON_ODDS, t.draws[0])?,
+            draw(trace, codes::TRITON_MASS_RATIO, t.draws[1])?,
+            draw(trace, codes::TRITON_AXIS_DRAW, t.draws[2])?,
+            draw(trace, codes::TRITON_SENSE, t.draws[3])?,
+        )),
+    };
     let equator = trace.leaf(
         Code::of(codes::TRITON_EQUATOR_INCLINATION),
         t.to_equator,
         Provenance::Drawn,
     )?;
     let node = trace.leaf(Code::of(codes::TRITON_NODE), t.node, Provenance::Drawn)?;
-    let mass_node = trace.record(
-        Code::of(codes::MASS),
-        mass,
-        &[odds.node(), ratio.node(), state.bulk.mass.node()],
-    )?;
-    let a_node = trace.record(
-        Code::of(codes::SEMI_MAJOR_AXIS),
-        a,
-        &[axis.node(), state.bulk.radius.node()],
-    )?;
-    let i_node = trace.record(
-        Code::of(codes::INCLINATION),
-        i,
-        &[
-            state.spin.obliquity.node(),
-            equator.node(),
-            node.node(),
-            sense.node(),
-        ],
-    )?;
+    let (mass_node, a_node) = match uniforms {
+        Ok((odds, ratio, axis, _)) => (
+            trace.record(
+                Code::of(codes::MASS),
+                mass,
+                &[odds.node(), ratio.node(), state.bulk.mass.node()],
+            )?,
+            trace.record(
+                Code::of(codes::SEMI_MAJOR_AXIS),
+                a,
+                &[axis.node(), state.bulk.radius.node()],
+            )?,
+        ),
+        Err((moon, ranges)) => (
+            trace.leaf(
+                Code::of(codes::MASS),
+                mass,
+                range_provenance((ranges.mass.0.0, ranges.mass.1.0)),
+            )?,
+            asked_axis(moon, a, ranges.axis_radii, state.bulk.radius.node(), trace)?,
+        ),
+    };
+    let mut i_from = vec![state.spin.obliquity.node(), equator.node(), node.node()];
+    i_from.extend(uniforms.ok().map(|(.., sense)| sense.node()));
+    let i_node = trace.record(Code::of(codes::INCLINATION), i, &i_from)?;
     let longitude = trace.leaf(
         Code::of(codes::PERIHELION_LONGITUDE),
         Degree(FULL_TURN.0 * t.longitude),

@@ -33,26 +33,26 @@ request, the archetype targets, the present date.
 
 `draw_with` draws the star, then the family on `seed.derive("family")`
 (compact, solar-like, hot Jupiter, eccentric giants, sparse, evenly), then
-the planets, sorted by distance (`b` the closest). `classify` is a
-parameter implementing `Classify` (the planet model's `planet::Chain`, a
-closure in tests, which answers both steps and carries no chain), in two
-steps: `group` reads a circular trial before its climate (class, radius,
-mean density; for a planet with a surface the class is `Rocky`, whose
-group is all the draw reads), and `classify` reads the eccentric trial
-the draw keeps, returning a `Classified`: the outcome and, for
-`planet::Chain`, the chain it ran on a scratch trace, whose nodes the
-draw adopts (`Trace::adopt`) so `planet::model` reuses the chain instead
-of running it again (#771).
+the planets, sorted by distance (`b` the closest). `classify` is a parameter
+implementing `Classify` (the planet model's `planet::Chain`, a closure in
+tests, which answers both steps and carries no chain), in two steps: `group`
+reads a circular trial before its climate (class, radius, mean density; for
+a planet with a surface the class is `Rocky`, whose group is all the draw
+reads), and `classify` reads the eccentric trial the draw keeps, returning a
+`Classified`: the outcome and, for `planet::Chain`, the chain it ran on a
+scratch trace, whose nodes the draw adopts (`Trace::adopt`) so
+`planet::model` reuses the chain instead of running it again (#771).
 
-- **Slots.** Asked archetypes first, never moved, then the family's slots.
-  Each reads its own stream: `trial/<id>` (copy `k` of an asked archetype:
+- **Slots.** Asked archetypes first, never moved, then the family's slots. A
+  moon archetype asks its host giant (`with_moon_hosts`, #1095). Each reads
+  its own stream: `trial/<id>` (copy `k` of an asked archetype:
   `trial/<id>/<k>`), `trial/slot-<n>` for family slot `n`. A try proposes a
   mass and an axis, reads the group of a circular trial, draws the
   eccentricity from that group, and checks the star, the Roche floor, the
-  spacing to every placed planet and the hot Jupiters' cleared zone; then
-  it classifies the eccentric trial, spends the try when the group changed
-  or, for an asked archetype that keeps its classes (`kept_classes`), when
-  it ends another class (#1111, #1134), and runs the checks again on that
+  spacing to every placed planet and the hot Jupiters' cleared zone; then it
+  classifies the eccentric trial, spends the try when the group changed or,
+  for an asked archetype that keeps its classes (`kept_classes`), when it
+  ends another class (#1111, #1134), and runs the checks again on that
   outcome. 20 tries per slot: a drawn slot stays empty, an asked one fails
   with `NoRoom`. A compact try past 1071 d ends the chain: its slot and the
   later ones stay empty, with no retry. More than 649 planets is
@@ -237,6 +237,7 @@ variant that carries a
 | `system.no-room` | `archetype` | An asked archetype does not fit, or no try ended the class it keeps |
 | `system.incompatible-host` | `archetype` | An asked archetype's host disagrees with the others |
 | `system.unknown-archetype` | `archetype` | An asked archetype is not known |
+| `system.asked-moon-lost` | `archetype` | An asked moon cannot last round its host (not a giant, past the reach, inside the Roche limit, above the tidal bound) |
 | `system.body-request-not-drawn` | | A single-body request given to the system draw |
 | `system.too-many-planets` | `count` | More planets asked than a system holds |
 | `system.chain-adopted-twice` | | A kept chain adopted into the trace twice |
@@ -259,8 +260,7 @@ variant that carries a
 ## Ports
 
 None yet. A port for the galactic place and birth cluster
-(`EnvironmentSource`) is planned with the external events track
-(T6, #608).
+(`EnvironmentSource`) is planned with the external events track (T6, #608).
 
 ## Dependencies
 

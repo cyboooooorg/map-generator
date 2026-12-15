@@ -38,6 +38,15 @@
 //! belongs to the request, #527). `earth-like` also sets Earth's
 //! radiogenic abundance, as legacy's `radiogenic = 1.0` did.
 //!
+//! The seven moon archetypes (#1095) are ported from `legacy-final`:
+//! [`moon`] gives the giant they orbit, how they formed, and their mass,
+//! axis (in host radii) and eccentricity ranges, and [`composition`]
+//! their ice share and Earth's U and Th. Asking one asks its host
+//! ([`with_moon_hosts`]), and [`moons_for`] lists the moons of a copy of
+//! a host. Not ported: `age_gyr` (the host carries the age), Titan's
+//! `ch4` and `n2` factors (the rewrite derives its air, D4) and
+//! `[moon.resonance]` (the resonances come from the drawn chain, D2).
+//!
 //! The backward search (`planet::chain`) moves only the planet's own
 //! volatile factors and records each target's outcome, reached or not,
 //! with its cause, never as a silent miss.
@@ -113,8 +122,12 @@ pub struct ArchetypeComposition {
     pub core_mass_fraction: Option<f64>,
     /// Water mass fraction of the planet without its envelope, held in
     /// its mantle: a planet that sets it formed dry, inside the ice line,
-    /// and did not migrate (its migration flag is an input `false`).
-    pub water_fraction: Option<f64>,
+    /// and did not migrate (its migration flag is an input `false`). A
+    /// moon's pinned ice share is instead its legacy ice fraction (#1095),
+    /// whatever its host's ice line. A range: a zero-width one is the
+    /// value, an input; a wider one is drawn within it from the asked
+    /// seed.
+    pub water_fraction: Option<(f64, f64)>,
     /// Primordial hydrogen-helium envelope mass fraction of the planet.
     pub envelope_fraction: Option<f64>,
     /// Lowest primordial envelope fraction of the draw, when
@@ -223,7 +236,7 @@ const fn host(mass: SolarMass, age: Option<Gyr>) -> Option<Host> {
 }
 
 /// Source: `legacy-final` `archetypes/*.toml`, the 14 planet archetypes
-/// by id. Moons are not here: they belong to T2. A fixed value is a
+/// by id. Moons are in [`MOONS`]. A fixed value is a
 /// zero-width range.
 static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
     (
@@ -403,6 +416,200 @@ pub fn placement(id: &ArchetypeId) -> Option<&'static ArchetypePlacement> {
         .map(|(_, placement)| placement)
 }
 
+/// How an archetype's moon formed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum MoonOrigin {
+    /// Grown in its giant's disc, on a prograde orbit.
+    Disc,
+    /// Captured, on a retrograde orbit (2c's band).
+    Captured,
+}
+
+/// What a moon archetype asks of its orbit; ranges are `(lo, hi)`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct MoonPlacement {
+    /// The giant archetype it orbits.
+    pub host: &'static str,
+    /// How it formed.
+    pub origin: MoonOrigin,
+    /// Mass.
+    pub mass: (EarthMass, EarthMass),
+    /// Semi-major axis, in host radii.
+    pub axis_radii: (f64, f64),
+    /// Eccentricity.
+    pub eccentricity: (f64, f64),
+}
+
+const fn moon_at(
+    host: &'static str,
+    origin: MoonOrigin,
+    m: (f64, f64),
+    axis_radii: (f64, f64),
+    eccentricity: (f64, f64),
+) -> MoonPlacement {
+    MoonPlacement {
+        host,
+        origin,
+        mass: mass(m.0, m.1),
+        axis_radii,
+        eccentricity,
+    }
+}
+
+/// Source: `legacy-final` `archetypes/*.toml`, the seven moon archetypes
+/// by id. A fixed value is a zero-width range.
+static MOONS: [(&str, MoonPlacement); 7] = [
+    (
+        // Source: legacy-final archetypes/io-like.toml. Mass: Io's
+        // 8.9319e22 kg = 0.0150 Earth masses (NASA Jovian satellite fact
+        // sheet; JPL Solar System Dynamics, planetary satellite physical
+        // parameters), +-7 %. Axis: 421 800 km over Jupiter's equatorial
+        // radius 71 492 km, 5.9 radii (JPL mean orbital elements; NASA
+        // Jupiter fact sheet). Eccentricity: 0.0041, forced by the
+        // Laplace resonance (JPL mean orbital elements).
+        "io-like",
+        moon_at(
+            "jupiter-like",
+            MoonOrigin::Disc,
+            (0.014, 0.016),
+            (5.8, 6.0),
+            (0.004, 0.005),
+        ),
+    ),
+    (
+        // Source: legacy-final archetypes/europa-like.toml. Mass:
+        // 4.7998e22 kg = 0.0080 Earth masses (same sources), +-10 %.
+        // Axis: 671 100 km over 71 492 km, 9.4 radii. Eccentricity:
+        // 0.009, forced by the Laplace resonance.
+        "europa-like",
+        moon_at(
+            "jupiter-like",
+            MoonOrigin::Disc,
+            (0.007, 0.009),
+            (9.0, 10.0),
+            (0.008, 0.01),
+        ),
+    ),
+    (
+        // Source: legacy-final archetypes/ganymede-like.toml. Mass:
+        // 1.4819e23 kg = 0.0248 Earth masses (same sources), +-10 %.
+        // Axis: 1 070 400 km over 71 492 km, 15.0 radii. Eccentricity:
+        // 0.0013, forced by the Laplace resonance.
+        "ganymede-like",
+        moon_at(
+            "jupiter-like",
+            MoonOrigin::Disc,
+            (0.022, 0.027),
+            (14.0, 16.0),
+            (0.001, 0.002),
+        ),
+    ),
+    (
+        // Source: legacy-final archetypes/callisto-like.toml. Mass:
+        // 1.0759e23 kg = 0.0180 Earth masses (same sources), +-10 %.
+        // Axis: 1 882 700 km over 71 492 km, 26.3 radii. Eccentricity:
+        // 0.0074 (JPL mean orbital elements).
+        "callisto-like",
+        moon_at(
+            "jupiter-like",
+            MoonOrigin::Disc,
+            (0.016, 0.020),
+            (25.0, 28.0),
+            (0.005, 0.01),
+        ),
+    ),
+    (
+        // Source: legacy-final archetypes/titan-like.toml. Mass:
+        // 1.3452e23 kg = 0.0225 Earth masses (NASA Saturnian satellite
+        // fact sheet; JPL Solar System Dynamics), fixed: the weight of
+        // its air hangs on it, and a +-10 % drawn mass spread its air
+        // over a factor of 1.5. Axis: 1 221 870 km over Saturn's
+        // equatorial radius 60 268 km, 20.3 radii (JPL mean orbital
+        // elements; NASA Saturn fact sheet). Eccentricity: 0.0288 (JPL
+        // mean orbital elements).
+        "titan-like",
+        moon_at(
+            "saturn-like",
+            MoonOrigin::Disc,
+            (0.0225, 0.0225),
+            (18.0, 22.0),
+            (0.02, 0.03),
+        ),
+    ),
+    (
+        // Source: legacy-final archetypes/triton-like.toml. A Kuiper-belt
+        // body Neptune captured (Agnor & Hamilton 2006,
+        // doi:10.1038/nature04792). Mass: 2.139e22 kg = 0.0036 Earth
+        // masses (NASA Neptunian satellite fact sheet; JPL Solar System
+        // Dynamics). Axis: 354 759 km over Neptune's equatorial radius
+        // 24 764 km, 14.3 radii (JPL mean orbital elements; NASA Neptune
+        // fact sheet). Eccentricity: 0.000016, about circular (JPL mean
+        // orbital elements).
+        "triton-like",
+        moon_at(
+            "neptune-like",
+            MoonOrigin::Captured,
+            (0.003, 0.004),
+            (13.0, 15.0),
+            (0.0, 0.0001),
+        ),
+    ),
+    (
+        // Source: legacy-final archetypes/enceladus-like.toml. Mass:
+        // 1.08e20 kg = 1.8e-5 Earth masses (NASA Saturnian satellite
+        // fact sheet; JPL Solar System Dynamics), +-11 %. Axis: 238 020
+        // km over 60 268 km, 3.95 radii. Eccentricity: 0.0047, forced by
+        // its 2:1 resonance with Dione (JPL mean orbital elements).
+        "enceladus-like",
+        moon_at(
+            "saturn-like",
+            MoonOrigin::Disc,
+            (1.6e-5, 2.0e-5),
+            (3.9, 4.0),
+            (0.004, 0.005),
+        ),
+    ),
+];
+
+/// The placement of a moon archetype; `None` for any other id.
+pub(crate) fn moon(id: &ArchetypeId) -> Option<&'static MoonPlacement> {
+    MOONS
+        .iter()
+        .find(|(name, _)| *name == id.0.as_str())
+        .map(|(_, moon)| moon)
+}
+
+/// `asked` with each moon replaced by its host: a host's count is the
+/// larger of its own and its moons' (a moon asked twice needs two
+/// hosts). A moon asked zero times asks nothing; other ids pass through.
+pub(crate) fn with_moon_hosts(asked: &BTreeMap<ArchetypeId, u32>) -> BTreeMap<ArchetypeId, u32> {
+    let mut out = BTreeMap::new();
+    for (id, &count) in asked {
+        let (key, count) = match moon(id) {
+            Some(m) if count > 0 => (ArchetypeId(Code::of(m.host)), count),
+            Some(_) => continue,
+            None => (id.clone(), count),
+        };
+        let slot: &mut u32 = out.entry(key).or_default();
+        *slot = (*slot).max(count);
+    }
+    out
+}
+
+/// The moon archetypes of copy `copy` (from 0) of `host`: those whose
+/// host it is and whose asked count is above `copy`, in id order.
+pub(crate) fn moons_for(
+    asked: &BTreeMap<ArchetypeId, u32>,
+    host: &ArchetypeId,
+    copy: u32,
+) -> Vec<ArchetypeId> {
+    asked
+        .iter()
+        .filter(|(id, count)| **count > copy && moon(id).is_some_and(|m| m.host == host.0.as_str()))
+        .map(|(id, _)| id.clone())
+        .collect()
+}
+
 /// A present quantity of an archetype's air.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AirQuantity {
@@ -444,7 +651,7 @@ const FREE: ArchetypeComposition = ArchetypeComposition {
 /// Source: the compositions archetypes impose, by id, each with its
 /// sources beside it; an archetype absent here draws its whole
 /// composition.
-static COMPOSITIONS: [(&str, ArchetypeComposition); 7] = [
+static COMPOSITIONS: [(&str, ArchetypeComposition); 14] = [
     (
         // Earth's: its core (`EARTH_CORE_MASS_FRACTION`), its bulk water
         // (Marty 2012, `EARTH_BULK_WATER_FRACTION`, of which the surface
@@ -471,7 +678,7 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 7] = [
         "earth-like",
         ArchetypeComposition {
             core_mass_fraction: Some(EARTH_CORE_MASS_FRACTION),
-            water_fraction: Some(EARTH_BULK_WATER_FRACTION),
+            water_fraction: Some((EARTH_BULK_WATER_FRACTION, EARTH_BULK_WATER_FRACTION)),
             envelope_fraction: Some(EARTH_ENVELOPE_FRACTION),
             envelope_floor: None,
             radiogenic_abundance: Some(0.0),
@@ -515,7 +722,7 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 7] = [
         "mars-like",
         ArchetypeComposition {
             core_mass_fraction: Some(MARS_CORE_MASS_FRACTION),
-            water_fraction: Some(MARS_BULK_WATER_FRACTION),
+            water_fraction: Some((MARS_BULK_WATER_FRACTION, MARS_BULK_WATER_FRACTION)),
             envelope_fraction: Some(0.0),
             migrated: None,
             co2: Some(0.4),
@@ -628,10 +835,133 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 7] = [
             ..FREE
         },
     ),
+    (
+        // Ice: none, its 3.53 g/cm3 is rock and iron (Schubert, Anderson,
+        // Spohn & McKinnon 2004, Interior composition, structure and dynamics
+        // of the Galilean satellites, in Jupiter: the planet, satellites and
+        // magnetosphere, Cambridge UP). Legacy-final archetypes/io-like.toml.
+        // Its radiogenic abundance is Earth's, 0 dex (D3, #1095): U and Th
+        // pinned at Earth's as `earth-like` does; K stays at Earth's (Wiki
+        // study 76). Legacy drew [0.9, 1.1], a calibration without a
+        // source for its 10 %. Chondritic rock holds less U and Th than the
+        // bulk silicate Earth (its refractory lithophiles are 2.5 to 2.7
+        // times CI, McDonough 2025, arXiv:2505.02641): left to #1354.
+        "io-like",
+        ArchetypeComposition {
+            radiogenic_abundance: Some(0.0),
+            water_fraction: Some((0.0, 0.0)),
+            ..FREE
+        },
+    ),
+    (
+        // Ice: a water layer 80 to 170 km thick over rock, 6 to 10 % of its
+        // mass (Anderson et al. 1998, doi:10.1126/science.281.5385.2019).
+        // Legacy-final archetypes/europa-like.toml.
+        // Its radiogenic abundance is Earth's, 0 dex (D3, #1095): U and Th
+        // pinned at Earth's as `earth-like` does; K stays at Earth's (Wiki
+        // study 76). Legacy drew [0.9, 1.1], a calibration without a
+        // source for its 10 %. Chondritic rock holds less U and Th than the
+        // bulk silicate Earth (its refractory lithophiles are 2.5 to 2.7
+        // times CI, McDonough 2025, arXiv:2505.02641): left to #1354.
+        "europa-like",
+        ArchetypeComposition {
+            radiogenic_abundance: Some(0.0),
+            water_fraction: Some((0.06, 0.10)),
+            ..FREE
+        },
+    ),
+    (
+        // Ice: water and ices about half its mass, from its 1.94 g/cm3 and
+        // moment of inertia 0.311 (Schubert et al. 2004, as io-like). Legacy-
+        // final archetypes/ganymede-like.toml.
+        // Its radiogenic abundance is Earth's, 0 dex (D3, #1095): U and Th
+        // pinned at Earth's as `earth-like` does; K stays at Earth's (Wiki
+        // study 76). Legacy drew [0.9, 1.1], a calibration without a
+        // source for its 10 %. Chondritic rock holds less U and Th than the
+        // bulk silicate Earth (its refractory lithophiles are 2.5 to 2.7
+        // times CI, McDonough 2025, arXiv:2505.02641): left to #1354.
+        "ganymede-like",
+        ArchetypeComposition {
+            radiogenic_abundance: Some(0.0),
+            water_fraction: Some((0.40, 0.50)),
+            ..FREE
+        },
+    ),
+    (
+        // Ice: water and ices about half its mass, from its 1.83 g/cm3 and
+        // moment of inertia 0.355 (Schubert et al. 2004, as io-like). Legacy-
+        // final archetypes/callisto-like.toml.
+        // Its radiogenic abundance is Earth's, 0 dex (D3, #1095): U and Th
+        // pinned at Earth's as `earth-like` does; K stays at Earth's (Wiki
+        // study 76). Legacy drew [0.9, 1.1], a calibration without a
+        // source for its 10 %. Chondritic rock holds less U and Th than the
+        // bulk silicate Earth (its refractory lithophiles are 2.5 to 2.7
+        // times CI, McDonough 2025, arXiv:2505.02641): left to #1354.
+        "callisto-like",
+        ArchetypeComposition {
+            radiogenic_abundance: Some(0.0),
+            water_fraction: Some((0.45, 0.55)),
+            ..FREE
+        },
+    ),
+    (
+        // Ice: water and ices about half its mass, from its 1.88 g/cm3 with
+        // its moment of inertia 0.34 (Iess et al. 2010,
+        // doi:10.1126/science.1182583). Legacy-final archetypes/titan-
+        // like.toml.
+        // Its radiogenic abundance is Earth's, 0 dex (D3, #1095): U and Th
+        // pinned at Earth's as `earth-like` does; K stays at Earth's (Wiki
+        // study 76). Legacy drew [0.9, 1.1], a calibration without a
+        // source for its 10 %. Chondritic rock holds less U and Th than the
+        // bulk silicate Earth (its refractory lithophiles are 2.5 to 2.7
+        // times CI, McDonough 2025, arXiv:2505.02641): left to #1354.
+        "titan-like",
+        ArchetypeComposition {
+            radiogenic_abundance: Some(0.0),
+            water_fraction: Some((0.40, 0.50)),
+            ..FREE
+        },
+    ),
+    (
+        // Ice: water and ices a quarter to a third of its mass, from its 2.06
+        // g/cm3 (McKinnon, Lunine & Banfield 1995, Origin and evolution of
+        // Triton, in Neptune and Triton, University of Arizona Press). Legacy-
+        // final archetypes/triton-like.toml.
+        // Its radiogenic abundance is Earth's, 0 dex (D3, #1095): U and Th
+        // pinned at Earth's as `earth-like` does; K stays at Earth's (Wiki
+        // study 76). Legacy drew [0.9, 1.1], a calibration without a
+        // source for its 10 %. Chondritic rock holds less U and Th than the
+        // bulk silicate Earth (its refractory lithophiles are 2.5 to 2.7
+        // times CI, McDonough 2025, arXiv:2505.02641): left to #1354.
+        "triton-like",
+        ArchetypeComposition {
+            radiogenic_abundance: Some(0.0),
+            water_fraction: Some((0.25, 0.35)),
+            ..FREE
+        },
+    ),
+    (
+        // Ice: water and ices about 35 % of its mass: its 1.61 g/cm3 is a rock
+        // core of about 2.4 g/cm3 under water and ice of 0.95 to 1.0 (Iess et
+        // al. 2014, doi:10.1126/science.1250551), 32 to 36 % by mass balance.
+        // Legacy-final archetypes/enceladus-like.toml.
+        // Its radiogenic abundance is Earth's, 0 dex (D3, #1095): U and Th
+        // pinned at Earth's as `earth-like` does; K stays at Earth's (Wiki
+        // study 76). Legacy drew [0.9, 1.1], a calibration without a
+        // source for its 10 %. Chondritic rock holds less U and Th than the
+        // bulk silicate Earth (its refractory lithophiles are 2.5 to 2.7
+        // times CI, McDonough 2025, arXiv:2505.02641): left to #1354.
+        "enceladus-like",
+        ArchetypeComposition {
+            radiogenic_abundance: Some(0.0),
+            water_fraction: Some((0.32, 0.37)),
+            ..FREE
+        },
+    ),
 ];
 
-/// The composition a planet archetype imposes; `None` when it imposes
-/// none (every value drawn), or for a moon or an unknown id.
+/// The composition an archetype imposes, a planet's or a moon's; `None`
+/// when it imposes none (every value drawn) or for an unknown id.
 pub fn composition(id: &ArchetypeId) -> Option<&'static ArchetypeComposition> {
     COMPOSITIONS
         .iter()
@@ -831,12 +1161,18 @@ mod tests {
     fn the_listed_archetypes_alone_impose_a_composition() {
         let earth = composition(&id("earth-like")).unwrap();
         assert_eq!(earth.core_mass_fraction, Some(EARTH_CORE_MASS_FRACTION));
-        assert_eq!(earth.water_fraction, Some(EARTH_BULK_WATER_FRACTION));
+        assert_eq!(
+            earth.water_fraction,
+            Some((EARTH_BULK_WATER_FRACTION, EARTH_BULK_WATER_FRACTION))
+        );
         assert_eq!(earth.envelope_fraction, Some(0.0));
         assert_eq!(earth.radiogenic_abundance, Some(0.0));
         let mars = composition(&id("mars-like")).unwrap();
         assert_eq!(mars.core_mass_fraction, Some(MARS_CORE_MASS_FRACTION));
-        assert_eq!(mars.water_fraction, Some(MARS_BULK_WATER_FRACTION));
+        assert_eq!(
+            mars.water_fraction,
+            Some((MARS_BULK_WATER_FRACTION, MARS_BULK_WATER_FRACTION))
+        );
         assert_eq!(mars.envelope_fraction, Some(0.0));
         let ocean = composition(&id("ocean-world")).unwrap();
         assert_eq!(
@@ -900,6 +1236,7 @@ mod tests {
             "super-earth",
             "venus-like",
         ];
+        let listed: Vec<&str> = listed.into_iter().chain(MOONS.map(|m| m.0)).collect();
         for name in IDS.iter().filter(|n| !listed.contains(n)) {
             assert!(composition(&id(name)).is_none(), "{name}");
         }
@@ -971,15 +1308,88 @@ mod tests {
     }
 
     #[test]
-    fn a_moon_or_unknown_id_is_refused() {
-        assert!(placement(&id("titan-like")).is_none());
+    fn an_unknown_id_is_refused() {
         assert!(placement(&id("nonsense")).is_none());
-        let result = asked_host(&asked(&[("titan-like", 1)]), None, None);
+        let result = asked_host(&asked(&[("nonsense", 1)]), None, None);
         assert_eq!(
             result,
             Err(SystemError::UnknownArchetype {
-                archetype: id("titan-like")
+                archetype: id("nonsense")
             })
         );
+    }
+
+    #[test]
+    fn an_asked_moon_takes_its_hosts_star() {
+        let result = asked_host(&with_moon_hosts(&asked(&[("titan-like", 1)])), None, None);
+        assert_eq!(result, Ok((Some(G2V_MASS), Some(SOLAR_AGE))));
+    }
+
+    const MOONS: [(&str, &str, (f64, f64)); 7] = [
+        ("io-like", "jupiter-like", (0.0, 0.0)),
+        ("europa-like", "jupiter-like", (0.06, 0.10)),
+        ("ganymede-like", "jupiter-like", (0.40, 0.50)),
+        ("callisto-like", "jupiter-like", (0.45, 0.55)),
+        ("titan-like", "saturn-like", (0.40, 0.50)),
+        ("triton-like", "neptune-like", (0.25, 0.35)),
+        ("enceladus-like", "saturn-like", (0.32, 0.37)),
+    ];
+
+    #[test]
+    fn moon_archetypes_name_a_giant_host() {
+        for (name, host, _) in MOONS {
+            let m = moon(&id(name)).expect(name);
+            assert_eq!(m.host, host, "{name}");
+            assert!(placement(&id(host)).is_some(), "{name}");
+            assert!(placement(&id(name)).is_none(), "{name}");
+            for (lo, hi) in [m.axis_radii, m.eccentricity] {
+                assert!(lo <= hi, "{name}");
+            }
+            assert!(m.mass.0 <= m.mass.1, "{name}");
+            let origin = if name == "triton-like" {
+                MoonOrigin::Captured
+            } else {
+                MoonOrigin::Disc
+            };
+            assert_eq!(m.origin, origin, "{name}");
+        }
+        assert_eq!(moon(&id("titan-like")).unwrap().mass, mass(0.0225, 0.0225));
+        assert!(moon(&id("earth-like")).is_none());
+    }
+
+    #[test]
+    fn moon_compositions_pin_earths_uranium() {
+        for (name, _, water) in MOONS {
+            let c = composition(&id(name)).expect(name);
+            assert_eq!(c.radiogenic_abundance, Some(0.0), "{name}");
+            assert_eq!(c.water_fraction, Some(water), "{name}");
+        }
+    }
+
+    #[test]
+    fn moon_ids_ask_their_host() {
+        let host = |items: &[(&str, u32)]| with_moon_hosts(&asked(items));
+        assert_eq!(
+            host(&[("io-like", 1), ("europa-like", 1)]),
+            asked(&[("jupiter-like", 1)])
+        );
+        assert_eq!(
+            host(&[("jupiter-like", 2), ("io-like", 1)]),
+            asked(&[("jupiter-like", 2)])
+        );
+        assert_eq!(host(&[("titan-like", 2)]), asked(&[("saturn-like", 2)]));
+        assert_eq!(host(&[("io-like", 0)]), asked(&[]));
+        assert_eq!(host(&[("earth-like", 1)]), asked(&[("earth-like", 1)]));
+    }
+
+    #[test]
+    fn moons_go_round_their_copy() {
+        let a = asked(&[("jupiter-like", 2), ("io-like", 1), ("europa-like", 2)]);
+        let jupiter = id("jupiter-like");
+        assert_eq!(
+            moons_for(&a, &jupiter, 0),
+            vec![id("europa-like"), id("io-like")]
+        );
+        assert_eq!(moons_for(&a, &jupiter, 1), vec![id("europa-like")]);
     }
 }

@@ -355,7 +355,7 @@ fn assert_asked(trace: &Trace, drawn: &Drawn) {
         .expect("earth-like asks a composition");
     for (leaf, value) in [
         (drawn.core_mass_fraction, asked.core_mass_fraction),
-        (drawn.water_fraction, asked.water_fraction),
+        (drawn.water_fraction, asked.water_fraction.map(|w| w.0)),
         (drawn.envelope_fraction, asked.envelope_fraction),
     ] {
         assert_eq!(Some(leaf.value().get()), value, "{leaf:?}");
@@ -407,6 +407,32 @@ fn an_asked_composition_reaches_the_draw() {
         formed(&t, &drawn, &mut trace).unwrap(),
         Ground::Formed(_)
     ));
+}
+
+#[test]
+fn an_asked_moon_draws_its_water_in_its_range() {
+    // Europa's ice share is a range (#1095): drawn in it from the asked
+    // seed, while its pinned U and Th stay an input.
+    let mut trace = Trace::new();
+    let t = sun_trial(&mut trace, COLD_SEED, 0.008, 5.2, 0.0);
+    let moon = Trial {
+        archetype: Some(ArchetypeId(Code::of("europa-like"))),
+        heliocentric: Some(t.orbit.clone()),
+        ..t
+    };
+    let drawn = draw(moon.seed, &moon, &mut trace).unwrap();
+    let origin = |node| trace.node(node).unwrap().origin.clone();
+    let water = drawn.water_fraction.value().get();
+    assert!((0.06..=0.10).contains(&water), "{water}");
+    assert_eq!(
+        origin(drawn.water_fraction.node()),
+        Origin::Leaf(Provenance::Drawn)
+    );
+    assert_eq!(drawn.radiogenic_abundance.value().0, 0.0);
+    assert_eq!(
+        origin(drawn.radiogenic_abundance.node()),
+        Origin::Leaf(Provenance::Input)
+    );
 }
 
 #[test]

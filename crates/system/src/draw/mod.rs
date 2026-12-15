@@ -169,8 +169,10 @@ pub(crate) fn draw_system(
         Request::System(request) => request,
         Request::Body(_) => return Err(SystemError::BodyRequestNotDrawn),
     };
-    let (host_mass, present) = asked_host(&request.archetypes, request.host_mass, inputs.present)?;
-    let classes = archetype::host_classes(&request.archetypes);
+    // A moon archetype asks its host giant (#1095); `moons::draw` places it.
+    let planets = archetype::with_moon_hosts(&request.archetypes);
+    let (host_mass, present) = asked_host(&planets, request.host_mass, inputs.present)?;
+    let classes = archetype::host_classes(&planets);
     let star = star::star(
         host_mass,
         classes,
@@ -189,7 +191,7 @@ pub(crate) fn draw_system(
         ctx: &ctx,
         seed: inputs.seed,
     };
-    let (placed, failed_tries) = place::place(&system, &request.archetypes, trace, &classify)?;
+    let (placed, failed_tries) = place::place(&system, &planets, trace, &classify)?;
     let drawn = Drawn {
         designation: Designation::star(system_number(inputs.seed)?),
         seed: inputs.seed,
