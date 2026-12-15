@@ -97,6 +97,11 @@ Solar System's, and the captured Triton-like moons; it asserts that some
 giant has moons and some ice giant captured one (the per-capture checks,
 mass ratio, axis, circular orbit, no regular moon past a third of the
 axis, run on every capture drawn).
+Its `asked_moon_archetypes` (#1095, heavy, ignored) asks each of the seven
+moon archetypes, and the three Galilean ones together, over seeds 1 to 8:
+each moon is found by its archetype, round a host of the archetype's
+host, inside the table's ranges, with an input radiogenic leaf of 0 dex,
+and a retrograde `triton-like`.
 
 `tests/cli.rs` runs the `map-generator system` command through the
 library (`report`, `explain`, `dispatch`) on reference 1's inputs only:

@@ -414,6 +414,20 @@ fn leaf_numbers(json: &serde_json::Value, code: &str, out: &mut Vec<f64>) {
     }
 }
 
+/// The `origin` of every node of `json` whose code is `code`.
+fn leaf_origins(json: &serde_json::Value, code: &str, out: &mut Vec<serde_json::Value>) {
+    match json {
+        serde_json::Value::Object(map) => {
+            if map.get("code").and_then(|c| c.as_str()) == Some(code) {
+                out.extend(map.get("origin").cloned());
+            }
+            map.values().for_each(|v| leaf_origins(v, code, out));
+        }
+        serde_json::Value::Array(items) => items.iter().for_each(|v| leaf_origins(v, code, out)),
+        _ => {}
+    }
+}
+
 fn numbers_in(json: Option<&serde_json::Value>, out: &mut Vec<f64>) {
     match json {
         Some(serde_json::Value::Number(n)) => out.extend(n.as_f64()),
@@ -437,41 +451,67 @@ fn check_asked(seed: u64, ids: &[&'static str]) -> Vec<String> {
     };
     let mut hosts = Vec::new();
     for id in ids {
-        let (_, _, [mass, axis, ecc]) = MOON_ARCHETYPES.iter().find(|m| m.0 == *id).unwrap();
-        let found = generated.timelines.iter().find_map(|timeline| {
-            let (BodyPath::Moon { planet, .. }, BodyState::Planet(state)) =
-                (timeline.body.body, timeline.keyframes[0].state())
-            else {
-                return None;
-            };
-            let BodyState::Planet(giant) =
-                generated.timelines[1 + planet as usize].keyframes[0].state()
-            else {
-                return None;
-            };
-            let radius = giant.bulk.radius.value().0 * EARTH_RADIUS_M / AU_M;
-            let m = state.bulk.mass.value().0;
-            let a = state.orbit.semi_major_axis.value().0 / radius;
-            let e = state.orbit.eccentricity.value().get();
-            let within = |x: f64, (low, high): (f64, f64)| {
-                x >= low * (1.0 - 1e-9) - 1e-12 && x <= high * (1.0 + 1e-9) + 1e-12
-            };
-            (within(m, *mass) && within(a, *axis) && within(e, *ecc))
-                .then_some((timeline, state, planet))
-        });
-        let Some((timeline, state, planet)) = found else {
-            failures.push(format!("seed {seed} {id}: no moon in the table's ranges"));
+        let (_, host, [mass, axis, ecc]) = MOON_ARCHETYPES.iter().find(|m| m.0 == *id).unwrap();
+        // The moon placed for this archetype: moon timelines follow the
+        // planets', in `drawn.moons`' order.
+        let Some(k) = generated.drawn.moons.iter().position(|m| {
+            m.trial
+                .archetype
+                .as_ref()
+                .is_some_and(|a| a.0.as_str() == *id)
+        }) else {
+            failures.push(format!("seed {seed} {id}: no moon placed for it"));
             continue;
         };
+        let timeline = &generated.timelines[1 + generated.drawn.placements.len() + k];
+        let (BodyPath::Moon { planet, .. }, BodyState::Planet(state)) =
+            (timeline.body.body, timeline.keyframes[0].state())
+        else {
+            failures.push(format!("seed {seed} {id}: its timeline is no moon's"));
+            continue;
+        };
+        let giant_placement = &generated.drawn.placements[planet as usize];
+        if giant_placement
+            .trial
+            .archetype
+            .as_ref()
+            .map(|a| a.0.as_str())
+            != Some(*host)
+        {
+            failures.push(format!("seed {seed} {id}: its host is not a {host}"));
+        }
+        let BodyState::Planet(giant) =
+            generated.timelines[1 + planet as usize].keyframes[0].state()
+        else {
+            failures.push(format!("seed {seed} {id}: its host is no planet"));
+            continue;
+        };
+        let radius = giant.bulk.radius.value().0 * EARTH_RADIUS_M / AU_M;
+        let m = state.bulk.mass.value().0;
+        let a = state.orbit.semi_major_axis.value().0 / radius;
+        let e = state.orbit.eccentricity.value().get();
+        let within = |x: f64, (low, high): (f64, f64)| {
+            x >= low * (1.0 - 1e-9) - 1e-12 && x <= high * (1.0 + 1e-9) + 1e-12
+        };
+        if !(within(m, *mass) && within(a, *axis) && within(e, *ecc)) {
+            failures.push(format!(
+                "seed {seed} {id}: mass {m}, axis {a} radii, eccentricity {e} outside the table's ranges"
+            ));
+        }
         hosts.push(planet);
         let mut leaves = Vec::new();
-        leaf_numbers(
-            &serde_json::to_value(timeline).unwrap(),
-            "planet.radiogenic-abundance",
-            &mut leaves,
-        );
+        let json = serde_json::to_value(timeline).unwrap();
+        leaf_numbers(&json, "planet.radiogenic-abundance", &mut leaves);
         if leaves.is_empty() || leaves.iter().any(|v| *v != 0.0) {
             failures.push(format!("seed {seed} {id}: radiogenic leaves {leaves:?}"));
+        }
+        // Pinned by the archetype, so an input, not a draw.
+        let input =
+            serde_json::to_value(timeline::Origin::Leaf(timeline::Provenance::Input)).unwrap();
+        let mut origins = Vec::new();
+        leaf_origins(&json, "planet.radiogenic-abundance", &mut origins);
+        if origins.is_empty() || origins.iter().any(|o| *o != input) {
+            failures.push(format!("seed {seed} {id}: radiogenic origins {origins:?}"));
         }
         let i = state.orbit.inclination.value().0;
         if *id == "triton-like" && i <= 90.0 {
