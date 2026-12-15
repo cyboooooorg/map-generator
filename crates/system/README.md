@@ -204,9 +204,6 @@ plates' is drawn within its range from the body's `planet/terrain` sub-seed
 (`planet.terrain.draw`, #982); a liquid cycle's share slides from the
 stagnant lid's range at 0.01 bar to Titan's 0.2 to 1 at 0.1 bar
 (`science::surface_age`, [impact craters](../../docs/science/impact-craters.md#where-it-departs-from-the-science)).
-The tidal episode is ported (#965): an icy moon of a Laplace chain
-carries it beside its ice lid
-([impact craters](../../docs/science/impact-craters.md#where-it-departs-from-the-science)).
 The volatile ice of legacy's units is not ported yet: it needs the
 climate's frost cover published.
 
