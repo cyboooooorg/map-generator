@@ -27,8 +27,8 @@ and the legacy files `git show legacy-final:archetypes/<id>.toml`.
 ## Global Constraints
 
 - Drawn systems stay byte-identical: no new uniform is drawn on an
-  existing stream; a range of zero width returns its value without a
-  draw. No engine bump, `crates/regression/data/engine-digests.csv`
+  existing stream (new streams, read only for an asked moon, are free);
+  a zero-width water pin returns its value without a draw. No engine bump, `crates/regression/data/engine-digests.csv`
   unchanged (tier 2 checks it).
 - No system or world is generated outside tier 3: tier-1 tests exercise
   pure functions and single-trial draws only (as `planet/chain_tests.rs`
@@ -40,8 +40,11 @@ and the legacy files `git show legacy-final:archetypes/<id>.toml`.
 - Every change of `docs/science/*.md` updates `docs/science/po/fr.po` in
   the same commit.
 - Commits: Conventional Commits, English, no emoji, footer `Refs: #1095`.
-- No build or test while another session announces a test:heavy window;
-  tier 3 runs only in a window the main session announces.
+- No build or test while another session announces a test:heavy window
+  (the execution starts after mapgen2's "window closed"); tier 3 runs
+  only in a window the main session announces.
+- No change to `crates/science` or `crates/world` (else warn mapgen1 or
+  mapgen2 first).
 
 ## Review Focus
 
@@ -80,7 +83,7 @@ and the legacy files `git show legacy-final:archetypes/<id>.toml`.
   - `pub(crate) struct MoonPlacement { pub host: &'static str, pub origin: MoonOrigin, pub mass: (EarthMass, EarthMass), pub axis_radii: (f64, f64), pub eccentricity: (f64, f64) }`
     (`Captured` means retrograde, 2c's band: D1)
   - `pub(crate) fn moon(id: &ArchetypeId) -> Option<&'static MoonPlacement>`
-  - `pub(crate) fn with_moon_hosts(asked: &BTreeMap<ArchetypeId, u32>) -> Result<BTreeMap<ArchetypeId, u32>, SystemError>`:
+  - `pub(crate) fn with_moon_hosts(asked: &BTreeMap<ArchetypeId, u32>) -> BTreeMap<ArchetypeId, u32>`:
     moon ids removed; each host's count = max(its own asked count, the
     largest count among its moons); unknown ids pass through (the
     existing `UnknownArchetype` path still reports them).
@@ -106,7 +109,7 @@ and the legacy files `git show legacy-final:archetypes/<id>.toml`.
     `moons_for(.., jupiter-like, 0) == [europa-like, io-like]`,
     `moons_for(.., jupiter-like, 1) == [europa-like]`.
   - Replace the test at l. 975 (`titan-like` unknown) by one asserting
-    `asked_host(&with_moon_hosts(&asked(&[("titan-like", 1)]))?, None, None)`
+    `asked_host(&with_moon_hosts(&asked(&[("titan-like", 1)])), None, None)`
     returns Saturn's host (G2V, `SOLAR_AGE`).
 
 - [ ] **Step 2: Run them, expect failure**
@@ -171,21 +174,35 @@ and the legacy files `git show legacy-final:archetypes/<id>.toml`.
     stream `planet.seed.derive(&format!("moons/asked/{id}"))`; a
     zero-width range takes no uniform's value (the uniform is still drawn,
     to keep the order fixed).
-  - `impl Layout { pub(crate) fn with_asked(&self, placed: Vec<Placed>, asked: &[AskedMoon]) -> Vec<(Placed, Option<usize>)> }`:
-    the moons sorted by `a`, each tagged with the index of its asked moon.
-  - `fn asked_triton(draws: [f64; 7], ratio: f64, radii: f64) -> Triton`.
+  - `pub(crate) enum Source { Drawn(usize), Asked(usize) }`: a drawn
+    moon's index in the layout (it indexes `OrbitDraws.longitude` and
+    `.spacing`, and names its layout neighbour `index - 1`), or an asked
+    moon's index in `asked`. (Not `Origin`: that name is the rocky
+    moons' enum.)
+  - `impl Layout { pub(crate) fn with_asked(&self, placed: Vec<Placed>, asked: &[AskedMoon]) -> Vec<(Placed, Source)> }`:
+    asked moons taken in increasing `a`, each replacing the unclaimed
+    drawn moon closest in `a` (appended when none is left); then every
+    drawn moon closer than `SPACING.0` mutual Hill radii
+    (`science::orbit::mutual_hill_spacing`) to an asked one removed;
+    the rest sorted by `a`. An asked moon's `Placed` has its own mass, a,
+    e and period, `share` 0 and `resonant` false.
+  - `fn asked_triton(draws: [f64; 7], ratio: f64, radii: f64) -> Triton`
+    (`radii` = the asked `a` over the giant's radius).
 
 - [ ] **Step 1: Write the failing tests** (pure, no system drawn):
-  - `asked_moon_replaces_the_closest_drawn_one`: three drawn `Placed` at
-    6, 10, 15 radii; asking Ganymede at 14 radii tags the third and keeps
-    the others.
+  All with a 318 M⊕ giant and moons of 0.01 M⊕.
+  - `asked_moon_replaces_the_closest_drawn_one`: drawn `Placed` at 6, 15
+    and 30 radii; asking a moon at 14 radii gives
+    `[Drawn(0), Asked(0), Drawn(2)]` at 6, 14 and 30.
   - `two_asked_moons_take_distinct_slots` (Review Focus 2): drawn at 6
-    and 30; asked at 9 and 10 take distinct slots, sorted by `a`.
+    and 40; asked at 12 and 15, both closest to 6: the first takes
+    slot 0, the second slot 1; result `[Asked(0), Asked(1)]` at 12 and 15.
   - `asked_moon_without_drawn_ones_is_added`: `placed` empty, one asked,
     one tagged moon.
   - `drawn_moon_too_close_to_an_asked_one_is_dropped`: a drawn moon whose
     mutual-Hill spacing with an asked one (`science::orbit::mutual_hill_spacing`)
-    is under `SPACING.0` is removed.
+    is under `SPACING.0` is removed (drawn at 6 and 10, asked at 10.5:
+    the one at 10 goes).
   - `asked_triton_is_retrograde`: `asked_triton` gives `to_equator` in
     `TRITON_RETROGRADE_EQUATOR`, the given ratio and radii, whatever
     `draws[0]` and `draws[3]`.
@@ -194,7 +211,7 @@ and the legacy files `git show legacy-final:archetypes/<id>.toml`.
 - [ ] **Step 2: Run them, expect failure** (`cargo nextest run -p system moons:: error::`).
 
 - [ ] **Step 3: Implement.**
-  - `draw_system`: `let planets = with_moon_hosts(&request.archetypes)?;`
+  - `draw_system`: `let planets = with_moon_hosts(&request.archetypes);`
     feeds `asked_host`, `host_classes` and `place::place` instead of
     `request.archetypes`.
   - `engine.rs`: pass the request's archetypes (an empty map for a body
@@ -204,18 +221,26 @@ and the legacy files `git show legacy-final:archetypes/<id>.toml`.
     gives its asked moons. A planet with asked moons that is not a giant
     (`disc_kind` is `None`), or a `Captured` one round a planet that does
     not `captures_triton`, returns `AskedMoonLost`.
-  - `of_giant`: `Disc` asked moons go through `layout.with_asked`; a
-    `Captured` one replaces the `triton(..)` result by
-    `asked_triton(t.draws, mass / giant mass, axis radii)` (its `draws`
-    from the same `moons/capture` stream, so the capture stream is still
-    read) and its e is the archetype's. An asked moon's mass, axis and e
-    are trace leaves (`Provenance::Input` for zero width, else
-    `Drawn`); its `Trial.archetype` is `Some(id)` (a new parameter of
-    `placed_moon`). A drawn moon's axis cites its inner neighbour only
-    when that neighbour is its layout neighbour; otherwise it is recorded
-    from its own spacing or first-orbit draw and the giant's radius. An
-    asked moon above the tidal bound, inside the Roche limit or past the
-    reach returns `AskedMoonLost` (Review Focus 1); a drawn one keeps
+  - `of_giant`: `Disc` asked moons go through `layout.with_asked`; the
+    early `return Ok(Vec::new())` (no moon, no capture) also requires no
+    asked moon. A `Captured` one replaces the `triton(..)` result by
+    `asked_triton(t.draws, ..)`, `t.draws` read from the same
+    `moons/capture` stream as today (the stream is read whether or not
+    the capture formed), and its e is the archetype's; `capture_nodes`
+    then records the asked mass and axis leaves in place of the
+    `TRITON_MASS_RATIO` and axis uniforms and of the odds.
+  - Trace: an asked moon's mass, axis and e are leaves
+    (`Provenance::Input` for zero width, else `Drawn`), with no `SHARE`
+    leaf; its perihelion longitude is its own draw; its
+    `Trial.archetype` is `Some(id)` (a new parameter of `placed_moon`). A
+    drawn moon's axis cites the moon just inside it only when that moon
+    is `Drawn(index - 1)` and keeps today's resonant or spacing
+    derivation; otherwise it is recorded from its own spacing (or
+    first-orbit) draw leaf and the giant's radius, not resonant. A drawn
+    moon removed for spacing is recorded with `codes::UNSTABLE` from its
+    mass node, as the Roche removal is, and takes no number.
+  - An asked moon above the tidal bound, inside the Roche limit or past
+    the reach returns `AskedMoonLost` (Review Focus 1); a drawn one keeps
     today's handling.
   - Update the module doc (an **Asked moons** bullet) and
     `crates/system/README.md` (the error table l. 237-239, the slots
@@ -235,7 +260,8 @@ and the legacy files `git show legacy-final:archetypes/<id>.toml`.
   on asked moons and partners, l. 1542-1543 on the radiogenic range),
   `docs/science/po/fr.po`
 - Modify: `crates/cli/README.md:22` ("planets or moons of an archetype"),
-  with an example `--archetype titan-like=1`
+  with an example `--archetype titan-like=1`, and the id list of the
+  `--archetype` help (`crates/cli/src/args.rs:59-62`)
 
 **Interfaces:**
 
