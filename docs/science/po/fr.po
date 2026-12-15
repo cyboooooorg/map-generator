@@ -71555,7 +71555,6 @@ msgstr ""
 "sur sa grille de 665 m, 9,45 km sur des cellules de 15,3 km."
 
 #: impact-craters.md
-#, fuzzy
 msgid ""
 "Showman, A. P. & Malhotra, R. 1997, \"Tidal evolution into the Laplace "
 "resonance and the resurfacing of Ganymede\", _Icarus_ 127, 93–111, "
@@ -71569,21 +71568,20 @@ msgstr ""
 "[doi:10.1006/icar.1996.5669](https://doi.org/10.1006/icar.1996.5669). Le "
 "passage par des résonances qui a porté l’excentricité de Ganymède à environ "
 "0,07 et l’a chauffé assez pour renouveler son terrain sillonné, la source de "
-"l’épisode de marée ; telle que l’ancien code la cite."
+"l’épisode de marée ; le 0,07 vérifié sur son résumé."
 
 #: impact-craters.md
-#, fuzzy
 msgid ""
 "Collins, G. C. et al. 2013, \"Global geologic map of Ganymede\", USGS "
 "Scientific Investigations Map 3237, [doi:10.3133/sim3237](https://doi.org/"
 "10.3133/sim3237). Dark materials cover 35 % of Ganymede, nearly all the rest "
 "is light terrain; read on the USGS publication page, the map itself not read."
 msgstr ""
-"Collins, G. C., Patterson, G. W., Head, J. W., Pappalardo, R. T., Prockter, "
-"L. M., Lucchitta, B. K. & Kay, J. P. 2013, \"Global geologic map of "
-"Ganymede\", USGS Scientific Investigations Map 3237, [doi:10.3133/sim3237]"
-"(https://doi.org/10.3133/sim3237). Terrain clair sur environ 65 % de "
-"Ganymède, matériaux sombres sur 35 % ; tels que l’ancien code les cite."
+"Collins, G. C. et al. 2013, \"Global geologic map of Ganymede\", USGS "
+"Scientific Investigations Map 3237, [doi:10.3133/sim3237](https://doi.org/"
+"10.3133/sim3237). Les matériaux sombres couvrent 35 % de Ganymède, presque "
+"tout le reste est du terrain clair ; lu sur la page de publication de l’USGS, "
+"la carte elle-même non lue."
 
 #: impact-craters.md
 msgid ""
