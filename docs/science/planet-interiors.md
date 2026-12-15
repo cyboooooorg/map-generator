@@ -1332,12 +1332,12 @@ into the Laplace resonance (Yoder 1979). A captured moon is moved onto
 the commensurability (period exactly twice its inner neighbour's), one
 left free just out of the 1 % band, so that the stored orbits say which
 pairs are locked. A moon asked by archetype is never
-moved, and is locked to no partner (#1095). The share of the age since a
-drawn moon's capture is kept
-(`Captures::age_share`): a moon of a chain of three or more, not its
-innermost, went through Laplace-like resonances, whose tidal episode it
-dates (see [impact-craters.md](impact-craters.md), "A past tidal
-episode renews part of a resonant moon"). Over 300 drawn systems, 227 of the
+moved, and is locked to no partner (#1095). A moon of a chain of three or
+more, not its innermost (`system::moons::laplace_members`), went through
+Laplace-like resonances,
+whose tidal episode an ice crust keeps (see
+[impact-craters.md](impact-craters.md), "A past tidal episode renews part of a
+resonant moon"). Over 300 drawn systems, 227 of the
 353 neighbouring
 pairs of round disk-born moons are locked (64 %; 322, 91 %, when any
 pair 1.8 to 2.2 apart counted): inner pairs converge fast and lock in
