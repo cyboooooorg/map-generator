@@ -355,7 +355,7 @@ fn assert_asked(trace: &Trace, drawn: &Drawn) {
         .expect("earth-like asks a composition");
     for (leaf, value) in [
         (drawn.core_mass_fraction, asked.core_mass_fraction),
-        (drawn.water_fraction, asked.water_fraction),
+        (drawn.water_fraction, asked.water_fraction.map(|w| w.0)),
         (drawn.envelope_fraction, asked.envelope_fraction),
     ] {
         assert_eq!(Some(leaf.value().get()), value, "{leaf:?}");

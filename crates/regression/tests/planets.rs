@@ -1118,7 +1118,10 @@ fn the_asked_earth_like_reaches_both_paths() {
             state.composition.core_mass_fraction,
             composition.core_mass_fraction,
         ),
-        (state.composition.water_fraction, composition.water_fraction),
+        (
+            state.composition.water_fraction,
+            composition.water_fraction.map(|w| w.0),
+        ),
         (state.envelope_fraction, composition.envelope_fraction),
     ] {
         assert_eq!(Some(leaf.value().get()), asked);
